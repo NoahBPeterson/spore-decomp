@@ -9,12 +9,14 @@
 #include "EA/Audio/tMessage.h"
 #include "EA/CommandLine.h"
 #include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Messaging/Server.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include "SP/Audio/cEventModifier.h"
 #include "SP/Audio/cSystem.h"
 #include "SP/cPlayerViews.h"
+#include "SP/cViewer.h"
 #include "SP/PropertyHelpers.h"
 #include "cSPVector3.h"
 #include <math.h>
@@ -37,6 +39,8 @@ extern "C" void* EapdGetSingletonPtr();  // 0x00a67c60
 namespace mig_0092abb0 {
 struct CommandLine_s0092abb0 {  // defined in UTFSpore_Win32/_at_00920000.cpp
     CommandLine_s0092abb0() throw();  // 0x0092b1d0
+    virtual ~CommandLine_s0092abb0(); // 0x005d7450
+    uint32_t mData[13];               // argument array, command line text, empty string
 }; }
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
@@ -109,6 +113,7 @@ struct AudioSystem_00a21170 {  // defined in SPAudio/AudioSystem.cpp
 };
 struct AudioSystem_s00a2_5c40 {  // defined in SPAudio/AudioSystem.cpp
     void Map_26530();  // 0x00a26530
+    bool Map_266e0(unsigned int id, float value);  // 0x00a266e0
 };
 namespace EA { namespace Audio { struct Command_s00a3_1f20; } }
 namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
@@ -754,6 +759,7 @@ struct __declspec(novtable) ThirdBase {
 class cSound : public EA::Audio::SoundBase, public CurveSource, public ThirdBase {
 public:
     static void* operator new(unsigned int size); // 0x00a41cc0
+    static void operator delete(void* ptr, unsigned int size); // 0x00a41d00
     cSound();
     ~cSound();
 
@@ -1017,7 +1023,13 @@ struct AudioMessage {
     uint32_t mReserved8c;
 
     AudioMessage(uint32_t id);  // 0x00a227a0
-    ~AudioMessage();
+    ~AudioMessage() { mpVtbl = vtbl_cLocaleChangeMessage; }
+    uint32_t GetUint32(uint32_t i) const { return (&mnValue08)[i * 2]; }
+    void SetUint32(uint32_t i, uint32_t value)
+    {
+        mnHasFlags |= 1 << i;
+        (&mnValue08)[i * 2] = value;
+    }
 };
 typedef char sizeof_check_AudioMessage[(sizeof(AudioMessage) == 0x90) ? 1 : -1];
 
@@ -1305,7 +1317,7 @@ void SP::Audio::cAudioSystem::SetTypePriority(unsigned int id, float value)
     EapdSystem_s00a42360* pSystem = EapdSystem_s00a42360::GetSingletonPtr();
     if (pSystem)
         pSystem->vfn17(id, value);
-    Map_266e0(id, value);
+    ((AudioSystem_s00a2_5c40*)this)->Map_266e0(id, value);
 }
 
 // @ 0x00a423a0
@@ -1389,12 +1401,7 @@ bool SP::Audio::cAudioSystem::UpdateAndTestRunTimePolyphonyForSound(void* pSound
             limit1 = (unsigned int)mSystem.mnMaxMP3;
             p1 = (unsigned int*)&mSystem.mnPolyphonyMP3;
             break;
-        default:
-            limit1 = (unsigned int)count;
-            break;
         }
-    } else {
-        limit1 = (unsigned int)count;
     }
     if (count >= 0) {
         if (diff >= q)
@@ -1486,7 +1493,6 @@ bool FUN_00a42830()
 
 // vtable-only helpers used by cAudioSystem::Update (0x00a428a0)
 struct AppViewer_s00a428a0 {
-    void GetCameraLocationInfo(cSPVector3* a, cSPVector3* b, cSPVector3* c, cSPVector3* d); // 0x007c3d30
 };
 struct AppType_s00a428a0 {
     VP16 VP4 VP VP
@@ -1516,7 +1522,7 @@ void SP::Audio::cAudioSystem::Update(float dt)
         }
         AppType_s00a428a0* pApp = App_s00a428a0();
         if (pApp && pApp->V58())
-            pApp->V58()->GetCameraLocationInfo(&mSystem.mCameraPos, &mSystem.mCameraLook,
+            ((SP::cViewer*)pApp->V58())->GetCameraLocationInfo(&mSystem.mCameraPos, &mSystem.mCameraLook,
                                                &mSystem.mCameraUp, &mSystem.mCameraRight);
         UpdateInternal(dt);
         if (mSystem.mpMixModeManager.mpObject)
@@ -1902,7 +1908,6 @@ struct cSystemTuning {                          // SP::Audio::cSystem
     float  mTuneB;                              // +0x15bcdc
     SubObjHolder* mp15bce0;                     // +0x15bce0
 
-    void FUN_00a681e0();                        // 0x00a681e0
     void FUN_00a31800();                        // 0x00a31800
     void FUN_00a42830();                        // 0x00a42830
     void FUN_00a32f20(float a, float b);        // 0x00a32f20
@@ -2000,9 +2005,11 @@ void SP::EastlHashTable::Erase(uint32_t n) {
     mpBuckets = newBuckets;
 }
 
+bool DestroyEapdSystem();   // 0x00a681e0
+
 // @ 0x00a43050
 bool SP::cSystemTuning::ShutdownAudio() {
-    FUN_00a681e0();
+    DestroyEapdSystem();
     if (mp15bc80) {
         mp15bc80->Initialize();
         if (mp15bc80) {
@@ -2051,42 +2058,109 @@ namespace SP {
 static __forceinline AudioListNode* ToNode(AudioListLink* p) { return static_cast<AudioListNode*>(p); }
 }
 
+struct il2c_vc0_s00a43190 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int);
+};
+struct il2c_vc1_s00a43190 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+struct il2c_vc2_s00a43190 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+struct il2c_vc3_s00a43190 {
+    virtual void s0();
+};
+struct C_00a1adb0_s00a43190 { float FUN_00a1adb0(); };
 // @ 0x00a43190
 bool SP::cSystemTuning::SelectAudioObject(SelectParams* sel, void** out) {
-    if (!out)
-        return false;
-    float best = 0;
-    float cur = sel->m10;
-    AudioListNode* found = 0;
-    AudioListNode* node = ToNode(&mSounds);
-    AudioListNode* const first = ToNode(mSounds.mpNext);
-    while (node != first) {
-        node = ToNode(node->mpPrev);
-        if (node->Predicate())
-            continue;
-        if (node->Vfn8(0xffffffff, 0))
-            continue;
-        if (node->ReadValueA() > sel->m10)
-            continue;
-        if (sel->m24 == 0xee8347b0 && node->Vfn17() == sel->m14)
-            continue;
-        if (sel->m28 >= sel->m2c && node->Vfn17() != sel->m14)
-            continue;
-        if (sel->m34 >= sel->m38 && node->ReadValueB() != sel->m30)
-            continue;
-        if (sel->m40 >= sel->m44 && node->ReadValueC() != sel->m3c)
-            continue;
-        if ((node->ReadValueD() >= best && node->ReadValueA() <= cur) || node->ReadValueA() < cur) {
-            best = node->ReadValueD();
-            cur = node->ReadValueA();
-            found = node;
+    int t1012;
+    int t1015;
+    int t1058;
+    float t31;
+    bool il2c_r = true;
+    if ((int)out == 0) {
+        il2c_r = false;
+    } else {
+        int t1009 = (int)this + 1406008;
+        int t1010 = 0;
+        float v_l4 = (float)0;
+        float t43 = *(float*)((char*)sel + 16);
+        if (t1009 != 0) {
+            t1012 = t1009 + (-16);
+        } else {
+            t1012 = 0;
+        }
+        int t1013 = *(int*)t1009;
+        if (t1013 != 0) {
+            t1015 = t1013 + (-16);
+        } else {
+            t1015 = 0;
+        }
+        if (t1012 == t1015) {
+            il2c_r = false;
+        } else {
+            do {
+                int t1016 = *(int*)((char*)t1012 + 20);
+                if (t1016 != 0) {
+                    t1012 = t1016 + (-16);
+                } else {
+                    t1012 = 0;
+                }
+                if ((unsigned char)((int)((Sound_s00ef_6410*)t1012)->Check_ef6410()) == (unsigned char)0) {
+                    if ((unsigned char)((int)((il2c_vc0_s00a43190*)t1012)->s8((int)((-1)), 0)) == (unsigned char)0) {
+                        if (!(((float)((SoundOrd_s00a1_af70*)t1012)->Key1()) > *(float*)((char*)sel + 16))) {
+                            if (*(int*)((char*)sel + 36) == (-293386320)) {
+                                if (((int)((il2c_vc1_s00a43190*)t1012)->s17()) == *(int*)((char*)sel + 20)) {
+                                    continue;
+                                }
+                            }
+                            if ((unsigned int)*(int*)((char*)sel + 40) >= (unsigned int)*(int*)((char*)sel + 44)) {
+                                if (((int)((il2c_vc2_s00a43190*)t1012)->s17()) != *(int*)((char*)sel + 20)) {
+                                    continue;
+                                }
+                            }
+                            if ((unsigned int)*(int*)((char*)sel + 52) >= (unsigned int)*(int*)((char*)sel + 56)) {
+                                if (((int)((SoundObj_s00a1_ad80*)t1012)->FUN_00a1ad80()) != *(int*)((char*)sel + 48)) {
+                                    continue;
+                                }
+                            }
+                            if ((unsigned int)*(int*)((char*)sel + 64) >= (unsigned int)*(int*)((char*)sel + 68)) {
+                                if (((int)((SoundObj_s00a1_ad90*)t1012)->FUN_00a1ad90()) != *(int*)((char*)sel + 60)) {
+                                    continue;
+                                }
+                            }
+                            float t28 = (float)((C_00a1adb0_s00a43190*)t1012)->FUN_00a1adb0();
+                            if (!(t28 >= v_l4) || (t1058 = t1012, t31 = (float)((SoundOrd_s00a1_af70*)t1058)->Key1(), !(t43 >= t31))) {
+                                if (!(t43 > ((float)((SoundOrd_s00a1_af70*)t1012)->Key1()))) {
+                                    continue;
+                                }
+                            }
+                            v_l4 = ((float)((C_00a1adb0_s00a43190*)t1012)->FUN_00a1adb0());
+                            t43 = ((float)((SoundOrd_s00a1_af70*)t1012)->Key1());
+                            t1010 = t1012;
+                        }
+                    }
+                }
+            } while (t1012 != t1015);
+            if (t1010 == 0) {
+                il2c_r = false;
+            } else {
+                *(int*)(char*)out = t1010;
+                ((il2c_vc3_s00a43190*)t1010)->s0();
+            }
         }
     }
-    if (!found)
-        return false;
-    *out = found;
-    found->vs0();
-    return true;
+    return il2c_r;
 }
 
 // @ 0x00a43300
@@ -2146,39 +2220,123 @@ bool SP::cSystemTuning::DoCommand(AudioCommand* cmd) {
     return SysDoCommand(cmd);
 }
 
-// @ 0x00a43580
-__declspec(noinline) bool SP::cSystemTuning::AddSymbolList(uint32_t id) {
-    AudioATSystem* sys = GetSystemAT();
-    AutoSymRef holder;
-    AudioSymbolList* prev = holder.mp;
-    if (prev) {
-        holder.mp = 0;
-        prev->Release();
+struct il2c_vc0_s00a43580 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00a43580 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77();
+    virtual void s78(int, int, int);
+};
+struct il2c_vc2_s00a43580 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int, int);
+};
+struct il2c_vc3_s00a43580 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60();
+    virtual int s61(int);
+};
+struct il2c_vc4_s00a43580 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57();
+    virtual void s58(int, int);
+};
+struct il2c_vc5_s00a43580 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_015541dc[];
+struct G0_00a43580 {
+    int v_l16;
+    __forceinline G0_00a43580() {
+        v_l16 = (int)((int)((int)0));
     }
-    sys->Lookup(id, (void**)&holder.mp, gTuningGroupID);
-    bool result = false;
-    if (holder.mp) {
-        SymData* str = 0;
-        if (holder.mp->GetSymbols(0x4b2a3424, (void**)&str)) {
-            uint32_t count;
-            uint32_t* data;
-            if ((str->mFlags & 0x30) == 0) {
-                count = (str->mLength != 0) ? 1u : 0u;
-                data = (str->mLength != 0) ? (uint32_t*)str : 0;
-            } else {
-                count = str->mCount;
-                data = str->mpData;
-            }
-            while ((int)count > 0) {
-                uint32_t h = base.vfn61(*data);
-                base.vfn58(h, *data);
-                data += 4;
-                count -= 1;
-            }
-            result = true;
+    __forceinline ~G0_00a43580() {
+        if (((int)(v_l16)) != (int)((int)0)) {
+            ((il2c_vc5_s00a43580*)(((int)(v_l16))))->s1();
         }
     }
-    return result;
+};
+// @ 0x00a43580
+__declspec(noinline) bool SP::cSystemTuning::AddSymbolList(uint32_t id) {
+    unsigned short t1037;
+    int t1038, t1041;
+    bool t1008 = false;
+    {
+        G0_00a43580 o0;
+        int t1009 = (int)((void* (__thiscall*)(void*))&EA::Audio::GetSystemAT)(this);
+        int t1012 = o0.v_l16;
+        if (t1012 != 0) {
+            il2c_vc0_s00a43580* rq1 = (il2c_vc0_s00a43580*)t1012;
+            o0.v_l16 = 0;
+            rq1->s1();
+        }
+        ((il2c_vc1_s00a43580*)t1009)->s78((int)id, (int)((int)((int)&o0.v_l16)), (int)(((int)((int)(*(int*)g_015541dc)))));
+        int t1028 = o0.v_l16;
+        if (t1028 != 0) {
+            if ((unsigned char)(((int)((il2c_vc2_s00a43580*)t1028)->s7(1261057060, (int)(((int)((int)&id)))))) != 0) {
+                if (((unsigned short)(((unsigned short)(*(unsigned short*)((char*)id + 16))) & 48)) != 0) {
+                    t1038 = *(int*)((char*)id + 8);
+                } else {
+                    t1038 = (int)(((unsigned char)((int)(*(unsigned short*)((char*)id + 18)) != (int)((unsigned short)0))));
+                }
+                if (((unsigned short)(((unsigned short)(*(unsigned short*)((char*)id + 16))) & 48)) != 0) {
+                    t1041 = *(int*)id;
+                } else {
+                    t1041 = (*(unsigned short*)((char*)id + 18) != 0) ? (int)id : 0;
+                }
+                if (t1038 > 0) {
+                    do {
+                        int t1045 = *(int*)t1041;
+                        int t1049 = (int)((il2c_vc3_s00a43580*)this)->s61(t1045);
+                        int t1052 = *(int*)t1041;
+                        ((il2c_vc4_s00a43580*)this)->s58(t1049, t1052);
+                        t1041 = t1041 + 16;
+                        t1038 = t1038 - 1;
+                    } while (t1038 != 0);
+                }
+                t1008 = true;
+            }
+            t1028 = o0.v_l16;
+        }
+    }
+    return t1008;
 }
 
 // @ 0x00a43740
@@ -2808,11 +2966,8 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         pConfig->GetInt(0xed1f36d5, &nListener);
         cSPVector3* pListenerPos = EA::Audio::GetAudioAT()->GetListener(nListener);
 
-        float dx = pPosition->x - pListenerPos->x;
-        float dy = pPosition->y - pListenerPos->y;
-        float dz = pPosition->z - pListenerPos->z;
-        float fDistanceSq = dx * dx + dy * dy + dz * dz;
-        float fDistance = fabs(sqrt(fDistanceSq));
+        cSPVector3 diff(pPosition->x - pListenerPos->x, pPosition->y - pListenerPos->y, pPosition->z - pListenerPos->z);
+        float fDistance = fabs(sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z));
 
         if (!pCurve->mbFlag1 && fDistance > pCurve->mf04)
             return false;
@@ -2829,9 +2984,10 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
             fValue = 0.0f;
         } else {
             EA::Audio::ResponseCurve response;
-            ((::EA::Audio::ResponseCurve*)&response)->InitFromConfiguration((::EA::Audio::IConfiguration*)pConfig, 0x1e4db1eb);
-            fValue = response.GetOutputValue((fDistance - pCurve->mf08) /
-                                             (pCurve->mf04 - pCurve->mf08));
+            response.InitFromConfiguration((::EA::Audio::IConfiguration*)pConfig, 0x1e4db1eb);
+            float fOffset = fDistance - pCurve->mf08;
+            float fRange = pCurve->mf04 - pCurve->mf08;
+            fValue = response.GetOutputValue(fOffset / fRange);
         }
         pCurve->mf0c = fValue * fOutputScale;
     }
@@ -2847,7 +3003,7 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
     pConfig->GetInt(0xbaf7f4f9, &pCurve->mn2c);
     pConfig->GetInt(0x51997db2, &pCurve->mn3c);
     if (pCurve->mn3c == 0) {
-        unsigned int nDefinition = 0;
+        unsigned int nDefinition;
         if (GetSoundDefinition(pCurve->mn14, &nDefinition) && nDefinition == 0x22d2c83)
             pCurve->mn3c = 0xa852cbd1;
     }
@@ -2856,16 +3012,11 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         pCurve->mn20 = nDefault;
     pCurve->mn30 = -1;
     if (pCurve->mn3c != 0xa852cbd1) {
-        unsigned int key[3];
-        key[0] = pCurve->mn20;
-        key[1] = 0x3055f61;
-        key[2] = 0x21407ee;
-        if (FindSoundInstance(key)) {
-            void* pInstance = 0;
-            if (GetSoundInstance(key, &pInstance))
-                pCurve->mn30 = ((SoundInstance*)pInstance)->mnHandle;
-            if (pInstance)
-                ((IVirtualRelease*)pInstance)->Release();
+        EA::ResourceMan::Key key(pCurve->mn20, 0x3055f61, 0x21407ee);
+        if (FindSoundInstance(&key.mInstance)) {
+            EA::AutoRefCount<IVirtualRelease> pInstance;
+            if (GetSoundInstance(&key.mInstance, (void**)&pInstance.mpObject))
+                pCurve->mn30 = ((SoundInstance*)pInstance.mpObject)->mnHandle;
         } else {
             pCurve->mn30 = StartSoundDefinition(pCurve->mn20);
         }
@@ -2873,97 +3024,66 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
     return true;
 }
 
-// The dispatcher gets the +0x004 handler subobject in ECX and reads these
-// fields at displacements from it (not from the engine base).  A local view
-// keeps those same displacements without a second definition of a header class.
-struct HandlerMessageView {
-    void*   mpVtbl;                                   // +0x00
-    uint8_t mReserved04[0x93 - 0x04];                 // +0x04
-    uint8_t mb93;                                     // +0x93
-    uint8_t mb94;                                     // +0x94
-    uint8_t mReserved95[0x15bc14 - 0x95];             // +0x95
-    void*   mpVtbl15bc14;                             // +0x15bc14
-    uint8_t mReserved15bc18[0x15bc3d - 0x15bc18];     // +0x15bc18
-    uint8_t mbFlag15bc3d;                             // +0x15bc3d
-    uint8_t mReserved15bc3e[0x15bc70 - 0x15bc3e];     // +0x15bc3e
-    void*   mp15bc70;                                 // +0x15bc70
+// cAudioSystem as a class with its two leading bases: HandleMessage overrides the handler base's slot, so it is entered
+// with the handler part (+0x004) in ecx.
+class AudioSystemDispatcher : public EA::Audio::ISystem, public HandlerRC {
+public:
+    virtual bool HandleMessage(uint32_t msgId, int* pData);
 };
 
 // @ 0x00a44bb0
-bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
+bool AudioSystemDispatcher::HandleMessage(uint32_t msgId, int* pData)
 {
-    cAudioSystem* pSys = Owner();
-    HandlerMessageView* pView = (HandlerMessageView*)this;
+    const AudioMessage* const pMessage = (const AudioMessage*)pData;
     switch (msgId) {
     case 0x1ee1006:
     case 0x1ee100e:
-        if (pView->mbFlag15bc3d)
-            pView->mb94 = 0;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb98 = 0;
         break;
     case 0x1ee1007:
     case 0x1ee1008:
     case 0x1ee100f:
-        if (pView->mbFlag15bc3d)
-            pView->mb94 = 1;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb98 = 1;
         break;
-    case 0xf62ade: {
-        AudioMessage msg(0x2b0c259);
-        msg.mnValue08 = pData[2];
-        msg.mnValue10 = pData[4];
-        msg.mnValue18 = pData[6];
-        msg.mnHasFlags |= 7;
-        Server* srv = EA::Messaging::GetServer();
-        srv->MessageSend(0x2b0c259, &msg, 0);
-        if (pView->mp15bc70)
-            ((IHandler6*)pView->mp15bc70)->OnLocaleChanged();
-        pSys->V38(0x436201e);
-        pSys->V40(0x4362059, msg.mnValue08);
-        pSys->V40(0x4362049, msg.mnValue10);
-        pSys->V40(0x3475385, msg.mnValue18);
-        pSys->V58();
-        msg.mpVtbl = vtbl_cLocaleChangeMessage;
-        break;
-    }
     case 0x279a5da:
-        pSys->mSystem.mpCurrentContext = (void*)1;
-        pSys->V38(0x43390fd);
-        pSys->V40(0x433911b, 1);
-        pSys->V58();
+        ((cAudioSystem*)this)->SetCurrentContext((void*)1);
         break;
-    case 0x279a67c: {
-        union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
-        u.pmf = &cAudioSystem::SetCurrentContext;
-        u.pf(this, (void*)2);
+    case 0x279a67c:
+        ((cAudioSystem*)this)->SetCurrentContext((void*)2);
         break;
-    }
-    case 0x279a680: {
-        union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
-        u.pmf = &cAudioSystem::SetCurrentContext;
-        u.pf(this, (void*)3);
+    case 0x279a680:
+        ((cAudioSystem*)this)->SetCurrentContext((void*)3);
         break;
-    }
     case 0x44edd9a:
-        if (pView->mbFlag15bc3d)
-            pView->mb93 = 1;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb97 = 1;
         break;
     case 0x44edd9c:
-        if (pView->mbFlag15bc3d)
-            pView->mb93 = 0;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb97 = 0;
         break;
-    case 0x6e0aae1: {
-        typedef void (__thiscall *V04Fn)(void*);
-        (*(V04Fn*)(*(char**)pSys + 4))(pSys);
-        char tmp[0x34];                     // an EA::CommandLine
-        void* p = EA_CommandLine_ctor(tmp);
-        typedef void (__thiscall *InitFn)(void*, int);
-        (*(InitFn*)(*(char**)&pView->mpVtbl15bc14 + 4))(&pView->mpVtbl15bc14, (int)p);
-        EA_CommandLine_dtor(tmp);
-        Server* srv = (Server*)SP_MessageServer();
-        srv->MessageSend(0x578f803, 0, 0);
+    case 0x6e0aae1:
+        Shutdown();
+        ((SP::Audio::cISystem*)&((cAudioSystem*)this)->mSystem)->Init((EA::CommandLine&)mig_0092abb0::CommandLine_s0092abb0());
+        SP::MessageServer()->MessageSend(0x578f803, 0, 0);
+        break;
+    case 0xf62ade: {
+        AudioMessage message(0x2b0c259);
+        message.SetUint32(0, pMessage->GetUint32(0));
+        message.SetUint32(1, pMessage->GetUint32(1));
+        message.SetUint32(2, pMessage->GetUint32(2));
+        EA::Messaging::GetServer()->MessageSend(0x2b0c259, &message, 0);
+        if (((cAudioSystem*)this)->mSystem.mpMixModeManager)
+            ((IHandler6*)((cAudioSystem*)this)->mSystem.mpMixModeManager.mpObject)->OnLocaleChanged();
+        CommandStart(0x436201e);
+        CommandAddUint32(0x4362059, pMessage->GetUint32(0));
+        CommandAddUint32(0x4362049, pMessage->GetUint32(1));
+        CommandAddUint32(0x3475385, pMessage->GetUint32(2));
+        CommandEnd();
         break;
     }
-    default:
-        break;
     }
     return SystemHandleMessage(msgId, pData);
 }
@@ -3067,8 +3187,6 @@ struct SoundPlayer_00a45130 {
     int mData[0xd];
     SoundPlayer_00a45130();   // 0x00a398d0
     void Initialise() { ((SP::Audio::SoundPlayer_00a45130*)this)->Initialise(); }  // 0x00a3a180
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct Voices_00a45130 {
     virtual void Slot0();
@@ -3085,8 +3203,6 @@ struct Voices_00a45130 {
     int mData[0xa];
     Voices_00a45130();   // 0x00a465b0
     void Initialise();   // 0x00a466d0
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct FactoryCount_00a45130 {
     long mValue;
@@ -3124,8 +3240,6 @@ struct SocketOwner_00a45130 {
 struct DebugSocket_00a45130 : SocketOwner_00a45130, SocketHandler_00a45130 {
     int mData[0x1e];
     DebugSocket_00a45130();   // 0x0094e920
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct FactoryRegistry_00a45130 {
     virtual void Slot0();
@@ -3250,14 +3364,14 @@ bool AudioEngineAT_00a45130::InitAT()
     for (EA::ResourceMan::Key *key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key)
         AddSymbolList(key->mInstance);
 
-    mpPlayer = new ("Audio") SoundPlayer_00a45130();
+    mpPlayer = new ("Audio", 0, 0, 0, 0) SoundPlayer_00a45130();
     mpPlayer->Initialise();
 
     mConstructors[0x1a527db] = (SoundConstructor_00a45130)&ConstructcEmitterSndPlayer;
     mConstructors[0x22d2c83] = (SoundConstructor_00a45130)&ConstructcEmitterEAPD;
     mConstructors[0x7c05b331] = (SoundConstructor_00a45130)&::ConstructcEmitterModelSound;
 
-    mpVoices = new ("Audio") Voices_00a45130();
+    mpVoices = new ("Audio", 0, 0, 0, 0) Voices_00a45130();
     mpVoices->Initialise();
 
     EapdOptions_00a45130 options;
@@ -3292,7 +3406,7 @@ bool AudioEngineAT_00a45130::InitAT()
     mpFactory = new ("Audio") EapdFactory_00a45130();
     ((FactoryRegistry_00a45130*)Eapd_Debug_ObjectError())->RegisterFactory(1, mpFactory, 0);
 
-    mpSocket = new ("Audio") DebugSocket_00a45130();
+    mpSocket = new ("Audio", 0, 0, 0, 0) DebugSocket_00a45130();
     mpSocket->Start();
     return true;
 }
@@ -3434,7 +3548,6 @@ struct Zero_00a459d0 {
     Zero_00a459d0(const Zero_00a459d0& other) : x(other.x), y(other.y), z(other.z) {}
 };
 extern const Zero_00a459d0 gZeroVector_00a459d0;            // 0x0166f130
-void EA_Messaging_RemoveHandler(Server* server, void* handler, const unsigned int* ids, unsigned int count, int priority);   // 0x00571db0
 // The interfaces the audio system holds: only the slot that drops a reference matters here.
 struct Object_00a459d0 {
     virtual int AddRef();
@@ -3502,7 +3615,7 @@ struct MessageRegistration_00a459d0 {
         if (mpServer) {
             Server* const server = mpServer;
             mpServer = 0;
-            EA_Messaging_RemoveHandler(server, mpHandler, mpIds, mnIdCount, mnPriority);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mpHandler, mpIds, mnIdCount, mnPriority);
         }
     }
 };
@@ -3675,3 +3788,9 @@ float g_fDefaultTuneB = 0.01f;  // 0x013eb960
 
 // eastl's shared empty bucket array, as the fixed hash maps name it: a null bucket and the end marker.
 namespace FixedHash { void* gpEmptyBucketArray[2] = { 0, reinterpret_cast<void*>(~0u) }; }  // 0x0154df28
+
+// @ 0x01219e00 __unwindfunclet$?CreateSound@@YG_NPAPAVcSound@Audio@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a42670)
+
+// @ 0x01219f10 __unwindfunclet$?InitAT@AudioEngineAT_00a45130@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a45130)

@@ -189,7 +189,7 @@ struct CReactionTarget {  // defined in match/slices/s01062ce0/s01062ce0.cpp
     void  f01062e60(int);
     void  f01062e70(int, const float*, float);
     bool  f01062ea0(int*, float*, float*);
-    CReactionTarget* f01062ee0();
+    CReactionTarget();
 };
 struct Vec3_s01062ce0 { float x, y, z; };
 // ---- items of slice s01062ce0 end
@@ -219,11 +219,10 @@ bool CReactionTarget::f01062ea0(int* id, float* p, float* t)
 }
 
 // @ 0x01062ee0
-CReactionTarget* CReactionTarget::f01062ee0()
+CReactionTarget::CReactionTarget()
 {
     type = 0;
     target = -1;
-    return this;
 }
 
 

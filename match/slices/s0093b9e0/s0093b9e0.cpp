@@ -618,7 +618,7 @@ struct EAString {
     void AllocateSelf(unsigned n);      // 0x00429760
 };
 
-// @ 0x0093c440
+// (0x0093c440 is in src/game; the body stays for the callers here)
 EAString* ConvertToString8Impl(EAString* out, const wchar_t* src, unsigned count)
 {
     if (count == 0xffffffff)
@@ -668,7 +668,7 @@ static __forceinline void AssignW(EAString* o, const wchar_t* pBegin, const wcha
     *(wchar_t*)end = 0;
 }
 
-// @ 0x0093c5a0
+// (0x0093c5a0 is in src/game; the body stays for the callers here)
 EAString* ConvertToString16Impl(EAString* out, const char* src, unsigned count)
 {
     if (count == 0xffffffff)
@@ -756,32 +756,6 @@ int DetectEncoding(const unsigned char* p, unsigned count)
     return result;
 }
 
-// @ 0x0093c850
-int ConvertEncoding_via_UTF16(const void* src, int srcLen, int srcEnc, void* dst, int* dstLen, int dstEnc)
-{
-    unsigned len = (unsigned)srcLen * 2 + 4;
-    unsigned char stackBuf[0x200];
-    unsigned char* buf;
-    unsigned char* heap;
-    if (len <= 0x200) {
-        heap = 0;
-        buf = stackBuf;
-    } else {
-        heap = (unsigned char*)EASTL_allocate(len, "EATextEncoding/LargeStringBuffer/char[]", 0, 0, 0, 0);
-        buf = heap;
-    }
-    int n = EA::Text::ConvertEncoding(src, srcLen, srcEnc, buf, (int*)&len, 0x10);
-    if (n == srcLen) {
-        int r = EA::Text::ConvertEncoding(buf, len, 0x10, dst, dstLen, dstEnc);
-        if ((unsigned)r == len) {
-            EASTL_deallocate(heap);
-            return srcLen;
-        }
-    }
-    EASTL_deallocate(heap);
-    *dstLen = 0;
-    return 0;
-}
 
 // @ 0x0093c920
 int GetCharacterSize(int encoding)

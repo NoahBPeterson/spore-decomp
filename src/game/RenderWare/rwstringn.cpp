@@ -6,20 +6,10 @@ __declspec(noinline) char* rw_stdc_StringnCopy(char* dst, const char* src, int n
 {
 	char* ret = dst;
 	if (n == 0)
-		return ret;
+		return dst;
 
-	for (;;)
-	{
-		--n;
-		char c = *src;
-		if (c == 0)
-			break;
-		*dst = c;
-		++src;
-		++dst;
-		if (n == 0)
-			return ret;
-	}
+	while (n-- && *src)
+		*dst++ = *src++;
 	if (n != -1)
 		*dst = 0;
 	return ret;

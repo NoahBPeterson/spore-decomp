@@ -88,7 +88,6 @@ struct Obj34 { // HitMaskResource: retail factory allocates 0x3c bytes.
 };
 struct HMFactory {
     bool CreateResource(int param2, void** out, void* p4, void* p5);   // 0x00998050
-    bool ReadResource(char* self, char* p2, void* p3, void* p4);       // 0x00997dc0
 };
 // ---- items of slice s00997f50 end
 
@@ -157,6 +156,14 @@ bool HitMask::Contains(const int* pt)
         return ((p - mRuns.mpBegin) & 1) != 0;
     }
     return false;
+}
+
+// @ 0x00957110
+unsigned short* UShortVec::DoAllocateAndCopy(unsigned int n, const unsigned short* first, const unsigned short* last)
+{
+    unsigned short* pNew = n ? (unsigned short*)operator new[](n * 2, g_13f2150, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    memcpy(pNew, first, (int)((const char*)last - (const char*)first));
+    return pNew;
 }
 
 static inline unsigned short* CopyU16(const unsigned short* first, const unsigned short* last, unsigned short* dest)
@@ -323,72 +330,6 @@ int Obj33::Release()
     return n;
 }
 
-// The Gimex stream wrapper (match/slices/s0087bdc0 defines it); the image CallA returns has its size at +0x10.
-struct Stream {
-    void**  vtbl;     // +0x00
-    void*   file;     // +0x04
-    void*   fmt;      // +0x08
-    int     handle;   // +0x0c
-    unsigned char open;  // +0x10
-
-    char AttachA(void* p);                        // 0x0087ce00
-    int  CallA(int p);                            // 0x0087ced0
-    bool ReadA(int a, int b, int c);              // 0x0087cf00
-    bool OpenByIdA(int type, int* pResult);       // 0x0087d0b0
-    void DestroyA();                              // 0x0087d070
-};
-extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);    // 0x0087cde0
-
-struct StreamImage {
-    char pad[0x10];
-    int  mWidth;      // +0x10
-    int  mHeight;     // +0x14
-    int  mBitCount;   // +0x18
-};
-
-// @ 0x00997dc0
-bool HMFactory::ReadResource(char* self, char* p2, void* p3, void* p4)
-{
-    int i2 = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x10))(self);
-    unsigned ebx = *(unsigned*)(i2 + 4) - 0x2f7d0000;
-    if (p2 == 0)
-        return false;
-    char* ebp = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)p2 + 0xc))(p2, 0xf074e1c8);
-    if (ebp == 0)
-        return false;
-    int q = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x10))(self);
-    int ca = *(int*)(q + 0);
-    int cc = *(int*)(q + 8);
-    *(int*)(p2 + 8) = ca;
-    *(int*)(p2 + 0xc) = (int)p4;
-    *(int*)(p2 + 0x10) = cc;
-    Stream stream;
-    Stream_CtorA(&stream);
-    int u = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x18))(self);
-    if (!stream.AttachA((void*)u) || !stream.OpenByIdA((int)ebx, (int*)&self)) {
-        stream.DestroyA();
-        return false;
-    }
-    StreamImage* img = (StreamImage*)stream.CallA(0);
-    if (img != 0) {
-        int dims[2];
-        dims[0] = img->mWidth;
-        dims[1] = img->mHeight;
-        int row = (img->mBitCount / 8) * dims[0];
-        unsigned char* buf = (unsigned char*)operator new[](dims[1] * row, "UTFWin/HitMaskImage", 0, 0, 0, 0);
-        if (stream.ReadA((int)img, (int)buf, row)) {
-            if (img->mBitCount == 0x20)
-                ((HitMask*)ebp)->BuildFromAlpha(dims, dims[0], buf);
-            else if (img->mBitCount == 8)
-                ((HitMask*)ebp)->BuildFromMask(dims, dims[0], buf);
-        }
-        operator delete[](buf);
-        FUN_0087cef0(img);
-    }
-    stream.DestroyA();
-    return true;
-}
-
 // @ 0x00997f30
 void* Obj33::ctor2()
 {
@@ -460,23 +401,40 @@ void* Obj34::ScalarDtor(unsigned flags)
         operator delete[](this);
     return this;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00998050 {
+    virtual void s0();
+};
+struct il2c_vc1_s00998050 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int, int, int);
+};
+struct il2c_vc2_s00998050 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_014468f8[];
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00998050
 bool HMFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 {
-    char* self = (char*)this;
-    Obj34* mem = (Obj34*)operator new[](0x3c, "UTFWin/HitMaskResource", 0, 0, 0, 0);
-    char* obj = mem ? (char*)mem->ctor() : 0;     // the constructor returns the object
-    (*(void(__thiscall**)(char*))*(void**)obj)(obj);
-    if (param2 != 0) {
-        char ok = (*(char(__thiscall**)(char*, int, char*, void*, void*))((char*)*(void**)self + 0x24))(
-            self, param2, obj + 0x28, p4, p5);
-        if (!ok) {
-            (*(void(__thiscall**)(char*))((char*)*(void**)obj + 4))(obj);
+    int t1011;
+    int t1004 = (int)operator new[](60, (char const *)g_014468f8, 0, 0, (char const *)0, 0);
+    if (t1004 != 0) {
+        t1011 = ((int)((Obj34*)t1004)->ctor());
+    } else {
+        t1011 = 0;
+    }
+    ((il2c_vc0_s00998050*)t1011)->s0();
+    if ((int)param2 != 0) {
+        int t1023 = t1011 + 40;
+        if ((unsigned char)((int)((il2c_vc1_s00998050*)(int)this)->s9((int)param2, (int)(hs_bind(t1023)), (int)p4, (int)p5)) == (unsigned char)0) {
+            ((il2c_vc2_s00998050*)t1011)->s1();
             return false;
         }
     }
-    *out = obj + 0x28;
+    *(int*)(char*)out = (t1011 + 40);
     return true;
 }
 

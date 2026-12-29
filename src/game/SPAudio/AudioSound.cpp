@@ -71,7 +71,6 @@ void  __stdcall GrowUint32Vector(void* end, const void* value);                 
 void* InsertPointerVector(void* pos, const void* value);                                 // 0x00a80dd0
 void* __fastcall AssignCopyOnWriteVec(void* self, int, uint32_t count, void* alloc);     // 0x00a69430 (thiscall: ecx = self, 2 stack args)
 void* __fastcall AssignSoundCellVec(void* self, int, const void* src);                   // 0x00a1e520 (thiscall: ecx = self, 1 stack arg)
-void  SetPrimitiveCurveGain(void* prim, float value);                                    // 0x00a16fd0
 void  BindPrimitiveAggregate(void* prim, void* agg);                                     // 0x00a16a90
 void  SetPrimitiveKey(void* prim, uint32_t key);                                         // 0x00fccdd0
 void  SetPrimitiveModSource(void* prim, void* src);                                      // 0x00a37080
@@ -145,7 +144,7 @@ struct RetailFxPrimitive : IRetailAudioPrimitive {
     RetailFxPrimitive(Sound2* owner);           // 0x00a17100
     void SetLevel(float value);                           // 0x00a16fd0
     static void* operator new(unsigned size) { return FUN_00a17090(size); }
-    static void operator delete(void* ptr);
+    static void operator delete(void* ptr, size_t size);   // 0x00a170d0
     uint8_t mStorage[0x1c - 4];
 };
 
@@ -198,6 +197,14 @@ struct Ability_00a107a0 {
     void* mpSecondaryConfig;                                                    // +0x10
 };
 
+struct AudioResourceKey {
+    uint32_t mInstance;
+    uint32_t mType;
+    uint32_t mGroup;
+    AudioResourceKey(uint32_t instance, uint32_t type, uint32_t group)
+        : mInstance(instance), mType(type), mGroup(group) {}
+};
+
 // Retail EA::Audio::IEmitter interface (canonical IEmitter.h has unnamed slot_0..slot_18).
 struct IRetailAudioEmitter {
     virtual void AddRef();                                           // +0x00
@@ -206,7 +213,7 @@ struct IRetailAudioEmitter {
     virtual bool Start(double time); virtual void Slot06();
     virtual void SetPaused(int paused);                              // +0x1c
     virtual bool IsPaused();                                         // +0x20
-    virtual void SetInstance(uint32_t id); virtual void Slot0A();
+    virtual void SetInstance(uint32_t id); virtual void SetSource(const AudioResourceKey& key); // +0x28
     virtual void SetProperty(uint32_t key, float value, int flags);  // +0x2c
     virtual bool GetProperty(uint32_t key, float* out);              // +0x30
     virtual void SetData(uint32_t key, void* data, uint32_t size);   // +0x34
@@ -271,7 +278,7 @@ struct IRetailAudioSystem {
     virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D();
     virtual bool GetConfiguration(uint32_t instance, AudioAutoRef<RefObj>* out, uint32_t group);   // +0x138
     virtual void Slot4F(); virtual void Slot50(); virtual void Slot51(); virtual void Slot52();
-    virtual void Slot53(); virtual void Slot54(); virtual void Slot55(); virtual void Slot56();
+    virtual void Slot53(); virtual bool FindParentSound(Sound2* sound, Sound2** outParent); virtual void Slot55(); virtual void Slot56();
     virtual void Slot57();
     virtual void CreatePlaylist(uint32_t soundId, int count, int arr, Playlist** out); // +0x160
     virtual bool RegisterSound(Sound2* sound);                             // +0x164
@@ -704,7 +711,7 @@ struct IRetailSoundTickable {
     virtual bool GetPropertyInternal(uint32_t key, float* out) = 0;                      // +0xac
     virtual bool ConfigurePrimitives() = 0;                                              // +0xb0
     virtual void Route(uint32_t a, uint32_t b, IRetailAudioPrimitive* prim) = 0;         // +0xb4
-    virtual void Slot2E() = 0;
+    virtual void AddCellDirect(Sound2* cell) = 0;                                        // +0xb8
     virtual void AddCell(Sound2* cell) = 0;                                    // +0xbc
     virtual void Slot30() = 0; virtual void Slot31() = 0;
     virtual void CopyStateFrom(Sound2* src) = 0;                               // +0xc8
@@ -843,7 +850,7 @@ struct Sound2 : IRetailSoundTickable, IRetailAudioMixable, RetailRefCountBase, I
     bool AttachToParent();                             // 0x00a1c290
     bool CreateEmitter();                              // 0x00a1c2f0
     bool ConfigurePrimitivesImpl();                    // 0x00a1c460
-    int TickInternalImpl(int unused, float dt, bool force); // 0x00a1c710
+    void TickInternalImpl(int unused, float dt, bool force); // 0x00a1c710
     void UpdatePropertiesFromPrimitivesImpl(bool all); // 0x00a1cf60
     void CommitAllPropertiesImpl();                    // 0x00a1d080
     void SetDataImpl(uint32_t id, void* arg, uint32_t size); // 0x00a1d310
@@ -1181,6 +1188,7 @@ static __forceinline void StartEnvelope(Envelope& e)
 }
 
 static __forceinline void SetFlags(uint32_t& nFlags, uint32_t nMask) { nFlags |= nMask; }
+static __forceinline void ClearFlags(uint32_t& nFlags, uint32_t nMask) { nFlags &= ~nMask; }
 
 // @ 0x00a1b480
 bool Sound2::StartEmitter(float dt)
@@ -1304,6 +1312,15 @@ bool Sound2::Init()
     return true;
 }
 
+static inline bool GetPropertyValue(Sound2* self, uint32_t key, float& out)
+{
+    float tmp;
+    if (!self->GetPropertyInternal(key, &tmp))
+        return false;
+    out = tmp;
+    return true;
+}
+
 // @ 0x00a1b8a0
 bool Sound2::Start(double time)
 {
@@ -1313,14 +1330,8 @@ bool Sound2::Start(double time)
         mElapsedTime = 0.0f;
         mSamplePosition = 0.0f;
         mPauseGain = kMinusOne;
-        if (mpEmitter != 0) {
-            void* em = mpEmitter;
-            int a = (int)mSampleId;
-            int b = (int)mEmitterType;
-            struct { int a, b, c; } loc;
-            loc.a = a; loc.b = b; loc.c = 0x21407ee;
-            AudioSoundVCall<void(__thiscall*)(void*, void*)>(em, 0x28)(em, &loc);
-        }
+        if (mpEmitter != 0)
+            mpEmitter->SetSource(AudioResourceKey(mSampleId, mEmitterType, 0x21407ee));
         mFlags &= ~0xa0u;
     }
 
@@ -1329,65 +1340,50 @@ bool Sound2::Start(double time)
 
     IRetailAudioSystem* sys = GetSystemAT();
     if (sys == 0) {
-        AudioSoundVCall<void(__thiscall*)(void*, int, int)>(this, 0x80)(this, 4, 0);
+        RequestStop(4, 0);
         return false;
     }
 
-    double d = time;
-    if (d == 0.0 && reinterpret_cast<void*&>(::rw::audio::core::gSystem) != 0)
-        d = *(double*)((char*)reinterpret_cast<void*&>(::rw::audio::core::gSystem) + 8);
-    mSampleStartTime = d + (double)mStartDelayTime;
+    if (time == 0.0 && reinterpret_cast<void*&>(::rw::audio::core::gSystem) != 0)
+        time = *(double*)((char*)reinterpret_cast<void*&>(::rw::audio::core::gSystem) + 8);
+    mSampleStartTime = time + mStartDelayTime;
 
-    void* local = 0;
-    bool direct = false;
-    if (mbDirect != 0 && AudioSoundVCall<bool(__thiscall*)(void*, void*, void**)>(sys, 0x150)(sys, this, &local)) {
-        void* em = local;
-        AudioSoundVCall<void(__thiscall*)(void*, void*)>(em, 0xb8)(em, this);
-        AudioSoundVCall<void(__thiscall*)(void*)>(em, 4)(em);
-        float v;
-        if (GetPropertyInternal(0x98ac8996, &v))
-            mEnvelope.mEnvelope[1] = v;
-        mEnvelope.mbStarted = 1;
-        mEnvelope.mElapsedTime = 0.0f;
-        mEnvelope.mPhase = 1;
-        direct = true;
-    }
-
-    if (!direct) {
+    Sound2* parent = 0;
+    float pitch;
+    if (mbDirect != 0 && sys->FindParentSound(this, &parent)) {
+        parent->AddCellDirect(this);
+        parent->Release();
+        float fAttack;
+        if (GetPropertyInternal(0x98ac8996, &fAttack))
+            mEnvelope.mEnvelope[1] = fAttack;
+        StartEnvelope(mEnvelope);
+    } else {
         if (mPerformanceLevel >= 2) {
-            float v;
-            if (GetPropertyInternal(0x56e7c242, &v)) {
-                int r = rand();
-                float x = ((float)r * (v * 2.0f)) * g_140d4f8 - v;
-                float one = 1.0f;
-                GetPropertyInternal(0x71bc3009, &one);
-                mPitch = one + x;
+            float range;
+            if (GetPropertyValue(this, 0x56e7c242, range)) {
+                float offset = ((float)rand() * (range * 2.0f)) * g_140d4f8 - range;
+                pitch = 1.0f;
+                GetPropertyInternal(0x71bc3009, &pitch);
+                mPitch = pitch + offset;
             }
         }
 
-        void* mix = (char*)this + 4;
-        if (AudioSoundVCall<bool(__thiscall*)(void*, uint32_t)>(mix, 0x14)(mix, 0x66ef9aba)
-            && AudioSoundVCall<bool(__thiscall*)(void*, uint32_t)>(mix, 0x14)(mix, 0xe4dd1818)
-            && AudioSoundVCall<bool(__thiscall*)(void*, uint32_t)>(mix, 0x14)(mix, 0xcd928a9)) {
-            if (!AudioSoundVCall<bool(__thiscall*)(void*)>(this, 0x90)(this)) {
-                AudioSoundVCall<void(__thiscall*)(void*, int, int)>(this, 0x80)(this, 4, 0);
+        if (MixHasProperty(0x66ef9aba)
+            && MixHasProperty(0xe4dd1818)
+            && MixHasProperty(0xcd928a9)) {
+            if (!ConfigureNote()) {
+                RequestStop(4, 0);
                 return false;
             }
-            if ((mFlags & 0x10) && mpEmitter != 0) {
-                void* em = mpEmitter;
-                float f = (float)(int)mSampleId;
-                int b = (int)mEmitterType;
-                struct { float f; int b; int c; } loc2;
-                loc2.f = f; loc2.b = b; loc2.c = 0x21407ee;
-                AudioSoundVCall<void(__thiscall*)(void*, void*)>(em, 0x28)(em, &loc2);
-            }
+            if ((mFlags & 0x10) && mpEmitter != 0)
+                mpEmitter->SetSource(AudioResourceKey(mSampleId, mEmitterType, 0x21407ee));
         }
 
-        AudioSoundVCall<void(__thiscall*)(void*, int)>(this, 0x70)(this, 0);
-        if ((int)mFlags < 0)
+        StartEmitter(0.0f);
+        if (mFlags & 0x80)
             return false;
         if (!(mFlags & 8)) {
-            AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x70)(sys, this);
+            sys->RegisterTickable(this);
             mFlags |= 8;
         }
     }
@@ -1665,6 +1661,8 @@ int Sound2::PauseImpl(bool pause, uint32_t index, float fade, bool force)
     return mPauseCount;
 }
 
+struct Primitive_s00a16fd0 { void SetValue(float value); };   // SPAudio/_at_00a10000.cpp
+
 // @ 0x00a1c120
 void Sound2::UpdateGainAndDistanceImpl(float param)
 {
@@ -1702,7 +1700,7 @@ void Sound2::UpdateGainAndDistanceImpl(float param)
         float fade = mPauseFader.mCurrent;
         float g = mEnvelope.Value() * fade * gain;
         float out = mGainResponse.GetOutputValue(g);
-        SetPrimitiveCurveGain(mpAtmosphericPrimitive, out);
+        ((Primitive_s00a16fd0*)mpAtmosphericPrimitive.p)->SetValue(out);
     }
 }
 
@@ -1924,8 +1922,13 @@ bool Sound2::ConfigurePrimitivesImpl()
     return true;
 }
 
+static inline SoundVec3 operator-(const AudioVec3& a, const AudioVec3& b)
+{
+    return SoundVec3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
 // @ 0x00a1c710
-int Sound2::TickInternalImpl(int unused, float dt, bool force)
+void Sound2::TickInternalImpl(int unused, float dt, bool force)
 {
     (void)unused;
     if (!mpEmitter->GetProperty(0x893f8476, &mSamplePosition))
@@ -1955,7 +1958,7 @@ int Sound2::TickInternalImpl(int unused, float dt, bool force)
         mPauseFader.mCurrent = step * sign + mPauseFader.mCurrent;
     }
     if ((mFlags & 0x800) && mPauseFader.mCurrent == 0.0f && mpEmitter) {
-        mFlags &= ~0x800u;
+        ClearFlags(mFlags, 0x800);
         mpEmitter->SetPaused(1);
     }
     float pauseFade = mPauseFader.mCurrent;
@@ -1988,7 +1991,8 @@ int Sound2::TickInternalImpl(int unused, float dt, bool force)
         mPauseGain = finalGain;
         if (mbDistanceDirty && mPositionFlags == 0xf) {
             static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0x8c37ecc7, mDistanceToListener, 1);
-            static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0xdb495023, GetSystemAT()->GetSpeed(&mPosition), 1);
+            float listenerSpeed = GetSystemAT()->GetSpeed(&mPosition);
+            static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0xdb495023, listenerSpeed, 1);
             if (mbDirect) {
                 mpEmitter->SetProperty(0x50c5d67, mDirectPosition.x, 1);
                 mpEmitter->SetProperty(0x50c5d66, mDirectPosition.y, 1);
@@ -2011,16 +2015,10 @@ int Sound2::TickInternalImpl(int unused, float dt, bool force)
                 lp = FloatMax(mLowPassCutoff, o3);
                 if (mFlags & 0x4000) {
                     AudioVec3* listenerPos = GetSystemAT()->GetListenerPosition(mPosHandle);
-                    AudioVec3 delta;
-                    delta.x = listenerPos->x - mPosition.x;
-                    delta.y = listenerPos->y - mPosition.y;
-                    delta.z = listenerPos->z - mPosition.z;
-                    AudioVec3 vel;
-                    vel.x = delta.x - mLastDopplerDelta.x;
-                    vel.y = delta.y - mLastDopplerDelta.y;
-                    vel.z = delta.z - mLastDopplerDelta.z;
+                    SoundVec3 delta = *listenerPos - mPosition;
+                    SoundVec3 vel = delta - mLastDopplerDelta;
                     mLastDopplerDelta = delta;
-                    float speed = (float)sqrt(vel.x * vel.x + vel.z * vel.z + vel.y * vel.y) / dt * 0.1f;
+                    float speed = (float)sqrt(vel.y * vel.y + vel.z * vel.z + vel.x * vel.x) / dt * 0.1f;
                     mLastPitch = mLastPitch * 0.9f + speed;
                     float sign = (0.0f > mLastPitch) ? -1.0f : 1.0f;
                     mRandomPitch = mDopplerResponse.GetOutputValue((float)fabs(mLastPitch)) * sign + 1.0f;
@@ -2036,7 +2034,6 @@ int Sound2::TickInternalImpl(int unused, float dt, bool force)
             mLastSentPitch = pitch;
         }
     }
-    return 0;
 }
 
 // @ 0x00a1cf10
@@ -2359,10 +2356,26 @@ void Sound2::SetPropertyInternalImpl(uint32_t key, float value, bool dummy)
         if (value != 0.0f) mPositionFlags |= 8;
         else               mPositionFlags &= ~8;
         break;
-    case 0x50c5d66:  mPosition.y = value; mPositionFlags |= 2; return;
+    // Index by zero to keep the flag update after the corresponding float store.
+    case 0x50c5d66: {
+        int zero = 0;
+        mPosition.y = value;
+        (&mPositionFlags)[zero] |= 2;
+        return;
+    }
     case 0x3593710:  mGain = value; break;
-    case 0x50c5d65:  mPosition.z = value; mPositionFlags |= 4; return;
-    case 0x50c5d67:  mPosition.x = value; mPositionFlags |= 1; return;
+    case 0x50c5d65: {
+        int zero = 0;
+        mPosition.z = value;
+        (&mPositionFlags)[zero] |= 4;
+        return;
+    }
+    case 0x50c5d67: {
+        int zero = 0;
+        mPosition.x = value;
+        (&mPositionFlags)[zero] |= 1;
+        return;
+    }
     case 0xf616b72:  mMaxDistance = value; break;
     case 0x25df0108: mMaxGainChange = value; return;
     case 0x222b8006: mbHardStop = (value != 0.0f); return;
@@ -2408,9 +2421,14 @@ void Sound2::SetPropertyInternalImpl(uint32_t key, float value, bool dummy)
         if (mPositionFlags & 8) return;
         break;
     }
-    case 0xb1f42539: mDuration = value; mFlags |= 0x400; return;
+    case 0xb1f42539: {
+        int zero = 0;
+        mDuration = value;
+        (&mFlags)[zero] |= 0x400;
+        return;
+    }
     case 0xb85523e5: {
-        Pause(value != 0.0f, 4, 3.0f, true);
+        Pause(value != 0.0f, 4, -1.0f, true);
         return;
     }
     case 0xbaf7f4f9: mPolyphonyCap = (uint32_t)value; return;
@@ -2479,7 +2497,7 @@ struct RetailConnectAggregate : IRetailAudioPrimitive, IRetailPrimitiveAggregate
     using IRetailAudioPrimitive::Release;
     RetailConnectAggregate(Sound2* owner);        // 0x00a17100
     static void* operator new(size_t size) { return FUN_00a16ad0(size); }
-    static void  operator delete(void* ptr);
+    static void  operator delete(void* ptr, size_t size);   // 0x00a16b10
     uint8_t mStorage[0x6c - 8];
 };
 
@@ -2563,7 +2581,7 @@ struct RetailRoutePrimitive : IRetailAudioPrimitive {
     RetailRoutePrimitive(Sound2* owner);          // 0x00a17100
     void SetLevel(float value);                             // 0x00a16fd0
     static void* operator new(size_t size) { return FUN_00a17090(size); }
-    static void  operator delete(void* ptr);
+    static void  operator delete(void* ptr) { ::operator delete(ptr); }
     uint8_t mStorage[0x1c - 4];
 };
 
@@ -2642,22 +2660,48 @@ SoundCellVec* SoundCellVec::Assign(const SoundCellVec& other)
         &SoundCellVec::mpBegin, &SoundCellVec::mpEnd, &SoundCellVec::mpCapacity);
 }
 
+struct il2c_vc0_s00a1e5f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52();
+    virtual void s53(int);
+};
+struct il2c_vc1_s00a1e5f0 {
+    virtual int s0();
+};
+struct il2c_vc2_s00a1e5f0 {
+    virtual int s0();
+};
 // @ 0x00a1e5f0
 void Sound2::AddCellImpl(Sound2* cell)
 {
-    Sound2* p = cell;
-    if (p == 0) return;
-    p->SetOwnerSound(this);
-    SoundCellVec* v = &mRoutedSounds;
-    Sound2** pos = v->mpEnd;
-    if (pos < v->mpCapacity) {
-        v->mpEnd = pos + 1;
-        if (pos != 0) *pos = p;
-    } else {
-        ((::DecalCellVector*)v)->DoInsertValue((DecalCell**)pos, (DecalCell**)&cell);
-        p = cell;
+    int t1001 = (int)cell;
+    if (t1001 != 0) {
+        ((il2c_vc0_s00a1e5f0*)t1001)->s53((int)this);
+        int t1011 = *(int*)((char*)this + 3200);
+        int t1012 = (int)this + 3196;
+        if ((unsigned int)t1011 < (unsigned int)*(int*)((char*)t1012 + 8)) {
+            *(int*)((char*)t1012 + 4) = (int)(((int)(t1011 + 4)));
+            if (t1011 != 0) {
+                *(int*)t1011 = t1001;
+                ((il2c_vc1_s00a1e5f0*)t1001)->s0();
+                return;
+            }
+        } else {
+            int x4;
+            ((DecalCellVector*)t1012)->DoInsertValue((DecalCell **)t1011, (DecalCell **)(((int)((int)&x4))));
+            t1001 = (int)x4;
+        }
+        ((il2c_vc2_s00a1e5f0*)t1001)->s0();
     }
-    p->AddRef();
 }
 
 // @ 0x00a1e660
@@ -2864,99 +2908,213 @@ char Sound2::ConfigureNoteImpl()
     return 1;
 }
 
+namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }   // 0x00a206f0
+struct S11_s00a1eef0;
+struct S3_s00a1eef0;
+struct S5_s00a1eef0;
+struct il2c_vc8_s00a1eef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70();
+    virtual int s71(int);
+};
+
+struct il2c_m1_s00a1eef0 {
+    __forceinline void f() {
+        int t1024;
+        int t1025;
+        t1024 = (int)(*(int*)((char*)this + 8));
+        t1025 = (int)(*(int*)((char*)this + 4));
+        ((PHTable*)this)->FreeBuckets((PHNode**)t1025, t1024);
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+    }
+};
+struct il2c_m2_s00a1eef0 {
+    __forceinline void f() {
+        int t1049;
+        int t1050;
+        t1049 = (int)(*(int*)((char*)this + 8));
+        t1050 = (int)(*(int*)((char*)this + 4));
+        ((HashBase*)this)->DoFreeNodes((void*)t1050, t1049);
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+    }
+};
+struct il2c_m3_s00a1eef0 {
+    __forceinline void f() {
+        int t1101;
+        int t1102;
+        t1101 = (int)(*(int*)((char*)this + 8));
+        t1102 = (int)(*(int*)((char*)this + 4));
+        ((HashBase*)this)->DoFreeNodes((void*)t1102, t1101);
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+    }
+};
+
+struct S2_s00a1eef0 {
+    char pad_0[4];
+    S3_s00a1eef0* f_4;
+    S2_s00a1eef0* f_8;
+};
+struct S3_s00a1eef0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual int v12();
+};
+struct S4_s00a1eef0 {
+    char pad_0[4];
+    S5_s00a1eef0* f_4;
+    S4_s00a1eef0* f_8;
+};
+struct S5_s00a1eef0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5();
+};
+struct S7_s00a1eef0 {
+    char pad_0[4];
+    S5_s00a1eef0* f_4;
+    S7_s00a1eef0* f_8;
+};
+struct S9_s00a1eef0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void v7(int, int);
+};
+struct S10_s00a1eef0 {
+    virtual void v0();
+    virtual void v1();
+};
+struct S11_s00a1eef0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual int v5();
+};
+struct S12_s00a1eef0 {
+    int f_0;
+};
 // @ 0x00a1eef0
 void Sound2::Teardown()
 {
-    // mPrimitivesMap: release owned primitives, free buckets.
-    {
-        PrimHashNode** buckets = (PrimHashNode**)mPrimitivesMap.mpBuckets;
-        uint32_t count = mPrimitivesMap.mnBuckets;
-        PrimHashNode* end = buckets[count];
-        PrimHashNode* node = *buckets;
-        if (node == 0) {
-            ++buckets;
-            while (*buckets == 0) ++buckets;
-            node = *buckets;
+    struct { int t59; int il2c_p; } il2c_h;
+    int n1 = (*(int*)((char*)this + 0x33c));
+    S2_s00a1eef0* obj1 = (S2_s00a1eef0*)*(int*)n1;
+    if (obj1 == 0) {
+        n1 += 4;
+        if (*(int*)n1 == (int)obj1) {
+            do {
+                n1 += 4;
+            } while (*(int*)n1 == 0);
         }
-        while (node != end) {
-            IRetailAudioPrimitive* prim = node->prim;
-            if (prim->GetOwner() == this)
-                prim->Shutdown();
-            node = node->next;
-            if (node == 0) { ++buckets; while (*buckets == 0) ++buckets; node = *buckets; }
-        }
-        ((PHTable*)&mPrimitivesMap)->FreeBuckets((PHNode**)mPrimitivesMap.mpBuckets, mPrimitivesMap.mnBuckets);
-        mPrimitivesMap.mnElements = 0;
+        obj1 = (S2_s00a1eef0*)*(volatile int*)n1;
     }
-
-    // mGroupMap
-    {
-        PrimHashNode** buckets = (PrimHashNode**)mGroupMap.mpBuckets;
-        uint32_t count = mGroupMap.mnBuckets;
-        PrimHashNode* end = buckets[count];
-        PrimHashNode* node = *buckets;
-        if (node == 0) {
-            ++buckets;
-            while (*buckets == 0) ++buckets;
-            node = *buckets;
-        }
-        while (node != end) {
-            IRetailAudioPrimitive* prim = node->prim;
-            prim->Shutdown();
-            prim->Release();
-            node = node->next;
-            if (node == 0) { ++buckets; while (*buckets == 0) ++buckets; node = *buckets; }
-        }
-        mGroupMap.DoFreeNodes(mGroupMap.mpBuckets, mGroupMap.mnBuckets);
-        mGroupMap.mnElements = 0;
+    int * vq5547 = (int*)((char*)this + 0x33c);
+    S2_s00a1eef0* obj2 = (S2_s00a1eef0*)*(int*)((char*)*vq5547 + (*(int*)((char*)this + 0x340)) * 4);
+    if (obj1 != obj2) {
+        do {
+            S3_s00a1eef0* obj3 = obj1->f_4;
+            if (obj3->v12() == (int)this) {
+                obj3->v5();
+            }
+            obj1 = obj1->f_8;
+            if (obj1 == 0) {
+                do {
+                    obj1 = (S2_s00a1eef0*)*(int*)((char*)n1 + 4);
+                    n1 += 4;
+                } while (obj1 == 0);
+            }
+        } while (obj1 != obj2);
     }
-
-    // mPrimitives vector
-    {
-        for (void** it = mPrimitives.mpBegin; it != mPrimitives.mpEnd; ++it) {
-            IRetailAudioPrimitive* prim = (IRetailAudioPrimitive*)*it;
-            prim->Shutdown();
-            prim->Release();
+    ((il2c_m1_s00a1eef0*)((int)this + 824))->f();
+    int n2 = (*(int*)((char*)this + 0x51c));
+    S4_s00a1eef0* obj4 = (S4_s00a1eef0*)*(int*)n2;
+    if (obj4 == 0) {
+        n2 += 4;
+        if (*(int*)n2 == (int)obj4) {
+            do {
+                n2 += 4;
+            } while (*(int*)n2 == 0);
         }
-        memcpy(mPrimitives.mpBegin, mPrimitives.mpEnd, 0);
-        mPrimitives.mpEnd = mPrimitives.mpBegin;
+        obj4 = (S4_s00a1eef0*)*(volatile int*)n2;
     }
-
-    // mSampleMap
-    {
-        PrimHashNode** buckets = (PrimHashNode**)mSampleMap.mpBuckets;
-        uint32_t count = mSampleMap.mnBuckets;
-        PrimHashNode* end = buckets[count];
-        PrimHashNode* node = *buckets;
-        if (node == 0) {
-            ++buckets;
-            while (*buckets == 0) ++buckets;
-            node = *buckets;
-        }
-        while (node != end) {
-            IRetailAudioPrimitive* prim = node->prim;
-            prim->Shutdown();
-            prim->Release();
-            node = node->next;
-            if (node == 0) { ++buckets; while (*buckets == 0) ++buckets; node = *buckets; }
-        }
-        mSampleMap.DoFreeNodes(mSampleMap.mpBuckets, mSampleMap.mnBuckets);
-        mSampleMap.mnElements = 0;
+    int * vq6779 = (int*)((char*)this + 0x51c);
+    S4_s00a1eef0* obj5 = (S4_s00a1eef0*)*(int*)((char*)*vq6779 + (*(int*)((char*)this + 0x520)) * 4);
+    if (obj4 != obj5) {
+        do {
+            S5_s00a1eef0* obj6 = obj4->f_4;
+            obj6->v5();
+            obj6->v1();
+            obj4 = obj4->f_8;
+            if (obj4 == 0) {
+                do {
+                    obj4 = (S4_s00a1eef0*)*(int*)((char*)n2 + 4);
+                    n2 += 4;
+                } while (obj4 == 0);
+            }
+        } while (obj4 != obj5);
     }
-
-    // mpAtmosphericPrimitive
-    if (mpAtmosphericPrimitive != 0) {
-        for (uint32_t* it = mRoutedGroupIds.mpBegin; it != mRoutedGroupIds.mpEnd; ++it) {
-            IRetailAudioSystem* sys = GetSystemAT();
-            IRetailAudioMixable* group = sys->LookupGroupMixable(*it);
-            if (group != 0)
-                group->MixDisconnectPrimitive(mAtmosphericPropertyId, mpAtmosphericPrimitive);
+    ((il2c_m2_s00a1eef0*)((int)this + 1304))->f();
+    int n3 = (*(int*)((char*)this + 0xbf8));
+    int n4 = (*(int*)((char*)this + 0xbfc));
+    if (n3 != n4) {
+        do {
+            S5_s00a1eef0* obj7 = (S5_s00a1eef0*)*(int*)n3;
+            obj7->v5();
+            obj7->v1();
+            n3 += 4;
+        } while (n3 != n4);
+    }
+    int n5 = (*(int*)((char*)this + 0xbfc));
+    int n6 = (*(int*)((char*)this + 0xbf8));
+    memcpy((void*)(unsigned int)n6, (void*)(unsigned int)n5, (unsigned int)((*(int*)((char*)this + 0xbfc)) - n5));
+    int n7 = -((n5 - n6) >> 2);
+    int n8 = n7 + n7;
+    (*(int*)((char*)this + 0xbfc)) += n8 + n8;
+    S12_s00a1eef0* op1 = (S12_s00a1eef0*)((char*)this + 0x88c);
+    int n9 = op1->f_0;
+    S7_s00a1eef0* obj8 = (S7_s00a1eef0*)*(int*)n9;
+    if (obj8 == 0) {
+        n9 += 4;
+        if (*(int*)n9 == (int)obj8) {
+            do {
+                n9 += 4;
+            } while (*(int*)n9 == 0);
         }
-        mpAtmosphericPrimitive->Shutdown();
-        IRetailAudioPrimitive* prim = mpAtmosphericPrimitive;
-        if (prim != 0) {
-            mpAtmosphericPrimitive = 0;
-            prim->Release();
+        obj8 = (S7_s00a1eef0*)*(int*)n9;
+    }
+    int * vq8892 = (int*)((char*)this + 0x88c);
+    il2c_h.t59 = *(int*)((char*)*vq8892 + (*(int*)((char*)this + 0x890)) * 4);
+    if ((int)obj8 != il2c_h.t59) {
+        do {
+            S5_s00a1eef0* obj9 = obj8->f_4;
+            obj9->v5();
+            obj9->v1();
+            obj8 = obj8->f_8;
+            if (obj8 == 0) {
+                do {
+                    obj8 = (S7_s00a1eef0*)*(int*)((char*)n9 + 4);
+                    n9 += 4;
+                } while (obj8 == 0);
+            }
+        } while ((int)obj8 != il2c_h.t59);
+    }
+    ((il2c_m3_s00a1eef0*)((int)this + 2184))->f();
+    if ((*(S11_s00a1eef0**)((char*)this + 0xc38)) != 0) {
+        int n10 = (*(int*)((char*)this + 0xc3c));
+        int n11 = (*(int*)((char*)this + 0xc40));
+        if (n10 != n11) {
+            do {
+                int n12 = *(int*)n10;
+                S9_s00a1eef0* obj10 = (S9_s00a1eef0*)((il2c_vc8_s00a1eef0*)EA::Audio::GetSystemAT())->s71(n12);
+                if (obj10 != 0) {
+                    obj10->v7((*(int*)((char*)this + 0xce8)), (int)(*(S11_s00a1eef0**)((char*)this + 0xc38)));
+                }
+                n10 += 4;
+            } while (n10 != n11);
+        }
+        (*(S11_s00a1eef0**)((char*)this + 0xc38))->v5();
+        S10_s00a1eef0* obj11 = (S10_s00a1eef0*)(*(S11_s00a1eef0**)((char*)this + 0xc38));
+        if (obj11 != 0) {
+            (*(S11_s00a1eef0**)((char*)this + 0xc38)) = 0;
+            obj11->v1();
+            return;
         }
     }
 }
@@ -3109,62 +3267,109 @@ void Sound2::CreatePrimitiveImpl(uint32_t id)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_gm0_s00a1f960 { void m(unsigned int); };
+typedef void (il2c_gm0_s00a1f960::*il2c_gp0_s00a1f960)(unsigned int);
+struct il2c_vc1_s00a1f960 {
+    virtual void s0();
+};
+struct il2c_vc2_s00a1f960 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00a1f960 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00a1f960 {
+    virtual void s0(int);
+};
+struct il2c_vc5_s00a1f960 {
+    virtual void s0(int);
+};
+struct il2c_vc6_s00a1f960 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int);
+};
+struct il2c_vc7_s00a1f960 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual int s28(int);
+};
 // @ 0x00a1f960
 void Sound2::CopyStateFromImpl(Sound2* src)
 {
-    SetOwnerSound(0);
-
-    IRetailAudioEmitter* curEmitter = mpEmitter;
-    IRetailAudioEmitter* srcEmitter = src->mpEmitter;
-    if (curEmitter != srcEmitter) {
-        if (srcEmitter)
-            srcEmitter->AddRef();
-        mpEmitter = srcEmitter;
-        if (curEmitter)
-            curEmitter->Release();
-    }
-    if (src->mpEmitter) {
-        IRetailAudioEmitter* prev = src->mpEmitter;
-        src->mpEmitter = 0;
-        prev->Release();
-    }
-
-    Playlist* srcPlaylist = src->mpPlaylist;
-    Playlist* curPlaylist = mpPlaylist;
-    if (srcPlaylist != curPlaylist) {
-        if (srcPlaylist)
-            ++srcPlaylist->mRefCount;
-        mpPlaylist = srcPlaylist;
-        if (curPlaylist && --curPlaylist->mRefCount == 0) {
-            curPlaylist->mRefCount = 1;
-            delete curPlaylist;
+    int t1004 = (int)this;
+    int t1005 = *(int*)t1004;
+    (((il2c_gm0_s00a1f960*)((int)(this)))->*(*(il2c_gp0_s00a1f960*)&(*(int*)((char*)t1005 + 212))))((unsigned int)(0));
+    int t1012 = *(int*)((char*)src + 68);
+    int t1013 = *(int*)((char*)t1004 + 68);
+    if (t1012 != t1013) {
+        if (t1012 != 0) {
+            ((il2c_vc1_s00a1f960*)t1012)->s0();
+        }
+        *(int*)((char*)t1004 + 68) = t1012;
+        if (t1013 != 0) {
+            ((il2c_vc2_s00a1f960*)t1013)->s1();
         }
     }
-    if (src->mpPlaylist) {
-        Playlist* prev = src->mpPlaylist;
-        src->mpPlaylist = 0;
-        if (--prev->mRefCount == 0) {
-            prev->mRefCount = 1;
-            delete prev;
+    int t1026 = *(int*)((char*)src + 68);
+    if (t1026 != 0) {
+        *(int*)((char*)src + 68) = 0;
+        _ReadWriteBarrier();
+        ((il2c_vc3_s00a1f960*)t1026)->s1();
+    }
+    int t1032 = *(int*)((char*)src + 728);
+    int t1033 = *(int*)((char*)t1004 + 728);
+    if (t1032 != t1033) {
+        if (t1032 != 0) {
+            *(int*)((char*)t1032 + 4) += 1;
+        }
+        *(int*)((char*)t1004 + 728) = t1032;
+        if (t1033 != 0) {
+            int t1035 = *(int*)((char*)t1033 + 4);
+            *(int*)((char*)t1033 + 4) = (int)(t1035 + (-1));
+            if (t1035 + (-1) == 0) {
+                *(int*)((char*)t1033 + 4) = 1;
+                _ReadWriteBarrier();
+                ((il2c_vc4_s00a1f960*)t1033)->s0(1);
+            }
         }
     }
-
-    mPauseCount = src->mPauseCount;
-    memcpy(mPauseCounts, src->mPauseCounts, mNumPauseCounters * 4);
-    ((CopyOnWriteVec*)&mRoutedSounds)->swap((CopyOnWriteVec*)&src->mRoutedSounds);
-
-    if (mpEmitter)
-        mpEmitter->SetConfiguration(&mConfiguration);
-
-    if (src->mFlags & 0x20)
-        mFlags |= 0x20;
-    else
-        mFlags &= ~0x20u;
-
-    IRetailAudioSystem* sys = GetSystemAT();
-    sys->RegisterTickable(this);
+    int t1042 = *(int*)((char*)src + 728);
+    if (t1042 != 0) {
+        *(int*)((char*)src + 728) = 0;
+        _ReadWriteBarrier();
+        int t1043 = *(int*)((char*)t1042 + 4);
+        *(int*)((char*)t1042 + 4) = (int)(t1043 + (-1));
+        if (t1043 + (-1) == 0) {
+            *(int*)((char*)t1042 + 4) = 1;
+            _ReadWriteBarrier();
+            ((il2c_vc5_s00a1f960*)t1042)->s0(1);
+        }
+    }
+    int t1052 = mNumPauseCounters + mNumPauseCounters;
+    mPauseCount = *(int*)((char*)src + 7648);
+    memcpy((void*)(unsigned int)(t1004 + 7652), (const void*)(unsigned int)((int)src + 7652), (unsigned int)(t1052 + t1052));
+    ((CopyOnWriteVec*)(t1004 + 3196))->swap((CopyOnWriteVec *)((int)src + 3196));
+    int t1064 = *(int*)((char*)t1004 + 68);
+    if (t1064 != 0) {
+        ((il2c_vc6_s00a1f960*)t1064)->s14((t1004 + 228));
+    }
+    if ((unsigned char)(*(unsigned char*)((char*)src + 3300) & 32) != 0) {
+        mFlags |= 32;
+    } else {
+        mFlags &= (-33);
+    }
+    ((il2c_vc7_s00a1f960*)(int)GetSystemAT())->s28(t1004);
     mFlags |= 8;
-    mPauseGain = -1.0f;
+    _ReadWriteBarrier();
+    mPauseGain = (float)(float)(-1.0f);
 }
 
 // @ 0x00a1fab0 ??0?$FixedHashMap@$0BE@$0M@$0BF@U?$SoundHashTable@$0BE@$00@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
@@ -3355,13 +3560,12 @@ bool Sound2::ConfigureSound()
             while (count) {
                 --count;
                 uint32_t id = arr->id;
-                uint32_t tmp = id;
                 ++arr;
                 sys->SubscribeToGroup(id, this);
                 if (groups->mpEnd < groups->mpCapacity) {
                     new (groups->mpEnd++) uint32_t(id);
                 } else {
-                    groups->DoInsertValue(groups->mpEnd, tmp);
+                    groups->DoInsertValue(groups->mpEnd, id);
                 }
             }
         }
@@ -3428,3 +3632,9 @@ template SoundHashTable<40, false>::SoundHashTable(unsigned, const FixedHash::Ke
 
 // Globals this file owns
 const float g_140d4f8 = 3.051851e-05f;   // 0x0140d4f8
+
+// @ 0x01218370 __unwindfunclet$?MixSetProperty@Sound2@@UAEXIM_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a1d830)
+
+// @ 0x01218d10 __unwindfunclet$?MixConnectPrimitive@Sound2@@UAE_NIPAUIRetailAudioPrimitive@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a1df20)

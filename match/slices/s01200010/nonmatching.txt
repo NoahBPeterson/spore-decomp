@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-01200010 1500 complete (flags /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast): key-pair track sampler (raw and quantised, slerp/nlerp/lerp); 10 calls in original order, 1626 vs 2027 B; register allocation and duplicated spills differ
-01200ab0 1070  not reconstructed: the SSE2 key-pair sampler (chkstk'd 0x50c4 stack frame, Ctl::FrameAt 0x011FDA50, EmbeddedState::GetMaterialColor 0x011EDA90, constants 0x01485720/0x014F87A8/0x01471064)
+01200010 1500 complete (flags /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast): key-pair track sampler (raw and quantised, slerp/nlerp/lerp); 10 calls in original order, 1626 vs 2027 B; register allocation and duplicated spills differ  Closer version, lifted by a tool (93% of its instructions): match/slices/s01200010_lift/s01200010_lift.cpp
+01200ab0 1070  not reconstructed: the SSE2 key-pair sampler (chkstk'd 0x50c4 stack frame, Ctl::FrameAt 0x011FDA50, EmbeddedState::GetMaterialColor 0x011EDA90, constants 0x01485720/0x014F87A8/0x01471064)  Closer version, lifted by a tool (78% of its instructions): match/slices/s01200ab0/s01200ab0.cpp

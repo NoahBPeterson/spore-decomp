@@ -1,4 +1,12 @@
 # source  symbol  va  flags
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00675ed0@mig_006755c0@@YIDPAUSaveSession@1@@Z  00675ed0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006766F0@cAchievementsController@SP@@QAEXI@Z  006766f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00676810@cAchievementsController@SP@@QAEDPAVIStream@IO@EA@@@Z  00676810  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006768B0@cAchievementsController@SP@@QAEXPAVIStream@IO@EA@@I@Z  006768b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00676910@AchievementMaps_00675d70@@QAEDPAVcIObjectDatabaseIStream@SP@@@Z  00676910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?ParsePropFiles@cAchievementsController@SP@@QAEDXZ  00676a20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?Init@cAchievementsController@SP@@QAEDXZ  00676c80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00676E40@@YAXXZ  00676e40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?SelectWindow@mig_006775f0@@YAXPAURefObj@1@PAX@Z  00678370  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FindWindowShow@mig_006775f0@@YAXPAURefObj@1@PAX_N@Z  00678310  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?DoInit@DequeBaseB4@mig_006775f0@@QAEXI@Z  006781d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -12,10 +20,12 @@
 ../src/game/SPEngine/_at_00670000.cpp  ?HandleMsgA@cSpaceInventory@mig_006775f0@@QAE_NIIII@Z  00677d90  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ??1cSpaceInventory@mig_006775f0@@QAE@XZ  00677670  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ??0cSpaceInventory@mig_006775f0@@QAE@XZ  006775f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?setup@HM880@mig_0067a590@@QAEXXZ  0067a880  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067cca0@@YAXPAX0H@Z  0067cca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067cce0@@YAXPAX0H@Z  0067cce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067cd20@@YAXPAX0H@Z  0067cd20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067cd90@@YAXPAX0H@Z  0067cd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067ce00@@YAXPAX0H@Z  0067ce00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067d0c0@@YAXXZ  0067d0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  _FUN_0067d230  0067d230  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  _FUN_0067d260  0067d260  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -40,3 +50,24 @@
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_00675790@mig_006755c0@@YAXPAUIPropWriter@1@PAUUIntHashTable@1@@Z  00675790  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_006704f0@mig_0066f9f0@@YIXPAX0II@Z  006704f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067ff30@@YAXMMMPAM00@Z  0067ff30  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?Update@cSpaceInventory@mig_006775f0@@QAEX_NPBVKey@ResourceMan@EA@@PAUUIWindowInterface@@@Z  00677700  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?SetupPage@GalaxyGameEntry@mig_006708d0@@QAEXPAVcSPUILayout@@PAVcAssetMetadata@Pollen@SP@@@Z  00670eb0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00677470@cSpaceInventory@mig_006775f0@@QAEXPAVIWindow@UTFWin@EA@@@Z  00677470  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006774C0@cSpaceInventory@mig_006775f0@@QAEDIABVMessage@UTFWin@EA@@@Z  006774c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?SelectItem@cSpaceInventory@mig_006775f0@@QAEXPAVIWindow@UTFWin@EA@@PBVKey@ResourceMan@5@@Z  00677530  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00676F60@cAchievementsController@SP@@QAEXPBVKey@ResourceMan@EA@@@Z  00676f60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00677140@cAchievementsController@SP@@QAEDIPBX@Z  00677140  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?SetImage@cSPUIHost_s00677220@@QAEXPBVKey@ResourceMan@EA@@@Z  00677190  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?Setup@cSPUIHost_s00677220@@QAE_NPAVIWindow@UTFWin@EA@@_N1@Z  00677220  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?SetWindowEnabled@cSPUIHost_s00677220@@QAEX_N@Z  00677360  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?ReleaseInventory@cSPUIHost_s00677220@@QAEXXZ  00677380  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006773B0@cSpaceInventory@mig_006775f0@@QAEXPAVIWindow@UTFWin@EA@@@Z  006773b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?add@HMAdd@mig_0067a590@@QAEXUHintPosition@2@HPAUHintObject@2@MMMH1@Z  0067aaf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006700d0@mig_0066f9f0@@YIPAXPAX@Z  006700d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?Handle@MsgHandler@mig_006708d0@@QAE_NIPAH@Z  00671440  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00670370@mig_0066f9f0@@YIDPAX0IIPAUFeedRow@1@@Z  00670370  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00670610@mig_0066f9f0@@YIIPAX@Z  00670610  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067fe30@@YAHPAMMMM@Z  0067fe30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?Reset@Owner@mig_0066f9f0@@QAEXXZ  00670200  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?StartCalloutAnimation@mig_006783c0@@YAXPAUHud@1@@Z  00678670  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?PositionWindow@Hud@mig_006783c0@@QAEXPAUHudParams@2@@Z  006783c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

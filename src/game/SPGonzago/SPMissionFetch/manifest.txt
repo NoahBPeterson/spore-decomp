@@ -6,6 +6,7 @@
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetProgressTextID@cSPMissionFetch@@QAEHXZ  00c52130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetUIMediumDescription@cSPMissionFetch@@QAEXPAX@Z  00c52160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetUILongDescription@cSPMissionFetch@@QAEXPAX@Z  00c521c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?GetRewardFactor@cSPMissionFetch@@QAEMPAUSimCivObject_c7@@PB_N@Z  00c52280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?ReadDropOffFields@cSPMissionFetch@@QAEXXZ  00c52580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?IsHighlighted@cSPMissionFetch@@QAE_NXZ  00c52600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?FindVec3@@YAPAMPAM0PBM@Z  00c52d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -25,3 +26,7 @@
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetFetchItemName@cSPMissionFetch@SP@@QBEXPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00c53800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?Fulfill@cSPMissionFetch@SP@@UAEXXZ  00c532d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?PickFetchItem@cSPMissionFetch@SP@@QAE_NXZ  00c53bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?OnComplete@cSPMissionFetch@SP@@UAEXXZ  00c52620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?IsSatisfied@cSPMissionFetch@SP@@QAE_NXZ  00c52a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?ValidateSpecies@cSPMissionFetch@SP@@QAEXPBVKey@ResourceMan@EA@@@Z  00c54110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?VerifyTargetPlanet@cSPMissionFetch_s00c5_4f90@@QAEDPAX0@Z  00c54f90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -3,6 +3,8 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f96b40@@YIXPAX@Z  00f96b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f96c60@@YAXXZ  00f96c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f97750_moved@@YIXPAX@Z  00f97750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AreRastersReady@cTerrainSphere_s00f9_77c0@@QAE_NXZ  00f97c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseRasters@cTerrainSphere_s00f9_77c0@@QAEXXZ  00f97d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f998f0_moved@@YIXPAX@Z  00f998f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f99d20_moved@@YIXPAX@Z  00f99d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f99f20@TS_s00f99f20@@QAEXPAUIRefObj32@s00f99680@@HHPAH@Z  00f99f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -45,13 +47,24 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Initialize@cTerrainSphere@@QAE_N_N@Z  00fa0f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?QuickSort16@@YAXPAUSortRec16@@0HUSortLess16@@@Z  00fa1a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?DestroyImpostorRange@@YAPAXPAUImpostorRecord110@@00@Z  00fa1b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RemoveListEntry@cTerrainSphere_s00fa_1bc0@@QAEXI@Z  00fa23d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Insert@DecalPtrVec@@QAEXPAUDecalPtr@@0@Z  00fa2440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa2620@@YGXPAUDecalArrayElem@@0@Z  00fa2620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FreeDecalIndex@cTerrainSphere_s00fa_1bc0@@QAEXI@Z  00fa2850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?NewDecal@cTerrainSphere_s00fa_1bc0@@QAEPAUcTerrainSphereDecal_s00fa_1bc0@@IPBUcSPTransform_s00fa_1bc0@@M@Z  00fa28b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?NewDecalLayer@cTerrainSphere_s00fa_1bc0@@QAEPAUcTerrainSphereDecal_s00fa_1bc0@@IPBUcSPTransform_s00fa_1bc0@@MI@Z  00fa2920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa3ba0@cTerrainSphere_s00fa_3860@@QAEHXZ  00fa3ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa45c0@cTerrainSphere_s00fa_3860@@QAEHPAV?$Vector3Template@M$0A@@fpu@math@rw@@0M@Z  00fa45c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa4660@cTerrainSphere_s00fa_3860@@QAEXH@Z  00fa4660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?resize@VecRec20@@QAEXI@Z  00fa4730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DestroyDecalNode@cTerrainSphere_s00fa_47b0@@QAEXPAX@Z  00fa4fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseManaged@cTerrainSphere_s00fa_47b0@@QAEXXZ  00fa5440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  @FUN_00fa5cc0@20  00fa5cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ClearModels@cTerrainSphere_s00fa_5610@@QAEXXZ  00fa5e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ClearRelevels@cTerrainSphere_s00fa_6480@@QAEXXZ  00fa6ec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ClearPlayerModifications@cTerrainSphere_s00fa_6480@@QAEXXZ  00fa73c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawLayerBackgroundUpdate@cTerrainSphere_s00fa_7450@@QAEXPAX00@Z  00fa7450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawLayer@cTerrainSphere_s00fa_7450@@QAEXPAXH00@Z  00fa74d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?CreateDecal@cTerrainSphere_s00fa_86c0@@QAEHHHHM@Z  00fa9140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ??4Blob110@@QAEAAU0@ABU0@@Z  00fa99c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Append@cQuadVec@@QAEXXZ  00fab230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -124,7 +137,7 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?EraseRelevel@cTerrainSphere_s00fa_47b0@@QAE_NI@Z  00fa5580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Update@cTerrainBackgroundMapJob@@QAE_NH@Z  00fa9790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?AllocDecalIndex@cTerrainSphere_s00fa_1bc0@@QAEII@Z  00fa27d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9abc0@cTerrainSphere141@@QAE_NPAM@Z  00f9abc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ContainsPoint@cTerrainSphere141@@QAE_NPAM@Z  00f9abc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawLayerRTT@cTerrainSphere_s00fa_3860@@QAEXPAX0@Z  00fa3860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f360@@YA_NPAUSurface@s00f9ee90@@PBUSrcImage@2@HPBM@Z  00f9f360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f4c0@@YA_NPAUSurface@s00f9ee90@@PBUSrcImage@2@HPBM@Z  00f9f4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -132,3 +145,59 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseBackgroundModels@cTerrainSphere_s00fa_6480@@QAEXXZ  00fa6f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9bb50@cTS142@@QAEXXZ  00f9bb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Register@TerrainSphereReg@@QAEXPAURegObj@@@Z  00f9fef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderJobPass@cTerrainSphere_s00f9_77c0@@QAE_NI@Z  00f97e60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Relevel@cTerrainSphere_s00fa_3860@@QAEXPAXD@Z  00fa43e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateDecalNode@cTerrainSphere_s00fa_47b0@@QAEXPAX@Z  00fa4e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f200@@YA_NPAUSurface@s00f9ee90@@PBUSrcImage@2@HPBM@Z  00f9f200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RemoveStrand@StrandMesh@@QAEXI@Z  00facf20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ApplyStamp@TerrainStamper@@QAEXABUStampTransform@@MPAUcAtomicRefObject@@H@Z  00fa01e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RequestModelFootprint@cTerrainSphere_s00fa_5610@@QAEXPAUcDirectPropertyList_s00fa_5610@@PAUPtrRefVec@@@Z  00fa5ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateEffectSurfaces@cTerrainSphere_s00f9_77c0@@QAEXXZ  00f977c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateAboveRaster@cTerrainSphere_s00f9_77c0@@QAE_NHABV?$RectT@M@EA@@_NPAUcRenderStats@SP@@@Z  00f98290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?PinModelsToTerrain@TerrainSphere@@QAEXXZ  00f99520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f99680_moved@@YIXPAX@Z  00f99680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?SetPlayerColorIDs@cLightSet400@@QAEXIII@Z  00f9b400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawLayerTerrain@cTS142@@QAEXQBQBVcViewer@SP@@AAUcRenderStats@3@I@Z  00f9bd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateScatterTexture@cTerrainSphere7@@QAEXPAUcScatterViewer@@PAURaster_s00f9_df20@@PBXI@Z  00f9df20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateLightingRegions@cTerrainSphere@SP@@QAEXPAUcRenderStats@2@@Z  00fa6870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?GenerateImpostor@cTerrainSphere@@QAEXI@Z  00fa1650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddPaintDecalsFromModels@cTerrainSphere_s00fa_5610@@QAEXPAX@Z  00fa6130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddModelsAndEffects@cTerrainSphere_s00fa_6480@@QAEXXZ  00fa7010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?CreateDecal@cTerrainSphere_s00fa_6480@@QAEPAXHPAX0M@Z  00fa6a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddModelFootprint@cTerrainSphere_s00fa_6480@@QAEIPBXPAX@Z  00fa6c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?QuadDetailTest@cTerrainSphere_s00f9_77c0@@QAE_NPBUViewFrame@@PBMPAM@Z  00f97960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildSurfaceOrientationV@cTS143@@QAE?AUcSurfaceOrientation@@ABUcSPVector3@@ABU2@@Z  00f9c960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildSurfaceOrientation@cTS143@@QAE?AUcSurfaceOrientation@@ABUcSPVector3@@0@Z  00f9c660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildSurfaceOrientationFromDir@TerrainSphereQ@@QBE?AUcSurfaceOrientation@@ABUVec3@@@Z  00fa0130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderColorMap@cTS142@@QAEXPAUcRenderStats@SP@@I@Z  00f9fe70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ??1TerrainSphereRes@@UAE@XZ  00fa0780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f99ba0@cTerrainSphere@s00f99680@@QAEXH@Z  00f99ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f992e0@@YIXPAUTerrainSphere@@PAX@Z  00f992e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?HashTerrainDesc@@YAIPAX0@Z  00f96390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ??0cTerrainSphere_s00fa_1bc0@@QAE@XZ  00fa1bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawSkyQuads@cTerrainSphere_s00f9_77c0@@QAEXII@Z  00f97f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderWater@cTerrainSphere_s00f9_77c0@@QAEXII@Z  00f98020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f999e0_moved@@YI_NPAX@Z  00f999e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Init@cSPTransform2@@QAEPAU1@PBU1@@Z  00f9b1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9b350@cLightingSet@@QAEXXZ  00f9b350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9b7f0@cTS142@@QAEXXZ  00f9b7f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9b8c0@cTS142@@QAEXHHHEM@Z  00f9b8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9ba40@cTS142@@QAEXPAX@Z  00f9ba40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9bc40@cTS142@@QAEXII@Z  00f9bc40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?assign@Rec20Vector_s00fa_1bc0@@QAEXPBURec20_s00fa_1bc0@@0ABU2@@Z  00fa26e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa44d0@cTerrainSphere_s00fa_3860@@QAEXH@Z  00fa44d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DoInsertValue@RelevelVector_s00fa_47b0@@QAEXPAUcRelevel_s00fa_47b0@@ABU2@@Z  00fa47b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FlushManaged@cTerrainSphere_s00fa_47b0@@QAEXXZ  00fa5490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddPlayerModification@cTerrainSphere_s00fa_6480@@QAEIPAX00@Z  00fa7220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DoDeferredUpdate@cTerrainSphere_s00fa_86c0@@QAEXXZ  00fa9170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?CreateTerrainMapJob@@YA_NPAUcTerrainSphere_s00fa_a5c0@@PAPAUcJob_s00fa_a5c0@@@Z  00faacd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Construct@CGmeRefCount2@@QAEPAU1@MMMPAUIRefCounted2@@0@Z  00f9b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?SetDefinition@cTerrainSphere_s00fa_9d20@@QAEXPAUPropList@@@Z  00fa9d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?SaveModifications@cTerrainSphere_s00fa_a5c0@@QAEXXZ  00faa5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdatePostCamera@cTerrainSphere_s00fa_a5c0@@QAEXHH@Z  00faad80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?GrowHeightUpdateBBox@cTerrainSphere@s00f99680@@QAEXHABURect@2@@Z  00f99ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?SetParameter@cTerrainSphere141@@QAEXPAX@Z  00f9ef70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9c0d0@cTS142@@QAEXHPAX@Z  00f9c0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawFootprint@cTerrainSphere_s00f9_d080@SP@@QAEXPAXM0PBV?$Vector2Template@M$0A@@fpu@math@rw@@_N00@Z  00f9d5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Shutdown@cTerrainSphere_s00fa_47b0@@QAEXXZ  00fa48d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RegisterEffectSurfaces@cEffectSurfaceOwner_00f9f9f0@@QAEXXZ  00f9f9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -5,27 +5,9 @@
 #include "SP/cILayer.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/cGonzagoSubsystem.h"
+#include "SPPickPriorityList.h"
 
 namespace Simulator {
-
-// Bounded retail view of the twelve-byte records used by the game-view picker.
-struct PickPriority {
-    unsigned mType;
-    int mKind;
-    int mPriority;
-    PickPriority(unsigned type, int kind, int priority)
-        : mType(type), mKind(kind), mPriority(priority) {}
-};
-
-struct PickPriorityVector {
-    PickPriority* mpBegin;
-    PickPriority* mpEnd;
-    PickPriority* mpCapacity;
-    unsigned mAllocator[2];
-
-    // Imported eastl::vector assignment, 0x00b375f0; ECX=destination, ret4.
-    PickPriorityVector& operator=(const PickPriorityVector& other);   // 0x00b375f0
-};
 
 // The complete manager continues beyond this bounded view.
 struct cGameViewManager : SP::cILayer, EA::Messaging::IHandler, SP::cGonzagoSubsystem {

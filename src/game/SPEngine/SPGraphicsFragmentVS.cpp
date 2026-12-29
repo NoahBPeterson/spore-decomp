@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 
 #include "game/types.h"
+#include "rw/graphics/ActiveState.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/IO/StreamAdapter.h"
 #include <ctype.h>
@@ -13,7 +14,25 @@
 extern wchar_t gEmptyString16[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" char const kEastlAllocFile[];
-struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+// The vtable slots of IDirect3DDevice9 used here (d3d9.h clashes with the generated D3D enum headers).
+struct IDirect3DDevice9;
+struct IDirect3DDevice9Vtbl {
+    void* mOtherMethods0[91];
+    long (__stdcall* CreateVertexShader)(IDirect3DDevice9* device, const void* code, void** shader);   // +0x16c
+};
+struct IDirect3DDevice9 {
+    IDirect3DDevice9Vtbl* lpVtbl;
+};
+extern IDirect3DDevice9* g_d3dDevice;
+struct ID3DXBuffer {
+    virtual long __stdcall QueryInterface(const void* iid, void** object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;       // +0x08
+    virtual void* __stdcall GetBufferPointer() = 0;      // +0x0c
+};
+int __stdcall D3DXCompileShader(const char* src, uint32_t len, const void* defines, const void* include, const char* fn,
+                                const char* profile, uint32_t flags, ID3DXBuffer** shader, ID3DXBuffer** errors,
+                                void** constants);       // 0x011e1fd4
 int FilterFragmentRegions(int, void *, char *);
 struct Block130;
 Block130 * CopyBackwardBlock130(Block130 *, Block130 *, Block130 *);
@@ -83,7 +102,11 @@ char* TextCopy(char* d, const char* s);                   // 0x006fd9a0
 extern unsigned int g_FrameCounter;                       // 0x016f8cf8
 }
 using SP::TextCopy;
-extern unsigned int gShaderDataDirty[];                   // 0x016f89f8
+namespace SP { char* VSProfileFromVersion(unsigned int version); }   // 0x007776c0
+char* __cdecl SP_TextCopySubstitute(char* d, const char* s, int v, int t, int samplerBase, int u);   // 0x006fd9c0
+static const char* kVertexMainBegin = "cVertOut main( cVertIn In )\n{\ncVertCurrent Current;\ncVertOut Out;\n\n";  // 0x01534e44
+static const char* kVertexMainEnd = "\nreturn Out;\n}\n";   // 0x01534e40
+char gShaderSource_01620300[0x4000];                        // 0x01620300, the generated program; the pixel shaders use it too
 extern void* g_shaderFns[];                               // 0x016fa604
 extern char* g_vs_begin;                                  // 0x01628c20, the record vector's begin
 extern "C" int g_psMax;                                   // 0x015345b0, record limit
@@ -103,8 +126,8 @@ namespace EA { namespace Allocator { struct FragStackAllocator : EA::Allocator::
             if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(n)) return 0;
         }
         char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin = p + n;
-        mpCurrentObjectEnd = p + n;
+        mpCurrentObjectBegin += n;
+        mpCurrentObjectEnd = mpCurrentObjectBegin;
         return p;
     }
 }; }} using ::EA::Allocator::FragStackAllocator;
@@ -130,13 +153,22 @@ struct Vec130 {                // 0x130-byte-element vector
 };
 
 struct VecU8 {
+    typedef unsigned char value_type;
     unsigned char* mpBegin;         // +0x00
     unsigned char* mpEnd;           // +0x04
     unsigned char* mpCap;           // +0x08
+    uint32_t       mAllocator[2];   // +0x0c
+    VecU8() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValues(unsigned char* position, unsigned n, const unsigned char& value);  // 0x004c10e0
     unsigned char* erase(unsigned char* first, unsigned char* last) {
         memcpy(first, last, (unsigned)(mpEnd - last));
         mpEnd -= last - first;
         return first;
+    }
+    void DoDestroyValues(unsigned char* first, unsigned char* last) {
+        for (; first < last; ++first)
+            first->~value_type();
     }
     void resize(unsigned n);
     ~VecU8();
@@ -197,6 +229,7 @@ int* gVsParamRegCap = 0;               // 0x01624704
 char* gVsRecordsEnd = 0;               // 0x01628c24
 extern FragStackAllocator gFragAllocator; // 0x01628b98
 
+void operator delete[](void* p) throw();  // 0x00f47380
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 char* __cdecl CopyBlock130Range(char* first, char* last, char* dst);                // 0x006fe2d0
 void  __cdecl FillNBlock130(char* dst, unsigned n, void* value);                    // 0x006faa30
@@ -216,28 +249,62 @@ extern "C" int __cdecl BinaryFindPixelShader(const char* key, const void* begin,
 
 void  __cdecl BuildVsName(int a, int b);                                            // 0x006fe3c0
 void  __cdecl AppendVsParam(int a, int b);                                          // 0x006fe8f0
-void  __cdecl DumpVsSource(int a1, int a2, void* pRec);                            // 0x006fea30
 __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2);      // 0x006fec40
 bool  __cdecl SelectVertexShader(void* a1, const char* name);                       // 0x006feee0
 bool  __cdecl HasVertexParamName(void* name);                                       // 0x006fe350
 
-inline void VecU8::resize(unsigned n) {
-    unsigned size = (unsigned)(mpEnd - mpBegin);
-    if (n <= size) {
-        erase(mpBegin + n, mpEnd);
+// 0x004c10e0. This copy is condensed (its helpers are written inline) and not verified against retail.
+__declspec(noinline) void VecU8::DoInsertValues(unsigned char* position, unsigned n, const unsigned char& value)
+{
+    if (n <= (unsigned)(mpCap - mpEnd)) {
+        if (n > 0) {
+            const unsigned char temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            unsigned char* const pEnd = mpEnd;
+            if (n < nExtra) {
+                memcpy(mpEnd, mpEnd - n, n);
+                mpEnd += n;
+                memmove(pEnd - (pEnd - n - position), position, pEnd - n - position);
+                memset(position, temp, n);
+            } else {
+                memset(mpEnd, temp, n - nExtra);
+                mpEnd += n - nExtra;
+                memcpy(mpEnd, position, pEnd - position);
+                mpEnd += nExtra;
+                memset(position, temp, pEnd - position);
+            }
+        }
     } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        unsigned char* const pNewData = nNewSize ? (unsigned char*)operator new[](nNewSize, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        unsigned char* pNewEnd = (unsigned char*)memcpy(pNewData, mpBegin, position - mpBegin) + (position - mpBegin);
+        memset(pNewEnd, value, n);
+        pNewEnd = (unsigned char*)memcpy(pNewEnd + n, position, mpEnd - position) + (mpEnd - position);
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
+    }
+}
+inline void VecU8::resize(unsigned n) {
+    if (n > size()) {
         unsigned char v = 0;
-        ((eastl::vector_s004c_10e0<bool>*)this)->DoInsertValues(
-            (bool*)mpEnd, (unsigned)(mpBegin - mpEnd) + n, *(const bool*)&v);
+        DoInsertValues(mpEnd, n - size(), v);
+    } else {
+        erase(mpBegin + n, mpEnd);
     }
 }
 inline VecU8::~VecU8() {
+    DoDestroyValues(mpBegin, mpEnd);
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
         operator delete[](mpBegin);
 }
 
 // @ 0x006fdb90
-void __cdecl GenerateInputStruct(char* d, unsigned flags)
+char* __cdecl GenerateInputStruct(char* d, unsigned flags)
 {
     d = TextCopy(d, "\nstruct cVertIn\n{\n");
     if ((flags & 3) != 0)
@@ -272,11 +339,11 @@ void __cdecl GenerateInputStruct(char* d, unsigned flags)
         d = TextCopy(d, "float fog : FOG;\n");
     if ((flags & 0x10000) != 0)
         d = TextCopy(d, "float pointSize : PSIZE;\n");
-    TextCopy(d, "};\n\n");
+    return TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdd50
-void __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
+char* __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
 {
     d = TextCopy(d, "struct cVertCurrent\n{\n");
     d = TextCopy(d, "float4 position;\n");
@@ -308,11 +375,11 @@ void __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, const
         d = TextCopy(d, "float fog;\n");
     if ((flags & 0x10000) != 0)
         d = TextCopy(d, "float pointSize;\n");
-    TextCopy(d, "};\n\n");
+    return TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdef0
-void __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
+char* __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
 {
     d = TextCopy(d, "struct cVertOut\n{\n");
     d = TextCopy(d, "float4 position : POSITION;\n");
@@ -326,7 +393,7 @@ void __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const 
         d = TextCopy(d, "float fog : FOG;\n");
     if ((flags & 0x10000) != 0)
         d = TextCopy(d, "float pointSize : PSIZE;\n");
-    TextCopy(d, "};\n\n");
+    return TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdfc0
@@ -400,7 +467,7 @@ void __cdecl UpdateShaderConstants(unsigned mask, char flag)
         if (x == 0)
             continue;
         if (x == 8 && flag == 0 &&
-            (gShaderDataDirty[s->field12 >> 5] & (1u << (s->field12 & 0x1f))) == 0)
+            (rw::graphics::ActiveState::m_shaderDataDirty[s->field12 >> 5] & (1u << (s->field12 & 0x1f))) == 0)
             continue;
         void* fn = g_shaderFns[(unsigned)s->field10 * 8];
         ((void(__cdecl*)(void*, unsigned short, int))fn)(m->objects[i], s->field14, 1);
@@ -448,50 +515,41 @@ void __cdecl BuildVsName(int a, int b)
     r[b] = 0;
 }
 
-// @ 0x006fe430
+inline int NumElems(const FragElemVec& v) { return (int)(v.mpEnd - v.mpBegin); }
+inline const char* CStr(const EString& s) { return s.begin; }
+inline const char* CStr(const FragElem& s) { return s.mpBegin; }
+inline unsigned Length(const EString& s) { return (unsigned)(s.end - s.begin); }
+inline unsigned Length(const FragElem& s) { return (unsigned)(s.mpEnd - s.mpBegin); }
+
+// Writes one value to the stream; the parameter is the buffer the stream call reads.
+static __forceinline void PutUint8(void* stream, unsigned char value) { StreamWrite(stream, &value, 1); }
+static __forceinline void PutUint16(void* stream, unsigned short value) { WriteUint16(stream, &value, 1, 0); }
+static __forceinline void PutUint32(void* stream, unsigned int value) { EA_WriteUint32(stream, &value, 1, 0); }
+
+// @ 0x006fe430  saves the vertex fragment table; entry 0 is the "no fragment" entry and is skipped
 void __cdecl WriteVSFragments(void* stream)
 {
-    unsigned char* p = (unsigned char*)0x0162477C;
-    do {
-        int v = *(int*)(p + 0x10);
-        EA_WriteUint32(stream, &v, 1, 0);
-        v = *(int*)(p + 0x14);
-        EA_WriteUint32(stream, &v, 1, 0);
-        unsigned char c = *(unsigned char*)(p + 0x19);
-        StreamWrite(stream, &c, 1);
-        c = *(unsigned char*)(p + 0x1a);
-        StreamWrite(stream, &c, 1);
-        c = *(unsigned char*)(p + 0x18);
-        StreamWrite(stream, &c, 1);
-        v = *(int*)(p - 0x28);
-        EA_WriteUint32(stream, &v, 1, 0);
-        WriteCString(stream, *(void**)(p - 0x24),
-                        *(int*)(p - 0x20) - *(int*)(p - 0x24), 0);
-        WriteCString(stream, *(void**)(p - 0x14),
-                        *(int*)(p - 0x10) - *(int*)(p - 0x14), 0);
-        v = (*(int*)(p) - *(int*)(p - 4)) / 0x1c;
-        EA_WriteUint32(stream, &v, 1, 0);
-        v = (*(int*)(p) - *(int*)(p - 4)) / 0x1c;
-        if (v > 0) {
-            int off = 0;
-            do {
-                FragElem* e = (FragElem*)(*(int*)(p - 4) + off);
-                WriteCString(stream, e->mpBegin, e->mpEnd - e->mpBegin, 0);
-                unsigned short u = e->mField10;
-                WriteUint16(stream, &u, 1, 0);
-                u = e->mField12;
-                WriteUint16(stream, &u, 1, 0);
-                u = e->mField14;
-                WriteUint16(stream, &u, 1, 0);
-                u = e->mField16;
-                WriteUint16(stream, &u, 1, 0);
-                unsigned int d = e->mField18;
-                EA_WriteUint32(stream, &d, 1, 0);
-                off += 0x1c;
-            } while (--v);
+    for (int i = 1; i < 256; i++) {
+        const cVertexFragmentInfo& info = (const cVertexFragmentInfo&)g_fragTable[i];
+        PutUint32(stream, info.f38);
+        PutUint32(stream, info.f3c);
+        PutUint8(stream, info.b41);
+        PutUint8(stream, info.b42);
+        PutUint8(stream, info.b40);
+        PutUint32(stream, info.f00);
+        WriteCString(stream, CStr(info.name), Length(info.name), 0);
+        WriteCString(stream, CStr(info.uni), Length(info.uni), 0);
+        PutUint32(stream, NumElems(info.vec));
+        for (int j = 0, n = NumElems(info.vec); j < n; j++) {
+            const FragElem& elem = info.vec.mpBegin[j];
+            WriteCString(stream, CStr(elem), Length(elem), 0);
+            PutUint16(stream, elem.mField10);
+            PutUint16(stream, elem.mField12);
+            PutUint16(stream, elem.mField14);
+            PutUint16(stream, elem.mField16);
+            PutUint32(stream, elem.mField18);
         }
-        p += 0x44;
-    } while ((int)p < 0x1628B38);
+    }
 }
 
 // @ 0x006fe600
@@ -615,10 +673,7 @@ void __cdecl AppendVsParam(int a, int b)
 }
 
 inline bool HasElems(const FragElemVec& v) { return v.mpBegin != v.mpEnd; }
-inline int NumElems(const FragElemVec& v) { return (int)(v.mpEnd - v.mpBegin); }
 inline bool IsEmpty(const EString& s) { return s.begin == s.end; }
-inline const char* CStr(const EString& s) { return s.begin; }
-inline const char* CStr(const FragElem& s) { return s.mpBegin; }
 // @ 0x006fe960
 char* AddFragmentDeclarations(char* buf, int idx, int* reg)
 {
@@ -638,61 +693,124 @@ char* AddFragmentDeclarations(char* buf, int idx, int* reg)
     return buf;
 }
 
-// @ 0x006fea30
-__declspec(noinline) void __cdecl DumpVsSource(int a1, int a2, void* pRec)
+// @ 0x006fea30  assembles the HLSL source of a fragment list (up to 32 table indices) and compiles it into the record
+__declspec(noinline) void __cdecl GenerateVertexShader(void* material, const unsigned char* fragments, VsRecord* record)
 {
-    (void)a1; (void)a2; (void)pRec;
-    _ReadWriteBarrier();   // keeps the call from being folded away: the retail function writes the generated source
+    char* d = gShaderSource_01620300;
+    unsigned inputFlags = 0;
+    unsigned outputFlags = 0;
+    unsigned numTexcoords = 0;
+    unsigned char sizes[8];
+    ClearVsParams();
+    int nextRegister = 0;
+    for (unsigned i = 0; i < 32; i++) {
+        unsigned char fragment = fragments[i];
+        if (fragment == 0)
+            break;
+        cVertexFragmentInfo& info = (cVertexFragmentInfo&)g_fragTable[fragment];
+        inputFlags |= info.f38;
+        outputFlags |= info.f3c;
+        if (info.b40 != 0 || !IsEmpty(info.uni))
+            d = AddFragmentDeclarations(d, fragment, &nextRegister);
+        for (unsigned j = 0; j < info.b41; j++) {
+            if (numTexcoords >= 8) {
+                numTexcoords = 8;
+                break;
+            }
+            sizes[numTexcoords++] = info.b42;
+        }
+    }
+    d = GenerateInputStruct(d, inputFlags);
+    d = GenerateCurrentStruct(d, outputFlags | inputFlags, numTexcoords, sizes);
+    d = GenerateOutputStruct(d, outputFlags, numTexcoords, sizes);
+    d = TextCopy(d, kVertexMainBegin);
+    d = GenerateFillCurrentStruct(d, inputFlags, numTexcoords);
+    int numOutputs = 0;
+    for (int i = 0; i < 32; i++) {
+        int fragment = fragments[i];
+        if (fragment == 0)
+            break;
+        d = SP_TextCopySubstitute(d, CStr(((cVertexFragmentInfo*)g_fragTable)[fragment].name), 0, numOutputs, 0, 0);
+        numOutputs += ((cVertexFragmentInfo*)g_fragTable)[fragment].b41;
+    }
+    d = GenerateFillOutputStruct(d, outputFlags, numOutputs);
+    d = TextCopy(d, kVertexMainEnd);
+    const unsigned length = (unsigned)(d - gShaderSource_01620300);
+    *d = 0;
+
+    const unsigned short version = *(const unsigned short*)((const char*)material + 0xe);
+    const char* profile = SP::VSProfileFromVersion(version > 0 ? 0xfffe0000 | version : 0);
+    unsigned flags = 0x12;
+    if ((*((const unsigned char*)material + 0x44) & 1) != 0)
+        flags = 0x32;
+    ID3DXBuffer* shader = 0;
+    ID3DXBuffer* errors = 0;
+    int hr = D3DXCompileShader(gShaderSource_01620300, length, 0, 0, "main", profile, flags, &shader, &errors, 0);
+    if (errors != 0) {
+        errors->Release();
+        errors = 0;
+    }
+    if (hr >= 0) {
+        g_d3dDevice->lpVtbl->CreateVertexShader(g_d3dDevice, shader->GetBufferPointer(), &record->mpShader);
+        shader->Release();
+    }
 }
+
+struct IVsShader {
+  virtual long __stdcall QueryInterface();
+  virtual long __stdcall AddRef();
+  virtual long __stdcall Release();
+};
 
 // @ 0x006fec40
 __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
 {
-    const char* key = (const char*)a2;
-    VsRecord* records = (VsRecord*)g_vs_begin;
-    int count = (int)((gVsRecordsEnd - g_vs_begin) / 0x130);
-    int idx = BinaryFindPixelShader(key, g_vs_begin, (unsigned)count);
-    if (idx < 0) {
-        if (g_psMax != 0 && (int)g_psMax <= count) {
-            int victim = 0;
-            for (int i = 1; i < count; i++) {
-                if (records[i].mLastUsedFrame < records[victim].mLastUsedFrame)
-                    victim = i;
-            }
-            VsRecord* slot = &records[victim];
-            if (slot->mpShader != 0) {
-                ((void(__stdcall*)(void*))(*(void***)slot->mpShader)[2])(slot->mpShader);
-                slot->mpShader = 0;
-            }
-            memmove(slot, (char*)slot + 0x130, (size_t)((count - victim - 1) * 0x130));
-            gVsRecordsEnd -= 0x130;
-            count = (int)((gVsRecordsEnd - g_vs_begin) / 0x130);
-            idx = BinaryFindPixelShader(key, g_vs_begin, (unsigned)count);
-        }
-        idx = -1 - idx;
-        ((PixelFragRecordVec*)&g_vs_begin)->PushBack();
-        if (idx < count)
-            memmove(g_vs_begin + idx * 0x130 + 0x130, g_vs_begin + idx * 0x130,
-                    (size_t)((count - idx) * 0x130));
-        gSelectedVsRecord = g_vs_begin + idx * 0x130;
-        memset(gSelectedVsRecord, 0, 0x130);
-        if (g_psFlag)
-            ((void(__cdecl*)(int, int))DumpVsSource)((int)a1, (int)a2);
-        VsRecord* rec = (VsRecord*)gSelectedVsRecord;
-        rec->mLastUsedFrame = SP::g_FrameCounter;
-        memcpy(rec->mBlob, a2, 0x20);
-        int n1 = (int)(gVsParamElemEnd - gVsParamElemBegin);
-        rec->mCount = n1;
-        memcpy(rec->mpElems, (const void*)(gVsParamElemBegin), (unsigned)(n1 * 4));
-        memcpy(rec->mRegIndices, (const void*)(gVsParamRegBegin), (unsigned)((int)(gVsParamRegEnd - gVsParamRegBegin) * 4));
-        for (int i = 0; i < rec->mCount; i++)
-            rec->mShaderFlags |= (int)rec->mpElems[i]->mField18;
-        return (int)rec->mpShader;
+    VsRecord*& sel = *(VsRecord**)&gSelectedVsRecord;
+    VsRecord* base = (VsRecord*)g_vs_begin;
+    VsRecord* end = (VsRecord*)gVsRecordsEnd;
+    int n = (int)(end - base);
+    int idx = BinaryFindPixelShader((const char*)a2, base, n);
+    if (idx >= 0) {
+        sel = &base[idx];
+        sel->mLastUsedFrame = SP::g_FrameCounter;
+        return (int)sel->mpShader;
     }
-    gSelectedVsRecord = g_vs_begin + idx * 0x130;
-    VsRecord* rec = (VsRecord*)gSelectedVsRecord;
-    rec->mLastUsedFrame = SP::g_FrameCounter;
-    return (int)rec->mpShader;
+    if (g_psMax != 0 && n >= g_psMax) {
+        int oldest = 0, iOldest = 0;
+        for (int i = 1; i < n; i++) {
+            if (base[i].mLastUsedFrame < base[iOldest].mLastUsedFrame) {
+                oldest = i;
+                iOldest = i;
+            }
+        }
+        VsRecord* e = &base[oldest];
+        if (e->mpShader != 0) {
+            ((IVsShader*)e->mpShader)->Release();
+            e->mpShader = 0;
+            end = (VsRecord*)gVsRecordsEnd;
+            base = (VsRecord*)g_vs_begin;
+        }
+        memmove(&base[oldest], &base[oldest + 1], ((end - base) - oldest - 1) * sizeof(VsRecord));
+        gVsRecordsEnd -= sizeof(VsRecord);
+        n = (int)((VsRecord*)gVsRecordsEnd - (VsRecord*)g_vs_begin);
+        idx = BinaryFindPixelShader((const char*)a2, g_vs_begin, n);
+    }
+    idx = -1 - idx;
+    ((PixelFragRecordVec*)&g_vs_begin)->PushBack();
+    if (idx < n)
+        memmove(&((VsRecord*)g_vs_begin)[idx + 1], &((VsRecord*)g_vs_begin)[idx], (n - idx) * sizeof(VsRecord));
+    sel = &((VsRecord*)g_vs_begin)[idx];
+    memset(sel, 0, sizeof(VsRecord));
+    if (g_psFlag)
+        GenerateVertexShader(a1, (const unsigned char*)a2, sel);
+    sel->mLastUsedFrame = SP::g_FrameCounter;
+    memcpy(sel, a2, 0x20);
+    sel->mCount = (int)(gVsParamElemEnd - gVsParamElemBegin);
+    memcpy(sel->mpElems, gVsParamElemBegin, (gVsParamElemEnd - gVsParamElemBegin) * 4);
+    memcpy(sel->mRegIndices, gVsParamRegBegin, (gVsParamRegEnd - gVsParamRegBegin) * 4);
+    for (int i = 0; i < sel->mCount; i++)
+        sel->mShaderFlags |= (int)sel->mpElems[i]->mField18;
+    return (int)sel->mpShader;
 }
 
 // @ 0x006feee0
@@ -808,110 +926,77 @@ cVertexFragmentInfo& cVertexFragmentInfo::operator=(const cVertexFragmentInfo& o
 extern "C" void __cdecl FUN_00777720(void* p, unsigned n, void* out) throw(...);  // 0x00777720
 extern "C" unsigned __cdecl FUN_00777740(void* p) throw(...);                     // 0x00777740
 
+inline bool WriteU32(EA::IO::IStream* s, uint32_t v) { return EA::IO::WriteUint32(s, &v, 1, 0); }
+inline bool WriteU16(EA::IO::IStream* s, uint16_t v) { return EA::IO::WriteUint16(s, &v, 1, 0); }
+
 // @ 0x006ff170
 void __cdecl FUN_006ff170(EA::IO::IStream* io)
 {
-    struct Out {
-        EA::IO::IStream* s;
-        int Put(unsigned short v) { return EA::IO::WriteUint16(s, &v, 1, 0); }
-        int Put(unsigned v) { return EA::IO::WriteUint32(s, &v, 1, 0); }
-        int Put(const unsigned* p, int n) { return EA::IO::WriteUint32(s, p, n, 0); }
-        int Write(const void* p, int n) { return EA::IO::StreamWrite(s, p, n); }
-    } out = { io };
-    out.Put(0u);
-    unsigned count = (unsigned)((gVsRecordsEnd - g_vs_begin) / 0x130);
-    out.Put(count);
+    WriteU32(io, 0u);
+    WriteU32(io, (unsigned)((VsRecord*)gVsRecordsEnd - (VsRecord*)g_vs_begin));
     VecU8 buf;
-    buf.mpBegin = 0;
-    buf.mpEnd = 0;
-    buf.mpCap = 0;
-    if ((int)count > 0) {
-        unsigned off = 0;
-        unsigned n = count;
-        do {
-            VsRecord* r = (VsRecord*)(g_vs_begin + off);
-            out.Write(r->mBlob, 0x20);
-            if (r->mpShader == 0) {
-                out.Put(0u);
-            } else {
-                unsigned sz = FUN_00777740(r->mpShader);
-                buf.resize(sz);
-                FUN_00777720(r->mpShader, (int)sz, buf.mpBegin);
-                out.Put(sz);
-                out.Write(buf.mpBegin, (int)sz);
-            }
-            out.Put((unsigned)r->mCount);
-            for (int i = 0; i < r->mCount; ++i) {
-                FragElem* e = r->mpElems[i];
-                out.Put(e->mField10);
-                out.Put(e->mField12);
-                out.Put(e->mField14);
-                out.Put(e->mField16);
-                out.Put(e->mField18);
-            }
-            out.Put(r->mRegIndices, r->mCount);
-            out.Put((unsigned)r->mShaderFlags);
-            off += 0x130;
-        } while (--n != 0);
+    int n = (int)((VsRecord*)gVsRecordsEnd - (VsRecord*)g_vs_begin);
+    for (int i = 0; i < n; i++) {
+        VsRecord* r = &((VsRecord*)g_vs_begin)[i];
+        EA::IO::StreamWrite(io, r->mBlob, 0x20);
+        if (r->mpShader != 0) {
+            unsigned sz = FUN_00777740(r->mpShader);
+            buf.resize(sz);
+            FUN_00777720(r->mpShader, sz, buf.mpBegin);
+            WriteU32(io, sz);
+            EA::IO::StreamWrite(io, buf.mpBegin, sz);
+        } else {
+            WriteU32(io, 0u);
+        }
+        WriteU32(io, (unsigned)r->mCount);
+        for (int j = 0; j < r->mCount; j++) {
+            WriteU16(io, r->mpElems[j]->mField10);
+            WriteU16(io, r->mpElems[j]->mField12);
+            WriteU16(io, r->mpElems[j]->mField14);
+            WriteU16(io, r->mpElems[j]->mField16);
+            WriteU32(io, r->mpElems[j]->mField18);
+        }
+        EA::IO::WriteUint32(io, r->mRegIndices, r->mCount, 0);
+        WriteU32(io, (unsigned)r->mShaderFlags);
     }
 }
 
 // @ 0x006ff3f0
 void __cdecl ReadVSFragments(void* io)
 {
-    unsigned version;
-    unsigned count;
-    EA_ReadUint32(io, &version, 1, 0);
-    EA_ReadUint32(io, &count, 1, 0);
+    int version;
+    int count;
+    EA::IO::ReadInt32((EA::IO::IStream*)io, &version, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, &count, 1, 0);
     ((Vec130*)&g_vs_begin)->Resize(count);
-    if ((int)(count + 0x10) > (int)g_psMax)
+    if (g_psMax < count + 0x10)
         g_psMax = count + 0x10;
     VecU8 buf;
-    buf.mpBegin = 0;
-    buf.mpEnd = 0;
-    buf.mpCap = 0;
-    unsigned n = (unsigned)((gVsRecordsEnd - g_vs_begin) / 0x130);
-    if ((int)n > 0) {
-        unsigned off = 0;
-        do {
-            VsRecord* r = (VsRecord*)(g_vs_begin + off);
-            EA::IO::ReadBytes((EA::IO::IStream *)io, r->mBlob, 0x20);
-            unsigned sz;
-            EA_ReadUint32(io, &sz, 1, 0);
-            r->mpShader = 0;
-            if (sz != 0) {
-                buf.resize(sz);
-                EA::IO::ReadBytes((EA::IO::IStream *)io, buf.mpBegin, (int)sz);
-                void* dev = reinterpret_cast<void*&>(g_d3dDevice);
-                void** vtbl = *(void***)dev;
-                ((void(__cdecl*)(void*, void*, void**))vtbl[0x16c / 4])
-                    (dev, buf.mpBegin, &r->mpShader);
-            }
-            EA_ReadUint32(io, &r->mCount, 1, 0);
-            {
-                char* base = (char*)gFragAllocator.AllocateAligned((unsigned)r->mCount * 0x1c);
-                int cnt = r->mCount;
-                if (cnt > 0) {
-                    int i = 0;
-                    FragElem* e = (FragElem*)base;
-                    FragElem** slot = r->mpElems;
-                    do {
-                        EA::IO::ReadUint16((EA::IO::IStream *)io, &e->mField10, 1, 0);
-                        EA::IO::ReadUint16((EA::IO::IStream *)io, &e->mField12, 1, 0);
-                        EA::IO::ReadUint16((EA::IO::IStream *)io, &e->mField14, 1, 0);
-                        EA::IO::ReadUint16((EA::IO::IStream *)io, &e->mField16, 1, 0);
-                        EA_ReadUint32(io, &e->mField18, 1, 0);
-                        *slot = e;
-                        ++slot;
-                        ++e;
-                        ++i;
-                    } while (i < cnt);
-                }
-            }
-            EA_ReadUint32(io, r->mRegIndices, r->mCount, 0);
-            EA_ReadUint32(io, &r->mShaderFlags, 1, 0);
-            off += 0x130;
-        } while (--n != 0);
+    int n = (int)((VsRecord*)gVsRecordsEnd - (VsRecord*)g_vs_begin);
+    for (int i = 0; i < n; i++) {
+        VsRecord* r = &((VsRecord*)g_vs_begin)[i];
+        int32_t sz;
+        EA::IO::ReadBytes((EA::IO::IStream*)io, r->mBlob, 0x20);
+        EA::IO::ReadInt32((EA::IO::IStream*)io, &sz, 1, 0);
+        r->mpShader = 0;
+        if (sz != 0) {
+            buf.resize(sz);
+            EA::IO::ReadBytes((EA::IO::IStream*)io, buf.mpBegin, sz);
+            ((long(__stdcall*)(IDirect3DDevice9*, const void*, void**))((void**)g_d3dDevice->lpVtbl)[0x16c / 4])
+                (g_d3dDevice, buf.mpBegin, &r->mpShader);
+        }
+        EA::IO::ReadInt32((EA::IO::IStream*)io, &r->mCount, 1, 0);
+        FragElem* elems = (FragElem*)gFragAllocator.AllocateAligned((unsigned)r->mCount * sizeof(FragElem));
+        for (int j = 0; j < r->mCount; j++) {
+            EA::IO::ReadUint16((EA::IO::IStream*)io, &elems[j].mField10, 1, 0);
+            EA::IO::ReadUint16((EA::IO::IStream*)io, &elems[j].mField12, 1, 0);
+            EA::IO::ReadUint16((EA::IO::IStream*)io, &elems[j].mField14, 1, 0);
+            EA::IO::ReadUint16((EA::IO::IStream*)io, &elems[j].mField16, 1, 0);
+            EA::IO::ReadInt32((EA::IO::IStream*)io, (int32_t*)&elems[j].mField18, 1, 0);
+            r->mpElems[j] = &elems[j];
+        }
+        EA::IO::ReadInt32((EA::IO::IStream*)io, (int32_t*)r->mRegIndices, r->mCount, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)io, &r->mShaderFlags, 1, 0);
     }
 }
 

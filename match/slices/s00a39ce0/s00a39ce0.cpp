@@ -87,6 +87,7 @@ struct RbTree : RbTreeData {
 };
 // Destructor with one out-of-line DoNukeSubtree call.
 struct RbTreeS : RbTreeData {
+    int mAllocator;
     ~RbTreeS() { DoNukeSubtree(mAnchor.mpParent); }
 };
 typedef RbTree KeyList;
@@ -114,6 +115,10 @@ struct AutoRefConfig {
         }
     }
 };
+static inline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
 struct String8 {
     char* mpBegin;
     char* mpEnd;
@@ -124,30 +129,31 @@ struct String8 {
         mpEnd = gStrEmpty;
         mpCapacity = gStrEmpty + 1;
     }
-    String8(const char* s) {
-        const char* e = s;
-        while (*e++) {}
-        unsigned n = (unsigned)(e - (s + 1));
-        unsigned size = n + 1;
-        char* p;
-        char* cap;
-        if (size > 1) {
-            p = (char*)operator new(size, "EASTL", 0, 0, kEastlFile, 0xd1);
-            cap = p + size;
+    String8(const char* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(s); }
+    void AllocateSelf(unsigned n) {
+        if (n > 1) {
+            mpBegin = (char*)operator new(n, "EASTL", 0, 0, kEastlFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
         } else {
-            p = gStrEmpty;
-            cap = gStrEmpty + 1;
+            mpBegin = gStrEmpty;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
         }
-        mpBegin = p;
-        mpCapacity = cap;
-        memcpy(p, s, n);
-        mpEnd = p + n;
+    }
+    void RangeInitialize(const char* pBegin, const char* pEnd) {
+        AllocateSelf((unsigned)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
+    void RangeInitialize(const char* pBegin) {
+        RangeInitialize(pBegin, pBegin + strlen(pBegin));
+    }
+    String8(const char* pBegin, const char* pEnd) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(pBegin, pEnd); }
     ~String8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
     void assign(const char* b, const char* e);   // 0x00454cb0
     String8& operator=(const String8& x) {
-        if (this != &x) assign(x.mpBegin, x.mpEnd);
+        if (&x != this) assign(x.mpBegin, x.mpEnd);
         return *this;
     }
 };
@@ -201,7 +207,7 @@ struct StrNode : RbNode {
 struct StrMap : RbTreeData {
     ~StrMap() { DoNukeSubtree(mAnchor.mpParent); }
     void DoNukeSubtree(RbNode* node);   // 0x00e4b990 (string-valued node nuke)
-    StrNode* DoCreateNode(const StrPair& value);   // 0xa3a6d0
+    StrNode* DoCreateNode(const StrPair& value);   // 0xa3a6d0 (src/game/SPAudio)
     String8& operator[](const uint32_t& key);      // 0xa3a9a0
     RbIter find(const uint32_t& key);
     RbIter DoInsertValue(RbIter hint, const StrPair& v, TrueType unique);   // 0x00a3a8b0
@@ -263,8 +269,6 @@ void cEventModifierPrimitive::Append(char* dst, int capacity, char* str, bool se
         strcpy(dst + dstLen, str);
     }
 }
-
-// 0xa3a530 is the cEventModifierPrimitive constructor above; 0xa3a5b0 is its scalar deleting destructor.
 
 // 0xa3a610
 bool cEventModifierPrimitive::ReadTuningValues(const ResourceKey* key) {
@@ -331,8 +335,6 @@ class cEventModifierPrimitiveMouthType : public cEventModifierPrimitive { public
 cEventModifierPrimitiveMouthType::cEventModifierPrimitiveMouthType(const char* name)
     : cEventModifierPrimitive(name) {}
 
-// 0xa3a0e0 cEventModifierPrimitiveMouthType::~cEventModifierPrimitiveMouthType (implicit destructor, called by its scalar deleting destructor at 0xa3a160)
-
 class cEventModifierPrimitiveAlias : public cEventModifierPrimitive { public:
     StrMap mMap;   // +0x18 (allocator slot) .. +0x2c
     int mPad30;
@@ -340,8 +342,6 @@ class cEventModifierPrimitiveAlias : public cEventModifierPrimitive { public:
     virtual void ModifyEvent(Command* cmd, int a, char* name, int capacity);   // 0xa3a670
     virtual bool ReadTuningValues(const ResourceKey* key);              // 0xa3aa80
 };
-
-// 0xa39ff0 cEventModifierPrimitiveAlias::~cEventModifierPrimitiveAlias (implicit destructor, called by its scalar deleting destructor)
 
 // 0xa3a670
 void cEventModifierPrimitiveAlias::ModifyEvent(Command* cmd, int a, char* name, int capacity) {
@@ -361,29 +361,141 @@ void cEventModifierPrimitiveAlias::ModifyEvent(Command* cmd, int a, char* name, 
     }
 }
 
-// 0xa3a6d0
-StrNode* StrMap::DoCreateNode(const StrPair& value) {
-    StrNode* p = (StrNode*)operator new(0x24, "EASTL", 0, 0, kEastlFile, 0xd1);
-    new (&p->mKey) StrPair(value);
-    return p;
+// eastl::map<unsigned, string8> with its bodies, the same code as in src/game/SPAudio/SPAudioEventModifier.cpp: cl then
+// knows that operator[] does not keep the address of the key.
+namespace eastl { struct rbtree_node_base; rbtree_node_base* RBTreeDecrement(rbtree_node_base const* pNode); }   // 0x009215c0
+namespace AliasMap {
+struct cString8 : EA::String8 {
+    cString8() {}
+    cString8(const cString8& x);
+    ~cString8() {}
+};
+inline cString8::cString8(const cString8& x) : EA::String8(x.mpBegin, x.mpEnd) {}
+struct Pair {
+    unsigned first;
+    cString8 second;
+    Pair(const unsigned& a, const cString8& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;            // +0x10
+};
+__forceinline Node* RBTreeIncrement(const Node* pNode) { return (Node*)EA::RBTreeIncrement((EA::RbNode*)pNode); }
+__forceinline Node* RBTreeDecrement(const Node* pNode) { return (Node*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pNode); }
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...);   // 0x009216a0
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+// eastl::map<unsigned, cString8>
+struct Map {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static bool IsLess(const unsigned& a, const unsigned& b) { return a < b; }
+    static const unsigned& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const unsigned& key);
+    Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x00a3a8b0
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    cString8& operator[](const unsigned& key);
+};
+__forceinline Iterator Map::lower_bound(const unsigned& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
 }
+// The bodies of the insert functions are here, as in the original template: cl then knows what they do with the new value.
+__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+{
+    const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
+    ValueNode* const pNodeNew = (ValueNode*)operator new(sizeof(ValueNode), "EASTL", 0, 0, kEastlFile, 0xd1);
+    if (&pNodeNew->mValue)
+        new (&pNodeNew->mValue) Pair(value);
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return pNodeNew;
+}
+__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = IsLess(value.first, Key(pCurrent));
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return DoInsertValueImpl(pLowerBound, value, false);
+        pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (IsLess(Key(pLowerBound), value.first))
+        return DoInsertValueImpl(pParent, value, false);
+    return pLowerBound;
+}
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Node* const pNext = RBTreeIncrement(position.mpNode);
+        if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
+            if (position.mpNode->mpNodeRight)
+                return Iterator(DoInsertValueImpl(pNext, value, true));
+            return Iterator(DoInsertValueImpl(position.mpNode, value, false));
+        }
+        return Iterator(DoInsertValue(value));
+    }
+    if (mnSize && IsLess(Key(mAnchor.mpNodeRight), value.first))
+        return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
+    return Iterator(DoInsertValue(value));
+}
+
+__declspec(noinline) cString8& Map::operator[](const unsigned& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair(key, cString8()));
+    return it->second;
+}
+}  // namespace AliasMap
 
 // @ 0x00a3aa80
 bool cEventModifierPrimitiveAlias::ReadTuningValues(const ResourceKey* key) {
     if (!cEventModifierPrimitive::ReadTuningValues(key)) return false;
-    if (mConfiguration.mp) {
+    IConfiguration* const config = mConfiguration.mp;
+    if (config) {
         KeyListS keys;
-        mConfiguration.mp->GetKeys(&keys, 1);
-        RbNode* it = keys.mAnchor.mpLeft;
-        RbNode* end = (RbNode*)&keys.mAnchor;
-        while (it != end) {
-            uint32_t k = it->mKey;
+        config->GetKeys(&keys, 1);
+        for (RbNode* it = keys.mAnchor.mpLeft; it != (RbNode*)&keys.mAnchor; it = RBTreeIncrement(it)) {
+            const uint32_t k = it->mKey;
             const char* str = mConfiguration.mp->GetString(k);
-            if (str) {
-                String8 s(str);
-                mMap[k] = s;
-            }
-            it = RBTreeIncrement(it);
+            if (str)
+                (String8&)(*(AliasMap::Map*)&mMap)[k] = String8(str);
         }
     }
     return true;

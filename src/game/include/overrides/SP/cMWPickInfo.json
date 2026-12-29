@@ -15,8 +15,8 @@
     "decl_overrides": [
       {
         "decl": "cMWPickInfo(SP::cMWPickInfo::tLevel, unsigned char)",
-        "replace": "cMWPickInfo(SP::cMWPickInfo::tLevel level, unsigned char flags) { mIncludedGroups[0] = 0; mIncludedGroups[1] = 0; mExcludedGroups[0] = 0; mExcludedGroups[1] = 0; mLevel = level; mFlags = flags; }",
-        "evidence": "byte-exact 0x00746cf0 inlines it"
+        "replace": "cMWPickInfo(SP::cMWPickInfo::tLevel level, unsigned char flags) { mIncludedGroups[0] = 0; mIncludedGroups[1] = 0; mExcludedGroups[0] = 0; mExcludedGroups[1] = 0; mFilter = 0; mLevel = level; mFlags = flags; }",
+        "evidence": "byte-exact 0x00746cf0 and 0x00fff8e0 inline it; 0x00fff8e0 stores 0 at +0x10 (mFilter)"
       }
     ],
     "evidence": "retail groups are 64 bits wide (eastl::bitset<64>; written as words because some files that include the header define their own eastl::bitset) (mGroups of cMWModel too): byte-exact 0x00746cf0 builds the object with 0x10 zero bytes, the filter function at +0x10, the level at +0x14 and the flags at +0x15"

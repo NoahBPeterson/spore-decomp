@@ -12,3 +12,8 @@
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?PLAY_FIGHT_Decide@@YAMPAUCreature_s00d6_e2e0@@HHHPAXPADH1@Z  00d6e2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?FUN_00d6e7c0@@YAMPAUCreature@@HHHPAUbehavior_stimuli@@PADHPAUPState@@@Z  00d6e7c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?FUN_00d6e680@@YAMPAUCreature@@HHHPAUbehavior_stimuli@@PAD@Z  00d6e680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreaturePersonality.cpp  ?PATROL_TOOFAR_Decide@SP@@YAMPAVcBehaviorActor@1@HHI@Z  00d6f430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreaturePersonality.cpp  ?SEE_STRANGER_PICK_UP_Decide@@YAMPAUCreature@@@Z  00d6f1c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreaturePersonality.cpp  ?EPIC_PREDATOR_GUARD_Tick@@YA_NPAXHHIHPAH@Z  00d6df70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreaturePersonality.cpp  ?FUN_00d6e1a0@@YA_NPAX0@Z  00d6e1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreaturePersonality.cpp  ?PLAY_FIGHT_Tick@@YA_NPAUCreature@@HHHHHHM@Z  00d6e3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

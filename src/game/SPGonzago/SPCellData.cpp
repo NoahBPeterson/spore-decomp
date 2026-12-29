@@ -8,7 +8,7 @@ extern "C" char g_15a5dd4[];
 extern "C" char g_15a5dd8[];
 extern "C" char g_15a5dfc[];
 extern "C" char DT_LOOK_TABLE[];  // 0x016ad3a4
-extern "C" char g_16ad4b0[];
+extern "C" char DT_CELL[];  // 0x016ad4b0
 extern "C" char DT_LOOK_TABLE_ENTRY_FOOD[];  // 0x016ad560
 extern "C" char DT_LOOK_TABLE_ENTRY_RIGHT[];  // 0x016ad58c
 extern "C" char DT_LOOK_TABLE_ENTRY_FORWARD[];  // 0x016ad5b8
@@ -29,11 +29,15 @@ extern "C" char DT_LOOK_TABLE_ENTRY_PURSUE_TARGET[];  // 0x016b0f10
 extern "C" char DT_LOOT_TABLE_ENTRY_TABLE[];  // 0x016b0f8c
 extern "C" char DT_RANDOM_CREATURE_ENTRY_POLLINATED[];  // 0x016b0fb8
 extern "C" char DT_LOOK_ALGORITHM_ENTRY_NPC[];  // 0x016b0fe8
-extern "C" char g_16b1020[];
+extern "C" char DT_LOOT_TABLE[];  // 0x016b1020
 extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 
 #include "SP/Accessor.h"
+#include "EA/ArgScript/cArguments.h"
 #include "SP/cFieldDef.h"
+#include "SP/cTypeDef.h"
+#include "EA/Allocator/ZoneObject.h"
+#include "EA/Hash/HashString.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -50,9 +54,9 @@ bool SetCachingType(int, void*);  // 0x006ac040
 namespace SP
 {
     int __cdecl sHash(const char* pName);                             // 0x00e4a9d0
-    uint32_t __cdecl PropValF(float nValue);                               // 0x00e4a9c0
     uint32_t __cdecl PropValF(int nValue);                                 // 0x00e4a9c0
-    uint32_t __cdecl PropValF(const void* pValue);                         // 0x00e4a9c0
+    uint32_t __cdecl PropValF(float nValue);                               // 0x00e4a9c0
+    __forceinline uint32_t PropValF(const void* pValue) { return PropValF((int)pValue); }
 }
 using SP::PropValF;
 struct cPropRecord
@@ -80,14 +84,13 @@ extern "C" cPropRecord gPropTable_15a7948[];  // 0x015a7948
 using SP::sHash;                    // SP::sHash
 extern int  G[0x200];                 // the table at 0x016b312c
 extern char UNK_014829f0, UNK_01482928;
-extern char PTR_DAT_014828a8;
-extern char _DT_LOOT_TABLE_SP__3VcTypeDef_1_B;
-extern char _DT_CELL_SP__3VcTypeDef_1_B;
+extern int g_enumCellType;  // 0x014828a8
+extern "C" char DT_CELL[], DT_LOOT_TABLE[];
 // ---- items of slice s01374720 end
 
 // ---- items of slice s01376850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-extern int  g_ctPopulation;  // 0x016b0a80  _DT_CELL_POPULATION_SP__3VcTypeDef_1_B
+extern "C" int g_dtPopulation;  // 0x016b0a80
 extern int  g_type1;         // 0x01482b28  PTR_s_type1_01482b28
 char g_strSize[] = "size";     // 0x013f293c  "size"
 typedef unsigned int u32;
@@ -98,7 +101,6 @@ extern cFieldDef gDistributeMarkerFields[11];  // 0x016b1198
 // ---- items of slice s01376850 end
 
 // ---- items of slice s013774e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_dtCell;        // 0x016ad4b0  _DT_CELL_SP__3VcTypeDef_1_B
 extern "C" int g_dtPopulation;  // 0x016b0a80  _DT_CELL_POPULATION...
 extern "C" int g_dtDistribute;  // 0x016ad3fc  DT_CELL_DISTRIBUTE
 extern "C" int g_dtCluster;     // 0x016b0d28  DT_CELL_CLUSTER
@@ -133,9 +135,9 @@ PropDesc gLookTableProps[13];  // 0x015a68b4  12 rows + terminator
 PropDesc gWeightProps[4];   // 0x016b2434   3 rows + terminator
 PropDesc gWeightSpeedDangerProps[7];   // 0x016b1a0c   6 rows + terminator
 PropDesc gCreaturePollinatedProps[3];   // 0x015a78e4   2 rows + terminator
-extern "C" extern PropDesc g_16b25ec[4];   // 0x016b25ec   3 rows + terminator
-extern "C" extern PropDesc g_16b1e1c[4];   // 0x016b1e1c   3 rows + terminator
-extern "C" extern PropDesc g_16b2d6c[4];   // 0x016b2d6c   3 rows + terminator
+extern "C" { PropDesc g_16b25ec[4]; }   // 0x016b25ec   3 rows + terminator
+extern "C" { PropDesc g_16b1e1c[4]; }   // 0x016b1e1c   3 rows + terminator
+extern "C" { PropDesc g_16b2d6c[4]; }   // 0x016b2d6c   3 rows + terminator
 PropDesc gLookAlgorithmProps[4];   // 0x015a63dc   3 rows + terminator
 // ---- items of slice s013792c0 end
 
@@ -143,17 +145,13 @@ PropDesc gLookAlgorithmProps[4];   // 0x015a63dc   3 rows + terminator
 typedef unsigned char u8;
 typedef int           i32;
 typedef float         f32;
-namespace SP {
-    u32 sHash_s0137_b550(const char *text);                 // 0x00e4a9d0  ?sHash@SP@@YAIPBD@Z
-}
-extern const f32 DAT_013eb1bc;                    // 0x013eb1bc  -1.0f
+extern const float kMinusOne;                    // 0x013eb1bc  -1.0f
 extern "C" const u8 DT_EFFECTMAP_ENTRY_BACKGROUND;        // 0x016b0ad8
 extern "C" const u8 DT_EFFECTMAP_ENTRY_FOREGROUND;        // 0x016ad5e4
 extern "C" const u8 DT_EFFECTMAP_ENTRY_TRACER;            // 0x016b0b8c
 extern "C" const u8 DT_EFFECTMAP_ENTRY_TRACER_BACKGROUND; // 0x016ad614
 extern "C" const u8 DT_EFFECTMAP_ENTRY_SKYBOX;            // 0x016ad484
 extern "C" const u8 DT_EFFECTMAP_ENTRY_TILE_BACKGROUND;   // 0x016b0cd0
-extern const u8 g_kTilingsEnumParseInfo;         // 0x01482a78
 u32 g_e311Table[79];    // 0x016b28e4 .. 0x016b2a1c  ($E311, tiling tool)
 u32 g_e315Table[69];    // 0x015a679c .. 0x015a68ac  ($E315, effect map)
 // ---- items of slice s0137b550 end
@@ -163,10 +161,10 @@ extern char  g_layerCatalog[];      // 0x015a7584
 extern "C" char  g_15a758c[];           // 0x015a758c
 extern char  g_15a774c[];           // 0x015a774c
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
-extern char vtbl_1482de8[], vtbl_13ebcdc[], vtbl_13eb938[], vtbl_1482d38[], vtbl_1482d24[];
+extern char vtbl_1482de8[], vtbl_13ebcdc[], vtbl_1482d38[], vtbl_1482d24[];
+extern "C" char vtbl_cEditorResource[];  // 0x013eb938
 static inline void** Vt(void* p) { return *(void***)p; }
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
-void* ZoneObject_operator_new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00926020
 void  FUN_00e4b910(const wchar_t* s);                   // 0x00e4b910
 void  FUN_00e82280();                                   // 0x00e82280
 namespace SP { extern "C" void* FUN_00e823a0_00e823a0(void* handle, void* retainedHandle) throw(...); } // 0x00e823a0
@@ -175,13 +173,14 @@ void* FUN_00e4cad0(const wchar_t* s, int n);            // 0x00e4cad0
 namespace SP { extern "C" void FUN_00e84e40(const char* fmt, ...) throw(...); }     // 0x00e84e40
 void  FUN_00e4d1d0(float* in, float* out);              // 0x00e4d1d0 (defined later in this file)
 #define NOINLINE __declspec(noinline)
-struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
-    void Dtor(void* p);                                 // 0x009276c0
-    void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
+struct LightMemPool {                                    // at g_lightCtx (0x016c8b44)
+    void Release(int p);                                 // 0x009276c0
+    __forceinline void Free(void* p) { Release((int)p); }
+};
+struct cSPMemPool {
+    void* LockedAlloc(unsigned n, int a, int b, int c, int d, int e); // 0x009289f0
 };
 extern "C" void* GetDataDir(const wchar_t* s) throw(...);                  // 0x00688cb0
-unsigned WStr_Format(wchar_t* out, const wchar_t* fmt, ...); // 0x0041e050
-void  EA_ResourceMan_DatabaseDirectoryFiles_ctor(void* self, void* s, int z); // 0x008d7400
 struct cCellDataObj {                // object at *g_pCellCellData
     char pad00[8];
     int  mKeyType[3];                // +0x08 key type ids copied from the caller
@@ -233,12 +232,12 @@ struct PropDesc_s0137_a490
     u32 unk24;   // +0x24
 };
 PropDesc_s0137_a490 gColorProps[2];   // 0x015a674c  "color" style descriptor
-extern "C" extern PropDesc_s0137_a490 g_16b17b4[3];   // 0x016b17b4
-extern "C" extern PropDesc_s0137_a490 g_16b1d04[7];   // 0x016b1d04
-extern "C" extern PropDesc_s0137_a490 g_16b3014[7];   // 0x016b3014
-extern "C" extern PropDesc_s0137_a490 g_16b2b3c[7];   // 0x016b2b3c
-extern "C" extern PropDesc_s0137_a490 g_16b2a24[7];   // 0x016b2a24
-extern "C" extern PropDesc_s0137_a490 g_16b24d4[7];   // 0x016b24d4
+extern "C" { PropDesc_s0137_a490 g_16b17b4[3]; }   // 0x016b17b4
+extern "C" { PropDesc_s0137_a490 g_16b1d04[7]; }   // 0x016b1d04
+extern "C" { PropDesc_s0137_a490 g_16b3014[7]; }   // 0x016b3014
+extern "C" { PropDesc_s0137_a490 g_16b2b3c[7]; }   // 0x016b2b3c
+extern "C" { PropDesc_s0137_a490 g_16b2a24[7]; }   // 0x016b2a24
+extern "C" { PropDesc_s0137_a490 g_16b24d4[7]; }   // 0x016b24d4
 // ---- items of slice s0137a490 end
 
 // @ 0x00e4cc50
@@ -347,8 +346,8 @@ void* FUN_00e4ce60(void* retainedHandle)
 void* cLightObj::FUN_00e4ce80(unsigned flags)
 {
     *(void**)this = vtbl_1482de8;
-    if (mp18) ((cLightCtx*)g_lightCtx)->Dtor(mp18);
-    *(void**)this = vtbl_13eb938;
+    if (mp18) ((LightMemPool*)g_lightCtx)->Free(mp18);
+    *(void**)this = vtbl_cEditorResource;
     if (flags & 1) operator delete[](this);
     return this;
 }
@@ -435,15 +434,15 @@ unsigned char cCellFactoryBinary::ReadResourceFromStream(void* self, void* s, vo
     CellStream_e4d000* stream = (CellStream_e4d000*)self;
     unsigned n = stream->GetSize();
     *(CellKey_e4d000*)res->mKey = *(CellKey_e4d000*)k;
-    if (c->mp18) ((cLightCtx*)g_lightCtx)->Dtor(c->mp18);
-    c->mp18 = ((cLightCtx*)g_lightCtx)->LockedAlloc(n, 0, 0, 0, 0, 0);
+    if (c->mp18) ((LightMemPool*)g_lightCtx)->Free(c->mp18);
+    c->mp18 = ((cSPMemPool*)g_lightCtx)->LockedAlloc(n, 0, 0, 0, 0, 0);
     if (c->mp18) {
         unsigned got = stream->Read(c->mp18, n);
         if (got == n) {
             c->mp1c = (void*)got;
             ok = 1;
         } else {
-            ((cLightCtx*)g_lightCtx)->Dtor(c->mp18);
+            ((LightMemPool*)g_lightCtx)->Free(c->mp18);
             c->mp18 = 0;
         }
     }
@@ -465,35 +464,55 @@ bool cCellFactoryBinary::WriteResource(void* a, void* s, void*, void*)
     return r;
 }
 
-// @ 0x00e4d120
-bool cProcObj::FUN_00e4d120(void* p2, void** out, int p4, int p5)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+struct cResource_e4d120 {               // ref-counted resource, vtable 0x13ebcdc
+    void* mpVtable;                     // +0x00
+    long  mnRefCount;                   // +0x04
+    int   mKey[3];                      // +0x08
+    int   mReserved;                    // +0x14
+    cResource_e4d120()
+    {
+        mpVtable = vtbl_13ebcdc;
+        _InterlockedExchange(&mnRefCount, 0);
+        mKey[0] = 0; mKey[1] = 0; mKey[2] = 0;
+        mReserved = 0;
+    }
+};
+struct cCellResource_e4d120 : cResource_e4d120 {   // vtable 0x1482de8
+    void* mpData;                       // +0x18
+    int   mnDataSize;                   // +0x1c
+    cCellResource_e4d120() { mpVtable = vtbl_1482de8; mpData = 0; mnDataSize = 0; }
+};
+struct cResourceObject_e4d120 {         // the same object seen through its vtable
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual ~cResourceObject_e4d120();  // +0x08
+};
+struct cResourceFactory_e4d120 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool ReadResource(void* stream, cResourceObject_e4d120* resource, int p4, int p5);   // +0x24
+};
+__forceinline bool Read_e4d120(cResourceFactory_e4d120* f, void* stream, cResourceObject_e4d120** r, int p4, int p5)
 {
     bool ok = false;
-    if (out) {
-        char* obj = (char*)operator new(0x20, "Simulator", 0, 0, 0, 0);
-        if (!obj) obj = 0;
-        else {
-            *(void**)obj = vtbl_13ebcdc;
-            *(int*)(obj + 4) = 0;
-            *(int*)(obj + 8) = 0;
-            *(int*)(obj + 0xc) = 0;
-            *(int*)(obj + 0x10) = 0;
-            *(int*)(obj + 0x14) = 0;
-            *(void**)obj = vtbl_1482de8;
-            *(int*)(obj + 0x18) = 0;
-            *(int*)(obj + 0x1c) = 0;
-        }
-        *out = obj;
-        if (obj) {
-            (*(void(__thiscall**)(void*))((char*)Vt(obj) + 0))(obj);
-            if (p2) {
-                char c = (*(char(__thiscall**)(void*, void*, void*, int, int))((char*)Vt(this) + 0x24))(this, p2, *out, p4, p5);
-                if (!c) {
-                    if (*out) (*(void(__thiscall**)(void*, int))((char*)Vt(*out) + 8))(*out, 1);
-                    return false;
-                }
-            }
-            ok = true;
+    if (!stream || f->ReadResource(stream, *r, p4, p5))
+        ok = true;
+    else
+        delete *r;
+    return ok;
+}
+// @ 0x00e4d120
+bool cProcObj::FUN_00e4d120(void* stream, void** out, int p4, int p5)
+{
+    bool ok = false;
+    cResourceObject_e4d120** resource = (cResourceObject_e4d120**)out;
+    if (resource) {
+        *resource = (cResourceObject_e4d120*)new ("Simulator", 0, 0, 0, 0) cCellResource_e4d120;
+        if (*resource) {
+            (*resource)->AddRef();
+            ok = Read_e4d120((cResourceFactory_e4d120*)this, stream, resource, p4, p5);
         }
     }
     return ok;
@@ -526,69 +545,55 @@ NOINLINE void FUN_00e4d1d0(float* in, float* out)
     box[7] = src[1];
 }
 
+struct QuadrantBox {
+    LayerVec3 low, high;
+
+    QuadrantBox() {
+        const float limit = 3.402823466e38f;
+        low = MakeVec3(limit, limit, limit);
+        high = MakeVec3(-limit, -limit, -limit);
+    }
+
+    bool Intersects(const QuadrantBox& other) const {
+        return other.low.x <= high.x && low.x <= other.high.x &&
+               other.low.y <= high.y && low.y <= other.high.y &&
+               other.low.z <= high.z && low.z <= other.high.z;
+    }
+};
+
+struct LayerNode {
+    LayerNode* parent;
+    LayerNode* children[4];
+    QuadrantBox bounds;
+};
+
+struct QuadrantBoxProvider {
+    struct Methods {
+        void* reserved[24];
+        const QuadrantBox& (__thiscall* GetBounds)(QuadrantBoxProvider*, void*);
+    };
+    const Methods* methods;
+};
+
 // @ 0x00e4d2b0
-void FUN_00e4d2b0(int** cursor, int* parent, void* geo, void* factory, float* box, int depth)
+void BuildLayerTree(LayerNode** cursor, LayerNode* parent, void* geo, QuadrantBoxProvider* factory, float* box, int depth)
 {
-    float local[24];
-    // Four AABBs in (minX,minY,minZ,maxX,maxY,maxZ) order; the first pass starts
-    // inverted so FUN_00e4d1d0's transform accumulates the source bounds.
-    local[3]  = -3.402823466e38f;
-    local[4]  = -3.402823466e38f;
-    local[5]  = -3.402823466e38f;
-    local[9]  = -3.402823466e38f;
-    local[10] = -3.402823466e38f;
-    local[11] = -3.402823466e38f;
-    local[15] = -3.402823466e38f;
-    local[16] = -3.402823466e38f;
-    local[17] = -3.402823466e38f;
-    local[21] = -3.402823466e38f;
-    local[22] = -3.402823466e38f;
-    local[23] = -3.402823466e38f;
-    local[0]  = 3.402823466e38f;
-    local[1]  = 3.402823466e38f;
-    local[2]  = 3.402823466e38f;
-    local[6]  = 3.402823466e38f;
-    local[7]  = 3.402823466e38f;
-    local[8]  = 3.402823466e38f;
-    local[12] = 3.402823466e38f;
-    local[13] = 3.402823466e38f;
-    local[14] = 3.402823466e38f;
-    local[18] = 3.402823466e38f;
-    local[19] = 3.402823466e38f;
-    local[20] = 3.402823466e38f;
-    FUN_00e4d1d0(box, local);
-    float* p = local + 1;      // p[-1] is the first component of each 6-float AABB
-    int n = 4;
-    int* out = parent;
-    do {
-        ++out;
-        if (geo == 0) {
-        emit:
-            if (depth == 3) { *out = 0; goto next; }
-            {
-                int* node = *cursor;
-                *cursor = (int*)((char*)node + 0x2c);
-                *out = (int)node;
-                *(int**)node = parent;
-                node[8] = *(int*)(p + 2);
-                node[9] = *(int*)(p + 3);
-                node[10] = *(int*)(p + 4);
-                node[5] = *(int*)(p - 1);
-                node[6] = *(int*)p;
-                node[7] = *(int*)(p + 1);
-                FUN_00e4d2b0(cursor, node, geo, factory, p - 1, depth + 1);
-            }
+    // Children are allocated in traversal order from the caller's node pool.
+    QuadrantBox quadrants[4];
+    FUN_00e4d1d0(box, &quadrants[0].low.x);
+    for (int i = 0; i < 4; ++i) {
+        QuadrantBox& bounds = quadrants[i];
+        if ((!geo || bounds.Intersects(factory->methods->GetBounds(factory, geo))) && depth != 3) {
+            LayerNode* node = (*cursor)++;
+            parent->children[i] = node;
+            node->parent = parent;
+            node->bounds.high = bounds.high;
+            node->bounds.low = bounds.low;
+            BuildLayerTree(cursor, node, geo, factory, &bounds.low.x, depth + 1);
         } else {
-            float* b = (float*)(*(void*(__thiscall**)(void*, void*))((char*)Vt(factory) + 0x60))(factory, geo);
-            if (b[0] <= p[2] && p[-1] <= b[3] && b[1] <= p[3] &&
-                *p <= b[4] && b[2] <= p[4] && p[1] <= b[5])
-                goto emit;
-            *out = 0;
+            parent->children[i] = 0;
         }
-    next:
-        p += 6;
-        --n;
-    } while (n != 0);
+    }
 }
 
 // @ 0x00e4d550
@@ -609,57 +614,57 @@ unsigned FUN_00e4d550(void* self, void* geo, void* factory)
     *(float*)((char*)self + 0x1c) = 0.0f;      // param_1[7]
     *(int*)self = 0;
 
-    int* cursor = (int*)((char*)self + 0xb * 4);
-    FUN_00e4d2b0(&cursor, (int*)self, geo, factory, box, 0);
-    return (unsigned)((char*)cursor - (char*)self) / 0x2c;
+    LayerNode* cursor = static_cast<LayerNode*>(self) + 1;
+    BuildLayerTree(&cursor, static_cast<LayerNode*>(self), geo, static_cast<QuadrantBoxProvider*>(factory), box, 0);
+    return (unsigned)((char*)cursor - (char*)self) / sizeof(LayerNode);
 }
 
+struct LayerPoint_00e4d600 : LayerVec3 {
+    LayerPoint_00e4d600(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static inline LayerPoint_00e4d600 AddPoints(const LayerVec3& a, const LayerVec3& b) { return LayerPoint_00e4d600(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline LayerPoint_00e4d600 ScalePoint(const LayerVec3& v, float scale) { return LayerPoint_00e4d600(v.x * scale, v.y * scale, v.z * scale); }
+
 // @ 0x00e4d600
-void FUN_00e4d600(int* node, float** out, int depth, int maxDepth)
+// Writes the centre of every quadtree cell at level depth to *cursor.
+void FUN_00e4d600(int* tree, float** cursor, int depth, int level)
 {
-    if (depth == maxDepth) {
-        float* p = *out;
-        float s0 = (*(float*)((char*)node + 0x14) + *(float*)((char*)node + 0x20)) * 0.5f;
-        float s1 = (*(float*)((char*)node + 0x24) + *(float*)((char*)node + 0x18)) * 0.5f;
-        float s2 = (*(float*)((char*)node + 0x28) + *(float*)((char*)node + 0x1c)) * 0.5f;
-        p[0] = s0;
-        p[1] = s1;
-        p[2] = s2;
-        *out = p + 3;
+    const LayerNode* node = (const LayerNode*)tree;
+    LayerVec3** out = (LayerVec3**)cursor;
+    if (depth == level) {
+        const LayerVec3& boxMin = node->bounds.low;
+        const LayerVec3& boxMax = node->bounds.high;
+        *(*out)++ = ScalePoint(AddPoints(boxMin, boxMax), 0.5f);
         return;
     }
-    int n = 4;
-    do {
-        ++node;
-        if (*node) FUN_00e4d600((int*)*node, out, depth, maxDepth + 1);
-        --n;
-    } while (n != 0);
+    for (int i = 0; i < 4; ++i) {
+        if (node->children[i])
+            FUN_00e4d600((int*)node->children[i], cursor, depth, level + 1);
+    }
 }
 
 extern "C" char g_1482c20[];   // 0x01482c20
 
+extern "C" unsigned char g_01482c20[];
 // @ 0x00e4d6c0
 void FUN_00e4d6c0(void* a, void* b, int base)
 {
-    int* root = (int*)((char*)base + 0x1168);
-    FUN_00e4d550(root, a, b);
-    int* dst = (int*)((char*)base + 0x1138);
-    int i = 0;
-    int* grid = (int*)((char*)base + 0x28);
-    int* extra = (int*)((char*)base + 0xc28);
-    int* cnt = (int*)((char*)base + 0x18);
+    int t1026, t1014, t1015;
+    int v_l8[2];
+    int t1007 = (int)base + 4456;
+    (v_l8[1]) = t1007;
+    ((void(__cdecl*)(...))&FUN_00e4d550)(t1007, a, b);
+    int t1012 = 0;
+    int t1013 = (int)base + 40;
     do {
-        float* local8 = (float*)grid;
-        FUN_00e4d600(root, &local8, i, 0);
-        unsigned n = (unsigned)((char*)local8 - (char*)grid) / 0xc;
-        *cnt = n;
-        FUN_00e85a60(n, (rw::math::fpu::Vector3Template<float, 0> const*)((int)grid), (float const*)g_1482c20, (rw::math::fpu::Vector3Template<float, 0>*)((int)grid), (rw::math::fpu::Vector3Template<float, 0>*)((int)dst), (float*)((int)extra));
-        dst = (int*)((char*)dst + 0xc);
-        ++i;
-        ++cnt;
-        extra = (int*)((char*)extra + 0x144);
-        grid = (int*)((char*)grid + 0x300);
-    } while (i < 4);
+        (v_l8[0]) = t1013;
+        ((void(__cdecl*)(...))&FUN_00e4d600)((unsigned int)(v_l8[1]), (unsigned int)&v_l8, t1012, 0);
+        unsigned int t1027 = (unsigned int)((unsigned int)(((int)((v_l8[0]))) - t1013) / 12);
+        *(int*)((char*)((((int)((int)base + 24)) + t1012*4))) = (int)t1027;
+        ((int(__cdecl*)(...))&FUN_00e85a60)(t1027, t1013, g_01482c20, t1013, (unsigned int)((((int)((int)base + 4408)) + t1012*12)), (unsigned int)((((int)((int)base + 3112)) + t1012*324)));
+        t1012 = t1012 + 1;
+        t1013 = t1013 + 768;
+    } while (t1012 < 4);
 }
 
 extern "C" float g_148286c;                                 // 0x0148286c: FLT_MAX
@@ -707,25 +712,21 @@ CellGrid* CellGrid::ResetBounds()
 
 // ---- items of slice s00e4d920 begin
 extern "C" char g_13ebcdc[];
-extern "C" char g_13effa8[];
-extern "C" char g_13effb8[];
-extern "C" char g_1667bac[];
+extern "C" char vtbl_Resource_PFRecordRead[];
+extern "C" void* const g_vtblBackgroundLoading[];
+extern wchar_t gEmptyString16[];  // 0x01667bac
 extern "C" char g_1667bae[];
 
-extern int*  g_pCellData;      // 0x016ad1f0
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);  // 0xf473a0
 void  __cdecl operator_delete(void*);                                           // 0xf47380
-int   __cdecl FNVHash(const char*, unsigned, int);                              // 0x932e80
-int   __cdecl SP_GetManager(void);                                              // 0x67dcd0
 char  __cdecl FUN_00e831d0(int, int, int, int);                                 // 0xe831d0
-void  __cdecl FUN_006acfe0(void*, void*);                                       // 0x6acfe0
+extern "C" void FUN_006acfe0(void*, void*);                                     // 0x6acfe0
 extern void* g_vt_1482e64;              // 0x01482e64
-extern void* g_vt_1482de8;              // 0x01482de8
 
 struct VolumeKey { unsigned int mId, mType, mGroup; };
 struct WideName {                       // wide-string temp: 16 bytes in retail's frame
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; void* mpOwner;
-    WideName() : mpBegin((wchar_t*)g_1667bac), mpEnd((wchar_t*)g_1667bac) {}
+    WideName() : mpBegin(gEmptyString16), mpEnd(gEmptyString16) {}
     void Free() {
         int nCap = (int)((unsigned int)mpCap - (unsigned int)mpBegin);
         if ((nCap & ~1) > 2 && mpBegin != 0) operator_delete(mpBegin);
@@ -741,14 +742,12 @@ struct VolumeBase {                     // ref-counted base, vtable 0x13ebcdc
 };
 struct AdvectVolume : VolumeBase {      // vtable 0x1482de8
     void* mpPayload; int mnPayloadBytes;
-    AdvectVolume() { mpVptr = (void*)&g_vt_1482de8; mpPayload = 0; mnPayloadBytes = 0; }
+    AdvectVolume() { mpVptr = (void*)vtbl_1482de8; mpPayload = 0; mnPayloadBytes = 0; }
 };
 struct PublishHandle {                  // 8-byte ref-counted handle, 0x13effa8
     void* mpVptr; long mnRefCount;
-    PublishHandle() { mpVptr=(void*)g_13effa8; _InterlockedExchange(&mnRefCount,0); mpVptr=(void*)&g_vt_1482e64; }
+    PublishHandle() { mpVptr=(void*)vtbl_Resource_PFRecordRead; _InterlockedExchange(&mnRefCount,0); mpVptr=(void*)&g_vt_1482e64; }
 };
-struct SP_MemPool { void* LockedAlloc(unsigned int, int, int, int, int, int); };
-extern SP_MemPool* g_pMemPool;          // 0x16c8b44
 extern const char g_volumeAllocArea[];  // 0x1482e9c
 extern const wchar_t g_volumeNameFormat[]; // 0x1482ed4
 typedef void (__thiscall* VolumeMgrClaim)(void*, const VolumeKey*, const wchar_t*);
@@ -764,14 +763,14 @@ bool __cdecl ImportAdvectMap(const char* name, int dim)
     void*     mgr;
     AdvectVolume* p;
 
-    key.mId = (unsigned int)FNVHash(name, 0x811c9dc5, 1);
+    key.mId = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     WideName wname;
     key.mType = 0x4805684;
     key.mGroup = 0;
     wname.mpCap = (wchar_t*)g_1667bae;
-    WStr_Format((wchar_t*)&wname, g_volumeNameFormat, name);
+    ((eastl::string16*)&wname)->sprintf(g_volumeNameFormat, name);
 
-    mgr = (void*)SP_GetManager();
+    mgr = SP::ResourceManager();
     ((VolumeMgrClaim)(*(void***)mgr)[0x20])(mgr, &key, wname.mpBegin);
 
     mem = operator_new(sizeof(AdvectVolume), g_volumeAllocArea, 0, 0, 0, 0);
@@ -779,7 +778,7 @@ bool __cdecl ImportAdvectMap(const char* name, int dim)
 
     p->mKey = key;
     p->mnPayloadBytes = dim * dim * 12;
-    p->mpPayload = g_pMemPool->LockedAlloc(p->mnPayloadBytes, 0, 0, 0, 0, 0);
+    p->mpPayload = ((cSPMemPool*)g_lightCtx)->LockedAlloc(p->mnPayloadBytes, 0, 0, 0, 0, 0);
     if (!FUN_00e831d0((int)key.mId, (int)p->mpPayload, dim, dim)) {
         ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
         wname.Free();
@@ -788,9 +787,9 @@ bool __cdecl ImportAdvectMap(const char* name, int dim)
 
     FUN_006acfe0(&p->mKey, p);
     PublishHandle guard;
-    mgr = (void*)SP_GetManager();
-    ((VolumeMgrPublish)(*(void***)mgr)[8])(mgr, p, 0, (void*)*g_pCellData, &guard, 0);
-    guard.mpVptr = (void*)g_13effb8;
+    mgr = SP::ResourceManager();
+    ((VolumeMgrPublish)(*(void***)mgr)[8])(mgr, p, 0, *(void**)g_pCellCellData, &guard, 0);
+    guard.mpVptr = (void*)g_vtblBackgroundLoading;
     wname.Free();
     return true;
 }
@@ -798,11 +797,51 @@ bool __cdecl ImportAdvectMap(const char* name, int dim)
 }   // namespace SP
 // ---- items of slice s00e4d920 end
 
+void __cdecl FUN_006adc60(int, int);   // 0x006adc60
+namespace SP { void LayerLoaderInit(); }  // 0x00e4d840
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }   // 0x008de1a0
+extern "C" char g_16ad698;             // 0x016ad698
+// The 8-byte block g_pCellCellData points at.
+struct CellGlobals_s00e4db10 { void* mpLayerDatabase; PublishHandle* mpRecordHandle; };
+
+// @ 0x00e4dae0
+void __stdcall FUN_00e4dae0(EA::ArgScript::cArguments* pArgs)
+{
+    int count;
+    char const* const* argv = pArgs->MainArguments(&count, 0, 0x7fffffff);
+    if (count == 1)
+        SP::ImportAdvectMap(argv[0], 0x80);
+}
+
+// @ 0x00e4db10
+void __cdecl FUN_00e4db10()
+{
+    FUN_006adc60(7, 2);
+    FUN_00e4d6c0(0, 0, (int)&g_16ad698);
+    g_pCellCellData = operator new[](sizeof(CellGlobals_s00e4db10), "Simulator/Cell/Data", 0, 0, 0, 0);
+    if (!SP_sIsLayerDataPacked()) {
+        SP::LayerLoaderInit();
+        SP::CheatManager();
+        SP::CheatManager();
+    } else {
+        ((CellGlobals_s00e4db10*)g_pCellCellData)->mpLayerDatabase = 0;
+    }
+    void* mem = EA::Allocator::ZoneObject::operator new(sizeof(PublishHandle), "Simulator", 0, 0, 0, 0);
+    PublishHandle* handle = mem ? new (mem) PublishHandle() : 0;
+    ((CellGlobals_s00e4db10*)g_pCellCellData)->mpRecordHandle = handle;
+    void* rm = EA::ResourceMan::GetManager();
+    PublishHandle* stored = ((CellGlobals_s00e4db10*)g_pCellCellData)->mpRecordHandle;
+    (*(void(__thiscall**)(void*, int, void*, int))((char*)Vt(rm) + 0x44))(rm, 1, stored, 0);
+}
+
 // @ 0x00e4d840
-namespace eastl { extern wchar_t gEmptyString16[]; }  // 0x01667bac empty-string16 sentinel
-struct DDFiles_e4d840 {
-    void Construct(const wchar_t* dir, void* alloc);                    // 0x008d7400 (ctor)
+namespace EA { namespace Allocator { class ICoreAllocator; }
+namespace ResourceMan {
+class DatabaseDirectoryFiles {
+public:
+    DatabaseDirectoryFiles(const wchar_t* pLocation, EA::Allocator::ICoreAllocator* pAllocator); // 0x008d7400
 };
+}}
 struct CellData_e4d840 {
     virtual void v00();
     virtual void Init();                                                // +0x04
@@ -821,13 +860,13 @@ namespace SP {
 void LayerLoaderInit()
 {
     eastl::string16 buf;
-    buf.mpBegin = eastl::gEmptyString16;
-    buf.mpEnd = eastl::gEmptyString16;
-    buf.mpCapacity = eastl::gEmptyString16 + 1;
+    buf.mpBegin = gEmptyString16;
+    buf.mpEnd = gEmptyString16;
+    buf.mpCapacity = gEmptyString16 + 1;
     buf.sprintf(L"%s%s", GetDataDir(L"CellGame/Layers/"));
-    void* obj = ZoneObject_operator_new(0x168, "Simulator/Cell/Data", 0, 0, 0, 0);
+    void* obj = EA::Allocator::ZoneObject::operator new(0x168, "Simulator/Cell/Data", 0, 0, 0, 0);
     if (obj) {
-        ((DDFiles_e4d840*)obj)->Construct(buf.mpBegin, 0);
+        new (obj) EA::ResourceMan::DatabaseDirectoryFiles(buf.mpBegin, 0);
         *(void**)obj = vtbl_1482d38;
         *(void**)((char*)obj + 4) = vtbl_1482d24;
     } else
@@ -860,7 +899,7 @@ void __declspec(noinline) InitPropTable_16b2c40()
     p[1].mOffset = 4;
     p[1].mPad1c = 0;
     p[1].mValue1 = SP::PropValF(3);
-    p[1].mValue2 = SP::PropValF((const void*)g_16ad4b0);
+    p[1].mValue2 = SP::PropValF((const void*)DT_CELL);
 
     p[2].mPad00 = 0;
     p[2].mDefault = SP::PropValF(0);
@@ -943,7 +982,7 @@ void __declspec(noinline) InitPropTable_16b1430()
     p[1].mOffset = 8;
     p[1].mPad1c = 0;
     p[1].mValue1 = SP::PropValF(3);
-    p[1].mValue2 = SP::PropValF((const void*)g_16b1020);
+    p[1].mValue2 = SP::PropValF((const void*)DT_LOOT_TABLE);
 
     p[2].mPad00 = 0;
     p[2].mDefault = SP::PropValF(0);
@@ -1279,7 +1318,7 @@ void FUN_01374720(void)
   G[0x06f] = 0x50;
   G[0x070] = 0;
   G[0x071] = SP::PropValF(3);
-  G[0x072] = SP::PropValF((int)&_DT_LOOT_TABLE_SP__3VcTypeDef_1_B);
+  G[0x072] = SP::PropValF((int)&DT_LOOT_TABLE);
   G[0x073] = 0;
   G[0x074] = SP::PropValF(0);
   G[0x075] = 2;
@@ -1349,7 +1388,7 @@ void FUN_01374720(void)
   G[0x0b5] = 0x60;
   G[0x0b6] = 0;
   G[0x0b7] = SP::PropValF(3);
-  G[0x0b8] = SP::PropValF((int)&_DT_CELL_SP__3VcTypeDef_1_B);
+  G[0x0b8] = SP::PropValF((int)&DT_CELL);
   G[0x0b9] = 0;
   G[0x0ba] = SP::PropValF(0);
   G[0x0bb] = 2;
@@ -1359,7 +1398,7 @@ void FUN_01374720(void)
   G[0x0bf] = 100;
   G[0x0c0] = 0;
   G[0x0c1] = SP::PropValF(3);
-  G[0x0c2] = SP::PropValF((int)&_DT_CELL_SP__3VcTypeDef_1_B);
+  G[0x0c2] = SP::PropValF((int)&DT_CELL);
   G[0x0c3] = 0;
   G[0x0c4] = SP::PropValF(0);
   G[0x0c5] = 2;
@@ -1373,7 +1412,7 @@ void FUN_01374720(void)
   G[0x0cd] = 0;
   G[0x0ce] = SP::PropValF(3);
   G[0x0cf] = 2;
-  G[0x0d0] = (int)&PTR_DAT_014828a8;
+  G[0x0d0] = (int)&g_enumCellType;
   G[0x0d1] = (int)"growCount";
   G[0x0d2] = sHash("growCount");
   G[0x0d3] = 0x6c;
@@ -1409,7 +1448,7 @@ void FUN_01374720(void)
   G[0x0f1] = 0x78;
   G[0x0f2] = 0;
   G[0x0f3] = SP::PropValF(3);
-  G[0x0f4] = SP::PropValF((int)&_DT_LOOT_TABLE_SP__3VcTypeDef_1_B);
+  G[0x0f4] = SP::PropValF((int)&DT_LOOT_TABLE);
   G[0x0f5] = 0;
   G[0x0f6] = SP::PropValF(0);
   G[0x0f7] = 2;
@@ -1677,15 +1716,8 @@ void FUN_01374720(void)
 }
 
 // ---- items of slice s01375ae0 begin
-extern int Conv(int);                    // 0x00e4a9c0
-extern int ConvF(float);                 // 0x00e4a9c0
-extern int DT_LOCALIZED_STRING;   // 0x016b116c
-extern int DT_EAT_DATA;           // 0x016b0ee4
-extern int DT_AI_DATA;            // 0x016b0a28
-extern int DT_LOOT_TABLE;         // _DT_LOOT_TABLE_SP__3VcTypeDef_1_B
-extern int DT_CELL;               // _DT_CELL_SP__3VcTypeDef_1_B
+extern "C" char DT_LOCALIZED_STRING[], DT_EAT_DATA[], DT_AI_DATA[];
 extern int g_defaultName;         // 0x016ad2b0
-extern int g_dtStructure;         // 0x016ad454
 extern int g_defaultEat;          // 0x015a5d14
 extern int g_defaultAiNormal;     // 0x016ad1f8
 extern int g_defaultAi;           // 0x015a5d20
@@ -1695,46 +1727,34 @@ extern int g_enumUnlockType;      // 0x01482988
 extern int g_enumDensity;         // 0x01482870
 extern int g_enumSound;           // 0x014828f8
 
+extern SP::cTypeDef structure_desc;  // 0x016ad454 (defined below)
 namespace SP {
-struct cFieldDef_s01375ae0 {
-    const char* name;                // +0x00
-    int         hash_name;           // +0x04
-    int         variable_offset;     // +0x08
-    int         variable_aux_offset; // +0x0c
-    int         type;                // +0x10
-    int         type_aux;            // +0x14
-    int         argument_index;      // +0x18
-    int         default_value;       // +0x1c
-    int         field_flags;         // +0x20
-    int         enum_table;          // +0x24
-};
-
-#define BOOL_F      Conv(6), Conv(0), 0, Conv(0), 6, 0
-#define INT_F(v)    Conv(1), Conv(0), 0, Conv(v), 6, 0
-#define ENUM_F(e)   Conv(5), Conv(0), 0, Conv(0), 4, (int)&e
-#define REF_F(dt)   Conv(3), Conv((int)&dt), 0, Conv(0), 4, 0
-#define SUB_F(dt,d) Conv((int)&dt), Conv(0), 0, Conv((int)&d), 6, 0
+#define BOOL_F      PropValF(6), PropValF(0), 0, PropValF(0), 6, 0
+#define INT_F(v)    PropValF(1), PropValF(0), 0, PropValF(v), 6, 0
+#define ENUM_F(e)   PropValF(5), PropValF(0), 0, PropValF(0), 4, (EA::ArgScript::cEnumParseInfo*)&e
+#define REF_F(dt)   PropValF(3), PropValF((int)&dt), 0, PropValF(0), 4, 0
+#define SUB_F(dt,d) PropValF((int)&dt), PropValF(0), 0, PropValF((int)&d), 6, 0
 
 // @ 0x01375ae0
-cFieldDef_s01375ae0 FIELDS_DT_EAT_DATA[] = {
-    /* 0*/ { "foodValue",  sHash("foodValue"),  0,   0, Conv(1), Conv(0), 0, Conv(10), 2, 0 },
-    /* 1*/ { "hpValue",    sHash("hpValue"),    4,   0, Conv(1), Conv(0), 0, Conv(1),  2, 0 },
-    /* 2*/ { "bomb",       sHash("bomb"),       8,   0, Conv(6), Conv(0), 0, Conv(0),  2, 0 },
-    /* 3*/ { "poisonNova", sHash("poisonNova"), 9,   0, Conv(6), Conv(0), 0, Conv(0),  2, 0 },
-    /* 4*/ { 0,            sHash(0),           -1,   0, Conv(0), Conv(0), 0, Conv(0),  0, 0 },
+SP::cFieldDef FIELDS_DT_EAT_DATA[] = {
+    /* 0*/ { "foodValue",  sHash("foodValue"),  0,   0, PropValF(1), PropValF(0), 0, PropValF(10), 2, 0 },
+    /* 1*/ { "hpValue",    sHash("hpValue"),    4,   0, PropValF(1), PropValF(0), 0, PropValF(1),  2, 0 },
+    /* 2*/ { "bomb",       sHash("bomb"),       8,   0, PropValF(6), PropValF(0), 0, PropValF(0),  2, 0 },
+    /* 3*/ { "poisonNova", sHash("poisonNova"), 9,   0, PropValF(6), PropValF(0), 0, PropValF(0),  2, 0 },
+    /* 4*/ { 0,            sHash(0),           -1,   0, PropValF(0), PropValF(0), 0, PropValF(0),  0, 0 },
 };
 
 // @ 0x01375cf0
-cFieldDef_s01375ae0 FIELDS_DT_LOCALIZED_STRING[] = {
-    /* 0*/ { 0, sHash(0), 0,    0, Conv(10), Conv(0), 0, Conv(0), 0, 0 },
-    /* 1*/ { 0, sHash(0), 0xa0, 0, Conv(1),  Conv(0), 1, Conv(0), 0, 0 },
-    /* 2*/ { 0, sHash(0), -1,   0, Conv(0),  Conv(0), 0, Conv(0), 0, 0 },
+SP::cFieldDef FIELDS_DT_LOCALIZED_STRING[] = {
+    /* 0*/ { 0, sHash(0), 0,    0, PropValF(10), PropValF(0), 0, PropValF(0), 0, 0 },
+    /* 1*/ { 0, sHash(0), 0xa0, 0, PropValF(1),  PropValF(0), 1, PropValF(0), 0, 0 },
+    /* 2*/ { 0, sHash(0), -1,   0, PropValF(0),  PropValF(0), 0, PropValF(0), 0, 0 },
 };
 
 // @ 0x01375e30
-cFieldDef_s01375ae0 FIELDS_DT_CELL[] = {
+SP::cFieldDef FIELDS_DT_CELL[] = {
     /* 0*/ { "name", sHash("name"), 4, 0, SUB_F(DT_LOCALIZED_STRING, g_defaultName) },
-    /* 1*/ { "structure", sHash("structure"), 0, 0, Conv(3), Conv((int)&g_dtStructure), 0, Conv(0), 4, 0 },
+    /* 1*/ { "structure", sHash("structure"), 0, 0, PropValF(3), PropValF((int)&structure_desc), 0, PropValF(0), 4, 0 },
     /* 2*/ { "eat", sHash("eat"), 0x30c, 0, SUB_F(DT_EAT_DATA, g_defaultEat) },
     /* 3*/ { "ai", sHash("ai"), 0xe0, 0, SUB_F(DT_AI_DATA, g_defaultAiNormal) },
     /* 4*/ { "ai_hard", sHash("ai_hard"), 0x194, 0, SUB_F(DT_AI_DATA, g_defaultAi) },
@@ -1744,7 +1764,7 @@ cFieldDef_s01375ae0 FIELDS_DT_CELL[] = {
     /* 8*/ { "wontAttackPlayerWhenSmall", sHash("wontAttackPlayerWhenSmall"), 0x301, 0, BOOL_F },
     /* 9*/ { "hp", sHash("hp"), 0xa8, 0, INT_F(2) },
     /*10*/ { "fixedOrientation", sHash("fixedOrientation"), 0xac, 0, BOOL_F },
-    /*11*/ { "size", sHash("size"), 0x304, 0, Conv(0xb), Conv(0), 0, Conv((int)&g_defaultSize), 6, 0 },
+    /*11*/ { "size", sHash("size"), 0x304, 0, PropValF(0xb), PropValF(0), 0, PropValF((int)&g_defaultSize), 6, 0 },
     /*12*/ { "triggersEscapeMission", sHash("triggersEscapeMission"), 0x318, 0, BOOL_F },
     /*13*/ { "flags", sHash("flags"), 0xb0, 0, INT_F(0) },
     /*14*/ { "cellType", sHash("cellType"), 0xb4, 0, ENUM_F(g_enumCellType) },
@@ -1758,7 +1778,7 @@ cFieldDef_s01375ae0 FIELDS_DT_CELL[] = {
     /*22*/ { "poison", sHash("poison"), 0xdc, 0, REF_F(DT_CELL) },
     /*23*/ { "break", sHash("break"), 0xc4, 0, REF_F(DT_CELL) },
     /*24*/ { "pieces", sHash("pieces"), 200, 0, REF_F(DT_LOOT_TABLE) },
-    /*25*/ { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+    /*25*/ { 0, sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0 },
 };
 
 #undef BOOL_F
@@ -1849,7 +1869,7 @@ void InitPropTable_16b277c(void)
     gEncounterMarkerFields[1].field_flags = 8;                   gEncounterMarkerFields[1].enum_table = 0;  gEncounterMarkerFields[2].name = 0;
 
     gEncounterMarkerFields[2].name_hash = SP::sHash(0);          gEncounterMarkerFields[2].variable_offset = 0x20;  gEncounterMarkerFields[2].variable_aux_offset = 0;
-    gEncounterMarkerFields[2].type = SP::PropValF(3);              gEncounterMarkerFields[2].type_aux = SP::PropValF((int)&g_ctPopulation);
+    gEncounterMarkerFields[2].type = SP::PropValF(3);              gEncounterMarkerFields[2].type_aux = SP::PropValF((int)&g_dtPopulation);
     gEncounterMarkerFields[2].argument_index = 0;                gEncounterMarkerFields[2].default_value = SP::PropValF(0);
     gEncounterMarkerFields[2].field_flags = 0;                   gEncounterMarkerFields[2].enum_table = 0;
     gEncounterMarkerFields[3].name = "encounterScale";
@@ -1903,7 +1923,7 @@ void InitPropTable_16b119c(void)
     gDistributeMarkerFields[1].field_flags = 8;                   gDistributeMarkerFields[1].enum_table = 0;  gDistributeMarkerFields[2].name = 0;
 
     gDistributeMarkerFields[2].name_hash = SP::sHash(0);          gDistributeMarkerFields[2].variable_offset = 0x18;  gDistributeMarkerFields[2].variable_aux_offset = 0;
-    gDistributeMarkerFields[2].type = SP::PropValF(3);              gDistributeMarkerFields[2].type_aux = SP::PropValF((int)&g_dtCell);
+    gDistributeMarkerFields[2].type = SP::PropValF(3);              gDistributeMarkerFields[2].type_aux = SP::PropValF((int)&DT_CELL);
     gDistributeMarkerFields[2].argument_index = 0;                gDistributeMarkerFields[2].default_value = SP::PropValF(0);
     gDistributeMarkerFields[2].field_flags = 0;                   gDistributeMarkerFields[2].enum_table = 0;
     gDistributeMarkerFields[3].name = "count";
@@ -1969,7 +1989,7 @@ void InitPropTable_16b222c(void)
     gClusterMarkerFields[1].field_flags = 8;                   gClusterMarkerFields[1].enum_table = 0;   gClusterMarkerFields[2].name = 0;
 
     gClusterMarkerFields[2].name_hash = SP::sHash(0);          gClusterMarkerFields[2].variable_offset = 0x1c;  gClusterMarkerFields[2].variable_aux_offset = 0;
-    gClusterMarkerFields[2].type = SP::PropValF(3);              gClusterMarkerFields[2].type_aux = SP::PropValF((int)&g_dtCell);
+    gClusterMarkerFields[2].type = SP::PropValF(3);              gClusterMarkerFields[2].type_aux = SP::PropValF((int)&DT_CELL);
     gClusterMarkerFields[2].argument_index = 0;                gClusterMarkerFields[2].default_value = SP::PropValF(0);
     gClusterMarkerFields[2].field_flags = 0;                   gClusterMarkerFields[2].enum_table = 0;   gClusterMarkerFields[3].name = "parts";
 
@@ -3131,7 +3151,7 @@ void InitPropTable_16b24d4(void)
 void E311_InitTilingTable(void)
 {
     using SP::PropValF;   // the TU's PropValF overload set lives in namespace SP; the slice called the global one (same three overloads)
-    g_e311Table[0]  = SP::sHash_s0137_b550(0);
+    g_e311Table[0]  = SP::sHash(0);
     g_e311Table[1]  = 4;
     g_e311Table[2]  = 0;
     g_e311Table[3]  = PropValF(1);
@@ -3141,7 +3161,7 @@ void E311_InitTilingTable(void)
     g_e311Table[7]  = 8;
     g_e311Table[8]  = 0;
     g_e311Table[9]  = 0;
-    g_e311Table[10] = SP::sHash_s0137_b550(0);
+    g_e311Table[10] = SP::sHash(0);
     g_e311Table[11] = 0;
     g_e311Table[12] = 0;
     g_e311Table[13] = PropValF(7);
@@ -3151,47 +3171,47 @@ void E311_InitTilingTable(void)
     g_e311Table[17] = 0;
     g_e311Table[18] = 0;
     g_e311Table[19] = 0;
-    g_e311Table[20] = SP::sHash_s0137_b550(0);
+    g_e311Table[20] = SP::sHash(0);
     g_e311Table[21] = 8;
     g_e311Table[22] = 0;
     g_e311Table[23] = PropValF(2);
     g_e311Table[24] = PropValF(0);
     g_e311Table[25] = 1;
-    g_e311Table[26] = PropValF(DAT_013eb1bc);
+    g_e311Table[26] = PropValF(kMinusOne);
     g_e311Table[27] = 0;
     g_e311Table[28] = 0;
     g_e311Table[29] = 0;
-    g_e311Table[30] = SP::sHash_s0137_b550(0);
+    g_e311Table[30] = SP::sHash(0);
     g_e311Table[31] = 0xc;
     g_e311Table[32] = 0;
     g_e311Table[33] = PropValF(2);
     g_e311Table[34] = PropValF(0);
     g_e311Table[35] = 2;
-    g_e311Table[36] = PropValF(DAT_013eb1bc);
+    g_e311Table[36] = PropValF(kMinusOne);
     g_e311Table[37] = 0;
     g_e311Table[38] = 0;
     g_e311Table[39] = 0;
-    g_e311Table[40] = SP::sHash_s0137_b550(0);
+    g_e311Table[40] = SP::sHash(0);
     g_e311Table[41] = 0x10;
     g_e311Table[42] = 0;
     g_e311Table[43] = PropValF(2);
     g_e311Table[44] = PropValF(0);
     g_e311Table[45] = 3;
-    g_e311Table[46] = PropValF(DAT_013eb1bc);
+    g_e311Table[46] = PropValF(kMinusOne);
     g_e311Table[47] = 0;
     g_e311Table[48] = 0;
     g_e311Table[49] = 0;
-    g_e311Table[50] = SP::sHash_s0137_b550(0);
+    g_e311Table[50] = SP::sHash(0);
     g_e311Table[51] = 0x14;
     g_e311Table[52] = 0;
     g_e311Table[53] = PropValF(2);
     g_e311Table[54] = PropValF(0);
     g_e311Table[55] = 4;
-    g_e311Table[56] = PropValF(DAT_013eb1bc);
+    g_e311Table[56] = PropValF(kMinusOne);
     g_e311Table[57] = 0;
     g_e311Table[58] = 0;
     g_e311Table[59] = (u32)"tilingGrid";
-    g_e311Table[60] = SP::sHash_s0137_b550("tilingGrid");
+    g_e311Table[60] = SP::sHash("tilingGrid");
     g_e311Table[61] = 0x18;
     g_e311Table[62] = 0;
     g_e311Table[63] = PropValF(5);
@@ -3199,9 +3219,9 @@ void E311_InitTilingTable(void)
     g_e311Table[65] = 0;
     g_e311Table[66] = PropValF(0);
     g_e311Table[67] = 2;
-    g_e311Table[68] = (u32)&g_kTilingsEnumParseInfo;
+    g_e311Table[68] = (u32)&g_kTilings;
     g_e311Table[69] = 0;
-    g_e311Table[70] = SP::sHash_s0137_b550(0);
+    g_e311Table[70] = SP::sHash(0);
     g_e311Table[71] = 0xffffffff;
     g_e311Table[72] = 0;
     g_e311Table[73] = PropValF(0);
@@ -3216,7 +3236,7 @@ void E311_InitTilingTable(void)
 void E315_InitEffectMapTable(void)
 {
     using SP::PropValF;   // see 0137b550: restores the slice's three overloads of PropValF
-    g_e315Table[0]  = SP::sHash_s0137_b550("background");
+    g_e315Table[0]  = SP::sHash("background");
     g_e315Table[1]  = 4;
     g_e315Table[2]  = 0;
     g_e315Table[3]  = PropValF(&DT_EFFECTMAP_ENTRY_BACKGROUND);
@@ -3226,7 +3246,7 @@ void E315_InitEffectMapTable(void)
     g_e315Table[7]  = 4;
     g_e315Table[8]  = 0;
     g_e315Table[9]  = (u32)"foreground";
-    g_e315Table[10] = SP::sHash_s0137_b550("foreground");
+    g_e315Table[10] = SP::sHash("foreground");
     g_e315Table[11] = 4;
     g_e315Table[12] = 0;
     g_e315Table[13] = PropValF(&DT_EFFECTMAP_ENTRY_FOREGROUND);
@@ -3236,7 +3256,7 @@ void E315_InitEffectMapTable(void)
     g_e315Table[17] = 4;
     g_e315Table[18] = 0;
     g_e315Table[19] = (u32)"tracer";
-    g_e315Table[20] = SP::sHash_s0137_b550("tracer");
+    g_e315Table[20] = SP::sHash("tracer");
     g_e315Table[21] = 4;
     g_e315Table[22] = 0;
     g_e315Table[23] = PropValF(&DT_EFFECTMAP_ENTRY_TRACER);
@@ -3246,7 +3266,7 @@ void E315_InitEffectMapTable(void)
     g_e315Table[27] = 4;
     g_e315Table[28] = 0;
     g_e315Table[29] = (u32)"tracer_background";
-    g_e315Table[30] = SP::sHash_s0137_b550("tracer_background");
+    g_e315Table[30] = SP::sHash("tracer_background");
     g_e315Table[31] = 4;
     g_e315Table[32] = 0;
     g_e315Table[33] = PropValF(&DT_EFFECTMAP_ENTRY_TRACER_BACKGROUND);
@@ -3256,7 +3276,7 @@ void E315_InitEffectMapTable(void)
     g_e315Table[37] = 4;
     g_e315Table[38] = 0;
     g_e315Table[39] = (u32)"skybox";
-    g_e315Table[40] = SP::sHash_s0137_b550("skybox");
+    g_e315Table[40] = SP::sHash("skybox");
     g_e315Table[41] = 4;
     g_e315Table[42] = 0;
     g_e315Table[43] = PropValF(&DT_EFFECTMAP_ENTRY_SKYBOX);
@@ -3266,7 +3286,7 @@ void E315_InitEffectMapTable(void)
     g_e315Table[47] = 4;
     g_e315Table[48] = 0;
     g_e315Table[49] = (u32)"tile_background";
-    g_e315Table[50] = SP::sHash_s0137_b550("tile_background");
+    g_e315Table[50] = SP::sHash("tile_background");
     g_e315Table[51] = 4;
     g_e315Table[52] = 0;
     g_e315Table[53] = PropValF(&DT_EFFECTMAP_ENTRY_TILE_BACKGROUND);
@@ -3276,7 +3296,7 @@ void E315_InitEffectMapTable(void)
     g_e315Table[57] = 4;
     g_e315Table[58] = 0;
     g_e315Table[59] = 0;
-    g_e315Table[60] = SP::sHash_s0137_b550(0);
+    g_e315Table[60] = SP::sHash(0);
     g_e315Table[61] = 0xffffffff;
     g_e315Table[62] = 0;
     g_e315Table[63] = PropValF(0);
@@ -3290,7 +3310,7 @@ void E315_InitEffectMapTable(void)
 // globals this file uses, with the values the game starts with
 extern "C" char g_1482c20[260] = { 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, -128, 0, 0, 0 };  // 0x01482c20
 extern "C" { char DT_LOOK_TABLE[88]; }  // 0x016ad3a4
-extern "C" { char g_16ad4b0[176]; }  // 0x016ad4b0
+extern "C" { char DT_CELL[44]; }  // 0x016ad4b0
 extern "C" { char DT_LOOK_TABLE_ENTRY_FOOD[44]; }  // 0x016ad560
 extern "C" { char DT_LOOK_TABLE_ENTRY_RIGHT[44]; }  // 0x016ad58c
 extern "C" { char DT_LOOK_TABLE_ENTRY_FORWARD[44]; }  // 0x016ad5b8
@@ -3311,7 +3331,15 @@ extern "C" { char DT_LOOK_TABLE_ENTRY_PURSUE_TARGET[44]; }  // 0x016b0f10
 extern "C" { char DT_LOOT_TABLE_ENTRY_TABLE[44]; }  // 0x016b0f8c
 extern "C" { char DT_RANDOM_CREATURE_ENTRY_POLLINATED[48]; }  // 0x016b0fb8
 extern "C" { char DT_LOOK_ALGORITHM_ENTRY_NPC[56]; }  // 0x016b0fe8
-extern "C" { char g_16b1020[132]; }  // 0x016b1020
+extern "C" { char DT_LOOT_TABLE[44]; }  // 0x016b1020
+extern "C" { char DT_BACKGROUNDMAP[44]; }  // 0x016b104c
+extern "C" { char DT_LOOK_ALGORITHM[44]; }  // 0x016b1078
+extern "C" { char DT_LOCALIZED_STRING[44]; }  // 0x016b116c
+extern "C" { char DT_EAT_DATA[44]; }  // 0x016b0ee4
+extern "C" { char DT_AI_DATA[44]; }  // 0x016b0a28
+extern "C" { char DT_EFFECTMAP[44]; }  // 0x016b0d80
+extern "C" { char g_dtCellType[44]; }  // 0x016ad3d0
+extern "C" { char g_dtRandom[44]; }  // 0x016ad428
 extern "C" { char DT_LOOK_ALGORITHM_ENTRY_PLAYER[204]; }  // 0x016b10d0
 cFieldDef gDistributeMarkerFields[11];  // 0x016b1198
 cFieldDef gPlantMarkerFields[11];  // 0x016b1580
@@ -3327,22 +3355,16 @@ extern "C" int g_dtDistribute = 0;  // 0x016ad3fc
 
 // ---- items of slices s0137b550, s0137bcc0, s0137d7e0, s0137d820, s0137e100 begin
 u32 g_transportTable[29];              // 0x015a7b14
-extern const f32 DAT_01473c70;         // 0x01473c70 +10.0f
-extern int g_dtCellType;      // 0x016ad3d0
-extern int g_vcTypeDef;
-extern int g_dtEffectMap;
-extern int g_dtBackgroundMap;
-extern int g_dtLookAlgorithm;
+extern float kScale10;                  // 0x01473c70 +10.0f
+extern "C" char g_dtCellType[], DT_EFFECTMAP[], DT_BACKGROUNDMAP[], DT_LOOK_ALGORITHM[];
 extern int g_enumGameMode;    // 0x01482bf0
 extern int g_enumControlMethod;
 extern int g_enumEditorMethod;
 extern int g_enumTutorialMethod;
 extern int g_enumEndingMethod;
 extern int g_enumEyeMethod;
-extern int g_dtRandom;        // 0x016ad428
+extern "C" char g_dtRandom[];
 extern int g_defaultColor;    // 0x015a5dfc
-uint32_t HashName(const char*);                 // 0x00e4a9d0
-uint32_t TypeArg(uint32_t);                     // 0x00e4a9c0
 
 // @ 0x0137bb60
 void FUN_0137bb60(void)
@@ -3363,7 +3385,7 @@ void FUN_0137bb60(void)
     g_transportTable[13] = PropValF(2);
     g_transportTable[14] = PropValF(0);
     g_transportTable[15] = 0;
-    g_transportTable[16] = PropValF(DAT_01473c70);
+    g_transportTable[16] = PropValF(kScale10);
     g_transportTable[17] = 6;
     g_transportTable[18] = 0;
     g_transportTable[19] = 0;
@@ -3379,11 +3401,11 @@ void FUN_0137bb60(void)
 }
 
 namespace SP {
-#define OBJ  Conv(3), Conv((int)&g_dtCellType), 0, Conv(0), 4, 0
-#define FLT(v) Conv(2), Conv(0), 0, ConvF(v), 6, 0
+#define OBJ  PropValF(3), PropValF((int)&g_dtCellType), 0, PropValF(0), 4, 0
+#define FLT(v) PropValF(2), PropValF(0), 0, PropValF(v), 6, 0
 
 // @ 0x0137bcc0
-cFieldDef_s01375ae0 FIELDS_DT_CELL_GLOBALS[] = {
+SP::cFieldDef FIELDS_DT_CELL_GLOBALS[] = {
     /* 0*/ { "world_1", sHash("world_1"), 4, 0, OBJ },
     /* 1*/ { "worldBackground_1", sHash("worldBackground_1"), 0x18, 0, OBJ },
     /* 2*/ { "world_2", sHash("world_2"), 8, 0, OBJ },
@@ -3396,10 +3418,10 @@ cFieldDef_s01375ae0 FIELDS_DT_CELL_GLOBALS[] = {
     /* 9*/ { "worldBackground_5", sHash("worldBackground_5"), 0x28, 0, OBJ },
     /*10*/ { "worldRandom", sHash("worldRandom"), 0x2c, 0, OBJ },
     /*11*/ { "worldRandomBg", sHash("worldRandomBg"), 0x30, 0, OBJ },
-    /*12*/ { "startingCellKey", sHash("startingCellKey"), 0x38, 0x38, Conv(7), Conv(0), 0, Conv(0), 6, 0 },
-    /*13*/ { "startCell", sHash("startCell"), 0x34, 0, Conv(3), Conv((int)&g_vcTypeDef), 0, Conv(0), 4, 0 },
-    /*14*/ { "effectMapEntry", sHash("effectMapEntry"), 0x3c, 0, Conv(3), Conv((int)&g_dtEffectMap), 0, Conv(0), 4, 0 },
-    /*15*/ { "backgroundMapEntry", sHash("backgroundMapEntry"), 0x40, 0, Conv(3), Conv((int)&g_dtBackgroundMap), 0, Conv(0), 4, 0 },
+    /*12*/ { "startingCellKey", sHash("startingCellKey"), 0x38, 0x38, PropValF(7), PropValF(0), 0, PropValF(0), 6, 0 },
+    /*13*/ { "startCell", sHash("startCell"), 0x34, 0, PropValF(3), PropValF((int)&DT_CELL), 0, PropValF(0), 4, 0 },
+    /*14*/ { "effectMapEntry", sHash("effectMapEntry"), 0x3c, 0, PropValF(3), PropValF((int)&DT_EFFECTMAP), 0, PropValF(0), 4, 0 },
+    /*15*/ { "backgroundMapEntry", sHash("backgroundMapEntry"), 0x40, 0, PropValF(3), PropValF((int)&DT_BACKGROUNDMAP), 0, PropValF(0), 4, 0 },
     /*16*/ { "flowMultiplier", sHash("flowMultiplier"), 0x44, 0, FLT(25.0f) },
     /*17*/ { "npcSpeedMultiplier", sHash("npcSpeedMultiplier"), 0x48, 0, FLT(1.0f) },
     /*18*/ { "npcTurnSpeedMultiplier_Jet", sHash("npcTurnSpeedMultiplier_Jet"), 0x4c, 0, FLT(1.0f) },
@@ -3416,7 +3438,7 @@ cFieldDef_s01375ae0 FIELDS_DT_CELL_GLOBALS[] = {
     /*29*/ { "flagellaSpeedAsJet", sHash("flagellaSpeedAsJet"), 0x78, 0, FLT(1.0f) },
     /*30*/ { "flagellaSpeedAsCilia", sHash("flagellaSpeedAsCilia"), 0x7c, 0, FLT(1.0f) },
     /*31*/ { "ciliaSpeedAsFlagella", sHash("ciliaSpeedAsFlagella"), 0x80, 0, FLT(1.0f) },
-    /*32*/ { "keyLookAlgorithm", sHash("keyLookAlgorithm"), 0x84, 0, Conv(3), Conv((int)&g_dtLookAlgorithm), 0, Conv(0), 4, 0 },
+    /*32*/ { "keyLookAlgorithm", sHash("keyLookAlgorithm"), 0x84, 0, PropValF(3), PropValF((int)&DT_LOOK_ALGORITHM), 0, PropValF(0), 4, 0 },
     /*33*/ { "beachDistance", sHash("beachDistance"), 0x88, 0, FLT(20.0f) },
     /*34*/ { "finishLineDistance", sHash("finishLineDistance"), 0x8c, 0, FLT(20.0f) },
     /*35*/ { "noPartSpeed", sHash("noPartSpeed"), 0x90, 0, FLT(1.0f) },
@@ -3431,16 +3453,16 @@ cFieldDef_s01375ae0 FIELDS_DT_CELL_GLOBALS[] = {
     /*44*/ { "jetTurnSpeed", sHash("jetTurnSpeed"), 0xb4, 0, FLT(3.0f) },
     /*45*/ { "startLevelNoCreatureRadius", sHash("startLevelNoCreatureRadius"), 0xb8, 0, FLT(10.0f) },
     /*46*/ { "startLevelNoAnythingRadius", sHash("startLevelNoAnythingRadius"), 0xbc, 0, FLT(3.0f) },
-    /*47*/ { "numHighLOD_FG", sHash("numHighLOD_FG"), 0xc0, 0, Conv(1), Conv(0), 0, Conv(10), 6, 0 },
-    /*48*/ { "numHighLOD_BG", sHash("numHighLOD_BG"), 0xc4, 0, Conv(1), Conv(0), 0, Conv(2), 6, 0 },
+    /*47*/ { "numHighLOD_FG", sHash("numHighLOD_FG"), 0xc0, 0, PropValF(1), PropValF(0), 0, PropValF(10), 6, 0 },
+    /*48*/ { "numHighLOD_BG", sHash("numHighLOD_BG"), 0xc4, 0, PropValF(1), PropValF(0), 0, PropValF(2), 6, 0 },
     /*49*/ { "percentAnimalFood", sHash("percentAnimalFood"), 0xc8, 0, FLT(0.35f) },
     /*50*/ { "percentPlantFood", sHash("percentPlantFood"), 0xcc, 0, FLT(0.35f) },
-    /*51*/ { "gameMode", sHash("gameMode"), 0, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumGameMode },
-    /*52*/ { "controlMethod", sHash("controlMethod"), 0xd4, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumControlMethod },
-    /*53*/ { "editorMethod", sHash("editorMethod"), 0xd8, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumEditorMethod },
-    /*54*/ { "tutorialMethod", sHash("tutorialMethod"), 0xdc, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumTutorialMethod },
-    /*55*/ { "endingMethod", sHash("endingMethod"), 0xe0, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumEndingMethod },
-    /*56*/ { "eyeMethod", sHash("eyeMethod"), 0xe4, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumEyeMethod },
+    /*51*/ { "gameMode", sHash("gameMode"), 0, 0, PropValF(5), PropValF(0), 0, PropValF(0), 6, (EA::ArgScript::cEnumParseInfo*)&g_enumGameMode },
+    /*52*/ { "controlMethod", sHash("controlMethod"), 0xd4, 0, PropValF(5), PropValF(0), 0, PropValF(0), 6, (EA::ArgScript::cEnumParseInfo*)&g_enumControlMethod },
+    /*53*/ { "editorMethod", sHash("editorMethod"), 0xd8, 0, PropValF(5), PropValF(0), 0, PropValF(0), 6, (EA::ArgScript::cEnumParseInfo*)&g_enumEditorMethod },
+    /*54*/ { "tutorialMethod", sHash("tutorialMethod"), 0xdc, 0, PropValF(5), PropValF(0), 0, PropValF(0), 6, (EA::ArgScript::cEnumParseInfo*)&g_enumTutorialMethod },
+    /*55*/ { "endingMethod", sHash("endingMethod"), 0xe0, 0, PropValF(5), PropValF(0), 0, PropValF(0), 6, (EA::ArgScript::cEnumParseInfo*)&g_enumEndingMethod },
+    /*56*/ { "eyeMethod", sHash("eyeMethod"), 0xe4, 0, PropValF(5), PropValF(0), 0, PropValF(0), 6, (EA::ArgScript::cEnumParseInfo*)&g_enumEyeMethod },
     /*57*/ { "timeToGoldyCinematic", sHash("timeToGoldyCinematic"), 0xe8, 0, FLT(15.0f) },
     /*58*/ { "missionTime", sHash("missionTime"), 0xec, 0, FLT(10.0f) },
     /*59*/ { "missionResetTime", sHash("missionResetTime"), 0xf0, 0, FLT(3.0f) },
@@ -3452,138 +3474,128 @@ cFieldDef_s01375ae0 FIELDS_DT_CELL_GLOBALS[] = {
     /*65*/ { "nonAnimatingCiliaMovementFactor", sHash("nonAnimatingCiliaMovementFactor"), 0x104, 0, FLT(10.0f) },
     /*66*/ { "mateTriggerDistance", sHash("mateTriggerDistance"), 0x10c, 0, FLT(4.0f) },
     /*67*/ { "mateSpawnDistance", sHash("mateSpawnDistance"), 0x110, 0, FLT(1.0f) },
-    /*68*/ { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+    /*68*/ { 0, sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0 },
 };
 #undef OBJ
 #undef FLT
 } // namespace SP
 
-// reflection ClassDesc / FieldDesc (s0137d7e0 etc. and s0137e100)
-struct FieldDesc {
-    const char* name; uint32_t hash; int offset; int size;
-    uint32_t type; uint32_t type2; int flags; uint32_t type3; int kind; int extra;
-};
-struct ClassDesc {
-    char pad[0x2c];
-    ClassDesc(const char* name, FieldDesc* fields, unsigned hash, int a, int b,
-              int c, int d, int e, int f, int g);   // 0x00e4a7d0 (__thiscall)
-};
-extern char g_desc_16ad640[], g_desc_16ad534[], g_desc_16ad4dc[],
-     g_desc_16b0d54[], g_desc_16b1140[];
-extern float g_default_15a5dfc[];
+// reflection descriptors (s0137d7e0 etc. and s0137e100)
+namespace SP {
+extern cFieldDef FIELDS_DT_ATTACHMENT_STRUCTURE[];
+extern cFieldDef FIELDS_DT_ATTACHMENT_EFFECT[];
+extern cFieldDef FIELDS_DT_ATTACHMENT_MODEL[];
+extern cFieldDef FIELDS_DT_ATTACHMENT_CREATURE[];
+extern cFieldDef FIELDS_DT_ATTACHMENT_RANDOM_CREATURE[];
+}
 
 // @ 0x0137d7e0
-extern FieldDesc cFields_016b1b20[];
-ClassDesc g_desc_016ad640("cSPAttachment", cFields_016b1b20,
-    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+SP::cTypeDef g_desc_016ad640("cSPAttachment", SP::FIELDS_DT_ATTACHMENT_STRUCTURE,
+    EA::Hash::FNV1_String8("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
 
 // ---- items of slice s0137d820 begin
-#define CBLK0   Conv(5), Conv(0), 0
+#define CBLK0   PropValF(5), PropValF(0), 0
 namespace SP {
 // @ 0x0137d820
-cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_STRUCTURE[] = {
-    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(2), 8, 0 },
-    { 0, sHash(0), 8, 0, Conv(3), Conv((int)&g_dtStructure), 0, Conv(0), 0, 0 },
-    { "bone", sHash("bone"), 0, 0, Conv(1), Conv(0), 0, Conv(-1), 2, 0 },
-    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+SP::cFieldDef FIELDS_DT_ATTACHMENT_STRUCTURE[] = {
+    { 0, sHash(0), 4, 0, PropValF(5), PropValF(0), 0, PropValF(2), 8, 0 },
+    { 0, sHash(0), 8, 0, PropValF(3), PropValF((int)&structure_desc), 0, PropValF(0), 0, 0 },
+    { "bone", sHash("bone"), 0, 0, PropValF(1), PropValF(0), 0, PropValF(-1), 2, 0 },
+    { 0, sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0 },
 };
 // @ 0x0137d9d0
-cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_EFFECT[] = {
-    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(1), 8, 0 },
-    { 0, sHash(0), 0x10, 0x10, Conv(7), Conv(0), 0, Conv(0), 0, 0 },
-    { "bone", sHash("bone"), 0, 0, Conv(1), Conv(0), 0, Conv(-1), 2, 0 },
-    { "levelMin", sHash("levelMin"), 0x14, 0, Conv(5), Conv(0), 0, Conv(-1), 2, (int)&g_kTilings },
-    { "levelMax", sHash("levelMax"), 0x18, 0, Conv(5), Conv(0), 0, Conv(-1), 2, (int)&g_kTilings },
-    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+SP::cFieldDef FIELDS_DT_ATTACHMENT_EFFECT[] = {
+    { 0, sHash(0), 4, 0, PropValF(5), PropValF(0), 0, PropValF(1), 8, 0 },
+    { 0, sHash(0), 0x10, 0x10, PropValF(7), PropValF(0), 0, PropValF(0), 0, 0 },
+    { "bone", sHash("bone"), 0, 0, PropValF(1), PropValF(0), 0, PropValF(-1), 2, 0 },
+    { "levelMin", sHash("levelMin"), 0x14, 0, PropValF(5), PropValF(0), 0, PropValF(-1), 2, (EA::ArgScript::cEnumParseInfo*)&g_kTilings },
+    { "levelMax", sHash("levelMax"), 0x18, 0, PropValF(5), PropValF(0), 0, PropValF(-1), 2, (EA::ArgScript::cEnumParseInfo*)&g_kTilings },
+    { 0, sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0 },
 };
 // @ 0x0137dc50
-cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_MODEL[] = {
-    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(0), 8, 0 },
-    { 0, sHash(0), 0x10, 0x10, Conv(7), Conv(0), 0, Conv(0), 0, 0 },
-    { "bone", sHash("bone"), 0, 0, Conv(1), Conv(0), 0, Conv(-1), 2, 0 },
-    { "color", sHash("color"), 0x1c, 0, Conv(8), Conv(0), 0, Conv((int)&g_defaultColor), 2, 0 },
-    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+SP::cFieldDef FIELDS_DT_ATTACHMENT_MODEL[] = {
+    { 0, sHash(0), 4, 0, PropValF(5), PropValF(0), 0, PropValF(0), 8, 0 },
+    { 0, sHash(0), 0x10, 0x10, PropValF(7), PropValF(0), 0, PropValF(0), 0, 0 },
+    { "bone", sHash("bone"), 0, 0, PropValF(1), PropValF(0), 0, PropValF(-1), 2, 0 },
+    { "color", sHash("color"), 0x1c, 0, PropValF(8), PropValF(0), 0, PropValF((int)&g_defaultColor), 2, 0 },
+    { 0, sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0 },
 };
 // @ 0x0137de60
-cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_CREATURE[] = {
-    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(3), 8, 0 },
-    { 0, sHash(0), 0x10, 0x10, Conv(7), Conv(0), 0, Conv(0), 0, 0 },
-    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+SP::cFieldDef FIELDS_DT_ATTACHMENT_CREATURE[] = {
+    { 0, sHash(0), 4, 0, PropValF(5), PropValF(0), 0, PropValF(3), 8, 0 },
+    { 0, sHash(0), 0x10, 0x10, PropValF(7), PropValF(0), 0, PropValF(0), 0, 0 },
+    { 0, sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0 },
 };
 // @ 0x0137dfb0
-cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_RANDOM_CREATURE[] = {
-    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(4), 8, 0 },
-    { 0, sHash(0), 0xc, 0, Conv(3), Conv((int)&g_dtRandom), 0, Conv(0), 0, 0 },
-    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+SP::cFieldDef FIELDS_DT_ATTACHMENT_RANDOM_CREATURE[] = {
+    { 0, sHash(0), 4, 0, PropValF(5), PropValF(0), 0, PropValF(4), 8, 0 },
+    { 0, sHash(0), 0xc, 0, PropValF(3), PropValF((int)&g_dtRandom), 0, PropValF(0), 0, 0 },
+    { 0, sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0 },
 };
 } // namespace SP
 #undef CBLK0
 // ---- items of slice s0137d820 end
 
 // @ 0x0137d990
-extern FieldDesc cFields_016b1350[];
-ClassDesc g_desc_016ad4dc("cSPAttachment", cFields_016b1350,
-    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+SP::cTypeDef g_desc_016ad4dc("cSPAttachment", SP::FIELDS_DT_ATTACHMENT_EFFECT,
+    EA::Hash::FNV1_String8("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
 
 // @ 0x0137dc10
-extern FieldDesc cFields_016b1c38[];
-ClassDesc g_desc_016ad534("cSPAttachment", cFields_016b1c38,
-    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+SP::cTypeDef g_desc_016ad534("cSPAttachment", SP::FIELDS_DT_ATTACHMENT_MODEL,
+    EA::Hash::FNV1_String8("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
 
 // @ 0x0137de20
-extern FieldDesc cFields_16b2688[];
-ClassDesc g_desc_16b0aac("cSPAttachment", cFields_16b2688,
-    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+SP::cTypeDef g_desc_16b0aac("cSPAttachment", SP::FIELDS_DT_ATTACHMENT_CREATURE,
+    EA::Hash::FNV1_String8("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
 
 // @ 0x0137df70
-extern FieldDesc cFields_16b1918[];
-ClassDesc g_desc_16ad508("cSPAttachment", cFields_16b1918,
-    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+SP::cTypeDef g_desc_16ad508("cSPAttachment", SP::FIELDS_DT_ATTACHMENT_RANDOM_CREATURE,
+    EA::Hash::FNV1_String8("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
 
 // @ 0x0137e0c0
-extern FieldDesc cFields_016b1530[];
-ClassDesc g_desc_016b0d54("cSPAttachment", cFields_016b1530,
-    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+extern SP::cFieldDef g_fields_16b1530[];
+SP::cTypeDef g_desc_016b0d54("cSPAttachment", g_fields_16b1530,
+    EA::Hash::FNV1_String8("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
 
 // @ 0x0137e100
-FieldDesc g_fields_16b1530[] = {
-  {0, HashName(0), 4, 0, TypeArg(5), TypeArg(0), 0, TypeArg(5), 8, 0},
-  {0, HashName(0), -1, 0, TypeArg(0), TypeArg(0), 0, TypeArg(0), 0, 0},
+SP::cFieldDef g_fields_16b1530[] = {
+  {0, SP::sHash(0), 4, 0, PropValF(5), PropValF(0), 0, PropValF(5), 8, 0},
+  {0, SP::sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0},
 };
 
-extern FieldDesc cSPAttachment_fields[];
+extern SP::cFieldDef cSPAttachment_fields[];
 // @ 0x0137e1b0
-ClassDesc cSPAttachment_desc("cSPAttachment", cSPAttachment_fields,
-    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+SP::cTypeDef cSPAttachment_desc("cSPAttachment", cSPAttachment_fields,
+    EA::Hash::FNV1_String8("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
 
 // @ 0x0137e1f0
-FieldDesc cSPAttachment_fields[] = {
-  {0, HashName(0), 4, 0, TypeArg(5), TypeArg(0), 0, TypeArg(6), 8, 0},
-  {"color", HashName("color"), 0x1c, 0, TypeArg(8), TypeArg(0), 0, TypeArg((uint32_t)g_default_15a5dfc), 2, 0},
-  {0, HashName(0), -1, 0, TypeArg(0), TypeArg(0), 0, TypeArg(0), 0, 0},
+SP::cFieldDef cSPAttachment_fields[] = {
+  {0, SP::sHash(0), 4, 0, PropValF(5), PropValF(0), 0, PropValF(6), 8, 0},
+  {"color", SP::sHash("color"), 0x1c, 0, PropValF(8), PropValF(0), 0, PropValF((int)&g_defaultColor), 2, 0},
+  {0, SP::sHash(0), -1, 0, PropValF(0), PropValF(0), 0, PropValF(0), 0, 0},
 };
 
-extern FieldDesc structure_fields[];
+extern SP::cFieldDef structure_fields[];
 // @ 0x0137e310
-ClassDesc structure_desc("structure", structure_fields,
-    FNVHash("structure", 0x811c9dc5, 1), 0x1c, 1, 0, 0, 0, 0, 0);
+SP::cTypeDef structure_desc("structure", structure_fields,
+    EA::Hash::FNV1_String8("structure", 0x811c9dc5, 1), 0x1c, 1, 0, 0, 0, 0, 0);
 
-#define T(x) TypeArg((uint32_t)(x))
+#define T(x) PropValF((int)(x))
 // @ 0x0137e350
-FieldDesc structure_fields[] = {
-  {"structure", HashName("structure"), 0x14, 0x18, T(g_desc_16ad640), T(4), 0, T(0), 4, 0},
-  {"model", HashName("model"), 0x14, 0x18, T(g_desc_16ad534), T(4), 0, T(0), 4, 0},
-  {"effect", HashName("effect"), 0x14, 0x18, T(g_desc_16ad4dc), T(4), 0, T(0), 4, 0},
-  {"creature", HashName("creature"), 0x14, 0x18, T(&g_desc_16b0aac), T(4), 0, T(0), 4, 0},
-  {"random_creature", HashName("random_creature"), 0x14, 0x18, T(&g_desc_16ad508), T(4), 0, T(0), 4, 0},
-  {"player_creature", HashName("player_creature"), 0x14, 0x18, T(g_desc_16b0d54), T(4), 0, T(0), 4, 0},
-  {"debug", HashName("debug"), 0x14, 0x18, T(g_desc_16b1140), T(4), 0, T(0), 4, 0},
-  {"onDeath", HashName("onDeath"), 0, 0, T(7), T(0), 0, T(0), 6, 0},
-  {"onDeathSmall", HashName("onDeathSmall"), 4, 4, T(7), T(0), 0, T(0), 6, 0},
-  {"onDeathLarge", HashName("onDeathLarge"), 8, 8, T(7), T(0), 0, T(0), 6, 0},
-  {"onHatch", HashName("onHatch"), 0xc, 0xc, T(7), T(0), 0, T(0), 6, 0},
-  {"onStartHatch", HashName("onStartHatch"), 0x10, 0x10, T(7), T(0), 0, T(0), 6, 0},
-  {0, HashName(0), -1, 0, T(0), T(0), 0, T(0), 0, 0},
+SP::cFieldDef structure_fields[] = {
+  {"structure", SP::sHash("structure"), 0x14, 0x18, T(&g_desc_016ad640), T(4), 0, T(0), 4, 0},
+  {"model", SP::sHash("model"), 0x14, 0x18, T(&g_desc_016ad534), T(4), 0, T(0), 4, 0},
+  {"effect", SP::sHash("effect"), 0x14, 0x18, T(&g_desc_016ad4dc), T(4), 0, T(0), 4, 0},
+  {"creature", SP::sHash("creature"), 0x14, 0x18, T(&g_desc_16b0aac), T(4), 0, T(0), 4, 0},
+  {"random_creature", SP::sHash("random_creature"), 0x14, 0x18, T(&g_desc_16ad508), T(4), 0, T(0), 4, 0},
+  {"player_creature", SP::sHash("player_creature"), 0x14, 0x18, T(&g_desc_016b0d54), T(4), 0, T(0), 4, 0},
+  {"debug", SP::sHash("debug"), 0x14, 0x18, T(&cSPAttachment_desc), T(4), 0, T(0), 4, 0},
+  {"onDeath", SP::sHash("onDeath"), 0, 0, T(7), T(0), 0, T(0), 6, 0},
+  {"onDeathSmall", SP::sHash("onDeathSmall"), 4, 4, T(7), T(0), 0, T(0), 6, 0},
+  {"onDeathLarge", SP::sHash("onDeathLarge"), 8, 8, T(7), T(0), 0, T(0), 6, 0},
+  {"onHatch", SP::sHash("onHatch"), 0xc, 0xc, T(7), T(0), 0, T(0), 6, 0},
+  {"onStartHatch", SP::sHash("onStartHatch"), 0x10, 0x10, T(7), T(0), 0, T(0), 6, 0},
+  {0, SP::sHash(0), -1, 0, T(0), T(0), 0, T(0), 0, 0},
 };
 #undef T
 // ---- items of slices s0137b550, s0137bcc0, s0137d7e0, s0137d820, s0137e100 end

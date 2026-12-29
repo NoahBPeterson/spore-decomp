@@ -3,6 +3,7 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?CallF1@ShaderHost@@QAEXM@Z  006e6930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?CallF3@ShaderHost@@QAEXHMH@Z  006e6970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?CallF2@ShaderHost@@QAEXHM@Z  006e69a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?ComputeSize@ShaderHost@@QAEHHHH@Z  006e6a20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?ResetCounter@ShaderHost@@QAEHXZ  006e6b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?CallIface@ShaderHost@@QAEXH@Z  006e6c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?IsDone@ShaderHost@@QAE_NXZ  006e6c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -12,6 +13,7 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  _Normalize3  006e6df0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  _MaxVector3  006e6e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AbsArray9@@YAXPBMPAM@Z  006e6e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?BuildMatrix4x4@@YAXPAMPAXH1@Z  006e6ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7880@Host3@@QAEXH@Z  006e7880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SetFlag@Host3@@QAEXHE@Z  006e7aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7c60@Host3@@QAEDXZ  006e7c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -19,6 +21,7 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7cc0@Host3@@QAEXHHHH@Z  006e7cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7d00@Host3@@QAEXM@Z  006e7d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7da0@Host3@@QAEXXZ  006e7da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method8000@Host3@@QAEXHPAMM@Z  006e8000  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method8090@Host3@@QAEXHHM@Z  006e8090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8160@CCreature@@QAEXMM@Z  006e8160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8200@CCreature@@QAEDPADH@Z  006e8200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -31,6 +34,7 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?f8f50@@YAHXZ  006e8f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8f60@CCreature@@QAE_KH@Z  006e8f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m9120@S5@@QAEHII@Z  006e9120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m9150@S5@@QAEXH@Z  006e9150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m91c0@S5@@QAEXXZ  006e91c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m91e0@S5@@QAEXHH@Z  006e91e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0C9230@@QAE@ABU0@@Z  006e9230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -42,20 +46,39 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??1C9A30@@QAE@XZ  006e9a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?mabc0@R70@@QAEPAU1@ABU1@@Z  006eabc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?mac80@R70@@QAEPAU1@ABU1@@Z  006eac80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?mad40@S6@@QAEXHPAX@Z  006ead40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0RenderEntity@@QAE@ABU0@@Z  006eb8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  _FUN_006eb9d0  006eb9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?f990@@YGXPAD0@Z  006eb990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m6ebb80@S7@@QAEPAU1@PAX@Z  006ebb80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?mebf50@S7@@QAEPAU1@XZ  006ebf50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??1FxEntity@@QAE@XZ  006ec000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?mec090@S7@@QAEXXZ  006ec090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m0c0@S8@@QAE_NHHHHPBX@Z  006ec0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoInsert@VecC@@QAEXPAH0@Z  006ec260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m4a0@S8@@QAEXPAH0@Z  006ec4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  _f6d0_006ec6d0  006ec6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?fca50@@YGXPAD0@Z  006eca50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m730@S8@@QAEPAU1@XZ  006ec730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoDestroyValues@RendererEltVector@@QAEXPAUElt@@0@Z  006eca50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FreeStream@StreamManager@port_006ed070@@QAEXH@Z  006ed070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SetTextureParticleActive@EffectsRenderer@port_006ed1a0@@QAEXH_N@Z  006ed1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoInsertValue@vectorCTex@@QAEXPAUcTextureParticleSet@@ABU2@@Z  006ed5b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoInsertValue@ElementVector@port_006ed6f0@@QAEXPAUElement@2@ABU32@@Z  006ed6f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddResourceRef@cEffectsModel@@QAEXPAUIRefCounted@@@Z  006edaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Reset@cEffectsModel@@QAEXXZ  006edb10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Update@cEffectsModel@@QAEDXZ  006ee140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoInsertValue@ElementVector@port_006eeb60@@QAEXPAUElement@2@ABU32@@Z  006eeb60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Release@@YAXPAUcEffectsModelR@@@Z  006ef990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Init@cEffectsRendererSystem@SP@@QAE_NXZ  006ef9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Shutdown@cEffectsRendererSystem@SP@@QAE_NXZ  006efa90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?CreateEffectsRendererSystem@@YAXXZ  006efb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?PushBack@EltVector@@QAEXXZ  006f16c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddParticleSet@PSetOwner@@QAE_NPA_WHHMPAI@Z  006f1770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Forward1840@@YGXHH@Z  006f1840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Call@Owner1950@@QAEHHHHH@Z  006f1950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Release@RefHolder4@port_006f1770@@QAEXXZ  006f1df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Release@RefHolder8@port_006f1770@@QAEXXZ  006f1e20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?ClassifyVertexDesc@EffectsRenderer@port_006f1770@@QAEHIII@Z  006f1f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FindEntry@cEffectsResources@@QAEPAXII@Z  006f2050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??1Host3@@QAE@XZ  006e7f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0WStrFixed@@QAE@PBUWStrRange@@@Z  006ec660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -106,3 +129,35 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?md210@S8@@QAEXH@Z  006ed210  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?RemoveParticleSet@cEffectsRenderer@@QAEXH@Z  006ed340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?InsertEntry@cEffectsResources@@QAE_NIIIPAH@Z  006f2310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddActive@cEffectsRendererMain@@QAEXI@Z  006ee940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?ActivateByKey@cEffectsKeyedList@@QAEHII@Z  006ed440  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0cEffectsRendererMain@@QAE@XZ  006ee1f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??1cEffectsRendererMain@@UAE@XZ  006ee4f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DispatchWithAdditionalMaterial@cEffectsRendererMain@@QAEXPAXPAPAXH@Z  006ee6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?Initialise@PreviewHost_006e7450@@QAE_NE@Z$0  0120f030  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?CreateResource@cEffectsResources@@QAE_NIIPAPAUModel98@@@Z$0  0120f420  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?ResourceInfoInit@cEffectsResources@@QAE_NXZ$0  0120f3d0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method78b0@Host3@@QAEXPAX0H@Z  006e78b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7dd0@Host3@@QAEXHABUcSPBoundingBox@@M@Z  006e7dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /fp:fast /GS-
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Pass2@Effects0B90@@QAEXIPAPAURegion@@H@Z  006efc70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7270@Host3@@QAEXPAXH@Z  006e7270  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?UpdateCameraView@CEM7@@QAEXABUcTransform@Swarm@EA@@I@Z  006eb6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8f90@S5@@QAEXMMME@Z  006e8f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?RenderTextureParticles@Effects0B90@@QAEXIPAURegion@@H@Z  006efe90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7110@Host3@@QAEXH@Z  006e7110  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /GS-
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??0ArrayLifetime_0120f230@@QAE@P6AXXZ@Z$0  0120f230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?LookupAndUse@cEffectsResources@@QAE_NIIPAPAUResSub@@I@Z$0  0120f400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0Elt@@QAE@ABU0@@Z  006ecaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m840@S8@@QAEHHH@Z  006ec840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?WriteScaledMatrix@@YAXUcSPTransform@@PAV?$Matrix44Template@M$0A@@fpu@math@rw@@@Z  006e7020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m9e0@CCreature@@QAEXHABUcBoundingBox@Swarm@EA@@M@Z  006ea9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0cModelParticleSet006e9b@@QAE@XZ  006e9bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m9d50@S5@@QAEXPAX@Z  006e9d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m470@S6@@QAEXHIHPAX@Z  006ea470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddTextureParticleSet@cEffectsRenderer@@QAE_NHPBUSetDesc@@PAH@Z  006f0320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddModelParticleSet@cEffectsRenderer@@QAE_NIIPAHM@Z  006f05a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddParticleSet@Effects0FB0@@QAE_NHPBUSetDesc@@PAH@Z  006f0fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Render@Effects0B90@@QAEXIPAPAURegion@@H@Z  006f0b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SetTextureParticleActive@cEffectsRenderer@@QAEXH_N@Z  006ed2c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0cEffectsModel@@QAE@HPAH0ABUModelBoundingBox@@@Z  006ed8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Transform@cBoundingBox@Swarm@EA@@QAEXABUcTransform@23@@Z  006e95a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

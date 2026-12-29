@@ -1,2 +1,0 @@
-00fdcee0 566 PreGameModeTransition: size 794 vs 797; equiv UNSUPPORTED (only 0/400 inputs valid; fake-arity=394, fault(read)=4, fault(write)=2)
-00fdd5a0 531 TransitionFromGalaxyToSolar: size 1132 vs 1116; equiv UNSUPPORTED (only 0/400 inputs valid; fault(read)=351, fault=39, fault(write)=7)

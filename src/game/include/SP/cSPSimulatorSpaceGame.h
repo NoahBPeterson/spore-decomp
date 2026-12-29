@@ -17,6 +17,24 @@ namespace SP {
 
 class cSPSimulatorSpaceGame {
 public:
+    // The earlier stages' consequence traits that give a passive bonus in the Space stage.  A trait's number is its bit
+    // in mTraitBonusFlags and the argument of 0x01005c60, which returns the bonus's multiplier.  The names are the
+    // game's own text (locale table 0x9a5acf10) for the trait ids 0x01005800 tests.
+    enum eTraitBonus {
+        kTraitPowerMonger = 0,         // maximum energy
+        kTraitSocialSuave = 1,         // social tool prices
+        kTraitGentleGeneralist = 2,    // standard equipment prices
+        kTraitPrimeSpecimen = 3,       // maximum health
+        kTraitPleasingPerformance = 4, // colony happiness
+        kTraitSpeedDemon = 5,          // interstellar travel speed
+        kTraitArmsDealer = 6,          // combat tool prices
+        kTraitGraciousGreeting = 7,    // first relationship with an empire
+        kTraitColonyCraze = 8,         // colonization tool prices
+        kTraitPiratesBGone = 9,        // pirate raid frequency
+        kTraitSpiceSavant = 10,        // spice production
+        kTraitGreenKeeper = 11,        // biodisaster frequency
+    };
+
     void*             mpVtable00;     // +0x00
     char              pad04[4];
     void*             mpVtable08;     // +0x08
@@ -35,11 +53,11 @@ public:
     float             mfCamOffset_3c; // +0x3c
     ::cSPPlayerInventory* mpInv_40;     // +0x40
     void*             mpObj44;        // +0x44
-    char*             mpShared48;     // +0x48 (reference-counted block, count at +8)
-    bool              mFlag4c;        // +0x4c
-    bool              mFlag4d;        // +0x4d
-    bool              mFlag4e;        // +0x4e
-    bool              mFlag4f;        // +0x4f
+    char*             mpPlanetImpostor; // +0x48 (texture with the planet's impostor picture, reference count at +8)
+    bool              mIsCapturingImpostor; // +0x4c
+    bool              mImpostorCaptured;    // +0x4d
+    bool              mImpostorOrdered;     // +0x4e
+    bool              mImpostorSaved;       // +0x4f
     void*             mpObj50;        // +0x50
     void*             mpEditorResult; // +0x54
     void*             mpMsgHandler58; // +0x58
@@ -53,7 +71,7 @@ public:
     bool              mFlag74;        // +0x74
     bool              mFlag75;        // +0x75
     bool              mFlag76;        // +0x76
-    bool              mFlag77;        // +0x77
+    bool              mCursorShown;   // +0x77
     eastl::vector<SP::cSPGameDataUFO*, eastl::sp_vector_allocator> mNPCUFOs; // +0x78 (dev: AutoRefCount elements)
     char              pad8c[0x90 - 0x8c];
     char              mTimeSinceStartedSpaceGame[0xac - 0x90]; // +0x90 (cGonzagoTimer)
@@ -63,7 +81,7 @@ public:
     void*             mpSubB8;        // +0xb8
     void*             mpSubBC;        // +0xbc
     void*             mpSubC0;        // +0xc0
-    void*             mpObjC4;        // +0xc4
+    uint32_t          mTraitBonusFlags; // +0xc4 (1 << eTraitBonus)
     void*             mpFragBegin;    // +0xc8
     void*             mpFragEnd;      // +0xcc
     void*             mpObjD0;        // +0xd0
@@ -79,6 +97,7 @@ public:
     void  ChangeCameraByOffset(float a, float b);            // 0x01003c60
     void  InitMiniMap();                                     // 0x01005130
     void* f5180(int param);                                  // 0x01005180
+    void  OnPreTick();                                       // 0x01006370
     void  AddNPC_UFO(SP::cSPGameDataUFO* pUFO);              // 0x01009a40
     void  PlanetContextDeactivate();                         // 0x0100a960
     ::cSPPlayerInventory* GetPlayerInventory();                // 0x00a1ad60

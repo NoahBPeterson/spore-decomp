@@ -38,9 +38,11 @@
 #include "SP/cBuilding.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cStarManager.h"
+#include "SP/cCivData.h"
 #include "EA/Text/Font.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/UTFWin/CustomWinProc.h"
+#include "EA/UTFWin/Window.h"
 
 // @ 0x00b1fdb0
 SP::cSPCreatureAnimal* SP::cGameNounManager::GetAvatar()
@@ -153,9 +155,9 @@ SP::cSPEditorVerbIcon::eVerbIconState SP::cSPEditorVerbIcon::GetState()
 }
 
 // @ 0x00a1ad10
-int SP::cCityData::GetSize() const
+unsigned int SP::cCityData::GetCaptureID() const
 {
-    return mSize;
+    return mCaptureID;
 }
 
 // @ 0x00c22dc0
@@ -455,3 +457,60 @@ SP::cEmpire * SP::cSPMission::GetOwnerEmpire() const
 
 // Globals this file owns
 extern "C" void * g_16dcd54 = 0;   // 0x016dcd54
+extern const float g_13f11c8 = 1e-06f;   // 0x013f11c8, the light falloff's guard against a zero divisor
+
+// SP::cStarRecord's position getter, which SPGalaxyGameEntry.cpp calls. Retail's linker folded it into 0x005c65e0, a
+// function with the same code (SP::cCivData::GetCities), so it has no address of its own.
+struct GamePoint_00df7ce0;
+struct GameStar_00df7ce0 {
+    char mData[0x3c];                           // the position follows, at +0x3c
+    const GamePoint_00df7ce0* GetPosition();
+};
+const GamePoint_00df7ce0* GameStar_00df7ce0::GetPosition() { return (const GamePoint_00df7ce0*)(mData + 0x3c); }
+
+// SP::cStarRecord's state getter, which SPGalaxyGameEntry.cpp calls. Retail's linker folded it into 0x00bb9ae0, a
+// function with the same code (SP::cSPEditorVerbIcon::GetState), so it has no address of its own.
+struct StarState_00df7f60 {
+    char mData[0x4c];
+    int  mState;                                // +0x4c
+    int  GetState();
+};
+int StarState_00df7f60::GetState() { return mState; }
+
+// Getters that SPMissionWar.cpp and SPTribeMissionManager.cpp call. Retail's linker folded each into a function with the
+// same code (the address in the comment), so they have no address of their own.
+eastl::vector<SP::cCityData *, eastl::sp_vector_allocator> const & SP::cCivData::GetCities() const { return mCities; }   // 0x005c65e0
+unsigned int SP::cCivData::GetPoliticalID() const { return mPoliticalID; }                                               // 0x00ff0420
+SP::cPlayer * SP::cGameNounManager::GetPlayer() { return mpPlayer.mpObject; }                                            // 0x00f67d90
+
+// The creature the drama manager follows, which SPNest.cpp calls. Retail's linker folded it into 0x00ff0420, a function
+// with the same code (EA::ResourceMan::DatabasePackedFile::GetAccessFlags), so it has no address of its own.
+struct DramaFocus {
+    char  mData[0x14];
+    void* mpFocusCreature;                         // +0x14
+    void* GetFocusCreature();
+};
+void* DramaFocus::GetFocusCreature() { return mpFocusCreature; }
+
+// The building layout of a city, which SPCommunityEditor.cpp calls. Retail's linker folded it into 0x00bd7f40, a function
+// with the same code (SP::cSPEditorBlock::GetPaintMap), so it has no address of its own.
+struct SnapCity {
+    char mData[0x3ec];
+    SP::cActionCircle mBuildingLayout;             // +0x3ec
+    SP::cActionCircle* GetBuildingLayout();
+};
+SP::cActionCircle* SnapCity::GetBuildingLayout() { return &mBuildingLayout; }
+
+// What the HUD has selected, which SPCityVisualizer.cpp calls. Retail's linker folded it into 0x00ff0420, a function
+// with the same code (EA::ResourceMan::DatabasePackedFile::GetAccessFlags), so it has no address of its own.
+struct cHudTarget_00d5e0c0;
+struct cHud_00d5e0c0 {
+    char mData[0x14];
+    cHudTarget_00d5e0c0* mpTarget;                 // +0x14
+    cHudTarget_00d5e0c0* GetTarget();
+};
+cHudTarget_00d5e0c0* cHud_00d5e0c0::GetTarget() { return mpTarget; }
+
+// The base window's Init, which Spui/IMESupport.cpp calls. Retail's linker folded it into 0x00b1fbf0, a function with the
+// same code (SP::AlwaysTrue), so it has no address of its own.
+bool EA::UTFWin::Window::Init() { return true; }

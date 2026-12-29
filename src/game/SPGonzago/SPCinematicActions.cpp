@@ -5,6 +5,7 @@
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "SP/SlotMessage.h"
 #include "EA/COM/IRefCount.h"
+#include "EA/Messaging/MessageBasicRC.h"
 using EA::COM::IRefCount;
 
 // retail vtables (address in the comment)
@@ -50,28 +51,6 @@ struct Listener { virtual void v0(); virtual void Release(); };
 struct Slot { Listener* listener; uint32_t extra; };
 static const int kSlotCount = 32;        // slots of 8 bytes each
 static const int kOwnedMaskIndex = 12;   // body[12] (+0x38): bit i set => slot i's listener is owned (name is a guess)
-
-namespace SP {
-template <int N>
-class MessageBasicRC_s0057_2580 { public:
-    union Data {
-        void* mpVoid;
-        IRefCount* mpRC;
-        uint64_t mUint64;
-    };
-    void* mpVtbl;
-    int mnRefCount;
-    Data mData[N];        // +0x08
-    uint32_t mId;
-    uint32_t mPad;
-    uint32_t mRCFlags;
-
-    void SetIRefCount(int i, IRefCount* p);
-};
-}
-namespace SP {
-template class MessageBasicRC_s0057_2580<5>;
-}
 
 // @ 0x00421cf0
 void SlotMessage::Destruct()
@@ -189,16 +168,17 @@ void ArgSpecDtor::FUN_00405050()
 
 // @ 0x005726e0
 namespace SP {
-template <int N> void MessageBasicRC_s0057_2580<N>::SetIRefCount(int i, IRefCount* p)
+template <int N> void MessageBasicRC<N>::SetIRefCount(int i, IRefCount* p)
 {
     const uint32_t mask = 1 << i;
-    if ((mRCFlags & mask) && mData[i].mpRC)
-        mData[i].mpRC->Release();
-    mData[i].mpRC = p;
+    if ((mRCFlags & mask) && mData[i].mpVoid)
+        ((IRefCount*)mData[i].mpVoid)->Release();
+    mData[i].mpVoid = p;
     if (p)
         p->AddRef();
     mRCFlags |= mask;
 }
+template void MessageBasicRC<5>::SetIRefCount(int i, IRefCount* p);
 }  // namespace SP
 
 // 0x00ad2a50: byte-exact port of the /O2 InitToward in match/slices/s00ad20e0/s00ad20e0.cpp.

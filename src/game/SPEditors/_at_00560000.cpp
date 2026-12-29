@@ -127,6 +127,146 @@ struct Elem10_568840 { __int64 mKey; __int64 mValue; };
 inline bool LessInt64_568840(const __int64& a, const __int64& b) { return a < b; }
 namespace e12_567a90 { template <int N> inline void ScratchSlots() { uint32_t s[N]; } }
 
+// ---- vector<0xc-byte element> range insert from slice s005688f0 ----
+// Lifted from retail's machine code (lift2il / il2c): keep the frame, statement order and local names exactly (under /Od the
+// stack slots follow the names).
+struct Vec3i_s00512050;
+namespace eastl {
+template <typename T> struct generic_iterator;
+template <typename T, T v> struct integral_constant;
+template <typename T> generic_iterator<T*> uninitialized_copy_impl_v(generic_iterator<const T*>, generic_iterator<const T*>, generic_iterator<T*>, const integral_constant<bool, false>&);
+}
+typedef void (__cdecl* CopyFn_s005688f0)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
+extern "C" int __cdecl FUN_0050eb40(int first, int last, int dest);
+extern "C" int __cdecl FUN_0050f8b0(int first, int last, int dest);
+void* EASTL_Allocate(void* allocator, unsigned int size, unsigned int align, unsigned int flags);
+void operator delete[](void* p);
+struct Item0C_s005688f0 { int m0; int m1; int m2; };
+struct Vector12_s005688f0 {
+    int mpBegin;
+    int mpEnd;
+    int mpCapacity;
+    void FUN_005688f0(int position, int first, int last, int tag);
+};
+
+// @ 0x005688f0
+void Vector12_s005688f0::FUN_005688f0(int position, int first, int last, int tag)
+{
+    char dead_0_15;
+    int v_l48_c[2];
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l79_w;
+    unsigned char v_l78_u;
+    unsigned char v_l77_c;
+    int v_l76_d;
+    int v_l72_w;
+    int v_l68_a;
+    int v_l64_b;
+    int v_l60_t;
+    int v_l56_k;
+    unsigned char v_l50;
+    unsigned char v_l91;
+    unsigned char v_l90_a;
+    unsigned char v_l89_41;
+    int v_l88_12;
+    int v_l84;
+    int v_l96;
+    int dead_1_36[15];
+    int v_l100;
+    unsigned char v_l193_13;
+    int dead_2[8];
+    int v_l208;
+    int v_l204_16;
+    int v_l200_13;
+    unsigned char v_l195_31;
+    unsigned char v_l194;
+    int v_l328_46;
+    int v_l324_29;
+    int v_l320_b;
+    int dead_4_35[12];
+    int dead_3[15];
+    if (first != last) {
+        v_l8 = (last - first) / 12;
+        if ((unsigned int)v_l8 <= (unsigned int)(int)((int)(mpCapacity - mpEnd) / 12)) {
+            v_l16_i = (int)((int)(mpEnd - position) / 12);
+            v_l12_40 = mpEnd;
+            if ((unsigned int)v_l8 < (unsigned int)v_l16_i) {
+                v_l76_d = mpEnd;
+                v_l72_w = mpEnd;
+                v_l68_a = (int)(mpEnd - v_l8 * 12);
+                v_l56_k = v_l76_d;
+                v_l60_t = v_l72_w;
+                v_l64_b = v_l68_a;
+                ((CopyFn_s005688f0)&eastl::uninitialized_copy_impl_v<Vec3i_s00512050>)((unsigned int)(int)&v_l48_c, (unsigned int)v_l64_b, (unsigned int)v_l60_t, (unsigned int)v_l56_k, (unsigned int)(int)v_l50);
+                mpEnd = (int)(v_l8 * 12 + mpEnd);
+                v_l78_u = (unsigned char)0;
+                v_l77_c = (unsigned char)0;
+                v_l79_w = (unsigned char)0;
+                v_l88_12 = v_l12_40;
+                v_l84 = v_l12_40 - v_l8 * 12;
+                while (v_l84 != position) {
+                    v_l84 = v_l84 - 12;
+                    v_l88_12 = v_l88_12 - 12;
+                    *(Item0C_s005688f0*)v_l88_12 = *(Item0C_s005688f0*)v_l84;
+                }
+                v_l90_a = (unsigned char)0;
+                v_l89_41 = (unsigned char)0;
+                v_l91 = (unsigned char)0;
+                v_l100 = position;
+                v_l96 = first;
+                for (; v_l96 != last; v_l100 = v_l100 + 12, v_l96 = v_l96 + 12) {
+                    *(Item0C_s005688f0*)v_l100 = *(Item0C_s005688f0*)v_l96;
+                }
+            } else {
+                v_l20_q = first;
+                v_l20_q = v_l16_i * 12 + v_l20_q;
+                FUN_0050eb40((unsigned int)v_l20_q, (unsigned int)last, (unsigned int)mpEnd);
+                mpEnd = (int)((v_l8 - v_l16_i) * 12 + mpEnd);
+                FUN_0050eb40((unsigned int)position, (unsigned int)v_l12_40, (unsigned int)mpEnd);
+                mpEnd = (int)(v_l16_i * 12 + mpEnd);
+                v_l208 = v_l20_q;
+                v_l194 = (unsigned char)0;
+                v_l193_13 = (unsigned char)0;
+                v_l195_31 = (unsigned char)0;
+                v_l204_16 = v_l16_i * 12 + position;
+                v_l200_13 = v_l208;
+                while (v_l200_13 != first) {
+                    v_l200_13 = v_l200_13 - 12;
+                    v_l204_16 = v_l204_16 - 12;
+                    *(Item0C_s005688f0*)v_l204_16 = *(Item0C_s005688f0*)v_l200_13;
+                }
+            }
+        } else {
+            v_l32_p = (int)((int)(mpEnd - mpBegin) / 12);
+            v_l40_h = (int)((unsigned int)v_l32_p > (unsigned int)0 ? v_l32_p << 1 : 1);
+            v_l24 = (int)((unsigned int)v_l40_h > (unsigned int)(v_l32_p + v_l8) ? v_l40_h : v_l32_p + v_l8);
+            v_l36_c = (int)(v_l24 != 0 ? (int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l24 * 12), (unsigned int)4, (unsigned int)0) : 0);
+            v_l28_g = (int)FUN_0050f8b0((unsigned int)mpBegin, (unsigned int)position, (unsigned int)v_l36_c);
+            v_l28_g = (int)FUN_0050eb40((unsigned int)first, (unsigned int)last, (unsigned int)v_l28_g);
+            v_l28_g = (int)FUN_0050f8b0((unsigned int)position, (unsigned int)mpEnd, (unsigned int)v_l28_g);
+            v_l328_46 = (int)((int)(mpCapacity - mpBegin) / 12);
+            v_l324_29 = mpBegin;
+            if (v_l324_29 != 0) {
+                if ((int)*(int*)((char*)v_l324_29 - 4) != 0) {
+                    v_l320_b = v_l324_29;
+                    operator delete[]((void*)v_l320_b);
+                }
+            }
+            mpBegin = v_l36_c;
+            mpEnd = v_l28_g;
+            mpCapacity = v_l24 * 12 + v_l36_c;
+        }
+    }
+}
+
 // ---- deque<pair> stand-ins from slice s005688f0 (suffixed names keep them distinct) ----
 struct Pair { int first; int second; };
 struct DequeIter_s005688f0 {
@@ -150,12 +290,14 @@ struct DequeIter_s005688f0 {
     void FUN_00569ef0(DequeIter_s005688f0* out, const DequeIter_s005688f0* a, const DequeIter_s005688f0* b, bool tag);
     void FUN_00569f40(const DequeIter_s005688f0* a, const DequeIter_s005688f0* b, bool tag);
 };
+// @ 0x00569340
 void DequeIter_s005688f0::SetSubarray(Pair** p)
 {
     mpNode = p;
     mpFirst = *p;
     mpLast = mpFirst + 32;
 }
+// @ 0x005692d0
 DequeIter_s005688f0& DequeIter_s005688f0::operator--()
 {
     if (mpCurrent == mpFirst) {
@@ -182,11 +324,12 @@ struct DequeBase_s005688f0 {
     void DoPushFront(const Pair& value);
     void DoPushBack(const Pair& value);
 };
+// @ 0x00569260
 void DequeBase_s005688f0::Deallocate(void* p)
 {
     if (p) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -2329,12 +2472,33 @@ namespace eastl {
     T& operator*() const;                                              // 0x5658b0
     DequeIterator2& operator--();                                      // 0x5692d0
     DequeIterator2& operator++();
+    DequeIterator2& operator+=(int n);                                 // 0x56a270
     void SetSubarray(T** pCurrentArrayPtr);                            // 0x569340
   };
   template<class T> inline int operator-(const DequeIterator2<T>& a, const DequeIterator2<T>& b)
   {
     return ((int)DequeIterator2<T>::kSubarraySize * ((a.mpCurrentArrayPtr - b.mpCurrentArrayPtr) - 1)) +
            (a.mpCurrent - a.mpBegin) + (b.mpEnd - b.mpCurrent);
+  }
+  template<class T> DequeIterator2<T>& DequeIterator2<T>::operator+=(int n)
+  {
+    const int subarrayPosition = (mpCurrent - mpBegin) + n;
+
+    if((size_t)subarrayPosition < (size_t)kSubarraySize)
+        mpCurrent += n;
+    else
+    {
+        const int subarrayIndex = ((16777216 + subarrayPosition) / kSubarraySize) - (16777216 / kSubarraySize);
+        SetSubarray(mpCurrentArrayPtr + subarrayIndex);
+        mpCurrent = mpBegin + (subarrayPosition - (subarrayIndex * kSubarraySize));
+    }
+    return *this;
+  }
+  template<class RI> inline int distance_impl(RI first, RI last) { return last - first; }
+  template<class I> int distance(I first, I last)                      // 0x56a090
+  {
+    ScratchSlots<1>();
+    return eastl::distance_impl(first, last);
   }
   template<class T> class deque2 {
   public:
@@ -2374,10 +2538,9 @@ namespace eastl {
     iterator upper_bound(const T& value);
     pair<iterator, bool> insert(const T& value);
   };
-  template<class FI, class T, class Compare> FI upper_bound(FI first, FI last, const T& value, Compare compare); // 0x569380
   template<class T, class C> typename deque_multiset<T,C>::iterator deque_multiset<T,C>::upper_bound(const T& value)
   {
-    return eastl::upper_bound(begin(), end(), value, mCompare);
+    return eastl::lower_bound(begin(), end(), value, mCompare);        // 0x569380
   }
   template<class T, class C> pair<typename deque_multiset<T,C>::iterator, bool> deque_multiset<T,C>::insert(const T& value)
   {
@@ -2958,7 +3121,8 @@ template hashtable<UIntPair>::node_type* hashtable<UIntPair>::DoAllocateNode(con
 template hashtable<UIntPair>::node_type** hashtable<UIntPair>::DoAllocateBuckets(unsigned);
 
 // ---------------------------------------------------------------------- deque
-struct Pod8 { uint32_t a, b; };
+struct Pod8 { float mKey; uint32_t mValue; };
+inline bool operator<(const Pod8& a, const Pod8& b) { return a.mKey < b.mKey; }
 template<> eastl::DequeIterator2<Pod8>::DequeIterator2(const DequeIterator2& x, Decrement);
 // @ 0x005676a0
 template deque2<Pod8>::iterator deque2<Pod8>::insert(deque2<Pod8>::iterator, const Pod8&);
@@ -2966,6 +3130,26 @@ template deque2<Pod8>::iterator deque2<Pod8>::insert(deque2<Pod8>::iterator, con
 template void deque2<Pod8>::DoPopBack();
 // @ 0x005677f0
 template DequeIterator2<Pod8>& DequeIterator2<Pod8>::operator++();
+// @ 0x00569380
+template<> DequeIterator2<Pod8> eastl::lower_bound(DequeIterator2<Pod8> first, DequeIterator2<Pod8> last, const Pod8& value, less<Pod8> compare)
+{
+    int d = eastl::distance(first, last);
+    ScratchSlots<12>();
+    while(d > 0)
+    {
+        DequeIterator2<Pod8> i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if(compare(*i, value))
+        {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else
+            d = d2;
+    }
+    return first;
+}
 // @ 0x00567860
 template deque_multiset<Pod8>::iterator deque_multiset<Pod8>::upper_bound(const Pod8&);
 
@@ -3282,6 +3466,7 @@ template<> Record50* uninitialized_copy_finish(Record50* first, Record50* last, 
     return result;
 }
 }}  // namespace m57::eastl
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
 
 // @ 0x00568680
 namespace m69 {
@@ -3315,22 +3500,21 @@ template<> Elem28* uninitialized_copy_ptr3(Elem28* first, Elem28* last, Elem28* 
 }
 }  // namespace m69
 
+#pragma optimize("y", off)
+namespace eastl {
+template<class First, class Last, class Result> Result uninitialized_copy_ptr(First first, Last last, Result result);   // 0x00511f70
+}
 // @ 0x00568740
 void VecRangeStub::RangeCtor(int* first, int* last, int flag) {
-    int* dst = (int*)this;
-    (void)flag;
-    int n = (int)(last - first) >> 2;
-    int* mem;
-    if (n == 0)
-        mem = 0;
-    else
-        mem = (int*)EASTL_Allocate((char*)dst + 0xc, n << 2, 4, 0);
-    dst[0] = (int)mem;
-    dst[2] = (int)mem + n * 4;
-    dst[1] = dst[2];
-    ::eastl::uninitialized_copy_ptr<unsigned int*, unsigned int*, unsigned int*>(
-        (unsigned int*)first, (unsigned int*)last, (unsigned int*)dst[0]);
+    int dead_0[15];
+    int dead_1[3];
+    int v_l8 = (int)last - (int)first >> 2;
+    *(int*)(char*)this = (int)(v_l8 != 0 ? (int)EASTL_Allocate((void *)((int)this + 12), (unsigned int)(v_l8 << 2), 4, 0) : 0);
+    *(int*)((char*)this + 8) = (int)(*(int*)(char*)this + (v_l8 << 2));
+    *(int*)((char*)this + 4) = *(int*)((char*)this + 8);
+    ::eastl::uninitialized_copy_ptr<unsigned int*, unsigned int*, unsigned int*>((unsigned int*)first, (unsigned int*)last, (unsigned int*)*(int*)(char*)this);
 }
+#pragma optimize("", on)
 
 // @ 0x00568840
 Elem10_568840* FUN_00568840(Elem10_568840* first, Elem10_568840* last, const __int64* key) {
@@ -3754,18 +3938,20 @@ template<> TreeFV::node_type* TreeFV::DoCopySubtree(const node_type* pNodeSource
 }
 
 namespace m57 {
+__forceinline bool KeyLess_005681f0(int a, int b) { return a < b; }
 // @ 0x005681f0 ?DoInsertKeyImpl@?$rbtree@HHU?$less@H@eastl@m57@@U?$use_self@H@23@U?$rbtree_iterator@HPBH@23@@eastl@m57@@QAE?AU?$rbtree_iterator@HPBH@23@PAU?$rbtree_node@H@23@ABH_N@Z
 template<> IntTreeC::iterator IntTreeC::DoInsertKeyImpl(node_type* pNodeParent, const int& key, bool bForceToLeft) {
-    char* self = (char*)this;
-    int local;
-    if (bForceToLeft == 0 && (char*)pNodeParent != self + 4 && *(int*)((char*)pNodeParent + 0x10) <= key)
-        local = 1;
+    int v_l8;    // the new node (/Od orders the frame by these names)
+    int dead_0;
+    int v_l16;   // the insert side
+    if ((int)(unsigned char&)bForceToLeft != 0 || !(pNodeParent != (node_type*)((char*)this + 4) && (int)(unsigned char)KeyLess_005681f0(key, *(int*)((char*)pNodeParent + 16)) == 0))
+        v_l16 = 0;
     else
-        local = 0;
-    void* node = ((::s69_::TreeUV*)this)->DoCreateNode(*(const ::s69_::TreeUV::value_type*)&key);
-    RBTreeInsert_009216a0(node, pNodeParent, self + 4, local);
-    *(int*)(self + 0x14) += 1;
-    return iterator((node_type*)node);
+        v_l16 = 1;
+    v_l8 = (int)((::s69_::TreeUV*)this)->DoCreateNode(*(const ::s69_::TreeUV::value_type*)&key);
+    RBTreeInsert_009216a0((void*)v_l8, pNodeParent, (char*)this + 4, v_l16);
+    *(int*)((char*)this + 20) = *(int*)((char*)this + 20) + 1;
+    return iterator((node_type*)v_l8);
 }
 
 }  // namespace m57
@@ -3803,35 +3989,54 @@ X568320Base::X568320Base(const X568320Base& x)
 
 // @ 0x00568400 ?DoInsertKeyImpl@?$rbtree@MMU?$less@M@eastl@m69@@U?$use_self@M@23@U?$rbtree_iterator@MPBM@23@@eastl@m69@@QAE?AU?$rbtree_iterator@MPBM@23@PAU?$rbtree_node@M@23@ABM_N@Z
 template<> FloatTreeC::iterator FloatTreeC::DoInsertKeyImpl(node_type* pNodeParent, const float& key, bool bForceToLeft) {
-    void* this_ = this;
-    int local;
-    if ((char&)bForceToLeft == 0 && (char*)pNodeParent != (char*)this_ + 4 && !(*(float*)((char*)pNodeParent + 0x10) > key))
-        local = 1;
+    int v_l8;    // the new node (/Od orders the frame by these names)
+    int dead_0;
+    int v_l16;   // the insert side
+    if ((int)(unsigned char&)bForceToLeft != 0 || !(pNodeParent != (node_type*)((char*)this + 4) && (int)(unsigned char)(*(float*)((char*)pNodeParent + 16) > key ? 1 : 0) == 0))
+        v_l16 = 0;
     else
-        local = 0;
-    void* node = ((::s69_::TreeFV*)this_)->DoCreateNode(*(const ::s69_::TreeFV::value_type*)&key);
-    RBTreeInsert_009216a0(node, pNodeParent, (char*)this_ + 4, local);
-    *(int*)((char*)this_ + 0x14) += 1;
-    return iterator((node_type*)node);
+        v_l16 = 1;
+    v_l8 = (int)((::s69_::TreeFV*)this)->DoCreateNode(*(const ::s69_::TreeFV::value_type*)&key);
+    RBTreeInsert_009216a0((void*)v_l8, pNodeParent, (char*)this + 4, v_l16);
+    *(int*)((char*)this + 20) = *(int*)((char*)this + 20) + 1;
+    return iterator((node_type*)v_l8);
 }
 
-// @ 0x005684b0 ?DoFreeNode@?$rbtree@IU?$pair@IUX568110@m69@@@eastl@m69@@U?$less@I@23@U?$use_first@U?$pair@IUX568110@m69@@@eastl@m69@@@23@U?$rbtree_iterator@U?$pair@IUX568110@m69@@@eastl@m69@@PAU123@@23@@eastl@m69@@QAEXPAU?$rbtree_node@U?$pair@IUX568110@m69@@@eastl@m69@@@23@@Z
+#pragma optimize("y", off)
+__forceinline void il2c_d_delete_s005684b0(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
 struct TreeOwner {
     char mNodeAndKey[0x14];
     ::m57::UIntVecTree mTree;          // +0x14
 };
+// @ 0x005684b0 ?DoFreeNode@?$rbtree@IU?$pair@IUX568110@m69@@@eastl@m69@@U?$less@I@23@U?$use_first@U?$pair@IUX568110@m69@@@eastl@m69@@@23@U?$rbtree_iterator@U?$pair@IUX568110@m69@@@eastl@m69@@PAU123@@23@@eastl@m69@@QAEXPAU?$rbtree_node@U?$pair@IUX568110@m69@@@eastl@m69@@@23@@Z
 template<> void TreeA::DoFreeNode(node_type* pNode) {
-    ((TreeOwner*)pNode)->mTree.DoNukeSubtree(
-        (::m57::UIntVecTree::node_type*)((TreeOwner*)pNode)->mTree.mAnchor.mpNodeParent);
-    EASTL_allocator_deallocate(pNode);
+    int v_l8;    // the subtree (/Od orders the frame by these names)
+    int v_l12;
+    v_l8 = (int)pNode + 20;
+    ((::m57::UIntVecTree*)v_l8)->DoNukeSubtree(
+        (::m57::UIntVecTree::node_type*)*(int*)((char*)v_l8 + 12));
+    il2c_d_delete_s005684b0((int)pNode, 0);
+    v_l12 = (int)pNode;
+    operator delete[]((void*)v_l12);
 }
+#pragma optimize("", on)
 
+#pragma optimize("y", off)
+struct il2c_vc0_s00568590 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+__forceinline void il2c_d_FUN_00f47380_s00568590(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
 // @ 0x00568590 ?DoFreeNode@?$rbtree@IU?$pair@IUX568320@m69@@@eastl@m69@@U?$less@I@23@U?$use_first@U?$pair@IUX568320@m69@@@eastl@m69@@@23@U?$rbtree_iterator@U?$pair@IUX568320@m69@@@eastl@m69@@PAU123@@23@@eastl@m69@@QAEXPAU?$rbtree_node@U?$pair@IUX568320@m69@@@eastl@m69@@@23@@Z
 template<> void TreeC::DoFreeNode(node_type* pNode) {
-    if (((RefOwner*)pNode)->mpRef != 0)
-        ((RefOwner*)pNode)->mpRef->Release();
-    EASTL_allocator_deallocate(pNode);
+    int v_l8 = (int)pNode + 20;
+    if (*(int*)(char*)v_l8 != 0) {
+        ((il2c_vc0_s00568590*)*(int*)(char*)v_l8)->s2();
+    }
+    il2c_d_FUN_00f47380_s00568590((int)pNode, 0);
+    int v_l12 = (int)pNode;
+    operator delete[]((void *)v_l12);
 }
+#pragma optimize("", on)
 
 }  // namespace m69
 
@@ -3884,3 +4089,21 @@ namespace m46 { namespace SP { namespace FunctionalMatch {
   }
 
 }}}
+
+// a 3-float view: rw::math::fpu::Vector3 (rw/math/fpu/VectorTemplates.h) has no out-of-line zeroing method
+struct Float3_s0056dec0 {
+    float x;
+    float y;
+    float z;
+    Float3_s0056dec0* SetZero();
+};
+
+// @ 0x0056dec0
+Float3_s0056dec0* Float3_s0056dec0::SetZero()
+{
+    ScratchSlots<1>();
+    ((int*)this)[0] = 0;
+    ((int*)this)[1] = 0;
+    ((int*)this)[2] = 0;
+    return this;
+}

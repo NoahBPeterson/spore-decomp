@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (none: every function below is byte-exact)
-0079ff40  177  complete (SP::cSplitManager::cSplitInstanceList::insert): takes the freelist head when *nextFree>0 (slot=base+idx*0x78, nextFree=slot[0], slot[0]=0xfffffffe) else computes idx=(end-begin)/0x78 and push_backs a fresh element; copy-constructs the payload twice via 0x799450, writes 0xfffffffe + flags + both transforms (0x537dc0), bumps the +0x18 counter, returns idx; flags /O2 /MD /Gy /EHsc /TP; 214 vs 193 bytes. nNextFree at +0 of cSplitInstanceList, mDataArray at +4, mInsertCount at +0x18.

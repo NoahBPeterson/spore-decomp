@@ -32,6 +32,7 @@ struct cMWPickInfo {
     mIncludedGroups[1] = 0;
     mExcludedGroups[0] = 0;
     mExcludedGroups[1] = 0;
+    mFilter = 0;
     mLevel = level;
     mFlags = flags;
   }

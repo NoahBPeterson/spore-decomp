@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/cmn/ssys.cpp  ?Snd9_System_Init@@YAHH@Z  01133120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

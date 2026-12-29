@@ -45,7 +45,7 @@ void __fastcall FUN_006c12c0(void*);
 void __fastcall FreeHolder(void** holder);
 void __fastcall ReleaseSmallVector(int* self);
 struct RefPtr { void Release(); };
-struct ModelWorldRefs { ~ModelWorldRefs(); };
+struct ModelBase { ~ModelBase(); };
 struct Rec18Dtor_s0074_55d0 { void FUN_007455d0(); };
 struct SpVec { void DeallocateSelf(); };
 void __fastcall FreeArrayBlock(void**);
@@ -81,7 +81,7 @@ struct T_7a41a0 { void d() { FreeArrayBlock((void**)this); } };   // 0x007a41a0
 struct T_5725f0 { void d(); };   // 0x005725f0
 struct T_73fdc0 { void d(); };   // 0x0073fdc0
 struct T_7455d0 : Rec18Dtor_s0074_55d0 { void d() { FUN_007455d0(); } };   // 0x007455d0
-struct T_745340 : ModelWorldRefs { void d() { this->ModelWorldRefs::~ModelWorldRefs(); } };   // 0x00745340
+struct T_745340 : ModelBase { void d() { this->ModelBase::~ModelBase(); } };   // 0x00745340
 struct T_74a910 { void d() { ((void (__fastcall*)(void*))FUN_0074a910)(this); } };   // 0x0074a910
 struct T_a16a20 : S_00a16a20 { void d() { f(); } };   // 0x00a16a20
 struct T_4e1bf0 : C_004e1bf0 { void d() { FUN_004e1bf0(); } };   // 0x004e1bf0
@@ -142,8 +142,7 @@ void __cdecl FUN_01210c40() {}
 void __cdecl FUN_01210de0() {}
 // @ 0x01210e60
 void __cdecl FUN_01210e60() {}
-// @ 0x01210ea0
-void __cdecl FUN_01210ea0() {}
+// @ 0x01210ea0 (source in src/game/SPEngine/SPGraphicsMeshRenderware.cpp)
 // @ 0x01210f00
 void __cdecl FUN_01210f00() {}
 // @ 0x01210fa0 (source in src/game/SPEngine/SPGraphicsMeshRenderware.cpp)
@@ -184,13 +183,6 @@ void* __cdecl s01211400_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x01211470
-void* __cdecl s01211470_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x4c), g_013eb8a4);
-    return 0;
-}
-
 // @ 0x012114d0
 struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0() { ((C_004e1bf0*)this)->FUN_004e1bf0(); } }; // 0x004e1bf0
 struct D_00a21bf0 { unsigned int d[4]; D_00a21bf0(); ~D_00a21bf0() { ((NodeDtor_s00a2_1bf0*)this)->D(); } }; // 0x00a21bf0
@@ -204,13 +196,6 @@ void* __cdecl s012114d0_cleanup(Frame fp)
     useB_012114d0(D_00a21bf0());
     useB_012114d0(D_00a21bf0());
     return fp;
-}
-
-// @ 0x01211500
-void* __cdecl s01211500_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x28), g_013eb8a4);
-    return 0;
 }
 
 // @ 0x01211540
@@ -303,14 +288,7 @@ void* __cdecl s01211c30_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x01211c60
-void* __cdecl s01211c60_cleanup(Frame fp)
-{
-    char* p = (char*)Slot(fp, -0x14);
-    ((T_745340*)(p + 8))->d();
-    eh_vector_destructor_iterator(p + 0x9c, 4, 6, (void (*)(void*))0x0073a820);
-    return 0;
-}
+// @ 0x01211c60 (source in src/game/SPEngine/SPGraphicsModelManager.cpp)
 
 // @ 0x01211d00
 void* __cdecl s01211d00_cleanup(Frame fp)
@@ -407,36 +385,15 @@ void* __cdecl s01212410_cleanup(Frame fp)
 
 // @ 0x012124d0 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
-// @ 0x01212530
-void* __cdecl s01212530_cleanup(Frame fp)
-{
-    char* p = (char*)Slot(fp, -0x14);
-    ((T_a16a20*)p)->d();
-    ((T_5725f0*)(p + 4))->d();
-    eh_vector_destructor_iterator(p + 0x44, 4, 4, (void (*)(void*))0x007a9610);
-    return 0;
-}
+// @ 0x01212530 (source in src/game/SPEngine/_at_00750000.cpp)
 
-// @ 0x01212620
-void* __cdecl s01212620_cleanup(Frame fp)
-{
-    ((T_a21bf0*)((char*)fp - 0x3c))->d();
-    cleanup_delete(Slot(fp, -0x40), g_013eb8a4);
-    return 0;
-}
+// @ 0x01212620 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
 // @ 0x01212660 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
 // @ 0x012126a0 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
-// @ 0x012126f0
-void* __cdecl s012126f0_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, 8), g_013eb8a4);
-    ((T_7a9610*)((char*)fp + 8))->d();
-    eh_handler_tail((void*)0x01500450);
-    return RET_NOT_REACHED_V(0);
-}
+// @ 0x012126f0 (source in src/game/SPEngine/_at_00750000.cpp)
 
 // @ 0x01212740 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
@@ -500,13 +457,7 @@ void Unwind_01214420(Frame fp)
     eh_vector_destructor_iterator((char*)fp + 0x0c, 4, 0x10, 0);   // 0x007aa660
 }
 
-// @ 0x012144d0
-void Unwind_012144d0(Frame fp)
-{
-    cleanup_delete(Slot(fp, 0x0c), g_013eb8a4);
-    ((T_7a9610*)((char*)fp + 0x0c))->d();
-    ((T_7a9610*)((char*)fp + 0x0c))->d();
-}
+// @ 0x012144d0 (source in src/game/SPEngine/SPGraphicsTextureManager.cpp)
 
 // @ 0x01214580 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01214580(Frame fp)
@@ -573,20 +524,7 @@ void Unwind_01214970(Frame fp)
     eh_vector_destructor_iterator((char*)fp + 0x1100, 4, 0x400, 0);   // 0x007a9610
 }
 
-// @ 0x01214c50
-void Unwind_01214c50(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x50), g_013eb8a4);
-    ((T_7a9610*)((char*)fp - 0x54))->d();
-    ((T_933960*)((char*)fp - 0x1c))->d();
-}
-
-// @ 0x01214c90
-void Unwind_01214c90(Frame fp)
-{
-    cleanup_delete(Slot(fp, 4), g_013eb8a4);
-    ((T_41e730*)((char*)fp - 0x38))->d();
-}
+// @ 0x01214c90 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
 // @ 0x01214cc0
 void Unwind_01214cc0(Frame fp)
@@ -596,7 +534,7 @@ void Unwind_01214cc0(Frame fp)
     cleanup_delete(Slot(fp, -0x20), g_013eb8a4);
 }
 
-// @ 0x01214d30
+// @ 0x01214d30 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 void Unwind_01214d30(Frame fp)
 {
     ((T_7a9610*)((char*)fp - 0x48))->d();
@@ -606,63 +544,17 @@ void Unwind_01214d30(Frame fp)
 
 // @ 0x01214d60 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
-// @ 0x01214df0
-void Unwind_01214df0(Frame fp)
-{
-    ((T_7a9610*)((char*)fp - 0x28))->d();
-    ((T_7a9610*)((char*)fp - 0x14))->d();
-    ((T_7a9610*)((char*)fp - 0x1c))->d();
-    ((T_7a9610*)((char*)fp - 0x2c))->d();
-    ((T_7a9610*)((char*)fp - 0x20))->d();
-    ((T_7a9610*)((char*)fp - 0x18))->d();
-    ((T_7a9610*)((char*)fp - 0x10))->d();
-    ((T_7a9610*)((char*)fp - 0x24))->d();
-    ((T_69d350*)((char*)fp - 0x88))->d();
-}
+// @ 0x01214df0 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
 // @ 0x01214e50 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
-// @ 0x01214ee0
-void Unwind_01214ee0(Frame fp)
-{
-    ((T_7a9610*)((char*)fp - 0x1c))->d();
-    ((T_7a9610*)((char*)fp - 0x14))->d();
-    ((T_7a9610*)((char*)fp - 0x28))->d();
-    ((T_7a9610*)((char*)fp - 0x24))->d();
-    ((T_7a9610*)((char*)fp - 0x20))->d();
-    ((T_7a9610*)((char*)fp - 0x18))->d();
-    ((T_7a9610*)((char*)fp - 0x10))->d();
-    ((T_69d350*)((char*)fp - 0x6c))->d();
-}
+// @ 0x01214ee0 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
-// @ 0x01214f50
-void Unwind_01214f50(Frame fp)
-{
-    ((T_7a9610*)((char*)fp - 0x70))->d();
-    ((T_7a9610*)((char*)fp - 0x6c))->d();
-    ((T_69d350*)((char*)fp - 0x68))->d();
-    cleanup_delete(Slot(fp, -0x74), g_013eb8a4);
-    ((T_69d350*)((char*)fp - 0x78))->d();
-}
+// @ 0x01214f50 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
-// @ 0x01214fa0
-void Unwind_01214fa0(Frame fp)
-{
-    ((T_7a9610*)((char*)fp - 0x4c))->d();
-    ((T_7a9610*)((char*)fp - 0x48))->d();
-    ((T_69d350*)((char*)fp - 0x44))->d();
-    cleanup_delete(Slot(fp, -0x54), g_013eb8a4);
-    ((T_69d350*)((char*)fp - 0x50))->d();
-}
+// @ 0x01214fa0 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
-// @ 0x01214ff0
-void Unwind_01214ff0(Frame fp)
-{
-    ((T_7a9610*)((char*)fp - 0x58))->d();
-    ((T_7a9610*)((char*)fp - 0x4c))->d();
-    ((T_69d350*)((char*)fp - 0x48))->d();
-    ((T_69d350*)((char*)fp + 0x0c))->d();
-}
+// @ 0x01214ff0 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
 // @ 0x01215020 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_01215020(Frame fp)
@@ -693,15 +585,6 @@ void Unwind_01215150(Frame fp)
 }
 
 // @ 0x01215230 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
-
-// @ 0x012152a0
-void Unwind_012152a0(Frame fp)
-{
-    ((T_530670*)((char*)fp - 0x2ae0))->d();
-    cleanup_delete(Slot(fp, -0x2af0), "Graphics/GIFUtils");
-    ((T_87d260*)((char*)fp - 0x2ad0))->d();
-    ((T_421cf0*)((char*)fp - 0x2abc))->d();
-}
 
 // ---- remaining funclets of s01214320, plus s0121577b / s01215e20 ----------------------------------------------
 // Compiler-emitted EH cleanup funclets moved from match/slices.  The see the row files for why they are not
@@ -862,17 +745,7 @@ void Unwind_012158f0(Frame fp)
 
 // @ 0x01215950 (source in src/game/SPEngine/SPAppConfigManager.cpp)
 
-// @ 0x01215a80
-void Unwind_01215a80(Frame fp)
-{
-    release_ref_01214320(fp, 0x04);
-    Clean<T_ae9670>(fp, -0x2c);
-    Clean<T_7a9610>(fp, 0x08);
-    release_ref_01214320(fp, 0x04);
-    Clean<T_576620>(fp, 0x04);
-    Clean<T_7ceda0>(fp, -0x1c);
-    Clean<T_4a9b10>(fp, -0x78);
-}
+// @ 0x01215a80 (source in src/game/SPEngine/SPAppConfigManager.cpp)
 
 // @ 0x01215b60 (source in src/game/SPEngine/SPAppGameModelDescription.cpp)
 
@@ -1010,16 +883,7 @@ void Unwind_01216810(Frame fp)
     CleanPtrAdd<T_7e27a0>(fp, -0x10, 0xd8);
 }
 
-// @ 0x01216890  (six tagged deletes, FuncInfo 0x015047c0)
-void Unwind_01216890(Frame fp)
-{
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, 0x04, kAppZoneName);
-}
+// @ 0x01216890 (source in src/game/SPEngine/SPAppStateManager.cpp)
 
 // @ 0x01216960 (source in src/game/SPEngine/SPAppSystem.cpp)
 
@@ -1063,13 +927,13 @@ void Unwind_01216c00_handler()
     Handler_FuncInfo(0x01504a30);
 }
 
-// @ 0x01216c30  (the record `mov eax,0x01504a54; jmp __CxxFrameHandler3` that ends the 0x01216c00..0x01216c30 block)
+// @ 0x01216c30 (source in src/game/SPEngine/SPAppSystem.cpp)
 void Unwind_01216c30_handler()
 {
     Handler_FuncInfo(0x01504a54);
 }
 
-// @ 0x01216c30  (eleven destructor thunks, FuncInfo 0x01504a54)
+// @ 0x01216c30 (source in src/game/SPEngine/SPAppSystem.cpp)
 void Unwind_01216c30(Frame fp)
 {
     Clean<T_933960>(fp, -0x1454);
@@ -1136,15 +1000,7 @@ void Unwind_01217220(Frame fp)
     CleanPtr<T_52ec00>(fp, -0x10);
 }
 
-// @ 0x01217240  (five tagged deletes of the first argument, FuncInfo 0x01504ff8)
-void Unwind_01217240(Frame fp)
-{
-    Del(fp, 0x08, g_tag1414848);
-    Del(fp, 0x08, g_tag1414830);
-    Del(fp, 0x08, g_tag1414810);
-    Del(fp, 0x08, g_tag14147f4);
-    Del(fp, 0x08, g_tag14147e0);
-}
+// @ 0x01217240 (source in match/slices/s007ee060/s007ee060.cpp)
 // the handler record that ends 0x01217240
 void Unwind_01217240_handler()
 {
@@ -1162,23 +1018,7 @@ void Unwind_01217330_handler()
     Handler_FuncInfo(0x015050ac);
 }
 
-// @ 0x01217470  (twelve destructor thunks and one two-pointer free, FuncInfo 0x0150524c)
-void Unwind_01217470(Frame fp)
-{
-    Clean<T_530670>(fp, -0xdc);
-    Clean<T_530670>(fp, -0xcc);
-    Clean<T_76e1e0>(fp, -0xb8);
-    Clean<T_76e1e0>(fp, -0xb8);
-    Clean<T_530670>(fp, -0x3c);
-    Clean<T_429480>(fp, -0x84);
-    Clean<T_530670>(fp, -0x1c);
-    Clean<T_530670>(fp, -0x4c);
-    Clean<T_5477e0>(fp, -0xb8);
-    ((void (__cdecl*)(void*, void*))NoOp)(Slot(fp, -0xe0), Slot(fp, -0xbc));
-    Clean<T_530670>(fp, -0x2c);
-    Clean<T_530670>(fp, -0x94);
-}
-
+// @ 0x01217470 (source in src/game/UTFSpore_Win32/ArgumentSpec.cpp)
 // @ 0x01217570 (source in src/game/UTFSpore_Win32/FileParser.cpp)
 // @ 0x01217850 (source in src/game/UTFSpore_Win32/Parser.cpp)
 // @ 0x01217b10 (source in match/slices/s01213b70/s01213b70.cpp)
@@ -1193,15 +1033,13 @@ void __cdecl FUN_01217df0() {}
 void __cdecl FUN_01217e80() {}
 // @ 0x01217f70
 void __cdecl FUN_01217f70() {}
-// @ 0x01217fa0
-void __cdecl FUN_01217fa0() {}
+// @ 0x01217fa0 (source in src/game/SPAudio/AudioGroup.cpp)
 // @ 0x012181a0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012181a0() {}
 // @ 0x01218200 (source in src/game/SPAudio/AudioSound.cpp)
 // @ 0x01218290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218290() {}
-// @ 0x01218370
-void __cdecl FUN_01218370() {}
+// @ 0x01218370 (source in src/game/SPAudio/AudioSound.cpp)
 // @ 0x01218390
 void __cdecl FUN_01218390() {}
 // @ 0x012186c0 (source in src/game/SPAudio/AudioSystem.cpp)
@@ -1209,24 +1047,18 @@ void __cdecl FUN_01218390() {}
 void __cdecl FUN_01218810() {}
 // @ 0x01218870 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x012188a0 (source in src/game/SPAudio/AudioSystem.cpp)
-// @ 0x01218950
-void __cdecl FUN_01218950() {}
-// @ 0x012189c0
-void __cdecl FUN_012189c0() {}
+// @ 0x01218950 (source in src/game/SPAudio/AudioSystem.cpp)
+// @ 0x012189c0 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x012189f0 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218a20 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218b60
 void __cdecl FUN_01218b60() {}
-// @ 0x01218c10
-void __cdecl FUN_01218c10() {}
+// @ 0x01218c10 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218c40 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218c40() {}
-// @ 0x01218ce0
-void __cdecl FUN_01218ce0() {}
-// @ 0x01218d10
-void __cdecl FUN_01218d10() {}
-// @ 0x01218d90
-void __cdecl FUN_01218d90() {}
+// @ 0x01218d10 (source in src/game/SPAudio/AudioSound.cpp)
+// @ 0x01218d90 (source in src/game/SPAudio/AudioSystem.cpp)
+// @ 0x01218ce0 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218de0
 void __cdecl FUN_01218de0() {}
 // @ 0x01218ea0
@@ -1237,8 +1069,7 @@ void __cdecl FUN_01218f10() {}
 void __cdecl FUN_01218f70() {}
 // @ 0x01219280 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219280() {}
-// @ 0x01219620
-void __cdecl FUN_01219620() {}
+// @ 0x01219620 (source in src/game/SPAudio/SPAudioAmbienceLayer.cpp)
 // @ 0x01219660 (source in src/game/SPAudio/SPAudioAmbienceLayer.cpp)
 // @ 0x01219770 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219770() {}
@@ -1249,8 +1080,7 @@ void __cdecl FUN_01219860() {}
 // @ 0x01219910 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219910() {}
 // @ 0x01219950 (source in src/game/SPAudio/SPAudioEventModifier.cpp)
-// @ 0x01219b00
-void __cdecl FUN_01219b00() {}
+// @ 0x01219b00 (source in src/game/SPAudio/_at_00a30000.cpp)
 // @ 0x01219b50 (source in src/game/SPAudio/_at_00a30000.cpp)
 // @ 0x01219bf0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01219bf0() {}
@@ -1266,25 +1096,20 @@ void __cdecl FUN_01219d80()
 {
     *g_pEhFlags0166f3a8 &= ~2u;
 }
-// @ 0x01219e00
-void __cdecl FUN_01219e00() {}
-// @ 0x01219f10
-void __cdecl FUN_01219f10() {}
+// @ 0x01219e00 (source in src/game/SPAudio/SPAudioSystem.cpp)
+// @ 0x01219f10 (source in src/game/SPAudio/SPAudioSystem.cpp)
 // @ 0x01219fa0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219fa0() {}
-// @ 0x0121a090
-void __cdecl FUN_0121a090() {}
+// @ 0x0121a090 (source in src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp)
 // @ 0x0121a180 (source in src/game/SPAudio/eapdsystem.cpp)
-// @ 0x0121a210
-void __cdecl FUN_0121a210() {}
+// @ 0x0121a210 (source in src/game/SPAudio/eapdplay.cpp)
 // @ 0x0121a290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a290() {}
-// @ 0x0121a2d0
-void __cdecl FUN_0121a2d0() {}
+// @ 0x0121a2d0 (source in src/game/SPAudio/eapdcoll.cpp)
 // @ 0x0121a310 (source in src/game/SPAudio/eapdinstance.cpp)
 // @ 0x0121a350 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a350() {}
-// @ 0x0121a390
+// @ 0x0121a390 (source in src/game/SPAudio/eapdinstance.cpp)
 void __cdecl FUN_0121a390() {}
 // @ 0x0121a3d0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_0121a3d0() {}

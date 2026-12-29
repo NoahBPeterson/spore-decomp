@@ -16,6 +16,8 @@ typedef void  (__thiscall *Fn_x_vi)(void*, void*);
 typedef void* (__thiscall *Fn_p_v)(void*);
 typedef void* (__thiscall *Fn_p_vi)(void*, int);
 
+struct ItemObj_s00ff_03b0 { void SetId(int); };      // 0x00ff03b0, SPGonzago/SmallFunctions.cpp
+struct ItemObj_s00ff_03c0 { void SetValue(float); };  // 0x00ff03c0, SPGonzago/SmallFunctions.cpp
 struct Obj {
     void* m00b18460(int);
     void* m00bfc380(int);
@@ -24,8 +26,6 @@ struct Obj {
     void  m00ac8d40();
     char  m00ac8d60(void* param);
     void  m00bbe5f0();
-    void  m00ff03b0(int);
-    void  m00ff03c0(float);
 };
 
 // Placeholder interfaces for the cheat message.
@@ -98,8 +98,6 @@ Mat4* FUN_00bd7270(Mat4* m, const Quat4* q)
 }
 
 
-// @ 0x00bd78e0 — reset the "Cheat Object" scratch string.
-
 struct Sim {
     void  FUN_00bd75f0(IMessageNoun* pMessage);
     bool  FUN_00bd7760(int p2, int* p3);
@@ -116,7 +114,9 @@ struct Sim {
     void** mpVtable;
     uint32_t mUnknown04[(0x20 - 4) / 4];
     bool mbCheatsEnabled;                                   // +0x20
-    uint32_t mUnknown24[(0x758 - 0x24) / 4];
+    uint32_t mUnknown24[(0x51c - 0x24) / 4];
+    int mCenter[3];                                         // +0x51c, a position (the caller passes a Vector3)
+    uint32_t mUnknown528[(0x758 - 0x528) / 4];
     float mUpgradeMeter_758;
     int mSelection_75c;
 };
@@ -135,17 +135,6 @@ void Sim::FUN_00bd75f0(IMessageNoun* pMessage)
     }
 }
 
-// @ 0x00bd7640 — cheat-message dispatch (position/state commands).
-void __cdecl FUN_00bd7640(int param_1, int param_2);
-
-
-// @ 0x00bd7a80 — this-adjusting thunk (returns this+0xc8, or 0).
-
-// @ 0x00bd7ab0 — this-adjusting virtual tail thunk.
-
-// @ 0x00bd7c60 
-
-// @ 0x00bd7c80 — advance a small counter (0 -> 0+1, else +5).
 
 // @ 0x00bd7d10 — set the two "hover/target" values and forward to the gadget.
 void Sim::FUN00bd7d10(int param_2, float param_3)
@@ -161,21 +150,10 @@ void Sim::FUN00bd7d10(int param_2, float param_3)
     self->mVal74c = param_2;
     self->mVal748 = param_3;
     if (self->mpGadget != 0) {
-        self->mpGadget->m00ff03b0(param_2);
-        self->mpGadget->m00ff03c0(self->mVal748);
+        ((ItemObj_s00ff_03b0*)self->mpGadget)->SetId(param_2);
+        ((ItemObj_s00ff_03c0*)self->mpGadget)->SetValue(self->mVal748);
     }
 }
-
-// @ 0x00bd7d60 — predicate: flag set and timer > 50.
-int __fastcall FUN_00bd7d60(char* this_);
-
-// @ 0x00bd7df0 — predicate: flag set and timer < 50.
-
-// @ 0x00bd7e20 — predicate: timer <= 50.
-
-// @ 0x00bd7ed0 — decrement a counter, clamped above 20.
-
-// @ 0x00bd7ef0 — string-key selector.
 
 // @ 0x00bd7f30 — forward (this) into trigger/audio.
 extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int param_1) throw(...)
@@ -185,7 +163,15 @@ extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int param_1) throw(...)
     _ReadWriteBarrier();        // the original ends with `call 0xac8d40; ret`, not a tail jmp
 }
 
-// @ 0x00bd7f70 
+// @ 0x00bd7f70
+// The centre of the object and the radius around it.
+void Sim::FUN_00bd7f70(int* p2, float* p3)
+{
+    p2[0] = mCenter[0];
+    p2[1] = mCenter[1];
+    p2[2] = mCenter[2];
+    *p3 = 8.0f;
+}
 
 // @ 0x00bd7fc0 — predicate: selection matches and "needs upgrade" meter >= 100.
 bool Sim::FUN_00bd7fc0(int param_2)

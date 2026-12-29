@@ -569,7 +569,7 @@ struct PushVec {
 struct VO { void FUN_00acb810(unsigned char* dst, unsigned char* src); };       // 0x00acb810
 #define PushPtrBack(pv, p)  ((PushVec*)(pv))->pushBack((void**)(p))
 #define PushRuleBack(pv, d, s) ((VO*)(pv))->FUN_00acb810((unsigned char*)(d), s)
-extern "C" void __cdecl NameGenerator(void* dst, int lit) throw(...);                                 // 0x004010a0
+#include "SPGonzago/PlanetRecordCallees.h"
 void* __stdcall WStrResolve(void* from, int lit);                             // 0x005ecf80
 struct CitySummary;
 extern "C" CitySummary* __fastcall FUN_00ff3440(CitySummary* self) throw(...);   // 0x00ff3440 (cCivData)
@@ -600,7 +600,7 @@ struct GmeEditorResBase {
 struct cPropertyList : GmeEditorResBase {
     uint32_t m04;                      // +0x04  (interlocked)
     uint32_t m08, m0c, m10, m14;       // +0x08
-    uint32_t m18, m1c, m20;            // +0x18 wide-string range (begin/end/cap)
+    wchar_t *mBegin, *mEnd, *mCapacity;            // +0x18 wide-string range (begin/end/cap)
     uint32_t m24;                      // +0x24
     int32_t  m28;                      // +0x28
     uint32_t m2c;                      // +0x2c
@@ -611,7 +611,7 @@ struct cPropertyList : GmeEditorResBase {
     float    ma0f;                     // +0xa0
     float    ma4f;                     // +0xa4
     float    ma8;                      // +0xa8
-    uint8_t  mac, mad;                 // +0xac
+    int8_t   mac, mad;                 // +0xac
     float    mb0, mb4, mb8;            // +0xb0
     Vec4     mbc;                      // +0xbc
     uint32_t mC8[2];                   // +0xc8
@@ -640,7 +640,7 @@ struct cPropertyList : GmeEditorResBase {
     uint32_t m198, m19c, m1a0;         // +0x198
     uint32_t m1a4, m1a8, m1ac;         // +0x1a4
 
-    void Ctor();
+    cPropertyList* Ctor();
     void Dtor();
     cPropertyList& operator=(const cPropertyList& o);
     cPropertyList& AssignCopy(const cPropertyList& o);
@@ -652,118 +652,6 @@ struct cPropertyList : GmeEditorResBase {
 };
 struct LayoutElem;
 #define ElemDtor(p) ((void (__thiscall*)(LayoutElem*))NoOp)((LayoutElem*)(p))
-static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s);  // 0x00b8eaa0 (defined below; used by a stub's inline body)
-bool cPropertyList::Serialize(void* stream)
-{
-    int* a = (int*)this;
-    SP::cIObjectDatabaseIStream* s = (SP::cIObjectDatabaseIStream*)stream;
-    int32_t count;
-
-    // --- civ data (0x50-byte cCivData*) ---
-    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
-    {
-        int* ve = a + 0x15c / 4;                 // {begin,end,cap}
-        memcpy((void*)ve[0], (void*)ve[1], 0);
-        ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
-    }
-    for (int32_t i = 0; i < count; i++) {
-        void* o = operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
-        void* v = o ? (CIV_CTOR(o), o) : 0;
-        CIV_FROM(v, s);
-        int* ve = a + 0x15c / 4;
-        if (ve[1] < ve[2]) {
-            int* slot = (int*)ve[1];
-            ve[1] += 4;
-            if (slot) *slot = (int)v;
-        } else {
-            PushPtrBack(ve, &v);
-        }
-    }
-
-    // --- tribe data (0x18-byte cTribeData*) ---
-    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
-    {
-        int* ve = a + 0x170 / 4;
-        memcpy((void*)ve[0], (void*)ve[1], 0);
-        ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
-    }
-    for (unsigned i = 0; i < count; i++) {
-        void* o = operator new[](0x18, "Simulator/cTribeData", 0, 0, 0, 0);
-        void* v = o ? (TRIBE_CTOR(o), o) : 0;
-        TRIBE_FROM(v, s);
-        int* ve = a + 0x170 / 4;
-        if (ve[1] < ve[2]) {
-            int* slot = (int*)ve[1];
-            ve[1] += 4;
-            if (slot) *slot = (int)v;
-        } else {
-            PushPtrBack(ve, &v);
-        }
-    }
-
-    // --- rules (0x2c-byte) ---
-    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
-    PtrVec* rv = (PtrVec*)(a + 0x134 / 4);
-    ((RuleVector*)rv)->erase((Rule*)rv->begin, (Rule*)rv->end);
-    for (unsigned i = 0; i < count; i++) {
-        unsigned char rule[0x2c];
-        unsigned* r = (unsigned*)rule;
-        r[0] = 0; r[1] = 0; r[2] = 0; r[3] = 0;
-        *(unsigned short*)(rule + 0x10) = 0;
-        rule[0x12] = 1;
-        RULE_FROM(rule, s);
-        int* ve = a + 0x138 / 4;
-        if (ve[1] < ve[2]) {
-            unsigned* slot = (unsigned*)ve[1];
-            ve[1] += 0x2c;
-            if (slot) {
-                for (int k = 0; k < 0xb; k++) slot[k] = r[k];
-            }
-        } else {
-            PushRuleBack(ve, (void*)ve[1], rule);
-        }
-    }
-
-    // --- commodity node data (8-byte) ---
-    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
-    {
-        int* ve = a + 0xe4 / 4;
-        memcpy((void*)ve[0], (void*)ve[1], 0);
-        ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
-    }
-    for (unsigned i = 0; i < count; i++) {
-        void* o = operator new[](8, "Simulator/cCommodityNodeData", 0, 0, 0, 0);
-        if (o) { ((unsigned*)o)[0] = 0xffffffff; ((unsigned*)o)[1] = 0xffffffff; }
-        COMM_FROM(o, s);
-        int* ve = a + 0xe4 / 4;
-        if (ve[1] < ve[2]) {
-            int* slot = (int*)ve[1];
-            ve[1] += 4;
-            if (slot) *slot = (int)o;
-        } else {
-            PushPtrBack(ve, &o);
-        }
-    }
-
-    // --- variable list ---
-    {
-        SP::cVarListSerializer serializer(0, (SP::cDataSerializerGeneric*)g_PlanetAttrs, 0x1a80d26);
-        char ok = serializer.Serialize(*s);
-        // compare the stored name against the global wstring, update if it matches
-        {
-            unsigned char tmp[0x30];
-            NameGenerator(tmp, 0x7e1310a);
-            int* p = (int*)WStrResolve(tmp, 0x7e1310a);
-            if (p[0] != p[1] && (*(unsigned char*)((int)a + 0x2c) & 1) == 0
-                && p != a + 6)
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)(a + 6))->assign((const wchar_t*)p[0], (const wchar_t*)p[1]);
-            int b = ((int*)tmp)[0], e = ((int*)tmp)[4];
-            if ((((e - b) & 0xfffffffe) > 2) && b != 0)
-                operator delete[]((void*)b);
-        }
-        return ok != 0;
-    }
-}
 // ---- items of slice s00b8e180 end
 
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -778,8 +666,6 @@ extern "C" void  __cdecl FUN_00b8fc10(void** out, void* pos, void* key, int b); 
 extern "C" void  __cdecl FUN_00b8fc80(void* out, void* key, unsigned b);                   // 0x00b8fc80
 extern "C" void  __cdecl FUN_00b8eaa0(void* p);                                            // 0x00b8eaa0
 extern "C" void  __cdecl FUN_00b8db70(void* p);                                            // 0x00b8db70
-extern "C" char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c);   // 0x00b8f230
-extern "C" char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c);   // 0x00b8f470
 struct Node00b8fd90;
 struct Tree00b8fd90 { void Erase(Node00b8fd90* n); };                               // 0x00b8fd90
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -1422,6 +1308,61 @@ int32_t cPlanetModel_s00b8_d190::FUN_00b8da70()
     return (int32_t)mField184 - 0x1000000;
 }
 
+// The planet data that 0x00b8db70 saves (its serializer list is the planet attribute table). The retail offsets
+// are not those of SP/cPlanetRecord.h.
+namespace SP { class cOutStream; class cSelf_fe0160 { public: void Write(cOutStream* pStream); }; }   // 0x00ff0e20
+struct GO_00ff0550 { void Serialize_00ff0550(void* stream); };   // 0x00ff0550
+struct GO_00bc31f0 { void Serialize_00bc31f0(void* stream); };   // 0x00bc31f0
+struct GO_00bfe290 { void Serialize_00bfe290(void* stream); };   // 0x00bfe290
+struct Item44_s00b8db70 { char mData[44]; };
+struct PlanetData_s00b8db70 {
+    char mPad00[0xe4];
+    eastl::vector<GO_00bfe290*> mVectorE4;                  // +0xe4
+    char mPadF8[0x134 - 0xf8];
+    eastl::vector<Item44_s00b8db70> mVector134;             // +0x134
+    char mPad148[0x15c - 0x148];
+    eastl::vector<SP::cSelf_fe0160*> mCivs;                 // +0x15c
+    eastl::vector<GO_00ff0550*> mVector170;                 // +0x170
+    void Write(SP::cIObjectDatabaseOStream* pStream);
+};
+
+static __forceinline void WriteCount_00b8db70(EA::IO::IStream* pStream, uint32_t count)
+{
+    EA::IO::WriteUint32(pStream, &count, 1, 0);
+}
+
+// @ 0x00b8db70
+void PlanetData_s00b8db70::Write(SP::cIObjectDatabaseOStream* pStream)
+{
+    uint32_t civCount = mCivs.size();
+    EA::ResourceMan::Record* civCountRecord = pStream->GetRecord();
+    WriteCount_00b8db70(civCountRecord->GetStream(), civCount);
+    for (uint32_t i = 0, n = mCivs.size(); i < n; ++i)
+        mCivs[i]->Write((SP::cOutStream*)pStream);
+
+    uint32_t count170 = mVector170.size();
+    EA::ResourceMan::Record* count170Record = pStream->GetRecord();
+    WriteCount_00b8db70(count170Record->GetStream(), count170);
+    for (uint32_t i = 0, n = mVector170.size(); i < n; ++i)
+        mVector170[i]->Serialize_00ff0550(pStream);
+
+    uint32_t count134 = mVector134.size();
+    EA::ResourceMan::Record* count134Record = pStream->GetRecord();
+    WriteCount_00b8db70(count134Record->GetStream(), count134);
+    for (uint32_t i = 0, n = mVector134.size(); i < n; ++i)
+        ((GO_00bc31f0*)&mVector134[i])->Serialize_00bc31f0(pStream);
+
+    uint32_t countE4 = mVectorE4.size();
+    EA::ResourceMan::Record* countE4Record = pStream->GetRecord();
+    WriteCount_00b8db70(countE4Record->GetStream(), countE4);
+    for (uint32_t i = 0, n = mVectorE4.size(); i < n; ++i)
+        mVectorE4[i]->Serialize_00bfe290(pStream);
+
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&g_PlanetAttrs,
+                                      SP::cVarListSerializer::kSignature);
+    serializer.Serialize(*pStream);
+}
+
 // @ 0x00b8dd60
 cKey3* cPlanetModel_s00b8_d190::FUN_00b8dd60(cKey3* out)
 {
@@ -1576,65 +1517,114 @@ cKey3* cPlanetModel_s00b8_d190::FUN_00b8e090()
     return &sEmptyKey;
 }
 
+struct BioIter_s00b8e0f0 { const cBioElem* p; };
+struct BioResult_s00b8e0f0 { cBioElem* p; __forceinline BioResult_s00b8e0f0(cBioElem* q) : p(q) {} };
+struct BioQuad_s00b8e0f0 { int a, b, c, d; };
 // @ 0x00b8e0f0
-void* __cdecl FUN_00b8e0f0(void** out, const cBioElem* first, const cBioElem* last, cBioElem* dest)
+extern "C" BioResult_s00b8e0f0 __cdecl FUN_00b8e0f0(BioIter_s00b8e0f0 first, BioIter_s00b8e0f0 last, cBioElem* dest)
 {
-    *out = dest;
-    while (first != last) {
-        if (dest != 0) {
-            *dest = *first;
-        }
-        ++first;
-        ++dest;
+    BioResult_s00b8e0f0 cur(dest);
+    if (first.p != last.p) {
+        do {
+            if (cur.p != 0) {
+                const cBioElem* src = first.p;
+                cur.p->m00 = src->m00;
+                {
+                    float* to = &cur.p->m04;
+                    to[0] = src->m04;
+                    to[1] = src->m08;
+                    to[2] = src->m0C;
+                }
+                cur.p->m10 = src->m10;
+                cur.p->m12 = src->m12;
+                cur.p->m14 = src->m14;
+                *(BioQuad_s00b8e0f0*)&cur.p->m18 = *(const BioQuad_s00b8e0f0*)&src->m18;
+                cur.p->m28 = src->m28;
+            }
+            ++first.p;
+            ++cur.p;
+        } while (first.p != last.p);
     }
-    *out = dest;
-    return out;
+    return cur;
 }
 
+extern "C" char g_13ebcdc[], g_14655a0[];
+extern "C" float g_156b730[];
+namespace eastl { extern wchar_t gEmptyString16[]; }
+
 // @ 0x00b8e180
-void cPropertyList::Ctor()
+cPropertyList* cPropertyList::Ctor()
 {
-    undefined4* p = (undefined4*)this;
-    p[0] = (undefined4)0x013ebcdc;       // PropBaseA22 vtable
-    _InterlockedExchange((volatile long*)(p + 1), 0);
-    p[2] = 0;
-    p[3] = 0;
-    p[4] = 0;
-    p[5] = 0;
-    p[0] = (undefined4)0x014655a0;       // Editor::cPropertyList vtable
-    p[8] = (undefined4)0x01667bae;
-    p[6] = (undefined4)0x01667bac;       // eastl::gEmptyString16
-    p[7] = (undefined4)0x01667bac;
-    p[0xb] = 0;
-    p[10] = 0xffffffff;
-    *((uint8_t*)p + 0x30) = 1;
-    *((uint8_t*)p + 0x98) = 1;
-    *((float*)p + 0x27) = *(const float*)0x0156b730;
-    *((float*)p + 0x28) = *(const float*)0x0156b734;
-    *((float*)p + 0x29) = *(const float*)0x0156b738;
-    *((float*)p + 0x2a) = *(const float*)DAT_01485720;
-    *((float*)p + 0x2c) = *(const float*)g_13eb1bc;
-    *((float*)p + 0x2d) = *((float*)p + 0x2c);
-    *((float*)p + 0x2e) = *((float*)p + 0x2c);
-    *((uint8_t*)p + 0xac) = 0xff;
-    *((uint8_t*)p + 0xad) = 0xff;
-    p[0x2f] = 0; p[0x30] = 0; p[0x31] = 0;
-    p[0x34] = 0; p[0x35] = 0; p[0x36] = 0;
-    p[0x39] = 0; p[0x3a] = 0; p[0x3b] = 0;
-    p[0x3e] = 0; p[0x3f] = 0; p[0x40] = 0;
-    p[0x44] = 0; p[0x45] = 0; p[0x46] = 0;
-    p[0x49] = 0; p[0x4a] = 0; p[0x4b] = 0;
-    *((uint8_t*)p + 0x130) = 0;
-    p[0x4d] = 0; p[0x4e] = 0; p[0x4f] = 0;
-    p[0x52] = 0; p[0x53] = 0; p[0x54] = 0;
-    p[0x57] = 0; p[0x58] = 0; p[0x59] = 0;
-    p[0x5c] = 0; p[0x5d] = 0; p[0x5e] = 0;
-    p[0x61] = 0xffffffff;
-    p[0x62] = 0; p[99] = 0; p[100] = 0; p[0x65] = 0;
-    p[0x66] = *(const uint32_t*)g_16882ac;
-    p[0x67] = *(const uint32_t*)g_16882b0;
-    p[0x68] = *(const uint32_t*)g_16882b4;
-    p[0x69] = 0; p[0x6a] = 0; p[0x6b] = 0;
+    mvtbl = g_13ebcdc;
+    _InterlockedExchange(reinterpret_cast<volatile long*>(&m04), 0);
+    m08 = 0;
+    m0c = 0;
+    m10 = 0;
+    m14 = 0;
+    mvtbl = g_14655a0;
+    mCapacity = eastl::gEmptyString16 + 1;
+    _ReadWriteBarrier();
+    mBegin = eastl::gEmptyString16;
+    mEnd = eastl::gEmptyString16;
+    m2c = 0;
+    _ReadWriteBarrier();
+    const int invalid = -1;
+    m28 = invalid;
+    m30[0] = 1;
+    m98 = 1;
+    m9cf = g_156b730[0];
+    ma0f = g_156b730[1];
+    ma4f = g_156b730[2];
+    ma8 = 1.0f;
+    mb0 = -1.0f;
+    mb4 = mb0;
+    mb8 = mb0;
+    mac = invalid;
+    mad = invalid;
+    mbc.mpBegin = 0;
+    mbc.mpEnd = 0;
+    mbc.mpCap = 0;
+    md0.mpBegin = 0;
+    md0.mpEnd = 0;
+    md0.mpCap = 0;
+    me4.mpBegin = 0;
+    me4.mpEnd = 0;
+    me4.mpCap = 0;
+    mf8.mpBegin = 0;
+    mf8.mpEnd = 0;
+    mf8.mpCap = 0;
+    _ReadWriteBarrier();
+    m110.mpBegin = 0;
+    m110.mpEnd = 0;
+    m110.mpCap = 0;
+    m124 = 0;
+    m128 = 0.0f;
+    m12c = 0.0f;
+    m130 = 0;
+    m134.mpBegin = 0;
+    m134.mpEnd = 0;
+    m134.mpCap = 0;
+    m148.mpBegin = 0;
+    m148.mpEnd = 0;
+    m148.mpCap = 0;
+    m15c.mpBegin = 0;
+    m15c.mpEnd = 0;
+    m15c.mpCap = 0;
+    m170.mpBegin = 0;
+    m170.mpEnd = 0;
+    m170.mpCap = 0;
+    m184 = invalid;
+    m188 = 0;
+    m18c = 0;
+    m190 = 0;
+    m194 = 0;
+    m198 = *reinterpret_cast<const uint32_t*>(g_16882ac);
+    m19c = *reinterpret_cast<const uint32_t*>(g_16882b0);
+    m1a0 = *reinterpret_cast<const uint32_t*>(g_16882b4);
+    m1a4 = 0;
+    m1a8 = 0;
+    m1ac = 0;
+    return this;
 }
 
 // @ 0x00b8e3f0
@@ -1702,61 +1692,307 @@ void cPropertyList::EraseAllRules()
     ((RuleVector*)v)->erase((Rule*)v->begin, (Rule*)v->end);
 }
 
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_014655a0[];
+struct C_00ff2e30_s00b8e860 { void FUN_00ff2e30(); };
 // @ 0x00b8e860
 void cPropertyList::Dtor()
 {
-    int* a = (int*)this;
-    mvtbl = (void*)0x014655a0;
-    // +0x170: vector of LayoutElem*
-    {
-        int n = (a[0x174 / 4] - a[0x170 / 4]) >> 2;
-        for (int i = 0; i < n; i++) {
-            int v = ((int*)a[0x170 / 4])[i];
-            if (v != 0) { ElemDtor(v); operator delete[]((void*)v); }
+    char* il2c_e2;
+    char* il2c_e1;
+    char* il2c_e0;
+    int t1004 = (int)this;
+    *(int*)t1004 = (int)g_014655a0;
+    int* lq1 = (int*)((char*)t1004 + 372);
+    int t1008 = 0;
+    int t1009 = (*lq1 - *(int*)((char*)t1004 + 368)) >> 2;
+    if (t1009 > 0) {
+        do {
+            int t1011 = *(int*)((char*)*(int*)((char*)t1004 + 368) + t1008*4);
+            if (t1011 != 0) {
+                ((void (__fastcall*)(int))NoOp)(t1011);
+                operator delete[]((void *)t1011);
+            }
+            t1008 = t1008 + 1;
+        } while (t1008 < t1009);
+    }
+    il2c_e0 = (char*)t1004 + 368;
+    int t1019 = *(int*)(il2c_e0 + 4);
+    int t1020 = *(int*)il2c_e0;
+    memcpy((void*)t1020, (const void*)t1019, (unsigned int)(*(int*)((char*)t1004 + 372) - t1019));
+    int t1028 = -((t1019 - t1020) >> 2);
+    int t1029 = t1028 + t1028;
+    *(int*)((char*)t1004 + 372) += (t1029 + t1029);
+    int* lq2 = (int*)((char*)t1004 + 352);
+    int t1033 = (*lq2 - *(int*)((char*)t1004 + 348)) >> 2;
+    int t1034 = 0;
+    if (t1033 > 0) {
+        do {
+            int t1036 = *(int*)((char*)*(int*)((char*)t1004 + 348) + t1034*4);
+            if (t1036 != 0) {
+                ((C_00ff2e30_s00b8e860*)t1036)->FUN_00ff2e30();
+                operator delete[]((void *)t1036);
+            }
+            t1034 = t1034 + 1;
+        } while (t1034 < t1033);
+    }
+    il2c_e1 = (char*)t1004 + 348;
+    int t1044 = *(int*)(il2c_e1 + 4);
+    int t1045 = *(int*)il2c_e1;
+    memcpy((void*)t1045, (const void*)t1044, (unsigned int)(*(int*)((char*)t1004 + 352) - t1044));
+    int t1053 = -((t1044 - t1045) >> 2);
+    int t1054 = t1053 + t1053;
+    *(int*)((char*)t1004 + 352) += (t1054 + t1054);
+    int* lq3 = (int*)((char*)t1004 + 232);
+    int t1058 = (*lq3 - *(int*)((char*)t1004 + 228)) >> 2;
+    int t1059 = 0;
+    if (t1058 > 0) {
+        do {
+            operator delete[]((void *)((unsigned int)*(int*)((char*)*(int*)((char*)t1004 + 228) + t1059*4)));
+            t1059 = t1059 + 1;
+        } while (t1059 < t1058);
+    }
+    il2c_e2 = (char*)t1004 + 228;
+    int t1065 = *(int*)(il2c_e2 + 4);
+    int t1066 = *(int*)il2c_e2;
+    memcpy((void*)t1066, (const void*)t1065, (unsigned int)(*(int*)((char*)t1004 + 232) - t1065));
+    int t1074 = -((t1065 - t1066) >> 2);
+    int t1075 = t1074 + t1074;
+    *(int*)((char*)t1004 + 232) += (t1075 + t1075);
+    int* lq4 = (int*)((char*)t1004 + 368);
+    int t1077 = *lq4;
+    if (t1077 != 0) {
+        if (*(int*)((char*)t1077 - 4) != 0) {
+            operator delete[]((void *)t1077);
         }
-        int end = a[0x174 / 4], beg = a[0x174 / 4];
-        memcpy((void*)beg, (void*)end, 0);
-        a[0x174 / 4] += ((end - beg) >> 2) * -4;
     }
-    // +0x15c: vector of RuleObj*
-    {
-        int n = (a[0x160 / 4] - a[0x15c / 4]) >> 2;
-        for (int i = 0; i < n; i++) {
-            int v = ((int*)a[0x15c / 4])[i];
-            if (v != 0) { ObjDtor(v); operator delete[]((void*)v); }
+    int t1081 = *(int*)((char*)t1004 + 348);
+    if (t1081 != 0) {
+        if (*(int*)((char*)t1081 - 4) != 0) {
+            operator delete[]((void *)t1081);
         }
-        int end = a[0x160 / 4], beg = a[0x160 / 4];
-        memcpy((void*)beg, (void*)end, 0);
-        a[0x160 / 4] += ((end - beg) >> 2) * -4;
     }
-    // +0xe4: vector of raw pointers
+    int t1085 = *(int*)((char*)t1004 + 328);
+    if (t1085 != 0) {
+        if (*(int*)((char*)t1085 - 4) != 0) {
+            operator delete[]((void *)t1085);
+        }
+    }
+    int t1089 = *(int*)((char*)t1004 + 308);
+    if (t1089 != 0) {
+        if (*(int*)((char*)t1089 - 4) != 0) {
+            operator delete[]((void *)t1089);
+        }
+    }
+    int t1093 = *(int*)((char*)t1004 + 272);
+    if (t1093 != 0) {
+        if (*(int*)((char*)t1093 - 4) != 0) {
+            operator delete[]((void *)t1093);
+        }
+    }
+    int t1097 = *(int*)((char*)t1004 + 248);
+    if (t1097 != 0) {
+        if (*(int*)((char*)t1097 - 4) != 0) {
+            operator delete[]((void *)t1097);
+        }
+    }
+    int t1101 = *(int*)((char*)t1004 + 228);
+    if (t1101 != 0) {
+        if (*(int*)((char*)t1101 - 4) != 0) {
+            operator delete[]((void *)t1101);
+        }
+    }
+    int t1105 = *(int*)((char*)t1004 + 208);
+    if (t1105 != 0) {
+        if (*(int*)((char*)t1105 - 4) != 0) {
+            operator delete[]((void *)t1105);
+        }
+    }
+    int t1109 = *(int*)((char*)t1004 + 188);
+    if (t1109 != 0) {
+        if (*(int*)((char*)t1109 - 4) != 0) {
+            operator delete[]((void *)t1109);
+        }
+    }
+    int t1113 = *(int*)((char*)t1004 + 24);
+    if (((*(int*)((char*)t1004 + 32) - t1113) & (-2)) > 2) {
+        if (t1113 != 0) {
+            operator delete[]((void *)t1113);
+        }
+    }
+    *(int*)t1004 = (int)g_013eb938;
+}
+
+#include <new>
+// What the planet record's reader below creates and fills: the civilizations, tribes, plant cargo rules and
+// commodity nodes of a planet.
+extern const wchar_t* gpDefaultTribeName;                            // 0x0151ac94
+namespace port_00b8eaa0 {
+struct NamedAllocation {
+    static __forceinline void* operator new(size_t size, const char* name, int flags, int debugFlags, const char* file, int line)
     {
-        int n = (a[0xe8 / 4] - a[0xe4 / 4]) >> 2;
-        for (int i = 0; i < n; i++)
-            operator delete[]((void*)((int*)a[0xe4 / 4])[i]);
-        int end = a[0xe8 / 4], beg = a[0xe8 / 4];
-        memcpy((void*)beg, (void*)end, 0);
-        a[0xe8 / 4] += ((end - beg) >> 2) * -4;
+        return ::operator new[](size, name, flags, debugFlags, file, line);
     }
-#define FREE_OWNED(off) { int v = a[(off) / 4]; \
-        if (v != 0 && *(int*)(v - 4) != 0) operator delete[]((void*)v); }
-    FREE_OWNED(0x170) FREE_OWNED(0x15c) FREE_OWNED(0x148) FREE_OWNED(0x134)
-    FREE_OWNED(0x110) FREE_OWNED(0xf8)  FREE_OWNED(0xe4)  FREE_OWNED(0xd0)
-    FREE_OWNED(0xbc)
-#undef FREE_OWNED
+};
+struct PlanetCiv {
+    uint32_t mData[0x50 / 4];
+    static __forceinline PlanetCiv* Create()
     {
-        int b = a[0x18 / 4], e = a[0x20 / 4];
-        if ((int)((e - b) & 0xfffffffe) > 2 && b != 0)
-            operator delete[]((void*)b);
+        void* const memory = operator new[](sizeof(PlanetCiv), "Simulator/cCivData", 0, 0, 0, 0);
+        return memory ? (PlanetCiv*)FUN_00ff3440((CitySummary*)memory) : 0;
     }
-    mvtbl = (void*)0x013eb938;   // GmeEditorResBase vtable
+    __forceinline void Read(SP::cIObjectDatabaseIStream* stream)
+    {
+        ((void (__thiscall*)(void*, void*))&FUN_00ff2e80)(this, stream);
+    }
+};
+struct TribeData {
+    uint32_t mData[0x18 / 4];
+    static __forceinline TribeData* Create()
+    {
+        void* const memory = operator new[](sizeof(TribeData), "Simulator/cTribeData", 0, 0, 0, 0);
+        return (TribeData*)(memory ? new (memory) SP::cTribeData_s00fe_ff80 : 0);
+    }
+    __forceinline void Read(SP::cIObjectDatabaseIStream* stream) { ((GO_00ff0590*)this)->Serialize_00ff0590(stream); }
+};
+struct CommodityNodeData : NamedAllocation {
+    uint32_t mNodeID;                    // +0x00
+    uint32_t mCommodityID;               // +0x04
+    CommodityNodeData() : mNodeID(0xffffffff), mCommodityID(0xffffffff) {}
+    __forceinline void Read(SP::cIObjectDatabaseIStream* stream) { ((GO_00bfe2d0*)this)->Serialize_00bfe2d0(stream); }
+};
+struct RuleData {
+    uint32_t mID;                        // +0x00
+    float    mX, mY, mZ;                 // +0x04
+    uint16_t mFlags;                     // +0x10
+    uint8_t  mKind;                      // +0x12
+    float    mScale;                     // +0x14
+    uint32_t mCount;                     // +0x18
+    uint32_t mType, mGroup, mInstance;   // +0x1c
+    bool     mbEnabled;                  // +0x28
+    RuleData() : mType(0), mGroup(0), mInstance(0), mbEnabled(true) { mCount = 0; }
+    RuleData(const RuleData& x)
+        : mID(x.mID), mX(x.mX), mY(x.mY), mZ(x.mZ), mFlags(x.mFlags), mKind(x.mKind), mScale(x.mScale),
+          mCount(x.mCount), mType(x.mType), mGroup(x.mGroup), mInstance(x.mInstance), mbEnabled(x.mbEnabled) {}
+    __forceinline void Read(SP::cIObjectDatabaseIStream* stream) { ((GO_00bc3230*)this)->Serialize_00bc3230(stream); }
+};
+template <typename T>
+struct Vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    __forceinline void InsertSlow(T* position, const T& value);
+    __forceinline T* EraseRange(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { EraseRange(mpBegin, mpEnd); }
+    __forceinline void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) T(value);
+        else
+            InsertSlow(mpEnd, value);
+    }
+};
+template <typename T>
+__forceinline void Vector<T>::InsertSlow(T* position, const T& value) { ((SPVec4<Boid_s00dd_be40*>*)this)->DoInsertKey4((Boid_s00dd_be40**)position, (Boid_s00dd_be40* const&)value); }
+template <>
+__forceinline void Vector<RuleData>::InsertSlow(RuleData* position, const RuleData& value) { ((VO*)this)->FUN_00acb810((unsigned char*)position, (unsigned char*)&value); }
+template <>
+__forceinline void Vector<RuleData>::clear() { ((RuleVector*)this)->erase((Rule*)mpBegin, (Rule*)mpEnd); }
+
+struct NameString {                      // an eastl wstring that GetName constructs
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    __forceinline NameString() {}
+    __forceinline ~NameString()
+    {
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct PlanetRecord {
+    uint32_t   mData00[6];
+    eastl::basic_string<wchar_t, eastl::allocator> mName;   // +0x18
+    int32_t    mData28;
+    uint32_t   mFlags;                   // +0x2c
+    uint32_t   mData30[(0xe4 - 0x30) / 4];
+    Vector<CommodityNodeData*> mCommodityNodes;             // +0xe4
+    uint32_t   mDataF0[(0x134 - 0xf0) / 4];
+    Vector<RuleData> mRules;             // +0x134
+    uint32_t   mData140[(0x15c - 0x140) / 4];
+    Vector<PlanetCiv*> mCivs;              // +0x15c
+    uint32_t   mData168[2];
+    Vector<TribeData*> mTribes;          // +0x170
+    __forceinline void SetName(const eastl::basic_string<wchar_t, eastl::allocator>& name)
+    {
+        const wchar_t* const last = name.mpEnd;
+        const wchar_t* const first = name.mpBegin;
+        if (first != last && !(mFlags & 1) && &name != &mName)
+            mName.assign(first, last);
+    }
+};
+__forceinline void ReadCount(SP::cIObjectDatabaseIStream* stream, int32_t& count)
+{
+    EA::IO::IStream* const input = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(input, &count, 1, 0);
+}
 }
 
 // @ 0x00b8eaa0
-static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s)
+bool cPropertyList::Serialize(void* pStream)
 {
-    EA::ResourceMan::Record* ser = s->GetRecord();
-    return ser->GetStream();
+    using namespace port_00b8eaa0;
+    PlanetRecord* const planet = (PlanetRecord*)this;
+    SP::cIObjectDatabaseIStream* const stream = (SP::cIObjectDatabaseIStream*)pStream;
+    int32_t count;
+
+    ReadCount(stream, count);
+    planet->mCivs.clear();
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        PlanetCiv* civ = PlanetCiv::Create();
+        civ->Read(stream);
+        planet->mCivs.push_back(civ);
+    }
+
+    ReadCount(stream, count);
+    planet->mTribes.clear();
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        TribeData* tribe = TribeData::Create();
+        tribe->Read(stream);
+        planet->mTribes.push_back(tribe);
+    }
+
+    ReadCount(stream, count);
+    planet->mRules.clear();
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        RuleData rule;
+        rule.Read(stream);
+        planet->mRules.push_back(rule);
+    }
+
+    ReadCount(stream, count);
+    planet->mCommodityNodes.clear();
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        CommodityNodeData* node = new ("Simulator/cCommodityNodeData", 0, 0, 0, 0) CommodityNodeData;
+        node->Read(stream);
+        planet->mCommodityNodes.push_back(node);
+    }
+
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&g_PlanetAttrs,
+                                      SP::cVarListSerializer::kSignature);
+    const bool result = serializer.Serialize(*stream);
+    if (wcscmp(planet->mName.mpBegin, gpDefaultTribeName) == 0) {
+        // a planet that never got a name: generate one
+        NameString name;
+        planet->SetName(*(const eastl::basic_string<wchar_t, eastl::allocator>*)NameGenerator()->GetName(&name, 0x7e1310a));
+    }
+    return result;
 }
 
 // @ 0x00b8ef40
@@ -1778,7 +2014,7 @@ struct String {
 }
 
 namespace port_00b8f030 {
-struct Transform_s00b8_f030 { int mnData[26]; };
+struct Block104_s00b8_f030 { int mnData[26]; };   // 104 bytes of unknown content (cSPTransform is only 56)
 }
 
 namespace port_00b8f030 {
@@ -1821,7 +2057,7 @@ struct PropertyList {
     String mName;
     int mnData28;
     int mnData2c;
-    Transform_s00b8_f030 mTransform;
+    Block104_s00b8_f030 mBlock;
     bool mbData98;
     int mnData9c;
     int mnDataA0;
@@ -1864,7 +2100,7 @@ void PropertyList::AssignCopy(const PropertyList& x)
     mName = x.mName;
     mnData28 = x.mnData28;
     mnData2c = x.mnData2c;
-    mTransform = x.mTransform;
+    mBlock = x.mBlock;
     mbData98 = x.mbData98;
     mnData9c = x.mnData9c;
     mnDataA0 = x.mnDataA0;
@@ -1898,95 +2134,148 @@ void PropertyList::AssignCopy(const PropertyList& x)
 }
 }
 
+#include "SP/LoadSaveHelp.h"
+#include "EA/IO/PositionType.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
+#include "SP/cObjectDatabase.h"
+class memorystream { public: memorystream* Init(char* pData, unsigned int nSize); };   // 0x0093ba40, UTFSpore_Win32/EAStreamfixedmemory.cpp
+struct SourceDatabase_0069fa60;
+struct IAlloc;
+struct DatabasePackedFile {  // the name UTFSpore_Win32/DatabasePackedFile.cpp defines the constructor by
+    DatabasePackedFile(const wchar_t* path, IAlloc* alloc);  // 0x008d9f80
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line);
+    }
+    char mData[0x388];
+};
+struct ObjectDatabase_0069fa60 {  // defined in SPEngine/SPObjectDatabase.cpp
+    ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database);  // 0x0069fa60
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line);
+    }
+    char mData[0x24];
+};
+struct Binder_00693900 { virtual ~Binder_00693900(); };  // defined in SPEngine/SPLoadSaveHelp.cpp
+// A record of the database, open for reading while this object lives (SP::cPrivateObjectDatabaseIStream).
+struct RecordReader_00b8f230 {
+    void* mpVtable;                          // +0x00
+    void* mpDatabase;                        // +0x04
+    SP::cIObjectDatabaseIStream* mpIStream;  // +0x08
+    __forceinline RecordReader_00b8f230(SP::cObjectDatabase* database, unsigned int instance, unsigned int type, unsigned int group)
+    { ((C3ObjA*)this)->C3ObjA::C3ObjA((IC3Target*)database, (void*)instance, (void*)type, (void*)group); }
+    __forceinline ~RecordReader_00b8f230() { ((Binder_00693900*)this)->Binder_00693900::~Binder_00693900(); }
+    __forceinline void IsOpen() { ((C3_s0069_2ea0*)this)->FUN_00692ea0(); }
+    void SetGameSerializationVersion(unsigned int version);  // 0x00692ec0
+};
+
 // @ 0x00b8f230
-char __cdecl FUN_00b8f230(EA::ResourceMan::Record* param, void* a, void* b, void* c)
+bool __stdcall FUN_00b8f230(EA::ResourceMan::Record* record, cPropertyList** out, void*, void*)
 {
-  (void)a; (void)b; (void)c;
-  void* buf = operator new[](50000, "Simulator", 0, 0, 0, 0);
-  EA::IO::IStream* io = param->GetStream();
-  int32_t readv = 0;
-  EA::IO::ReadInt32(io, &readv, 1, 0);
-  int len = (int)((int (*)(void*))VFn(io, 0x1c))(io);
-  ((void (*)(void*, int))VFn(io, 0x30))(io, len);
+    void* const buffer = operator new[](50000, "Simulator", 0, 0, 0, 0);
+    EA::IO::IStream* const stream = record->GetStream();
+    int32_t version;
+    EA::IO::ReadInt32(stream, &version, 1, 0);
+    stream->Read(buffer, stream->GetSize());
 
-  int zu = 0;
-  void* mem = EA::Allocator::ZoneObject::operator new(0x18, "App/memorystream", 0, 0, 0, 0);
-  if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
+    memorystream* const storage = (memorystream*)operator new[](0x18, "App/memorystream", 0, 0, 0, 0);
+    EA::IO::IStream* const memory = storage ? (EA::IO::IStream*)storage->Init(0, 0) : 0;
+    if (memory)
+        memory->AddRef();
+    ((EA::IO::FixedMemoryStream*)memory)->SetData(buffer, stream->GetSize());
+    memory->SetPosition(0, EA::IO::kPositionTypeBegin);
 
-  int l2 = (int)((int (*)(void*))VFn(param, 0x1c))(param);
-  ((EA::IO::FixedMemoryStream*)mem)->SetData(buf, l2);
-  ((void (*)(void*, int))VFn(mem, 0x28))(mem, 0);
-  zu = 0;
-
-  void* dpf = EA::Allocator::ZoneObject::operator new(0x388, "Simulator", 0, 0, 0, 0);
-  if (dpf) { dpf = (void*)((void* (*)(void*, int, int))0x008d9f80)(dpf, 0, 0); }
-
-  void* odb = EA::Allocator::ZoneObject::operator new(0x24, "Simulator", 0, 0, 0, 0);
-  if (odb) { odb = (void*)((void* (*)(void*, void*))0x0069fa60)(odb, dpf); }
-
-  ((void (*)(void*, void*, int))VFn(dpf, 0x50))(dpf, mem, 0);
-  ((void (*)(void*, int, int))VFn(odb, 0x3c))(odb, 1, 0);
-  ((void (*)(void*, int))VFn(odb, 0x20))(odb, zu);
-  FUN_00693cd0(odb, 1, 1, 1);
-  ((C3_s0069_2ea0*)odb)->FUN_00692ea0();
-  FUN_00692ec0(0);
-
-  void* res = EA::Allocator::ZoneObject::operator new(0x1b0, "Simulator", 0, 0, 0, 0);
-  if (res) ((cPropertyList*)res)->Ctor();
-  *(void**)b = res;                         // *unaff_EBP = res
-  ((void (*)(void*))VFn(res, 0))(res);
-  FUN_00b8eaa0(0);
-  FUN_00693900();
-  ((void (*)(void*))VFn(odb, 0x1c))(odb);
-  ((void (*)(void*))VFn(odb, 0x08))(odb);
-  operator delete[](0);
-  ((void (*)(void*))VFn(odb, 0x04))(odb);
-  ((void (*)(void*))VFn(dpf, 0x04))(dpf);
-  ((void (*)(void*))VFn(mem, 0x08))(mem);
-  return 1;
+    EA::ResourceMan::DatabasePackedFile* const file = (EA::ResourceMan::DatabasePackedFile*)new ("Simulator", 0, 0, 0, 0) ::DatabasePackedFile(0, 0);
+    if (file)
+        file->AddRef();
+    SP::cObjectDatabase* const database = (SP::cObjectDatabase*)new ("Simulator", 0, 0, 0, 0) ObjectDatabase_0069fa60((SourceDatabase_0069fa60*)file);
+    if (database)
+        database->AddRef();
+    database->Init();
+    file->SetStream(memory);
+    database->Open(true, false);
+    database->LoadClassObjects(version);
+    {
+        RecordReader_00b8f230 reader(database, 1, 1, 1);
+        reader.IsOpen();
+        reader.SetGameSerializationVersion(version);
+        cPropertyList* const block = (cPropertyList*)operator new[](0x1b0, "Simulator", 0, 0, 0, 0);
+        cPropertyList* const planet = block ? block->Ctor() : 0;
+        *out = planet;
+        ((RCObj*)planet)->AddRef();
+        planet->Serialize(reader.mpIStream);
+    }
+    database->Close();
+    database->Shutdown();
+    operator delete[](buffer);
+    database->Release();
+    file->Release();
+    memory->Release();
+    return true;
 }
 
-// @ 0x00b8f470
-char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c)
+__forceinline void WriteCount_s00b8f470(void* stream, int value, int count, int endian)
 {
-  (void)a; (void)b; (void)c;
-  void* buf = operator new[](50000, "Simulator", 0, 0, 0, 0);
-  char* stream = (char*)param;
-  int* io = (int*)VFn(stream, 0x18);
-  (void)io;
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)&value, count, endian);
+}
+extern "C" char g_01465758[];
+extern "C" char g_013f09b4[];
+extern "C" int g_0145f8dc;
+// The serializer the planet block is written to.
+struct PlanetSink_s00b8f470 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* GetStream(); };
+struct IWriter_s00b8f470 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void Write(int data, int size); };
+struct ICastable_s00b8f470 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* Cast(int typeID); };
+struct MemoryData_s00b8f470 { void* mpVtable; char* mpData; };
 
-  void* mem = EA::Allocator::ZoneObject::operator new(0x18, "App/memorystream", 0, 0, 0, 0);
-  if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
+// @ 0x00b8f470
+extern "C" bool __stdcall FUN_00b8f470(int object, PlanetSink_s00b8f470* serializer, int arg3, int arg4)
+{
+    PlanetData_s00b8db70* planetData;
+    void* const buffer = operator new[](50000, g_013f09b4, 0, 0, (const char*)0, 0);
+    memorystream* const storage = (memorystream*)operator new[](0x18, g_01465758, 0, 0, (const char*)0, 0);
+    EA::IO::IStream* const memory = storage ? (EA::IO::IStream*)storage->Init(0, 0) : 0;
+    if (memory)
+        memory->AddRef();
+    ((EA::IO::FixedMemoryStream*)memory)->SetData(buffer, 50000);
+    memory->SetSize(0);
+    memory->SetPosition(0, EA::IO::kPositionTypeBegin);
 
-  ((EA::IO::FixedMemoryStream*)mem)->SetData(buf, 50000);
-  ((void (*)(int))VFn(mem, 0x20))(0);
-  ((void (*)(int, int))VFn(mem, 0x28))(0, 0);
-
-  void* dpf = EA::Allocator::ZoneObject::operator new(0x388, "Simulator", 0, 0, 0, 0);
-  if (dpf) { dpf = (void*)((void* (*)(void*, int, int))0x008d9f80)(dpf, 0, 0); }
-
-  void* odb = EA::Allocator::ZoneObject::operator new(0x24, "Simulator", 0, 0, 0, 0);
-  if (odb) { odb = (void*)((void* (*)(void*, void*))0x0069fa60)(odb, dpf); }
-
-  ((void (*)(void*, int))VFn(odb, 0x3c))(odb, 1);
-  FUN_00693d60(odb, 1, 1, 1);
-  ((C3_s0069_2ea0*)odb)->FUN_00692ea0();
-  ((void (*)(void*))VFn(odb, 0x2c))(odb);
-  ((void (*)(void*))VFn(odb, 0x1c))(odb);
-  ((void (*)(void*))VFn(odb, 0x08))(odb);
-  FUN_00b8db70(0);
-
-  void* p1 = VFn(mem, 0x18);
-  (void)p1;
-  int iVar2 = (int)VFn(mem, 0x1c);
-  EA::IO::WriteUint32((EA::IO::IStream*)io, 0, 1, 0);
-  void* w = VFn(io, 0x18);
-  ((void (*)(int, int))VFn(w, 0x38))(iVar2, 0);
-  operator delete[](0);
-  ((void (*)(void*))VFn(odb, 0x04))(odb);
-  ((void (*)(void*))VFn(dpf, 0x04))(dpf);
-  ((void (*)(void*))VFn(mem, 0x08))(mem);
-  return 1;
+    EA::ResourceMan::DatabasePackedFile* const file = (EA::ResourceMan::DatabasePackedFile*)new (g_013f09b4, 0, 0, (const char*)0, 0) ::DatabasePackedFile(0, 0);
+    if (file)
+        file->AddRef();
+    SP::cObjectDatabase* const database = (SP::cObjectDatabase*)new (g_013f09b4, 0, 0, (const char*)0, 0) ObjectDatabase_0069fa60((SourceDatabase_0069fa60*)file);
+    if (database)
+        database->AddRef();
+    database->Init();
+    file->SetStream(memory);
+    database->Open(false, true);
+    {
+        struct { int m[3]; } writer;                 // a C3ObjB, destroyed as a Binder_00693900
+        ((C3ObjB*)&writer)->C3ObjB::C3ObjB((IC3Target*)database, (void*)1, (void*)1, (void*)1);
+        ((C3_s0069_2ea0*)&writer)->FUN_00692ea0();
+        ICastable_s00b8f470* castable = (ICastable_s00b8f470*)object;
+        if (castable != 0)
+            planetData = (PlanetData_s00b8db70*)castable->Cast(65287393);
+        else
+            planetData = 0;
+        planetData->Write((SP::cIObjectDatabaseOStream*)writer.m[2]);
+        ((Binder_00693900*)&writer)->Binder_00693900::~Binder_00693900();
+    }
+    database->SaveClassObjects();
+    database->Close();
+    database->Shutdown();
+    char* data = ((MemoryData_s00b8f470*)memory)->mpData;
+    int size = memory->GetSize();
+    *&object = (int)(int*)g_0145f8dc;
+    void* out = serializer->GetStream();
+    WriteCount_s00b8f470(out, object, 1, 0);
+    ((IWriter_s00b8f470*)serializer->GetStream())->Write((int)data, size);
+    operator delete[](buffer);
+    database->Release();
+    file->Release();
+    memory->Release();
+    return true;
 }
 
 // @ 0x00b8f690
@@ -2062,33 +2351,49 @@ int S::FUN_00b8f860()
   return 0x6d60a1cc;
 }
 
+struct il2c_sc3_s00b8f9b0 { int m0; int m1; int m2; };
+extern "C" unsigned char g_0156bd14[];
+extern "C" unsigned char g_0156bd18[];
+extern "C" unsigned char g_0156bd1c[];
+extern "C" unsigned char g_0156bd20[];
+extern "C" unsigned char g_0156bd24[];
+extern "C" unsigned char g_0156bd28[];
+extern "C" unsigned char g_0156bd2c[];
+extern "C" unsigned char g_0156bd30[];
+extern "C" unsigned char g_0156bd34[];
 // @ 0x00b8f9b0
 void S::FUN_00b8f9b0(int* out)
 {
-  cPlantCargoInfo* self = this;
-  const SP::cSpeciesProfile* p = self->mpProfile;
-  out[0] = 0;
-  out[1] = 0;
-  out[2] = 0;
-  if (p != 0) {
-    // SP::cSpeciesProfile declares a bool at +0x57c, but retail reads 4 bytes; offset stays until the header type is corrected to 4 bytes (maintainer).
-    int v = *(int*)((char*)p + 0x57c);
-    if (v == (int)0xb8669ec9) {
-      out[0] = *(int*)0x0156bd20;
-      out[1] = *(int*)0x0156bd24;
-      out[2] = *(int*)0x0156bd28;
-      return;
+    char* __restrict rp_self = (char*)this;
+    char* __restrict rp_a4 = (char*)out;
+    int t1002 = *(int*)(rp_self + 160);
+    *(int*)rp_a4 = 0;
+    *(int*)(rp_a4 + 4) = 0;
+    *(int*)(rp_a4 + 8) = 0;
+    int il2c_f1 = 0;
+    int il2c_f2 = 0;
+    if (t1002 != 0) {
+        int t1004 = *(int*)((char*)t1002 + 1404);
+        if (t1004 == (-1201234231)) {
+            il2c_f2 = 1;
+        }
+        if (il2c_f2 == 0) {
+            if (t1004 != (-1126744439)) {
+                if (t1004 == 924090689) {
+                    il2c_f1 = 1;
+                }
+            }
+        }
     }
-    if (v != (int)0xbcd73e89 && v == 0x37148141) {
-      out[0] = *(int*)0x0156bd14;
-      out[1] = *(int*)0x0156bd18;
-      out[2] = *(int*)0x0156bd1c;
-      return;
+    if (il2c_f2 == 0) {
+        if (il2c_f1 == 0) {
+            *(il2c_sc3_s00b8f9b0*)rp_a4 = *(il2c_sc3_s00b8f9b0*)g_0156bd2c;
+            return;
+        }
+        *(il2c_sc3_s00b8f9b0*)rp_a4 = *(il2c_sc3_s00b8f9b0*)g_0156bd14;
+        return;
     }
-  }
-  out[0] = *(int*)0x0156bd2c;
-  out[1] = *(int*)0x0156bd30;
-  out[2] = *(int*)0x0156bd34;
+    *(il2c_sc3_s00b8f9b0*)rp_a4 = *(il2c_sc3_s00b8f9b0*)g_0156bd20;
 }
 
 // @ 0x00b8fa40

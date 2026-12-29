@@ -34,19 +34,19 @@ extern float       gCellBgBox[6];   // 0x016b3ca0
 
 struct cObjectPool;
 struct cCellGame;
-struct cCellGfx;
+struct CellUIView;
 struct cCell;
 struct cAttachment;
 struct cHandleRef;
 struct cAdvectMap;
 
 extern cCellGame* gspCellGame;      // 0x016b3c04
-extern cCellGfx*  gspCellGfx;       // 0x016b3c0c
+extern CellUIView* gCellUI;         // 0x016b3c0c  SP::cCellUI*
 extern int        gCell516c;        // 0x016b3c10  pool-0x54 handle used by the spawn path
 
 // ---- engine helpers referenced by this TU ------------------------------------------------
 namespace SP {
-void  __cdecl sCellSetPosition(cCell* cell, const Vector3* pos);             // 0x00e5e590
+__declspec(noalias) void  __cdecl sCellSetPosition(cCell* cell, const Vector3* pos);             // 0x00e5e590
 void  __cdecl sCellSetOrientation(cCell* cell, const Quaternion* orient);    // 0x00e5e850
 float __cdecl sGetBoxSizeMultiplier2(int level, unsigned flags);             // 0x00e51ff0
 void  __cdecl sCellGetFacing(float* out, const cCell* cell);                 // 0x00e5eb20 (own TU)
@@ -116,7 +116,7 @@ struct cCellGame {
   char        mFlag51db;          // +0x51db
 };
 
-struct cCellGfx {
+struct CellUIView {   // the SP::cCellUI members used here
   char  mReserved00[0x80];
   float mField80;                 // +0x80
   char  mReserved84[0xe0 - 0x84];
@@ -211,470 +211,50 @@ struct cCellSpawnParams {
   float mField1c;                 // +0x1c
 };
 
-struct cBlock {
-  int mFlags;                     // +0x00
-  int mIdx;                       // +0x04
-  int mRow;                       // +0x08
-  int mCol;                       // +0x0c
-};
-
-struct cBlockRef {
-  int mFlags;                     // +0x00
-  int mIdx;                       // +0x04
-  int mX;                         // +0x08
-  int mY;                         // +0x0c
-  int mPad10;                     // +0x10
-};
-
-struct cBounds {
-  Vector3 mMin, mMax;
-};
-
-static __forceinline int FloorF(float v) {
-  int i;
-  __asm { movss xmm0, v
-          cvtss2si eax, xmm0
-          mov i, eax }
-  if (v < (float)i) i = i - 1;
-  return i;
-}
-
-static __forceinline int CeilF(float v) {
-  int i;
-  __asm { movss xmm0, v
-          cvtss2si eax, xmm0
-          mov i, eax }
-  if ((float)i < v) i = i + 1;
-  return i;
-}
-
-// 0x00e58ef0 (not matched; its row belongs to s00e58730). Retail has it in this translation
-// unit, and sRecalcAdvectMap needs its body in view: c2 then knows the four out pointers are not
-// kept, and orders the loads and stores around them as retail does.
-__declspec(noinline) int __cdecl FUN_00e58ef0(int* level, float* a, float* b, float* c) {
-  int result = 0;
-  cHandleRef ref;
-  const cAdvectTable* table = FUN_00e4cc40(gspCellGame->mField4114, &ref);
-  const int stage = gspCellGame->mpLevelInfo->mStage;
-  const int* pStage;
-  if (stage == 1000) {
-    pStage = &gKLevelTable[147];
-  } else {
-    int n = 0;
-    if (stage >= 0) {
-      const int* p = gKLevelTable + 8;
-      do {
-        p += 7;
-        ++n;
-      } while (stage >= *p);
-    }
-    pStage = &gKLevelTable[n * 7];
-  }
-  const int key = *pStage;
-  for (int i = 0; i < table->mCount; ++i) {
-    const cAdvectEntry& e = table->mpEntries[i];
-    if (e.mStage == key) {
-      *level = e.mAdvectLevel;
-      *a = e.mField08;
-      *b = e.mField0c;
-      *c = e.mField10;
-      return e.mResult;
-    }
-    if (e.mStage == -1) {
-      *level = e.mAdvectLevel;
-      *a = e.mField08;
-      *b = e.mField0c;
-      *c = e.mField10;
-      result = e.mResult;
-    }
-  }
-  return result;
-}
-
 namespace SP {
 
-// @ 0x00e5ec10
-static bool sCellBeginSpawn(int handle) {
-  cObjectPool& cells = gspCellGame->mCells;
-  cCell* cell = (cCell*)cells.GetSafe(handle);
-  if (!cell)
-    return false;
-  gspCellGame->mFlag51db = 1;
-  cell->mFlag178 = 1;
-  cell->mFlag17c = 1;
-  cell->mFlag17b = 1;
-  cell->mMode = 0x2b;
-  cell->mFlag1ac = 0;
-  sCellSetPosition(cell, &gKSpawnPos);
-  return true;
-}
+// A Vector3 with the inline operators of the module's math library.
+struct PullVector : Vector3 {
+  PullVector() {}
+  PullVector(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+  PullVector(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+  PullVector(const PullVector& v) { x = v.x; y = v.y; z = v.z; }
+};
+static inline PullVector operator-(const PullVector& a, const PullVector& b) { return PullVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline PullVector operator+(const PullVector& a, const PullVector& b) { return PullVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline PullVector operator*(const PullVector& a, float f) { return PullVector(a.x * f, a.y * f, a.z * f); }
+static inline float Length(const PullVector& v) { float s = v.x * v.x; s += v.z * v.z; s += v.y * v.y; return (float)sqrt(s); }
+static inline PullVector Normalized(PullVector v) { PullVector out; normalized_safe(&out, &v); return out; }
 
-// @ 0x00e5ec70
-static bool sCellSpawn44(int handle, float dist) {
-  cObjectPool& cells = gspCellGame->mCells;
-  cCell* cell = (cCell*)cells.GetSafe(handle);
-  if (!cell)
-    return false;
-  int n;
-  {
-    cHandleRef ref;
-    n = FUN_00e4ce40(&ref)->tutorialMethod;
-  }
-  if (n == 0) {
-    cObjectPool& pool54 = gspCellGame->mPool54;
-    void* found = pool54.GetSafe(gCell516c);
-    if (gKOneSpawn > dist && found == 0)
-      FUN_00e56870();
-  }
-  cell->mFlag178 = 1;
-  cell->mFlag17c = 1;
-  cell->mFlag17b = 1;
-  cell->mMode = 0x2c;
-  cell->mFlag1ac = 0;
-  sCellSetPosition(cell, &gKSpawnPos);
-  return true;
-}
-
-// @ 0x00e5ed20
-void __cdecl sCellSetOrientationHandle(int handle, const Quaternion* orient) {
-  cObjectPool& cells = gspCellGame->mCells;
-  cCell* cell = (cCell*)cells.GetSafe(handle);
-  if (cell)
-    sCellSetOrientation(cell, orient);
-}
-
-// @ 0x00e5ed50
-bool __cdecl sCellOrientToward(int handle, const float* from, const Quaternion* orient,
-                               float num, float den) {
-  cObjectPool& cells = gspCellGame->mCells;
-  cCell* cell = (cCell*)cells.GetSafe(handle);
-  if (!cell)
-    return false;
-  cell->mFlag178 = 1;
-  switch (cell->mMode) {
-  case 0x28:
-    if (cell->mHandle != gspCellGame->mPlayerCell)
-      break;
-  case 0x00:
-  case 0x12:
-  case 0x13:
-  case 0x14:
-  case 0x15:
-  case 0x16:
-  case 0x30:
-    cell->mMode = 0x2f;
-  }
-  Vector3 axis;
-  axis.x = -gKAxisX;
-  axis.y = -gKAxisY;
-  axis.z = -gKAxisZ;
-  const Vector3 dir = axis * *orient;
-  const float u = gKOne - num / den;
-  const float nz = from[2] + (-dir.z - from[2]) * u;
-  const float ny = from[1] + (-dir.y - from[1]) * u;
-  const float nx = from[0] + (-dir.x - from[0]) * u;
-  const float s = (float)(1.0 / sqrt((double)(ny * ny + nz * nz + nx * nx)));
-  Vector3 facing;
-  facing.x = -(nx * s);
-  facing.y = -(ny * s);
-  facing.z = -(nz * s);
-  Quaternion quat;
-  QuaternionFromFacingAndUp(&quat, &facing, &gKUp);
-  sCellSetOrientation(cell, &quat);
-  return true;
-}
-
-// @ 0x00e5ef40
-float __cdecl sCellRayAngle(cCell* cell) {
-  float dir[3];
-  sCellGetFacing(dir, cell);
-  Vector3 axis;
-  axis.x = -gKAxisX;
-  axis.y = -gKAxisY;
-  axis.z = -gKAxisZ;
-  Vector3 tmp;
-  Vector3* rot = FUN_0059aed0(&tmp, &axis, &cell->mQuat);
-  axis.x = rot->x;
-  axis.y = rot->y;
-  axis.z = rot->z;
-  float d = RaySphereIntersect(dir, &axis, &gKUp);
-  if (d >= gKPi)
-    d -= gKTwoPi;
-  return d;
-}
+static __forceinline cObjectPool& CellPool() { return gspCellGame->mCells; }
+static __forceinline cCell* GetCell(int handle) { return (cCell*)CellPool().GetSafe(handle); }
 
 // @ 0x00e5f010
-void __cdecl sCellPullToward(int handleA, int handleB, float dist, char skipDistCheck) {
-  cObjectPool& cells = gspCellGame->mCells;
-  cCell* a = (cCell*)cells.GetSafe(handleA);
-  cCell* b = (cCell*)cells.GetSafe(handleB);
-  if (!b || !a)
-    return;
-  Vector3 delta;
-  delta.x = a->mPosition.x - b->mPosition.x;
-  delta.y = a->mPosition.y - b->mPosition.y;
-  delta.z = a->mPosition.z - b->mPosition.z;
-  if (skipDistCheck == 0 &&
-      dist < (float)sqrt((double)(delta.z * delta.z + delta.x * delta.x + delta.y * delta.y))) {
-    Vector3 dir;
-    normalized_safe(&dir, &delta);
-    Vector3 pos;
-    pos.x = b->mPosition.x + dir.x * dist;
-    pos.y = b->mPosition.y + dir.y * dist;
-    pos.z = b->mPosition.z + dir.z * dist;
-    sCellSetPosition(a, &pos);
-  }
-}
-
-// @ 0x00e5f160
-bool __cdecl sCellSetTargetAndCamera(int handleA, int handleB, cCellSpawnParams* params,
-                                     float speed) {
-  cCell* a;
-  {
-    cObjectPool& cells = gspCellGame->mCells;
-    a = (cCell*)cells.GetSafe(handleA);
-  }
-  if (!a) {
-    if (params->mField1c > gKEight)
-      params->mField1c = gKEight;
-  }
-  cCell* b;
-  {
-    cObjectPool& cells = gspCellGame->mCells;
-    b = (cCell*)cells.GetSafe(handleB);
-  }
-  cCell* cam = (cCell*)gspCellGame->mCells.GetSafe(gspCellGame->mCell516c);
-  if (cam) {
-    gspCellGfx->mFieldE0 = gspCellGame->mCell516c;
-    gspCellGfx->mFieldF4 = gKFive;
-    gspCellGfx->mField80 = gKTen;
-    if (b) {
-      const float dx = b->mPosition.x - cam->mPosition.x;
-      const float dy = b->mPosition.y - cam->mPosition.y;
-      const float dz = b->mPosition.z - cam->mPosition.z;
-      const float s =
-          (float)(1.0 / sqrt((double)(dz * dz + dy * dy + dx * dx + gKEpsilon)));
-      b->mTargetY = b->mPosition.y + dy * s * gKTen;
-      b->mTargetX = b->mPosition.x + dx * s * gKTen;
-      b->mTargetZ = b->mPosition.z + dz * s * gKTen;
-      Vector3 pos;
-      pos.x = b->mPosition.x + dx * s * gKTwo * speed;
-      pos.y = b->mPosition.y + dy * s * gKTwo * speed;
-      pos.z = b->mPosition.z + dz * s * gKTwo * speed;
-      sCellSetPosition(b, &pos);
+void __cdecl sCellPullToward(int handleA, int handleB, float dist, bool skipDistCheck) {
+  cCell* const a = GetCell(handleA);
+  cCell* const b = GetCell(handleB);
+  if (b && a) {
+    const PullVector origin(b->mPosition);
+    const PullVector delta = (const PullVector&)a->mPosition - origin;
+    if (!skipDistCheck && Length(delta) > dist) {
+      const PullVector move = Normalized(delta) * dist;
+      PullVector sum = origin;
+      sum.x += move.x;
+      sum.y += move.y;
+      sum.z += move.z;
+      const PullVector position(sum);
+      sCellSetPosition(a, &position);
     }
   }
-  cCell* player = (cCell*)gspCellGame->mCells.GetSafe(gspCellGame->mPlayerCell);
-  if (player) {
-    player->mOwner = handleA;
-    player->mFlag178 = 1;
-    player->mFlag17c = 1;
-    player->mFlag17b = 1;
-    player->mFlag16c = 1;
-    player->mFlag04 = 1;
-  }
-  return true;
-}
-
-// @ 0x00e5f360
-void __cdecl sRecalcAdvectMap() {
-  int level;
-  float f1, f2, f3;
-  const int want = FUN_00e58ef0(&level, &f1, &f2, &f3);
-  const int cur = FUN_00e58e30();
-  if (want) {
-    gspCellGame->mLevelScale = gKLevelSize[level] / gspCellGame->mCellSize;
-    gspCellGame->mAdvect0c = f1 * 2.0f;
-    gspCellGame->mAdvect10 = f2 * 2.0f;
-    gspCellGame->mAdvect14 = f3;
-    gspCellGame->mAdvect18 = 0.0f;
-    cAdvectMap* map = gspCellGame->mpAdvectMap.mpObject;
-    if (map == 0 || map->mLevel != want)
-      LoadAdvectMap(want, gspCellGame->mpAdvectMap.AsPPTypeParam());
-  }
-  if (want != cur)
-    PreloadAdvectMap(cur);
-}
-
-// @ 0x00e5f450
-int __cdecl sAttach(int type, int index, int parent, const void* xform, char flag) {
-  const int handle = gspCellGame->mAttachPool.Alloc();
-  if (handle == 0)
-    return 0;
-  cCell* cell;
-  {
-    cObjectPool& cells = gspCellGame->mCells;
-    cell = (cCell*)cells.Get(parent);
-  }
-  cell->mAttachSlot = type;
-  cell->mAttachHandle = handle;
-  cAttachment* att;
-  {
-    cObjectPool& attachPool = gspCellGame->mAttachPool;
-    att = (cAttachment*)attachPool.Get(handle);
-  }
-  att->mField4 = type;
-  att->mField8 = index;
-  att->mFieldC = parent;
-  att->mTransform.Assign(xform);
-  att->mFlag48 = flag;
-  return handle;
-}
-
-// @ 0x00e5f4d0
-// Moves the cell part of the way to the target: the fraction is FUN_01041cd0(0, maxTime, time),
-// and nothing happens at time 0.
-static void sPull(int handle, float time, float maxTime, const Vector3* target) {
-  if (time == 0.0f)
-    return;
-  cObjectPool& cells = gspCellGame->mCells;
-  cCell* cell = (cCell*)cells.Get(handle);
-  const float t = FUN_01041cd0(0.0f, maxTime, time);
-  // The step is computed before pos is filled: cl 15 orders the operands of each addition by the
-  // order in which the two locals are first referenced.
-  Vector3 step;
-  step.x = (target->x - cell->mPosition.x) * t;
-  step.y = (target->y - cell->mPosition.y) * t;
-  step.z = (target->z - cell->mPosition.z) * t;
-  Vector3 from;
-  from.x = cell->mPosition.x;
-  from.y = cell->mPosition.y;
-  from.z = cell->mPosition.z;
-  from.x += step.x;
-  from.y += step.y;
-  from.z += step.z;
-  Vector3 pos;
-  pos.x = from.x;
-  pos.y = from.y;
-  pos.z = from.z;
-  sCellSetPosition(cell, &pos);
-}
-
-// @ 0x00e5f590
-bool __cdecl sCellIsBehind(cCell* cell, const float* point) {
-  float dir[3];
-  sCellGetFacing(dir, cell);
-  float d[3];
-  d[0] = point[0] - cell->mPosition.x;
-  d[1] = point[1] - cell->mPosition.y;
-  d[2] = point[2] - cell->mPosition.z;
-  float dot = dir[0] * d[0];
-  dot += dir[1] * d[1];
-  dot += dir[2] * d[2];
-  if (0.0f > dot)
-    return true;
-  return false;
-}
-
-// @ 0x00e5f610
-static __declspec(noinline) void sCalcBoxExtents(int flags, int level, int* p1, int* p2, int* p3, int* p4) {
-  cBounds box;
-  if (flags == 0) {
-    const cBounds& src = *reinterpret_cast<const cBounds*>(gCellBox);
-    Vector3 c, e;
-    c.x = (src.mMax.x + src.mMin.x) * gKHalf;
-    c.y = (src.mMax.y + src.mMin.y) * gKHalf;
-    c.z = (src.mMax.z + src.mMin.z) * gKHalf;
-    e.x = src.mMax.x - src.mMin.x;
-    e.y = src.mMax.y - src.mMin.y;
-    e.z = src.mMax.z - src.mMin.z;
-    box.mMin = c;
-    box.mMax = c;
-    box.mMin.x -= e.x;
-    box.mMin.y -= e.y;
-    box.mMin.z -= e.z;
-    box.mMax.x += e.x;
-    box.mMax.y += e.y;
-    box.mMax.z += e.z;
-  } else {
-    box = *reinterpret_cast<const cBounds*>(gCellBgBox);
-  }
-  const float scale = (gKLevelSize[level] / gspCellGame->mCellSize) *
-                      (sGetBoxSizeMultiplier2(level, flags) * gKBoxScale);
-  const float inv = gKOne / scale;
-  *p1 = FloorF(inv * box.mMin.x);
-  *p2 = FloorF(inv * box.mMin.y);
-  *p3 = CeilF(inv * box.mMax.x);
-  *p4 = CeilF(inv * box.mMax.y);
-}
-
-// @ 0x00e5f810
-bool __cdecl sBlockIsInRange(const cBlock* box) {
-  const int stage = gspCellGame->mpLevelInfo->mStage;
-  const int* pLo;
-  if (stage == 1000) {
-    pLo = &gKLevelTable[147];
-  } else {
-    int n = 0;
-    if (stage >= 0) {
-      const int* p = gKLevelTable + 8;
-      do {
-        p += 7;
-        ++n;
-      } while (stage >= *p);
-    }
-    pLo = &gKLevelTable[n * 7];
-  }
-  const int lo = *pLo;
-  if (box->mIdx + 1 < lo || box->mIdx > lo + 5)
-    return false;
-  int o1, o2, o3, o4;
-  sCalcBoxExtents(box->mFlags, box->mIdx, &o1, &o2, &o3, &o4);
-  bool r = true;
-  if (o1 > box->mRow || o3 <= box->mRow || o2 > box->mCol || o4 <= box->mCol)
-    r = false;
-  return r;
-}
-
-// @ 0x00e5fa00
-static int sBlockExtentFill(int a, int b, int flags, cBlockRef* out) {
-  const int level = a + b;
-  int o0, o1, o2, o3;
-  sCalcBoxExtents(flags, level, &o0, &o1, &o2, &o3);
-  for (int i = o0; i < o2; ++i) {
-    for (int j = o1; j < o3; ++j) {
-      out->mX = i;
-      out->mY = j;
-      out->mIdx = level;
-      out->mFlags = flags;
-      ++out;
-    }
-  }
-  return (o2 - o0) * (o3 - o1);
-}
-
-// @ 0x00e5fa80
-// Lists the block records around a level: with flags 0 for level + 2 down to level - 1, then with
-// flags 1 for level + 4 down to level. Retail passes `out` in edi, so this is a static of the same
-// unit as sBlockExtentFill.
-static __declspec(noinline) int sBlockExtentFillAll(int level, cBlockRef* out) {
-  int n = sBlockExtentFill(level, 2, 0, out);
-  n += sBlockExtentFill(level, 1, 0, out + n);
-  n += sBlockExtentFill(level, 0, 0, out + n);
-  n += sBlockExtentFill(level, -1, 0, out + n);
-  n += sBlockExtentFill(level, 4, 1, out + n);
-  n += sBlockExtentFill(level, 3, 1, out + n);
-  n += sBlockExtentFill(level, 2, 1, out + n);
-  n += sBlockExtentFill(level, 1, 1, out + n);
-  return n + sBlockExtentFill(level, 0, 1, out + n);
 }
 
 // Keeps the register-convention statics above emitted (they are called once each here).
-bool __cdecl sCellHelpersAnchor(int handle, float dist, int flags, int level,
-                                cCellSpawnParams* params, int handleB, const Vector3* target) {
-  bool r = sCellBeginSpawn(handle);
-  r = sCellSpawn44(handle, dist) || r;
-  sPull(handle, dist, params->mField1c, target);
+bool __cdecl sCellHelpersAnchor(int flags, int level, int* p1) {
   // A 16-byte aligned local anywhere in the file makes cl 15 stop passing static helpers' arguments in
-  // ebx (docs/codegen.md section 18). Retail's sCalcBoxExtents takes its four out pointers on the stack.
-  __declspec(align(16)) Quaternion orient = {0.0f, 0.0f, 0.0f, 1.0f};
-  sCellSetOrientationHandle(handle, &orient);
-  int p1, p2, p3, p4;
-  sCalcBoxExtents(flags, level, &p1, &p2, &p3, &p4);
-  cBlockRef refs[256];
-  r = sBlockExtentFill(flags, level, p1, refs) != 0 || r;
-  r = sBlockExtentFillAll(level, refs) != 0 || r;
-  return sCellSetTargetAndCamera(handle, handleB, params, dist) || r;
+  // ebx (docs/codegen.md section 18).
+  __declspec(align(16)) float aligned[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+  sCellGetFacing(aligned, 0);
+  return flags != level && p1 != 0;
 }
 
 }  // namespace SP

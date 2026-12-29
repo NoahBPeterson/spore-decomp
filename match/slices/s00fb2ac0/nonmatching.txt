@@ -1,2 +1,1 @@
-00fb3040 375 UNSUPPORTED: complete impl of render walk (0/400 valid fuzz inputs: needs live viewer/panel state) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00fb32b0 96 FAIL: complete impl; identical loop shape, callee-saved/spill allocation differs (96 vs 102 bytes); equiv FAIL on untouched ecx only

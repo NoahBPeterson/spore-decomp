@@ -39,7 +39,7 @@ int g_PrimTab5c[10] = { 0, 1, 2, 2, 3, 3, 0, 4, 4, 5 };         // 0x0140cf5c
 extern signed char g_PrimTab84[12]; // 0x0140cf84
 extern signed char g_PrimTab90[12]; // 0x0140cf90
 extern signed char g_PrimTab9c[12]; // 0x0140cf9c
-#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int size_t_;
 #define NEW_ARRAY_BYTES(n) operator new[]((n), "Graphics", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL\\allocator.h", 0xd1)
@@ -49,10 +49,10 @@ void  FillNInt(int* first, unsigned n, const int* value);         // 0x0071e7a0
 struct RefCounted {                 // EA::AutoRefCount target with inline interlocked refcount
     virtual void* Destroy(int flag);
     long mRefCount;
-    void AddRef() { _InterlockedExchangeAdd(&mRefCount, 1); }
+    void AddRef() { _InterlockedIncrement(&mRefCount); }
     int Release()
     {
-        long n = _InterlockedExchangeAdd(&mRefCount, -1) - 1;
+        long n = _InterlockedDecrement(&mRefCount);
         if (n == 0) {
             _InterlockedExchange(&mRefCount, 1);
             Destroy(1);
@@ -344,47 +344,84 @@ int SP::GetEltCount(const SP::cMeshData* meshData, SP::tMDElementClass eltClass)
 }
 
 // @ 0x0071ddc0
+struct EltArraysView_s0071ddc0 { __forceinline int Bytes() { return *(int*)((char*)this + 4) - *(int*)this; } };
 int SP::FindEltArrayIndex(const SP::cMeshData* meshData, SP::tMDSemantic semantic, int number,
                           SP::tMDDataType type, SP::tMDElementClass eltClass)
 {
-    int n = meshData->mEltArrays.mpEnd - meshData->mEltArrays.mpBegin;
-    if (n > 0) {
-        const SP::cMDElementArray* e = meshData->mEltArrays.mpBegin;
-        int i = 0;
+    int base = (int)meshData;
+    int count = ((EltArraysView_s0071ddc0*)((char*)base + 8))->Bytes() >> 5;
+    int i = 0;
+    int foundAny = 0;
+    int foundClass = 0;
+    if (count > 0) {
         do {
-            if ((semantic == SP::kMDSemanticNA || e->mSemantic == semantic) &&
-                (number == -1 || e->mNumber == number) &&
-                (type == SP::kMDDataTypeNA || e->mType == type)) {
-                if (eltClass == SP::kMDElementClassNA)
-                    return i;
-                if (e->mClass == eltClass)
-                    return i;
+            if ((int)semantic == 0 || *(int*)((char*)(i * 32) + *(int*)((char*)base + 8)) == (int)semantic) {
+                if (number == -1 || *(int*)((char*)(i * 32) + *(int*)((char*)base + 8) + 4) == number) {
+                    if ((int)type == 0 || *(int*)((char*)(i * 32) + *(int*)((char*)base + 8) + 8) == (int)type) {
+                        if ((int)eltClass == 14) {
+                            foundAny = 1;
+                            break;
+                        }
+                        int data = *(int*)((char*)base + 8);   // unused, but it sets the operand order of the compare
+                        if (*(int*)((char*)(i * 32) + *(int*)((char*)base + 8) + 12) == (int)eltClass) {
+                            foundClass = 1;
+                            break;
+                        }
+                    }
+                }
             }
-            ++i;
-            ++e;
-        } while (i < n);
+            i = i + 1;
+        } while (i < count);
     }
-    return -1;
+    if (foundClass == 0) {
+        if (foundAny == 0)
+            i = -1;
+    }
+    return i;
 }
+struct Rend;
+struct Stream;
+bool WriteStream(Rend *, Stream const *);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream *, unsigned short const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
 
+extern "C" unsigned char g_0162aa80[];
+struct il2c_vr_s0071de40 { __forceinline int d4_s0071de40() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0071de40() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0071de40
 extern "C" Stream* __cdecl FindStream_0071de40(const Model* m, int semantic, int usageIdx, int number, int type) throw(...)
 {
-    int n = (int)(m->mStreamsEnd - m->mStreamsBegin);
-    if (n > 0) {
-        const ModelStreamEntry* e = m->mStreamsBegin;
-        int i = 0;
+    int t1001, t1010, t1012, t1014, t1016;
+    int t1006 = (((il2c_vr_s0071de40*)((char*)m + 8))->d4_s0071de40()) >> 5;
+    int t1007 = 0;
+    int il2c_f1 = 0;
+    int il2c_f2 = 0;
+    if (t1006 > 0) {
         do {
-            if ((semantic == 0 || e->semantic == semantic) &&
-                (usageIdx < 0 || e->usageIdx == usageIdx) &&
-                (number == 0 || e->number == number) &&
-                (type == 0xe || e->type == type))
-                return (Stream*)&e->stream;
-            ++i;
-            ++e;
-        } while (i < n);
+            if ((int)semantic == 0 || (t1012 = (int)(*(int*)((char*)m + 8)), *(int*)((char*)((t1007*32)) + t1012) == (int)semantic)) {
+                if ((int)usageIdx < 0 || (t1014 = (int)(*(int*)((char*)m + 8)), *(int*)((char*)((t1007*32)) + t1014 + 4) == (int)usageIdx)) {
+                    if ((int)number == 0 || (t1016 = (int)(*(int*)((char*)m + 8)), *(int*)((char*)((t1007*32)) + t1016 + 8) == (int)number)) {
+                        if ((int)type == 14) {
+                            il2c_f1 = 1;
+                            break;
+                        }
+                        if (*(int*)((char*)((t1007*32)) + *(int*)((char*)m + 8) + 12) == (int)type) {
+                            il2c_f2 = 1;
+                            break;
+                        }
+                    }
+                }
+            }
+            t1007 = t1007 + 1;
+        } while (t1007 < t1006);
     }
-    return (Stream*)0x162aa80;
+    if (il2c_f2 == 0) {
+        if (il2c_f1 == 0) {
+            return (Stream*)g_0162aa80;
+        }
+    }
+    return (Stream*)(((t1007 << 5) + *(int*)((char*)m + 8)) + 16);
 }
 
 // @ 0x0071ded0
@@ -392,36 +429,29 @@ extern "C" bool __cdecl SelectStreams(const Model* m, int count, int* out, const
 {
     int nStreams = (int)(m->mStreamsEnd - m->mStreamsBegin);
     int found = 0;
-    if (count > 0) {
-        int k = 0;
-        do {
-            bool matched = false;
-            if (nStreams < 1) {
-                out[k] = -1;
-                ++k;
-            } else {
-                int i = 0;
-                do {
-                    const ModelStreamEntry* e = &m->mStreamsBegin[i];
-                    if ((semantics == 0 || semantics[k] == 0 || e->semantic == semantics[k]) &&
-                        (usageIndex == 0 || usageIndex[k] == -1 || e->usageIdx == usageIndex[k]) &&
-                        (numbers == 0 || numbers[k] == 0 || e->number == numbers[k]) &&
-                        (types == 0 || types[k] == 0xe || m->mStreamsBegin[k].type == types[k])) {
-                        out[k] = i;
-                        ++found;
-                        ++k;
-                        matched = true;
-                        if (k == count)
-                            break;
-                    }
-                    ++i;
-                } while (i < nStreams);
-                if (!matched) {
-                    out[k] = -1;
-                    ++k;
-                }
-            }
-        } while (k < count);
+    int k = 0;
+    while (k < count) {
+        bool matched = false;
+        for (int i = 0; i < nStreams; ++i) {
+            if (semantics != 0 && semantics[k] != 0 && m->mStreamsBegin[i].semantic != semantics[k])
+                continue;
+            if (usageIndex != 0 && usageIndex[k] != -1 && m->mStreamsBegin[i].usageIdx != usageIndex[k])
+                continue;
+            if (numbers != 0 && numbers[k] != 0 && m->mStreamsBegin[i].number != numbers[k])
+                continue;
+            if (types != 0 && types[k] != 0xe && m->mStreamsBegin[k].type != types[k])
+                continue;
+            out[k] = i;
+            ++found;
+            ++k;
+            matched = true;
+            if (k == count)
+                break;
+        }
+        if (!matched) {
+            out[k] = -1;
+            ++k;
+        }
     }
     return found == count;
 }
@@ -563,78 +593,111 @@ char __cdecl Obj13_e320(void* stream, void* self)
     return 1;
 }
 
+struct il2c_vr_s0071e390 { __forceinline int d4_s0071e390() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0071e390() { return *(int*)((char*)this + 8) - *(int*)this; } };
+struct S1_0071e390 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(int, int);
+};
+struct S2_0071e390 {
+    char pad_0[8];
+    int f_8;
+    char pad_c[16];
+    int f_1c;
+    char pad_20[16];
+    int f_30;
+};
+struct S3_0071e390 {
+    int f_0;
+    int f_4;
+};
+struct S4_0071e390 {
+    unsigned char f_0;
+    char pad_1[3];
+    unsigned char f_4;
+    char pad_5[3];
+    unsigned char f_8;
+    char pad_9[3];
+    unsigned char f_c;
+};
+struct S5_0071e390 {
+    char pad_0[16];
+    int f_10;
+    int f_14;
+    char pad_18[44];
+    int f_44;
+};
 // @ 0x0071e390
 extern "C" bool WriteMesh(IStream* stream, Mesh* mesh) throw(...)
 {
-    union { int d; uint16_t w; } local_4;
-    int local_8;
-    int local_c;
-    unsigned char local_1c;
-
-    local_4.d = 4;
-    if (!EA::IO::WriteUint16(stream, &local_4.w, 1, 0))
-        return false;
-
-    local_4.d = (int)(mesh->mpVertEnd - mesh->mpVertBegin) >> 5;
-    WriteUint32(stream, &local_4.d, 1, 0);
-
-    int nVerts = (int)(mesh->mpVertEnd - mesh->mpVertBegin) >> 5;
-    if (nVerts > 0) {
-        int off = 0;
-        local_c = nVerts;
-        do {
-            char* v = mesh->mpVertBegin + off;
-            local_1c = *(unsigned char*)v;
-            EA::IO::StreamWrite(stream, &local_1c, 1);
-            local_1c = *(unsigned char*)(v + 4);
-            EA::IO::StreamWrite(stream, &local_1c, 1);
-            local_1c = *(unsigned char*)(v + 8);
-            EA::IO::StreamWrite(stream, &local_1c, 1);
-            local_1c = *(unsigned char*)(v + 0xc);
-            EA::IO::StreamWrite(stream, &local_1c, 1);
-            WriteStream((Rend*)stream, (Stream const*)(v + 0x10));
-            off += 0x20;
-            --local_c;
-        } while (local_c != 0);
+    int buf1[4];
+    *&buf1[3] = 4;
+    bool ok1 = EA::IO::WriteUint16((EA::IO::IStream *)(((S1_0071e390*)stream)), (unsigned short const *)(&buf1[3]), 1, 0);
+    if (ok1 == 0) {
+        return (bool)(unsigned char)ok1;
     }
-
-    local_4.d = (int)(mesh->mpEntryEnd - mesh->mpEntryBegin) / 0x8c;
-    WriteUint32(stream, &local_4.d, 1, 0);
-
-    local_4.d = (int)(mesh->mpEntryEnd - mesh->mpEntryBegin) / 0x8c;
-    if (local_4.d > 0) {
-        local_c = 0;
+    *&buf1[3] = (int)((il2c_vr_s0071e390*)&(*(S2_0071e390**)&mesh)->f_8)->d4_s0071e390() >> 5;
+    EA::IO::WriteUint32((EA::IO::IStream *)(((S1_0071e390*)stream)), (unsigned int const *)(&buf1[3]), 1, 0);
+    int n1 = (int)((il2c_vr_s0071e390*)&(*(S2_0071e390**)&mesh)->f_8)->d4_s0071e390() >> 5;
+    if (n1 > 0) {
+        int n2 = 0;
+        *&buf1[1] = n1;
         do {
-            char* e = mesh->mpEntryBegin + local_c;
-            WriteStream((Rend*)stream, (Stream const*)e);
-            local_8 = *(int*)(e + 0x10);
-            WriteUint32(stream, &local_8, 1, 0);
-            local_1c = (unsigned char)((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2);
-            EA::IO::StreamWrite(stream, &local_1c, 1);
-            EA::IO::WriteUint16(stream, *(uint16_t**)(e + 0x14), ((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2) * 2, 0);
-            local_1c = (unsigned char)((*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4);
-            EA::IO::StreamWrite(stream, &local_1c, 1);
-            int n16 = (*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4;
-            if (n16 > 0) {
-                int o16 = 0;
-                local_8 = n16;
+            S4_0071e390* obj1 = (S4_0071e390*)((*(S2_0071e390**)&mesh)->f_8 + n2);
+            *(unsigned char*)&buf1[0] = obj1->f_0;
+            EA::IO::StreamWrite((EA::IO::IStream *)(((S1_0071e390*)stream)), (void const *)(&buf1), 1);
+            *(unsigned char*)&buf1[0] = obj1->f_4;
+            EA::IO::StreamWrite((EA::IO::IStream *)(((S1_0071e390*)stream)), (void const *)(&buf1), 1);
+            *(unsigned char*)&buf1[0] = obj1->f_8;
+            EA::IO::StreamWrite((EA::IO::IStream *)(((S1_0071e390*)stream)), (void const *)(&buf1), 1);
+            int n3 = (int)&buf1;
+            *(unsigned char*)&buf1[0] = obj1->f_c;
+            EA::IO::StreamWrite((EA::IO::IStream *)(((S1_0071e390*)stream)), (void const *)n3, 1);
+            WriteStream((Rend *)(((S1_0071e390*)stream)), (Stream const *)((int)obj1 + 16));
+            n2 += 32;
+            *&buf1[1] = *&buf1[1] - 1;
+        } while (*&buf1[1] != 0);
+    }
+    int n4 = (int)((il2c_vr_s0071e390*)&(*(S2_0071e390**)&mesh)->f_1c)->d4_s0071e390() / 140;
+    int n5 = (int)&buf1[3];
+    *&buf1[3] = n4;
+    EA::IO::WriteUint32((EA::IO::IStream *)(((S1_0071e390*)stream)), (unsigned int const *)n5, 1, 0);
+    int n6 = (int)((il2c_vr_s0071e390*)&(*(S2_0071e390**)&mesh)->f_1c)->d4_s0071e390() / 140;
+    if (n6 > 0) {
+        *&buf1[1] = 0;
+        *&buf1[3] = n6;
+        do {
+            S5_0071e390* obj2 = (S5_0071e390*)((*(S2_0071e390**)&mesh)->f_1c + *&buf1[1]);
+            WriteStream((Rend *)(((S1_0071e390*)stream)), (Stream const *)obj2);
+            *&buf1[2] = obj2->f_10;
+            EA::IO::WriteUint32((EA::IO::IStream *)(((S1_0071e390*)stream)), (unsigned int const *)(&buf1[2]), 1, 0);
+            S3_0071e390* il2c_v0 = (S3_0071e390*)&obj2->f_14;
+            *(unsigned char*)&buf1[0] = (il2c_v0->f_4 - il2c_v0->f_0) >> 2;
+            EA::IO::StreamWrite((EA::IO::IStream *)(((S1_0071e390*)stream)), (void const *)(&buf1), 1);
+            int n7 = (int)((il2c_vr_s0071e390*)&obj2->f_14)->d4_s0071e390() >> 2;
+            EA::IO::WriteUint16((EA::IO::IStream *)(((S1_0071e390*)stream)), (unsigned short const *)(obj2->f_14), (unsigned int)(n7 + n7), 0);
+            int r1 = (int)((il2c_vr_s0071e390*)&obj2->f_44)->d4_s0071e390();
+            int n8 = (int)&buf1;
+            *(unsigned char*)&buf1[0] = r1 >> 4;
+            EA::IO::StreamWrite((EA::IO::IStream *)(((S1_0071e390*)stream)), (void const *)n8, 1);
+            int n9 = (int)((il2c_vr_s0071e390*)&obj2->f_44)->d4_s0071e390() >> 4;
+            if (n9 > 0) {
+                int n10 = 0;
+                *&buf1[2] = n9;
                 do {
-                    WriteStream((Rend*)stream, (Stream const*)(*(int*)(e + 0x44) + o16));
-                    o16 += 0x10;
-                    --local_8;
-                } while (local_8 != 0);
+                    WriteStream((Rend *)(((S1_0071e390*)stream)), (Stream const *)(obj2->f_44 + n10));
+                    n10 += 16;
+                    *&buf1[2] = *&buf1[2] - 1;
+                } while (*&buf1[2] != 0);
             }
-            local_c += 0x8c;
-            --local_4.d;
-        } while (local_4.d != 0);
+            *&buf1[1] = *&buf1[1] + 140;
+            *&buf1[3] = *&buf1[3] - 1;
+        } while (*&buf1[3] != 0);
     }
-
-    local_4.d = (int)(mesh->mpPrimEnd - mesh->mpPrimBegin);
-    WriteUint32(stream, &local_4.d, 1, 0);
-    {
-        unsigned nPrim = (unsigned)(mesh->mpPrimEnd - mesh->mpPrimBegin);
-        stream->Write(mesh->mpPrimBegin, nPrim * sizeof(Prim14));
-    }
+    int n11 = (int)((il2c_vr_s0071e390*)&(*(S2_0071e390**)&mesh)->f_30)->d4_s0071e390() / 20;
+    int n12 = (int)&buf1[3];
+    *&buf1[3] = n11;
+    EA::IO::WriteUint32((EA::IO::IStream *)(((S1_0071e390*)stream)), (unsigned int const *)n12, 1, 0);
+    ((S1_0071e390*)stream)->v14((*(S2_0071e390**)&mesh)->f_30, (int)((il2c_vr_s0071e390*)&(*(S2_0071e390**)&mesh)->f_30)->d4_s0071e390() / 20 * 20);
     return true;
 }
 
@@ -648,21 +711,22 @@ void FillInt(int* first, int* last, const int* value)
 // @ 0x0071e600
 int PrimCursor::Seek(RefCounted* meshRef, int budget)
 {
+    int e = 0;
     Mesh* mesh = (Mesh*)meshRef;
     int nEntries = (int)(mesh->mpEntryEnd - mesh->mpEntryBegin) / 0x8c;
-    for (int e = 0; e < nEntries; ++e) {
+    for (; e < nEntries; ++e) {
         int nPrims = (int)(mesh->mpPrimEnd - mesh->mpPrimBegin);
-        Prim14* prim = mesh->mpPrimBegin;
-        for (int i = 0; i < nPrims; ++i, ++prim) {
+        _ReadWriteBarrier();
+        for (int i = 0; i < nPrims; ++i) {
+            Prim14* prim = &mesh->mpPrimBegin[i];
             if (prim->mEntry != e)
                 continue;
-            int type = prim->mType;
             int size;
-            if (type > 0 && type < 10) {
-                if (type == 9)
+            if (prim->mType > 0 && prim->mType < 10) {
+                if (prim->mType == 9)
                     size = 1;
                 else
-                    size = (g_PrimTab84[type] - prim->mStart + prim->mEnd) / g_PrimTab90[type];
+                    size = (g_PrimTab84[prim->mType] - prim->mStart + prim->mEnd) / g_PrimTab90[prim->mType];
             } else {
                 size = 0;
             }
@@ -674,27 +738,13 @@ int PrimCursor::Seek(RefCounted* meshRef, int budget)
                     if (old)
                         old->Release();
                 }
-                type = prim->mType;
-                if (type > 0 && type < 10)
-                    mTab5c = g_PrimTab5c[type];
-                else
-                    mTab5c = 0;
+                mTab5c = (prim->mType > 0 && prim->mType < 10) ? g_PrimTab5c[prim->mType] : 0;
                 mEntry = e;
                 mIndex = i;
-                type = prim->mType;
-                if (type > 0 && type < 10 && type != 6)
-                    mOffset = g_PrimTab90[type] * budget + prim->mStart;
-                else
-                    mOffset = -1;
-                type = prim->mType;
-                if (type > 0 && type < 10) {
-                    if (type != 9)
-                        mSize = g_PrimTab9c[type];
-                    else
-                        mSize = prim->mEnd - prim->mStart;
-                } else {
-                    mSize = 0;
-                }
+                mOffset = (prim->mType > 0 && prim->mType < 10 && prim->mType != 6)
+                        ? g_PrimTab90[prim->mType] * budget + prim->mStart : -1;
+                mSize = (prim->mType > 0 && prim->mType < 10)
+                      ? (prim->mType == 9 ? prim->mEnd - prim->mStart : g_PrimTab9c[prim->mType]) : 0;
                 return -1;
             }
             budget -= size;
@@ -714,10 +764,46 @@ void FillNInt(int* first, unsigned n, const int* value)
 }
 
 // @ 0x0071e7d0
-void CopyRec20(Rec20* first, Rec20* last, Rec20* dest)
+struct IRef_s0071e7d0 { virtual void AddRef(); virtual void Release(); };
+Rec20* CopyRec20(Rec20* first, Rec20* last, Rec20* dest)
 {
-    for (; first != last; ++first, ++dest)
-        *dest = *first;
+    int t1006;
+    int t1007;
+    int t8;
+    int t1017;
+    int t1020;
+    if (first != last) {
+        t1006 = (int)((char*)dest + 28);
+        t1007 = (int)((char*)first + 24);
+        do {
+            *(int*)((char*)(dest)) = (int)(((int)(*(int*)((char*)(first)))));
+            *(int*)((char*)(t1006) - 24) = (int)(((int)(*(int*)((char*)(t1007) - 20))));
+            *(int*)((char*)(t1006) - 20) = (int)(((int)(*(int*)((char*)(t1007) - 16))));
+            *(int*)((char*)(t1006) - 16) = (int)(((int)(*(int*)((char*)(t1007) - 12))));
+            *(int*)((char*)(t1006) - 12) = (int)(((int)(*(int*)((char*)(t1007) - 8))));
+            *(int*)((char*)(t1006) - 8) = (int)(((int)(*(int*)((char*)(t1007) - 4))));
+            *(unsigned short*)((char*)(t1006) - 4) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1007)))));
+            char* op1 = (char*)(t1006) - 2;
+            *(unsigned short*)(op1) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1007) + 2))));
+            t8 = (int)(*(int*)((char*)(t1006)));
+            t1017 = (int)(*(int*)((char*)(t1007) + 4));
+            if (t1017 != t8) {
+                if (t1017 != (int)0) {
+                    t1020 = (int)(t1017);
+                    ((IRef_s0071e7d0*)(t1020))->AddRef();
+                }
+                *(int*)((char*)(t1006)) = (int)(t1017);
+                if (t8 != (int)0) {
+                    ((IRef_s0071e7d0*)(t8))->Release();
+                }
+            }
+            ++dest;
+            ++first;
+            t1006 = (int)(t1006 + (int)32);
+            t1007 = (int)(t1007 + (int)32);
+        } while (first != last);
+    }
+    return dest;
 }
 
 static __forceinline int* UInitCopyI(int* first, int* last, int* dest)

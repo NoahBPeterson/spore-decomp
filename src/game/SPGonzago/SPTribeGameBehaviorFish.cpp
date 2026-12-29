@@ -69,7 +69,7 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     cCombatantSlot* FindSlotByCombatant(int, unsigned int*);  // 0x00c0fa10
 };
 struct AgentFilterRange {  // defined in SPGonzago/Interaction.cpp
-    void advance();  // 0x00abeb20
+    AgentFilterRange& advance();  // 0x00abeb20
 };
 namespace SP { namespace cActionCircle_s00af_9aa0 {
 struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
@@ -458,10 +458,14 @@ namespace SP { struct EngSub34 {
     void* __thiscall Handle();                             // 0x00cee330
     float GetTotalAmount() const;                          // 0x00cee380
 }; } using ::SP::EngSub34;
+struct COrder {  // defined in SPGonzago/_at_00ac0000.cpp
+    int FUN_00ac7ab0(float, COrder*, int);  // 0x00ac7ab0
+    void FUN_00ac7eb0(COrder*, COrder*);    // 0x00ac7eb0
+};
 struct EngVec {                                            // ecx = temp from 0x00b3d2b0
-    void __thiscall Add(float v, void* vec, int n);        // 0x00ac7ab0
+    void Add(float v, void* vec, int n) { ((COrder*)this)->FUN_00ac7ab0(v, (COrder*)vec, n); }  // 0x00ac7ab0
     void __thiscall Add2(void* vec, void* a, int n);       // 0x00ac7d10
-    void __thiscall Add3(int a, int* b);                   // 0x00ac7eb0
+    void Add3(int a, int* b) { ((COrder*)this)->FUN_00ac7eb0((COrder*)a, (COrder*)b); }  // 0x00ac7eb0
 };
 // Real spellings of the callees below (see the definer files); the old FUN_ placeholders never resolved.
 namespace SP { class cBundleManager; }
@@ -821,35 +825,49 @@ void SP::cTribe_s00c9_82a0::FindSpot(int spot, int index)
     }
 }
 
+// Vector helpers of SP_CastRay, inlined there.
+static inline SP::cSPVector3 N_d725(const SP::cSPVector3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return SP::cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+static inline SP::cSPVector3 NE_d725(const SP::cSPVector3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqEps);
+    return SP::cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+static inline SP::cSPVector3 Times_d725(const SP::cSPVector3& v, float s)
+{
+    return SP::cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static inline SP::cSPVector3 Plus_d725(const SP::cSPVector3& a, const SP::cSPVector3& b)
+{
+    return SP::cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
 // @ 0x00d72520
 float SP_CastRay(SP::cSPVector3* pos, SP::cSPVector3* dir, float step, float maxDist, SP::cSPVector3* out)
 {
     SP::cPlanetModel_s00d7_1f80* pm = (SP::cPlanetModel_s00d7_1f80*)SP::PlanetModel();
     float waterH = ((SP::cPlanetModel*)pm)->GetWaterHeight();
-    float cx = pos->x, cy = pos->y, cz = pos->z;
-    float t = step;
-    for (;;) {
-        if (maxDist <= t)
-            return kFloatMax;
-        SP::cSPVector3 p(pos->x + dir->x * t, pos->y + dir->y * t, pos->z + dir->z * t);
+    SP::cSPVector3 last(*pos);
+    for (float t = step; t < maxDist; t += step) {
+        SP::cSPVector3 sample = Plus_d725(*pos, Times_d725(*dir, t));
+        SP::cSPVector3 p(sample);
         float r = ((::cPlanetModel_s00b7_ea80*)pm)->GetRadiusAt((unsigned int)(&p));
-        if (r >= waterH) {
-            float inv = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z + kSqEps);
-            cx = inv * p.x * r;
-            cy = inv * p.y * r;
-            cz = inv * p.z * r;
-            t += step;
-            continue;
+        if (r < waterH) {
+            SP::cSPVector3 n = N_d725(p);
+            (*out).x = n.x * waterH;
+            (*out).y = n.y * waterH;
+            (*out).z = n.z * waterH;
+            *pos = last;
+            return t;
         }
-        float inv = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
-        out->x = inv * p.x * waterH;
-        out->y = inv * p.y * waterH;
-        out->z = inv * p.z * waterH;
-        pos->x = cx;
-        pos->y = cy;
-        pos->z = cz;
-        return t;
+        SP::cSPVector3 n = Times_d725(NE_d725(p), r);
+        last.x = n.x;
+        last.y = n.y;
+        last.z = n.z;
     }
+    return kFloatMax;
 }
 
 // @ 0x00d726e0
@@ -1048,25 +1066,39 @@ void* SP::cTribeGameBehaviorFish::DeleteDtor(unsigned flags)
         operator delete[](this);
     return this;
 }
+unsigned char * SP_CopyCells(unsigned char *, unsigned char *, unsigned char *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct R_s00d72fd0 {
+    static unsigned char g_013ebb38[];
+    static unsigned char g_013f09b4[];
+};
 // @ 0x00d72fd0
 void SP::CellVector::reserve(unsigned n)
 {
-    int cap = (int)(mpCapacity - mpBegin) / 0x1c;
-    if (n > (unsigned)cap) {
-        byte* mem;
-        if (n == 0)
-            mem = 0;
-        else
-            mem = (byte*)operator new[](n * 0x1c, (const char*)0x013f09b4u, 0, 0,
-                                    (const char*)0x013ebb38u, 0xd1);
-        SP_CopyCells(mpBegin, mpEnd, mem);
-        if (mpBegin != 0 && *(int*)(mpBegin - 4) != 0)
-            operator delete[](mpBegin);
-        byte* oldBegin = mpBegin;
-        mpBegin = mem;
-        mpEnd = mem + ((mpEnd - oldBegin) / 0x1c) * 0x1c;
-        mpCapacity = mem + n * 0x1c;
+    int t1023;
+    int t1004 = (int)this;
+    if ((unsigned int)n > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) / 28)) {
+        if ((int)n != 0) {
+            int t1017 = ((int)n * 8) - (int)n;
+            int t1018 = t1017 + t1017;
+            int t1019 = t1018 + t1018;
+            int t1020 = (int)operator new[]((unsigned int)t1019, (char const *)((int)R_s00d72fd0::g_013f09b4), 0, 0, (char const *)((int)R_s00d72fd0::g_013ebb38), 209);
+            t1023 = t1020;
+        } else {
+            t1023 = 0;
+        }
+        SP_CopyCells((unsigned char *)((unsigned int)*(int*)t1004), (unsigned char *)((unsigned int)*(int*)((char*)t1004 + 4)), (unsigned char *)t1023);
+        int t1029 = *(int*)t1004;
+        if (t1029 != 0) {
+            if (*(int*)((char*)t1029 - 4) != 0) {
+                operator delete[]((void *)t1029);
+            }
+        }
+        int t1042 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 28;
+        *(int*)t1004 = t1023;
+        *(int*)((char*)t1004 + 4) = (t1023 + (((t1042 * 8) - t1042) * 4));
+        *(int*)((char*)t1004 + 8) = (t1023 + ((((int)n * 8) - (int)n) * 4));
     }
 }
 
@@ -1706,3 +1738,135 @@ void cTribeGameBehaviorFish_s00d7_5400::CalledByStimulus(cGameObject* a1, cStimu
 float DAT_0158129c;   // 0x0158129c
 float DAT_015812a0;   // 0x015812a0
 char DAT_0167ec50;   // 0x0167ec50
+
+// 0x00d73100: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00d73090/s00d73090.cpp.
+unsigned char * SP_CopyCells(unsigned char *, unsigned char *, unsigned char *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+#include <string.h>
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+
+struct il2c_m1_00d73100 {
+    __forceinline void f() {
+        int t1062;
+        t1062 = (int)(*(int*)((char*)this));
+        if (t1062 != (int)0) {
+            if ((int)*(int*)((char*)(t1062) - 4) != (int)0) {
+                operator delete[]((void *)(t1062));
+            }
+        }
+    }
+};
+
+// @ 0x00d73100
+extern "C" void __fastcall FUN_00d73100(char* self, int edx_unused, int a4, int a8)
+{
+    int pa8;
+    int t1002;
+    int t1003;
+    int t1011;
+    int t1012;
+    int t1014;
+    int t1015;
+    int t1020;
+    int t1030;
+    int t1031;
+    int t1039;
+    int t34;
+    int t15;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1048;
+    int t1051;
+    unsigned char t1055;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1061;
+    int t32;
+    int t1066;
+    int t1067;
+    int t33;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 4));
+    if (t1003 != (int)*(int*)((char*)(t1002) + 8)) {
+        pa8 = a8;
+        if ((unsigned int)(pa8) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)(pa8) < (unsigned int)(t1003)) {
+                pa8 = (int)(pa8 + (int)28);
+            }
+        }
+        if (t1003 != (int)0) {
+            char* il2c_s1 = (char*)(t1003) - 28;
+            *(unsigned char*)((char*)(t1003)) = (unsigned char)(((unsigned char)(*(unsigned char*)(il2c_s1))));
+            *(float*)((char*)(t1003) + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)(t1003) + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)(t1003) + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(float*)((char*)(t1003) + 16) = (float)(*(float*)(il2c_s1 + 16));
+            *(float*)((char*)(t1003) + 20) = (float)(*(float*)(il2c_s1 + 20));
+            *(float*)((char*)(t1003) + 24) = (float)(*(float*)(il2c_s1 + 24));
+        }
+        t1011 = (int)(*(int*)((char*)(t1002) + 4));
+        t1012 = (int)(t1011 + (int)(-28));
+        if (t1012 != (int)(a4)) {
+            do {
+                t1012 = (int)(t1012 - (int)28);
+                t1011 = (int)(t1011 - (int)28);
+                t1014 = (int)(t1012);
+                t1015 = (int)(t1011);
+                memcpy((void*)(t1015), (const void*)(t1014), (unsigned int)((int)28));
+            } while (t1012 != (int)(a4));
+        }
+        t1020 = (int)((int)(a4));
+        memcpy((void*)(t1020), (const void*)(pa8), (unsigned int)((int)28));
+        *(int*)((char*)(t1002) + 4) += (int)28;
+        return;
+    }
+    t1030 = (int)(t1003 - (int)*(int*)((char*)(t1002)));
+    t1031 = (int)(t1030);
+    t1039 = (int)(t1031 / (int)28);
+    if (t1039 != (int)0) {
+        t34 = (int)(t1039 + t1039);
+    } else {
+        t34 = (int)((int)1);
+    }
+    if (t34 != (int)0) {
+        t15 = (int)(t34 * (int)8);
+        t1041 = (int)(t15);
+        t1042 = (int)(t1041 - t34);
+        t1043 = (int)(t1042 + t1042);
+        t1044 = (int)(t1043 + t1043);
+        t1045 = (int)((int)operator new[]((unsigned int)(t1044), (char const *)((int)g_013f09b4), (int)((int)0), (unsigned int)((int)0), (char const *)((int)g_013ebb38), (int)((int)209)));
+        t1048 = (int)(t1045);
+    } else {
+        t1048 = (int)((int)0);
+    }
+    t1051 = (int)((int)::SP_CopyCells((unsigned char *)(((int)(*(int*)((char*)(t1002))))), (unsigned char *)(a4), (unsigned char *)(t1048)));
+    if (t1051 != (int)0) {
+        t1055 = (unsigned char)(*(unsigned char*)((char*)(a8)));
+        *(unsigned char*)((char*)(t1051)) = (unsigned char)(t1055);
+        *(float*)((char*)(t1051) + 4) = (float)(*(float*)((char*)(a8) + 4));
+        *(float*)((char*)(t1051) + 8) = (float)(*(float*)((char*)(a8) + 8));
+        *(float*)((char*)(t1051) + 12) = (float)(*(float*)((char*)(a8) + 12));
+        *(float*)((char*)(t1051) + 16) = (float)(*(float*)((char*)(a8) + 16));
+        *(float*)((char*)(t1051) + 20) = (float)(*(float*)((char*)(a8) + 20));
+        *(float*)((char*)(t1051) + 24) = (float)(*(float*)((char*)(a8) + 24));
+    }
+    t1057 = (int)(t1051 + (int)28);
+    t1056 = (int)(*(int*)((char*)(t1002) + 4));
+    t1058 = (int)((int)::SP_CopyCells((unsigned char *)(a4), (unsigned char *)(t1056), (unsigned char *)(t1057)));
+    t1061 = (int)(t1058);
+    ((il2c_m1_00d73100*)(t1002))->f();
+    t32 = (int)(t34 * (int)8);
+    t1066 = (int)(t32);
+    t1067 = (int)(t1066 - t34);
+    *(int*)((char*)(t1002)) = (int)(t1048);
+    t33 = (int)(t1067 * (int)4);
+    *(int*)((char*)(t1002) + 4) = (int)(t1061);
+    *(int*)((char*)(t1002) + 8) = (int)(((int)(t1048 + t33)));
+    return;
+}

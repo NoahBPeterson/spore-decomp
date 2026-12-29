@@ -19,3 +19,8 @@
 ../src/game/SPEditors/_at_005b0000.cpp  ?ConvertKeyProperty@@YA_NPAVPropertyList_s005beaf0@App@@I@Z  005bf7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005b0000.cpp  ?SetKeyProperty@@YAXPAVPropertyList_s005beaf0@App@@I@Z  005bf860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005b0000.cpp  ?DoOnMouseDown@cSPEditorManipulation56@SP@@QAE_NHMMH@Z  005b94b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005b0000.cpp  ?Update@cSPEditorManipulation56@SP@@QAEXM@Z  005b9660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005b0000.cpp  ?SaveCollectableItems@@YAXPAVPropertyList_s005beaf0@App@@PAVcCollectableItems_s005beaf0@Simulator@@@Z  005bf610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005b0000.cpp  ?FUN_005b11e0@Sd0@@QAEXUVec3_005b11e0@@0_N@Z  005b11e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005b0000.cpp  ?Other2@cSPEditorManipulation56@SP@@QAE_NHMMH@Z  005ba190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005b0000.cpp  ?DoOnMouseMove@cSPEditorManipulationStacking@SP@@UAE_NMMH@Z  005bc0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

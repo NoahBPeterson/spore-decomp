@@ -93,167 +93,86 @@ struct TTExecCtx {
 };
 
 // Callees outside this slice.
-void fnt_ComputeAndCheck_PF_Proj(TTExecCtx* c);                 // 0x008ac7a0 (link /LTCG: ctx in eax, left there)
-void fnt_MovePoint(TTExecCtx*, TTZone*, int, int);              // 0x008ac1a0
-int  fnt_Project(TTExecCtx*, int, int);                         // 0x008ac300
 int  util_FixDiv(int, int);                                     // 0x008d16d0
 int  util_FixMul(int, int);                                     // 0x008d1590
 int  util_ShortFracMul(int, unsigned short);                    // 0x008d1670
-int  fnt_RoundToGrid(TTExecCtx*, int, int);                     // 0x008ac040
-int  fnt_RoundToHalfGrid(TTExecCtx*, int, int);                 // 0x008ac070
-int  fnt_RoundToDoubleGrid(TTExecCtx*, int, int);               // 0x008abfb0
-int  fnt_RoundOff(TTExecCtx*, int, int);                        // 0x008ac360
-int  fnt_RoundUpToGrid(TTExecCtx*, int, int);                   // 0x008ac010
-int  fnt_RoundDownToGrid(TTExecCtx*, int, int);                 // 0x008abfe0
 
 // --------------------------------------------------------------------------- handlers
-
-// @ 0x008acbf0
-void fnt_WPV(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mVecY = *(short*)c->mStack;
-    c->mStack -= 1;
-    c->mVecX = *(short*)c->mStack;
-    fnt_ComputeAndCheck_PF_Proj(c);
-    c->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
-    c->mProjFn = fnt_Project;
-    c->mDualFn = fnt_Project;
-}
-
-// @ 0x008acc30
-void fnt_WFV(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mSingleY = *(short*)c->mStack;
-    c->mStack -= 1;
-    c->mSingleX = *(short*)c->mStack;
-    fnt_ComputeAndCheck_PF_Proj(c);
-    c->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
-}
-
-// @ 0x008acc60
-void fnt_GPV(TTExecCtx* c)
-{
-    *c->mStack++ = c->mVecX;
-    *c->mStack++ = c->mVecY;
-}
-
-// @ 0x008acc90
-void fnt_GFV(TTExecCtx* c)
-{
-    *c->mStack++ = c->mSingleX;
-    *c->mStack++ = c->mSingleY;
-}
-
-// @ 0x008accc0
-void fnt_SFVTPV(TTExecCtx* c)
-{
-    *(int*)&c->mSingleX = *(int*)&c->mVecX;
-    c->mAaField = 0x4000;
-    c->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
-}
 
 // @ 0x008acce0
 void fnt_ISECT(TTExecCtx* c)
 {
-    int* p = c->mStack;
-    int b = p[-1];
-    int a = p[-2];
-    int d = p[-3];
-    int e = p[-4];
-    int contour = p[-5];
-    c->mStack = p - 5;
+    int* stack = c->mStack;
+    TTZone* bz = c->mZp0;
+    int b1 = *--stack;
+    int b0 = *--stack;
+    int bx = bz->mCurX[b0];
+    int dbx = bz->mCurX[b1] - bx;
+    int by = bz->mCurY[b0];
+    int dby = bz->mCurY[b1] - by;
+    TTZone* az = c->mZp1;
+    int a1 = *--stack;
+    int a0 = *--stack;
+    int ax = az->mCurX[a0];
+    int dax = az->mCurX[a1] - ax;
+    int ay = az->mCurY[a0];
+    int day = az->mCurY[a1] - ay;
+    a0 = *--stack;
+    c->mStack = stack;
+    c->mZp2->mFlags[a0] |= 3;
+    int* outX = c->mZp2->mCurX;
+    int* outY = c->mZp2->mCurY;
 
-    TTZone* z0 = c->mZp0;
-    TTZone* z1 = c->mZp1;
-    TTZone* z2 = c->mZp2;
-
-    int x1 = z0->mCurX[a], y1 = z0->mCurY[a];
-    int x2 = z0->mCurX[b], y2 = z0->mCurY[b];
-    int x3 = z1->mCurX[d], y3 = z1->mCurY[d];
-    int x4 = z1->mCurX[e], y4 = z1->mCurY[e];
-    int dx1 = x2 - x1, dy1 = y2 - y1;
-    int dx2 = x3 - x4, dy2 = y3 - y4;
-
-    z2->mFlags[contour] |= 3;
-    int* outX = z2->mCurX;
-    int* outY = z2->mCurY;
-
-    int xx, yy;
-    if (dy1 == 0) {
-        if (dx2 == 0) {
-            outX[contour] = x3;
-            outY[contour] = y1;
+    int n, d;
+    if (dby == 0) {
+        if (dax == 0) {
+            outX[a0] = ax;
+            outY[a0] = by;
             return;
         }
-        xx = y4 - y1;
-        yy = -dy2;
-    } else if (dx1 == 0) {
-        if (dy2 == 0) {
-            outX[contour] = x1;
-            outY[contour] = y4;
+        n = ay - by;
+        d = -day;
+    }
+    else if (dbx == 0) {
+        if (day == 0) {
+            outX[a0] = bx;
+            outY[a0] = ay;
             return;
         }
-        xx = x4 - x1;
-        yy = -dx2;
-    } else {
-        int adx = dx1 < 0 ? -dx1 : dx1;
-        int ady = dy1 < 0 ? -dy1 : dy1;
-        if (ady < adx) {
-            int u = util_FixDiv(dy1, dx1);
-            xx = (y4 - y1) - util_FixMul(x4 - x1, u);
-            yy = util_FixMul(dx2, u) - dy2;
-        } else {
-            int u = util_FixDiv(dx1, dy1);
-            xx = util_FixMul(y4 - y1, u) + (x1 - x4);
-            yy = dx2 - util_FixMul(dy2, u);
+        n = ax - bx;
+        d = -dax;
+    }
+    else if ((dbx >= 0 ? dbx : -dbx) > (dby >= 0 ? dby : -dby)) {
+        b1 = util_FixDiv(dby, dbx);
+        n = (ay - by) - util_FixMul(ax - bx, b1);
+        d = util_FixMul(dax, b1) - day;
+    }
+    else {
+        b1 = util_FixDiv(dbx, dby);
+        n = util_FixMul(ay - by, b1) + (bx - ax);
+        d = dax - util_FixMul(day, b1);
+    }
+
+    if (d != 0) {
+        if ((n >= 0 ? n : -n) < (d >= 0 ? d : -d)) {
+            int s = util_FixDiv(n, d);
+            outX[a0] = ax + util_FixMul(dax, s);
+            outY[a0] = ay + util_FixMul(day, s);
+        }
+        else if (n != 0) {
+            int s = util_FixDiv(d, n);
+            outX[a0] = ax + util_FixDiv(dax, s);
+            outY[a0] = ay + util_FixDiv(day, s);
+        }
+        else {
+            outX[a0] = ax;
+            outY[a0] = ay;
         }
     }
-
-    if (yy == 0) {
-        outX[contour] = ((dx1 >> 1) + ((x3 - x4) >> 1) + x4 + x1) >> 1;
-        outY[contour] = ((dy1 >> 1) + ((y3 - y4) >> 1) + y4 + y1) >> 1;
-        return;
+    else {
+        outX[a0] = (bx + (dbx >> 1) + ax + (dax >> 1)) >> 1;
+        outY[a0] = (by + (dby >> 1) + ay + (day >> 1)) >> 1;
     }
-
-    int ax = xx < 0 ? -xx : xx;
-    int ay = yy < 0 ? -yy : yy;
-    if (ay <= ax) {
-        if (xx == 0) {
-            outX[contour] = x4;
-            outY[contour] = y4;
-            return;
-        }
-        int u = util_FixDiv(yy, xx);
-        outX[contour] = util_FixDiv(dx2, u) + x4;
-        outY[contour] = util_FixDiv(dy2, u) + y4;
-    } else {
-        int u = util_FixDiv(xx, yy);
-        outX[contour] = util_FixMul(dx2, u) + x4;
-        outY[contour] = util_FixMul(dy2, u) + y4;
-    }
-}
-
-// @ 0x008acf70
-void fnt_SCVTCI(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mGS->mField6c = *c->mStack;
-}
-
-// @ 0x008acf90
-void fnt_SSWCI(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mGS->mField58 = *c->mStack;
-}
-
-// @ 0x008acfb0
-void fnt_SSW(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mGS->mField5c = *c->mStack;
 }
 
 // @ 0x008acfd0
@@ -263,199 +182,6 @@ void fnt_SMD(TTExecCtx* c)
     TTGraphicsState* gs = c->mGS;
     gs->mField88 = *(short*)c->mStack;
     gs->mField60 = gs->mRound(gs, gs->mField88);
-}
-
-// @ 0x008ad000
-void fnt_SRP(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int v = *c->mStack;
-    switch (*(unsigned*)&c->mOpcode) {
-    case 0x10: c->mRefPt = v; break;
-    case 0x11: c->mZp0Idx = v; break;
-    case 0x12: c->mZp1Idx = v; break;
-    case 0x17: c->mRepeat = (short)(v - 1); break;
-    }
-}
-
-// @ 0x008ad060
-void fnt_SZP(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int idx = *c->mStack;
-    TTZone* z = (TTZone*)((char*)c->mZones + idx * 0x2c);
-    switch (*(unsigned*)&c->mOpcode) {
-    case 0x16:
-        *(TTZone* volatile*)((char*)c + 0x10) = z;
-        *(TTZone* volatile*)((char*)c + 0x0c) = z;
-        // fall through: SZPS sets all three zone pointers, SZP0 only the first
-    case 0x13:
-        *(TTZone* volatile*)((char*)c + 0x08) = z;
-        break;
-    case 0x14:
-        *(TTZone* volatile*)((char*)c + 0x0c) = z;
-        break;
-    case 0x15:
-        *(TTZone* volatile*)((char*)c + 0x10) = z;
-        break;
-    }
-}
-
-// @ 0x008ad0b0
-void fnt_SetRoundMode(TTExecCtx* c)
-{
-    TTRound3Fn* p = &c->mGS->mRound3;
-    switch (*(unsigned*)&c->mOpcode) {
-    case 0x18: *p = fnt_RoundToGrid; return;
-    case 0x19: *p = fnt_RoundToHalfGrid; return;
-    case 0x3d: *p = fnt_RoundToDoubleGrid; return;
-    case 0x7a: *p = fnt_RoundOff; return;
-    case 0x7d: *p = fnt_RoundDownToGrid; return;
-    case 0x7c: *p = fnt_RoundUpToGrid; return;
-    }
-}
-
-// @ 0x008ad190
-void fnt_SetRoundValues(TTExecCtx* c, unsigned int selector, int absolute)
-{
-    TTGraphicsState* gs = c->mGS;
-    unsigned int periodSel = selector & 0xc0;
-
-    if (absolute) {
-        if (periodSel == 0) {
-            gs->mPeriodShort = 0x20;
-            gs->mField74 = -0x20;
-        } else if (periodSel == 0x40) {
-            gs->mPeriodShort = 0x40;
-            gs->mField74 = -0x40;
-        } else if (periodSel == 0x80) {
-            gs->mPeriodShort = 0x80;
-            gs->mField74 = -0x80;
-        } else {
-            gs->mPeriodShort = 999;
-            gs->mField74 = -999;
-        }
-    } else {
-        gs->mPeriod = 0x2d413ccd;
-        if (periodSel == 0)
-            gs->mPeriod = 0x16a09e66;
-        else if (periodSel == 0x80)
-            gs->mPeriod = 0x5a82799a;
-        else if (periodSel != 0x40)
-            gs->mPeriod = 999;
-        gs->mPeriodShort = (short)(char)((unsigned)(gs->mPeriod + 0x800000) >> 24);
-    }
-
-    switch (selector & 0x30) {
-    case 0:
-        gs->mPhase = 0;
-        break;
-    case 0x10: {
-        int v = gs->mPeriodShort + 2;
-        gs->mPhase = (short)(v >> 2);
-        break;
-    }
-    case 0x20:
-        gs->mPhase = (short)((gs->mPeriodShort + 1) >> 1);
-        break;
-    case 0x30: {
-        int v = gs->mPeriodShort * 3 + 2;
-        gs->mPhase = (short)(v >> 2);
-        break;
-    }
-    }
-
-    if ((selector & 0x0f) == 0)
-        gs->mThreshold = (short)(gs->mPeriodShort - 1);
-    else
-        gs->mThreshold = (short)((((int)(selector & 0x0f) - 4) * gs->mPeriodShort + 4) >> 3);
-}
-
-// @ 0x008ad2f0
-int fnt_ContourTailDelta(TTExecCtx* c)
-{
-    TTZone* z = c->mZones + 1;
-    int* org = z->mOrgX;
-    int n = z->mNumContours;
-    short* ends = z->mContourEnds;
-    int p = ends[n - 1] + 1;
-    int delta = org[p + 1] - org[p];
-    *c->mStack = delta;
-    c->mStack += 1;
-    return p;
-}
-
-// @ 0x008ad320
-void fnt_DUP(TTExecCtx* c)
-{
-    *c->mStack = c->mStack[-1];
-    c->mStack += 1;
-}
-
-// @ 0x008ad340
-void fnt_CLEAR(TTExecCtx* c)
-{
-    c->mStack = *(int**)c->mGS;
-}
-
-// @ 0x008ad350
-void fnt_SWAP(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int a = *c->mStack;
-    c->mStack -= 1;
-    int b = *c->mStack;
-    c->mStack[0] = a;
-    c->mStack += 1;
-    *c->mStack = b;
-    c->mStack += 1;
-}
-
-// @ 0x008ad380
-void fnt_DEPTH(TTExecCtx* c)
-{
-    *c->mStack = (int)(c->mStack - *(int**)c->mGS);
-    c->mStack += 1;
-}
-
-// @ 0x008ad3a0
-void fnt_CINDEX(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int* p = c->mStack;
-    p[0] = p[-p[0]];
-    c->mStack += 1;
-}
-
-// @ 0x008ad3c0
-void fnt_MINDEX(TTExecCtx* c)
-{
-    int* p = c->mStack - 1;
-    int n = p[0];
-    int* q = p - n;
-    int v = *q;
-    if (n != 0) {
-        do {
-            *q = q[1];
-            q++;
-            n--;
-        } while (n != 0);
-        p--;
-    }
-    *p = v;
-    c->mStack = p + 1;
-}
-
-// @ 0x008ad400
-void fnt_ROLL(TTExecCtx* c)
-{
-    int* q = c->mStack;
-    int a = *--q;
-    int b = *--q;
-    *q = a;
-    int d = *--q;
-    *q = b;
-    q[2] = d;
 }
 
 // @ 0x008ad430
@@ -474,36 +200,6 @@ void fnt_MDAP(TTExecCtx* c)
     } else {
         c->mMoveFn(c, z, p, 0);
     }
-}
-
-// @ 0x008ad4b0
-void fnt_MIAP(TTExecCtx* c)
-{
-    TTRoundState* gs = (TTRoundState*)((char*)c->mGS + 0x58);
-    TTZone* z = c->mZp0;
-    c->mStack -= 1;
-    int dist = c->mReadFn(c, *c->mStack);
-    c->mStack -= 1;
-    int p = *c->mStack;
-    c->mZp0Idx = p;
-    c->mRefPt = p;
-
-    if (z == c->mZones) {
-        z->mOrgX[p] = util_ShortFracMul(dist, (unsigned short)c->mVecX);
-        z->mCurX[p] = z->mOrgX[p];
-        z->mOrgY[p] = util_ShortFracMul(dist, (unsigned short)c->mVecY);
-        z->mCurY[p] = z->mOrgY[p];
-    }
-
-    int v = c->mProjFn(c, z->mCurX[p], z->mCurY[p]);
-    if (c->mOpcode & 1) {
-        int d = dist - v;
-        if (d < 0)
-            d = -d;
-        dist = (d > gs->mField00) ? v : dist;
-        dist = gs->mRound(c, dist, 0);
-    }
-    c->mMoveFn(c, z, p, dist - v);
 }
 
 // @ 0x008ad590
@@ -625,97 +321,6 @@ void fnt_IUP(TTExecCtx* c)
             }
             if (next == start)
                 break;
-        }
-    }
-}
-
-// @ 0x008ad850
-static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
-{
-    TTZone* z;
-    int idx;
-    if (c->mOpcode & 1) {
-        idx = c->mZp0Idx;
-        z = c->mZp0;
-    } else {
-        idx = c->mZp1Idx;
-        z = c->mZp1;
-    }
-
-    int d = c->mProjFn(c, z->mCurX[idx] - z->mOrgX[idx],
-                          z->mCurY[idx] - z->mOrgY[idx]);
-    if (c->mAaField != 0x4000) {
-        if (c->mSingleX != 0) {
-            int f = util_FixDiv((int)c->mSingleX << 4, c->mAaField);
-            *dx = (util_FixMul(d, f) + 4) >> 4;
-        }
-        if (c->mSingleY != 0) {
-            int f = util_FixDiv((int)c->mSingleY << 4, c->mAaField);
-            *dy = (util_FixMul(d, f) + 4) >> 4;
-        }
-    } else {
-        if (c->mSingleX != 0)
-            *dx = util_ShortFracMul(d, (unsigned short)c->mSingleX);
-        if (c->mSingleY != 0)
-            *dy = util_ShortFracMul(d, (unsigned short)c->mSingleY);
-    }
-    *point = idx;
-    return z;
-}
-
-// @ 0x008ad950
-static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
-{
-    TTZone* z = c->mZp2;
-    short reps = c->mRepeat;
-    for (; reps >= 0; reps--) {
-        c->mStack -= 1;
-        int p = *c->mStack;
-        if (c->mSingleX != 0) {
-            z->mCurX[p] += dx;
-            z->mFlags[p] |= 1;
-        }
-        if (c->mSingleY != 0) {
-            z->mCurY[p] += dy;
-            z->mFlags[p] |= 2;
-        }
-    }
-    c->mRepeat = 0;
-}
-
-// @ 0x008ad9c0
-void fnt_SHP(TTExecCtx* c)
-{
-    int dx, dy, point;
-    fnt_SH_Common(c, &dx, &dy, &point);
-    fnt_SHP_Common(c, dx, dy);
-}
-
-// @ 0x008ada00
-void fnt_SHC(TTExecCtx* c)
-{
-    int dx, dy, point;
-    TTZone* zone = fnt_SH_Common(c, &dx, &dy, &point);
-    int moveX = 0;
-    int moveY = 0;
-    if (c->mSingleX) moveX = dx;
-    if (c->mSingleY) moveY = dy;
-    int contour = *--c->mStack;
-    TTZone* target = c->mZp2;
-    if (contour < target->mNumContours) {
-        int p = target->mContourStarts[contour];
-        short remaining = target->mContourEnds[contour] - p;
-        for (; remaining >= 0; --remaining, ++p) {
-            if (p != point || zone != target) {
-                if (moveX != 0) {
-                    target->mCurX[p] += moveX;
-                    target->mFlags[p] |= 1;
-                }
-                if (moveY != 0) {
-                    target->mCurY[p] += moveY;
-                    target->mFlags[p] |= 2;
-                }
-            }
         }
     }
 }

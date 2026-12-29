@@ -176,7 +176,7 @@ namespace EA {
 namespace Random {
 class RandomMersenneTwister_s0093_6090 {
 public:
-    uint32_t Reload();                          // 0x00936110 (eax = mState[0] on return)
+    void Reload();                              // 0x00936110
     void InitState(uint32_t seed);              // 0x009361F0
     uint32_t Generate();                        // 0x00936250
     uint32_t GenerateUInt32(uint32_t max);      // 0x009362B0
@@ -251,7 +251,7 @@ class SharedPointer_s0093_b9e0 { public:
     long      field_10;          // +10
     unsigned char field_14;      // +14
     SharedPointer_s0093_b9e0(void* pData, unsigned char freeData, void* alloc);
-    SharedPointer_s0093_b9e0* Init(void* pData, unsigned nSize);                        // 0x0093bca0
+    SharedPointer_s0093_b9e0(unsigned nSize, const char* pName);                        // 0x0093bca0
     SharedPointer_s0093_b9e0* InitWithAlloc(void* pData, void* alloc, unsigned nSize);  // 0x0093bcf0
     void* Destroy(unsigned char flags);                                      // 0x0093bd90
 };
@@ -448,6 +448,9 @@ struct HashInsertResult {
     unsigned int*  mpBucket;    // +0x04
     bool           mInserted;   // +0x08
 };
+struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    void GetRehashRequired(unsigned char* out, int nBucketCount, int nElementCount, int nElementAdd);  // 0x00921440
+};
 struct HashTrueType {};
 struct HashRehashResult {
     bool           first;       // +0x00
@@ -458,7 +461,6 @@ struct HashRehashPolicy {
     float          mfMaxLoadFactor;   // +0x00
     float          mfGrowthFactor;    // +0x04
     unsigned int   mnNextResize;      // +0x08
-    HashRehashResult GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd);  // 0x00921440
 };
 }
 extern "C" char g_13f2150[];   // 0x013f2150  "EASTL"
@@ -1154,28 +1156,36 @@ void RandomBytes(unsigned char* buf, unsigned n)
         buf[i] = (unsigned char)(t >> ((i & 7) * 8));
 }
 
+// The two state words u and v mixed as MT19937 does it: the top bit of u, the rest of v.
+static inline uint32_t MixBits(uint32_t u, uint32_t v)
+{
+    return (u & 0x80000000) | (v & 0x7fffffff);
+}
+
+static inline uint32_t Twist(uint32_t u, uint32_t v)
+{
+    return (MixBits(u, v) >> 1) ^ ((v & 1) ? 0x9908b0df : 0);
+}
+
 // @ 0x00936110
 namespace EA { namespace Random {
-uint32_t RandomMersenneTwister_s0093_6090::Reload()
+void RandomMersenneTwister_s0093_6090::Reload()
 {
-    uint32_t* p = mState;
-    for (int i = 0; i < 227; i++) {
-        uint32_t y = (p[i] & 0x80000000) | (p[i + 1] & 0x7fffffff);
-        p[i] = p[i + 397] ^ (y >> 1) ^ (-(int32_t)(y & 1) & 0x9908b0df);
-    }
-    for (int i = 227; i < 623; i++) {
-        uint32_t y = (p[i] & 0x80000000) | (p[i + 1] & 0x7fffffff);
-        p[i] = p[i - 227] ^ (y >> 1) ^ (-(int32_t)(y & 1) & 0x9908b0df);
-    }
-    uint32_t y = (p[623] & 0x80000000) | (p[0] & 0x7fffffff);
-    p[623] = p[396] ^ (y >> 1) ^ (-(int32_t)(y & 1) & 0x9908b0df);
+    uint32_t* p0 = mState;          // word being replaced
+    uint32_t* pM = mState + 397;    // word M places further on
+    uint32_t* p2 = mState + 1;      // next word
+    uint32_t s0 = mState[0], s1 = mState[1];
+    int j;
+
+    for (j = 0x270 - 397; j--; s0 = s1, s1 = *++p2)
+        *p0++ = *pM++ ^ Twist(s0, s1);
+    for (pM = mState, j = 397; --j; s0 = s1, s1 = *++p2)
+        *p0++ = *pM++ ^ Twist(s0, s1);
+
+    s1 = mState[0];
+    *p0 = *pM ^ Twist(s0, s1);
     mnCount = 0x270;
-    mpNext = p;
-    // The retail tail leaves a leftover in eax: mState[0] (the first operand of the wrap-around y,
-    // `mov eax,[mState]`) with its low byte masked by the scalar `and al,1` of that computation,
-    // never reloaded before `ret`. Dead for the game, but LTCG callers can observe it, so hand
-    // the same value back. The volatile read keeps cl from folding it into the earlier y code.
-    return *(volatile uint32_t*)mState & 0xffffff01u;
+    mpNext = mState;
 }
 }}  // namespace EA::Random
 
@@ -1720,54 +1730,48 @@ void HashTable::Rehash(unsigned n)
     mpBuckets = (unsigned int*)buckets;
 }
 
+typedef bool (__cdecl* VariantTypeProc_s0093_d740)(int operation, EA::Variant_s0093_d740* self,
+                                                     EA::Variant_s0093_d740** arguments, int argumentCount,
+                                                     EA::Variant_s0093_d740** results, int resultCount);
 // @ 0x0093dd80
 bool EA::Variant_s0093_d740::Construct(unsigned short type, unsigned short flags, const void* src, unsigned int width, unsigned int isAtomic) throw()
 {
-    unsigned int f = flags;
     bool convert = false;
-    if ((mFlags & 2) != 0) {
-        f |= 2;
-        if (mTypeId != type) convert = true;
+    unsigned short newFlags = flags;
+    if (mFlags & 2) {
+        convert = mTypeId != type;
+        newFlags = flags | 2;
     }
-    if (!convert) {
-        if ((f & 8) != 0) {
-            convert = true;
-        } else if ((f & 0x20) != 0) {
-            mTypeId = type;
+    if (!convert && !(newFlags & 8)) {
+        if (newFlags & 0x20) {
             value1 = width;
-            mFlags = (unsigned short)f;
             value2 = isAtomic;
-            value0 = (unsigned int)(size_t)src;
+            mTypeId = type;
+            value0 = (unsigned int)src;
+            mFlags = (unsigned short)newFlags;
             return true;
-        } else {
-            if ((f & 0x10) == 0) {
-                unsigned int n = width * isAtomic;
-                if (n <= 0x10) {
-                    memcpy(this, src, (size_t)n);
-                    mTypeId = type;
-                    mFlags = (unsigned short)f;
-                    return true;
-                }
-                f |= 0x10;
-            }
-            f |= 8;
-            convert = true;
         }
+        if (!(newFlags & 0x10)) {
+            if (width * isAtomic <= 0x10) {
+                memcpy(this, src, width * isAtomic);
+                mTypeId = type;
+                mFlags = (unsigned short)newFlags;
+                return true;
+            }
+            newFlags = (unsigned short)(newFlags | 0x10);
+        }
+        newFlags |= 8;
     }
 
-    // Slow path: hand the source descriptor plus the requested type/flags to the
-    // global Variant type-proc as a construct (op 2) request.
+    // Hand the source and the requested type and flags to the type handler (operation 2 constructs).
     Variant_s0093_d740 typeArg;
     typeArg.SetVariant8(&type);
     Variant_s0093_d740 flagsArg;
-    flagsArg.SetVariant8((const unsigned short*)&f);
+    flagsArg.SetVariant8((const unsigned short*)&newFlags);
     Variant_s0093_d740 dataArg;
     dataArg.Construct(0x10, 0x20, src, width, isAtomic);
-    Variant_s0093_d740* args[3];
-    args[0] = &dataArg;
-    args[1] = &typeArg;
-    args[2] = &flagsArg;
-    return ((bool(__cdecl*)(int, Variant_s0093_d740*, Variant_s0093_d740**, int, Variant_s0093_d740**, int) throw())g_opInvokeFn)(2, this, args, 3, 0, 0);
+    Variant_s0093_d740* args[3] = { &dataArg, &typeArg, &flagsArg };
+    return ((VariantTypeProc_s0093_d740)g_opInvokeFn)(2, this, args, 3, 0, 0);
 }
 
 // (not retail's 0x0093df20, which is Variant::SetBool above)
@@ -1941,7 +1945,8 @@ ShortKeyInsertResult ShortKeyTable::Insert(const ShortKeyValue& value, HashTrueT
             break;
     }
     if (pNode == 0) {
-        const HashRehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        HashRehashResult rehash;
+        ((PoolRehashPolicy*)&mRehashPolicy)->GetRehashRequired((unsigned char*)&rehash, mnBucketCount, mnElementCount, 1);
         ShortKeyNode* const pNodeNew = AllocateNode(value);
         if (rehash.first) {
             n = c % rehash.second;

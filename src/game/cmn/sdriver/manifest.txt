@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_restore@?A0x0f105da2@@YAHXZ  01140870  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_restore@@YAHXZ  01140870  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?F_01140a20@@YAHH@Z  01140a20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?F_01140a00@@YAHH@Z  01140a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_init@?A0xfb6d1ff8@@YAHXZ  01140810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_init@@YAHXZ  01140810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  _F_01140890  01140890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?FUN_01140930@@YAXHH@Z  01140930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_highpass@@YAXHH@Z  011409b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

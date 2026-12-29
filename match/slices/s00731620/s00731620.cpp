@@ -70,35 +70,9 @@ static inline int32_t ElemU32(EltArray* a, int i)
 }
 
 // ---- callees defined in other slices (masked relocations) --------------------------------
-void FUN_00730240(EltArray*, EltArray*, uint32_t, EltArray*, EltArray*, EltArray*, EltArray*,
-                  EltArray*, EltArray*, uint8_t*, char);
-void FUN_00730d10(EltArray*, EltArray*, uint32_t, EltArray*, EltArray*, EltArray*, EltArray*,
-                  EltArray*, EltArray*, uint8_t*, char);
 void FUN_007200f0(void*);                       // element destructor helper
 int  FUN_0071ddc0(int, int, int, int, int);     // descriptor lookup
 void FUN_00698650(float*);                      // matrix normalise helper
-struct PropValue
-{
-    uint8_t  pad[0x12];
-    int16_t  mType;                     // +0x12
-    bool*    GetBool();                 // 0x0041e920
-};
-
-struct IPropList
-{
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual char Get(int key, PropValue** out);        // slot 9 (+0x24)
-};
-extern IPropList* g_sAppProperties;             // [0x015fd918]
-
 // @ 0x00731620
 void FUN_00731620(EltArray* p1, EltArray* p2, uint32_t p3, EltArray* p4, EltArray* p5,
                   EltArray* p6, EltArray* p7, EltArray* p8, EltArray* p9,
@@ -238,132 +212,6 @@ void FUN_00731620(EltArray* p1, EltArray* p2, uint32_t p3, EltArray* p4, EltArra
             out[1] = q1 * r;
             out[2] = q2 * r;
         }
-    }
-}
-
-// @ 0x00731e70
-void FUN_00731e70(uint32_t count, int selector, EltArray* a, EltArray* b,
-                  EltArray* c, EltArray* d, EltArray* e, EltArray* f,
-                  EltArray* g, EltArray* h, uint8_t* verts)
-{
-    uint8_t uVar1 = 1;
-    PropValue* local_4;
-    if (g_sAppProperties != 0)
-    {
-        if (g_sAppProperties->Get(0xece4a7a5, &local_4) != 0 &&
-            local_4->mType == 1)
-        {
-            uVar1 = *local_4->GetBool();
-        }
-    }
-
-    if (selector == 7)
-    {
-        if (e->mData != 0 && e->mEltSize == 4)
-        {
-            FUN_00730240(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
-            return;
-        }
-        FUN_00730d10(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
-        return;
-    }
-    if (selector == 8 || selector == 9)
-    {
-        FUN_00731620(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
-    }
-}
-
-// @ 0x00731fa0
-struct ElementId
-{
-    int16_t mId;
-    int16_t mFlags;
-};
-struct ElementList
-{
-    ElementId* mpBegin;
-    ElementId* mpEnd;
-    int size() const { return (int)(mpEnd - mpBegin); }
-    const ElementId& operator[](int i) const { return mpBegin[i]; }
-};
-struct Sub8C
-{
-    char        pad0[0x14];
-    ElementList mElements;  // +0x14
-    char        pad1[0x8c - 0x1c];
-};
-struct SubList
-{
-    Sub8C* mpBegin;
-    Sub8C* mpEnd;
-    int size() const { return (int)(mpEnd - mpBegin); }
-    const Sub8C& operator[](int i) const { return mpBegin[i]; }
-};
-struct Container1C
-{
-    char    pad0[0x1c];
-    SubList mItems;         // +0x1c
-};
-// Index of the first item whose element ids equal those in v, or -1.
-int FUN_00731fa0(Container1C* c, const ElementList& v)
-{
-    int count = v.size();
-    int n = c->mItems.size();
-    for (int i = 0; i < n; ++i) {
-        const Sub8C& s = c->mItems[i];
-        if (s.mElements.size() == count) {
-            int j = 0;
-            while (j < count && v[j].mId == s.mElements[j].mId)
-                ++j;
-            if (j == count)
-                return i;
-        }
-    }
-    return -1;
-}
-
-// @ 0x00732040
-struct Stream40
-{
-    char     pad0[8];
-    int32_t  mType;     // +0x08
-    char     pad1[0x14 - 0x0c];
-    uint8_t* mData;     // +0x14
-    char     pad2[0x1a - 0x18];
-    uint16_t mStride;   // +0x1a
-};
-void FUN_00732040(Stream40* s, int32_t v, int start, int end)
-{
-    switch (s->mType)
-    {
-    case 7:
-        for (; start < end; ++start)
-        {
-            char* p = (char*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
-            p[0] += (char)v;
-            p[1] += (char)v;
-            p[2] += (char)v;
-            p[3] += (char)v;
-        }
-        break;
-    case 8:
-        for (; start < end; ++start)
-        {
-            int16_t* p = (int16_t*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
-            p[0] += (int16_t)v;
-            p[1] += (int16_t)v;
-        }
-        break;
-    case 9:
-        for (; start < end; ++start)
-        {
-            int16_t* p = (int16_t*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
-            p[0] += (int16_t)v;
-            p[1] += (int16_t)v;
-            p[2] += (int16_t)v;
-            p[3] += (int16_t)v;
-        }
-        break;
     }
 }
 

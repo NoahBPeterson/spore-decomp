@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/cmn/_at_01131540.cpp  ?Mp3Player_setChannel@core@audio@rw@@YAHPBMPAUMp3Player_s01131540@123@@Z  01131540  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

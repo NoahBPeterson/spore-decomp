@@ -7,6 +7,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dddba0@@YGXMMH@Z  00dddba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dddc30@@YIDPAUcGUIHandler@@@Z  00dddc30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dddca0@@YIDPAUcGUIHandler@@@Z  00dddca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Refresh@Vector3Binding@port_00dddd20@@QAE_NPAUPropertyList@2@@Z  00dddd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?RegisterSmall@@YAXPAX@Z  00ddde80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update@CamCtl@@QAEXHH@Z  00dde350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Key_gge@CamCtl@@QAEDIH@Z  00dde400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -18,6 +19,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CamCtl_ResetGlobals@@YAXXZ  00dde570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CamCtl_Release@@YGXPAX@Z  00dde590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CamCtl_SetFlag@@YGXE@Z  00dde5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Ease_gge@@YANMM@Z  00dde7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CamCtl_Tick_gge@@YGXHH@Z  00dde860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CamCtl_Preset@@YGXM@Z  00dde900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CamCtl_PresetReset@@YAXXZ  00dde9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -26,11 +28,13 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de11a0@cGalaxyGameEntryImpl@@QAEXXZ  00de11a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de13d0@cGalaxyGameEntryImpl@@QAEXII@Z  00de13d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de1a90@SG@@QAEXH@Z  00de1a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de20e0@SG@@QAEXH@Z  00de20e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  _FUN_00de2350@8  00de2350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Clear@cPropertyTableTriple@@QAEXXZ  00de29f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Destroy@cPropertyTableTriple@@QAEXXZ  00de2a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?LoadGroup0@cPropertyTableTriple@@QAEXII@Z  00de2e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?LoadGroup1@cPropertyTableTriple@@QAEXII@Z  00de2ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Init@cUIPropertyTableSet@@QAEXXZ  00de2f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_de3300@GameEntry@@QAEXXZ  00de3300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Ctor_de3370@GameEntry@@QAEPAU1@XZ  00de3370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Dtor_de35d0@GameEntry@@QAEXXZ  00de35d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -56,6 +60,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnBrowserClosed@cGalaxyGameEntryImpl@@QAEXXZ  00de4630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de46e0@cGalaxyGameEntryImpl@@QAEHXZ  00de46e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnActivate@cGalaxyGameEntryImpl@@QAEXXZ  00de4720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4850@cGalaxyGameEntryImpl@@QAEXXZ  00de4850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4910@cGalaxyGameEntryImpl@@QAEXXZ  00de4910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?PreparePublish@@YAXXZ  00de4b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4bc0@@YGXD@Z  00de4bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -76,6 +81,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??0cGameData@@QAE@I@Z  00de60f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnExitRequested@cSPEditorUI@@QAEXXZ  00de95a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?MoveTail@cEntryVector@@QAEPAUcPollenEntry@@PAU2@0@Z  00de97a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?insert@cEntryVector@@QAEXPAUcPollenEntry@@IABU2@@Z  00de97f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dea200@cGalaxyGameEntryImpl_s00de_9a00@@QAE_NXZ  00dea200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dea420@cGalaxyGameEntryImpl_s00de_9a00@@QAEXXZ  00dea420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??0cPaintSystem@@QAE@XZ  00dea500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -99,6 +105,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?QueueEditorLaunch@cGalaxyGameEntryUIStateMachine@@QAEXIPBI@Z  00dec770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?LoadAsset@cGalaxyGameEntryUIStateMachine_s00de_c7c0@SP@@QAEXI@Z  00dec940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ShowAssetButtonsForLevel@cGalaxyGameEntryUIStateMachine_s00de_c7c0@SP@@QAEXH@Z  00decad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00decd10@cGalaxyGameEntryUIStateMachine_s00de_c7c0@SP@@QAEXH@Z  00decd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetupStartState@cGalaxyGameEntryUIStateMachine_s00de_c7c0@SP@@QAEXXZ  00dece10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00decf00@cPanelHost@@QAEXH@Z  00decf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00decf20@@YGXPAVcUIWindow@@H@Z  00decf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -129,6 +136,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df0a40@cGalaxyGameEntryMode@@QAEXI@Z  00df0a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?PickRandomBuilding@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXXZ  00df2d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?TestEditorToGame@Impl@@QAEXPAH@Z  00df2e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Init@StateMachine@@QAEXH@Z  00df32d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df3a70@@YIXPAUHolder@@@Z  00df3a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?PickRandomAssets@StateMachine@@QAEXD@Z  00df3ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?BeginNewGameFlow@cGalaxyGameEntryUIStateMachine_s00df_3be0@@QAE_NIPAUGalaxyEvent@@@Z  00df43d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -203,6 +211,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?DoMessage@cSPUISpace@@QAEDHPAUGGUIMsg@@@Z  00dfe460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?AssignWrap@V4e0@@QAEPAU1@PAU1@@Z  00dfed90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Destroy@cUISpaceRes@@QAEXXZ  00dfef70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_dff8e0@Vec27e8@Pollen@SP@port_00dff8e0@@QAEAAU1234@ABU1234@@Z  00dff8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?e00560@@YGXH@Z  00e00560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?e005b0@@YAXXZ  00e005b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??0VBase@@QAE@XZ  00e00630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -286,7 +295,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df9850@GGUI@@QAEXI@Z  00df9850  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?BeginSequence@cInterfaceState@@QAEXEE@Z  00de0670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dea600@cPaintSystem@@QAEXII@Z  00dea600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?cGalaxyGameEntryImpl_PlayOpeningMovie@@YAXPAUcGalaxyGameEntryImpl_s00de_a870@@@Z  00deaad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?cGalaxyGameEntryImpl_PlayOpeningMovie@@YIXPAUcGalaxyGameEntryImpl_s00de_a870@@@Z  00deaad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?EnterPlanet@cGalaxyGameEntryUIStateMachine@@QAEXABUWString@@@Z  00debec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SelectNextState@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXXZ  00df2550  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SelectPreviousState@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXXZ  00df2660  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -303,4 +312,105 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_e000a0@cEditorModeUI_s00df_f790@@QAEXPAH@Z  00e000a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de10a0@cGalaxyGameEntryImpl@@QAE_NIPAI@Z  00de10a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de0910@cGalaxyGameEntryImpl@@QAEII@Z  00de0910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?AddValue0@cPropertyTableTriple@@QAEXII@Z  00de2bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?AddValue1@cPropertyTableTriple@@QAEXII@Z  00de2ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?LoadGameRange@cGalaxyGameEntryScreen_s00df_8730@@QAEHPAUcGameInfo_s00df_8730@@H@Z  00df7ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SelectTheme@cGalaxyGameEntryUIStateMachine_s00de_f400@SP@@QAEXI@Z  00defdd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??0GalaxyFlow_00df0c00@@QAE@XZ  00df0c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de1600@cGalaxyGameEntryImpl@@QAEXPAI@Z  00de1600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ShowGalaxy@cGalaxyGameEntryImpl@@QAEXD@Z  00de5470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?BuildGames@cGalaxyGameEntryScreen_s00df_8730@@QAEXXZ  00df9230  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?LoadSavedGames@cGalaxyGameEntryScreen_s00df_8730@@QAEHPAUcGameInfo_s00df_8730@@H@Z  00df7f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UpdateNavigationControls@cGalaxyGameEntryUIStateMachine_s00de_f400@SP@@QAEXXZ  00def8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de0bc0@cGalaxyGameEntryImpl@@QAEXIII@Z  00de0bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetDisplayedEntry@cGalaxyGameEntryImpl_s00df_6db0@@QAEXPAVcGalaxyGameEntry@@@Z  00df7c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UpdateSpecialitySummaryText@cGalaxyGameEntryUIStateMachine_s00de_f400@SP@@QAEXXZ  00df0190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ShowPanel@cGalaxyGameEntryUIStateMachine_s00df_0280@SP@@QAEXI@Z  00df0280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetCurrentState@cGalaxyGameEntryUIStateMachine_s00df_0280@SP@@QAEXH@Z  00df0670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnAssetRemoved@cGalaxyGameEntryUIStateMachine_s00df_0280@SP@@QAEXABUKey@@@Z  00df0830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?DoInsertValue@hash_map_string16_uint@eastl@@QAE?AUinsert_return_type@12@ABU?$pair_s00df_47b0@$$CBU?$basic_string_s00df_47b0@_W@eastl@@I@2@U?$integral_constant@$00@2@@Z  00df0ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetGameToEnter@cGalaxyGameEntryScreen_s00df_8730@@QAEXXZ  00df85e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de9a00@cAssetBrowser@@QAE_NIPAVcUIMessage@@@Z  00de9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?GetStatusText@cScenarioModeState@@QAEPB_WXZ  00dfb5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?HandleMessage@cGalaxyUIHandler_s00de_e450@@QAE_NIPAX@Z  00dee450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00deb5d0@@YIXPAX@Z  00deb5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df9be0@GGUI@@QAEXXZ  00df9be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ReadPropList@tNewGameFlow@SP@@QAEXI@Z  00df10d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnModeSelection@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXH@Z  00df2770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?PickRandomCreature@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXXZ  00df2bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df64c0@cDownloadDialog@@QAEHMMM@Z  00df64c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnAssetBrowserSelection@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXPAUKey@@@Z  00df21d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dee9a0@GalaxyUI@SP@@QAEXMM@Z  00dee9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FillStarterWorldCombo@cGalaxyGameEntryUIStateMachine_s00df_10d0@SP@@QAE_NPAVIWinComboBox_s00df_10d0@UTFWinControls@EA@@@Z  00df1ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?GetRandomKey@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXPAUKeyVec@@@Z  00df1e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Init@cGameEntryScreen_00df3410@@QAEXXZ  00df3410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetupRolloverStarEffects@cGalaxyGameEntryScreen_s00df_8730@@QAE_NXZ  00df8330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?BlowSavedGameUpRealGood@GameEntry@@QAEXXZ  00de3650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Integrate_gge@CamCtl@@QAEXM@Z  00dde5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnModalWindowEnd@GameEntry@@QAEXII@Z  00de33e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de41b0@cGalaxyGameEntryImpl@@QAEXXZ  00de41b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de5950@cGalaxyGameEntryImpl@@QAEXXZ  00de5950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00deb0b0@@YIXPAUcGalaxyGameEntryImpl_s00de_a870@@@Z  00deb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?PopulateContextMenu@cGalaxyGameEntryUIStateMachine_s00de_d5a0@@QAE_NXZ  00ded5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetUIState@cGameUIData@?A0xbda155c4@@QAE_NH@Z  00df6db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update2@Big@@QAEXH@Z  00dfc240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?LoadStringPairs@cPropertyTableTriple@@QAEXII@Z  00de28f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UpdateLoginButton@cGalaxyGameEntryImpl@@QAEXD@Z  00de5040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Fetch@PropTarget@@QAEDHH@Z  00ddddf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Parse@ArgCmd@@QAEXPAX@Z  00dddf90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Init@cGalaxyGameEntryAppMode@@QAEDPAX@Z  00dddfd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de0f90@cGalaxyGameEntryImpl@@QAEXXZ  00de0f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Close@cUIHintTrigger@@QAEXXZ  00de3240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de3930@@YAXXZ  00de3930  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de3ae0@@YAXXZ  00de3ae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Construct@cUIPropertyTableSet@@QAEPAV1@XZ  00de2d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetupTerrainFromGame@cGalaxyGameEntryUIStateMachine@@QAEXPAUcGameInfo@@@Z  00deb770  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00deede0@GalaxyUI@SP@@QAEXXZ  00deede0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update@cGalaxyGameEntryScreen@@QAEXM@Z  00df29d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df65e0@cDownloadDialog@@QAEXMMH@Z  00df65e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetPendingGame@cGalaxyGameEntryImpl_s00df_6db0@@QAEXPAVcGalaxyGameEntry@@D@Z  00df7af0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df98f0@GGUI@@QAEXXZ  00df98f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df9ef0@GGUI@@QAEXXZ  00df9ef0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df9d20@GGUI@@QAEXPAX@Z  00df9d20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?F_dfa90@@YAHHHH@Z  00dfaa90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Vec38_AllocCopy@@YGPAUTypeC_s00df_a5c0@@HPBX0@Z  00dfb1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CopyRangeB@@YAPAXPAX00@Z  00dfc170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?F_df70@@YGXII@Z  00dfdf70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??0UI2@@QAE@ABU0@@Z  00dfdfe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Ctor@MgrObj@@QAEPAXXZ  00e008e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Dtor@MgrObj@@QAEXXZ  00e00970  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ReleaseOwned@cGalaxyGameEntryMode@@QAEXXZ  00dee3d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dee890@@YGIPAX@Z  00dee890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00def5f0@cHashTable@eastl@@QAE?AUcHashIterator@2@PAPB_W@Z  00def5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00def7c0@cGalaxyGameEntryUIStateMachine_s00df_3be0@@QAE_NPAUWStr@@@Z  00def7c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Insert@VecA@@QAEXPAUTypeA@@PBU2@@Z  00dfc000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ctorr@BigRec@@QAEAAU1@ABU1@@Z  00dfcce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Dispatch@KeyObj@@QAEXHH@Z  00e00670  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de6170@@YIXPAUCGGEUserData@@@Z  00de6170  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df0f20@@YIXPAD@Z  00df0f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetLayout@cGalaxyGameEntryUIStateMachine_s00de_d5a0@@QAE_NPB_W@Z  00dedda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df9fc0@GGUI@@QAEXXZ  00df9fc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_ab20@UI_s00df_a5c0@@QAEX_N@Z  00dfab20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00deacd0@@YIXPAUcGalaxyGameEntryImpl_s00de_a870@@M@Z  00deacd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Construct@Big@@QAEPAU1@XZ  00dfb9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update@Big@@QAEXXZ  00dfbd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_a5c0@UI_s00df_a5c0@@QAEXH@Z  00dfa5c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4e20@@YGPAXPBVtSimData@@@Z  00de4e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de9fc0@cRecordMap@@QAEXXZ  00de9fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df54f0@cGalaxyGameEntryUIStateMachine@SP@@QAEOM@Z  00df54f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df5ac0@cDownloadDialog@@QAE_NH@Z  00df5ac0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include /fp:fast
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetLevel@StateMachine@@QAEXH@Z  00df2ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CheckFileName@GalaxyUI@SP@@QAE_NAAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00def050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de2180@SG@@QAEXMMH@Z  00de2180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_dffda0@cEditorModeUI_s00df_f790@@QAEXXZ  00dffda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df6980@WinB@@QAEXXZ  00df6980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df6140@cDownloadDialog@@QAE_NPAUObj@@MM@Z  00df6140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UpdateMissionFieldsSpace@cSPUIMissions@SP@@QAEXXZ  00dfe220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update@cUICalloutSequencer@@QAEXUsTimeStep@@@Z  00de23a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_e002b0@cEditorModeUI_s00df_f790@@QAE_NHPAH@Z  00e002b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Init@GgeLayout@@QAEXXZ  00dfc6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update@cGalaxyGameEntryUIStateMachine@@QAEXH@Z  00dec170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?AddCopy@cEditableTerrains@@QAEXABVKey@ResourceMan@EA@@@Z  00de9600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de1e50@SG@@QAEXMMH@Z  00de1e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de1ae0@SG@@QAE_NHPAX@Z  00de1ae0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  _FUN_00de4f50  00de4f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -27,7 +27,6 @@ static inline uint16_t& W16(void* p, unsigned o) { return *(uint16_t*)((char*)p 
 static inline uint32_t& W(void* p, unsigned o) { return *(uint32_t*)((char*)p + o); }
 static inline float&    F(void* p, unsigned o) { return *(float*)((char*)p + o); }
 static inline void*&    P(void* p, unsigned o) { return *(void**)((char*)p + o); }
-void __fastcall Iir2Filter(float* state, int edx, float* dst, float* src, const float* coef);   // 0x0114f100
 namespace rw { namespace audio { namespace core {
 class TimerManager_s00a168c0 {  // defined in cmn/timermanager.cpp
 public:
@@ -88,29 +87,16 @@ struct AudioFormat {
     char pad0[0x0C];
     f32  mfSampleRate; // +0x0C
 };
-struct PeakingIir2 {
-    char pad0[0x21];
-    u8   mbChannelCount;    // +0x21
-    char pad22[0x28 - 0x22];
-    f32  mfCutoffFreq;      // +0x28
-    char pad2c[0x30 - 0x2C];
-    f32  mfGain;            // +0x30
-    char pad34[0x38 - 0x34];
-    f32  mfQ;               // +0x38
-    char pad3c[0x40 - 0x3C];
-    f32  mState[6][4];      // +0x40 .. +0x9F
-    s32  mbActive;          // +0xA0
-    f32  mfA1;              // +0xA4
-    f32  mfA2;              // +0xA8
-    f32  mfB0;              // +0xAC
-    f32  mfB1;              // +0xB0
-    f32  mfB2;              // +0xB4
-    f32  mfLastOmega;       // +0xB8
-    f32  mfLastGain;        // +0xBC
-    f32  mfLastQ;           // +0xC0
+// Direct-form biquad history: the last two inputs and the last two outputs.
+struct IirSlot
+{
+    f32 mX1;
+    f32 mX2;
+    f32 mY1;
+    f32 mY2;
 
-    void CalculateFilterCoefficients(f32 omega, f32 gain, f32 q);  // 0x0114ee60
-    int  Process(AudioProcessContext* ctx);                        // 0x0114ef10
+    void Clear();                                                // 0x0114f4f0
+    void Iir2Filter(f32* dst, const f32* src, const f32* coef);  // 0x0114f100
 };
 // ---- items of slice s0114e990 end
 
@@ -120,21 +106,46 @@ void FUN_01134260(float* dst, float* src, float scale, unsigned int n);        /
 void FUN_01160300(float* dst, float* src, float a, float b, int n);            // 0x01160300
 void FUN_011600e0(float* dst, float* src, float a, float b, int n);            // 0x011600e0
 #pragma intrinsic(fabs)
-struct IirSlot
+// One low-passed read position in the delay line: filter history, coefficients and the resampling position.
+struct Pan3DTap
 {
-	void Iir2Filter(void* a, int b, void* c)
-	{
-		int unusedEdx;
-		::Iir2Filter((float*)this, unusedEdx, (float*)a, (float*)b, (const float*)c);
-	}
+	IirSlot        mHistory;          // +0x00
+	float          mCoefs[5];         // +0x10
 };
+
+// The direct sound: five output gains, each ramped over a block.
+struct Pan3DDirect
+{
+	Pan3DTap       mTap;              // +0x00
+	float          mGainTarget[5];    // +0x24
+	float          mGainStep[5];      // +0x38
+	float          mGain[5];          // +0x4c
+	float          mDelayTarget;      // +0x60
+	float          mDelay;            // +0x64
+	float          mDelayStep;        // +0x68
+};
+
+// One reflection: two output channels.
+struct Pan3DReflection
+{
+	Pan3DTap       mTap;              // +0x00
+	float          mGainTarget[2];    // +0x24
+	float          mGainStep[2];      // +0x2c
+	float          mGain[2];          // +0x34
+	unsigned short mChannel[2];       // +0x3c
+	float          mDelayTarget;      // +0x40
+	float          mDelay;            // +0x44
+	float          mDelayStep;        // +0x48
+	float          mRampSamples;      // +0x4c
+};
+
 struct cLightFilter
 {
 	char           _pad00[0x28];
 	float          m28;            // +0x28  source scale
 	char           _pad2c[0x30 - 0x2c];
-	char           m30[0x10];      // +0x30  Iir2Filter state
-	char           m40[0x1c];      // +0x40  Iir2Filter arg
+	IirSlot        m30;            // +0x30  low-pass history of the direct sound
+	float          m40[7];         // +0x40  its coefficients (five used)
 	float          m5c;            // +0x5c
 	char           _pad60[0x90 - 0x60];
 	int            m90;            // +0x90  ring buffer base
@@ -151,12 +162,12 @@ struct cLightFilter
 	unsigned short mc0;            // +0xc0  offset to sub-object A
 	unsigned short mc2;            // +0xc2  offset to sub-object B
 
-	void F870(int param_1, float* param_2, float* param_3, float param_4, float* param_5); // 0x0114f870
+	void F870(int samples, float* out, float* frac, float step, float* filter);          // 0x0114f870
 	void F9D0(int a, float b, float c, void* vec, void* vec2);                            // 0x0114f9d0
 	void FAB0(int param_2, int param_3);                                                   // 0x0114fab0
 	void FE20(int param_2, int param_3);                                                   // 0x0114fe20
 	void F900(void* param_1, float param_2);                                               // 0x0114ff00
-	void FFD0(float* param_1, float param_2, float param_3);                               // 0x0114ffd0
+	static void __stdcall FFD0(float* param_1, float param_2, float param_3);                               // 0x0114ffd0
 	void F100(float param_1, float param_2, float* param_3);                               // 0x01150100
 	void F1F0(float param_1, float param_2, float param_3, float param_4, float* param_5);  // 0x011501f0
 };
@@ -316,93 +327,8 @@ bool FUN_0113b060(uint8_t* p, uint8_t* params)
     return true;
 }
 
-// @ 0x0114ee60
-void PeakingIir2::CalculateFilterCoefficients(f32 omega, f32 gain, f32 q)
-{
-    const f32 c = cosf(omega);
-    const f32 s = sinf(omega);
-
-    const f32 sOver2Q = s / (q * 2.0f);
-    const f32 A = sqrtf(gain);
-    const f32 alpha = sOver2Q / A;
-    const f32 k = 1.0f / (alpha + 1.0f);
-
-    mfA1 = k * (c * -2.0f);
-    mfA2 = (1.0f - alpha) * k;
-    mfB0 = (1.0f + (A * sOver2Q)) * k;
-    mfB1 = k * (c * -2.0f);
-    mfB2 = (1.0f - (A * sOver2Q)) * k;
-}
-
-__declspec(noinline) void __fastcall ClearIirState(f32* state, int /*edx*/);
-void __fastcall Iir2Filter(f32* state, int /*edx*/, f32* dst, f32* src, const f32* coef);
-
-// @ 0x0114ef10
-int __cdecl PeakingIir2Process(PeakingIir2* self, AudioProcessContext* ctx)
-{
-    const f32 KF_TWO_PI = 6.2831855f;
-    const f32 KF_OMEGA_HI = 3.1384511f;
-    const f32 KF_OMEGA_LO = 0.003141593f;
-    const f32 KF_Q_MIN = 0.2f;
-    const f32 KF_Q_MAX = 20.0f;
-
-    // The coefficient builder (0x114ee60) uses xmm6/xmm5 as scratch, so omega has to live in
-    // memory across that call (the original spills it to a frame slot and keeps it in xmm7).
-    volatile f32 omega = (self->mfCutoffFreq / ((AudioFormat*)ctx->mpFormat)->mfSampleRate) * KF_TWO_PI;
-    if (omega < KF_OMEGA_LO)
-        omega = KF_OMEGA_LO;
-    if (omega > KF_OMEGA_HI)
-        omega = KF_OMEGA_HI;
-
-    const f32 gain = self->mfGain;
-
-    if (gain == 1.0f)
-    {
-        if (self->mbActive == 1)
-        {
-            for (u32 ch = 0; ch < self->mbChannelCount; ++ch)
-                ClearIirState(self->mState[ch], 0);
-            self->mbActive = 0;
-        }
-        self->mfLastGain = self->mfGain;
-        self->mfLastOmega = omega;
-        self->mfLastQ = self->mfQ;
-        return 1;
-    }
-
-    if (!self->mbActive)
-        self->mbActive = 1;
-
-    if (self->mfQ < KF_Q_MIN)
-        self->mfQ = KF_Q_MIN;
-    else if (self->mfQ > KF_Q_MAX)
-        self->mfQ = KF_Q_MAX;
-
-    if (omega != self->mfLastOmega || gain != self->mfLastGain || self->mfQ != self->mfLastQ)
-    {
-        self->CalculateFilterCoefficients(omega, gain, self->mfQ);
-        self->mfLastOmega = omega;
-        self->mfLastGain = self->mfGain;
-        self->mfLastQ = self->mfQ;
-    }
-
-    AudioChannelBuffer* src = ctx->mpSrcBuffer;
-    AudioChannelBuffer* dst = ctx->mpDstBuffer;
-    for (u32 ch = 0; ch < self->mbChannelCount; ++ch)
-        Iir2Filter(self->mState[ch], 0,
-                   dst->mpSamples + dst->muStride * ch,
-                   src->mpSamples + src->muStride * ch,
-                   &self->mfA1);
-
-    AudioChannelBuffer* dst2 = ctx->mpDstBuffer;
-    AudioChannelBuffer* src2 = ctx->mpSrcBuffer;
-    ctx->mpSrcBuffer = dst2;
-    ctx->mpDstBuffer = src2;
-    return 1;
-}
-
 // @ 0x0114f100
-void __fastcall Iir2Filter(f32* state, int /*edx*/, f32* dst, f32* src, const f32* coef)
+void IirSlot::Iir2Filter(f32* dst, const f32* src, const f32* coef)
 {
     const f32 a1 = coef[0];
     const f32 a2 = coef[1];
@@ -410,34 +336,75 @@ void __fastcall Iir2Filter(f32* state, int /*edx*/, f32* dst, f32* src, const f3
     const f32 b1 = coef[3];
     const f32 b2 = coef[4];
 
-    f32 x1 = state[0];
-    f32 x2 = state[1];
-    f32 y1 = state[2];
-    f32 y2 = state[3];
+    f32 x1 = mX1;
+    f32 x2 = mX2;
+    f32 y1 = mY1;
+    f32 y2 = mY2;
 
     const f32* end = src + 0x100;
     while (src < end)
     {
         const f32 x0 = src[0];
         const f32 x1n = src[1];
-        const f32 y0 = (((x2 * b2 + x0 * b0) + x1 * b1) + 1e-18f) - y1 * a1 - y2 * a2;
-
         const f32 x2n = src[2];
-        const f32 y1o = (((x0 * b1 + x1n * b0) + x1 * b2) + 1e-18f) - y0 * a1 - y1 * a2;
-
         const f32 x3 = src[3];
         const f32 x4 = src[4];
         const f32 x5 = src[5];
-        const f32 y2o = (((x0 * b2 + x1n * b1) + x2n * b0) + 1e-18f) - y1o * a1 - y0 * a2;
-        const f32 y3 = (((x1n * b2 + x2n * b1) + x3 * b0) + 1e-18f) - y2o * a1 - y1o * a2;
-        const f32 y4 = (((x2n * b2 + x3 * b1) + x4 * b0) + 1e-18f) - y3 * a1 - y2o * a2;
-        const f32 y5 = (((x3 * b2 + x4 * b1) + x5 * b0) + 1e-18f) - y4 * a1 - y3 * a2;
 
+        f32 y0 = x2 * b2;
+        y0 += x0 * b0;
+        y0 = y0 + x1 * b1 + 1e-18f;
+        y0 -= y1 * a1;
+        y0 -= y2 * a2;
+
+        f32 y1o = x0 * b1;
+        y1o += x1n * b0;
+        y1o = y1o + x1 * b2 + 1e-18f;
+        y1o -= y0 * a1;
+        y1o -= y1 * a2;
+
+        f32 y2o = x0 * b2;
+        y2o += x1n * b1;
+        y2o = y2o + x2n * b0 + 1e-18f;
+        y2o -= y1o * a1;
+        y2o -= y0 * a2;
+
+        f32 y3 = x1n * b2;
+        y3 += x2n * b1;
+        y3 = y3 + x3 * b0 + 1e-18f;
+        y3 -= y2o * a1;
+        y3 -= y1o * a2;
+
+        f32 y4 = x2n * b2;
+        y4 += x3 * b1;
+        y4 = y4 + x4 * b0 + 1e-18f;
+        y4 -= y3 * a1;
+        y4 -= y2o * a2;
         const f32 x6 = src[6];
-        const f32 y6 = (((x4 * b2 + x5 * b1) + x6 * b0) + 1e-18f) - y5 * a1 - y4 * a2;
 
+        f32 y5 = x3 * b2;
+        y5 += x4 * b1;
+        y5 = y5 + x5 * b0 + 1e-18f;
+        y5 -= y4 * a1;
+        y5 -= y3 * a2;
         const f32 x7 = src[7];
-        const f32 y7 = (((x5 * b2 + x6 * b1) + x7 * b0) + 1e-18f) - y6 * a1 - y5 * a2;
+
+        f32 y6 = x4 * b2;
+        y6 += x5 * b1;
+        y6 = y6 + x6 * b0 + 1e-18f;
+        y6 -= y5 * a1;
+        y6 -= y4 * a2;
+
+        f32 y7 = x5 * b2;
+        y7 += x6 * b1;
+        y7 = y7 + x7 * b0 + 1e-18f;
+        y7 -= y6 * a1;
+        y7 -= y5 * a2;
+
+        x1 = x7;
+        x2 = x6;
+        y2 = y6;
+        y1 = y7;
 
         dst[0] = y0;
         dst[1] = y1o;
@@ -448,108 +415,428 @@ void __fastcall Iir2Filter(f32* state, int /*edx*/, f32* dst, f32* src, const f3
         dst[6] = y6;
         dst[7] = y7;
 
-        x1 = x7;
-        x2 = x6;
-        y1 = y7;
-        y2 = y6;
-
         src += 8;
         dst += 8;
     }
 
-    state[0] = x1;
-    state[1] = x2;
-    state[2] = y1;
-    state[3] = y2;
+    mX1 = x1;
+    mX2 = x2;
+    mY1 = y1;
+    mY2 = y2;
 }
 
 // @ 0x0114f4f0
-__declspec(noinline) void __fastcall ClearIirState(f32* state, int /*edx*/)
+void IirSlot::Clear()
 {
-    state[0] = 0.0f;
-    state[1] = 0.0f;
-    state[2] = 0.0f;
-    state[3] = 0.0f;
+    mX1 = 0.0f;
+    mX2 = 0.0f;
+    mY1 = 0.0f;
+    mY2 = 0.0f;
+}
+
+// Resamples one block of the delayed voice (linear interpolation, 16.16 position) and runs it through a two-pole filter.
+// @ 0x0114f870
+void cLightFilter::F870(int samples, float* out, float* frac, float step, float* filter)
+{
+    Pan3DTap* tap = (Pan3DTap*)filter;
+    IirSlot* history = &tap->mHistory;
+    const float* src = (const float*)samples;
+    unsigned int posStep = (unsigned int)((1.0f - step) * 65536.0f);
+    unsigned int pos = (unsigned int)(*frac * 65536.0f);
+    int n = 0x100;
+    do
+    {
+        *frac += step;
+        unsigned int i = pos >> 16;
+        float t = (float)(pos & 0xffff) * 1.5258e-05f;
+        float x = (1.0f - t) * src[i] + src[i + 1] * t;
+        float x2 = history->mX2;
+        float y1 = history->mY1;
+        float y = x2 * tap->mCoefs[4] + history->mX1 * tap->mCoefs[3] + x * tap->mCoefs[2] + 1e-18f
+            - y1 * tap->mCoefs[0] - history->mY2 * tap->mCoefs[1];
+        history->mX2 = history->mX1;
+        history->mY2 = history->mY1;
+        history->mX1 = x;
+        history->mY1 = y;
+        n--;
+        *out++ = y;
+        pos += posStep;
+    } while (n != 0);
+}
+
+// Copies the delayed samples one block needs out of the ring buffer.
+// @ 0x0114f9d0
+void cLightFilter::F9D0(int a, float b, float c, void* vec, void* /*vec2*/)
+{
+    float t = (float)a - b;
+    int i1 = (int)floor((double)t);
+    int i2 = (int)floor((double)(t - c * 256.0f + 256.0f)) + 1;
+    if (i1 < 0 && i2 > 0)
+    {
+        memcpy(vec, (char*)m90 + (ma8 + i1) * 4, -i1 * 4);
+        memcpy((char*)vec - i1 * 4, (void*)m90, i2 * 4 + 4);
+        return;
+    }
+    if (i2 <= 0)
+    {
+        i1 += ma8;
+        i2 += ma8;
+    }
+    memcpy(vec, (char*)m90 + i1 * 4, (i2 - i1) * 4 + 4);
 }
 
 // @ 0x0114fab0
 void cLightFilter::FAB0(int param_2, int param_3)
 {
-	int iVar2 = m94;
-	float f28 = m28;
-	int iVar4 = mc0 + (int)this;
+	AudioChannelBuffer* dst = (AudioChannelBuffer*)param_2;
+	AudioChannelBuffer* src = (AudioChannelBuffer*)param_3;
+	float gain = m28;
+	float* scratch = (float*)m94;
+	float* filtered = scratch + 0x100;
+	float* delayed = scratch + 0x200;
+	Pan3DDirect* direct = (Pan3DDirect*)((char*)this + mc0);
+
+	float frac;
+	int unused;    // F9D0 ignores its last argument
 	while (mb0 >= ma8)
-		mb0 = mb0 - ma8;
-	int local_44[16];
-	int local_4c = iVar2;
-	local_44[0] = mb0 - 0x100;
-	FUN_01134260((float*)(m90 + mb0 * 4), *(float**)(param_3 + 4), f28, 0x100);
-	mb0 = mb0 + 0x100;
-	F9D0(local_44[0], *(float*)(iVar4 + 0x64), *(float*)(iVar4 + 0x68), (void*)(iVar2 + 0x800), local_44);
-	float l48 = *(float*)(iVar4 + 0x64);
-	double dVar6 = iat_floor((double)l48);
-	float local_50 = l48 - (float)dVar6;
-	F870(iVar2 + 0x800, (float*)iVar2, &local_50, *(float*)(iVar4 + 0x68), (float*)iVar4);
-	dVar6 = iat_floor((double)*(float*)(iVar4 + 0x64));
-	*(float*)(iVar4 + 0x64) = (float)dVar6 + local_50;
-	((IirSlot*)((char*)this + 0x30))->Iir2Filter((void*)(iVar2 + 0x400), iVar2, (char*)this + 0x40);
+		mb0 -= ma8;
+	int start = mb0 - 0x100;
+	FUN_01134260((float*)m90 + mb0, src->mpSamples, gain, 0x100);
+	mb0 += 0x100;
 
-	float* pf = (float*)(iVar4 + 0x4c);
-	int n = 0;
-	do
-	{
-		FUN_01160300((float*)(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * n * 4),
-			(float*)local_4c, *pf, pf[-5], 0x100);
-		n++;
-		*pf = pf[-5] * 256.0f + *pf;
-		pf++;
-	} while (n < 5);
+	F9D0(start, direct->mDelay, direct->mDelayStep, delayed, &unused);
+	float pos = direct->mDelay;
+	frac = pos - (float)iat_floor(pos);
+	F870((int)delayed, scratch, &frac, direct->mDelayStep, (float*)direct);
+	direct->mDelay = (float)iat_floor(direct->mDelay) + frac;
+	m30.Iir2Filter(filtered, scratch, m40);
 
-	mb8 = mb8 - 1;
-	if (mb8 == 0)
+	for (unsigned int i = 0; i < 5; i++)
 	{
-		*(float*)(iVar4 + 0x38) = 0.0f;
-		*(float*)(iVar4 + 0x3c) = 0.0f;
-		*(float*)(iVar4 + 0x40) = 0.0f;
-		*(float*)(iVar4 + 0x44) = 0.0f;
-		*(float*)(iVar4 + 0x48) = 0.0f;
+		FUN_01160300(dst->mpSamples + dst->muStride * i, scratch, direct->mGain[i], direct->mGainStep[i], 0x100);
+		direct->mGain[i] += direct->mGainStep[i] * 256.0f;
+	}
+	if (--mb8 == 0)
+	{
+		direct->mGainStep[0] = 0.0f;
+		direct->mGainStep[1] = 0.0f;
+		direct->mGainStep[2] = 0.0f;
+		direct->mGainStep[3] = 0.0f;
+		direct->mGainStep[4] = 0.0f;
 	}
 
-	int cnt = 0;
-	if (ma0 != 0)
+	Pan3DReflection* refls = (Pan3DReflection*)((char*)this + mc2);
+	for (unsigned int j = 0; j < ma0; j++)
 	{
-		float* p5 = (float*)(mc2 + (int)this + 0x4c);
-		do
+		Pan3DReflection* refl = &refls[j];
+		if (refl->mRampSamples < 256.0f)
 		{
-			if (256.0f <= *p5)
-			{
-				*p5 = *p5 - 256.0f;
-			}
-			else
-			{
-				*p5 = 0.0f;
-				p5[-1] = 0.0f;
-			}
-			F9D0(local_44[0], p5[-2], p5[-1], (void*)(local_4c + 0x800), local_44);
-			float l50 = p5[-2];
-			double dd = iat_floor((double)l50);
-			l50 = l50 - (float)dd;
-			F870(local_4c + 0x800, (float*)local_4c, &l50, p5[-1], p5 - 0x13);
-			dd = iat_floor((double)p5[-2]);
-			p5[-2] = (float)dd + l50;
-			FUN_011600e0((float*)(*(int*)(param_2 + 4) + *(unsigned short*)(p5 - 4) * *(unsigned short*)(param_2 + 0xe) * 4),
-				(float*)(local_4c + 0x400), p5[-6], p5[-8], 0x100);
-			p5[-6] = p5[-8] * 256.0f + p5[-6];
-			p5[-8] = 0.0f;
-			FUN_011600e0((float*)(*(int*)(param_2 + 4) + *(unsigned short*)((int)p5 - 0xe) * *(unsigned short*)(param_2 + 0xe) * 4),
-				(float*)(local_4c + 0x400), p5[-5], p5[-7], 0x100);
-			p5[-5] = p5[-7] * 256.0f + p5[-5];
-			p5[-7] = 0.0f;
-			cnt++;
-			p5 = p5 + 0x14;
-		} while (cnt < (int)ma0);
+			refl->mRampSamples = 0.0f;
+			refl->mDelayStep = 0.0f;
+		}
+		else
+			refl->mRampSamples -= 256.0f;
+		F9D0(start, refl->mDelay, refl->mDelayStep, delayed, &unused);
+		float pos = refl->mDelay;
+		frac = pos - (float)iat_floor(pos);
+		F870((int)delayed, scratch, &frac, refl->mDelayStep, (float*)refl);
+		refl->mDelay = (float)iat_floor(refl->mDelay) + frac;
+		FUN_011600e0(dst->mpSamples + refl->mChannel[0] * dst->muStride, filtered, refl->mGain[0], refl->mGainStep[0], 0x100);
+		refl->mGain[0] += refl->mGainStep[0] * 256.0f;
+		refl->mGainStep[0] = 0.0f;
+		FUN_011600e0(dst->mpSamples + refl->mChannel[1] * dst->muStride, filtered, refl->mGain[1], refl->mGainStep[1], 0x100);
+		refl->mGain[1] += refl->mGainStep[1] * 256.0f;
+		refl->mGainStep[1] = 0.0f;
 	}
+	if (m5c >= 256.0f)
+		m5c -= 256.0f;
+}
 
-	if (256.0f <= m5c)
-		m5c = m5c - 256.0f;
+// ---- moved from slice s01153b20: the delay plug-in process function and the device watchdog thread.
+#include <intrin.h>
+
+extern "C" char g_14ce70c[];                                     // 0x014ce70c  infinite wait timeout
+extern "C" unsigned int g_14f8eb4[];                             // 0x014f8eb4  DirectSound GUID
+extern "C" int __stdcall FUN_0120ba6a(const void* guid, void** out); // 0x0120ba6a DSOUND DirectSoundCreate thunk
+uint64_t FUN_0113ccf0(uint8_t* p);                               // 0x0113ccf0
+uint64_t __fastcall AtomicRead64(volatile uint64_t* p);              // 0x0068c140
+void __fastcall FUN_00922d10(void*** p);                         // 0x00922d10
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const& milliseconds); } } // 0x00921df0
+struct ThreadParameters_s00922500;
+struct RetailThread {
+    enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
+    Status WaitForEnd(const unsigned&, int*);                    // 0x00922940
+    void* Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper);   // 0x00922f30
+};
+
+struct cMixRamp {
+    void* mpDispatch;                                            // +0x00
+    void* mpClear;                                               // +0x04
+    void SetFade(float fade);                                    // 0x01163be0
+};
+extern "C" void MixDispatch(cMixRamp* self, int n, int a3, int a4, float** params); // 0x01163b50
+extern "C" void cMixRamp_ClearFade(cMixRamp* p);                 // 0x01163bc0
+namespace rw { namespace audio { namespace core {
+class DelayLine {
+public:
+    void Reset(int readPosition);                                // 0x0114d9d0
+};
+}}}
+struct RetailFxPrimitive_s00fc_cdd0 {
+    void SetKey(int key);                                        // 0x00fccdd0
+};
+struct DelayBuffer_0113cbf0 {
+    void FUN_0115d5c0(int n);                                    // 0x0115d5c0
+    void FUN_0115d990(int a, int b, int c, int d);               // 0x0115d990
+};
+struct DelayBuffer_s01154580 {
+    void FUN_0115d5e0(int memory, int count);                    // 0x0115d5e0
+};
+extern "C" int __fastcall FUN_0115d600(int delayLine);           // 0x0115d600
+void __fastcall FUN_011544d0(int self);                          // 0x011544d0
+
+// The part of the delay plug-in this process function touches.
+struct DelayPlugin_s01154580 {
+    int     field_00;
+    int**   mppScratch;              // +0x04
+    char    pad08[0x28 - 0x08];
+    float   mDelaySeconds;           // +0x28
+    int     field_2c;
+    float   mFade;                   // +0x30
+    int     field_34;
+    int     mState;                  // +0x38
+    char    pad3c[0x44 - 0x3c];
+    cMixRamp mRamp;                  // +0x44
+    char    pad4c[0x5c - 0x4c];
+    char    mDelayLine;              // +0x5c
+};
+
+// @ 0x01154580
+uint32_t __cdecl FUN_01154580(int self, int ctx)
+{
+    DelayPlugin_s01154580* plugin = (DelayPlugin_s01154580*)self;
+    AudioProcessContext* context = (AudioProcessContext*)ctx;
+    cMixRamp* ramp = &plugin->mRamp;
+    char* delay = &plugin->mDelayLine;
+
+    ramp->mpDispatch = (void*)&MixDispatch;
+    ramp->mpClear = (void*)&cMixRamp_ClearFade;
+    ((RetailFxPrimitive_s00fc_cdd0*)delay)->SetKey((int)ramp);
+
+    int sysQ = (int)*plugin->mppScratch;
+    int top = *(int*)(sysQ + 0xc);
+    int lo = top - 0xb00;
+    *(int*)(sysQ + 0xc) = lo;
+    ((DelayBuffer_s01154580*)delay)->FUN_0115d5e0(lo, 0x2c0);
+
+    float fade = plugin->mFade;
+    int state = plugin->mState;
+    int n = (int)(((AudioFormat*)context->mpFormat)->mfSampleRate * plugin->mDelaySeconds);
+
+    switch (state)
+    {
+    case 0:
+        if (n > 0)
+        {
+            ((void(__cdecl*)(cMixRamp*))ramp->mpClear)(ramp);
+            ramp->SetFade(fade);
+            ((rw::audio::core::DelayLine*)delay)->Reset(n);
+            plugin->mState = 1;
+        }
+        break;
+    case 1:
+        if (n <= 0)
+        {
+            plugin->mState = 0;
+        }
+        else
+        {
+            int cur = FUN_0115d600((int)delay);
+            if (cur < n)
+            {
+                plugin->mState = 2;
+            }
+            else
+            {
+                ramp->SetFade(fade);
+                ((DelayBuffer_0113cbf0*)delay)->FUN_0115d5c0(n);
+            }
+        }
+        break;
+    case 2:
+        if (n <= 0)
+        {
+            plugin->mState = 0;
+        }
+        else
+        {
+            int cur = FUN_0115d600((int)delay);
+            if (n <= cur)
+            {
+                ramp->SetFade(fade);
+                ((DelayBuffer_0113cbf0*)delay)->FUN_0115d5c0(n);
+                plugin->mState = 1;
+            }
+        }
+        break;
+    }
+
+    if (plugin->mState != 0)
+    {
+        ((DelayBuffer_0113cbf0*)delay)->FUN_0115d990(0x100, (int)context->mpSrcBuffer,
+                                                     (int)context->mpDstBuffer, 0);
+        AudioChannelBuffer* const output = context->mpDstBuffer;
+        context->mpDstBuffer = context->mpSrcBuffer;
+        context->mpSrcBuffer = output;
+    }
+
+    FUN_011544d0(self);
+
+    (*plugin->mppScratch)[3] = top;
+    return 1;
+}
+
+struct DelayState_s011546f0 {
+    int   mData[4];
+    float mValues[2];
+};
+
+// @ 0x011546f0
+DelayState_s011546f0* __fastcall FUN_011546f0(DelayState_s011546f0* p)
+{
+    int z = 0;
+    p->mData[0] = z;
+    p->mData[1] = z;
+    p->mData[3] = z;
+    p->mData[2] = 1;
+    p->mValues[0] = 0.0f;
+    p->mValues[1] = 0.0f;
+    return p;
+}
+
+// The audio device watchdog thread object; its atomic flags live at +0x10.
+struct ThreadObj {
+    void*           mpData;          // +0x00  EA::Thread::Thread data
+    int             field_04;
+    uint64_t          mDeviceStamp;    // +0x08
+    volatile long   mFlags;          // +0x10
+
+    void FUN_01154730(int value);    // atomic OR
+    void FUN_01154770(int value);    // atomic AND NOT
+    void FUN_011547b0();             // stop and wait
+    void FUN_011547e0();
+    void FUN_01154800();             // watchdog loop
+};
+
+// @ 0x01154730
+void ThreadObj::FUN_01154730(int value)
+{
+    volatile long* p = &mFlags;
+    long old, nv;
+    bool again;
+    do
+    {
+        old = _InterlockedExchangeAdd(p, 0);
+        nv = old | value;
+        again = (_InterlockedCompareExchange(p, nv, old) != old);
+    } while (again);
+}
+
+// @ 0x01154770
+void ThreadObj::FUN_01154770(int value)
+{
+    long old, nv;
+    bool again;
+    do
+    {
+        old = _InterlockedExchangeAdd(&mFlags, 0);
+        nv = ~value & old;
+        again = (_InterlockedCompareExchange(&mFlags, nv, old) != old);
+    } while (again);
+}
+
+// @ 0x011547b0
+void ThreadObj::FUN_011547b0()
+{
+    FUN_01154730(4);
+    FUN_00922d10((void***)this);
+    ((RetailThread*)this)->WaitForEnd(*(const unsigned*)g_14ce70c, 0);
+}
+
+// @ 0x011547e0
+void ThreadObj::FUN_011547e0()
+{
+    FUN_01154730(2);
+    FUN_01154770(1);
+    FUN_00922d10((void***)this);
+}
+
+// @ 0x01154800
+void ThreadObj::FUN_01154800()
+{
+    volatile long* p = &mFlags;
+    long f = _InterlockedExchangeAdd(p, 0);
+
+    while ((f & 4) == 0)
+    {
+        if ((f & 2) == 0)
+        {
+            if ((f & 1) == 0)
+            {
+                uint32_t guid[4];                                // not a char array: keeps the /GS cookie out
+                if (FUN_0120ba6a(g_14f8eb4, (void**)guid) >= 0)
+                {
+                    uint64_t a = AtomicRead64(&mDeviceStamp);
+                    uint64_t b = FUN_0113ccf0((uint8_t*)(guid + 2)); // retail reads the GUID's last eight bytes
+                    if (a != b)
+                        FUN_01154730(1);
+                }
+            }
+        }
+        else
+        {
+            long old, nv;
+            bool retry;
+            do
+            {
+                old = _InterlockedExchangeAdd(p, 0);
+                nv = old & ~2;
+                retry = _InterlockedCompareExchange(p, nv, old) != old;
+            } while (retry);
+        }
+        unsigned int ms = 5000;
+        EA::Thread::ThreadSleep(ms);
+        f = _InterlockedExchangeAdd(p, 0);
+    }
+}
+
+// Device watchdog thread (defined partly in dac.cpp, which calls Start).
+extern "C" int __fastcall FUN_00922900(char* self, int edx_unused);   // 0x00922900 ThreadParameters ctor
+unsigned int GetDefaultAffinity();              // 0x00922920
+struct Watchdog_s0113df10 {
+    void* mpThreadData;                         // +0x00
+    int mPad04;
+    unsigned __int64 mSemaphore;                // +0x08
+    void Start();                               // 0x011548d0
+};
+
+// @ 0x011548c0
+unsigned int FUN_011548c0(int self)
+{
+    ((ThreadObj*)self)->FUN_01154800();
+    return 0;
+}
+
+// @ 0x011548d0
+void Watchdog_s0113df10::Start()
+{
+    ((ThreadObj*)this)->FUN_01154770(-1);
+    ((ThreadObj*)this)->FUN_01154730(2);
+
+    unsigned char params[0x18];
+    ((void (__fastcall*)(void*))FUN_00922900)(params);
+    params[0x10] = 0;
+    *(const char**)(params + 0x14) = "RwAudioCore Device WatchDog";
+    void* wrapper = (void*)GetDefaultAffinity();
+    ((RetailThread*)this)->Start((void*)&FUN_011548c0, this, (const ThreadParameters_s00922500*)params, wrapper);
 }

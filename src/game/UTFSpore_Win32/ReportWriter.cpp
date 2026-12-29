@@ -27,6 +27,10 @@ struct OSVERSIONINFOA {
     DWORD dwOSVersionInfoSize; DWORD dwMajorVersion; DWORD dwMinorVersion;
     DWORD dwBuildNumber; DWORD dwPlatformId; char szCSDVersion[128];
 };
+struct OSVERSIONINFOEXA : OSVERSIONINFOA {
+    unsigned short wServicePackMajor, wServicePackMinor, wSuiteMask;
+    unsigned char wProductType, wReserved;
+};
 struct MEMORYSTATUSEX {
     DWORD dwLength; DWORD dwMemoryLoad; unsigned __int64 ullTotalPhys; unsigned __int64 ullAvailPhys;
     unsigned __int64 ullTotalPageFile; unsigned __int64 ullAvailPageFile;
@@ -115,6 +119,8 @@ extern "C" __declspec(dllimport) BOOL __stdcall VerQueryValueA(const void*, LPCS
 // ---- items of slice s0091f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned long __cdecl __readfsdword(unsigned long);
 #pragma intrinsic(__readfsdword)
+extern "C" void __cdecl _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct MODULEINFO {
     void*    lpBaseOfDll;   // +0
     uint32_t SizeOfImage;   // +4
@@ -144,14 +150,6 @@ typedef int (__stdcall *EnumProcessModules_t)(void*, void**, unsigned, unsigned*
 typedef int (__stdcall *GetModuleFileNameExA_t)(void*, void*, char*, unsigned);
 typedef int (__stdcall *GetModuleBaseNameA_t)(void*, void*, char*, unsigned);
 typedef int (__stdcall *GetModuleInformation_t)(void*, void*, void*, unsigned);
-static inline void AppendQuote(char* s)
-{
-    // terminate one past the end, then put the closing quote over the old terminator
-    unsigned n1 = CStrLen(s);
-    s[n1 + 1] = 0;
-    unsigned n2 = CStrLen(s);
-    s[n2] = '"';
-}
 struct cAddressRepCache {                             // EA::Callstack::AddressRepCache (0x44 bytes)
     uint32_t d[0x11];
     cAddressRepCache();                               // 0x0091b2f0
@@ -389,83 +387,119 @@ bool EA::Debug::ReportWriter::WriteSystemInfo()
         WriteKeyValue("User name", buf);
     WriteKeyValue("EA_PLATFORM", "Windows on X86");
 
-    OSVERSIONINFOA os;
-    os.dwOSVersionInfoSize = 0x9c;
+    OSVERSIONINFOEXA os;
+    memset(&os, 0, sizeof(os));
+    os.dwOSVersionInfoSize = sizeof(os);
     if (GetVersionExA(&os)) {
-        const char* osname = "Windows 98 or earlier";
+        const char* osname;
         if (os.dwMajorVersion >= 6) osname = "Windows Vista";
-        else if (os.dwMajorVersion == 5) {
+        else if (os.dwMajorVersion >= 5) {
             if (os.dwMinorVersion == 0) osname = "Windows 2000";
             else if (os.dwMinorVersion == 1) osname = "Windows XP";
             else osname = "Windows Server 2003";
         }
+        else osname = "Windows 98 or earlier";
         WriteKeyValue("OS name", osname);
-        char ver[64];
-        sprintf(ver, "%u.%u.%u", os.dwMajorVersion, os.dwMinorVersion, os.dwBuildNumber);
-        WriteKeyValue("OS version number", ver);
+        sprintf(buf, "%u.%u.%u", os.dwMajorVersion, os.dwMinorVersion, os.dwBuildNumber);
+        WriteKeyValue("OS version number", buf);
         WriteKeyValue("OS service pack", os.szCSDVersion);
     }
     SYSTEM_INFO si;
     GetSystemInfo(&si);
     const char* dbg = IsDebuggerPresent() ? "yes" : "no";
     WriteKeyValue("Debugger present", dbg);
-    char num[64];
-    sprintf(num, "%u", si.dwNumberOfProcessors);
-    WriteKeyValue("CPU count", num);
-    const char* cpu = "x86 on x86-64";
-    if (si.wProcessorArchitecture == 0) cpu = "x86";
-    else if (si.wProcessorArchitecture == 9) cpu = "x86-64";
-    WriteKeyValue("Processor type", cpu);
-    sprintf(num, "%u", si.wProcessorLevel);
-    WriteKeyValue("Processor level", num);
-    sprintf(num, "%u", si.wProcessorRevision);
-    WriteKeyValue("Processor revision", num);
+    sprintf(buf, "%u", si.dwNumberOfProcessors);
+    WriteKeyValue("CPU count", buf);
+    if (si.wProcessorArchitecture == 0)
+        WriteKeyValue("Processor type", "x86");
+    else if (si.wProcessorArchitecture == 9)
+        WriteKeyValue("Processor type", "x86-64");
+    else if (si.wProcessorArchitecture == 10)
+        WriteKeyValue("Processor type", "x86 on x86-64");
+    sprintf(buf, "%u", si.wProcessorLevel);
+    WriteKeyValue("Processor level", buf);
+    sprintf(buf, "%u", si.wProcessorRevision);
+    WriteKeyValue("Processor revision", buf);
 
     MEMORYSTATUSEX ms;
-    ms.dwLength = 0x40;
+    memset(&ms, 0, sizeof(ms));
+    ms.dwLength = sizeof(ms);
     if (GlobalMemoryStatusEx(&ms)) {
-        sprintf(num, "%d%%", ms.dwMemoryLoad);
-        WriteKeyValue("Memory load", num);
-        sprintf(num, "%I64d Mb", ms.ullTotalPhys >> 20);
-        WriteKeyValue("Total physical memory", num);
-        sprintf(num, "%I64d Mb", ms.ullAvailPhys >> 20);
-        WriteKeyValue("Available physical memory", num);
-        sprintf(num, "%I64d Mb", ms.ullTotalPageFile >> 20);
-        WriteKeyValue("Total page file memory", num);
-        sprintf(num, "%I64d Mb", ms.ullAvailPageFile >> 20);
-        WriteKeyValue("Available page file memory", num);
-        sprintf(num, "%I64d Mb", ms.ullTotalVirtual >> 20);
-        WriteKeyValue("Total virtual memory", num);
-        sprintf(num, "%I64d Mb", ms.ullAvailVirtual >> 20);
-        WriteKeyValue("Free virtual memory", num);
+        sprintf(buf, "%d%%", ms.dwMemoryLoad);
+        WriteKeyValue("Memory load", buf);
+        sprintf(buf, "%I64d Mb", ms.ullTotalPhys >> 20);
+        WriteKeyValue("Total physical memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullAvailPhys >> 20);
+        WriteKeyValue("Available physical memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullTotalPageFile >> 20);
+        WriteKeyValue("Total page file memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullAvailPageFile >> 20);
+        WriteKeyValue("Available page file memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullTotalVirtual >> 20);
+        WriteKeyValue("Total virtual memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullAvailVirtual >> 20);
+        WriteKeyValue("Free virtual memory", buf);
     }
     return true;
 }
 
+struct il2c_gm0_s0091f300 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm0_s0091f300::*il2c_gp0_s0091f300)(unsigned int, unsigned int);
+struct il2c_vc1_s0091f300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc2_s0091f300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+extern "C" unsigned char g_013cc0d0[];
+extern "C" unsigned char g_013cc0d4[];
+extern "C" unsigned char g_013cc0d8[];
+extern "C" unsigned char g_01409cd4[];
+extern "C" unsigned char g_01409ce0[];
+extern "C" unsigned char g_0143d4f4[];
+extern "C" unsigned char g_0143d500[];
+extern "C" unsigned char g_0143d50c[];
+extern "C" unsigned char g_0143d518[];
+extern "C" unsigned char g_0143d544[];
+extern "C" unsigned char g_0143d550[];
+extern "C" int __stdcall FUN_011e1702(unsigned int, unsigned int, unsigned int, unsigned int);
+extern "C" int __stdcall FUN_011e1708(unsigned int, unsigned int, unsigned int, unsigned int);
+struct C_011e170e_s0091f300 { int FUN_011e170e(unsigned int, unsigned int); };
 // @ 0x0091f300
 bool EA::Debug::ReportWriter::WriteApplicationInfo()
 {
-    WriteKeyValue("Language", "C++");
-    WriteKeyValue("Compiler", "Microsoft Visual C++ compiler, version 1500");
-    char path[0x104];
-    DWORD n = GetModuleFileNameA(0, path, 0x104);
-    if (n != 0 && n < 0x104)
-        WriteKeyValue("App path", path);
-
-    DWORD dummy = 0;
-    DWORD sz = GetFileVersionInfoSizeA(path, &dummy);
-    if (sz != 0) {
-        HLOCAL data = LocalAlloc(0x40, sz);
-        if (data != 0) {
-            if (GetFileVersionInfoA(path, 0, sz, data)) {
-                void* vi = 0;
-                UINT len = 0;
-                if (VerQueryValueA(data, "\\", &vi, &len)) {
-                    unsigned short* p = (unsigned short*)vi;
-                    WriteKeyValueFormatted("App version", "%u.%u.%u.%u", p[5], p[4], p[7], p[6]);
+    int v_l260[65];
+    int v_l268;
+    bool t1061;
+    int t1003 = (int)this;
+    (((il2c_gm0_s0091f300*)this)->*(*(il2c_gp0_s0091f300*)&(*(int*)((char*)(((int)(*(int*)t1003))) + 40))))((unsigned int)g_0143d544, (unsigned int)g_0143d550);
+    ((il2c_vc1_s0091f300*)t1003)->s10((int)g_0143d50c, (int)g_0143d518);
+    int t1016 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int))(*(int*)g_013cc0d8))(0, (unsigned int)&v_l260, 260);
+    if (t1016 != 0) {
+        if ((unsigned int)t1016 < 260) {
+            ((il2c_vc2_s0091f300*)t1003)->s10((int)g_0143d500, ((int)&v_l260));
+        }
+    }
+    int t1027 = (int)&v_l260;
+    int t1028 = (int)((C_011e170e_s0091f300*)t1027)->FUN_011e170e(t1027, (unsigned int)(((int)((int)&v_l268))));
+    if ((unsigned int)t1028 > 0) {
+        int t1036 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)g_013cc0d4))(64, t1028);
+        if (t1036 != 0) {
+            if ((int)FUN_011e1708((unsigned int)(((int)((int)&v_l260))), 0, t1028, t1036) != 0) {
+                int v_l272;
+                int v_l264;
+                int t1043 = (int)FUN_011e1702((unsigned int)t1036, (unsigned int)g_01409ce0, (unsigned int)(((int)((int)&v_l272))), (unsigned int)(((int)((int)&v_l264))));
+                if (t1043 != 0) {
+                    int t1046 = v_l272;
+                    int t1052 = *(int*)((char*)(((int)(*(int*)t1003))) + 44);
+                    ((void (__cdecl*)(int, int, int, int, int, int, int))(t1052))(t1003, (int)g_0143d4f4, (int)g_01409cd4, (int)(((int)(*(unsigned short*)((char*)t1046 + 10)))), (int)(((int)(*(unsigned short*)((char*)t1046 + 8)))), (int)(((int)(*(unsigned short*)((char*)t1046 + 14)))), (int)(((int)(*(unsigned short*)((char*)t1046 + 12)))));
                 }
             }
-            LocalFree(data);
+            ((void (__stdcall*)(unsigned int))(*(int*)g_013cc0d0))((unsigned int)(t1036));
         }
     }
     return false;
@@ -618,11 +652,13 @@ bool EA::Debug::ReportWriter::WriteModuleList()
             q1[0] = '"';
             if (!gmb(proc, mods[i], q1 + 1, 0x104))
                 strcpy(q1 + 1, "<unknown>");
-            AppendQuote(q1);
-            q2[0] = '"';
+            q1[strlen(q1) + 1] = 0;
+            q1[strlen(q1)] = '"';
+            q2[0] = '"';  // retail quotes q1 again below: the length is q2's, the buffer q1
             if (!gmf(proc, mods[i], q2 + 1, 0x104))
                 strcpy(q2 + 1, "<unknown>");
-            AppendQuote(q2);
+            q1[strlen(q2) + 1] = 0;
+            q1[strlen(q2)] = '"';
             sprintf(out, "base 0x%08x size 0x%08x entry 0x%08x %-48s %s",
                     (unsigned)mi.lpBaseOfDll, mi.SizeOfImage, (unsigned)mi.EntryPoint, q1, q2);
             WriteText(out, 1);
@@ -708,34 +744,60 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
     return true;
 }
 
+// @ 0x0091fe40
+EA::Debug::ReportWriter::~ReportWriter()
+{
+    if (mpFile != 0)
+        fclose((FILEP)mpFile);
+}
+
 // @ 0x0091fe60
 namespace {
     // Address range of the current thread's stack, read from the thread information block.
     struct StackRange {
-        unsigned mLimit;   // lowest address
-        unsigned mBase;    // one past the highest address
+        const uint8_t* mLimit;   // lowest address
+        const uint8_t* mBase;    // one past the highest address
     };
-    // volatile: retail keeps the default stores that the reads then overwrite
+    inline const uint8_t* AddrToPtr(unsigned addr)
+    {
+        return reinterpret_cast<const uint8_t*>(addr);
+    }
+    inline unsigned PtrToAddr(const uint8_t* p)
+    {
+        return reinterpret_cast<unsigned>(p);
+    }
+    inline const uint8_t* LoadVolatilePtr(const uint8_t* const volatile& p)
+    {
+        return p;
+    }
+    // volatile + barriers: retail keeps the default stores and pins prologue/store order
     inline void ReadStackRange(volatile StackRange* pRange)
     {
+        _ReadWriteBarrier();
         pRange->mLimit = 0;
-        pRange->mBase = 0xffffffff;
-        pRange->mBase = __readfsdword(4);
-        pRange->mLimit = __readfsdword(8);
+        pRange->mBase = AddrToPtr(0xffffffff);
+        const uint8_t* base = AddrToPtr(__readfsdword(4));
+        pRange->mBase = base;
+        const uint8_t* limit = AddrToPtr(__readfsdword(8));
+        if (base) { pRange->mLimit = limit; } else { pRange->mLimit = limit; }
+        _ReadWriteBarrier();
     }
-    inline const unsigned& Max(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
-    inline const unsigned& Min(const unsigned& a, const unsigned& b) { return (b < a) ? b : a; }
+    template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+    template <class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
 
 bool EA::Debug::ReportWriter::WriteStackMemoryView(unsigned char const * lo, unsigned int len)
 {
     StackRange stack;
     ReadStackRange(&stack);
-    unsigned lo_v = (unsigned)lo;
-    unsigned start = Max(stack.mLimit, lo_v - len) & 0xfffffff0;
-    unsigned end = (Min(stack.mBase, lo_v + len) + 0xf) & 0xfffffff0;
-    if (lo_v >= stack.mLimit && lo_v < stack.mBase && start < end) {
-        WriteMemoryView((uint8_t*)start, (end - start), (uint8_t*)lo_v, 0);
+    const uint8_t* sp = LoadVolatilePtr(lo);
+    lo = sp - len;
+    unsigned start = PtrToAddr(Max(stack.mLimit, lo)) & 0xfffffff0;
+    lo = sp + len;
+    unsigned end = (PtrToAddr(Min(stack.mBase, lo)) + 0xf) & 0xfffffff0;
+    if (start) { _ReadWriteBarrier(); } else { _ReadWriteBarrier(); }
+    if (sp >= stack.mLimit && sp < stack.mBase && start < end) {
+        WriteMemoryView(AddrToPtr(start), (end - start), sp, 0);
         return true;
     }
     WriteText("Stack pointer appears to point to invalid memory.\r\n", 0);
@@ -744,3 +806,5 @@ bool EA::Debug::ReportWriter::WriteStackMemoryView(unsigned char const * lo, uns
 
 // Globals this file owns
 DWORD g_pageSize;   // 0x01667b80
+
+// @ 0x0091ff10 is the compiler-written scalar deleting destructor (??_G) of ReportWriter.

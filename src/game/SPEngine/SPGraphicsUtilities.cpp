@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "SP/cILayer.h"
 #include "SP/cViewer.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <string.h>
@@ -13,15 +14,17 @@
 #include "EA/Messaging/Server.h"
 struct MsgHolder_s00618150;
 namespace SP { namespace Pollen { void SetMessageString8(MsgHolder_s00618150 *, int, char const *); }}
-void operator delete[](void*);  // 0x00f47380
+void operator delete[](void*) throw();  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0
     char OpenByIdB(int, int);  // 0x0087d2a0
     bool ReadB(int, int, int);  // 0x0087d030
+    void DestroyB();  // 0x0087d260
 };
+Stream* __fastcall Stream_CtorB(Stream*);  // 0x0087cf40
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+class cDirectPropertyList {  public:  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
@@ -41,25 +44,16 @@ WuContext* WU_open();                                                        // 
 extern "C" int  __stdcall WU_read(int ctx, int desc, int pixels, int stride) throw(...);                     // 0x006e1d50
 extern "C" void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount) throw(...);            // 0x006e1db0
 struct cDirectPropertyListCR { };     // 0x006a2660
-extern cDirectPropertyListCR* g_sAppProperties_CR;                           // 0x015fd918
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 struct ColorReduceDst { char pad[0x24]; int mCount; unsigned char mPalette[1]; };
 struct WuImageDesc { int pad[4]; int width; int height; int bpp; uint32_t tail[0xa95]; };
-static inline uint32_t Expand565(uint16_t c)
-{
-    uint32_t v = c;
-    uint32_t t = (v & 0xf800) * 0x20 + (v & 0x1f);
-    t = t * 8;
-    t = t + (t >> 5);
-    uint32_t g = v & 0x7e0;
-    return ((((g * 0x20) + (g >> 1)) ^ t) & 0xff00) ^ t;
-}
 // ---- items of slice s007c1c10 end
 
 // ---- items of slice s007c2ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t kDefaultSavePath[];             // 0x013ec468
+extern const wchar_t kEmptyString16[];             // 0x013ec468
 extern char gEmptyStr[];                  // 0x01667bac
 extern "C" float kDefaultFloatValue;                                    // 0x015d1168
-extern void* vtbl_BehaviorMessage[];                            // 0x013eb90c
+extern "C" char vtbl_UI_BehaviorMessage[];                            // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];                                   // 0x013eb844
 static inline unsigned DXT_Expand565(unsigned c)
 {
@@ -67,6 +61,7 @@ static inline unsigned DXT_Expand565(unsigned c)
     return (((c & 0x7e0) * 0x20 + ((c & 0x7e0) >> 1)) & 0xff00) + (((t >> 2) + t * 8) & 0xff00ff);
 }
 void* __cdecl operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) { return p; }
 struct IStream_ {                         // EA::IO::FileStream
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -79,52 +74,73 @@ struct IStream_ {                         // EA::IO::FileStream
 };
 struct FileStream_ : IStream_ { FileStream_(const char* path); char pad[0x22c - 4]; };  // 0x00931da0
 struct GifInfo {                          // 0x2a70 bytes
-    char pad0[0xc];
+    unsigned pad0[0xc / 4];
     unsigned frameIndex;                  // +0x0c
     unsigned width;                       // +0x10 (scaled)
     int height;                           // +0x14
     int bits1;                            // +0x18
     int bits2;                            // +0x1c
-    char pad1[4];
+    unsigned pad1;
     int numColors;                        // +0x24
-    char pad2[0x438 - 0x28];
+    unsigned pad2[(0x438 - 0x28) / 4];
     int flag;                             // +0x438
-    char pad3[0x2a60 - 0x43c];
+    unsigned pad3[(0x2a60 - 0x43c) / 4];
     float delay;                          // +0x2a60
-    char pad4[0x2a70 - 0x2a64];
+    unsigned pad4[(0x2a70 - 0x2a64) / 4];
 };
 struct GifWriter {                        // local object at +0x44
-    char pad[0x40];
-    GifWriter();                          // 0x0087cf40
-    ~GifWriter();                         // 0x0087d260
+    unsigned pad[0x14 / 4];
+    GifWriter() { Stream_CtorB((Stream*)this); }
+    ~GifWriter() { ((Stream*)this)->DestroyB(); }
 };
+namespace rw { namespace graphics {
+class RasterReceiver {
+public:
+    int FillSpriteTexture(void* pBuffer, unsigned int size, unsigned char level);   // 0x011f0440
+};
+} }
 struct BitmapSrc {
     char pad[0xc];
     unsigned short width;                 // +0xc
     unsigned short height;                // +0xe
     unsigned char bpp;                    // +0x10
-    void FillSpriteTexture(void* buf, unsigned size, int flag);   // 0x011f0440
+    unsigned short GetWidth() const { return width; }
+    unsigned short GetHeight() const { return height; }
 };
-void __cdecl ColorReduce(void* src, void* dst, GifInfo* info, unsigned w, unsigned h, int bits);   // 0x007c2790
+void ColorReduce(unsigned char* src, unsigned char* dst, ColorReduceDst* out, int width, unsigned height, int bytesPerPixel);   // 0x007c2790
 struct SaveArea { virtual void v0(); virtual void v1(); virtual void v2();
     virtual int GetType();                // +0x0c
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual const wchar_t* GetPath(); };  // +0x28
 static const unsigned kSaveAreaId = 0x011ac198;      // save-area key (an id value; points into .text, not data)
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 struct StrBuf {                           // eastl::basic_string<char> in place
-    char* mpBegin; char* mpEnd; char* mpCapacity;
-    void sprintf(const char* fmt, ...);   // 0x00472fe0
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    StrBuf() : mpBegin(gEmptyStr), mpEnd(gEmptyStr), mpCapacity(gEmptyStr + 1) {}
     ~StrBuf() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
-struct Prop { int data; char pad[0xc]; unsigned char flags; char pad2; short type; };
+struct Prop { int data; char pad[0xc]; unsigned char flags; char pad2; unsigned short type; };
 struct IPropList {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual Prop* GetProperty(unsigned id);                    // +0x28
 };
 extern IPropList* sAppProperties;                              // 0x015fd918
+struct MsgRCBase {
+    const void* vftable; volatile long refCount;
+    MsgRCBase()
+    {
+        vftable = vtbl_UI_BehaviorMessage;
+        long* const count = (long*)&refCount;
+        const long none = 0;
+        _InterlockedExchange(count, none);
+    }
+};
 struct MsgRC {
-    void* vftable; volatile int refCount; char pad[0x28]; unsigned mId; char pad2[4]; unsigned mRCFlags;
+    unsigned mBase[2]; unsigned pad[0x28 / 4]; unsigned mId; unsigned pad2; unsigned mRCFlags; unsigned pad3;
+    MsgRC() : mId(0) { new (this) MsgRCBase(); *(const void**)this = vtbl_SlotMessage; mRCFlags = 0; }
+    ~MsgRC() { ((SlotMessage*)this)->Destruct(); }
 };
 // ---- items of slice s007c2ab0 end
 
@@ -143,67 +159,74 @@ cBumpMapTable::cBumpMapTable(float param)
     }
 }
 
+static __forceinline int ToNormalByte(float v) { return SseRoundToInt(v) + 0x80; }
+
 // @ 0x007c2540
-void FUN_007c2540(uint8_t* pBuffer, int dstStride, int srcCenterOffset, int srcStride, int width, int height, const float* pTable)
+// Fills a tangent-space normal map (0xffRRGGBB) from a wrapping 8-bit height map: diagonal differences of the
+// neighbouring heights, normalized through a cBumpMapTable (pTable[0] is the z scale, 1/length by squared slope follows).
+void FUN_007c2540(uint8_t* pBuffer, int dstStride, int srcHeights, int srcStride, int width, int height, const float* pTable)
 {
-    uint32_t* pDstRow = (uint32_t*)pBuffer;
-    if (height <= 0)
-        return;
-    int prevOffset = srcCenterOffset - srcStride;   // row above the current one
-    int curOffset = srcCenterOffset;
-    for (int row = 0; row < height; row++) {
-        curOffset += srcStride;
-        int above = (row == 0) ? (height - 1) * srcStride + srcCenterOffset : prevOffset;
-        int below = (row < height - 1) ? curOffset : srcCenterOffset;
-        int last = width - 1;
-        int col = 0;
-        int step = 1;
-        int limit = last;
-        if (width > 0) {
-            do {
-                if (col < limit) {
-                    do {
-                        int d1 = pBuffer[above + last + col] - pBuffer[below + col + step];
-                        int d2 = pBuffer[above + col + step] - pBuffer[below + last + col];
-                        int dv = d1 - d2;
-                        int sv = d1 + d2;
-                        float f = pTable[((sv * sv + dv * dv) >> 6) + 1];
-                        int r = (int)((float)dv * f) + 0x80;
-                        int g = (int)((float)sv * f) + 0x80;
-                        int b = (int)(f * pTable[0]) + 0x80;
-                        if ((unsigned)r > 0xff)
-                            r = (int)~r >> 31 & 0xff;
-                        if ((unsigned)g > 0xff)
-                            g = (int)~g >> 31 & 0xff;
-                        if ((unsigned)b > 0xff)
-                            b = (int)~b >> 31 & 0xff;
-                        pDstRow[col] = ((r + 0xff00) * 0x100 + g) * 0x100 + b;
-                        col++;
-                        step++;
-                        last = -1;
-                    } while (col < limit);
-                }
-                limit = width;
-                step = 1 - width;
-            } while (col < width);
+    const uint8_t* heights = (const uint8_t*)srcHeights;
+    uint8_t* out = pBuffer;
+    const uint8_t* row = heights;
+    for (int y = 0; y < height; y++) {
+        const uint8_t* above = row - srcStride;
+        const uint8_t* up = y != 0 ? above : heights + (height - 1) * srcStride;
+        const uint8_t* down = y < height - 1 ? row + srcStride : heights;
+        int prev = width - 1;
+        int next = 1;
+        int limit = width - 1;
+        int x = 0;
+        while (x < width) {
+            while (x < limit) {
+                int diagonal1 = up[prev + x] - down[x + next];
+                int diagonal2 = up[x + next] - down[prev + x];
+                float zScale = pTable[0];
+                int dx = diagonal1 - diagonal2;
+                int dy = diagonal1 + diagonal2;
+                float scale = pTable[((dx * dx + dy * dy) >> 6) + 1];
+                int r = ToNormalByte((float)dx * scale);
+                int g = ToNormalByte((float)dy * scale);
+                int b = ToNormalByte(scale * zScale);
+                if ((unsigned)r >= 0x100)
+                    r = (~r >> 31) & 0xff;
+                if ((unsigned)g >= 0x100)
+                    g = (~g >> 31) & 0xff;
+                if ((unsigned)b >= 0x100)
+                    b = (~b >> 31) & 0xff;
+                ((uint32_t*)out)[x] = ((r + 0xff00) * 0x100 + g) * 0x100 + b;
+                x++;
+                prev = -1;   // past the first column the left neighbour is x - 1
+            }
+            next = 1 - width;   // the last column wraps to column 0
+            limit = width;
         }
-        prevOffset += srcStride;
-        pDstRow = (uint32_t*)((char*)pDstRow + dstStride);
+        row += srcStride;
+        out += dstStride;
     }
 }
 
 // @ 0x007c2730
 void __stdcall expand_2_32(uint32_t* dst, int stride, uint32_t src, uint32_t* table)
 {
-    for (int i = 4; i != 0; --i) {
-        dst[0] = table[src & 3];
-        dst[1] = *(uint32_t*)((char*)table + (src & 0xc));
+    int i = 4;
+    do {
+        uint32_t a = src & 3;
+        uint32_t b = src & 0xc;
         src >>= 4;
-        dst[2] = table[src & 3];
-        dst[3] = *(uint32_t*)((char*)table + (src & 0xc));
+        a = table[a];
+        b = *(uint32_t*)((char*)table + b);
+        dst[0] = a;
+        dst[1] = b;
+        a = src & 3;
+        b = src & 0xc;
         src >>= 4;
+        a = table[a];
+        b = *(uint32_t*)((char*)table + b);
+        dst[2] = a;
+        dst[3] = b;
         dst = (uint32_t*)((char*)dst + stride);
-    }
+    } while (--i != 0);
 }
 
 // @ 0x007c2790
@@ -220,11 +243,65 @@ void ColorReduce(unsigned char* src, unsigned char* dst, ColorReduceDst* out, in
     void* colors = WU_close((int)ctx, 0xff, (int*)&pal, 0);
     memcpy(out->mPalette, colors, out->mCount * 4);
     gfree(colors);
-    unsigned mode = ((SP::cDirectPropertyList*)g_sAppProperties_CR)->GetIntProperty(0x5d2c085);
+    unsigned mode = SP::sAppProperties->GetIntProperty(0x5d2c085);
     CRAPI_remap(dst, (CRAPIRemapCtx const*)((int)out), (unsigned)(width * bytesPerPixel) >> 3, src, stride, desc.bpp,
                 (WuInvPal const*)((unsigned)pal), mode, width, height);
     gfree(pal);
     
+}
+
+namespace {
+struct DXT1Block {
+    uint16_t color0;
+    uint16_t color1;
+    uint32_t indices;
+};
+
+struct DXT3Block {
+    uint32_t alpha[2];
+    DXT1Block color;
+};
+
+struct DXT5Block {
+    uint8_t  alpha0;
+    uint8_t  alpha1;
+    uint16_t alphaBits[3];
+    DXT1Block color;
+};
+
+template <class T>
+inline void StepPointer(T*& p, int bytes)
+{
+    p = (T*)((const char*)p + bytes);
+}
+
+inline uint32_t convert_565to888(uint16_t c)
+{
+    uint32_t g = c & 0x7e0;
+    uint32_t rb = (((c & 0xf800) << 5) + (c & 0x1f)) * 8;
+    g = (g << 5) + (g >> 1);
+    return (g & 0xff00) + ((rb + (rb >> 5)) & 0xff00ff);
+}
+
+inline uint32_t convert_565to8888(uint16_t c)
+{
+    return convert_565to888(c) | 0xff000000;
+}
+
+inline uint32_t onehalf_8888(uint32_t a, uint32_t b)
+{
+    return (a | b) - (((a ^ b) >> 1) & 0x7f7f7f7f);
+}
+
+inline uint32_t onethird_8888(uint32_t a, uint32_t b)
+{
+    uint32_t a1 = (a >> 8) & 0x00ff00ff;
+    uint32_t b1 = (b >> 8) & 0x00ff00ff;
+    uint32_t a0 = a & 0x00ff00ff;
+    uint32_t b0 = b & 0x00ff00ff;
+    return ((a1 * 85 + b1 * 171 + 0x00800080) & 0xff00ff00)
+         + (((a0 * 85 + b0 * 171 + 0x00800080) >> 8) & 0x00ff00ff);
+}
 }
 
 // @ 0x007c2880
@@ -233,42 +310,30 @@ void ConvertDXT1ToARGB8888(uint32_t* dst, int stride, uint16_t* src, int srcPitc
     int bw = (width + 3) >> 2;
     int bh = (height + 3) >> 2;
     if (bw != 0 && bh != 0) {
-        int x = bw;
-        uint32_t* d = dst;
-        int srcAdv = srcPitch - bw * 8;
-        int dstAdv = (stride - bw * 4) * 4;
+        const DXT1Block* pSrc = (const DXT1Block*)src;
+        uint32_t* pDst = dst;
+        int srcStep = srcPitch - bw * sizeof(DXT1Block);
+        int dstStep = stride * 4 - bw * 16;
         do {
+            int x = bw;
             do {
-                uint16_t c0 = src[0];
-                uint32_t t0 = Expand565(c0);
-                uint16_t c1 = src[1];
-                uint32_t t1 = Expand565(c1);
                 uint32_t cols[4];
-                cols[1] = t1 | 0xff000000;
-                cols[0] = t0 | 0xff000000;
-                if (c0 > c1) {
-                    uint32_t h1 = (cols[1] >> 8) & 0xff00ff;
-                    uint32_t h0 = (cols[0] >> 8) & 0xff00ff;
-                    uint32_t A = h0 * 0xab + h1 * 0x55;
-                    uint32_t B = h1 * 0xab + h0 * 0x55;
-                    uint32_t l0 = cols[0] & 0xff00ff;
-                    uint32_t l1 = cols[1] & 0xff00ff;
-                    cols[2] = ((((l0 * 0xab + 0x800080 + l1 * 0x55) >> 8) ^ (A - 0x7fff80)) & 0xff00ff) ^ (A + 0x800080);
-                    cols[3] = ((((l1 * 0xab + 0x800080 + l0 * 0x55) >> 8) ^ (B - 0x7fff80)) & 0xff00ff) ^ (B + 0x800080);
+                cols[0] = convert_565to8888(pSrc->color0);
+                cols[1] = convert_565to8888(pSrc->color1);
+                if (pSrc->color0 > pSrc->color1) {
+                    cols[2] = onethird_8888(cols[1], cols[0]);
+                    cols[3] = onethird_8888(cols[0], cols[1]);
                 } else {
-                    cols[2] = (cols[1] | cols[0]) - (((cols[1] ^ cols[0]) >> 1) & 0x7f7f7f7f);
+                    cols[2] = onehalf_8888(cols[0], cols[1]);
                     cols[3] = 0;
                 }
-                expand_2_32(d, stride, *(uint32_t*)(src + 2), cols);
-                d += 4;
-                src += 4;
-                --x;
-            } while (x != 0);
-            src = (uint16_t*)((char*)src + srcAdv);
-            d = (uint32_t*)((char*)d + dstAdv);
-            --bh;
-            x = bw;
-        } while (bh != 0);
+                expand_2_32(pDst, stride, pSrc->indices, cols);
+                pDst += 4;
+                pSrc += 1;
+            } while (--x);
+            StepPointer(pSrc, srcStep);
+            StepPointer(pDst, dstStep);
+        } while (--bh);
     }
 }
 
@@ -277,57 +342,55 @@ void ConvertDXT3ToARGB8888(uint8_t* dst, int dstStride, const uint8_t* src, int 
 {
     int bw = (width + 3) >> 2;
     int bh = (height + 3) >> 2;
-    if (bw == 0 || bh == 0) return;
-    int rowBytes = bw * 16;
-    uint8_t* d = dst;
-    const uint8_t* s = src;
-    do {
-        int n = bw;
+    if (bw != 0 && bh != 0) {
+        const DXT3Block* pSrc = (const DXT3Block*)src;
+        uint32_t* pDst = (uint32_t*)dst;
+        int srcStep = srcStride - bw * sizeof(DXT3Block);
+        int dstStep = dstStride * 4 - bw * 16;
         do {
-            uint32_t col[4];
-            col[0] = DXT_Expand565(*(const uint16_t*)(s + 8));
-            col[1] = DXT_Expand565(*(const uint16_t*)(s + 10));
-            uint32_t a1 = (col[1] >> 8) & 0xff00ff;
-            uint32_t a0 = (col[0] >> 8) & 0xff00ff;
-            int t = a0 * 0xab + a1 * 0x55;
-            uint32_t idx = *(const uint32_t*)(s + 12);
-            col[2] = ((((col[0] & 0xff00ff) * 0xab + 0x800080 + (col[1] & 0xff00ff) * 0x55) >> 8 ^ (t - 0x7fff80u)) & 0xff00ff) ^ (t + 0x800080u);
-            t = a1 * 0xab + a0 * 0x55;
-            col[3] = ((((col[1] & 0xff00ff) * 0xab + 0x800080 + (col[0] & 0xff00ff) * 0x55) >> 8 ^ (t - 0x7fff80u)) & 0xff00ff) ^ (t + 0x800080u);
-
-            uint32_t lo = *(const uint32_t*)(s + 0) & 0x0f0f0f0f;
-            uint32_t hi = *(const uint32_t*)(s + 0) & 0xf0f0f0f0;
-            uint32_t lo2 = *(const uint32_t*)(s + 4) & 0x0f0f0f0f;
-            uint32_t hi2 = *(const uint32_t*)(s + 4) & 0xf0f0f0f0;
-            uint32_t A = lo * 0x11;
-            uint32_t B = hi + (hi >> 4);
-            uint32_t C = lo2 * 0x11;
-            uint32_t D = hi2 + (hi2 >> 4);
-            uint8_t* p0 = d;
-            uint8_t* p1 = d + dstStride;
-            uint8_t* p2 = d + dstStride * 2;
-            uint8_t* p3 = d + dstStride * 3;
-            ((uint32_t*)p0)[0] = A * 0x1000000 + col[idx & 3];
-            ((uint32_t*)p0)[1] = B * 0x1000000 + col[(idx >> 2) & 3];
-            ((uint32_t*)p0)[2] = (A & 0xffffff00) * 0x10000 + col[(idx >> 4) & 3];
-            ((uint32_t*)p0)[3] = (B & 0xffffff00) * 0x10000 + col[(idx >> 6) & 3];
-            ((uint32_t*)p1)[0] = (A & 0xffff0000) * 0x100 + col[(idx >> 8) & 3];
-            ((uint32_t*)p1)[1] = (B & 0xffff0000) * 0x100 + col[(idx >> 10) & 3];
-            ((uint32_t*)p1)[2] = (A & 0xff000000) + col[(idx >> 12) & 3];
-            ((uint32_t*)p1)[3] = (B & 0xff000000) + col[(idx >> 14) & 3];
-            ((uint32_t*)p2)[0] = C * 0x1000000 + col[(idx >> 16) & 3];
-            ((uint32_t*)p2)[1] = D * 0x1000000 + col[(idx >> 18) & 3];
-            ((uint32_t*)p2)[2] = (C & 0xffffff00) * 0x10000 + col[(idx >> 20) & 3];
-            ((uint32_t*)p2)[3] = (D & 0xffffff00) * 0x10000 + col[(idx >> 22) & 3];
-            ((uint32_t*)p3)[0] = (C & 0xffff0000) * 0x100 + col[(idx >> 24) & 3];
-            ((uint32_t*)p3)[1] = (D & 0xffff0000) * 0x100 + col[(idx >> 26) & 3];
-            ((uint32_t*)p3)[2] = (C & 0xff000000) + col[(idx >> 28) & 3];
-            ((uint32_t*)p3)[3] = (D & 0xff000000) + col[idx >> 30];
-            d += 16; s += 16;
-        } while (--n);
-        d += dstStride * 4 - rowBytes;
-        s += srcStride - rowBytes;
-    } while (--bh);
+            int x = bw;
+            do {
+                uint32_t cols[4];
+                uint32_t idx = pSrc->color.indices;
+                cols[0] = convert_565to888(pSrc->color.color0);
+                cols[1] = convert_565to888(pSrc->color.color1);
+                cols[2] = onethird_8888(cols[1], cols[0]);
+                cols[3] = onethird_8888(cols[0], cols[1]);
+                uint32_t a0 = pSrc->alpha[0] & 0x0f0f0f0f;
+                uint32_t a1 = pSrc->alpha[0] & 0xf0f0f0f0;
+                uint32_t a2 = pSrc->alpha[1] & 0x0f0f0f0f;
+                uint32_t a3 = pSrc->alpha[1] & 0xf0f0f0f0;
+                a0 += a0 << 4;
+                a1 += a1 >> 4;
+                a2 += a2 << 4;
+                a3 += a3 >> 4;
+                uint32_t* p = pDst;
+                p[0] = (a0 << 24) + cols[idx & 3];
+                p[1] = (a1 << 24) + cols[(idx >> 2) & 3];
+                p[2] = ((a0 << 16) & 0xff000000) + cols[(idx >> 4) & 3];
+                p[3] = ((a1 << 16) & 0xff000000) + cols[(idx >> 6) & 3];
+                StepPointer(p, dstStride);
+                p[0] = ((a0 << 8) & 0xff000000) + cols[(idx >> 8) & 3];
+                p[1] = ((a1 << 8) & 0xff000000) + cols[(idx >> 10) & 3];
+                p[2] = (a0 & 0xff000000) + cols[(idx >> 12) & 3];
+                p[3] = (a1 & 0xff000000) + cols[(idx >> 14) & 3];
+                StepPointer(p, dstStride);
+                p[0] = (a2 << 24) + cols[(idx >> 16) & 3];
+                p[1] = (a3 << 24) + cols[(idx >> 18) & 3];
+                p[2] = ((a2 << 16) & 0xff000000) + cols[(idx >> 20) & 3];
+                p[3] = ((a3 << 16) & 0xff000000) + cols[(idx >> 22) & 3];
+                StepPointer(p, dstStride);
+                p[0] = ((a2 << 8) & 0xff000000) + cols[(idx >> 24) & 3];
+                p[1] = ((a3 << 8) & 0xff000000) + cols[(idx >> 26) & 3];
+                p[2] = (a2 & 0xff000000) + cols[(idx >> 28) & 3];
+                p[3] = (a3 & 0xff000000) + cols[idx >> 30];
+                pDst += 4;
+                pSrc += 1;
+            } while (--x);
+            StepPointer(pSrc, srcStep);
+            StepPointer(pDst, dstStep);
+        } while (--bh);
+    }
 }
 
 // @ 0x007c2ee0
@@ -335,92 +398,100 @@ void ConvertDXT5ToARGB8888(uint8_t* dst, int dstStride, const uint8_t* src, int 
 {
     int bw = (width + 3) >> 2;
     int bh = (height + 3) >> 2;
-    if (bw == 0 || bh == 0) return;
-    int rowBytes = bw * 16;
-    uint8_t* d = dst;
-    const uint8_t* s = src;
-    do {
-        int n = bw;
+    if (bw != 0 && bh != 0) {
+        const DXT5Block* pSrc = (const DXT5Block*)src;
+        uint32_t* pDst = (uint32_t*)dst;
+        int srcStep = srcStride - bw * sizeof(DXT5Block);
+        int dstStep = dstStride * 4 - bw * 16;
         do {
-            uint32_t col[4];
-            uint32_t al[8];
-            col[0] = DXT_Expand565(*(const uint16_t*)(s + 8));
-            col[1] = DXT_Expand565(*(const uint16_t*)(s + 10));
-            uint32_t a1 = (col[1] >> 8) & 0xff00ff;
-            uint32_t a0 = (col[0] >> 8) & 0xff00ff;
-            int t = a0 * 0xab + a1 * 0x55;
-            uint32_t idx = *(const uint32_t*)(s + 12);
-            col[2] = ((((col[0] & 0xff00ff) * 0xab + 0x800080 + (col[1] & 0xff00ff) * 0x55) >> 8 ^ (t - 0x7fff80u)) & 0xff00ff) ^ (t + 0x800080u);
-            t = a1 * 0xab + a0 * 0x55;
-            col[3] = ((((col[1] & 0xff00ff) * 0xab + 0x800080 + (col[0] & 0xff00ff) * 0x55) >> 8 ^ (t - 0x7fff80u)) & 0xff00ff) ^ (t + 0x800080u);
-
-            uint16_t w0 = *(const uint16_t*)(s + 2);
-            uint16_t w1 = *(const uint16_t*)(s + 4);
-            uint16_t w2 = *(const uint16_t*)(s + 6);
-            uint32_t d32 = *(const uint32_t*)(s + 2);
-            uint32_t e0 = s[0] * 0x1000000u + 0x800000;
-            uint32_t e1 = s[1] * 0x1000000u + 0x800000;
-            al[0] = s[0] * 0x1000000u;
-            al[1] = s[1] * 0x1000000u;
-            if (e1 < e0) {
-                uint32_t step = (e0 - e1) / 7;
-                uint32_t v = e0 - step;
-                al[2] = v & 0xff000000;
-                v -= step; al[3] = v & 0xff000000;
-                v -= step; al[4] = v & 0xff000000;
-                v -= step; al[5] = v & 0xff000000;
-                v -= step; al[6] = v & 0xff000000;
-                v -= step; al[7] = v & 0xff000000;
-            } else {
-                uint32_t step = (e1 - e0) / 5;
-                uint32_t v = e0 + step;
-                al[2] = v & 0xff000000;
-                v += step; al[3] = v & 0xff000000;
-                v += step; al[4] = v & 0xff000000;
-                v += step; al[5] = v & 0xff000000;
-                al[6] = 0;
-                al[7] = 0xff000000;
-            }
-            ((uint32_t*)d)[0] = al[w0 & 7] + col[idx & 3];
-            ((uint32_t*)d)[1] = al[(w0 & 0x38) >> 3] + col[(idx >> 2) & 3];
-            ((uint32_t*)d)[2] = al[(w0 & 0x1c0) >> 6] + col[(idx >> 4) & 3];
-            ((uint32_t*)d)[3] = al[(w0 & 0xe00) >> 9] + col[(idx >> 6) & 3];
-            ((uint32_t*)(d + dstStride))[0] = al[(w0 & 0x7000) >> 12] + col[(idx >> 8) & 3];
-            ((uint32_t*)(d + dstStride))[1] = al[(d32 >> 15) & 7] + col[(idx >> 10) & 3];
-            ((uint32_t*)(d + dstStride))[2] = al[(w1 & 0x1c) >> 2] + col[(idx >> 12) & 3];
-            ((uint32_t*)(d + dstStride))[3] = al[(w1 & 0xe0) >> 5] + col[(idx >> 14) & 3];
-            ((uint32_t*)(d + dstStride * 2))[0] = al[(w1 & 0x700) >> 8] + col[(idx >> 16) & 3];
-            ((uint32_t*)(d + dstStride * 2))[1] = al[(w1 & 0x3800) >> 11] + col[(idx >> 18) & 3];
-            ((uint32_t*)(d + dstStride * 2))[2] = al[((w1 >> 14) + w2 * -4) & 7] + col[(idx >> 20) & 3];
-            ((uint32_t*)(d + dstStride * 2))[3] = al[(w2 >> 1) & 7] + col[(idx >> 22) & 3];
-            ((uint32_t*)(d + dstStride * 3))[0] = al[(w2 >> 4) & 7] + col[(idx >> 24) & 3];
-            ((uint32_t*)(d + dstStride * 3))[1] = al[(w2 >> 7) & 7] + col[(idx >> 26) & 3];
-            ((uint32_t*)(d + dstStride * 3))[2] = al[(w2 >> 10) & 7] + col[(idx >> 28) & 3];
-            ((uint32_t*)(d + dstStride * 3))[3] = al[w2 >> 13] + col[idx >> 30];
-            d += 16; s += 16;
-        } while (--n);
-        d += dstStride * 4 - rowBytes;
-        s += srcStride - rowBytes;
-    } while (--bh);
+            int x = bw;
+            do {
+                uint32_t cols[4];
+                uint32_t alpha[8];
+                uint32_t idx = pSrc->color.indices;
+                cols[0] = convert_565to888(pSrc->color.color0);
+                cols[1] = convert_565to888(pSrc->color.color1);
+                cols[2] = onethird_8888(cols[1], cols[0]);
+                cols[3] = onethird_8888(cols[0], cols[1]);
+                uint32_t a0 = (pSrc->alpha0 << 24) + 0x800000;
+                uint32_t a1 = (pSrc->alpha1 << 24) + 0x800000;
+                uint32_t bits = pSrc->alphaBits[0] + (pSrc->alphaBits[1] << 16);
+                uint16_t bits2 = pSrc->alphaBits[2];
+                alpha[0] = a0 & 0xff000000;
+                alpha[1] = a1 & 0xff000000;
+                if (a0 > a1) {
+                    uint32_t step = (a0 - a1) / 7;
+                    uint32_t v = a0;
+                    v -= step;
+                    alpha[2] = v & 0xff000000;
+                    v -= step;
+                    alpha[3] = v & 0xff000000;
+                    v -= step;
+                    alpha[4] = v & 0xff000000;
+                    v -= step;
+                    alpha[5] = v & 0xff000000;
+                    v -= step;
+                    alpha[6] = v & 0xff000000;
+                    v -= step;
+                    alpha[7] = v & 0xff000000;
+                } else {
+                    uint32_t step = (a1 - a0) / 5;
+                    uint32_t v = a0;
+                    v += step;
+                    alpha[2] = v & 0xff000000;
+                    v += step;
+                    alpha[3] = v & 0xff000000;
+                    v += step;
+                    alpha[4] = v & 0xff000000;
+                    v += step;
+                    alpha[5] = v & 0xff000000;
+                    alpha[6] = 0;
+                    alpha[7] = 0xff000000;
+                }
+                uint32_t* p = pDst;
+                p[0] = alpha[bits & 7] + cols[idx & 3];
+                p[1] = alpha[(bits >> 3) & 7] + cols[(idx >> 2) & 3];
+                p[2] = alpha[(bits >> 6) & 7] + cols[(idx >> 4) & 3];
+                p[3] = alpha[(bits >> 9) & 7] + cols[(idx >> 6) & 3];
+                StepPointer(p, dstStride);
+                p[0] = alpha[(bits >> 12) & 7] + cols[(idx >> 8) & 3];
+                p[1] = alpha[(bits >> 15) & 7] + cols[(idx >> 10) & 3];
+                p[2] = alpha[(bits >> 18) & 7] + cols[(idx >> 12) & 3];
+                p[3] = alpha[(bits >> 21) & 7] + cols[(idx >> 14) & 3];
+                StepPointer(p, dstStride);
+                p[0] = alpha[(bits >> 24) & 7] + cols[(idx >> 16) & 3];
+                p[1] = alpha[(bits >> 27) & 7] + cols[(idx >> 18) & 3];
+                p[2] = alpha[((bits >> 30) - (bits2 << 2)) & 7] + cols[(idx >> 20) & 3];
+                p[3] = alpha[(bits2 >> 1) & 7] + cols[(idx >> 22) & 3];
+                StepPointer(p, dstStride);
+                p[0] = alpha[(bits2 >> 4) & 7] + cols[(idx >> 24) & 3];
+                p[1] = alpha[(bits2 >> 7) & 7] + cols[(idx >> 26) & 3];
+                p[2] = alpha[(bits2 >> 10) & 7] + cols[(idx >> 28) & 3];
+                p[3] = alpha[bits2 >> 13] + cols[idx >> 30];
+                pDst += 4;
+                pSrc += 1;
+            } while (--x);
+            StepPointer(pSrc, srcStep);
+            StepPointer(pDst, dstStep);
+        } while (--bh);
+    }
 }
 
 // @ 0x007c3410
 bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const unsigned* order, unsigned nFrames, float delay, bool padEnd, bool sendMsg)
 {
-    const wchar_t* dir = kDefaultSavePath;
+    const wchar_t* dir = kEmptyString16;
     SaveArea* sa = (SaveArea*)SP_GetSaveArea(kSaveAreaId);
     if (sa && sa->GetType() == 0x34728492)
         dir = sa->GetPath();
 
     StrBuf path;
-    path.mpBegin = gEmptyStr; path.mpEnd = gEmptyStr; path.mpCapacity = gEmptyStr + 1;
-    path.sprintf("%ls%s.gif", dir, name);
+    StrSprintf((BasicString8*)&path, "%ls%s.gif", dir, name);
 
     if (bmp) {
         unsigned s = bmp->width / scale;
         unsigned s2 = s * s;
-        FileStream_* fs = (FileStream_*)operator new(0x22c, "Graphics/GIFUtils", 0, 0, 0, 0);
-        FileStream_* stream = fs ? new (fs) FileStream_(path.mpBegin) : 0;
+        FileStream_* stream = new ("Graphics/GIFUtils", 0, 0, 0, 0) FileStream_(path.mpBegin);
 
         GifWriter gif;
         GifInfo info;
@@ -436,7 +507,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
             float* pf;
             if (p->type == 0xd || p->type == 0x10) {
                 if (p->flags & 0x30) pf = (float*)p->data;
-                else pf = (float*)(-(unsigned)(p->type != 0) & (unsigned)p);
+                else pf = p->type != 0 ? (float*)p : 0;
             } else {
                 pf = &kDefaultFloatValue;
             }
@@ -446,15 +517,14 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
         stream->SetAccessFlags(3, 2, 1, 0);
         ((Stream*)&gif)->AttachB(stream);
         if (((Stream*)&gif)->OpenByIdB(7, padEnd ? nFrames + 10 : nFrames)) {
-            int bits = bmp->bpp * bmp->height * bmp->width;
-            unsigned size = (bits + ((bits >> 31) & 7)) >> 3;
+            unsigned size = bmp->GetWidth() * (bmp->GetHeight() * bmp->bpp) / 8;
             void* full = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(full, 0, size);
-            bmp->FillSpriteTexture(full, size, 0);
+            ((rw::graphics::RasterReceiver*)bmp)->FillSpriteTexture(full, size, 0);
             size >>= 2;
             void* reduced = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(reduced, 0, size);
-            ColorReduce(full, reduced, &info, bmp->width, bmp->height, info.bits1);
+            ColorReduce((unsigned char*)full, (unsigned char*)reduced, (ColorReduceDst*)&info, bmp->GetWidth(), bmp->GetHeight(), info.bits1);
             size /= s2;
             void* frameBuf = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(frameBuf, 0, size);
@@ -466,13 +536,14 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                         if (order[k] == i) { j = k; break; }
                     }
                 }
-                unsigned stride = info.width * s2 / s;
-                char* src = (char*)reduced + ((j / s * info.height * s) + j % s) * info.width;
+                const unsigned rowBytes = info.width;
+                const unsigned stride = rowBytes * s2 / s;
                 char* dst = (char*)frameBuf;
+                const char* src = (char*)reduced + ((j / s * info.height * s) + j % s) * rowBytes;
                 for (int r = 0; r < info.height; ++r) {
-                    memcpy(dst, src, info.width);
+                    memcpy(dst, src, rowBytes);
                     src += stride;
-                    dst += info.width;
+                    dst += rowBytes;
                 }
                 info.frameIndex = j;
                 ((::Stream*)&gif)->ReadB((int)(&info), (int)(frameBuf), info.width);
@@ -488,17 +559,14 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
             stream->Close();
             if (sendMsg) {
                 MsgRC msg;
-                msg.mId = 0;
-                msg.vftable = vtbl_BehaviorMessage;
-                msg.refCount = 0;
-                msg.vftable = vtbl_SlotMessage;
-                msg.mRCFlags = 0;
                 msg.mId = 0x58b8059;
                 SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)&msg, 0, path.mpBegin);
                 SP::MessageServer()->MessageSend(msg.mId, &msg, 0);
-                ((SlotMessage*)&msg)->Destruct();
             }
         }
     }
     return false;
 }
+
+// @ 0x012152a0 __unwindfunclet$?WriteAnimatedCSAGIF@@YA_NPAUBitmapSrc@@IPBDPBIIM_N3@Z$0
+// Unwind cleanup generated for WriteAnimatedCSAGIF (0x007c3410).

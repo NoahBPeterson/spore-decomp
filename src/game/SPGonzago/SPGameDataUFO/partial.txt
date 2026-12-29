@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00c3c520  503  cSPGameDataUFO::StartPlayerDeathSequence(): INCOMPLETE.  The reconstruction covers the
 #                full control flow - NounManager -> cTerrainEditor::GetCurrentTerrainSphere; the
 #                cSPSimulatorSpaceGame::GetPlayerInventory handle parked in the global at 0x16e0d08
 #                (+0x30); the cActionTarget / camera-init local built from two player-inventory

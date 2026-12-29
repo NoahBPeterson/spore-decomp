@@ -11,7 +11,7 @@
 
 // @ 0x0120fad0
 void __cdecl FUN_0120fad0() {}
-// @ 0x0120fb10
+// @ 0x0120fb10 (source in src/game/SPEngine/SPGraphicsLightingManager.cpp)
 void __cdecl FUN_0120fb10() {}
 // @ 0x0120fbe0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0120fbe0() {}
@@ -23,7 +23,7 @@ void __cdecl FUN_0120fd00() {}
 void __cdecl FUN_0120fe00() {}
 // @ 0x0120fea0
 void __cdecl FUN_0120fea0() {}
-// @ 0x0120ff40
+// @ 0x0120ff40 (source in src/game/SPEngine/SPGraphicsMaterialManager.cpp)
 void __cdecl FUN_0120ff40() {}
 // @ 0x01210090 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01210090() {}
@@ -55,8 +55,7 @@ void __cdecl FUN_01210c40() {}
 void __cdecl FUN_01210de0() {}
 // @ 0x01210e60
 void __cdecl FUN_01210e60() {}
-// @ 0x01210ea0
-void __cdecl FUN_01210ea0() {}
+// @ 0x01210ea0 (source in src/game/SPEngine/SPGraphicsMeshRenderware.cpp)
 // @ 0x01210f00
 void __cdecl FUN_01210f00() {}
 // @ 0x01210fa0

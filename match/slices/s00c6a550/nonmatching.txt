@@ -1,1 +1,0 @@
-00c6b040  603  Complete cEgg::Update hatch path; residual is large scheduling delta across vector/quat temps.

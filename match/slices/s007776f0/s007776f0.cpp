@@ -193,28 +193,6 @@ extern void* BuildStateLookupShader(void* key);                          // 0x01
 extern void RemoveShader(void* key);                                     // 0x011fa050
 
 // ---------------------------------------------------------------------------
-// Shader-object wrappers (three-argument stdcall virtual calls).
-// ---------------------------------------------------------------------------
-struct ShaderVtbl {
-    void* m_pad[0x10 / 4];
-    void (__stdcall *m_call)(void* self, int a, int* b);
-};
-struct ShaderObject {
-    ShaderVtbl* m_vtbl;
-};
-
-// @ 0x00777720
-void FUN_00777720(ShaderObject* self, int b, int c) {
-    self->m_vtbl->m_call(self, c, &b);
-}
-
-// @ 0x00777740
-int FUN_00777740(int self) {
-    ((ShaderObject*)self)->m_vtbl->m_call((void*)self, 0, &self);
-    return self;
-}
-
-// ---------------------------------------------------------------------------
 // SP::cShaderBase serialization.
 // ---------------------------------------------------------------------------
 struct cShaderBase;

@@ -36,6 +36,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameNounManagerHelpers.h"
 struct Batch2D;
 struct IRenderMode;
+extern wchar_t gEmptyString16[];  // 0x01667bac
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
@@ -43,8 +44,17 @@ struct UIMessage;
 struct cSPUIPosseItem_s00e2_4700 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     bool CustomWindowDoMessage(UIMessage*);  // 0x00950bb0
 };
+class IWinTextBase;
+class WinText {  // defined in UTFSpore_Win32/text1.cpp
+public:
+    static IWinTextBase* CreateDefault(int color, unsigned int styleId);  // 0x989130
+};
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
+    virtual bool OnRebuild(EA::UTFWin::RenderContext& ctx);
+    virtual void SetFlag(unsigned int flag, bool value);
+    virtual bool Shutdown();
+    virtual ~WindowLayout();
 };
 
 #define PV(n) virtual void pv##n()
@@ -57,8 +67,16 @@ struct RectF {
     RectF() {}
     RectF(float l, float t, float r, float b) : x1(l), y1(t), x2(r), y2(b) {}
     RectF(const RectF& r) : x1(r.x1), y1(r.y1), x2(r.x2), y2(r.y2) {}
+    RectF& operator=(const RectF& r) { x1 = r.x1; y1 = r.y1; x2 = r.x2; y2 = r.y2; return *this; }
     float Width() const  { return x2 - x1; }
     float Height() const { return y2 - y1; }
+    void  Union(const RectF& r)
+    {
+        if (x1 > r.x1) x1 = r.x1;
+        if (y1 > r.y1) y1 = r.y1;
+        if (r.x2 > x2) x2 = r.x2;
+        if (r.y2 > y2) y2 = r.y2;
+    }
 };
 
 struct Point2F {
@@ -128,10 +146,15 @@ struct IDialogWindowMgrCursor {
     virtual Point2F GetCursorLocation();              // +0x3c
 };
 
+extern const int kWindowNodeOffset;  // 0x01440aec, from a child list's node to its window
+
 struct WindowIterator {
+    WindowIterator(const WindowIterator& other) : mpNode(other.mpNode) {}
+    IDialogWindow* operator*() const { return (IDialogWindow*)((char*)mpNode + kWindowNodeOffset); }
+    WindowIterator& operator++() { mpNode = *(void**)mpNode; return *this; }
+    bool operator!=(const WindowIterator& other) const { return mpNode != other.mpNode; }
+
     void* mpNode;  // +0x00
-    void* mpNode2; // +0x04
-    void* mpNode3; // +0x08
 };
 
 // Local IWindow vtable view: EA/UTFWin/IWindow.h only declares IUnknown32 (4 slots).
@@ -168,7 +191,7 @@ struct IDialogWindow {
     PV(57); PV(58); PV(59); PV(60); PV(61); PV(62); PV(63); PV(64); PV(65); PV(66); PV(67); PV(68);
     virtual void UpdateWindow(void* local);           // +0x114 slot 69
 
-    void WinSetFlag(uint32_t flag, int value);        // 0x00961760
+    __forceinline void WinSetFlag(uint32_t flag, int value) { ((::WindowLayout*)this)->::WindowLayout::SetFlag(flag, value != 0); }
 };
 
 struct DialogParentWindow {
@@ -220,9 +243,9 @@ struct WindowVt {
     virtual void UpdateLayout(int mode);                               // +0xa0  slot 40
 
     void Window_InvalidateLayout(); // 0x009609b0
-    void Window_Shutdown();         // 0x00961e80
+    __forceinline void Window_Shutdown() { ((::WindowLayout*)this)->::WindowLayout::Shutdown(); }
     void WindowCtor();              // 0x00962a10
-    void WindowDtor();              // 0x00962740
+    __forceinline void WindowDtor() { ((::WindowLayout*)this)->::WindowLayout::~WindowLayout(); }
 };
 
 }  // namespace UTFWin
@@ -253,12 +276,10 @@ struct IWinTextRetail {
     virtual void SetTextBorders(float l, float t, float r, float b);  // +0x38  slot 14
 };
 
-namespace WinButton {
-    IWinButton* CreateDefault(int type, int a, int b);                // 0x9671c0
-}
-namespace WinText {
-    IWinTextRetail* CreateDefault(int a, uint32_t styleId);           // 0x989130
-}
+class WinButton {  // defined in UTFSpore_Win32/Button.cpp
+public:
+    static IWinButton* __cdecl CreateDefault(uint32_t type, uint32_t flags, uint32_t groupId); // 0x9671c0
+};
 
 enum {
     kDialogTitleText   = 0x04,
@@ -332,7 +353,6 @@ extern "C" char g_1441fd8[];
 extern "C" char g_1441eb8[];
 extern "C" char g_1441e48[];
 extern "C" char g_13eb938[];
-extern "C" wchar_t g_1667bac[];
 
 class DialogDrawable {
 public:
@@ -454,12 +474,11 @@ public:
 
     void SetRefreshFlag(unsigned v);                              // 0x0096b6a0
     bool OnMouseUp(int, int, int, unsigned flags);                // 0x0096b600
-    int  OnMouseDown(int, float px, float py, unsigned eventType); // 0x0096b460
+    bool OnMouseDown(float x, float y, unsigned nModifiers, unsigned nButton); // 0x0096b460
     bool OnMouseMove(float a, float b, float c);                  // 0x0096bdd0
     bool DoMessage(void* msg);                                    // 0x0096c430
     int  HitTestComponent(float x, float y);                      // 0x0096c4c0
     bool OnRebuild(void* arg);                                    // 0x0096c5d0
-    void OnPaint(void* arg);                                      // 0x00960310
     bool Refresh();                                               // 0x0096c6f0
     void SetSize(float w, float h);                               // 0x0096d2f0
     void GetMinSize(float& w, float& h);                          // 0x0096d3f0
@@ -510,41 +529,67 @@ void IWinDialog::SetFlags(int f)
     }
 }
 
+// The left button picks the part of the frame to move or size the dialog by; from then on the mouse is captured.
 // @ 0x0096b460
-int WinDialog::OnMouseDown(int, float px, float py, unsigned eventType)
+bool WinDialog::OnMouseDown(float x, float y, unsigned nModifiers, unsigned nButton)
 {
-    if (eventType != 8)
-        return 0;
-
-    int comp = this->GetComponentAt(py, px);
-    mnSelectedComponent = comp;
-    if (comp != -1) {
-        if (comp <= 9) {
-            switch (comp) {
-            case 0:
-            case 1:
-                if ((mnDialogFlags & 1) == 0 && (mnDialogFlags & 2) == 0)
+    enum { kFlagMovable = 1, kFlagSizable = 2 };
+    if (nButton == EA::UTFWin::Message::kModifierLMB) {
+        mnSelectedComponent = GetComponentAt(x, y);
+        if (mnSelectedComponent != -1) {
+            switch (mnSelectedComponent) {
+            case kComponentClient:
+            case kComponentTitle:
+                if (!(mnDialogFlags & kFlagMovable))
                     mnSelectedComponent = -1;
                 break;
-            default:
-                if ((mnDialogFlags & 2) == 0)
+            case kComponentLeft:
+            case kComponentRight:
+            case kComponentTop:
+            case kComponentBottom:
+            case kComponentTopLeft:
+            case kComponentTopRight:
+            case kComponentBottomLeft:
+            case kComponentBottomRight:
+                if (!(mnDialogFlags & kFlagSizable))
                     mnSelectedComponent = -1;
                 break;
             }
+            if (mnSelectedComponent != -1) {
+                EA::Point2F pt = mpWinParent->mIWindow.ScreenToWindowPt(
+                    reinterpret_cast<UTFWin::IDialogWindowMgrCursor*>(mpWinMgr)->GetCursorLocation());
+                switch (mnSelectedComponent) {
+                case kComponentRight:
+                case kComponentBottom:
+                case kComponentBottomRight:
+                    mnCursorOffsetX = mArea.x2 - pt.x;
+                    mnCursorOffsetY = mArea.y2 - pt.y;
+                    break;
+                case kComponentClient:
+                case kComponentTitle:
+                case kComponentLeft:
+                case kComponentTop:
+                case kComponentTopLeft:
+                    mnCursorOffsetX = pt.x - mArea.x1;
+                    mnCursorOffsetY = pt.y - mArea.y1;
+                    break;
+                case kComponentBottomLeft:
+                    mnCursorOffsetX = pt.x - mArea.x1;
+                    mnCursorOffsetY = mArea.y2 - pt.y;
+                    break;
+                case kComponentTopRight:
+                    mnCursorOffsetX = mArea.x2 - pt.x;
+                    mnCursorOffsetY = pt.y - mArea.y1;
+                    break;
+                }
+                if (mpWinMgr->GetCapture2(1) != static_cast<IDialogWindow*>(this))
+                    mpWinMgr->SetCapture(1, static_cast<IDialogWindow*>(this));
+            }
         }
-        if (mnSelectedComponent != -1) {
-            IDialogWindowMgr* pMgr = mpWinMgr;
-            if (pMgr)
-                pMgr->GetCapture((void*)1);
-            pMgr->GetCapture((void*)0);
-            IDialogWindow* pIWin = static_cast<IDialogWindow*>(this);
-            if (pMgr->GetCapture2(1) != pIWin)
-                pMgr->SetCapture2(1, pIWin);
-        }
+        static_cast<IDialogWindow*>(this)->Invalidate();
+        return true;
     }
-
-    static_cast<IDialogWindow*>(this)->Invalidate();
-    return 1;
+    return false;
 }
 
 // @ 0x0096b600
@@ -979,7 +1024,7 @@ bool WinDialog::OnRebuild(void* arg)
             }
         }
     } else {
-        OnPaint(arg);
+        ((::WindowLayout*)this)->::WindowLayout::OnRebuild(*(EA::UTFWin::RenderContext*)arg);
     }
     return true;
 }
@@ -1113,7 +1158,7 @@ bool WinDialog::Refresh()
     // Title text.
     if ((mnDialogFlags & kDialogTitleText) && (mnDialogFlags & kDialogTitleBar)) {
         if (!mpTitleText) {
-            mpTitleText = WinText::CreateDefault(-1, 0xf170dc1);
+            mpTitleText = (IWinTextRetail*)::WinText::CreateDefault(-1, 0xf170dc1);
             if (mpTitleText) {
                 mpTitleText->ToWindow()->SetControlID(0xef3d61c5);
                 mpTitleText->ToWindow()->SetFlag(0x200, true);
@@ -1409,59 +1454,55 @@ void DialogDrawable::CreateRenderables(DialogRenderContext* rc, const EA::RectF*
 void IWinDialog::AutoSize()
 {
     WinDialog* const self = (WinDialog*)((char*)this - 0x20c);
-    IDialogWindow* const win = static_cast<IDialogWindow*>(self);
 
     self->Refresh();
+    IDialogWindow* const win = (IDialogWindow*)((char*)this - 0x208);
 
-    EA::RectF box(0.0f, 0.0f, 0.0f, 0.0f);
-    WindowIterator it = win->ChildBegin();
-    WindowIterator end = win->ChildEnd();
-    for (; it.mpNode != end.mpNode; it.mpNode = *(void**)it.mpNode) {
-        IDialogWindow* const child = (IDialogWindow*)((char*)it.mpNode - 4);
-        if (child->GetId() == 0x4f0dd487u)
-            continue;
-        if (child->GetId() == 0xef3d61c5u)
-            continue;
-        const EA::RectF& a = child->GetRealArea();
-        if (box.x2 - box.x1 == 0.0f && box.y2 - box.y1 == 0.0f) {
-            box = a;
-        } else {
-            if (a.x1 < box.x1) box.x1 = a.x1;
-            if (a.y1 < box.y1) box.y1 = a.y1;
-            if (box.x2 < a.x2) box.x2 = a.x2;
-            if (box.y2 < a.y2) box.y2 = a.y2;
+    // The area the children cover, without the title text and the close button.
+    EA::RectF area(0.0f, 0.0f, 0.0f, 0.0f);
+    for (WindowIterator it = win->ChildBegin(); it != win->ChildEnd(); ++it) {
+        IDialogWindow* const child = *it;
+        if (child->GetId() != 0x4f0dd487u && child->GetId() != 0xef3d61c5u) {
+            if (area.Width() == 0.0f && area.Height() == 0.0f)
+                area = child->GetRealArea();
+            else
+                area.Union(child->GetRealArea());
         }
-        end = win->ChildEnd();
     }
 
-    float w = box.Width()  + self->mfClientAreaBorder.x2 + self->mfClientAreaBorder.x1;
-    float h = box.Height() + self->mfClientAreaBorder.y2 + self->mfClientAreaBorder.y1;
-    const uint32_t flags = self->mnDialogFlags;
-    if (flags & kDialogComponents) {
-        w += (self->mrComponentArea[kComponentLeft].x2 - self->mrComponentArea[kComponentLeft].x1)
-           + (self->mrComponentArea[kComponentRight].x2 - self->mrComponentArea[kComponentRight].x1);
-        h += (self->mrComponentArea[kComponentTop].y2 - self->mrComponentArea[kComponentTop].y1)
-           + (self->mrComponentArea[kComponentBottom].y2 - self->mrComponentArea[kComponentBottom].y1);
+    float width  = area.Width() + mfClientAreaBorder.x2 + mfClientAreaBorder.x1;
+    float height = area.Height() + mfClientAreaBorder.y2 + mfClientAreaBorder.y1;
+    if (mnDialogFlags & kDialogComponents) {
+        width  += mrComponentArea[kComponentLeft].Width() + mrComponentArea[kComponentRight].Width();
+        height += mrComponentArea[kComponentTop].Height() + mrComponentArea[kComponentBottom].Height();
     }
-    if (flags & kDialogTitleBar)
-        h += self->mrComponentArea[kComponentTitle].y2 - self->mrComponentArea[kComponentTitle].y1;
+    if (mnDialogFlags & kDialogTitleBar)
+        height += mrComponentArea[kComponentTitle].Height();
 
-    const float cx = w - box.x1;
-    const float cy = h - box.y1;
+    float left = mfClientAreaBorder.x1;
+    float top  = mfClientAreaBorder.y1;
+    if (mnDialogFlags & kDialogComponents) {
+        left += mrComponentArea[kComponentLeft].Width();
+        top  += mrComponentArea[kComponentTop].Height();
+    }
+    if (mnDialogFlags & kDialogTitleBar)
+        top += mrComponentArea[kComponentTitle].Height();
+    left -= area.x1;
+    top  -= area.y1;
 
-    for (it = win->ChildBegin(), end = win->ChildEnd(); it.mpNode != end.mpNode;
-         it.mpNode = *(void**)it.mpNode) {
-        IDialogWindow* const child = (IDialogWindow*)((char*)it.mpNode - 4);
-        if (child->GetId() == 0x4f0dd487u)
-            continue;
-        const EA::RectF& a = child->GetRealArea();
-        EA::RectF dst(a.Width() + cx, a.Height() + cy,
-                      (a.x2 - a.x1) + (a.Width() + cx), (a.y2 - a.y1) + (a.Height() + cy));
-        child->SetArea(dst);
-        end = win->ChildEnd();
+    for (WindowIterator it = win->ChildBegin(); it != win->ChildEnd(); ++it) {
+        IDialogWindow* const child = *it;
+        if (child->GetId() != 0x4f0dd487u) {
+            const EA::RectF& childArea = child->GetRealArea();
+            area.x1 = childArea.x1 + left;
+            area.x2 = childArea.Width() + area.x1;
+            area.y1 = childArea.y1 + top;
+            area.y2 = childArea.Height() + area.y1;
+            child->SetArea(area);
+        }
     }
 
-    win->SetSize(w, h);
+    win->SetSize(width, height);
 }
 
 // @ 0x0096e000
@@ -1496,7 +1537,7 @@ struct DialogFrame_0096e0c0 {
     virtual void Frame24(); virtual void Frame25(); virtual void Frame26(); virtual void Frame27();
     virtual void Frame28(); virtual void Frame29(); virtual void Frame30();
     virtual void SetFlag(uint32_t flag, int value);   // +0x7c
-    void WinSetFlag(uint32_t flag, int value);        // 0x00961760
+    __forceinline void WinSetFlag(uint32_t flag, int value) { ((::WindowLayout*)this)->::WindowLayout::SetFlag(flag, value != 0); }
 };
 struct DialogPoint_0096e0c0 {
     float x, y;
@@ -1533,7 +1574,7 @@ struct DialogText_0096e0c0 {
     int mAllocator;
     DialogText_0096e0c0() : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
-        mpBegin = g_1667bac;
+        mpBegin = gEmptyString16;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -1637,3 +1678,4 @@ extern "C" { char g_154f4fc[4]; }  // 0x0154f4fc
 extern "C" { char g_154f500[4]; }  // 0x0154f500
 extern "C" { char g_154f504[4]; }  // 0x0154f504
 extern "C" { char g_154f508[4]; }  // 0x0154f508
+extern "C" { char g_154f50c[4]; }  // 0x0154f50c

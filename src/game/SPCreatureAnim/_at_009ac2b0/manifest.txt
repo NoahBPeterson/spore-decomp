@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPCreatureAnim/_at_009ac2b0.cpp  ?GetScale@BakedScale_s009ac2b0@nSPCreatureAnim@@QBEMXZ  009ac2b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

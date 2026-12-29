@@ -16,10 +16,18 @@ extern "C" char g_1667bac[];    // 0x01667bac  empty wstring
 extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 
 #include "assign_vector_range.h"
+#include <string.h>
 #include "game/types.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
+#include "cSPTransform.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cStaticBuffer.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "rw/graphics/ImmediateMode.h"
 #include <new>
 #include "SP/cGameNounManager.h"
@@ -28,10 +36,13 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include <intrin.h>
 #include <stdarg.h>
 #include "SP/cTerrainSphere.h"
+#include "EA/Text/AnalysisInfo.h"
 #include <xmmintrin.h>
 #include "SP/cPoliticalZone.h"
 #include "cSPVector3.h"
 #include "sse_helpers.h"
+struct cStaticBufferDraw;
+extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 #include "SP/cCity.h"
 #include "SP/cCivilization.h"
 #include "SP/cPlanet.h"
@@ -39,13 +50,14 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include "eastl/allocator.h"
 #include "SP/EastlStandIns.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/cGonzagoSubsystem.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::random_access_iterator_tag;
 void operator delete[](void*);  // 0x00f47380
 void FUN_00761cf0(int);  // 0x00761cf0
-int FUN_00921340(unsigned int);  // 0x00921340
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }  // 0x00921340
 using eastl::sp_vector_allocator;
 using SP::cPlanet;
 using SP::cCivilization;
@@ -109,7 +121,6 @@ public:
 namespace SP {
 class cStaticBufferDraw_s00b7_f920 { public:
     cStaticBuffer_s00b7_f920* mpBuffer;
-    static cStaticBufferDraw_s00b7_f920* spInstance;   // 0x015ddc84
 };
 }
 namespace SP {
@@ -119,7 +130,8 @@ namespace SP {
 struct IGrid { virtual void v00(); virtual void v04(); virtual void v08(); virtual cGridInfo* GetInfo(); };
 }
 namespace SP {
-IGrid* DebugDrawGrid();   // 0x00f48aa0
+class cTerrainSphere; cTerrainSphere* ActiveTerrainSphere();
+__forceinline IGrid* DebugDrawGrid() { return (IGrid*)ActiveTerrainSphere(); }   // 0x00f48aa0
 }
 namespace SP {
 struct cPlanetInfo { uint32_t pad[0x34 / 4]; float mRadius; };      // +0x34
@@ -131,7 +143,7 @@ namespace SP {
 class cPlanetModel_s00b7_f920 { public: uint32_t pad[0x24 / 4]; IPlanet* mpPlanet; };  // +0x24
 }
 namespace SP {
-cPlanetModel_s00b7_f920* PlanetModel();   // 0x00b3d350
+cPlanetModel* PlanetModel();   // 0x00b3d350
 }
 class cArcRibbon {
 public:
@@ -143,21 +155,18 @@ public:
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long *, long);
 extern "C" long __cdecl _InterlockedExchange(volatile long *, long);
 extern "C" float sqrtf(float);
-extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
-extern const float kOne;      // 0x1485720 = 1.0f
-extern const float kEps;      // 0x146543c = 1.5258789e-05f
-extern const float k64;       // 0x140f334 = 64.0f
-extern const float k128;      // 0x1400a58 = 128.0f
+void* operator new[](unsigned int, const char*, int, unsigned int, const char*, int);   // 0x00f473a0
+static __forceinline void operator_delete_array(void* p) { ::operator delete[](p); }   // 0x00f47380
 namespace SP { void *Renderer(); }                    // 0x0067dd50
-extern "C" void *SP_GetActiveTerrainSphere();       // 0x00f48aa0
-extern "C" void *SP_GetUniverseContext();           // 0x01021080
-extern "C" void *SP_PlanetModel();                  // 0x00b3d350
+namespace SP { class cTerrainSphere; cTerrainSphere* ActiveTerrainSphere(); }   // 0x00f48aa0
+int GetUniverseContext();           // 0x01021080
+static __forceinline void *SP_PlanetModel() { return (void *)SP::PlanetModel(); }   // 0x00b3d350
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 #define FORCEINLINE __forceinline
-extern "C" void *operator_new(u32 n, const char *pFile, int a, int b, int c, int d); // 0xf473a0
-extern const u8    gPlaneOrder[]; // 0x14653b8 face-permutation table
+static __forceinline void* operator_new(u32 n, const char* pFile, int a, int b, int c, int d) { return ::operator new[](n, pFile, a, b, (const char*)c, d); }   // 0x00f473a0
+extern const unsigned char g_cubeFaceAxes[];   // 0x014653b8 face-permutation table
 struct Mode;
 struct Layer;
 struct RefObj {
@@ -166,6 +175,8 @@ struct RefObj {
     void          *m_data;  // +0x08
 };
 struct RangeEntry {
+    const void *Begin() const { return m_begin; }
+    int Count() const { return ((const char *)m_end - (const char *)m_begin) / 12; }
     const void *m_begin;   // +0x00
     const void *m_end;     // +0x04
     u8          m_pad08[0x0c];
@@ -258,20 +269,28 @@ struct Layer {
     Mode      *m_pMod1;      // +0x30
     Mode      *m_pMod2;      // +0x34
 
-    void   StopAudio();                                              // 0x00b80e40
+    __declspec(noinline) void   StopAudio();                         // 0x00b80e40
     void   DispatchEvent(void *p2, int event, void *pViewer, void *pMaterial); // 0x00b80ea0
 };
 struct cStaticBuffer {
     void Dispatch(void *a, void *b);   // 0x007a3e60
+    void Flush();                      // 0x007a4710
+    u32  GetVertexBuffer(u32 numVertices, u32 *outCount, u32 *outStride);  // 0x007a47c0
+    void SnapshotPending();            // 0x007a4650
 };
+__forceinline void SP::cStaticBuffer_s00b7_f920::Unlock() { ((::cStaticBuffer*)this)->SnapshotPending(); }
+__forceinline int SP::cStaticBuffer_s00b7_f920::GetVertexBuffer(int count, RibbonVertex** ppVertices, int* pStride) { return ((::cStaticBuffer*)this)->GetVertexBuffer(count, (u32*)ppVertices, (u32*)pStride); }
 struct Vertex {
     float x, y, z;
 };
+struct RibbonUV {
+    float u, v;
+    RibbonUV(float u, float v) : u(u), v(v) {}
+};
 struct RibbonVertex_s00b8_0630 {
-    float x, y, z;    // +0x00
+    Vertex pos;    // +0x00
     u32   color;      // +0x0c
-    float u;          // +0x10
-    float v;          // +0x14
+    RibbonUV uv;      // +0x10
 };
 struct MaterialRef {
     void *m_unknown0;   // +0x00
@@ -303,24 +322,16 @@ struct PlanetModel_s00b8_0630 {
     u8            m_pad00[0x80];
     PlanetRecord *m_records;   // +0x80
 };
-struct NounColor {
-    u8    m_pad00[0xc4];
-    float m_r;   // +0xc4
-    float m_g;   // +0xc8
-    float m_b;   // +0xcc
-};
-struct NounThing {
-    NounColor *GetColor(int nNoun);   // 0x00b25f40 (ret 4)
-};
+namespace SP { cGameNounManager* NounManager(); }  // 0x00b3d300
 struct DrawHolder {
     void *m_draw;   // +0x00
     void Begin(u32 a, u32 b, u32 c, u32 d);   // 0x007a4420
 };
-extern DrawHolder *gDrawHolder;   // 0x15ddc84
+static __forceinline DrawHolder* DrawHolderInstance() { return (DrawHolder*)gStaticBufferDraw; }   // 0x015ddc84
 struct Draw {
-    void Flush();                                            // 0x007a4710
-    int  GetVertexBuffer(int a, void *b, void *c);           // 0x007a47c0
-    void SnapshotPending();                                  // 0x007a4650
+    __forceinline void Flush() { ((cStaticBuffer *)this)->Flush(); }   // 0x007a4710
+    __forceinline int GetVertexBuffer(int a, void *b, void *c) { return ((cStaticBuffer *)this)->GetVertexBuffer(a, (u32 *)b, (u32 *)c); }   // 0x007a47c0
+    __forceinline void SnapshotPending() { ((cStaticBuffer *)this)->SnapshotPending(); }   // 0x007a4650
 };
 struct StampState {
     u8    m_pad00[0x4c];
@@ -342,21 +353,18 @@ struct StampSpan {
     int m_maxB;    // +0x0c
     int m_maxC;    // +0x10
 };
-extern "C" int FUN_00685450(int maxVal, int *pCoord, int count, StampSpan *pOut); // 0x685450
+void FUN_00685450(int, int*, int, void*);  // 0x00685450
 extern "C" float acosf(float);
 extern const float kHalf;     // 0x1471064 = 0.5f
 extern const float kNegOne;   // 0x13eb1bc = -1.0f
 // ---- items of slice s00b80630 end
 
 // ---- items of slice s00b85380 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void *FUN_00b7f710(void *first, void *pos, void *dst);       // 0x00b7f710
 extern "C" void  FUN_00b7f780(void *a, void *b, void *c, void *d, void *e); // 0x00b7f780
 extern "C" void  FUN_00b7f800(void *a, void *b, void *c, void *d);      // 0x00b7f800
 extern "C" void  FUN_00b7f6a0(void *a, void *b, void *c);               // 0x00b7f6a0
 extern "C" void *FUN_00b7f8b0(void *a, void *b, void *c);               // 0x00b7f8b0
 extern "C" void  FUN_00b85090(void *a, void *b, void *c);               // 0x00b85090
-extern "C" void  FUN_00b7f5c0(void *a, void *b, void *c, void *d, void *e); // 0x00b7f5c0
-extern "C" void  FUN_720250_CopyVertex3D(const void *first, const void *last, void *dst); // 0x00720250
 static inline bool BlockIsOurs(const void *p)
 {
     return p != 0 && ((const u32 *)p)[-1] != 0;
@@ -365,6 +373,7 @@ extern "C" void *memmove(void *d, const void *s, u32 n);                // via [
 struct Vec20B {
     u32 m0; u32 m4; u32 m8; u32 mc; u32 m10;
     void Assign(const Vec20B &src);       // 0x00473500
+    Vec20B &operator=(const Vec20B &);    // 0x00473500
 };
 #define Vec20BAssign(pDst, pSrc) ((pDst)->Assign(*(pSrc)))
 struct Vertex3D {
@@ -373,6 +382,9 @@ struct Vertex3D {
     float m14, m18, m1c; // +0x14..0x1c
     u32   m20;          // +0x20
 };
+Vertex3D* CopyBackwardVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);   // 0x00cc8b50
+Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);   // 0x00720250
+static __forceinline void FUN_720250_CopyVertex3D(const void *first, const void *last, void *dst) { CopyVertex3D((Vertex3D *)first, (Vertex3D *)last, (Vertex3D *)dst); } // 0x00720250
 struct Vec3f { float x, y, z; };
 struct SpVector3 {
     Vec3f *mpBegin;   // +0x00
@@ -394,9 +406,7 @@ struct Vertex3DVec {
     void InsertFillN(Vertex3D *pos, u32 n, const Vertex3D *pVal); // 0x00b85710
 };
 struct Vertex2D { float x, y, z, w; u32 m10; u32 m14; };  // 0x18
-Vertex2D* CopyVertices(Vertex2D* first, Vertex2D* last, Vertex2D* dst);  // 0x00720250
 typedef VectorCopy::CopyIterator<Vertex2D> Vertex2DIter;
-Vertex2DIter ConstructVertices(Vertex2DIter first, Vertex2DIter last, Vertex2DIter dst, VectorCopy::Tag);  // 0x00b7f5c0
 struct Vertex2DVec {
     Vertex2D *mpBegin;   // +0x00
     Vertex2D *mpEnd;     // +0x04
@@ -415,6 +425,7 @@ struct TileMapLookup {
     char LookupAssign(u32 key, Vec20B *pOut);   // 0x00b859c0
 };
 struct FixedPool {
+    void init(unsigned char *pBegin, unsigned int nBytes, unsigned int nElem, unsigned int nAlign, unsigned int nFlags);   // 0x00921260
     u32   mPad00;         // +0x00
     void *mpBegin;        // +0x04  (+0xf8 in the object)
     u32   mCount;         // +0x08  (+0xfc)
@@ -470,7 +481,7 @@ struct FixedPoolBase {
     void *mpCapacity;   // +0x0c
     u32  mnNodeSize;    // +0x10
 
-    void init(void *pBegin, u32 nBytes, u32 nElem, u32 nAlign, u32 nFlags);   // 0x00921260
+    __forceinline void init(void *pBegin, u32 nBytes, u32 nElem, u32 nAlign, u32 nFlags) { ((FixedPool *)this)->init((unsigned char *)pBegin, nBytes, nElem, nAlign, nFlags); }   // 0x00921260
 };
 struct PoolRehashPolicy {
     float mMaxLoad;     // +0x00
@@ -479,8 +490,9 @@ struct PoolRehashPolicy {
 
     PoolRehashPolicy() {}
     PoolRehashPolicy(float fMaxLoad) : mMaxLoad(fMaxLoad), mGrowth(2.0f), mNextResize(0) {}
-    u32 GetBucketCount(u32 nCount) const;       // 0x009213c0
-    u32 GetNextBucketCount(u32 nCount) const;   // 0x00921360
+    int GetBucketCount(int nCount);             // 0x009213c0
+    int GetNextBucketCount(u32 nCount);         // 0x00921360
+    void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int elementAdd);  // 0x00921440
 };
 struct PaintSystemPool {
     struct HashTag { HashTag() {} };            // empty hash / equality policy objects
@@ -540,7 +552,6 @@ struct TileMapKey {
     u32 m10;                // +0x10
     u32 m14;                // +0x14
 };
-typedef void (__thiscall *MapFindFn)(void *self, void *pOut, const void *pKey);
 typedef void (__thiscall *MapInsertFn)(void *self, void *pRec, const void *pKey, void *pArg);
 struct LookupBuffer {
     u32        mRec[5];     // +0x00..0x13 located/inserted record
@@ -624,13 +635,12 @@ inline float Abs(float x) { return (float)fabs(x); }
 #define ALLOC_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define TCS(ret, params, name) ((ret(__thiscall*)params) name)
-void* FUN_00f473a0(unsigned int, const char*, int, int, const char*, int);  // 0x00f473a0 operator new[]
+static __forceinline void* FUN_00f473a0(unsigned int n, const char* name, int flags, int debugFlags, const char* file, int fileLine) { return ::operator new[](n, name, flags, debugFlags, file, fileLine); }   // 0x00f473a0
 void  FUN_00f47380(void*);                                                  // 0x00f47380 operator delete[]
-void* FUN_00b850c0(void*, void*, void*);                                    // 0x00b850c0 uninitialized_copy
 void  FUN_00b7f6d0(void*, void*, void*);                                    // 0x00b7f6d0 destroy-after-move
-void  FUN_00b86390(void*, void*, void*);                                    // 0x00b86390 copy_backward
+struct SpVectorV { SpVectorV(const SpVectorV&); };
 struct Vec3VecOps {
-    void CopyConstruct(void* pSrc);  // 0x00473460 (ecx=destination, ret 4)
+    __forceinline void CopyConstruct(void* pSrc) { ((SpVectorV*)this)->SpVectorV::SpVectorV(*(const SpVectorV*)pSrc); }  // 0x00473460
 };
 struct CityOps {
     void* GetWallsCenter(void* pOut);  // 0x00bd9480 (ecx=city, ret 4)
@@ -639,10 +649,12 @@ struct NounMgrOps {
     void* GetGameDataVector(void*, void*, void*, void*, void*);  // 0x00b21340 (ecx=noun manager, ret 0x14)
 };
 void* FUN_00b3d300(void);                                                   // 0x00b3d300 SP::NounManager
-SP::cGameNounManager::tGameDataVector* __cdecl FUN_00cd7d10(void);   // 0x00cd7d10
-void __cdecl FUN_00d3d420(SP::cGameNounManager::tGameDataVector* pVector);   // 0x00d3d420
-void __cdecl FUN_00acdff0(SP::cGameNounManager::tGameDataVector* pVector, SP::cGameData* pData);   // 0x00acdff0
-bool __cdecl FUN_00b1e500(SP::cGameData* pData, unsigned int nType);   // 0x00b1e500
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector(void);   // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420(SP::cGameNounManager::tGameDataVector* pVector);   // 0x00d3d420
+struct Owner; struct Src;
+void __cdecl FUN_00acdff0(Owner*, Src*);   // 0x00acdff0
+extern "C" bool __cdecl FUN_00b1e500(SP::cGameData* pData, unsigned int nType);   // 0x00b1e500
 struct Vec3 {
     float x, y, z;  // 0x0c
 };
@@ -655,7 +667,7 @@ class Vec3Vec {
 
     Vec3Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     Vec3Vec(const Vec3Vec&) throw();          // 0x00473460
-    Vec3Vec& operator=(const Vec3Vec&) throw();  // 0x00473500
+    __forceinline Vec3Vec& operator=(const Vec3Vec& o) throw() { return *(Vec3Vec*)&(((Vec20B*)this)->operator=(*(const Vec20B*)&o)); }  // 0x00473500
     void assignRange(const Vec3*, const Vec3*, uint32_t);  // 0x00b86270
     void Free() {
         if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
@@ -703,13 +715,14 @@ class cMap_s00b8d190 {
 
      void FUN_00b8d190(uint32_t a, uint32_t b, const Vec3Vec& v);
 };
+struct SpUIntVector { void DoInsertValue(unsigned int* position, const unsigned int& value); };
 class SPVectorI {
  public:
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
 
-    void DoInsertValueI(uint32_t*, const uint32_t&);  // 0x04558a0
+    __forceinline void DoInsertValueI(uint32_t* p, const uint32_t& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned int*)p, (const unsigned int&)v); }  // 0x004558a0
     void push_back(const uint32_t& value) {
         uint32_t* e = mpEnd;
         if (e < mpCapacity) {
@@ -734,11 +747,6 @@ struct CellRec {                       // 0x18
     char    _p00[0x14];
     int32_t mId;                       // +0x14
 };
-struct GameDataVec {                   // returned by cGameNounManager::GetGameDataVector
-    char      _p00[4];
-    int32_t*  mpBegin;                 // +0x04
-    int32_t*  mpEnd;                   // +0x08
-};
 class cCellGrid {
  public:
     char        _p00[0x80];
@@ -756,7 +764,7 @@ extern const signed char gDirY[4];   // 0x1465424 { 0,-1, 0, 1}
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);                         // 0xf473a0
-void __cdecl operator_delete__(void* p);                                 // 0xf47380
+static __forceinline void operator_delete__(void* p) { ::operator delete[](p); }   // 0x00f47380
 struct Vec3_s00b8_9a30 {
     float x, y, z;
     Vec3_s00b8_9a30() {}
@@ -816,7 +824,7 @@ struct cTerrainMapSet {
     float mRadius;      // +0x34
     float mMaxHeight;   // +0x38
     float mWaterHeight; // +0x3c
-    float GetHeightAt(const Vec3_s00b8_9a30* p);                                    // 0xf927c0
+    __forceinline float GetHeightAt(const Vec3_s00b8_9a30* p) { return ((const ::SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)p); }   // 0x00f927c0
 };
 struct ISphere {
 virtual void a();
@@ -825,6 +833,7 @@ virtual void c();
     virtual cTerrainMapSet* GetMap();                                    // slot 0xc
 };
 struct cPlanetModel {
+    void Shutdown();   // 0x00b8c0f0
     char     pad00[0x20];
     void*    mpSphere;     // +0x20
     ISphere* mpISphere;    // +0x24
@@ -858,7 +867,7 @@ struct cPlanetModel {
         return GetRadius();
     }
 };
-cPlanetModel* __cdecl SP_PlanetModel_s00b8_9a30();                                  // 0xb3d350
+static __forceinline cPlanetModel* SP_PlanetModel_s00b8_9a30() { return (cPlanetModel*)SP::PlanetModel(); }   // 0xb3d350
 SP::cGameNounManager* __cdecl SP_NounManager();                              // 0xb3d300
 struct TileKey {
     int x, y, z;
@@ -925,7 +934,7 @@ struct cNatlBounds_s00b8_9a30 : public cRefCounted {
     uint32_t  mUnk44;     // +0x44
     cNatlBounds_s00b8_9a30() : mUnk8(0) {}
     ~cNatlBounds_s00b8_9a30();
-    void AddBoundary(const Vec3_s00b8_9a30* ground, const Vec3_s00b8_9a30* curve, int count, int level); // 0xb899b0
+    __forceinline void AddBoundary(const Vec3_s00b8_9a30* a, const Vec3_s00b8_9a30* b, int c, int d) { ((cNatlBounds*)this)->AddBoundary((const Vec3*)a, (const Vec3*)b, c, d); }   // 0x00b899b0
 };
 template <typename T>
 struct intrusive_ptr {
@@ -1060,9 +1069,9 @@ public:
 // ---- items of slice s00b8a760 end
 
 // ---- items of slice s00b8aea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_PoliticalZoneUpdateCount;      // 0x016881e4
-extern int g_PoliticalZoneUpdateBusy;       // 0x016881e8
-extern int g_PoliticalZoneUpdatePending;    // 0x016881ec
+int g_PoliticalZoneUpdateCount = 0;      // 0x016881e4
+int g_PoliticalZoneUpdateBusy = 0;      // 0x016881e8
+int g_PoliticalZoneUpdatePending = 0;      // 0x016881ec
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 static const char kAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -1302,7 +1311,7 @@ struct cPlanetModel_s00b8_d190 {
     uint32_t mField1AC;                                   // +0x1ac
 
     void  UpdateMinimap(int32_t a, int32_t b, int32_t c);  // 0x00b8c330
-    void  FUN_00b8c0f0();                                  // 0x00b8c0f0
+    __forceinline void FUN_00b8c0f0() { ((::cPlanetModel*)this)->Shutdown(); }   // 0x00b8c0f0
     bool  HandleMessage(uint32_t id, void* msg);           // 0x00b8d2a0
     void  FUN_00b8d2f0();                                  // 0x00b8d2f0
     bool  FUN_00b8d750(uint32_t a, uint32_t b);            // 0x00b8d750
@@ -1332,7 +1341,7 @@ struct cPlanetModel_s00b8_d190 {
 extern "C" unsigned int __cdecl strlen(const char* p);                          // inlined (intrinsic)
 #pragma intrinsic(strlen)
 void* EASTL_Allocate(void* alloc, uint32_t n, uint32_t align, uint32_t flags); // @ 0x0042dee0
-void  EASTL_allocator_deallocate(void* p);                                      // @ 0x00f47380
+inline void EASTL_allocator_deallocate(void* p) { ::operator delete[](p); }   // @ 0x00f47380
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 struct sp_vector_allocator_s0047_2b80 {
     uint32_t mDummy;
@@ -1439,7 +1448,7 @@ struct cTerrainMapSet_s00b7_ea80 {
     float GetHeightAt();                                         // cTerrainMapSet::GetHeightAt 0x00f927c0
 };
 struct cTerrainData {
-    void        FUN_00f92c20(Vec3* out, const Vec3* dir);   // 0x00f92c20 surface normal of a direction
+    __forceinline cSPVector3 GetNormalAt(const Vec3* dir) { return ((const ::SP::cTerrainMapSet*)this)->GetNormalAt(*(const cSPVector3*)dir); }   // 0x00f92c20
 };
 struct cPlanetModel_s00b7_ea80 {
     char  pad0[0x1c];
@@ -1456,7 +1465,7 @@ struct cPlanetModel_s00b7_ea80 {
     float FUN_ec50();                                 // 0x00b7ec50
     float FUN_ecc0(const Vec3* v);                    // 0x00b7ecc0
     void  FUN_ee70(Vec3* out, Vec3* in);              // 0x00b7ee70
-    float GetRadiusAt(unsigned coords);               // 0x00b7ef70
+    __declspec(noinline) float GetRadiusAt(unsigned coords);               // 0x00b7ef70
     float FUN_efe0(float p);                          // 0x00b7efe0
     void  FUN_f060(Vec3* out, const Vec3* v, float* frac); // 0x00b7f060
     char  FUN_00b7e3e0(const Vec3* v);                // 0x00b7e3e0
@@ -1475,7 +1484,7 @@ struct cPlanetModel_s00b7_ea80 {
 // ---- items of slice s00b815a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* DAT_0167ecd0;
 typedef unsigned int uint;
-struct RadialRay {
+__declspec(align(16)) struct RadialRay {
     float pos[4];                          // +0x00
     float h0, h1;                          // +0x10, +0x14
 };
@@ -1489,7 +1498,7 @@ struct RayHitResult {
     void* entity;                          // +0x2c
 };
 float* FUN_0059aed0(float* out, const float* a, const float* b);    // 0x0059aed0
-namespace SP { int   GonzagoPhysics(); }                                                // 0x00b3d310
+namespace SP { class cGonzagoPhysics; cGonzagoPhysics* GonzagoPhysics(); }   // 0x00b3d310
 void  FUN_00b65b10(const RadialRay* ray, void* world, void* obj, bool useWorld, unsigned int filterInfo, RayHitResult* out); // 0x00b65b10
 struct cPlanetModel_s00b8_15a0 {
     char  pad0[0x20];
@@ -1499,7 +1508,7 @@ struct cPlanetModel_s00b8_15a0 {
     char  pad1[0xf0 - 0x2c];
     char  f0;            // +0xf0
 
-    long double GetRadiusAt(uint coords);                            // 0x00b7ef70
+    __forceinline long double GetRadiusAt(uint coords) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt(coords); }   // 0x00b7ef70
     void  DirectionToSurfacePosition(Vec3* out, const Vec3* dir);    // 0x00b815a0
     void  FUN_00b81630(Vec3* out, const Vec3* dir);                  // 0x00b81630
     Vec3* FUN_00b816f0(Vec3* out, const Vec3* dir);                  // 0x00b816f0
@@ -1509,7 +1518,7 @@ struct cPlanetModel_s00b8_15a0 {
     void  FUN_00b81c80(Vec3* out, const Vec3* a, const Vec3* b, float s);        // 0x00b81c80
     int   IsPositionBelowSurface(const Vec3* dir);                   // 0x00b81f90
     Vec3* FUN_00b82060(Vec3* out, int a, int b);                     // 0x00b82060
-    void  FUN_00b82110(Vec3* out, Vec3* a, Vec3* b);                 // 0x00b82110
+    Vec3* FUN_00b82110(Vec3* out, const Vec3* from, const Vec3* direction);   // 0x00b82110
     long double FUN_00b82310(void* param);                           // 0x00b82310
 };
 // ---- items of slice s00b815a0 end
@@ -1518,7 +1527,7 @@ struct cPlanetModel_s00b8_15a0 {
 extern const float kSpiralMaxAngle;             // 0x01688274
 extern const float kBasis9[9];                  // 0x01688284
 extern const float kNoTerrain;                  // 0x0156b624
-extern const float kHeightUnit;                 // 0x0140d4f8
+namespace TE { extern const float kHeightUnit; }    // 0x0140d4f8
 #pragma warning(disable: 4100)
 struct Vec3POD { float x, y, z; };
 struct cTerrainMapSet_s00b8_32d0 {
@@ -1526,13 +1535,55 @@ struct cTerrainMapSet_s00b8_32d0 {
     float f34;                                  // mRadius
     float f38;                                  // mMaxHeight
     float f3c;                                  // mWaterHeight
-    float GetHeightAt(const Vec3POD* pos);      // 0x00f927c0, thiscall ret 4
+    __forceinline float GetHeightAt(const Vec3POD* p) { return ((const ::SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)p); }   // 0x00f927c0
 };
 struct cITerrainSphere {
     virtual void s0();
     virtual void s1();
     virtual void s2();
     virtual cTerrainMapSet_s00b8_32d0* s3();               // +0xC
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual int GetModelsInfo(const EA::ResourceMan::Key**, const cSPTransform**);  // +0xb4 in retail
 };
 struct cPlanetModel_s00b8_32d0 {
     char pad0[0x20];
@@ -1547,16 +1598,18 @@ struct cPlanetModel_s00b8_32d0 {
 
     bool FUN_00b832d0(const float* dir, float step);  // 0x00b832d0 (cPlanetModel::FUN_00b832d0)
     float FUN_00b83620(int a, float b);  // 0x00b83620 (cPlanetModel::FUN_00b83620)
-    uint FUN_00b83870(int arg);  // 0x00b83870 (cPlanetModel::FUN_00b83870)
+    bool FUN_00b83870(const cSPVector3& position);  // 0x00b83870 (cPlanetModel::FUN_00b83870)
     void FUN_00b83c40(const float* dir, float radius, uint flags, char (*cb)(float*));
     void MakeRandomWorldPosition(Vec3POD* out, int a, float b, float c);  // 0x00b81780 (cPlanetModel::MakeRandomWorldPosition)
     void FUN_00b81630(Vec3POD* out, const Vec3POD* in);  // 0x00b81630 ProjectToWaterSurface
 };
-cPlanetModel_s00b8_32d0* PlanetModel_s00b8_32d0();                    // 0x00b3d350, cdecl
-void QuaternionFromDirections(float* out, const float* a, const float* b); // 0x698180, cdecl
-void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x00ac1510, cdecl
-void* PropertyManager();                        // 0x67de30, cdecl
-void* MessageServer();                          // 0x67dcc0, cdecl
+static __forceinline cPlanetModel_s00b8_32d0* PlanetModel_s00b8_32d0() { return (cPlanetModel_s00b8_32d0*)SP::PlanetModel(); }   // 0x00b3d350
+struct cSPQuaternion;
+namespace SP { cSPQuaternion QuaternionFromDirections(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&); }   // 0x698180
+static __forceinline void QuaternionFromDirections(float* out, const float* a, const float* b) { ((void (*)(float*, const float*, const float*))SP::QuaternionFromDirections)(out, a, b); }
+__declspec(noalias) void __cdecl FUN_00ac1510(uint32_t face, int x, int y, float* out);   // 0x00ac1510
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { EA::Messaging::Server* MessageServer(); }   // 0x0067dcc0
 extern const Vec3POD kQuatRef;                  // 0x01688278
 struct HashTableA {
     char pad0[4];
@@ -1588,7 +1641,7 @@ struct ColorVector {
 extern char kEventModifierVtbl;   // 0x013ef094
 void* __cdecl operator_new_eastl(unsigned int size, const char* name, int flags, int align,
                                  const char* file, int line);   // 0x00f473a0
-void __cdecl operator_delete_eastl(void* p);                    // 0x00f47380
+static __forceinline void operator_delete_eastl(void* p) { ::operator delete[](p); }   // 0x00f47380
 void* __cdecl MemCpy(void* dst, const void* src, unsigned int n);  // 0x011e0744
 struct U16Vec {
     uint16_t* mpBegin;      // +0x00
@@ -1604,7 +1657,7 @@ struct Vec14 {
     void* mpCapacity;  // +0x08
     int   mAllocator[2];
 
-    void Copy(const Vec14& other);   // 0x00473460
+    __forceinline void Copy(const Vec14& other) { ((SpVectorV*)this)->SpVectorV::SpVectorV(*(const SpVectorV*)&other); }   // 0x00473460
 };
 struct Elem1C {
     uint32_t mA;    // +0x00
@@ -2076,7 +2129,7 @@ struct cTerrainMapSet_s00b8_4270__g8 {
     float mRadius;          // +0x34
     float mMaxHeight;       // +0x38
     float mWaterHeight;     // +0x3c
-    float GetHeightAt(const RwVector3& p);                    // 0x00f927c0
+    __forceinline float GetHeightAt(const RwVector3& p) { return ((const ::SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)&p); }   // 0x00f927c0
 };
 struct ISphere_s00b8_4270__g8 {
     virtual void v00();
@@ -2088,10 +2141,10 @@ struct cPlanetModel_s00b8_4270__g8 {
     char      pad00[0x20];
     void*     mpSphere;     // +0x20
     ISphere_s00b8_4270__g8*  mpISphere;    // +0x24
-    float GetRadiusAt(const RwVector3& p);                    // 0x00b7ef70
+    __forceinline float GetRadiusAt(const RwVector3& p) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned)&p); }   // 0x00b7ef70
     void  FindSurfacePosition(RwVector3* out);                // 0x00b84730
 };
-void RandomDirection3(RwVector3* out);                       // 0x00b7e560
+RwVector3* RandomDirection3(RwVector3* out);                 // 0x00b7e560 (returns out)
 RwVector3 gNoSurfacePosition;                                 // position returned when there is no surface hit
 // ---- items of slice s00b84270_g8 end
 
@@ -2114,8 +2167,8 @@ class cPlanetModel_s00b8_15a0__match {
   cTerrainSphere_s00b8_15a0__match * mpSphere;  // +0x20
   int mpISphere;              // +0x24
 
-  float GetRadiusAt(cSPVector3 const &) const;  // 0x00b7ef70 (SP::cPlanetModel::GetRadiusAt)
-  float GetRadiusAt(cSPVector3 const * dir) const;  // 0x00b7ef70 (SP::cPlanetModel::GetRadiusAt)
+  __forceinline float GetRadiusAt(cSPVector3 const & p) const { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned)&p); }  // 0x00b7ef70 (SP::cPlanetModel::GetRadiusAt)
+  __forceinline float GetRadiusAt(cSPVector3 const * dir) const { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned)dir); }  // 0x00b7ef70 (SP::cPlanetModel::GetRadiusAt)
   cSPVector3 * DirectionToSurfacePosition(cSPVector3 *, cSPVector3 const *) const;  // 0x00b815a0 (SP::cPlanetModel::DirectionToSurfacePosition)
   int IsPositionBelowSurface(cSPVector3 const * dir) const;  // 0x00b81f90 (SP::cPlanetModel::IsPositionBelowSurface)
   void FUN_00b81a40(cSPVector3 * out, cSPVector3 const * dir, float a, float b);
@@ -2191,21 +2244,35 @@ float cPlanetModel_s00b7_ea80::FUN_ecc0(const Vec3* v)
     return r * h;
 }
 
+// The rw::math::fpu helpers return the base template; the caller's cSPVector3 is built from it.
+inline RwVector3 NormalizeDirection(const RwVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    RwVector3 unit;
+    unit.x = v.x * inverse;
+    unit.y = v.y * inverse;
+    unit.z = v.z * inverse;
+    return unit;
+}
+inline RwVector3 CrossProduct(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 cross;
+    cross.x = a.y * b.z - a.z * b.y;
+    cross.y = a.z * b.x - a.x * b.z;
+    cross.z = a.x * b.y - a.y * b.x;
+    return cross;
+}
+
 // @ 0x00b7ee70
 void cPlanetModel_s00b7_ea80::FUN_ee70(Vec3* out, Vec3* in)
 {
-    Vec3 n;
-    cTerrainData* d = (cTerrainData*)((void*(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-    d->FUN_00f92c20(&n, in);          // surface normal of `in`
-    float x = in->x, y = in->y, z = in->z;
-    float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-    float nx = n.x, ny = n.y, nz = n.z;
-    float a = ny * (inv * z) - nz * (inv * y);
-    float b = nx * (inv * y) - ny * (x * inv);
-    float c = nz * (x * inv) - nx * (inv * z);
-    out->x = c * nz - b * ny;
-    out->y = b * nx - nz * a;
-    out->z = ny * a - c * nx;
+    const cSPVector3 normal = static_cast<SP::cITerrainSphere*>(mpISphere)->GetMapSet()->GetNormalAt(*(const cSPVector3*)in);
+    const cSPVector3 up = NormalizeDirection(*(const cSPVector3*)in);
+    const cSPVector3 side = CrossProduct(normal, up);
+    const cSPVector3 slope = CrossProduct(side, normal);
+    out->x = slope.x;
+    out->y = slope.y;
+    out->z = slope.z;
 }
 
 struct TerrainSphereMap_s00b7ef70 {
@@ -2448,13 +2515,13 @@ void cArcRibbon::DrawArc(const Vector3& a, const Vector3& b, uint32_t color)
 {
     RibbonVertex buffer[0x80];
     RibbonVertex* pVertex = buffer;
-    SP::cStaticBufferDraw_s00b7_f920* pDraw = SP::cStaticBufferDraw_s00b7_f920::spInstance;
+    SP::cStaticBufferDraw_s00b7_f920* pDraw = (SP::cStaticBufferDraw_s00b7_f920*)::gStaticBufferDraw;
 
     Vector3 startTangent = a.Normalized() * 90.0f;
     Vector3 endTangent = -b.Normalized() * 90.0f;
 
     float gridOffset = SP::DebugDrawGrid()->GetInfo()->mHeightOffset;
-    SP::cPlanetModel_s00b7_f920* pPlanetModel = SP::PlanetModel();
+    SP::cPlanetModel_s00b7_f920* pPlanetModel = (SP::cPlanetModel_s00b7_f920*)SP::PlanetModel();
     float radius;
     if (pPlanetModel->mpPlanet && pPlanetModel->mpPlanet->GetInfo())
         radius = pPlanetModel->mpPlanet->GetInfo()->mRadius;
@@ -2639,69 +2706,50 @@ Layer_80d30::Layer_80d30()
 // @ 0x00b807e0
 void Mode::BuildRibbon(const void *pVerts, const void *pOther, int count, u32 color)
 {
-    RibbonVertex_s00b8_0630 *pOut = (RibbonVertex_s00b8_0630 *)pVerts;
-    const Vertex *pV = (const Vertex *)pOther;
-    float dist = 0.0f;
-    float prevX = 0.0f, prevY = 0.0f, prevZ = 0.0f;
-    int idx = 1;
-    int nSeg = count * 2 - 2;
-    if (count <= 1)
-        return;
-    do {
-        int got = 0;
-        int nGot = ((Draw *)gDrawHolder->m_draw)->GetVertexBuffer(nSeg + 4, &pOut, &got);
-        nSeg += 4 - nGot;
-        idx--;
-        const Vertex *pCur = (const Vertex *)pVerts + idx;
-        pOut->x = pCur->x;
-        pOut->y = pCur->y;
-        pOut->z = pCur->z;
-        pOut->color = color;
-        pOut->u = kOne;
-        pOut->v = dist;
-        pOut++;
-        prevX = pCur->x;
-        prevY = pCur->y;
-        prevZ = pCur->z;
-        if (got - 1 > 1) {
-            int wraps = ((got - 3) >> 1) + 1;
-            idx += wraps;
-            do {
-                const Vertex *pNext = pCur + 1;
-                float dx = pNext->x - prevX;
-                float dy = pNext->y - prevY;
-                float dz = pNext->z - prevZ;
-                pOut->x = pNext->x;
-                pOut->y = pNext->y;
-                pOut->z = pNext->z;
-                pOut->color = color;
-                pOut->u = kOne;
-                dist = (float)(dz * dz + dy * dy + dx * dx);
-                dist = sqrtf(dist) + dist;
-                pOut->v = dist;
-                pOut->x = pNext->x;
-                pOut->y = pNext->y;
-                pOut->z = pNext->z;
-                pOut->color = color;
-                pOut->u = 0.0f;
-                pOut->v = dist;
-                prevX = pCur->x;
-                prevY = pCur->y;
-                prevZ = pCur->z;
-                pOut++;
-                pCur = pNext;
-                wraps--;
-            } while (wraps != 0);
+    DrawHolder *holder = DrawHolderInstance();
+    const Vertex *left = (const Vertex *)pVerts;
+    const Vertex *right = (const Vertex *)pOther;
+    float distance = 0.0f;
+    int i = 1;
+    int remaining = count * 2 - 2;
+    RibbonVertex_s00b8_0630 *out;
+    while (i < count) {
+        int stride;
+        int got = ((cStaticBuffer *)holder->m_draw)->GetVertexBuffer(remaining + 4, (u32 *)&out, (u32 *)&stride);
+        remaining += 4 - got;
+        --i;
+        out->pos = left[i];
+        out->color = color;
+        out->uv = RibbonUV(1.0f, distance);
+        ++out;
+        Vertex prev;
+        const float &startX = left[i].x;
+        prev.x = startX;
+        prev.y = left[i].y;
+        prev.z = left[i].z;
+        --got;
+        while (got > 1) {
+            float dx = left[i].x - prev.x;
+            float dy = left[i].y - prev.y;
+            float dz = left[i].z - prev.z;
+            distance += (float)sqrt(dx * dx + dy * dy + dz * dz);
+            out->pos = left[i];
+            out->color = color;
+            out->uv = RibbonUV(1.0f, distance);
+            ++out;
+            out->pos = right[i];
+            out->color = color;
+            out->uv = RibbonUV(0.0f, distance);
+            ++out;
+            prev = left[i];
+            ++i;
+            got -= 2;
         }
-        const Vertex *pTail = (const Vertex *)pOther + idx;
-        pOut->x = pTail->x;
-        pOut->y = pTail->y;
-        pOut->z = pTail->z;
-        pOut->color = color;
-        pOut->u = 0.0f;
-        pOut->v = dist;
-        ((Draw *)gDrawHolder->m_draw)->SnapshotPending();
-    } while (idx < count);
+        out->pos = right[i - 1];
+        out->color = color;
+        out->uv = RibbonUV(0.0f, distance);
+        ((Draw *)holder->m_draw)->SnapshotPending();
+    }
 }
 
 // @ 0x00b80a50
@@ -2754,7 +2802,8 @@ void Mode::Submit()
     if (m_idBegin == m_idEnd)
         return;
 
-    gDrawHolder->Begin(0, 4, 2, 0x1000);
+    DrawHolder *holder = DrawHolderInstance();
+    holder->Begin(0, 4, 2, 0x1000);
 
     int i = 0;
     int n = (int)(m_idEnd - m_idBegin);
@@ -2764,37 +2813,23 @@ void Mode::Submit()
             u32 id = m_idBegin[i];
             PlanetRecord *pRec = &pModel->m_records[id];
             if (pRec->m_flag11 != 0) {
-                float cr = 0.5f, cg = 0.5f, cb = 0.5f;
+                cSPColorRGB rgb;
+                rgb.x = 0.5f;
+                rgb.y = 0.5f;
+                rgb.z = 0.5f;
                 int noun = pRec->m_noun;
                 if (noun != -1) {
-                    NounColor *pColor = ((NounThing *)SP_NounManager())->GetColor(noun);
-                    if (pColor != 0) {
-                        cr = pColor->m_r;
-                        cg = pColor->m_g;
-                        cb = pColor->m_b;
+                    SP::cCivilization *pCivilization = SP::NounManager()->GetCivilizationById(noun);
+                    if (pCivilization != 0) {
+                        rgb = pCivilization->mPrimaryColor;
                     }
                 }
-                float fr = cr > 0.0f ? cr : 0.0f;
-                fr = fr * 255.0f;
-                if (fr > 255.0f) fr = 255.0f;
-                float fg = cg > 0.0f ? cg : 0.0f;
-                fg = fg * 255.0f;
-                if (fg > 255.0f) fg = 255.0f;
-                float fb = cb > 0.0f ? cb : 0.0f;
-                fb = fb * 255.0f;
-                if (fb > 255.0f) fb = 255.0f;
-                u32 r = (u32)(int)fr;
-                u32 g = (u32)(int)fg;
-                u32 b = (u32)(int)fb;
+                u8 r = SseSaturate255ToByte(rgb.x);
+                u8 g = SseSaturate255ToByte(rgb.y);
+                u8 b = SseSaturate255ToByte(rgb.z);
                 u32 color = (((r | 0xffffff00u) << 8) | g) << 8 | b;
 
-                RangeEntry *pRange = &m_ranges[i];
-                int begin = (int)(size_t)pRange->m_begin;
-                int end = (int)(size_t)pRange->m_end;
-                int count = (end - begin) / 0xc;
-                BuildRibbon((const void *)begin,
-                            m_rangeSecond[i].m_ptr,
-                            count, color);
+                BuildRibbon(m_ranges[i].Begin(), m_rangeSecond[i].m_ptr, m_ranges[i].Count(), color);
             }
             i++;
         } while (i < n);
@@ -2805,10 +2840,10 @@ void Mode::Submit()
         m_buffer = 0;
         ((void (__thiscall *)(void *))((RefObj *)pOld)->m_vtbl[2])(pOld);
     }
-    Draw *pDraw2 = (Draw *)gDrawHolder->m_draw;
+    Draw *pDraw2 = (Draw *)holder->m_draw;
     pDraw2->Flush();
-    m_buffer = gDrawHolder->m_draw;
-    gDrawHolder->m_draw = 0;
+    m_buffer = holder->m_draw;
+    holder->m_draw = 0;
 }
 
 // @ 0x00b80d30
@@ -2841,9 +2876,9 @@ void Layer::DispatchEvent(void *p2, int event, void *pViewer, void *pMaterial)
 {
     if (m_pMode == 0 || m_pMod0 == 0)
         return;
-    if (SP_GetActiveTerrainSphere() == 0)
+    if (SP::ActiveTerrainSphere() == 0)
         return;
-    if (SP_GetUniverseContext() != 0)
+    if (GetUniverseContext() != 0)
         return;
     if (m_flag0c != 0) {
         m_flag0c = 0;
@@ -2885,125 +2920,106 @@ Mode *Mode::DeleteInstance(u32 flags)
 // @ 0x00b81020
 void StampState::Stamp(const float *pDir, float radius, u32 planeMask)
 {
-    float vx = pDir[0];
-    float vy = pDir[1];
-    float vz = pDir[2];
-    float len = sqrtf(vx * vx + vy * vy + vz * vz);
-    if (len <= kEps)
+    float c[3];
+    c[0] = pDir[0];
+    c[1] = pDir[1];
+    c[2] = pDir[2];
+    float len = (float)sqrt((double)(c[1] * c[1]) + c[0] * c[0] + c[2] * c[2]);
+    if (len <= 1.5258789e-05f)
         return;
 
-    float inv = kOne / len;
-    float scaled = inv * k128 * radius;
-    int steps = (int)scaled;
-    if ((float)steps < scaled)
-        steps++;
+    float inv = 1.0f / len;
+    int steps = SseCeilToInt((inv * 128.0f) * radius);
     if (steps == 0)
         return;
 
-    vx *= inv;
-    vy *= inv;
-    vz *= inv;
-    float reach = (inv * radius) * (inv * radius);
+    double scale = inv;
+    c[0] = (float)(c[0] * scale);
+    c[1] = (float)(c[1] * scale);
+    c[2] = (float)(c[2] * scale);
 
-    float ax = vx < 0.0f ? -vx : vx;
-    float ay = vy < 0.0f ? -vy : vy;
-    float az = vz < 0.0f ? -vz : vz;
+    float reach = (radius * inv) * (radius * inv);
+    float ax = (float)fabs(c[0]);
+    float ay = (float)fabs(c[1]);
+    float az = (float)fabs(c[2]);
 
-    int ca, cb, plane;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            ca = (int)((vy / vx + kOne) * k64);
-            cb = (int)((vz / ax + kOne) * k64);
-            plane = vx < 0.0f ? 3 : 2;
-        } else {
-            ca = (int)((vz / vy + kOne) * k64);
-            cb = (int)((vx / ay + kOne) * k64);
-            plane = vy < 0.0f ? 5 : 4;
-        }
+    int cell[3];
+    if (az >= ax && az >= ay) {
+        cell[0] = SseTruncToInt((c[0] / c[2] + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c[1] / az + 1.0f) * 64.0f);
+        cell[2] = (c[2] >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        cell[0] = SseTruncToInt((c[2] / c[1] + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c[0] / ay + 1.0f) * 64.0f);
+        cell[2] = (c[1] >= 0.0f) ? 4 : 5;
     } else {
-        ca = (int)((vx / vz + kOne) * k64);
-        cb = (int)((vy / az + kOne) * k64);
-        plane = vz < 0.0f ? 1 : 0;
+        cell[0] = SseTruncToInt((c[1] / c[0] + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c[2] / ax + 1.0f) * 64.0f);
+        cell[2] = (c[0] >= 0.0f) ? 2 : 3;
     }
-    if (ca == 0x80) ca = 0x7f;
-    if (cb == 0x80) cb = 0x7f;
+    if (cell[0] == 128)
+        cell[0] = 127;
+    if (cell[1] == 128)
+        cell[1] = 127;
 
-    SearchCoord coord;
-    coord.m_a = ca;
-    coord.m_b = cb;
-    coord.m_c = plane;
-
-    StampSpan spans[29];
-    int nSpans = FUN_00685450(0x80, &coord.m_a, steps, spans);
-    if (nSpans <= 0)
-        return;
-
+    StampSpan spans[5];
+    int nSpans = ((int (*)(int, int *, int, void *))FUN_00685450)(128, cell, steps, spans);
     u8 *pMask = m_mask;
     u32 *pBits = m_bits;
-    u32 andMask = planeMask & 0x3c000000u;
-    u8 sel0 = (u8)(andMask >> 0x16);
-    u8 sel1 = (u8)(andMask >> 0x1a);
+    planeMask &= 0x3c000000u;
+    u8 sel0 = (u8)(planeMask >> 0x16);
+    u8 sel1 = (u8)(planeMask >> 0x1a);
     u8 sel[2] = { sel0, sel1 };
 
     for (int s = 0; s < nSpans; s++) {
-        StampSpan *pSpan = &spans[s];
-        for (int c = pSpan->m_minC; c < pSpan->m_maxC; c++) {
-            for (int b = pSpan->m_minB; b < pSpan->m_maxB; b++) {
-                u32 idx = (pSpan->m_plane * 0x80 + (u32)c) * 0x80 + (u32)b;
+        for (int row = spans[s].m_minC; row < spans[s].m_maxC; row++) {
+            for (int b = spans[s].m_minB; b < spans[s].m_maxB; b++) {
+                u32 idx = (spans[s].m_plane * 0x80 + (u32)row) * 0x80 + (u32)b;
                 u8 *pCell = pMask + (idx >> 1);
-                u8 cell = *pCell;
                 u8 mask = sel[idx & 1];
-                if ((mask & cell) == 0)
+                u8 bits = *pCell;
+                if ((bits & mask) == 0)
                     continue;
 
-                const u8 *order = &gPlaneOrder[(pSpan->m_plane >> 1) * 4];
-                float fbx = ((float)b + 0.5f) * 0.015625f - kOne;
-                float fcy = ((float)c + 0.5f) * 0.015625f - kOne;
-                float invLen = kOne / sqrtf(fcy * fcy + fbx * fbx + kOne);
-                float sgn = (pSpan->m_plane & 1) ? -invLen : invLen;
+                const u8 *order = &g_cubeFaceAxes[((int)spans[s].m_plane >> 1) * 4];
+                float fbx = ((float)b + 0.5f) * 0.015625f - 1.0f;
+                float fcy = ((float)row + 0.5f) * 0.015625f - 1.0f;
+                float invLen = 1.0f / (float)sqrt(fcy * fcy + fbx * fbx + 1.0f);
+                float sgn = (spans[s].m_plane & 1) ? -invLen : invLen;
 
                 float normal[3];
                 normal[order[0]] = sgn * fbx;
                 normal[order[1]] = invLen * fcy;
                 normal[order[2]] = sgn;
 
-                float dx = normal[0] - vx;
-                float dy = normal[1] - vy;
-                float dz = normal[2] - vz;
+                float dx = normal[0] - c[0];
+                float dy = normal[1] - c[1];
+                float dz = normal[2] - c[2];
                 if (dx * dx + dy * dy + dz * dz <= reach) {
-                    *pCell = (u8)(~mask & cell);
-                    pBits[idx] &= ~andMask;
+                    *pCell = (u8)(~mask & bits);
+                    pBits[idx] &= ~planeMask;
                 }
             }
         }
     }
 }
 
+inline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline const float& SmallerOf(const float& a, const float& b) { return (b > a) ? a : b; }
+inline const float& LargerOf(const float& a, const float& b) { return (b < a) ? a : b; }
+inline const float& ClampedTo(const float& value, const float& low, const float& high) { return LargerOf(SmallerOf(value, high), low); }
+
 // @ 0x00b81470
 float SP::cPlanetModel::DistanceBetweenPoints(cSPVector3 const & a, cSPVector3 const & b) const
 {
-    float r1 = GetRadiusAt(a);
-    float r2 = GetRadiusAt(b);
-
-    float ax = a.x, ay = a.y, az = a.z;
-    float bx = b.x, by = b.y, bz = b.z;
-
-    float alen = sqrtf(ax * ax + ay * ay + az * az);
-    float blen = sqrtf(bx * bx + by * by + bz * bz);
-    float aInv = kOne / alen;
-    float bInv = kOne / blen;
-
-    float dot = (ax * aInv) * (bx * bInv) +
-                (ay * aInv) * (by * bInv) +
-                (az * aInv) * (bz * bInv);
-
-    if (dot > kOne)
-        dot = kOne;
-    if (dot < kNegOne)
-        dot = kNegOne;
-
-    float angle = acosf(dot);
-    return angle * ((r1 + r2) * kHalf);
+    const float radius = (GetRadiusAt(a) + GetRadiusAt(b)) * 0.5f;
+    const float cosine = DotProduct(UnitVector(a), UnitVector(b));
+    return acosf(ClampedTo(cosine, -1.0f, 1.0f)) * radius;
 }
 
 // @ 0x00b815a0
@@ -3024,153 +3040,274 @@ cSPVector3 * cPlanetModel_s00b8_15a0__match::DirectionToSurfacePosition(cSPVecto
 }
 }  // namespace SP
 
+// Like DirectionToSurfacePosition, but the radius is never below the water surface.
+static inline cSPVector3 NormalizedScaled_s00b81630(const cSPVector3& v, float scale)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    const cSPVector3 unit(v.x * inverse, v.y * inverse, v.z * inverse);
+    return cSPVector3(unit.x * scale, unit.y * scale, unit.z * scale);
+}
+// @ 0x00b81630
+cSPVector3 SP::cPlanetModel::DirectionToSurfaceOrWaterPosition(cSPVector3 const & direction) const
+{
+    const float height = ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned)&direction);
+    const float water = GetWaterHeight();
+    const float radius = height > water ? height : water;
+    return NormalizedScaled_s00b81630(direction, radius);
+}
+
+struct Vec3_s00b81f90 {
+    float x, y, z;
+    Vec3_s00b81f90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b81f90 operator*(float s) const { return Vec3_s00b81f90(x * s, y * s, z * s); }
+};
+static inline Vec3_s00b81f90 Normalize_s00b81f90(const Vec3_s00b81f90& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00b81f90(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline float LengthSquared_s00b81f90(const Vec3_s00b81f90& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static inline Vec3_s00b81f90 SurfacePosition_s00b81f90(const SP::cPlanetModel* model, const Vec3_s00b81f90& direction)
+{
+    const float radius = ((cPlanetModel_s00b7_ea80*)model)->GetRadiusAt((unsigned)&direction);
+    return Normalize_s00b81f90(direction) * radius;
+}
+// @ 0x00b816f0
+Vec3* cPlanetModel_s00b8_15a0::FUN_00b816f0(Vec3* out, const Vec3* dir)
+{
+    // DirectionToSurfaceOrWaterPosition returns its vector through a hidden first argument: pass `out` as that argument.
+    typedef void (SP::cPlanetModel::*IntoBuffer)(Vec3* out, const Vec3* dir);
+    if (f0)
+        (((SP::cPlanetModel*)this)->*reinterpret_cast<IntoBuffer>(&SP::cPlanetModel::DirectionToSurfaceOrWaterPosition))(out, dir);
+    else
+        ((SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition((cSPVector3*)out, (const cSPVector3*)dir);
+    return out;
+}
+
+// @ 0x00b81720
+void cPlanetModel_s00b8_15a0::FUN_00b81720(Vec3* out)
+{
+    Vec3 d;
+    RandomDirection3((RwVector3*)&d);
+    float r = (float)GetRadiusAt((uint)&d);
+    Vec3 res;
+    res.x = d.x * r;
+    res.y = d.y * r;
+    res.z = d.z * r;
+    out->x = res.x;
+    out->y = res.y;
+    out->z = res.z;
+}
+
+// cTerrainSphere's vtable slot 66 (+0x108), past the last slot cITerrainSphere declares (56).
+struct cSurfaceProbe_s00b82060 : SP::cITerrainSphere {
+    virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61();
+    virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65();
+    virtual void Probe(Vec3* out, int a, int b);
+};
+
+// @ 0x00b82060
+Vec3* cPlanetModel_s00b8_15a0::FUN_00b82060(Vec3* out, int a, int b)
+{
+    Vec3 local;
+    if (mpISphere != 0) {
+        ((cSurfaceProbe_s00b82060*)mpSphere)->Probe(&local, a, b);
+        if (!(gNoSurfacePosition.x == local.x && gNoSurfacePosition.y == local.y && gNoSurfacePosition.z == local.z)) {
+            DirectionToSurfacePosition(out, &local);
+            return out;
+        }
+    }
+    out->x = gNoSurfacePosition.x;
+    out->y = gNoSurfacePosition.y;
+    out->z = gNoSurfacePosition.z;
+    return out;
+}
+
+// @ 0x00b81f90
+bool SP::cPlanetModel::IsPositionBelowSurface(cSPVector3 const & position) const
+{
+    const Vec3_s00b81f90& direction = *(const Vec3_s00b81f90*)&position;
+    const Vec3_s00b81f90 surface = SurfacePosition_s00b81f90(this, direction);
+    return LengthSquared_s00b81f90(surface) > LengthSquared_s00b81f90(direction);
+}
+
+struct cVec3;
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 {
+    __declspec(noalias) cVec3 __cdecl Rotate(const cVec3&, const cQuat&);  // 0x0059aed0
+} }
+namespace PlanetArc {
+static __forceinline cSPVector3 Times(const cSPVector3& v, float s) { cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline double SquareOf(const cSPVector3& v) { return (double)(v.x * v.x) + v.y * v.y + v.z * v.z; }
+static __forceinline cSPVector3 UnitAxis(cSPVector3 v) { return Times(v, 1.0f / (float)sqrt(SquareOf(v))); }
+static __forceinline Quaternion Turn(cSPVector3 axis, float half)
+{
+    const float s = sinf(half);
+    const float c = cosf(half);
+    Quaternion q;
+    const cSPVector3 v(axis.x * s, axis.y * s, axis.z * s); q.x = v.x; q.y = v.y; q.z = v.z; q.w = c;
+    return q;
+}
+static __forceinline cSPVector3 NormalizeAndScale(cSPVector3 v, float scale)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    cSPVector3 unit(v); unit.x *= inverse; unit.y *= inverse; unit.z *= inverse; return cSPVector3(unit.x * scale, unit.y * scale, unit.z * scale);
+}
+static __forceinline void ArcNormalize(RwVector3& result, const RwVector3& v) {
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    result.x = v.x * inv;
+    result.y = v.y * inv;
+    result.z = v.z * inv;
+}
+static __forceinline cSPVector3 RotatePoint(const cSPVector3& from, const Quaternion& axis)
+{
+    return ((cSPVector3 (__cdecl*)(const cSPVector3&, const Quaternion&))mig59acb0::port59aed0::Rotate)(from, axis);
+}
+}  // namespace PlanetArc
+
 // @ 0x00b81c80
 void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3* pb, float s)
 {
-    Vec3 va, vb;
-    va.x = pa->x;
-    float l1 = 1.0f / sqrtf((va.x * va.x + pa->y * pa->y) + pa->z * pa->z);
-    va.x = va.x * l1;
-    va.z = l1 * pa->z;
-    va.y = l1 * pa->y;
-
-    vb.x = pb->x;
-    float l2 = 1.0f / sqrtf((vb.x * vb.x + pb->y * pb->y) + pb->z * pb->z);
-    vb.x = vb.x * l2;
-    vb.y = pb->y * l2;
-    vb.z = pb->z * l2;
-
-    float r = (float)GetRadiusAt((uint)&va);
-
-    float cx = vb.z * va.y - va.z * vb.y;
-    float cy = va.z * vb.x - vb.z * va.x;
-    float cz = vb.y * va.x - vb.x * va.y;
-    float inv = 1.0f / sqrtf(cy * cy + (cz * cz + cx * cx));
-    float sn, cs;
-    if ((vb.z * va.z + vb.y * va.y) + vb.x * va.x <= 0.0f) {
-        float t = (s / r) * -0.5f;
-        sn = sinf(t);
-        cs = cosf(t);
-    } else {
-        float t = (s / r) * 0.5f;
-        sn = sinf(t);
-        cs = cosf(t);
-    }
+    using namespace PlanetArc;
+    const cSPVector3 from(NormalizeDirection(*(const RwVector3*)pa));
+    cSPVector3 to;
+    ArcNormalize(to, *(const RwVector3*)pb);
+    const float radius = (float)GetRadiusAt((uint)&from);
+    const float angle = s / radius;
+    const float ax = from.x;
+    const float ay = from.y;
+    const float bx = to.x;
+    const float by = to.y;
+    const float az = from.z;
+    const float bz = to.z;
+    const cSPVector3 axis(UnitAxis(CrossProduct(from, to)));
     Quaternion q;
-    q.w = cs;
-    q.x = sn * (inv * cx);
-    q.y = (cy * inv) * sn;
-    q.z = (cz * inv) * sn;
-    Vec3 axis;
-    axis.x = q.x;
-    axis.y = q.y;
-    axis.z = q.z;
-    float* p = FUN_0059aed0((float*)&axis, (const float*)&va, (const float*)&q);
-    float rx = p[0], ry = p[1], rz = p[2];
-    float rr2 = (float)GetRadiusAt((uint)&rx);
-    float inv2 = 1.0f / sqrtf((ry * ry + (rz * rz + rx * rx)) + 1e-8f);
-    out->x = (inv2 * rx) * rr2;
-    out->y = (ry * inv2) * rr2;
-    out->z = (rz * inv2) * rr2;
+    if (ax * bx + ay * by + az * bz > kZero)
+        q = Turn(axis, angle * 0.5f);
+    else
+        q = Turn(axis, angle * -0.5f);
+    const cSPVector3 point(RotatePoint(from, q));
+    const cSPVector3 r(NormalizeAndScale(point, (float)GetRadiusAt((uint)&point)));
+    out->x = r.x;
+    out->y = r.y;
+    out->z = r.z;
 }
 
 // @ 0x00b82310
 long double cPlanetModel_s00b8_15a0::FUN_00b82310(void* param)
 {
-    int h = SP::GonzagoPhysics();
-    if (*(int*)(h + 0x20) != 0)
-        return GetRadiusAt((uint)param);
-
-    Vec3 d;
-    DirectionToSurfacePosition(&d, (const Vec3*)param);
-    float f1 = d.z * d.z + (d.x * d.x + d.y * d.y);
-    float f2 = sqrtf(f1);
-    float f5;
-    if (mpISphere != 0) {
-        int m = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-        if (m != 0) {
-            int m2 = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-            f5 = *(float*)(m2 + 0x34);
+    int h = (int)SP::GonzagoPhysics();
+    if (*(int*)(h + 0x20) == 0) {
+        Vec3 d;
+        DirectionToSurfacePosition(&d, (const Vec3*)param);
+        float f1 = d.z * d.z + (d.x * d.x + d.y * d.y);
+        float f2 = sqrtf(f1);
+        float f5;
+        if (mpISphere != 0) {
+            int m = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
+            if (m != 0) {
+                int m2 = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
+                f5 = *(float*)(m2 + 0x34);
+            } else {
+                f5 = 500.0f;
+            }
         } else {
             f5 = 500.0f;
         }
-    } else {
-        f5 = 500.0f;
-    }
-    float height = f5 * 2.0f - f2;
+        float height = f5 * 2.0f - f2;
 
-    RadialRay ray;
-    ray.pos[0] = d.x;
-    ray.pos[1] = d.y;
-    ray.pos[2] = d.z;
-    ray.pos[3] = 0.0f;
-    ray.h0 = height;
-    ray.h1 = 0.0f;
+        RadialRay ray;
+        ray.pos[0] = d.x;
+        ray.pos[1] = d.y;
+        ray.pos[2] = d.z;
+        ray.pos[3] = 0.0f;
+        ray.h0 = height;
+        ray.h1 = 0.0f;
 
-    RayHitResult hit;
-    hit.normalOut = 0;
-    hit.distOut = 0;
-    hit.userData = 0;
-    hit.entity = 0;
-    FUN_00b65b10(&ray, DAT_0167ecd0, 0, true, 6, &hit);
-    if (hit.status != 0) {
-        float v = (hit.pos[1] * hit.pos[1] + hit.pos[2] * hit.pos[2]) + hit.pos[0] * hit.pos[0];
-        if (f1 < v)
-            return (long double)sqrtf(v);
+        RayHitResult hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10(&ray, DAT_0167ecd0, 0, true, 6, &hit);
+        if (hit.status != 0) {
+            float v = hit.pos[0] * hit.pos[0] + hit.pos[2] * hit.pos[2] + hit.pos[1] * hit.pos[1];
+            if (f1 < v)
+                return (long double)sqrtf(v);
+        }
+        return (long double)f2;
     }
-    return (long double)f2;
+    return GetRadiusAt((uint)param);
+}
+
+static inline cSPVector3 AddVec3(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static inline cSPVector3 ScaleVec3(const cSPVector3& a, float k)
+{
+    return cSPVector3(a.x * k, a.y * k, a.z * k);
+}
+static inline Quaternion QuaternionFromAxisAngle(const RwVector3& axis, float angle)
+{
+    float halfAngle = angle * 0.5f;
+    float s = sinf(halfAngle);
+    float c = cosf(halfAngle);
+    Quaternion q;
+    q.x = axis.x * s;
+    q.y = axis.y * s;
+    q.z = axis.z * s;
+    q.w = c;
+    return q;
+}
+static inline cSPVector3 RotateByQuaternion(const RwVector3& v, const Quaternion& q)
+{
+    const float yy = q.y * q.y;
+    const float xy = q.y * q.x;
+    const float yz = q.z * q.y;
+    const float xx = q.x * q.x;
+    const float zz = q.z * q.z;
+    const float xz = q.z * q.x;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return cSPVector3(2.0f * ((xy - wz) * v.y + (wy + xz) * v.z) + (1.0f - 2.0f * (zz + yy)) * v.x,
+                      2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (zz + xx)) * v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+static inline void AssignVec3(cSPVector3& dst, const cSPVector3& src)
+{
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
+static inline cSPVector3 RotateBasisByQuat(const float* v, const Quaternion& q)
+{
+    return ((cSPVector3 (__cdecl*)(const float*, const Quaternion*))FUN_0059aed0)(v, &q);
 }
 
 // @ 0x00b832d0
 bool cPlanetModel_s00b8_32d0::FUN_00b832d0(const float* dir, float step)
 {
-    float local_38 = dir[0];
-    if ((dir[1] * dir[1] + dir[2] * dir[2]) + local_38 * local_38 != 0.0f) {
-        float local_30 = 1.0f / (float)sqrt((double)((dir[1] * dir[1] + dir[2] * dir[2]) + local_38 * local_38));
-        local_38 = local_38 * local_30;
-        float local_34 = local_30 * dir[1];
-        local_30 = local_30 * dir[2];
-        float local_10[4];
-        QuaternionFromDirections(local_10, (const float*)&kQuatRef, &local_38);
-        float local_20[3];
-        float* pfVar5 = FUN_0059aed0(local_20, kBasis9, local_10);
-        float fVar1 = pfVar5[0];
-        float fVar2 = pfVar5[1];
-        float fVar3 = pfVar5[2];
-        float angle = 0.0f;
-        if (0.0f < kSpiralMaxAngle) {
-            do {
-                float s = (float)sin((double)(angle * 0.5f));
-                float c = (float)cos((double)(angle * 0.5f));
-                float fVar10 = local_34 * s;
-                float fVar11 = local_30 * s;
-                float fVar9 = s * local_38;
-                float local_2c = ((c * fVar10 + fVar11 * fVar9) * fVar3 +
-                                  (fVar10 * fVar9 - c * fVar11) * fVar2) * 2.0f +
-                                 (1.0f - (fVar11 * fVar11 + fVar10 * fVar10) * 2.0f) * fVar1;
-                float local_28 = ((fVar11 * fVar10 - c * fVar9) * fVar3 +
-                                  (c * fVar11 + fVar10 * fVar9) * fVar1) * 2.0f +
-                                 (1.0f - (fVar11 * fVar11 + fVar9 * fVar9) * 2.0f) * fVar2;
-                float local_24 = ((c * fVar9 + fVar11 * fVar10) * fVar2 +
-                                  (fVar11 * fVar9 - c * fVar10) * fVar1) * 2.0f +
-                                 (1.0f - (fVar9 * fVar9 + fVar10 * fVar10) * 2.0f) * fVar3;
-                local_2c = (dir[0] + local_2c * step) + local_2c;
-                local_28 = (local_28 * step + dir[1]) + local_28;
-                local_24 = (local_24 * step + dir[2]) + local_24;
-                if (mpISphere != 0) {
-                    Vec3POD p;
-                    p.x = local_2c; p.y = local_28; p.z = local_24;
-                    cTerrainMapSet_s00b8_32d0* pcVar6 = mpISphere->s3();
-                    float h = pcVar6->GetHeightAt(&p);
-                    cTerrainMapSet_s00b8_32d0* pc2 = mpISphere->s3();
-                    if (h < pc2->f3c * pc2->f38 + pc2->f34)
-                        return 1;
-                }
-                angle = angle + 1.0f / step;
-            } while (angle < kSpiralMaxAngle);
+    if ((dir[1] * dir[1] + dir[2] * dir[2]) + dir[0] * dir[0] != 0.0f) {
+        const cSPVector3 normDir = NormalizeDirection(*(const RwVector3*)dir);
+        cSPVector3 samplePos;
+        Quaternion basisQuat;
+        QuaternionFromDirections(&basisQuat.x, (const float*)&kQuatRef, &normDir.x);
+        cSPVector3 perp = RotateBasisByQuat(kBasis9, basisQuat);
+        float angleStep = 1.0f / step;
+        for (float angle = 0.0f; angle < kSpiralMaxAngle; angle += angleStep) {
+            cSPVector3 rot = RotateByQuaternion(perp, QuaternionFromAxisAngle(normDir, angle));
+            AssignVec3(samplePos, AddVec3(AddVec3(*(const cSPVector3*)dir, ScaleVec3(rot, step)), rot));
+            if (mpISphere != 0) {
+                float height = ((const ::SP::cTerrainMapSet*)mpISphere->s3())->GetHeightAt(samplePos);
+                cTerrainMapSet_s00b8_32d0* mapSet = mpISphere->s3();
+                if (height < mapSet->f3c * mapSet->f38 + mapSet->f34)
+                    return true;
+            }
         }
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00b83620
@@ -3182,7 +3319,7 @@ float cPlanetModel_s00b8_32d0::FUN_00b83620(int a, float b)
         Vec3POD local_c;
         MakeRandomWorldPosition(&local_c, a, 0.0f, b);
         if (mpISphere != 0) {
-            float h = mpISphere->s3()->GetHeightAt(&local_c);
+            float h = ((const ::SP::cTerrainMapSet*)mpISphere->s3())->GetHeightAt(*(const cSPVector3*)&local_c);
             cTerrainMapSet_s00b8_32d0* m = mpISphere->s3();
             if (h < m->f3c * m->f38 + m->f34)
                 iVar3 = iVar3 + 1;
@@ -3192,93 +3329,107 @@ float cPlanetModel_s00b8_32d0::FUN_00b83620(int a, float b)
     return (float)iVar3 * 0.01f;
 }
 
-// @ 0x00b836b0
-float FUN_00b836b0(uint param_1, uint param_2)
+// A cell of the 128 x 128 x 6 terrain grid, packed into one word.
+struct PackedTerrainCell {
+    unsigned x : 8;
+    unsigned y : 8;
+    unsigned unused : 1;
+    unsigned face : 15;
+};
+
+static __forceinline unsigned TerrainCellIndex(const PackedTerrainCell& cell)
 {
-    cPlanetModel_s00b8_32d0* iVar2 = PlanetModel_s00b8_32d0();
-    int iVar4 = *(int*)((char*)iVar2 + 0x4c);
-    cTerrainMapSet_s00b8_32d0* iVar3 = iVar2->mpISphere->s3();
-    float fVar5 = iVar3->f34;
-    uint uVar1 = *(uint*)(iVar4 + (((param_2 >> 8 & 0xff) + (param_2 >> 0x11) * 0x80) * 0x80 +
-                                   (param_2 & 0xff)) * 4);
-    float fVar6 = iVar3->f38;
-    float fVar7;
-    if (iVar2->mpISphere == 0) {
-        fVar7 = 0.0f;
-    } else {
-        cTerrainMapSet_s00b8_32d0* p = iVar2->mpISphere->s3();
-        fVar7 = p->f3c * p->f38 + p->f34;
+    return (cell.face * 0x80 + cell.y) * 0x80 + cell.x;
+}
+
+static __forceinline float AbsoluteWaterHeight(const cPlanetModel_s00b8_32d0* planet)
+{
+    if (cITerrainSphere* sphere = planet->mpISphere) {
+        const cTerrainMapSet_s00b8_32d0* maps = sphere->s3();
+        return maps->f3c * maps->f38 + maps->f34;
     }
-    fVar5 = ((float)(int)((uVar1 & 0xffff) - 0x8000) * fVar6) * kHeightUnit + fVar5;
-    if (fVar7 <= fVar5)
+    return 0.0f;
+}
+
+static __forceinline float DirectionLength(const cSPVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+// Cost callback of the "water" curve: a step onto dry land is impossible, one onto deep water is cheap.
+// @ 0x00b836b0
+float FUN_00b836b0(PackedTerrainCell from, PackedTerrainCell to)
+{
+    cPlanetModel_s00b8_32d0* planet = PlanetModel_s00b8_32d0();
+    const uint* cells = (const uint*)planet->mpContinentMap;
+    const cTerrainMapSet_s00b8_32d0* maps = planet->mpISphere->s3();
+    const float radius = maps->f34;
+    const uint cell = cells[TerrainCellIndex(to)];
+    const float maxHeight = maps->f38;
+
+    const float water = AbsoluteWaterHeight(planet);
+    const float height = (float)((unsigned short)cell - 0x8000) * maxHeight * (1.0f / 32767.0f) + radius;
+    if (height >= water)
         return kNoTerrain;
-    fVar5 = (fVar7 - fVar5) * 0.06666667f;
-    float fStack_10 = 0.0f;
-    if (0.0f <= fVar5)
-        fStack_10 = fVar5;
-    if (1.0f <= fStack_10)
-        fStack_10 = 1.0f;
-    float fVar5b = fStack_10 * 9.0f;
-    Vec3POD A, B;
-    FUN_00ac1510(param_1 >> 0x11, param_1 & 0xff, param_1 >> 8 & 0xff, (float*)&A);
-    FUN_00ac1510(param_2 >> 0x11, param_2 & 0xff, param_2 >> 8 & 0xff, (float*)&B);
-    float dz = B.z - A.z;
-    if (iVar2->mpISphere == 0) {
-        fVar6 = 0.0f;
-    } else {
-        cTerrainMapSet_s00b8_32d0* p = iVar2->mpISphere->s3();
-        fVar6 = p->f3c * p->f38 + p->f34;
+
+    const float depth = SseClamp01((water - height) * 0.06666667f);
+    const float costPerUnit = 10.0f - depth * 9.0f;
+    cSPVector3 start, end;
+    FUN_00ac1510(from.face, from.x, from.y, &start.x);
+    FUN_00ac1510(to.face, to.x, to.y, &end.x);
+    const cSPVector3 step(end.x - start.x, end.y - start.y, end.z - start.z);
+    const float distance = DirectionLength(step);
+    return costPerUnit * (distance * AbsoluteWaterHeight(planet));
+}
+
+
+struct ModelPropertyList {
+    SP::cPropertyList* ptr;
+    ModelPropertyList() : ptr(0) {}
+    ~ModelPropertyList() { if (ptr) ptr->Release(); }
+};
+
+static __forceinline bool GetModelRadius(const SP::cPropertyList* list, unsigned id, float& radius)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == 0xd) {
+        const float* p = (value->mFlags & 0x30) ? (const float*)value->mPointer.mpData : &value->mFloat;
+        radius = *p;
+        return true;
     }
-    return fVar6 * (float)sqrtf(((B.y - A.y) * (B.y - A.y) + (B.x - A.x) * (B.x - A.x)) + dz * dz) *
-           (10.0f - fVar5b);
+    return false;
+}
+
+static __forceinline const float& LargerRadius(const float& a, const float& b)
+{
+    return a < b ? b : a;
 }
 
 // @ 0x00b83870
-uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
+bool cPlanetModel_s00b8_32d0::FUN_00b83870(const cSPVector3& position)
 {
-    void* pm = PropertyManager();
-    int listA = 0, listB = 0;
-    // mpISphere slot +0xb4: return two parallel arrays (A stride 0xc, B stride 0x38) + count.
-    uint count = ((uint (__thiscall*)(void*, int*, int*))(*(void***)mpISphere)[0xb4 / 4])(mpISphere, &listA, &listB);
-    float* ref = (float*)((char*)this + 0x28);
-    for (uint i = 0; i < count; ++i) {
-        int item = listA + (int)i * 0xc;
-        void* prop = 0;
-        ((char (__thiscall*)(void*, int, int, void**))(*(void***)pm)[0x2c / 4])(
-            pm, *(int*)(item), *(int*)(item + 8), &prop);
-        if (prop != 0) {
-            float va = 0.0f, vb = 0.0f;
-            char fa = 0, fb = 0;
-            void* p = 0;
-            if (((char (__thiscall*)(void*, int, void**))(*(void***)prop)[0x24 / 4])(prop, 0x254cf89, &p) &&
-                p != 0 && *(short*)((char*)p + 0x12) == 0xd) {
-                if ((*(unsigned char*)((char*)p + 0x10) & 0x30) != 0)
-                    p = *(void**)p;
-                va = *(float*)p;
-                fa = 1;
-            }
-            p = 0;
-            if (((char (__thiscall*)(void*, int, void**))(*(void***)prop)[0x24 / 4])(prop, 0x4ee9f45, &p) &&
-                p != 0 && *(short*)((char*)p + 0x12) == 0xd) {
-                if ((*(unsigned char*)((char*)p + 0x10) & 0x30) != 0)
-                    p = *(void**)p;
-                vb = *(float*)p;
-                fb = 1;
-            }
-            if (fa || fb) {
-                float v = (vb > va) ? vb : va;
-                float* pos = (float*)(listB + (int)i * 0x38);
-                float dx = pos[1] - ref[0];
-                float dy = pos[2] - ref[1];
-                float dz = pos[3] - ref[2];
-                if (v * v >= dx * dx + dz * dz + dy * dy)
-                    return 1;
-            }
+    SP::cIPropertyManager* pm = SP::PropertyManager();
+    const EA::ResourceMan::Key* keys = 0;
+    const cSPTransform* models = 0;
+    int count = mpISphere->GetModelsInfo(&keys, &models);
+    for (int i = 0; i < count; ++i) {
+        ModelPropertyList props;
+        bool hit = false;
+        if (pm->GetPropertyList(keys[i].mInstance, keys[i].mGroup, &props.ptr)) {
+            float radiusA = 0.0f;
+            bool hasA = GetModelRadius(props.ptr, 0x0254cf89, radiusA);
+            float radiusB = 0.0f;
+            bool hasB = GetModelRadius(props.ptr, 0x04ee9f45, radiusB);
+            if (!hasA && !hasB) continue;
+            float radius = LargerRadius(radiusA, radiusB);
+            cSPVector3 pos = models[i].mTranslation;
+            cSPVector3 delta(pos.x - position.x, pos.y - position.y, pos.z - position.z);
+            if (delta.y * delta.y + delta.z * delta.z + delta.x * delta.x <= radius * radius)
+                hit = true;
         }
-        if (prop != 0)
-            ((void (__thiscall*)(void*))(*(void***)prop)[4 / 4])(prop);
+        if (hit) return true;
     }
-    return 0;
+    return false;
 }
 
 
@@ -3333,7 +3484,7 @@ void ColorPanel_841a0::SetColor(int index, uint32_t value, int param4)
             mOwner->mbDirty = true;
             MessageBasicRC5_841a0 msg(0x66603cd);
             msg.mData[0].mValue = value;
-            ((IMessageServer_841a0*)MessageServer())->MessageSend(0x66603cd, &msg, 0);
+            ((IMessageServer_841a0*)SP::MessageServer())->MessageSend(0x66603cd, &msg, 0);
         }
         if (mColors[index].mbCustom)
             mColors[index].mValue = param4;
@@ -3343,51 +3494,121 @@ void ColorPanel_841a0::SetColor(int index, uint32_t value, int param4)
 // @ 0x00b84730
 void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(RwVector3* out)
 {
+    // The arguments are (x, z, y): the evaluation order decides the operand order of the products.
+    struct Product {
+        float v[3];
+        __forceinline Product(float x, float z, float y) { v[0] = x; v[1] = y; v[2] = z; }
+        static __forceinline Product Scale(const RwVector3& d, float s) { return Product(d.x * s, d.z * s, d.y * s); }
+    };
+
     RwVector3 pos;
-    RwVector3 dir;
-    RandomDirection3(&dir);
-    volatile float radius = GetRadiusAt(dir);
-    pos.x = dir.x * radius;
-    pos.y = dir.y * radius;
-    pos.z = dir.z * radius;
+    {
+        RwVector3 dir;
+        RandomDirection3(&dir);
+        const Product start = Product::Scale(dir, GetRadiusAt(dir));
+        pos.x = start.v[0];
+        pos.y = start.v[1];
+        pos.z = start.v[2];
+    }
 
     int i = 0;
-    do {
-        int prev = i;
-        i = prev + 1;
+    while (i++ < 10000) {
         if (mpISphere == 0)
             break;
-        float height = mpISphere->GetMap()->GetHeightAt(pos);
+        float height = ((const ::SP::cTerrainMapSet*)mpISphere->GetMap())->GetHeightAt(*(const cSPVector3*)&pos);
         cTerrainMapSet_s00b8_4270__g8* terrain = mpISphere->GetMap();
-        float water = terrain->mWaterHeight * terrain->mMaxHeight + terrain->mRadius;
-        if (water <= height)
+        if (!(height < terrain->mWaterHeight * terrain->mMaxHeight + terrain->mRadius))
             break;
 
         RwVector3 ndir;
         RandomDirection3(&ndir);
         float r;
         if (mpSphere != 0) {
-            r = mpISphere->GetMap()->GetHeightAt(ndir);
+            r = ((const ::SP::cTerrainMapSet*)mpISphere->GetMap())->GetHeightAt(*(const cSPVector3*)&ndir);
         } else if (mpISphere != 0 && mpISphere->GetMap() != 0) {
             r = mpISphere->GetMap()->mRadius;
         } else {
             r = 500.0f;
         }
-        dir.x = ndir.x * r;
-        dir.y = ndir.y * r;
-        dir.z = ndir.z * r;
+        const Product next = Product::Scale(ndir, r);
+        RwVector3 dir;
+        dir.x = next.v[0];
+        dir.y = next.v[1];
+        dir.z = next.v[2];
         pos = dir;
-    } while (i < 10000);
+    }
 
-    if (i < 10000) {
-        out->x = pos.x;
-        out->y = pos.y;
-        out->z = pos.z;
-    } else {
+    if (i >= 10000) {
         out->x = gNoSurfacePosition.x;
         out->y = gNoSurfacePosition.y;
         out->z = gNoSurfacePosition.z;
+    } else {
+        out->x = pos.x;
+        out->y = pos.y;
+        out->z = pos.z;
     }
+}
+
+
+struct HashNode_s00b83b70 {
+    int a, b, c;
+    float x, y, z;
+    int d, e;
+    void* next;      // +0x20
+};
+struct HashTableB_s00b83b70 {
+    char pad0[0x1c];
+    void* freeList;  // +0x1c
+    char pad1[0x2c - 0x20];
+    int nodeSize;    // +0x2c
+    void Insert(const HashNode_s00b83b70* src);
+};
+
+// @ 0x00b848f0
+// eastl hashtable<3-int key, ...>::DoInsertValue for unique keys (node size 0x24, mpNext at +0x20).
+// `key` is the address of the HashKey: with a reference parameter cl multiplies the two hash terms in the
+// opposite order from retail.
+struct HashKey_s00b848f0 { int m0, m1, m2; };
+struct HashNode_s00b848f0 { HashKey_s00b848f0 mKey; char mValue[0x20 - 0xc]; HashNode_s00b848f0* mpNext; };
+struct RehashResult_s00b848f0 { bool mbRehash; unsigned mnBucketCount; };
+struct InsertResult_s00b848f0 {
+    HashNode_s00b848f0* mpNode;
+    HashNode_s00b848f0** mpBucket;
+    bool mbInserted;
+    InsertResult_s00b848f0(HashNode_s00b848f0* node, HashNode_s00b848f0** bucket, bool inserted)
+        : mpNode(node), mpBucket(bucket), mbInserted(inserted) {}
+};
+struct HashTable_s00b848f0 {
+    int mPad0;
+    HashNode_s00b848f0** mpBucketArray;     // +0x04
+    unsigned mnBucketCount;                 // +0x08
+    int mnElementCount;                     // +0x0c
+    PoolRehashPolicy mRehashPolicy;         // +0x10
+    InsertResult_s00b848f0 DoInsertValue(int key, int);
+};
+InsertResult_s00b848f0 HashTable_s00b848f0::DoInsertValue(int key, int)
+{
+    const HashKey_s00b848f0& value = *(const HashKey_s00b848f0*)key;
+    const unsigned hash = value.m0 * 37 + value.m1 + value.m2 * 253;
+    unsigned n = hash % mnBucketCount;
+    for (HashNode_s00b848f0* p = mpBucketArray[n]; p; p = p->mpNext) {
+        if (value.m0 == p->mKey.m0 && value.m1 == p->mKey.m1 && value.m2 == p->mKey.m2)
+            return InsertResult_s00b848f0(p, mpBucketArray + n, false);
+    }
+    RehashResult_s00b848f0 rehash;
+    mRehashPolicy.GetRehashRequired((unsigned char*)&rehash, mnBucketCount, mnElementCount, 1);
+    typedef HashNode_s00b848f0* (HashTable_s00b848f0::*AllocateNodeFn)(const HashKey_s00b848f0&);
+    union { void (HashTableB_s00b83b70::*from)(const HashNode_s00b83b70*); AllocateNodeFn to; } allocate;
+    allocate.from = &HashTableB_s00b83b70::Insert;
+    HashNode_s00b848f0* const pNode = (this->*allocate.to)(value);
+    if (rehash.mbRehash) {
+        n = hash % rehash.mnBucketCount;
+        ((cPlanetModel_s00b7_ea80*)this)->FUN_f510(rehash.mnBucketCount);
+    }
+    pNode->mpNext = mpBucketArray[n];
+    mpBucketArray[n] = pNode;
+    ++mnElementCount;
+    return InsertResult_s00b848f0(pNode, mpBucketArray + n, true);
 }
 
 // @ 0x00b849e0
@@ -3433,52 +3654,106 @@ void ScalarList::Dtor()
         mp08->s2();
     mpVtbl = &kEventModifierVtbl;
 }
+struct S24a;
+S24a * FUN_00b7f710(S24a const *, S24a const *, S24a *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct Elem1C;
+Elem1C * UninitCopy1C(Elem1C const *, Elem1C const *, Elem1C *);
+unsigned int * CopyVec20BBackward(unsigned int *, unsigned int *, unsigned int *);
+struct Vertex3D;
+Vertex3D * CopyVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
 
+struct R_s00b85380 {
+    static int __cdecl FUN_00b7f710(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00b85380 {
+    __forceinline void f_s00b85380() {
+        int t1061;
+        t1061 = (int)(*(int*)((char*)this));
+        if (t1061 != (int)0) {
+            if ((int)*(int*)((char*)(t1061) - 4) != (int)0) {
+                R_s00b85380::FUN_00f47380((unsigned int)(t1061));
+            }
+        }
+    }
+};
 // @ 0x00b85380
 void Vertex3DVec::GrowAndInsert(Vertex3D *pos, const Vertex3D *pVal)
 {
-    Vertex3D *pEnd = mpEnd;
-    if (pEnd != mpCap) {
-        if (pVal >= pos && pVal < pEnd)
-            pVal += 1;
-        if (pEnd != 0) {
-            pEnd->x = (pEnd - 1)->x;
-            pEnd->y = (pEnd - 1)->y;
-            pEnd->z = (pEnd - 1)->z;
-            pEnd->w = (pEnd - 1)->w;
-            pEnd->m10 = (pEnd - 1)->m10;
-            pEnd->m14 = (pEnd - 1)->m14;
-            pEnd->m18 = (pEnd - 1)->m18;
-            pEnd->m1c = (pEnd - 1)->m1c;
-            pEnd->m20 = (pEnd - 1)->m20;
+    int t1013, t1038, t1039, t1040, t1041, t1042, t1043, t1046, t1048, t1049, t1055, t1060;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        int pa8 = (int)pVal;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1003) {
+                pa8 = (int)(pa8 + 36);
+            }
         }
-        for (Vertex3D *p = mpEnd - 1; p != pos; ) {
-            p -= 1;
-            p[1] = p[0];
+        if (t1003 != 0) {
+            char* il2c_s1 = (char*)t1003 - 36;
+            *(float*)t1003 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1003 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1003 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)t1003 + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(int*)((char*)t1003 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+            *(float*)((char*)t1003 + 20) = (float)(*(float*)(il2c_s1 + 20));
+            *(float*)((char*)t1003 + 24) = (float)(*(float*)(il2c_s1 + 24));
+            *(float*)((char*)t1003 + 28) = (float)(*(float*)(il2c_s1 + 28));
+            char* op1 = il2c_s1 + 32;
+            *(int*)((char*)t1003 + 32) = (int)(((int)(*(int*)op1)));
         }
-        *pos = *pVal;
-        mpEnd += 1;
+        int t1012 = *(int*)((char*)t1002 + 4);
+        t1013 = t1012 + (-36);
+        if (t1013 != (int)pos) {
+            do {
+                t1013 = t1013 - 36;
+                t1012 = t1012 - 36;
+                memcpy((void*)t1012, (const void*)(t1013), 36);
+            } while (t1013 != (int)pos);
+        }
+        memcpy((void*)pos, (const void*)(pa8), 36);
+        *(int*)((char*)t1002 + 4) += 36;
         return;
     }
-
-    // grow: new capacity = max(2*size, 1)
-    u32 size = (u32)(pEnd - mpBegin);
-    u32 newCap = size * 2;
-    if (newCap == 0)
-        newCap = 1;
-    void *pNew = 0;
-    if (newCap != 0)
-        pNew = operator_new(newCap * 0x24, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
-
-    Vertex3D *pMid = (Vertex3D *)FUN_00b7f710(mpBegin, pos, pNew);
-    if (pMid != 0)
-        *pMid = *pVal;
-    Vertex3D *pNewEnd = (Vertex3D *)FUN_00b7f710(pos, mpEnd, pMid + 1);
-    if (BlockIsOurs(mpBegin))
-        operator_delete_array(mpBegin);
-    mpEnd = pNewEnd;
-    mpBegin = (Vertex3D *)pNew;
-    mpCap = (Vertex3D *)pNew + newCap;
+    t1038 = (t1003 - *(int*)t1002) / 36;
+    if (t1038 != 0) {
+        t1039 = t1038 + t1038;
+    } else {
+        t1039 = 1;
+    }
+    if (t1039 != 0) {
+        t1040 = t1039 + (t1039 * 8);
+        t1041 = t1040 + t1040;
+        t1042 = t1041 + t1041;
+        t1043 = (int)operator new[]((unsigned int)t1042, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+        t1046 = t1043;
+    } else {
+        t1046 = 0;
+    }
+    t1048 = *(int*)t1002;
+    t1049 = (int)FUN_00b7f710((S24a const *)t1048, (S24a const *)pos, (S24a *)t1046);
+    if (t1049 != 0) {
+        *(float*)t1049 = (float)(*(float*)(char*)pVal);
+        *(float*)((char*)t1049 + 4) = (float)(*(float*)((char*)pVal + 4));
+        *(float*)((char*)t1049 + 8) = (float)(*(float*)((char*)pVal + 8));
+        *(float*)((char*)t1049 + 12) = (float)(*(float*)((char*)pVal + 12));
+        *(int*)((char*)t1049 + 16) = (int)(((int)(*(int*)((char*)pVal + 16))));
+        *(float*)((char*)t1049 + 20) = (float)(*(float*)((char*)pVal + 20));
+        *(float*)((char*)t1049 + 24) = (float)(*(float*)((char*)pVal + 24));
+        *(float*)((char*)t1049 + 28) = (float)(*(float*)((char*)pVal + 28));
+        *(int*)((char*)t1049 + 32) = *(int*)((char*)pVal + 32);
+    }
+    t1055 = *(int*)((char*)t1002 + 4);
+    t1060 = (int)FUN_00b7f710((S24a const *)pos, (S24a const *)t1055, (S24a *)(t1049 + 36));
+    ((il2c_m1_00b85380*)t1002)->f_s00b85380();
+    *(int*)t1002 = t1046;
+    *(int*)((char*)t1002 + 4) = t1060;
+    *(int*)((char*)t1002 + 8) = (int)(((int)(t1046 + (((int)(t1039 + (t1039 * 8))) * 4))));
 }
 
 // Declarations the functions below use (from s00b85380.cpp).
@@ -3533,12 +3808,13 @@ void Vec3f_ReverseSwap(Vec3f *pBegin, Vec3f *pEnd)
 // @ 0x00b855e0
 Vertex2DVec& Vertex2DVec::Assign(const Vertex2DVec& src)
 {
-    return VectorCopy::assign(*this, src, &Vertex2DVec::ReallocAssign, CopyVertices, ConstructVertices, operator_delete_array);
+    return VectorCopy::assign(*this, src, &Vertex2DVec::ReallocAssign, (Vertex2D* (*)(Vertex2D*, Vertex2D*, Vertex2D*))CopyVertex3D,
+        (Vertex2DIter (*)(Vertex2DIter, Vertex2DIter, Vertex2DIter, VectorCopy::Tag))FUN_00b7f5c0, ::operator delete[]);
 }
 
 namespace port_00b85710_local {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+static __forceinline void* Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line) { return ::operator new[](size, name, flags, debugFlags, file, line); }  // 0x00f473a0
+inline void __cdecl Deallocate(void* p) { ::operator delete[](p); }   // 0x00f47380
 struct Element {
     float m00, m04, m08, m0c, m10, m14;
     int   m18;
@@ -3548,8 +3824,6 @@ struct Element {
 struct ElementIterator { Element* mpCurrent; ElementIterator() : mpCurrent(0) {} };
 struct NotTrivial {};
 ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);   // 0x00b7f780
-Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);                               // 0x00b7f8b0
-void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);                      // 0x00b7f800
 Element* CopyBackward(Element* first, Element* last, Element* destEnd);                                        // 0x00b85090
 void Fill(Element* first, Element* last, const Element* value);                                                // 0x00b7f6a0
 static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
@@ -3561,11 +3835,11 @@ static __forceinline Element* UninitializedCopy(Element* first, Element* last, E
 static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
 {
     NotTrivial tag;
-    UninitializedFillNImpl(dest, n, value, tag);
+    ((void (*)(Element*, unsigned, const Element*, NotTrivial))static_cast<void (*)(S24b*, unsigned, const S24b*)>(&::FUN_00b7f800))(dest, n, value, tag);
 }
 static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
 {
-    return UninitializedCopyPtrImpl(first, last, dest);
+    return ((Element* (*)(Element*, Element*, Element*))static_cast<S24b* (*)(const S24b*, const S24b*, S24b*)>(&::FUN_00b7f8b0))(first, last, dest);
 }
 struct ElementVector {
     Element* mpBegin;
@@ -3646,58 +3920,109 @@ char TileMapLookup::LookupAssign(u32 key, Vec20B *pOut)
     return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00b85a30 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_01465488[];
+extern "C" unsigned char g_01465490[];
+extern "C" unsigned char g_014654e0[];
+struct C_00b7f3f0_s00b85a30 { void FUN_00b7f3f0(unsigned int, unsigned int); };
+struct C_00b7f430_s00b85a30 { void FUN_00b7f430(unsigned int, unsigned int); };
 // @ 0x00b85a30
 void PaintSystem::Dtor()
 {
-    mpVtbl      = (void *)0x014654e0;
-    mpSubVtbl   = (void *)0x01465490;
-    mpSubVtbl08 = (void *)0x01465488;
-
-    ((PoolFreeNodesFn)0x00b7f430)(&mPool, mPool.mpBegin, (void *)mPool.mCount);
-    mPool.mSize = 0;
-    u32   count = mPool.mCount;
-    void *first = mPool.mpBegin;
-    if (count > 1 && first != mPool.mpSentinel) {
-        if (first < mPool.mpLow || mPool.mpHigh <= first)
-            operator_delete_array(first);
-        else {
-            *(u32 *)first = (u32)mPool.mpFree;
-            mPool.mpFree = first;
+    int t1004 = (int)this;
+    int t1005 = t1004 + 244;
+    *(int*)t1004 = (int)g_014654e0;
+    _ReadWriteBarrier();
+    int t1006 = t1004 + 4;
+    *(int*)t1006 = (int)g_01465490;
+    *(int*)((char*)t1004 + 8) = (int)g_01465488;
+    _ReadWriteBarrier();
+    ((C_00b7f430_s00b85a30*)t1005)->FUN_00b7f430((unsigned int)*(int*)((char*)t1005 + 4), (unsigned int)*(int*)((char*)t1005 + 8));
+    int t1013 = *(int*)((char*)t1005 + 4);
+    *(int*)((char*)t1005 + 12) = 0;
+    if ((unsigned int)*(int*)((char*)t1005 + 8) > 1) {
+        if (t1013 != *(int*)((char*)t1005 + 48)) {
+            do {
+                if ((unsigned int)t1013 >= (unsigned int)*(int*)((char*)t1005 + 36)) {
+                    if ((unsigned int)t1013 < (unsigned int)*(int*)((char*)t1005 + 40)) {
+                        *(int*)t1013 = *(int*)((char*)t1005 + 28);
+                        *(int*)((char*)t1005 + 28) = t1013;
+                        break;
+                    }
+                }
+                ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1013));
+            } while (0);
         }
     }
-
-    ((PoolFreeVecFn)0x00b7f3f0)(&mpVecD4, mpVecD4, mpVecD8);
-    if (BlockIsOurs(mpVecD4))
-        operator_delete_array(mpVecD4);
-    if (BlockIsOurs(mpVecC0))
-        operator_delete_array(mpVecC0);
-    if (BlockIsOurs(mpVecAc))
-        operator_delete_array(mpVecAc);
-    if (BlockIsOurs(mpVec94))
-        operator_delete_array(mpVec94);
-    if (BlockIsOurs(mpVec80))
-        operator_delete_array(mpVec80);
-    if (BlockIsOurs(mpVec64))
-        operator_delete_array(mpVec64);
-    if (BlockIsOurs(mpVec50))
-        operator_delete_array(mpVec50);
-
-    u32 n = ((u32)mpBits40 - (u32)mpBits38) & 0xfffffffe;
-    if ((int)n > 2 && mpBits38 != 0)
-        operator_delete_array(mpBits38);
-
-    if (mpField20 != 0)
-        ((void (__thiscall *)(void *))((void **)*(void **)mpField20)[1])(mpField20);
-
-    ((SubsystemDtorFn)0x00b5b9a0)(&mpSubVtbl);
-    mpVtbl = (void *)0x013eb394;
+    int t1020 = t1004 + 212;
+    ((C_00b7f3f0_s00b85a30*)t1020)->FUN_00b7f3f0((unsigned int)*(int*)((char*)t1004 + 212), (unsigned int)*(int*)((char*)t1004 + 216));
+    int t1025 = *(int*)t1020;
+    if (t1025 != 0) {
+        if (*(int*)((char*)t1025 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1025));
+        }
+    }
+    int t1029 = *(int*)((char*)t1004 + 192);
+    if (t1029 != 0) {
+        if (*(int*)((char*)t1029 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1029));
+        }
+    }
+    int t1033 = *(int*)((char*)t1004 + 172);
+    if (t1033 != 0) {
+        if (*(int*)((char*)t1033 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1033));
+        }
+    }
+    int t1037 = *(int*)((char*)t1004 + 148);
+    if (t1037 != 0) {
+        if (*(int*)((char*)t1037 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1037));
+        }
+    }
+    int t1041 = *(int*)((char*)t1004 + 128);
+    if (t1041 != 0) {
+        if (*(int*)((char*)t1041 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1041));
+        }
+    }
+    int t1045 = *(int*)((char*)t1004 + 100);
+    if (t1045 != 0) {
+        if (*(int*)((char*)t1045 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1045));
+        }
+    }
+    int t1049 = *(int*)((char*)t1004 + 80);
+    if (t1049 != 0) {
+        if (*(int*)((char*)t1049 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1049));
+        }
+    }
+    int t1053 = *(int*)((char*)t1004 + 56);
+    if (((*(int*)((char*)t1004 + 64) - t1053) & (-2)) > 2) {
+        if (t1053 != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1053));
+        }
+    }
+    int t1060 = *(int*)((char*)t1004 + 32);
+    if (t1060 != 0) {
+        ((il2c_vc0_s00b85a30*)t1060)->s1();
+    }
+    ((cGonzagoSubsystem*)t1006)->cGonzagoSubsystem::~cGonzagoSubsystem();
+    *(int*)t1004 = (int)g_013eb394;
+    _ReadWriteBarrier();
 }
 
 // @ 0x00b83a40
 // The eastl fixed hashtable constructor (also built by match/synth/eastl_fixed_hashtable_ctor_sse.cpp). Retail compiled
 // it in this file, so the compiler knew its policy arguments are unused; that is why the two empty temporaries of the
 // caller at 0x00b863e0 share one stack slot.
-extern void *gpEmptyBucketArray_00b83a40[2];   // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
 PaintSystemPool *PaintSystemPool::InitNodes(u32 nCount, const HashTag &, const EmptyFunctor &, const EmptyFunctor &,
                                             const EqTag &, const EmptyFunctor &, const PoolDesc &pool)
 {
@@ -3707,7 +4032,7 @@ PaintSystemPool *PaintSystemPool::InitNodes(u32 nCount, const HashTag &, const E
     mAllocator.PoolDesc::PoolDesc(pool);
     if (nCount < 2) {
         mSize = 1;
-        mpBuckets = &gpEmptyBucketArray_00b83a40[0];
+        mpBuckets = &::eastl::gpEmptyBucketArray[0];
         mCount = 0;
         mRehash.mNextResize = 0;
     } else {
@@ -3722,12 +4047,12 @@ void *PaintSystemPool::InitPool(const HashTag &h, const EqTag &e)
 {
     struct InitHelper {
         static __forceinline void InitTable(PaintSystemPool *self, const HashTag &h, const EqTag &e, const PoolDesc &desc) {
-            u32 nBuckets = FUN_00921340(0x200);
+            u32 nBuckets = FixedHash::GetPrevBucketCount(0x200);
             self->InitNodes(nBuckets, h, EmptyFunctor(), EmptyFunctor(), e, EmptyFunctor(), desc);
         }
         static __forceinline void SetPolicy(PaintSystemPool *self, const PoolRehashPolicy &pol) {
             self->mRehash = pol;
-            u32 need = pol.GetBucketCount(self->mCount);
+            u32 need = const_cast<PoolRehashPolicy&>(pol).GetBucketCount(self->mCount);
             if (need > self->mSize)
                 self->Grow(need);
         }
@@ -3735,26 +4060,6 @@ void *PaintSystemPool::InitPool(const HashTag &h, const EqTag &e)
     InitHelper::InitTable(this, h, e, PoolDesc(mNodes, mField34));
     InitHelper::SetPolicy(this, PoolRehashPolicy(10000.0f));
     return this;
-}
-
-// @ 0x00b85ca0
-void *TileMapIndex::IndexLookup(void *pKey)
-{
-    LookupBuffer buf;
-    ((MapFindFn)0x00b83af0)(this, &buf, pKey);
-    if (buf.mRec[0] == (u32)mpTable[mIndex]) {
-        const u32 *pIn = (const u32 *)pKey;
-        buf.key.m0  = pIn[0];
-        buf.key.m4  = pIn[1];
-        buf.key.m8  = pIn[2];
-        buf.mTail0  = buf.mRec[3];
-        buf.mTail1  = buf.mRec[4];
-        buf.key.mC  = buf.mRec[0];
-        buf.key.m10 = buf.mRec[1];
-        buf.key.m14 = buf.mRec[2];
-        ((MapInsertFn)0x00b848f0)(this, &buf, &buf.key, (void *)((u32)pKey & 0xffffff00));
-    }
-    return (u8 *)buf.mRec[0] + 0xc;
 }
 
 // @ 0x00b85d40
@@ -3895,7 +4200,7 @@ void *ByteVec::AssignFrom(const ByteVec *pSrc)
 }
 
 namespace port_00b860d0_local {
-void* __cdecl AllocateWords(u32 n, const char* pFile, int a, int b, const char* pAlloc, int line);  // 0x00f473a0
+static __forceinline void* AllocateWords(u32 n, const char* pFile, int a, int b, const char* pAlloc, int line) { return ::operator new[](n, pFile, a, b, pAlloc, line); }  // 0x00f473a0
 #define ALLOC_FILE_00b860d0 \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 template<class T>
@@ -3973,6 +4278,58 @@ void *ByteVec::InsertFill(u8 *pos, u32 n, const u8 *pVal)
     return this;
 }
 
+// @ 0x00b86270
+// eastl vector<Vec3>::DoAssignFromIterator
+// The body of uninitialized_copy_impl is in UTFSpore_Win32/Animation.cpp; retail's linker folded the 12-byte
+// instantiations into the Vector3 one.  The iterator classes stay incomplete: only the function's address is used,
+// called with its hidden result pointer written out and the one-pointer iterators as plain pointers.
+namespace Math { struct Vector3; }
+namespace eastl {
+struct false_type;
+template <typename T> class generic_iterator;
+template <typename T> generic_iterator<T> uninitialized_copy_impl(generic_iterator<const T> first, generic_iterator<const T> last,
+                                                                  generic_iterator<T> dest, false_type);  // 0x00951740
+}
+struct NotTrivialCopy_s00b86270 { NotTrivialCopy_s00b86270() {} };
+struct Vec3Iterator_s00b86270 {
+    Vec3* mIterator;
+    Vec3Iterator_s00b86270() {}
+    explicit Vec3Iterator_s00b86270(Vec3* x) : mIterator(x) {}
+    Vec3* base() const { return mIterator; }
+};
+struct Vec3ConstIterator_s00b86270 {
+    const Vec3* mIterator;
+    explicit Vec3ConstIterator_s00b86270(const Vec3* x) : mIterator(x) {}
+};
+typedef void (__cdecl* UninitCopyFn_s00b86270)(Vec3Iterator_s00b86270*, Vec3ConstIterator_s00b86270, Vec3ConstIterator_s00b86270,
+                                               Vec3Iterator_s00b86270, NotTrivialCopy_s00b86270);
+static inline Vec3* UninitCopy_s00b86270(const Vec3* first, const Vec3* last, Vec3* result)
+{
+    Vec3Iterator_s00b86270 i;
+    ((UninitCopyFn_s00b86270)&eastl::uninitialized_copy_impl<Math::Vector3>)(&i, Vec3ConstIterator_s00b86270(first), Vec3ConstIterator_s00b86270(last), Vec3Iterator_s00b86270(result), NotTrivialCopy_s00b86270());
+    return i.base();
+}
+Vec3* CopyRange_s00b86270(const Vec3* first, const Vec3* last, Vec3* result);  // 0x00b84c80
+struct Vec3Realloc_s00b86270 { Vec3* DoRealloc(unsigned n, const Vec3* first, const Vec3* last); };  // 0x00d59410
+
+__declspec(noinline) void Vec3Vec::assignRange(const Vec3* first, const Vec3* last, uint32_t)
+{
+    const unsigned n = (unsigned)(last - first);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        Vec3* const pNewData = ((Vec3Realloc_s00b86270*)this)->DoRealloc(n, first, last);
+        Free();
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        mpEnd = CopyRange_s00b86270(first, last, mpBegin);
+    } else {
+        const Vec3* position = first + (mpEnd - mpBegin);
+        CopyRange_s00b86270(first, position, mpBegin);
+        mpEnd = UninitCopy_s00b86270(position, last, mpEnd);
+    }
+}
+
 // @ 0x00b86350
 u32 *CopyVec20BForward(u32 *pFirst, u32 *pLast, u32 *pDst)
 {
@@ -3991,7 +4348,7 @@ u32 *CopyVec20BForward(u32 *pFirst, u32 *pLast, u32 *pDst)
 }
 
 // @ 0x00b86390
-u32 *CopyVec20BBackward(u32 *pFirst, u32 *pLast, u32 *pDst)
+__declspec(noinline) u32 *CopyVec20BBackward(u32 *pFirst, u32 *pLast, u32 *pDst)
 {
     u32 *pResult = pDst;
     if (pLast != pFirst) {
@@ -4009,55 +4366,72 @@ u32 *CopyVec20BBackward(u32 *pFirst, u32 *pLast, u32 *pDst)
 
 extern u8 g_14654e0[];   // 0x014654e0 cGonzagoListener vtable
 extern u8 g_1465490[];   // 0x01465490 its subsystem vtable
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_01465488[];
+extern "C" unsigned char g_01465490[];
+extern "C" unsigned char g_014654e0[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x00b863e0
 cGonzagoListener *cGonzagoListener::Ctor()
 {
-    m00 = (u32)g_13eb384;
-    ((cGonzagoSubsystemBase *)&mSubVtbl)->Ctor();
-    m00 = (u32)g_14654e0;
-    mSubVtbl   = (u32)g_1465490;
-    mSubVtbl08 = (u32)g_1465488;
-
-    m20 = 0;
-    m24 = 0;
-    m28 = -1.0f;
-    m2c = 0;
-    m30 = 0;
-    m34 = 0;
-    m40 = (u32)g_1667bae;
-    _ReadWriteBarrier();
-    m38 = (u32)g_1667bac;
-    m3c = (u32)g_1667bac;
-    _ReadWriteBarrier();
-    m48 = 0;
-    m4c = 0;
-    m50 = 0;
-    m54 = 0;
-    m58 = 0;
-    m64 = 0;
-    m68 = 0;
-    m6c = 0;
-    m78 = 0;
-    m7c = 0;
-    m80 = 0;
-    m84 = 0;
-    m88 = 0;
-    m94 = 0;
-    m98 = 0;
-    m9c = 0;
-    mac = 0;
-    mb0 = 0;
-    mb4 = 0;
-    mc0 = 0;
-    mc4 = 0;
-    mc8 = 0;
-    md4 = 0;
-    md8 = 0;
-    mdc = 0;
-    mf0 = 0;
-    mec = 0xffffffffu;
-    ((PaintSystemPool *)mpPool)->InitPool(PaintSystemPool::HashTag());
-    return this;
+    int t1012, t1013;
+    int t1002 = (int)this;
+    int t1004 = t1002 + 4;
+    *(int*)t1002 = (int)g_013eb384;
+    ((cGonzagoSubsystem*)t1004)->cGonzagoSubsystem::cGonzagoSubsystem();
+    int t1009 = 0;
+    *(int*)t1002 = (int)g_014654e0;
+    *(int*)t1004 = (int)g_01465490;
+    *(int*)((char*)t1002 + 8) = (int)g_01465488;
+    char* op2 = (char*)t1002 + 32;
+    *(int*)op2 = t1009;
+    *(int*)((char*)t1002 + 36) = t1009;
+    *(float*)((char*)t1002 + 40) = -1.0f;
+    char* op1 = (char*)t1002 + 44;
+    *(int*)op1 = t1009;
+    *(int*)(op1 + 4) = t1009;
+    *(int*)(op1 + 8) = t1009;
+    *(int*)(op1 + 20) = (int)g_01667bae;
+    *(int*)(op1 + 12) = (int)g_01667bac;
+    *(int*)(op1 + 16) = (int)g_01667bac;
+    *(unsigned char*)((char*)t1002 + 72) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1002 + 76) = t1009;
+    *(int*)((char*)t1002 + 80) = t1009;
+    *(int*)((char*)t1002 + 84) = t1009;
+    *(int*)((char*)t1002 + 88) = t1009;
+    *(int*)((char*)t1002 + 100) = t1009;
+    *(int*)((char*)t1002 + 104) = t1009;
+    *(int*)((char*)t1002 + 108) = t1009;
+    *(unsigned char*)((char*)t1002 + 120) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1002 + 124) = t1009;
+    *(int*)((char*)t1002 + 128) = t1009;
+    *(int*)((char*)t1002 + 132) = t1009;
+    *(int*)((char*)t1002 + 136) = t1009;
+    *(int*)((char*)t1002 + 148) = t1009;
+    *(int*)((char*)t1002 + 152) = t1009;
+    *(int*)((char*)t1002 + 156) = t1009;
+    *(int*)((char*)t1002 + 172) = t1009;
+    *(int*)((char*)t1002 + 176) = t1009;
+    *(int*)((char*)t1002 + 180) = t1009;
+    *(int*)((char*)t1002 + 192) = t1009;
+    *(int*)((char*)t1002 + 196) = t1009;
+    *(int*)((char*)t1002 + 200) = t1009;
+    *(int*)((char*)t1002 + 212) = t1009;
+    *(int*)((char*)t1002 + 216) = t1009;
+    *(int*)((char*)t1002 + 220) = t1009;
+    *(unsigned char*)((char*)t1002 + 240) = (unsigned char)((unsigned char)t1009);
+    {
+        char v_l1;
+        t1012 = (int)&v_l1;
+    }
+    {
+        char v_l1;
+        t1013 = (int)&v_l1;
+    }
+    *(int*)((char*)t1002 + 236) = (int)((-1));
+    ((PaintSystemPool*)(t1002 + 244))->InitPool(*(PaintSystemPool::HashTag const*)t1013, *(PaintSystemPool::HashTag const*)t1012);
+    return (cGonzagoListener *)(t1002);
 }
 
 // @ 0x00b87dc0
@@ -4286,6 +4660,32 @@ void Vector20::insert(Element20* pos, const Element20* value)
 }
 }  // namespace SP
 
+struct Direction_00b7e840 { float x, y, z; };
+// Texel coordinates on a cube face, clamped at the face edge.
+struct CubeTexel_00b7e840 { int x, y, face; };
+static __forceinline CubeTexel_00b7e840 DirectionToCubeTexel(const Direction_00b7e840& dir, int size, float half)
+{
+  const float ax = fabsf(dir.x);
+  const float ay = fabsf(dir.y);
+  const float az = fabsf(dir.z);
+  CubeTexel_00b7e840 texel;
+  if (az >= ax && az >= ay) {
+    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+    texel.face = (dir.z >= 0.0f) ? 0 : 1;
+  } else if (ay >= ax) {
+    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+    texel.face = (dir.y >= 0.0f) ? 4 : 5;
+  } else {
+    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+    texel.face = (dir.x >= 0.0f) ? 2 : 3;
+  }
+  if (texel.x == size) texel.x = size - 1;
+  if (texel.y == size) texel.y = size - 1;
+  return texel;
+}
 // @ 0x00b88590
 namespace SP {
 uint32_t cPlanetModel_s00b8_7dc0::GetCellValue(const RwVector3* dir)
@@ -4294,104 +4694,81 @@ uint32_t cPlanetModel_s00b8_7dc0::GetCellValue(const RwVector3* dir)
     mContinentMapDirty = false;
     ComputeContinents();
   }
-
-  float x = dir->x;
-  float y = dir->y;
-  float z = dir->z;
-  float ax = (float)fabs((double)x);
-  float ay = (float)fabs((double)y);
-  float az = (float)fabs((double)z);
-
-  int u;
-  int v;
-  int face;
-  if (az >= ax && az >= ay) {
-    u = (int)((x / z + 1.0f) * 64.0f);
-    v = (int)((y / az + 1.0f) * 64.0f);
-    face = z < 0.0f ? 1 : 0;
-  } else if (ay >= ax) {
-    u = (int)((z / y + 1.0f) * 64.0f);
-    v = (int)((x / ay + 1.0f) * 64.0f);
-    face = y < 0.0f ? 5 : 4;
-  } else {
-    u = (int)((y / x + 1.0f) * 64.0f);
-    v = (int)((z / ax + 1.0f) * 64.0f);
-    face = x < 0.0f ? 3 : 2;
-  }
-
-  if (u == 0x80) u = 0x7f;
-  if (v == 0x80) v = 0x7f;
-  unsigned int index = (unsigned int)(((face << 7) + v) << 7) + (unsigned int)u;
+  const CubeTexel_00b7e840 texel = DirectionToCubeTexel(*(const Direction_00b7e840*)dir, 128, 64.0f);
+  unsigned int index = (unsigned int)((texel.face * 128 + texel.y) * 128 + texel.x);
   const uint16_t* cellWords = (const uint16_t*)mContinentMap;
   return cellWords[index * 2 + 1] & 0x3ff;
 }
 }  // namespace SP
 
+struct GameDataList {                  // returned by cGameNounManager::GetGameDataVector
+    char _p00[4];
+    struct Items {
+        int32_t* mpBegin;
+        int32_t* mpEnd;
+        int32_t* begin() const { return mpBegin; }
+        int32_t* end() const { return mpEnd; }
+    } mItems;                          // +0x04
+};
+inline float DistanceSquaredTo(const float* a, const float* b)
+{
+    const float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    return x * x + y * y + z * z;
+}
+
 // @ 0x00b894a0
 int32_t cCellGrid::CellFromDirection(float* dir)
 {
-    float x = dir[0];
-    float ax = Abs(x);
-    float y = dir[1];
-    float ay = Abs(y);
-    float z = dir[2];
-    float az = Abs(z);
+    const float x = dir[0], ax = Abs(x);
+    const float y = dir[1], ay = Abs(y);
+    const float z = dir[2], az = Abs(z);
 
     int iX, iY, iFace;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            iX = (int)((y / x + 1.0f) * 32.0f);
-            iY = (int)((z / ax + 1.0f) * 32.0f);
-            if (x < kZero)
-                iFace = 3;
-            else
-                iFace = 2;
-        } else {
-            iX = (int)((z / y + 1.0f) * 32.0f);
-            iY = (int)((x / ay + 1.0f) * 32.0f);
-            if (y < kZero)
-                iFace = 5;
-            else
-                iFace = 4;
-        }
+    if (az >= ax && az >= ay) {
+        iX = SseTruncToInt((x / z + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[1] / az + 1.0f) * 32.0f);
+        iFace = dir[2] >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        iX = SseTruncToInt((z / y + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[0] / ay + 1.0f) * 32.0f);
+        iFace = dir[1] >= 0.0f ? 4 : 5;
     } else {
-        iX = (int)((x / z + 1.0f) * 32.0f);
-        iY = (int)((y / az + 1.0f) * 32.0f);
-        if (z < kZero)
-            iFace = 1;
-        else
-            iFace = 0;
+        iX = SseTruncToInt((y / x + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[2] / ax + 1.0f) * 32.0f);
+        iFace = dir[0] >= 0.0f ? 2 : 3;
     }
     if (iX == 0x40) iX = 0x3f;
     if (iY == 0x40) iY = 0x3f;
 
-    int32_t result = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]].mId;
-    if (result == 0) {
+    const CellRec& cell = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]];
+    if (cell.mId == 0) {
+        // An unowned cell belongs to the nearest city.
         void* nounMgr = FUN_00b3d300();
-        GameDataVec* gv = (GameDataVec*)((NounMgrOps*)nounMgr)->GetGameDataVector(
-            (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0,
+        const GameDataList* list = (const GameDataList*)((NounMgrOps*)nounMgr)->GetGameDataVector(
+            (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0,
             (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
-        int32_t* it = gv->mpBegin;
-        if (it != gv->mpEnd) {
+        const GameDataList::Items& cities = list->mItems;
+        int32_t* it = cities.begin();
+        int32_t* const end = cities.end();
+        if (it != end) {
             Vec3 local;
-            float* c = (float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
-            result = *it;
-            float best = (dir[1] - c[1]) * (dir[1] - c[1]) + (dir[2] - c[2]) * (dir[2] - c[2]) +
-                         (dir[0] - c[0]) * (dir[0] - c[0]);
-            while (++it != gv->mpEnd) {
-                c = (float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
-                float d = (dir[1] - c[1]) * (dir[1] - c[1]) + (dir[2] - c[2]) * (dir[2] - c[2]) +
-                          (dir[0] - c[0]) * (dir[0] - c[0]);
+            const float* c = (const float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
+            int32_t nearest = *it;
+            const float dx = dir[0] - c[0], dz = dir[2] - c[2], dy = dir[1] - c[1];
+            float best = dx * dx + dy * dy + dz * dz;
+            while (++it != end) {
+                c = (const float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
+                const float d = DistanceSquaredTo(dir, c);
                 if (best > d) {
-                    result = *it;
+                    nearest = *it;
                     best = d;
                 }
             }
-            return result;
+            return nearest;
         }
-        result = 0;
+        return 0;
     }
-    return result;
+    return cell.mId;
 }
 
 // @ 0x00b89770
@@ -4412,46 +4789,83 @@ void OuterVec::PushDefault()
     value.Free();
 }
 
+struct R_s00b89830 {
+    static void __cdecl FUN_00b7f6d0(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00b89830 {
+    __forceinline void f_s00b89830() {
+        int t1076;
+        t1076 = (int)(*(int*)((char*)this));
+        if (t1076 != (int)0) {
+            if ((int)*(int*)((char*)(t1076) - 4) != (int)0) {
+                R_s00b89830::FUN_00f47380((unsigned int)(t1076));
+            }
+        }
+    }
+};
 // @ 0x00b89830
 void Vec1c::DoInsertValue28(Elem1c* position, const Elem1c& value)
 {
-    Elem1c* pEnd = mpEnd;
-    if (pEnd != mpCapacity) {
-        const Elem1c* pv = &value;
-        if (pv >= position && pv < pEnd)
-            pv = pv + 1;
-        if (pEnd) {
-            pEnd->mA = pEnd[-1].mA;
-            pEnd->mB = pEnd[-1].mB;
-            ((Vec3VecOps*)&pEnd->mVec)->CopyConstruct((void*)&pEnd[-1].mVec);
+    int t1083, t1082, t1051, t1055, t1068, t1069, t1081;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 28);
+            }
         }
-        FUN_00b86390(position, mpEnd - 1, mpEnd);
-        position->mA = pv->mA;
-        position->mB = pv->mB;
-        position->mVec = pv->mVec;
-        mpEnd += 1;
+        if (t1004 != 0) {
+            char* il2c_t0 = (char*)t1004 - 28;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_t0)));
+            char* op1 = il2c_t0 + 4;
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)op1)));
+            ((SpVectorV*)(((int)(t1004 + 8))))->SpVectorV::SpVectorV(*(SpVectorV const*)(((int)(t1004 + (-20)))));
+        }
+        int t1015 = *(int*)((char*)t1003 + 4);
+        CopyVec20BBackward((unsigned int *)position, (unsigned int *)(t1015 + (-28)), (unsigned int *)t1015);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)position + 4) = *(int*)((char*)pa8 + 4);
+        ((Vec20B*)(((int)((int)position + 8))))->operator=(*(Vec20B const*)(pa8 + 8));
+        *(int*)((char*)t1003 + 4) += 28;
         return;
     }
-
-    int count = (int)(mpEnd - mpBegin);
-    uint32_t newCap = (count != 0) ? (uint32_t)(count * 2) : 1;
-    Elem1c* pNewData = newCap
-        ? (Elem1c*)FUN_00f473a0(newCap * 0x1c, "Simulator", 0, 0, ALLOC_FILE, 0xd1)
-        : 0;
-    Elem1c* dst = (Elem1c*)FUN_00b850c0(mpBegin, position, pNewData);
-    FUN_00b7f6d0(mpBegin, position, pNewData);
-    if (dst) {
-        dst->mA = value.mA;
-        dst->mB = value.mB;
-        ((Vec3VecOps*)&dst->mVec)->CopyConstruct((void*)&value.mVec);
+    int t1039 = (t1004 - *(int*)t1003) / 28;
+    if (t1039 != 0) {
+        t1083 = t1039 + t1039;
+    } else {
+        t1083 = 1;
     }
-    Elem1c* pNewEnd = (Elem1c*)FUN_00b850c0(position, mpEnd, dst + 1);
-    FUN_00b7f6d0(position, mpEnd, dst + 1);
-    if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
-        FUN_00f47380(mpBegin);
-    mpEnd = pNewEnd;
-    mpBegin = pNewData;
-    mpCapacity = (Elem1c*)((char*)pNewData + (uint32_t)newCap * 0x1c);
+    if (t1083 != 0) {
+        int t1042 = (t1083 * 8) - t1083;
+        int t1043 = t1042 + t1042;
+        int t1044 = t1043 + t1043;
+        t1082 = (int)operator new[]((unsigned int)t1044, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1082 = 0;
+    }
+    t1051 = *(int*)t1003;
+    t1055 = (int)UninitCopy1C((Elem1C const *)t1051, (Elem1C const *)position, (Elem1C *)t1082);
+    R_s00b89830::FUN_00b7f6d0(t1051, position, t1082);
+    if (t1055 != 0) {
+        *(int*)t1055 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1055 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+        ((SpVectorV*)(((int)(t1055 + 8))))->SpVectorV::SpVectorV(*(SpVectorV const*)((int)&value + 8));
+    }
+    t1069 = t1055 + 28;
+    t1068 = *(int*)((char*)t1003 + 4);
+    t1081 = (int)UninitCopy1C((Elem1C const *)position, (Elem1C const *)t1068, (Elem1C *)t1069);
+    R_s00b89830::FUN_00b7f6d0(position, t1068, t1069);
+    ((il2c_m1_00b89830*)t1003)->f_s00b89830();
+    *(int*)t1003 = t1082;
+    *(int*)((char*)t1003 + 4) = t1081;
+    char* op2 = (char*)t1003 + 8;
+    *(int*)op2 = (int)(((int)(t1082 + (((t1083 * 8) - t1083) * 4))));
 }
 
 // @ 0x00b899b0
@@ -4480,7 +4894,8 @@ void cNatlBoundsBuilder::Build(TileMap* tiles)
     curve.reserve(1000);
     ground.reserve(1000);
     SP::cGameNounManager* nouns = SP_NounManager();
-    nouns->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00acdff0, FUN_00b1e500,
+    nouns->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (*)(void))CreateGameDataVector, Fn_00d3d420,
+        (void (*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00acdff0, FUN_00b1e500,
                              (unsigned int)&DAT_018c43e8);
     mpBounds = new("Simulator/NatlBounds", 0, 0, 0, 0) cNatlBounds_s00b8_9a30();
 
@@ -4932,18 +5347,18 @@ void cPlanetModel_s00b8_d190::FUN_00b8d2f0()
 
 // ---- helpers for 0x00b8d320 (slice s00b8d320) ----
 struct cLayer_s00b8_d320 {
-    void StopAudio();                      // 0x00b80e40
+    __forceinline void StopAudio() { ((::Layer*)this)->StopAudio(); }   // 0x00b80e40
     virtual void v00();
     virtual void Release();                // +0x04
 };
 struct cBase_s00b8_d320 {
-    void Shutdown();                       // 0x00b8c0f0
+    __forceinline void Shutdown() { ((::cPlanetModel*)this)->Shutdown(); }   // 0x00b8c0f0
 };
 struct ByteVec_s00b8_d320 {
     char* mpBegin; char* mpEnd; char* mpCap;
     void* mAllocator[2];                   // +0x0c allocator (8 bytes)
     void resize(unsigned int n);           // 0x00b87c70
-    ByteVec_s00b8_d320* CopyCtor(const ByteVec_s00b8_d320* src); // 0x00b85fb0
+    __forceinline ByteVec_s00b8_d320* CopyCtor(const ByteVec_s00b8_d320* src) { return (ByteVec_s00b8_d320*)((ByteVec*)this)->CopyCtor((const ByteVec*)src); } // 0x00b85fb0
     void swap(ByteVec_s00b8_d320* other);  // 0x00b86980
     ~ByteVec_s00b8_d320() { if (mpBegin && ((int*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin); }
 };
@@ -4951,7 +5366,7 @@ struct Elem18_s00b8_d320 { char b[0x18]; };
 struct Vec18_s00b8_d320 {
     Elem18_s00b8_d320* mpBegin; Elem18_s00b8_d320* mpEnd; Elem18_s00b8_d320* mpCap;
     void* mAllocator[2];                   // +0x0c allocator (8 bytes)
-    void Resize(unsigned int n);           // 0x00b85f30
+    __forceinline void Resize(unsigned int n) { ((Vertex2DVec*)this)->Resize(n); }           // 0x00b85f30
     Vec18_s00b8_d320* CopyCtor(const Vec18_s00b8_d320* src);     // 0x00b84b10
     void swap(Vec18_s00b8_d320* other);    // 0x00b85ea0
     ~Vec18_s00b8_d320() { if (mpBegin && ((int*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin); }
@@ -4992,7 +5407,7 @@ void cPlanetModelSub_s00b8_d320::Shutdown2()
 }
 
 // @ 0x00b7f190
-extern "C" float g_156b614[4];  // identity quaternion (0 0 0 1)
+extern "C" float g_156b614[4] = { 0.0f, 0.0f, 0.0f, 1.0f };  // 0x0156b614 identity quaternion
 Quaternion* cPlanetModel_s00b7_ea80::BuildSurfaceOrientation(Quaternion* out, const Vec3* a)
 {
     if (mpISphere) {
@@ -5028,7 +5443,7 @@ float SP::cPlanetModel::GetMinAltitude() const
 }
 
 // ===================== migrated from match/slices/s00473890/s00473890.cpp =====================
-extern "C" int __cdecl FUN_0042dee0(...);
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);   // 0x0042dee0
 extern "C" int __cdecl FUN_004b6bf0(...);
 #pragma pack(push, 1)
 struct Fr0_00473890 {
@@ -5055,7 +5470,7 @@ void D_00473890::FUN_00473890(int a4)
 {
     Fr0_00473890 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 12)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 12), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 * 12), (unsigned int)4, (unsigned int)0) : 0);
         fb.v_l52 = (int)(int)*(int*)((char*)(int)this + 4);
         fb.v_l48 = (int)(int)*(int*)(char*)(int)this;
         fb.v_l16 = (int)(int)FUN_004b6bf0((unsigned int)fb.v_l48, (unsigned int)fb.v_l52, (unsigned int)fb.v_l12);
@@ -5081,11 +5496,7 @@ void D_00473890::FUN_00473890(int a4)
 }
 
 // ===================== migrated from match/slices/s00b7daf0/s00b7daf0.cpp =====================
-struct RandomLCG_s00b7e560 {
-  uint32_t mnSeed;
-  double __thiscall Uniform();   // 0x009360d0
-};
-extern RandomLCG_s00b7e560 gMathRandom_s00b7e560;   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 
 // Declarations the functions below use (from _at_00b7daf0_b.cpp).
 struct cPlanetModel_s00c1_7de0 : cPlanetModel {
@@ -5102,29 +5513,33 @@ float __thiscall cPlanetModel_s00c1_7de0::GetLookAtRange() {
   return r + r;
 }
 
-// @ 0x00b7e560
-void RandomDirection3(RwVector3* out)
+inline double ClampToUnit(double v) { return (v >= 1.0) ? 1.0 : (v < -1.0) ? -1.0 : v; }
+inline RwVector3 ScaledVector(const RwVector3& v, float scale)
 {
-  float x, y, z;
-  volatile float d;
-  do {
-    x = (float)gMathRandom_s00b7e560.Uniform();
-    x = x + x - 1.0f;
-    if (x < 1.0f) { if (x < -1.0f) x = -1.0f; }
-    y = (float)gMathRandom_s00b7e560.Uniform();
-    y = y + y - 1.0f;
-    if (y < 1.0f) { if (y < -1.0f) y = -1.0f; }
-    z = (float)gMathRandom_s00b7e560.Uniform();
-    z = z + z - 1.0f;
-    if (z < 1.0f) { if (z < -1.0f) z = -1.0f; }
-    d = z * z;
-    d = d + x * x;
-    d = d + y * y;
-  } while (d > 1.0f || d < 0.0001f);
-  volatile float inv = 1.0f / sqrtf(d);
-  out->x = inv * x;
-  out->y = inv * y;
-  out->z = inv * z;
+    RwVector3 scaled;
+    scaled.x = scale * v.x;
+    scaled.y = scale * v.y;
+    scaled.z = scale * v.z;
+    return scaled;
+}
+
+// @ 0x00b7e560
+RwVector3* RandomDirection3(RwVector3* out)
+{
+    // Points of the cube until one falls into the unit sphere, not too close to its centre.
+    RwVector3 point;
+    float lengthSquared;
+    do {
+        point.x = (float)ClampToUnit(2.0 * SP::sMathRandom.RandomDoubleUniform() - 1.0);
+        point.y = (float)ClampToUnit(2.0 * SP::sMathRandom.RandomDoubleUniform() - 1.0);
+        point.z = (float)ClampToUnit(2.0 * SP::sMathRandom.RandomDoubleUniform() - 1.0);
+        lengthSquared = (point.z * point.z + point.x * point.x) + point.y * point.y;
+    } while (lengthSquared > 1.0f || lengthSquared < 0.0001f);
+    const cSPVector3 direction = ScaledVector(point, 1.0f / sqrtf(lengthSquared));
+    out->x = direction.x;
+    out->y = direction.y;
+    out->z = direction.z;
+    return out;
 }
 
 // @ 0x00b7e680
@@ -5137,7 +5552,6 @@ uint16_t __cdecl SP::FloatToHeight16(float v)
 }
 
 struct S15ddc84_s00b7e6c0 { void __thiscall FUN_007a4420(int,int,int,int); };
-extern S15ddc84_s00b7e6c0* g_15ddc84_s00b7e6c0;   // 0x015ddc84
 struct Misc6c0_s00b7e6c0 {
   char pad00[8];
   void* mpObj;   // +8
@@ -5151,7 +5565,7 @@ void __thiscall Misc6c0_s00b7e6c0::FUN_00b7e6c0()
     mpObj = 0;
     (*(void(__thiscall*)(void*))((*(void***)p)[2]))(p);
   }
-  g_15ddc84_s00b7e6c0->FUN_007a4420(0, 3, 4, 0x400);
+  ((S15ddc84_s00b7e6c0*)gStaticBufferDraw)->FUN_007a4420(0, 3, 4, 0x400);
 }
 
 template <class T> inline const T& Min_s00b7e6f0(const T& a, const T& b) { if (b < a) return b; return a; }
@@ -5172,7 +5586,7 @@ struct UF_s00b7e6f0 {
 };
 
 // ===================== moved from match/slices/s00b7daf0/s00b7daf0.cpp =====================
-void __cdecl Memset32(void*, int, unsigned);   // 0x0092cb00
+unsigned int* __cdecl Memset32(unsigned int*, unsigned int, int);   // 0x0092cb00
 struct cPlanetModel_s00b7e1a0 {
   char pad00[0x4c];
   uint32_t* mContinentMap;   // +0x4c
@@ -5182,7 +5596,7 @@ struct cPlanetModel_s00b7e1a0 {
 };
 // @ 0x00b7e1a0
 void __thiscall cPlanetModel_s00b7e1a0::FUN_00b7e1a0() {
-  Memset32(mBits, 0, 0x3000);
+  Memset32((unsigned int*)mBits, 0, 0x3000);
   unsigned* p = mContinentMap;
   for (int i = 0; i < 0x18000; ++i)
     p[i] &= 0xc3ffffff;
@@ -5193,7 +5607,7 @@ struct cTerrainMapSet_s00b7e3e0 {
   float mRadius;      // +0x34
   float mMaxHeight;   // +0x38
   float mWaterHeight; // +0x3c
-  float __thiscall GetHeightAt(float* p);    // 0x00f927c0
+    __forceinline float GetHeightAt(float* p) { return ((const ::SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)p); }   // 0x00f927c0
 };
 struct ISphere_s00b7e3e0 {
   virtual void a(); virtual void b(); virtual void c();
@@ -5208,7 +5622,7 @@ struct cPlanetModel_s00b7e3e0 {
 // @ 0x00b7e3e0
 bool __thiscall cPlanetModel_s00b7e3e0::FUN_00b7e3e0(float* p) {
   if (mpISphere != 0) {
-    float h = mpISphere->GetMap()->GetHeightAt(p);
+    float h = ((const ::SP::cTerrainMapSet*)mpISphere->GetMap())->GetHeightAt(*(const cSPVector3*)p);
     cTerrainMapSet_s00b7e3e0* t2 = mpISphere->GetMap();
     if (h < t2->mWaterHeight * t2->mMaxHeight + t2->mRadius)
       return true;
@@ -5259,32 +5673,6 @@ struct cPlanetModel_s00b7e840 {
   uint32_t* mContinentMap;   // +0x4c
   uint32_t __thiscall GetAverageRadius(float* p);
 };
-struct Direction_00b7e840 { float x, y, z; };
-// Texel coordinates on a cube face, clamped at the face edge.
-struct CubeTexel_00b7e840 { int x, y, face; };
-static __forceinline CubeTexel_00b7e840 DirectionToCubeTexel(const Direction_00b7e840& dir, int size, float half)
-{
-  const float ax = fabsf(dir.x);
-  const float ay = fabsf(dir.y);
-  const float az = fabsf(dir.z);
-  CubeTexel_00b7e840 texel;
-  if (az >= ax && az >= ay) {
-    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
-    texel.face = (dir.z >= 0.0f) ? 0 : 1;
-  } else if (ay >= ax) {
-    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
-    texel.face = (dir.y >= 0.0f) ? 4 : 5;
-  } else {
-    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
-    texel.face = (dir.x >= 0.0f) ? 2 : 3;
-  }
-  if (texel.x == size) texel.x = size - 1;
-  if (texel.y == size) texel.y = size - 1;
-  return texel;
-}
 // @ 0x00b7e840
 uint32_t __thiscall cPlanetModel_s00b7e840::GetAverageRadius(float* p)
 {
@@ -5397,7 +5785,7 @@ Quaternion* cPlanetModel_s00b7_ea80::BuildSurfaceNormalOrientation(Quaternion* o
     return out;
 }
 
-void FUN_00b7e0b0(int p);   // 0x00b7e0b0
+void FUN_00b7e0b0(void* p);   // 0x00b7e0b0
 // @ 0x00b7f390
 void cPlanetModel_s00b7_ea80::FUN_f390(int v)
 {
@@ -5406,7 +5794,7 @@ void cPlanetModel_s00b7_ea80::FUN_f390(int v)
             switch (v) {
             case 0x1654c01: case 0x1654c02: case 0x1654c04:
             case 0x1654c05: case 0x1654c06: case 0x1654c10:
-                FUN_00b7e0b0((int)mpSphere);
+                FUN_00b7e0b0((void*)mpSphere);
             }
         }
         fec = v;
@@ -5417,27 +5805,27 @@ void cPlanetModel_s00b7_ea80::FUN_f390(int v)
 struct Vec3_s00b82470 { float x, y, z; };
 struct hkWorld_s00b82470;
 struct SimMode_s00b82470 { char pad[0x20]; int mMode; };
-SimMode_s00b82470* __cdecl GetSim_s00b82470();       // 0x00b3d310
+static __forceinline SimMode_s00b82470* GetSim_s00b82470() { return (SimMode_s00b82470*)SP::GonzagoPhysics(); }   // 0x00b3d310
 extern SimMode_s00b82470* g_sim_s00b82470;           // 0x0167eae8
-extern Vec3_s00b82470 kFallback_s00b82470;           // 0x016881f0
+extern Vec3_s00b82470 g_InvalidPosition;             // 0x016881f0
 extern hkWorld_s00b82470* gWorld_s00b82470;          // 0x0167ecd0
-extern float kProjRange_s00b82470;                   // 0x0145c12c
-extern float kEps_s00b82470;                         // 0x013ec4b8
+extern const float g_0145c12c;                        // 0x0145c12c 2000.0f
+extern const float g_13ec4b8;                         // 0x013ec4b8
 extern float kPoolStep_s00b82470;                    // 0x013ec478
 extern float kDefaultHeight_s00b82470;               // 0x01465414
-extern float g_013eb960;                        // 0x013eb960
-extern float g_01470f1c;                         // 0x01470f1c
+extern const float kFloatHundredth;              // 0x013eb960
+extern const float g_f1470f1c;                     // 0x01470f1c
 extern float g_01486110;                        // 0x01486110
-extern float kOne_s00b82470;                         // 0x01485720
-extern const float kZero_s00b82470;                  // 0x01485378
-extern float kHalf_s00b82470;                        // 0x01471064
-extern float kHeightScale_s00b82470;                 // 0x0140d4f8
+extern const float gkOne;                             // 0x01485720
+extern const float g_zero;                           // 0x01485378
+extern float g_floatEpsilon;                          // 0x01471064 (0.5)
+namespace TE { extern const float kHeightUnit; }     // 0x0140d4f8
 struct cTerrainMapSet_s00b82470 {
     char  pad0[0x34];
     float mRadius;
     float mMaxHeight;
     float mWaterHeight;
-    float __thiscall GetHeightAt(const Vec3_s00b82470* pos);   // 0x00f927c0
+    __forceinline float GetHeightAt(const Vec3_s00b82470* p) { return ((const ::SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)p); }   // 0x00f927c0
 };
 struct cITerrainSphere_s00b82470 {
     virtual void v0();
@@ -5481,8 +5869,31 @@ struct RayHitResult_s00b82470 {
     void* entity;
 };
 void __cdecl FUN_00b65b10_s00b82470(const RadialRay_s00b82470* ray, hkWorld_s00b82470* world, void* obj, bool useWorld, uint32_t filterInfo, RayHitResult_s00b82470* out);   // 0x00b65b10
-void __cdecl FUN_00b672e0_s00b82470(const ProjRay_s00b82470* ray, void* self, hkWorld_s00b82470* world, RayHitResult_s00b82470* out);   // 0x00b672e0
-bool __cdecl IntersectRaySphere_s00b82470(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance);   // 0x005a9c40
+struct C103;
+void FUN_00b672e0(unsigned int, unsigned int, unsigned int, C103*);   // 0x00b672e0
+static __forceinline void FUN_00b672e0_s00b82470(const ProjRay_s00b82470* ray, void* self, hkWorld_s00b82470* world, RayHitResult_s00b82470* out) { ((void (*)(const ProjRay_s00b82470*, void*, hkWorld_s00b82470*, RayHitResult_s00b82470*))FUN_00b672e0)(ray, self, world, out); }
+// 0x005a9c40: inline in the original's header, so cl knows that the call leaves the caller's vectors alone.
+inline bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance)
+{
+    const Vec3_s00b82470 d = { origin.x - center.x, origin.y - center.y, origin.z - center.z };
+    float a = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
+    float b = direction.x * d.x + direction.y * d.y + direction.z * d.z;
+    float c = d.x * d.x + d.y * d.y + d.z * d.z - radius * radius;
+    float discriminant = b * b - c * a;
+    if (discriminant < 0.0f)
+        return false;
+    double s = sqrt(discriminant);
+    float t0 = (float)(-b - s);
+    if (s - b < 0.0)
+        return false;
+    if (pDistance) {
+        if (t0 <= 0.0f)
+            *pDistance = 0.0f;
+        else
+            *pDistance = t0 / a;
+    }
+    return true;
+}
 struct cPlanetModel_s00b82470 {
     char pad00[0x20];
     void* mpSphere;
@@ -5495,7 +5906,7 @@ struct cPlanetModel_s00b82470 {
     Vec3_s00b82470* DirectionToSurfacePosition(Vec3_s00b82470* out, const Vec3_s00b82470* dir);
     Vec3_s00b82470* ToSurface(Vec3_s00b82470* out, const Vec3_s00b82470* in);
     Vec3_s00b82470* ToSurface2(Vec3_s00b82470* out, const Vec3_s00b82470* in);
-    float GetRadiusAt(const Vec3_s00b82470* pos);
+    __forceinline float GetRadiusAt(const Vec3_s00b82470* pos) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned)pos); }   // 0x00b7ef70
     float GetRadiusX2();
     void FUN_00b7f060(Vec3_s00b82470* out, const Vec3_s00b82470* pos, float* dist);
     Vec3_s00b82470* ProjectRay(Vec3_s00b82470* out, const Vec3_s00b82470* from, const Vec3_s00b82470* dir, float maxT);
@@ -5511,41 +5922,107 @@ struct cPlanetModel_s00b82470 {
 
 template <class T> static inline const T& MinRef_s00b82470(const T& a, const T& b) { return (b < a) ? b : a; }
 
+// A ray from the planet's centre; retail aligns it to 16 bytes, too.
+__declspec(align(16)) struct SurfaceRay {
+    struct { float x, y, z, w; } mPos;
+    float mLength;
+    float mMaxT;
+    SurfaceRay() : mLength(0.0f), mMaxT(0.0f) { mPos.w = 0.0f; }
+};
+
+// A ray and its length; retail aligns it to 16 bytes.
+struct RayVector_s00b82470 { float x, y, z, w; };
+__declspec(align(16)) struct SegmentRay_s00b82470 {
+    RayVector_s00b82470 mPos;
+    RayVector_s00b82470 mDir;
+    float mLength;
+    uint32_t mMaxT;                 // the bits of a float: retail copies it as an integer
+    SegmentRay_s00b82470(const Vec3_s00b82470& pos, const Vec3_s00b82470& dir, float length)
+    {
+        mPos.x = pos.x; mPos.y = pos.y; mPos.z = pos.z; mPos.w = 0.0f;
+        mDir.x = dir.x; mDir.y = dir.y; mDir.z = dir.z; mDir.w = 0.0f;
+        mLength = length;
+    }
+};
+
+struct tPoint_00b82110 {
+    float x, y, z;
+    tPoint_00b82110() {}
+    tPoint_00b82110(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    tPoint_00b82110(const tPoint_00b82110& p) : x(p.x), y(p.y), z(p.z) {}
+    tPoint_00b82110& operator=(const tPoint_00b82110& p) { x = p.x; y = p.y; z = p.z; return *this; }
+    tPoint_00b82110 operator+(const tPoint_00b82110& p) const { return tPoint_00b82110(x + p.x, y + p.y, z + p.z); }
+    tPoint_00b82110 operator-(const tPoint_00b82110& p) const { return tPoint_00b82110(x - p.x, y - p.y, z - p.z); }
+    tPoint_00b82110 operator*(float s) const { return tPoint_00b82110(x * s, y * s, z * s); }
+    bool operator==(const tPoint_00b82110& p) const { return x == p.x && y == p.y && z == p.z; }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct tTerrainScale_00b82110 { char mPad00[0x34]; float mBase, mScale, mHeight; };
+struct tTerrain_00b82110 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual tTerrainScale_00b82110* GetScale();       // +0x0c
+};
+
+// @ 0x00b82110
+// Where a ray meets the planet: the ground, or its water sphere when that is nearer or there is no ground to hit.
+Vec3* cPlanetModel_s00b8_15a0::FUN_00b82110(Vec3* out, const Vec3* pFrom, const Vec3* pDirection)
+{
+    const tPoint_00b82110& from = *(const tPoint_00b82110*)pFrom;
+    const tPoint_00b82110& direction = *(const tPoint_00b82110*)pDirection;
+    tPoint_00b82110 hit;
+    FUN_00b82060((Vec3*)&hit, (int)pFrom, (int)pDirection);
+    float radius;
+    if (mpISphere) {
+        const tTerrainScale_00b82110* const scale = ((tTerrain_00b82110*)mpISphere)->GetScale();
+        radius = scale->mHeight * scale->mScale + scale->mBase;
+    } else {
+        radius = 0.0f;
+    }
+    if (from.LengthSquared() >= radius * radius) {
+        float distance;
+        if (IntersectRaySphere((const Vec3_s00b82470&)from, (const Vec3_s00b82470&)direction, g_InvalidPosition, radius, &distance)) {
+            const tPoint_00b82110 water = from + direction * distance;
+            if (hit == (const tPoint_00b82110&)g_InvalidPosition || (water - from).LengthSquared() < (hit - from).LengthSquared()) {
+                *(tPoint_00b82110*)out = water;
+                return out;
+            }
+        }
+    }
+    *(tPoint_00b82110*)out = hit;
+    return out;
+}
+
 // @ 0x00b82470
 Vec3_s00b82470* cPlanetModel_s00b82470::ProjectRay(Vec3_s00b82470* out, const Vec3_s00b82470* from, const Vec3_s00b82470* dir, float maxT)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        RayCast(out, from, dir);
+    if (GetSim_s00b82470()->mMode == 0) {
+        Vec3_s00b82470 p;
+        RayCast(&p, from, dir);
+        if (p.x != g_InvalidPosition.x || p.y != g_InvalidPosition.y || p.z != g_InvalidPosition.z) {
+            Vec3_s00b82470 d;
+            d.x = from->x - p.x;
+            d.y = from->y - p.y;
+            d.z = from->z - p.z;
+            const float dist = sqrtf(d.y * d.y + (d.x * d.x + d.z * d.z));
+
+            const Vec3_s00b82470 direction = { dir->x, dir->y, dir->z };
+            SegmentRay_s00b82470 ray(*from, direction, dist);
+            ray.mMaxT = *(const uint32_t*)&maxT;
+
+            RayHitResult_s00b82470 hit;
+            hit.normalOut = 0;
+            hit.distOut = 0;
+            hit.userData = 0;
+            hit.entity = 0;
+            FUN_00b672e0_s00b82470((ProjRay_s00b82470*)&ray, this, gWorld_s00b82470, &hit);
+            p = hit.pos;
+        }
+        out->x = p.x;
+        out->y = p.y;
+        out->z = p.z;
         return out;
     }
-    Vec3_s00b82470 p;
-    RayCast(&p, from, dir);
-    if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
-        Vec3_s00b82470 d;
-        d.x = from->x - p.x;
-        d.y = from->y - p.y;
-        d.z = from->z - p.z;
-        float dist = (float)sqrt((double)(d.z * d.z + d.x * d.x + d.y * d.y));
-
-        ProjRay_s00b82470 ray;
-        ray.pos.x = from->x;
-        ray.pos.y = from->y;
-        ray.pos.z = from->z;
-        ray.pad0 = 0.0f;
-        ray.dir.x = dir->x;
-        ray.dir.y = dir->y;
-        ray.dir.z = dir->z;
-        ray.pad1 = 0.0f;
-        ray.h0 = dist;
-        *(float*)&ray.tail = maxT;
-
-        RayHitResult_s00b82470 hit;
-        FUN_00b672e0_s00b82470(&ray, this, gWorld_s00b82470, &hit);
-        p = hit.pos;
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
+    RayCast(out, from, dir);
     return out;
 }
 
@@ -5578,17 +6055,17 @@ float cPlanetModel_s00b82470::SampleTerrainHeight(const Vec3_s00b82470* dir)
         float u, v;
         int face;
         if (az >= ax && az >= ay) {
-            u = (x / z + kOne_s00b82470) * kHalf_s00b82470;
-            v = (y / az + kOne_s00b82470) * kHalf_s00b82470;
-            face = (z >= kZero_s00b82470) ? 0 : 1;
+            u = (x / z + gkOne) * g_floatEpsilon;
+            v = (y / az + gkOne) * g_floatEpsilon;
+            face = (z >= g_zero) ? 0 : 1;
         } else if (ay >= ax) {
-            u = (z / y + kOne_s00b82470) * kHalf_s00b82470;
-            v = (x / ay + kOne_s00b82470) * kHalf_s00b82470;
-            face = (y >= kZero_s00b82470) ? 4 : 5;
+            u = (z / y + gkOne) * g_floatEpsilon;
+            v = (x / ay + gkOne) * g_floatEpsilon;
+            face = (y >= g_zero) ? 4 : 5;
         } else {
-            u = (y / x + kOne_s00b82470) * kHalf_s00b82470;
-            v = (z / ax + kOne_s00b82470) * kHalf_s00b82470;
-            face = (x >= kZero_s00b82470) ? 2 : 3;
+            u = (y / x + gkOne) * g_floatEpsilon;
+            v = (z / ax + gkOne) * g_floatEpsilon;
+            face = (x >= g_zero) ? 2 : 3;
         }
 
         int lastU = dim - 1;
@@ -5599,171 +6076,187 @@ float cPlanetModel_s00b82470::SampleTerrainHeight(const Vec3_s00b82470* dir)
         int cv = MinRef_s00b82470(fv, lastV);
 
         int raw = (int)data[(face * dim + cv) * dim + cu];
-        float h = (float)(raw - 0x8000) * kHeightScale_s00b82470;
+        float h = (float)(raw - 0x8000) * TE::kHeightUnit;
         return h * m->mMaxHeight + m->mRadius;
     }
     return kDefaultHeight_s00b82470;
 }
 
+static __forceinline float WaterRadius(const cTerrainMapSet_s00b82470* map) { return map->mWaterHeight * map->mMaxHeight + map->mRadius; }
+static __forceinline bool IsNoHit(const Vec3_s00b82470& p) { return p.x == g_InvalidPosition.x && p.y == g_InvalidPosition.y && p.z == g_InvalidPosition.z; }
+static __forceinline float DistanceSquared(const Vec3_s00b82470& a, const Vec3_s00b82470& b)
+{
+    const Vec3_s00b82470 d = { a.x - b.x, a.y - b.y, a.z - b.z };
+    return d.z * d.z + d.y * d.y + d.x * d.x;
+}
+
+// Casts a ray at the planet's surface and at objects, and takes the water's surface when that is nearer.
 // @ 0x00b82620
 Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Vec3_s00b82470* from, const Vec3_s00b82470* dir, SnapOpt_s00b82470* opt)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        Project(out, from, dir);
+    if (((SimMode_s00b82470*)SP::GonzagoPhysics())->mMode == 0) {
+        Vec3_s00b82470 p;
+        RayCast(&p, from, dir);
+        float length = g_0145c12c;
+        if (!IsNoHit(p))
+            length = sqrtf(DistanceSquared(*from, p));
+        const Vec3_s00b82470 direction = { dir->x, dir->y, dir->z };
+        const Vec3_s00b82470 origin = { from->x, from->y, from->z };
+        SegmentRay_s00b82470 ray(origin, direction, length);
+        ray.mMaxT = (uint32_t)opt;
+        RayHitResult_s00b82470 hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b672e0_s00b82470((ProjRay_s00b82470*)&ray, this, (hkWorld_s00b82470*)DAT_0167ecd0, &hit);
+        if (hit.status != 0)
+            p = hit.pos;
+
+        // The water's radius, then the distance to the water. Retail's registers need the write through a pointer.
+        float water;
+        float* const pWater = &water;
+        *pWater = mpISphere != 0 ? WaterRadius(mpISphere->GetMapSet()) : 0.0f;
+        if (from->x * from->x + (from->y * from->y + from->z * from->z) >= water * water &&
+            IntersectRaySphere(*from, *dir, g_InvalidPosition, water, &water)) {
+            const Vec3_s00b82470 step = { dir->x * water, dir->y * water, dir->z * water };
+            const Vec3_s00b82470 q = { from->x + step.x, from->y + step.y, from->z + step.z };
+            if (IsNoHit(p) || DistanceSquared(q, *from) < DistanceSquared(p, *from)) {
+                out->x = q.x;
+                out->y = q.y;
+                out->z = q.z;
+                return out;
+            }
+        }
+        out->x = p.x;
+        out->y = p.y;
+        out->z = p.z;
         return out;
     }
-    Vec3_s00b82470 p;
-    RayCast(&p, from, dir);
-    float span = kProjRange_s00b82470;
-    float waterProbe = 0.0f;
-    if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
-        span = (float)sqrt((double)((from->z - p.z) * (from->z - p.z) +
-                                    (from->y - p.y) * (from->y - p.y)) +
-                           (from->x - p.x) * (from->x - p.x));
-        waterProbe = span;
-    }
-    ProjRay_s00b82470 ray;
-    ray.pos.x = from->x;
-    ray.pos.y = from->y;
-    ray.pos.z = from->z;
-    ray.pad0 = 0.0f;
-    ray.dir.x = dir->x;
-    ray.dir.y = dir->y;
-    ray.dir.z = dir->z;
-    ray.pad1 = 0.0f;
-    ray.h0 = span;
-    ray.tail = (uint32_t)opt;
-    RayHitResult_s00b82470 hit;
-    FUN_00b672e0_s00b82470(&ray, this, (hkWorld_s00b82470*)gWorld_s00b82470, &hit);
-    if (hit.status != 0)
-        p = hit.pos;
-    if (mpISphere == 0) {
-        waterProbe = 0.0f;
-    } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
-        waterProbe = m->mWaterHeight * m->mMaxHeight + m->mRadius;
-    }
-    float fx = from->x;
-    if (waterProbe * waterProbe <= (from->y * from->y + from->z * from->z) + fx * fx &&
-        IntersectRaySphere_s00b82470(*from, *dir, kFallback_s00b82470, waterProbe, &waterProbe)) {
-        float ny = from->y + dir->y * waterProbe;
-        float nz = from->z + dir->z * waterProbe;
-        float nx = fx + dir->x * waterProbe;
-        if ((p.x == kFallback_s00b82470.x && p.y == kFallback_s00b82470.y && p.z == kFallback_s00b82470.z) ||
-            (((nz - from->z) * (nz - from->z) + (ny - from->y) * (ny - from->y)) +
-             (nx - from->x) * (nx - from->x) <
-             ((kFallback_s00b82470.z - from->z) * (kFallback_s00b82470.z - from->z) +
-              (kFallback_s00b82470.y - from->y) * (kFallback_s00b82470.y - from->y)) +
-                 (kFallback_s00b82470.x - from->x) * (kFallback_s00b82470.x - from->x))) {
-            out->x = nx;
-            out->y = ny;
-            out->z = nz;
-            return out;
-        }
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
+    Project(out, from, dir);
     return out;
 }
 
+extern "C" const float kRotateStepAngle;    // 0x013ec478
+// Sets the start of a ray from the planet's centre. The position comes by value: retail copies it first.
+static inline void SetRayPosition(SurfaceRay& ray, cSPVector3 position)
+{
+    ray.mPos.x = position.x;
+    ray.mPos.y = position.y;
+    ray.mPos.z = position.z;
+    ray.mPos.w = 0.0f;
+}
+static inline void SetSurfaceRay(SurfaceRay& ray, cSPVector3 position, float length, float maxT)
+{
+    SetRayPosition(ray, position);
+    ray.mLength = length;
+    ray.mMaxT = maxT;
+}
+static inline float PositionLengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+
+// Snaps a position to the terrain, or to an object above it that a ray from the planet's centre hits.
 // @ 0x00b82970
 Vec3_s00b82470* cPlanetModel_s00b82470::SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        DirectionToSurfacePosition(out, in);
-        return out;
-    }
-    Vec3_s00b82470 local;
-    DirectionToSurfacePosition(&local, in);
-    float len2 = local.x * local.x + (local.z * local.z + local.y * local.y);
-    float len = (float)sqrt((double)len2);
-    Vec3_s00b82470 p;
-    float h0, h1;
-    if (flag == 0) {
-        p = local;
-        h0 = GetRadiusX2() - len;
-        h1 = 0.0f;
-    } else {
-        p = *in;
-        h0 = kPoolStep_s00b82470;
-        h1 = len - (float)sqrt((double)(p.x * p.x + (in->y * in->y + in->z * in->z)));
-    }
-    RadialRay_s00b82470 ray;
-    ray.pos = p;
-    ray.pad0 = 0.0f;
-    ray.h0 = h0;
-    ray.h1 = h1;
-    RayHitResult_s00b82470 hit;
-    FUN_00b65b10_s00b82470(&ray, (hkWorld_s00b82470*)gWorld_s00b82470, 0, true, 6, &hit);
-    if (hit.status != 0) {
-        if (len2 < (hit.pos.y * hit.pos.y + hit.pos.z * hit.pos.z) + hit.pos.x * hit.pos.x) {
-            out->x = hit.pos.x;
-            out->y = hit.pos.y;
-            out->z = hit.pos.z;
+    const cSPVector3& position = *(const cSPVector3*)in;
+    if (((SimMode_s00b82470*)SP::GonzagoPhysics())->mMode == 0) {
+        cSPVector3 surface;
+        ((const SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition(&surface, &position);
+        const float surfaceSquared = surface.x * surface.x + (surface.z * surface.z + surface.y * surface.y);
+        const float surfaceRadius = sqrtf(surfaceSquared);
+
+        SurfaceRay ray;
+        if (flag != 0) {
+            SetSurfaceRay(ray, position, kRotateStepAngle, surfaceRadius - sqrtf(PositionLengthSquared(position)));
+        } else {
+            SetRayPosition(ray, surface);
+            ray.mLength = ((cPlanetModel_s00c1_7de0*)this)->GetLookAtRange() - surfaceRadius;
+            ray.mMaxT = 0.0f;
+        }
+
+        RayHitResult hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10((const RadialRay*)&ray, DAT_0167ecd0, 0, true, 6, &hit);
+        const cSPVector3& hitPosition = (const cSPVector3&)hit.pos;
+        if (hit.status != 0 && surfaceSquared < PositionLengthSquared(hitPosition)) {
+            out->x = hitPosition.x;
+            out->y = hitPosition.y;
+            out->z = hitPosition.z;
             return out;
         }
+        out->x = surface.x;
+        out->y = surface.y;
+        out->z = surface.z;
+        return out;
     }
-    out->x = local.x;
-    out->y = local.y;
-    out->z = local.z;
+    ((const SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition((cSPVector3*)out, &position);
     return out;
 }
 
+static inline const float& HigherOf(const float& a, const float& b) { return a > b ? a : b; }
+static inline cSPVector3 ScaledToRadius(const cSPVector3& v, float lengthSquared, float radius)
+{
+    const float inverse = 1.0f / sqrtf(lengthSquared + 1.0e-8f);
+    const cSPVector3 unit(v.x * inverse, v.y * inverse, v.z * inverse);
+    return cSPVector3(unit.x * radius, unit.y * radius, unit.z * radius);
+}
+
+// Snaps a position to the highest of the terrain, an object that a ray from the planet's centre hits, and the water.
 // @ 0x00b82b40
 Vec3_s00b82470* cPlanetModel_s00b82470::SnapA(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        ToSurface(out, in);
+    const cSPVector3& position = *(const cSPVector3*)in;
+    const SP::cPlanetModel* const model = (const SP::cPlanetModel*)this;
+    if (((SimMode_s00b82470*)SP::GonzagoPhysics())->mMode == 0) {
+        cSPVector3 surface;
+        ((const SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition(&surface, &position);
+        // The length is worked out twice; cl merges the two sums but keeps both variables.
+        const float surfaceSquared = PositionLengthSquared(surface);
+        const float surfaceRadius = sqrtf(surfaceSquared);
+        const float lengthSquared = PositionLengthSquared(surface);
+
+        SurfaceRay ray;
+        if (flag != 0) {
+            SetSurfaceRay(ray, position, kRotateStepAngle, surfaceRadius - sqrtf(PositionLengthSquared(position)));
+        } else {
+            SetRayPosition(ray, surface);
+            ray.mLength = ((cPlanetModel_s00c1_7de0*)this)->GetLookAtRange() - surfaceRadius;
+            ray.mMaxT = 0.0f;
+        }
+
+        RayHitResult hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10((const RadialRay*)&ray, DAT_0167ecd0, 0, true, 6, &hit);
+
+        float topSquared;
+        if (hit.status != 0)
+            topSquared = HigherOf(PositionLengthSquared((const cSPVector3&)hit.pos), surfaceSquared);
+        else
+            topSquared = surfaceSquared;
+
+        const float water = model->GetWaterHeight();
+        if (water * water >= topSquared) {
+            const cSPVector3 snapped = ScaledToRadius(surface, lengthSquared, model->GetWaterHeight());
+            out->x = snapped.x;
+            out->y = snapped.y;
+            out->z = snapped.z;
+            return out;
+        }
+        const cSPVector3 snapped = ScaledToRadius(surface, lengthSquared, sqrtf(topSquared));
+        out->x = snapped.x;
+        out->y = snapped.y;
+        out->z = snapped.z;
         return out;
     }
-    Vec3_s00b82470 local;
-    DirectionToSurfacePosition(&local, in);
-    float len2 = (local.z * local.z + local.y * local.y) + local.x * local.x;
-    float len = (float)sqrt((double)len2);
-    float origLen2 = len2;
-    Vec3_s00b82470 p;
-    float h0, h1;
-    if (flag == 0) {
-        p = local;
-        h0 = GetRadiusX2() - len;
-        h1 = 0.0f;
-    } else {
-        p = *in;
-        h0 = kPoolStep_s00b82470;
-        h1 = len - (float)sqrt((double)(p.x * p.x + (in->y * in->y + in->z * in->z)));
-    }
-    RadialRay_s00b82470 ray;
-    ray.pos = p;
-    ray.pad0 = 0.0f;
-    ray.h0 = h0;
-    ray.h1 = h1;
-    RayHitResult_s00b82470 hit;
-    FUN_00b65b10_s00b82470(&ray, (hkWorld_s00b82470*)gWorld_s00b82470, 0, true, 6, &hit);
-    if (hit.status != 0) {
-        float hlen2 = (hit.pos.y * hit.pos.y + hit.pos.z * hit.pos.z) + hit.pos.x * hit.pos.x;
-        if (hlen2 > len2)
-            len2 = hlen2;
-    }
-    float water;
-    if (mpISphere == 0) {
-        water = 0.0f;
-    } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
-        water = m->mWaterHeight * m->mMaxHeight + m->mRadius;
-    }
-    if (water * water < len2) {
-        len2 = (float)sqrt((double)len2);
-    } else if (mpISphere == 0) {
-        len2 = 0.0f;
-    } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
-        len2 = m->mWaterHeight * m->mMaxHeight + m->mRadius;
-    }
-    float inv = 1.0f / (float)sqrt((double)(origLen2 + kEps_s00b82470));
-    out->x = (inv * local.x) * len2;
-    out->y = (inv * local.y) * len2;
-    out->z = (inv * local.z) * len2;
+    // DirectionToSurfaceOrWaterPosition returns its vector through a hidden first argument: pass `out` as that argument.
+    typedef void (SP::cPlanetModel::*IntoBuffer)(Vec3_s00b82470* out, const Vec3_s00b82470* direction);
+    (((SP::cPlanetModel*)this)->*reinterpret_cast<IntoBuffer>(&SP::cPlanetModel::DirectionToSurfaceOrWaterPosition))(out, in);
     return out;
 }
 
@@ -5788,42 +6281,34 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectToSurface(Vec3_s00b82470* out, co
     return out;
 }
 
+inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3 NormalizedVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+inline cSPVector3 NormalizedVectorSafe(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kVectorEpsilon);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+inline cSPVector3 ScaleVector(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline RwVector3 AddVectors(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+
 // @ 0x00b82e80
 float cPlanetModel_s00b82470::SurfaceDistance(const Vec3_s00b82470* p, const Vec3_s00b82470* dir)
 {
-    float ux = dir->x;
-    float uy = dir->y;
-    float uz = dir->z;
-    double sxy = (double)ux * ux + (double)uy * uy;
-    double dn = sxy + (double)uz * uz;
-    float inv = (float)(1.0 / sqrt(dn));
-    Vec3_s00b82470 q;
-    __m128 invv = _mm_set_ss(inv);
-    __m128 qq = _mm_mul_ss(_mm_load_ss(&ux), invv);
-    qq = _mm_add_ss(_mm_load_ss(&p->x), qq);
-    _mm_store_ss(&q.x, qq);
-    qq = _mm_mul_ss(_mm_load_ss(&uy), invv);
-    qq = _mm_add_ss(_mm_load_ss(&p->y), qq);
-    _mm_store_ss(&q.y, qq);
-    qq = _mm_mul_ss(_mm_load_ss(&uz), invv);
-    qq = _mm_add_ss(_mm_load_ss(&p->z), qq);
-    _mm_store_ss(&q.z, qq);
-    float r = GetRadiusAt(&q);
-    double dq = (double)q.x * q.x + ((double)q.y * q.y + (double)q.z * q.z) + (double)kEps_s00b82470;
-    __m128 inv2v = _mm_set_ss((float)(1.0 / sqrt(dq)));
-    __m128 rv = _mm_set_ss(r);
-    __m128 t;
-    float rx, ry, rz;
-    t = _mm_mul_ss(_mm_load_ss(&q.z), inv2v);
-    _mm_store_ss(&rx, _mm_mul_ss(t, rv));
-    t = _mm_mul_ss(_mm_load_ss(&q.y), inv2v);
-    _mm_store_ss(&ry, _mm_mul_ss(t, rv));
-    t = _mm_mul_ss(_mm_load_ss(&q.x), inv2v);
-    _mm_store_ss(&rz, _mm_mul_ss(t, rv));
-    double dzy = (double)rx * rx + (double)ry * ry;
-    double dr = dzy + (double)rz * rz;
-    double dp = (double)p->x * p->x + ((double)p->y * p->y + (double)p->z * p->z);
-    return (float)(sqrt(dr) - sqrt(dp));
+    const cSPVector3& from = *(const cSPVector3*)p;
+    const cSPVector3 target = AddVectors(from, NormalizedVector(*(const cSPVector3*)dir));
+    const float radius = ((SP::cPlanetModel*)this)->GetRadiusAt(target);
+    return VectorLength(ScaleVector(NormalizedVectorSafe(target), radius)) - VectorLength(from);
 }
 
 // @ 0x00b82fc0
@@ -5836,9 +6321,9 @@ int cPlanetModel_s00b82470::ClassifyPoint(const Vec3_s00b82470* dir)
         float h = m->GetHeightAt(dir);
         f = m->mWaterHeight * m->mMaxHeight + m->mRadius - h;
     }
-    if (f > 0.0f && f > g_013eb960) {
+    if (f > 0.0f && f > kFloatHundredth) {
         result = 2;
-        if (f < g_01470f1c) {
+        if (f < g_f1470f1c) {
             float dist = 0.0f;
             Vec3_s00b82470 tmp;
             FUN_00b7f060(&tmp, dir, &dist);
@@ -5856,19 +6341,6 @@ int cPlanetModel_s00b82470::ClassifyPoint(const Vec3_s00b82470* dir)
 }
 
 // ===================== migrated from match/slices/s00b832d0/s00b832d0.cpp =====================
-struct HashNode_s00b83b70 {
-    int a, b, c;
-    float x, y, z;
-    int d, e;
-    void* next;      // +0x20
-};
-struct HashTableB_s00b83b70 {
-    char pad0[0x1c];
-    void* freeList;  // +0x1c
-    char pad1[0x2c - 0x20];
-    int nodeSize;    // +0x2c
-    void Insert(const HashNode_s00b83b70* src);
-};
 
 // Declarations the functions below use (from s00b832d0.cpp).
 namespace port_00b83af0 {
@@ -5930,6 +6402,71 @@ Iterator HashTable::find(const Key& key)
     Node* const pNode = DoFindNode(mpBucketArray[n], key);
     return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray + mnBucketCount);
 }
+}
+
+// DoInsertValue and find return structs; these call them with the result buffer passed explicitly
+struct Thunks_s00b85ca0 {
+    typedef void (Thunks_s00b85ca0::*Find)(int*, int);
+    typedef void (Thunks_s00b85ca0::*Insert)(int*, int, int);
+};
+// @ 0x00b85ca0
+void *TileMapIndex::IndexLookup(void *pKey)
+{
+    int t1002;
+    int t1003;
+    int v_l52[5];
+    int t1005;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    float t1015;
+    int v_l32[8];
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    float t1020;
+    int t1021;
+    float t1022;
+    int t1023;
+    int t1028;
+    t1002 = (int)pKey;
+    t1003 = (int)((int)&v_l52);
+    t1005 = (int)this;
+    (((Thunks_s00b85ca0*)this)->*reinterpret_cast<Thunks_s00b85ca0::Find>(&port_00b83af0::HashTable::find))((int*)t1003, t1002);
+    t1009 = (int)(*(int*)((char*)(t1005) + 8));
+    t1010 = (int)(*(int*)((char*)(t1005) + 4));
+    t1011 = (int)((*(int*)&v_l52[0]));
+    if (t1011 == (int)*(int*)((char*)(t1010) + (t1009)*4)) {
+        t1012 = (int)(*(int*)((char*)(t1002)));
+        t1013 = (int)(*(int*)((char*)(t1002) + 8));
+        t1014 = (int)(*(int*)((char*)(t1002) + 4));
+        t1015 = (float)((*(float*)&v_l52));
+        (*(int*)&v_l32[0]) = (int)(t1012);
+        t1016 = (int)((*(int*)&v_l52[3]));
+        (*(int*)&v_l32[1]) = (int)(t1014);
+        t1017 = (int)((*(int*)&v_l52[4]));
+        (*(int*)&v_l32[2]) = (int)(t1013);
+        *(unsigned char*)&(pKey) = (unsigned char)((int)0);
+        t1018 = (int)pKey;
+        (*(int*)&v_l32[6]) = (int)(t1016);
+        (*(int*)&v_l32[7]) = (int)(t1017);
+        t1019 = (int)((int)&v_l32);
+        (*(float*)&v_l32[3]) = (float)(t1015);
+        t1020 = (float)((*(float*)&v_l52[1]));
+        t1021 = (int)((int)&v_l52);
+        (*(float*)&v_l32[4]) = (float)(t1020);
+        t1022 = (float)((*(float*)&v_l52[2]));
+        t1023 = (int)(t1005);
+        (*(float*)&v_l32[5]) = (float)(t1022);
+        (((Thunks_s00b85ca0*)t1023)->*reinterpret_cast<Thunks_s00b85ca0::Insert>(&HashTable_s00b848f0::DoInsertValue))((int*)t1021, t1019, t1018);
+        t1011 = (int)((*(int*)&v_l52[0]));
+    }
+    t1028 = (int)(t1011 + (int)12);
+    return (void*)t1028;
 }
 
 // @ 0x00b83b70
@@ -6012,7 +6549,7 @@ void cPlanetModel_s00b8_32d0::FUN_00b83c40(const float* dir, float radius, uint 
             local_d8b[1] = local_d4;
             local_d8b[2] = (int)local_d0;
             StampSpan spans[29];
-            int local_dc = FUN_00685450(0x80, local_d8b, iVar7, spans);
+            int local_dc = ((int (*)(int, int *, int, void *))FUN_00685450)(0x80, local_d8b, iVar7, spans);
             unsigned* local_94 = *(unsigned**)((char*)this + 0x4c);
             flags = flags & 0x3c000000;
             unsigned char* local_90 = *(unsigned char**)((char*)this + 0x7c);
@@ -6118,25 +6655,24 @@ struct Vec18Vec {
     Elem18* mpCapacity;
     void insert(Elem18* position, unsigned int n, const Elem18& value);
 };
+__forceinline void Vertex2DVec::FUN_00b84e90(Vertex2D* pos, u32 n, const Vertex2D* value) { ((Vec18Vec*)this)->insert((Elem18*)pos, n, *(const Elem18*)value); }
 struct E18It { Elem18* mpCurrent; E18It() : mpCurrent(0) {} };
 struct E18NotTrivial {};
-E18It   E18UninitCopyImpl(const Elem18* first, const Elem18* last, Elem18* dest, E18NotTrivial);  // 0x00b7f5c0
-Elem18* E18UninitCopyPtrImpl(Elem18* first, Elem18* last, Elem18* dest);                          // 0x00b7f630
-void    E18UninitFillNImpl(Elem18* dest, unsigned int n, const Elem18* value, E18NotTrivial);     // 0x00b7f860
-Elem18* E18CopyBackward(Elem18* first, Elem18* last, Elem18* dest);                               // 0x00cc8b50
-void    E18Fill(Elem18* first, Elem18* last, const Elem18* value);                                // 0x007144b0
+static __forceinline Elem18* E18CopyBackward(Elem18* first, Elem18* last, Elem18* dest) { return (Elem18*)CopyBackwardVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)dest); }   // 0x00cc8b50
+void    Copy24(unsigned int* first, unsigned int* last, const unsigned int* value);                // 0x007144b0
+static __forceinline void E18Fill(Elem18* first, Elem18* last, const Elem18* value) { Copy24((unsigned int*)first, (unsigned int*)last, (const unsigned int*)value); }
 static __forceinline Elem18* E18UninitCopy(Elem18* first, Elem18* last, Elem18* dest)
 {
     E18NotTrivial tag;
-    const E18It i(E18UninitCopyImpl(first, last, dest, tag));
+    const E18It i(((E18It (*)(const Elem18*, const Elem18*, Elem18*, E18NotTrivial))FUN_00b7f5c0)(first, last, dest, tag));
     return i.mpCurrent;
 }
 static __forceinline void E18UninitFillN(Elem18* dest, unsigned int n, const Elem18* value)
 {
     E18NotTrivial tag;
-    E18UninitFillNImpl(dest, n, value, tag);
+    ((void (*)(Elem18*, unsigned int, const Elem18*, E18NotTrivial))FUN_00b7f860)(dest, n, value, tag);
 }
-static __forceinline Elem18* E18UninitCopyPtr(Elem18* first, Elem18* last, Elem18* dest) { return E18UninitCopyPtrImpl(first, last, dest); }
+static __forceinline Elem18* E18UninitCopyPtr(Elem18* first, Elem18* last, Elem18* dest) { return ((Elem18* (*)(Elem18*, Elem18*, Elem18*))FUN_00b7f630)(first, last, dest); }
 
 // ===================== migrated from match/slices/s00b85220/s00b85220.cpp =====================
 extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
@@ -6150,10 +6686,10 @@ struct tRecord_s00b85220 {
     uint8_t mPad12[2];  // +0x12
     int32_t m14;        // +0x14
 };
-void* __cdecl FUN_00f473a0_s00b85220(uint32_t nBytes, const char* pszType, int nFlags, int nExtra, const char* pszFile, int nLine); // 0x00f473a0
-void __cdecl FUN_00f47380_s00b85220(void* pBlock);   // 0x00f47380
-tRecord_s00b85220* __cdecl FUN_00cc8b50_s00b85220(tRecord_s00b85220* pFirst, tRecord_s00b85220* pLast, tRecord_s00b85220* pDest); // 0x00cc8b50
-tRecord_s00b85220* __cdecl FUN_00b7f630_s00b85220(tRecord_s00b85220* pFirst, tRecord_s00b85220* pLast, tRecord_s00b85220* pDest); // 0x00b7f630
+static __forceinline void* FUN_00f473a0_s00b85220(uint32_t nBytes, const char* pszType, int nFlags, int nExtra, const char* pszFile, int nLine) { return ::operator new[](nBytes, pszType, nFlags, nExtra, pszFile, nLine); } // 0x00f473a0
+static __forceinline void FUN_00f47380_s00b85220(void* pBlock) { ::operator delete[](pBlock); }   // 0x00f47380
+static __forceinline tRecord_s00b85220* FUN_00cc8b50_s00b85220(tRecord_s00b85220* pFirst, tRecord_s00b85220* pLast, tRecord_s00b85220* pDest) { return (tRecord_s00b85220*)CopyBackwardVertex3D((Vertex3D*)pFirst, (Vertex3D*)pLast, (Vertex3D*)pDest); } // 0x00cc8b50
+static __forceinline tRecord_s00b85220* FUN_00b7f630_s00b85220(tRecord_s00b85220* pFirst, tRecord_s00b85220* pLast, tRecord_s00b85220* pDest) { return ((tRecord_s00b85220* (*)(tRecord_s00b85220*, tRecord_s00b85220*, tRecord_s00b85220*))FUN_00b7f630)(pFirst, pLast, pDest); } // 0x00b7f630
 class cRecordArray_s00b85220 {
 public:
     tRecord_s00b85220* mpBegin;
@@ -6286,6 +6822,21 @@ static __forceinline Elem0C_s00b84cb0* E0CUninitCopy_s00b84cb0(Elem0C_s00b84cb0*
     return i.mpCurrent;
 }
 static __forceinline Elem0C_s00b84cb0* E0CUninitCopyPtr_s00b84cb0(Elem0C_s00b84cb0* first, Elem0C_s00b84cb0* last, Elem0C_s00b84cb0* dest) { return E0CUninitCopyPtrImpl_s00b84cb0(first, last, dest); }
+// @ 0x00b84c20
+// eastl vector<AnalysisInfo>::DoRealloc: a new block of n elements holding a copy of [first, last).
+E0CIt_s00b84cb0 UninitializedCopyInfo(const EA::Text::AnalysisInfo* first, const EA::Text::AnalysisInfo* last,
+                                      EA::Text::AnalysisInfo* dest, E0CNotTrivial_s00b84cb0);  // 0x00898b80
+struct AnalysisVector {
+    EA::Text::AnalysisInfo* AllocateAndCopy(unsigned n, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last);
+};
+__declspec(noinline) EA::Text::AnalysisInfo* AnalysisVector::AllocateAndCopy(unsigned n, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last)
+{
+    EA::Text::AnalysisInfo* const p = n ? (EA::Text::AnalysisInfo*)FUN_00f473a0(n * sizeof(EA::Text::AnalysisInfo), g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
+    E0CNotTrivial_s00b84cb0 tag;
+    UninitializedCopyInfo(first, last, p, tag);
+    return p;
+}
+
 template <class V, class T>
 static __forceinline void E0CDoInsertFromIterator_s00b84cb0(V* self, T* position, T* first, T* last)
 {
@@ -6387,7 +6938,7 @@ struct GraphNodeVector_s00b86500 {
     GraphNode_s00b86500* mpEnd;
     GraphNode_s00b86500* mpCapacity;
     uint32_t mAllocator;
-    void InsertAt(GraphNode_s00b86500* position, const GraphNode_s00b86500* value); // 0x00b85220
+    __forceinline void InsertAt(GraphNode_s00b86500* position, const GraphNode_s00b86500* value) { ((cRecordArray_s00b85220*)this)->Insert((tRecord_s00b85220*)position, (const tRecord_s00b85220*)value); } // 0x00b85220
 };
 struct GraphEdge_s00b86500 { uint32_t mLow; uint32_t mHigh; };
 struct GraphEdgeVector_s00b86500 {
@@ -6397,7 +6948,7 @@ struct GraphEdgeVector_s00b86500 {
     uint32_t mAllocator;
     void InsertAt(GraphEdge_s00b86500* position, const GraphEdge_s00b86500* value); // 0x00b534c0
 };
-struct PayloadVec_s00b86500 { PayloadVec_s00b86500& AssignVector(const PayloadVec_s00b86500& other); }; // 0x00473500
+struct PayloadVec_s00b86500 { __forceinline PayloadVec_s00b86500& AssignVector(const PayloadVec_s00b86500& other) { return *(PayloadVec_s00b86500*)&(((Vec20B*)this)->operator=(*(const Vec20B*)&other)); } }; // 0x00473500
 struct GraphExtra_s00b86500 {
     uint32_t mLow;                          // +00
     uint32_t mHigh;                         // +04
@@ -6453,11 +7004,12 @@ public:
     uint8_t padEB;
 
     int AddNode(const GraphNodeValue_s00b86500* value, bool flag);  // 0x00b86500
+    int SelectNode(void* object, int index, cGraphList_s00b86500* list); // 0x00b86590
     void AddEdgeA(uint32_t a, uint32_t b);                          // 0x00b86650
     void AddEdgeB(uint32_t a, uint32_t b);                          // 0x00b866f0
     void RemoveEdge(uint32_t a, uint32_t b);                        // 0x00b86790
 };
-extern "C" void __cdecl FreeAllocation(void* p);                 // 0x00f47380
+static __forceinline void FreeAllocation(void* p) { ::operator delete[](p); }   // 0x00f47380
 
 // @ 0x00b86500
 int cGraphEditor_s00b86500::AddNode(const GraphNodeValue_s00b86500* value, bool flag)
@@ -6479,6 +7031,31 @@ int cGraphEditor_s00b86500::AddNode(const GraphNodeValue_s00b86500* value, bool 
     node->mFlag11 = 0;
     node->mField14 = 0;
     return (int)(nodes.mpEnd - nodes.mpBegin) - 1;
+}
+
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };   // 0x0050f740
+
+// @ 0x00b86590
+int cGraphEditor_s00b86500::SelectNode(void* object, int index, cGraphList_s00b86500* list)
+{
+    uint32_t id = ((IGraphObject_s00b86500*)object)->GetID();
+    ((Vec12*)list)->erase((T12*)list->mpBegin, (T12*)list->mpEnd);
+
+    int found = 0;
+    int count = (int)(mNodes.mpEnd - mNodes.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        GraphNode_s00b86500* node = mNodes.mpBegin + i;
+        if (node->mID == (int)id) {
+            if (found == index) {
+                cGraphCallback_s00b86500* callback = ((cGraphA8_s00b86500*)mpA8)->mpCallback;
+                if (callback)
+                    ((TileMapLookup*)callback)->LookupAssign(i, (Vec20B*)list);
+            }
+            ++found;
+        }
+    }
+    return found;
 }
 
 // @ 0x00b86650
@@ -6547,47 +7124,48 @@ void cGraphEditor_s00b86500::AddEdgeB(uint32_t a, uint32_t b)
 // @ 0x00b86790
 void cGraphEditor_s00b86500::RemoveEdge(uint32_t a, uint32_t b)
 {
-    uint32_t lo = a < b ? a : b;
-    uint32_t hi = a < b ? b : a;
+    if (b < a) {
+        uint32_t tmp = a;
+        a = b;
+        b = tmp;
+    }
 
     int countA = (int)(mEdgesA.mpEnd - mEdgesA.mpBegin);
+    GraphEdgeVector_s00b86500& edgesA = mEdgesA;
     for (int i = 0; i < countA; ++i) {
-        GraphEdge_s00b86500* e = mEdgesA.mpBegin + i;
-        if (e->mLow == lo && e->mHigh == hi) {
-            GraphEdge_s00b86500* last = mEdgesA.mpEnd - 1;
-            e->mLow = last->mLow;
-            e->mHigh = last->mHigh;
-            --mEdgesA.mpEnd;
+        if (edgesA.mpBegin[i].mLow == a && edgesA.mpBegin[i].mHigh == b) {
+            edgesA.mpBegin[i] = edgesA.mpEnd[-1];
+            --edgesA.mpEnd;
             mDirtyA = 1;
             break;
         }
     }
 
     int countB = (int)(mEdgesB.mpEnd - mEdgesB.mpBegin);
+    GraphEdgeVector_s00b86500& edgesB = mEdgesB;
     for (int i = 0; i < countB; ++i) {
-        GraphEdge_s00b86500* e = mEdgesB.mpBegin + i;
-        if (e->mLow == lo && e->mHigh == hi) {
-            GraphEdge_s00b86500* last = mEdgesB.mpEnd - 1;
-            e->mLow = last->mLow;
-            e->mHigh = last->mHigh;
-            --mEdgesB.mpEnd;
+        if (edgesB.mpBegin[i].mLow == a && edgesB.mpBegin[i].mHigh == b) {
+            edgesB.mpBegin[i] = edgesB.mpEnd[-1];
+            --edgesB.mpEnd;
             mDirtyB = 1;
             break;
         }
     }
 
+    int i = 0;
     int countE = (int)(mExtras.mpEnd - mExtras.mpBegin);
-    for (int i = 0; i < countE; ++i) {
-        GraphExtra_s00b86500* e = mExtras.mpBegin + i;
-        if (e->mLow == lo && e->mHigh == hi) {
-            GraphExtra_s00b86500* last = mExtras.mpEnd - 1;
-            e->mLow = last->mLow;
-            e->mHigh = last->mHigh;
-            ((PayloadVec_s00b86500*)&e->mpPayload)->AssignVector(*(const PayloadVec_s00b86500*)&last->mpPayload);
-            --mExtras.mpEnd;
-            if (mExtras.mpEnd->mpPayload &&
-                *((uint32_t*)mExtras.mpEnd->mpPayload - 1) != 0)
-                FreeAllocation(mExtras.mpEnd->mpPayload);
+    GraphExtraVector_s00b86500& extras = mExtras;
+    for (; i < countE; ++i) {
+        if (extras.mpBegin[i].mLow == a && extras.mpBegin[i].mHigh == b) {
+            const GraphExtra_s00b86500& last = extras.mpEnd[-1];
+            GraphExtra_s00b86500& e = extras.mpBegin[i];
+            e.mLow = last.mLow;
+            e.mHigh = last.mHigh;
+            ((PayloadVec_s00b86500*)&e.mpPayload)->AssignVector(*(const PayloadVec_s00b86500*)&last.mpPayload);
+            --extras.mpEnd;
+            if (extras.mpEnd->mpPayload &&
+                *((uint32_t*)extras.mpEnd->mpPayload - 1) != 0)
+                FreeAllocation(extras.mpEnd->mpPayload);
             mDirtyC = 1;
             break;
         }
@@ -6614,11 +7192,10 @@ struct cTerrainSource {
     virtual int Slot4();
 };
 struct cPlanetModel { uint32_t pad[9]; cTerrainSource* mpTerrain; };  // +0x24
-cPlanetModel* PlanetModel();                                         // 0x00b3d350
-struct cStaticBuffer { int GetVertexBuffer(int, RibbonVertex**, int*); void Unlock(); };
+__forceinline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }   // 0x00b3d350
+struct cStaticBuffer { __forceinline int GetVertexBuffer(int c, RibbonVertex** v, int* p) { return ((::cStaticBuffer*)this)->GetVertexBuffer(c, (::u32*)v, (::u32*)p); } __forceinline void Unlock() { ((::cStaticBuffer*)this)->SnapshotPending(); } };
 struct cStaticBufferDraw_s00b86500 { cStaticBuffer* mpBuffer; };
-extern cStaticBufferDraw_s00b86500* gStaticBufferDraw;               // 0x015ddc84
-void __cdecl EASTL_allocator_deallocate_ribbon(void* p);             // 0x00f47380
+inline void __cdecl EASTL_allocator_deallocate_ribbon(void* p) { ::operator delete[](p); }   // 0x00f47380
 }
 
 namespace RB = Ribbon_s00b86500;
@@ -6629,7 +7206,7 @@ void __stdcall BuildPathRibbonOnShell(RB::PathVector* path, unsigned color)
     if ((unsigned)(path->mpEnd - path->mpBegin) < 2)
         return;
 
-    RB::cStaticBufferDraw_s00b86500* draw = RB::gStaticBufferDraw;
+    RB::cStaticBufferDraw_s00b86500* draw = (RB::cStaticBufferDraw_s00b86500*)::gStaticBufferDraw;
     uint32_t col = color | 0xff000000;
 
     float radius;
@@ -6774,7 +7351,7 @@ void __stdcall BuildPathRibbonOnShell(RB::PathVector* path, unsigned color)
 namespace Ribbon_s00b872c0 {
 struct PathVector { Vec3* mpBegin; Vec3* mpEnd; };
 struct RibbonVertex { Vec3 pos; Vec3 miter; uint32_t color; float u; float v; };
-struct cTerrainMapSet { float GetHeightAt(const Vec3* unitDir); };  // 0x00f927c0
+struct cTerrainMapSet { __forceinline float GetHeightAt(const Vec3* unitDir) { return ((const ::SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)unitDir); } };  // 0x00f927c0
 struct cTerrainSource {
     virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
     virtual cTerrainMapSet* GetTerrainMapSet();   // +0x0c
@@ -6784,7 +7361,6 @@ struct cPlanetModel { uint32_t pad[9]; cTerrainSource* mpTerrain; };  // +0x24
 cPlanetModel* PlanetModel();                                         // 0x00b3d350
 struct cStaticBuffer { int GetVertexBuffer(int, RibbonVertex**, int*); void Unlock(); };
 struct cStaticBufferDraw_s00b872c0 { cStaticBuffer* mpBuffer; };
-extern cStaticBufferDraw_s00b872c0* gStaticBufferDraw;               // 0x015ddc84
 void __cdecl EASTL_allocator_deallocate_ribbon(void* p);             // 0x00f47380
 struct VertexVector {
     RibbonVertex* mpBegin;
@@ -6803,7 +7379,7 @@ void __stdcall BuildPathRibbon(RB2::PathVector* path, unsigned color)
     if ((unsigned)(path->mpEnd - path->mpBegin) < 2)
         return;
 
-    RB2::cStaticBufferDraw_s00b872c0* draw = RB2::gStaticBufferDraw;
+    RB2::cStaticBufferDraw_s00b872c0* draw = (RB2::cStaticBufferDraw_s00b872c0*)::gStaticBufferDraw;
     uint32_t col = color | 0xff000000;
 
     RB2::cTerrainMapSet* mapSet = RB2::PlanetModel()->mpTerrain->GetTerrainMapSet();
@@ -6976,39 +7552,48 @@ struct cGraphEditor_s00b87bb0 {
     ByteVector_s00b87bb0 mScratch;        // +0x94
     unsigned char mPad9c[0x0c];
     Layer_s00b87bb0* mpLayer;             // +0xa8
-    int AddNode(const GraphNodeValue_s00b87bb0* value, bool flag);  // 0x00b86500
+    __forceinline int AddNode(const GraphNodeValue_s00b87bb0* value, bool flag) { return ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)value, flag); }  // 0x00b86500
     void Reset();                                                    // 0x00b87bb0
 };
-void CopyVertex3D_s00b87bb0(Vertex3D_s00b87bb0* first, Vertex3D_s00b87bb0* last, Vertex3D_s00b87bb0* dst); // 0x00720250
+static __forceinline void CopyVertex3D_s00b87bb0(Vertex3D_s00b87bb0* first, Vertex3D_s00b87bb0* last, Vertex3D_s00b87bb0* dst) { CopyVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)dst); } // 0x00720250
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 #pragma intrinsic(_InterlockedExchange, _InterlockedDecrement)
 
+struct il2c_vc0_s00b87bb0 {
+    virtual ~il2c_vc0_s00b87bb0();
+};
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x00b87bb0
 void cGraphEditor_s00b87bb0::Reset()
 {
-    unsigned char* scratchEnd = mScratch.mpEnd;
-    memset(mScratch.mpBegin, 0, (unsigned)(scratchEnd - mScratch.mpBegin));
-
-    Vertex3D_s00b87bb0* begin = mVerts.mpBegin;
-    Vertex3D_s00b87bb0* end = mVerts.mpEnd;
-    CopyVertex3D_s00b87bb0(end, end, begin);
-    mVerts.mpEnd -= end - begin;
-
-    GraphNodeValue_s00b87bb0 value;
-    value.mValue[0] = 0.0f;
-    value.mValue[1] = 0.0f;
-    value.mValue[2] = 0.0f;
-    AddNode(&value, false);
-
-    Mode_s00b87bb0** ppMode = &mpLayer->mpMode;
-    Mode_s00b87bb0* pMode = *ppMode;
-    if (pMode != 0) {
-        *ppMode = 0;
-        long n = _InterlockedDecrement(&pMode->m_ref);
-        if (n == 0) {
-            _InterlockedExchange(&pMode->m_ref, 1);
-            ((void (__thiscall*)(Mode_s00b87bb0*, int))((RefObj_s00b87bb0*)pMode)->m_vtbl[0])(pMode, 1);
+    char* il2c_v0;
+    int t1004;
+    int v_l12[3];
+    il2c_v0 = (char*)this + 148;
+    memset((void*)(unsigned int)*(int*)((char*)this + 148), (int)0, (unsigned int)(*(int*)(il2c_v0 + 4) - *(int*)il2c_v0));
+    int t1011 = *(int*)((char*)this + 128);
+    int t1012 = *(int*)((char*)this + 132);
+    CopyVertex3D((Vertex3D *)t1012, (Vertex3D *)t1012, (Vertex3D *)t1011);
+    int t1025 = (t1012 - t1011) / (-24);
+    int t1026 = t1025 + (t1025 * 2);
+    int t1027 = t1026 + t1026;
+    int t1028 = t1027 + t1027;
+    *(int*)((char*)this + 132) += (t1028 + t1028);
+    *(float*)&v_l12[0] = (float)(float)0;
+    (*(float*)&v_l12[1]) = (float)(float)0;
+    (*(float*)&v_l12[2]) = (float)(float)0;
+    ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)&v_l12, false);
+    int t1037 = (*(int*)&mpLayer) + 36;
+    int t1036 = *(int*)t1037;
+    if (t1036 != 0) {
+        int t1038 = t1036 + 4;
+        *(int*)t1037 = 0;
+        int t1042 = (int)_InterlockedDecrement((long volatile*)(t1038));
+        if (t1042 == 0) {
+            _InterlockedExchange((long volatile*)(t1038), (long)(1));
+            delete (il2c_vc0_s00b87bb0*)t1036;
         }
     }
 }
@@ -7027,19 +7612,55 @@ void ByteVector_s00b87bb0::resize(unsigned n)
     }
 }
 
+// ---- 0x00b87cc0: cPlanetRibbonCore::Init (second base of cGraphEditor, this = editor + 4) ----
+extern "C" void* Renderer_0067dd50() throw(...);                       // 0x0067dd50
+struct cPlanetRibbonCore {
+    unsigned char mPad00[0x48];
+    void* mpAStarInfo;                    // +0x48
+    unsigned char mPad4c[0x2c];
+    void* mpObstacles;                    // +0x78
+    unsigned char mPad7c[0x14];
+    ByteVector_s00b87bb0 mScratch;        // +0x90
+    unsigned char mPad98[0x0c];
+    Layer_s00b87bb0* mpLayer;             // +0xa4
+    void Init();
+};
+
+// @ 0x00b87cc0
+void cPlanetRibbonCore::Init()
+{
+    mpAStarInfo = ::operator new[](0x60000, "Simulator/PlanetAStarInfo", 0, 0, 0, 0);
+    mpObstacles = ::operator new[](0xc000, "Simulator/PlanetObstacles", 0, 0, 0, 0);
+
+    void* memory = ::operator new[](0x38, "Simulator/PlanetRibbonGfx", 0, 0, 0, 0);
+    Layer_s00b87bb0* layer = memory ? (Layer_s00b87bb0*)new (memory) Layer_80d30 : 0;
+    mpLayer = layer;
+    layer->mFlag28 = 0;
+
+    void* viewer = Renderer_0067dd50();
+    ((void (__thiscall*)(void*, int))((RefObj_s00b87bb0*)viewer)->m_vtbl[0x50 / 4])(viewer, 9);
+    viewer = Renderer_0067dd50();
+    ((void (__thiscall*)(void*, int))((RefObj_s00b87bb0*)viewer)->m_vtbl[0x50 / 4])(viewer, 0x19);
+
+    ((void (__thiscall*)(Layer_s00b87bb0*))mpLayer->m_vtbl[0])(mpLayer);
+
+    mScratch.resize(0x6000);
+
+    ((cGraphEditor_s00b87bb0*)((char*)this - 4))->Reset();
+}
+
 // ===================== migrated from match/slices/s00b88770/s00b88770.cpp =====================
 namespace RayCast_s00b88770 {
 struct cTerrainMapSet {
     char pad[0x34];
     float mBase, mScale, mFactor;
-    float GetHeightAt(const Vec3* p);
+    __forceinline float GetHeightAt(const Vec3* p) { return ((const ::SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)p); }   // 0x00f927c0
 };
 struct cTerrainSource {
     virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
     virtual cTerrainMapSet* GetTerrainMapSet();   // +0x0c
 };
-int __cdecl GridCellRects(int size, const int* cell, int radius, int* out);  // 0x00685450
-extern const unsigned char g_faceAxes[];     // 0x014653b8
+static __forceinline int GridCellRects(int size, const int* cell, int radius, int* out) { return ((int (*)(int, int*, int, void*))::FUN_00685450)(size, (int*)cell, radius, out); }
 extern const float g_cellAccumX;             // 0x016881f0
 extern const float g_cellAccumY;             // 0x016881f4
 extern const float g_cellAccumZ;             // 0x016881f8
@@ -7125,7 +7746,7 @@ bool RC::cPlanetModel::RayCast(const Vec3* pos, float maxDist, Vec3* out, float 
             for (int j = r[1]; j < j1; j++) {
                 unsigned* cp = mpCells + (face * 0x80 + i) * 0x80 + j;
                 if (wantFlag == (bool)((*cp >> 31) & 1)) {
-                    const unsigned char* ax3 = &g_faceAxes[(face >> 1) * 4];
+                    const unsigned char* ax3 = &::g_cubeFaceAxes[(face >> 1) * 4];
                     float u = ((float)j + 0.5f) * 0.015625f - 1.0f;
                     float v = ((float)i + 0.5f) * 0.015625f - 1.0f;
                     float n = 1.0f / (float)sqrt(v * v + u * u + 1.0f);
@@ -7292,7 +7913,7 @@ bool RC::cPlanetModel::RayCellNormal(const Vec3* dir, float maxDist, Vec3* out)
         for (int u = r->uBegin; u < r->uEnd; ++u) {
             for (int v = r->vBegin; v < r->vEnd; ++v) {
                 if ((int)mpCells[(r->face * 128 + u) * 128 + v] < 0) {
-                    const unsigned char* axes = &g_faceAxes[(unsigned)(r->face >> 1) * 4];
+                    const unsigned char* axes = &::g_cubeFaceAxes[(unsigned)(r->face >> 1) * 4];
                     float fv = ((float)v + 0.5f) * 0.015625f - 1.0f;
                     float fu = ((float)u + 0.5f) * 0.015625f - 1.0f;
                     float t = 1.0f / (float)sqrt(fu * fu + fv * fv + 1.0f);

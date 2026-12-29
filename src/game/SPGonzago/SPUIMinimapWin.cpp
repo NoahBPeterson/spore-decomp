@@ -14,6 +14,10 @@
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Window.h"
 #include "SP/cITerrainSphere.h"
+#include "SP/cTerrainSphere.h"
+#include "SP/cTerrainMapSet.h"
+#include "SP/cCubeMapCoord.h"
+#include "SP/tCubeMapFace.h"
 #include "SP/cPlanetModel.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cGameNounManager.h"
@@ -25,10 +29,17 @@
 #include "EA/UTFWin/IWindow.h"
 #include "sse_helpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/Server.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "cSPVector3.h"
+#include "SP/cCivilization.h"
+#include "SP/cCity.h"
+#include "cSPColorRGB.h"
+#include "EA/Stopwatch.h"
+#include "cSPUIPropertyLayout.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 using EA::UTFWin::RenderContext;
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
@@ -94,19 +105,19 @@ extern "C" double __cdecl cos(double);
 typedef unsigned int  u32;
 typedef unsigned char u8;
 struct cPaletteGrid;
-float g_15a4bfc;
-float g_15a4c00;
+float g_15a4bfc = 1.57079637f;
+float g_15a4c00 = 3.14159274f;
 float g_16a2024;
 float g_16a203c;
 float g_15a4cb8;
-u32   g_16a2028;
-u32   g_16a202c;
+u32   g_swLo;          // 0x016a2028
+u32   g_swHi;          // 0x016a202c
 u8    g_16a1fa0;
 u32   g_16a2040;
 u32   g_16a2044;
 u32   g_16a2048;
-u32   g_16a1f9c;
-u32   g_16a1f98;
+u32   g_fxA;           // 0x016a1f9c
+extern u32 g_fxB;      // 0x016a1f98
 struct IWin;
 struct ISlot {
     virtual void v00();
@@ -236,6 +247,7 @@ struct cPaletteGrid {
     void FUN_00e09d10();    // 0x00e09d10
     bool LayoutCells();     // 0x00e0a270 (declared bool: callers return its eax)
     bool AddPages(u32 count); // 0x00e0a680
+    float RemapX(float x, float y);         // 0x00e0aa80
 };
 struct cPaletteGrid2 {
     u8 pad00[4];
@@ -243,22 +255,18 @@ struct cPaletteGrid2 {
     u8 pad08[0x204];
     IWin* mTarget;          // +0x20c
 };
-__int64 __fastcall FUN_0093a3a0(void* ecx_this);
 extern "C" void*  __cdecl Renderer_0067dd50() throw(...);
 extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWin* win, char flag) throw(...);
-static float FUN_00e0af90_clamp(float v)
-{
-    if (v < -1.0f)
-        v = -1.0f;
-    if (v > 1.0f)
-        v = 1.0f;
-    return v;
-}
+struct cScreenSize { int mWidth, mHeight; int mRest[6]; };     // what the renderer's slot 0x1c points to
+static __forceinline float ClampToUnit(float v) { return SseClamp(v, -1.0f, 1.0f); }
+static inline const float& MaxOf(const float& a, const float& b) { return b > a ? b : a; }
+static inline const float& MinOf(const float& a, const float& b) { return a > b ? b : a; }
 // ---- items of slice s00e0a4c0 end
 
 // ---- items of slice s00e0b350 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SPUIHelpers { void* __cdecl CreateNewWindow(void* p); }                       // 0x00806370
-float* __cdecl FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float* a6);
+struct cMapPoint;
+struct cMapDirection;
+cMapPoint GetZoomedMiniMapUVFromPos2(int, const cMapDirection& pos, const cMapDirection& center, float zoom, float* outsideAngle);  // 0x00e0b350
 float* __cdecl FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7);
 static inline void RefAddRef(void* p) {
     ((void (__thiscall*)(void*))*((void***)*(void**)p + 0))(p);
@@ -343,14 +351,17 @@ struct cSPUIMinimapWin {
     u32   mFlags35C;                                   // 0x35c
     char  pad360[0x98c - 0x360];
     UIWindowInterface* mpField98C;                     // 0x98c  ref-counted
+    float mPoiLonMin, mPoiLonMax;                      // 0x990  longitudes that hold every point of interest
+    float mPoiLatMin, mPoiLatMax;                      // 0x998  their latitudes
 
     void  FUN_00e0b970();                              // 0x00e0b970
-    float RemapX(float x, float y);                    // 0x00e0aa80
     char  ProjectCenter(float* p2, float* out, void* p4); // 0x00e0bcb0
     void  FUN_00e0be50();                              // 0x00e0be50
-    u32   FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
+    bool  OnMouseDownInternal(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
+    void  FUN_00e0c320(bool refresh);                  // 0x00e0c320
     void  ComputeIconPositionFromMinimapCoords(float* p2, void* p3, char p4); // 0x00e0bf40
+    __forceinline float GetRowInset(float y) const { return (float)mBytes280[(int)(mF218 * y)] * mF220; }   // the map edge on the row of y
 };
 // ---- items of slice s00e0b350 end
 
@@ -376,8 +387,15 @@ struct cRec28 {
     u32  mField20;                      // 0x20
     u32  mField24;                      // 0x24
 };
-void  __fastcall FUN_00962740(void* p);                                    // 0x00962740
-void  __cdecl FUN_00951330(void* p);                                       // 0x00951330
+struct WindowSerializable { virtual void Serialize(); };
+struct WindowInterface { virtual void v00(); virtual void SetFlag(unsigned int flag, bool on); };
+struct WindowLayout : public WindowSerializable, public WindowInterface {     // EA::UTFWin::Window, 0x20c bytes
+    WindowLayout();                                                          // 0x00962a10
+    virtual ~WindowLayout();                                                 // 0x00962740
+    virtual void SetFlag(unsigned int flag, bool on);                        // 0x00961760
+    u8 mPad08[0x20c - 0x08];
+    virtual bool Shutdown();
+};
 static inline void VT_00_0(void* p)
 {
     ((void (__thiscall*)(void*))(*(void***)p)[0])(p);
@@ -405,7 +423,8 @@ struct cTerrainRenderer {
 // ---- items of slice s00e0c2a0 end
 
 // ---- items of slice s00e0df70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485720, g_13ec4b8, g_13f1160, g_141021c, kColourScale;  // 0x013f2100
+extern float g_1485720, g_13f1160, g_141021c, kColourScale;
+extern float const g_13ec4b8;  // 0x013f2100
 unsigned char g_16a40b8 = 0;
 int g_16a40bc = 0;
 unsigned g_16a40c0 = 0;
@@ -702,7 +721,9 @@ struct TexImage : IRef0 {
 struct AllocObj { int pad; unsigned flags; int Fn46f260(); };
 struct ResObj {
 };
-struct Obj3Ret { void Fn82eb80(int a, void* alloc); };           // 0x82eb80
+class cSPUIShaderProxy;
+void __fastcall ShaderProxy_SetImage(cSPUIShaderProxy* self, int edx, unsigned int i, void* r);   // 0x82eb80
+struct Obj3Ret { __forceinline void Fn82eb80(int a, void* alloc) { ((void (__thiscall*)(void*, int, void*))ShaderProxy_SetImage)(this, a, alloc); } };
 struct RefSlot {
     IRef0* p;
     void Assign(IRef0* v);                           // 0xb5f950 AutoRefCount::operator=
@@ -711,26 +732,30 @@ struct Layout : IRef1 {
     char pad4[0x14];
     Layout();                                        // 0x810000
 };
+struct IconNode;
+// What IconTree::Find returns: it writes one pointer, but retail keeps a larger stack slot for it here.
+struct IconIter {
+    IconNode* mpNode;
+    unsigned pad04;
+    IconIter(const IconIter& other) : mpNode(other.mpNode) {}
+};
 struct IconTree {
     char hdr[4];
     char sentinel[4];                                // +4 = end()
-    void Find(void** out, const unsigned* key);      // 0xe5c780 eastl::rbtree::find
+    __declspec(noalias) IconIter Find(const unsigned& key);   // 0xe5c780 eastl::rbtree::find
 };
 struct GridData : IRef0 { char pad4[0x18]; int count; char pad20[8]; int* table; };
 struct GridSub { char pad[0x3c]; float f3c; };
 struct Planet { char pad[0x13c]; struct PlanetSub* sub; };
 struct PlanetSub { char pad[0xb4]; float f; };
 extern "C" const Matrix3 g_16a2070;                      // 0x16a2070
-TexFactory* __cdecl GetTexFactory();                 // 0x67dd60
 int         __cdecl GetUniverseContext();            // 0x1021080
-Planet*     __cdecl GetActivePlanet();               // 0x1021260
-const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
+namespace SP { void* GetActivePlanet(); }            // 0x1021260
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }   // 0x0067dd60
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&); }  // 0x59c190
 extern "C" void        __cdecl Fn00957c20(Image* img, int a) throw(...);
-void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
-void        __cdecl FUN_00e0cba0(const float* a, const void* b, int c, int d, const float* e);
-void        __cdecl FUN_00e0c820(const float* a, const void* b, int c, int d, const float* e, float f, bool g);
-const float* __cdecl FUN_00e0b580(void* out, int a, const Vector3* v, const float* b, const float* c, float f, int g);
-IRef0*      __cdecl GetImageFromLayout(Layout* l, unsigned id);   // 0x8061c0
+void __cdecl UpdatePallete(unsigned int* buf, int count, unsigned int colA, unsigned int colB, unsigned int colC, unsigned int divisor);   // 0xe0ad10
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout* layout, int id) throw(...);   // 0x8061c0
 extern "C" void        __cdecl SPUIHelpers_SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a) throw(...);   // 0x808ad0
 extern "C" void*       __cdecl GetDefaultAllocator_009512c0() throw(...);
 void*       __cdecl memset(void* p, int v, unsigned n);
@@ -747,27 +772,37 @@ struct WinBase : CamBase1, IWin_s00e0_df70 {
     char pad_win[0x20c - 8];
 };
 struct MinimapWin;
+void __fastcall FUN_00e0b230(cPaletteGrid2* ecx_this, void* edx, ISlot* arg);
+struct RefMember {                                   // a counted pointer that starts out empty
+    IRef0* p;
+    RefMember() : p(0) {}
+};
 struct MinimapCamera : WinBase {
-    int f20c;                                        // +0x20c
-    int f210;                                        // +0x210
+    RefMember f20c;                                  // +0x20c
+    RefMember f210;                                  // +0x210
     virtual void AddRef();
     virtual void Release();
     virtual IWin_s00e0_df70* GetParent();
-    MinimapCamera() : f20c(0), f210(0) { ((void(__thiscall*)(void*))(*(void***)this)[0])(this); }
-    void SetOwner(MinimapWin* w);                    // 0xe0b230
+    MinimapCamera() {}
+    __forceinline void SetOwner(MinimapWin* w) { ((void (__thiscall*)(void*, ISlot*))FUN_00e0b230)(this, (ISlot*)w); }
 };
 void MinimapCamera::Release() { ((EA::UTFWin::Image*)this)->EA::UTFWin::Image::Release(); }
-void* __cdecl operator new(unsigned int, int, const char*, void*);
+__forceinline void* operator new(unsigned int n, int align, const char* name, void* allocator) { return AllocAligned(n, align, name, (EA::Allocator::ICoreAllocator*)allocator); }
 typedef void (__thiscall *VSlot)(void*);
 static __forceinline void CallSlot(void* p, int i) { ((VSlot)(*(void***)p)[i])(p); }
+template<typename T> static __forceinline void AssignRef(T*& slot, T* value)
+{
+    T* old = slot;
+    if (value != old) {
+        if (value) value->AddRef();
+        slot = value;
+        if (old) old->Release();
+    }
+}
 struct MinimapWin : MinimapVt, IWin_s00e0_df70 {
     char pad_008[0x214 - 8];
     char handler[0x10];             // +0x214  EA::Messaging::AutoHandler
-    void* msgServer;                // +0x224
-    void* handlerPtr;               // +0x228
-    const unsigned* msgTable;       // +0x22c
-    int msgCount;                   // +0x230
-    int m234;                       // +0x234
+    EA::Messaging::AutoHandler mMessages;   // +0x224
     char pad_238;
     unsigned char squareRaster;     // +0x239
     char pad_23a[2];
@@ -850,16 +885,12 @@ public:
 };
 class cSPUIMinimapWin_s00e0_f050 {
 public:
-    void FUN_00e0f050();
     void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
     void FUN_00e0f1a0();
-    void draw_civilization_borders();  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
     ~cSPUIMinimapWin_s00e0_f050();
     bool RemoveIcon(uint32_t iconId, int first, int flags);  // 0x00e0f9c0 (cSPUIMinimapWin::RemoveIcon)
     bool RemoveAllIcons();  // 0x00e0fb50 (cSPUIMinimapWin::RemoveAllIcons)
     void FUN_00e0fb90(uint32_t mask);
-    void CRG_Minimap();
-    void FUN_00e0ff80();
 
     uint8_t         pad000[0x324];                       // +0x000 .. +0x323
     cIconNode*      mpFirstIcon;                         // +0x324
@@ -895,7 +926,6 @@ struct cMinimapHost_s00e0_f9c0 {
 // ---- items of slice s00e0f050 end
 
 // ---- items of slice s00e0d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float GetElapsedSeconds();                                    // 0x00805080
 float g_fxThreshold = 250.0f;                                           // 0x015a4cb8
 float g_fxScale = 0.0f;                                               // 0x016a203c
 extern float    g_lastDirX, g_lastDirY, g_lastDirZ;                      // 0x016a1fa4 / a8 / ac
@@ -936,11 +966,13 @@ struct ITerrain {
     virtual void* GetPropertyList();
     virtual MapSet* GetTerrainMapSet();                                  // +0xc
 };
+namespace SP { class cPlanetModel_s00b8_15a0__match { public: cSPVector3* DirectionToSurfacePosition(cSPVector3* out, cSPVector3 const* dir) const; }; }
 struct PlanetModel_s00e0_d100 {
     char pad[0x24]; ITerrain* mpTerrain;
-    Vector3* DirectionToSurfacePosition(const Vector3* pDir, Vector3* pOut);     // 0xb815a0 (thiscall ret 8)
+    __forceinline Vector3* DirectionToSurfacePosition(const Vector3* pDir, Vector3* pOut) {
+        return (Vector3*)((SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition((cSPVector3*)pDir, (const cSPVector3*)pOut);
+    }
 };
-PlanetModel_s00e0_d100* GetPlanetModel();                                           // 0xb3d350 (SP::PlanetModel)
 struct MinimapWin_s00e0_d100 {
     char pad0[0x23c];
     int mW;                             // +0x23c
@@ -955,8 +987,8 @@ struct MinimapWin_s00e0_d100 {
     Vector3 mAxisB;                        // +0x344
     float mScale;                       // +0x350
 
-    bool ProjectCenter(const Vector3* pos, Vec2* out, int flag);           // 0xe0bcb0 (thiscall ret 0xc)
-    float RemapX(float x, float y);                                      // 0xe0aa80 (thiscall ret 8, float in ST0)
+    __forceinline bool ProjectCenter(const Vector3* pos, Vec2* out, int flag) { return ((cSPUIMinimapWin*)this)->ProjectCenter((float*)pos, (float*)out, (void*)flag) != 0; }
+    __forceinline float RemapX(float x, float y) { return ((cPaletteGrid*)this)->RemapX(x, y); }
     bool DrawCameraArrow(RenderContext* ctx, int unused);  // 0x00e0d2e0 (MinimapWin::DrawCameraArrow)
 };
 static __forceinline float WrapNearest(float x, float ref) {
@@ -1000,7 +1032,7 @@ struct IMinimapIcon {                    // vtable slots used by this slice
     virtual void s70();                  // +0x70
     virtual void s74();                  // +0x74
     virtual void s78();                  // +0x78
-    virtual void s7c(int a, int b);      // +0x7c set visible
+    virtual void s7c(int a, bool b);     // +0x7c set visible
     virtual void s80();                  // +0x80
     virtual void s84();                  // +0x84
     virtual void s88();                  // +0x88
@@ -1161,14 +1193,14 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     uint32_t OnTick();                                                        // 0x00e0d940
 
     float AngleFromPoint(float x, float y);                                   // 0x00e0a9e0
-    bool ProjectCenter(const Vector3* pPos, Vec2* pOut, int flag);               // 0xe0bcb0
+    __forceinline bool ProjectCenter(const Vector3* pPos, Vec2* pOut, int flag) { return ((cSPUIMinimapWin*)this)->ProjectCenter((float*)pPos, (float*)pOut, (void*)flag) != 0; }
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
 };
-extern "C" Vector3* ExpandCoord(Vector3* pOut, void* pMapSet, const Vec2* pUV, const Vector3* pAxisA, const Vector3* pAxisB, float scale);  // 0x00e0cea0 (returns pOut)
+cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3& cameraPos, const cSPVector3& cameraDir, float cameraParam);   // 0x00e0cea0
+typedef Vector3* (__cdecl* HorizonPointFn)(Vector3*, void*, const Vec2*, const Vector3*, const Vector3*, float);     // GetHorizonPoint with its hidden result pointer
 extern "C" void* FUN_00ac80d0_00ac80d0(IMinimapTargetC* pTarget, const void* pEventId) throw(...);   // 0x00ac80d0
-struct Stopwatch { __int64 GetElapsed(); };                              // 0x0093a3a0
+struct Stopwatch { __forceinline __int64 GetElapsed() { return ((const EA::Stopwatch*)this)->GetElapsedTimeCycles(); } };
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
-extern uint32_t g_swLo, g_swHi;                                          // 0x016a2028 / 0x016a202c
 uint8_t g_fxEnabled = 0;                                             // 0x016a1fa0
 extern uint32_t g_fxA, g_fxB;                                            // 0x016a1f9c / 0x016a1f98
 extern uint8_t  g_fxData[];                                              // 0x016a2040
@@ -1181,9 +1213,8 @@ extern void* g_vtWinButton2[];          // 0x0147f6d8
 extern void* g_vtDrawable0[];           // 0x0141788c
 extern void* g_vtDrawable1[];           // 0x01417874
 extern void* g_vtDrawable2[];           // 0x0141785c
-extern const char g_cityIconName[];     // "UI/CivMinimap/CityIcon"
+extern const char g_cityIconName[] = "UI/CivMinimap/CityIcon";
 extern const char g_cityIconDrawableName[];
-extern const float g_epsilon;           // 0x013ec4b8
 extern const float DAT_01471064;              // 0x01471064 = 0.5
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace Math {
@@ -1397,8 +1428,6 @@ virtual void v30();
 virtual void v34();
     virtual uint32_t GetGameMode();                         // +0x38
 };
-Image_s00e1_00e0* __cdecl GetImageFromLayout(void* layout, uint32_t id);   // 0x008061c0
-void* __cdecl GetAllocator();                               // 0x009512c0
 extern "C" void __cdecl Pollinator_00806d10(IWin_s00e1_00e0* w, const Math::Rectangle* r) throw(...);    // 0x00806d10
 struct IconTree_s00e1_00e0 {
     cIconInfo& At(const uint32_t& key);                     // 0x00e0ff80 (map::operator[])
@@ -1419,8 +1448,8 @@ public:
     uint32_t pad_320[(0x364 - 0x320) / 4 - 1];
     bool mbTradeRoutesDirty;            // +0x364 (byte at +0x364)
 
-    void ProjectCenter(const float* pos, const float* out, float* extra);     // 0x00e0bcb0
-    void FUN_e0d100(IWin_s00e1_00e0* w, float f, const float* p);                     // 0x00e0d100
+    __forceinline void ProjectCenter(const float* pos, const float* out, float* extra) { ((cSPUIMinimapWin*)this)->ProjectCenter((float*)pos, (float*)out, extra); }
+    __forceinline void FUN_e0d100(IWin_s00e1_00e0* w, float f, const float* p) { ((cMinimapOverlay*)this)->DrawIcon(w, f, (void*)p); }
     IWin_s00e1_00e0* SubWin() { return (IWin_s00e1_00e0*)((char*)this + 4); }
     bool AddIcon(uint32_t id, const cIconInfo* info, int parentID, bool flag);  // 0x00e10580 (cSPUIMinimapWin::AddIcon)
 };
@@ -1544,7 +1573,7 @@ namespace EA {
 namespace UTFWin {
 class RenderContext_s00e1_0e30 {
 public:
-    Draw2D_s00e1_0e30* Begin2D(int unk);                                   // 0x0095bc10
+    __forceinline Draw2D_s00e1_0e30* Begin2D(int unk) { return (Draw2D_s00e1_0e30*)((::RenderCtx*)this)->Begin2D((::IRenderMode*)unk); }
 };
 }
 }
@@ -1635,7 +1664,8 @@ struct cGameDataVector {
     cRouteObjectVector mData;           // +0x04
 };
 typedef void (*GameDataFn)();
-extern "C" void CreateGameDataVector() throw(...);
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();
 extern "C" void Fn_00d3d420() throw(...);
 void GameDataFn_e10060();
 extern "C" void FUN_00b1e500() throw(...);
@@ -1703,7 +1733,7 @@ public:
     uint32_t pad37c[0x181];                 // +0x37c .. +0x97f
     cHashable* mpBorderRenderable;          // +0x980
 
-    bool WorldXYZToMinimapXY(const cSPVector3& pos, Vector2& out, bool clamp);   // 0x00e0bcb0
+    __forceinline bool WorldXYZToMinimapXY(const cSPVector3& pos, Vector2& out, bool clamp) { return ((cSPUIMinimapWin*)this)->ProjectCenter((float*)&pos, (float*)&out, (void*)clamp) != 0; }
     void draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30& draw);  // 0x00e10e30 (cSPUIMinimapWin::draw_trade_routes)
     bool OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30* ctx);                        // 0x00e119c0
 };
@@ -1754,7 +1784,7 @@ struct cDataArray {
 };
 cDataInfo* lower_bound_DataInfo(cDataInfo* first, cDataInfo* last,
                                 const uint32_t& value, unsigned char cmp);  // 0x00e0e9f0
-void RebuildBaseWindow(IWindow_s00e1_0e30* window);                        // 0x00e0af90
+void __cdecl RebuildBaseWindow(IWin* window) throw(...);                   // 0x00e0af90
 cDataArray gDataMap;                                     // 0x016a204c
 static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& key)
 {
@@ -1767,7 +1797,6 @@ static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& k
 extern "C" void* kEastlAllocFile;              // 0x013ebb38
 extern void* g_feedbackBegin;           // 0x016a204c
 void* g_feedbackEnd = 0;             // 0x016a2050
-extern const float g_halfConst;         // 0x01471064 (=0.5f)
 struct cRecSub {
     void* mp00;                         // +0x00
     u8    mb04;                         // +0x04
@@ -1826,23 +1855,43 @@ struct cFeedbackEvent_s00e1_00e0__g7 {
     void*        mpCity;                // +0x28
 };
 struct cIconInfo;
-void* __cdecl SP_NounManager(void*);                            // 0x00b3d300
-float* __cdecl SP_PlanetModel_DirectionToSurfacePosition(void* model, float* out, float* dir);  // 0x00b815a0
-void* __cdecl cSPUIPropertyLayout_GetRootWindow(void* layout);  // 0x00828100
-void* __cdecl FUN_0067cab0(int a);                              // 0x0067cab0
-void* __cdecl FUN_00c6aa30(void* p);                            // 0x00c6aa30
-void* __cdecl FUN_010666a0(void* a, void* b);                   // 0x010666a0
-void  __cdecl FUN_01067e70(void* a, void* b);                   // 0x01067e70
-extern "C" void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d) throw(...);     // 0x00e2e8d0
-bool  __cdecl FUN_00950bb0(void* event);                        // 0x00950bb0
-void  __cdecl FUN_00e0b990(void* self, void* pos, u32 flags, int a, int b);   // 0x00e0b990
-void* __cdecl FUN_00e0ff80(void* tree, const unsigned* key, void* out);       // 0x00e0ff80
-void* __cdecl FUN_00bdde70(void* self, void* city);             // 0x00bdde70
-void* __cdecl FUN_00bd9bf0(void* city);                         // 0x00bd9bf0
+struct CursorTable;
+CursorTable* GetCursorTable();                              // 0x0067cab0
+struct cSimulatorObject_s00c6_aa30 { int GetSpeciesProfile(); };   // 0x00c6aa30
+void* __cdecl FUN_010666a0();                                    // 0x010666a0
+struct Key;
+class cSPUISpace_s0106_78e0 { public: void FUN_01067e70(void* p1, Key* key); };   // 0x01067e70
+struct tRectEdge;
+extern "C" void __cdecl FUN_00e2e8d0(float, float, float, tRectEdge*, float*, float*, uint32_t*) throw(...);
+struct UIMessage;
+class cSPUIPosseItem_s00e2_4700 {
+public:
+    bool CustomWindowDoMessage(UIMessage*);
+};
+class cSPUIRolloverCivCityHall;
+struct IconEntry {
+    unsigned char node[0x10];
+    u32 id;
+    cIconInfo info;
+};
+struct EntryIter {
+    IconEntry* p;
+    EntryIter(const EntryIter& o) : p(o.p) {}
+};
+// This map lookup retains neither the key nor the returned iterator's address.
+struct EntryMap { __declspec(noalias) EntryIter Find(const unsigned& key); }; // 0x00e5c780
+struct IconPoint {
+    float x, y;
+    IconPoint() {}
+    IconPoint(const IconPoint& p) : x(p.x), y(p.y) {}
+    IconPoint(float x_, float y_) : x(x_), y(y_) {}
+};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+typedef EA::AutoRefCount<EA::UTFWinControls::IWinText> IconRef;
+template<> IconRef& IconRef::operator=(EA::UTFWinControls::IWinText*);
 void  __cdecl FUN_00e0f160(void* node);                         // 0x00e0f160
 extern "C" void* __cdecl FUN_00e0f010(void* a, void* b, void* c) throw(...);          // 0x00e0f010
-void* __cdecl FUN_00e0e9a0(void* a, void* b);                   // 0x00e0e9a0
-void* __cdecl eastl_rbtree_find(void* out, void* tree, const void* key);   // 0x00e5c780
+extern "C" void __stdcall e0e9a0(u32 begin, u32 end) throw(...);   // 0x00e0e9a0
 struct CBaseWindow {
     void Shutdown();                    // 0x00961e80
 };
@@ -1851,9 +1900,6 @@ struct CVec3Store {
     void* mpEnd;
     void* mpCap;
 };
-void* __cdecl FUN_00b5f950(void* self, void* p);                // 0x00b5f950
-extern u32 g_modeCityHall;              // 0x01654c04
-extern u32 g_modeTribe;                 // 0x01654c05
 struct CMinimapWin {
     unsigned char mPad000[4];
     void*        mpWinIface;            // +0x004
@@ -1872,7 +1918,8 @@ struct CMinimapWin {
     IRefcount*   mpRef258;              // +0x258
     unsigned char mPad25c[0x27c - 0x25c];
     u32          mField27c;             // +0x27c
-    unsigned char mPad280[0x320 - 0x280];
+    unsigned char mPad280[0x31c - 0x280];
+    IconTree_s00e1_00e0 mIcons;
     void*        mpTreeAnchor;          // +0x320
     void*        mpTreeEnd;             // +0x324
     void*        mpTreeRoot;            // +0x328
@@ -1934,7 +1981,6 @@ struct Vec3_s00e0_c490 {
     float x, y, z;
     Vec3_s00e0_c490() {}
     Vec3_s00e0_c490(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vec3_s00e0_c490 operator*(float s) const { return Vec3_s00e0_c490(x * s, y * s, z * s); }
 };
 struct IViewSub_s00e0_c490 {
     virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
@@ -1945,7 +1991,7 @@ struct IViewSub_s00e0_c490 {
     virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
     virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27();
     virtual void Slot28(); virtual void Slot29(); virtual void Slot30(); virtual void Slot31();
-    virtual void Slot32(); virtual void Slot33(); virtual void Slot34();
+    virtual void Slot32(); virtual void Slot33(); virtual void Slot34(); virtual void Slot35();
     virtual void Refresh();            // +0x90
 };
 struct MinimapView_s00e0_c490 {
@@ -1964,39 +2010,20 @@ struct MinimapView_s00e0_c490 {
     Vec3_s00e0_c490 mUp;               // +0x310
     bool SetAxes(const Vec3_s00e0_c490* dir, const Vec3_s00e0_c490* up);
 };
-static inline float InvAxisLength(const Vec3_s00e0_c490& v) {
-    float sum = v.x * v.x + v.y * v.y + v.z * v.z;
-    sum = sum + kEpsilon;
-    return 1.0f / (float)sqrt((double)sum);
-}
+// v / |v|; the epsilon under the square root keeps a zero vector finite.
 static inline Vec3_s00e0_c490 NormalizeAxis(const Vec3_s00e0_c490& v) {
-    float inv = InvAxisLength(v);
-    return v * inv;
+    float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    Vec3_s00e0_c490 scaled;
+    scaled.x = v.x * inv;
+    scaled.y = v.y * inv;
+    scaled.z = v.z * inv;
+    return Vec3_s00e0_c490(scaled.x, scaled.y, scaled.z);
 }
 
-// 0x00e0c820 / 0x00e0cba0 / 0x00e0ea40: lifted interfaces and globals
-struct il2c_vc0_s00e0_c820 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(); };
-extern "C" unsigned char g_015a4bfc[];
-extern "C" unsigned char g_015a4cbc[];
-extern "C" unsigned char g_016a2094[];
-extern "C" unsigned char g_016a2098[];
-extern "C" unsigned char g_016a209c[];
-extern "C" unsigned char g_016a20a0[];
-extern "C" unsigned char g_016a20a4[];
-extern "C" int FUN_00f48aa0();                             // 0x00f48aa0
-struct C_00f48aa0_s00e0_c820 { int FUN_00f48aa0(); };      // 0x00f48aa0 (thiscall view)
-extern "C" int __cdecl FUN_00e0c820(int a4, int a8, float a12, float a16, int a20, float a24, int a28);
-
-struct il2c_vc0_s00e0_cba0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(); };
-extern "C" unsigned char g_015a4cc0[];
-extern "C" unsigned char g_015a4cc4[];
-extern "C" unsigned char g_016a2024_s00e0_cba0[];
-extern "C" unsigned char g_016a2ca4[];
-extern "C" unsigned char g_016a38a8[];
-extern "C" unsigned char g_016a38ac[];
-extern "C" unsigned char g_016a38b0[];
-extern "C" unsigned char g_016a38b4[];
-extern "C" int __cdecl FUN_00e0cba0(int a4, float a8, float a12, int a16, float a20);
+// 0x00e0cba0 / 0x00e0ea40: lifted interfaces and globals
+struct cSPVector3;
+void UpdateSpaceMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter);   // 0x00e0cba0
+void UpdateZoomedMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter, float fRange, bool bUpdateTable);   // 0x00e0c820
 
 struct il2c_vc0_s00e0_ea40 { virtual void s0(); };
 struct il2c_vc1_s00e0_ea40 { virtual void s0(); virtual void s1(); };
@@ -2005,15 +2032,9 @@ struct il2c_vc3_s00e0_ea40 { virtual void s0(); virtual void s1(); };
 extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4);
 
 // 0x00e0cea0: GetHorizonPoint
-struct V3_s00e0_cea0 { float x, y, z; };
-struct V2_s00e0_cea0 { float x, y; };
 typedef rw::math::fpu::Matrix33Template<float, 0> Mat33;
-extern "C" char g_1654c05[];
-extern "C" char g_1654c04[];
-extern "C" const float g_1471064;
-extern "C" void FUN_00e0b2c0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, float param);
-extern "C" Mat33* FUN_00453b20(Mat33* out, const V3_s00e0_cea0* axis, float angle);
-extern "C" V3_s00e0_cea0* FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param);
+cSPVector3 GetZoomedMiniMapDirection(void* source, const Vector2& uv, const cSPVector3& center, float zoom);   // 0x00e0b2c0
+extern "C" Mat33 Matrix33FromAxisAngle(const cSPVector3& axis, float angle) throw(...);   // 0x00453b20
 
 // 0x00e0d100: DrawIcon helpers and globals
 struct IAppModeTag_s00e0_d100 {
@@ -2033,10 +2054,8 @@ struct IAppModeTag_s00e0_d100 {
     virtual void a34();
     virtual void* GetModeTag();                             // +0x38
 };
-extern "C" IAppModeTag_s00e0_d100* GetApp();                // 0x0067dd10
-extern "C" void HideWindowIcon(void* pWindow);                           // 0x00806fc0
-extern "C" void SetWindowQuad(void* pWindow, const float* pQuad);        // 0x00808230
-extern "C" void SetWindowScale(void* pWindow, float scale);              // 0x00808210
+void ResetWindowScale(UIWindowInterface* w);                             // 0x00806fc0
+extern "C" void SetWindowScale_00808210(UIWindowInterface* w, float s) throw(...);   // 0x00808210
 extern const uint32_t g_minimapModeRotating;                             // 0x01654c10
 extern float    g_iconRadius;                                            // 0x015a4be8
 extern float    g_iconRadiusAlt;                                         // 0x015a4bec
@@ -2045,22 +2064,26 @@ extern float    g_iconScale;                                             // 0x01
 
 // 0x00e0b990: RefreshEffects
 typedef unsigned long long u64_b990;
-extern "C" u32 FUN_00e0a9a0_b990(float* p, int a, void* b);  // 0x00e0a9a0 (u32-return view)
-extern "C" int   FUN_01002bd0();                            // 0x01002bd0
-extern "C" u32   FUN_01021080();                            // 0x01021080
+extern "C" void* SpaceGameGet() throw(...);                  // 0x01002bd0
 extern "C" void* FUN_00ffbe50();                            // 0x00ffbe50
-extern "C" void* FUN_00cf74c0();                            // 0x00cf74c0
-extern "C" void* FUN_00b3d300_b990();                       // 0x00b3d300 (view)
-extern "C" void* FUN_00cd40b0();                            // 0x00cd40b0
+namespace SP { extern "C" void* CivModeStrategy() throw(...); }   // 0x00cf74c0
+namespace SP { void* TribeModeStrategy(); }                  // 0x00cd40b0
 struct UfoSimT_b990 { u32 FUN_00ffc350(float* a, int b, int c, int d, int e); };
 struct AvatarT_b990 { u32 FUN_00c1c1d0(int a, float* b, float c, float d); };
-struct CamCtlT_b990 { void FUN_00b146a0(float* p, int a, int b); void FUN_00b16270(); };
+struct SubObject_b146a0 { void FUN_00b146a0_s00b146a0(float* p, bool a, int b); };
+struct CamCtlT_b990 {
+    __forceinline void FUN_00b146a0(float* p, int a, int b) { ((SubObject_b146a0*)this)->FUN_00b146a0_s00b146a0(p, a != 0, b); }
+    void FUN_00b16270();
+};
 struct CivStratT_b990 { u32 FUN_00cf8d70(int a); };
 struct CityInputT_b990 { u32 FUN_00cf2520(int a, int b, float* c); };
 struct CInputT_b990 { u32 FUN_00cd02d0(float* p); };
+struct TM { unsigned int F_cd4460(int a); };            // 0x00cd4460
+class cTribeModeStrategy;
+void __fastcall FUN_00cd4b70(cTribeModeStrategy* self, int edx, int v);   // 0x00cd4b70
 struct TribeStratT_b990 {
-    void FUN_00cd4b70(int a);
-    u32 FUN_00cd4460(u32 key);
+    __forceinline void FUN_00cd4b70(int a) { ((void (__thiscall*)(void*, int))::FUN_00cd4b70)(this, a); }
+    __forceinline u32 FUN_00cd4460(u32 key) { return ((TM*)this)->F_cd4460((int)key); }
     u32 FUN_00cd6980(u32 key);
 };
 static inline void* VT_70_b990(void* p) {
@@ -2070,8 +2093,8 @@ static inline void* VT_70_b990(void* p) {
 // @ 0x00e0a950
 bool __cdecl FUN_00e0a950()
 {
-    if ((g_16a2028 | g_16a202c) != 0) {
-        __int64 t = FUN_0093a3a0(&g_16a2028);
+    if ((g_swLo | g_swHi) != 0) {
+        __int64 t = ((const EA::Stopwatch*)&g_swLo)->GetElapsedTimeCycles();
         double d = (double)t;
         return d * g_16a203c < g_15a4cb8;
     }
@@ -2086,54 +2109,68 @@ void __cdecl FUN_00e0a9a0(const Vector3* p, u32 a, u32 b)
     g_16a2040 = q[0];
     g_16a2044 = q[1];
     g_16a2048 = q[2];
-    g_16a1f9c = a;
-    g_16a1f98 = b;
+    g_fxA = a;
+    g_fxB = b;
 }
 
 // @ 0x00e0a9e0
 double __fastcall FUN_00e0a9e0(cPaletteGrid* ecx_this, void* edx, float a, float b)
 {
-    float s = ecx_this->m218 * b;
-    int i = (int)s;
-    if (s < (float)i)
-        i--;
+    int i = SseFloorToInt(ecx_this->m218 * b);
     if (i < 0)
         i = 0;
     else if (i > 0x80)
         i = 0x80;
-    int range = (int)((0u - (u32)(ecx_this->m239 != 0)) & 0xffffff80u) + 0x100;
-    double p = (double)(u32)ecx_this->mPal[i];
-    double r = (double)range;
-    return (((double)ecx_this->m21C * (double)a - p) * r) / (r - (p + p)) * (double)ecx_this->m220;
+    float p = (float)ecx_this->mPal[i];
+    int range;
+    if (ecx_this->m239)
+        range = 0x80;
+    else
+        range = 0x100;
+    return (ecx_this->m21C * a - p) * range / (range - (p + p)) * ecx_this->m220;
 }
 
 // @ 0x00e0aa80
-double __fastcall FUN_00e0aa80(cPaletteGrid* ecx_this, void* edx, float a, float b)
+__declspec(noinline) float cPaletteGrid::RemapX(float x, float y)
 {
-    float s = ecx_this->m218 * b;
-    int i = (int)s;
-    if (s < (float)i)
-        i--;
+    int i = SseFloorToInt(m218 * y);
     if (i < 0)
         i = 0;
     else if (i > 0x80)
         i = 0x80;
-    int range = (int)((0u - (u32)(ecx_this->m239 != 0)) & 0xffffff80u) + 0x100;
-    double p = (double)(u32)ecx_this->mPal[i];
-    double r = (double)range;
-    return (p + ((r - (p + p)) * (double)ecx_this->m21C * (double)a) / r) * (double)ecx_this->m220;
+    float p = (float)mPal[i];
+    int range;
+    if (m239)
+        range = 0x80;
+    else
+        range = 0x100;
+    return (p + (range - (p + p)) * m21C * x / range) * m220;
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+void * CopyRecRange(void *, void *, void *);
+void * DestroyRecRange(void *, void *, void *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x00e0ab30
 bool __fastcall FUN_00e0ab30(cPaletteGrid* ecx_this, void* edx, float a, float b, u8* out)
 {
-    if (FUN_00e0aa80(ecx_this, edx, 0.0, b) <= (double)a) {
-        if ((double)a < FUN_00e0aa80(ecx_this, edx, (float)ecx_this->m23C, b)) {
-            *out = 1;
-            return false;
-        }
+    float t1006;
+    int t1007;
+    float t9;
+    int t1012;
+    int t1016;
+    bool t1017;
+    char* __restrict rp_self = (char*)ecx_this;
+    char* __restrict rp_a12 = (char*)out;
+    float t4 = (float)((cPaletteGrid*)ecx_this)->RemapX((float)0, b);
+    if (a >= t4 && (t1006 = (float)(*(int*)(rp_self + 572)), t1007 = (int)ecx_this, t9 = (float)((cPaletteGrid*)t1007)->RemapX(t1006, b), t9 > a)) {
+        t1012 = 1;
+    } else {
+        t1012 = 0;
     }
-    *out = 0;
+    *(unsigned char*)rp_a12 = (unsigned char)((unsigned char)t1012);
     return false;
 }
 
@@ -2150,24 +2187,19 @@ bool __fastcall FUN_00e0abc0(cPaletteGrid* ecx_this, void* edx, u32 a, u32 b, u3
     return true;
 }
 
+struct cMinimapDirection { float x, y, z; };
 // @ 0x00e0abe0
-void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, float a, float b, float c, char d)
+void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, cMinimapDirection v, char d)
 {
-    double ang = (double)g_15a4bfc - atan2((double)b, (double)a);
+    double ang = g_15a4bfc - atan2(v.y, v.x);
     float fa = (float)ang;
-    double sph = atan2((double)c, sqrt((double)a * (double)a + (double)b * (double)b));
-    float fv = (float)sph;
+    double len = (double)v.x * (double)v.x;
+    len += (double)v.y * (double)v.y;
+    float fv = (float)atan2((double)v.z, sqrt(len));
 
-    if (d != 0 || fv < ecx_this->m998) {
+    if (d != 0 || fv < ecx_this->m998)
         ecx_this->m998 = fv;
-        if (d != 0) {
-            ecx_this->m990 = fa;
-            ecx_this->m9A0 = fa;
-            ecx_this->m994 = fa;
-            return;
-        }
-    }
-    if (fv > ecx_this->m99C) {
+    if (d != 0 || fv > ecx_this->m99C) {
         ecx_this->m99C = fv;
         if (d != 0) {
             ecx_this->m990 = fa;
@@ -2184,7 +2216,7 @@ void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, float a, float b
     }
     if (fa < ecx_this->m990)
         ecx_this->m990 = fa;
-    else if (fa > ecx_this->m994)
+    if (fa > ecx_this->m994)
         ecx_this->m994 = fa;
 }
 
@@ -2194,103 +2226,67 @@ void __fastcall FUN_00e0ad00(cPaletteGrid* ecx_this, void* edx, u32 flags)
     ecx_this->m35C |= flags;
 }
 
-// @ 0x00e0ad10
-namespace  {
-void UpdatePallete(unsigned int * buf, int count, unsigned int colA, unsigned int colB, unsigned int colC, unsigned int divisor)
-{
-    u32 uVar8 = colC >> 16;
-    u32 uVar1 = colC & 0xff;
-    u32 uVar9 = colC >> 8;
-    u32 uVar2 = colA & 0xff;
-    int iVar3 = (int)(colB & 0xff) - (int)uVar2;
-    u32 uVar12 = (colA >> 16) & 0xff;
-    u32 uVar10 = (colA >> 8) & 0xff;
-    int iVar13 = (int)((colB >> 8) & 0xff) - (int)uVar10;
-    int iVar17 = (int)((colB >> 16) & 0xff) - (int)uVar12;
-    u32 uVar4 = (u32)(count << 4) / divisor;
-    int i = 0;
-    int iVar15 = 0xff - count;
-    int iVar5 = -count;
-    int local34 = -(iVar3 * count);
-    int iVar14 = -(iVar13 * count);
-    int accB = 0;
-    int accG = 0;
-    int accR = 0;
-    int iVar18 = -(iVar17 * count);
+static __forceinline int RedOf(u32 color) { return (color >> 16) & 0xff; }
+static __forceinline int GreenOf(u32 color) { return (color >> 8) & 0xff; }
+static __forceinline int BlueOf(u32 color) { return color & 0xff; }
+static __forceinline u32 PackArgb(int a, int r, int g, int b) { return (((a << 8 | r) << 8 | g) << 8) | b; }
 
-    do {
-        if (count < i || count == 0) {
-            if (iVar5 < 5) {
-                buf[i] = 0xffbe9f50;
-                buf[0x100 + i] = 0xffae8f40;
-            } else {
-                u32 rr = (u32)(iVar18 / iVar15 + (int)uVar12) & 0xff;
-                u32 gg = (u32)(iVar14 / iVar15 + (int)uVar10) & 0xff;
-                u32 bb = (u32)(local34 / iVar15 + (int)uVar2) & 0xff;
-                u32 v = (rr << 16) | (gg << 8) | bb;
-                buf[i] = v | 0xff000000;
-                u32 p = (((rr * divisor) & 0xfffffff0) << 12) | (((gg << 8) & 0xff0) * divisor);
-                p &= 0xffffff00;
-                buf[0x100 + i] = p | ((bb * divisor) >> 4) | 0xff000000;
-            }
+// Fills both 256-entry palettes at buf: black up to rampColor below index count, a five-entry edge line, then lowColor to
+// highColor. The second palette is the first with its brightness scaled by divisor / 16.
+// @ 0x00e0ad10
+__declspec(noinline) void UpdatePallete(unsigned int * buf, int count, unsigned int lowColor, unsigned int highColor, unsigned int rampColor, unsigned int divisor)
+{
+    const int kPaletteSize = 256;
+    const int rampR = RedOf(rampColor), rampG = GreenOf(rampColor), rampB = BlueOf(rampColor);
+    const int lowR = RedOf(lowColor), lowG = GreenOf(lowColor), lowB = BlueOf(lowColor);
+    const int deltaR = RedOf(highColor) - lowR, deltaG = GreenOf(highColor) - lowG, deltaB = BlueOf(highColor) - lowB;
+    const int scaledCount = (count << 4) / divisor;
+    const int rest = 255 - count;
+
+    for (int i = 0; i < kPaletteSize; ++i) {
+        if (i <= count && count != 0) {
+            buf[i] = PackArgb(0xff, i * rampR / count, i * rampG / count, i * rampB / count);
+            buf[i + kPaletteSize] = PackArgb(0xff, i * rampR / scaledCount, i * rampG / scaledCount, i * rampB / scaledCount);
+        } else if (i - count < 5) {
+            buf[i] = 0xffbe9f50;
+            buf[i + kPaletteSize] = 0xffae8f40;
         } else {
-            buf[i] = (((accR / count) | 0xff00) << 8 | (accG / count)) << 8 | (accB / count);
-            buf[0x100 + i] = (((accR / (int)uVar4) | 0xff00) << 8 | (accG / (int)uVar4)) << 8 |
-                             (accB / (int)uVar4);
+            const u32 r = (i - count) * deltaR / rest + lowR;
+            const u32 g = (i - count) * deltaG / rest + lowG;
+            const u32 b = (i - count) * deltaB / rest + lowB;
+            const u32 color = ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
+            buf[i] = color | 0xff000000;
+            buf[i + kPaletteSize] = PackArgb(0xff, (RedOf(color) * divisor) >> 4, (GreenOf(color) * divisor) >> 4,
+                                             (BlueOf(color) * divisor) >> 4);
         }
-        accR += (int)uVar8;
-        accB += (int)uVar1;
-        local34 += iVar3;
-        iVar18 += iVar17;
-        iVar14 += iVar13;
-        accG += (int)uVar9;
-        i++;
-        iVar5++;
-    } while (i < 0x100);
+    }
 }
-}  // namespace 
 
 // @ 0x00e0af90
-extern "C" void __cdecl FUN_00e0af90(IWin* win) throw(...)
+// Hands a layer its window's screen rectangle in clip space (-1..1, y up): the low and high corner and one over the size.
+__declspec(noinline) void __cdecl RebuildBaseWindow(IWin* win) throw(...)
 {
-    float* src = (float*)((IWin*)Renderer_0067dd50())->v1C();
-    float m[8];
-    float* d = m;
-    int n = 8;
-    do {
-        *d++ = *src++;
-    } while (--n);
-
+    const cScreenSize screen = *(const cScreenSize*)((IWin*)Renderer_0067dd50())->v1C();
     float rect[4];
     SPUIHelpers_GetBoundingScreenRect_00808d20(rect, win, 0);
 
-    float x0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[3]) * rect[3] - 0.5f) * 2.0f);
-    float y0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[1]) * rect[1] - 0.5f) * 2.0f);
-    float x1 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[3]) * rect[2] - 0.5f) * 2.0f);
-    float y1 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[1]) * rect[3] - 0.5f) * 2.0f);
+    float left = ClampToUnit((1.0f / (float)screen.mWidth * rect[0] - 0.5f) * 2.0f);
+    float top = -ClampToUnit((1.0f / (float)screen.mHeight * rect[1] - 0.5f) * 2.0f);
+    float right = ClampToUnit((1.0f / (float)screen.mWidth * rect[2] - 0.5f) * 2.0f);
+    float bottom = -ClampToUnit((1.0f / (float)screen.mHeight * rect[3] - 0.5f) * 2.0f);
 
-    float ny0 = -y0;
-    float ny1 = -y1;
-
-    IWin* parent = win->v4C();
-    cHelper* h = 0;
-    if (parent != 0)
-        h = (cHelper*)parent->v0C(0x5234b49);
-
-    const float& xmin = (x0 > x1) ? x1 : x0;
-    ((LayerWinProc*)h)->SetFloat(xmin, 0);
-    const float& ymin = (ny0 > ny1) ? ny1 : ny0;
-    ((LayerWinProc*)h)->SetFloat(ymin, 1);
-    const float& xmax = (x1 > x0) ? x1 : x0;
-    ((LayerWinProc*)h)->SetFloat(xmax, 2);
-    const float& ymax = (ny1 > ny0) ? ny1 : ny0;
-    ((LayerWinProc*)h)->SetFloat(ymax, 3);
-    ((LayerWinProc*)h)->SetFloat((float)fabs(1.0 / (double)(x1 - x0)), 4);
-    ((LayerWinProc*)h)->SetFloat((float)fabs(1.0 / (double)(ny1 - ny0)), 5);
+    IWin* child = win->v4C();
+    LayerWinProc* layer = child ? (LayerWinProc*)child->v0C(0x5234b49) : 0;
+    layer->SetFloat(MinOf(left, right), 0);
+    layer->SetFloat(MinOf(top, bottom), 1);
+    layer->SetFloat(MaxOf(left, right), 2);
+    layer->SetFloat(MaxOf(top, bottom), 3);
+    layer->SetFloat(fabsf(1.0f / (right - left)), 4);
+    layer->SetFloat(fabsf(1.0f / (bottom - top)), 5);
 }
 
 // @ 0x00e0b230
-void __fastcall FUN_00e0b230(cPaletteGrid2* ecx_this, void* edx, ISlot* arg)
+__declspec(noinline) void __fastcall FUN_00e0b230(cPaletteGrid2* ecx_this, void* edx, ISlot* arg)
 {
     ISlot* old = (ISlot*)ecx_this->mTarget;
     if (arg != old) {
@@ -2314,77 +2310,83 @@ bool __fastcall FUN_00e0b290(cPaletteGrid2* ecx_this, void* edx, void* arg)
     return true;
 }
 
+struct cMapUV { float x, y; cMapUV(float fx, float fy) : x(fx), y(fy) {} };
+#pragma intrinsic(atan2, sqrt, sin, cos)
+static __forceinline float DirectionElevation(const cSPVector3& v) { return atan2f(v[2], sqrtf(v[0] * v[0] + v[1] * v[1])); }
+static __forceinline float DirectionAzimuth(cSPVector3 v) { return g_15a4bfc - atan2f(v.y, v.x); }
+
 // @ 0x00e0b2c0
-void __cdecl FUN_00e0b2c0(float* out, u32 unused, float* a, float* b, float w)
+// The direction shown at `uv` on the map zoomed around `center`, the inverse of GetZoomedMiniMapUVFromPos2.
+cSPVector3 GetZoomedMiniMapDirection(void*, const Vector2& uv, const cSPVector3& center, float zoom)
 {
-    double f2 = atan2((double)b[2], sqrt((double)b[1] * (double)b[1] + (double)b[0] * (double)b[0]));
-    double f4 = (f2 - 0.5 * (double)w) + (1.0 - (double)a[1]) * (double)w;
-    double cc = cos(f4);
-    double f3 = atan2((double)b[1], (double)b[0]);
-    double f5 = (double)(1.0f - a[0]) * (double)w;
-    f3 = (f5 + f5) + (((double)g_15a4bfc - f3) - (double)w);
-    out[0] = (float)(sin(f3) * cc);
-    out[1] = (float)(cos(f3) * cc);
-    out[2] = (float)sin(f4);
+    cSPVector3 direction(0.0f, 0.0f, 0.0f);
+    const cMapUV fromEdge(1.0f - uv.x, 1.0f - uv.y);
+    const float elevation = DirectionElevation(center) - zoom * 0.5f + fromEdge.y * zoom;
+    direction.x = direction.y = cosf(elevation);
+    const float azimuth = DirectionAzimuth(center) - zoom + fromEdge.x * zoom * 2.0f;
+    direction.x *= sinf(azimuth);
+    direction.y *= cosf(azimuth);
+    direction.z = sinf(elevation);
+    return direction;
+}
+
+// The projection's vectors: a map point, and a direction from the planet's centre.
+struct cMapPoint { float x, y; cMapPoint(float fx, float fy) : x(fx), y(fy) {} };
+struct cMapDirection { float x, y, z; };
+extern const float kMapPi;                                 // 0x015a4c00
+extern const float kMapHalfPi;                             // 0x015a4bfc
+#pragma intrinsic(atan2, sqrt)
+static __forceinline float MapElevation(float x, float y, float z) { return atan2f(z, sqrtf(x * x + y * y)); }
+static __forceinline float MapAzimuth(float x, float y) { return kMapHalfPi - atan2f(y, x); }
+static __forceinline void GetCenterAngles(const cMapDirection& v, float& azimuth, float& elevation)
+{
+    const float y = v.y, x = v.x, z = v.z;
+    elevation = MapElevation(x, y, z);
+    azimuth = MapAzimuth(x, y);
+}
+static __forceinline void GetPointAngles(const cMapDirection& v, float& azimuth, float& elevation)
+{
+    const float y = v.y, x = v.x, z = v.z;
+    azimuth = MapAzimuth(x, y);
+    elevation = MapElevation(x, y, z);
 }
 
 // @ 0x00e0b350
-float* FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float* a6)
+// Where a direction lies on the map zoomed around another: (0, 0) to (1, 1) inside it. A map that does not show the
+// whole planet clamps the point to its edge, and gives the angle towards a point outside.
+cMapPoint GetZoomedMiniMapUVFromPos2(int, const cMapDirection& pos, const cMapDirection& center, float zoom, float* outsideAngle)
 {
-    (void)a2;
-    float ay = a4[1];
-    float ax = a4[0];
-    float az = a4[2];
-    out[0] = 0.0f;
-    out[1] = 0.0f;
-    float lim    = *(float*)0x15a4c00;
-    float halfpi = *(float*)0x15a4bfc;
-    float pi     = *(float*)0x16a2024;
-    float pitchA = (float)atan2((double)az, (double)sqrtf(ay * ay + ax * ax));
-    float half   = 0.5f;
-    float yawA   = (float)atan2((double)ay, (double)ax);
-    float dA     = (halfpi - yawA) - f5;
-    float b      = dA;
-    float by = a3[1];
-    float bx = a3[0];
-    float yawB = halfpi - (float)atan2((double)by, (double)bx);
-    float d    = yawB;
-    float pitchB = (float)atan2((double)a3[2], (double)sqrtf(bx * bx + by * by));
-    if (dA <= 0.0f) {
-        if (0.0f < d) {
-            d = yawB - pi;
-            if (lim < fabsf((yawB - pi) - dA))
-                b = b - pi;
-        }
-    } else {
-        if (d < 0.0f) {
-            d = pi + d;
-            yawB = d;
-        }
-        if (lim < fabsf(yawB - dA))
-            b = pi + b;
+    cMapPoint uv(0.0f, 0.0f);
+    float left, bottom;
+    GetCenterAngles(center, left, bottom);
+    bottom -= zoom * 0.5f;
+    left -= zoom;
+    float azimuth, elevation;
+    GetPointAngles(pos, azimuth, elevation);
+
+    // take the short way round
+    if (left > 0.0f) {
+        if (azimuth < 0.0f)
+            azimuth += g_16a2024;
+        if (fabsf(azimuth - left) > kMapPi)
+            left += g_16a2024;
+    } else if (azimuth > 0.0f) {
+        azimuth -= g_16a2024;
+        if (fabsf(azimuth - left) > kMapPi)
+            left -= g_16a2024;
     }
-    float v1 = 1.0f - (d - b) / (f5 * 2.0f);
-    float v0 = 1.0f - (pitchB - (pitchA - f5 * half)) / f5;
-    out[1] = v0;
-    out[0] = v1;
-    if (lim <= f5)
-        return out;
-    if (a6 && (1.0f < v1 || 1.0f < v0 || v1 < 0.0f || v0 < 0.0f))
-        *a6 = (float)atan2((double)v0 - (double)half, (double)v1 - (double)half);
-    float c0 = 0.0f;
-    if (0.0f <= v0)
-        c0 = v0;
-    if (1.0f <= c0)
-        c0 = 1.0f;
-    out[1] = c0;
-    float c1 = 0.0f;
-    if (0.0f <= v1)
-        c1 = v1;
-    if (1.0f <= c1)
-        c1 = 1.0f;
-    out[0] = c1;
-    return out;
+
+    const float u = 1.0f - (azimuth - left) / (zoom * 2.0f);
+    const float v = 1.0f - (elevation - bottom) / zoom;
+    uv.y = v;
+    uv.x = u;
+    if (zoom < kMapPi) {
+        if (outsideAngle && (uv.x > 1.0f || uv.y > 1.0f || uv.x < 0.0f || uv.y < 0.0f))
+            *outsideAngle = atan2f(uv.y - 0.5f, uv.x - 0.5f);
+        uv.y = SseClamp01(uv.y);
+        uv.x = SseClamp01(uv.x);
+    }
+    return uv;
 }
 
 // @ 0x00e0b580
@@ -2393,7 +2395,7 @@ float* FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float
     (void)a2;
     SP::eGameMode gm = SP::GetCurrentGameMode();
     if (gm != SP::kSpaceMode && gm != SP::kCivMode)
-        return FUN_00e0b350(out, a2, a3, a4, f6, (float*)a7);
+        return ((float* (__cdecl*)(float*, void*, float*, float*, float, float*))&GetZoomedMiniMapUVFromPos2)(out, a2, a3, a4, f6, (float*)a7);
 
     float v6 = a3[0];
     float v7 = a3[1];
@@ -2448,107 +2450,101 @@ void cSPUIMinimapWin::FUN_00e0b970()
         return VT_90((char*)p + 4);
 }
 
-// @ 0x00e0b990
-u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
-{
-    char cVar2 = FUN_00e0a950();
-    u64_b990 stamp;
-    if (*(u32*)0x16a2038 == 1) {
-        u64_b990 t = __rdtsc();
-        stamp = t;
-        *(u32*)0x16a2028 = (u32)t;
-    } else {
-        QueryPerformanceCounter((PerfCount*)&stamp);
-        *(u32*)0x16a2028 = (u32)stamp;
+class cSPCreatureBase_s00c1_bad0 {
+public:
+    void MoveToPointAtSpeed(void*, struct Vec3f*, float, float);  // 0x00c1c1d0
+};
+class cTerrainCameraController { public: void FUN_00b16270(); };  // 0x00b16270
+namespace SP { class cSpatialObject; class cCivModeStrategy { public: void SetCameraTrackObject(cSpatialObject* object); }; }  // 0x00cf8d70
+class cTribeModeStrategy_s00cd6980 { public: void RaiseEvent(uint32_t eventHash); };  // 0x00cd6980
+namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void SetPlanetDestination(float* dest, unsigned char a, unsigned char b, unsigned char c, unsigned char d); }; }  // 0x00ffc350
+struct TribeStrategy_e0b990 {
+    __forceinline bool HasEvent(u32 key) { return (unsigned char)((TM*)this)->F_cd4460((int)key) != 0; }                 // 0x00cd4460
+    __forceinline void RaiseEvent(u32 key) { ((cTribeModeStrategy_s00cd6980*)this)->RaiseEvent(key); }                   // 0x00cd6980
+    __forceinline void SetCameraTrackObject(int a) { ((void (__thiscall*)(void*, int))::FUN_00cd4b70)(this, a); }        // 0x00cd4b70
+    __forceinline void ReleaseTarget() {
+        SetCameraTrackObject(0);
+        if (!HasEvent(0x56d1871) && HasEvent(0x64be5ff))
+            RaiseEvent(0x64d44f9);
     }
-    u32 r = 0;
-    *(u32*)0x16a2030 = 0;
-    *(u32*)0x16a2034 = 0;
-    *(u32*)0x16a1fa0 = 0;
-    float dy = p2[1] - mVec304[1];
-    float dx = p2[0] - mVec304[0];
-    float dz = p2[2] - mVec304[2];
-    *(u32*)0x16a202c = (u32)(stamp >> 32);
-    if (0.001f < (dy * dy + dx * dx) + dz * dz) {
-        unsigned int mode = SP::GetCurrentGameMode();
-        if (mode == 0x1654c05) {
-            u32 t = (u32)SP::GameTimeManager();
-            if ((*(u8*)(t + 0x48) & 1) == 0) {
-                int sg = FUN_01002bd0();
-                r = 0;
-                if (sg != 0 && FUN_01021080() == 0) {
-                    r = ((UfoSimT_b990*)FUN_00ffbe50())->FUN_00ffc350(p2, 0, 1, 0, 0);
-                    return r & 0xffffff00;
-                }
-            }
+};
+// restarts the effect stopwatch
+static __forceinline void RestartStopwatch_e0b990(EA::Stopwatch& watch)
+{
+    if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
+        watch.mnStartTime = __rdtsc();
+    else {
+        unsigned __int64 now;
+        QueryPerformanceCounter((PerfCount*)&now);
+        watch.mnStartTime = now;
+    }
+    watch.mnTotalElapsedTime = 0;
+}
+static inline float LengthSquared_e0b990(cSPVector3 v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+static inline cSPVector3 Subtract_e0b990(const float* a, const float* b)
+{
+    return cSPVector3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+// @ 0x00e0b990
+bool cSPUIMinimapWin::OnMouseDownInternal(float* p2, int p3, void* p4, char p5)
+{
+    bool effectActive = FUN_00e0a950();
+    RestartStopwatch_e0b990((EA::Stopwatch&)g_minimapStopwatch);
+    g_16a1fa0 = 0;
+    cSPVector3 delta = Subtract_e0b990(p2, mVec304);
+    if (LengthSquared_e0b990(delta) > 0.001f) {
+        SP::eGameMode mode = SP::GetCurrentGameMode();
+        if (mode == SP::kSpaceMode) {
+            if (!(*((u8*)SP::GameTimeManager() + 0x48) & 1) && SpaceGameGet() && GetUniverseContext() == 0)
+                ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->SetPlanetDestination(p2, 0, 1, 0, 0);
         } else if (mode == 0x1654c01) {
-            void* nm = FUN_00b3d300_b990();
-            void* av = ((SP::cGameNounManager*)nm)->GetAvatar();
-            r = 0;
-            if (av) {
-                r = ((AvatarT_b990*)av)->FUN_00c1c1d0(2, p2, 1.0f, 2.0f);
-                return r & 0xffffff00;
-            }
+            SP::cSPCreatureAnimal* avatar = SP::NounManager()->GetAvatar();
+            if (avatar)
+                ((cSPCreatureBase_s00c1_bad0*)avatar)->MoveToPointAtSpeed((void*)2, (Vec3f*)p2, 1.0f, 2.0f);
         } else {
-            r = (u32)SP::ActiveGameCamera();
-            CamCtlT_b990* pCam = (CamCtlT_b990*)r;
-            if (r != 0) {
-                if (mode == 0x1654c04) {
-                    if (p5 != 0) {
-                        if (p3 != 0x3ea) {
-                            pCam->FUN_00b146a0(p2, 1, 0);
-                            pCam->FUN_00b16270();
-                            r = ((CivStratT_b990*)FUN_00cf74c0())->FUN_00cf8d70(0);
-                            return r & 0xffffff00;
+            CamCtlT_b990* camera = (CamCtlT_b990*)SP::ActiveGameCamera();
+            if (camera) {
+                if (mode == SP::kCivMode) {
+                    if (p5) {
+                        if (p3 == 0x3ea) {
+                            ((CityInputT_b990*)((SP::cSPUIFeedListItem*)SP::CivModeStrategy())->GetWebpageID())->FUN_00cf2520(0, 2, p2);
+                        } else {
+                            camera->FUN_00b146a0(p2, 1, 0);
+                            ((cTerrainCameraController*)camera)->FUN_00b16270();
+                            ((SP::cCivModeStrategy*)SP::CivModeStrategy())->SetCameraTrackObject(0);
                         }
-                        unsigned int cs = ((SP::cSPUIFeedListItem*)FUN_00cf74c0())->GetWebpageID();
-                        r = ((CityInputT_b990*)cs)->FUN_00cf2520(0, 2, p2);
-                        return r & 0xffffff00;
-                    }
-                    if (cVar2 != 0) {
-                        if (p3 == 1000) {
-                            pCam->FUN_00b146a0(p2, 1, 1);
-                            r = ((CivStratT_b990*)FUN_00cf74c0())->FUN_00cf8d70(0);
-                            return r & 0xffffff00;
+                    } else if (effectActive) {
+                        if (p3 == 0x3e8) {
+                            camera->FUN_00b146a0(p2, 1, 1);
+                            ((SP::cCivModeStrategy*)SP::CivModeStrategy())->SetCameraTrackObject(0);
                         }
-                        return r & 0xffffff00;
+                    } else {
+                        FUN_00e0a9a0((const Vector3*)p2, p3, (u32)p4);
                     }
                 } else {
-                    if (p5 != 0) {
-                        void* ts = FUN_00cd40b0();
+                    if (p5) {
+                        TribeStrategy_e0b990* strategy = (TribeStrategy_e0b990*)SP::TribeModeStrategy();
                         if (p3 == 0x3ea) {
-                            r = ((CInputT_b990*)VT_70_b990(ts))->FUN_00cd02d0(p2);
-                            return r & 0xffffff00;
+                            ((CInputT_b990*)VT_70_b990(strategy))->FUN_00cd02d0(p2);
+                        } else {
+                            camera->FUN_00b146a0(p2, 1, 0);
+                            ((cTerrainCameraController*)camera)->FUN_00b16270();
+                            strategy->ReleaseTarget();
                         }
-                        pCam->FUN_00b146a0(p2, 1, 0);
-                        pCam->FUN_00b16270();
-                        ((TribeStratT_b990*)ts)->FUN_00cd4b70(0);
-                        r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x56d1871);
-                        if ((char)r == 0 && (r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x64be5ff), (char)r != 0)) {
-                            r = ((TribeStratT_b990*)ts)->FUN_00cd6980(0x64d44f9);
-                            return r & 0xffffff00;
+                    } else if (effectActive) {
+                        if (p3 == 0x3e8) {
+                            camera->FUN_00b146a0(p2, 1, 1);
+                            ((TribeStrategy_e0b990*)SP::TribeModeStrategy())->ReleaseTarget();
                         }
-                        return r & 0xffffff00;
-                    }
-                    if (cVar2 != 0) {
-                        if (p3 == 1000) {
-                            pCam->FUN_00b146a0(p2, 1, 1);
-                            void* ts = FUN_00cd40b0();
-                            ((TribeStratT_b990*)ts)->FUN_00cd4b70(0);
-                            r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x56d1871);
-                            if ((char)r == 0 && (r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x64be5ff), (char)r != 0)) {
-                                r = ((TribeStratT_b990*)ts)->FUN_00cd6980(0x64d44f9);
-                                return r & 0xffffff00;
-                            }
-                        }
-                        return r & 0xffffff00;
+                    } else {
+                        FUN_00e0a9a0((const Vector3*)p2, p3, (u32)p4);
                     }
                 }
-                r = FUN_00e0a9a0_b990(p2, p3, p4);
             }
         }
     }
-    return r & 0xffffff00;
+    return false;
 }
 
 // A 2D map position; 0x00e0b580 returns one by value.
@@ -2559,7 +2555,6 @@ struct MapPos_e0bcb0
     MapPos_e0bcb0(float a, float b) : x(a), y(b) {}
     float& operator[](int i) { return (&x)[i]; }
 };
-MapPos_e0bcb0 __cdecl FUN_00e0b580(void* pMapSet, float* pos, float* axisA, float* axisB, float scale, void* extra);   // 0x00e0b580
 
 static inline SP::cITerrainSphere* TerrainSphere_e0bcb0()
 {
@@ -2575,9 +2570,9 @@ char cSPUIMinimapWin::ProjectCenter(float* p2, float* pOut, void* p4)
     SP::cITerrainSphere* sphere = TerrainSphere_e0bcb0();
     if (sphere && sphere->GetMapSet()) {
         MapPos_e0bcb0& out = *(MapPos_e0bcb0*)pOut;
-        out = FUN_00e0b580(sphere->GetMapSet(), p2, mVec338, mVec344, mF350, p4);
+        out = ((MapPos_e0bcb0 (__cdecl*)(void*, float*, float*, float*, float, void*))FUN_00e0b580)(sphere->GetMapSet(), p2, mVec338, mVec344, mF350, p4);
         out[1] *= (float)mI240;
-        out[0] = RemapX((float)mI23C * out[0], out[1]);
+        out[0] = ((cPaletteGrid*)this)->RemapX((float)mI23C * out[0], out[1]);
         return 1;
     }
     return 0;
@@ -2628,7 +2623,7 @@ ObjC* ObjC::FUN_00e0bdc0(const ObjC& o)
 void cSPUIMinimapWin::FUN_00e0be50()
 {
     void* base = this ? (char*)this + 4 : 0;
-    UIWindowInterface* nv = (UIWindowInterface*)SPUIHelpers::CreateNewWindow(base);
+    UIWindowInterface* nv = CreateDefaultWindow((UIWindowInterface*)base);
     void* old = mpField98C;
     if (nv != old) {
         if (nv)
@@ -2649,42 +2644,72 @@ void cSPUIMinimapWin::FUN_00e0be50()
     VT_EC((char*)this + 4, mpField98C);
 }
 
+// The icon and window views ComputeIconPositionFromMinimapCoords works with.
+struct cMinimapArea {
+    float mLeft, mTop, mRight, mBottom;
+    cMinimapArea(const cMinimapArea& o) : mLeft(o.mLeft), mTop(o.mTop), mRight(o.mRight), mBottom(o.mBottom) {}
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+};
+struct cMinimapAreaWindow {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual const cMinimapArea& GetArea();                 // +0x38
+};
+struct cMinimapIconWindow : cMinimapAreaWindow {
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void SetLocation(float x, float y);            // +0x64
+    virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(uint32_t flag, bool on);          // +0x7c
+};
+struct cModeApp {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual uint32_t GetGameMode();                        // +0x38
+};
+
 // @ 0x00e0bf40
+// Centres an icon on a minimap point: outside the map area it is hidden, or in the modes with a full map pushed back in.
 void cSPUIMinimapWin::ComputeIconPositionFromMinimapCoords(float* p2, void* p3, char p4)
 {
-    float* r1 = (float*)VT_38(p3);
-    float lo0 = r1[0];
-    float lo1 = r1[1];
-    float lo2 = r1[2];
-    float lo3 = r1[3];
+    cMinimapIconWindow* const icon = (cMinimapIconWindow*)p3;
+    const cMinimapArea iconArea = icon->GetArea();
     float x = p2[0];
     float y = p2[1];
-    float edge = (float)mBytes280[(int)(mF218 * y) + 0x30] * mF220;
-    void* iw = mpObj4;
-    int flag = 1;
-    float* r2 = (float*)VT_38(iw);
-    float inner0 = r2[0];
-    float inner2 = r2[2];
-    void* app = SP::App();
-    void* gm = VT_38(app);
-    float big = (lo2 - lo0) * 2.0f;
-    if ((gm == (void*)0x1654c02 || (gm == (void*)0x1654c10 && p4 == 0)) &&
-        (x < big + edge || ((inner2 - inner0) - edge) - big < x))
-        flag = 0;
-    float halfH = (lo3 - lo1) * 0.5f;
-    if ((gm != (void*)0x1654c02 && (gm != (void*)0x1654c10 || p4 != 0)) ||
-        (halfH <= y && y <= ((float*)VT_38(iw))[3] - ((float*)VT_38(iw))[1] - halfH)) {
-        float* r3 = (float*)VT_38(iw);
-        if (halfH <= y && (r3[3] - r3[1]) - halfH < y)
-            VT_38(iw);
+    const float iconWidth = iconArea.Width();
+    const float iconHeight = iconArea.Height();
+    bool visible = true;
+    const float inset = GetRowInset(y);
+    const float right = ((cMinimapAreaWindow*)&mpObj4)->GetArea().Width() - inset;
+    const uint32_t mode = ((cModeApp*)SP::App())->GetGameMode();
+
+    if ((mode == 0x1654c02 || (mode == 0x1654c10 && !p4)) && (x < inset + iconWidth * 2.0f || x > right - iconWidth * 2.0f)) {
+        visible = false;
+        x -= iconWidth * 0.5f;
+    } else if (x < inset + iconWidth * 0.5f) {
+        x = inset;
+    } else if (x > right - iconWidth * 0.5f) {
+        x = right - iconWidth;
     } else {
-        flag = 0;
+        x -= iconWidth * 0.5f;
     }
-    void* o = (void*)((void* (__thiscall*)(void*, int, int))
-                      ((void***)*(void**)p3)[0x7c / 4])(p3, 1, flag);
-    float w = lo3 - lo1;
-    ((void (__thiscall*)(void*, float, float))
-     ((void***)*(void**)o)[0x64 / 4])(o, w, y);
+
+    const float halfHeight = iconHeight * 0.5f;
+    if ((mode == 0x1654c02 || (mode == 0x1654c10 && !p4)) &&
+        (y < halfHeight || y > ((cMinimapAreaWindow*)&mpObj4)->GetArea().Height() - halfHeight)) {
+        visible = false;
+        y -= halfHeight;
+    } else if (y < halfHeight) {
+        y = 0.0f;
+    } else if (y > ((cMinimapAreaWindow*)&mpObj4)->GetArea().Height() - halfHeight) {
+        y = ((cMinimapAreaWindow*)&mpObj4)->GetArea().Height() - iconHeight;
+    } else {
+        y -= halfHeight;
+    }
+
+    icon->SetFlag(1, visible);
+    icon->SetLocation(x, y);
 }
 
 // @ 0x00e0c1f0
@@ -2704,6 +2729,57 @@ void cSPUIMinimapWin::FUN_00e0c1f0(float* v)
     VT_90((char*)this + 4);
     VT_8C(this);
     mFlags35C |= 3;
+}
+
+// Limits of the zoom that shows every point of interest, in radians
+static float sMinPoiSpan = kMapPi * 0.125f;             // 0x016a2064
+static float sMaxPoiSpan = kMapPi;                           // 0x016a2068
+static float sPoiMargin = kMapHalfPi * 0.15f;          // 0x016a206c
+
+// @ 0x00e0c320  zoom and centre the minimap so that every point of interest fits
+void cSPUIMinimapWin::FUN_00e0c320(bool refresh)
+{
+    const float lonMin = mPoiLonMin - sPoiMargin;
+    mPoiLonMin = lonMin;
+    const float lonMax = mPoiLonMax + sPoiMargin;
+    mPoiLonMax = lonMax;
+    const float latMin = mPoiLatMin - sPoiMargin;
+    mPoiLatMin = latMin;
+    const float latMax = mPoiLatMax + sPoiMargin;
+    mPoiLatMax = latMax;
+
+    float span = lonMax - lonMin;                            // the map is twice as wide as it is high
+    if (span < (latMax - latMin) * 2.0f)
+        span = (latMax - latMin) * 2.0f;
+    if (sMinPoiSpan > span)
+        span = sMinPoiSpan;
+
+    const float center = (lonMax - lonMin) * 0.5f + lonMin;
+    mPoiLonMin = center - span * 0.5f;
+    mPoiLonMax = span * 0.5f + center;
+
+    bool fits = true;
+    if (span > sMaxPoiSpan) {
+        span = kMapHalfPi * 0.5f;
+        fits = false;
+    }
+    const float zoom = span * 0.5f;
+    mF350 = zoom;
+
+    if (fits) {
+        const float lat = (mPoiLatMax - mPoiLatMin) * 0.5f + mPoiLatMin;
+        const float lon = zoom + mPoiLonMin;
+        float v[3];
+        v[0] = sinf(lon) * cosf(lat);
+        v[1] = cosf(lat) * cosf(lon);
+        v[2] = sinf(lat);
+        FUN_00e0c1f0(v);
+    }
+    if (refresh) {
+        VT_90((char*)this + 4);
+        VT_8C(this);
+        mFlags35C |= 3;
+    }
 }
 
 // @ 0x00e0c2a0
@@ -2816,20 +2892,42 @@ struct cRec14CopyB {
     cRecSubCopy mSub;                   // +0x04
 };
 
+struct il2c_vc0_s00e0c710 {
+    virtual void s0();
+};
+struct il2c_vc1_s00e0c710 {
+    virtual void s0();
+};
 // @ 0x00e0c710
 void* __cdecl CopyRecRange(void* first, void* last, void* dst)
 {
-    if (first != last) {
+    if ((*(int*)&first) != (int)last) {
+        int t1006 = (*(int*)&first) + 12;
+        int t1007 = (*(int*)&dst) + 12;
         do {
-            if (dst != 0) {
-                ((cRec14CopyB*)dst)->mField00 = ((const cRec14CopyB*)first)->mField00;
-                ((cRec14CopyB*)dst)->mSub = ((const cRec14CopyB*)first)->mSub;
+            if ((*(int*)&dst) != 0) {
+                *(int*)((char*)((*(int*)&dst))) = *(int*)((char*)((*(int*)&first)));
+                *(int*)((char*)t1007 - 8) = *(int*)((char*)t1006 - 8);
+                *(unsigned char*)((char*)t1007 - 4) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1006 - 4));
+                int t1011 = *(int*)t1006;
+                *(int*)t1007 = t1011;
+                if (t1011 != 0) {
+                    ((il2c_vc0_s00e0c710*)t1011)->s0();
+                }
+                int t1017 = *(int*)((char*)t1006 + 4);
+                *(int*)((char*)t1007 + 4) = t1017;
+                if (t1017 != 0) {
+                    ((il2c_vc1_s00e0c710*)t1017)->s0();
+                }
             }
-            first = (char*)first + 0x14;
-            dst = (char*)dst + 0x14;
-        } while (first != last);
+            (*(int*)&first) = (int)((*(int*)&first) + 20);
+            t1006 = t1006 + 20;
+            (*(int*)&dst) = (int)((*(int*)&dst) + 20);
+            t1007 = t1007 + 20;
+        } while ((*(int*)&first) != (int)last);
+        return (void*)(*(int*)&dst);
     }
-    return dst;
+    return (void*)((int)((*(int*)&dst)));
 }
 
 // @ 0x00e0c780
@@ -2857,613 +2955,216 @@ void* cTerrainRenderer::Destroy(u8 flags)
         VT_04_0(mpField210);
     if (mpField20c != 0)
         VT_04_0(mpField20c);
-    FUN_00962740(this);
+    ((WindowLayout*)this)->WindowLayout::~WindowLayout();
     if ((flags & 1) != 0)
-        FUN_00951330(this);
+        EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
 
-// @ 0x00e0c820
-extern "C" int __cdecl FUN_00e0c820(int a4, int a8, float a12, float a16, int a20, float a24, int a28)
+// The planet's height map as the space minimap reads it: one 16 bit height per texel, face after face.
+struct cSpaceMapHeights : public SP::cTerrainMapBase {
+    unsigned short* mpHeights;                                   // +0x10
+};
+
+// Angles are counted in 256ths of a turn; the table goes on past one turn so that sines and cosines share it.
+float sSpaceMapSin[768];                                  // 0x016a2ca8
+float* spSpaceMapLonSin = sSpaceMapSin;                   // 0x015a4cc0
+float* spSpaceMapLatSin = sSpaceMapSin + 128;             // 0x015a4cc4: rows start half a turn on
+
+static __forceinline SP::cCubeMapCoord AxesToCubeMap(const float& x, const float& y, const float& z)
 {
-    int t46;
-    int t1000;
-    int t1001;
-    unsigned char t1;
-    int t1002;
-    unsigned char t3;
-    int t1006;
-    unsigned char t5;
-    int t1007;
-    int t1008;
-    float t1010;
-    float t1011;
-    float t1012;
-    float t1013;
-    double t9;
-    float t1014;
-    int t1015;
-    float v_l32;
-    int t1016;
-    double t15;
-    double t16;
-    float v_l36;
-    float t1017;
-    double t19;
-    double t20;
-    float t1018;
-    int t1019;
-    int t1020;
-    int t1021;
-    double t22;
-    double t23;
-    int t1023;
-    int t1027;
-    int t1029;
-    int t1032;
-    int t1033;
-    int t1034;
-    int t1035;
-    int t1036;
-    int t1037;
-    int t1038;
-    int t1090;
-    int v_l16;
-    int t1040;
-    double t31;
-    float t1042;
-    float v_l28;
-    float t1043;
-    float t1045;
-    int t1046;
-    float t1047;
-    int t1048;
-    float t1049;
-    float v_l4;
-    double t32;
-    int t1050;
-    int t1051;
-    int t1052;
-    float t1053;
-    float v_l12;
-    float v_l8;
-    double t35;
-    double t36;
-    float t1054;
-    float t1055;
-    float t1056;
-    float t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    float t1061;
-    float t1062;
-    int t1063;
-    float t1064;
-    float t1065;
-    float t1066;
-    float t1067;
-    float t1068;
-    float t1069;
-    float t1070;
-    float t1071;
-    float t1072;
-    float t1073;
-    float t1074;
-    float t1075;
-    float t1076;
-    float t1077;
-    float t1078;
-    float t1079;
-    float t1080;
-    float v_l24;
-    int t1081;
-    float t1082;
-    int t1083;
-    float v_l20;
-    int t1084;
-    int t1085;
-    int t1086;
-    int t1087;
-    int t1088;
-    unsigned char t1089;
-    t46 = (int)((int)(a8));
-    t1000 = (int)((int)(*(int*)g_016a20a4));
-    t1001 = (int)((int)(*(int*)g_015a4cbc));
-    t1 = (unsigned char)((unsigned char)(t1000) & (unsigned char)1);
-    if (t1 == (unsigned char)0) {
-        t1000 = (int)(t1000 | (int)1);
-        t1002 = (int)(t1001 + (int)512);
-        *(int*)g_016a20a4 = (int)(t1000);
-        *(int*)g_016a20a0 = (int)(t1002);
+    SP::cCubeMapCoord coord;
+    const float ax = fabsf(x);
+    const float ay = fabsf(y);
+    const float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        coord.mU = (x / z + 1.0f) * 0.5f;
+        coord.mV = (y / az + 1.0f) * 0.5f;
+        coord.mFace = (z >= 0.0f) ? SP::kFace_PZ : SP::kFace_NZ;
+    } else if (ay >= ax) {
+        coord.mU = (z / y + 1.0f) * 0.5f;
+        coord.mV = (x / ay + 1.0f) * 0.5f;
+        coord.mFace = (y >= 0.0f) ? SP::kFace_PY : SP::kFace_NY;
     } else {
-        t1002 = (int)((int)(*(int*)g_016a20a0));
+        coord.mU = (y / x + 1.0f) * 0.5f;
+        coord.mV = (z / ax + 1.0f) * 0.5f;
+        coord.mFace = (x >= 0.0f) ? SP::kFace_PX : SP::kFace_NX;
     }
-    t3 = (unsigned char)((unsigned char)(t1000) & (unsigned char)2);
-    if (t3 == (unsigned char)0) {
-        t1000 = (int)(t1000 | (int)2);
-        t1006 = (int)(t1002 + (int)512);
-        *(int*)g_016a20a4 = (int)(t1000);
-        *(int*)g_016a209c = (int)(t1006);
-    } else {
-        t1006 = (int)((int)(*(int*)g_016a209c));
-    }
-    t5 = (unsigned char)((unsigned char)(t1000) & (unsigned char)4);
-    if (t5 == (unsigned char)0) {
-        t1007 = (int)(t1000 | (int)4);
-        t1008 = (int)(t1006 + (int)1024);
-        *(int*)g_016a20a4 = (int)(t1007);
-        *(int*)g_016a2098 = (int)(t1008);
-    } else {
-        t1008 = (int)((int)(*(int*)g_016a2098));
-    }
-    if ((int)(*(int*)g_016a2094) == (int)0 || (unsigned char)(a28) != (unsigned char)0) {
-        t1010 = (float)((float)(a24));
-        t1011 = (float)(t1010);
-        t1012 = (float)(t1010 * (float)(2.0f));
-        t1013 = (float)(t1011 * (float)(0.0078125f));
-        t9 = (double)atan2((double)(*(float*)((char*)((int)(a20)) + 4)), (double)(*(float*)((char*)((int)(a20)))));
-        t1014 = (float)(t1012 * (float)(0.00390625f));
-        *(int*)g_016a2094 = (int)((int)1);
-        t1015 = (int)(t1001 - t1002);
-        v_l32 = (float)((((double)((float)(*(float*)g_015a4bfc)) - t9) - (double)((float)(a24))));
-        t1016 = (int)((int)128);
-        t15 = (double)sqrt((double)((((float)*(float*)((char*)((int)(a20)) + 4) * (float)*(float*)((char*)((int)(a20)) + 4)) + ((float)*(float*)((char*)((int)(a20))) * (float)*(float*)((char*)((int)(a20)))))));
-        t16 = (double)atan2((double)(*(float*)((char*)((int)(a20)) + 8)), (double)(t15));
-        v_l36 = (float)((t16 - (double)(((float)(a24) * (float)(0.5f)))));
-        t1017 = (float)(v_l36);
-        do {
-            t1002 = (int)(t1002 + (int)4);
-            t1016 = (int)(t1016 - (int)1);
-            t19 = (double)sin((double)(v_l36));
-            t1017 = (float)(t1017 + t1013);
-            v_l36 = (float)(t1017);
-            *(float*)((char*)(t1015) + t1002 - 4) = (float)(t19);
-            t20 = (double)cos((double)(v_l36));
-            *(float*)((char*)(t1002) - 4) = (float)(t20);
-        } while (t1016 != (int)0);
-        t1018 = (float)(v_l32);
-        t1019 = (int)(t1006);
-        v_l36 = (float)(t1018);
-        t1020 = (int)(t1008);
-        t1001 = (int)(t1019 - t1008);
-        t1021 = (int)((int)256);
-        do {
-            t1020 = (int)(t1020 + (int)4);
-            t1021 = (int)(t1021 - (int)1);
-            t22 = (double)sin((double)(v_l36));
-            t1018 = (float)(t1018 + t1014);
-            v_l36 = (float)(t1018);
-            *(float*)((char*)(t1001) + t1020 - 4) = (float)(t22);
-            t23 = (double)cos((double)(v_l36));
-            *(float*)((char*)(t1020) - 4) = (float)(t23);
-        } while (t1021 != (int)0);
-    }
-    t1023 = (int)((C_00f48aa0_s00e0_c820*)(t1001))->FUN_00f48aa0();
-    t1027 = (int)(t1023);
-    t1029 = (int)((il2c_vc0_s00e0_c820*)(t1027))->s3();
-    t1032 = (int)(*(int*)((char*)(t1029) + 8));
-    t1033 = (int)(*(int*)((char*)(t1032) + 16));
-    t1034 = (int)(*(int*)((char*)(t1032) + 8));
-    t1035 = (int)((int)127);
-    t1036 = (int)(t1035 - (int)(*(int*)&a12));
-    t1037 = (int)(t1036);
-    t1038 = (int)(t1037 - (int)(*(int*)&a16));
-    t1090 = (int)(t1036);
-    v_l16 = (int)(t1038);
-    if (t1036 > t1038) {
-        t1040 = (int)(t1034);
-        *(int*)&(a12) = (int)(t1040);
-        t31 = (double)(((int)(*(int*)&a12)));
-        if (t1040 < (int)0) {
-            t31 = (double)((((int)(*(int*)&a12)) + (double)((float)(4294967300.0f))));
+    return coord;
+}
+
+static __forceinline SP::cCubeMapCoord DirectionToCubeMap(const cSPVector3& v)
+{
+    const float x = v.x;
+    const float y = v.y;
+    const float z = v.z;
+    return AxesToCubeMap(x, y, z);
+}
+
+// The zoomed minimap's table: sines and cosines of the 128 latitudes, then of the 256 longitudes it shows.
+float sZoomedMapTable[768];                               // 0x016a20a8
+float* spZoomedMapTable = sZoomedMapTable;                // 0x015a4cbc
+
+// @ 0x00e0c820
+// Writes nRows rows of the 256 x 128 height texture of the zoomed minimap: fRange radians of latitude and twice that of
+// longitude around vCenter. bUpdateTable recomputes the angle table after the center or the range changed.
+void UpdateZoomedMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter, float fRange, bool bUpdateTable)
+{
+    static float* spLatCos = spZoomedMapTable + 128;
+    static float* spLonSin = spLatCos + 128;
+    static float* spLonCos = spLonSin + 256;
+    static int sbTableReady = 0;
+    if (!sbTableReady || bUpdateTable) {
+        sbTableReady = 1;
+        const float fWidth = fRange * 2.0f;
+        const float fLatStep = fRange / 128.0f;
+        const float fLonStep = fWidth / 256.0f;
+        const float y = vCenter.y, x = vCenter.x, z = vCenter.z;
+        const float fLongitude = g_15a4bfc - atan2f(y, x) - fRange;
+        float fAngle = atan2f(z, sqrtf(x * x + y * y)) - fRange * 0.5f;
+        float* const pLatSin = spZoomedMapTable;
+        float* const pLatCos = spLatCos;
+        float* const pLonSin = spLonSin;
+        float* const pLonCos = spLonCos;
+        for (int i = 0; i < 128; ++i) {
+            pLatSin[i] = sinf(fAngle);
+            pLatCos[i] = cosf(fAngle);
+            fAngle += fLatStep;
         }
-        t1042 = (float)((float)(0.5f));
-        v_l28 = (float)(t31);
-        t1043 = (float)((float)(1.0f));
-        t1045 = (float)((float)0);
-        do {
-            t1046 = (int)((int)(*(int*)g_015a4cbc));
-            t1047 = (float)(*(float*)((char*)(t1046) + (t1090)*4));
-            t1048 = (int)((int)(*(int*)g_016a20a0));
-            t1049 = (float)(*(float*)((char*)(t1048) + (t1090)*4));
-            v_l4 = (float)(t1047);
-            t32 = (double)fabs((double)(v_l4));
-            v_l32 = (float)(t1049);
-            *(float*)&(a12) = (float)(t32);
-            t1050 = (int)((int)1020);
-            do {
-                t1051 = (int)((int)(*(int*)g_016a209c));
-                t1052 = (int)((int)(*(int*)g_016a2098));
-                t1053 = (float)((float)(a12));
-                v_l12 = (float)(((float)*(float*)((char*)(t1050) + t1051) * v_l32));
-                v_l8 = (float)(((float)*(float*)((char*)(t1050) + t1052) * v_l32));
-                t35 = (double)fabs((double)(((float)*(float*)((char*)(t1050) + t1051) * v_l32)));
-                *(float*)&(a16) = (float)(t35);
-                t36 = (double)fabs((double)(((float)*(float*)((char*)(t1050) + t1052) * v_l32)));
-                v_l36 = (float)(t36);
-                t1054 = (float)(v_l36);
-                do {
-                    if (t32 >= t35) {
-                        if (t1053 >= t1054) {
-                            t1055 = (float)(v_l12);
-                            t1056 = (float)(v_l8);
-                            t1057 = (float)(t1055 / t1047);
-                            t1058 = (float)(t1056 / t1053);
-                            t1059 = (float)(t1057 + t1043);
-                            t1060 = (float)(t1058 + t1043);
-                            t1061 = (float)(t1059 * t1042);
-                            t1062 = (float)(t1060 * t1042);
-                            if (t1047 >= t1045) {
-                                t1063 = (int)((int)0);
-                                break;
-                            }
-                            t1063 = (int)((int)1);
-                            break;
-                        }
-                    }
-                    if (t1054 >= (float)(a16)) {
-                        t1064 = (float)(v_l8);
-                        t1065 = (float)(v_l12);
-                        t1066 = (float)(t1047);
-                        t1067 = (float)(t1066 / t1064);
-                        t1068 = (float)(t1065 / t1054);
-                        t1069 = (float)(t1067 + t1043);
-                        t1070 = (float)(t1068 + t1043);
-                        t1061 = (float)(t1069 * t1042);
-                        t1062 = (float)(t1070 * t1042);
-                        if (t1064 >= t1045) {
-                            t1063 = (int)((int)4);
-                        } else {
-                            t1063 = (int)((int)5);
-                        }
-                    } else {
-                        t1071 = (float)(v_l12);
-                        t1072 = (float)(v_l8);
-                        t1073 = (float)(t1072 / t1071);
-                        t1074 = (float)(t1047);
-                        t1075 = (float)(t1074 / (float)(a16));
-                        t1076 = (float)(t1073 + t1043);
-                        t1077 = (float)(t1075 + t1043);
-                        t1061 = (float)(t1076 * t1042);
-                        t1062 = (float)(t1077 * t1042);
-                        t1063 = (int)((int)2);
-                        if (!(t1071 >= t1045)) {
-                            t1063 = (int)((int)3);
-                        }
-                    }
-                } while (0);
-                t1078 = (float)(v_l28);
-                t1079 = (float)(t1078);
-                t1080 = (float)(t1079 * t1061);
-                v_l24 = (float)(t1080);
-                t1081 = (int)(v_l24);
-                t1082 = (float)(t1078 * t1062);
-                t1083 = (int)(t1081);
-                v_l20 = (float)(t1082);
-                t1084 = (int)(v_l20);
-                t1085 = (int)(t1063 * t1034);
-                t1086 = (int)(t1085 + t1084);
-                t1087 = (int)(t1086 * t1034);
-                t1088 = (int)(t1087 + t1083);
-                t1089 = (unsigned char)(*(unsigned char*)((char*)(t1033) + (t1088)*2 + 1));
-                *(unsigned char*)((char*)(t46)) = (unsigned char)(t1089);
-                t46 = (int)(t46 + (int)1);
-                t1050 = (int)(t1050 - (int)4);
-            } while (t1050 >= (int)0);
-            t1036 = (int)(t1090 - (int)1);
-            t1090 = (int)(t1036);
-        } while (t1036 > v_l16);
+        fAngle = fLongitude;
+        for (int i = 0; i < 256; ++i) {
+            pLonSin[i] = sinf(fAngle);
+            pLonCos[i] = cosf(fAngle);
+            fAngle += fLonStep;
+        }
     }
-    return (int)(t1036);
+
+    unsigned char* pTexel = pTexels;
+    const cSpaceMapHeights* const pMap = (const cSpaceMapHeights*)SP::ActiveTerrainSphere()->GetMapSet()->mMaps[0].mpObject;
+    const unsigned short* const pHeights = pMap->mpHeights;
+    const unsigned int nFaceSize = pMap->mFaceSize;
+
+    const int nTopRow = 127 - nFirstRow;
+    const int nEndRow = nTopRow - nRows;
+    for (int nRow = nTopRow; nRow > nEndRow; --nRow) {
+        const float fRadius = spLatCos[nRow];
+        cSPVector3 v;
+        v.z = spZoomedMapTable[nRow];
+        for (int nColumn = 255; nColumn >= 0; --nColumn) {
+            v.x = spLonSin[nColumn] * fRadius;
+            v.y = spLonCos[nColumn] * fRadius;
+            const SP::cCubeMapCoord coord = AxesToCubeMap(v.x, v.y, v.z);
+            const int nU = SseTruncToInt((float)nFaceSize * coord.mU);
+            const int nV = SseTruncToInt((float)nFaceSize * coord.mV);
+            *pTexel++ = ((const unsigned char*)&pHeights[(coord.mFace * nFaceSize + nV) * nFaceSize + nU])[1];
+        }
+    }
 }
 
 // @ 0x00e0cba0
-extern "C" int __cdecl FUN_00e0cba0(int a4, float a8, float a12, int a16, float a20)
+// Writes nRows rows of the 256 x 128 height texture of the space game minimap, with the longitude of vCenter at the left.
+void UpdateSpaceMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter)
 {
-    int t1000;
-    unsigned char t1;
-    int t1001;
-    int t1002;
-    unsigned char t3;
-    int t1003;
-    int t1004;
-    int t1005;
-    float t1007;
-    float t1008;
-    float v_l44;
-    int t1009;
-    double t6;
-    int t1013;
-    double t8;
-    float t1019;
-    float t1020;
-    float t1021;
-    float t1022;
-    int t1023;
-    float t1024;
-    float t1025;
-    int t1026;
-    int t1027;
-    int t1028;
-    int t1032;
-    int t1034;
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    int t1041;
-    int v_l20;
-    int t1042;
-    int t32;
-    int t1044;
-    int t31;
-    float t1045;
-    float t1046;
-    float t1048;
-    int t1049;
-    float t1050;
-    float t1051;
-    float v_l40;
-    float v_l4;
-    int t1052;
-    double t13;
-    double t17;
-    float v_l32;
-    int t1053;
-    int t1054;
-    float t1055;
-    float v_l8;
-    double t21;
-    double t22;
-    float v_l36;
-    float t1056;
-    float t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    float t1061;
-    float t1062;
-    float t1063;
-    float t1064;
-    int t1065;
-    float t1066;
-    float t1067;
-    float t1068;
-    float t1069;
-    float t1070;
-    float t1071;
-    float t1072;
-    float t1073;
-    float t1074;
-    float t1075;
-    float t1076;
-    float t1077;
-    float t1078;
-    float t1079;
-    float t1080;
-    float t1081;
-    float t1082;
-    float v_l28;
-    int t1083;
-    float t1084;
-    int t1085;
-    float v_l24;
-    int t1086;
-    int t1087;
-    int t1088;
-    int t1089;
-    int t1090;
-    int t1091;
-    t1000 = (int)((int)(*(int*)g_016a38b4));
-    t1 = (unsigned char)((unsigned char)(t1000) & (unsigned char)1);
-    if (t1 == (unsigned char)0) {
-        t1001 = (int)((int)(*(int*)g_015a4cc4));
-        t1000 = (int)(t1000 | (int)1);
-        t1002 = (int)(t1001 + (int)256);
-        *(int*)g_016a38b4 = (int)(t1000);
-        *(int*)g_016a38b0 = (int)(t1002);
-    }
-    t3 = (unsigned char)((unsigned char)(t1000) & (unsigned char)2);
-    if (t3 == (unsigned char)0) {
-        t1003 = (int)((int)(*(int*)g_015a4cc0));
-        t1004 = (int)(t1000 | (int)2);
-        t1005 = (int)(t1003 + (int)256);
-        *(int*)g_016a38b4 = (int)(t1004);
-        *(int*)g_016a38ac = (int)(t1005);
-    }
-    if ((int)(*(int*)g_016a38a8) == (int)0) {
-        t1007 = (float)((float)0);
-        t1008 = (float)((float)(0.024543693f));
-        *(int*)g_016a38a8 = (int)((int)1);
-        v_l44 = (float)(t1007);
-        t1009 = (int)((int)0);
-        do {
-            t1009 = (int)(t1009 + (int)4);
-            t6 = (double)sin((double)(v_l44));
-            t1007 = (float)(t1007 + t1008);
-            v_l44 = (float)(t1007);
-            *(float*)((char*)(t1009) + (int)g_016a2ca4) = (float)(t6);
-        } while ((unsigned int)(t1009) < (unsigned int)3072);
-    }
-    t1013 = (int)((int)(*(int*)&a20));
-    t8 = (double)acos((double)(*(float*)((char*)(t1013) + 4)));
-    *(float*)&(a20) = (float)(t8);
-    t1019 = (float)(*(float*)((char*)(t1013)));
-    t1020 = (float)((float)(*(float*)g_016a2024_s00e0_cba0));
-    if (t1019 > (float)(0.0f)) {
-        t1021 = (float)(t1020);
-        t1022 = (float)(t1021 - (float)(a20));
-    } else {
-        t1022 = (float)((float)(a20));
-    }
-    t1023 = (int)((int)(*(int*)&a8));
-    t1024 = (float)(t1022 / t1020);
-    t1025 = (float)(t1024 * (float)(256.0f));
-    t1026 = (int)(t1025);
-    *(int*)&(v_l44) = (int)(t1026);
-    t1027 = (int)(t1026 + (int)256);
-    t1028 = (int)FUN_00f48aa0();
-    t1032 = (int)(t1028);
-    t1034 = (int)((il2c_vc0_s00e0_cba0*)(t1032))->s3();
-    t1037 = (int)(*(int*)((char*)(t1034) + 8));
-    t1038 = (int)(*(int*)((char*)(t1037) + 16));
-    t1039 = (int)(*(int*)((char*)(t1037) + 8));
-    t1040 = (int)((int)127);
-    t1041 = (int)(t1040 - (int)(*(int*)&a12));
-    v_l20 = (int)(t1038);
-    t1042 = (int)(t1041);
-    t32 = (int)(t1042 - (int)(a16));
-    t1044 = (int)(t1041);
-    t31 = (int)(t1041);
-    if (t1041 > t32) {
-        t1045 = (float)((float)(1.0f));
-        t1046 = (float)((float)(0.5f));
-        t1048 = (float)((float)0);
-        for (;;) {
-            t1049 = (int)((int)(*(int*)g_015a4cc4));
-            t1050 = (float)(*(float*)((char*)(t1049) + (t1044)*4));
-            t1041 = (int)((int)(*(int*)g_016a38b0));
-            t1051 = (float)(*(float*)((char*)(t1041) + (t1044)*4));
-            v_l40 = (float)(t1050);
-            v_l4 = (float)(t1051);
-            if ((*(int*)&v_l44) < t1027) {
-                t1052 = (int)(t1039);
-                t13 = (double)fabs((double)(v_l4));
-                *(int*)&(a20) = (int)(t1052);
-                *(float*)&(a8) = (float)(t13);
-                t17 = (double)(((int)(*(int*)&a20)));
-                if (t1052 < (int)0) {
-                    t17 = (double)((((int)(*(int*)&a20)) + (double)((float)(4294967300.0f))));
-                }
-                v_l32 = (float)(t17);
-                do {
-                    t1053 = (int)((int)(*(int*)g_016a38ac));
-                    t1054 = (int)((int)(*(int*)g_015a4cc0));
-                    t1055 = (float)((float)(a8));
-                    v_l8 = (float)(((float)*(float*)((char*)(t1053) + (t1026)*4) * v_l40));
-                    *(float*)&(a20) = (float)((-((float)*(float*)((char*)(t1054) + (t1026)*4) * v_l40)));
-                    t21 = (double)fabs((double)((-((float)*(float*)((char*)(t1054) + (t1026)*4) * v_l40))));
-                    *(float*)&(a12) = (float)(t21);
-                    t22 = (double)fabs((double)(((float)*(float*)((char*)(t1053) + (t1026)*4) * v_l40)));
-                    v_l36 = (float)(t22);
-                    t1056 = (float)(v_l36);
-                    do {
-                        if (t13 >= t21) {
-                            if (t1055 >= t1056) {
-                                t1057 = (float)((float)(a20));
-                                t1058 = (float)(v_l8);
-                                t1059 = (float)(t1057 / t1051);
-                                t1060 = (float)(t1058 / t1055);
-                                t1061 = (float)(t1059 + t1045);
-                                t1062 = (float)(t1060 + t1045);
-                                t1063 = (float)(t1061 * t1046);
-                                t1064 = (float)(t1062 * t1046);
-                                if (t1051 >= t1048) {
-                                    t1065 = (int)((int)0);
-                                    break;
-                                }
-                                t1065 = (int)((int)1);
-                                break;
-                            }
-                        }
-                        if (t1056 >= (float)(a12)) {
-                            t1066 = (float)(v_l8);
-                            t1067 = (float)((float)(a20));
-                            t1068 = (float)(t1051);
-                            t1069 = (float)(t1068 / t1066);
-                            t1070 = (float)(t1067 / t1056);
-                            t1071 = (float)(t1069 + t1045);
-                            t1072 = (float)(t1070 + t1045);
-                            t1063 = (float)(t1071 * t1046);
-                            t1064 = (float)(t1072 * t1046);
-                            if (t1066 >= t1048) {
-                                t1065 = (int)((int)4);
-                            } else {
-                                t1065 = (int)((int)5);
-                            }
-                        } else {
-                            t1073 = (float)((float)(a20));
-                            t1074 = (float)(v_l8);
-                            t1075 = (float)(t1074 / t1073);
-                            t1076 = (float)(t1051);
-                            t1077 = (float)(t1076 / (float)(a12));
-                            t1078 = (float)(t1075 + t1045);
-                            t1079 = (float)(t1077 + t1045);
-                            t1063 = (float)(t1078 * t1046);
-                            t1064 = (float)(t1079 * t1046);
-                            t1065 = (int)((int)2);
-                            if (!(t1073 >= t1048)) {
-                                t1065 = (int)((int)3);
-                            }
-                        }
-                    } while (0);
-                    t1080 = (float)(v_l32);
-                    t1081 = (float)(t1080);
-                    t1082 = (float)(t1081 * t1063);
-                    v_l28 = (float)(t1082);
-                    t1083 = (int)(v_l28);
-                    t1084 = (float)(t1080 * t1064);
-                    t1085 = (int)(t1083);
-                    v_l24 = (float)(t1084);
-                    t1086 = (int)(v_l24);
-                    t1087 = (int)(t1065 * t1039);
-                    t1088 = (int)(t1087 + t1086);
-                    t1089 = (int)(t1088 * t1039);
-                    t1090 = (int)(t1089 + t1085);
-                    t1091 = (int)(v_l20);
-                    *(unsigned char*)&(t1041) = (unsigned char)(*(unsigned char*)((char*)(t1091) + (t1090)*2 + 1));
-                    *(unsigned char*)((char*)(t1023)) = (unsigned char)((unsigned char)(t1041));
-                    t1026 = (int)(t1026 + (int)1);
-                    t1023 = (int)(t1023 + (int)1);
-                } while (t1026 < t1027);
-                t1044 = (int)(t31);
-            }
-            t1044 = (int)(t1044 - (int)1);
-            t31 = (int)(t1044);
-            if (t1044 <= t32) {
-                break;
-            }
-            t1026 = (int)((*(int*)&v_l44));
+    static float* spLatCos = spSpaceMapLatSin + 64;
+    static float* spLonCos = spSpaceMapLonSin + 64;
+    static int sbTableReady = 0;
+    if (!sbTableReady) {
+        sbTableReady = 1;
+        float fAngle = 0.0f;
+        for (unsigned int i = 0; i < 768; ++i) {
+            sSpaceMapSin[i] = sinf(fAngle);
+            fAngle += 0.024543693f;
         }
     }
-    return (int)(t1041);
+
+    float fLongitude = acosf(vCenter.y);
+    if (vCenter.x > 0.0f)
+        fLongitude = g_16a2024 - fLongitude;
+    const int nFirstColumn = (int)(fLongitude / g_16a2024 * 256.0f);
+    unsigned char* pTexel = pTexels;
+    const int nEndColumn = nFirstColumn + 256;
+
+    const cSpaceMapHeights* const pMap = (const cSpaceMapHeights*)SP::ActiveTerrainSphere()->GetMapSet()->mMaps[0].mpObject;
+    const unsigned short* const pHeights = pMap->mpHeights;
+    const unsigned int nFaceSize = pMap->mFaceSize;
+
+    const int nTopRow = 127 - nFirstRow;
+    const int nEndRow = nTopRow - nRows;
+    for (int nRow = nTopRow; nRow > nEndRow; --nRow) {
+        const float fRadius = spSpaceMapLatSin[nRow];
+        cSPVector3 v;
+        v.z = spLatCos[nRow];
+        for (int nColumn = nFirstColumn; nColumn < nEndColumn; ++nColumn) {
+            v.y = spLonCos[nColumn] * fRadius;
+            v.x = -(spSpaceMapLonSin[nColumn] * fRadius);
+            const SP::cCubeMapCoord coord = DirectionToCubeMap(v);
+            const int nU = SseTruncToInt((float)nFaceSize * coord.mU);
+            const int nV = SseTruncToInt((float)nFaceSize * coord.mV);
+            *pTexel++ = ((const unsigned char*)&pHeights[(coord.mFace * nFaceSize + nV) * nFaceSize + nU])[1];
+        }
+    }
+}
+
+// The helpers of 0x00e0cea0.
+typedef Mat33* (__cdecl* AxisAngleFn_00e0_cea0)(Mat33*, const cSPVector3*, float);    // Matrix33FromAxisAngle with its hidden result pointer
+// 2 * x * scale - scale, in double precision: -scale at x = 0, scale at x = 1.
+static __forceinline double HorizonTwist(double x, double scale) { return (double)(x * scale) + x * scale - scale; }
+static __forceinline cSPVector3 CameraCross(const cSPVector3& b, const cSPVector3& a)
+{
+    return cSPVector3(a.y * b.z - b.y * a.z, a.z * b.x - b.z * a.x, a.x * b.y - b.x * a.y);
+}
+static __forceinline float RowDot(const float& ax, const float& ay, const float& az, float x, float y, float z)
+{
+    float sum = ay * y;
+    sum += az * z;
+    sum += ax * x;
+    return sum;
+}
+static __forceinline float RowDotByRef(const float& ax, const float& ay, const float& az, const float& x, const float& y, const float& z)
+{
+    return (ay * y + az * z) + ax * x;
+}
+static __forceinline cSPVector3 TurnedBy(const Mat33& m, const cSPVector3& v)
+{
+    cSPVector3 r;
+    r.x = v.z * m.zAxis.x; r.x += v.x * m.xAxis.x; r.x += v.y * m.yAxis.x;
+    r.y = v.z * m.zAxis.y; r.y += v.x * m.xAxis.y; r.y += v.y * m.yAxis.y;
+    r.z = v.z * m.zAxis.z; r.z += v.x * m.xAxis.z; r.z += v.y * m.yAxis.z;
+    return r;
 }
 
 // @ 0x00e0cea0
-V3_s00e0_cea0* __cdecl FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param)
+// Where on the planet's horizon the map point `range` lies: the camera position turned around the camera's side axis, then around its direction.
+cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3& cameraPos, const cSPVector3& cameraDir, float cameraParam)
 {
+    cSPVector3 result;
     int mode = SP::GetCurrentGameMode();
-    if (mode != (int)g_1654c05 && mode != (int)g_1654c04) {
-        FUN_00e0b2c0(out, source, range, pos, param);
-        return out;
+    if (mode != 0x1654c05 && mode != 0x1654c04) {
+        return GetZoomedMiniMapDirection(source, range, cameraPos, cameraParam);
     }
-    float ang = range->y * param;
-    ang = ang - param * g_1471064;
-    ang = -ang;
-    float h = range->x * param;
-    float twist = h + h - param;
-    V3_s00e0_cea0 v;
-    Mat33 tmp1;
-    {
-        V3_s00e0_cea0 axis;
-        axis.x = pos->y * dir->z - pos->z * dir->y;
-        axis.y = dir->x * pos->z - pos->x * dir->z;
-        axis.z = pos->x * dir->y - dir->x * pos->y;
-        Mat33 r1;
-        r1.Assign(*FUN_00453b20(&tmp1, &axis, ang));
-        v.x = pos->y * r1.yAxis.x + pos->z * r1.zAxis.x + pos->x * r1.xAxis.x;
-        v.y = pos->y * r1.yAxis.y + pos->z * r1.zAxis.y + pos->x * r1.xAxis.y;
-        v.z = pos->y * r1.yAxis.z + pos->z * r1.zAxis.z + pos->x * r1.xAxis.z;
-    }
-    {
-        Mat33 r2;
-        r2.Assign(*FUN_00453b20(&tmp1, dir, twist));
-        out->x = r2.zAxis.x * v.z + r2.xAxis.x * v.x + r2.yAxis.x * v.y;
-        out->y = r2.zAxis.y * v.z + r2.xAxis.y * v.x + r2.yAxis.y * v.y;
-        out->z = r2.zAxis.z * v.z + r2.xAxis.z * v.x + r2.yAxis.z * v.y;
-    }
-    return out;
+
+    float twist;
+    float& twistRef = twist;    // written through a reference: retail computes it on the x87 stack
+    twistRef = (float)HorizonTwist(range.x, cameraParam);
+    Mat33 temp, turn;
+    cSPVector3 axis(CameraCross(cameraDir, cameraPos));
+    const float tilt = range.y;
+    turn.Assign(*((AxisAngleFn_00e0_cea0)Matrix33FromAxisAngle)(&temp, &axis, -(tilt * cameraParam - cameraParam * 0.5f)));
+    const float x = cameraPos.x, y = cameraPos.y, z = cameraPos.z;
+    float b, a;
+    a = RowDot(turn.xAxis.x, turn.yAxis.x, turn.zAxis.x, x, y, z);
+    b = RowDotByRef(turn.xAxis.y, turn.yAxis.y, turn.zAxis.y, x, y, z);
+    axis.z = RowDot(turn.xAxis.z, turn.yAxis.z, turn.zAxis.z, x, y, z);
+    turn.Assign(*((AxisAngleFn_00e0_cea0)Matrix33FromAxisAngle)(&temp, &cameraDir, twist));
+    cSPVector3 turned;
+    turned.x = a;
+    turned.y = b;
+    turned.z = axis.z;
+    const cSPVector3 point(TurnedBy(turn, turned));
+    result.x = point.x;
+    result.y = point.y;
+    result.z = point.z;
+    return result;
 }
 
 // @ 0x00e0d2e0
@@ -3484,7 +3185,7 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
     ProjectCenter(pc, &p, 0);
 
     float dx, dy;                       // (uninitialised in the original when there is no terrain)
-    PlanetModel_s00e0_d100* pm = GetPlanetModel();
+    PlanetModel_s00e0_d100* pm = (PlanetModel_s00e0_d100*)SP::PlanetModel();
     ITerrain* ter = pm ? pm->mpTerrain : 0;
     if (ter) {
         Vec2 t0, t1, t2;
@@ -3543,36 +3244,37 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
     return true;
 }
 
+// By value: retail keeps the offset's two components in registers of their own.
+static __forceinline void OffsetRectangle(UIRectangleF& rectangle, UIPoint offset) { rectangle.Offset(offset.x, offset.y); }
+
 // @ 0x00e0d100
 void cMinimapOverlay::DrawIcon(void* pWindow, float angle, void* pOwner)
 {
-    if (!mpIcon) return;
-    if (angle == 0.0f) {
-        HideWindowIcon(pWindow);
-    } else {
-        void* pMode = GetApp()->GetModeTag();
+    if (!mpIcon)
+        return;
+    if (angle != 0.0f) {
+        void* pMode = ((IAppModeTag_s00e0_d100*)SP::App())->GetModeTag();
         ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)pOwner, mpIcon, 0);
         mWindow.sec(mpIcon);
-        const float* pQuad = mpIcon->s38();
-        float quad[4];
-        quad[0] = pQuad[0];
-        quad[1] = pQuad[1];
-        quad[2] = pQuad[2];
-        quad[3] = pQuad[3];
+        UIRectangleF quad(*(const UIRectangleF*)mpIcon->s38());
         float s = sinf(angle);
         float c = cosf(angle);
-        float r = ((uint32_t)pMode == (uint32_t)&g_minimapModeRotating) ? g_iconRadiusAlt : g_iconRadius;
-        quad[0] = quad[0] - r * c;
-        quad[1] = quad[1] - r * s;
-        quad[2] = quad[2] - r * c;
-        quad[3] = quad[3] - r * s;
-        mpIcon->s6c(quad);
+        if (pMode == (void*)&g_minimapModeRotating) {
+            const UIPoint offset(-g_iconRadiusAlt * c, -g_iconRadiusAlt * s);
+            OffsetRectangle(quad, offset);
+        } else {
+            const UIPoint offset(-g_iconRadius * c, -g_iconRadius * s);
+            OffsetRectangle(quad, offset);
+        }
+        mpIcon->s6c(&quad.l);
         AnchorWindowToWindow_00807340((UIWindowInterface*)mpIcon, (UIWindowInterface*)pWindow, 0x300, 0);
-        angle = angle - g_iconAngleOffset;
-        float q2[4] = { 0.0f, 0.0f, 1.0f, angle };
-        SetWindowQuad(mpIcon, q2);
-        if ((uint32_t)pMode != (uint32_t)&g_minimapModeRotating)
-            SetWindowScale(pWindow, g_iconScale);
+        angle -= g_iconAngleOffset;
+        F4 rot = { 0.0f, 0.0f, 1.0f, angle };
+        SetWindowRotation((UIWindowInterface*)mpIcon, &rot);
+        if (pMode != (void*)&g_minimapModeRotating)
+            SetWindowScale_00808210((UIWindowInterface*)pWindow, g_iconScale);
+    } else {
+        ResetWindowScale((UIWindowInterface*)pWindow);
     }
     mpIcon->s7c(1, angle != 0.0f);
 }
@@ -3583,7 +3285,7 @@ uint32_t cMinimapOverlay::OnTick()
     if ((mWindow.s28() & 1) == 0)
         return 1;
 
-    float now = GetElapsedSeconds();
+    float now = SPUIHelpers::GetElapsedSeconds();
     MinimapEventNode* pEnd = (MinimapEventNode*)&mEvents.mpRoot;
     for (MinimapEventNode* p = mEvents.mpBegin; p != pEnd; p = (MinimapEventNode*)RBTreeIncrement((RBNode*)p)) {
         IMinimapIcon* pIcon = 0;
@@ -3594,14 +3296,14 @@ uint32_t cMinimapOverlay::OnTick()
                 pIcon = pGroup->s10()->sf0(key + 1, 1);
                 if (pIcon && !mIconsHidden) {
                     if (now > p->mTime) {
-                        pIcon->s7c(1, 0);
+                        pIcon->s7c(1, false);
                         if (now > p->mTime + 1.0f) {
                             pIcon->s10()->se0(pIcon);
                             pIcon = 0;
                             p->mState = 0;
                         }
                     } else if ((pIcon->s28() & 1) == 0) {
-                        pIcon->s7c(1, 1);
+                        pIcon->s7c(1, true);
                     }
                 }
             }
@@ -3711,7 +3413,7 @@ uint32_t cMinimapOverlay::OnTick()
 // @ 0x00e0de40
 bool cMinimapOverlay::ProjectEvent(const Vec2* pMapPos, Vector3* pOut)
 {
-    PlanetModel_s00e0_d100* pm = GetPlanetModel();
+    PlanetModel_s00e0_d100* pm = (PlanetModel_s00e0_d100*)SP::PlanetModel();
     ITerrain* __restrict ter = pm ? pm->mpTerrain : 0;
     _ReadWriteBarrier();
     if (!ter || !ter->GetTerrainMapSet()) return false;
@@ -3722,7 +3424,7 @@ bool cMinimapOverlay::ProjectEvent(const Vec2* pMapPos, Vector3* pOut)
     uv.y = pMapPos->y / (float)mH;
 
     Vector3 local;
-    Vector3* pLocal = ExpandCoord(&local, ter->GetTerrainMapSet(), &uv, &mAxisA, &mAxisB, mScale);
+    Vector3* pLocal = ((HorizonPointFn)GetHorizonPoint)(&local, ter->GetTerrainMapSet(), &uv, &mAxisA, &mAxisB, mScale);
     *pOut = *pLocal;
 
     Vector3* pSurface = pm->DirectionToSurfacePosition(&local, pOut);
@@ -3740,36 +3442,42 @@ AutoRefCountEvent* cMinimapOverlay::FindEvent(uint32_t key)
     return 0;
 }
 
+// v / |v|, through a scratch array as retail does it.
+static inline cSPVector3 NormalizeDirection(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    float unit[3];
+    unit[0] = v.x * inverse;
+    unit[1] = v.y * inverse;
+    unit[2] = v.z * inverse;
+    return cSPVector3(unit[0], unit[1], unit[2]);
+}
+
 // @ 0x00e0df70
 bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
 {
-    IconNode* it;
-    tree.Find((void**)&it, &id);
-    if ((char*)it != tree.sentinel) {
+    bool found = false;
+    IconIter icon = tree.Find(id);
+    if ((char*)icon.mpNode != tree.sentinel) {
         IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
         IWin_s00e0_df70* win = sub->GetChild(id, 1);
-        float x = dir[0];
-        float y = dir[1];
-        float z = dir[2];
-        float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z + g_13ec4b8));
-        Vector3 n;
-        n.x = x * inv;
-        n.y = y * inv;
-        n.z = z * inv;
-        *(Vector3*)it->vec = n;
-        float f = 0.0f;
-        ((cSPUIMinimapWin*)this)->ProjectCenter(it->vec, &n.x, flag ? &f : 0);
-        ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&n.x, win, flag);
-        if (flag)
-            FUN_e0d100(win, f, &n.x, &n.x);
+        *(cSPVector3*)icon.mpNode->vec = NormalizeDirection(*(const cSPVector3*)dir);
+        {
+            float f = 0.0f;
+            Vector3 n;
+            ((cSPUIMinimapWin*)this)->ProjectCenter(icon.mpNode->vec, &n.x, flag ? &f : 0);
+            ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords(&n.x, win, flag);
+            if (flag)
+                ((cMinimapOverlay*)this)->DrawIcon(win, f, &n);
+        }
         sub->f36();
         IWin_s00e0_df70* parent = win->GetParent();
         IWin_s00e0_df70* next = parent->GetChild(id + 1, 0);
         if (next)
             AnchorWindowToWindow_00807340((UIWindowInterface*)win, (UIWindowInterface*)next, 0x300, 0);
-        return true;
+        found = true;
     }
-    return false;
+    return found;
 }
 
 // @ 0x00e0e0e0
@@ -3782,7 +3490,7 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
     ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_16a2070)));
     xf.SetPos(*o->GetPos());
     char tmp[0x24];
-    const Matrix3* m = (const Matrix3*)Matrix3FromQuaternion(tmp, o->GetRot());
+    const Matrix3* m = (const Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)tmp, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)o->GetRot());
     xf.SetBasis(*m);
     ((PartTransform*)&xf)->Invert();
     out[0] = xf.pos.x;
@@ -3800,12 +3508,12 @@ void MinimapWin::Update()
         return;
     int n = squareRaster ? 0x80 : 0x100;
     if (mTexture.p == 0) {
-        TexObj* tex = GetTexFactory()->Create(n, 0x80, 1, 0x18, 0x15, 0);
+        TexObj* tex = ((TexFactory*)SP::TextureManager())->Create(n, 0x80, 1, 0x18, 0x15, 0);
         Image* img = new("UI/MiniMapCivTexture", 0, 0, 0, 0) Image(tex);
         mImage = img;
         Fn00957c20(img, 1);
         if (!(tex->flags & 1))
-            GetTexFactory()->Register(tex);
+            ((TexFactory*)SP::TextureManager())->Register(tex);
         IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
         Obj19* o = sub->f19();
         Obj3Ret* r3 = 0;
@@ -3849,10 +3557,10 @@ void MinimapWin::Update()
             int mode = SP::GetCurrentGameMode();
             if (mode == 0x1654c01 || SP::GetCurrentGameMode() == SP::kTribeMode || SP::GetCurrentGameMode() == 0x1654c10) {
                 m358 = 0x10;
-                FUN_00e0c820((const float*)gs, g_16a40c8, 0, 0x80, m338, m350, (m35c & 3) != 0);
+                UpdateZoomedMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)g_16a40c8, 0, 0x80, *(const cSPVector3*)m338, m350, (m35c & 3) != 0);
             } else {
                 m358 = 10;
-                FUN_00e0cba0((const float*)gs, g_16a40c8, 0, 0x80, m338);
+                UpdateSpaceMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)g_16a40c8, 0, 0x80, *(const cSPVector3*)m338);
             }
             b364 = 1;
             m35c = 0;
@@ -3878,7 +3586,7 @@ void MinimapWin::Update()
     if (path == kUndecided)
         path = ((g_16a40c0 & 2) == 0) ? kRefresh : kScroll;
     if (path == kScroll) {
-        FUN_00e0cba0((const float*)gs, g_16a40c8 + n * g_16a40bc, g_16a40bc, 8, m338);
+        UpdateSpaceMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)(g_16a40c8 + n * g_16a40bc), g_16a40bc, 8, *(const cSPVector3*)m338);
         g_16a40c0 &= ~2u;
         g_16a40bc = (g_16a40bc + 8) & 0x7f;
         if (g_16a40bc != 0)
@@ -3888,18 +3596,18 @@ void MinimapWin::Update()
     }
     {
         Vector3 v3;
-        GetInverseOffset(&v3.x, (IXfObj*)GetActivePlanet());
+        GetInverseOffset(&v3.x, (IXfObj*)SP::GetActivePlanet());
         Vector3 tmp;
         const Vector3* nv = SP::normalized_safe(&tmp, &v3);
         v3 = *nv;
         char outb[8];
-        const float* rr = FUN_00e0b580(outb, 0, &v3, m338, m344, m350, 0);
+        const float* rr = FUN_00e0b580((float*)outb, 0, (float*)&v3, (float*)m338, (float*)m344, m350, 0);
         int rot = FtoI(rr[0] * g_13f1160) - 0x40;
         if ((rot != m360 && SP::GetCurrentGameMode() != SP::kTribeMode) || g_16a40b8 != 0 || (g_16a40c0 & 1) != 0) {
             m360 = rot;
             float f12 = gs->f3c;
             int pv = FtoI((f12 + g_1485720) * g_141021c);
-            Planet* pl = GetActivePlanet();
+            Planet* pl = (Planet*)SP::GetActivePlanet();
             int idx = FtoI((float)(mGrid->count - 1) * pl->sub->f);
             int pcol = mGrid->table[idx];
             const float* fp = ((DistGrid*)SP::ActiveTerrainSphere())->f51();
@@ -3951,67 +3659,51 @@ void MinimapWin::Update()
     }
 }
 
+struct IconPtr {                                            // counted pointer to the loaded icon
+    IRef0* p;
+    IconPtr() : p(0) {}
+    ~IconPtr() { if (p) p->Release(); }
+    void Reset() { if (p) { IRef0* old = p; p = 0; old->Release(); } }
+    IRef0** Put() { Reset(); return &p; }
+};
 // @ 0x00e0e840
 void MinimapWin::build_edge_offsets()
 {
-    int n = squareRaster ? 0x80 : 0x100;
+    unsigned n = squareRaster ? 0x80 : 0x100;
     memset(edge, 0, 0x81);
     unsigned key[3];
     key[0] = 0x361f52ed;
     key[1] = 0x03e421ed;
     key[2] = 0;
-    IRef0* ptr = 0;
+    IconPtr ptr;
     ResMgr* mgr = (ResMgr*)SP::ResourceManager();
-    {
-        IRef0* t = ptr;
-        if (t) { ptr = 0; t->Release(); }
-    }
-    if (mgr->Get(key, &ptr, 0, 0, 0, 0)) {
+    if (mgr->Get(key, ptr.Put(), 0, 0, 0, 0)) {
         int w, h;
         unsigned char* data;
-        // ptr's secondary interface (+0x18) reports width, height and the pixel data
-        ImgInfo* ii = (ImgInfo*)((char*)ptr + 0x18);
+        // the icon's secondary interface (+0x18) reports width, height and the pixel data
+        ImgInfo* ii = (ImgInfo*)((char*)ptr.p + 0x18);
         ii->GetInfo(&w, &h, &data);
         int stride = w * 4;
-        if (w * 2 > n)
-            w = (unsigned)n >> 1;
+        if (w * 2 > (int)n)
+            w = n >> 1;
         if (h * 2 > 0x80)
             h = 0x40;
-        if (h > 0) {
-            unsigned char* d0 = edge;
-            unsigned char* d1 = &edge[0x7f];
-            unsigned char* row = data;
-            int rows = h;
-            do {
-                int j = 0;
-                if (w > 0) {
-                    const unsigned char* px = row + 3;
-                    do {
-                        if (*px != 0)
-                            break;
-                        (*d0)++;
-                        (*d1)++;
-                        j++;
-                        px += 4;
-                    } while (j < w);
-                }
-                row += stride;
-                d0++;
-                d1--;
-                rows--;
-            } while (rows != 0);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (data[x * 4 + 3] != 0)
+                    break;
+                edge[y]++;
+                edge[0x7f - y]++;
+            }
+            data += stride;
         }
         edge[0x80] = edge[0x7f];
     }
-    {
-        IRef0* t = ptr;
-        if (t) { ptr = 0; t->Release(); }
-        if (ptr) ptr->Release();
-    }
+    ptr.Reset();
 }
 
 // @ 0x00e0e9a0
-extern "C" void __stdcall e0e9a0(u32 begin, u32 end) throw(...)
+extern "C" __declspec(noinline) void __stdcall e0e9a0(u32 begin, u32 end) throw(...)
 {
     if (begin < end) {
         char* e = (char*)begin + 0xc;
@@ -4060,23 +3752,23 @@ extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4)
     int t1027;
     int t1033;
     int t1038;
-    t1001 = (int)((int)(a4));
+    t1001 = a4;
     t1002 = (int)(*(int*)((char*)(t1001)));
     t1006 = (int)((int)(self));
     int& t1006_r = t1006;
-    *(int*)((char*)(t1006_r)) = (int)(t1002);
+    *(int*)((char*)(t1006_r)) = t1002;
     t1007 = (unsigned char)(*(unsigned char*)((char*)(t1001) + 4));
     *(unsigned char*)((char*)(t1006_r) + 4) = (unsigned char)(t1007);
     t1008 = (int)(*(int*)((char*)(t1006_r) + 8));
     t1010 = (int)(*(int*)((char*)(t1001) + 8));
     if (t1010 != t1008) {
         if (t1010 != (int)0) {
-            t1013 = (int)(t1010);
+            t1013 = t1010;
             ((il2c_vc0_s00e0_ea40*)(t1013))->s0();
         }
-        *(int*)((char*)(t1006_r) + 8) = (int)(t1010);
+        *(int*)((char*)(t1006_r) + 8) = t1010;
         if (t1008 != (int)0) {
-            t1019 = (int)(t1008);
+            t1019 = t1008;
             ((il2c_vc1_s00e0_ea40*)(t1019))->s1();
         }
     }
@@ -4084,17 +3776,30 @@ extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4)
     t1024 = (int)(*(int*)((char*)(t1006_r) + 12));
     if (t1023 != t1024) {
         if (t1023 != (int)0) {
-            t1027 = (int)(t1023);
+            t1027 = t1023;
             ((il2c_vc2_s00e0_ea40*)(t1027))->s0();
         }
-        *(int*)((char*)(t1006_r) + 12) = (int)(t1023);
+        *(int*)((char*)(t1006_r) + 12) = t1023;
         if (t1024 != (int)0) {
-            t1033 = (int)(t1024);
+            t1033 = t1024;
             ((il2c_vc3_s00e0_ea40*)(t1033))->s1();
         }
     }
     t1038 = (int)(t1006_r);
-    return (int)(t1038);
+    return t1038;
+}
+
+inline void EA::Messaging::AutoHandler::AddHandler(EA::Messaging::Server* server, EA::Messaging::IHandler* handler, unsigned int const* ids, unsigned int count)
+{
+    mpServer = server;
+    mpHandler = handler;
+    mpIdArray = (unsigned int*)ids;
+    mnIdArrayCount = count;
+    mnPriority = 0;
+    if (server && handler) {
+        for (unsigned int i = 0; i < count; i++)
+            server->AddHandler(handler, ids[i]);
+    }
 }
 
 // @ 0x00e0eab0
@@ -4140,22 +3845,21 @@ bool MinimapWin::Init()
     m268 = 0;
     m26c = 0;
     bool ok = Initialize();
-    IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
     {
         float r[4];
         r[0] = 0.0f;
         r[1] = 0.0f;
         r[2] = (float)width;
         r[3] = (float)height;
-        sub->SetArea(r);
+        SetArea(r);
     }
     build_edge_offsets();
     m35c |= 4;
-    sub->f43(0);
-    sub->f23(-1);
+    f43(0);
+    f23(-1);
     m360 = 0xf000;
     {
-        Layout* lay = new(g_147fb90, 0, 0, 0, 0) Layout();
+        Layout* lay = (Layout*)new(g_147fb90, 0, 0, 0, 0) cSPUILayout();
         Layout* old = mLayout;
         if (lay != old) {
             if (lay) lay->AddRef();
@@ -4166,48 +3870,22 @@ bool MinimapWin::Init()
     if (((cSPUILayout*)mLayout)->Init(g_147fb74, 0x40464100, 1, 0x5b598fa))
         ((cSPUILayout*)mLayout)->SetVisibility(0);
     {
-        IRef0* nw = GetImageFromLayout(mLayout, 0x5e51b82);
-        IRef0* old = mIconImage;
-        if (nw != old) {
-            if (nw) CallSlot(nw, 0);
-            mIconImage = nw;
-            if (old) CallSlot(old, 1);
-        }
+        cSPUILayout* layout = (cSPUILayout*)mLayout;
+        AssignRef(mIconImage, (IRef0*)GetImageFromLayout_008061c0(layout, 0x5e51b82));
     }
     {
-        IRef0* nw = GetImageFromLayout(mLayout, 0x67b4af8);
-        IRef0* old = mRoadIcon;
-        if (nw != old) {
-            if (nw) CallSlot(nw, 0);
-            mRoadIcon = nw;
-            if (old) CallSlot(old, 1);
-        }
+        cSPUILayout* layout = (cSPUILayout*)mLayout;
+        AssignRef(mRoadIcon, (IRef0*)GetImageFromLayout_008061c0(layout, 0x67b4af8));
     }
     {
-        IRef0* nw = GetImageFromLayout(mLayout, 0x67b4ad8);
-        IRef0* old = mMapImage;
-        if (nw != old) {
-            if (nw) CallSlot(nw, 0);
-            mMapImage = nw;
-            if (old) CallSlot(old, 1);
-        }
+        cSPUILayout* layout = (cSPUILayout*)mLayout;
+        AssignRef(mMapImage, (IRef0*)GetImageFromLayout_008061c0(layout, 0x67b4ad8));
     }
-    {
-        MsgServer* srv = (MsgServer*)SP::MessageServer();
-        void* h = handler;
-        msgServer = srv;
-        handlerPtr = h;
-        msgTable = g_147f678;
-        msgCount = 0x12;
-        m234 = 0;
-        if (srv && h) {
-            for (unsigned i = 0; i < 0x48; i += 4)
-                srv->Register(handler, *(const unsigned*)((const char*)g_147f678 + i));
-        }
-    }
-    SPUIHelpers_SetWindowSPMaterial(sub, g_147fb4c, 0);
-    sub->f31(0x400, 1);
+    mMessages.AddHandler(SP::MessageServer(), (EA::Messaging::IHandler*)handler, g_147f678, 0x12);
+    SPUIHelpers_SetWindowSPMaterial(this, g_147fb4c, 0);
+    f31(0x400, 1);
     MinimapCamera* cam = new(4, g_147fb38, GetDefaultAllocator_009512c0()) MinimapCamera();
+    if (cam) cam->AddRef();
     cam->SetOwner(this);
     IWin_s00e0_df70* csub = (IWin_s00e0_df70*)((char*)cam + 4);
     {
@@ -4219,7 +3897,7 @@ bool MinimapWin::Init()
         csub->SetArea(r);
     }
     csub->f20(0x6c53765);
-    sub->AddChild(csub);
+    AddChild(csub);
     {
         IRef0* old = mCamera;
         IRef0* nw = (IRef0*)cam;
@@ -4234,9 +3912,46 @@ bool MinimapWin::Init()
     return ok;
 }
 
+struct IRefRec_s00e0f050 { virtual void AddRef(); virtual void Release(); };
 // @ 0x00e0f050
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f050()
+// copy_backward over the 20-byte records [first, last) into the range ending at dstLast; two ref-counted members each
+void* __cdecl MoveBack(const void* src, void* first, void* last)
 {
+    int& from = *(int*)&first;
+    int& to = *(int*)&last;
+    if (from != (int)src) {
+        int fromRef = from + 12;
+        int toRef = to + 12;
+        do {
+            from -= 20;
+            to -= 20;
+            fromRef -= 20;
+            *(int*)to = *(int*)from;
+            toRef -= 20;
+            *(int*)(toRef - 8) = *(int*)(fromRef - 8);
+            char* flag = (char*)toRef - 4;
+            *(unsigned char*)flag = *(unsigned char*)(fromRef - 4);
+            int newObject = *(int*)fromRef;
+            int oldObject = *(int*)toRef;
+            if (newObject != oldObject) {
+                if (newObject != 0)
+                    ((IRefRec_s00e0f050*)newObject)->AddRef();
+                *(int*)toRef = newObject;
+                if (oldObject != 0)
+                    ((IRefRec_s00e0f050*)oldObject)->Release();
+            }
+            int newSecond = *(int*)(fromRef + 4);
+            int oldSecond = *(int*)(toRef + 4);
+            if (newSecond != oldSecond) {
+                if (newSecond != 0)
+                    ((IRefRec_s00e0f050*)newSecond)->AddRef();
+                *(int*)(toRef + 4) = newSecond;
+                if (oldSecond != 0)
+                    ((IRefRec_s00e0f050*)oldSecond)->Release();
+            }
+        } while (from != (int)src);
+    }
+    return (void*)to;
 }
 
 // @ 0x00e0f100
@@ -4264,14 +3979,217 @@ void __thiscall cIconTree::FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode)
     *ppOut = pNext;
 }
 
-// @ 0x00e0f2c0
-void __thiscall cSPUIMinimapWin_s00e0_f050::draw_civilization_borders()
+// ---- helpers for 0x00e0f2c0 (cDataValue::draw_civilization_borders) ----
+class cRender2D;
+class IProv;
+class cWrap;
+cRender2D* BeginRender(EA::UTFWin::RenderContext* ctx, IProv* prov, cWrap** out);   // 0x00828e30
+extern "C" void __cdecl EndRender(EA::UTFWin::RenderContext* ctx, cWrap* w) throw(...);   // 0x00828ef0
+namespace EA { namespace UTFWin { namespace Color { unsigned int Lerp(unsigned int c1, unsigned int c2, float t); } } }   // 0x007f5eb0
+class cGraphList;
+class cGraphEditor { public: int SelectNode(void* object, int index, cGraphList* list); };   // 0x00b86590
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 { void DoInsertValue(T* position, const T& value); };   // 0x004b5ad0
+} }
+struct cBorderPoints_s00e0_f2c0 {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    uint32_t mAllocator[2];
+
+    cBorderPoints_s00e0_f2c0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cBorderPoints_s00e0_f2c0() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cSPVector3& operator[](uint32_t i) { return mpBegin[i]; }
+    void push_back(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSPVector3(value);
+        else
+            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(mpEnd, value);
+    }
+};
+static __forceinline uint32_t ToARGB_s00e0_f2c0(cSPColorRGB color)
 {
+    const uint8_t b = (uint8_t)SseTruncToInt(color.z * 255.0f);
+    const uint8_t g = (uint8_t)SseTruncToInt(color.y * 255.0f);
+    const uint32_t r = SseTruncToInt(color.x * 255.0f);
+    return ((((0xffffff00 | r) << 8) | g) << 8) | b;
+}
+static inline cSPVector3 Scale_s00e0_f2c0(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Add_s00e0_f2c0(const cSPVector3& a, const cSPVector3& b) { cSPVector3 r = a; r.x += b.x; r.y += b.y; r.z += b.z; return r; }
+static inline Math::Rectangle_s00e1_0e30 DotArea_s00e0_f2c0(const Vector2& center)
+{
+    return Math::Rectangle_s00e1_0e30(center.x - 2.0f, center.y - 2.0f, center.x + 2.0f, center.y + 2.0f);
+}
+static inline float Length_s00e0_f2c0(cSPVector3 d) { return sqrtf(d.x * d.x + d.z * d.z + d.y * d.y); }
+static inline cSPVector3 Subtract_s00e0_f2c0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline float Distance_s00e0_f2c0(const cSPVector3& a, const cSPVector3& b) { return Length_s00e0_f2c0(Subtract_s00e0_f2c0(a, b)); }
+
+// @ 0x00e0f2c0
+void cDataValue::draw_civilization_borders(EA::UTFWin::RenderContext_s00e1_0e30* ctx, cSPUIMinimapWin_s00e1_0e30* win)
+{
+    if (SP::PlanetModel()) {
+        IWindow_s00e1_0e30* window = win ? &win->mWindow : 0;
+        EA::AutoRefCount<IRefCounted>& renderable = (EA::AutoRefCount<IRefCounted>&)mPtr0;
+        EA::UTFWin::Draw2D_s00e1_0e30* draw = (EA::UTFWin::Draw2D_s00e1_0e30*)BeginRender((EA::UTFWin::RenderContext*)ctx, (IProv*)window, (cWrap**)renderable.AsPPTypeParam());
+        EA::AutoRefCount<IRefCounted> image(*(IRefCounted**)&win->pad244);
+        const Math::Rectangle_s00e1_0e30 uv(0.0f, 0.0f, 1.0f, 1.0f);
+        EA::AutoRefCount<SP::cCivilization> civ((SP::cCivilization*)SP::NounManager()->GetCivilizationById(mId));
+        const uint32_t color = ToARGB_s00e0_f2c0(civ->mPrimaryColor);
+        const uint32_t lineColor = EA::UTFWin::Color::Lerp(color, color | 0xffffff, 0.4f);
+
+        cBorderPoints_s00e0_f2c0 points;
+        const int count = ((cGraphEditor*)SP::PlanetModel())->SelectNode(civ, 0, (cGraphList*)&points);
+        for (int i = 0; i < count; ++i) {
+            if (i != 0)
+                ((cGraphEditor*)SP::PlanetModel())->SelectNode(civ, i, (cGraphList*)&points);
+            if (points.size() > 1) {
+                points.push_back(points[0]);
+                cSPVector3 last = points[0];
+                draw->SetColor(lineColor);
+                Vector2 lastXY;
+                win->WorldXYZToMinimapXY(last, lastXY, false);
+                draw->DrawImage(DotArea_s00e0_f2c0(lastXY), (EA::UTFWin::Image_s00e1_0e30*)image.get(), uv);
+                for (uint32_t j = 1; j < points.size(); ++j) {
+                    cSPVector3 next;
+                    next = points[j];
+                    float step = 1.0f / Distance_s00e0_f2c0(next, last);
+                    if (step > 1.0f)
+                        step = 1.0f;
+                    for (float t = 0.0f; t < 1.001f; t += step) {
+                        const cSPVector3 p = Add_s00e0_f2c0(Scale_s00e0_f2c0(last, 1.0f - t), Scale_s00e0_f2c0(next, t));
+                        Vector2 xy;
+                        win->WorldXYZToMinimapXY(p, xy, false);
+                        const float dx = xy.x - lastXY.x, dy = xy.y - lastXY.y;
+                        if (dx * dx + dy * dy > 24.0f) {
+                            lastXY = xy;
+                            draw->SetColor(lineColor);
+                            draw->DrawImage(DotArea_s00e0_f2c0(xy), (EA::UTFWin::Image_s00e1_0e30*)image.get(), uv);
+                        }
+                    }
+                    last = next;
+                }
+            }
+        }
+        EndRender((EA::UTFWin::RenderContext*)ctx, (cWrap*)renderable.get());
+    }
 }
 
+struct il2c_vc0_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e0f810 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc9_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0147fba0[];
+extern "C" unsigned char g_0147fbb0[];
+extern "C" unsigned char g_0147fbc0[];
+extern "C" unsigned char g_0147fce0[];
+extern "C" void __cdecl FUN_00571db0(...);
+struct C_00e0f160_s00e0f810 { void FUN_00e0f160(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00e0f810 {
+    __forceinline void f_s00e0f810() {
+        int t1031;
+        t1031 = (int)(*(int*)((char*)this + 12));
+        ((C_00e0f160_s00e0f810*)((int)this))->FUN_00e0f160((unsigned int)(t1031));
+    }
+};
 // @ 0x00e0f810
 cSPUIMinimapWin_s00e0_f050::~cSPUIMinimapWin_s00e0_f050()
 {
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_0147fce0;
+    *(int*)((char*)t1002 + 4) = (int)g_0147fbc0;
+    *(int*)((char*)t1002 + 524) = (int)g_0147fbb0;
+    *(int*)((char*)t1002 + 532) = (int)g_0147fba0;
+    int* lq1 = (int*)((char*)t1002 + 2444);
+    int t1003 = *lq1;
+    if (t1003 != 0) {
+        ((il2c_vc0_s00e0f810*)t1003)->s1();
+    }
+    int t1009 = *(int*)((char*)t1002 + 2440);
+    if (t1009 != 0) {
+        ((il2c_vc1_s00e0f810*)t1009)->s1();
+    }
+    int t1015 = *(int*)((char*)t1002 + 2436);
+    if (t1015 != 0) {
+        ((il2c_vc2_s00e0f810*)t1015)->s1();
+    }
+    int t1021 = *(int*)((char*)t1002 + 2432);
+    if (t1021 != 0) {
+        ((il2c_vc3_s00e0f810*)t1021)->s1();
+    }
+    int t1027 = *(int*)((char*)t1002 + 872);
+    if (t1027 != 0) {
+        if (*(int*)((char*)t1027 - 4) != 0) {
+            operator delete[]((void *)t1027);
+        }
+    }
+    ((il2c_m1_00e0f810*)((int)(t1002 + 796)))->f_s00e0f810();
+    int t1036 = *(int*)((char*)t1002 + 600);
+    if (t1036 != 0) {
+        ((il2c_vc4_s00e0f810*)t1036)->s2();
+    }
+    int t1042 = *(int*)((char*)t1002 + 596);
+    if (t1042 != 0) {
+        ((il2c_vc5_s00e0f810*)t1042)->s1();
+    }
+    int t1048 = *(int*)((char*)t1002 + 592);
+    if (t1048 != 0) {
+        ((il2c_vc6_s00e0f810*)t1048)->s1();
+    }
+    int t1054 = *(int*)((char*)t1002 + 588);
+    if (t1054 != 0) {
+        ((il2c_vc7_s00e0f810*)t1054)->s1();
+    }
+    int t1060 = *(int*)((char*)t1002 + 584);
+    if (t1060 != 0) {
+        ((il2c_vc8_s00e0f810*)t1060)->s1();
+    }
+    int t1066 = *(int*)((char*)t1002 + 580);
+    if (t1066 != 0) {
+        ((il2c_vc9_s00e0f810*)t1066)->s1();
+    }
+    int t1072 = *(int*)((char*)t1002 + 548);
+    if (t1072 != 0) {
+        int t1074 = *(int*)((char*)t1002 + 560);
+        int t1075 = *(int*)((char*)t1002 + 556);
+        int t1076 = *(int*)((char*)t1002 + 552);
+        *(int*)((char*)t1002 + 548) = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1072, (EA::Messaging::IHandler *)t1076, (unsigned int const *)t1075, (unsigned int)t1074, (int)((unsigned int)*(int*)((char*)t1002 + 564)));
+    }
+    *(int*)((char*)t1002 + 532) = (int)g_013eb394;
+    *(int*)((char*)t1002 + 524) = (int)g_013ec458;
+    ((WindowLayout*)t1002)->WindowLayout::~WindowLayout();
 }
 
 __declspec(noinline) void cIconTree::erase(cIconNode** ppOut, cIconTree::iterator it)
@@ -4375,169 +4293,272 @@ void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0fb90(uint32_t mask)
     (void)mask;
 }
 
+// ---- helpers for 0x00e0fc90 (the constructor) ----
+struct cRefCountBase_s00e0_fc90 {
+    virtual ~cRefCountBase_s00e0_fc90() {}
+    int mRefCount;
+    cRefCountBase_s00e0_fc90() : mRefCount(0) {}
+};
+struct cHandlerBase_s00e0_fc90 {
+    virtual ~cHandlerBase_s00e0_fc90() {}
+};
+struct cAutoHandler_s00e0_fc90 {
+    void* mpServer;
+    void* mpHandler;
+    const unsigned* mpIdArray;
+    unsigned mnIdArrayCount;
+    int mnPriority;
+    cAutoHandler_s00e0_fc90() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+};
+// eastl::map<uint32_t, cIconInfo>
+struct cIconMap_s00e0_fc90 {
+    struct Node { Node* mpNodeRight; Node* mpNodeLeft; Node* mpNodeParent; char mColor; };
+    uint32_t mCompare;                                    // +0x00
+    Node mAnchor;                                         // +0x04
+    uint32_t mnSize;                                      // +0x14
+    uint32_t mAllocator;                                  // +0x18
+    cIconMap_s00e0_fc90() : mAnchor(), mnSize(0) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+// spstl::sp_fixed_vector<cSPVector3, 128>: the word in front of the buffer is 0, so that it is never freed
+struct cDotVector_s00e0_fc90 {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mBufferHeader;                               // +0x14
+    char mBuffer[128 * sizeof(cSPVector3)];               // +0x18
+    cDotVector_s00e0_fc90()
+    {
+        mBufferHeader = 0;
+        mpBegin = (cSPVector3*)mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 128;
+    }
+};
+class cSPUIMinimapWin_s00e0_fc90 : public WindowLayout, public cRefCountBase_s00e0_fc90 /* +0x20c */, public cHandlerBase_s00e0_fc90 /* +0x214 */ {
+public:
+    cSPUIMinimapWin_s00e0_fc90(int width, int height, const cSPVector3& direction, const cSPVector3& up, float zoom, bool halfRange);   // 0x00e0fc90
+    unsigned int GetRange() const { return mbHalfRange ? 0x80 : 0x100; }
+
+    float mPaletteScale;                                  // +0x218
+    float mRangePerPixel;                                 // +0x21c
+    float mPixelsPerRange;                                // +0x220
+    cAutoHandler_s00e0_fc90 mAutoHandler;                 // +0x224
+    bool m238;                                            // +0x238
+    bool mbHalfRange;                                     // +0x239
+    int mWidth;                                           // +0x23c
+    int mHeight;                                          // +0x240
+    EA::AutoRefCount<IRef0> mpIconImage;                  // +0x244
+    EA::AutoRefCount<IRef0> mpRoadIconImage;              // +0x248
+    EA::AutoRefCount<IRef0> mpTexture;                    // +0x24c
+    EA::AutoRefCount<IRef0> m250;                         // +0x250
+    EA::AutoRefCount<IRef0> mpCamera;                     // +0x254
+    EA::AutoRefCount<IRef0> mpLayout;                     // +0x258
+    uint32_t m25c;                                        // +0x25c
+    EA::Stopwatch mStopwatch;                             // +0x260
+    float m278;                                           // +0x278
+    int m27c;                                             // +0x27c
+    u8 mPad280[0x31c - 0x280];                            // +0x280
+    cIconMap_s00e0_fc90 mIconInfos;                       // +0x31c
+    cSPVector3 mDirection;                                // +0x338
+    cSPVector3 mUp;                                       // +0x344
+    float mCameraParam;                                   // +0x350
+    float m354;                                           // +0x354
+    int m358;                                             // +0x358
+    uint32_t mFlags;                                      // +0x35c
+    uint32_t m360;                                        // +0x360
+    bool mbTradeRoutesDirty;                              // +0x364
+    cDotVector_s00e0_fc90 mTradeRouteDots;                // +0x368
+    EA::AutoRefCount<IRef0> mpBorderRenderable;           // +0x980
+    EA::AutoRefCount<IRef0> m984;                         // +0x984
+    EA::AutoRefCount<IRef0> m988;                         // +0x988
+    EA::AutoRefCount<IRef0> m98c;                         // +0x98c
+    float m990, m994, m998, m99c, m9a0;                   // +0x990
+};
+
 // @ 0x00e0fc90
-void __thiscall cSPUIMinimapWin_s00e0_f050::CRG_Minimap()
+cSPUIMinimapWin_s00e0_fc90::cSPUIMinimapWin_s00e0_fc90(int width, int height, const cSPVector3& direction, const cSPVector3& up, float zoom, bool halfRange)
+    : mPaletteScale(1.0f), mRangePerPixel(1.0f), mPixelsPerRange(1.0f),
+      m238(false), mbHalfRange(halfRange), mWidth(width), mHeight(height),
+      mStopwatch(EA::Stopwatch::kUnitsSeconds, false), m278(10000.0f), m27c(0),
+      mDirection(direction), mUp(up), mCameraParam((1.0f - SseClamp(zoom, 0.0f, 1.0f)) * g_15a4c00), m354(0.0f),
+      m358(10), mFlags(0), m360(0), mbTradeRoutesDirty(false),
+      m990(0.0f), m994(0.0f), m998(0.0f), m99c(0.0f), m9a0(0.0f)
 {
+    WindowLayout::SetFlag(8, true);
+    WindowLayout::SetFlag(0x20, true);
+    const unsigned int range = GetRange();
+    mPaletteScale = 128.0f / (float)mHeight;
+    mRangePerPixel = (float)range / (float)mWidth;
+    mPixelsPerRange = (float)mWidth / (float)range;
 }
 
-// @ 0x00e0ff80
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0ff80()
-{
-}
 
+struct R_s00e100e0 {
+    static void __cdecl FUN_00e0f050(...);
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00e100e0 {
+    __forceinline void f_s00e100e0() {
+        int t1066;
+        t1066 = (int)(*(int*)((char*)this));
+        if (t1066 != (int)0) {
+            operator delete[]((void *)t1066);
+        }
+    }
+};
 // @ 0x00e100e0
 void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0__g7* value)
 {
-    if (mpEnd != mpCap) {
-        if (pos <= value && value < mpEnd)
-            value = value + 1;
-        if (mpEnd != 0)
-            ((cRec14Copy*)mpEnd)->Copy((cRec14 const*)(mpEnd - 1));
-        MoveBack(pos, mpEnd - 1, mpEnd);
-        pos->mField00 = value->mField00;
-        pos->mSub.Assign(&value->mSub);
-        mpEnd = mpEnd + 1;
+    int t1073, t1035, t1036, t1037, t1072, t1044, t1045, t1058, t1059, t1071;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 20);
+            }
+        }
+        if (t1004 != 0) {
+            ((cRec14Copy*)t1004)->Copy((cRec14 const *)(((int)(t1004 + (-20)))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        R_s00e100e0::FUN_00e0f050(pos, (unsigned int)(t1012 + (-20)), t1012);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        ((void (__thiscall*)(void*, unsigned int))&FUN_00e0ea40)((void*)((int)pos + 4), (unsigned int)(pa8 + 4));
+        *(int*)((char*)t1003 + 4) += 20;
         return;
     }
-
-    int count = (int)((char*)mpEnd - (char*)mpBegin) / 0x14;
-    int newCap = (count == 0) ? 1 : count * 2;
-    cRec14_s00e1_00e0__g7* newBuf = 0;
-    if (newCap != 0)
-        newBuf = (cRec14_s00e1_00e0__g7*)operator_new_rec(newCap * 0x14, "Simulator", 0, 0,
-                                       kEastlAllocFile, 0xd1);
-    {
-        cRec14_s00e1_00e0__g7* oldBegin = mpBegin;
-        cRec14_s00e1_00e0__g7* mid = (cRec14_s00e1_00e0__g7*)CopyRecRange(oldBegin, pos, newBuf);
-        DestroyRecRange(oldBegin, pos, newBuf);
-        if (mid != 0)
-            ((cRec14Copy*)mid)->Copy((cRec14 const*)value);
-        cRec14_s00e1_00e0__g7* after = (cRec14_s00e1_00e0__g7*)CopyRecRange(pos, mpEnd, mid + 1);
-        DestroyRecRange(pos, mpEnd, mid + 1);
-        if (mpBegin != 0)
-            operator delete[](mpBegin);
-        mpEnd = after;
-        mpBegin = newBuf;
-        mpCap = newBuf + newCap;
+    int t1033 = (t1004 - *(int*)t1003) / 20;
+    if (t1033 != 0) {
+        t1073 = t1033 + t1033;
+    } else {
+        t1073 = 1;
     }
+    if (t1073 != 0) {
+        t1035 = t1073 + (t1073 * 4);
+        t1036 = t1035 + t1035;
+        t1037 = t1036 + t1036;
+        t1072 = (int)operator new[]((unsigned int)t1037, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1072 = 0;
+    }
+    t1044 = *(int*)t1003;
+    t1045 = (int)CopyRecRange((void *)t1044, (void *)pos, (void *)t1072);
+    DestroyRecRange((void *)t1044, (void *)pos, (void *)t1072);
+    if (t1045 != 0) {
+        ((cRec14Copy*)t1045)->Copy((cRec14 const *)value);
+    }
+    t1059 = t1045 + 20;
+    t1058 = *(int*)((char*)t1003 + 4);
+    t1071 = (int)CopyRecRange((void *)pos, (void *)t1058, (void *)t1059);
+    DestroyRecRange((void *)pos, (void *)t1058, (void *)t1059);
+    ((il2c_m1_00e100e0*)t1003)->f_s00e100e0();
+    *(int*)t1003 = t1072;
+    *(int*)((char*)t1003 + 4) = t1071;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1072 + (((int)(t1073 + (t1073 * 4))) * 4))));
 }
 
 // @ 0x00e10220
 bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
 {
-    float pos[3];
-    void* self = this;
+    // A direct icon click projects its stored direction back to the surface.
     if (event->mMessageId == 0x287259f6) {
         if (SP::PlanetModel()) {
-            void* obj = event->mpObject;
-            void* dir = (*(void* (__thiscall**)(void*))(*(u32*)obj + 0x1c))(obj);
-            void* v = &dir;
-            cIconInfo* info = (cIconInfo*)FUN_00e0ff80((char*)self + 0x31c, (const unsigned*)v, v);
-            void* p = (char*)info + 4;
-            SP_PlanetModel_DirectionToSurfacePosition(SP::PlanetModel(), pos, (float*)p);
+            u32 id = (u32)event->mpObject->v1c();
+            cIconInfo& info = mIcons.At(id);
+            float pos[3];
+            ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)pos, (const cSPVector3*)&info.mX);
             u32 flags = (~(event->mFlags18 >> 2) & 2) | 0x3e8;
-            FUN_00e0b990(self, pos, flags, 0, 0);
+            ((cSPUIMinimapWin*)this)->OnMouseDownInternal(pos, flags, 0, 0);
         }
         return true;
     }
 
-    do {
-        if (event->mMessageId != 0x13 || event->mpObject == 0)
-            break;
-
-        void* obj = event->mpObject;
-        void* found = (*(void* (__thiscall**)(void*, unsigned))(*(u32*)obj + 0xc))(obj, 0x8ed27e7a);
-        if (!found)
-            break;
-
-        void* obj2 = event->mpObject;
-        u32 v = (u32)(*(void* (__thiscall**)(void*))(*(u32*)obj2 + 0x1c))(obj2);
-
-        u32 f0c = event->mField0c;
-        u32 f10 = event->mField10;
-        if (((f0c >> 3) & 1) == 0) {
-            if (((f10 >> 3) & 1) != 0) {
-                void* layout = *(void**)((char*)self + 0x988);
-                if (*(char*)((char*)layout + 0x44) != 0) {
-                    void* root = cSPUIPropertyLayout_GetRootWindow(layout);
-                    (*(void (__thiscall**)(void*, int, int))(*(u32*)root + 0x7c))(root, 1, 0);
-                    layout = *(void**)((char*)self + 0x988);
-                    (*(void (__thiscall**)(void*))(*(u32*)layout + 0x24))(layout);
-                }
-                FUN_0067cab0(0);
-                ((cSPUICursorManager*)0)->SetCursorAttachment(0);
-                void* h = *(void**)((char*)self + 0x980);
-                if (h != 0) {
-                    *(void**)((char*)self + 0x980) = 0;
-                    (*(void (__thiscall**)(void*))(*(u32*)h + 4))(h);
-                    return FUN_00950bb0(event);
-                }
-            }
-            break;
-        }
-
-        if (((f10 >> 3) & 1) != 0)
-            break;
-
-        void* it;
-        eastl_rbtree_find(&it, (char*)self + 0x31c, &v);
-        if (it == (char*)self + 0x320)
-            break;
-
-        {
-            void* city = *(void**)((char*)it + 0x28);
-            u32 key10 = *(u32*)((char*)it + 0x10);
-            if (city == 0)
-                break;
-            u32 fl = *(u32*)((char*)it + 0x24);
-            if (fl & 1) {
-                if (SP::GetCurrentGameMode() == SP::kCivMode) {
-                    void* layout = *(void**)((char*)self + 0x988);
-                    (*(void (__thiscall**)(void*, unsigned))(*(u32*)layout + 0x28))(layout, 0x5b598f6);
-                    FUN_00bdde70(layout, city);
-                    void* root = cSPUIPropertyLayout_GetRootWindow(layout);
-                    void* btn = (*(void* (__thiscall**)(void*, int))(*(u32*)found + 0x10))(found, 0);
-                    void* bwin = (*(void* (__thiscall**)(void*))(*(u32*)btn + 0x10))(btn);
-                    float* area = (*(float* (__thiscall**)(void*))(*(u32*)bwin + 0x34))(bwin);
-                    (*(void (__thiscall**)(void*, float*, float, int))(*(u32*)btn + 0xc0))(btn, pos, (area[2] - area[0]) * g_halfConst, 0);
-                    (*(void (__thiscall**)(void*, void*, void*, void*))(*(u32*)root + 0x34))(root, &pos[0], &pos[1], &pos[2]);
-                    FUN_00e2e8d0(btn, 0, 0x41600000, 0);
-                    (*(void (__thiscall**)(void*, void*, void*))(*(u32*)root + 0x64))(root, 0, 0);
-                    (*(void (__thiscall**)(void*, int, int))(*(u32*)root + 0x7c))(root, 1, 1);
-                }
-                FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
-            } else if (fl & 0x100) {
-                void* p = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x10))(city);
-                ((SP::cGameNounManager*)SP_NounManager(p))->GetCivilizationById((unsigned int)p);
-                FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
-            } else if (fl & 0x4000) {
-                void* r = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x4c))(city);
-                if (r != (void*)-1) {
-                    r = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x4c))(city);
-                    ((SP::cGameNounManager*)SP_NounManager(r))->GetCivilizationById((unsigned int)r);
-                    FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
-                }
-            } else if (fl & 0x20) {
-                SP::GetCurrentGameMode();
-                if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                    void* win = (*(void* (__thiscall**)(void*, u32, int))(*(u32*)((char*)self + 4) + 0xf0))((char*)self + 4, key10, 1);
-                    if (win) {
-                        void* city2 = FUN_00b1fc00((VObj*)(*(u32*)((char*)it + 0x28)));
-                        if (city2) {
-                            void* q = FUN_00c6aa30(city2);
-                            if (q) {
-                                void* arg = (char*)q + 0x504;
-                                void* r = FUN_010666a0(win, arg);
-                                FUN_01067e70(r, arg);
+    if (event->mMessageId == 0x13 && event->mpObject) {
+        void* found = event->mpObject->Query(0x8ed27e7a);
+        if (found) {
+            u32 id = (u32)event->mpObject->v1c();
+            bool active = (event->mField0c >> 3) & 1;
+            bool previous = (event->mField10 >> 3) & 1;
+            // Only transitions into or out of the icon change the rollover.
+            if (active && !previous) {
+                EntryIter iter = ((EntryMap*)&mIcons)->Find(id);
+                IconEntry* it = iter.p;
+                if (it != (IconEntry*)&mpTreeAnchor) {
+                    void* city = it->info.mpObject;
+                    u32 key = it->id;
+                    if (city) {
+                        u32 fl = it->info.mFlags;
+                        if (fl & 1) {
+                            if (SP::GetCurrentGameMode() == SP::kCivMode) {
+                                float x = 0, y = 0;
+                                u32 edge;
+                                ((void (__thiscall*)(void*, unsigned))(*(void***)mpRef988)[0x28 / 4])(mpRef988, 0x5b598f6);
+                                ((SP::cCity*)city)->UpdateCursorAttachment((cSPUIRolloverCivCityHall*)mpRef988);
+                                void* root = ((cSPUIPropertyLayout*)mpRef988)->GetRootWindow();
+                                void* btn = ((void* (__thiscall*)(void*))(*(void***)found)[0x10 / 4])(found);
+                                float* area = ((float* (__thiscall*)(void*))(*(void***)btn)[0x34 / 4])(btn);
+                                IconPoint pos;
+                                ((void (__thiscall*)(void*, IconPoint*, IconPoint))(*(void***)btn)[0xc0 / 4])(btn, &pos, IconPoint((area[2] - area[0]) * 0.5f, 0));
+                                FUN_00e2e8d0(pos.x, pos.y, 14.0f,
+                                    ((tRectEdge* (__thiscall*)(void*))(*(void***)root)[0x34 / 4])(root),
+                                    &x, &y, &edge);
+                                ((void (__thiscall*)(void*, float, float))(*(void***)root)[0x64 / 4])(root, x, y);
+                                ((void (__thiscall*)(void*, int, int))(*(void***)root)[0x7c / 4])(root, 1, 1);
+                            }
+                            *(IconRef*)&mpRef980 = (EA::UTFWinControls::IWinText*)((SP::cCity*)city)->GetCivilization();
+                        } else if (fl & 0x100) {
+                            void* tribe = (char*)city + 0x508;
+                            *(IconRef*)&mpRef980 = (EA::UTFWinControls::IWinText*)SP::NounManager()->GetCivilizationById(
+                                ((u32 (__thiscall*)(void*))(*(void***)tribe)[0x10 / 4])(tribe));
+                        } else if (fl & 0x4000) {
+                            if (((u32 (__thiscall*)(void*))(*(void***)city)[0x4c / 4])(city) != -1)
+                                *(IconRef*)&mpRef980 = (EA::UTFWinControls::IWinText*)SP::NounManager()->GetCivilizationById(
+                                    ((u32 (__thiscall*)(void*))(*(void***)city)[0x4c / 4])(city));
+                        } else if (fl & 0x20) {
+                            SP::GetCurrentGameMode();
+                            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+                                void* win = ((void* (__thiscall*)(void*, u32, int))((void**)mpWinIface)[0xf0 / 4])(&mpWinIface, key, 1);
+                                if (win) {
+                                    void* city2 = FUN_00b1fc00((VObj*)it->info.mpObject);
+                                    if (city2) {
+                                        void* q = (void*)((cSimulatorObject_s00c6_aa30*)city2)->GetSpeciesProfile();
+                                        if (q)
+                                            ((cSPUISpace_s0106_78e0*)FUN_010666a0())->FUN_01067e70(win, (Key*)((char*)q + 0x504));
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            } else if (!active && previous) {
+                if (*(char*)((char*)mpRef988 + 0x44)) {
+                    void* root = ((cSPUIPropertyLayout*)mpRef988)->GetRootWindow();
+                    ((void (__thiscall*)(void*, int, int))(*(void***)root)[0x7c / 4])(root, 1, 0);
+                    ((void (__thiscall*)(void*))(*(void***)mpRef988)[0x24 / 4])(mpRef988);
+                }
+                ((cSPUICursorManager*)GetCursorTable())->SetCursorAttachment(0);
+                IRefcount* old = mpRef980;
+                if (old) {
+                    mpRef980 = 0;
+                    old->Release();
+                }
             }
         }
-    } while (0);
-
-    return FUN_00950bb0(event);
+    }
+    return ((cSPUIPosseItem_s00e2_4700*)this)->CustomWindowDoMessage((UIMessage*)event);
 }
 
 // @ 0x00e10580
@@ -4558,11 +4579,11 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
     }
     uint32_t imageID = PickImageID(local.mFlags, mode, local.mImageID);
 
-    Image_s00e1_00e0* image = GetImageFromLayout(mpLayout, imageID);
+    Image_s00e1_00e0* image = (Image_s00e1_00e0*)GetImageFromLayout_008061c0((cSPUILayout*)mpLayout, imageID);
     if (image)
         image->AddRef();
 
-    WinButtonObj* wb = (WinButtonObj*)AllocAligned(0x888, 4, g_cityIconName, (EA::Allocator::ICoreAllocator*)(GetAllocator()));
+    WinButtonObj* wb = (WinButtonObj*)AllocAligned(0x888, 4, g_cityIconName, (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     IButtonControl* button = 0;
     if (wb) {
         new (wb) WinButtonObj();
@@ -4573,7 +4594,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
     }
     IWin_s00e1_00e0* win = button->GetWindow();
 
-    DrawableObj* dr = (DrawableObj*)AllocAligned(0x18, 4, g_cityIconDrawableName, (EA::Allocator::ICoreAllocator*)(GetAllocator()));
+    DrawableObj* dr = (DrawableObj*)AllocAligned(0x18, 4, g_cityIconDrawableName, (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     IDrawable* drawable = 0;
     if (dr) {
         new (dr) DrawableObj();
@@ -4601,7 +4622,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
             win->SetSize(size[0] * DAT_01471064, size[1] * DAT_01471064);
         }
     }
-    float inv = 1.0f / (float)sqrt((double)(local.mZ * local.mZ + local.mY * local.mY + local.mX * local.mX + g_epsilon));
+    float inv = 1.0f / (float)sqrt((double)(local.mZ * local.mZ + local.mY * local.mY + local.mX * local.mX + g_13ec4b8));
     Vector3 n;
     n.x = inv * local.mX;
     n.y = local.mY * inv;
@@ -4658,45 +4679,110 @@ cRec14_s00e1_00e0__g7* VecRec14::insert(cRec14_s00e1_00e0__g7* pos, const cRec14
     return mpBegin + idx;
 }
 
+struct il2c_vc0_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e10c80 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_016a204c[];
+extern "C" unsigned char g_016a2050[];
+extern "C" void __cdecl FUN_00571db0(...);
+struct C_00e0f160_s00e10c80 { void FUN_00e0f160(unsigned int); };
 // @ 0x00e10c80
 void CMinimapWin::Shutdown()
 {
-    if (mpHandlerTarget != 0) {
-        EA::Messaging::Server* h = mpHandlerTarget;
-        mpHandlerTarget = 0;
-        EA::Messaging::RemoveHandler(h, mHandlerArg228, mHandlerArg22c, mHandlerArg230, mHandlerArg234);
+    int t1004 = *(int*)&mpHandlerTarget;
+    int t1005 = 0;
+    if (t1004 != t1005) {
+        int t1009 = *(int*)&mHandlerArg228;
+        *(int*)&mpHandlerTarget = t1005;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1004, (EA::Messaging::IHandler *)t1009, (unsigned int const *)(*(int*)&mHandlerArg22c), (unsigned int)mHandlerArg230, (int)mHandlerArg234);
     }
-    if (mpRef24c != 0) { IRefcount* p = mpRef24c; mpRef24c = 0; p->Release(); }
-    if (mpRef250 != 0) { IRefcount* p = mpRef250; mpRef250 = 0; p->Release(); }
-    if (mpRef258 != 0) { IRefcount* p = mpRef258; mpRef258 = 0; p->v08(); }
-    if (mpRef244 != 0) { IRefcount* p = mpRef244; mpRef244 = 0; p->Release(); }
-    if (mpRef248 != 0) { IRefcount* p = mpRef248; mpRef248 = 0; p->Release(); }
-    mField27c = 0;
-    if (mpRef254 != 0) { IRefcount* p = mpRef254; mpRef254 = 0; p->Release(); }
-
-    FUN_00e0f160(mpTreeRoot);
-    mpTreeAnchor = (char*)this + 0x320;
-    mpTreeEnd = (char*)this + 0x320;
-    mpTreeRoot = 0;
-    mbTreeFlag = 0;
-    mTreeCount = 0;
-
-    if (mpRef988 != 0) { IRefcount* p = mpRef988; mpRef988 = 0; p->Release(); }
-
-    ((Vec12*)&mVecBegin)->erase((T12*)((T12*)mVecEnd), (T12*)((T12*)mVecBegin));
-
-    {
-        void* begin = g_feedbackBegin;
-        void* end = g_feedbackEnd;
-        void* r = FUN_00e0f010(end, end, begin);
-        FUN_00e0e9a0(r, g_feedbackEnd);
-        int n = (int)((char*)begin - (char*)end) / 0x14;
-        g_feedbackEnd = (char*)end + n * 0x14;
+    int t1013 = *(int*)&mpRef24c;
+    if (t1013 != t1005) {
+        *(int*)&mpRef24c = t1005;
+        ((il2c_vc0_s00e10c80*)t1013)->s1();
     }
-
-    if (mpRef980 != 0) { IRefcount* p = mpRef980; mpRef980 = 0; p->Release(); }
-    if (mpRef984 != 0) { IRefcount* p = mpRef984; mpRef984 = 0; p->Release(); }
-    ((CBaseWindow*)this)->Shutdown();
+    int t1019 = *(int*)&mpRef250;
+    if (t1019 != t1005) {
+        *(int*)&mpRef250 = t1005;
+        ((il2c_vc1_s00e10c80*)t1019)->s1();
+    }
+    int t1025 = *(int*)&mpRef258;
+    if (t1025 != t1005) {
+        *(int*)&mpRef258 = t1005;
+        ((il2c_vc2_s00e10c80*)t1025)->s2();
+    }
+    int t1031 = *(int*)&mpRef244;
+    if (t1031 != t1005) {
+        *(int*)&mpRef244 = t1005;
+        ((il2c_vc3_s00e10c80*)t1031)->s1();
+    }
+    int t1037 = *(int*)&mpRef248;
+    if (t1037 != t1005) {
+        *(int*)&mpRef248 = t1005;
+        ((il2c_vc4_s00e10c80*)t1037)->s1();
+    }
+    mField27c = t1005;
+    int* lq1 = (int*)((char*)this + 596);
+    int t1043 = *lq1;
+    if (t1043 != t1005) {
+        *(int*)&mpRef254 = t1005;
+        ((il2c_vc5_s00e10c80*)t1043)->s1();
+    }
+    int t1052 = (int)this + 796;
+    ((C_00e0f160_s00e10c80*)t1052)->FUN_00e0f160((unsigned int)(*(int*)&mpTreeRoot));
+    int t1057 = t1052 + 4;
+    *(int*)t1057 = t1057;
+    *(int*)((char*)t1052 + 8) = t1057;
+    *(int*)((char*)t1052 + 12) = t1005;
+    *(unsigned char*)((char*)t1052 + 16) = (unsigned char)((unsigned char)t1005);
+    *(int*)((char*)t1052 + 20) = t1005;
+    int t1058 = *(int*)&mpRef988;
+    if (t1058 != t1005) {
+        *(int*)&mpRef988 = t1005;
+        ((il2c_vc6_s00e10c80*)t1058)->s1();
+    }
+    ((Vec12*)((int)this + 872))->erase((T12 *)(*(int*)&mVecBegin), (T12 *)(*(int*)&mVecEnd));
+    int t1071 = (int)(*(int*)g_016a2050);
+    int t1072 = ((int)((int)(*(int*)g_016a204c)));
+    int t1073 = (int)((int(__cdecl*)(...))&FUN_00e0f010)(t1071, t1071, (unsigned int)(*(int*)g_016a204c));
+    ((void (__thiscall*)(void*, u32, u32))&e0e9a0)(g_016a204c, t1073, (unsigned int)(*(int*)g_016a2050));
+    int t1088 = (t1071 - t1072) / (-20);
+    *(int*)g_016a2050 = ((int)(*(int*)g_016a2050) + ((t1088 + (t1088 * 4)) * 4));
+    int t1092 = *(int*)&mpRef980;
+    if (t1092 != t1005) {
+        *(int*)&mpRef980 = t1005;
+        ((il2c_vc7_s00e10c80*)t1092)->s1();
+    }
+    int t1100 = *(int*)&mpRef984;
+    if (t1100 != t1005) {
+        *(int*)&mpRef984 = t1005;
+        ((il2c_vc8_s00e10c80*)t1100)->s1();
+    }
+    ((WindowLayout*)this)->WindowLayout::Shutdown();
 }
 
 // @ 0x00e10e30
@@ -4840,7 +4926,7 @@ cInsertResult cDataArray::insert(const cDataInfo& value)
     cDataInfo* it = lower_bound_DataInfo(mpBegin, end, value.first, mCompare);
     if (it != end && !(value.first < it->first))
         return cInsertResult(it, false);
-    return cInsertResult(insert_at(it, value), true);
+    return cInsertResult((cDataInfo*)((VecRec14*)this)->insert((cRec14_s00e1_00e0__g7*)it, (const cRec14_s00e1_00e0__g7*)&value), true);
 }
 
 // @ 0x00e11910
@@ -4858,7 +4944,7 @@ cDataValue& cDataArray::FindOrInsert(uint32_t key)
 // @ 0x00e119c0
 bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30* ctx)
 {
-    RebuildBaseWindow(this ? &mWindow : 0);
+    RebuildBaseWindow((IWin*)(this ? &mWindow : 0));
     EA::UTFWin::Draw2D_s00e1_0e30* draw = ctx->Begin2D(0);
     if (mpTexture) {
         draw->DrawImage(Math::Rectangle_s00e1_0e30(0.0f, 0.0f,
@@ -4884,6 +4970,7 @@ bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30*
 float g_13f1160 = 256.0f;  // 0x013f1160
 float g_141021c = 127.5f;  // 0x0141021c
 uint32_t g_fxB = 0;  // 0x016a1f9c
+float g_lastDirX = 0.0f, g_lastDirY = 0.0f;  // 0x016a1fa4 / a8
 float g_lastDirZ = 0.0f;  // 0x016a1fa4
 Stopwatch g_minimapStopwatch;  // 0x016a2028
 uint8_t g_fxData[12];  // 0x016a2040

@@ -1,6 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?Update@RotationHandle_s005b_5110@@QAEXMM@Z  005b5470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?Set@cSetter@mig5a9d40@@QAEXPAPAVcObj@2@HHH@Z  005aa3d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?IntersectRaySphere_s00b82470@@YA_NABUVec3_s00b82470@@00MPAM@Z  005a9c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?IntersectRaySphere@@YA_NABUVec3_s00b82470@@00MPAM@Z  005a9c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?DoOnMouseMove@SPin50@@QAE_NMMH@Z  005b50a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?SetInput@RotationHandle_s005b_5110@@QAEXPAVHandle@@UVector3C@@1@Z  005b5110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?DoOnMouseDown@RotationHandle_s005b_5110@@QAE_NMMMI@Z  005b5900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -9,3 +10,4 @@
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?Init@RotationHandle_s005b_5110@@QAEPAU1@XZ  005b53c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?OnMouseUp@RotationHandle@@QAE_NHMMH@Z  005b4fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?PreRotate@cTransform@@QAEXABUMatrix3_s005b_5110@@@Z  005b51b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ??0cManipTactile@mig5a9d40@@QAE@XZ  005aa420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -14,19 +14,19 @@ int GetSetting1();
 // @ 0x004010A0
 int GetSetting10() { return g_Setting10; }
 
-// @ 0x004010B0
+// @ 0x004010b0
 extern "C" void SetSetting0(int value) throw(...) { g_Setting0 = value; }
 
-// @ 0x004010C0
+// @ 0x004010c0
 extern "C" void SetSetting1(int value) throw(...) { g_Setting1 = value; }
 
-// @ 0x004010D0
+// @ 0x004010d0
 extern "C" void SetSetting2(int value) throw(...) { g_Setting2 = value; }
 
-// @ 0x004010E0
+// @ 0x004010e0
 extern "C" void SetSetting3(int value) throw(...) { g_Setting3 = value; }
 
-// @ 0x004010F0
+// @ 0x004010f0
 extern "C" void SetSetting4(int value) throw(...) { g_Setting4 = value; }
 
 // @ 0x00401100
@@ -49,7 +49,7 @@ extern "C" void SetSetting10(int value) throw(...) { g_Setting10 = value; }
 
 Vector2* Vector2_SetZero(Vector2* v);
 
-// @ 0x004011C0
+// @ 0x004011c0
 Vector3* Vector3_SetUnitX(Vector3* v)
 {
     v->x = 1.0f;

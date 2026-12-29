@@ -4,10 +4,5 @@
 # against the correctly resolved symbol (tools/matching/chk.py, /O2 /MD /Gy /EHsc /TP -- the
 # module is x87; /arch:SSE2 and /fp:fast only make these worse).  Equiv verdicts are from
 # tools/difftest/equiv.py default inputs.
-00a81310  488  cSurfaceDecalManager::SetSurface: complete.  The original inlines a zero-length memcpy (the vector-clear) which our /O2 build elides, and the whole frame / register / vtable-call shape differs; size 223 vs 530.  Equiv FAIL, import-call trace differs (original calls memcpy, ours does not).
-00a81580  294  FUN_00a81580 (nearest point in box, retry loop): complete.  Same algorithm, but register allocation for the box/corner/delta temporaries differs throughout (294/324 bytes).  Equiv PASS (259 valid inputs, 100% coverage).
-00a817c0  252  FUN_00a817c0 (shell-biased point in box): complete.  Same x87 loop/register differences as 00a816d0; size 316 vs 303.  Equiv UNSUPPORTED (same unresolved RandomDoubleUniform reference).
 00a818f0  271  FUN_00a818f0 (orthonormal frame, variant 1): complete.  Original evaluates the length with an inline x87 fsqrt; ours emits a CRT _CIsqrt call, and the frame / branch layout differs; size 252 vs 300.  Equiv FAIL, import-call trace differs.
 00a81a20  317  FUN_00a81a20 (orthonormal frame, variant 2): complete.  Same as 00a818f0 -- inline fsqrt vs CRT call plus register/frame differences; size 261 vs 347.  Equiv FAIL, import-call trace differs.
-00a81b80  460  FUN_00a81b80 (orthonormal frame, variant 3): complete.  Both abs branches are present but the temporaries and frame differ; size 458 vs 512.  Equiv FAIL, memory pool differs (sign bit of the built row).
-00a81e50  321  cVisualEffect::Init: complete.  Constant-load order and the x87/SSE stack frame differ; the tail (vtable calls + flag bits) also reorders; size 484 vs 508. Equiv FAIL, 5/6 valid inputs, one memory-pool dword differs.

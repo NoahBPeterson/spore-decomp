@@ -13,6 +13,14 @@ uint32_t gEditorSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d223
 uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
 #include <math.h>
 #include "SP/cGameNounManager.h"
+#include "EA/AutoRefCount.h"
+#include "sse_helpers.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IDrawable.h"
+#include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Image.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/COM/IRefCount.h"
 using EA::COM::IRefCount;
 #include "EA/Audio/IConfiguration.h"
@@ -25,9 +33,12 @@ inline void* operator new(unsigned int, void* p, int) { return p; }
 extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
 namespace SP {
 namespace Audio {
+struct NewNote { unsigned int mPitch; float mDuration; unsigned int mState; };
 struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    NewNote AddNote();  // 0x00eaf510
     void PlayMelody(unsigned int);  // 0x00eaceb0
     void PlayNote(unsigned int);  // 0x00eacf10
+    void RemoveNote(unsigned int);  // 0x00eae610
     bool SelectRhythm(unsigned int);  // 0x00eacdb0
     bool SelectInstrument(unsigned int);  // 0x00eace30
     void FUN_00ead090(int, float);  // 0x00ead090
@@ -53,9 +64,6 @@ struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
 // The retail callers pass their already-0/1 visibility flag straight through as a bool
 // argument; reusing the dword's storage avoids the uint->bool normalization codegen.
 union BoolUInt { unsigned int u; bool b; };
-struct PlayerMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
-    void AddNote(unsigned int*);  // 0x00eaf510
-};
 struct cPlayerCityMusic_s00eb_0ea0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void ResetUndoBuffer();  // 0x00eb10d0
     void AddUndoState();  // 0x00eb1170
@@ -124,8 +132,10 @@ struct AudioSystem {
 };
 struct cWindowPulse {
     uint8_t pad00[0x0c];
-    IWnd*   mpWindow;                             // +0x0c
+    EA::AutoRefCount<IWnd> mpWindow;              // +0x0c
     float   mValue;                               // +0x10
+
+    void SetWindow(IWnd* window);                 // 0x00e9fe90
 };
 class cPlayerCityMusic {
 public:
@@ -142,6 +152,7 @@ struct cCityMusicNoteEditor;
 struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
     cCityMusicLoadSave();                       // 0x00ea2170
     void SetMusic(cPlayerCityMusic* pMusic);    // 0x00ea23a0
+    void Shutdown();                            // 0x00ea26f0
 };
 struct cCityMusicEditor {
     uint8_t               pad00[0xd8];
@@ -182,29 +193,10 @@ struct Thiscall_s00ea_d820 { bool FUN_00ead820(); };            // 0x00ead820 (S
 struct cQuery840 { bool FUN_00ead840(); };                      // 0x00ead840 (SPAudioPlayerCityMusic.cpp)
 void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music);
 extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...);
-#define VU_BLOCK(WINID, COMP)                                                    \
-    do {                                                                         \
-        IWnd* wv = (IWnd*)self->mpLayout->FindWindowByID(WINID, 1);              \
-        IThumb* th = wv ? (IThumb*)wv->GetChild(0xf00a8a0) : (IThumb*)0;         \
-        float fv = self->mpMusic->mpVuLevel->COMP;                               \
-        int hi = th->Slot30();                                                   \
-        int lo = th->Slot28();                                                   \
-        int res;                                                                 \
-        if (lo < 0 && hi == 0) {                                                 \
-            if (fv != 0.0f)                                                      \
-                res = (int)(logf(fv) / logf((float)gConst140ebb0) * 20.0f);                     \
-            else                                                                 \
-                res = lo;                                                        \
-        } else {                                                                 \
-            res = (int)(sqrtf(fv) * (float)(hi - lo)) + lo;                      \
-        }                                                                        \
-        th->Slot1c(res, 0);                                                      \
-    } while (0)
 // ---- items of slice s00e9fca0 end
 
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA { namespace Messaging { class Server; class IHandler; bool RemoveHandler(Server*, IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-extern "C" void __fastcall FUN_00e9fe90(char* self, int edx, void* wnd);   // 0x00e9fe90 (SP::Audio::cWindowPulse::SetWindow)
 extern "C" char  CreateImageFromResource2(void* a, void** b, char c, int d, int e) throw(...); // 0x00806230
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
 extern char vtbl_CityMusicEditor_04[];   // 0x014871f0
@@ -342,6 +334,9 @@ struct cSPUILayout_s00ea_0910 {
 };
 struct cWindowPulse_s00ea_0910 : IRef4 {
 };
+namespace EA { namespace Trace { class ILogReporter; } template <class T> class AutoRefCount; }
+namespace eastl { struct sp_vector_allocator; }  // erase at 0x00e25bd0 is the merged instantiation in SPUIPosse.cpp
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterRefs;
 struct PulseVec {
     void* mpBegin;   // +0x00
     void* mpEnd;     // +0x04
@@ -349,7 +344,7 @@ struct PulseVec {
 
     ~PulseVec();                                                    // 0x00ea0e60
     void insert(void* pos, u32 n, void* value);                     // 0x00ea1220 (ret 0xc)
-    void erase(void* first, void* last);                            // 0x00e25bd0
+    void erase(void* first, void* last) { ((LogReporterRefs*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)first, (EA::AutoRefCount<EA::Trace::ILogReporter>*)last); }  // 0x00e25bd0
 };
 struct cPlayerCityMusicConfig {
     void* mpVtbl;              // +0x00 (editor+0x10)
@@ -378,7 +373,6 @@ struct cPlayerCityMusic_s00ea_0910 {
     void AddUndoState();                                            // 0x00eb1170
     void RemoveNote(int index);                                     // 0x00eac?? 0x00eae610
     void PlayNote(int index);                                       // 0x00eac?? 0x00eacf10
-    void AddNote(uint32_t* pNote);                                  // 0x00eaf510
     void Undo();                                                    // 0x00eb0c30
     void Redo();                                                    // 0x00eb0c70
     bool SelectInstrument(int index) { return ((SP::Audio::cPlayerCityMusic*)this)->SelectInstrument(index); }
@@ -399,7 +393,6 @@ struct cCityMusicNoteEditor_s00ea_0910 {
 struct cCityMusicLoadSave_s00ea_0910 {
     bool Init();                                                    // 0x00ea2310
     void Load();                                                    // 0x00ea20a0
-    void FUN_00ea26f0();                                            // 0x00ea26f0
     void FUN_00ea2a60();                                            // 0x00ea2a60
 };
 struct Connector {
@@ -409,8 +402,8 @@ struct Connector {
     void* mpField0c;  // +0x0c
     void* mpField10;  // +0x10
     void Init(void* server, void* handler, void* key, int mode);    // 0x004db620 (ret 0x10)
+    void Init(void* pObj, int b, int c, uint32_t n);                // 0x004db620, as SPEditorSpeciesManager.cpp declares it
 };
-struct ImageEntry { int m0, m4, m8; };
 struct cCityMusicEditor_s00ea_0910 {
     void* mpVtbl_00;                  // +0x00
     void* mpVtbl_04;                  // +0x04
@@ -421,7 +414,7 @@ struct cCityMusicEditor_s00ea_0910 {
     char  mPad44[0x10];               // +0x44..+0x54
     void* mpArray54;                  // +0x54
     char  mPad58[0x6c];               // +0x58..+0xc4
-    ImageEntry* mpImages[3];          // +0xc4,+0xc8,+0xcc
+    EA::ResourceMan::Key* mpImageKeys[3]; // +0xc4,+0xc8,+0xcc
     void* mpFieldD0;                  // +0xd0
     void* mpFieldD4;                  // +0xd4
     cPlayerCityMusic_s00ea_0910* mpPlayer;       // +0xd8
@@ -436,7 +429,7 @@ struct cCityMusicEditor_s00ea_0910 {
     cWindowPulse_s00ea_0910* PulseAt(int i) { return ((cWindowPulse_s00ea_0910**)mPulses.mpBegin)[i]; }
 
     // methods declared out of line elsewhere
-    unsigned DoMessage(int unused, struct Message* msg);             // 0x00ea0910 (ret 8)
+    bool     DoMessage(int unused, struct Message* msg);             // 0x00ea0910 (ret 8)
     void     SetVisibility(int b);                                   // 0x00ea0010
     void     Update();                                               // 0x00ea0200
     void     Redraw();                                               // 0x00ea0460
@@ -487,352 +480,19 @@ bool __fastcall FUN_00e9fe40(void* self, void* edx, uint param_2, uint param_3)
     return ok;
 }
 
-// stand-in vtables used by the byte-exact lift of 0x00e9fe90 (cWindowPulse::SetWindow)
-struct il2c_vc0 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual void s42();
-    virtual void s43();
-    virtual void s44();
-    virtual void s45();
-    virtual void s46();
-    virtual void s47();
-    virtual void s48();
-    virtual void s49();
-    virtual void s50();
-    virtual void s51();
-    virtual void s52();
-    virtual void s53();
-    virtual void s54();
-    virtual void s55();
-    virtual void s56();
-    virtual void s57();
-    virtual void s58();
-    virtual void s59();
-    virtual void s60();
-    virtual void s61();
-    virtual void s62();
-    virtual void s63();
-    virtual void s64();
-    virtual void s65();
-    virtual void s66(int);
-};
-struct il2c_vc1 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual int s38();
-};
-struct il2c_vc2 {
-    virtual int s0();
-};
-struct il2c_vc3 {
-    virtual void s0();
-    virtual int s1();
-};
-struct il2c_vc4 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual void s42();
-    virtual void s43();
-    virtual void s44();
-    virtual void s45();
-    virtual void s46();
-    virtual void s47();
-    virtual void s48();
-    virtual void s49();
-    virtual void s50();
-    virtual void s51();
-    virtual void s52();
-    virtual void s53();
-    virtual void s54();
-    virtual void s55();
-    virtual void s56();
-    virtual void s57();
-    virtual void s58();
-    virtual void s59();
-    virtual void s60();
-    virtual void s61();
-    virtual void s62();
-    virtual void s63();
-    virtual void s64();
-    virtual void s65(int);
-};
-struct il2c_vc5 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-};
-struct il2c_vc6 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual int s4();
-};
-struct il2c_vc7 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual void s42();
-    virtual void s43();
-    virtual void s44();
-    virtual void s45();
-    virtual void s46();
-    virtual void s47();
-    virtual void s48();
-    virtual void s49();
-    virtual void s50();
-    virtual void s51();
-    virtual void s52();
-    virtual void s53();
-    virtual void s54();
-    virtual void s55();
-    virtual void s56();
-    virtual void s57();
-    virtual void s58(int);
-};
-
 // @ 0x00e9fe90
-extern "C" void __fastcall FUN_00e9fe90(char* self, int edx_unused, void* a4)
+void cWindowPulse::SetWindow(IWnd* window)
 {
-    int t1002;
-    int t1003;
-    int t1009;
-    int t1016;
-    int t1018;
-    int t1021;
-    int t1026;
-    int t1029;
-    int t1037;
-    int t1043;
-    int t1048;
-    int t1049;
-    int t1052;
-    t1002 = (int)((int)(self));
-    t1003 = (int)(*(int*)((char*)(t1002) + 12));
-    if (t1003 != (int)0) {
-        ((il2c_vc0*)(t1003))->s66((int)(t1002));
-        t1009 = (int)(*(int*)((char*)(t1002) + 12));
-        ((il2c_vc1*)(t1009))->s38();
+    if (mpWindow) {
+        mpWindow->Slot108(this);
+        mpWindow->Slot98();
     }
-    t1016 = (int)(*(int*)((char*)(t1002) + 12));
-    t1018 = (int)((int)(a4));
-    if (t1018 != t1016) {
-        if (t1018 != (int)0) {
-            t1021 = (int)(t1018);
-            ((il2c_vc2*)(t1021))->s0();
-        }
-        *(int*)((char*)(t1002) + 12) = (int)(t1018);
-        if (t1016 != (int)0) {
-            t1026 = (int)(t1016);
-            ((il2c_vc3*)(t1026))->s1();
-        }
+    mpWindow = window;
+    if (mpWindow) {
+        mpWindow->Slot104(this);
+        mpWindow->Slot98();
+        mpWindow->Slot10()->SlotE8(mpWindow);
     }
-    t1029 = (int)(*(int*)((char*)(t1002) + 12));
-    if (t1029 != (int)0) {
-        ((il2c_vc4*)(t1029))->s65((int)(t1002));
-        t1037 = (int)(*(int*)((char*)(t1002) + 12));
-        ((il2c_vc5*)(t1037))->s38();
-        t1043 = (int)(*(int*)((char*)(t1002) + 12));
-        t1048 = (int)((il2c_vc6*)(t1043))->s4();
-        t1049 = (int)(*(int*)((char*)(t1002) + 12));
-        *(int*)&(a4) = (int)(t1049);
-        t1052 = (int)(t1048);
-        ((il2c_vc7*)(t1052))->s58((int)((int)(a4)));
-        return;
-    }
-    return;
 }
 
 // @ 0x00e9ff20
@@ -919,6 +579,10 @@ void cCityMusicEditor_s00ea_0910::SetVisibility(int b)
     }
     self->mpLayout->SetVisibility(((BoolUInt&)param_2).b);
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+struct cCityMusicEditor_s00ea_0910;
+void __fastcall FUN_00ea1570(cCityMusicEditor_s00ea_0910 *);
 
 // Alias used by SPCommunityEditor.cpp for the same editor method.
 struct Any { void CityMusicSetVisibility(int b); };
@@ -927,36 +591,75 @@ void Any::CityMusicSetVisibility(int b)
     ((cCityMusicEditor_s00ea_0910*)this)->SetVisibility(b);
 }
 
+struct il2c_gm0_s00ea0200 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm0_s00ea0200::*il2c_gp0_s00ea0200)(unsigned int, unsigned int);
+struct il2c_gm1_s00ea0200 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm1_s00ea0200::*il2c_gp1_s00ea0200)(unsigned int, unsigned int);
+struct il2c_vc2_s00ea0200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int, int);
+};
+struct il2c_vc3_s00ea0200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int, int);
+};
+struct il2c_vc4_s00ea0200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+};
+extern "C" unsigned char g_01487198[];
 // @ 0x00ea0200
 __declspec(noinline) void cCityMusicEditor_s00ea_0910::Update()
 {
-    cCityMusicEditor* self = (cCityMusicEditor*)this;
-    IWnd* w1 = (IWnd*)self->mpLayout->FindWindowByID(0x4f8c2b2, 1);
-    int v1 = ((Thiscall_s00ea_d820*)(void*)self->mpMusic)->FUN_00ead820();
-    w1->Slot7c(2, v1);
-    IWnd* w2 = (IWnd*)self->mpLayout->FindWindowByID(0x4f8c2bd, 1);
-    int v2 = ((cQuery840*)(void*)self->mpMusic)->FUN_00ead840();
-    w2->Slot7c(2, v2);
-    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->Update();
-    int n = (int)(self->mpPulsesEnd - self->mpPulsesBegin);
-    for (int i = 0; i < n; ++i) {
-        cWindowPulse* e = self->mpPulsesBegin[i];
-        if (e->mpWindow) {
-            float a = 0.0f;
-            float b = 0.0f;
-            AudioSystem* sys = (AudioSystem*)GetSystemAT();
-            if (sys)
-                sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xad57725a, (void**)&a);
-            sys = (AudioSystem*)GetSystemAT();
-            if (sys)
-                sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xdf08e251, (void**)&b);
-            float v = (b + a) * gConst1486110 + DAT_01485720;
-            if (v != e->mValue) {
-                e->mValue = v;
-                if (e->mpWindow)
-                    e->mpWindow->Slot98();
+    int t1006 = (int)((cSPUILayout*)mpLayout)->FindWindowByID(83411634, true);
+    int t1012 = ((int)(*(int*)t1006)) + 124;
+    int t1013 = (int)((Thiscall_s00ea_d820*)mpPlayer)->FUN_00ead820();
+    (((il2c_gm0_s00ea0200*)t1006)->*(*(il2c_gp0_s00ea0200*)&(*(int*)t1012)))(2, (unsigned int)(((int)((unsigned char)t1013))));
+    int t1023 = (int)((cSPUILayout*)mpLayout)->FindWindowByID(83411645, true);
+    int t1029 = ((int)(*(int*)t1023)) + 124;
+    int t1030 = (int)((cQuery840*)mpPlayer)->FUN_00ead840();
+    (((il2c_gm1_s00ea0200*)t1023)->*(*(il2c_gp1_s00ea0200*)&(*(int*)t1029)))(2, (unsigned int)(((int)((unsigned char)t1030))));
+    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Update();
+    int t1045 = 0;
+    int t1046 = ((int)(((int)(*(int*)((char*)this + 232))) - *(int*)((char*)this + 228))) >> 2;
+    if (t1046 > 0) {
+        do {
+            float t1050 = (float)0;
+            if (*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)this + 228)))) + t1045*4)))) + 12) != 0) {
+                int t1051 = *(int*)((char*)(t1045*4) + (int)g_01487198);
+                float v_l4 = (float)t1050;
+                float v_l8 = (float)t1050;
+                int t1052 = (int)GetSystemAT();
+                if (t1052 != 0) {
+                    ((il2c_vc2_s00ea0200*)t1052)->s12(t1051, (int)((-1386778022)), (int)(((int)((int)&v_l4))));
+                }
+                int t1062 = *(int*)((char*)(t1045*4) + (int)g_01487198);
+                int t1063 = (int)GetSystemAT();
+                if (t1063 != 0) {
+                    ((il2c_vc3_s00ea0200*)t1063)->s12(t1062, (int)((-553065903)), (int)(((int)((int)&v_l8))));
+                }
+                int t1076 = *(int*)((char*)(((int)(*(int*)((char*)this + 228)))) + t1045*4);
+                t1050 = ((float)(((float)(((float)v_l8) + v_l4)) * (float)(5.0f))) + (float)(1.0f);
+                if (!(t1050 == *(float*)((char*)t1076 + 16))) {
+                    *(float*)((char*)t1076 + 16) = (float)t1050;
+                    int t1079 = *(int*)((char*)t1076 + 12);
+                    if (t1079 != 0) {
+                        ((il2c_vc4_s00ea0200*)t1079)->s38();
+                    }
+                }
             }
-        }
+            t1045 = t1045 + 1;
+        } while (t1045 < t1046);
     }
 }
 
@@ -997,239 +700,208 @@ extern "C" void __cdecl RecursiveButtonSelect(void* wnd, void* ctx) throw(...)
         child->Slot28(4, (int)(uintptr_t)ctx);
 }
 
+// The position of a volume slider for a level from 0 to 1.
+static __forceinline int SliderPosition_00ea0460(IThumb* slider, float level)
+{
+    const int high = slider->Slot30();
+    const int low = slider->Slot28();
+    if (low < 0 && high == 0) {
+        if (level == 0.0f)
+            return low;
+        return SseTruncToInt((float)(log(level) / log(10.0)) * 20.0f);
+    }
+    return SseTruncToInt((float)(sqrt(level) * (high - low))) + low;
+}
+static __forceinline IThumb* Slider_00ea0460(cSPUILayout* layout, uint id)
+{
+    IWnd* const window = (IWnd*)layout->FindWindowByID(id, 1);
+    return window ? (IThumb*)window->GetChild(0xf00a8a0) : 0;
+}
+static __forceinline void SetSlider_00ea0460(IThumb* slider, float level) { slider->Slot1c(SliderPosition_00ea0460(slider, level), 0); }
+static __forceinline IWnd* ButtonOf_00ea0460(IWnd* window) { return window ? (IWnd*)window->GetChild(0x8ed27e7a) : 0; }
+
 // @ 0x00ea0460
+// Lets go of the old windows, moves the three volume sliders, and marks the chosen ambiences, rhythm and instrument.
 void cCityMusicEditor_s00ea_0910::Redraw()
 {
-    cCityMusicEditor* self = (cCityMusicEditor*)this;
-    cWindowPulse** p = self->mpPulsesBegin;
-    cWindowPulse** pend = self->mpPulsesEnd;
-    uint n = (uint)(pend - p);
-    for (uint i = 0; i < n; ++i) {
-        cWindowPulse* e = p[i];
-        IWnd* w = e->mpWindow;
-        if (w) {
-            w->Slot108(e);
-            w->Slot98();
-        }
-        w = e->mpWindow;
-        if (w) {
-            e->mpWindow = 0;
-            w->Release();
-        }
-        w = e->mpWindow;
-        if (w) {
-            w->Slot104(e);
-            w->Slot98();
-            IWnd* r = w->Slot10();
-            r->SlotE8(w);
+    cCityMusicEditor* const self = (cCityMusicEditor*)this;
+    for (int i = 0, n = self->mpPulsesEnd - self->mpPulsesBegin; i != n; ++i)
+        self->mpPulsesBegin[i]->SetWindow(0);
+    RecursiveButtonSelect((IWnd*)self->mpLayout->FindWindowByID(0x45958e0, 1), 0);
+
+    SetSlider_00ea0460(Slider_00ea0460(self->mpLayout, 0x4d82fc8), self->mpMusic->mpVuLevel->x);
+    SetSlider_00ea0460(Slider_00ea0460(self->mpLayout, 0x4d82fb8), self->mpMusic->mpVuLevel->y);
+    SetSlider_00ea0460(Slider_00ea0460(self->mpLayout, 0x4d82fc0), self->mpMusic->mpVuLevel->z);
+
+    IWnd* const ambiences = (IWnd*)self->mpLayout->FindWindowByID(0x41914e9, 1);
+    const uint count = ((const eastl::vector<uint>*)&self->mpMusic->mpIds)->size();
+    for (uint i = 0; i < count; ++i) {
+        const uint id = self->mpMusic->mpIds[i];
+        if (id > 0) {
+            IWnd* const window = (IWnd*)ambiences->SlotF0(id, 0);
+            ButtonOf_00ea0460(window)->Slot28(4, 1);
+            self->mpPulsesBegin[i + 2]->SetWindow(window);
         }
     }
 
-    IWnd* root = (IWnd*)self->mpLayout->FindWindowByID(0x45958e0, 1);
-    RecursiveButtonSelect(root, 0);
-
-    VU_BLOCK(0x4d82fc8, x);
-    VU_BLOCK(0x4d82fb8, y);
-    VU_BLOCK(0x4d82fc0, z);
-
-    cPlayerCityMusic* music = self->mpMusic;
-    IWnd* wE9 = (IWnd*)self->mpLayout->FindWindowByID(0x41914e9, 1);
-    uint cnt = (uint)((char*)music->mpIdsEnd - (char*)music->mpIds) >> 2;
-    uint i = 0;
-    if (cnt != 0) {
-        do {
-            uint id = (uint)music->mpIds[i];
-            if (id > 0) {
-                IWnd* c = (IWnd*)wE9->SlotF0(id, 0);
-                IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
-                child->Slot28(4, 1);
-                FUN_00e9fe90((char*)self->mpPulsesBegin[i + 2], 0, c);
-            }
-            ++i;
-        } while (i < cnt);
+    IWnd* const rhythms = (IWnd*)self->mpLayout->FindWindowByID(0x41914f0, 1);
+    const uint rhythm = self->mpMusic->mSel1c4;
+    if (rhythm > 0) {
+        IWnd* const window = (IWnd*)rhythms->SlotF0(rhythm, 0);
+        ButtonOf_00ea0460(window)->Slot28(4, 1);
+        self->mpPulsesBegin[0]->SetWindow(window);
     }
 
-    IWnd* wF0 = (IWnd*)self->mpLayout->FindWindowByID(0x41914f0, 1);
-    if (music->mSel1c4 != 0) {
-        IWnd* c = (IWnd*)wF0->SlotF0((uint)music->mSel1c4, 0);
-        IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
-        child->Slot28(4, 1);
-        FUN_00e9fe90((char*)self->mpPulsesBegin[0], 0, c);
+    IWnd* const instruments = (IWnd*)self->mpLayout->FindWindowByID(0x41914f3, 1);
+    const uint instrument = self->mpMusic->mFlag1c8;
+    if (instrument > 0) {
+        IWnd* const window = (IWnd*)instruments->SlotF0(instrument, 0);
+        ButtonOf_00ea0460(window)->Slot28(4, 1);
+        self->mpPulsesBegin[1]->SetWindow(window);
     }
 
-    IWnd* wF3 = (IWnd*)self->mpLayout->FindWindowByID(0x41914f3, 1);
-    if (music->mFlag1c8 != 0) {
-        IWnd* c = (IWnd*)wF3->SlotF0((uint)music->mFlag1c8, 0);
-        IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
-        child->Slot28(4, 1);
-        FUN_00e9fe90((char*)self->mpPulsesBegin[1], 0, c);
-    }
-
-    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->RedrawMelody(music->mFlag1c8 != 0);
+    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->RedrawMelody(self->mpMusic->mFlag1c8 != 0);
     ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->LoopMelody();
 }
 
+struct cPlayerCityMusic_s00ea_e0f0 { void DeselectAmbience(unsigned int index, unsigned int* layer, unsigned int* replaced); };   // 0x00eae0f0
+struct cMusicNotes { char pad000[0x1cc]; void** mpBegin; void** mpEnd; };    // the melody of cPlayerCityMusic
+static __forceinline unsigned int LastNote(const void* player) { return (unsigned int)(((const cMusicNotes*)player)->mpEnd - ((const cMusicNotes*)player)->mpBegin) - 1; }
+static __forceinline void SetPulseWindow(cWindowPulse_s00ea_0910* pulse, IObject* window) { ((cWindowPulse*)pulse)->SetWindow((IWnd*)window); }
+typedef SP::Audio::cCityMusicNoteEditor NoteEditor;
+static __forceinline void RedrawNotes(void* editor, bool isChanged) { (((NoteEditor*)editor)->*(void (NoteEditor::*)(bool))&NoteEditor::RedrawMelody)(isChanged); }
+
 // @ 0x00ea0910
-unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
+// Handles what the user does in the city music editor: opens and closes it, presses its buttons, picks sounds and moves its sliders.
+bool cCityMusicEditor_s00ea_0910::DoMessage(int, Message* msg)
 {
-    unsigned type = (unsigned)msg->mType;
-    if (type < 0x18) {
-        if (type != 0x17) {
-            if (type == 0xc) {
-                if (((cSPUILayout*)mpLayout)->IsVisible()) {
-                    Update();
-                    return 1;
-                }
-            } else {
-                if (type != 0xd)
-                    return 0;
-                if (((cSPUILayout*)mpLayout)->IsVisible()) {
-                    for (unsigned off = 0; off < 0x18; off += 4)
-                        PlayEditorSound(DAT_01487198[off / 4], 0xdb83a083, 1.0f, 0);
-                    return 1;
-                }
-            }
-            return 1;
+    bool handled = true;
+    switch ((unsigned int)msg->mType) {
+    case 0x0d:
+        if (((cSPUILayout*)mpLayout)->IsVisible()) {
+            for (unsigned int i = 0; i < 6; ++i)
+                RecordEvent4(gEditorSoundHandles[i], 0xdb83a083, 1.0f, 0);
         }
-
-        unsigned id = (unsigned)msg->mId;
-        if (id < 0x4ed09b9) {
-            if (id == 0x4ed09b8) {
-                ((CityMusic*)mpPlayer)->GenerateMelody();
-                ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
-                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
-                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                return 1;
-            }
-            if (id < 0x419154e) {
-                if (id == 0x419154d) {
-                    mpPlayer->RemoveNote(mpPlayer->NoteCount() - 1);
-                    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
-                    ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                    return 1;
-                }
-                if (id == 0x4191520) {
-                    ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
-                    return 1;
-                }
-                if (id == 0x4191529) {
-                    u8 local[12];
-                    ((PlayerMusic*)mpPlayer)->AddNote((uint32_t*)local);
-                    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
-                    ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayNote(mpPlayer->NoteCount() - 1);
-                    ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                    return 1;
-                }
-            } else if (id == 0x456ff90) {
-                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->FUN_00eb0460();
-                Redraw();
-                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
-                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                return 1;
-            }
-        } else if (id < 0x5023c01) {
-            if (id == 0x5023c00) {
-                ((cCityMusicLoadSave_s00ea_28f0*)mpLoadSave)->SaveDialog();
-                return 1;
-            }
-            if (id == 0x4f8c2c3) {
-                mpPlayer->Undo();
-                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
-                return 1;
-            }
-            if (id == 0x4f8c2c7) {
-                mpPlayer->Redo();
-                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
-                return 1;
-            }
-        } else if (id == 0x5023c10) {
+        break;
+    case 0x0c:
+        if (((cSPUILayout*)mpLayout)->IsVisible())
+            Update();
+        break;
+    case 0x17:   // a button
+        switch ((unsigned int)msg->mId) {
+        case 0x4191529:
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->AddNote();
+            ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayNote(LastNote(mpPlayer));
+            ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
+            break;
+        case 0x419154d:
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->RemoveNote(LastNote(mpPlayer));
+            ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
+            ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
+            break;
+        case 0x456ff90:
+            ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->FUN_00eb0460();
+            Redraw();
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
+            ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
+            break;
+        case 0x4ed09b8:
+            ((CityMusic*)mpPlayer)->GenerateMelody();
+            ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
+            ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
+            break;
+        case 0x4f8c2c3:
+            mpPlayer->Undo();
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
+            break;
+        case 0x4f8c2c7:
+            mpPlayer->Redo();
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
+            break;
+        case 0x4191520:
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
+            break;
+        case 0x5023c00:
+            ((cCityMusicLoadSave_s00ea_28f0*)mpLoadSave)->SaveDialog();
+            break;
+        case 0x5023c10:
             ((RetailCityMusic::cCityMusicLoadSave*)mpLoadSave)->Load();
-            return 1;
+            break;
+        default:
+            handled = false;
+            break;
         }
-        return 0;
-    }
-
-    if (type == 0x18) {
-        unsigned id = (unsigned)msg->mId;
-        int which = msg->mpObject->o1c();
-        bool selected = msg->mSelected != 0;
-        if (id < 0x419151d) {
-            if (id == 0x419151c) {
-                bool ok = mpPlayer->SelectInstrument(which) != 0;
-                if (!ok) {
-                    FUN_00e9fe90((char*)PulseAt(1), 0, 0);
-                    IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)msg->mpObject);
-                    button->b28(4, 0);
-                } else {
-                    ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
-                    FUN_00e9fe90((char*)PulseAt(1), 0, msg->mpObject);
-                }
-                ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->RedrawMelody(selected);
-                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                return 1;
+        break;
+    case 0x18: {   // a sound
+        const unsigned int id = msg->mId;
+        const int index = msg->mpObject->o1c();
+        const bool isSelected = msg->mSelected != 0;
+        switch (id) {
+        case 0x4191515:
+            if (((SP::Audio::cPlayerCityMusic*)mpPlayer)->SelectRhythm(index))
+                SetPulseWindow(PulseAt(0), msg->mpObject);
+            else {
+                SetPulseWindow(PulseAt(0), 0);
+                ((IWinButton*)FUN_005ca960((VObj*)msg->mpObject))->b28(4, 0);
             }
-            if (id == 0x419150a) {
-                if (msg->mSelected != 0) {
-                    int idx = 0;
-                    int flag = 0;
-                    mpPlayer->DeselectAmbience(which, &idx, &flag);
-                    FUN_00e9fe90((char*)PulseAt(idx + 2), 0, msg->mpObject);
-                    if (flag != 0) {
-                        IWinNode* w = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x41914e9, 1));
-                        IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)(w->vf0(flag, 0)));
-                        button->b28(4, 0);
-                        ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                        return 0;
-                    }
-                } else {
-                    int idx = 0;
-                    mpPlayer->SelectAmbience(which, &idx);
-                    FUN_00e9fe90((char*)PulseAt(idx + 2), 0, 0);
-                }
-                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                return 1;
+            ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
+            break;
+        case 0x419150a:
+            if (isSelected) {
+                unsigned int layer;
+                unsigned int replaced = 0;
+                ((cPlayerCityMusic_s00ea_e0f0*)mpPlayer)->DeselectAmbience(index, &layer, &replaced);
+                SetPulseWindow(PulseAt(layer + 2), msg->mpObject);
+                if (replaced)
+                    ((IWinButton*)FUN_005ca960((VObj*)((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x41914e9, true))->vf0(replaced, 0)))->b28(4, 0);
+            } else {
+                unsigned int layer;
+                ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)mpPlayer)->SelectAmbience(index, &layer);
+                SetPulseWindow(PulseAt(layer + 2), 0);
             }
-            if (id == 0x4191515) {
-                if (mpPlayer->SelectRhythm(which) != 0) {
-                    FUN_00e9fe90((char*)PulseAt(0), 0, msg->mpObject);
-                    ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                    return 1;
-                }
-                FUN_00e9fe90((char*)PulseAt(0), 0, 0);
-                IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)msg->mpObject);
-                button->b28(4, 0);
-                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
-                return 0;
+            ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
+            break;
+        case 0x419151c: {
+            const bool isChanged = ((SP::Audio::cPlayerCityMusic*)mpPlayer)->SelectInstrument(index);
+            if (isChanged) {
+                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
+                SetPulseWindow(PulseAt(1), msg->mpObject);
+            } else {
+                SetPulseWindow(PulseAt(1), 0);
+                ((IWinButton*)FUN_005ca960((VObj*)msg->mpObject))->b28(4, 0);
             }
-        } else if (id == 0x4ee92a8) {
-            // SetSoundProperty(msg)
-            return 1;
+            RedrawNotes(mpNoteEditor, isChanged);
+            ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
+            break;
         }
-        return 0;
+        case 0x4ee92a8:
+            ((::cCityMusicNoteEditor*)mpNoteEditor)->SetSoundProperty(isSelected);
+            break;
+        default:
+            handled = false;
+            break;
+        }
+        break;
     }
-
-    if (type == 0xef00a884) {
-        int id = msg->mId;
-        IObject* obj = 0;
-        if (msg->mpObject)
-            obj = (IObject*)msg->mpObject->o0c(0xf00a8a0);
-        int a = obj->o30();
-        int b = obj->o28(a, 0);
-        float f = FUN_00e9ff20(msg->mSelected, b, a);
-        if (id == 0x4d83000) {
-            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(1, f);
-            return 1;
+    case 0xef00a884: {   // a volume slider
+        const unsigned int id = msg->mId;
+        IThumb* const slider = msg->mpObject ? (IThumb*)msg->mpObject->o0c(0xf00a8a0) : 0;
+        const float volume = FUN_00e9ff20(msg->mSelected, slider->Slot28(), slider->Slot30());
+        switch (id) {
+        case 0x4d83010: ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(0, volume); break;
+        case 0x4d83008: ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(2, volume); break;
+        case 0x4d83000: ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(1, volume); break;
+        default: handled = false; break;
         }
-        if (id == 0x4d83008) {
-            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(2, f);
-            return 1;
-        }
-        if (id == 0x4d83010) {
-            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(0, f);
-            return 1;
-        }
+        break;
     }
-    return 0;
+    default:
+        handled = false;
+        break;
+    }
+    return handled;
 }
 
 // @ 0x00ea0e60
@@ -1317,40 +989,40 @@ CityMusicEditor_00ea0ea0::CityMusicEditor_00ea0ea0()
                        : 0;
 }
 
+// The drawable interface 0x103c1908, which takes one image per button state.
+class IStateImageDrawable : public EA::COM::IUnknown32 {
+public:
+    virtual EA::UTFWin::IDrawable* AsIDrawable();                    // slot 4
+    virtual void SetImage(int state, EA::UTFWin::Image* image);      // slot 5
+};
+
 // @ 0x00ea1060
 void __fastcall FUN_00ea1060(cCityMusicEditor_s00ea_0910* self)
 {
-    static const u32 s_ids[3] = { 0x41914e9, 0x41914f0, 0x41914f3 };
-    for (int k = 0; k < 3; ++k) {
-        IWinNode* w = ((IWinNode*)((cSPUILayout*)self->mpLayout)->FindWindowByID(s_ids[k], 1));
-        void* it = 0;
-        void* end = 0;
-        w->vcc(&it);
-        w->vd0(&end);
-        while (it != end) {
-            IWinNode* node = *(IWinNode**)it;
-            IWinNode* created = (IWinNode*)node->vf0(0x5bfe9d0, 0);
-            ImageEntry* images = self->mpImages[k];
-            if (created && images) {
-                int idx = node->v1c();
-                ImageEntry* e = &images[idx - 1];
-                void* image = 0;
-                CreateImageFromResource2(e, &image, 0, -1, -1);
-                IObject* obj = (IObject*)created->va8();
-                if (obj)
-                    obj = (IObject*)obj->o0c(0x103c1908);
-                if (obj)
-                    obj->o14(0, image);
-                if (image)
-                    ((IRef4*)image)->Release();
+    using EA::UTFWin::IWindow;
+    unsigned int panelIds[3] = { 0x41914e9, 0x41914f0, 0x41914f3 };
+    for (unsigned int i = 0; i < 3; ++i) {
+        cSPUILayout* layout = (cSPUILayout*)self->mpLayout;
+        IWindow* panel = layout->FindWindowByID(panelIds[i], true);
+        EA::UTFWin::WindowIterator it = panel->ChildBegin();
+        EA::UTFWin::WindowIterator end = panel->ChildEnd();
+        for (; it.mpNode != end.mpNode; it.mpNode = it.mpNode->mpNext) {
+            IWindow* button = (IWindow*)((char*)it.mpNode + gListBase1440aec);
+            IWindow* icon = button->GetChild(0x5bfe9d0, false);
+            if (icon && self->mpImageKeys[i]) {
+                EA::ResourceMan::Key key = self->mpImageKeys[i][button->GetId() - 1];
+                EA::AutoRefCount<EA::UTFWin::Image> image;
+                CreateImageFromResource2(&key, (void**)&image.mpObject, 0, -1, -1);
+                EA::UTFWin::IDrawable* fill = icon->GetFill();
+                IStateImageDrawable* drawable =
+                    fill ? (IStateImageDrawable*)fill->AsInterface((EA::COM::InterfaceId)0x103c1908) : 0;
+                drawable->SetImage(0, image);
             }
-            it = *(void**)it;
         }
     }
     ((SP::Audio::cCityMusicNoteEditor*)self->mpNoteEditor)->ReloadConfig();
     self->Redraw();
-    IWinNode* w = ((IWinNode*)((cSPUILayout*)self->mpLayout)->FindWindowByID(0x45958e0, 1));
-    w->v104(self);
+    ((cSPUILayout*)self->mpLayout)->FindWindowByID(0x45958e0, true)->AddProc((EA::UTFWin::IWinProc*)self);
 }
 
 // @ 0x00ea1200
@@ -1429,7 +1101,7 @@ void cCityMusicEditor_s00ea_0910::Shutdown()
     }
     mPulses.erase(mPulses.mpBegin, mPulses.mpEnd);
     ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Shutdown();
-    mpLoadSave->FUN_00ea26f0();
+    ((cCityMusicLoadSave*)(void*)mpLoadSave)->Shutdown();
     ((cSPUILayout*)mpLayout)->Shutdown(1);
 }
 
@@ -1556,28 +1228,42 @@ char cCityMusicHandler::HandleMessage(int id, Message* msg)
     return handled;
 }
 
+struct il2c_vc0_s00ea17b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+extern "C" unsigned char g_0148730c[];
+extern "C" unsigned char g_015a8ba8[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00810090_s00ea17b0 { void FUN_00810090(unsigned int, unsigned int); };
 // @ 0x00ea17b0
 char cCityMusicEditor_s00ea_0910::Init()
 {
-    cGameNounManager* nouns = (cGameNounManager*)SP::NounManager();
-    cPlayerCivilization* civ = (cPlayerCivilization*)nouns->GetPlayerCivilization();
-    if (!civ->mpMusic)
-        return 0;
-    void* music = civ->mpMusic->o0c(0x4223298);
-    if (!music)
-        return 0;
-    if (!mpLayout->Init(&DAT_015a8ba8, 1, 0x5b598fa))
-        return 0;
-    if (!((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Init((SP::Audio::cCityMusicNoteEditor::cUILayout*)mpLayout, true))
-        return 0;
-    if (!((RetailCityMusic::cCityMusicLoadSave*)mpLoadSave)->Init())
-        return 0;
-    FUN_00e9ffb0((cCityMusicEditor*)this, 0, music);
-    ((cSPUILayout*)mpLayout)->SetVisibility(0);
-    mHandler.Init(SP::MessageServer(), (void*)((char*)this + 4), &DAT_0148730c, 2);
-    mpLayout->SetReloadCallback(FUN_00ea1200, this);
-    FUN_00ea1570(this);
-    return 1;
+    int t1003 = (int)this;
+    bool t1004 = false;
+    int t1009 = (int)((SP::cGameNounManager*)(int)SP::NounManager())->GetPlayerCivilization();
+    if ((int)(*(int*)((char*)t1009 + 628)) != 0) {
+        int t1012 = *(int*)((char*)t1009 + 628);
+        int t1016 = (int)((il2c_vc0_s00ea17b0*)t1012)->s3(69350040);
+        if (t1016 != 0) {
+            int t1021 = (int)((cSPUILayout*)mpLayout)->Init(*(EA::ResourceMan::Key const*)g_015a8ba8, true, 95787258);
+            if ((unsigned char)t1021 != (unsigned char)0) {
+                int t1024 = *(int*)&mpLayout;
+                if ((unsigned char)((int)((SP::Audio::cCityMusicNoteEditor*)(int)mpNoteEditor)->Init((SP::Audio::cCityMusicNoteEditor::cUILayout *)t1024, true)) != (unsigned char)0) {
+                    if ((unsigned char)((int)((RetailCityMusic::cCityMusicLoadSave*)(int)mpLoadSave)->Init()) != (unsigned char)0) {
+                        ((void (__thiscall*)(void*, int))&FUN_00e9ffb0)((void*)t1003, t1016);
+                        ((cSPUILayout*)mpLayout)->SetVisibility(false);
+                        int t1041 = t1003 + 4;
+                        ((Connector*)(t1003 + 256))->Init((void*)FUN_0067dcc0(), t1041, (int)g_0148730c, 2);
+                        ((C_00810090_s00ea17b0*)mpLayout)->FUN_00810090((unsigned int)&FUN_00ea1200, t1003);
+                        FUN_00ea1570((cCityMusicEditor_s00ea_0910 *)t1003);
+                        t1004 = true;
+                    }
+                }
+            }
+        }
+    }
+    return t1004;
 }
 extern "C" char DAT_015a8ba8 = -5;  // 0x015a8ba8
 extern "C" char DAT_0148730c = -17;  // 0x0148730c

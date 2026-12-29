@@ -1,7 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPUISearchBox.cpp  ?Shutdown@cSPUISearchBox@SP@@QAEXXZ  00671c00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISearchBox.cpp  ?OnSearchChanged@cSPUISearchBox@@QAEXXZ  00671c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUISearchBox.cpp  ?ReloadCallback_s0067_1840@@YAXPAX0D@Z  00671ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUISearchBox.cpp  ?SetParentWindow@cSPUISearchBox@@QAEXPAX@Z  00671da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUISearchBox.cpp  ??1cSPUISearchBox@@QAE@XZ  00671f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISearchBox.cpp  ?EmptySearch@cSPUISearchBox@@QAEXXZ  006720e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISearchBox.cpp  ??0cSPUISearchBox@@QAE@XZ  00671ec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISearchBox.cpp  ?Update_@cSPUISearchBox@@QAEXH@Z  00672040  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUISearchBox.cpp  ?DoMessage@cSPUISearchBox@@QAE_NHPAH@Z  00672120  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

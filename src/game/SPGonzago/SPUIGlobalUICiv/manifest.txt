@@ -1,11 +1,24 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00baa810@Swarm@EA@SP@port_00baa810@@YAPAUV3_baa810@1234@PAU51234@0U51234@P6A_NPBU51234@2@Z@Z  00baa810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ??4cClassInfo@@QAEAAU0@ABU0@@Z  00bab010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00baba60@TreeNodes_s00ba_ba60@@QAEXPAUTreeNode_s00ba_ba60@@@Z  00baba60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00babe70@Manager_s00ba_be70@@QAEXXZ  00babe70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?EraseFeedback@cStarManager@@QAEXPAX@Z  00bad7a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?Reset@cStarManager@@QAEXXZ  00bad810  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?LoadFromObject@cStarManager@@QAEXPAX@Z  00bad940  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?AnyCivSlotUsed@cSPUIGlobalUI@@QAE_NXZ  00e042b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00e04330@@YAHH@Z  00e04330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ShowOptionWindows@cSPUIGlobalUI@@QAEXH@Z  00e042d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?GetKindName@@YAHH@Z  00e04330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  @FUN_00e046b0@28  00e046b0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateButtonState@cSPUIGlobalUICiv_s00e0_43c0@@QAEXH@Z  00e04960  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FlashCivCommButton@@YGXHPAXH@Z  00e04a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?Initialize@cSPUIGlobalUICiv_s00e0_43c0@@QAE_NXZ  00e04b40  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?CreatePanel@cSPUIGlobalUICiv_s00e0_43c0@@QAE_NH@Z  00e05000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SuperweaponClick@cSPUIGlobalUICiv@@QAEXI@Z  00e05530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SetButtonTooltip@cSPUIGlobalUICiv@@QAEXIIIH@Z  00e05ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SyncSuperweaponButton@cSPUIGlobalUICiv@@QAEXIPAHH@Z  00e060c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?Update@cSPUIGlobalUICiv_s00e0_6220@@QAEXH@Z  00e06220  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SetCommScreenVisibility@cSPUIGlobalUICiv_s00e0_6220@@QAEXPAVcCivilization_s00e0_6220@@_N@Z  00e063d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?HandleMessage@cSPUIGlobalUICiv_s00e0_6220@@QAEXIPAX@Z  00e06560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?InitCommRelPanels@cSPUIGlobalUICiv_s00e0_6220@@QAEXXZ  00e065c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?AsInterface@cSPUIGlobalUI@@QAEPAXI@Z  00e04270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -25,3 +38,24 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ReadEmpireMap@@YAXPAUSavedObjectReader@@PAUObjectMap@@@Z  00bab200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?OnPlayerCivChanged@cSPUIGlobalUICiv_s00e0_43c0@@QAEXXZ  00e04aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?GetSuperweaponKind@@YAHI@Z  00e053c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SyncStanceWithSelection@cSPUIGlobalUICiv@@QAEXH@Z  00e05930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SetMinimapStateFromButton@cSPUIGlobalUICiv_s00e0_43c0@@QAEX_N@Z  00e04560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ShuffleEvents@cSPUILayoutManager_s00ba_a930@@QAEXXZ  00baac30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bac620@Manager_s00ba_be70@@QAEXH@Z  00bac620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ActivateCommRelPanel@cSPUIGlobalUICiv_s00e0_43c0@@QAEXH@Z  00e04770  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateCommRelPanel@cSPUIGlobalUICiv_s00e0_43c0@@QAEXHH@Z  00e04d10  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?DoMessage@cSPUIGlobalUICiv@@UAE_NPAXPAVcMessage@@@Z  00e05bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?AssignFreeCommRelPanel@cSPUIGlobalUICiv_s00e0_6220@@QAEXPAVcCivilization_s00e0_6220@@@Z  00e06630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateItem@cStarManager@@QAEXPAX0@Z  00badd10  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SelectStance@cSPUIGlobalUICiv@@QAEXH@Z  00e05870  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bac3a0@Manager_s00ba_be70@@QAEXXZ  00bac3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateSuperweaponTooltip@@YAXPAVcUIWindow@@I@Z  00e05de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bac150@Manager_s00ba_be70@@QAEXXZ  00bac150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00baccd0@Self440@@QAEXPAUKeyVec_s00ba_c830@@HHHH0@Z  00baccd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?DrawSuperweaponCooldown@@YG_NPAVcUIWindow@@PAVcMessage@@@Z  00e05590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?RemovePanel@cSPUIGlobalUICiv_s00e0_43c0@@QAE_NXZ  00e05120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?HasAllPlanetRecords@Manager_s00ba_be70@@QAEEXZ  00baad00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateVisibility@cStarManager@@QAEXPAX0000@Z  00badae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ReadCameraConfig@cSPUILayoutManager_s00ba_a930@@QAEXXZ  00baa930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bad440@Self440@@QAEXPAUObj440@@PAUCfg440@@@Z  00bad440  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bad080@Self440@@QAEXPAVKey@ResourceMan@EA@@PAUKeyVec_s00ba_c830@@@Z  00bad080  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

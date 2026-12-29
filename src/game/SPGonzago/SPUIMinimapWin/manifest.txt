@@ -1,6 +1,8 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?GetZoomedMiniMapDirection@@YA?AUcSPVector3@@PAXABV?$Vector2Template@M$0A@@fpu@math@rw@@ABU1@M@Z  00e0b2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0a950@@YA_NXZ  00e0a950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0a9a0@@YAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@II@Z  00e0a9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0ab30@@YI_NPAUcPaletteGrid@@PAXMMPAE@Z  00e0ab30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0aba0@@YIXPAUcPaletteGrid@@PAX1@Z  00e0aba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0abc0@@YI_NPAUcPaletteGrid@@PAXIII1@Z  00e0abc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0ad00@@YIXPAUcPaletteGrid@@PAXI@Z  00e0ad00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -12,14 +14,18 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?Copy@cRec28Copy@@QAEPAXPBI0@Z  00e0c610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?Copy@cRec14Copy@@QAEPAXPBUcRec14@@@Z  00e0c670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?Copy@cRec28CopyB@@QAEPAXPBUcRec28@@@Z  00e0c6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?CopyRecRange@@YAPAXPAX00@Z  00e0c710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?DestroyRecRange@@YAPAXPAX00@Z  00e0c780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?Destroy@cTerrainRenderer@@QAEPAXE@Z  00e0c7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FindEvent@cMinimapOverlay@@QAEPAUAutoRefCountEvent@@I@Z  00e0df30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?lower_bound_DataInfo@@YAPAUDataInfo@@PAU1@0PAI@Z  00e0e9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0f100@cSPUIMinimapWin_s00e0_f050@@QAEXMMII@Z  00e0f100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0f1a0@cIconTree@@QAEXPAPAUcIconNode@@PAU2@@Z  00e0f1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ??1cSPUIMinimapWin_s00e0_f050@@QAE@XZ  00e0f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?RemoveIcon@cSPUIMinimapWin_s00e0_f050@@QAE_NIHH@Z  00e0f9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?DoInsertValue@VecRec14@@QAEXPAUcRec14_s00e1_00e0__g7@@PBU2@@Z  00e100e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?insert@VecRec14@@QAEPAUcRec14_s00e1_00e0__g7@@PAU2@PBU2@@Z  00e10c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?Shutdown@CMinimapWin@@QAEXXZ  00e10c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?insert@cDataArray@@QAE?AUcInsertResult@@ABUcDataInfo@@@Z  00e118b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?OnRebuild@cSPUIMinimapWin_s00e1_0e30@@QAE_NPAVRenderContext_s00e1_0e30@UTFWin@EA@@@Z  00e119c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  _e0e9a0@8  00e0e9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -31,3 +37,24 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?SetFade@cFadeMode_s00e0_c2a0@@QAEXM@Z  00e0c2a0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  @FUN_00e0ea40@12  00e0ea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?ProjectCenter@cSPUIMinimapWin@@QAEDPAM0PAX@Z  00e0bcb0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?SetAxes@MinimapView_s00e0_c490@@QAE_NPBUVec3_s00e0_c490@@0@Z  00e0c490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?build_edge_offsets@MinimapWin@@QAEXXZ  00e0e840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0abe0@@YIXPAUcPaletteGrid@@PAXUcMinimapDirection@@D@Z  00e0abe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?Init@MinimapWin@@QAE_NXZ  00e0eab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?RemapX@cPaletteGrid@@QAEMMM@Z  00e0aa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0a9e0@@YINPAUcPaletteGrid@@PAXMM@Z  00e0a9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?DrawIcon@cMinimapOverlay@@QAEXPAXM0@Z  00e0d100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?OnMouseDownInternal@cSPUIMinimapWin@@QAE_NPAMHPAXD@Z  00e0b990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ??0cSPUIMinimapWin_s00e0_fc90@@QAE@HHABUcSPVector3@@0M_N@Z  00e0fc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?draw_civilization_borders@cDataValue@@QAEXPAVRenderContext_s00e1_0e30@UTFWin@EA@@PAVcSPUIMinimapWin_s00e1_0e30@@@Z  00e0f2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?ComputeIconPositionFromMinimapCoords@cSPUIMinimapWin@@QAEXPAMPAXD@Z  00e0bf40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?GetZoomedMiniMapUVFromPos2@@YA?AUcMapPoint@@HABUcMapDirection@@0MPAM@Z  00e0b350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0c320@cSPUIMinimapWin@@QAEX_N@Z  00e0c320  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?UpdateSpaceMiniMapTexture@@YAXPAVcTerrainMapSet@SP@@PAEHHABUcSPVector3@@@Z  00e0cba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?HandleNotification@CMinimapWin@@QAE_NPAUcFeedbackEvent_s00e1_00e0__g7@@@Z  00e10220  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?UpdatePallete@@YAXPAIHIIII@Z  00e0ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?UpdateZoomedMiniMapTexture@@YAXPAVcTerrainMapSet@SP@@PAEHHABUcSPVector3@@M_N@Z  00e0c820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?MoveBack@@YAPAXPBXPAX1@Z  00e0f050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?RebuildBaseWindow@@YAXPAUIWin@@@Z  00e0af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?GetHorizonPoint@@YA?AUcSPVector3@@PAXABV?$Vector2Template@M$0A@@fpu@math@rw@@ABU1@2M@Z  00e0cea0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FindIcon@MinimapWin@@QAE_NIPBM_N@Z  00e0df70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

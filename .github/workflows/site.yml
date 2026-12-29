@@ -30,11 +30,18 @@ jobs:
         with:
           fetch-depth: 0            # the history chart is recomputed from git
           persist-credentials: false
-      # every merged pull request: gh returns the newest ones up to --limit, so a low limit silently drops the oldest credit
-      - name: List merged pull requests (for contributor credit)
+      # Rebased contributors can have an open or closed PR even after their merge lands inside a batch.
+      - name: List pull requests for contributor credit
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr list --repo "$GITHUB_REPOSITORY" --state merged --limit 100000 --json number,author,mergedAt,mergeCommit,body > "$RUNNER_TEMP/prs.json"
+        run: gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 100000 --json number,author,mergedAt,mergeCommit,body > "$RUNNER_TEMP/prs.json"
+      # the same list for the byte-match check's credit audit, which then asks GitHub only for the newest ones
+      - name: Save the pull request list
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/prs.json
+          key: site-prs-${{ github.run_id }}
       # what each merged pull request changed (tools/site/build.py --credit-cache): it never changes once merged, so
       # each build computes only the merges since the last one (all ~500 took four minutes). The file carries a
       # version key and is rebuilt from git when it does not match; a new key per run saves the updated file.
@@ -51,6 +58,10 @@ jobs:
         run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
       - name: Pillow, for the social preview card
         run: python3 -m pip install --quiet --break-system-packages pillow
+      # credit has been lost silently before: these cover every way a pull request can land, and the build itself
+      # stops when the credit disagrees with who wrote the commits (tools/site/credit_audit.py)
+      - name: Test the contributor credit
+        run: python3 tools/site/test_credit.py
       - name: Build
         run: python3 tools/site/build.py --out _site --prs "$RUNNER_TEMP/prs.json" --repo "$GITHUB_REPOSITORY" --credit-cache "$RUNNER_TEMP/credit-facts.json" --burndown-cache "$RUNNER_TEMP/burndown-cache.json" --link-report "$RUNNER_TEMP/link_report.json"
       # saved even when the build fails or the next merge cancels it: a burndown rebuild saves its progress as it

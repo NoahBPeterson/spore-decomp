@@ -6,12 +6,13 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?PickEventId@C103@@QAEEH@Z  00d07ab0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d08930@@YAXXZ  00d08930  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?Do@Obj8A70@@QAEIII@Z  00d08a70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d08aa0@@YGXIIII@Z  00d08aa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d08aa0@cCommunityEditor_s00d0_91c0@@QAEXUVec3c@@H@Z  00d08aa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?Setup@Editor8B50@@QAEXIIIIE@Z  00d08b50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d08d80@@YGDPAUReq8D80@@@Z  00d08d80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d08f60@@YAXXZ  00d08f60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetKeyForModelType@cCommunityEditor_s00d0_91c0@@QAEXIPBUResourceKey@@@Z  00d09560  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetKeyForModelType@cCommunityEditor_s00d0_91c0@@QAEPBUResourceKey@@I@Z  00d09600  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d09670@cCommunityEditor_s00d0_91c0@@QAEHXZ  00d09670  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetActivePaletteCategoryIndex@cCommunityEditor_s00d0_91c0@@QAEHXZ  00d09670  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d096b0@cCommunityEditor_s00d0_91c0@@QAE_NPAX@Z  00d096b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d096e0@cCommunityEditor_s00d0_91c0@@QAE_NPAX@Z  00d096e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d09710@cCommunityEditor_s00d0_91c0@@QAE_NPAX@Z  00d09710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -19,18 +20,22 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetCommunityCenter@cCommunityEditor_s00d0_91c0@@QAEPBV?$Vector3Template@M$0A@@fpu@math@rw@@XZ  00d09960  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SnapPointToPlanetIfNecessary@cCommunityEditor_s00d0_91c0@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@MMMPAVcSpatialObject@@@Z  00d09f00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetManipulatedObject@cCommunityEditor_s00d0_91c0@@QAEXPAVcSpatialObject@@@Z  00d09f60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?CanShowPreview@cCommunityEditor_s00d0_a160@@QAEEXZ  00d0a160  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?RefreshTooltip@cCommunityEditor_s00d0_a160@@QAEXXZ  00d0a390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?HidePlacementCursor@cCommunityEditor_s00d0_a160@@QAEXXZ  00d0a5b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?InsertPos@PosTree@@QAEPAPAUPosNode@@PAPAU2@PBH@Z  00d0a630  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?AssignFrom@CopyValue@@QAEPAU1@PBU1@@Z  00d0a670  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetRotationRingVisibility@cCommunityEditor_s00d0_a160@@QAEXE@Z  00d0b010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?IsPositionInsideCommunityBounds@cCommunityEditor_s00d0_b090@@QAE_NV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d0b4d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?IsPositionInsideCommunityBounds@cCommunityEditor_s00d0_b090@@QAE_NUVec3c@@@Z  00d0b4d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetSelectedObject@cCommunityEditor_s00d0_b090@@QAEXPAVcSpatialObject_s00d0_b090@@@Z  00d0bcf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?PostEditorBehaviorMessage1@@YGXII@Z  00d0bdd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?PostEditorBehaviorMessage2@@YGXII@Z  00d0be60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?PostEditorBehaviorMessage3@@YGXII@Z  00d0bef0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0c760@SP@@YIXPAUcCommunityEditor_s00d0_c010@1@@Z  00d0c760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0c8e0@cListOwner@SP@@QAEXPAUtListChild@2@@Z  00d0c8e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0ca00@SP@@YIPAPAUtTreeNode@1@PAUcMapInsert@1@HPAPAU21@PAU21@PAUtMapValue@1@_N@Z  00d0ca00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?OnAssetBrowserSelection@cCommunityEditor_s00d0_c010@SP@@QAEXPBUtVec3@2@@Z  00d0cc00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0cec0@SP@@YIXPAUcTribeToolView@1@@Z  00d0cec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?HandleSwatchRolloverOn@cCommunityEditor_s00d0_def0@SP@@QAEXPAVcSwatch_s00d0_def0@2@@Z  00d0e0c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d12fc0@Class12@@QAEXXZ  00d12fc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?ShowPlacementCursor@cCommunityEditor_s00d0_a160@@QAEXXZ  00d0a540  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -57,3 +62,36 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?CameraTrackMouse@cCommunityEditor_s00d0_91c0@@QAEXPAVcSpatialObject@@@Z  00d099c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetDefaultCamera@cCommunityEditor_s00d0_b090@@QAEX_N@Z  00d0b3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetOrCreate@Key2Map@@QAEPAXABUMapKey2@@@Z  00d0ff80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?StartSnapAttractorEffects@cActionCircle_s00af_ab70@SP@@QAEHPBUcSPVector3_s00af_ab70@2@@Z  00afab70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateObjectPlacement@cCommunityEditor_s00d1_0840@SP@@QAEHPAX0@Z  00d10840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?Deactivate@CE_s00d0_fcc0@@QAEXH_N@Z  00d100b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?StartObjectPlacement@CE_s00d0_fcc0@@QAEHPAUAny@@@Z  00d0fcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?DoMessage@Class12@@QAEEPAXPBUEditorMessage_00d12d00@@@Z  00d12d00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?RemoveObjectFromCommunity@cCommunityEditor_s00d0_91c0@@QAEXPAVcSpatialObject@@@Z  00d09d30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateLimitMeter@cCommunityEditor_s00d0_a160@@QAEXH@Z  00d0a1e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?RefreshBuildingCosts@cCommunityEditor_s00d0_a160@@QAEXXZ  00d0aa70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateBuildingLinkEffect@cCommunityEditor_s00d1_1730@@QAEXIPAUtBuildingLinkEffect@@@Z  00d0d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetObjectSpecificData@cCommunityEditor_s00d0_91c0@@QAEXXZ  00d09ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetObjectCost@cCommunityEditor_s00d0_a160@@QAEHPAUIWindow@@EI@Z  00d0abd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?StartSnapAttractorEffects@CE@@QAEXXZ  00d0db30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?PlaceVehicle@cCommunityEditor_s00d1_30d0@SP@@QAEHPAVcVehicle_s00d1_30d0@2@@Z  00d0d570  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetVehicleCost@Editor8FA0@@QAEHI@Z  00d08fa0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?Init@cCommunityEditor_s00d0_a160@@QAEXPBIIPAUIWindow@@E@Z  00d0a760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetIndexOfClosestSnapPoint@cCommunityEditor_s00d1_0840@SP@@QAEHPAVcSnapLayout@2@UVector3_s00d1_0840@@_NPAPAVcSpatialObject_s00d1_0840@2@@Z  00d0b710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?CreateVehicleFromModelType@cCommunityEditor@@QAEXPAVcCity@@PBUVec3@@@Z  00bf4b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?RefreshOrCreateBuildingLinkEffect@cCommunityEditor_s00d1_1730@@QAEXPAULinkMap@@HHUSVec3@@1H@Z  00d11950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d07470@SP@@YIXPAXH@Z  00d07470  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0c010@SP@@YIXPAUcCommunityEditor_s00d0_c010@1@@Z  00d0c010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0cca0@SP@@YIXPAUcTribeToolView@1@@Z  00d0cca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d08ad0@@YAXPAX@Z  00d08ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateSwatchForModelType@cCommunityEditor_s00d0_c010@SP@@QAE_NHPBUtVec3@2@0@Z  00d0c820  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?TribeHasTool@C103@@QAEEPAH@Z  00d081f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?CanAffordTribe@C103@@QAEHPAHPAX@Z  00d082a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d075d0@SP@@YI_NPAUcColorLayoutOwner_s00d075d0@1@HPAVIWindow@UTFWin@EA@@@Z  00d075d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?HandleSwatchRolloverOff@cCommunityEditor_s00d0_def0@SP@@QAEXPAVcSPSwatchPlanner@2@@Z  00d0def0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateVehiclePlacement@cCommunityEditor_s00d0_a160@@QAEIPAX0@Z  00d0ae50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d124e0@Class12@@QAEXPAX@Z  00d124e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?BoundPositionInsideCommunity@cCommunityEditor_s00d0_b090@@QAE?AUVec3c@@U2@@Z  00d0b540  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?HandleCommand@Class12@@QAE_NIPAVcMessageCommandDispatcherMessage@SP@@@Z  00d12910  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?EndVehiclePlacement@cCommunityEditor_s00d1_1730@@QAEHHH@Z  00d11730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d091c0@cCommunityEditor_s00d0_91c0@@QAEPAXH@Z  00d091c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

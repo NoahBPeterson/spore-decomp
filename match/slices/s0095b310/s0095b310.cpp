@@ -89,7 +89,6 @@ struct RenderCtx {
     Chunk* chunks;      // 0x54
     Batch2D batch;      // 0x58
 
-    // @ 0x95bb80
     RenderCtx(void* a) : mode(0), defMode(0), mat(0), colorMod(0xffffffff), chunks(0), batch(a) {}
     // @ 0x95bb20
     void __thiscall End2D();

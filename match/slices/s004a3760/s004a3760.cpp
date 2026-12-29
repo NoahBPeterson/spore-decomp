@@ -17,7 +17,6 @@ struct Vec3 {
 Vec3 operator-(const Vec3& a, const Vec3& b);           // 0x41db10
 float VectorLength(const Vec3* v);                      // 0x40ae50
 
-struct Vec4 { float x, y, z, w; };                      // main-window rect
 
 // ---------------------------------------------------------------------------
 // eastl::vector<unsigned, sp_vector_allocator> (4-byte elements).
@@ -113,45 +112,11 @@ public:
     cSPEditorBlock* GetBlock(unsigned int i) const;     // 0x4accb0
 };
 
-// Screen-space helpers -------------------------------------------------------
-class cTransform {
-public:
-    void xform(Vec3* out, const Vec3* in);              // 0x7c4180
-};
-
-namespace SP {
-class cApp {
-public:
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
-    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual void v14(); virtual void v15();
-    virtual cTransform* GetTransform();                 // +0x58
-};
-cApp* App();                                            // 0x67dd10
-}
-
-Vec4* SPUIHelpers_GetMainWindowArea(Vec4* out);         // 0x805ea0
-
 // Block search helpers ------------------------------------------------------
 bool FUN_4a18b0(cSPEditorBlock* block, cSPEditorBlock* other, float dist); // 0x4a18b0
 bool PostXformEffect(unsigned int id, cSPEditorBlock* block,
                      cSPEditorBlock** out);             // 0x4a88f0
 EaVector FUN_4a3920(cSPEditorModel* model, bool symmetric); // 0x4a3920
-
-// @ 0x4a3760
-void FUN_4a3760(const Vec3* in, float* px, float* py)
-{
-    SP::cApp* obj = SP::App();
-    Vec3 v;
-    obj->GetTransform()->xform(&v, in);
-    Vec4 res;
-    SPUIHelpers_GetMainWindowArea(&res);
-    *px = (1.0f + v[0]) * res.z * 0.5f;
-    *py = (1.0f - v[1]) * res.w * 0.5f;
-}
 
 // 0x004a37f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a37f0/s004a37f0.cpp
 BlockVector FUN_4a37f0(cSPEditorModel* model, unsigned int effectId)

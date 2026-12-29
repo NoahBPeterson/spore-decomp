@@ -15,3 +15,5 @@
 ../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4e280@cToolScore_s00c4_e280@@QAEMPAUcPlanetRec_s00c4_e280@@H@Z  00c4e280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4e0f0@@YIXPAX0I0@Z  00c4e0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  @FUN_00c4ea70@12  00c4ea70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4e9a0@@YIHPAX0H@Z  00c4e9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c40000.cpp  ?HandleMessage@Handler@GatherMission@@QAEHIPAUItemEvent@2@@Z  00c4dd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

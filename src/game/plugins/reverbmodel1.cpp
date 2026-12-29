@@ -34,8 +34,12 @@ struct PlugInHdr {
 }}}
 
 // ---- items of slice s011399e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_revA[27] = { 0.0f, 0.12f, 0.23f, 0.3f, 0.35f, 0.4f, 0.43f, 0.46f, 0.5f, 0.0f, 12.5f, 25.0f, 37.5f, 50.0f, 62.5f, 75.0f, 87.5f, 100.0f, 0.0f, 0.31f, 0.45f, 0.53f, 0.57f, 0.61f, 0.64f, 0.67f, 0.7f };              // 0x014b2374
-extern const float g_revB[18] = { 0.0f, 0.03f, 0.07f, 0.11f, 0.14f, 0.16f, 0.18f, 0.22f, 0.24f, 0.0f, 12.5f, 25.0f, 37.5f, 50.0f, 62.5f, 75.0f, 87.5f, 100.0f };              // 0x014b232c
+// Decay table for 10, 25 and 50 kHz: a row of distances and a row of gains each
+extern const float g_revGains[3][2][9] = {
+    { { 0.0f, 12.5f, 25.0f, 37.5f, 50.0f, 62.5f, 75.0f, 87.5f, 100.0f }, { 0.0f, 0.03f, 0.07f, 0.11f, 0.14f, 0.16f, 0.18f, 0.22f, 0.24f } },
+    { { 0.0f, 12.5f, 25.0f, 37.5f, 50.0f, 62.5f, 75.0f, 87.5f, 100.0f }, { 0.0f, 0.12f, 0.23f, 0.3f, 0.35f, 0.4f, 0.43f, 0.46f, 0.5f } },
+    { { 0.0f, 12.5f, 25.0f, 37.5f, 50.0f, 62.5f, 75.0f, 87.5f, 100.0f }, { 0.0f, 0.31f, 0.45f, 0.53f, 0.57f, 0.61f, 0.64f, 0.67f, 0.7f } },
+};              // 0x014b2308
 extern "C" void* memset(void*, int, unsigned);       // 0x011e073e  msvcr90!memset
 typedef unsigned char u8;
 template <class T> static inline T& A(void* p, int off) { return *(T*)((char*)p + off); }
@@ -144,49 +148,45 @@ int RevObj::F_920(float* src, int* out, float f)
 namespace rw { namespace audio { namespace core {
 int RevObj::F_9e0(int out, float sr)
 {
-    void* p = this;
-    float blend;
+    const float limited = sr >= 50000.0f ? 50000.0f : (sr <= 10000.0f ? 10000.0f : sr);
     int idx;
-    if (sr < 50000.0f) {
-        if (sr > 10000.0f) {
-            if (sr > 25000.0f) { blend = (50000.0f - sr) * 4e-05f; idx = 1; }
-            else { blend = (25000.0f - sr) * 6.666667e-05f; idx = 0; }
-        } else { sr = 10000.0f; blend = (25000.0f - sr) * 6.666667e-05f; idx = 0; }
-    } else { sr = 50000.0f; blend = (50000.0f - sr) * 4e-05f; idx = 1; }
-    float inv = 1.0f - blend;
-    float tab[17];
-    // keep the external memset call the original makes (an intrinsic would inline it)
-    void* (__cdecl *volatile clearTab)(void*, int, unsigned) = memset;
-    clearTab(tab, 0, 0x44);
-    tab[0] = 12.5f; tab[1] = 25.0f; tab[2] = 37.5f; tab[3] = 50.0f;
-    tab[4] = 62.5f; tab[5] = 75.0f; tab[6] = 87.5f; tab[7] = 100.0f;
-    tab[8]  = g_revA[idx * 0x12] * inv + g_revB[idx * 0x12] * blend;
-    tab[9]  = g_revA[idx * 0x12 + 1] * inv + g_revB[idx * 0x12 + 1] * blend;
-    tab[10] = g_revA[idx * 0x12 + 2] * inv + g_revB[idx * 0x12 + 2] * blend;
-    tab[11] = g_revA[idx * 0x12 + 3] * inv + g_revB[idx * 0x12 + 3] * blend;
-    tab[12] = g_revA[idx * 0x12 + 4] * inv + g_revB[idx * 0x12 + 4] * blend;
-    tab[13] = g_revA[idx * 0x12 + 5] * inv + g_revB[idx * 0x12 + 5] * blend;
-    tab[14] = g_revA[idx * 0x12 + 6] * inv + g_revB[idx * 0x12 + 6] * blend;
-    tab[15] = g_revA[idx * 0x12 + 7] * inv + g_revB[idx * 0x12 + 7] * blend;
-    tab[16] = g_revA[idx * 0x12 + 8] * inv + g_revB[idx * 0x12 + 8] * blend;
-
-    float* pf = (float*)((char*)p + 0x164);
-    for (int i = 0; i < 6; i++, pf++) {
-        int k = 0;
-        while (!(tab[k] >= *pf)) k++;   // comiss/jb: continues on unordered (NaN)
-        float f = (tab[k] - *pf) * 0.08f;
-        *(float*)(out + i * 4) = (1.0f - f) * tab[k + 9] + tab[k + 8] * f;
+    float blend, inv;
+    if (limited <= 25000.0f) {
+        idx = 0;
+        blend = (25000.0f - limited) * (1.0f / 15000.0f);
+        inv = 1.0f - blend;
+    } else {
+        idx = 1;
+        blend = (50000.0f - limited) * (1.0f / 25000.0f);
+        inv = 1.0f - blend;
     }
-    if (A<float>(p, 0x38) != A<float>(p, 0x160)) {
-        float f = *(float*)(out + 0x14) + 0.001f;
-        if (A<float>(p, 0x38) < f) A<float>(p, 0x38) = f;
-        int* pi = (int*)((char*)p + 0x17c);
-        for (int i = 0; i < 6; i++, pi++) {
-            CombFilterReset((char*)p + 0x1dc + i * 0x24);
-            DelayLine* dl = (DelayLine*)((char*)p + 0x2b4 + i * 0x3c);
-            dl->Resize(*pi + 3);
-            dl->Reset(*pi + 1);
-            *(float*)(out + i * 4) = *(float*)(out + i * 4) / A<float>(p, 0x38);
+    float tab[2][9] = { 0.0f };
+    for (int j = 0; j < 9; j++) {
+        tab[0][j] = g_revGains[0][0][j];
+        tab[1][j] = g_revGains[idx + 1][1][j] * inv + g_revGains[idx][1][j] * blend;
+    }
+    float* gains = (float*)out;
+    int i = 0;
+    const float* pf = (const float*)((char*)this + 0x164);
+    for (; i < 6; i++, pf++) {
+        const float g = *pf;
+        int k = 0;
+        float x;
+        do {
+            x = tab[0][++k];
+        } while (!(x >= g));
+        float f = (x - g) * 0.08f;
+        gains[i] = (1.0f - f) * tab[1][k] + tab[1][k - 1] * f;
+    }
+    if (A<float>(this, 0x38) != A<float>(this, 0x160)) {
+        float f = gains[5] + 0.001f;
+        if (f > A<float>(this, 0x38))
+            A<float>(this, 0x38) = f;
+        for (int i = 0; i < 6; i++) {
+            CombFilterReset((char*)this + 0x1dc + i * 0x24);
+            ((DelayLine*)((char*)this + 0x2b4))[i].Resize(((int*)((char*)this + 0x17c))[i] + 3);
+            ((DelayLine*)((char*)this + 0x2b4))[i].Reset(((int*)((char*)this + 0x17c))[i] + 1);
+            gains[i] /= A<float>(this, 0x38);
         }
     }
     return 1;
@@ -211,18 +211,43 @@ int RevObj::F_d60(float* out)
 }
 }}}  // namespace rw::audio::core
 
+extern "C" unsigned char g_014b3dd4[];
 // @ 0x01139e10
 namespace rw { namespace audio { namespace core {
 RevObj* RevObj::F_e10()
 {
-    void* p = this;
-    *(void**)p = g_14b3dd4;
-    for (int i = 0; i < 3; i++) new ((AllPassFilter*)((char*)p + 0x40 + i * 0x18)) AllPassFilter();
-    for (int i = 0; i < 3; i++) ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->DelayLine::DelayLine();
-    ((rw::audio::core::TimerHandle_01138ec0*)((char*)p + 0x13c))->Initialize_SndPlayer1();   // PlugIn::Initialize<SndPlayer1>
-    for (int i = 0; i < 6; i++) new ((CombFilter*)((char*)p + 0x1dc + i * 0x24)) CombFilter();
-    for (int i = 0; i < 6; i++) ((DelayLine*)((char*)p + 0x2b4 + i * 0x3c))->DelayLine::DelayLine();
-    return this;
+    int t1003 = (int)this;
+    *(int*)t1003 = (int)g_014b3dd4;
+    int t1005 = t1003 + 64;
+    int t1006 = 2;
+    do {
+        ((rw::audio::core::AllPassFilter*)t1005)->rw::audio::core::AllPassFilter::AllPassFilter();
+        t1005 = t1005 + 24;
+        t1006 = t1006 - 1;
+    } while (t1006 >= 0);
+    int t1011 = t1003 + 136;
+    int t1012 = 2;
+    do {
+        ((rw::audio::core::DelayLine*)t1011)->rw::audio::core::DelayLine::DelayLine();
+        t1011 = t1011 + 60;
+        t1012 = t1012 - 1;
+    } while (t1012 >= 0);
+    ((rw::audio::core::TimerHandle_01138ec0*)(t1003 + 316))->Initialize_SndPlayer1();
+    int t1021 = t1003 + 476;
+    int t1022 = 5;
+    do {
+        ((rw::audio::core::CombFilter*)t1021)->rw::audio::core::CombFilter::CombFilter();
+        t1021 = t1021 + 36;
+        t1022 = t1022 - 1;
+    } while (t1022 >= 0);
+    int t1027 = t1003 + 692;
+    int t1028 = 5;
+    do {
+        ((rw::audio::core::DelayLine*)t1027)->rw::audio::core::DelayLine::DelayLine();
+        t1027 = t1027 + 60;
+        t1028 = t1028 - 1;
+    } while (t1028 >= 0);
+    return (RevObj*)t1003;
 }
 }}}  // namespace rw::audio::core
 
@@ -501,38 +526,67 @@ void __cdecl FUN_0113a4c0(void* self)
 }
 }}}  // namespace rw::audio::core
 
+#pragma pack(push, 4)
+struct ReverbFilter_0113a5c0 {      // the part of each filter that the set-up reads
+    char mPad00[8];
+    int mnDelaySamples;                             // +0x08
+};
+struct AllPass_0113a5c0 : ReverbFilter_0113a5c0 { char mPad0c[0x18 - 0xc]; };
+struct Comb_0113a5c0 : ReverbFilter_0113a5c0 { char mPad0c[0x24 - 0xc]; };
+struct ReverbModel1_0113a5c0 : public rw::audio::core::PlugIn {
+    char mPad24[4];
+    Attribute_t mAttributes[3];                     // +0x028
+    AllPass_0113a5c0 mAllPass[3];                   // +0x040
+    rw::audio::core::DelayLine mAllPassDelay[3];    // +0x088
+    char mTimer[0x18];                              // +0x13c
+    float mf154;                                    // +0x154
+    float mf158;                                    // +0x158
+    float mf15c;                                    // +0x15c
+    float mf160;                                    // +0x160
+    char mPad164[0x1dc - 0x164];
+    Comb_0113a5c0 mComb[6];                         // +0x1dc
+    rw::audio::core::DelayLine mCombDelay[6];       // +0x2b4
+    char mPad41c[0x434 - 0x41c];
+    float mfAllPassMixGain;                         // +0x434
+    unsigned char mbAllPassConfigured;              // +0x438
+    unsigned char mnAllPassCount;                   // +0x439
+    bool mbTimerAdded;                              // +0x43a
+};
+#pragma pack(pop)
 // @ 0x0113a5c0
 namespace rw { namespace audio { namespace core {
 bool __cdecl FUN_0113a5c0(void* self)
 {
+    ReverbModel1_0113a5c0* const model = (ReverbModel1_0113a5c0*)self;
     if (self) ((RevObj*)self)->F_e10();
-    u8 ch = A<u8>(self, 0x21);
-    A<void*>(self, 0xc) = (char*)self + 0x28;
-    A<char>(self, 0x43a) = 0;
-    u8 mode;
-    if (ch == 1) mode = 1;
-    else if (ch == 2 || ch == 4) mode = 2;
-    else mode = 3;
-    A<u8>(self, 0x439) = mode;
-    A<float>(self, 0x30) = 15.0f;
-    A<float>(self, 0x28) = 0.0f;
-    A<float>(self, 0x38) = 1.0f;
-    A<float>(self, 0x158) = 0.0f;
-    A<float>(self, 0x154) = 0.0f;
-    A<float>(self, 0x160) = 1.0f;
+    int channels = model->mOutputChannels;
+    model->mpAttribute = model->mAttributes;
+    model->mbTimerAdded = false;
+    int allPassCount;
+    if (channels == 1) allPassCount = 1;
+    else if (channels == 2 || channels == 4) allPassCount = 2;
+    else allPassCount = 3;
+    model->mnAllPassCount = (unsigned char)allPassCount;
+    model->mAttributes[0].f32 = 0.0f;
+    model->mAttributes[1].f32 = 15.0f;
+    model->mAttributes[2].f32 = 1.0f;
+    model->mf158 = 0.0f;
+    model->mf154 = 0.0f;
+    model->mf160 = 1.0f;
     for (int i = 0; i < 6; i++)
-        ((DelayLine*)((char*)self + 0x2b4 + i * 0x3c))->Init(1, 0, A<int>(self, 0x1e4 + i * 0x24));
-    for (int i = 0; i < (int)mode; i++)
-        ((DelayLine*)((char*)self + 0x88 + i * 0x3c))->Init(1, 0, A<int>(self, 0x48 + i * 0x18));
-    u8 c = A<u8>(self, 0x21);
-    float f = (c <= 4) ? (float)c : (float)c - 1.0f;
-    A<float>(self, 0x434) = 2.0f / f;
-    A<char>(self, 0x438) = 0;
-    bool ok = ((TimerManager_s00a168c0*)((char*)A<void*>(self, 4) + 0x60))->AddTimer(
-                  (::TimerHandle_0113cbf0*)((char*)self + 0x13c), (void*)&FUN_0113a4c0, self, "ReverbModel1", 1, 1);
-    if (ok)
+        model->mCombDelay[i].Init(1, 0, model->mComb[i].mnDelaySamples);
+    for (int i = 0; i < allPassCount; i++)
+        model->mAllPassDelay[i].Init(1, 0, model->mAllPass[i].mnDelaySamples);
+    if (model->mOutputChannels <= 4)
+        model->mfAllPassMixGain = 2.0f / (float)model->mOutputChannels;
+    else
+        model->mfAllPassMixGain = 2.0f / ((float)model->mOutputChannels - 1.0f);
+    model->mbAllPassConfigured = 0;
+    System* const system = model->mpSystemUseGetSystemAccessor;
+    if (((TimerManager_s00a168c0*)&system->mTimerManager)->AddTimer(
+            (::TimerHandle_0113cbf0*)model->mTimer, (void*)&FUN_0113a4c0, model, "ReverbModel1", 1, 1))
         return false;
-    A<char>(self, 0x43a) = 1;
+    model->mbTimerAdded = true;
     return true;
 }
 }}}  // namespace rw::audio::core

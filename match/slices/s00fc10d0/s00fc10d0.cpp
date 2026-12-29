@@ -16,7 +16,6 @@ extern "C" char g_1491288[];
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 
-extern float kTerraformRadiusT1, kTerraformRadiusT2, _kTerraformRadiusT3;
 extern float kLavaThreshold;
 
 void* __cdecl operator_new(int, const char*, int, int, int, int);   // 0x00f473a0
@@ -558,14 +557,6 @@ bool __stdcall FUN_00fc19a0(int unused) {
 }
 
 // ===========================================================================
-// 0x00fc1ad0 -- zero vector helper (returns 0.0f; __stdcall, 5 args)
-// ===========================================================================
-float __stdcall FUN_00fc1ad0(int a, int b, int c, int d, int e) {
-    (void)a; (void)b; (void)c; (void)d; (void)e;
-    return 0.0f;
-}
-
-// ===========================================================================
 // 0x00fc1ae0 -- cTerrainSystem destructor
 // ===========================================================================
 inline int ReleaseTerrainReference(RefCounted* object)
@@ -788,18 +779,6 @@ int __fastcall FUN_00fc1e40(cTerrainSystem* sys) {
         effectsMgr->mpVtable->mShutdown(effectsMgr, 0x3fbae24);
 
     return 1;
-}
-
-// ===========================================================================
-// 0x00fc1fa0 -- pick a terraform radius by level
-// ===========================================================================
-float __cdecl FUN_00fc1fa0(int level) {
-    switch (level) {
-        case 1: return kTerraformRadiusT1;
-        case 2: return kTerraformRadiusT2;
-        case 3: return _kTerraformRadiusT3;
-    }
-    return kTerraformRadiusT1;
 }
 
 // ===========================================================================

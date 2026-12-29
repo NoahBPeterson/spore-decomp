@@ -486,7 +486,7 @@ struct cMissionKeys {
     u8   pad000[0x200];
     int* mpKeys_200;                                         // +0x200
     int* mpKeysEnd_204;                                      // +0x204
-    char ContainsKey(int key);                               // 0x00c4db00 (ret 4)
+    __declspec(noinline) char ContainsKey(int key);                               // 0x00c4db00 (ret 4)
 };
 // ---- items of slice s00c4cb90 end
 
@@ -592,7 +592,9 @@ class cMission
     int    mCounter1c8;            // 0x1c8
     unsigned char pad1cc[0x1f0 - 0x1cc];
     int    mField1f0;              // 0x1f0
-    unsigned char pad1f4[0x1f8 - 0x1f4];
+    unsigned char pad1f4;
+    u8 mField1f5;
+    unsigned char pad1f6[2];
     int    mCount1f8;              // 0x1f8
     int    mCount1fc;              // 0x1fc
     unsigned char pad200[0x204 - 0x200];
@@ -806,75 +808,102 @@ char __fastcall FUN_00c4dce0(void* ecx_this, void* edx)
     return 1;
 }
 
-// @ 0x00c4dd10
-void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
-{
-    SP::cMission* self = (SP::cMission*)ecx_this;
-    if (msg < 0x4446534u) {
-        if (msg != 0x4446533u && msg != 0x4445d43u) {
-            ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
-            return;
-        }
-    } else if (msg != 0xf46092c1u && msg != 0xf46092d4u && msg != 0xf46092d5u &&
-               msg != 0xf46092d8u && msg != 0xf46092dau && msg != 0xf46092dbu) {
-        ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
-        return;
+#include "SPGonzago/MissionVisitedList.h"
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };    // 0x00ce6950
+void* GetPlayerHomePlanet();                                     // 0x01021370
+extern "C" int __fastcall FUN_00c4a6b0(void* self, void* edx, unsigned int message, void* data);   // 0x00c4a6b0
+namespace GatherMission {
+struct ItemEvent {
+    uint32_t mUnknown00[2];
+    int      mValue;                 // +0x08
+    uint32_t mUnknown0c;
+    uint32_t mReason;                // +0x10
+    uint32_t mUnknown14[3];
+    int      mCount;                 // +0x20
+    uint32_t mUnknown24;
+    void*    mpPlanet;               // +0x28
+    bool IsRemoval() const { if (mValue != 0) return true; return false; }
+};
+// The mission seen from its message handler base, at +0x34.
+struct Handler {
+    uint32_t mUnknown000[0x1c4 / 4];
+    uint32_t mTargetCount;           // +0x1c4
+    uint32_t mCount;                 // +0x1c8
+    UIntVecOut mVisited;             // +0x1cc
+
+    __forceinline char* Mission() { return (char*)this - 0x34; }
+    __forceinline bool IsVisited(int id) { return (bool&)(const char&)((cMissionKeys*)Mission())->ContainsKey(id); }
+    __forceinline void CheckCount()
+    {
+        if (mCount >= mTargetCount)
+            ((cSPMissionMultiDelivery*)Mission())->ReturnForRewards();
+        else
+            ((cSPMission_s00c4_7a10*)Mission())->TriggerUIUpdate();
     }
-    enum { kDefault, kIncrement, kCompare, kAddThenCompare };
-    int action = kIncrement;
-    if (msg == 0xf46092d4u) {
-        u32 key = *(u32*)((char*)arg + 8);
-        if (((cMissionKeys*)((char*)ecx_this - 0x34))->ContainsKey(key))
-            return;  // fallthrough to HandleMessage
-        FUN_00c4dbe0((char*)ecx_this + 0x1cc, &key);   // push_back
-    } else if (msg == 0xf46092dau) {
-        int v = *(int*)((char*)arg + 8);
-        action = kDefault;
-        if (v >= 1) {
-            self->mCounter1c8 += v;
-            action = kCompare;
+    int HandleMessage(uint32_t message, ItemEvent* event);
+};
+}
+
+// @ 0x00c4dd10
+// Counts what the player brings, visits or destroys for the mission, and finishes it at the target count.
+int GatherMission::Handler::HandleMessage(uint32_t message, ItemEvent* event)
+{
+    bool changed = false;
+    switch (message) {
+    case 0x4445d43:
+    case 0x4446533:
+    case 0xf46092d5:
+    case 0xf46092d8:
+        ++mCount;
+        changed = true;
+        break;
+    case 0xf46092d4: {
+        const unsigned int id = event->mValue;
+        if (!IsVisited(id)) {
+            mVisited.push_back(id);
+            ++mCount;
+            changed = true;
         }
-    } else if (msg == 0xf46092dbu) {
-        action = kDefault;
-        if (GetUniverseContext() == 0 && ((void*)SP::GetActivePlanetRecord()) != 0) {
-            int ctx = (int)((void*)SP::GetActivePlanetRecord());
-            u32 found = ((FnCe6950*)ctx)->f();
-            if (!((cMissionKeys*)((char*)ecx_this - 0x34))->ContainsKey(found)) {
-                FUN_00c4dbe0((char*)ecx_this + 0x1cc, &found);
-                action = kIncrement;
+        break;
+    }
+    case 0xf46092da: {
+        const int count = event->mValue;
+        if (count > 0) {
+            mCount += count;
+            changed = true;
+        }
+        break;
+    }
+    case 0xf46092db:
+        if (!GetUniverseContext() && SP::GetActivePlanetRecord()) {
+            const unsigned int id = (unsigned int)((cStarRecordRef_s00ce_6950*)SP::GetActivePlanetRecord())->GetCommContext();
+            if (!IsVisited(id)) {
+                mVisited.push_back(id);
+                ++mCount;
+                changed = true;
             }
         }
-    } else if (msg == 0xf46092c1u) {
-        int a0 = *(int*)((char*)arg + 0x20);
-        int a1 = *(int*)((char*)arg + 0x28);
-        if (*(int*)((char*)arg + 8) == 0) {
-            int ctx = (int)SP::GetPlayerEmpire();
-            int found = ((FnCe6950*)ctx)->f();
-            if (a1 != found)
-                action = kAddThenCompare;
-        } else {
-            int v = *(int*)((char*)arg + 0x10);
-            if (v == (int)0xb978c47a || v == 0x7ecbe6f5)
-                self->mCounter1c8 -= a0;
-            action = kDefault;
+        break;
+    case 0xf46092c1: {
+        const bool removed = event->IsRemoval();
+        const uint32_t reason = event->mReason;
+        const int count = event->mCount;
+        void* const planet = event->mpPlanet;
+        if (!removed) {
+            if (planet != ((cStarRecordRef_s00ce_6950*)GetPlayerHomePlanet())->GetCommContext()) {
+                mCount += count;
+                changed = true;
+            }
+        } else if (reason == 0xb978c47a || reason == 0x7ecbe6f5) {
+            mCount -= count;
         }
+        break;
     }
-    if (action == kAddThenCompare) {
-        int a0 = *(int*)((char*)arg + 0x20);
-        self->mCounter1c8 += a0;
-        action = kCompare;
-    } else if (action == kIncrement) {
-        FUN_00c4db30(ecx_this, 1);
-        self->mCounter1c8 += 1;
-        action = kCompare;
     }
-    if (action == kCompare) {
-        if ((u32)self->mField1c4 > (u32)self->mCounter1c8)
-            ((cSPMission_s00c4_7a10*)((char*)ecx_this - 0x34))->TriggerUIUpdate();
-        else
-            ((cSPMissionMultiDelivery*)((char*)ecx_this - 0x34))->ReturnForRewards();
-    }
-    ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
+    if (changed)
+        CheckCount();
+    typedef int (__thiscall* BaseFn)(void*, unsigned int, void*);
+    return ((BaseFn)&FUN_00c4a6b0)(this, message, event);
 }
 
 // @ 0x00c4deb0
@@ -926,8 +955,8 @@ struct cNoun_s00c4_e280;
 struct cPlanetRec_s00c4_e280 {
     cNoun_s00c4_e280* SortBanners();                      // 0x00b8de30 (thiscall)
 };
-struct cTerraformMgr_s00c4_e280 {
-    char FUN_00bbe5c0(cPlanetRec_s00c4_e280* planet);      // 0x00bbe5c0 (thiscall)
+struct TerraformingManager {
+    bool has_unlocks(int planet);                          // 0x00bbe5c0 (thiscall)
 };
 extern "C" char __cdecl FUN_00fefe90(cPlanetRec_s00c4_e280* planet, int* a, int* b);   // 0x00fefe90
 struct cToolScore_s00c4_e280 {
@@ -955,7 +984,7 @@ float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
         if (!FUN_00fefe90(planet, &a, &b))
             return gNegOneF;
     }
-    char c = ((cTerraformMgr_s00c4_e280*)SP::TerraformingManager())->FUN_00bbe5c0(planet);
+    char c = ((TerraformingManager*)SP::TerraformingManager())->has_unlocks((int)planet);
     if (mbInvert1f4 != 0)
         return c ? DAT_01485720 : gNegOneF;
     return !c ? DAT_01485720 : gNegOneF;
@@ -1084,42 +1113,41 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
 int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
 {
     SP::ThisStubs* self = (SP::ThisStubs*)ecx_this;
-    int r = self->Update(a);
-    if (r != 3)
-        return r;
-    int owner = ((SP::cMission*)ecx_this)->mField1f0;
-    if (owner == 0) {
-        bool ok;
-        if (((SP::cMission*)ecx_this)->mField78 == 0x398aca5eu) {
-            void* v[3];
-            v[0] = 0; v[1] = 0; v[2] = 0;
-            ((FnC344f0*)SP::GetPlayerEmpire())->f(v, 0);
-            int cnt = (int)((char*)v[1] - (char*)v[0]) / 4;
-            ok = cnt > 1;
-            ((FnAe6970*)v)->f();
-        } else {
-            void* player = SP::GetPlayerEmpire();
-            ok = ((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(player, 0) != 0;
+    SP::cMission* mission = static_cast<SP::cMission*>(ecx_this);
+    const int result = self->Update(a);
+    if (result == 3) {
+        switch (mission->mField1f0) {
+        case 1:
+            if (((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(SP::GetPlayerEmpire(), 1))
+                ((cMissionFindAliens*)self)->ReturnForRewards();
+            break;
+        case 0: {
+            char ok;
+            if (mission->mField78 == 0x398aca5eu) {
+                void** planets[5];
+                planets[0] = 0;
+                planets[1] = 0;
+                planets[2] = 0;
+                ((FnC344f0*)SP::GetPlayerEmpire())->f(planets, 0);
+                ok = (unsigned)(planets[1] - planets[0]) > 1;
+                ((FnAe6970*)planets)->f();
+            } else {
+                ok = ((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(SP::GetPlayerEmpire(), 0);
+            }
+            if (ok) {
+                if (mission->mField1f5)
+                    ((Mission*)self)->FUN_00c5ed90(1);
+                else
+                    ((cMissionFindAliens*)self)->ReturnForRewards();
+            }
+            break;
         }
-        if (!ok)
-            return 3;
-        if (*(u8*)((char*)ecx_this + 0x1f5) != 0) {
-            ((Mission*)self)->FUN_00c5ed90(1);
-            return 3;
         }
-    } else if (owner != 1) {
-        return 3;
-    } else {
-        void* player = SP::GetPlayerEmpire();
-        if (!((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(player, 1))
-            return 3;
     }
-    ((cMissionFindAliens*)self)->ReturnForRewards();
-    return 3;
+    return result;
 }
 
 struct C_00b8de30_s00c4ea70 { unsigned int SortBanners(); };               // cPlanetRec method
-struct C_00c487d0_s00c4ea70 { void FUN_00c487d0(unsigned int, unsigned int); };  // cSPMission::GetText
 struct C_00c48d40_s00c4ea70 { void FUN_00c48d40(unsigned int); };  // cSPMission::GetUITitle
 
 // @ 0x00c4ea70
@@ -1186,7 +1214,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                         if (t1013 == t1022) {
                             t1023 = (int)((int)(a4));
                             t1024 = (int)(t1003);
-                            ((C_00c487d0_s00c4ea70*)(t1024))->FUN_00c487d0((unsigned int)((int)2031942262), (unsigned int)(t1023));
+                            ((SP::cSPMission*)(t1024))->GetText(2031942262u, (eastl::basic_string<wchar_t, eastl::allocator>*)(t1023));
                             t1028 = (int)(t1005);
                             ((eastl::basic_string<wchar_t>*)(t1028))->assign(*(eastl::basic_string<wchar_t>*)(t1023));
                             return;
@@ -1208,7 +1236,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                         if (t1039 == t1048) {
                             t1051 = (int)((int)(a4));
                             t1052 = (int)(t1003);
-                            ((C_00c487d0_s00c4ea70*)(t1052))->FUN_00c487d0((unsigned int)((int)1671367424), (unsigned int)(t1051));
+                            ((SP::cSPMission*)(t1052))->GetText(1671367424u, (eastl::basic_string<wchar_t, eastl::allocator>*)(t1051));
                             t1056 = (int)(t1005);
                             ((eastl::basic_string<wchar_t>*)(t1056))->assign(*(eastl::basic_string<wchar_t>*)(t1051));
                             return;
@@ -1232,7 +1260,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                             if (t1069 == t1078) {
                                 t1079 = (int)((int)(a4));
                                 t1080 = (int)(t1003);
-                                ((C_00c487d0_s00c4ea70*)(t1080))->FUN_00c487d0((unsigned int)((int)1872530419), (unsigned int)(t1079));
+                                ((SP::cSPMission*)(t1080))->GetText(1872530419u, (eastl::basic_string<wchar_t, eastl::allocator>*)(t1079));
                                 t1084 = (int)(t1005);
                                 ((eastl::basic_string<wchar_t>*)(t1084))->assign(*(eastl::basic_string<wchar_t>*)(t1079));
                                 return;

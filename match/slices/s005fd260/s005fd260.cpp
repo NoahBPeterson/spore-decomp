@@ -554,22 +554,9 @@ void SP::cSPPaletteItemUIHutStyle::Init(uint32_t id)
 // ---------------------------------------------------------------------------------------------
 struct HandlerStub {
   char mPad[0x188];
-  bool Handler(uint32_t id, void* p);     // 0x005fda40
   bool Init(uint8_t useFirst);            // 0x005fd880
   void ImportAssets(void* a, void* b);    // 0x005fd260
 };
-
-// @ 0x005fda40
-bool HandlerStub::Handler(uint32_t id, void* p)
-{
-  if (id != 0x24ce123 || !p)
-    return true;
-  VecHandle v;
-  v.mpBegin = 0; v.mpEnd = 0; v.mpCap = 0;
-  ImportAssets(p, &v);
-  if (v.mpBegin && ((int*)v.mpBegin)[-1]) operator delete(v.mpBegin);
-  return true;
-}
 
 // @ 0x005fd880
 bool HandlerStub::Init(uint8_t useFirst)

@@ -2,6 +2,7 @@
 ../src/game/SPAudio/eapdatom.cpp  ?atom_getfloat@@YAMPAUAtom@@@Z  00a46760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdatom.cpp  ?atom_getint@@YAHPAUAtom@@@Z  00a46770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdatom.cpp  _atom_getsymbol  00a46790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdatom.cpp  _atom_vectorgensym  00a46830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdatom.cpp  ?atom_getfloat_at@@YAMHHPAUAtom@@@Z  00a468f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdatom.cpp  _atom_getint_at  00a46920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdatom.cpp  _atom_getsymbol_at  00a46950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

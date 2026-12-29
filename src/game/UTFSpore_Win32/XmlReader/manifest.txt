@@ -1,2 +1,3 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/XmlReader.cpp  ?FUN_009008f0@XmlReader@@QAEXXZ  009008f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlReader.cpp  ?ReadString@XmlReader@@QAEPAXPAVStackAllocator_s0090_0410@Allocator@EA@@PAI@Z  00900800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlReader.cpp  ?ReadText@XmlReader@@QAEPB_WXZ  009008f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

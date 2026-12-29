@@ -414,11 +414,6 @@ __declspec(noinline) void ForceCopy(cLightingConfig* d, const cLightingConfig* s
     new (d) cLightingConfig(*s);
 }
 
-__declspec(noinline) void ForceAssign(cLightingConfig* d, const cLightingConfig* s)
-{
-    *d = *s;
-}
-
 // @ 0x00708500
 cLightingConfig* CopyConstructRange(const cLightingConfig* first, const cLightingConfig* last,
                                     cLightingConfig* dst)
@@ -460,35 +455,6 @@ ScratchVec::ScratchVec(const Vector4* first, const Vector4* last)
     mpCap = p + 64;
     assign(first, last, last);
 }
-
-// ===========================================================================
-// 0x00708900: cLightingManager destructor
-// ===========================================================================
-struct CfgVec {
-    int a, b, c, d, e;
-    ~CfgVec();
-};
-
-struct WorldMap {
-    char pad0[0xc];
-    void* mRoot;
-    void clear(void*);
-    ~WorldMap() { clear(mRoot); }
-};
-
-struct BaseA { virtual ~BaseA() {} virtual void a0(); virtual void a1(); };
-struct BaseB { virtual ~BaseB() {} virtual void b0(); };
-struct BaseC { virtual ~BaseC() {} virtual void c0(); };
-
-struct cLightingManager : BaseA, BaseB, BaseC {
-    int mC, m10, m14;
-    CfgVec mVec;
-    WorldMap mMap;
-    virtual ~cLightingManager();
-};
-
-// @ 0x00708900
-cLightingManager::~cLightingManager() {}
 
 // force out-of-line emission of otherwise-unreferenced members
 void (Vec8b::*volatile g_pResize8)(uint32_t) = &Vec8b::resize;

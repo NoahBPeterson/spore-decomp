@@ -22,10 +22,13 @@
 #include "cSPUIBehaviorPredicateBase.h"
 #include "cSPUIBehaviorTimeFunction.h"
 #include "cSPUIBehaviorValueInterpolator.h"
+#include "cSPUIWinEventBroadcaster.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
 #include "SP/SlotMessage.h"
 #include "EA/UTFWin/AllocAligned.h"
+#include "eastl/string.h"
+template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
 extern "C" char vtbl_IHandlerRC[];
 extern "C" char vtbl_SlotMessage[];
 extern "C" char g_13ec458[];
@@ -203,21 +206,6 @@ struct BehaviorEventIface {
   virtual void SetActive(int active);  // +0x3c (slot 15)
 };
 
-// Message dispatch helper interface (slot 5 = +0x14, slot 6 = +0x18)
-struct IMsgServerDispatch {
-  virtual void slot0();
-  virtual void slot1();
-  virtual void slot2();
-  virtual void slot3();
-  virtual void slot4();
-  virtual void SendImmediate(uint32_t msg, void* data, int a);        // +0x14 (slot 5)
-  virtual void PostDeferred(uint32_t msg, void* data, int a, int b);  // +0x18 (slot 6)
-};
-
-struct IBehaviorBroadcastServer {
-  bool Add(void* msgKey, void* data, char flag);   // 0x007fa390
-};
-
 namespace SP { unsigned int PropValF(int); }  // 0x00e4a9c0
 
 // ---- cSPUIBehaviorTimeFunction (exact retail layout matching cSPUIBehaviorTimeFunction.h, 0x48 bytes)
@@ -272,7 +260,7 @@ struct TimeFunctionObj {
   float mWorkTimeFrom;                // +0x40
   float mWorkTimeTo;                  // +0x44
 
-  bool BaseEval();  // 0x007f9550
+  __declspec(noinline) bool BaseEval();  // 0x007f9550
 
   void Reset();                                               // 0x007f93f0
   void AddTime(float dt);                                     // 0x007f9430
@@ -288,9 +276,9 @@ struct TimeFunctionObj {
   float GetCurrentValue();                                    // 0x007fab20
   float GetEndValue();                                        // 0x007fab40
   float GetStartValue();                                      // 0x007fab60
-  void SetNegated(unsigned char negated);                     // 0x007fab80
+  __declspec(noinline) void SetNegated(unsigned char negated);                     // 0x007fab80
   __declspec(noinline) bool CanExpire();                                           // 0x007facf0
-  bool IsExpired();                                           // 0x007fad40
+  __declspec(noinline) bool IsExpired();                                           // 0x007fad40
   void* GetParameterVar(int paramId);                         // 0x007fad90
   float Ease(float t);                                        // 0x007fae90
   void* Base2Init();                                               // 0x007fb880
@@ -564,14 +552,13 @@ struct EventBaseObj : WinProcObj {
   void BasePriority();              // 0x007f93a0
   uint32_t BaseEventMask();         // base GetEventMask
   BehaviorPredicateCalls** SlotC(int i);  // 0x007f93c0
-  BehaviorActionCalls** SlotD(int i);     // 0x007f93d0
 
   bool ReturnFalse();               // 0x007fa120
   void GetPriority();               // 0x007fa130
   uint32_t GetEventMask();          // 0x007fa150
   void* AsInterface(int id);        // 0x007fa180 (EQUIV)
   EventBaseObj* SetGlobal();        // 0x007fa350
-  void ClearGlobal();               // 0x007fa370
+  __declspec(noinline) void ClearGlobal();               // 0x007fa370
   void EventDtor();                 // 0x007fbce0 (demoted marker; actual EventBase dtor)
 };
 
@@ -795,7 +782,6 @@ struct EventActivateSubobject {
 };
 
 struct EventActivateFull : EventActivatePrefix, EventActivateSubobject {
-  BehaviorActionCalls** SlotD(int i);  // 0x007f93d0
 };
 
 // ---- SPUIBehavior::cMessage (0x48 bytes matching SPUIBehavior/cMessage.h)
@@ -911,8 +897,7 @@ struct BehaviorPairVector {
 };
 
 struct BehaviorGlobalSingleton {
-  void ClearGlobal();  // 0x007fa370
-  ~BehaviorGlobalSingleton() { ClearGlobal(); }
+  ~BehaviorGlobalSingleton() { ((EventBaseObj*)this)->ClearGlobal(); }  // 0x007fa370
 };
 
 struct BehaviorVectorAllocator {
@@ -969,7 +954,6 @@ extern "C" BehaviorGlobalSingleton* FUN_007f93e0() throw(...);             // 0x
 extern "C" unsigned int FUN_00883870(unsigned int p) throw(...);             // 0x00883870 (EA::Messaging::SetServer)
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
-void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
 extern "C" Pair8* FUN_008ac360(int size, Pair8* dst) throw(...);                           // 0x008ac360
@@ -1417,13 +1401,12 @@ uint32_t EventBaseObj::GetEventMask()
 // @ 0x007fa180
 void* EventBaseObj::AsInterface(int id)
 {
-  void* r;
-  if (id == kIID_IWinProc) {
-    r = this ? &mBehaviorEventBase : 0;
-  } else {
-    r = WinProcObj::AsInterface(id);
-  }
-  return r;
+    switch (id) {
+    case 788569552:
+        L5c0002:;
+        return (void*)(((int)this != 0 ? (int)this + 24 : 0));
+    }
+    return (void*)(((int)((WinProcObj*)this)->AsInterface((int)id)));
 }
 
 // @ 0x007fa1d0
@@ -1466,32 +1449,31 @@ void EventBaseObj::ClearGlobal()
 }
 
 // @ 0x007fa390
-bool IBehaviorBroadcastServer::Add(void* msgKey, void* data, char flag)
+bool cSPUIWinEventBroadcaster::BroadcastMessage(unsigned int messageId, void* message, bool immediate)
 {
-  uint32_t msg = (uint32_t)msgKey;
-  if (msg < 0x1d) {
-    IMsgServerDispatch* srv = reinterpret_cast<IMsgServerDispatch*>(EA::Messaging::GetServer());
-    if (flag == '\0')
-      srv->PostDeferred(msg, data, 0, 0);
+  if (messageId < 0x1d) {
+    if (immediate)
+      EA::Messaging::GetServer()->MessageSend(messageId, message, 0);
     else
-      srv->SendImmediate(msg, data, 0);
+      EA::Messaging::GetServer()->MessagePost(messageId, (EA::Messaging::IMessageRC*)message, 0, 0);
   }
-  bool special = (msg == 0x25a5f95);
-  if (msg >= 0x25a5f96) {
-    special = (msg == 0x25a5f9a || msg == 0x25a61c5 || msg == 0x25c8cb3);
-  } else if (msg < 0x25a5f85) {
-    special = (msg == 0x25a5f84 || msg == 0x249f699 || msg == 0x25a5f5a);
-  } else {
-    special = (msg == 0x25a5f8e);
+  switch (messageId) {
+    case 0x249f699:
+    case 0x25a5f5a:
+    case 0x25a5f84:
+    case 0x25a5f8e:
+    case 0x25a5f95:
+    case 0x25a5f9a:
+    case 0x25a61c5:
+    case 0x25c8cb3: {
+      unsigned int messageValue = SP::PropValF((int)message);
+      if (immediate)
+        EA::Messaging::GetServer()->MessageSend(messageId, message, 0);
+      else
+        EA::Messaging::GetServer()->MessagePost(messageId, (EA::Messaging::IMessageRC*)message, 0, 0);
+      break;
+    }
   }
-  if (!special)
-    return true;
-  SP::PropValF((int)data);
-  IMsgServerDispatch* srv = reinterpret_cast<IMsgServerDispatch*>(EA::Messaging::GetServer());
-  if (flag == '\0')
-    srv->PostDeferred(msg, data, 0, 0);
-  else
-    srv->SendImmediate(msg, data, 0);
   return true;
 }
 
@@ -1906,8 +1888,8 @@ bool EventActivateSubobject::Activate(unsigned char active)
   bool prev = mbActive;
   mbActive = active != 0 && EvaluatePredicates(mPredicates, 4, &mLastEvaluatedPredicateCount);
   for (int i = 0; i < 4; i++) {
-    BehaviorActionCalls** act = reinterpret_cast<EventActivateFull*>(
-        reinterpret_cast<char*>(this) - 0x18)->SlotD(i);
+    BehaviorActionCalls** act = (BehaviorActionCalls**)((::S_007f93d0*)(
+        reinterpret_cast<char*>(this) - 0x18))->get(i);
     if (*act && !(*act)->IsActive() && mbActive)
       (*act)->Activate(mbActive);
   }
@@ -2266,7 +2248,7 @@ void* BehaviorMsg::Base2Init()
   return this;
 }
 
-void* f_6abeb0(unsigned int size);                     // 0x006abeb0
+extern "C" void* FUN_006abeb0(unsigned int size);      // 0x006abeb0
 namespace EA { namespace UTFWin { extern "C" void* GetDefaultAllocator_009512c0() throw(...); } }  // 0x009512c0
 void* f_7fb700(void* p);                               // 0x007fb700
 struct ServerCtorHelper { EA::Messaging::Server* ctor_impl(); };  // 0x00884a20
@@ -2278,7 +2260,7 @@ void f_7fc330(void* param_1)
 {
   void* k; void* right; void* p1; void* len; void* chunk; void* cap; void* p30;
   if (EA::Messaging::GetServer() == 0) {
-    chunk = f_6abeb0(0xc8);
+    chunk = FUN_006abeb0(0xc8);
     p30 = chunk ? ((ServerCtorHelper*)chunk)->ctor_impl() : 0;
     ((void (__thiscall*)(void*))((void**)*(void***)p30)[1])(p30);
     ((void (__thiscall*)(void*, int, int))((void**)*(void***)p30)[4])(p30, 4, 0);
@@ -2346,11 +2328,10 @@ struct il2c_vc0_s007fc690 {
 };
 struct il2c_vc1_s007fc690 { virtual void s0(); virtual void s1(int, int); };
 struct C_0056e2d0_s007fc690 { void FUN_0056e2d0(unsigned int); };
-struct C_00423650_s007fc690 { void FUN_00423650(unsigned int, unsigned int); };
 struct C_004237d0_s007fc690 { int FUN_004237d0(); };
-struct D_007fc690 { bool FUN_007fc690(int a4); };
+struct D_007fc690 { bool SetStateString(int a4); };
 // @ 0x007fc690
-bool D_007fc690::FUN_007fc690(int a4)
+bool D_007fc690::SetStateString(int a4)
 {
   int dead_0_15[3];
   int dead_2_66[5];
@@ -2371,7 +2352,7 @@ bool D_007fc690::FUN_007fc690(int a4)
   int dead_8_28[3];
   int v_l112;
   ((C_0056e2d0_s007fc690*)(int)&v_l20)->FUN_0056e2d0((unsigned int)((int)this + 80));
-  ((C_00423650_s007fc690*)((int)this + 80))->FUN_00423650((unsigned int)a4, (unsigned int)(int)(a4 + (int)((int)Strlen16((const wchar_t *)((unsigned int)a4)) << 1)));
+  ((eastl::basic_string<wchar_t>*)((int)this + 80))->assign((const wchar_t*)a4, (const wchar_t*)(a4 + (int)((int)Strlen16((const wchar_t *)((unsigned int)a4)) << 1)));
   ((BehaviorMsg*)(int)&v_l92)->Base2Init();
   v_l96_a = (int)(int)InitBehaviorMessage((BehaviorMsg *)((unsigned int)(int)&v_l92), (unsigned int)38760187);
   v_l112 = (int)(int)*(int*)((char*)(int)this + 80);
@@ -2395,9 +2376,9 @@ struct il2c_vc0_s007fc790 {
   virtual void s8(); virtual void s9(); virtual void s10(); virtual int s11();
 };
 struct il2c_vc1_s007fc790 { virtual void s0(); virtual void s1(int, int); };
-struct D_007fc790 { bool FUN_007fc790(int a4); };
+struct D_007fc790 { bool SetStateInt(int a4); };
 // @ 0x007fc790
-bool D_007fc790::FUN_007fc790(int a4)
+bool D_007fc790::SetStateInt(int a4)
 {
   int v_l52_f;
   int dead_1_33[5];
@@ -2436,7 +2417,7 @@ int SetEventStateString(EventActivateSubobject* self, const wchar_t* text)
   EventStateString prev;
   WideStringCopyCtor(&prev, &self->mStateString);
   const wchar_t* end = text + Strlen16(text);
-  WideStringAssign(&self->mStateString, text, end);
+  ((eastl::basic_string<wchar_t>*)&self->mStateString)->assign(text, end);
   BehaviorMsg msg;
   msg.Base2Init();
   BehaviorMsg* filled = InitBehaviorMessage(&msg, 0x24f6efb);
@@ -2603,17 +2584,19 @@ bool EventDispatchHandler::HandleProcessQueue(int msg, void* arg)
 // ---- declarations moved from Spui/_at_007f0000.cpp ----
 void  f_50e200(void* p);                               // hash free node
 void  f_56f3e0(void* a, void* b);                      // hash lookup
-void* f_5701b0(void* a, void* b, void* c, unsigned d);  // hash find
+struct KeyPair;
+KeyPair* LowerBoundPair(KeyPair* first, KeyPair* last, const KeyPair* key);  // 0x005701b0
 inline void VCallV(void* o, int off) {
     ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)o + off)))(o);
 }
 struct Vec8 {
     void* b; void* e; void* c; void* alloc;
     void* Emplace(void* pos, void* value);
+    struct P2* erase(struct P2* position);   // 0x0050e200
 };
 template <int N> inline void ScratchSlots_007fd090() { unsigned int slots[N]; }
 struct Elem_7fcf40 { unsigned first, second; };   // the 8-byte element (Pair8)
-// A Vec8 used as a sorted map: the lower bound of a key is found with f_5701b0, a missing key is inserted.
+// A Vec8 used as a sorted map: the lower bound of a key is found with LowerBoundPair, a missing key is inserted.
 struct VecMap8 : Vec8 {
     void* mUnused10;                // +0x10
     unsigned char mFlag14;          // +0x14
@@ -2626,7 +2609,7 @@ struct VecMap8 : Vec8 {
     void* Begin() { return b; }
     void* End() { return e; }
     bool Less(const unsigned& x, const unsigned& y) const { return x < y; }
-    void* LowerBound(unsigned* key) { return f_5701b0(Begin(), End(), key, mFlag14); }
+    void* LowerBound(unsigned* key) { return ((void* (*)(void*, void*, void*, unsigned))LowerBoundPair)(Begin(), End(), key, mFlag14); }
 };
 
 // @ 0x007fcf40
@@ -2642,20 +2625,67 @@ void* Vec8::Emplace(void* pos, void* value)
     return (Elem_7fcf40*)b + n;
 }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s007fcff0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+};
+struct il2c_vc1_s007fcff0 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_0164b414[];
+extern "C" unsigned char g_0164b418[];
+namespace SP { namespace Traits { class cIClassifierFactory; } }
+namespace eastl {
+    template <class K> struct less_s0056_df80;
+    class allocator_s0056_df80;
+    template <class T, class A> class vector_s0056_df80;
+    template <class T1, class T2> struct pair_s0056_df80;
+    template <class K, class T, class C, class A, class R> class vector_map_s0056_df80 {
+    public:
+        pair_s0056_df80<pair_s0056_df80<K, T>*, pair_s0056_df80<K, T>*> equal_range(const K& k);   // 0x0056f3e0
+    };
+}
+typedef eastl::vector_map_s0056_df80<unsigned int, SP::Traits::cIClassifierFactory*, eastl::less_s0056_df80<unsigned int>,
+    eastl::allocator_s0056_df80, eastl::vector_s0056_df80<eastl::pair_s0056_df80<unsigned int, SP::Traits::cIClassifierFactory*>, eastl::allocator_s0056_df80> > FactoryMap_s007fcff0;
 // @ 0x007fcff0
 extern "C" void RefCountRelease(void* p) throw(...)
 {
-    if (p == 0)
-        return;
-    void* node;
-    f_56f3e0(&node, &p);
-    void* n = (node == 0) ? 0 : node;
-    if (n != 0 && (*(int*)((char*)n + 4) = *(int*)((char*)n + 4) - 1, *(int*)((char*)n + 4) == 0)) {
-        VCallV(p, 0xa0);
-        f_50e200(n);
-        VCallV(p, 4);
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l40_a;
+    int dead_0[5];
+    int v_l44;
+    int dead_1[4];
+    if (p != 0) {
+        (((FactoryMap_s007fcff0*)g_0164b414)->*reinterpret_cast<void (FactoryMap_s007fcff0::*)(int*, void**)>(&FactoryMap_s007fcff0::equal_range))(&v_l16_i, &p);
+        if (v_l16_i != v_l12_40) {
+            v_l8 = v_l16_i;
+        } else {
+            v_l40_a = *(int*)g_0164b418;
+            v_l8 = v_l40_a;
+        }
+        v_l44 = *(int*)g_0164b418;
+        if (v_l8 != v_l44) {
+            *(int*)((char*)v_l8 + 4) = (int)(*(int*)((char*)v_l8 + 4) - 1);
+            if (*(int*)((char*)v_l8 + 4) == 0) {
+                ((il2c_vc0_s007fcff0*)p)->s40();
+                ((Vec8*)g_0164b414)->erase((P2*)v_l8);
+                ((il2c_vc1_s007fcff0*)p)->s1();
+            }
+        }
     }
 }
+#pragma optimize("", on)
 
 // @ 0x007fd090
 VecMap8::InsertResult VecMap8::FindInsert(unsigned* key)
@@ -2667,27 +2697,62 @@ VecMap8::InsertResult VecMap8::FindInsert(unsigned* key)
     return InsertResult(Emplace(found, key), true);
 }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s007fd140 {
+    virtual int s0();
+};
+struct il2c_vc1_s007fd140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+    virtual int s39();
+};
+extern "C" unsigned char g_0164b414[];
+extern "C" unsigned char g_0164b418[];
 // @ 0x007fd140
 extern "C" void RefCountAdd(void* p) throw(...)
 {
-    if (p == 0)
-        return;
-    int c = 1;
-    void* node;
-    f_56f3e0(&node, &p);
-    void* n = (node == 0) ? 0 : node;
-    if (n == 0) {
-        void* v = p;
-        int cc = c;
-        ((VecMap8*)0)->FindInsert((unsigned*)&v);
-        VCallV(p, 0);
-    } else {
-        *(int*)((char*)n + 4) = *(int*)((char*)n + 4) + 1;
-        c = *(int*)((char*)n + 4);
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l20;
+    int v_l28[2];
+    int v_l64_n;
+    int v_l60;
+    int dead_0_12[5];
+    int v_l36_i;
+    int v_l32;
+    int dead_1[8];
+    if ((*(int*)&p) != 0) {
+        v_l8 = 1;
+        (((FactoryMap_s007fcff0*)g_0164b414)->*reinterpret_cast<void (FactoryMap_s007fcff0::*)(int*, void**)>(&FactoryMap_s007fcff0::equal_range))(&v_l36_i, &p);
+        if (v_l36_i != v_l32) {
+            v_l12_40 = v_l36_i;
+        } else {
+            v_l60 = *(int*)g_0164b418;
+            v_l12_40 = v_l60;
+        }
+        v_l64_n = *(int*)g_0164b418;
+        if (v_l12_40 == v_l64_n) {
+            v_l20 = (*(int*)&p);
+            v_l16_i = v_l8;
+            (((VecMap8*)g_0164b414)->*reinterpret_cast<void (VecMap8::*)(int*, int*)>(static_cast<VecMap8::InsertResult (VecMap8::*)(unsigned*)>(&VecMap8::FindInsert)))(v_l28, &v_l20);
+            ((il2c_vc0_s007fd140*)(*(int*)&p))->s0();
+        } else {
+            *(int*)((char*)v_l12_40 + 4) = (int)(*(int*)((char*)v_l12_40 + 4) + 1);
+            v_l8 = *(int*)((char*)v_l12_40 + 4);
+        }
+        if (v_l8 == 1) {
+            ((il2c_vc1_s007fd140*)(*(int*)&p))->s39();
+        }
     }
-    if (c == 1)
-        VCallV(p, 0x9c);
 }
+#pragma optimize("", on)
 
 // ---- items of slice s007fd200 begin (byte-exact, lifted) ----
 struct il2c_vc0_s007fd200 {
@@ -2957,7 +3022,7 @@ bool cSPUIBehaviorTimeFunctionRamp::v24()
 {
     if (mParamDuration >= 0.0f && mParamDuration < 1.52587890625e-05f)
         mParamDuration = 1.52587890625e-05f;
-    return cSPUIBehaviorTimeFunction_s007fd460::v24();
+    return ((TimeFunctionObj*)this)->BaseEval();
 }
 
 // @ 0x007fd570
@@ -3019,7 +3084,7 @@ void cSPUIBehaviorTimeFunctionDampedPeriodic::SetParams(float duration, float pr
 void cSPUIBehaviorTimeFunctionDampedPeriodic::v12(bool param)
 {
   if (mParamDamping > 0.0f || v14()) {
-    cSPUIBehaviorTimeFunction_s007fd460::v12(param);
+    ((TimeFunctionObj*)this)->SetNegated(param);
     v09();
   }
 }
@@ -3028,7 +3093,7 @@ void cSPUIBehaviorTimeFunctionDampedPeriodic::v12(bool param)
 bool cSPUIBehaviorTimeFunctionDampedPeriodic::v15()
 {
     if (mParamDamping < 0.0f)
-        return cSPUIBehaviorTimeFunction_s007fd460::v15();
+        return ((TimeFunctionObj*)this)->IsExpired();
     float t = mTime;
     float wf = mWorkTimeFrom;
     if (wf < t) {
@@ -3098,11 +3163,11 @@ bool DampedTimeFunction::ValidateDamped()
   float damping = mParamDamping;
   if (damping == 0.0f) {
     if (0.0f < delta && CanExpire()) {
-      mParamDamping = -(static_cast<float>(log(0.001)) / delta);
+      mParamDamping = -(static_cast<float>(log(0.0010000000474974513)) / delta);
       BaseEval();
     }
   } else if (0.0f < damping) {
-    mParamDuration = ((-1.0f / damping) * static_cast<float>(log(0.001))) /
+    mParamDuration = ((-1.0f / damping) * static_cast<float>(log(0.0010000000474974513))) /
                      (1.0f - mParamPreDelayFactor - mParamPostDelayFactor);
     BaseEval();
   }

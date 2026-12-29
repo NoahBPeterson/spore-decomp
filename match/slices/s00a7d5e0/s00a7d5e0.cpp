@@ -33,7 +33,6 @@ struct cSPTransform {
   Matrix3 mRotation;
   void operator=(const cSPTransform& o);    // 0x00537dc0
   void RotateVector(Vector3* v);            // 0x00a7d6b0
-  void Invert();                            // 0x00a7d770
   void TransformInversePoint(Vector3* p);   // 0x007cda70
 };
 
@@ -186,62 +185,9 @@ void cSPTransform::RotateVector(Vector3* v) {
   *v = r;
 }
 
-// @ 0x00a7d770
-// Inverts the transform in place: the scale becomes its reciprocal, the rotation is transposed and
-// the translation is scaled by -1/scale and then rotated by the transposed rotation.
-void cSPTransform::Invert() {
-  mScale = 1.0f / mScale;
-
-  Matrix3 transposed;
-  for (int i = 0; i < 3; ++i)
-    for (int j = 0; j < 3; ++j)
-      (&transposed.row[i].x)[j] = (&mRotation.row[j].x)[i];
-  mRotation = transposed;
-
-  float negInverseScale = -mScale;
-  float* t = &mTranslation.x;
-  t[0] *= negInverseScale;
-  t[1] *= negInverseScale;
-  t[2] *= negInverseScale;
-
-  const Matrix3& m = mRotation;
-  mTranslation = Vector3(
-      m.row[1].x * mTranslation.y + m.row[2].x * mTranslation.z + m.row[0].x * mTranslation.x,
-      m.row[0].y * mTranslation.x + m.row[1].y * mTranslation.y + m.row[2].y * mTranslation.z,
-      m.row[0].z * mTranslation.x + m.row[1].z * mTranslation.y + m.row[2].z * mTranslation.z);
-}
-
 // ---------------------------------------------------------------------------------------------------
-// Quad-plane transforms.  The source object carries flags at +0x00 and a one-element quad vector at
-// +0x40/+0x44.  The output carries a transform followed by the plane normal and offset.
+// Quad-plane transforms.
 // ---------------------------------------------------------------------------------------------------
-
-struct QuadPlaneElement {
-  Vector3 mNormal;                   // +0x00
-  float mD;                          // +0x0c
-};
-
-struct QuadPlaneSource {
-  uint32_t mFlags;                   // +0x00
-  uint8_t pad04[0x40 - 0x04];
-  struct PlaneList {
-    QuadPlaneElement* mpBegin;
-    QuadPlaneElement* mpEnd;
-    QuadPlaneElement* begin() const { return mpBegin; }
-    QuadPlaneElement* end() const { return mpEnd; }
-    bool empty() const { return mpBegin == mpEnd; }
-    const QuadPlaneElement& operator[](int i) const { return mpBegin[i]; }
-    const QuadPlaneElement& front() const { return *mpBegin; }
-  } mPlanes;                         // +0x40
-};
-
-struct QuadOutput {
-  cSPTransform mTransform;           // +0x00
-  Vector3 mNormal;                   // +0x38
-  float mD;                          // +0x44
-
-  void SetPlane(const Vector3& normal, float d) { mNormal = normal; mD = d; }
-};
 
 struct cPlane {
   cSPTransform mTransform;           // +0x00
@@ -249,43 +195,8 @@ struct cPlane {
   float mD;                          // +0x44
 };
 
-extern Vector3 g_167764c;         // 0x0167764c
-extern Matrix3 g_16776f8;     // 0x016776f8
 extern float g_1485720;                  // 0x01485720
 extern float g_13f11c8;    // 0x013f11c8
-
-// a transform that starts as the identity
-struct IdentityTransform : cSPTransform {
-  IdentityTransform() {
-    mFlags = 0;
-    mModificationCount = 0;
-    mTranslation.x = g_167764c.x;
-    mTranslation.y = g_167764c.y;
-    mTranslation.z = g_167764c.z;
-    mScale = 1.0f;
-    mRotation.CopyFrom(&g_16776f8);
-  }
-};
-
-// @ 0x00a7df80
-void __stdcall BuildQuadOutput(const QuadPlaneSource* src, const cSPTransform* xf,
-                               const cSPTransform* altXf, QuadOutput* out) {
-  if ((uint8_t)(src->mFlags >> 6) & 1) {
-    out->mTransform = *xf;
-    out->mTransform.Invert();
-  } else if ((uint8_t)(src->mFlags >> 7) & 1) {
-    out->mTransform = *altXf;
-  } else {
-    out->mTransform = IdentityTransform();
-  }
-  if (!src->mPlanes.empty()) {
-    out->mNormal = src->mPlanes.front().mNormal;
-    out->mD = src->mPlanes.front().mD;
-  } else {
-    out->mNormal = g_167764c;
-    out->mD = 1.0f;
-  }
-}
 
 // @ 0x00a7e080
 bool __stdcall ProjectPoint(float offset, void* unused1, Vector3* pPoint, Vector3* pNormal,

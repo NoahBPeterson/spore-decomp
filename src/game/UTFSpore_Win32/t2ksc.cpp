@@ -101,25 +101,22 @@ extern "C" uint8* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 tag) throw
 extern tsiScanConv* gOutlineOut;                                        // ebx in ComputeOutlineBBox
 extern long*        gOutlineRows;                                       // second coordinate array
 
-__declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc);   // 0x008c77d0
+static __declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc);   // 0x008c77d0
 void ComputeScanBBox(tsiScanConv* t);                                   // 0x008c79c0
 void draw3rdDegreeBezierInner(tsiScanConv* sc, long maxDev,
                               long x0, long y0, long x1, long y1,
                               long x2, long y2, long x3, long y3);      // 0x008c83b0
 
-static void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long value)
+static __forceinline void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long x, uint8 flag)
 {
     T2KInterSectType* cur = *bucket;
+    long value = (x * 2) | flag;
     T2KInterSectType* node = sc->free;
-    if (sc->freeEnd <= node) {
+    if (node >= sc->freeEnd)
         node = AllocFreeNodes(sc);
-    }
-    sc->free = sc->free + 1;
+    sc->free++;
     node->coordinate25Dot6_flag1 = value;
-    if (cur == 0 || value < cur->coordinate25Dot6_flag1) {
-        node->next = cur;
-        *bucket = node;
-    } else {
+    if (cur != 0 && cur->coordinate25Dot6_flag1 <= value) {
         T2KInterSectType* next = cur->next;
         while (next != 0 && next->coordinate25Dot6_flag1 <= value) {
             cur = next;
@@ -127,11 +124,14 @@ static void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long valu
         }
         node->next = next;
         cur->next = node;
+    } else {
+        node->next = cur;
+        *bucket = node;
     }
 }
 
 // @ 0x008c8eb0
-static int CountInterSections(int count, T2KInterSectType* p, long lo, long hi)
+static int CountInterSections(T2KInterSectType* p, long lo, long hi, int count)
 {
     if (p != 0) {
         T2KInterSectType* q = p->next;
@@ -166,32 +166,32 @@ static int IsStub(long y, long maxIndex, T2KInterSectType** edgeHead, T2KInterSe
     long yC = (y << 6) + 32;
     int count;
 
-    if (((yUp >= maxIndex) ? 1 : 0) < maxIndex)
-        count = CountInterSections(0, edgeHead[yUp], (x1 << 6) + 32, (x2 << 6) + 32);
-    else
+    if ((yUp >= maxIndex) >= maxIndex)
         count = 0;
+    else
+        count = CountInterSections(edgeHead[yUp], (x1 << 6) + 32, (x2 << 6) + 32, 0);
     if (count < 2) {
-        count = CountInterSections(count, otherEdgeHead[x1], yC, (yUp << 6) + 32);
+        count = CountInterSections(otherEdgeHead[x1], yC, (yUp << 6) + 32, count);
         if (count < 2) {
-            count = CountInterSections(count, otherEdgeHead[x2], yC, (yUp << 6) + 32);
+            count = CountInterSections(otherEdgeHead[x2], yC, (yUp << 6) + 32, count);
             if (count < 2)
                 return 1;
         }
     }
-    if (yDown < minIndex) {
+
+    if (yDown < minIndex)
         count = 0;
-    } else {
-        count = CountInterSections(0, edgeHead[yDown], (x1 << 6) + 32, (x2 << 6) + 32);
-        if (count >= 2)
-            return 0;
+    else
+        count = CountInterSections(edgeHead[yDown], (x1 << 6) + 32, (x2 << 6) + 32, 0);
+    if (count < 2) {
+        count = CountInterSections(otherEdgeHead[x1], (yDown << 6) + 32, yC, count);
+        if (count < 2) {
+            count = CountInterSections(otherEdgeHead[x2], (yDown << 6) + 32, yC, count);
+            if (count < 2)
+                return 1;
+        }
     }
-    count = CountInterSections(count, otherEdgeHead[x1], (yDown << 6) + 32, yC);
-    if (count >= 2)
-        return 0;
-    count = CountInterSections(count, otherEdgeHead[x2], (yDown << 6) + 32, yC);
-    if (count >= 2)
-        return 0;
-    return 1;
+    return 0;
 }
 
 static __inline uint8 MixGrey(int a, int d)
@@ -247,91 +247,74 @@ __declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
     return node;
 }
 
+#define KEEP_LOWER(low, value)      { if ((value) < low) low = (value); }
+#define KEEP_HIGHER(high, value)    { if ((value) > high) high = (value); }
+
+// Finds the box around the outline from its crossings with the rows and the columns, and drops the empty rows and
+// columns at both ends.
 // @ 0x008c79c0
 void ComputeScanBBox(tsiScanConv* t)
 {
-    long lo0 = 0x7fffffff;      // running minimum of the x extent
-    long hi0 = (long)0x80000001; // running maximum of the x extent
-    long lo1 = 0x7fffffff;      // running minimum of the y extent
-    long hi1 = (long)0x80000001; // running maximum of the y extent
-
+    long minX, maxX, minY, maxY;
+    long i;
     long lo = t->minYIndex;
     long hi = t->maxYIndex;
-    T2KInterSectType** head = t->yEdgeHead;
-    for (; lo <= hi && head[lo] == 0; lo++) {}
-    if (lo <= hi) {
-        long v = (lo << 6) + 0x20;
-        if (v < 0x7fffffff)
-            lo1 = v;
-        for (; lo <= hi && head[hi] == 0; hi--) {}
-        v = (hi << 6) + 0x20;
-        if (v > (long)0x80000001)
-            hi1 = v;
-    }
-    if (lo <= hi) {
-        T2KInterSectType** p = t->yEdgeHead + lo;
-        for (long n = hi - lo + 1; n != 0; n--, p++) {
-            T2KInterSectType* node = *p;
-            if (node != 0) {
-                long v = node->coordinate25Dot6_flag1 >> 1;
-                if (v < lo0)
-                    lo0 = v;
-                while (node->next != 0)
-                    node = node->next;
-                v = node->coordinate25Dot6_flag1 >> 1;
-                if (v > hi0)
-                    hi0 = v;
-            }
+    T2KInterSectType* node = 0;
+    minX = minY = 0x7fffffff;
+    maxX = maxY = -0x7fffffff;
+    for (; lo <= hi && (node = t->yEdgeHead[lo]) == 0; lo++)
+        ;
+    if (node)
+        KEEP_LOWER(minY, lo * 64 + 32);
+    while (lo <= hi && (node = t->yEdgeHead[hi]) == 0)
+        hi--;
+    if (node)
+        KEEP_HIGHER(maxY, hi * 64 + 32);
+    for (i = lo; i <= hi; i++) {
+        node = t->yEdgeHead[i];
+        if (node) {
+            KEEP_LOWER(minX, node->coordinate25Dot6_flag1 >> 1);
+            T2KInterSectType* next;
+            while ((next = node->next) != 0)
+                node = next;
+            KEEP_HIGHER(maxX, node->coordinate25Dot6_flag1 >> 1);
         }
     }
     t->minYIndex = lo;
     t->maxYIndex = hi;
 
     if (t->doXEdges) {
-        lo = t->minXIndex;
-        hi = t->maxXIndex;
-        head = t->xEdgeHead;
-        for (; lo <= hi && head[lo] == 0; lo++) {}
-        if (lo <= hi) {
-            long v = (lo << 6) + 0x20;
-            if (v < lo0)
-                lo0 = v;
-            for (; lo <= hi && head[hi] == 0; hi--) {}
-            v = (hi << 6) + 0x20;
-            if (v > hi0)
-                hi0 = v;
-        }
+        long lo = t->minXIndex;
+        long hi = t->maxXIndex;
+        for (; lo <= hi && (node = t->xEdgeHead[lo]) == 0; lo++)
+            ;
+        if (node)
+            KEEP_LOWER(minX, lo * 64 + 32);
+        while (lo <= hi && (node = t->xEdgeHead[hi]) == 0)
+            hi--;
+        if (node)
+            KEEP_HIGHER(maxX, hi * 64 + 32);
         t->minXIndex = lo;
         t->maxXIndex = hi;
-        if (lo <= hi) {
-            T2KInterSectType** p = t->xEdgeHead + lo;
-            for (long n = hi - lo + 1; n != 0; n--, p++) {
-                T2KInterSectType* node = *p;
-                if (node != 0) {
-                    long v = node->coordinate25Dot6_flag1 >> 1;
-                    if (v < lo1)
-                        lo1 = v;
-                    while (node->next != 0)
-                        node = node->next;
-                    v = node->coordinate25Dot6_flag1 >> 1;
-                    if (v > hi1)
-                        hi1 = v;
-                }
+        for (i = lo; i <= hi; i++) {
+            node = t->xEdgeHead[i];
+            if (node) {
+                KEEP_LOWER(minY, node->coordinate25Dot6_flag1 >> 1);
+                T2KInterSectType* next;
+                while ((next = node->next) != 0)
+                    node = next;
+                KEEP_HIGHER(maxY, node->coordinate25Dot6_flag1 >> 1);
             }
         }
     }
-    if (lo0 > hi0) {
-        lo0 = 0;
-        hi0 = 0;
-    }
-    if (lo1 > hi1) {
-        lo1 = 0;
-        hi1 = 0;
-    }
-    t->xminSC = lo0;
-    t->xmaxSC = hi0;
-    t->yminSC = lo1;
-    t->ymaxSC = hi1;
+    if (minX > maxX)
+        minX = maxX = 0;
+    if (minY > maxY)
+        minY = maxY = 0;
+    t->xminSC = minX;
+    t->xmaxSC = maxX;
+    t->yminSC = minY;
+    t->ymaxSC = maxY;
     t->scanBBoxIsComputed = 1;
 }
 
@@ -369,220 +352,193 @@ void KeepComputeOutlineBBox_008c7be0(tsiScanConv* out, long* x, long* y, long la
 // @ 0x008c7c40
 static __declspec(noinline) void drawLine(tsiScanConv* sc, long x0, long y0, long x1, long y1)
 {
-    long startX = 0;
+    long endY = 0;
     long startY = 0;
     long endX = 0;
-    long endY = 0;
-    long dir = 0;
+    long startX = 0;
+    uint8 direction = 0;
+    long scan;
+    long span;
+    T2KInterSectType** bucket;
 
-    if (sc->doXEdges != 0 && x0 != x1) {
-        long dx;
-        long scanX;
+    if (sc->doXEdges) {
         if (x0 < x1) {
-            long aligned = (x0 + 31) & ~63;
-            dx = x1 - x0;
-            scanX = aligned + 32;
             startX = x0;
             startY = y0;
             endX = x1;
             endY = y1;
-            dir = 1;
-            if ((x0 & 0x3f) == 0x20 && sc->prevX0 < x0) {
-                scanX = aligned + 96;
-            }
-        } else {
-            dir = 0;
-            dx = x0 - x1;
-            scanX = ((x1 + 31) & ~63) + 32;
+            direction = 1;
+            span = x1 - x0;
+            scan = ((x0 + 31) & ~63) + 32;
+            if ((x0 & 0x3f) == 0x20 && sc->prevX0 < x0)
+                scan += 64;
+        } else if (x0 > x1) {
             startX = x1;
             startY = y1;
             endX = x0;
             endY = y0;
-            if ((x0 & 0x3f) == 0x20 && x0 < sc->prevX0) {
+            direction = 0;
+            span = x0 - x1;
+            scan = ((x1 + 31) & ~63) + 32;
+            if ((x0 & 0x3f) == 0x20 && sc->prevX0 > x0)
                 endX = x0 - 1;
-            }
+        } else {
+            scan = 1;
+            endX = 0;
         }
-        if (scanX <= endX) {
-            T2KInterSectType** edgeBucket = sc->xEdgeHead + (scanX >> 6);
-            long dySpan = endY - startY;
-            if (sc->couldOverflowIntegerMath == 0 ||
-                (dx < 0xb504 && dySpan < 0xb504 && -0xb504 < dySpan)) {
-                long num = (scanX - startX) * dySpan;
+        if (scan <= endX) {
+            bucket = sc->xEdgeHead + (scan >> 6);
+            long rise = endY - startY;
+            if (sc->couldOverflowIntegerMath && (span >= 0xb504 || rise >= 0xb504 || rise <= -0xb504)) {
                 do {
-                    long value = ((num / dx + startY) * 2) | dir;
-                    InsertEdgeNode(sc, edgeBucket, value);
-                    num += dySpan * 64;
-                    scanX += 64;
-                    edgeBucket++;
-                } while (scanX <= endX);
+                    long y = util_FixMul(rise, util_FixDiv(scan - startX, span)) + startY;
+                    T2KInterSectType** head = bucket++;
+                    InsertEdgeNode(sc, head, y, direction);
+                                        scan += 64;
+                } while (scan <= endX);
             } else {
-                long offset = scanX - startX;
+                long num = (scan - startX) * rise;
+                rise <<= 6;
                 do {
-                    long ratio = util_FixDiv(offset, dx);
-                    long stepY = util_FixMul(dySpan, ratio);
-                    long value = ((stepY + startY) * 2) | dir;
-                    InsertEdgeNode(sc, edgeBucket, value);
-                    offset += 64;
-                    scanX += 64;
-                    edgeBucket++;
-                } while (scanX <= endX);
+                    long y = num / span + startY;
+                    T2KInterSectType** head = bucket++;
+                    InsertEdgeNode(sc, head, y, direction);
+                    num += rise;
+                    scan += 64;
+                } while (scan <= endX);
             }
         }
     }
 
-    long dy;
-    long scanY;
-    long roundBias = 0;
+    long round;
     if (y0 < y1) {
-        long aligned = (y0 + 31) & ~63;
-        dy = y1 - y0;
-        scanY = aligned + 32;
-        dir = 1;
-        if ((y0 & 0x3f) == 0x20 && sc->prevY0 < y0) {
-            scanY = aligned + 96;
-        }
-        endX = x1;
-        startX = x0;
         startY = y0;
+        startX = x0;
+        endX = x1;
         endY = y1;
-        if (x1 >= x0) {
-            roundBias = dy - 1;
-        }
-    } else if (y1 < y0) {
-        dy = y0 - y1;
-        scanY = ((y1 + 31) & ~63) + 32;
-        dir = 0;
-        endY = y0;
-        if ((y0 & 0x3f) == 0x20 && y0 < sc->prevY0) {
-            endY = y0 - 1;
-        }
-        endX = x0;
+        direction = 1;
+        span = y1 - y0;
+        scan = ((y0 + 31) & ~63) + 32;
+        if ((y0 & 0x3f) == 0x20 && sc->prevY0 < y0)
+            scan += 64;
+        round = x1 >= x0 ? span - 1 : 0;
+    } else if (y0 > y1) {
         startX = x1;
         startY = y1;
-        if (x0 < x1) {
-            roundBias = dy - 1;
-        }
+        endY = y0;
+        endX = x0;
+        direction = 0;
+        span = y0 - y1;
+        scan = ((y1 + 31) & ~63) + 32;
+        if ((y0 & 0x3f) == 0x20 && sc->prevY0 > y0)
+            endY = y0 - 1;
+        round = x0 < x1 ? span - 1 : 0;
     } else {
-        scanY = ((y0 + 31) & ~63) + 32;
-        dy = 0;
+        scan = ((y0 + 31) & ~63) + 32;
+        span = 0;
+        round = 0;
     }
-
-    if (scanY <= endY) {
-        T2KInterSectType** edgeBucket = sc->yEdgeHead + (scanY >> 6);
-        if (dy == 0) {
-            if ((y0 & 0x3f) == 0x20 && x0 != x1) {
-                for (int endIdx = 0; endIdx < 2; endIdx++) {
-                    long endpointX = x1;
-                    long flag;
-                    if (endIdx == 0) {
-                        if (x0 < x1) {
-                            endpointX = x0;
-                        }
-                        flag = 1;
-                    } else {
-                        if (x1 < x0) {
-                            endpointX = x0;
-                        }
-                        flag = 0;
-                    }
-                    InsertEdgeNode(sc, edgeBucket, (endpointX * 2) | flag);
-                }
-            }
-        } else {
-            long dxSpan = endX - startX;
-            if (sc->couldOverflowIntegerMath == 0 ||
-                (dy < 0xb504 && dxSpan < 0xb504 && -0xb504 < dxSpan)) {
-                long num = (scanY - startY) * dxSpan;
-                long posNum = num + roundBias;
-                long negNum = roundBias - num;
+    if (scan <= endY) {
+        bucket = sc->yEdgeHead + (scan >> 6);
+        if (span != 0) {
+            long run = endX - startX;
+            if (sc->couldOverflowIntegerMath && (span >= 0xb504 || run >= 0xb504 || run <= -0xb504)) {
                 do {
-                    long deltaX = (num < 0) ? -(negNum / dy) : (posNum / dy);
-                    long value = ((startX + deltaX) * 2) | dir;
-                    InsertEdgeNode(sc, edgeBucket, value);
-                    num += dxSpan * 64;
-                    negNum -= dxSpan * 64;
-                    posNum += dxSpan * 64;
-                    scanY += 64;
-                    edgeBucket++;
-                } while (scanY <= endY);
+                    long x = util_FixMul(run, util_FixDiv(scan - startY, span)) + startX;
+                    T2KInterSectType** head = bucket++;
+                    InsertEdgeNode(sc, head, x, direction);
+                                        scan += 64;
+                } while (scan <= endY);
             } else {
-                long offset = scanY - startY;
+                long num = (scan - startY) * run;
+                run <<= 6;
                 do {
-                    long ratio = util_FixDiv(offset, dy);
-                    long deltaX = util_FixMul(dxSpan, ratio);
-                    long value = ((deltaX + startX) * 2) | dir;
-                    InsertEdgeNode(sc, edgeBucket, value);
-                    offset += 64;
-                    scanY += 64;
-                    edgeBucket++;
-                } while (scanY <= endY);
+                    long x;
+                    if (num < 0)
+                        x = startX - (round - num) / span;
+                    else
+                        x = (num + round) / span + startX;
+                    T2KInterSectType** head = bucket++;
+                    InsertEdgeNode(sc, head, x, direction);
+                    num += run;
+                    scan += 64;
+                } while (scan <= endY);
+            }
+        } else if ((y0 & 0x3f) == 0x20 && x0 != x1) {
+            // A horizontal edge on a sample row: one node at each end.
+            for (span = 0; span < 2; span++) {
+                long x;
+                if (span == 0) {
+                    x = x0 < x1 ? x0 : x1;
+                    direction = 1;
+                } else {
+                    x = x0 > x1 ? x0 : x1;
+                    direction = 0;
+                }
+                InsertEdgeNode(sc, bucket, x, direction);
             }
         }
     }
 
-    if (x0 != x1) {
+    if (x0 != x1)
         sc->prevX0 = x0;
-    }
-    if (y0 != y1) {
+    if (y0 != y1)
         sc->prevY0 = y0;
-    }
 }
 
 // @ 0x008c8220
-void drawParabola(tsiScanConv* sc, long x0, long y0, long x1, long y1, long x2, long y2)
+static __declspec(noinline) void drawParabola(tsiScanConv* sc, long x0, long y0, long x1, long y1, long x2, long y2)
 {
-    long frame[112];
-    long* fp;
-    long devX;
-    long devY;
+    long stack[112];
+    long* sp = stack;
     long level;
+    long maxDev;
+    long dev;
 
-    devX = (x0 + x2 - 2 * x1) >> 2;
-    if (devX < 0) {
-        devX = -devX;
-    }
-    devY = (y0 + y2 - 2 * y1) >> 2;
-    if (devY < 0) {
-        devY = -devY;
-    }
-    if (devX < devY) {
-        devX = devY;
-    }
+    dev = (x0 - 2 * x1 + x2) >> 2;
+    if (dev < 0)
+        dev = -dev;
+    maxDev = dev;
+    dev = (y0 - 2 * y1 + y2) >> 2;
+    if (dev < 0)
+        dev = -dev;
+    if (dev > maxDev)
+        maxDev = dev;
+
     level = 0;
-    while (sc->maxError < devX) {
+    while (maxDev > sc->maxError) {
+        maxDev >>= 2;
         level++;
-        devX >>= 2;
     }
-    fp = frame;
     for (;;) {
-        while (level > 0) {
+        if (level > 0) {
+            // Push the half next to the end point, go on with the half next to the start point.
+            long midX = (x0 + 2 * x1 + x2 + 2) >> 2;
+            long midY = (y0 + 2 * y1 + y2 + 2) >> 2;
             level--;
-            long midX = (x2 + 2 + x1 * 2 + x0) >> 2;
-            long midY = (y2 + 2 + y1 * 2 + y0) >> 2;
-            fp[0] = midX;
-            fp[1] = midY;
-            fp[2] = (x0 + 1 + x1) >> 1;
-            fp[3] = (y0 + 1 + y1) >> 1;
-            fp[4] = x0;
-            fp[5] = y0;
-            fp[6] = level;
-            fp += 7;
-            x1 = (x2 + 1 + x1) >> 1;
-            y1 = (y2 + 1 + y1) >> 1;
-            x0 = midX;
-            y0 = midY;
+            *sp++ = midX;
+            *sp++ = midY;
+            *sp++ = (x1 + x2 + 1) >> 1;
+            *sp++ = (y1 + y2 + 1) >> 1;
+            *sp++ = x2;
+            *sp++ = y2;
+            *sp++ = level;
+            x1 = (x0 + x1 + 1) >> 1;
+            y1 = (y0 + y1 + 1) >> 1;
+            x2 = midX;
+            y2 = midY;
+        } else {
+            drawLine(sc, x0, y0, x2, y2);
+            if (sp <= stack)
+                break;
+            level = *--sp;
+            y2 = *--sp;
+            x2 = *--sp;
+            y1 = *--sp;
+            x1 = *--sp;
+            y0 = *--sp;
+            x0 = *--sp;
         }
-        drawLine(sc, x2, y2, x0, y0);
-        if (fp <= frame)
-            break;
-        level = fp[-1];
-        y0 = fp[-2];
-        x0 = fp[-3];
-        y1 = fp[-4];
-        x1 = fp[-5];
-        y2 = fp[-6];
-        fp -= 7;
-        x2 = fp[0];
     }
 }
 
@@ -886,7 +842,7 @@ void Make2ndDegreeEdgeList(tsiScanConv* t)
                 y1 = yArr[idx];
                 if (onCurve[idx] != 0) {
                     // On-curve end point: one quadratic from the last point through ctrl.
-                    drawParabola(t, x1, y1, ctrlX, ctrlY, lastX, lastY);
+                    drawParabola(t, lastX, lastY, ctrlX, ctrlY, x1, y1);
                     lastX = x1;
                     lastY = y1;
                     last = idx;
@@ -900,7 +856,7 @@ void Make2ndDegreeEdgeList(tsiScanConv* t)
                 // keep subdividing the quadratic.
                 long midX = (x1 + ctrlX + 1) >> 1;
                 long midY = (y1 + ctrlY + 1) >> 1;
-                drawParabola(t, midX, midY, ctrlX, ctrlY, lastX, lastY);
+                drawParabola(t, lastX, lastY, ctrlX, ctrlY, midX, midY);
                 if (idx == start) {
                     contourDone = true;
                 } else {
@@ -943,105 +899,90 @@ void Make2ndDegreeEdgeList(tsiScanConv* t)
 }
 
 // @ 0x008c8c30
-tsiScanConv* tsi_NewScanConv(tsiMemObject* mem, short parm2, short* parm3, short* parm4,
-                             long* parm5, long* parm6, char* parm7, char greyScaleLevel,
-                             char xDropOut, char yDropOut, char includeStubs, int parm12,
-                             char parm13, int parm14, int parm15)
+tsiScanConv* tsi_NewScanConv(tsiMemObject* mem, short numberOfContours, short* startPoint, short* endPoint,
+                             long* x, long* y, char* onCurve, uint8 greyScaleLevel, char curveType,
+                             char xDropOutControl, char yDropOutControl, int smartDropout,
+                             int includeStubs, int maxError, int forceXEdges)
 {
-    tsiScanConv* t = (tsiScanConv*)tsi_FastAllocN(mem, 0x2238, 4);
-    t->smartDropout = parm12 != 0;
+    int pass;
+    long i, lo, hi, n;
+    T2KInterSectType** base;
+    tsiScanConv* t = (tsiScanConv*)tsi_FastAllocN(mem, sizeof(tsiScanConv), T2K_FB_SC);
+    t->smartDropout = smartDropout != 0;
     t->mem = mem;
-    t->includeStubs = parm13 != 0;
-    if (parm13 == 0 && (yDropOut != 0 || includeStubs != 0)) {
-        includeStubs = 1;
-        yDropOut = 1;
+    t->includeStubs = includeStubs != 0;
+    if (!t->includeStubs && (xDropOutControl != 0 || yDropOutControl != 0)) {
+        xDropOutControl = yDropOutControl = 1;
     }
     t->greyScaleLevel = greyScaleLevel;
-    if (parm15 == 0)
-        t->maxError = (greyScaleLevel != 0) ? 4 : 2;
-    else
+    if (forceXEdges)
         t->maxError = 2;
-    if (t->maxError < parm14)
-        t->maxError = parm14;
-    if (0x10 < t->maxError)
-        t->maxError = 0x10;
-    t->xDropOutControl = yDropOut;
-    t->yDropOutControl = includeStubs;
-    if (parm15 != 0) {
+    else
+        t->maxError = greyScaleLevel > 0 ? 4 : 2;
+    if (maxError > t->maxError)
+        t->maxError = maxError;
+    if (t->maxError > 16)
+        t->maxError = 16;
+    t->xDropOutControl = xDropOutControl;
+    t->yDropOutControl = yDropOutControl;
+    if (forceXEdges)
         t->doXEdges = 1;
-    } else {
-        t->doXEdges = (includeStubs != 0 || greyScaleLevel != 0) ? 1 : 0;
-    }
-    t->numberOfContours = parm2;
-    t->startPoint = parm3;
+    else
+        t->doXEdges = yDropOutControl != 0 || greyScaleLevel > 0;
+    t->numberOfContours = numberOfContours;
+    t->startPoint = startPoint;
+    t->endPoint = endPoint;
+    t->x = x;
+    t->y = y;
+    t->onCurve = onCurve;
     t->weDidXDropouts = 0;
     t->weDidYDropouts = 0;
     t->scanBBoxIsComputed = 0;
-    t->endPoint = parm4;
-    t->x = parm5;
-    t->y = parm6;
-    t->onCurve = parm7;
-    {
-        long lastPoint = parm4[parm2 - 1];
-        ComputeOutlineBBox(t, parm5, parm6, lastPoint);
-    }
-    {
-        long diffY = t->outlineXMax - t->outlineXMin;
-        t->couldOverflowIntegerMath = 0;
-        if (diffY >= 0xb504 || t->outlineYMax - t->outlineYMin >= 0xb504)
-            t->couldOverflowIntegerMath = 1;
-    }
-    {
-        int pass = 0;
-        long hi = t->outlineXMax;
-        long lo = t->outlineXMin;
-        for (;;) {
-            hi = (hi + 0x40) >> 6;
-            lo = (lo - 0x40) >> 6;
-            long n = (hi - lo) + 1;
-            if (pass == 0 && t->doXEdges == 0) {
-                t->xBase = 0;
-                t->minXIndex = lo;
-                t->maxXIndex = hi;
-                t->xEdgeHead = 0;
-            } else {
-                T2KInterSectType** base;
-                if (n <= 0x20)
-                    base = (pass == 0) ? t->xBaseBuffer : t->yBaseBuffer;
-                else
-                    base = (T2KInterSectType**)tsi_AllocMem(t->mem, n * 4);
-                for (long k = 0; k < n; k++)
-                    base[k] = 0;
-                if (pass == 0) {
-                    t->xBase = base;
-                    t->xEdgeHead = &base[-lo];
-                    t->minXIndex = lo;
-                    t->maxXIndex = hi;
-                } else {
-                    t->yBase = base;
-                    t->yEdgeHead = &base[-lo];
-                    t->minYIndex = lo;
-                    t->maxYIndex = hi;
-                }
-            }
-            ++pass;
-            if (pass > 1) {
-                t->freeMemBlockMaxCount = 0;
-                AllocFreeNodes(t);
-                t->baseAddr = 0;
-                if (xDropOut != 3)
-                    Make2ndDegreeEdgeList(t);
-                else
-                    Make3rdDegreeEdgeList(t);
-                return t;
-            }
-            // Both passes always reload the second (y) bounds after the first one.
-            if (pass == 1) {
-                hi = t->outlineYMax;
-                lo = t->outlineYMin;
-            }
+    ComputeOutlineBBox(t, x, y, endPoint[numberOfContours - 1]);
+
+    t->couldOverflowIntegerMath = 0;
+    if (t->outlineXMax - t->outlineXMin >= 0xb504 || t->outlineYMax - t->outlineYMin >= 0xb504)
+        t->couldOverflowIntegerMath = 1;
+
+    hi = t->outlineXMax;
+    lo = t->outlineXMin;
+    for (pass = 0; pass < 2; pass++) {
+        hi = (hi + 0x40) >> 6;
+        lo = (lo - 0x40) >> 6;
+        n = hi - lo + 1;
+        if (pass == 0 && !t->doXEdges) {
+            base = 0;
+        } else {
+            if (n <= 32)
+                base = pass == 0 ? t->xBaseBuffer : t->yBaseBuffer;
+            else
+                base = (T2KInterSectType**)tsi_AllocMem(mem, n * sizeof(T2KInterSectType*));
+            for (i = 0; i < n; i++)
+                base[i] = 0;
+        }
+        if (pass == 0) {
+            t->xBase = base;
+            t->xEdgeHead = base != 0 ? base - lo : 0;
+            t->minXIndex = lo;
+            t->maxXIndex = hi;
+            hi = t->outlineYMax;
+            lo = t->outlineYMin;
+        } else {
+            t->yBase = base;
+            t->yEdgeHead = base - lo;
+            t->minYIndex = lo;
+            t->maxYIndex = hi;
         }
     }
+
+    t->freeMemBlockMaxCount = 0;
+    AllocFreeNodes(t);
+    t->baseAddr = 0;
+    if (curveType == 3)
+        Make3rdDegreeEdgeList(t);
+    else
+        Make2ndDegreeEdgeList(t);
+    return t;
 }
 
 // @ 0x008c9000

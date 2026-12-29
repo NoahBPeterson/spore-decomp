@@ -398,54 +398,63 @@ char EA::XHTML::Layout::PickingContext::Flush(void* arg)
 // @ 0x008ee240
 EA::XHTML::Layout::PickingContext::PickingContext(const EA::XHTML::Layout::Vec2* screenRect)
 {
-    ((EA::XHTML::Layout::ScrollBaseInit*)this)->Construct(0);
-    mX530 = screenRect->x;
-    mY534 = screenRect->y;
-    mX538 = screenRect->x;
-    mY53c = screenRect->y;
-    mVal540 = 0;
-    mX544 = 0.0f;
-    mY548 = 0.0f;
-    mW54c = 0.0f;
-    mH550 = 0.0f;
+    ((ns0089d3b0::Typesetter_lift*)this)->ns0089d3b0::Typesetter_lift::Typesetter_lift((void *)0);
+    mX530 = *(float*)(char*)screenRect;
+    mY534 = *(float*)((char*)screenRect + 4);
+    mX538 = *(float*)(char*)screenRect;
+    mY53c = *(float*)((char*)screenRect + 4);
+    char* op2 = (char*)this + 1344;
+    *(int*)op2 = 0;
+    *(float*)(op2 + 4) = (float)0;
+    *(float*)(op2 + 8) = (float)0;
+    *(float*)(op2 + 12) = (float)0;
+    *(float*)(op2 + 16) = (float)0;
     mCount560 = 0;
-    mMarginX554 = 0.0f;
-    mMarginY558 = 0.0f;
-    mExtra55c = 0.0f;
-    mpInline574 = (char*)this + 0x57c;
-    mVecEnd568 = (EA::XHTML::Layout::TranslationEntry*)mpInline574;
-    mVecBegin564 = (EA::XHTML::Layout::TranslationEntry*)mpInline574;
-    mVecCap56c = (EA::XHTML::Layout::TranslationEntry*)((char*)mpInline574 + 0x600);
-    mpFloatHeadB7c = 0;
-    mpFloatTailB80 = 0;
+    mMarginX554 = (float)0;
+    mMarginY558 = (float)0;
+    mExtra55c = (float)0;
+    char* op1 = (char*)this + 1380;
+    *(int*)(op1 + 16) = (int)(((int)((int)this + 1404)));
+    *(int*)(op1 + 4) = (int)((int)(*(int*)(op1 + 16)));
+    *(int*)op1 = (int)(((int)((int)this + 1404)));
+    *(int*)(op1 + 8) = ((int)(*(int*)op1) + 1536);
+    *(int*)&mpFloatHeadB7c = 0;
+    *(int*)&mpFloatTailB80 = (int)((int)(*(int*)&mpFloatHeadB7c));
+    int t1014 = (int)this;
 }
 
+struct C_0089d820_s008ee2f0 { void FUN_0089d820(unsigned int); };
 // @ 0x008ee2f0
 EA::XHTML::Layout::PickingContext::PickingContext(const EA::XHTML::Layout::PickingContext& src)
 {
-    ((EA::XHTML::Layout::ScrollBaseInit*)this)->Construct(0);
-    const int value = src.mVal540;
-    mX530 = src.mX530;
-    mY534 = src.mY534;
-    mX538 = src.mX530;
-    mY53c = src.mY534;
-    mVal540 = value;
-    mX544 = src.mX544;
-    mY548 = src.mY548;
-    mW54c = src.mW54c;
-    mH550 = src.mH550;
-    mMarginX554 = 0.0f;
-    mMarginY558 = 0.0f;
-    mExtra55c = 0.0f;
+    ((ns0089d3b0::Typesetter_lift*)((C_0089d820_s008ee2f0*)this))->ns0089d3b0::Typesetter_lift::Typesetter_lift((void *)0);
+    int t1007 = *(int*)((char*)((int)((int)&src)) + 1344);
+    mX530 = *(float*)((char*)((int)((int)&src)) + 1328);
+    mY534 = *(float*)((char*)((int)((int)&src)) + 1332);
+    float* hs_p3 = (float*)((char*)this + 1336);
+    *hs_p3 = *(float*)((char*)((int)((int)&src)) + 1328);
+    float* hs_p2 = (float*)((char*)this + 1340);
+    *hs_p2 = *(float*)((char*)((int)((int)&src)) + 1332);
+    mVal540 = t1007;
+    mX544 = *(float*)((char*)((int)((int)&src)) + 1348);
+    mY548 = *(float*)((char*)((int)((int)&src)) + 1352);
+    mW54c = *(float*)((char*)((int)((int)&src)) + 1356);
+    mH550 = *(float*)((char*)((int)((int)&src)) + 1360);
+    float* hs_p1 = (float*)((char*)this + 1364);
+    *hs_p1 = (float)0;
+    mMarginY558 = (float)0;
+    mExtra55c = (float)0;
     mCount560 = 0;
-    mpInline574 = (char*)this + 0x57c;
-    mVecEnd568 = (EA::XHTML::Layout::TranslationEntry*)mpInline574;
-    mVecBegin564 = (EA::XHTML::Layout::TranslationEntry*)mpInline574;
-    mVecCap56c = (EA::XHTML::Layout::TranslationEntry*)((char*)mpInline574 + 0x600);
-    mX538 = mX530 - mX544;
-    mY53c = mY534 - mY548;
+    char* op1 = (char*)this + 1380;
+    *(int*)(op1 + 16) = (int)(((int)((int)this + 1404)));
+    *(int*)(op1 + 4) = (int)(((int)((int)this + 1404)));
+    *(int*)op1 = (int)(((int)((int)this + 1404)));
+    *(int*)(op1 + 8) = ((int)(*(int*)op1) + 1536);
+    mX538 = ((float)(mX530 - (float)mX544));
     mpFloatHeadB7c = 0;
     mpFloatTailB80 = 0;
+    mY53c = (mY534 - (float)mY548);
+    int t1016 = (int)this;
 }
 
 // @ 0x008ee400

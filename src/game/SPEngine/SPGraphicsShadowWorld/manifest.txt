@@ -26,6 +26,17 @@
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077fbb0@@YAXXZ  0077fbb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077fde0@@YAXXZ  0077fde0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ??0RenderConvolutionShadow@@QAE@PAUShadowWorld@@H_NH@Z  0077f040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_00782A60@@YIXPAUE36Vec@@HPBUE36@@@Z  00782a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_00782B30@@YIXPAUShadowRequestSource@@@Z  00782b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077f5a0@ShadowCtx@@QAEXPAM0@Z  0077f5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077f2c0@ShadowWorldEditor@@QAEXHPAX@Z  0077f2c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?DrawLayer@RenderConvolutionShadow@@UAEXIIQBQBVcViewer@SP@@PAUcRenderStats@3@@Z  0077ff30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077f6a0@@YIXPAUShadowWorld@@@Z  0077f6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Allocate@Vec12@@QAEPAUE12@@IPAU2@0@Z  007809f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Update@cShadowWorld@SP@@QAEXXZ  00780ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Apply@ShadowWorld@@QAEXXZ  00780810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  __unwindfunclet$?Construct@E36@@QAEPAU1@PAXUE36Part@@@Z$0  012139f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077f380@ShadowWorldEditor@@QAEXHHH@Z  0077f380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ??1?$RefCountTemplate@H@EA@@UAE@XZ  005725f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  __unwindfunclet$??0RenderConvolutionShadow@@QAE@PAUShadowWorld@@H_NH@Z$0  012138e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Init@ShadowWorld@@QAEXH@Z  00780270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -4,7 +4,6 @@
 slices/s011e76b0/s011e76b0.cpp  ?Stream_ListAppend@@YIPAXPAXH@Z  011e79f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e76b0/s011e76b0.cpp  ?Stream_ReleaseChunk@@YIXPAXHPAD@Z  011e7c70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e76b0/s011e76b0.cpp  ?SetUnits@Stopwatch@@QAEXH@Z  011e7fe0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s011e76b0/s011e76b0.cpp  ?GetStopwatchCycle@@YA_KXZ  011e8080  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e76b0/s011e76b0.cpp  ??0Stopwatch@@QAE@H_N@Z  011e82d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e76b0/s011e76b0.cpp  ?Stop@Stopwatch@@QAEXXZ  011e83a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e76b0/s011e76b0.cpp  ?GetElapsedTime@Stopwatch@@QAEMXZ  011e8440  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

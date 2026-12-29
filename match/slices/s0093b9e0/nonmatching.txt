@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0093be30  295  complete: MemoryStream::SetData; equiv PASS (5-param ABI restored, allocator vtable slot 2 / DefaultAllocator() call fixed)
 0093c150  219  complete: MemoryStream resize-on-write; equiv PASS (explicit round-to-nearest reproduces retail's x87 fistp)

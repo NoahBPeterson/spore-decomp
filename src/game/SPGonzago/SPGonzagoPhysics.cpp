@@ -6,7 +6,9 @@
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
 #include "SP/EditorSlotMap.h"
+#include "SP/cJob.h"
 #include <math.h>
+#include "SPGonzago/VectorOperators.h"
 struct KeyPair; KeyPair* LowerBoundPair(KeyPair* first, KeyPair* last, const KeyPair* value);
 #pragma intrinsic(fabs)
 
@@ -82,37 +84,89 @@ struct Pair8 { uint32_t a; uint32_t b; };
 struct EmptyCmp { uint8_t c; };
 typedef Pair8* (__cdecl *LowerBound4)(Pair8*, Pair8*, const void*, EmptyCmp);
 
+#pragma optimize("y", off)
+typedef rw::math::fpu::Vector3Value (__cdecl *VecOp_s00409dd0)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&);
+typedef int (__cdecl *VecOpRaw_s00409dd0)(unsigned int, unsigned int, const void*);
+#define VEC_SUB ((VecOpRaw_s00409dd0)static_cast<VecOp_s00409dd0>(&rw::math::fpu::operator-))
+#define VEC_ADD ((VecOpRaw_s00409dd0)static_cast<VecOp_s00409dd0>(&rw::math::fpu::operator+))
+template<class T> __forceinline bool il2c_nz_s00409dd0(T v) { return v != 0; }
+struct Matrix3;
+void Matrix3_Abs(Matrix3 const &, Matrix3 &);
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0 * Vector3_Add(Vector3_s0041ddb0 *, Vector3_s0041ddb0 const *);
 // @ 0x00409dd0
 void BoundingBox::TransformBy(const Transform& t)
 {
-    if (t.IsRotated()) {
-        Vector3 extent;
-        extent = max - min;
-        Vector3 sum;
-        sum = max + min;
-        float half = t.GetScale() * DAT_01471064;
-        Matrix3 absRot;
-        Matrix3_Abs(t.mRot, absRot);
-        ScaleInPlace(&extent, &half);
-        Vector3 scaledExtent;
-        Unchecked_idl0(&scaledExtent, &extent, &absRot);
-        extent = scaledExtent;
-        ScaleInPlace(&sum, &half);
-        Vector3 scaledSum;
-        Unchecked_idl0(&scaledSum, &sum, &t.mRot);
-        sum = scaledSum;
-        sum += t.mPos;
-        min = sum - extent;
-        max = sum + extent;
+    float v_l44_f;
+    int v_l40_h[9];
+    float v_l64_z;
+    float v_l60_f;
+    float v_l56_a;
+    float v_l52_w;
+    float v_l48;
+    int v_l116[3];
+    int v_l104_30[3];
+    int v_l92[3];
+    int v_l80_h[3];
+    float v_l68;
+    int v_l176;
+    int dead_0[6];
+    float v_l148_d;
+    int v_l144_37;
+    int v_l140_19;
+    float v_l136_41;
+    float v_l132_11;
+    int v_l128[3];
+    int v_l200;
+    int v_l196_62;
+    int v_l192_29;
+    int v_l188[3];
+    float v_l208_24;
+    int v_l204;
+    if ((int)(unsigned char)(unsigned char)il2c_nz_s00409dd0((int)((int)*(unsigned short*)(char*)&t & 2)) != 0) {
+        v_l140_19 = (int)VEC_SUB((unsigned int)&v_l80_h, (unsigned int)((int)this + 12), this);
+        v_l68 = *(float*)(char*)v_l140_19;
+        v_l64_z = *(float*)((char*)v_l140_19 + 4);
+        v_l60_f = *(float*)((char*)v_l140_19 + 8);
+        v_l144_37 = (int)VEC_ADD((unsigned int)&v_l92, (unsigned int)((int)this + 12), this);
+        v_l56_a = *(float*)(char*)v_l144_37;
+        v_l52_w = *(float*)((char*)v_l144_37 + 4);
+        v_l48 = *(float*)((char*)v_l144_37 + 8);
+        v_l148_d = *(float*)((char*)&t + 16);
+        v_l44_f = (float)((float)v_l148_d * (float)(0.5f));
+        Matrix3_Abs(*(Matrix3 const*)((int)&t + 20), *(Matrix3*)((unsigned int)&v_l40_h));
+        ScaleInPlace((Vec3Data*)((unsigned int)&v_l68), (const float*)((unsigned int)&v_l44_f));
+        v_l176 = (int)Unchecked_idl0((void*)((unsigned int)&v_l104_30), (void*)((unsigned int)&v_l68), (const void*)((unsigned int)&v_l40_h));
+        v_l68 = *(float*)(char*)v_l176;
+        v_l64_z = *(float*)((char*)v_l176 + 4);
+        v_l60_f = *(float*)((char*)v_l176 + 8);
+        ScaleInPlace((Vec3Data*)((unsigned int)&v_l56_a), (const float*)((unsigned int)&v_l44_f));
+        v_l192_29 = (int)Unchecked_idl0((void*)((unsigned int)&v_l188), (void*)((unsigned int)&v_l56_a), (const void*)((int)&t + 20));
+        v_l56_a = *(float*)(char*)v_l192_29;
+        v_l52_w = *(float*)((char*)v_l192_29 + 4);
+        v_l48 = *(float*)((char*)v_l192_29 + 8);
+        Vector3_Add((Vector3_s0041ddb0 *)((unsigned int)&v_l56_a), (Vector3_s0041ddb0 const *)((int)&t + 4));
+        v_l196_62 = (int)VEC_SUB((unsigned int)&v_l116, (unsigned int)&v_l56_a, &v_l68);
+        *(float*)(char*)this = *(float*)(char*)v_l196_62;
+        *(float*)((char*)this + 4) = *(float*)((char*)v_l196_62 + 4);
+        *(float*)((char*)this + 8) = *(float*)((char*)v_l196_62 + 8);
+        v_l204 = (int)VEC_ADD((unsigned int)&v_l128, (unsigned int)&v_l56_a, &v_l68);
+        v_l200 = (int)this + 12;
+        *(float*)(char*)v_l200 = *(float*)(char*)v_l204;
+        *(float*)((char*)v_l200 + 4) = *(float*)((char*)v_l204 + 4);
+        *(float*)((char*)v_l200 + 8) = *(float*)((char*)v_l204 + 8);
     } else {
-        float scale = t.GetScale();
-        ScaleInPlace(&min, &scale);
-        min += t.mPos;
-        scale = t.GetScale();
-        ScaleInPlace(&max, &scale);
-        max += t.mPos;
+        v_l208_24 = *(float*)((char*)&t + 16);
+        v_l132_11 = (float)v_l208_24;
+        ScaleInPlace((Vec3Data*)this, (const float*)((unsigned int)&v_l132_11));
+        Vector3_Add((Vector3_s0041ddb0 *)this, (Vector3_s0041ddb0 const *)((int)&t + 4));
+        float v_l212_11 = *(float*)((char*)&t + 16);
+        v_l136_41 = (float)v_l212_11;
+        ScaleInPlace((Vec3Data*)((int)this + 12), (const float*)((unsigned int)&v_l136_41));
+        Vector3_Add((Vector3_s0041ddb0 *)((int)this + 12), (Vector3_s0041ddb0 const *)((int)&t + 4));
     }
 }
+#pragma optimize("", on)
 
 // @ 0x0040a0f0
 void Matrix3_Abs(const Matrix3& in, Matrix3& out)
@@ -847,7 +901,8 @@ void cJob_s55ec70::SetOwner(unsigned int owner)
 }
 
 struct Job {
-    void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
+    __forceinline void Register(void (*fn)(), unsigned int arg)   // 0x0068f9f0
+    { ((SP::cJob*)this)->Continuation((bool (__cdecl*)(SP::cJob&, void*))fn, (void*)arg); }
     void RegisterX(unsigned int arg);
 };
 
@@ -855,7 +910,8 @@ struct Job {
 void Job::RegisterX(unsigned int arg) { Register(FUN_00567310, arg); }
 
 struct CallbackRegistry_00564fb0 {
-    void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
+    __forceinline void Register(void (*fn)(), unsigned int arg)   // 0x0068f9f0
+    { ((SP::cJob*)this)->Continuation((bool (__cdecl*)(SP::cJob&, void*))fn, (void*)arg); }
     void RegisterX(unsigned int arg);
 };
 

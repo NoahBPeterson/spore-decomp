@@ -29,6 +29,11 @@ struct URL {  // defined in UTFSpore_Win32/URL.cpp: static member carrying 0x009
     int Fn94baa0();  // 0x0094baa0
     static bool IsURLRelative(const char* url);  // 0x0094ba30
 };
+namespace SP { namespace Pollen {
+struct cURLParts {  // defined in SPEditors/SPCookie.cpp
+    ~cURLParts();  // 0x0060a100
+};
+} }
 namespace SP {  // AtomicRef defined in SPEditors/SPPollinator.cpp: destructor carries 0x0060d210
 struct AtomicRef {
     void* mpObject;
@@ -45,6 +50,7 @@ unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
 // Retail globals and external helpers (address in comment)
 extern "C" char g_1667bad[];                                // 0x01667bad
 extern "C" char gHTTPRequestVtbl[];                                 // 0x013fb19c (vtbl_UTFInternet::HTTPRequest)
+extern "C" char g_143f258[];                                        // 0x0143f258
 extern "C" char gHTTPResponseVtbl[];                                // 0x0143f238 (vtbl_UTFInternet::HTTPResponse)
 extern "C" char gHTTPClientExVtbl[];                                // 0x0143f240
 extern "C" char gHTTPClientExVtbl2[];                               // 0x0143f23c
@@ -135,7 +141,6 @@ struct FixedString512 {
     int   mPad0c;
     char* mpSelf;
     char  mBuffer[0x200];
-    void push_back(char c);                            // 0x00944250
     FixedString512 &append(char const *first, char const *last);  // 0x0060a150
     FixedString512 &assign(char const *first, char const *last);  // 0x0060a2c0
     void DeallocateSelf();                             // 0x00919a40
@@ -191,7 +196,6 @@ struct RawString8 {
             mpEnd = mpBegin;
         }
     }
-    BasicString *Assign(char const *first, char const *last);       // 0x00454cb0
     void assign(const char* s);                                     // 0x00943570
     __forceinline void assignRange(const char* first, const char* last) { ((String8*)this)->assignRange(first, last); }
     __forceinline void append(const char* first, const char* last) { ((::FixedString512*)this)->append(first, last); }
@@ -224,18 +228,36 @@ struct TempServerString {
     }
 };
 
-template <int N>
-struct FixedString {
+// the allocator part of a fixed string: it remembers the inline buffer
+struct FixedStringPool {
+    int   mnPad;
+    char* mpSelf;
+
+    FixedStringPool() {}
+    explicit FixedStringPool(char* pBuffer) : mpSelf(pBuffer) {}
+};
+struct FixedStringBase {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
-    int mnAllocPad;
-    char* mpSelf;
+    FixedStringPool mPool;
+
+    FixedStringBase() {}
+    explicit FixedStringBase(char* pBuffer) : mPool(pBuffer) {}
+};
+
+template <int N>
+struct FixedString : FixedStringBase {
     char mBuffer[N];
 
-    FixedString() {}
+    FixedString() {}                                                // (storage only)
+    explicit FixedString(char* pBuffer) : FixedStringBase(pBuffer) {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + N;
+        *mpBegin = 0;
+    }
     FixedString(const FixedString& o) {
-        mpSelf = mBuffer;
+        mPool.mpSelf = mBuffer;
         char* buf = mBuffer;
         mpEnd = buf;
         mpBegin = buf;
@@ -254,7 +276,7 @@ struct FixedString {
         return *this;
     }
     void Init() {
-        mpSelf = mBuffer;
+        mPool.mpSelf = mBuffer;
         mpEnd = mBuffer;
         mpBegin = mBuffer;
         mpCapacity = mBuffer + N;
@@ -262,7 +284,7 @@ struct FixedString {
     }
     void Destroy() {
         char* b = mpBegin;
-        if (static_cast<int>(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
+        if (static_cast<int>(mpCapacity - b) > 1 && b != 0 && b != mPool.mpSelf)
             operator delete[](b);
     }
     __forceinline void assign(const char* first, const char* last) { ((::FixedString512*)this)->assign(first, last); }
@@ -289,7 +311,7 @@ struct FixedString {
 struct RequestHostString : FixedString<0x40> {
     char mExtra[0x100 - 0x40];
     void Init() {
-        mpSelf = mBuffer;
+        mPool.mpSelf = mBuffer;
         mpEnd = mBuffer;
         mpBegin = mBuffer;
         mpCapacity = mBuffer + 0x100;
@@ -448,7 +470,8 @@ struct Job {
     eastl::FixedString<0x40> first;     // +0x00
     eastl::FixedString<0x40> second;    // +0x54
 
-    Job(const Job& s);                  // 0x00943650
+    Job(const Job& s);                  // inlined into its callers
+    Job* CopyConstruct(const Job& s);   // 0x00943650, the out-of-line copy constructor
     Job& operator=(const Job& s);       // 0x009436b0
 };
 
@@ -501,11 +524,14 @@ struct RetailHTTPResponse {
 
     RetailHTTPResponse();                           // 0x00943de0
     ~RetailHTTPResponse();                          // 0x00943ea0
-    bool Clear();                                   // 0x00944bd0
+    void Clear();                                   // 0x00944bd0
 };
 
 namespace EA { namespace Internet {
-struct RetailURL { void SetURL(char const* url, bool force); };   // 0x0094a6a0, URL.cpp
+struct RetailURL {
+    RetailURL();                                    // 0x0094a4c0, URL.cpp
+    void SetURL(char const* url, bool force);       // 0x0094a6a0, URL.cpp
+};
 } }
 // Retail URL is 0x2c4 bytes (differs from dev URL.h's 0xb0-byte layout).
 struct RetailURL {
@@ -750,7 +776,7 @@ struct RetailWorkerThreadInfo {
 
     RetailWorkerThreadInfo() : mpOwner(0), mpSocket(0) { mThread.Init(); }
     void AssignCurrentServer(const char* first, const char* last) {
-        msCurrentServer.Assign(first, last);
+        ((::BasicString*)&msCurrentServer)->assign(first, last);
     }
 };
 
@@ -771,14 +797,13 @@ public:
     void Pump(StreamSocketProxy* stream);
     bool ReadRawBody(RetailWorkerThreadInfo* wti, char* pBuf);
     int ReadResponseLine(RetailWorkerThreadInfo* wti, char* pBuf, int nMax, char trim);
-    bool DoJobUpdate(int job, unsigned doneLo, unsigned doneHi, unsigned totalLo, int totalHi, unsigned* progress);
     __int64 ReadResponseData(RetailWorkerThreadInfo* wti, unsigned totalLo, unsigned totalHi, char notify);
     __int64 ReadChunkedResponseData(RetailWorkerThreadInfo* wti);
     bool ReadResponseBody(RetailWorkerThreadInfo* wti);
     bool ConnectToServer(RetailWorkerThreadInfo* wti);
     bool CancelJob(unsigned id);
     bool CancelAllJobs(bool bWait, unsigned timeout);
-    int ParseResponseStatus(RetailWorkerThreadInfo* wti);
+    bool ParseResponseStatus(RetailWorkerThreadInfo* wti);
     bool Shutdown();
     bool WriteRequestHeaders(RetailWorkerThreadInfo* wti);
     bool ReadResponseHeaders(RetailWorkerThreadInfo* wti);
@@ -1008,98 +1033,89 @@ bool HTTPClientImpl::ReadRawBody(RetailWorkerThreadInfo* wti, char* pBuf)
 // @ 0x009423d0
 int HTTPClientImpl::ReadResponseLine(RetailWorkerThreadInfo* wti, char* pBuf, int nMax, char trim)
 {
-    if (pBuf == 0 || nMax < 1) {
-        wti->mpCurrentJob->mResult = 3;
-        return -1;
-    }
-    int nReadOK = 0;
-    int i = 0;
-    char* p = pBuf;
-    for (;;) {
-        RetailJob* job = wti->mpCurrentJob;
-        if (job->mTimeoutTimeSeconds > 0) {
-            int now = GetTime64();
-            if (job->mTimeoutTimeSeconds < now) {
-                job->mResult = 6;
-                return -1;
-            }
-            if (nReadOK > 0) {
-                job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
-                nReadOK = 0;
-            }
-        }
-        StreamSocketProxy* sock = wti->mpSocket;
-        bool doRead = (wti->mCurrentProtocol == 2);
-        if (!doRead) {
-            SocketOptionsProxy* opts = sock->GetOptions();
-            if (opts->CanRead(1000))
-                doRead = true;
-        }
-        if (doRead) {
-            nReadOK = sock->Read(p, 1, 0);
-            if (nReadOK < 1) {
-                job->mResult = 7;
-                return nReadOK;
-            }
-            if (mnLoggingEnabled > 0) {
-                LogStreamProxy* log = reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject);
-                log->Write(p, 1);
-            }
-            mnBytesReceived += 1;
-            if (*p == '\n') {
-                if (trim != 0) {
-                    if (i > 0 && pBuf[i - 1] == '\r')
-                        --i;
-                    pBuf[i] = '\0';
-                    return i;
+    if (pBuf != 0 && nMax > 0) {
+        int received = 0;
+        int length = 0;
+        char* p = pBuf;
+        do {
+            RetailJob* const job = wti->mpCurrentJob;
+            if (job->mTimeoutTimeSeconds > 0) {
+                const int now = GetTime64();
+                if (now > job->mTimeoutTimeSeconds) {
+                    wti->mpCurrentJob->mResult = 6;
+                    return -1;
                 }
-                return i + 1;
+                if (received > 0) {
+                    job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
+                    received = 0;
+                }
             }
-            ++i;
-            ++p;
-        }
-        if (nMax <= i)
-            return i;
+            if (wti->mCurrentProtocol == 2 || wti->mpSocket->GetOptions()->CanRead(1000)) {
+                received = wti->mpSocket->Read(p, 1, 0);
+                if (received > 0) {
+                    if (mnLoggingEnabled > 0) {
+                        LogStreamProxy* log = reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject);
+                        log->Write(p, 1);
+                    }
+                    mnBytesReceived += 1;
+                    if (*p == '\n') {
+                        if (trim) {
+                            if (length > 0 && pBuf[length - 1] == '\r')
+                                pBuf[--length] = 0;
+                            else
+                                pBuf[length] = 0;
+                        } else {
+                            ++length;
+                        }
+                        break;
+                    }
+                    ++length;
+                    ++p;
+                } else {
+                    wti->mpCurrentJob->mResult = 7;
+                    return received;
+                }
+            }
+        } while (length < nMax);
+        return length;
     }
+    wti->mpCurrentJob->mResult = 3;
+    return -1;
 }
 
+static const __int64 kUnknownLength = 0x7fffffffffffffffi64;
+
+// Tells the owner how far a transfer is, once per 10 percent. Small bodies are not reported; a body of unknown length counts as half done.
 // @ 0x00942530
-bool HTTPClientImpl::DoJobUpdate(int job, unsigned doneLo, unsigned doneHi, unsigned totalLo, int totalHi, unsigned* progress)
+bool EA::Internet::HTTPClient::DoJobUpdate(Job& job, __int64 bytesTransferred, __int64 bytesTotal, __int64& lastPercentage)
 {
-    NotifyCallback notify = reinterpret_cast<NotifyCallback>(mpNotificationTarget);
-    if (notify == 0)
-        return false;
-    if (totalHi < 0)
-        return false;
-    if (totalHi < 1 && totalLo < 0x801)
-        return false;
+    typedef void (__cdecl *JobUpdateCallback)(void* context, HTTPClient* client, unsigned message, Job* job, JobUpdate* update);
 
-    unsigned __int64 newVal;
-    if (totalLo == 0xffffffffu && totalHi == 0x7fffffff) {
-        newVal = 0;
-    } else if (totalLo == 0 && totalHi == 0) {
-        newVal = 0x32;
-    } else {
-        unsigned __int64 done = static_cast<unsigned __int64>(doneLo) | (static_cast<unsigned __int64>(doneHi) << 32);
-        unsigned __int64 total = static_cast<unsigned __int64>(totalLo) | (static_cast<unsigned __int64>(static_cast<unsigned>(totalHi)) << 32);
-        unsigned __int64 q = (done * 100) / total;
-        newVal = q;
-        if ((q >> 32) != 0 || static_cast<unsigned>(q) > 100)
-            newVal = 100;
+    const JobUpdateCallback notify = reinterpret_cast<JobUpdateCallback>(mpNotificationTarget);
+    if (notify && bytesTotal > 0x800) {
+        JobUpdate update;
+        update.mBytesTransferred = bytesTransferred;
+        if (bytesTotal == kUnknownLength)
+            update.mBytesTotal = 0;
+        else
+            update.mBytesTotal = bytesTotal;
+
+        if (update.mBytesTotal != 0)
+            update.mPercentage = update.mBytesTransferred * 100 / update.mBytesTotal;
+        else
+            update.mPercentage = 50;
+        if (update.mPercentage > 100)
+            update.mPercentage = 100;
+
+        if (update.mPercentage - lastPercentage >= 10) {
+            notify(mpNotificationTargetContext, this, 0x700af300, &job, &update);
+            lastPercentage = update.mPercentage;
+            return true;
+        }
     }
-    unsigned __int64 prev = static_cast<unsigned __int64>(progress[0]) | (static_cast<unsigned __int64>(progress[1]) << 32);
-    unsigned __int64 sub = newVal - prev;
-    if (static_cast<unsigned>(sub >> 32) == 0 && static_cast<unsigned>(sub) < 10)
-        return false;
-
-    (void)job;
-    notify(mpNotificationTargetContext, this, 0x700af300, &doneHi, progress);
-    progress[0] = static_cast<unsigned>(newVal);
-    progress[1] = static_cast<unsigned>(newVal >> 32);
-    return true;
+    return false;
 }
 
-// @ 0x00942630
 struct Cookie40 {
     int m00, m04, m08, m0c, m10, m14, m18;
     RetailAutoRefCount<RefCountedObj> mp1c;
@@ -1109,9 +1125,50 @@ struct Cookie40 {
     unsigned __int64 m30;
     unsigned __int64 m38;
     ~Cookie40();
+    void ReleaseRefs();      // 0x00942630
 };
 #pragma auto_inline(off)
 Cookie40::~Cookie40() {}
+
+struct il2c_vc0_s00942630 {
+    __forceinline int il2c_release4() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s00942630();
+};
+struct il2c_vc1_s00942630 {
+    __forceinline int il2c_release4() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc1_s00942630();
+};
+
+// @ 0x00942630
+void Cookie40::ReleaseRefs()
+{
+    int t1002;
+    int t1003;
+    int t1018;
+    t1002 = (int)this;
+    t1003 = (int)(*(int*)((char*)(t1002) + 36));
+    if (t1003 != (int)0) {
+        ((il2c_vc0_s00942630*)(*(int*)((char*)(t1002) + 36)))->il2c_release4();
+    }
+    t1018 = (int)(*(int*)((char*)(t1002) + 28));
+    if (t1018 != (int)0) {
+        ((il2c_vc1_s00942630*)(*(int*)((char*)(t1002) + 28)))->il2c_release4();
+    }
+}
 
 void rwForceEmit_Cookie40_dtor(Cookie40* p)
 {
@@ -1119,197 +1176,195 @@ void rwForceEmit_Cookie40_dtor(Cookie40* p)
 }
 #pragma auto_inline(on)
 
+// a body length, read and set by halves
+union ContentLength_s0094_2b40 {
+    __int64 value;
+    struct { unsigned low; unsigned high; } part;
+};
+
 // @ 0x00942690
 __int64 HTTPClientImpl::ReadResponseData(RetailWorkerThreadInfo* wti, unsigned totalLo, unsigned totalHi, char notify)
 {
-    __int64 remain = (static_cast<__int64>(totalHi) << 32) | static_cast<unsigned>(totalLo);
-    __int64 done = 0;
-    unsigned prog = 0;
-    int prevN = 0;
-    for (;;) {
-        if (remain == 0 || wti->mbCancelCurrent || wti->mbShouldQuit)
-            break;
-        RetailJob* job = wti->mpCurrentJob;
-        if (job->mTimeoutTimeSeconds > 0) {
-            int now = GetTime64();
-            if (job->mTimeoutTimeSeconds < now) {
-                job->mResult = 6;
-                done = -1;
+    int received = 0;
+    __int64 downloaded = 0;
+    __int64 progress = 0;
+    ContentLength_s0094_2b40 total;
+    total.part.low = totalLo;
+    total.part.high = totalHi;
+    __int64 remaining = total.value;
+    if (0 != remaining) {
+        do {
+            if (wti->mbCancelCurrent || wti->mbShouldQuit)
                 break;
-            }
-            if (prevN > 0) {
-                job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
-                prevN = 0;
-            }
-        }
-        bool doRead = (wti->mCurrentProtocol == 2);
-        if (!doRead) {
-            SocketOptionsProxy* opts = wti->mpSocket->GetOptions();
-            if (opts->CanRead(1000)) {
-                doRead = true;
-            } else {
-                if (wti->mpSocket->GetState() != 2) {
-                    job->mResult = 7;
-                    done = -1;
+            RetailJob* const job = wti->mpCurrentJob;
+            if (job->mTimeoutTimeSeconds > 0) {
+                const int now = GetTime64();
+                if (now > job->mTimeoutTimeSeconds) {
+                    wti->mpCurrentJob->mResult = 6;
+                    downloaded = -1;
                     break;
                 }
-                continue;
+                if (received > 0) {
+                    job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
+                    received = 0;
+                }
             }
-        }
-        unsigned size = mnReadBufferSize;
-        if (remain < static_cast<__int64>(size))
-            size = static_cast<unsigned>(remain);
-        unsigned n = static_cast<unsigned>(wti->mpSocket->Read(mpReadBuffer, size, 0));
-        prevN = static_cast<int>(n);
-        if (static_cast<int>(n) < 1) {
-            done = static_cast<__int64>(static_cast<int>(n));
-            if (!(totalLo == 0xffffffffu && totalHi == 0x7fffffff)) {
-                job->mResult = 2;
-                wti->mpCurrentJob->mnDownloadBodySize = static_cast<unsigned __int64>(done);
+            if (wti->mCurrentProtocol == 2 || wti->mpSocket->GetOptions()->CanRead(1000)) {
+                const unsigned size = static_cast<__int64>(mnReadBufferSize) < remaining
+                    ? mnReadBufferSize : static_cast<unsigned>(remaining);
+                received = wti->mpSocket->Read(mpReadBuffer, size, 0);
+                if (received > 0) {
+                    mnBytesReceived += static_cast<unsigned>(received);
+                    const char* const data = mpReadBuffer;
+                    int length = received;
+                    if (length == -1)
+                        length = static_cast<int>(strlen(data));
+                    if (mnLoggingEnabled > 0)
+                        reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject)->Write(data, length);
+                    if (wti->mpCurrentJob->Response()->mpResponseBodyStream->Write(mpReadBuffer, received)) {
+                        downloaded += received;
+                        remaining -= received;
+                        if (notify)
+                            DoJobUpdate(*reinterpret_cast<EA::Internet::HTTPClient::Job*>(wti->mpCurrentJob), downloaded, total.value, progress);
+                    } else {
+                        wti->mpCurrentJob->mResult = 0xb;
+                        downloaded = -1;
+                        break;
+                    }
+                } else {
+                    if (totalLo != 0xffffffff || totalHi != 0x7fffffff) {   // a length was given: the body is cut short
+                        wti->mpCurrentJob->mResult = 2;
+                        downloaded = received;
+                    }
+                    break;
+                }
+            } else if (wti->mpSocket->GetState() != 2) {
+                wti->mpCurrentJob->mResult = 7;
+                downloaded = -1;
+                break;
             }
-            break;
-        }
-        mnBytesReceived += n;
-        unsigned logLen = n;
-        if (static_cast<int>(n) == -1)
-            logLen = static_cast<unsigned>(strlen(mpReadBuffer));
-        if (mnLoggingEnabled > 0) {
-            LogStreamProxy* log = reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject);
-            log->Write(mpReadBuffer, logLen);
-        }
-        RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job->mpResponse.mpObject);
-        LogStreamProxy* outStream = reinterpret_cast<LogStreamProxy*>(resp->mpResponseBodyStream);
-        if (!outStream->Write(mpReadBuffer, n)) {
-            job->mResult = 0xb;
-            done = -1;
-            break;
-        }
-        done += static_cast<__int64>(static_cast<int>(n));
-        remain -= static_cast<__int64>(static_cast<int>(n));
-        if (notify != 0)
-            DoJobUpdate(reinterpret_cast<int>(job), static_cast<unsigned>(done), static_cast<unsigned>(static_cast<unsigned __int64>(done) >> 32),
-                        totalLo, totalHi, &prog);
+        } while (0 != remaining);
     }
-    wti->mpCurrentJob->mnDownloadBodySize = static_cast<unsigned __int64>(done);
-    return done;
+    wti->mpCurrentJob->mnDownloadBodySize = downloaded;
+    return downloaded;
 }
 
 // @ 0x009428b0
 __int64 HTTPClientImpl::ReadChunkedResponseData(RetailWorkerThreadInfo* wti)
 {
     __int64 total = 0;
-    for (;;) {
-        __int64 n = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
-        if (n < 0) {
-            total = n;
+    do {
+        // the chunk's size line: hexadecimal digits, then an extension or the line's end
+        const __int64 length = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
+        if (length < 0) {
+            total = length;
             break;
         }
-        __int64 i;
-        for (i = 0; i < n && isxdigit(mpReadBuffer[i]); ++i) {}
-        if (i <= 0 || i == n) {
+        __int64 i = 0;
+        while (i < length && isxdigit(mpReadBuffer[i]))
+            ++i;
+        if (i <= 0 || i == length) {
             wti->mpCurrentJob->mResult = 0xd;
             total = -1;
             break;
         }
         mpReadBuffer[i] = 0;
-        __int64 chunk = ParseInt64(mpReadBuffer, 0, 16);
-        if (n == static_cast<__int64>(static_cast<int>(mnReadBufferSize))) {
-            while (mpReadBuffer[mnReadBufferSize - 1] != '\n') {
-                __int64 r = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
-                if (r < 0) {
-                    total = r;
+        const __int64 chunk = ParseInt64(mpReadBuffer, 0, 16);
+        if (length == static_cast<int>(mnReadBufferSize)) {   // the line is longer than the buffer: skip its rest
+            __int64 rest = length;
+            while (rest == static_cast<int>(mnReadBufferSize) && mpReadBuffer[mnReadBufferSize - 1] != '\n') {
+                rest = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
+                if (rest < 0) {
+                    total = rest;
                     break;
                 }
-                if (r != static_cast<__int64>(static_cast<int>(mnReadBufferSize)))
-                    break;
             }
         }
-        __int64 got = ReadResponseData(wti, static_cast<unsigned>(chunk), static_cast<unsigned>(chunk >> 32), 0);
-        if (got < chunk) {
-            total = got;
+
+        const __int64 received = ReadResponseData(wti, static_cast<unsigned>(chunk),
+                                                  static_cast<unsigned>(static_cast<unsigned __int64>(chunk) >> 32), 0);
+        if (received < chunk) {
+            total = received;
             break;
         }
-        total += got;
-        if (chunk == 0) {
-            for (;;) {
-                __int64 r = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 1);
-                if (r < 0) {
-                    total = r;
+        total += received;
+        if (0 == chunk) {   // the last chunk: read the trailing header lines
+            __int64 trailer;
+            bool isFull;
+            do {
+                trailer = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 1);
+                if (trailer < 0) {
+                    total = trailer;
                     break;
                 }
-                bool full = (r == static_cast<__int64>(static_cast<int>(mnReadBufferSize)));
-                if (r == 0 || full)
-                    break;
+                isFull = trailer == static_cast<int>(mnReadBufferSize);
+            } while (trailer != 0 && !isFull);
+            break;
+        }
+
+        // the line end after the chunk's data
+        const __int64 lineEnd = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
+        if (lineEnd < 1 || lineEnd > 2) {
+            if (lineEnd < 0) {
+                total = lineEnd;
+            } else {
+                wti->mpCurrentJob->mResult = 0xd;
+                total = -1;
             }
             break;
         }
-        __int64 t = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
-        if (t < 0) {
-            total = t;
-            break;
-        }
-        if (t < 1 || t > 2) {
-            wti->mpCurrentJob->mResult = 0xd;
-            total = -1;
-            break;
-        }
-        if (wti->mbCancelCurrent || wti->mbShouldQuit)
-            break;
-    }
-    wti->mpCurrentJob->mnDownloadBodySize = static_cast<unsigned __int64>(total);
+    } while (!wti->mbCancelCurrent && !wti->mbShouldQuit);
+    wti->mpCurrentJob->mnDownloadBodySize = total;
     return total;
 }
 
 // @ 0x00942b40
 bool HTTPClientImpl::ReadResponseBody(RetailWorkerThreadInfo* wti)
 {
-    RetailJob* job = wti->mpCurrentJob;
-    RetailHTTPRequest* req = reinterpret_cast<RetailHTTPRequest*>(job->mpRequest.mpObject);
-    RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job->mpResponse.mpObject);
-    if (req->mMethod == 3)
+    if (reinterpret_cast<RetailHTTPRequest*>(wti->mpCurrentJob->mpRequest.mpObject)->mMethod == 3)   // HEAD
         return true;
-    if (resp->mpResponseBodyStream == 0) {
-        job->mResult = 0xb;
+    RetailHTTPResponse* const response = reinterpret_cast<RetailHTTPResponse*>(wti->mpCurrentJob->mpResponse.mpObject);
+    if (response->mpResponseBodyStream == 0) {
+        wti->mpCurrentJob->mResult = 0xb;
         return false;
     }
 
-    __int64 len = 0;
+    ContentLength_s0094_2b40 length;
+    length.value = 0;
     bool chunked = false;
-    const char* outptr[2];
-    HeaderVector* hdr = &resp->mResponseHeaders;
-    const char* f = HeaderFieldToFieldString(0x26);
-    if (!hdr->FindHeader(f, outptr, 0) || (len = ParseInt64(outptr[0], 0, 10), len != 0)) {
-        const char* f2 = HeaderFieldToFieldString(5);
-        if (hdr->FindHeader(f2, outptr, 0)) {
-            const char* a = outptr[0];
-            const char* b = "chunked";
-            while (*a != 0 && *a == *b) {
-                ++a;
-                ++b;
-                if (*a == 0)
-                    break;
-            }
-            if (*a == *b)
-                chunked = true;
-        }
-        if (len == 0 && !chunked) {
-            int code = resp->mnStatusCode;
-            if (hdr->FindHeaderByField(2, outptr, 0) && strncmp(outptr[0], "close", 5) != 0)
-                return true;
-            int proto = req->mMethod;
-            if (proto != 2 && proto != 4)
-                return true;
-            if (static_cast<unsigned>(code - 200) > 99)
-                return true;
-            len = 0x7fffffffffffffffLL;
-        }
-        job = wti->mpCurrentJob;
-        job->mnDownloadBodySize = 0;
-        __int64 r = chunked
-            ? ReadChunkedResponseData(wti)
-            : ReadResponseData(wti, static_cast<unsigned>(len), static_cast<unsigned>(len >> 32), 1);
-        if (!wti->mbCancelCurrent && !wti->mbShouldQuit && r < 0)
-            return false;
+    HeaderVector& headers = response->mResponseHeaders;
+    const char* value;
+    if (headers.FindHeaderByField(0x26, &value, 0)) {   // Content-Length
+        const unsigned __int64 parsed = ParseInt64(value, 0, 10);
+        length.part.high = static_cast<unsigned>(parsed >> 32);
+        length.part.low = static_cast<unsigned>(parsed);
+        if (0 == length.value)
+            return true;
+    }
+    if (headers.FindHeaderByField(5, &value, 0) && strcmp(value, "chunked") == 0)   // Transfer-Encoding
+        chunked = true;
+    if (length.value == 0 && !chunked) {
+        const int& method = reinterpret_cast<RetailHTTPRequest*>(wti->mpCurrentJob->mpRequest.mpObject)->mMethod;
+        const int statusCode = reinterpret_cast<RetailHTTPResponse*>(wti->mpCurrentJob->mpResponse.mpObject)->mnStatusCode;
+        int notClose = 0;
+        if (headers.FindHeaderByField(2, &value, 0))   // Connection
+            notClose = strncmp(value, "close", 5);
+        if (notClose != 0)
+            return true;
+        if (method != 2 && method != 4)
+            return true;
+        if (statusCode < 200 || statusCode > 299)
+            return true;
+        length.part.high = 0x7fffffff;   // read until the server closes the connection
+        length.part.low = 0xffffffff;
+    }
+
+    wti->mpCurrentJob->mnDownloadBodySize = 0;
+    const __int64 size = chunked ? ReadChunkedResponseData(wti) : ReadResponseData(wti, length.part.low, length.part.high, 1);
+    if (!wti->mbCancelCurrent && !wti->mbShouldQuit) {
+        if (size >= 0)
+            return true;
+        return false;
     }
     return true;
 }
@@ -1385,7 +1440,7 @@ void EA::Internet::HTTPClient::SetUserAgent(char const * p)
 
 static inline void AssignServer(eastl::RawString8& d, const eastl::TempServerString& s) {
     if (reinterpret_cast<const eastl::RawString8*>(&s) != &d)
-        d.Assign(s.mpBegin, s.mpEnd);
+        ((::BasicString*)&d)->assign(s.mpBegin, s.mpEnd);
 }
 
 // @ 0x00942ff0
@@ -1520,24 +1575,59 @@ void __stdcall HeaderDestroyRange(Job* first, Job* last)
 {
     for (; first < last; ++first) {
         char* b = first->second.mpBegin;
-        if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mpSelf)
+        if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mPool.mpSelf)
             operator delete[](b);
         char* a = first->first.mpBegin;
-        if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mpSelf)
+        if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mPool.mpSelf)
             operator delete[](a);
     }
 }
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s00943480 {
+    __forceinline int il2c_release4_s00943480() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s00943480();
+};
+struct il2c_vc1_s00943480 {
+    __forceinline int il2c_release4_s00943480() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc1_s00943480();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x00943480
 void __fastcall ListDestroy(JobNode* head)
 {
-    JobNode* n = head->mpNext;
-    while (n != head) {
-        JobNode* next = n->mpNext;
-        ReleaseRefCountedObj(n->mData.mpResponse.mpObject);
-        ReleaseRefCountedObj(n->mData.mpRequest.mpObject);
-        operator delete[](n);
-        n = next;
+    int t1004 = *(int*)&head->mpNext;
+    if (t1004 != (int)head) {
+        do {
+            int t1007 = t1004;
+            t1004 = *(int*)t1004;
+            if (((int)(*(int*)((char*)t1007 + 44))) != 0) {
+                ((il2c_vc0_s00943480*)(((int)(*(int*)((char*)t1007 + 44)))))->il2c_release4_s00943480();
+            }
+            if (((int)(*(int*)((char*)t1007 + 36))) != 0) {
+                ((il2c_vc1_s00943480*)(*(int*)((char*)t1007 + 36)))->il2c_release4_s00943480();
+            }
+            operator delete[]((void *)t1007);
+        } while (t1004 != (int)head);
     }
 }
 
@@ -1547,10 +1637,10 @@ Job* HeaderDestroyRangeDst(Job* first, Job* last, Job* dst)
     if (first != last) {
         do {
             char* b = first->second.mpBegin;
-            if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mpSelf)
+            if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mPool.mpSelf)
                 operator delete[](b);
             char* a = first->first.mpBegin;
-            if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mpSelf)
+            if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mPool.mpSelf)
                 operator delete[](a);
             ++first;
             ++dst;
@@ -1585,9 +1675,53 @@ void JobNode::insertBeforeSelf(const RetailJob& src)
     InsertJobBefore(this, src);
 }
 
-// @ 0x00943650
 Job::Job(const Job& s)
 : first(s.first), second(s.second) {}
+
+// @ 0x00943650
+Job* Job::CopyConstruct(const Job& s)
+{
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1022;
+    int a4 = (int)&s;
+    t1002 = (int)this;
+    t1003 = (int)(t1002 + (int)20);
+    int* hs_p1 = (int*)((char*)(t1002) + 16);
+    *hs_p1 = (int)(t1003);
+    t1004 = (int)(t1003 + (int)64);
+    *(int*)((char*)(t1002) + 8) = (int)(t1004);
+    *(int*)((char*)(t1002) + 4) = (int)(t1003);
+    *(int*)((char*)(t1002)) = (int)(t1003);
+    *(unsigned char*)((char*)(t1003)) = (unsigned char)((int)0);
+    t1007 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    t1008 = (int)(*(int*)((char*)((int)(a4))));
+    t1009 = (int)(t1002);
+    ((eastl::String8*)(t1009))->assignRange((const char*)t1008, (const char*)t1007);
+    t1013 = (int)(t1002 + (int)84);
+    t1014 = (int)(t1013 + (int)20);
+    *(int*)((char*)(t1013) + 16) = (int)(t1014);
+    _ReadWriteBarrier();
+    t1015 = (int)(t1014 + (int)64);
+    *(int*)((char*)(t1013) + 4) = (int)(t1014);
+    *(int*)((char*)(t1013)) = (int)(t1014);
+    *(int*)((char*)(t1013) + 8) = (int)(t1015);
+    *(unsigned char*)((char*)(t1014)) = (unsigned char)((int)0);
+    t1016 = (int)(*(int*)((char*)((int)(a4)) + 88));
+    t1017 = (int)(*(int*)((char*)((int)(a4)) + 84));
+    ((eastl::String8*)(t1013))->assignRange((const char*)t1017, (const char*)t1016);
+    t1022 = (int)(t1002);
+    return this;
+}
 
 // @ 0x009436b0
 Job& Job::operator=(const Job& s)
@@ -1720,56 +1854,51 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
 }
 
 // @ 0x00943bd0
-int HTTPClientImpl::ParseResponseStatus(RetailWorkerThreadInfo* wti)
+bool HTTPClientImpl::ParseResponseStatus(RetailWorkerThreadInfo* wti)
 {
-    RetailJob* job = wti->mpCurrentJob;
-    RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job->mpResponse.mpObject);
-    resp->mnStatusCode = 0;
-
-    int n = ReadResponseLine(wti, mpReadBuffer, static_cast<int>(mnReadBufferSize), 1);
-    if (n < 0xe) {
-        if (n >= 0)
-            job->mResult = 0xd;
-        return 0;
+    RetailHTTPResponse* const response = wti->mpCurrentJob->Response();
+    response->mnStatusCode = 0;
+    const int length = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 1);
+    if (length < 14) {
+        if (length >= 0)
+            wti->mpCurrentJob->mResult = 13;
+        return false;
     }
     if (strncmp(mpReadBuffer, "HTTP/", 5) != 0 || mpReadBuffer[6] != '.') {
-        job->mResult = 0xd;
-        return 0;
+        wti->mpCurrentJob->mResult = 13;
+        return false;
     }
-    int major = mpReadBuffer[5] - '0';
-    resp->mnMajorVersion = major;
-    int minor = mpReadBuffer[7] - '0';
-    resp->mnMinorVersion = minor;
-    if (major > 9 || minor > 9) {
-        job->mResult = 0xd;
-        return 0;
+    response->mnMajorVersion = mpReadBuffer[5] - '0';
+    response->mnMinorVersion = mpReadBuffer[7] - '0';
+    if (static_cast<unsigned>(response->mnMajorVersion) > 9 || static_cast<unsigned>(response->mnMinorVersion) > 9) {
+        wti->mpCurrentJob->mResult = 13;
+        return false;
     }
-    if (mpReadBuffer[8] != ' ' || mpReadBuffer[0xc] != ' ') {
-        job->mResult = 0xd;
-        return 0;
+    if (mpReadBuffer[8] != ' ' || mpReadBuffer[12] != ' ') {
+        wti->mpCurrentJob->mResult = 13;
+        return false;
     }
-    mpReadBuffer[0xc] = 0;
-    long code = atol(mpReadBuffer + 9);
-    resp->mnStatusCode = code;
-    if (code < 100 || code > 599) {
-        resp->mnStatusCode = 0;
-        job->mResult = 0xd;
-        return 0;
+    mpReadBuffer[12] = 0;
+    response->mnStatusCode = atol(mpReadBuffer + 9);
+    if (response->mnStatusCode < 100 || response->mnStatusCode > 599) {
+        response->mnStatusCode = 0;
+        wti->mpCurrentJob->mResult = 13;
+        return false;
     }
-    if (mnReadBufferSize > static_cast<unsigned>(n))
-        mpReadBuffer[n] = 0;
-    else
+    if (mnReadBufferSize <= static_cast<unsigned>(length))
         mpReadBuffer[mnReadBufferSize - 1] = 0;
-    reinterpret_cast<eastl::FixedString<0x40>&>(resp->msStatusMessage).assign(mpReadBuffer + 0xd);
-    if (mnReadBufferSize == static_cast<unsigned>(n)) {
-        int r;
+    else
+        mpReadBuffer[length] = 0;
+    reinterpret_cast<eastl::FixedString<0x40>&>(response->msStatusMessage).assign(mpReadBuffer + 13);
+    if (mnReadBufferSize == static_cast<unsigned>(length)) {
+        int n;
         do {
-            r = ReadResponseLine(wti, mpReadBuffer, static_cast<int>(mnReadBufferSize), 1);
-            if (r < 0)
-                return 0;
-        } while (mnReadBufferSize == static_cast<unsigned>(r));
+            n = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 1);
+            if (n < 0)
+                return false;
+        } while (mnReadBufferSize == static_cast<unsigned>(n));
     }
-    return 1;
+    return true;
 }
 
 static inline CellData** FindCell_00943d70(CellData** first, CellData** last, CellData* val)
@@ -1962,7 +2091,7 @@ public:
     HTTPClientCtor_s00943f60* ctor();
 };
 
-// @ 0x00943f60  EA::Internet::HTTPClient ctor (slice spelling HTTPClientCtor::ctor)
+// 0x00943f60  EA::Internet::HTTPClient ctor, unmatched copy (the proven one is in match/slices/s00943f60; slice spelling HTTPClientCtor::ctor)
 HTTPClientCtor_s00943f60* HTTPClientCtor_s00943f60::ctor()
 {
     char* self = reinterpret_cast<char*>(this);
@@ -2174,10 +2303,6 @@ struct CookieWorker_s00944e10 {
     void* mp24;
 };
 
-// @ 0x009442e0
-
-// @ 0x00944380
-
 // Declarations shared by 0x00944660 and 0x00944a10.  The EASTL string is a local stand-in
 // (the generated eastl::basic_string has a different template signature); the rest are the
 // retail stand-ins this object uses.
@@ -2256,7 +2381,10 @@ struct sso_string {
 typedef eastl::basic_string_s00944660<char> HeapString;
 typedef eastl::sso_string<0x200>          SsoString200;
 typedef eastl::sso_string<0x10>           SsoString10;
-typedef ::eastl::FixedString<0x40>        HeaderString;
+struct HeaderString : ::eastl::FixedString<0x40> {
+    HeaderString() : ::eastl::FixedString<0x40>(mBuffer) {}
+    ~HeaderString() { Destroy(); }
+};
 
 
 struct URLClass {
@@ -2271,7 +2399,7 @@ struct URLClass {
 struct HeaderPair {
     HeaderString first;                                // +0x00
     HeaderString second;                               // +0x54
-    HeaderPair() {}                                    // (storage only; not emitted)
+    HeaderPair() {}
     HeaderPair(const HeaderPair& o);                   // 0x00943650
     HeaderPair& operator=(const HeaderPair& o);        // 0x009436b0
 };                                                     // 0xa8
@@ -2292,6 +2420,101 @@ struct HeaderVec {
     void        insert(HeaderPair* pos, const HeaderPair& v);  // 0x009448c0
     void        push_back_empty();                     // 0x00944af0
 };
+
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct il2c_m1_009448c0 {
+    __forceinline void f() {
+        int t1063;
+        t1063 = (int)(*(int*)((char*)this));
+        if (t1063 != (int)0) {
+            if (t1063 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)t1063);
+            }
+        }
+    }
+};
+
+// @ 0x009448c0
+void HeaderVec::insert(HeaderPair* pos, const HeaderPair& v)
+{
+    int a4 = (int)pos;
+    int a8 = (int)&v;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1025;
+    int t1032;
+    int t1068;
+    int t1034;
+    int t1069;
+    int t1041;
+    int t1042;
+    int t1046;
+    int t1051;
+    int t1055;
+    int t1056;
+    int t1071;
+    int t1070;
+    int t1072;
+    t1003 = (int)this;
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)168);
+            }
+        }
+        if (t1004 != (int)0) {
+            t1009 = (int)(t1004 + (int)(-168));
+            ((Job*)(t1004))->Job::Job(*(const Job*)(t1009));
+        }
+        t1013 = (int)(*(int*)((char*)(t1003) + 4));
+        t1014 = (int)(t1013 + (int)(-168));
+        CopyBackwardHeaders((Job*)a4, (Job*)t1014, (Job*)t1013);
+        t1018 = (int)((int)(a4));
+        *(Job*)(t1018) = *(const Job*)(t1008);
+        *(int*)((char*)(t1003) + 4) += (int)168;
+        return;
+    }
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1032 = (int)(t1025 / (int)168);
+    if (t1032 != (int)0) {
+        t1068 = (int)(t1032 + t1032);
+    } else {
+        t1068 = (int)((int)1);
+    }
+    if (t1068 != (int)0) {
+        t1034 = (int)(t1068 * (int)168);
+        t1069 = (int)operator new[]((size_t)t1034, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
+    } else {
+        t1069 = (int)((int)0);
+    }
+    t1041 = (int)(*(int*)((char*)(t1003)));
+    t1042 = (int)UninitializedCopyHeaders((Job*)(t1041), (Job*)((int)(a4)), (Job*)t1069);
+    t1046 = (int)(t1042);
+    HeaderDestroyRangeDst((Job*)(t1041), (Job*)((int)(a4)), (Job*)t1069);
+    if (t1046 != (int)0) {
+        t1051 = (int)(t1046);
+        ((Job*)(t1051))->Job::Job(*(const Job*)((int)(a8)));
+    }
+    t1056 = (int)(t1046 + (int)168);
+    t1055 = (int)(*(int*)((char*)(t1003) + 4));
+    t1071 = (int)UninitializedCopyHeaders((Job*)((int)(a4)), (Job*)(t1055), (Job*)t1056);
+    HeaderDestroyRangeDst((Job*)((int)(a4)), (Job*)(t1055), (Job*)t1056);
+    ((il2c_m1_009448c0*)(t1003))->f();
+    t1070 = (int)(t1068 * (int)168);
+    t1072 = (int)(t1070 + t1069);
+    *(int*)((char*)(t1003)) = (int)(t1069);
+    *(int*)((char*)(t1003) + 4) = (int)(t1071);
+    *(int*)((char*)(t1003) + 8) = (int)(t1072);
+    return;
+}
 
 struct UTFHTTPRequest {
     void*       mpVtbl;                                // +0x000
@@ -2322,18 +2545,12 @@ struct UTFHTTPRequest {
     void reserve(u32 n);                        // 0x0047c600
     void Dtor();                                       // 0x00530670
 }; namespace EA { namespace Internet { using ::MapStr;
-// @ 0x00944850
-
-// @ 0x009448c0
-
 // @ 0x00944a10  UTFInternet::HTTPRequest::AddRequestParameterStr (thunk)
 bool UTFHTTPRequest::AddRequestParameterStr(const HeapString& name, const HeapString& value) {
     const char* v = value.mpBegin;
     const char* n = name.mpBegin;
     return AddRequestParameter(n, v);
 }
-
-// @ 0x00944a30
 
 struct HeaderMap {
     HeaderVec mHeaders;                                // +0x00
@@ -2345,21 +2562,108 @@ struct HeaderMap {
     bool AddHeaderEntryField(int field, const char** ppValue);      // 0x00944d50
     __declspec(noinline) bool AddHeaderEntryFieldV(int field, const char* pV2);  // 0x00944db0
 };
+// @ 0x00944850  eastl::vector<pair<string, string>>::erase
+HeaderPair* HeaderVec::erase(HeaderPair* pos) {
+    if (pos + 1 < mpEnd)
+        CopyHeaders(reinterpret_cast< ::Job*>(pos + 1), reinterpret_cast< ::Job*>(mpEnd), reinterpret_cast< ::Job*>(pos));
+    --mpEnd;
+    HeaderPair* last = mpEnd;
+    last->second.Destroy();
+    last->first.Destroy();
+    return pos;
+}
+
+// @ 0x00944a30  EA::Internet::HTTPHeaders::RemoveHeaderEntryWorker
+bool HeaderMap::RemoveHeaderEntryWorker(const char* pField, int nWhich) {
+    int count = 0;
+    if (pField != 0) {
+        if ((int)strlen(pField) != 0) {
+            HeaderPair* it = mHeaders.mpBegin;
+            if (it != mHeaders.mpEnd) {
+                do {
+                    const char* headerField = it->first.mpBegin;
+                    if (_stricmp(headerField, pField) == 0) {
+                        if (count == nWhich) {
+                            mHeaders.erase(it);
+                            return true;
+                        }
+                        ++count;
+                    }
+                    ++it;
+                } while (it != mHeaders.mpEnd);
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
+// @ 0x00944cb0  EA::Internet::HTTPHeaders::AddHeaderEntry
+bool HeaderMap::AddHeaderEntry(const char* pValue, const char** ppValue) {
+    if (pValue == 0 || *pValue == 0)
+        return false;
+    mHeaders.push_back_empty();
+    mHeaders.mpEnd[-1].first.assign(pValue);
+    mHeaders.mpEnd[-1].second.assign(*ppValue);
+    return true;
+}
+
+// @ 0x00944d00  EA::Internet::HTTPHeaders::AddHeaderEntryV (nullable value)
+bool HeaderMap::AddHeaderEntryV(const char* pValue, const char* pV2) {
+    if (pValue == 0 || *pValue == 0)
+        return false;
+    mHeaders.push_back_empty();
+    mHeaders.mpEnd[-1].first.assign(pValue);
+    if (pV2 != 0)
+        mHeaders.mpEnd[-1].second.assign(pV2);
+    return true;
+}
+
+// @ 0x00944380  EA::Internet::HTTPRequest::~HTTPRequest
+void UTFHTTPRequest::Destroy() {
+    if (mpD90 != 0)
+        static_cast<EA::IO::IStream*>(mpD90)->Release();
+    if (mpD8c != 0)
+        static_cast<EA::IO::IStream*>(mpD8c)->Release();
+    HeaderVec* v = &mVec2f4;
+    reinterpret_cast<HeaderVector::RangeFn>(HeaderDestroyRange)(reinterpret_cast<HeaderVector*>(v),
+        reinterpret_cast< ::Job*>(v->mpBegin), reinterpret_cast< ::Job*>(v->mpEnd));
+    if (v->mpBegin != 0 && v->mpBegin != v->mpSelf)
+        operator delete[](v->mpBegin);
+    mStr0e0.Destroy();
+    reinterpret_cast<SP::Pollen::cURLParts*>(&mURL)->~cURLParts();
+    mMethod.Destroy();
+    mpVtbl = gHTTPRequestVtbl;
+}
+
 // @ 0x00944ac0  EA::Internet::HTTPHeaders::RemoveHeaderEntry (ret 8)
 bool HeaderMap::RemoveHeaderEntry(int field, int nWhich) {
     const char* name = (const char*)HeaderFieldToFieldString(field);
     return RemoveHeaderEntryWorker(name, nWhich);
 }
 
-// @ 0x00944af0
+// @ 0x00944af0  eastl::vector<pair<string, string>>::push_back() (an empty header)
+void HeaderVec::push_back_empty() {
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) HeaderPair;
+    else
+        insert(mpEnd, HeaderPair());
+}
 
-// @ 0x00944bd0
-
-// @ 0x00944cb0
-
-// @ 0x00944d00
-
-// @ 0x00944d50
+// @ 0x00944d50  EA::Internet::HTTPHeaders::AddHeaderEntryField (by field id, ret 8)
+bool HeaderMap::AddHeaderEntryField(int field, const char** ppValue) {
+    const char* name = HeaderFieldToFieldString(field);
+    bool added;
+    if (name == 0 || *name == 0) {
+        added = false;
+    } else {
+        mHeaders.push_back_empty();
+        mHeaders.mpEnd[-1].first.assign(name);
+        mHeaders.mpEnd[-1].second.assign(*ppValue);
+        added = true;
+    }
+    return added;
+}
 
 // @ 0x00944db0  EA::Internet::HTTPHeaders::AddHeaderEntryFieldV (by id, nullable, ret 8)
 bool HeaderMap::AddHeaderEntryFieldV(int field, const char* pV2) {
@@ -2377,50 +2681,193 @@ bool HeaderMap::AddHeaderEntryFieldV(int field, const char* pV2) {
 __forceinline void HeaderVector::AddHeaderStr(int field, const char* v) {
     reinterpret_cast<EA::Internet::HeaderMap*>(this)->AddHeaderEntryFieldV(field, v);
 }
+
+// @ 0x009442e0  EA::Internet::HTTPRequest::HTTPRequest
+void* RetailHTTPRequest::ctor() {
+    EA::Internet::UTFHTTPRequest* self = reinterpret_cast<EA::Internet::UTFHTTPRequest*>(this);
+    self->mpVtbl = gHTTPRequestVtbl;
+    _InterlockedExchange(reinterpret_cast<volatile long*>(&self->mnRefCount), 0);
+    self->mpVtbl = g_143f258;
+    self->mMethod.mpSelf = self->mMethod.mBuffer;
+    _ReadWriteBarrier();
+    self->mMethod.mpEnd = self->mMethod.mBuffer;
+    self->mMethod.mpBegin = self->mMethod.mBuffer;
+    self->mMethod.mpCapacity = self->mMethod.mpBegin + 0x10;
+    char* b = self->mMethod.mpBegin;
+    _ReadWriteBarrier();
+    b[0] = 0;
+    self->m2c = 0;
+    reinterpret_cast<EA::Internet::RetailURL*>(&self->mURL)->RetailURL::RetailURL();
+    self->mStr0e0.mpSelf = self->mStr0e0.mBuffer;
+    self->mStr0e0.mpEnd = self->mStr0e0.mBuffer;
+    self->mStr0e0.mpBegin = self->mStr0e0.mBuffer;
+    self->mStr0e0.mpCapacity = self->mStr0e0.mpBegin + 0x200;
+    self->mStr0e0.mpBegin[0] = 0;
+    self->mVec2f4.init();
+    self->mpD8c = 0;
+    self->mpD90 = 0;
+    self->mpD94 = 0;
+    return this;
+}
+
+// @ 0x00944bd0  EA::Internet::HTTPResponse::Clear
+void RetailHTTPResponse::Clear() {
+    if (msSource.mpBegin != msSource.mpEnd) {
+        *msSource.mpBegin = 0;
+        msSource.mpEnd = msSource.mpBegin;
+    }
+    if (msOriginalSource.mpBegin != msOriginalSource.mpEnd) {
+        *msOriginalSource.mpBegin = 0;
+        msOriginalSource.mpEnd = msOriginalSource.mpBegin;
+    }
+    mnRedirectionCount = 0;
+    mnMajorVersion = -1;
+    mnMinorVersion = -1;
+    mnStatusCode = 0;
+    _ReadWriteBarrier();
+    if (msStatusMessage.mpBegin != msStatusMessage.mpEnd) {
+        *msStatusMessage.mpBegin = 0;
+        msStatusMessage.mpEnd = msStatusMessage.mpBegin;
+    }
+    HeaderVector* v = &mResponseHeaders;
+    Job* b = v->mpBegin;
+    Job* e = v->mpEnd;
+    Job* res = CopyHeaders(e, e, b);
+    reinterpret_cast<HeaderVector::RangeFn>(HeaderDestroyRange)(v, res, v->mpEnd);
+    v->mpEnd -= (e - b);
+    if (mpResponseBodyStream != 0) {
+        EA::IO::IStream* p = mpResponseBodyStream;
+        mpResponseBodyStream = 0;
+        p->Release();
+    }
+}
 namespace EA { namespace Internet {
-// @ 0x00944e10  EA::Internet::HTTPClient::AddCookie (slice spelling HTTPClientEx::AddCookie)
+struct il2c_vc0_s00944e10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual signed char s10(int, int);
+};
+struct il2c_vc1_s00944e10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual signed char s10(int, int);
+};
+struct il2c_vc2_s00944e10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual signed char s8(int);
+};
+
+
+// @ 0x00944e10
 bool HTTPClientEx::AddCookie(CookieJob_s00944e10* pJob, char bKeep)
 {
-    if (pJob == 0)
-        return false;
-    CookieWorker_s00944e10* w = reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c);
-    if (w == 0)
-        return false;
-    if (w->m10 > 2)
-        return false;
-    if (w->m04 != 5)
-        return false;
-    if (pJob->b28 == 0)
-        return false;
-
-    ++w->m10;
-    reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->m14 = 0;
-    reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->m04 = 1;
-
-    void* r1 = reinterpret_cast<RetailHTTPRequest*>(reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp1c)->mpRequestBodyStream;
-    if (r1 != 0 && !reinterpret_cast<bool(__thiscall*)(void*, int, int)>((*reinterpret_cast<void***>(r1))[0x28 / 4])(r1, 0, 0))
-        return false;
-    void* r2 = reinterpret_cast<RetailHTTPRequest*>(reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp1c)->mpResponseBodyStream;
-    if (r2 != 0) {
-        if (!reinterpret_cast<bool(__thiscall*)(void*, int, int)>((*reinterpret_cast<void***>(r2))[0x28 / 4])(r2, 0, 0))
-            return false;
-        void* r3 = reinterpret_cast<RetailHTTPRequest*>(reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp1c)->mpResponseBodyStream;
-        if (!reinterpret_cast<bool(__thiscall*)(void*, int)>((*reinterpret_cast<void***>(r3))[0x20 / 4])(r3, 0))
-            return false;
+    int t1005;
+    int a4 = (int)pJob;
+    char a8 = bKeep;
+    char* self = (char*)this;
+    int t90000;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    signed char t1013;
+    int t1016;
+    int t1017;
+    int t1018;
+    signed char t1021;
+    int t1024;
+    int t1025;
+    int t1026;
+    signed char t1029;
+    int t1032;
+    int t1033;
+    int t1038;
+    int t1044;
+    int t1053;
+    if ((int)(a4) != (int)0) {
+        t1005 = (int)(*(int*)((char*)((int)(a4)) + 44));
+        if (t1005 != (int)0) {
+            if ((unsigned int)*(int*)((char*)(t1005) + 16) <= (unsigned int)2) {
+                if ((int)*(int*)((char*)(t1005) + 4) == (int)5) {
+                    if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 40) != (unsigned char)0) {
+                        t90000 = (int)&*(int*)((char*)(t1005) + 16);
+                        *(int*)((char*)(t90000)) += (int)1;
+                        t1006 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        *(int*)((char*)(t1006) + 20) = (int)((int)0);
+                        t1007 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        *(int*)((char*)(t1007) + 4) = (int)((int)1);
+                        t1008 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        t1009 = (int)(*(int*)((char*)(t1008) + 28));
+                        t1010 = (int)(*(int*)((char*)(t1009) + 3468));
+                        if (t1010 != (int)0) {
+                            t1013 = (signed char)((il2c_vc0_s00944e10*)(t1010))->s10((int)((int)0), (int)((int)0));
+                            if ((unsigned char)(t1013) == (unsigned char)0) {
+                                return false;
+                            }
+                        }
+                        t1016 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        t1017 = (int)(*(int*)((char*)(t1016) + 28));
+                        t1018 = (int)(*(int*)((char*)(t1017) + 3472));
+                        if (t1018 != (int)0) {
+                            t1021 = (signed char)((il2c_vc1_s00944e10*)(t1018))->s10((int)((int)0), (int)((int)0));
+                            if ((unsigned char)(t1021) == (unsigned char)0) {
+                                return false;
+                            }
+                            t1024 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                            t1025 = (int)(*(int*)((char*)(t1024) + 28));
+                            t1026 = (int)(*(int*)((char*)(t1025) + 3472));
+                            t1029 = (signed char)((il2c_vc2_s00944e10*)(t1026))->s8((int)((int)0));
+                            if ((unsigned char)(t1029) == (unsigned char)0) {
+                                return false;
+                            }
+                        }
+                        t1032 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        t1033 = (int)(*(int*)((char*)(t1032) + 36));
+                        if (t1033 != (int)0) {
+                            ((RetailHTTPResponse*)(t1033))->Clear();
+                        }
+                        t1038 = (int)&*(int*)((char*)((int)(self)) + 96);
+                        ((EA::Thread::Mutex*)(t1038))->Lock(*(const unsigned int*)&kTimeoutForever);
+                        t1044 = (int)&*(int*)((char*)((int)(self)) + 148);
+                        ((CookieList_s00944570*)(t1044))->insertAtNext(*(const Cookie40*)(*(int*)((char*)((int)(a4)) + 44)));
+                        ((EA::Thread::Mutex*)(t1038))->Unlock();
+                        if ((unsigned char)(a8) != (unsigned char)0) {
+                            t1053 = (int)&*(int*)((char*)((int)(a4)) + 12);
+                            ((SP::Pollen::String8*)(t1053))->erase(0, 0xffffffff);
+                            *(unsigned short*)((char*)((int)(a4)) + 28) = (unsigned short)((unsigned short)0);
+                            ((HTTPClientImpl*)self)->Pump((StreamSocketProxy*)*(int*)((char*)((int)(a4)) + 32));
+                        }
+                        return true;
+                    }
+                }
+            }
+        }
     }
-    void* resp = reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp24;
-    if (resp != 0)
-        reinterpret_cast<RetailHTTPResponse*>(resp)->Clear();
-    reinterpret_cast<EA::Thread::Mutex*>(&mMutex)->Lock(*(const unsigned int*)&kTimeoutForever);
-    mCookieList.insertAtNext(*reinterpret_cast<Cookie40*>(pJob->mp2c));
-    mMutex.Unlock();
-
-    if (bKeep) {
-        pJob->mStr0c.Erase(0, 0xffffffff);
-        pJob->m1c = 0;
-        reinterpret_cast<HTTPClientImpl*>(this)->Pump(reinterpret_cast<StreamSocketProxy*>(pJob->m20));
-    }
-    return true;
+    return false;
 }
 
 } } // namespace EA::Internet
@@ -2455,9 +2902,9 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue)
         s.assign(url->mpBegin, url->mpBegin + hash);
     else
         s.assign(url->mpBegin, url->mpEnd);
-    s.push_back(url->find('?', 0) != (u32)-1 ? '&' : '?');
+    ((EA::Internet::String_00944250*)&s)->push_back(url->find('?', 0) != (u32)-1 ? '&' : '?');
     s.append(pName, pName + strlen(pName));
-    s.push_back('=');
+    ((EA::Internet::String_00944250*)&s)->push_back('=');
     if (pValue && *pValue) {
         MapStr encoded;
         encoded.mpBegin = ((char*)gEmptyString16);
@@ -2510,7 +2957,7 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
 
     if ((msProxyServerAddress.mpEnd - msProxyServerAddress.mpBegin) != 0) {
         const char* proxyId = HeaderFieldToFieldString(0xe);
-        hdr->SetHeaderId(proxyId, 0);
+        reinterpret_cast<EA::Internet::HeaderMap*>(hdr)->RemoveHeaderEntryWorker(proxyId, 0);
         s.append("http://", "http://" + 7);
         eastl::RawString8* part = req->mSource.GetPart(3);
         s.append(part->mpBegin, StrEnd(part->mpBegin));
@@ -2826,52 +3273,48 @@ bool HTTPClientImpl::WriteRequestBody(RetailWorkerThreadInfo* wti)
     job->mnUploadBodySize = 0;
 
     int chunk = 0;
-    BodyStreamProxy* __restrict stream = reinterpret_cast<BodyStreamProxy*>(req->mpRequestBodyStream);
     int nWritten = 0;
     unsigned __int64 offset = 0;
-    if (stream->GetRemaining() != 0) {
-        do {
-            if (wti->mbCancelCurrent || wti->mbShouldQuit)
+    while (reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->GetRemaining() != 0) {
+        if (wti->mbCancelCurrent || wti->mbShouldQuit)
+            return true;
+        if (CheckTimeout(job, &nWritten)) {
+            job->mResult = 6;
+            return false;
+        }
+
+        if (wti->mpSocket->GetOptions()->CanRead(0)) {
+            if (!ReadResponseHeaders(wti))
+                return false;
+            int status = job->Response()->mnStatusCode;
+            if (status <= 100)
                 return true;
-            if (CheckTimeout(job, &nWritten)) {
-                job->mResult = 6;
+            if (status >= 199)
+                return true;
+            job->Response()->Clear();
+        }
+
+        if (wti->mpSocket->GetOptions()->CanWrite(1000) || wti->mpSocket->GetState() != 2) {
+            if (chunk == 0) {
+                offset = 0;
+                chunk = reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->Read(mpWriteBuffer, static_cast<int>(mnWriteBufferSize));
+                if (chunk <= 0) {
+                    job->mResult = 0xc;
+                    return false;
+                }
+            }
+
+            nWritten = wti->mpSocket->Write(mpWriteBuffer + offset, chunk, 0);
+            if (nWritten < 0) {
+                job->mResult = 7;
                 return false;
             }
-
-            if (wti->mpSocket->GetOptions()->CanRead(0)) {
-                if (!ReadResponseHeaders(wti))
-                    return false;
-                int status = job->Response()->mnStatusCode;
-                if (status <= 100)
-                    return true;
-                if (status >= 199)
-                    return true;
-                job->Response()->Clear();
-            }
-
-            if (wti->mpSocket->GetOptions()->CanWrite(1000) || wti->mpSocket->GetState() != 2) {
-                if (chunk == 0) {
-                    offset = 0;
-                    chunk = reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->Read(mpWriteBuffer, static_cast<int>(mnWriteBufferSize));
-                    if (chunk <= 0) {
-                        job->mResult = 0xc;
-                        return false;
-                    }
-                }
-
-                int n = wti->mpSocket->Write(mpWriteBuffer + offset, chunk, 0);
-                nWritten = n;
-                if (n < 0) {
-                    job->mResult = 7;
-                    return false;
-                }
-                SendCallback(mpWriteBuffer + offset, n);
-                offset += static_cast<unsigned>(n);
-                chunk -= n;
-                job->mnUploadBodySize += static_cast<unsigned>(n);
-                mnBytesSent += static_cast<unsigned>(n);
-            }
-        } while (reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->GetRemaining() != 0);
+            SendCallback(mpWriteBuffer + offset, nWritten);
+            offset += static_cast<unsigned>(nWritten);
+            chunk -= nWritten;
+            job->mnUploadBodySize += static_cast<unsigned>(nWritten);
+            mnBytesSent += static_cast<unsigned>(nWritten);
+        }
     }
     return true;
 }

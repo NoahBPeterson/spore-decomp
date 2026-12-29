@@ -15,6 +15,7 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+#include "CSSTokenReader.h"
 extern wchar_t gEmptyString16[];
 namespace EA { namespace XHTML { namespace Style { unsigned int MakeColor(unsigned char, unsigned char, unsigned char, unsigned char); }}}
 void __fastcall Fn8e2ed0(void *);
@@ -104,6 +105,11 @@ inline void* operator new(unsigned int nSize, EA::Allocator::cStackAllocator* a)
     nSize = (nSize + 7) & ~7u;
     return a->AllocateBytes(nSize);
 }
+// The same operator where retail calls it instead of expanding it.
+namespace EA { namespace Allocator { class StackAllocator; } }
+void* AllocBlock(unsigned int nSize, EA::Allocator::StackAllocator* pAllocator);   // 0x008e2540
+struct SelectorMemory;                                                        // what AllocBlock returns, to construct in
+inline void* operator new(unsigned int, SelectorMemory* memory) { return memory; }
 
 namespace EA {
 namespace XHTML {
@@ -172,40 +178,6 @@ struct SymbolEntry {
     };                          // +0x04
 };
 
-static inline void SwapPtr(wchar_t*& a, wchar_t*& b)
-{
-    wchar_t* t = a;
-    a = b;
-    b = t;
-}
-
-struct cWideString : public eastl::basic_string<wchar_t, eastl::allocator> {
-    void trim();                                                              // 0x0057eda0
-
-    void swap(cWideString& x)
-    {
-        SwapPtr(mpBegin, x.mpBegin);
-        SwapPtr(mpEnd, x.mpEnd);
-        SwapPtr(mpCapacity, x.mpCapacity);
-    }
-
-    void swapWithTemp(cWideString& x)
-    {
-        wchar_t* t;
-        t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
-        t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
-    }
-
-    void Empty()
-    {
-        if (mpBegin != mpEnd) {
-            *mpBegin = 0;
-            mpEnd = mpBegin;
-        }
-    }
-};
-
 struct IErrorListener {
     virtual void Slot0();
     virtual void OnError(void* code, const wchar_t* sourceURI, int line,
@@ -220,7 +192,7 @@ const SymbolEntry* UpperBound(const SymbolEntry* begin, const SymbolEntry* end,
                               const wchar_t* const* key);                     // 0x008f3530
 const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end,
                               const wchar_t* const* key);                     // 0x008f3580
-__declspec(noinline) void EqualRange(const SymbolEntry** out, const SymbolEntry* first,
+__declspec(noinline) const SymbolEntry** EqualRange(const SymbolEntry** out, const SymbolEntry* first,
                                      const SymbolEntry* last, const wchar_t* const* key); // 0x008f3790
 uint32_t MakeColor(uint8_t p1, uint8_t p2, uint8_t p3, uint8_t p4);           // 0x008f2ce0
 void __fastcall ClearStylesheet(Stylesheet* pSheet);                          // 0x008f9ed0
@@ -275,16 +247,7 @@ class AttrExistsSelector : public Selector {
 
 class ClassSelector : public Selector {
  public:
-    __forceinline ClassSelector(const wchar_t* name) : mName(name)
-    {
-        const wchar_t* p = name;
-        if (p) {
-            while (*p++) {}
-            mLength = static_cast<int>(p - (name + 1));
-        } else {
-            mLength = -1;
-        }
-    }
+    __forceinline ClassSelector(const wchar_t* name) : mName(name), mLength(name ? (int)wcslen(name) : -1) {}
     virtual void Matches() {}
     const wchar_t* mName;       // +0x8
     int mLength;                // +0xc
@@ -334,13 +297,11 @@ class SelectorList {
     void Append(Selector* p);                                                 // 0x008f24f0
     void AppendInline(Selector* p)
     {
-        if (mpLast) {
+        if (mpLast)
             mpLast->mpNext = p;
-            mpLast = p;
-        } else {
+        else
             mpFirst = p;
-            mpLast = p;
-        }
+        mpLast = p;
     }
 };
 
@@ -371,6 +332,8 @@ class StyleState {
     void SetBorderSpacing(Length len);                                        // 0x008f2bc0
     void SetListStyleType(unsigned type);                                     // 0x008f2cb0
     void SetHeight(Length len);                                               // 0x008f2c10
+    void SetCounterIncrement(const wchar_t* pName, int nIncrement);           // 0x008fca70
+    void SetCounterReset(const wchar_t* pName, int nValue);                   // 0x008fca90 (no source in src/game; the name is inferred from its use)
     void SetBoxOffset(Length len, int index);                                 // 0x008f2c60
 
     StyleState* mpBase;                         // +0x000
@@ -569,40 +532,6 @@ __declspec(noinline) Property* CreatePropertyFunc_uint_EdgeIndex(cStackAllocator
                                             int vbase, int vdisp,
                                             unsigned int value, int edge);    // 0x008f3410
 
-struct CSSTokenReader {
-    wchar_t* mpScanPos;         // +0x00
-    wchar_t* mpScanEnd;         // +0x04
-    wchar_t* mpLineBegin;       // +0x08
-    int mCurrentLine;           // +0x0c
-    cWideString mMatchText;     // +0x10
-    int mResult;                // +0x20
-
-    bool    CopyWideLine(const wchar_t* src, wchar_t* dst, unsigned int maxLen); // 0x008f2d10
-    wchar_t NextChar();                                                       // 0x008f2fe0
-    bool    MatchChar(unsigned int c);                                        // 0x008f3000
-    template <class T> bool MatchChar(T c);                                   // 0x008f3000
-    bool    MatchAscii(const char* s);                                        // 0x008f3480
-    template <int> bool MatchAscii(const char* s);                            // 0x008f3480
-    bool    MatchWide(const wchar_t* s);                                      // 0x008f34d0
-    int     SkipToSemicolonOrBrace();                                         // 0x008f35d0
-    template <class Pred>
-    int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0
-    bool    SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
-    template <int> bool SkipUntilWide(const wchar_t* pred);                 // 0x008f3640
-    void    SkipLine();                                                       // 0x008f36c0
-    __declspec(noinline) bool SkipUntilAscii(const char* pred);               // 0x008f3710
-    char    SkipWhitespace();                                                 // 0x008f3830
-    __declspec(noinline) void* Init(wchar_t* s);                              // 0x008f38b0
-    char    MatchCharPush(int c);                                             // 0x008f39e0
-    char    MatchDigitPush(int);                                              // 0x008f3a10
-    void    MatchDigitsPush(int);                                             // 0x008f3a40
-    char    MatchDigitPushPred(const Once&);                                  // 0x008f3a10
-    void    MatchDigitsPushPred(const Once&);                                 // 0x008f3a40
-    __declspec(noinline) char MatchEscape();                                  // 0x008f3a80
-    char    MatchIdent();                                                     // 0x008f3c40
-    template <class T> char MatchString(T c);                                 // 0x008f3d20
-};
-
 class CSSParser {
  public:
     void*    InitRange(cStackAllocator* pAlloc, wchar_t* begin, wchar_t* end); // 0x008f3900
@@ -622,29 +551,29 @@ class CSSParser {
     __declspec(noinline) char     MatchIdent(const wchar_t* str);                                  // 0x008f43a0
     __declspec(noinline) bool     MatchURL();                                                      // 0x008f43f0
     bool     ParseFontFamily(PropertyList* pList);                            // 0x008f4600
-    bool     ParseFontVariant(PropertyList* pList);                           // 0x008f47e0
+    __forceinline bool ParseFontVariant(PropertyList* pList);                           // 0x008f47e0
     __declspec(noinline) bool     ParseBackgroundImage(PropertyList* pList);                       // 0x008f4890
-    bool     ParseBackgroundAttachment(PropertyList* pList);                  // 0x008f4930
-    bool     ParseListStyleImage(PropertyList* pList);                        // 0x008f49e0
-    bool     ParseListStylePosition(PropertyList* pList);                     // 0x008f4aa0
-    bool     ParseCounterReset(PropertyList* pList);                          // 0x008f4b80
-    bool     ParseCounterIncrement(PropertyList* pList);                      // 0x008f4da0
-    bool     ParseDirection(PropertyList* pList);                             // 0x008f4fc0
-    bool     ParseTextOverflow(PropertyList* pList);                          // 0x008f5080
+    __forceinline bool ParseBackgroundAttachment(PropertyList* pList);                  // 0x008f4930
+    __forceinline bool ParseListStyleImage(PropertyList* pList);                        // 0x008f49e0
+    __forceinline bool ParseListStylePosition(PropertyList* pList);                     // 0x008f4aa0
+    __forceinline bool ParseCounterReset(PropertyList* pList);                          // 0x008f4b80
+    __forceinline bool ParseCounterIncrement(PropertyList* pList);                      // 0x008f4da0
+    __forceinline bool ParseDirection(PropertyList* pList);                             // 0x008f4fc0
+    __forceinline bool ParseTextOverflow(PropertyList* pList);                          // 0x008f5080
     void     MatchSymbolUnits(const void* pTable, Units* pOut);               // 0x008f5140
-    bool     MatchSymbolPseudo(const void* pTable, int* pValue);              // 0x008f5200
+    __declspec(noalias) bool MatchSymbolPseudo(const void* pTable, int* pValue);   // 0x008f5200 (keeps no pointer to the value)
     __declspec(noinline) bool     MatchSymbolBackgroundRepeat(const SymbolEntry* pTable, float* pValue); // 0x008f53e0
     bool     MatchSymbolProp(const void* pDef, int* pOut);                    // 0x008f5500
     __declspec(noinline) bool     MatchLength(Length* p);                                          // 0x008f5560
     __declspec(noinline) bool     ParseSimpleSelector(SelectorList* pList);                        // 0x008f5960
-    void*    ParseSelectorList(Stylesheet* pSheet);                           // 0x008f61f0
+    __forceinline void* ParseSelectorList(Stylesheet* pSheet);                           // 0x008f61f0
     bool     ParseBoxHeight(PropertyList* pList);                             // 0x008f7f20
     bool     ParsePropertyValue(int propID, PropertyList* pList);             // 0x008f85e0
     static bool ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator* pAllocator,
                                   PropertyList* pList, Units units,
                                   IErrorListener* pErrorListener);            // 0x008f8cb0
     bool     ParseProperty(PropertyList* pList);                              // 0x008f8d50
-    bool     ParsePropertyCollection(void* pRule);                            // 0x008f8e00
+    __forceinline bool ParsePropertyCollection(void* pRule);                            // 0x008f8e00
     bool     Parse(Stylesheet* pSheet);                                       // 0x008f9220
 
     // Property value parser declarations (defined in other regions / units)
@@ -652,42 +581,42 @@ class CSSParser {
     bool ParseFontStretch(PropertyList* pList);                               // 0x008f63b0
     bool ParseFontWeight(PropertyList* pList);                                // 0x008f6420
     bool ParseFontSize(PropertyList* pList);                                  // 0x008f64f0
-    bool ParseFontEffect(PropertyList* pList);                                // 0x008f6620
+    __forceinline bool ParseFontEffect(PropertyList* pList);                                // 0x008f6620
     bool ParseFont(PropertyList* pList);                                      // 0x008f66a0
-    bool ParseColor(PropertyList* pList);                                     // 0x008f69a0
-    bool ParseBackgroundColor(PropertyList* pList);                           // 0x008f6a00
+    __forceinline bool ParseColor(PropertyList* pList);                                     // 0x008f69a0
+    __forceinline bool ParseBackgroundColor(PropertyList* pList);                           // 0x008f6a00
     bool ParseBackgroundRepeat(PropertyList* pList);                          // 0x008f6a60
-    bool ParseBackgroundPosition(PropertyList* pList);                        // 0x008f6ad0
-    bool ParseBackground(PropertyList* pList);                                // 0x008f6da0
-    bool ParseWordSpacing(PropertyList* pList);                               // 0x008f6eb0
-    bool ParseLetterSpacing(PropertyList* pList);                             // 0x008f6f50
-    bool ParseTextDecoration(PropertyList* pList);                            // 0x008f6ff0
-    bool ParseVerticalAlign(PropertyList* pList);                             // 0x008f7130
+    __forceinline bool ParseBackgroundPosition(PropertyList* pList);                        // 0x008f6ad0
+    __forceinline bool ParseBackground(PropertyList* pList);                                // 0x008f6da0
+    __forceinline bool ParseWordSpacing(PropertyList* pList);                               // 0x008f6eb0
+    __forceinline bool ParseLetterSpacing(PropertyList* pList);                             // 0x008f6f50
+    __forceinline bool ParseTextDecoration(PropertyList* pList);                            // 0x008f6ff0
+    __forceinline bool ParseVerticalAlign(PropertyList* pList);                             // 0x008f7130
     bool ParseTextTransform(PropertyList* pList);                             // 0x008f7200
     bool ParseTextAlign(PropertyList* pList);                                 // 0x008f7270
-    bool ParseTextIndent(PropertyList* pList);                                // 0x008f72e0
-    bool ParseLineHeight(PropertyList* pList);                                // 0x008f7380
-    bool ParseMarginEdge(PropertyList* pList, int iEdge);                     // 0x008f7430
+    __forceinline bool ParseTextIndent(PropertyList* pList);                                // 0x008f72e0
+    __forceinline bool ParseLineHeight(PropertyList* pList);                                // 0x008f7380
+    __forceinline bool ParseMarginEdge(PropertyList* pList, int iEdge);                     // 0x008f7430
     bool ParseMargin(PropertyList* pList);                                    // 0x008f7500
-    bool ParsePaddingEdge(PropertyList* pList, int iEdge);                    // 0x008f7610
+    __forceinline bool ParsePaddingEdge(PropertyList* pList, int iEdge);                    // 0x008f7610
     bool ParsePadding(PropertyList* pList);                                   // 0x008f7690
-    bool ParseBorderWidthEdge(PropertyList* pList, int iEdge);                // 0x008f7740
+    __forceinline bool ParseBorderWidthEdge(PropertyList* pList, int iEdge);                // 0x008f7740
     bool ParseBorderWidth(PropertyList* pList);                               // 0x008f7820
-    bool ParseBorderColorEdge(PropertyList* pList, int iEdge);                // 0x008f7a00
+    __forceinline bool ParseBorderColorEdge(PropertyList* pList, int iEdge);                // 0x008f7a00
     bool ParseBorderColor(PropertyList* pList);                               // 0x008f7a70
-    bool ParseBorderStyleEdge(PropertyList* pList, int iEdge);                // 0x008f7b00
+    __forceinline bool ParseBorderStyleEdge(PropertyList* pList, int iEdge);                // 0x008f7b00
     bool ParseBorderStyleAll(PropertyList* pList);                            // 0x008f7b70
-    bool ParseBorderEdge(PropertyList* pList, int iEdge);                     // 0x008f7c30
-    bool ParseBorderStyle(PropertyList* pList);                               // 0x008f7e50
+    __forceinline bool ParseBorderEdge(PropertyList* pList, int iEdge);                     // 0x008f7c30
+    __forceinline bool ParseBorderStyle(PropertyList* pList);                               // 0x008f7e50
     bool ParseBoxWidth(PropertyList* pList);                                  // 0x008f7ff0
     bool ParseFloat(PropertyList* pList);                                     // 0x008f8060
     bool ParseClear(PropertyList* pList);                                     // 0x008f80d0
     bool ParseDisplay(PropertyList* pList);                                   // 0x008f8140
-    bool ParseListStyle(PropertyList* pList);                                 // 0x008f81b0
-    bool ParsePosition(PropertyList* pList);                                  // 0x008f82d0
-    bool ParseBoxEdge(PropertyList* pList, int iEdge);                        // 0x008f8340
-    bool ParseBorderSpacing(PropertyList* pList);                             // 0x008f8400
-    bool ParseFontSmooth(PropertyList* pList);                                // 0x008f8510
+    __forceinline bool ParseListStyle(PropertyList* pList);                                 // 0x008f81b0
+    __forceinline bool ParsePosition(PropertyList* pList);                                  // 0x008f82d0
+    __forceinline bool ParseBoxEdge(PropertyList* pList, int iEdge);                        // 0x008f8340
+    __forceinline bool ParseBorderSpacing(PropertyList* pList);                             // 0x008f8400
+    __forceinline bool ParseFontSmooth(PropertyList* pList);                                // 0x008f8510
 
     void Consume()
     {
@@ -1380,66 +1309,27 @@ const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end, 
     return begin;
 }
 
-// @ 0x008f35d0
-int CSSTokenReader::SkipToSemicolonOrBrace()
+inline bool IsSemicolonOrBrace(int ch) { return ch == L';' || ch == L'}'; }
+
+// Moves to the next ';' or '}'; false when the text ends first.
+template <class Pred>
+__declspec(noinline) bool CSSTokenReader::SkipToSemicolonOrBrace(const Pred&)
 {
-    wchar_t* p = mpScanPos;
-    for (;;) {
-        wchar_t c = *p;
-        if (c == L';') return 1;
-        if (c == L'}') return 1;
-        wchar_t* e = mpScanEnd;
-        if (e <= p) return 0;
-        if (c == L'\r') {
-            p = p + 1;
-            mpScanPos = p;
-            if (p < e && *p == L'\n') {
-                p = p + 1;
-                mpScanPos = p;
-            }
-            p = mpScanPos;
-            mCurrentLine = mCurrentLine + 1;
-            mpLineBegin = p;
-        } else if (c == L'\n') {
-            wchar_t* q = p + 1;
-            mCurrentLine = mCurrentLine + 1;
-            p = q;
-            mpLineBegin = p;
-            mpScanPos = p;
-        } else {
-            p = p + 1;
-            mpScanPos = p;
-        }
-    }
+    do {
+        if (IsSemicolonOrBrace(*mpScanPos))
+            return true;
+    } while (Advance());
+    return false;
 }
 
-// @ 0x008f3640
-bool CSSTokenReader::SkipUntilWide(const wchar_t* pred)
+// @ 0x008f35d0 ??$SkipToSemicolonOrBrace@D@CSSTokenReader@Style@XHTML@EA@@QAE_NABD@Z
+template bool CSSTokenReader::SkipToSemicolonOrBrace<char>(const char&);
+
+static inline bool HasNextCharacter(const wchar_t* p, const wchar_t* end)
 {
-    bool done = false;
-    do {
-        if (MatchWide(pred))
-            return true;
-        if (mpScanPos < mpScanEnd && *mpScanPos == L'\r') {
-            ++mpScanPos;
-            if (mpScanPos < mpScanEnd && *mpScanPos == L'\n')
-                ++mpScanPos;
-            ++mCurrentLine;
-            mpLineBegin = mpScanPos;
-        } else if (mpScanPos < mpScanEnd && *mpScanPos == L'\n') {
-            wchar_t* p = mpScanPos;
-            p = p + 1;
-            ++mCurrentLine;
-            mpScanPos = p;
-            _ReadWriteBarrier();
-            mpLineBegin = p;
-        } else if (mpScanPos < mpScanEnd) {
-            ++mpScanPos;
-        } else {
-            return false;
-        }
-    } while (!done);
-    return false;
+    if (p >= end)
+        return false;
+    return true;
 }
 
 // @ 0x008f36c0
@@ -1447,20 +1337,16 @@ void CSSTokenReader::SkipLine()
 {
     wchar_t* end = mpScanEnd;
     for (;;) {
-        _ReadWriteBarrier();
         wchar_t* p = mpScanPos;
-        if (p >= end)
+        if (!HasNextCharacter(p, end))
             return;
         if (*p == L'\r') {
-            _ReadWriteBarrier();
             ++mpScanPos;
-            _ReadWriteBarrier();
             if (mpScanPos < end && *mpScanPos == L'\n')
                 ++mpScanPos;
             break;
         }
         if (*p == L'\n') {
-            _ReadWriteBarrier();
             ++mpScanPos;
             break;
         }
@@ -1470,40 +1356,33 @@ void CSSTokenReader::SkipLine()
     mpLineBegin = mpScanPos;
 }
 
-// @ 0x008f3710
-bool CSSTokenReader::SkipUntilAscii(const char* pred)
-{
-    bool done = false;
-    do {
-        if (MatchAscii(pred))
-            return true;
-        if (mpScanPos < mpScanEnd && *mpScanPos == L'\r') {
-            ++mpScanPos;
-            if (mpScanPos < mpScanEnd && *mpScanPos == L'\n')
-                ++mpScanPos;
-            ++mCurrentLine;
-            mpLineBegin = mpScanPos;
-        } else if (mpScanPos < mpScanEnd && *mpScanPos == L'\n') {
-            wchar_t* p = mpScanPos;
-            p = p + 1;
-            ++mCurrentLine;
-            mpScanPos = p;
-            _ReadWriteBarrier();
-            mpLineBegin = p;
-        } else if (mpScanPos < mpScanEnd) {
-            ++mpScanPos;
-        } else {
-            return false;
-        }
-    } while (!done);
-    return false;
-}
-
 // @ 0x008f3790
-void EqualRange(const SymbolEntry** out, const SymbolEntry* first, const SymbolEntry* last, const wchar_t* const* key)
+// A binary search for any match, then the two bounds on either side of it.
+const SymbolEntry** EqualRange(const SymbolEntry** out, const SymbolEntry* first, const SymbolEntry* last, const wchar_t* const* key)
 {
-    out[0] = LowerBound(first, last, key);
-    out[1] = UpperBound(first, last, key);
+    int n = last - first;
+    if (n > 0) {
+        do {
+            int mid = n >> 1;
+            const SymbolEntry* elem = first + mid;
+            if (WStrLess_ElemKey(elem, *key)) {
+                first = elem + 1;
+                n = n + (-1 - mid);
+            } else if (WStrLess_KeyElem(*key, elem)) {
+                n = mid;
+                last = elem;
+            } else {
+                const SymbolEntry* upper = UpperBound(elem + 1, last, key);
+                const SymbolEntry* lower = LowerBound(first, elem, key);
+                out[1] = upper;
+                out[0] = lower;
+                return out;
+            }
+        } while (n > 0);
+    }
+    out[0] = first;
+    out[1] = first;
+    return out;
 }
 
 // @ 0x008f3830
@@ -2152,13 +2031,14 @@ bool CSSParser::MatchLength(Length* p)
     return false;
 }
 
+static __forceinline size_t SizeOf(const cWideString& s) { return (size_t)(s.mpEnd - s.mpBegin); }
 // @ 0x008f5960
+// simple_selector: an element name or '*', then any number of #id, .class, :pseudo and [attribute] parts.
 bool CSSParser::ParseSimpleSelector(SelectorList* pList)
 {
     bool bStar = false;
     if (mToken == TokenIdent) {
-        mTokenValue.swap(mReader.mMatchText);
-        Advance();
+        Consume();
         pList->AppendInline(new (mAllocator) TypeSelector(TokenValue()));
     } else if (mToken == TokenStar) {
         Consume();
@@ -2167,19 +2047,13 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
 
     for (;;) {
         if (mToken == TokenPound) {
-            NameScanStatics();
+            static Once nonAscii;
+            static IdentStart_008f3c40 start;
+            static IdentBody_008f3c40 body;
             mReader.mMatchText.Empty();
-            do {
-                while (mReader.mpScanPos < mReader.mpScanEnd) {
-                    unsigned int c = static_cast<unsigned short>(*mReader.mpScanPos);
-                    if (!(c - 0x61 < 0x1a || c - 0x41 < 0x1a || c == 0x5f || c - 0x30 < 10 || c - 0xa1 < 0x5f ||
-                          c == 0x2d))
-                        break;
-                    ((wstring*)&mReader.mMatchText)->push_back(static_cast<wchar_t>(c));
-                    mReader.mpScanPos += 1;
-                }
-            } while (mReader.MatchEscape());
-            if ((mReader.mMatchText.mpEnd - mReader.mMatchText.mpBegin) != 0) {
+            while (MatchPush_008f3c40(&mReader, body) || mReader.MatchEscape())
+                ;
+            if (SizeOf(mReader.mMatchText) > 0) {
                 mTokenValue.swap(mReader.mMatchText);
                 pList->AppendInline(new (mAllocator) IdSelector(TokenValue()));
                 Advance();
@@ -2206,32 +2080,29 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
             Consume();
             SkipSpace();
             if (MatchToken(TokenIdent)) {
-                wchar_t* name = TokenValue();
+                const wchar_t* const name = TokenValue();
                 SkipSpace();
-                Selector* node = 0;
                 if (MatchToken(TokenEquals)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
-                        ErrorCode(0x23b0008);
+                    if (MatchToken(TokenIdent) || MatchToken(TokenString))
+                        pList->Append(new ((SelectorMemory*)AllocBlock(sizeof(AttrEqualsSelector), (EA::Allocator::StackAllocator*)mAllocator)) AttrEqualsSelector(name, TokenValue()));
                     else
-                        node = new (mAllocator) AttrEqualsSelector(name, TokenValue());
+                        ErrorCode(0x23b0008);
                 } else if (MatchToken(TokenIncludes)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
-                        ErrorCode(0x23b0008);
+                    if (MatchToken(TokenIdent) || MatchToken(TokenString))
+                        pList->Append(new ((SelectorMemory*)AllocBlock(sizeof(AttrIncludesSelector), (EA::Allocator::StackAllocator*)mAllocator)) AttrIncludesSelector(name, TokenValue()));
                     else
-                        node = new (mAllocator) AttrIncludesSelector(name, TokenValue());
+                        ErrorCode(0x23b0008);
                 } else if (MatchToken(TokenDashMatch)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
-                        ErrorCode(0x23b0008);
+                    if (MatchToken(TokenIdent) || MatchToken(TokenString))
+                        pList->Append(new ((SelectorMemory*)AllocBlock(sizeof(AttrDashSelector), (EA::Allocator::StackAllocator*)mAllocator)) AttrDashSelector(name, TokenValue()));
                     else
-                        node = new (mAllocator) AttrDashSelector(name, TokenValue());
+                        ErrorCode(0x23b0008);
                 } else {
-                    node = new (mAllocator) AttrExistsSelector(name);
+                    pList->Append(new ((SelectorMemory*)AllocBlock(sizeof(AttrExistsSelector), (EA::Allocator::StackAllocator*)mAllocator)) AttrExistsSelector(name));
                 }
-                if (node)
-                    pList->Append(node);
             }
             SkipSpace();
             if (!MatchToken(TokenCloseBracket))
@@ -2240,7 +2111,7 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
             break;
         }
     }
-    if (!bStar && pList->mpFirst == 0)
+    if (!bStar && !pList->mpFirst)
         return false;
     return true;
 }
@@ -2586,18 +2457,21 @@ namespace s008f55f0 {
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 
-extern const char gPseudoClassTable[];  // 0x0154d328
+struct ColorName5 {
+    const wchar_t* mpName;
+    unsigned mColor;                    // ARGB
+};
+extern const ColorName5 gColorNames[144];  // 0x0154d328, aliceblue to yellowgreen
 extern const char gFontWeightTable[];
 extern const char gFontSizeTable[];
 extern const float kf255;               // 0x013f2100
-extern const float kPercentScale;       // 0x0142ef14
 
 struct String5 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     void* mpAllocName;
-    void push_back(wchar_t c);  // 0x004f6510
+    __forceinline void push_back(wchar_t c) { SameLayout<wstring>(this)->push_back(c); }  // 0x004f6510
     void Empty() {
         if (mpBegin != mpEnd) {
             *mpBegin = 0;
@@ -2619,6 +2493,18 @@ struct Reader5 {
     String5 mMatchText;
     int mResult;
     bool MatchEscape();
+    __forceinline bool MatchHexDigit()
+    {
+        if (mScanPos < mScanEnd) {
+            const wchar_t ch = *mScanPos;
+            if ((unsigned)(ch - L'0') <= 9 || (unsigned)(ch - L'a') <= 5 || (unsigned)(ch - L'A') <= 5) {
+                mMatchText.push_back(ch);
+                mScanPos++;
+                return true;
+            }
+        }
+        return false;
+    }
 };
 
 struct Selector5 {
@@ -2645,13 +2531,17 @@ struct SelectorList5 {
     Selector5* mpFirst;
     Selector5* mpLast;
     void AppendInline(Selector5* p) {
-        if (mpLast) { mpLast->mpNext = p; mpLast = p; }
-        else { mpFirst = p; mpLast = p; }
+        if (mpLast)
+            mpLast->mpNext = p;
+        else
+            mpFirst = p;
+        mpLast = p;
     }
     void swap(SelectorList5& o) {
-        Selector5* t = mpFirst; mpFirst = o.mpFirst; o.mpFirst = t;
-        t = mpLast; mpLast = o.mpLast; o.mpLast = t;
+        SwapSelector(mpFirst, o.mpFirst);
+        SwapSelector(mpLast, o.mpLast);
     }
+    static __forceinline void SwapSelector(Selector5*& a, Selector5*& b) { Selector5* t = a; a = b; b = t; }
 };
 
 struct Property5 { virtual void Apply(void*) {} Property5* mpNext; };
@@ -2669,7 +2559,11 @@ struct RuleNode5 {
 };
 } namespace EA { namespace XHTML { namespace Style { struct Stylesheet5 { void AppendNode(void* pNode); }; }}} namespace s008f55f0 { using ::EA::XHTML::Style::Stylesheet5;
 
-Property5* CreatePropertyFunc_f5(StackAllocator5* a0, Setter5 a1, float a2);
+__forceinline Property5* CreatePropertyFunc_f5(StackAllocator5* a0, Setter5 a1, float a2)
+{
+    typedef Property5* ByValue(StackAllocator5*, Setter5, float);
+    return SameLayout<ByValue>(&EA::XHTML::Style::CreatePropertyFunc_float)(a0, a1, a2);
+}
 template <class T> __forceinline Property5* CreatePropertyFunc_f5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), float v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), float);
@@ -2680,7 +2574,11 @@ template <class T, class U> __forceinline Property5* CreatePropertyFunc_f5(Stack
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), float);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_float)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-Property5* CreatePropertyFunc_u5(StackAllocator5* a0, Setter5 a1, unsigned a2);
+__forceinline Property5* CreatePropertyFunc_u5(StackAllocator5* a0, Setter5 a1, unsigned a2)
+{
+    typedef Property5* ByValue(StackAllocator5*, Setter5, unsigned);
+    return SameLayout<ByValue>(&EA::XHTML::Style::CreatePropertyFunc_uint)(a0, a1, a2);
+}
 template <class T> __forceinline Property5* CreatePropertyFunc_u5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), unsigned v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), unsigned);
@@ -2691,7 +2589,11 @@ template <class T, class U> __forceinline Property5* CreatePropertyFunc_u5(Stack
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), unsigned);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_uint)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-Property5* CreatePropertyFunc_L5(StackAllocator5* a0, Setter5 a1, Length5 a2);
+__forceinline Property5* CreatePropertyFunc_L5(StackAllocator5* a0, Setter5 a1, Length5 a2)
+{
+    typedef Property5* ByValue(StackAllocator5*, Setter5, Length5);
+    return SameLayout<ByValue>(&EA::XHTML::Style::CreatePropertyFunc_Length)(a0, a1, a2);
+}
 template <class T> __forceinline Property5* CreatePropertyFunc_L5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), Length5 v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), Length5);
@@ -2702,7 +2604,11 @@ template <class T, class U> __forceinline Property5* CreatePropertyFunc_L5(Stack
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), Length5);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_Length)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-Property5* CreatePropertyFunc_v5(StackAllocator5* a0, Setter5 a1);
+__forceinline Property5* CreatePropertyFunc_v5(StackAllocator5* a0, Setter5 a1)
+{
+    typedef Property5* ByValue(StackAllocator5*, Setter5);
+    return SameLayout<ByValue>(&EA::XHTML::Style::CreatePropertyFunc_0)(a0, a1);
+}
 template <class T> __forceinline Property5* CreatePropertyFunc_v5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T))
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T));
@@ -2731,20 +2637,36 @@ public:
     __declspec(noinline) bool ParseFontWeight(PropertyList5* pList);
     __declspec(noinline) bool ParseFontSize(PropertyList5* pList);
 
-    void Advance();
-    wchar_t* TokenValue();
-    bool SkipSpace();
-    bool MatchToken(int token);
-    bool MatchKeyword(const wchar_t* pKeyword);
-    void Error(unsigned int code);
-    void SkipRestOfRule();
+    __forceinline void Advance() { SameLayout<EA::XHTML::Style::CSSParser>(this)->Advance(); }
+    __forceinline wchar_t* TokenValue() { return SameLayout<EA::XHTML::Style::CSSParser>(this)->TokenValue(); }
+    __forceinline char SkipSpace() { return SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipSpace(); }
+    __forceinline char MatchToken(int token) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchToken(token); }
+    __forceinline char MatchKeyword(const wchar_t* pKeyword) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchIdent(pKeyword); }
+    __forceinline void Error(unsigned int code) { SameLayout<EA::XHTML::Style::CSSParser>(this)->Error(AsPointer(code)); }
+    __forceinline void SkipRestOfRule() { SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipBlock(); }
     bool MatchSymbol(const void* pTable, int* pValue);           // 0x008f5200
-    bool MatchSymbolPseudo(const void* pTable, unsigned* pValue); // 0x008f51a0
+    char MatchSymbolColor(const ColorName5* pTable, unsigned* pValue); // 0x008f51a0, finds the token in a table of 144 names
     bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
     bool MatchSymbolFontSize(const void* pTable, float* pValue);
-    bool MatchLength(Length5* pLength);
-    bool ParseSimpleSelector(SelectorList5* pList);
+    __forceinline bool MatchLength(Length5* pLength) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchLength(SameLayout<EA::XHTML::Style::Length>(pLength)); }
+    __forceinline bool ParseSimpleSelector(SelectorList5* pList) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseSimpleSelector(SameLayout<EA::XHTML::Style::SelectorList>(pList)); }
+    __forceinline const wchar_t* MatchText() const { return mReader.mMatchText.mpBegin; }
     void Consume() { mTokenValue.swap(mReader.mMatchText); Advance(); }
+    __forceinline bool TakeToken(int token)
+    {
+        if (mToken == token) {
+            Consume();
+            return true;
+        }
+        return false;
+    }
+    __forceinline void SkipWhitespaceTokens()
+    {
+        while (mToken == 2) {  // TokenWS
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
 
     wchar_t* mpSourceURI;
     Reader5 mReader;
@@ -2773,33 +2695,22 @@ bool Parser55::MatchColor(unsigned* pColor)
     if (mToken == 6) {
         ColorStatics5();
         mReader.mMatchText.Empty();
-        int nDigits = 0;
-        do {
-            if (mReader.mScanPos >= mReader.mScanEnd)
-                break;
-            wchar_t ch = *mReader.mScanPos;
-            if (ch - L'0' <= 9 || ch - L'a' <= 5 || ch - L'A' <= 5) {
-                mReader.mMatchText.push_back(ch);
-                mReader.mScanPos += 1;
-                nDigits++;
-            } else {
-                break;
-            }
-        } while (nDigits < 6);
-        unsigned long value = wcstoul(mReader.mMatchText.mpBegin, 0, 16);
-        int nChars = (int)(mReader.mMatchText.mpEnd - mReader.mMatchText.mpBegin);
-        switch (nChars) {
+        for (int nDigits = 0; nDigits < 6 && mReader.MatchHexDigit(); nDigits++) {
+        }
+
+        const unsigned value = wcstoul(mReader.mMatchText.mpBegin, 0, 16);
+        switch (mReader.mMatchText.mpEnd - mReader.mMatchText.mpBegin) {
+        case 6:
+            *pColor = value | 0xff000000;
+            break;
+        case 8:
+            break;
         case 3:
             *pColor = ((((((value & 0xf00) << 4) + (value & 0xf0)) << 4) + (value & 0xf)) * 0x11) | 0xff000000;
             break;
         case 4:
             *pColor = (((((((value & 0xf000) << 4) + (value & 0xf00)) << 4) + (value & 0xf0)) << 4) +
                        (value & 0xf)) * 0x11;
-            break;
-        case 6:
-            *pColor = (unsigned)(value | 0xff000000);
-            break;
-        case 8:
             break;
         default:
             Error(0x23b0003);
@@ -2810,107 +2721,79 @@ bool Parser55::MatchColor(unsigned* pColor)
         return true;
     }
 
-    if (!MatchKeyword(L"rgb"))
-        return MatchSymbolPseudo(gPseudoClassTable, pColor);
+    if (MatchKeyword(L"rgb")) {
+        if (MatchToken(0xb)) {
+            float channels[3];
+            int i = 0;
+            do {
+                SkipWhitespaceTokens();
+                if (mToken == 4) {
+                    float channel = (float)wcstod(MatchText(), 0);
+                    Advance();
+                    if (TakeToken(0x18))
+                        channel *= 2.55f;
+                    channels[i++] = channel;
+                    SkipSpace();
+                    if (!TakeToken(0x13))
+                        break;
+                }
+            } while (i < 3);
 
-    if (!MatchToken(0xb)) {
-        Error(0x23b0003);
-        return false;
-    }
-
-    float channels[3];
-    int i = 0;
-    do {
-        while (mToken == 2) {
-            mTokenValue.Empty();
-            Advance();
-        }
-        if (mToken == 4) {
-            float v = (float)wcstod(mReader.mMatchText.mpBegin, 0);
-            Advance();
-            if (mToken == 0x18) {
-                mTokenValue.swap(mReader.mMatchText);
-                Advance();
-                v *= kPercentScale;
-            }
-            channels[i] = v;
-            i++;
             SkipSpace();
-            if (mToken != 0x13)
-                break;
-            mTokenValue.swap(mReader.mMatchText);
-            Advance();
+            if (i == 3 && MatchToken(0xc)) {
+                const uint8_t red = (uint8_t)ClampChannel5(channels[0]);
+                const uint8_t green = (uint8_t)ClampChannel5(channels[1]);
+                const uint8_t blue = (uint8_t)ClampChannel5(channels[2]);
+                *pColor = EA::XHTML::Style::MakeColor(0xff, red, green, blue);
+                return true;
+            }
         }
-    } while (i < 3);
-
-    SkipSpace();
-    if (i != 3 || !MatchToken(0xc)) {
         Error(0x23b0003);
         return false;
     }
-
-    *pColor = EA::XHTML::Style::MakeColor(0xff, (unsigned char)ClampChannel5(channels[0]),
-                         (unsigned char)ClampChannel5(channels[1]),
-                         (unsigned char)ClampChannel5(channels[2]));
-    return true;
+    return MatchSymbolColor(gColorNames, pColor);
 }
 
 // @ 0x008f5f70
 bool Parser55::ParseSelector(SelectorList5* pList)
 {
     SkipSpace();
-    if (!ParseSimpleSelector(pList))
-        return false;
-
-    bool syntaxError = false;
-    for (;;) {
-        bool bSpace = false;
-        if (mToken == 2) {
-            do {
-                mTokenValue.Empty();
-                Advance();
-            } while (mToken == 2);
-            bSpace = true;
-        }
-
-        if (mToken == 0x15) {
-            Consume();
-            while (mToken == 2) {
-                mTokenValue.Empty();
-                Advance();
+    if (ParseSimpleSelector(pList)) {
+        for (;;) {
+            bool bSpace = false;
+            if (mToken == 2) {
+                bSpace = true;
+                SkipWhitespaceTokens();
             }
-            SelectorList5 child;
-            if (!ParseSimpleSelector(&child)) { syntaxError = true; break; }
-            child.swap(*pList);
-            pList->AppendInline(new (mAllocator) ChildSelector5(child.mpFirst));
-            continue;
-        }
 
-        if (mToken == 0x14) {
-            Consume();
-            while (mToken == 2) {
-                mTokenValue.Empty();
-                Advance();
+            if (TakeToken(0x15)) {  // '>'
+                SkipWhitespaceTokens();
+                SelectorList5 child;
+                if (!ParseSimpleSelector(&child)) {
+                    Error(0x23b000a);
+                    return false;
+                }
+                pList->swap(child);
+                pList->AppendInline(new (mAllocator) ChildSelector5(child.mpFirst));
+            } else if (TakeToken(0x14)) {  // '+': parsed, then dropped
+                SkipWhitespaceTokens();
+                SelectorList5 sibling;
+                if (!ParseSimpleSelector(&sibling)) {
+                    Error(0x23b000a);
+                    return false;
+                }
+            } else {
+                if (!bSpace)
+                    return true;
+                SelectorList5 descendant;
+                if (!ParseSimpleSelector(&descendant))
+                    return true;
+                pList->swap(descendant);
+                pList->AppendInline(new (mAllocator) DescendantSelector5(descendant.mpFirst));
             }
-            SelectorList5 sibling;
-            if (!ParseSimpleSelector(&sibling)) { syntaxError = true; break; }
-            continue;
         }
-
-        if (!bSpace)
-            break;
-
-        SelectorList5 descendant;
-        if (!ParseSimpleSelector(&descendant))
-            break;
-        descendant.swap(*pList);
-        pList->AppendInline(new (mAllocator) DescendantSelector5(descendant.mpFirst));
     }
-    if (syntaxError) {
-        Error(0x23b000a);
-        return false;
-    }
-    return true;
+    return false;
 }
 
 // @ 0x008f61f0
@@ -2941,7 +2824,7 @@ void* Parser55::ParseSelectorList(Stylesheet5* pSheet)
     }
 }
 
-// @ 0x008f6420
+// @ 0x008f6420  (source in match/slices/s008f55f0/s008f55f0.cpp)
 bool Parser55::ParseFontWeight(PropertyList5* pList)
 {
     float weight;
@@ -2959,7 +2842,7 @@ bool Parser55::ParseFontWeight(PropertyList5* pList)
     return false;
 }
 
-// @ 0x008f64f0
+// @ 0x008f64f0  (source in match/slices/s008f55f0/s008f55f0.cpp)
 bool Parser55::ParseFontSize(PropertyList5* pList)
 {
     Length5 length = { 0.0f, 0 };
@@ -3011,6 +2894,7 @@ struct Length2 {
 
 class Property2 {
 public:
+    Property2() : mpNext(0) {}
     virtual void Apply(void* pState);
     Property2* mpNext;
 };
@@ -3056,6 +2940,11 @@ struct Setter2 {
     uint32_t mWords[4];
 };
 
+}  // namespace s008f6620
+inline void* operator new(unsigned int nSize, s008f6620::StackAllocator2& allocator) throw() { return allocator.Allocate((nSize + 7) & ~7u); }
+inline void operator delete(void*, s008f6620::StackAllocator2&) throw() {}
+namespace s008f6620 {
+
 struct PropertyFuncU2 : Property2 {
     Setter2 mpSetter;
     unsigned mValue;
@@ -3073,10 +2962,9 @@ struct String2 {
     wchar_t* mpCapacity;
     void*    mpAllocName;
     void swap(String2& x) {
-        wchar_t* t;
-        t = mpBegin;    mpBegin = x.mpBegin;       x.mpBegin = t;
-        t = mpEnd;      mpEnd = x.mpEnd;           x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
+        EA::XHTML::Style::SwapPtr(mpBegin, x.mpBegin);
+        EA::XHTML::Style::SwapPtr(mpEnd, x.mpEnd);
+        EA::XHTML::Style::SwapPtr(mpCapacity, x.mpCapacity);
     }
     void Empty() {
         if (mpBegin != mpEnd) {
@@ -3094,6 +2982,16 @@ struct Reader2 {
     String2  mMatchText;
     int      mResult;
 };
+
+typedef void (EA::XHTML::Style::StyleState::*UintSetter)(unsigned);
+struct PropertyFuncUint2 : Property2 {
+    PropertyFuncUint2(UintSetter setter, unsigned arg) : mSetter(setter), mArg(arg) {}
+    UintSetter mSetter;
+    unsigned mArg;
+};
+static inline Property2* NewPropertyFuncUint2(StackAllocator2* pAllocator, UintSetter setter, const unsigned& arg) {
+    return new (*pAllocator) PropertyFuncUint2(setter, arg);
+}
 
 class Parser2 {
 public:
@@ -3113,21 +3011,21 @@ public:
     __declspec(noinline) bool ParseBackground(PropertyList2* pList);
     __declspec(noinline) bool ParseTextDecoration(PropertyList2* pList);
 
-    void Advance();
-    bool SkipSpace();
-    bool MatchKeyword(const wchar_t* pKeyword);
-    void Error(unsigned int code);
-    bool MatchColor(unsigned* pColor);
+    __forceinline void Advance() { SameLayout<EA::XHTML::Style::CSSParser>(this)->Advance(); }
+    __forceinline char SkipSpace() { return SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipSpace(); }
+    __forceinline char MatchKeyword(const wchar_t* pKeyword) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchIdent(pKeyword); }
+    __forceinline void Error(unsigned int code) { SameLayout<EA::XHTML::Style::CSSParser>(this)->Error(AsPointer(code)); }
+    __forceinline bool MatchColor(unsigned* pColor) { return SameLayout<s008f55f0::Parser55>(this)->MatchColor(pColor); }
     __declspec(noalias) bool MatchLength(Length2* pLength);
-    bool MatchSymbolBgRepeat(const void* pTable, float* pValue);
+    __forceinline bool MatchSymbolBgRepeat(const void* pTable, float* pValue) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchSymbolBackgroundRepeat(SameLayout<const EA::XHTML::Style::SymbolEntry>(pTable), pValue); }
     bool MatchSymbolVAlign(const void* pTable, unsigned* pValue);
     bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
-    bool MatchSymbolSize(const void* pTable, Length2* pValue);
+    bool MatchSymbolSize(const void* pTable, unsigned* pValue);
     bool MatchSymbolFontSize(const void* pTable, unsigned* pValue);
-    void ParseFontFamily(PropertyList2* pList);
-    bool ParseBackgroundImage(PropertyList2* pList);
+    __forceinline void ParseFontFamily(PropertyList2* pList) { SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseFontFamily(SameLayout<EA::XHTML::Style::PropertyList>(pList)); }
+    __forceinline bool ParseBackgroundImage(PropertyList2* pList) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseBackgroundImage(SameLayout<EA::XHTML::Style::PropertyList>(pList)); }
     bool ParseBackgroundRepeat(PropertyList2* pList);
-    bool ParseBackgroundAttachment(PropertyList2* pList);
+    __forceinline bool ParseBackgroundAttachment(PropertyList2* pList) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseBackgroundAttachment(SameLayout<EA::XHTML::Style::PropertyList>(pList)); }
     void SetEdgeProperties(PropertyList2* pList, const Length2* pLengths, int nCount, Setter2 s);
 
     wchar_t* mpSourceURI;
@@ -3179,11 +3077,14 @@ bool Parser2::ParseStretch(PropertyList2* pList)
 // @ 0x008f66a0
 void Parser2::ParseFont(PropertyList2* pList)
 {
-    unsigned style;
-    if (MatchSymbolWeight(gTableFontStyle, &style)) {
-        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2700), style));
-        SkipSpace();
+    {   // font-style
+        unsigned style;
+        if (MatchSymbolWeight(gTableFontStyle, &style)) {
+            pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2700), style));
+            SkipSpace();
+        }
     }
+    // font-variant
     if (mToken == 3 && wcscmp(L"normal", mReader.mMatchText.mpBegin) == 0) {
         Advance();
         pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2720), 0));
@@ -3192,35 +3093,37 @@ void Parser2::ParseFont(PropertyList2* pList)
         pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2720), 1));
         SkipSpace();
     }
-    unsigned weight;
-    Length2 len;
-    len.mValue = 0.0f;
-    len.mUnits = 0;
-    if (MatchSymbolSize(gTableFontWeight, &len)) {
-        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<int>(&EA::XHTML::Style::StyleState::SetFontWeight)), len.mUnits));
-    } else {
-        bool hasLength = MatchLength(&len);
-        if (hasLength && len.mUnits == 0) {
-            pList->Add(CreatePropertyFunc_f2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<float>(&EA::XHTML::Style::StyleState::SetFontWeight)), len.mValue));
-            SkipSpace();
-        } else if (!hasLength) {
-            SkipSpace();
+    {   // font-weight, then font-size: a length with a unit is already the size
+        unsigned symbol;
+        Length2 len(0.0f, 0);
+        bool hasSize = false;
+        if (MatchSymbolSize(gTableFontWeight, &symbol)) {
+            pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<int>(&EA::XHTML::Style::StyleState::SetFontWeight)), symbol));
+        } else if (MatchLength(&len)) {
+            if (len.mUnits == 0) {
+                pList->Add(CreatePropertyFunc_f2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<float>(&EA::XHTML::Style::StyleState::SetFontWeight)), len.mValue));
+            } else {
+                pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetFontSize)), len));
+                hasSize = true;
+            }
         }
-        if (MatchLength(&len)) {
-            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetFontSize)), len));
-        } else {
-            if (MatchSymbolFontSize(gTableFontSize, &weight))
-                pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008fb8a0), weight));
+        if (!hasSize) {
+            SkipSpace();
+            if (MatchLength(&len))
+                pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetFontSize)), len));
+            else if (MatchSymbolFontSize(gTableFontSize, &symbol))
+                pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008fb8a0), symbol));
             else
                 Error(0x23b0022);
         }
     }
     SkipSpace();
-    if (mToken == 0x17) {
+    if (mToken == 0x17) {  // '/' line-height
         mTokenValue.swap(mReader.mMatchText);
         Advance();
-        if (MatchLength(&len))
-            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2990), len));
+        Length2 height(0.0f, 0);
+        if (MatchLength(&height))
+            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2990), height));
         else
             Error(0x23b0022);
     }
@@ -3393,8 +3296,8 @@ bool Parser2::ParsePaddingEdge(PropertyList2* pList, int edge)
 // @ 0x008f6ad0
 bool Parser2::ParseBackgroundPosition(PropertyList2* pList)
 {
-    Length2 x;
-    Length2 y;
+    Length2 x(0.0f, 0);
+    Length2 y(0.0f, 0);
     if (MatchLength(&x)) {
         pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2840), x));
         if (MatchLength(&y))
@@ -3402,34 +3305,31 @@ bool Parser2::ParseBackgroundPosition(PropertyList2* pList)
         return true;
     }
     bool bFound = false;
-    x = Length2(0.0f, 13);
-    y = Length2(0.0f, 13);
+    x.mUnits = y.mUnits = 13;
     for (int i = 0; i < 2; i++) {
-        bool bHandled = false;
-        if (mToken == 3) {
-            if (wcscmp(L"left", mReader.mMatchText.mpBegin) == 0) {
-                Advance();
-                x = Length2(0.0f, 9);
-                bHandled = true;
-            } else if (wcscmp(L"right", mReader.mMatchText.mpBegin) == 0) {
-                Advance();
-                x = Length2(100.0f, 9);
-                bHandled = true;
+        if (MatchIdent(L"left")) {
+            x.mValue = 0.0f;
+            x.mUnits = 9;
+        } else if (MatchIdent(L"right")) {
+            x.mValue = 100.0f;
+            x.mUnits = 9;
+        } else if (MatchKeyword(L"top")) {
+            y.mValue = 0.0f;
+            y.mUnits = 9;
+        } else if (MatchKeyword(L"bottom")) {
+            y.mValue = 100.0f;
+            y.mUnits = 9;
+        } else if (MatchKeyword(L"center")) {
+            if (x.mUnits == 13) {
+                x.mValue = 50.0f;
+                x.mUnits = 9;
             }
-        }
-        if (!bHandled) {
-            if (MatchKeyword(L"top")) {
-                y = Length2(0.0f, 9);
-            } else if (MatchKeyword(L"bottom")) {
-                y = Length2(100.0f, 9);
-            } else if (MatchKeyword(L"center")) {
-                if (x.mUnits == 13)
-                    x = Length2(50.0f, 9);
-                if (y.mUnits == 13)
-                    y = Length2(50.0f, 9);
-            } else {
-                break;
+            if (y.mUnits == 13) {
+                y.mValue = 50.0f;
+                y.mUnits = 9;
             }
+        } else {
+            break;
         }
         bFound = true;
         while (mToken == 2) {
@@ -3451,13 +3351,7 @@ bool Parser2::ParseBackground(PropertyList2* pList)
     for (;;) {
         unsigned color;
         if (MatchColor(&color)) {
-            void* pMem = mAllocator->Allocate(sizeof(PropertyFuncU2));
-            if (pMem) {
-                PropertyFuncU2* pFunc = (PropertyFuncU2*)pMem;
-                pFunc->mpSetter = Setter2(EA::XHTML::Style::SetterAddr<unsigned int>(&EA::XHTML::Style::StyleState::SetBackgroundColor));
-                pFunc->mValue = color;
-            }
-            pList->Add((Property2*)pMem);
+            pList->Add(NewPropertyFuncUint2(mAllocator, &EA::XHTML::Style::StyleState::SetBackgroundColor, color));
         } else if (!ParseBackgroundImage(pList) && !ParseBackgroundRepeat(pList) &&
                    !ParseBackgroundAttachment(pList) && !ParseBackgroundPosition(pList)) {
             return bFound;
@@ -3609,22 +3503,22 @@ public:
     bool SetBorderColors3(PropertyList3c* pList, unsigned* pValues, int nCount);
     __declspec(noinline) bool ParseBorderStyleEdge(PropertyList3c* pList, void* pEdge);
     void ParseBorderStyle(PropertyList3c* pList);
-    __declspec(noinline) bool ParseBorder(void* pList, void* pEdge);
+    __declspec(noinline) bool ParseBorder(PropertyList3c* pList, int edge);
     __declspec(noinline) bool ParseBorderStyle2(PropertyList3c* pList);
     __declspec(noinline) bool ParseListStyle(PropertyList3c* pList);
     __declspec(noinline) bool ParsePosition(void* pList);
     __declspec(noinline) bool ParseBoxEdge(PropertyList3c* pList, void* pEdge);
     __declspec(noinline) bool ParseBorderSpacing(PropertyList3c* pList);
     __declspec(noinline) bool ParseFontSmooth(PropertyList3c* pList);
-    void Advance();
+    __forceinline void Advance() { SameLayout<EA::XHTML::Style::CSSParser>(this)->Advance(); }
     __declspec(noalias) bool MatchLength(Length3* pLength);
-    bool MatchColor(unsigned* pColor);
+    __forceinline bool MatchColor(unsigned* pColor) { return SameLayout<s008f55f0::Parser55>(this)->MatchColor(pColor); }
     bool MatchStyleSymbol(const void* pTable, unsigned* pStyle);
     bool MatchSymbolSize7(const void* pTable, int* pValue);
     bool MatchSymbolSizeFloat(const void* pTable, float* pValue);
-    bool MatchKeyword(const wchar_t* pWord);
-    bool ParseListStyleImage(PropertyList3c* pList);
-    bool ParseListStylePosition(PropertyList3c* pList);
+    __forceinline char MatchKeyword(const wchar_t* pWord) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchIdent(pWord); }
+    __forceinline bool ParseListStyleImage(PropertyList3c* pList) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseListStyleImage(SameLayout<EA::XHTML::Style::PropertyList>(pList)); }
+    __forceinline bool ParseListStylePosition(PropertyList3c* pList) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseListStylePosition(SameLayout<EA::XHTML::Style::PropertyList>(pList)); }
     void SkipWhitespace() {
         while (mToken == 2) {
             wchar_t* pBegin = mpTokenValueBegin;
@@ -3642,6 +3536,16 @@ public:
         if (r.mpFirst + 1 != r.mpLast)
             return false;
         *pType = r.mpFirst->mValue;
+        Advance();
+        return true;
+    }
+    bool MatchBorderStyle3(unsigned* pStyle) {
+        const wchar_t* pKey = mMatchText.mpBegin;
+        DefinitionRange3 r;
+        StaticDefEqualRange3(&r, gBorderStyleTable, gBorderStyleEnd, &pKey);
+        if (r.mpFirst + 1 != r.mpLast)
+            return false;
+        *pStyle = r.mpFirst->mValue;
         Advance();
         return true;
     }
@@ -3808,81 +3712,36 @@ void Parser7690::ParseBorderStyle(PropertyList3c* pList)
 }
 
 // @ 0x008f7c30
-bool Parser7690::ParseBorder(void* pList, void* pEdge)
+bool Parser7690::ParseBorder(PropertyList3c* pList, int edge)
 {
-    PropertyList3c* pl = (PropertyList3c*)pList;
     bool bWidth = false, bStyle = false, bColor = false;
     for (;;) {
-        if (ParseBorderWidthEdge(pl, pEdge)) {
+        unsigned style;
+        unsigned color;
+        if (ParseBorderWidthEdge(pList, (void*)edge)) {
             bWidth = true;
-        } else if (mToken == 3) {
-            const wchar_t* pText = mMatchText.mpBegin;
-            unsigned style = 0;
-            (void)pText;
-            if (!MatchStyleSymbol(&gBorderStyleTable, &style)) {
-                if (MatchColor(&(unsigned&)pEdge)) {
-                    Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)),
-                                                       (unsigned)(intptr_t)pEdge, (int)(intptr_t)pEdge);
-                    p->mpNext = pl->mpFirst;
-                    bColor = true;
-                    pl->mpFirst = p;
-                } else {
-                    if (!bWidth) {
-                        Property3c* p = CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth)),
-                                                          Length3(2.0f, 1), 1);
-                        p->mpNext = pl->mpFirst;
-                        pl->mpFirst = p;
-                    }
-                    if (!bStyle) {
-                        Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)),
-                                                           0, (int)(intptr_t)pEdge);
-                        p->mpNext = pl->mpFirst;
-                        pl->mpFirst = p;
-                    }
-                    if (!bColor) {
-                        Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)),
-                                                           0, (int)(intptr_t)pEdge);
-                        p->mpNext = pl->mpFirst;
-                        pl->mpFirst = p;
-                    }
-                    return bWidth || bStyle || bColor;
-                }
-            } else {
-                Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)),
-                                                   style, (int)(intptr_t)pEdge);
-                p->mpNext = pl->mpFirst;
-                bStyle = true;
-                pl->mpFirst = p;
-            }
-        } else if (MatchColor((unsigned*)&pEdge)) {
-            Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)),
-                                               (unsigned)(intptr_t)pEdge, (int)(intptr_t)pEdge);
-            p->mpNext = pl->mpFirst;
+        } else if (mToken == 3 && MatchBorderStyle3(&style)) {
+            pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), style, edge));
+            bStyle = true;
+        } else if (MatchColor(&color)) {
+            pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), color, edge));
             bColor = true;
-            pl->mpFirst = p;
         } else {
-            if (!bWidth) {
-                Property3c* p = CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth)),
-                                                  Length3(2.0f, 1), 1);
-                p->mpNext = pl->mpFirst;
-                pl->mpFirst = p;
-            }
-            if (!bStyle) {
-                Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)),
-                                                   0, (int)(intptr_t)pEdge);
-                p->mpNext = pl->mpFirst;
-                pl->mpFirst = p;
-            }
-            if (!bColor) {
-                Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)),
-                                                   0, (int)(intptr_t)pEdge);
-                p->mpNext = pl->mpFirst;
-                pl->mpFirst = p;
-            }
-            return bWidth || bStyle || bColor;
+            break;
         }
         SkipWhitespace();
     }
+
+    // What the declaration left out gets its default.
+    if (!bWidth) {
+        const Setter4 setter(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth));
+        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, setter, Length3(2.0f, 1), edge));
+    }
+    if (!bStyle)
+        pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), 0, edge));
+    if (!bColor)
+        pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), 0, edge));
+    return bWidth || bStyle || bColor;
 }
 
 // @ 0x008f7e50
@@ -4023,6 +3882,12 @@ struct String85 {
         SwapPtr85(mpEnd, x.mpEnd);
         SwapPtr85(mpCapacity, x.mpCapacity);
     }
+    void SetEmpty()
+    {
+        mpBegin = (wchar16*)::gEmptyString16;
+        mpEnd = (wchar16*)::gEmptyString16;
+        mpCapacity = (wchar16*)::gEmptyString16 + 1;
+    }
     void Empty() {
         if (mpBegin != mpEnd) {
             *mpBegin = 0;
@@ -4034,6 +3899,17 @@ struct String85 {
 struct Property85 { void* mpVptr; Property85* mpNext; };
 struct PropertyList85 {
     PropertyList85() : mpFirst(0) {}
+    // puts every property of the other list in front of this one
+    void Prepend(const PropertyList85& list)
+    {
+        if (list.mpFirst != 0) {
+            Property85* last = 0;
+            for (Property85* p = list.mpFirst; p != 0; p = p->mpNext)
+                last = p;
+            last->mpNext = mpFirst;
+            mpFirst = list.mpFirst;
+        }
+    }
     Property85* mpFirst;
 };
 
@@ -4049,13 +3925,38 @@ struct CharStream85 {
 
 class Parser85 {
 public:
-    bool ParseProperty85(PropertyList85* pList);
+    __declspec(noalias) bool ParseProperty85(PropertyList85* pList);  // 0x008f8d50: does not keep the list
     __declspec(noinline) bool ParsePropertyCollection(void* pRule);
-    bool SkipSpace();
-    void Error(unsigned int nCode);
-    void Fn8f42d0();
-    bool Fn8f4360(int token);
-    void Advance();
+    __forceinline char SkipSpace() { return SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipSpace(); }
+    __forceinline void Error(unsigned int nCode) { SameLayout<EA::XHTML::Style::CSSParser>(this)->Error(AsPointer(nCode)); }
+    // the token tests of retail: inlined here, a call (Fn8f4360) at the last use
+    __forceinline bool TakeToken(int token)
+    {
+        if (mToken == token) {
+            mTokenValue.swap(mReader.mMatchText);
+            Advance();
+            return true;
+        }
+        return false;
+    }
+    __forceinline bool TakeIdent(const wchar16* pIdent)
+    {
+        if (mToken == 3 && wcscmp(pIdent, mReader.mMatchText.mpBegin) == 0) {  // TokenIdent
+            Advance();
+            return true;
+        }
+        return false;
+    }
+    __forceinline void SkipWhitespaceTokens()
+    {
+        while (mToken == 2) {  // TokenWS
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
+    __forceinline void Fn8f42d0() { SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipDeclaration(); }
+    __forceinline char Fn8f4360(int token) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchToken(token); }
+    __forceinline void Advance() { SameLayout<EA::XHTML::Style::CSSParser>(this)->Advance(); }
 
     wchar16* mpSourceURI;
     CharStream85 mReader;
@@ -4073,55 +3974,30 @@ public:
 // @ 0x008f8e00
 bool Parser85::ParsePropertyCollection(void* pRule)
 {
-    Property85** ppHeads = (Property85**)pRule;
+    PropertyList85* pLists = (PropertyList85*)pRule;  // normal, then !important
     SkipSpace();
-    if (mToken == 0x0d) {  // TokenOpenBrace
-        mTokenValue.swap(mReader.mMatchText);
-        Advance();
-        for (;;) {
-            while (mToken == 2) {  // TokenWS
-                mTokenValue.Empty();
-                Advance();
-            }
-            if (mToken == 0x0e) {  // TokenCloseBrace
-                mTokenValue.swap(mReader.mMatchText);
-                Advance();
+    if (!TakeToken(0x0d)) {  // TokenOpenBrace
+        Error(0x23b000c);
+        return false;
+    }
+    for (;;) {
+        SkipWhitespaceTokens();
+        if (TakeToken(0x0e))  // TokenCloseBrace
+            return true;
+        PropertyList85 list;
+        int important = 0;
+        ParseProperty85(&list);
+        if (TakeToken(8) && TakeIdent(gImportant))  // TokenExclamation
+            important = 1;
+        pLists[important].Prepend(list);
+        SkipWhitespaceTokens();
+        if (!TakeToken(0x0a)) {  // TokenSemicolon
+            if (Fn8f4360(0x0e))
                 return true;
-            }
-            PropertyList85 list;
-            int sep = 0;
-            ParseProperty85(&list);
-            if (mToken == 8) {  // TokenExclamation
-                mTokenValue.swap(mReader.mMatchText);
-                Advance();
-                if (mToken == 3 && wcscmp((const wchar16*)gImportant, mReader.mMatchText.mpBegin) == 0) {
-                    Advance();
-                    sep = 1;
-                }
-            }
-            if (list.mpFirst != 0) {
-                Property85* p = list.mpFirst;
-                while (p->mpNext != 0)
-                    p = p->mpNext;
-                p->mpNext = ppHeads[sep];
-                ppHeads[sep] = list.mpFirst;
-            }
-            while (mToken == 2) {
-                mTokenValue.Empty();
-                Advance();
-            }
-            if (mToken != 0x0a) {  // TokenSemicolon
-                if (Fn8f4360(0x0e))
-                    return true;
-                Error(0x23b000b);
-                return false;
-            }
-            mTokenValue.swap(mReader.mMatchText);
-            Advance();
+            Error(0x23b000b);
+            return false;
         }
     }
-    Error(0x23b000c);
-    return false;
 }
 
 // @ 0x008f9000
@@ -4131,19 +4007,13 @@ bool ParsePropertyCollectionFrom(wchar16* pSource, void* pAllocator,
     Parser85 parser;
     parser.mpSourceURI = 0;
     parser.mReader.Fn8f38b0(pSource);
-    void* gs = (void*)((wchar16*)::gEmptyString16);
-    void* ge = (void*)&reinterpret_cast<wchar16&>(::gEmptyString16);
-    parser.mTokenValue.mpBegin = (wchar16*)gs;
-    parser.mTokenValue.mpEnd = (wchar16*)gs;
-    parser.mConvertedText.mpBegin = (wchar16*)gs;
-    parser.mConvertedText.mpEnd = (wchar16*)gs;
-    parser.mTokenValue.mpCapacity = (wchar16*)ge;
-    parser.mConvertedText.mpCapacity = (wchar16*)ge;
     parser.mToken = 0;
     parser.mTokenLine = 0;
     parser.mTokenLineStart = 0;
     parser.mTokenPos = 0;
+    parser.mTokenValue.SetEmpty();
     parser.mAllocator = pAllocator;
+    parser.mConvertedText.SetEmpty();
     parser.mDefaultUnits = Unit_Number85;
     parser.mpErrorListener = pErrorListener;
     parser.Advance();
@@ -4154,37 +4024,16 @@ bool ParsePropertyCollectionFrom(wchar16* pSource, void* pAllocator,
             Fn8e2ed0(&parser);
             return false;
         }
-        while (parser.mToken == 2) {
-            parser.mTokenValue.Empty();
-            parser.Advance();
-        }
+        parser.SkipWhitespaceTokens();
         PropertyList85 list;
-        int sep = 0;
+        int important = 0;
         parser.ParseProperty85(&list);
-        if (parser.mToken == 8) {
-            parser.mTokenValue.swap(parser.mReader.mMatchText);
-            parser.Advance();
-            if (parser.mToken == 3 &&
-                wcscmp((const wchar16*)gImportant, parser.mReader.mMatchText.mpBegin) == 0) {
-                parser.Advance();
-                sep = 1;
-            }
-        }
-        if (list.mpFirst != 0) {
-            Property85* p = list.mpFirst;
-            while (p->mpNext != 0)
-                p = p->mpNext;
-            p->mpNext = ppHeads[sep];
-            ppHeads[sep] = list.mpFirst;
-        }
-        while (parser.mToken == 2) {
-            parser.mTokenValue.Empty();
-            parser.Advance();
-        }
-        if (parser.mToken != 0x0a)
+        if (parser.TakeToken(8) && parser.TakeIdent(gImportant))
+            important = 1;
+        ((PropertyList85*)ppHeads)[important].Prepend(list);
+        parser.SkipWhitespaceTokens();
+        if (!parser.TakeToken(0x0a))
             break;
-        parser.mTokenValue.swap(parser.mReader.mMatchText);
-        parser.Advance();
     }
     Fn8e2ed0(&parser);
     return true;
@@ -4194,6 +4043,16 @@ bool ParsePropertyCollectionFrom(wchar16* pSource, void* pAllocator,
 
 // Replica of the s008f43f0 slice's local types, so the byte-exact functions from that slice
 // compile with exactly the same type shapes (the game's main tree uses richer stand-ins).
+struct ObjB90_s008fbb90 {  // defined in UTFSpore_Win32/Form.cpp
+    void __thiscall FUN_008fbb90();  // 0x008fbb90
+};
+namespace Style {
+class StyleState {  // defined in UTFSpore_Win32/Form.cpp
+public:
+    void ClearCounterReset();  // 0x008fbbc0
+};
+}
+
 namespace s008f43f0 {
 
 struct PropCtx3 {
@@ -4287,10 +4146,9 @@ struct String3 {
     }
     void swap(String3& o)
     {
-        wchar_t* t;
-        t = mpBegin; mpBegin = o.mpBegin; o.mpBegin = t;
-        t = mpEnd; mpEnd = o.mpEnd; o.mpEnd = t;
-        t = mpCapacity; mpCapacity = o.mpCapacity; o.mpCapacity = t;
+        EA::XHTML::Style::SwapPtr(mpBegin, o.mpBegin);
+        EA::XHTML::Style::SwapPtr(mpEnd, o.mpEnd);
+        EA::XHTML::Style::SwapPtr(mpCapacity, o.mpCapacity);
     }
 };
 
@@ -4304,11 +4162,19 @@ struct Reader3 {
     int mPad20;
 };
 
+// The address a property stores for a setter without arguments (see SetterAddr above).
+template <class C> __forceinline void* ClearerAddr(void (C::*pSetter)())
+{
+    union { void (C::*mpSetter)(); void* mpAddress; } u;
+    u.mpSetter = pSetter;
+    return u.mpAddress;
+}
+
 class Parser3 {
 public:
-    char SkipSpace();
-    void Advance();
-    char MatchIdent(const wchar_t* p);
+    __forceinline char SkipSpace() { return SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipSpace(); }
+    __forceinline void Advance() { SameLayout<EA::XHTML::Style::CSSParser>(this)->Advance(); }
+    __forceinline char MatchIdent(const wchar_t* p) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchIdent(p); }
     bool MatchURL();
     wchar_t* TokenValue();
     __declspec(noinline) bool ParseFontVariant(Property3** pList);
@@ -4456,9 +4322,10 @@ bool Parser3::ParseTextOverflow(Property3** pList)
 // @ 0x008f4b80
 bool Parser3::ParseCounterReset(Property3** pList)
 {
-    if (mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0) {
+    const bool isNone = mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0;
+    if (isNone) {
         Advance();
-        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3((void*)0x8fbb90, 0, 0, 0));
+        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3(ClearerAddr(&ObjB90_s008fbb90::FUN_008fbb90), 0, 0, 0));
         p->mpNext = *pList;
         *pList = p;
         return true;
@@ -4477,24 +4344,23 @@ bool Parser3::ParseCounterReset(Property3** pList)
         }
         Advance();
 
-        unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
-        unsigned int cbName = nChars * 2;
-        wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
-        memcpy(name, mTokenValue.mpBegin, cbName);
-        *(wchar_t*)((char*)name + cbName) = 0;
+        float value = 1.0f;
+        const size_t nChars = mTokenValue.mpEnd - mTokenValue.mpBegin;
+        wchar_t* name = (wchar_t*)mAllocator->Allocate((nChars * sizeof(wchar_t) + 9) & ~7u);
+        memcpy(name, mTokenValue.mpBegin, nChars * sizeof(wchar_t));
+        name[nChars] = 0;
 
-        float f = 1.0f;
         while (mToken == 2) {
             mTokenValue.Empty();
             Advance();
         }
         if (mToken == 4) {
-            f = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+            value = (float)wcstod(mReader.mMatchText.mpBegin, 0);
             Advance();
         }
 
         Property3* p = CreatePropertyFunc_uint_EdgeIndex3(
-            mAllocator, PropCtx3((void*)0x8fca70, 0, 0, 0), (unsigned int)name, (int)f);
+            mAllocator, PropCtx3((void*)EA::XHTML::Style::SetterAddr(&EA::XHTML::Style::StyleState::SetCounterIncrement), 0, 0, 0), (unsigned int)name, (int)value);
         p->mpNext = *pList;
         *pList = p;
 
@@ -4508,9 +4374,10 @@ bool Parser3::ParseCounterReset(Property3** pList)
 // @ 0x008f4da0
 bool Parser3::ParseCounterIncrement(Property3** pList)
 {
-    if (mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0) {
+    const bool isNone = mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0;
+    if (isNone) {
         Advance();
-        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3((void*)0x8fbbc0, 0, 0, 0));
+        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3(ClearerAddr(&::Style::StyleState::ClearCounterReset), 0, 0, 0));
         p->mpNext = *pList;
         *pList = p;
         return true;
@@ -4529,24 +4396,23 @@ bool Parser3::ParseCounterIncrement(Property3** pList)
         }
         Advance();
 
-        unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
-        unsigned int cbName = nChars * 2;
-        wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
-        memcpy(name, mTokenValue.mpBegin, cbName);
-        *(wchar_t*)((char*)name + cbName) = 0;
+        float value = 1.0f;
+        const size_t nChars = mTokenValue.mpEnd - mTokenValue.mpBegin;
+        wchar_t* name = (wchar_t*)mAllocator->Allocate((nChars * sizeof(wchar_t) + 9) & ~7u);
+        memcpy(name, mTokenValue.mpBegin, nChars * sizeof(wchar_t));
+        name[nChars] = 0;
 
-        float f = 1.0f;
         while (mToken == 2) {
             mTokenValue.Empty();
             Advance();
         }
         if (mToken == 4) {
-            f = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+            value = (float)wcstod(mReader.mMatchText.mpBegin, 0);
             Advance();
         }
 
         Property3* p = CreatePropertyFunc_uint_EdgeIndex3(
-            mAllocator, PropCtx3((void*)0x8fca90, 0, 0, 0), (unsigned int)name, (int)f);
+            mAllocator, PropCtx3((void*)EA::XHTML::Style::SetterAddr(&EA::XHTML::Style::StyleState::SetCounterReset), 0, 0, 0), (unsigned int)name, (int)value);
         p->mpNext = *pList;
         *pList = p;
 
@@ -4562,3 +4428,168 @@ bool Parser3::ParseCounterIncrement(Property3** pList)
 // globals this file uses, with the values the game starts with
 extern "C" { char gTokStart[4]; }  // 0x01667b04
 
+// CSSParser members whose bodies are written above on the slices' replica parsers.
+__forceinline bool EA::XHTML::Style::CSSParser::ParseFontVariant(PropertyList* pList)
+{
+    return SameLayout<s008f43f0::Parser3>(this)->ParseFontVariant(SameLayout<s008f43f0::Property3*>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBackgroundAttachment(PropertyList* pList)
+{
+    return SameLayout<s008f43f0::Parser3>(this)->ParseBackgroundAttachment(SameLayout<s008f43f0::Property3*>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseListStyleImage(PropertyList* pList)
+{
+    return SameLayout<s008f43f0::Parser3>(this)->ParseListStyleImage(SameLayout<s008f43f0::Property3*>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseListStylePosition(PropertyList* pList)
+{
+    return SameLayout<s008f43f0::Parser3>(this)->ParseListStylePosition(SameLayout<s008f43f0::Property3*>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseDirection(PropertyList* pList)
+{
+    return SameLayout<s008f43f0::Parser3>(this)->ParseDirection(SameLayout<s008f43f0::Property3*>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseTextOverflow(PropertyList* pList)
+{
+    return SameLayout<s008f43f0::Parser3>(this)->ParseTextOverflow(SameLayout<s008f43f0::Property3*>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseCounterReset(PropertyList* pList)
+{
+    return SameLayout<s008f43f0::Parser3>(this)->ParseCounterReset(SameLayout<s008f43f0::Property3*>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseCounterIncrement(PropertyList* pList)
+{
+    return SameLayout<s008f43f0::Parser3>(this)->ParseCounterIncrement(SameLayout<s008f43f0::Property3*>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseColor(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseColor(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBackgroundColor(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseBackgroundColor(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseWordSpacing(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseWordSpacing(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseLetterSpacing(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseLetterSpacing(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseTextDecoration(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseTextDecoration(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseVerticalAlign(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseVerticalAlign(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseTextIndent(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseTextIndent(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseLineHeight(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseLineHeight(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBackgroundPosition(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseBackgroundPosition(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBackground(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseBackground(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseFontEffect(PropertyList* pList)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseStretch(SameLayout<s008f6620::PropertyList2>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseMarginEdge(PropertyList* pList, int iEdge)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParseMarginEdge(SameLayout<s008f6620::PropertyList2>(pList), iEdge);
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParsePaddingEdge(PropertyList* pList, int iEdge)
+{
+    return SameLayout<s008f6620::Parser2>(this)->ParsePaddingEdge(SameLayout<s008f6620::PropertyList2>(pList), iEdge);
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBorderWidthEdge(PropertyList* pList, int iEdge)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseBorderWidthEdge(SameLayout<s008f7690::PropertyList3c>(pList), AsPointer(iEdge));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBorderColorEdge(PropertyList* pList, int iEdge)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseBorderColorEdge(SameLayout<s008f7690::PropertyList3c>(pList), AsPointer(iEdge));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBorderStyleEdge(PropertyList* pList, int iEdge)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseBorderStyleEdge(SameLayout<s008f7690::PropertyList3c>(pList), AsPointer(iEdge));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBoxEdge(PropertyList* pList, int iEdge)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseBoxEdge(SameLayout<s008f7690::PropertyList3c>(pList), AsPointer(iEdge));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBorderEdge(PropertyList* pList, int iEdge)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseBorder(SameLayout<s008f7690::PropertyList3c>(pList), iEdge);
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBorderStyle(PropertyList* pList)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseBorderStyle2(SameLayout<s008f7690::PropertyList3c>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseListStyle(PropertyList* pList)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseListStyle(SameLayout<s008f7690::PropertyList3c>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseBorderSpacing(PropertyList* pList)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseBorderSpacing(SameLayout<s008f7690::PropertyList3c>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParseFontSmooth(PropertyList* pList)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParseFontSmooth(SameLayout<s008f7690::PropertyList3c>(pList));
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParsePosition(PropertyList* pList)
+{
+    return SameLayout<s008f7690::Parser7690>(this)->ParsePosition(pList);
+}
+
+__forceinline bool EA::XHTML::Style::CSSParser::ParsePropertyCollection(void* pRule)
+{
+    return SameLayout<s008f85e0::Parser85>(this)->ParsePropertyCollection(pRule);
+}
+
+__forceinline void* EA::XHTML::Style::CSSParser::ParseSelectorList(Stylesheet* pSheet)
+{
+    return SameLayout<s008f55f0::Parser55>(this)->ParseSelectorList(SameLayout<Stylesheet5>(pSheet));
+}

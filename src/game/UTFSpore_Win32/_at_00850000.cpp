@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -855,46 +856,53 @@ extern "C" int FUN_00859bb0(BitReader* st, int buf, int count, int mode);  // 0x
 extern "C" int FUN_00859cc0(BitReader* st, int buf, int count, int table, unsigned sym);  // 0x00859cc0
 // ---- items of slice s0085d930 end
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct jpeg_decompress_struct;
+int skip_variable(jpeg_decompress_struct *);
+int read_markers(jpeg_decompress_struct *);
+extern "C" int __cdecl FUN_008639f0(...);
 // @ 0x008502a0
 void jinit_huff_encoder(int* cinfo, int a2, int a3)
 {
-    cinfo[1] = 0;
-    if (a2 != 0x3d) {
-        *(int*)(cinfo[0] + 0x14) = 10;
-        *(int*)(cinfo[0] + 0x18) = 0x3d;
-        *(int*)(cinfo[0] + 0x1c) = a2;
-        cinfo[0] = cinfo[0];
-        ((void (*)(int*))*(int*)(cinfo[0]))(cinfo);
+    int t1005 = 0;
+    *(int*)((char*)cinfo + 4) = t1005;
+    if ((int)a2 != 61) {
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 20) = 10;
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 24) = 61;
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 28) = (int)a2;
+        ((void (__cdecl*)(int))(((int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(((int)cinfo))))))))))))((int)((int)(((int)cinfo))));
     }
-    if (a3 != 0x170) {
-        *(int*)(cinfo[0] + 0x14) = 0x13;
-        *(int*)(cinfo[0] + 0x18) = 0x170;
-        *(int*)(cinfo[0] + 0x1c) = a3;
-        ((void (*)(int*))*(int*)(cinfo[0]))(cinfo);
+    if ((int)a3 != 368) {
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 20) = 19;
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 24) = 368;
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 28) = (int)a3;
+        ((void (__cdecl*)(int))(((int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(((int)cinfo))))))))))))((int)((int)(((int)cinfo))));
     }
-    int saved = cinfo[0];
-    jpeg_alloc_node(cinfo, 0, 0x170);
-    cinfo[0] = saved;
-    cinfo[3] = 0;
-    jinit_memory_mgr(cinfo);
-    cinfo[2] = 0;
-    cinfo[5] = 0;
-    cinfo[0xf] = 0;
-    cinfo[0x10] = 0;
-    cinfo[0x11] = 0;
-    cinfo[0x12] = 0;
-    cinfo[0x13] = 0;
-    cinfo[0x14] = 0;
-    cinfo[0x18] = 0;
-    cinfo[0x15] = 0;
-    cinfo[0x19] = 0;
-    cinfo[0x16] = 0;
-    cinfo[0x1a] = 0;
-    cinfo[0x17] = 0;
-    cinfo[0x1b] = 0;
-    cinfo[0x5a] = 1;
-    *(double*)(cinfo + 10) = 1.0;
-    cinfo[4] = 100;
+    int t1023 = *(int*)(char*)cinfo;
+    memset((void*)cinfo, (int)t1005, 368);
+    *(int*)(char*)cinfo = t1023;
+    *(int*)((char*)cinfo + 12) = t1005;
+    FUN_008639f0(cinfo);
+    *(volatile int*)((char*)cinfo + 8) = t1005;
+    *(volatile int*)((char*)cinfo + 20) = t1005;
+    *(volatile int*)((char*)cinfo + 60) = t1005;
+    *(volatile int*)((char*)cinfo + 64) = t1005;
+    *(volatile int*)((char*)cinfo + 68) = t1005;
+    *(volatile int*)((char*)cinfo + 72) = t1005;
+    *(volatile int*)((char*)cinfo + 76) = t1005;
+    *(volatile int*)((char*)cinfo + 80) = t1005;
+    *(volatile int*)((char*)cinfo + 96) = t1005;
+    *(volatile int*)((char*)cinfo + 84) = t1005;
+    *(volatile int*)((char*)cinfo + 100) = t1005;
+    *(volatile int*)((char*)cinfo + 88) = t1005;
+    *(volatile int*)((char*)cinfo + 104) = t1005;
+    *(volatile int*)((char*)cinfo + 92) = t1005;
+    *(volatile int*)((char*)cinfo + 108) = t1005;
+    *(volatile double*)((char*)cinfo + 40) = (double)((float)1);
+    _ReadWriteBarrier();
+    *(volatile int*)((char*)cinfo + 360) = 1;
+    *(int*)((char*)cinfo + 16) = 100;
 }
 
 typedef struct {
@@ -1433,22 +1441,32 @@ void FUN_0085d830(void *param_1)
     return FUN_0085d2d0(param_1);}
 
 // @ 0x0085d8b0
-i32 FUN_0085d8b0(void *param_1)
-{
-    CInfo *c = C(param_1);
-    u8 *v = (u8 *)c->f5bc;
-    i32 *cnt = (i32 *)((u8 *)c->ent + 0x5c);
-    i32 t = *(i32 *)(v + 0xc);
-    *cnt += (t + ((t >> 31) & 7)) >> 3;
-    *(i32 *)(v + 0xc) = 0;
-    if (((i32 (*)(void *))VTFN(c->ent, 8))(param_1) == 0)
-        return 0;
-    for (i32 i = 0; i < c->f548; i++)
-        *(i32 *)(v + 0x18 + i * 4) = 0;
-    *(i32 *)(v + 0x14) = 0;
-    *(i32 *)(v + 0x28) = c->f114;
-    *(i32 *)(v + 0x10) = 0;
-    return 1;
+static int FUN_0085d8b0(int t1000)
+{ 
+    int t1003;
+    int t1011;
+    int t1015;
+    int t1016;
+    t1003 = (int)(*(int*)((char*)(t1000) + 1468));
+    *(int*)((char*)(((int)(*(int*)((char*)(t1000) + 1464)))) + 92) += ((int)(((int)(((int)(*(int*)((char*)(t1003) + 12))) / (int)8))));
+    *(int*)((char*)(t1003) + 12) = (int)((int)0);
+    t1011 = (int)((int (__cdecl*)(int))(((int)(*(int*)((char*)(((int)(*(int*)((char*)(t1000) + 1464)))) + 8)))))((int)(t1000));
+    if (t1011 == (int)0) {
+        return (int)(t1011);
+    }
+    t1015 = (int)((int)0);
+    if ((int)*(int*)((char*)(t1000) + 1352) > t1015) {
+        t1016 = (int)(t1003 + (int)24);
+        do {
+            *(int*)((char*)(t1016)) = (int)((int)0);
+            t1015 = (int)(t1015 + (int)1);
+            t1016 = (int)(t1016 + (int)4);
+        } while (t1015 < (int)*(int*)((char*)(t1000) + 1352));
+    }
+    *(int*)((char*)(t1003) + 20) = (int)((int)0);
+    *(int*)((char*)(t1003) + 40) = (int)(((int)(*(int*)((char*)(t1000) + 276))));
+    *(int*)((char*)(t1003) + 16) = (int)((int)0);
+    return (int)(((int)((int)1)));
 }
 
 // @ 0x0085d930
@@ -1459,7 +1477,7 @@ int __cdecl FUN_0085d930(int param_1, int param_2)
 
     const int shift = ctx->mBitIndex;
 
-    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((void*)param_1) == 0)
+    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((int)param_1) == 0)
         return 0;
 
     BitReader st;
@@ -1555,7 +1573,7 @@ int __cdecl FUN_0085db80(int param_1, int* param_2)
     const int limit = ctx->mField594;
     const int shift = ctx->mBitIndex;
 
-    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((void*)param_1) == 0)
+    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((int)param_1) == 0)
         return 0;
 
     if (desc->mRepeat != 0) {                  // still inside a run
@@ -1672,7 +1690,7 @@ int __cdecl FUN_0085ddd0(int param_1, int param_2)
     const int   shift = ctx->mBitIndex;
     StreamDesc* desc  = ctx->mpDesc;
 
-    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((void*)param_1) == 0)
+    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((int)param_1) == 0)
         return 0;
 
     BitReader st;
@@ -1718,7 +1736,7 @@ int __cdecl FUN_0085ded0(int ctxHandle, int* pOutBase)
     const unsigned mask     = 1u << (ctx->mBitIndex & 0x1f);
     const unsigned signMask = (unsigned)(-(int)mask);
 
-    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((void*)ctxHandle) == 0)
+    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((int)ctxHandle) == 0)
         return 0;
 
     BitReader st;

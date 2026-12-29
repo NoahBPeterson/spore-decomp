@@ -8,8 +8,10 @@ too: cCity_s00be_6310 is a copy of cCity.
 usage: copy_check.py BASE_REF HEAD_REF     prints each added copy (file: name, and its header); exit 1 if any
        copy_check.py --update               rewrites tools/ci/no_copies.txt from the headers
 
-The list holds every record exactly one generated header defines at namespace scope, apart from generic names
-(GENERIC, and names under five characters) that unrelated local types share. A struct local to a function body is not
+The list holds every record exactly one header under src/game/include defines at namespace scope, and those that
+several define when one of them is the class's own (named after it: SP/cPlanetModel.h for cPlanetModel, whatever partial
+view a helper header keeps). Generic names (GENERIC, and names under five characters) that unrelated local types share
+stay out, and so do names two real classes share (EA::Thread::Mutex, rw::core::thread::Mutex). A struct local to a function body is not
 a copy, and a copy that a pull request only moves between files is not new. Copies already on main stay until someone
 removes them (the site's Burndown counts them); this check stops new ones. Decided 2026-12-12: copies kept coming back
 after each cleanup.
@@ -27,6 +29,10 @@ GENERIC = {"Allocator", "Buffer", "Callback", "Config", "Context", "Element", "E
            "Handler", "Header", "Holder", "Iterator", "Listener", "MapNode", "Message", "Object",
            "Params", "Record", "Result", "Settings", "State", "Value", "Vertex"}
 
+# several real classes have these names, each in its own namespace: a name alone cannot say which one a copy is of
+SHARED = {"AtomicInt", "Command", "Condition", "Controller", "Device", "ListNode", "Manager", "Mutex", "Resource",
+          "Semaphore", "Server", "StackAllocator", "System", "Thread"}
+
 
 def git(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True, cwd=ROOT).stdout
@@ -37,6 +43,17 @@ def show(rev, path):
     return r.stdout.decode("latin1") if r.returncode == 0 else ""
 
 
+def owner(name, headers):
+    """the header that owns a class: the only one that defines it, or, of several, the one named after it (SP/ before
+    another folder: SP/cSpatialObject.h, not Simulator/cSpatialObject.h); None if that does not settle it"""
+    if len(headers) == 1:
+        return headers[0]
+    own = [h for h in headers if os.path.splitext(os.path.basename(h))[0] == name]
+    if len(own) > 1:
+        own = [h for h in own if h.startswith("SP/")]
+    return own[0] if len(own) == 1 else None
+
+
 def update():
     seen = collections.defaultdict(list)
     for dp, _dn, fn in sorted(os.walk(os.path.join(ROOT, INC))):
@@ -45,14 +62,15 @@ def update():
                 p = os.path.join(dp, f)
                 for name in BD.count_blob(open(p, errors="replace").read(), True).get("top", ()):
                     seen[name].append(os.path.relpath(p, os.path.join(ROOT, INC)))
-    keep = dict((n, h[0]) for n, h in seen.items() if len(h) == 1 and len(n) >= 5 and n not in GENERIC)
+    keep = dict((n, owner(n, h)) for n, h in seen.items() if len(n) >= 5 and n not in GENERIC and n not in SHARED)
+    keep = dict((n, h) for n, h in keep.items() if h)
     # the 12-byte math types the game's code uses are the fpu templates' typedefs (tools/migrate/replace_copies.py),
     # not the 16-byte SIMD rw::math::vpu classes the first header by name would give
     for n in ("Vector2", "Vector3", "Vector4", "Quaternion", "Matrix33", "Matrix44"):
         keep[n] = "rw/math/fpu/VectorTemplates.h"
     keep = sorted(keep.items())
     with open(LIST, "w") as f:
-        f.write("# Classes that only their generated header defines (tools/ci/copy_check.py --update writes this file).\n"
+        f.write("# Classes a header under src/game/include defines (tools/ci/copy_check.py --update writes this file).\n"
                 "# A src/game file that defines one of these at namespace scope fails the byte-match check: include the\n"
                 "# header instead. <class><TAB><header under src/game/include>\n")
         f.writelines("%s\t%s\n" % kv for kv in keep)

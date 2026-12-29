@@ -166,20 +166,6 @@ bool Collection::FUN_01133ad0(int add)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x01133b60  get first used node
-// ---------------------------------------------------------------------------
-int __fastcall FUN_01133b60(int p)
-{
-	// The field is read twice (original: `cmp [mem],0` then a reload for the return).
-	// A plain read is folded to `mov eax,[mem]; ret` by cl 13.10 and cl 15; the volatile
-	// first read keeps the separate compare.
-	int v = *(volatile int*)(p + 0x10);
-	if (v != 0)
-		return *(int*)(p + 0x10);
-	return 0;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x01133b70  free every node block
 // ---------------------------------------------------------------------------
 void Collection::FreeBlocks()
@@ -438,19 +424,6 @@ int* HeadList::FUN_01133f00(int* entry)
 	list[2] = list[2] + 1;
 	*list = (int)slot;
 	return entry;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01133f40  destructor-like: notify, free storage, free self
-// ---------------------------------------------------------------------------
-void __fastcall FUN_01133f40(int p)
-{
-	void (*notify)(int) = *(void (**)(int))(p + 0xc);
-	if (notify != 0)
-		notify(p);
-	if (*(int*)(p + 0x10) != 0)
-		((System*)g_sys)->Free(*(void**)(p + 0x10), 0);
-	((System*)g_sys)->Free((void*)p, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -742,20 +715,20 @@ bool __cdecl FUN_01134700(int p)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x01134740  big-endian 16-bit samples -> float
 // ---------------------------------------------------------------------------
+static inline int16_t SwapSample(int v)
+{
+	union { uint8_t bytes[2]; int16_t value; } swapped;
+	swapped.bytes[0] = (uint8_t)(v >> 8);
+	swapped.bytes[1] = (uint8_t)v;
+	return swapped.value;
+}
+
+// @ 0x01134740  big-endian 16-bit samples -> float
 void __cdecl FUN_01134740(int a, int b, uint16_t* s, float* out, int stride)
 {
-	int i = a;
-	if (i >= b)
-		return;
-	for (; i < b; i++)
-	{
-		uint16_t v = *s;
-		v = (uint16_t)((v >> 8) | (v << 8));
-		out[i] = (float)(int)(int16_t)v * kPcmScale;
-		s += stride;
-	}
+	for (int i = a; i < b; i++, s += stride)
+		out[i] = (float)SwapSample(*s) * (1.0f / 32768.0f);
 }
 
 // ---------------------------------------------------------------------------

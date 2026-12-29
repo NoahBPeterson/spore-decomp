@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include "EA/ResourceMan/Key.h"
 #include "SP/cSPEditorVerbIcon.h"
 #include "SP/cSPEditorVerbIconData.h"
@@ -33,6 +34,12 @@
 #include "SP/Accessor.h"
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern wchar_t gEmptyString16[];
+// The animation constants of this file, in retail's order (0x013f9480).
+static const float kDuration = 0.7f;
+static const float kMinScale = 0.08f;
+static const float kMaxScale = 1.0f;
+static const float kOverShoot = 0.1f;
+static const float kDampen = 0.5f;
 // Definitions in other files that the stand-in declarations below forward to.
 struct UIWindowInterface;
 struct Batch2D;
@@ -69,6 +76,7 @@ struct cVerbIconInterpolationValue_s005e_16c0 {
     float mDuration;    // +0x10
     float mOverShoot;   // +0x14
     float mDampen;      // +0x18
+    void Update(float dt);                                   // 0x005e1d00
     void Init(float a, float b, float c, float d, float e);  // 0x005e1c80 (SP::cVerbIconInterpolationValue::Init)
     int IsAtTarget();
 };
@@ -316,8 +324,8 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
       mCurrentValue = from;
       mTargetValue = to;
       mOverShoot = overShoot;
-      mDampenPercent = dampen;
       mDuration = duration;
+      mDampenPercent = dampen;
       mElapsedTime = 0.0f;
     }
     bool IsDone() { return mCurrentValue == mTargetValue && mElapsedTime >= mDuration; }
@@ -334,10 +342,10 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
     float mDuration;
     void Start(float from, float middle, float to, float middleStart, float middleEnd,
                float duration) {
-      mMiddleValue = middle;
-      mMiddleStart = middleStart;
       mInitialValue = from;
       mCurrentValue = from;
+      mMiddleValue = middle;
+      mMiddleStart = middleStart;
       mMiddleEnd = middleEnd;
       mEndValue = to;
       mDuration = duration;
@@ -513,9 +521,6 @@ class __declspec(novtable) cSPUILayout : public ::cSPUILayout {
 };
 }
 namespace SP {
-void operator delete[](void* p);  // 0x00f47380
-}
-namespace SP {
 template <class T>
 class vector {
  public:
@@ -668,6 +673,7 @@ class wstring : private allocator_s005e_4190 {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  uint32_t mAllocator;
   wstring() { AllocateSelf(); }
   void AllocateSelf() {
     mpBegin = (*(EmptyString*)gEmptyString16).mEmpty16;
@@ -697,6 +703,9 @@ namespace EA {
 struct Point {
   float x;
   float y;
+  Point() {}
+  Point(float x_, float y_) : x(x_), y(y_) {}
+  Point(const Point& o) : x(o.x), y(o.y) {}
 };
 }
 namespace EA {
@@ -729,7 +738,7 @@ class IWindow_s005e_4190 {
   virtual void SetText(const wchar_t* text);          // +0x80
   PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39)
   PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
-  virtual EA::Point ToClient(float x, float y);       // +0xc0
+  virtual EA::Point ToClient(EA::Point pt);           // +0xc0
   PV(49) PV(50) PV(51) PV(52) PV(53)
   virtual void AddWindow(IWindow_s005e_4190* w);                 // +0xd8
   virtual void RemoveWindow(IWindow_s005e_4190* w);              // +0xdc
@@ -810,6 +819,7 @@ struct WStrOut {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  uint32_t mAllocator;
   ~WStrOut() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
       EASTL_allocator_deallocate(mpBegin);
@@ -859,7 +869,7 @@ struct cSPVerbLevelMirror {
   uint32_t mPad00[0x16];  // +0x00..0x57
   int mDisplayedLevel;    // +0x58
 };
-extern cSPVerbLevelMirror* g_p015ee298;  // 0x015ee298
+cSPVerbLevelMirror* g_p015ee298;  // 0x015ee298
 namespace EA {
 struct Variant_s005e_4190 {
   uint32_t mData0;
@@ -898,6 +908,8 @@ namespace SP {
   void Layout();                                                           // 0x006053a0
   __forceinline IWindow_s005e_4190* GetRootWindow() { return (IWindow_s005e_4190*)((::cSPUIPropertyLayout*)this)->GetRootWindow(); }
   __forceinline void SetPositionAndOffset(float x, float y, float w, float h) { ((::cSPUIPropertyLayout*)this)->SetPositionAndOffset(x, y, w, h); }
+ private:
+  uint32_t mFields[0x74 / 4];                                              // +0x04 (0x78 bytes in all)
 }; namespace SP { using ::cVerbIconRollover;
 }
 namespace SP {
@@ -921,14 +933,13 @@ class cSPEditorVerbIconData_s005e_4190 {
   int mArrayIndex;            // +0x50
   uint32_t pad54[5];          // +0x54..0x67
   eastl::wstring mHotKeyText; // +0x68
-  uint32_t pad74;             // +0x74
   uint32_t mUnknown78;        // +0x78
   int mUnknown7c;             // +0x7c
   uint32_t pad80[4];          // +0x80..0x8f
   void* mpImage90;            // +0x90
   void* mpImage94;            // +0x94
   uint32_t pad98[10];         // +0x98..0xbf
-  cPropertyList_s005e_4190* mpPropList;  // +0xc0
+  EA::AutoRefCount_s005e_4190<cPropertyList_s005e_4190> mpPropList;  // +0xc0
 };
 }
 namespace SP {
@@ -1038,8 +1049,6 @@ class cSPEditorVerbIcon_s005e_4190 : public EA::UTFWin::IWinProc_s005e_4190, pub
   uint32_t mBaseTextColor;                                 // +0x178
   uint32_t mCollectionID;                                  // +0x17c
   float mAspectRatio;                                      // +0x180
-
-  __declspec(noinline) void UpdateRollover(IWindow_s005e_4190* parent);
 };
 }
 // ---- items of slice s005e4190 end
@@ -1312,9 +1321,9 @@ class AbilityLayoutData {
 namespace EA {
 namespace ResourceMan {
 struct Key_s005e_16c0 {
+    unsigned int mInstance;
     unsigned int mType;
     unsigned int mGroup;
-    unsigned int mInstance;
 };
 }
 }
@@ -1415,15 +1424,6 @@ class cContentValidationSummarizer {
 };
 }
 namespace SP {
-class __declspec(novtable) cSPUILayout_s005e_16c0 : public ::cSPUILayout {
- public:
-  __forceinline cSPUILayout_s005e_16c0() {}
-  __forceinline bool Init(const EA::ResourceMan::Key_s005e_16c0& key, bool visible, uint32_t parentID) { return ::cSPUILayout::Init((const ::EA::ResourceMan::Key&)key, visible, parentID); }
-  __forceinline EA::UTFWin::IWindow_s005e_16c0* FindWindowByID(uint32_t id, bool recursive) { return (EA::UTFWin::IWindow_s005e_16c0*)::cSPUILayout::FindWindowByID(id, recursive); }
-  __forceinline bool SetParentWin(EA::UTFWin::IWindow_s005e_16c0* p, bool b, unsigned int n) { return ::cSPUILayout::SetParentWin((::EA::UTFWin::IWindow*)p, b, n); }
-};
-}
-namespace SP {
 class cSPEditorVerbIconTray_s005e_5d40 : public EA::UTFWin::IWindow_s005e_16c0 {
   public:
      float GetHeight();                                                    // 0x005e6390
@@ -1434,11 +1434,11 @@ class cSPEditorVerbIcon_s005e_16c0
      : public EA::Trace::ITracerBase, public Simulator::cContentValidationSummarizer {
   public:
      // ---- virtuals (slot 9 == +0x24, slot 18 == +0x48) ----
-     virtual void LayoutInit(EA::ResourceMan::Key_s005e_16c0 key, int a, int b);      // +0x24 0x005e2470
+     virtual void LayoutInit(EA::ResourceMan::Key_s005e_16c0 key, int a, int b) = 0;  // +0x24, 0x005e2470 is its implementation
      virtual void Slot10();                                                // +0x28
      virtual void Slot11();
      virtual void Slot12();
-     virtual void SetLevel(float level);                                   // +0x34 0x005e2ec0
+     virtual void SetLevel(float level) = 0;                               // +0x34, 0x005e2ec0 is its implementation
      virtual void Slot14();
      virtual void Slot15();
      virtual void Slot16();
@@ -1513,7 +1513,7 @@ class cSPVerbTrayCollection_s005e_16c0 {
      unsigned char mPad00[0x20];                 // +0x00 .. +0x1f
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin20;   // +0x20
      unsigned char mPad24[0x30];                 // +0x24 .. +0x53
-     AutoRefCount_s005e_16c0<cSPUILayout_s005e_16c0> mLayout;          // +0x54
+     AutoRefCount_s005e_16c0<::cSPUILayout> mLayout;          // +0x54
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin58;   // +0x58
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin5c;   // +0x5c
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin60;   // +0x60
@@ -1525,28 +1525,16 @@ class cSPVerbTrayCollection_s005e_16c0 {
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin78;   // +0x78
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin7c;   // +0x7c
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin80;   // +0x80
-     AutoRefCount_s005e_16c0<cSPPalettePage_s005e_16c0> mPage84;       // +0x84
-     AutoRefCount_s005e_16c0<cSPPalettePage_s005e_16c0> mPage88;       // +0x88
-     AutoRefCount_s005e_16c0<cSPPalettePage_s005e_16c0> mPage8c;       // +0x8c
+     cSPPalettePage_s005e_16c0* mPage84;       // +0x84
+     cSPPalettePage_s005e_16c0* mPage88;       // +0x88
+     cSPPalettePage_s005e_16c0* mPage8c;       // +0x8c
      unsigned char mPad90[0x18];                 // +0x90 .. +0xa7
      float mHeight;                              // +0xa8
      float mArea[4];                             // +0xac .. +0xb8
 };
 }
 namespace SP {
-class cPropertyManager_s005e_16c0 {
-  public:
-     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-     virtual void GetProperty(int a, int b, void* out);      // +0x2c
-};
-}
-namespace SP {
-__forceinline cPropertyManager_s005e_16c0* PropertyManager_s005e_16c0() { return (cPropertyManager_s005e_16c0*)::SP::PropertyManager(); }
-}
-namespace SP {
-extern "C" void GetPropertyAsKey_006a1250(void* property, unsigned int id, EA::ResourceMan::Key_s005e_16c0* out) throw(...);   // 0x006a1250
-}
-namespace SP {
+extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out) throw(...);
 }
 // ---- items moved from _at_005e0000.cpp (slice s005e16c0) end
 
@@ -1815,108 +1803,247 @@ void VehicleTray::SetList(void* list)
     }
 }
 
+struct il2c_fr0_s005e12c0 {
+    int v_l64[3];
+    float v_l52;
+    int v_l48[4];
+    int v_l32[4];
+    int v_l16[4];
+};
+struct il2c_vc0_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc1_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc2_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc4_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc5_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc6_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc7_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc8_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc9_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc10_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc11_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct C_005e63b0_s005e12c0 { int FUN_005e63b0(unsigned int); };
+struct il2c_Vf_s005e12c0 { float x, y, z, w; };
 // @ 0x005e12c0
 void VehicleTray::Layout()
 {
-    float origin = mMaxArea.x1;
-    float range = (mGutters.x1 - mMaxArea.x2) - origin * 3.0f;
-    float level0 = m98 * range + origin;
-    float level1 = m90 * range + origin;
-    float level2 = m94 * range + origin;
-    float centerX = mMaxArea.y2;
-
-    Math::Rectangle_s005e_0930 r0 = m68->GetArea();
-    r0.y1 = r0.y2 - level0;
-    m68->SetArea(r0);
-
-    Math::Rectangle_s005e_0930 r1 = m64->GetArea();
-    r1.y1 = r1.y2 - level0 - level1;
-    m64->SetArea(r1);
-
-    Math::Rectangle_s005e_0930 r2 = m60->GetArea();
-    r2.y1 = r2.y2 - level0 - level1 - level2;
-    m60->SetArea(r2);
-
-    float bottom = r2.y1;
-    float top = r1.y1;
-    IVerbTray* tray = m84;
-    {
-        IEditorWidget* window = tray->GetWindow();
-        Math::Rectangle_s005e_0930 area = window->GetArea();
-        float width = area.x2 - area.x1;
-        float height = area.y2 - area.y1;
-        area.y1 = (top - bottom) * 0.5f + bottom - height * 0.5f;
-        area.y2 = area.y1 + height;
-        area.x1 = centerX - width * 0.5f;
-        area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
-    }
-
-    bottom = r1.y1;
-    top = r0.y1;
-    tray = m88;
-    {
-        IEditorWidget* window = tray->GetWindow();
-        Math::Rectangle_s005e_0930 area = window->GetArea();
-        float width = area.x2 - area.x1;
-        float height = area.y2 - area.y1;
-        area.y1 = (top - bottom) * 0.5f + bottom - height * 0.5f;
-        area.y2 = area.y1 + height;
-        area.x1 = centerX - width * 0.5f;
-        area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
-    }
-
-    bottom = r0.y1;
-    top = r0.y2;
-    tray = m8c;
-    {
-        IEditorWidget* window = tray->GetWindow();
-        Math::Rectangle_s005e_0930 area = window->GetArea();
-        float width = area.x2 - area.x1;
-        float height = area.y2 - area.y1;
-        area.y1 = (top - bottom) * 0.5f + bottom - height * 0.5f;
-        area.y2 = area.y1 + height;
-        area.x1 = centerX - width * 0.5f;
-        area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
-    }
+    il2c_Vf_s005e12c0 il2c_v0;
+    il2c_fr0_s005e12c0 fr0;
+    int t1002 = (int)this;
+    float t1003 = *(float*)((char*)t1002 + 168);
+    float t1011 = (*(float*)((char*)t1002 + 184) - *(float*)((char*)t1002 + 176)) - (t1003 * (float)(3.0f));
+    il2c_v0.x = (float)((m98 * t1011) + t1003);
+    il2c_v0.w = (float)((m90 * t1011) + t1003);
+    il2c_v0.z = (float)((m94 * t1011) + t1003);
+    il2c_v0.y = *(float*)((char*)t1002 + 180);
+    int t1023 = (int)((il2c_vc0_s005e12c0*)*(int*)((char*)t1002 + 104))->s14();
+    (*(float*)&fr0.v_l64[0]) = *(float*)t1023;
+    (*(float*)&fr0.v_l64[1]) = *(float*)((char*)t1023 + 4);
+    (*(float*)&fr0.v_l64[2]) = *(float*)((char*)t1023 + 8);
+    float t1030 = *(float*)((char*)t1023 + 12);
+    fr0.v_l52 = (float)t1030;
+    (*(float*)&fr0.v_l64[1]) = (float)(t1030 - il2c_v0.x);
+    ((il2c_vc1_s005e12c0*)*(int*)((char*)t1002 + 104))->s27(((int)&fr0.v_l64));
+    int t1041 = (int)((il2c_vc2_s005e12c0*)*(int*)((char*)t1002 + 100))->s14();
+    (*(float*)&fr0.v_l32[0]) = *(float*)t1041;
+    (*(float*)&fr0.v_l32[1]) = *(float*)((char*)t1041 + 4);
+    (*(float*)&fr0.v_l32[2]) = *(float*)((char*)t1041 + 8);
+    float t1048 = *(float*)((char*)t1041 + 12);
+    (*(float*)&fr0.v_l32[3]) = (float)t1048;
+    (*(float*)&fr0.v_l32[1]) = (float)((t1048 - il2c_v0.x) - il2c_v0.z);
+    ((il2c_vc3_s005e12c0*)*(int*)((char*)t1002 + 100))->s27(((int)&fr0.v_l32));
+    int t1060 = (int)((il2c_vc4_s005e12c0*)*(int*)((char*)t1002 + 96))->s14();
+    (*(float*)&fr0.v_l16[0]) = *(float*)t1060;
+    (*(float*)&fr0.v_l16[1]) = *(float*)((char*)t1060 + 4);
+    (*(float*)&fr0.v_l16[2]) = *(float*)((char*)t1060 + 8);
+    float t1067 = *(float*)((char*)t1060 + 12);
+    (*(float*)&fr0.v_l16[3]) = (float)t1067;
+    (*(float*)&fr0.v_l16[1]) = (float)(((t1067 - il2c_v0.x) - il2c_v0.z) - il2c_v0.w);
+    ((il2c_vc5_s005e12c0*)*(int*)((char*)t1002 + 96))->s27(((int)&fr0.v_l16));
+    int t1077 = *(int*)&m84;
+    il2c_v0.z = (float)(*(float*)&fr0.v_l16[1]);
+    il2c_v0.w = (float)(*(float*)&fr0.v_l32[1]);
+    int t1089 = (int)((il2c_vc7_s005e12c0*)((int)((il2c_vc6_s005e12c0*)t1077)->s12()))->s14();
+    float t1092 = *(float*)t1089;
+    float t1093 = il2c_v0.z;
+    (*(float*)&fr0.v_l48[0]) = (float)t1092;
+    float t1094 = *(float*)((char*)t1089 + 4);
+    (*(float*)&fr0.v_l48[1]) = (float)t1094;
+    float t1095 = *(float*)((char*)t1089 + 8);
+    (*(float*)&fr0.v_l48[2]) = (float)t1095;
+    float t1098 = (float)(0.5f);
+    float t1099 = *(float*)((char*)t1089 + 12) - t1094;
+    float t1100 = (t1095 - t1092);
+    float t1107 = (((il2c_v0.w - t1093) * t1098) + t1093) - (t1099 * t1098);
+    (*(float*)&fr0.v_l48[1]) = (float)t1107;
+    (*(float*)&fr0.v_l48[3]) = (float)(t1107 + t1099);
+    float t1112 = il2c_v0.y - (t1100 * t1098);
+    (*(float*)&fr0.v_l48[0]) = (float)t1112;
+    (*(float*)&fr0.v_l48[2]) = (float)(t1112 + t1100);
+    ((C_005e63b0_s005e12c0*)t1077)->FUN_005e63b0((unsigned int)((int)&fr0.v_l48));
+    int t1119 = *(int*)&m88;
+    il2c_v0.z = (float)(*(float*)&fr0.v_l32[1]);
+    il2c_v0.w = (float)(*(float*)&fr0.v_l64[1]);
+    int t1131 = (int)((il2c_vc9_s005e12c0*)((int)((il2c_vc8_s005e12c0*)t1119)->s12()))->s14();
+    float t1134 = *(float*)t1131;
+    float t1135 = il2c_v0.z;
+    (*(float*)&fr0.v_l48[0]) = (float)t1134;
+    float t1136 = *(float*)((char*)t1131 + 4);
+    (*(float*)&fr0.v_l48[1]) = (float)t1136;
+    float t1137 = *(float*)((char*)t1131 + 8);
+    (*(float*)&fr0.v_l48[2]) = (float)t1137;
+    float t1140 = (float)(0.5f);
+    float t1141 = *(float*)((char*)t1131 + 12) - t1136;
+    float t1142 = (t1137 - t1134);
+    float t1149 = (((il2c_v0.w - t1135) * t1140) + t1135) - (t1141 * t1140);
+    (*(float*)&fr0.v_l48[1]) = (float)t1149;
+    (*(float*)&fr0.v_l48[3]) = (float)(t1149 + t1141);
+    float t1154 = il2c_v0.y - (t1142 * t1140);
+    (*(float*)&fr0.v_l48[0]) = (float)t1154;
+    (*(float*)&fr0.v_l48[2]) = (float)(t1154 + t1142);
+    ((C_005e63b0_s005e12c0*)t1119)->FUN_005e63b0((unsigned int)((int)&fr0.v_l48));
+    int t1161 = *(int*)&m8c;
+    il2c_v0.z = (float)(*(float*)&fr0.v_l64[1]);
+    il2c_v0.w = (float)fr0.v_l52;
+    int t1173 = (int)((il2c_vc11_s005e12c0*)((int)((il2c_vc10_s005e12c0*)t1161)->s12()))->s14();
+    float t1176 = *(float*)t1173;
+    float t1177 = il2c_v0.z;
+    (*(float*)&fr0.v_l48[0]) = (float)t1176;
+    float t1178 = *(float*)((char*)t1173 + 4);
+    (*(float*)&fr0.v_l48[1]) = (float)t1178;
+    float t1179 = *(float*)((char*)t1173 + 8);
+    (*(float*)&fr0.v_l48[2]) = (float)t1179;
+    float t1182 = (float)(0.5f);
+    float t1183 = *(float*)((char*)t1173 + 12) - t1178;
+    float t1184 = (t1179 - t1176);
+    float t1191 = (((il2c_v0.w - t1177) * t1182) + t1177) - (t1183 * t1182);
+    (*(float*)&fr0.v_l48[1]) = (float)t1191;
+    (*(float*)&fr0.v_l48[3]) = (float)(t1191 + t1183);
+    float t1196 = il2c_v0.y - (t1184 * t1182);
+    (*(float*)&fr0.v_l48[0]) = (float)t1196;
+    (*(float*)&fr0.v_l48[2]) = (float)(t1196 + t1184);
+    ((C_005e63b0_s005e12c0*)t1161)->FUN_005e63b0((unsigned int)((int)&fr0.v_l48));
 }
+
+static inline EA::UTFWin::IWindow_s005e_16c0* FindTrayWindow(::cSPUILayout* layout, uint32_t id)
+{
+    return (EA::UTFWin::IWindow_s005e_16c0*)layout->FindWindowByID(id, true);
+}
+
+struct TrayArea {
+    float left, top, right, bottom;
+    TrayArea(const float* area) : left(area[0]), top(area[1]), right(area[2]), bottom(area[3]) {}
+    float Width() const { return right - left; }
+    float Height() const { return bottom - top; }
+    void AlignRight(const TrayArea& parent, float y) {
+        float width = Width();
+        right = parent.Width();
+        left = right - width;
+        float height = Height();
+        top = y;
+        bottom = y + height;
+    }
+};
 
 // @ 0x005e16c0
 void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_16c0 key, const void* p, int n)
 {
     InitTraysBase(key, p, n);
 
-    void* temp = 0;
-    cPropertyManager_s005e_16c0* pm = PropertyManager_s005e_16c0();
-    pm->GetProperty(key.mType, key.mInstance, &temp);
+    AutoRefCount_s005e_0930<cPropertyList> properties;
+    SP::PropertyManager()->GetPropertyList(key.mInstance, key.mGroup, properties.AsOutParam());
 
-    EA::ResourceMan::Key_s005e_16c0 layoutKey;
-    GetPropertyAsKey_006a1250(temp, 0x6309cac, &layoutKey);
-    layoutKey.mGroup = 0x510a95b;
-    layoutKey.mInstance = 0x40464100;
+    EA::ResourceMan::Key layoutKey;
+    GetPropertyAsKey_006a1250(properties, 0x6309cac, &layoutKey);
+    layoutKey.mGroup = 0x40464100;
+    layoutKey.mType = 0x510a95b;
 
-    void* mem = operator new[](0x18, kEditorAllocName, 0, (unsigned int)0, (const char*)0, 0);
-    if (mem != 0)
-        mLayout = static_cast<cSPUILayout_s005e_16c0*>(::new (mem) ::cSPUILayout());
-    else
-        mLayout = 0;
+    void* mem = operator new[](sizeof(::cSPUILayout), kEditorAllocName, 0, (unsigned int)0, (const char*)0, 0);
+    mLayout = mem ? ::new (mem) ::cSPUILayout() : 0;
 
     mLayout->Init(layoutKey, true, 0x5b598fa);
-    mLayout->SetParentWin(mWin20.mpObject, true, 0x5b598fa);
+    mLayout->SetParentWin((EA::UTFWin::IWindow*)mWin20.mpObject, true, 0x5b598fa);
 
-    mWin58 = mLayout->FindWindowByID(0x6309146, true);
-    mWin5c = mLayout->FindWindowByID(0x6309b56, true);
-    mWin60 = mLayout->FindWindowByID(0x63090b9, true);
-    mWin64 = mLayout->FindWindowByID(0x63090db, true);
-    mWin68 = mLayout->FindWindowByID(0x63090ef, true);
-    mWin6c = mLayout->FindWindowByID(0x6381b56, true);
-    mWin70 = mLayout->FindWindowByID(0x6381b57, true);
-    mWin74 = mLayout->FindWindowByID(0x6381b58, true);
-    mWin78 = mLayout->FindWindowByID(0x6381d5d, true);
-    mWin7c = mLayout->FindWindowByID(0x6381d5e, true);
-    mWin80 = mLayout->FindWindowByID(0x6381d5f, true);
+    mWin58 = FindTrayWindow(mLayout.mpObject, 0x6309146);
+    mWin5c = FindTrayWindow(mLayout.mpObject, 0x6309b56);
+    mWin60 = FindTrayWindow(mLayout.mpObject, 0x63090b9);
+    mWin64 = FindTrayWindow(mLayout.mpObject, 0x63090db);
+    mWin68 = FindTrayWindow(mLayout.mpObject, 0x63090ef);
+    mWin6c = FindTrayWindow(mLayout.mpObject, 0x6381b56);
+    mWin70 = FindTrayWindow(mLayout.mpObject, 0x6381b57);
+    mWin74 = FindTrayWindow(mLayout.mpObject, 0x6381b58);
+    mWin78 = FindTrayWindow(mLayout.mpObject, 0x6381d5d);
+    mWin7c = FindTrayWindow(mLayout.mpObject, 0x6381d5e);
+    mWin80 = FindTrayWindow(mLayout.mpObject, 0x6381d5f);
 
     const float* area = mWin60.mpObject->GetArea();
     mArea[0] = area[0];
@@ -1924,32 +2051,22 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
     mArea[2] = area[2];
     mArea[3] = area[3];
 
-    const float* a20 = mWin20.mpObject->GetArea();
-    float x20 = a20[0];
-    float x2_20 = a20[2];
-    const float* a58 = mWin58.mpObject->GetArea();
-    float r[4];
-    r[0] = a58[2] - a58[0];
-    r[1] = 0.0f;
-    r[2] = x2_20 - x20;
-    r[3] = a58[3] - a58[1];
-    r[0] = r[2] - r[0];
-    mWin58.mpObject->SetArea(r);
+    _ReadWriteBarrier();  // Finish copying the area before fetching the parent and tray bounds.
+    TrayArea parent(mWin20->GetArea());
+    TrayArea tray(mWin58->GetArea());
+    tray.AlignRight(parent, 0.0f);
+    mWin58->SetArea(&tray.left);
 
-    mPage84 = (cSPPalettePage_s005e_16c0*)0;
     cSPPalettePage_s005e_16c0* page0 = GetPage(0);
-    mWin5c.mpObject->SetPage(page0, 0);
+    page0->SetPage(mWin5c.mpObject, 0);
     mPage84 = GetPage(1);
-    mWin58.mpObject->SetPage(mPage84.mpObject, 0);
+    mPage84->SetPage(mWin58.mpObject, 0);
     mPage88 = GetPage(2);
-    mWin58.mpObject->SetPage(mPage88.mpObject, 0);
+    mPage88->SetPage(mWin58.mpObject, 0);
     mPage8c = GetPage(3);
-    mWin58.mpObject->SetPage(mPage8c.mpObject, 0);
+    mPage8c->SetPage(mWin58.mpObject, 0);
 
-    mHeight = mPage84.mpObject->GetHeight() - 10.0f;
-
-    if (temp != 0)
-        ((EA::UTFWin::IWindow_s005e_16c0*)temp)->Release();
+    mHeight = mPage84->GetHeight() - 10.0f;
 }
 
 // @ 0x005e1b70
@@ -1994,12 +2111,60 @@ int SP::cVerbIconInterpolationValue_s005e_16c0::IsAtTarget()
 }
 
 // @ 0x005e1d00
-void FUN_005e1d00(void* self)
-{ (void)self; }
+// Springs from the initial to the target value: rises past it by mOverShoot during the first (1 - mDampen) of the time,
+// then swings back around the target while the swing dies out.
+void SP::cVerbIconInterpolationValue_s005e_16c0::Update(float dt)
+{
+    if (IsAtTarget())
+        return;
+    mElapsed += dt;
+    if (mElapsed >= mDuration) {
+        mCurrent = mTarget;
+        mElapsed = mDuration;
+        return;
+    }
+    const float dampen = mDampen;
+    const float peak = mOverShoot + 1.0f;
+    const float t = mElapsed / mDuration;
+    const float riseTime = 1.0f - dampen;
+    const float start = 1.0f - dampen < 0.1f ? peak : sqrtf(t * (1.0f / riseTime)) * peak;
+    float rise;
+    if (t <= riseTime)
+        rise = start;
+    else
+        rise = start + (peak - start) * SseClamp((t - riseTime) / (dampen * 0.25f), 0.0f, 1.0f);
+    const float swing = SseClamp((t - riseTime) / dampen, 0.0f, 1.0f);
+    const float initial = mInitial;
+    const float scale = mOverShoot * cosf(swing * g_015f0090 * 1.5f) * (1.0f - swing) - mOverShoot + rise;
+    mCurrent = initial + (mTarget - initial) * scale;
+}
 
 // @ 0x005e1e90
-void FUN_005e1e90(void* self)
-{ (void)self; }
+// Holds the middle value between mMiddleStart and mMiddleEnd of the duration, easing in before and out after.
+void SP::cSPEditorVerbIcon::cVerbIconMiddleInterpolationValue::Update(float dt)
+{
+    if (mCurrentValue == mEndValue && mElapsedTime >= mDuration)
+        return;
+    float elapsed = mElapsedTime + dt;
+    float duration = mDuration;
+    mElapsedTime = elapsed;
+    if (duration <= elapsed) {
+        mCurrentValue = mEndValue;
+        mElapsedTime = duration;
+        return;
+    }
+    float t = elapsed / duration;
+    if (t < mMiddleStart) {
+        mCurrentValue = (mMiddleValue - mInitialValue) * (t / mMiddleStart) + mInitialValue;
+        return;
+    }
+    if (t > mMiddleEnd) {
+        mCurrentValue = ((t - mMiddleEnd) / (1.0f - mMiddleEnd)) * (mEndValue - mMiddleValue)
+                        + mMiddleValue;
+        return;
+    }
+    mCurrentValue = mMiddleValue;
+}
 
 // @ 0x005e1fa0
 void SP::cSPEditorVerbIcon_s005e_16c0::SetFlag(char b)
@@ -2107,12 +2272,30 @@ cSPEditorVerbIcon_s005e_2470::cSPEditorVerbIcon_s005e_2470()
 }  // namespace SP
 
 // @ 0x005e2280
-void FUN_005e2280(void* self)
-{ (void)self; }
+SP::cSPEditorVerbIcon_s005e_16c0::~cSPEditorVerbIcon_s005e_16c0()
+{
+}
 
 // @ 0x005e23b0
-void FUN_005e23b0(void* self)
-{ (void)self; }
+void SP::cSPEditorVerbIcon_s005e_16c0::Reset(int verbId, char b, char c)
+{
+    mWinRoot = 0;
+    mWinIcon = 0;
+    mWinHighlight = 0;
+    mWinShortcutText = 0;
+    mWin24 = 0;
+    mWinChargeDial = 0;
+    mB69 = 0;
+    mB6d = 0;
+    mB6e = 0;
+    mB72 = 0;
+    mB73 = 0;
+    mB68 = c;
+    mB6c = b;
+    for (int i = 0; i < 5; ++i)
+        mWinLevelPips[i] = 0;
+    SetVerbID((unsigned int)verbId);
+}
 
 // @ 0x005e2470
 namespace SP {
@@ -2138,8 +2321,8 @@ void cSPEditorVerbIcon_s005e_2470::LayoutInit(EA::ResourceMan::Key_s005e_2470 ke
     mWinIcon->AddWinProc(this);
   mWinRoot->AddWinProc(this);
   ((EA::UTFWin::IWindow_s005e_2470*)((cSPUILayoutManager*)(::SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598fa))->AddWinProc(this);
-  mScaleX.Reset(0.08f);
-  mScaleY.Reset(0.08f);
+  mScaleX.Reset(kMinScale);
+  mScaleY.Reset(kMinScale);
   if (mWinHighlight) {
     mBaseTextColor =
         object_cast<EA::UTFWin::IWinText>(mWinHighlight, 0xf15f4bd)->GetTextColor();
@@ -2349,10 +2532,10 @@ void cSPEditorVerbIcon_s005e_2470::SetLevel(float level)
     float current = mLevel.mCurrentValue;
     if (level > current) {
       mState = 4;
-      mLevel.Start(current, level, 0.7f);
+      mLevel.Start(current, level, kDuration);
       if (mIsVisible) {
-        mUpgradeScale.Start(0.9f, 1.0f, 0.7f, 1.7f, 0.75f);
-        mUpgradeHighlightFade.Start(0.0f, 0.75f, 0.0f, 0.4f, 0.6f, 0.7f);
+        mUpgradeScale.Start(0.9f, 1.0f, kDuration, 1.7f, 0.75f);
+        mUpgradeHighlightFade.Start(0.0f, 0.75f, 0.0f, 0.4f, 0.6f, kDuration);
         if (mWinShortcutText) {
           mWinShortcutText->SetShadeColor(0xff00ff00);
           SPUIHelpers::SetWindowAlpha(mWinShortcutText, 0.0f);
@@ -2361,10 +2544,10 @@ void cSPEditorVerbIcon_s005e_2470::SetLevel(float level)
       }
     } else if (level < current) {
       mState = 5;
-      mLevel.Start(current, level, 0.7f);
+      mLevel.Start(current, level, kDuration);
       if (mIsVisible) {
-        mUpgradeScale.Start(1.1f, 1.0f, 0.7f, 1.7f, 0.75f);
-        mUpgradeHighlightFade.Start(0.0f, 0.75f, 0.0f, 0.4f, 0.6f, 0.7f);
+        mUpgradeScale.Start(1.1f, 1.0f, kDuration, 1.7f, 0.75f);
+        mUpgradeHighlightFade.Start(0.0f, 0.75f, 0.0f, 0.4f, 0.6f, kDuration);
         if (mWinShortcutText) {
           mWinShortcutText->SetShadeColor(0xffff0000);
           SPUIHelpers::SetWindowAlpha(mWinShortcutText, 0.0f);
@@ -2603,7 +2786,7 @@ bool VerbIcon_s005e3280::Update(unsigned int dtMs)
                 if (win14)
                     SPUIHelpers_SetWindowScale_s005e3280(win14, fabsf(sc.cur));
                 if (win20)
-                    SPUIHelpers_SetWindowScale_s005e3280(win20, fabsf(sc.cur) * 0.75f);
+                    SPUIHelpers_SetWindowScale_s005e3280(win20, fabsf(sc.cur) * 1.5f);
             }
         }
         if (animate) {
@@ -2623,11 +2806,10 @@ void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
   if (mAnimate) {
     bool all = false;
     bool flag = false;
-    if (mScaleX.mTargetValue == 0.08f || mScaleY.mTargetValue == 0.08f) {
+    if (mScaleX.mTargetValue == kMinScale || mScaleY.mTargetValue == kMinScale) {
       flag = true;
-      if ((mScaleY.mCurrentValue == mScaleY.mTargetValue && mScaleY.mElapsedTime >= mScaleY.mDuration) &&
-          (mScaleX.mCurrentValue == mScaleX.mTargetValue && mScaleX.mElapsedTime >= mScaleX.mDuration)) {
-        all = flag;
+      if (mScaleY.IsDone() && mScaleX.IsDone()) {
+        all = true;
         SPUIHelpers::SetWindowAlpha(mWinRoot, 0.0f);
       }
     }
@@ -2635,71 +2817,51 @@ void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
     if (!all) {
       f = MaxRef(mScaleX.mElapsedTime, mScaleY.mElapsedTime);
       if (flag)
-        f = 0.7f - f;
+        f = kDuration - f;
     }
     if (!mIsVisible)
       return;
     mWinRoot->SetFlag(1, true);
-    if (mDirection == 0xe816f049 || mDirection == 0x3eb432) {
+    if (mDirection == kJustificationRight_s005e_2470 || mDirection == kJustificationLeft_s005e_2470) {
       if (all) {
-        UI::cWindowTransform::SetScale(mWinRoot, 0.08f, 1.0f);
-        mScaleX.mInitialValue = 0.08f;
-        mScaleX.mCurrentValue = 0.08f;
-        mScaleX.mDuration = 0.7f;
+        UI::cWindowTransform::SetScale(mWinRoot, kMinScale, 1.0f);
+        mScaleX.mInitialValue = kMinScale;
+        mScaleX.mCurrentValue = kMinScale;
+        mScaleX.mTargetValue = 1.0f;
+        mScaleX.mDuration = kDuration;
         mScaleX.mOverShoot = 0.1f;
         mScaleX.mDampenPercent = 0.5f;
-        mScaleX.mTargetValue = 1.0f;
         mScaleX.mElapsedTime = 0.0f;
-        mScaleY.mInitialValue = 1.0f;
-        mScaleY.mCurrentValue = 1.0f;
-        mScaleY.mTargetValue = 1.0f;
+        mScaleY.Reset(1.0f);
       } else {
-        mScaleX.mElapsedTime = f;
         mScaleX.mTargetValue = 1.0f;
-        mScaleX.mInitialValue = 0.08f;
-        mScaleY.mInitialValue = 1.0f;
-        mScaleY.mCurrentValue = 1.0f;
-        mScaleY.mTargetValue = 1.0f;
+        mScaleX.mElapsedTime = f;
+        mScaleX.mInitialValue = kMinScale;
+        mScaleY.Reset(1.0f);
       }
-      mScaleY.mDampenPercent = 0.0f;
-      mScaleY.mOverShoot = 0.0f;
-      mScaleY.mDuration = 0.0f;
-      mScaleY.mElapsedTime = 0.0f;
     } else {
       if (all) {
-        UI::cWindowTransform::SetScale(mWinRoot, 1.0f, 0.08f);
-        mScaleX.mInitialValue = 1.0f;
-        mScaleX.mCurrentValue = 1.0f;
-        mScaleX.mTargetValue = 1.0f;
-        mScaleX.mDuration = 0.0f;
-        mScaleX.mOverShoot = 0.0f;
-        mScaleX.mDampenPercent = 0.0f;
-        mScaleX.mElapsedTime = 0.0f;
+        UI::cWindowTransform::SetScale(mWinRoot, 1.0f, kMinScale);
+        mScaleX.Reset(1.0f);
+        mScaleY.mInitialValue = kMinScale;
+        mScaleY.mCurrentValue = kMinScale;
         mScaleY.mTargetValue = 1.0f;
-        mScaleY.mDuration = 0.7f;
+        mScaleY.mDuration = kDuration;
         mScaleY.mOverShoot = 0.1f;
-        mScaleY.mInitialValue = 0.08f;
-        mScaleY.mCurrentValue = 0.08f;
         mScaleY.mDampenPercent = 0.5f;
         mScaleY.mElapsedTime = 0.0f;
       } else {
-        mScaleX.mInitialValue = 1.0f;
-        mScaleX.mCurrentValue = 1.0f;
-        mScaleX.mTargetValue = 1.0f;
-        mScaleX.mDuration = 0.0f;
-        mScaleX.mOverShoot = 0.0f;
-        mScaleX.mDampenPercent = 0.0f;
-        mScaleX.mElapsedTime = 0.0f;
+        mScaleX.Reset(1.0f);
       }
     }
     float g = GetAlpha(mWinRoot);
     if (all) {
       mIconAlpha.mInitialValue = g;
+      mIconAlpha.mMiddleStart = 0.75f;
       mIconAlpha.mCurrentValue = g;
       mIconAlpha.mMiddleValue = 1.0f;
       mIconAlpha.mEndValue = 1.0f;
-      mIconAlpha.mDuration = 0.7f;
-      mIconAlpha.mMiddleStart = 0.75f;
+      mIconAlpha.mDuration = kDuration;
       mIconAlpha.mMiddleEnd = 0.75f;
       mIconAlpha.mElapsedTime = 0.0f;
     } else {
@@ -2734,15 +2896,14 @@ void cSPEditorVerbIcon_s005e_2470::Disappear()
     bool flag = false;
     if (mScaleX.mTargetValue == 1.0f || mScaleY.mTargetValue == 1.0f) {
       flag = true;
-      if ((mScaleY.mCurrentValue == mScaleY.mTargetValue && mScaleY.mElapsedTime >= mScaleY.mDuration) &&
-          (mScaleX.mCurrentValue == mScaleX.mTargetValue && mScaleX.mElapsedTime >= mScaleX.mDuration))
+      if (mScaleY.IsDone() && mScaleX.IsDone())
         all = flag;
     }
     float f = 0.0f;
     if (!all) {
       f = MaxRef(mScaleX.mElapsedTime, mScaleY.mElapsedTime);
       if (flag)
-        f = 0.7f - f;
+        f = kDuration - f;
     }
     mState = 0;
     if (mIsVisible) {
@@ -2750,75 +2911,40 @@ void cSPEditorVerbIcon_s005e_2470::Disappear()
       float b = mWinRoot ? SPUIHelpers::GetWindowScaleY(mWinRoot) : 1.0f;
       if (mDirection == 0xe816f049 || mDirection == 0x3eb432) {
         if (all) {
-          mScaleX.mInitialValue = a;
-          mScaleX.mCurrentValue = a;
-          mScaleX.mTargetValue = 0.08f;
-          mScaleX.mOverShoot = 0.1f;
-          mScaleX.mDuration = 0.7f;
-          mScaleX.mDampenPercent = 0.5f;
-          mScaleX.mElapsedTime = 0.0f;
+          mScaleX.Start(a, kMinScale, kDuration, kOverShoot, kDampen);
+          mScaleY.Reset(b);
         } else {
-          mScaleX.mTargetValue = 0.08f;
+          mScaleX.mTargetValue = kMinScale;
           mScaleX.mElapsedTime = f;
           mScaleX.mInitialValue = 1.0f;
+          mScaleY.Reset(b);
         }
-        mScaleY.mDampenPercent = 0.0f;
-        mScaleY.mOverShoot = 0.0f;
-        mScaleY.mDuration = 0.0f;
-        mScaleY.mTargetValue = b;
-        mScaleY.mCurrentValue = b;
-        mScaleY.mInitialValue = b;
-        mScaleY.mElapsedTime = 0.0f;
       } else if (all) {
-        mScaleX.mInitialValue = a;
-        mScaleX.mCurrentValue = a;
-        mScaleX.mTargetValue = a;
-        mScaleX.mDuration = 0.0f;
-        mScaleX.mOverShoot = 0.0f;
-        mScaleX.mDampenPercent = 0.0f;
-        mScaleX.mElapsedTime = 0.0f;
+        mScaleX.Reset(a);
         mScaleY.mInitialValue = b;
         mScaleY.mCurrentValue = b;
-        mScaleY.mTargetValue = 0.08f;
-        mScaleY.mOverShoot = 0.1f;
-        mScaleY.mDuration = 0.7f;
-        mScaleY.mDampenPercent = 0.5f;
+        mScaleY.mTargetValue = kMinScale;
+        mScaleY.mOverShoot = kOverShoot;
+        mScaleY.mDuration = kDuration;
+        mScaleY.mDampenPercent = kDampen;
         mScaleY.mElapsedTime = 0.0f;
       } else {
-        mScaleY.mTargetValue = 0.08f;
+        mScaleY.mTargetValue = kMinScale;
         mScaleY.mElapsedTime = f;
-        mScaleX.mInitialValue = a;
-        mScaleX.mCurrentValue = a;
-        mScaleX.mTargetValue = a;
-        mScaleX.mDuration = 0.0f;
-        mScaleX.mOverShoot = 0.0f;
-        mScaleX.mDampenPercent = 0.0f;
-        mScaleX.mElapsedTime = 0.0f;
+        mScaleX.Reset(a);
       }
       float g = GetAlpha(mWinRoot);
       if (all) {
-        mIconAlpha.mInitialValue = g;
-        mIconAlpha.mCurrentValue = g;
-        mIconAlpha.mMiddleValue = 1.0f;
-        mIconAlpha.mMiddleStart = 0.25f;
-        mIconAlpha.mMiddleEnd = 0.25f;
-        mIconAlpha.mEndValue = 0.0f;
-        mIconAlpha.mDuration = 0.7f;
-        mIconAlpha.mElapsedTime = 0.0f;
+        mIconAlpha.Start(g, 1.0f, 0.0f, 0.25f, 0.25f, kDuration);
       } else {
         mIconAlpha.mEndValue = 0.0f;
-        mIconAlpha.mMiddleValue = 1.0f;
+        mIconAlpha.mMiddleValue = kMaxScale;
         mIconAlpha.mElapsedTime = f;
-        mIconAlpha.mInitialValue = 1.0f;
+        mIconAlpha.mInitialValue = kMaxScale;
       }
     }
     if (all) {
-      float t = mLevel.mCurrentValue;
-      mLevel.mInitialValue = t;
-      mLevel.mCurrentValue = t;
-      mLevel.mTargetValue = 0.0f;
-      mLevel.mDuration = 0.7f;
-      mLevel.mElapsedTime = 0.0f;
+      mLevel.Start(mLevel.mCurrentValue, 0.0f, kDuration);
     } else {
       mLevel.mTargetValue = 0.0f;
       mLevel.mElapsedTime = f;
@@ -2859,12 +2985,10 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
     }
   }
   if ((mIsVisible && mUnknown6a) || mUnknown6c) {
-    cVerbIconRollover* r;
     if (mRolloverLayout)
-      r = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover(mRolloverLayout);
+      mRollover = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover(mRolloverLayout);
     else
-      r = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover();
-    mRollover = r;
+      mRollover = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover();
     if (mRollover)
       mRollover->Slot7();
   }
@@ -2874,30 +2998,23 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
   }
   if (mLevelHighlightShown) {
     if (mAnimate) {
-      float lv = mIconData->mLevel;
-      mLevel.mTargetValue = lv;
-      mLevel.mInitialValue = 0.0f;
-      mLevel.mCurrentValue = 0.0f;
-      mLevel.mDuration = 0.7f;
-      mLevel.mElapsedTime = 0.0f;
+      mLevel.Start(0.0f, mIconData->mLevel, kDuration);
       mLevelHighlightShown = true;
     } else {
-      float lv = mIconData->mLevel;
-      mLevel.Reset(lv);
+      mLevel.Start(mIconData->mLevel, mIconData->mLevel, 0.0f);
       mLevelHighlightShown = true;
     }
   } else {
-    float lv = mIconData->mLevel;
-    mLevel.Reset(lv);
+    mLevel.Start(mIconData->mLevel, mIconData->mLevel, 0.0f);
   }
   if (!mShowingLevel)
     mLevelHighlightShown = false;
-  if (mLevelHighlightShown) {
-    if (mWinHighlight)
-      mWinHighlight->SetFlag(1, true);
-  } else {
+  if (!mLevelHighlightShown) {
     if (mWinHighlight)
       mWinHighlight->SetFlag(1, false);
+  } else {
+    if (mWinHighlight)
+      mWinHighlight->SetFlag(1, true);
   }
   if (mIsVisible) {
     int image;
@@ -2939,53 +3056,57 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
 
 // @ 0x005e4560
 namespace SP {
-void cSPEditorVerbIcon_s005e_4190::UpdateRollover(IWindow_s005e_4190* parent)
+__declspec(noinline) void cSPEditorVerbIcon::UpdateRollover(EA::UTFWin::IWindow* pWindow)
 {
+  cSPEditorVerbIcon_s005e_4190* const icon = (cSPEditorVerbIcon_s005e_4190*)this;  // the icon with its retail offsets
+  IWindow_s005e_4190* const parent = (IWindow_s005e_4190*)pWindow;
   ::SP::cString text;
-  if (mIconData->mShowZeroLevel) {
-    g_p015ee298->mDisplayedLevel = (int)mIconData->mLevel;
-    ::GetPropertyAsText(mIconData->mpPropList, 0x62d00e8, &text);
+  if (icon->mIconData->mShowZeroLevel) {
+    g_p015ee298->mDisplayedLevel = (unsigned int)icon->mIconData->mLevel;
+    ::GetPropertyAsText(icon->mIconData->mpPropList, 0x62d00e8, &text);
     eastl::wstring levelText(text.c_str());
-    mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&levelText), true, false);
+    icon->mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&levelText), true, false);
   } else {
     static eastl::wstring sNoLevelText;
-    mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&sNoLevelText), true, false);
+    icon->mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&sNoLevelText), true, false);
   }
 
-  WStrOut nameText;
-  mRollover->SetProperty(0x331cc0e, EA::Variant_s005e_4190(mIconData->Slot20(&nameText, 0)), true, false);
+  {
+    WStrOut nameText;
+    icon->mRollover->SetProperty(0x331cc0e, EA::Variant_s005e_4190(icon->mIconData->Slot20(&nameText, 0)), true, false);
+  }
 
-  WStrOut descriptionText;
-  mRollover->SetProperty(0x331cc0f, EA::Variant_s005e_4190(mIconData->Slot24(&descriptionText)), true, false);
+  {
+    WStrOut descriptionText;
+    icon->mRollover->SetProperty(0x331cc0f, EA::Variant_s005e_4190(icon->mIconData->Slot24(&descriptionText)), true, false);
+  }
 
-  if (mIconData->mHotKeyEnabled && mIconData->mUnknown14 > -1) {
-    mRollover->SetVisibility(0x4d97710, true);
-    mRollover->SetProperty(0x4d97710, EA::Variant_s005e_4190(&mIconData->mHotKeyText), true, false);
+  if (icon->mIconData->mHotKeyEnabled && icon->mIconData->mUnknown14 > -2) {
+    icon->mRollover->SetVisibility(0x4d97710, true);
+    icon->mRollover->SetProperty(0x4d97710, EA::Variant_s005e_4190(&icon->mIconData->mHotKeyText), true, false);
   } else {
-    mRollover->SetVisibility(0x4d97710, false);
+    icon->mRollover->SetVisibility(0x4d97710, false);
   }
 
-  mRollover->Slot8();
-  mRollover->Layout();
+  icon->mRollover->Slot8();
+  icon->mRollover->Layout();
 
   // The rollover is centred on the parent's area and sized from the main window's world area.
   const Math::Rectangle_s005e_4190& area = parent->GetArea();
-  IWindow_s005e_4190* pParent = parent->GetParent();
-  float centerY = (area.y2 + area.y1) * 0.5f;
-  float centerX = (area.x2 + area.x1) * 0.5f;
-  EA::Point client = pParent->ToClient(centerX, centerY);
+  EA::Point client = parent->GetParent()->ToClient(EA::Point((area.x1 + area.x2) * 0.5f, (area.y1 + area.y2) * 0.5f));
 
-  const Math::Rectangle_s005e_4190& realArea = ((SP::cWindowManager*)::SP::WindowManager())->GetMainWindow()->GetRealArea();
-  float width = (realArea.x2 - realArea.x1) * 0.025f;
-  float height = (realArea.y2 - realArea.y1) * 0.033333335f;
-  IWindow_s005e_4190* pRoot = mRollover->GetRootWindow();
+  Math::Rectangle_s005e_4190 realArea = ((SP::cWindowManager*)::SP::WindowManager())->GetMainWindow()->GetRealArea();
+  float offsetX = realArea.Width() * 0.025f;
+  float x = offsetX;
+  float offsetY = realArea.Height() * 0.033333335f;
+  IWindow_s005e_4190* pRoot = icon->mRollover->GetRootWindow();
   if (pRoot) {
     const Math::Rectangle_s005e_4190& rootArea = pRoot->GetArea();
-    width = -(rootArea.x2 - rootArea.x1) - width;
+    x = -rootArea.Width() - offsetX;
   }
 
-  mRollover->FUN_006052f0();
-  mRollover->SetPositionAndOffset(client.x, client.y, width, height);
+  icon->mRollover->FUN_006052f0();
+  icon->mRollover->SetPositionAndOffset(client.x, client.y, x, offsetY);
 }
 }  // namespace SP
 
@@ -2998,7 +3119,7 @@ bool cSPEditorVerbIcon_s005e_4190::HandleMessage(IWindow_s005e_4190* w, void* ms
     IWindow_s005e_4190* src = m->src;
     if (src && (src == mWinLevel || src == mWinIcon)) {
       if (mUnknown6a && mRollover)
-        UpdateRollover(w);
+        ((cSPEditorVerbIcon*)this)->UpdateRollover((EA::UTFWin::IWindow*)w);
     } else {
       if (mRollover)
         mRollover->FUN_00605300();

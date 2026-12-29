@@ -90,7 +90,11 @@ struct Ref {
     bool Test();
     bool Release();
 };
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*); } }  // 0x00926060
+// The class's scalar deleting destructor, which the compiler emits with the vtable:
+// @ 0x008e23e0
 struct DerV : Ref {
+    static void operator delete(void* p) { EA::Trace::ZoneObject_delete(p); }
     virtual void bv0() = 0;
     DerV(int a, int b, const int* c, uint8_t d, uint8_t e);
     virtual ~DerV();
@@ -1631,6 +1635,128 @@ class AnonymousBox_s008e_8080 : public ContainerItem_s008e_8080 { public:
 }}}
 // ---- items of slice s008e8080 end
 
+// The resource manager's list of factories that serve every type, sorted by priority. The vector's own functions
+// (0x008defe0, 0x008e12c0, 0x008e1690) are in Manager.cpp.
+struct AutoRefObj;
+struct AutoRefVec {
+    __declspec(noalias) void insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc);          // 0x008e12c0
+    __declspec(noalias) AutoRefObj* pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc);   // 0x008e1690
+};
+AutoRefObj* Fn8defe0(AutoRefObj* pFirst, AutoRefObj* pLast, AutoRefObj* pResult);          // 0x008defe0
+struct CountedFactory {
+    virtual ~CountedFactory();
+    virtual void OnAdded();
+    virtual void OnRemoved();
+    volatile long mRef;                    // +0x04
+
+    void AddRef() { _InterlockedIncrement(&mRef); }
+    void Release()
+    {
+        const long count = _InterlockedDecrement(&mRef);
+        if (count == 0) {
+            _InterlockedExchange(&mRef, 1);
+            delete this;
+        }
+    }
+};
+struct CountedFactoryRef {
+    CountedFactory* mpObject;
+    CountedFactoryRef(CountedFactory* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~CountedFactoryRef() { if (mpObject) mpObject->Release(); }
+};
+struct PrioritizedFactory {
+    CountedFactory* mpFactory;
+    int             mPriority;
+
+    PrioritizedFactory(const CountedFactoryRef& factory, int priority) : mpFactory(factory.mpObject)
+    {
+        if (mpFactory)
+            mpFactory->AddRef();
+        mPriority = priority;
+    }
+    PrioritizedFactory(const PrioritizedFactory& other) : mpFactory(other.mpFactory)
+    {
+        if (mpFactory)
+            mpFactory->AddRef();
+        mPriority = other.mPriority;
+    }
+    ~PrioritizedFactory()
+    {
+        if (mpFactory)
+            mpFactory->Release();
+    }
+};
+struct PrioritizedFactories {
+    PrioritizedFactory* mpBegin;           // +0x00
+    PrioritizedFactory* mpEnd;             // +0x04
+    PrioritizedFactory* mpCapacity;        // +0x08
+
+    __forceinline void insert(PrioritizedFactory* position, const PrioritizedFactory& value)
+    {
+        ((AutoRefVec*)this)->pushBack((AutoRefObj*)position, (const AutoRefObj*)&value);
+    }
+    __forceinline void push_back(const PrioritizedFactory& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) PrioritizedFactory(value);
+        else
+            ((AutoRefVec*)this)->insertAt((AutoRefObj*)mpEnd, (const AutoRefObj*)&value);
+    }
+    __forceinline void erase(PrioritizedFactory* position)
+    {
+        if (position + 1 < mpEnd)
+            Fn8defe0((AutoRefObj*)(position + 1), (AutoRefObj*)mpEnd, (AutoRefObj*)position);
+        --mpEnd;
+        mpEnd->~PrioritizedFactory();
+    }
+};
+struct ManagerFactoryLists {               // the resource manager
+    uint8_t              mUnknown00[0x9c];
+    PrioritizedFactories mFactories;       // +0x9c
+    bool RegisterFactory(bool add, CountedFactory* factory, int priority);
+};
+
+// @ 0x008e1d50
+// Adds a factory to the list, before the first one of lower priority, or takes it out. False if it was there already
+// (or, taking it out, if it was not).
+bool ManagerFactoryLists::RegisterFactory(bool add, CountedFactory* factory, int priority)
+{
+    bool result;
+    if (add) {
+        PrioritizedFactory entry(CountedFactoryRef(factory), priority);
+        result = true;
+        bool inserted = false;
+        for (PrioritizedFactory *it = mFactories.mpBegin, *end = mFactories.mpEnd; it != end; ++it) {
+            if (it->mpFactory == factory) {
+                result = false;
+                break;
+            }
+            if (priority > it->mPriority) {
+                mFactories.insert(it, entry);
+                inserted = true;
+                break;
+            }
+        }
+        if (result && !inserted)
+            mFactories.push_back(entry);
+        if (result)
+            factory->OnAdded();
+    } else {
+        result = false;
+        for (PrioritizedFactory *it = mFactories.mpBegin, *end = mFactories.mpEnd; it != end; ++it) {
+            CountedFactory* const current = it->mpFactory;
+            if (current == factory) {
+                if (_InterlockedExchangeAdd(&current->mRef, 0) == 1)
+                    current->OnRemoved();
+                mFactories.erase(it);
+                result = true;
+                break;
+            }
+        }
+    }
+    return result;
+}
+
 // @ 0x008e22e0
 bool Ref::Test()
 {
@@ -1938,31 +2064,66 @@ bool EA::XHTML::Layout::AnonymousBox_s008e_8080::Pick(PickingContext_s008e_8080&
 }
 
 // @ 0x008eae80
+struct Selector_s008eae80 { virtual void s0(); virtual int Match(int element, int flags); };
+struct Decl_s008eae80 { virtual void s0(); virtual void Apply(int style); };
 void EA::XHTML::Style::ComputeStyle(void* pElement, EA::XHTML::Style::Rule** pRules, unsigned int nRuleCount, EA::XHTML::Style::StyleState* pStyle)
 {
-    if (nRuleCount == 0) {
-        return;
-    }
-    for (unsigned int i = 0; i < nRuleCount; ++i) {
-        EA::XHTML::Style::Rule* pRule = pRules[i];
-        EA::XHTML::Style::Selector* pSelector = pRule->mpSelector;
-        if (pSelector == 0 || pSelector->Match(pElement, 0)) {
-            for (EA::XHTML::Style::Declaration* p = pRule->mpDeclarations->mList[0].mpFirst; p != 0;
-                 p = p->mpNext) {
-                p->Apply(pStyle);
+    int a4 = (int)pElement;
+    int a8 = (int)pRules;
+    int a12 = (int)nRuleCount;
+    int a16 = (int)pStyle;
+
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1039;
+    if ((unsigned int)((int)(a12)) > (unsigned int)0) {
+        t1007 = (int)((int)0);
+        while ((unsigned int)(t1007) < (unsigned int)((int)(a12))) {
+            t1008 = (int)(*(int*)((char*)((int)(a8)) + (t1007)*4));
+            t1009 = (int)(*(int*)((char*)(t1008) + 4));
+            if (t1009 == (int)0 || (t1013 = (int)((Selector_s008eae80*)(t1009))->Match((int)((int)(a4)), (int)((int)0)), (unsigned char)(t1013) != (unsigned char)0)) {
+                t1016 = (int)(*(int*)((char*)((int)(a8)) + (t1007)*4));
+                t1017 = (int)(*(int*)((char*)(t1016) + 8));
+                t1018 = (int)(*(int*)((char*)(t1017)));
+                while (t1018 != (int)0) {
+                    t1021 = (int)(t1018);
+                    ((Decl_s008eae80*)(t1021))->Apply((int)((int)(a16)));
+                    t1018 = (int)(*(int*)((char*)(t1018) + 4));
+                }
             }
+            t1007 = (int)(t1007 + (int)1);
+        }
+        t1025 = (int)((int)0);
+        while ((unsigned int)(t1025) < (unsigned int)((int)(a12))) {
+            t1026 = (int)(*(int*)((char*)((int)(a8)) + (t1025)*4));
+            t1027 = (int)(*(int*)((char*)(t1026) + 4));
+            if (t1027 == (int)0 || (t1031 = (int)((Selector_s008eae80*)(t1027))->Match((int)((int)(a4)), (int)((int)0)), (unsigned char)(t1031) != (unsigned char)0)) {
+                t1034 = (int)(*(int*)((char*)((int)(a8)) + (t1025)*4));
+                t1035 = (int)(*(int*)((char*)(t1034) + 8));
+                t1036 = (int)(*(int*)((char*)(t1035) + 4));
+                while (t1036 != (int)0) {
+                    t1039 = (int)(t1036);
+                    ((Decl_s008eae80*)(t1039))->Apply((int)((int)(a16)));
+                    t1036 = (int)(*(int*)((char*)(t1036) + 4));
+                }
+            }
+            t1025 = (int)(t1025 + (int)1);
         }
     }
-    for (unsigned int i = 0; i < nRuleCount; ++i) {
-        EA::XHTML::Style::Rule* pRule = pRules[i];
-        EA::XHTML::Style::Selector* pSelector = pRule->mpSelector;
-        if (pSelector == 0 || pSelector->Match(pElement, 0)) {
-            for (EA::XHTML::Style::Declaration* p = pRule->mpDeclarations->mList[1].mpFirst; p != 0;
-                 p = p->mpNext) {
-                p->Apply(pStyle);
-            }
-        }
-    }
+    return;
 }
 
 // @ 0x008eaf30
@@ -2056,13 +2217,17 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::ReleaseScroll()
     release(scroll);
 }
 
+struct il2c_vc0_s008ee7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14(float, float, float, float);
+};
 // @ 0x008ee7b0
 void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollViewport(float a, float b, float c, float d)
 {
-    EA::XHTML::Layout::ScrollInfo* s = mpScroll00;
-    float bX = mY534;
-    float bY = mX538;
-    (*(void(__thiscall**)(EA::XHTML::Layout::ScrollInfo*, float, float, float, float))(
-        *(int*)s + 0x38))(s, bX + a, bY + b, bX + c, bY + d);
+    int t1001 = (int)this;
+    int t1004 = *(int*)&mpScroll00;
+    ((il2c_vc0_s008ee7b0*)t1004)->s14((float)(mY534 + (float)a), (float)(mX538 + (float)b), (float)(((float)mY534) + (float)c), (float)(mX538 + (float)d));
 }
 

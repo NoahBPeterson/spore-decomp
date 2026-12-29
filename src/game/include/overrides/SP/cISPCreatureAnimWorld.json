@@ -1,0 +1,13 @@
+{
+  "SP::cISPCreatureAnimWorld": {
+    "vtable_insert_unlocated": true,
+    "vtable_insert": [
+      {
+        "before_dev_slot": 10,
+        "count": 2,
+        "evidence": "0x00ae8d00 (byte-exact) calls CreateCreature(Key) at +0x30, CreateCreature(wchar_t const*) at +0x38, DestroyCreature at +0x3c and SetCreatureLOD at +0x40, two slots after their places in the dev class (+0x28, +0x30, +0x34, +0x38): retail has two more virtuals in front of CreateCreature"
+      }
+    ],
+    "evidence": "0x00ae8d00 (byte-exact) calls CreateCreature(Key) at +0x30, CreateCreature(wchar_t const*) at +0x38, DestroyCreature at +0x3c and SetCreatureLOD at +0x40, two slots after their places in the dev class (+0x28, +0x30, +0x34, +0x38): retail has two more virtuals in front of CreateCreature; where before CreateCreature the two stand is not known"
+  }
+}

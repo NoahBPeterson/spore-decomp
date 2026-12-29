@@ -282,24 +282,34 @@ struct RbNode : RbNodeBase {
 struct MapValue { unsigned mKey; unsigned mValue; };
 struct RbIter {
     RbNode* mpNode;
+    RbIter() {}
+    RbIter(const RbIter& x);                                                  // 0x005673e0
     RbIter*   assign(RbNode* node);                                           // 0x00566c50
     unsigned* value();                                                        // 0x00564f50
 };
-struct NodeVec {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    char  mAlloc[8];
-    void* mpOverflow;
-    char  mFixed[0x40];
-    NodeVec* Construct();                                                     // 0x004727a0
-    void     Destroy();                                                       // 0x0045daf0
+struct FixedBuf_004727a0 {  // eastl::fixed_vector<pair<uint32_t, uint32_t>, 8>, defined in SPBake/SmallFunctions.cpp
+    MapValue* mpBegin;                      // +0x00
+    MapValue* mpEnd;                        // +0x04
+    MapValue* mpCapacity;                   // +0x08
+    int       mAlloc[2];                    // +0x0c
+    int       mpOverflow;                   // +0x14
+    __declspec(align(4)) char mFixed[8 * sizeof(MapValue)];  // +0x18
+    FixedBuf_004727a0();                                                      // 0x004727a0
+    FixedBuf_004727a0(const FixedBuf_004727a0& x);                            // 0x00455cf0
+    ~FixedBuf_004727a0();
 };
+struct RbValue {
+    unsigned          first;
+    FixedBuf_004727a0 second;
+    RbValue(const unsigned& key, const FixedBuf_004727a0& x);
+};
+struct RbLess { bool operator()(const unsigned& a, const unsigned& b) const { return a < b; } };
+inline bool operator==(const RbIter& a, const RbIter& b) { return a.mpNode == b.mpNode; }
 struct RbTree {
-    int        mCompare;    // +0x00
+    RbLess     mCompare;    // +0x00
     RbNodeBase mAnchor;     // +0x04
     RbIter* find(RbIter* out, const unsigned* key);                           // 0x004b5e90
-    RbIter* insert(RbIter* out, RbIter position, const MapValue* value);      // 0x00455460
+    RbIter insert(RbIter position, const RbValue& value);      // 0x00455460
 };
 struct RbUIntMap2 : RbTree {
     unsigned* find_or_insert(const unsigned* key);
@@ -903,21 +913,25 @@ __forceinline void TouchedRelease8(void* begin, void* end, void* member)
     ((RawVec8*)member)->dealloc();
 }
 
+// The local names set the /Od stack slot order, and retail keeps two unused words (dead).
+// te is the corner the shared edge starts at in the neighbouring order; side is the edge number.
+// @ 0x00509f50
 void SkinnerMesh::AddTriangleToChart(int face, int edge, SkinChart* chart)
 {
-    unsigned int faceVal = static_cast<unsigned int>(face);
-    ((UIntVecOut*)&chart->tri_idxs)->push_back(faceVal);
-    uint32_t idx = static_cast<uint32_t>(face * 3 + edge);
-    int c = gCode3[idx % 3];
-    int i = gOff3[idx % 3] + static_cast<int>(idx);
-    ScratchInfo& entry = mScratch.mpBegin[mVertexIndices.mpBegin[i]];
-    if (entry.chart_iter == chart->iter)
-        mTextureIndices.mpBegin[i] = entry.chart_tc_idx;
+    ((UIntVecOut*)&chart->tri_idxs)->push_back(*(const unsigned int*)&face);
+    int slot;
+    int dead[2];
+    int idx = face * 3 + edge;
+    int side = idx - static_cast<int>(static_cast<unsigned int>(idx) / 3u * 3);
+    int nextIdx = gCode3[side] + idx;
+    int te = gOff3[side] + idx;
+    ScratchInfo& tcEntry = mScratch.mpBegin[static_cast<const SkinVecU32Set&>(mVertexIndices)[te]];
+    if (tcEntry.chart_iter == chart->iter)
+        mTextureIndices.mpBegin[te] = tcEntry.chart_tc_idx;
     else
-        AllocateTextureCoordinate(i, chart, -1);
-    mTextureIndices.mpBegin[idx] = mScratch.mpBegin[mVertexIndices.mpBegin[idx]].chart_tc_idx;
-    int nextIdx = c + static_cast<int>(idx);
-    mTextureIndices.mpBegin[nextIdx] = mScratch.mpBegin[mVertexIndices.mpBegin[nextIdx]].chart_tc_idx;
+        slot = AllocateTextureCoordinate(te, chart, -1);
+    mTextureIndices.mpBegin[idx] = static_cast<const SkinScratchVec&>(mScratch)[static_cast<const SkinVecU32Set&>(mVertexIndices)[idx]].chart_tc_idx;
+    mTextureIndices.mpBegin[nextIdx] = static_cast<const SkinScratchVec&>(mScratch)[static_cast<const SkinVecU32Set&>(mVertexIndices)[nextIdx]].chart_tc_idx;
     mChartIterIDs.mpBegin[face] = ~chart->iter;
 }
 
@@ -1242,28 +1256,27 @@ public:
 // Function Definitions
 // ===========================================================================
 
+inline RbValue::RbValue(const unsigned& key, const FixedBuf_004727a0& x) : first(key), second(x)
+{
+    ScratchSlots<1>();                      // unused /Od frame
+}
+inline FixedBuf_004727a0::~FixedBuf_004727a0()
+{
+    for (MapValue* p = mpBegin; p < mpEnd; ++p) {}
+    ScratchSlots<3>();                      // unused /Od frame
+    ((RawVec8*)this)->dealloc();
+}
+
 // @ 0x004544d0
+// map::operator[]: insert (key, empty vector) at the key's lower bound when it is missing.
 unsigned* RbUIntMap2::find_or_insert(const unsigned* key)
 {
     RbIter found;
     find(&found, key);
     RbIter end;
     end.assign(static_cast<RbNode*>(&mAnchor));
-    if (found.mpNode == end.mpNode || *key < *found.value()) {
-        NodeVec scratchA;
-        scratchA.Construct();
-        MapValue value;
-        value.mKey = *key;
-        value.mValue = 0;
-        NodeVec scratchB;
-        ((::NodeValueVector*)&scratchB)->ConstructFrom((int)(&(scratchA)));
-        RbIter out;
-        insert(&out, found, &value);
-        found = out;
-        for (char* p = static_cast<char*>(scratchB.mpBegin); p < static_cast<char*>(scratchB.mpEnd); p += 8) {}
-        ((RawVec8*)&scratchB)->dealloc();
-        for (char* p = static_cast<char*>(scratchA.mpBegin); p < static_cast<char*>(scratchA.mpEnd); p += 8) {}
-        ((RawVec8*)&scratchA)->dealloc();
+    if ((found == end) || mCompare(*key, *found.value())) {
+        found = insert(found, RbValue(*key, FixedBuf_004727a0()));
     }
     return found.value() + 1;
 }

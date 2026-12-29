@@ -9,6 +9,7 @@
 #include "EA/RefCounted.h"
 #include "EA/Thread/AtomicInt.h"
 #include "SP/cChartPacker.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cClusterInfo.h"
 #include "SP/cDualEdge.h"
 #include "SP/cEltArrayRef.h"
@@ -33,8 +34,12 @@
 #include "SP/tMDShort4.h"
 #include "SP/tMDUByte4.h"
 #include "assign_vector.h"
+#include "cSPBoundingBox.h"
+#include "assign_vector_range.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/hash_map.h"
@@ -61,23 +66,25 @@ using SP::cMeshClusterer;
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);  // 0x00f47380
-extern "C" void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b,
-                                                  const char* file, int line);  // 0x00f473a0
-extern "C" void* __cdecl operator_new(uint32_t size, const char* name, int a, int b,
-                                      const char* file, int line);
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void* p);  // 0x00f47380
+static __forceinline void* EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, const char* file, int line) {
+    return ::operator new[](size, name, a, (unsigned)b, file, line);
+}
+static __forceinline void* operator_new(uint32_t size, const char* name, int a, int b, const char* file, int line) {
+    return ::operator new[](size, name, a, (unsigned)b, file, line);
+}
 extern "C" void  __cdecl op_new_array(void* dst, int zero, uint32_t size);
 extern "C" float __cdecl sqrtf(float x);
-extern "C" void  __cdecl qsort(void* base, uint32_t n, uint32_t sz, int (__cdecl* cmp)(const void*, const void*));
-extern "C" int   __cdecl ComparePairs(const void* a, const void* b);
+extern "C" __declspec(dllimport) void __cdecl qsort(void* base, uint32_t n, uint32_t sz, int (__cdecl* cmp)(const void*, const void*));
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" void* __cdecl memset(void*, int, size_t);
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void __cdecl operator_delete__(void* p);  // 0x00f47380
+static __forceinline void operator_delete__(void* p) { ::operator delete[](p); }
 
-extern float g_chartMinX, g_chartMinY;
 extern const char kEastlAllocFile[];  // 0x13ebb38 ".../EASTL/allocator.h"
 extern uint32_t gBitMask[];           // 0x140d0ac: per-format value masks
 extern uint32_t gTypeMask[];          // 0x0140d0ac
@@ -85,8 +92,8 @@ extern uint32_t gTypeMask[];          // 0x0140d0ac
 namespace EA {
 namespace Thread {
 typedef unsigned int ThreadTime;
-void ThreadSleep(const int& relativeTime);          // 0x00921df0
-void ThreadSleep(const ThreadTime& timeRelative);   // 0x00921df0
+__declspec(noalias) void ThreadSleep(const ThreadTime& timeRelative);   // 0x00921df0
+__forceinline void ThreadSleep(const int& relativeTime) { ThreadSleep(reinterpret_cast<const ThreadTime&>(relativeTime)); }
 }
 }
 
@@ -96,7 +103,10 @@ inline T& EltAt(cEltArrayRef& r, int i) { return *(T*)(r.mData + i * r.mEltStrid
 
 extern const uint32_t kEltSizeMask[];  // 0x0140d0ac
 extern const uint32_t kEltMasks[];     // 0x0140d0ac
-void Memset32(void* p, uint32_t value, int count);  // 0x0092cb00
+}
+unsigned int* Memset32(unsigned int* p, unsigned int value, int count);  // 0x0092cb00
+namespace SP {
+static __forceinline void Memset32(void* p, uint32_t value, int count) { ::Memset32((unsigned int*)p, value, count); }
 cSPVector3 OrthogonalVector(const cSPVector3& v);   // 0x006985b0
 }
 
@@ -189,12 +199,11 @@ public:
         bool second;
     };
     struct true_type {};
-    static void* gpEmptyBucketArray[2];
     SpHashMap() {
         this->mRehashPolicy.mfMaxLoadFactor = 1.0f;
         this->mRehashPolicy.mfGrowthFactor = 2.0f;
         this->mnBucketCount = 1;
-        this->mpBucketArray = (node_type**)&gpEmptyBucketArray[0];
+        this->mpBucketArray = (node_type**)&::eastl::gpEmptyBucketArray[0];
         this->mnElementCount = 0;
         this->mRehashPolicy.mnNextResize = 0;
     }
@@ -236,6 +245,13 @@ struct Rec18 {
     int f4;
     int f5;
 };
+struct EdgeRef : Pair16 { __forceinline EdgeRef(int polygon, int corner) { first = polygon; second = corner; } };
+// Optional test whether two reversed edges may be joined.
+struct EdgeFilter {
+    bool (__cdecl *mCb)(Rec18*, const Pair16&, const Pair16&, void*);
+    void* mCbArg;
+    __forceinline bool operator()(Rec18* records, const Pair16& a, const Pair16& b) const { return mCb(records, a, b, mCbArg); }
+};
 struct MeshAdj {
     Pair16* mPairs;
     char pad04[0x10];
@@ -244,8 +260,7 @@ struct MeshAdj {
     int mCount;
     int mCounter;
     char pad30[4];
-    bool (__cdecl *mCb)(Rec18*, int*, int*, void*);
-    void* mCbArg;
+    EdgeFilter mFilter;
     bool mFlag;
     void AddTri(int a, int n, int c, int* in, Pair16* out, int d);
     __declspec(noinline) void LinkRec(Pair16 p, int val);
@@ -321,16 +336,17 @@ struct ChartHash {
     ChartIterF FindF(const float* key);
     ChartIterI FindI(const int* key);
     ChartInsertResultI InsertI(const int* key, ChartTrueTag);
-    void GrowI(uint32_t newSize);   // 0x00720b60
+    __forceinline void GrowI(uint32_t newSize) { ((HashTable*)this)->Grow(newSize); }   // 0x00720b60
 };
 
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 struct TwoVtbl { void* vt0; void* vt1; int mRefCount; void* p0c; };
 
 struct VecAppend8 {
     void Append(void* e, void* val);  // 0x00722410
 };
 struct Vec8 { float x, y; };
-struct VecAny { int* begin; int* end; int* cap; void Assign(int n, int value, int dummy); void Push8(Vec8* val); };
+struct VecAny { int* begin; int* end; int* cap; void Push8(Vec8* val); };
 
 // Retail vector<int> owns its three pointers and the allocator tail as a base.
 // If value initialization throws, the base releases storage through 0x00425990.
@@ -377,7 +393,9 @@ struct Vec24 {
 };
 
 struct Xform56 { uint32_t w[14]; };  // cSPTransform, 0x38 bytes
-Xform56* __cdecl FUN_00f339d0(const Xform56* first, const Xform56* last, Xform56* dest);
+struct cSPTransform;
+cSPTransform* FUN_00f339d0(cSPTransform* first, cSPTransform* last, cSPTransform* dest);  // 0x00f339d0
+static __forceinline Xform56* FUN_00f339d0(const Xform56* first, const Xform56* last, Xform56* dest) { return (Xform56*)FUN_00f339d0((cSPTransform*)first, (cSPTransform*)last, (cSPTransform*)dest); }
 void __cdecl FUN_00f337a0(const Xform56** out, const Xform56* first, const Xform56* last,
                           Xform56* dest, const Xform56* tag);
 struct Vec56 {
@@ -395,7 +413,9 @@ struct VecInt {
     void* mAllocator;
     int mPad;
     void Alloc(uint32_t n, const void* tag);  // 0x004aa350
-    void Fill(uint32_t n, int val);           // 0x00722ca0
+    __forceinline void Fill(uint32_t n, int val) { ((IntVector*)this)->IntVector::IntVector(n, val); }  // 0x00722ca0
+    void DoInsertValues(int* position, unsigned n, const int* value);   // 0x0071e870
+    void resize(unsigned n);                  // 0x0071ef50
 };
 struct Vec8Buf {
     char* mpBegin;
@@ -431,7 +451,7 @@ struct IntVecObj : ObjBase, RefCountedBase {
     VecInt mVec;
     int mField20;
     IntVecObj(int n);                // 0x00723680
-    IntVecObj(int n, const int* v);  // 0x00723720
+    IntVecObj(int n, const int& v);  // 0x00723720
     int AddRef();                    // 0x00461290
     int Release();                   // 0x00472970
     ~IntVecObj();                    // 0x00472a70
@@ -479,7 +499,9 @@ struct MeshBuild {
     void Build();  // 0x00723140
 };
 
+struct InsBE;
 struct PairVec {
+    void DoInsertValues(InsBE* pos, uint32_t n, const InsBE& value);  // 0x00740b00
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
@@ -507,7 +529,7 @@ struct PairVec {
         if (mVerts.mpBegin && ((int*)mVerts.mpBegin)[-1] != 0) EASTL_allocator_deallocate(mVerts.mpBegin);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
     }
-    void Insert(char* pos, uint32_t n, const void* val);                    // 0x00740b00
+    __forceinline void Insert(char* pos, uint32_t n, const void* val) { DoInsertValues((InsBE*)pos, n, *(const InsBE*)val); }  // 0x00740b00
     void Erase(char* first, char* last);                                    // 0x00d018d0
     void Fill(int a, int count, int type, uint32_t* idx, void* data, int z);// 0x00720290
     void Clear2();                                                          // 0x007204c0
@@ -522,9 +544,30 @@ struct Pt2Vec {
     void DoInsertValues(Pt2* pos, int n, const Pt2& value);  // 0x00479830
 };
 
-void __stdcall DestroyRange58(void* first, void* last);   // 0x006df9d0
-void __fastcall VecElt16_dtor(void* self);                // 0x006df3b0
-void __fastcall RefVector_dtor(void* self);               // 0x0041eb80
+struct VecInt;
+namespace SP {
+int GetEltCount(const cMeshData* meshData, tMDElementClass eltClass);                  // 0x0071dd80
+int FindEltArrayIndex(const cMeshData* meshData, tMDSemantic semantic, int number, tMDDataType type, tMDElementClass eltClass); // 0x0071ddc0
+int GetFormatIndex(const cMeshData* meshData, int section, int eltArray);              // 0x0071e040
+void FindPrimitives(const cMeshData* meshData, ::VecInt* out, int section, tMDPrimType primType, int subset); // 0x0071ee10
+}
+struct Model;
+int __cdecl FindMeshStreamIndex(const Model* m, int meshIndex, int semantic, int usageIdx, int number); // 0x0071e090
+struct Elem58;
+struct Elem16VecView_6df3b0 { ~Elem16VecView_6df3b0(); };                              // 0x006df3b0
+struct RefVector { ~RefVector(); };                                                    // 0x0041eb80
+void Obj15_20070(void*);                                                               // 0x00720070
+struct Obj15;
+void Obj15_copy(const Obj15* src, Obj15* dst);                                    // 0x007201b0
+void Obj15_copyAssign(const Obj15* src, Obj15* dst);                              // 0x007201d0
+struct MeshEntries;
+struct VertexMesh;
+void SetEntryKey(MeshEntries* m, int entry, int key, int arg);                    // 0x0071f040
+int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, unsigned e);  // 0x0071f0f0
+void __stdcall DestroyRange58(Elem58* first, Elem58* last);   // 0x006df9d0
+template <class T> static __forceinline void DestroyRange58(T* first, T* last) { DestroyRange58(&(Elem58&)*first, &(Elem58&)*last); }
+template <class T> static __forceinline void VecElt16_dtor(T* self) { ((Elem16VecView_6df3b0&)*self).~Elem16VecView_6df3b0(); }
+template <class T> static __forceinline void RefVector_dtor(T* self) { ((RefVector&)*self).~RefVector(); }
 int  __cdecl FindElement(SP::cMeshData* m, int a, int b, int c, int d);       // 0x0071e090
 int  __cdecl FindViewSlot(SP::cMeshData* m, int a, int b);                    // 0x0071e040
 int  __cdecl LookupView(SP::cMeshData* m, int a, int b, int c, int d);        // 0x0071ddc0
@@ -533,22 +576,22 @@ void __cdecl StoreView(SP::cMeshData* m, int a, int b, int c, int d, BufView* v)
 void __cdecl StoreViewE(SP::cMeshData* m, int a, int b, int c, int d, SP::cEltArrayRef* v); // 0x0071f0f0
 
 namespace SP {
-void AllocateEltArray(cEltArrayRef* p);                                  // 0x00720070
-void AllocateEltArray(cEltArrayRef& a);                                  // 0x00720070
+static __forceinline void AllocateEltArray(cEltArrayRef* p) { ::Obj15_20070(p); }
+static __forceinline void AllocateEltArray(cEltArrayRef& a) { ::Obj15_20070(&a); }
 void MakeEltArrayUnique(cEltArrayRef* p);                                // 0x007200f0
-void CopyEltArray(const cEltArrayRef* src, cEltArrayRef* dst);           // 0x007201d0
+static __forceinline void CopyEltArray(const cEltArrayRef* src, cEltArrayRef* dst) { ::Obj15_copyAssign(&(const ::Obj15&)*src, &(::Obj15&)*dst); }
 int  FindElementArray(cMeshData* mesh, int semantic, int number, int type, int elementClass);  // 0x0071ddc0
 int  FindFormatEntry(cMeshData* mesh, int section, int eltArray);        // 0x0071e040
 int  FindFormatEntry(cMeshData* mesh, int section, int semantic, int number, int flags);  // 0x0071e090
-void FindPrimitives(cMeshData* mesh, SpVector<int>* out, int section, int a, int b);  // 0x0071ee10
+static __forceinline void FindPrimitives(cMeshData* mesh, SpVector<int>* out, int section, int a, int b) { FindPrimitives(mesh, &(::VecInt&)*out, section, (tMDPrimType)a, b); }
 void BuildConnectivity(cMeshData* mesh);                                 // 0x007249f0
 void FinishEdges(cMeshData* mesh);                                       // 0x0073a4b0
-int  AddEltArray(cMeshData* mesh, int semantic, int number, int type, int cls, const cEltArrayRef& a);  // 0x0071f0f0
-void AddSectionElement(cMeshData* mesh, int section, int eltArray, const cIndexArrayRef& idx);          // 0x0071f040
+static __forceinline int AddEltArray(cMeshData* mesh, int semantic, int number, int type, int cls, const cEltArrayRef& a) { return ::AddVertex(&(::VertexMesh&)*mesh, semantic, number, type, cls, (unsigned)&a); }
+static __forceinline void AddSectionElement(cMeshData* mesh, int section, int eltArray, const cIndexArrayRef& idx) { ::SetEntryKey(&(::MeshEntries&)*mesh, section, eltArray, (int)&idx); }
 void PushIndices(cMeshData* meshData);                                   // 0x007366e0
-int  FindEltArrayIndex(cMeshData* meshData, int semantic, int number, int type, int classes);  // 0x0071ddc0
-int  FindSectionEltIndex(cMeshData* meshData, int section, int eltArrayIndex);  // 0x0071e040
-void CreateArray(const cIndexArrayRef& src, cIndexArrayRef& dst);        // 0x007201b0
+static __forceinline int FindEltArrayIndex(cMeshData* meshData, int semantic, int number, int type, int cls) { const cMeshData& m = *meshData; return FindEltArrayIndex(&m, (tMDSemantic)semantic, number, (tMDDataType)type, (tMDElementClass)cls); }
+static __forceinline int FindSectionEltIndex(cMeshData* meshData, int section, int eltArrayIndex) { return GetFormatIndex(meshData, section, eltArrayIndex); }
+static __forceinline void CreateArray(const cIndexArrayRef& src, cIndexArrayRef& dst) { ::Obj15_copy(&(const ::Obj15&)src, &(::Obj15&)dst); }
 
 inline void* SpAllocate(uint32_t n) {
     return EASTL_allocator_allocate(n, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
@@ -660,8 +703,10 @@ struct cEltArrayT : public IRefCount {
 
 __forceinline int RoundToInt(float f) { return _mm_cvtss_si32(_mm_set_ss(f)); }
 
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
+
 namespace UV {
-extern cSPVector2 g_Vec2Zero;  // 0x0162ae9c
+cSPVector2 g_Vec2Zero;  // 0x0162ae9c
 struct Chart {
     int meshIndex;
     float texArea;
@@ -720,16 +765,17 @@ struct MeshXform {
     char pad2c[8];
     float vz;
 };
-struct PropList { int GetIntProperty(unsigned id); };  // 0x006a2660
-extern PropList* g_AppProps;                           // 0x015fd918
+struct PropList { __forceinline int GetIntProperty(unsigned id) { return ((const SP::cDirectPropertyList&)*this).GetIntProperty(id); } };
 void __cdecl RectPackCharts(PtrVec* meshes, RectVec* rects, float total, int size);  // 0x006e09d0
-void __cdecl FinishMesh(void* mesh);                                                 // 0x00735a90
+} namespace s00735350 { void FUN_00735a90(void* param_1); } namespace UV {
+static __forceinline void FinishMesh(void* mesh) { s00735350::FUN_00735a90(mesh); }  // 0x00735a90
 }  // namespace UV
 
-extern "C" void FUN_00726c20(void* p, float f, int one, void* p4);
-extern "C" void FUN_00725130(void* p);
-extern "C" void FUN_00735a90(void* p);
-extern "C" void FUN_00737ef0(void* p);
+namespace SP {
+void CreateEdges(cMeshData* mesh);                                                                              // 0x00725130
+void QuantizeVertices(cMeshData* meshData, float granularity, tQuantizeType quantizeType, const cQuantizeClass* classes); // 0x00726c20
+}
+namespace s00737b40 { struct ModelOuter; void GroupRemapB(ModelOuter* self); }                                  // 0x00737ef0
 extern "C" void FUN_00733070(int n, void* alloc);
 extern "C" void FUN_0041eb80();
 extern "C" void FUN_007269b0(void* end, unsigned count, void* temp);
@@ -739,13 +785,14 @@ extern "C" void FUN_00723930(void* p);
 extern "C" void FUN_00723a70(void* dst, void* src);
 extern "C" void FUN_00723cb0(void* pos, void* oldEnd, void* newEnd);
 extern "C" void* FUN_00723c20(void* begin, void* pos, void* dst);
-extern "C" void FUN_00720c20(void* begin, void* pos, void* dst);
+Element68* __cdecl DestroyRange68(Element68* first, Element68* last, Element68* dst);
+static __forceinline void FUN_00720c20(void* begin, void* pos, void* dst) { DestroyRange68((Element68*)begin, (Element68*)pos, (Element68*)dst); }
 extern "C" int  FUN_0071ddc0(void* p, int a, int b, int c, int d);
 extern "C" int  FUN_0071e040(void* p, int idx, int id);
 void Obj15_copyAssign(const Obj15* src, Obj15* dst);  // 0x007201d0
 extern "C" void FUN_004558a0(void* vec, void* pos, void* val);
 extern "C" void FUN_0071ee10(void* p, void* out, int idx, int a, int b);
-extern "C" void FUN_00921df0(void* ms);
+static __forceinline void FUN_00921df0(int* ms) { EA::Thread::ThreadSleep(*ms); }
 extern "C" void FUN_0011e0744(void* pos, int n, int val);
 extern "C" void FUN_0073a4b0(void* p);
 extern "C" int  FUN_00721f50(int src, int srcEnd, int dst);
@@ -783,7 +830,7 @@ struct ClusterVec {
 
 struct UVGenJobBase0 { virtual void Slot0(); ~UVGenJobBase0() {} };
 struct UVGenJobBase1 { virtual void Slot0(); int mRefCount; ~UVGenJobBase1() {} };
-struct UVGenRefVec { void* mBegin; void* mEnd; void* mCap; int pad[3]; ~UVGenRefVec(); };
+struct UVGenRefVec { void* mBegin; void* mEnd; void* mCap; int pad[3]; ~UVGenRefVec() { ((RefVector&)*this).~RefVector(); } };
 struct UVGenVec {
     void* mpBegin; int pad[4];
     ~UVGenVec() { if (mpBegin && *((int*)mpBegin - 1) != 0) EASTL_allocator_deallocate(mpBegin); }
@@ -846,6 +893,7 @@ struct VertexKey {
     VertexKey(unsigned a, unsigned b, unsigned c, unsigned d, unsigned e);  // 0x00469500
     ~VertexKey() {}
 };
+struct Handle { Handle* Assign(Handle const*); };  // 0x00424f70 (SPGonzago/_at_004248c0.cpp)
 struct VertexVec {
     char* mpBegin; char* mpEnd;
     void push_back(const VertexKey& v);  // 0x0041f7d0
@@ -855,7 +903,7 @@ struct VertexMesh {
     VertexVec mVerts;
 };
 int FindVertexIndex(VertexMesh* m, unsigned a, unsigned b, unsigned c, int d);  // 0x0071ddc0
-struct EltRefAssignView { void Assign(const SP::cEltArrayRef* src); };  // 0x00424f70
+struct EltRefAssignView { __forceinline void Assign(const SP::cEltArrayRef* src) { ((Handle&)*this).Assign(&(const Handle&)*src); } };
 inline void CopyVertex(SP::cMDElementArray* dst, const VertexKey& src) {
     dst->mSemantic = (SP::tMDSemantic)src.mA;
     dst->mNumber = (int)src.mB;
@@ -901,7 +949,7 @@ void VecFC::resize(unsigned n)
 }
 
 // @ 0x0071f040
-void SetEntryKey(MeshEntries* m, int entry, int key, int arg)
+__declspec(noinline) void SetEntryKey(MeshEntries* m, int entry, int key, int arg)
 {    EntryFor70* e = &m->mpEntries[entry];
     int idx = FindPairIndex(m, entry, key);
     V16& recs = e->mRecs;
@@ -916,7 +964,7 @@ void SetEntryKey(MeshEntries* m, int entry, int key, int arg)
     recs.Notify(arg);}
 
 // @ 0x0071f0f0
-int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, unsigned e)
+__declspec(noinline) int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, unsigned e)
 {
     int idx = FindVertexIndex(mesh, a, b, c, 0xe);
     if (idx < 0) {
@@ -929,16 +977,12 @@ int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, 
     return idx;
 }
 
-// @ 0x00720070
-void Obj15_20070(void* a)
-{ (void)a; }
-
 // @ 0x007200f0
 void Obj15_200f0(void* a, void* b, void* c)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x007201b0
-void Obj15_copy(const Obj15* src, Obj15* dst)
+__declspec(noinline) void Obj15_copy(const Obj15* src, Obj15* dst)
 {
     dst->m0 = src->m0;
     dst->m8 = src->m8;
@@ -946,7 +990,7 @@ void Obj15_copy(const Obj15* src, Obj15* dst)
 }
 
 // @ 0x007201d0
-void Obj15_copyAssign(const Obj15* src, Obj15* dst)
+__declspec(noinline) void Obj15_copyAssign(const Obj15* src, Obj15* dst)
 {
     dst->m0 = src->m0;
     dst->m8 = src->m8;
@@ -954,72 +998,58 @@ void Obj15_copyAssign(const Obj15* src, Obj15* dst)
     Obj15_Assign((void*)src, dst, 0);
 }
 
+// The corner after `corner` in a polygon; the last corner wraps to the first.
+static __forceinline int NextCorner(const Rec18& polygon, int corner)
+{
+    const int next = corner + 1;
+    if (next % polygon.f5 == 0)
+        return next - polygon.f5;
+    return next;
+}
+
 // @ 0x00720290
 void MeshAdj::AddTri(int a, int n, int c, int* in, Pair16* out, int d)
 {
-    Rec18* rec = &mRecords[a];
-    rec->f0 = in;
-    rec->f1 = out;
-    rec->f2 = 0;
-    rec->f3 = d;
-    rec->f4 = n;
-    rec->f5 = c;
+    Rec18* const& records = mRecords;
+    records[a].f0 = in;
+    records[a].f1 = out;
+    records[a].f2 = 0;
+    records[a].f3 = d;
+    records[a].f4 = n;
+    records[a].f5 = c;
 
-    int counter = 0;
-    int i6 = 0;
-    if (n > 0) {
-        do {
-            int mod = rec->f5;
-            i6 = counter + 1;
-            int i7 = i6;
-            if (i6 % mod == 0)
-                i7 = i6 - mod;
-
-            int idx = in[counter];
-            out->first = -1;
-            out->second = -1;
-
-            Pair16* p = &mPairs[idx];
-            int node = p->first;
-            int lnk = p->second;
-
-            bool inserted = false;
-            while (node >= 0) {
-                Rec18* q = &mRecords[node];
-                if (q->f0[lnk] == in[i7] && (mFlag || a == node)) {
-                    bool ok = true;
-                    if (mCb != 0) {
-                        int a2 = a;
-                        int i72 = i7;
-                        ok = mCb(mRecords, &node, &a2, mCbArg);
-                    }
-                    if (ok) {
-                        int p0 = q->f1[lnk].first;
-                        int p1 = q->f1[lnk].second;
-                        p->first  = p0;
-                        p->second = p1;
-                        out->first = node;
-                        out->second = lnk;
-                        q->f1[lnk].first  = a;
-                        q->f1[lnk].second = counter;
-                        inserted = true;
-                        break;
-                    }
+    for (int i = 0; i < n; ++i) {
+        Pair16& opposite = out[i];
+        bool linked = false;
+        const int next = NextCorner(mRecords[a], i);
+        const int vertex = in[i];
+        opposite.first = -1;
+        opposite.second = -1;
+        // Walk the open edges that start at this vertex and look for the reversed edge.
+        Pair16* link = &mPairs[vertex];
+        Pair16 edge = *link;
+        while (edge.first >= 0) {
+            Rec18* const other = mRecords + edge.first;
+            if (other->f0[edge.second] == mRecords[a].f0[next] && (mFlag || a == edge.first)) {
+                const EdgeFilter& filter = mFilter;
+                if (!filter.mCb || filter(mRecords, edge, EdgeRef(a, next))) {
+                    *link = other->f1[edge.second];
+                    opposite = edge;
+                    other->f1[edge.second].first = a;
+                    other->f1[edge.second].second = i;
+                    linked = true;
+                    break;
                 }
-                p = &q->f1[lnk];
-                node = p->first;
-                lnk  = p->second;
             }
-            if (!inserted) {
-                int idx2 = in[i7];
-                out->first  = mPairs[idx2].first;
-                out->second = mPairs[idx2].second;
-                mPairs[idx2].first  = a;
-                mPairs[idx2].second = counter;
-            }
-            out++;
-            counter = i6;
-        } while (i6 < c);
+            link = &other->f1[edge.second];
+            edge = *link;
+        }
+        if (!linked) {
+            const int head = in[next];
+            opposite = mPairs[head];
+            mPairs[head].first = a;
+            mPairs[head].second = i;
+        }
     }
 }
 
@@ -1178,19 +1208,18 @@ void cMeshClusterer::UpdateDualEdge(const cFaceCluster& a, const cFaceCluster& b
 // @ 0x00720920
 void __cdecl MinMaxIndices(const float* const* v, int* minOut, int* maxOut)
 {
-    *maxOut = 0; maxOut[1] = 0;
-    *minOut = 0; minOut[1] = 0;
-    const float* p = v[0];
-    int n = (int)((const char*)v[1] - (const char*)p) >> 3;
-    float minX = p[0], minY = p[1];
-    float maxX = minX, maxY = minY;
-    for (int i = 1; i < n; i++) {
-        float x = p[i * 2];
-        float y = p[i * 2 + 1];
-        if (x < minX) { minX = x; minOut[0] = i; }
-        else if (x > maxX) { maxX = x; maxOut[0] = i; }
-        if (y < minY) { minY = y; minOut[1] = i; }
-        else if (y > maxY) { maxY = y; maxOut[1] = i; }
+    typedef eastl::vector<cSPVector2, eastl::sp_vector_allocator> tPoints;
+    const tPoints& points = *(const tPoints*)v;
+    maxOut[0] = maxOut[1] = 0;
+    minOut[0] = minOut[1] = 0;
+    cSPVector2 lo(points[0]), hi(points[0]);
+    for (int i = 1, n = points.size(); i < n; i++) {
+        const float x = points[i].x;
+        if (lo.x > x) { lo.x = x; minOut[0] = i; }
+        else if (x > hi.x) { hi.x = x; maxOut[0] = i; }
+        const float y = points[i].y;
+        if (lo.y > y) { lo.y = y; minOut[1] = i; }
+        else if (y > hi.y) { hi.y = y; maxOut[1] = i; }
     }
 }
 
@@ -1320,25 +1349,69 @@ void __cdecl UninitCopyDual18(cDualEdge** out, const cDualEdge* first, const cDu
     }
     *out = dst;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct cSPTransform;
+cSPTransform * FUN_00f339d0(cSPTransform *, cSPTransform *, cSPTransform *);
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig * CopyPlugInConfigs(rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig *);
 
 // @ 0x00720dd0
 UV::ChartRect* __cdecl MoveCopy34(const UV::ChartRect* first, const UV::ChartRect* last, UV::ChartRect* dst)
 {
-    for (; first != last; ++first, ++dst) {
-        if (dst)
-            *dst = *first;
+    if ((*(int*)&first) != (int)last) {
+        int t1005 = (*(int*)&dst) + 28;
+        int t1006 = (*(int*)&first) + 28;
+        do {
+            if ((*(int*)&dst) != 0) {
+                *(int*)((char*)((*(int*)&dst))) = *(int*)((char*)((*(int*)&first)));
+                *(int*)((char*)t1005 - 24) = *(int*)((char*)t1006 - 24);
+                *(float*)((char*)t1005 - 20) = (float)(*(float*)((char*)t1006 - 20));
+                *(int*)((char*)t1005 - 16) = *(int*)((char*)t1006 - 16);
+                *(float*)((char*)t1005 - 12) = (float)(*(float*)((char*)t1006 - 12));
+                *(float*)((char*)t1005 - 8) = (float)(*(float*)((char*)t1006 - 8));
+                *(float*)((char*)t1005 - 4) = (float)(*(float*)((char*)t1006 - 4));
+                *(float*)t1005 = (float)(*(float*)t1006);
+                *(float*)((char*)t1005 + 4) = (float)(*(float*)((char*)t1006 + 4));
+                *(float*)((char*)t1005 + 8) = (float)(*(float*)((char*)t1006 + 8));
+                *(float*)((char*)t1005 + 12) = (float)(*(float*)((char*)t1006 + 12));
+                *(int*)((char*)t1005 + 16) = *(int*)((char*)t1006 + 16);
+                *(float*)((char*)t1005 + 20) = (float)(*(float*)((char*)t1006 + 20));
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 52);
+            t1006 = t1006 + 52;
+            (*(int*)&dst) = (int)((*(int*)&dst) + 52);
+            t1005 = t1005 + 52;
+        } while ((*(int*)&first) != (int)last);
     }
-    return dst;
+    return (UV::ChartRect*)((int)((*(int*)&dst)));
 }
 
 // @ 0x00720ea0
 cFaceCluster* __cdecl CopyFace28(const cFaceCluster* first, const cFaceCluster* last, cFaceCluster* dst)
 {
-    for (; first != last; ++first, ++dst) {
-        if (dst)
-            *dst = *first;
+    if ((*(int*)&first) != (int)last) {
+        int t1005 = (*(int*)&dst) + 20;
+        int t1006 = (*(int*)&first) + 20;
+        do {
+            if ((*(int*)&dst) != 0) {
+                *(float*)((char*)((*(int*)&dst))) = (float)(*(float*)((char*)((*(int*)&first))));
+                *(float*)((char*)t1005 - 16) = (float)(*(float*)((char*)t1006 - 16));
+                *(float*)((char*)t1005 - 12) = (float)(*(float*)((char*)t1006 - 12));
+                *(float*)((char*)t1005 - 8) = (float)(*(float*)((char*)t1006 - 8));
+                *(float*)((char*)t1005 - 4) = (float)(*(float*)((char*)t1006 - 4));
+                *(float*)t1005 = (float)(*(float*)t1006);
+                *(float*)((char*)t1005 + 4) = (float)(*(float*)((char*)t1006 + 4));
+                *(int*)((char*)t1005 + 8) = *(int*)((char*)t1006 + 8);
+                *(int*)((char*)t1005 + 12) = *(int*)((char*)t1006 + 12);
+                *(int*)((char*)t1005 + 16) = *(int*)((char*)t1006 + 16);
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 40);
+            t1006 = t1006 + 40;
+            (*(int*)&dst) = (int)((*(int*)&dst) + 40);
+            t1005 = t1005 + 40;
+        } while ((*(int*)&first) != (int)last);
     }
-    return dst;
+    return (cFaceCluster*)((int)((*(int*)&dst)));
 }
 
 inline void SP::cHeap::Update(SP::cHeapEntry* e)
@@ -1433,147 +1506,120 @@ void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
     *plink = -1;
 }
 
+extern "C" float g_162aeec[2];   // 0x0162aeec reference point (x, y), defined below
+struct Vec2f_s7211e0;
+int __cdecl FUN_007211e0(const Vec2f_s7211e0* a, const Vec2f_s7211e0* b);   // orders two points around g_162aeec
+
 // @ 0x00721240
-void __cdecl SortFloatsByDist(void* v)
+__declspec(noinline) void __cdecl SP::RemoveDuplicatePoints(eastl::vector<cSPVector2, eastl::sp_vector_allocator>* v)
 {
-    float* p = *(float**)v;
-    int n = (((int*)v)[1] - (int)p) >> 3;
-    int minIdx = 0;
-    float minv = *p;
-    if (1 < n) {
-        int i = 1;
-        if (3 < n - 1) {
-            float* q = p + 6;
-            do {
-                if (q[-4] < minv) { minIdx = i; minv = q[-4]; }
-                if (q[-2] < minv) { minIdx = i + 1; minv = q[-2]; }
-                if (*q < minv) { minIdx = i + 2; minv = *q; }
-                if (q[2] < minv) { minIdx = i + 3; minv = q[2]; }
-                i += 4;
-                q += 8;
-            } while (i < n - 3);
-        }
-        if (i < n) {
-            float* q = p + i * 2;
-            do {
-                if (*q < minv) { minIdx = i; minv = *q; }
-                i++;
-                q += 2;
-            } while (i < n);
+    int first = 0;
+    float low = (*v)[0].x;
+    for (int i = 1; i < (int)(v->mpEnd - v->mpBegin); ++i) {
+        if ((*v)[i].x < low) {
+            low = (*v)[i].x;
+            first = i;
         }
     }
-    float tmp0 = p[0];
-    float tmp1 = p[1];
-    p[0] = p[minIdx * 2];
-    p[1] = p[minIdx * 2 + 1];
-    p[minIdx * 2] = tmp0;
-    p[minIdx * 2 + 1] = tmp1;
-    g_chartMinX = (*(float**)v)[0];
-    g_chartMinY = (*(float**)v)[1];
-    qsort((char*)*(float**)v + 8, n - 1, 8, ComparePairs);
+    cSPVector2& a = (*v)[0];
+    cSPVector2& b = (*v)[first];
+    const cSPVector2 t = a;
+    a = b;
+    b = t;
+    *(cSPVector2*)g_162aeec = (*v)[0];
+    qsort(&(*v)[1], v->size() - 1, sizeof(cSPVector2), (int (__cdecl*)(const void*, const void*))FUN_007211e0);
 }
 
+// One side of the box around a chart: the outline's edge that side is resting on.
+struct BoxEdge : cSPVector2 {
+    BoxEdge() {}
+    BoxEdge& operator=(const cSPVector2& o) { x = o.x; y = o.y; return *this; }
+    BoxEdge& operator/=(float f) { f = 1.0f / f; x *= f; y *= f; return *this; }
+    float Length() const { return (float)sqrt((double)(x * x + y * y)); }
+};
+struct NegatedVec2 { float x, y; NegatedVec2(float a, float b) : x(a), y(b) {} };
+static inline NegatedVec2 Negated(const cSPVector2& a) { return NegatedVec2(-a.x, -a.y); }
+static inline void Assign(cSPVector2& r, const NegatedVec2& a) { r.x = a.x; r.y = a.y; }
+static inline cSPVector2 Perpendicular(const cSPVector2& a) { cSPVector2 r; r.x = -a.y; r.y = a.x; return r; }
+static inline cSPVector2 Difference(const cSPVector2& a, const cSPVector2& b) { const float x = a.x - b.x, y = a.y - b.y; return cSPVector2(x, y); }
+static inline float DotProduct(const cSPVector2& a, const cSPVector2& b) { float r = a.x * b.x; r += a.y * b.y; return r; }
+static inline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }
+
+// Finds the direction of the smallest rectangle around a convex outline by turning a box around it, one outline edge at a
+// time.  lo and hi hold the indices of the leftmost and lowest, and of the rightmost and highest, points.
 // @ 0x00721340
-void __cdecl ChartSolve(int verts, int n, int* a, int* b, float* out)
+__declspec(noinline) void __cdecl SP::FindBestRectAxis(const cSPVector2* pts, int n, cSPVector2* bmin, cSPVector2* bmax, cSPVector2* axis)
 {
-    float* v = (float*)verts;
-    out[0] = 1.0f;
-    out[1] = 0.0f;
-    int idx[4];
-    float d[8];
-    idx[0] = a[0];
-    idx[1] = b[0];
-    idx[2] = a[1];
-    idx[3] = b[1];
-    for (int k = 0; k < 4; k++) {
-        int j = (idx[k] + 1) % n;
-        d[k * 2]     = v[j * 2]     - v[idx[k] * 2];
-        d[k * 2 + 1] = v[j * 2 + 1] - v[idx[k] * 2 + 1];
-    }
-    float ax = 0.0f, ay = 1.0f;
-    float bx = 1.0f, by = 0.0f;
-    float best = 3.4028234663852886e+38f;
-    float dy23 = v[idx[3] * 2 + 1] - v[idx[2] * 2 + 1];
-    float dx01 = v[idx[1] * 2]     - v[idx[0] * 2];
-    float maxd = dy23 > dx01 ? dy23 : dx01;
-    for (;;) {
-        if (!(ay > 0.0f)) {
-            int* volatile keep = &idx[0];
-            (void)keep;
-            return;
-        }
+    const int* lo = (const int*)bmin;
+    const int* hi = (const int*)bmax;
+    *axis = cSPVector2(1.0f, 0.0f);
+    cSPVector2 across(1.0f, 0.0f);
+    cSPVector2 up(0.0f, 1.0f);
+    int idx[4] = { lo[0], hi[0], lo[1], hi[1] };
+    BoxEdge d[4];
+    d[0] = pts[(idx[0] + 1) % n] - pts[idx[0]];
+    d[1] = pts[(idx[1] + 1) % n] - pts[idx[1]];
+    d[2] = pts[(idx[2] + 1) % n] - pts[idx[2]];
+    d[3] = pts[(idx[3] + 1) % n] - pts[idx[3]];
+    const float size = Larger(pts[idx[1]].x - pts[idx[0]].x, pts[idx[3]].y - pts[idx[2]].y);
+    float best = FLT_MAX;
+    while (across.x > 0.0f && up.y > 0.0f) {
         int i;
-        for (i = 0; i < 4; i++) {
-            double len = sqrt((double)d[i * 2] * d[i * 2] + (double)d[i * 2 + 1] * d[i * 2 + 1]);
-            if (len <= maxd * 0.0001)
+        for (i = 0; i < 4; ++i) {
+            const float len = d[i].Length();
+            if (!(len > size * 0.0001))
                 break;
-            volatile float flen = (float)len;
-            float finv;
-            _mm_store_ss(&finv, _mm_div_ss(_mm_set_ss(1.0f), _mm_load_ss((const float*)&flen)));
-            float inv = finv;
-            d[i * 2]     *= inv;
-            d[i * 2 + 1] *= inv;
+            d[i] /= len;
         }
         if (i == 4) {
-            float v0 = -(d[0] * ax + d[1] * ay);
-            float v1 =   d[2] * ax + d[3] * ay;
-            float v2 =   d[4] * bx + d[5] * by;
-            float v3 = -(d[6] * bx + d[7] * by);
-            int m;
+            // turn the box to the side whose edge needs the smallest turn
+            const float v0 = -DotProduct(up, d[0]);
+            const float v1 = DotProduct(up, d[1]);
+            const float v2 = DotProduct(d[2], across);
+            const float v3 = -DotProduct(d[3], across);
             if (v0 > v1) {
                 if (v0 > v2)
-                    m = (v0 > v3) ? 0 : 3;
+                    i = v0 > v3 ? 0 : 3;
                 else
-                    m = (v2 > v3) ? 2 : 3;
+                    i = v2 > v3 ? 2 : 3;
             } else {
                 if (v1 > v2)
-                    m = (v1 > v3) ? 1 : 3;
+                    i = v1 > v3 ? 1 : 3;
                 else
-                    m = (v2 > v3) ? 2 : 3;
+                    i = v2 > v3 ? 2 : 3;
             }
-            switch (m) {
+            switch (i) {
             case 0:
-                ax = -d[0]; ay = -d[1];
-                bx = -d[1]; by =  d[0];
+                Assign(up, Negated(d[0]));
+                Assign(across, Negated(Perpendicular(up)));
                 break;
             case 1:
-                ax =  d[2]; ay =  d[3];
-                bx =  d[3]; by = -d[2];
+                up = d[1];
+                Assign(across, Negated(Perpendicular(up)));
                 break;
             case 2:
-                ax = -d[5]; ay =  d[4];
-                bx =  d[4]; by =  d[5];
+                across = d[2];
+                up = Perpendicular(across);
                 break;
-            default:
-                ax =  d[7]; ay = -d[6];
-                bx = -d[6]; by = -d[7];
+            case 3:
+                Assign(across, Negated(d[3]));
+                up = Perpendicular(across);
                 break;
             }
-            float p1 = (v[idx[1] * 2] - v[idx[0] * 2]) * bx
-                     + (v[idx[1] * 2 + 1] - v[idx[0] * 2 + 1]) * by;
-            float p2 = (v[idx[3] * 2] - v[idx[2] * 2]) * ax
-                     + (v[idx[3] * 2 + 1] - v[idx[2] * 2 + 1]) * ay;
-            float prod = p1 * p2;
-            if (prod < best) {
-                best = prod;
-                if (p1 < p2) {
-                    out[0] = bx; out[1] = by;
-                } else {
-                    out[0] = ax; out[1] = ay;
-                }
+            const cSPVector2 span = Difference(pts[idx[1]], pts[idx[0]]);
+            const float width = DotProduct(span, across);
+            const float height = DotProduct(up, pts[idx[3]] - pts[idx[2]]);
+            const float area = height * width;
+            if (area < best) {
+                best = area;
+                if (width >= height)
+                    *axis = up;
+                else
+                    *axis = across;
             }
-            i = m;
         }
-        int j = (idx[i] + 1) % n;
-        int j2 = (j + 1) % n;
-        d[i * 2]     = v[j2 * 2]     - v[j * 2];
-        d[i * 2 + 1] = v[j2 * 2 + 1] - v[j * 2 + 1];
-        idx[i] = j;
-        if (!(bx > 0.0f)) {
-            int* volatile keep = &idx[i];
-            (void)keep;
-            return;
-        }
+        idx[i] = (idx[i] + 1) % n;
+        d[i] = pts[(idx[i] + 1) % n] - pts[idx[i]];
     }
 }
 
@@ -1593,32 +1639,41 @@ SP::cEltArrayRefT<T> SP::cEltArrayT<T>::AsRef()
         false);
 }
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct C_00720590_s00721850 { int FUN_00720590(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00721850
 void ChartHash::GrowF(uint32_t newSize)
 {
-    uint32_t size = newSize * 4;
-    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    op_new_array(dst, 0, size);
-    *(int*)(size + (int)dst) = -1;
-    uint32_t i = 0;
-    if (mCapacity != 0) {
+    int t1 = (int)newSize * 4;
+    int t1008 = (int)this;
+    int& il2c_rs = t1008;
+    int t1009 = (int)operator new[]((unsigned int)(t1 + 4), (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    memset((void*)t1009, (int)0, t1);
+    *(int*)((char*)t1 + t1009) = (int)((-1));
+    int t1016 = 0;
+    if ((unsigned int)*(int*)((char*)il2c_rs + 8) > t1016) {
         do {
-            FChartNode* n = (FChartNode*)mBuckets[i];
-            while (n != 0) {
-                uint32_t h = HashVec(&n->kx) % newSize;
-                mBuckets[i] = n->next;
-                n->next = *(FChartNode**)(dst + h * 4);
-                *(FChartNode**)(dst + h * 4) = n;
-                n = (FChartNode*)mBuckets[i];
+            int t1018 = *(int*)((char*)*(int*)((char*)il2c_rs + 4) + t1016*4);
+            if (t1018 != 0) {
+                do {
+                    unsigned int t1025 = (unsigned int)((unsigned int)((int)((C_00720590_s00721850*)(il2c_rs + 2))->FUN_00720590(t1018)) % newSize);
+                    *(int*)((char*)*(int*)((char*)il2c_rs + 4) + t1016*4) = *(int*)((char*)t1018 + 16);
+                    *(int*)((char*)t1018 + 16) = *(int*)((char*)t1009 + (int)t1025*4);
+                    *(int*)((char*)t1009 + (int)t1025*4) = t1018;
+                    t1018 = *(int*)((char*)*(int*)((char*)il2c_rs + 4) + t1016*4);
+                } while (t1018 != 0);
             }
-            i++;
-        } while (i < mCapacity);
+            t1016 = t1016 + 1;
+        } while ((unsigned int)t1016 < (unsigned int)*(int*)((char*)il2c_rs + 8));
     }
-    if (mCapacity > 1)
-        EASTL_allocator_deallocate(mBuckets);
-    mBuckets = (void**)dst;
-    mCapacity = newSize;
+    if ((unsigned int)*(int*)((char*)il2c_rs + 8) > 1) {
+        operator delete[]((void *)((unsigned int)*(int*)((char*)il2c_rs + 4)));
+    }
+    *(int*)((char*)il2c_rs + 4) = t1009;
+    *(int*)((char*)il2c_rs + 8) = (int)newSize;
 }
 
 // @ 0x00721910
@@ -1632,16 +1687,6 @@ void __stdcall DestroyChartRange(Chart68* first, Chart68* last)
         if (first->v14 != 0 && ((int*)first->v14)[-1] != 0)
             EASTL_allocator_deallocate(first->v14);
     }
-}
-
-// @ 0x00721980
-void* __cdecl DeleteTwoVtbl(TwoVtbl* this_, uint32_t flags)
-{
-    if (this_->p0c != 0 && ((int*)this_->p0c)[-1] != 0)
-        EASTL_allocator_deallocate(this_->p0c);
-    if (flags & 1)
-        EASTL_allocator_deallocate(this_);
-    return this_;
 }
 
 // @ 0x007219f0
@@ -1765,72 +1810,106 @@ Chart68Copy* Chart68Copy::CopyChart68(const Chart68Copy& o)
     v50.CopyFrom(o.v50);
     return this;
 }
-// @ 0x00722010
-void __cdecl InitChartHash(ChartHash* this_)
+// eastl::vector's header declares no default constructor, so the vectors below are emptied by hand, in address order.
+template <class Vector>
+static __forceinline int EmptyVector(Vector& v)
 {
-    this_->mBuckets = 0;
-    this_->mCapacity = 0;
-    this_->mCount = 0;
+    v.mpBegin = 0;
+    v.mpEnd = 0;
+    v.mpCapacity = 0;
+    return 0;
 }
 
-// @ 0x007220c0
+// The owner empties mHeapEntries.
+inline SP::cHeap::cHeap() {}
+
+// @ 0x00722010 ??0cMeshClusterer@SP@@QAE@XZ
+cMeshClusterer::cMeshClusterer()
+    : mMeshData(),
+      mClusterIndices(EmptyVector(mClusterInfo), 0, 4, 0, false),
+      mNumClusterElements(0),
+      mClusterFaces(0, 0, 4, 0, false)
+{
+    mSection = 0;
+    EmptyVector(mFaceClusters);
+    EmptyVector(mDualEdges);
+    EmptyVector(mEdgeHeap.mHeapEntries);
+    mMaxError = -1.0f;
+    mNumClusters = 0;
+    mCostType = 0;
+}
+
 void __cdecl FreeChartThing(ChartHash* this_)
 {
     if (this_->mBuckets != 0 && ((int*)this_->mBuckets)[-1] != 0)
         EASTL_allocator_deallocate(this_->mBuckets);
 }
 
+inline const SP::cHeapEntry* SP::cHeap::Min() const { return mHeapEntries[0]; }
+
+inline SP::cHeapEntry* SP::cHeap::RemoveMin()
+{
+    if (mHeapEntries.size() == 0)
+        return 0;
+    SP::cHeapEntry* entry = mHeapEntries[0];
+    entry->mHeapIndex = -1;
+    mHeapEntries[0] = mHeapEntries.mpEnd[-1];
+    mHeapEntries[0]->mHeapIndex = 0;
+    mHeapEntries.mpEnd--;
+    HeapifyDown(0);
+    return entry;
+}
+
+static __forceinline void AddTo(cSPVector3& a, const cSPVector3& b)
+{
+    float x = a.x + b.x;
+    float y = a.y + b.y;
+    float z = a.z + b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+}
+
+inline void SP::cMeshClusterer::MergeClusters(int c0, int c1)
+{
+    cFaceCluster* clusters = mFaceClusters.mpBegin;
+    cFaceCluster& a = clusters[c0];
+    cFaceCluster& b = clusters[c1];
+    AddTo(a.mSumAreaNormal, b.mSumAreaNormal);
+    AddTo(a.mSumAreaPoint, b.mSumAreaPoint);
+    a.mArea += b.mArea;
+    MergeEdgeLists(c0, c1);
+    b.mParentCluster = c0;
+    mNumClusters--;
+}
+
 // @ 0x007221c0
 void cMeshClusterer::CollapseEdges()
 {
-    while (mEdgeHeap.mHeapEntries.mpEnd - mEdgeHeap.mHeapEntries.mpBegin > 0) {
-        float me = mMaxError;
-        cHeapEntry* top = mEdgeHeap.mHeapEntries.mpBegin ? mEdgeHeap.mHeapEntries.mpBegin[0] : 0;
-        if (!(me < 0.0f) && top && top->mCost <= me && me != top->mCost)
+    while ((int)mEdgeHeap.mHeapEntries.size() > 0) {
+        if (!(mMaxError < 0.0f || mEdgeHeap.Min()->mCost < mMaxError))
             break;
-        cDualEdge* e = 0;
-        if (mEdgeHeap.mHeapEntries.mpEnd != mEdgeHeap.mHeapEntries.mpBegin) {
-            e = (cDualEdge*)mEdgeHeap.mHeapEntries.mpBegin[0];
-            e->mHeapIndex = -1;
-            mEdgeHeap.mHeapEntries.mpBegin[0] = mEdgeHeap.mHeapEntries.mpEnd[-1];
-            mEdgeHeap.mHeapEntries.mpBegin[0]->mHeapIndex = 0;
-            mEdgeHeap.mHeapEntries.mpEnd--;
-            mEdgeHeap.HeapifyDown(0);
-        }
+        cDualEdge* e = static_cast<cDualEdge*>(mEdgeHeap.RemoveMin());
         int c0 = e->mClusters[0];
         int c1 = e->mClusters[1];
-        if (c0 != c1) {
-            cFaceCluster& a = mFaceClusters.mpBegin[c0];
-            cFaceCluster& b = mFaceClusters.mpBegin[c1];
-            a.mSumAreaNormal.x += b.mSumAreaNormal.x;
-            a.mSumAreaNormal.y += b.mSumAreaNormal.y;
-            a.mSumAreaNormal.z += b.mSumAreaNormal.z;
-            a.mSumAreaPoint.x += b.mSumAreaPoint.x;
-            a.mSumAreaPoint.y += b.mSumAreaPoint.y;
-            a.mSumAreaPoint.z += b.mSumAreaPoint.z;
-            a.mArea += b.mArea;
-            MergeEdgeLists(c0, c1);
-            b.mParentCluster = c0;
-            mNumClusters--;
-        }
+        if (c0 != c1)
+            MergeClusters(c0, c1);
     }
 }
 
-// @ 0x007222f0
 void* __cdecl Insert34Vec(void* v, void* pos, void* val)
 {
     (void)v; (void)pos; (void)val;
     return 0;
 }
 
-// @ 0x00722410
 void __cdecl VectorAppend8Impl(void* dstEnd, void* val)
 {
     (void)dstEnd; (void)val;
 }
 
 // @ 0x00722520
-void __thiscall VecAny::Assign(int n, int value, int dummy)
+__declspec(noinline) void IntVector::DoInitialize(int n, int value, IntegralFillTag)
 {
     int* p;
     if (n != 0)
@@ -1838,14 +1917,13 @@ void __thiscall VecAny::Assign(int n, int value, int dummy)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     else
         p = 0;
-    this->begin = p;
-    this->cap = p + n;
-    this->end = p + n;
+    this->mpBegin = p;
+    this->mpCapacity = p + n;
+    this->mpEnd = p + n;
     if (n > 0) {
         for (; n != 0; n--)
             *p++ = value;
     }
-    (void)dummy;
 }
 
 // @ 0x00722580
@@ -1883,17 +1961,6 @@ Xform56* Vec56::AllocateAndCopy(uint32_t count, const Xform56* first, const Xfor
     return destination;
 }
 
-// @ 0x007229f0
-void* __cdecl CopyChartRecord(void* dst, void* src)
-{
-    unsigned char* d = (unsigned char*)dst;
-    unsigned char* s = (unsigned char*)src;
-    for (int i = 0; i < 0x50; i += 4)
-        *(int*)(d + i) = *(int*)(s + i);
-    return dst;
-}
-
-// @ 0x00722b20
 int __cdecl FindOrInsertF(void* hash, float* key)
 {
     (void)hash;
@@ -1901,13 +1968,13 @@ int __cdecl FindOrInsertF(void* hash, float* key)
     return *p;
 }
 
-// @ 0x00722ba0
 void __cdecl SwapVecIfOwned(int* a, int* b)
 {
     int* t0 = (int*)a[0]; int* t1 = (int*)a[1]; int* t2 = (int*)a[2];
     a[0] = b[0]; a[1] = b[1]; a[2] = b[2];
     b[0] = (int)t0; b[1] = (int)t1; b[2] = (int)t2;
 }
+
 
 // @ 0x00722c60
 void __thiscall VecAny::Push8(Vec8* val)
@@ -1926,16 +1993,10 @@ void __thiscall VecAny::Push8(Vec8* val)
 }
 
 // @ 0x00722ca0
-IntVector::IntVector(int count, int value)
+__declspec(noinline) IntVector::IntVector(int count, int value)
 {
     IntegralFillTag tag;
     DoInitialize(count, value, tag);
-}
-
-// @ 0x00722d00
-void __cdecl BuildTextureChart(int param_1)
-{
-    (void)param_1;
 }
 
 __forceinline SP::cEltArrayRef::cEltArrayRef(SP::cEltArrayRef const& o)
@@ -2107,9 +2168,9 @@ IntArray_00723680::IntArray_00723680(int count)
 }
 
 // @ 0x00723720
-IntVecObj::IntVecObj(int n, const int* v)
+IntVecObj::IntVecObj(int n, const int& v)
 {
-    mVec.Fill(n, *v);
+    mVec.Fill(n, v);
     mField20 = 0;
 }
 
@@ -2232,30 +2293,46 @@ ChartRec& ChartRec::operator=(const ChartRec& o)
     return *this;
 }
 
+struct R_s00723af0 {
+    static void __cdecl FUN_00f337a0(...);
+    static int __cdecl FUN_00f339d0(...);
+    static void __cdecl FUN_00f47380(...);
+};
+struct il2c_m1_00723af0 {
+    __forceinline void f_s00723af0() {
+        int t1034;
+        t1034 = (int)(*(int*)((char*)this));
+        if (t1034 != (int)0) {
+            if ((int)*(int*)((char*)(t1034) - 4) != (int)0) {
+                operator delete[]((void *)t1034);
+            }
+        }
+    }
+};
 // @ 0x00723af0
 void Vec56::DoAssign(const Xform56* first, const Xform56* last, int)
 {
-    uint32_t n = (uint32_t)(last - first);
-    if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        Xform56* pNew = AllocateAndCopy(n, first, last);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
-        mpBegin = pNew;
-        Xform56* pNewEnd = pNew + n;
-        mpEnd = pNewEnd;
-        mpCapacity = mpEnd;
+    char* __restrict rp_self = (char*)this;
+    int t1007 = *(int*)rp_self;
+    int t1018 = ((int)last - (int)first) / 56;
+    if ((unsigned int)t1018 > (unsigned int)((*(int*)(rp_self + 8) - t1007) / 56)) {
+        int t1030 = (int)((Vec56*)this)->AllocateAndCopy((unsigned int)t1018, (Xform56 const *)first, (Xform56 const *)last);
+        ((il2c_m1_00723af0*)this)->f_s00723af0();
+        int t1040 = t1030 + (((t1018 * 8) - t1018) * 8);
+        *(int*)rp_self = t1030;
+        *(int*)(rp_self + 4) = t1040;
+        *(int*)(rp_self + 8) = t1040;
         return;
     }
-    uint32_t size = (uint32_t)(mpEnd - mpBegin);
-    if (n <= size) {
-        mpEnd = FUN_00f339d0(first, last, mpBegin);
+    int t1054 = (*(int*)(rp_self + 4) - t1007) / 56;
+    if ((unsigned int)t1018 <= t1054) {
+        *(int*)(rp_self + 4) = (int)FUN_00f339d0((cSPTransform *)first, (cSPTransform *)last, (cSPTransform *)t1007);
         return;
     }
-    const Xform56* pMid = first + size;
-    FUN_00f339d0(first, pMid, mpBegin);
-    Xform56* dest = mpEnd;
-    _ReadWriteBarrier();
-    FUN_00f337a0(&last, pMid, last, dest, static_cast<const Xform56* const volatile&>(last));
-    mpEnd = const_cast<Xform56*>(last);
+    int t1065 = (int)first + (((t1054 * 8) - t1054) * 8);
+    FUN_00f339d0((cSPTransform *)first, (cSPTransform *)t1065, (cSPTransform *)t1007);
+    R_s00723af0::FUN_00f337a0((unsigned int)((int)((int)&last)), t1065, (unsigned int)((int)((int)*(volatile int*)&(last))), (unsigned int)((int)(*(int*)(rp_self + 4))), last);
+    *(int*)(rp_self + 4) = (int)last;
 }
 
 // @ 0x00723cf0
@@ -2475,80 +2552,89 @@ void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
     }
 }
 
-// @ 0x00724700
-void __fastcall DestroyChartPacker(SP::cChartPacker* self, int /*unused*/)
+
+// The hull's points and vectors as FindConvexHull sees them, with the eastl members inlined.
+struct HullPoint {
+    float x, y;
+    HullPoint() {}
+    HullPoint(const HullPoint& v) { x = v.x; y = v.y; }
+};
+template <class T> static __forceinline T* CopyDown(T* first, T* last, T* dest)
 {
-    SP::SpFree(self->mHorizon.mpBegin);
-    DestroyRange58(self->mHorizonBuckets.mpBegin, self->mHorizonBuckets.mpEnd);
-    SP::SpFree(self->mHorizonBuckets.mpBegin);
-    SP::SpFree(self->mCharts.mpBegin);
-    VecElt16_dtor(&self->mTexCoords);
-    RefVector_dtor(&self->mMeshes);
+    for (; first != last; ++dest, ++first) *dest = *first;
+    return dest;
 }
+template <class T> static __forceinline void DestroyTail(T* first, T* last)
+{
+    for (; first < last; ++first) first->~T();
+}
+struct HullVector {
+    HullPoint* mpBegin; HullPoint* mpEnd; HullPoint* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    HullPoint& operator[](unsigned i) { return mpBegin[i]; }
+    HullPoint& back() { return *(mpEnd - 1); }
+    HullPoint* data() { return mpBegin; }
+    void pop_back() { --mpEnd; }
+    __forceinline void push_back(const HullPoint& value)
+    {
+        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) HullPoint(value);
+        else                    ((VecAppend8*)this)->Append(mpEnd, (void*)&value);
+    }
+    __forceinline HullPoint* erase(HullPoint* first, HullPoint* last)
+    {
+        HullPoint* const end = CopyDown(last, mpEnd, first);
+        DestroyTail(end, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void resize(unsigned n)
+    {
+        if (n > size()) ((Pt2Vec*)this)->DoInsertValues((Pt2*)mpEnd, n - size(), (const Pt2&)HullPoint());
+        else            erase(mpBegin + n, mpEnd);
+    }
+};
+struct FixedHull : HullVector {
+    int mAllocator; HullPoint* mpPoolBegin; int mUnknown14;
+    char mBuffer[64 * sizeof(HullPoint)];
+    FixedHull() { mpPoolBegin = (HullPoint*)mBuffer; mpBegin = mpPoolBegin; mpEnd = mpPoolBegin; mpCapacity = mpPoolBegin + 64; }
+    ~FixedHull() { if (mpBegin && mpBegin != mpPoolBegin) EASTL_allocator_deallocate(mpBegin); }
+};
+struct HullEdge { float x, y; HullEdge(float a, float b) : x(a), y(b) {} };
+static __forceinline HullEdge operator-(const HullPoint& a, const HullPoint& b) { return HullEdge(a.x - b.x, a.y - b.y); }
 
 // @ 0x007247c0
-void __cdecl FUN_007247c0(const Pt2* pts, int n, Pt2Vec* out)
+__declspec(noinline) void __cdecl SP::FindConvexHull(const cSPVector2* points, int n, eastl::vector<cSPVector2, eastl::sp_vector_allocator>* result)
 {
-    Pt2 seed = pts[0];                 // fill value used by the assign growth path
+    const HullPoint* const pts = (const HullPoint*)points;
+    HullVector& out = *(HullVector*)result;
+    FixedHull hull;
 
+    // the walk starts at the leftmost point
     int start = 0;
-    float minx = pts[0].x;
-    for (int i = 1; i < n; ++i) {
-        if (pts[i].x < minx) {
-            minx = pts[i].x;
+    HullPoint best; best = pts[0];
+    for (int i = 1; n > i; ++i) {
+        if (pts[i].x < best.x) {
+            best.x = pts[i].x;
             start = i;
         }
     }
 
-    Pt2 inlineBuf[64];
-    Pt2Vec hull;
-    hull.mpBegin = inlineBuf;
-    hull.mpEnd = inlineBuf;
-    hull.mpCap = inlineBuf + 64;
-    Pt2* owner = inlineBuf;            // inline storage; a heap buffer differs from it
-
-    hull.mpEnd[0] = pts[start];
-    ++hull.mpEnd;
-
-    int i = (start + 1) % n;
-    if (i != start) {
+    hull.push_back(pts[start]);
+    int next = (start + 1) % n;
+    while (next != start) {
+        hull.push_back(pts[next]);
+        next = (next + 1) % n;
         do {
-            const Pt2* pAppend = &pts[i];
-            if (hull.mpEnd < hull.mpCap) {
-                if (hull.mpEnd != 0)
-                    hull.mpEnd[0] = *pAppend;
-                ++hull.mpEnd;
-            } else {
-                ((VecAppend8*)&hull)->Append(hull.mpEnd, (void*)pAppend);
-            }
-            i = (i + 1) % n;
-
-            int size = (int)(hull.mpEnd - hull.mpBegin);
-            while (size > 1) {
-                const Pt2& back = hull.mpBegin[size - 1];
-                const Pt2& prev = hull.mpBegin[size - 2];
-                const Pt2& cand = pts[i];
-                float cross = (back.x - prev.x) * (cand.y - back.y)
-                            - (back.y - prev.y) * (cand.x - back.x);
-                if (cross >= 0.0f)
-                    break;
-                --hull.mpEnd;
-                --size;
-            }
-        } while (i != start);
+            const HullEdge last = hull.back() - hull[hull.size() - 2];
+            const HullEdge turn = pts[next] - hull.back();
+            if (!(last.x * turn.y - turn.x * last.y < 0.0f))
+                break;
+            hull.pop_back();
+        } while (hull.size() > 1);
     }
 
-    // out->assign(hull.begin(), hull.end())
-    int count = (int)(hull.mpEnd - hull.mpBegin);
-    int cur = (int)(out->mpEnd - out->mpBegin);
-    if (cur < count)
-        out->DoInsertValues(out->mpEnd, count - cur, seed);
-    else
-        out->mpEnd -= cur - count;
-    memcpy(out->mpBegin, hull.mpBegin, (size_t)count * sizeof(Pt2));
-
-    if (hull.mpBegin != 0 && hull.mpBegin != owner)
-        EASTL_allocator_deallocate(hull.mpBegin);
+    out.resize(hull.size());
+    memcpy(out.data(), hull.data(), hull.size() * sizeof(HullPoint));
 }
 
 // @ 0x007249f0
@@ -2700,6 +2786,7 @@ void RemoveDegenerateTriangles(cMeshData* mesh)
 
 // @ 0x00725130
 namespace SP {
+int  GetFormatIndex(const cMeshData* meshData, int section, int eltArray);   // 0x0071e040
 void CreateEdges(SP::cMeshData* mesh)
 {
     int posArray = FindElementArray(mesh, 1, 0, 3, 0xe);
@@ -2731,12 +2818,12 @@ void CreateEdges(SP::cMeshData* mesh)
 
     int numSections = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
     for (int s = 0; s < numSections; s++) {
-        int posFmt = FindFormatEntry(mesh, s, posArray);
+        int posFmt = GetFormatIndex(mesh, s, posArray);
         if (posFmt < 0)
             continue;
 
         SP::cIndexArrayRef adjIdx;
-        int adjFmt = FindFormatEntry(mesh, s, adjArray);
+        int adjFmt = GetFormatIndex(mesh, s, adjArray);
         if (adjFmt >= 0) {
             SP::cMDSection& sec = mesh->mSections.mpBegin[s];
             adjIdx = sec.mEltIndices.mpBegin[sec.mFormat.mpBegin[adjFmt].mIndices];
@@ -2854,11 +2941,15 @@ static inline void ResizeBoundary(eastl::vector<cSPVector2, eastl::sp_vector_all
 static inline void InsertBoundary(eastl::vector<cSPVector2, eastl::sp_vector_allocator>& vec, unsigned n, const cSPVector2& val) {
     ((SpVector<cSPVector2>*)&vec)->DoInsertValues(vec.mpBegin, n, val);
 }
+}  // namespace SP
+struct Model;
+int __cdecl FindMeshStreamIndex(const Model* m, int meshIndex, int semantic, int usageIdx, int number);  // 0x0071e090
+namespace SP {
 void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alignToBoundary)
 {
     CreateClusterInfo();
 
-    int fmtIndex = FindFormatEntry(mMeshData.mpObject, mSection, 1 /*kMDPosition*/, 0, 0);
+    int fmtIndex = FindMeshStreamIndex((const ::Model*)mMeshData.mpObject, mSection, 1 /*kMDPosition*/, 0, 0);
     cEltArrayRef& positions =
         mMeshData.mpObject->mEltArrays.mpBegin[mMeshData.mpObject->mSections.mpBegin[mSection].mFormat.mpBegin[fmtIndex].mElts].mArray;
     cIndexArrayRef& posIndices =
@@ -3231,16 +3322,16 @@ void QuantizeVertices(SP::cMeshData* meshData, float granularity, tQuantizeType 
 void FUN_00728020(SP::cMeshData* ctx, float f, int mode, void* p4)
 {
     if (ctx->mSections.mpEnd - ctx->mSections.mpBegin != 0) {
-        FUN_00726c20(ctx, f, 1, p4);
+        SP::QuantizeVertices(ctx, f, SP::kQuantizePositionClasses, (const SP::cQuantizeClass*)p4);
         int z = 0;
         FUN_00921df0(&z);
-        FUN_00725130(ctx);
+        SP::CreateEdges(ctx);
         z = 0;
         FUN_00921df0(&z);
-        FUN_00735a90(ctx);
+        UV::FinishMesh(ctx);
         z = 0;
         FUN_00921df0(&z);
-        FUN_00737ef0(ctx);
+        s00737b40::GroupRemapB((s00737b40::ModelOuter*)ctx);
         z = 0;
         FUN_00921df0(&z);
     }
@@ -3286,7 +3377,15 @@ struct UVIndexList : UVIndexListBase {
     {
         mpEnd = CopyIndexRange(other.mpBegin, other.mpEnd, mpBegin);
     }
-    ~UVIndexList();   // 0x0041eb80
+private:
+    friend struct cUVJobInfo;
+    // The job passes other.size() so cl 15 computes the count before pushing the allocator.
+    UVIndexList(const UVIndexList& other, unsigned count) : UVIndexListBase(count, other.mAllocator)
+    {
+        mpEnd = CopyIndexRange(other.mpBegin, other.mpEnd, mpBegin);
+    }
+public:
+    ~UVIndexList() { ((RefVector&)*this).~RefVector(); }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 template <typename T> struct UVJobList {
@@ -3317,7 +3416,7 @@ struct cUVJobInfo : UVJobInterface, UVJobRefCounted {
 
 // @ 0x007280b0
 cUVJobInfo::cUVJobInfo(const UVIndexList& indices, float scale, const unsigned* weights, const Xform56* transforms, int)
-    : mIndices(indices), mScale(scale)
+    : mIndices(indices, indices.size()), mScale(scale)
 {
     const int count = mIndices.size();
     if (weights)
@@ -3447,26 +3546,97 @@ void cMeshClusterer::CreateClusterInfo()
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct G0_007289a0 {
+    int v_l116[26];
+    __forceinline G0_007289a0(float t1011) {
+        (*(int*)&v_l116[0]) = (int)((int)((int)(-1)));
+        (*(float*)&v_l116[1]) = (float)(t1011);
+        (*(float*)&v_l116[2]) = (float)(t1011);
+        (*(int*)&v_l116[3]) = (int)((int)((int)(-1)));
+        (*(int*)&v_l116[4]) = (int)((int)((int)(-1)));
+        (*(int*)&v_l116[5]) = (int)((int)(0));
+        (*(int*)&v_l116[6]) = (int)((int)(0));
+        (*(int*)&v_l116[7]) = (int)((int)(0));
+        (*(float*)&v_l116[10]) = (float)(t1011);
+        (*(float*)&v_l116[11]) = (float)(t1011);
+        (*(unsigned char*)&v_l116[12]) = (unsigned char)((unsigned char)((int)(0)));
+        (*(int*)&v_l116[13]) = (int)((int)(0));
+        (*(int*)&v_l116[14]) = (int)((int)(0));
+        (*(int*)&v_l116[15]) = (int)((int)(0));
+        (*(int*)&v_l116[18]) = (int)((int)(0));
+        (*(int*)&v_l116[19]) = (int)((int)(0));
+        (*(int*)&v_l116[20]) = (int)((int)(0));
+        (*(int*)&v_l116[23]) = (int)((int)((int)(-1)));
+        (*(int*)&v_l116[24]) = (int)((int)(0));
+        (*(int*)&v_l116[25]) = (int)((int)(0));
+    }
+    __forceinline ~G0_007289a0() {
+        int t1017;
+        int t1021;
+        int t1025;
+        t1017 = (int)((*(int*)&v_l116[18]));
+        if (t1017 != (int)(0)) {
+            if ((int)*(int*)((char*)(t1017) - 4) != (int)(0)) {
+                operator delete[]((void*)(t1017));
+            }
+        }
+        t1021 = (int)((*(int*)&v_l116[13]));
+        if (t1021 != (int)(0)) {
+            if ((int)*(int*)((char*)(t1021) - 4) != (int)(0)) {
+                operator delete[]((void*)(t1021));
+            }
+        }
+        t1025 = (int)((*(int*)&v_l116[5]));
+        if (t1025 != (int)(0)) {
+            if ((int)*(int*)((char*)(t1025) - 4) != (int)(0)) {
+                operator delete[]((void*)(t1025));
+            }
+        }
+    }
+};
 // @ 0x007289a0
-void __fastcall FUN_007289a0(Vec68* vec)
+void UV::ChartVec::push_back0()
 {
-    if (vec->mpEnd < vec->mpCap) {
-        Elem68* p = vec->mpEnd++;
-        if (p)
-            p->Init();
+    int t1002 = *(int*)&mpEnd;
+    if ((unsigned int)t1002 < (unsigned int)mpCapacity) {
+        *(int*)&mpEnd = (t1002 + 104);
+        if (t1002 == 0) {
+            return;
+        }
+        *(float*)((char*)t1002 + 4) = (float)(float)0;
+        *(float*)((char*)t1002 + 8) = (float)(float)0;
+        _ReadWriteBarrier();
+        *(int*)t1002 = (int)((int)((-1)));
+        *(int*)((char*)t1002 + 12) = (int)((int)((-1)));
+        *(int*)((char*)t1002 + 16) = (int)((int)((-1)));
+        _ReadWriteBarrier();
+        *(int*)((char*)t1002 + 20) = 0;
+        *(int*)((char*)t1002 + 24) = 0;
+        *(int*)((char*)t1002 + 28) = 0;
+        *(float*)((char*)t1002 + 40) = (float)(float)0;
+        *(float*)((char*)t1002 + 44) = (float)(float)0;
+        _ReadWriteBarrier();
+        *(unsigned char*)((char*)t1002 + 48) = (unsigned char)(0);
+        *(int*)((char*)t1002 + 52) = 0;
+        *(int*)((char*)t1002 + 56) = 0;
+        *(int*)((char*)t1002 + 60) = 0;
+        *(int*)((char*)t1002 + 72) = 0;
+        *(int*)((char*)t1002 + 76) = 0;
+        *(int*)((char*)t1002 + 80) = 0;
+        *(int*)((char*)t1002 + 92) = (int)((int)((-1)));
+        _ReadWriteBarrier();
+        *(int*)((char*)t1002 + 96) = 0;
+        *(int*)((char*)t1002 + 100) = 0;
         return;
     }
-
-    Elem68 temp;
-    temp.Init();
-    vec->Insert(vec->mpEnd, &temp);
+    {
+        G0_007289a0 o0((float)0);
+        ((Vec68*)(int)this)->Insert((Elem68 *)t1002, (Elem68 *)((int)&o0.v_l116));
+    }
 }
 
-// @ 0x00728af0
-void FUN_00728af0(void* self, void* meshData, int n)
-{
-    (void)self; (void)meshData; (void)n;
-}
 
 // @ 0x00728c90
 void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* scales, const UV::MeshXform* info)
@@ -3475,7 +3645,7 @@ void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* s
     UV::ChartVec charts;
     RectVec  rects;
     charts.reserve(0x20);
-    int prop = g_AppProps->GetIntProperty(0x04474195);
+    int prop = ((PropList*)SP::sAppProperties)->GetIntProperty(0x04474195);
     int nMeshes = (int)(meshes->mpEnd - meshes->mpBegin);
     float totalTexArea = 0.0f;
 
@@ -3541,12 +3711,10 @@ void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* s
     }
 }
 
-// @ 0x00729290
-int FUN_00729290(void* self)
-{
-    (void)self;
-    return 1;
-}
+struct UVJob_s7292f0 {
+    bool Run(int unused);
+};
+
 
 // ---- the factory that installs the UV job thunk (0x00729300) ----
 extern "C" int FUN_007292f0(void* mesh, void* self);   // 0x007292f0 (the __cdecl adjustor thunk)
@@ -3563,7 +3731,8 @@ struct SingLock {
     virtual void v20();                                        // +0x20
     virtual void v24();                                        // +0x24
 };
-SingLock* __cdecl FUN_0068f4d0();                              // 0x0068f4d0 singleton accessor
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }                  // 0x0068f4d0
+static __forceinline SingLock* FUN_0068f4d0() { return &(SingLock&)*SP::GetJobManager(); }  // 0x0068f4d0 singleton accessor
 void __cdecl FUN_0068f9b0(void* key, void* job);               // 0x0068f9b0
 
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f47410
@@ -3638,7 +3807,7 @@ void __fastcall FUN_00720f10(TwoBufs_s720f10* p, int)
     p->~TwoBufs_s720f10();
 }
 
-extern "C" float g_162aeec[2];   // 0x0162aeec reference point (x, y)
+extern "C" float g_162aeec[2] = { 0.0f, 0.0f };   // 0x0162aeec reference point (x, y)
 struct Vec2f_s7211e0 { float x, y; };
 struct Vec2v_s7211e0 {
     float x, y;
@@ -3664,14 +3833,11 @@ int __cdecl FUN_007211e0(const Vec2f_s7211e0* a, const Vec2f_s7211e0* b)
 }
 
 // The UV job object whose Run method the adjustor thunk forwards to (0x007292f0).
-struct UVJob_s7292f0 {
-    int Run(int unused);
-};
 
 // @ 0x007292f0
 int FUN_007292f0(void* mesh, UVJob_s7292f0* self)
 {
-    return self->Run((int)mesh);
+    return (self->*reinterpret_cast<int (UVJob_s7292f0::*)(int)>(&UVJob_s7292f0::Run))((int)mesh);
 }
 
 // ---- shared declarations for the 0x0072f8xx / 0x0072ffxx functions ----
@@ -3680,11 +3846,12 @@ struct GmeModelPtrVec;
 void MergeMeshesIntoModels(int, GmeBatchItem**, unsigned int*, GmeModelPtrVec*, void*);  // 0x0072d6a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-namespace SP { bool RegisterResource(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...); }  // 0x006acfe0
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
+namespace SP { static __forceinline bool RegisterResource(EA::ResourceMan::Key* key, EA::ResourceMan::Resource* resource) throw(...) { return FUN_006acfe0(key, resource); } }  // 0x006acfe0
 bool SetCachingType(int, void*);  // 0x006ac040
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
-namespace SP { struct IMaterialManager; IMaterialManager* MaterialManager(); }  // 0x0067dd70
+namespace SP { class cIMaterialManager; cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
@@ -3720,7 +3887,6 @@ virtual void v34();
     virtual void v3c();
     virtual void* MakeEntry(void* obj, void* a5);                    // +0x40 vtable slot 16 (ret 8)
 };
-void __cdecl FUN_0072f9b0(void* resource, void* outMeshes);                   // 0x0072f9b0
 
 namespace palette {
 typedef unsigned int u32_s0072_f830;
@@ -3729,7 +3895,7 @@ namespace palette {
 typedef unsigned short u16_s0072_f830;
 }
 namespace palette {
-void* __cdecl memmove(void* d, const void* s, unsigned n);                       // 0x011e0744
+extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);            // 0x011e0744
 }
 namespace palette {
 template<class T> struct intrusive_ptr {
@@ -3895,7 +4061,6 @@ struct MatrixPalette : IObject {
 };
 }
 namespace palette {
-void __cdecl FUN_0072e010(RWResource& resource, vector<intrusive_ptr<Mesh> >& outMeshes);   // 0x0072e010
 }
 namespace resfac {
 typedef unsigned int u32_s0072_f830;
@@ -3948,21 +4113,39 @@ struct ResDesc {
 };
 }
 namespace resfac {
-struct PartHolder : IRefObj {
-    uint32_t mData[21];                      // +0x04  opaque holder state (0x58 total)
+struct PartHolder {
+    virtual ~PartHolder();                   // deleted through slot 0
+    volatile long mnRefCount;                // +0x04
+    uint32_t mData[20];                      // +0x08  opaque holder state (0x58 total)
     PartHolder(const palette::Mesh* part);   // 0x0040f070, thiscall ret 4
+    void AddRef() { volatile long* count = &mnRefCount; _InterlockedExchangeAdd(count, 1); }
+    int Release()
+    {
+        __assume(this != 0);
+        const int count = _InterlockedDecrement(&mnRefCount);
+        if (count == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
+            delete this;
+            return 0;
+        }
+        return count;
+    }
 };
+}
+namespace mig_s00424010 {   // the vector of counted references of SPGonzago/_at_00420000.cpp
+struct Ref;
+struct RefVec { __declspec(noalias) void DoInsertValue(Ref* pos, const Ref& v); };   // 0x00424430
 }
 namespace resfac {
 template<class T> struct RV {
     T* mpBegin; T* mpEnd; T* mpCapacity; u32_s0072_f830 mAlloc[2];
-    void DoInsertValue(T* pos, const T& value);   // 0x00424430, thiscall ret 8
+    T& operator[](int i) { return mpBegin[i]; }
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
             ::new((void*)mpEnd++) T(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((mig_s00424010::RefVec*)this)->DoInsertValue((mig_s00424010::Ref*)mpEnd, (const mig_s00424010::Ref&)value);
     }
 };
 }
@@ -4014,7 +4197,14 @@ void __cdecl Fn0072f8d0_impl(PtrVector* modelVec, PtrVector* srcVec, void* meshe
 }  // namespace palette
 
 // @ 0x0072f9b0
-void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrusive_ptr<palette::Mesh> >* meshes)
+namespace s0072e010 {
+struct RWResource;
+struct Mesh;
+template<class T> struct intrusive_ptr;
+template<class T> struct vector;
+void FUN_0072e010(RWResource& resource, vector<intrusive_ptr<Mesh> >& outMeshes);   // 0x0072e010
+}
+__declspec(noinline) void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrusive_ptr<palette::Mesh> >* meshes)
 {
     using namespace palette;
     Arena_s0072f9b0* arena = resource->mpArena;
@@ -4038,7 +4228,7 @@ void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrus
             break;
         }
         case 0x200af:
-            FUN_0072e010(*resource, *meshes);
+            s0072e010::FUN_0072e010((s0072e010::RWResource&)*resource, (s0072e010::vector<s0072e010::intrusive_ptr<s0072e010::Mesh> >&)*meshes);
             builtFromVertexData = true;
             break;
         }
@@ -4070,89 +4260,178 @@ void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrus
 }
 
 // @ 0x0072fff0
-extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::intrusive_ptr<resfac::PartHolder> >* out) throw(...)
+extern "C" void __cdecl FUN_0072fff0(EA::ResourceMan::Resource* desc, resfac::RV<resfac::RefPtr<resfac::PartHolder> >* out) throw(...)
 {
     using namespace resfac;
 
-    Key64 key((unsigned __int64)desc->mInstance, 0x1c135da, desc->mGroup);
+    EA::ResourceMan::Key key(desc->mKey);
+    key.mType = 0x1c135da;
     EA::AutoRefCount<CEditorRes> resource;
 
-    if (!((ResourceManager*)SP::ResourceManager())->GetResource(key, resource.AsPPTypeParam())) {
+    if (!((ResourceManager*)SP::ResourceManager())->GetResource((const Key64&)key, resource.AsPPTypeParam())) {
         resource = new("Graphics", 0, 0, 0, 0) CEditorRes();
-        FUN_0072f9b0(desc, &resource->mParts);
-        desc->mInstance = key.mInstance;
-        desc->mType     = key.mType;
-        desc->mGroup    = key.mGroup;
-        SP::RegisterResource((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)desc);
-        SetCachingType(4, desc);
+        FUN_0072f9b0((palette::RWResource*)desc, (palette::vector<palette::intrusive_ptr<palette::Mesh> >*)&resource->mParts);
+        ((EA::ResourceMan::Resource*)resource.get())->mKey = key;
+        SP::RegisterResource(&key, (EA::ResourceMan::Resource*)resource.get());
+        SetCachingType(4, resource.get());
     }
 
-    int count = (int)(resource->mParts.mpEnd - resource->mParts.mpBegin);
-    for (int i = 0; i < count; ++i) {
-        PartHolder* holder = new("Graphics", 0, 0, 0, 0) PartHolder(resource->mParts.mpBegin[i].get());
-        out->push_back(palette::intrusive_ptr<PartHolder>(holder));
+    for (int i = 0, count = (int)(resource->mParts.mpEnd - resource->mParts.mpBegin); i < count; ++i) {
+        out->push_back(RefPtr<PartHolder>(new("Graphics", 0, 0, 0, 0) PartHolder(resource->mParts[i].get())));
     }
+}
+
+// @ 0x007320f0
+// Walks every element-array and section array reference of the mesh data.
+extern "C" void __cdecl FUN_007320f0(int a4)
+{
+    int x4;
+    int t1002;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1024;
+    int v_l4;
+    int t1027;
+    int t1033;
+    int t1034;
+    t1002 = (int)((int)(a4));
+    t1006 = (int)(((int)(((int)(*(int*)((char*)(t1002) + 12))) - (int)*(int*)((char*)(t1002) + 8))) >> (int)5);
+    if (t1006 > (int)0) {
+        t1008 = (int)((int)0);
+        t1009 = (int)(t1006);
+        do {
+            SP::MakeEltArrayUnique((SP::cEltArrayRef*)(((int)(((int)(t1008 + ((int)(*(int*)((char*)(t1002) + 8))))) + (int)16))));
+            t1008 = (int)(t1008 + (int)32);
+            t1009 = (int)(t1009 - (int)1);
+        } while (t1009 != (int)0);
+    }
+    t1024 = (int)(((int)(((int)(*(int*)((char*)(t1002) + 32))) - (int)*(int*)((char*)(t1002) + 28))) / (int)140);
+    if (t1024 > (int)0) {
+        *(int*)&(x4) = (int)((int)0);
+        v_l4 = (int)(t1024);
+        do {
+            t1027 = (int)(((int)(*(int*)((char*)(t1002) + 28))) + (int)(x4));
+            SP::MakeEltArrayUnique((SP::cEltArrayRef*)(t1027));
+            t1024 = (int)(((int)(((int)(*(int*)((char*)(t1027) + 72))) - (int)*(int*)((char*)(t1027) + 68))) >> (int)4);
+            if (t1024 > (int)0) {
+                t1033 = (int)((int)0);
+                t1034 = (int)(t1024);
+                do {
+                    SP::MakeEltArrayUnique((SP::cEltArrayRef*)(((int)(((int)(*(int*)((char*)(t1027) + 68))) + t1033))));
+                    t1033 = (int)(t1033 + (int)16);
+                    t1034 = (int)(t1034 - (int)1);
+                } while (t1034 != (int)0);
+            }
+            *(int*)&(x4) = (int)((int)(x4) + (int)140);
+            v_l4 = (int)(v_l4 - (int)1);
+        } while (v_l4 != (int)0);
+    }
+    return;
 }
 
 // @ 0x00735470
-void FUN_00735470(void)
+__declspec(noinline) void FUN_00735470(void)
 {
+    _ReadWriteBarrier();   // keeps the call in SP::cMeshClusterer::Cluster while the body is a skeleton
     // PARTIAL: ~1.2 KB container routine; skeleton only.
 }
 
-// @ 0x00735960
-void FUN_00735960(int* param_1, int* param_2)
-{
-    // PARTIAL: refcounted element list builder with EH; skeleton only.
-    (void)param_1; (void)param_2;
-}
-
-// @ 0x007366e0
-void FUN_007366e0(int param_1)
-{
-    // PARTIAL: rebuild per-cluster index arrays (0x8c-byte records, refcounted); skeleton only.
-    (void)param_1;
-}
-
-// @ 0x007368a0
-void FUN_007368a0(int* param_1)
-{
-    // PARTIAL: rebuild reverse index streams with refcounted EltArrays; skeleton only.
-    (void)param_1;
-}
-
 // ---- callee declarations and stand-in types for the functions moved from match/slices ----
-extern "C" void EA_dealloc(void* p); // 0x00f47380 (also declared above; used by the release() helpers)
-extern "C" void BuildGroupIndices(void* self, void* vec, int a, int b, int c);  // 0x0071ec20
-extern "C" void ResetGroupStream(void* self, int n, void* begin);               // 0x00738610
-extern "C" void InitStream15(void* stream);                                     // 0x007200f0
-void SelectStreams(void* model, int count, int* out, const int* ids, int, const int* kinds, int); // 0x0071ded0
+static __forceinline void EA_dealloc(void* p) { ::operator delete[](p); }
+struct Mesh20;
+struct VecInt;
+void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);    // 0x0071ec20
+template <class A, class B> static __forceinline void BuildGroupIndices(A* self, B* vec, int a, int b, int c) { CollectVertexIndices(&(const Mesh20&)*self, &(VecInt&)*vec, a, b, c); }
+namespace s00737b40 { struct ModelOuter; void PartInit(ModelOuter* self, int count, int* indices); }
+static __forceinline void ResetGroupStream(void* self, int n, void* begin) { s00737b40::PartInit((s00737b40::ModelOuter*)self, n, (int*)begin); }  // 0x00738610
+void InitStream15(void* stream);                                     // 0x007200f0
+extern "C" bool __cdecl SelectStreams(const Model* model, int count, int* out, const int* ids, const int* usageIndex, const int* kinds, const int* types) throw(...); // 0x0071ded0
 extern "C" void ClearStream(void* stream);                                      // 0x007200f0
 extern "C" void MergeGroup(void* model, void* group, int s0, int s1, int s2, int type, void* a, void* b); // 0x00732410
-extern "C" void __fastcall VecAssign735dd0(void* dst, int, void* src);          // 0x00735dd0
-extern "C" void __fastcall VecAssign738d10(void* dst, int, void* src);          // 0x00738d10
-extern "C" void __fastcall VecAssign715120(void* dst, int, void* src);          // 0x00715120
-extern "C" void __fastcall VecAssign735260(void* dst, int, void* src);          // 0x00735260
-extern void* __cdecl SporeNew(unsigned size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
+struct KeyVector;
+template <class A, class B> static __forceinline void VecAssign735dd0(A* dst, int, B* src) { *(struct KeyVector*)dst = *(const struct KeyVector*)src; }  // 0x00735dd0
+template <class A, class B> static __forceinline void VecAssign738d10(A* dst, int, B* src) { ((VecB_s738d10&)*dst).assign((const VecB_s738d10&)*src); }  // 0x00738d10
+// eastl::vector of 0x14-byte trivial elements: assignment, a template body that every user compiles.
+struct Elem20 { int m[5]; };
+extern "C" Elem20* copy_Rec20(Elem20* first, Elem20* last, Elem20* dst) throw(...);  // 0x00951bf0
+typedef VectorCopy::CopyIterator<Elem20> Elem20Iter;
+// The uninitialized copy of 0x14-byte elements: retail's linker folded it with the one UTFSpore_Win32/Table.cpp defines.
+namespace EA { namespace XHTML { namespace Layout {
+struct TableColumn;
+struct FalseType {};
+template <typename T> struct GenericIterator { T* mIterator; };
+GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first, GenericIterator<const TableColumn> last,
+                                              GenericIterator<TableColumn> dst, FalseType);   // 0x008f05f0
+}}}
+typedef Elem20Iter (*Uninit20Fn)(Elem20Iter first, Elem20Iter last, Elem20Iter dst, VectorCopy::Tag);
+struct Vec20 {
+    Elem20* mpBegin; Elem20* mpEnd; Elem20* mpCapacity;
+    Elem20* AllocateAndCopy(unsigned count, Elem20* first, Elem20* last);  // 0x00774980
+    __declspec(noinline) Vec20& assign(const Vec20& x)                      // 0x00715120
+    {
+        return VectorCopy::assign(*this, x, &Vec20::AllocateAndCopy, copy_Rec20, (Uninit20Fn)&EA::XHTML::Layout::CopyTableColumns, operator delete[]);
+    }
+};
+template <class A, class B> static __forceinline void VecAssign715120(A* dst, int, B* src) { ((Vec20&)*dst).assign((const Vec20&)*src); }
+struct RefVector_s735260;
+template <class A, class B> static __forceinline void VecAssign735260(A* dst, int, B* src) { *(struct RefVector_s735260*)dst = *(const struct RefVector_s735260*)src; }  // 0x00735260
+static __forceinline void* SporeNew(unsigned size, const char* name, int a, int b, const char* file, int line) {
+    return ::operator new[](size, name, a, (unsigned)b, file, line);
+}
 extern int __cdecl FindStream(void* out, int k0, int k1, int k2, int flags);     // 0x0071ddc0
-extern int __cdecl FindBatch(void* out, void* ids);                              // 0x00731fa0
-extern void __cdecl Finalize(void* p);                                           // 0x00720070
-extern void __cdecl CopyPayload(void* src, void* dst, int off);                  // 0x0071fce0
-extern void __cdecl FixupIndices(void* s, int a, int b, int c);                   // 0x00732040
-extern void __cdecl CopyBatchA(int srcCount, void* dst, int a, int b);           // 0x0071ff50
+// Element-id lists compared by FUN_00731fa0.
+struct ElementId_s731fa0 { int16_t mId; int16_t mFlags; };
+struct ElementList_s731fa0
+{
+    ElementId_s731fa0* mpBegin;
+    ElementId_s731fa0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const ElementId_s731fa0& operator[](int i) const { return mpBegin[i]; }
+};
+struct Container_s731fa0;
+int FUN_00731fa0(Container_s731fa0* c, const ElementList_s731fa0& v);              // 0x00731fa0
+void Obj15_20070(void*);                                                           // 0x00720070
+static __forceinline void Finalize(void* p) { Obj15_20070(p); }
+static __forceinline void CopyPayload(void* src, void* dst, int off) { Obj15_Assign(src, dst, off); }
+struct Stream_s732040;
+void FUN_00732040(Stream_s732040* s, int32_t v, int start, int end);              // 0x00732040
+void FillEltIndices(int count, SP::cEltArrayRef* dst, int start, int base);      // 0x0071ff50
+template <class T> static __forceinline void CopyBatchA(int srcCount, T* dst, int a, int b) { FillEltIndices(srcCount, &(SP::cEltArrayRef&)*dst, a, b); }
 extern void __cdecl CopyBatchB(void* src, void* dst, int a, int b);              // 0x0071fe10
-void CopySlot15(const uint8_t* src, uint8_t* dst);                               // 0x007201d0
+static __forceinline void CopySlot15(const uint8_t* src, uint8_t* dst) { Obj15_copyAssign(&(const Obj15&)*src, &(Obj15&)*dst); }
 struct EltArray_s73a110;
-void UpdateStreamSet(uint32_t count, int selector, EltArray_s73a110* a, EltArray_s73a110* b,
-                     EltArray_s73a110* c, EltArray_s73a110* d, EltArray_s73a110* e, EltArray_s73a110* f,
-                     EltArray_s73a110* g, EltArray_s73a110* h, uint8_t* verts);  // 0x00731e70
+struct EltArray_s0073_30000;
+void FUN_00731e70(uint32_t count, int selector, EltArray_s0073_30000* a, EltArray_s0073_30000* b,
+                  EltArray_s0073_30000* c, EltArray_s0073_30000* d, EltArray_s0073_30000* e, EltArray_s0073_30000* f,
+                  EltArray_s0073_30000* g, EltArray_s0073_30000* h, uint8_t* verts);  // 0x00731e70
 
 // ScatterGroup / NormalizeGroup stand-ins (Slice s007389c0).
-struct GroupStream_s389c0 { int count; float* data; short span; unsigned short stride; void* ref; };
+struct StreamBuffer_s389c0 { virtual void AddRef(); virtual void Release(); };
+struct GroupStream_s389c0 {
+    int count;
+    char* data;
+    short span;
+    unsigned short stride;
+    StreamBuffer_s389c0* ref;
+    GroupStream_s389c0(const GroupStream_s389c0& o) : count(o.count), data(o.data), span(o.span), stride(o.stride), ref(o.ref)
+    {
+        if (ref) ref->AddRef();
+    }
+    ~GroupStream_s389c0() { if (ref) ref->Release(); }
+    float* Row(int i) const { return (float*)(data + i * stride); }
+};
 struct GroupEntry_s389c0 { int pad00, pad04, total, pad0c; GroupStream_s389c0 stream; };
 struct GroupOuter_s389c0 { char pad00[8]; GroupEntry_s389c0* entries; };
-struct IntVec_s389c0 { int* begin; int* end; int* capacity; void release(); };
-inline void IntVec_s389c0::release() { if (begin != 0 && begin[-1] != 0) EA_dealloc(begin); }
+struct IntVec_s389c0 {
+    int* begin;
+    int* end;
+    int* capacity;
+    int allocator[2];
+    IntVec_s389c0() : begin(0), end(0), capacity(0) {}
+    ~IntVec_s389c0() { if (begin && begin[-1]) EA_dealloc(begin); }
+    int size() const { return (int)(end - begin); }
+};
 struct IndexList_s38e90 { char pad00[0x14]; int* begin; int* end; };
 struct GroupIn_s38e90 {
     char pad00[8]; void* begin08; void* end0c; char pad10[0x0c];
@@ -4261,12 +4540,16 @@ struct ModelOuter_s7387f0 {
     void* grpBegin; void* grpEnd; void* grpCap;
     char pad28[0x14];
 };
-extern "C" void IndexAddFive(void* self, void* vec, int id);                 // slice IndexAdd5 0x0071ECC0
-extern "C" void IndexAddGroupAnim(void* self, void* vec, int a, int b, int c); // slice IndexAddGroup 0x0071EC20
+struct Mesh20;
+struct VecInt;
+void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);    // 0x0071ec20
+void CollectVertexIndicesByKey(const Mesh20* c, VecInt* out, int key);            // 0x0071ecc0
+template <class A, class B> static __forceinline void IndexAddFive(A* self, B* vec, int id) { CollectVertexIndicesByKey(&(const Mesh20&)*self, &(VecInt&)*vec, id); }
+template <class A, class B> static __forceinline void IndexAddGroupAnim(A* self, B* vec, int a, int b, int c) { CollectVertexIndices(&(const Mesh20&)*self, &(VecInt&)*vec, a, b, c); }
 // C++ linkage (the slice defines PartInit in-file): assumed throwing under /EHsc, so the compiler emits
 // the SEH cleanup frame that unwinds the local IntVec destructor around the calls.
-void PartInitAnim(ModelOuter_s7387f0* self, int count, int* indices);        // slice PartInit 0x00738610
-extern "C" void EA_dealloc(void* p);                                        // 0x00F47380
+namespace s00737b40 { struct ModelOuter; void PartInit(ModelOuter* self, int count, int* indices); }  // 0x00738610
+static __forceinline void PartInitAnim(ModelOuter_s7387f0* self, int count, int* indices) { s00737b40::PartInit((s00737b40::ModelOuter*)self, count, indices); }
 
 struct IntVec_s7387f0 {
     int* begin; int* end; int* cap;
@@ -4303,59 +4586,41 @@ void AddAnimGroupsB(ModelOuter_s7387f0* self)
     PartInitAnim(self, (int)(v.end - v.begin), v.begin);
 }
 
+// Lowers a vertex group to at most `count` weights per vertex: the weights past the last kept column are added to it.
 // @ 0x007389C0
 void ScatterGroup(GroupOuter_s389c0* self, int count)
 {
     IntVec_s389c0 idx;
-    idx.begin = 0;
-    idx.end = 0;
-    idx.capacity = 0;
-
     BuildGroupIndices(self, &idx, 10, 0, 0xe);
 
-    if (count < 2) {
-        ResetGroupStream(self, (int)(idx.end - idx.begin), idx.begin);
-        idx.release();
+    if (count <= 1) {
+        ResetGroupStream(self, idx.size(), idx.begin);
         return;
     }
 
-    const int nIdx = (int)(idx.end - idx.begin);
-    for (int gi = 0; gi < nIdx; ++gi) {
-        GroupEntry_s389c0* entry = (GroupEntry_s389c0*)((char*)self->entries + idx.begin[gi] * 0x20);
-        const int total = entry->total;
-        GroupStream_s389c0* st = &entry->stream;
-
-        if ((unsigned)(total - 1) >= 4 || count >= total)
+    for (int gi = 0, nIdx = idx.size(); gi < nIdx; ++gi) {
+        const int which = idx.begin[gi];
+        GroupEntry_s389c0& entry = self->entries[which];
+        const int total = entry.total;
+        if (total < 1 || total > 4 || total <= count)
             continue;
 
-        void* ref = st->ref;
-        if (ref != 0)
-            (*(void (__thiscall**)(void*))*(void**)ref)(ref);
+        GroupStream_s389c0& stream = entry.stream;
+        const int last = count - 1;
+        GroupStream_s389c0 old(stream);
+        stream.span = (short)((last + 1) * 4);
+        InitStream15(&stream);
 
-        st->span = (short)(count * 4);
-        InitStream15(st);
-
-        const int rows = st->count;
+        const int rows = stream.count;
         for (int r = 0; r < rows; ++r) {
-            if (count >= total)
-                continue;
-
-            const unsigned short stride = st->stride;
-            float* src = (float*)((char*)st->data + r * stride);
-            int k = count;
-            for (; k < total; ++k) {
-                float* dst = (float*)((char*)st->data + r * stride + k * 4);
-                dst[-1] += src[k - count];
+            for (int k = count; k < total; ++k)
+            {
+                const float* moved = old.Row(r) + k;
+                stream.Row(r)[count - 1] = stream.Row(r)[count - 1] + *moved;
             }
         }
-
-        entry->total = total + (count - total);
-
-        if (ref != 0)
-            (*(void (__thiscall**)(void*, int))(*(void***)ref)[1])(ref, 1);
+        self->entries[which].total += count - total;
     }
-
-    idx.release();
 }
 
 // ---- moved from match/slices/s007389c0: eastl::vector<0x8c-byte element>::operator= ----
@@ -4371,9 +4636,11 @@ struct E8cVec_s738d10 {
     E8c_s738d10* DoRealloc(unsigned n, E8c_s738d10* first, E8c_s738d10* last);
     void DestroyRange(E8c_s738d10* first, E8c_s738d10* last);
 };
+struct SectionRecord;
+SectionRecord* CopySections(const SectionRecord* first, const SectionRecord* last, SectionRecord* dest);  // 0x0071f410
 extern "C" E8cGI_s738d10 E8cUninitCopyImpl(E8cGI_s738d10 first, E8cGI_s738d10 last,
                                           E8cGI_s738d10 dest, E8cNotTrivial_s738d10 tag); // 0x0071F200
-extern "C" E8c_s738d10* E8cCopyRange(E8c_s738d10* first, E8c_s738d10* last, E8c_s738d10* dest); // 0x0071F410
+static __forceinline E8c_s738d10* E8cCopyRange(E8c_s738d10* first, E8c_s738d10* last, E8c_s738d10* dest) { return &(E8c_s738d10&)*CopySections(&(const SectionRecord&)*first, &(const SectionRecord&)*last, &(SectionRecord&)*dest); }  // 0x0071f410
 
 static __forceinline E8c_s738d10* E8cUninitCopy(E8c_s738d10* first, E8c_s738d10* last, E8c_s738d10* dest)
 {
@@ -4411,7 +4678,7 @@ struct VecB_s738d10 {
 };
 
 // @ 0x00738D10
-VecB_s738d10& VecB_s738d10::assign(const VecB_s738d10& x)
+__declspec(noinline) VecB_s738d10& VecB_s738d10::assign(const VecB_s738d10& x)
 {
     E8cAssign((E8cVec_s738d10*)this, *(const E8cVec_s738d10*)&x);
     return *this;
@@ -4445,53 +4712,77 @@ FourVecs_s738e50& FourVecs_s738e50::operator=(const FourVecs_s738e50& x)
 extern "C" const int g_140d4fc[]; // selector id table used by NormalizeGroup (0x0140d4fc)
 extern "C" const int g_140d518[]; // selector kind table used by NormalizeGroup (0x0140d518)
 
+static __forceinline SP::cMDFormatEntry* CopyFormatEntries(SP::cMDFormatEntry* first, SP::cMDFormatEntry* last, SP::cMDFormatEntry* dest)
+{
+    for (; first != last; ++first, ++dest)
+        *dest = *first;
+    return dest;
+}
+static __forceinline void EraseFormatEntry(eastl::fixed_vector<SP::cMDFormatEntry, 6, 1>& format, SP::cMDFormatEntry* position)
+{
+    if (position + 1 < format.mpEnd)
+        CopyFormatEntries(position + 1, format.mpEnd, position);
+    --format.mpEnd;
+}
+static __forceinline cSPVector3 NormalizeSafe(const cSPVector3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+    cSPVector3 r(v);
+    r.x *= inv;
+    r.y *= inv;
+    r.z *= inv;
+    return r;
+}
+static __forceinline void NormalizeArray(SP::cEltArrayRef& elts)
+{
+    for (unsigned i = 0, n = elts.mNumElts; i < n; ++i)
+        SP::EltAt<cSPVector3>(elts, i) = NormalizeSafe(SP::EltAt<cSPVector3>(elts, i));
+}
+
 // @ 0x00738E90
 void NormalizeGroup(void* param_1, void* param_2, void* param_3, GroupIn_s38e90* param_4)
 {
+    SP::cMeshData* mesh = (SP::cMeshData*)param_4;
     int sel[7];
-    SelectStreams(param_3, 7, &sel[0], g_140d4fc, 0, g_140d518, 0);
+    SelectStreams((const Model*)param_3, 7, sel, g_140d4fc, 0, g_140d518, 0);
 
-    GroupIn_s38e90* g = param_4;
+    eastl::vector<SP::cMDElementArray, eastl::sp_vector_allocator>& arrays = mesh->mEltArrays;
+    if (arrays.mpBegin == arrays.mpEnd) {
+        VecAssign735dd0(&arrays, 0, &((SP::cMeshData*)param_3)->mEltArrays);
+        VecAssign738d10(&mesh->mSections, 0, &((SP::cMeshData*)param_3)->mSections);
+        VecAssign715120(&mesh->mPrimitives, 0, &((SP::cMeshData*)param_3)->mPrimitives);
+        VecAssign735260(&mesh->mAttachments, 0, &((SP::cMeshData*)param_3)->mAttachments);
 
-    if (g->begin08 == g->end0c) {
-        VecAssign735dd0((char*)g + 8, 0, (char*)param_3 + 8);
-        VecAssign738d10((char*)g + 0x1c, 0, (char*)param_3 + 0x1c);
-        VecAssign715120((char*)g + 0x30, 0, (char*)param_3 + 0x30);
-        VecAssign735260((char*)g + 0x44, 0, (char*)param_3 + 0x44);
-
-        void*  entriesV = g->begin08;
-        int*   entries  = (int*)entriesV;
-        const int count = (int)(((char*)g->listsEnd - (char*)g->lists) / 0x8c);
-        for (int li = 0; li < count; ++li) {
-            IndexList_s38e90* list = (IndexList_s38e90*)((char*)g->lists + li * 0x8c);
-            int* p = list->begin;
-            while (p != list->end) {
-                const int type = entries[*(short*)p * 8];
-                if (type == 0xb || type == 0xc || type == 0xd ||
-                    type == 0xe || type == 0x10 || type == 0x11) {
-                    for (int* q = p + 1; q != list->end; ++q)
-                        q[-1] = q[0];
-                    list->end = (int*)((char*)list->end - 4);
-                } else {
-                    ++p;
-                }
+        // Drop the merged source streams from every section's format.
+        const eastl::vector<SP::cMDSection, eastl::sp_vector_allocator>& sections = mesh->mSections;
+        for (int s = 0, count = sections.mpEnd - sections.mpBegin; s < count; ++s) {
+            SP::cMDSection& section = mesh->mSections.mpBegin[s];
+            for (SP::cMDFormatEntry* it = section.mFormat.mpBegin; it != section.mFormat.mpEnd;) {
+                int semantic = arrays.mpBegin[it->mElts].mSemantic;
+                if (semantic == 0xb || semantic == 0xc || semantic == 0xd ||
+                    semantic == 0xe || semantic == 0x10 || semantic == 0x11)
+                    EraseFormatEntry(section.mFormat, it);
+                else
+                    ++it;
             }
         }
 
         if (sel[3] >= 0 && sel[0] >= 0)
-            ClearStream((char*)entriesV + sel[0] * 0x20 + 0x10);
+            ClearStream(&arrays.mpBegin[sel[0]].mArray);
         if (sel[4] >= 0 && sel[1] >= 0)
-            ClearStream((char*)entriesV + sel[1] * 0x20 + 0x10);
+            ClearStream(&arrays.mpBegin[sel[1]].mArray);
         if (sel[5] >= 0 && sel[2] >= 0)
-            ClearStream((char*)entriesV + sel[2] * 0x20 + 0x10);
+            ClearStream(&arrays.mpBegin[sel[2]].mArray);
     }
 
-    MergeGroup(param_3, g, sel[0], sel[6], sel[3], 0xc, param_2, param_1);
-    MergeGroup(param_3, g, sel[1], sel[6], sel[4], 0xd, param_2, param_1);
-    MergeGroup(param_3, g, sel[2], sel[6], sel[5], 0xe, param_2, param_1);
+    MergeGroup(param_3, mesh, sel[0], sel[6], sel[3], 0xc, param_2, param_1);
+    MergeGroup(param_3, mesh, sel[1], sel[6], sel[4], 0xd, param_2, param_1);
+    MergeGroup(param_3, mesh, sel[2], sel[6], sel[5], 0xe, param_2, param_1);
 
-    NormalizeStream_s38e90((char*)g->begin08 + 0x10, sel[1]);
-    NormalizeStream_s38e90((char*)g->begin08 + 0x10, sel[2]);
+    if (sel[1] >= 0)
+        NormalizeArray(arrays.mpBegin[sel[1]].mArray);
+    if (sel[2] >= 0)
+        NormalizeArray(arrays.mpBegin[sel[2]].mArray);
 }
 
 // @ 0x007391F0
@@ -4610,7 +4901,7 @@ void __cdecl MeshBuildSort(PartList_s391f0* parts, OutMesh_s391f0* out)
                 int nIds = ids.end - ids.begin;
                 for (int k = 0; k < nIds; k++)
                     ids.begin[k].lo = (short)map[ids.begin[k].lo + streamBase].idx;
-                int ib = FindBatch(out, &ids);
+                int ib = FUN_00731fa0((Container_s731fa0*)out, (const ElementList_s731fa0&)ids);
                 if (ib < 0) {
                     ib = out->batches.end - out->batches.begin;
                     {
@@ -4676,7 +4967,7 @@ void __cdecl MeshBuildSort(PartList_s391f0* parts, OutMesh_s391f0* out)
                 OutStream_s391f0* dst = &out->streams.begin[map[n].idx];
                 CopyPayload(src, &dst->payload, map[n].off);
                 if (st->base5 > 0 && dst->k0 == 9) {
-                    FixupIndices(dst, st->base5 * 3, map[n].off, src->count + map[n].off);
+                    FUN_00732040((Stream_s732040*)dst, st->base5 * 3, map[n].off, src->count + map[n].off);
                 } else if (dst->k2 == 0x10) {
                     int first = map[n].off;
                     int last = src->count + first;
@@ -4763,62 +5054,62 @@ void __cdecl MeshBuildSort(PartList_s391f0* parts, OutMesh_s391f0* out)
 bool ModelUpdatePass(uint8_t* verts, SampledModel_s73a110* model, MeshBuffers_s73a110* buffers)
 {
     int out[5];
-    const int ids[5]   = { 1, 2, 3, 9, 10 };
+    const int ids[5] = { SP::kMDPosition, SP::kMDNormal, SP::kMDTangent, SP::kMDBlendIndices, SP::kMDBlendWeights };
     const int kinds[5] = { 3, 0, 0, 0, 0 };
-    SelectStreams(model, 5, out, ids, 0, kinds, 0);
+    SelectStreams((const Model*)model, 5, out, ids, 0, kinds, 0);
 
     if (out[0] < 0 || out[3] < 0)
         return false;
 
-    StreamSlot_s73a110* modelSlots = model->mpSlots;
-    EltArray_s73a110*   selected0  = (EltArray_s73a110*)(modelSlots[out[0]].mPayload);
+    SP::cMeshData& source = *(SP::cMeshData*)model;
+    SP::cMeshData& target = *(SP::cMeshData*)buffers;
+    SP::cEltArrayRef* sourcePositions = &source.mEltArrays.mpBegin[out[0]].mArray;
 
-    EltArray_s73a110 a = { 0, 0, 0, 0, 0 };
-    EltArray_s73a110 b = { 0, 0, 0, 0, 0 };
-    EltArray_s73a110 c = { 0, 0, 0, 0, 0 };
-    EltArray_s73a110 d = { 0, 0, 0, 0, 0 };
-    EltArray_s73a110 e = { 0, 0, 0, 0, 0 };
-    if (out[1] >= 0)
-        a.Assign(modelSlots[out[1]].mPayload);
-    if (out[2] >= 0)
-        b.Assign(modelSlots[out[2]].mPayload);
+    SP::cEltArrayRef sourceNormals(0, 0, 0, 0, 0, false);
+    SP::cEltArrayRef sourceTangents(0, 0, 0, 0, 0, false);
+    const bool hasNormals = out[1] >= 0;
+    const bool hasTangents = out[2] >= 0;
+    if (hasNormals)
+        ((Handle*)&sourceNormals)->Assign((const Handle*)&source.mEltArrays.mpBegin[out[1]].mArray);
+    if (hasTangents)
+        ((Handle*)&sourceTangents)->Assign((const Handle*)&source.mEltArrays.mpBegin[out[2]].mArray);
 
-    if (buffers->mpSlots == buffers->mpSlotsEnd) {
-        buffers->AssignModel(model);
-        CopySlot15((const uint8_t*)selected0, buffers->mpSlots[out[0]].mPayload);
-        if (out[1] >= 0)
-            CopySlot15((const uint8_t*)&a, buffers->mpSlots[out[1]].mPayload);
-        if (out[2] >= 0)
-            CopySlot15((const uint8_t*)&b, buffers->mpSlots[out[2]].mPayload);
+    if (target.mEltArrays.mpBegin == target.mEltArrays.mpEnd) {
+        *(FourVecs_s738e50*)buffers = *(const FourVecs_s738e50*)model;
+        Obj15_copyAssign((const Obj15*)sourcePositions, (Obj15*)&target.mEltArrays.mpBegin[out[0]].mArray);
+        if (hasNormals)
+            Obj15_copyAssign((const Obj15*)&sourceNormals, (Obj15*)&target.mEltArrays.mpBegin[out[1]].mArray);
+        if (hasTangents)
+            Obj15_copyAssign((const Obj15*)&sourceTangents, (Obj15*)&target.mEltArrays.mpBegin[out[2]].mArray);
     }
 
-    StreamSlot_s73a110* bufferSlots = buffers->mpSlots;
-    EltArray_s73a110* selected3 = (EltArray_s73a110*)(bufferSlots[out[0]].mPayload);
-    if (out[1] >= 0)
-        c.Assign(bufferSlots[out[1]].mPayload);
-    if (out[2] >= 0)
-        d.Assign(bufferSlots[out[2]].mPayload);
+    SP::cEltArrayRef* targetPositions = &target.mEltArrays.mpBegin[out[0]].mArray;
+    SP::cEltArrayRef targetNormals(0, 0, 0, 0, 0, false);
+    SP::cEltArrayRef targetTangents(0, 0, 0, 0, 0, false);
+    if (hasNormals)
+        ((Handle*)&targetNormals)->Assign((const Handle*)&target.mEltArrays.mpBegin[out[1]].mArray);
+    if (hasTangents)
+        ((Handle*)&targetTangents)->Assign((const Handle*)&target.mEltArrays.mpBegin[out[2]].mArray);
 
+    EltArray_s0073_30000* blendIndices = (EltArray_s0073_30000*)&source.mEltArrays.mpBegin[out[3]].mArray;
+    SP::cEltArrayRef blendWeights(0, 0, 0, 0, 0, false);
     int selector = 1;
     if (out[4] >= 0) {
-        e.Assign(modelSlots[out[4]].mPayload);
-        int fmt = modelSlots[out[4]].mSelector;
+        ((Handle*)&blendWeights)->Assign((const Handle*)&source.mEltArrays.mpBegin[out[4]].mArray);
+        int fmt = source.mEltArrays.mpBegin[out[4]].mType;
         if ((unsigned)(fmt - 1) <= 3)
             selector = fmt;
         else if (fmt == 10)
             selector = 4;
     }
 
-    UpdateStreamSet((uint32_t)selector, modelSlots[out[3]].mSelector,
-                    (EltArray_s73a110*)modelSlots[out[3]].mPayload, &e, selected0,
-                    selected3, &a, &c, &b, &d, verts);
+    const int indexType = source.mEltArrays.mpBegin[out[3]].mType;
+    FUN_00731e70((uint32_t)selector, indexType,
+                 blendIndices, (EltArray_s0073_30000*)&blendWeights,
+                 (EltArray_s0073_30000*)sourcePositions, (EltArray_s0073_30000*)targetPositions,
+                 (EltArray_s0073_30000*)&sourceNormals, (EltArray_s0073_30000*)&targetNormals,
+                 (EltArray_s0073_30000*)&sourceTangents, (EltArray_s0073_30000*)&targetTangents, verts);
     return true;
-}
-
-// @ 0x0073a4b0
-void QuadricVectorResize(void* self, uint32_t n)
-{
-    (void)self; (void)n;
 }
 
 // ---- cMDSection range assignment and insert (eastl::vector<SP::cMDSection>) ----
@@ -4902,11 +5193,85 @@ struct SectionRecord {
 };
 
 // @ 0x0071f410
-SectionRecord* CopySections(const SectionRecord* first, const SectionRecord* last, SectionRecord* dest)
+__declspec(noinline) SectionRecord* CopySections(const SectionRecord* first, const SectionRecord* last, SectionRecord* dest)
 {
     for (; first != last; ++dest, ++first)
         *dest = *first;
     return dest;
+}
+
+namespace port_00720070 { struct Stream; void CreateData(Stream* stream); }                     // 0x00720070
+struct Vec16 { void resize(unsigned int n); };                                                 // 0x004751a0
+extern const uint32_t g_d4e0[];                                                               // 0x0140d4e0
+struct IndexArray_007368a0 {                                                                  // SP::cIndexArrayRef
+    int        mNumElts;
+    char*      mData;
+    uint16_t   mEltSize;
+    uint16_t   mEltStride;
+    struct Ref : SectionRef {
+        Ref() { mp = 0; }
+        ~Ref() { if (mp) mp->Release(); }
+    } mBuffer;
+    __forceinline explicit IndexArray_007368a0(int n) : mNumElts(n), mData(0), mEltSize(4), mEltStride(4) {}
+    __forceinline uint32_t Get(int i) const { return *(const uint32_t*)(mData + i * mEltStride) & g_d4e0[mEltSize]; }
+    __forceinline uint32_t GetMasked(int i) const { const int at = i * mEltStride; return g_d4e0[mEltSize] & *(const uint32_t*)(mData + at); }
+    __forceinline void Set(int i, uint32_t value) { *(uint32_t*)(mData + i * mEltStride) = value; }
+    __forceinline IndexArray_007368a0& operator=(const IndexArray_007368a0& x)
+    {
+        mNumElts = x.mNumElts;
+        mData = x.mData;
+        mEltSize = x.mEltSize;
+        mEltStride = x.mEltStride;
+        mBuffer = x.mBuffer;
+        return *this;
+    }
+};
+struct FormatEntry_007368a0 { uint16_t mEltArray, mIndices; };
+struct IndexArrays_007368a0 {                                                                 // a fixed_vector of them
+    IndexArray_007368a0 *mpBegin, *mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return mpEnd - mpBegin; }
+    IndexArray_007368a0& operator[](int i) { return mpBegin[i]; }
+    __forceinline void resize(unsigned n) { ((Vec16*)this)->resize(n); }
+};
+struct IndexSection_007368a0 {                                                                // SP::cMDSection
+    IndexArray_007368a0 mVertIndices;
+    int mNumVertices;                                                                         // +0x10
+    FormatEntry_007368a0 *mpFormat, *mpFormatEnd;                                             // +0x14
+    char pad1c[0x44 - 0x1c];
+    IndexArrays_007368a0 mEltIndices;                                                         // +0x44
+};
+
+// @ 0x007368a0
+// Gives a section one index per vertex: every element's indices are looked up through the old vertex indices, which then just count up.
+void FUN_007368a0(int* param_1)
+{
+    IndexSection_007368a0* const section = (IndexSection_007368a0*)param_1;
+    const int count = section->mVertIndices.mNumElts;
+    if (count == section->mNumVertices)
+        return;
+    if (section->mEltIndices.empty()) {
+        section->mEltIndices.resize(1);
+        Handle* const first = (Handle*)&section->mEltIndices[0];
+        first->Assign((const Handle*)&section->mVertIndices);
+        for (int i = 0, formats = section->mpFormatEnd - section->mpFormat; i < formats; ++i)
+            section->mpFormat[i].mIndices = 0;
+    } else {
+        for (int e = 0, arrays = section->mEltIndices.size(); e < arrays; ++e) {
+            IndexArray_007368a0 indices(count);
+            port_00720070::CreateData((port_00720070::Stream*)&indices);
+            for (int i = 0; i < count; ++i)
+                *(uint32_t*)(indices.mData + indices.mEltStride * i) = section->mEltIndices[e].Get(section->mVertIndices.GetMasked(i));
+            section->mEltIndices[e] = indices;
+        }
+    }
+    const int numVertices = section->mVertIndices.mNumElts;
+    IndexArray_007368a0 vertices(numVertices);
+    port_00720070::CreateData((port_00720070::Stream*)&vertices);
+    for (int i = 0; i < numVertices; ++i)
+        vertices.Set(i, i);
+    section->mNumVertices = numVertices;
+    section->mVertIndices = vertices;
 }
 
 SP::cMDSection* UninitCopySections(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dst);    // 0x007192a0
@@ -4944,9 +5309,14 @@ __declspec(noinline) InsertIterSec InsertUninitCopy(const SP::cMDSection* first,
     return cur;
 }
 void InsertUninitFillN(SP::cMDSection* dest, unsigned n, const SP::cMDSection* value, InsertTagSec);   // 0x0071f280
-void InsertCopyBackward(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* destEnd);   // 0x00719890
-void InsertFill(SP::cMDSection* first, SP::cMDSection* last, const SP::cMDSection* value);   // 0x0071f300
-SP::cMDSection* InsertUninitMove(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dest);   // 0x007192a0
+struct Obj8C;
+Obj8C* CopyBackward8C(Obj8C* first, Obj8C* last, Obj8C* dest);                    // 0x00719890
+struct SectionRecord;
+void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value);  // 0x0071f300
+namespace eastl { template <typename T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }  // 0x007192a0
+static __forceinline void InsertCopyBackward(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* destEnd) { CopyBackward8C(&(Obj8C&)*first, &(Obj8C&)*last, &(Obj8C&)*destEnd); }
+static __forceinline void InsertFill(SP::cMDSection* first, SP::cMDSection* last, const SP::cMDSection* value) { FillSections(&(SectionRecord&)*first, &(SectionRecord&)*last, (const SectionRecord&)*value); }
+static __forceinline SP::cMDSection* InsertUninitMove(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dest) { return eastl::uninitialized_copy_ptr<SP::cMDSection>(first, last, dest); }
 SP::cMDSection* InsertDestroyMoved(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dest);   // 0x00716380
 static __forceinline SP::cMDSection* UninitCopyTail(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dest)
 {
@@ -5051,7 +5421,7 @@ void CopyEltRange(SP::cEltArrayRef* src, int sIdx, int eIdx, SP::cEltArrayRef* d
 
 // @ 0x0071ff50
 // Fill `count` element indices with (base + i), one case per element width.
-void FillEltIndices(int count, SP::cEltArrayRef* dst, int start, int base)
+__declspec(noinline) void FillEltIndices(int count, SP::cEltArrayRef* dst, int start, int base)
 {
     switch (dst->mEltSize) {
     case 1:
@@ -5073,22 +5443,22 @@ void FillEltIndices(int count, SP::cEltArrayRef* dst, int start, int base)
     }
 }
 
-extern "C" char g_13eb938[];
-extern "C" char g_13ef094[];
+extern "C" char vtbl_cEditorResource[];       // 0x013eb938
+extern "C" void* const kRefCountBaseVtbl[];   // 0x013ef094
 extern "C" char g_140d02c[];
 extern "C" char g_14188c0[];
 
 // @ 0x00720010
 // cEltArrayRef buffer allocation: refcounted header (vtbl/refcount) + payload.
-void* AllocEltBuffer(int n)
+__declspec(noinline) void* AllocEltBuffer(int n)
 {
     if (n > 0) {
         if (n < 4)
             n = 4;
         int* p = (int*)operator new(n + 0xc, "Graphics", 0, 0, 0, 0);
         if (p) {
-            p[0] = (int)g_13eb938;
-            p[1] = (int)g_13ef094;
+            p[0] = (int)vtbl_cEditorResource;
+            p[1] = (int)kRefCountBaseVtbl;
             _InterlockedExchange((volatile long*)&p[2], 0);
             p[0] = (int)g_140d02c;
             p[1] = (int)g_14188c0;
@@ -5099,7 +5469,7 @@ void* AllocEltBuffer(int n)
 }
 
 // @ 0x00720190
-void Obj15_ctor(uint32_t a, uint16_t b, Obj15* out)
+__declspec(noinline) void Obj15_ctor(uint32_t a, uint16_t b, Obj15* out)
 {
     out->m0 = a;
     out->m8 = b;
@@ -5149,7 +5519,7 @@ static inline float InvSqrtWide3(float a, float b, float c)
     return 1.0f / sqrtf(((a * a + b * b) + c * c) + eps);
 }
 
-int  FUN_0071ddc0(int, int, int, int, int);
+static __forceinline int FUN_0071ddc0(int m, int a, int b, int c, int d) { return SP::FindEltArrayIndex((const SP::cMeshData*)m, (SP::tMDSemantic)a, b, (SP::tMDDataType)c, (SP::tMDElementClass)d); }
 struct RefCnt
 {
     virtual void AddRef();
@@ -5209,7 +5579,7 @@ inline EltArrayRet::~EltArrayRet() { if (mRC) mRC->Release(); }
 
 extern uint32_t g_masks[];
 extern void* g_vtblEditor;
-extern void* g_vtblCreatureAbility; // 0x013ef094
+extern "C" void* const kRefCountBaseVtbl[];   // 0x013ef094
 extern void* g_vtblA; // 0x013ebcc8
 extern void* g_vtblB; // 0x013ef8d4
 struct IRefCounted { virtual void AddRef(); virtual void Release(); };  // vt[0]=AddRef, vt[1]=Release
@@ -5230,7 +5600,8 @@ struct VecHolder
 };
 void  FUN_007c7a40(int, void*);
 void  FUN_0047cae0(int, int, void*, int);
-void  FUN_00733a50_ext(void*);   // 0x00733A50 (external view of the same callee)
+namespace s00733a50 { void FUN_00733a50(void* p); }
+static __forceinline void FUN_00733a50_ext(void* p) { s00733a50::FUN_00733a50(p); }  // 0x00733A50
 
 // Real hierarchy of the resource object built by ctor_6e0/ctor_760: an interface with a vptr at +0, an
 // intrusive-count base at +4/+8, then the payload array.  The bases' inline destructors give the EH frame.
@@ -5340,10 +5711,11 @@ struct E9NotTrivialTag {};
 // @ 0x00730210
 void FUN_00730210(int* p, int param_2)
 {
-    int  b8    = *(int*)((char*)p + 0xb8);
-    int  base  = p[6];
-    int  count = (p[7] - base) >> 2;
-    FUN_0072f830(count, (void*)base, (void*)b8, (void*)param_2, (void*)p);
+    int t1003 = *(int*)((char*)p + 24);
+    int t1002 = *(int*)((char*)p + 184);
+    int t1004 = *(int*)((char*)p + 28);
+    t1004 = (t1004 - ((int)(*(int*)((char*)p + 24)))) >> 2;
+    ((int(__cdecl*)(...))&FUN_0072f830)(t1004, (unsigned int)(((int)(*(int*)((char*)p + 24)))), t1002, param_2, p);
 }
 
 // @ 0x00730240
@@ -5848,6 +6220,120 @@ void FUN_00731620(EltArray_s0073_30000* p1, EltArray_s0073_30000* p2, uint32_t p
     }
 }
 
+// @ 0x00731e70
+void FUN_00731e70(uint32_t count, int selector, EltArray_s0073_30000* a, EltArray_s0073_30000* b,
+                  EltArray_s0073_30000* c, EltArray_s0073_30000* d, EltArray_s0073_30000* e, EltArray_s0073_30000* f,
+                  EltArray_s0073_30000* g, EltArray_s0073_30000* h, uint8_t* verts)
+{
+    uint8_t uVar1 = 1;
+    const EA::Variant* local_4;
+    if (SP::sAppProperties != 0)
+    {
+        if (((const SP::cPropertyList*)SP::sAppProperties)->GetProperty(0xece4a7a5, &local_4) != 0 &&
+            local_4->mTypeId == 1)
+        {
+            uVar1 = *local_4->GetBool();
+        }
+    }
+
+    if (selector == 7)
+    {
+        if (e->mData != 0 && e->mEltSize == 4)
+        {
+            FUN_00730240(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
+            return;
+        }
+        FUN_00730d10(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
+        return;
+    }
+    if (selector == 8 || selector == 9)
+    {
+        FUN_00731620(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
+    }
+}
+
+// @ 0x00731fa0
+struct SubItem_s731fa0
+{
+    char                pad0[0x14];
+    ElementList_s731fa0 mElements;  // +0x14
+    char                pad1[0x8c - 0x1c];
+};
+struct SubList_s731fa0
+{
+    SubItem_s731fa0* mpBegin;
+    SubItem_s731fa0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const SubItem_s731fa0& operator[](int i) const { return mpBegin[i]; }
+};
+struct Container_s731fa0
+{
+    char            pad0[0x1c];
+    SubList_s731fa0 mItems;         // +0x1c
+};
+// Index of the first item whose element ids equal those in v, or -1.
+int FUN_00731fa0(Container_s731fa0* c, const ElementList_s731fa0& v)
+{
+    int count = v.size();
+    for (int i = 0, n = c->mItems.size(); i < n; ++i) {
+        const SubItem_s731fa0& s = c->mItems[i];
+        if (s.mElements.size() == count) {
+            int j = 0;
+            while (j < count && v[j].mId == s.mElements[j].mId)
+                ++j;
+            if (j == count)
+                return i;
+        }
+    }
+    return -1;
+}
+
+// @ 0x00732040
+struct Stream_s732040
+{
+    char     pad0[8];
+    int32_t  mType;     // +0x08
+    char     pad1[0x14 - 0x0c];
+    uint8_t* mData;     // +0x14
+    char     pad2[0x1a - 0x18];
+    uint16_t mStride;   // +0x1a
+};
+// Adds v to the typed vertex attributes of elements [start, end).
+void FUN_00732040(Stream_s732040* s, int32_t v, int start, int end)
+{
+    switch (s->mType)
+    {
+    case 7:
+        for (; start < end; ++start)
+        {
+            char* p = (char*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
+            p[0] += (char)v;
+            p[1] += (char)v;
+            p[2] += (char)v;
+            p[3] += (char)v;
+        }
+        break;
+    case 8:
+        for (; start < end; ++start)
+        {
+            int16_t* p = (int16_t*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
+            p[0] += (int16_t)v;
+            p[1] += (int16_t)v;
+        }
+        break;
+    case 9:
+        for (; start < end; ++start)
+        {
+            int16_t* p = (int16_t*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
+            p[0] += (int16_t)v;
+            p[1] += (int16_t)v;
+            p[2] += (int16_t)v;
+            p[3] += (int16_t)v;
+        }
+        break;
+    }
+}
+
 // @ 0x00732220
 bool FUN_00732220(Caller220* self, int* vec, int val)
 {
@@ -5869,200 +6355,143 @@ bool FUN_00732220(Caller220* self, int* vec, int val)
     return false;
 }
 
-// @ 0x00732270  (vertex writer: normalised 3x3 matrix into a packed stream)
-void FUN_00732270(float* pm, uint16_t* out)
+namespace SP { void OrthonormalizeMatrix(rw::math::fpu::Matrix33Template<float, 0>& m); }  // 0x00698650
+static __forceinline void FUN_00698650(float* m) { SP::OrthonormalizeMatrix((rw::math::fpu::Matrix33Template<float, 0>&)*m); }
+static __forceinline float VectorLength(const cSPVector3& v)
 {
-    void FUN_00698650(float*);   // 0x00698650 matrix normalise helper
-    float tmp[9];
-    tmp[0] = pm[0];
-    tmp[1] = pm[4];
-    tmp[2] = pm[8];
-    tmp[3] = pm[1];
-    tmp[4] = pm[5];
-    tmp[5] = pm[9];
-    tmp[6] = pm[2];
-    tmp[7] = pm[6];
-    tmp[8] = pm[10];
-
-    out[1] = (uint16_t)(out[1] + 1);
-    // retail takes this root on the x87 stack (SqrtSq3X87); a float sqrt is used here,
-    // which is why this function is not byte-exact.
-    *(float*)((uint8_t*)out + 0x10) =
-        sqrtf(pm[9] * pm[9] + pm[5] * pm[5] + pm[1] * pm[1]);
-    FUN_00698650(tmp);
-    *(uint16_t*)out |= 2;
-    out[1] = (uint16_t)(out[1] + 1);
-    float* dst = (float*)((uint8_t*)out + 0x14);
-    for (int i = 0; i < 9; ++i)
-        dst[i] = tmp[i];
-    *(float*)((uint8_t*)out + 4)  = pm[3];
-    *(float*)((uint8_t*)out + 8)  = pm[7];
-    *(float*)((uint8_t*)out + 0xc) = pm[0xb];
-    *(uint16_t*)out |= 4;
-    out[1] = (uint16_t)(out[1] + 1);
+    return static_cast<float>(sqrt(static_cast<double>(v.x * v.x + v.y * v.y + v.z * v.z)));
 }
 
+// @ 0x00732270
+// Splits a 4x4 matrix into scale, rotation and translation.
+void FUN_00732270(float* pm, uint16_t* out)
+{
+    cSPTransform* const transform = (cSPTransform*)out;
+    cSPVector3 rotation[3];
+    rotation[0].x = pm[0];
+    rotation[0].y = pm[4];
+    rotation[0].z = pm[8];
+    rotation[1].x = pm[1];
+    rotation[1].y = pm[5];
+    rotation[1].z = pm[9];
+    rotation[2].x = pm[2];
+    rotation[2].y = pm[6];
+    rotation[2].z = pm[10];
+
+    transform->SetScale(VectorLength(rotation[1]));
+    FUN_00698650(&rotation[0].x);
+    transform->SetRotation(*(const cSPMatrix3*)rotation);
+    transform->SetTranslation(cSPVector3(pm[3], pm[7], pm[11]));
+}
+
+struct R_s00732360 {
+    static int __cdecl FUN_0071ddc0(...);
+};
 // @ 0x00732360
 bool FUN_00732360(int p)
 {
-    int i = FUN_0071ddc0(p, 2, -1, 0, 0xe);
-    if (i >= 0)
-    {
-        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
-        if (v >= 3 && v <= 4)
-            return true;
+    bool t1009;
+    char* __restrict rp_a4 = (char*)p;
+    int t1003 = (int)R_s00732360::FUN_0071ddc0(p, 2, (unsigned int)((-1)), 0, 14);
+    if (t1003 >= 0) {
+        int t1007 = (t1003 * 32) + *(int*)(rp_a4 + 8);
+        if (*(int*)((char*)t1007 + 8) >= 3) {
+            if (((int)(*(int*)((char*)t1007 + 8))) <= 4) {
+                t1009 = true;
+                return t1009;
+            }
+        }
     }
-    i = FUN_0071ddc0(p, 3, -1, 0, 0xe);
-    if (i >= 0)
-    {
-        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
-        if (v >= 3 && v <= 4)
-            return true;
+    int t1011 = (int)R_s00732360::FUN_0071ddc0(p, 3, (unsigned int)((-1)), 0, 14);
+    if (t1011 >= 0) {
+        int t1015 = (t1011 * 32) + *(int*)(rp_a4 + 8);
+        if (*(int*)((char*)t1015 + 8) >= 3) {
+            if (((int)(*(int*)((char*)t1015 + 8))) <= 4) {
+                t1009 = true;
+                return t1009;
+            }
+        }
     }
-    i = FUN_0071ddc0(p, 10, -1, 0, 0xe);
-    if (i >= 0)
-    {
-        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
-        if (v >= 1 && v <= 4)
-            return true;
+    int t1017 = (int)R_s00732360::FUN_0071ddc0(p, 10, (unsigned int)((-1)), 0, 14);
+    if (t1017 >= 0) {
+        int t1021 = (t1017 * 32) + *(int*)(rp_a4 + 8);
+        if (*(int*)((char*)t1021 + 8) >= 1) {
+            if (((int)(*(int*)((char*)t1021 + 8))) <= 4) {
+                t1009 = true;
+                return t1009;
+            }
+        }
     }
-    i = FUN_0071ddc0(p, 9, -1, 0, 0xe);
-    if (i >= 0)
-    {
-        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
-        if (v == 8 || v == 9)
-            return true;
+    int t1023 = (int)R_s00732360::FUN_0071ddc0(p, 9, (unsigned int)((-1)), 0, 14);
+    if (t1023 >= 0) {
+        int t1027 = (t1023 * 32) + *(int*)(rp_a4 + 8);
+        if (*(int*)((char*)t1027 + 8) == 8) {
+            t1009 = true;
+            return t1009;
+        }
+        if (((int)(*(int*)((char*)t1027 + 8))) == 9) {
+            t1009 = true;
+            return t1009;
+        }
     }
     return false;
+    t1009 = true;
+    return t1009;
 }
 
-// @ 0x00732a30
-void FUN_00732a30(int param_1, float* param_2)
+// One element array of a mesh, held for the scope that reads it.
+struct ElementView {
+    const int mCount;
+    const unsigned char* const mData;
+    const uint16_t mStride;
+    const EA::AutoRefCount<EA::COM::IRefCount> mOwner;
+    __forceinline ElementView(const SP::cEltArrayRef& x)
+        : mCount(x.mNumElts), mData(x.mData), mStride(x.mEltStride), mOwner(x.mDataRC) {}
+};
+static __forceinline float LengthSquaredXY(const cSPVector3& v) { return v[0] * v[0] + v.y * v.y; }
+static __forceinline void AddPoint(cSPBoundingBox& box, const cSPVector3& p)
 {
-    int iVar4 = FUN_0071ddc0(param_1, 1, 0, 3, 0xe);
-    if (iVar4 < 0)
-        return;
-    int iVar2 = *(int*)(param_1 + 8);
-    iVar4 = iVar4 * 0x20;
-    int iVar6 = *(int*)(iVar4 + 0x10 + iVar2);
-    uint16_t uVar1 = *(uint16_t*)(iVar4 + 0x1a + iVar2);
-    iVar2 = iVar4 + 0x10 + iVar2;
-    RefCnt* piVar3 = *(RefCnt**)(iVar2 + 0xc);
-    int iVar4b = *(int*)(iVar2 + 4);
-    if (piVar3 != 0)
-        piVar3->AddRef();
+    typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+    if (box.mMin.x > box.mMax.x) {   // still empty
+        (Vector3&)box.mMin = (const Vector3&)p;
+        (Vector3&)box.mMax = (const Vector3&)p;
+    } else {
+        if (box.mMin.x > p.x)
+            box.mMin.x = p.x;
+        else if (p.x > box.mMax.x)
+            box.mMax.x = p.x;
+        if (box.mMin.y > p.y)
+            box.mMin.y = p.y;
+        else if (p.y > box.mMax.y)
+            box.mMax.y = p.y;
+        if (box.mMin.z > p.z)
+            box.mMin.z = p.z;
+        else if (p.z > box.mMax.z)
+            box.mMax.z = p.z;
+    }
+}
 
-    float fVar8 = 0.0f;
-    float local_10 = 0.0f;
-    if (iVar6 > 0)
-    {
-        float* pfVar5 = (float*)(iVar4b + 4);
-        do
-        {
-            float fVar7 = *pfVar5 * *pfVar5 + pfVar5[-1] * pfVar5[-1];
-            if (fVar8 < fVar7)
-                fVar8 = fVar7;
-            if (*param_2 <= param_2[3])
-            {
-                fVar7 = pfVar5[-1];
-                if (*param_2 <= fVar7)
-                {
-                    if (param_2[3] < fVar7)
-                        param_2[3] = fVar7;
-                }
-                else
-                {
-                    *param_2 = fVar7;
-                }
-                fVar7 = *pfVar5;
-                if (param_2[1] <= fVar7)
-                {
-                    if (param_2[4] <= fVar7 && fVar7 != param_2[4])
-                        param_2[4] = fVar7;
-                }
-                else
-                {
-                    param_2[1] = fVar7;
-                }
-                fVar7 = pfVar5[1];
-                if (param_2[2] <= fVar7)
-                {
-                    if (param_2[5] <= fVar7 && fVar7 != param_2[5])
-                        param_2[5] = fVar7;
-                }
-                else
-                {
-                    param_2[2] = fVar7;
-                }
-            }
-            else
-            {
-                *param_2 = pfVar5[-1];
-                param_2[1] = *pfVar5;
-                param_2[2] = pfVar5[1];
-                param_2[3] = pfVar5[-1];
-                param_2[4] = *pfVar5;
-                param_2[5] = pfVar5[1];
-            }
-            pfVar5 = (float*)((uint8_t*)pfVar5 + uVar1);
-            iVar6 = iVar6 - 1;
-            local_10 = fVar8;
-        } while (iVar6 != 0);
-    }
-    local_10 = sqrtf(local_10);
-    if (*param_2 <= param_2[3])
-    {
-        if (*param_2 <= local_10)
-        {
-            if (param_2[3] < local_10)
-                param_2[3] = local_10;
+// Grows bounds by every position of the mesh and by the radius that the mesh sweeps when it turns around z.
+// @ 0x00732a30
+void FUN_00732a30(const SP::cMeshData* mesh, cSPBoundingBox* bounds)
+{
+    const int index = SP::FindEltArrayIndex(mesh, (SP::tMDSemantic)1, 0, (SP::tMDDataType)3, (SP::tMDElementClass)0xe);
+    if (index >= 0) {
+        const ElementView positions(mesh->mEltArrays[index].mArray);
+        float radius = 0.0f;
+        for (int i = 0; i < positions.mCount; ++i) {
+            const cSPVector3& p = *(const cSPVector3*)(positions.mData + i * positions.mStride);
+            const float lengthSquared = LengthSquaredXY(p);
+            if (lengthSquared > radius)
+                radius = lengthSquared;
+            AddPoint(*bounds, p);
         }
-        else
-        {
-            *param_2 = local_10;
-        }
-        if (param_2[1] <= 0.0f) { if (param_2[4] <= 0.0f && param_2[4] != 0.0f) param_2[4] = 0.0f; }
-        else                    { param_2[1] = 0.0f; }
-        if (param_2[2] <= 0.0f) { if (param_2[5] <= 0.0f && param_2[5] != 0.0f) param_2[5] = 0.0f; }
-        else                    { param_2[2] = 0.0f; }
+        radius = sqrtf(radius);
+        const cSPVector3 right(radius, 0.0f, 0.0f);
+        AddPoint(*bounds, right);
+        const cSPVector3 left(-radius, 0.0f, 0.0f);
+        AddPoint(*bounds, left);
     }
-    else
-    {
-        *param_2 = local_10;
-        param_2[3] = local_10;
-        param_2[1] = 0.0f;
-        param_2[4] = 0.0f;
-        param_2[2] = 0.0f;
-        param_2[5] = 0.0f;
-    }
-    local_10 = -local_10;
-    if (*param_2 <= param_2[3])
-    {
-        if (*param_2 <= local_10)
-        {
-            if (param_2[3] < local_10)
-                param_2[3] = local_10;
-        }
-        else
-        {
-            *param_2 = local_10;
-        }
-        if (param_2[1] <= 0.0f) { if (param_2[4] <= 0.0f && param_2[4] != 0.0f) param_2[4] = 0.0f; }
-        else                    { param_2[1] = 0.0f; }
-        if (param_2[2] <= 0.0f) { if (param_2[5] <= 0.0f && param_2[5] != 0.0f) param_2[5] = 0.0f; }
-        else                    { param_2[2] = 0.0f; }
-    }
-    else
-    {
-        *param_2 = local_10;
-        param_2[3] = local_10;
-        param_2[1] = 0.0f;
-        param_2[4] = 0.0f;
-        param_2[2] = 0.0f;
-        param_2[5] = 0.0f;
-    }
-    if (piVar3 != 0)
-        piVar3->Release();
 }
 
 struct Vec4_732eb0
@@ -6082,6 +6511,60 @@ struct Matrix_732eb0
         m[8] = m8; m[9] = m9; m[10] = m10; m[11] = m11; m[12] = m12; m[13] = m13; m[14] = m14; m[15] = m15;
     }
 };
+
+// The element data of one array, compacted to the vertices listed in `indices`.
+namespace port_00735960 {
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        Object* const p = x.mpObject;
+        Object* const pOld = mpObject;
+        if (p != pOld) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const int& operator[](int i) const { return mpBegin[i]; }
+};
+extern const unsigned gnElementMask[];                              // 0x0140d4e0
+struct Stream {
+    int            mnCount;
+    char*          mpData;
+    unsigned short mnType;
+    unsigned short mnStride;
+    ObjectPtr      mpBlock;         // +0x0c
+};
+// The view of an ::IntArray_00723680 that hands out its values as a stream.
+struct DataBlock {
+    // 0x00732ff0, defined below as ContV::Make4
+    Stream GetStream() { return (this->*reinterpret_cast<Stream (DataBlock::*)()>(&ContV::Make4))(); }
+};
+
+// @ 0x00735960
+__declspec(noinline) void __cdecl CompactStream(const IntVector& indices, Stream* pStream)
+{
+    ::IntArray_00723680* const pBlock = new ("Graphics", 0, 0, 0, 0) ::IntArray_00723680(indices.size());
+    const int nCount = indices.size();
+    for (int i = 0; i < nCount; ++i)
+        pBlock->mValues.mpBegin[i] = gnElementMask[pStream->mnType] & *(const unsigned*)(pStream->mpData + pStream->mnStride * indices[i]);
+    *pStream = ((DataBlock*)pBlock)->GetStream();
+}
+}  // namespace port_00735960
 
 // @ 0x00732eb0
 void FUN_00732eb0(const float* src, Mat4* out)
@@ -6185,20 +6668,6 @@ uint32_t* FUN_00733510(uint32_t* first1, uint32_t* last1, uint32_t* first2, uint
     return CopyIndices(first2, last2, CopyIndices(first1, last1, result));
 }
 
-// @ 0x00733640
-void CtorObj_s0073_30000::ctor_640(int arg)
-{
-    mVT0 = g_vtblEditor;
-    mVT1 = g_vtblCreatureAbility;
-    mRef = 0;
-    mVT0 = g_vtblA;
-    mVT1 = g_vtblB;
-    char buf[16];
-    FUN_007c7a40(arg, &arg);
-    FUN_0047cae0(mArr, arg, buf, arg);
-    mArrEnd = arg * 0x10 + mArr;
-    mLast = 0;
-}
 
 // @ 0x007336e0
 ResObj6e0::ResObj6e0(const int arg)
@@ -6215,67 +6684,86 @@ ResObj760::ResObj760(const int arg)
 }
 
 #include "rw/audio/core/CopyPlugInConfigs.h"  // 0x00733920 needs rw::audio::core::PlugInConfig / CopyPlugInConfigs
+struct R_s00733920 {
+    static unsigned char g_013eb8a4[];
+    static unsigned char g_013ebb38[];
+    static int __cdecl FUN_00a11310(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+struct il2c_m1_00733920 {
+    __forceinline void f_s00733920() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            operator delete[]((void *)t1056);
+        }
+    }
+};
 // @ 0x00733920
 void VecHolder::Insert(int* param_2, int* param_3)
 {
-    int* param_1 = (int*)this;
-    int* puVar3 = (int*)param_1[1];
-    if (puVar3 != (int*)param_1[2])
-    {
-        if ((param_2 <= param_3) && (param_3 < puVar3))
-            param_3 += 3;
-        if (puVar3 != 0)
-        {
-            puVar3[0] = puVar3[-3];
-            puVar3[1] = puVar3[-2];
-            puVar3[2] = puVar3[-1];
+    int t1033, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)param_3;
+        if ((unsigned int)param_3 >= (unsigned int)param_2) {
+            if ((unsigned int)param_3 < t1004) {
+                t1008 = (int)param_3 + 12;
+            }
         }
-        puVar3 = (int*)param_1[1];
-        int* puVar1 = (int*)param_1[1];
-        while (puVar1 - 3 != param_2)
-        {
-            puVar3[-3] = puVar1[-6];
-            puVar3[-2] = puVar1[-5];
-            puVar3[-1] = puVar1[-4];
-            puVar3 -= 3;
-            puVar1 -= 3;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 12;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
         }
-        param_2[0] = param_3[0];
-        param_2[1] = param_3[1];
-        param_2[2] = param_3[2];
-        param_1[1] = param_1[1] + 0xc;
+        int t1012 = *(int*)((char*)t1003 + 4);
+        int t1013 = t1012 + (-12);
+        if (t1013 != (int)param_2) {
+            do {
+                t1013 = t1013 - 12;
+                t1012 = t1012 - 12;
+                *(int*)t1012 = *(int*)t1013;
+                *(int*)((char*)t1012 + 4) = *(int*)((char*)t1013 + 4);
+                *(int*)((char*)t1012 + 8) = *(int*)((char*)t1013 + 8);
+            } while (t1013 != (int)param_2);
+        }
+        *(int*)(char*)param_2 = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)param_2 + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)param_2 + 8) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+        *(int*)((char*)t1003 + 4) += 12;
         return;
     }
-    int iVar5 = ((int)puVar3 - *param_1) / 0xc;
-    int iVar2;
-    if (iVar5 == 0)
-    {
-        iVar5 = 1;
-        iVar2 = (int)operator new[](iVar5 * 0xc, "Graphics", 0, 0,
-                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    int t1032 = (t1004 - *(int*)t1003) / 12;
+    if (t1032 != 0) {
+        t1033 = t1032 + t1032;
+    } else {
+        t1033 = 1;
     }
-    else
-    {
-        iVar5 = iVar5 * 2;
-        if (iVar5 == 0)
-            iVar2 = 0;
-        else
-            iVar2 = (int)operator new[](iVar5 * 0xc, "Graphics", 0, 0,
-                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    if (t1033 != 0) {
+        int t1034 = t1033 + (t1033 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        int t1037 = (int)operator new[]((unsigned int)t1036, (char const *)((int)R_s00733920::g_013eb8a4), 0, 0, (char const *)((int)R_s00733920::g_013ebb38), 209);
+        t1040 = t1037;
+    } else {
+        t1040 = 0;
     }
-    puVar3 = (int*)CopyPlugInConfigs((const rw::audio::core::PlugInConfig*)*param_1, (const rw::audio::core::PlugInConfig*)param_2, (rw::audio::core::PlugInConfig*)iVar2);
-    if (puVar3 != 0)
-    {
-        puVar3[0] = param_3[0];
-        puVar3[1] = param_3[1];
-        puVar3[2] = param_3[2];
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const *)t1042, (rw::audio::core::PlugInConfig const *)param_2, (rw::audio::core::PlugInConfig *)t1040);
+    if (t1043 != 0) {
+        *(int*)t1043 = (int)(((int)(*(int*)(char*)param_3)));
+        *(int*)((char*)t1043 + 4) = (int)(((int)(*(int*)((char*)param_3 + 4))));
+        *(int*)((char*)t1043 + 8) = *(int*)((char*)param_3 + 8);
     }
-    int iVar4 = (int)CopyPlugInConfigs((const rw::audio::core::PlugInConfig*)param_2, (const rw::audio::core::PlugInConfig*)param_1[1], (rw::audio::core::PlugInConfig*)(puVar3 + 3));
-    if (*param_1 != 0)
-        operator delete[]((void*)*param_1);
-    *param_1 = iVar2;
-    param_1[1] = iVar4;
-    param_1[2] = iVar2 + iVar5 * 0xc;
+    int t1050 = *(int*)((char*)t1003 + 4);
+    int t1055 = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const *)param_2, (rw::audio::core::PlugInConfig const *)t1050, (rw::audio::core::PlugInConfig *)(t1043 + 12));
+    ((il2c_m1_00733920*)t1003)->f_s00733920();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1055;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1040 + (((int)(t1033 + (t1033 * 2))) * 4))));
 }
 
 // @ 0x00733e90
@@ -6327,6 +6815,7 @@ int FUN_007330d0(int param_1, int param_2, int* param_3)
 }
 
 // ---- 0x00733400: eastl::vector<Item> constructor ----
+struct FragDeclVector { FragDeclVector* init(size_t n, const void* alloc); };  // 0x006fa770
 namespace port_00733400 {
 struct Item {
     int mnData[7];
@@ -6343,7 +6832,7 @@ struct VectorBase_s00733400 {
     Item* mpEnd;
     Item* mpCapacity;
     Allocator mAllocator;
-    VectorBase_s00733400(unsigned n, const Allocator& allocator);   // 0x006fa770
+    __forceinline VectorBase_s00733400(unsigned n, const Allocator& allocator) { ((::FragDeclVector&)*this).init(n, &allocator); }   // 0x006fa770
 };
 // eastl::vector<Item>
 struct ItemVector : VectorBase_s00733400 {
@@ -6400,7 +6889,10 @@ CtorObj::CtorObj(int arg) : mVec((unsigned)arg, (const void*)&arg)
 // ---- 0x007346d0: eastl::vector<MatrixElem>::DoInsertValues; 0x00735260: vector<void*>::operator= ----
 struct Mat33Vec { int32_t m[3];
     void FUN_007346d0(int pos, uint32_t n, int value); };
-struct MatrixElem { float m[9]; MatrixElem(const MatrixElem& o); };   // copy constructor 0x0041cb40
+struct MatrixElem {
+    float m[9];
+    MatrixElem(const MatrixElem& o) { ((rw::math::fpu::Matrix33Template<float, 0>&)*this).Assign((const rw::math::fpu::Matrix33Template<float, 0>&)o); }
+};
 struct MatrixVector { MatrixElem* mpBegin; MatrixElem* mpEnd; MatrixElem* mpCapacity; };
 // eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
 // helpers take the "is not trivial" tag by value.
@@ -6460,9 +6952,9 @@ static __forceinline void InsertMatrices(MatrixVector* v, MatrixElem* position, 
 }
 
 // ---- declarations needed by the functions moved here from _at_00730000.cpp ----
-struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
-    Handle* Assign(Handle const*);  // 0x00424f70
-};
+// struct Handle is declared above (defined in SPGonzago/_at_004248c0.cpp)
+
+
 void operator delete[](void*);  // 0x00f47380
 struct SpanHolder {  // defined in SPEngine/SPGraphicsMeshRenderware.cpp
     SpanHolder* Init(int const*);  // 0x0072ac10
@@ -6594,7 +7086,7 @@ Vec3Vec* Vec3Vec::AssignInts(Vec3Vec* p2)
 #undef VT
 
 // @ 0x007346d0
-void Mat33Vec::FUN_007346d0(int pos, uint32_t n, int value)
+__declspec(noinline) void Mat33Vec::FUN_007346d0(int pos, uint32_t n, int value)
 {
     InsertMatrices((MatrixVector*)this, (MatrixElem*)pos, n, *(const MatrixElem*)value);
 }
@@ -6607,7 +7099,7 @@ struct RefVector_s735260 {
 
     Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x007b0920
     void DestroyRange(Value* first, Value* last); // 0x00b007f0
-    static void Free(void* data); // 0x00f47380
+    static __forceinline void Free(void* data) { ::operator delete[](data); }
     static Value* Copy(Value* first, Value* last, Value* dest); // 0x006782c0
     static VectorAssignment::Iterator<Value> UninitializedCopy(
         Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x007b0040
@@ -6635,13 +7127,13 @@ struct Vec
     void   FUN_007353c0(Vec* other);    // 0x7353c0 (thiscall; swap-or-assign)
     int*   insertL(int* a, int* b);     // 0x735350
     void   FUN_00b85500(int* dst, int* src); // 0xb85500 Vertex3DVec::CopyUninit (thiscall)
-    void   FUN_007346d0(int* dst, int count, int value); // 0x7346d0 fill/construct (thiscall)
+    __forceinline void FUN_007346d0(int* dst, int count, int value) { ((::Mat33Vec*)this)->FUN_007346d0((int)dst, count, value); }  // 0x7346d0 fill/construct (thiscall)
     int*   findLower(int* key);         // 0x735ec0
     void   resize24(uint32_t n, int v); // 0x735f30
 };
 
 // @ 0x00735ec0
-int* Vec::findLower(int* param_2)
+__declspec(noinline) int* Vec::findLower(int* param_2)
 {
     int* piVar1 = mEnd;
     int* piVar2 = (int*)FUN_007330d0((int)mBegin, (int)piVar1, param_2, (uint8_t)mFlag);
@@ -6673,23 +7165,6 @@ void Vec::resize24(uint32_t param_2, int param_3)
     FUN_00b85500((int*)(v->mB + param_2 * 0x24), (int*)v->mE);
 }
 
-// @ 0x007353c0
-void Vec::FUN_007353c0(Vec* other)
-{
-    // SSO fast path: both share the inline sentinel, so swap the three pointers.
-    if ((char*)this + 0xc == (char*)other + 0xc) {
-        int* t = mBegin;   mBegin = other->mBegin;   other->mBegin = t;
-        t = mEnd;          mEnd = other->mEnd;       other->mEnd = t;
-        t = mCap;          mCap = other->mCap;       other->mCap = t;
-        return;
-    }
-    Vec tmp;
-    ((SpanHolder*)&tmp)->Init((int const*)this);
-    ((Vec3Vec*)this)->AssignInts((Vec3Vec*)other);
-    ((Vec3Vec*)other)->AssignInts((Vec3Vec*)&tmp);
-    if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)
-        operator delete[](tmp.mBegin);
-}
 
 struct KeyVector {
     struct Key { uint32_t words[8]; };
@@ -6700,7 +7175,7 @@ struct KeyVector {
 
     Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x007334b0
     void DestroyRange(Value* first, Value* last); // 0x00714b10
-    static void Free(void* data); // 0x00f47380
+    static __forceinline void Free(void* data) { ::operator delete[](data); }
     static Value* Copy(Value* first, Value* last, Value* dest); // 0x0071e7d0
     static VectorAssignment::Iterator<Value> UninitializedCopy(
         Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x0047b290
@@ -6715,7 +7190,7 @@ KeyVector& KeyVector::operator=(const KeyVector& x)
 
 // The 0x24-byte element: four words and an eastl::vector<uint32_t> (begin/end/capacity + 8-byte allocator),
 // copy-constructed by eastl::uninitialized_fill_n_impl (generic_iterator taken by value).
-void FreeArray_737dc0(void* p) throw();   // 0x00f47380
+static __forceinline void FreeArray_737dc0(void* p) { ::operator delete[](p); }
 struct U32VecBase_735fa0 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -6780,12 +7255,16 @@ struct Elem32
     Elem32(const Elem32& src);              // 0x00423080
 };
 
+namespace mig_s004248c0 {
+struct Elem32;
+struct Vec41 { void DoInsertValue(Elem32* pos, const Elem32* value); };  // 0x00424cf0
+}
 struct Vec41
 {
     Elem32* mpBegin;        // +0x00
     Elem32* mpEnd;          // +0x04
     Elem32* mpCapacity;     // +0x08
-    void DoInsertValue(Elem32* pos, const Elem32* val);   // 0x00424cf0
+    __forceinline void DoInsertValue(Elem32* pos, const Elem32* val) { ((mig_s004248c0::Vec41&)*this).DoInsertValue(&(mig_s004248c0::Elem32&)*pos, &(const mig_s004248c0::Elem32&)*val); }   // 0x00424cf0
     Elem32* insert(Elem32* pos, const Elem32* val);       // 0x00736660
 };
 
@@ -6817,12 +7296,12 @@ struct InlineVectorStorage40 {
 struct InlineBuf : InlineVectorStorage40 {
     char pad14[4];
     int buffer[16];
-    void Assign(unsigned count, const int& value); // 0x00736090
+    __forceinline void Assign(unsigned count, const int& value); // 0x00736090
     InlineBuf(unsigned count, int value);
 };
 
 // @ 0x00737e80
-InlineBuf::InlineBuf(unsigned count, int value)
+__declspec(noinline) InlineBuf::InlineBuf(unsigned count, int value)
     : InlineVectorStorage40(buffer)
 {
     int* storage = inlineBegin;
@@ -6833,9 +7312,153 @@ InlineBuf::InlineBuf(unsigned count, int value)
     Assign(count, initialValue);
 }
 
+struct FixedIdVector6 { FixedIdVector6* Assign(const FixedIdVector6& other); };               // 0x00719170
+struct SectionList_0073a4b0 : SectionVec {
+    SectionRecord& operator[](int i) { return (SectionRecord&)mpBegin[i]; }
+};
+struct cSectionMesh_0073a4b0 {                                                                // SP::cMeshData
+    char pad00[0x1c];
+    SectionList_0073a4b0 mSections;                                                           // +0x1c
+    char pad28[0x30 - 0x28];
+    VecFC mPrimitives;                                                                        // +0x30
+};
+static __forceinline void MoveSection_0073a4b0(SectionRecord& to, const SectionRecord& from)
+{
+    to.mData = from.mData;
+    to.mNumElts = from.mNumElts;
+    to.mEltSize = from.mEltSize;
+    to.mEltStride = from.mEltStride;
+    to.mBuffer = from.mBuffer;
+    to.mNumVertices = from.mNumVertices;
+    ((FixedIdVector6&)to.mFormat).Assign((const FixedIdVector6&)from.mFormat);
+    to.mEltIndices = from.mEltIndices;
+}
+
+// @ 0x0073a4b0
+// Drops the mesh's empty sections, and the primitives that have none or no elements.
+void SP::FinishEdges(cMeshData* meshData)
+{
+    cSectionMesh_0073a4b0* const mesh = (cSectionMesh_0073a4b0*)meshData;
+    int numSections = 0;
+    InlineBuf newIndices(mesh->mSections.size(), -1);
+    for (int i = 0, count = newIndices.end - newIndices.begin; i < count; ++i) {
+        if (mesh->mSections[i].mData) {
+            if (numSections < i)
+                MoveSection_0073a4b0(mesh->mSections[numSections], mesh->mSections[i]);
+            newIndices.begin[i] = numSections;
+            ++numSections;
+        }
+    }
+    mesh->mSections.resize(numSections);
+
+    VecFC& primitives = mesh->mPrimitives;
+    int numPrimitives = 0;
+    for (int i = 0, count = primitives.mpEnd - primitives.mpBegin; i < count; ++i) {
+        PrimRecord& primitive = primitives.mpBegin[i];
+        primitive.m1 = newIndices.begin[primitive.m1];
+        if (primitive.m1 != -1 && primitive.m2 < primitive.m3) {
+            if (numPrimitives < i)
+                primitives.mpBegin[numPrimitives] = primitive;
+            ++numPrimitives;
+        }
+    }
+    primitives.resize(numPrimitives);
+}
+
+struct Vec32 { void resize(unsigned int n); };         // 0x00475260
+struct EltArrayBuffer { virtual void AddRef(); virtual void Release(); };
+struct EltArrayBufferRef {                                                                   // EA::AutoRefCount
+    EltArrayBuffer* mpObject;
+    EltArrayBufferRef& operator=(const EltArrayBufferRef& x)
+    {
+        if (x.mpObject != mpObject) {
+            EltArrayBuffer* const pNew = x.mpObject;
+            EltArrayBuffer* const pOld = mpObject;
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct EltArrayData {
+    unsigned int mData, mNumElts;
+    unsigned short mEltSize, mEltStride;
+    EltArrayBufferRef mBuffer;                                                                // +0x0c
+};
+struct EltArray {                                                                             // 0x20 bytes
+    unsigned int m00, m04, m08;
+    int mUsage;                                                                               // +0x0c
+    EltArrayData mData;                                                                       // +0x10
+    EltArray& operator=(const EltArray& x)
+    {
+        m00 = x.m00;
+        m04 = x.m04;
+        m08 = x.m08;
+        mUsage = x.mUsage;
+        const EltArrayData& data = x.mData;
+        mData.mData = data.mData;
+        mData.mNumElts = data.mNumElts;
+        mData.mEltSize = data.mEltSize;
+        mData.mEltStride = data.mEltStride;
+        mData.mBuffer = data.mBuffer;
+        return *this;
+    }
+};
+template <class T> struct EltVector {                                                         // eastl::vector
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    unsigned int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+};
+struct EltIndex { short mIndex; short mOffset; };
+struct EltSection {                                                                           // 0x8c bytes
+    char pad00[0x14];
+    EltVector<EltIndex> mEltIndices;                                                          // +0x14
+    char pad28[0x8c - 0x28];
+};
+struct EltMesh {
+    char pad00[8];
+    EltVector<EltArray> mEltArrays;                                                           // +0x08
+    EltVector<EltSection> mSections;                                                          // +0x1c
+};
+
+// Keeps the element arrays that a section uses or whose usage is 4 or more (except 14), and renumbers the sections' indices.
+// @ 0x007383a0
+__declspec(noinline) void RemoveUnusedEltArrays(EltMesh* mesh)
+{
+    InlineBuf newIndices(mesh->mEltArrays.size(), 0);
+    const int numArrays = mesh->mEltArrays.size();
+    for (int i = 0; i < numArrays; ++i) {
+        const int usage = mesh->mEltArrays[i].mUsage;
+        if (usage >= 4 && usage != 14)
+            newIndices.begin[i] = 1;
+    }
+    for (int i = 0, numSections = mesh->mSections.size(); i < numSections; ++i)
+        for (int j = 0, count = mesh->mSections[i].mEltIndices.size(); j < count; ++j)
+            newIndices.begin[mesh->mSections[i].mEltIndices[j].mIndex] = 1;
+
+    int numUsed = 0;
+    for (int i = 0, count = newIndices.end - newIndices.begin; i < count; ++i) {
+        if (newIndices.begin[i]) {
+            newIndices.begin[i] = numUsed;
+            mesh->mEltArrays[numUsed] = mesh->mEltArrays[i];
+            ++numUsed;
+        }
+    }
+    ((Vec32&)mesh->mEltArrays).resize(numUsed);
+    for (int i = 0, numSections = mesh->mSections.size(); i < numSections; ++i)
+        for (int j = 0, count = mesh->mSections[i].mEltIndices.size(); j < count; ++j)
+            mesh->mSections[i].mEltIndices[j].mIndex = (short)newIndices.begin[mesh->mSections[i].mEltIndices[j].mIndex];
+}
+
 // eastl::fill over cMDSection: every element of [first, last) becomes a copy of value.
 // @ 0x0071f300
-void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value)
+__declspec(noinline) void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value)
 {
     for (; first != last; ++first)
         *first = value;
@@ -6923,12 +7546,13 @@ template <typename T, int kCount> struct FixedList {
         mpCapacity = mpBegin + kCount;
     }
 };
+struct cSectionEntry { ~cSectionEntry(); };   // 0x0041f940
 struct SectionValue : SectionElements {
     uint32_t mNumVertices;                       // +0x10
     FixedList<uint32_t, 6> mFormat;              // +0x14
     FixedList<SP::cEltArrayRef, 3> mEltIndices;  // +0x44
     SectionValue() : mNumVertices(0) {}
-    ~SectionValue();   // 0x0041f940
+    ~SectionValue() { ((cSectionEntry&)*this).~cSectionEntry(); }
 };
 
 // @ 0x0071f7e0
@@ -6943,6 +7567,15 @@ void SectionVec::resize(unsigned n)
         erase(mpBegin + n, mpEnd);
 }
 
+char Obj13_e290(void* stream, void* self);             // 0x0071e290
+char Obj13_e320(void* stream, void* self);             // 0x0071e320
+namespace EA { namespace IO {
+class IStream;
+bool ReadInt32(IStream* stream, int* value, unsigned int count, int endian);          // 0x0093a780
+bool ReadUint16(IStream* stream, unsigned short* value, unsigned int count, int endian); // 0x0093a700
+bool ReadBytes(IStream* stream, void* data, unsigned int size);                       // 0x0093a6c0
+bool HasRoom(IStream* stream, int size, int count);                                   // 0x0093a890
+} }
 namespace s0071f8f0 {
 struct IRefCount_s0071f8f0 {
     virtual int AddRef();       // slot 0
@@ -6971,7 +7604,7 @@ struct sp_vector {
     uint32_t mAlloc[2];  // +0xc  sp_vector_allocator
     sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     int size() const { return (int)(mpEnd - mpBegin); }
-    void Resize_00475260(unsigned n);   // 0x00475260 (sp_vector<cMDElementArray_s0071f8f0>::resize)
+    __forceinline void Resize_00475260(unsigned n) { ((::Vec32&)*this).resize(n); }   // 0x00475260
 };
 
 // SP::cMDElementArray_s0071f8f0 (0x20)
@@ -6991,8 +7624,8 @@ struct cMeshData_s0071f8f0 {
     cMeshData_s0071f8f0* Ctor_0040d160();               // 0x0040d160 (thiscall; returns this)
 };
 
-char Obj13_e290(void* stream, void* self);                        // 0x0071e290
-char Obj13_e320(void* stream, void* self);                        // 0x0071e320
+
+
 struct cMDFormatEntry_s0071f8f0 { short mElts; short mIndices; };
 
 template <typename T, int N>
@@ -7004,8 +7637,8 @@ struct fixed_vector_base {
     void*    mpPoolBegin;  // +0x10
     uint32_t mUnused;      // +0x14
     uint32_t mBuffer[(sizeof(T) * N) / 4];   // +0x18
-    void Resize_0071ef50(unsigned n);   // 0x0071ef50 (fixed_vector_base<cMDFormatEntry_s0071f8f0, 6>::resize)
-    void Resize_004751a0(unsigned n);   // 0x004751a0 (fixed_vector_base<cEltArrayRef_s0071f8f0, 3>::resize)
+    __forceinline void Resize_0071ef50(unsigned n) { ((::VecInt&)*this).resize(n); }   // 0x0071ef50
+    __forceinline void Resize_004751a0(unsigned n) { ((::Vec16&)*this).resize(n); }   // 0x004751a0
     fixed_vector_base()
     {
         mpBegin = mpEnd = (T*)mBuffer;
@@ -7021,7 +7654,7 @@ struct cMDSection_s0071f8f0 {
     fixed_vector_base<cMDFormatEntry_s0071f8f0, 6> mFormat;                             // +0x14
     fixed_vector_base<cEltArrayRef_s0071f8f0, 3>   mEltIndices;                         // +0x44
     cMDSection_s0071f8f0();
-    ~cMDSection_s0071f8f0();                                                            // 0x0041f940
+    ~cMDSection_s0071f8f0() { ((::cSectionEntry&)*this).~cSectionEntry(); }
     cMDSection_s0071f8f0(const cMDSection_s0071f8f0& o);                                          // 0x0042cba0
 };
 
@@ -7043,10 +7676,10 @@ cMDSection_s0071f8f0::cMDSection_s0071f8f0()
     elts.mpCapacity = elts.mpBegin + 3;
     elts.mpPoolBegin = elts.mBuffer;
 }
-extern "C" char FUN_0093a780(void* s, void* buf, int n, int pad);   // ReadInt32
-extern "C" char FUN_0093a700(void* s, void* buf, int n, int pad);   // ReadUInt16
-extern "C" char FUN_0093a6c0(void* s, void* buf, int n);            // ReadBytes
-extern "C" char FUN_0093a890(void* s, int size, int count);         // HasRoom
+static __forceinline char FUN_0093a780(void* s, void* buf, int n, int pad) { return ::EA::IO::ReadInt32((::EA::IO::IStream*)s, (int*)buf, n, pad); }
+static __forceinline char FUN_0093a700(void* s, void* buf, int n, int pad) { return ::EA::IO::ReadUint16((::EA::IO::IStream*)s, (unsigned short*)buf, n, pad); }
+static __forceinline char FUN_0093a6c0(void* s, void* buf, int n) { return ::EA::IO::ReadBytes((::EA::IO::IStream*)s, buf, n); }
+static __forceinline char FUN_0093a890(void* s, int size, int count) { return ::EA::IO::HasRoom((::EA::IO::IStream*)s, size, count); }
 
 
 // Owning reference to a cMeshData_s0071f8f0 held on the stack (EA::AutoRefCount).
@@ -7159,41 +7792,73 @@ bool MeshDataLoad(void* stream, cMeshData_s0071f8f0** out)
 }
 }  // namespace s0071f8f0
 
-// @ 0x00732cb0
-void FUN_00732cb0(float* param_1, float* param_2, float* param_3, float* param_4, float* param_5,
-                  float* param_6, float* param_7)
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+namespace triangle_frame {
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
 {
-    float fVar4 = *param_3 - *param_1;
-    float fVar5 = *param_2 - *param_1;
-    float fVar1 = param_3[2] - param_1[2];
-    float fVar6 = param_2[1] - param_1[1];
-    float fVar8 = param_3[1] - param_1[1];
-    float fVar7 = param_2[2] - param_1[2];
-    float fVar3 = param_5[1] - param_4[1];
-    float fVar2 = param_6[1] - param_4[1];
-    float local_24, local_20, local_1c;
-    local_1c = fVar2 * (*param_5 - *param_4) - fVar3 * (*param_6 - *param_4);
-    if ((double)local_1c <= 1e-06)
-    {
-        local_24 = 1.0f;
-        local_20 = 0.0f;
-        local_1c = 0.0f;
+    const float x = a[0] - b[0];
+    const float y = a[1] - b[1];
+    const float z = a[2] - b[2];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline Vector3 Edge(const Vector3& to, const Vector3& from)
+{
+    const float x = to.x - from.x;
+    const float y = to.y - from.y;
+    const float z = to.z - from.z;
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline cSPVector2 Difference(const Vector2& a, const Vector2& b) { return cSPVector2(a.x - b.x, a.y - b.y); }
+static __forceinline Vector3 Scale(const Vector3& v, float s)
+{
+    const float x = s * v[0];
+    const float y = s * v[1];
+    const float z = s * v[2];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline Vector3 Cross(const Vector3& a, const Vector3& b)
+{
+    const float x = a[1] * b[2] - a.z * b[1];
+    const float y = a.z * b[0] - a[0] * b.z;
+    const float z = a.x * b.y - a[1] * b[0];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline float Cross(const Vector2& a, const Vector2& b) { return b.y * a.x - a.y * b.x; }
+}  // namespace triangle_frame
+
+// The tangent (row 0) and the normal (row 2) of a triangle, from its positions and texture coordinates. Row 1 is not written.
+// @ 0x00732cb0
+void FUN_00732cb0(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& p2,
+                  const cSPVector2& t0, const cSPVector2& t1, const cSPVector2& t2, cSPVector3* rows)
+{
+    using namespace triangle_frame;
+    const cSPVector3 e1 = Edge(p1, p0);
+    const cSPVector3 e2 = Edge(p2, p0);
+    const Vector2 d1 = Difference(t1, t0);
+    const Vector2 d2 = Difference(t2, t0);
+    const Vector3 along = Difference(Scale(e1, d2.y), Scale(e2, d1.y));
+    const float area = Cross(d1, d2);
+    cSPVector3 tangent;
+    if (area > 1e-6) {
+        const float inverse = 1.0f / area;
+        tangent.x = along.x * inverse;
+        tangent.y = along.y * inverse;
+        tangent.z = along.z * inverse;
+    } else {
+        tangent = cSPVector3(1.0f, 0.0f, 0.0f);
     }
-    else
-    {
-        local_1c = 1.0f / local_1c;
-        local_24 = (fVar2 * fVar5 - fVar3 * fVar4) * local_1c;
-        local_20 = (fVar2 * fVar6 - fVar3 * fVar8) * local_1c;
-        local_1c = (fVar2 * fVar7 - fVar3 * fVar1) * local_1c;
-    }
-    *param_7 = local_24;
-    param_7[1] = local_20;
-    param_7[6] = fVar1 * fVar6 - fVar8 * fVar7;
-    param_7[2] = local_1c;
-    param_7[7] = fVar7 * fVar4 - fVar1 * fVar5;
-    param_7[8] = fVar8 * fVar5 - fVar6 * fVar4;
+    const Vector3 normal = Cross(e1, e2);
+    (Vector3&)rows[0] = tangent;
+    (Vector3&)rows[2] = normal;
 }
 
+void UnpackColor(unsigned int packed, float* out);   // 0x006c2690
 namespace s00733a50 {
 struct IRefCounted { virtual void AddRef(); virtual void Release(); };  // vt[0]=AddRef, vt[1]=Release
 
@@ -7207,7 +7872,7 @@ struct EltArray
     uint16_t mEltSize;
     uint16_t mEltStride;
     void*    mRC;
-    void Assign(EltArray* other);   // 0x00424F70 (thiscall, ret 4) — addrefs other->mRC
+    __forceinline void Assign(EltArray* other) { ((::Handle*)this)->Assign((const ::Handle*)other); }   // 0x00424F70, addrefs other->mRC
 };
 
 // 0x20-byte stream entry: 4 ints then an embedded EltArray at +0x10.
@@ -7246,12 +7911,11 @@ void  FUN_006a4600(int, void*);
 void  FUN_007c7a40(int, void*);
 void  FUN_0047cae0(int, int, void*, int);
 int   FUN_00a11310(int, int, int);
-void* EAAlloc(int, const char*, int, int, const char*, int);
 void  EAFree(void*);
 void  FUN_00733a50(void*);
 void  FUN_00733a50_ext(void*);   // 0x00733A50 (external view of the same callee)
 void  FUN_00733f20(void*);
-void  FUN_006c2690(int, void*);
+
 int   FUN_0071ddc0(void*, int, int, int, int);
 
 //     (GmeEditorResBase at +0, GmeRefCount at +4); constructing the member vector at +0xc
@@ -7295,131 +7959,13 @@ struct CtorObj : GmeEditorResBase, GmeRefCount
     EltArray* GetHandle(EltArray* tmp);      // 0x006C32F0
 };
 
-// @ 0x00733a50  (reformat an element stream: index remap into a chartref handle, or unpack packed
-//                colour into float4/float2; each path re-tags the entry's mFormat.)
-void FUN_00733a50(void* p)
-{
-    StreamEntry* e = (StreamEntry*)p;
-    switch (e->mFormat)
-    {
-    case 7:
-    case 10:
-    {
-        if ((uint32_t)(e->mIndexFmt - 2) <= 2)
-        {
-            // index path: 3-dword elements, remap each index through FUN_006c2690 into a handle array.
-            CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
-            if (res)
-                res->ctor_c0(e->mSrc.mNumElts);
-            else
-                res = 0;
-            for (int i = 0; i < e->mSrc.mNumElts; ++i)
-            {
-                uint32_t h = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-                FUN_006c2690((int)h, (void*)((int)res->mVec.begin + 0xc * i));
-            }
-            e->mFormat = 3;
-            EltArray tmp;
-            EltArray* h = res->MakeChartRef(&tmp);
-            e->mSrc.Assign(h);
-            if (tmp.mRC)
-                RefRelease(tmp.mRC);
-        }
-        else
-        {
-            // byte colour path: expand each packed byte4 into float4.
-            float scale = 1.0f;
-            if (e->mFormat == 10)
-                scale = 0.003921569f;    // 1/255
-            CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
-            if (res)
-                res->ctor_640(e->mSrc.mNumElts);
-            else
-                res = 0;
-            float* dst = (float*)res->mVec.begin;
-            for (int i = 0; i < e->mSrc.mNumElts; ++i)
-            {
-                uint32_t v = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-                dst[0] = (float)(v & 0xff) * scale;
-                dst[1] = (float)((v >> 8) & 0xff) * scale;
-                dst[2] = (float)((v >> 16) & 0xff) * scale;
-                dst[3] = (float)(v >> 24) * scale;
-                dst += 4;
-            }
-            e->mFormat = 4;
-            EltArray tmp;
-            EltArray* h = res->Make16(&tmp);
-            e->mSrc.Assign(h);
-            if (tmp.mRC)
-                RefRelease(tmp.mRC);
-        }
-        break;
-    }
-    case 8:
-    case 11:
-    {
-        // int16 pair -> float2
-        CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
-        if (res)
-            res->ctor_6e0(e->mSrc.mNumElts);
-        else
-            res = 0;
-        float scale = 1.0f;
-        if (e->mFormat == 11)
-            scale = 3.051851e-05f;       // 1/32768
-        float* dst = (float*)res->mVec.begin;
-        for (int i = 0; i < e->mSrc.mNumElts; ++i)
-        {
-            uint32_t v = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-            dst[0] = (float)(int)(short)v * scale;
-            dst[1] = (float)(int)(short)(v >> 16) * scale;
-            dst += 2;
-        }
-        EltArray tmp;
-        EltArray* h = res->GetHandle(&tmp);
-        e->mSrc.Assign(h);
-        if (tmp.mRC)
-            RefRelease(tmp.mRC);
-        e->mFormat = 2;
-        return;
-    }
-    case 9:
-    case 12:
-    {
-        // two int16 pairs -> float4
-        CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
-        if (res)
-            res->ctor_640(e->mSrc.mNumElts);
-        else
-            res = 0;
-        float scale = 1.0f;
-        if (e->mFormat == 12)
-            scale = 3.051851e-05f;
-        float* dst = (float*)res->mVec.begin;
-        for (int i = 0; i < e->mSrc.mNumElts; ++i)
-        {
-            int off = e->mSrc.mEltStride * i;
-            uint32_t a = *(uint32_t*)((char*)e->mSrc.mData + off);
-            uint32_t b = *(uint32_t*)((char*)e->mSrc.mData + off + 4);
-            dst[0] = (float)(int)(short)a * scale;
-            dst[1] = (float)(int)(short)(a >> 16) * scale;
-            dst[2] = (float)(int)(short)b * scale;
-            dst[3] = (float)(int)(short)(b >> 16) * scale;
-            dst += 4;
-        }
-        EltArray tmp;
-        EltArray* h = res->Make16(&tmp);
-        e->mSrc.Assign(h);
-        if (tmp.mRC)
-            RefRelease(tmp.mRC);
-        e->mFormat = 4;
-        break;
-    }
-    }
-}
 
 }  // namespace s00733a50
 
+struct Mesh20;
+void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);   // 0x0071ec20
+struct Rec20;
+struct Rec20Vec { __declspec(noalias) void DoInsertValue(Rec20* position, const Rec20& value); };     // 0x00428900
 namespace s00734970 {
 
 struct EltArray
@@ -7481,9 +8027,9 @@ typedef EltArray* (__thiscall *Fn_pav)(void*, void*);
 
 // external callees (masked relocations / other slices)
 void  FUN_00734380(int, int, float);
-int   FUN_0071ddc0(int, int, int, int, int);
+static __forceinline int FUN_0071ddc0(int m, int a, int b, int c, int d) { return ::SP::FindEltArrayIndex((const ::SP::cMeshData*)m, (::SP::tMDSemantic)a, b, (::SP::tMDDataType)c, (::SP::tMDElementClass)d); }
 void* EAAlloc(int, const char*, int, int, const char*, int);
-void  EAFree(void*);
+static __forceinline void EAFree(void* p) { ::operator delete[](p); }
 int*  FUN_00733760(int);
 EltArray* FUN_00732ff0(void*);
 void  FUN_00424f70(void*);
@@ -7498,21 +8044,50 @@ struct Vec3Vec { int m[5];
     int Emplace(int param_2, int* param_3);
     Vec3Vec* AssignInts(Vec3Vec* param_2);
 };
-void  FUN_00733a50(void*);
+static __forceinline void FUN_00733a50(void* p) { s00733a50::FUN_00733a50(p); }  // 0x00733A50
 void  FUN_00733f20(void*);
 // callees of the two container routines
-int   FUN_0071dd80(int, int);
-void  FUN_00720070(void*);
+static __forceinline int FUN_0071dd80(int m, int c) { return ::SP::GetEltCount((const ::SP::cMeshData*)m, (::SP::tMDElementClass)c); }
+template <class T> static __forceinline void FUN_00720070(T* p) { ::Obj15_20070(p); }
 void  FUN_0071fd60(void*, int, int, void*, void*);
-void  FUN_00428900(void*, void*, void*);
-void  FUN_00715120(void*, void*);
-void  FUN_0071ec20(int, int*, int, int, int);
-void  FUN_007201d0(void*, void*);
-void  FUN_006b9510(uint8_t*, int, int, int);
-void  FUN_006ba2f0(uint8_t*, int, int, int);
-void  FUN_006b9dc0(uint8_t*, int, int, int);
-void  FUN_00733e90(int, int, void*);
+
+
+static __forceinline void FUN_0071ec20(int m, int* out, int a, int b, int c) { ::CollectVertexIndices((const ::Mesh20*)m, &(::VecInt&)*out, a, b, c); }
+template <class A, class B> static __forceinline void FUN_007201d0(A* src, B* dst) { ::Obj15_copyAssign(&(const ::Obj15&)*src, &(::Obj15&)*dst); }
+static __forceinline void FUN_00733e90(int a, int b, void* c) { ::FUN_00733e90(a, b, (int)c); }  // 0x00733E90
 void  FUN_0041cb40(void*, void*);
+
+}  // namespace s00734970
+
+inline SP::cMDPrimitive::cMDPrimitive()
+    : mPrimType(SP::kMDTriangleList), mSection(0), mStart(0), mEnd(0), mSubset(0)
+{
+}
+// Copies the view and moves the buffer reference: AddRef the new owner, store it, release the old one.
+static __forceinline void AssignEltArray(SP::cEltArrayRef& dst, const SP::cEltArrayRef& src)
+{
+    dst.mNumElts = src.mNumElts;
+    dst.mData = src.mData;
+    dst.mEltSize = src.mEltSize;
+    dst.mEltStride = src.mEltStride;
+    dst.mDataRC = src.mDataRC;
+}
+// eastl::vector<cMDPrimitive, sp_vector_allocator> with its inline destructor and append.
+struct PrimitiveVector : eastl::VectorBase<SP::cMDPrimitive, eastl::sp_vector_allocator> {
+    PrimitiveVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~PrimitiveVector() {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    void push_back(const SP::cMDPrimitive& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SP::cMDPrimitive(value);
+        else
+            ((::Rec20Vec&)*this).DoInsertValue(&(::Rec20&)*mpEnd, (const ::Rec20&)value);
+    }
+};
+
+namespace s00734970 {
 
 // 0x24-byte element vector used by the insert helper below.
 struct Mat33 { int32_t m[9]; };
@@ -7522,219 +8097,177 @@ struct Mat33Vec { int32_t m[3];
 // @ 0x00734970
 void FUN_00734970(int param_1)
 {
-    int local_58 = FUN_0071dd80(param_1, 8);
-    if (local_58 == 0)
-    {
-        int iVar2 = (*(int*)(param_1 + 0x34) - *(int*)(param_1 + 0x30)) / 0x14;
-        local_58 = 0;
-        if (iVar2 > 0)
-        {
-            int* p = (int*)(*(int*)(param_1 + 0x30) + 0x10);
-            do {
-                if (local_58 < *p) local_58 = *p;
-                p += 5;
-                iVar2--;
-            } while (iVar2 != 0);
+    SP::cMeshData* mesh = (SP::cMeshData*)param_1;
+    int numSubsets = SP::GetEltCount(mesh, (SP::tMDElementClass)8);
+    if (numSubsets == 0) {
+        int maxSubset = 0;
+        for (int i = 0, n = mesh->mPrimitives.size(); i < n; ++i) {
+            if (mesh->mPrimitives[i].mSubset > maxSubset)
+                maxSubset = mesh->mPrimitives[i].mSubset;
         }
-        local_58++;
+        numSubsets = maxSubset + 1;
     }
 
-    Vec5 vec;
-    vec.mBegin = 0; vec.mEnd = 0; vec.mCap = 0;
-    Elt5* vEnd = vec.mEnd;
-    int local_48 = (*(int*)(param_1 + 0x20) - *(int*)(param_1 + 0x1c)) / 0x8c;
-    int local_60 = 0;
-    if (local_48 > 0)
-    {
-        int local_50 = 0;
-        do {
-            EltArray* rec = (EltArray*)(*(int*)(param_1 + 0x1c) + local_50);
-            EltArray h;
-            h.mNumElts   = rec->mNumElts;
-            h.mData      = rec->mData;
-            h.mEltSize   = rec->mEltSize;
-            h.mEltStride = rec->mEltStride;
-            h.mRC        = rec->mRC;
-            if (h.mRC != 0) ((Fn_vv)VT(h.mRC)[0])(h.mRC);
-            FUN_00720070(&h);
-
-            int iStack_64 = 0;
-            int iStack_30 = local_60;
-            int iStack_68 = 0;
-            do {
-                bool bVar1 = (iStack_68 == 1 || iStack_68 == 2 || iStack_68 == 4 || iStack_68 == 7);
-                int iStack_5c = 0;
-                if (local_58 > 0)
-                {
-                    do {
-                        int iVar2 = (*(int*)(param_1 + 0x34) - *(int*)(param_1 + 0x30)) / 0x14;
-                        int iVar9 = iStack_64;
-                        int iVar6 = iStack_5c;
-                        if (iVar2 > 0)
-                        {
-                            int iVar5 = 0;
-                            int iStack_4c = iVar2;
-                            do {
-                                int* piVar3 = (int*)(*(int*)(param_1 + 0x30) + iVar5);
-                                if (piVar3[1] == local_60 && *piVar3 == iStack_68 &&
-                                    piVar3[4] == iStack_5c)
-                                {
-                                    FUN_0071fd60(rec, piVar3[2], piVar3[3], &h, &iStack_64);
-                                    if (!bVar1 && iVar9 < iStack_64)
-                                    {
-                                        int val[5];
-                                        val[0] = iStack_68; val[1] = iStack_30;
-                                        val[2] = iVar9;     val[3] = iStack_64;
-                                        val[4] = iVar6;
-                                        if (vEnd < vec.mCap)
-                                        {
-                                            Elt5* slot = vEnd;
-                                            vec.mEnd = vEnd + 1;
-                                            vEnd = vec.mEnd;
-                                            if (slot != 0) memcpy(slot, val, 0x14);
-                                        }
-                                        else
-                                        {
-                                            ((Fn_vvpp)FUN_00428900)(&vec, vEnd, val);
-                                            iVar6 = val[4]; iVar9 = val[2];
-                                            vEnd = vec.mEnd;
-                                        }
-                                    }
-                                }
-                                iVar5 += 0x14;
-                                iStack_4c--;
-                            } while (iStack_4c != 0);
+    PrimitiveVector primitives;
+    for (int section = 0, numSections = mesh->mSections.size(); section < numSections; ++section) {
+        SP::cEltArrayRef& indices = mesh->mSections[section].mVertIndices;
+        SP::cEltArrayRef newIndices(indices);
+        port_00720070::CreateData((port_00720070::Stream*)&newIndices);
+        int count = 0;
+        int z = 0;
+        if (z) FUN_00424f70(&count);
+        SP::cMDPrimitive prim;
+        prim.mSection = section;
+        for (int type = 0; type < SP::kMaxMDPrimTypes; ++type) {
+            bool canMerge = type == SP::kMDPointList || type == SP::kMDLineList || type == SP::kMDTriangleList || type == SP::kMDQuadList;
+            for (int subset = 0; subset < numSubsets; ++subset) {
+                prim.mSubset = subset;
+                prim.mStart = count;
+                for (int i = 0, n = mesh->mPrimitives.size(); i < n; ++i) {
+                    const SP::cMDPrimitive& p = mesh->mPrimitives[i];
+                    if (p.mSection == section && p.mPrimType == type && p.mSubset == subset) {
+                        CopyEltRange(&indices, p.mStart, p.mEnd, &newIndices, &count);
+                        if (!canMerge && prim.mStart < count) {
+                            prim.mPrimType = (SP::tMDPrimType)type;
+                            prim.mEnd = count;
+                            primitives.push_back(prim);
                         }
-                        if (bVar1 && iVar9 < iStack_64)
-                        {
-                            int val[5];
-                            val[0] = iStack_68; val[1] = iStack_30;
-                            val[2] = iVar9;     val[3] = iStack_64;
-                            val[4] = iVar6;
-                            if (vEnd < vec.mCap)
-                            {
-                                Elt5* slot = vEnd;
-                                vec.mEnd = vEnd + 1;
-                                vEnd = vec.mEnd;
-                                if (slot != 0) memcpy(slot, val, 0x14);
-                            }
-                            else
-                            {
-                                ((Fn_vvpp)FUN_00428900)(&vec, vEnd, val);
-                                vEnd = vec.mEnd;
-                            }
-                        }
-                        iStack_5c++;
-                    } while (iStack_5c < local_58);
+                    }
                 }
-                iStack_68++;
-            } while (iStack_68 < 10);
-
-            WRITE_HANDLE(rec, h);
-            if (h.mRC != 0) ((Fn_vv)VT(h.mRC)[1])(h.mRC);
-
-            local_50 += 0x8c;
-            local_60++;
-        } while (local_60 < local_48);
+                if (canMerge && prim.mStart < count) {
+                    prim.mPrimType = (SP::tMDPrimType)type;
+                    prim.mEnd = count;
+                    primitives.push_back(prim);
+                }
+            }
+        }
+        AssignEltArray(indices, newIndices);
     }
-
-    Elt5* oldBegin = vec.mBegin;
-    ((Fn_vvp)FUN_00715120)((void*)(param_1 + 0x30), &vec);
-    if (oldBegin != 0 && *(int*)((uint8_t*)oldBegin - 4) != 0) EAFree((void*)oldBegin);
+    ((::Vec20&)mesh->mPrimitives).assign((const ::Vec20&)primitives);
 }
 
-// @ 0x00734d00
-void FUN_00734d00(uint8_t* param_1, int param_2)
+}  // namespace s00734970
+
+struct cSPTransform_s00b6_4470;
+struct MeshGroup;                                                                   // here: an ElementOwner
+void FUN_006b9510(unsigned char* transform, int count, int points, int stride);     // 0x006b9510
+void FUN_006ba2f0(void* transform, int count, char* normals, int stride);           // 0x006ba2f0, SPEngine/_at_006b0000.cpp
+void FUN_006b9dc0(unsigned char* transform, int count, int tangents, int stride);   // 0x006b9dc0
+namespace s00734d00 {
+struct CountedData { virtual void AddRef(); virtual void Release(); };
+struct DataRef {
+    CountedData* mpData;
+    DataRef() : mpData(0) {}
+    ~DataRef() { if (mpData) mpData->Release(); }
+    DataRef& operator=(const DataRef& ref) { return *this = ref.mpData; }
+    DataRef& operator=(CountedData* pData)
+    {
+        if (pData != mpData) {
+            CountedData* const pOld = mpData;
+            if (pData)
+                pData->AddRef();
+            mpData = pData;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct PointArray {                                       // a cEltArrayRef of 12-byte elements
+    int mNumElts;                                         // +0x00
+    int mpData;                                           // +0x04
+    unsigned short mSize, mStride;                        // +0x08
+    DataRef mRef;                                         // +0x0c
+    PointArray() : mNumElts(0), mpData(0), mSize(12), mStride(12) {}
+};
+struct Element { char mPad00[0x10]; PointArray mArray; };
+struct ElementOwner { char mPad00[8]; Element* mpElements; };   // +0x08
+struct TransformView {                                        // EA::Swarm::cTransform
+    unsigned short mFlags;                                // +0x00
+    char mPad02[0x10 - 2];
+    float mScale;                                         // +0x10
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+struct IndexVector {                                      // eastl::vector<int>
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    int mAllocator[2];
+    IndexVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IndexVector() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    int& operator[](int i) { return mpBegin[i]; }
+    void clear() { erase(mpBegin, mpEnd); }
+    int* erase(int* first, int* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+};
+static __forceinline void Collect(ElementOwner* mesh, IndexVector& indices, int semantic, int type)
 {
-    if (!(*(float*)(param_1 + 0x10) != 1.0f || (*param_1 & 6) != 0))
-        return;
-
-    VecI vec;
-    vec.mBegin = 0; vec.mEnd = 0; vec.mCap = 0;
-    FUN_0071ec20(param_2, (int*)&vec, 1, 3, 0xe);
-    FUN_0071ec20(param_2, (int*)&vec, 1, 4, 0xe);
-
-    int iVar6 = (int)(vec.mEnd - vec.mBegin);
-    int local_3c = 0;
-    if (iVar6 > 0)
-    {
-        do {
-            EltArray local;
-            local.mNumElts = 0; local.mData = 0;
-            local.mEltSize = 0xc; local.mEltStride = 0xc; local.mRC = 0;
-            EltArray* elt = (EltArray*)(vec.mBegin[local_3c] * 0x20 + 0x10 + *(int*)(param_2 + 8));
-            FUN_007201d0(elt, &local);
-            FUN_006b9510(param_1, local.mNumElts, (int)local.mData, local.mEltStride);
-            WRITE_HANDLE(elt, local);
-            if (local.mRC != 0) ((Fn_vv)VT(local.mRC)[1])(local.mRC);
-            local_3c++;
-        } while (local_3c < iVar6);
-    }
-
-    if (((*param_1 >> 1) & 1) != 0)
-    {
-        RESET_RANGE(vec);
-        FUN_0071ec20(param_2, (int*)&vec, 2, 7, 0xe);
-        FUN_0071ec20(param_2, (int*)&vec, 3, 7, 0xe);
-        if (vec.mBegin != vec.mEnd)
-        {
-            FUN_00733e90(param_2, (int)(vec.mEnd - vec.mBegin), vec.mBegin);
-            RESET_RANGE(vec);
-        }
-        FUN_0071ec20(param_2, (int*)&vec, 2, 3, 0xe);
-        FUN_0071ec20(param_2, (int*)&vec, 3, 3, 0xe);
-        iVar6 = (int)(vec.mEnd - vec.mBegin);
-        local_3c = 0;
-        if (iVar6 > 0)
-        {
-            do {
-                EltArray local;
-                local.mNumElts = 0; local.mData = 0;
-                local.mEltSize = 0xc; local.mEltStride = 0xc; local.mRC = 0;
-                EltArray* elt = (EltArray*)(vec.mBegin[local_3c] * 0x20 + 0x10 + *(int*)(param_2 + 8));
-                FUN_007201d0(elt, &local);
-                FUN_006ba2f0(param_1, local.mNumElts, (int)local.mData, local.mEltStride);
-                WRITE_HANDLE(elt, local);
-                if (local.mRC != 0) ((Fn_vv)VT(local.mRC)[1])(local.mRC);
-                local_3c++;
-            } while (local_3c < iVar6);
-        }
-    }
-
-    if ((((*param_1 >> 1) & 1) != 0) || *(float*)(param_1 + 0x10) != 1.0f)
-    {
-        RESET_RANGE(vec);
-        FUN_0071ec20(param_2, (int*)&vec, 0xd, 7, 0xe);
-        if (vec.mBegin != vec.mEnd)
-        {
-            int n = (int)(vec.mEnd - vec.mBegin);
-            for (int i = 0; i < n; i++)
-                FUN_00733a50((void*)(vec.mBegin[i] * 0x20 + *(int*)(param_2 + 8)));
-            RESET_RANGE(vec);
-        }
-        FUN_0071ec20(param_2, (int*)&vec, 0xc, 3, 0xe);
-        FUN_0071ec20(param_2, (int*)&vec, 0xd, 3, 0xe);
-        iVar6 = (int)(vec.mEnd - vec.mBegin);
-        local_3c = 0;
-        if (iVar6 > 0)
-        {
-            do {
-                EltArray local;
-                local.mNumElts = 0; local.mData = 0;
-                local.mEltSize = 0xc; local.mEltStride = 0xc; local.mRC = 0;
-                EltArray* elt = (EltArray*)(vec.mBegin[local_3c] * 0x20 + 0x10 + *(int*)(param_2 + 8));
-                FUN_007201d0(elt, &local);
-                FUN_006b9dc0(param_1, local.mNumElts, (int)local.mData, local.mEltStride);
-                WRITE_HANDLE(elt, local);
-                if (local.mRC != 0) ((Fn_vv)VT(local.mRC)[1])(local.mRC);
-                local_3c++;
-            } while (local_3c < iVar6);
-        }
-    }
-
-    if (vec.mBegin != 0 && *(int*)((uint8_t*)vec.mBegin - 4) != 0)
-        EAFree((void*)vec.mBegin);
+    CollectVertexIndices((const Mesh20*)mesh, (VecInt*)&indices, semantic, type, 14);
 }
+static __forceinline void TransformPacked(ElementOwner* elements, int count, const int* indices)
+{
+    for (int i = 0; i < count; ++i)
+        s00733a50::FUN_00733a50(&elements->mpElements[indices[i]]);
+}
+}
+
+// Transforms every point array of a mesh, and with a rotation or a scale its direction arrays too.
+// @ 0x00734d00
+void FUN_00734d00(const cSPTransform_s00b6_4470* pTransform, MeshGroup* group)
+{
+    using namespace s00734d00;
+    const TransformView* transform = (const TransformView*)pTransform;
+    if (transform->mScale != 1.0f || (transform->mFlags & 6)) {
+        IndexVector indices;
+        CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 1, 3, 14);
+        CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 1, 4, 14);
+        for (int i = 0, n = indices.size(); i < n; ++i) {
+            PointArray points;
+            Obj15_copyAssign((const Obj15*)&((ElementOwner*)group)->mpElements[indices[i]].mArray, (Obj15*)&points);
+            FUN_006b9510((unsigned char*)transform, points.mNumElts, points.mpData, points.mStride);
+            ((ElementOwner*)group)->mpElements[indices[i]].mArray = points;
+        }
+        if (transform->Has(1)) {
+            indices.clear();
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 2, 7, 14);
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 3, 7, 14);
+            if (!indices.empty()) {
+                ::FUN_00733e90((int)group, indices.size(), (int)indices.mpBegin);
+                indices.clear();
+            }
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 2, 3, 14);
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 3, 3, 14);
+            for (int i = 0, n = indices.size(); i < n; ++i) {
+                PointArray points;
+                Obj15_copyAssign((const Obj15*)&((ElementOwner*)group)->mpElements[indices[i]].mArray, (Obj15*)&points);
+                FUN_006ba2f0((void*)transform, points.mNumElts, (char*)points.mpData, points.mStride);
+                ((ElementOwner*)group)->mpElements[indices[i]].mArray = points;
+            }
+        }
+        if (transform->Has(1) || transform->mScale != 1.0f) {
+            indices.clear();
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 13, 7, 14);
+            if (!indices.empty()) {
+                TransformPacked((ElementOwner*)group, indices.size(), indices.mpBegin);
+                indices.clear();
+            }
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 12, 3, 14);
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 13, 3, 14);
+            for (int i = 0, n = indices.size(); i < n; ++i) {
+                PointArray points;
+                Obj15_copyAssign((const Obj15*)&((ElementOwner*)group)->mpElements[indices[i]].mArray, (Obj15*)&points);
+                FUN_006b9dc0((unsigned char*)transform, points.mNumElts, points.mpData, points.mStride);
+                ((ElementOwner*)group)->mpElements[indices[i]].mArray = points;
+            }
+        }
+    }
+}
+
+namespace s00734970 {
 
 struct RefVector {
     typedef void* Value;
@@ -7744,7 +8277,7 @@ struct RefVector {
 
     Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x007b0920
     void DestroyRange(Value* first, Value* last); // 0x00b007f0
-    static void Free(void* data); // 0x00f47380
+    static __forceinline void Free(void* data) { ::operator delete[](data); }
     static Value* Copy(Value* first, Value* last, Value* dest); // 0x006782c0
     static VectorAssignment::Iterator<Value> UninitializedCopy(
         Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x007b0040
@@ -7755,6 +8288,33 @@ struct RefVector {
 #undef VT
 #undef WRITE_HANDLE
 #undef RESET_RANGE
+
+struct SpUIntVector { __declspec(noalias) void DoInsertValue(unsigned int* position, const unsigned int& value); };   // UTFSpore_Win32/instantiate.cpp
+extern "C" unsigned int FUN_00921240() throw(...);                              // 0x00921240, UTFSpore_Win32/SmallFunctions.cpp
+void __cdecl FUN_007345f0(int* first, int* last, int allocator, int indices);   // 0x007345f0 merge sort of vertex numbers by one index array
+
+typedef eastl::fixed_vector<SP::cIndexArrayRef, 3, 1> IndexArrays;
+static __forceinline int CountOf(const IndexArrays& arrays) { return arrays.mpEnd - arrays.mpBegin; }
+static __forceinline unsigned int IndexOf(const SP::cIndexArrayRef& indices, int i)
+{
+    return *(const unsigned int*)(indices.mData + indices.mEltStride * i) & port_00735960::gnElementMask[indices.mEltSize];
+}
+
+// @ 0x007321a0
+// Whether two vertices of a section have the same index in every element array.
+extern "C" __declspec(noinline) bool __cdecl FUN_007321a0(const SP::cMDSection* section, int a, int b)
+{
+    for (int i = 0, n = CountOf(section->mEltIndices); i < n; ++i) {
+        const SP::cIndexArrayRef& indices = section->mEltIndices.mpBegin[i];
+        if (indices.mData == 0)
+            return false;
+        if (IndexOf(indices, a) != IndexOf(indices, b))
+            return false;
+    }
+    return true;
+}
+
+struct SpanAlloc { SpanAlloc* Init(int n, int* other); };   // 0x0072a1a0
 
 namespace s00735350 {
 #include <string.h>
@@ -7798,9 +8358,12 @@ void  FUN_007348a0(int*);
 void* FUN_00723680(int);
 void  FUN_0072a1a0(uint32_t, int*);
 void* EAAlloc(int, const char*, int, int, const char*, int);
-void* EAAllocate(unsigned size, const char* area, int a, int b, void* alloc, int d); // 0x00F473A0
-void  EAFree(void*); // 0x00F47380
-void* __cdecl FUN_011e0744(void* dst, void* src, unsigned n); // 0x011E0744 import thunk -> memcpy
+static __forceinline void* EAAllocate(unsigned size, const char* area, int a, int b, void* file, int line) {
+    return ::operator new[](size, area, a, (unsigned)b, (const char*)file, line);
+}
+static __forceinline void EAFree(void* p) { ::operator delete[](p); }
+extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);
+static __forceinline void* FUN_011e0744(void* dst, void* src, unsigned n) { return memmove(dst, src, n); }  // 0x011E0744
 unsigned char g_eastlAllocator;                              // 0x13ebb38
 
 // 0x8c-byte record in the container at param_1+0x1c.
@@ -7853,7 +8416,7 @@ struct GroupVec
     int* mEnd;     // +0x04
     int* mCap;     // +0x08
 
-    void DoInsertValue(int* pos, const int* value); // 0x4558a0 (thiscall, ret 8)
+    __forceinline void DoInsertValue(int* pos, const int* value) { ((::SpUIntVector*)this)->DoInsertValue((unsigned int*)pos, *(const unsigned int*)value); } // 0x4558a0
     void push_back(int value)
     {
         if (mEnd < mCap)
@@ -7866,10 +8429,7 @@ struct GroupVec
     }
 };
 
-int  __cdecl FUN_00921240(int* child);                        // 0x921240 sort key for a child descriptor
-void __cdecl FUN_007345f0(int* first, int* last, int key);   // 0x7345f0 stable sort of [first,last) by key
-bool __cdecl FUN_007321a0(const void* rec, int a, int b);    // 0x7321a0 same-group test over all children
-void __cdecl FUN_00921df0(const int* pTime);                 // 0x921df0 EA::Thread::ThreadSleep
+static __forceinline void FUN_00921df0(const int* pTime) { EA::Thread::ThreadSleep(*pTime); }
 
 struct Vec
 {
@@ -7882,15 +8442,15 @@ struct Vec
 
     void   copyCtor(Vec* src);          // 0x72ac10 (thiscall; builds *this from *src)
     void   assign(Vec* src);            // 0x7348a0 (thiscall; *this = *src)
-    void   FUN_007353c0(Vec* other);    // 0x7353c0 (thiscall; swap-or-assign)
+    __forceinline void FUN_007353c0(Vec* other) { ((::Vec*)this)->FUN_007353c0((::Vec*)other); }  // 0x7353c0 (thiscall; swap-or-assign)
     int*   insertL(int* a, int* b);     // 0x735350
-    int*   FUN_00734660(int* a, int* b); // 0x734660 (thiscall helper, ecx = this)
+    __forceinline int* FUN_00734660(int* a, int* b) { return (int*)((::Vec3Vec*)this)->Emplace((int)a, b); }  // 0x734660
     void   FUN_00b85500(int* dst, int* src); // 0xb85500 Vertex3DVec::CopyUninit (thiscall)
-    void   FUN_007346d0(int* dst, int count, int value); // 0x7346d0 fill/construct (thiscall)
+    __forceinline void FUN_007346d0(int* dst, int count, int value) { ((::Mat33Vec*)this)->FUN_007346d0((int)dst, count, value); }  // 0x7346d0 fill/construct (thiscall)
     int*   findLower(int* key);         // 0x735ec0
     void   resize24(uint32_t n, int v); // 0x735f30
     void   fill(uint32_t n, int* v);   // 0x736090
-    void   DoAllocate(uint32_t n, int* flags); // 0x72a1a0 (thiscall; build n-element buffer)
+    __forceinline void DoAllocate(uint32_t n, int* flags) { ((::SpanAlloc*)this)->Init(n, flags); }  // 0x72a1a0 (thiscall; build n-element buffer)
 };
 
 // eastl::less on a pair of ints: the first member decides, then the second.
@@ -7912,156 +8472,158 @@ int* Vec::insertL(int* position, int* key)
     return where;
 }
 
-void FUN_00735960(int* param_1, EltSrc* param_2);
+
+struct GroupAllocator { int m[2]; __forceinline void* allocate(unsigned int n) { return ::operator new[](n, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); } };
+// eastl::vector<int>: the base allocates and frees.
+struct VertexListBase
+{
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    GroupAllocator mAllocator;
+    VertexListBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    int* DoAllocate(const unsigned int& n) { return n ? (int*)mAllocator.allocate(n * sizeof(int)) : 0; }
+    explicit VertexListBase(unsigned int n) { int*& begin = mpBegin; begin = DoAllocate(n); mpEnd = mpBegin; mpCapacity = mpBegin + n; }
+    ~VertexListBase() { if (mpBegin && mpBegin[-1] != 0) ::operator delete[](mpBegin); }
+};
+struct VertexList : VertexListBase
+{
+    VertexList() {}
+    explicit VertexList(unsigned int n) : VertexListBase(n) { Fill(n, 0); }
+    VertexList(unsigned int n, const int& value) : VertexListBase(n) { Fill(n, value); }
+
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void Fill(unsigned int n, const int& value)
+    {
+        int* p = mpBegin;
+        for (unsigned int i = n; i > 0; --i, ++p)
+            *p = value;
+        mpEnd = mpBegin + n;
+    }
+    __forceinline void DoInsertValue(int* position, const int& value) { ((SpUIntVector*)this)->DoInsertValue((unsigned int*)position, (unsigned int&)value); }
+    void push_back(const int& value)
+    {
+        if (mpEnd < mpCapacity) {
+            int* p = mpEnd++;
+            if (p)
+                *p = value;
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+static __forceinline void Yield() { int time = 0; EA::Thread::ThreadSleep(time); }
 
 // @ 0x00735a90
+// Merges the vertices of each section whose indices are the same in every element array.
 void FUN_00735a90(void* param_1)
 {
-    uint8_t* recBegin = *(uint8_t**)((char*)param_1 + 0x1c);
-    uint8_t* recEnd   = *(uint8_t**)((char*)param_1 + 0x20);
-    int nrec = (int)((recEnd - recBegin) / 0x8c);
-    if (nrec <= 0)
-        return;
+    SP::cMeshData* mesh = (SP::cMeshData*)param_1;
+    for (int s = 0, count = mesh->mSections.mpEnd - mesh->mSections.mpBegin; s < count; ++s) {
+        SP::cMDSection& section = mesh->mSections.mpBegin[s];
+        if (section.mEltIndices.mpBegin != section.mEltIndices.mpEnd) {
+            VertexList order(section.mNumVertices);
+            for (int i = 0, n = order.size(); i < n; ++i)
+                order.mpBegin[i] = i;
 
-    int remaining = nrec;
-    uint32_t off = 0;
-    do
-    {
-        Rec* r = (Rec*)(*(uint8_t**)((char*)param_1 + 0x1c) + off);
-        if (r->mChildBegin != r->mChildEnd)
-        {
-            int count = r->mCount;
-            int* order = 0;
-            if (count != 0)
-                order = (int*)EAAllocate((unsigned)(count * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
-            int* orderEnd = order + count;
-            for (int k = 0; k < count; ++k)
-                order[k] = k;
-
-            int nchild = (int)((uint8_t*)r->mChildEnd - (uint8_t*)r->mChildBegin) / 0x10;
-            for (int i = 0; i < nchild; ++i)
-            {
-                EltSrc* c = r->mChildBegin + i;
-                if (c->mNumElts != 0)
-                    FUN_007345f0(order, orderEnd, FUN_00921240((int*)c));
+            for (int i = 0, n = section.mEltIndices.mpEnd - section.mEltIndices.mpBegin; i < n; ++i) {
+                if (section.mEltIndices.mpBegin[i].mNumElts != 0)
+                    FUN_007345f0(order.mpBegin, order.mpEnd, FUN_00921240(), (int)&section.mEltIndices.mpBegin[i]);
             }
+            Yield();
 
-            int zero = 0;
-            FUN_00921df0(&zero);
-
-            GroupVec groups;
-            groups.mBegin = 0;
-            groups.mEnd = 0;
-            groups.mCap = 0;
-
-            int* gids = 0;
-            if (count != 0)
-            {
-                gids = (int*)EAAllocate((unsigned)(count * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
-                for (int k = 0; k < count; ++k)
-                    gids[k] = -1;
-            }
-
-            int cur = order[0];
-            groups.push_back(cur);
-            gids[cur] = 0;
-
-            int rem = count - 1;
-            if (rem > 0)
-            {
-                int* it = order;
-                do
-                {
-                    ++it;
-                    int idx = *it;
-                    if (!FUN_007321a0(r, cur, idx))
-                    {
-                        groups.push_back(*it);
-                        cur = *it;
-                    }
-                    --rem;
-                    gids[idx] = (int)(groups.mEnd - groups.mBegin) - 1;
-                } while (rem != 0);
-            }
-
-            if (r->mEltSize == 2)
-            {
-                for (int i = 0; i < r->mNumElts; ++i)
-                {
-                    uint16_t* p = (uint16_t*)((char*)r->mSrcBase + r->mStride * i);
-                    *p = (uint16_t)gids[*p];
+            VertexList groups;
+            VertexList remap(order.size(), -1);
+            int current = order.mpBegin[0];
+            groups.push_back(current);
+            remap.mpBegin[current] = 0;
+            for (int i = 1; i < order.size(); ++i) {
+                if (!::FUN_007321a0(&section, current, order.mpBegin[i])) {
+                    groups.push_back(order.mpBegin[i]);
+                    current = order.mpBegin[i];
                 }
+                remap.mpBegin[order.mpBegin[i]] = groups.size() - 1;
             }
-            else if (r->mEltSize == 4)
-            {
-                for (int i = 0; i < r->mNumElts; ++i)
-                {
-                    uint32_t* p = (uint32_t*)((char*)r->mSrcBase + r->mStride * i);
-                    *p = (uint32_t)gids[*p];
+
+            if (section.mVertIndices.mEltSize == 2) {
+                for (int i = 0, n = section.mVertIndices.mNumElts; i < n; ++i) {
+                    int group = remap.mpBegin[SP::EltAt<unsigned short>(section.mVertIndices, i)];
+                    SP::EltAt<unsigned short>(section.mVertIndices, i) = (unsigned short)group;
                 }
+            } else if (section.mVertIndices.mEltSize == 4) {
+                for (int i = 0, n = section.mVertIndices.mNumElts; i < n; ++i)
+                    SP::EltAt<int>(section.mVertIndices, i) = remap.mpBegin[SP::EltAt<int>(section.mVertIndices, i)];
             }
+            Yield();
 
-            FUN_00921df0(&zero);
-
-            int nchild2 = (int)((uint8_t*)r->mChildEnd - (uint8_t*)r->mChildBegin) / 0x10;
-            for (int i = 0; i < nchild2; ++i)
-                FUN_00735960((int*)&groups, r->mChildBegin + i);
-
-            r->mCount = (int)(groups.mEnd - groups.mBegin) >> 2;
-
-            FUN_00921df0(&zero);
-
-            if (gids != 0 && gids[-1] != 0)
-                EAFree(gids);
-            if (groups.mBegin != 0 && groups.mBegin[-1] != 0)
-                EAFree(groups.mBegin);
-            if (order != 0 && order[-1] != 0)
-                EAFree(order);
+            for (int i = 0, n = section.mEltIndices.mpEnd - section.mEltIndices.mpBegin; i < n; ++i)
+                port_00735960::CompactStream((const port_00735960::IntVector&)groups, (port_00735960::Stream*)&section.mEltIndices.mpBegin[i]);
+            section.mNumVertices = groups.size();
+            Yield();
         }
-        off += 0x8c;
-    } while (--remaining != 0);
+    }
 }
 
-// @ 0x00736090
-void Vec::fill(uint32_t param_2, int* param_3)
+static __forceinline int* FillCount(int* first, uint32_t n, const int& value)
 {
-    uint32_t capacity = (uint32_t)(int*)((char*)mCap - (char*)mBegin) >> 2;
-    if (param_2 > capacity)
+    const int temp = value;
+    while (n-- > 0)
+        *first++ = temp;
+    return first;
+}
+static __forceinline void FillUntil(int* first, int* last, const int& value)
+{
+    const int temp = value;
+    for (; first != last; ++first)
+        *first = temp;
+}
+// temporary of the reallocating path: its base allocates and frees, as eastl::VectorBase with a fixed allocator
+struct VecFillStorage {
+    int* mBegin;
+    int* mEnd;
+    int* mCap;
+    unsigned mAllocator;
+    int* mInlineBegin;
+    int mPad;
+    __forceinline VecFillStorage(uint32_t n, int* allocator) { ((::SpanAlloc*)this)->Init(n, allocator); }
+    ~VecFillStorage() { if (mBegin && mBegin != mInlineBegin) operator delete[](mBegin); }
+};
+struct VecFillTemp : VecFillStorage {
+    __forceinline VecFillTemp(uint32_t n, const int& value, int* allocator) : VecFillStorage(n, allocator)
     {
-        Vec tmp;
-        tmp.DoAllocate(param_2, (int*)&mEmptyRef);
-        int v = *param_3;
-        for (uint32_t i = 0; i < param_2; ++i)
-            tmp.mBegin[i] = v;
-        tmp.mEnd = (int*)((char*)tmp.mBegin + param_2 * 4);
-        this->FUN_007353c0(&tmp);
-        if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)
-            EAFree(tmp.mBegin);
-        return;
+        const int v = value;
+        int* const p = mBegin;
+        FillCount(p, n, v);
+        mEnd = p + n;
     }
-
-    uint32_t size = (uint32_t)(int*)((char*)mEnd - (char*)mBegin) >> 2;
-    if (param_2 > size)
-    {
-        int v = *param_3;
-        for (uint32_t i = 0; i < size; ++i)
-            mBegin[i] = v;
-        for (uint32_t i = size; i < param_2; ++i)
-            mBegin[i] = v;
-        mEnd = (int*)((char*)mBegin + param_2 * 4);
-        return;
+};
+// @ 0x00736090
+__declspec(noinline) void Vec::fill(uint32_t n, int* pValue)
+{
+    const int& value = *pValue;
+    if (n > (uint32_t)(mCap - mBegin)) {
+        VecFillTemp tmp(n, value, (int*)&mEmptyRef);
+        FUN_007353c0((Vec*)&tmp);
+    } else if (n > (uint32_t)(mEnd - mBegin)) {
+        FillUntil(mBegin, mEnd, value);
+        FillCount(mEnd, n - (uint32_t)(mEnd - mBegin), value);
+        mEnd += n - (uint32_t)(mEnd - mBegin);
+    } else {
+        FillCount(mBegin, n, value);
+        int* const first = mBegin + n;
+        int* const last = mEnd;
+        memmove(first, last, (char*)mEnd - (char*)last);
+        mEnd -= last - first;
     }
-
-    int v = *param_3;
-    for (uint32_t i = 0; i < param_2; ++i)
-        mBegin[i] = v;
-    int* newEnd = (int*)((char*)mBegin + param_2 * 4);
-    FUN_011e0744(newEnd, mEnd, 0);
-    int tail = (int)((char*)mEnd - (char*)newEnd) >> 2;
-    mEnd = mEnd - tail;
 }
 
 }  // namespace s00735350
+
+struct IntVec { void DoPushBackAux(uint32_t* pos, const uint32_t& value); };   // SPGonzago/_at_00420000.cpp
+struct FixedVec4 { __declspec(noalias) void DoInsertValue(unsigned int* pos, const unsigned int& value); };   // SPEngine/SPGraphicsAnimationBaker.cpp
+
+// global views of the s00735350 definitions
+__forceinline int* Vec::insertL(int* a, int* b) { return ((s00735350::Vec*)this)->insertL(a, b); }  // 0x00735350
+__forceinline void InlineBuf::Assign(unsigned count, const int& value) { ((s00735350::Vec*)this)->fill(count, (int*)&value); }  // 0x00736090
 
 namespace s007361e0 {
 typedef unsigned int size_t_;
@@ -8071,7 +8633,7 @@ typedef unsigned int size_t_;
 // ---------------------------------------------------------------------------
 void* EAAlloc(size_t_ n, const char* name, int flags, unsigned debugFlags,
               const char* file, int line);              // 0x00f473a0
-void  EAFree(void* p);                                  // 0x00f47380
+static __forceinline void EAFree(void* p) { ::operator delete[](p); }
 inline void* operator new(size_t_, void* p) { return p; }
 // ---------------------------------------------------------------------------
 // Ref-counted buffer (EA::RefCountTemplate<EA::Thread::AtomicInt<int>>)
@@ -8088,7 +8650,7 @@ struct cEltArrayRef_s007361e0 {
     unsigned short mEltSize;    // +0x08
     unsigned short mEltStride;  // +0x0a
     IRefObj*       mDataRC;     // +0x0c
-    void Assign(const cEltArrayRef_s007361e0* src);       // 0x00424f70 Handle::Assign
+    __forceinline void Assign(const cEltArrayRef_s007361e0* src) { ((::Handle&)*this).Assign(&(const ::Handle&)*src); }   // 0x00424f70 Handle::Assign
 };
 
 // The refcount copy is inlined at nearly every site in the retail code (only the
@@ -8156,11 +8718,11 @@ struct KeyVec {                 // sorted vector of 0xc-byte keys (0x18)
     int   mPad0;                // +0x0c
     int   mPad1;                // +0x10
     char  mFlag;                // +0x14
-    Key3* findLower(const Key3* key);   // 0x00735ec0
+    __forceinline Key3* findLower(const Key3* key) { return (Key3*)((::Vec*)this)->findLower((int*)key); }   // 0x00735ec0
 };
 
-void Obj15_Init(cEltArrayRef_s007361e0* p);                               // 0x00720070
-void Obj15_ctor(int count, unsigned short eltSize, cEltArrayRef_s007361e0* out); // 0x00720190
+static __forceinline void Obj15_Init(cEltArrayRef_s007361e0* p) { ::Obj15_20070(p); }   // 0x00720070
+static __forceinline void Obj15_ctor(int count, unsigned short eltSize, cEltArrayRef_s007361e0* out) { ::Obj15_ctor(count, eltSize, &(::Obj15&)*out); }  // 0x00720190
 
 // cEltArrayRefT<4-byte element> accessor over the ref-counted IntVecObj.
 struct ContV {
@@ -8200,7 +8762,7 @@ struct FixedIntVec {
         mOverflow = 0;
         mUnused = 0;
     }
-    void DoInsertValue(int* pos, const int& value);     // 0x004281d0
+    __forceinline void DoInsertValue(int* pos, const int& value) { ((::IntVec*)this)->DoPushBackAux((uint32_t*)pos, *(const uint32_t*)&value); }     // 0x004281d0
     void push_back(int value)
     {
         if (mpEnd != mpCap)
@@ -8272,7 +8834,7 @@ struct Vec41
 // ---------------------------------------------------------------------------
 // Stream lookup (0x0071ddc0): same filter used by the mesh loader.
 // ---------------------------------------------------------------------------
-int FindStreamEntry(const Model* m, int semantic, int usageIdx, int number, int type); // 0x0071ddc0
+static __forceinline int FindStreamEntry(const Model* m, int semantic, int usageIdx, int number, int type) { return ::SP::FindEltArrayIndex(&(const ::SP::cMeshData&)*m, (::SP::tMDSemantic)semantic, usageIdx, (::SP::tMDDataType)number, (::SP::tMDElementClass)type); }  // 0x0071ddc0
 
 // @ 0x007361e0
 int FUN_007361e0(int param_1)
@@ -8402,6 +8964,9 @@ int FUN_007361e0(int param_1)
 
 }  // namespace s007361e0
 
+struct IntVec;
+extern "C" bool __cdecl MatchingIndices(const IntVec* v, int limit, const int* keys, int* out) throw(...);  // 0x0071e230
+void MergeKeys(VecKeyPair* vec, int n, const int* keys);                          // 0x0071ed30
 namespace s00736b00 {
 // ---------------------------------------------------------------- ref-counted stream view
 
@@ -8545,7 +9110,7 @@ struct Vec3 {
   }
 };
 
-void __cdecl operator_delete__(void* p);  // 0x00f47380
+static __forceinline void operator_delete__(void* p) { ::operator delete[](p); }
 
 struct TangentVec {
   TangentFrame* mBegin;
@@ -8568,9 +9133,9 @@ extern const TangentFrame kZeroTangentFrame;  // 0x0162b67c
 bool __cdecl FindMeshStreams(Mesh* mesh, int n, int* outIdx, const int* usages, int* usageIdx,
                              const int* formats, int* extra);  // 0x0071ded0
 // 0x0071e230: does the sub-mesh reference all n streams?  Optionally returns their positions.
-bool __cdecl SubMeshHasStreams(StreamUseVec* uses, int n, const int* idx, int* outPos);  // 0x0071e230
+static __forceinline bool SubMeshHasStreams(StreamUseVec* uses, int n, const int* idx, int* outPos) { return MatchingIndices(&(const ::IntVec&)*uses, n, idx, outPos); }  // 0x0071e230
 // 0x0071ed30: adds n stream indices to the sub-mesh's stream list.
-void __cdecl SubMeshAddStreams(StreamUseVec* uses, int n, const int* idx);  // 0x0071ed30
+static __forceinline void SubMeshAddStreams(StreamUseVec* uses, int n, const int* idx) { ::MergeKeys(&(::VecKeyPair&)*uses, n, idx); }  // 0x0071ed30
 // 0x00732cb0: per-triangle tangent frame from positions and texcoords.
 void __cdecl ComputeTriangleTangent(const float* p0, const float* p1, const float* p2,
                                     const float* t0, const float* t1, const float* t2,
@@ -8732,6 +9297,8 @@ bool __cdecl GenerateMeshTangents(Mesh* mesh) {
 }
 }  // namespace s00736b00
 
+namespace mig_s0042bfa0 { struct D_0042bfa0 { void FUN_0042bfa0(int a4, int a8); }; }                         // 0x0042bfa0
+void* AllocEltBuffer(int n);                                                // 0x00720010
 namespace s00737b40 {
 // Small shared types
 // ---------------------------------------------------------------------------
@@ -8797,8 +9364,9 @@ struct ModelOuter {
     char pad28[0x14];
 };
 
-extern "C" void* EA_alloc(uint32_t size, const char* name, int flags, uint32_t align, const char* file, uint32_t line); // 0x00F473A0
-extern "C" void  EA_dealloc(void* p); // 0x00F47380
+static __forceinline void* EA_alloc(uint32_t size, const char* name, int flags, uint32_t align, const char* file, uint32_t ln) {
+    return ::operator new[](size, name, flags, align, file, (int)ln);
+}
 
 // ---------------------------------------------------------------------------
 // Callees (relocations are masked, so only the calling convention/signature matters)
@@ -8816,11 +9384,11 @@ extern "C" void  Obj15b(void* self, int a, void* out);                      // 0
 extern "C" void  HashReserve(void* self, void* out);                        // 0x0042BFA0
 extern "C" void  HashSetInsert(void* self, void* v);                        // 0x006C1570
 extern "C" void  BasisReset(void* self);                                   // 0x007200F0
-extern "C" void  SkinBuild(void* self);                                    // 0x007366E0
+static __forceinline void SkinBuild(void* self) { ::SP::PushIndices((::SP::cMeshData*)self); }  // 0x007366E0
 extern "C" void  ObjCtor(void* self, void* a, void* b);                      // 0x00732410
 
 // Out-of-line desc helpers used by the group-remap passes.
-extern "C" void* RefBlockAlloc(unsigned bytes);                            // 0x00720010
+static __forceinline void* RefBlockAlloc(unsigned bytes) { return ::AllocEltBuffer(bytes); }   // 0x00720010
 extern "C" void  ThreadSleep(int zero);                                    // 0x00921DF0
 
 // Ref-counted allocation block: the descriptor payload starts 0xc bytes in (vptr + refcount).
@@ -8998,10 +9566,7 @@ struct KeyVec {
 
 // Out-of-line EASTL vector resizes; `this` is the vector header (begin/end/capacity).
 struct MatVecOps {
-    void Resize(int n);         // 0x004751A0
-};
-struct PartVecOps {
-    void Resize(int n);         // 0x00475260
+    __forceinline void Resize(int n) { ((::Vec16*)this)->resize(n); }   // 0x004751A0
 };
 
 // Out-of-line constructor for the inline-buffered int vector (size `count`, every element `value`).
@@ -9075,13 +9640,21 @@ struct PoolAllocator_737dc0 {
     int mName;
     int mFlags;
     void* allocate(unsigned n, int flags = 0) { return ::operator new[](n, "Graphics", flags, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+    void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0);
 };
+// eastl::allocate_memory
+inline void* AllocateMemory_737dc0(PoolAllocator_737dc0& a, unsigned n, unsigned alignment, unsigned alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
 struct ElemPoolBase_737dc0 {                            // eastl::VectorBase of the 0x24-byte element
     Elem24_735fa0* mpBegin;                             // +0x00
     Elem24_735fa0* mpEnd;                               // +0x04
     Elem24_735fa0* mpCapacity;                          // +0x08
     PoolAllocator_737dc0 mAllocator;                    // +0x0c
-    Elem24_735fa0* DoAllocate(unsigned n) { return n ? (Elem24_735fa0*)mAllocator.allocate(n * sizeof(Elem24_735fa0)) : 0; }
+    Elem24_735fa0* DoAllocate(unsigned n) { return n ? (Elem24_735fa0*)AllocateMemory_737dc0(mAllocator, n * sizeof(Elem24_735fa0), __alignof(Elem24_735fa0), 0) : 0; }
     ElemPoolBase_737dc0(unsigned n, const PoolAllocator_737dc0&)
     {
         mpBegin = DoAllocate(n);
@@ -9129,194 +9702,227 @@ struct InlineBuf : InlineVectorStorage40 {
     InlineBuf(unsigned count, int value);
 };
 
-// ---------------------------------------------------------------------------
-// @ 0x00737EF0 — large skin/geometry pass over the groups (partial reconstruction).
-//
-// Each group's strided small-int array is rewritten to dense 0..n-1 ids (first occurrence order),
-// its materials are expanded to n elements in that same order, and the distinct-key table used for
-// the expansion is kept in `grp->n10`/`grp->mat*` for later passes.
-// ---------------------------------------------------------------------------
+// A counted array of 1, 2 or 4-byte elements whose block other arrays may share.
+struct StreamRef_00737ef0 {
+    RefBlock_s00737b40* mpObject;
+    StreamRef_00737ef0() : mpObject(0) {}
+    StreamRef_00737ef0(const StreamRef_00737ef0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StreamRef_00737ef0() { if (mpObject) mpObject->Release(); }
+    __forceinline StreamRef_00737ef0& operator=(const StreamRef_00737ef0& x)
+    {
+        RefBlock_s00737b40* const pNew = x.mpObject;
+        RefBlock_s00737b40* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Stream_00737ef0 {            // 0x10 bytes
+    int mnCount;                    // +0x00
+    char* mpData;                   // +0x04
+    unsigned short mnSize;          // +0x08
+    unsigned short mnStride;        // +0x0a
+    StreamRef_00737ef0 mBlock;      // +0x0c
+    Stream_00737ef0() : mnCount(0), mpData(0), mnSize(0), mnStride(0) {}
+    __forceinline int Offset(int i) const { return mnStride * i; }
+    __forceinline unsigned Get(int i) const { return *(const unsigned*)(mpData + Offset(i)) & ::g_d4e0[mnSize]; }
+    __forceinline void Set(int i, int value)
+    {
+        switch (mnSize) {
+        case 1: *(char*)(mpData + mnStride * i) = (char)value; break;
+        case 2: *(short*)(mpData + mnStride * i) = (short)value; break;
+        case 4: *(int*)(mpData + mnStride * i) = value; break;
+        }
+    }
+};
+// eastl::fixed_vector<int, 256>
+struct ScratchVectorBase_00737ef0 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator;
+    int* mpPoolBegin;
+    int  mPad14;
+    __forceinline ~ScratchVectorBase_00737ef0()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct ScratchVector_00737ef0 : ScratchVectorBase_00737ef0 {
+    int  mBuffer[256];
+    ScratchVector_00737ef0()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 256;
+    }
+    ScratchVector_00737ef0(int n, int value)
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 256;
+        Assign(n, value + 0);
+    }
+    __forceinline ~ScratchVector_00737ef0() {}
+    __forceinline void Assign(int n, const int& value) { ((mig_s0042bfa0::D_0042bfa0*)this)->FUN_0042bfa0(n, (int)&value); }
+    int& operator[](int i) { return mpBegin[i]; }
+    void push_back(const int& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) int(value);
+        else
+            ((FixedVec4*)this)->DoInsertValue((unsigned*)mpEnd, *(const unsigned*)&value);
+    }
+};
+struct VectorView_00737ef0 {
+    Stream_00737ef0* mpBegin;
+    Stream_00737ef0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct StreamGroup_00737ef0 {       // 0x8c bytes
+    Stream_00737ef0 mIndices;       // +0x00
+    int mnVertices;                 // +0x10
+    char mPad14[0x30];
+    Stream_00737ef0* mpBegin;       // +0x44
+    Stream_00737ef0* mpEnd;         // +0x48
+    char mPad4c[0x40];
+};
+
+static __forceinline void Allocate_00737ef0(const int& count, int size, Stream_00737ef0& out) { ::Obj15_ctor(count, size, (Obj15*)&out); }
+// @ 0x00737ef0
+// Gives each group vertex numbers without gaps, in the order its indices first name them, and copies the elements of
+// its streams into that order.
 void GroupRemapB(ModelOuter* self)
 {
     SkinBuild(self);
-
-    int nGroups = (int)(self->grpEnd - self->grpBegin);
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        if (g->p4 == 0)
-            continue;
-
-        Desc* gd = (Desc*)g;
-        KeyVec keys;
-        keys.Init();
-
-        Desc nd = { 0, 0, 0, 0, 0 };
-        DescClone(gd, &nd);                     // count/element class from the group
-
-        unsigned count = (unsigned)g->n0;
-        int distinct = 0;
-        uint32_t gmask = ElemMask(gd->elemClass);
-        for (unsigned i = 0; i < count; ++i) {
-            uint32_t key = ReadElem((const char*)gd->data, gd->stride * (int)i, gmask);
-            int id = keys.Find((int)key);
-            if (id < 0) {
-                id = distinct++;
-                keys.Push((int)key);
+    const int nGroups = (int)((StreamGroup_00737ef0*)self->grpEnd - (StreamGroup_00737ef0*)self->grpBegin);
+    for (int i = 0; i < nGroups; ++i) {
+        StreamGroup_00737ef0& group = ((StreamGroup_00737ef0*)self->grpBegin)[i];
+        int nVertices = 0;
+        if (group.mIndices.mpData) {
+            ScratchVector_00737ef0 numbers(group.mnVertices, -1);
+            ScratchVector_00737ef0 vertices;
+            Stream_00737ef0 indices;
+            Obj15_copy((const Obj15*)&group.mIndices, (Obj15*)&indices);
+            const int nIndices = group.mIndices.mnCount;
+            for (int j = 0; j < nIndices; ++j) {
+                const int vertex = group.mIndices.Get(j);
+                const int number = numbers[vertex];
+                if (number < 0) {
+                    indices.Set(j, nVertices);
+                    numbers[vertex] = nVertices;
+                    ++nVertices;
+                    vertices.push_back(vertex);
+                } else {
+                    indices.Set(j, number);
+                }
             }
-            WriteElem((char*)nd.data, nd.stride * (int)i, (uint32_t)id, nd.elemClass);
-        }
-
-        gd->data      = nd.data;
-        gd->elemClass = nd.elemClass;
-        gd->stride    = nd.stride;
-        if (nd.owner != gd->owner) {
-            if (nd.owner) nd.owner->AddRef();
-            RefBlock_s00737b40* old = gd->owner;
-            gd->owner = nd.owner;
-            if (old) old->Release();
-        }
-        g->n10 = distinct;
-
-        for (GroupMat* m = g->matBegin; m != g->matEnd; ++m) {
-            Desc* md = (Desc*)m;
-            int mcls    = md->elemClass;
-            int mstride = md->stride;
-            void* mdata = md->data;
-            RefBlock_s00737b40* mold = md->owner;
-            if (mold) mold->AddRef();
-
-            Desc nd2 = { 0, 0, 0, 0, 0 };
-            DescMake(&nd2, distinct, mcls);
-
-            uint32_t mmask = ElemMask(mcls);
-            for (int i = 0; i < distinct; ++i) {
-                uint32_t v = ReadElem((const char*)mdata, mstride * keys[i], mmask);
-                WriteElem((char*)nd2.data, nd2.stride * i, v, nd2.elemClass);
+            group.mIndices = indices;
+            group.mnVertices = nVertices;
+            const int nStreams = ((VectorView_00737ef0&)group.mpBegin).size();
+            for (int j = 0; j < nStreams; ++j) {
+                const Stream_00737ef0 source(group.mpBegin[j]);
+                Stream_00737ef0 target;
+                Allocate_00737ef0(group.mnVertices, source.mnSize, target);
+                for (int k = 0; k < group.mnVertices; ++k) {
+                    const int vertex = vertices[k];
+                    target.Set(k, source.Get(vertex));
+                }
+                group.mpBegin[j] = target;
             }
-
-            md->data      = nd2.data;
-            md->elemClass = nd2.elemClass;
-            md->stride    = nd2.stride;
-            if (nd2.owner != md->owner) {
-                if (nd2.owner) nd2.owner->AddRef();
-                RefBlock_s00737b40* old = md->owner;
-                md->owner = nd2.owner;
-                if (old) old->Release();
-            }
-            if (nd2.owner) nd2.owner->Release();
-            if (mold) mold->Release();
         }
-
-        keys.Destroy();
-        ThreadSleep(0);
+        const EA::Thread::ThreadTime time = 0;
+        EA::Thread::ThreadSleep(time);
     }
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007383A0 — build/compact the Part vector using the Group_s00737b40 data.
-//
-// Parts referenced by any group index (or that carry a non-default class) survive; the rest are
-// dropped, surviving parts keep their relative order, and group indices are renumbered to match.
-// ---------------------------------------------------------------------------
-void PartRebuild(ModelOuter* self)
-{
-    int nPart = (int)(self->partEnd - self->partBegin);
-    if (nPart < 0)
-        nPart = 0;
-
-    IntMap map;
-    ((IntMapCtor*)&map)->Construct((unsigned)nPart, 0);
-    map.Resize((unsigned)nPart);
-
-    for (int i = 0; i < nPart; ++i) {
-        Part* p = self->partBegin + i;
-        if (p->fC > 3 && p->fC != 0xe)
-            map[(unsigned)i] = 1;
+// The index and part vectors as PartInit sees them: eastl::vector, with resize and erase inlined.
+template <class T> struct InlineVec {
+    T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
+    int count() const { return (int)(mpEnd - mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline T& operator[](unsigned i) { return mpBegin[i]; }
+    __forceinline void insert(T* pos, unsigned n, const T& value) { ((::VecInt*)this)->DoInsertValues((int*)pos, n, (const int*)&value); }   // 4-byte elements: 0x0071e870
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const end = CopyDown(last, mpEnd, first);
+        DestroyTail(end, mpEnd);
+        mpEnd -= (last - first);
+        return first;
     }
-
-    int nGroups = (int)(self->grpEnd - self->grpBegin);
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        unsigned n = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < n; ++i)
-            map[(unsigned)(unsigned short)g->idxBegin[i].a] = 1;
+    __forceinline void resize(unsigned n)
+    {
+        if (n > size()) insert(mpEnd, n - size(), T());
+        else            erase(mpBegin + n, mpEnd);
     }
-
-    unsigned w = 0;
-    for (int j = 0; j < nPart; ++j) {
-        if (map[(unsigned)j] == 0)
-            continue;
-
-        map[(unsigned)j] = (int)w;
-        Part* dst = self->partBegin + w;
-        Part* src = self->partBegin + j;
-        dst->f0  = src->f0;
-        dst->f4  = src->f4;
-        dst->f8  = src->f8;
-        dst->fC  = src->fC;
-        dst->f10 = src->f10;
-        dst->f14 = src->f14;
-        dst->f18 = src->f18;
-        dst->f1A = src->f1A;
-        RefCounted_s00737b40* nw  = src->pC;
-        RefCounted_s00737b40* old = dst->pC;
-        if (nw != old) {
-            if (nw) nw->AddRef();
-            dst->pC = nw;
+};
+struct PartOwner {
+    RefCounted_s00737b40* mp;
+    PartOwner() : mp(0) {}
+    ~PartOwner() { if (mp) mp->Release(); }
+    __forceinline PartOwner& operator=(const PartOwner& o) { return operator=(o.mp); }
+    __forceinline PartOwner& operator=(RefCounted_s00737b40* p)
+    {
+        if (p != mp) {
+            RefCounted_s00737b40* const old = mp;
+            if (p) p->AddRef();
+            mp = p;
             if (old) old->Release();
         }
-        ++w;
+        return *this;
     }
-
-    PartVecOps* pops = (PartVecOps*)&self->partBegin;
-    pops->Resize((int)w);
-
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        unsigned n = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < n; ++i) {
-            unsigned short slot = (unsigned short)g->idxBegin[i].a;
-            g->idxBegin[i].a = (int16_t)map[slot];
-        }
+};
+struct PartValue {
+    int f0, f4, f8, fC, f10, f14;
+    int16_t f18, f1A;
+    PartOwner mOwner;
+    PartValue() : f0(0), f4(0), f8(0), fC(0xe), f10(0), f14(0), f18(0), f1A(0) {}
+    __forceinline PartValue& operator=(const PartValue& o)
+    {
+        f0 = o.f0; f4 = o.f4; f8 = o.f8; fC = o.fC; f10 = o.f10; f14 = o.f14;
+        f18 = o.f18; f1A = o.f1A; mOwner = o.mOwner;
+        return *this;
     }
+};
+struct PartIndex { int16_t a, b; PartIndex() : a(0), b(0) {} };
+struct PartGroup { char pad0[0x14]; InlineVec<PartIndex> mIndices; char pad28[0x64]; };
+struct PartModel { char pad0[8]; InlineVec<PartValue> mParts; InlineVec<PartGroup> mGroups; };
 
-    map.Destroy();
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00738610 — initialise Parts at the given indices, compact Groups, rebuild.
 // ---------------------------------------------------------------------------
-void PartInit(ModelOuter* self, int count, int* indices)
+__declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
 {
     if (count <= 0)
         return;
-    int i;
-    for (i = 0; i < count; ++i) {
-        Part* p = self->partBegin + indices[i];
-        p->f0 = 0; p->f4 = 0; p->f8 = 0; p->fC = 0xe;
-        p->f10 = 0; p->f14 = 0; p->f18 = 0; p->f1A = 0;
-        if (p->pC) {
-            RefCounted_s00737b40* old = p->pC;
-            p->pC = 0;
-            old->Release();
-        }
-    }
+    PartModel* const model = (PartModel*)self;
+    const PartValue empty;
+    for (int i = 0; i < count; ++i)
+        model->mParts[indices[i]] = empty;
+
     bool changed = false;
-    Group_s00737b40* g = self->grpBegin;
-    for (; g != self->grpEnd; ++g) {
-        int n = (int)(g->idxEnd - g->idxBegin);
-        int w = 0;
-        for (i = 0; i < n; ++i) {
-            int idx = g->idxBegin[i].a;
-            if (*(int*)((char*)self->partBegin + idx * 0x20) != 0)
-                g->idxBegin[w++] = g->idxBegin[i];
+    const int groups = model->mGroups.count();
+    for (int g = 0; g < groups; ++g) {
+        const int n = model->mGroups[g].mIndices.count();
+        int kept = 0;
+        for (int j = 0; j < n; ++j) {
+            if (model->mParts[model->mGroups[g].mIndices[j].a].f0 != 0) {
+                model->mGroups[g].mIndices[kept] = model->mGroups[g].mIndices[j];
+                ++kept;
+            }
         }
-        if (w != n) {
-            // resize/erase tail
+        if (kept != n) {
+            model->mGroups[g].mIndices.resize(kept);
             changed = true;
         }
     }
-    PartRebuild(self);
+    ::RemoveUnusedEltArrays((::EltMesh*)self);
     if (changed)
         GroupRemapA(self);
 }
@@ -9340,6 +9946,18 @@ struct IntVec {
 }  // namespace s00737b40
 
 void operator delete[](void* p);   // 0x00f47380
+struct VertexData {   // the accessors as SPEngine/_at_006c0000.cpp defines them
+    unsigned int mfc0();                            // 0x006c0fc0
+    unsigned int GetBlendIndices(int n);            // 0x006c1160
+    unsigned int GetBlendWeights(int n);            // 0x006c0fd0
+    unsigned int GetDeltaIndices(int n);            // 0x006c0ff0
+    unsigned int GetDeltaPositions(int n);          // 0x006c1020
+    unsigned int GetDeltaNormals(int n);            // 0x006c1040
+    unsigned int GetDeltaTangents(int n);           // 0x006c1060
+    unsigned int GetMorphPositions(int n);          // 0x006c1080
+    unsigned int GetMorphNormals(int n);            // 0x006c10a0
+    unsigned int GetMorphTangents(int n);           // 0x006c10c0
+};
 namespace s0072e010 {
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -9429,7 +10047,7 @@ struct fixed_ptr_vector {
     int   size() const { return (int)(mpEnd - mpBegin); }
     void* operator[](int i) const { return mpBegin[i]; }
 
-    void DoInsertValue(void** pos, void* const& value);           // 0x006c1570
+    __forceinline void DoInsertValue(void** pos, void* const& value) { ((::FixedVec4*)this)->DoInsertValue((unsigned int*)pos, (const unsigned int&)value); }   // 0x006c1570
     void push_back(void* const& value)
     {
         if (mpEnd < mpCapacity)
@@ -9493,6 +10111,15 @@ struct RemapEntry {
     RemapEntry(u16 from, u16 to) : mFrom(from), mTo(to) {}
 };
 
+template<> __forceinline void vector<StreamElem>::DoInsertValue(StreamElem* pos, const StreamElem& value)   // 0x00424cf0
+{
+    ((::Vec41*)this)->DoInsertValue((::Elem32*)pos, (const ::Elem32*)&value);
+}
+template<> __forceinline void vector<u32>::DoInsertValue(u32* pos, const u32& value)   // 0x004558a0
+{
+    ((::SpUIntVector*)this)->DoInsertValue(pos, value);
+}
+
 struct IndexData {
     BufferRef          mBuffer;       // +0x00
     int                mVertexCount;  // +0x10
@@ -9541,17 +10168,17 @@ struct VertexData {
     bool HasBlendData();            // 0x006c1140
     bool HasDeltaData();            // 0x006c1120
     int  GetBonesPerVertex();       // 0x006c10e0  [+0x3c]
-    int  GetPaddedBones();          // 0x006c0fc0
-    int  GetBlendIndices(int n);    // 0x006c1160
-    int  GetBlendWeights(int n);    // 0x006c0fd0
+__forceinline int  GetPaddedBones() { return ((::VertexData&)*this).mfc0(); }          // 0x006c0fc0
+    __forceinline int  GetBlendIndices(int n) { return ((::VertexData&)*this).GetBlendIndices(n); }    // 0x006c1160
+    __forceinline int  GetBlendWeights(int n) { return ((::VertexData&)*this).GetBlendWeights(n); }    // 0x006c0fd0
     int  GetDeltaCount();           // 0x00a1ad10  [+0x38]
-    int  GetDeltaIndices(int n);    // 0x006c0ff0
-    int  GetDeltaPositions(int n);  // 0x006c1020
-    int  GetDeltaNormals(int n);    // 0x006c1040
-    int  GetDeltaTangents(int n);   // 0x006c1060
-    int  GetMorphPositions(int n);  // 0x006c1080
-    int  GetMorphNormals(int n);    // 0x006c10a0
-    int  GetMorphTangents(int n);   // 0x006c10c0
+    __forceinline int  GetDeltaIndices(int n) { return ((::VertexData&)*this).GetDeltaIndices(n); }    // 0x006c0ff0
+    __forceinline int  GetDeltaPositions(int n) { return ((::VertexData&)*this).GetDeltaPositions(n); }    // 0x006c1020
+    __forceinline int  GetDeltaNormals(int n) { return ((::VertexData&)*this).GetDeltaNormals(n); }    // 0x006c1040
+    __forceinline int  GetDeltaTangents(int n) { return ((::VertexData&)*this).GetDeltaTangents(n); }    // 0x006c1060
+    __forceinline int  GetMorphPositions(int n) { return ((::VertexData&)*this).GetMorphPositions(n); }    // 0x006c1080
+    __forceinline int  GetMorphNormals(int n) { return ((::VertexData&)*this).GetMorphNormals(n); }    // 0x006c10a0
+    __forceinline int  GetMorphTangents(int n) { return ((::VertexData&)*this).GetMorphTangents(n); }    // 0x006c10c0
 };
 
 // Index buffer (arena type 0x20007).
@@ -9612,7 +10239,7 @@ struct IMaterialManager {
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual u32  GetMaterial(void* material, RWResource* owner);    // +0x40
 };
-namespace SP { IMaterialManager* MaterialManager(); }                // 0x0067dd70
+namespace SP { static __forceinline IMaterialManager* MaterialManager() { return (IMaterialManager*)::SP::MaterialManager(); } }  // 0x0067dd70
 
 int GetIndexBufferData(IndexBuffer_s0072e010* ib, RWResource* owner, intrusive_ptr<IObject>* outOwner); // 0x00729bd0
 
@@ -9817,3 +10444,973 @@ template SP::cMDSection* eastl::uninitialized_copy_ptr<SP::cMDSection>(SP::cMDSe
 
 // @ 0x0071f200
 template eastl::generic_iterator<SP::cMDSection> eastl::uninitialized_copy<SP::cMDSection>(eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>);
+
+// @ 0x00720070
+__declspec(noinline) void Obj15_20070(void* a)
+{ (void)a; _ReadWriteBarrier(); }   // a placeholder body: the barrier keeps callers from dropping the call
+
+
+extern "C" char vtbl_cEditorResource[];       // 0x013eb938
+extern "C" void* const kRefCountBaseVtbl[];   // 0x013ef094
+
+// At the end of the file: declarations ahead of MeshBuild::Build renumber the temporaries its c2force directives name.
+struct TwoVtbl_s00721980 : TwoVtbl {
+    void* DeleteObject(uint32_t flags);
+};
+
+// @ 0x00721980
+void* TwoVtbl_s00721980::DeleteObject(uint32_t flags)
+{
+    if (p0c != 0 && ((int*)p0c)[-1] != 0)
+        EASTL_allocator_deallocate(p0c);
+    vt1 = (void*)kRefCountBaseVtbl;
+    vt0 = vtbl_cEditorResource;
+    if (flags & 1)
+        EASTL_allocator_deallocate(this);
+    return this;
+}
+
+// A chart record as this copy sees it: 0x50 bytes followed by a vector.
+struct ChartRecord_s007229f0 {
+    void* CopyFrom(const void* src);
+};
+
+// @ 0x007229f0
+void* ChartRecord_s007229f0::CopyFrom(const void* src)
+{
+    const unsigned char* s = (const unsigned char*)src;
+    unsigned char* d = (unsigned char*)this;
+    *(int*)(d + 0x00) = *(const int*)(s + 0x00);
+    *(int*)(d + 0x04) = *(const int*)(s + 0x04);
+    *(int*)(d + 0x08) = *(const int*)(s + 0x08);
+    *(int*)(d + 0x0c) = *(const int*)(s + 0x0c);
+    *(int*)(d + 0x10) = *(const int*)(s + 0x10);
+    *(int*)(d + 0x14) = *(const int*)(s + 0x14);
+    *(int*)(d + 0x18) = *(const int*)(s + 0x18);
+    *(float*)(d + 0x1c) = *(const float*)(s + 0x1c);
+    *(float*)(d + 0x20) = *(const float*)(s + 0x20);
+    *(float*)(d + 0x24) = *(const float*)(s + 0x24);
+    *(int*)(d + 0x28) = *(const int*)(s + 0x28);
+    *(int*)(d + 0x2c) = *(const int*)(s + 0x2c);
+    *(int*)(d + 0x30) = *(const int*)(s + 0x30);
+    *(int*)(d + 0x34) = *(const int*)(s + 0x34);
+    *(int*)(d + 0x38) = *(const int*)(s + 0x38);
+    *(int*)(d + 0x3c) = *(const int*)(s + 0x3c);
+    *(int*)(d + 0x40) = *(const int*)(s + 0x40);
+    *(int*)(d + 0x44) = *(const int*)(s + 0x44);
+    *(int*)(d + 0x48) = *(const int*)(s + 0x48);
+    *(int*)(d + 0x4c) = *(const int*)(s + 0x4c);
+    ((Vec8Buf*)(d + 0x50))->assign(*(const Vec8Buf*)(s + 0x50));
+    return this;
+}
+
+// Machine-lifted, byte-exact functions, kept at the end so their declarations do not disturb the code above.
+
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s007220c0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s007220c0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s007220c0 {
+    __forceinline int il2c_release4() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc2_s007220c0();
+};
+
+struct C_00721810_s007220c0 { void FUN_00721810(unsigned int, unsigned int) throw(); };
+struct S0_007220c0 { virtual void v0(); char pad[4]; __forceinline ~S0_007220c0() {} };
+struct S1_007220c0 { char pad[4]; __forceinline ~S1_007220c0() {
+        char* self = (char*)this - 8;
+        int t1040;
+        t1040 = (int)(*(int*)((char*)((int)(self)) + 8));
+        if (t1040 != (int)0) {
+            ((il2c_vc2_s007220c0*)(*(int*)((char*)((int)(self)) + 8)))->il2c_release4();
+        }
+    } };
+struct S2_007220c0 { char pad[20]; __forceinline ~S2_007220c0() {
+        char* self = (char*)this - 12;
+        int t1029;
+        int t1030;
+        int t1031;
+        int t1036;
+        t1029 = (int)(*(int*)((char*)((int)(self)) + 16));
+        t1030 = (int)(*(int*)((char*)((int)(self)) + 12));
+        t1031 = (int)((int)(self) + (int)12);
+        ((C_00721810_s007220c0*)(t1031))->FUN_00721810((unsigned int)(t1030), (unsigned int)(t1029));
+        t1036 = (int)(*(int*)((char*)(t1031)));
+        if (t1036 != (int)0) {
+            if ((int)*(int*)((char*)(t1036) - 4) != (int)0) {
+                operator delete[]((void*)(t1036));
+            }
+        }
+    } };
+struct S3_007220c0 { char pad[4]; __forceinline ~S3_007220c0() {
+        char* self = (char*)this - 32;
+        int t1023;
+        t1023 = (int)(*(int*)((char*)((int)(self)) + 44));
+        if (t1023 != (int)0) {
+            ((il2c_vc1_s007220c0*)(t1023))->s1();
+        }
+    } };
+struct __declspec(novtable) ChartOwner_s007220c0 : public S0_007220c0 { virtual void v0(); S1_007220c0 m1; S2_007220c0 m2; S3_007220c0 m3; ~ChartOwner_s007220c0(); };
+
+// @ 0x007220c0
+ChartOwner_s007220c0::~ChartOwner_s007220c0()
+{
+    char* self = (char*)this;
+    int t1005;
+    int t1009;
+    int t1013;
+    int t1017;
+    t1005 = (int)(*(int*)((char*)((int)(self)) + 112));
+    if (t1005 != (int)0) {
+        if ((int)*(int*)((char*)(t1005) - 4) != (int)0) {
+            operator delete[]((void*)(t1005));
+        }
+    }
+    t1009 = (int)(*(int*)((char*)((int)(self)) + 92));
+    if (t1009 != (int)0) {
+        if ((int)*(int*)((char*)(t1009) - 4) != (int)0) {
+            operator delete[]((void*)(t1009));
+        }
+    }
+    t1013 = (int)(*(int*)((char*)((int)(self)) + 72));
+    if (t1013 != (int)0) {
+        if ((int)*(int*)((char*)(t1013) - 4) != (int)0) {
+            operator delete[]((void*)(t1013));
+        }
+    }
+    t1017 = (int)(*(int*)((char*)((int)(self)) + 64));
+    if (t1017 != (int)0) {
+        ((il2c_vc0_s007220c0*)(t1017))->s1();
+    }
+}
+
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct Rec13 { Rec13& operator=(const Rec13& src); };   // 0x006de7f0 (SPGraphicsChartPacker.cpp)
+// eastl::vector of the 0x34-byte chart rectangles.
+struct ChartRectVec_s007222f0 { void DoInsertValue(int position, int value); };
+struct il2c_m1_007222f0 {
+    __forceinline void f() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if ((int)*(int*)((char*)(t1065) - 4) != (int)0) {
+                operator delete[]((void*)(t1065));
+            }
+        }
+    }
+};
+
+// @ 0x007222f0
+void ChartRectVec_s007222f0::DoInsertValue(int a4, int a8)
+{
+    int pa8;
+    int t1002;
+    int t1003;
+    int t1014;
+    int t1015;
+    int t1017;
+    int t1018;
+    int t1023;
+    int t1032;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1043;
+    int t1046;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t1054;
+    int t1058;
+    int t1060;
+    int t1061;
+    int t1064;
+    int t1069;
+    int t1070;
+    t1002 = (int)this;
+    t1003 = (int)(*(int*)((char*)(t1002) + 4));
+    if (t1003 != (int)*(int*)((char*)(t1002) + 8)) {
+        pa8 = a8;
+        if ((unsigned int)(pa8) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)(pa8) < (unsigned int)(t1003)) {
+                pa8 = (int)(pa8 + (int)52);
+            }
+        }
+        if (t1003 != (int)0) {
+            *(Rec13*)t1003 = *(const Rec13*)(t1003 - 52);
+        }
+        t1014 = (int)(*(int*)((char*)(t1002) + 4));
+        t1015 = (int)(t1014 + (int)(-52));
+        if (t1015 != (int)(a4)) {
+            do {
+                t1015 = (int)(t1015 - (int)52);
+                t1014 = (int)(t1014 - (int)52);
+                t1017 = (int)(t1015);
+                t1018 = (int)(t1014);
+                memcpy((void*)(t1018), (const void*)(t1017), (unsigned int)((int)52));
+            } while (t1015 != (int)(a4));
+        }
+        t1023 = (int)((int)(a4));
+        memcpy((void*)(t1023), (const void*)(pa8), (unsigned int)((int)52));
+        *(int*)((char*)(t1002) + 4) += (int)52;
+        return;
+    }
+    t1032 = (int)(t1003 - (int)*(int*)((char*)(t1002)));
+    t1039 = (int)(t1032 / (int)52);
+    if (t1039 != (int)0) {
+        t1040 = (int)(t1039 + t1039);
+    } else {
+        t1040 = (int)((int)1);
+    }
+    if (t1040 != (int)0) {
+        t1041 = (int)(t1040);
+        t1043 = (int)operator new[]((unsigned int)(((int)(t1041) * 52)), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 209);
+        t1046 = (int)(t1043);
+    } else {
+        t1046 = (int)((int)0);
+    }
+    t1048 = (int)(*(int*)((char*)(t1002)));
+    t1049 = (int)MoveCopy34((const UV::ChartRect*)t1048, (const UV::ChartRect*)a4, (UV::ChartRect*)t1046);
+    t1052 = (int)(t1049);
+    if (t1052 != (int)0) {
+        t1054 = (int)(t1052);
+        *(Rec13*)t1054 = *(const Rec13*)a8;
+    }
+    t1058 = (int)(*(int*)((char*)(t1002) + 4));
+    t1060 = (int)(t1052 + (int)52);
+    t1061 = (int)MoveCopy34((const UV::ChartRect*)a4, (const UV::ChartRect*)t1058, (UV::ChartRect*)t1060);
+    t1064 = (int)(t1061);
+    ((il2c_m1_007222f0*)(t1002))->f();
+    t1069 = (int)(t1040 * (int)52);
+    t1070 = (int)(t1069 + t1046);
+    *(int*)((char*)(t1002) + 8) = (int)(t1070);
+    *(int*)((char*)(t1002) + 4) = (int)(t1064);
+    *(int*)((char*)(t1002)) = (int)(t1046);
+    return;
+}
+
+struct E8;
+extern "C" E8* UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...);   // 0x004763a0
+struct il2c_m1_00722410 {
+    __forceinline void f() {
+        int t1039;
+        t1039 = (int)(*(int*)((char*)this));
+        if (t1039 != (int)0) {
+            if (t1039 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)(t1039));
+            }
+        }
+    }
+};
+
+// @ 0x00722410
+void VecAppend8::Append(void* a4, void* a8)
+{
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1018;
+    int t1020;
+    int t1021;
+    int t9;
+    int t1022;
+    int t1023;
+    int t1026;
+    int t1029;
+    int t1034;
+    int t1035;
+    int t1038;
+    int t26;
+    t1003 = (int)this;
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)8);
+            }
+        }
+        if (t1004 != (int)0) {
+            char* il2c_s1 = (char*)(t1004) - 8;
+            *(float*)((char*)(t1004)) = (float)(*(float*)(il2c_s1));
+            *(float*)((char*)(t1004) + 4) = (float)(*(float*)(il2c_s1 + 4));
+        }
+        t1009 = (int)(*(int*)((char*)(t1003) + 4));
+        t1010 = (int)(t1009 + (int)(-8));
+        if (t1010 != (int)(a4)) {
+            do {
+                t1010 = (int)(t1010 - (int)8);
+                t1011 = (int)(*(int*)((char*)(t1010)));
+                t1009 = (int)(t1009 - (int)8);
+                *(int*)((char*)(t1009)) = (int)(t1011);
+                t1012 = (int)(*(int*)((char*)(t1010) + 4));
+                *(int*)((char*)(t1009) + 4) = (int)(t1012);
+            } while (t1010 != (int)(a4));
+        }
+        *(int*)((char*)((int)(a4))) = (int)(((int)(*(int*)((char*)(t1008)))));
+        *(int*)((char*)((int)(a4)) + 4) = (int)(((int)(*(int*)((char*)(t1008) + 4))));
+        *(int*)((char*)(t1003) + 4) += (int)8;
+        return;
+    }
+    t1018 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1020 = (int)(t1018 >> (int)3);
+    if ((unsigned int)(t1020) > (unsigned int)0) {
+        t1021 = (int)(t1020 + t1020);
+    } else {
+        t1021 = (int)((int)1);
+    }
+    if (t1021 != (int)0) {
+        t9 = (int)(t1021 * (int)8);
+        t1022 = (int)(t9);
+        t1023 = (int)operator new[]((unsigned int)(t1022), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 209);
+        t1026 = (int)(t1023);
+    } else {
+        t1026 = (int)((int)0);
+    }
+    t1029 = (int)UninitCopy8Destruct((E8*)*(int*)((char*)(t1003)), (E8*)a4, (E8*)t1026);
+    if (t1029 != (int)0) {
+        *(float*)((char*)(t1029)) = (float)(*(float*)((char*)((int)(a8))));
+        *(float*)((char*)(t1029) + 4) = (float)(*(float*)((char*)((int)(a8)) + 4));
+    }
+    t1034 = (int)(t1029 + (int)8);
+    t1035 = (int)UninitCopy8Destruct((E8*)a4, (E8*)*(int*)((char*)(t1003) + 4), (E8*)t1034);
+    t1038 = (int)(t1035);
+    ((il2c_m1_00722410*)(t1003))->f();
+    t26 = (int)(t1021 * (int)8);
+    *(int*)((char*)(t1003)) = (int)(t1026);
+    *(int*)((char*)(t1003) + 4) = (int)(t1038);
+    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1026 + t26)));
+    return;
+}
+
+// ChartHash lookup by 3-float key that inserts a missing key; returns the address of the mapped value.
+struct ChartHashFind_s00722b20 { int FindOrInsert(int key); };
+struct il2c_fr0_s00722b20 {
+    int v_l28;
+    char pad0[8];
+    int v_l16[4];
+};
+
+// @ 0x00722b20
+int ChartHashFind_s00722b20::FindOrInsert(int a4)
+{
+    int x4;
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1009;
+    int t1010;
+    int t1011;
+    float t1012;
+    int t1013;
+    int t1014;
+    float t1015;
+    int t1016;
+    int t1017;
+    float t1018;
+    int t1019;
+    int t1024;
+    il2c_fr0_s00722b20 fr0;
+    t1002 = (int)((int)(a4));
+    int& t1002_r = t1002;
+    t1003 = (int)((int)&fr0.v_l28);
+    t1005 = (int)this;
+    (((ChartHash*)this)->*reinterpret_cast<void (ChartHash::*)(int, int)>(&ChartHash::FindF))(t1003, t1002_r);
+    t1009 = (int)(*(int*)((char*)(t1005) + 8));
+    t1010 = (int)(*(int*)((char*)(t1005) + 4));
+    t1011 = (int)(fr0.v_l28);
+    if (t1011 == (int)*(int*)((char*)(t1010) + (t1009)*4)) {
+        t1012 = (float)(*(float*)((char*)(t1002_r)));
+        t1013 = (int)((int)0);
+        (*(int*)&fr0.v_l16[3]) = (int)(t1013);
+        *(unsigned char*)&(x4) = (unsigned char)((unsigned char)(t1013));
+        t1014 = (int)((int)(x4));
+        (*(float*)&fr0.v_l16[0]) = (float)(t1012);
+        t1015 = (float)(*(float*)((char*)(t1002_r) + 4));
+        t1016 = (int)((int)&fr0.v_l16);
+        t1017 = (int)((int)&fr0.v_l28);
+        (*(float*)&fr0.v_l16[1]) = (float)(t1015);
+        t1018 = (float)(*(float*)((char*)(t1002_r) + 8));
+        t1019 = (int)(t1005);
+        (*(float*)&fr0.v_l16[2]) = (float)(t1018);
+        (((ChartHash*)t1019)->*reinterpret_cast<void (ChartHash::*)(int, int, int)>(&ChartHash::InsertF))(t1017, t1016, t1014);
+        t1011 = (int)(fr0.v_l28);
+    }
+    t1024 = (int)(t1011 + (int)12);
+    return (int)(t1024);
+}
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00473a60_s00722ba0 { void FUN_00473a60(unsigned int); };
+void il2c_release_s00722ba0();
+__forceinline void il2c_gone_s00722ba0(int x) { if (x) il2c_release_s00722ba0(); }
+struct Pair8;
+template <class T, int A> struct vector { vector& operator=(const vector&); };   // 0x00473b00
+// Swaps two of those vectors (three pointers), going through a copy when either uses its own inline storage.
+struct ChartVecSwap_s00722ba0 { void SwapIfOwned(int other); };
+struct G0_s00722ba0 {
+    int v_l32[5];
+    __forceinline G0_s00722ba0(char* self) {
+        ((C_00473a60_s00722ba0*)((int)((int)&v_l32)))->FUN_00473a60((unsigned int)((int)(self)));
+    }
+    __forceinline ~G0_s00722ba0() {
+        il2c_gone_s00722ba0(0);
+    }
+};
+
+// @ 0x00722ba0
+void ChartVecSwap_s00722ba0::SwapIfOwned(int a4)
+{
+    int t1004;
+    int t1007;
+    int t1021;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    char* self = (char*)this;
+    t1004 = (int)(*(int*)((char*)((int)(self))));
+    if (!(t1004 == (int)0 || (int)*(int*)((char*)(t1004) - 4) != (int)0) || (t1007 = (int)(*(int*)((char*)((int)(a4)))), !(t1007 == (int)0 || (int)*(int*)((char*)(t1007) - 4) != (int)0))) {
+        G0_s00722ba0 o0(self);
+        *(vector<Pair8, 4>*)self = *(const vector<Pair8, 4>*)a4;
+        *(vector<Pair8, 4>*)a4 = *(const vector<Pair8, 4>*)&o0.v_l32;
+        t1021 = (int)((*(int*)&o0.v_l32[0]));
+        if (t1021 == (int)0) {
+            return;
+        }
+        if ((int)*(int*)((char*)(t1021) - 4) == (int)0) {
+            return;
+        }
+        operator delete[]((void*)(t1021));
+        return;
+    }
+    *(int*)((char*)((int)(self))) = (int)(t1007);
+    *(int*)((char*)((int)(a4))) = (int)(t1004);
+    _ReadWriteBarrier();
+    t1028 = (int)(*(int*)((char*)((int)(self)) + 4));
+    _ReadWriteBarrier();
+    t1029 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    *(int*)((char*)((int)(self)) + 4) = (int)(t1029);
+    *(int*)((char*)((int)(a4)) + 4) = (int)(t1028);
+    _ReadWriteBarrier();
+    t1030 = (int)(*(int*)((char*)((int)(a4)) + 8));
+    t1031 = (int)(*(int*)((char*)((int)(self)) + 8));
+    *(int*)((char*)((int)(self)) + 8) = (int)(t1030);
+    *(int*)((char*)((int)(a4)) + 8) = (int)(t1031);
+    return;
+}
+
+// Destructor of the chart packer: its member at +4 is the mesh list (RefVector).
+struct ChartPackerDtor_s00724700 { char p0[4]; RefVector m0; ~ChartPackerDtor_s00724700(); };
+
+// @ 0x00724700
+ChartPackerDtor_s00724700::~ChartPackerDtor_s00724700()
+{
+    char* self = (char*)this;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1011;
+    int t1012;
+    int t1016;
+    int t1020;
+    int t1025;
+    int t1030;
+    t1004 = (int)(*(int*)((char*)((int)(self)) + 604));
+    if (t1004 != (int)0) {
+        if ((int)*(int*)((char*)(t1004) - 4) != (int)0) {
+            operator delete[]((void*)(t1004));
+        }
+    }
+    t1008 = (int)(*(int*)((char*)((int)(self)) + 588));
+    t1009 = (int)(*(int*)((char*)((int)(self)) + 584));
+    t1011 = (int)((int)(self) + (int)584);
+    union { void (__stdcall* f)(Elem58*, Elem58*); void (ChartPackerDtor_s00724700::*m)(int, int); } destroy;
+    destroy.f = &DestroyRange58;
+    (((ChartPackerDtor_s00724700*)t1011)->*destroy.m)(t1009, t1008);
+    t1016 = (int)(*(int*)((char*)(t1011)));
+    if (t1016 != (int)0) {
+        if ((int)*(int*)((char*)(t1016) - 4) != (int)0) {
+            operator delete[]((void*)(t1016));
+        }
+    }
+    t1020 = (int)(*(int*)((char*)((int)(self)) + 564));
+    if (t1020 != (int)0) {
+        if ((int)*(int*)((char*)(t1020) - 4) != (int)0) {
+            operator delete[]((void*)(t1020));
+        }
+    }
+    t1025 = (int)((int)(self) + (int)24);
+    ((Elem16VecView_6df3b0*)t1025)->~Elem16VecView_6df3b0();
+}
+
+extern "C" unsigned char g_015fd918[];
+void FUN_00735470(void);
+struct il2c_vc0_s00728af0 {
+    virtual ~il2c_vc0_s00728af0();
+};
+
+struct C_00721810_s00728af0 { void FUN_00721810(unsigned int, unsigned int); };
+int __cdecl FUN_00722a80(...);
+void il2c_release_s00728af0();
+__forceinline void il2c_gone_s00728af0(int x) { if (x) il2c_release_s00728af0(); }
+struct G1_s00728af0 {
+    int v_l32[5];
+    __forceinline G1_s00728af0() {
+        (*(int*)&v_l32[0]) = (int)((int)(0));
+        (*(int*)&v_l32[1]) = (int)((int)(0));
+        (*(int*)&v_l32[2]) = (int)((int)(0));
+    }
+    __forceinline ~G1_s00728af0() {
+        int t1089;
+        t1089 = (int)((*(int*)&v_l32[0]));
+        if (t1089 != (int)(0)) {
+            if ((int)*(int*)((char*)(t1089) - 4) != (int)(0)) {
+                operator delete[]((void*)(t1089));
+            }
+        }
+    }
+};
+struct G0_s00728af0 {
+    int v_l48[4];
+    __forceinline G0_s00728af0() {
+        (*(int*)&v_l48[0]) = (int)((int)(0));
+        (*(int*)&v_l48[1]) = (int)((int)(0));
+        (*(unsigned short*)&v_l48[2]) = (unsigned short)((unsigned short)((int)(4)));
+        (*(unsigned short*)((char*)&v_l48[0] + 10)) = (unsigned short)((unsigned short)((int)((int)(4))));
+        (*(int*)&v_l48[3]) = (int)((int)(0));
+    }
+    __forceinline ~G0_s00728af0() {
+        il2c_gone_s00728af0(0);
+    }
+};
+
+struct il2c_m1_s00728af0 {
+    __forceinline void f() {
+        int t1011;
+        int t1012;
+        int t1014;
+        int t1030;
+        t1011 = (int)(*(int*)((char*)this));
+        t1012 = (int)(*(int*)((char*)this + 4));
+        t1014 = (int)FUN_00722a80((unsigned int)(t1012), (unsigned int)(t1012), (unsigned int)(t1011));
+        ((C_00721810_s00728af0*)((int)this))->FUN_00721810((unsigned int)(t1014), (unsigned int)(((int)(*(int*)((char*)((int)this) + 4)))));
+        t1030 = (int)(((int)(((int)(t1012 - t1011)) / (int)(-100))) * (int)100);
+        *(int*)((char*)((int)this) + 4) += t1030;
+    }
+};
+
+// @ 0x00728af0
+void SP::cMeshClusterer::Cluster(SP::cMeshData* a4, float a8)
+{
+    char* self = (char*)this;
+    int t1007;
+    int t1008;
+    int t1039;
+    int t1041;
+    int t1044;
+    int t1048;
+    int t1056;
+    int t1062;
+    int t1066;
+    int t1070;
+    int t1079;
+    int t1080;
+    int t33;
+    t1007 = (int)((int)(*(int*)g_015fd918));
+    t1008 = ((const SP::cDirectPropertyList*)t1007)->GetIntProperty(95775120);
+    *(int*)((char*)((int)(self)) + 140) = (int)(t1008);
+    ((il2c_m1_s00728af0*)((int)((int)(self) + (int)12)))->f();
+    *(int*)((char*)((int)(self)) + 48) = (int)((int)(0));
+    {
+        G0_s00728af0 o0;
+        Handle* __restrict handle = (Handle*)((int)(self) + (int)32);
+        handle->Assign((const Handle*)&o0.v_l48);
+    }
+    t1039 = (int)(*(int*)((char*)((int)(self)) + 8));
+    if ((int)(a4) != t1039) {
+        if ((int)(a4) != (int)(0)) {
+            t1041 = (int)((int)(a4) + (int)4);
+            _InterlockedExchangeAdd((long volatile*)(t1041), (long)((int)(1)));
+        }
+        *(int*)((char*)((int)(self)) + 8) = (int)((int)(a4));
+        if (t1039 != (int)(0)) {
+            t1044 = (int)(t1039 + (int)4);
+            t1048 = (int)_InterlockedDecrement((long volatile*)(t1044));
+            if (t1048 == (int)0) {
+                _InterlockedExchange((long volatile*)(t1044), (long)((int)(1)));
+                delete (il2c_vc0_s00728af0*)(t1039);
+            }
+        }
+    }
+    t1056 = (int)(*(int*)((char*)((int)(self)) + 8));
+    *(float*)((char*)((int)(self)) + 132) = a8;
+    if (((int)(*(int*)((char*)(t1056) + 28))) == (int)*(int*)((char*)(t1056) + 32)) {
+        return;
+    }
+    ::SP::PushIndices((SP::cMeshData*)t1056);
+    t1062 = (int)(*(int*)((char*)((int)(self)) + 8));
+    ((void (__cdecl*)(int, int))&::FUN_00735470)(t1062, 1);
+    t1066 = (int)(*(int*)((char*)((int)(self)) + 8));
+    ::ExportSubMeshRemap((SP::cMeshData*)t1066);
+    G1_s00728af0 o1;
+    t1070 = (int)(*(int*)((char*)((int)(self)) + 8));
+    ::CollectVertexIndices((const ::Mesh20*)t1070, (::VecInt*)&o1.v_l32, 22, 15, 14);
+    ::SetupMeshClusterer(this);
+    t1079 = (int)(*(int*)((char*)((int)(self)) + 116));
+    t1080 = (int)(t1079 - (int)*(int*)((char*)((int)(self)) + 112));
+    t33 = (int)(t1080 & (int)(-4));
+    if (t33 == (int)0) {
+        return;
+    }
+    CollapseEdges();
+    CreateClusterInfo();
+    return;
+}
+
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_0140a660[];
+extern "C" unsigned char g_0140d178[];
+struct C_007c7a40_s00733640 { void FUN_007c7a40(unsigned int, unsigned int); };
+struct S0_s00733640 { char pad[4]; __forceinline S0_s00733640(char* self, int a4) {
+
+        *(int*)((char*)((int)(self))) = (int)((int)g_013eb938);
+    } ~S0_s00733640(); };
+struct S1_s00733640 { char pad[4]; __forceinline S1_s00733640(char* self, int a4) {
+        int t1006;
+        *(int*)((char*)((int)(self)) + 4) = (int)((int)g_013ef094);
+        t1006 = (int)((int)(self) + (int)8);
+        _InterlockedExchange((long volatile*)(t1006), (long)((int)(0)));
+    } ~S1_s00733640(); };
+struct CtorObj_s00733640 { S0_s00733640 m0; S1_s00733640 m1; char mArray[0x24 - 8]; CtorObj_s00733640(int a4); };
+
+// @ 0x00733640
+CtorObj_s00733640::CtorObj_s00733640(int a4) : m0((char*)this, a4), m1((char*)this, a4)
+{
+    char* self = (char*)this;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1016;
+    int t1017;
+    int t1018;
+    int v_l28[4];
+    int t1023;
+    int t1024;
+    int t1025;
+    t1009 = (int)((int)(a4));
+    t1010 = (int)((int)&a4);
+    t1011 = (int)((int)(self) + (int)12);
+    *(int*)((char*)((int)(self))) = (int)((int)g_0140a660);
+    *(int*)((char*)((int)(self)) + 4) = (int)((int)g_0140d178);
+    ((C_007c7a40_s00733640*)(t1011))->FUN_007c7a40((unsigned int)(t1009), (unsigned int)(t1010));
+    t1016 = (int)((int)(a4));
+    t1017 = (int)(*(int*)((char*)(t1011)));
+    int& t1017_r = t1017;
+    t1018 = (int)((int)&v_l28);
+    FUN_0047cae0(t1017_r, t1009, (void*)t1018, t1016);
+    t1023 = (int)(t1009 * (int)16);
+    t1024 = (int)(t1023 + (int)*(int*)((char*)(t1011)));
+    *(int*)((char*)(t1011) + 4) = (int)(t1024);
+    *(int*)((char*)((int)(self)) + 32) = (int)((int)0);
+    return;
+}
+
+struct Descriptor;
+struct UVBuffer { Descriptor MakeDescriptor(); };    // 0x006c32f0 (SPEngine/_at_006c0000.cpp)
+namespace s00733a50 {
+// A view of an array whose owner is counted: SP::cEltArrayRef.
+struct ArrayRef {
+    int mCount;
+    char* mpData;
+    uint16_t mSize, mStride;
+    ContV* mpOwner;
+    ~ArrayRef() { if (mpOwner) mpOwner->Release(); }
+    void operator=(const ArrayRef& o) { ((Handle*)this)->Assign((const Handle*)&o); }
+    int size() const { return mCount; }
+    template <class T> const T& Get(int i) const { return *(const T*)(mStride * i + mpData); }
+};
+struct Vec2 { float x, y; };
+struct Vec3 { float x, y, z; };
+struct Vec4 { float x, y, z, w; };
+struct Pair { uint32_t a, b; };
+struct Element {                                     // one vertex element of a mesh
+    int mUsage;
+    int m04;
+    int mFormat;
+    int m0c;
+    ArrayRef mData;
+};
+inline bool IsVector(int usage) { return usage >= 2 && usage <= 4; }
+template <class T> struct Array { void* m00; void* m04; int m08; T* mpBegin; };
+#define Data3(a) (((Array<Vec3>*)(a))->mpBegin)
+#define Data4(a) (((Array<Vec4>*)(a))->mpBegin)
+#define Data2(a) (((Array<Vec2>*)(a))->mpBegin)
+// The arrays' AsRef(), one for each element type.
+#define AsRef3(array) (((SP::cEltArrayT<cSPVector3>*)(array))->*(ArrayRef (SP::cEltArrayT<cSPVector3>::*)())&SP::cEltArrayT<cSPVector3>::AsRef)()
+#define AsRef4(array) (((ContV*)(array))->*(ArrayRef (ContV::*)())&ContV::Make16)()
+#define AsRef2(array) (((UVBuffer*)(array))->*(ArrayRef (UVBuffer::*)())&UVBuffer::MakeDescriptor)()
+
+// @ 0x00733a50  turns a packed vertex element into floats: normals to three, colors and shorts to two or four.
+void FUN_00733a50(void* p)
+{
+    Element* const element = (Element*)p;
+    switch (element->mFormat) {
+    case 7:
+    case 10: {
+        ArrayRef& data = element->mData;
+        if (IsVector(element->mUsage)) {
+            ::CtorObj* const out = new ("Graphics", 0, 0, 0, 0) ::CtorObj(data.size());
+            for (int i = 0; i < data.size(); ++i)
+                UnpackColor(data.Get<uint32_t>(i), &Data3(out)[i].x);
+            element->mFormat = 3;
+            data = AsRef3(out);
+        } else {
+            float scale = 1.0f;
+            if (element->mFormat == 10)
+                scale = 1.0f / 255.0f;
+            CtorObj_s00733640* const out = new ("Graphics", 0, 0, 0, 0) CtorObj_s00733640(data.size());
+            for (int i = 0; i < data.mCount; ++i) {
+                const uint32_t packed = data.Get<uint32_t>(i);
+                const float x = (float)(int)(uint8_t)packed * scale, y = (float)(int)(uint8_t)(packed >> 8) * scale, z = (float)(int)(uint8_t)(packed >> 16) * scale, w = (float)(int)(packed >> 24) * scale;
+                Vec4& v = Data4(out)[i];
+                v.x = x; v.y = y; v.z = z; v.w = w;
+            }
+            element->mFormat = 4;
+            data = AsRef4(out);
+        }
+        break;
+    }
+    case 8:
+    case 11: {
+        ArrayRef& data = element->mData;
+        ResObj6e0* const out = new ("Graphics", 0, 0, 0, 0) ResObj6e0(data.size());
+        float scale = 1.0f;
+        if (element->mFormat == 11)
+            scale = 3.051851e-05f;
+        for (int i = 0; i < data.mCount; ++i) {
+            const uint32_t packed = data.Get<uint32_t>(i);
+            const float x = (float)(int)(short)packed * scale, y = (float)(int)(short)(packed >> 16) * scale;
+            Vec2& v = Data2(out)[i];
+            v.x = x; v.y = y;
+        }
+        data = AsRef2(out);
+        element->mFormat = 2;
+        break;
+    }
+    case 9:
+    case 12: {
+        ArrayRef& data = element->mData;
+        CtorObj_s00733640* const out = new ("Graphics", 0, 0, 0, 0) CtorObj_s00733640(data.size());
+        float scale = 1.0f;
+        if (element->mFormat == 12)
+            scale = 3.051851e-05f;
+        for (int i = 0; i < data.mCount; ++i) {
+            const Pair packed = data.Get<Pair>(i);
+            const uint32_t a = packed.a, b = packed.b;
+            const float x = (float)(int)(short)a * scale, y = (float)(int)(short)(a >> 16) * scale, z = (float)(int)(short)b * scale, w = (float)(int)(short)(b >> 16) * scale;
+            Vec4& v = Data4(out)[i];
+            v.x = x; v.y = y; v.z = z; v.w = w;
+        }
+        data = AsRef4(out);
+        element->mFormat = 4;
+        break;
+    }
+    }
+}
+#undef AsRef2
+#undef AsRef3
+#undef AsRef4
+}  // namespace s00733a50
+
+template<class T> __forceinline void il2c_swap_s007353c0(T& a, T& b) { T x = a; a = b; b = x; }
+struct G0_s007353c0 {
+    int v_l36[6];
+    __forceinline G0_s007353c0(char* self) {
+        ((SpanHolder*)&v_l36)->Init((const int*)self);
+    }
+    __forceinline ~G0_s007353c0() {
+        int t1030;
+        t1030 = (int)((*(int*)&v_l36[0]));
+        if (t1030 != (int)0) {
+            if (t1030 != (*(int*)&v_l36[4])) {
+                operator delete[]((void*)t1030);
+            }
+        }
+    }
+};
+
+// @ 0x007353c0
+void Vec::FUN_007353c0(Vec* a4)
+{
+    char* self = (char*)this;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1013;
+    t1006 = (int)((int)(a4) + (int)12);
+    if (((int)((int)(self) + (int)12)) == t1006) {
+        il2c_swap_s007353c0(*(int*)((char*)((int)(self))), *(int*)((char*)((int)(a4))));
+        il2c_swap_s007353c0(*(int*)((char*)((int)(self)) + 4), *(int*)((char*)((int)(a4)) + 4));
+        il2c_swap_s007353c0(*(int*)((char*)((int)(self)) + 8), *(int*)((char*)((int)(a4)) + 8));
+        return;
+    }
+    G0_s007353c0 o0(self);
+    ((Vec3Vec*)self)->AssignInts((Vec3Vec*)a4);
+    ((Vec3Vec*)a4)->AssignInts((Vec3Vec*)&o0.v_l36);
+    return;
+}
+
+extern "C" unsigned char g_013eb8a4[];
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+struct il2c_vc0_s007366e0 {
+    virtual void s0();
+};
+struct il2c_vc1_s007366e0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s007366e0 {
+    virtual void s0();
+};
+struct il2c_vc3_s007366e0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc4_s007366e0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct G1_s007366e0 {
+    int v_l28[4];
+    __forceinline G1_s007366e0(int t1017, int t1061, int& t1069) {
+        int t1062;
+        t1062 = (((ContV*)t1061)->*reinterpret_cast<int (ContV::*)(void*)>(&ContV::Make4))((void*)&v_l28);
+        *(int*)((char*)(t1017)) = (int)(((int)(*(int*)((char*)(t1062)))));
+        *(int*)((char*)(t1017) + 4) = (int)(((int)(*(int*)((char*)(t1062) + 4))));
+        *(unsigned short*)((char*)(t1017) + 8) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1062) + 8))));
+        *(unsigned short*)((char*)(t1017) + 10) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1062) + 10))));
+        t1069 = (int)(*(int*)((char*)(t1062) + 12));
+    }
+    __forceinline ~G1_s007366e0() {
+        if (((int)((*(int*)&v_l28[3]))) != (int)0) {
+            ((il2c_vc4_s007366e0*)(((int)((*(int*)&v_l28[3])))))->s1();
+        }
+    }
+};
+// @ 0x007366e0
+__declspec(noinline) void SP::PushIndices(SP::cMeshData* a4)
+{
+    int t1002;
+    int t1012;
+    int t1017;
+    int t1019;
+    int t1024;
+    int t1029;
+    int t1030;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t1054;
+    int t1058;
+    int t1061;
+    int t1069;
+    int t1070;
+    t1002 = (int)((int)(a4));
+    t1012 = (int)(((int)(((int)(*(int*)((char*)(t1002) + 32))) - (int)*(int*)((char*)(t1002) + 28))) / (int)140);
+    if (t1012 > (int)0) {
+        int v_l36;
+        int v_l40;
+        v_l40 = (int)((int)0);
+        v_l36 = (int)(t1012);
+        for (;;) {
+            t1017 = (int)(((int)(*(int*)((char*)(t1002) + 28))) + v_l40);
+            t1019 = (int)(t1017 + (int)68);
+            if (((int)(*(int*)((char*)(t1017) + 68))) == (int)*(int*)((char*)(t1019) + 4)) {
+                ((::Vec16*)t1019)->resize(1);
+                t1024 = (int)(*(int*)((char*)(t1019)));
+                *(int*)((char*)(t1024)) = (int)(((int)(*(int*)((char*)(t1017)))));
+                *(int*)((char*)(t1024) + 4) = (int)(((int)(*(int*)((char*)(t1017) + 4))));
+                *(unsigned short*)((char*)(t1024) + 8) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1017) + 8))));
+                *(unsigned short*)((char*)(t1024) + 10) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1017) + 10))));
+                t1029 = (int)(*(int*)((char*)(t1017) + 12));
+                char* op1 = (char*)(t1024) + 12;
+                t1030 = (int)(*(int*)(op1));
+                if (t1029 != t1030) {
+                    if (t1029 != (int)0) {
+                        ((il2c_vc0_s007366e0*)(t1029))->s0();
+                    }
+                    *(int*)((char*)(t1024) + 12) = (int)(t1029);
+                    if (t1030 != (int)0) {
+                        ((il2c_vc1_s007366e0*)(t1030))->s1();
+                    }
+                }
+                t1045 = (int)((int)0);
+                t1046 = (int)(((int)(((int)(*(int*)((char*)(t1017) + 24))) - (int)*(int*)((char*)(t1017) + 20))) >> (int)2);
+                if (t1046 > (int)0) {
+                    do {
+                        *(unsigned short*)((char*)(((int)(*(int*)((char*)(t1017) + 20)))) + (t1045)*4 + 2) = (unsigned short)((unsigned short)((int)(0)));
+                        t1045 = (int)(t1045 + (int)1);
+                    } while (t1045 < t1046);
+                }
+                t1049 = (int)(*(int*)((char*)(t1017)));
+                *(int*)((char*)(t1017) + 16) = (int)(t1049);
+                t1054 = (int)(new ((const char*)g_013eb8a4, 0, 0u, (const char*)0, 0) ::IntArray_00723680(t1049));
+                t1058 = (int)((int)0);
+                if (t1049 > (int)0) {
+                    do {
+                        *(int*)((char*)(((int)(*(int*)((char*)(t1054) + 12)))) + (t1058)*4) = (int)(t1058);
+                        t1058 = (int)(t1058 + (int)1);
+                    } while (t1058 < t1049);
+                }
+                t1061 = (int)(t1054);
+                G1_s007366e0 o1(t1017, t1061, t1069);
+                char* op2 = (char*)(t1017) + 12;
+                t1070 = (int)(*(int*)(op2));
+                if (t1069 != t1070) {
+                    if (t1069 != (int)0) {
+                        ((il2c_vc2_s007366e0*)(t1069))->s0();
+                    }
+                    *(int*)((char*)(t1017) + 12) = (int)(t1069);
+                    if (t1070 != (int)0) {
+                        ((il2c_vc3_s007366e0*)(t1070))->s1();
+                    }
+                }
+            }
+            v_l40 = (int)(v_l40 + (int)140);
+            v_l36 = (int)(v_l36 - (int)1);
+            if (v_l36 == (int)0) {
+                break;
+            }
+            t1002 = (int)((int)(a4));
+        }
+    }
+    return;
+}

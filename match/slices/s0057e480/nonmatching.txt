@@ -1,1 +1,0 @@
-0057e480 591 complete UpdateIdleAnimations; register/ordering differences (queued kept in edi, event ref in memory), no-EHsc /arch:SSE

@@ -374,7 +374,6 @@ struct DStr_s0045_df90 {
     char* begin;
     char* end;
     char* cap;
-    __forceinline void trim(char* first, char* last) { ((BasicString*)this)->erase(first, last); }
     void  append(unsigned int n, int value);        // 0x45efa0
     void  resize(unsigned int n);                   // 0x45ebd0 (defined below)
 };
@@ -1306,7 +1305,7 @@ void DStr_s0045_df90::resize(unsigned int n)
 {
     unsigned int cur = (unsigned int)(end - begin);
     if (n < cur) {
-        trim(begin + n, end);
+        ((BasicString*)this)->erase(begin + n, end);
     } else if (n > cur) {
         append(n - cur, 0);
     }
@@ -1548,7 +1547,7 @@ namespace SP {
 class cIPropertyManager;
 cIPropertyManager* PropertyManager();
 bool GetPropertyAsUint32(IPropertyList_s004ae3b0* list, uint32_t id, uint32_t* out);
-namespace Editor { int GetConfigFromModelType(uint32_t modelType); }
+namespace Editor { int GetConfigFromModelType(int modelType); }
 }
 extern uint32_t gPropertyGroup;
 
@@ -1797,7 +1796,7 @@ bool cSPEditorModel_s004ae3b0::LoadFromBinary(void* source)
 
     pSelf->mModelType = modelHeader->type;
     pSelf->mModelTranslationOptions = 0;
-    int configId = SP::Editor::GetConfigFromModelType(pSelf->mModelType);
+    int configId = SP::Editor::GetConfigFromModelType((int)pSelf->mModelType);
     if (configId != -1) {
         const uint32_t kPropId = 0x51ce36a;
         PropListRef_s004ae3b0 list;
@@ -1973,6 +1972,8 @@ template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(c
 // ---- items of slice s00599040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Rect_s00599040 {
     float left, top, right, bottom;
+    float GetWidth() const { return right - left; }
+    float GetHeight() const { return bottom - top; }
     Rect_s00599040() {}
     Rect_s00599040(const Rect_s00599040& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
 };
@@ -2152,6 +2153,15 @@ struct cPropertyList_s005a2600 {
     virtual bool QueryProperty(unsigned id, void** out);
     virtual void* GetProperty(unsigned id);
 };
+struct cTerrainPoint {
+    float x, y, z;
+    cTerrainPoint() {}
+    cTerrainPoint(const cTerrainPoint& p) : x(p.x), y(p.y), z(p.z) {}
+    cTerrainPoint& operator=(const cTerrainPoint& p) { x = p.x; y = p.y; z = p.z; return *this; }
+    cTerrainPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    cTerrainPoint& operator+=(const cTerrainPoint& p) { x += p.x; y += p.y; z += p.z; return *this; }
+    cTerrainPoint operator*(float s) const { return cTerrainPoint(x * s, y * s, z * s); }
+};
 namespace EA { namespace Swarm {
 struct cTransform_s005a2600 {
     uint16_t mFlags;
@@ -2161,14 +2171,39 @@ struct cTransform_s005a2600 {
     rw::math::fpu::Matrix33Template<float, 0> mRotation;
     void PreRotateX(float angle);   // 0x005a2d90
     void PreRotateY(float angle);   // 0x004099b0
+    void PreTranslateBy(const cTerrainPoint& v) { PreTranslateBy(mScale, v); }
+    void PreTranslateBy(const float& s, const cTerrainPoint& v)
+    {
+        cTerrainPoint t;
+        t.x = s * v.x;
+        t.y = s * v.y;
+        t.z = s * v.z;
+        *(cTerrainPoint*)mOffset += Rotate(t);
+        mFlags |= 4;
+        mModificationCount = mModificationCount + 1;
+    }
+    cTerrainPoint Rotate(const cTerrainPoint& v) const
+    {
+        cTerrainPoint r;
+        r.x = (mRotation.yAxis.x * v.y + mRotation.zAxis.x * v.z) + mRotation.xAxis.x * v.x;
+        r.y = (mRotation.yAxis.y * v.y + mRotation.zAxis.y * v.z) + mRotation.xAxis.y * v.x;
+        r.z = (mRotation.yAxis.z * v.y + mRotation.zAxis.z * v.z) + mRotation.xAxis.z * v.x;
+        return r;
+    }
+    void PostTranslateBy(const cTerrainPoint& v)
+    {
+        cTerrainPoint* tr = (cTerrainPoint*)mOffset;
+        float x = tr->x + v.x;
+        float y = tr->y + v.y;
+        float z = tr->z + v.z;
+        tr->x = x;
+        tr->y = y;
+        tr->z = z;
+        mFlags |= 4;
+        mModificationCount = mModificationCount + 1;
+    }
 };
 }}
-struct cTerrainPoint {
-    float x, y, z;
-    cTerrainPoint() {}
-    cTerrainPoint(const cTerrainPoint& p) : x(p.x), y(p.y), z(p.z) {}
-    cTerrainPoint& operator=(const cTerrainPoint& p) { x = p.x; y = p.y; z = p.z; return *this; }
-};
 cTerrainPoint g_15e6a6c;   // 0x015e6a6c  fixed reference point
 struct cTerrainCameraState {
     float mPitch, mYaw, mZoom, mPosX, mPosY;
@@ -2332,28 +2367,20 @@ bool Cam::OnMouseWheel(float x, float y, int delta)
 // @ 0x005a2c00
 void Cam::Command(int cmd, float x, float y)
 {
+    struct Vec2 {
+        float x, y;
+        Vec2(float x_, float y_) : x(x_), y(y_) {}
+        __forceinline Vec2 operator*(float k) const { return Vec2(x * k, y * k); }
+    };
+
     switch (cmd) {
-    case 0:
-        if (*(char*)((char*)this + 0x90)) {
-            FUN_005a2b30(0);
-            return;
-        }
-        *(float*)((char*)this + 0x30) = x * k0_1_150f2c8 + *(float*)((char*)this + 0x30);
-        {
-            float v = *(float*)((char*)this + 0x34) - y * k0_1_150f2c8;
-            *(float*)((char*)this + 0x34) = v;
-            if (v < *(float*)((char*)this + 0x60))
-                *(float*)((char*)this + 0x34) = *(float*)((char*)this + 0x60);
-            if (*(float*)((char*)this + 0x64) < *(float*)((char*)this + 0x34))
-                *(float*)((char*)this + 0x34) = *(float*)((char*)this + 0x64);
-        }
+    case 1: {
+        *(float*)((char*)this + 0x3c) += x * 4.0f;
+        *(float*)((char*)this + 0x40) += y * 4.0f;
         break;
-    case 1:
-        *(float*)((char*)this + 0x3c) = x * g_014853e0 + *(float*)((char*)this + 0x3c);
-        *(float*)((char*)this + 0x40) = y * g_014853e0 + *(float*)((char*)this + 0x40);
-        break;
+    }
     case 2: {
-        float f = (x * g_014853e0 + kOne) * *(float*)((char*)this + 0x38);
+        float f = (x * 4.0f + 1.0f) * *(float*)((char*)this + 0x38);
         float t = *(float*)((char*)this + 0x5c);
         *(float*)((char*)this + 0x38) = f;
         if (t < f || (t = *(float*)((char*)this + 0x58), f < t))
@@ -2362,7 +2389,7 @@ void Cam::Command(int cmd, float x, float y)
         break;
     }
     case 3: {
-        float f = (kOne - y * g_014853e0) * *(float*)((char*)this + 0x38);
+        float f = (1.0f - y * 4.0f) * *(float*)((char*)this + 0x38);
         float t = *(float*)((char*)this + 0x5c);
         *(float*)((char*)this + 0x38) = f;
         if (t < f || (t = *(float*)((char*)this + 0x58), f < t))
@@ -2371,10 +2398,25 @@ void Cam::Command(int cmd, float x, float y)
         break;
     }
     case 4:
-        if (Abs_s005a2600(x) < Abs_s005a2600(y))
-            x = y;
-        ZoomBy(x * g_13f6a28);
+        if (Abs_s005a2600(y) > Abs_s005a2600(x))
+            ZoomBy(y * -4.0f);
+        else
+            ZoomBy(x * -4.0f);
         break;
+    case 0: {
+        if (*(char*)((char*)this + 0x90)) {
+            FUN_005a2b30(0);
+            return;
+        }
+        Vec2 d = Vec2(x, y) * k0_1_150f2c8;
+        *(float*)((char*)this + 0x30) += d.x;
+        *(float*)((char*)this + 0x34) -= d.y;
+        if (*(float*)((char*)this + 0x34) < *(float*)((char*)this + 0x60))
+            *(float*)((char*)this + 0x34) = *(float*)((char*)this + 0x60);
+        if (*(float*)((char*)this + 0x34) > *(float*)((char*)this + 0x64))
+            *(float*)((char*)this + 0x34) = *(float*)((char*)this + 0x64);
+        break;
+    }
     default:
         break;
     }
@@ -2475,36 +2517,29 @@ void* Cam::ScalarDelete(unsigned flags)
     return this;
 }
 
+static inline cTerrainPoint TerrainPoint(float x, float y, float z) { cTerrainPoint p; p.x = x; p.y = y; p.z = z; return p; }
+static inline float ClampZoom(float v, float lo, float hi)
+{
+    if (v > hi)
+        return hi;
+    if (lo > v)
+        return lo;
+    return v;
+}
+
 // @ 0x005a3080
 void Cam::UpdateTransform(EA::Swarm::cTransform_s005a2600* t)
 {
-    EA::Swarm::cTransform_s005a2600* tr = t;
-    float k = 0.52f / *(float*)((char*)this + 0x8c);
-    float v = *(float*)((char*)this + 0x4c);
-    if (v > *(float*)((char*)this + 0x5c))
-        v = *(float*)((char*)this + 0x5c);
-    else if (*(float*)((char*)this + 0x58) > v)
-        v = *(float*)((char*)this + 0x58);
-    tr->PreRotateY(-*(float*)((char*)this + 0x44));
-    tr->PreRotateX(*(float*)((char*)this + 0x48));
-    float ax = -*(float*)((char*)this + 0x50) * v * k;
-    float ay = -v;
-    float az = *(float*)((char*)this + 0x54) * v * k;
-    float s = tr->mScale;
-    ax *= s;
-    ay *= s;
-    az *= s;
-    float* m = &tr->mRotation.xAxis.x;
-    tr->mOffset[0] += m[6] * az + m[3] * ay + m[0] * ax;
-    tr->mOffset[1] += m[7] * az + m[4] * ay + m[1] * ax;
-    tr->mOffset[2] += m[8] * az + m[5] * ay + m[2] * ax;
-    tr->mFlags |= 4;
-    tr->mModificationCount++;
-    tr->mOffset[0] += *(float*)((char*)this + 0x74);
-    tr->mOffset[1] += *(float*)((char*)this + 0x78);
-    tr->mOffset[2] += *(float*)((char*)this + 0x7c);
-    tr->mFlags |= 4;
-    tr->mModificationCount++;
+    float scale = 0.52f / mScale;
+    float zoom = mTarget.mZoom;
+    if (zoom > mMaxZoom)
+        zoom = mMaxZoom;
+    else if (mMinZoom > zoom)
+        zoom = mMinZoom;
+    t->PreRotateY(-mTarget.mPitch);
+    t->PreRotateX(mTarget.mYaw);
+    t->PreTranslateBy(TerrainPoint(-(mTarget.mPosX * zoom * scale), -zoom, mTarget.mPosY * zoom * scale));
+    t->PostTranslateBy(mEye);
 }
 
 // @ 0x005a2b30
@@ -2740,52 +2775,66 @@ struct Skel {
     void Compact();
 };
 
+struct SkinIndices { int16_t mBone0, mBone1, mBone2, mBone3; };
+struct SkinWeights {
+    float mWeight[4];
+    float& operator[](int i) { return mWeight[i]; }
+};
+template <class T> struct SkinArray {
+    T* mpBegin;
+    T* mpEnd;
+    int mRest[3];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct SkinData {
+    char pad00[0x74];
+    SkinArray<SkinIndices> mIndices;      // +0x74
+    SkinArray<SkinWeights> mWeights;      // +0x88
+};
+
+// Adds up the weights of influences that name the same bone twice, and closes the gaps.
 // @ 0x0045bc80
 void Skel::Compact()
 {
-    Infl* in = infl[0];
-    Weights* wt = weights;
-    Infl** inflp = &infl[0];
-    for (unsigned int i = 0; i < (unsigned int)(inflp[1] - inflp[0]); i = i + 1) {
-        Infl* r = &in[i];
-        Weights* w = &wt[i];
-        if (r->j3 == r->j0) {
-            w->w0 = w->w0 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j3 == r->j1) {
-            w->w1 = w->w1 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j3 == r->j2) {
-            w->w2 = w->w2 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
+    SkinIndices* pIndices = ((SkinData*)this)->mIndices.mpBegin;
+    SkinWeights* pWeights = ((SkinData*)this)->mWeights.mpBegin;
+    for (uint32_t i = 0; i < ((SkinData*)this)->mIndices.size(); ++i) {
+        if (pIndices[i].mBone3 == pIndices[i].mBone0) {
+            pWeights[i][0] += pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
+        } else if (pIndices[i].mBone3 == pIndices[i].mBone1) {
+            pWeights[i][1] += pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
+        } else if (pIndices[i].mBone3 == pIndices[i].mBone2) {
+            pWeights[i][2] += pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
         }
-        if (r->j2 == r->j0) {
-            w->w0 = w->w0 + w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j2 == r->j1) {
-            w->w1 = w->w1 + w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
+        if (pIndices[i].mBone2 == pIndices[i].mBone0) {
+            pWeights[i][0] += pWeights[i][2];
+            pIndices[i].mBone2 = pIndices[i].mBone3;
+            pWeights[i][2] = pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
+        } else if (pIndices[i].mBone2 == pIndices[i].mBone1) {
+            pWeights[i][1] += pWeights[i][2];
+            pIndices[i].mBone2 = pIndices[i].mBone3;
+            pWeights[i][2] = pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
         }
-        if (r->j1 == r->j0) {
-            w->w0 = w->w0 + w->w1;
-            r->j1 = r->j2;
-            w->w1 = w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
+        if (pIndices[i].mBone1 == pIndices[i].mBone0) {
+            pWeights[i][0] += pWeights[i][1];
+            pIndices[i].mBone1 = pIndices[i].mBone2;
+            pWeights[i][1] = pWeights[i][2];
+            pIndices[i].mBone2 = pIndices[i].mBone3;
+            pWeights[i][2] = pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
         }
     }
-    return;
 }
 
 // Declarations the functions below use (from _at_00450000.cpp).
@@ -3123,22 +3172,30 @@ void WriteVec2Array(int out, const char* name, const float* data, unsigned int c
     return;
 }
 
-// @ 0x0045d060 (nonmatching: inverse-bind-pose array writer)
+// Row-major 4x4 transform the Collada writers print column by column.
+struct MatrixRow_s0045d2c0 { float v[4]; inline float& operator[](int i) { return v[i]; } };
+struct Matrix44_s0045d2c0 {
+    MatrixRow_s0045d2c0 mRows[4];
+    Matrix44_s0045d2c0();                                 // 0x00402ab0
+    inline MatrixRow_s0045d2c0& operator[](int i) { return mRows[i]; }
+};
+// Empty, but retail calls it: the linker merged it with every other `return this`.
+__declspec(noinline) Matrix44_s0045d2c0::Matrix44_s0045d2c0() {}
+
+// @ 0x0045d060
 void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count)
 {
-    struct Mat4 { float m[4][4]; };
-    Mat4 mat;
-    float (*mp)[4] = mat.m;
+    Matrix44_s0045d2c0 mat;
     WriterFmt(out,
         "    <source id=\"%s\">\n      <float_array id=\"%s-array\" count=\"%d\">\n        ",
         name, name, count * 16);
     for (unsigned int i = 0; i < count; i = i + 1) {
-        *(Mat4*)mp = *(const Mat4*)((const char*)mats + (i << 6));
+        mat = ((const Matrix44_s0045d2c0*)mats)[i];
         WriterFmt(out, "%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f ",
-                  mp[0][0], mp[1][0], mp[2][0], mp[3][0],
-                  mp[0][1], mp[1][1], mp[2][1], mp[3][1],
-                  mp[0][2], mp[1][2], mp[2][2], mp[3][2],
-                  mp[0][3], mp[1][3], mp[2][3], mp[3][3]);
+                  mat[0][0], mat[1][0], mat[2][0], mat[3][0],
+                  mat[0][1], mat[1][1], mat[2][1], mat[3][1],
+                  mat[0][2], mat[1][2], mat[2][2], mat[3][2],
+                  mat[0][3], mat[1][3], mat[2][3], mat[3][3]);
     }
     WriterFmt(out,
         "\n      </float_array>\n      <technique_common>\n        <accessor source=\"#%s-array\" count=\"%d\" stride=\"16\">\n          <param name=\"TRANSFORM\" type=\"float4x4\"/>\n        </accessor>\n      </technique_common>\n    </source>\n",
@@ -3149,32 +3206,27 @@ void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int 
 // Declarations the functions below use (from _at_00450000.cpp).
 void VecWriterLines(int out, int n);
 
-// ---- s0045d2c0 recursive node writer (nonmatching) ------------------------
-struct Matrix44_s0045d2c0 { float m[16]; Matrix44_s0045d2c0() {} };
-
 // @ 0x0045d3e0
 void WriteNode(int out, char** names, int* parents, Matrix44_s0045d2c0* mats,
                unsigned int count, int parentIdx, int depth)
 {
-    Matrix44_s0045d2c0 tmp;
-    unsigned int i;
-    for (i = 0; i < count; i = i + 1) {
-        if (parents[i] != parentIdx) {
-            continue;
+    Matrix44_s0045d2c0 mat;
+    for (unsigned int i = 0; i < count; i = i + 1) {
+        if (parents[i] == parentIdx) {
+            mat = mats[i];
+            VecWriterLines(out, depth);
+            WriterFmt(out, "<node name=\"%s%d\" sid=\"%s%d\" id=\"%s%d\" type=\"JOINT\">\n",
+                      names[i], i, names[i], i, names[i], i);
+            VecWriterLines(out, depth);
+            WriterFmt(out, "  <matrix>%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f</matrix>\n",
+                      mat[0][0], mat[1][0], mat[2][0], mat[3][0],
+                      mat[0][1], mat[1][1], mat[2][1], mat[3][1],
+                      mat[0][2], mat[1][2], mat[2][2], mat[3][2],
+                      mat[0][3], mat[1][3], mat[2][3], mat[3][3]);
+            WriteNode(out, names, parents, mats, count, (int)i, depth + 1);
+            VecWriterLines(out, depth);
+            WriterStr(out, "</node>\n");
         }
-        tmp = mats[i];
-        VecWriterLines(out, depth);
-        WriterFmt(out, "<node name=\"%s%d\" sid=\"%s%d\" id=\"%s%d\" type=\"JOINT\">\n",
-                  names[i], i, names[i], i, names[i], i);
-        VecWriterLines(out, depth);
-        WriterFmt(out, "  <matrix>%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f</matrix>\n",
-                  tmp.m[0], tmp.m[4], tmp.m[8], tmp.m[12],
-                  tmp.m[1], tmp.m[5], tmp.m[9], tmp.m[13],
-                  tmp.m[2], tmp.m[6], tmp.m[10], tmp.m[14],
-                  tmp.m[3], tmp.m[7], tmp.m[11], tmp.m[15]);
-        WriteNode(out, names, parents, mats, count, (int)i, depth + 1);
-        VecWriterLines(out, depth);
-        WriterStr(out, "</node>\n");
     }
     return;
 }
@@ -3468,6 +3520,19 @@ cSPEditorStatsPanel::~cSPEditorStatsPanel()
 }
 
 void operator delete(void* p);                                                                                    // 0x00f47380
+// 0x00579a90 (byte-exact in SPEditors/SPAppModeEditorBase.cpp). The string library's body is visible here as it was to the
+// original, so the compiler knows the call does not keep the string's address.
+inline void cWString::RangeInitialize(const wchar_t* s)
+{
+    const wchar_t* pEnd = s;
+    while (*pEnd)
+        ++pEnd;
+    const unsigned n = (unsigned)(pEnd - s);
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+    memcpy(mpBegin, s, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+}
 namespace eastl {
 struct allocator_s00599c40 {};
 struct wstring_s00599c40 {
@@ -3475,8 +3540,7 @@ struct wstring_s00599c40 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     allocator_s00599c40 mAllocator;
-    __forceinline void RangeInitialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }
-    wstring_s00599c40& append(const wchar_t* first, const wchar_t* last);                                          // 0x00429580
+    void RangeInitialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }
     wstring_s00599c40(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     ~wstring_s00599c40()
     {
@@ -3487,7 +3551,8 @@ struct wstring_s00599c40 {
     {
         const wchar_t* q = p;
         while (*q) ++q;
-        return append(p, p + (q - p));
+        ((WStr_s0042_92a0*)this)->Append((const wchar16*)p, (const wchar16*)(p + (q - p)));   // 0x00429580
+        return *this;
     }
     const wchar_t* c_str() const { return mpBegin; }
 };
@@ -3537,7 +3602,6 @@ struct cSPEditorVerbIcon_s00599c40 {
     __forceinline void SetIcon(IWindow_s00599c40* window, const ResourceKey_s00599040& key) { ((cSpaceInventory_s00599040*)this)->FUN_00599730(window, (void*)&key); }
     void SetupTooltip(int verbID, uint32_t propertyID);   // 0x00599c40
 };
-extern const wchar_t kVerbTitleSeparator[];                          // 0x013f639c
 namespace SP {
 }
 
@@ -3577,14 +3641,13 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
             SP::cString title;
             ((bool (*)(SP::cPropertyList* list, uint32_t id, SP::cString& out))&SP::GetPropertyAsText)(props, 0xd4d959e0, title);
             eastl::wstring_s00599c40 text(name.c_str());
-            text += kVerbTitleSeparator;
+            text += L": ";
             text += title.c_str();
             titleWindow->SetCaption(text.c_str());
             Rect_s00599040 bounds;
             ((IWindowComponent_s00599c40*)titleWindow->GetComponent(0xf15f4bd))->GetTextBounds(&bounds, 0, 0);
-            float textWidth = bounds.right - bounds.left;
-            if (textWidth > mTitleArea.right - mTitleArea.left)
-                area.right += textWidth - (mTitleArea.right - mTitleArea.left);
+            if (bounds.GetWidth() > mTitleArea.GetWidth())
+                area.right += bounds.GetWidth() - mTitleArea.GetWidth();
         }
 
         if (rootWindow)
@@ -3597,18 +3660,20 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
         if ((w = layout->FindWindowByID(0x6133602, true)) != 0) w->SetFlag(1, false);
         if ((w = layout->FindWindowByID(0x6133603, true)) != 0) w->SetFlag(1, false);
 
-        uint32_t categoryWindow;
-        do {
-            switch (verbID) {
-            case 0xad56080c: categoryWindow = 0x6133600; break;
-            case 0xf71fa311: categoryWindow = 0x6133601; break;
-            case 0xbeb528cb: categoryWindow = 0x6133602; break;
-            case 0x2db6dad3: categoryWindow = 0x6133603; break;
-            default: continue;
+        switch (verbID) {
+        case 0xad56080c:
+            if ((w = layout->FindWindowByID(0x6133600, true)) != 0) w->SetFlag(1, true);
+            break;
+        case 0xf71fa311:
+            if ((w = layout->FindWindowByID(0x6133601, true)) != 0) w->SetFlag(1, true);
+            break;
+        case 0xbeb528cb:
+            if ((w = layout->FindWindowByID(0x6133602, true)) != 0) w->SetFlag(1, true);
+            break;
+        case 0x2db6dad3:
+            if ((w = layout->FindWindowByID(0x6133603, true)) != 0) w->SetFlag(1, true);
+            break;
             }
-            if ((w = layout->FindWindowByID(categoryWindow, true)) != 0)
-                w->SetFlag(1, true);
-        } while (0);
 
         IWindow_s00599c40* typeWindow = layout->FindWindowByID(0x4d97710, true);
         if (typeWindow) {
@@ -3634,7 +3699,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
             descWindow->SetCaption(description.c_str());
             Rect_s00599040 bounds;
             ((IWindowComponent_s00599c40*)descWindow->GetComponent(0xf15f4bd))->GetTextBounds(&bounds, 1, 0);
-            area.bottom += (bounds.bottom - bounds.top) - (mDescriptionArea.bottom - mDescriptionArea.top);
+            area.bottom += bounds.GetHeight() - mDescriptionArea.GetHeight();
         }
     }
     if (rootWindow)

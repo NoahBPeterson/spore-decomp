@@ -7,6 +7,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include "EA/Text/TextStyle.h"
+#include <new>
+#include "fixed_hash_map.h"
 extern wchar_t gEmptyString16[];
 
 // ---- items of slice s008952f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -33,114 +35,38 @@ struct Lexer_008952f0 {
 
 // ---- items of slice s00894440 (token callbacks and the name-map helpers) ------------------
 
-// @ 0x00894c50  EA::Text::TextStyleReader token-callback wrapper (increments a counter).
-__declspec(noinline) void TextStyleReaderBeginToken(void* pReader, const void* pToken)
-{
-    uint8_t* p = (uint8_t*)pReader;
-    ++*(int32_t*)(p + 0x394);
-    void (*pCallback)(const void*, const void*, void*) = *(void (**)(const void*, const void*, void*))(p + 0x388);
-    if (pCallback)
-        pCallback(pToken, *(const void**)(p + 0x28), *(void**)(p + 0x38c));
-    *(const void**)(p + 0x390) = pToken;
-}
-
-// @ 0x00894ca0  EA::Text::TextStyleReader token-callback wrapper.
-__declspec(noinline) void TextStyleReaderEndToken(void* pReader, const void* pToken)
-{
-    uint8_t* p = (uint8_t*)pReader;
-    void (*pCallback)(const void*, const void*, void*) = *(void (**)(const void*, const void*, void*))(p + 0x388);
-    if (pCallback)
-        pCallback(pToken, *(const void**)(p + 0x28), *(void**)(p + 0x38c));
-    *(const void**)(p + 0x390) = pToken;
-}
-
 // @ 0x00894e80  eastl::hashtable<fixed_string<char,12,1>,...>::DoFindNode
 // Compares two {char* begin; char* end} fixed_string records for equality.
-bool NameStringMapDoFindNode(const int32_t* pNode, const int32_t* pKey)
+int NameStringMapDoFindNode(const int32_t* pNode, const int32_t* pKey)
 {
-    const int32_t* pNodeChars = (const int32_t*)*pNode;
-    const int32_t* pKeyChars  = (const int32_t*)*pKey;
+    const int32_t* pKeyChars;
+    const int32_t* pNodeChars = (const int32_t*)pNode[0];
     uint32_t n = (uint32_t)(pNode[1] - (int32_t)pNodeChars);
-    if (n != (uint32_t)(pKey[1] - (int32_t)pKeyChars))
-        return false;
-    while (n > 3)
-    {
-        if (*pNodeChars != *pKeyChars)
-            return false;
-        ++pNodeChars;
-        ++pKeyChars;
-        n -= 4;
+    int32_t keyEnd = pKey[1];
+    pKeyChars = (const int32_t*)pKey[0];
+    if (n == (uint32_t)(keyEnd - (int32_t)pKeyChars)) {
+        if (n >= 4) {
+            do {
+                if (*pNodeChars != *pKeyChars)
+                    return 0;
+                n -= 4;
+                ++pKeyChars;
+                ++pNodeChars;
+            } while (n >= 4);
+        }
+        if (n != 0) {
+            if (*(const uint8_t*)pKeyChars != *(const uint8_t*)pNodeChars)
+                return 0;
+            if (n > 1) {
+                if (((const uint8_t*)pKeyChars)[1] != ((const uint8_t*)pNodeChars)[1])
+                    return 0;
+                if (n > 2 && ((const uint8_t*)pKeyChars)[2] != ((const uint8_t*)pNodeChars)[2])
+                    return 0;
+            }
+        }
+        return 1;
     }
-    if (n == 0)
-        return true;
-    const uint8_t* pn = (const uint8_t*)pNodeChars;
-    const uint8_t* pk = (const uint8_t*)pKeyChars;
-    if ((pn[0] == pk[0]) &&
-        (n < 2 || (pn[1] == pk[1] &&
-        (n < 3 || pn[2] == pk[2]))))
-        return true;
-    return false;
-}
-
-// @ 0x00895040  EA::Text::TextStyleReader block scanner (skips to ';' / '}').
-uint32_t TextStyleReaderSkipCommand(int32_t* pStream)
-{
-    for (;;)
-    {
-        char*  p    = (char*)*pStream;
-        char   c    = *p;
-        char*  pEnd = (char*)pStream[1];
-
-        if (c == ';') return 1;
-        if (c == '}') return 1;
-        if (pEnd <= p) return 0;
-
-        if (c == '\r')
-        {
-            char* pNext = p + 1;
-            *pStream = (int32_t)pNext;
-            if (pNext < pEnd && *pNext == '\n')
-                *pStream = (int32_t)(p + 2);
-            ++pStream[3];
-            pStream[2] = *pStream;
-        }
-        else if (c == '\n')
-        {
-            ++pStream[3];
-            *pStream = (int32_t)(p + 1);
-            pStream[2] = (int32_t)(p + 1);
-        }
-        else
-        {
-            *pStream = (int32_t)(p + 1);
-        }
-    }
-}
-
-// @ 0x008950f0  eastl::hashtable<fixed_string<char,12,1>,...>::DoRehash
-void NameStringMapDoRehash(void* pHashtable, uint32_t nNewBucketCount)
-{
-    uint8_t* p = (uint8_t*)pHashtable;
-    uint32_t newBuckets = 0;
-    (void)newBuckets;
-
-    uint32_t* oldBuckets = *(uint32_t**)(p + 4);
-    uint32_t  oldCount   = *(uint32_t*)(p + 8);
-    for (uint32_t i = 0; i < oldCount; ++i)
-    {
-        uint32_t* node = (uint32_t*)oldBuckets[i];
-        while (node)
-        {
-            const uint8_t* s = (const uint8_t*)*node;
-            uint32_t hash = 0x811c9dc5;
-            while (*s) hash = hash * 0x1000193 ^ *s++;
-            oldBuckets[i] = node[9];
-            node[9] = oldBuckets[hash % nNewBucketCount];
-            oldBuckets[hash % nNewBucketCount] = (uint32_t)node;
-            node = (uint32_t*)oldBuckets[i];
-        }
-    }
-    (void)nNewBucketCount;
+    return 0;
 }
 
 // 0x00895370: eastl::fixed_string<char,12,1>::fixed_string(const char*), lifted from retail.
@@ -177,57 +103,177 @@ extern "C" int __fastcall FUN_00895370(char* self, int edx_unused, int a4)
     return (int)(t1017);
 }
 
-// eastl::hashtable<...>::DoCreateNode uses this inline-buffer assignment.
-void FixedStringAssign_s00895450(void* pThis, const char* pText)
-{
-    uint32_t* p = (uint32_t*)pThis;
-    p[4] = (uint32_t)((uint8_t*)pThis + 0x14);
-    p[2] = (uint32_t)((uint8_t*)pThis + 0x20);
-    p[1] = p[4];
-    p[0] = p[4];
-    *(uint8_t*)p[4] = 0;
-    const char* pEnd = pText;
-    while (*pEnd) ++pEnd;
-    // assignRange(pText, pEnd) -- copy into the inline buffer
-}
+template <>
+void FixedHash::HashTable<15, 0x28>::Rehash(unsigned nNewBucketCount);   // 0x008950f0
+
+struct PoolRehashPolicy {   // UTFSpore_Win32/_at_00920000.cpp
+    void GetRehashRequired(unsigned char* out, int a, int b, int c);   // 0x00921440
+};
+void* __cdecl operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct InsertResult_s00894440 {
+    int mpNode;
+    int mpBucket;
+    unsigned char mbInserted;
+    InsertResult_s00894440(int node, int bucket, unsigned char inserted) : mpNode(node), mpBucket(bucket), mbInserted(inserted) {}
+};
+struct NamePair_00896210;
+struct UniqueKeys_00896210 {};              // eastl's true_type argument
+struct NameStringMap_s00894440 {
+    void* DoCreateNode(uint32_t* pNode);                     // 0x00895450
+    InsertResult_s00894440 DoInsertValue(const NamePair_00896210& value, UniqueKeys_00896210);   // 0x008954c0
+};
 
 // @ 0x00895450  eastl::hashtable<...>::DoCreateNode(const fixed_string&)
-void* NameStringMapDoCreateNode(void* pHashtable, uint32_t* pNode)
+void* NameStringMap_s00894440::DoCreateNode(uint32_t* pNode)
 {
-    uint8_t* p = (uint8_t*)pHashtable;
-    uint32_t* pFree = *(uint32_t**)(p + 0x1c);
-    if (pFree == 0)
-        pFree = (uint32_t*)0; // operator_new from the fixed pool
-    else
-        *(uint32_t**)(p + 0x1c) = (uint32_t*)*pFree;
-
-    if (pFree)
-    {
-        FixedStringAssign_s00895450(pFree, (const char*)*pNode);
-        pFree[8] = pNode[8];
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1020;
+    t1002 = (int)(*(int*)((char*)this + 28));
+    if (t1002 != (int)0) {
+        t1003 = (int)(*(int*)((char*)(t1002)));
+        *(int*)((char*)this + 28) = (int)(t1003);
+    } else {
+        t1004 = (int)(*(int*)((char*)this + 44));
+        t1005 = (int)operator new[](t1004, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
+        t1002 = (int)(t1005);
     }
-    pFree[9] = 0;
-    return pFree;
+    if (t1002 != (int)0) {
+        t1008 = (int)(t1002 + (int)20);
+        int* hs_p1 = (int*)((char*)(t1002) + 16);
+        *hs_p1 = (int)(t1008);
+        t1009 = (int)(t1008 + (int)12);
+        *(int*)((char*)(t1002) + 8) = (int)(t1009);
+        *(int*)((char*)(t1002) + 4) = (int)(t1008);
+        *(int*)((char*)(t1002)) = (int)(t1008);
+        *(unsigned char*)((char*)(t1008)) = (unsigned char)((int)0);
+        t1012 = (int)(*(int*)((char*)pNode + 4));
+        t1013 = (int)(*(int*)((char*)pNode));
+        t1014 = (int)(t1002);
+        ((eastl::String8*)t1014)->assignRange((const char*)t1013, (const char*)t1012);
+        t1018 = (int)(*(int*)((char*)pNode + 32));
+        *(int*)((char*)(t1002) + 32) = (int)(t1018);
+    }
+    t1020 = (int)(t1002);
+    *(int*)((char*)(t1002) + 36) = (int)((int)0);
+    return (void*)t1020;
 }
 
 // @ 0x008954c0  eastl::hashtable<...>::DoInsertValue
-void NameStringMapDoInsertValue(void* pHashtable, void* pResult, uint32_t* pNode)
+InsertResult_s00894440 NameStringMap_s00894440::DoInsertValue(const NamePair_00896210& value, UniqueKeys_00896210)
 {
-    uint8_t* p = (uint8_t*)pHashtable;
-    (void)pResult;
-    const uint8_t* s = (const uint8_t*)*pNode;
-    uint32_t hash = 0x811c9dc5;
-    while (*s) hash = hash * 0x1000193 ^ *s++;
-    uint32_t bucket = hash % *(uint32_t*)(p + 8);
-    uint32_t* node = *(uint32_t**)(*(uint32_t*)(p + 4) + bucket * 4);
-    while (node)
-    {
-        if (NameStringMapDoFindNode((int32_t*)pNode, (int32_t*)node))
-            return;
-        node = (uint32_t*)node[9];
+    const int a8 = (int)&value;
+    int v_l8[2];
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1013;
+    unsigned int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t3;
+    int t1019;
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1032;
+    int t1033;
+    int t1036;
+    int t1037;
+    int t1039;
+    unsigned int t1041;
+    int t1042;
+    int t1046;
+    int t20;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1051;
+    int t1054;
+    int t1058;
+    int il2c_f1;
+    t1005 = (int)this;
+    t1006 = (int)(*(int*)((char*)a8));
+    t1007 = (int)(*(unsigned char*)((char*)(t1006)));
+    t1009 = (int)((int)(-2128831035));
+    if (t1007 != (int)0) {
+        do {
+            t1010 = (int)(t1009 * (int)16777619);
+            t1006 = (int)(t1006 + (int)1);
+            t1009 = (int)(t1010 ^ t1007);
+            t1007 = (int)(*(unsigned char*)((char*)(t1006)));
+        } while (t1007 != (int)0);
     }
-    void* pNew = NameStringMapDoCreateNode(pHashtable, pNode);
-    (void)pNew;
+    t1011 = (int)(*(volatile int*)((char*)(t1005) + 8));
+    t1013 = (int)(t1009);
+    t1015 = (unsigned int)((unsigned int)(t1013) % (unsigned int)(t1011));
+    t1017 = (int)((int)(t1015));
+    t1018 = (int)(((int*)((int)(*(int*)((char*)(t1005) + 4))))[(unsigned int)(t1017)]);
+    t1019 = (int)((int*)((int)(*(int*)((char*)(t1005) + 4))) + (unsigned int)(t1017));
+    (*(int*)&v_l8[0]) = (int)(t1019);
+    il2c_f1 = 0;
+    if (t1018 != (int)0) {
+        for (;;) {
+            t1021 = NameStringMapDoFindNode((const int32_t*)a8, (const int32_t*)t1018);
+            if ((unsigned char)(t1021) == (unsigned char)0) {
+                t1018 = (int)(*(int*)((char*)(t1018) + 36));
+                if (t1018 != (int)0) {
+                    continue;
+                }
+            } else if (t1018 != (int)0) {
+                il2c_f1 = 1;
+                break;
+            }
+            break;
+        }
+    }
+    if (il2c_f1 == 0) {
+        t1024 = (int)(*(volatile int*)((char*)(t1005) + 12));
+        t1025 = (int)(*(int*)((char*)(t1005) + 8));
+        t1026 = (int)((int)&v_l8);
+        t1027 = (int)(t1005 + (int)16);
+        ((PoolRehashPolicy*)t1027)->GetRehashRequired((unsigned char*)t1026, t1025, t1024, 1);
+        t1032 = (int)(t1005);
+        t1033 = (int)((NameStringMap_s00894440*)t1032)->DoCreateNode((uint32_t*)a8);
+        t1036 = (int)(t1033);
+        if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+            t1037 = (int)((*(int*)&v_l8[1]));
+            t1039 = (int)(t1009);
+            t1041 = (unsigned int)((unsigned int)(t1039) % (unsigned int)(t1037));
+            t1042 = (int)(t1005);
+            t1017 = (int)((int)(t1041));
+            ((FixedHash::HashTable<15, 0x28>*)t1042)->Rehash((unsigned)t1037);
+        }
+        t1046 = (int)(*(int*)((char*)(t1005) + 4));
+        t20 = (int)(t1017 * (int)4);
+        t1047 = (int)(t20);
+        t1048 = (int)(*(int*)((char*)(t1047) + t1046));
+        *(int*)((char*)(t1036) + 36) = (int)(t1048);
+        t1049 = (int)(*(int*)((char*)(t1005) + 4));
+        *(int*)((char*)(t1047) + t1049) = (int)(t1036);
+        *(int*)((char*)(t1005) + 12) += (int)1;
+        t1051 = (int)(*(int*)((char*)(t1005) + 4));
+        t1054 = (int)(t1051 + t1047);
+        return InsertResult_s00894440((t1036), (t1054), ((int)1));
+    }
+    t1058 = (int)((*(int*)&v_l8[0]));
+    return InsertResult_s00894440((t1018), (t1058), ((int)0));
 }
 
 // @ 0x008952f0
@@ -269,6 +315,12 @@ template <int Low, int High> struct Range_s00895770 {
     static bool match(int ch) { return ch >= Low && ch <= High; }
 };
 struct MatchString_s00895770 {
+    MatchString_s00895770()
+    {
+        mpBegin = (char*)gEmptyString16;
+        mpEnd = (char*)gEmptyString16;
+        mpCapacity = (char*)gEmptyString16 + 1;
+    }
     char*  mpBegin;
     char*  mpEnd;
     char*  mpCapacity;
@@ -282,9 +334,35 @@ struct TokenReader_s00895770 {
     int         mCurrentLine;
     MatchString_s00895770 mMatchText;
 
+    TokenReader_s00895770(const char* pBegin, const char* pEnd)
+        : mScanPos(pBegin), mScanEnd(pEnd), mLineBegin(pBegin), mCurrentLine(1) {}
+
     template<class Predicate>
     bool Match(const MatchExpression_s00895770& test);
     void MatchWhile(const MatchExpression_s00895770& test);
+    template<class Predicate>
+    bool SkipUntil(const MatchExpression_s00895770& test);
+
+    bool More() const { return mScanPos < mScanEnd; }
+    bool Advance()   // past one character, counting lines; "\r\n" is one line end
+    {
+        if (More() && *mScanPos == '\r') {
+            ++mScanPos;
+            if (More() && *mScanPos == '\n')
+                ++mScanPos;
+            ++mCurrentLine;
+            mLineBegin = mScanPos;
+        } else if (More() && *mScanPos == '\n') {
+            ++mScanPos;
+            ++mCurrentLine;
+            mLineBegin = mScanPos;
+        } else if (More()) {
+            ++mScanPos;
+        } else {
+            return false;
+        }
+        return true;
+    }
 };
 
 // The EALexer predicate templates the style reader instantiates Match<> with.  They are
@@ -307,6 +385,7 @@ typedef Alternative_s00895630<
                 Range_s00895770<48, 57> >,
             Character_s00895630<45> > IdentExpr_s00895630;
 typedef Character2_s00895630<45, 43>   SignExpr_s00895630;
+typedef Character2_s00895630<59, 125>  CommandEndExpr_s00895630;   // ';' or '}'
 typedef Character2_s00895630<120, 88>  HexPrefixExpr_s00895630;
 typedef Alternative_s00895630<
             Alternative_s00895630< Range_s00895770<97, 102>, Range_s00895770<65, 70> >,
@@ -324,6 +403,19 @@ __declspec(noinline) bool TokenReader_s00895770::Match(const MatchExpression_s00
     return false;
 }
 
+// Moves to the next character the predicate accepts; false when the text ends first.
+template<class Predicate>
+__declspec(noinline) bool TokenReader_s00895770::SkipUntil(const MatchExpression_s00895770& /*test*/)
+{
+    do {
+        if (Predicate::match(*mScanPos))
+            return true;
+    } while (Advance());
+    return false;
+}
+
+// @ 0x00895040  end of a command (';' or '}')
+template bool TokenReader_s00895770::SkipUntil<CommandEndExpr_s00895630>(const MatchExpression_s00895770&);
 // @ 0x00895630  identifier-continuation expression
 template bool TokenReader_s00895770::Match<IdentExpr_s00895630>(const MatchExpression_s00895770&);
 // @ 0x00895680  sign expression ('-' or '+')
@@ -483,16 +575,16 @@ StaticDefEqualRange_s00895630(const IStaticDefinition_s00895630<T>* first,
     return StaticDefRange_s00895630<T>(first, first);
 }
 
-static const IStaticDefinition_s00895630<float> sUnits_s00895630[] =
+static const IStaticDefinition_s00895630<float> sLengthUnits[] =
 {
-    { "cm", 28.346457f }, { "in", 72.0f }, { "mm", 2.8346457f },
+    { "cm", 28.346401f }, { "in", 72.0f }, { "mm", 2.83464f },
     { "pc", 12.0f }, { "pt", 1.0f }, { "px", 1.0f }
 };
 static const IStaticDefinition_s00895630<float> sFontSizes_s00895630[] =
 {
-    { "large", 13.8f }, { "medium", 12.0f }, { "small", 10.434783f },
-    { "x-large", 15.87f }, { "x-small", 9.0737409f }, { "xx-large", 18.250496f },
-    { "xx-small", 7.8902435f }
+    { "large", 13.799999f }, { "medium", 12.0f }, { "small", 10.434783f },
+    { "x-large", 15.869999f }, { "x-small", 9.073725f }, { "xx-large", 18.2505f },
+    { "xx-small", 7.8901954f }
 };
 static const IStaticDefinition_s00895630<int> sDigitSub_s00896800[] =
 {
@@ -636,15 +728,17 @@ public:
     position_type mTokenLineStart;    // 0x2c
     position_type mTokenPos;          // 0x30
     string_type mTokenValue;          // 0x34
-    uint8_t     mStyleNames[0x338];   // 0x44  NameStringMap (hash_map + pool + rehash policy)
-    void*       mpCallback;           // 0x37c
-    void*       mpCallbackContext;    // 0x380
-    void*       mpErrorCallback;      // 0x384
-    void*       mpErrorContext;       // 0x388
-    int32_t     mResult;              // 0x38c
-    int32_t     mWarningCount;        // 0x390
+    FixedHash::FixedHashMap<15, 0x28, 16> mStyleNames;   // 0x44, the ids of the named styles
+    void*       mpCallback;           // 0x380
+    void*       mpCallbackContext;    // 0x384
+    void*       mpErrorCallback;      // 0x388
+    void*       mpErrorContext;       // 0x38c
+    int32_t     mResult;              // 0x390
+    int32_t     mWarningCount;        // 0x394
 
     // retail methods
+    void BeginToken(const void* pToken);   // 0x00894c50
+    void EndToken(const void* pToken);     // 0x00894ca0
     bool MatchString(char quote);
     bool Advance();
     bool MatchToken(TextStyleToken_s00895630 token);
@@ -662,7 +756,7 @@ public:
     bool ParseProperty(TextStyle_s00896800* pStyle);
     uint32_t LookupStyleId();
     bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, TextStyle_s00896800* pStyle);
-    TextStyleReader_s00895630* Construct(uint32_t pManager, const char* pBegin, const char* pEnd);
+    TextStyleReader_s00895630(uint32_t pManager, const char* pBegin, const char* pEnd);   // 0x00897530
 
     // lexer helpers (the EALexer predicates inlined at each call site)
     bool StreamMore() const { return mScanPos < mScanEnd; }
@@ -687,6 +781,37 @@ public:
     bool MatchWhileDigits() { while (MatchDigit()) {} return true; }
     size_t MatchLengthInChars() const { return (size_t)(mMatchText.mpEnd - mMatchText.mpBegin); }
 };
+
+// @ 0x00894c50  EA::Text::TextStyleReader token-callback wrapper (increments a counter).
+__declspec(noinline) void TextStyleReader_s00895630::BeginToken(const void* pToken)
+{
+    char* self = (char*)this;
+    int callback = *(int*)(self + 904);
+    *(int*)(self + 916) += 1;
+    if (callback != 0) {
+        int context = *(int*)(self + 908);
+        int line = *(int*)(self + 40);
+        ((void (__cdecl*)(int, int, int))callback)((int)pToken, line, context);
+        *(int*)(self + 912) = (int)pToken;
+        return;
+    }
+    *(int*)(self + 912) = (int)pToken;
+}
+
+// @ 0x00894ca0  EA::Text::TextStyleReader token-callback wrapper.
+__declspec(noinline) void TextStyleReader_s00895630::EndToken(const void* pToken)
+{
+    char* self = (char*)this;
+    int callback = *(int*)(self + 904);
+    if (callback != 0) {
+        int context = *(int*)(self + 908);
+        int line = *(int*)(self + 40);
+        ((void (__cdecl*)(int, int, int))callback)((int)pToken, line, context);
+        *(int*)(self + 912) = (int)pToken;
+        return;
+    }
+    *(int*)(self + 912) = (int)pToken;
+}
 
 // The effect fields the parser writes are absent from the generated EA::Text::TextStyle header;
 // a stand-in with the retail field offsets keeps the byte-accurate addressing.
@@ -723,27 +848,38 @@ struct TextStyle_s00896800
     float    mfWordSpacing;
 };
 
+inline void ClearText(MatchString_s00895770& text)
+{
+    if (text.mpBegin != text.mpEnd) {
+        *text.mpBegin = 0;
+        text.mpEnd = text.mpBegin;
+    }
+}
+inline bool MatchChar(TextStyleReader_s00895630& reader, char c)
+{
+    if (reader.mScanPos < reader.mScanEnd && c == *reader.mScanPos) {
+        ++reader.mScanPos;
+        return true;
+    }
+    return false;
+}
+inline bool TakeChar(TextStyleReader_s00895630& reader)
+{
+    if (reader.mScanPos < reader.mScanEnd) {
+        reader.mMatchText.push_back(*reader.mScanPos);
+        ++reader.mScanPos;
+        return true;
+    }
+    return false;
+}
+
 // @ 0x008957b0  EA::Text::TextStyleReader::MatchString
 bool TextStyleReader_s00895630::MatchString(char quote)
 {
-    ClearMatch();
-
-    for (;;)
-    {
-        if (!StreamMore())
-            return false;
-
-        if (StreamCurrent() == quote)
-        {
-            StreamAdvance();
-            return true;
-        }
-
-        if (!StreamMore())
-            return false;
-
-        Append(StreamCurrent());
-        StreamAdvance();
+    ClearText(mMatchText);
+    for (;;) {
+        if (MatchChar(*this, quote)) return true;
+        if (!TakeChar(*this)) return false;
     }
 }
 
@@ -822,7 +958,7 @@ bool TextStyleReader_s00895630::Advance()
                 mToken = TokenString;
                 return true;
             }
-            TextStyleReaderEndToken(this, (const void*)0x02600003);
+            EndToken((const void*)0x02600003);
             mToken = TokenError;
         }
 
@@ -833,7 +969,7 @@ bool TextStyleReader_s00895630::Advance()
                 mToken = TokenString;
                 return true;
             }
-            TextStyleReaderEndToken(this, (const void*)0x02600003);
+            EndToken((const void*)0x02600003);
             mToken = TokenError;
         }
 
@@ -854,13 +990,13 @@ bool TextStyleReader_s00895630::Advance()
                 case '{': mToken = TokenOpenBrace;  mTokenValue.push_back(c); return true;
                 case '}': mToken = TokenCloseBrace; mTokenValue.push_back(c); return true;
                 default:
-                    TextStyleReaderEndToken(this, (const void*)0x02600001);
+                    EndToken((const void*)0x02600001);
                     mTokenValue.push_back(c);
                     return true;
             }
         }
 
-        TextStyleReaderEndToken(this, (const void*)0x02600001);
+        EndToken((const void*)0x02600001);
         mToken = TokenError;
         return false;
     }
@@ -883,20 +1019,20 @@ bool TextStyleReader_s00895630::MatchSymbol(const char* symbol)
     return false;
 }
 
-// @ 0x00895cc0  EA::Text::TextStyleReader::SkipCommand
-struct TextStyleReaderCommandState_s00895630
+struct TextStyleReaderCommandState_s00895630 : MatchExpression_s00895770
 {
     int mState[4];
     TextStyleReaderCommandState_s00895630() {}
 };
 
+// @ 0x00895cc0  EA::Text::TextStyleReader::SkipCommand
 bool TextStyleReader_s00895630::SkipCommand()
 {
     static TextStyleReaderCommandState_s00895630 sCommandState;
 
     if (mToken != TokenSemicolon)
     {
-        TextStyleReaderSkipCommand(sCommandState.mState);
+        TokenReader_s00895770::SkipUntil<CommandEndExpr_s00895630>(sCommandState);
 
         if (StreamMore() && StreamCurrent() == ';')
             StreamAdvance();
@@ -935,6 +1071,42 @@ bool TextStyleReader_s00895630::MatchInteger(uint32_t* pValue)
     return false;
 }
 
+extern float kColourScale;   // 0x013f2100, 255
+
+typedef Alternative_s00895630<
+            Alternative_s00895630< Range_s00895770<48, 57>, Range_s00895770<97, 102> >,
+            Range_s00895770<65, 70> >   ColorDigitExpr_s00895630;
+
+// The two empty expressions MatchColor keeps as function-local statics.
+struct ColorExpression_s00895630 : MatchExpression_s00895770
+{
+    ColorExpression_s00895630() {}
+};
+
+// Clamp one rgb() channel into 0..255 before the byte conversion.
+static __forceinline float ClampColorChannel(float v)
+{
+    if (v < 0.0f)
+        return 0.0f;
+    if (v > kColourScale)
+        return kColourScale;
+    return v;
+}
+
+static __forceinline const char* TextData(const MatchString_s00895770& text) { return text.mpBegin; }
+
+// Moves one hex digit to the matched text.
+static __forceinline bool TakeHexDigit(TextStyleReader_s00895630& reader)
+{
+    if (reader.mScanPos < reader.mScanEnd && ColorDigitExpr_s00895630::match(*reader.mScanPos))
+    {
+        reader.mMatchText.push_back(*reader.mScanPos);
+        ++reader.mScanPos;
+        return true;
+    }
+    return false;
+}
+
 // @ 0x00895e30  EA::Text::TextStyleReader::MatchColor
 bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
 {
@@ -942,121 +1114,83 @@ bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
 
     if (mToken == TokenPound)
     {
-        text.mpEnd = text.mpBegin;
-        *text.mpBegin = 0;
+        static ColorExpression_s00895630 sHexDigit;
+        static ColorExpression_s00895630 sHexColor;
 
-        int i = 0;
-        do
+        ClearText(text);
+        for (int i = 0; i < 8 && TakeHexDigit(*this); ++i)
         {
-            if (!MatchHexDigit())
-                break;
-            ++i;
-        } while (i < 8);
-
-        uint32_t value = (uint32_t)strtoul(text.mpBegin, 0, 16);
-
-        size_t n = MatchLengthInChars();
-        if (n != 8)
-        {
-            if (n == 6)
-            {
-                *pValue = value | 0xff000000;
-                Advance();
-                return true;
-            }
-
-            if (n == 4)
-            {
-                uint32_t t = (((value & 0xf000) << 4 | (value & 0xf00)) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
-                value = (t << 4) | t;
-            }
-            else
-            {
-                if (n != 3)
-                {
-                    TextStyleReaderBeginToken(this, (const void*)0x02600004);
-                    Advance();
-                    return false;
-                }
-
-                uint32_t t = ((value & 0xf00) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
-                value = ((t | 0xfff00000) << 4) | t;
-            }
         }
 
-        *pValue = value;
+        const uint32_t value = (uint32_t)strtoul(text.mpBegin, 0, 16);
+        const int n = text.mpEnd - text.mpBegin;
+        if (n == 8)
+            *pValue = value;
+        else if (n == 6)
+            *pValue = value | 0xff000000;
+        else if (n == 4)
+        {
+            const uint32_t t = (((value & 0xf000) << 4 | (value & 0xf00)) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
+            *pValue = (t << 4) | t;
+        }
+        else if (n == 3)
+        {
+            const uint32_t t = ((value & 0xf00) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
+            *pValue = ((t | 0xfff00000) << 4) | t;
+        }
+        else
+        {
+            BeginToken((const void*)0x02600004);
+            Advance();
+            return false;
+        }
         Advance();
         return true;
     }
-    else
+
+    if (MatchSymbol("rgb"))
     {
-        if (!MatchSymbol("rgb"))
-            return false;
-
-        if (!MatchToken(TokenOpenParen))
+        if (MatchToken(TokenOpenParen))
         {
-            TextStyleReaderBeginToken(this, (const void*)0x02600004);
-            return false;
-        }
+            int i = 0;
+            float rgb[3];
 
-        int i = 0;
-        float rgb[3];
-
-        do
-        {
-            if (mToken == TokenFloat || mToken == TokenInteger)
+            do
             {
-                float value = (float)strtod(text.mpBegin, 0);
-                Advance();
-
-                if (mToken == TokenPercent)
+                if (mToken == TokenFloat || mToken == TokenInteger)
                 {
-                    SwapTextStrings(mTokenValue, text);
+                    float value = (float)strtod(TextData(text), 0);
                     Advance();
-                    value *= 2.55f;
+
+                    if (mToken == TokenPercent)
+                    {
+                        SwapTextStringsFwd_s00895630(mTokenValue, text);
+                        Advance();
+                        value *= 2.55f;
+                    }
+
+                    rgb[i++] = value;
+
+                    if (mToken != TokenComma)
+                        break;
+
+                    SwapTextStringsFwd_s00895630(mTokenValue, text);
+                    Advance();
                 }
+            } while (i < 3);
 
-                rgb[i] = value;
-                ++i;
-
-                if (mToken != TokenComma)
-                    break;
-
-                SwapTextStrings(mTokenValue, text);
-                Advance();
+            if (i == 3 && MatchToken(TokenCloseParen))
+            {
+                const uint8_t red = (uint8_t)ClampColorChannel(rgb[0]);
+                const uint8_t green = (uint8_t)ClampColorChannel(rgb[1]);
+                const uint8_t blue = (uint8_t)ClampColorChannel(rgb[2]);
+                *pValue = EA::XHTML::Style::MakeColor(0xff, red, green, blue);
+                return true;
             }
-        } while (i < 3);
-
-        if (i != 3 || !MatchToken(TokenCloseParen))
-        {
-            TextStyleReaderBeginToken(this, (const void*)0x02600004);
-            return false;
         }
-
-        float r = rgb[0];
-        if (r < 0.0f)
-            r = 0.0f;
-        else if (r > 255.0f)
-            r = 255.0f;
-        unsigned char rb = (unsigned char)r;
-
-        float g = rgb[1];
-        if (g < 0.0f)
-            g = 0.0f;
-        else if (g > 255.0f)
-            g = 255.0f;
-        unsigned char gb = (unsigned char)g;
-
-        float b = rgb[2];
-        if (b < 0.0f)
-            b = 0.0f;
-        else if (b > 255.0f)
-            b = 255.0f;
-        unsigned char bb = (unsigned char)b;
-
-        *pValue = EA::XHTML::Style::MakeColor(0xff, rb, gb, bb);
-        return true;
+        BeginToken((const void*)0x02600004);
     }
+    return false;
 }
 
 // @ 0x00896120  EA::Text::TextStyleReader::ParseFontFamilies
@@ -1105,21 +1239,20 @@ bool TextStyleReader_s00895630::ParseFontFamilies(intptr_t pDest)
     return i > 0;
 }
 
-// @ 0x00896210  eastl::hash_map<fixed_string<char,12,1>, uint32_t, ...>::operator[]
-// Not reconstructed: the fixed_hashtable_allocator and NameStringHash functor are not imported
-// by this translation unit.  Recorded in nonmatching.txt; see match/slices/s00895630/s00895630.cpp.
-
 // @ 0x008966f0  EA::Text::TextStyleReader::MatchLength
 bool TextStyleReader_s00895630::MatchLength(float* pValue, float defaultLength)
 {
-    if (mToken == TokenFloat || mToken == TokenInteger)
+    const bool isNumber = mToken == TokenFloat || mToken == TokenInteger;
+    if (isNumber)
     {
-        *pValue = (float)strtod(mMatchText.mpBegin, 0);
+        const char* pText = mMatchText.mpBegin;
+        *pValue = (float)strtod(pText, 0);
         Advance();
 
         float unit;
-        if (MatchSymbolTable<float, 6>(sUnits_s00895630, &unit))
+        if (MatchSymbolTable<float, 6>(sLengthUnits, &unit))
             *pValue *= unit;
+        return true;
     }
     else if (MatchSymbol("normal"))
     {
@@ -1240,7 +1373,7 @@ bool TextStyleReader_s00895630::ParseProperty(TextStyle_s00896800* pStyle)
 
     if (!MatchSymbolTable<int, 3>(sPropertyTable_s00896800, &property))
     {
-        TextStyleReaderBeginToken(this, (const void*)0x02600008);
+        BeginToken((const void*)0x02600008);
         return false;
     }
 
@@ -1360,7 +1493,7 @@ bool TextStyleReader_s00895630::ParseProperty(TextStyle_s00896800* pStyle)
             return MatchLength(&pStyle->mfLetterSpacing, 0.0f);
     }
 
-    TextStyleReaderBeginToken(this, (const void*)0x02600008);
+    BeginToken((const void*)0x02600008);
     return false;
 }
 
@@ -1373,7 +1506,7 @@ uint32_t TextStyleReader_s00895630::LookupStyleId()
     key.mpEnd      = mTokenValue.mpBegin + (mTokenValue.mpEnd - mTokenValue.mpBegin);
     key.mpCapacity = (void*)key.mpBegin;
 
-    void** pSlot = NameStringMapFind(mStyleNames, &key);
+    void** pSlot = NameStringMapFind(&mStyleNames, &key);
     return *(uint32_t*)((uint8_t*)*pSlot + 0x20);
 }
 
@@ -1438,12 +1571,12 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
 
             if (!MatchInteger(pId))
             {
-                TextStyleReaderEndToken(this, (const void*)0x02600005);
+                EndToken((const void*)0x02600005);
                 return false;
             }
             if (!MatchToken(TokenCloseParen))
             {
-                TextStyleReaderEndToken(this, (const void*)0x02600005);
+                EndToken((const void*)0x02600005);
                 return false;
             }
         }
@@ -1485,7 +1618,7 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
         {
             if (StyleManagerGetStyle(mpManager, id, pStyle) == 0)
             {
-                TextStyleReaderEndToken(this, (const void*)0x02600006);
+                EndToken((const void*)0x02600006);
                 return false;
             }
         }
@@ -1520,7 +1653,7 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
                         key.mpEnd      = pName + strlen(pName);
                         key.mpCapacity = (void*)pName;
 
-                        uint32_t* pSlot = NameStringMapSubscript(mStyleNames, &key);
+                        uint32_t* pSlot = NameStringMapSubscript(&mStyleNames, &key);
                         *pSlot = *pId;
 
                         FixedStringSet(pName, pName, pName + strlen(pName));
@@ -1549,7 +1682,7 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
                 }
                 else if (mToken != TokenCloseBrace)
                 {
-                    TextStyleReaderBeginToken(this, (const void*)0x02600009);
+                    BeginToken((const void*)0x02600009);
                     SkipCommand();
                 }
             } while (mScanPos < mScanEnd);
@@ -1562,73 +1695,171 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
 }
 
 // ---- items of the style-reader loop at 0x00897350 --------------------------------------------
-// The reader class itself is not declared in any header reachable from here; a stand-in gives the
-// byte-accurate view of the scan window the loop tests.  EA::Text::TextStyle comes from its header.
-struct ReaderBaseView_s00896800 {
-    const char* mScanPos;      // 0x00
-    const char* mScanEnd;      // 0x04
-    const char* mLineBegin;    // 0x08
-    int         mCurrentLine;  // 0x0c
+namespace EA { namespace Text {
+class TextStyleManager {
+ public:
+    uint32_t AddStyle(uint32_t nStyleId, const TextStyle* pStyle);      // 0x00894970
 };
-struct TextStyleReader_s00896800 {
+}}  // namespace EA::Text
+// The key of the name map, eastl::fixed_string<char, 12, true>.
+struct NameAllocator_00897350 {
+    int   mPad;
+    char* mpPoolBegin;
+    NameAllocator_00897350(char* pPool) : mpPoolBegin(pPool) {}
+};
+struct NameBase_00897350 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    NameAllocator_00897350 mAllocator;
+    NameBase_00897350(char* pPool) : mAllocator(pPool) {}
+    ~NameBase_00897350()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mAllocator.mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct Name_00897350 : NameBase_00897350 {
+    char mBuffer[12];
+    Name_00897350(const char* p) : NameBase_00897350(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        *mpBegin = 0;
+        ((String8*)this)->assignRange(p, p + strlen(p));                // 0x00942e50
+    }
+    Name_00897350(const Name_00897350& x) : NameBase_00897350(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        *mpBegin = 0;
+        ((String8*)this)->assignRange(x.mpBegin, x.mpEnd);
+    }
+};
+struct NamePair_00896210 {
+    Name_00897350 first;
+    uint32_t      second;
+    NamePair_00896210(const Name_00897350& key) : first(key), second(0) {}
+};
+struct NameNode_00896210 {
+    NamePair_00896210  mValue;
+    NameNode_00896210* mpNext;
+};
+struct NameIterator_00896210 {
+    NameNode_00896210*  mpNode;
+    NameNode_00896210** mpBucket;
+    NameIterator_00896210(NameNode_00896210* pNode, NameNode_00896210** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    NameIterator_00896210(const NameIterator_00896210& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    bool operator!=(const NameIterator_00896210& x) const { return mpNode != x.mpNode; }
+};
+struct NameMap_00897350 {
+    uint32_t             mFunctors;
+    NameNode_00896210**  mpBucketArray;
+    uint32_t             mnBucketCount;
+    uint32_t             mnElementCount;
+    NameIterator_00896210 find(const Name_00897350& name);              // 0x008953b0
+    NameIterator_00896210 end() { return NameIterator_00896210(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    InsertResult_s00894440 insert(const NamePair_00896210& value)
+    {
+        return ((NameStringMap_s00894440*)this)->DoInsertValue(value, UniqueKeys_00896210());
+    }
+    uint32_t& operator[](const Name_00897350& name);                    // 0x00896210
+};
+
+// @ 0x00896210
+uint32_t& NameMap_00897350::operator[](const Name_00897350& name)
+{
+    {
+        const NameIterator_00896210 it = find(name);
+        if (it != end())
+            return it.mpNode->mValue.second;
+    }
+    return ((NameNode_00896210*)insert(NamePair_00896210(name)).mpNode)->mValue.second;
+}
+
+struct TextStyleReader_s00896800 : TextStyleReader_s00895630 {
     bool ReadStyles();
 };
 
 // @ 0x00897350
+// Reads every style, adds each to the manager, and remembers the ids of the named ones.
 bool TextStyleReader_s00896800::ReadStyles()
 {
     EA::Text::TextStyle style;
     uint32_t id = 0xfffffffe;
 
-    while (reinterpret_cast<ReaderBaseView_s00896800*>(this)->mScanPos
-         < reinterpret_cast<ReaderBaseView_s00896800*>(this)->mScanEnd)
-    {
+    while (!AtEoF()) {
         char name[0x20];
-        if (!((TextStyleReader_s00895630*)this)->ReadStyle(name, 0x20, &id, (TextStyle_s00896800*)&style))
+        if (!ReadStyle(name, sizeof(name), &id, (TextStyle_s00896800*)&style))
             return false;
+        const uint32_t added = ((EA::Text::TextStyleManager*)mpManager)->AddStyle(id, &style);
+        id = added;
+        if (strlen(name) != 0)
+            ((NameMap_00897350&)mStyleNames)[name] = added;
     }
     return true;
 }
 
-// EA::Text::TextStyleReader::NameStringMap constructor (byte-exact in match/slices/s00897460).
-void* FUN_00897460(void* pMap, void* pHash, void* pKeyEqual);
-
-// The image's shared empty UTF-16 string sentinel (eastl::gEmptyString16 at 0x01667bac); the reader's
-// token strings are char-typed, so the sentinel is consumed as raw bytes.
-
 // @ 0x00897530  EA::Text::TextStyleReader::TextStyleReader(StyleManager*, const char*, const char*)
-TextStyleReader_s00895630* TextStyleReader_s00895630::Construct(uint32_t pManager, const char* pBegin, const char* pEnd)
+TextStyleReader_s00895630::TextStyleReader_s00895630(uint32_t pManager, const char* pBegin, const char* pEnd)
+    : TokenReader_s00895770(pBegin, pEnd), mpManager(pManager), mToken(TokenNone), mTokenLine(0), mTokenLineStart(0), mTokenPos(0),
+      mpCallback(0), mpCallbackContext(0), mpErrorCallback(0), mpErrorContext(0), mResult(0), mWarningCount(0)
 {
-    mScanEnd     = pEnd;
-    mScanPos     = pBegin;
-    mLineBegin   = pBegin;
-    mCurrentLine = 1;
-
-    char* pEmpty = ((char*)gEmptyString16);
-
-    mMatchText.mpBegin    = pEmpty;
-    mMatchText.mpEnd      = pEmpty;
-    mMatchText.mpCapacity = pEmpty + 1;
-
-    mpManager       = pManager;
-    mToken          = TokenNone;
-    mTokenLine      = 0;
-    mTokenLineStart = 0;
-    mTokenPos       = 0;
-
-    mTokenValue.mpBegin    = pEmpty;
-    mTokenValue.mpEnd      = pEmpty;
-    mTokenValue.mpCapacity = pEmpty + 1;
-
-    FUN_00897460(mStyleNames, (void*)pBegin, (void*)pEnd);
-
-    mpCallback        = 0;
-    mpCallbackContext = 0;
-    mpErrorCallback   = 0;
-    mpErrorContext    = 0;
-    mResult           = 0;
-    mWarningCount     = 0;
-
     Advance();
-    return this;
 }
+
+// eastl::fixed_hash_map with 15 nodes of 0x28 bytes and 16 buckets in the object (the style-name map).
+typedef FixedHash::FixedHashMap<15, 0x28, 16> NameStringMap;
+
+// A node of the style-name map.
+struct NameStringNode {
+    const char* mpKey;                                // +0x00, the string's begin
+    char mData[0x20];
+    NameStringNode* mpNext;                           // +0x24
+};
+
+static inline uint32_t HashNameString(const char* p)  // FNV-1, as eastl's string hash
+{
+    uint32_t c, result = 2166136261U;
+    while ((c = (uint8_t)*p++) != 0)
+        result = (result * 16777619) ^ c;
+    return result;
+}
+
+static inline void NodePoolDeallocate(FixedHash::NodePool& pool, void* p)
+{
+    if (p >= pool.mpBegin && p < pool.mpEnd) {
+        *(void**)p = pool.mpHead;
+        pool.mpHead = p;
+    } else
+        operator delete[](p);
+}
+
+static inline void FreeBuckets(NameStringMap::Nodes& allocator, void** pBucketArray, uint32_t nBucketCount)
+{
+    if (nBucketCount > 1 && pBucketArray != allocator.mpBucketBuffer)
+        NodePoolDeallocate(allocator.mPool, pBucketArray);
+}
+
+// @ 0x008950f0
+template <>
+void FixedHash::HashTable<15, 0x28>::Rehash(unsigned nNewBucketCount)
+{
+    NameStringNode** const pBucketArray = (NameStringNode**)DoAllocateBuckets(nNewBucketCount);
+    NameStringNode* pNode;
+
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        while ((pNode = (NameStringNode*)mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = HashNameString(pNode->mpKey) % nNewBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
+        }
+    }
+    FreeBuckets(mAllocator, mpBucketArray, mnBucketCount);
+    mnBucketCount = nNewBucketCount;
+    mpBucketArray = (void**)pBucketArray;
+}
+
+// @ 0x00897460
+template NameStringMap::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);

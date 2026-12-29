@@ -102,22 +102,26 @@ void* EA::Audio::Eapd::metro_new(float f)
     if (x) {
         *(int*)(x + 0x30) = 0;
         *(void**)(x + 0x28) = EA::Audio::Eapd::clock_new(x, (void*)EA::Audio::Eapd::metro_tick);
-        ::EA::Audio::Eapd::t_symbol sym;
-        ::EA::Audio::Eapd::t_symbol* s = EA::Audio::Eapd::gensym(&sym, "bang");
-        EA::Audio::Eapd::t_object* owner = (EA::Audio::Eapd::t_object *)x;
-        EA::Audio::Eapd::outlet_new(owner, *s);
-        ::EA::Audio::Eapd::t_symbol sym2;
-        ::EA::Audio::Eapd::t_symbol* s2 = EA::Audio::Eapd::gensym(&sym2, "ft1");
-        ::EA::Audio::Eapd::t_symbol* s3 = EA::Audio::Eapd::gensym(&sym, "float");
-        EA::Audio::Eapd::inlet_new(owner, x, *s3, *s2);
+        {
+            ::EA::Audio::Eapd::t_symbol sym;
+            ::EA::Audio::Eapd::t_symbol* s = EA::Audio::Eapd::gensym(&sym, "bang");
+            EA::Audio::Eapd::t_object* owner = (EA::Audio::Eapd::t_object *)x;
+            EA::Audio::Eapd::outlet_new(owner, *s);
+            ::EA::Audio::Eapd::t_symbol sym2;
+            ::EA::Audio::Eapd::t_symbol* s2 = EA::Audio::Eapd::gensym(&sym, "ft1");
+            ::EA::Audio::Eapd::t_symbol* s3 = EA::Audio::Eapd::gensym(&sym2, "float");
+            EA::Audio::Eapd::inlet_new(owner, x, *s3, *s2);
+        }
         float t = f;
-        if (1.0f > f)
-            t = 1.0f;
+        float one = 1.0f;
+        if (t < one)
+            t = one;
         if (!EA::Audio::Eapd::clock_ispaused(*(EA::Audio::Eapd::t_clock**)(x + 0x28)))
             *(float*)(x + 0x2c) = t;
     }
     return x;
 }
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void *, unsigned int); } } }
 
 namespace EA {
 namespace Audio {
@@ -737,14 +741,19 @@ void pipe_pause(t_pipe* x, float f)
 // @ 0x00a600d0
 void pipe_free(t_pipe* x)
 {
-    if (x->x_vec != 0)
-        EA::Audio::Eapd::freebytes(x->x_vec, x->x_n * sizeof(t_pipeout));
-    if (x->x_pool != 0) {
-        int sz = (x->x_n - 1) * sizeof(t_atom) + sizeof(t_hang);
-        EA::Audio::Eapd::freebytes(x->x_pool, sz * x->x_maxhang);
+    int t1002 = *(int*)((char*)x + 64);
+    if (t1002 != 0) {
+        EA::Audio::Eapd::freebytes((void *)t1002, (unsigned int)(*(int*)((char*)x + 40) * 16));
     }
-    if (x->x_clock != 0)
-        clock_free(x->x_clock);
+    int t1008 = *(int*)((char*)x + 68);
+    if (t1008 != 0) {
+        int t1010 = *(int*)((char*)x + 40) - 1;
+        EA::Audio::Eapd::freebytes((void *)t1008, (unsigned int)((((t1010 + (t1010 * 2)) * 4) + 20) * *(int*)((char*)x + 44)));
+    }
+    int t1017 = *(int*)((char*)x + 80);
+    if (t1017 != 0) {
+        clock_free((t_clock*)t1017);
+    }
 }
 
 // @ 0x00a60130

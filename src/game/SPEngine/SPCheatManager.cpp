@@ -263,13 +263,6 @@ struct CheatMgr : B0, B4 {
     int  FindMatches(const char* pat, PtrVec* out);   // 0x67f710
     void RemoveCommand(const char* name);       // 0x67f9b0
 };
-struct Cmd_eae0 {
-    char pad0[4];
-    void* p4;        // +0x04 output sink
-    char pad8[8];
-    void* p10;       // +0x10 cheat manager (virtual interface)
-    void Execute(EA::ArgScript::cArguments* args);
-};
 extern "C" void __cdecl WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);  // 0x00690b80
 // Local spellings of the retail vector-insert helper: keep the original
 // __thiscall call bytes while resolving the reference to WaitingList1_Insert.
@@ -341,8 +334,8 @@ struct Arc01 {
 }
 namespace EA {
 struct ICmd {
-  virtual void pad0();
-  virtual void pad1();
+  virtual void Execute(EA::ArgScript::cArguments* args);
+  virtual const char* Description(int helpType) const;
   virtual void pad2();
   virtual int AddRef();
   virtual int Release();
@@ -386,6 +379,17 @@ class PairA {
   uint8_t pad[0x10];     // +0x00 (key string, uninitialized here)
   EA::IU01* mpObject;    // +0x10
 };
+struct CommandNameList {                                        // vector<const char*> of command names
+    const char** mpBegin;
+    const char** mpEnd;
+    const char** mpCapacity;
+    uint32_t     mAllocator[2];
+    CommandNameList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~CommandNameList() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const char*& operator[](uint32_t i) { return *(mpBegin + i); }
+};
+
 class ICCheatMgr {
  public:
   virtual int AddRef();
@@ -395,6 +399,11 @@ class ICCheatMgr {
   virtual void pad4();
   virtual void pad5();
   virtual void AddCheat(const char* pName, void* pCommand, int flag);  // +0x18
+  virtual void pad7();
+  virtual void pad8();
+  virtual void pad9();
+  virtual EA::ICmd* FindCommand(const char* pName);                                 // +0x28
+  virtual int FindCommandNames(const char* pPattern, CommandNameList& names);       // +0x2c
 };
 struct CmdHold {   // AutoRefCount<cICommand> local
   EA::ICmd* mp;
@@ -459,11 +468,13 @@ class CmdBase {   // EA::ArgScript::cCommandBase: vfptr + 0xc bytes -> 0x10, so 
   virtual int AddRef();
   virtual int Release();
   virtual ~CmdBase();
-  uint8_t pad[0x10 - 0x4];
+  void* mParser;            // +0x04
+  uint8_t pad[0x10 - 0x8];
 };
 class HelpCommand : public CmdBase {
  public:
   HelpCommand(cCheatManager* pManager, EA::ICmd* pRelated);
+  virtual void Execute(EA::ArgScript::cArguments* args);   // 0x0067eae0
   cCheatManager* mManager;  // +0x10
   EA::ArcICmd mRelated;     // +0x14
 };
@@ -801,37 +812,36 @@ int ConsoleDispatch::Handle(void* pArg)
 }
 
 // @ 0x0067eae0
-void Cmd_eae0::Execute(EA::ArgScript::cArguments* args)
+void HelpCommand::Execute(EA::ArgScript::cArguments* args)
 {
     int argc;
-    char const* const* r = args->MainArguments(&argc, 0, 1);
-    const char* key = argc > 0 ? *r : "*";
-    PtrVec list = {0, 0, 0};
-    int n = ((int (__thiscall*)(void*, const char*, PtrVec*))VT(p10)[0x2c / 4])(p10, key, &list);
-    int count = (int)(list.e - list.b);
-    if (count == 0) {
-        Output_00841000(p4, "command not found\n");
-        return;
-    }
-    int mode = 0;
-    if (n == 1) mode = n;
-    if (args->HasFlag("full")) mode = 1;
-    if (args->HasFlag("html")) mode = 2;
-    for (int i = 0; i < count; ++i) {
-        void* cmd = TC1(void*, p10, 0x28, const char*, list.b[i]);
-        const char* desc = TC1(const char*, cmd, 4, int, mode);
-        if (!desc) {
-            desc = TC1(const char*, cmd, 4, int, 1);
-            if (!desc)
-                desc = TC1(const char*, cmd, 4, int, 0);
+    char const* const* arguments = args->MainArguments(&argc, 0, 1);
+    const char* pattern = "*";
+    if (argc > 0)
+        pattern = *arguments;
+    CommandNameList names;
+    const int matches = mManager->FindCommandNames(pattern, names);
+    if (names.size() > 0) {
+        int helpType = 0;   // brief, unless one command was asked for
+        if (matches == 1) helpType = matches;
+        if (args->HasFlag("full")) helpType = 1;
+        if (args->HasFlag("html")) helpType = 2;
+        const int count = (int)names.size();
+        for (int i = 0; i < count; ++i) {
+            EA::ICmd* command = mManager->FindCommand(names[i]);
+            const char* description = command->Description(helpType);
+            if (!description) {
+                description = command->Description(1);
+                if (!description)
+                    description = command->Description(0);
+            }
+            if (helpType == 0)
+                Output_00841000(mParser, "%-20s: %s\n", names[i], description ? description : "no description");
+            else
+                Output_00841000(mParser, "%-20s\n%s\n", names[i], description ? description : "no description");
         }
-        if (mode == 0) {
-            if (!desc) desc = "no description";
-            Output_00841000(p4, "%-20s: %s\n", list.b[i], desc);
-        } else {
-            if (!desc) desc = "no description";
-            Output_00841000(p4, "%-20s\n%s\n", list.b[i], desc);
-        }
+    } else {
+        Output_00841000(mParser, "command not found\n");
     }
 }
 
@@ -1113,6 +1123,7 @@ NodeHdr** StrTree::InsertAt(NodeHdr** out, NodeHdr* at, const PairB* val, char f
     *pOut = nn;
     return pOut;
 }
+namespace EA { namespace Trace { void * GetServer(); } }
 
 namespace port_0067f260 {
 struct EmptyTag {};
@@ -1212,31 +1223,69 @@ __forceinline void StrTree::InsertPair(InsResult* out, const PairB* v, char)
     out->it = (NodeHdr*)r.first.mpNode;
 }
 
+struct il2c_vc0_s0067f390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int);
+};
+struct il2c_vc1_s0067f390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int);
+};
+struct il2c_vc2_s0067f390 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0067f390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+struct il2c_vc4_s0067f390 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01401b64[];
+int __cdecl FUN_009234c0(...);
+struct C_00eb6280_s0067f390 { void FUN_00eb6280(unsigned int); };
+struct G0_0067f390 {
+    int v_l16;
+    __forceinline G0_0067f390() {
+        v_l16 = (int)((int)(0));
+    }
+    __forceinline ~G0_0067f390() {
+        if (((int)(v_l16)) != (int)(0)) {
+            ((il2c_vc2_s0067f390*)(((int)(v_l16))))->s1();
+        }
+    }
+};
 // @ 0x0067f390
 bool CheatMgr::Shutdown()
 {
-    if (!mParser.p)
-        return false;
-    void* tr = EA::Trace::GetServer();
-    if (tr) {
-        IRef* c = 0;
-        if (TC2(bool, tr, 0x2c, const char*, "AppConsole", IRef**, &c))
-            TC1(void, tr, 0x20, IRef*, c);
-        if (c) c->Release();
+    int t1005 = *(int*)((char*)this + 68);
+    if (t1005 != 0) {
+        int t1008 = (int)EA::Trace::GetServer();
+        if (t1008 != 0) {
+            G0_0067f390 o0;
+            if ((unsigned char)(((int)((il2c_vc0_s0067f390*)t1008)->s11((int)g_01401b64, (int)((int)((int)&o0.v_l16))))) != 0) {
+                ((il2c_vc1_s0067f390*)t1008)->s8(o0.v_l16);
+            }
+        }
+        ((il2c_vc3_s0067f390*)*(int*)((char*)this + 68))->s3();
+        int t1038 = *(int*)((char*)this + 68);
+        if (t1038 != 0) {
+            *(int*)((char*)this + 68) = 0;
+            ((il2c_vc4_s0067f390*)t1038)->s1();
+        }
+        int t1046 = (int)this + 72;
+        ((C_00eb6280_s0067f390*)t1046)->FUN_00eb6280((unsigned int)*(int*)((char*)t1046 + 12));
+        int t1051 = t1046 + 4;
+        *(int*)((char*)t1046 + 8) = t1051;
+        *(int*)((char*)t1046 + 12) = 0;
+        *(unsigned char*)((char*)t1046 + 16) = (unsigned char)(0);
+        *(int*)((char*)t1046 + 20) = 0;
+        *(int*)t1051 = t1051;
+        return (bool)(1);
     }
-    TC0(void, mParser.p, 0xc);
-    void* p = mParser.p;
-    if (p) {
-        mParser.p = 0;
-        TC0(void, p, 4);
-    }
-    mConsoles.Nuke(mConsoles.a.parent);
-    mConsoles.a.left = &mConsoles.a;
-    mConsoles.a.parent = 0;
-    mConsoles.a.color = 0;
-    mConsoles.count = 0;
-    mConsoles.a.right = &mConsoles.a;
-    return true;
+    return (bool)(0);
 }
 
 // @ 0x0067f470

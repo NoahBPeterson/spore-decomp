@@ -114,7 +114,7 @@ class HELPER_CEALayer3_s0114_8fd0 {
 public:
     virtual int v0();                         // slot 0 (+0)
     virtual int v1b();                        // slot 1 (+4)
-    virtual int v2(void* p);                  // slot 2 (+8)   parse header
+    virtual int v2(void* p, int flags);       // slot 2 (+8)   parse header
     virtual int v3(void* p);                  // slot 3 (+0xc) feed
     virtual int v4();                         // slot 4 (+0x10) get info
     virtual int v5();                         // slot 5 (+0x14) decode granule
@@ -236,138 +236,121 @@ HELPER_CEALayer3DecF_s0114_8fd0::~HELPER_CEALayer3DecF_s0114_8fd0()
 }
 }}}  // namespace rw::audio::core
 
+// Reads a big-endian 32-bit number.
+static __forceinline void ReadBig32(int& to, const unsigned char* from)
+{
+    const int v = *(const int*)from;
+    char* p = (char*)&to;
+    p[0] = (char)(v >> 24);
+    p[1] = (char)(v >> 16);
+    p[2] = (char)(v >> 8);
+    p[3] = (char)v;
+}
+
+// Decodes granules of one pair of channels: feeds the MP3-like frame, takes over samples that were stored unpacked, skips
+// the decoder's delay, and copies what is left to the two outputs.  Returns the number of bytes used, or -1.
 // @ 0x01149020
 namespace rw { namespace audio { namespace core {
-int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int a2, int a3, int a4, int a5, int* a6)
+int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int left, int right, int pair, int granules, int* total)
 {
-    int iVar6 = a4;                       // channel pair index
-    int local_1c = 0;
-    int local_8[2];
-    local_8[1] = a3;
-    local_8[0] = a2;
-    int local_10 = 0;                     // running sample offset
-    *a6 = 0;
-    for (;;) {
-        if (a5 == 0)
-            return local_1c;
-        unsigned char uVar2 = *mInputData;
-        unsigned char* puVar7 = mInputData + 1;
-        mInputData = puVar7;
-        EaLayer3DecoderInstance_s0114_8fd0* inst = pDecoderInstanceArray + iVar6;
-        HELPER_CEALayer3_s0114_8fd0* pv = &inst->mDecoder;
-        if (inst->mReset == false) {
-            pv->v3(puVar7);
-        } else {
-            int iVar8 = pv->v2(puVar7);
-            if (iVar8 < 0) {
-                mInputData = mInputData - 1;
+    int used = 0;
+    *total = 0;
+    float* out[2] = { (float*)left, (float*)right };
+    int offset = 0;
+    for (; granules != 0; --granules) {
+        int raw;
+        if (*mInputData++ == 0)
+            raw = 0;
+        else
+            raw = 1;
+        ++used;
+        if (pDecoderInstanceArray[pair].mReset) {
+            if (pDecoderInstanceArray[pair].mDecoder.v2(mInputData, 0) < 0) {
+                --mInputData;
                 return -1;
             }
-            inst->mReset = false;
-        }
-        int iVar8 = pv->v5();
-        if (iVar8 < 0) {
-            float* pf = inst->mDecoder.mpDecodedFrame;
-            if (pf != 0)
-                memset(pf, 0, (unsigned int)inst->mDecoder.mChannels *
-                               (unsigned int)inst->mDecoder.mFrameSamples * 4);
-        }
-        iVar8 = inst->mDecoder.cFrameSize;
-        mInputData = mInputData + iVar8;
-        local_1c = local_1c + 1 + iVar8;
-        inst->mDecodedCount = 0x240;
-        inst->mDecodedStart = 0;
-        if (uVar2 != 0) {
-            unsigned char* p = mInputData;
-            unsigned int u = *(unsigned int*)p;
-            inst->mRawSamples = (int)((u >> 24) | ((u >> 16) & 0xff00) | ((u >> 8) & 0xff0000) | (u << 24));
-            u = *(unsigned int*)(p + 4);
-            inst->mRawOffset = (int)((u >> 24) | ((u >> 16) & 0xff00) | ((u >> 8) & 0xff0000) | (u << 24));
-            inst->mpRawIntData = (float*)((rw::audio::core::System*)gSystem)->Alloc(
-                (unsigned int)inst->mDecoder.mChannels * inst->mRawSamples * 4,
-                "CEALayer3DecF-rawSamples", 0x10, 0);
-            if (inst->mpRawIntData == 0)
-                return -1;
-            inst->mRawSamplesConsumed = 0;
-            float* pfVar9 = inst->mpRawIntData;
-            p += 8;
-            int n = 0;
-            if (0 < inst->mRawSamples) {
-                do {
-                    unsigned short w = *(unsigned short*)p;
-                    pfVar9[0] = (float)(short)((w << 8) | (w >> 8));
-                    ++n;
-                    p += 2;
-                    ++pfVar9;
-                } while (n < inst->mRawSamples);
-            }
-            if (1 < inst->mDecoder.mChannels && (n = 0, 0 < inst->mRawSamples)) {
-                do {
-                    unsigned short w = *(unsigned short*)p;
-                    pfVar9[0] = (float)(short)((w << 8) | (w >> 8));
-                    ++n;
-                    p += 2;
-                    ++pfVar9;
-                } while (n < inst->mRawSamples);
-            }
-            iVar8 = (int)((unsigned int)inst->mDecoder.mChannels * inst->mRawSamples * 2 + 8);
-            mInputData = mInputData + iVar8;
-            local_1c = local_1c + iVar8;
-        }
-        int iVar11 = 0;
-        iVar8 = inst->mLatency;
-        if (iVar8 < 1) {
-            *a6 = *a6 + inst->mDecodedCount;
-        } else if (iVar8 < inst->mDecodedCount) {
-            inst->mDecodedStart = inst->mDecodedStart + iVar8;
-            inst->mDecodedCount = inst->mDecodedCount - inst->mLatency;
-            inst->mLatency = 0;
-            *a6 = *a6 + inst->mDecodedCount;
+            pDecoderInstanceArray[pair].mReset = false;
         } else {
-            inst->mLatency = inst->mLatency - inst->mDecodedCount;
-            inst->mDecodedCount = 0;
+            pDecoderInstanceArray[pair].mDecoder.v3(mInputData);
         }
-        int param_2 = inst->mDecodedCount;
-        if (0 < param_2) {
-            if (0x240 < param_2)
-                param_2 = 0x240;
-            if (inst->mDecoder.mChannels != 0) {
-                int off = 0;
-                do {
-                    memcpy((void*)(local_8[iVar11] + local_10 * 4),
-                           inst->mDecoder.mpDecodedFrame + inst->mDecodedStart + off,
-                           param_2 * 4);
-                    ++iVar11;
-                    off += 0x240;
-                } while (iVar11 < (int)(unsigned int)inst->mDecoder.mChannels);
-            }
-            float* pr = inst->mpRawIntData;
-            if (pr != 0) {
-                int avail = inst->mRawSamples - inst->mRawSamplesConsumed;
-                int cnt = param_2;
-                if (avail <= param_2)
-                    cnt = avail;
-                int ch = 0;
-                if (inst->mDecoder.mChannels != 0) {
-                    do {
-                        memcpy((void*)(local_8[ch] + (inst->mRawOffset + local_10) * 4),
-                               pr + inst->mRawSamplesConsumed, cnt * 4);
-                        pr = pr + inst->mRawSamples;
-                        ++ch;
-                    } while (ch < (int)(unsigned int)inst->mDecoder.mChannels);
-                }
-                inst->mRawSamplesConsumed = inst->mRawSamplesConsumed + cnt;
-                if (inst->mRawSamplesConsumed == inst->mRawSamples && inst->mpRawIntData != 0) {
-                    ((rw::audio::core::System*)gSystem)->Free(inst->mpRawIntData, 0);
-                    inst->mpRawIntData = 0;
-                }
-            }
-            inst->mDecodedStart = inst->mDecodedStart + param_2;
-            local_10 = local_10 + param_2;
-            inst->mDecodedCount = inst->mDecodedCount - param_2;
+        if (pDecoderInstanceArray[pair].mDecoder.v5() < 0) {
+            if (pDecoderInstanceArray[pair].mDecoder.mpDecodedFrame)
+                memset(pDecoderInstanceArray[pair].mDecoder.mpDecodedFrame, 0, pDecoderInstanceArray[pair].mDecoder.mChannels * pDecoderInstanceArray[pair].mDecoder.mFrameSamples * sizeof(float));
         }
-        a5 = a5 - 1;
+        int size = pDecoderInstanceArray[pair].mDecoder.cFrameSize;
+        mInputData += size;
+        used += size;
+        pDecoderInstanceArray[pair].mDecodedCount = 576;
+        pDecoderInstanceArray[pair].mDecodedStart = 0;
+        if (raw) {
+            const unsigned char* head = mInputData;
+            ReadBig32(pDecoderInstanceArray[pair].mRawSamples, head);
+            head += 4;
+            ReadBig32(pDecoderInstanceArray[pair].mRawOffset, head);
+            pDecoderInstanceArray[pair].mpRawIntData = (float*)((rw::audio::core::System*)gSystem)->Alloc(
+                pDecoderInstanceArray[pair].mDecoder.mChannels * pDecoderInstanceArray[pair].mRawSamples * sizeof(float), "CEALayer3DecF-rawSamples", 0x10, 0);
+            if (pDecoderInstanceArray[pair].mpRawIntData == 0)
+                return -1;
+            pDecoderInstanceArray[pair].mRawSamplesConsumed = 0;
+            const char* from16 = (const char*)(head + 4);
+            float* to = pDecoderInstanceArray[pair].mpRawIntData;
+            for (int i = 0; i < pDecoderInstanceArray[pair].mRawSamples; ++i) {
+                short sample;
+                int v = *(const unsigned short*)from16;
+                ((char*)&sample)[0] = (char)(v >> 8);
+                ((char*)&sample)[1] = (char)v;
+                from16 += 2;
+                *to++ = (float)sample;
+            }
+            if (pDecoderInstanceArray[pair].mDecoder.mChannels > 1) {
+                for (int i = 0; i < pDecoderInstanceArray[pair].mRawSamples; ++i) {
+                    int sample;
+                    int v;
+                    *(unsigned short*)&v = *(const unsigned short*)from16;
+                    ((char*)&sample)[0] = (char)(v >> 8);
+                    ((char*)&sample)[1] = (char)v;
+                    from16 += 2;
+                    *to++ = (float)*(short*)&sample;
+                }
+            }
+            const int rawSize = pDecoderInstanceArray[pair].mDecoder.mChannels * pDecoderInstanceArray[pair].mRawSamples * 2 + 8;
+            mInputData += rawSize;
+            used += rawSize;
+        }
+        if (pDecoderInstanceArray[pair].mLatency > 0) {
+            if (pDecoderInstanceArray[pair].mLatency < pDecoderInstanceArray[pair].mDecodedCount) {
+                pDecoderInstanceArray[pair].mDecodedStart += pDecoderInstanceArray[pair].mLatency;
+                pDecoderInstanceArray[pair].mDecodedCount -= pDecoderInstanceArray[pair].mLatency;
+                pDecoderInstanceArray[pair].mLatency = 0;
+                *total += pDecoderInstanceArray[pair].mDecodedCount;
+            } else {
+                pDecoderInstanceArray[pair].mLatency -= pDecoderInstanceArray[pair].mDecodedCount;
+                pDecoderInstanceArray[pair].mDecodedCount = 0;
+            }
+        } else {
+            *total += pDecoderInstanceArray[pair].mDecodedCount;
+        }
+        if (pDecoderInstanceArray[pair].mDecodedCount > 0) {
+            int count = pDecoderInstanceArray[pair].mDecodedCount > 576 ? 576 : pDecoderInstanceArray[pair].mDecodedCount;
+            for (int i = 0; i < pDecoderInstanceArray[pair].mDecoder.mChannels; ++i)
+                memcpy(out[i] + offset, pDecoderInstanceArray[pair].mDecoder.mpDecodedFrame + pDecoderInstanceArray[pair].mDecodedStart + i * 576, count * sizeof(float));
+            float* from = pDecoderInstanceArray[pair].mpRawIntData;
+            if (from) {
+                int part = count < pDecoderInstanceArray[pair].mRawSamples - pDecoderInstanceArray[pair].mRawSamplesConsumed ? count : pDecoderInstanceArray[pair].mRawSamples - pDecoderInstanceArray[pair].mRawSamplesConsumed;
+                for (int i = 0; i < pDecoderInstanceArray[pair].mDecoder.mChannels; ++i, from += pDecoderInstanceArray[pair].mRawSamples)
+                    memcpy(out[i] + offset + pDecoderInstanceArray[pair].mRawOffset, from + pDecoderInstanceArray[pair].mRawSamplesConsumed, part * sizeof(float));
+                pDecoderInstanceArray[pair].mRawSamplesConsumed += part;
+                if (pDecoderInstanceArray[pair].mRawSamplesConsumed == pDecoderInstanceArray[pair].mRawSamples && pDecoderInstanceArray[pair].mpRawIntData) {
+                    ((rw::audio::core::System*)gSystem)->Free(pDecoderInstanceArray[pair].mpRawIntData, 0);
+                    pDecoderInstanceArray[pair].mpRawIntData = 0;
+                }
+            }
+            pDecoderInstanceArray[pair].mDecodedStart += count;
+            offset += count;
+            pDecoderInstanceArray[pair].mDecodedCount -= count;
+        }
     }
+    return used;
 }
 }}}  // namespace rw::audio::core
 

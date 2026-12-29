@@ -1,2 +1,1 @@
 005d1f30  1266  ReconstructChain: complete Havok chain rebuild; register/scheduling and frame layout differ from the original (hkRefObj Release/alloc inlined 2x, map lookups via out-of-line find)
-005d2480  213  per-vertebra update: complete; original builds the hkTransform with a stricter interleave of the identity stores and loads mField1d8 earlier, leaving cl with fewer register moves

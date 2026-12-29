@@ -102,6 +102,8 @@ class cCollectableItems : public SP::cISerializableObject /* +0x0 */, public EA:
   unsigned __int64 GetDefaultGroupId() const;                            // dev only
   int GetNumTotalItems();                                                // dev only
   void ClearNewFlags();                                                  // dev only
+  bool UnlockItem(unsigned __int64, int);                                // 0x00596da0
+  bool ResetItem(unsigned __int64);                                      // 0x00596e10
   int GetNumUnlockedItems();                                             // dev only
   int GetItems(eastl::vector<unsigned __int64, eastl::sp_vector_allocator> &, bool *, int *) const; // dev only
   unsigned __int64 GetSetRowKey(unsigned __int64);                       // dev only, protected
@@ -134,7 +136,7 @@ class cCollectableItems : public SP::cISerializableObject /* +0x0 */, public EA:
   void AddStaticItemInfo(unsigned int, int, unsigned int, int, int, float, unsigned int); // dev only
   cCollectableItems();                                                   // dev only
   bool UnlockFirstLockedItemInRow(unsigned __int64, int);                // dev only
-  bool UnlockItemFromRowType(eastl::fixed_vector<unsigned __int64, 8, 1> &, SP::eRowType, int, int, EA::ResourceMan::Key const *); // dev only
+  bool UnlockItemFromRowType(eastl::fixed_vector<unsigned __int64, 8, 1> &, SP::eRowType, int, int, EA::ResourceMan::Key const *); // 0x00597910
 
  public:  // data (retail offsets)
   bool mbUnknownItemsAreUnlocked;                              // 0x00c relaid

@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s007523a0/s007523a0_lift.cpp  ?FUN_007523a0@S3_007523a0@@QAEXHHHH@Z  007523a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

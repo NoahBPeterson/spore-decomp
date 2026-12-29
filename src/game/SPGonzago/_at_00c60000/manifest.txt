@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6ee40@@YIXPAX0EPAM@Z  00c6ee40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?OnTerraformSphereChange@cSPMissionTerraform@@QAEXH@Z  00c60850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?RegisterMessages@cSPMissionTerraform@@QAEXXZ  00c608d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?UnregisterMessages@cSPMissionTerraform@@QAEXXZ  00c60930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -14,6 +15,7 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c62540@Mission@@QAEHH@Z  00c62540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c62590@Mission@@QAEXHH@Z  00c62590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c62710@Mission@@QAEHXZ  00c62710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?cMissionUseTool_ctor@@YIPAXPAXH@Z  00c62880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?cMissionUseTool_dtor@@YIPAXPAXHE@Z  00c62930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?cMissionWar_ctor@@YIPAXPAXH@Z  00c62cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?AsInterface@cMorphHandle@RetailMorphHandle@@QAEPAXI@Z  00c639a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -24,36 +26,45 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn@HandleThing@@QAEXXZ  00c63ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Init@MorphInit@@QAEXXZ  00c63b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?ComparePair@@YADPAX00@Z  00c63b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?CopyPair@@YAXPAX0@Z  00c63b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?CopyPair@@YAMPAX0@Z  00c63b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cMorphHandle@@QAE@XZ  00c63be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?RemoveOwnerFn@cGameDataThing@@QAEXH@Z  00c63c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?RemoveOwnerFn@cGameDataThing@@QAEX_N@Z  00c63c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetFlag@FlagHolder@@QAEXH@Z  00c63c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Offset@cMorphHandle@@QAEXPAMH@Z  00c63dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Dtor@cTargetMorphHandle@@QAEXXZ  00c63ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Release@cTargetMorphHandle@@QAEXXZ  00c63f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetEnabled@HandleThing@@QAEX_N@Z  00c643a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_c64400@@YADPAX0@Z  00c64400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_c64590@@YAMPAPAXHPAX1@Z  00c64590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_c64880@@YAXPAPAXPAX1@Z  00c64880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn64940@PathObj@@QAEXPAX@Z  00c64940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?PositionsChanged@@YA_NAAUcObjectList2@@AAUcPosList2@@@Z  00c649b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Contains@A@@QAE_NH@Z  00c64a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c64ad0@@YAXPAM0@Z  00c64ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?EnableFlag@A@@QAEXD@Z  00c64b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0Object_s00c6_4bf0@@QAE@XZ  00c64bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c653e0@@YIXPAX@Z  00c653e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetA@A@@QAEXM@Z  00c654b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetB@A@@QAEXM@Z  00c654e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetC@A@@QAEXM@Z  00c65510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c65540@@YIXPAX@Z  00c65540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Load@cModelHolder@@QAEDPAX@Z  00c656c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetPos@A@@QAEXPAM@Z  00c658e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?SetT@cMorphHandle_s00c6_5940@@QAEXM@Z  00c65af0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?ScalarDtor@cSimpleRotationRing@@QAEPAXE@Z  00c65bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetPhase@cMorphHandle_s00c6_5940@@QAEXM@Z  00c662b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetAmplitude@cMorphHandle_s00c6_5940@@QAEXM@Z  00c66310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetRange@cMorphHandle_s00c6_5940@@QAEXMM@Z  00c666f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?insert@Vector4Array@@QAEXPAVVector4@vpu@math@rw@@PBV2345@@Z  00c67440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetState@Ctrl_s00c6_7560__g7@@QAEXH@Z  00c680d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?RemoveFromVec@@YAXPAUPtrVec@@PAX@Z  00c68100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn68250@PathObj_s00c6_7560__g7@@QAE_NPAX@Z  00c68250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?ClearVector@@YAXPAUVec@@@Z  00c687e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?F68840@@YIXPAUCOrn@@@Z  00c68840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?E850@COrn@@QAEXPAH@Z  00c68850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Collect@COrnList@@QAEXPAUVector3Vec@@PAD@Z  00c688a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?E930@COrn@@QAEXXZ  00c68930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?E980@COrn@@QAEXPAX@Z  00c68980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Eaa0@COrn@@QAEXXZ  00c68aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Eae0@COrn@@QAEXPAM@Z  00c68ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Eb40@COrn@@QAEXH@Z  00c68b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -63,6 +74,7 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cNanoDrone@@QAE@XZ  00c69150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?F1e0@COrn@@QAEHH@Z  00c691e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??1cNanoDrone@@QAE@XZ  00c69290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?WriteWithTree@cSimObject2_s00c69300@@QAEDPAX@Z  00c69300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  @FUN_00c69420@12  00c69420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?ResetTree@cSimObject_s00c69420@@QAEXXZ  00c69540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?RefreshTree@cSimObject_s00c69420@@QAEXXZ  00c69600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -74,6 +86,7 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f470@@YIEPAX0PAVcIObjectDatabaseOStream@SP@@@Z  00c6f470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f500@@YIEPAX0PAVcIObjectDatabaseIStream@SP@@@Z  00c6f500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f590@@YIPAXPAX0I@Z  00c6f590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f5e0@@YIXPAX00@Z  00c6f5e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Cast@SimOrnament@@QAEPAXI@Z  00c6f6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetStyleModel@SimOrnament@@QAEXHPAXH@Z  00c6f770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?IsPlayerOwnedOrnament@SimSpatial@@QAE_NXZ  00c6f7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -98,3 +111,20 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn64460@PathObj@@QAEXPAX@Z  00c64460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn68190@PathObj_s00c6_7560__g7@@QAEXPAX@Z  00c68190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f660@@YIPAXPAX0@Z  00c6f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z  00c65780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Apply@cMover2_s00c65610@@QAEXXZ  00c65610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c61e20@Mission@@QAEXHH@Z  00c61e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ??0cTargetMorphHandle@@QAE@XZ  00c63e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Update@COrn@@QAEXXZ  00c68280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c62250@Mission@@QAEXHH@Z  00c62250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?OnView@cMorphHandle_s00c6_5940@@QAEXPAX@Z  00c660f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Fn64170@Kin@@QAEXXZ  00c64170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c620c0@Mission@@QAE_NH@Z  00c620c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?UpdateMatrix@cMorphHandle_s00c6_5940@@QAEXXZ  00c66370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Update@Ctrl_s00c6_7560@@QAEXXZ  00c678f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c68c00@@YAPAUCOrn@@PAUVec@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@H@Z  00c68c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Attach@Ctrl_s00c6_7560__g7@@QAEXPAUCtrlTarget@@@Z  00c67730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?LoadModelOrnament@SimSpatial@@QAE_NPAX@Z  00c6fb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Test@Tester_s00c650d0@@QAE?AUcSPVector3@@ABU2@@Z  00c650d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_c64630@@YAHPAPAXPAXUPathPos@@@Z  00c64630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FlushOrientation@Ctrl@@QAEXXZ  00c66c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

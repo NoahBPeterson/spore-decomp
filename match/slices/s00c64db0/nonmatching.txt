@@ -1,1 +1,0 @@
-00c65780 ~100 other: retail tests the three position components with a jp chain and a mov byte flag, and loads the position with movss into xmm0-xmm2; ours copies it through integer registers (one branch fewer)

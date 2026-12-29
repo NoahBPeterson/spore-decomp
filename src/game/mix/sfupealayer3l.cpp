@@ -12,7 +12,7 @@ using rw::audio::core::System;
 struct SndFilter;
 struct Dec19;
 struct System;
-extern "C" Dec19* gCurrentDecoder;
+static Dec19* gCurrentDecoder;   // 0x016e8064
 struct Dec19 {               // EALayer3 decoder node
     void*    codec;          // +0x00
     int      f04;            // +0x04
@@ -110,5 +110,3 @@ extern "C" void SFILTER_unpackealayer3linit(SndFilter* filter, Patch19* patch)
     filter->f20 = 0;
     filter->mode = patch->mode;
 }
-// globals this file uses, with the values the game starts with
-extern "C" Dec19* gCurrentDecoder = 0;  // 0x016e8064

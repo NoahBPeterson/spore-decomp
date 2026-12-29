@@ -1,27 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s008aea40/s008aea40.cpp  ?fnt_JMPR@@YAXPAUfnt_Ctx@@@Z           008aec70  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_PopPush@@YAXPAUfnt_Ctx@@@Z        008aed20  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_CALL@@YAXPAUfnt_Ctx@@@Z           008af120  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_ClearPointFlags@@YAXPAUfnt_Ctx@@@Z 008af360 /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_SetRp0@@YAXPAUfnt_Ctx@@@Z        008af390  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_SetRp1@@YAXPAUfnt_Ctx@@@Z        008af3b0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_InitInterp@@YAXPAUfnt_Ctx@@@Z    008af5e0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_JROT@@YAXPAUfnt_Ctx@@@Z  008aec90  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_JROF@@YAXPAUfnt_Ctx@@@Z  008aecc0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_Round@@YAXPAUfnt_Ctx@@@Z  008aecf0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_SHC@@YAXPAUfnt_Ctx@@@Z  008af240  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_Else@@YAXPAUfnt_Ctx@@@Z  008aec30  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaP1@@YAXPAUfnt_Ctx@@@Z  008af4a0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaP2@@YAXPAUfnt_Ctx@@@Z  008af4d0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaP3@@YAXPAUfnt_Ctx@@@Z  008af500  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaC1@@YAXPAUfnt_Ctx@@@Z  008af530  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaC2@@YAXPAUfnt_Ctx@@@Z  008af560  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaC3@@YAXPAUfnt_Ctx@@@Z  008af5a0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_LOOPCALL@@YAXPAUfnt_Ctx@@@Z  008af1d0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_Round0@@YAXPAUfnt_Ctx@@@Z  008af640  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_Round1@@YAXPAUfnt_Ctx@@@Z  008af610  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_UnaryOperand@@YAXPAUfnt_Ctx@@@Z  008aea40  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_FDEF@@YAXPAUfnt_Ctx@@@Z  008af160  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_Skip@@YAXPAUfnt_Ctx@@@Z  008aeb00  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_SHZ@@YAXPAUfnt_Ctx@@@Z  008af2a0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaEngine@@YAXPAUfnt_Ctx@@P6AX0PAUfnt_Zone@@HH@ZFF@Z  008af3d0  /O2 /MD /Gy /TP /arch:SSE
+slices/s008aea40/s008aea40.cpp  ?fnt_MD@@YAXPAUfnt_Ctx@@@Z  008aed30  /O2 /MD /Gy /TP /arch:SSE
+slices/s008aea40/s008aea40.cpp  ?fnt_MIRP@@YAXPAUfnt_Ctx@@@Z  008aeeb0  /O2 /MD /Gy /TP /arch:SSE

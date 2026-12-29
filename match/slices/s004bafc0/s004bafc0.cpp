@@ -232,36 +232,6 @@ uint32_t FUN_004bb860(uint32_t type) {
     }
 }
 
-// 004bba50 -- model type hash -> verb collection index.
-extern uint32_t g_modelTypeVerbDefault;  // 0x015d81a4
-uint32_t FUN_004bba50(int type) {
-    switch (type) {
-    case (int)0x99e92f05: return 2;
-    case 0x4e3f7777: return 3;
-    case (int)0xbdd15f3d: return 4;
-    case 0x47c10953: return 5;
-    case 0x72c49181: return 7;
-    case 0x7d433fad: return 2;
-    case (int)0x8f963dcb: return 3;
-    case 0x441cd3e6: return 4;
-    case (int)0xf670aa43: return 5;
-    case 0x2a5147a9: return 6;
-    case 0x1a4e0708: return 7;
-    case (int)0x9ad7d4aa: return 8;
-    case 0x1f2a25b6: return 9;
-    case 0x449c040f: return 10;
-    case (int)0xbc1041e6: return 0xb;
-    case (int)0xc15695da: return 0xc;
-    case 0x2090a11b: return 0xd;
-    case (int)0xc0b74287: return 1;
-    case (int)0xbcd73e89: return 1;
-    case (int)0xb8669ec9: return 2;
-    case 0x37148141: return 3;
-    default: return 0;
-    }
-    return g_modelTypeVerbDefault;
-}
-
 // 004bbc70
 uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) {
     if (useSpecial && type == 0x366a930d)
@@ -329,19 +299,6 @@ bool FUN_004bbed0(uint32_t type) {
     case 0x2399be55:
     case 0x24682294:
     case 0x476a98c7:
-        return true;
-    default:
-        return false;
-    }
-}
-
-// 004bbf10
-bool FUN_004bbf10(int type) {
-    switch (type) {
-    case 0x4178b8e8:
-    case 0xccc35c46:
-    case 0x372e2c04:
-    case 0x65672ade:
         return true;
     default:
         return false;

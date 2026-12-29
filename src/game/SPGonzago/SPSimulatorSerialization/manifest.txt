@@ -14,7 +14,7 @@
 ../src/game/SPGonzago/SPSimulatorSerialization.cpp  ?Read_00b02540@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00b02540  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSerialization.cpp  ?Read_00b20540@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00b20540  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSerialization.cpp  ?Read_00b20510@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00b20510  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorSerialization.cpp  ?Read_00bd0cb0_s01357f40@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00bd0cb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSerialization.cpp  ?ReadObjectPtr_02e71a5a@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00bd0cb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSerialization.cpp  ?Read_00bceb00_s01357f40@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00bceb00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSerialization.cpp  ?ReadObjectPtr_013f94d4@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00bd0d50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSerialization.cpp  ?WriteInt32x3@Simulator@@YA_NPAVISerializerWriteStream@1@PAX@Z  00ac88c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

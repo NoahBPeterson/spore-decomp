@@ -12,8 +12,10 @@
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cViewer.h"
+#include "sse_helpers.h"
 namespace SP {
  }
 using SP::cPropertyList;
@@ -44,20 +46,35 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 extern "C" void* EulerFromMatrix(void* out, const float* m) throw(...);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+static float kMaxCameraPitch = 1.5707964f;           // 0x0153e5bc
+static const float kMaxZoomDistance = 10000.0f;      // 0x01412884
+static const float kPositionMinChange = 0.01f;       // 0x01412888
+static const float kInterpolationSteps = 20.0f;      // 0x0141288c
+// Read through a pointer: retail loads the last three from memory each time.
 struct tLerpAngle  { float mCurrent; float mTarget; int mSteps; float mMinChange; };   // 0x10
 struct tLerpVector { Vec3 mCurrent; Vec3 mTarget; int mSteps; float mMinChange; };     // 0x20
-struct cMouseCameraController {           // size 0x124
-    void** mIfaceVtbl;                    // +0x00
-    void** mHandlerVtbl;                  // +0x04
-    void** mRefVtbl;                      // +0x08
-    void*  mUnk0c;                        // +0x0c
+// The bases (retail: SP::cICameraController = EA::COM::IUnknown32 + EA::Messaging::IHandlerRC, then EA::RefCountTemplate<int>).
+struct cMouseCamUnknown { virtual int AddRef() = 0; virtual int Release() = 0; virtual ~cMouseCamUnknown() {} };
+struct cMouseCamHandler { virtual ~cMouseCamHandler() {} };
+struct cMouseCamController : cMouseCamUnknown, cMouseCamHandler {};
+struct cMouseCamRefCount { cMouseCamRefCount() : mRefCount(0) {} virtual ~cMouseCamRefCount() {} int mRefCount; };
+struct cMouseCamConfigRef {   // counted pointer to the configuration
+    cPropertyList* mpObject;
+    cMouseCamConfigRef(cPropertyList* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~cMouseCamConfigRef() { if (mpObject) mpObject->Release(); }
+    cPropertyList* operator->() const { return mpObject; }
+    operator cPropertyList*() const { return mpObject; }
+};
+struct cMouseCameraController : cMouseCamController, cMouseCamRefCount {   // size 0x124
+    virtual int AddRef() { return ++mRefCount; }
+    virtual int Release() { return --mRefCount; }
     bool   mIsMayaStyle;                  // +0x10
     bool   mExponential;                  // +0x11
     bool   mPanSubjectPos;                // +0x12
     char   pad13;
     int    mPrevModIndex;                 // +0x14
     unsigned mPreviousModifiers[3];       // +0x18
-    cPropertyList* mConfig;               // +0x24
+    cMouseCamConfigRef mConfig;           // +0x24
     float  mZoomScale;                    // +0x28
     float  mWheelZoomScale;               // +0x2c
     float  mTranslateScale;               // +0x30
@@ -173,6 +190,9 @@ struct tLerpVector3 {
 };
 }
 struct cSPMatrix3_s007d_a2d0 : rw::math::fpu::Matrix33Template_s007d_a2d0 {};   // size 0x24
+// The same transform as cSPTransform, under the names that the files defining its other methods give it.
+struct Matrix3_s005b_5110;
+struct MatX { void Rotate(float angle); };         // 0x006b9050, _at_006b0000.cpp
 struct cTransform {
     uint16_t mFlags;                 // +0x0
     uint16_t mModificationCount;     // +0x2
@@ -180,10 +200,10 @@ struct cTransform {
     float mScale;                    // +0x10
     rw::math::fpu::Matrix33Template_s007d_a2d0 mRotation;  // +0x14
     cTransform();                            // 0x00409930
-    void SetRotation(const cSPMatrix3_s007d_a2d0&);     // 0x005b51b0
-    void RotateY(float);                     // 0x004099b0
+    void PreRotate(const Matrix3_s005b_5110&);          // 0x005b51b0
     void PreRotateX(float);                  // 0x005a2d90
-    void Rotate(float);                      // 0x006b9050
+    void PreTranslateBy(const cSPVector3& v);           // in this transform's space
+    void PostTranslateBy(const cSPVector3& v);
 };
 namespace SP {
 class cMouseCameraController_s007d_a2d0 {
@@ -354,162 +374,161 @@ bool cMouseCameraController::Begin(int, float anchorX, float anchorY, int)
     return true;
 }
 
+struct tVec_007d9c40 { float x, y, z; };
+struct tQuat_007d9c40 {
+    float x, y, z, w;
+    tQuat_007d9c40(const tQuat_007d9c40& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct tMatrix_007d9c40 {
+    float m[9];
+    tMatrix_007d9c40(const tMatrix_007d9c40& x);
+};
+struct tAngles_007d9c40 {
+    float x, y, z;
+    tAngles_007d9c40(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    tAngles_007d9c40(const tAngles_007d9c40& a) : x(a.x), y(a.y), z(a.z) {}
+};
+// Each setting is a value and the value it moves to.
+struct tCamera_007d9c40 {
+    char mPad00[0x44];
+    float mTheta, mThetaTarget;             // +0x44
+    char mPad4c[8];
+    float mPhi, mPhiTarget;                 // +0x54
+    char mPad5c[8];
+    float mRoll, mRollTarget;               // +0x64
+    char mPad6c[8];
+    tMatrix_007d9c40 mBaseOrientation;      // +0x74
+    tVec_007d9c40 mSubject, mSubjectTarget; // +0x98
+    char mPadb0[8];
+    float mFieldOfView, mFieldOfViewTarget; // +0xb8
+    char mPadc0[8];
+    tVec_007d9c40 mOffset, mOffsetTarget;   // +0xc8
+    char mPade0[0x118 - 0xe0];
+    float m118, m11c;                       // +0x118
+};
+static __forceinline tVec_007d9c40 MakeVec_007d9c40(float x, float y, float z) { tVec_007d9c40 v; v.x = x; v.y = y; v.z = z; return v; }
+typedef tAngles_007d9c40 (__cdecl* ToEulerFn_007d9c40)(const tQuat_007d9c40& q);
+typedef tMatrix_007d9c40 (__cdecl* ToMatrixFn_007d9c40)(const tQuat_007d9c40& q);
+#define TO_EULER_007d9c40 ((ToEulerFn_007d9c40)QuatToMatrix)
+
 // @ 0x007d9c40
 bool cMouseCameraController::SetConfigValue(unsigned id, const void* value)
 {
-    const float* p = (const float*)value;
+    tCamera_007d9c40* const self = (tCamera_007d9c40*)this;
     switch (id) {
-    case 0x101b534:
-        mSubjectPosition.mCurrent.z = p[0];
-        mSubjectPosition.mTarget.x = p[1];
-        mSubjectPosition.mTarget.y = p[2];
-        mFieldOfView.mMinChange = 0.0f;
-        mCamOffset.mCurrent.x = 0.0f;
-        mCamOffset.mCurrent.y = mCamOffset.mTarget.y;
-        mCamOffset.mCurrent.z = 0.0f;
-        mCamOffset.mTarget.x = 0.0f;
+    case 0x101b543: {
+        const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
+        const tAngles_007d9c40 angles = TO_EULER_007d9c40(q);
+        self->mPhiTarget = -angles.x;
+        self->mThetaTarget = -angles.z;
+        self->mRollTarget = -angles.y;
         return true;
+    }
     case 0x101b537:
-        mSubjectPosition.mCurrent.z = p[0];
-        mSubjectPosition.mTarget.x = p[1];
-        mSubjectPosition.mTarget.y = p[2];
-        mCameraBaseOrientation.zAxis.z = p[0];
-        mSubjectPosition.mCurrent.x = p[1];
-        mSubjectPosition.mCurrent.y = p[2];
-        mFieldOfView.mMinChange = 0.0f;
-        mCamOffset.mCurrent.x = 0.0f;
-        mCamOffset.mCurrent.y = mCamOffset.mTarget.y;
-        mCamOffset.mCurrent.z = 0.0f;
-        mCamOffset.mTarget.x = 0.0f;
+        self->mSubjectTarget = *(const tVec_007d9c40*)value;
+        self->mSubject = *(const tVec_007d9c40*)value;
+        self->mOffset = self->mOffsetTarget = MakeVec_007d9c40(0.0f, 0.0f, self->mOffsetTarget.z);
         return true;
-    case 0x101b543:
-    case 0x101d576: {
-        float m[9];
-        QuatToMatrix(m, p);
-        mCameraPhi.mCurrent = -m[0];
-        mCameraTheta.mCurrent = -m[2];
-        mCameraRoll.mCurrent = -m[1];
+    case 0x101b534:
+        self->mSubjectTarget = *(const tVec_007d9c40*)value;
+        self->mOffset = self->mOffsetTarget = MakeVec_007d9c40(0.0f, 0.0f, self->mOffsetTarget.z);
         return true;
-    }
     case 0x101d445:
-        mCamOffset.mCurrent.y = p[0];
-        mCamOffset.mTarget.y = p[0];
+        self->mOffsetTarget.z = self->mOffset.z = *(const float*)value;
         return true;
-    case 0x101d4c7:
-        mCamOffset.mTarget.y = p[0];
-        return true;
-    case 0x101d51f: {
-        float m[9];
-        QuatToMatrix(m, p);
-        mCameraThetaPre = -m[2];
-        mCameraTheta.mCurrent = -m[2];
-        mCameraTheta.mMinChange = -m[0];
-        mCameraPhi.mCurrent = -m[0];
-        mCameraPhi.mMinChange = -m[1];
-        mCameraRoll.mCurrent = -m[1];
+    case 0x101d576: {
+        const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
+        const tAngles_007d9c40 angles = TO_EULER_007d9c40(q);
+        self->mPhiTarget = -angles.x;
+        self->mThetaTarget = -angles.z;
+        self->mRollTarget = -angles.y;
         return true;
     }
+    case 0x101d51f: {
+        const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
+        const tAngles_007d9c40 angles = TO_EULER_007d9c40(q);
+        self->mPhi = self->mPhiTarget = -angles.x;
+        self->mTheta = self->mThetaTarget = -angles.z;
+        self->mRoll = self->mRollTarget = -angles.y;
+        return true;
+    }
+    case 0x101d4c7:
+        self->mOffsetTarget.z = *(const float*)value;
+        return true;
     case 0x109d174:
-        mFieldOfView.mCurrent = p[0];
+        self->mFieldOfViewTarget = *(const float*)value;
+        return true;
+    case 0x109d352:
+        self->mFieldOfView = self->mFieldOfViewTarget = *(const float*)value;
         return true;
     case 0x109d1aa:
     case 0x109d372:
-        mCameraMaxPitch = p[0];
-        return true;
-    case 0x109d1af:
-    case 0x109d375:
-        mNearClip = p[0];
-        return true;
-    case 0x109d352:
-        mFieldOfView.mCurrent = p[0];
-        mSubjectPosition.mMinChange = p[0];
+        self->m118 = *(const float*)value;
         return true;
     case 0x479c05b: {
-        float q[4] = { p[0], p[1], p[2], p[3] };
-        float m[9];
-        Sub_4a9b40(m, q);
-        float* dst = &mCameraRoll.mMinChange;
-        for (int i = 0; i < 9; ++i)
-            dst[i] = m[i];
+        const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
+        self->mBaseOrientation = ((ToMatrixFn_007d9c40)Sub_4a9b40)(q);
         return true;
     }
-    default:
-        return false;
+    case 0x109d1af:
+    case 0x109d375:
+        self->m11c = *(const float*)value;
+        return true;
     }
+    return false;
 }
 
 // @ 0x007d9fb0
 __declspec(noinline)
 cMouseCameraController::cMouseCameraController(cPropertyList* config)
+    : mIsMayaStyle(false),
+      mExponential(false),
+      mPanSubjectPos(false),
+      mPrevModIndex(0),
+      mConfig(config),
+      mZoomScale(1.0f),
+      mWheelZoomScale(1.0f),
+      mTranslateScale(1.0f),
+      mExponentialPanScale(1.0f),
+      mRotateScale(1.0f),
+      mAnchorX(0.0f),
+      mAnchorY(0.0f),
+      mZUp(true)
 {
-    mHandlerVtbl = (void**)0x013eb384;
-    mRefVtbl = (void**)0x013ef094;
-    mUnk0c = 0;
-    mIfaceVtbl = (void**)0x014128a8;
-    mHandlerVtbl = (void**)0x01412894;
-    mRefVtbl = (void**)0x01412890;
-    mIsMayaStyle = false;
-    mExponential = false;
-    mPanSubjectPos = false;
-    mPrevModIndex = 0;
-    mConfig = config;
-    if (config != 0)
-        ((void(__thiscall*)(void*))(*(void***)config)[0])(config);
-    mZoomScale = 1.0f;
-    mWheelZoomScale = 1.0f;
-    mTranslateScale = 1.0f;
-    mExponentialPanScale = 1.0f;
-    mRotateScale = 1.0f;
-    mAnchorX = 0.0f;
-    mAnchorY = 0.0f;
-    mZUp = true;
     mCameraBaseOrientation.Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)g_identity3_1637eb8);
-    mCameraMinZoomDistance = 1.0f;
-    mCameraMaxZoomDistance = 10000.0f;
     mStartCameraTheta = 0.0f;
     mStartCameraPhi = 0.0f;
     mStartCameraDistance = 0.0f;
     mStartCameraOffsetX = 0.0f;
     mStartCameraOffsetY = 0.0f;
-    mCameraMaxPitch = 1.5707964f;
-    mCameraMinPitch = -1.5707964f;
+    mCameraMinZoomDistance = 1.0f;
+    mCameraMaxZoomDistance = *(const float*)&kMaxZoomDistance;
+    mCameraMinPitch = -kMaxCameraPitch;
+    mCameraMaxPitch = kMaxCameraPitch;
     mNearClip = -1.0f;
     mFarClip = -1.0f;
-    mPreviousModifiers[0] = 0;
-    mPreviousModifiers[1] = 0;
-    mPreviousModifiers[2] = 0;
-    mCameraTheta.mCurrent = 0.0f;
-    mCameraTheta.mTarget = 0.0f;
+    for (int i = 0; i < 3; ++i)
+        mPreviousModifiers[i] = 0;
+    mCameraTheta.mCurrent = mCameraTheta.mTarget = 0.0f;
     mCameraTheta.mMinChange = 0.001f;
-    mCameraTheta.mSteps = 20;
-    mCameraPhi.mCurrent = 0.0f;
-    mCameraPhi.mTarget = 0.0f;
+    mCameraTheta.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mCameraPhi.mCurrent = mCameraPhi.mTarget = 0.0f;
     mCameraPhi.mMinChange = 0.001f;
-    mCameraPhi.mSteps = 20;
-    mCameraRoll.mCurrent = 0.0f;
-    mCameraRoll.mTarget = 0.0f;
+    mCameraPhi.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mCameraRoll.mCurrent = mCameraRoll.mTarget = 0.0f;
     mCameraRoll.mMinChange = 0.001f;
-    mCameraRoll.mSteps = 20;
-    mFieldOfView.mCurrent = -1.0f;
-    mFieldOfView.mTarget = -1.0f;
+    mCameraRoll.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mFieldOfView.mCurrent = mFieldOfView.mTarget = -1.0f;
     mFieldOfView.mMinChange = 0.001f;
-    mFieldOfView.mSteps = 20;
-    mSubjectPosition.mCurrent.x = 0.0f;
-    mSubjectPosition.mCurrent.y = 0.0f;
-    mSubjectPosition.mCurrent.z = 0.0f;
-    mSubjectPosition.mTarget.x = 0.0f;
-    mSubjectPosition.mTarget.y = 0.0f;
-    mSubjectPosition.mTarget.z = 0.0f;
-    mSubjectPosition.mMinChange = 0.01f;
-    mSubjectPosition.mSteps = 20;
-    mCamOffset.mCurrent.x = 0.0f;
-    mCamOffset.mCurrent.y = 0.0f;
-    mCamOffset.mCurrent.z = 10.0f;
-    mCamOffset.mTarget.x = 0.0f;
-    mCamOffset.mTarget.y = 0.0f;
-    mCamOffset.mTarget.z = 10.0f;
-    mCamOffset.mMinChange = 0.01f;
-    mCamOffset.mSteps = 20;
+    mFieldOfView.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mSubjectPosition.mCurrent = *(const Vec3*)g_subjectOrigin;
+    mSubjectPosition.mTarget = *(const Vec3*)g_subjectOrigin;
+    mSubjectPosition.mMinChange = *(const float*)&kPositionMinChange;
+    mSubjectPosition.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mCamOffset.mCurrent = cSPVector3(0.0f, 0.0f, 10.0f);
+    mCamOffset.mTarget = cSPVector3(0.0f, 0.0f, 10.0f);
+    mCamOffset.mMinChange = *(const float*)&kPositionMinChange;
+    mCamOffset.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
     if (mConfig != 0)
         ConfigUpdated();
 }
@@ -518,6 +537,189 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
 extern "C" void* SP_CreateMouseCameraController(cPropertyList* arg) throw(...)
 {
     return new ("App", 0, 0, 0, 0) cMouseCameraController(arg);
+}
+
+// A row of a rotation, scaled.
+static inline cSPVector3 ScaledRow(const float* row, float scale)
+{
+    return cSPVector3(row[0] * scale, row[1] * scale, row[2] * scale);
+}
+static inline void AddTo(cSPVector3& v, const cSPVector3& other)
+{
+    v.x += other.x;
+    v.y += other.y;
+    v.z += other.z;
+}
+static inline void SetTo(cSPVector3& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+inline void cTransform::PreTranslateBy(const cSPVector3& v)
+{
+    const cSPVector3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
+    const Vec3* row = (const Vec3*)mRotation.m;
+    const cSPVector3 offset(row[0].x * scaled.x + row[1].x * scaled.y + row[2].x * scaled.z,
+        row[0].y * scaled.x + row[1].y * scaled.y + row[2].y * scaled.z,
+        row[0].z * scaled.x + row[1].z * scaled.y + row[2].z * scaled.z);
+    AddTo(mTranslation, offset);
+    mFlags |= 4;
+    mModificationCount += 1;
+}
+inline void cTransform::PostTranslateBy(const cSPVector3& v)
+{
+    const Vec3& delta = v;
+    Vec3& position = mTranslation;
+    float x = position.x + delta.x;
+    float y = position.y + delta.y;
+    float z = position.z + delta.z;
+    position.x = x;
+    position.y = y;
+    position.z = z;
+    mFlags |= 4;
+    mModificationCount += 1;
+}
+
+// Applies mouse travel since the start of the drag: 0 turns, 1 pans, 2 to 4 zoom.
+// @ 0x007da2d0
+void SP::cMouseCameraController_s007d_a2d0::ApplyMotion(int mode, float a, float b)
+{
+    switch (mode) {
+    case 1: {
+        float panX = a * kNegFour;
+        float panY = b * kNegFour;
+        if (mExponential) {
+            float scale = mStartCameraDistance * mExponentialPanScale;
+            panX *= scale;
+            panY *= scale;
+        }
+        if (mPanSubjectPos) {
+            // Move the subject in the plane of the screen.
+            cTransform camera;
+            camera.PreRotate((const Matrix3_s005b_5110&)mCameraBaseOrientation);
+            ((cSPTransform&)camera).PreRotateY(-mCameraTheta.mCurrent);
+            camera.PreRotateX(mCameraPhi.mCurrent);
+            ((MatX&)camera).Rotate(mCameraRoll.mCurrent);
+            const cSPVector3& up = ScaledRow(camera.mRotation.m + 6, panY);
+            cSPVector3 position = ScaledRow(camera.mRotation.m, panX);
+            AddTo(position, mStartSubjectPosition);
+            SetTo(mSubjectPosition.mCurrent, position.x - up.x, position.y - up.y, position.z - up.z);
+            mSubjectPosition.mTarget = mSubjectPosition.mCurrent;
+        } else {
+            mCamOffset.mTarget.x = mCamOffset.mCurrent.x = mStartCameraOffsetX + panX;
+            mCamOffset.mTarget.y = mCamOffset.mCurrent.y = mStartCameraOffsetY + panY;
+        }
+        return;
+    }
+    case 2:
+    case 3:
+    case 4:
+        switch (mode) {
+        case 4:   // the larger of the two
+            if (fabsf(b) > fabsf(a))
+                a = b * kNegFour;
+            else
+                a = a * kNegFour;
+            break;
+        case 3:
+            a = b * kNegFour;
+            break;
+        case 2:
+            a = a * 4.0f;
+            break;
+        }
+        if (mExponential)
+            mCamOffset.mCurrent.z = expf(a) * mStartCameraDistance;
+        else
+            mCamOffset.mCurrent.z = mStartCameraDistance + a;
+        mCamOffset.mTarget.z = mCamOffset.mCurrent.z;
+        return;
+    case 0: {
+        static float sHalfTurn = 3.1415927410125732f;   // 0x0153e5c0
+        mCameraTheta.mTarget = mCameraTheta.mCurrent = sHalfTurn * a + mStartCameraTheta;
+        mCameraPhi.mCurrent = mStartCameraPhi - sHalfTurn * b;
+        if (mCameraMinPitch > mCameraPhi.mCurrent)
+            mCameraPhi.mCurrent = mCameraMinPitch;
+        if (mCameraPhi.mCurrent > mCameraMaxPitch)
+            mCameraPhi.mCurrent = mCameraMaxPitch;
+        mCameraPhi.mTarget = mCameraPhi.mCurrent;
+        return;
+    }
+    }
+}
+
+// The camera's transform: turned around the subject, then moved back from it by the camera offset.
+// @ 0x007da5f0
+void SP::cMouseCameraController_s007d_a2d0::BuildTransform(cTransform* out)
+{
+    if (mCameraMinZoomDistance > mCamOffset.mCurrent.z)
+        mCamOffset.mCurrent.z = mCameraMinZoomDistance;
+    if (mCamOffset.mCurrent.z > mCameraMaxZoomDistance)
+        mCamOffset.mCurrent.z = mCameraMaxZoomDistance;
+
+    out->PreRotate((const Matrix3_s005b_5110&)mCameraBaseOrientation);
+    ((cSPTransform*)out)->PreRotateY(-mCameraTheta.mCurrent);
+    out->PreRotateX(mCameraPhi.mCurrent);
+    ((MatX*)out)->Rotate(mCameraRoll.mCurrent);
+    const cSPVector3 offset(mCamOffset.mCurrent.x, -mCamOffset.mCurrent.z, -mCamOffset.mCurrent.y);
+    out->PreTranslateBy(offset);
+    out->PostTranslateBy(mSubjectPosition.mCurrent);
+}
+
+// Turns a modifier combination into a camera motion (scaled mouse travel) and remembers the last three modifiers.
+// @ 0x007da800
+bool SP::cMouseCameraController_s007d_a2d0::ProcessInput(float x, float y, int modifier)
+{
+    if (modifier != 0) {
+        int motion;
+        float scale;
+        bool moves = true;
+        if (mIsMayaStyle) {
+            if (modifier == 0x1c || modifier == 0x24) {
+                scale = mZoomScale;
+                motion = 4;
+            } else if (modifier == 0x14) {
+                scale = mTranslateScale;
+                motion = 1;
+                if (((cAppHasState*)this)->Check())
+                    moves = false;
+            } else if (modifier == 0xc) {
+                scale = mRotateScale;
+                motion = 0;
+                if (((cAppHasState*)this)->Check())
+                    moves = false;
+            } else {
+                moves = false;
+            }
+        } else if (modifier == 0x10 || modifier == 0xa) {
+            scale = mTranslateScale;
+            motion = 1;
+        } else if (modifier == 0x20 || modifier == 9) {
+            scale = mZoomScale;
+            motion = 3;
+        } else if (modifier == 8) {
+            scale = mRotateScale;
+            motion = 0;
+        } else {
+            moves = false;
+        }
+        if (moves) {
+            float dx = x - mAnchorX;
+            float dy = y - mAnchorY;
+            dx *= scale;
+            dy *= scale;
+            ApplyMotion(motion, dx * 0.0025f, dy * 0.0025f);
+        }
+
+        mPrevModIndex++;
+        if (mPrevModIndex >= 3)
+            mPrevModIndex = 0;
+        mPreviousModifiers[mPrevModIndex] = modifier;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x007da910
@@ -540,76 +742,83 @@ bool SP::cMouseCameraController_s007d_a2d0::StartDrag(int a, int b, int c, int d
     return false;
 }
 
+// The identity transform about the subject's origin (retail inlines it).
+__forceinline EA::Swarm::cTransform::cTransform()
+{
+    mFlags = 0;
+    mModificationCount = 0;
+    mTranslation.x = g_subjectOrigin[0];
+    mTranslation.y = g_subjectOrigin[1];
+    mTranslation.z = g_subjectOrigin[2];
+    mScale = 1.0f;
+    mRotation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_identity3_1637eb8);
+}
+
+// One step of the camera's smoothing: every animated value moves the fraction t towards its target.
+static float sPi = 3.1415927410125732f;   // 0x0153e5c0
+
+__forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
+__forceinline float WrapToRange(float v, float lo, float hi)
+{
+    const float range = hi - lo;
+    if (range <= 0.0f)
+        return v;
+    while (v < lo)
+        v += range;
+    while (v >= hi)
+        v -= range;
+    return v;
+}
+
+__forceinline void StepTowards(SP::tLerpAngle_s007d_a2d0& angle, float t)
+{
+    angle.mCurrent = angle.mCurrent + WrapToRange(angle.mTarget - angle.mCurrent, -sPi, sPi) * t;
+}
+
+__forceinline void StepTowards(SP::tLerpVector3& v, float t)
+{
+    AddTo(v.mCurrent, Scaled(Difference(v.mTarget, v.mCurrent), t));
+}
+
+__forceinline void StepTowards(SP::tLerpScalar& s, float t)
+{
+    const float d = s.mTarget - s.mCurrent;
+    if (fabsf(d) < s.mMinChange)
+        s.mCurrent = s.mTarget;
+    else
+        s.mCurrent += d * t;
+}
+
 // @ 0x007da9f0
 void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
 {
+    SP::cViewer* const viewer = (SP::cViewer*)ed;
     if (mFieldOfView.mCurrent > 0.0f)
-        ((SP::cViewer*)ed)->SetViewAngle(mFieldOfView.mCurrent * kRadToDeg);
-    if (mNearClip > 0.0f)
-        ((SP::cViewer*)ed)->SetNearClip(mNearClip);
-    if (mFarClip > 0.0f)
-        ((SP::cViewer*)ed)->SetFarClip(mFarClip);
+        viewer->SetViewAngle(mFieldOfView.mCurrent * kRadToDeg);
+    const float nearClip = mNearClip;
+    if (nearClip > 0.0f)
+        viewer->SetNearClip(nearClip);
+    const float farClip = mFarClip;
+    if (farClip > 0.0f)
+        viewer->SetFarClip(farClip);
 
-    cTransform t;
-    t.mFlags = 0;
-    t.mModificationCount = 0;
-    t.mTranslation.x = g_subjectOrigin[0];
-    t.mTranslation.y = g_subjectOrigin[1];
-    t.mTranslation.z = g_subjectOrigin[2];
-    t.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)g_identity3_1637eb8));
+    EA::Swarm::cTransform transform;
+    BuildTransform((cTransform*)&transform);
+    viewer->SetBasisPtr(&transform);
 
-    BuildTransform(&t);
-    ((SP::cViewer*)ed)->SetBasisPtr(&t);
+    StepTowards(mCameraTheta, k01);
+    StepTowards(mCameraPhi, k01);
+    StepTowards(mCameraRoll, k01);
+    StepTowards(mCamOffset, k01);
+    StepTowards(mSubjectPosition, k01);
 
-    float lo = -kPi;
-    float range = kPi - lo;
-
-    float d = mCameraTheta.mTarget - mCameraTheta.mCurrent;
-    if (0.0f < range) {
-        while (d < lo) d += range;
-        while (kPi <= d) d -= range;
-    }
-    mCameraTheta.mCurrent = d * k01 + mCameraTheta.mCurrent;
-
-    d = mCameraPhi.mTarget - mCameraPhi.mCurrent;
-    if (0.0f < range) {
-        while (d < lo) d += range;
-        while (kPi <= d) d -= range;
-    }
-    mCameraPhi.mCurrent = d * k01 + mCameraPhi.mCurrent;
-
-    d = mCameraRoll.mTarget - mCameraRoll.mCurrent;
-    if (0.0f < range) {
-        while (d < lo) d += range;
-        while (kPi <= d) d -= range;
-    }
-    mCameraRoll.mCurrent = d * k01 + mCameraRoll.mCurrent;
-
-    mCamOffset.mCurrent.x += (mCamOffset.mTarget.x - mCamOffset.mCurrent.x) * k01;
-    mCamOffset.mCurrent.y += (mCamOffset.mTarget.y - mCamOffset.mCurrent.y) * k01;
-    mCamOffset.mCurrent.z += (mCamOffset.mTarget.z - mCamOffset.mCurrent.z) * k01;
-
-    mSubjectPosition.mCurrent.x +=
-        (mSubjectPosition.mTarget.x - mSubjectPosition.mCurrent.x) * k01;
-    mSubjectPosition.mCurrent.y +=
-        (mSubjectPosition.mTarget.y - mSubjectPosition.mCurrent.y) * k01;
-    mSubjectPosition.mCurrent.z +=
-        (mSubjectPosition.mTarget.z - mSubjectPosition.mCurrent.z) * k01;
-
-    if (mFieldOfView.mCurrent == -1.0f) {
-        if (mFieldOfView.mTarget > 0.0f) {
-            mFieldOfView.mCurrent = mFieldOfView.mTarget;
-            return;
-        }
-    }
-    if (mFieldOfView.mTarget == -1.0f && mFieldOfView.mCurrent > 0.0f) {
-        mFieldOfView.mTarget = mFieldOfView.mCurrent;
-        return;
-    }
-    float diff = mFieldOfView.mTarget - mFieldOfView.mCurrent;
-    if (fabsf(diff) >= mFieldOfView.mMinChange)
-        mFieldOfView.mCurrent += diff * k01;
-    else
+    // A field of view of -1 is unset: it takes the other value at once.
+    if (mFieldOfView.mCurrent == -1.0f && mFieldOfView.mTarget > 0.0f)
         mFieldOfView.mCurrent = mFieldOfView.mTarget;
+    else if (mFieldOfView.mTarget == -1.0f && mFieldOfView.mCurrent > 0.0f)
+        mFieldOfView.mTarget = mFieldOfView.mCurrent;
+    else
+        StepTowards(mFieldOfView, k01);
 }

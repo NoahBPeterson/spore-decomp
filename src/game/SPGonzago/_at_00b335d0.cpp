@@ -51,11 +51,62 @@ struct StateObj {
     u8   FUN_00b33e10(unsigned id);
 };
 
+// @ 0x00b33d00
+void StateObj::FUN_00b33d00()
+{
+    if (mState != (void*)0x1654c00) {
+        mState = (void*)0x1654c08;
+        s05();
+    }
+}
+
 // @ 0x00b33d20
 void StateObj::FUN_00b33d20()
 {
     mState = (void*)0x1654c00;
     s06();
+}
+
+// @ 0x00b33d40
+void StateObj::FUN_00b33d40(void* state)
+{
+    RefObj* r = mRef;
+    if (r != 0) {
+        mRef = 0;
+        r->Release();
+    }
+    bool recognized;
+    switch ((int)state) {
+    case 0x1654c01:
+    case 0x1654c02:
+    case 0x1654c04:
+    case 0x1654c05:
+    case 0x1654c06:
+    case 0x1654c10:
+    case 0x2ccd1d2:
+        recognized = true;
+        break;
+    default:
+        recognized = false;
+        break;
+    }
+    if (recognized) s05();
+    else s06();
+    mState = state;
+}
+
+// @ 0x00b33dd0
+void StateObj::FUN_00b33dd0()
+{
+    RefObj* r = mRef;
+    if (r != 0) {
+        mRef = 0;
+        r->Release();
+    }
+    if (mState != (void*)-1) {
+        s06();
+        mState = (void*)-1;
+    }
 }
 
 // @ 0x00b33e10
@@ -73,7 +124,23 @@ u8 StateObj::FUN_00b33e10(unsigned id)
 struct Res { bool Fn(); };
 bool Res::Fn() { return ((StateObj*)this)->FUN_00b33e10(0x2399be55) != 0; }
 
-void __cdecl FUN_00b33ea0(int* base, int start, int pos, int value);
+struct GameData { float GetValue(); };          // 0x00c887c0
+
+// @ 0x00b33ea0
+void __cdecl FUN_00b33ea0(int* base, int start, int pos, int value)
+{
+    int parent = (pos - 1) >> 1;
+    if (pos > start) {
+        do {
+            if (!(((GameData*)base[parent])->GetValue() < ((GameData*)value)->GetValue()))
+                break;
+            base[pos] = base[parent];
+            pos = parent;
+            parent = (pos - 1) >> 1;
+        } while (pos > start);
+    }
+    base[pos] = value;
+}
 
 struct S0_vt;
 struct S0_vt {

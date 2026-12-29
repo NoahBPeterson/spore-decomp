@@ -134,7 +134,10 @@ struct jpeg_decompress_struct
     u8               density_align;         // +0x11d
     u16              X_density;             // +0x11e
     u16              Y_density;             // +0x120
-    u8               tail[0x4b6];           // +0x122
+    u8               gap122[0xe];           // +0x122
+    char             comment[1024];         // +0x130, filled by the comment marker's reader
+    u32              commentLength;         // +0x530
+    u8               tail[0xa4];            // +0x534
 };
 
 struct jpeg_compress_struct
@@ -165,7 +168,8 @@ void  __stdcall gseek(void* h, int off, int whence);  // 0x0087d540
 bool __stdcall gfree(void* p);                 // 0x0087d4c0 (C++ name in EAGimexGlue.cpp)
 extern "C" void*        __cdecl   memset(void* dst, int val, unsigned int n);
 extern "C" char*        __cdecl   strcpy(char* dst, const char* src);
-extern "C" char*        __cdecl   strncpy(char* dst, const char* src, unsigned int n);
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
+extern "C" __declspec(dllimport) char* __cdecl strncpy(char* dst, const char* src, unsigned int n);
 extern "C" unsigned int __cdecl   strlen(const char* s);
 extern "C" int          __cdecl   setjmp3(void* jb, int arg);                      // 0x011e0cac
 #pragma function(memset)
@@ -197,7 +201,6 @@ void jinit_huff_encoder(int* cinfo, int version, int structsize);               
 extern "C" int  ReadGimexApp0Marker(void* cinfo) throw(...);                                   // 0x00863c50
 extern "C" int  ReadCommentMarker(void* cinfo) throw(...);                                 // 0x00863d50
 extern "C" void JpgErrorExit(void* cinfo);                                         // 0x00863e40
-extern "C" void JpgConvertDecodedRow(u8* dst, u8* src, int width, int pixfmt, int flag); // 0x00863b70
 extern "C" u8*  JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo); // 0x008644f0
 extern "C" int  __stdcall JPG_open(GINSTANCE** out, void* io, int a3, int a4);     // 0x00864000
 extern "C" unsigned int __stdcall JPG_close(GINSTANCE* gx);                        // 0x00864910
@@ -287,35 +290,14 @@ int __stdcall JPG_open(GINSTANCE** out, void* io, int a3, int a4)
 // @ 0x00864050
 GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
 {
-    jpeg_decompress_struct cinfo;
-    u8             jmpbuf[64];
-    jpeg_error_mgr errmgr;
-    char           comment[1024];
-    GINFO*         result = NULL;
-    int            ok = 1;
-    int            i;
-    int            isArgb;
-    int            width;
-    u32            height;
-    int            dpi;
-    int            bpp;
-    u32            commentLen = 0;
-    int            outWidth;
-    int            outComponents;
-    u32            outHeight;
-    u32            scanline;
-    u8             densityUnit;
-    u16            xDensity;
-    jpeg_memory_mgr* memMgr;
-    GINFO*         ginfo;
-    int            rc;
+    jpeg_decompress_struct  cinfo;
+    jpeg_extended_error_mgr jerr;
+    GINFO* ginfo = NULL;
+    int    ok = 1;
 
-    cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
-    errmgr.error_exit = &JpgErrorExit;
-    memMgr = cinfo.mem;
-
-    rc = setjmp3(jmpbuf, 0);
-    if (rc != 0) {
+    cinfo.err = lib_jpeg::jpeg_std_error(&jerr);
+    jerr.pub.error_exit = &JpgErrorExit;
+    if (setjmp(jerr.setjmp_buffer)) {
         FUN_00850370(&cinfo);
         return NULL;
     }
@@ -326,43 +308,42 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
     lib_jpeg::jpeg_stdio_src(&cinfo, gx->gstream);
     gJpgHasArgbMarker = 0;
     lib_jpeg::jpeg_read_header(&cinfo, 1);
-    isArgb = gJpgHasArgbMarker;
+    const int isArgb = gJpgHasArgbMarker;
     lib_jpeg::jpeg_start_decompress(&cinfo);
-    width = cinfo.output_width;
-    height = cinfo.output_height;
-    outWidth = cinfo.output_width;
-    outHeight = cinfo.output_height;
-    outComponents = cinfo.output_components;
-    scanline = cinfo.output_scanline;
-    densityUnit = cinfo.density_unit;
-    xDensity = cinfo.X_density;
-    dpi = 0;
-    if (densityUnit != 0)
-        dpi = xDensity;
-    {
-        u32 rowStride = static_cast<u32>(outComponents * outWidth);
-        u8** rowBuf = memMgr->alloc_sarray(&cinfo, 1, rowStride, 1);
-        while (scanline < outHeight)
-            lib_jpeg::jpeg_read_scanlines(&cinfo, rowBuf, 1);
-    }
+
+    const int rowBytes = cinfo.output_width * cinfo.output_components;
+    const int width = cinfo.output_width;
+    const int height = cinfo.output_height;
+    int dpi = 0;
+    if (cinfo.density_unit != 0)
+        dpi = cinfo.X_density;
+    const int components = cinfo.output_components;
+    u8** const row = cinfo.mem->alloc_sarray(&cinfo, 1, rowBytes, 1);
+    while (cinfo.output_scanline < cinfo.output_height)
+        lib_jpeg::jpeg_read_scanlines(&cinfo, row, 1);
     lib_jpeg::jpeg_finish_decompress(&cinfo);
     FUN_00850370(&cinfo);
-    if (ok != 0) {
-        bpp = 24;
-        if (outComponents == 1)
+
+    if (ok) {
+        int bpp;
+        switch (components) {
+        case 1:
             bpp = 8;
+            break;
+        default:
+            bpp = 24;
+            break;
+        }
         ginfo = static_cast<GINFO*>(galloc(sizeof(GINFO)));
-        result = NULL;
         if (ginfo != NULL) {
-            result = ginfo;
             memset(ginfo, 0, sizeof(GINFO));
             ginfo->signature = kJpegSignature;
             ginfo->size = sizeof(GINFO);
             ginfo->version = kAboutVersionVal;
             ginfo->framenum = 0;
             ginfo->width = width;
-            ginfo->height = static_cast<int>(height);
-            ginfo->subtype = (isArgb != 0);
+            ginfo->height = height;
+            ginfo->subtype = isArgb != 0;
             ginfo->packed = 1;
             ginfo->quality = 70;
             ginfo->alphabits = 0;
@@ -376,27 +357,25 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
             ginfo->numhotspots = 0;
             ginfo->dpi = static_cast<float>(dpi);
             ginfo->framename[0] = 0;
-            if (bpp < 15) {
+            if (bpp >= 15) {
+                ginfo->bpp = 32;
+                ginfo->originalbpp = bpp;
+                ginfo->numcolours = 0;
+            } else {
                 ginfo->bpp = 8;
                 ginfo->originalbpp = 8;
                 ginfo->numcolours = 256;
-                for (i = 0; i < 256; i++) {
+                for (int i = 0; i < 256; i++) {
                     ginfo->colourtbl[i].a = 0xff;
                     ginfo->colourtbl[i].r = static_cast<u8>(i);
                     ginfo->colourtbl[i].g = static_cast<u8>(i);
                     ginfo->colourtbl[i].b = static_cast<u8>(i);
                 }
             }
-            else {
-                ginfo->bpp = 32;
-                ginfo->originalbpp = bpp;
-                ginfo->numcolours = 0;
-            }
-            strncpy(ginfo->comment, comment, commentLen);
-            return ginfo;
+            strncpy(ginfo->comment, cinfo.comment, cinfo.commentLength);
         }
     }
-    return result;
+    return ginfo;
 }
 
 enum JpegColorSpace
@@ -408,65 +387,53 @@ enum JpegColorSpace
     kJcsYcck      = 5,
 };
 
-static __declspec(noinline) void InvertCmykPixel_00863b10(const u8* src, u8* dst)
+// @ 0x00863b10
+static __declspec(noinline) void InvertCmykPixel(const unsigned char* src, unsigned char* dst)
 {
-    unsigned int k = 255 - src[3];
-    unsigned int c = (255 - src[0]) + k;
-    if (c > 254) c = 255;
-    unsigned int m = (255 - src[1]) + k;
-    if (m > 254) m = 255;
-    unsigned int y = (255 - src[2]) + k;
-    if (y > 254) y = 255;
-    dst[0] = static_cast<u8>(255 - c);
-    dst[1] = static_cast<u8>(255 - m);
-    dst[2] = static_cast<u8>(255 - y);
+    unsigned char c, m, y;
+    int k = src[3];
+    c = src[0] + k < 255 ? src[0] + k : 255;
+    m = src[1] + k < 255 ? src[1] + k : 255;
+    y = src[2] + k < 255 ? src[2] + k : 255;
+    dst[0] = 255 - c;
+    dst[1] = 255 - m;
+    dst[2] = 255 - y;
 }
 
-static __declspec(noinline) void JpgConvertDecodedRow_00863b70(u8* dst, const u8* src, int width, int pixfmt, int flag)
+// @ 0x00863b70
+static __declspec(noinline) void ReorderColorSamples(const u8* src, u8* dst, int width, int pixfmt, int flag)
 {
     if (flag != 0) {
-        const u8* s = src + 2;
-        for (int i = 0; i < width; i++, s += 4) {
-            dst[i * 4 + 3] = s[-2];
-            dst[i * 4 + 2] = s[-1];
-            dst[i * 4 + 1] = s[0];
-            dst[i * 4 + 0] = s[1];
+        for (int i = 0; i < width; i++) {
+            dst[i * 4 + 3] = src[i * 4 + 0];
+            dst[i * 4 + 2] = src[i * 4 + 1];
+            dst[i * 4 + 1] = src[i * 4 + 2];
+            dst[i * 4 + 0] = src[i * 4 + 3];
         }
-        return;
-    }
-    switch (pixfmt) {
-    case kJcsGrayscale:
-        strncpy(static_cast<char*>(static_cast<void*>(dst)), static_cast<const char*>(static_cast<const void*>(src)), static_cast<unsigned int>(width));
-        break;
-    case kJcsCmyk: {
-        u8 tmp[4];
-        u8* p = dst + 2;
-        while (width > 0) {
-            InvertCmykPixel_00863b10(src, tmp);
-            p[1] = 0xff;
-            p[0] = tmp[0];
-            p[-1] = tmp[1];
-            p[-2] = tmp[2];
-            p += 4;
-            src += 4;
-            width--;
+    } else {
+        switch (pixfmt) {
+        case kJcsGrayscale:
+            memcpy(dst, src, width);
+            break;
+        case kJcsCmyk:
+            for (int i = 0; i < width; i++) {
+                u8 bgr[3];
+                InvertCmykPixel(&src[i * 4], bgr);
+                dst[i * 4 + 3] = 0xff;
+                dst[i * 4 + 2] = bgr[0];
+                dst[i * 4 + 1] = bgr[1];
+                dst[i * 4 + 0] = bgr[2];
+            }
+            break;
+        default:
+            for (int i = 0; i < width; i++) {
+                dst[i * 4 + 3] = 0xff;
+                dst[i * 4 + 2] = src[i * 3 + 0];
+                dst[i * 4 + 1] = src[i * 3 + 1];
+                dst[i * 4 + 0] = src[i * 3 + 2];
+            }
+            break;
         }
-        break;
-    }
-    default:
-        if (width > 0) {
-            const u8* s = src + 2;
-            u8* d = dst + 2;
-            do {
-                d[1] = 0xff;
-                d[0] = s[-2];
-                d[-1] = s[-1];
-                d[-2] = s[0];
-                s += 3;
-                d += 4;
-            } while (--width != 0);
-        }
-        break;
     }
 }
 
@@ -507,7 +474,7 @@ int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
     for (y = 0; y < static_cast<int>(cinfo.output_height); y++) {
         lib_jpeg::jpeg_read_scanlines(&cinfo, row, 1);
         if (y < ginfo->height) {
-            JpgConvertDecodedRow_00863b70(dst, *row, width, cinfo.out_color_space, flag);
+            ReorderColorSamples(*row, dst, width, cinfo.out_color_space, flag);
             dst += stride;
         }
     }

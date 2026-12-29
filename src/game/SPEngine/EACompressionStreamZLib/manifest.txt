@@ -20,3 +20,4 @@
 ../src/game/SPEngine/EACompressionStreamZLib.cpp  ??0StreamNode@IO@EA@@QAE@H@Z  0067d800  /O2 /MD /Gy /TP /Isrc/game/include /EHsc /GS-
 ../src/game/SPEngine/EACompressionStreamZLib.cpp  ?Open@StreamCompressionZLib_s0067_d550@IO@EA@@QAE_NPAVIStream_s0067_d550@23@H@Z  0067d550  /O2 /MD /Gy /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/EACompressionStreamZLib.cpp  ?Open@StreamNode@IO@EA@@QAE_NPAVIStream_s0067_d550@23@@Z  0067d890  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/EACompressionStreamZLib.cpp  ??0StreamCompressionZLib_s0067_d550@IO@EA@@QAE@PAVIStream_s0067_d550@12@H@Z  0067da60  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include

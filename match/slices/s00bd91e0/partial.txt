@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00bd9440  8  cCity::PrintBuildingCount: same building-count (mBuildings end-begin >> 2), robo population and float argument forwarded to the global city HTML report, only the two integer argument registers are swapped (retail evaluates the count into eax and the population into edx, ours the other way round, which also moves the `sar` past the push). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast, equiv PASS (400 valid inputs, 100% coverage)

@@ -1,0 +1,40 @@
+{
+  "SP::cCityData": {
+    "remove": [
+      "mInitialPos",
+      "mInitialHeight",
+      "mUnderWaterInitially"
+    ],
+    "insert": [
+      {
+        "after": "mName",
+        "name": "mDescription",
+        "type": "eastl::basic_string<wchar_t,eastl::allocator>",
+        "size": 16,
+        "desc": "struct:eastl::basic_string<wchar_t,eastl::allocator>"
+      },
+      {
+        "after": "mWallStyle",
+        "name": "mLevelHandle",
+        "type": "unsigned int",
+        "size": 4,
+        "desc": "prim:unsigned int"
+      },
+      {
+        "after": "mLevelHandle",
+        "name": "mTextureHandle",
+        "type": "unsigned int",
+        "size": 4,
+        "desc": "prim:unsigned int"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "int GetFinalIncome() const",
+        "replace": "int GetFinalIncome() const { return mFinalIncome; }",
+        "evidence": "inlined in cPlanet::UpdatePlanetSpiceProduction 0x00c72190 (byte-exact)"
+      }
+    ],
+    "evidence": "the shipped program registers the class's saved attributes by name and offset (src/game/SPGonzago/SPPlanetSim.cpp): mOrientation 0x0c, mSpiceProduction 0x1c, mMaxSize 0x20, mSize 0x24, mTurretLocations 0x28, mFinalIncome 0x2c, mHappiness 0x30, mVehicleSpecialty 0x34, mCaptureID 0x38, mCapturePercent 0x3c, mName 0x40, mDescription 0x50, mBuilding 0x7c, mOrnament 0x90, mWall 0xa4, mWallStyle 0xb8, mLevelHandle 0xbc, mTextureHandle 0xc0; the three initial-position members of the development build are not there"
+  }
+}

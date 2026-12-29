@@ -1,3 +1,1 @@
 # va  diff-bytes  short reason
-00edd370  40   callee-saved register swap esi/edi (behavior complete) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#5 edi]
-00edd440  282  SSE field interpretation approximate (behavior complete) flags: /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE

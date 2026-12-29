@@ -87,30 +87,6 @@ void Cache::C(Key12* e) {
   sub.Update(&t);
 }
 
-// @ 0x6b0b80
-uint64_t CacheList::Remove(const Key12& k) {
-  Entry* end = vec.end;
-  Entry* it = vec.begin;
-  if (it != end) {
-    do {
-      if (it->a == k.a && it->b == k.b && it->c == k.c) {
-        uint32_t score = it->score;
-        _ReadWriteBarrier();
-        Entry* last = vec.end;
-        uint64_t rv = (uint64_t)(-(int64_t)score);
-        ++it;
-        if (it < last) {
-          Entry* p = it - 1;
-          do { *p = *it; ++p; ++it; } while (it != last);
-        }
-        vec.end = (Entry*)((uint32_t)vec.end - 0x10);
-        return rv;
-      }
-      ++it;
-    } while (it != end);
-  }
-  return 0;
-}
 // @ 0x6b0f40
 int64_t CacheList::AddOrUpdate(const Key12& k, uint32_t score) {
   for (Entry* it = vec.begin; it != vec.end; ++it) {
@@ -138,84 +114,6 @@ int64_t CacheList::AddOrUpdate(const Key12& k, uint32_t score) {
   return (int64_t)score;
 }
 
-// The real LRUCache constructor: two bases (vptr at +0; vptr + atomic refcount at +4), an intrusive_ptr
-// at +0x0c, an eastl::map at +0x1c, an intrusive list at +0x34, two intrusive_ptrs at +0x54/+0x58 and the
-// +0x60 member (ctor 0x006b0900). Each subobject with a destructor is one EH state (0..6).
-struct CB0_s006b0c00 {
-  uint32_t vt0;
-  CB0_s006b0c00() { vt0 = (uint32_t)g_14095cc; }
-  ~CB0_s006b0c00();
-};
-struct CB1_s006b0c00 {
-  uint32_t vt1;
-  long refcnt;
-  CB1_s006b0c00() { vt1 = (uint32_t)g_13ef094; long* p = &refcnt; _InterlockedExchange(p, 0); }
-  ~CB1_s006b0c00();
-};
-struct CPtr_s006b0c00 {
-  int p;
-  CPtr_s006b0c00(int a) : p(a) { if (a != 0) ((RefObj*)(a + 4))->v0(); }
-  ~CPtr_s006b0c00();
-};
-extern "C" void* __cdecl memset(void*, int, unsigned int);
-#pragma intrinsic(memset)
-struct CAnchor_s006b0c00 {
-  void* right; void* left; void* parent; uint32_t color;
-  CAnchor_s006b0c00() { memset(&left, 0, 12); }
-};
-struct CMap_s006b0c00 {
-  uint8_t compare;            // +0x18 (eastl::less, rb_base)
-  CAnchor_s006b0c00 anchor;   // +0x1c
-  uint32_t size;              // +0x2c
-  uint32_t allocator;         // +0x30
-  CMap_s006b0c00() {
-    anchor.right = &anchor;
-    anchor.left = &anchor;
-    anchor.parent = 0;
-    *(uint8_t*)&anchor.color = 0;
-    size = 0;
-  }
-  ~CMap_s006b0c00();
-};
-struct CList_s006b0c00 {
-  void* next; void* prev;
-  CList_s006b0c00() { next = this; prev = this; }
-  ~CList_s006b0c00();
-};
-struct CRef_s006b0c00 {
-  void* p;
-  CRef_s006b0c00() : p(0) {}
-  ~CRef_s006b0c00();
-};
-struct Cache_s006b0c00 : CB0_s006b0c00, CB1_s006b0c00 {
-  CPtr_s006b0c00 m0c;         // +0x0c
-  uint32_t m10;               // +0x10
-  uint8_t m14, m15;           // +0x14
-  CMap_s006b0c00 map;         // +0x18
-  CList_s006b0c00 list;       // +0x34
-  uint32_t m3c;               // +0x3c
-  uint64_t m40;               // +0x40
-  uint32_t m48, m4c;          // +0x48
-  uint32_t capacity;          // +0x50
-  CRef_s006b0c00 stream;      // +0x54
-  CRef_s006b0c00 job;         // +0x58
-  uint32_t m5c;               // +0x5c
-  CacheSub60 sub;             // +0x60
-  Cache_s006b0c00(int a, int b);
-  static int SetVtables(Cache_s006b0c00* c, int a) {
-    c->vt0 = (uint32_t)g_14096c4;
-    c->vt1 = (uint32_t)g_14096c0;
-    return a;
-  }
-};
-
-// @ 0x6b0c00
-Cache_s006b0c00::Cache_s006b0c00(int a, int b)
-  : m0c(SetVtables(this, a)), m10(b), m14(0), m15(0), m40(0), m48(0), m4c(0), capacity(9000)
-{
-  sub.Init();
-}
-
 // @ 0x6b0da0
 void** Cache::Insert(void** out, uint32_t key, uint32_t val) {
   uint32_t payload = (uint32_t)FUN_006b08a0((void*)key, (void*)val);
@@ -235,41 +133,6 @@ void** Cache::Insert(void** out, uint32_t key, uint32_t val) {
   ((Map*)&m18)->Insert(&key, &k, (void*)((uint32_t)out & 0xffffff00));
   ((uint8_t*)this)[0x15] = 1;
   return out;
-}
-
-// @ 0x6b0e40
-void Cache::Clear() {
-  ((Map*)&m18)->DoNukeSubtree(m24);
-  m20 = (uint32_t)&m1c;
-  m24 = 0;
-  ((uint8_t*)this)[0x28] = 0;
-  m2c = 0;
-  m1c = (uint32_t)&m1c;
-  uint32_t base = (uint32_t)&nodeNext;
-  while (nodeNext != base) {
-    uint32_t node = nodeNext;
-    uint32_t payload = *(uint32_t*)(node + 8);
-    if (payload != 0) {
-      uint32_t buf = *(uint32_t*)(payload + 0x10);
-      if (buf != 0 && *(int*)(buf - 4) != 0) {
-        FUN_00f47380((void*)buf);
-      }
-      FUN_00f47380((void*)payload);
-    }
-    uint32_t n = nodeNext;
-    uint32_t prev = *(uint32_t*)(n + 4);
-    uint32_t next = *(uint32_t*)n;
-    *(uint32_t*)prev = next;
-    *(uint32_t*)(next + 4) = prev;
-    FUN_00f47380((void*)n);
-  }
-  m40 = 0;
-  ((uint8_t*)this)[0x15] = 1;
-}
-
-// @ 0x6b0ed0
-Cache* Cache_Create(uint32_t a, uint32_t b) {
-  return new ("App/LRUCache", 0, 0, 0, 0) Cache(a, b);
 }
 
 // @ 0x6b10a0
@@ -309,32 +172,45 @@ bool CacheList::Read(Stream* s, uint32_t* p, uint64_t* q) {
   *q = (uint64_t)total;
   uint32_t count;
   if (!FUN_0093a780(s, &count, 1, 0)) return false;
-  uint32_t need = count * 12;
-  uint32_t left = p[0];
-  if (left < need) return false;
-  p[0] = left - need;
-  uint64_t sum = 0;
-  vec.Reset();
-  vec.Prepare(count);
-  Entry tmp;
-  tmp.a = m00;
-  tmp.b = 0;
-  tmp.c = 0;
+  uint32_t need = count;
+  need *= sizeof(Key12);
+  if (p[0] < need) return false;
+  p[0] -= need;
+  int64_t sum = 0;
+  VectorBase& entries = vec;
+  entries.Reset();
+  entries.Prepare(count);
+  Key12 key;
+  key.b = 0;
+  key.c = 0;
+  key.a = m00;
   while (count != 0) {
     --count;
-    if (!FUN_0093a780(s, &tmp.c, 1, 0)) return false;
-    if (!FUN_0093a780(s, &tmp.b, 1, 0)) return false;
-    if (!FUN_0093a780(s, &tmp.score, 1, 0)) return false;
-    if (vec.end < vec.cap) {
-      Entry* pos = vec.end;
-      vec.end = pos + 1;
-      if (pos != 0) *pos = tmp;
+    uint32_t score;
+    if (!FUN_0093a780(s, &key.c, 1, 0)) return false;
+    if (!FUN_0093a780(s, &key.b, 1, 0)) return false;
+    if (!FUN_0093a780(s, &score, 1, 0)) return false;
+    Entry* pos = entries.end;
+    uint32_t a = key.a;
+    uint32_t b = key.b;
+    uint32_t c = key.c;
+    uint32_t entryScore = score;
+    _ReadWriteBarrier();
+    Entry entry = { a, b, c, entryScore };
+    if (pos < entries.cap) {
+      entries.end = pos + 1;
+      if (pos != 0) {
+        pos->a = a;
+        pos->b = b;
+        pos->c = c;
+        pos->score = entryScore;
+      }
     } else {
-      vec.DoInsertValue(vec.end, tmp);
+      entries.DoInsertValue(pos, entry);
     }
-    sum += tmp.score;
+    sum += score;
   }
-  if (total != (int64_t)sum) return false;
+  if (total != sum) return false;
   return true;
 }
 
@@ -373,22 +249,6 @@ struct AutoJob {
   AutoJob() : p(0) {}
   ~AutoJob() { if (p != 0) p->Release(); }
 };
-
-// @ 0x6b14f0
-void Cache::Load() {
-  Clear();
-  AutoJob obj;
-  Key12 key;
-  key.a = 0x2e5a9763;
-  key.b = 0x2e5a9763;
-  key.c = 0;
-  if (((RecordProvider*)m0c)->GetRecordJob((Record12*)&key, (void**)&obj.p, 1, 3, 1, 0)) {
-    if (!ReadStream((Stream*)obj.p->Step())) {
-      Clear();
-    }
-    obj.p->Close();
-  }
-}
 
 // @ 0x6b15b0
 // Rebuilds the per-world cache lists: asks the +0x0C provider for its 12-byte

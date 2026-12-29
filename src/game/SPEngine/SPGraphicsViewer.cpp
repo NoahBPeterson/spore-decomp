@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "SP/cViewer.h"
 #include "SP/cIRenderer.h"
@@ -13,6 +14,7 @@
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/graphics/Camera.h"
+#include "rw/math/vpu/Matrix44Affine.h"
 #include "rw/core/arena/Arena.h"
 #include "cSPMatrix3.h"
 #include "cSPMatrix4.h"
@@ -31,9 +33,18 @@ void operator delete[](void*);  // 0x00f47380
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };
-struct Mat44 {  // defined in SPEngine/_at_00770000.cpp
+struct __declspec(align(16)) Mat44 {  // defined in SPEngine/_at_00770000.cpp
+    __m128 r[4];
     void assignTo(Mat44*) const;  // 0x007779e0
 };
+// cl sees this body in cViewer::Copy: the call there is known to write the destination matrix only.
+inline __declspec(noinline) void Mat44::assignTo(Mat44* dst) const
+{
+    dst->r[0] = r[0];
+    dst->r[1] = r[1];
+    dst->r[2] = r[2];
+    dst->r[3] = r[3];
+}
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
@@ -54,8 +65,9 @@ float g_tanScaleA = 3.1415927f;                    // 0x0153c7a8
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
 static const float g_defaultLod = 10000.0f;                   // 0x0010000f
 extern void g_UpdateTransforms_body();       // 0x007c4940 body
-extern void* DefaultCameraInit_00761380();   // 0x00761380
-float g_identityMatrix[16];           // 0x01635fa0
+unsigned int GetCamera();                    // 0x00761380
+__forceinline void* DefaultCameraInit_00761380() { return (void*)GetCamera(); }
+float gViewerIdentityMatrix[16];           // 0x01635fa0
 extern void* g_defaultCameraRaster;          // 0x015d0838
 extern void* g_defaultZBufferRaster;         // 0x015d083c
 float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
@@ -63,7 +75,6 @@ float g_aspectEps = 0.01f;                    // 0x0153c98c
 float g_defaultFov = 38.55f;                   // 0x01410350
 extern "C" uint8_t g_forceAspect;                // 0x0153c988
 extern "C" const float g_13ec4b8;                // vector length epsilon
-extern "C" const __m128 g_13eb8b0;               // single-precision sign mask
 static const float g_one = 1.0f;                 // 0x01485720
 static const float g_viewAngleScale = 1.3333334f; // 0x01410354
 
@@ -79,11 +90,13 @@ extern "C" void  _ReadWriteBarrier(void);
 
 struct CameraOps : public Camera {
     int   Check();                               // 0x011f3f20
-    void  SetSize(int x, int y, int w, int h);   // 0x0076d7d0
+    void  SetSize(unsigned short x, unsigned short y, unsigned short w, unsigned short h);   // 0x0076d7d0
 };
 
+struct CameraOps;
 struct VBi {
-    void ReleaseSlot(int a, uint32_t b); // 0x011f38f0
+    void FUN_011f38f0(int index, unsigned int value);   // 0x011f38f0
+    __forceinline void ReleaseSlot(int a, uint32_t b) { FUN_011f38f0(a, b); }
 };
 
 struct Renderer {
@@ -102,9 +115,9 @@ extern float g_158280c;             // 0x0158280c
 extern float g_15827ec;             // 0x015827ec
 extern float g_147a31c;             // 0x0147a31c
 extern float g_147a2fc;             // 0x0147a2fc
-extern int   g_169df74;             // 0x0169df74
-extern float g_169df70;             // 0x0169df70
-extern unsigned char g_169de85;     // 0x0169de85
+int   g_169df74;                    // 0x0169df74
+float g_169df70;                    // 0x0169df70
+unsigned char g_169de85;            // 0x0169de85
 float __cdecl FUN_005b4f20(float);   // 0x005b4f20
 
 struct IGameInputManager_s00d2_980 {
@@ -112,10 +125,12 @@ struct IGameInputManager_s00d2_980 {
     virtual void v3(); virtual void v4(); virtual void v5();
     virtual bool IsKeyDown(int);                                 // +0x18
 };
-IGameInputManager_s00d2_980* __cdecl GameInputManager();         // 0x00b3d250
+namespace SP { class cGameInputManager; cGameInputManager* GameInputManager(); }  // 0x00b3d250
 
 struct Vec3_s00d2_980 { float x, y, z; };
 struct Quat_s00d2_980 { float x, y, z, w; };
+
+struct tCamCtrl { float FUN_00d20620(float); };   // 0x00d20620
 
 namespace SP {
 struct cCreatureCamera_s00d2_980 {
@@ -133,7 +148,7 @@ struct cCreatureCamera_s00d2_980 {
     void FUN_00d22f30();                    // 0x00d22f30
     void FUN_00d27810(int);                 // 0x00d27810
     void FUN_00d23840();                    // 0x00d23840
-    float FUN_00d20620(float);              // 0x00d20620
+    __forceinline float FUN_00d20620(float p) { return ((tCamCtrl*)this)->FUN_00d20620(p); }
     void FUN_00d28300(float);               // 0x00d28300  (free-look camera update)
     void SetTransform(float);               // 0x00d2a980
     void UpdateCamera_StandardControl(float); // 0x00d2a630
@@ -611,7 +626,7 @@ void SP::cCreatureCamera_s00d2_980::SetTransform(float dt)
     mb105 = changed;
     mb104 = rev;
 
-    IGameInputManager_s00d2_980* im = GameInputManager();
+    IGameInputManager_s00d2_980* im = (IGameInputManager_s00d2_980*)SP::GameInputManager();
     if (im != 0) {
         if (mb2b1) {
             if (im->IsKeyDown(1) || im->IsKeyDown(2)) {
@@ -669,9 +684,41 @@ void SP::cViewer::GetCameraRotationInfo(cSPMatrix3* out) const
     d[2] = *(const Vec3*)&mCameraToWorldTransform.zAxis;
 }
 
-// @ 0x007c3de0
-void FUN_007c3de0(void* a, void* b)
-{ (void)a; (void)b; }
+typedef rw::math::vpu::Matrix44Affine Mat44Affine;
+typedef rw::math::vpu::Vector3 VpuVector3;
+
+// Lane writes and the splatted dot product of rw::math::vpu (retail inlines all of them).
+template <int Lane> static __forceinline void SetX(VpuVector3& v, const VpuVector3& from)
+{ v.mV = _mm_shuffle_ps(_mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 1, 1)), v.mV, _MM_SHUFFLE(3, 2, 0, 2)); }
+template <int Lane> static __forceinline void SetY(VpuVector3& v, const VpuVector3& from)
+{ v.mV = _mm_shuffle_ps(_mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 0, 0)), v.mV, _MM_SHUFFLE(3, 2, 2, 0)); }
+template <int Lane> static __forceinline void SetZ(VpuVector3& v, const VpuVector3& from)
+{ v.mV = _mm_shuffle_ps(v.mV, _mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 3, 3)), _MM_SHUFFLE(0, 2, 1, 0)); }
+static __forceinline __m128 Dot(const VpuVector3& a, const VpuVector3& b)
+{
+    const __m128 p = _mm_mul_ps(a.mV, b.mV);
+    const __m128 sum = _mm_add_ps(_mm_add_ps(_mm_shuffle_ps(p, p, 2), _mm_shuffle_ps(p, p, 1)), p);
+    return _mm_shuffle_ps(sum, sum, 0);
+}
+static __forceinline VpuVector3 Negated(const __m128& s)
+{ VpuVector3 r; r.mV = _mm_sub_ps(_mm_setzero_ps(), s); return r; }
+
+// @ 0x007c3de0  inverse of a rigid transform: transposed rotation, translation rotated back and negated
+void InverseOfRigidTransform(Mat44Affine& out, const Mat44Affine& m)
+{
+    SetX<0>(out.xAxis, m.xAxis);
+    SetX<1>(out.yAxis, m.xAxis);
+    SetX<2>(out.zAxis, m.xAxis);
+    SetY<0>(out.xAxis, m.yAxis);
+    SetY<1>(out.yAxis, m.yAxis);
+    SetY<2>(out.zAxis, m.yAxis);
+    SetZ<0>(out.xAxis, m.zAxis);
+    SetZ<1>(out.yAxis, m.zAxis);
+    SetZ<2>(out.zAxis, m.zAxis);
+    SetX<0>(out.wAxis, Negated(Dot(m.wAxis, m.xAxis)));
+    SetY<1>(out.wAxis, Negated(Dot(m.wAxis, m.yAxis)));
+    SetZ<2>(out.wAxis, Negated(Dot(m.wAxis, m.zAxis)));
+}
 
 // @ 0x007c3f70
 SP::cViewer::cViewer()
@@ -777,65 +824,88 @@ cSPVector3 SP::cViewer::ProjectPoint(const cSPVector3& point) const
     return cSPVector3(reciprocalW * x, reciprocalW * y, reciprocalW * z);
 }
 
-static __forceinline void StoreNegativeProjectionDepth(float& output, float depth)
-{
-    _mm_store_ss(&output, _mm_xor_ps(_mm_set_ss(depth), g_13eb8b0));
-}
-
 // @ 0x007c42a0
 void SP::cViewer::BuildProjectionMatrix(cSPMatrix4& projection) const
 {
-    const Camera* camera = mCamera;
+    const Camera* const camera = mCamera;
     Memset32(reinterpret_cast<unsigned int*>(&projection), 0, sizeof(projection) / sizeof(unsigned int));
 
     const Camera::Projection type = camera->m_projectionType;
-    const float offsetY = camera->m_viewOffset.y;
     const float nearPlane = camera->m_nearPlane;
     const float farPlane = camera->m_farPlane;
     const float offsetX = camera->m_viewOffset.x;
+    const float offsetY = camera->m_viewOffset.y;
     const float scaleX = 1.0f / camera->m_viewWindow.x;
     const float scaleY = 1.0f / camera->m_viewWindow.y;
     projection.xAxis.x = scaleX;
     projection.yAxis.y = scaleY;
 
     if (type == Camera::PROJECTION_PARALLEL) {
-        const float depthScale = 1.0f / (farPlane - nearPlane);
-        projection.zAxis.z = depthScale;
         projection.zAxis.x = 0.0f;
         projection.zAxis.y = 0.0f;
+        const float depthScale = 1.0f / (farPlane - nearPlane);
+        projection.zAxis.z = depthScale;
         projection.zAxis.w = 0.0f;
         projection.wAxis.x = scaleX * offsetX;
         projection.wAxis.y = scaleY * offsetY;
-        StoreNegativeProjectionDepth(projection.wAxis.z, depthScale * nearPlane);
+        projection.wAxis.z = -(depthScale * nearPlane);
         projection.wAxis.w = 1.0f;
-        return;
-    }
-
-    projection.zAxis.w = 1.0f;
-    if (type == Camera::PROJECTION_PERSPECTIVE_INFINITE) {
+    } else if (type == Camera::PROJECTION_PERSPECTIVE_INFINITE) {
         projection.zAxis.x = 0.0f;
         projection.zAxis.y = 0.0f;
         projection.zAxis.z = 1.0f;
+        projection.zAxis.w = 1.0f;
         projection.wAxis.x = 0.0f;
         projection.wAxis.y = 0.0f;
-        StoreNegativeProjectionDepth(projection.wAxis.z, nearPlane);
+        projection.wAxis.z = -nearPlane;
         projection.wAxis.w = 0.0f;
-        return;
+    } else {
+        projection.zAxis.x = scaleX * offsetX;
+        projection.zAxis.y = scaleY * offsetY;
+        const float depthScale = farPlane / (farPlane - nearPlane);
+        projection.zAxis.z = depthScale;
+        projection.zAxis.w = 1.0f;
+        projection.wAxis.x = 0.0f;
+        projection.wAxis.y = 0.0f;
+        projection.wAxis.z = -(depthScale * nearPlane);
+        projection.wAxis.w = 0.0f;
     }
-
-    projection.zAxis.x = scaleX * offsetX;
-    const float depthScale = farPlane / (farPlane - nearPlane);
-    projection.zAxis.z = depthScale;
-    projection.zAxis.y = scaleY * offsetY;
-    projection.wAxis.x = 0.0f;
-    projection.wAxis.y = 0.0f;
-    StoreNegativeProjectionDepth(projection.wAxis.z, depthScale * nearPlane);
-    projection.wAxis.w = 0.0f;
 }
 
+// The four rows of a transform, copied one register each.
+struct AffineRows { __m128 x, y, z, w; };
+
+// The device matrices, rebuilt for the current camera.
+extern float g_view[16];            // 0x016f8b10
+extern float g_proj[16];            // 0x016f90d0
+extern float g_spClipMatrixB[16];   // 0x016f8be0  view * projection
+extern float g_worldT[16];          // 0x016f8c70  the same, transposed
+void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b);  // 0x011e1ff2
+void __stdcall D3DXMatrixTranspose(void* out, const void* m);                // 0x011e1fec
+
 // @ 0x007c43e0
-__declspec(noinline) void SP::cViewer::UpdateTransforms()
-{ _ReadWriteBarrier(); }
+__declspec(noinline) bool SP::cViewer::OverrideProjection() const
+{
+    const Mat44Affine& transform = mCamera->m_transform;
+    AffineRows cameraToWorld;
+    cameraToWorld.x = transform.xAxis.mV;
+    cameraToWorld.y = transform.yAxis.mV;
+    cameraToWorld.z = transform.zAxis.mV;
+    cameraToWorld.w = transform.wAxis.mV;
+    InverseOfRigidTransform(reinterpret_cast<Mat44Affine&>(g_view), reinterpret_cast<const Mat44Affine&>(cameraToWorld));
+    g_view[0] = -g_view[0];
+    g_view[4] = -g_view[4];
+    g_view[8] = -g_view[8];
+    g_view[12] = -g_view[12];
+    g_view[3] = 0.0f;
+    g_view[7] = 0.0f;
+    g_view[11] = 0.0f;
+    g_view[15] = 1.0f;
+    BuildProjectionMatrix(reinterpret_cast<cSPMatrix4&>(g_proj));
+    D3DXMatrixMultiply(g_spClipMatrixB, g_view, g_proj);
+    D3DXMatrixTranspose(g_worldT, g_spClipMatrixB);
+    return true;
+}
 
 // Four-component vector arithmetic on the rows of a cSPMatrix4 (retail inlines all of it).
 typedef rw::math::fpu::Vector4Template<float, 0> Vec4Base;
@@ -922,9 +992,47 @@ bool SP::cViewer::GetWorldRayFromCursor(cSPVector3* origin, cSPVector3* directio
                                        static_cast<float>(screen.mCursorY), origin, direction);
 }
 
+struct il2c_s12_s007c4940 { int d[3]; };
+namespace rw { namespace math { namespace fpu { template <class T, int N> class Matrix44Template_s0045_df90; Matrix44Template_s0045_df90<float, 0> Inverse(const Matrix44Template_s0045_df90<float, 0>& m, float& det); }}}   // 0x0045df90
+struct RowMatrix_s0045eac0;
+RowMatrix_s0045eac0 BuildMatrix(const RowMatrix_s0045eac0& m, void* arg);   // 0x0045eac0
 // @ 0x007c4940
 __declspec(noinline) void SP::cViewer::UpdateTransformsInternal()
-{ g_UpdateTransforms_body(); }
+{
+    int v_l64[16];
+    int v_l80[4];
+    int t1039;
+    int t1006 = (int)this;
+    int& il2c_rs = t1006;
+    {
+        int v_l84;
+        ((int (__cdecl*)(...))&rw::math::fpu::Inverse)((unsigned int)(((int)((int)&v_l64))), il2c_rs, (unsigned int)(((int)((int)&v_l84))));
+    }
+    int t1011 = il2c_rs + 64;
+    memcpy((void*)t1011, (const void*)(((int)((int)&v_l64))), 64);
+    int t1018 = il2c_rs + 128;
+    ((SP::cViewer*)il2c_rs)->BuildProjectionMatrix(*(cSPMatrix4*)t1018);
+    (*(float*)&v_l80[0]) = *(float*)((char*)il2c_rs + 144);
+    (*(float*)&v_l80[1]) = *(float*)((char*)il2c_rs + 148);
+    (*(float*)&v_l80[2]) = *(float*)((char*)il2c_rs + 152);
+    float t1027 = *(float*)((char*)il2c_rs + 156);
+    *(int*)((char*)il2c_rs + 144) = *(int*)((char*)il2c_rs + 160);
+    *(il2c_s12_s007c4940*)((char*)il2c_rs + 148) = *(il2c_s12_s007c4940*)((char*)il2c_rs + 164);
+    *(int*)((char*)il2c_rs + 160) = (*(int*)&v_l80);
+    *(int*)((char*)il2c_rs + 164) = (*(int*)&v_l80[1]);
+    (*(float*)&v_l80[3]) = t1027;
+    *(int*)((char*)il2c_rs + 168) = (*(int*)&v_l80[2]);
+    *(int*)((char*)il2c_rs + 172) = (*(int*)&v_l80[3]);
+    ((void (__cdecl*)(...))&BuildMatrix)((unsigned int)&v_l64, t1011, t1018);
+    {
+        int v_l84;
+        t1039 = (int)&v_l84;
+    }
+    int t1040 = il2c_rs + 192;
+    memcpy((void*)t1040, (const void*)(((int)((int)&v_l64))), 64);
+    ((int (__cdecl*)(...))&rw::math::fpu::Inverse)((unsigned int)&v_l64, t1040, t1039);
+    memcpy((void*)(((int)(il2c_rs + 256))), (const void*)(((int)((int)&v_l64))), 64);
+}
 
 static inline void Camera_SetViewport_7c4a60(Camera* c, unsigned short x, unsigned short y,
                                              unsigned short w, unsigned short h)
@@ -974,19 +1082,20 @@ void SP::cViewer::SetViewWindow(float a, float b)
     UpdateTransformsInternal();
 }
 
+struct C_007c4940_s007c4b50 { int FUN_007c4940(); };
 // @ 0x007c4b50
 void SP::cViewer::SetAspectRatio(float a)
 {
-    Camera* c = mCamera;
-    float h = c->m_viewWindow.y;
-    float w = h * a;
-    float invW = 1.0f / w;
-    float invH = 1.0f / h;
-    c->m_viewWindow.x = w;
-    c->m_viewWindow.y = h;
-    c->m_recipViewWindow.x = invW;
-    c->m_recipViewWindow.y = invH;
-    UpdateTransformsInternal();
+    int t1001 = *(int*)&mCamera;
+    float* hs_p1 = (float*)((char*)t1001 + 96);
+    float t1002 = *hs_p1;
+    float t1003 = (float)(1.0f);
+    float t1005 = t1002 * (float)a;
+    *(float*)((char*)t1001 + 92) = (float)t1005;
+    *(float*)((char*)t1001 + 96) = (float)t1002;
+    *(float*)((char*)t1001 + 100) = (float)(t1003 / t1005);
+    *(float*)((char*)t1001 + 104) = (float)(t1003 / t1002);
+    ((C_007c4940_s007c4b50*)this)->FUN_007c4940();
 }
 
 // @ 0x007c4ba0
@@ -1010,17 +1119,49 @@ __declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID c
     }
 }
 
+namespace rw {
+namespace math {
+namespace vpu {
+
+// the fourth lane repeats x
+__forceinline void Vector3::Set(float x, float y, float z) { mV = _mm_set_ps(x, z, y, x); }
+
+__forceinline Matrix44Affine::Matrix44Affine(float xx, float xy, float xz, float yx, float yy, float yz,
+                                             float zx, float zy, float zz, float wx, float wy, float wz)
+{
+    xAxis.Set(xx, xy, xz);
+    yAxis.Set(yx, yy, yz);
+    zAxis.Set(zx, zy, zz);
+    wAxis.Set(wx, wy, wz);
+}
+
+__forceinline Matrix44Affine& Matrix44Affine::operator=(const Matrix44Affine& m)
+{
+    const __m128 x = m.xAxis.mV;
+    const __m128 y = m.yAxis.mV;
+    const __m128 z = m.zAxis.mV;
+    const __m128 w = m.wAxis.mV;
+    xAxis.mV = x;
+    yAxis.mV = y;
+    zAxis.mV = z;
+    wAxis.mV = w;
+    return *this;
+}
+
+}  // namespace vpu
+}  // namespace math
+}  // namespace rw
+
 // @ 0x007c4c40
 __declspec(noinline) void SP::cViewer::SetTransform(cSPMatrix4 const & transform)
 {
-    const float* m = &transform.xAxis.x;
-    float* c2w = &mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) c2w[i] = m[i];
-    float* d = (float*)&mCamera->m_transform;
-    d[0] = -m[0]; d[1] = -m[1]; d[2] = -m[2]; d[3] = -m[0];
-    d[4] =  m[8]; d[5] =  m[9]; d[6] =  m[10]; d[7] =  m[8];
-    d[8] =  m[4]; d[9] =  m[5]; d[10] = m[6]; d[11] = m[4];
-    d[12] = m[12]; d[13] = m[13]; d[14] = m[14]; d[15] = m[12];
+    mCameraToWorldTransform = transform;
+    // the RenderWare camera has x negated and the y and z axes swapped
+    mCamera->m_transform = rw::math::vpu::Matrix44Affine(
+        -transform.xAxis.x, -transform.xAxis.y, -transform.xAxis.z,
+        transform.zAxis.x, transform.zAxis.y, transform.zAxis.z,
+        transform.yAxis.x, transform.yAxis.y, transform.yAxis.z,
+        transform.wAxis.x, transform.wAxis.y, transform.wAxis.z);
     UpdateTransformsInternal();
 }
 
@@ -1055,6 +1196,36 @@ __declspec(noinline) void SP::cViewer::SetCameraToWorldFromBasis(float* p)
     SetTransform(m);
 }
 
+// The camera's transform as cViewer::Init writes it: four rows, copied one by one.
+struct TransformRow {
+    __m128 v;
+    __forceinline TransformRow() {}
+    __forceinline TransformRow(const TransformRow& other) : v(other.v) {}
+    __forceinline TransformRow(float x, float y, float z, float w) : v(_mm_set_ps(w, z, y, x)) {}
+    __forceinline TransformRow& operator=(const TransformRow& other) { v = other.v; return *this; }
+};
+__forceinline TransformRow ZeroRow() { TransformRow row; row.v = _mm_setzero_ps(); return row; }
+struct TransformRows {
+    TransformRow right, up, at, position;
+    __forceinline TransformRows(const TransformRow& rightRow, const TransformRow& upRow, const TransformRow& atRow, const TransformRow& positionRow)
+        : right(rightRow), up(upRow), at(atRow), position(positionRow) {}
+    __forceinline TransformRows& operator=(const TransformRows& other)
+    {
+        for (int i = 0; i < 4; ++i) (&right)[i] = (&other.right)[i];
+        return *this;
+    }
+};
+struct ViewerMatrix { float m[16]; };
+__forceinline void SetCameraViewport(Camera* camera, uint16_t x, uint16_t y, uint16_t width, uint16_t height)
+{
+    camera->m_viewport.X = x;
+    camera->m_viewport.Y = y;
+    camera->m_viewport.Width = width;
+    camera->m_viewport.Height = height;
+    camera->m_viewport.MinZ = 0.0f;
+    camera->m_viewport.MaxZ = 1.0f;
+}
+
 // @ 0x007c4dd0
 __declspec(noinline) bool SP::cViewer::Init(bool windowed)
 {
@@ -1067,46 +1238,35 @@ __declspec(noinline) bool SP::cViewer::Init(bool windowed)
         mShaderDataRT->mVariantType = 0xff;
     }
 
-    Camera* cam = mCamera;
-    cam->m_nearPlane = 1.0f;
-    cam->m_farPlane = 1000.0f;
+    rw::graphics::Raster* const zbuffer = (rw::graphics::Raster*)g_defaultZBufferRaster;
+    rw::graphics::Raster* const raster = (rw::graphics::Raster*)g_defaultCameraRaster;
+    const uint16_t* const rasterSize = (const uint16_t*)raster + 6;  // width, height
+    mCamera->m_nearPlane = 1.0f;
+    mCamera->m_farPlane = 1000.0f;
+    SetCameraViewport(mCamera, 0, 0, rasterSize[0], rasterSize[1]);
+    *(TransformRows*)&mCamera->m_transform = TransformRows(TransformRow(1.0f, 0.0f, 0.0f, 0.0f), TransformRow(0.0f, 1.0f, 0.0f, 0.0f),
+                                                           TransformRow(0.0f, 0.0f, 1.0f, 0.0f), ZeroRow());
+    *(ViewerMatrix*)&mCameraToWorldTransform = *(const ViewerMatrix*)gViewerIdentityMatrix;
+    mCamera->m_raster[0] = raster;
+    mCamera->m_zbuffer = zbuffer;
 
-    uint16_t* def = (uint16_t*)g_defaultCameraRaster;
-    uint16_t w = def[6];
-    uint16_t h = def[7];
-    cam->m_viewport.X = 0;
-    cam->m_viewport.Y = 0;
-    cam->m_viewport.Width = w;
-    cam->m_viewport.Height = h;
-    cam->m_viewport.MinZ = 0.0f;
-    cam->m_viewport.MaxZ = 1.0f;
-
-    float* d = (float*)&cam->m_transform;
-    d[0]=1.0f; d[1]=0; d[2]=0; d[3]=0;
-    d[4]=0; d[5]=1.0f; d[6]=0; d[7]=0;
-    d[8]=0; d[9]=0; d[10]=1.0f; d[11]=0;
-    d[12]=0; d[13]=0; d[14]=0; d[15]=0;
-
-    float* c2w = (float*)&mCameraToWorldTransform;
-    for (int i = 0; i < 16; i++) c2w[i] = g_identityMatrix[i];
-
-    cam->m_raster[0] = (rw::graphics::Raster*)g_defaultCameraRaster;
-    cam->m_zbuffer   = (rw::graphics::Raster*)g_defaultZBufferRaster;
-
-    if (!windowed) {
-        cam->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
-        float t = tanf(g_tanScaleA * g_tanScaleB * g_defaultFov);
-        cam->m_viewWindow.y = t;
-        float a = ((float)w / (float)h) * t;
-        cam->m_viewWindow.x = a;
-        cam->m_recipViewWindow.x = 1.0f / a;
-        cam->m_recipViewWindow.y = 1.0f / t;
+    if (windowed) {
+        mCamera->m_projectionType = Camera::PROJECTION_PARALLEL;
+        Camera* const camera = mCamera;
+        camera->m_viewWindow.x = 1.0f;
+        camera->m_viewWindow.y = 1.0f;
+        camera->m_recipViewWindow.x = 1.0f;
+        camera->m_recipViewWindow.y = 1.0f;
     } else {
-        cam->m_projectionType = Camera::PROJECTION_PARALLEL;
-        cam->m_viewWindow.x = 1.0f;
-        cam->m_viewWindow.y = 1.0f;
-        cam->m_recipViewWindow.y = 1.0f;
-        cam->m_recipViewWindow.x = 1.0f;
+        const float radiansPerUnit = g_tanScaleA * g_tanScaleB;
+        mCamera->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
+        const float halfHeight = (float)tan(radiansPerUnit * g_defaultFov);
+        const float aspect = (float)rasterSize[0] / (float)rasterSize[1];
+        Camera* const camera = mCamera;
+        camera->m_viewWindow.y = halfHeight;
+        camera->m_viewWindow.x = aspect * halfHeight;
+        camera->m_recipViewWindow.x = 1.0f / camera->m_viewWindow.x;
+        camera->m_recipViewWindow.y = 1.0f / halfHeight;
     }
     UpdateTransformsInternal();
     return true;
@@ -1125,7 +1285,7 @@ __declspec(noinline) bool SP::cViewer::BeginUpdate() const
         const_cast<cViewer*>(this)->SetAspectRatio(aspect);
 
     if (!((CameraOps*)mCamera)->Check()) return false;
-    const_cast<cViewer*>(this)->UpdateTransforms();
+    OverrideProjection();
 
     bool changed;
     if ((int)mShaderDataRT->mRenderType == mRenderType) {
@@ -1141,77 +1301,104 @@ __declspec(noinline) bool SP::cViewer::BeginUpdate() const
     return true;
 }
 
+// Mat44::assignTo leaves the destination in eax.
+typedef const ::Mat4* (Mat44::*CopyMatrixFn)(Mat44*) const;
+
+static __forceinline void SetCameraViewOffset(Camera* camera, float x, float y)
+{
+    camera->m_viewOffset.x = x;
+    camera->m_viewOffset.y = y;
+}
+
 // @ 0x007c50b0
 __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZBuffer, bool keepRaster)
 {
-    if (this == src) return true;
-    if (src == 0 || src->mCamera == 0 || mCamera == 0) return false;
+    if (this != src) {
+        if (src == 0)
+            return false;
+        if (src->mCamera == 0 || mCamera == 0)
+            return false;
 
-    Camera* sc = src->mCamera;
-    mTileRender = src->mTileRender;
-    mRenderTypeVariation = src->mRenderTypeVariation;
-    mRenderType = src->mRenderType;
-    mCamera->m_projectionType = sc->m_projectionType;
-    mCamera->m_nearPlane = sc->m_nearPlane;
-    mCamera->m_farPlane  = sc->m_farPlane;
-    mCamera->m_viewOffset.x = sc->m_viewOffset.x;
-    mCamera->m_viewOffset.y = sc->m_viewOffset.y;
+        const Camera* camera = src->mCamera;
+        mTileRender = src->mTileRender;
+        SetRenderType(src->mRenderType, src->mRenderTypeVariation);
+        mCamera->m_projectionType = camera->m_projectionType;
+        mCamera->m_nearPlane = src->mCamera->m_nearPlane;
+        mCamera->m_farPlane = src->mCamera->m_farPlane;
+        SetCameraViewOffset(mCamera, camera->m_viewOffset.x, camera->m_viewOffset.y);
 
-    char local[0x40];
-    ((Mat44*)sc)->assignTo((Mat44*)local);
-    ((::Mat4*)mCamera)->CopyMat4((Mat4 const*)local);
+        Mat44 transform;
+        const Mat44* cameraTransform = (const Mat44*)&camera->m_transform;
+        ((::Mat4*)mCamera)->CopyMat4((cameraTransform->*(CopyMatrixFn)&Mat44::assignTo)(&transform));
+        memcpy(&mCameraToWorldTransform, &src->mCameraToWorldTransform, sizeof(mCameraToWorldTransform));
 
-    float* dstC2W = &mCameraToWorldTransform.xAxis.x;
-    const float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) dstC2W[i] = srcC2W[i];
-    mCamera->m_raster[0] = sc->m_raster[0];
-    if (!copyZBuffer)
-        mCamera->m_zbuffer = sc->m_zbuffer;
-    if (!keepRaster && sc->m_raster[1] != 0)
-        ((VBi*)mCamera)->ReleaseSlot(1, (uint32_t)sc->m_raster[1]);
+        mCamera->m_raster[0] = camera->m_raster[0];
+        if (!copyZBuffer)
+            mCamera->m_zbuffer = camera->m_zbuffer;
+        if (!keepRaster && camera->m_raster[1] != 0)
+            ((VBi*)mCamera)->ReleaseSlot(1, (uint32_t)camera->m_raster[1]);
 
-    EA::RectT<int> r = src->GetViewport();
-    ((CameraOps*)mCamera)->SetSize(r.mLeft, r.mTop, r.mRight - r.mLeft, r.mBottom - r.mTop);
+        EA::RectT<int> r = src->GetViewport();
+        ((CameraOps*)mCamera)->SetSize(r.mLeft, r.mTop, r.mRight - r.mLeft, r.mBottom - r.mTop);
 
-    float vx = sc->m_viewWindow.x;
-    float vy = sc->m_viewWindow.y;
-    Camera* dc = mCamera;
-    dc->m_viewWindow.x = vx;
-    dc->m_viewWindow.y = vy;
-    dc->m_recipViewWindow.x = 1.0f / vx;
-    dc->m_recipViewWindow.y = 1.0f / vy;
-    UpdateTransformsInternal();
+        float x = src->mCamera->m_viewWindow.x;
+        float y = src->mCamera->m_viewWindow.y;
+        Camera* target = mCamera;
+        target->m_viewWindow.x = x;
+        target->m_viewWindow.y = y;
+        target->m_recipViewWindow.x = g_one / x;
+        target->m_recipViewWindow.y = g_one / y;
+        UpdateTransformsInternal();
+    }
     return true;
 }
 
+struct C_007c4940_s007c5240 { void FUN_007c4940(); };
 // @ 0x007c5240
 __declspec(noinline) void SP::cViewer::CopyFromViewer(cViewer* src)
 {
-    if (this == src) return;
-    mTileRender = src->mTileRender;
-    {
-        float* s = (float*)&src->mCamera->m_transform;
-        float* d = (float*)&mCamera->m_transform;
-        for (int i = 0; i < 16; i++) d[i] = s[i];
+    __m128 t1009, t1010, t1011, t1012;
+    if ((int)this != (int)src) {
+        *(unsigned char*)&mTileRender = (unsigned char)(unsigned char)(*(unsigned char*)((char*)src + 364));
+        int t1008 = *(int*)((char*)src + 368);
+        t1009 = (__m128)(*(__m128*)t1008);
+        t1010 = (__m128)(*(__m128*)((char*)t1008 + 16));
+        t1011 = (__m128)(*(__m128*)((char*)t1008 + 32));
+        t1012 = (__m128)(*(__m128*)((char*)t1008 + 48));
+        t1008 = *(int*)&mCamera;
+        *(__m128*)t1008 = (__m128)(t1009);
+        *(__m128*)((char*)t1008 + 48) = (__m128)(t1012);
+        *(__m128*)((char*)t1008 + 16) = (__m128)(t1010);
+        *(__m128*)((char*)t1008 + 32) = (__m128)(t1011);
+        float t1014 = (float)(1.0f);
+        t1008 = (int)src;
+        int t1016 = (int)this;
+        memcpy((void*)t1016, (const void*)(t1008), 64);
+        t1008 = *(int*)((char*)src + 368);
+        t1016 = *(int*)&mCamera;
+        float t1023 = t1014;
+        *(float*)((char*)t1016 + 112) = (float)(*(float*)((char*)t1008 + 112));
+        t1008 = *(int*)((char*)src + 368);
+        t1016 = *(int*)&mCamera;
+        *(float*)((char*)t1016 + 116) = (float)(*(float*)((char*)t1008 + 116));
+        t1008 = *(int*)((char*)src + 368);
+        float t1027 = *(float*)((char*)t1008 + 92);
+        float t1028 = *(float*)((char*)t1008 + 96);
+        t1016 = *(int*)&mCamera;
+        float t1030 = t1023 / t1027;
+        t1023 = t1014 / t1028;
+        *(float*)((char*)t1016 + 92) = (float)t1027;
+        *(float*)((char*)t1016 + 96) = (float)t1028;
+        *(float*)((char*)t1016 + 100) = (float)t1030;
+        *(float*)((char*)t1016 + 104) = (float)t1023;
+        t1008 = (int)this;
+        ((C_007c4940_s007c5240*)t1008)->FUN_007c4940();
     }
-    float* dstC2W = &mCameraToWorldTransform.xAxis.x;
-    float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) dstC2W[i] = srcC2W[i];
-    mCamera->m_nearPlane = src->mCamera->m_nearPlane;
-    mCamera->m_farPlane  = src->mCamera->m_farPlane;
-    float vx = src->mCamera->m_viewWindow.x;
-    float vy = src->mCamera->m_viewWindow.y;
-    Camera* d = mCamera;
-    d->m_viewWindow.x = vx;
-    d->m_viewWindow.y = vy;
-    d->m_recipViewWindow.x = 1.0f / vx;
-    d->m_recipViewWindow.y = 1.0f / vy;
-    UpdateTransformsInternal();
 }
 
 // Render-state globals the viewer teardown resets (names by address; roles from the code below).
-extern cShaderDataRenderType* g_16f6dac;  // 0x016f6dac the bound shader-data render type
-extern int g_16f8a38;                     // 0x016f8a38 soft-state dirty flags
+cShaderDataRenderType* g_16f6dac;  // 0x016f6dac the bound shader-data render type
+int g_16f8a38;                            // 0x016f8a38 soft-state dirty flags
 extern int g_16f9110;                     // 0x016f9110 soft-state dirty flags
 
 // @ 0x007c3ba0
@@ -1298,22 +1485,32 @@ __declspec(noinline) void SP::cViewer::SetViewport(unsigned short x, unsigned sh
     SetViewport(r);
 }
 
+extern "C" unsigned char g_0153c7a8[];
+struct C_007c4940_s007c5350 { int FUN_007c4940(); };
 // @ 0x007c5350
 __declspec(noinline) void SP::cViewer::SetViewAngle(float a)
 {
-    double arg = (double)g_tanScaleA * (double)g_tanScaleB * (double)a;
-    float one = g_one;
-    mCamera->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
-    Camera* cam = mCamera;
-    float ratio = cam->m_viewWindow.x / cam->m_viewWindow.y;
-    float t = (float)tan(arg);
-    if (ratio != one) t *= g_viewAngleScale;
-    float w = ratio * t;
-    cam->m_viewWindow.x = w;
-    cam->m_viewWindow.y = t;
-    cam->m_recipViewWindow.x = one / w;
-    cam->m_recipViewWindow.y = one / t;
-    UpdateTransformsInternal();
+    int t1001 = *(int*)&mCamera;
+    float t1 = (float)(*(float*)g_0153c7a8) * (float)(0.0027777778f);
+    float t1002 = (float)(1.0f);
+    *(int*)((char*)t1001 + 108) = 1;
+    t1001 = *(int*)&mCamera;
+    float t1004 = *(float*)((char*)t1001 + 92);
+    float t1005 = t1004 / *(float*)((char*)t1001 + 96);
+    *(float*)&(a) = (float)(double)tan((double)((t1 * (float)a)));
+    t1 = (float)a;
+    if (!(t1005 == t1002)) {
+        t1 = t1 * (float)(0.75f);
+    }
+    t1004 = t1005 * t1;
+    t1005 = t1002;
+    float t1010 = t1005 / t1004;
+    t1005 = t1002 / t1;
+    *(float*)((char*)t1001 + 92) = (float)t1004;
+    *(float*)((char*)t1001 + 96) = (float)t1;
+    *(float*)((char*)t1001 + 100) = (float)t1010;
+    *(float*)((char*)t1001 + 104) = (float)t1005;
+    ((C_007c4940_s007c5350*)this)->FUN_007c4940();
 }
 
 // @ 0x007c53d0

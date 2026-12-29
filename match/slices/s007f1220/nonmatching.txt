@@ -1,2 +1,1 @@
 # va diff reason
-007f1820 67 cArithmeticaFactory::WriteResource - register allocation (size in edi, writer in esi) differs; equiv UNSUPPORTED (unresolved ?CompileToByteCode@ProgStub@@ and the writer vcall)

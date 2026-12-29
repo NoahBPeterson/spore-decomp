@@ -11,6 +11,7 @@
 ../src/game/Swarm/_at_00a80000.cpp  ?SetCfg@Sim@@QAEXPAX00@Z  00a85070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?Deactivate@Sim@@QAEX_N@Z  00a85790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?Apply@Sim@@QAEXPAX0@Z  00a85840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  _FUN_00a85a20  00a85a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  _FUN_00a85b00  00a85b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?Release@Heap5@@QAIXXZ  00a85b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?OnMessage@cDistributeSimulator@@QAE_NHPAHH@Z  00a85ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -32,3 +33,13 @@
 ../src/game/Swarm/_at_00a80000.cpp  ?Destruct@cComponentBaseSub@@QAEXXZ  00a83f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?BuildBasisMode3@@YAXPBUcSPVector3@@PAUMatrix3@@@Z  00a818f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?BuildBasisMode2@@YAXPBUcSPVector3@@PAUMatrix3@@@Z  00a81a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?BuildBasisMode4@@YAXPBUcSPVector3@@PAUMatrix3@@@Z  00a81b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  _FUN_00a817c0  00a817c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?Sample@Sim@@QAIXXZ  00a851d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ??0cDistributeDescInit@@QAE@XZ  00a85c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?SetSurface@cSurfaceDecalManager@Swarm@EA@@QAEXPAX0@Z  00a81310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  _FUN_00a816d0  00a816d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?Build@Sim@@QAEXXZ  00a85460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  _FUN_00a81580  00a81580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+
+../src/game/Swarm/_at_00a80000.cpp  ?Initialize@cDistributeSimulator@@QAEXHPAUcSimulatorWorld@@H@Z  00a86270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

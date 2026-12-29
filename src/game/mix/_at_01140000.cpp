@@ -185,89 +185,62 @@ extern "C" void FUN_01141f20(SndFilter* f)
     }
 }
 
-// @ 0x01142100
-extern "C" void FUN_01142100(float* src, float* dst)
-{
-    dst[0]  = *src * 0.94117647f + dst[0];
-    dst[1]  = *src * 0.88235294f + dst[1];
-    dst[2]  = *src * 0.82352942f + dst[2];
-    dst[3]  = *src * 0.76470590f + dst[3];
-    dst[4]  = *src * 0.70588237f + dst[4];
-    dst[5]  = *src * 0.64705884f + dst[5];
-    dst[6]  = *src * 0.58823532f + dst[6];
-    dst[7]  = *src * 0.52941179f + dst[7];
-    dst[8]  = *src * 0.47058824f + dst[8];
-    dst[9]  = *src * 0.41176471f + dst[9];
-    dst[10] = *src * 0.35294119f + dst[10];
-    dst[11] = *src * 0.29411766f + dst[11];
-    dst[12] = *src * 0.23529412f + dst[12];
-    dst[13] = *src * 0.17647059f + dst[13];
-    dst[14] = *src * 0.11764706f + dst[14];
-    dst[15] = *src * 0.05882353f + dst[15];
-    *src = 0.0f;
-}
-
-// @ 0x01142270
-extern "C" void FUN_01142270(float a, float b, float* c, float* d)
-{
-    float f = (b - a) * 0.05882353f;
-    d[0]  = (f + a) * c[0] + d[0];
-    d[1]  = (f * 2.0f + a) * c[1] + d[1];
-    d[2]  = (f * 3.0f + a) * c[2] + d[2];
-    d[3]  = (f * 4.0f + a) * c[3] + d[3];
-    d[4]  = (f * 5.0f + a) * c[4] + d[4];
-    d[5]  = (f * 6.0f + a) * c[5] + d[5];
-    d[6]  = (f * 7.0f + a) * c[6] + d[6];
-    d[7]  = (f * 8.0f + a) * c[7] + d[7];
-    d[8]  = (f * 9.0f + a) * c[8] + d[8];
-    d[9]  = (f * 10.0f + a) * c[9] + d[9];
-    d[10] = (f * 11.0f + a) * c[10] + d[10];
-    d[11] = (f * 12.0f + a) * c[11] + d[11];
-    d[12] = (f * 13.0f + a) * c[12] + d[12];
-    d[13] = (f * 14.0f + a) * c[13] + d[13];
-    d[14] = (f * 15.0f + a) * c[14] + d[14];
-    d[15] = (f * 16.0f + a) * c[15] + d[15];
-}
+struct MixSource {           // MixVoice::p40
+    int (__cdecl* mpRead)(MixSource* self, int count, void* scratch, float* out, int flags);
+};
+// g_16e8178 holds ScaleAccumSSE or ScaleAccumX87
+typedef void (__cdecl* MixScaleAccumFn)(int count, float gain, const float* in, float* out);
+// The mixer's globals from 0x016e8078 on (as in smixer.cpp).
+struct MixerSizes_s01142a80 {
+    uint8_t voices;
+    uint8_t outputs;
+    uint8_t unused[2];
+};
+struct MixerGlobals_s01142a80 {
+    MixerSizes_s01142a80 sizes;
+    char unknown04[0xac];
+    void* outputBuffer[6];    // 0x016e8128
+    void* alignedOutput[6];   // 0x016e8140
+};
+extern "C" MixerGlobals_s01142a80 g_16e8078;
 
 // @ 0x01142470
 extern "C" int FUN_01142470(MixVoice* v)
 {
-    int r = (*(int (__cdecl **)(void*, int, void*, void*, int))(*(void**)((char*)v + 0x40)))(
-        *(void**)((char*)v + 0x40), 0x10, g_16e8120, g_16e8124, 0);
-    if (r > 0) {
-        v->f3c = g_16e8124[15];
-        for (int i = 0; i < g_numChannels; i++) {
-            if (g_16e8084[i] != 0) {
-                float f1 = v->p38[i];
-                float f2 = v->p34[i];
-                if (f2 != f1) {
-                    FUN_01142270(f2, f1, g_16e8124, (float*)(size_t)g_16f16fc[i]);
-                    v->p34[i] = v->p38[i];
-                } else if (f1 != 0.0f) {
-                    ((int (__cdecl *)(int, float, float*, float*))g_16e8178)(0x10, f1, g_16e8124,
-                                           (float*)(size_t)g_16f16fc[i]);
-                }
-            }
-        }
-        for (int i = 0; i < (int)g_numOutputs; i++) {
-            float f1 = *(float*)((char*)v + 0x1c + i * 4);
-            float lo = *(float*)((char*)v + 0x04 + i * 4);
-            if (lo != f1) {
-                FUN_01142270(lo, f1, g_16e8124,
-                             (float*)(size_t)g_16e8140[i]);
-                *(float*)((char*)v + 0x04 + i * 4) = *(float*)((char*)v + 0x1c + i * 4);
-            } else if (f1 != 0.0f) {
-                ((int (__cdecl *)(int, float, float*, float*))g_16e8178)(0x10, f1, g_16e8124,
-                                       (float*)(size_t)g_16e8140[i]);
-            }
-        }
-        return 0x10;
+    MixSource* source = (MixSource*)v->p40;
+    if (source->mpRead(source, 0x10, g_16e8120, g_16e8124, 0) <= 0) {
+        for (int i = 0; i < g_numChannels; i++)
+            v->p34[i] = v->p38[i];
+        for (int i = 0; i < g_numOutputs; i++)
+            v->f04[i] = v->f04[6 + i];
+        return 0;
     }
-    for (int i = 0; i < g_numChannels; i++)
-        v->p34[i] = v->p38[i];
-    for (int i = 0; i < (int)g_numOutputs; i++)
-        v->f04[i] = v->f04[6 + i];
-    return 0;
+    v->f3c = g_16e8124[15];
+    for (int i = 0; i < g_numChannels; i++) {
+        if (g_16e8084[i] != 0) {
+            float gain = v->p34[i];
+            float target = v->p38[i];
+            if (gain != target) {
+                FUN_01142270(gain, target, g_16e8124, (float*)g_16f16fc[i]);
+                v->p34[i] = v->p38[i];
+            } else if (target != 0.0f) {
+                ((MixScaleAccumFn)g_16e8178)(0x10, target, g_16e8124, (float*)g_16f16fc[i]);
+            }
+        }
+    }
+    for (int i = 0; i < g_numOutputs; i++) {
+        float& current = v->f04[i];
+        float& wanted = v->f04[6 + i];
+        float gain = current;
+        float target = wanted;
+        if (gain != target) {
+            FUN_01142270(gain, target, g_16e8124, (float*)g_16e8078.alignedOutput[i]);
+            current = wanted;
+        } else if (target != 0.0f) {
+            ((MixScaleAccumFn)g_16e8178)(0x10, target, g_16e8124, (float*)g_16e8078.alignedOutput[i]);
+        }
+    }
+    return 0x10;
 }
 
 // @ 0x01142650
@@ -313,6 +286,230 @@ extern "C" void FUN_01142730(uint8_t p)
 {
     g_16e807c = p;
 }
+
+// ---- packed 24-bit integer samples -> float (slice s01143970)
+namespace rw { namespace audio { namespace core {
+
+// ---------------------------------------------------------------------------
+// Sample stream / chunk walker used by the three unpackers.
+// ---------------------------------------------------------------------------
+
+struct SampleChunk {                    // 0x14 bytes
+    uint8_t* pData;                     // +0x00
+    uint32_t pad04;
+    uint32_t pad08;
+    int32_t  size;                      // +0x0c
+    uint8_t  flag;                      // +0x10
+    uint8_t  pad11[3];
+};
+
+struct UnpackState {
+    uint8_t  pad00[0x24];
+    int32_t  mChunkOffset;              // +0x24  self-relative offset of the descriptor array
+    uint8_t  pad28[6];
+    uint8_t  mChannels;                 // +0x2e
+    uint8_t  pad2f;
+    uint8_t  mChunkIndex;               // +0x30
+    uint8_t  pad31;
+    uint8_t  mChunkCount;               // +0x32
+    uint8_t  pad33;
+    uint8_t* mData;                     // +0x34  current read pointer
+    int32_t  mRemain;                   // +0x38  bytes left in the current chunk
+};
+
+struct DstBuffer {
+    uint32_t pad00;
+    float*   mData;                     // +0x04
+    uint8_t  pad08[6];
+    uint16_t mStride;                   // +0x0e  destination elements per channel
+};
+
+// Advance to the next descriptor when the current chunk is exhausted.
+static __forceinline SampleChunk* NextChunk(UnpackState* st)
+{
+    SampleChunk* const chunk = &((SampleChunk*)((uint8_t*)st + st->mChunkOffset))[st->mChunkIndex];
+    if (chunk->size == 0)
+        return 0;
+    ++*(volatile uint8_t*)&st->mChunkIndex;
+    const uint8_t index = *(volatile uint8_t*)&st->mChunkIndex;
+    if (index >= st->mChunkCount)
+        st->mChunkIndex = 0;
+    return chunk;
+}
+
+static __forceinline uint8_t* BeginChunk(UnpackState* st)
+{
+    if (st->mRemain <= 0) {
+        const SampleChunk* const chunk = NextChunk(st);
+        if (!chunk->flag) {
+            st->mData = 0;
+            st->mRemain = 0;
+        }
+        st->mData = chunk->pData;
+        st->mRemain = chunk->size;
+    }
+    return st->mData;
+}
+
+// @ 0x01143970
+int Unpack24LE(UnpackState* st, DstBuffer* buf, int n)
+{
+    const uint8_t* src = (const uint8_t*)BeginChunk(st);
+    const uint32_t channels = st->mChannels;
+    for (uint32_t ch = 0; ch < channels; ch++) {
+        float* const out = buf->mData + buf->mStride * ch;
+        const uint8_t* s = src + ch * 3;
+        for (uint32_t i = 0; i < (uint32_t)n; i++) {
+            int sample = s[2];
+            sample = (sample << 8) | s[1];
+            sample = (sample << 8) | s[0];
+            out[i] = (float)(sample << 8) * 4.656612873077393e-10f;
+            s += 3;
+        }
+    }
+    st->mData += channels * n * 3;
+    st->mRemain -= n;
+    return n;
+}
+
+// @ 0x01143b40
+int Unpack24BE(UnpackState* st, DstBuffer* buf, int n)
+{
+    const uint8_t* src = (const uint8_t*)BeginChunk(st);
+    const uint32_t channels = st->mChannels;
+    uint32_t ch = 0;
+    const uint8_t* s;
+    for (; ch < channels; ch++) {
+        s = src + ch * 3;
+        float* const out = buf->mData + buf->mStride * ch;
+        for (uint32_t i = 0; i < (uint32_t)n; i++) {
+            int sample = s[0];
+            sample = (sample << 8) | s[1];
+            sample = (sample << 8) | s[2];
+            out[i] = (float)(sample << 8) * 4.656612873077393e-10f;
+            s += 3;
+        }
+    }
+    st->mData += channels * n * 3;
+    st->mRemain -= n;
+    return n;
+}
+
+// @ 0x01143d10
+// Packed 16-bit samples -> float.
+int Unpack16(UnpackState* st, DstBuffer* buf, int n)
+{
+    const int16_t* src = (const int16_t*)BeginChunk(st);
+    const uint32_t channels = st->mChannels;
+    for (uint32_t ch = 0; ch < channels; ch++) {
+        const int16_t* s = src + ch;
+        float* const out = buf->mData + buf->mStride * ch;
+        for (int i = 0; i < n; i++) {
+            out[i] = (float)*s * 3.0518509447574615e-05f;
+            s += channels;
+        }
+    }
+    st->mData += channels * n * sizeof(int16_t);
+    st->mRemain -= n;
+    return n;
+}
+
+// ---- Layer III dequantisation (slice s01143970)
+extern "C" const int16_t g_14cb4e0[];        // 0x014cb4e0: 30 shorts per sample-rate index (short bands as bytes at +0x2e)
+extern "C" const signed char g_14cb3b0[];    // 0x014cb3b0: the pretab
+
+struct GranuleInfo {                    // size 0x18
+    uint16_t part2And3Length;           // +0x00
+    uint16_t bigValues;                 // +0x02
+    uint16_t scaleFacCompress;          // +0x04
+    uint8_t  globalGain;                // +0x06
+    uint8_t  windowSwitchingFlag;       // +0x07
+    uint8_t  blockType;                 // +0x08
+    uint8_t  mixedBlockFlag;            // +0x09
+    uint8_t  region0Count;              // +0x0a
+    uint8_t  region1Count;              // +0x0b
+    uint8_t  tableSelect[3];            // +0x0c
+    uint8_t  count1TableSelect;         // +0x0f
+    uint8_t  subBlockGain[3];           // +0x10
+    uint8_t  preFlag;                   // +0x13
+    uint32_t scaleFacScale;             // +0x14
+};
+
+struct Layer3ScaleFactors {             // size 0x7c
+    int16_t longBlock[23];              // +0x00
+    int16_t shortBlock[3][13];          // +0x2e
+};
+
+void ScaleSamples(float* pData, float scale, int numSamples);   // 0x01148da0
+
+class CMpegLayer3Base {
+public:
+    uint8_t  pad00[0x3c];
+    uint8_t  sfreq;                             // +0x3c
+    uint8_t  pad3d[0x154 - 0x3d];
+    GranuleInfo mGranuleInfo[2][2];             // +0x154
+    Layer3ScaleFactors mScaleFactors[2];        // +0x1b4
+    float*   mpTwoToNegativeQuarterPower;       // +0x2ac
+    float*   mpLoadedTwoToNegativeQuarterPower; // +0x2b0
+
+    void Dequantize(int gr, int ch, float* xr); // 0x01144020
+};
+
+// @ 0x01144020
+void CMpegLayer3Base::Dequantize(int gr, int ch, float* xr)
+{
+    GranuleInfo* gi = &mGranuleInfo[gr][ch];
+    Layer3ScaleFactors* scf = &mScaleFactors[gr];
+    const int16_t* bands = &g_14cb4e0[sfreq * 30];
+    const float* gainTable = mpLoadedTwoToNegativeQuarterPower + 45;
+
+    int n;
+    if (!gi->windowSwitchingFlag || gi->blockType != 2)
+        n = 0x16;
+    else if (gi->mixedBlockFlag)
+        n = (sfreq < 3) ? 6 : 8;
+    else
+        n = 0;
+
+    int i;
+    for (i = 0; i < n; i++) {
+        int width = bands[i + 1] - bands[i];
+        int gain = scf->longBlock[i];
+        if (gi->preFlag)
+            gain += g_14cb3b0[i];
+        float value = gainTable[(gain << gi->scaleFacScale) * 2];
+        if (value != 1.0f)
+            ScaleSamples(xr + bands[i], value, width);
+    }
+
+    if (n == 0x16)
+        n = 0xd;
+    else if (n != 0)
+        n = 3;
+    int band = n;
+    for (; band < 0xd; band++) {
+        const uint8_t* sb = (const uint8_t*)bands + 0x2e + band;
+        int start = sb[0];
+        int off = start * 3;
+        int width = sb[1] - start;
+        float v;
+
+        v = gainTable[((scf->shortBlock[0][band] << gi->scaleFacScale) + gi->subBlockGain[0] * 4) * 2];
+        if (v != 1.0f)
+            ScaleSamples(xr + off, v, width);
+        off += width;
+
+        v = gainTable[((scf->shortBlock[1][band] << gi->scaleFacScale) + gi->subBlockGain[1] * 4) * 2];
+        if (v != 1.0f)
+            ScaleSamples(xr + off, v, width);
+
+        v = gainTable[((scf->shortBlock[2][band] << gi->scaleFacScale) + gi->subBlockGain[2] * 4) * 2];
+        if (v != 1.0f)
+            ScaleSamples(xr + (width + off), v, width);
+    }
+}
+
+}}}  // namespace rw::audio::core
 
 // globals this file uses, with the values the game starts with
 extern "C" uint8_t g_16e807c = 0;  // 0x016e807c

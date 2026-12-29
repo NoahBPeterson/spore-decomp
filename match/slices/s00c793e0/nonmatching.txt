@@ -1,1 +1,0 @@
-00c79fa0 334   complete: player refresh — empire resync (GetAvatar / StarManager / GetEmpireByID) then move mn70 from the +0x1198 list into the +0x1184 list with tribal and AddRef side effects; equiv WEAK (228 valid, 47.7% cov), no mismatch observed

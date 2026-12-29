@@ -3,11 +3,15 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?GenerateCurrentStruct@@YAPADPADI@Z  006fa010  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?GenerateOutputStruct@@YAPADPADI@Z  006fa0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?GenerateFillOutputStruct@@YAPADPADI@Z  006fa130  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?SetShaderDirty@@YAXID@Z  006fa1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ShaderNameMatches@@YA_NPAPBD@Z  006fa250  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _allocN@4  006fa730  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?init@FragDeclVector@@QAEPAU1@IPBX@Z  006fa770  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??0FragDecl@@QAE@ABU0@@Z  006fa850  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?do_fill28@@YAXPAUFragDecl@@0ABU1@@Z  006fabd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?do_copy28@@YAPAUFragDecl@@PAU1@00@Z  006fac30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?do_copy_backward28@@YAPAUFragDecl@@PAU1@00@Z  006faca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?CopyTail@PixelFragRecordVec@@QAEPAUPixelFragmentRecord@@PBX0@Z  006fae30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??0cPixelFragmentInfo@@QAE@XZ  006fafe0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _LoadAndSelectPS  006fb860  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _DispatchCB  006fb8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
@@ -15,6 +19,8 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _ClearFragments  006fb960  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?swap@FragDeclVector@@QAEXAAU1@@Z  006fbb30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??4cPixelFragmentInfo@@QAEAAU0@ABU0@@Z  006fbed0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?resize@FragDeclVector@@QAEXI@Z  006fc480  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ReadDecls@StreamCtx@@QAE_NPAVIStream@IO@EA@@IPAX@Z  006fd5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ShutdownShaders@@YAXXZ  006fd7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _BinaryFindPixelShader  006fdab0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?PushBack@PixelFragRecordVec@@QAEXXZ  006fb0e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
@@ -29,3 +35,13 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?Resize@Vec1c@@QAEXI@Z  006fd520  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?FUN_006fd730@@YAXHHH@Z  006fd730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??1cPixelFragmentInfo@@QAE@XZ  006fb040  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?AddPixelFragmentDeclarations@@YAPADPADHPAHH@Z  006fb1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _GetGeneratedPixelShader  006fb5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _WriteShaderCache  006fbf70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _ReadShaderCache  006fc1f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _GeneratePixelShader  006fb310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _CommitGraphicsState  006fd7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?Serialize@cPixelFragmentInfo@@SAXPAVIStream@IO@EA@@@Z  006fa480  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?FilterFragmentRegions@@YAHHPAXPAD@Z  006fcb90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _FragmentDeclAssign  006fa2c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ReadFragmentTable@@YAXPAVIStream@IO@EA@@@Z  006fc780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

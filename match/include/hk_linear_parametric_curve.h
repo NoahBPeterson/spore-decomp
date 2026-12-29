@@ -3,11 +3,15 @@
 #include "hkVector4.h"
 
 struct hkLinearParametricCurve {
-    char pad0[8];
+    virtual void referencedObjectSlot0();              // slots 0 and 1 come from hkReferencedObject
+    virtual void referencedObjectSlot1();
+    virtual void getPoint(float t, hkVector4& out) const;      // 0x01094e80
+    virtual float getNearestPoint(float t, const hkVector4& nearPoint, hkVector4& out) const; // 0x01094f40
+    virtual void getTangent(float t, hkVector4& out) const;    // 0x01095320 (slot 4)
+    char pad0[4];
     float m08;                  // +0x08
     char pad1[0x10 - 0x0c];
-    void* mp10;                 // +0x10
-    char pad2[0x20 - 0x14];
+    hkVector4 m_dirNotParallelToTangentAlongWholePath;  // +0x10
     hkVector4* mpPoints;        // +0x20
     int   mPointCount;          // +0x24
     char pad4[0x2c - 0x28];
@@ -18,10 +22,9 @@ struct hkLinearParametricCurve {
     int   m38;                  // +0x38
     int   m3c;                  // +0x3c
 
-    void getTangent(float t, hkVector4& out);          // 0x01095320
     float getEnd();                                    // 0x01095740
     float getLengthFromStart(float t);                  // 0x01095750
-    void getBinormal(float t, hkVector4& out);          // 0x010957d0
+    virtual void getBinormal(float t, hkVector4& out) const; // 0x010957d0
     void getPointsToDraw(void* out);                    // 0x01095960
     ~hkLinearParametricCurve();                         // 0x01095af0
 };

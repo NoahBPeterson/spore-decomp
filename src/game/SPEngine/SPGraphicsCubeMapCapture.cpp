@@ -12,20 +12,17 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/cIEffectsManager.h"
 #include "SP/Accessor.h"
+#include "SP/cIModelManager.h"
+#include "SP/cIModelWorld.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
-
-// ---- items of slice s006e1db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Block16 {
-    int v[16];
-    Block16& Set(const int* a, const int* b, const int* c, const int* d);
-};
-// ---- items of slice s006e1db0 end
 
 // ---- items of slice s006e2b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;
 struct __declspec(align(16)) AxisVec {
-    float x, y, z, w;
+    float x, y, z;
+    AxisVec() {}
     AxisVec(float a, float b, float c) : x(a), y(b), z(c) {}
 };
 struct Matrix44 {
@@ -33,6 +30,7 @@ struct Matrix44 {
     AxisVec yAxis;
     AxisVec zAxis;
     AxisVec wAxis;
+    inline __declspec(noinline) Matrix44& Set(const AxisVec& x, const AxisVec& y, const AxisVec& z, const AxisVec& w);   // 0x006e2ae0
 };
 struct cViewer {
     Matrix44 mCameraToWorldTransform;   // +0x0
@@ -128,7 +126,7 @@ virtual void w7(); virtual void w8(); virtual void w9(); virtual void w10(); vir
     virtual void SetName(Handle h, const char* name);                     // +0x48
 };
 struct IGfxService {
-virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25();
+virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void* Layer(unsigned int id) /* +0x58 */; virtual void s23(); virtual void s24(); virtual void s25();
     virtual int GetAttrCount();                                           // +0x68
     virtual void s27();
     virtual Attr* GetAttr(int i);                                         // +0x70
@@ -143,13 +141,6 @@ static inline bool SkipAttrType(uint32_t t)
            t == 0x16 || t == 3 || t == 4 || t == 5 || t == 0x12 || t == 0x13 || t == 0x21;
 }
 // ---- items of slice s006e3100 end
-
-// ---- items of slice s006e3f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Matrix44_s006e_3f70 {
-    float m[16];
-    Matrix44_s006e_3f70& Set(const float* a, const float* b, const float* c, const float* d);
-};
-// ---- items of slice s006e3f70 end
 
 // ---- items of slice s006e4210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
@@ -231,7 +222,7 @@ struct cViewer_s006e_4210 {                                      // stack object
     __forceinline float* UpdateTransforms(const float* p)  // 0x006e3000 (returns this)
     { return (float*)((cViewer*)this)->UpdateTransforms((float*)p); }
 };
-__declspec(noinline) float* Matrix44Multiply(float* out, const float* lhs, const float* rhs);   // 0x006e3f70 (cdecl, returns out)
+__declspec(noinline) Matrix44& Matrix44Multiply(Matrix44& out, const Matrix44& lhs, const Matrix44& rhs);   // 0x006e3f70 (cdecl, returns out)
 template <class T> struct Ref_s006e_4210 {                       // intrusive smart pointer (AddRef on construct)
     T* p;
     explicit Ref_s006e_4210(T* q) : p(q) { if (p) p->AddRef(); }
@@ -251,28 +242,29 @@ extern "C" __declspec(nothrow) void* __cdecl memset(void*, int, unsigned int);
 extern "C" __declspec(dllimport) int __cdecl fprintf(void*, const char*, ...);
 extern "C" __declspec(dllimport) void* __cdecl fopen(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl fclose(void*);
-extern int   __cdecl FUN_00688cf0(int a);
+const wchar_t* GetBasePath();   // 0x00688cf0
 extern wchar_t gEmptyString16[];
 #pragma function(memcpy)
-void __cdecl operator delete[](void*);   // 0xf47380
-void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
+__declspec(nothrow) void __cdecl operator delete[](void*);   // 0xf47380
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct Vec4 { float v[4]; };
 struct CoeffRef { const void* p; int i; };
 namespace rw { namespace graphics {
 class RasterReceiver {
 public:
-    bool FillSpriteTexture(void* pixels, unsigned int bytes, unsigned int level);   // 0x011f0440
+    int FillSpriteTexture(void* pixels, unsigned int bytes, unsigned char level);   // 0x011f0440
 };
 } }
 struct CubeFace {
     char pad[0x12];
     unsigned char face;
+    __forceinline void SetFace(int n) { face = (unsigned char)n; }
     __forceinline void FillSpriteTexture(void* pixels, unsigned int bytes, int zero)   // 0x11f0440
     { ((rw::graphics::RasterReceiver*)this)->FillSpriteTexture(pixels, bytes, zero); }
 };
-struct VObj { void** vtbl; };
 struct EStr {
     char *b, *e, *c;
+    int allocator;
     EStr() { b = &(*(char*)&gEmptyString16); e = &(*(char*)&gEmptyString16); c = &(*(char*)&gEmptyString16) + 1; }
     ~EStr()
     {
@@ -281,18 +273,19 @@ struct EStr {
         }
     }
 };
-extern EStr __cdecl ConvertToString8(int v);                               // 0x93c440
+EStr ConvertToString8(const wchar_t* text, int length);                             // 0x93c440
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x472fe0
 // ---- items of slice s006e51b0 end
 
+// inline, so that callers are compiled without knowing what the body reads and writes
 // @ 0x006e2ae0
-Block16& Block16::Set(const int* a, const int* b, const int* c, const int* d)
+Matrix44& Matrix44::Set(const AxisVec& x, const AxisVec& y, const AxisVec& z, const AxisVec& w)
 {
-    v[0] = a[0]; v[1] = a[1]; v[2] = a[2]; v[3] = a[3];
-    v[4] = b[0]; v[5] = b[1]; v[6] = b[2]; v[7] = b[3];
-    v[8] = c[0]; v[9] = c[1]; v[10] = c[2]; v[11] = c[3];
-    v[12] = d[0]; v[13] = d[1]; v[14] = d[2]; v[15] = d[3];
+    xAxis = x;
+    yAxis = y;
+    zAxis = z;
+    wAxis = w;
     return *this;
 }
 
@@ -502,43 +495,36 @@ void CaptureSceneViews(int self, SP::cViewer** cameras, float radius, float px, 
     }
 }
 
-// @ 0x006e3f70
-float* Matrix44Multiply(float* out, const float* lhs, const float* rhs)
+// Rows of a matrix are scaled by a reference to the factor, and the first product is written out per component.
+static inline AxisVec operator*(const AxisVec& v, const float& s) { AxisVec r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static inline AxisVec& operator+=(AxisVec& v, const AxisVec& a) { v.x += a.x; v.y += a.y; v.z += a.z; return v; }
+static inline AxisVec TransformVector(const AxisVec& v, const Matrix44& m)
 {
-    // The w column (element 3 of each row) is intentionally left unset, exactly as
-    // retail does: only 12 of the 16 dwords are computed before the Set helper
-    // copies four 4-dword rows into the destination.
-    float r0[4];
-    float r1[4];
-    float r2[4];
-    float r3[4];
-    float f1 = lhs[0xc];
-    float f2 = rhs[1];
-    float f3 = lhs[0xd];
-    float f4 = *rhs;
-    float f5 = lhs[0xe];
-    r3[0] = rhs[0xc] + (rhs[8] * f5 + (rhs[4] * f3 + f1 * f4));
-    r3[1] = rhs[0xd] + (rhs[9] * f5 + (rhs[5] * f3 + f2 * f1));
-    r3[2] = rhs[0xe] + (rhs[10] * f5 + (rhs[6] * f3 + rhs[2] * f1));
-    float f6 = lhs[8];
-    float f7 = lhs[9];
-    float f8 = lhs[10];
-    r2[1] = rhs[9] * f8 + (rhs[5] * f7 + f6 * f2);
-    r2[0] = f8 * rhs[8] + (f7 * rhs[4] + f6 * f4);
-    r2[2] = rhs[10] * f8 + (rhs[6] * f7 + f6 * rhs[2]);
-    float f9 = lhs[4];
-    float f10 = lhs[5];
-    float f11 = lhs[6];
-    r1[0] = rhs[8] * f11 + (rhs[4] * f10 + f9 * f4);
-    r1[1] = rhs[9] * f11 + (rhs[5] * f10 + f9 * f2);
-    r1[2] = rhs[10] * f11 + (rhs[6] * f10 + f9 * rhs[2]);
-    float f12 = lhs[0];
-    float f13 = lhs[1];
-    float f14 = lhs[2];
-    r0[0] = f14 * rhs[8] + (f13 * rhs[4] + f12 * f4);
-    r0[1] = rhs[9] * f14 + (rhs[5] * f13 + f12 * f2);
-    r0[2] = rhs[10] * f14 + (rhs[6] * f13 + f12 * rhs[2]);
-    ((Matrix44_s006e_3f70*)out)->Set(r0, r1, r2, r3);
+    AxisVec r;
+    r.x = m.xAxis.x * v.x;
+    r.y = m.xAxis.y * v.x;
+    r.z = m.xAxis.z * v.x;
+    r += m.yAxis * v.y;
+    r += m.zAxis * v.z;
+    return r;
+}
+static inline AxisVec TransformPoint(const AxisVec& v, const Matrix44& m)
+{
+    AxisVec r;
+    r.x = m.xAxis.x * v.x;
+    r.y = m.xAxis.y * v.x;
+    r.z = m.xAxis.z * v.x;
+    r += m.yAxis * v.y;
+    r += m.zAxis * v.z;
+    r += m.wAxis;
+    return r;
+}
+
+// @ 0x006e3f70
+Matrix44& Matrix44Multiply(Matrix44& out, const Matrix44& lhs, const Matrix44& rhs)
+{
+    out.Set(TransformVector(lhs.xAxis, rhs), TransformVector(lhs.yAxis, rhs), TransformVector(lhs.zAxis, rhs),
+            TransformPoint(lhs.wAxis, rhs));
     return out;
 }
 
@@ -653,7 +639,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
 
         cViewer_s006e_4210 viewer;
         float* pX = viewer.UpdateTransforms(R);
-        float* pM = Matrix44Multiply(R, M, pX);
+        float* pM = (float*)&Matrix44Multiply(*(Matrix44*)R, *(Matrix44*)M, *(Matrix44*)pX);
         memcpy(M, pM, 64);
 
         SP::cViewer* pTarget = (SP::cViewer*)pOut[face];   // pOut[i]
@@ -702,66 +688,57 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
 }
 #pragma function(memcpy)
 
+inline float VectorLength(const float& x, const float& y, const float& z) { return sqrtf(z * z + y * y + x * x + 1e-8f); }
+inline CoeffRef Coeff(const Vec4& v, int i) { CoeffRef r = { &v, i }; return r; }
+
 // @ 0x006e51b0
-extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z) throw(...)
+extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, bool dump, const char* name, bool clamp, cSPVector3 lightDir) throw(...)
 {
-    static const int faceMap[6] = { 5, 1, 4, 0, 3, 2 };
+    int faceMap[6] = { 5, 1, 4, 0, 3, 2 };
     __declspec(align(16)) Vec4 coeffs[25];
     memset(coeffs, 0, sizeof(coeffs));
 
-    // The original sums the squares on the x87 stack (double precision) before fsqrt and
-    // rounds only the root to float; the double arithmetic here reproduces that.
-    float root = (float)sqrt((double)x * x + ((double)y * y + (double)z * z) + (double)1e-08f);
-    float inv = 1.0f / root;
-    x = inv * x;
-    y = y * inv;
-    z = z * inv;
+    const float x = lightDir.x;
+    const float length = VectorLength(x, lightDir.y, lightDir.z);
+    const float scale = 1.0f / length;
+    const float nx = x * scale, ny = lightDir.y * scale, nz = lightDir.z * scale;
+    Vector3 unit;
+    unit.x = nx;
+    unit.y = ny;
+    unit.z = nz;
+    (Vector3&)lightDir = unit;
 
     if (tex) {
-        unsigned int bytes = size * size * 4;
-        for (int f = 0; f < 6; ++f) {
-            void* pix = operator new(bytes, "Graphics", 0, 0, 0, 0);
-            tex->face = (unsigned char)faceMap[f];
-            tex->FillSpriteTexture(pix, bytes, 0);
-            SP::PrefilterCube((rw::math::vpu::Vector4*)coeffs, size, f, (const unsigned char*)pix, x, y, z, extra != 0);  // 0x6e2b50
-            if (pix) {
+        for (short f = 0; f < 6; ++f) {
+            void* pix = operator new[](size * size * 4, "Graphics", 0, 0, 0, 0);
+            tex->SetFace(faceMap[f]);
+            tex->FillSpriteTexture(pix, size * size * 4, 0);
+            SP::PrefilterCube((rw::math::vpu::Vector4*)coeffs, size, f, (const unsigned char*)pix,
+                              lightDir.x, lightDir.y, lightDir.z, clamp);
+            if (pix)
                 operator delete[](pix);
-            }
         }
     }
 
-    VObj* rr = (VObj*)Renderer_0067dd50();
-    ((void(__fastcall*)(VObj*, int, int))rr->vtbl[0x58 / 4])(rr, 0, 0xd);
-    VObj* mm = (VObj *)SP::ModelManager();
-    VObj* sub = ((VObj*(__fastcall*)(VObj*, int))mm->vtbl[0x20 / 4])(mm, 0);
-    ((void(__fastcall*)(VObj*, int, int))sub->vtbl[0x144 / 4])(sub, 0, 0);
+    Renderer_0067dd50()->Layer(13);
+    SP::ModelManager()->GetDefaultWorld()->GetLightingWorld((SP::cIModelWorld::tDrawSet)0);
 
     if (dump) {
-        EStr dir = ConvertToString8(FUN_00688cf0(-1));
+        EStr dir = ConvertToString8(GetBasePath(), -1);
         EStr path;
         StrSprintf((BasicString8*)&path, "%s%s.txt", dir.b, name);
         void* f = fopen(path.b, "w");
         if (f) {
             fprintf(f, "\n         Lighting Coefficients\n\n");
             fprintf(f, "(l,m)       RED        GREEN     BLUE\n");
-            int running = 0;
-            int m0 = 0;
-            int l = 0;
-            do {
-                int l1 = l + 1;
-                if (m0 < l1) {
-                    const Vec4* row = &coeffs[running];
-                    running += l1 - m0;
-                    for (int m = m0; m < l1; ++m, ++row) {
-                        CoeffRef r0 = { row, 0 };
-                        CoeffRef r1 = { row, 1 };
-                        CoeffRef r2 = { row, 2 };
-                        fprintf(f, "  setc ct_%d%d (%9.6f, %9.6f, %9.6f)\n", l, m + l, r0, r1, r2);
-                    }
+            int index = 0;
+            for (int l = 0; l < 5; ++l) {
+                for (int m = -l; m < l + 1; ++m) {
+                    fprintf(f, "  setc ct_%d%d (%9.6f, %9.6f, %9.6f)\n", l, l + m,
+                            Coeff(coeffs[index], 0), Coeff(coeffs[index], 1), Coeff(coeffs[index], 2));
+                    ++index;
                 }
-                m0--;
-                l = l1;
-            } while (m0 > -5);
+            }
             fclose(f);
         }
     }

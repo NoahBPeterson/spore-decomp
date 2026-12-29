@@ -18,12 +18,10 @@ struct EventPropEntry {
 extern "C" uint32_t FUN_009a4660(uint32_t mask, uint32_t bits) throw(...);       // 0x009a4660
 extern "C" EventPropEntry g_eventPropTable[20];                         // 0x015507a8 (0x1c stride, 20 entries)
 extern "C" void     __cdecl FUN_00801c00(...);                          // 0x00801c00 (also the bitmask 0x801c00)
-extern "C" unsigned char g_015507a8[];                                  // 0x015507a8 (event property table base)
-extern "C" unsigned char g_015507ac[];                                  // 0x015507ac (values array base = table + 4)
 
 namespace nSPCreatureAnim {
 namespace converters {
-    void ConvertEvent_v11_v12(uint32_t* src, uint32_t* dst);
+    __declspec(noinline) void ConvertEvent_v11_v12(uint32_t* src, uint32_t* dst);
     void ConvertEvent_v9_v10(uint32_t* src, uint32_t* dst);
 }
 }
@@ -194,8 +192,11 @@ void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* d
 
 // @ 0x009a85c0
 // lifted byte-exact from match/slices/s009a85c0/s009a85c0.cpp
-extern "C" int __cdecl FUN_009a85c0(int a4, int a8)
+struct context_target_s009a86b0;
+__declspec(noinline) uint32_t* GetAvailableDeformIDsForContextTarget_s009a86b0(const context_target_s009a86b0* target, uint32_t* count)
 {
+    int a4 = reinterpret_cast<int>(target);
+    int a8 = reinterpret_cast<int>(count);
     int t1000;
     int t1001;
     int t1002;
@@ -237,7 +238,7 @@ extern "C" int __cdecl FUN_009a85c0(int a4, int a8)
         t1009 = (int)((int)0);
         t1010 = (int)((int)0);
         do {
-            if ((int)*(int*)((char*)(t1010) + (int)g_015507a8) == t1007) {
+            if ((int)*(int*)((char*)(t1010) + (int)g_eventPropTable) == t1007) {
                 t1014 = (int)((int)(a8));
                 if (t1014 != (int)0) {
                     t9 = (int)(t1009 << (int)3);
@@ -245,7 +246,7 @@ extern "C" int __cdecl FUN_009a85c0(int a4, int a8)
                     t1016 = (int)((int)0);
                     t1017 = (int)(t1015 - t1009);
                     t10 = (int)(t1017 << (int)2);
-                    t1018 = (int)(t10 + (int)g_015507ac);
+                    t1018 = (int)(t10 + (int)g_eventPropTable[0].values);
                     while ((int)*(int*)((char*)(t1018)) != (int)0 && (t1016 = (int)(t1016 + (int)1), t1018 = (int)(t1018 + (int)4), (unsigned int)(t1016) < (unsigned int)6)) {
                     }
                     *(int*)((char*)(t1014)) = (int)(t1016);
@@ -254,8 +255,8 @@ extern "C" int __cdecl FUN_009a85c0(int a4, int a8)
                 t1019 = (int)(t13);
                 t1020 = (int)(t1019 - t1009);
                 t14 = (int)(t1020 << (int)2);
-                t1021 = (int)(t14 + (int)g_015507ac);
-                return (int)(t1021);
+                t1021 = (int)(t14 + (int)g_eventPropTable[0].values);
+                return reinterpret_cast<uint32_t*>(t1021);
             }
             t1010 = (int)(t1010 + (int)28);
             t1009 = (int)(t1009 + (int)1);
@@ -266,7 +267,7 @@ extern "C" int __cdecl FUN_009a85c0(int a4, int a8)
         *(int*)((char*)(t1011)) = (int)((int)0);
     }
     t1012 = (int)((int)0);
-    return (int)(t1012);
+    return reinterpret_cast<uint32_t*>(t1012);
 }
 
 // @ 0x009a8670
@@ -411,7 +412,6 @@ struct animation_static_data_s009a86b0 {       // size 0x200
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n); // CRT memmove
 uint32_t* GetAvailableDeformIDsForContextTarget_s009a86b0(const context_target_s009a86b0* target, uint32_t* count); // 0x009a85c0
 namespace converters_s009a86b0 {
-void ConvertEvent_v11_v12_s009a86b0(const v10_s009a86b0::animation_event_static_data* src, v12_s009a86b0::animation_event_static_data* dst); // 0x009a81b0
 }
 
 enum {
@@ -562,7 +562,7 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             v12_s009a86b0::animation_event_static_data* newEvents = (v12_s009a86b0::animation_event_static_data*)events;
             for (uint32_t i = 0; i < numEvents; i++) {
                 v10_s009a86b0::animation_event_static_data old = events[i];
-                converters_s009a86b0::ConvertEvent_v11_v12_s009a86b0(&old, &newEvents[i]);
+                nSPCreatureAnim::converters::ConvertEvent_v11_v12(reinterpret_cast<uint32_t*>(&old), reinterpret_cast<uint32_t*>(&newEvents[i]));
             }
             uint32_t* fixups = (uint32_t*)((char*)data + data->FixupTableOffsetBytes);
             uint32_t e = 0;

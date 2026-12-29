@@ -24,6 +24,10 @@ float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
 int   strlen_i(const char* s);
 char* strcpy_i(char* d, const char* s);
 char* strcat_i(char* d, const char* s);
+struct Atom;
+float atom_getfloat_at(int, int, Atom *);
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { void canvas_setgraph(EA::Audio::Eapd::t_glist *, int); } } }
 
 namespace EA {
 namespace Audio {
@@ -248,8 +252,6 @@ extern "C" int canvas_loadbanghandler(t_glist* g) throw(...);                // 
 // Declarations used by the functions moved here from match/slices.
 extern "C" const char gNameDefault[];                                       // 0x01454548 ("Pd")
 extern "C" char g_13ec47c[];                                                // 0x013ec47c
-extern "C" char g_014544c0[];                                               // 0x014544c0
-extern "C" char g_014544d8[];                                               // 0x014544d8
 extern "C" int  __cdecl FUN_00a4d410(...);                                  // 0x00a4d410
 void*    zgetfn(t_class** x, t_symbol s);                                    // 0x00a488d0
 void     pd_vmess(t_class** x, t_symbol s, const char* fmt, ...);             // 0x00a487f0
@@ -521,19 +523,19 @@ void canvas_pause(t_glist* g, float v)
 // @ 0x00a4a750
 void canvas_coords(t_glist* g, int a2, int a3, int argc, t_atom* argv)
 {
-    g->gl_x1 = atom_getfloat_at(0, argc, (Atom*)argv);
-    g->gl_y1 = atom_getfloat_at(1, argc, (Atom*)argv);
-    g->gl_x2 = atom_getfloat_at(2, argc, (Atom*)argv);
-    g->gl_y2 = atom_getfloat_at(3, argc, (Atom*)argv);
-    g->gl_pixwidth = atom_getint_at(4, argc, argv);
-    g->gl_pixheight = atom_getint_at(5, argc, argv);
-    if (argc > 7) {
-        g->gl_screenx1 = atom_getint_at(7, argc, argv);
-        g->gl_screeny1 = atom_getint_at(8, argc, argv);
-        canvas_setgraph(g, atom_getint_at(6, argc, argv));
+    *(float*)((char*)g + 56) = (float)(float)atom_getfloat_at(0, (int)argc, (Atom *)argv);
+    *(float*)((char*)g + 60) = (float)(float)atom_getfloat_at(1, (int)argc, (Atom *)argv);
+    *(float*)((char*)g + 64) = (float)(float)atom_getfloat_at(2, (int)argc, (Atom *)argv);
+    *(float*)((char*)g + 68) = (float)(float)atom_getfloat_at(3, (int)argc, (Atom *)argv);
+    *(int*)((char*)g + 48) = (int)atom_getint_at(4, (int)argc, (t_atom*)argv);
+    *(int*)((char*)g + 52) = (int)atom_getint_at(5, (int)argc, (t_atom*)argv);
+    if ((int)argc <= 7) {
+        EA::Audio::Eapd::canvas_setgraph((EA::Audio::Eapd::t_glist *)g, (int)((unsigned int)atom_getint_at(6, (int)argc, (t_atom*)argv)));
         return;
     }
-    canvas_setgraph(g, atom_getint_at(6, argc, argv));
+    *(int*)((char*)g + 88) = (int)atom_getint_at(7, (int)argc, (t_atom*)argv);
+    *(int*)((char*)g + 92) = (int)atom_getint_at(8, (int)argc, (t_atom*)argv);
+    EA::Audio::Eapd::canvas_setgraph((EA::Audio::Eapd::t_glist *)g, (int)((unsigned int)atom_getint_at(6, (int)argc, (t_atom*)argv)));
 }
 
 // @ 0x00a4a800
@@ -598,11 +600,11 @@ extern "C" void __cdecl FUN_00a4a9a0(int a4, int a8)
         int pixwidth = g->gl_pixwidth;
         int sum1 = pixheight + screeny1;
         int sum2 = pixwidth + screenx1;
-        ((int (__cdecl *)(...))&NoOp)((unsigned)g_014544d8, (unsigned)glist_getcanvas(g), screenx1, screeny1,
+        ((int (__cdecl *)(...))&NoOp)(".x%lx.c create line            %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n", (unsigned)glist_getcanvas(g), screenx1, screeny1,
                      sum2, screeny1, sum2, sum1, screenx1, sum1, screenx1, screeny1);
         return;
     }
-    ((int (__cdecl *)(...))&NoOp)((unsigned)g_014544c0, (unsigned)glist_getcanvas(g));
+    ((int (__cdecl *)(...))&NoOp)(".x%lx.c delete GOP\n", (unsigned)glist_getcanvas(g));
 }
 
 // @ 0x00a4aa00
@@ -844,8 +846,9 @@ void* linetraverser_next(t_linetraverser* t)
     return rval;
 }
 
+// File-local: retail passes the canvas in a register.
 // @ 0x00a4b140
-void canvas_drawlines(t_glist* canvas)
+static void canvas_drawlines(t_glist* canvas)
 {
     t_linetraverser t;
     linetraverser_start(&t, canvas);
@@ -1002,13 +1005,13 @@ void canvas_map(t_glist* c, float flag)
              sel != 0; sel = sel->sel_next)
             FUN_00a4c670(sel->sel_what, c, 1);
         *(int*)((char*)c + 0x78) |= 2;
-        ((void (*)())&canvas_drawlines)();   // c stays where the caller has it
+        canvas_drawlines(c);
         if ((c->gl_flags & 0x100) != 0 && (c->gl_flags & 0x80) != 0) {
             int y1 = c->gl_screeny1;
             int x1 = c->gl_screenx1;
             int y2 = y1 + c->gl_pixheight;
             int x2 = x1 + c->gl_pixwidth;
-            ((int (*)(const char* fmt, ...))&NoOp)(".x%lx.c create line %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n",
+            ((int (*)(const char* fmt, ...))&NoOp)(".x%lx.c create line            %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n",
                      (unsigned)glist_getcanvas(c), x1, y1, x2, y1, x2, y2, x1, y2, x1, y1);
         }
         ((int (*)(const char* fmt, ...))&NoOp)("pdtk_canvas_getscroll .x%lx.c\n", (unsigned)c);
@@ -1206,13 +1209,14 @@ bool g_canvas_setup()
     t_symbol tmp;
     gDefaultCanvasName.mHash = gEmptySymbol.mHash;
     gDefaultCanvasName.mpName = gEmptySymbol.mpName;
-    t_symbol* p = gensym(&tmp, "loadbang");
+    t_symbol* __restrict p = gensym(&tmp, "loadbang");
     gLoadbangSym = *p;
     p = gensym(&tmp, "pause");
     gPauseSym = *p;
     p = gensym(&tmp, "canvas");
     gpCanvasClass = class_new(*p, 0, (void*)canvas_free, 0x84, 8, 0);
-    bool ok = gpCanvasClass != 0;
+    bool ok = true;
+    ok &= gpCanvasClass != 0;
     p = gensym(&tmp, "canvas");
     ok &= class_addmethod(gpMakerClass, (void*)canvas_new, *p, 9, 0);
     p = gensym(&tmp, "restore");
@@ -1241,7 +1245,7 @@ bool g_canvas_setup()
     ok &= class_addmethod(gpCanvasClass, (void*)canvas_map, *p, 1, 0);
     class_setdrawfunction(gpCanvasClass, (void*)canvas_properties);
     p = gensym(&tmp, "pause");
-    ok &= class_addmethod(gpCanvasClass, (void*)canvas_pause, *p, 1, 0);
+    class_addmethod(gpCanvasClass, (void*)canvas_pause, *p, 1, 0);
     p = gensym(&tmp, "clear");
     ok &= class_addmethod(gpCanvasClass, (void*)glist_clear, *p, 0);
     p = gensym(&tmp, "pd");

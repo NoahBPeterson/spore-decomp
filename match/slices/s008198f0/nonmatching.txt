@@ -1,1 +1,0 @@
-00819ad0  74  cSPUIPieMenu::Show: complete; SSE scheduling of the clamp temporaries and the v=pos copy register pairing differ [equiv: UNSUPPORTED (0 valid inputs)] flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

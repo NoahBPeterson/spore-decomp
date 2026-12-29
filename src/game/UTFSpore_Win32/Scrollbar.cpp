@@ -6,13 +6,12 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
-namespace EA {
-struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
-    void Restart();  // 0x00571e80
-    void Stop();  // 0x0093a2e0
-}; }
+#include "EA/UTFWinControls/IWinScrollbar.h"
+#include "EA/Stopwatch.h"
+#include "EA/UTFWin/RenderContext.h"
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
+    virtual bool OnRebuild(EA::UTFWin::RenderContext& rc);  // 0x00960310
 };
 
 // ---- items of slice s00982780 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -109,8 +108,6 @@ struct XStopwatch {
     bool IsRunning() const { return *(const int64_t*)this != 0; }
     void Init(int a, int b);                                           // 0093a560
     void SetUnits(int u);                                              // 0093a1a0
-    int64_t GetElapsed();                                              // 0093a5e0
-    int64_t GetElapsedFloat();                                         // 0093a3a0
 };
 struct XPropList { };                          // 0093a2e0
 namespace EA {
@@ -221,7 +218,7 @@ struct XWinMgr {                                  // window manager held at WinS
     virtual void wm4c();
     virtual void wm50();
     virtual void* GetMouseCapture(int which);     // +0x54
-    virtual void wm58();
+    virtual void SetMouseCapture(int which, struct ScrollbarSecondaryCalls* w);       // +0x58
     virtual void ReleaseMouseCapture(int which, struct ScrollbarSecondaryCalls* w);   // +0x5c
 };
 }
@@ -490,7 +487,6 @@ class IScrollbarDrawable { public:
     virtual void   v14();
     virtual bool   GetNaturalSize(float* out, int flags, int idx);                        // +0x18
 };
-struct Window_s0095_ff20 { void OnPaint(void* param); };
 class WinScrollbar;
 class IWinScrollbar { public:
     void* vt;                                                          // +0x00 (abs 0x20c)
@@ -649,40 +645,44 @@ void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetPageOverlap(int v)
 bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnMouseDown(float x, float y, int a3, int button)
 {
     (void)a3;
-    if (button != 8) return false;
-    VSLOT(void(__thiscall*)(void*, int), this, 0x90)(this, 0);
-    char c = VSLOT(char(__thiscall*)(void*, float, float), this, 0xa0)(this, x, y);
-    sb.selComp = (uint8_t)c;
-    if (c == -1) return true;
-    void* mgr = winMgr;
-    void* iwv = (char*)this + 4;
-    if (VSLOT(void*(__thiscall*)(void*, int), mgr, 0x54)(mgr, 1) != iwv)
-        VSLOT(void(__thiscall*)(void*, int, void*), mgr, 0x58)(mgr, 1, iwv);
-    switch (sb.selComp) {
-    case 1:
-        if (!(sb.flags & 1))
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.arrowDelta, 1);
-        break;
-    case 2:
-        VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.pageDelta, 1);
-        break;
-    case 3:
-        if (sb.orientation == 1)
-            sb.thumbOffset = (x - sb.compArea[4][0]) + sb.compArea[6][0];
-        else
-            sb.thumbOffset = (y - sb.compArea[4][1]) + sb.compArea[6][1];
-        break;
-    case 5:
-        VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.pageDelta, 1);
-        break;
-    case 6:
-        if (!(sb.flags & 1))
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.arrowDelta, 1);
-        break;
+    if (button == 8) {
+        SetRefreshFlag(0);
+        sb.selComp = HitTestComponent(x, y);
+        if (sb.selComp != 0xff) {
+            ScrollbarSecondaryCalls* window = this;
+            if (((XWinMgr*)winMgr)->GetMouseCapture(1) != window)
+                ((XWinMgr*)winMgr)->SetMouseCapture(1, window);
+            switch (sb.selComp) {
+            case 1:
+                if (!(sb.flags & 1))
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - sb.arrowDelta, true);
+                SetRefreshFlag(1);
+                break;
+            case 2:
+                reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - sb.pageDelta, true);
+                SetRefreshFlag(1);
+                break;
+            case 6:
+                if (!(sb.flags & 1))
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + sb.arrowDelta, true);
+                SetRefreshFlag(1);
+                break;
+            case 5:
+                reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + sb.pageDelta, true);
+                SetRefreshFlag(1);
+                break;
+            case 3:
+                if (sb.orientation == 1)
+                    sb.thumbOffset = (x - sb.compArea[3][0]) + sb.compArea[4][0];
+                else
+                    sb.thumbOffset = (y - sb.compArea[3][1]) + sb.compArea[4][1];
+                break;
+            }
+            ((ScrollbarWindowInvalidation*)window)->Invalidate();
+        }
+        return true;
     }
-    VSLOT(void(__thiscall*)(void*, int), this, 0x90)(this, 1);
-    VSLOT(void(__thiscall*)(void*), (char*)this + 4, 0x90)((char*)this + 4);
-    return true;
+    return false;
 }
 
 // @ 0x00981430
@@ -715,45 +715,53 @@ bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnFocusChange(int state, void*
     return true;
 }
 
+static inline float ElapsedTimeFloat(const EA::Stopwatch& timer)
+{
+    return static_cast<float>(timer.GetElapsedTimeCycles()) * timer.mfStopwatchCyclesToUnitsCoefficient;
+}
+
 // @ 0x00981500
 bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnTick()
 {
     VSLOT(void(__thiscall*)(void*), this, 0x98)(this);
-    int64_t* tstamp = (int64_t*)((char*)this + 0x248);
-    if (*tstamp == 0) return true;
-    if ((sb.flags & 1) && (sb.selComp == 1 || sb.selComp == 6)) {
-        int64_t e = ((XStopwatch*)((char*)this + 0x248))->GetElapsedFloat();
-        volatile float f = (float)e * *(float*)((char*)this + 0x25c);
-        float arrow = (float)sb.arrowDelta;
-        float v = arrow * f * 0.001f;
-        if (1.0f > v) return true;
-        if (sb.selComp == sb.hlComp) {
-            if (sb.selComp == 1)
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - (int)v, 1);
-            else
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, (int)v + sb.current, 1);
-        }
-    } else {
-        int64_t e = ((XStopwatch*)((char*)this + 0x248))->GetElapsed();
-        if ((uint32_t)((uint64_t)e >> 32) == 0 && (uint32_t)e <= 0x96) return true;
-        if (sb.selComp == sb.hlComp) {
-            switch (sb.selComp) {
-            case 1:
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.arrowDelta, 1);
-                break;
-            case 2:
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.pageDelta, 1);
-                break;
-            case 5:
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.pageDelta, 1);
-                break;
-            case 6:
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.arrowDelta, 1);
-                break;
+    XStopwatch* timer = reinterpret_cast<XStopwatch*>(sb.timer);
+    if (timer->IsRunning()) {
+        if ((sb.flags & 1) && (sb.selComp == 1 || sb.selComp == 6)) {
+            // smooth scrolling: arrowDelta is the speed in units per second
+            float delta = sb.arrowDelta * ElapsedTimeFloat(*reinterpret_cast<Stopwatch*>(timer)) * 0.001f;
+            if (!(1.0f > delta)) {
+                if (sb.selComp == sb.hlComp) {
+                    switch (sb.selComp) {
+                    case 1:
+                        reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - static_cast<int>(delta), true);
+                        break;
+                    case 6:
+                        reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + static_cast<int>(delta), true);
+                        break;
+                    }
+                }
+                SetRefreshFlag(1);
             }
+        } else if (reinterpret_cast<Stopwatch*>(timer)->GetElapsedTime() > 150) {
+            if (sb.selComp == sb.hlComp) {
+                switch (sb.selComp) {
+                case 2:
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - sb.pageDelta, true);
+                    break;
+                case 5:
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + sb.pageDelta, true);
+                    break;
+                case 1:
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - sb.arrowDelta, true);
+                    break;
+                case 6:
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + sb.arrowDelta, true);
+                    break;
+                }
+            }
+            SetRefreshFlag(1);
         }
     }
-    VSLOT(void(__thiscall*)(void*, int), this, 0x90)(this, 1);
     return true;
 }
 
@@ -818,41 +826,116 @@ void EA::UTFWinControls::IScrollbarDrawable_s0098_1860::SetComponentImage(uint32
 // @ 0x00981900
 const char* __stdcall FUN_00981900(int) { return "WinScrollbar"; }
 
+struct il2c_gm0_s00981980 { void m(); };
+typedef void (il2c_gm0_s00981980::*il2c_gp0_s00981980)();
+struct il2c_vc1_s00981980 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual int s6(int, int, int);
+};
+struct il2c_vc2_s00981980 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual int s6(int, int, int);
+};
+struct S1_00981980 {
+    float f_0;
+    float f_4;
+};
+struct S2_00981980 {
+    float f_0;
+};
 // @ 0x00981980
 bool WinScrollbar::ComputeContentSize(int arg, float* out)
 {
-    if (arg != 0) return false;
-    VSLOT(void(__thiscall*)(void*), this, 0x98)(this);
-    if (mpDrawable == 0) return false;
-
-    float sizeX = 0.0f, sizeY = 0.0f, thick = 0.0f;
-    bool none = true;
-    if (sb.orientation == 1) {
-        for (unsigned i = 0; i < 7; i++) {
-            if (i == 0) continue;
-            float sz[2];
-            if (!mpDrawable->GetNaturalSize(sz, 0, i)) continue;
-            if (sz[1] > sizeY) sizeY = sz[1];
-            if (i == 1 || i == 6) sizeX += sz[0];
-            if (i == 3 || i == 4) thick = (sz[0] > thick) ? sz[0] : thick;
-            none = false;
-        }
-        sizeX += thick;
-    } else {
-        for (unsigned i = 0; i < 7; i++) {
-            if (i == 0) continue;
-            float sz[2];
-            if (!mpDrawable->GetNaturalSize(sz, 0, i)) continue;
-            if (sz[0] > sizeX) sizeX = sz[0];
-            if (i == 1 || i == 6) sizeY += sz[1];
-            if (i == 3 || i == 4) thick = (sz[1] > thick) ? sz[1] : thick;
-            none = false;
-        }
-        sizeY += thick;
+    int buf1[2];
+    S2_00981980* obj1;
+    S2_00981980* obj2;
+    S2_00981980* obj3;
+    S2_00981980* obj4;
+    __declspec(align(8)) int il2c_al = 0;
+    if (arg != 0) {
+        return false;
     }
-    if (none) return false;
-    out[0] = (14.0f > sizeX) ? 14.0f : sizeX;
-    out[1] = (14.0f > sizeY) ? 14.0f : sizeY;
+    (((il2c_gm0_s00981980*)this)->*(*(il2c_gp0_s00981980*)&(*(int*)((char*)vt0 + 152))))();
+    if (*(int*)((char*)this + 0x1e0) == 0) {
+        return false;
+    }
+    float f1 = 0.0f;
+    int t1019 = 0;
+    float f2 = f1;
+    float f3 = f1;
+    float f4 = f1;
+    unsigned char n1 = 1;
+    if (*(int*)((char*)this + 0x230) == 1) {
+        do {
+            if (t1019 != 0) {
+                if ((unsigned char)((il2c_vc1_s00981980*)*(int*)((char*)this + 0x1e0))->s6((int)&buf1, 0, t1019) != 0) {
+                    float f5 = *(float*)&buf1[1];
+                    if (f5 > f3) {
+                        f3 = f5;
+                    }
+                    float f6 = *(float*)&buf1;
+                    if (t1019 == 1 || t1019 == 6) {
+                        f2 = f6 + f2;
+                    }
+                    if (t1019 == 3 || t1019 == 4) {
+                        if (f6 > f4) {
+                            obj1 = (S2_00981980*)&buf1;
+                        } else {
+                            obj1 = (S2_00981980*)&f4;
+                        }
+                        f4 = obj1->f_0;
+                    }
+                    n1 = 0;
+                }
+            }
+            ++t1019;
+        } while ((unsigned int)t1019 < 7);
+        f2 = f4 + f2;
+    } else {
+        do {
+            if (t1019 != 0) {
+                if ((unsigned char)((il2c_vc2_s00981980*)*(int*)((char*)this + 0x1e0))->s6((int)&buf1, 0, t1019) != 0) {
+                    float f7 = *(float*)&buf1;
+                    if (f7 > f2) {
+                        f2 = f7;
+                    }
+                    float f8 = *(float*)&buf1[1];
+                    if (t1019 == 1 || t1019 == 6) {
+                        f3 = f8 + f3;
+                    }
+                    if (t1019 == 3 || t1019 == 4) {
+                        if (f8 > f4) {
+                            obj2 = (S2_00981980*)&buf1[1];
+                        } else {
+                            obj2 = (S2_00981980*)&f4;
+                        }
+                        f4 = obj2->f_0;
+                    }
+                    n1 = 0;
+                }
+            }
+            ++t1019;
+        } while ((unsigned int)t1019 < 7);
+        f3 = f4 + f3;
+    }
+    if (n1 != 0) {
+        return false;
+    }
+    float f9 = 14.0f;
+    float f10 = f9;
+    if (f9 > f2) {
+        obj3 = (S2_00981980*)&f10;
+    } else {
+        obj3 = (S2_00981980*)&f2;
+    }
+    ((S1_00981980*)out)->f_0 = obj3->f_0;
+    float f11 = f9;
+    if (f9 > f3) {
+        obj4 = (S2_00981980*)&f11;
+    } else {
+        obj4 = (S2_00981980*)&f3;
+    }
+    ((S1_00981980*)out)->f_4 = obj4->f_0;
     return true;
 }
 
@@ -917,7 +1000,7 @@ bool WinScrollbar::OnRebuild(void* param)
         VSLOT(void(__thiscall*)(void*, void*, int), this, 0x9c)(this, param, 2);
         VSLOT(void(__thiscall*)(void*, void*, int), this, 0x9c)(this, param, 5);
     } else {
-        ((Window_s0095_ff20*)this)->OnPaint(param);
+        ((WindowLayout*)this)->WindowLayout::OnRebuild(*(EA::UTFWin::RenderContext*)param);
     }
     return true;
 }
@@ -1267,3 +1350,35 @@ ScrollbarDrawable::ScrollbarDrawable() {
 }
 }}}  // namespace EA::UTFWinControls::ScrollbarConstruction
 // ---- items of slice s00983790 end
+
+// Same shape as s009515e0's AnimationCurve::GetProperty (0x00951650): fills a
+// PropertyRef with the curve descriptor, this, count 1 and the slot-5 vtable call.
+
+struct TypeDesc_00981910 { int x; };
+extern const TypeDesc_00981910 kCurveDesc_00981910;   // 0x1444794
+
+struct PropertyRef_00981910 {
+    const TypeDesc_00981910* type;
+    void* obj;
+    int count;
+    int value;
+};
+
+struct AnimCurve_00981910 {
+    virtual void pv0();
+    virtual void pv1();
+    virtual void pv2();
+    virtual int  pv3();
+    virtual void pv4();
+    virtual int  f5();                                // slot 5, offset 0x14
+    void GetProperty(PropertyRef_00981910* out);
+};
+
+// @ 0x00981910
+void AnimCurve_00981910::GetProperty(PropertyRef_00981910* out)
+{
+    out->type = &kCurveDesc_00981910;
+    out->obj = this;
+    out->count = 1;
+    out->value = f5();
+}

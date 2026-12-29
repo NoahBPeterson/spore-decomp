@@ -59,7 +59,6 @@
 #                a register instead of the original's immediate stores); the original
 #                rematerialises zero and keeps the pool begin in edi.  equiv UNSUPPORTED:
 #                1 unresolved reference (the global slot pool is external).
-00d67700  381  FindGroup(Creature*): look the "Fight" group up in the B4C object's stimulus
 #                manager and, when the existing group is invalid (or absent), create it --
 #                allocate a slot, store its token, copy the pair's vector, tune it by the
 #                creature's size and register the group with the B4C manager.  Complete
@@ -74,7 +73,6 @@
 #                Complete reconstruction (260 vs 267).  equiv UNSUPPORTED: 3 unresolved
 #                references (GetTargetAsCreature, the mode-strategy singleton and the
 #                strategy stub are external).
-00d679e0  717  SP::FIGHT_Activate(creature, ..., bits, FightAction*, ctx): bind the action to
 #                the creature, seed the "forced" byte, resolve the combatant through the
 #                creature's behaviour stimulus (or the context object), swap the action's
 #                group handle, validate the combatant, hand it to the creature, run the

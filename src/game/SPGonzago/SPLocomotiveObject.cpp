@@ -813,6 +813,7 @@ struct tNavigationGoalStub {
     float   noProgressTime;          // +0x6c
     int     movementFlags;           // +0x70
     tNavigationGoalStub& operator=(tNavigationGoalStub const&);  // 0x00c43de0
+    bool HasGoal() const { return movementMode != 0; }
     bool HasPath() const { return mpPathBegin != mpPathEnd; }
     const tNavigationWaypointStub& LastWaypoint() const { return *((const tNavigationWaypointStub*)mpPathEnd - 1); }
     // where the path ends
@@ -828,13 +829,42 @@ struct tForceDataStub {
     int     forcePriority;   // +0x04  tForceData::eForcePriority
     RwVector3 dir;             // +0x08
     float   magnitude;       // +0x14
-    u8      mPad18[0x2c - 0x18];
+    float   mShape[5];       // +0x18
+
+    tForceDataStub() : forcePriority(1) {}
+    void SetDirection(const RwVector3& v) { dir.x = v.x; dir.y = v.y; dir.z = v.z; }
+    void SetTarget(const cSPVector3& target) { dir.x = target.x; dir.y = target.y; dir.z = target.z; }
 };
+struct tForcePriority { int mValue; };
 struct ForceVectorStub {
     tForceDataStub* mpBegin;
     tForceDataStub* mpEnd;
     tForceDataStub* mpCap;
 
+    bool empty() const { return mpBegin == mpEnd; }
+    tForceDataStub& back() { return *(mpEnd - 1); }
+    int  size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void clear() { ((RuleVector*)this)->erase((Rule*)mpBegin, (Rule*)mpEnd); }
+    __forceinline void push_back()
+    {
+        if (mpEnd < mpCap)
+            ::new (mpEnd++) tForceDataStub();
+        else
+            ((::Vec44*)this)->DoInsertValue((Elem44*)mpEnd, (const Elem44&)tForceDataStub());
+    }
+    // takes out the first force of this priority; count if there is none
+    __forceinline int RemoveFirst(const tForcePriority& priority, int count)
+    {
+        int i = 0;
+        for (; i < count; ++i) {
+            if (mpBegin[i].forcePriority == priority.mValue) {
+                mpBegin[i] = *(mpEnd - 1);
+                --mpEnd;
+                break;
+            }
+        }
+        return i;
+    }
 };
 struct tSteeringDataStub {
     RwVector3            curPosition;  // +0x00
@@ -861,7 +891,7 @@ struct Simulator_cCreatureBase {
     RwVector3* GetGoalPosition();                      // 0x00c42de0 (CLocoObject's)
     bool IsWithinGoalRadius(float radius);           // 0x00c42210
     RwVector3 EvaluateForces(tSteeringDataStub& sd);   // 0x00c42710
-    RwVector3 ExecuteSteeringFunctions();
+    cSPVector3 ExecuteSteeringFunctions();
 };
 static inline RwVector3 const& RoadGetPosition(Simulator_cCreatureBase* self)
 {
@@ -940,7 +970,7 @@ inline float PointSegmentDistance(const Vec3_s00cb2770* p, const Vec3_s00cb2770*
 {
     return SP::DistanceToLine(*p, *a, *b, *region);
 }
-float __cdecl Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);                             // 0x00455cc0
+float __cdecl Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);                             // 0x00455cc0
 
 inline float SmoothFalloff(float dist, float lo, float hi)
 {
@@ -1024,6 +1054,15 @@ struct GoalZone {           // 0x3c-byte navigation goal record
     Vec3_s00cb2770 mAxis2;            // +0x2c
     float mfExtra;          // +0x38
 };
+struct GoalZoneStack {      // the vector of zones on the goal path, 0x14 bytes
+    GoalZone* mpBegin;      // +0x00
+    GoalZone* mpEnd;        // +0x04
+    GoalZone* mpCapacity;   // +0x08
+    char mPad[0x14 - 0xc];
+
+    bool empty() const { return mpBegin == mpEnd; }
+    GoalZone& back() { return *(mpEnd - 1); }
+};
 struct CLocoObject {
     virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
     virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
@@ -1032,7 +1071,7 @@ struct CLocoObject {
     virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
     virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
     virtual void S20(); virtual void S21(); virtual void S22();
-    virtual Vec3_s00cb2770* ComputeDirection(Vec3_s00cb2770* out, const Vec3_s00cb2770* v);        // vtable +0x5c
+    virtual Vec3_s00cb2770 ComputeDirection();                      // vtable +0x5c
     virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
     virtual void S28(); virtual void S29(); virtual void S30(); virtual void S31();
     virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
@@ -1054,9 +1093,7 @@ struct CLocoObject {
     char mPad2[0x1c8 - 0x1a4];
     Vec3_s00cb2770 mSteeredPos;               // +0x1c8
     char mPad3[0x1f4 - 0x1d4];
-    GoalZone* mpZoneBegin;          // +0x1f4
-    GoalZone* mpZoneEnd;            // +0x1f8
-    char mPad4[0x208 - 0x1fc];
+    GoalZoneStack mZones;           // +0x1f4
     GoalZone mDefaultZone;          // +0x208
     Vec3_s00cb2770 mForward;                  // +0x244
     int mGoalMode;                  // +0x250
@@ -1090,57 +1127,112 @@ extern "C" float g_1470f1c;                  // 2.0f
 extern "C" float g_146cf2c;
 extern "C" float g_146cf24;
 extern "C" float g_140e87c;
-extern "C" float g_13eb8c8;
 extern "C" float g_1485ac0;
 extern "C" EA::Random::RandomLinearCongruential g_167ec50;
-struct C_00c89630 { void FUN_00c89630(); };
-struct C_00ac14d0 { void FUN_00ac14d0(); };
-struct BigObj {
-    void*  mVtbl;                 // +0x00
-    char   pad04[0x6c];
-    char   m70;
-    char   m71;
-    char   pad72[0x34];
-    char   mA6;
-    char   padA7[0xd4 - 0xa7];
-    void*  mSubVtbl;              // +0xd4
-    char   padD8[4];
-    int    mDC, mE0, mE4;
-    char   padE8[8];
-    char*  mF0; char* mF4; char* mF8; char padFC[4]; char* m100;
-    char   pad104[4];
-    char   buf108[0x80];
-    float  m188, m18c, m190, m194, m198;
-    char   m19c; char pad19d[3];
-    float  m1a0; int m1a4;
-    float  m1a8, m1ac, m1b0, m1b4, m1b8, m1bc, m1c0, m1c4, m1c8, m1cc, m1d0, m1d4, m1d8, m1dc;
-    float  m1e0, m1e4, m1e8, m1ec;
-    int    m1f0, m1f4, m1f8, m1fc;
-    char   pad200[8];
-    float  m208, m20c, m210, m214;
-    int    m218;
-    char   pad21c[0x240 - 0x21c];
-    char   m240; char pad241[3];
-    float  m244, m248, m24c;
-    int    m250;
-    float  m254, m258, m25c, m260;
-    int    m264;
-    char   m268; char pad269[3];
-    float  m26c;
-    int    m270;
-    char   m274; char pad275[3];
-    char*  m278; char* m27c; char* m280;
-    char   pad284[8];
-    int    m28c;
-    char   buf290[0x200];
-    char*  m490; char* m494; char* m498;
-    char   pad49c[8];
-    int    m4a4;
-    char   buf4a8[0x10];
-    int    m4b8, m4bc, m4c0;
-    char   pad4c4[8];
-    int    m4cc;
+struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };  // 0x00c89630
+struct VtblObj { VtblObj(); };                              // 0x00ac14d0
+// The locomotive object as its constructor builds it: every member starts through its own inline constructor.
+struct LocoVec3 {
+    float x, y, z;
+    LocoVec3(const Vec3_s00cb2770& v) : x(v.x), y(v.y), z(v.z) {}
+    LocoVec3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+};
+struct LocoVector {                          // eastl::vector, empty
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    int   mAllocator[2];
+    LocoVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+template <int kBytes> struct LocoImpulseVector {   // eastl::fixed_vector, empty
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    int   mOverflowAllocator;
+    char* mpPoolBegin;
+    int   mUnknown14;
+    char  mBuffer[kBytes];
+    LocoImpulseVector() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + kBytes;
+    }
+};
+template <int kBytes> struct LocoFixedVector {     // spstl::sp_fixed_vector, empty
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    int   mAllocator[2];
+    int   mOverflow;
+    char  mBuffer[kBytes];
+    LocoFixedVector()
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mOverflow = 0;
+        mpCapacity = mpBegin + kBytes;
+    }
+};
+struct LocoWaypoint {                        // SP::tNavigationWaypoint
+    LocoVec3 destination;
+    float stopDistance;
+    int   type;
+    float triangle[9];
+    bool  flags;
+    LocoWaypoint() : destination(kZeroGoalPosition), stopDistance(1.0f), type(0), flags(false) {}
+};
+struct LocoNavGoal {                         // SP::tNavigationGoal
+    LocoVector   path;
+    LocoWaypoint nextWaypoint;
+    LocoVec3     facing;
+    int   movementMode;
+    float acceptableStopDistance;
+    float stopFacing;
+    float cachedDistanceToGoal;
+    float noProgressTime;
+    int   movementFlags;
+    LocoNavGoal() : facing(0.0f, 0.0f, 0.0f), movementMode(0), acceptableStopDistance(2.0f), stopFacing(0.9f),
+                    cachedDistanceToGoal(3.402823466e+38f), noProgressTime(0.0f), movementFlags(0) {}
+};
+struct LocoSpatialBase {                     // SP::cSpatialObject
+    void* mVtbl;                             // +0x00
+    char  pad04[0x6d];
+    bool  m71;
+    char  pad72[0x34];
+    bool  mA6;
+    char  padA7[0xd4 - 0xa7];
+    LocoSpatialBase() { ((SpatialObjS_s00b308f0*)this)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0(); }
+};
+struct LocoPathBase {                        // SP::cAStarClient
+    void* mSubVtbl;                          // +0xd4
+    void* mQueueEntry;
+    LocoPathBase() { ((VtblObj*)this)->VtblObj::VtblObj(); }
+};
+struct LocoBases : LocoSpatialBase, LocoPathBase {
+    LocoBases() { mVtbl = g_146cf40; mSubVtbl = g_146cf34; }
+};
+struct BigObj : LocoBases {
+    LocoVector mExternalForces;              // +0xdc
+    LocoImpulseVector<0x80> mImpulses;       // +0xf0
+    float    mFlockSeparationVariance;       // +0x188
+    float    mFlockSpeedVariance;            // +0x18c
+    LocoVec3 mCachedFlockGoal;               // +0x190
+    bool     mbUseFlockGoal;                 // +0x19c
+    float    mInTransitTime;                 // +0x1a0
+    int      mFormationId;                   // +0x1a4
+    LocoVec3 mPrStart;                       // +0x1a8
+    LocoVec3 mPrEnd;                         // +0x1b4
+    float    mPrMin, mPrMax;                 // +0x1c0
+    LocoVec3 mVelocity;                      // +0x1c8
+    LocoVec3 mAngularVelocity;               // +0x1d4
+    float    mDesiredSpeed, mStandardSpeed;  // +0x1e0
+    float    mTurnRate, mAngleVelocity;      // +0x1e8
+    int      mPlanetCorrection;              // +0x1f0
+    LocoNavGoal mGoal;                       // +0x1f4
+    bool     mbSelfPowered;                  // +0x268
+    float    mNeighborCheckRadius;           // +0x26c
+    int      mMoveStatusFlags;               // +0x270
+    bool     m274;
+    LocoFixedVector<0x200> mNeighbors;       // +0x278
+    LocoFixedVector<0x10> mSteeringFunctions;  // +0x490
+    LocoVector mPathInQueue;                 // +0x4b8
+    void*    mpLocomotion;                   // +0x4cc
 
+    __forceinline BigObj();
     BigObj* ctor();
 };
 // ---- items of slice s00c43860 end
@@ -1148,7 +1240,8 @@ struct BigObj {
 // ---- items of slice s00c448a0 begin (archive writer, machine-shaped lifted form)
 
 extern "C" void __cdecl FUN_0116dd1b();
-extern "C" unsigned char g_01574258[];  // 0x01574258 serializer table
+namespace Simulator { struct Attribute; }
+extern Simulator::Attribute g_1574258[];  // 0x01574258 serializer attribute table
 struct il2c_vc0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
@@ -1158,7 +1251,6 @@ struct il2c_vc1 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual int s6();
 };
-struct C_00692f90 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
 typedef int (__cdecl* Fun00c42310)(IdLookupSource*);
 // ---- items of slice s00c448a0 end
 
@@ -1434,6 +1526,27 @@ SP::cSPVector3 const* SP::cMoveRequest::GetDestination() { return (SP::cSPVector
 namespace SP { struct cSpatialObject_s00d3_2330 { Vector3_s0059aed0 const* GetPosition(); }; }
 SP::Vector3_s0059aed0 const* SP::cSpatialObject_s00d3_2330::GetPosition() { return (SP::Vector3_s0059aed0 const*)FUN_00c423c0((cRoadTail*)this); }
 
+bool ClosestPointsOnSegments(const RwVector3* a1, const RwVector3* a2, const RwVector3* b1,
+                             const RwVector3* b2, RwVector3* outA, RwVector3* outB);   // 0x00c423d0
+extern const float g_146cf30;                                                          // 0x0146cf30
+
+// @ 0x00c42650
+bool SegmentsNear(const RwVector3* a1, const RwVector3* a2, const RwVector3* b1, const RwVector3* b2, RwVector3* outA)
+{
+    RwVector3 outB;
+    if (ClosestPointsOnSegments(a1, a2, b1, b2, outA, &outB)) {
+        RwVector3 delta;
+        delta.x = outB.x - outA->x;
+        delta.y = outB.y - outA->y;
+        delta.z = outB.z - outA->z;
+        float d2 = delta.z * delta.z;
+        d2 += delta.x * delta.x;
+        d2 += delta.y * delta.y;
+        return d2 < g_146cf30;
+    }
+    return false;
+}
+
 // @ 0x00c426e0
 __declspec(noinline) bool CLocoObject::HasId(unsigned int id)
 {
@@ -1565,6 +1678,22 @@ __declspec(noinline) Vec3_s00cb2770* CLocoObject::GetGoalPosition()
     return &mDefaultZone.mPosition;
 }
 
+// A vector with the copy constructor of cSPVector3 (three float copies); assignment stays the plain struct copy.
+struct GoalVector : Vec3_s00cb2770 {
+    GoalVector(const GoalVector& v) { x = v.x; y = v.y; z = v.z; }
+    GoalVector(const Vec3_s00cb2770& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline float LengthSquaredZyx(const Vec3_s00cb2770& v)
+{
+    return v.z * v.z + v.y * v.y + v.x * v.x;
+}
+inline const Vec3_s00cb2770& DirectionBetween(Vec3_s00cb2770* out, const Vec3_s00cb2770& to, const Vec3_s00cb2770& from)
+{
+    GoalVector d(SubVec(to, from));
+    return *(const Vec3_s00cb2770*)SP::normalized_safe(out, &d);
+}
+extern "C" float g_168e818;     // 2 pi, filled at start-up
+
 // @ 0x00c42e20
 bool CLocoObject::IsNearGoal()
 {
@@ -1573,48 +1702,43 @@ bool CLocoObject::IsNearGoal()
     if (mGoalMode == 0)
         return true;
 
-    GoalZone* zone = (mpZoneBegin != mpZoneEnd) ? mpZoneEnd - 1 : &mDefaultZone;
+    const GoalZone* zone;
+    if (mZones.empty())
+        zone = &mDefaultZone;
+    else
+        zone = &mZones.back();
 
     switch (zone->mType) {
-    case 1: {
-        Vec3_s00cb2770 v0 = zone->mAxis0;
-        Vec3_s00cb2770 v1 = zone->mAxis1;
-        Vec3_s00cb2770 v2 = zone->mAxis2;
-        Vec3_s00cb2770 p = *GetPosition();
-        Vec3_s00cb2770 n0 = Normalized(SubVec(v0, p));
-        Vec3_s00cb2770 n1 = Normalized(SubVec(v1, p));
-        Vec3_s00cb2770 n2 = Normalized(SubVec(v2, p));
-        float a0 = (float)acos(DotVec(n2, n1));
-        float a1 = (float)acos(DotVec(n1, n0));
-        float a2 = (float)acos(DotVec(n2, n0));
-        float sum = a0 + a1 + a2;
-        return fabs(sum - *(const float*)0x0168e818) < 0.01f;
-    }
     case 0: {
-        Vec3_s00cb2770 p = *GetPosition();
-        float dz = zone->mPosition.z - p.z;
-        float dx = zone->mPosition.x - p.x;
-        float dy = zone->mPosition.y - p.y;
-        float dist2 = dz * dz + dy * dy + dx * dx;
-        switch (mGoalMode - 1) {
-        case 0:
-            return InRange(dist2, zone->mfRadius);
+        const float radius = zone->mfRadius;
+        const float distSq = LengthSquaredZyx(SubVec(zone->mPosition, *GetPosition()));
+        switch (mGoalMode) {
         case 1:
         case 2:
-        case 3: {
-            if (!InRange(dist2, zone->mfRadius))
-                return false;
-            Vec3_s00cb2770 v;
-            Vec3_s00cb2770* d = ComputeDirection(&v, &mForward);
-            return Dot3_s00cb2770(d, &v) > mfGoalThreshold;
+            return InRange(distSq, radius);
+        case 3:
+        case 4:
+            return InRange(distSq, radius) && Dot3_s00455cc0(&ComputeDirection(), &mForward) > mfGoalThreshold;
         }
-        default:
-            return true;
-        }
+        break;
     }
-    default:
-        return true;
+    case 1: {
+        // Inside the spherical triangle when the angles between the directions to its corners add up to a full turn.
+        GoalVector a(zone->mAxis0);
+        GoalVector b(zone->mAxis1);
+        GoalVector c(zone->mAxis2);
+        const GoalVector position(*GetPosition());
+        Vec3_s00cb2770 toA, toB, toC;
+        (Vec3_s00cb2770&)a = DirectionBetween(&toA, a, position);
+        (Vec3_s00cb2770&)b = DirectionBetween(&toB, b, position);
+        (Vec3_s00cb2770&)c = DirectionBetween(&toC, c, position);
+        float sum = acosf(DotVec(b, c));
+        sum += acosf(a.x * b.x + a.y * b.y + a.z * b.z);
+        sum += acosf(DotVec(a, c));
+        return fabsf(sum - g_168e818) < 0.01f;
     }
+    }
+    return true;
 }
 
 // @ 0x00c431a0
@@ -1732,46 +1856,67 @@ public:
 };
 }  // namespace SP
 
+struct cNavigationGoal { cNavigationGoal* InitToward(float* dest, float* facing, float stopDistance, float acceptableStop); };  // 0x00ad2a50
+
+// The goal MoveToPointAtStandardSpeed sends: it lies on the stack, and its waypoint vector is freed there.
+struct PointGoal : SP::LocRequest {
+    PointGoal() {}      // empty: Toward fills it in
+    __forceinline PointGoal(const ::cSPVector3& dest, float stopDistance, float acceptableStop)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mDst.x = dest.x;
+        mDst.y = dest.y;
+        mDst.z = dest.z;
+        mGoalStopDistance = stopDistance;
+        mWaypointType = 0;
+        mWaypointFlags = 0;
+        mFacing.x = 0.0f;
+        mFacing.y = 0.0f;
+        mFacing.z = 0.0f;
+        mType = 1;
+        mAcceptableStopDistance = acceptableStop;
+        mField64 = g_13ec4b4;
+        mPrevDistance = g_146cf2c;
+        mElapsed = 0.0f;
+        mField70 = 0;
+    }
+    PointGoal& Toward(const ::cSPVector3& dest, const ::cSPVector3& facing, float stopDistance, float acceptableStop)
+    {
+        return *(PointGoal*)((cNavigationGoal*)this)->InitToward((float*)&dest, (float*)&facing, stopDistance, acceptableStop);
+    }
+};
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+inline Vector3Base Difference(const ::cSPVector3& a, const ::cSPVector3& b) { return ::cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3Base Scaled(const ::cSPVector3& v, float f) { return ::cSPVector3(v.x * f, v.y * f, v.z * f); }
+inline float LengthSquared(const ::cSPVector3& v)
+{
+    float sum = v.y * v.y;      // y first, as retail adds them
+    sum += v.x * v.x;
+    sum += v.z * v.z;
+    return sum;
+}
+inline ::cSPVector3 UnitVector(::cSPVector3 v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v) + g_13ec4b8)); }
+inline ::cSPVector3 DirectionTo(const ::cSPVector3& to, const ::cSPVector3& from) { return UnitVector(Difference(to, from)); }
+inline const PointGoal& GoalToward(const PointGoal& goal, const ::cSPVector3& dest, Vector3Base facing, float stopDistance, float acceptableStop)
+{
+    return ((PointGoal&)goal).Toward(dest, ::cSPVector3(facing), stopDistance, acceptableStop);
+}
+
 // @ 0x00c43490
 namespace SP {
 void cLocoRetail_s00c43490::MoveToPointAtStandardSpeed(const cSPVector3& dest, float stopDistance,
                                                        float acceptableStop, bool useFacing)
 {
-    cLocoRetail_s00c43490* loco = this;
-    const RequestVec3& d = *(const RequestVec3*)&dest;
-    RequestVec3 facing;
-    if (useFacing) {
-        const RequestVec3* pos = loco->GetPosition();
-        float dx = d.x - pos->x;
-        float dy = d.y - pos->y;
-        float dz = d.z - pos->z;
-        float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
-        facing.x = dx * inv;
-        facing.y = dy * inv;
-        facing.z = dz * inv;
-    } else {
-        facing.x = 0.0f;
-        facing.y = 0.0f;
-        facing.z = 0.0f;
-    }
-    LocRequest goal;
-    goal.mpBegin = 0;
-    goal.mpEnd = 0;
-    goal.mpCapacity = 0;
-    goal.mDst = d;
-    goal.mGoalStopDistance = stopDistance;
-    goal.mWaypointType = 0;
-    goal.mWaypointFlags = 0;
-    goal.mFacing = facing;
-    goal.mType = 1;
-    goal.mAcceptableStopDistance = acceptableStop;
-    goal.mField64 = g_13ec4b4;
-    goal.mPrevDistance = g_146cf2c;
-    goal.mElapsed = 0.0f;
-    goal.mField70 = 0;
-    loco->SetGoal(goal);
-    loco->SetDesiredSpeed(loco->GetStandardSpeed(0));
-    loco->mMoveStatusFlags = 0;
+    const ::cSPVector3& point = *(const ::cSPVector3*)&dest;
+    SetGoal(useFacing
+        ? GoalToward(PointGoal(), point, DirectionTo(point, *(const ::cSPVector3*)GetPosition()), stopDistance, acceptableStop)
+        : (const PointGoal&)PointGoal(point, stopDistance, acceptableStop));
+    cLocoRetail_s00c43490* __restrict loco = this;     // compiler hint: retail keeps the vtable across the two calls
+    SetDesiredSpeed(loco->GetStandardSpeed(0));
+    mMoveStatusFlags = 0;
 }
 }  // namespace SP
 // ---- items of slice s00c43490 end
@@ -1852,68 +1997,31 @@ void** FUN_00c43810(void** first, void** last, Pred pred)
     return first;
 }
 
+__forceinline BigObj::BigObj()
+    : mFlockSeparationVariance(0.0f), mFlockSpeedVariance(0.0f),
+      mCachedFlockGoal(kZeroGoalPosition), mbUseFlockGoal(false), mInTransitTime(0.0f), mFormationId(0),
+      mPrStart(kZeroGoalPosition), mPrEnd(kZeroGoalPosition), mPrMin(0.0f), mPrMax(0.0f),
+      mVelocity(kZeroGoalPosition), mAngularVelocity(kZeroGoalPosition),
+      mDesiredSpeed(0.0f), mStandardSpeed(1.0f), mTurnRate(3.1415927f), mAngleVelocity(0.0f),
+      mPlanetCorrection(1), mbSelfPowered(true), mNeighborCheckRadius(20.0f), mMoveStatusFlags(0), m274(false),
+      mpLocomotion(0)
+{
+    float a = (float)g_167ec50.RandomDoubleUniform();
+    float b = (float)g_167ec50.RandomDoubleUniform();
+    float separationSpread = ((float)g_167ec50.RandomDoubleUniform() + b + a) * g_140e87c;
+    mFlockSeparationVariance = separationSpread * kPointTwo + gkSettleTime;
+    float d = (float)g_167ec50.RandomDoubleUniform();
+    float e = (float)g_167ec50.RandomDoubleUniform();
+    float speedSpread = ((float)g_167ec50.RandomDoubleUniform() + e + d) * 0.6666667f;
+    mFlockSpeedVariance = speedSpread * 0.3f + 0.7f;
+    mA6 = false;
+    m71 = false;
+}
+
 // @ 0x00c43860
 BigObj* BigObj::ctor()
 {
-    ((C_00c89630*)this)->FUN_00c89630();
-    ((C_00ac14d0*)&mSubVtbl)->FUN_00ac14d0();
-    mVtbl = g_146cf40;
-    mSubVtbl = g_146cf34;
-    mDC = 0; mE0 = 0; mE4 = 0;
-    m100 = buf108;
-    mF4 = buf108;
-    mF0 = buf108;
-    mF8 = buf108 + 0x80;
-    m188 = 0.0f;
-    m18c = 0.0f;
-    m190 = kZeroGoalPosition.x; m194 = kZeroGoalPosition.y; m198 = kZeroGoalPosition.z;
-    m19c = 0;
-    m1a0 = 0.0f;
-    m1a4 = 0;
-    m1a8 = kZeroGoalPosition.x; m1ac = kZeroGoalPosition.y; m1b0 = kZeroGoalPosition.z;
-    m1b4 = kZeroGoalPosition.x; m1b8 = kZeroGoalPosition.y; m1bc = kZeroGoalPosition.z;
-    m1c0 = 0.0f; m1c4 = 0.0f;
-    m1c8 = kZeroGoalPosition.x; m1cc = kZeroGoalPosition.y; m1d0 = kZeroGoalPosition.z;
-    m1d4 = kZeroGoalPosition.x; m1d8 = kZeroGoalPosition.y; m1dc = kZeroGoalPosition.z;
-    m1e0 = 0.0f;
-    m1e4 = kOne;
-    m1e8 = g_157424c;
-    m1ec = 0.0f;
-    m1f0 = 1;
-    m1f4 = 0; m1f8 = 0; m1fc = 0;
-    m208 = kZeroGoalPosition.x; m20c = kZeroGoalPosition.y; m210 = kZeroGoalPosition.z;
-    m214 = kOne;
-    m218 = 0;
-    m240 = 0;
-    m244 = 0.0f; m248 = 0.0f; m24c = 0.0f;
-    m254 = g_1470f1c;
-    m258 = g_13ec4b4;
-    m260 = 0.0f;
-    m250 = 0;
-    m25c = g_146cf2c;
-    m264 = 0;
-    m268 = 1;
-    m26c = g_146cf24;
-    m270 = 0;
-    m274 = 0;
-    m278 = buf290;
-    m27c = buf290;
-    m28c = 0;
-    m280 = buf290 + 0x200;
-    m490 = buf4a8;
-    m494 = buf4a8;
-    m4a4 = 0;
-    m498 = buf4a8 + 0x10;
-    m4b8 = 0; m4bc = 0; m4c0 = 0;
-    m4cc = 0;
-    float a = (float)g_167ec50.RandomDoubleUniform();
-    float b = (float)g_167ec50.RandomDoubleUniform();
-    m188 = ((float)g_167ec50.RandomDoubleUniform() + b + a) * g_140e87c * kPointTwo + gkSettleTime;
-    float d = (float)g_167ec50.RandomDoubleUniform();
-    float e = (float)g_167ec50.RandomDoubleUniform();
-    mA6 = 0;
-    m71 = 0;
-    m18c = ((float)g_167ec50.RandomDoubleUniform() + e + d) * g_140e87c * g_13eb8c8 + g_1485ac0;
+    this->BigObj::BigObj();
     return this;
 }
 
@@ -2095,129 +2203,146 @@ void Vec::FUN_00c44040()
     mpEnd -= end - begin;
 }
 
+// The object being steered.
+class cSteeredObject {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const RwVector3& GetPosition();                 // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58();
+    virtual cSPVector3 GetSteeringDirection();              // +0x5c
+};
+#include "SP/cGonzagoPhysics.h"
+inline float DistanceSquared_c44080(const RwVector3& a, const RwVector3& b)
+{
+    const cSPVector3 delta(a.x - b.x, a.y - b.y, a.z - b.z);
+    return delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+}
+inline void CopyVector_c44080(RwVector3& to, const RwVector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+inline float Length_c44080(const RwVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+// the edge of a triangle nearest to a point
+static __forceinline void ClosestEdge_c44080(const RwVector3* triangle, const RwVector3& point, RwVector3* start, RwVector3* end)
+{
+    typedef void (__cdecl *Definition)(const Vec3_s00cb2770*, Vec3_s00cb2770, Vec3_s00cb2770*, Vec3_s00cb2770*);
+    typedef void (__cdecl *Fn)(const RwVector3*, cSPVector3, RwVector3*, RwVector3*);
+    ((Fn)(Definition)ChoosePair)(triangle, point, start, end);
+}
+inline cSPVector3 Scaled_c44080(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+
 // @ 0x00c44080
-RwVector3 Simulator_cCreatureBase::ExecuteSteeringFunctions()
+// Runs every steering function on this object's goal and turns the forces they leave into one direction.
+cSPVector3 Simulator_cCreatureBase::ExecuteSteeringFunctions()
 {
     static tSteeringDataStub sd;
 
-    sd.curPosition = RoadGetPosition(this);
+    sd.curPosition = ((cSteeredObject*)this)->GetPosition();
     sd.goal = mGoal;
     sd.pEntity = this;
-    ((RuleVector*)&sd.forces)->erase((Rule*)sd.forces.mpBegin, (Rule*)sd.forces.mpEnd);
+    sd.forces.clear();
 
-    if (mGoal.movementMode != 0) {
-        tNavigationWaypointStub const& wp = mGoal.nextWaypoint;
-        float dx = wp.position.x - sd.curPosition.x;
-        float dy = wp.position.y - sd.curPosition.y;
-        float dz = wp.position.z - sd.curPosition.z;
-        float distSq = dz * dz + dx * dx + dy * dy;
+    const bool hasGoal = mGoal.movementMode != 0;
+    if (hasGoal) {
+        const float distanceSquared = DistanceSquared_c44080(mGoal.nextWaypoint.position, sd.curPosition);
 
-        // Already standing at the stop point facing the right way: no steering needed.
-        if (mGoal.movementMode == 3 && distSq <= wp.radius * wp.radius)
+        // Already standing at the stop point: only the facing is left.
+        if (mGoal.movementMode == 3 && !(distanceSquared > mGoal.nextWaypoint.radius * mGoal.nextWaypoint.radius))
             return mGoal.facing;
 
-        tForceDataStub force;
+        sd.forces.push_back();
+        tForceDataStub& force = sd.forces.back();
         force.forcePriority = 1;
-        if (sd.forces.mpEnd < sd.forces.mpCap) {
-            tForceDataStub* p = sd.forces.mpEnd++;
-            if (p)
-                p->forcePriority = 1;
-        } else {
-            ((::Vec44*)&sd.forces)->DoInsertValue((Elem44*)(sd.forces.mpEnd), (*(Elem44 const*)&(force)));
-        }
-        tForceDataStub* f = sd.forces.mpEnd - 1;
-        f->forcePriority = 1;
+        if (mGoal.nextWaypoint.flags != 0 && !(distanceSquared > 900.0f)) {
+            const cSPVector3 goalPosition(*GetGoalPosition());
+            RwVector3 triangle[3];
+            triangle[0] = mGoal.nextWaypoint.avoid0;
+            triangle[1] = mGoal.nextWaypoint.avoid1;
+            triangle[2] = mGoal.nextWaypoint.avoid2;
+            RwVector3 edgeStart, edgeEnd;
+            ClosestEdge_c44080(triangle, sd.curPosition, &edgeStart, &edgeEnd);
 
-        if (wp.flags != 0 && distSq <= kGoalPointRadiusSq) {
-            RwVector3 goalPos = *GetGoalPosition();
-            RwVector3 avoid[3];
-            avoid[0] = wp.avoid0;
-            avoid[1] = wp.avoid1;
-            avoid[2] = wp.avoid2;
-            RwVector3 out0;
-            RwVector3 out1;
-            ChoosePair(avoid, sd.curPosition, &out0, &out1);
-
-            // The next waypoint on the goal path wins over the goal destination itself.
-            RwVector3 dest;
-            if (mGoal.mpPathBegin == mGoal.mpPathEnd)
-                dest = goalPos;
+            // Walk through the near edge when the way to the goal crosses it.
+            const cSPVector3 from(sd.curPosition);
+            RwVector3 destination;
+            if (!mGoal.HasPath())
+                destination = goalPosition;
             else
-                dest = *(RwVector3*)((char*)mGoal.mpPathEnd - 0x3c);
+            {
+                const RwVector3* __restrict last = &mGoal.LastWaypoint().position;
+                destination = *last;
+            }
 
-            f->forceType = 4;
-            f->magnitude = kUnitMagnitude;
-            if (SegmentsNear(&goalPos, &out1, &out0, &sd.curPosition, &dest))
-                f->dir = dest;
+            RwVector3 crossing;
+            force.forceType = 4;
+            force.magnitude = -1.0f;
+            if (SegmentsNear(&destination, &from, &edgeStart, &edgeEnd, &crossing))
+                force.SetTarget(cSPVector3(destination));
             else
-                f->dir = goalPos;
+                force.SetTarget(goalPosition);
         } else {
-            f->forceType = 4;
-            f->dir = *GetGoalPosition();
-            f->magnitude = kUnitMagnitude;
+            force.forceType = 4;
+            CopyVector_c44080(force.dir, *GetGoalPosition());
+            force.magnitude = -1.0f;
         }
     }
 
     if (mGoal.movementMode != 3 || !IsWithinGoalRadius(mGoal.nextWaypoint.radius)) {
-        void** p = mpFnBegin;
-        void** end = mpFnEnd;
-        while (p != end) {
-            ((void (__cdecl*)(tSteeringDataStub&))*p)(sd);
-            ++p;
-        }
+        for (void** it = mpFnBegin, **end = mpFnEnd; it != end; ++it)
+            ((void (__cdecl*)(tSteeringDataStub&))*it)(sd);
     }
 
-    // Nothing produced a force: steer straight along the current heading.
-    if (sd.forces.mpBegin == sd.forces.mpEnd) {
-        tForceDataStub force;
-        force.forcePriority = 1;
-        if (sd.forces.mpEnd < sd.forces.mpCap) {
-            tForceDataStub* p = sd.forces.mpEnd++;
-            if (p)
-                p->forcePriority = 1;
-        } else {
-            ((::Vec44*)&sd.forces)->DoInsertValue((Elem44*)(sd.forces.mpEnd), (*(Elem44 const*)&(force)));
-        }
-        tForceDataStub* f = sd.forces.mpEnd - 1;
-        f->forceType = 2;
-        f->dir = RoadGetSteeringDirection(this);
+    // Nothing left a force: keep going the way this object faces.
+    if (sd.forces.empty()) {
+        sd.forces.push_back();
+        tForceDataStub& force = sd.forces.back();
+        force.forceType = 2;
+        force.SetDirection(((cSteeredObject*)this)->GetSteeringDirection());
     }
 
-    int retried = 0;
-    for (;;) {
-        RwVector3 result = EvaluateForces(sd);
-        if (*(int*)((char*)GetGameManager() + 0x20) == 0)
-            return result;
-        float length = sqrtf(result.x * result.x + result.z * result.z + result.y * result.y);
-        if (length >= kMinForceLength)
-            return result;
-
-        // Nothing left to prune: coast along the current heading at the minimum speed.
-        if (sd.forces.mpBegin == sd.forces.mpEnd) {
-            RwVector3 dir = RoadGetSteeringDirection(this);
-            RwVector3 scaled;
-            scaled.x = dir.x * kMinForceLength;
-            scaled.y = dir.y * kMinForceLength;
-            scaled.z = dir.z * kMinForceLength;
-            return scaled;
-        }
-
-        tForceDataStub* it = sd.forces.mpBegin;
-        int count = (int)(sd.forces.mpEnd - sd.forces.mpBegin);
-        int i = 0;
-        for (; i < count; ++i, ++it) {
-            if (it->forcePriority == retried)
+    // While the forces cancel out, drop them one by one, the least important first.
+    tForcePriority priority;
+    priority.mValue = 0;
+    RwVector3 total;
+    bool finished = false;
+    do {
+        int count, index;
+        do {
+            total = EvaluateForces(sd);
+            if (SP::GonzagoPhysics()->mPhysicsMode == 0 || !(0.1f > Length_c44080(total))) {
+                finished = true;
                 break;
+            }
+            if (sd.forces.empty()) {
+                const cSPVector3 slow(Scaled_c44080(((cSteeredObject*)this)->GetSteeringDirection(), 0.1f));
+                total.x = slow.x;
+                total.y = slow.y;
+                total.z = slow.z;
+                finished = true;
+                break;
+            }
+            count = sd.forces.size();
+            index = sd.forces.RemoveFirst(priority, count);
+        } while (index != count);
+        if (!finished) {
+            if (priority.mValue != 0)
+                return cSPVector3(total);
+            priority.mValue = 1;
         }
-        if (i != count) {
-            *it = *(sd.forces.mpEnd - 1);
-            --sd.forces.mpEnd;
-            continue;
-        }
-        if (retried != 0)
-            return result;
-        retried = 1;
-    }
+    } while (!finished);
+    return cSPVector3(total.x, total.y, total.z);
 }
 
 // @ 0x00c44610
@@ -2239,7 +2364,7 @@ void cLocomotiveObject_s00d8_a2a0::UpdateSteeringForMovementStyle()
         if (this->DistanceSquaredToGoal() > g_GoalDistanceThreshold) {
             if (this->HasId((int)FUN_00b49a50))
                 return;
-            this->InsertUnique((int)FUN_00b49a50);
+            ((SP::cLocomotiveObject_s00c4_32e0*)this)->InsertUnique((int)FUN_00b49a50);
             return;
         }
     }
@@ -2278,7 +2403,7 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
             p->mFlag = flag;
         }
     } else {
-        v.DoInsertValue(v.mpEnd, marker);
+        ((Vec16_s00c4_3cc0*)&v)->Insert((Elem16_s00c4_3cc0*)v.mpEnd, (const Elem16_s00c4_3cc0*)&marker);
     }
 }
 
@@ -2421,7 +2546,7 @@ extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, SP::cIObject
     t1032 = (int)((int)(t1003));
     ((SP::cSpatialObject*)(t1032))->SP::cSpatialObject::Write(*a4);
     t1036 = (int)((int)&v_l2580);
-    ((C_00692f90*)(t1036))->FUN_00692f90((unsigned int)(t1003), (unsigned int)((int)g_01574258), (unsigned int)27790630);
+    ((SP::cVarListSerializer*)(t1036))->SP::cVarListSerializer::cVarListSerializer((void const*)(t1003), (SP::cDataSerializerGeneric*)g_1574258, 27790630);
     t1040 = (int)((int)&v_l2580);
     ((SP::cVarListSerializer*)(t1040))->Serialize(*a4);
     return;
@@ -2451,13 +2576,14 @@ struct Attribute {
     void* toXmlFunction;         // 0x38
 };
 }
-extern Simulator::Attribute g_1574258[11];   // 0x01574258
-void* Info_AddOffset(SP::cDataSerializerGeneric*);
+Simulator::Attribute g_1574258[11];   // 0x01574258
+
 void __cdecl FUN_00b1fbf0_4();
 void __cdecl FUN_00b1fbf0_6();
 void __cdecl FUN_00b1fbf0_7();
 void __cdecl FUN_00b1fbf0_9();
 void __cdecl FUN_00572810_6();
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
 extern "C" void FUN_00ac8780();   // SPGonzago/_at_00ac0000.cpp
 extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
 struct ARCObj; namespace Simulator { bool Valid_00b6f860(unsigned int, ARCObj**); }
@@ -2563,6 +2689,5 @@ extern "C" float g_146cf24 = 20.0f;   // 0x0146cf24
 extern "C" float g_146cf2c = 3.402823466e+38f;   // 0x0146cf2c
 extern "C" float g_1485ac0 = 0.7f;   // 0x01485ac0
 extern "C" float g_157424c = 3.1415927f;   // 0x0157424c
-extern "C" unsigned char g_01574258[60] = {0};   // 0x01574258
 
 extern "C" float g_13ec4b4 = 0.9f;   // 0x013ec4b4

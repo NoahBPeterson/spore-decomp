@@ -1,12 +1,5 @@
 # byte-exact functions for slice s01142a20
-slices/s01142a20/s01142a20.cpp  FUN_01142a50  01142a50  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01142a20/s01142a20.cpp  _FUN_011432a0  011432a0  /O2 /MD /Gy /TP /arch:SSE
-slices/s01142a20/s01142a20.cpp  _FUN_011431a0  011431a0  /O2 /MD /Gy /TP /arch:SSE
 slices/s01142a20/s01142a20.cpp  _FUN_01143430  01143430  /O2 /MD /Gy /TP /arch:SSE
 slices/s01142a20/s01142a20.cpp  _FUN_011433b0  011433b0  /O2 /MD /Gy /TP /arch:SSE
-slices/s01142a20/s01142a20_lift.cpp  _FUN_01142a20  01142a20  /O2 /MD /Gy /TP /arch:SSE /GS-
-slices/s01142a20/s01142a20.cpp  _FUN_01143210  01143210  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01142a20/s01142a20.cpp  _FUN_01143600  01143600  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01142a20/s01142a20.cpp  _MIX_create  01142a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01142a20/s01142a20.cpp  _iSNDdetunetolinear  01143310  /O2 /MD /Gy /TP
-slices/s01142a20/s01142a20.cpp  ?Unpack8Signed@@YAHPAUUnpackState@@PAUDstBuffer@@H@Z  01143830  /O2 /MD /Gy /TP /arch:SSE /fp:fast

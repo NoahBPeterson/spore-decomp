@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/StringTable.cpp  ?ClearList@UIStringMan_s0099_9110@@QAEXXZ  00999790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/StringTable.cpp  ??0StringTable@@QAE@XZ  009997e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/StringTable.cpp  ??0UIStringMan@@QAE@PAX@Z  00999820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/StringTable.cpp  ?ScalarDtor@UIStringMan@@QAEPAU1@I@Z  00999850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/StringTable.cpp  ?f@S99890@@QAE_NPAI@Z  00999890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/StringTable.cpp  ??_GStringTableFilter@@UAEPAXI@Z  009998d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

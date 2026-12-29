@@ -25,7 +25,7 @@ struct WideStr {
   long long Find(unsigned short* sub, int pos);
   void DeallocateSelf();   // 0x00933960
 };
-void FUN_006b8f40(void* s);
+void LocaleStringToLower(void* s);
 
 // @ 0x00671b80
 long double ParseFloatW(const wchar_t* s) {
@@ -43,61 +43,118 @@ struct cSPUISearchBox_s0067_2200 {
   bool Execute(int* p);
 };
 
+struct il2c_vc0_s00672200 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct il2c_vc1_s00672200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc2_s00672200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc3_s00672200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int);
+};
+struct il2c_vc4_s00672200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+struct C_005c3d90_s00672200 { void FUN_005c3d90(unsigned int); };
+#define STANDIN_WSTRING_FIND
+#include "SPGonzago/StandInCallees.h"
 // @ 0x00672200
 bool cSPUISearchBox_s0067_2200::Execute(int* p) {
-  unsigned short* local[3];
-  if (strBegin == strEnd) return true;
-  if (p) {
-    local[0] = (unsigned short*)((char*)gEmptyString16);
-    local[1] = (unsigned short*)((char*)gEmptyString16);
-    local[2] = (unsigned short*)((char*)gEmptyString16) + 1;
-    bool found = false;
-    unsigned short* s = (unsigned short*)((FnV0)((VObj*)p)->vt[3])(p);
-    if (s) {
-      ((WideStr*)local)->Assign(s);
-      FUN_006b8f40(local);
-      if (((WideStr*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
+    int v_l16[4];
+    int t1114;
+    bool t1119;
+    int t1002 = (int)this;
+    int t1003 = *(int*)&strBegin;
+    if (t1003 == (int)strEnd) {
+        return true;
     }
-    if (!found) {
-      s = (unsigned short*)((FnV0)((VObj*)p)->vt[4])(p);
-      if (s) {
-        ((WideStr*)local)->Assign(s);
-        FUN_006b8f40(local);
-        if (((WideStr*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
-      }
+    if ((int)p != 0) {
+        (v_l16[0]) = (int)g_01667bac;
+        (v_l16[1]) = (int)g_01667bac;
+        (v_l16[2]) = (int)g_01667bae;
+        int t1012 = (int)((il2c_vc0_s00672200*)p)->s3();
+        if (t1012 != 0) {
+            ((C_005c3d90_s00672200*)&v_l16)->FUN_005c3d90(t1012);
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
+            if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
+                int t1029 = (v_l16[0]);
+                if ((((v_l16[2]) - t1029) & (-2)) > 2) {
+                    if (t1029 != 0) {
+                        operator delete[]((void *)t1029);
+                    }
+                }
+                return true;
+            }
+        }
+        int t1040 = (int)((il2c_vc1_s00672200*)p)->s4();
+        if (t1040 != 0) {
+            ((C_005c3d90_s00672200*)&v_l16)->FUN_005c3d90(t1040);
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
+            if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
+                t1114 = (int)&v_l16;
+                ((WideStr*)t1114)->DeallocateSelf();
+                t1119 = true;
+                return t1119;
+            }
+        }
+        int t1059 = (int)((il2c_vc2_s00672200*)p)->s5();
+        if (t1059 != 0) {
+            ((C_005c3d90_s00672200*)&v_l16)->FUN_005c3d90(t1059);
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
+            if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
+                t1114 = (int)&v_l16;
+                ((WideStr*)t1114)->DeallocateSelf();
+                t1119 = true;
+                return t1119;
+            }
+        }
+        int t1075 = (v_l16[0]);
+        if (t1075 != (v_l16[1])) {
+            *(unsigned short*)t1075 = (unsigned short)(0);
+            (v_l16[1]) = (v_l16[0]);
+        }
+        ((il2c_vc3_s00672200*)p)->s8((int)((int)((int)&v_l16)));
+        if ((v_l16[0]) != (v_l16[1])) {
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
+            if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
+                t1114 = (int)&v_l16;
+                ((WideStr*)t1114)->DeallocateSelf();
+                t1119 = true;
+                return t1119;
+            }
+        }
+        int t1098 = (int)((il2c_vc4_s00672200*)p)->s12();
+        if (t1098 != 0) {
+            ((C_005c3d90_s00672200*)&v_l16)->FUN_005c3d90(t1098);
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
+            if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
+                t1114 = (int)&v_l16;
+                ((WideStr*)t1114)->DeallocateSelf();
+                t1119 = true;
+                return t1119;
+            }
+        }
+        t1003 = (v_l16[0]);
+        if ((((v_l16[2]) - t1003) & (-2)) > 2) {
+            if (t1003 != 0) {
+                operator delete[]((void *)t1003);
+            }
+        }
     }
-    if (!found) {
-      s = (unsigned short*)((FnV0)((VObj*)p)->vt[5])(p);
-      if (s) {
-        ((WideStr*)local)->Assign(s);
-        FUN_006b8f40(local);
-        if (((WideStr*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
-      }
-    }
-    if (!found) {
-      if (local[0] != local[1]) { *local[0] = 0; local[1] = local[0]; }
-      ((FnV1p)((VObj*)p)->vt[8])(p, local);
-      if (local[0] != local[1]) {
-        FUN_006b8f40(local);
-        if (((WideStr*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
-      }
-    }
-    if (!found) {
-      s = (unsigned short*)((FnV0)((VObj*)p)->vt[0xc])(p);
-      if (s) {
-        ((WideStr*)local)->Assign(s);
-        FUN_006b8f40(local);
-        if (((WideStr*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
-      }
-    }
-    if (found) {
-      ((WideStr*)local)->DeallocateSelf();
-      return true;
-    }
-    if ((((unsigned)((char*)local[2] - (char*)local[0]) & 0xfffffffe) > 2) && local[0])
-      operator delete[](local[0]);
-  }
-  return false;
+    return false;
 }
 
 // the cXHTMLFrameSet a cSPUISporeGuidePage holds by value (+8 .. +0x6c)

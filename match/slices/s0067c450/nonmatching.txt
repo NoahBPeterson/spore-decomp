@@ -1,1 +1,0 @@
-0067c450  164  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; cUIHints::UpdateHintTimers; complete 7-way state machine: state 5/7 arms restored to retail order, per-arm transitions skip the best-hint selection (for-loop continue), selection uses signed mType compare; difftest PASS (322 valid, 66.5% cov); residual 164-byte register/slot layout diff

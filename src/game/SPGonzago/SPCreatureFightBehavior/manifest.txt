@@ -17,3 +17,13 @@
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?IsType@BehaviorTypeQuery@@QAE_NXZ  00d65850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?UpdateApproach@port_00d65870@@YA_NAAUApproachInfo@1@AAUCreature@1@@Z  00d65870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?alloc@SlotPool@@QAEIPBUSlotPayload@@@Z  00d67520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FUN_00d65fe0@@YA_NHIPAHMM@Z  00d65fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?CheckForNewTarget@SP@@YAPAUTargetObj@1@PAVcSPCreatureBase_s00d6_61a0@1@PAVcCombatant_s00d6_61a0@1@H@Z  00d669c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?CheckForPosseMember@SP@@YAPAVcSPCreatureBase_s00d6_61a0@1@PAV21@0@Z  00d66400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FindNeighbourCreature@SP@@YAPAVcSPCreatureBase_s00d6_61a0@1@PAV21@0@Z  00d66600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FUN_00d66710@SP@@YAHPAUFightMem_s00d6_7d30@1@PAVcSPCreatureBase_s00d6_7d30@1@PAUTargetObj_s00d6_7d30@1@PAHPAM4@Z  00d66710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FindGroup@@YAXPAUCreature@@@Z  00d67700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FIGHT_Activate@@YA_NPAUCreature@@HHHIPAUFightAction@@PAUFightContext@@@Z  00d679e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FIGHT_Tick@SP@@YA_NPAUFightMem_s00d6_7d30@1@PAVcSPCreatureBase_s00d6_7d30@1@PAUTargetObj_s00d6_7d30@1@@Z  00d65c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?Init@FightMem@SP@@QAEPAU12@PAVcSPCreatureBase_s00d6_61a0@2@@Z  00d66e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ??4cTribeFightSlots@SP@@QAEAAU01@ABU01@@Z  00d66120  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

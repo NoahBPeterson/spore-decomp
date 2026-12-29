@@ -1,2 +1,4 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPVehicleLimitMeter.cpp  ?FUN_00d1df40@@YIXPAUWrapper@@PAX@Z  00d1df40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleLimitMeter.cpp  ?FUN_00d1e140@@YIPAXPAUE207Obj@@PAXI@Z  00d1e140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleLimitMeter.cpp  ?FUN_00d1e180@@YI_NPAUWrapper@@PAX1@Z  00d1e180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

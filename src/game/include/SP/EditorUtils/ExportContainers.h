@@ -3,6 +3,7 @@
 #ifndef GAME_SP_EDITORUTILS_EXPORTCONTAINERS_H
 #define GAME_SP_EDITORUTILS_EXPORTCONTAINERS_H
 #include "game/types.h"
+#include "SP/cEltArrayRef.h"
 
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
@@ -58,31 +59,13 @@ struct cIntVec {
     }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
-struct cRefTarget { virtual void AddRef(); };
-struct cRefPtr {
-    cRefTarget* mPtr;
-    cRefPtr& operator=(void* p)
-    {
-        mPtr = (cRefTarget*)p;
-        if (mPtr != 0)
-            mPtr->AddRef();
-        return *this;
-    }
-};
-struct cBufView {
-    int count;
-    char* data;
-    unsigned short maskIdx;
-    unsigned short stride;
-    cRefPtr ref;
-};
 struct IntVecObj : cObjBase, cRefCountedBase {
     cIntVec mVec;                                  // +0x0c
     uint32_t mAllocWords[2];                       // +0x18..+0x1f
     int mField20;                                  // +0x20
     IntVecObj();                                   // 0x00472860
     ~IntVecObj();
-    cBufView* GetView(cBufView* pView);            // 0x004728e0
+    SP::cEltArrayRef GetView();                    // 0x004728e0
 };
 
 struct CountedRef {

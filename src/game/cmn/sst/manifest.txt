@@ -1,5 +1,9 @@
 # source  symbol  va  flags
+../src/game/cmn/sst.cpp  ?SNDSTRMI_create@@YAHPBUParameters_01132b80@@HHPADHPAXHH@Z  01132b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sst.cpp  ?SndStream_parseData@core@audio@rw@@YAXPAUSndStreamState@123@PAUSndChunk@123@@Z  01132770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sst.cpp  ?SndStream_unlinkAll@core@audio@rw@@YAXPAUSndStreamState@123@@Z  01131f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sst.cpp  _SndStream_getState  01132300  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/sst.cpp  ?SndStream_removeLine@core@audio@rw@@YAXI@Z  01132320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/cmn/sst.cpp  ?SndStream_releaseCallback@core@audio@rw@@YAXH@Z  01132370  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/sst.cpp  _SndStream_destroy  01132a10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/sst.cpp  ?SndStream_startStream@core@audio@rw@@YAXPAUSndStreamState@123@@Z  01132090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -8,3 +12,4 @@
 ../src/game/cmn/sst.cpp  ?SndStream_releaseLine@core@audio@rw@@YAXHIPAUSndStreamState@123@@Z  011323a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sst.cpp  ?SndStream_bitrateToFrames@core@audio@rw@@YAHPAUSndFormatHeader@123@@Z  01132280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sst.cpp  ?SndStream_isHeld@core@audio@rw@@YAHPAUSndStreamState@123@@Z  011325d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sst.cpp  ?SndStream_parseChunk@core@audio@rw@@YAXXZ  011328c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

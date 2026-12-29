@@ -289,42 +289,86 @@ int32_t cSPMissionMultiDelivery::Update(void* pArg)
     return nResult;
 }
 
+struct il2c_vc0_s00c4b7f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc1_s00c4b7f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73();
+    virtual int s74();
+};
+struct C_00c4ad50_s00c4b7f0 { int FUN_00c4ad50(); };
 // @ 0x00c4b7f0
 bool cMissionBalance::Init()
 {
-    if (!cSPMission::Init())
-        return false;
-
-    if (mpPropertyList) {
-        EA::Variant const* pProperty;
-        if (mpPropertyList->GetProperty(0xf924ebf8, &pProperty) && pProperty->mTypeId == 9)
-            mpData1f4 = (void*)*pProperty->GetInt();
-    }
-
-    if (((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet()) == 0) {
-        if ((mFlags >> 3) & 1) {
-            cPlanetRecord* pRecord = ((cPlanetRecord*)((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(((SP::cSPMission*)this)->ReadTargetPlanetType()));
-            if (pRecord) {
-                ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pRecord));
-            } else {
-                cPlanetSearch search;
-                search.mKind = 0x20;
-                void* pPlanet = PickPlanet(&search);
-                if (!pPlanet)
-                    return false;
-                ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pPlanet));
+    int t21, t1047;
+    bool t1054;
+    int t1002 = (int)this;
+    do {
+        int v_l72[18];
+        int il2c_f1 = 0;
+        if ((unsigned char)((int)((C_00c4ad50_s00c4b7f0*)(int)this)->FUN_00c4ad50()) != (unsigned char)0) {
+            if ((int)(*(int*)((char*)t1002 + 384)) != 0) {
+                int v_l76;
+                int t1010 = (int)((il2c_vc0_s00c4b7f0*)*(int*)((char*)t1002 + 384))->s9((int)((-115020808)), (int)(((int)((int)&v_l76))));
+                if ((unsigned char)t1010 != (unsigned char)0) {
+                    if (*(unsigned short*)((char*)v_l76 + 18) == 9) {
+                        *(int*)((char*)t1002 + 500) = (int)(((int)(*(int*)((int)((EA::Variant*)v_l76)->GetInt()))));
+                    }
+                }
             }
-        } else {
-            cPlanetSearch search;
-            search.mKind = 0x38;
-            void* pPlanet = PickPlanet(&search);
-            if (!pPlanet)
-                return false;
-            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pPlanet));
+            if (((int)((SP::cSPMission*)t1002)->GetTargetPlanet()) != 0) {
+                break;
+            }
+            if ((unsigned char)((unsigned char)((unsigned int)(((int)(*(int*)((char*)t1002 + 304)))) >> 3) & (unsigned char)1) != (unsigned char)0) {
+                int t1029 = (int)((SP::cSPMission_s00c4_6ab0*)t1002)->GetPlanetRecordFromTargetType((unsigned int)((int)((SP::cSPMission*)t1002)->ReadTargetPlanetType()));
+                if (t1029 != 0) {
+                    ((SP::cSPMission_s00c4_6ab0*)t1002)->FUN_00c47180((unsigned int)t1029);
+                    break;
+                }
+                ((HashTableCtl*)&v_l72)->Reset();
+                (v_l72[0]) = 32;
+                t21 = ((int)&v_l72);
+                t1047 = (int)((s00c47e20::cSPMission*)t1002)->PickPlanet((s00c47e20::tGenerationPreferences*)t21);
+            } else {
+                ((HashTableCtl*)&v_l72)->Reset();
+                (v_l72[0]) = 56;
+                t21 = ((int)&v_l72);
+                t1047 = (int)((s00c47e20::cSPMission*)t1002)->PickPlanet((s00c47e20::tGenerationPreferences*)t21);
+            }
+            if (t1047 != 0) {
+                il2c_f1 = 1;
+            }
+            if (il2c_f1 == 0) {
+                ((TwoArrayOwner*)&v_l72)->Free();
+            }
         }
+        if (il2c_f1 == 0) {
+            t1054 = false;
+            return t1054;
+        }
+        ((SP::cSPMission_s00c4_6ab0*)t1002)->FUN_00c47180((unsigned int)t1047);
+        ((TwoArrayOwner*)&v_l72)->Free();
+    } while (0);
+    if ((unsigned char)((int)((il2c_vc1_s00c4b7f0*)t1002)->s74()) == (unsigned char)0) {
+        t1054 = false;
+        return t1054;
     }
-    if (!CheckTargetValid())
-        return false;
-    ((SP::cSPMission*)this)->PickRewards();
+    ((SP::cSPMission*)t1002)->PickRewards();
     return true;
 }

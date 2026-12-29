@@ -60,7 +60,7 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
 struct V3Map {  // defined in SPGonzago/SPCommunityEditor.cpp
-    V3* FindOrAdd(Any* const const&);  // 0x00d0fee0
+    rw::math::fpu::Vector3Template<float, 0>* FindOrAdd(Any* const const&);  // 0x00d0fee0
 };
 struct RefObj3;
 namespace SP { class cSPPaletteItem; }
@@ -134,7 +134,6 @@ struct ResourceKey;
 namespace rw { namespace math { namespace fpu { template <class T, int N> class Vector3Template; } } }
 namespace SP { void SetZooMarker(cZooMarkerMgr*, const ResourceKey*, const rw::math::fpu::Vector3Template<float, 0>*, cSpaceNoun*); }  // 0x01043fd0
 extern TokenTranslator* g_pTokenTranslator;  // 0x016e0d08
-extern "C" const float g_1485548;  // 0x01485548
 
 struct cInteractionAgent_s00ab_f0b0;
 struct cInteraction_s00ab_f0b0 {  // defined in SPGonzago/Interaction.cpp
@@ -149,10 +148,10 @@ struct cInteraction_s00ab_f0b0 {  // defined in SPGonzago/Interaction.cpp
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
 typedef unsigned char uchar;
-struct Vec3 {
-    float x, y, z;
+struct Vec3 : public rw::math::fpu::Vector3Template<float, 0> {
     Vec3() {}
-    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3(const rw::math::fpu::Vector3Template<float, 0>& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct Species;                                              // opaque species handle
 struct Tuning {
@@ -181,10 +180,10 @@ virtual void v7();
 virtual void v8();
 virtual void v9();
     virtual void v10();
-    virtual uint GetModelKey();                              // 0x2c
+    virtual const Vec3* GetPosition();                       // 0x2c
 virtual void v12();
 virtual void v13();
-    virtual void GetPosition(Vec3* out);                     // 0x38
+    virtual void SetPosition(const Vec3* pos);               // 0x38
 };
 struct Centered {
 virtual void c0();
@@ -238,7 +237,6 @@ struct PlanetModelT {
     float GetHeight(Vec3* pos, int mode);                    // 0x00b7e430 ret 8 (x87 return)
     Hit*  FindHit(Vec3* pos);                                // 0x00b894a0 ret 4
 };
-static inline PlanetModelT* PlanetModel() { return (PlanetModelT*)SP::PlanetModel(); }  // 0x00b3d350
 struct Behavior { void SetDeathType(int t); };               // 0x01034260 ret 4
 struct SlowDeath : Behavior {};
 struct Slow {
@@ -332,7 +330,6 @@ virtual void v38();
 };
 void FUN_00c0d3a0(int);                                      // 0x00c0d3a0
 struct Trigger { };                            // id 0x4f176642: 0x00c232c0
-struct Sense   { void* GetObject(Vec3* out); };              // id 0xaeb336b4: 0x00c3e1e0 ret 4
 struct Agent {
 virtual void a0();
 virtual void a1();
@@ -533,72 +530,101 @@ extern uint DAT_016df328;
 float g_016ded38 = 0.0f;              // 0x016ded38  default event origin, x
 float g_016ded3c = 0.0f;              // 0x016ded3c  default event origin, y
 float g_016ded40 = 0.0f;              // 0x016ded40  default event origin, z
-extern const float g_01470f1c = 2.0f;        // 0x01470f1c  2.0f
+static const float g_01470f1c = 2.0f;        // 0x01470f1c  2.0f
 extern const float g_013ec4b4 = 0.9f;        // 0x013ec4b4  0.9f
 static const float g_01485720 = 1.0f;        // 0x01485720  1.0f
 extern const float g_014996fc;        // 0x014996fc  FLT_MAX
 extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f
-typedef void* Vp;
-struct cBehaviorHost {
+// The parts of the abducted agents that TeardownAgent uses; slot comments are vtable offsets.
+struct LocomotivePart {
+    virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c(); virtual void slot10(); virtual void slot14();
+    virtual void slot18(); virtual void slot1c(); virtual void slot20(); virtual void slot24(); virtual void slot28();
+    virtual const Vector3* GetPosition();                    // 0x2c
+    virtual void slot30(); virtual void slot34();
+    virtual void SetPosition(const Vector3* pos);            // 0x38
+    virtual void slot3c(); virtual void slot40(); virtual void slot44(); virtual void slot48(); virtual void slot4c(); virtual void slot50();
+    virtual void slot54(); virtual void slot58(); virtual void slot5c(); virtual void slot60(); virtual void slot64(); virtual void slot68();
+    virtual void slot6c(); virtual void slot70(); virtual void slot74(); virtual void slot78(); virtual void slot7c(); virtual void slot80();
+    virtual void slot84(); virtual void slot88(); virtual void slot8c(); virtual void slot90(); virtual void slot94(); virtual void slot98();
+    virtual void slot9c(); virtual void slota0(); virtual void slota4(); virtual void slota8(); virtual void slotac(); virtual void slotb0();
+    virtual void slotb4(); virtual void slotb8(); virtual void slotbc(); virtual void slotc0(); virtual void slotc4(); virtual void slotc8();
+    virtual void slotcc(); virtual void slotd0(); virtual void slotd4(); virtual void slotd8();
+    virtual void Request(const struct AgentLocomotionRequest& request);   // 0xdc
+    unsigned char mPad04[0x1f0 - 4];          // +0x04
+    int  mSurfaceCode;                        // +0x1f0  6 above ground, else 0
+
+    void ClearLocomotion() { ((LocoPart_s00c4_21b0*)this)->SetLocomotion(0); }
+    void ClearStimulusTarget() { ((::cCreaturePart*)this)->SetStimulusTarget(*(V3_ const*)&g_016ded38); }
 };
-struct cPlanetModel {
-    Vector3* DirectionToSurfacePosition(Vector3* out, void* value);   // 0x00b815a0
-    Vector3* F81630(Vector3* out, void* value);                       // 0x00b81630
-    float  F7E430(void* value, char flag);                        // 0x00b7e430
+struct AgentPart {
+    virtual void AddRef();                                   // 0x00
+    virtual void Release();                                  // 0x04
+    virtual void* Cast(unsigned id);                         // 0x08
+    virtual void* AsInterface(unsigned id);                  // 0x0c
+    virtual void slot10(); virtual void slot14(); virtual void slot18(); virtual void slot1c(); virtual void slot20(); virtual void slot24();
+    virtual void slot28(); virtual void slot2c(); virtual void slot30(); virtual void slot34(); virtual void slot38(); virtual void slot3c();
+    virtual void slot40(); virtual void slot44(); virtual void slot48(); virtual void slot4c(); virtual void slot50();
+    virtual void Refresh();                                  // 0x54
+    virtual void slot58(); virtual void slot5c(); virtual void slot60(); virtual void slot64(); virtual void slot68(); virtual void slot6c();
+    virtual void slot70(); virtual void slot74(); virtual void slot78(); virtual void slot7c(); virtual void slot80(); virtual void slot84();
+    virtual void slot88(); virtual void slot8c(); virtual void slot90(); virtual void slot94(); virtual void slot98();
+    virtual void Stop(int flag);                             // 0x9c
+    unsigned char mPad04[0x34 - 4];           // +0x04
 };
-struct cAgentTargetA {
-    unsigned char mPad00[0x34];               // +0x00
-    cBehaviorHost mHost;                      // +0x34
-    unsigned char mHostTail1[0x224 - 0x35];   // +0x35
-    int  mField224;                           // +0x224  raycast result code
-    unsigned char mHostTail2[0x528 - 0x228];  // +0x228
-    unsigned char mbField528;                 // +0x528  cleared when the pass completes
-    unsigned char mHostTail3[0x5e8 - 0x529];  // +0x529
-    unsigned char mField5E8;                  // +0x5e8  attention sub-object
+struct BehaviorPart { virtual void slot00(); };
+struct PlantLocomotivePart : LocomotivePart {
+    unsigned char mPad228[0x528 - 0x228];     // +0x228 of the plant
+    bool mbAbducted;                          // +0x528
+    unsigned char mPad529[0x5e8 - 0x529];     // +0x529
 };
-struct cAgentTargetB {
-    unsigned char mPad00[0x34];               // +0x00
-    cBehaviorHost mHost;                      // +0x34
-    unsigned char mHostTail1[0x224 - 0x35];   // +0x35
-    int  mField224;                           // +0x224  raycast result code
-    unsigned char mHostTail2[0x5d0 - 0x228];  // +0x228
-    unsigned char mField5D0;                  // +0x5d0  attention sub-object
+struct ArtifactLocomotivePart : LocomotivePart {
+    unsigned char mPad228[0x5d0 - 0x228];     // +0x228 of the artifact
+};
+struct AbductedPlant : AgentPart, PlantLocomotivePart, BehaviorPart { };         // id 0xaeb336b4: +0x00, +0x34, +0x5e8
+struct AbductedArtifact : AgentPart, ArtifactLocomotivePart, BehaviorPart { };   // id 0x283d961: +0x00, +0x34, +0x5d0
+struct BehaviorManagerPart {
+    virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c(); virtual void slot10(); virtual void slot14();
+    virtual void slot18(); virtual void slot1c(); virtual void slot20(); virtual void slot24(); virtual void slot28(); virtual void slot2c();
+    virtual void slot30(); virtual void slot34(); virtual void slot38();
+    virtual void Remove(BehaviorPart* agent);                // 0x3c
 };
 struct cAgentExtra {
     unsigned char mPad00[0x660];              // +0x00
     float mf660;                              // +0x660
 };
-struct cAgentEvent {
-    void* mpObject;              // +0x00  released through the array-delete path
-    void* mpField04;             // +0x04  cleared
-    void* mpField08;             // +0x08  cleared
-    void* mpField0C;             // +0x0c
-    void* mpField10;             // +0x10
-    Vector3 mOrigin;               // +0x14
+struct AgentLocomotionRequest {
+    void* mpBegin;               // +0x00  array the request owns
+    void* mpEnd;                 // +0x04
+    void* mpCapacity;            // +0x08
+    int   mAllocator[2];         // +0x0c
+    float mTargetX;              // +0x14
+    float mTargetY;              // +0x18
+    float mTargetZ;              // +0x1c
     float mf20;                  // +0x20
-    void* mpField24;             // +0x24  cleared
-    unsigned mField28;           // +0x28
-    unsigned mField2C;           // +0x2c
-    unsigned mField30;           // +0x30
-    unsigned mField34;           // +0x34
-    unsigned mField38;           // +0x38
-    unsigned mField3C;           // +0x3c
-    unsigned mField40;           // +0x40
-    unsigned mField44;           // +0x44
-    unsigned mField48;           // +0x48
-    unsigned char mb4C;          // +0x4c  cleared
-    unsigned char mb4D;          // +0x4d
-    unsigned char mb4E;          // +0x4e
-    unsigned char mb4F;          // +0x4f
-    float mf50;                  // +0x50  cleared
-    float mf54;                  // +0x54  cleared
-    float mf58;                  // +0x58  cleared
-    void* mpField5C;             // +0x5c  cleared
+    int   mField24;              // +0x24
+    int   mPad28[9];             // +0x28
+    bool  mb4C;                  // +0x4c
+    float mf50;                  // +0x50
+    float mf54;                  // +0x54
+    float mf58;                  // +0x58
+    int   mField5C;              // +0x5c
     float mf60;                  // +0x60
     float mf64;                  // +0x64
     float mf68;                  // +0x68
-    float mf6C;                  // +0x6c  cleared
-    void* mpField70;             // +0x70  cleared
+    float mf6C;                  // +0x6c
+    int   mField70;              // +0x70
+
+    AgentLocomotionRequest()
+        : mpBegin(0), mpEnd(0), mpCapacity(0),
+          mTargetX(g_016ded38), mTargetY(g_016ded3c), mTargetZ(g_016ded40),
+          mf20(g_01485720), mField24(0), mb4C(false), mf50(0.0f), mf54(0.0f), mf58(0.0f), mField5C(0),
+          mf60(g_01470f1c), mf64(g_013ec4b4), mf68(g_014996fc), mf6C(0.0f), mField70(0) {}
+    ~AgentLocomotionRequest()
+    {
+        void* array = mpBegin;
+        if (array != 0 && ((int*)array)[-1] != 0)
+            operator delete[](array);
+    }
 };
 struct cInteractionOwner {
 };
@@ -609,7 +635,7 @@ struct AgentFilterRange {
     unsigned mField0C;       // +0x0c  forwarded unchanged
     unsigned mField10;       // +0x10  forwarded unchanged
     unsigned mField14;       // +0x14  forwarded unchanged
-    void advance();          // 0x00abeb20
+    AgentFilterRange& advance();   // 0x00abeb20
 };
 struct cInteraction {
     unsigned char mPad00[0x80];              // +0x00
@@ -618,45 +644,6 @@ struct cInteraction {
     void RemoveAgent(AgentFilterRange range);     // 0x00abedb0
     void TeardownAgent(AgentFilterRange range);
 };
-static inline Vp VC0(void* p, int offset)
-{
-    return ((Vp(__thiscall*)(void*))(*(Vp**)p)[offset / 4])(p);
-}
-static inline Vp VC1P(void* p, int offset, void* arg)
-{
-    return ((Vp(__thiscall*)(void*, void*))(*(Vp**)p)[offset / 4])(p, arg);
-}
-static inline Vp VC1U(void* p, int offset, unsigned arg)
-{
-    return ((Vp(__thiscall*)(void*, unsigned))(*(Vp**)p)[offset / 4])(p, arg);
-}
-static inline void InitAgentEvent(cAgentEvent& ev)
-{
-    ev.mOrigin.x = g_016ded38;
-    ev.mOrigin.y = g_016ded3c;
-    ev.mOrigin.z = g_016ded40;
-    ev.mf20 = g_01485720;
-    ev.mf60 = g_01470f1c;
-    ev.mf64 = g_013ec4b4;
-    ev.mf68 = g_014996fc;
-    ev.mpObject = 0;
-    ev.mpField04 = 0;
-    ev.mpField08 = 0;
-    ev.mpField24 = 0;
-    ev.mb4C = 0;
-    ev.mf50 = 0.0f;
-    ev.mf54 = 0.0f;
-    ev.mf58 = 0.0f;
-    ev.mpField5C = 0;
-    ev.mf6C = 0.0f;
-    ev.mpField70 = 0;
-}
-static inline void ReleaseAgentEvent(cAgentEvent& ev)
-{
-    void* p = ev.mpObject;
-    if (p != 0 && *(int*)((char*)p - 4) != 0)
-        operator delete[](p);
-}
 // ---- items of slice s010327b0 end
 
 // @ 0x01030d50
@@ -729,6 +716,30 @@ void Abducted::AdjustRelationship()
 }
 namespace SP { void* GetUFOSimulator(); }
 
+// The vector operations OnAgentHitsGround inlines.
+static inline Vec3 operator-(const Vec3& a, const Vec3& b)
+{
+    Vec3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static inline float Length(const Vec3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+// SP::normalized_safe (0x00449c20), inlined here: safe for a zero vector.
+static inline Vec3 NormalizedSafe(const Vec3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    rw::math::fpu::Vector3Template<float, 0> r;
+    r.x = v.x * inv;
+    r.y = v.y * inv;
+    r.z = v.z * inv;
+    return r;
+}
+
 // @ 0x01030fd0
 bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
 {
@@ -739,187 +750,164 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     Creature*   creature = (Creature*)agent->GetInterface(0xce9f6639);
     Controller* ctl      = (Controller*)agent->GetInterface(0xd0036e08);
     Trigger*    trigger  = (Trigger*)agent->GetInterface(0x4f176642);
-    Sense*      sense    = (Sense*)agent->GetInterface(0xaeb336b4);
-    if (!sense && !creature) return true;
+    Sense_s00c3_e1e0* plant = (Sense_s00c3_e1e0*)agent->GetInterface(0xaeb336b4);
+    if (!plant && !creature) return true;
 
     Planet*  planet  = ((Planet*)SP::GetActivePlanet());
     Terrain* terrain = ((Terrain*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem());
     if (ctl) ctl->Refresh();
 
+    // put the agent on the surface
     Vec3 pos;
-    PlanetModel()->GetPos(&pos, body->GetModelKey());
-    body->GetPosition(&pos);
+    ((PlanetModelT*)SP::PlanetModel())->GetPos(&pos, (uint)body->GetPosition());
+    body->SetPosition(&pos);
 
     int  score = ((TerraMgr*)SP::TerraformingManager())->GetScore(0);
     bool noScore = (score == 0);
-    bool out13 = noScore;
+    bool scoreTooLow = noScore;
     bool scored = !noScore;
 
-    float height = PlanetModel()->GetHeight(&pos, 1);
-    bool lava;
-    if (height > 0.0f && ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore() > GetTerraformTuning()->GetLavaThreshold())
-        lava = true;
-    else
-        lava = false;
-    bool ice;
-    if (height > 0.0f && ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore() < GetTerraformTuning()->GetIceThreshold())
-        ice = true;
-    else
-        ice = false;
-    bool hasHeight = (height != 0.0f);
+    // the liquid it fell into, if any: lava on a hot planet, ice on a cold one
+    float depth = ((PlanetModelT*)SP::PlanetModel())->GetHeight(&pos, 1);
+    bool lava = depth > 0.0f && ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore() > GetTerraformTuning()->GetLavaThreshold();
+    bool ice = depth > 0.0f && ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore() < GetTerraformTuning()->GetIceThreshold();
+    bool onLand = (depth == 0.0f);
 
-    bool near;
-    Hit* hit = PlanetModel()->FindHit(&pos);
-    if (hit) {
-        const Vec3* c = hit->mCenter.GetCenter();
-        Vec3 d;
-        d.x = pos.x - c->x;
-        d.y = pos.y - c->y;
-        d.z = pos.z - c->z;
-        near = hit->GetStats()->mRadius > sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-    } else {
-        near = false;
-    }
+    Hit* hit = ((PlanetModelT*)SP::PlanetModel())->FindHit(&pos);
+    bool near = hit && hit->GetStats()->mRadius > Length(pos - *hit->mCenter.GetCenter());
 
-    bool hitTarget;
     if (!noScore) {
         if (ctl) {
-            Species* sp = (Species*)FUN_00c0bc00((CB*)ctl);
-            Profile* prof = ((Profile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(sp))));
-            if (prof) {
-                if (hasHeight && ((TerraMgr*)SP::TerraformingManager())->CheckA(sp, prof->mB > 0, prof->mA > 0, 0, &out13))
+            Species* species = (Species*)FUN_00c0bc00((CB*)ctl);
+            Profile* profile = ((Profile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(species))));
+            if (profile) {
+                if (onLand && ((TerraMgr*)SP::TerraformingManager())->CheckA(species, profile->mB > 0, profile->mA > 0, 0, &scoreTooLow))
                     scored = true;
                 else
                     scored = false;
             }
-        } else if (sense) {
-            Vec3 tmp;
-            Spec* sp = ((Spec*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(sense->GetObject(&tmp)));
-            scored = ((TerraMgr*)SP::TerraformingManager())->CheckB(sp->GetKey(), ((void*)((::S*)sp)->FUN_00b8f860()), 0, &out13);
+        } else if (plant) {
+            Spec* species = ((Spec*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(&plant->GetObject()));
+            scored = ((TerraMgr*)SP::TerraformingManager())->CheckB(species->GetKey(), ((void*)((::S*)species)->FUN_00b8f860()), 0, &scoreTooLow);
         }
     }
-    hitTarget = false;
-    if (ctl && terrain->IsInside((Species*)FUN_00c0bc00((CB*)ctl), &pos)) {
-        hitTarget = true;
-    } else if (sense) {
-        Vec3 tmp;
-        if (terrain->IsNear(sense->GetObject(&tmp), pos))
-            hitTarget = true;
-    }
+    uchar hitTarget = (ctl && terrain->IsInside((Species*)FUN_00c0bc00((CB*)ctl), &pos)) ||
+                      (plant && terrain->IsNear(&plant->GetObject(), pos));
 
     if (ctl && ((FlagBlock*)((COps_s00c0_4590*)ctl)->FUN_00c04590()))
         ((FlagBlock*)((COps_s00c0_4590*)ctl)->FUN_00c04590())->mFlag = !scored;
 
-    if (!hitTarget && !noScore && scored && !lava && hasHeight) {
+    if (!hitTarget && !noScore && scored && !lava && onLand) {
         if (!flag) return true;
         if (!creature) return true;
     }
 
-    uint evA = 0, evB = 0;
+    // what the player sees and hears about it
+    uint effectID = 0, eventID = 0;
     if (lava) {
-        if (creature) evB = 0x6addd9bc;
-        else if (!sense) return hitTarget;
-        else { evA = 0xe4141994; evB = 0xf8b7cb07; }
-    } else if (!hasHeight && !ice) {
-        if (creature) evB = 0xd4495c37;
-        else if (!sense) return hitTarget;
-        else { evA = 0x534a52c0; evB = 0x6843ead6; }
+        if (creature) {
+            eventID = 0x6addd9bc;
+        } else if (plant) {
+            effectID = 0xe4141994;
+            eventID = 0xf8b7cb07;
+        }
+    } else if (!onLand && !ice) {
+        if (creature) {
+            eventID = 0xd4495c37;
+        } else if (plant) {
+            effectID = 0x534a52c0;
+            eventID = 0x6843ead6;
+        }
     } else if (flag && creature) {
-        evB = 0xf804e08c;
-    } else if (scored) {
-        if (hitTarget) evB = 0x27d13994;
-    } else {
-        if (sense) {
-            evA = 0x33ce359;
+        eventID = 0xf804e08c;
+    } else if (!scored) {
+        if (plant) {
+            effectID = 0x33ce359;
             if (noScore) {
-                float da = (float)fabs(((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore() - 0.5f);
-                float db = (float)fabs(((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore() - 0.5f);
-                if (da >= db)
-                    evA = (0.5f > ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore()) ? 0x4fd21bbc : 0xd3520187;
+                float temperatureOff = (float)fabs(((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore() - 0.5f);
+                float atmosphereOff = (float)fabs(((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore() - 0.5f);
+                if (temperatureOff >= atmosphereOff)
+                    effectID = (0.5f > ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore()) ? 0x4fd21bbc : 0xd3520187;
                 else
-                    evA = (0.5f > ((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore()) ? 0xf7129557 : 0xed8c1210;
+                    effectID = (0.5f > ((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore()) ? 0xf7129557 : 0xed8c1210;
             }
         }
         if (!trigger) {
-            if (!out13) {
-                if (creature) {
-                    if (((PlanetRecord*)SP::GetActivePlanetRecord())->mFlags & 0x800)
-                        evB = 0xcd46959;
-                    else
-                        evB = (FUN_00c0b780((CB*)creature) ? 0x9d6d92a3 : 0) + 0xca1ad72a;
-                } else if (sense) {
-                    evB = 0x7e1fde15;
-                }
-            } else {
-                evB = ((uint)(score >= 3) - 1 & 0x45acd817) + 0x99f93d3d;
+            if (scoreTooLow) {
+                eventID = score < 3 ? 0xdfa61554 : 0x99f93d3d;
+            } else if (creature) {
+                if (((PlanetRecord*)SP::GetActivePlanetRecord())->mFlags & 0x800)
+                    eventID = 0xcd46959;
+                else
+                    eventID = FUN_00c0b780((CB*)creature) ? 0x678869cd : 0xca1ad72a;
+            } else if (plant) {
+                eventID = 0x7e1fde15;
             }
         }
+    } else if (hitTarget) {
+        eventID = 0x27d13994;
     }
 
-    if (evA) {
-        Mgr60* mgr = GameViewMgr();
-        float len2 = pos.x * pos.x + pos.z * pos.z + pos.y * pos.y;
-        float inv = (float)(1.0 / sqrt(len2 + 1e-8f));
-        Vec3 dir;
-        dir.x = inv * pos.x;
-        dir.y = pos.y * inv;
-        dir.z = pos.z * inv;
-        mgr->Fire(evA, &pos, &dir);
+    if (effectID) {
+        Mgr60* gameView = GameViewMgr();
+        Vec3 up = NormalizedSafe(pos);
+        gameView->Fire(effectID, &pos, &up);
     }
-    if (evB) {
+    if (eventID) {
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            void* inv = this->mInventory;
-            if (inv == ((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory())
-                EventLog()->PostFeedbackEvent(evB, 0x131a9f54, 0, 0, 1, 0);
+            void* inventory = this->mInventory;
+            if (inventory == ((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory())
+                EventLog()->PostFeedbackEvent(eventID, 0x131a9f54, 0, 0, 1, 0);
         }
     }
 
-    if (!creature) return hitTarget;
-    creature->Stop(0);
-    if (trigger) {
-        if (((Citizen_s00c2_32c0*)trigger)->IsValidTarget_c232c0()) {
-            FUN_00c0d3a0((int)creature);
-            if (creature->mBlob) creature->mBlob->Flush();
+    if (creature) {
+        creature->Stop(0);
+        if (trigger) {
+            if (((Citizen_s00c2_32c0*)trigger)->IsValidTarget_c232c0()) {
+                FUN_00c0d3a0((int)creature);
+                if (creature->mBlob) creature->mBlob->Flush();
+            }
+            if (onLand && near && !flag) return true;
         }
-        if (hasHeight && near && !flag) return true;
-    }
 
-    int code = 0;
-    if (lava) {
-        code = 8;
-    } else if (!hasHeight && !ice) {
-        code = 7;
-    } else if (flag) {
-        code = 1;
-    } else if (noScore) {
-        float da = (float)fabs(((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore() - 0.5f);
-        float db = (float)fabs(((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore() - 0.5f);
-        if (da >= db)
-            code = (0.5f > ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore()) ? 2 : 3;
-        else
-            code = (0.5f > ((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore()) ? 4 : 5;
-    } else if ((!trigger && !scored) || out13) {
-        code = 6;
-    }
-
-    if (hasHeight && near && !flag) {
-        ((CreatureBase_s00c1_4350*)creature)->UpdateLocomotion(1);
-        body->GetPosition(&pos);
-        GameViewMgr()->Fire(0x2818ee0, &pos, DAT_016ded38);
-        CastMgr()->Done(creature);
-        return true;
-    }
-    if (code) {
-        SubObj* sub = &creature->mSub;
-        sub->Notify(DAT_016df328, 0, 0);
-        Slow* h = sub->GetHandler();
-        if (h) {
-            SlowDeath* sd = h->Find(0x3cdbbe9);
-            if (sd) sd->SetDeathType(code);
+        int deathType = 0;
+        if (lava) {
+            deathType = 8;
+        } else if (!onLand && !ice) {
+            deathType = 7;
+        } else if (flag) {
+            deathType = 1;
+        } else if (noScore) {
+            float temperatureOff = (float)fabs(((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore() - 0.5f);
+            float atmosphereOff = (float)fabs(((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore() - 0.5f);
+            if (temperatureOff >= atmosphereOff)
+                deathType = (0.5f > ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore()) ? 2 : 3;
+            else
+                deathType = (0.5f > ((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore()) ? 4 : 5;
+        } else if ((!trigger && !scored) || scoreTooLow) {
+            deathType = 6;
         }
-        return false;
+
+        if (onLand && near && !flag) {
+            ((CreatureBase_s00c1_4350*)creature)->UpdateLocomotion(1);
+            body->SetPosition(&pos);
+            GameViewMgr()->Fire(0x2818ee0, &pos, DAT_016ded38);
+            CastMgr()->Done(creature);
+            return true;
+        }
+        if (deathType) {
+            SubObj* sub = &creature->mSub;
+            sub->Notify(DAT_016df328, 0, 0);
+            Slow* h = sub->GetHandler();
+            if (h) {
+                SlowDeath* slowDeath = h->Find(0x3cdbbe9);
+                if (slowDeath) slowDeath->SetDeathType(deathType);
+            }
+            return false;
+        }
+        if (trigger) return true;
     }
-    if (trigger) return true;
     return hitTarget;
 }
 
@@ -930,95 +918,74 @@ void cInteraction::TeardownAgent(AgentFilterRange range)
     // entries and the handle lives in the second dword of entry[id & 0x7f].
     void** pools = *(void***)range.mpNoun;
     void** block = (void**)pools[range.mId >> 7];
-    void* agent = block[(range.mId & 0x7f) * 2 + 1];
+    AgentPart* agent = (AgentPart*)block[(range.mId & 0x7f) * 2 + 1];
 
     RemoveAgent(range);
 
-    if (agent == 0)
+    if (!agent)
         return;
 
-    Vector3 surfaceDir;
-
-    // ---- first hash: 0xce9f6639 -------------------------------------------------------------
-    Vp obj1 = VC1U(agent, 0x08, 0xce9f6639u);
-    if (obj1 != 0) {
-        VC0(obj1, 0x00);            // AddRef
-        VC1U(obj1, 0x9c, 0);        // clear one flag
-        VC0(obj1, 0x54);            // refresh
+    AgentPart* creature = (AgentPart*)agent->Cast(0xce9f6639);
+    if (creature) {
+        creature->AddRef();
+        creature->Stop(0);
+        creature->Refresh();
     }
 
-    // ---- second hash: 0xaeb336b4 ------------------------------------------------------------
-    Vp obj2 = VC1U(agent, 0x08, 0xaeb336b4u);
-    if (obj2 != 0) {
-        cAgentTargetA* target = (cAgentTargetA*)obj2;
+    AbductedPlant* plant = (AbductedPlant*)agent->Cast(0xaeb336b4);
+    if (plant) {
+        plant->AddRef();
+        ((BehaviorManagerPart*)SP::BehaviorManager())->Remove(plant);
+        ((LocomotivePart*)plant)->ClearLocomotion();
 
-        VC0(obj2, 0x00);            // AddRef
+        // put it down on the ground below it
+        LocomotivePart* __restrict loco = plant;     // compiler hint: retail keeps the vtable across the two calls
+        loco->SetPosition((const Vector3*)&SP::PlanetModel()->DirectionToSurfacePosition(
+            *(const cSPVector3*)((LocomotivePart*)plant)->GetPosition()));
+        plant->mSurfaceCode = 0;
+        {
+            AgentLocomotionRequest request;
+            ((LocomotivePart*)plant)->Request(request);
+        }
+        ((LocomotivePart*)plant)->ClearStimulusTarget();
 
-        Vp mgr = SP::BehaviorManager();    // BehaviorManager
-        VC1P(mgr, 0x3c, &target->mField5E8);
-
-        ((LocoPart_s00c4_21b0*)&target->mHost)->SetLocomotion(0);
-
-        Vp value = VC0(&target->mHost, 0x2c);
-        cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
-        Vector3* dir = planet->DirectionToSurfacePosition(&surfaceDir, value);
-        VC1P(&target->mHost, 0x38, dir);
-
-        target->mField224 = 0;
-
-        cAgentEvent event;
-        InitAgentEvent(event);
-        VC1P(&target->mHost, 0xdc, &event);
-        ReleaseAgentEvent(event);
-
-        ((::cCreaturePart*)&target->mHost)->SetStimulusTarget((*(V3_ const*)(&g_016ded38)));
-
-        Vp source = VC0(&target->mHost, 0x2c);
-        Vector3* slot = ((Vector3*)((::V3Map*)&mOwner)->FindOrAdd((*(Any* const const*)(&obj2))));
-        *slot = *(const Vector3*)source;
-
-        target->mbField528 = 0;
+        // remember where the plant was put
+        Any* key = (Any*)plant;
+        const Vector3* position = ((LocomotivePart*)plant)->GetPosition();
+        Vector3* saved = (Vector3*)((::V3Map*)&mOwner)->FindOrAdd(key);
+        *saved = *position;
+        plant->mbAbducted = false;
     }
 
-    // ---- third hash: 0x283d961 --------------------------------------------------------------
-    Vp obj3 = VC1U(agent, 0x08, 0x283d961u);
-    if (obj3 != 0) {
-        cAgentTargetB* target = (cAgentTargetB*)obj3;
+    AbductedArtifact* artifact = (AbductedArtifact*)agent->Cast(0x283d961);
+    if (artifact) {
+        artifact->AddRef();
+        ((BehaviorManagerPart*)SP::BehaviorManager())->Remove(artifact);
+        ((LocomotivePart*)artifact)->ClearLocomotion();
 
-        VC0(obj3, 0x00);            // AddRef
+        LocomotivePart* __restrict loco = artifact;
+        loco->SetPosition((const Vector3*)&SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(
+            *(const cSPVector3*)((LocomotivePart*)artifact)->GetPosition()));
+        if (SP::PlanetModel()->GetWaterDepth(*(const cSPVector3*)((LocomotivePart*)artifact)->GetPosition(), true) > 0.0f)
+            artifact->mSurfaceCode = 6;
+        else
+            artifact->mSurfaceCode = 0;
+        {
+            AgentLocomotionRequest request;
+            ((LocomotivePart*)artifact)->Request(request);
+        }
+        ((LocomotivePart*)artifact)->ClearStimulusTarget();
 
-        Vp mgr = SP::BehaviorManager();    // BehaviorManager
-        VC1P(mgr, 0x3c, &target->mField5D0);
-
-        ((LocoPart_s00c4_21b0*)&target->mHost)->SetLocomotion(0);
-
-        Vp value = VC0(&target->mHost, 0x2c);
-        cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
-        Vector3* dir = planet->F81630(&surfaceDir, value);
-        VC1P(&target->mHost, 0x38, dir);
-
-        Vp probe = VC0(&target->mHost, 0x2c);
-        float distance = ((cPlanetModel*)SP::PlanetModel())->F7E430(probe, 1);
-        target->mField224 = (distance > 0.0f) ? 6 : 0;
-
-        cAgentEvent event;
-        InitAgentEvent(event);
-        VC1P(&target->mHost, 0xdc, &event);
-        ReleaseAgentEvent(event);
-
-        ((::cCreaturePart*)&target->mHost)->SetStimulusTarget((*(V3_ const*)(&g_016ded38)));
-
-        Vp extra = VC1U(obj3, 0x0c, 0x2dd8c33u);
-        if (extra != 0)
-            ((cAgentExtra*)extra)->mf660 = g_013eb1bc;
-
-        VC0(obj3, 0x04);            // Release
+        cAgentExtra* extra = (cAgentExtra*)artifact->AsInterface(0x2dd8c33);
+        if (extra)
+            extra->mf660 = g_013eb1bc;
+        artifact->Release();
     }
 
-    if (obj2 != 0)
-        VC0(obj2, 0x04);            // Release
-    if (obj1 != 0)
-        VC0(obj1, 0x04);            // Release
+    if (plant)
+        plant->Release();
+    if (creature)
+        creature->Release();
 }
 
 // globals this file uses, with the values the game starts with
@@ -1036,7 +1003,7 @@ struct AllocBlockHeader { uint32_t mRefCount; };
 
 struct AllocRef {
     void* mpObject;
-    ~AllocRef()
+    __forceinline ~AllocRef()
     {
         void* p = mpObject;
         if (p != 0 && ((AllocBlockHeader*)p)[-1].mRefCount != 0)
@@ -1226,7 +1193,6 @@ void cSPSpaceGameBehaviorAbducted::RefreshAgent()
 
 // ---- more slice s010317d0 declarations (used by the non-byte-exact moves) ----
 struct PodVec3 { float x, y, z; };
-struct OrientMatrix { float m[9]; };
 struct Quat4 { float q[4]; };
 
 struct PlantIface {
@@ -1234,19 +1200,6 @@ struct PlantIface {
     float mScale;                                       // +0x660
     P GetSpeciesKey();                                  // 0x00c3e290 (ecx+0x650)
 };
-struct ScaledSpecies {
-};
-
-
-struct SurfaceModel {
-    float GetRadiusAt(const Vec3* pos);                 // 0x00b7ef70
-    void  Func_b81630(Vec3* out, const Vec3* in);       // 0x00b81630
-    Vec3* Func_b82110(Vec3* out, const Vec3* from, const Vec3* dir);  // 0x00b82110
-    P     BuildSurfaceOrientation2(OrientMatrix* out, const Vec3* pos,
-                                   const Vec3* up);      // 0x00b7f250
-};
-static __forceinline SurfaceModel* GetSurfaceModel() { return (SurfaceModel*)::SP::PlanetModel(); }
-
 struct cLocomotionRequest {
     AllocRef mRef;                            // +0x00
     uint32_t mField04, mField08, mField0c, mField10;
@@ -1261,120 +1214,125 @@ struct cLocomotionRequest {
     float mField60, mField64, mField68, mField6c;
     uint32_t mField70;
     cLocomotionRequest();                     // 0x00ac9850
+    __forceinline cLocomotionRequest(const PodVec3& offset);
+    __forceinline ~cLocomotionRequest() {}
 };
-
-struct LocoCtx {
-    PodVec3 vel;
-    float f0c;
-    float dt;                                           // +0x10
-    SpatialObj* obj;                          // +0x14
-};
-
-void FUN_00afa0c0_s010317d0(OrientMatrix* out, const PodVec3* a,
-                            const PodVec3* b, const PodVec3* c);
 
 extern float g_kRequestRate;                  // 0x014996fc
 
-struct cDropToGroundLocomotion {
-    void Execute(LocoCtx* ctx);               // ret 4
+__forceinline cLocomotionRequest::cLocomotionRequest(const PodVec3& offset)
+{
+    mRef.mpObject = 0;
+    mField04 = 0;
+    mField08 = 0;
+    mOffset.x = offset.x;
+    mOffset.y = offset.y;
+    mOffset.z = offset.z;
+    mField20 = 1.0f;
+    mField24 = 0;
+    mField4c = 0;
+    mField50 = 0.0f;
+    mField54 = 0.0f;
+    mField58 = 0.0f;
+    mField5c = 0;
+    mField60 = 2.0f;
+    mField64 = 0.9f;
+    mField68 = g_kRequestRate;
+    mField6c = 0.0f;
+    mField70 = 0;
+}
+
+namespace SP {
+// What a locomotion reads and changes in one step.
+struct tPhysicsData {
+    cSPVector3 mVelocity;                               // +0x00
+    float mField0c;
+    float mDeltaTime;                                   // +0x10
+    cSpatialObject* mpObject;                           // +0x14
 };
-extern float const g_13ec4b8;
-extern float const g_f1470f1c;
-extern float const kMinusOne;
-extern "C" float g_13ec4b4;
-extern "C" const float g_kTwenty;
+}
+struct cDropToGroundLocomotion {
+    void Execute(SP::tPhysicsData& data);
+};
+extern const float g_13ec4b8;                           // 0x013ec4b8  1e-8f
+
+namespace {
+inline ::cSPVector3 Down(const ::cSPVector3& v)
+{
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    ::cSPVector3 up(v.x * inverse, v.y * inverse, v.z * inverse);
+    return ::cSPVector3(-up.x, -up.y, -up.z);
+}
+inline ::cSPVector3 Scaled(const ::cSPVector3& v, float s) { return ::cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline ::cSPVector3 Sum(const ::cSPVector3& a, const ::cSPVector3& b) { return ::cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline float Length(const ::cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline void Assign(::cSPVector3& to, const ::cSPVector3& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
+template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> inline T* InterfaceOf(SP::cSpatialObject* object, unsigned int id)
+{
+    return object ? (T*)object->AsInterface((EA::COM::InterfaceId)id) : 0;
+}
+}
 
 // @ 0x01031ef0
-void cDropToGroundLocomotion::Execute(LocoCtx* ctx)
+void cDropToGroundLocomotion::Execute(SP::tPhysicsData& data)
 {
-    SpatialObj* obj = ctx->obj;
-    Vec3* pos = obj->GetPosition();
-    Vec3* vel = (Vec3*)((Loco_s00d2_0610*)obj)->GetVelocity();
+    const ::cSPVector3& position = data.mpObject->GetPosition();
+    const ::cSPVector3& velocity = *(const ::cSPVector3*)((Loco_s00d2_0610*)data.mpObject)->GetVelocity();
+    Assign(data.mVelocity, Sum(velocity, Scaled(Down(position), data.mDeltaTime * 20.0f)));
 
-    float inv = 1.0f / sqrtf(((pos->z * pos->z + pos->y * pos->y) + pos->x * pos->x)
-                             + g_13ec4b8);
-    float step = ctx->dt * g_kTwenty;
-    ctx->vel.x = vel->x - pos->x * inv * step;
-    ctx->vel.y = vel->y - pos->y * inv * step;
-    ctx->vel.z = vel->z - pos->z * inv * step;
-
-    SurfaceModel* pm = GetSurfaceModel();
-    if (pm != 0) {
-        OrientMatrix orient;
-        Vec3 up;
-        obj->SetOrientation(pm->BuildSurfaceOrientation2(&orient, pos, obj->GetUp(&up)));
+    SP::cPlanetModel* planet = SP::PlanetModel();
+    if (planet) {
+        SP::cPlanetModel& model = *planet;
+        data.mpObject->SetOrientation(model.BuildSurfaceOrientation(position, data.mpObject->GetFacing()));
     }
 
-    PlantIface* plant = 0;
-    bool scaled = false;
-    if (obj != 0) {
-        plant = (PlantIface*)obj->QueryInterface(0x2dd8c33);
-        if (plant != 0) {
-            float s = plant->mScale;
-            if (s <= 0.0f || 1.0f <= s) {
-                plant->mScale = kMinusOne;
-            } else {
-                float grown = ctx->dt + s;
-                plant->mScale = (grown > 1.0f) ? 1.0f : grown;
-            }
-            scaled = true;
-        }
-    }
-
-    if (!scaled && obj != 0) {
-        PlantIface* other = (PlantIface*)obj->QueryInterface(0xaeb336b4);
-        if (other != 0) {
-            ScaledSpecies* species = (ScaledSpecies*)((S*)::SP::PlantSpeciesManager())->FUN_00b90410(other->GetSpeciesKey());
-            float target = 1.0f;
-            P scaleKey = (P)((S*)species)->FUN_00b8f860();
-            if (scaleKey == (P)0x29c388a)
-                target = g_1485548;
-            else if (scaleKey == (P)0x3a8be428)
-                target = g_f1470f1c;
-
-            float current = obj->GetScale();
-            if (current != target) {
-                float grown = ctx->dt * target + current;
-                obj->SetScale((grown > target) ? target : grown);
-            }
-        }
-    }
-
-    float water = ((SP::cPlanetModel*)::SP::PlanetModel())->GetWaterHeight();
-    Vec3* cur = obj->GetPosition();
-    float radius = GetSurfaceModel()->GetRadiusAt(cur);
-    float dist = sqrtf((cur->x * cur->x + cur->y * cur->y) + cur->z * cur->z);
-
-    if (radius > dist) {
-        obj->f1f0 = 0;
-    } else if (water > dist) {
-        obj->f1f0 = 6;
+    PlantIface* artifact = InterfaceOf<PlantIface>(data.mpObject, 0x2dd8c33);
+    if (artifact) {
+        float scale = artifact->mScale;
+        if (scale > -1.0f && scale < 1.0f)
+            artifact->mScale = Min(data.mDeltaTime + scale, 1.0f);
+        else
+            artifact->mScale = -1.0f;
     } else {
+        PlantIface* plant = InterfaceOf<PlantIface>(data.mpObject, 0xaeb336b4);
+        if (plant) {
+            S* species = (S*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(plant->GetSpeciesKey());
+            float fullScale = 1.0f;
+            switch (species->FUN_00b8f860()) {
+            case 0x29c388a: fullScale = 1.5f; break;
+            case 0x3a8be428: fullScale = 2.0f; break;
+            }
+            float target = fullScale;
+            float scale = data.mpObject->GetScale();
+            if (scale != fullScale)
+                data.mpObject->SetScale(Min(data.mDeltaTime * fullScale + scale, target));
+        }
+    }
+
+    float waterHeight = SP::PlanetModel()->GetWaterHeight();
+    float groundHeight = SP::PlanetModel()->GetRadiusAt(data.mpObject->GetPosition());
+    float height = Length(data.mpObject->GetPosition());
+    if (groundHeight > height)
+        ((LocomotivePart*)data.mpObject)->mSurfaceCode = 0;
+    else if (waterHeight > height)
+        ((LocomotivePart*)data.mpObject)->mSurfaceCode = 6;
+    else
         return;
-    }
 
-    ((LocoPart_s00c4_21b0*)obj)->SetLocomotion(0);
+    // it has landed: stop it there
+    ((LocomotivePart*)data.mpObject)->ClearLocomotion();
     {
-        Vec3 snapped;
-        Vec3* here = obj->GetPosition();
-        GetSurfaceModel()->Func_b81630(&snapped, here);
-        obj->SetPosition(&snapped);
+        SP::cSpatialObject* object = data.mpObject;
+        object->SetPosition(SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(data.mpObject->GetPosition()));
     }
     {
-        cLocomotionRequest request;
-        request.mOffset.x = g_016ded38;
-        request.mOffset.y = g_016ded3c;
-        request.mOffset.z = g_016ded40;
-        request.mField20 = 1.0f;
-        request.mField60 = g_f1470f1c;
-        request.mField64 = g_13ec4b4;
-        request.mField68 = g_kRequestRate;
-        obj->ApplyLocomotion(&request);
+        AgentLocomotionRequest request;
+        ((LocomotivePart*)data.mpObject)->Request(request);
     }
-    ((::cCreaturePart*)obj)->SetStimulusTarget(*(V3_ const*)&g_016ded38);
-
-    if (plant != 0)
-        plant->mScale = kMinusOne;
+    ((LocomotivePart*)data.mpObject)->ClearStimulusTarget();
+    if (artifact)
+        artifact->mScale = -1.0f;
 }
 
 // ---- end more slice s010317d0 declarations ----
@@ -1395,17 +1353,16 @@ struct Vec {
     virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
     virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
     virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
-    virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
-    virtual void v38(); virtual void v39(); virtual void v3a(); virtual void v3b();
-    virtual void v3c(); virtual void v3d();
+    virtual void v34(); virtual void v35(); virtual void v36();
     virtual void ApplyRequest(cLocomotionRequest* request);  // slot 0xdc
     void FUN_00c44040();                                // 0x00c44040
 };
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 
 struct AbductionBeam {
+    char mData[0x24];
     AbductionBeam(Beam* beam, bool tractor);  // 0x01030e80
-    void* operator new(uint size, const char* name)
+    static __forceinline void* operator new(uint size, const char* name)
     {
         return operator new[](size, name, 0, 0, 0, 0);
     }
@@ -1416,13 +1373,13 @@ struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 
 struct cSPCreatureBase_s00c1_2310 {
-    uint8_t mPad04[0xbc];                               // +0x04
+    uint8_t mPad00[0xc0];                               // +0x00
     Vec mLoco;                   // +0xc0
     unsigned int InterruptAnimation(unsigned int anim, int a, char b);   // 0x00c12310
 };
 
 struct cSPPlantAgent {
-    uint8_t mPad04[0x30];                               // +0x04
+    uint8_t mPad00[0x34];                               // +0x00
     Vec mLoco;                   // +0x34
     uint8_t mPad38[0x528 - 0x38];                       // +0x38
     uint8_t mbAbducted;                                 // +0x528
@@ -1433,88 +1390,84 @@ struct IAudioSystem {
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void* GetEffectHandle();                    // slot 0x20
 };
-static __forceinline void KillSetiEffects(uint id, void* handle) { ::RecordEvent2(id, (unsigned int)handle); }
+
+// Another interface of the agent, asked for by id.
+struct IAgentCast {
+    virtual void v00(); virtual void v01();
+    virtual void* AsInterface(uint id);                 // slot 0x08
+};
+struct AbductedCreature : cSPCreatureBase_s00c1_2310 {
+    __forceinline void Stop(int reason) { ((StopView*)this)->Stop(reason); }
+    struct StopView {
+        virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+        virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+        virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+        virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+        virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+        virtual void Stop(int reason);                  // slot 0x9c
+    };
+};
 
 // @ 0x010323d0
+// Takes up a creature or a plant in the abduction beam: it leaves its own movement for the beam's.
 bool cSPSpaceGameBehaviorAbducted::AddAgent(void* agent)
 {
-    bool result = cInteraction_s00ab_f0b0::AddAgent((cInteractionAgent_s00ab_f0b0*)agent);
-    if (mEntityId == kInvalidEntity)
-        return result;
+    const bool result = cInteraction_s00ab_f0b0::AddAgent((cInteractionAgent_s00ab_f0b0*)agent);
+    if (mEntityId != kInvalidEntity) {
+    IEntity* const entity = (IEntity*)mpEntityBlocks[mEntityId >> 7][mEntityId & 0x7f].mpObject;
+    if (entity) {
+    Beam* const beam = (Beam*)entity->GetInterface(0x24630ce);
+    if (beam) {
 
-    EntitySlot* slot = &mpEntityBlocks[mEntityId >> 7][mEntityId & 0x7f];
-    IEntity* entity = (IEntity*)slot->mpObject;
-    if (entity == 0)
-        return result;
-
-    Beam* beam = (Beam*)entity->GetInterface(0x24630ce);
-    if (beam == 0)
-        return result;
-
-    bool fadeIn = (mField7c != 1);
-    bool applyRequest = false;
-
-    if (agent != 0) {
-        cSPCreatureBase_s00c1_2310* creature =
-            (cSPCreatureBase_s00c1_2310*)((IEntity*)agent)->GetInterface(0xce9f6639);
-        if (creature != 0) {
+    const bool pullUp = mField7c != 1;
+    if (agent) {
+        AbductedCreature* const creature = (AbductedCreature*)((IAgentCast*)agent)->AsInterface(0xce9f6639);
+        if (creature) {
             creature->InterruptAnimation(0x3cc7eab, -1, 0);
             ((CreatureBase*)creature)->PlayAnimation(0x3cc7eb4, true, -1);
             creature->mLoco.FUN_00c44040();
-            ((LocoPart_s00c4_21b0*)&creature->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion")
-                AbductionBeam(beam, fadeIn));
-
-            cLocomotionRequest request;
-            request.mOffset.x = g_016ded38;
-            request.mOffset.y = g_016ded3c;
-            request.mOffset.z = g_016ded40;
-            request.mField20 = 1.0f;
-            request.mField60 = g_f1470f1c;
-            request.mField64 = g_13ec4b4;
-            request.mField68 = g_kRequestRate;
-            creature->mLoco.ApplyRequest(&request);
-
-            ((Creature*)creature)->Stop(1);
+            ((LocoPart_s00c4_21b0*)&creature->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion") AbductionBeam(beam, pullUp));
+            {
+                creature->mLoco.ApplyRequest(&cLocomotionRequest(*(const PodVec3*)&g_016ded38));
+            }
+            creature->Stop(1);
             return result;
         }
-
-        cSPPlantAgent* plant =
-            (cSPPlantAgent*)((IEntity*)agent)->GetInterface(0xaeb336b4);
-        if (plant == 0) {
-            plant = (cSPPlantAgent*)((IEntity*)agent)->GetInterface(0x283d961);
-            if (plant != 0) {
-                ((LocoPart_s00c4_21b0*)&plant->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion")
-                    AbductionBeam(beam, fadeIn));
-                applyRequest = true;
-            }
-        } else {
+        cSPPlantAgent* const plant = (cSPPlantAgent*)((IAgentCast*)agent)->AsInterface(0xaeb336b4);
+        if (plant) {
             plant->mbAbducted = 1;
             plant->mLoco.FUN_00c44040();
-            ((LocoPart_s00c4_21b0*)&plant->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion")
-                AbductionBeam(beam, fadeIn));
-            applyRequest = true;
-        }
-
-        if (applyRequest) {
-            cLocomotionRequest request;
-            plant->mLoco.ApplyRequest(&request);
+            ((LocoPart_s00c4_21b0*)&plant->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion") AbductionBeam(beam, pullUp));
+            plant->mLoco.ApplyRequest(&cLocomotionRequest());
+        } else {
+            cSPPlantAgent* const thing = (cSPPlantAgent*)((IAgentCast*)agent)->AsInterface(0x283d961);
+            if (thing) {
+                ((LocoPart_s00c4_21b0*)&thing->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion") AbductionBeam(beam, pullUp));
+                thing->mLoco.ApplyRequest(&cLocomotionRequest());
+            }
         }
     }
-
-    if (!fadeIn)
-        return result;
-
-    IAudioSystem* audio = (IAudioSystem*)GetSystemAT();
-    if (audio != 0)
-        KillSetiEffects(0x66f9a5ae, audio->GetEffectHandle());
-    else
-        KillSetiEffects(0x66f9a5ae, 0);
+    if (pullUp) {
+        IAudioSystem* const audio = (IAudioSystem*)GetSystemAT();
+        ::RecordEvent2(0x66f9a5ae, audio ? (unsigned int)audio->GetEffectHandle() : 0);
+    }
+    return result;
+    }
+    return result;
+    }
+    return result;
+    }
     return result;
 }
 
 // ---- slice s01032bc0: Action support types ----
 struct AgentRange { P* blocks; uint idx; int c; int d; int e; int f; };  // 6-dword iterator
 
+namespace s00b2c980 { struct SpaceTool { void FUN_00b2d910(void* arg); }; }
+class CToolManager {  // defined in SPGonzago/SPSpaceTrading.cpp
+public:
+    void CollectSpicePile(void* pile, CToolManager* self);  // 0x0103fe90
+};
 struct PlanetCls {
     void __thiscall m_00b81630(Vec3* out, const Vec3* pos);                   // 0x00b81630
     void* find(int* key);                                                     // 0x0103ac40
@@ -1525,17 +1478,14 @@ struct PlanetCls {
     P    __thiscall m_00ac0cb0(P a, P b, int c, int d);                       // 0x00ac0cb0
     char __thiscall SetSpeciesAsScanned(void *species);                                    // 0x00c73ea0
     void __thiscall m_00aca360(P arg);                                        // 0x00aca360
-    void __thiscall m_00b2d910(P arg);                                        // 0x00b2d910
     void __thiscall m_00c82400(P a, P pos, int flag);                         // 0x00c82400
     void __thiscall m_00c81ab0(P a, P pos, int flag);                         // 0x00c81ab0
     char __thiscall m_00c830b0(P arg);                                        // 0x00c830b0
     void __thiscall m_00c830d0(P arg, int v);                                 // 0x00c830d0
-    P    __thiscall m_00bfc5f0();                                             // 0x00bfc5f0
     P    __thiscall m_00b8dad0();                                             // 0x00b8dad0
     P    __thiscall m_00ace2c0();                                             // 0x00ace2c0
     P    __thiscall m_00c31a00(int a);                                        // 0x00c31a00
     void __thiscall m_00fffdd0(int a, uint b);                                // 0x00fffdd0
-    void __thiscall m_0103fe90(int a, P b);                                   // 0x0103fe90
     void __thiscall m_00c389c0(int a, int b);                                 // 0x00c389c0
     P    __thiscall m_01005180(int a);                                        // 0x01005180
 };
@@ -1560,14 +1510,14 @@ struct PlanetCls {
 #define A_FUN_00c421b0(r,a)            (((LocoPart_s00c4_21b0*)(r))->SetLocomotion((RefObj3*)(a)))
 #define A_FUN_00c14750(r,a)            (((CreatureBase_s00c1_4350*)(r))->UpdateLocomotion(a))
 #define A_FUN_00aca360(r,a)            (((PlanetCls*)(r))->m_00aca360(a))
-#define A_FUN_00b2d910(r,a)            (((PlanetCls*)(r))->m_00b2d910(a))
+#define A_FUN_00b2d910(r,a)            (((s00b2c980::SpaceTool*)(r))->FUN_00b2d910(a))
 #define A_SetSimAnimalAt(r,a,b,c)      (((PlanetCls*)(r))->m_00c82400(a,b,c))
 #define A_SetSimPlantAt(r,a,b,c)       (((PlanetCls*)(r))->m_00c81ab0(a,b,c))
 #define A_FUN_00ce6950(r)              (((cStarRecordRef_s00ce_6950*)(r))->GetCommContext())
 #define A_GetCurrentTerrainSphere(r)   ((P)((SP::cTerrainEditor*)(r))->GetCurrentTerrainSphere())
 #define A_FUN_00c830b0(r,a)            (((PlanetCls*)(r))->m_00c830b0(a))
 #define A_FUN_00c830d0(r,a,b)          (((PlanetCls*)(r))->m_00c830d0(a,b))
-#define A_FUN_00bfc5f0(r)              (((PlanetCls*)(r))->m_00bfc5f0())
+#define A_FUN_00bfc5f0(r)              ((P)((SP::cGameNounManager*)(r))->GetPlayerTribe())
 #define A_FUN_00fe5430(r,a,b)          (((SP::cSPBadgeManager*)(r))->FUN_00fe5430(a,b))
 #define A_FUN_00ad2620(r,a)            ((P)&((cArtifact_s00ad_2620*)(r))->FUN_00ad2620())
 #define A_FUN_00b8dad0(r)              (((PlanetCls*)(r))->m_00b8dad0())
@@ -1576,7 +1526,7 @@ struct PlanetCls {
 #define A_FUN_00ff0350(r,a)            (((SP::cCityData_s00fe_ff80*)(r))->AddValue(a))
 #define A_FUN_00c31a00(r,a)            (((PlanetCls*)(r))->m_00c31a00(a))
 #define A_FUN_00fffdd0(r,a,b)          (((PlanetCls*)(r))->m_00fffdd0(a,b))
-#define A_CollectSpicePile(r,a,b)      (((PlanetCls*)(r))->m_0103fe90(a,b))
+#define A_CollectSpicePile(r,a,b)      (((CToolManager*)(r))->CollectSpicePile((void*)(a), (CToolManager*)(b)))
 #define A_IsRare(r)                    (((cPlanetaryArtifact*)(r))->FUN_00c74ca0())
 #define A_FUN_0103ac40(r,a)            (((PlanetCls*)(r))->find((int*)(a)))
 #define A_FUN_00c389c0(r,a,b)          (((PlanetCls*)(r))->m_00c389c0(a,b))
@@ -1752,7 +1702,7 @@ bool AbductionAction::Action()
                             P sg = SpaceGameGet();
                             P playerInv = 0;
                             if (sg && (playerInv = A_GetPlayerInventory(sg)) != 0) {
-                                ::RecordEvent2(0x9fbe154b, (unsigned int)(((void*)::GetRecorderState())));
+                                ::RecordEvent2(0x9fbe154b, (unsigned int)::GetRecorderState());
                                 if (creature) {
                                     Msg m; A_MsgConstruct(&m.rc, 0); m.data0 = entry;
                                     ((void(__thiscall*)(P, uint, P, int))(*(P**)EA::Messaging::GetServer())[0x14 / 4])

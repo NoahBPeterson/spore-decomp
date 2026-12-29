@@ -180,7 +180,8 @@ struct Attribute
     /* 38h */ ToXmlFunction_t toXmlFunction;
 };
 struct TType{}; struct TPosition{}; struct TRotationRate{}; struct TName{}; struct THitSphereSize{};
-template<typename T> bool Valid();                                    // 0x00b1fbf0
+// identical for every attribute type: the linker folded them into one function at 0x00b1fbf0
+template<typename T> __declspec(noinline) bool Valid() { return true; }
 extern "C" bool FUN_00b8db30(void*, void*) throw(...);                                     // 0x00b8db30
 extern "C" bool FUN_00b8db50(void*, void*) throw(...);                                    // 0x00b8db50
 bool Valid_00b8db10();                                                // 0x00b8db10
@@ -205,7 +206,7 @@ float gOrbitEye_168bce8[3];      // 0x0168bce8
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
 struct Brush_s00fe_8630;  // defined in SPGonzago/_at_00fe0000.cpp
-float* __cdecl Brush_f8780(float* out, const float* src, const float* add, Brush_s00fe_8630* self, float angle); // 0x00fe8780
+cSPVector3 Brush_f8780(const cSPVector3& position, const cSPVector3& center, Brush_s00fe_8630* self, float angle); // 0x00fe8780
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to); }  // 0x0069b1c0
 struct cXform { };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
@@ -446,9 +447,7 @@ SP::cCelestialBody_s00bd_5ea0::cCelestialBody_s00bd_5ea0(cCelestialBody_s00bd_5e
 void SP::cCelestialBody_s00bd_5ea0::SetBrightness(float dt)
 {
   {
-    Vector3 tmp;
-    Vector3* p = (Vector3*)Brush_f8780((float*)&tmp, (const float*)&mPosition, gPos_168bc90, (Brush_s00fe_8630*)&mOrbit, dt);
-    mPosition = *p;
+    (cSPVector3&)mPosition = Brush_f8780((const cSPVector3&)mPosition, *(const cSPVector3*)gPos_168bc90, (Brush_s00fe_8630*)&mOrbit, dt);
   }
 
   if (mEffect == 0)

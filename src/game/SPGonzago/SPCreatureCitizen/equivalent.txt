@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetGraspedEffectOffsets@cSPCreatureCitizen@SP@@QAEXPBUcreature_body_static_data@nSPCreatureAnim@@PAUcreature_effect@4@@Z  00c0de60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

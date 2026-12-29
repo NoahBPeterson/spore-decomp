@@ -1,6 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Ser6F0@@YAXPAXPAD@Z  007d06f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?ReadC80@@YAXPAXPAUS68@@@Z  007d0c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0cGameModelDescription@@QAE@XZ  007d1010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?ReadVec@@YAPAXPAXPAURdVec@@@Z  007d10d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0AnimCurve@@QAE@ABU0@@Z  007d1140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?CopyRange12C0@@YAPAUAnimCurve@@PAU1@00@Z  007d12c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?CopyRange1320@@YAPAUS68@@PAU1@00@Z  007d1320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  _AssignRange1380  007d1380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -11,7 +14,12 @@
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelAlphaCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d19c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelVisibleCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d19f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelFlagsCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d1a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelSplitterCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d23d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0CurveVec20C_007d2740@@QAE@ABU0@@Z  007d2740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  _ReadIntVector  007d27d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?DoInsertValues@?$ModelVec@UAnimCurve@@@@QAEXPAUAnimCurve@@IABU2@@Z  007d2a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?DoInsertValues@?$ModelVec@UcSplitTxf@@@@QAEXPAUcSplitTxf@@IABU2@@Z  007d2c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?resize@?$ModelVec@UcSplitTxf@@@@QAEXI@Z  007d3860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?ReadAnimationCurves@@YAPAVIStream@IO@EA@@PAV123@PAUAnimVec@@@Z  007d40f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Func@Wrapper@@QAEXXZ  007d44a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Insert@RBTreeW@@QAEPAXPAX0PAHD@Z  007d05b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -44,3 +52,12 @@
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  __unwindfunclet$?OnRegister@cGameModelEffectCommand@@QAEXPAX0@Z$0  01215b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?OnRegister@cGameModelEffectCommand@@QAEXPAX0@Z  007d1f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?RotateZ@cTransform@SP@@QAEXM@Z  007d1ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0cSplitTxf@@QAE@XZ  007d0670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  _FUN_007d0a00  007d0a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?FUN_007d0b30@@YIXPAU?$ModelVec@UcSplitTxf@@@@HPAUcSplitTxf@@1@Z  007d0b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0cSplitTxf@@QAE@ABU0@@Z  007d0d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??1cGameModelDescription@@QAE@XZ  007d0f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  __unwindfunclet$?SWARM_GameModelAddCommands@@YAXPAX0PAH@Z$0  01215cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  __unwindfunclet$?OnEndBlock@cGameModelEffectCommand@@QAEXD@Z$0  01215d70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?resize@?$ModelVec@UAnimCurve@@@@QAEXI@Z  007d3770  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGroupGameModelCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007d1570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

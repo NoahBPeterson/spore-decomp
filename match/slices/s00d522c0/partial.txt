@@ -1,1 +1,1 @@
-00d522c0  -  SP::cSPDramaManager::Update(uint64): full body written and compiles, not byte-exact; equiv.py WEAK (4.1% coverage, need 60%) so not recordable as nonmatching.
+00d522c0  -  SP::cSPDramaManager::Update(uint64): full body written and compiles, not byte-exact; equiv.py WEAK (4.1% coverage, need 60%) so not recordable as nonmatching.  Closer version, lifted by a tool (96% of its instructions): match/slices/s00d522c0_lift/s00d522c0_lift.cpp

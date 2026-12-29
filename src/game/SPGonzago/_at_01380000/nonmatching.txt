@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0138c850 191 regalloc: complete table of 34 records built from retail operands (same calls, stores and branches; emulator PASS). Which callback addresses cl hoists into ebx/ebp differs: retail hoists read/write of the first float rows and parse/xml of the last ones; per-type symbol groups tried (one group for all floats; floats split 1,4 / 23,26,27 / 30,32; with per-field splits), none reproduces it. flags: /O2 /MD /Gy /EHsc /TP

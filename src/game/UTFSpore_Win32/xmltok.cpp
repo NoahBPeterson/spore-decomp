@@ -1811,34 +1811,53 @@ static int PTRFASTCALL unknown_isInvalid(const ENCODING *enc, const char *p)
 }
 
 // @ 0x00916960
-static void PTRCALL unknown_toUtf8(const ENCODING *enc, const char **fromP, const char *fromLim, char **toP, const char *toLim)
+extern "C" void __cdecl unknown_toUtf8(int a4, int a8, int a12, int a16, int a20)
 {
-  const struct unknown_encoding *uenc = (const struct unknown_encoding *)enc;
-  char buf[XML_UTF8_ENCODE_MAX];
-  for (;;) {
-    const char *utf8;
-    int n;
-    if (*fromP == fromLim)
-      break;
-    utf8 = uenc->utf8[(unsigned char)**fromP];
-    n = *utf8++;
-    if (n == 0) {
-      int c = uenc->convert(uenc->userData, *fromP);
-      n = XmlUtf8Encode(c, buf);
-      if (n > toLim - *toP)
+    int t1001;
+    int t1005;
+    int t1008;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1023;
+    int t1025;
+    int t1026;
+    t1001 = (int)((int)(a8));
+    if (((int)(*(int*)((char*)(t1001)))) == (int)(a12)) {
         return;
-      utf8 = buf;
-      *fromP += (int)(latin1_type[(unsigned char)**fromP] - 3);
     }
-    else {
-      if (n > toLim - *toP)
-        return;
-      ++*fromP;
-    }
+    t1005 = (int)((int)(a16));
     do {
-      *(*toP)++ = *utf8++;
-    } while (--n != 0);
-  }
+        t1008 = (int)(*(volatile int*)((char*)(t1001)));
+        t1012 = (int)(((int)((int)(a4) + ((int)(((int)(*(unsigned char*)((char*)(t1008)))) * (int)4)))) + (int)888);
+        t1010 = (int)(*(signed char*)((char*)(t1012)));
+        t1011 = (int)((int)(a20));
+        t1013 = (int)(t1012 + (int)1);
+        if (t1010 == (int)0) {
+            t1010 = XmlUtf8Encode(((int (__cdecl*)(int, int))(((int)(*(int*)((char*)((int)(a4)) + 368)))))((int)(((int)(*(int*)((char*)((int)(a4)) + 372)))), (int)(t1008)), (char*)&a8);
+            if (t1010 > ((int)(t1011 - (int)*(int*)((char*)(t1005))))) {
+                break;
+            }
+            t1023 = (int)(*(int*)((char*)(t1001)));
+            t1025 = (int)(*(unsigned char*)((char*)(((int)(*(unsigned char*)((char*)(t1023))))) + (int)(a4) + 76));
+            t1013 = (int)((int)&a8);
+            t1026 = (int)(((int)(t1025 + t1023)) + (int)(-3));
+        } else {
+            if (t1010 > ((int)(t1011 - (int)*(int*)((char*)(t1005))))) {
+                break;
+            }
+            t1026 = (int)(t1008 + (int)1);
+        }
+        *(int*)((char*)(t1001)) = (int)(t1026);
+        do {
+            *(unsigned char*)((char*)(((int)(*(int*)((char*)(t1005)))))) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)(t1013)))));
+            *(int*)((char*)(t1005)) += (int)1;
+            t1013 = (int)(t1013 + (int)1);
+            t1010 = (int)(t1010 - (int)1);
+        } while (t1010 != (int)0);
+    } while ((int)*(int*)((char*)(t1001)) != ((int)((int)(a12))));
+    return;
 }
 
 // @ 0x00916a00
@@ -1946,7 +1965,7 @@ ENCODING *XmlInitUnknownEncoding(void *mem, int *table, CONVERTER convert, void 
     e->normal.isInvalid3 = unknown_isInvalid;
     e->normal.isInvalid4 = unknown_isInvalid;
   }
-  e->normal.enc.utf8Convert = unknown_toUtf8;
+  e->normal.enc.utf8Convert = (void (PTRCALL *)(const ENCODING *, const char **, const char *, char **, const char *))unknown_toUtf8;
   e->normal.enc.utf16Convert = unknown_toUtf16;
   return &e->normal.enc;
 }

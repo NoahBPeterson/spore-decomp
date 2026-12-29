@@ -1,0 +1,4 @@
+# 0x007c1c10: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsThumbnailManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?SetupSplat@cThumbnailManagerSplat@SPL@@QAEXHPBUcRenderTargetRectID@SP@@HHHHHHH00H@Z t1508 ecx
+scratch ?SetupSplat@cThumbnailManagerSplat@SPL@@QAEXHPBUcRenderTargetRectID@SP@@HHHHHHH00H@Z t1507 eax

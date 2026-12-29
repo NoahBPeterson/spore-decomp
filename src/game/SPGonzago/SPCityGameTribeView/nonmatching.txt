@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00e93f50  1107  schedule: complete cTribeView::UpdateDamageState, size 1276 vs 1272, 96% closeness; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; left: frame 0x84 vs 0x78, case 5 of the state switch is laid out later, spill slots of the effect position. difftest with GetElapsedTime bound by address: no mismatch on 307 inputs (the harness otherwise stubs it on our side only and reports a false mismatch)

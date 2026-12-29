@@ -29,6 +29,7 @@ struct basic_string_s0050_02d0 {
 };
 }
 typedef eastl::basic_string_s0050_02d0<char> string8;
+struct VectorU32 { bool empty() const; };                // 0x00526430 (SPEditorResource.cpp)
 template <typename T>
 struct SPVector {
     T* mpBegin;
@@ -37,7 +38,6 @@ struct SPVector {
     int mAllocator;
     uint size() const { return (uint)(mpEnd - mpBegin); }
     T& operator[](uint i) { return mpBegin[i]; }
-    bool empty() const;                                  // 0x00526430 (out of line)
 };
 struct rwVector3 { float v[3]; rwVector3() {} };
 struct rwMatrix33 { float m[9]; rwMatrix33() {} };
@@ -134,9 +134,26 @@ public:
 };
 // ---- items of slice s005002d0 end
 
+// Reserves N dwords of caller frame (the /Od frame of the original keeps dead scratch slots).
+template <int N> static inline void ScratchSlots() { uint slots[N]; }
+
 // @ 0x005001c0
-void FUN_005001c0()
-{}
+void nSPSkinner::cExportHelper::ExportDummyStaticSkeleton()
+{
+    string8 path(string8::CtorSprintf(), "%ls.xsf", mBasename.c_str());
+    FILE* f = fopen(path.c_str(), "w");
+    fprintf(f, "<SKELETON VERSION=\"1000\" NUMBONES=\"1\">\n");
+    fprintf(f, "\t<BONE ID=\"0\" NAME=\"root\" NUMCHILDS=\"0\">\n");
+    fprintf(f, "\t\t<TRANSLATION>0.000000 0.000000 0.000000</TRANSLATION>\n");
+    fprintf(f, "\t\t<ROTATION>0.000000 0.000000 0.000000 1.000000</ROTATION>\n");
+    fprintf(f, "\t\t<LOCALTRANSLATION>0.000000 0.000000 0.000000</LOCALTRANSLATION>\n");
+    fprintf(f, "\t\t<LOCALROTATION>0.000000 0.000000 0.000000 1.000000</LOCALROTATION>\n");
+    fprintf(f, "\t\t<PARENTID>-1</PARENTID>\n");
+    fprintf(f, "\t</BONE>\n");
+    fprintf(f, "</SKELETON>\n");
+    fclose(f);
+    ScratchSlots<3>();
+}
 
 // @ 0x005002d0
 void cExportHelper::ExportSkeleton()
@@ -218,7 +235,7 @@ void cExportHelper::ExportSubmesh(cMeshData* mesh, cSkinWeights* weights)
             cMeshVertexRef* q51 = &p38->verts.mpBegin[v];
             uint t6 = q51->vertex;
             cSkinWeights* m2 = (cSkinWeights*)(t6 * 0x14 + (char*)weights);
-            const cVec2& p26 = mesh->uvs.empty() ? count : mesh->uvs.mpBegin[q51->uv];
+            const cVec2& p26 = ((VectorU32*)&mesh->uvs)->empty() ? count : mesh->uvs.mpBegin[q51->uv];
             uint key = 0;
             for (uint k = 0; k < 4 && m2->weight[k] > 0.0f; ++k)
                 ++key;
@@ -227,11 +244,11 @@ void cExportHelper::ExportSubmesh(cMeshData* mesh, cSkinWeights* weights)
             cSPVector3_s0050_02d0 q18(*(cSPVector3_s0050_02d0*)(t6 * 0xc + (char*)mesh->mpNormals));
             if (mMoveRootToOrigin)
                 SubInPlace(&p20, mNodes.mpBegin + root_nidx);
-            fprintf(owner, "\t\t\t<POS>%owner %owner %owner</POS>\n", p20[0], p20[1], p20[2]);
-            fprintf(owner, "\t\t\t<NORM>%owner %owner %owner</NORM>\n", q18[0], q18[1], q18[2]);
-            fprintf(owner, "\t\t\t<TEXCOORD>%owner %owner</TEXCOORD>\n", p26[0], 1.0 - p26[1]);
+            fprintf(owner, "\t\t\t<POS>%f %f %f</POS>\n", p20[0], p20[1], p20[2]);
+            fprintf(owner, "\t\t\t<NORM>%f %f %f</NORM>\n", q18[0], q18[1], q18[2]);
+            fprintf(owner, "\t\t\t<TEXCOORD>%f %f</TEXCOORD>\n", p26[0], 1.0 - p26[1]);
             for (uint k2 = 0; k2 < key; ++k2)
-                fprintf(owner, "\t\t\t<INFLUENCE ID=\"%d\">%owner</INFLUENCE>\n", mBones.mpBegin[*((unsigned char*)m2 + k2)].jidx,
+                fprintf(owner, "\t\t\t<INFLUENCE ID=\"%d\">%f</INFLUENCE>\n", mBones.mpBegin[*((unsigned char*)m2 + k2)].jidx,
                         m2->weight[k2]);
             fprintf(owner, "\t\t</VERTEX>\n");
             ++m26;
@@ -267,7 +284,7 @@ void cExportHelper::ExportMeshAdd(int nidx, int bidx, float* pos, float* normals
             "NUMTEXCOORDS=\"1\">\n",
             export_submesh_idx, t13, q34);
     uint m36 = 0;
-    if (!mNodes.empty() || !mBones.empty())
+    if (!((VectorU32*)&mNodes)->empty() || !((VectorU32*)&mBones)->empty())
         m36 = (nidx != -1) ? mNodes[nidx].jidx : mBones[bidx].jidx;
     for (uint i = 0; i < t13; ++i) {
         cSPVector3_s0050_02d0 t33(*(cSPVector3_s0050_02d0*)(i * posStride + (char*)pos));

@@ -4,6 +4,7 @@
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Clear@cSPEditorPaintThemeRetail@SP@@QAEXXZ  004b2710  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Shutdown@cSPEditorPaintThemeRetail@SP@@QAEXXZ  004b27c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Apply@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorBlock@2@PAVcPropertyList@2@@Z  004b3190  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?GetMostFrequentPaintForRegion@cSPEditorPaintThemeRetail@SP@@QAE_NPAUtSPEditorPaint@2@H@Z  004b3660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?AddBlock@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorBlock@2@@Z  004b3c20  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Release@RefCountedHandle@@QAEXXZ  004b4f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Reset@PaintRbTreeBase@@QAEXXZ  004b5030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

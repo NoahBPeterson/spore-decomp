@@ -13,6 +13,7 @@ extern "C" char g_1488224[];
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
+#include "EA/Audio/ResponseCurve.h"
 #include "EA/Messaging/Server.h"
 extern "C" char g_13ec458[];
 extern "C" char vtbl_cEditorResource[];
@@ -111,17 +112,17 @@ struct MessageModeMap {
 }
 namespace SP {
 namespace Audio {
-extern "C" MessageModeMap sMessageModes1;                   // 0x016c7144
+extern "C" { MessageModeMap sMessageModes1; }                   // 0x016c7144
 }
 }
 namespace SP {
 namespace Audio {
-extern "C" MessageModeMap sMessageModes2;                   // 0x016c715c
+extern "C" { MessageModeMap sMessageModes2; }                   // 0x016c715c
 }
 }
 namespace SP {
 namespace Audio {
-extern "C" MessageModeMap sMessageModes3;                   // 0x016c7174
+extern "C" { MessageModeMap sMessageModes3; }                   // 0x016c7174
 }
 }
 namespace SP {
@@ -543,6 +544,123 @@ namespace SP { namespace Audio {
 extern SP::cDataSerializerGeneric gNPCCityMusicSerializer;    // 0x015a9018
 }}
 
+// ---- 0x00a36f70..0x00a37000: response-curve audio primitive (from slice s00a36d60)
+// Retail's primitive vtable (slot 7 returns float); EA/Audio/IPrimitive.h still has the dev layout.
+struct RetailSlots_s00a36f70 {
+    virtual void  v00();                          // +0x00 AddRef
+    virtual int   v04();                          // +0x04 Release
+    virtual void  v08();
+    virtual void* v0c(uint32_t id);
+    virtual bool  v10();
+    virtual void  v14();
+    virtual void  v18();
+    virtual float v1c();
+    virtual bool  v20(int a);
+    virtual void  v24(int a);
+    virtual void  v28(float value, int mod);
+    virtual void  v2c(int a);
+    virtual int   v30();
+};
+
+struct PRespX {
+    void*                   vtbl0;         // +0x00
+    void*                   vtbl1;         // +0x04
+    int                     mRefCount;     // +0x08
+    EA::Audio::ResponseCurve mCurve;       // +0x0c
+    RetailSlots_s00a36f70*   mpPrimitive;   // +0x370
+    bool                    mbDirty;       // +0x374
+    int                     mModify;       // +0x378
+    float                   mValue;        // +0x37c
+
+    bool Reconfigure();
+    void OnConfigurePrimitive(void* p);
+    void SetModificationSource(float value, int mod);
+};
+
+// @ 0x00a36f70
+bool PRespX::Reconfigure()
+{
+    if (mpPrimitive) {
+        int a = mpPrimitive->v30();
+        int b = ((RetailSlots_s00a36f70*)this)->v30();
+        if (a == b)
+            mpPrimitive->v14();
+        RetailSlots_s00a36f70* p = mpPrimitive;
+        if (p) {
+            mpPrimitive = 0;
+            p->v04();
+        }
+    }
+    return true;
+}
+
+// @ 0x00a36fd0
+void PRespX::OnConfigurePrimitive(void* p)
+{
+    if (mpPrimitive)
+        mpPrimitive->v24((int)p);
+    if (mModify == (int)p)
+        mbDirty = false;
+}
+
+// @ 0x00a37000
+void PRespX::SetModificationSource(float value, int mod)
+{
+    if (mModify == mod)
+        return;
+    mModify = mod;
+    if (!mpPrimitive)
+        return;
+    mpPrimitive->v28(value, mod);
+    if (!mbDirty && !mpPrimitive->v20(0))
+        return;
+    float f = mpPrimitive->v1c();
+    mValue = mCurve.GetOutputValue(f);
+    --mModify;
+    mbDirty = true;
+}
+
+// ---- 0x00a372e0..0x00a37680: Swarm sound-effect component (from slice s00a36d60)
+extern "C" char  g_se_vtbl0;          // 0x01453254
+extern "C" char  g_se_vtbl1;          // 0x014599e8
+extern "C" char  kRefCountBaseVtbl;   // 0x013ef094
+extern "C" float g_se_one;            // 0x01485720
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+
+struct SoundEffect {
+    void* vtbl0;      // +0x00
+    void* vtbl1;      // +0x04
+    int   m8;         // +0x08
+    void* m0c;        // +0x0c
+    float m10;        // +0x10
+    float m14;        // +0x14
+    float m18;        // +0x18
+    bool  b1c;        // +0x1c
+    bool  b1d;        // +0x1d
+    bool  b1e;        // +0x1e
+    bool  b1f;        // +0x1f
+    void* m20;        // +0x20
+    float m24;        // +0x24
+    float m28;        // +0x28
+    float m2c;        // +0x2c
+    float m30;        // +0x30
+
+    void Activate(int a);
+    void Pause(bool p);
+};
+
+// @ 0x00a372e0
+void SoundEffect::Activate(int)
+{
+    if (!b1f) {
+        m24 = 0.0f;
+        m28 = 0.0f;
+        m30 = g_se_one;
+        b1e = true;
+        b1f = true;
+    }
+}
+
 // ---- items of slice s00a37320 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // EA::Audio::GetSystemAT (0x00a206f0) is declared above as SP::Audio::GetSystemAT
 // with C linkage (_GetSystemAT); use that declaration so the call resolves.
@@ -597,6 +715,38 @@ bool __thiscall cAudioPropertyOwner::Update(int id, const float* value, void* un
     }
 
     return false;
+}
+
+// @ 0x00a37400
+void SoundEffect::Pause(bool p)
+{
+    if (m20)
+        ((void (__cdecl*)(void*, int))SP::Audio::PauseSound)(m20, p == 0);
+}
+
+// @ 0x00a37680
+SoundEffect* CreateSoundEffect(void* arg)
+{
+    SoundEffect* p = (SoundEffect*)operator new[](sizeof(SoundEffect), "Swarm", 0, 0, 0, 0);
+    if (p) {
+        p->m8 = 0;
+        p->vtbl1 = &kRefCountBaseVtbl;
+        p->m24 = 0.0f;
+        p->m28 = 0.0f;
+        float one = g_se_one;
+        p->b1c = false;
+        p->b1e = false;
+        p->b1f = false;
+        p->m20 = 0;
+        p->vtbl0 = &g_se_vtbl0;
+        p->vtbl1 = &g_se_vtbl1;
+        p->m0c = arg;
+        p->b1d = true;
+        p->m2c = one;
+        p->m30 = one;
+        return p;
+    }
+    return 0;
 }
 
 // @ 0x00eab2e0
@@ -749,3 +899,19 @@ cNPCCityMusic* cNPCCityMusic::Destroy(int flags)
 }
 }}  // namespace SP::Audio
 
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_015a9018[];
+
+struct GO_00eab2a0 {
+    void Serialize_00eab2a0(void* stream);
+};
+
+// @ 0x00eab2a0
+void GO_00eab2a0::Serialize_00eab2a0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_015a9018, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}

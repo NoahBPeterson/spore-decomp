@@ -1,0 +1,5 @@
+0169cc8c gSelectionPoint
+0169cc88 gCivDebugCounter
+0167ae08 gCheatPlopStart
+0167ae14 gCheatPlopPos
+0167ade8 gCheatPlopStarted

@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "write_container.h"
 #include "game/types.h"
+#include "eastl/set.h"
 #include "eastl/vector_map_search.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -43,6 +44,7 @@ extern "C" char g_1567e48[];
 #include "SP/SlotMessage.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cPlayerViews.h"
 #include "SP/GameMode.h"
 #include "SP/GameNounManagerHelpers.h"
 using SP::cTerrainSphere;
@@ -87,10 +89,6 @@ namespace SP {
 struct cEmpire_s00c3_3ab0 {  // defined in SPGonzago/SPEmpire.cpp
     void AddAlly_34680(void*);  // 0x00c34680
 }; }
-namespace SP {
-struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
-    void NoteWarEndedWithPlayer(void*);  // 0x00c78450
-}; }
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace IO { class IStream; } }
@@ -98,11 +96,9 @@ namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned in
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    // 0x011e0744
-extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" char kVarListDescB[];   // 0x01581f50
-extern char kEmptyStr[];         // 0x01667bac
 extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
 extern "C" char vtbl_SlotMessage[];          // 0x013eb844
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
@@ -113,7 +109,6 @@ extern "C" double __cdecl fabs(double);
 
 // ---- items of slice s00d00ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    // 0x011e0744
-extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
 struct IStream {
 virtual void v0();
@@ -124,6 +119,11 @@ virtual void v4();
 virtual void v5();
     virtual void* GetRaw();               // slot 6 (+0x18)
 };
+namespace EA { namespace IO { bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian); } }  // 0x0093aa70
+static __forceinline void WriteUint32(void* stream, const uint32_t* v, int count, int endian)
+{
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, v, count, endian);
+}
 struct ISerializer {
 virtual void v0();
 virtual void v1();
@@ -136,7 +136,51 @@ virtual void v6();
     virtual IStream* GetStream();         // slot 8 (+0x20)
 };
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; uint8_t color; uint8_t pad[3]; };
-struct RelData { float value; union { uint32_t flags; struct { uint8_t bit0 : 1; uint8_t bit1 : 1; }; }; uint32_t pad[4]; };      // 0x18
+
+// The real names of what the stand-ins below call.
+struct RelationshipNodePayload;
+struct IdVec;
+IdVec* GetRelationshipEvents();                                                    // 0x00d026d0
+struct RelationshipNodeFactory { __declspec(noinline) void* Create(const RelationshipNodePayload* value); };  // 0x00d03e90
+struct cString8 { void RangeInitialize(int n); };                                   // 0x00475ab0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);                 // 0x00472fe0
+namespace eastl { rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode); }  // 0x009215c0
+extern "C" void __cdecl RBTreeInsert_009216a0(RBNode* node, RBNode* parent, RBNode* anchor, int side) throw(...); // 0x009216a0
+extern "C" bool FUN_00ba6650(uint32_t id) throw(...);                               // 0x00ba6650
+extern wchar_t gEmptyString16[];                                                    // 0x01667bac
+struct AI { int FUN_00bf7150(); };                                                  // 0x00bf7150
+struct S_00bf01e0 { int Count() const; };                                           // 0x00bf01e0
+struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int id); };             // 0x00ba9370
+struct Node00d0c930;
+struct Tree00d0c930 { void Erase(Node00d0c930* n); };                               // 0x00d0c930
+struct T_00d01a40 { T_00d01a40(const T_00d01a40& source); };                        // 0x00d01a40
+struct ParticleSelectEntry;
+struct ScriptQueueVec { ParticleSelectEntry* erase(ParticleSelectEntry* first, ParticleSelectEntry* last); };  // 0x00530c80
+namespace s00547e90 { struct IntVec_5481d0 { void DoInsertValue(int* position, const int& value); }; }  // 0x005481d0
+namespace m57 { namespace eastl {
+class allocator_s00565760;
+template <class T, class A> struct vector2 { void reserve(unsigned int n); };      // 0x00565f50
+} }
+template <class T> struct cVector;
+struct ISerializer;
+void WriteU32Vector(ISerializer* pWriter, cVector<uint32_t>& items);                // 0x00c761c0
+namespace SP {
+class cPlanetRecord;
+cPlanetRecord* GetActivePlanetRecord();                                             // 0x010212a0
+class cPropertyList;
+bool GetPropertyAsFloatArray(const cPropertyList* list, uint32_t id, int* count, float** values);  // 0x006a08b0
+class cRelationshipManager;
+cRelationshipManager* RelationshipManager();                                        // 0x00b3d2c0
+void* __cdecl GetPropertyListForPersonality(uint32_t personalityId);                // 0x00d03b80
+}
+struct RecordedEventMap;
+struct RelData {   // 0x18
+    float value;
+    union { uint32_t flags; struct { uint8_t bit0 : 1; uint8_t bit1 : 1; }; };
+    uint32_t pad[4];
+    RecordedEventMap& Events() { return *(RecordedEventMap*)pad; }
+};
 struct RelValue { uint32_t k0, k1; RelData data; };                    // 0x20
 struct Iter {
     RBNode* node;
@@ -186,10 +230,10 @@ virtual void v18();
     void NotifyOther(Noun* o);   // 0x00c32830
     float GetPower();            // 0x00c31990
 };
-extern char kEmptyStr[];         // 0x01667bac
 struct String {
     char* b; char* e; char* c;
-    String() { b = kEmptyStr; e = kEmptyStr; c = kEmptyStr + 1; }
+    unsigned int mAllocator;
+    String() { char* empty = (char*)gEmptyString16; b = empty; e = empty; c = empty + 1; }
     __forceinline String(const char* p) {
         b = 0; e = 0; c = 0;
         unsigned n = 0;
@@ -201,11 +245,10 @@ struct String {
         *d = 0;
     }
     ~String() { if ((c - b) > 1 && b) operator delete[](b); }
-    String& sprintf(const char* fmt, ...);        // 0x00472fe0 (cdecl, this pushed)
-    void RangeInitialize(unsigned n);             // 0x00475ab0
+    __forceinline void RangeInitialize(unsigned n) { ((cString8*)this)->RangeInitialize((int)n); }
 };
 struct cGameNounManager {
-    Noun* GetPlayerCivilization();                 // 0x00b25fb0
+    __forceinline Noun* GetPlayerCivilization() { return (Noun*)((SP::cGameNounManager*)this)->GetPlayerCivilization(); }  // 0x00b25fb0
     eastl::vector<SP::cCivilization*>* GetCivilizationList();  // 0x00b25ca0
     String UpdateDebugUI(void* noun);              // 0x00b20ee0
 };
@@ -219,7 +262,7 @@ virtual void v4();
 };
 namespace EA {
 namespace Messaging {
- IMessageServer* GetServer(); 
+ class Server; Server* GetServer(); 
 }  // 0x00883860
 }
 extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
@@ -284,10 +327,10 @@ struct RelBook : public RelSubsystem, public EA::Messaging::IHandlerRC /* +0x08 
     bool GetFlag8(uint32_t a, uint32_t b);
     void ClearEvents(uint32_t a, uint32_t b);
     RelData* InsertRel(RelTree* tree, uint32_t a, uint32_t b); // 0x00d05730
-    float RecordEventInTree(RelTree*, uint32_t, uint32_t, uint32_t, float); // 0x00d05d90
-    int GetRelLevel(uint32_t a, uint32_t b, int flag);
+    float RecordEventInTree(RelTree*, uint32_t, uint32_t, SP::eRelationshipEvents, float); // 0x00d05d90
+    __declspec(noinline) int GetRelLevel(uint32_t a, uint32_t b, int flag);  // 0x00d00a70
     float CalculateAbsolute(uint32_t a, uint32_t b, int flag); // 0x00d05a20
-    float GetRel(uint32_t a, uint32_t b, int flag);   // 0x00d00a10
+    __declspec(noinline) float GetRel(uint32_t a, uint32_t b, int flag);   // 0x00d00a10
     __declspec(noinline) RelData* FindRel(RelTree* t, uint32_t a, uint32_t b);  // 0x00d01410 (this unused)
     __declspec(noinline) float FindRelFeedback(RelTree* t, uint32_t a, uint32_t b, uint32_t key);    // 0x00d01470
     __declspec(noinline) float FindRelScaled(RelTree* t, uint32_t a, uint32_t b, uint32_t key, Tuning* p); // 0x00d015d0
@@ -328,12 +371,11 @@ struct cRelationshipManager {
   float mMid;                       // +0x18
   float mHigh;                      // +0x1c
   int Classify(float x);            // 0x00d00780
-  u32  FUN_00d01ab0(u32 a, u32 b, u32 c, u32 d);   // 0x00d01ab0
-  void* FUN_00d01410(u32 x);                       // 0x00d01410
-  u32  FindTree(u32 a, u32 b);                     // 0x00d01ab0 (same function as FUN_00d01ab0: retail passes it two ids)
+
+  __forceinline u32 FindTree(u32 a, u32 b) { return (u32)((RelBook*)this)->A1ab0(a, b); }  // 0x00d01ab0
   u8 IsAtWar(cEmpire* a, cEmpire* b);               // 0x00d01f50
-  float ClampRelationship(void* a, void* b, void* c); // 0x00d00a10
-  int ClampClassify(void* a, void* b, void* c);       // 0x00d00a70
+  __forceinline float ClampRelationship(void* a, void* b, void* c) { return ((RelBook*)this)->GetRel((u32)a, (u32)b, (int)c); }  // 0x00d00a10
+  __forceinline int ClampClassify(void* a, void* b, void* c) { return ((RelBook*)this)->GetRelLevel((u32)a, (u32)b, (int)c); }  // 0x00d00a70
   float RelationshipBetween(cInterface* a, cInterface* b, void* c); // 0x00d00d60
 };
 struct cRel {
@@ -361,13 +403,7 @@ struct cRel {
   u8  f89;                                       // 0x89
   u8  f8a;                                       // 0x8a
 };
-void __cdecl FUN_00d009a0(void** a, void** b);   // 0x00d009a0
-extern "C" float g_relNeg2 = -2.0f;
-extern "C" float g_relNeg1 = -1.0f;
-extern "C" float g_rel1    =  1.0f;
-extern "C" float g_rel2    =  2.0f;
-extern "C" float g_rel3    =  3.0f;
-extern "C" float g_rel4    =  4.0f;
+__forceinline void FUN_00d009a0(void** a, void** b) { NormalizePair((uint32_t*)a, (uint32_t*)b); }  // 0x00d009a0
 struct cWString {
   const wchar_t* mpBegin;                        // 0x00
   const wchar_t* mpEnd;                          // 0x04
@@ -511,8 +547,8 @@ struct tRelNode {
 // ---- items of slice s00d04750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Sub04 {
   uint8_t mData[0x0c];                                   // +0x04 .. +0x0f
-  void FUN_00d03b10(void* arg);                          // 0x00d03b10 (ecx=this, stack arg)
-  void FUN_00d048a0(void* src);                          // 0x00d048a0 (ecx=this, stack arg)
+  __forceinline void FUN_00d03b10(void* arg) { ((SP::tRelSub*)this)->FUN_00d03b10((SP::tRelNode*)arg); }  // 0x00d03b10
+  __forceinline void FUN_00d048a0(void* src);            // 0x00d048a0 (ecx=this, stack arg)
   void FUN_00d049d0(void* src);                          // 0x00d049d0 (ecx=this, stack arg)
 };
 struct Elem20 {                                          // 0x20-byte vector element
@@ -523,9 +559,11 @@ struct Elem20 {                                          // 0x20-byte vector ele
 };
 struct Pair { uint32_t mKey; };                          // key/value pair passed to vec ops
 extern "C" Elem20* FUN_00d04f90(void* a, Elem20* end, void* b) throw(...);      // 0x00d04f90 (cdecl)
-Elem20* FUN_00d01210(Elem20* begin, Elem20* end, Pair* key, uint8_t flag); // 0x00d01210 (cdecl)
+extern "C" int* __cdecl Fd01210(int* first, int* last, int* value, int compare);             // 0x00d01210
+__forceinline Elem20* FUN_00d01210(Elem20* begin, Elem20* end, Pair* key, uint8_t flag) { return (Elem20*)Fd01210((int*)begin, (int*)end, (int*)key, flag); }
 Elem20* FUN_00d04cd0(Elem20* begin, Elem20* end, Elem20* dst);             // 0x00d04cd0 (cdecl)
-Elem20* FUN_00d041d0(Elem20* begin, Elem20* end, Elem20* dst);             // 0x00d041d0 (cdecl, Elem20 overload)
+namespace SP { tRelEntry* __cdecl FUN_00d041d0(tRelEntry* pFirst, tRelEntry* pLast, tRelEntry* pDest); }
+__forceinline Elem20* FUN_00d041d0(Elem20* begin, Elem20* end, Elem20* dst) { return (Elem20*)SP::FUN_00d041d0((SP::tRelEntry*)begin, (SP::tRelEntry*)end, (SP::tRelEntry*)dst); }  // 0x00d041d0
 Elem20* FUN_00d04fd0(Elem20* begin, Elem20* end, Elem20* dst);             // 0x00d04fd0 (cdecl)
 struct Vec20 {
   Elem20*  mpBegin;     // +0x00
@@ -549,12 +587,10 @@ struct RefCountHeader { int mCount; };                   // mCount at -4 from th
 namespace SP {
 class cRelationshipManager_s00d0_58a0 {
 public:
-    int  RecordEvent(int event);                                       // 0x00d05d90 (plain sink)
     float RecordEvent(uint32_t event, uint32_t a1, uint32_t a2, uint32_t a3, float a4); // 0x00d05d90
     void RecordEvent(int a1, int a2, int a3, float weight);            // 0x00d06240
-    int  CalculateRelationshipAbsolute();  // 0x00d05a20 (SP::cRelationshipManager::CalculateRelationshipAbsolute)
     void FUN_00d06400();
-    uint32_t FUN_00d01ab0(uint32_t a, uint32_t b);      // 0x00d01ab0
+
     __declspec(noinline) void FUN_00d064b0(void* p, uint32_t a1, uint32_t a2, float a3);
     void FUN_00d065a0();
     __declspec(noinline) void FUN_00d068c0(uint32_t a1, uint32_t a2, float a3);
@@ -563,12 +599,6 @@ public:
 // ---- items of slice s00d058a0 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void fn_00d022e0();
-extern "C" void fn_00d04aa0();
-extern "C" void fn_00d00c00();
-extern "C" void fn_00d03a40();
-extern "C" void WriteU32Vector() throw(...);
-extern "C" void PlayerMusic_FromString() throw(...);
 typedef void (__cdecl *fp)();
 struct T {
     const char* name;
@@ -667,14 +697,13 @@ namespace SP {
 cCivModeStrategy* GetCivModeStrategy();          // 0x00cf74c0
 }
 struct cRelationshipManager_s00be_eb70 {
-    int ClampClassify(void* a, void* b, int c);
+    __forceinline int ClampClassify(void* a, void* b, int c) { return ((RelBook*)this)->GetRelLevel((uint32_t)a, (uint32_t)b, c); }  // 0x00d00a70
     bool ClassifyIsHigh(void* a, void* b);       // 0x00bef620
 };
 // ---- items of slice s00beeb70 end
 
 // ---- declarations for functions moved in from match/slices -----------------
 // s00cffd50
-bool IsPlayerEmpire_s00d0_09a0(unsigned int id);             // 0x00ba6650
 extern "C" char g_str_01582008[];                            // 0x01582008
 extern "C" const wchar_t g_wstr_01478d94[];                  // 0x01478d94
 struct cVarListSerializer_s00d0_0c00 {
@@ -691,22 +720,23 @@ public:
     virtual void v10(); virtual void v11(); virtual void v12();
     virtual unsigned GetId();          // slot 19 (+0x4c)
 };
-cRelationshipManager* SP_RelationshipManager_s00d0_0d00();   // 0x00b3d2c0
+
 
 // s00d00ee0
 static bool PairLess_s00d0_0f80(const uint32_t* a, const uint32_t* b)
 {
     return a[0] < b[0] || (!(b[0] < a[0]) && a[1] < b[1]);
 }
-extern "C" void* __cdecl FUN_00921580(void* node);           // 0x00921580
-struct ActivePlanet_s00d0_1ab0 { uint32_t FindEmbassy(); };  // 0x00ce6950
-ActivePlanet_s00d0_1ab0* GetActivePlanetRecord_s00d0_1ab0(); // 0x010212a0
-bool SignBit_s00d0_1ab0(uint32_t v);                         // 0x00ba6650
+__forceinline void* FUN_00921580(void* node) { return RBTreeIncrement((RBNode*)node); }  // 0x00921580
+struct ActivePlanet_s00d0_1ab0 { __forceinline uint32_t FindEmbassy() { return (uint32_t)((cStarRecordRef_s00ce_6950*)this)->GetCommContext(); } };  // 0x00ce6950
+__forceinline ActivePlanet_s00d0_1ab0* GetActivePlanetRecord_s00d0_1ab0() { return (ActivePlanet_s00d0_1ab0*)SP::GetActivePlanetRecord(); }  // 0x010212a0
+__forceinline bool SignBit_s00d0_1ab0(uint32_t v) { return FUN_00ba6650(v); }  // 0x00ba6650
 uint32_t* LowerBound32_s00d0_1ab0(int* first, int* last, const uint32_t& value, uint8_t flag); // 0x00d01210
 extern "C" void _ReadWriteBarrier(void);
 
 // s00d03860
-inline void* operator new(unsigned, void* p) { return p; }
+#include <new>
+__forceinline int ForwardCopyTree_00d01a40(void* to, const void* from) { ((T_00d01a40*)to)->T_00d01a40::T_00d01a40(*(const T_00d01a40*)from); return (int)to; }
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);
 struct IStreamHolder_s00d0_3a40 {
     virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c();
@@ -721,8 +751,6 @@ struct ISerializer_s00d0_3a40 {
 };
 struct tIdVector_s00d0_3a40 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    void reserve(uint32_t n);                               // 0x00565f50
-    void DoInsertValue(uint32_t* position, const uint32_t& value); // 0x005481d0
     uint32_t* erase(uint32_t* first, uint32_t* last) {
         memmove(first, last, (unsigned)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
@@ -732,17 +760,17 @@ struct tIdVector_s00d0_3a40 {
         if (mpEnd < mpCapacity)
             ::new (mpEnd++) uint32_t(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((s00547e90::IntVec_5481d0*)this)->DoInsertValue((int*)mpEnd, *(const int*)&value);  // 0x005481d0
     }
 };
 
 // s00d04670
-extern "C" unsigned char g_013ebb38[];                      // 0x013ebb38
-extern "C" unsigned char g_013f09b4[];                      // 0x013f09b4
-struct C_00d01a40_s00d04670 { int FUN_00d01a40(unsigned int); };
-struct C_00d03e90_s00d04670 { int FUN_00d03e90(unsigned int); };
+extern "C" const char kEastlAllocFile[];                    // 0x013ebb38
+extern "C" char g_13f09b4[];                                // 0x013f09b4
+struct C_00d01a40_s00d04670 { __forceinline int FUN_00d01a40(unsigned int from) { return ForwardCopyTree_00d01a40(this, (const void*)from); } };
+struct C_00d03e90_s00d04670 { __forceinline int FUN_00d03e90(unsigned int value) { return (int)((RelationshipNodeFactory*)this)->Create((const RelationshipNodePayload*)value); } };
 struct C_00d04670_s00d04670 { int FUN_00d04670(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00f473a0(...); // 0x00f473a0
+__forceinline int FUN_00f473a0(unsigned sz, const char* name, int a, unsigned b, const char* file, int line) { return (int)operator new[](sz, name, a, b, file, line); }  // 0x00f473a0
 
 // s00d04750
 struct WorldNodeBase_s00d04750 {
@@ -800,8 +828,8 @@ static void wt_reset_s00d04750(WorldTree* t)
     WorldNodeBase_s00d04750* a = &t->mAnchor;
     a->mpRight = a; a->mpLeft = a; a->mpParent = 0; a->mColor = 0; t->mnSize = 0;
 }
-void __fastcall FUN_00d03b10(WorldTree* self, uint32_t scratch, WorldNodeBase_s00d04750* node); // 0x00d03b10
-void __fastcall FUN_009a9600(WorldTree* self, uint32_t scratch, WorldNodeBase_s00d04750* node); // 0x009a9600
+__forceinline void FUN_00d03b10(WorldTree* self, uint32_t, WorldNodeBase_s00d04750* node) { ((SP::tRelSub*)self)->FUN_00d03b10((SP::tRelNode*)node); }  // 0x00d03b10
+__forceinline void FUN_009a9600(WorldTree* self, uint32_t, WorldNodeBase_s00d04750* node) { ((WorldMapStorage*)self)->DoNukeSubtree((eastl::rbtree_node_base*)node); }  // 0x009a9600
 static void wt_clear_outer_s00d04750(WorldTree* t)
 {
     FUN_00d03b10(t, 0, t->mAnchor.mpParent);
@@ -812,19 +840,18 @@ static void wt_clear_nested_s00d04750(WorldTree* t)
     FUN_009a9600(t, 0, t->mAnchor.mpParent);
     wt_reset_s00d04750(t);
 }
-void FUN_0093a780_s00d04750(void* reader, uint32_t* dst, int count, int zero); // 0x0093a780
-void __fastcall FUN_00692f90_s00d04750(void* ser, uint32_t scratch, cWorld* value, void* globals, int tag); // 0x00692f90
+__forceinline void FUN_0093a780_s00d04750(void* reader, uint32_t* dst, int count, int zero) { EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)dst, count, zero); }  // 0x0093a780
 void __fastcall FUN_00693e10_s00d04750(void* ser, uint32_t scratch, void* obj); // 0x00693e10
 void __fastcall FUN_00d040a0_s00d04750(WorldTree* self, uint32_t scratch, void** out, const WorldValue_s00d04750* v, uint32_t flag); // 0x00d040a0
-void __fastcall FUN_00d01a40_s00d04750(RTree_s00d04750* dst, uint32_t scratch, const RTree_s00d04750* src); // copy-ctor 0x00d01a40
+__forceinline void FUN_00d01a40_s00d04750(RTree_s00d04750* dst, uint32_t, const RTree_s00d04750* src) { ForwardCopyTree_00d01a40(dst, src); }  // copy-ctor 0x00d01a40
 void __fastcall FUN_00d02250_s00d04750(RTree_s00d04750* dst, uint32_t scratch, const RTree_s00d04750* src); // assign 0x00d02250
-void* FUN_010212a0_s00d04750();                             // 0x010212a0
+__forceinline void* FUN_010212a0_s00d04750() { return SP::GetActivePlanetRecord(); }  // 0x010212a0
 uint32_t __fastcall FUN_00ce6950_s00d04750(void* planetRecord, uint32_t scratch); // 0x00ce6950
-uint8_t FUN_00ba6650_s00d04750(uint32_t id);               // 0x00ba6650
+__forceinline uint8_t FUN_00ba6650_s00d04750(uint32_t id) { return FUN_00ba6650(id); }  // 0x00ba6650
 uint32_t* __fastcall FUN_00f41aa0_s00d04750(void* map, uint32_t scratch, uint32_t* key); // 0x00f41aa0
 struct WorldTreeV_s00d04750 { cWorld* Get(const Key8* key); }; // 0x00d04e90
-struct PlanetRecV_s00d04750 { uint32_t EmbassyId(); };                          // 0x00ce6950
-struct IdMapV_s00d04750 { uint32_t* FindOrInsert(const uint32_t* key); };        // 0x00f41aa0
+struct PlanetRecV_s00d04750 { __forceinline uint32_t EmbassyId() { return (uint32_t)((cStarRecordRef_s00ce_6950*)this)->GetCommContext(); } };  // 0x00ce6950
+struct IdMapV_s00d04750 { __forceinline uint32_t* FindOrInsert(const uint32_t* key) { return ((SP::WarFlagMap*)this)->operator[](key); } };  // 0x00f41aa0
 
 // s00cffd50 (0x00d007f0 / 0x00d00b40)
 struct cEmpire_s00d0_07f0 {
@@ -833,20 +860,20 @@ struct cEmpire_s00d0_07f0 {
     bool mFlag8a;                // +0x8a
     unsigned char mPad1[0x46c - 0x8b]; // +0x8b .. +0x46b
     int mId46c;                  // +0x46c
-    int GetIndex();              // 0xbf01e0
-    int GetCommunityScore();     // 0xbf7150
+    __forceinline int GetIndex() { return ((S_00bf01e0*)this)->Count(); }  // 0xbf01e0
+    __forceinline int GetCommunityScore() { return ((AI*)this)->FUN_00bf7150(); }  // 0xbf7150
     int GetStance();             // 0xbf0f40
 };
-struct cTerrainSphere_s00d0_07f0 { int GetType(); };                       // 0xc75420
-struct cNounManager_s00d0_07f0 { cTerrainSphere_s00d0_07f0* GetCurrentTerrainSphere(); }; // 0xf67d90
-cNounManager_s00d0_07f0* NounManager_s00d0_07f0();                         // 0xb3d300
+struct cTerrainSphere_s00d0_07f0 { __forceinline int GetType() { return ((cTerrainSphere_s00c7_5420*)this)->GetIndex(); } };  // 0xc75420
+struct cNounManager_s00d0_07f0 { __forceinline cTerrainSphere_s00d0_07f0* GetCurrentTerrainSphere() { return (cTerrainSphere_s00d0_07f0*)((SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); } }; // 0xf67d90
+__forceinline cNounManager_s00d0_07f0* NounManager_s00d0_07f0() { return (cNounManager_s00d0_07f0*)SP::NounManager(); }  // 0xb3d300
 
 // s00cffd50 (0x00d00db0) -- property lookup / threshold loader
 class Property_s00d0_0db0 {
 public:
     unsigned char mPad0[0x12];   // +0x04 .. +0x11 (object base at +0x04)
     short mType;                 // +0x12
-    float* GetFloat();           // 0x41ea70
+    __forceinline float* GetFloat() { return ((const EA::Variant*)this)->GetFloat(); }  // 0x41ea70
 };
 class cPropertySet_s00d0_0db0 {
 public:
@@ -863,7 +890,7 @@ public:
     virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
     virtual bool FindSet(unsigned id, cPropertySet_s00d0_0db0** out);    // +0x30
 };
-cPropertyManager_s00d0_0db0* PropertyManager_s00d0_0db0();               // 0x67de30
+__forceinline cPropertyManager_s00d0_0db0* PropertyManager_s00d0_0db0() { return (cPropertyManager_s00d0_0db0*)SP::PropertyManager(); }  // 0x67de30
 struct cRelationshipManager_s00d0_0db0 {
     unsigned char mPad0[0x10];
     float mMin;    // +0x10
@@ -876,16 +903,16 @@ struct cRelationshipManager_s00d0_0db0 {
 // s00d00ee0 (0x00d00ee0 / 0x00d01110 / 0x00d01920)
 struct RelCalc_s00d0_0ee0 {
     __declspec(noinline) float A0ee0(Noun* a, Noun* b);          // 0x00d00ee0
-    int GetRelLevel(uint32_t a, uint32_t b, int flag);            // 0x00d00a70
+    __forceinline int GetRelLevel(uint32_t a, uint32_t b, int flag) { return ((RelBook*)this)->GetRelLevel(a, b, flag); }  // 0x00d00a70
 };
-cGameNounManager* NounManager_s00d0_0ee0();                      // 0x00b3d300
+__forceinline cGameNounManager* NounManager_s00d0_0ee0() { return (cGameNounManager*)SP::NounManager(); }  // 0x00b3d300
 __declspec(noinline) void __cdecl WriteFloatMap(ISerializer* ser, RelTree* t);        // 0x00d01110
 
 // helpers for RelTree::InsertImpl / Insert (made visible here so InsertHint compiles like its slice)
 struct RelNode_s00d0_12a0 { RBNode h; RelValue v; };
-extern "C" void* __cdecl EaAlloc_s00d0_12a0(unsigned sz, const char* name, int a, int b, const char* file, int line); // 0xf473a0
-extern "C" void __cdecl RBTreeInsert_s00d0_12a0(void* node, void* parent, void* anchor, int side); // 0x9216a0
-extern "C" void* __cdecl RBTreeDecrement_s00d0_1340(void* node); // 0x9215c0
+__forceinline void* EaAlloc_s00d0_12a0(unsigned sz, const char* name, int a, int b, const char* file, int line) { return operator new[](sz, name, a, b, file, line); }  // 0xf473a0
+__forceinline void RBTreeInsert_s00d0_12a0(void* node, void* parent, void* anchor, int side) { RBTreeInsert_009216a0((RBNode*)node, (RBNode*)parent, (RBNode*)anchor, side); }  // 0x9216a0
+__forceinline void* RBTreeDecrement_s00d0_1340(void* node) { return eastl::RBTreeDecrement((const eastl::rbtree_node_base*)node); }  // 0x9215c0
 static const char* const kAllocFile_s00d0_12a0 =
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
@@ -910,10 +937,10 @@ struct PropertyManager {
     virtual void v40(); virtual void v44();
     virtual void GetListIDs(unsigned nGroup, IntVector& ids);       // +0x48
 };
-PropertyManager* __cdecl GetPropertyManager();                      // 0x0067de30
-const IntVector& __cdecl GetEventIDs();                             // 0x00d026d0
-PropertyList* __cdecl GetPropertyList(unsigned nID);                // 0x00d03b80
-bool __cdecl GetFloats(PropertyList* pList, unsigned nProperty, int* pCount, float** ppValues); // 0x006a08b0
+__forceinline PropertyManager* __cdecl GetPropertyManager() { return (PropertyManager*)SP::PropertyManager(); }  // 0x0067de30
+__forceinline const IntVector& __cdecl GetEventIDs() { return *(const IntVector*)::GetRelationshipEvents(); }  // 0x00d026d0
+__forceinline PropertyList* __cdecl GetPropertyList(unsigned nID) { return (PropertyList*)SP::GetPropertyListForPersonality(nID); }  // 0x00d03b80
+__forceinline bool __cdecl GetFloats(PropertyList* pList, unsigned nProperty, int* pCount, float** ppValues) { return SP::GetPropertyAsFloatArray((const SP::cPropertyList*)pList, nProperty, pCount, ppValues); }  // 0x006a08b0
 struct EventKey { unsigned mnList; unsigned mnEvent; };
 struct EventInfo { float mfValue, mfFirst, mfSecond, mfThird, mfFourth, mfFifth; };
 struct EventPair {
@@ -930,12 +957,10 @@ struct EventNode {
 struct EventValueNode : EventNode {
     EventPair mValue;           // +0x10
 };
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-extern const char kEventAllocatorName[];
-extern const char kEventAllocatorFile[];
-EventNode* __cdecl RBTreeIncrement(const EventNode* pNode);                                              // 0x00921580
-EventNode* __cdecl RBTreeDecrement(const EventNode* pNode);                                              // 0x009215c0
-void __cdecl RBTreeInsert(EventNode* pNode, EventNode* pNodeParent, EventNode* pNodeAnchor, int side);   // 0x009216a0
+__forceinline void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line) { return ::operator new[](size, name, flags, debugFlags, file, line); }  // 0x00f473a0
+__forceinline EventNode* __cdecl RBTreeIncrement(const EventNode* pNode) { return (EventNode*)::RBTreeIncrement((RBNode*)pNode); }  // 0x00921580
+__forceinline EventNode* __cdecl RBTreeDecrement(const EventNode* pNode) { return (EventNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pNode); }  // 0x009215c0
+__forceinline void __cdecl RBTreeInsert(EventNode* pNode, EventNode* pNodeParent, EventNode* pNodeAnchor, int side) { RBTreeInsert_009216a0((RBNode*)pNode, (RBNode*)pNodeParent, (RBNode*)pNodeAnchor, side); }  // 0x009216a0
 struct EventInsertTag { bool mbUnique; EventInsertTag(bool b) : mbUnique(b) {} };
 struct EventIterator {
     EventNode* mpNode;
@@ -965,7 +990,7 @@ struct EventMap_s00d0_3c40 {
 struct RelationshipManager {
     char mData0[0xe4];
     EventMap_s00d0_3c40 mEvents;    // +0xe4
-    void Clear();                   // 0x00d00db0
+    __forceinline void Clear() { ((::cRelationshipManager_s00d0_0db0*)this)->LoadProperties(); }  // 0x00d00db0
     void Recalculate();             // 0x00d03c40
 };
 }  // namespace port_00d03c40_s00d0
@@ -978,8 +1003,8 @@ static inline bool HintLess(const HintKey& x, const HintKey& y) { return x.a < y
 struct HintValue { HintKey first; };
 struct HintValueNode : HintNode { HintValue mValue; };
 struct HintTag {};
-HintNode* __cdecl TreeIncrement(const HintNode* pNode);                                            // 0x00921580
-void __cdecl TreeInsert(HintNode* pNode, HintNode* pParent, HintNode* pAnchor, int nSide);         // 0x009216a0
+__forceinline HintNode* __cdecl TreeIncrement(const HintNode* pNode) { return (HintNode*)::RBTreeIncrement((RBNode*)pNode); }  // 0x00921580
+__forceinline void __cdecl TreeInsert(HintNode* pNode, HintNode* pParent, HintNode* pAnchor, int nSide) { RBTreeInsert_009216a0((RBNode*)pNode, (RBNode*)pParent, (RBNode*)pAnchor, nSide); }  // 0x009216a0
 inline const HintKey& KeyOf(const HintNode* pNode) { return ((const HintValueNode*)pNode)->mValue.first; }
 struct HintIter {
     HintNode* mpNode;
@@ -990,7 +1015,7 @@ struct HintIter {
 struct HintResult { HintIter first; bool second; };
 struct HintTree {
     unsigned mCompare; HintNode mAnchor; unsigned mnSize;
-    HintNode* DoCreateNode(const HintValue& value);                                         // 0x00d03e90
+    __forceinline HintNode* DoCreateNode(const HintValue& value) { return (HintNode*)((::RelationshipNodeFactory*)this)->Create((const ::RelationshipNodePayload*)&value); }  // 0x00d03e90
     HintIter DoInsertNode(HintNode* pParent, const HintValue& value, bool bForceToLeft);    // 0x00d03ef0
     HintResult DoInsertUnique(const HintValue& value, HintTag);                             // 0x00d040a0
     HintIter DoInsertValue(HintIter position, const HintValue& value, HintTag);             // 0x00d04750
@@ -1024,18 +1049,19 @@ struct MsgPayload_s00d0_4910 {
 };
 struct cRelationshipManager_s00d0_4910 {
     void handleId(uint32_t id);   // 0x00d04290
-    void resetState();            // 0x00d03c40
+    __forceinline void resetState() { ((port_00d03c40_s00d0::RelationshipManager*)this)->Recalculate(); }  // 0x00d03c40
 };
 char __fastcall FUN_00d04910_s00d0_4910(void* self, uint32_t scratch, uint32_t msg, MsgPayload_s00d0_4910* p);
-void FUN_00b3d2a0_s00d0_4910();                          // 0x00b3d2a0
-uint8_t FUN_00ba6650_s00d0_4910(uint32_t id);            // 0x00ba6650
+__forceinline void FUN_00b3d2a0_s00d0_4910() { SP::StarManager(); }  // 0x00b3d2a0
+__forceinline uint8_t FUN_00ba6650_s00d0_4910(uint32_t id) { return FUN_00ba6650(id); }  // 0x00ba6650
 
 // s00d04750 (0x00d04d10 / 0x00d053e0) -- misc helpers
-void RemoveHandler_s00d0_4d10(int h, void* a, void* b, void* c, void* d); // 0x00571db0
+namespace EA { namespace Messaging { class IHandler; bool RemoveHandler(Server* server, IHandler* handler, unsigned int const* ids, unsigned int count, int priority); } }  // 0x00571db0
+__forceinline void RemoveHandler_s00d0_4d10(int h, void* a, void* b, void* c, void* d) { EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)a, (unsigned int const*)b, (unsigned int)c, (int)d); }
 void FUN_0011e0744_s00d0_53e0(void* begin, void* end, int val);           // 0x011e0744
 void __fastcall FUN_00d018d0_s00d0_53e0(void* self, uint32_t scratch, void* begin, void* end); // 0x00d018d0
-void __fastcall FUN_00530c80_s00d0_53e0(void* self, uint32_t scratch, void* begin, void* end); // 0x00530c80
-void __fastcall FUN_00d0c930_s00d0_53e0(RTree_s00d04750* self, uint32_t scratch, WorldNodeBase_s00d04750* root); // 0x00d0c930
+__forceinline void FUN_00530c80_s00d0_53e0(void* self, uint32_t, void* begin, void* end) { ((ScriptQueueVec*)self)->erase((ParticleSelectEntry*)begin, (ParticleSelectEntry*)end); }  // 0x00530c80
+__forceinline void FUN_00d0c930_s00d0_53e0(RTree_s00d04750* self, uint32_t, WorldNodeBase_s00d04750* root) { ((Tree00d0c930*)self)->Erase((Node00d0c930*)root); }  // 0x00d0c930
 extern "C" RTree_s00d04750 gClassTree_s00d0_53e0;        // 0x01581f30
 static uint32_t* trim_word_end_s00d0_53e0(uint32_t* begin, uint32_t* end)
 {
@@ -1044,15 +1070,15 @@ static uint32_t* trim_word_end_s00d0_53e0(uint32_t* begin, uint32_t* end)
 }
 
 // s00d04750 (0x00d04e90) -- world map operator[]
+static const float kFloatMax_01478d8c = 3.402823466e+38F;   // 0x7f7fffff
 namespace worldmap_00d04e90_s00d0 {
-static const float kFloatMax_s00d04e90 = 3.402823466e+38F;   // 0x7f7fffff
 struct NestedTree {
     uint32_t mCompare; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
     struct Allocator {} mAllocator;
     NestedTree() : mAnchor(), mnSize(0) { reset(); }
-    NestedTree(const NestedTree& x);                      // 0x00d01a40
+    __forceinline NestedTree(const NestedTree& x) { ForwardCopyTree_00d01a40(this, &x); }  // 0x00d01a40
     ~NestedTree() { DoNukeSubtree(mAnchor.mpParent); }
-    void DoNukeSubtree(WorldNodeBase_s00d04750* n);       // 0x009a9600
+    __forceinline void DoNukeSubtree(WorldNodeBase_s00d04750* n) { ((::WorldMapStorage*)this)->DoNukeSubtree((::eastl::rbtree_node_base*)n); }  // 0x009a9600
     void reset() {
         mAnchor.mpRight = &mAnchor;
         mAnchor.mpLeft = &mAnchor;
@@ -1063,7 +1089,7 @@ struct NestedTree {
 };
 struct WorldMapped {
     float mFloat; uint32_t mField; NestedTree mTree;
-    WorldMapped() : mFloat(kFloatMax_s00d04e90), mField(0) {}
+    WorldMapped() : mFloat(kFloatMax_01478d8c), mField(0) {}
 };
 struct WorldPair {
     const Key8 first; WorldMapped second;
@@ -1096,7 +1122,6 @@ struct tRelMap_s00d0_3e00 {
     uint32_t* mpCapacity;                                 // +0x08
     uint8_t   pad00c[0x0c];                               // +0x0c .. +0x17
 
-    uint32_t* DoInsertValue(uint32_t*, const uint32_t&);   // 0x005481d0
     uint32_t* lower_bound(const uint32_t& value) {
         uint32_t* p = mpBegin;
         int count = (int)(mpEnd - mpBegin);
@@ -1112,7 +1137,7 @@ struct tRelMap_s00d0_3e00 {
             uint32_t* p = mpEnd++;
             if (p) *p = value;
         } else {
-            DoInsertValue(pPosition, value);
+            ((s00547e90::IntVec_5481d0*)this)->DoInsertValue((int*)pPosition, *(const int*)&value);  // 0x005481d0
         }
     }
     void insert(const uint32_t& value) {
@@ -1122,7 +1147,7 @@ struct tRelMap_s00d0_3e00 {
     }
     __declspec(noinline) void InsertRange(const uint32_t*, const uint32_t*); // 0x00d03e00
 };
-struct tTreeMap_s00d0_3f60 { uint8_t pad000[0x18]; uint32_t* Insert(const uint32_t&); };   // 0x00f41aa0
+struct tTreeMap_s00d0_3f60 { uint8_t pad000[0x18]; __forceinline uint32_t* Insert(const uint32_t& key) { return ((SP::WarFlagMap*)this)->operator[](&key); } };   // 0x00f41aa0
 struct tVectorMap_s00d0_3f60 { uint8_t pad000[0x18]; uint32_t* Index(const uint32_t&); };  // 0x00564a10
 namespace SP {
 struct cRelationshipManager_s00d0_3860 {
@@ -1140,16 +1165,14 @@ struct cRelationshipManager_s00d0_3860 {
     tTreeMap_s00d0_3f60   mTreeMap;                       // +0xb4
     tVectorMap_s00d0_3f60 mVectorMap;                     // +0xcc
 
-    SP::tRelSub* FUN_00d01ab0(uint32_t, uint32_t, uint32_t, uint32_t); // 0x00d01ab0
-    void*        FUN_00d01410(SP::tRelSub*);                           // 0x00d01410
     void FUN_00d03860(uint32_t, uint32_t, bool);                       // 0x00d03860
-    void CalculateRelationshipEvent(uint32_t, uint32_t);               // 0x00d03d70
+    float CalculateRelationshipEvent(uint32_t, uint32_t, uint32_t);    // 0x00d03d70
     void FUN_00d03f60();                                               // 0x00d03f60
-    void FUN_00d03fd0();                                               // 0x00d03fd0
+    int FUN_00d03fd0(void* tree, uint32_t id);                         // 0x00d03fd0
     void FUN_00d04080(SP::tRelEntry*);                                 // 0x00d04080
     void FUN_00d04210();                                               // 0x00d04210
-    void FUN_00d04290(uint32_t);                                       // 0x00d04290
-    void CalculateRelationshipCityProximity(uint32_t, uint32_t);       // 0x00d04320
+    int FUN_00d04290(uint32_t);                                        // 0x00d04290
+    float CalculateRelationshipCityProximity(cEmpire_s00d0_07f0*, cEmpire_s00d0_07f0*);   // 0x00d04320
 };
 }  // namespace SP
 
@@ -1163,8 +1186,8 @@ static __forceinline bool RelationKeyLess(const RelationKey& a, const RelationKe
 struct RelationNodeBase { RelationNodeBase *mpNodeRight, *mpNodeLeft, *mpNodeParent; int mColor; };
 struct RelationNode : RelationNodeBase { RelationKey mKey; };
 struct RelationUnique {};
-RelationNodeBase* __cdecl RelationDecrement(const RelationNodeBase*);                  // 0x009215c0
-void __cdecl RelationRebalance(RelationNodeBase*, RelationNodeBase*, RelationNodeBase*, int); // 0x009216a0
+__forceinline RelationNodeBase* __cdecl RelationDecrement(const RelationNodeBase* p) { return (RelationNodeBase*)::eastl::RBTreeDecrement((const ::eastl::rbtree_node_base*)p); }  // 0x009215c0
+__forceinline void __cdecl RelationRebalance(RelationNodeBase* n, RelationNodeBase* p, RelationNodeBase* a, int side) { RBTreeInsert_009216a0((::RBNode*)n, (::RBNode*)p, (::RBNode*)a, side); }  // 0x009216a0
 struct RelationTree {
     struct InsertResult {
         RelationNode* mpNode;
@@ -1174,7 +1197,7 @@ struct RelationTree {
     int               mCompare;
     RelationNodeBase  mAnchor;                            // +0x04
     unsigned          mnSize;                            // +0x14
-    RelationNode*     DoCreateNode(const RelationKey&);   // 0x00d03e90
+    __forceinline RelationNode* DoCreateNode(const RelationKey& value) { return (RelationNode*)((::RelationshipNodeFactory*)this)->Create((const ::RelationshipNodePayload*)&value); }  // 0x00d03e90
     __forceinline RelationNode* DoInsertValueImpl(RelationNode* pParent, const RelationKey& value)
     {
         const int side = (pParent == &mAnchor || RelationKeyLess(value, pParent->mKey)) ? 0 : 1;
@@ -1194,7 +1217,7 @@ struct RelFace_s00d04210 {
     virtual void v8();
     virtual void Method(void* listener, int id);          // slot +0x24
 };
-RelFace_s00d04210* RelGetFace_s00d04210();                // 0x00883860
+__forceinline RelFace_s00d04210* RelGetFace_s00d04210() { return (RelFace_s00d04210*)EA::Messaging::GetServer(); }  // 0x00883860
 extern int gRelIds_s00d04210[];                           // 0x01478d7c
 struct RelView_s00d04210 {
     char pad0[8];
@@ -1207,8 +1230,8 @@ struct RelView_s00d04210 {
     int*  mpIds;
     int   mCount;
     int   mZero;
-    void After();                                         // 0x00d03f60
-    void Tail();                                          // 0x00d03c40
+    __forceinline void After() { ((SP::cRelationshipManager_s00d0_3860*)this)->FUN_00d03f60(); }  // 0x00d03f60
+    __forceinline void Tail() { ((port_00d03c40_s00d0::RelationshipManager*)this)->Recalculate(); }  // 0x00d03c40
 };
 
 // ---- end declarations for moved functions
@@ -1263,7 +1286,7 @@ static __forceinline void OrderPair(uint32_t& a, uint32_t& b)
     switch (SP::GetCurrentGameMode()) {
     case SP::kSpaceMode: {
         unsigned int e = SP::GetPlayerEmpireID();
-        if (a == e && IsPlayerEmpire_s00d0_09a0(a) && IsPlayerEmpire_s00d0_09a0(b)) {
+        if (a == e && FUN_00ba6650(a) && FUN_00ba6650(b)) {
             uint32_t t = a; a = b; b = t;
         }
         break;
@@ -1328,7 +1351,7 @@ bool __cdecl FUN_00d00c00(cVarListSerializer_s00d0_0c00* ser, cRBMap_s00d0_0c00*
 // @ 0x00d00d00
 float __cdecl FUN_00d00d00(void* a, void* b)
 {
-    switch (SP_RelationshipManager_s00d0_0d00()->ClampClassify(a, b, (void*)1)) {
+    switch (((RelBook*)SP::RelationshipManager())->GetRelLevel((u32)a, (u32)b, 1)) {
     case 0: return 10.0f;
     case 1: return 30.0f;
     case 3: return 50.0f;
@@ -1348,7 +1371,7 @@ float cRelationshipManager::RelationshipBetween(cInterface* a, cInterface* b, vo
 }
 
 // @ 0x00d00db0
-void cRelationshipManager_s00d0_0db0::LoadProperties()
+__declspec(noinline) void cRelationshipManager_s00d0_0db0::LoadProperties()
 {
     struct PropRef {
         cPropertySet_s00d0_0db0* mp;
@@ -1425,6 +1448,14 @@ RBNode** RelTree::find(RBNode** out, const uint32_t* key)
         *out = (&anchor);
     return out;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+struct Vec20;
+void __fastcall FUN_00d04a60(Vec20 *);
 
 inline void PutU32_s00d0_1110(ISerializer* ser, uint32_t value)
 {
@@ -1441,18 +1472,82 @@ inline void PutF32_s00d0_1110(ISerializer* ser, float value)
     WriteUint32(raw, (uint32_t*)&tmp, 1, 0);
 }
 
+struct il2c_vc0_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc6_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc7_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
 // @ 0x00d01110
 void __cdecl WriteFloatMap(ISerializer* ser, RelTree* t)
 {
-    PutU32_s00d0_1110(ser, t->size);
-    RBNode* end = &t->anchor;
-    for (RBNode* it = t->anchor.left; it != end; it = (RBNode*)RBTreeIncrement(it)) {
-        PutU32_s00d0_1110(ser, *(uint32_t*)((char*)it + 0x10));
-        ser->EndRecord();
-        PutF32_s00d0_1110(ser, *(float*)((char*)it + 0x14));
-        ser->EndRecord();
+    int x8;
+    int x4;
+    int t1007 = *(int*)((char*)t + 20);
+    int t1009 = (int)((il2c_vc0_s00d01110*)ser)->s8();
+    int t1013 = t1009;
+    il2c_vc1_s00d01110* __restrict rq1 = (il2c_vc1_s00d01110*)t1009;
+    *(int*)&(x8) = t1007;
+    int t1015 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1015, (unsigned int const *)((int)&x8), 1, 0);
+    int t1022 = *(int*)((char*)(((int)((int)t + 4))) + 4);
+    if (t1022 != ((int)((int)t + 4))) {
+        do {
+            int t1027 = (int)((il2c_vc2_s00d01110*)ser)->s8();
+            il2c_vc3_s00d01110* __restrict rq2 = (il2c_vc3_s00d01110*)t1027;
+            *(int*)&(x8) = *(int*)((char*)t1022 + 16);
+            int t1032 = t1027;
+            int t1034 = (int)rq2->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1034, (unsigned int const *)((int)&x8), 1, 0);
+            ((il2c_vc4_s00d01110*)ser)->s7();
+            int t1050 = (int)((il2c_vc5_s00d01110*)ser)->s8();
+            int t1055 = t1050;
+            il2c_vc6_s00d01110* __restrict rq3 = (il2c_vc6_s00d01110*)t1050;
+            *(float*)&(x4) = *(float*)((char*)t1022 + 20);
+            int t1057 = (int)rq3->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1057, (unsigned int const *)((int)&x4), 1, 0);
+            ((il2c_vc7_s00d01110*)ser)->s7();
+            int t1070 = (int)((int(__cdecl*)(...))&FUN_00921580)((unsigned int)(t1022));
+            t1022 = t1070;
+        } while (t1022 != ((int)((int)t + 4)));
     }
-    ser->EndRecord();
+    ((il2c_vc8_s00d01110*)ser)->s7();
 }
 
 // @ 0x00d011e0
@@ -1505,7 +1600,7 @@ float RelBook::A1b80(uint32_t a, uint32_t b, uint32_t key)
 }
 
 // @ 0x00d01210
-extern "C" int* __cdecl Fd01210(int* first, int* last, int* value)
+extern "C" __declspec(noinline) int* __cdecl Fd01210(int* first, int* last, int* value, int /*compare*/)
 {
     int n = (int)((char*)last - (char*)first) >> 5;
     if (n > 0) {
@@ -1670,31 +1765,33 @@ Iter RelTree::InsertHint(Iter hint, const RelValue* value, TrueTag tag)
     return r.it;
 }
 
+static __forceinline bool HasRel(RelBook* book, uint32_t a, uint32_t b) { const bool has = book->FindRel(book->A1ab0(a, b), a, b) != 0; return has; }
+static __forceinline bool IsSame_00d01bb0(uint32_t a, uint32_t b) { const bool same = a == b; return same; }
+
 // @ 0x00d01bb0
 String RelBook::A1bb0(uint32_t a, uint32_t b)
 {
-    String result;
     cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
-    bool same = (a == b);
+    const bool same = IsSame_00d01bb0(a, b);
+    String result;
     if (same) {
         String name = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
         RelData* d = FindRel(A1ab0(a, b), a, b);
         if (d)
-            result.sprintf("%s 0x%08x -> self = %.1f", name.b, a, (double)d->value);
+            StrSprintf((BasicString8*)&result, "%s 0x%08x -> self = %.1f", name.b, a, (double)d->value);
         else
-            result.sprintf("%s 0x%08x -> self = none", name.b, a);
-        return result;
+            StrSprintf((BasicString8*)&result, "%s 0x%08x -> self = none", name.b, a);
+    } else {
+        NormalizePair(&a, &b);
+        String nameA = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
+        String nameB = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(b)));
+        String val;
+        if (HasRel(this, a, b))
+            StrSprintf((BasicString8*)&val, "%.1f", (double)GetRel(a, b, 1));
+        else
+            ((BasicString*)&val)->assign("none", "none" + 4);
+        StrSprintf((BasicString8*)&result, "%s 0x%08x -> %s 0x%08x = %s", nameA.b, a, nameB.b, b, val.b);
     }
-    NormalizePair(&a, &b);
-    String nameA = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
-    String nameB = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(b)));
-    String val;
-    bool has = FindRel(A1ab0(a, b), a, b) != 0;
-    if (has)
-        val.sprintf("%.1f", (double)GetRel(a, b, 1));
-    else
-        ((BasicString*)&val)->assign("none", "none" + 4);
-    result.sprintf("%s 0x%08x -> %s 0x%08x = %s", nameA.b, a, nameB.b, b, val.b);
     return result;
 }
 
@@ -1736,7 +1833,7 @@ void RelBook::A1e30(Noun* a, Noun* b)
         msg.mask = 0;
         msg.slot0 = (uint32_t)a;
         msg.slot1 = (uint32_t)b;
-        EA::Messaging::GetServer()->Post(0x4445d44, &msg, 0);
+        ((IMessageServer*)EA::Messaging::GetServer())->Post(0x4445d44, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
     }
     ((Noun_s00c3_1c50*)a)->Finish();
@@ -1766,8 +1863,7 @@ __declspec(noinline) u8 __fastcall FUN_00d01f50(cRelationshipManager* self, void
     p2 = player;
   u32 id1 = p1->f84;
   u32 id2 = p2->f84;
-  u32 x = self->FUN_00d01ab0(id1, id2, id1, id2);
-  cRelObj* y = (cRelObj*)self->FUN_00d01410(x);
+  cRelObj* y = (cRelObj*)((RelBook*)self)->FindRel(((RelBook*)self)->A1ab0(id1, id2), id1, id2);
   if (y != 0)
     return (u8)y->bit0;
   return 0;
@@ -1776,8 +1872,7 @@ __declspec(noinline) u8 __fastcall FUN_00d01f50(cRelationshipManager* self, void
 // @ 0x00d01fb0
 extern "C" u8 __fastcall FUN_00d01fb0(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b) throw(...)
 {
-  u32 x = self->FUN_00d01ab0((u32)a, (u32)b, (u32)a, (u32)b);
-  cRelObj32* y = (cRelObj32*)self->FUN_00d01410(x);
+  cRelObj32* y = (cRelObj32*)((RelBook*)self)->FindRel(((RelBook*)self)->A1ab0((u32)a, (u32)b), (u32)a, (u32)b);
   if (y != 0) {
     u8 v = (u8)(y->f04 >> 1);
     v &= 1;
@@ -1800,8 +1895,7 @@ u8 __fastcall FUN_00d01ff0(cRelationshipManager* self, void* dummy, cEmpire* a, 
     p2 = player;
   u32 id1 = p1->f84;
   u32 id2 = p2->f84;
-  u32 x = self->FUN_00d01ab0(id1, id2, id1, id2);
-  cRelObj32* y = (cRelObj32*)self->FUN_00d01410(x);
+  cRelObj32* y = (cRelObj32*)((RelBook*)self)->FindRel(((RelBook*)self)->A1ab0(id1, id2), id1, id2);
   if (y != 0) {
     u8 v = (u8)(y->f04 >> 1);
     v &= 1;
@@ -1816,52 +1910,49 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
   if (p1->f8a != 0) {
     void* a = p1->v4c();
     void* b = p2->v4c();
-    FUN_00d009a0(&a, &b);
-    float f = ((RelBook*)self)->FindRelFeedback(
-        (RelTree*)(self->FindTree((u32)a, (u32)b)), (u32)a, (u32)b, 0x526e501);
-    if (!(f > 0.0f)) {
-      f = ((RelBook*)self)->FindRelFeedback(
-          (RelTree*)(self->FindTree((u32)a, (u32)b)), (u32)a, (u32)b, 0x526e504);
-      if (!(f > 0.0f))
-        return g_rel3;
-    }
+    NormalizePair((uint32_t*)&a, (uint32_t*)&b);
+    RelBook* book = (RelBook*)self;
+    if (book->FindRelFeedback(book->A1ab0((u32)a, (u32)b), (u32)a, (u32)b, 0x526e501) <= 0.0f &&
+        book->FindRelFeedback(book->A1ab0((u32)a, (u32)b), (u32)a, (u32)b, 0x526e504) <= 0.0f)
+      return 3.0f;
   }
-  if (p1->f8a != 0)
+  if (p1->f8a != 0 || p2->f8a != 0)
     return 0.0f;
-  if (p2->f8a != 0)
-    return 0.0f;
+
   float r = 0.0f;
   switch (((cCivilization*)p1)->FUN_00bf0f40()) {
   case 0:
     switch (((cCivilization*)p2)->FUN_00bf0f40()) {
-    case 0: r = g_relNeg2; break;
-    case 1: r = g_rel1; break;
-    case 2: r = g_relNeg1; break;
+    case 0: r = -2.0f; break;
+    case 1: r = 1.0f; break;
+    case 2: r = -1.0f; break;
     }
     break;
   case 1:
     switch (((cCivilization*)p2)->FUN_00bf0f40()) {
-    case 0: r = g_rel1; break;
-    case 1: r = g_rel4; break;
-    case 2: r = g_rel3; break;
+    case 0: r = 1.0f; break;
+    case 1: r = 4.0f; break;
+    case 2: r = 3.0f; break;
     }
     break;
   case 2:
     switch (((cCivilization*)p2)->FUN_00bf0f40()) {
-    case 0: r = g_relNeg1; break;
-    case 1: r = g_rel2; break;
+    case 0: r = -1.0f; break;
+    case 1: r = 2.0f; break;
     case 2: r = 0.0f; break;
     }
     break;
   }
   if (p2->f89 != 0) {
-    u32 t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
-    if (t == 0) {
-      r += g_rel2;
-    } else if (t == 2) {
-      r -= g_rel1;
+    switch (((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex()) {
+    case 0:
+      r += 2.0f;
+      break;
+    case 2:
+      r -= 1.0f;
       if (((cCivilization*)p2)->FUN_00bf0f40() == 1)
-        return r - g_rel1;
+        r -= 1.0f;
+      break;
     }
   }
   return r;
@@ -1872,42 +1963,89 @@ namespace ContainerWriter {
 template bool WriteTree<Map<unsigned, Object<AlignedRecord<8> > > >(Writer*, const char*, const Tree*);
 }  // namespace ContainerWriter
 
+struct il2c_vc0_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc6_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc7_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct C_00ba8420_s00d02440 { void FUN_00ba8420(unsigned int, unsigned int, unsigned int); };
 // @ 0x00d02440
 void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
 {
-  ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)tree->count));
-  void** head = (void**)((char*)tree + 4);
-  *head = head;
-  tree->root = head;
-  tree->count = 0;
-  tree->pad10 = 0;
-  tree->f14 = 0;
-
-  s32 count = 0;
-  EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&count, 1, 0);
-
-  u32 i = 0;
-  while (i < (u32)count) {
-    s32 id;
-    EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&id, 1, 0);
-    stream->v1c();
-
-    s32 value;
-    EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&value, 1, 0);
-    stream->v1c();
-
-    cWorldIn in;
-    in.value = *(float*)&id;
-    in.flag = 0;
-    in.id = (u32)value;
-    cWorldOut out;
-    tree->FUN_00ba8420(&out, &in, 0);
-    if (out.added == 0)
-      *(float*)((char*)out.node + 0x14) = *(float*)&id;
-
-    i++;
-  }
-  stream->v1c();
+    int v_l28[2];
+    int v_l36[2];
+    int v_l20[2];
+    int v_l12[2];
+    int t1085;
+    ((::WorldMapStorage*)tree)->DoNukeSubtree((::eastl::rbtree_node_base*)*(int*)((char*)tree + 12));
+    int t1012 = 0;
+    *(int*)((char*)(((int)((int)tree + 4)))) = (int)(((int)((int)tree + 4)));
+    *(int*)((char*)tree + 8) = (int)(((int)((int)tree + 4)));
+    *(int*)((char*)tree + 12) = t1012;
+    *(unsigned char*)((char*)tree + 16) = (unsigned char)((unsigned char)t1012);
+    *(int*)((char*)tree + 20) = t1012;
+    int v_l40 = t1012;
+    int t1023 = (int)((il2c_vc1_s00d02440*)((int)((il2c_vc0_s00d02440*)stream)->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1023, (int *)((unsigned int)&v_l40), 1, (int)t1012);
+    (v_l36[1]) = t1012;
+    if ((unsigned int)v_l40 > t1012) {
+        do {
+            int t1039 = (int)((il2c_vc3_s00d02440*)((int)((il2c_vc2_s00d02440*)stream)->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1039, (int *)((unsigned int)&v_l28), 1, (int)t1012);
+            ((il2c_vc4_s00d02440*)stream)->s7();
+            int t1061 = (int)((il2c_vc6_s00d02440*)((int)((il2c_vc5_s00d02440*)stream)->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1061, (int *)((unsigned int)&v_l36), 1, (int)t1012);
+            ((il2c_vc7_s00d02440*)stream)->s7();
+            *(unsigned char*)&v_l28[1] = (unsigned char)((unsigned char)t1012);
+            (v_l20[0]) = (v_l28[0]);
+            (*(float*)&v_l20[1]) = (float)(*(float*)&v_l36);
+            ((C_00ba8420_s00d02440*)tree)->FUN_00ba8420((unsigned int)&v_l12, (unsigned int)&v_l20, (unsigned int)(v_l28[1]));
+            if ((*(unsigned char*)&v_l12[1]) == (unsigned char)t1012) {
+                *(float*)((char*)(v_l12[0]) + 20) = (float)(*(float*)&v_l36);
+            }
+            t1085 = (v_l36[1]);
+            (v_l36[1]) = (int)(((int)(t1085 + 1)));
+        } while ((unsigned int)(((int)(t1085 + 1))) < v_l40);
+    }
+    ((il2c_vc8_s00d02440*)stream)->s7();
 }
 
 // @ 0x00d02570 ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
@@ -2013,8 +2151,7 @@ struct cPeaceNounManager {
 // @ 0x00d03860
 void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03860(uint32_t a1, uint32_t a2, bool enabled)
 {
-    tRelSub* pSub = FUN_00d01ab0(a1, a2, a1, a2);
-    uint32_t* pFlags = (uint32_t*)FUN_00d01410(pSub);
+    uint32_t* pFlags = (uint32_t*)((RelBook*)this)->FindRel(((RelBook*)this)->A1ab0(a1, a2), a1, a2);
     if (pFlags) {
         if (enabled)
             pFlags[1] |= 8;
@@ -2034,13 +2171,11 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
     if (manager->IsAtWar((::cEmpire*)civilizationA, (::cEmpire*)civilizationB)) {
         uint32_t idA = civilizationA->mPoliticalID;
         uint32_t idB = civilizationB->mPoliticalID;
-        ::cRelObj32* relationship = (::cRelObj32*)manager->FUN_00d01410(
-            manager->FUN_00d01ab0(idA, idB, idA, idB));
+        ::cRelObj32* relationship = (::cRelObj32*)((RelBook*)manager)->FindRel(((RelBook*)manager)->A1ab0(idA, idB), idA, idB);
         if (relationship)
             relationship->f04 &= ~1u;
         if (civilizationB != player) {
-            relationship = (cRelObj32*)manager->FUN_00d01410(
-                manager->FUN_00d01ab0(idB, idA, idB, idA));
+            relationship = (cRelObj32*)((RelBook*)manager)->FindRel(((RelBook*)manager)->A1ab0(idB, idA), idB, idA);
             if (relationship)
                 relationship->f04 &= ~1u;
         }
@@ -2073,7 +2208,7 @@ __declspec(noinline) EventIterator EventMap_s00d0_3c40::lower_bound(const EventK
 __declspec(noinline) EventNode* EventMap_s00d0_3c40::DoInsertValueImpl(EventNode* pNodeParent, const EventPair& value, bool bForceToLeft)
 {
     const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
-    EventValueNode* const pNodeNew = (EventValueNode*)Allocate(sizeof(EventValueNode), kEventAllocatorName, 0, 0, kEventAllocatorFile, 0xd1);
+    EventValueNode* const pNodeNew = (EventValueNode*)Allocate(sizeof(EventValueNode), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     if (&pNodeNew->mValue)
         new (&pNodeNew->mValue) EventPair(value);
     RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
@@ -2126,6 +2261,10 @@ EventInfo& EventMap_s00d0_3c40::operator[](const EventKey& key)
 }
 }  // namespace port_00d03c40_s00d0
 
+__forceinline Tuning& RelTuningMap::operator[](const RelTuningKey& key)
+{
+    return (Tuning&)(*(port_00d03c40_s00d0::EventMap_s00d0_3c40*)this)[(const port_00d03c40_s00d0::EventKey&)key];
+}
 // @ 0x00d03a40
 bool ReadIdVector(ISerializer_s00d0_3a40* pSerializer, tIdVector_s00d0_3a40& ids)
 {
@@ -2133,7 +2272,7 @@ bool ReadIdVector(ISerializer_s00d0_3a40* pSerializer, tIdVector_s00d0_3a40& ids
     uint32_t count = 0;
     EA::IO::IStream* pStream = pSerializer->GetHolder()->GetStream();
     EA::IO::ReadInt32(pStream, (int*)&count, 1, 0);
-    ids.reserve(count);
+    ((m57::eastl::vector2<uint32_t, m57::eastl::allocator_s00565760>*)&ids)->reserve(count);  // 0x00565f50
     for (uint32_t i = 0; i < count; ++i) {
         uint32_t id;
         pStream = pSerializer->GetHolder()->GetStream();
@@ -2182,17 +2321,27 @@ void* __cdecl GetPropertyListForPersonality(uint32_t personalityId)
         return found->list;
     PlPropList* list = 0;
     PlPropMgr* mgr = (PlPropMgr*)SP::PropertyManager();
-    if (list) { PlPropList* t = list; list = 0; t->Release(); }
+    PlPropList* t = list;
+    if (t) {
+        PlPropList* __restrict released = t;
+        list = 0;
+        _ReadWriteBarrier();
+        released->Release();
+    }
     mgr->GetList(personalityId, 0x568de14, &list);
     PlPropList** slot = g_1581f30.Subscript(&personalityId);
-    PlPropList* old = *slot;
-    if (list != old) {
-        if (list) list->AddRef();
-        *slot = list;
+    PlPropList* value = list;
+    PlPropList** s = slot;
+    PlPropList* old = *s;
+    PlPropList* keep = value;
+    if (value != old) {
+        if (value) value->AddRef();
+        *s = keep;
         if (old) old->Release();
+        value = list;
     }
-    PlPropList* result = list;
-    if (list) list->Release();
+    PlPropList* result = value;
+    if (value) value->Release();
     return result;
 }
 }  // namespace SP
@@ -2229,11 +2378,29 @@ void port_00d03c40_s00d0::RelationshipManager::Recalculate()
     }
 }
 
+struct cEmpire;
+unsigned int __fastcall cEmpireFUN_00c30e80(cEmpire* self);   // 0x00c30e80
+extern "C" unsigned char g_01654c05[];
+
 // @ 0x00d03d70
-void __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipEvent(uint32_t a1, uint32_t a2)
+float __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipEvent(uint32_t a, uint32_t b, uint32_t event)
 {
-    (void)a1;
-    (void)a2;
+    NormalizePair(&a, &b);
+    uint32_t species = 1314411961;
+    int mode = (int)SP::GetCurrentGameMode();
+    uint32_t first = a;
+    if (mode == (int)g_01654c05) {
+        int empire = ((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(first);
+        if (empire != 0) {
+            species = cEmpireFUN_00c30e80((::cEmpire*)empire);
+        }
+    }
+    RelTuningKey key;
+    key.species = species;
+    key.event = event;
+    Tuning* tuning = &((RelBook*)this)->mTuning[key];
+    uint32_t second = b;
+    return ((RelBook*)this)->FindRelScaled(((RelBook*)this)->A1ab0(first, second), first, second, event, tuning);
 }
 
 // @ 0x00d03e00
@@ -2257,9 +2424,50 @@ void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03f60()
     }
 }
 
+namespace eastl { void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor); }   // 0x00921880
+struct il2c_m1_00d03fd0 {
+    __forceinline void f() {
+        int node = *(int*)((char*)this + 12);
+        if (node != 0) {
+            int next;
+            do {
+                int child = *(int*)node;
+                ((::WorldMapStorage*)this)->DoNukeSubtree((::eastl::rbtree_node_base*)child);
+                next = *(int*)(node + 4);
+                operator delete[]((void*)node);
+                node = next;
+            } while (next != 0);
+        }
+    }
+};
+
 // @ 0x00d03fd0
-void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03fd0()
+int __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03fd0(void* tree, uint32_t id)
 {
+    int node = *(int*)((char*)tree + 8);
+    int erased = 0;
+    int anchor = (int)tree + 4;
+    if (node != anchor) {
+        do {
+            do {
+                if (*(int*)(node + 16) != (int)id) {
+                    if (*(int*)(node + 20) != (int)id) {
+                        node = (int)RBTreeIncrement((RBNode*)node);
+                        break;
+                    }
+                }
+                *(int*)((char*)tree + 20) -= 1;
+                int next = (int)RBTreeIncrement((RBNode*)node);
+                ::eastl::RBTreeErase((::eastl::rbtree_node_base*)node, (::eastl::rbtree_node_base*)anchor);
+                ((il2c_m1_00d03fd0*)(node + 32))->f();
+                operator delete[]((void*)node);
+                node = next;
+                erased = erased + 1;
+            } while (0);
+            anchor = (int)tree + 4;
+        } while (node != anchor);
+    }
+    return erased;
 }
 
 // @ 0x00d04080
@@ -2334,16 +2542,149 @@ void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04210()
 }
 
 // @ 0x00d04290
-void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04290(uint32_t a1)
+int __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04290(uint32_t id)
 {
-    (void)a1;
+    int self = (int)this;
+    int total = FUN_00d03fd0((void*)(self + 36), id);
+    if (total > 0) {
+        *(int*)(self + 64) = *(int*)(self + 44);
+    }
+    int end = *(int*)(self + 160);
+    int entry = *(int*)(self + 156);
+    int range[2];
+    range[1] = end;
+    if (entry != end) {
+        do {
+            range[0] = *(int*)entry;
+            int erased = FUN_00d03fd0((void*)(entry + 4), id);
+            if (erased > 0) {
+                int value = *(int*)(entry + 12);
+                *(int*)((SP::WarFlagMap*)(self + 180))->operator[]((const unsigned int*)range) = value;
+            }
+            total = total + erased;
+            entry = entry + 32;
+        } while (entry != range[1]);
+    }
+    return total;
 }
 
+#include "SP/GameDataListOf.h"
+struct IObj; void __fastcall GetContinent(IObj* city, void* unused);                                // 0x00bd8210, returns the continent
+struct CivVec; struct CivView { CivVec* FUN_00bef6c0(); };                                         // 0x00bef6c0
+extern "C" void FUN_00acdff0();                                                                    // 0x00acdff0
+extern "C" void FUN_00ae5ea0();                                                                    // 0x00ae5ea0
+struct VObj; extern "C" bool FUN_00b1e500(VObj*, int);                                             // 0x00b1e500
+namespace SP { class cCity; class cCommodityNode; }
+struct ProximityPlace_00d04320 { virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual const rw::math::fpu::Vector3Template<float, 0>& GetPosition() = 0; };   // +0x2c
+struct ProximityNoun_00d04320 {                 // a city, a spice node or a civilization
+    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0; virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0;
+    virtual int GetPoliticalID() = 0;           // +0x4c
+    char mData04[0x34 - 4];
+    ProximityPlace_00d04320* Place() { return (ProximityPlace_00d04320*)((char*)this + 0x34); }
+    int Continent() { return ((int (__thiscall*)(ProximityNoun_00d04320*))&GetContinent)(this); }
+};
+struct ProximityNouns_00d04320 {                // a vector of them
+    ProximityNoun_00d04320** mpBegin;
+    ProximityNoun_00d04320** mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+};
+typedef void (*ProximityFn_00d04320)();
+struct ProximityList_00d04320 { bool mbDirty; ProximityNouns_00d04320 mNouns; };
+extern "C" void* __fastcall FUN_00b21340(void* manager, int, void* create, void* clear, void* filter, void* match, uint32_t type);   // 0x00b21340
+typedef ProximityList_00d04320* (__thiscall *ProximityListOf_00d04320)(void* manager, ProximityFn_00d04320 create, ProximityFn_00d04320 clear, ProximityFn_00d04320 filter, ProximityFn_00d04320 match, uint32_t type);
+#define GetGameDataVector_00d04320 ((ProximityListOf_00d04320)&FUN_00b21340)
+namespace SP { class cPlanetModel_s00b8_7dc0 { public: unsigned int GetCellValue(const rw::math::fpu::Vector3Template<float, 0>* direction); }; }   // 0x00b88590
+template <class T> static __forceinline const T& MinRef_00d04320(const T& a, const T& b) { return b < a ? b : a; }
+
 // @ 0x00d04320
-void __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipCityProximity(uint32_t a1, uint32_t a2)
+// How much the cities `other` owns near those of `civilization` count against it: more for each city and each spice node
+// that shares a continent with one of them.
+float SP::cRelationshipManager_s00d0_3860::CalculateRelationshipCityProximity(cEmpire_s00d0_07f0* civilization, cEmpire_s00d0_07f0* other)
 {
-    (void)a1;
-    (void)a2;
+    if (!civilization->mFlag8a && !other->mFlag8a) {
+    SP::cGameNounManager* manager = SP::NounManager();
+    const ProximityNouns_00d04320& cities = GetGameDataVector_00d04320(manager, (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCity>::Create,
+        (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCity>::Clear, FUN_00acdff0, (ProximityFn_00d04320)FUN_00b1e500, 0x18c43e8)->mNouns;
+    const int count = cities.size();
+    if (count != 0) {
+        ((CivView*)civilization)->FUN_00bef6c0();
+        int near = 0;
+        int total = 0;
+        int overseas = 0;
+        int ownSpice = 0;
+        int spice = 0;
+        for (int i = 0; i < count; ++i) {
+            ProximityNoun_00d04320* const city = cities.mpBegin[i];
+            const int continent = city->Continent();
+            if (city->GetPoliticalID() == ((ProximityNoun_00d04320*)civilization)->GetPoliticalID()) {
+                for (int j = 0; j < count; ++j) {
+                    ProximityNoun_00d04320* const rival = cities.mpBegin[j];
+                    if (rival->GetPoliticalID() == ((ProximityNoun_00d04320*)other)->GetPoliticalID()) {
+                        if (rival->Continent() == continent)
+                            ++near;
+                        ++total;
+                    }
+                    if (((cEmpire_s00d0_07f0*)((SP::cCity*)rival)->GetCivilization())->mFlag8a && rival->Continent() == continent)
+                        ++overseas;
+                }
+                manager = SP::NounManager();
+                const ProximityNouns_00d04320& nodes = GetGameDataVector_00d04320(manager, (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCommodityNode>::Create,
+                    (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCommodityNode>::Clear, FUN_00ae5ea0, (ProximityFn_00d04320)FUN_00b1e500, 0x403df5c)->mNouns;
+                for (ProximityNoun_00d04320 **it = nodes.mpBegin, **end = nodes.mpEnd; it != end; ++it) {
+                    ProximityNoun_00d04320* const node = *it;
+                    const int there = ((SP::cPlanetModel_s00b8_7dc0*)SP::PlanetModel())->GetCellValue(&node->Place()->GetPosition());
+                    if (there == city->Continent()) {
+                        if (node->GetPoliticalID() == ((ProximityNoun_00d04320*)other)->GetPoliticalID())
+                            ++ownSpice;
+                        ++spice;
+                    }
+                }
+            }
+        }
+        if (total > 0) {
+            if (other->GetIndex() > 1 || near > 1) {
+                float result = 0.0f;
+                if (near > 0)
+                    result = -0.5f;
+                const int half = (total + 1) / 2;
+                const int most = 3;
+                result -= (float)(MinRef_00d04320(most, half) * near / total);
+                if (ownSpice > 1) {
+                    if (ownSpice > spice / 2)
+                        result -= 1.0f;
+                    else
+                        result -= 0.5f;
+                }
+                if (result < 0.0f && overseas == 0)
+                    result -= 1.0f;
+                switch (((::cCivilization*)civilization)->FUN_00bf0f40()) {
+                case 0:
+                    result *= 1.0f;
+                    break;
+                case 2:
+                    result *= 0.7f;
+                    break;
+                case 1:
+                    result *= 0.5f;
+                    break;
+                }
+                if (other->mFlag89) {
+                    switch (NounManager_s00d0_07f0()->GetCurrentTerrainSphere()->GetType()) {
+                    case 2:
+                        result *= 1.33f;
+                        break;
+                    case 0:
+                        result *= 0.66f;
+                        break;
+                    }
+                }
+                return result;
+            }
+        }
+    }
+    return 0.0f;
+    }
+    return 0.0f;
 }
 
 // @ 0x00d04670
@@ -2397,7 +2738,7 @@ extern "C" int __fastcall FUN_00d04670(char* self, int edx_unused, int a4, int a
     t1020 = (int)(t1012);
     if (t1019 != (int)0) {
         do {
-            t1021 = (int)FUN_00f473a0((unsigned int)((int)60), (unsigned int)((int)g_013f09b4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+            t1021 = (int)FUN_00f473a0((unsigned int)((int)60), (const char*)g_13f09b4, (unsigned int)((int)0), (unsigned int)((int)0), (const char*)kEastlAllocFile, (unsigned int)((int)209));
             t1024 = (int)(t1021);
             t1025 = (int)(t1024 + (int)16);
             if (t1025 != (int)0) {
@@ -2457,7 +2798,7 @@ __declspec(noinline) void SwapIdsV_s00d05730(uint32_t* a, uint32_t* b)
     switch (SP::GetCurrentGameMode()) {
     case 0x1654c05: {
         uint32_t e = SP::GetPlayerEmpireID();
-        if (*a == e && IsPlayerEmpire_s00d0_09a0(*a) && IsPlayerEmpire_s00d0_09a0(*b)) {
+        if (*a == e && FUN_00ba6650(*a) && FUN_00ba6650(*b)) {
             uint32_t t = *a; *a = *b; *b = t;
         }
         break;
@@ -2536,157 +2877,159 @@ void __fastcall FUN_00d04a60(Vec20* v)
         operator_delete_array(v->mpBegin);
 }
 
-// @ 0x00d04aa0
-void FUN_00d04aa0(cSPUILayoutManager_s00d04750* self, WorldTree* tree)
-{
-    wt_clear_outer_s00d04750(tree);
-
-    int32_t count = 0;
-    StreamObj_s00d04750* s = self->stream();
-    void* reader = s->mpVtbl->v18(s);
-    FUN_0093a780_s00d04750(reader, (uint32_t*)&count, 1, 0);
-
-    for (int32_t i = 0; i < count; ++i) {
-        WorldValue_s00d04750 v;
-        v.mKey.mFirst = 0;
-        v.mKey.mSecond = 0;
-        v.mWorld.mFloat = g_1478d8c;
-        v.mWorld.mField = 0;
-        wt_reset_s00d04750((WorldTree*)&v.mWorld.mTree);
-
-        s = self->stream();
-        reader = s->mpVtbl->v18(s);
-        FUN_0093a780_s00d04750(reader, &v.mKey.mFirst, 1, 0);
-
-        s = self->stream();
-        reader = s->mpVtbl->v18(s);
-        FUN_0093a780_s00d04750(reader, &v.mKey.mSecond, 1, 0);
-
-        self->endScope();
-        uint8_t ser[0xa10];
-        FUN_00692f90_s00d04750(ser, 0, &v.mWorld, kpVarList_s00d04750, 0x1a80d26);
-        FUN_00693e10_s00d04750(ser, 0, self);
-        self->endScope();
-
-        WorldValue_s00d04750 copy;
-        copy.mKey = v.mKey;
-        copy.mWorld.mFloat = v.mWorld.mFloat;
-        copy.mWorld.mField = v.mWorld.mField;
-        FUN_00d01a40_s00d04750(&copy.mWorld.mTree, 0, &v.mWorld.mTree);
-
-        WorldInsertResult_s00d04750 res;
-        FUN_00d040a0_s00d04750(tree, 0, (void**)&res, &copy, 0);
-        wt_clear_nested_s00d04750((WorldTree*)&copy.mWorld.mTree);
-        if (!res.mbInserted) {
-            res.mpNode->mWorld.mFloat = v.mWorld.mFloat;
-            res.mpNode->mWorld.mField = v.mWorld.mField;
-            FUN_00d02250_s00d04750(&res.mpNode->mWorld.mTree, 0, &v.mWorld.mTree);
+struct T_00d02250 { T_00d02250& operator=(const T_00d02250& source); };      // 0x00d02250
+namespace worldread_00d04aa0 {
+// The nested relation-event map; its nodes are freed in the reader itself.
+struct RelationEvents {
+    uint32_t mCompare; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
+    struct Allocator {} mAllocator;
+    RelationEvents() : mAnchor(), mnSize(0) { reset(); }
+    __forceinline RelationEvents(const RelationEvents& x) { ForwardCopyTree_00d01a40(this, &x); }      // 0x00d01a40
+    __forceinline RelationEvents& operator=(const RelationEvents& x) { *(T_00d02250*)this = *(const T_00d02250*)&x; return *this; }
+    ~RelationEvents() { DoNukeSubtree(mAnchor.mpParent); }
+    __forceinline void DoNukeSubtree(WorldNodeBase_s00d04750* node)
+    {
+        while (node) {
+            ((::WorldMapStorage*)this)->DoNukeSubtree((::eastl::rbtree_node_base*)node->mpRight);
+            WorldNodeBase_s00d04750* const left = node->mpLeft;
+            operator delete[](node);
+            node = left;
         }
-        wt_clear_nested_s00d04750((WorldTree*)&v.mWorld.mTree);
     }
-    self->endScope();
+    void reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct Relation {
+    float mFloat; uint32_t mField; RelationEvents mEvents;
+    Relation() : mFloat(g_1478d8c), mField(0) {}
+    Relation(const Relation& x) : mFloat(x.mFloat), mField(x.mField), mEvents(x.mEvents) {}
+    Relation& operator=(const Relation& x) { mFloat = x.mFloat; mField = x.mField; mEvents = x.mEvents; return *this; }
+    __forceinline bool Read(SP::cIObjectDatabaseIStream& stream)
+    {
+        SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)kVarListDescA, SP::cVarListSerializer::kSignature);
+        return serializer.Serialize(stream);
+    }
+};
+struct RelationPair {
+    Key8 first; Relation second;
+    RelationPair(const Key8& key, const Relation& value) : first(key), second(value) {}
+};
+static __forceinline void ReadUint32(SP::cIObjectDatabaseIStream& stream, uint32_t* value)
+{
+    EA::IO::IStream* const input = stream.GetRecord()->GetStream();
+    EA::IO::ReadInt32(input, (int*)value, 1, 0);
+}
+struct RelationMap : SP::RelationTree {
+    __forceinline InsertResult Insert(const RelationPair& value)
+    {
+        return DoInsertValue(*(const SP::RelationKey*)&value.first, SP::RelationUnique());
+    }
+};
+}  // namespace worldread_00d04aa0
+
+// @ 0x00d04aa0
+void FUN_00d04aa0(SP::cIObjectDatabaseIStream& stream, WorldTree* tree)
+{
+    using namespace worldread_00d04aa0;
+    ((SP::tRelSub*)tree)->FUN_00d03b10((SP::tRelNode*)tree->mAnchor.mpParent);
+    ((RelationEvents*)tree)->reset();
+
+    uint32_t count = 0;
+    ReadUint32(stream, &count);
+    for (uint32_t i = 0; i < count; i++) {
+        Key8 key = { 0, 0 };
+        Relation relation;
+        ReadUint32(stream, &key.mFirst);
+        ReadUint32(stream, &key.mSecond);
+        stream.IsGood();
+        relation.Read(stream);
+        stream.IsGood();
+
+        const SP::RelationTree::InsertResult result = ((RelationMap*)tree)->Insert(RelationPair(key, relation));
+        if (!result.mbInserted)
+            *(Relation*)&((WorldNode_s00d04750*)result.mpNode)->mWorld = relation;
+    }
+    stream.IsGood();
 }
 
+struct R_s00d05010 {
+    static unsigned char g_01478e18[];
+    static unsigned char g_01478e3c[];
+    static unsigned char g_01478e4c[];
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_01444434[];
 // @ 0x00d05010
 cSPUILayoutManager_s00d04750* __fastcall FUN_00d05010(cSPUILayoutManager_s00d04750* self)
 {
-    self->mpVt04 = 0;
-    self->mpVt08 = (void*)0x13eb384;
-    self->mpVt0C = (void*)0x1444434;
-    self->mpVtbl = (MgrVtbl_s00d04750*)0x1478e4c;
-    self->mpVt08 = (void*)0x1478e3c;
-    self->mpVt0C = (void*)0x1478e18;
-
-    self->mFlag20 = 0;
-    self->mF10 = 0.0f;
-    self->mF14 = 0.0f;
-    self->mF18 = 0.0f;
-    self->mF1C = 0.0f;
-
-    wt_reset_s00d04750(&self->mWorlds);
-    self->mWorlds.mAnchor.mColor = 0;
-    self->mWorlds.mAnchor.mPad0d[0] = 0;
-    self->mWorlds.mAnchor.mPad0d[1] = 0;
-    self->mWorlds.mAnchor.mPad0d[2] = 0;
-    self->mpCurrent = 0;
-    self->mp44 = 0;
-    self->mpBits48 = 0;
-    self->mpBits4C = 0;
-    self->mpBits50 = 0;
-    self->mpBits60 = 0;
-    self->mpBits64 = 0;
-    self->mp68 = 0;
-    self->mp78 = 0;
-    self->mp80 = 0;
-    self->mp84 = 0;
-    self->mHandler = 0;
-    self->mpHandlerArg0 = 0;
-    self->mpHandlerArg1 = 0;
-    self->mpHandlerArg2 = 0;
-    self->mpHandlerArg3 = 0;
-    self->mEmbassies.mpBegin = 0;
-    self->mEmbassies.mpEnd = 0;
-    self->mEmbassies.mpCap = 0;
-    self->mpVecB4 = 0;
-    self->mpVecB8 = 0;
-    self->mpVecBC = 0;
-    self->mpVecCC = 0;
-    self->mpVecD0 = 0;
-    self->mpVecD4 = 0;
-
-    wt_reset_s00d04750((WorldTree*)&self->mClassTree);
-    self->mClassTree.mAnchor.mColor = 0;
-    self->mClassTree.mAnchor.mPad0d[0] = 0;
-    self->mClassTree.mAnchor.mPad0d[1] = 0;
-    self->mClassTree.mAnchor.mPad0d[2] = 0;
-    return self;
-}
-
-// @ 0x00d05240
-void Vec20::FUN_00d05240(Elem20* pos, Pair* value)
-{
-    Elem20* end = mpEnd;
-    Elem20* src = (Elem20*)value;
-
-    if (end != mpCap) {
-        if (pos <= src && src < end)
-            src = (Elem20*)((char*)src + 0x20);
-        if (end != 0) {
-            end->mKey = end[-1].mKey;
-            end->mSub.FUN_00d048a0(&end[-1].mSub);
-        }
-        FUN_00d04fd0(pos, end - 1, end);
-        pos->mKey = src->mKey;
-        pos->mSub.FUN_00d049d0(&src->mSub);
-        mpEnd = end + 1;
-        return;
-    }
-
-    int32_t cap = (int32_t)(end - mpBegin);
-    if (cap == 0)
-        cap = 1;
-    else
-        cap <<= 1;
-
-    Elem20* fresh = 0;
-    if (cap != 0)
-        fresh = (Elem20*)FUN_00f473a0((uint32_t)cap << 5, "Simulator", 0, 0,
-                                      kAllocFile_s00d04750, 0xd1);
-
-    Elem20* dst = FUN_00d04cd0(mpBegin, pos, fresh);
-    FUN_00d041d0(mpBegin, pos, dst);
-    if (dst != 0) {
-        dst->mKey = src->mKey;
-        dst->mSub.FUN_00d048a0(&src->mSub);
-    }
-    Elem20* newEnd = FUN_00d04cd0(pos, mpEnd, dst + 1);
-    FUN_00d041d0(pos, mpEnd, newEnd);
-    if (mpBegin)
-        operator_delete_array(mpBegin);
-
-    mpBegin = fresh;
-    mpEnd = newEnd;
-    mpCap = fresh + cap;
+    int t1001 = (int)self;
+    int t1002 = 0;
+    *(int*)((char*)t1001 + 4) = t1002;
+    *(volatile int*)((char*)t1001 + 8) = (int)g_013eb384;
+    *(volatile int*)((char*)t1001 + 12) = (int)g_01444434;
+    *(int*)t1001 = (int)((int)R_s00d05010::g_01478e4c);
+    *(int*)((char*)t1001 + 8) = (int)((int)R_s00d05010::g_01478e3c);
+    *(int*)((char*)t1001 + 12) = (int)((int)R_s00d05010::g_01478e18);
+    *(unsigned char*)((char*)t1001 + 32) = (unsigned char)((unsigned char)t1002);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1001 + 16) = (float)(float)0;
+    *(float*)((char*)t1001 + 20) = (float)(float)0;
+    *(float*)((char*)t1001 + 24) = (float)(float)0;
+    *(float*)((char*)t1001 + 28) = (float)(float)0;
+    *(volatile int*)((char*)t1001 + 44) = t1002;
+    *(volatile int*)((char*)t1001 + 48) = t1002;
+    *(int*)((char*)t1001 + 52) = t1002;
+    *(int*)((char*)t1001 + 48) = t1002;
+    *(unsigned char*)((char*)t1001 + 52) = (unsigned char)((unsigned char)t1002);
+    *(int*)((char*)t1001 + 56) = t1002;
+    _ReadWriteBarrier();
+    int t1005 = t1001 + 40;
+    *(int*)t1005 = t1005;
+    *(int*)((char*)t1001 + 44) = t1005;
+    *(int*)((char*)t1001 + 64) = t1002;
+    *(int*)((char*)t1001 + 68) = t1002;
+    *(int*)((char*)t1001 + 72) = t1002;
+    *(int*)((char*)t1001 + 76) = t1002;
+    *(int*)((char*)t1001 + 80) = t1002;
+    *(int*)((char*)t1001 + 96) = t1002;
+    *(int*)((char*)t1001 + 100) = t1002;
+    *(int*)((char*)t1001 + 104) = t1002;
+    *(int*)((char*)t1001 + 120) = t1002;
+    *(int*)((char*)t1001 + 128) = t1002;
+    *(int*)((char*)t1001 + 132) = t1002;
+    *(int*)((char*)t1001 + 136) = t1002;
+    *(int*)((char*)t1001 + 140) = t1002;
+    *(int*)((char*)t1001 + 144) = t1002;
+    *(int*)((char*)t1001 + 148) = t1002;
+    *(int*)((char*)t1001 + 152) = t1002;
+    *(int*)((char*)t1001 + 156) = t1002;
+    *(int*)((char*)t1001 + 160) = t1002;
+    *(int*)((char*)t1001 + 164) = t1002;
+    *(int*)((char*)t1001 + 180) = t1002;
+    *(int*)((char*)t1001 + 184) = t1002;
+    *(int*)((char*)t1001 + 188) = t1002;
+    *(int*)((char*)t1001 + 204) = t1002;
+    *(int*)((char*)t1001 + 208) = t1002;
+    *(int*)((char*)t1001 + 212) = t1002;
+    _ReadWriteBarrier();
+    int t1006 = t1001 + 232;
+    *(int*)((char*)t1006 + 4) = t1002;
+    *(int*)((char*)t1006 + 8) = t1002;
+    *(int*)((char*)t1006 + 12) = t1002;
+    *(int*)t1006 = t1006;
+    *(int*)((char*)t1001 + 236) = t1006;
+    *(int*)((char*)t1001 + 240) = t1002;
+    *(unsigned char*)((char*)t1001 + 244) = (unsigned char)((unsigned char)t1002);
+    *(int*)((char*)t1001 + 248) = t1002;
+    return (cSPUILayoutManager_s00d04750*)t1001;
 }
 
 // A relationship map (0x00d03b10 frees its nodes).
@@ -2704,6 +3047,73 @@ struct RelationshipMap {
     ~RelationshipMap() { ((SP::tRelSub*)this)->FUN_00d03b10((SP::tRelNode*)mAnchor.mpNodeParent); }
 };
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct C_00d049d0_s00d05240 { void FUN_00d049d0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00d05240 {
+    __forceinline void f_s00d05240() {
+        int t1062;
+        t1062 = (int)(*(int*)((char*)this));
+        if (t1062 != (int)0) {
+            operator delete[]((void *)t1062);
+        }
+    }
+};
+// @ 0x00d05240
+void Vec20::FUN_00d05240(Elem20* pos, Pair* value)
+{
+    int t1067, t1068;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 32);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 32))));
+            ((RelationshipMap*)(t1004 + 4))->RelationshipMap::RelationshipMap(*(const RelationshipMap*)(t1004 - 28));
+        }
+        int t1014 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00d04fd0)(pos, (unsigned int)(t1014 + (-32)), t1014);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        ((C_00d049d0_s00d05240*)(((int)((int)pos + 4))))->FUN_00d049d0((unsigned int)(pa8 + 4));
+        *(int*)((char*)t1003 + 4) += 32;
+        return;
+    }
+    int t1029 = (t1004 - *(int*)t1003) >> 5;
+    if ((unsigned int)t1029 > 0) {
+        t1067 = t1029 + t1029;
+    } else {
+        t1067 = 1;
+    }
+    if (t1067 != 0) {
+        int t1031 = t1067 * 32;
+        t1068 = (int)((int(__cdecl*)(...))&FUN_00f473a0)(t1031, g_013f09b4, 0, 0, g_013ebb38, 209);
+    } else {
+        t1068 = 0;
+    }
+    int t1038 = *(int*)t1003;
+    int t1043 = (int)((int(__cdecl*)(...))&FUN_00d04cd0)(t1038, pos, t1068);
+    ((void(__cdecl*)(...))&FUN_00d041d0)(t1038, pos, t1068);
+    if (t1043 != 0) {
+        *(int*)t1043 = (int)(((int)(*(int*)(char*)value)));
+        ((RelationshipMap*)(t1043 + 4))->RelationshipMap::RelationshipMap(*(const RelationshipMap*)((int)value + 4));
+    }
+    int t1055 = t1043 + 32;
+    int t1054 = *(int*)((char*)t1003 + 4);
+    int t1069 = (int)((int(__cdecl*)(...))&FUN_00d04cd0)(pos, t1054, t1055);
+    ((void(__cdecl*)(...))&FUN_00d041d0)(pos, t1054, t1055);
+    ((il2c_m1_00d05240*)t1003)->f_s00d05240();
+    *(int*)t1003 = t1068;
+    *(int*)((char*)t1003 + 4) = t1069;
+    *(int*)((char*)t1003 + 8) = ((t1067 * 32) + t1068);
+}
+
+__forceinline void Sub04::FUN_00d048a0(void* src) { ((RelationshipMap*)this)->RelationshipMap::RelationshipMap(*(const RelationshipMap*)src); }
 
 // eastl::vector_map<empire id, its relationships>: a sorted vector of these
 struct EmbassyRelationships {
@@ -2755,7 +3165,7 @@ struct EmbassyVectorMap {
 };
 
 // @ 0x00d055d0 ??AEmbassyVectorMap@@QAEAAURelationshipMap@@ABI@Z
-RelationshipMap& EmbassyVectorMap::operator[](const uint32_t& key)
+__declspec(noinline) RelationshipMap& EmbassyVectorMap::operator[](const uint32_t& key)
 {
     EmbassyRelationships* it = LowerBoundEmbassy(begin(), end(), key, mCompare);
     if (it == end() || key < it->first)
@@ -2804,39 +3214,57 @@ cWorld* __fastcall FUN_00d05730(void* self, uint32_t scratch, WorldTree* tree,
     return w;
 }
 
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_01478e18[];
+extern "C" unsigned char g_01478e3c[];
+extern "C" unsigned char g_01478e4c[];
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00d04d10
 void __fastcall FUN_00d04d10(cSPUILayoutManager_s00d04750* self)
 {
-    self->mpVtbl = (MgrVtbl_s00d04750*)0x1478e4c;
-    self->mpVt08 = (void*)0x1478e3c;
-    self->mpVt0C = (void*)0x1478e18;
-
-    wt_clear_outer_s00d04750(&self->mWorlds);
-    FUN_009a9600((WorldTree*)&self->mClassTree, 0,
-                 self->mClassTree.mAnchor.mpParent);
-
-    if (self->mpVecCC)
-        operator_delete_array(self->mpVecCC);
-    if (self->mpVecB4)
-        operator_delete_array(self->mpVecB4);
-    FUN_00d04a60(&self->mEmbassies);
-
-    int h = self->mHandler;
-    if (h != 0) {
-        self->mHandler = 0;
-        RemoveHandler_s00d0_4d10(h, self->mpHandlerArg0, self->mpHandlerArg1,
-                      self->mpHandlerArg2, self->mpHandlerArg3);
+    int t1005 = (int)self + 36;
+    *(int*)(char*)self = (int)g_01478e4c;
+    *(int*)((char*)self + 8) = (int)g_01478e3c;
+    *(int*)((char*)self + 12) = (int)g_01478e18;
+    ((SP::tRelSub*)t1005)->FUN_00d03b10((SP::tRelNode *)(((int)(*(int*)((char*)t1005 + 12)))));
+    int t1013 = (int)self + 228;
+    *(int*)((char*)(((int)(t1005 + 4)))) = (int)(((int)(t1005 + 4)));
+    *(int*)((char*)t1005 + 8) = (int)(((int)(t1005 + 4)));
+    *(int*)((char*)t1005 + 12) = 0;
+    *(unsigned char*)((char*)t1005 + 16) = (unsigned char)(0);
+    *(int*)((char*)t1005 + 20) = 0;
+    ((::WorldMapStorage*)t1013)->DoNukeSubtree((::eastl::rbtree_node_base*)*(int*)((char*)t1013 + 12));
+    int t1018 = *(int*)((char*)self + 204);
+    if (t1018 != 0) {
+        operator delete[]((void *)t1018);
     }
-    if (self->mpBits60)
-        operator_delete_array(self->mpBits60);
-    if (self->mpBits48)
-        operator_delete_array(self->mpBits48);
-
-    FUN_00d03b10(&self->mWorlds, 0, self->mWorlds.mAnchor.mpParent);
-
-    self->mpVt0C = (void*)0x13eb938;
-    self->mpVt08 = (void*)0x13eb394;
-    self->mpVtbl = (MgrVtbl_s00d04750*)0x13ef094;
+    int t1022 = *(int*)((char*)self + 180);
+    if (t1022 != 0) {
+        operator delete[]((void *)t1022);
+    }
+    FUN_00d04a60((Vec20 *)((((int)((int)self + 156)))));
+    int t1030 = *(int*)((char*)self + 136);
+    if (t1030 != 0) {
+        int t1032 = *(int*)((char*)self + 148);
+        int t1033 = *(int*)((char*)self + 144);
+        int t1034 = *(int*)((char*)self + 140);
+        *(int*)((char*)self + 136) = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1030, (EA::Messaging::IHandler *)t1034, (unsigned int const *)t1033, (unsigned int)t1032, (int)((unsigned int)*(int*)((char*)self + 152)));
+    }
+    int t1038 = *(int*)((char*)self + 96);
+    if (t1038 != 0) {
+        operator delete[]((void *)t1038);
+    }
+    int t1042 = *(int*)((char*)self + 72);
+    if (t1042 != 0) {
+        operator delete[]((void *)t1042);
+    }
+    ((SP::tRelSub*)t1005)->FUN_00d03b10((SP::tRelNode *)(((int)(*(int*)((char*)t1005 + 12)))));
+    *(int*)((char*)self + 12) = (int)g_013eb938;
+    *(int*)((char*)self + 8) = (int)g_013eb394;
+    *(int*)(char*)self = (int)g_013ef094;
 }
 
 // @ 0x00d04e60
@@ -2859,27 +3287,35 @@ cWorld* __fastcall FUN_00d04e90(WorldTree* self, uint32_t scratch, const Key8* k
     return &it.mpNode->mWorld;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00d05140
 void Vec20::FUN_00d05140(uint32_t n)
 {
-    if (n <= (uint32_t)(mpCap - mpBegin))
-        return;
-
-    Elem20* fresh = 0;
-    if (n != 0)
-        fresh = (Elem20*)FUN_00f473a0(n << 5, "Simulator", 0, 0, kAllocFile_s00d04750, 0xd1);
-
-    Elem20* oldBegin = mpBegin;
-    Elem20* oldEnd = mpEnd;
-    FUN_00d04cd0(oldBegin, oldEnd, fresh);
-    FUN_00d041d0(oldBegin, oldEnd, fresh);
-    if (oldBegin)
-        operator_delete_array(oldBegin);
-
-    uint32_t count = (uint32_t)(oldEnd - oldBegin);
-    mpBegin = fresh;
-    mpEnd = fresh + count;
-    mpCap = (Elem20*)((char*)fresh + (n << 5));
+    int t1014;
+    int t1004 = (int)this;
+    if ((unsigned int)n > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) >> 5)) {
+        if ((int)n != 0) {
+            int t1010 = (int)n * 32;
+            int t1011 = (int)((int(__cdecl*)(...))&FUN_00f473a0)(t1010, g_013f09b4, 0, 0, g_013ebb38, 209);
+            t1014 = t1011;
+        } else {
+            t1014 = 0;
+        }
+        int t1017 = *(int*)((char*)t1004 + 4);
+        int t1021 = *(int*)t1004;
+        ((void(__cdecl*)(...))&FUN_00d04cd0)(t1021, t1017, t1014);
+        ((void(__cdecl*)(...))&FUN_00d041d0)(t1021, t1017, t1014);
+        int t1025 = *(int*)t1004;
+        if (t1025 != 0) {
+            operator delete[]((void *)t1025);
+        }
+        int t1035 = (((*(int*)((char*)t1004 + 4) - *(int*)t1004) >> 5) * 32) + t1014;
+        *(int*)t1004 = t1014;
+        *(int*)((char*)t1004 + 4) = t1035;
+        *(int*)((char*)t1004 + 8) = (((int)n * 32) + t1014);
+    }
 }
 
 // @ 0x00d051e0
@@ -2916,34 +3352,42 @@ Elem20* Vec20::FUN_00d05380(Elem20* pos, Pair* value)
   return mpBegin + idx;
 }
 
+static __forceinline void ResetTree_s00d0_53e0(WorldTree* tree)
+{
+    tree->mAnchor.mpRight = &tree->mAnchor;
+    tree->mAnchor.mpLeft = &tree->mAnchor;
+    tree->mAnchor.mpParent = 0;
+    tree->mAnchor.mColor = 0;
+    tree->mnSize = 0;
+}
+static __forceinline void EraseWords_s00d0_53e0(uint32_t*& vectorEnd, uint32_t* first, uint32_t* last)   // eastl::vector::erase
+{
+    memmove(first, last, (char*)vectorEnd - (char*)last);
+    vectorEnd -= last - first;
+}
+
 // @ 0x00d053e0
 void __fastcall FUN_00d053e0_s00d0_53e0(cSPUILayoutManager_s00d04750* self)
 {
-    wt_clear_outer_s00d04750(&self->mWorlds);
+    FUN_00d03b10(&self->mWorlds, 0, self->mWorlds.mAnchor.mpParent);
+    ResetTree_s00d0_53e0(&self->mWorlds);
     self->mpCurrent = self->mWorlds.mAnchor.mpLeft;
 
-    self->mEmbassies.FUN_00d051e0(self->mEmbassies.mpBegin,
-                                 self->mEmbassies.mpEnd);
-    FUN_00d018d0_s00d0_53e0(&self->mpVecB4, 0, self->mpVecB4, self->mpVecB8);
+    Vec20& embassies = self->mEmbassies;
+    embassies.FUN_00d051e0(embassies.mpBegin, embassies.mpEnd);
+    ((void (__thiscall*)(void*, void*, void*))FUN_00d018d0_s00d0_53e0)(&self->mpVecB4, self->mpVecB4, self->mpVecB8);
     FUN_00530c80_s00d0_53e0(&self->mpVecCC, 0, self->mpVecCC, self->mpVecD0);
-
-    FUN_0011e0744_s00d0_53e0(self->mpBits48, self->mpBits4C, 0);
-    self->mpBits4C = trim_word_end_s00d0_53e0(self->mpBits48, self->mpBits4C);
-
-    FUN_0011e0744_s00d0_53e0(self->mpBits60, self->mpBits64, 0);
-    self->mpBits64 = trim_word_end_s00d0_53e0(self->mpBits60, self->mpBits64);
-
+    EraseWords_s00d0_53e0(self->mpBits4C, self->mpBits48, self->mpBits4C);
+    EraseWords_s00d0_53e0(self->mpBits64, self->mpBits60, self->mpBits64);
     self->mp78 = self->mWorlds.mAnchor.mpLeft;
 
-    wt_clear_nested_s00d04750((WorldTree*)&self->mClassTree);
+    WorldTree* classTree = (WorldTree*)&self->mClassTree;
+    FUN_009a9600(classTree, 0, classTree->mAnchor.mpParent);
+    ResetTree_s00d0_53e0(classTree);
 
     FUN_00d0c930_s00d0_53e0(&gClassTree_s00d0_53e0, 0, gClassTree_s00d0_53e0.mAnchor.mpParent);
-    wt_reset_s00d04750((WorldTree*)&gClassTree_s00d0_53e0);
-
-    uint32_t* bvBegin = gRelationshipEvents.mpBegin;
-    uint32_t* bvEnd   = gRelationshipEvents.mpEnd;
-    FUN_0011e0744_s00d0_53e0(bvBegin, bvEnd, 0);
-    gRelationshipEvents.mpEnd = trim_word_end_s00d0_53e0(bvBegin, bvEnd);
+    ResetTree_s00d0_53e0((WorldTree*)&gClassTree_s00d0_53e0);
+    EraseWords_s00d0_53e0(gRelationshipEvents.mpEnd, gRelationshipEvents.mpBegin, gRelationshipEvents.mpEnd);
 
     if (self->mHandler != 0) {
         int h = self->mHandler;
@@ -2991,7 +3435,7 @@ bool RelBook::Read(SP::cIObjectDatabaseIStream& stream)
             Pair embassy;
             in = stream.GetRecord()->GetStream();
             EA::IO::ReadInt32(in, (int*)&embassy.mKey, 1, 0);
-            FUN_00d04aa0((cSPUILayoutManager_s00d04750*)&stream, (WorldTree*)&relationships);
+            FUN_00d04aa0(stream, (WorldTree*)&relationships);
             Sub04* saved = (Sub04*)&((EmbassyVectorMap&)embassies)[embassy.mKey];
             saved->FUN_00d049d0(&relationships);
         }
@@ -3003,20 +3447,191 @@ bool RelBook::Read(SP::cIObjectDatabaseIStream& stream)
     return ok;
 }
 
+struct C_00c8ead0 { float Get(); };                                                                // 0x00c8ead0
+struct cEmpire; unsigned int __fastcall cEmpireFUN_00c30e80(cEmpire* empire);                      // 0x00c30e80
+namespace SP { extern "C" void* GetSpaceRelationshipTuning() throw(...); }                         // 0x010407c0
+typedef float (__thiscall *RelationshipPart_00d05a20)(RelBook*, void*, void*);
+static __forceinline uint32_t StarEmpire_00d05a20() { return ((C_00885c90*)SP::StarManager())->Get(); }
+
 // @ 0x00d05a20
-float SP::cRelationshipManager::CalculateRelationshipAbsolute(unsigned int a1, unsigned int a2)
+// How `a` and `b` get on. A remembered value is returned if there is one and `useRemembered` is set; otherwise it is added up from
+// their natures, their cities and what has happened between them, and remembered.
+float RelBook::CalculateAbsolute(uint32_t a, uint32_t b, int flag)
 {
-    return 0;
+    const bool& useRemembered = *(const bool*)&flag;
+    NormalizePair(&a, &b);
+    float remembered;
+    float total = 0.0f;
+    if (a == b)
+        return 10.0f;
+    RelTree* const tree = A1ab0(a, b);
+    RelData* relationship = FindRel(tree, a, b);
+    cEmpire_s00d0_07f0* const first = (cEmpire_s00d0_07f0*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(a);
+    cEmpire_s00d0_07f0* const second = (cEmpire_s00d0_07f0*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(b);
+    if (first && second) {
+        if (first->mFlag89)
+            return GetRel(b, a, flag);
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        total += ((RelationshipPart_00d05a20)&FUN_00d02050)(this, first, second);
+        total += ((RelationshipPart_00d05a20)&FUN_00d007f0)(this, first, second);
+        total += ((SP::cRelationshipManager_s00d0_3860*)this)->CalculateRelationshipCityProximity(first, second);
+        total += ((RelationshipPart_00d05a20)&FUN_00d00b40)(this, first, second);
+        total += ((RelCalc_s00d0_0ee0*)this)->A0ee0((Noun*)first, (Noun*)second);
+    }
+    void* const tribe = ((SP::cGameNounManager*)SP::NounManager())->GetTribeById(a);
+    void* const otherTribe = ((SP::cGameNounManager*)SP::NounManager())->GetTribeById(b);
+    if (tribe && otherTribe) {
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        if (((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe() == otherTribe)
+            total += ((C_00c8ead0*)tribe)->Get();
+    }
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        const uint32_t starEmpire = StarEmpire_00d05a20();
+        if (a == starEmpire || b == starEmpire)
+            total += *(float*)((char*)SP::GetSpaceRelationshipTuning() + 0x60);
+    }
+    uint32_t tuningID = 0x4e5855b9;
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        cEmpire* const empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(a);
+        if (empire)
+            tuningID = cEmpireFUN_00c30e80(empire);
+    }
+    const IdVec& events = *GetRelationshipEvents();
+    for (const uint32_t* it = events.mpBegin; it != events.mpEnd; ++it) {
+        const uint32_t event = *it;
+        RelTuningKey key = { tuningID, event };
+        total += FindRelScaled(tree, a, b, event, &mTuning[key]);
+    }
+    if (first && second && *(int*)((char*)first + 0x4b8) > 0 && second->mFlag89)
+        total = mLikedThreshold;
+    if (SP::GetCurrentGameMode() == 0x1654c05 && (a == SP::GetPlayerEmpireID() || b == SP::GetPlayerEmpireID())
+        && a != StarEmpire_00d05a20() && b != StarEmpire_00d05a20()
+        && ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive() && total < 0.0f)
+        total = 0.0f;
+    if (!relationship)
+        relationship = ((RelData* (__thiscall*)(RelBook*, RelTree*, uint32_t, uint32_t))&FUN_00d05730)(this, tree, a, b);
+    relationship->value = total;
+    return total;
 }
 
+struct EntryIter { RBNode* mpNode; };
+struct EntryMap { EntryIter Find(const uint32_t& key); };                       // 0x00e5c780
+struct FloatMap { float* Find(const uint32_t& key); };                          // 0x00c8c550
+struct HoleSet_s008d_a140 { void Erase(void** next, void* node); };             // 0x008dae70
+struct RecordedEventNode { RBNode mNode; uint32_t mEvent; float mValue; };
+struct RecordedEventIterator {
+    RecordedEventNode* mpNode;
+    RecordedEventIterator() {}
+    explicit RecordedEventIterator(RecordedEventNode* node) : mpNode(node) {}
+    RecordedEventIterator(const RecordedEventIterator& x) : mpNode(x.mpNode) {}
+};
+// The events two parties remember, an eastl::map<uint32_t, float>. The linker folded its members with other maps'.
+struct RecordedEventMap {
+    uint32_t mCompare;
+    RBNode mAnchor;
+
+    RecordedEventNode* end() { return (RecordedEventNode*)&mAnchor; }
+    __forceinline void find(RecordedEventIterator* found, const uint32_t& event)
+    {
+        typedef void (RecordedEventMap::*Fn)(RecordedEventIterator*, const uint32_t&);
+        (this->*(Fn)&EntryMap::Find)(found, event);
+    }
+    __forceinline float& operator[](const uint32_t& event) { return *((FloatMap*)this)->Find(event); }
+    __forceinline void erase(RecordedEventIterator position)
+    {
+        typedef RecordedEventIterator (RecordedEventMap::*Fn)(RecordedEventIterator);
+        (this->*(Fn)&HoleSet_s008d_a140::Erase)(position);
+    }
+};
+struct cSpaceTuning { float FUN_01040820(float relationship); };                // 0x01040820
+namespace SP { extern "C" void* TribeMissionManager(); }                        // 0x00cd3440
+struct TribeMissionManagerView {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void OnRelationshipChanged(uint32_t tribe);                         // +0x28
+};
+
 // @ 0x00d05d90
-namespace SP {
-int __thiscall cRelationshipManager_s00d0_58a0::RecordEvent(int event)
+// Remembers what `event` did to how `a` and `b` get on, and returns by how much it changed.
+float RelBook::RecordEventInTree(RelTree* tree, uint32_t a, uint32_t b, SP::eRelationshipEvents event, float value)
 {
-    (void)event;
-    return 0;
+    if (value == 0.0f)
+        return 0.0f;
+    RelData* relationship = FindRel(tree, a, b);
+    if (!relationship)
+        relationship = ((RelData* (__thiscall*)(RelBook*, RelTree*, uint32_t, uint32_t))&FUN_00d05730)(this, tree, a, b);
+
+    uint32_t species = 0x4e5855b9;
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+        cEmpire* const empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(a);
+        if (empire)
+            species = cEmpireFUN_00c30e80(empire);
+    }
+    RelTuningKey key = { species, event };
+    Tuning* const tuning = &mTuning[key];
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
+        relationship->value = kFloatMax_01478d8c;
+        ((TribeMissionManagerView*)SP::TribeMissionManager())->OnRelationshipChanged(a);
+    }
+
+    const float before = FindRelScaled(tree, a, b, event, tuning);
+    RecordedEventNode* node;
+    {
+        RecordedEventIterator found;
+        relationship->Events().find(&found, event);
+        node = found.mpNode;
+        _ReadWriteBarrier();   // retail keeps the found node in one register from here on
+    }
+    if (node == relationship->Events().end()) {
+        relationship->Events()[event] = value;
+    } else {
+        float& stored = node->mValue;
+        const float remembered = stored + value;
+        stored = remembered;
+        if (fabsf(remembered) < 0.01f)
+            relationship->Events().erase(RecordedEventIterator(node));
+    }
+    const float after = FindRelScaled(tree, a, b, event, tuning);
+
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && a != b && b == SP::GetPlayerEmpireID()
+        && ((FeedbackMgr*)SP::NounManager())->ClassifyById(a) == 5
+        && ((cSpaceTuning*)SP::GetSpaceRelationshipTuning())->FUN_01040820(after) >= 1.0f)
+        ((IMessageServer*)SP::MessageServer())->Post(0x5fa2448, 0, 0);
+
+    switch (event) {
+    case SP::kRECompliment:
+    case SP::kREGift:
+    case SP::kREBuyCityOver:
+    case SP::kREJoinedAlliance:
+    case SP::kREInsult:
+    case SP::kREBuyCityUnder:
+    case SP::kREDemandRejected:
+    case SP::kREDeclaredWar:
+    case SP::kREBrokeDeal: {
+        void* const first = ((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(a);
+        void* const second = ((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(b);
+        if (first && second)
+            CalculateAbsolute(a, b, false);
+        break;
+    }
+    }
+    if (SP::GetCurrentGameMode() == SP::kTribeMode)
+        CalculateAbsolute(a, b, false);
+    return after - before;
 }
-}  // namespace SP
 
 // @ 0x00d06240
 float SP::cRelationshipManager::RecordEvent(unsigned int event, unsigned int a2, SP::eRelationshipEvents a3, float a4)
@@ -3076,7 +3691,7 @@ __forceinline float RelBook::GetEventDecay(uint32_t id, uint32_t event)
 {
     uint32_t species = 0x4e5855b9;
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        SP::cEmpire* empire = SP::StarManager()->GetEmpireByID(id);
+        SP::cEmpire* empire = (SP::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id);
         if (empire)
             species = cEmpireFUN_00c30e80((::cEmpire*)empire);
     }
@@ -3096,14 +3711,14 @@ void RelBook::DecayRelationship(RelTree* tree, uint32_t a, uint32_t b)
             if (decay != 0.0f) {
                 if (value > 0.0f) {
                     if (value > -decay)
-                        RecordEventInTree(tree, a, b, event, decay);
+                        RecordEventInTree(tree, a, b, (SP::eRelationshipEvents)event, decay);
                     else
-                        RecordEventInTree(tree, a, b, event, -value);
+                        RecordEventInTree(tree, a, b, (SP::eRelationshipEvents)event, -value);
                 } else if (value < 0.0f) {
                     if (value < decay)
-                        RecordEventInTree(tree, a, b, event, -decay);
+                        RecordEventInTree(tree, a, b, (SP::eRelationshipEvents)event, -decay);
                     else
-                        RecordEventInTree(tree, a, b, event, -value);
+                        RecordEventInTree(tree, a, b, (SP::eRelationshipEvents)event, -value);
                 }
             }
         }
@@ -3181,10 +3796,9 @@ struct TreeRoot {
     RBNode mAnchor;     // +0x04
 };
 struct cTerrainSphere2 {
-    bool GetFlag5(uint32_t id);                         // 0x00c7a890
+
 };
 struct cTerrainEditor2 { };
-extern "C" bool  FUN_00ba6650(uint32_t id) throw(...);                // 0x00ba6650
 
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d064b0(void* p, uint32_t a1, uint32_t a2, float a3)
 {
@@ -3198,13 +3812,13 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d064b0(void* p, uint32_t 
         return;
     do {
         if (node->mKey.mFirst == a1 && FUN_00ba6650(node->mKey.mSecond)) {
-            if (a1 != player || terrainSphere->GetFlag5(node->mKey.mSecond)) {
-                RecordEvent(FUN_00d01ab0(a1, node->mKey.mSecond),
+            if (a1 != player || ((SP::cPlayer_s00c7_b120*)terrainSphere)->GetWarFlag20(node->mKey.mSecond)) {
+                RecordEvent((uint32_t)((RelBook*)this)->A1ab0(a1, node->mKey.mSecond),
                             a1, node->mKey.mSecond, a2, a3);
             }
         } else if (node->mKey.mSecond == a1 && FUN_00ba6650(node->mKey.mFirst)) {
-            if (a1 != player || terrainSphere->GetFlag5(node->mKey.mFirst)) {
-                RecordEvent(FUN_00d01ab0(node->mKey.mFirst, a1),
+            if (a1 != player || ((SP::cPlayer_s00c7_b120*)terrainSphere)->GetWarFlag20(node->mKey.mFirst)) {
+                RecordEvent((uint32_t)((RelBook*)this)->A1ab0(node->mKey.mFirst, a1),
                             node->mKey.mFirst, a1, a2, a3);
             }
         }
@@ -3225,14 +3839,34 @@ extern uint32_t gSpaceDecayPassMS;  // 0x0169cc68
 extern uint32_t gCivDecayPassMS;    // 0x0169cc6c
 extern uint32_t gTribeDecayPassMS;  // 0x0169cc70
 
-struct RelIdMap {
-    uint32_t mCompare;
-    RBNode mAnchor;
-    Iter find(const uint32_t& id);  // 0x00e5c780
-};
-struct RelSpaceData {
+typedef eastl::set<uint32_t> EmpireIdSet;
+
+// The set's lookup, out of line in retail (one folded copy, 0x00e5c780). Its body has to be visible: cl then knows that a
+// lookup neither keeps nor changes the id it is given, and UpdateDecay keeps the ids in registers across it.
+namespace eastl {
+template <>
+inline EmpireIdSet::iterator
+rbtree<uint32_t, uint32_t, less<uint32_t>, allocator, use_self<uint32_t>, false, true>::find(const uint32_t& key)
+{
+    node_type* current = static_cast<node_type*>(mAnchor.mpNodeParent);
+    node_type* rangeEnd = static_cast<node_type*>(&mAnchor);
+    while (current) {
+        if (!mCompare(current->mValue, key)) {
+            rangeEnd = current;
+            current = static_cast<node_type*>(current->mpNodeLeft);
+        } else {
+            current = static_cast<node_type*>(current->mpNodeRight);
+        }
+    }
+    if (rangeEnd != &mAnchor && !mCompare(key, rangeEnd->mValue))
+        return iterator(rangeEnd);
+    return end();
+}
+}  // namespace eastl
+
+struct RelSpaceData {               // cCachedEventData of SPCachedEventData.cpp
     char pad00[0xe4];
-    RelIdMap mEmpires;              // +0xe4 keyed by empire id
+    EmpireIdSet mInactivePlayers;   // +0xe4 ids of the empires of inactive players
 };
 struct RelSpaceGame {
     char pad00[0x30];
@@ -3242,7 +3876,7 @@ extern "C" void* SpaceGameGet() throw(...);                              // 0x01
 
 
 
-static __forceinline bool IsNotPlayerEmpire(uint32_t id) { return !IsPlayerEmpire_s00d0_09a0(id); }
+static __forceinline bool IsNotPlayerEmpire(uint32_t id) { return !FUN_00ba6650(id); }
 
 static __forceinline bool InvolvesPlayer(uint32_t a, uint32_t b)
 {
@@ -3250,12 +3884,12 @@ static __forceinline bool InvolvesPlayer(uint32_t a, uint32_t b)
     return a == player || b == player;
 }
 
-static __forceinline bool IsUnknownPair(const uint32_t& a, const uint32_t& b)
+static __forceinline bool AreBothActive(const uint32_t& a, const uint32_t& b)
 {
-    RelIdMap& empires = ((RelSpaceGame*)SpaceGameGet())->mData->mEmpires;
-    RBNode* found = empires.find(a).node;
+    EmpireIdSet& inactive = ((RelSpaceGame*)SpaceGameGet())->mData->mInactivePlayers;
+    eastl::rbtree_node_base* found = inactive.find(a).mpNode;
     _ReadWriteBarrier();
-    return found == &empires.mAnchor && empires.find(b).node == &empires.mAnchor;
+    return found == inactive.end().mpNode && inactive.find(b) == inactive.end();
 }
 
 // @ 0x00d06710
@@ -3284,15 +3918,11 @@ void RelBook::UpdateDecay(RelTree* tree, RBNode** iter, uint32_t* elapsedMS)
         for (int i = 0; i < steps; ++i) {
             uint32_t a = ((RelNode_s00d0_12a0*)*iter)->v.k0;
             uint32_t b = ((RelNode_s00d0_12a0*)*iter)->v.k1;
-            uint32_t keyA = a;  // the lookups take their keys by reference
-            uint32_t keyB = b;
             bool decays = true;
             if (inSpace) {
                 decays = IsNotPlayerEmpire(a);
                 if (decays)
-                    decays = InvolvesPlayer(a, b) && IsUnknownPair(keyA, keyB);
-                if (decays)
-                    b = keyB;
+                    decays = InvolvesPlayer(a, b) && AreBothActive(a, b);
             }
             if (decays)
                 DecayRelationship(tree, a, b);
@@ -3331,11 +3961,11 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * allianceId, SP::cEmpi
     ::cRelationshipManager* manager = (::cRelationshipManager*)this;
     uint32_t idB = civB->mPoliticalID;
     uint32_t idA = pOther->mPoliticalID;
-    ::cRelObj32* relationship = (::cRelObj32*)manager->FUN_00d01410(manager->FUN_00d01ab0(idB, idA, idB, idA));
+    ::cRelObj32* relationship = (::cRelObj32*)((RelBook*)manager)->FindRel(((RelBook*)manager)->A1ab0(idB, idA), idB, idA);
     if (relationship)
         relationship->f04 |= 2;
     if (pOther != player) {
-        relationship = (::cRelObj32*)manager->FUN_00d01410(manager->FUN_00d01ab0(idA, idB, idA, idB));
+        relationship = (::cRelObj32*)((RelBook*)manager)->FindRel(((RelBook*)manager)->A1ab0(idA, idB), idA, idB);
         if (relationship)
             relationship->f04 |= 2;
     }
@@ -3350,7 +3980,7 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * allianceId, SP::cEmpi
         msg.mask = 0;
         msg.slot0 = (uint32_t)civB;
         msg.slot1 = (uint32_t)pOther;
-        EA::Messaging::GetServer()->Post(0x4445d43, &msg, 0);
+        ((IMessageServer*)EA::Messaging::GetServer())->Post(0x4445d43, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
     }
     ((Noun_s00c3_1c50*)civB)->Finish();
@@ -3368,7 +3998,7 @@ static inline void SwapPointers(uint32_t*& a, uint32_t*& b)
     b = t;
 }
 
-struct RelIterMap { RBNode*& operator[](const uint32_t& key); };        // 0x00f41aa0
+struct RelIterMap { __forceinline RBNode*& operator[](const uint32_t& key) { return *(RBNode**)((SP::WarFlagMap*)this)->operator[](&key); } };  // 0x00f41aa0
 struct RelElapsedMap { uint32_t& operator[](const uint32_t& key); };    // 0x00564a10
 
 // @ 0x00d06a50
@@ -3440,8 +4070,8 @@ void RelBook::PreUpdateTick(unsigned int timeMS, unsigned int elapsedMS)
 // @ 0x013621a0
 void FUN_013621a0()
 {
-    gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, (void (__cdecl*)())&Info_AddOffset, fn_00d04aa0, (void (__cdecl*)())&WriteVarMap, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00d00c00, fn_00d022e0);
-    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, (void (__cdecl*)())&Info_AddOffset, fn_00d03a40, WriteU32Vector, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, PlayerMusic_FromString);
+    gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&FUN_00d04aa0, (void (__cdecl*)())&WriteVarMap, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&FUN_00d00c00, (void (__cdecl*)())&ContainerWriter::WriteTree<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::AlignedRecord<8> > > >);
+    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&ReadIdVector, (void (__cdecl*)())&WriteU32Vector, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >);
 }
 
 // @ 0x00d038a0
@@ -3457,17 +4087,17 @@ bool RelBook::GetFlag8(uint32_t a, uint32_t b)
 
 struct RelationshipPlanet {
 };
-RelationshipPlanet* GetRelationshipPlanet(); // 0x010212a0
+__forceinline RelationshipPlanet* GetRelationshipPlanet() { return (RelationshipPlanet*)SP::GetActivePlanetRecord(); }  // 0x010212a0
 struct RelationshipSnapshot {
     unsigned int reserved[2];
     unsigned int count;
     void Assign(const RelationshipSnapshot* source); // 0x00d049d0
 };
 struct RelationshipSnapshotVector {
-    RelationshipSnapshot* Index(const unsigned int* key); // 0x00d055d0
+    __forceinline RelationshipSnapshot* Index(const unsigned int* key) { return (RelationshipSnapshot*)&(*(EmbassyVectorMap*)this)[*key]; }  // 0x00d055d0
 };
 struct RelationshipCountMap {
-    unsigned int* Insert(const unsigned int* key); // 0x00f41aa0
+    __forceinline unsigned int* Insert(const unsigned int* key) { return ((SP::WarFlagMap*)this)->operator[](key); }  // 0x00f41aa0
 };
 struct RelationshipSnapshotManager {
     char pad[0x24];
@@ -3541,10 +4171,68 @@ float RelBook::FindRelFeedback(RelTree* tree, uint32_t a, uint32_t b, uint32_t k
     return result;
 }
 
-extern "C" const char g_simulatorName_13f09b4[]; // 0x013f09b4
-extern "C" const char kEastlAllocFile[]; // 0x013ebb38
+// num / den, or 2 when den is (nearly) zero
+static __forceinline float PowerRatio_s00d015d0(float num, float den)
+{
+    float ratio = 2.0f;
+    if (den > 1.5258789e-05f)
+        ratio = num / den;
+    return ratio;
+}
+
+// power ratio of the two empires; the sign of asym picks which one is the denominator
+static __forceinline float PickRatio_s00d015d0(float asym, float s1, float s2)
+{
+    if (asym > 0.0f)
+        return PowerRatio_s00d015d0(s2, s1);
+    return PowerRatio_s00d015d0(s1, s2);
+}
+
+float __fastcall FUN_00c31990(void* self, void* dummy);   // 0x00c31990 (SPGonzago/SPEmpire.cpp)
+
+// 1 outside space mode, else 1 + |asym| * (clamped power ratio - 1)
+static __forceinline double PowerScale_s00d015d0(uint32_t a, uint32_t b, Tuning* p)
+{
+    float mult = 1.0f;
+    if (p->asym != 0.0f && SP::GetCurrentGameMode() == 0x1654c05) {
+        Noun* e1 = (Noun*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(a);
+        Noun* e2 = (Noun*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(b);
+        if (e1 && e2) {
+            float s1 = ((float (__thiscall*)(Noun*))&FUN_00c31990)(e1);
+            float s2 = ((float (__thiscall*)(Noun*))&FUN_00c31990)(e2);
+            float lo = 0.5f, hi = 2.0f;
+            mult = 1.0f + (float)fabs((double)p->asym) * (SseClamp(PickRatio_s00d015d0(p->asym, s1, s2), lo, hi) - 1.0f);
+        }
+    }
+    return mult;
+}
+
+// address of a key passed by const reference (binds to a temporary for the length of the call)
+static __forceinline const uint32_t* KeyPtr_s00d015d0(const uint32_t& k) { return &k; }
+static __forceinline uint32_t CopyKey_s00d015d0(uint32_t k) { return k; }
+
+// scaled relationship feedback strength (tuning-weighted, power-ratio adjusted)
+// @ 0x00d015d0
+float RelBook::FindRelScaled(RelTree* t, uint32_t a, uint32_t b, uint32_t key, Tuning* p)
+{
+    RelData* d = FindRel(t, a, b);
+    if (d) {
+        RelationshipFeedbackNode* it;
+        {
+            RelationshipFeedbackNode* found;
+            reinterpret_cast<RelationshipFeedbackLookup*>(reinterpret_cast<char*>(d) + 8)->find(&found, KeyPtr_s00d015d0(CopyKey_s00d015d0(key)));
+            it = found;
+        }
+        if (reinterpret_cast<char*>(it) != reinterpret_cast<char*>(d) + 12) {
+            double mult = PowerScale_s00d015d0(a, b, p);
+            return SseClamp((float)(p->base + mult * (it->value * p->scale)), p->lo, p->hi);
+        }
+    }
+    return 0.0f;
+}
+
 struct RelationshipEventTree {
-    void Copy(const RelationshipEventTree* source); // 0x00d01a40
+    __forceinline void Copy(const RelationshipEventTree* source) { ForwardCopyTree_00d01a40(this, source); }  // 0x00d01a40
 };
 struct RelationshipNodePayload {
     unsigned int first;
@@ -3553,14 +4241,11 @@ struct RelationshipNodePayload {
     unsigned int flags;
     RelationshipEventTree events;
 };
-struct RelationshipNodeFactory {
-    __declspec(noinline) void* Create(const RelationshipNodePayload* value);
-};
 
 // @ 0x00d03e90
 void* RelationshipNodeFactory::Create(const RelationshipNodePayload* value)
 {
-    char* node = static_cast<char*>(operator new[](0x3c, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1));
+    char* node = static_cast<char*>(operator new[](0x3c, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1));
     RelationshipNodePayload* payload = reinterpret_cast<RelationshipNodePayload*>(node + 0x10);
     if (payload) {
         payload->first = value->first;
@@ -3572,7 +4257,6 @@ void* RelationshipNodeFactory::Create(const RelationshipNodePayload* value)
     return node;
 }
 
-extern "C" void __cdecl RBTreeInsert_009216a0(RBNode* node, RBNode* parent, RBNode* anchor, int side) throw(...); // 0x009216a0
 struct RelationshipInsertionTree {
     unsigned int allocator;
     RBNode anchor;
@@ -3619,3 +4303,6 @@ int RelBook::GetRelLevel(uint32_t a, uint32_t b, int flag)
 
 // globals this file uses, with the values the game starts with
 IdVec gRelationshipEvents;  // 0x0169d410
+uint32_t gSpaceDecayPassMS;  // 0x0169cc68
+uint32_t gCivDecayPassMS;    // 0x0169cc6c
+uint32_t gTribeDecayPassMS;  // 0x0169cc70

@@ -11,6 +11,7 @@
 ../src/game/SPGonzago/SPCellData.cpp  ?PreloadAdvectMap@SP@@YAXH@Z  00e4ced0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?ReadResourceFromStream@cCellFactoryBinary@@QAEEPAX000@Z  00e4d000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?WriteResource@cCellFactoryBinary@@QAE_NPAX000@Z  00e4d0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4d6c0@@YAXPAX0H@Z  00e4d6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?ResetBounds@CellGrid@@QAEPAU1@XZ  00e4d760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?LayerLoaderInit@SP@@YAXXZ  00e4d840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?InitPropTable_16b2c40@@YAXXZ  01373c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -47,6 +48,8 @@
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_01374720@@YAXXZ  01374720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4cec0@@YGPBDH@Z  00e4cec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?ImportAdvectMap@SP@@YA_NPBDH@Z  00e4d920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4dae0@@YGXPAVcArguments@ArgScript@EA@@@Z  00e4dae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4db10@@YAXXZ  00e4db10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_EAT_DATA@SP@@YAXXZ  01375ae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_LOCALIZED_STRING@SP@@YAXXZ  01375cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_CELL@SP@@YAXXZ  01375e30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -69,3 +72,6 @@
 ../src/game/SPGonzago/SPCellData.cpp  ??__Estructure_desc@@YAXXZ  0137e310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ??__Estructure_fields@@YAXXZ  0137e350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?ReadResource@cCellFactoryBinary@@QAE_NPAX000@Z  00e4cf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4d120@cProcObj@@QAE_NPAXPAPAXHH@Z  00e4d120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4d600@@YAXPAHPAPAMHH@Z  00e4d600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?BuildLayerTree@@YAXPAPAULayerNode@@PAU1@PAXPAUQuadrantBoxProvider@@PAMH@Z  00e4d2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

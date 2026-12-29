@@ -22,7 +22,7 @@ struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
     void* Find(unsigned int, unsigned int);  // 0x00bc96a0
 };
 struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void d0c0(unsigned int, char);  // 0x00c0d0c0
+    void d0c0(unsigned int, bool);  // 0x00c0d0c0
 };
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750

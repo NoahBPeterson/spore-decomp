@@ -6,6 +6,7 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  @FUN_00971b60@12  00971b60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  @FUN_00971be0@12  00971be0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  @FUN_00971eb0@12  00971eb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetScrollBarValues@WinGrid_s0097_1eb0@UTFWinControls@EA@@QAE_NXZ  009726c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetGridFlags@WinGridView@@QAEXI@Z  00973100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetDefaultFormatting@WinGrid@UTFWinControls@EA@@QAEXXZ  009702b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?OnMouseMove@WinGrid@UTFWinControls@EA@@UAE_NMMI@Z  00970460  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -70,9 +71,12 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetScrollBarDrawableHorizontal@IWinGrid_s0097_1eb0@UTFWinControls@EA@@UAEPAVIScrollbarDrawable_s0097_1eb0@23@XZ  009725d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?AllocateNode@CellRbtree@UTFWinControls@EA@@QAEPAUCellNode@23@PBUCellData_s0097_1eb0@23@PAX@Z  00972dd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?CreateNodeCopy@RBTree_s0097_3dd0@@QAEPAURBNode@@PBU2@PAU2@@Z  00972e30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?IsWindowACellWindow@WinGridView@@QAE_NHHPAH0@Z  00973270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?DoCellWindowMove@WinGrid@@QAEXPAH@Z  00973330  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetScrollBarDrawableVertical@WinGrid@@QAE_NPAX@Z  00973390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetScrollBarDrawableHorizontal@WinGrid@@QAE_NPAX@Z  00973410  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?AddScrollBar@WinGrid@@QAE_N_N0@Z  00973490  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?GetMaxUsedColAndRow@SparseMatrix@@QAEHPAH@Z  00973980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCountForKey@SparseMatrix@@QAEHH@Z  009739e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?CountCellsInRange@SparseMatrix@@QAEHHHHH@Z  00973b00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellsInRange@SparseMatrix@@QAEHHHHHPAH@Z  00973b90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -83,6 +87,7 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?DoInsertValueImpl_0c@RBTree_s0097_3dd0@@QAEXPAPAURBNode@@PAU2@PBUV0c@@D@Z  00973ef0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?OnKeyDown@WinGrid_s0097_3dd0@@QAE_NHII@Z  009741c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetSelectionCount@IWinGrid@@QAEHXZ  009743e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellUsedRange@IWinGrid@@QAE_NPAURect_s0097_3dd0@@@Z  00974510  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellType@IWinGrid@@QAE_NHHPAH@Z  009745b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellFormat@IWinGrid@@QAE_NHHPAUCellFormat_s0097_3dd0@@@Z  009745f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetColCellFormatExtra@IWinGrid@@QAE_NHPAPAUCellFormatExtra_s0097_3dd0@@@Z  00974860  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -92,19 +97,30 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellWindow@IWinGrid@@QAE_NHHPAPAX@Z  00974a20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellExtraData@IWinGrid@@QAEHHH@Z  00974bf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?push_back@CellList_s0097_4c60@UTFWinControls@EA@@QAEXPBH@Z  00975300  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ActLikeAListbox@IWinGrid_s0097_4c60@UTFWinControls@EA@@QAE_NHH_N@Z  00975a80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?MergeSelection@@YAPAHPAH0000UCompare_s00975e00@@@Z  00975e00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetColumnExtraData@IWinGridIface@@QAEPAXI@Z  00975f80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetRowExtraData@IWinGridIface@@QAEPAXI@Z  00975ff0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ??0PairRowCD@@QAE@PBH0@Z  00976390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ??0PairRowCF@@QAE@PBH0@Z  009763c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetRowHeading@IWinGridIface@@QAEXIPAPAX@Z  00976670  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetColumnHeading@IWinGridIface@@QAEXIPAPAX@Z  009766f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?RemoveCell@CellsMatrix@@QAE_NHHPAPAUCellData_s0097_5ea0@UTFWinControls@EA@@@Z  009768e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?RemoveRow@CellsMatrix@@QAE_NHH@Z  00976980  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ClearCellFormat@IWinGridIface@@QAE_NHH@Z  00976c60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DisposeOfAllCellData@WinGrid_s0097_5ea0@@QAE_NXZ  00976d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?Shutdown@WinGrid_s0097_6f90@@QAE_NXZ  009777c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetDefaultAlignmentByColumns@WinGridView@port_00977ab0@@QAE_NHHEE@Z  00977ab0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetDefaultAlignmentByRows@WinGridView@port_00977be0@@QAE_NHHEE@Z  00977be0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetColumnWidth@WinGridView@port_00977d10@@QAE_NHHM@Z  00977d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetRowHeight@WinGridView@@QAE_NHHM@Z  00977e50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?MakeRoomForRow@WinGrid_s0097_bfb0@Gr@@QAE_NHHH@Z  0097c4f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetColumnWidth@WinGridIface_s0097_bfb0@Gr@@QAEMHH@Z  0097c630  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetRowHeight@WinGridIface_s0097_bfb0@Gr@@QAEMHH@Z  0097c680  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?Init@WinGrid_s0097_bfb0@Gr@@QAE_NXZ  0097c6d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?OnTick@WinGrid_s0097_bfb0@Gr@@QAE_NXZ  0097c6f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DeleteColumns@WinGridIface_s0097_bfb0@Gr@@QAE_NHHH@Z  0097c710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DeleteRows@WinGridIface_s0097_bfb0@Gr@@QAE_NHHH@Z  0097c8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?MakeCellVisible@WinGridIface_s0097_bfb0@Gr@@QAE_NHH@Z  0097ca70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?Refresh@WinGridRefreshThunk@@QAEXXZ  0097d080  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?Init@EColIterB@@QAEPAU1@H@Z  009753c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -130,7 +146,7 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetSelection@IWinGrid@@QAE_NHH@Z  00974460  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellRect@WinGridIface_s0097_b110@Gr@@QAE_NHHPAU?$RectT@M@2@@Z  0097b910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?RowBegin@SparseMatrix@@QAEXPAUIter@@H@Z  00973740  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Grid.cpp  ?DoWindowAddition@WinGrid_s0097_5ea0@@QAEXHHPAXHH@Z  00975ea0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DoWindowAddition@WinGrid_s0097_5ea0@@QAEXHHPAX_N1@Z  00975ea0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ??1Grid_00977600@@QAE@XZ  00977600  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SearchCellsForText@WinGrid_s0097_4c60@UTFWinControls@EA@@QAE_NPBGHHHHHPAH1_N@Z  00974c60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SerializeProp@@YA_NPAPAXHH0@Z  00974110  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -148,3 +164,49 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?DisposeOfCellData@WinGrid_s0097_4c60@UTFWinControls@EA@@QAE_NHHPAUCellData_s0097_4c60@23@_N@Z  00975c50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellIsSelected@WinGridView@@QAE_NHH@Z  00973160  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?CalculateCellWidth@WinGrid_s0097_4c60@UTFWinControls@EA@@QAEMHHPAUCellData_s0097_4c60@23@@Z  00975180  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?IsCellUsed@SparseMatrix@@QAE_NHH@Z  00973a40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellPtr@SparseMatrix@@QAE_NHHPAPAPAX@Z  00973a90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ClearCellRect@IWinGrid_s0097_1eb0@UTFWinControls@EA@@UAE_NHHHH@Z  00971ef0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ScrollCellsHorizontally@WinGridIface_s0097_b110@Gr@@QAE_NH@Z  0097b230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ScrollCellsVertically@WinGridIface_s0097_b110@Gr@@QAE_NH@Z  0097b110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetDefaultTextColorByColumns@WinGrid@UTFWinControls@EA@@UAE_NIIHH@Z  00977830  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetDefaultTextColorByRows@WinGrid@UTFWinControls@EA@@UAE_NIIHH@Z  00977970  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?CalculateCellHeight@WinGrid_s0097_4c60@UTFWinControls@EA@@QAEMHHPAUCellData_s0097_4c60@23@@Z  00974fc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?GetColumnWidthInternal@WinGrid_s0097_9bc0@@QAEMH@Z  00979db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?GetSelection@IWinGrid@@QAE_NPAUCellCoordinates@1UTFWinControls@EA@@PAH@Z  00974400  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?GetMinMaxUsedRowForCol@SparseMatrix@@QAE_NHPAH0@Z  00973800  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetCellWindow@WinGridIface@Gr@@QAE_NHHPAX_N1H@Z  0097cea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DrawCell@WinGrid_s0097_0f30@UTFWinControls@EA@@QAEXPAUOwnerDrawInfo_s0097_0f30@23@@Z  00971600  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?AddCellToSelection@IWinGrid_s0097_4c60@UTFWinControls@EA@@QAE_NHH_N@Z  00975b30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?InsertCellFmt@FmtTree@@QAE_NHHPBUFmtExtra@@PAU2@@Z  00976dd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetCellImage@WinGridIface_s0097_bfb0@Gr@@QAE_NHHPAXH@Z  0097cd10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?CopyCellData@WinGrid_s0097_5ea0@@QAE_NHHPAUCellData_s0097_5ea0@UTFWinControls@EA@@HH0@Z  00976010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?GetRowHeightInternal@WinGrid_s0097_9bc0@@QAEMH@Z  00979f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?InsertCell@CellsMatrix_s0097_6f90@@QAE_NHHPAXPAPAX@Z  00976f90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetSizeCachedActualForRow@WinGrid_s0097_7e50@@QAEXHHM@Z  009789a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetCellTextValue@WinGridIface_s0097_bfb0@Gr@@QAE_NHHPB_WIH_N@Z  0097cae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?GetProperty@AnimCurve_00970cf0@@QAEXPAUPropertyRef_00970cf0@@@Z  00970cf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DoCursorHitTest@IWinGrid_s0097_0f30@UTFWinControls@EA@@UAE_NMMAAHAAUCRect_s0097_0f30@23@@Z  00970fd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?CopyCellData@WinGrid_s0097_9bc0@@QAE_NHHHH_N@Z  00979bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?CopyColumns@GridCopy@Gr@@UAE_NHHH_N@Z  0097b350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?CopyRows@GridCopy@Gr@@UAE_NHHH_N@Z  0097b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ResizeColumnToFitCellWindows@GridCopy@Gr@@UAEXHH@Z  0097ba60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?AutoSize@IWinGrid_s0097_1eb0@UTFWinControls@EA@@QAEXIIMM@Z  00972330  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?OnMouseDown@WinGrid@UTFWinControls@EA@@UAE_NMMII@Z  00975680  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetSizeCachedActualForColumn@WinGrid_s0097_7e50@@QAEXHHM@Z  00978b50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?RemoveCol@CellsMatrix@@QAE_NHH@Z  00976a40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetCellFormat@WinGridView@@QAE_NHHPBUCellFormat@@@Z  00977f90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?RecalculateAll@WinGrid@UTFWinControls@EA@@QAE_NXZ  0097bc80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ??0Grid_00977600@@QAE@XZ  009770e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DoArrowKey@WinGrid@UTFWinControls@EA@@QAEXII@Z  00972e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?RowEnd@SparseMatrix@@QAEPAUIter@@PAU2@H@Z  009737a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?find@CellRbtree@UTFWinControls@EA@@QAEPAPAUCellNode@23@PAPAU423@PBUCellData_s0097_1eb0@23@@Z  00972d60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?BulkAssignHeadings@@YA_NPAXPBX1@Z  009765e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?EraseRow@CellsMatrix@@QAEPAPAURBN@UTFWinControls@EA@@PAPAU234@PAU234@@Z  00976770  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?InsertValue@RowTreeCD@@QAE?AURowInsertCD@@PAURBN@UTFWinControls@EA@@PBUPairRowCD@@_N@Z  009764c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?InsertValue@RowTreeCF@@QAE?AURowInsertCF@@PAURBN@UTFWinControls@EA@@PBUPairRowCF@@_N@Z  00976550  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DoInsertValue@CellRbtree_s0097_4c60@UTFWinControls@EA@@QAEPAXPAPAXPBUCellData_s0097_4c60@23@_N@Z  009753f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?PlaceCellWindow@WinGrid_s0097_1eb0@UTFWinControls@EA@@QAEXHHPAUICellWindow@23@_N1@Z  009720a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DrawText@WinGrid_s0097_0f30@UTFWinControls@EA@@QAEXPAUTextBuffer@23@PAURectF@23@PAUOwnerDrawInfo_s0097_0f30@23@@Z  00971250  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?TestForPossibleScrollBarAdditionOrRemoval@WinGrid_s0097_4c60@UTFWinControls@EA@@QAE_NXZ  00974d80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetScrollBarPositions@WinGrid_s0097_1eb0@UTFWinControls@EA@@QAE_NXZ  00972910  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

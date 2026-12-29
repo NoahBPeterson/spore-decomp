@@ -9,6 +9,9 @@
 #include "EA/EAString.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+#include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Record.h"
 namespace EA { namespace ResourceMan { class Manager; }}
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
@@ -341,12 +344,13 @@ struct XmlReader {
     const wchar_t* Name();                         // 0x00900690
 };
 
+namespace EA { namespace IO { class IStream; } }
 struct XmlTextReader : XmlReader {
-    char mData[0x78];
+    char mData[0x84];
     XmlTextReader(void* a);            // 0x00900b30
+    char SetSource(EA::IO::IStream* stream, int flags);   // 0x00901440
     ~XmlTextReader();                  // 0x00900b70
-    void SetSource(void* src, int a);  // 0x00901440
-    bool Read();                       // 0x009013e0
+    bool NextToken();                  // 0x009013e0
 };
 
 struct Pixie {          // 0x34
@@ -416,57 +420,86 @@ void TrackVec::Dtor()
     int b = (int)mpBegin;
     if (b != 0 && *(int*)(b - 4) != 0) operator delete[]((void*)b);
 }
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig * CopyPlugInConfigs(rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct il2c_m1_00a3d6e0 {
+    __forceinline void f_s00a3d6e0() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            if ((int)*(int*)((char*)(t1056) - 4) != (int)0) {
+                operator delete[]((void *)t1056);
+            }
+        }
+    }
+};
 // @ 0x00a3d6e0
 void TrackVec::DoInsertValue(int* pos, int* value)
 {
-    int* end = mpEnd;
-    if (end != mpCapacity) {
-        if (pos <= value && value < end) value += 3;
-        if (end) {
-            end[0] = end[-3];
-            end[1] = end[-2];
-            end[2] = end[-1];
+    int t1033, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 12;
+            }
         }
-        int* dst = mpEnd;
-        int* src = mpEnd - 3;
-        if (src != pos) {
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 12;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        int t1013 = t1012 + (-12);
+        if (t1013 != (int)pos) {
             do {
-                src -= 3;
-                dst -= 3;
-                dst[0] = src[0];
-                dst[1] = src[1];
-                dst[2] = src[2];
-            } while (src != pos);
+                t1013 = t1013 - 12;
+                t1012 = t1012 - 12;
+                *(int*)t1012 = *(int*)t1013;
+                *(int*)((char*)t1012 + 4) = *(int*)((char*)t1013 + 4);
+                *(int*)((char*)t1012 + 8) = *(int*)((char*)t1013 + 8);
+            } while (t1013 != (int)pos);
         }
-        pos[0] = value[0];
-        pos[1] = value[1];
-        pos[2] = value[2];
-        mpEnd = mpEnd + 3;
+        *(int*)(char*)pos = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+        *(int*)((char*)t1003 + 4) += 12;
         return;
     }
-    int n = static_cast<int>(end - mpBegin) / 3;
-    int* nd;
-    if (n == 0) {
-        n = 1;
-        nd = static_cast<int*>(::operator new(n * 0xc, "EASTL", 0, 0, kEastlFile, 0xd1));
+    int t1032 = (t1004 - *(int*)t1003) / 12;
+    if (t1032 != 0) {
+        t1033 = t1032 + t1032;
     } else {
-        n = n * 2;
-        if (n == 0) nd = 0;
-        else nd = static_cast<int*>(::operator new(n * 0xc, "EASTL", 0, 0, kEastlFile, 0xd1));
+        t1033 = 1;
     }
-    int* r = (int*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)mpBegin, (rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig*)nd);
-    if (r) {
-        r[0] = value[0];
-        r[1] = value[1];
-        r[2] = value[2];
+    if (t1033 != 0) {
+        int t1034 = t1033 + (t1033 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        t1040 = (int)operator new[]((unsigned int)t1036, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1040 = 0;
     }
-    int* ni = (int*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig const*)mpEnd, (rw::audio::core::PlugInConfig*)(r + 3));
-    if (mpBegin != 0 && mpBegin[-1] != 0)
-        operator delete[](mpBegin);
-    mpBegin = nd;
-    mpEnd = ni;
-    mpCapacity = nd + n * 3;
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const *)t1042, (rw::audio::core::PlugInConfig const *)pos, (rw::audio::core::PlugInConfig *)t1040);
+    if (t1043 != 0) {
+        *(int*)t1043 = (int)(((int)(*(int*)(char*)value)));
+        *(int*)((char*)t1043 + 4) = (int)(((int)(*(int*)((char*)value + 4))));
+        *(int*)((char*)t1043 + 8) = *(int*)((char*)value + 8);
+    }
+    int t1050 = *(int*)((char*)t1003 + 4);
+    int t1055 = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const *)pos, (rw::audio::core::PlugInConfig const *)t1050, (rw::audio::core::PlugInConfig *)(t1043 + 12));
+    ((il2c_m1_00a3d6e0*)t1003)->f_s00a3d6e0();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1055;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1040 + (((int)(t1033 + (t1033 * 2))) * 4))));
 }
 
 // @ 0x00a3d810
@@ -979,55 +1012,74 @@ bool Pixie::ReadSlot(XmlReader* r)
     }
 }
 
+// The strings and the record reference Pixie::Read owns.
+struct PixieString16 : eastl::string16 {
+    PixieString16()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    ~PixieString16()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct PixieResourceName : eastl::string8 {
+    PixieResourceName(const eastl::string16& name, eastl::string8*& result) { result = EA::ConvertToString8(this, name); }
+    ~PixieResourceName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct PixieRecordRef {
+    EA::ResourceMan::Record* mpRecord;
+    PixieRecordRef() : mpRecord(0) {}
+    ~PixieRecordRef() { if (mpRecord) mpRecord->Release(); }
+};
+
 // @ 0x00a3e930
 bool Pixie::Read()
 {
-    EA::Audio::Eapd::PdObj* node = (EA::Audio::Eapd::PdObj *)EA::ResourceMan::GetManager();
-    if (!node) return false;
-    eastl::string16 s16;
-    s16.mpBegin = gEmptyString16;
-    s16.mpEnd = gEmptyString16;
-    s16.mpCapacity = gEmptyString16 + 1;
-    node->Slot31(this, &s16);
-    {
-        TeString8 str8;
-        eastl::string8* s = EA::ConvertToString8(&str8, s16);
-        if (s != reinterpret_cast<eastl::string8*>(&mResourceName)) ((BasicString*)&mResourceName)->assign(s->mpBegin, s->mpEnd);
-    }
-    EA::Audio::Eapd::PdObj* obj = node->Slot22(this);
-    if (obj) {
-        EA::Audio::Eapd::PdObj* out = 0;
-        if (obj->Slot13(this, reinterpret_cast<void**>(&out), 1, 6, 1, 0)) {
-            bool ok = false;
-            {
-                XmlTextReader reader(0);
-                reader.SetSource(out->Slot6(), 0);
-                reader.Read();
-                if (reader.GetTokenType() == 1 && wcscmp(reader.Name(), L"pattrstorage") == 0) {
-                    reader.Read();
-                    ok = true;
-                    for (;;) {
-                        int type = reader.GetTokenType();
-                        if (type == 1) {
-                            if (wcscmp(reader.Name(), L"slot") != 0) { ok = false; break; }
-                            if (!ReadSlot(&reader)) { ok = false; break; }
-                        } else if (type == 2) {
-                            break;
-                        } else if (!reader.Read()) {
-                            ok = false;
-                            break;
-                        }
+    EA::ResourceMan::Manager* const manager = EA::ResourceMan::GetManager();
+    if (manager) {
+        const EA::ResourceMan::Key& key = *reinterpret_cast<const EA::ResourceMan::Key*>(this);
+        PixieString16 name;
+        manager->GetNameFromKey(key, name);
+        {
+            eastl::string8* converted;
+            PixieResourceName resourceName(name, converted);
+            if (converted != reinterpret_cast<eastl::string8*>(&mResourceName))
+                reinterpret_cast<BasicString*>(&mResourceName)->assign(converted->mpBegin, converted->mpEnd);
+        }
+        EA::ResourceMan::Database* const database = manager->FindDatabase(key);
+        if (database) {
+            PixieRecordRef record;
+            if (!database->OpenRecord(key, &record.mpRecord, 1, 6, 1, 0))
+                return false;
+            XmlTextReader reader(0);
+            reader.SetSource(record.mpRecord->GetStream(), 0);
+            reader.NextToken();
+            if (reader.GetTokenType() == 1 && wcscmp(reader.Name(), L"pattrstorage") == 0) {
+                reader.NextToken();
+                bool ok = true;
+                for (;;) {
+                    if (reader.GetTokenType() == 1) {
+                        if (wcscmp(reader.Name(), L"slot") != 0) { ok = false; break; }
+                        if (!ReadSlot(&reader)) { ok = false; break; }
+                    } else {
+                        if (reader.GetTokenType() == 2) break;
+                        if (!reader.NextToken()) { ok = false; break; }
                     }
                 }
-                out->Slot9();
+                record.mpRecord->RecordClose();
+                return ok;
             }
-            if (out) out->Slot2();
-            ((WideStr*)&s16)->DeallocateSelf();
-            return ok;
+            record.mpRecord->RecordClose();
         }
-        if (out) out->Slot2();
     }
-    ((WideStr*)&s16)->DeallocateSelf();
     return false;
 }
 

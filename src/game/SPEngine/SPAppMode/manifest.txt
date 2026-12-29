@@ -1,8 +1,13 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAppMode.cpp  ?FUN_007d8050@@YGPBDH@Z  007d8050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ?AppMode@cApp@SP@@QAEPAUIAppMode@@XZ  007d82c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ?AppModeID@cApp@SP@@QAEIXZ  007d8300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ?AppModeID@cApp@SP@@QAEPAUIAppMode@@H@Z  007d83d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ?AppModeName@cApp@SP@@QAEIH@Z  007d8410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?SetMainViewer@cApp@SP@@QAEXPAX@Z  007d8450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?VectorOwnerDestroy@@YIXPAUInfoE@@@Z  007d8580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?cAppModeInfoDestroyRange@@YGXPAUcAppModeInfo@SP@@0@Z  007d87e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ??4cAppModeInfo@SP@@QAEPAU01@ABU01@@Z  007d8830  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?cAppModeInfoDestroyMove@@YAPAUcAppModeInfo@SP@@PAU12@00@Z  007d8920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?cAppModeInfoAssignRange@@YAPAUcAppModeInfo@SP@@PAU12@00@Z  007d8980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?cAppModeInfoAssignBackward@@YAPAUcAppModeInfo@SP@@PAU12@00@Z  007d8a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -13,6 +18,7 @@
 ../src/game/SPEngine/SPAppMode.cpp  ?SetAppMode@cApp@SP@@QAE_NI@Z  007d8c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?PreInitAppModes@cApp@SP@@QAE_NXZ  007d81f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ??1cAppDtor@@UAE@XZ  007d8d40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  _CreateApp  007d8dc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?RemoveAppMode@cApp@SP@@QAE_NI@Z  007d8ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?HandleMessage@AppMessageHandler@@UAE_NIPAX@Z  007d8180  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ??$uninitialized_copy_ptr@UcAppModeInfoC@@@eastl@@YAPAUcAppModeInfoC@@PAU1@00@Z  007d8890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -21,3 +27,5 @@
 ../src/game/SPEngine/SPAppMode.cpp  ?SetAppModeByName@cApp@SP@@QAE_NPBD@Z  007d8360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ??0cAppModeInfoC@@QAE@ABU0@@Z  007d8740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?Execute@cAppModeCheat@SP@@UAEXPAVcArguments@ArgScript@EA@@@Z  007d8ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ?Shutdown@cApp@SP@@QAE_NXZ  007d9120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ?AddAppMode@cApp@SP@@QAEXPAUIAppMode@@IPBD@Z  007d9260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

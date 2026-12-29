@@ -2,7 +2,10 @@
 // Object file: SPEngine/SPResource.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#define STANDIN_FIXEDALLOCATOR_00926720
 #include "game/types.h"
+#include "EA/Allocator/ZoneObject.h"
+#include "SPGonzago/StandInCallees.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/ResourceMan/Resource.h"
 
@@ -55,6 +58,7 @@ struct IObj {
     virtual void Release();                 // +4
     virtual void Slot2();                   // +8  (resource: deleting dtor)
     virtual void* Cast(uint32_t iid);       // +0xc
+    virtual int GetRefCount();              // +0x10 (name inferred: 1 means only the registry holds it)
 };
 struct cResourceBase {                      // what Cast(0x355d6f5) returns
     virtual void Slot0();
@@ -74,7 +78,15 @@ struct CbTable {                            // hashtable<uint, fixed_vector<cb,8
 };
 extern CbTable gCbTable;   // 0x152f79c
 struct RegNode { uint32_t key[3]; IObj* value; RegNode* next; };
-struct RegIter { RegNode* node; RegNode** bucket; };
+struct RegIter {
+    RegNode* node; RegNode** bucket;
+    RegIter() {}
+    RegIter(RegNode* n, RegNode** b) : node(n), bucket(b) {}
+    explicit RegIter(RegNode** b) : node(*b), bucket(b) {}
+    bool operator==(const RegIter& x) const { return node == x.node; }
+    bool operator!=(const RegIter& x) const { return node != x.node; }
+    RegIter(const RegIter& x) : node(x.node), bucket(x.bucket) {}
+};
 struct RegPair { uint32_t key[3]; IObj* value; };
 struct RegTable {                           // eastl hashtable at Registry+0xc
     void* pad0;
@@ -86,8 +98,10 @@ struct RegTable {                           // eastl hashtable at Registry+0xc
         void* freelist;                     // +0x2c
         __forceinline void deallocate(void* p) { *(void**)p = freelist; freelist = p; }
     } mAllocator;
+    RegIter end() { return RegIter(buckets + bucketCount); }
+    __declspec(noalias) void find_00833840(RegIter* out, const uint32_t* key);
     void find(RegIter* out, const uint32_t* key);                     // 0x00833840
-    void insert(RegIter* out, RegPair* pr, bool b);                   // 0x006ac4f0
+    __declspec(noalias) void insert(struct RegInsert* out, const struct RegValue& value, struct RegFalse tag);                   // 0x006ac4f0
     RegIter erase(RegIter it);                                        // 0x006aca20
 };
 namespace EA { namespace Thread {
@@ -121,13 +135,14 @@ struct Registry {
     bool Lookup(const uint32_t* key, IObj** out);     // 0x006ac840
     int Enumerate(void* list, struct IFilter* f);    // 0x006ac8d0
     bool ClearAll();                         // 0x006ac7d0
+    void FlushUnused(struct IFilter* f);     // 0x006ad5c0 (vtable slot 10, called by SP::FlushCache)
 };
 extern Registry* sRegistry;   // 0x01603118
 bool Registry_RegisterFree(void* key, void* obj);     // 0x006acc60 (cdecl tail-call form)
 bool Registry_UnregisterFree(void* key, void* obj);   // 0x006ace70
 struct Mutex {
     Mutex(void* attr, bool b);   // 0x009222a0
-    ~Mutex();                    // 0x00922130
+    __forceinline ~Mutex() { ((EA::Thread::Mutex*)this)->~Mutex(); }   // 0x00922130
     int Lock(const int& timeout);
     int Unlock() {
         return ((EA::Thread::Mutex&)*this).Unlock();
@@ -326,40 +341,72 @@ bool SetCachingType(int type, void* obj)
     return true;
 }
 
+struct IQueryable_s006ac0a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int AsInterface(int id);
+};
 // @ 0x006ac0a0
 extern "C" bool FUN_006ac0a0(uint32_t type, CacheHolder* obj) throw(...)
 {
-    if (!obj)
+    int found = 0;
+    int view;
+    if (obj) {
+        view = ((IQueryable_s006ac0a0*)obj)->AsInterface(0x355d6f5);
+        if (view)
+            found = 1;
+    }
+    if (!found)
         return false;
-    int v = CacheHolder_Find(obj, 0x355d6f5);
-    if (!v)
-        return false;
-    return SetCachingType(type, (void*)v);
+    return SetCachingType(type, (void*)view);
 }
 
+struct il2c_vc0_s006ac0d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+extern "C" unsigned char g_0152f7bc[];
+extern "C" unsigned char g_0152f7c0[];
+extern "C" unsigned char g_016032a8[];
+extern "C" unsigned char g_01604118[];
 // @ 0x006ac0d0
 int FUN_006ac0d0(CacheHolder* obj)
 {
-    if (!obj)
-        return 0;
-    int v = CacheHolder_Find(obj, 0x355d6f5);
-    if (!v)
-        return 0;
-    void** c = *(void***)(v + 0x14);
-    if (!c)
-        return 0;
-    if (c == (void**)&sManualExplicitCache) return 1;
-    if (c == (void**)&sNullCache) return 2;
-    if ((uint32_t)c > 0x16032a7u && (uint32_t)c < 0x1604118u)
-        return (int)((char*)c - 0x16032a8) / 0x150 + 3;
+    if ((int)obj != 0) {
+        int t1003 = (int)((il2c_vc0_s006ac0d0*)obj)->s3(55957237);
+        if (t1003 != 0) {
+            int t1006 = *(int*)((char*)t1003 + 20);
+            if (t1006 != 0) {
+                if (t1006 == (int)g_0152f7c0) {
+                    return 1;
+                }
+                if (t1006 == (int)g_0152f7bc) {
+                    return 2;
+                }
+                if ((unsigned int)t1006 >= (unsigned int)g_016032a8) {
+                    if ((unsigned int)t1006 < (unsigned int)g_01604118) {
+                        return (((t1006 - (int)g_016032a8) / 336) + 3);
+                    }
+                }
+            }
+        }
+    }
     return 0;
 }
 
+extern "C" void FUN_006abeb0(void* p) throw(...);   // SPGonzago/MemoryMan.cpp
+void f_47410(void* p, void* pContext);              // 0x00f47410, SPGonzago/MemoryMan.cpp
+struct PoolHolder_s006ac140 {
+    EA::Allocator::FixedAllocatorBase_s0092_6410 mPool;
+    PoolHolder_s006ac140(int unused);
+};
 // @ 0x006ac140
-void FUN_006ac140(void* self)
+PoolHolder_s006ac140::PoolHolder_s006ac140(int unused)
+    : mPool(0, 0, 128, 0, (unsigned int)-1, 0, 0, 0)
 {
-    // TODO(partial): FixedAllocatorBase::Init + vtable setup.
-    (void)self;
+    ((EA::Allocator::FixedAllocatorBase_s0092_6410*)this)->Init(20, 0, 512, 0, (unsigned int)-1,
+        (EA::Allocator::FixedAllocatorBase_s0092_6410::CoreAllocFn)&FUN_006abeb0, &f_47410, this);
 }
 
 // Resource hash table on a fixed-size node pool: hash_map<ResourceKey, intrusive_ptr<IResource>>.
@@ -495,11 +542,33 @@ void __fastcall FUN_006ac470(int self)
         operator delete[]((void*)p);
 }
 
-// @ 0x006ac5d0
-void FUN_006ac5d0(void* self, void* buckets, uint32_t count)
+struct HashValue_s006ac5d0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct HashNode_s006ac5d0 {
+    HashNode_s006ac5d0* mpFreeNext;    // +0x00 (free-list link while free)
+    uint32_t mKey;                     // +0x04
+    uint32_t mExtra;                   // +0x08
+    HashValue_s006ac5d0* mpValue;      // +0x0c
+    HashNode_s006ac5d0* mpNext;        // +0x10
+};
+
+// @ 0x006ac5d0  release every value and put the nodes of each bucket on the free list
+void RegTableOwner::FreeNodes(void** first, uint32_t n)
 {
-    // TODO(partial): free a bucket array of allocated nodes.
-    (void)self; (void)buckets; (void)count;
+    for (uint32_t i = 0; i < n; ++i) {
+        HashNode_s006ac5d0* p = (HashNode_s006ac5d0*)first[i];
+        while (p) {
+            HashNode_s006ac5d0* node = p;
+            p = node->mpNext;
+            if (node->mpValue)
+                node->mpValue->Release();
+            node->mpFreeNext = (HashNode_s006ac5d0*)freelist;
+            freelist = node;
+        }
+        first[i] = 0;
+    }
 }
 
 // @ 0x006ac630
@@ -793,7 +862,7 @@ struct InsAVec {
             const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
             const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
             const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-            InsAE* const pNewData = nNewSize ? (InsAE*)operator new[](nNewSize * 8, "Graphics", 0, 0,
+            InsAE* const pNewData = nNewSize ? (InsAE*)operator new[](nNewSize * 8, "App", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
             InsAE* pNewEnd = FUN_0099efa0(mpBegin, position, pNewData);
             InsAFillNInline(InsAIt<InsAE*>(pNewEnd), n, value, InsATag());
@@ -812,108 +881,154 @@ void Vec8::InsertN(Elem8* pos, uint32_t n, const Elem8* val)
     ((InsAVec*)this)->DoInsertValues((InsAE*)pos, n, *(const InsAE*)val);
 }
 
+// AutoRefCount to a registered object; operator= is the shared 0x00b5f950 body.
+struct ObjRef {
+    IObj* mpObject;
+    ObjRef() : mpObject(0) {}
+    ObjRef(IObj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ObjRef(const ObjRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjRef() { if (mpObject) mpObject->Release(); }                    // 0x007a9610
+    IObj* Detach() { IObj* const p = mpObject; mpObject = 0; return p; }
+    void Swap(ObjRef& x) { IObj* const p = mpObject; mpObject = x.mpObject; x.mpObject = p; }
+    IObj* get() const { return mpObject; }
+    bool operator!=(const IObj* p) const { return mpObject != p; }
+    __declspec(noinline) ObjRef& operator=(IObj* p)                     // 0x00b5f950
+    {
+        if (p != mpObject) {
+            IObj* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct RegKey { uint32_t mData[3]; };
+struct RegValue {                                                       // eastl::pair<const Key, AutoRefCount>
+    RegKey first;
+    ObjRef second;
+    __forceinline RegValue(const RegKey& key, const ObjRef& value) : first(key), second(value) {}
+};
+struct WriteLock_006acc60 {
+    cTicketSpinLock* mpLock;
+    explicit WriteLock_006acc60(cTicketSpinLock* p) : mpLock(p) { mpLock->WriteLock(); }
+    ~WriteLock_006acc60()                                               // 0x006abe00
+    {
+        mpLock->mWord.Add(-1);
+        mpLock->mServing.Add(1);
+    }
+};
+struct RegInsert { RegIter first; bool second; };                       // eastl::pair<iterator, bool>
+struct RegFalse {};                                                     // eastl::false_type
+
 // @ 0x006acc60
 bool Registry::Register(void* vkey, void* vobj)
 {
-    const uint32_t* key = (const uint32_t*)vkey;
-    IObj* obj = (IObj*)vobj;
-    bool r = false;
-    IObj* old = 0;
+    const uint32_t* const key = (const uint32_t*)vkey;
+    IObj* const obj = (IObj*)vobj;
+    bool result = false;
+    ObjRef old;
     if (obj) {
-        bool same;
+        bool same = false;
+        bool added = false;
+        lock.ReadLock();
         {
-            ReadGuard g(this);
             RegIter it;
             table.find(&it, key);
-            if (it.node != table.buckets[table.bucketCount] && it.node->value == obj) {
-                r = true;
+            if (it != table.end() && it.node->value == obj) {
+                result = true;
                 same = true;
-            } else {
-                same = false;
             }
         }
+        _InterlockedExchangeAdd(&lock.mWord.mValue, -2);
         if (!same) {
-            bool added;
             {
-                WriteGuard w(this);
-                RegIter it;
+                WriteLock_006acc60 guard(&lock);
+                RegInsert found;
+                RegIter& it = found.first;
                 table.find(&it, key);
-                if (it.node == table.buckets[table.bucketCount]) {
-                    obj->AddRef();
-                    RegPair pr;
-                    pr.key[0] = key[0]; pr.key[1] = key[1]; pr.key[2] = key[2];
-                    pr.value = obj;
-                    obj->AddRef();
-                    obj->Release();
-                    table.insert(&it, &pr, false);
+                if (it == table.end()) {
+                    RegValue value(*(const RegKey*)key, ObjRef(obj));
+                    table.insert(&found, value, RegFalse());
                     added = true;
-                    if (pr.value) pr.value->Release();
+                    result = true;
                 } else {
-                    IObj** slot = &it.node->value;
-                    added = (*slot != obj);
-                    if (added) {
-                        old = *slot;
-                        *slot = 0;
-                        if (obj) obj->AddRef();
-                        *slot = obj;
+                    if (it.node->value != obj) {
+                        ObjRef& current = (ObjRef&)it.node->value;
+                        current.Swap(old);
+                        current = obj;
+                        added = true;
                     }
-                    if (old) {
-                        cResourceBase* p = (cResourceBase*)old->Cast(0x355d6f5);
-                        if (p) p->mnRegistered = 0;
+                    result = true;
+                    if (old.mpObject) {
+                        cResourceBase* const p = (cResourceBase*)old.mpObject->Cast(0x355d6f5);
+                        if (p)
+                            p->mnRegistered = 0;
                     }
                 }
-                r = true;
             }
-            if (old)
-                OnRegister(false, old);
+            if (old.mpObject)
+                OnRegister(false, old.mpObject);
             if (added)
                 OnRegister(true, obj);
         }
     }
-    if (old)
-        old->Release();
-    return r;
+    return result;
 }
+
+struct ExclusiveLock_006ad5c0 {
+    cTicketSpinLock* mpLock;
+    explicit ExclusiveLock_006ad5c0(cTicketSpinLock* p) : mpLock(p) { mpLock->WriteLock(); }
+    ~ExclusiveLock_006ad5c0()
+    {
+        _InterlockedExchangeAdd(&mpLock->mWord.mValue, -1);
+        _InterlockedIncrement(&mpLock->mServing.mValue);
+    }
+};
 
 // @ 0x006ace70
 bool Registry::Unregister(void* vkey, void* vobj)
 {
-    const uint32_t* key = (const uint32_t*)vkey;
-    IObj* obj = (IObj*)vobj;
-    IObj* old = 0;
-    bool r = false;
+    const uint32_t* const key = (const uint32_t*)vkey;
+    IObj* const obj = (IObj*)vobj;
+    bool result = false;
+    ObjRef old;
     bool absent = false;
+    lock.ReadLock();
     {
-        ReadGuard g(this);
         RegIter it;
-        table.find(&it, key);
-        if (it.node == table.buckets[table.bucketCount] || (obj && it.node->value != obj))
+        table.find_00833840(&it, key);
+        if (it == table.end() || (obj && it.node->value != obj)) {
+            result = false;
             absent = true;
+        }
     }
+    _InterlockedExchangeAdd(&lock.mWord.mValue, -2);
     if (!absent) {
         {
-            WriteGuard w(this);
+            ExclusiveLock_006ad5c0 guard(&lock);
             RegIter it;
-            table.find(&it, key);
-            if (it.node == table.buckets[table.bucketCount]) {
-                r = false;
+            table.find_00833840(&it, key);
+            if (it == table.end()) {
+                result = false;
             } else if (!obj || it.node->value == obj) {
-                old = it.node->value;
-                it.node->value = 0;
+                ObjRef& current = (ObjRef&)it.node->value;
+                current.Swap(old);
                 table.erase(it);
-                r = true;
-                if (old) {
-                    cResourceBase* p = (cResourceBase*)old->Cast(0x355d6f5);
-                    if (p) p->mnRegistered = 0;
+                result = true;
+                if (old.mpObject) {
+                    cResourceBase* const p = (cResourceBase*)old.mpObject->Cast(0x355d6f5);
+                    if (p)
+                        p->mnRegistered = 0;
                 }
             }
         }
-        if (old)
-            OnRegister(false, old);
+        if (old.mpObject)
+            OnRegister(false, old.mpObject);
     }
-    if (old)
-        old->Release();
-    return r;
+    return result;
 }
 
 // @ 0x006acfe0
@@ -1127,52 +1242,57 @@ void RegList::Reset()
 // @ 0x006ad410
 void RegList::Add(cResourceBase* obj)
 {
-    LockGuard g(&mMutex);
-    if (v.mpBegin == v.mpEnd) {
-        if (sRegistry)
-            sRegistry->Unregister(&obj->key[0], obj);
-    } else {
-        int n = (int)(v.mpEnd - v.mpBegin);
-        bool found = false;
-        for (int i = 0; i < n; i++) {
-            if (v.mpBegin[i].obj == obj) {
-                v.mpBegin[i].count++;
-                found = true;
-                break;
+    // the eastl::vector accessors retail inlines at each use
+    struct EntryVector {
+        RegEntry* mpBegin;
+        RegEntry* mpEnd;
+        bool empty() const { return mpBegin == mpEnd; }
+        int size() const { return (int)(mpEnd - mpBegin); }
+        RegEntry& operator[](int i) { return mpBegin[i]; }
+    };
+    AutoMutex_006ad350 lock(mMutex);
+    if (((EntryVector&)v).empty()) {
+        UnregisterResource_006ad350(obj);
+        return;
+    }
+    const int n = ((EntryVector&)v).size();
+    bool found = false;
+    for (int i = 0; i < n; i++) {
+        if (((EntryVector&)v)[i].obj == obj) {
+            ((EntryVector&)v)[i].count++;
+            found = true;
+            break;
+        }
+    }
+    int freeSlot = -1;
+    int best = 0;
+    int bestIdx = 0;
+    const int n2 = ((EntryVector&)v).size();
+    for (int i = 0; i < n2; i++) {
+        if (((EntryVector&)v)[i].obj) {
+            const RegEntry& entry = ((EntryVector&)v)[i];
+            if (GetReleasedCount_006ad350(entry.obj) > 0) {
+                (Entry_006ad350&)((EntryVector&)v)[i] = Entry_006ad350(0, 1000);
+                freeSlot = i;
+            } else {
+                ((EntryVector&)v)[i].count++;
             }
         }
-        int n2 = (int)(v.mpEnd - v.mpBegin);
-        int freeSlot = -1;
-        int best = 0;
-        int bestIdx = 0;
-        for (int i = 0; i < n2; i++) {
-            if (v.mpBegin[i].obj) {
-                int c = _InterlockedExchangeAdd((long*)&v.mpBegin[i].obj->mnRefCount, 0);
-                if ((c >> 1) - 1 > 0) {
-                    v.mpBegin[i].obj = 0;
-                    v.mpBegin[i].count = 1000;
-                    freeSlot = i;
-                } else {
-                    v.mpBegin[i].count++;
-                }
-            }
-            int cnt = v.mpBegin[i].count;
-            if (best < cnt) {
-                best = cnt;
-                bestIdx = i;
-            }
+        const int count = ((EntryVector&)v)[i].count;
+        if (best < count) {
+            best = count;
+            bestIdx = i;
         }
-        if (!found) {
-            int idx = freeSlot;
-            if (idx < 0)
-                idx = bestIdx;
-            RegEntry* e = &v.mpBegin[idx];
-            cResourceBase* prev = e->obj;
-            if (prev && sRegistry)
-                sRegistry->Unregister(&prev->key[0], prev);
-            e->obj = obj;
-            e->count = 0;
-        }
+    }
+    if (!found) {
+        int idx = freeSlot;
+        if (idx < 0)
+            idx = bestIdx;
+        RegEntry* const e = &((EntryVector&)v)[idx];
+        if (e->obj)
+            UnregisterResource_006ad350(e->obj);
+        e->obj = obj;
+        e->count = 0;
     }
 }
 
@@ -1190,9 +1310,84 @@ bool FUN_006ad590(char* a, bool flag)
     return Registry_UnregisterFree(a + 8, a);
 }
 
+// eastl::fixed_vector<EA::AutoRefCount<IObj>, 256>
+struct AutoRefVec {
+    IObj** mpBegin;
+    IObj** mpEnd;
+    IObj** mpCapEnd;
+    int mAllocator;
+    IObj** mpFixed;
+    ~AutoRefVec();                          // 0x007c80c0
+};
+struct FixedObjVec : AutoRefVec {
+    int pad18;
+    IObj* mBuf[256];
+    FixedObjVec()
+    {
+        IObj** p = mBuf;
+        mpFixed = p;
+        mpEnd = p;
+        mpBegin = p;
+        mpCapEnd = p + 256;
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    // appends an empty reference and moves value into it
+    void TakeBack(IObj*& value)
+    {
+        ((IObjVec*)this)->PushNull();
+        IObj* const taken = value;
+        value = 0;
+        IObj*& slot = mpEnd[-1];
+        IObj* const old = slot;
+        slot = taken;
+        if (old)
+            old->Release();
+    }
+};
+static inline int GetCachingType(IObj* obj) { return FUN_006ac0d0((CacheHolder*)obj); }
+static inline int GetCache(IObj* obj)
+{
+    if (!obj)
+        return 0;
+    cResourceBase* resource = (cResourceBase*)obj->Cast(0x355d6f5);
+    if (!resource)
+        return 0;
+    return resource->mnRegistered;
+}
+
+// Drops every resource only the registry still refers to. Without a filter the manually cached ones stay; with one,
+// the ones it accepts go when they are cached manually or not at all.
 // @ 0x006ad5c0
-void FUN_006ad5c0()
-{}
+void Registry::FlushUnused(IFilter* f)
+{
+    using namespace port_006ac7d0;
+    const int kManualCache = 1;
+    FixedObjVec released;
+    {
+        ExclusiveLock_006ad5c0 guard(&lock);
+        for (Iterator it = ((EntryMap&)table).begin(), itEnd = ((EntryMap&)table).end(); it != itEnd; ) {
+            Node* const node = it.mpNode;
+            IObj* const obj = (IObj*)it->second;
+            const Iterator cur = it;
+            ++it;
+            if (f && !f->Accept((RegNode*)node))
+                continue;
+            if (GetCache(obj) && GetCachingType(obj) != kManualCache)
+                continue;
+            if (!f && GetCachingType(obj) == kManualCache)
+                continue;
+            if (obj->GetRefCount() != 1)
+                continue;
+            released.TakeBack((IObj*&)cur.mpNode->second);
+            table.erase(RegIter((RegNode*)cur.mpNode, (RegNode**)cur.mpBucket));
+        }
+    }
+    const unsigned int count = released.size();
+    for (unsigned int i = 0; i < count; ++i) {
+        IObj* const obj = released.mpBegin[i];
+        OnRegister(false, obj);
+    }
+}
 
 // @ 0x006ad7c0
 void SP::FlushCache(int x)
@@ -1373,8 +1568,12 @@ void RegList::Resize(int size)
     entries.resize(size);
 }
 
+struct RegistryObject_s006adc90 {      // the 0x58-byte registry; built by _at_006adc90.cpp
+    int pad[22];
+    RegistryObject_s006adc90();
+};
 // @ 0x006adb40
-void FUN_006adb40()
+RegistryObject_s006adc90::RegistryObject_s006adc90()
 {}
 
 // Deleting destructor of the resource registry (0x006adbf0): the destructor clears the global registry pointer, the
@@ -1403,13 +1602,6 @@ void FUN_006adc60(int x, int a)
         ((RegList*)(g_caches + (x - 3) * 0x150))->Resize(a);
 }
 
-// @ 0x006adc90
-extern "C" void __fastcall FUN_006adc90(void* self, void* arg) throw(...)
-{
-    (void)self; (void)arg;
-    // partial: zone_new(0x58) -> FUN_006adb40, publish to sRegistry, notify,
-    // then FUN_006ada20(0x10/0x40/0x20) on three cache globals.
-}
 
 // Copy-construction view of the fixed vector built at 0x006add30: the vector base takes the inline pool (+0x18) and frees
 // on unwind; the elements are assigned through 0x006ad970 with an uninitialized iterator tag.
@@ -1485,3 +1677,6 @@ SP::RCVector* SP::CallbackMap::GetOrInsert(const unsigned*)
 {
     return 0;   // TODO(partial): hash_map find or insert
 }
+
+// @ 0x0120df00 __unwindfunclet$?Register@Registry@@QAE_NPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006acc60)

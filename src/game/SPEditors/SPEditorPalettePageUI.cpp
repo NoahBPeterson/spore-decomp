@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
+#include "EA/AutoRefCount.h"
 
 // unnamed retail callees and globals (address in the comment)
 static const float g_one = 1.0f;  // 0x01485720
@@ -15,7 +16,9 @@ static const float g_one = 1.0f;  // 0x01485720
 #include "SP/cSPPalettePage.h"
 namespace SP {
 struct cSPPaletteItemRollover_s005c_6340 {  // defined in SPEditors/SPEditorPaletteItemUI.cpp
+    cSPPaletteItemRollover_s005c_6340();  // 0x005c7010
     void Shutdown();  // 0x005c7320
+    char mPad[0x20];
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct WindowAreaVec4;
@@ -26,30 +29,6 @@ using SP::cSPPaletteItem;
 // ---- items of slice s005c85d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_half = 0.5f;  // 0x01471064 (0.5f, the grid-cell centring bias)
 #define PV(n) virtual void pv##n();
-namespace EA {
-template <typename T>
-class AutoRefCount_s005c_85d0 {
- public:
-  T* mpObject;
-  AutoRefCount_s005c_85d0() : mpObject(0) {}
-  AutoRefCount_s005c_85d0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005c_85d0() { if (mpObject) mpObject->Release(); }
-  AutoRefCount_s005c_85d0& operator=(T* p) {
-    if (p != mpObject) {
-      T* const pTemp = mpObject;
-      if (p)
-        p->AddRef();
-      mpObject = p;
-      if (pTemp)
-        pTemp->Release();
-    }
-    return *this;
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};  // namespace EA
-}
-using EA::AutoRefCount_s005c_85d0;
 namespace eastl {
 template <typename T>
 class sp_vector {
@@ -130,9 +109,9 @@ class cSPPalettePageUI : public cUIVtblA, public cUIVtblB {
   static void operator delete(void* p) { operator delete[](p); }
   virtual cRefObj* GetRef(int a, int b, int c, int d);  // +0x20
 
-  AutoRefCount_s005c_85d0<cSPUILayout> mLayout;      // +0xc
+  EA::AutoRefCount<cSPUILayout> mLayout;      // +0xc
   IWindow_s005c_85d0* mSwatch;                       // +0x10
-  AutoRefCount_s005c_85d0<cRefObj> mField14;         // +0x14
+  EA::AutoRefCount<cRefObj> mField14;         // +0x14
   float mFloat18;                         // +0x18
   float mFloat1c;                         // +0x1c
   eastl::sp_vector<cRefNode*> mNodes20;   // +0x20
@@ -141,7 +120,7 @@ class cSPPalettePageUI : public cUIVtblA, public cUIVtblB {
   void SetSwatchFlag(int value);  // 0x005c8bf0
   void Shutdown();                // 0x005c8cc0
   void Accept(int value);         // 0x005c8d30
-  cRefObj* GetAndAssign(int a1, AutoRefCount_s005c_85d0<cRefObj>* out, int a3, int a4);  // 0x005c8c50
+  cRefObj* GetAndAssign(int a1, EA::AutoRefCount<cRefObj>* out, int a3, int a4);  // 0x005c8c50
 };
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -178,44 +157,31 @@ struct PagePartDef {
   float v1c;             // +0x1c
   EA::RectT<float> cPagePartBig(int index);   // 0x005c8d70
 };
-void PagePartCopyBackward(AutoRefCount_s005c_85d0<cSPPaletteItem>* first, AutoRefCount_s005c_85d0<cSPPaletteItem>* last,
-                          AutoRefCount_s005c_85d0<cSPPaletteItem>* dest);          // 0x005c2fa0
+void PagePartCopyBackward(EA::AutoRefCount<cSPPaletteItem>* first, EA::AutoRefCount<cSPPaletteItem>* last,
+                          EA::AutoRefCount<cSPPaletteItem>* dest);          // 0x005c2fa0
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern "C" char kEastlAllocFile[];                // 0x013ebb38 EASTL allocator name
 void* EaBulkMove(void* a, const void* b, unsigned n);                   // 0x011e0744
+// @ 0x005c8c10
+template EA::AutoRefCount<cRefObj>& EA::AutoRefCount<cRefObj>::operator=(cRefObj*);
 // ---- items of slice s005c85d0 end
 
-// ---- items of slice s005c9230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class cSPPalettePageUI_s005c_9230 {
- public:
-  bool Init(int a, int b, int c, int d);  // 0x005c9230 (cSPPalettePageUI::Init)
-};
-// ---- items of slice s005c9230 end
 
-// ---- items of slice s005c9070 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- view of SP::cSPPalettePageUI for its scalar deleting destructor: the explicit vptr fields let the flags
+// argument and the returned this be written in C++
 extern const void* const cSPPalettePageUI_IWinProc_vtable[];
 extern const void* const cSPPalettePageUI_RefCount_vtable[];
 extern const void* const cRC_vtable[];
 extern const void* const ITracerBase_vtable[];
 
-class cRefVector_s005c_9070 {
-public:
+struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10 (SPEditors/SmallFunctions.cpp)
+struct SharedLibVec_s005c9070 {                    // mOldItemUIs: its destructor is the folded one at 0x005c7f10
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
     int mAllocator[2];
-    ~cRefVector_s005c_9070(); // 0x005c8fd0
+    ~SharedLibVec_s005c9070() { ((cVectorBase*)this)->DtorSharedLibVec(); }
 };
-namespace eastl {
-template<class T> class sp_vector_s005c_9070 {
-public:
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    int mAllocator[2];
-    ~sp_vector_s005c_9070(); // 0x005c7f10
-};
-}
 namespace SP {
 class cSPPalettePageUI_s005c_9070 {
 public:
@@ -227,13 +193,12 @@ public:
     cSPUILayout* mData;
     float mScaleX;
     float mScaleY;
-    eastl::sp_vector_s005c_9070<void*> mOldItemUIs;
-    cRefVector_s005c_9070 mItemUIs;
+    SharedLibVec_s005c9070 mOldItemUIs;
+    cRefVector mItemUIs;
 
     cSPPalettePageUI_s005c_9070* ScalarDeletingDestructor(unsigned int flags);
 };
 }
-// ---- items of slice s005c9070 end
 
 // @ 0x005c8bf0
 void cSPPalettePageUI::SetSwatchFlag(int value)
@@ -243,7 +208,7 @@ void cSPPalettePageUI::SetSwatchFlag(int value)
 }
 
 // @ 0x005c8c50
-cRefObj* cSPPalettePageUI::GetAndAssign(int a1, AutoRefCount_s005c_85d0<cRefObj>* out, int a3, int a4)
+cRefObj* cSPPalettePageUI::GetAndAssign(int a1, EA::AutoRefCount<cRefObj>* out, int a3, int a4)
 {
   cRefObj* p = GetRef(a1, 0x4785a3d, a3, a4);
   *out = p;
@@ -384,8 +349,8 @@ cSPPalettePageUI_s005c_9070* cSPPalettePageUI_s005c_9070::ScalarDeletingDestruct
 {
     mWinProcVtable = cSPPalettePageUI_IWinProc_vtable;
     mRefCountVtable = cSPPalettePageUI_RefCount_vtable;
-    mItemUIs.~cRefVector_s005c_9070();
-    mOldItemUIs.~sp_vector_s005c_9070();
+    mItemUIs.~cRefVector();
+    mOldItemUIs.~SharedLibVec_s005c9070();
     if (mData)
         mData->Release();
     if (mLayout)
@@ -447,9 +412,9 @@ void cPaletteItemVector::InsertAux(void* pos, void* item)
     if (pValue >= position && pValue < mpEnd)
       ++pValue;
     ::new (mpEnd) PaletteItemRef(*(mpEnd - 1));
-    PagePartCopyBackward((AutoRefCount_s005c_85d0<cSPPaletteItem>*)position,
-                         (AutoRefCount_s005c_85d0<cSPPaletteItem>*)(mpEnd - 1),
-                         (AutoRefCount_s005c_85d0<cSPPaletteItem>*)mpEnd);
+    PagePartCopyBackward((EA::AutoRefCount<cSPPaletteItem>*)position,
+                         (EA::AutoRefCount<cSPPaletteItem>*)(mpEnd - 1),
+                         (EA::AutoRefCount<cSPPaletteItem>*)mpEnd);
     *position = *pValue;
     ++mpEnd;
   } else {
@@ -467,12 +432,250 @@ void cPaletteItemVector::InsertAux(void* pos, void* item)
   }
 }
 
-// @ 0x005c9230
-bool cSPPalettePageUI_s005c_9230::Init(int a, int b, int c, int d)
+// ---- items of slice s005c9230 begin: the views SP::cSPPalettePageUI::Init needs
+#include "EA/Variant.h"
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct UIWindowInterface;
+UIWindowInterface* CreateDefaultWindow(UIWindowInterface* parent);                       // 0x00806370
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface* window) throw(...);    // 0x00806bf0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const* text, unsigned int hash, int caseMode); } }  // 0x00932e80
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }          // 0x0067de30
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }                                // 0x0067caa0
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* text, const char* format, ...);           // 0x00472fe0
+extern "C" char gEmptyString8[];                                                         // 0x01667bac
+void* __cdecl FUN_00920090();                                                            // 0x00920090  the object factory
+struct RefObj;
+struct SpRefSlot;
+struct SpHandlerVec { __declspec(noalias) void f(SpRefSlot* position, const SpRefSlot& value); };            // 0x005c8480
+#include "SPEditors/PalettePageCallees.h"
+
+struct cPageProperty {
+  uint32_t mData[4];
+  uint16_t mFlags;                                 // +0x10
+  uint16_t mTypeId;                                // +0x12  10: a uint32
+};
+class cPageProperties {
+ public:
+  virtual void v00();
+  virtual void Release();                          // +0x04
+  PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
+  virtual bool GetProperty(uint32_t id, cPageProperty** value);  // +0x24
+};
+class cPagePropertySource {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+  virtual bool GetPropertyList(uint32_t instance, uint32_t group, cPageProperties** list);  // +0x2c
+};
+class cPageWindow {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
+  virtual const EA::RectT<float>& GetArea();       // +0x34
+  PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
+  virtual void SetArea(const EA::RectT<float>& area);  // +0x60
+  PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
+  virtual void SetFlag(int flag, bool enable);     // +0x7c
+};
+class cPageWindowManager {
+ public:
+  PV(0)
+  virtual cPageWindow* GetMainWindow();            // +0x04
+};
+struct cPageItems {
+  SP::cSPPaletteItem** mpBegin;
+  SP::cSPPaletteItem** mpEnd;
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+class cPageData {                                  // retail's SP::cSPPalettePage
+ public:
+  virtual void v00();
+  virtual int AddRef();                            // +0x04
+  virtual int Release();                           // +0x08
+  uint32_t   mPad04[2];
+  uint32_t   mLayoutInstanceID;                    // +0x0c
+  uint32_t   mItemUIClass;                         // +0x10  0: the class follows from the item's type
+  uint32_t   mPad14[(0x60 - 0x14) / 4];
+  uint32_t   mPaintID;                             // +0x60
+  uint32_t   mPad64[3];
+  cPageItems mItems;                               // +0x70
+};
+struct cPageScales {                               // the part of SP::cSPPaletteInfo read here
+  uint32_t mPad00[9];
+  float    mScaleX;                                // +0x24
+  float    mScaleY;                                // +0x28  -1: scale with the screen
+};
+class cOldItemUI {                                 // retail's SP::cSPOLDPaletteItemUI
+ public:
+  virtual void v00();
+  virtual int AddRef();                            // +0x04
+  virtual int Release();                           // +0x08
+};
+class cPageItemUIBase {
+ public:
+  virtual void v00();
+  virtual void Init(SP::cSPPaletteItem* item, cPageWindow* window, cPageWindow* parent, const cPageScales* info);  // +0x04
+  uint32_t mPad04[2];
+};
+class cPageItemUI : public cPageItemUIBase, public IRefCount_s005c_85d0 {};
+template <class T, class Insert>
+struct cPageVector {
+  EA::AutoRefCount<T>* mpBegin;
+  EA::AutoRefCount<T>* mpEnd;
+  EA::AutoRefCount<T>* mpCapacity;
+  int                  mAllocator[2];
+  void push_back(const EA::AutoRefCount<T>& value)
+  {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) EA::AutoRefCount<T>(value);
+    else
+      Insert::Do(this, mpEnd, &value);
+  }
+};
+struct InsertOldItemUI {
+  static __forceinline void Do(void* items, void* position, const void* value) { ((SpHandlerVec*)items)->f((SpRefSlot*)position, *(const SpRefSlot*)value); }
+};
+struct InsertItemUI {
+  static __forceinline void Do(void* items, void* position, const void* value) { ((cPaletteItemVector*)items)->InsertAux(position, (void*)value); }
+};
+struct cPageMessage {                              // an eastl::string
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int   mAllocator;
+  cPageMessage() : mpBegin(gEmptyString8), mpEnd(gEmptyString8), mpCapacity(gEmptyString8 + 1) {}
+  ~cPageMessage()
+  {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      operator delete[](mpBegin);
+  }
+};
+static __forceinline void ReadPageUInt32(cPageProperties* list, uint32_t id, uint32_t& out)
 {
-  (void)a;
-  (void)b;
-  (void)c;
-  (void)d;
-  return false;
+  cPageProperty* value;
+  if (list && list->GetProperty(id, &value) && value->mTypeId == 10)
+    out = *((EA::Variant*)value)->GetUint32();
+}
+static const char kItemUIClassName[] = "paletteItemUIClassId";   // 0x013f8328
+
+class cSPPalettePageUI_s005c_9230 {
+ public:
+  uint32_t                       mPad00[3];
+  EA::AutoRefCount<cSPUILayout>  mLayout;          // +0x0c
+  cPageWindow*                   mWinPage;         // +0x10
+  EA::AutoRefCount<cPageData>    mData;            // +0x14
+  float                          mScaleX;          // +0x18
+  float                          mScaleY;          // +0x1c
+  cPageVector<cOldItemUI, InsertOldItemUI>        mOldItemUIs;      // +0x20
+  cPageVector<cPageItemUI, InsertItemUI>       mItemUIs;         // +0x34
+
+  void Init(cPageData* page, cPageWindow* parent, const cPageScales* info, int, bool);  // 0x005c9230 (SP::cSPPalettePageUI::Init)
+};
+// ---- items of slice s005c9230 end
+
+struct cPageArea { float mLeft, mTop, mRight, mBottom; cPageArea(const EA::RectT<float>& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {} };
+// @ 0x005c9230
+// Lays a palette page out: its scale and layout, then a control for every item on it.
+void cSPPalettePageUI_s005c_9230::Init(cPageData* page, cPageWindow* parent, const cPageScales* info, int, bool)
+{
+  mData = page;
+  if (info && info->mScaleY != -1.0f) {
+    mScaleX = info->mScaleX;
+    mScaleY = info->mScaleY;
+  } else {
+    const EA::RectT<float>& area = ((cPageWindowManager*)SP::WindowManager())->GetMainWindow()->GetArea();
+    const cPageArea copy(area);
+    mScaleX = (copy.mRight - copy.mLeft) * (1.0f / 800.0f);
+    mScaleY = (copy.mBottom - copy.mTop) * (1.0f / 600.0f);
+  }
+
+  mLayout = new(kEditorAllocName, 0, 0, 0, 0) cSPUILayout();
+  if (!mLayout->Init(EA::ResourceMan::Key(page->mLayoutInstanceID, 0x510a95b, 0x40464100), true, 0x5b598fa)) {
+    cPageMessage message;
+    StrSprintf((BasicString8*)&message, "Failed to initialize palette layout page %x\n", page->mLayoutInstanceID);
+    return;
+  }
+  mLayout->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
+  UIWindowInterface* const root = (UIWindowInterface*)mLayout->FindWindowByID((unsigned)-1, true);
+  if (root)
+    SetWindowAreaToParent_00806bf0(root);
+  mWinPage = (cPageWindow*)mLayout->FindWindowByID(0x12df7465, true);
+
+  for (int i = 0, count = mData->mItems.size(); i < count; ++i) {
+    SP::cSPPaletteItem* const item = (SP::cSPPaletteItem*)((cSPPalettePage_s005c_7f00*)mData.mpObject)->GetItem(i);
+    if (item) {
+      EA::AutoRefCount<cPageProperties> properties;
+      ((cPagePropertySource*)SP::PropertyManager())->GetPropertyList(item->mItemKey.mInstance, item->mItemKey.mGroup, properties.AsPPTypeParam());
+      uint32_t itemClass = mData->mItemUIClass;
+      if (properties.mpObject && itemClass == 0)
+        ReadPageUInt32(properties.mpObject, EA::Hash::FNV1_String8(kItemUIClassName, 0x811c9dc5, 1), itemClass);
+
+      // The kind of control: the page's or the item's own class, else what the item's type asks for.
+      uint32_t control = (uint32_t)-1;
+      uint32_t paintID = (uint32_t)-1;
+      switch ((uint32_t)item->mItemType) {
+      case 0x42bf8c1d:
+        control = 0xb4e4f69b;
+        break;
+      case 0xbd110a25:
+        control = 0xeccc3657;
+        break;
+      case 0x17d37d90:
+      case 0xdee3d8a8:
+        control = 0xeccc3657;
+        paintID = mData->mPaintID;
+        break;
+      case 0xa2e50993:
+      case 0xc9db779b:
+      case 0xe73759f3:
+      case 0x0fcafd26:
+      case 0x2b885df4:
+      case 0x4d863c8b:
+        control = 0;
+        break;
+      case 0x81c74dbc:
+      case 0x8bfac054:
+      case 0x0142462a:
+        control = 0x87e8a1af;
+        break;
+      }
+
+      if (itemClass == 0 && control == 0) {
+        EA::AutoRefCount<cOldItemUI> itemUI((cOldItemUI*)new(kEditorAllocName, 0, 0, 0, 0) SP::cSPPaletteItemRollover_s005c_6340());
+        ((SP::cSPOLDPaletteItemUI_s005c_7500*)itemUI.mpObject)->Init((SP::cPaletteFilter*)item, (SP::UIWindow*)mWinPage, (int)&((PagePartDef*)this)->cPagePartBig(i), (SP::cSPSwatch_s005c_7500*)info);
+        mOldItemUIs.push_back(itemUI);
+      } else {
+        EA::AutoRefCount<cPageItemUI> itemUI;
+        if (itemClass != 0) {
+          ((cSPPalettePageUI*)FUN_00920090())->GetAndAssign(itemClass, (EA::AutoRefCount<cRefObj>*)&itemUI, 0, 0);
+        } else if (control != 0) {
+          switch (control) {
+          case 0x87e8a1af:
+            (EA::AutoRefCount<cRefObj>&)itemUI = (cRefObj*)new(kEditorAllocName, 0, 0, 0, 0) SP::cSPSwatchPlanner();
+            break;
+          case 0x71fa7d3f:
+            (EA::AutoRefCount<cRefObj>&)itemUI = (cRefObj*)new(kEditorAllocName, 0, 0, 0, 0) SP::cSPPaletteItemUIDrag();
+            break;
+          case 0xb4e4f69b:
+            (EA::AutoRefCount<cRefObj>&)itemUI = (cRefObj*)new(kEditorAllocName, 0, 0, 0, 0) SP::cSPPaletteItemUIPlannerEdit_s005e_f440();
+            break;
+          case 0xeccc3657:
+            (EA::AutoRefCount<cRefObj>&)itemUI = (cRefObj*)new(kEditorAllocName, 0, 0, 0, 0) SP::cSPPaletteItemUIOneClickPaint_s005e_e480(paintID);
+            break;
+          }
+        }
+        if (itemUI.mpObject) {
+          cPageWindow* const window = (cPageWindow*)CreateDefaultWindow((UIWindowInterface*)mWinPage);
+          if (window) {
+            const EA::RectT<float> area = ((PagePartDef*)this)->cPagePartBig(i);
+            window->SetArea(area);
+            itemUI.mpObject->Init(item, window, mWinPage, info);
+            mItemUIs.push_back(itemUI);
+          }
+        }
+      }
+    }
+  }
+  if (mWinPage)
+    mWinPage->SetFlag(1, false);
 }

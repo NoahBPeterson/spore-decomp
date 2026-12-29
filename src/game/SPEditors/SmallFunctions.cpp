@@ -793,9 +793,9 @@ void cSPPlayModePhotoBrowser_s0062_ff80::FUN_0062ff80(int a0) { field = a0; }
 
 // @ 0x0063ece0
 #pragma pack(push, 1)
-struct cSPPlayModeSubModePhoto_s0063_ece0 { char pad[0xf58]; bool field; void FUN_0063ece0(bool a0); };
+struct cSPPlayModeSubModePhoto_s0063_ece0 { char pad[0xf58]; bool field; void FlashPhotoIcon(bool a0); };
 #pragma pack(pop)
-void cSPPlayModeSubModePhoto_s0063_ece0::FUN_0063ece0(bool a0) { field = a0; }
+void cSPPlayModeSubModePhoto_s0063_ece0::FlashPhotoIcon(bool a0) { field = a0; }
 
 // @ 0x00641770
 #pragma pack(push, 1)
@@ -929,3 +929,18 @@ void* PaletteCtx_s00f0_d3e0::NounId() { return (void*)&field; }
 
 // Globals this file owns
 unsigned int g_016c7a28;   // 0x016c7a28
+
+// Forwarding functions: each passes its call on to another virtual function of the same object (or of a member).
+// VirtualSlots<N> stands for the first N entries of a vtable whose other functions are not needed here.
+namespace forwarding {
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N]); };
+template <> struct VirtualSlots<0> {};
+
+struct AssetData : VirtualSlots<24>
+{
+    virtual void target();
+    void forward();
+};
+// @ 0x00641400
+void AssetData::forward() { return target(); }
+}  // namespace forwarding

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "hkVector4.h"
+#include "hkFpuVector4.h"
 #include "ShapeKeyList.h"
 #include <math.h>
 #include <emmintrin.h>
@@ -174,144 +175,162 @@ hkReal g_triBaryLimit3;             // 0x016e42dc
 // ---- items of slice s0110e510 end
 
 // @ 0x01105630
-void hkCollideTriangleUtil_s0110_5630::calcBarycentricCoordinates(const hkVector4& A, const hkVector4& B, const hkVector4& C, const hkVector4& P, hkReal* barycentric)
+void hkCollideTriangleUtil_s0110_5630::calcBarycentricCoordinates(const hkVector4& pos, const hkVector4& triA, const hkVector4& triB, const hkVector4& triC, hkReal* barycentric)
 {
-	const hkReal ux = B.x - C.x, uy = B.y - C.y, uz = B.z - C.z;
-	const hkReal vx = P.x - C.x, vy = P.y - C.y, vz = P.z - C.z;
-	const hkReal d00 = uz*uz + (ux*ux + uy*uy);
-	const hkReal d11 = vz*vz + (vx*vx + vy*vy);
-	const hkReal d01 = vz*uz + (vy*uy + vx*ux);
-	const hkReal denom = d11*d00 - d01*d01;
+	__declspec(align(16)) hkVector4 Q; hkFpu::setSub4(Q, triA, triB);
+	__declspec(align(16)) hkVector4 R; hkFpu::setSub4(R, triC, triB);
 
-	if (denom > 0.0f) {
-		const hkReal inv = 1.0f / denom;
-		const hkReal wx = C.x - A.x, wy = C.y - A.y, wz = C.z - A.z;
-		const hkReal d20 = wz*uz + (wy*uy + wx*ux);
-		const hkReal d21 = wz*vz + (wy*vy + wx*vx);
-		hkReal v = d01*d21 - d11*d20;
-		hkReal w = d20*d01 - d21*d00;
-		barycentric[0] = v*inv;
-		barycentric[1] = ((denom - v) - w)*inv;
-		barycentric[2] = w*inv;
+	const hkReal QQ = Q.lengthSquared3();
+	const hkReal RR = R.lengthSquared3();
+	const hkReal QR = R.dot3(Q);
+	const hkReal det = QQ * RR - QR * QR;
+
+	if (det > 0.0f)
+	{
+		const hkReal invDet = 1.0f / det;
+		__declspec(align(16)) hkVector4 S; hkFpu::setSub4(S, triB, pos);
+		const hkReal sq = S.dot3(Q);
+		const hkReal sr = S.dot3(R);
+		const hkReal q = QR * sr - RR * sq;
+		const hkReal r = QR * sq - QQ * sr;
+		barycentric[0] = q * invDet;
+		barycentric[1] = (det - q - r) * invDet;
+		barycentric[2] = r * invDet;
 		return;
 	}
 
-	// Degenerate triangle: the point projects outside, so clamp to the closest edge or vertex.
-	const hkReal abx = B.x - P.x, aby = B.y - P.y, abz = B.z - P.z;
-	const hkReal sqAB = abz*abz + (aby*aby + abx*abx);
-	if (d00 < d11) {
-		if (d11 <= sqAB) {
-			const hkReal apx = A.x - P.x, apy = A.y - P.y, apz = A.z - P.z;
+	// A degenerate triangle: project onto its longest edge.
+	__declspec(align(16)) hkVector4 S; hkFpu::setSub4(S, triA, triC);
+	const hkReal SS = S.lengthSquared3();
+	if (QQ >= RR)
+	{
+		if (SS >= QQ)
+		{
 			barycentric[1] = 0.0f;
-			const hkReal t = (apz*abz + (apy*aby + apx*abx)) / sqAB;
-			barycentric[0] = t;
-			barycentric[2] = 1.0f - t;
-			return;
+			if (SS > 0.0f)
+			{
+				__declspec(align(16)) hkVector4 d; hkFpu::setSub4(d, pos, triC);
+				const hkReal proj = d.dot3(S) / SS;
+				barycentric[0] = proj;
+				barycentric[2] = 1.0f - proj;
+			}
+			else
+			{
+				barycentric[0] = 0.0f;
+				barycentric[2] = 0.0f;
+			}
 		}
-		barycentric[0] = 0.0f;
+		else
 		{
-			const hkReal A0 = A.x - C.x, A1 = A.y - C.y, A2 = A.z - C.z;
-			const hkReal t = (A2*vz + (A1*vy + A0*vx)) / d11;
-			barycentric[2] = t;
-			barycentric[1] = 1.0f - t;
+			__declspec(align(16)) hkVector4 d; hkFpu::setSub4(d, pos, triB);
+			const hkReal proj = d.dot3(Q) / QQ;
+			barycentric[0] = proj;
+			barycentric[1] = 1.0f - proj;
+			barycentric[2] = 0.0f;
 		}
-		return;
 	}
-	if (sqAB < d00) {
-		barycentric[2] = 0.0f;
+	else
+	{
+		if (SS >= RR)
 		{
-			const hkReal A0 = A.x - B.x, A1 = A.y - B.y, A2 = A.z - B.z;
-			const hkReal t = (A2*uz + (A1*uy + A0*ux)) / d00;
-			barycentric[0] = t;
-			barycentric[1] = 1.0f - t;
+			__declspec(align(16)) hkVector4 d; hkFpu::setSub4(d, pos, triC);
+			const hkReal proj = d.dot3(S) / SS;
+			barycentric[0] = proj;
+			barycentric[1] = 0.0f;
+			barycentric[2] = 1.0f - proj;
 		}
-		return;
+		else
+		{
+			__declspec(align(16)) hkVector4 d; hkFpu::setSub4(d, pos, triB);
+			const hkReal proj = d.dot3(R) / RR;
+			barycentric[0] = 0.0f;
+			barycentric[2] = proj;
+			barycentric[1] = 1.0f - proj;
+		}
 	}
-	barycentric[1] = 0.0f;
-	if (sqAB > 0.0f) {
-		const hkReal t = (abz*(A.z - P.z) + (aby*(A.y - P.y) + abx*(A.x - P.x))) / sqAB;
-		barycentric[0] = t;
-		barycentric[2] = 1.0f - t;
-		return;
-	}
-	barycentric[0] = 0.0f;
-	barycentric[2] = 0.0f;
 }
 
 // @ 0x01105940
-int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& p1, const hkVector4& d1, const hkVector4& p2, const hkVector4& d2, ClosestLineSegLineSegResult& result)
+int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& A, const hkVector4& dA, const hkVector4& B, const hkVector4& dB, ClosestLineSegLineSegResult& result)
 {
-	const hkReal d1DotD2 = d1.x*d2.x + (d1.y*d2.y + d1.z*d2.z);
-	const hkReal vx = p2.x - p1.x, vy = p2.y - p1.y, vz = p2.z - p1.z;
-	const hkReal vDotD1 = vx*d1.x + (vy*d1.y + vz*d1.z);
-	const hkReal vDotD2 = vx*d2.x + (vy*d2.y + vz*d2.z);
-	const hkReal d1Sq = d1.x*d1.x + (d1.y*d1.y + d1.z*d1.z);
-	const hkReal d2Sq = d2.x*d2.x + (d2.y*d2.y + d2.z*d2.z);
+	__declspec(align(16)) hkVector4 r; hkFpu::setSub4(r, B, A);
+	const hkReal dA_dB = dA.dot3(dB);
+	const hkReal dA_r = r.dot3(dA);
+	const hkReal dB_r = r.dot3(dB);
+	const hkReal dA_dA = dA.lengthSquared3();
+	const hkReal dB_dB = dB.lengthSquared3();
 
-	const hkReal absDet = fabsf(d2Sq*d1Sq - d1DotD2*d1DotD2);
-	const hkReal num = d2Sq*vDotD1 - vDotD2*d1DotD2;
+	const hkReal product = dB_dB * dA_dA;
+	const hkReal dotSquared = dA_dB * dA_dB;
+	const hkReal det = fabsf(product - dotSquared);
+	hkReal num = dB_dB * dA_r - dB_r * dA_dB;
 
 	hkReal s;
+	hkReal t;
 	int status;
-	if (absDet*absDet == num*absDet) {
-		if (num == 0.0f) {
-			s = 0.0f;
-			status = 2;
-		}
-		else if ((d1Sq + d2Sq)*1.0e-06f >= absDet) {
-			s = 1.0f;
-			status = 1;
-		}
-		else {
-			s = num / absDet;
-			status = 0;
-		}
+	if (num * det >= det * det)
+	{
+		s = 1.0f;
+		status = 1;
 	}
-	else {
+	else if (num <= 0.0f)
+	{
+		s = 0.0f;
+		status = 2;
+	}
+	else if ((dotSquared + product) * (FLT_EPSILON * 8.0f) < det)
+	{
+		s = num / det;
+		status = 0;
+	}
+	else
+	{
 		s = 1.0f;
 		status = 1;
 	}
 
-	hkReal t = d1DotD2*s - vDotD2;
-	if (t < d2Sq) {
-		if (t > 0.0f) {
-			t = t / d2Sq;
+	t = s * dA_dB - dB_r;
+	do
+	{
+		if (t >= dB_dB)
+		{
+			t = 1.0f;
+			status = 4;
 		}
-		else {
+		else if (t <= 0.0f)
+		{
 			t = 0.0f;
 			status = 8;
 		}
-		// t was clamped: re-solve for the closest point on the first segment.
-		const hkReal u = t*d1DotD2 + vDotD1;
-		if (u <= 0.0f) {
+		else
+		{
+			t = t / dB_dB;
+			break;
+		}
+		// t moved: find the closest point on the first segment again.
+		num = t * dA_dB + dA_r;
+		if (num <= 0.0f)
+		{
 			s = 0.0f;
 			status |= 2;
 		}
-		else if (u < d1Sq) {
-			s = u / d1Sq;
-		}
-		else {
+		else if (num >= dA_dA)
+		{
 			s = 1.0f;
 			status |= 1;
 		}
-	}
-	else {
-		t = 1.0f;
-		status = 4;
-	}
+		else
+		{
+			s = num / dA_dA;
+		}
+	} while (false);
 
-	result.m_closestPoint = p1;
-	result.m_closestPoint.x += d1.x*s;
-	result.m_closestPoint.y += d1.y*s;
-	result.m_closestPoint.z += d1.z*s;
-	result.m_closestPoint.w += d1.w*s;
-	result.m_direction = p2;
-	result.m_direction.x += d2.x*t;
-	result.m_direction.y += d2.y*t;
-	result.m_direction.z += d2.z*t;
-	result.m_direction.w += d2.w*t;
-	result.m_direction.setSub4(result.m_closestPoint, result.m_direction);
-	result.m_distanceSquared = result.m_direction.x*result.m_direction.x + (result.m_direction.y*result.m_direction.y + result.m_direction.z*result.m_direction.z);
+	hkFpu::copy4(result.m_closestPoint, A);
+	hkFpu::addMul4(result.m_closestPoint, s, dA);
+	__declspec(align(16)) hkVector4 closestB; hkFpu::copy4(closestB, B);
+	hkFpu::addMul4(closestB, t, dB);
+	hkFpu::setSub4(result.m_direction, result.m_closestPoint, closestB);
+	result.m_distanceSquared = result.m_direction.lengthSquared3();
 	return status;
 }
 
@@ -339,22 +358,32 @@ int hkCollideTriangleUtil_s0110_5630::closestPointLineSeg(const hkVector4& point
 	return 0;
 }
 
+// The dot product with x added last (hkVector4.h's dot3 associates the other way) and hkVector4::setCross without the w
+// write hkVector4.h's setCross has.
+static __forceinline hkReal dot3XLast(const hkVector4& a, const hkVector4& b) { return a.x*b.x + (a.y*b.y + a.z*b.z); }
+static __forceinline void setCross3(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+	r.x = a.y*b.z - a.z*b.y;
+	r.y = a.z*b.x - a.x*b.z;
+	r.z = a.x*b.y - a.y*b.x;
+}
+
 // @ 0x01105d80
 void hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(const hkVector4* triangle, ClosestPointTriangleCache& cache)
 {
-	hkVector4 e, f;
+	__declspec(align(16)) hkVector4 e, f;
 	e.setSub4(triangle[0], triangle[1]);
 	f.setSub4(triangle[2], triangle[1]);
-	hkReal EE = e.lengthSquared3();
-	hkReal FF = f.lengthSquared3();
-	hkReal FE = f.dot3(e);
+	hkReal EE = dot3XLast(e, e);
+	hkReal FF = dot3XLast(f, f);
+	hkReal FE = dot3XLast(f, e);
 	hkReal inv = 1.0f / (FF*EE - FE*FE);
 	cache.m_QQ = inv * EE;
 	cache.m_RR = inv * FF;
 	cache.m_QR = inv * FE;
-	hkVector4 cross;
-	cross.setCross(e, f);
-	cache.m_invTriNormal = 1.0f / cross.length3();
+	__declspec(align(16)) hkVector4 cross;
+	setCross3(cross, e, f);
+	cache.m_invTriNormal = 1.0f / sqrtf(cross.x*cross.x + (cross.y*cross.y + cross.z*cross.z));
 }
 
 // hkVector4::lengthInverse3 (dev PDB name), inlined in retail; the shared header only declares it.

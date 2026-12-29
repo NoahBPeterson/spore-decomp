@@ -38,3 +38,4 @@
 0156555c kKeywordParticleMapAdvect
 01565560 kKeywordParticleMapForce
 01565564 kKeywordParticlePhysics
+01565420 kMaxFloat

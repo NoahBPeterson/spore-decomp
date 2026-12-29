@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 010317d0  1274 cAbductionBeamLocomotion::Update: complete; stack frame/scheduling differs (x87 vs SSE sum shapes, Vec3 temps)
-01031ef0  829  cDropToGroundLocomotion::Execute: complete; scale/water branches reordered into goto-free shape, request struct initialised by its ctor instead of inline stores
-010323d0  594  cSPSpaceGameBehaviorAbducted::AddAgent: complete; 623 vs 757 bytes, retail builds cLocomotionRequest with inline stores and reuses ebp/edi differently

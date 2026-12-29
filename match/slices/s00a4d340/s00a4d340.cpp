@@ -38,7 +38,7 @@ void glist_retext(t_glist* x, t_text* y)
     }
 }
 
-// @ 0xa4d410
+// 0x00a4d410 is defined in src/game/SPAudio/eapdgraph.cpp; the functions below inline this body.
 __declspec(noinline) t_glist* glist_getcanvas(t_glist* x)
 {
     while (x->gl_owner && !x->gl_havewindow && x->gl_isgraph)

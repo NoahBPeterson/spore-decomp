@@ -7,6 +7,7 @@
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?SetPageVisible@PaletteHolder@SP@@QAEXH_N@Z  005c29a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?IsPageVisible@PaletteHolder@SP@@QAE_NH@Z  005c29c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?GetPageIndexForPackID@PaletteHolder@SP@@QAEHI@Z  005c29e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?GetChunkIndexForPackID@PaletteHolder@SP@@QAEHI@Z  005c2a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?GetNumPages@cSPPaletteCategoryUI@SP@@QAEHXZ  005c2aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?IsPackUnique@PaletteHolder@SP@@QAE_NH@Z  005c2bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?IsPaintByNumber@cSPPaletteCategoryUI@SP@@QAE_NXZ  005c2cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -31,8 +32,14 @@
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ??1CategoryUI@SP@@UAE@XZ  005c3f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?HandleUIMessage@CategoryUI@SP@@UAE_NPAVIWindow_s005c_3cb0@UTFWin@EA@@ABUMessage_s005c_3cb0@45@@Z  005c40b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?erase@PaintLikeThisVec@SP@@QAEPAV?$AutoRefPtr_s005c_3cb0@VcSPEditorPaintLikeThis_s005c_3cb0@SP@@@EA@@PAV34@0@Z  005c41b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?GetWindowsWithMatchingID@CategoryUI@SP@@QAEXPAVIWindow_s005c_3cb0@UTFWin@EA@@IPAVIWindowPtrVec@2@@Z  005c4210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?erase@PageUIVec@SP@@QAEPAUPageUIEntry_s005c_3cb0@2@PAU32@0@Z  005c4330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?insert@PageUIVec@SP@@QAEXPAUPageUIEntry_s005c_3cb0@2@ABU32@@Z  005c4390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?ClearPalettes@cSPPaletteCategoryUI_s005c_4500@SP@@QAEXXZ  005c4df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?At@C_005c2e50@@QAEHH@Z  005c2e50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?SetSelectedPack@CategoryUI@SP@@QAEXI@Z  005c3cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?SelectPalette@cSPPaletteCategoryUI_s005c_4500@SP@@QAE_NH@Z  005c50b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?UpdatePreviewSwatch@cSPPaletteCategoryUI_0059_1690@SP@@QAEXXZ  005c31c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?SetCategory@cSPPaletteCategoryUI_s005c_4500@SP@@QAEXPAVcSPPaletteCategory_s005c_4500@2@H@Z  005c51e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?Shutdown@cSPPaletteCategoryUI_s005c_4500@SP@@QAEXXZ  005c4e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?Init@cSPPaletteCategoryUI_s005c_53c0@SP@@QAEXPAVcSPPaletteCategory_s005c_53c0@2@PAVIWindow@UTFWin@EA@@I@Z  005c53c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

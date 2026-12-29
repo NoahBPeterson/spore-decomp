@@ -332,13 +332,16 @@ void SocketISocketView::Destroy2()
 // @ 0x0094d360
 unsigned SocketISocketView::QueryInterface(int iid)
 {
-    if (iid == 0x23e12220)
-        return ((unsigned)this - 8) ? (unsigned)this : 0;
-    if (iid == 0x23e12230)
-        return (unsigned)this - 8;
-    if (iid == 0xee3f516e)
-        return ((unsigned)this - 8) ? (unsigned)this : 0;
-    return 0;
+    if ((int)iid != 601956896) {
+        if ((int)iid != 601956912) {
+            if ((int)iid != (-297840274)) {
+                return (unsigned)(0);
+            }
+        } else {
+            return (unsigned)(((int)this + (-8)));
+        }
+    }
+    return (unsigned)(((((int)this + (-8)) != 0) ? (int)this : 0));
 }
 
 struct Blob36 {
@@ -1118,8 +1121,9 @@ struct il2c_vc0_s0094ea90 {
 };
 
 // @ 0x0094ea90
-extern "C" int __fastcall FUN_0094ea90(char* self, int edx_unused)
+int __fastcall RefCount_Release_M8(int* p)
 {
+    char* self = (char*)p;
     int t1001;
     int t1002;
     int t1004;

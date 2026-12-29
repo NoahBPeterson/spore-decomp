@@ -17,6 +17,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/ResourceMan/Key.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
@@ -109,7 +110,9 @@ uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int c
 
 Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
 extern "C" Vec3f* FUN_0099c310(Vec3f* out, const Quat4f* q, const Vec3f* v) throw(...);  // 0x0099c310
-Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v);                   // 0x0099c1a0
+__forceinline Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v) {  // 0x0099c1a0
+  return nSPCreatureAnim::QuatRotate((const cSPQuaternion&)q, (const cSPVector3&)v);
+}
 Vec3f QuaternionVectorTransformPtr(const float* q, const float* v);                    // 0x0099c1a0
 Mat33f QuaternionToMatrix(const Quat4f& q);                                            // 0x009a46a0
 
@@ -123,6 +126,22 @@ __forceinline Vec3f QuaternionVectorTransformInverseInline(const Quat4f& q, cons
   r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - -yw) * v.x) * 2.0f + v.z;
   return r;
 }
+// A vector that is copied component by component.
+struct ComponentVec3 : Vec3f {
+  ComponentVec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+  ComponentVec3(const ComponentVec3& v) { x = v.x; y = v.y; z = v.z; }
+  ComponentVec3& operator=(const ComponentVec3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+inline ComponentVec3 Difference(const Vec3f& a, const Vec3f& b) { return ComponentVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+// v rotated by the inverse of q
+__forceinline ComponentVec3 InverseRotated(const Quat4f& q, const Vec3f& v) {
+  const float xw = -(q.x * q.w), yw = -(q.y * q.w), zw = -(q.z * q.w), xx = -(q.x * q.x), yx = q.y * q.x;
+  const float zx = q.z * q.x, yy = -(q.y * q.y), zy = q.z * q.y, zz = -(q.z * q.z);
+  const float x = (((yx - zw) * v.y + (zx + yw) * v.z) + (zz + yy) * v.x) * 2.0f + v.x;
+  const float y = (((zz + xx) * v.y + (zy - xw) * v.z) + (yx + zw) * v.x) * 2.0f + v.y;
+  const float z = (((yy + xx) * v.z + (zy + xw) * v.y) + (zx - yw) * v.x) * 2.0f + v.z;
+  return ComponentVec3(x, y, z);
+}
 
 // Retail constants (SPCreatureAnim/creature_spore)
 extern "C" const float DAT_01485720;             // 0x01485720 (1.0f)
@@ -135,37 +154,29 @@ extern const char kFormatString[];        // 0x013f5b98 ("%s")
 extern const char kDefaultFootName[] = "0x40600000!0x6b2c0771.prop";     // 0x014478ac
 extern const char kFootJointFormat[] = "fake_foot_b%d";     // 0x0144789c
 
-extern const char* kCmdKeywordName;       // 0x01550fe4
-extern const char* kCmdKeywordIsPlant;    // 0x01550fec
-extern const char* kCmdKeywordCalRootIdx; // 0x01550fcc
-extern const char* kCmdKeywordNumBlocks;  // 0x01550ff0
-extern const char* kCmdKeywordBlock;      // 0x01550fc4
+const char* kCmdKeywordIsPlant = "isplant";    // 0x01550fec
+const char* kCmdKeywordCalRootIdx = "cal3DRootBlockIndex"; // 0x01550fcc
+const char* kCmdKeywordNumBlocks = "numBlocks";  // 0x01550ff0
+const char* kCmdKeywordBlock = "block";      // 0x01550fc4
 extern char g_vtbl_crncmd[];               // 0x014474f8
 extern char g_vtbl_isplant[];              // 0x0144745c
 extern char g_vtbl_calrtblki[];            // 0x01447474
 extern char g_vtbl_numblk[];               // 0x0144748c
 extern char g_vtbl_blkblk[];               // 0x014474a4
 
-struct PollenKey {
-  uint32_t instance;
-  uint32_t type;
-  uint32_t group;
-};
-
-const wchar_t* __cdecl GetAssetName(PollenKey* key);                         // 0x00552580
+namespace SP { namespace Pollen {
+const wchar_t* __cdecl GetAssetName(const EA::ResourceMan::Key& key);      // 0x00552580
+} }
 extern "C" int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...) throw(...);                // 0x009399c0
-void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x006b8db0
+int __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);            // 0x006b8db0
 int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
 extern "C" float* __cdecl checkerlib_matrix_to_quaternion(float* outQuat, float* inMat3x3) throw(...);        // 0x009a4f10
-void __cdecl FUN_009a9b70(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
-int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
-void __fastcall FUN_009b3010(void* caps);                                   // 0x009b3010 (thiscall)
+unsigned long __cdecl FUN_009a9b70(const char* path, unsigned long cap, char* out, char** tail);  // 0x009a9b70
+bool __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
 // 0x009c1dc0 is defined in SPCreatureAnim/creature.cpp as CreatureStaticData::Clear(int).
 struct CreatureStaticData {
   void __thiscall Clear(int);                                                // 0x009c1dc0
 };
-void __cdecl InitCommandBase(void* p);                                       // 0x0083c800
-void __cdecl InitBlockCommandBase(void* p);                                  // 0x0083cdd0
 
 // Retail ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on)
 // (StartBlock slot 35 = +0x8c, ParseBool slot 37 = +0x94, ParseFloat slot 38 = +0x98, ParseInt slot 39 = +0x9c).
@@ -227,12 +238,12 @@ struct CreatureFileParser {
   virtual void SetMinMaxVersion(int minV, int maxV);              // 10 (+0x28)
   virtual void Slot11();
   virtual void ParseBegin();                                      // 12 (+0x30)
-  virtual int ParseEnd(int failed);                               // 13 (+0x34)
+  virtual int ParseEnd(bool failed);                               // 13 (+0x34)
   virtual void Slot14();
   virtual void Slot15();
   virtual void Slot16();
   virtual void Slot17();
-  virtual char ParseFileNoThrow(const char* path);                // 18 (+0x48)
+  virtual bool ParseFileNoThrow(const char* path);                // 18 (+0x48)
   virtual void Slot19();
   virtual void Slot20();
   virtual void Slot21();
@@ -272,28 +283,28 @@ class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
 }  // namespace EA
 
 namespace BlockKeywords {
-extern const char* name;            // 0x01550fe4
-extern const char* instanceId;      // 0x01550fe8
-extern const char* version;         // 0x01551020
-extern const char* parentIndex;     // 0x01550ff8
-extern const char* symmetricIndex;  // 0x01551018
-extern const char* jointPosition;   // 0x01550fdc
-extern const char* submeshIndex;    // 0x01551014
-extern const char* leftHanded;      // 0x0155101c
-extern const char* cal3DBoneName;   // 0x01550fd0
-extern const char* cal3DOrigin;     // 0x01550fd4
-extern const char* position;        // 0x01550ffc
-extern const char* effectsOrigin;   // 0x01551000
-extern const char* orientation;     // 0x01550ff4
-extern const char* bBoxMin;         // 0x01550fc0
-extern const char* bBoxMax;         // 0x01550fbc
-extern const char* mass;            // 0x01550fe0
-extern const char* scale;           // 0x01551004
-extern const char* soundIDFoot;     // 0x01551008
-extern const char* soundIDMouth;    // 0x0155100c
-extern const char* soundIDWeapon;   // 0x01551010
-extern const char* cap;             // 0x01550fc8
-extern const char* deformChannel;   // 0x01550fd8
+const char* name = "name";            // 0x01550fe4
+const char* instanceId = "instanceId";      // 0x01550fe8
+const char* version = "version";         // 0x01551020
+const char* parentIndex = "parentIndex";     // 0x01550ff8
+const char* symmetricIndex = "symmetricIndex";  // 0x01551018
+const char* jointPosition = "jointPosition";   // 0x01550fdc
+const char* submeshIndex = "submeshIndex";    // 0x01551014
+const char* leftHanded = "leftHanded";      // 0x0155101c
+const char* cal3DBoneName = "cal3DBoneName";   // 0x01550fd0
+const char* cal3DOrigin = "cal3DOrigin";     // 0x01550fd4
+const char* position = "position";        // 0x01550ffc
+const char* effectsOrigin = "effectsOrigin";   // 0x01551000
+const char* orientation = "orientation";     // 0x01550ff4
+const char* bBoxMin = "bBoxMin";         // 0x01550fc0
+const char* bBoxMax = "bBoxMax";         // 0x01550fbc
+const char* mass = "mass";            // 0x01550fe0
+const char* scale = "scale";           // 0x01551004
+const char* soundIDFoot = "soundIDFoot";     // 0x01551008
+const char* soundIDMouth = "soundIDMouth";    // 0x0155100c
+const char* soundIDWeapon = "soundIDWeapon";   // 0x01551010
+const char* cap = "cap";             // 0x01550fc8
+const char* deformChannel = "deformChannel";   // 0x01550fd8
 }  // namespace BlockKeywords
 
 // ---- Unified retail SPCreatureAnim types
@@ -321,15 +332,16 @@ struct DeformEntries {
   DeformSlot mSlots[8];     // +0x04 .. +0xa3
 };
 
-struct PartCaps {
+struct creature_part_caps_holder {
   uint32_t flags0;          // +0x00 (+0x150)
   uint32_t flags1;          // +0x04 (+0x154)
   uint32_t ids[32];         // +0x08 (+0x158)
   uint8_t levels[32];       // +0x88 (+0x1d8)
-  void Set(unsigned long fourcc, int flag);  // 0x009b3090
+  void SetCap(unsigned long fourcc, bool bValue);  // 0x009b3090
+  void RecomputeCreature();                        // 0x009b3010
 };
 
-extern "C" void __cdecl BehaviorTableDedup(PartCaps* caps) throw(...);  // 0x009fc220
+extern "C" void __cdecl BehaviorTableDedup(creature_part_caps_holder* caps) throw(...);  // 0x009fc220
 Vec3f* __cdecl ScaledOffset(Vec3f* out, RetailBodyStaticData* b, float t);  // 0x009b53f0
 
 // Retail creature_body_static_data (0x468 bytes)
@@ -342,7 +354,7 @@ struct RetailBodyStaticData {
   Quat4f rest_parent_rel_orientation;     // +0x128 (z=+0x130, w=+0x134)
   Vec3f local_half_extents;               // +0x138
   Vec3f local_original_r;                 // +0x144
-  PartCaps caps;                          // +0x150 (0xa8 bytes -> +0x1f8)
+  creature_part_caps_holder caps;         // +0x150 (0xa8 bytes -> +0x1f8)
   int bidx;                               // +0x1f8
   int parent_bidx;                        // +0x1fc
   int symmetric_bidx;                     // +0x200
@@ -1575,51 +1587,72 @@ CreatureEffect& CreatureEffect::operator=(const CreatureEffect& o)
 }
 }  // namespace nSPCreatureAnim
 
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int a, int b, int c); };   // 0x00921440
+struct HTable28 { void Rehash(unsigned int n); };   // 0x00a22220
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
 // @ 0x009cae00
 namespace nSPCreatureAnim {
 EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const EffectPair* v, bool)
 {
-    RehashInfo pr;
-    policy.insert(&pr, mnBucketCount, mnElementCount, 1);
-    if (pr.doRehash)
-        Rehash(pr.newBucketCount);
-
-    unsigned long n = v->first % mnBucketCount;
-
-    EffectNode* node;
-    if (mpFreeList) {
-        node = mpFreeList;
-        mpFreeList = *(EffectNode**)mpFreeList;
+    int a8 = (int)v;
+    int v_l8[2];
+    int t1004;
+    int t1018;
+    unsigned int t1021;
+    int t1022;
+    int t1025;
+    int t17;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1036;
+    int t1040;
+    int il2c_f1_s009cae00;
+    t1004 = (int)this;
+    ((PoolRehashPolicy*)(t1004 + 16))->GetRehashRequired((unsigned char*)&v_l8, *(int*)((char*)t1004 + 8), *(int*)((char*)t1004 + 12), 1);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        ((HTable28*)t1004)->Rehash((unsigned int)v_l8[1]);
+    }
+    t1018 = (int)(*(int*)((char*)((int)(a8))));
+    ((unsigned int)(t1018) / (unsigned int)*(unsigned int*)((char*)(t1004) + 8));
+    t1021 = (unsigned int)((unsigned int)(t1018) % (unsigned int)*(unsigned int*)((char*)(t1004) + 8));
+    t1022 = (int)(*(int*)((char*)(t1004) + 28));
+    if (t1022 != (int)0) {
+        *(int*)((char*)(t1004) + 28) = (int)(((int)(*(int*)((char*)(t1022)))));
     } else {
-        node = (EffectNode*)operator new[](mnNodeSize, "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1);
+        t1025 = (int)(*(int*)((char*)(t1004) + 44));
+        t1022 = (int)operator new[]((size_t)t1025, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
     }
-    if (node) {
-        node->key = v->first;
-        node->value = v->second;
+    if (t1022 != (int)0) {
+        *(int*)((char*)(t1022)) = (int)(((int)(*(int*)((char*)((int)(a8))))));
+        *(int*)((char*)(t1022) + 4) = (int)(((int)(*(int*)((char*)((int)(a8)) + 4))));
     }
-    node->next = 0;
-
-    EffectNode* bucket = mpBucketArray[n];
-    bool linked = false;
-    if (bucket) {
-        EffectNode* p = bucket;
+    *(int*)((char*)(t1022) + 8) = (int)((int)0);
+    t17 = (int)(((int)((int)(t1021))) * (int)4);
+    t1032 = (int)(*(int*)((char*)(((int)(t17))) + ((int)(*(int*)((char*)(t1004) + 4)))));
+    t1033 = (int)(*(int*)((char*)(((int)(t17))) + ((int)(*(int*)((char*)(t1004) + 4)))));
+    il2c_f1_s009cae00 = 0;
+    if (t1033 != (int)0) {
+        t1034 = (int)(*(int*)((char*)((int)(a8))));
         do {
-            if (v->first == p->key) {
-                node->next = p->next;
-                p->next = node;
-                linked = true;
+            if (t1034 == (int)*(int*)((char*)(t1033))) {
+                il2c_f1_s009cae00 = 1;
                 break;
             }
-            p = p->next;
-        } while (p);
+            t1033 = (int)(*(int*)((char*)(t1033) + 8));
+        } while (t1033 != (int)0);
     }
-    if (!linked) {
-        node->next = bucket;
-        mpBucketArray[n] = node;
+    if (il2c_f1_s009cae00 == 0) {
+        *(int*)((char*)(t1022) + 8) = (int)(t1032);
+        *(int*)((char*)(((int)(t17))) + ((int)(*(int*)((char*)(t1004) + 4)))) = (int)(t1022);
+    } else {
+        t1036 = (int)(*(int*)((char*)(t1033) + 8));
+        *(int*)((char*)(t1022) + 8) = (int)(t1036);
+        *(int*)((char*)(t1033) + 8) = (int)(t1022);
     }
-    mnElementCount++;
-    out->mpNode = node;
-    out->mpBucket = &mpBucketArray[n];
+    *(int*)((char*)(t1004) + 12) += (int)1;
+    int* __restrict po = (int*)out; po[0] = t1022; po[1] = *(int*)((char*)t1004 + 4) + t17;
     return out;
 }
 }  // namespace nSPCreatureAnim
@@ -1750,6 +1783,8 @@ EffectHashIterator RetailCreatureInstanceData::EraseEffect(EffectHashIterator po
     return effects.erase(pos);
 }
 }  // namespace nSPCreatureAnim
+struct DecalCell;
+struct DecalCellVector { void DoInsertValue(DecalCell **, DecalCell **); };
 
 // @ 0x009cb460
 namespace nSPCreatureAnim {
@@ -1779,29 +1814,47 @@ void RetailCreatureInstanceData::DeleteEffect(CreatureEffect* p)
 }
 }  // namespace nSPCreatureAnim
 
+struct il2c_bi_ii_s009cb4f0 { int m0; int m1; __forceinline il2c_bi_ii_s009cb4f0(int p0, int p1) { m0 = p0; m1 = p1; } il2c_bi_ii_s009cb4f0(const il2c_bi_ii_s009cb4f0&); };
+extern "C" unsigned char g_0166c068[];
+
+struct NodeS; struct IterS; struct TblS { IterS* erase(IterS* out, NodeS* node, NodeS** bucket); };
 // @ 0x009cb4f0
 namespace nSPCreatureAnim {
 void RetailCreatureInstanceData::ClearAllEffects()
 {
-    EffectNode** buckets = effects.mpBucketArray;
-    EffectNode** bucket = buckets;
-    EffectNode* node = *bucket;
-    if (!node) {
-        do {
-            bucket++;
-        } while (*bucket == 0);
-        node = *bucket;
+    int v_l16[4];
+    int t1005 = *(int*)((char*)this + 6052);
+    int t1006 = *(int*)t1005;
+    if (t1006 == 0) {
+        t1005 = t1005 + 4;
+        if (*(int*)t1005 == t1006) {
+            do {
+                t1005 = t1005 + 4;
+            } while (*(int*)t1005 == 0);
+        }
+        t1006 = *(volatile int*)t1005;
     }
-    EffectNode* end = buckets[effects.mnBucketCount];
-    if (node != end) {
-        EffectHashIterator it;
+    int t1008 = (int)this + 6048;
+    int t1010 = *(int*)((char*)*(int*)((char*)t1008 + 4) + *(int*)((char*)this + 6056)*4);
+    (v_l16[2]) = t1010;
+    if (t1006 != t1010) {
         do {
-            g_EffectFreeList->push_back(node->value);
-            node->value->Clear(false);
-            it = effects.erase(EffectHashIterator(node, bucket));
-            node = it.mpNode;
-            bucket = it.mpBucket;
-        } while (node != end);
+            int t1011 = (int)(*(int*)g_0166c068);
+            int t1012 = *(int*)((char*)t1011 + 4);
+            int t1013 = t1006 + 4;
+            if ((unsigned int)t1012 < (unsigned int)*(int*)((char*)t1011 + 8)) {
+                *(int*)((char*)t1011 + 4) = (t1012 + 4);
+                if (t1012 != 0) {
+                    *(int*)t1012 = *(int*)t1013;
+                }
+            } else {
+                ((DecalCellVector*)t1011)->DoInsertValue((DecalCell **)t1012, (DecalCell **)t1013);
+            }
+            ((nSPCreatureAnim::CreatureEffect*)*(int*)t1013)->Clear(false);
+            (((TblS*)t1008)->*reinterpret_cast<void (TblS::*)(unsigned int, il2c_bi_ii_s009cb4f0)>(&TblS::erase))((unsigned int)&v_l16, il2c_bi_ii_s009cb4f0(t1006, t1005));
+            t1006 = (v_l16[0]);
+            t1005 = (v_l16[1]);
+        } while (t1006 != (v_l16[2]));
     }
 }
 }  // namespace nSPCreatureAnim
@@ -1879,37 +1932,65 @@ EffectHashIteratorAttach RetailCreatureInstanceData::AttachEffect(RetailCreature
 }
 }  // namespace nSPCreatureAnim
 
+struct il2c_bi_ii_s009cb760 { int m0; int m1; __forceinline il2c_bi_ii_s009cb760(int p0, int p1) { m0 = p0; m1 = p1; } il2c_bi_ii_s009cb760(const il2c_bi_ii_s009cb760&); };
+extern "C" unsigned char g_0166c068[];
+
+
+struct C_00a80dd0_s009cb760 { void FUN_00a80dd0(unsigned int, unsigned int); };
+
 // @ 0x009cb760
 namespace nSPCreatureAnim {
 void __cdecl UpdateAllEffects(RetailCreatureInstanceData* self)
 {
-    EffectHashTable& t = self->effects;
-    EffectNode** buckets = t.mpBucketArray;
-    EffectNode** bucket = buckets;
-    EffectNode* node = *bucket;
-    if (!node) {
-        bucket++;
-        node = *bucket;
-        while (!node) {
-            bucket++;
-            node = *bucket;
+    int t1007, t1008, t1012, t1017, t1018, t1022, t1027;
+    int v_l8[2];
+    char* __restrict rp_a4 = (char*)self;
+    int t1005 = *(int*)(rp_a4 + 6052);
+    int t1006 = *(int*)(char*)t1005;
+    if (t1006 == 0) {
+        t1005 = t1005 + 4;
+        if (*(int*)(char*)t1005 == t1006) {
+            do {
+                t1005 = t1005 + 4;
+            } while (*(int*)(char*)t1005 == 0);
         }
+        t1006 = *(volatile int*)t1005;
     }
-    if (node != buckets[t.mnBucketCount]) {
-        EffectHashIterator it;
+    int t1009 = (int)self + 6048;
+    if (t1006 != *(int*)((char*)(((int)(*(volatile int*)(rp_a4 + 6052)))) + (((int)(*(int*)(rp_a4 + 6056))))*4)) {
         do {
-            if (!node->value || !self->UpdateEffect(node->value)) {
-                g_EffectFreeList->push_back(node->value);
-                node->value->Clear(false);
-                it = t.erase(EffectHashIterator(node, bucket));
-                node = it.mpNode;
-                bucket = it.mpBucket;
-            } else {
-                node = node->next;
-                while (!node)
-                    node = *++bucket;
-            }
-        } while (node != buckets[t.mnBucketCount]);
+            int t1010 = *(int*)((char*)t1006 + 4);
+            int t1011 = t1006 + 4;
+            do {
+                if (t1010 != 0) {
+                    if ((unsigned char)(int)self->UpdateEffect((nSPCreatureAnim::CreatureEffect*)t1010) != 0) {
+                        t1006 = *(int*)((char*)t1006 + 8);
+                        if (t1006 != 0) {
+                            break;
+                        }
+                        do {
+                            t1006 = *(int*)((char*)t1005 + 4);
+                            t1005 = t1005 + 4;
+                        } while (t1006 == 0);
+                        break;
+                    }
+                }
+                int t1015 = *(int*)g_0166c068;
+                int t1016 = *(int*)((char*)t1015 + 4);
+                if ((unsigned int)t1016 < (unsigned int)*(int*)((char*)t1015 + 8)) {
+                    *(int*)((char*)t1015 + 4) = t1016 + 4;
+                    if (t1016 != 0) {
+                        *(int*)(char*)t1016 = *(int*)(char*)t1011;
+                    }
+                } else {
+                    ((DecalCellVector*)((C_00a80dd0_s009cb760*)t1015))->DoInsertValue((DecalCell **)t1016, (DecalCell **)t1011);
+                }
+                ((nSPCreatureAnim::CreatureEffect*)*(int*)(char*)t1011)->Clear(false);
+                (((TblS*)t1009)->*reinterpret_cast<void (TblS::*)(unsigned int, il2c_bi_ii_s009cb760)>(&TblS::erase))((unsigned int)&v_l8, il2c_bi_ii_s009cb760(t1006, t1005));
+                t1006 = v_l8[0];
+                t1005 = v_l8[1];
+            } while (0);
+        } while (t1006 != *(int*)((char*)*(int*)((char*)t1009 + 4) + *(int*)((char*)t1009 + 8) * 4));
     }
 }
 }  // namespace nSPCreatureAnim
@@ -1954,59 +2035,54 @@ void cNumBlocksCommand::Execute(cArguments& args)
     mState->staticData->Bodies.resize(n);
 }
 
+namespace nSPCreatureAnim {
+inline RetailBodyStaticData& BodyAt(BodyStaticVec& bodies, int i) { return bodies.mpBegin[i]; }
+inline int BodyCount(const BodyStaticVec& bodies) { return bodies.mpEnd - bodies.mpBegin; }
+}  // namespace nSPCreatureAnim
+
 // @ 0x009cb9f0
 namespace nSPCreatureAnim {
 void AppendSyntheticFootBodies(float* pos, uint* idx, RetailCreatureStaticData* sd)
 {
-    RetailBodyStaticData* base = sd->Bodies.mpBegin;
-    unsigned long sym = base[*idx].symmetric_bidx;
-    long count = sd->Bodies.mpEnd - base;
-    long want = count + (sym != 0xffffffff ? 1 : 0) + 1;
-
-    sd->Bodies.resize(want);
+    const int symmetricIdx = BodyAt(sd->Bodies, *idx).symmetric_bidx;
+    int count = BodyCount(sd->Bodies);
+    int i = count;
+    count += symmetricIdx != -1 ? 2 : 1;
+    sd->Bodies.resize(count);
 
     bool isSecondFoot = false;
-    if (count >= want) {
-        sd->flag_3f5 = 0;
-        return;
-    }
-    do {
-        RetailBodyStaticData* e = &sd->Bodies.mpBegin[count];
+    for (; i < count; ++i) {
+        RetailBodyStaticData* e = &BodyAt(sd->Bodies, i);
         e->Clear();
         Snprintf8(e->name, 0x104, kFormatString, kDefaultFootName);
-        Snprintf8(e->submesh_bone_name, 0x104, kFootJointFormat, count);
-        e->block_scale = DAT_01485720;
+        Snprintf8(e->submesh_bone_name, 0x104, kFootJointFormat, i);
+        e->block_scale = 1.0f;
         e->group_id = 0x40600000;
         e->instance_id = 0x6b2c0771;
-        e->bidx = count;
+        e->bidx = i;
         e->bone_idx = 0xffffffff;
-        e->block_scale_fraction = DAT_01471064;
-        if (sym == 0xffffffff) {
-            e->symmetric_bidx = -1;
+        e->block_scale_fraction = 0.5f;
+        if (symmetricIdx == -1) {
             e->parent_bidx = *idx;
+            e->symmetric_bidx = 0xffffffff;
         } else {
-            e->parent_bidx = isSecondFoot ? sym : *idx;
-            e->symmetric_bidx = isSecondFoot ? want - 2 : want - 1;
+            e->parent_bidx = isSecondFoot ? symmetricIdx : *idx;
+            e->symmetric_bidx = isSecondFoot ? count - 2 : count - 1;
         }
-        e->rest_center.x = isSecondFoot ? -pos[0] : pos[0];
-        e->rest_center.y = pos[1];
-        e->rest_center.z = pos[2];
-        e->local_half_extents.x = kFloatSmall;
-        e->local_half_extents.y = kFloatSmall;
-        e->local_half_extents.z = kFloatSmall;
-        e->caps.Set(0x746f6f66, 1);
+        (ComponentVec3&)e->rest_center = *(const ComponentVec3*)pos;
+        if (isSecondFoot)
+            e->rest_center.x = -pos[0];
+        (ComponentVec3&)e->local_half_extents = ComponentVec3(0.01f, 0.01f, 0.01f);
+        e->caps.SetCap(0x746f6f66, true);
         e->workspace_radius = kFloatMax;
 
-        RetailBodyStaticData* par = &sd->Bodies.mpBegin[e->parent_bidx];
-        par->num_children += 1;
+        RetailBodyStaticData* parent = &BodyAt(sd->Bodies, e->parent_bidx);
+        ++parent->num_children;
+        (ComponentVec3&)e->parent_local_joint_r = InverseRotated(parent->rest_orientation, Difference(e->rest_center, parent->rest_center));
 
-        Vec3f delta = Vec3Sub(e->rest_center, par->rest_center);
-        e->parent_local_joint_r = QuaternionVectorTransformInverseInline(par->rest_orientation, delta);
-
-        sd->foot_count += 1;
-        count++;
+        ++sd->foot_count;
         isSecondFoot = true;
-    } while (count < want);
+    }
     sd->flag_3f5 = 0;
 }
 }  // namespace nSPCreatureAnim
@@ -2119,12 +2195,12 @@ extern "C" char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd,
     sd->group_id = r->groupId;
     sd->type_id = FUN_004bb860(r->verbTypeId);
 
-    PollenKey key;
-    key.instance = r->instanceId;
-    key.type = 0x30bdee3;
+    EA::ResourceMan::Key key;
+    key.mInstance = r->instanceId;
+    key.mType = 0x30bdee3;
     uint32_t baseGroup = r->groupId & 0xe0ffffff;
-    key.group = baseGroup;
-    const wchar_t* assetName = GetAssetName(&key);
+    key.mGroup = baseGroup;
+    const wchar_t* assetName = SP::Pollen::GetAssetName(key);
     if (assetName) {
         const wchar_t* suffix = (baseGroup != r->groupId) ? L" (baby)" : L"";
         Sprintf16(sd->name, L"%s%s", assetName, suffix);
@@ -2333,109 +2409,149 @@ void nSPCreatureAnim::cBlockBlockCommand::Execute(cArguments& args)
     parser->StartBlock(this);
 }
 
-// @ 0x009cd110
-extern "C" int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath) throw(...)
+struct BlockIndexTree {                                   // the block index map, built and destroyed in place
+    struct AnchorNode { AnchorNode* right; AnchorNode* left; AnchorNode* parent; char color; };
+    char compare;
+    AnchorNode anchor;
+    uint32_t size;
+    char allocator;
+    __forceinline BlockIndexTree() : anchor()
+    {
+        anchor.right = &anchor;
+        anchor.left = &anchor;
+        anchor.parent = 0;
+        anchor.color = 0;
+        size = 0;
+    }
+    __forceinline ~BlockIndexTree()
+    {
+        nSPCreatureAnim::BlockIndexMapNode* node = (nSPCreatureAnim::BlockIndexMapNode*)anchor.parent;
+        while (node) {
+            ((WorldMapStorage*)this)->DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base*>(node->left));
+            nSPCreatureAnim::BlockIndexMapNode* const next = node->right;
+            operator delete[](node);
+            node = next;
+        }
+    }
+};
+struct ZeroVector {
+    float x, y, z;
+    ZeroVector() { x = y = z = 0.0f; }
+};
+struct BlockFileState {                                   // a CreatureBlockParseState that builds its own map
+    uint32_t stateId;
+    int blockIndex;
+    int capCount;
+    int reserved0c;
+    ZeroVector position, jointPosition, boxMin, boxMax;
+    RetailBodyStaticData* currentBlock;
+    RetailCreatureStaticData* staticData;
+    BlockIndexTree blockIndexMap;
+    __forceinline BlockFileState(RetailCreatureStaticData* data)
+        : stateId(0x1ff0ee3), blockIndex(0), capCount(0), currentBlock(0), staticData(data) {}
+};
+struct AppPropsFields { AppPropsFields(); };              // 0x0083cdd0, the block command base; UTFSpore_Win32/instantiate.cpp
+struct FileCommand {
+    void* vtable;
+    char data[0x10 - 4];
+    __forceinline FileCommand(char* table) { new (this) cCommandBase; vtable = table; }
+};
+struct FileBlockCommand {
+    void* vtable;
+    char data[0x34 - 4];
+    __forceinline FileBlockCommand(char* table) { new (this) AppPropsFields; vtable = table; }
+};
+struct FileParserRef {                                    // clears its member before it looks at the old pointer
+    CreatureFileParser* parser;
+    FileParserRef(CreatureFileParser* p) : parser(p) { if (parser) parser->AddRef(); }
+    ~FileParserRef()
+    {
+        CreatureFileParser* const old = parser;
+        parser = 0;
+        if (old)
+            old->Release();
+    }
+    FileParserRef& operator=(CreatureFileParser* p)
+    {
+        if (p != parser) {
+            CreatureFileParser* const old = parser;
+            if (p)
+                p->AddRef();
+            parser = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    CreatureFileParser* operator->() const { return parser; }
+};
+static __forceinline wchar_t* CopyWide(const char* first, const char* last, wchar_t* out)
 {
-    char parsedOk = 0;
-    char headerLine[16];
-    char dirBuffer[0x1c8];
-    char errMessage[1036];
+    while (first != last)
+        *out++ = *first++;
+    return out;
+}
 
+// Reads a creature's blocks from a script file and works out the data that depends on them.
+// @ 0x009cd110
+extern "C" bool __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath) throw(...)
+{
+    bool parsedOk = false;
     void* fp = fopen(filePath, "r");
-    if (fp == 0)
-        return 0;
+    if (!fp)
+        return false;
+    char headerLine[16];
     fgets(headerLine, 0xd, fp);
     fclose(fp);
     ((CreatureStaticData*)staticData)->Clear(0);
-
     strcpy(staticData->filename, filePath);
-    {
-        char* tail;
-        FUN_009a9b70(filePath, 0x200, dirBuffer, &tail);
-        char* dot = strrchr(tail, '.');
-        *dot = 0;
-        wchar_t* dst = staticData->name;
-        while (tail != dot + 1)
-            *dst++ = *tail++;
-    }
+    char directory[0x200];
+    char* tail;
+    FUN_009a9b70(filePath, 0x200, directory, &tail);
+    char* dot = strrchr(tail, '.');
+    *dot = 0;
+    CopyWide(tail, dot + 1, staticData->name);
 
-    CreatureBlockParseState parseState = {};
-    parseState.blockIndexMap.words[1] = (uint32_t)(size_t)&parseState.blockIndexMap.words[1];
-    parseState.blockIndexMap.words[2] = (uint32_t)(size_t)&parseState.blockIndexMap.words[1];
-    parseState.stateId = 0x1ff0ee3;
-    parseState.staticData = staticData;
-
+    BlockFileState parseState(staticData);
     if (strstr(headerLine, "group blocks") == 0) {
-        CreatureFileParser* parser = CreateArgScriptParser();
-        if (parser != 0) {
-            parser->AddRef();
+        {
+            FileParserRef parser(CreateArgScriptParser());
             parser->Init();
             parser->SetState(&parseState);
             parser->SetMinMaxVersion(4, 5);
-
-            void** cmd;
-            cmd = (void**)operator new[](0x10, "Anim/crncmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_crncmd; }
-            parser->RegisterCommand(kCmdKeywordName, cmd);
-
-            cmd = (void**)operator new[](0x10, "Anim/isplantcmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_isplant; }
-            parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
-
-            cmd = (void**)operator new[](0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_calrtblki; }
-            parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
-
-            cmd = (void**)operator new[](0x10, "Anim/numblkcmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_numblk; }
-            parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
-
-            cmd = (void**)operator new[](0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
-            if (cmd) { InitBlockCommandBase(cmd); *cmd = (void*)g_vtbl_blkblk; }
-            parser->RegisterCommand(kCmdKeywordBlock, cmd);
-
+            parser->RegisterCommand(BlockKeywords::name, new ("Anim/crncmd", 0, 0, 0, 0) FileCommand(g_vtbl_crncmd));
+            parser->RegisterCommand(kCmdKeywordIsPlant, new ("Anim/isplantcmd", 0, 0, 0, 0) FileCommand(g_vtbl_isplant));
+            parser->RegisterCommand(kCmdKeywordCalRootIdx, new ("Anim/calrtblkicmd", 0, 0, 0, 0) FileCommand(g_vtbl_calrtblki));
+            parser->RegisterCommand(kCmdKeywordNumBlocks, new ("Anim/numblkcmd", 0, 0, 0, 0) FileCommand(g_vtbl_numblk));
+            parser->RegisterCommand(kCmdKeywordBlock, new ("Anim/blkblkcmd", 0, 0, 0, 0) FileBlockCommand(g_vtbl_blkblk));
             parser->ParseBegin();
             parsedOk = parser->ParseFileNoThrow(filePath);
-            if (parsedOk == 0) {
-                char* msg = parser->LastErrorString();
-                sprintf(errMessage, "error occurred: '%s'\n", msg);
-                fprintf((char*)__iob_func() + 0x40, "%s", errMessage);
+            if (!parsedOk) {
+                char message[0x400];
+                sprintf(message, "error occurred: '%s'\n", parser->LastErrorString());
+                fprintf((char*)__iob_func() + 0x40, "%s", message);
             }
-            parser->ParseEnd(parsedOk == 0);
+            parser->ParseEnd(!parsedOk);
             parser->Shutdown();
-            parser->Release();
+            parser = 0;
         }
 
-        int n = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
-        for (int i = 0; i < n; ++i) {
-            int& sym = staticData->Bodies.mpBegin[i].symmetric_bidx;
-            if (sym != -2 && sym != -1) {
-                unsigned long key = sym;
-                unsigned long* r = parseState.blockIndexMap.get(&key);
-                sym = *r;
-            }
+        for (unsigned i = 0, n = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin; i < n; ++i) {
+            RetailBodyStaticData& body = staticData->Bodies.mpBegin[i];
+            if (body.symmetric_bidx != -2 && body.symmetric_bidx != -1)
+                body.symmetric_bidx = *((nSPCreatureAnim::BlockIndexMap&)parseState.blockIndexMap).get((const unsigned long*)&body.symmetric_bidx);
         }
-
-        if (parsedOk != 0) {
-            int n2 = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
-            for (int i = 0; i < n2; ++i) {
-                RetailBodyStaticData* b = &staticData->Bodies.mpBegin[i];
-                FUN_009b3010(&b->caps);
-                if (b->caps.flags1 & 4)
+        if (parsedOk) {
+            for (unsigned i = 0, n = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin; i < n; ++i) {
+                RetailBodyStaticData& body = staticData->Bodies.mpBegin[i];
+                body.caps.RecomputeCreature();
+                if (body.caps.flags1 & 4)
                     ++staticData->foot_count;
             }
             if (staticData->foot_count == 0 && staticData->has_submesh_root == 0)
                 nSPCreatureAnim::AddMissingFootBodies(staticData);
             parsedOk = FinalizeCreatureStaticData(staticData);
         }
-    }
-
-    nSPCreatureAnim::BlockIndexMapNode* mapRoot = (nSPCreatureAnim::BlockIndexMapNode*)parseState.blockIndexMap.words[3];
-    while (mapRoot != 0) {
-        ((WorldMapStorage*)&parseState.blockIndexMap)->DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base*>(mapRoot->left));
-        nSPCreatureAnim::BlockIndexMapNode* next = mapRoot->right;
-        operator delete[](mapRoot);
-        mapRoot = next;
     }
     return parsedOk;
 }

@@ -5,14 +5,14 @@
 using SP::cVarListSerializer;
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned __int64 __cdecl FUN_00b63880();  // the game clock's millisecond time
+extern void __cdecl FUN_00b63880();  // the game clock's millisecond time
 extern "C" SP::cDataSerializerGeneric gSig2; // 0x0156ad88
 
 namespace SP {
 
 // @ 0x00b63890
 cGonzagoTimer::cGonzagoTimer()
-    : cSPTimer(&FUN_00b63880)
+    : cSPTimer((unsigned __int64 (*)(void))&FUN_00b63880)
 {
 }
 

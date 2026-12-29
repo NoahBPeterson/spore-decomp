@@ -15,19 +15,19 @@
 namespace EA { namespace ResourceMan { class Manager; }}
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void *, unsigned int); }}}
-struct XmlReader_s0090_0690 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int Name();  // 0x00900690
-};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 struct TrackVec {  // defined in SPAudio/SPAudioObjectPixie.cpp
     void DoInsertValue(int*, int*);  // 0x00a3d6e0
 };
+namespace EA { namespace IO { class IStream; } }
 struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
+    int mData[0x88 / 4];
     XmlTextReader(void* a);  // 0x00900b30
     ~XmlTextReader();        // 0x00900b70
     bool NextToken();  // 0x009013e0
+    char SetSource(EA::IO::IStream* stream, int flags);  // 0x00901440
 };
 
 void operator delete(void*) throw();
@@ -150,9 +150,14 @@ static __forceinline char* CharStringUninitializedCopy(const char* pSource, cons
     return pDestination + (pSourceEnd - pSource);
 }
 struct WString : eastl::string16 {
+    WString() {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
     void DeallocateSelf();  // 0x00933960
     ~WString() throw() {
-        if (mpBegin != 0 && ((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2)
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin != 0)
             operator delete(mpBegin);
     }
 };
@@ -311,13 +316,13 @@ struct XmlReader {
     VP VP VP                           // +0x00..0x08
     virtual bool Next();               // +0x0c
     int GetTokenType();                // 0x00900660
+    const wchar_t* Name();             // 0x00900690
     int GetTokenCount();               // 0x009006a0
     int GetEntryA(int i);              // 0x009006c0
     int GetEntryB(int i);              // 0x009006f0
     const wchar_t* AttrName(int i) { return reinterpret_cast<const wchar_t*>(GetEntryA(i)); }
     const wchar_t* AttrValue(int i) { return reinterpret_cast<const wchar_t*>(GetEntryB(i)); }
     const wchar_t* GetAttribute(const wchar_t* n);  // 0x00900720
-    void SetStream(void* v, int a);    // 0x00901440
 };
 
 struct Trixie {          // 0x34
@@ -802,10 +807,10 @@ bool Trixie::ReadTrack(XmlReader* r)
     for (;;) {
         while (r->GetTokenType() == 1) {
             TrackEntry* entry;
-            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"shuffler") == 0) {
+            if (wcscmp(r->Name(), L"shuffler") == 0) {
                 tr->mShufflers.PushBackDefault();
                 entry = tr->mShufflers.back();
-            } else if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"rhythm") == 0) {
+            } else if (wcscmp(r->Name(), L"rhythm") == 0) {
                 tr->mRythms.PushBackDefault();
                 entry = tr->mRythms.back();
             } else {
@@ -884,7 +889,7 @@ bool Trixie::ReadTrack(XmlReader* r)
             if (!r->Next()) return false;
         }
         if (r->GetTokenType() == 2) {
-            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"track") == 0) { r->Next(); return true; }
+            if (wcscmp(r->Name(), L"track") == 0) { r->Next(); return true; }
             r->Next();
             continue;
         }
@@ -898,48 +903,54 @@ bool Trixie::Read()
     ResourceManagerObj* obj = reinterpret_cast<ResourceManagerObj*>(EA::ResourceMan::GetManager());
     if (!obj) return false;
     WString name;
-    wchar_t* emptyW = gEmptyString16;
-    name.mpBegin = emptyW;
-    name.mpEnd = emptyW;
-    name.mpCapacity = emptyW + 1;
     obj->GetNameFromKey(this, &name);
     {
-        eastl::string8 s;
-        EA::ConvertToString8(&s, name);
-        if (reinterpret_cast<cString8*>(&s) != &mResourceName) ((BasicString*)&mResourceName)->assign(s.mpBegin, s.mpEnd);
-        if (1 < (int)(s.mpCapacity - s.mpBegin) && s.mpBegin != 0) operator delete(s.mpBegin);
+        struct ResourceName : eastl::string8 {
+            ResourceName(const WString& name, eastl::string8*& result) {
+                result = EA::ConvertToString8(this, name);
+            }
+            ~ResourceName() throw() {
+                if (mpCapacity - mpBegin > 1 && mpBegin)
+                    operator delete(mpBegin);
+            }
+        };
+        eastl::string8* s;
+        ResourceName str(name, s);
+        if (s != reinterpret_cast<eastl::string8*>(&mResourceName))
+            ((BasicString*)&mResourceName)->assign(s->mpBegin, s->mpEnd);
     }
     EA::ResourceMan::Database* db = obj->FindDatabase(this);
     if (!db) return false;
-    EA::ResourceMan::Record* rec = 0;
+    struct RecordPtr {
+        EA::ResourceMan::Record* p;
+        RecordPtr() : p(0) {}
+        ~RecordPtr() { if (p) p->Release(); }
+    } rec;
     const EA::ResourceMan::Key* key = reinterpret_cast<const EA::ResourceMan::Key*>(this);
-    if (!db->OpenRecord(*key, &rec, 1, 6, 1, 0)) {
-        if (rec) rec->Release();
+    if (!db->OpenRecord(*key, &rec.p, 1, 6, 1, 0))
         return false;
-    }
-    int readerMem[0x88 / 4];
-    XmlReader* rd = reinterpret_cast<XmlReader*>(readerMem);
-    new (rd) XmlTextReader(0);
-    rd->SetStream(rec->GetStream(), 0);
-    ((XmlTextReader*)rd)->NextToken();
-    bool result = false;
-    if (rd->GetTokenType() == 1 && wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"tracks") == 0) {
-        ((XmlTextReader*)rd)->NextToken();
-        result = true;
+    XmlTextReader reader(0);
+    XmlReader* rd = reinterpret_cast<XmlReader*>(&reader);
+    reader.SetSource(rec.p->GetStream(), 0);
+    reader.NextToken();
+    if (rd->GetTokenType() == 1 && wcscmp(rd->Name(), L"tracks") == 0) {
+        reader.NextToken();
+        bool result = true;
         for (;;) {
             if (rd->GetTokenType() == 1) {
-                if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"track") != 0) { result = false; break; }
+                const wchar_t* tag = rd->Name();
+                if (wcscmp(L"track", tag) != 0) { result = false; break; }
                 if (!ReadTrack(rd)) { result = false; break; }
             } else {
                 if (rd->GetTokenType() == 2) break;
-                if (!((XmlTextReader*)rd)->NextToken()) break;
+                if (!reader.NextToken()) { result = false; break; }
             }
         }
+        rec.p->RecordClose();
+        return result;
     }
-    rec->RecordClose();
-    ((XmlTextReader*)rd)->~XmlTextReader();
-    if (rec) rec->Release();
-    return result;
+    rec.p->RecordClose();
+    return false;
 }
 
 struct ResourceKey_00a40cd0 {

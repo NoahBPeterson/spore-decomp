@@ -56,45 +56,8 @@ struct hkProcessCollisionOutput
         }                                                                                        \
     }
 
-// agent processCollision at 0x010cdd30
-HK_AGENT_PROCESS(hkAgent_010cec70)
-struct hkSymmetricAgent_010cec70 { void processCollision(void* a1, void* a2, void* a3, void* a4); };
-// 0x010cec70 (bound by the manifest row)
-HK_SYMMETRIC_PROCESS(hkSymmetricAgent_010cec70, hkAgent_010cec70)
-
-// agent processCollision at 0x010d28c0
-HK_AGENT_PROCESS(hkAgent_010d4170)
-struct hkSymmetricAgent_010d4170 { void processCollision(void* a1, void* a2, void* a3, void* a4); };
-// 0x010d4170 (bound by the manifest row)
-HK_SYMMETRIC_PROCESS(hkSymmetricAgent_010d4170, hkAgent_010d4170)
-
-// agent processCollision at 0x010d7710
-HK_AGENT_PROCESS(hkAgent_010d88c0)
-struct hkSymmetricAgent_010d88c0 { void processCollision(void* a1, void* a2, void* a3, void* a4); };
-// 0x010d88c0 (bound by the manifest row)
-HK_SYMMETRIC_PROCESS(hkSymmetricAgent_010d88c0, hkAgent_010d88c0)
-
-// agent processCollision at 0x010de110
-HK_AGENT_PROCESS(hkAgent_010de760)
-struct hkSymmetricAgent_010de760 { void processCollision(void* a1, void* a2, void* a3, void* a4); };
-// 0x010de760 (bound by the manifest row)
-HK_SYMMETRIC_PROCESS(hkSymmetricAgent_010de760, hkAgent_010de760)
-
-// agent processCollision at 0x010de9e0
-HK_AGENT_PROCESS(hkAgent_010df040)
-struct hkSymmetricAgent_010df040 { void processCollision(void* a1, void* a2, void* a3, void* a4); };
-// 0x010df040 (bound by the manifest row)
-HK_SYMMETRIC_PROCESS(hkSymmetricAgent_010df040, hkAgent_010df040)
-
 // agent processCollision at 0x010e3430
 HK_AGENT_PROCESS(hkAgent_010e53d0)
 struct hkSymmetricAgent_010e53d0 { void processCollision(void* a1, void* a2, void* a3, void* a4); };
 // 0x010e53d0 (bound by the manifest row)
 HK_SYMMETRIC_PROCESS(hkSymmetricAgent_010e53d0, hkAgent_010e53d0)
-
-// agent processCollision at 0x010e5630
-HK_AGENT_PROCESS(hkAgent_010e6850)
-struct hkSymmetricAgent_010e6850 { void processCollision(void* a1, void* a2, void* a3, void* a4); };
-// 0x010e6850 (bound by the manifest row)
-HK_SYMMETRIC_PROCESS(hkSymmetricAgent_010e6850, hkAgent_010e6850)
-

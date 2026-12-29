@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete but not byte-exact; equivalence verdict in the note)
-00993900  420  WinXHTML::GetFormControlSize: complete; equivalence UNSUPPORTED (2 unresolved references: _wcstol, __wcsicmp) -- the textarea/select/default attribute parse reads correctly but the SSE/attr-call schedule differs

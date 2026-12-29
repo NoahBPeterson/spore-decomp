@@ -1,0 +1,9 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_0059a1c0.cpp  ??1cAnimationTimer@cSPUIAnimator@@UAE@XZ  0059a1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_0059a1c0.cpp  ??1cAnimation@cSPUIAnimator@@UAE@XZ  0059a1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_0059a1c0.cpp  ??_GcAnimation@cSPUIAnimator@@UAEPAXI@Z  0059a230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_0059a1c0.cpp  ?Init@cEditorBudgetPanel@SP@@QAEXPAVIWindow@UTFWin@EA@@@Z  0059a7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_0059a1c0.cpp  ?SetCreature@cEditorBudgetPanel@SP@@QAEXIPAUcCreatureData@2@I@Z  0059a980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_0059a1c0.cpp  ?IsFiniteFloat@@YAHM@Z  0059ab10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_0059a1c0.cpp  ?SseClamp@@YAMMMM@Z  0059ab50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_0059a1c0.cpp  ?IsID@cIDHolder@@QBE_NI@Z  0059ac90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

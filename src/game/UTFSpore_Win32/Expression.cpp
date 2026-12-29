@@ -18,6 +18,7 @@
 #include "eastl/map.h"
 #include "sse_helpers.h"
 #include <string.h>
+#include <new>
 extern "C" char const kEastlAllocFile[];
 extern wchar_t gEmptyString16[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -49,6 +50,8 @@ extern "C" double __cdecl exp(double);
 extern "C" double __cdecl log(double);
 extern "C" double __cdecl fabs(double);
 extern "C" double __cdecl pow(double, double);
+extern "C" int __cdecl abs(int);
+#pragma intrinsic(abs)
 #pragma intrinsic(asin, acos, atan, atan2, sin, cos, tan, sqrt, exp, log, fabs, pow)
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -71,7 +74,17 @@ bool   __cdecl StrEqual(const eastl::string8& a, const eastl::string8& b);      
 void   __cdecl StringRangeInit(eastl::string8* s, unsigned n);                    // 0x00475ab0
 
 namespace eastl {
-template <class T> bool operator==(const basic_string<T>& a, const T* b); // 0x00555020
+// The bodies are here, as in EASTL's header: cl then knows that the calls do not change or keep the strings.
+template <class T> bool operator==(const basic_string<T>& a, const T* b) // 0x00555020
+{
+    const unsigned n = static_cast<unsigned>(strlen(b));
+    return static_cast<unsigned>(a.mpEnd - a.mpBegin) == n && memcmp(a.mpBegin, b, n) == 0;
+}
+template <class T> bool operator==(const basic_string<T>& a, const basic_string<T>& b) // 0x00554fb0
+{
+    const unsigned n = static_cast<unsigned>(a.mpEnd - a.mpBegin);
+    return n == static_cast<unsigned>(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, n) == 0;
+}
 }
 
 float g_1548a1c = 3.1415927f; // 0x01548a1c
@@ -102,7 +115,6 @@ static inline float atan2(float x, float y) { return static_cast<float>(atan2(st
 // eastl::hash_map<string, AutoRefCount<RefObject>> layout the game's compiler saw;
 // no header defines this instantiation, so it lives here as a named port.
 namespace port_0083df90 {
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
@@ -128,7 +140,7 @@ struct String {
     __forceinline ~String()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     __forceinline void AllocateSelf(unsigned n)
     {
@@ -160,7 +172,7 @@ struct ObjectPtr {
     static __forceinline void Release(RefObject* p)
     {
         if (p && --p->mnRefCount == 0)
-            Deallocate(p);
+            operator delete[](p);
     }
     ObjectPtr& operator=(RefObject* pNew)
     {
@@ -246,7 +258,7 @@ __declspec(noinline) unsigned ObjectMap::erase(const String& key) throw()
         Node* const pErased = *pNode;
         *pNode = pErased->mpNext;
         pErased->mPair.~Pair();
-        Deallocate(pErased);
+        operator delete[](pErased);
         --mnElementCount;
     }
     return nOldCount - mnElementCount;
@@ -274,20 +286,35 @@ struct ScopedString8 : public eastl::string8 {
         mpEnd      = mpBegin;
         mpCapacity = mpBegin + 1;
     }
-    __forceinline ScopedString8(const char* first, unsigned nLength)
+    // the parts of EASTL's (pointer, length) constructor, as EASTL splits them
+    static __forceinline char* UninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
     {
-        const char* last = first + nLength;
-        unsigned n = static_cast<unsigned>(last - first) + 1;
-        if (n <= 1) {
-            mpBegin    = ((char*)gEmptyString16);
-            mpCapacity = ((char*)gEmptyString16) + 1;
-        } else {
+        memcpy(pDestination, pSource, static_cast<unsigned>(pSourceEnd - pSource));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
             mpBegin    = static_cast<char*>(operator new[](n, g_141b18c, 0, 0, kEastlAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
+        } else {
+            mpBegin    = ((char*)gEmptyString16);
+            mpCapacity = ((char*)gEmptyString16) + 1;
         }
-        memcpy(mpBegin, first, static_cast<unsigned>(last - first));
-        mpEnd  = mpBegin + (last - first);
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned n = static_cast<unsigned>(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
+    }
+    __forceinline ScopedString8(const char* first, unsigned nLength)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(first, first + nLength);
     }
     ~ScopedString8()
     {
@@ -409,25 +436,23 @@ unsigned char __stdcall EvalContinueChar(const char** p, char c);        // 0x00
 void  __stdcall DoFreeNodesExpr(void* bucketArray, int bucketCount);     // 0x0083dd00
 float __cdecl CeilToFloat(float x);                                      // 0x0083ce70
 
-static inline ExprNode* FindExprNode(const cExpression* expr, const eastl::string8& key)
-{
-    const unsigned char* p = reinterpret_cast<const unsigned char*>(key.mpBegin);
-    unsigned h = 0x811c9dc5;
-    while (*p != 0)
-        h = h * 0x1000193 ^ *p++;
-    unsigned n = h % expr->mFunctions.mnBucketCount;
-    ExprNode* node = reinterpret_cast<ExprNode*>(expr->mFunctions.mpBucketArray[n]);
-    for (; node != 0; node = node->mpNext) {
-        if (StrEqual(key, node->mFirst))
-            return node;
-    }
-    return 0;
-}
-
 static inline char* CopyStringRange(const char* b, const char* e, char* dst)
 {
     memcpy(dst, b, static_cast<size_t>(e - b));
     return dst + (e - b);
+}
+
+ExprIterator ExprHashtable::find(const eastl::string8& key)
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(key.mpBegin); *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    ExprNode** const pBucket = mpBucketArray + nHash % mnBucketCount;
+    for (ExprNode* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mFirst)
+            return ExprIterator(pNode, pBucket);
+    }
+    return end();
 }
 
 // @ 0x0083ce70
@@ -724,24 +749,20 @@ void __stdcall DoFreeNodesExpr(void* bucketArray, int bucketCount)
 }
 
 // @ 0x0083dd70
-#pragma inline_depth(0)
 float cExpression::EvalSignedRealNumber(const char*& p)
 {
-    for (;;) {
-        DiscardWhiteSpace(&p);
-        switch (*p) {
-        case '+':
-            ++p;
-            break;
-        case '-':
-            ++p;
-            return -EvalSignedRealNumber(p);
-        default:
-            return EvalRealNumber(p);
-        }
+    DiscardWhiteSpace(&p);
+    switch (*p) {
+    case '+':
+        ++p;
+        return EvalSignedRealNumber(p);
+    case '-':
+        ++p;
+        return -EvalSignedRealNumber(p);
+    default:
+        return EvalRealNumber(p);
     }
 }
-#pragma inline_depth()
 
 // @ 0x0083ddb0
 int** ExprHashtable::IndexRef(const eastl::string8& key)
@@ -828,62 +849,32 @@ extern "C" void __fastcall FUN_0083e140(char* self, int edx_unused)
 }
 
 // @ 0x0083e1c0
-#pragma inline_depth(0)
 float cExpression::EvalRealTerm(const char*& p)
 {
-    float acc = static_cast<float>(EvalRealFactor(p));
+    float acc = EvalRealFactor(p);
     for (;;) {
         while (isspace(static_cast<unsigned char>(*p)))
             ++p;
-        char c = *p;
-        if (c == '%') {
+        switch (*p) {
+        case '%': {
             ++p;
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            float d;
-            if (*p == '+') { ++p; d = static_cast<float>(EvalSignedRealNumber(p)); }
-            else if (*p == '-') { ++p; d = -static_cast<float>(EvalSignedRealNumber(p)); }
-            else d = static_cast<float>(EvalRealNumber(p));
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            if (*p == '^') {
-                ++p;
-                d = static_cast<float>(pow(static_cast<double>(d), static_cast<double>(EvalRealFactor(p))));
-            }
-            float q = acc / d;
-            float r = static_cast<float>(floor(static_cast<double>(q)) * static_cast<double>(d));
-            acc = acc - r;
-        } else if (c == '*') {
+            float d = EvalRealFactor(p);
+            acc -= floor(acc / d) * d;
+            break;
+        }
+        case '*':
             ++p;
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            float d;
-            if (*p == '+') { ++p; d = static_cast<float>(EvalSignedRealNumber(p)); }
-            else if (*p == '-') { ++p; d = -static_cast<float>(EvalSignedRealNumber(p)); }
-            else d = static_cast<float>(EvalRealNumber(p));
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            if (*p == '^') {
-                ++p;
-                d = static_cast<float>(pow(static_cast<double>(d), static_cast<double>(EvalRealFactor(p))));
-            }
-            acc = acc * d;
-        } else if (c == '/') {
+            acc *= EvalRealFactor(p);
+            break;
+        case '/':
             ++p;
-            float d = static_cast<float>(EvalSignedRealNumber(p));
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            if (*p == '^') {
-                ++p;
-                d = static_cast<float>(pow(static_cast<double>(d), static_cast<double>(EvalRealFactor(p))));
-            }
-            acc = acc / d;
-        } else {
+            acc /= EvalRealFactor(p);
+            break;
+        default:
             return acc;
         }
     }
 }
-#pragma inline_depth()
 
 // @ 0x0083e160
 float cExpression::EvalRealFactor(const char*& p)
@@ -980,21 +971,17 @@ int cExpression::EvalIntNumber(const char*& p)
         return EvalIntParentheses(p);
     if (isalpha(static_cast<unsigned char>(*p))) {
         const char* start = p;
-        ++p;
-        while (isalnum(static_cast<unsigned char>(*p)) || *p == '_')
-            ++p;
+        char c;
+        for (++p; c = *p, isalnum(static_cast<unsigned char>(c)) || c == '_'; ++p) {
+        }
         ScopedString8 name(start, static_cast<unsigned>(p - start));
 
-        if (name == "abs") {
-            int v = EvalIntParentheses(p);
-            return v < 0 ? -v : v;
-        }
-        if (name == "floor") {
+        if (name == "abs")
+            return abs(EvalIntParentheses(p));
+        if (name == "floor")
             return SseFloorToInt(EvalRealParentheses(p));
-        }
-        if (name == "ceil") {
+        if (name == "ceil")
             return SseCeilToInt(EvalRealParentheses(p));
-        }
         if (name == "round")
             return SseRoundToInt(EvalRealParentheses(p));
         if (name == "sqr") {
@@ -1006,16 +993,13 @@ int cExpression::EvalIntNumber(const char*& p)
         if (name == "false" || name == "off")
             return 0;
 
-        ExprNode* it = FindExprNode(this, name);
-        if (it != 0)
-            return reinterpret_cast<cExprFunction*>(it->mpObj)->EvalInt(p, this);
-        char buf[16];
-        ErrorStringCtor(buf, "Unknown int function '%s'", name.mpBegin);
-        CxxThrowException(buf, &g_TI_cError);
+        ExprHashtable* const pFunctions = reinterpret_cast<ExprHashtable*>(&mFunctions);
+        ExprNode* const pNode = pFunctions->find(name).mpNode;
+        if (pNode != pFunctions->end().mpNode)
+            return reinterpret_cast<cExprFunction*>(pNode->mpObj)->EvalInt(p, this);
+        throw cError("Unknown int function '%s'", name.mpBegin);
     }
-    char buf[16];
-    ErrorStringCtor(buf, "Bad integer expression");
-    CxxThrowException(buf, &g_TI_cError);
+    throw cError("Bad integer expression");
 }
 
 // @ 0x0083e9d0
@@ -1317,12 +1301,11 @@ int cExpression::EvalBoolTerm(const char*& p)
             ++p;
         ScopedString8 name(start, static_cast<unsigned>(p - start));
         if (name == "and") {
-            int v = EvalBoolFactor(p);
-            result = (v != 0) && (result != 0);
-            continue;
+            result = EvalBoolFactor(p) && result;
+        } else {
+            p = start;
+            break;
         }
-        p = start;
-        break;
     }
     return result;
 }
@@ -1342,12 +1325,11 @@ int cExpression::EvalBoolExpression(const char*& p)
             ++p;
         ScopedString8 name(start, static_cast<unsigned>(p - start));
         if (name == "or") {
-            int v = EvalBoolTerm(p);
-            result = (v != 0) || (result != 0);
-            continue;
+            result = EvalBoolTerm(p) || result;
+        } else {
+            p = start;
+            break;
         }
-        p = start;
-        break;
     }
     return result;
 }

@@ -35,9 +35,10 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned*, const unsigned&);  // 0x004558a0
 };
+struct cPlanet_s00c8_30f0 { cPlanet_s00c8_30f0* FUN_00c71430(int, char); };
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     int FUN_00c710c0();                  // 0x00c710c0
-    VPlanet* FUN_00c71430(int, char);    // 0x00c71430
+    __forceinline VPlanet* FUN_00c71430(int i, char on) { return (VPlanet*)((cPlanet_s00c8_30f0*)this)->FUN_00c71430(i, on); }   // 0x00c71430
 };
 struct cPlanet_s00c7_1030 {  // defined in SPGonzago/SmallFunctions.cpp
     void GetItem();  // 0x00c71030
@@ -415,7 +416,7 @@ public:
     void   SetState(int32_t state);                    // 0x00c47cc0
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
-    void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
+    __forceinline void GetText(uint32_t textID, WString* pOut) { ((SP::cSPMission*)this)->GetText(textID, (eastl::basic_string<wchar_t, eastl::allocator>*)pOut); }    // 0x00c487d0
     void   FUN_00c46b80();                             // 0x00c46b80
 };
 }
@@ -493,34 +494,37 @@ namespace SP {
 int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
 {
     int32_t result = cSPMission_s00c5_62b0::Update(delta);
-    if (result == 3) {
-        int32_t required = mPressureTarget;
-        if (((cPlanetModel_s00b8_d190*)mpActivePlanet->mpStarRecord)->FUN_00b8e040(g_placeloyaltyBooster)) {
-            double scale = ((::cCivData_s00fd_9410*)FUN_0107bcb0())->GetWealth();
-            required = (int32_t)(int64_t)((double)(uint32_t)required * scale);
+    if (result != 3)
+        return result;
+
+    cStarRecordRef* star = mpActivePlanet->mpStarRecord;
+    uint32_t required = mPressureTarget;
+    if (((cPlanetModel_s00b8_d190*)star)->FUN_00b8e040(g_placeloyaltyBooster)) {
+        float scale = ((::cCivData_s00fd_9410*)FUN_0107bcb0())->GetWealth();
+        required = (uint32_t)(required * scale);
+    }
+
+    if (mPressureTarget >= 0 && mElapsedTime / 1000 > required) {
+        EventLog()->RemoveEvent(mEventID, 1);
+        mEventID = 0;
+
+        WString text;
+        GetText(0x40951cd1, &text);
+        uint32_t eventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
+        EventLog()->ModifyEventText(eventID, text.mpBegin);
+        ((O_00c48e50*)this)->push(eventID);
+        mEventID = (int32_t)eventID;
+
+        int32_t i = 0;
+        int32_t numGroups = ((::VPlanet*)mpActivePlanet)->FUN_00c710c0();
+        for (; i < numGroups; ++i) {
+            tItemGroup* pGroup = (tItemGroup*)((cStarRecordRef*)mpActivePlanet)->GetItemGroup(i);
+            int32_t numObjects = (int32_t)(pGroup->mpObjectsEnd - pGroup->mpObjects);
+            for (int32_t j = 0; j < numObjects; ++j)
+                ((::cSimItem_s00ff_0370*)pGroup->mpObjects[j])->FUN_00ff0370(0.0f);
         }
-
-        if (mPressureTarget >= 0 && mElapsedTime / 1000 > (uint32_t)required) {
-            EventLog()->RemoveEvent(mEventID, 1);
-            mEventID = 0;
-
-            WString text;
-            GetText(0x40951cd1, &text);
-            uint32_t eventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
-            EventLog()->ModifyEventText(eventID, text.mpBegin);
-            ((O_00c48e50*)this)->push(eventID);
-            mEventID = (int32_t)eventID;
-
-            int32_t numGroups = ((::VPlanet*)mpActivePlanet)->FUN_00c710c0();
-            for (int32_t i = 0; i < numGroups; ++i) {
-                tItemGroup* pGroup = (tItemGroup*)((cStarRecordRef*)mpActivePlanet)->GetItemGroup(i);
-                int32_t numObjects = (int32_t)(pGroup->mpObjectsEnd - pGroup->mpObjects);
-                for (int32_t j = 0; j < numObjects; ++j)
-                    ((::cSimItem_s00ff_0370*)pGroup->mpObjects[j])->FUN_00ff0370(0.0f);
-            }
-            mPressureTarget = -1;
-            text.Release();
-        }
+        mPressureTarget = -1;
+        text.Release();
     }
 
     cPlanet_s00c5_62b0* pPlanet = mpActivePlanet;
@@ -529,3 +533,37 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
     return 3;
 }
 }  // namespace SP
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15761d0[];
+
+struct GO_00c561e0 {
+    void Serialize_00c561e0(void* stream);
+};
+
+// @ 0x00c561e0
+void GO_00c561e0::Serialize_00c561e0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15761d0, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15761d0[];
+
+struct GO_00c56220 {
+    void Serialize_00c56220(void* stream);
+};
+
+// @ 0x00c56220
+void GO_00c56220::Serialize_00c56220(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15761d0, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}

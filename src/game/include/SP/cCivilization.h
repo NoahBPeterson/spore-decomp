@@ -33,7 +33,7 @@ namespace SP { namespace Audio { class cICityMusic; } }
 
 namespace SP {
 
-// dev size 0x588 -> retail size 0x598 (re-laid from the PDB, unverified in retail)
+// dev size 0x588 -> retail size 0x5a8 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 8)
 class cCivilization : public SP::cGameData /* +0x0 */, public SP::cISPEditorNameProvider /* +0x2c */, public EA::Messaging::IHandlerRC /* +0x30 */, public SP::cSPIdentity /* +0x34 */ {
  public:
@@ -303,91 +303,92 @@ class cCivilization : public SP::cGameData /* +0x0 */, public SP::cISPEditorName
   bool GetHasHealedVehicle() const;                                      // dev only
 
  public:  // data (retail offsets)
-  SP::cCultureSet mCultureSet;                                 // 0x058 relaid
-  bool mInitialized;                                           // 0x074 relaid
-  bool mIsPlayerOwned;                                         // 0x075 relaid
-  bool mIsNeutral;                                             // 0x076 relaid
-  bool mCommNotifiedFirstCityCapture;                          // 0x077 relaid
-  bool mCommNotifiedWarning;                                   // 0x078 relaid
-  bool mHasDeveloped;                                          // 0x079 relaid
-  bool mAttackedByMilitary;                                    // 0x07a relaid
-  bool mAttackedByReligion;                                    // 0x07b relaid
-  bool mSurrendered;                                           // 0x07c relaid
-  bool mbAdBlitzed;                                            // 0x07d relaid
-  bool mTargetMinerals;                                        // 0x07e relaid
-  bool mFirstMinerals;                                         // 0x07f relaid
-  bool mFirstBudget;                                           // 0x080 relaid
-  float mWealth;                                               // 0x084 relaid
-  eastl::vector<EA::AutoRefCount<SP::cCity>,eastl::sp_vector_allocator> mCities; // 0x088 relaid
-  eastl::vector<EA::AutoRefCount<SP::cVehicle>,eastl::sp_vector_allocator> mVehicles; // 0x09c (dev 0x098) relaid
-  cSPColorRGB mPrimaryColor;                                   // 0x0b0 (dev 0x0a8) relaid
-  unsigned int mCultureId;                                     // 0x0bc (dev 0x0b4) relaid
-  eastl::vector<EA::AutoRefCount<SP::cSpatialObject>,eastl::sp_vector_allocator> mSelectableObjectVector; // 0x0c0 (dev 0x0b8) relaid
-  SP::cGonzagoTimer mHumanAttackTimer;                         // 0x0d8 (dev 0x0c8) relaid
-  SP::cGonzagoTimer mHumanProposeTimer;                        // 0x0f8 (dev 0x0e8) relaid
-  SP::cGonzagoTimer mProposeRouteTimer;                        // 0x118 (dev 0x108) relaid
-  SP::cGonzagoTimer mBuildMilitaryUnitsTimer;                  // 0x138 (dev 0x128) relaid
-  SP::cGonzagoTimer mBuildReligionUnitsTimer;                  // 0x158 (dev 0x148) relaid
-  SP::cGonzagoTimer mBuildEconUnitsTimer;                      // 0x178 (dev 0x168) relaid
-  SP::cGonzagoTimer mExpansionMineralTimer;                    // 0x198 (dev 0x188) relaid
-  SP::cGonzagoTimer mClaimMineralTimer;                        // 0x1b8 (dev 0x1a8) relaid
-  SP::cGonzagoTimer mDemandTimer;                              // 0x1d8 (dev 0x1c8) relaid
-  SP::cGonzagoTimer mEmbargoTimer;                             // 0x1f8 (dev 0x1e8) relaid
-  SP::cGonzagoTimer mAllianceTimer;                            // 0x218 (dev 0x208) relaid
-  SP::cGonzagoTimer mNemesisTimer;                             // 0x238 (dev 0x228) relaid
-  EA::ResourceMan::Key mSpeciesKey;                            // 0x258 (dev 0x248) relaid
-  EA::AutoRefCount<SP::Audio::cICityMusic> mCityMusic;         // 0x264 (dev 0x254) relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mName;         // 0x268 (dev 0x258) relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mDescription;  // 0x278 (dev 0x268) relaid
-  int mVehicleTechLevel;                                       // 0x288 (dev 0x278) relaid
-  int mCommRelPanelSlot;                                       // 0x28c (dev 0x27c) relaid
-  int mCurrentCommEventId;                                     // 0x290 (dev 0x280) relaid
-  EA::AutoRefCount<SP::cGameData> mpCurrentCommSource;         // 0x294 (dev 0x284) relaid
-  EA::AutoRefCount<SP::cCity> mpCurrentCommTargetCity;         // 0x298 (dev 0x288) relaid
-  EA::AutoRefCount<SP::cCity> mpNPCLastCaptureCityFromPlayer;  // 0x29c (dev 0x28c) relaid
-  SP::cGonzagoTimer mTimeSinceNPCLastCaptureCityFromPlayer;    // 0x2a0 (dev 0x290) relaid
-  EA::AutoRefCount<SP::cCity> mpNPCLastCaptureCityFromNPC;     // 0x2c0 (dev 0x2b0) relaid
-  SP::cGonzagoTimer mTimeSinceNPCLastCaptureCityFromNPC;       // 0x2c8 (dev 0x2b8) relaid
-  EA::AutoRefCount<SP::cCity> mpNPCLastCaptureCityByPlayer;    // 0x2e8 (dev 0x2d8) relaid
-  SP::cGonzagoTimer mTimeSinceNPCLastCaptureCityByPlayer;      // 0x2f0 (dev 0x2e0) relaid
-  bool mbNPCSentGiftToPlayer;                                  // 0x310 (dev 0x300) relaid
-  SP::cGonzagoTimer mTimeSinceNPCSentGiftToPlayer;             // 0x318 (dev 0x308) relaid
-  bool mbNPCReceivedGiftFromPlayer;                            // 0x338 (dev 0x328) relaid
-  SP::cGonzagoTimer mTimeSinceNPCReceivedGiftFromPlayer;       // 0x340 (dev 0x330) relaid
-  bool mbNPCTradedWithPlayer;                                  // 0x360 (dev 0x350) relaid
-  SP::cGonzagoTimer mTimeSinceNPCTradedWithPlayer;             // 0x368 (dev 0x358) relaid
-  bool mbNPCAttackedPlayer;                                    // 0x388 (dev 0x378) relaid
-  SP::cGonzagoTimer mTimeSinceNPCAttackedPlayer;               // 0x390 (dev 0x380) relaid
-  bool mbNPCAttackedByPlayer;                                  // 0x3b0 (dev 0x3a0) relaid
-  SP::cGonzagoTimer mTimeSinceNPCAttackedByPlayer;             // 0x3b8 (dev 0x3a8) relaid
-  bool mbNPCSeveredPlayerTradeRoute;                           // 0x3d8 (dev 0x3c8) relaid
-  SP::cGonzagoTimer mTimeSinceNPCSeveredPlayerTradeRoute;      // 0x3e0 (dev 0x3d0) relaid
-  eastl::map<EA::AutoRefCount<SP::cCity>,float,eastl::less<EA::AutoRefCount<SP::cCity> >,eastl::allocator> mDistanceToCityMap; // 0x400 (dev 0x3f0) relaid
-  SP::cUfoReactionHelper* mpUfoReactionHelper;                 // 0x41c (dev 0x40c) relaid
-  bool mbOwnsDamagedVehicle;                                   // 0x420 (dev 0x410) relaid
-  bool mbHasHealedVehicle;                                     // 0x421 (dev 0x411) relaid
-  int mOfferToTradeCityState;                                  // 0x424 (dev 0x414) relaid
-  SP::cCity* mpOfferToTradeCity;                               // 0x428 (dev 0x418) relaid
-  int mOfferToBuyCityState;                                    // 0x42c (dev 0x41c) relaid
-  SP::cCity* mpOfferToBuyCity;                                 // 0x430 (dev 0x420) relaid
-  int mOfferAmount;                                            // 0x434 (dev 0x424) relaid
-  float mTargetAmount;                                         // 0x438 (dev 0x428) relaid
-  SP::cCity* mpLastCityCaptured;                               // 0x43c (dev 0x42c) relaid
-  SP::eAttitudeTypes mLastAttitudeTowardPlayerCiv;             // 0x440 (dev 0x430) relaid
-  EA::AutoRefCount<SP::cCity> mMusicPlayingCity;               // 0x444 (dev 0x434) relaid
-  EA::AutoRefCount<SP::cCity> mMilitaryExpansionCity;          // 0x448 (dev 0x438) relaid
-  EA::AutoRefCount<SP::cCity> mReligiousExpansionCity;         // 0x44c (dev 0x43c) relaid
-  EA::AutoRefCount<SP::cCity> mDiploAttackCity;                // 0x450 (dev 0x440) relaid
-  EA::AutoRefCount<SP::cCommodityNode> mExpansionMineral;      // 0x454 (dev 0x444) relaid
-  EA::AutoRefCount<SP::cCommodityNode> mClaimMineral;          // 0x458 (dev 0x448) relaid
-  EA::AutoRefCount<SP::cCivilization> mNemesisCiv;             // 0x45c (dev 0x44c) relaid
-  bool mbSuperweaponCapability[9];                             // 0x460 (dev 0x450) relaid
-  SP::cGonzagoTimer mSuperweaponCooldown[9];                   // 0x470 (dev 0x460) relaid
-  float mDomesticBudget;                                       // 0x590 (dev 0x580) relaid
-  float mExpansionBudget;                                      // 0x594 (dev 0x584) relaid
+  unsigned int mRetailUint60[3];                               // 0x060 retail only (the serializer's attribute table has mCultureSet at 0x6c)
+  SP::cCultureSet mCultureSet;                                 // 0x06c relaid
+  bool mInitialized;                                           // 0x088 relaid
+  bool mIsPlayerOwned;                                         // 0x089 relaid
+  bool mIsNeutral;                                             // 0x08a relaid
+  bool mCommNotifiedFirstCityCapture;                          // 0x08b relaid
+  bool mCommNotifiedWarning;                                   // 0x08c relaid
+  bool mHasDeveloped;                                          // 0x08d relaid
+  bool mAttackedByMilitary;                                    // 0x08e relaid
+  bool mAttackedByReligion;                                    // 0x08f relaid
+  bool mSurrendered;                                           // 0x090 relaid
+  bool mbAdBlitzed;                                            // 0x091 relaid
+  bool mTargetMinerals;                                        // 0x092 relaid
+  bool mFirstMinerals;                                         // 0x093 relaid
+  bool mFirstBudget;                                           // 0x094 relaid
+  float mWealth;                                               // 0x098 relaid
+  eastl::vector<EA::AutoRefCount<SP::cCity>,eastl::sp_vector_allocator> mCities; // 0x09c relaid
+  eastl::vector<EA::AutoRefCount<SP::cVehicle>,eastl::sp_vector_allocator> mVehicles; // 0x0b0 (dev 0x098) relaid
+  cSPColorRGB mPrimaryColor;                                   // 0x0c4 (dev 0x0a8) retail: byte-exact 0x00e0f2c0
+  unsigned int mCultureId;                                     // 0x0d0 (dev 0x0b4) relaid
+  eastl::vector<EA::AutoRefCount<SP::cSpatialObject>,eastl::sp_vector_allocator> mSelectableObjectVector; // 0x0d4 (dev 0x0b8) relaid
+  SP::cGonzagoTimer mHumanAttackTimer;                         // 0x0e8 (dev 0x0c8) relaid
+  SP::cGonzagoTimer mHumanProposeTimer;                        // 0x108 (dev 0x0e8) relaid
+  SP::cGonzagoTimer mProposeRouteTimer;                        // 0x128 (dev 0x108) relaid
+  SP::cGonzagoTimer mBuildMilitaryUnitsTimer;                  // 0x148 (dev 0x128) relaid
+  SP::cGonzagoTimer mBuildReligionUnitsTimer;                  // 0x168 (dev 0x148) relaid
+  SP::cGonzagoTimer mBuildEconUnitsTimer;                      // 0x188 (dev 0x168) relaid
+  SP::cGonzagoTimer mExpansionMineralTimer;                    // 0x1a8 (dev 0x188) relaid
+  SP::cGonzagoTimer mClaimMineralTimer;                        // 0x1c8 (dev 0x1a8) relaid
+  SP::cGonzagoTimer mDemandTimer;                              // 0x1e8 (dev 0x1c8) relaid
+  SP::cGonzagoTimer mEmbargoTimer;                             // 0x208 (dev 0x1e8) relaid
+  SP::cGonzagoTimer mAllianceTimer;                            // 0x228 (dev 0x208) relaid
+  SP::cGonzagoTimer mNemesisTimer;                             // 0x248 (dev 0x228) relaid
+  EA::ResourceMan::Key mSpeciesKey;                            // 0x268 (dev 0x248) relaid
+  EA::AutoRefCount<SP::Audio::cICityMusic> mCityMusic;         // 0x274 (dev 0x254) relaid
+  eastl::basic_string<wchar_t,eastl::allocator> mName;         // 0x278 (dev 0x258) relaid
+  eastl::basic_string<wchar_t,eastl::allocator> mDescription;  // 0x288 (dev 0x268) relaid
+  int mVehicleTechLevel;                                       // 0x298 (dev 0x278) relaid
+  int mCommRelPanelSlot;                                       // 0x29c (dev 0x27c) relaid
+  int mCurrentCommEventId;                                     // 0x2a0 (dev 0x280) relaid
+  EA::AutoRefCount<SP::cGameData> mpCurrentCommSource;         // 0x2a4 (dev 0x284) relaid
+  EA::AutoRefCount<SP::cCity> mpCurrentCommTargetCity;         // 0x2a8 (dev 0x288) relaid
+  EA::AutoRefCount<SP::cCity> mpNPCLastCaptureCityFromPlayer;  // 0x2ac (dev 0x28c) relaid
+  SP::cGonzagoTimer mTimeSinceNPCLastCaptureCityFromPlayer;    // 0x2b0 (dev 0x290) relaid
+  EA::AutoRefCount<SP::cCity> mpNPCLastCaptureCityFromNPC;     // 0x2d0 (dev 0x2b0) relaid
+  SP::cGonzagoTimer mTimeSinceNPCLastCaptureCityFromNPC;       // 0x2d8 (dev 0x2b8) relaid
+  EA::AutoRefCount<SP::cCity> mpNPCLastCaptureCityByPlayer;    // 0x2f8 (dev 0x2d8) relaid
+  SP::cGonzagoTimer mTimeSinceNPCLastCaptureCityByPlayer;      // 0x300 (dev 0x2e0) relaid
+  bool mbNPCSentGiftToPlayer;                                  // 0x320 (dev 0x300) relaid
+  SP::cGonzagoTimer mTimeSinceNPCSentGiftToPlayer;             // 0x328 (dev 0x308) relaid
+  bool mbNPCReceivedGiftFromPlayer;                            // 0x348 (dev 0x328) relaid
+  SP::cGonzagoTimer mTimeSinceNPCReceivedGiftFromPlayer;       // 0x350 (dev 0x330) relaid
+  bool mbNPCTradedWithPlayer;                                  // 0x370 (dev 0x350) relaid
+  SP::cGonzagoTimer mTimeSinceNPCTradedWithPlayer;             // 0x378 (dev 0x358) relaid
+  bool mbNPCAttackedPlayer;                                    // 0x398 (dev 0x378) relaid
+  SP::cGonzagoTimer mTimeSinceNPCAttackedPlayer;               // 0x3a0 (dev 0x380) relaid
+  bool mbNPCAttackedByPlayer;                                  // 0x3c0 (dev 0x3a0) relaid
+  SP::cGonzagoTimer mTimeSinceNPCAttackedByPlayer;             // 0x3c8 (dev 0x3a8) relaid
+  bool mbNPCSeveredPlayerTradeRoute;                           // 0x3e8 (dev 0x3c8) relaid
+  SP::cGonzagoTimer mTimeSinceNPCSeveredPlayerTradeRoute;      // 0x3f0 (dev 0x3d0) relaid
+  eastl::map<EA::AutoRefCount<SP::cCity>,float,eastl::less<EA::AutoRefCount<SP::cCity> >,eastl::allocator> mDistanceToCityMap; // 0x410 (dev 0x3f0) relaid
+  SP::cUfoReactionHelper* mpUfoReactionHelper;                 // 0x42c (dev 0x40c) relaid
+  bool mbOwnsDamagedVehicle;                                   // 0x430 (dev 0x410) relaid
+  bool mbHasHealedVehicle;                                     // 0x431 (dev 0x411) relaid
+  int mOfferToTradeCityState;                                  // 0x434 (dev 0x414) relaid
+  SP::cCity* mpOfferToTradeCity;                               // 0x438 (dev 0x418) relaid
+  int mOfferToBuyCityState;                                    // 0x43c (dev 0x41c) relaid
+  SP::cCity* mpOfferToBuyCity;                                 // 0x440 (dev 0x420) relaid
+  int mOfferAmount;                                            // 0x444 (dev 0x424) relaid
+  float mTargetAmount;                                         // 0x448 (dev 0x428) relaid
+  SP::cCity* mpLastCityCaptured;                               // 0x44c (dev 0x42c) relaid
+  SP::eAttitudeTypes mLastAttitudeTowardPlayerCiv;             // 0x450 (dev 0x430) relaid
+  EA::AutoRefCount<SP::cCity> mMusicPlayingCity;               // 0x454 (dev 0x434) relaid
+  EA::AutoRefCount<SP::cCity> mMilitaryExpansionCity;          // 0x458 (dev 0x438) relaid
+  EA::AutoRefCount<SP::cCity> mReligiousExpansionCity;         // 0x45c (dev 0x43c) relaid
+  EA::AutoRefCount<SP::cCity> mDiploAttackCity;                // 0x460 (dev 0x440) relaid
+  EA::AutoRefCount<SP::cCommodityNode> mExpansionMineral;      // 0x464 (dev 0x444) relaid
+  EA::AutoRefCount<SP::cCommodityNode> mClaimMineral;          // 0x468 (dev 0x448) relaid
+  EA::AutoRefCount<SP::cCivilization> mNemesisCiv;             // 0x46c (dev 0x44c) relaid
+  bool mbSuperweaponCapability[9];                             // 0x470 (dev 0x450) relaid
+  SP::cGonzagoTimer mSuperweaponCooldown[9];                   // 0x480 (dev 0x460) relaid
+  float mDomesticBudget;                                       // 0x5a0 (dev 0x580) relaid
+  float mExpansionBudget;                                      // 0x5a4 (dev 0x584) relaid
 };
 #pragma pack(pop)
-// sizeof(cCivilization) expected 0x598 (unverified)
+// sizeof(cCivilization) expected 0x5a8 (unverified)
 
 }  // namespace SP
 

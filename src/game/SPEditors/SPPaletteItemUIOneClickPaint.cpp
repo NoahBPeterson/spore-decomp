@@ -86,11 +86,8 @@ namespace ResourceMan {
 struct Key_s005e_e480 {
   unsigned int mInstance, mType, mGroup;
   Key_s005e_e480() {}
-  Key_s005e_e480(unsigned int instance, unsigned int type, unsigned int group) {
-    mType = type;
-    mGroup = group;
-    mInstance = instance;
-  }
+  Key_s005e_e480(unsigned int instance, unsigned int type, unsigned int group)
+      : mInstance(instance), mType(type), mGroup(group) {}
 };  // namespace ResourceMan
 }
 }
@@ -161,6 +158,7 @@ class IWinProc_s005e_e480 : public COM::IUnknown32_s005e_e480 {
 }
 namespace EA {
 namespace UTFWin {
+class IWindowMgr;
 class IWindowManager {
  public:
   PV(0)
@@ -203,8 +201,8 @@ namespace Messaging {
 class AutoHandler_s005e_e480 {
  public:
   AutoHandler_s005e_e480() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
-  void Init(Server_s005e_e480* pServer, IHandler_s005e_e480* pHandler, const uint32_t* pIdArray, uint32_t nIdArrayCount,
-            int nPriority) {
+  __forceinline void Init(Server_s005e_e480* pServer, IHandler_s005e_e480* pHandler, const uint32_t* pIdArray,
+                          uint32_t nIdArrayCount, int nPriority) {
     mpServer = pServer;
     mpHandler = pHandler;
     mpIdArray = pIdArray;
@@ -231,15 +229,10 @@ class AutoHandler_s005e_e480 {
 }
 }
 namespace EA {
-class Stopwatch_s005e_e480 {
+class Stopwatch_s005e_e480 : public EA::Stopwatch {
  public:
-  enum Units { kUnitsCycles = 0, kUnitsMilliseconds = 4 };
-  Stopwatch_s005e_e480(int nUnits = kUnitsCycles, bool bStartImmediately = false);  // 0x0093a560
+  __forceinline Stopwatch_s005e_e480(int nUnits, bool bStartImmediately) : EA::Stopwatch(nUnits, bStartImmediately) {}
   bool IsRunning() const { return (mnStartTime != 0); }
-  uint64_t mnStartTime;                // +0x0
-  uint64_t mnTotalElapsedTime;         // +0x8
-  int mnUnits;                         // +0x10
-  float mfStopwatchCyclesToUnitsCoefficient;  // +0x14
 };
 }
 using EA::AutoRefCount_s005e_e480;
@@ -248,18 +241,6 @@ using EA::UTFWin::IWindow_s005e_e480;
 using EA::UTFWin::IWinProc_s005e_e480;
 using EA::UTFWin::Message_s005e_e480;
 using EA::RectT_s005e_e480;
-class cSPUILayout_s005e_e480 {
- public:
-  cSPUILayout_s005e_e480();  // 0x00810000
-  virtual ~cSPUILayout_s005e_e480();
-  virtual int AddRef();
-  virtual int Release();
-  bool Init(const Key_s005e_e480& key, bool bVisible, uint32_t parentID);          // 0x008120d0
-  void SetParentWin(IWindow_s005e_e480* parent, bool bFit, uint32_t parentID);     // 0x008121b0
-  IWindow_s005e_e480* FindWindowByID(uint32_t id, bool recursive);                 // 0x008105b0
-  void Shutdown(bool bRemove);                                          // 0x00811ad0
-  uint32_t mData[5];
-};
 namespace SPUIHelpers {
 extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005e_e480* window) throw(...);              // 0x00806bf0
 }
@@ -279,7 +260,7 @@ namespace SP {
 EA::Messaging::Server* MessageServer();   // 0x0067dcc0
 }
 namespace SP {
-EA::UTFWin::IWindowManager* WindowManager();      // 0x0067caa0
+EA::UTFWin::IWindowMgr* WindowManager();      // 0x0067caa0
 }
 namespace SP {
 }
@@ -299,7 +280,7 @@ struct cSPPaletteInfo_s005e_e480 {
   int mRefCount;                            // +0x4
   cSPEditorEconomy_s005e_e480* mEconomy;               // +0x8
   uint32_t mPad0c;
-  SwatchInfo* mCollectableItems;     // +0x10
+  AutoRefCount_s005e_e480<SwatchInfo> mCollectableItems;     // +0x10
   uint32_t mPad14;
   wchar_t mCurrencyChar;                    // +0x18
   uint32_t mPad1c[4];
@@ -419,8 +400,8 @@ class cSPPaletteItemUIOneClickPaint_s005e_e480 : public cSPPaletteItemUISelectab
   uint32_t mPaintGroupId;                       // +0x2c
   AutoRefCount_s005e_e480<IWindow_s005e_e480> mWinThumbnail;          // +0x30
   AutoRefCount_s005e_e480<IWindow_s005e_e480> mWinNewItem;            // +0x34
-  AutoRefCount_s005e_e480<cSPUILayout_s005e_e480> mSelectedLayout;    // +0x38
-  AutoRefCount_s005e_e480<cSPUILayout_s005e_e480> mRolloverLayout;    // +0x3c
+  AutoRefCount_s005e_e480< ::cSPUILayout> mSelectedLayout;    // +0x38
+  AutoRefCount_s005e_e480< ::cSPUILayout> mRolloverLayout;    // +0x3c
   AutoRefCount_s005e_e480<IWindow_s005e_e480> mWinBase;               // +0x40
   EA::Messaging::AutoHandler_s005e_e480 mAutoHandler;      // +0x44
   bool mLocked;                                 // +0x58
@@ -504,14 +485,21 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cPaletteFilter* item, IWindo
   mLocked = false;
   mWinNewItem.AsOutParam();
   if (item && window) {
-    mSelectedLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005e_e480();
-    mSelectedLayout->Init(Key_s005e_e480(0xd71d1992, 0x510a95b, 0x40464100), true, 0x5b598fa);
-    mRolloverLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005e_e480();
-    mRolloverLayout->Init(Key_s005e_e480(0xdd1d231a, 0x510a95b, 0x40464100), true, 0x5b598fa);
+    mSelectedLayout = new ("Editor", 0, 0, 0, 0) ::cSPUILayout();
+    EA::ResourceMan::Key layoutKey;
+    layoutKey.mType = 0x510a95b;
+    layoutKey.mGroup = 0x40464100;
+    layoutKey.mInstance = 0xd71d1992;
+    mSelectedLayout->Init(layoutKey, true, 0x5b598fa);
+    mRolloverLayout = new ("Editor", 0, 0, 0, 0) ::cSPUILayout();
+    layoutKey.mType = 0x510a95b;
+    layoutKey.mGroup = 0x40464100;
+    layoutKey.mInstance = 0xdd1d231a;
+    mRolloverLayout->Init(layoutKey, true, 0x5b598fa);
     mWinBase = window;
     IWindow_s005e_e480* const pThumbnail = window->FindWindowByID(0x5cb2c81, true);
-    mSelectedLayout->SetParentWin(mWinBase, true, 0x5b598fa);
-    IWindow_s005e_e480* pWindow = mSelectedLayout->FindWindowByID(0x5caddd5, true);
+    mSelectedLayout->SetParentWin((EA::UTFWin::IWindow*)(IWindow_s005e_e480*)mWinBase, true, 0x5b598fa);
+    IWindow_s005e_e480* pWindow = (IWindow_s005e_e480*)mSelectedLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) {
       SPUIHelpers::SetWindowAreaToParent_00806bf0(pWindow);
       SPUIHelpers::SetWindowScale_00808210(pWindow, 0.8f);
@@ -543,8 +531,8 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cPaletteFilter* item, IWindo
       }
       window->GetParent()->AddWindow(mWinNewItem);
     }
-    mRolloverLayout->SetParentWin(mWinThumbnail, true, 0x5b598fa);
-    pWindow = mRolloverLayout->FindWindowByID(0x5caddd5, true);
+    mRolloverLayout->SetParentWin((EA::UTFWin::IWindow*)mWinThumbnail.mpObject, true, 0x5b598fa);
+    pWindow = (IWindow_s005e_e480*)mRolloverLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) {
       SPUIHelpers::SetWindowAreaToParent_00806bf0(pWindow);
       SPUIHelpers::SetWindowScale_00808210(pWindow, 0.8f);
@@ -564,7 +552,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Update(float)
     if (!mUnlockTimer.IsRunning() && mLocked) {
       SPUIHelpers::SetWindowAlpha(mWinNewItem, 0.0f);
       const RectT_s005e_e480 area = SPUIHelpers::GetWindowScreenArea(mWinBase);
-      const RectT_s005e_e480 screen = WindowManager()->GetMainWindow()->GetRealArea();
+      const RectT_s005e_e480 screen = ((EA::UTFWin::IWindowManager*)WindowManager())->GetMainWindow()->GetRealArea();
       if ((area.left + area.right) * 0.5f < (screen.right - screen.left)) {
         if (mWinBase->GetParent()->GetParent()->GetParent()->GetFlags() & 1) {
           if ((area.bottom - area.top) > 2.0f) {
@@ -632,9 +620,9 @@ namespace SP {
 void cSPPaletteItemUIOneClickPaint_s005e_e480::OnSelected()
 {
   if (mSelectedLayout && mRolloverLayout) {
-    IWindow_s005e_e480* pWindow = mSelectedLayout->FindWindowByID(0x5caddd5, true);
+    IWindow_s005e_e480* pWindow = (IWindow_s005e_e480*)mSelectedLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) pWindow->SetFlag(1, true);
-    pWindow = mRolloverLayout->FindWindowByID(0x5caddd5, true);
+    pWindow = (IWindow_s005e_e480*)mRolloverLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) pWindow->SetFlag(1, false);
   }
 }
@@ -645,7 +633,7 @@ namespace SP {
 void cSPPaletteItemUIOneClickPaint_s005e_e480::OnDeselected()
 {
   if (mSelectedLayout) {
-    IWindow_s005e_e480* pWindow = mSelectedLayout->FindWindowByID(0x5caddd5, true);
+    IWindow_s005e_e480* pWindow = (IWindow_s005e_e480*)mSelectedLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) pWindow->SetFlag(1, false);
   }
 }
@@ -656,7 +644,7 @@ namespace SP {
 void cSPPaletteItemUIOneClickPaint_s005e_e480::OnRollover()
 {
   if (mRolloverLayout && !IsSelected()) {
-    IWindow_s005e_e480* pWindow = mRolloverLayout->FindWindowByID(0x5caddd5, true);
+    IWindow_s005e_e480* pWindow = (IWindow_s005e_e480*)mRolloverLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) pWindow->SetFlag(1, true);
   }
   cPaletteWidget::OnRollover();
@@ -668,7 +656,7 @@ namespace SP {
 void cSPPaletteItemUIOneClickPaint_s005e_e480::OffRollover()
 {
   if (mRolloverLayout && !IsSelected()) {
-    IWindow_s005e_e480* pWindow = mRolloverLayout->FindWindowByID(0x5caddd5, true);
+    IWindow_s005e_e480* pWindow = (IWindow_s005e_e480*)mRolloverLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) pWindow->SetFlag(1, false);
   }
   cPaletteWidget::OffRollover();

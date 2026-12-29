@@ -1,4 +1,3 @@
 # nonmatching: compiles and is behaviourally equivalent to the original (difftest PASS/WEAK)
 # but is not byte-exact.
 # fields: <va> <diff-bytes> <flags> <difftest> <reason>
-009fc140 195 /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK BehaviorTableExpand: expands behaviour ids from an rbtree (g_166c080) into the 0x20-slot table at +8/+0x88. 144 valid inputs, 72.5% coverage; 202 vs 216 bytes. [equiv: WEAK]

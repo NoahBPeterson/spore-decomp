@@ -1,3 +1,2 @@
 00a14380 302 EA::Audio::Group::Shutdown: complete; 248 diff, hash-table clear loop and call schedule differ; difftest PASS (79.8% coverage)
 00a145c0 158 EA::Audio::Group ctor body / HTable28: complete; 101 diff, inline member-ctor argument stores differ; difftest PASS
-00a146a0 61 Playlist::Choose: complete; 31 diff, rand scaling/remainder schedule differs (closest of 9 probed shapes); difftest PASS

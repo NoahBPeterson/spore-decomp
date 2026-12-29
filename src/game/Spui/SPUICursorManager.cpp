@@ -18,6 +18,7 @@
 #include "EA/Variant.h"
 #include "cISPUICursorAttachment.h"
 #include "cSPUILayoutManager.h"
+#include "cSPUILayout.h"
 #include "Spui/cSPUICursorManager.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
@@ -25,6 +26,10 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include <string.h>
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWinControls/IWinText.h"
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
 namespace SP { class ICanvas; ICanvas* Canvas(); }
 extern "C" const char kAppZoneName[];
 extern wchar_t gEmptyString16[];
@@ -322,9 +327,10 @@ extern "C" void* GetDefaultAllocator_009512c0() throw(...);  // 0x009512c0
 
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
 extern "C" void __cdecl HelpWFun(float* outX, float* outY) throw(...);                             // 0x00804ed0
-bool __cdecl DispatchCursorProc(ICursorWindow* win, ICursorProc* proc, int a, int b);      // 0x00806a60
+struct UIWindowInterface;
+char SetWindowImageFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex);  // 0x00806a60
 namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }                           // 0x00805070
-void* __cdecl UI_Window_Ctor(void* mem);                                                   // 0x00962a10
+struct WindowLayout { WindowLayout(); };  // EA::UTFWin::Window, defined in UTFSpore_Win32/Window.cpp
 
 void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 float* __cdecl SP_GetPropertyAsFloat();
@@ -402,19 +408,29 @@ void __stdcall GetCursorPositionInt(int* outX, int* outY)
   *outY = static_cast<int>(y);
 }
 
+extern "C" char kWindowSerializableVtable[];   // 0x01414b10
+extern "C" char kWindowIWindowVtable[];        // 0x014431f8
+extern float g_140c6e8;                        // 0x0140c6e8 (cursor window size)
+
+// Retail returns a bool here (al); the header's Init is declared int.
+struct CursorManager_s008014c0 : cSPUICursorManager { bool Init(); };
+
 // @ 0x008014c0
-int cSPUICursorManager::Init()
+bool CursorManager_s008014c0::Init()
 {
   if (mbInitialized)
     return 1;
+
+  // The parent window of the cursor info (a window subclass: IWindow is at +4).
   CursorWindowAlloc* mem = (CursorWindowAlloc*)AllocAligned(0x20c, 4, "UI/UI/Cursor info parent window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-  ICursorWindow* win = 0;
+  ICursorWindow* win;
   if (mem) {
-    UI_Window_Ctor(mem);
-    mem->vptr0 = 0;
-    mem->vptr4 = 0;
-    win = reinterpret_cast<ICursorWindow*>(mem);
-  }
+    ((WindowLayout*)mem)->WindowLayout::WindowLayout();  // 0x00962a10
+    mem->vptr0 = kWindowSerializableVtable;
+    win = reinterpret_cast<ICursorWindow*>(&mem->vptr4);
+    mem->vptr4 = kWindowIWindowVtable;
+  } else
+    win = 0;
   ICursorWindow* old = mpAttachmentParent;
   if (win != old) {
     if (win)
@@ -429,6 +445,44 @@ int cSPUICursorManager::Init()
   ICursorWindow* mainWin = WorldMainWindow();
   mainWin->ChildAdd(mpAttachmentParent);
   mpAttachmentParent->SetSize(1.0f, 1.0f);
+  float x, y;
+  HelpWFun(&x, &y);
+  mpVtable->OnMouseMove(this, x, y);
+
+  // The custom cursor window.
+  void* mem2 = AllocAligned(0x20c, 4, "UI/CursorWindow", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
+  ICursorWindow* win2;
+  if (mem2) {
+    WindowLayout* window = new (mem2) WindowLayout;
+    win2 = window ? reinterpret_cast<ICursorWindow*>(&reinterpret_cast<CursorWindowAlloc*>(window)->vptr4) : 0;
+  } else
+    win2 = 0;
+  ICursorWindow* old2 = mpCustomCursorWindow;
+  if (win2 != old2) {
+    if (win2)
+      win2->AddRef();
+    mpCustomCursorWindow = win2;
+    if (old2)
+      old2->Release();
+  }
+  mpCustomCursorWindow->SetFlag(0x10, 1);
+  mpCustomCursorWindow->SetFlag(1, 0);
+  mainWin->ChildAdd(mpCustomCursorWindow);
+  mpCustomCursorWindow->SetSize(g_140c6e8, g_140c6e8);
+
+  // The drop-cursor icons layout (kept at +0x54).
+  cSPUILayout* layout = new ("Simulator/DropCursorIcons", 0, 0, 0, 0) cSPUILayout;
+  cSPUILayout* old3 = reinterpret_cast<cSPUILayout*>(mpCursorProc);
+  if (layout != old3) {
+    if (layout)
+      layout->AddRef();
+    mpCursorProc = reinterpret_cast<ICursorProc*>(layout);
+    if (old3)
+      old3->Release();
+  }
+  if (reinterpret_cast<cSPUILayout*>(mpCursorProc)->Init(L"DropCursorIcons", 0x40464100, true, 0x5b598fa))
+    reinterpret_cast<cSPUILayout*>(mpCursorProc)->SetVisibility(false);
+
   mbInitialized = 1;
   return 1;
 }
@@ -475,7 +529,7 @@ bool cSPUICursorManager::SetCursorAttachment(cISPUICursorAttachment* attachment)
       if (attachment->Init()) {
         ICursorWindow* rootWin = reinterpret_cast<ICursorWindow*>(attachment->GetRootWindow());
         if (rootWin) {
-          mpAttachment = attachment;
+          *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)&mpAttachment = (EA::UTFWinControls::IWinText*)attachment;
           mpAttachmentParent->ChildAdd(rootWin);
           rootWin->SetPosition(0.0f, 0.0f);
           mpAttachmentParent->SetFlag(1, 1);
@@ -503,7 +557,7 @@ int C_00801920::Get() { return field; }
 bool cSPUICursorManager::RunCustomCursorProc(int arg)
 {
   if (mpCustomCursorWindow && mpCursorProc)
-    return DispatchCursorProc(mpCustomCursorWindow, mpCursorProc, arg, -1);
+    return ((bool (*)(ICursorWindow*, ICursorProc*, int, int))SetWindowImageFromLayout)(mpCustomCursorWindow, mpCursorProc, arg, -1);
   return false;
 }
 
@@ -859,25 +913,44 @@ bool cSPUICursorManager::AddStandardCursors()
   return true;
 }
 
+struct il2c_bi_i_s008024e0 { int m0; __forceinline il2c_bi_i_s008024e0(int p0) { m0 = p0; } il2c_bi_i_s008024e0(const il2c_bi_i_s008024e0&); };
+struct C_00e5c780_s008024e0 { void FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x008024e0
 bool cSPUICursorManager::Remove(uint32_t k)
 {
-  uint32_t key = k;
-  CursorNode* it;
-  mCursorMap.Find(&it, &key);
-  bool removed = false;
-  if (it != mCursorMap.EndNode()) {
-    CursorInfo* info = &it->mValue.second;
-    if (info == mpGlobalCursor) mpGlobalCursor = 0;
-    if (info == mpLocalCursor) mpLocalCursor = 0;
-    if (info == mpActiveCursor) mpActiveCursor = 0;
-    if (info == mpCanvasCursor) mpCanvasCursor = 0;
-    removed = DestroyEntry(CursorMapIter(it));
-    mCursorMap.Erase(CursorMapIter(it));
-    if (mbCursorVisible && mpActiveCursor != 0)
-      Refresh();
-  }
-  return removed;
+    int x4;
+    int v_l4;
+    int t1005 = (int)this; int& t1005_r = t1005;
+    int t1009 = t1005_r + 12;
+    *(int*)&(x4) = (int)k;
+    ((C_00e5c780_s008024e0*)t1009)->FUN_00e5c780((unsigned int)(((int)((int)&v_l4))), (unsigned int)(((int)((int)&x4))));
+    int t1014 = *(volatile int*)&v_l4;
+    if (t1014 != (t1005_r + 16)) {
+        int t1016 = t1014 + 20;
+        if (t1016 == *(int*)((char*)t1005_r + 48)) {
+            *(int*)((char*)t1005_r + 48) = 0;
+        }
+        if (t1016 == *(int*)((char*)t1005_r + 44)) {
+            *(int*)((char*)t1005_r + 44) = 0;
+        }
+        if (t1016 == *(int*)((char*)t1005_r + 56)) {
+            *(int*)((char*)t1005_r + 56) = 0;
+        }
+        if (t1016 == *(int*)((char*)t1005_r + 52)) {
+            *(int*)((char*)t1005_r + 52) = 0;
+        }
+        typedef bool (cSPUICursorManager::*DestroyFn)(il2c_bi_i_s008024e0);
+        bool t1023 = (((cSPUICursorManager*)t1005_r)->*reinterpret_cast<DestroyFn>(&cSPUICursorManager::DestroyEntry))(il2c_bi_i_s008024e0(t1014));
+        typedef void (CursorMap::*EraseFn)(void*, il2c_bi_i_s008024e0);
+        (((CursorMap*)t1009)->*reinterpret_cast<EraseFn>(&CursorMap::Erase))(&x4, il2c_bi_i_s008024e0(t1014));
+        if (*(unsigned char*)((char*)t1005_r + 64) != 0) {
+            if (*(int*)((char*)t1005_r + 56) != 0) {
+                ((cSPUICursorManager*)t1005_r)->Refresh();
+            }
+        }
+        return t1023;
+    }
+    return false;
 }
 
 // @ 0x00802580

@@ -18,3 +18,5 @@
 ../src/game/SPBake/_at_004a0000.cpp  ?SetAllNodeStates@cSPEditorModel_s004a4d60@SP@@QAEXH@Z  004ae090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?SnapBlocks@cSPEditorModel_s004a4d60@SP@@QAE_NXZ  004ae0f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?LoadBlocks@cSPEditorModel_s004a4d60@SP@@QAE_NPAXPAVcSPEditorPhysicsWorld_s004a_d550@@_N2@Z  004ae260  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?Resize4@AutoRefVector@@QAEXI@Z  004afbf0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?Resize4F@AutoRefVector@@QAEXI@Z  004afc80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -55,7 +55,6 @@ extern "C" void* __cdecl FUN_007ec160(int, ...);
 extern "C" void  __cdecl FUN_007eb820(int, ...);
 extern "C" void  __cdecl FUN_00e82dc0(void*);
 extern "C" void  __cdecl FUN_00e63400(void*);
-extern "C" void  __cdecl EA_SetNumberString(int, int, wchar_t*, int);               // 0x881ae0
 extern "C" void  __cdecl FUN_00a80dd0(void*, void*);                                // SimpleVector<CellData*> insert
 extern "C" void  __cdecl FUN_004558a0(void*, void*);                                // SimpleVector<uint> insert
 extern "C" void* __cdecl FUN_0099efa0(void*, void*, void*);
@@ -223,60 +222,8 @@ void FixedVec44::DoInsertValue(SoundElem* position, const SoundElem& value) {
     }
 }
 
-// ================================================================ 00e63f90
-struct S9a9600 { char pad[0xc]; void* mpEnd; void f(void* p); };              // 0x009a9600
-struct RefVec5f3680 { void DoDestroyValues(void* pFirst, void* pLast); };   // 0x005f3680
-void __fastcall FUN_00c2e4e0(void* p);            // 0x00c2e4e0 (SetSerializer)
-struct BigObj {
-    virtual void v0();            // vtable at +0
-    void Destroy();
-};
-// @ 0x00e63f90
-void BigObj::Destroy() {
-    char* self = (char*)this;
-    RefVec5f3680* pVec = (RefVec5f3680*)(self + 0x519c);
-    pVec->DoDestroyValues(*(void**)(self + 0x519c), *(void**)(self + 0x51a0));
-    void* pBuf = *(void**)(self + 0x519c);
-    if (pBuf && ((int*)pBuf)[-1])
-        operator_delete(pBuf);
-    {
-        RefObj* pRef = *(RefObj**)(self + 0x5190);
-        if (pRef)
-            pRef->Release();
-    }
-    {
-        S9a9600* pS = (S9a9600*)(self + 0x5170);
-        pS->f(pS->mpEnd);
-    }
-    {
-        RefObj* pRef = *(RefObj**)(self + 0x5164);
-        if (pRef)
-            pRef->Release();
-    }
-    void* p4128 = *(void**)(self + 0x4128);
-    if (p4128 && p4128 != *(void**)(self + 0x4138))
-        operator_delete(p4128);
-    void* p00e0 = *(void**)(self + 0xe0);
-    if (p00e0 && p00e0 != *(void**)(self + 0xf0))
-        operator_delete(p00e0);
-    FUN_00c2e4e0(self + 0xc4);
-    FUN_00c2e4e0(self + 0xa8);
-    FUN_00c2e4e0(self + 0x8c);
-    {
-        S9a9600* pS = (S9a9600*)(self + 0x70);
-        pS->f(pS->mpEnd);
-    }
-    FUN_00c2e4e0(self + 0x54);
-    FUN_00c2e4e0(self + 0x38);
-    FUN_00c2e4e0(self + 0x1c);
-    {
-        RefObj* pRef = *(RefObj**)self;
-        if (pRef)
-            pRef->Release();
-    }
-}
-
 // ================================================================ 00e64090
+void __fastcall FUN_00c2e4e0(void* p);            // 0x00c2e4e0 (SetSerializer)
 static __forceinline long AtomicAdd(long* p, long v) { return _InterlockedExchangeAdd(p, v); }
 struct S00e61710 { void f(); };                    // 0x00e61710
 struct cMWModelRefSet { void Destroy(); };         // 0x00e63400
@@ -340,62 +287,6 @@ void GfxObj::Destroy() {
         }
     }
     ((cMWModelRefSet*)self)->Destroy();
-}
-
-// ================================================================ 00e642a0
-struct DNAEffectTextBase1_00e642a0 {
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-};
-struct DNAEffectTextBase2_00e642a0 {
-    virtual ~DNAEffectTextBase2_00e642a0() {}
-    int mRefCount;
-    DNAEffectTextBase2_00e642a0() : mRefCount(0) {}
-};
-extern wchar_t g_emptyWStr_00e642a0[2];
-struct String16_00e642a0 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    int mAlloc;
-    String16_00e642a0()
-        : mpBegin(g_emptyWStr_00e642a0), mpEnd(g_emptyWStr_00e642a0), mpCapacity(g_emptyWStr_00e642a0 + 1) {}
-};
-struct DNAEffectText_00e642a0 : public DNAEffectTextBase1_00e642a0, public DNAEffectTextBase2_00e642a0 {
-    String16_00e642a0 mText;
-    DNAEffectText_00e642a0() {}
-    virtual int AddRef();
-    virtual int Release();
-    void* operator new(unsigned int sz, const char* name, int a, int b, const char* file, int line) {
-        return operator_new(sz, name, a, b, file, line);
-    }
-    void operator delete(void* p, const char*, int, int, const char*, int) { (void)p; }
-};
-
-template <class T>
-struct IntrusivePtr_00e642a0 {
-    T* mpObject;
-    IntrusivePtr_00e642a0(T* p) : mpObject(p) {
-        if (mpObject) mpObject->AddRef();
-    }
-    ~IntrusivePtr_00e642a0() {
-        if (mpObject) mpObject->Release();
-    }
-};
-
-// @ 0x00e642a0
-void __cdecl SP_sUpdateDNAEffect(void* a1, int param2) {
-    IntrusivePtr_00e642a0<DNAEffectText_00e642a0> obj(
-        new ("Simulator", 0, 0, 0, 0) DNAEffectText_00e642a0());
-    if (param2 == 0) {
-        WStr_Format((wchar_t*)&obj.mpObject->mText, L"%lc%lc", 0x2b, 0x268b);
-    } else {
-        uint32_t buf[32];
-        EA_SetNumberString(1, 0, (wchar_t*)buf, 0x40);
-        ((wchar_t*)buf)[63] = 0;
-        WStr_Format((wchar_t*)&obj.mpObject->mText, L"%lc%lc%ls", 0x268b, 0x2b, (wchar_t*)buf);
-    }
-    (*(void(__thiscall**)(void*, int, void*))(*(int*)a1 + 0x4c))(a1, 8, obj.mpObject);
 }
 
 // ================================================================ 00e64390
@@ -542,10 +433,6 @@ void* __fastcall FUN_00e647d0(void* self) {
     FUN_00743b50((char*)self + 0x168);
     return self;
 }
-
-// ================================================================ 00e648d0
-// @ 0x00e648d0
-void FUN_00e648d0() { }
 
 // ================================================================ 00e643e0
 // @ 0x00e643e0

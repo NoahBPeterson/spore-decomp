@@ -38,7 +38,7 @@ extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   
 extern wchar_t gEmptyString16[];
 
 // ---- items of slice s00a73110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char* gActive;          // 0x01554938 -> 0x01456170 "active"
+const char* gActive = "active";      // 0x01554938
 extern const int gZeroValue;         // 0x013ec47c (first dword of a default table)
 struct string {
     char* mpBegin;
@@ -254,7 +254,7 @@ virtual void vb4();
 namespace EA { namespace Swarm {
 struct cEffectsManagerView {                                 // defined in Swarm/EffectsManager.cpp
     void ClearAllEffects();                                  // 0x00a6d480
-    unsigned int FindWorld(char const* name);                // 0x00a6d840
+    unsigned int GetWorldByName(char const* name);           // 0x00a6d840
 };
 bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a72cd0
 bool __cdecl OpenEffectsFile(const char* path);                        // 0x00a72f70
@@ -264,7 +264,7 @@ struct cEffectsManager : cEffectsManagerVT {
     cIEffectResources* mpResources;                            // +0x48
     __forceinline cIEffectWorld* GetWorld(const char* name)    // 0x00a6d840
     {
-        return reinterpret_cast<cIEffectWorld*>(reinterpret_cast<EA::Swarm::cEffectsManagerView*>(this)->FindWorld(name));
+        return reinterpret_cast<cIEffectWorld*>(reinterpret_cast<EA::Swarm::cEffectsManagerView*>(this)->GetWorldByName(name));
     }
 };
 struct RandomLinearCongruential_s00a7_3110 {
@@ -524,11 +524,13 @@ struct cEffectsWorld {
     int mState;                                                                   // +0x20
     char pad24[0x90 - 0x24];
     int mNumEffects;                                                              // +0x90
+    int GetState() const { return mState; }
 };
 struct WorldNode {
     uint32_t mKey;
     cEffectsWorld* mpWorld;
     WorldNode* mpNext;
+    uint32_t GetKey() const { return mKey; }
 };
 struct WorldIterator {
     WorldNode* mpNode;
@@ -629,8 +631,6 @@ struct cEffectsManagerView {
     WorldTable mWorlds;                                                           // +0x224
     char pad230[0x244 - 0x230];
     cEffectsWorld* mpDefaultWorld;                                                // +0x244
-    void ClearAllEffects();                                                        // 0x00a6d480
-    unsigned int GetWorldByName(char const *name);                                   // 0x00a6d840
 };
 namespace EA {
 namespace ArgScript {
@@ -1236,8 +1236,8 @@ EA::Swarm::cEffectsManagerCheat_s00a7_3110::cEffectsManagerCheat_s00a7_3110(EA::
 }
 
 // ---- 0x00a73ef0: cEffectCheat ctor/dtor (verbatim slice types; stand-ins renamed to avoid header copies)
-extern const char* gEmitStrength;                               // 0x01554808 ("emitStrength")
-extern const char* gModelOverride;                              // 0x015548e0 ("modelOverride")
+const char* gEmitStrength = "emitStrength";                     // 0x01554808
+const char* gModelOverride = "modelOverride";                   // 0x015548e0
 struct Vector3_s00a73ef0 { float x, y, z; };
 template <class T>
 struct vector_s00a73ef0 {
@@ -1399,13 +1399,13 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         WorldIterator itEnd = mpManager->mWorlds.end();
         for (; it != itEnd; it.increment()) {
             cEffectsWorld* world = it.mpNode->mpWorld;
-            if (world->mState != 0 && !IsSet(4))
+            if (world->GetState() != 0 && !IsSet(4))
                 continue;
             effects.clear();
             world->GetEffects(&effects, mpWorldName, mode);
             if (effects.mpBegin != effects.mpEnd || IsSet(4)) {
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "world 0x%08x [%s]%s:\n", it.mpNode->mKey,
-                       LookupInt8(world->mState, kWorldStateNames),
+                       LookupInt8(world->GetState(), kWorldStateNames),
                        world != mpManager->mpDefaultWorld ? "" : " [default]");
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, " %-60.60s  %-5s %-5s %-5s %-5s %-5s %-5s %-5s %-5s\n", "effect name",
                        "sim_ms", "effects", "cmpts", "meta", "quad", "model", "decal", "ribbon");
@@ -1462,7 +1462,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
 
     if (IsSet(1)) {
         if (mpWorldName == 0)
-            mpManager->ClearAllEffects();
+            ((EA::Swarm::cEffectsManagerView*)mpManager)->ClearAllEffects();
         else {
             EffectList effects;
             mpManager->GetEffects(&effects, mpWorldName, true);
@@ -1473,7 +1473,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
 
     if (IsSet(2)) {
         if (mpWorldName == 0)
-            mpManager->ClearAllEffects();
+            ((EA::Swarm::cEffectsManagerView*)mpManager)->ClearAllEffects();
         else {
             EffectList all;
             EffectList inWorld;
@@ -1507,18 +1507,18 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         mpManager->SetQuality(mQuality, 5);
 
     if (IsSet(15)) {
-        WorldIterator it = mpManager->mWorlds.begin();
+        WorldIterator itStart = mpManager->mWorlds.begin();
         WorldIterator itEnd = mpManager->mWorlds.end();
-        for (; it != itEnd; it.increment()) {
+        for (WorldIterator it = itStart; it != itEnd; it.increment()) {
             cEffectsWorld* world = it.mpNode->mpWorld;
             ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "world 0x%08x, %d effects, %s %s\n", it.mpNode->mKey, world->mNumEffects,
-                   LookupInt8(world->mState, kWorldStateNames),
+                   LookupInt8(world->GetState(), kWorldStateNames),
                    world != mpManager->mpDefaultWorld ? "" : "[default]");
         }
     }
 
     if (IsSet(11)) {
-        cEffectsWorld* world = (cEffectsWorld *)(mpManager->GetWorldByName(mpSource));
+        cEffectsWorld* world = (cEffectsWorld *)(((EA::Swarm::cEffectsManagerView*)mpManager)->GetWorldByName(mpSource));
         if (world)
             world->SetTarget(mTarget);
     }
@@ -1559,14 +1559,16 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
     if (IsSet(20)) {
         int n = mpManager->mCollections.size();
         for (int i = 0; i < n; i++) {
-            if (mpManager->mCollections[i] && mpManager->mCollections[i]->IsCompiled())
+            cCollection* const collection = mpManager->mCollections[i];
+            if (collection && collection->IsCompiled())
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "compiled 0x%08x\n", mpManager->mCollections[i]);
         }
     }
 
     if (IsSet(21)) {
         ResourceKey key;
-        if (mpManager->mpDirectory && mpManager->mpDirectory->FindKey(0x11, mpCollectionName, &key)) {
+        cCollectionDirectory* const directory = mpManager->mpDirectory;
+        if (directory && directory->FindKey(0x11, mpCollectionName, &key)) {
             IRefCounted* collection = mpManager->GetResourceCache()->GetResource(key);
             if (collection) {
                 collection->AddRef();
@@ -1580,7 +1582,8 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
 
     if (IsSet(22)) {
         ResourceKey key;
-        if (mpManager->mpDirectory && mpManager->mpDirectory->FindKey(0x11, mpCollectionName, &key)) {
+        cCollectionDirectory* const directory = mpManager->mpDirectory;
+        if (directory && directory->FindKey(0x11, mpCollectionName, &key)) {
             IRefCounted* collection = mpManager->GetResourceCache()->GetResource(key);
             if (collection) {
                 collection->AddRef();

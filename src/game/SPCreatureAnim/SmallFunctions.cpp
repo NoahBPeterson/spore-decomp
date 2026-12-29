@@ -60,7 +60,7 @@ struct cCreature_s00a0_4a90 { char pad[380]; M_00a04a90_009b3aa0* p; void SetVis
 void cCreature_s00a0_4a90::SetVisible(int a0) { if (p) p->FUN_009b3aa0(a0); }
 
 // @ 0x00a04c80
-struct cAnimatingCreature_s00a0_4c80 { void SetTurnRate(int a0); };
+#include "SPCreatureAnim/SmallFunctions.h"
 void cAnimatingCreature_s00a0_4c80::SetTurnRate(int a0) { *(int*)(*(char**)((char*)this + 0x17c) + 0x2d0) = a0; }
 
 // @ 0x00a04ce0

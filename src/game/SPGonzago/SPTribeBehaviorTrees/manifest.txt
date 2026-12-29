@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00d9d8d0@@YA?AU?$It_d9d8d0@PAUXform_d9d8d0@@@@U?$It_d9d8d0@PBUXform_d9d8d0@@@@0U1@UFalseType_d9d8d0@@@Z  00d9d8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6090_s00da_5900@@YA_KI@Z  00da6090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da61e0@@YAXPAUcSPCreatureCitizen_s00da_5900@@H@Z  00da61e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6240@@YA_NPAVcSPCreatureCitizen@SP@@_K@Z  00da6240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6270@@YA_NPAUcSPCreatureCitizen_s00da_5900@@H@Z  00da6270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -14,6 +16,7 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6630@@YAMPAUcSPCreatureCitizen_s00da_5900@@PAX11PAUbehavior_stimuli_s00da_5900@@PAE@Z  00da6630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da66c0@@YAMPAUcSPCreatureCitizen_s00da_5900@@PAX11PAUbehavior_stimuli_s00da_5900@@PAE@Z  00da66c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6750@@YAMPAUcSPCreatureCitizen_s00da_5900@@PAX11PAUbehavior_stimuli_s00da_5900@@PAE@Z  00da6750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da67c0@@YAMPAUcSPCreatureCitizen_s00da_5900@@PAX11PAUbehavior_stimuli_s00da_5900@@PAE@Z  00da67c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6820@@YAMPAUCreature@@HHI@Z  00da6820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6880@@YAMPAUcSPCreatureCitizen_s00da_6880@@IIEPAUbehavior_stimuli@@PAE@Z  00da6880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6920@@YAMPAUcSPCreatureCitizen@@IIE@Z  00da6920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -36,6 +39,7 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da7300@@YAEPAUcSPCreatureCitizen@@@Z  00da7300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da7320@@YAXPAUcSPCreatureCitizen@@@Z  00da7320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da7330@@YAXPAUcSPCreatureCitizen@@@Z  00da7330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da7340@@YAEPAUcSPCreatureCitizen@@@Z  00da7340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da73e0@@YAIPAUcSPCreatureCitizen@@@Z  00da73e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da7410@@YAXPAUcSPCreatureCitizen@@@Z  00da7410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da7450@@YAEPAUcSPCreatureCitizen@@IIEPAUbehavior_stimuli@@PAM@Z  00da7450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -70,9 +74,15 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8960@@YAOPAUcSPCreatureCitizen@@HHHPAUbehavior_stimuli@@PAD@Z  00da8960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?f00da9330@@YAOPAUCreature_s00da_a530@@HHHPAUbehavior_stimuli_s00da_a530@@PAD@Z  00da9330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?f00da9360@@YAOPAUCreature_s00da_a530@@HHHPAUbehavior_stimuli_s00da_a530@@PAD@Z  00da9360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daa070@@YAMPAXIII@Z  00daa070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daa170@@YAMPAHIIIPAXPAE@Z  00daa170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daad10@@YIIPAUSelObj@@@Z  00daad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dac5d0@@YA_NPAUC5d0Obj@@@Z  00dac5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dac630@@YA_NPAUCitizen_s00da_bdf0@@HHHHPAUSt630@@@Z  00dac630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dac730@@YAXPAUCitizen_s00da_bdf0@@HHHHPAUSt730@@@Z  00dac730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dacd40@SP@@YAXPAVcSPCreatureCitizen_s00da_cd40@1@@Z  00dacd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dad260@SP@@YAXPAVcSPCreatureCitizen_s00da_cd40@1@@Z  00dad260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dad320@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHHHM@Z  00dad320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SpawnPlacementTest@@YA_NPAUSpawnHost@@HHHHPAUSpawnOut@@PAUSpawnIn@@@Z  00dadfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dae630@SP@@YA_NPAVcSPCreatureBase_s00da_dce0@1@HHHHPAUDomesticationBlock@1@H@Z  00dae630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dae680@SP@@YAXPAVcSPCreatureBase_s00da_dce0@1@HHHHPAUDomesticationBlock@1@H@Z  00dae680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -80,7 +90,10 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dae760@SP@@YAMPAVcSPCreatureBase_s00da_dce0@1@@Z  00dae760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dae7d0@SP@@YAMPAVcSPCreatureBase_s00da_dce0@1@@Z  00dae7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dae840@SP@@YA_NPAVcSPCreatureBase_s00da_dce0@1@HHHHPAUOrderValueBlock@1@H@Z  00dae840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dae8c0@SP@@YAMPAVcSPCreatureBase_s00da_dce0@1@@Z  00dae8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dae980@@YAEPAUCC@@HHHHPAH@Z  00dae980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daeca0@@YAEPAUCC@@HHHHPAUOut@@@Z  00daeca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daeee0@@YAOPAUCC@@HHHPAXPAE@Z  00daeee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daf270@@YAXPAUCC@@HHHHPAUState270@@@Z  00daf270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_COWER_Activate@@YA_NPAUCC@@HHHHPAUActState@@PAUA6@@@Z  00daf620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daf6b0@@YAXPAUCC@@HHHHPAPAX@Z  00daf6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -91,7 +104,11 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dafc80@@YADPAVcCreature@@PAX111PAUCharState@@PAUA7Obj@@@Z  00dafc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dafd90@@YAXPAVcCreature@@PAX111PAUDeactState@@@Z  00dafd90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db09c0@@YAXPAUCitizen_s00db_09c0@@HHHHPAUEatState@@@Z  00db09c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1520@@YAHPAUCitizen_s00db_10d0@@HHHHPAUStOrders@@PAUParamObj_s00db_10d0@@@Z  00db1520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db16d0@@YAXPAUCitizen_s00db_10d0@@HHHHPAUStEatD@@@Z  00db16d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1e70@@YADPAUCitizen_s00db_10d0@@HHHHPAUStDom@@@Z  00db1e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1fb0@@YAXPAUCitizen_s00db_10d0@@HHHHPAUStDom@@@Z  00db1fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2410@@YAXPAXIIIIPAUTaskCtx@@@Z  00db2410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2ba0@@YA_NPAUCreature_s00db2ba0@@HHHHPAH@Z  00db2ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2fa0@@YAXPAUTaskCtx@@IIII0@Z  00db2fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db32e0@@YA_NPAXIIIIPAUCtx_s00db32e0@@@Z  00db32e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -103,6 +120,7 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?CancelSocialAction@@YAEPAX@Z  00db4a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db6db0@@YIXPAVcGroupMovement_s00db_6e60@@@Z  00db6db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db6e60@cGroupMovement_s00db_6e60@@QAEX_N@Z  00db6e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db7050@@YAXPAVcSPCreatureBase_s00db_6e60@@IHIIPAUcMoveArg@@@Z  00db7050  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db7b60@@YAXPAUPlayer@@HHHHPAUMessage@@@Z  00db7b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db7d60@IdleBlock_s00db7d60@@QAEPAUVec3_s00db7d60@@PAU2@PBU2@@Z  00db7d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?EnterWalk@IdleBlock@@QAEXXZ  00db9130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -113,6 +131,8 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ??4cHealOtherData@SP@@QAEAAV01@ABV01@@Z  00dba120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dba2f0@@YAMPAUCreature_s00da_a530@@PAX11PAUbehavior_stimuli@@PAE@Z  00dba2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?PickAction@@YAPAUAction@@PAUPickContext@@@Z  00dbaa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?Reserve@SlotVector@@QAEXI@Z  00dbe140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?Insert@SlotVector@@QAEXPAUSlotEntry@@PBU2@@Z  00dbe200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?PushDefault@SlotVector@@QAEXXZ  00dbe380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?CreateObject@GroupMovementPool@@QAEIXZ  00dbe4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daeea0@@YGXPAUSlot250@@0@Z  00daeea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -185,3 +205,50 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9ad0@@YAMPAUcCreature_00da9ad0@@IIE@Z  00da9ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daa740@@YAMPAUCreature_s00da_a530@@@Z  00daa740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1390@@YAXPAUcCitizen_00db1390@@HHHHPAUcEatState_00db1390@@@Z  00db1390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daa2f0@@YAMHIIIPAUbehavior_stimuli@@PAE@Z  00daa2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db9f60@SP@@YAXPAUcHealActionState@1@PBUcSPVector3@@@Z  00db9f60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ??0cGroupMovement_s00db_6e60@@QAE@XZ  00db6c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daac00@@YA_NPAUCreature_s00da_a530@@IIIIPAX@Z  00daac00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?CHIEFTAIN_TOOL_INSPECT_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHPAUToolState@1@@Z  00dace20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?IDLE_VIGNETTE_Activate@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHHPAUVignetteMem@1@@Z  00dad0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?IDLE_IN_PLACE_Tick@SP@@YA_NPAUCreature_s00da_a530@@IIIIPAXIM@Z  00daafb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_AREA_INTRUDERS_Decide@@YAMPAX@Z  00da9600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_SAVE_BUNDLE_Activate@@YA_NPAUcCitizen_00db1390@@HHHHPAXPAUcBundleStimulus@@@Z  00db10d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_RESET_TOOL_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUCONJURE_FOOD_out@@@Z  00d9d5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8c40@@YAMPAVcSPCreatureBase@SP@@@Z  00da8c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8630@@YAMPAUCreature@ApproachTarget@@HHHPAUbehavior_stimuli@@PA_N@Z  00da8630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8a40@@YAMPAUcSPCreatureCitizen@@HHIPAUbehavior_stimuli@@PA_N@Z  00da8a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8e20@@YAMPAUcSPCreatureCitizen@@HHHPAUbehavior_stimuli@@PA_N@Z  00da8e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da94c0@@YAMPAUcSPCreatureCitizen@@HHIPAUbehavior_stimuli@@PA_N@Z  00da94c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dba630@@YAHPAUCitizen_s00dba630@@H@Z  00dba630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_GET_TOOL_Tick@SP@@YA_NPAUCitizen@@HMHHPAUGetToolState@@@Z  00dab1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1aa0@@YA_NPAUCreature_00db1aa0@@HHHHPAUStDying_00db1aa0@@@Z  00db1aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db9a00@SP@@YAMPAUcNoun@1@PAX1IPAUbehavior_stimuli_s00db_9380@1@PA_N@Z  00db9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  _FUN_00dabbe0  00dabbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db5e80@@YADPAX0@Z  00db5e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?StartFetchingBundle_s00d9_e250@@YA_NPAUCreature_s00d9_e250@@HHHHPAUFetchState_s00d9_e250@@PBUStimulusView_s00d9e250@@@Z  00d9e250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  _FUN_00dba3a0  00dba3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db0cb0@@YAXPAUCitizen_s00db_09c0@@HHHHPAUEatState_s00db0cb0@@@Z  00db0cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_VIGNETTE_Activate@SP@@YA_NPAVcSPCreatureBase_s00da_dce0@1@HHHHPAUVignetteBlock@1@PAUVignetteRequest@1@@Z  00dae2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_COLLECT_EGGS_Tick@@YA_NPAUCitizen_s00db_10d0@@HHHHPAX@Z  00db1790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_FLEE_Tick@@YA_NPAUCC@@HHHHPAUStateFlee@@HM@Z  00daf2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00d9cf70@@YAXPAX@Z  00d9cf70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00d9db30@@YAHHHH@Z  00d9db30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?PickLeader@cGroupMovement@@SA_NPAVcSimCreature@@PAX111PAUcLeaderChoice@@@Z  00d9e460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?f00da9390@@YAMHHHHHH@Z  00da9390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dae0b0@SP@@YA_NPAVcSPCreatureBase_s00da_dce0@1@HHHHPAUChaseBlock@1@HM@Z  00dae0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?WORSHIP_ARTIFACT_Decide@SP@@YAMPAVcSPCreatureBase_s00da_dce0@1@HHHHPAH1@Z  00dae420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db21b0@@YADPAXIIIIPAUTaskCtx@@0II@Z  00db21b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TryTribeTool@cSocialActionHost@@SAMPAV1@IIIPAVcBehaviorStimuli_s00db_3e90@@PAE@Z  00db4900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SP_TRIBE_HEAL_SELF_Tick@@YADPAVcCreature@@PAX111PAUHealState@@@Z  00daf820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_NPC_GIFT_Activate@SP@@YA_NPAUCitizen_s00db_0130@@HHHHPAUGiftState@@PAUParamObj@@@Z  00db0130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2fd0@@YADPAVcSPCreatureBase@@PAX111PAUREACT_State@@@Z  00db2fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db6130@@YAMPAX000PADPAE@Z  00db6130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db65a0@@YAMPAX00IPADPAE@Z  00db65a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db9380@SP@@YA_NPAVcSPCreatureCitizen_s00db_9380@1@HHHHPAUcHealActionState@1@@Z  00db9380  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_HEAL_OTHER_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00db_9380@1@HHHHPAUcHealActionState@1@HM@Z  00db9b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dbe520@@YA_NPAUCreature_s00db_e140@@HHHIPAUMoveResult@@PAUMoveParams@@@Z  00dbe520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_ATTACK_BUILDINGS_Tick@@YA_NPAUcAttacker@nTribeAttack@@HHHHPAUcAttackState@2@HM@Z  00dbab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?StartSocialPower@@YA_NPAUcSocialCitizen_s00db4140@@PAX111PAUcActionResult_s00db4140@@@Z  00db4140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SWARM_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUSwarmMemory@@@Z  00d9d1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?MatchesMoveOrder@@YA_NPAUMoveOrder@@PBUMoveBlock@@@Z  00db3e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

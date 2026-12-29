@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
 #include "game/types.h"
 #include "rw/oldanimation/Controller.h"
 using rw::oldanimation::Controller;
@@ -13,6 +14,7 @@ using rw::ResourceDescriptor;
 #include "SP/cJob.h"
 using SP::cJob;
 #include "SP/MeshDataFunctions.h"
+#include "rw/graphics/EmbeddedState.h"
 #include <string.h>
 extern "C" char vtbl_cILayer[];
 extern "C" char kRefCountBaseVtbl[];
@@ -28,52 +30,31 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
+extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
+extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
+extern "C" long __cdecl _InterlockedDecrement(volatile long*);
+#pragma intrinsic(_InterlockedDecrement)
 
 // ---- items of slice s007553c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
-char FUN_007559a0(int, int, char);
+namespace SP { class cGameModelResource; }
+namespace EA { namespace ResourceMan { class Database; } }
+bool WriteGameModel(SP::cGameModelResource* model, EA::ResourceMan::Database* database, bool async);  // 0x007559a0
 extern "C" int CopyRefPtr(int, int, int) throw(...);
-void __stdcall FUN_0059c410(int, int);
-void FUN_00700670(void*, void*, void*);
-void FUN_00d018d0(void*, void*, void*);
-void FUN_0041f270(void*);
-void __stdcall vec_dtor_iter_(void*, unsigned, int, void*);
-void FUN_00472520(void*);
-void FUN_007a9610(void*);
-struct TC0 { void FUN_0041f270(); };
-struct TC2 { void FUN_00700670(void* a, void* b); void FUN_00d018d0(void* a, void* b);
-            void FUN_004243e0(void* a, void* b); };
-typedef void (__thiscall *PFN_v)(void*);
-static inline void Rel0(void* o) { if (o) ((PFN_v)(*(void***)o)[1])(o); }
-static inline void Rel4(void* o) { if (o) { void* b = (char*)o + 4; ((PFN_v)(*(void***)b)[1])(b); } }
-static inline void RefReleaseSlot(void** slot) {
-  void* o = *slot;
-  if (!o) return;
-  *slot = 0;
-  volatile long* rc = (volatile long*)((char*)o + 4);
-  long old = _InterlockedExchangeAdd(rc, -1);
-  if (old == 1) {
-    _InterlockedExchange(rc, 1);
-    ((void(__thiscall*)(void*, int))(*(void***)o)[0])(o, 1);
-  }
-}
-static inline void RefReleaseCore(void* o) {
-  if (!o) return;
-  volatile long* rc = (volatile long*)((char*)o + 4);
-  long old = _InterlockedExchangeAdd(rc, -1);
-  if (old == 1) {
-    _InterlockedExchange(rc, 1);
-    ((void(__thiscall*)(void*, int))(*(void***)o)[0])(o, 1);
-  }
-}
-static inline void ClearRefVec(void** pBegin, void** pEnd) {
-  void* r = (void*)CopyRefPtr((int)*pEnd, (int)*pEnd, (int)*pBegin);
-  FUN_0059c410((int)r, (int)*pEnd);
-  *pEnd = *pBegin;
-}
-static inline void FreeBuffer(void* p) {
-  if (p && *(int*)((char*)p - 4) != 0) operator delete[](p);
+extern "C" void __stdcall ReleaseAutoRefRange(void*, void*) throw(...);   // 0x0059c410
+struct TC2 { void FUN_00700670(void* a, void* b); void FUN_00d018d0(void* a, void* b); };
+struct Tmp7c;
+template <class T> struct Vec {
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  int mAllocator[2];
+  T* erase(T* first, T* last);   // 0x00700670
+  void clear() { erase(mpBegin, mpEnd); }
+  ~Vec();
+};   // 0x0041f270
+namespace mig_s00424010 {
+struct Ref;
+struct RefVec { void DestroyRange(Ref* first, Ref* last); __declspec(noalias) void DoInsertValue(Ref* pos, const Ref& value); };
 }
 class IFoo_755d40 {
  public:
@@ -87,32 +68,85 @@ class IFoo_755d40 {
   virtual void a7();
   virtual void a8(void*, int, int, int, int);
 };
-struct CS755da0 {
-  void* mpV0;         // +0x00
-  void* mpV1;         // +0x04
-  uint32_t pad08[15]; // +0x08 .. +0x43
-  void* m44[4];       // +0x44 .. +0x53
-  uint32_t pad54[12]; // +0x54 .. +0x83
-  void* m84;          // +0x84
-  void* m88;          // +0x88
-  uint32_t pad8c[3];  // +0x8c .. +0x97
-  void* m98;          // +0x98
-  void* m9c;          // +0x9c
-  void* ma0;          // +0xa0
-  uint32_t pada4[4];  // +0xa4 .. +0xb3
-  void* mB4[4];       // +0xb4 .. +0xc3
-  uint32_t padc4[1];  // +0xc4 .. +0xc7
-  void* mC8;          // +0xc8
-  void* mCC;          // +0xcc
-  uint32_t padd0[3];  // +0xd0 .. +0xdb
-  void* mDC;          // +0xdc
-  void* mE0;          // +0xe0
-  uint32_t pade4[7];  // +0xe4 .. +0xff
-  void* m100;         // +0x100
-  void* m104;         // +0x104
-  void* m108;         // +0x108
+#pragma intrinsic(_InterlockedExchangeAdd)
+#pragma intrinsic(_InterlockedExchange)
+__declspec(nothrow) void __cdecl operator delete[](void* memory);   // 0x00f47380
+// The members of the model region the destructor at 0x00755da0 tears down.
+struct RegionPart {                       // reference-counted, deletes itself
+  virtual ~RegionPart();
+  volatile long mRefCount;                // +0x04
+  void AddRef() { _InterlockedExchangeAdd(&mRefCount, 1); }
+  int Release()
+  {
+    const long n = _InterlockedDecrement(&mRefCount);
+    if (n == 0) {
+      _InterlockedExchange(&mRefCount, 1);
+      delete this;
+    }
+    return n;
+  }
+};
+typedef EA::AutoRefCount<RegionPart> RegionPartRef;   // ~ 0x00472520
+struct RegionObject { virtual int AddRef(); virtual int Release(); };
+struct RegionObjectRef {
+  RegionObject* mpObject;
+  ~RegionObjectRef() { if (mpObject) mpObject->Release(); }            // 0x007a9610
+};
+struct RegionResource { void* mpVtbl; RegionObject mRefCount; };
+struct RegionResourceRef {
+  RegionResource* mpObject;
+  ~RegionResourceRef() { if (mpObject) mpObject->mRefCount.Release(); }   // 0x00615bb0
+};
+struct RegionVectorBase {
+  void** mpBegin;
+  void** mpEnd;
+  void** mpCapacity;
+  int mAllocator[2];
+  ~RegionVectorBase() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }   // 0x00425990, 0x007a41a0
+};
+struct RegionMeshVector : RegionVectorBase {
+  ~RegionMeshVector() { ((mig_s00424010::RefVec*)this)->DestroyRange((mig_s00424010::Ref*)mpBegin, (mig_s00424010::Ref*)mpEnd); }                // 0x0041eb80
+  void erase(void** first, void** last)
+  {
+    void** const pNewEnd = (void**)CopyRefPtr((int)last, (int)mpEnd, (int)first);
+    ((mig_s00424010::RefVec*)this)->DestroyRange((mig_s00424010::Ref*)pNewEnd, (mig_s00424010::Ref*)mpEnd);
+    mpEnd -= last - first;
+  }
+  void clear() { erase(mpBegin, mpEnd); }
+};
+struct RegionPartVector : RegionVectorBase {
+  __declspec(noinline) void DestroyRange(RegionPartRef* first, RegionPartRef* last)   // 0x0059c410
+  {
+    for (; first < last; ++first)
+      first->~AutoRefCount();
+  }
+  ~RegionPartVector() { DestroyRange((RegionPartRef*)mpBegin, (RegionPartRef*)mpEnd); }   // 0x0041eb80
+};
+struct RegionPairVector : RegionVectorBase {
+  void** erase(void** first, void** last);   // 0x00d018d0
+  void clear() { erase(mpBegin, mpEnd); }
+};
+struct RegionBaseA { virtual void Slot0() = 0; ~RegionBaseA() {} };      // vtable 0x013eb938
+struct RegionBaseB { virtual void Slot0() = 0; ~RegionBaseB() {} };      // vtable 0x013ef094
+struct CS755da0 : RegionBaseA, RegionBaseB {
+  virtual void Slot0();
+  uint32_t pad08[15];         // +0x08
+  RegionObjectRef m44[4];     // +0x44
+  uint32_t pad54[12];         // +0x54
+  RegionMeshVector m84;       // +0x84
+  RegionPartRef m98;          // +0x98
+  RegionPartVector m9c;       // +0x9c
+  uint32_t padb0;             // +0xb0
+  RegionPartRef mB4[4];       // +0xb4
+  uint32_t padc4;             // +0xc4
+  Vec<Tmp7c> mC8;             // +0xc8
+  RegionPairVector mDC;       // +0xdc
+  uint32_t padf0[4];          // +0xf0
+  RegionObjectRef m100;       // +0x100
+  RegionObjectRef m104;       // +0x104
+  RegionResourceRef m108;     // +0x108
 
-  void dtor755da0();
+  ~CS755da0();
 };
 // ---- items of slice s007553c0 end
 
@@ -136,9 +170,7 @@ void  FUN_00755d20();
 void  FUN_00755d30();
 bool  FUN_00753fb0(cJob& job, void* data);
 struct Ext {
-  void   FUN_006df280(void*);                  // RefPtr::AssignRefPtr
   void** FUN_00742f60(void const*);            // Map8::GetOrAdd
-  void*  FUN_011edcf0(int);                    // D3D9GetShaderData
   void   FUN_00755570(unsigned int, int);      // V_755570::FUN_00755570
   void   FUN_0041f320(void*);                  // Vec_Elem7c_operator_assign
   void*  FUN_007552e0(void*);                  // GlyphVec::Assign
@@ -148,7 +180,6 @@ struct Ext {
   int    FUN_0067da30();                       // CB24::Release
   int    FUN_00763250();                       // Obj140::Release
   void   FUN_0068f9b0(void*);                  // cJob::sub_68f9b0
-  void   FUN_0059c410(void*, void*);           // ReleaseAutoRefRange (ecx = &range)
 };
 struct IObject {
   virtual int AddRef();
@@ -367,7 +398,7 @@ void FUN_00755d40(int param_1, int param_2, char param_3)
   if (param_1 != 0) {
     int r = ((IFoo_755d40*)param_1)->a3(0xe6bce5);
     if (r != 0) {
-      FUN_007559a0(r, param_2, param_3);
+      ((char (__cdecl*)(int, int, char))WriteGameModel)(r, param_2, param_3);
       return;
     }
   }
@@ -380,28 +411,13 @@ void FUN_00755d40(int param_1, int param_2, char param_3)
 }
 
 // @ 0x00755da0
-void CS755da0::dtor755da0()
+CS755da0::~CS755da0()
 {
-  mpV0 = (void*)0x140d9c4;
-  mpV1 = (void*)0x140d9c0;
-  ClearRefVec(&m84, &m88);
-  ((TC2*)&mC8)->FUN_00700670(mC8, mCC);
-  ((TC2*)&mDC)->FUN_00d018d0(mDC, mE0);
-  for (int i = 0; i < 4; i++) RefReleaseSlot(&mB4[i]);
-  Rel4(m108);
-  Rel0(m104);
-  Rel0(m100);
-  FreeBuffer(mDC);
-  ((TC0*)&mC8)->FUN_0041f270();
-  vec_dtor_iter_((void*)mB4, 4u, 4, (void*)FUN_00472520);
-  FUN_0059c410((int)m9c, (int)ma0);
-  FreeBuffer(m9c);
-  RefReleaseCore(m98);
-  ((TC2*)&m84)->FUN_004243e0(m84, m88);
-  FreeBuffer(m84);
-  vec_dtor_iter_((void*)m44, 4u, 4, (void*)FUN_007a9610);
-  mpV1 = (void*)0x13ef094;
-  mpV0 = (void*)0x13eb938;
+  m84.clear();
+  mC8.clear();
+  mDC.erase(mDC.mpBegin, mDC.mpEnd);
+  for (int i = 0; i < 4; ++i)
+    mB4[i] = (RegionPart*)0;
 }
 
 struct Job_00756650;
@@ -543,7 +559,7 @@ bool BuildRegionToInfoMap(RegionToInfoMap* map, IVtA8* info, int param_3, SP::cM
             const unsigned int id = *(const unsigned int*)materialIds[prim.mSubset];
             IObject* const material = *(IObject**)((char*)((IMaterialMgr*)SP::MaterialManager())->m10(id) + 4);
             if (material && (*(unsigned char*)((char*)material + 8) & 8)) {
-                const unsigned int* const region = (const unsigned int*)((Ext*)material)->FUN_011edcf0(0x20f);
+                const unsigned int* const region = (const unsigned int*)((rw::graphics::EmbeddedState*)material)->D3D9GetShaderData(0x20f);
                 if (region) {
                     (*map)[*region] = info->m42(param_3, *region);
                 }
@@ -559,7 +575,6 @@ struct Mesh_00756b50 {
     virtual ~Mesh_00756b50();
     AtomicCount_00756b50 mnRefCount;   // +0x04
     int mData[20];
-    Mesh_00756b50(const PartHolder* other);   // 0x0040f070
     __forceinline void AddRef() { mnRefCount.Increment(); }
     __forceinline void Release()
     {
@@ -569,12 +584,23 @@ struct Mesh_00756b50 {
         mnRefCount.Set(1);
         delete this;
     }
-    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, (const char*)0, 0); }
     static void operator delete(void* memory, const char* name);
     static void operator delete(void* memory);
 };
 struct MeshRef_00756b50 {
     Mesh_00756b50* mpObject;
+    MeshRef_00756b50() : mpObject(0) {}
+    MeshRef_00756b50(Mesh_00756b50* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~MeshRef_00756b50()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
     __forceinline MeshRef_00756b50& operator=(Mesh_00756b50* object)
     {
         Mesh_00756b50* const old = mpObject;
@@ -608,42 +634,30 @@ struct Region_00756b50 {
 };
 void DecimateMesh_00756b50(Mesh_00756b50* mesh, float ratio, bool lockBorders, int* context);   // 0x00728020
 
+// eastl::vector<EA::AutoRefCount<cMeshData> >
+struct MeshVector_00756fc0 : RefVector {
+    unsigned int size() const { return (unsigned int)((MeshRef_00756b50*)mEnd - (MeshRef_00756b50*)mBegin); }
+    const MeshRef_00756b50& operator[](unsigned int index) const { return *((const MeshRef_00756b50*)mBegin + index); }
+    MeshRef_00756b50& operator[](unsigned int index) { return *((MeshRef_00756b50*)mBegin + index); }
+};
+
 // @ 0x00756fc0
-void FUN_00756fc0(RefVector* a, RefVector* b) {
-  if (a != b) {
-    ((RefVector*)b)->resize((unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
-  }
-  void** base = (void**)a->mBegin;
-  unsigned int i = 0;
-  if ((((int)a->mEnd - (int)a->mBegin) >> 2) != 0) {
-    do {
-      void* e = base[i];
-      if (!FUN_00732360(e)) {
-        void** dst = (void**)b->mBegin;
-        void* old = dst[i];
-        if (e != old) {
-          PartAddRef((PartHolder*)e);
-          dst[i] = e;
-          PartRelease((PartHolder*)old);
+void FUN_00756fc0(const MeshVector_00756fc0& source, MeshVector_00756fc0& dest)
+{
+    if (&source != &dest)
+        dest.resize(source.size());
+    for (unsigned int i = 0; i < source.size(); ++i) {
+        Mesh_00756b50* const mesh = source[i].mpObject;
+        const char needsCopy = FUN_00732360(mesh);
+        if (needsCopy) {
+            MeshRef_00756b50 copy((Mesh_00756b50*)::new ("Graphics", 0, 0, 0, 0) PartHolder((const PartHolder*)mesh));
+            FUN_00733f20(copy.mpObject);
+            FUN_007345c0(copy.mpObject);
+            dest[i] = copy.mpObject;
+        } else {
+            dest[i] = mesh;
         }
-      } else {
-        PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder((PartHolder const*)e);
-        PartAddRef(ph);
-        FUN_00733f20(ph);
-        FUN_007345c0(ph);
-        void** dst = (void**)b->mBegin;
-        void* old = dst[i];
-        if (ph != (PartHolder*)old) {
-          PartAddRef(ph);
-          dst[i] = ph;
-          PartRelease((PartHolder*)old);
-        }
-        PartRelease(ph);
-      }
-      base = (void**)a->mBegin;
-      i++;
-    } while (i < (unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
-  }
+    }
 }
 
 // ---- items of slice s007571a0 (EnsureFront, front hooks, 0x58 object) ----
@@ -662,17 +676,13 @@ struct RCObj {
     volatile long refcount;                    // +0x04
 };
 // one refcounted vector slot (this == &slot[0])
-struct RCSlot {
-    RCObj* p;
-    void Assign(RCObj** src);       // 0x006df280
-};
+struct RefPtr { __declspec(noalias) RefPtr& AssignRefPtr(const RefPtr* x); };   // 0x006df280
+extern char g_vtbl_s00759c80_013eb8d0[];   // 0x013eb8d0, SP::cMeshData vtable
 // vector of intrusive pointers {begin,end,cap}
 struct RCArray {
     RCObj** mBegin;
     RCObj** mEnd;
     RCObj** mCap;
-    void Resize(unsigned n);                  // 0x0041ee90
-    void Insert(RCObj** pos, RCObj** src);    // 0x00424430
 };
 // The big job/model object.  A base at +4 (its destructor restores the base vtable) and two
 // intrusive-pointer members at +0xc / +0x10 whose destructors run the Release protocols.
@@ -751,7 +761,7 @@ struct AutoRefC {
 extern "C" void  __cdecl FUN_007391f0(void* vec, void* p);        // push into vector
 extern "C" void  __cdecl FUN_007361e0(void* p);                     // front hook A
 extern "C" void  __cdecl FUN_00734970(void* p);                     // front hook B
-extern "C" void* __fastcall FUN_0040d160(void* p);                  // 0x58 factory ctor
+class cMeshGroupObj { public: cMeshGroupObj(); };                   // 0x0040d160, 0x58 bytes
 
 // @ 0x007581a0
 C0755::~C0755() {}
@@ -759,50 +769,66 @@ C0755::~C0755() {}
 // @ 0x007571a0
 bool C0755::EnsureFront(void* arg) {
     (void)arg;
-    RCArray* v = &this->mVec;
-    FUN_00756fc0((RefVector*)v, (RefVector*)v);
-    bool empty = (v->mBegin == v->mEnd);
-    unsigned count = (unsigned)(v->mEnd - v->mBegin);
-    if (count > 1) {
-        C0058* p = (C0058*)operator new[](0x58, "Graphics", 0, 0, 0, 0);
-        if (p) {
-            p->vptr = ((int*)kRefCountBaseVtbl);
-            _InterlockedExchange(&p->refcount, 0);
-            p->vptr = kRefCountBaseVtbl;
-            p->p08 = 0;
-            p->p0c = 0;
-            p->p10 = 0;
-            p->p1c = 0;
-            p->p20 = 0;
-            p->p24 = 0;
-            p->p30 = 0;
-            p->p34 = 0;
-            p->p38 = 0;
-            p->p44 = 0;
-            p->p48 = 0;
-            p->p4c = 0;
+
+    // SP::cMeshData (0x58 bytes), built in place: RegionBaseB's vtable, the count, then its own vtable.
+    struct __declspec(novtable) MeshData : RegionBaseB
+    {
+        volatile long mRefCount;    // +0x04
+        void *m08, *m0c, *m10, *m14, *m18, *m1c, *m20, *m24, *m28, *m2c, *m30, *m34, *m38, *m3c, *m40, *m44, *m48, *m4c, *m50, *m54;
+        virtual void Slot0() {}
+        __forceinline MeshData()
+        {
+            volatile long* const count = &mRefCount;
+            _InterlockedExchange(count, 0);
+            *(void**)this = g_vtbl_s00759c80_013eb8d0;
+            m08 = 0; m0c = 0; m10 = 0;
+            m1c = 0; m20 = 0; m24 = 0;
+            m30 = 0; m34 = 0; m38 = 0;
+            m44 = 0; m48 = 0; m4c = 0;
         }
-        AutoRefC hold(p);
-        FUN_007391f0(v, p);
-        v->Resize(1);
-        ((RCSlot*)v->mBegin)->Assign(&hold.p);
-    } else if (empty) {
-        C0058* p = (C0058*)operator new[](0x58, "Graphics", 0, 0, 0, 0);
-        if (p) p = (C0058*)FUN_0040d160(p);
-        AutoRefC hold(p);
-        if (v->mEnd < v->mCap) {
-            RCObj** slot = v->mEnd;
-            v->mEnd = slot + 1;
-            if (slot) {
-                *slot = (RCObj*)p;
-                if (p) _InterlockedIncrement(&p->refcount);
+    };
+    struct Ref
+    {
+        Mesh_00756b50* mpObject;
+        __forceinline Ref(Mesh_00756b50* object) : mpObject(object) { if (object) object->AddRef(); }
+        __forceinline ~Ref() { if (mpObject) mpObject->Release(); }
+    };
+
+    RCArray* const v = &mVec;
+    FUN_00756fc0(*(MeshVector_00756fc0*)v, *(MeshVector_00756fc0*)v);
+    const RCArray* __restrict range = v;
+    const bool empty = v->mBegin == v->mEnd;
+    if ((unsigned)(range->mEnd - range->mBegin) > 1)
+    {
+        Mesh_00756b50* const mesh = (Mesh_00756b50*)::new ("Graphics", 0, 0, 0, 0) MeshData;
+        Ref hold(mesh);
+        FUN_007391f0(v, mesh);
+        ((RefVector*)v)->resize(1);
+        RefPtr* const front = (RefPtr*)v->mBegin;
+        front->AssignRefPtr((const RefPtr*)&hold);
+        __assume(hold.mpObject == mesh);   // the call reads hold through a const pointer
+    }
+    else if (empty)
+    {
+        void* const mem = operator new[](0x58, "Graphics", 0, 0, 0, 0);
+        Mesh_00756b50* const mesh = mem ? (Mesh_00756b50*)&((cMeshGroupObj*)mem)->cMeshGroupObj::cMeshGroupObj() : 0;
+        Ref hold(mesh);
+        if (v->mEnd < v->mCap)
+        {
+            RCObj** const slot = v->mEnd++;
+            if (slot)
+            {
+                *slot = (RCObj*)mesh;
+                if (mesh)
+                    mesh->AddRef();
             }
-        } else {
-            v->Insert(v->mEnd, &hold.p);
         }
+        else
+            ((mig_s00424010::RefVec*)v)->DoInsertValue((mig_s00424010::Ref*)v->mEnd, *(const mig_s00424010::Ref*)&hold);
     }
     FUN_007361e0(*(void**)v->mBegin);
-    if (!this->mbC5) FUN_00734970(*(void**)v->mBegin);
+    if (!mbC5)
+        FUN_00734970(*(void**)v->mBegin);
     return true;
 }
 
@@ -918,7 +944,7 @@ void cMultiBlender::F690(float arg) {
 }
 
 // ---- items of slice s0075cf20 (PNG exporters + manager driver) ----
-extern char g_140dc54[];   // 0x0140dc54 "Graphics/PNGUtils"
+char g_140dc54[] = "Graphics/PNGUtils";   // 0x0140dc54
 extern char g_140dc40[];   // 0x0140dc40 "Graphics/PNGTemp"
 void operator delete[](void*);  // 0x00f47380
 
@@ -948,8 +974,6 @@ public:
     virtual bool Open(int access, int disposition, int share, int flags);   // 0x4c
     unsigned int raw[(0x22c - 4) / 4];
     FileStream_s75d4b0(const char* path);   // 0x00931da0
-    static void* operator new(unsigned int size, const char* name) { return operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* p, const char*) { operator delete[](p); }
 };
 
 // Stream: the PNG writer object (0x18 bytes) driven through a FileStream.
@@ -995,7 +1019,7 @@ struct PngSprite {
 bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 {
     if (sprite) {
-        FileStream_s75d4b0* fs = new (g_140dc54) FileStream_s75d4b0(path);
+        FileStream_s75d4b0* fs = new (g_140dc54, 0, 0, 0, 0) FileStream_s75d4b0(path);
 
         Stream st;
         PngInfo info;
@@ -1025,7 +1049,7 @@ bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int height, unsigned char* pixels, bool paletted)
 {
     if (sprite && pixels) {
-        FileStream_s75d4b0* fs = new (g_140dc54) FileStream_s75d4b0(path);
+        FileStream_s75d4b0* fs = new (g_140dc54, 0, 0, 0, 0) FileStream_s75d4b0(path);
 
         Stream st;
         PngInfo info;
@@ -1054,7 +1078,6 @@ bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int hei
 }
 
 // @ 0x0075d870
-extern bool DoManagerUpdate(void*, int, int, int, int, char);   // 0x0075d6a0
 bool UpdateViaManager(int param_1)
 {
     int o = *(int*)(param_1 + 8);
@@ -1063,9 +1086,9 @@ bool UpdateViaManager(int param_1)
     int d = *(int*)(o + 0x114);
     int c = *(int*)(o + 0x118);
     char* mgr = (char*)(o + 0xc);
-    char e = *(char*)(o + 0x120);
+    bool e = *(bool*)(o + 0x120);
     if (a != 0 && b != 0 && *mgr != 0)
-        return DoManagerUpdate(mgr, a, d, c, b, e);
+        return DoManagerUpdateImpl(mgr, (PngSprite*)a, d, c, (unsigned char*)b, e);
     return true;
 }
 
@@ -1083,3 +1106,11 @@ struct RenderJobList {
 
 // Globals this file owns
 char g_140dc40[] = "Graphics/PNGTemp";   // 0x0140dc40
+
+// @ 0x012129d0 __unwindfunclet$?BuildSceneCache@@YA_NPBDPAUPngSprite@@_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0075d4b0)
+
+// @ 0x012126f0 __unwindfunclet$?FUN_00756fc0@@YAXABUMeshVector_00756fc0@@AAU1@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00756fc0)
+// @ 0x01212530 __unwindfunclet$??1CS755da0@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00755da0)

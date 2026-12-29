@@ -1,4 +1,0 @@
-# 0x00fe4d60: c2's choices that make cl 15.00 build retail's bytes from s00fe4be0.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?ReadValues@port_00bab620@port_00fe4d60@@YAXPAUSerializer@12@AAUValueMap@12@@Z 2 2 < 1
-scratch ?ReadValues@port_00bab620@port_00fe4d60@@YAXPAUSerializer@12@AAUValueMap@12@@Z t243#1 ecx keep

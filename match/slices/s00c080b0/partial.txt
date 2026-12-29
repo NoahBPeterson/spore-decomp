@@ -1,2 +1,0 @@
-# slice s00c080b0 partial functions (semantics NOT fully reconstructed)
-# format: <va>  <reason>

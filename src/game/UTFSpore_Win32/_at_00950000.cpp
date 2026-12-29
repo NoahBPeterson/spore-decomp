@@ -15,13 +15,16 @@ extern "C" char g_154edec[];
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/SSL/SSLManager.h"
 #include "EA/Sockets/Socket.h"
-#include <intrin.h>
+// Not <intrin.h>: the aligned __m128 locals of its inline functions would keep ebx out of SerWalk's private convention.
+extern "C" long _InterlockedIncrement(volatile long*);
+extern "C" long _InterlockedDecrement(volatile long*);
+extern "C" long _InterlockedExchange(volatile long*, long);
+extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 #include "eastl/fixed_vector.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/WindowMgr.h"
-#include <xmmintrin.h>
 #include "EA/UTFWin/Renderable2DBuilder.h"
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/UTFWin/IRenderer.h"
@@ -29,7 +32,7 @@ extern "C" char g_154edec[];
 #include <math.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-#pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd)
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
 
 // ---- items of slice s0094fb80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define I32(p,o)     (*(int*)((char*)(p)+(o)))
@@ -156,7 +159,6 @@ struct UIImage {
 // ---- items of slice s009579f0 end
 
 // ---- items of slice s0095b310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1471064, g_1485720, g_1470f1c, g_13eb1bc_f;
 typedef uint8_t u8;
 typedef uint32_t u32;
 struct Node { Node* next; Node* prev; };
@@ -233,12 +235,15 @@ virtual void i60();
 virtual void i61();
     virtual bool vAccepts(IWin* w);                    // vtbl+0xf8 (62)
 };
-struct ChunkItem { IRel* obj; u32 b; };
+struct IRenderable;
+struct IRenderMode;
+struct ChunkItem { IRenderable* obj; IRenderMode* b; };
 struct Chunk { Chunk* next; int count; ChunkItem items[5]; void __thiscall Swap(Chunk* o); };   // Swap 0x95ba90
 typedef uint16_t u16;
 struct RectF {
     float x0, y0, x1, y1;
     void __thiscall Intersect(const RectF& a, const RectF& b);     // 0x634b60
+    RectF& operator=(const RectF& o) { x0 = o.x0; y0 = o.y0; x1 = o.x1; y1 = o.y1; return *this; }
 };
 struct Xform {
     float m[17];                                                    // 0x44 bytes (Matrix43)
@@ -258,7 +263,7 @@ virtual void m1();
 virtual void m2();
 virtual void m3();
     virtual void Begin();                                           // +0x10
-    virtual void Render(IRenderable* r, RenderCtx* c);              // +0x14
+    virtual void Render(RenderCtx* c, IRenderable* r);              // +0x14
     virtual void End();                                             // +0x18
     virtual bool vFlag();                                           // +0x1c
 };
@@ -304,7 +309,7 @@ struct Batch2D : Base2D {
 };
 struct RenderData {                                                  // 0x5c
     Xform xf;                                                        // +0
-    float r0, r1, r2, r3;                                            // +0x44 clip rect
+    RectF clip;                                                      // +0x44 clip rect
     u32 shade;                                                       // +0x54
     void* rdata;                                                     // +0x58
 };
@@ -355,8 +360,8 @@ struct RenderCtx {
     u32    shade;       // 4
     RectF  clip;        // 8
     RectF  vp;          // 0x18
-    float  trans[3];    // 0x28
-    float  scale[3];    // 0x34
+    rw::math::fpu::Vector3Template<float, 0> trans;     // 0x28
+    rw::math::fpu::Vector3Template<float, 0> scale;     // 0x34
     IRenderMode* mode;  // 0x40
     IRenderMode* defMode;   // 0x44
     Node*  list;        // 0x48
@@ -385,21 +390,30 @@ extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 // ---- items of slice s0095d000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* kSerTypeTable[];                                                          // 0x154eea0
 struct WString16 {   // eastl::basic_string<wchar_t, CoreAllocatorAdapter>, 16 bytes
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAllocator;
     void clear();                                  // 0x005726c0
     void append(const wchar_t* s);                 // 0x005c3d90
 };
 struct SerItem;
+struct PropAccessors;
 struct StAlloc {
     virtual void* Alloc(uint32_t size, uint32_t align);              // vtable[0]
 };
 struct PropInfo {
     char      pad0[4];
-    int*      meta;                    // +0x04  { fn(void*) at +0, fn2 at +8 }
+    union {
+        int*  meta;                    // +0x04  { fn(void*) at +0, fn2 at +8 }
+        const PropAccessors* mpAccessors;
+    };
     uint32_t  id;                      // +0x08
-    uint16_t  flags;                   // +0x0c  low 12 bits = type, bit 15 = variable
+    union {
+        uint16_t flags;                // +0x0c  low 12 bits = type, bit 15 = variable
+        struct { uint16_t type : 12; uint16_t unused : 3; uint16_t variable : 1; };
+    };
     uint16_t  pad_e;
     uint32_t  offset;                  // +0x10
     uint32_t  count;                   // +0x14
+    bool IsVariable() const { return ((flags >> 15) & 1) != 0; }
     bool Commit(SerItem* base, uint32_t* value, int* st);          // 0x95dda0
     bool Build(SerItem* out, SerItem* base, uint32_t count, int* st, int flag); // 0x95dbd0
 };
@@ -410,7 +424,7 @@ struct SerItem {
     uint32_t  b;                       // +8
     PropInfo* FindProp(SerItem* out, uint32_t id, int* st);         // 0x95dd00
 };
-bool __cdecl SerWalk(SerItem* item, uint32_t* value);              // 0x95db50
+static bool SerWalk(SerItem* item, uint32_t* value, int* st);     // 0x95db50
 // ---- items of slice s0095d000 end
 
 // ---- items of slice s0095df60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -420,7 +434,7 @@ struct Mat4 {
     int flags;     // 0x40: 0 identity, 1 translate/scale, 2 rotated, 3 projective
 
     void SetIdentity();
-    __declspec(noinline) void SetScaleTranslate(const float* t, const float* s);
+    inline __declspec(noinline) void SetScaleTranslate(const float* t, const float* s);
     void Translate(const float* v);
     void Scale(const float* s);
     void RotateX(float a);
@@ -727,18 +741,28 @@ bool __cdecl FUN_009576f0(SerObj* pDst, SerObj* pSrc, SerDesc* pDesc)
     return true;
 }
 
+struct il2c_vc0_s00957710 {
+    virtual int s0(int, int);
+};
+struct il2c_gm1_s00957710 { int m(unsigned int); };
+typedef int (il2c_gm1_s00957710::*il2c_gp1_s00957710)(unsigned int);
+extern "C" unsigned char g_0154eea0[];
 // @ 0x00957710
 bool __cdecl FUN_00957710(SerObj* a, SerObj* pObj, SerDesc* pDesc, SerValue* pOut)
 {
-    void* pTarget = pObj->mpData;
-    SerOps* pOps = pDesc->mpOps;
-    Int2* pDest = (Int2*)pOut->Alloc(pDesc->mCount * 8, 4);
-    if (pDest) {
-        Int2 v = ((GetInt2Fn)pOps->fn[3])(pTarget);
-        *pDest = v;
-        pOut->mpData = pDest;
-        pOut->mCount = pDesc->mCount;
-        *(void**)pOut = g_pSerTypeTable[pDesc->mTypeId & 0xfff];
+    int t1011 = *(int*)((char*)pDesc + 4);
+    int t1006 = *(int*)((char*)pObj + 4);
+    int t1012 = ((int)(*(int*)((char*)pDesc + 20))) + ((int)(*(int*)((char*)pDesc + 20)));
+    int t1013 = t1012 + t1012;
+    int t1018 = ((int)((il2c_vc0_s00957710*)pOut)->s0((int)(((int)(t1013 + t1013))), 4));
+    if (t1018 != 0) {
+        int v_l8[2];
+        int t1022 = (int)(((il2c_gm1_s00957710*)t1006)->*(*(il2c_gp1_s00957710*)&(*(int*)((char*)t1011 + 12))))((unsigned int)(((int)((int)&v_l8))));
+        *(int*)t1018 = (int)(((int)(*(int*)t1022)));
+        *(int*)((char*)t1018 + 4) = (int)(((int)(*(int*)((char*)t1022 + 4))));
+        *(int*)((char*)a + 4) = t1018;
+        *(int*)((char*)a + 8) = (int)(((int)(*(int*)((char*)pDesc + 20))));
+        *(int*)(char*)a = (int)(((int)(*(int*)((char*)((((int)(((int)(*(unsigned short*)((char*)pDesc + 12))) & 4095)))*4) + (int)g_0154eea0))));
     }
     return true;
 }
@@ -810,18 +834,28 @@ void** __cdecl FUN_00957880(int a, int b)
     return g_154edd8;
 }
 
+struct il2c_vc0_s009578c0 {
+    virtual int s0(int, int);
+};
+struct il2c_gm1_s009578c0 { int m(unsigned int); };
+typedef int (il2c_gm1_s009578c0::*il2c_gp1_s009578c0)(unsigned int);
+extern "C" unsigned char g_0154eea0[];
 // @ 0x009578c0
 bool __cdecl FUN_009578c0(SerObj* a, SerObj* pObj, SerDesc* pDesc, SerValue* pOut)
 {
-    void* pTarget = pObj->mpData;
-    SerOps* pOps = pDesc->mpOps;
-    Float4* pDest = (Float4*)pOut->Alloc(pDesc->mCount << 4, 4);
-    if (pDest) {
-        Float4 v = ((GetFloat4Fn)pOps->fn[3])(pTarget);
-        *pDest = v;
-        pOut->mpData = pDest;
-        pOut->mCount = pDesc->mCount;
-        *(void**)pOut = g_pSerTypeTable[pDesc->mTypeId & 0xfff];
+    int v_l16[4];
+    int t1011 = *(int*)((char*)pDesc + 4);
+    int t1006 = *(int*)((char*)pObj + 4);
+    int t1016 = ((int)((il2c_vc0_s009578c0*)pOut)->s0((int)(((int)(((int)(*(int*)((char*)pDesc + 20))) << 4))), 4));
+    if (t1016 != 0) {
+        int t1020 = (int)(((il2c_gm1_s009578c0*)t1006)->*(*(il2c_gp1_s009578c0*)&(*(int*)((char*)t1011 + 12))))((unsigned int)(((int)((int)&v_l16))));
+        *(float*)t1016 = (float)(*(float*)t1020);
+        *(float*)((char*)t1016 + 4) = (float)(*(float*)((char*)t1020 + 4));
+        *(float*)((char*)t1016 + 8) = (float)(*(float*)((char*)t1020 + 8));
+        *(float*)((char*)t1016 + 12) = (float)(*(float*)((char*)t1020 + 12));
+        *(int*)((char*)a + 4) = t1016;
+        *(int*)((char*)a + 8) = (int)(((int)(*(int*)((char*)pDesc + 20))));
+        *(int*)(char*)a = (int)(((int)(*(int*)((char*)((((int)(((int)(*(unsigned short*)((char*)pDesc + 12))) & 4095)))*4) + (int)g_0154eea0))));
     }
     return true;
 }
@@ -947,37 +981,48 @@ DisplayListIterator __thiscall RenderCtx::RenderBatch(DisplayListIterator head, 
     return it;
 }
 
+static inline void SetVec3(rw::math::fpu::Vector3Template<float, 0>& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+static inline bool IntersectRectF(RectF& dst, const RectF& a, const RectF& b)
+{
+    if (b.x0 >= a.x1 || a.x0 >= b.x1 || b.y0 >= a.y1 || a.y0 >= b.y1) {
+        dst.y0 = 0.0f;
+        dst.x1 = 0.0f;
+        dst.x0 = 0.0f;
+        dst.y1 = 0.0f;
+        return false;
+    }
+    dst.x0 = (a.x0 > b.x0) ? a.x0 : b.x0;
+    dst.y0 = (a.y0 > b.y0) ? a.y0 : b.y0;
+    dst.x1 = (a.x1 < b.x1) ? a.x1 : b.x1;
+    dst.y1 = (a.y1 < b.y1) ? a.y1 : b.y1;
+    return true;
+}
+
 // @ 0x0095bd60
 void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
 {
     list = lst;
     float sy, sx;
-    sx = g_1470f1c / (r->x1 - r->x0);
-    sy = g_1470f1c / (r->y1 - r->y0);
-    vp.x0 = r->x0;
-    vp.y0 = r->y0;
-    vp.x1 = r->x1;
-    vp.y1 = r->y1;
+    sx = 2.0f / (r->x1 - r->x0);
+    sy = 2.0f / (r->y1 - r->y0);
+    vp = *r;
     IRenderMode* dm = defMode;
     if (!dm)
         dm = GetDefaultMode();
-    bool flag = dm->vFlag();
-    float* t = trans;
-    if (!flag) {
-        t[1] = sy * r->y0 + g_1485720;
-        t[0] = g_13eb1bc_f - r->x0 * sx;
-        t[2] = g_1471064;
+    if (!dm->vFlag()) {
+        SetVec3(trans, -1.0f - r->x0 * sx, sy * r->y0 + 1.0f, 0.5f);
     } else {
-        t[0] = g_13eb1bc_f - (r->x0 + g_1471064) * sx;
-        t[1] = (r->y0 + g_1471064) * sy + g_1485720;
-        t[2] = g_1471064;
+        SetVec3(trans, -1.0f - (r->x0 + 0.5f) * sx, (r->y0 + 0.5f) * sy + 1.0f, 0.5f);
     }
-    float* s = scale;
-    s[0] = sx;
-    s[1] = -sy;
-    s[2] = 0.0f;
+    SetVec3(scale, sx, -sy, 0.0f);
     Xform xf0;
-    xf0.Init(trans, scale);
+    xf0.Init(&trans.x, &scale.x);
     mat = &xf0;
     if (lst->prev == lst)
         return;
@@ -987,22 +1032,20 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
         for (; it != first; it = it->prev) {
             DispEntry* e = (DispEntry*)it->prev;
             if (e->renderer && e->renderer->NeedsPrepass()) {
-                RenderBatch(DisplayListIterator((Node*)e), 1);
+                RenderBatch(DisplayListIterator(it->prev), 1);
             }
         }
     }
-    DispEntry* cur = (DispEntry*)lst->next;
-    Node* anchor = list;
-    u32 firstLowest = cur->lowest;
+    DisplayListIterator it(lst->next);
+    DisplayListIterator end(list);
+    u32 firstLowest = it->lowest;
     IRenderMode* curMode = 0;
     bool first = true;
-    if ((Node*)cur == anchor)
-        return;
-    for (;;) {
-        if (!first && !(cur->lowest > (u16)firstLowest))
+    while (it != end) {
+        if (!first && !(it->lowest > (u16)firstLowest))
             break;
-        RenderData* d = &cur->data[cur->bSecond];
         first = false;
+        RenderData* d = &it->data[it->bSecond];
         xf = &d->xf;
         Xform tmpx;
         if (mat) {
@@ -1010,72 +1053,56 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
             tmpx.Multiply(mat);
             xf = &tmpx;
         }
-        float cx0, cy0, cx1, cy1;
-        if (vp.x0 >= d->r2 || d->r0 >= vp.x1 || vp.y0 >= d->r3 || d->r1 >= vp.y1) {
-            cx0 = 0.0f; cy0 = 0.0f; cx1 = 0.0f; cy1 = 0.0f;
-        } else {
-            cx0 = (d->r0 > vp.x0) ? d->r0 : vp.x0;
-            cy0 = (d->r1 > vp.y0) ? d->r1 : vp.y0;
-            cx1 = (vp.x1 > d->r2) ? d->r2 : vp.x1;
-            cy1 = (vp.y1 > d->r3) ? d->r3 : vp.y1;
-        }
-        clip.x0 = cx0; clip.y0 = cy0; clip.x1 = cx1; clip.y1 = cy1;
+        IntersectRectF(clip, d->clip, vp);
         shade = d->shade;
         if (colorMod != 0xffffffff)
-            shade = ModulateARGB32(d->shade, colorMod);
-        if (cur->renderer) {
+            shade = ModulateARGB32(shade, colorMod);
+        if (it->renderer) {
             if (curMode) {
                 curMode->End();
                 curMode = 0;
             }
-            cur = RenderBatch(DisplayListIterator((Node*)cur), 0).mpNode;
+            it = RenderBatch(it, 0);
         } else {
-            for (Chunk* c = &cur->chunks; c; c = c->next) {
+            for (Chunk* c = &it->chunks; c; c = c->next) {
                 int cnt = c->count;
                 for (int i = 0; i < cnt; i++) {
-                    if (curMode != (IRenderMode*)c->items[i].b) {
+                    if (curMode != c->items[i].b) {
                         if (curMode)
                             curMode->End();
-                        curMode = (IRenderMode*)c->items[i].b;
+                        curMode = c->items[i].b;
                         if (curMode)
                             curMode->Begin();
                     }
                     if (curMode)
-                        curMode->Render((IRenderable*)c->items[i].obj, this);
+                        curMode->Render(this, c->items[i].obj);
                     else
-                        ((IRenderable*)c->items[i].obj)->Render(this);
+                        c->items[i].obj->Render(this);
                 }
             }
-            cur = (DispEntry*)cur->link.next;
+            ++it;
         }
-        if ((Node*)cur == anchor)
-            break;
     }
     if (curMode)
         curMode->End();
 }
 
 // @ 0x0095db50
-bool __cdecl SerWalk(SerItem* item, uint32_t* value)
+static __declspec(noinline) bool SerWalk(SerItem* item, uint32_t* value, int* st)
 {
-    PropInfo* e = item->desc->elems;
+    PropInfo* next = item->desc->elems;
     uint32_t n = item->desc->nelems;
-    // The original's call site pushes the incoming ebx as Commit's st argument (an uninitialized
-    // scratch value); the differential harness seeds every callee-saved register with this
-    // sentinel, so use the same value here to keep the st-dependent Commit/meta call identical.
-    int* st = (int*)0x0BB0BB00;
     while (n != 0) {
-        uint16_t f = e->flags;
         n--;
-        if (f & 0x8000) { e++; continue; }
-        if ((f & 0xfff) == 1) { e++; continue; }
+        PropInfo* e = next++;
+        if (e->IsVariable() || (e->flags & 0xfff) == 1)
+            continue;
         uint32_t local[3];
         local[0] = 0;
         local[1] = e->offset + value[1];
         local[2] = e->count;
         if (!e->Commit(item, local, st))
             return false;
-        e++;
     }
     return true;
 }
@@ -1083,34 +1110,38 @@ bool __cdecl SerWalk(SerItem* item, uint32_t* value)
 // @ 0x0095dbd0
 bool PropInfo::Build(SerItem* out, SerItem* base, uint32_t count, int* st, int flag)
 {
-    if (count != this->count && !(this->flags & 0x8000))
+    struct TypeBits {
+        uint16_t type : 12;        // SerPropertyType
+        uint16_t unused : 3;
+        uint16_t variable : 1;
+    };
+    const TypeBits& bits = *(const TypeBits*)&this->flags;
+    if (count != this->count && !this->IsVariable())
         return false;
-    int* m = this->meta;
-    if (m == 0 || m[2] == 0) {
-        out->desc = (SerDesc_s0095_d000*)kSerTypeTable[this->flags & 0xfff];
-    } else {
-        bool r = ((bool(__cdecl*)(SerItem*, SerItem*, PropInfo*, int*))m[2])(out, base, this, st);
-        if (!r)
+    typedef bool(__cdecl* ReadFn)(SerItem*, SerItem*, PropInfo*, int*);
+    ReadFn read;
+    if (this->meta != 0 && (read = (ReadFn)this->meta[2]) != 0) {
+        if (!read(out, base, this, st))
             return false;
+    } else {
+        out->desc = (SerDesc_s0095_d000*)kSerTypeTable[bits.type];
     }
     out->b = count;
-    if (count != 0) {
-        uint32_t t = this->flags & 0xfff;
-        if (flag == 0 && t != 0x13 && t != 0x12 && (this->meta == 0 || this->meta[0] == 0)) {
-            out->a = base->a + this->offset;
-            return out->a != 0;
-        }
-        uint32_t size = out->desc->elemSize * count;
-        void* d = ((struct StAlloc*)st)->Alloc(size, 4);
+    if (count == 0) {
+        out->a = 0;
+        return true;
+    }
+    if ((char)flag == 0 && bits.type != 0x13 && bits.type != 0x12 && (this->meta == 0 || this->meta[0] == 0)) {
+        out->a = base->a + this->offset;
+    } else {
+        void* d = ((struct StAlloc*)st)->Alloc(out->desc->elemSize * count, 4);
         out->a = (uint32_t)d;
         if (d == 0)
             return false;
-        if (t == 0x13 || t == 0x12 || t == 0x14)
+        if (bits.type == 0x13 || bits.type == 0x12 || bits.type == 0x14)
             memset(d, 0, out->desc->elemSize * count);
-        return out->a != 0;
     }
-    out->a = 0;
-    return true;
+    return out->a != 0;
 }
 
 // @ 0x0095dd00
@@ -1138,84 +1169,93 @@ PropInfo* SerItem::FindProp(SerItem* out, uint32_t id, int* st)
     return 0;
 }
 
-// @ 0x0095dda0
-bool PropInfo::Commit(SerItem* base, uint32_t* value, int* st)
-{
-    int* m = this->meta;
-    if (m != 0 && m[0] != 0) {
-        return ((bool(__cdecl*)(SerItem*, uint32_t*, PropInfo*, int*))m[0])(base, value, this, st);
-    }
-    if ((int16_t)this->flags < 0)
-        return false;
-    if (value[2] != this->count)
-        return false;
+// How a property with its own accessors is read and written.
+struct PropAccessors {
+    bool (__cdecl* mpWrite)(SerItem* object, const SerItem& value, const PropInfo* info, int* context);
+    void* mpUnused;
+    bool (__cdecl* mpRead)(SerItem& value, SerItem* object, const PropInfo* info, int* context);
+};
 
-    uint32_t* valPtr;
-    int type;
-    uint32_t cnt;
-    if (m == 0 || m[2] == 0) {
-        valPtr = (uint32_t*)(base->a + this->offset);
-        type = (int)(uint32_t)kSerTypeTable[this->flags & 0xfff];
-        cnt = value[2];
+// @ 0x0095dda0
+bool PropInfo::Commit(SerItem* object, uint32_t* pValue, int* context)
+{
+    const SerItem& value = *(const SerItem*)pValue;
+    if (mpAccessors && mpAccessors->mpWrite)
+        return mpAccessors->mpWrite(object, value, this, context);
+    if (IsVariable())
+        return false;
+    if (value.b != count)
+        return false;
+    SerItem target;
+    if (mpAccessors && mpAccessors->mpRead) {
+        mpAccessors->mpRead(target, object, this, context);
     } else {
-        uint32_t buf[3];
-        ((void(__cdecl*)(uint32_t*, SerItem*, PropInfo*, int*))m[2])(buf, base, this, st);
-        type = (int)buf[0];
-        valPtr = (uint32_t*)buf[1];
-        cnt = buf[2];
+        target.a = object->a + offset;
+        target.b = value.b;
+        target.desc = (SerDesc_s0095_d000*)kSerTypeTable[type];
     }
-    uint32_t existing = value[1];
-    if (valPtr != (uint32_t*)existing) {
-        uint32_t elemSize = *(uint32_t*)(type + 8);
-        uint32_t t = this->flags & 0xfff;
-        if (t >= 2 && t <= 0x11) {
-            memcpy(valPtr, (void*)existing, elemSize * cnt);
-        } else if (t == 0x13) {
-            memcpy(valPtr, (void*)existing, elemSize * cnt);
-        } else if (t == 0x12) {
-            uint32_t i = 0;
-            uint32_t* src = valPtr;
-            uint32_t* dst = (uint32_t*)existing;
-            if (cnt == 0)
-                return true;
-            do {
-                uint32_t s = *dst;
-                if (s == 0) ((WString16*)src)->clear();
-                else if (s != *src) ((WString16*)src)->append((const wchar_t*)s);
-                i++;
-                dst++;
-                src += 4;
-            } while (i < cnt);
-            return true;
-        } else if (t == 0x14) {
-            uint32_t us[3];
-            us[0] = value[0];
-            us[1] = value[1];
-            us[2] = value[2];
-            uint32_t i = 0;
-            if (cnt == 0)
-                return true;
-            do {
-                if (!SerWalk((SerItem*)valPtr, us))
+    if (target.a != value.a) {
+        const uint32_t size = target.desc->elemSize;
+        switch (type) {
+        case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 19:
+            memcpy((void*)target.a, (const void*)value.a, target.b * size);
+            break;
+        case 18: {
+            WString16* to = (WString16*)target.a;
+            const wchar_t** from = (const wchar_t**)value.a;
+            for (uint32_t i = 0; i < target.b; ++i, ++from, ++to) {
+                if (!*from)
+                    to->clear();
+                else if (*from != to->mpBegin)
+                    to->append(*from);
+            }
+            break;
+        }
+        case 20: {
+            SerItem source = value;
+            for (uint32_t i = 0; i < target.b; ++i) {
+                if (!SerWalk(&target, (uint32_t*)&source, context))
                     return false;
-                valPtr = (uint32_t*)((char*)valPtr + elemSize);
-                i++;
-            } while (i < cnt);
-            return true;
-        } else {
+                source.a += size;
+                target.a += size;
+            }
+            break;
+        }
+        default:
             return false;
         }
     }
     return true;
 }
 
-// @ 0x0095df60
-float* FUN_0095df60(float* out, const float* v, const float* m)
+struct Point3_0095df60 { float x, y, z; };
+// a matrix row: x, y, z, w
+struct Row4_0095df60 {
+    float x, y, z, w;
+    Row4_0095df60(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+inline Row4_0095df60 operator*(const Row4_0095df60& r, const float& s) { return Row4_0095df60(r.x * s, r.y * s, r.z * s, r.w * s); }
+inline Row4_0095df60& operator+=(Row4_0095df60& a, const Row4_0095df60& b)
 {
-    float x = v[0], y = v[1], z = v[2];
-    out[0] = z * m[8] + (y * m[4] + x * m[0]);
-    out[1] = m[9] * z + (m[1] * x + m[5] * y);
-    out[2] = m[10] * z + (m[2] * x + m[6] * y);
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    a.w += b.w;
+    return a;
+}
+
+// @ 0x0095df60
+Point3_0095df60 FUN_0095df60(const Point3_0095df60& v, const Row4_0095df60* m)
+{
+    const Row4_0095df60 first = m[0] * v.x;
+    Row4_0095df60 r = first;
+    r += m[1] * v.y;
+    r += m[2] * v.z;
+    Point3_0095df60 out;
+    const float* sum = &r.x;
+    out.x = sum[0];
+    out.y = sum[1];
+    out.z = sum[2];
     return out;
 }
 
@@ -1225,7 +1265,7 @@ static inline void SetRow_0095e810(float* r, float x, float y, float z, float w)
 }
 
 // @ 0x0095e810
-void Mat4::SetScaleTranslate(const float* t, const float* s)
+inline void Mat4::SetScaleTranslate(const float* t, const float* s)
 {
     flags = 1;
     SetRow_0095e810(m + 0,  s[0], 0.0f, 0.0f, 0.0f);

@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+#include "EA/IO/MemoryStream.h"
 struct WindowIface {
     virtual int v0() = 0;
     virtual int v1() = 0;
@@ -446,13 +447,6 @@ struct XmlReader_s0090_0680 { char pad[0x40]; D_00900680* p; int FUN_00900680();
 #pragma pack(pop)
 int XmlReader_s0090_0680::FUN_00900680() { return p ? p->field : 0; }
 
-// @ 0x00900690
-#pragma pack(push, 1)
-struct D_00900690 { char pad[0x8]; int field; };
-struct XmlReader_s0090_0690 { char pad[0x40]; D_00900690* p; int Name(); };
-#pragma pack(pop)
-int XmlReader_s0090_0690::Name() { return p ? p->field : 0; }
-
 // @ 0x00903b40
 extern "C" void* FUN_00903b40(char* p) throw(...) { return *(void**)(p + 0x11c); }
 
@@ -485,8 +479,8 @@ struct FileStreamV2_s0092_8f70 { char pad[0x444]; int field; int GetLastError();
 int FileStreamV2_s0092_8f70::GetLastError() { return field; }
 
 // @ 0x0092d6f0
-void __cdecl FUN_0092d120(void*, void*, void*, int);
-void __cdecl StrtoU64(void* a, void* b, void* c) { FUN_0092d120(a, b, c, 1); }
+unsigned long long ParseInt64(unsigned char* s, unsigned char** end, unsigned int base, char clamp);  // 0x0092d120
+void __cdecl StrtoU64(void* a, void* b, void* c) { ParseInt64((unsigned char*)a, (unsigned char**)b, (unsigned int)c, 1); }
 
 // @ 0x0092d710
 extern "C" void __cdecl StrtoU64Common16(void*, void*, void*, int) throw(...);
@@ -511,9 +505,8 @@ void* cUILayeredObject_s0093_b6c0::GetBuffer() { return field; }
 // @ 0x0093ba70
 #pragma pack(push, 1)
 struct D_0093ba70 { char pad[0x10]; int field; };
-struct MemoryStream_s0093_ba70 { char pad[0x4]; D_0093ba70* p; int GetData(); };
 #pragma pack(pop)
-int MemoryStream_s0093_ba70::GetData() { return p ? p->field : 0; }
+void* EA::IO::MemoryStream::GetData() const { return mpSharedPointer ? (void*)((const D_0093ba70*)mpSharedPointer)->field : 0; }
 
 // @ 0x0093c3e0
 struct S_0093c3e0 { char pad[4]; int v; int f(); };
@@ -673,3 +666,34 @@ unsigned int g_01667a88;   // 0x01667a88
 unsigned int g_01667b84;   // 0x01667b84
 unsigned int g_01668898;   // 0x01668898
 unsigned int g_0166aa78;   // 0x0166aa78
+
+// Forwarding functions: each passes its call on to another virtual function of the same object (or of a member).
+// VirtualSlots<N> stands for the first N entries of a vtable whose other functions are not needed here.
+namespace forwarding {
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N]); };
+template <> struct VirtualSlots<0> {};
+
+struct LayoutContainer28 : VirtualSlots<10>
+{
+    virtual void target(int a);        // slot 10 is PlaceControls
+    void forward(int a);
+};
+// @ 0x008ead20
+void LayoutContainer28::forward(int a) { return target(a); }
+
+struct LayoutContainer20 : VirtualSlots<8>
+{
+    virtual void target(int a);
+    void forward(int a);
+};
+// @ 0x008ead30
+void LayoutContainer20::forward(int a) { return target(a); }
+
+struct LayoutContainer30 : VirtualSlots<12>
+{
+    virtual void target(int a);
+    void forward(int a);
+};
+// @ 0x008eada0
+void LayoutContainer30::forward(int a) { return target(a); }
+}  // namespace forwarding

@@ -28,6 +28,9 @@ class vector_map : public RAC {
   iterator lower_bound(const K& key);
   pair<iterator, iterator> equal_range(const K& key);
   iterator find(const K& key);
+#ifdef EASTL_VECTOR_MAP_SUBSCRIPT   // opt-in: a new member renumbers symbols in every including file
+  V& operator[](const K& key);   // out of line in retail
+#endif
 };
 
 template <typename K, typename C = less<K>, typename A = allocator, typename RAC = vector<K, A> >

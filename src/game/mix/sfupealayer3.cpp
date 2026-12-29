@@ -11,7 +11,7 @@ using rw::audio::core::System;
 struct SndFilter;
 struct Dec19;
 struct System;
-Dec19* gEaLayer3Decoder;   // scratch pointer to the decoder node just allocated for a filter
+static Dec19* gEaLayer3Decoder;   // scratch pointer to the decoder node just allocated for a filter
 struct Dec19 {               // EALayer3 decoder node
     void*    codec;          // +0x00
     int      f04;            // +0x04

@@ -46,10 +46,6 @@ struct SPVector {
     void DoInsertValueI(T* position, const T& value);
 };
 
-struct sp_byte_vector : SPVector<uint8_t> {
-    void reserve(uint32_t n);                                                   // 0x0057cc60
-};
-
 // ---- plain int vector used by the editor (same three pointers) --------------------------------
 struct cIntVec {
     int* mpBegin;
@@ -300,50 +296,6 @@ void cAppModeEditorBase::SetAnimCaptureOn(uint32_t on)
         mCaptureTotal *= 2;
         mCaptureStride *= 2;
     }
-}
-
-// ---------------------------------------------------------------------------------------------
-// The save stream reader side: reads a frame count, reserves it in an argument vector, then reads
-// that many flags into it.
-struct cFrameReader {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void* GetStream();                  // +0x20
-};
-struct cSaveStream {
-    virtual void s00();
-    virtual void s04();
-    virtual void s08();
-    virtual void s0c();
-    virtual void s10();
-    virtual void s14();
-    virtual void* GetIO();                      // +0x18
-};
-bool __cdecl ReadInt32(void* io, uint32_t* out, int count, int endian);         // 0x0093a780
-bool __cdecl ReadBool(void* io, uint8_t* out);                                  // 0x0093ac80
-
-// @ 0x00584230
-void FUN_00584230(cFrameReader* reader, sp_byte_vector* flags)
-{
-    flags->clear();
-
-    uint32_t count = 0;
-    void* io = (void*)((cSaveStream*)reader->GetStream())->GetIO();
-    ReadInt32(io, &count, 1, 0);
-    flags->reserve(count);
-
-    for (uint32_t i = 0; i < count; ++i) {
-        uint8_t flag;
-        ReadBool((void*)((cSaveStream*)reader->GetStream())->GetIO(), &flag);
-        flags->push_back(flag);
-    }
-    reader->v1c();
 }
 
 // ---------------------------------------------------------------------------------------------

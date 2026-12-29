@@ -52,9 +52,6 @@ extern char kAxisYStr[];                 // 0x014335e8
 extern char kAxisZStr[];                 // 0x014335e4
 extern FixedAllocatorBase gPrimitiveAggregateAllocator;  // 0x0166e280 (mpHeadChunk at 0x0166e290)
 
-static const float kZeroX = 0.0f;        // 0x0166e110
-static const float kZeroY = 0.0f;        // 0x0166e114
-static const float kZeroZ = 0.0f;        // 0x0166e118
 
 // Retail EA::Audio::IPrimitive vtable omits dev-only Name() at slot 7, shifting Value..Register
 // down by one slot and placing GetOwner() at +0x30 (see EA/Audio/IPrimitive.h).
@@ -92,7 +89,7 @@ struct PrimitiveAggregateObj : IRetailAudioPrimitive, IAmbienceAggregate {
     int AddRef();
     int Release();
     static void* operator new(unsigned int size) { return AllocPrimitiveAggregate(size); }
-    static void  operator delete(void* ptr) { operator delete[]((void*)ptr); }
+    static void  operator delete(void* ptr, size_t size);   // 0x00a36720
     PrimitiveAggregateObj(void* owner);
     void SetId(uint32_t key);
 };
@@ -196,12 +193,23 @@ struct AmbienceMessage {
     uint32_t mVoiceHandle;                                 // +0x10
 };
 
+struct AmbVec3 {
+    float x, y, z;
+    AmbVec3() {}
+    AmbVec3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    AmbVec3(const AmbVec3& v) { x = v.x; y = v.y; z = v.z; }
+};
+
+// A position as the tags store it: plain floats, copied as a block.
+struct AmbiencePosition {
+    float x, y, z;
+    const AmbVec3& AsVector() const { return *(const AmbVec3*)this; }
+};
+
 struct AmbienceTag {
     uint32_t mActive;                                      // +0x00
     uint32_t mTagId;                                       // +0x04
-    float mX;                                              // +0x08
-    float mY;                                              // +0x0c
-    float mZ;                                              // +0x10
+    AmbiencePosition mPosition;                            // +0x08
 };
 
 struct AmbienceTagList {
@@ -214,6 +222,7 @@ struct AmbienceTagVector {
     AmbienceTag** mpEnd;
     AmbienceTag** mpCapacity;
 
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void DoInsertValue(AmbienceTag** pos, AmbienceTag** value); // 0x00a35610
     void push_back(AmbienceTag* const& value)
     {
@@ -226,10 +235,6 @@ struct AmbienceTagVector {
     }
 };
 
-struct AmbVec3 {
-    float x, y, z;
-};
-
 __forceinline AmbVec3 Subtract(const AmbVec3& a, const AmbVec3& b)
 {
     AmbVec3 vResult;
@@ -237,6 +242,13 @@ __forceinline AmbVec3 Subtract(const AmbVec3& a, const AmbVec3& b)
     vResult.y = a.y - b.y;
     vResult.z = a.z - b.z;
     return vResult;
+}
+
+__forceinline void Subtract(AmbVec3& vResult, const AmbVec3& a, const AmbVec3& b)
+{
+    vResult.x = a.x - b.x;
+    vResult.y = a.y - b.y;
+    vResult.z = a.z - b.z;
 }
 
 struct LerpVector3 {
@@ -458,130 +470,98 @@ extern "C" AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAut
 void LerpVector3::SetDesired(const AmbVec3& vPosition, float dt)
 {
     mTarget = vPosition;
-    const AmbVec3 vOffset = Subtract(mTarget, mCurrent);
-    const float fDistance = (float)sqrt(vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z);
+    AmbVec3 vOffset;
+    Subtract(vOffset, mTarget, mCurrent);
+    const float fDistance = (float)sqrt(vOffset.y * vOffset.y + vOffset.z * vOffset.z + vOffset.x * vOffset.x);
     if (dt != 0.0f && !(fDistance < 1e-6))
         mSpeed = fDistance / dt;
     else
         mCurrent = vPosition;
 }
 
+static const AmbVec3 kZeroPosition(0.0f, 0.0f, 0.0f);   // 0x0166e110
+
+__forceinline float LengthSquared(const AmbVec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline AmbVec3& operator+=(AmbVec3& a, const AmbVec3& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    return a;
+}
+__forceinline AmbVec3 operator/(const AmbVec3& v, const float& f)
+{
+    float fInverse = 1.0f / f;
+    return AmbVec3(v.x * fInverse, v.y * fInverse, v.z * fInverse);
+}
+
+// Moves the layer to the average position of the (up to eight) tags nearest to the listener.
 // @ 0x00a35150
 void cAmbienceLayer::CalculateWeightedAveragePosition()
 {
-    int topCount = 0;
-    if (GetSPApp() == 0)
+    const int kMaxPositions = 8;
+    int count = 0;
+    if (GetSPApp() == 0 || GetSPApp()->GetActiveState() == 0)
         return;
-    if (GetSPApp()->GetActiveState() == 0)
-        return;
 
-    float topPositions[24];
-    float topWeights[8];
+    AmbiencePosition positions[kMaxPositions];
+    float weights[kMaxPositions];
+    Memset32(positions, 0, 8);   // retail clears eight words, not all eight positions
 
-    Memset32(&topPositions[1], 0, 8);
+    const AmbVec3* listener = (const AmbVec3*)GetSystemAT()->GetListenerPosition(0);
+    mDensity = (float)mTags.size() / mTotalTagWeight;
 
-    float* listenerPos = GetSystemAT()->GetListenerPosition(0);
-    int tagCount = mTags.mpEnd - mTags.mpBegin;
-    float tagCountFloat = (float)tagCount;
-    if (tagCount < 0)
-        tagCountFloat += 4294967296.0f;
-    mDensity = tagCountFloat / mTotalTagWeight;
+    for (AmbienceTag **it = mTags.mpBegin, **end = mTags.mpEnd; it != end; ++it) {
+        const AmbienceTag* tag = *it;
+        float weight = 1.0f / LengthSquared(Subtract(*listener, tag->mPosition.AsVector()));
 
-    AmbienceTag** tagIt = mTags.mpBegin;
-    AmbienceTag** tagEnd = mTags.mpEnd;
-    if (tagIt != tagEnd) {
-        do {
-            AmbienceTag* tag = *tagIt;
-            float dz = listenerPos[2] - tag->mZ;
-            float dx = listenerPos[0] - tag->mX;
-            float dy = listenerPos[1] - tag->mY;
-            float invDistSq = 1.0f / ((dz * dz + dx * dx) + dy * dy);
-            int insertIdx = 0;
-            if (topCount > 0) {
-                for (int j = 0; j < topCount; ++j) {
-                    if (topWeights[j] < invDistSq) {
-                        int tailCount = topCount - j - 1;
-                        memmove(&topWeights[j], &topWeights[j + 1], tailCount * sizeof(float));
-                        memmove(&topPositions[j * 3], &topPositions[(j + 1) * 3],
-                                tailCount * 3 * sizeof(float));
-                        --topCount;
-                        break;
-                    }
-                    ++insertIdx;
-                }
+        int index = 0;
+        for (int i = 0; i < count; ++i) {
+            if (weight > weights[i]) {
+                memmove(&weights[i], &weights[i + 1], (count - i - 1) * sizeof(weights[0]));
+                memmove(&positions[i], &positions[i + 1], (count - i - 1) * sizeof(positions[0]));
+                --count;
+                break;
             }
-            if (insertIdx < 8) {
-                topWeights[insertIdx] = invDistSq;
-                topPositions[insertIdx * 3] = tag->mX;
-                topPositions[insertIdx * 3 + 1] = tag->mY;
-                topPositions[insertIdx * 3 + 2] = tag->mZ;
-                ++topCount;
-            }
-            ++tagIt;
-        } while (tagIt != tagEnd);
-
-        if (topCount != 0) {
-            int idx = 0;
-            float avgPos[3] = { 0.0f, 0.0f, 0.0f };
-            if (topCount > 3) {
-                int blocks = ((uint32_t)(topCount - 4) >> 2) + 1;
-                float* zPtr = topPositions + 2;
-                idx = blocks * 4;
-                do {
-                    float z0 = *zPtr;
-                    float* z1 = zPtr + 3;
-                    float* z2 = zPtr + 6;
-                    avgPos[0] = zPtr[7] + (zPtr[4] + (zPtr[1] + (zPtr[-2] + avgPos[0])));
-                    avgPos[1] = zPtr[8] + (zPtr[5] + (zPtr[2] + (zPtr[-1] + avgPos[1])));
-                    float* z3 = zPtr + 9;
-                    zPtr += 12;
-                    --blocks;
-                    avgPos[2] = *z3 + (*z2 + (*z1 + (z0 + avgPos[2])));
-                } while (blocks != 0);
-            }
-            if (idx < topCount) {
-                float* zPtr = topPositions + idx * 3 + 2;
-                int remaining = topCount - idx;
-                do {
-                    avgPos[0] += zPtr[-2];
-                    avgPos[1] += zPtr[-1];
-                    avgPos[2] += *zPtr;
-                    zPtr += 3;
-                    --remaining;
-                } while (remaining != 0);
-            }
-            float invCount = 1.0f / (float)topCount;
-            avgPos[0] *= invCount;
-            avgPos[1] *= invCount;
-            avgPos[2] *= invCount;
-            mPositionLerp.SetDesired(reinterpret_cast<const AmbVec3&>(avgPos), mLerpDuration);
+            ++index;
         }
+        if (index < kMaxPositions) {
+            weights[index] = weight;
+            positions[index] = tag->mPosition;
+            ++count;
+        }
+    }
+
+    if (count != 0) {
+        AmbVec3 average = kZeroPosition;
+        for (int i = 0; i < count; ++i)
+            average += positions[i].AsVector();
+        mPositionLerp.SetDesired(average / (float)count, mLerpDuration);
     }
 }
 
 __forceinline AmbVec3 Add(const AmbVec3& a, const AmbVec3& b)
 {
-    AmbVec3 vResult;
-    vResult.x = a.x + b.x;
-    vResult.y = a.y + b.y;
-    vResult.z = a.z + b.z;
+    AmbVec3 vResult(a);
+    vResult.x += b.x;
+    vResult.y += b.y;
+    vResult.z += b.z;
     return vResult;
 }
-
-__forceinline AmbVec3 Scale(const AmbVec3& v, float f)
+__forceinline AmbVec3 Scale(AmbVec3 v, float f)
 {
-    AmbVec3 vResult;
-    vResult.x = v.x * f;
-    vResult.y = v.y * f;
-    vResult.z = v.z * f;
-    return vResult;
+    v.x *= f;
+    v.y *= f;
+    v.z *= f;
+    return v;
 }
-
-__forceinline float Dot(const AmbVec3& a, const AmbVec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-__forceinline float Length(const AmbVec3& v) { return (float)sqrt(Dot(v, v)); }
-__forceinline AmbVec3 Normalize(const AmbVec3& v)
+__forceinline float Length(const AmbVec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+__forceinline AmbVec3 operator+(const AmbVec3& a, const AmbVec3& b) { return Add(a, b); }
+__forceinline AmbVec3 operator*(const AmbVec3& v, float f) { return Scale(v, f); }
+__forceinline AmbVec3 Normalize(AmbVec3 v)
 {
-    return Scale(v, 1.0f / (float)sqrt(v.y * v.y + (v.x * v.x + v.z * v.z)));   // the original adds x and z first here
+    const float fLengthSquared = v.y * v.y + (v.x * v.x + v.z * v.z);   // the original adds x and z first here
+    return Scale(v, 1.0f / sqrtf(fLengthSquared));
 }
 
 // Moves the current position towards the target at mSpeed, without passing it.
@@ -590,12 +570,18 @@ void LerpVector3::Update(float dt)
 {
     if (mCurrent.x == mTarget.x && mCurrent.y == mTarget.y && mCurrent.z == mTarget.z)
         return;
-    const AmbVec3 vDirection = Normalize(Subtract(mTarget, mCurrent));
-    const float fDistance = Length(Subtract(mTarget, mCurrent));
+    AmbVec3 vDirection;
+    {
+        const AmbVec3 vToTarget = Subtract(mTarget, mCurrent);
+        vDirection = Normalize(vToTarget);
+    }
+    AmbVec3 vOffset;
+    Subtract(vOffset, mTarget, mCurrent);
+    const float fDistance = Length(vOffset);
     float fStep = mSpeed * dt;
     if (fStep > fDistance)
         fStep = fDistance;
-    mCurrent = Add(mCurrent, Scale(vDirection, fStep));
+    mCurrent = mCurrent + vDirection * fStep;
 }
 
 // @ 0x00a35570
@@ -622,105 +608,206 @@ extern "C" void __fastcall FUN_00a355e0(char* self, int edx_unused, int a4)
     ((::BasicString*)(t1010))->assign((char const*)((unsigned int)(t1001)), (char const*)((unsigned int)(t1009)));
     return;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+void SetGlobalProperty(int, float);
+void PostSoundMessage(unsigned int, unsigned int);
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00a35610 {
+    __forceinline void f_s00a35610() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            operator delete[]((void *)t1054);
+        }
+    }
+};
 // @ 0x00a35610
 void AmbienceTagVector::DoInsertValue(AmbienceTag** pos, AmbienceTag** value)
 {
-    AmbienceTag** end = mpEnd;
-    if (end != mpCapacity) {
-        if (pos <= value && value < end)
-            value = value + 1;
-        if (end != 0)
-            *end = end[-1];
-        int moveBytes = (int)(mpEnd - 1) - (int)pos;
-        memmove(mpEnd - (moveBytes >> 2), pos, moveBytes);
-        *pos = *value;
-        mpEnd = mpEnd + 1;
-        return;
-    }
-    int count = mpEnd - mpBegin;
-    AmbienceTag** dst;
-    do {
-        if (count == 0) {
-            count = 1;
-        } else {
-            count = count * 2;
-            if (count == 0) {
-                dst = 0;
-                break;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)((int)value + 4);
             }
         }
-        dst = (AmbienceTag**)operator new[](
-            count * 4, "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    } while (0);
-    int headBytes = (int)pos - (int)mpBegin;
-    AmbienceTag** headCopy = (AmbienceTag**)memcpy(dst, mpBegin, (unsigned int)headBytes);
-    AmbienceTag** insertSlot = headCopy + (headBytes >> 2);
-    if (insertSlot != 0)
-        *insertSlot = *value;
-    AmbienceTag** oldEnd = mpEnd;
-    AmbienceTag** tailCopy = (AmbienceTag**)memcpy(insertSlot + 1, pos, (unsigned int)((int)oldEnd - (int)pos));
-    if (mpBegin != 0)
-        operator delete[]((void*)mpBegin);
-    mpBegin = dst;
-    mpEnd = tailCopy + (((int)oldEnd - (int)pos) >> 2);
-    mpCapacity = dst + count;
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
+    }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_00a35610*)t1003)->f_s00a35610();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
-// @ 0x00a35720
-void cAmbienceLayer::Destroy()
-{
-    mHandlerVptr = 0x014530ac;
-    mRefCountVptr = 0x014530a8;
-    if (mLayerKey.mpCapacity - mLayerKey.mpBegin > 1 && mLayerKey.mpBegin != 0)
-        operator delete[]((void*)mLayerKey.mpBegin);
-
-    mProperties.DoFreeNodes(mProperties.mpBuckets, mProperties.mnBucketCount);
-    void* buckets = mProperties.mpBuckets;
-    mProperties.mnElementCount = 0;
-    if (mProperties.mnBucketCount > 1 && buckets != mProperties.mpFixedBuckets) {
-        if (buckets < mProperties.mpPoolBegin || mProperties.mpPoolEnd <= buckets) {
-            operator delete[]((void*)buckets);
-        } else {
-            *(void**)buckets = mProperties.mpFreeList;
-            mProperties.mpFreeList = buckets;
+// @ 0x00a35720  cAmbienceLayer::Destroy: retail is the destructor itself (members unwound by the frame it builds)
+struct il2c_vc0_s00a35720 {
+    virtual void s0();
+    virtual void s1();
+};
+struct S0_s00a35720 { virtual void v0();  __forceinline ~S0_s00a35720() {} };
+struct S1_s00a35720 { virtual void v1(); char pad[4]; __forceinline ~S1_s00a35720() {} };
+struct il2c_m3_s00a35720 {
+    __forceinline void f() {
+        int t1039;
+        t1039 = (int)(*(int*)((char*)this));
+        if (t1039 != (int)0) {
+            ((il2c_vc0_s00a35720*)(t1039))->s1();
         }
     }
-    mPrimitives.~AmbRefPairVec();
-    if (mTags.mpBegin != 0)
-        operator delete[]((void*)mTags.mpBegin);
-    if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin != 0)
-        operator delete[]((void*)mName.mpBegin);
-    if (mpConfig != 0)
-        mpConfig->Release();
-    mHandlerVptr = 0x013eb394;
-    mRefCountVptr = 0x013ef094;
+};
+struct S2_s00a35720 { char pad[4]; __forceinline ~S2_s00a35720() {
+        char* self = (char*)this - 12;
+        ((il2c_m3_s00a35720*)((int)((int)(self) + (int)12)))->f();
+    } };
+struct il2c_m4_s00a35720 {
+    __forceinline void f() {
+        int t1033;
+        t1033 = (int)(*(int*)((char*)this));
+        if (((int)(((int)(*(int*)((char*)this + 8))) - t1033)) > (int)1) {
+            if (t1033 != (int)0) {
+                operator delete[]((void*)(t1033));
+            }
+        }
+    }
+};
+struct S3_s00a35720 { char pad[20]; __forceinline ~S3_s00a35720() {
+        char* self = (char*)this - 16;
+        ((il2c_m4_s00a35720*)((int)((int)(self) + (int)16)))->f();
+    } };
+struct il2c_m5_s00a35720 {
+    __forceinline void f() {
+        int t1028;
+        t1028 = (int)(*(int*)((char*)this));
+        if (t1028 != (int)0) {
+            operator delete[]((void*)(t1028));
+        }
+    }
+};
+struct S4_s00a35720 { char pad[4]; __forceinline ~S4_s00a35720() {
+        char* self = (char*)this - 36;
+        ((il2c_m5_s00a35720*)((int)((int)(self) + (int)36)))->f();
+    } };
+struct cAmbienceLayerDtor_s00a35720 : public S0_s00a35720, public S1_s00a35720 { virtual void v0(); virtual void v1(); S2_s00a35720 m2; S3_s00a35720 m3; S4_s00a35720 m4; ~cAmbienceLayerDtor_s00a35720(); };
+
+struct il2c_m1_s00a35720 {
+    __forceinline void f() {
+        int t1018;
+        int t1019;
+        ((HashBase*)this)->DoFreeNodes((void*)*(int*)((char*)this + 4), *(int*)((char*)this + 8));
+        t1018 = (int)(*(int*)((char*)((int)this) + 8));
+        t1019 = (int)(*(int*)((char*)((int)this) + 4));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        do {
+            if ((unsigned int)(t1018) > (unsigned int)1) {
+                if (t1019 != (int)*(int*)((char*)((int)this) + 48)) {
+                    if ((unsigned int)(t1019) >= (unsigned int)*(int*)((char*)((int)this) + 36)) {
+                        if ((unsigned int)(t1019) < (unsigned int)*(int*)((char*)((int)this) + 40)) {
+                            *(int*)((char*)(t1019)) = (int)(((int)(*(int*)((char*)((int)this) + 28))));
+                            *(int*)((char*)((int)this) + 28) = (int)(t1019);
+                            break;
+                        }
+                    }
+                    operator delete[]((void*)(t1019));
+                }
+            }
+        } while (0);
+    }
+};
+struct il2c_m2_s00a35720 {
+    __forceinline void f() {
+        int t1004;
+        t1004 = (int)(*(int*)((char*)this));
+        if (((int)(((int)(*(int*)((char*)this + 8))) - t1004)) > (int)1) {
+            if (t1004 != (int)0) {
+                operator delete[]((void*)(t1004));
+            }
+        }
+    }
+};
+
+cAmbienceLayerDtor_s00a35720::~cAmbienceLayerDtor_s00a35720()
+{
+    char* self = (char*)this;
+    ((il2c_m2_s00a35720*)((int)((int)(self) + (int)620)))->f();
+    ((il2c_m1_s00a35720*)((int)((int)(self) + (int)140)))->f();
+    ((AmbRefPairVec*)(self + 116))->~AmbRefPairVec();
 }
 
+struct C_00645ed0_s00a35840 { void FUN_00645ed0(unsigned int, unsigned int); };
+struct C_00a26ce0_s00a35840 { void FUN_00a26ce0(unsigned int, unsigned int, unsigned int); };
 // @ 0x00a35840
 void cAmbienceLayer::SetProperty(uint32_t key, float value)
 {
-    struct PropertyInsertPair {
-        uint32_t key;
-        float value;
-    };
-    PropertyMapNode* foundNode = 0;
-    void* foundBucket = 0;
-    FindPropertyMapEntry(&mProperties, key, &foundNode, &foundBucket);
-    if (foundNode == mProperties.mpBuckets[mProperties.mnBucketCount]) {
-        uint32_t tag = key & 0xffffff00;
-        PropertyInsertPair entry;
-        entry.key = key;
-        entry.value = value;
-        InsertPropertyMapEntry(&mProperties, &entry, &tag);
+    int v_l20[2];
+    int v_l12[3];
+    int t1003 = (int)this + 140;
+    ((C_00645ed0_s00a35840*)t1003)->FUN_00645ed0((unsigned int)&v_l20, (unsigned int)&key);
+    int t1012 = (v_l20[0]);
+    int t1013 = (int)key;
+    if (t1012 == *(int*)((char*)*(int*)((char*)t1003 + 4) + *(int*)((char*)t1003 + 8)*4)) {
+        *(unsigned char*)&(key) = 0;
+        (v_l20[0]) = t1013;
+        (*(float*)&v_l20[1]) = (float)(float)value;
+        ((C_00a26ce0_s00a35840*)t1003)->FUN_00a26ce0((unsigned int)&v_l12, (unsigned int)&v_l20, key);
     } else {
-        if (foundNode->mValue == value)
+        if (*(float*)((char*)t1012 + 4) == (float)value) {
             return;
-        foundNode->mValue = value;
+        }
+        *(float*)((char*)t1012 + 4) = (float)(float)value;
     }
-    SetGlobalProperty(key, value);
+    SetGlobalProperty((int)t1013, (float)((float)value));
 }
 
 // @ 0x00a358d0
@@ -893,9 +980,9 @@ void cAmbienceLayer::ProcessTags(AmbienceTagList* tagList, float dt)
         if (tag->mActive == 0)
             break;
         const uint32_t id = tag->mTagId;
-        float dx = tag->mX - listenerPos[0];
-        float dy = tag->mY - listenerPos[1];
-        float dz = tag->mZ - listenerPos[2];
+        float dx = tag->mPosition.x - listenerPos[0];
+        float dy = tag->mPosition.y - listenerPos[1];
+        float dz = tag->mPosition.z - listenerPos[2];
         if (sqrt(dx * dx + (dy * dy + dz * dz)) < mRadius) {
             mTotalTagWeight += 1.0f;
             if (id == mTagId)
@@ -969,28 +1056,76 @@ void AmbRefPairVec::PushBack(AmbRefPair* value)
     }
 }
 
+struct il2c_vc0_s00a35f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc1_s00a35f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc2_s00a35f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+};
+struct C_00621f50_s00a35f70 { void FUN_00621f50(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00883860(...);
+struct il2c_m1_00a35f70 {
+    __forceinline int f_s00a35f70(int t1005, int t1058) {
+        int t1039;
+        int t1040;
+        int t1042;
+        int t1043;
+        int t1045;
+        int t1048;
+        int t1049;
+        int t1054;
+        int t1060;
+        int t1061;
+        t1039 = (int)(*(int*)((char*)this + 4));
+        t1040 = (int)(t1039 - (int)*(int*)((char*)this));
+        t1042 = (int)(t1040 >> (int)3);
+        if (t1042 > t1058) {
+            do {
+                t1043 = (int)(*(int*)((char*)((int)this)));
+                t1045 = (int)(*(int*)((char*)(t1043) + (t1058)*8 + 4));
+                t1048 = (int)(t1045);
+                t1049 = (int)((il2c_vc1_s00a35f70*)(t1048))->s12();
+                if (t1049 == t1005) {
+                    t1054 = (int)(t1045);
+                    ((il2c_vc2_s00a35f70*)(t1054))->s5();
+                }
+                t1058 = (int)(t1058 + (int)1);
+            } while (t1058 < t1042);
+        }
+        t1060 = (int)(*(int*)((char*)((int)this) + 4));
+        t1061 = (int)(*(int*)((char*)((int)this)));
+        ((C_00621f50_s00a35f70*)((int)this))->FUN_00621f50((unsigned int)(t1061), (unsigned int)(t1060));
+        return t1058;
+    }
+};
 // @ 0x00a35f70
 bool cAmbienceLayer::Shutdown()
 {
-    IMessageServer* server = (IMessageServer *)EA::Messaging::GetServer();
-    if (server)
-        server->RemoveHandler(this, 0x3a127dc, -9999);
-    mbInitialized = false;
-    if (mbPlaying) {
-        SetProperty(mPropIdDensity, 0.0f);
-        SetProperty(mPropIdX, 0.0f);
-        SetProperty(mPropIdY, 0.0f);
-        SetProperty(mPropIdZ, 0.0f);
-        PostSoundMessage(mVoiceHandle, 1);
-        mbPlaying = false;
+    int t1006 = (int)EA::Messaging::GetServer();
+    int t1058 = 0;
+    if (t1006 != t1058) {
+        ((il2c_vc0_s00a35f70*)t1006)->s11((int)this, 60893148, (int)((-9999)));
     }
-    int count = mPrimitives.mpEnd - mPrimitives.mpBegin;
-    for (int i = 0; i < count; ++i) {
-        IRetailAudioPrimitive* prim = mPrimitives.mpBegin[i].second;
-        if (prim->GetOwner() == this)
-            prim->Shutdown();
+    mbInitialized = (unsigned char)((unsigned char)t1058);
+    if (mbPlaying != (unsigned char)t1058) {
+        ((SP::Audio::cAmbienceLayer*)this)->SetProperty((unsigned int)mPropIdDensity, (float)((float)0));
+        ((SP::Audio::cAmbienceLayer*)this)->SetProperty((unsigned int)mPropIdX, (float)((float)0));
+        ((SP::Audio::cAmbienceLayer*)this)->SetProperty((unsigned int)mPropIdY, (float)((float)0));
+        ((SP::Audio::cAmbienceLayer*)this)->SetProperty((unsigned int)mPropIdZ, (float)((float)0));
+        PostSoundMessage((unsigned int)mVoiceHandle, 1);
+        mbPlaying = (unsigned char)((unsigned char)t1058);
     }
-    EraseAmbRefPairRange(&mPrimitives, 0, mPrimitives.mpBegin, mPrimitives.mpEnd);
+    t1058 = ((il2c_m1_00a35f70*)((int)((int)this + 116)))->f_s00a35f70((int)this, t1058);
     return true;
 }
 
@@ -1185,29 +1320,66 @@ bool cAmbienceLayer::ReadTuningValues()
     return true;
 }
 
+struct il2c_vc0_s00a36570 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int, int);
+};
+extern "C" unsigned char g_014335e4[];
+extern "C" unsigned char g_014335e8[];
+extern "C" unsigned char g_014530bc[];
+extern "C" unsigned char g_014530c4[];
+extern "C" unsigned char g_014530c8[];
+extern "C" unsigned char g_014530ca[];
+struct C_00455d60_s00a36570 { void FUN_00455d60(unsigned int, unsigned int); };
+struct C_0057cb10_s00a36570 { void FUN_0057cb10(unsigned int); };
+int __cdecl FUN_00883860(...);
+int __cdecl FUN_00932e80(...);
+void __cdecl FUN_00f47380(...) throw();
+struct G0_00a36570 {
+    int v_l28[4];
+    __forceinline G0_00a36570(int t1010) {
+        ((C_0057cb10_s00a36570*)((int)((int)&v_l28)))->FUN_0057cb10((unsigned int)(t1010));
+    }
+    __forceinline ~G0_00a36570() {
+        int t1070;
+        int t1071;
+        int t1072;
+        t1070 = (int)((*(int*)&v_l28[2]));
+        t1071 = (int)((*(int*)&v_l28[0]));
+        t1072 = (int)(t1070 - t1071);
+        if (t1072 > (int)1) {
+            if (t1071 != (int)0) {
+                operator delete[]((void *)t1071);
+            }
+        }
+    }
+};
 // @ 0x00a36570
 bool cAmbienceLayer::Init()
 {
-    if (!ReadTuningValues())
-        return false;
-    AmbienceString propName;
-    propName.copyCtor(&mName);
-    propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXBegin + 2);
-    mPropIdX = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    ((EStr*)&propName)->replace_0091ba20((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisYStr);
-    mPropIdY = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    ((EStr*)&propName)->replace_0091ba20((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisZStr);
-    mPropIdZ = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    if (&mName != &propName)
-        ((BasicString*)&mName)->assign(propName.mpBegin, propName.mpEnd);
-    propName.append(kSuffixDensityBegin, kSuffixDensityEnd);
-    mPropIdDensity = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    IMessageServer* server = (IMessageServer *)EA::Messaging::GetServer();
-    if (server)
-        server->AddHandler(this, 0x3a127dc);
-    if ((propName.mpEnd - propName.mpBegin) > 1 && propName.mpBegin)
-        operator delete[]((void*)propName.mpBegin);
-    return true;
+    bool t1004 = (bool)((SP::Audio::cAmbienceLayer*)this)->ReadTuningValues();
+    if (t1004 == 0) {
+        return (bool)((unsigned char)t1004);
+    }
+    int t1010 = (int)this + 16;
+    G0_00a36570 o0(t1010);
+    ((C_00455d60_s00a36570*)((int)((int)&o0.v_l28)))->FUN_00455d60((unsigned int)g_014530c8, (unsigned int)g_014530ca);
+    mPropIdX = (int)EA::Hash::FNV1_String8((char const *)(o0.v_l28[0]), (unsigned int)(-2128831035), 1);
+    ((EStr*)((int)((int)&o0.v_l28)))->replace_0091ba20((unsigned int)(((o0.v_l28[1]) - (o0.v_l28[0])) - 1), 1, (char const *)g_014335e8);
+    mPropIdY = (int)EA::Hash::FNV1_String8((char const *)(o0.v_l28[0]), (unsigned int)(-2128831035), 1);
+    ((EStr*)((int)((int)&o0.v_l28)))->replace_0091ba20((unsigned int)(((o0.v_l28[1]) - (o0.v_l28[0])) - 1), 1, (char const *)g_014335e4);
+    mPropIdZ = (int)EA::Hash::FNV1_String8((char const *)(o0.v_l28[0]), (unsigned int)(-2128831035), 1);
+    if (t1010 != (int)((int)&o0.v_l28)) {
+        ((BasicString*)((int)((int)&o0.v_l28)))->assign((char const *)((unsigned int)*(int*)t1010), (char const *)((unsigned int)*(int*)((char*)t1010 + 4)));
+    }
+    ((C_00455d60_s00a36570*)((int)((int)&o0.v_l28)))->FUN_00455d60((unsigned int)g_014530bc, (unsigned int)g_014530c4);
+    mPropIdDensity = (int)EA::Hash::FNV1_String8((char const *)(o0.v_l28[0]), (unsigned int)(-2128831035), 1);
+    int t1060 = (int)EA::Messaging::GetServer();
+    if (t1060 != 0) {
+        ((il2c_vc0_s00a36570*)t1060)->s8((int)this, 60893148);
+    }
+    return (bool)(1);
 }
 
 // @ 0x00a366e0
@@ -1237,3 +1409,6 @@ const Vector3_00a35aa0 gZeroVector_00a35aa0;   // 0x0166e110
 
 // @ 0x01219660 __unwindfunclet$?ConfigurePrimitives@cAmbienceLayer@Audio@SP@@QAE_NXZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a36250)
+
+// @ 0x01219620 __unwindfunclet$?ConnectPrimitive@cAmbienceLayer@Audio@SP@@QAEXIPAUIRetailAudioPrimitive@@@Z$2
+// (the unwind funclet the compiler emits for the function at 0x00a36070)

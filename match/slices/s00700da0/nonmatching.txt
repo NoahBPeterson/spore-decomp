@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
-00700da0  290  complete cell-id-from-position helper; SSE schedule and floor-idiom spill slots differ, return blocks use short jumps where the original uses long
 007014c0  1248  SP::cHierGrid::QueryCells, complete cell-range/mask query reconstruction; returns the value the original leaves in EAX at each exit (void symbol; equiv's void-hides-eax), named grid/hashtable members instead of raw +0x28/+0x3c offsets; inlined hashtable lookup and morton build differ; equiv PASS 1387 valid, 95.9% coverage

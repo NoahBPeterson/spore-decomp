@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0088a490 962 CopyPixels: complete (format 3 DXT block packing + squish::Compress, format 3 1-bpp/4-bpp palette expansion, format 0x20 8-bpp->32-bpp / 1-bpp->32-bpp / 32-bpp memcpy passes, all under the +0x168 critical section); 1212 bytes same size but stack frame (0x18 vs 0xc), register allocation and parameter-slot reuse differ throughout; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (395 valid, 22.0% cov, no mismatch)

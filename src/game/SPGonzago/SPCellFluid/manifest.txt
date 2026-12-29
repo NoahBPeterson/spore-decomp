@@ -1,7 +1,13 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCellFluid.cpp  ?FUN_00e4dbc0@@YA?AW4FluidIndex@SP@@PAUcSPFluidParticles@2@PBV?$Vector3Template@M$0A@@fpu@math@rw@@1MI@Z  00e4dbc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?SP_sPositionToCellIndex@@YAHPAM@Z  00e4dc90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?FUN_00e4dd20@@YAXPAM0@Z  00e4dd20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?FUN_00e4dde0@@YAXPBUFluidVec3Local@@PAUFluidPartGridLocal@@0PBMH@Z  00e4dde0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  _FluidParticlesUpdate  00e4ebe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?FUN_00e4e170@@YAXMHHPAHPAM10@Z  00e4e170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?sPartitionGetNeighbors@@YAHPAUFluidPartGridLocal@@PAMPAPAUFluidPartEntryLocal@@PAH@Z  00e4e340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellFluid.cpp  ?FluidParticlesSumScalar@@YAMPAUFluidParticles_s00e4e590@@PBM@Z  00e4e590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellFluid.cpp  ?SP_sCellIndexGetNeighbors@@YAHHPAHM@Z  00e4e230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellFluid.cpp  ?sUpdateParticle@SP@@YAXPAUcSPFluidParticles@1@H@Z  00e4e660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellFluid.cpp  ?FluidParticlesSampleVelocity@@YA?AUcSPVector3@@PAUcSPFluidParticles@SP@@PBM@Z  00e4e3c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellFluid.cpp  ?sFluidUpdate@SP@@YAXPAUcSPFluidParticles@1@@Z  00e4e8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

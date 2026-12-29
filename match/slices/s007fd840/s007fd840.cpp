@@ -5,11 +5,6 @@ extern "C" char g_1415dd0[];
 extern "C" char g_1415ef8[];
 extern "C" char g_1415f08[];
 extern "C" char g_1415f18[];
-extern "C" char g_1416140[];
-extern "C" char g_141619c[];
-extern "C" char g_14161ac[];
-extern "C" char g_14161c4[];
-extern "C" char g_14162a4[];
 
 #include <cstddef>
 #include <math.h>
@@ -106,7 +101,6 @@ void  FUN_007fba00(void*);
 void  FUN_007fbb20(void*);
 void  FUN_007fbbc0(void*);
 struct C_7fb320 { void Dtor(); };   // 0x007fb320 (thiscall)
-struct C_7fc200 { void Dtor(); };   // 0x007fc200 (thiscall)
 
 // EA::StdC::Stopwatch (0x0093a560 ctor, 0x0093a3a0 elapsed read).  Layout taken
 // from the retail: a start tick, the accumulated elapsed ticks, the units the
@@ -432,7 +426,6 @@ struct State {
     bool Activate(int v);                // @ 0x007fe3f0
     void SetWindow(IObj* p);             // @ 0x007fe0e0
     void SetAllocatorObj();              // @ 0x007fdfa0
-    bool InitWith(int v);                // @ 0x007fdfe0
 };
 
 // @ 0x007fe070
@@ -550,25 +543,6 @@ void State::SetAllocatorObj() {
     void* src = *(void**)((char*)this + 0x38);
     if (!src) return;
     SList_SetAllocator(s, (void*)(intptr_t)VCallR(src, 0x1c));
-}
-
-struct SListObj { void SetAllocator(void* a); };   // 0x00985db0 rw::SList::SetAllocator
-struct CastObj { virtual void v0(); virtual void v1(); virtual void v2(); virtual SListObj* Cast(unsigned id); };
-struct AllocSrc { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-                  virtual void v4(); virtual void v5(); virtual void v6(); virtual void* GetAllocator(); };
-
-// @ 0x007fdfe0
-bool State::InitWith(int v) {
-    ((EvBase*)this)->SetValue(v);
-    if (CastObj* w = *(CastObj**)((char*)this + 0x40)) {
-        if (SListObj* s = w->Cast(0x254a4bb)) {
-            if (*(AllocSrc**)((char*)this + 0x38))
-                s->SetAllocator((*(AllocSrc**)((char*)this + 0x38))->GetAllocator());
-            else
-                s->SetAllocator(0);
-        }
-    }
-    return true;
 }
 
 // ===========================================================================
@@ -881,19 +855,6 @@ void* State::DeletingDtor(unsigned char flags) {
     return s;
 }
 
-// @ 0x007fea90
-void* WinEvent::DeletingDtor(unsigned char flags) {
-    void* self = this;
-    WinEvent* w = this;
-    w->mVtbl0 = (void*)g_14161c4;
-    w->mVtbl4 = (void*)g_14161ac;
-    w->mVtbl8 = (void*)g_14162a4;
-    w->mVtbl10 = (void*)g_141619c;
-    w->mVtbl18 = (void*)g_1416140;
-    ((C_7fc200*)self)->Dtor();
-    if (flags & 1) FUN_00951330(self);
-    return self;
-}
 // --- equivalence checker address annotations
 
 // --- equivalence checker address annotations (dummy declarations) ---

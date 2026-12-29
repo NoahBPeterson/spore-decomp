@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00b87dc0  1533  cPlanetModel::ComputeContinents: complete (classify cells with MMX compares, union-find labelling, cube-seam merge, flatten, per-region area/above-water tables); MMX register allocation/spills and block layout differ (size 1678 vs 1618)
-00b88590  380  cPlanetModel::GetCellValue: complete (dominant-axis cube face 0/1 for z, 4/5 for y, 2/3 for x; u = (a/dominant+1)*64 using the signed dominant axis, v = (b/|dominant|+1)*64, 0x80 clamped to 0x7f, index ((face*128+v)*128+u), high 16-bit cell word & 0x3ff); x87 fabs and SSE register/stack schedule differ (406 vs 470 B) [equiv: FAIL 5/5 valid, return value matches, only an extra caller-saved xmm4 scratch is written]

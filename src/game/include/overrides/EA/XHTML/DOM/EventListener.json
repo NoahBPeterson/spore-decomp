@@ -10,8 +10,28 @@
         "decl": "EventListener()",
         "replace": "EventListener() {}",
         "evidence": "retail EA::UTFWinExtras::WinXHTML::WinXHTML (0x00993c10, verified c2force EQUIV) stores the vtable at +0x210 inline with no separate EventListener constructor call"
+      },
+      {
+        "decl": "virtual int AddRef()",
+        "replace": "virtual int AddRef() = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual int Release()",
+        "replace": "virtual int Release() = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void * AsInterface(EA::COM::InterfaceId)",
+        "replace": "virtual void * AsInterface(EA::COM::InterfaceId) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void OnDOMEvent(EA::XHTML::DOM::Event *)",
+        "replace": "virtual void OnDOMEvent(EA::XHTML::DOM::Event *) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
       }
     ],
-    "evidence": "declaration overrides only: trivial inline constructor and inherited virtual destructor from EA::COM::IRefCount"
+    "evidence": "declaration overrides only: trivial inline constructor and inherited virtual destructor from EA::COM::IRefCount; pure interface slots"
   }
 }

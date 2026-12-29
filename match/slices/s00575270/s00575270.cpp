@@ -22,48 +22,14 @@ struct VObj {                       // object at cAppModeEditorBase+0x8c
     virtual void slot0(int);
     virtual int  slot1();
 };
-struct VCheck {                     // object at cAppModeEditorBase+0x7c
-    char pad0[0x8c + 0x8c];         // enough that the direct callee is externally visible
-    bool SomeCheck();               // 0x628930
-};
-
-struct IWindowManager {             // WindowManager() 0x67caa0
-    PV16 PV4 PV2
-    virtual void SetVisible(int, void*);          // +0x58
-};
-
-struct IPaletteInner {              // *[self+0x78]+0x8c
-    PV16 PV8 PV4 PV2 PV
-    virtual void SetMode(int, int);               // +0x7c
-};
-
-struct IMovieSystem {               // MovieSystem() 0x67cb10
-    PV8 PV4
-    virtual bool IsSomething();                   // +0x30
-};
-
-struct IAppSystem {                 // AppSystem() 0x67dd00
-    PV8 PV4 PV
-    virtual bool IsSomething();                   // +0x34
-};
-
-struct IAssetBrowser {              // AssetBrowser() 0x401030
-    char pad0[0x1c];
-    bool mbActive;                                // +0x1c
-};
 
 struct IPlayerUI {                  // *[self+0x74]+0xc
     PV8 PV4 PV2
     virtual bool IsUIGroupEnabled(uint32_t);      // +0x38
 };
 
-IWindowManager* __cdecl WindowManager();
-IMovieSystem*   __cdecl MovieSystem();
-IAppSystem*     __cdecl AppSystem();
-IAssetBrowser*  __cdecl AssetBrowser();
 void*           __cdecl EditorTuning();
 void*           __cdecl FXManager();
-bool  __cdecl SomeModeCheck();                    // 0x628930
 
 // --- TestCondition (0x575810) helpers ---
 struct IConfigManager {             // ConfigManager() 0x67dd30
@@ -168,28 +134,6 @@ int cAppModeEditorBase::GetSomething2()
     return v;
 }
 
-// @ 0x00575eb0
-bool cAppModeEditorBase::SomeBool(char param)
-{
-    if (param == 0) {
-        if (AssetBrowser()->mbActive == 0) {
-            if (!MovieSystem()->IsSomething()) {
-                if (Value<char>(Field<void>(this, 0x7c), 0x3709) == 0) {
-                    if (!AppSystem()->IsSomething()) {
-                        if (Ref<int>(this, 0x31c) == 2) {
-                            if (Field<VCheck>(this, 0x7c)->SomeCheck())
-                                return true;
-                        } else {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return false;
-}
-
 // @ 0x005757b0
 void cAppModeEditorBase::StopSomething()
 {
@@ -207,15 +151,6 @@ void cAppModeEditorBase::StopSomething()
         }
         ByteRef(this, 0x4d4) = 0;
     }
-}
-
-// @ 0x00575f20
-void cAppModeEditorBase::SetupCameraUI()
-{
-    IWindowManager* wm = WindowManager();
-    Field<IPaletteInner>(Field<void>(this, 0x78), 0x8c)->SetMode(1, 1);
-    wm->SetVisible(1, Field<IPaletteInner>(Field<void>(this, 0x78), 0x8c));
-    wm->SetVisible(0, Field<IPaletteInner>(Field<void>(this, 0x78), 0x8c));
 }
 
 // ---------------------------------------------------------------------------
@@ -329,152 +264,73 @@ struct cSpineHelper {
     void SetEnabled(int on);                      // 0x5ce210
 };
 
+// The parts of the editor that color its vertebrae.
+namespace spine_look {
+struct Vector3 { float x, y, z; Vector3() {} Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {} Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {} };
+struct ColorAlpha { Vector3 mColor; float mAlpha; };
+struct Tuning { char pad00[0x20]; ColorAlpha mPainted, mBuilding, mSelected, mNormal; char pad60[0xb4 - 0x60]; float mFadeTime; };   // +0x20, +0x30, +0x40, +0x50, +0xb4
+struct Object { virtual void v00(); virtual void v04(); virtual void v08(); virtual void* AsInterface(uint32_t id); };
+struct Model { char pad[0x58]; float mAlpha; };
+struct Block {
+    char pad[0x10]; Model* mpModel;
+    void SetAlpha(float alpha) { ((cSPEditorBlock*)this)->SetValue(alpha); }
+    void SetColor(const Vector3& color) { ((cSPEditorBlock*)this)->SetVec((const EV3*)&color); }
+};
+inline Block* FindNextVertebra(Block* block) { return (Block*)NextBlock((cSPEditorBlock*)block); }
+struct SpineHelper { char pad[0xe8]; Block* mpFirst; void SetEnabled(bool enabled) { ((cSpineHelper*)this)->SetEnabled(enabled); } };
+struct Editor {
+    char pad000[0xcc]; Block* mpActive;          // +0xcc
+    char pad0d0[0xe8 - 0xd0]; bool mbPainted, mbBuilding;   // +0xe8, +0xe9
+    char pad0ea[0x148 - 0xea]; Object* mpTool; SpineHelper* mpSpine;   // +0x148, +0x14c
+    char pad150[0x320 - 0x150]; uint32_t* mpModesBegin; uint32_t* mpModesEnd;   // +0x320
+};
+inline uint32_t* Find(uint32_t* first, uint32_t* last, uint32_t value) { while (first != last && *first != value) ++first; return first; }
+inline bool Has(Object* object, uint32_t id) { return object && object->AsInterface(id); }
+}  // namespace spine_look
+
 // @ 0x00575520
-void cAppModeEditorBase::UpdateSpineVertebra(uint32_t ms)
+void cAppModeEditorBase::UpdateSpineVertebra(uint32_t milliseconds)
 {
-    ISkinMgr* sm = Field<ISkinMgr>(this, 0x148);
-    bool a = sm && sm->Query(0x5fde642e) != 0;
-    sm = Field<ISkinMgr>(this, 0x148);
-    bool b = sm && sm->Query(0xbb46d99a) != 0;
-    int* it = Field<int>(this, 0x320);
-    int* end = Field<int>(this, 0x324);
-    while (it != end && *it != (int)0xbb46d99a)
-        ++it;
-    bool found = it != end;
-    cEditorTuning7* t = GetEditorTuning7();
-    EV4* pv = &t->v50;
-    if (ByteRef(this, 0xe9) || a || b)
-        pv = &t->v30;
-    else if (ByteRef(this, 0xe8))
-        pv = &t->v20;
-    float tw = pv->w;
-    EV3 base;
-    base.x = pv->x; base.y = pv->y; base.z = pv->z;
-    float scale;
-    if (t->mTimeScale == 0.0f)
-        scale = 1.0f;
+    using namespace spine_look;
+    Editor* const editor = (Editor*)this;
+    const bool a = Has(editor->mpTool, 0x5fde642e);
+    const bool b = Has(editor->mpTool, 0xbb46d99a);
+    uint32_t* const last = editor->mpModesEnd;
+    const bool hasMode = Find(editor->mpModesBegin, last, 0xbb46d99a) != last;
+    Tuning* const tuning = (Tuning*)GetEditorTuning7();
+    const ColorAlpha* look = &tuning->mNormal;
+    if (editor->mbBuilding || a || b)
+        look = &tuning->mBuilding;
+    else if (editor->mbPainted)
+        look = &tuning->mPainted;
+    const float alpha = look->mAlpha;
+    const Vector3 color = look->mColor;
+    float step;
+    if (tuning->mFadeTime == 0.0f)
+        step = 1.0f;
     else
-        scale = (float)ms * 0.001f / t->mTimeScale;
-    for (cSPEditorBlock* blk = Field<cSpineHelper>(this, 0x14c)->mFirstBlock; blk; blk = NextBlock(blk)) {
-        float target = tw;
-        EV3 v = base;
-        if (blk == Field<cSPEditorBlock>(this, 0xcc)) {
-            v.x = t->v40.x; v.y = t->v40.y; v.z = t->v40.z;
-            target = t->v40.w;
+        step = (milliseconds * 0.001f) / tuning->mFadeTime;
+    for (Block* block = editor->mpSpine->mpFirst; block; block = FindNextVertebra(block)) {
+        float goal = alpha;
+        Vector3 goalColor = color;
+        if (block == editor->mpActive) {
+            goal = tuning->mSelected.mAlpha;
+            const Vector3 selected = tuning->mSelected.mColor;
+            goalColor = selected;
         }
-        float cur = blk->mModel->mValue;
-        if (scale <= fabsf(target - cur)) {
-            if (target > cur)
-                target = cur + scale;
-            else
-                target = cur - scale;
-        }
-        blk->SetValue(target);
-        blk->SetVec(&v);
+        const float now = block->mpModel->mAlpha;
+        if (step > fabsf(goal - now))
+            block->SetAlpha(goal);
+        else if (goal > now)
+            block->SetAlpha(now + step);
+        else
+            block->SetAlpha(now - step);
+        block->SetColor(goalColor);
     }
-    if (found && (b || ByteRef(this, 0xe9)))
-        Field<cSpineHelper>(this, 0x14c)->SetEnabled(1);
+    if (hasMode && (b || editor->mbBuilding))
+        editor->mpSpine->SetEnabled(true);
     else
-        Field<cSpineHelper>(this, 0x14c)->SetEnabled(0);
-}
-
-// ---------------------------------------------------------------------------
-// Camera mode toggle (0x575f70)
-// ---------------------------------------------------------------------------
-struct IModeHost {                               // object at *[self+0x20]
-    PV16 PV4
-    virtual void* GetCameraHost();               // +0x50
-};
-struct ICameraHostA {                            // result of GetCameraHost()
-    PV8 PV4 PV2
-    virtual void* GetActiveCamera();             // +0x38
-};
-namespace SP { class cEditorCameraController; }
-struct ICameraHostB {                            // result of GetActiveCamera()
-    PV2 PV
-    virtual SP::cEditorCameraController* QueryCamera(uint32_t id);   // +0x0c
-};
-struct IMessageManager {                         // singleton returned by MessageManager() 0x401050
-    int  HasPending(uint32_t id);                // 0x45b210
-    void Flush(uint32_t id);                     // 0x45b150
-    void Deactivate(uint32_t id, int flag);      // 0x45ae10
-};
-IMessageManager* __cdecl MessageManager();       // 0x401050
-
-namespace SP {
-class cEditorCameraController {                  // camera object returned by QueryCamera()
-public:
-    void SetCenterCameraOffset();                // 0x5a2370
-    void SetPartModeCameraOffset();              // 0x5a2400
-    void SetPaintModeCameraOffset();             // 0x5a24c0
-};
-}
-
-struct cCameraHandle {                           // object at *[self+0xa0/0xa4/0xa8]
-    char     pad0[4];
-    uint32_t mFlags;                             // +0x04
-};
-struct cAppModeEditorLayout {                    // named view of the SP editor object
-    char           pad00[0x20];
-    IModeHost*     mpModeHost;                   // +0x20
-    char           pad24[0x50];
-    unsigned char  mCameraMode;                  // +0x74
-    char           pad75[0x2b];
-    cCameraHandle* mpCameraA;                    // +0xa0
-    cCameraHandle* mpCameraB;                    // +0xa4
-    cCameraHandle* mpCameraC;                    // +0xa8
-    char           padAC[0x1d0];
-    uint32_t       mMsgId1;                      // +0x27c
-    uint32_t       mMsgId2;                      // +0x280
-    char           pad284[0x2c];
-    unsigned char  mCameraModeActive;            // +0x2b0
-    char           pad2b1[0x6b];
-    int            mCameraTargetMode;            // +0x31c
-};
-
-// @ 0x00575f70
-void cAppModeEditorBase::ToggleCameraMode()
-{
-    cAppModeEditorLayout* s = (cAppModeEditorLayout*)this;
-    if (s->mCameraModeActive == 0)
-        return;
-    ICameraHostA* a = (ICameraHostA*)s->mpModeHost->GetCameraHost();
-    ICameraHostB* b = (ICameraHostB*)a->GetActiveCamera();
-    if (b == 0)
-        return;
-    SP::cEditorCameraController* cam = b->QueryCamera(0x29da727);
-    if (cam == 0)
-        return;
-    int mode = s->mCameraTargetMode;
-    if (mode != 1 && mode != 0)
-        return;
-    if (s->mCameraMode != 0) {
-        cam->SetCenterCameraOffset();
-        if (s->mpCameraA) s->mpCameraA->mFlags &= ~1u;
-        if (s->mpCameraC) s->mpCameraC->mFlags &= ~1u;
-        if (s->mpCameraB) s->mpCameraB->mFlags &= ~1u;
-        if (MessageManager()->HasPending(s->mMsgId1))
-            MessageManager()->Flush(s->mMsgId1);
-        if (MessageManager()->HasPending(s->mMsgId2))
-            MessageManager()->Flush(s->mMsgId2);
-    } else {
-        if (mode == 0)
-            cam->SetPartModeCameraOffset();
-        else if (mode == 1)
-            cam->SetPaintModeCameraOffset();
-        if (s->mpCameraA) s->mpCameraA->mFlags |= 1u;
-        if (s->mpCameraC) s->mpCameraC->mFlags |= 1u;
-        if (s->mpCameraB) s->mpCameraB->mFlags |= 1u;
-        if (MessageManager()->HasPending(s->mMsgId1))
-            MessageManager()->Flush(s->mMsgId1);
-        if (MessageManager()->HasPending(s->mMsgId2))
-            MessageManager()->Flush(s->mMsgId2);
-        if (s->mMsgId1)
-            MessageManager()->Deactivate(s->mMsgId1, 1);
-        if (s->mMsgId2)
-            MessageManager()->Deactivate(s->mMsgId2, 1);
-    }
-    s->mCameraMode = (s->mCameraMode == 0);
+        editor->mpSpine->SetEnabled(false);
 }
 
 // @ 0x00575810

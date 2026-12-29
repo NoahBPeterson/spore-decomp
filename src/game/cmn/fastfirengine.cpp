@@ -197,62 +197,48 @@ int FastFirEngine::Configure(s32 channels, s32 blockSize, s32 a4, s32 a5, s32 a6
     if (mpBuffer)
         Reset();
 
-    if (impulseSamples % blockSize) {
-        miField34 = impulseSamples % blockSize;
-        miNumBlocks = impulseSamples / blockSize + 1;
-    } else {
-        miField34 = blockSize;
+    if (impulseSamples % blockSize == 0) {
         miNumBlocks = impulseSamples / blockSize;
+        miField34 = blockSize;
+    } else {
+        miNumBlocks = impulseSamples / blockSize + 1;
+        miField34 = impulseSamples % blockSize;
     }
 
     miFrameLen = channels;
     miBlockLen = blockSize;
-    miField50 = blockSize;
-
-    const s32 fftClearLen = 2 * blockSize + 2;
-    miFftClearLen = fftClearLen;
-
     mfField60 = ((f32)(blockSize - a4) / (f32)blockSize) * 100.0f;
+    miFftClearLen = 2 * blockSize + 2;
 
-    s32 v37 = fftClearLen / 16;
-    if (fftClearLen % 16)
-        ++v37;
-    const s32 blockFftLen = 16 * v37;
+    s32 numChunks = miFftClearLen / 16;
+    if (miFftClearLen % 16)
+        ++numChunks;
 
-    const s32 outputChannels = miOutputChannels;
-    const s32 inputChannels = miInputChannels;
-
+    miBlockStride = 16 * numChunks;
+    miBlockFftLen = miBlockStride;
+    const s32 inFreqBytes = miInputChannels * miBlockStride * sizeof(f32);
+    const s32 impFreqBytes = miNumBlocks * miInputChannels * a5 * sizeof(f32);
+    miConvBytes = miOutputChannels * miBlockStride * sizeof(f32);
     miField44 = a5;
     miField4C = a5;
-    miBlockStride = blockFftLen;
-    miBlockFftLen = blockFftLen;
     miNumPasses = blockSize / channels;
+    miField50 = blockSize;
+    const u32 outPartBytes = miOutputChannels * blockSize * 2 * sizeof(f32);
+    const s32 distBytes = miNumPasses * 3 * sizeof(s32);
 
-    const s32 numBlocks = miNumBlocks;
-    const s32 numPasses = blockSize / channels;
-    const u32 outPartBytes = ((u32)outputChannels * (u32)blockSize) * 8u;
-    const s32 inFreqBytes = 4 * inputChannels * blockFftLen;
-    const s32 convBytes = 4 * outputChannels * blockFftLen;
-    const s32 impFreqBytes = 4 * numBlocks * inputChannels * a5;
+    const u32 totalBytes = miConvBytes + 2 * inFreqBytes + distBytes + outPartBytes + impFreqBytes;
+    mpBuffer = rw::audio::core::gSystem->Alloc(totalBytes, "Reverb IR Buffer", 0x10, 0);
 
-    miConvBytes = convBytes;
-
-    const u32 totalBytes = (u32)(2 * (6 * numPasses + inFreqBytes) + convBytes) + outPartBytes +
-                           (u32)impFreqBytes;
-
-    void* buffer = rw::audio::core::gSystem->Alloc(totalBytes, "Reverb IR Buffer", 0x10, 0);
-    mpBuffer = buffer;
-
-    char* cursor = (char*)buffer;
+    char* cursor = (char*)mpBuffer;
     mpInput[0] = (f32*)cursor; cursor += inFreqBytes;
     mpInput[1] = (f32*)cursor; cursor += inFreqBytes;
     mpFreq = (f32*)cursor;     cursor += impFreqBytes;
-    mpConv = (f32*)cursor;     cursor += convBytes;
+    mpConv = (f32*)cursor;     cursor += miConvBytes;
     mpOutput[0] = (f32*)cursor; cursor += outPartBytes / 2;
     mpOutput[1] = (f32*)cursor; cursor += outPartBytes / 2;
     mpDist = cursor;
 
-    memset(mpDist, 0, (size_t)((blockSize / channels) * 12));
+    memset(mpDist, 0, distBytes);
 
     s32 sizeLog2 = 0;
     for (s32 n = 2 * blockSize; n > 1; n /= 2)
@@ -265,7 +251,7 @@ int FastFirEngine::Configure(s32 channels, s32 blockSize, s32 a4, s32 a5, s32 a6
 
     miField28 = a6;
     mpImpulse = pImpulse;
-    miField58 = a5 + 8;
+    miField58 = miField44 + 8;
 
     LoadDistributionCalc(sizeLog2, miNumBlocks);
     return 1;

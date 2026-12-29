@@ -282,7 +282,7 @@ void FUN_0120ce00(Frame fp)
                         (void*)0x00a65a90);
 }
 
-// @ 0x0120cea0  (FuncInfo 0x014fa6b8)
+// @ 0x0120cea0 (source in match/slices/s00690da0/s00690da0.cpp)
 void FUN_0120cea0(Frame fp)
 {
     Del(fp, -0x20, g_tag_1403858);
@@ -295,17 +295,6 @@ void FUN_0120cf90(Frame fp)
 {
     CleanPtrAdd<T_7a9610>(fp, -0x10, 4);
     CleanPtrAdd<T_7a9610>(fp, -0x10, 8);
-}
-
-// @ 0x0120d0e0  (FuncInfo 0x014fa980)
-void FUN_0120d0e0(Frame fp)
-{
-    Del(fp, -0x110, g_tag_140816c);
-    Clean<T_933960>(fp, -0x154);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
 }
 
 // @ 0x0120d190  (FuncInfo 0x014faa3c)
@@ -368,7 +357,7 @@ void FUN_0120d620(Frame fp)
     Clean<T_7455d0>(fp, -0x6c);
 }
 
-// @ 0x0120d750  (FuncInfo 0x014fb074)
+// @ 0x0120d750 (source in src/game/SPEngine/SPPropertyManager.cpp)
 void FUN_0120d750(Frame fp)
 {
     Clean<T_530670>(fp, -0x1bc);
@@ -398,7 +387,7 @@ void FUN_0120d840(Frame fp)
     Clean<T_530670>(fp, -0x1c);
 }
 
-// @ 0x0120d860  (FuncInfo 0x014fb188)
+// @ 0x0120d860 (source in src/game/SPEngine/SPPropertyManager.cpp)
 void FUN_0120d860(Frame fp)
 {
     Clean<T_530670>(fp, -0x380);
@@ -466,18 +455,6 @@ void FUN_0120dac0(Frame fp)
     Clean<T_6b5240>(fp, -0xc8);
     Clean<T_933960>(fp, -0xc8);
     Clean<T_530670>(fp, -0xa8);
-}
-
-// @ 0x0120db60  (FuncInfo 0x014fb424)
-void FUN_0120db60(Frame fp)
-{
-    Clean<T_4a9b10>(fp, -0x10);
-    Clean<T_571ee0>(fp, -0x8c);
-    Clean<T_421cf0>(fp, -0x50);
-    Clean<T_530670>(fp, -0x8c);
-    Clean<T_530670>(fp, -0x60);
-    Clean<T_530670>(fp, -0x70);
-    Clean<T_421cf0>(fp, -0x50);
 }
 
 // @ 0x0120dbb0  (FuncInfo 0x014fb480)

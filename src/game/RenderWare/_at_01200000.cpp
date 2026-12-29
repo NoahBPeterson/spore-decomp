@@ -10,6 +10,7 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/math/vpu/Matrix44Affine.h"
 #include "rw/collision/Volume.h"
+#include "rw/collision/KDTree.h"
 #include "hkVector4.h"
 #include "hkRotation.h"
 #include <stddef.h>   // wchar_t for the headers below under cl 13.10
@@ -216,20 +217,29 @@ struct FixupTable
 };
 int SampleTrackPairs(FixupTable* rec, ArenaCtx* ctx);    // 0x01200ab0
 
+extern "C" void __cdecl FUN_01200ab0(...);
+struct C_011e2300_s01200ee0 { int FUN_011e2300(unsigned int); };
 // @ 0x01200ee0
 int InitFixupTable(FixupTable* rec, ArenaCtx* ctx)
 {
-	rec->mpFn = (void*)SampleTrackPairs;
-	rec->mpLink = ctx->mpArena->IdToObject((unsigned int)rec->mpLink);
-	rec->mpData10 = ctx->mpArena->IdToObject((unsigned int)rec->mpData10);
-	int* entries = (int*)((char*)rec->mpEntries + ((char*)rec - (char*)ctx->mpBase));
-	rec->mpEntries = entries;
-	unsigned int count = rec->mCount;
-	int** table = (int**)entries;
-	for (unsigned int i = 0; i < count; count = rec->mCount, i++)
-		table[i * 2] = (int*)ctx->mpArena->IdToObject((unsigned int)table[i * 2]);
-	rec->mpDataC = ctx->mpArena->IdToObject((unsigned int)rec->mpDataC);
-	return 1;
+    int t1004 = *(int*)(char*)rec;
+    *(volatile int*)((char*)rec + 4) = (int)((int)&FUN_01200ab0);
+    *(volatile int*)(char*)rec = ((int)((C_011e2300_s01200ee0*)(((int)(*(int*)((char*)ctx + 120)))))->FUN_011e2300(t1004));
+    int t1010 = *(int*)((char*)rec + 16);
+    *(volatile int*)((char*)rec + 16) = ((int)((C_011e2300_s01200ee0*)(((int)(*(int*)((char*)ctx + 120)))))->FUN_011e2300(t1010));
+    int t1021 = 0;
+    *(volatile int*)((char*)rec + 8) = (((int)(*(int*)((char*)rec + 8))) + ((int)rec - ((int)(*(int*)((char*)ctx + 124)))));
+    if ((unsigned int)*(int*)((char*)rec + 20) > 0) {
+        do {
+            int t1025 = *(int*)((char*)rec + 8) + (t1021 * 8);
+            int t1024 = *(int*)t1025;
+            *(volatile int*)t1025 = ((int)((C_011e2300_s01200ee0*)(((int)(*(int*)((char*)ctx + 120)))))->FUN_011e2300(t1024));
+            t1021 = t1021 + 1;
+        } while ((unsigned int)t1021 < (unsigned int)*(int*)((char*)rec + 20));
+    }
+    int t1032 = *(int*)((char*)rec + 12);
+    *(volatile int*)((char*)rec + 12) = ((int)((C_011e2300_s01200ee0*)(((int)(*(int*)((char*)ctx + 120)))))->FUN_011e2300(t1032));
+    return 1;
 }
 
 // @ 0x01200f80
@@ -554,18 +564,11 @@ static __forceinline float Get0_sv(__m128 v)
     return a.f[0];
 }
 
-// ((x*x' + y*y') + z*z'), splatted into every lane
-static __forceinline __m128 Dot3_sv(__m128 a, __m128 b)
-{
-    __m128 m = _mm_mul_ps(a, b);
-    return SplatX_sv(_mm_add_ps(m, _mm_add_ps(_mm_shuffle_ps(m, m, 2), _mm_shuffle_ps(m, m, 1))));
-}
-
 // cross(a, b)
 static __forceinline __m128 Cross_sv(__m128 a, __m128 b)
 {
     return _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(a, a, 9), _mm_shuffle_ps(b, b, 0x12)),
-                      _mm_mul_ps(_mm_shuffle_ps(a, a, 0x12), _mm_shuffle_ps(b, b, 9)));
+                      _mm_mul_ps(_mm_shuffle_ps(b, b, 9), _mm_shuffle_ps(a, a, 0x12)));
 }
 
 // two Newton-Raphson steps of rsqrt
@@ -609,20 +612,34 @@ struct SPSegment {
     }
 };
 
+static __forceinline __m128 DotSeg_sv(__m128 a, __m128 b)
+{
+    __m128 m = _mm_mul_ps(a, b);
+    return SplatX_sv(_mm_add_ps(m, _mm_add_ps(_mm_shuffle_ps(m, m, 1), _mm_shuffle_ps(m, m, 2))));
+}
+static __forceinline __m128 RsqrtSeg_sv(__m128 x)
+{
+    __m128 r = _mm_rsqrt_ps(x);
+    const __m128 one = Splat_sv(1.0f);
+    const __m128 half = Splat_sv(0.5f);
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    return r;
+}
+
 // @ 0x012016f0
 SPSegment::SPSegment(const __m128 &a, const __m128 &b)
 {
     p0 = a;
     __m128 d = _mm_sub_ps(b, a);
-    __m128 len2 = Dot3_sv(d, d);
+    __m128 len2 = DotSeg_sv(d, d);
     float l2 = Get0_sv(len2);
     if (l2 > 1.1920929e-07f)
     {
-        __m128 len = _mm_mul_ps(Splat_sv(l2), Rsqrt2_sv(Splat_sv(l2)));
-        len = _mm_andnot_ps(_mm_cmpeq_ps(Splat_sv(l2), _mm_setzero_ps()), len);
-        float L = Get0_sv(len);
-        length = L;
-        p1 = _mm_mul_ps(d, Rcp2_sv(Splat_sv(L)));
+        __m128 x = Splat_sv(l2);
+        __m128 len = _mm_mul_ps(x, RsqrtSeg_sv(x));
+        length = Get0_sv(_mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), x), len));
+        p1 = _mm_mul_ps(d, Rcp2_sv(Splat_sv(length)));
     }
 }
 
@@ -661,19 +678,32 @@ SegVolume *SegVolume::Init(int idx)
     __m128 r0 = u.v;
     u.f[1] = 1.0f; u.f[0] = 0.0f; u.f[2] = 0.0f; u.f[3] = 0.0f;
     __m128 r1 = u.v;
-    u.f[2] = 1.0f; u.f[0] = 0.0f; u.f[1] = 0.0f; u.f[3] = 0.0f;
-    __m128 r2 = u.v;
-    *(float *)(base + 0x50) = 0.0f;
     *(int *)(base + 0x40) = t;
     *(int *)(base + 0x54) = 0;
     *(int *)(base + 0x58) = 0;
+    u.f[2] = 1.0f; u.f[0] = 0.0f; u.f[1] = 0.0f; u.f[3] = 0.0f;
+    __m128 r2 = u.v;
+    __m128 r3 = _mm_setzero_ps();
+    // Codegen marker, never runs: taking r3's address keeps the zero row in its own register beside r2.
+    int marker = 0;
+    if (marker) SetCross(&r3);
+    *(float *)(base + 0x50) = 0.0f;
     *(int *)(base + 0x5c) = 1;
     *(__m128 *)(base + 0x00) = r0;
     *(__m128 *)(base + 0x10) = r1;
     *(__m128 *)(base + 0x20) = r2;
-    *(__m128 *)(base + 0x30) = _mm_setzero_ps();
+    *(__m128 *)(base + 0x30) = r3;
     return this;
 }
+
+struct VolumeCastResult {
+    const void* mpVolume;           // +0x00
+    uint32_t pad[3];
+    rw::math::vpu::Vector3 mPosition;  // +0x10
+    rw::math::vpu::Vector3 mNormal;    // +0x20
+    rw::math::vpu::Vector3 mFeature;   // +0x30
+    float mFraction;                // +0x40
+};
 
 // Ray/segment vs triangle (P + s*D against triangle V0,A,B).
 //   c1  = cross(D, B - V0),  det = (A - V0).c1
@@ -682,51 +712,43 @@ SegVolume *SegVolume::Init(int idx)
 // out+0x40 receives the raw t3 before its range test.  ^0x30 = {t1,t2,0,t1}/det, ^0x10 = P + D*(t3/det),
 // ^0x40 = t3/det.
 // @ 0x01201a20
-int __cdecl FUN_01201a20(void *out, float *P, float *D, float *V0, float *A, float *B)
+int __cdecl FUN_01201a20(VolumeCastResult* out, const __m128* from, const __m128* dir, const __m128* v0, const __m128* v1, const __m128* v2)
 {
-    char *o = (char *)out;
-    __m128 v0 = _mm_loadu_ps(V0);
-    __m128 dv = _mm_loadu_ps(D);
-    __m128 bv = _mm_sub_ps(_mm_loadu_ps(B), v0);
-    __m128 c1 = Cross_sv(dv, bv);
-    __m128 av = _mm_sub_ps(_mm_loadu_ps(A), v0);
-    float det = Get0_sv(Dot3_sv(av, c1));
-    if (!(det > 9.99999993922529e-09f))
-        return 0;
-
-    float lo = det * -9.999999747378752e-06f;
-    float hi = det - lo;
-
-    __m128 rv = _mm_sub_ps(_mm_loadu_ps(P), v0);
-    float t1 = Get0_sv(Dot3_sv(rv, c1));
-    if (!(t1 >= lo) || !(hi >= t1))
-        return 0;
-
-    __m128 c2 = Cross_sv(rv, av);
-    float t2 = Get0_sv(Dot3_sv(dv, c2));
-    if (!(t2 >= lo) || !(hi >= t2 + t1))
-        return 0;
-
-    float t3 = Get0_sv(Dot3_sv(bv, c2));
-    *(float *)(o + 0x40) = t3;
-    if (!(t3 >= lo) || !(hi >= t3))
-        return 0;
-
-    float r = Get0_sv(Rcp2_sv(_mm_set1_ps(det)));
-    float q = r * t3;
-    *(float *)(o + 0x40) = q;
-    _mm_storeu_ps((float *)(o + 0x10),
-                  _mm_add_ps(_mm_loadu_ps(P), _mm_mul_ps(dv, _mm_set1_ps(q))));
-
-    float a1 = r * t1;
-    float a2 = r * t2;
-    float quad[4];
-    quad[0] = a1;
-    quad[1] = a2;
-    quad[2] = 0.0f;
-    quad[3] = a1;
-    _mm_storeu_ps((float *)(o + 0x30), _mm_loadu_ps(quad));
-    return 1;
+    __m128 edge1 = _mm_sub_ps(*v1, *v0);
+    __m128 edge2 = _mm_sub_ps(*v2, *v0);
+    __m128 c1 = Cross_sv(*dir, edge2);
+    float det = Get0_sv(DotSeg_sv(edge1, c1));
+    if (det > 9.99999993922529e-09f)
+    {
+        float lo = det * -9.999999747378752e-06f;
+        float hi = det - lo;
+        __m128 rel = _mm_sub_ps(*from, *v0);
+        float t1 = Get0_sv(DotSeg_sv(rel, c1));
+        if (t1 >= lo && t1 <= hi)
+        {
+            __m128 c2 = Cross_sv(rel, edge1);
+            float t2 = Get0_sv(DotSeg_sv(*dir, c2));
+            if (t2 >= lo && t1 + t2 <= hi)
+            {
+                float t3 = Get0_sv(DotSeg_sv(edge2, c2));
+                out->mFraction = t3;
+                if (t3 >= lo && t3 <= hi)
+                {
+                    float inv = Get0_sv(Rcp2_sv(Splat_sv(det)));
+                    out->mFraction = inv * t3;
+                    out->mPosition.mV = _mm_add_ps(*from, _mm_mul_ps(*dir, Splat_sv(out->mFraction)));
+                    Vec4Access_sv feature;
+                    feature.f[0] = inv * t1;
+                    feature.f[1] = inv * t2;
+                    feature.f[2] = 0.0f;
+                    feature.f[3] = feature.f[0];
+                    out->mFeature.mV = feature.v;
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
 }
 
 // Closest point on triangle (V0, V1, V2) to point P; returns the Voronoi-region code (0..6) and writes the
@@ -1013,7 +1035,6 @@ struct VolumeCastResult;
 class TriangleVolume_s0120_1810 {
 public:
     unsigned char m[0x60];
-    void m01201980(int idx);                                                          // 0x01201980
     void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
     void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
     int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
@@ -1022,7 +1043,6 @@ public:
 class cPickQueryItem_540 {
 public:
     unsigned char m[0x60];
-    void m01201980(int idx);                                                          // 0x01201980
     void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
     void GetWorldNormal(__m128 *normal, const void *xf) const { ((const TriangleVolume_s0120_1810*)this)->GetWorldNormal(normal, xf); }
     void BuildFrame(SPMeshFrame *o, const void *xf) const;                     // 0x01202ca0
@@ -1085,7 +1105,7 @@ cPickQueryItem_540 *FUN_01202260(cPickQueryItem_540 **pp, const __m128 *a, const
     cPickQueryItem_540 *t = *pp;
     if (t)
     {
-        t->m01201980(3);
+        ((SegVolume*)t)->Init(3);
         *(float *)(t->m + 0x50) = 0.0f;
         *(int *)(t->m + 0x44) = 0xf;
         *(__m128 *)(t->m + 0x00) = *a;
@@ -1479,14 +1499,9 @@ struct CastFraction {   // hit parameter as numerator / denominator
     float num, den;
 };
 
-struct VolumeCastResult {
-    const void* mpVolume;           // +0x00
-    uint32_t pad[3];
-    __m128 mPosition;               // +0x10
-    __m128 mNormal;                 // +0x20
-    __m128 mFeature;                // +0x30
-    float mFraction;                // +0x40
-};
+// rw::math::vpu::Vector3 stores through its vector and reads it back.
+inline rw::math::vpu::Vector3& rw::math::vpu::Vector3::operator=(__m128 const& v) { mV = v; return *this; }
+inline rw::math::vpu::Vector3::operator __m128 const&() const { return mV; }
 
 // ray from+dir*t vs sphere(center, radius); returns <0 on error, else #roots (cdecl)
 int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128* dir, const __m128* center, float radius);   // 0x01206cd0
@@ -1794,17 +1809,18 @@ int cPickQueryItem_540::LinearCast(const __m128* from, const __m128* to, const v
     __m128 v0, v1, v2;
     GetWorldVertices(&v0, &v1, &v2, xf);
     out->mpVolume = this;
-    Real radius = { *(const float*)(m + 0x50) };
-    if (radius.f == 0.0f) {
+    if (((const Real*)(m + 0x50))->f == 0.0f) {
         __m128 dir = _mm_sub_ps(*to, *from);
-        int hit = FUN_01201a20(out, (float*)from, (float*)&dir, (float*)&v0, (float*)&v1, (float*)&v2);
+        int hit = FUN_01201a20(out, from, &dir, &v0, &v1, &v2);
         if (hit != 0)
-            GetWorldNormal(&out->mNormal, xf);
+            GetWorldNormal(&out->mNormal.mV, xf);
         return hit;
     }
-    GetWorldNormal(&out->mNormal, xf);
-    __m128 dir = _mm_sub_ps(*to, *from);
-    return SphereTriangleLinearCast(*from, out, dir, v0, v1, v2, radius);
+    else {
+        GetWorldNormal(&out->mNormal.mV, xf);
+        __m128 dir = _mm_sub_ps(*to, *from);
+        return SphereTriangleLinearCast(*from, out, dir, v0, v1, v2, *(const Real*)(m + 0x50));
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1819,9 +1835,33 @@ struct ExtC1   { void g(); };                                  // 0x012041a0
 struct ExtC0b  { void h(); };                                  // 0x012044e0
 
 // The KD-tree traversal state (opaque block; every method is a thiscall on it).
+struct StackEntry;
+struct TraversalStage { __m128 data[6]; };
+
+struct TreeSource {
+    unsigned int header;
+    unsigned int nodeCount;
+    int firstEntry;
+    unsigned int reserved;
+    float bounds[8];
+};
+
 struct Tree {
+    char queryData[0x30];
+    StackEntry* firstStack;
+    char traversalData[0x90];
+    int firstCapacity;
+    StackEntry* entries;
+    unsigned int count;
+    int capacity;
+    TraversalStage* stages;
+    unsigned int stageCount;
+    int stageCapacity;
+    unsigned int state;
+    StackEntry* end;
+    char reserved[0x18];
     int   m01203fc0(int a2, const void* a3, const void* a4, int a5, char a6);   // 0x01203fc0
-    void* m012040b0(int a1, int a2, int a3);                                     // 0x012040b0
+    void* m012040b0(int firstSize, int stageSize, int stackSize);                                     // 0x012040b0
     void  m012041a0();                                                           // 0x012041a0
     int   m01204380(unsigned* out);                                              // 0x01204380
     void  m01204420(float p);                                                    // 0x01204420
@@ -1879,18 +1919,15 @@ int Tree::m01203fc0(int a2, const void* a3, const void* a4, int a5, char a6)
 }
 
 // @ 0x012040b0
-void* Tree::m012040b0(int a1, int a2, int a3)
+void* Tree::m012040b0(int firstSize, int stageSize, int stackSize)
 {
-    char* p = (char*)this + 0x100;
-    int d4 = (int)(p + a1 * 0x80);
-    int c8 = d4 + a2 * 0x60;
-    *(int*)((char*)this + 0xc4) = a1;
-    *(int*)((char*)this + 0xdc) = a2;
-    *(int*)((char*)this + 0xd0) = a3;
-    *(int*)((char*)this + 0xd4) = d4;
-    *(int*)((char*)this + 0x30) = (int)p;
-    *(int*)((char*)this + 0xc8) = c8;
-    *(int*)((char*)this + 0xe4) = c8 + a3 * 0x80;
+    firstCapacity = firstSize;
+    stageCapacity = stageSize;
+    capacity = stackSize;
+    firstStack = (StackEntry*)(this + 1);
+    stages = (TraversalStage*)(firstStack + firstCapacity);
+    entries = (StackEntry*)(stages + stageCapacity);
+    end = entries + capacity;
     return this;
 }
 
@@ -1975,7 +2012,15 @@ static __forceinline int AsInt(float value)
 static __forceinline float MinBySign(const float& a, const float& b)
 {
     const int mask = AsInt(a - b) >> 31;
-    const int bits = (AsInt(b) & ~mask) | (AsInt(a) & mask);
+    const int bits = (AsInt(a) & mask) | (AsInt(b) & ~mask);
+    return *(const float*)&bits;
+}
+
+// The larger of two floats, picked the same way.
+static __forceinline float MaxBySign(const float& a, const float& b)
+{
+    const int mask = AsInt(a - b) >> 31;
+    const int bits = (AsInt(a) & ~mask) | (AsInt(b) & mask);
     return *(const float*)&bits;
 }
 
@@ -2041,43 +2086,35 @@ static __forceinline float Get(__m128 v, int i)
 }
 
 // @ 0x012041a0
+// Takes the top node of the stack and pushes those children the line passes, the one it reaches first on top last.
 void Tree::m012041a0()
 {
-    char* t = (char*)this;
-    int cur = *(int*)(t + 0x250) - 1;
-    *(int*)(t + 0x250) = cur;
-    int* entry = (int*)(t + (cur + 5) * 0x10);
-    int nodeIdx = entry[1];
-    float lo = *(float*)(entry + 2);
-    float hi = *(float*)(entry + 3);
-    char* node = (char*)(*(int*)*(int*)t + nodeIdx * 0x20);
-    int idx = *(int*)(node + 4);
-    __m128 v1 = *(const __m128*)(t + 0x10);
-    __m128 v2 = *(const __m128*)(t + 0x40);
-    __m128 v3 = *(const __m128*)(t + 0x30);
-    float f = Get(v3, idx);
-    float arr[4];
-    arr[0] = (*(float*)(node + 0x18) + Get(v2, idx) - Get(v1, idx)) * f;
-    arr[1] = (*(float*)(node + 0x1c) - Get(v2, idx) - Get(v1, idx)) * f;
-    arr[2] = Get(v3, 2);
-    arr[3] = Get(v3, 3);
-    int e = f > 0.0f ? 1 : 0;
-    if (hi > arr[e]) {
-        entry[0] = *(int*)(node + 8 + e * 8);
-        entry[1] = *(int*)(node + 0xc + e * 8);
-        int i = *(int*)(t + 0x250);
-        *(float*)(t + i * 0x10 + 0x58) = lo > arr[e] ? lo : arr[e];
-        *(float*)(t + i * 0x10 + 0x5c) = hi;
-        *(int*)(t + 0x250) = i + 1;
+    typedef rw::collision::KDTree KDTree;
+    KDTree::LineQuery& query = *(KDTree::LineQuery*)this;
+    const KDTree::LineQuery::StackElement top = query.m_stack[--query.m_top];
+    const KDTree::BranchNode& node = query.m_kdtree->m_branchNodes[top.m_nodeRef.m_index];
+    const int axis = node.m_axis;
+    const rw::collision::AALineClipper& clipper = query.m_lineClipper;
+    const float origin = Get(clipper.m_origin.mV, axis);
+    const float padding = Get(clipper.m_padding.mV, axis);
+    const float recip = Get(clipper.m_recip.mV, axis);
+    float t[2];
+    t[0] = (node.m_extents[0] + padding - origin) * recip;
+    t[1] = (node.m_extents[1] - padding - origin) * recip;
+
+    const int first = recip > 0.0f ? 1 : 0;
+    if (top.m_pb > t[first]) {
+        query.m_stack[query.m_top].m_nodeRef = node.m_childRefs[first];
+        query.m_stack[query.m_top].m_pa = MaxBySign(top.m_pa, t[first]);
+        query.m_stack[query.m_top].m_pb = top.m_pb;
+        ++query.m_top;
     }
-    int e2 = e == 0 ? 1 : 0;
-    if (arr[e2] > lo) {
-        int i = *(int*)(t + 0x250);
-        *(int*)(t + (i + 5) * 0x10) = *(int*)(node + 8 + e2 * 8);
-        *(int*)(t + (i + 5) * 0x10 + 4) = *(int*)(node + 0xc + e2 * 8);
-        *(float*)(t + i * 0x10 + 0x58) = lo;
-        *(float*)(t + i * 0x10 + 0x5c) = hi < arr[e2] ? hi : arr[e2];
-        *(int*)(t + 0x250) = i + 1;
+    const int second = first == 0 ? 1 : 0;
+    if (t[second] > top.m_pa) {
+        query.m_stack[query.m_top].m_nodeRef = node.m_childRefs[second];
+        query.m_stack[query.m_top].m_pa = top.m_pa;
+        query.m_stack[query.m_top].m_pb = MinBySign(top.m_pb, t[second]);
+        ++query.m_top;
     }
 }
 
@@ -2100,13 +2137,18 @@ static __forceinline float SignMaskMin(float a, float b)
 }
 
 // two Newton-Raphson steps of rcp
-static __forceinline __m128 Reciprocal2(__m128 x)
+static __forceinline __m128 Reciprocal2(const __m128& x)
 {
     const __m128 two = Splat(2.0f);
     __m128 r = _mm_rcp_ps(x);
     r = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(r, x)), r);
     r = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(r, x)), r);
     return r;
+}
+
+static __forceinline __m128 MakeVector3(float x, float y, float z)
+{
+    return _mm_set_ps(x, z, y, x);
 }
 
 // @ 0x012045a0
@@ -2164,6 +2206,10 @@ void* Tree::m01204620(void* a1, const __m128* a2)
     return this;
 }
 
+// one lane of a vector, read back out of memory into every lane (movss [mem]; shufps x,x,0)
+static __forceinline __m128 SplatLane_tv(const __m128& v, int lane) { return _mm_set_ps1(((const Vec4Access_tv&)v).f[lane]); }
+static __forceinline __m128 Abs_tv(const __m128& v) { return _mm_max_ps(_mm_mul_ps(Splat_tv(-1.0f), v), v); }
+
 // @ 0x01204780
 AABB* AABB::Transform(AABB* out, const Matrix44Affine* xf)
 {
@@ -2172,21 +2218,19 @@ AABB* AABB::Transform(AABB* out, const Matrix44Affine* xf)
         out->mx = mx;
         return out;
     }
-    const __m128 half = Splat(0.5f);
-    __m128 center = _mm_mul_ps(_mm_add_ps(mx, mn), half);
-    __m128 ext = _mm_mul_ps(_mm_sub_ps(mx, mn), half);
-    __m128 tc = _mm_add_ps(_mm_add_ps(_mm_add_ps(
-                           _mm_mul_ps(xf->xAxis.mV, _mm_shuffle_ps(center, center, 0x00)),
-                           _mm_mul_ps(xf->yAxis.mV, _mm_shuffle_ps(center, center, 0x55))),
-                           _mm_mul_ps(xf->zAxis.mV, _mm_shuffle_ps(center, center, 0xaa))), xf->wAxis.mV);
-    __m128 te = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_max_ps(_mm_sub_ps(_mm_setzero_ps(), xf->xAxis.mV), xf->xAxis.mV),
-                                                 _mm_shuffle_ps(ext, ext, 0x00)),
-                                      _mm_mul_ps(_mm_max_ps(_mm_sub_ps(_mm_setzero_ps(), xf->yAxis.mV), xf->yAxis.mV),
-                                                 _mm_shuffle_ps(ext, ext, 0x55))),
-                           _mm_mul_ps(_mm_max_ps(_mm_sub_ps(_mm_setzero_ps(), xf->zAxis.mV), xf->zAxis.mV),
-                                      _mm_shuffle_ps(ext, ext, 0xaa)));
-    out->mn = _mm_sub_ps(tc, te);
-    out->mx = _mm_add_ps(tc, te);
+    const __m128 half = Splat_tv(0.5f);
+    const __m128 center = _mm_mul_ps(_mm_add_ps(mx, mn), half);
+    const __m128 newCenter = _mm_add_ps(_mm_add_ps(_mm_add_ps(
+        _mm_mul_ps(xf->xAxis.mV, SplatLane_tv(center, 0)),
+        _mm_mul_ps(xf->yAxis.mV, SplatLane_tv(center, 1))),
+        _mm_mul_ps(xf->zAxis.mV, SplatLane_tv(center, 2))), xf->wAxis.mV);
+    const __m128 extent = _mm_mul_ps(_mm_sub_ps(mx, mn), half);
+    const __m128 newExtent = _mm_add_ps(_mm_add_ps(
+        _mm_mul_ps(Abs_tv(xf->xAxis.mV), SplatLane_tv(extent, 0)),
+        _mm_mul_ps(Abs_tv(xf->yAxis.mV), SplatLane_tv(extent, 1))),
+        _mm_mul_ps(Abs_tv(xf->zAxis.mV), SplatLane_tv(extent, 2)));
+    out->mn = _mm_sub_ps(newCenter, newExtent);
+    out->mx = _mm_add_ps(newCenter, newExtent);
     return out;
 }
 
@@ -2197,13 +2241,15 @@ void AABB::BuildSwept(const float* a2, const float* a3, const float* a4, const f
     __m128 d1 = _mm_sub_ps(*(const __m128*)(a5 + 4), v1);
     __m128 d2 = _mm_sub_ps(*(const __m128*)a5, v1);
     __m128 absmax = _mm_max_ps(Abs(d2), Abs(d1));
+    __m128 minDelta = _mm_mul_ps(absmax, Splat(1e-6f));
     __m128 delta = _mm_mul_ps(_mm_sub_ps(*(const __m128*)a3, v1), Splat(0.5f));
     __m128 adelta = Abs(delta);
-    __m128 slack = _mm_sub_ps(_mm_max_ps(_mm_mul_ps(absmax, Splat(1e-6f)), adelta), adelta);
-    float sx = Get(delta, 0) >= 0.0f ? 1.0f : -1.0f;
-    float sy = Get(delta, 1) >= 0.0f ? 1.0f : -1.0f;
-    float sz = Get(delta, 2) >= 0.0f ? 1.0f : -1.0f;
-    __m128 off = _mm_mul_ps(_mm_set_ps(sx, sz, sy, sx), slack);
+    __m128 sign = MakeVector3(
+        LaneX(delta) >= 0.0f ? 1.0f : -1.0f,
+        LaneY(delta) >= 0.0f ? 1.0f : -1.0f,
+        LaneZ(delta) >= 0.0f ? 1.0f : -1.0f);
+    __m128 slack = _mm_sub_ps(_mm_max_ps(adelta, minDelta), adelta);
+    __m128 off = _mm_mul_ps(sign, slack);
     mn = _mm_sub_ps(v1, off);
     mx = _mm_sub_ps(_mm_add_ps(*(const __m128*)a3, off), mn);
     rcp = Reciprocal2(mx);
@@ -2219,25 +2265,16 @@ AABB* AABB::BuildSwept2(const float* a2, const float* a3, const float* a4)
 }
 
 // @ 0x01204a50
-int AABB::GetInterval(float* p2, float* p3, const float* a4)
+// Clips the interval [*tNear, *tFar] of the swept line to one box (two corners); returns whether anything is left.
+int AABB::GetInterval(float* tNear, float* tFar, const float* box)
 {
-    __m128 lo = _mm_sub_ps(_mm_sub_ps(*(const __m128*)a4, ref), mn);
-    __m128 hi = _mm_sub_ps(_mm_add_ps(*(const __m128*)(a4 + 4), ref), mn);
-    __m128 e0 = _mm_mul_ps(rcp, lo);
-    __m128 e1 = _mm_mul_ps(rcp, hi);
-    __m128 lanemin = _mm_min_ps(e0, e1);
-    __m128 lanemax = _mm_max_ps(e0, e1);
-    float a = Get(lanemin, 0);
-    float b = Get(lanemin, 1);
-    float c = Get(lanemin, 2);
-    float tmin = (a < b ? b : a) < c ? c : (a < b ? b : a);
-    float d = Get(lanemax, 0);
-    float e = Get(lanemax, 1);
-    float f = Get(lanemax, 2);
-    float tmax = (d < e ? d : e) < f ? (d < e ? d : e) : f;
-    *p2 = *p2 < tmin ? tmin : *p2;
-    *p3 = *p3 > tmax ? tmax : *p3;
-    if (*p3 > *p2)
+    const __m128 lo = _mm_mul_ps(rcp, _mm_sub_ps(_mm_sub_ps(*(const __m128*)box, ref), mn));
+    const __m128 hi = _mm_mul_ps(rcp, _mm_sub_ps(_mm_add_ps(*(const __m128*)(box + 4), ref), mn));
+    const __m128 enter = _mm_min_ps(lo, hi);
+    const __m128 leave = _mm_max_ps(lo, hi);
+    *tNear = MaxBySign(*tNear, MaxBySign(MaxBySign(LaneX(enter), LaneY(enter)), LaneZ(enter)));
+    *tFar = MinBySign(*tFar, MinBySign(MinBySign(LaneX(leave), LaneY(leave)), LaneZ(leave)));
+    if (*tFar > *tNear)
         return 1;
     return 0;
 }
@@ -2358,30 +2395,260 @@ struct CapsuleQuery {
     void* mFunc9c;                  // +0x9c
 };
 
+// The swept query uses a larger traversal state than the stack allocator.
+struct SweptTreeQuery {
+    TreeSource* source;
+    char reserved[12];
+    AABB box;
+    int nodeIndex;
+    int entryIndex;
+    float lower, upper;
+    char traversalStack[0x250 - 0x60];
+    int depth, firstEntry, nextEntry;
+};
+
 // @ 0x01204c60
-void* Tree::m01204c60(void* a1, const float* a2, const float* a3)
+void* Tree::m01204c60(void* tree, const float* start, const float* finish)
 {
-    char* t = (char*)this;
-    *(void**)t = a1;
-    ((AABB*)(t + 0x10))->BuildSwept2(a2, a3, (const float*)((char*)a1 + 0x10));
-    *(float*)(t + 0x58) = 0.0f;
-    *(float*)(t + 0x5c) = 1.0f;
-    *(int*)(t + 0x254) = 0;
-    *(int*)(t + 0x258) = 0;
-    if (((AABB*)(t + 0x10))->GetInterval((float*)(t + 0x58), (float*)(t + 0x5c),
-                                         (const float*)((char*)a1 + 0x10)) != 0) {
-        if (*(unsigned*)((char*)a1 + 4) > 0) {
-            *(int*)(t + 0x54) = 0;
-            *(int*)(t + 0x50) = -1;
-            *(int*)(t + 0x250) = 1;
+    SweptTreeQuery* query = reinterpret_cast<SweptTreeQuery*>(this);
+    TreeSource* input = static_cast<TreeSource*>(tree);
+    query->source = input;
+    query->box.BuildSwept2(start, finish, input->bounds);
+    query->lower = 0.0f;
+    query->firstEntry = 0;
+    query->upper = 1.0f;
+    query->nextEntry = 0;
+    if (query->box.GetInterval(&query->lower, &query->upper, query->source->bounds)) {
+        if (input->nodeCount > 0) {
+            query->entryIndex = 0;
+            query->nodeIndex = -1;
+            query->depth = 1;
             return this;
         }
-        *(int*)(t + 0x254) = *(int*)((char*)a1 + 8);
-        *(int*)(t + 0x258) = 0;
+        query->firstEntry = input->firstEntry;
+        query->nextEntry = 0;
     }
-    *(int*)(t + 0x250) = 0;
+    query->depth = 0;
     return this;
 }
+
+// Resource sizes of the vertex pool: element 0 holds the block's size and alignment.
+// The header declares the (size, alignment) constructor without a body; this is the inline one retail used.
+struct BlockDescriptor_s012055f0 : rw::BaseResourceDescriptor {
+    BlockDescriptor_s012055f0() {}
+    BlockDescriptor_s012055f0(unsigned int size, unsigned int alignment)
+    {
+        m_size = size;
+        m_alignment = alignment;
+    }
+};
+struct PoolDescriptor_s012055f0 : rw::BaseResourceDescriptors<4> {
+    PoolDescriptor_s012055f0(unsigned int size, unsigned int alignment)
+    {
+        m_baseResourceDescriptors[0] = BlockDescriptor_s012055f0(size, alignment);
+    }
+};
+
+// Places one block behind another: pads the size to the second block's alignment, then adds its size.
+static inline void Append_s012055f0(rw::BaseResourceDescriptor& d, const rw::BaseResourceDescriptor& o)
+{
+    d.m_size = (d.m_size + o.m_alignment - 1) & ~(o.m_alignment - 1);
+    d.m_size += o.m_size;
+}
+
+// @ 0x012055f0
+// Sizes the vertex pool (w, h, depth; the other three arguments are unused).
+extern "C" __declspec(noinline) PoolDescriptor_s012055f0 FUN_012055f0(int w, int h, int depth, int self, int a2, int a5)
+{
+    BlockDescriptor_s012055f0 d((((unsigned int)(h + 7) >> 3) + 0x14 + (w + h) * 4) * 4, 16);
+    BlockDescriptor_s012055f0 tree;   // a 0x30-byte header and `depth` 0x20-byte entries
+    tree = BlockDescriptor_s012055f0(depth * 0x20 + 0x30, 16);
+    Append_s012055f0(d, tree);
+    return PoolDescriptor_s012055f0(d.m_size, d.m_alignment);
+}
+
+struct PoolTree_s01205670 { int pad0; int depth; };
+struct VolPoolSizer {
+    char pad00[0x20];
+    int mField20;                   // +0x20
+    char pad24[4];
+    int mHeight;                    // +0x28
+    char pad2c[4];
+    int mWidth;                     // +0x30
+    char pad34[8];
+    PoolTree_s01205670* mpTree;     // +0x3c
+    unsigned int Size();
+};
+
+// @ 0x01205670
+unsigned int VolPoolSizer::Size()
+{
+    int depth = mpTree->depth;
+    return FUN_012055f0(mWidth, mHeight, depth, (int)this, mField20, 0x50).m_baseResourceDescriptors[0].m_size;
+}
+
+// A record whose four self-relative members at +0x34..+0x40 are rebased when it is stored or loaded.
+struct VolumeRecord_s012056a0 {
+    char pad00[0x20];
+    void* mpVTable;                 // +0x20
+    char pad24[0x34 - 0x24];
+    int mOffset34;                  // +0x34
+    int mOffset38;                  // +0x38
+    int mOffset3c;                  // +0x3c
+    int mOffset40;                  // +0x40
+};
+
+__declspec(noinline) int rwcVolumeInstanceInitialize(void* a, void* b);    // 0x012070e0
+__declspec(noinline) void* rwcVolumeRelocateReturnSecond(void* a, void* b);    // 0x012070a0
+
+// @ 0x012056a0
+void FUN_012056a0(int a, int b)
+{
+    VolumeRecord_s012056a0* record = (VolumeRecord_s012056a0*)a;
+    rwcVolumeInstanceInitialize((void*)record->mOffset3c, (void*)b);
+    // Slide the four instance fields down by (a - base).
+    int d = (int)((Base20Ctx*)b)->mpBase;
+    int delta = a;
+    delta -= d;
+    int v34 = record->mOffset34 - delta;
+    int v38 = record->mOffset38 - delta;
+    int v3c = record->mOffset3c - delta;
+    int v40 = record->mOffset40 - delta;
+    record->mOffset34 = v34;
+    record->mOffset38 = v38;
+    record->mOffset3c = v3c;
+    record->mOffset40 = v40;
+    rwcVolumeRelocateReturnSecond(record, (void*)b);
+}
+
+void rwcVolumeRelocateFixupNoOp(void* a, void* b);    // 0x01207110
+extern "C" void __cdecl FUN_012070c0(void* object, int base, int context);     // 0x012070c0  thunk_FUN_011fb220
+
+// @ 0x012056f0
+// Rebases the four pointers at +0x34..+0x40 of a record that moved from `base`.
+extern "C" void __cdecl FUN_012056f0(int record, int base, int context)
+{
+    FUN_012070c0((void*)record, base, context);
+    int delta = record - base;
+    int second = *(int*)(record + 0x38) + delta;
+    *(int*)(record + 0x34) = *(int*)(record + 0x34) + delta;
+    int* third = (int*)(record + 0x3c);
+    int old = *third;
+    *(int*)(record + 0x38) = second;
+    int volume = old + delta;
+    int fourth = *(int*)(record + 0x40) + delta;
+    *(int*)(record + 0x3c) = volume;
+    *(int*)(record + 0x40) = fourth;
+    ((void(__cdecl*)(void*, int, int))&rwcVolumeRelocateFixupNoOp)((void*)volume, base, context);
+}
+
+extern "C" int __cdecl FUN_012070d0(void* object, void* context);    // 0x012070d0  thunk_FUN_012057f0
+__declspec(noinline) int rwcVolumeRelocateFixupReturnOne(void* a, void* b);    // 0x01207140
+extern "C" char g_15d0a7c[];   // 0x015d0a7c
+
+// @ 0x01205740
+int FUN_01205740(int a, int b)
+{
+    VolumeRecord_s012056a0* record = (VolumeRecord_s012056a0*)a;
+    if (FUN_012070d0(record, (void*)b) == 0)
+        return 0;
+    int delta = a - (int)((ArenaCtx*)b)->mpBase;
+    record->mOffset34 += delta;
+    record->mOffset38 += delta;
+    record->mOffset3c += delta;
+    record->mOffset40 += delta;
+    int e = record->mOffset3c;
+    rwcVolumeRelocateFixupReturnOne((void*)e, (void*)b);
+    record->mpVTable = g_15d0a7c;
+    return 1;
+}
+
+extern "C" char g_15d0abc[];   // 0x015d0abc
+extern "C" char g_15d0a98[];   // 0x015d0a98
+extern "C" char g_15d0a58[];   // 0x015d0a58
+extern "C" char g_15d0b04[];   // 0x015d0b04
+extern "C" char g_15d0ae0[];   // 0x015d0ae0
+
+// @ 0x012057a0
+// Fills the volume-class table, indexed by volume type.
+int FUN_012057a0()
+{
+    g_171e598[0] = 0;
+    g_171e598[1] = (int)g_15d0abc;
+    g_171e598[2] = (int)g_15d0a98;
+    g_171e598[3] = (int)g_15d0a58;
+    g_171e598[4] = (int)g_15d0b04;
+    g_171e598[5] = (int)g_15d0ae0;
+    return 1;
+}
+
+// The dot product of the first three components, summed with shuffles as retail does.
+static __forceinline float Dot3_s01205820(const float* a, const float* b)
+{
+    __m128 va = *(const __m128*)a;
+    __m128 vb = *(const __m128*)b;
+    __m128 p = _mm_mul_ps(vb, va);
+    __m128 s1 = _mm_shuffle_ps(p, p, 2);
+    __m128 s2 = _mm_shuffle_ps(p, p, 1);
+    s1 = _mm_add_ps(s2, s1);
+    p = _mm_add_ps(p, s1);
+    __m128 r = _mm_shuffle_ps(p, p, 0);
+    return ((float*)&r)[0];
+}
+// Retail clears the sign bit with an integer AND.
+static __forceinline float Abs_s01205820(float v)
+{
+    unsigned int b = *(unsigned int*)&v;
+    b &= 0x7fffffffu;
+    return *(float*)&b;
+}
+
+// @ 0x01205820
+// The interval of a capsule along the direction `b`.
+void CapsuleQueryInterval(float* a, float* b, float* out)
+{
+    float d = Dot3_s01205820(a, b);
+    out[1] = d;
+    *out = d;
+    float e = a[0x1c] * Abs_s01205820(Dot3_s01205820(b, a + 0x10));
+    *out = d - e;
+    out[1] = d + e;
+}
+
+// @ 0x01205a30
+// Casts the segment from + dir * t against the cylinder of `radius` around the line through `point` along `axis`, whose squared
+// length is `axisLength2`. The hit parameter is a fraction; -1 when the segment moves away, 0 when it misses.
+extern "C" __declspec(noinline) int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis,
+                                    Real axisLength2, Real radius, int inside, int skipStart)
+{
+    const __m128 d = _mm_sub_ps(*point, *from);
+    const __m128 n = *axis;
+    const __m128 c = Cross(d, n);
+    const float dd = Get(Dot3(c, c), 0);
+    const float r = radius.f;
+    const float rr = axisLength2.f * r * r;
+    if (rr > dd && skipStart == 0) {
+        t->num = 0.0f;
+        t->den = 1.0f;
+        return 1;
+    }
+    const __m128 e = Cross(*dir, n);
+    const float a = Get(Dot3(c, e), 0);
+    if (inside == 0 && 0.0f >= a)
+        return -1;
+    const float b = Get(Dot3(e, e), 0);
+    const float disc = a * a - b * dd + b * rr;
+    if (0.0f > disc)
+        return 0;
+    const float past = a - b;
+    if ((inside == 0 && past >= 0.0f && past * past >= disc) || (inside != 0 && (past >= 0.0f || disc >= past * past)))
+        return 0;
+    const float side = inside != 0 ? -1.0f : 1.0f;
+    t->den = b;
+    t->num = a - sqrtf(disc) * side;
+    return 1;
+}
+
 
 // @ 0x01205c00
 // The splats of a vector in memory: retail reloads the vector for each component.
@@ -2455,7 +2722,6 @@ void CapsuleQueryFunc(CapsuleQuery* q, const void* unused, const __m128* dir, Ca
     }
 }
 
-void CapsuleQueryInterval();          // 0x01205820
 void CapsuleQueryIntervals();         // 0x012058e0
 void CapsuleQueryRelocate();          // 0x011fb220
 
@@ -2548,7 +2814,7 @@ int CapsuleVolume::LinearCast(const __m128* from, const __m128* to, const Transf
         if (side != 0.0f) {
             // cap: ray vs the sphere at the end of the segment, or the crossing of the cap plane
             __m128 center = Vector4(0.0f, 0.0f, side * h, 0.0f);
-            int n = rwcSphereLineSegIntersect(&hit, &out->mPosition, &dir, &center, radius);
+            int n = rwcSphereLineSegIntersect(&hit, &out->mPosition.mV, &dir, &center, radius);
             if (n > 0 && hit.num == 0.0f) {
                 // already touching the cap sphere
                 out->mPosition = localFrom;
@@ -2645,11 +2911,11 @@ int CapsuleVolume::LinearCast(const __m128* from, const __m128* to, const Transf
 
     // back to world space
     if (xf) {
-        out->mPosition = _mm_add_ps(RotateByMem(world.c0, world.c1, world.c2, &out->mPosition), world.t);
-        out->mNormal = RotateByMem(world.c0, world.c1, world.c2, &out->mNormal);
+        out->mPosition = _mm_add_ps(RotateByMem(world.c0, world.c1, world.c2, &out->mPosition.mV), world.t);
+        out->mNormal = RotateByMem(world.c0, world.c1, world.c2, &out->mNormal.mV);
     } else {
-        out->mPosition = _mm_add_ps(RotateByMem(mTransform.c0, mTransform.c1, mTransform.c2, &out->mPosition), mTransform.t);
-        out->mNormal = RotateByMem(mTransform.c0, mTransform.c1, mTransform.c2, &out->mNormal);
+        out->mPosition = _mm_add_ps(RotateByMem(mTransform.c0, mTransform.c1, mTransform.c2, &out->mPosition.mV), mTransform.t);
+        out->mNormal = RotateByMem(mTransform.c0, mTransform.c1, mTransform.c2, &out->mNormal.mV);
     }
     out->mFeature = Vector4(side, Get(dir, 2), startZ, side);
     return 1;
@@ -2788,52 +3054,43 @@ int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128*
     return 1;
 }
 
+// |d| from two Newton-Raphson steps of rsqrt, 0 for a zero vector
+static __forceinline __m128 Length3(const __m128& d)
+{
+    __m128 len2 = Dot3(d, d);
+    const __m128 half = Splat(0.5f);
+    const __m128 one = Splat(1.0f);
+    __m128 r = _mm_rsqrt_ps(len2);
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    return _mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), len2), _mm_mul_ps(len2, r));
+}
+
 // @ 0x01206e50
 int SphereVolume::LineSegIntersect(const __m128* from, const __m128* to,
                                    const Matrix44Affine* xf, void* out)
 {
-    const __m128 t = transform.wAxis.mV;
+    VolumeCastResult* result = (VolumeCastResult*)out;
     __m128 center;
-    if (xf) {
-        center = _mm_add_ps(
-                    _mm_add_ps(_mm_add_ps(_mm_mul_ps(xf->xAxis.mV, SplatX(t)),
-                                          _mm_mul_ps(xf->yAxis.mV, SplatY(t))),
-                               _mm_mul_ps(xf->zAxis.mV, SplatZ(t))),
-                    _mm_mul_ps(xf->wAxis.mV, Splat(1.0f)));
-    } else {
-        center = t;
-    }
+    if (xf)
+        center = _mm_add_ps(RotateByMem(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, &transform.wAxis.mV), xf->wAxis.mV);
+    else
+        center = transform.wAxis.mV;
 
-    char* o = (char*)out;
-    *(void**)o = this;                              // +0x00: volume
-    const float radius = radius;
+    result->mpVolume = this;
     __m128 dir = _mm_sub_ps(*to, *from);
-
+    const float sphereRadius = radius;
     CastFraction hit;
-    int n = rwcSphereLineSegIntersect(&hit, from, &dir, &center, radius);
-    if (n <= 0)
+    if (rwcSphereLineSegIntersect(&hit, from, &dir, &center, sphereRadius) <= 0)
         return 0;
 
-    float step = Get(_mm_div_ss(_mm_load_ss(&hit.num), _mm_load_ss(&hit.den)), 0);
-    *(float*)(o + 0x40) = step;                     // +0x40: fraction
-    __m128 pos = _mm_add_ps(*from, _mm_mul_ps(dir, Splat(step)));
-    *(__m128*)(o + 0x10) = pos;                     // +0x10: world position
-    *(__m128*)(o + 0x20) = _mm_sub_ps(pos, center); // +0x20: normal (centre-relative)
-
-    if (step > 0.0f) {
-        // refine the normal by the reciprocal of the radius (2 Newton steps)
-        __m128 inv = _mm_rcp_ps(Splat(radius));
-        inv = _mm_mul_ps(_mm_sub_ps(Splat(2.0f), _mm_mul_ps(inv, Splat(radius))), inv);
-        *(__m128*)(o + 0x20) = _mm_mul_ps(*(__m128*)(o + 0x20), inv);
-        return 1;
-    }
-
-    __m128 nrm = *(__m128*)(o + 0x20);
-    float len2 = Get(Dot3(nrm, nrm), 0);
-    if (len2 > 1.1754943508222875e-38f) {
-        nrm = Normalize3(nrm);
-        *(__m128*)(o + 0x20) = nrm;
-    }
+    result->mFraction = hit.num / hit.den;
+    result->mPosition = _mm_add_ps(*from, _mm_mul_ps(dir, Splat(result->mFraction)));
+    result->mNormal = _mm_sub_ps(result->mPosition, center);
+    if (hit.num > 0.0f)
+        result->mNormal = _mm_mul_ps(result->mNormal, Reciprocal_sl(sphereRadius));
+    else if (Get(Length3(result->mNormal), 0) > Get(Splat(1.1754943508222875e-38f), 0))
+        result->mNormal = Normalize3(result->mNormal);
     return 1;
 }
 
@@ -2868,29 +3125,51 @@ int rwcVolumeRelocateFixupReturnOne(void* a, void* b)
     FUN_012057f0((char*)a + 0x10, b);
     return 1;}
 
+// The two corners AABB::Transform reads and writes.
+struct BoxCorners {
+    __m128 mn;   // +0x00
+    __m128 mx;   // +0x10
+};
+
 // @ 0x01207180
 int AggregateVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out)
 {
     (void)unused;
     const AABB* agg = (const AABB*)aggregateData.agg;
-    AABB src;
-    src.mn = agg->mn;
-    src.mx = agg->mx;
-
-    AABB dst;
+    BoxCorners box, moved;
+    AABB* result;
+    box.mn = agg->mn;
+    box.mx = agg->mx;
     if (xf) {
-        __m128 composed[4];
-        composed[0] = Compose(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, transform.xAxis.mV);
-        composed[1] = Compose(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, transform.yAxis.mV);
-        composed[2] = Compose(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, transform.zAxis.mV);
-        composed[3] = _mm_add_ps(Compose(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, transform.wAxis.mV),
-                                 _mm_mul_ps(xf->wAxis.mV, Splat(1.0f)));
-        src.Transform(&dst, (const Matrix44Affine*)composed);
+        _ReadWriteBarrier();
+        __m128 row0, row1, row2, row3;
+        row0 = _mm_mul_ps(xf->xAxis.mV, RowX(transform.xAxis.mV));
+        row0 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(transform.xAxis.mV)), row0);
+        row0 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(transform.xAxis.mV)), row0);
+        row1 = _mm_mul_ps(xf->xAxis.mV, RowX(transform.yAxis.mV));
+        row1 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(transform.yAxis.mV)), row1);
+        row1 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(transform.yAxis.mV)), row1);
+        row2 = _mm_mul_ps(xf->xAxis.mV, RowX(transform.zAxis.mV));
+        row2 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(transform.zAxis.mV)), row2);
+        row2 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(transform.zAxis.mV)), row2);
+        row3 = _mm_mul_ps(xf->xAxis.mV, RowX(transform.wAxis.mV));
+        row3 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(transform.wAxis.mV)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(transform.wAxis.mV)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(xf->wAxis.mV, Splat(1.0f)), row3);
+        // the four rows are written to the matrix only once all of them are known, the translation last
+        _ReadWriteBarrier();
+        Transform4 world;
+        world.c0 = row0;
+        world.c1 = row1;
+        world.c2 = row2;
+        _ReadWriteBarrier();
+        world.t = row3;
+        result = ((AABB*)&box)->Transform((AABB*)&moved, (const Matrix44Affine*)&world);
     } else {
-        src.Transform(&dst, &transform);
+        result = ((AABB*)&box)->Transform((AABB*)&moved, &transform);
     }
-    out->mn = dst.mn;
-    out->mx = dst.mx;
+    out->mn = result->mn;
+    out->mx = result->mx;
     return 1;
 }
 
@@ -3019,38 +3298,86 @@ static __forceinline __m128 RotatePoint3(const __m128 *m, const float *p)
 // Recompute the (untransformed) face normal from the three vertices when the dirty bit is set,
 // then hand the normal to the caller, optionally rotated by the 3x3 part of `xf`.
 
-// @ 0x01202020
-void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) const
+// 16-byte vector member; assigning through it stores the value and reads it back.
+struct TriVec {
+    __m128 mV;
+    TriVec &operator*=(__m128 s) { mV = _mm_mul_ps(mV, s); return *this; }
+    TriVec &operator=(const __m128 &v) { mV = v; return *this; }
+};
+// the part of TriangleVolume this method touches
+struct TriFrame { TriVec v0, v1, v2, normal; char pad40[0x1c]; unsigned int flags; };
+
+// a x b, arguments by const reference
+static __forceinline __m128 TriCross(const __m128 & a, const __m128 & b)
 {
-    char *base = (char *)m;
-    if (*(unsigned char *)(base + 0x5c) & 2)
+    __m128 c0 = _mm_mul_ps(_mm_shuffle_ps(b, b, 0x09), _mm_shuffle_ps(a, a, 0x12));
+    __m128 c1 = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
+    return _mm_sub_ps(c1, c0);
+}
+
+// two Newton-Raphson steps of rsqrt, the estimate taken before the constants
+static __forceinline __m128 TriRsqrt(__m128 x)
+{
+    __m128 r = _mm_rsqrt_ps(x);
+    __m128 half = Splat(0.5f);
+    __m128 one = Splat(1.0f);
+    __m128 r1 = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    __m128 r2 = _mm_add_ps(r1, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r1, r1))), _mm_mul_ps(r1, half)));
+    return r2;
+}
+
+// @ 0x01202020
+inline void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) const
+{
+    TriFrame *f = (TriFrame *)m;
+    if (f->flags & 2)
     {
-        __m128 v0 = *(__m128 *)(base + 0x00);
-        __m128 e1 = _mm_sub_ps(*(__m128 *)(base + 0x10), v0);
-        __m128 e2 = _mm_sub_ps(*(__m128 *)(base + 0x20), v0);
-        *(__m128 *)(base + 0x30) = Cross(e1, e2);
-        float len2 = Get0(Dot3(*(__m128 *)(base + 0x30), *(__m128 *)(base + 0x30)));
+        f->normal = TriCross(_mm_sub_ps(f->v1.mV, f->v0.mV), _mm_sub_ps(f->v2.mV, f->v0.mV));
+        float len2 = Get0(Dot3(f->normal.mV, f->normal.mV));
         if (len2 > 1.1754944e-38f)
-        {
-            __m128 s = Rsqrt2(Splat(len2));
-            *(__m128 *)(base + 0x30) = _mm_mul_ps(*(__m128 *)(base + 0x30), s);
-        }
-        *(unsigned int *)(base + 0x5c) &= ~2u;
+            f->normal *= TriRsqrt(Splat(len2));
+        f->flags &= ~2u;
     }
-    *normal = *(__m128 *)(base + 0x30);
+    *normal = f->normal.mV;
     if (xf)
         *normal = RotatePoint3((const __m128 *)xf, (const float *)normal);
 }
 
+// 16-byte vector wrapper; assigning through it makes cl 13.10 store and reload the member.
+struct SegVec {
+    __m128 mV;
+    SegVec &operator=(const __m128 &v) { mV = v; return *this; }
+};
+
+// a x b, arguments by const reference (by-value Cross() allocates the two inputs the other way round)
+static __forceinline __m128 CrossRef(const __m128 &a, const __m128 &b)
+{
+    __m128 c0 = _mm_mul_ps(_mm_shuffle_ps(b, b, 0x09), _mm_shuffle_ps(a, a, 0x12));
+    __m128 c1 = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
+    return _mm_sub_ps(c1, c0);
+}
+
+// Rsqrt2() with the estimate taken before the constants and one variable per Newton step
+static __forceinline __m128 Rsqrt2Steps(__m128 x)
+{
+    __m128 r = _mm_rsqrt_ps(x);
+    __m128 half = Splat(0.5f);
+    __m128 one = Splat(1.0f);
+    __m128 r1 = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    __m128 r2 = _mm_add_ps(r1, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r1, r1))), _mm_mul_ps(r1, half)));
+    return r2;
+}
+
+struct SegFrame { char pad0[0x10]; SegVec edge; SegVec normal; };   // the part of the object this method touches
+
 // @ 0x01201810
 void SegVolume::SetCross(const __m128 *b)
 {
-    char *base = (char *)m;
-    __m128 c = Cross(*(const __m128 *)(base + 0x10), *b);
-    *(__m128 *)(base + 0x20) = c;
-    __m128 len2 = Dot3(*(const __m128 *)(base + 0x20), *(__m128 *)(base + 0x20));
-    if (Get0(len2) > 1.1920929e-07f)
-        *(__m128 *)(base + 0x20) = _mm_mul_ps(*(__m128 *)(base + 0x20), Rsqrt2(Splat(Get0(len2))));
+    SegFrame *f = (SegFrame *)m;
+    f->normal = CrossRef(f->edge.mV, *b);
+    float len2 = Get0(Dot3(f->normal.mV, f->normal.mV));
+    if (len2 > 1.1920929e-07f)
+        f->normal = _mm_mul_ps(f->normal.mV, Rsqrt2Steps(Splat(len2)));
 }
 
 static __forceinline __m128 Dot3_bx(__m128 a, __m128 b)
@@ -3071,6 +3398,29 @@ static __forceinline __m128 NormalizeSafe(__m128 d)
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     return _mm_mul_ps(d, r);
+}
+
+// A box's centre line along its second axis.
+struct OrientedBox {
+    __m128 row0;            // +0x00
+    __m128 axis;            // +0x10
+    __m128 row2;            // +0x20
+    __m128 center;          // +0x30
+    float  field40;         // +0x40
+    float  halfLength;      // +0x44
+    int BuildSegment(int a, int b, FeatureOut* out);
+};
+
+// @ 0x012059b0
+// Stores the centre line, as a segment, in the feature record `out`.
+int OrientedBox::BuildSegment(int, int, FeatureOut* out)
+{
+    __m128 extent = _mm_mul_ps(axis, _mm_load_ps1(&halfLength));
+    __m128 lo = _mm_sub_ps(center, extent);
+    __m128 hi = _mm_add_ps(center, extent);
+    *(SPSegment*)&out->corner[0] = SPSegment(hi, lo);
+    out->type = 1;
+    return 1;
 }
 
 // cross(a, b)
@@ -3253,6 +3603,7 @@ struct BoxVolume {
         uint32_t m_key50;                               // +0x50
         float mRadius;                                  // +0x50
     };
+    int GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out) const;                           // 0x01209060
     int CreateInstance(void* out, const void* transform) const;
     int LinearCast(const __m128* from, const __m128* to, const Transform4* xf, VolumeCastResult* out);   // 0x012080d0
 };
@@ -3794,12 +4145,6 @@ private:
     int  m_mask;               // +0x08
 };
 
-// The bounding-box builder is a thiscall member (ecx = the transform, three stack arguments).
-class hkAabbUtil {
-public:
-    int calcAabb(const hkAabbShape* b, int unused, hkVector4* out);
-};
-
 // Swept-transform family (hkSweptTransformUtil, hkSweptTransform, hkMotionState).  The vector, quaternion, rotation and
 // transform types they use are stand-ins named by the slice that wrote them; the matching real classes are in the
 // hkVector4 / hkQuaternion / hkRotation / hkTransform headers.
@@ -3849,58 +4194,34 @@ struct hkMath {
 };
 
 // @ 0x01209060
-// Axis-aligned box from a transform: rotates the four rows by "b" (identity when
-// b is null) and expands by the radii at +0x44/+0x48/+0x4c plus the padding at
-// +0x50.  Writes the min corner at out[0] and the max corner at out[0x10].
-int hkAabbUtil::calcAabb(const hkAabbShape* b, int unused, hkVector4* out)
+int BoxVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out) const
 {
     (void)unused;
-    __m128 m0 = _mm_load_ps(((const hkAabbShape*)this)->m);
-    __m128 r0, r1, r2, r3;
-
-    if (b != 0) {
-        __m128 b0 = _mm_load_ps(b->m);
-        __m128 b1 = _mm_load_ps(b->m + 4);
-        __m128 b2 = _mm_load_ps(b->m + 8);
-
-        r0 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(b0, _mm_shuffle_ps(m0, m0, 0x00)),
-                                   _mm_mul_ps(b1, _mm_shuffle_ps(m0, m0, 0x55))),
-                        _mm_mul_ps(b2, _mm_shuffle_ps(m0, m0, 0xaa)));
-
-        __m128 m1 = _mm_load_ps(((const hkAabbShape*)this)->m + 4);
-        r1 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(b0, _mm_shuffle_ps(m1, m1, 0x00)),
-                                   _mm_mul_ps(b1, _mm_shuffle_ps(m1, m1, 0x55))),
-                        _mm_mul_ps(b2, _mm_shuffle_ps(m1, m1, 0xaa)));
-
-        __m128 m2 = _mm_load_ps(((const hkAabbShape*)this)->m + 8);
-        r2 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(b0, _mm_shuffle_ps(m2, m2, 0x00)),
-                                   _mm_mul_ps(b1, _mm_shuffle_ps(m2, m2, 0x55))),
-                        _mm_mul_ps(b2, _mm_shuffle_ps(m2, m2, 0xaa)));
-
-        __m128 m3 = _mm_load_ps(((const hkAabbShape*)this)->m + 12);
-        __m128 b3 = _mm_load_ps(b->m + 12);
-        r3 = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(b0, _mm_shuffle_ps(m3, m3, 0x00)),
-                                              _mm_mul_ps(b1, _mm_shuffle_ps(m3, m3, 0x55))),
-                                   _mm_mul_ps(b2, _mm_shuffle_ps(m3, m3, 0xaa))),
-                        _mm_mul_ps(b3, _mm_set1_ps(1.0f)));
+    __m128 row0 = m_row0;
+    __m128 row1, row2, row3;
+    if (xf) {
+        row0 = _mm_mul_ps(xf->xAxis.mV, RowX(m_row0));
+        row0 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(m_row0)), row0);
+        row0 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(m_row0)), row0);
+        row1 = _mm_mul_ps(xf->xAxis.mV, RowX(m_row1));
+        row1 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(m_row1)), row1);
+        row1 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(m_row1)), row1);
+        row2 = _mm_mul_ps(xf->xAxis.mV, RowX(m_row2));
+        row2 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(m_row2)), row2);
+        row2 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(m_row2)), row2);
+        row3 = _mm_mul_ps(xf->xAxis.mV, RowX(m_row3));
+        row3 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(m_row3)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(m_row3)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(xf->wAxis.mV, Splat(1.0f)), row3);
     } else {
-        r0 = m0;
-        r1 = _mm_load_ps(((const hkAabbShape*)this)->m + 4);
-        r2 = _mm_load_ps(((const hkAabbShape*)this)->m + 8);
-        r3 = _mm_load_ps(((const hkAabbShape*)this)->m + 12);
+        row1 = m_row1;
+        row2 = m_row2;
+        row3 = m_row3;
     }
-
-    __m128 neg = _mm_set1_ps(-1.0f);
-    __m128 ext = _mm_add_ps(
-        _mm_add_ps(
-            _mm_add_ps(
-                _mm_mul_ps(_mm_max_ps(_mm_mul_ps(neg, r0), r0), _mm_set1_ps(((const hkAabbShape*)this)->m[0x11])),
-                _mm_mul_ps(_mm_max_ps(_mm_mul_ps(neg, r1), r1), _mm_set1_ps(((const hkAabbShape*)this)->m[0x12]))),
-            _mm_mul_ps(_mm_max_ps(_mm_mul_ps(neg, r2), r2), _mm_set1_ps(((const hkAabbShape*)this)->m[0x13]))),
-        _mm_set1_ps(((const hkAabbShape*)this)->m[0x14]));
-
-    _mm_store_ps(&out->x, _mm_sub_ps(r3, ext));
-    _mm_store_ps(&out[1].x, _mm_add_ps(r3, ext));
+    const __m128 extent = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(Abs(row0), Splat(m_extent0)),
+        _mm_mul_ps(Abs(row1), Splat(m_extent1))), _mm_mul_ps(Abs(row2), Splat(m_extent2))), _mm_set_ps(mRadius, mRadius, mRadius, mRadius));
+    _mm_store_ps((float*)&out->mn, _mm_sub_ps(row3, extent));
+    _mm_store_ps((float*)&out->mx, _mm_add_ps(row3, extent));
     return 1;
 }
 
@@ -4259,140 +4580,153 @@ void hkSweptTransformUtil::setCentreOfRotationLocal(const hkVector4& v, hkMotion
     ms.m_swept.m_centerOfMass1.f[2] = r.z + ms.m_swept.m_centerOfMass1.f[2];
 }
 
+namespace hkSweptLerp2
+{
+__forceinline float LerpLengthSquared4(const hkVector4& v) { return v.y * v.y + (v.x * v.x + (v.z * v.z + v.w * v.w)); }
+__forceinline void LerpMulB(hkVector4& v, float s) { v.set(s * v.x, s * v.y, s * v.z, s * v.w); }
+__forceinline void LerpInterpolate4(hkVector4& d, const hkVector4& a, const hkVector4& b, float t) { const float s = 1.0f - t; d.x = s * a.x + t * b.x; d.y = s * a.y + t * b.y; d.z = s * a.z + t * b.z; d.w = s * a.w + t * b.w; }
+__forceinline float LerpLengthInverse4(const hkVector4& v)
+{ const float l2 = LerpLengthSquared4(v); return l2 != 0.0f ? 1.0f / sqrtf(l2) : 0.0f; }
+__forceinline void LerpSub4(hkVector4& v, const hkVector4& a)
+{ v.x -= a.x; v.y -= a.y; v.z -= a.z; v.w -= a.w; }
+__forceinline void LerpRotatedDir(hkVector4& d, const hkRotation_s01209f50& r, const hkVector4& v)
+{
+    const float x = v.x; const float y = v.y; const float z = v.z;
+    d.x = r.f[0] * x + r.f[4] * y + r.f[8] * z; d.y = r.f[1] * x + r.f[5] * y + r.f[9] * z; d.z = r.f[2] * x + r.f[6] * y + r.f[10] * z;
+    d.w = 0.0f;
+}
+__forceinline void MulLaneR(float& v, const float& s) { v = s * v; }
+__forceinline void AddLanes(float& d, const float& a, const float& b, float s, float t) { d = s * a + t * b; }
+
+// Interpolates centre of mass and rotation (normalised by two steps of an inverse square root estimate), then takes the
+// rotated local centre of mass off again.
+__forceinline void Lerp2Swept(const hkSweptTransform& s, float t, hkTransform_s01209f50& out)
+{
+    hkVector4 q0 = (const hkVector4&)s.m_rotation0;
+    hkVector4 q1 = (const hkVector4&)s.m_rotation1;
+    __declspec(align(16)) hkVector4 q;
+    hkVector4& result = q;
+    const hkVector4& from = q0;
+    const hkVector4& to = q1;
+    const float half = 0.5f;
+    result.x = q0.x + q1.x;
+    float sumY = to.y + from.y;
+    result.z = from.z + to.z;
+    result.w = from.w + to.w;
+    const float len2 = sumY * sumY + (result.x * result.x + (result.z * result.z + result.w * result.w));
+    const float estimate = 0.75f - 0.125f * len2;
+    const float scale = (1.5f - 0.5f * estimate * estimate * len2) * estimate;
+    q.x *= scale;
+    q.y = sumY * scale;
+    MulLaneR(q.z, scale);
+    result.w *= scale;
+    if (t < half) {
+        float weight = t + t;
+        const float rest = 1.0f - weight;
+        q(0) = rest * q0(0) + weight * q(0);
+        q.y = rest * from.y + weight * result.y;
+        AddLanes(q.z, q0.z, q.z, rest, weight);
+        AddLanes(q.w, q0.w, q.w, rest, weight);
+    } else {
+        float weight = t + t;
+        weight -= 1.0f;
+        const float rest = 1.0f - weight;
+        q(0) = rest * q(0) + weight * q1(0);
+        q.y = rest * result.y + weight * to.y;
+        AddLanes(q.z, q.z, q1.z, rest, weight);
+        AddLanes(q.w, q.w, q1.w, rest, weight);
+    }
+    LerpMulB(q, LerpLengthInverse4(q));
+    out.m_rotation.set((const hkQuaternionOps&)q);
+    LerpInterpolate4((hkVector4&)out.m_translation, (const hkVector4&)s.m_centerOfMass0, (const hkVector4&)s.m_centerOfMass1, t);
+    hkVector4 shift;
+    LerpRotatedDir(shift, out.m_rotation, (const hkVector4&)s.m_translation);
+    LerpSub4((hkVector4&)out.m_translation, shift);
+}
+}
+
 // @ 0x01209c50
 // hkSweptTransformUtil::lerp2 -- interpolate a swept transform at time t and
 // write out a full hkTransform (fast slerp + centre-of-rotation adjustment).
 void hkSweptTransformUtil::lerp2(const hkSweptTransform& st, float t, hkTransform_s01209f50& out)
 {
-    const float* p = (const float*)&st;
-    float* o = (float*)&out;
+    hkSweptLerp2::Lerp2Swept(st, (t - st.m_centerOfMass0.f[3]) * st.m_centerOfMass1.f[3], out);
+}
 
-    float dt = (t - p[3]) * p[7];
+namespace hkSweptLerp2Ha
+{
+__forceinline float LerpLengthSquared4(const hkVector4& v) { return v.y * v.y + (v.x * v.x + (v.z * v.z + v.w * v.w)); }
+__forceinline void LerpMulB(hkVector4& v, float s) { v.set(s * v.x, s * v.y, s * v.z, s * v.w); }
+__forceinline void LerpInterpolate4(hkVector4& d, const hkVector4& a, const hkVector4& b, float t) { const float s = 1.0f - t; d.x = s * a.x + t * b.x; d.y = s * a.y + t * b.y; d.z = s * a.z + t * b.z; d.w = s * a.w + t * b.w; }
+__forceinline float LerpLengthInverse4(const hkVector4& v)
+{ const float l2 = LerpLengthSquared4(v); return l2 != 0.0f ? 1.0f / sqrtf(l2) : 0.0f; }
+__forceinline void LerpSub4(hkVector4& v, const hkVector4& a)
+{ v.x -= a.x; v.y -= a.y; v.z -= a.z; v.w -= a.w; }
+__forceinline void LerpRotatedDir(hkVector4& d, const hkRotation_s01209f50& r, const hkVector4& v)
+{
+    const float x = v.x; const float y = v.y; const float z = v.z;
+    d.x = r.f[0] * x + r.f[4] * y + r.f[8] * z; d.y = r.f[1] * x + r.f[5] * y + r.f[9] * z; d.z = r.f[2] * x + r.f[6] * y + r.f[10] * z;
+    d.w = 0.0f;
+}
+__forceinline void MulLaneR(float& v, const float& s) { v = s * v; }
+__forceinline void AddLanes(float& d, const float& a, const float& b, float s, float t) { d = s * a + t * b; }
 
-    float q0x = p[8], q0y = p[9], q0z = p[0xa], q0w = p[0xb];
-    float q1x = p[0xc], q1y = p[0xd], q1z = p[0xe], q1w = p[0xf];
-
-    float sx = q1x + q0x;
-    float sy = q0y + q1y;
-    float sz = q1z + q0z;
-    float sw = q1w + q0w;
-
-    float len2 = ((sw * sw + sz * sz) + sx * sx) + sy * sy;
-    float a = 0.75f - len2 * 0.125f;
-    float nrm = (1.5f - ((a * a) * len2) * 0.5f) * a;
-
-    float px = sx * nrm;
-    float py = sy * nrm;
-    float pz = sz * nrm;
-    float pw = sw * nrm;
-
-    float d2 = dt + dt;
-    float rx, ry, rz, rw;
-    if (dt < 0.5f) {
-        float c1 = d2 - 1.0f;
-        float c0 = 1.0f - c1;
-        rx = c0 * px + c1 * q1x;
-        ry = c1 * q1y + c0 * py;
-        rz = c0 * pz + c1 * q1z;
-        rw = c0 * pw + c1 * q1w;
+// Interpolates centre of mass and rotation (normalised by two steps of an inverse square root estimate), then takes the
+// rotated local centre of mass off again.
+__forceinline void Lerp2Swept(const hkSweptTransform& s, float t, hkTransform_s01209f50& out)
+{
+    hkVector4 q0 = (const hkVector4&)s.m_rotation0;
+    hkVector4 q1 = (const hkVector4&)s.m_rotation1;
+    __declspec(align(16)) hkVector4 q;
+    hkVector4& result = q;
+    const hkVector4& from = q0;
+    const hkVector4& to = q1;
+    const float half = 0.5f;
+    const float one = 1.0f;
+    q(0) = from.x + q1.x;
+    float sumY = to.y + from.y;
+    result.z = from.z + to.z;
+    result.w = from.w + to.w;
+    const float len2 = sumY * sumY + (result.x * result.x + (result.z * result.z + result.w * result.w));
+    float scale = 0.75f - len2 * 0.125f;
+    scale = (1.5f - ((scale * scale) * len2) * half) * scale;
+    q.x *= scale;
+    q.y = scale * sumY;
+    MulLaneR(q.z, scale);
+    result.w *= scale;
+    if (t < 0.5f) {
+        float weight = t + t;
+        const float rest = one - weight;
+        q(0) = rest * q0(0) + weight * q(0);
+        q.y = rest * from.y + weight * result.y;
+        AddLanes(q.z, q0.z, q.z, rest, weight);
+        AddLanes(q.w, q0.w, q.w, rest, weight);
     } else {
-        float c0 = 1.0f - d2;
-        rx = d2 * px + c0 * q0x;
-        ry = c0 * q0y + d2 * py;
-        rz = c0 * q0z + d2 * pz;
-        rw = c0 * q0w + d2 * pw;
+        float weight = t + t;
+        weight -= 1.0f;
+        const float rest = one - weight;
+        q(0) = rest * q(0) + weight * q1(0);
+        q.y = rest * result.y + weight * to.y;
+        AddLanes(q.z, q.z, q1.z, rest, weight);
+        AddLanes(q.w, q.w, q1.w, rest, weight);
     }
-
-    float qlen2 = ((rw * rw + rz * rz) + rx * rx) + ry * ry;
-    float inv = (qlen2 == 0.0f) ? 0.0f : (float)(1.0 / sqrt((double)qlen2));
-
-    hkQuaternionOps q;
-    q.f[0] = inv * rx;
-    q.f[1] = ry * inv;
-    q.f[2] = rz * inv;
-    q.f[3] = inv * rw;
-
-    out.m_rotation.set(q);
-
-    float w = 1.0f - dt;
-    o[0xc] = w * p[0] + dt * p[4];
-    o[0xd] = dt * p[5] + w * p[1];
-    o[0xe] = dt * p[6] + w * p[2];
-    o[0xf] = w * p[3] + dt * p[7];
-
-    float t0x = p[0x10], t0y = p[0x11], t0z = p[0x12];
-    float cx = (t0z * o[0x8] + t0y * o[0x4]) + t0x * o[0x0];
-    float cy = (t0z * o[0x9] + t0y * o[0x5]) + t0x * o[0x1];
-    float cz = (t0z * o[0xa] + t0y * o[0x6]) + t0x * o[0x2];
-
-    o[0xc] = o[0xc] - cx;
-    o[0xd] = o[0xd] - cy;
-    o[0xe] = o[0xe] - cz;
+    LerpMulB(q, LerpLengthInverse4(q));
+    out.m_rotation.set((const hkQuaternionOps&)q);
+    const hkVector4& c0 = (const hkVector4&)s.m_centerOfMass0;
+    const hkVector4& c1 = (const hkVector4&)s.m_centerOfMass1;
+    hkVector4& p = (hkVector4&)out.m_translation;
+    LerpInterpolate4(p, c0, c1, t);
+    hkVector4 shift;
+    LerpRotatedDir(shift, out.m_rotation, (const hkVector4&)s.m_translation);
+    LerpSub4((hkVector4&)out.m_translation, shift);
+}
 }
 
 // @ 0x01209f50
 void hkSweptTransformUtil::lerp2Ha(const hkSweptTransform& s, float t0, float t1,
                                    hkTransform_s01209f50& out)
 {
-    float x0 = s.m_rotation0.f[0];
-    float y0 = s.m_rotation0.f[1];
-    float z0 = s.m_rotation0.f[2];
-    float w0 = s.m_rotation0.f[3];
-    float phase = ((t0 - s.m_centerOfMass0.f[3]) + t1) * s.m_centerOfMass1.f[3];
-    float x1 = s.m_rotation1.f[0];
-    float y1 = s.m_rotation1.f[1];
-    float z1 = s.m_rotation1.f[2];
-    float w1 = s.m_rotation1.f[3];
-
-    float sx = x1 + x0;
-    float sy = y1 + y0;
-    float sz = z1 + z0;
-    float sw = w1 + w0;
-    float mag = sy * sy + (sx * sx + (sz * sz + sw * sw));
-    float corr = 0.75f - mag * 0.125f;
-    corr = (1.5f - ((corr * corr) * mag) * 0.5f) * corr;
-
-    float a = phase + phase;
-    float qx, qy, qz, qw, v;
-    if (0.5f <= phase) {
-        a = a - 1.0f;
-        v = 1.0f - a;
-        qx = a * x1 + v * (sx * corr);
-        qy = v * (sy * corr) + y1 * a;
-        qz = z1 * a + (sz * corr) * v;
-        qw = w1 * a + v * (sw * corr);
-    } else {
-        v = 1.0f - a;
-        qx = v * x0 + a * (sx * corr);
-        qy = a * (sy * corr) + y0 * v;
-        qz = z0 * v + (sz * corr) * a;
-        qw = w0 * v + a * (sw * corr);
-    }
-
-    float len = qy * qy + (qx * qx + (qz * qz + qw * qw));
-    float inv = (len == 0.0f) ? 0.0f : 1.0f / sqrtf(len);
-    hkQuaternionOps q;
-    q.f[0] = inv * qx;
-    q.f[1] = qy * inv;
-    q.f[2] = qz * inv;
-    q.f[3] = inv * qw;
-    out.m_rotation.set(q);
-
-    float invp = 1.0f - phase;
-    out.m_translation.f[0] = phase * s.m_centerOfMass1.f[0] + invp * s.m_centerOfMass0.f[0];
-    out.m_translation.f[1] = phase * s.m_centerOfMass1.f[1] + invp * s.m_centerOfMass0.f[1];
-    out.m_translation.f[2] = phase * s.m_centerOfMass1.f[2] + invp * s.m_centerOfMass0.f[2];
-    out.m_translation.f[3] = invp * s.m_centerOfMass0.f[3] + phase * s.m_centerOfMass1.f[3];
-
-    float rx = s.m_translation.f[0];
-    float ry = s.m_translation.f[1];
-    float rz = s.m_translation.f[2];
-    out.m_translation.f[0] = out.m_translation.f[0] -
-        (rx * out.m_rotation.f[0] + (ry * out.m_rotation.f[4] + rz * out.m_rotation.f[8]));
-    out.m_translation.f[1] = out.m_translation.f[1] -
-        (rx * out.m_rotation.f[1] + (ry * out.m_rotation.f[5] + rz * out.m_rotation.f[9]));
-    out.m_translation.f[2] = out.m_translation.f[2] -
-        (rx * out.m_rotation.f[2] + (ry * out.m_rotation.f[6] + rz * out.m_rotation.f[10]));
+    hkSweptLerp2Ha::Lerp2Swept(s, ((t0 - s.m_centerOfMass0.f[3]) + t1) * s.m_centerOfMass1.f[3], out);
 }
 
 // @ 0x0120a260
@@ -5506,15 +5840,7 @@ struct T_553e00 { void d(); };
 static inline void DelTagged(Frame fp, int off, const char* tag)
 { ((void (__cdecl*)(void*, const char*, int, int, int, int))&ZoneObject_delete)(*(void**)((char*)fp + off), tag, 0, 0, 0, 0); }
 
-// @ 0x0120c440  (FuncInfo 0x014f9b0c)
-void FUN_0120c440(Frame fp)
-{
-    Clean<T_931e70>(fp, -0x238);
-    DelTagged(fp, -0x240, g_tag_1402f7c);
-    Clean<S2>(fp, -0x240);
-    DelTagged(fp, -0x23c, g_tag_1402f4c);
-    Del(fp, -0x23c, g_tag_1402f30);
-}
+// @ 0x0120c440 (source in src/game/SPEngine/_at_00680000.cpp)
 
 // @ 0x0120c550  (FuncInfo 0x014f9c28)
 void FUN_0120c550(Frame fp)
@@ -5530,15 +5856,7 @@ void FUN_0120c550(Frame fp)
     Clean<WideStr>(fp, -0x27c);
 }
 
-// @ 0x0120c5d0  (FuncInfo 0x014f9c94)
-void FUN_0120c5d0(Frame fp)
-{
-    Clean<T_69d350>(fp, -0x34);
-    DelTagged(fp, 8, g_tag_1402f4c);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x30);
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x1c);
-}
+// @ 0x0120c5d0 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
 // @ 0x0120c640 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
@@ -5604,30 +5922,9 @@ struct T_7c8490 { void d(); };
 struct T_6abed0 { void d(); };
 struct T_6ad580 { void d(); };
 
-// @ 0x0120c7f0  (FuncInfo 0x014f9e98)
-void FUN_0120c7f0(Frame fp)
-{
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x3c);
-    Clean<WideStr>(fp, -0x4c);
-    Clean<WideStr>(fp, -0x1c);
-    DelTagged(fp, -0x58, g_13f09b4);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x54);
-    DelTagged(fp, -0x50, g_13f09b4);
-}
+// @ 0x0120c7f0 (source in src/game/UTFSpore_Win32/FTPClient.cpp)
 
-// @ 0x0120c860  (FuncInfo 0x014f9ef4)
-void FUN_0120c860(Frame fp)
-{
-    Clean<WideStr>(fp, -0x3c);
-    Clean<WideStr>(fp, -0x4c);
-    Clean<WideStr>(fp, -0x6c);
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x5c);
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x1c);
-}
+// @ 0x0120c860 (source in src/game/UTFSpore_Win32/FTPClient.cpp)
 
 // @ 0x0120c930 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120c930(Frame fp)
@@ -5683,30 +5980,13 @@ void FUN_0120ce00(Frame fp)
                         (void*)FUN_00a65a90);
 }
 
-// @ 0x0120cea0  (FuncInfo 0x014fa6b8)
-void FUN_0120cea0(Frame fp)
-{
-    Del(fp, -0x20, g_tag_1403858);
-    Clean<SP::MutexLock>(fp, -0x20);
-    Clean<T_530670>(fp, -0x1c);
-}
+// @ 0x0120cea0 (source in match/slices/s00690da0/s00690da0.cpp)
 
 // @ 0x0120cf90  (FuncInfo 0x014fa7bc)
 void FUN_0120cf90(Frame fp)
 {
     CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x10, 4);
     CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x10, 8);
-}
-
-// @ 0x0120d0e0  (FuncInfo 0x014fa980)
-void FUN_0120d0e0(Frame fp)
-{
-    Del(fp, -0x110, g_tag_140816c);
-    Clean<WideStr>(fp, -0x154);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
 }
 
 // @ 0x0120d190  (FuncInfo 0x014faa3c)
@@ -5732,13 +6012,7 @@ void FUN_0120d190(Frame fp)
     Clean<T_57cb80>(fp, -0x388);
 }
 
-// @ 0x0120d2c0  (FuncInfo 0x014fab2c)
-void FUN_0120d2c0(Frame fp)
-{
-    Clean<T_57cb80>(fp, -0x40);
-    Clean<TripleVector_004e19a0>(fp, -0x54);
-    Clean<TemplateRef_af30_s007a_9610>(fp, 4);
-}
+// @ 0x0120d2c0 (source in src/game/SPEngine/SPLocaleManager.cpp)
 
 // @ 0x0120d2f0 (source in src/game/UTFSpore_Win32/ealog_imp.cpp)
 
@@ -5753,7 +6027,7 @@ void FUN_0120d620(Frame fp)
     Clean<Rec18Dtor_s0074_55d0>(fp, -0x6c);
 }
 
-// @ 0x0120d750  (FuncInfo 0x014fb074)
+// @ 0x0120d750 (source in src/game/SPEngine/SPPropertyManager.cpp)
 void FUN_0120d750(Frame fp)
 {
     Clean<T_530670>(fp, -0x1bc);
@@ -5783,7 +6057,7 @@ void FUN_0120d840(Frame fp)
     Clean<T_530670>(fp, -0x1c);
 }
 
-// @ 0x0120d860  (FuncInfo 0x014fb188)
+// @ 0x0120d860 (source in src/game/SPEngine/SPPropertyManager.cpp)
 void FUN_0120d860(Frame fp)
 {
     Clean<T_530670>(fp, -0x380);
@@ -5831,17 +6105,7 @@ void FUN_0120d860(Frame fp)
 
 // @ 0x0120dac0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
-// @ 0x0120db60  (FuncInfo 0x014fb424)
-void FUN_0120db60(Frame fp)
-{
-    Clean<SP::AutoRefCountV<SP::cVirtualRefCounted> >(fp, -0x10);
-    Clean<Variant_s00571ee0>(fp, -0x8c);
-    Clean<Message_007d8470>(fp, -0x50);
-    Clean<T_530670>(fp, -0x8c);
-    Clean<T_530670>(fp, -0x60);
-    Clean<T_530670>(fp, -0x70);
-    Clean<Message_007d8470>(fp, -0x50);
-}
+// @ 0x0120db60 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
 // @ 0x0120dbb0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
@@ -5879,14 +6143,7 @@ void FUN_0120dce0(Frame fp)
 
 // @ 0x0120de80 (source in src/game/SPEngine/SPLocaleManager.cpp)
 
-// @ 0x0120df00  (FuncInfo 0x014fb824)
-void FUN_0120df00(Frame fp)
-{
-    Clean<TemplateRef_af30_s007a_9610>(fp, -0x2c);
-    Clean<Fc_FUN_006abe00>(fp, 4);
-    Clean<TemplateRef_af30_s007a_9610>(fp, 8);
-    Clean<NodeDtor_s00a2_1bf0>(fp, -0x1c);
-}
+// @ 0x0120df00 (source in src/game/SPEngine/SPResource.cpp)
 
 // @ 0x0120df50  (FuncInfo 0x014fb8b4)
 void FUN_0120df50(Frame fp)
@@ -5903,13 +6160,7 @@ void FUN_0120dfb0(Frame fp)
     CleanPtrAdd<T_6ad580>(fp, -0x30, 0xc);
 }
 
-// @ 0x0120e0a0  (FuncInfo 0x014fba98)
-void FUN_0120e0a0(Frame fp)
-{
-    Clean<S2>(fp, -0x14);
-    DelTagged(fp, -0x10, g_tag_1409528);
-    Del(fp, -0x10, g_tag_1409508);
-}
+// @ 0x0120e0a0 (source in src/game/SPEngine/SPResourceAsync.cpp)
 
 // @ 0x0120e110 (source in src/game/SPEngine/SPResourceAsync.cpp)
 

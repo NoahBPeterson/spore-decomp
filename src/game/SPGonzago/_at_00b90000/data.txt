@@ -5,3 +5,12 @@
 01688890 g_starPos
 016888e8 gCityRandom
 0169ecbc SP::kZeroVec
+0156c060 gPlanetGrid
+0168887c g_WealthMax
+01688880 g_WealthMin
+01688884 g_PopulationMax
+01688888 g_PopulationMin
+0168890c g_SpawnTable
+0168888c g_bFillRegions
+01688924 g_identityMatrix
+01465948 g_cubeAxes

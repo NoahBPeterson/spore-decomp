@@ -1,1 +1,4 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorCameraController.cpp  ?SetCenterCameraOffset@cEditorCameraController@SP@@QAEXXZ  005a2370  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorCameraController.cpp  ?SetPartModeCameraOffset@cEditorCameraController@SP@@QAEXXZ  005a2400  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorCameraController.cpp  ?SetPaintModeCameraOffset@cEditorCameraController@SP@@QAEXXZ  005a24c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

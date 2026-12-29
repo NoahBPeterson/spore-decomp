@@ -26,6 +26,7 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?AdmireObject_Deactivate@SP@@YAXPAVCCM@@@Z  00d911c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ActInVignette_Activate@SP@@YAXPAVCCM@@@Z  00d911f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d91210@@YADPAUCreature_s00d91210@@HHI@Z  00d91210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ReactToRubble_Tick@SP@@YA_NPAVCCM@@PAX111PAURubbleState@@@Z  00d91280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d913e0@@YA_NPAUCreature_s00d913e0@@HHHHPA_N@Z  00d913e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d91460@@YAXPAUObjWithList_s00d91460@@@Z  00d91460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ActInVignette_Deactivate@SP@@YAXPAVCCM@@@Z  00d91250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -46,10 +47,12 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d930b0@@YA_NPAUWanderCreature@@HHHHPAUTimedPoint@@@Z  00d930b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d93160@@YA_NPAUWanderCreature@@HHHHPAUTimedPoint@@HM@Z  00d93160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d93230@@YAEPAUcObj@@PAX111PAI@Z  00d93230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d932e0@@YAEPAUcObj@@PAX111PAI@Z  00d932e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d93430@@YAEPAUcObj@@@Z  00d93430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d937b0@@YAMPAUcObj@@@Z  00d937b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ForcedDeath_Decide@CitizenTree@SP@@YAMPAVCitizen@2@@Z  00d94610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ArtifactHeld_Decide@CitizenTree@SP@@YAMPAVCitizen@2@@Z  00d946e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ExtinguishBuilding_Activate@@YA_NPAVSimulator_cCreatureBase@@HHIHPAVcExtinguishMemory@@@Z  00d961b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RemoveFromCultureStageGroup@@YAXPAVcCityBuilding@@HPAVSimulator_cCreatureBase@@@Z  00d97d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?CultureAttack_Deactivate@@YAXPAXNII00@Z  00d980e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d90ac0@SP@@YAXPAVCCM@@PAUBehaviorStateOut@@@Z  00d90ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -101,3 +104,18 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?WanderFlee_Activate@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAE@Z  00d94b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ProfZone_Tick@CitizenTree@SP@@YA_NPAVCitizen@2@HHI@Z  00d94dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d91fb0@@YA_NPAXIIIIPAI@Z  00d91fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ArtifactSeek_Activate@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAE@Z  00d949a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d917f0@@YA?AUcSPVector3@@PAX@Z  00d917f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d922f0@@YA_NPAUWanderCreature@@HHIHPAUWanderState@@@Z  00d922f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?Protest_Activate@@YA_NPAVSimulator_cCreatureBase@@NIIPAH@Z  00d959d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d91c20@@YA_NPAUStrollCreature_s00d91c20@@HHIHPAULaneStroll_s00d91c20@@@Z  00d91c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?CaptureReaction_Activate@@YA_NPAVSimulator_cCreatureBase@@@Z  00d956e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d92660@@YA_NPAUWanderCreature@@HHHHPAH@Z  00d92660  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?DeadOrInjured_Tick@CitizenTree@SP@@YA_NPAX0000PAUBehaviorStateOut@@0M@Z  00d91a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RepairBuilding_Tick@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAURepairState@2@HH@Z  00d93fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ArtifactMover_Tick@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAUArtifactState@2@HH@Z  00d94710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d95510@@YA_NPAUCreature_s00d95510@@HHHHPAURefState_s00d95510@@@Z  00d95510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RepairBuilding_Activate@CitizenTree@SP@@YA_NPAUCreature_s00d95090@@HHIHPAUState_s00d95090@@@Z  00d95090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RunFromDanger_ChooseDestination@@YAXPAUWanderCreature@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@1@Z  00d92990  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?GateCitizen_Tick@@YA_NPAVSimulator_cCreatureBase@@HHHIPAH@Z  00d95c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?AlienGreeting_Activate@SP@@YA_NPAVCCM@@@Z  00d91480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

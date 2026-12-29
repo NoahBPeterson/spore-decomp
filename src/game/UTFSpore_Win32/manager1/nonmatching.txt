@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0094cc00 261 EA::Sockets::Manager::GetDialupEntries: complete implementation; equivalent to retail (equiv WEAK: 234 valid inputs, coverage 26.5% < 60%). Byte diff is cl block/register allocation around the GlobalAlloc/strncpy loop. flags /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -3,9 +3,6 @@
 // star-database reload loop, a heap sift-up helper, and a terrain-height query.
 // No dev-PDB symbols exist for this module; names are FUN_<va>.
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1460564[];
-
 #include "types.h"
 #include <string.h>
 #include <intrin.h>
@@ -23,7 +20,6 @@ void* __cdecl   SP_ObjectTemplateDB();
 void* __cdecl   SP_PlanetModel();
 void* __cdecl   Fn436ce0(float* out, int x);
 void* __cdecl   Fn449c20(float* out, int x);          // SP::normalized_safe
-float __fastcall FUN_00c887c0(int value);
 
 struct TFn0  { void  f(); };                          // 0x00b28c20
 struct TFn1  { void  f(); };                          // 0x00bb8b20
@@ -72,7 +68,6 @@ struct StateObj {
     u8    m10e;                      // +0x10e
     u8    m10f;                      // +0x10f
 
-    void FUN_00b33ca0(int a, int b, int c);
     void FUN_00b33d00();
     void FUN_00b33d20();
     void FUN_00b33d40(void* state);
@@ -80,86 +75,11 @@ struct StateObj {
     u8   FUN_00b33e10(unsigned id);
 };
 
-// @ 0x00b33c30
-void __cdecl FUN_00b33c30(double value, int a, int b)
-{
-    extern void* PTR_01569488;
-    extern void FUN_008822e0(double, int, int, int, int);
-    FUN_008822e0(value, a, b, (int)PTR_01569488, (int)g_1460564);
-}
-
-// @ 0x00b33c70
-void __fastcall FUN_00b33c70(char* p)
-{
-    typedef void (__thiscall* Fn)(void*);
-    Fn fn = *(Fn*)(*(char**)(p - 8) + 0x10);
-    _ReadWriteBarrier();
-    fn(p - 8);
-}
-
-// @ 0x00b33ca0
-void StateObj::FUN_00b33ca0(int a, int b, int c)
-{
-    s23(a, b, c, -1, -1, 1.0f);
-}
-
-// @ 0x00b33d00
-void StateObj::FUN_00b33d00()
-{
-    if (mState != (void*)0x1654c00) {
-        mState = (void*)0x1654c08;
-        s05();
-    }
-}
-
 // @ 0x00b33d20
 void StateObj::FUN_00b33d20()
 {
     mState = (void*)0x1654c00;
     s06();
-}
-
-// @ 0x00b33d40
-void StateObj::FUN_00b33d40(void* state)
-{
-    RefObj* r = mRef;
-    if (r != 0) {
-        mRef = 0;
-        r->Release();
-    }
-    bool recognized;
-    switch ((int)state) {
-    case 0x1654c01:
-    case 0x1654c02:
-    case 0x1654c04:
-    case 0x1654c05:
-    case 0x1654c06:
-    case 0x1654c10:
-    case 0x2ccd1d2:
-        recognized = true;
-        break;
-    default:
-        recognized = false;
-        break;
-    }
-    if (recognized) s05();
-    else s06();
-    mState = state;
-}
-
-// @ 0x00b33dd0
-void StateObj::FUN_00b33dd0()
-{
-    RefObj* r = mRef;
-    if (r != 0) {
-        mRef = 0;
-        r->Release();
-    }
-    if (mState != (void*)-1) {
-        typedef void (__thiscall* Fn)(void*);
-        (*(Fn*)(*(char**)this + 0x18))(this);
-        mState = (void*)-1;
-    }
 }
 
 // @ 0x00b33e10
@@ -171,22 +91,6 @@ u8 StateObj::FUN_00b33e10(unsigned id)
     case 0x476a98c7: return m10f;
     default: return 0;
     }
-}
-
-// @ 0x00b33ea0
-void __cdecl FUN_00b33ea0(int* base, int start, int pos, int value)
-{
-    int parent = (pos - 1) >> 1;
-    if (pos > start) {
-        do {
-            if (!(FUN_00c887c0(base[parent]) < FUN_00c887c0(value)))
-                break;
-            base[pos] = base[parent];
-            pos = parent;
-            parent = (pos - 1) >> 1;
-        } while (pos > start);
-    }
-    base[pos] = value;
 }
 
 // ---------------------------------------------------------------------------
@@ -350,8 +254,17 @@ void __cdecl FUN_006b2350();           // SP_SomethingAllSaveAreas
 void __cdecl FUN_006ad800(int);
 void __cdecl FUN_00bca6f0();           // cAgentOrderManager::RegisterClassCallbacks
 
-// 0x00b32890 advances the front-end state; its argument arrives in eax.
-extern "C" int __cdecl FUN_00b32890(int);
+// The state after v (0x00b32890). Static as in SPGonzago/_at_00b318d0_b.cpp: cl passes v in eax.
+static int NextStateEnum(int v)
+{
+    switch (v) {
+    case 0x1654c00: return 0x1654c01;
+    case 0x1654c01: return 0x1654c02;
+    case 0x1654c02: return 0x1654c04;
+    case 0x1654c04: return 0x1654c05;
+    default:        return -1;
+    }
+}
 
 struct FlagObj {                       // object returned by FUN_00b3d320
     char mPad[0x29];
@@ -359,13 +272,6 @@ struct FlagObj {                       // object returned by FUN_00b3d320
 };
 
 extern void*  g_015e4ef0;              // active UI root object
-extern u32    g_016f948c;
-extern u32    g_016f94e4;
-extern u32    g_016f924c;
-extern u32    g_016f922c;
-extern u32    g_016f9230;
-extern u32    g_016fa38c;
-extern u32    g_016fa3a0;
 extern void*  g_016f89d0;              // IDirect3DDevice9 wrapper
 
 // The six "front-end" state tags.
@@ -384,41 +290,24 @@ static bool IsFrontState(int v)
     }
 }
 
-// Scratch cells for the eax-convention state call (globals keep the frame
-// pointer out of the generated code).
-static volatile int g_stateArg;
-static volatile int g_stateNext;
-
 // @ 0x00b335d0
 void __cdecl FUN_00b335d0(void* from, void* to)
 {
     int fromv = (int)from;
     int tov = (int)to;
-    u8 dl = IsFrontState(fromv);
-    u8 cl = IsFrontState(tov);
-
-    u8 f14 = (cl && fromv == 0xdbdba1);
-    u8 f18 = (fromv == 0xdbdba1 && tov == 0x2ccd1d2);
-    u8 fe  = (fromv == 0x1654c08);
-
-    u8 fa = 0;
-    if (dl && cl) {
-        g_stateArg = fromv;
-        __asm {
-            mov eax, g_stateArg
-            call FUN_00b32890
-            mov g_stateNext, eax
-        }
-        fa = (tov == g_stateNext);
-    }
-    u8 fb = ((fromv == 0x2ccd1d2 || fromv == -1) && cl)
-            || (fromv == 0x1654c11 && tov == 0x1654c00);
-    u8 fc = (dl && tov == 0x2ccd1d2);
-    u8 fd = (dl && tov == -1);
-    u8 fm1 = (fromv == -1);
-    u8 f8 = (fromv == 0x1654c05 && tov == 0x1654c10);
-    u8 f9 = (fromv == 0x1654c10 && tov == 0x1654c05);
-    u8 ff = (tov == 0x1654c08);
+    bool dl = IsFrontState(fromv);
+    bool cl = IsFrontState(tov);
+    bool f14 = cl && fromv == 0xdbdba1;
+    bool f18 = fromv == 0xdbdba1 && tov == 0x2ccd1d2;
+    bool fe = fromv == 0x1654c08;
+    bool fa = dl && cl && tov == NextStateEnum(fromv);
+    bool fb = ((fromv == 0x2ccd1d2 || fromv == -1) && cl) || (fromv == 0x1654c11 && tov == 0x1654c00);
+    bool fc = dl && tov == 0x2ccd1d2;
+    bool fd = dl && tov == -1;
+    bool fm1 = fromv == -1;
+    bool ff = tov == 0x1654c08;
+    bool f8 = fromv == 0x1654c05 && tov == 0x1654c10;
+    bool f9 = fromv == 0x1654c10 && tov == 0x1654c05;
 
     FUN_00b32970(from, to);
     if (FUN_00b3d3e0() != 0)
@@ -487,16 +376,7 @@ void __cdecl FUN_00b33970(void* from, void* to)
     u8 f16 = (tov == 0x1654c08);
     u8 f17 = (fromv == 0x1654c08);
 
-    u8 f12 = 0;
-    if (dl && cl) {
-        g_stateArg = fromv;
-        __asm {
-            mov eax, g_stateArg
-            call FUN_00b32890
-            mov g_stateNext, eax
-        }
-        f12 = (tov == g_stateNext);
-    }
+    u8 f12 = dl && cl && tov == NextStateEnum(fromv);
     u8 f13 = ((fromv == 0x2ccd1d2 || fromv == -1) && cl)
             || (fromv == 0x1654c11 && tov == 0x1654c00);
     u8 f14 = (dl && tov == 0x2ccd1d2);
@@ -583,10 +463,19 @@ struct ViewerOps {
 
 typedef void (__stdcall* DevStateFn)(void*, unsigned, unsigned);
 
+static inline void SetDeviceState(unsigned state, unsigned value)
+{
+    ((DevStateFn)VSLOT(g_016f89d0, 0xe4, void*))(g_016f89d0, state, value);
+}
+
+extern u32 gRenderStates[];              // 0x016f91e0  one word per D3DRENDERSTATETYPE
+extern u32 gRenderStateDirty[];          // 0x016fa38c  one bit per state, from D3DRS_ZENABLE (7) on
+
 // @ 0x00b33f50
 void __fastcall FUN_00b33f50(ViewerHost* self, int dummy, int flags, int code, Color4* color, void* arg4)
 {
-    if (code == 0xf) {
+    switch (code) {
+    case 0xf: {
         ((ViewerOps*)self->mpViewerA)->FUN_007c50b0(color->mpViewer, 0, 0);
         ((ViewerOps*)self->mpViewerA)->FUN_007c3ce0(0xf, 0);
         Color4 local;
@@ -597,9 +486,12 @@ void __fastcall FUN_00b33f50(ViewerHost* self, int dummy, int flags, int code, C
         void* world = self->mpWorld;
         void* r = VSLOT(world, 0x13c, void*(__thiscall*)(void*))(world);
         VSLOT(r, 0xc, void(__thiscall*)(void*, int, int, Color4*, void*))(r, flags, 0xf, &local, arg4);
-        if (self->mpExtra != 0)
-            VSLOT(self->mpExtra, 0xc, void(__thiscall*)(void*, int, int, Color4*, void*))(self->mpExtra, flags, 0x10, &local, arg4);
-    } else if (code == 0x11) {
+        void* extra = self->mpExtra;
+        if (extra != 0)
+            VSLOT(extra, 0xc, void(__thiscall*)(void*, int, int, Color4*, void*))(extra, flags, 0x10, &local, arg4);
+        break;
+    }
+    case 0x11: {
         void* world = FUN_00b3d520();
         if (world != 0) {
             VSLOT(world, 0x0, void(__thiscall*)(void*))(world);
@@ -625,42 +517,45 @@ void __fastcall FUN_00b33f50(ViewerHost* self, int dummy, int flags, int code, C
             }
             VSLOT(world, 0x4, void(__thiscall*)(void*))(world);
         }
-    } else if (code == 0x1a) {
+        break;
+    }
+    case 0x1a: {
         void* world = FUN_00b3d520();
         if (world != 0) {
             VSLOT(world, 0x0, void(__thiscall*)(void*))(world);
-            u32 old948c = g_016f948c;
-            u32 old94e4 = g_016f94e4;
-            u32 old924c = g_016f924c;
-            u32 old922c = g_016f922c;
-            u32 old9230 = g_016f9230;
-            g_016fa3a0 |= 0x4000010;
-            g_016f924c = 1;
-            g_016f948c = 1;
-            g_016f94e4 = 0x50505050;
-            g_016f922c = 5;
-            g_016fa38c |= 0x100000 | 0x3000;
-            g_016f9230 = 6;
+            const u32 oldState27 = gRenderStates[27];
+            const u32 oldState171 = gRenderStates[171];
+            const u32 oldState193 = gRenderStates[193];
+            const u32 oldState19 = gRenderStates[19];
+            const u32 oldState20 = gRenderStates[20];
+            gRenderStateDirty[0] |= 0x100000;
+            gRenderStates[27] = 1;
+            gRenderStates[171] = 1;
+            gRenderStateDirty[5] |= 0x4000010;
+            gRenderStates[193] = 0x50505050;
+            gRenderStates[19] = 5;
+            gRenderStateDirty[0] |= 0x3000;
+            gRenderStates[20] = 6;
             FUN_011f21a0();
-            void* dev = g_016f89d0;
-            ((DevStateFn)VSLOT(dev, 0xe4, void*))(dev, 0x13, 0xe);
-            ((DevStateFn)VSLOT(dev, 0xe4, void*))(dev, 0x14, 0xf);
+            SetDeviceState(0x13, 0xe);
+            SetDeviceState(0x14, 0xf);
             ((ViewerOps*)color->mpViewer)->FUN_007c3c50(6);
             unsigned modFlags = ((unsigned)flags & 0xfffff7ffu) | 0x7700u;
             void* r = VSLOT(world, 0x13c, void*(__thiscall*)(void*))(world);
             VSLOT(r, 0xc, void(__thiscall*)(void*, int, int, Color4*, void*))(r, (int)modFlags, 0x1a, color, arg4);
-            dev = g_016f89d0;
-            ((DevStateFn)VSLOT(dev, 0xe4, void*))(dev, 0x13, old922c);
-            ((DevStateFn)VSLOT(dev, 0xe4, void*))(dev, 0x14, old9230);
-            g_016fa38c |= 0x103000;
-            g_016fa3a0 |= 0x4000010;
-            g_016f922c = old922c;
-            g_016f9230 = old9230;
-            g_016f924c = old924c;
-            g_016f948c = old948c;
-            g_016f94e4 = old94e4;
+            SetDeviceState(0x13, oldState19);
+            SetDeviceState(0x14, oldState20);
+            gRenderStateDirty[0] |= 0x103000;
+            gRenderStateDirty[5] |= 0x4000010;
+            gRenderStates[19] = oldState19;
+            gRenderStates[20] = oldState20;
+            gRenderStates[27] = oldState27;
+            gRenderStates[171] = oldState171;
+            gRenderStates[193] = oldState193;
             VSLOT(world, 0x4, void(__thiscall*)(void*))(world);
         }
+        break;
+    }
     }
 }
 

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP)
-00e18dd0  336  panel Activate; complete best-effort body but difftest FAIL (ours faults at 0xe18b72 where original returns) -- vtable-call/state approximation

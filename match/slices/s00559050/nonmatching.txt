@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00559110 783 Editor::W1G2_58::cObjectTemplateDB constructor (retail 967 bytes, ours 653): equiv PASS (400 valid, 92.6% coverage); retail materialises every &member address into a frame temporary and passes a distinct Alloc temporary to each collection constructor

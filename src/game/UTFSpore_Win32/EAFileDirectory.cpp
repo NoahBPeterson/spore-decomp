@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EAFileDirectory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/DequeStandIns.h"
 #include "game/types.h"
 #include "eastl/string.h"
 #include "EA/DateTime/DateTime.h"
@@ -14,6 +15,7 @@ extern "C" const wchar_t kDot[];     // 0x01436614  L"."
 extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 #include <time.h>
 #include <string.h>
+#pragma intrinsic(wcscmp)
 #include <new>
 #include <windows.h>
 extern wchar_t gEmptyString16[];
@@ -71,6 +73,11 @@ struct WStr6 {
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const wchar_t* c_str() const { return mpBegin; }
+    wchar_t& operator[](unsigned n) { return mpBegin[n]; }
+    WStr6& insert(unsigned position, const wchar_t* p);
+    WStr6& insert(unsigned position, unsigned n, wchar_t c) { insert(mpBegin + position, n, c); return *this; }
     void DeallocateSelf() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b)
@@ -130,7 +137,31 @@ struct DequeIter {
         mpBegin = *pArrayPtr;
         mpEnd = mpBegin + 4;
     }
+    DequeIter() {}
+    DequeIter(const DequeIter& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    Entry& operator*() const { return *mpCurrent; }
+    DequeIter& operator++() {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 4;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIter& x) const { return mpCurrent != x.mpCurrent; }
+    // Written out: ReadRecursive's second loop needs mpCurrent as the only new value here (register priorities).
+    DequeIter operator++(int) {
+        DequeIter t(*this);
+        if (++mpCurrent == mpEnd) {
+            mpCurrent = *++mpCurrentArrayPtr;
+            mpBegin = mpCurrent;
+            mpEnd = mpCurrent + 4;
+        }
+        return t;
+    }
 };
+static inline bool IsFilePathSeparator(int c) { return c == '\\' || c == '/' || c == ':'; }
 struct Deque {
     Entry**   mpPtrArray;      // +0x00
     unsigned  mnPtrArraySize;  // +0x04
@@ -152,10 +183,9 @@ struct Deque {
         mItEnd.mpCurrentArrayPtr = 0;
         mpAllocator = pAllocator;
         mpName = pName;
-        DoInit(0);
+        reinterpret_cast<eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*>(this)->DoInit(0);
     }
     ~Deque();                       // 0x005f96c0
-    void DoInit(unsigned n);        // 0x005f8840
     Entry& back();
     void push_back();
     void DoPushBack(const Entry& value);
@@ -173,6 +203,7 @@ static __forceinline unsigned StrLen16(const wchar_t* s) {
         ++p;
     return (unsigned)(p - s);
 }
+inline WStr6& WStr6::insert(unsigned position, const wchar_t* p) { insert(mpBegin + position, p, p + StrLen16(p)); return *this; }
     void operator delete[](void*); // 0x00f47380
 // ---- items of slice s0092e3d0 end
 
@@ -188,8 +219,8 @@ class DirectoryIterator { public:
 
     unsigned Read(const wchar_t* dir, ::Deque* list, const wchar_t* pattern, unsigned flags,
                   unsigned maxCount, bool wantTimes);  // 0x0092ef40
-    uint32_t ReadRecursive(const unsigned short* pDir, void* pList, const unsigned short* pFilter,
-                           uint32_t flags, char c6, char c7, uint32_t maxDepth, void* p9);
+    uint32_t ReadRecursive(const wchar_t* pDir, ::Deque* pList, const wchar_t* pFilter, uint32_t flags,
+                           bool bIncludeBaseDirectory, bool bFullPaths, uint32_t nMaxCount, bool bReadTimes);
 };  // namespace EA::IO
 }
 }
@@ -432,143 +463,295 @@ __declspec(noinline) void Deque::push_back()
     }
 }
 
+extern "C" unsigned char g_013cc1f4[];
 // @ 0x0092ef40
 unsigned DirectoryIterator::Read(const wchar_t* dir, Deque* list, const wchar_t* pattern, unsigned flags, unsigned maxCount, bool wantTimes)
 {
-    EntryFindData scratch;
-    unsigned n = 0;
-    EntryFindData* e = EntryFindFirst(dir, pattern, &scratch, wantTimes);
-    if (!e)
-        return 0;
-    bool full = false;
-    do {
-        if (n >= maxCount) {
-            full = true;
+    int t1002;
+    int v_l1656[414];
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1015;
+    unsigned char t1017;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1024;
+    int t1026;
+    unsigned char t19;
+    int t1028;
+    int t1032;
+    int t1033;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t26;
+    int t1044;
+    int t1045;
+    int t1049;
+    int t1050;
+    int t1053;
+    int t1054;
+    int t1055;
+    int t1056;
+    int t1059;
+    int t1060;
+    int t1061;
+    int t1062;
+    int t1065;
+    unsigned char t33;
+    int t1066;
+    int t1070;
+    int t1071;
+    int t1074;
+    int t1075;
+    int t1078;
+    int t1079;
+    int t1080;
+    int t1081;
+    int t40;
+    int t1082;
+    int t1083;
+    int t1087;
+    int t1088;
+    int t1091;
+    int t1092;
+    int t1093;
+    int t1094;
+    int t1097;
+    int t1098;
+    int t1099;
+    int t1100;
+    int t1103;
+    int t1104;
+    int t1105;
+    int t1107;
+    unsigned char t55;
+    int t1114;
+    int t1118;
+    int t1119;
+    int t1120;
+    unsigned char t61;
+    int t1124;
+    int t1128;
+    int t1129;
+    int t1130;
+    int t1137;
+    int t1140;
+    t1002 = (int)((int)&v_l1656);
+    memset((void*)((unsigned int)(t1002)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)1656)));
+    t1010 = (int)((int)&v_l1656);
+    t1011 = (int)((int)0);
+    t1012 = (int)EntryFindFirst(dir, pattern, (EntryFindData*)t1010, wantTimes);
+    t1015 = (int)(t1012);
+    if (t1015 != (int)0) {
+        t1017 = (unsigned char)((unsigned char)flags);
+        t1019 = (int)((int)list);
+        while ((unsigned int)(t1011) < (unsigned int)((int)maxCount)) {
+            t1020 = (int)((int)kDot);
+            t1021 = (int)(t1015);
+            t1022 = (int)wcscmp((const wchar_t*)(t1021), (const wchar_t*)(t1020));
+            if (t1022 != (int)0) {
+                t1020 = (int)((int)kDotDot);
+                t1024 = (int)(t1015);
+                t1026 = (int)wcscmp((const wchar_t*)(t1024), (const wchar_t*)(t1020));
+                if (t1026 != (int)0) {
+                    if ((unsigned char)*(unsigned char*)((char*)(t1015) + 520) != (unsigned char)0) {
+                        t19 = (unsigned char)(t1017 & (unsigned char)1);
+                        if (t19 != (unsigned char)0) {
+                            t1028 = (int)(t1019);
+                            t1011 = (int)(t1011 + (int)1);
+                            ((Deque*)t1028)->push_back();
+                            t1032 = (int)(t1019);
+                            t1033 = (int)&((Deque*)t1032)->back();
+                            t1036 = (int)(t1019);
+                            *(int*)((char*)(t1033)) = (int)((int)1);
+                            t1037 = (int)&((Deque*)t1036)->back();
+                            t1040 = (int)(t1037 + (int)4);
+                            t1041 = (int)(t1015);
+                            if ((unsigned short)*(unsigned short*)((char*)(t1015)) != (unsigned short)0) {
+                                do {
+                                    t1041 = (int)(t1041 + (int)2);
+                                } while ((unsigned short)*(unsigned short*)((char*)(t1041)) != (unsigned short)0);
+                            }
+                            t1042 = (int)(t1041 - t1015);
+                            t1043 = (int)(t1042 >> (int)1);
+                            t26 = (int)(t1043 * (int)2);
+                            t1044 = (int)(t1015 + t26);
+                            t1045 = (int)(t1040);
+                            ((eastl::basic_string<wchar_t>*)t1045)->assign((const wchar_t*)t1015, (const wchar_t*)t1044);
+                            t1049 = (int)(t1019);
+                            t1050 = (int)&((Deque*)t1049)->back();
+                            t1053 = (int)(*(int*)((char*)(t1015) + 1632));
+                            *(int*)((char*)(t1050) + 24) = (int)(t1053);
+                            t1054 = (int)(*(int*)((char*)(t1015) + 1636));
+                            t1055 = (int)(t1019);
+                            *(int*)((char*)(t1050) + 28) = (int)(t1054);
+                            t1056 = (int)&((Deque*)t1055)->back();
+                            t1059 = (int)(*(int*)((char*)(t1015) + 1648));
+                            *(int*)((char*)(t1056) + 32) = (int)(t1059);
+                            t1060 = (int)(*(int*)((char*)(t1015) + 1652));
+                            t1061 = (int)(t1019);
+                            *(int*)((char*)(t1056) + 36) = (int)(t1060);
+                            t1062 = (int)&((Deque*)t1061)->back();
+                            t1020 = (int)(*(int*)((char*)(t1015) + 1640));
+                            *(int*)((char*)(t1062) + 40) = (int)(t1020);
+                            t1065 = (int)(*(int*)((char*)(t1015) + 1644));
+                            *(int*)((char*)(t1062) + 44) = (int)(t1065);
+                        }
+                    } else {
+                        t33 = (unsigned char)(t1017 & (unsigned char)2);
+                        if (t33 != (unsigned char)0) {
+                            t1066 = (int)(t1019);
+                            t1011 = (int)(t1011 + (int)1);
+                            ((Deque*)t1066)->push_back();
+                            t1070 = (int)(t1019);
+                            t1071 = (int)&((Deque*)t1070)->back();
+                            t1074 = (int)(t1019);
+                            *(int*)((char*)(t1071)) = (int)((int)2);
+                            t1075 = (int)&((Deque*)t1074)->back();
+                            t1078 = (int)(t1075 + (int)4);
+                            t1079 = (int)(t1015);
+                            if ((unsigned short)*(unsigned short*)((char*)(t1015)) != (unsigned short)0) {
+                                do {
+                                    t1079 = (int)(t1079 + (int)2);
+                                } while ((unsigned short)*(unsigned short*)((char*)(t1079)) != (unsigned short)0);
+                            }
+                            t1080 = (int)(t1079 - t1015);
+                            t1081 = (int)(t1080 >> (int)1);
+                            t40 = (int)(t1081 * (int)2);
+                            t1082 = (int)(t1015 + t40);
+                            t1083 = (int)(t1078);
+                            ((eastl::basic_string<wchar_t>*)t1083)->assign((const wchar_t*)t1015, (const wchar_t*)t1082);
+                            t1087 = (int)(t1019);
+                            t1088 = (int)&((Deque*)t1087)->back();
+                            t1091 = (int)(*(int*)((char*)(t1015) + 1632));
+                            *(int*)((char*)(t1088) + 24) = (int)(t1091);
+                            t1092 = (int)(*(int*)((char*)(t1015) + 1636));
+                            *(int*)((char*)(t1088) + 28) = (int)(t1092);
+                            t1093 = (int)(t1019);
+                            t1094 = (int)&((Deque*)t1093)->back();
+                            t1097 = (int)(*(int*)((char*)(t1015) + 1648));
+                            *(int*)((char*)(t1094) + 32) = (int)(t1097);
+                            t1098 = (int)(*(int*)((char*)(t1015) + 1652));
+                            *(int*)((char*)(t1094) + 36) = (int)(t1098);
+                            t1099 = (int)(t1019);
+                            t1100 = (int)&((Deque*)t1099)->back();
+                            t1103 = (int)(*(int*)((char*)(t1015) + 1640));
+                            *(int*)((char*)(t1100) + 40) = (int)(t1103);
+                            t1020 = (int)(*(int*)((char*)(t1015) + 1644));
+                            *(int*)((char*)(t1100) + 44) = (int)(t1020);
+                        }
+                    }
+                }
+            }
+            t1104 = (int)((int)wantTimes);
+            t1105 = (int)EntryFindNext((EntryFindData*)t1015, wantTimes);
+            if (t1105 != (int)0) {
+                continue;
+            }
+            t1107 = (int)(*(int*)((char*)(t1015) + 1564));
+            if (t1107 != (int)0) {
+                if (t1107 != (int)(-1)) {
+                    ((void (__stdcall*)(unsigned int))(*(int*)g_013cc1f4))((unsigned int)(t1107));
+                }
+            }
+            if ((unsigned char)*(unsigned char*)((char*)(t1015) + 521) != (unsigned char)0) {
+                operator delete[]((void*)t1015);
+            }
             break;
         }
-        if (wcscmp(e->mName, kDot) != 0 && wcscmp(e->mName, kDotDot) != 0) {
-            if (e->mIsDirectory) {
-                if (flags & 1) {
-                    n++;
-                    list->push_back();
-                    list->back().mType = 1;
-                    list->back().mName.assign(e->mName, e->mName + StrLen16(e->mName));
-                    list->back().mTimes64[0] = e->mCreateTime;
-                    list->back().mTimes64[1] = e->mWriteTime;
-                    list->back().mTimes64[2] = e->mAccessTime;
-                }
-            } else if (flags & 2) {
-                n++;
-                list->push_back();
-                list->back().mType = 2;
-                list->back().mName.assign(e->mName, e->mName + StrLen16(e->mName));
-                list->back().mTimes64[0] = e->mCreateTime;
-                list->back().mTimes64[1] = e->mWriteTime;
-                list->back().mTimes64[2] = e->mAccessTime;
+        t55 = (unsigned char)(t1017 & (unsigned char)4);
+        if (t55 != (unsigned char)0) {
+            if ((unsigned int)(t1011) < (unsigned int)((int)maxCount)) {
+                t1114 = (int)(t1019);
+                t1011 = (int)(t1011 + (int)1);
+                ((Deque*)t1114)->push_back();
+                t1118 = (int)(*(int*)((char*)(t1019) + 8));
+                *(int*)((char*)(t1118)) = (int)((int)1);
+                t1119 = (int)(*(int*)((char*)(t1019) + 8));
+                t1120 = (int)(t1119 + (int)4);
+                ((WStr6*)t1120)->append(kDot);
             }
         }
-    } while (EntryFindNext(e, wantTimes));
-    if (!full)
-        EntryFindFinish(e);
-    if ((flags & 4) && n < maxCount) {
-        n++;
-        list->push_back();
-        list->mItBegin.mpCurrent->mType = 1;
-        list->mItBegin.mpCurrent->mName.append(kDot);
+        t61 = (unsigned char)(t1017 & (unsigned char)8);
+        if (t61 != (unsigned char)0) {
+            if ((unsigned int)(t1011) < (unsigned int)((int)maxCount)) {
+                t1124 = (int)(t1019);
+                t1011 = (int)(t1011 + (int)1);
+                ((Deque*)t1124)->push_back();
+                t1128 = (int)(*(int*)((char*)(t1019) + 8));
+                *(int*)((char*)(t1128)) = (int)((int)1);
+                t1129 = (int)(*(int*)((char*)(t1019) + 8));
+                t1130 = (int)(t1129 + (int)4);
+                ((WStr6*)t1130)->append(kDotDot);
+            }
+        }
+        t1137 = (int)(t1011);
+        t1011 = (int)(t1137);
     }
-    if ((flags & 8) && n < maxCount) {
-        n++;
-        list->push_back();
-        list->mItBegin.mpCurrent->mType = 1;
-        list->mItBegin.mpCurrent->mName.append(kDotDot);
-    }
-    return n;
+    return t1011;
 }
 
 // @ 0x0092f220
-uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDirU, void* pList, const unsigned short* pFilterU, uint32_t flags, char c6, char c7, uint32_t maxDepth, void* p9)
+uint32_t DirectoryIterator::ReadRecursive(const wchar_t* pDir, ::Deque* pList, const wchar_t* pFilter, uint32_t flags,
+                                          bool bIncludeBaseDirectory, bool bFullPaths, uint32_t nMaxCount, bool bReadTimes)
 {
-    const wchar_t* pDir = reinterpret_cast<const wchar_t*>(pDirU);
-    const wchar_t* pFilter = reinterpret_cast<const wchar_t*>(pFilterU);
-    Deque* list = static_cast<Deque*>(pList);
-    uint32_t oldIndex = mnRecursionIndex;
-    int newIndex = oldIndex + 1;
-    mnRecursionIndex = newIndex;
-    if (oldIndex == 0) {
+    if (mnRecursionIndex++ == 0) {
         mnListSize = 0;
         mpBaseDirectory = (unsigned short*)pDir;
-        const wchar_t* p = pDir;
-        while (*p++) {}
-        uint32_t len = (uint32_t)((char*)p - (char*)(pDir + 1)) >> 1;
-        mBaseDirectoryLength = len;
-        if (len == 0 || (pDir[len - 1] != '\\' && pDir[len - 1] != '/' && pDir[len - 1] != ':')) {
-            mBaseDirectoryLength = len + 1;
-        }
+        mBaseDirectoryLength = wcslen(pDir);
+        if (!mBaseDirectoryLength || !IsFilePathSeparator(pDir[mBaseDirectoryLength - 1]))
+            ++mBaseDirectoryLength;
     }
-    if ((flags & 2) != 0 && (c6 != 0 || newIndex > 1)) {
-        if (mnListSize < maxDepth) {
-            int n = Read(pDir, list, pFilter, 2, maxDepth - mnListSize, p9 != 0);
-            DequeIter it = list->mItEnd;
-            it += -n;
-            while (it.mpCurrent != list->mItEnd.mpCurrent) {
-                mnListSize++;
-                Entry* pEntry = it.mpCurrent;
-                int oldLength = (int)(pEntry->mName.mpEnd - pEntry->mName.mpBegin);
-                const wchar_t* q = pDir;
-                while (*q) ++q;
-                pEntry->mName.insert(pEntry->mName.mpBegin, pDir, q);
-                int added = (int)(pEntry->mName.mpEnd - pEntry->mName.mpBegin) - oldLength;
-                if (added != 0) {
-                    wchar_t last = pEntry->mName.mpBegin[added - 1];
-                    if (last != '\\' && last != '/' && last != ':')
-                        pEntry->mName.insert(pEntry->mName.mpBegin + added, 1, L'\\');
-                }
-                if (c7 == 0)
-                    pEntry->mName.Erase(0, mBaseDirectoryLength);
-                ++it.mpCurrent;
-                if (it.mpCurrent == it.mpEnd) {
-                    it.SetSubarray(it.mpCurrentArrayPtr + 1);
-                    it.mpCurrent = it.mpBegin;
-                }
+    if ((flags & 2) && (bIncludeBaseDirectory || mnRecursionIndex > 1)) {
+        if (mnListSize < nMaxCount) {
+            const int nCount = (int)Read(pDir, pList, pFilter, 2, nMaxCount - mnListSize, bReadTimes);
+            DequeIter it(pList->mItEnd);
+            for (it += -nCount; it != pList->mItEnd; ++it) {
+                ++mnListSize;
+                Entry& entry = *it;
+                const unsigned nLength = entry.mName.size();
+                entry.mName.insert(0, pDir);
+                const unsigned nAdded = entry.mName.size() - nLength;
+                if (nAdded && !IsFilePathSeparator(entry.mName[nAdded - 1]))
+                    entry.mName.insert(nAdded, 1, L'\\');
+                if (!bFullPaths)
+                    entry.mName.Erase(0, mBaseDirectoryLength);
             }
         }
     }
-    if (mnListSize < maxDepth) {
+    if (mnListSize < nMaxCount) {
         // the directories found here, scanned one by one below
-        Deque dirs(list->mpAllocator, list->mpName);
-        Read(pDir, &dirs, 0, 1, 0x100000, p9 != 0);
-        DequeIter it = dirs.mItBegin;
-        wchar_t buf[0x100];
-        while (it.mpCurrent != dirs.mItEnd.mpCurrent) {
-            if (mnListSize >= maxDepth) break;
-            ConcatenatePathComponents((unsigned short*)buf, (unsigned short const*)pDir, (unsigned short const*)it.mpCurrent->mName.mpBegin);
-            if ((flags & 1) != 0 &&
-                (pFilter == 0 || EA::Text::WildcardMatch(it.mpCurrent->mName.mpBegin, pFilter, true))) {
-                mnListSize++;
-                list->push_back();
-                Entry* out = &list->back();
-                out->mType = 1;
-                const wchar_t* q = buf;
-                while (*q) ++q;
-                out->mName.assign(buf, q);
-                out->mTimes[0] = it.mpCurrent->mTimes[0];
-                out->mTimes[1] = it.mpCurrent->mTimes[1];
-                out->mTimes[2] = it.mpCurrent->mTimes[2];
-                out->mTimes[3] = it.mpCurrent->mTimes[3];
-                out->mTimes[4] = it.mpCurrent->mTimes[4];
-                out->mTimes[5] = it.mpCurrent->mTimes[5];
-                if (c7 == 0)
-                    out->mName.Erase(0, mBaseDirectoryLength);
+        Deque dirs(pList->mpAllocator, pList->mpName);
+        Read(pDir, &dirs, 0, 1, 0x100000, bReadTimes);
+        for (DequeIter it(dirs.mItBegin); it != dirs.mItEnd && mnListSize < nMaxCount; it++) {
+            const Entry& entry = *it;
+            wchar_t path[260];
+            ConcatenatePathComponents((unsigned short*)path, (unsigned short const*)pDir, (unsigned short const*)entry.mName.c_str());
+            if ((flags & 1) && (!pFilter || EA::Text::WildcardMatch(entry.mName.c_str(), pFilter, true))) {
+                ++mnListSize;
+                pList->push_back();
+                Entry& out = pList->back();
+                out.mType = 1;
+                out.mName.assign(path, path + StrLen16(path));
+                out.mTimes[0] = entry.mTimes[0];
+                out.mTimes[1] = entry.mTimes[1];
+                out.mTimes[2] = entry.mTimes[2];
+                out.mTimes[3] = entry.mTimes[3];
+                out.mTimes[4] = entry.mTimes[4];
+                out.mTimes[5] = entry.mTimes[5];
+                if (!bFullPaths)
+                    out.mName.Erase(0, mBaseDirectoryLength);
             }
-            ReadRecursive((const unsigned short*)buf, pList, pFilterU, flags, 1, c7, maxDepth, p9);
-            ++it.mpCurrent;
-            if (it.mpCurrent == it.mpEnd) {
-                it.SetSubarray(it.mpCurrentArrayPtr + 1);
-                it.mpCurrent = it.mpBegin;
-            }
+            ReadRecursive(path, pList, pFilter, flags, true, bFullPaths, nMaxCount, bReadTimes);
         }
     }
-    uint32_t r = mnListSize;
-    mnRecursionIndex--;
-    return r;
+    --mnRecursionIndex;
+    return mnListSize;
 }

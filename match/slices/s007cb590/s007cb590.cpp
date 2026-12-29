@@ -388,7 +388,6 @@ class cConfigManager { public:
     ~cConfigManager();
 };
 
-// @ 0x007cc110
 cConfigScriptState::cConfigScriptState()
     : mpVtable((void*)0x021566aa), mVendorID(0), mCardID(0), mOverrideCardIDs(false),
       mFoundCard(false), mFirstRun(false), mAbortApp(false), mPad42(false), mPad43(true),

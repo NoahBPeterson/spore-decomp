@@ -1,3 +1,4 @@
 016c7aa4 gpGlobalUI
 016c9058 ZERO
 016c9064 ZERO
+016c7488 kScenarioEditIconLayout

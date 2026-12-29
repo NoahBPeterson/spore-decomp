@@ -6,7 +6,9 @@
 ../src/game/Spui/IMESupport.cpp  ?HandleMessage@IMECand@@QAE_NHPAX@Z  007f4170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?ShutdownProxy@IMEProxyS@@QAE_NXZ  007f4250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?SetFlag@IMECompositionS@@QAEXH@Z  007f4630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?Init@IMEServiceS@@QAE_NXZ  007f4710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?IMEServiceShutdown@UI@Sims3@@YAXXZ  007f4860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?Construct@IMECompositionS@@QAEPAU1@XZ  007f4920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?HandleMessage@IMEProxyS@@QAE_NIPAX@Z  007f5220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ??0WideFixedBuf@@QAE@PBG@Z  007f48d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  _CalculateTextSize  007f3b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -19,3 +21,13 @@
 ../src/game/Spui/IMESupport.cpp  ?Get@C_007f54d0@@QAEHXZ  007f54d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?StartComposition@IMEProxyS@@QAEXXZ  007f50f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?Update@IMEProxyS@@QAE_NXZ  007f42e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?Init@IMEComposition@@QAE_NPAX@Z  007f33d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?Init@IMECandidateList@@QAE_NPAX@Z  007f3d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?ShutdownComposition@IMEComposition@@QAEXXZ  007f35d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?Ctor@IMECandidateList@@QAEPAXXZ  007f3c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?Destruct@IMECandidateList@@QAEXXZ  007f3cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?ShutdownList@IMECandidateList@@QAEXXZ  007f4090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?ScalarDelete@IMEProxyS@@QAEPAXI@Z  007f4200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?IMEProxy_SetupDefaultFonts@@YIXPADH@Z  007f31e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?SetupWindow@IMECandidateList@@QAEXABUIMECandidates@@@Z  007f49b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?UpdateComposition@IMEComposition@@UAEXXZ  007f3750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

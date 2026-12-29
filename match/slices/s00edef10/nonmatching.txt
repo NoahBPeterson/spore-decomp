@@ -1,4 +1,1 @@
 # va  diff-bytes  short reason
-00edef10  300  switch/jump-table dispatch and window-loop layout differ (behavior complete)
-00edf090  255  palette-selection dispatch: two-stage window lookup, 4-case text-id table through 0xedcec0, and the 0x8ed27e7a text update; complete, diff 255 is the jump-table shape plus vcall scheduling; equiv PASS 235 valid, 69.6% coverage (flags /O2 /MD /Gy /EHsc /TP /fp:fast)
-00edf510  287  palette-item/swatch construction: 0x54 palette item + key Init, 0x6c swatch, 0x34 palette info with the custom +8 refcount release, secondary-vtable callback, row-height property; complete, diff 287 is register allocation / vcall scheduling; equiv WEAK 371 valid, 6.3% coverage (flagged /O2 /MD /Gy /EHsc /TP /fp:fast)

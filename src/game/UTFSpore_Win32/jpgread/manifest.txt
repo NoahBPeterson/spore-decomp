@@ -6,3 +6,6 @@
 ../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_read@@YGHPAUGINSTANCE@@PBUGINFO@@PAEH@Z  00864330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jpgread.cpp  _JpgWriteErrorExit  00864680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_write@@YGHPAUGINSTANCE@@PBUGINFO@@PAEH@Z  008646a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_info@@YGPAUGINFO@@PAUGINSTANCE@@H@Z  00864050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  ?ReorderColorSamples@@YAXPBEPAEHHH@Z  00863b70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  ?InvertCmykPixel@@YAXPBEPAE@Z  00863b10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1,6 +1,5 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s006a32a0/s006a32a0.cpp  ?EvalBool@cExprFunction@ArgScript@EA@@QAE_NHH@Z  006a32a0
-slices/s006a32a0/s006a32a0.cpp  ?FUN_006a32c0@@YAIPBD@Z  006a32c0
 slices/s006a32a0/s006a32a0.cpp  ?Forward@cCommandStub@@QAEXHH@Z  006a3310
 slices/s006a32a0/s006a32a0.cpp  ?GetSupportedTypes@cPropertyManager@@QAEHPAII@Z  006a3400
 slices/s006a32a0/s006a32a0.cpp  ?SetVec21@Variant@@QAEAAU1@PBX@Z  006a34a0
@@ -12,10 +11,7 @@ slices/s006a32a0/s006a32a0.cpp  ?FUN_006a3980@@YGPBDH@Z  006a3980
 slices/s006a32a0/s006a32a0.cpp  ?Count@cPropertyManager@@QAEHXZ  006a39a0
 slices/s006a32a0/s006a32a0.cpp  ?Execute@cAppPropsCommand@@QAEXPAX@Z  006a3ce0
 slices/s006a32a0/s006a32a0.cpp  ?OnEndParse@cAppPropsCommand@@QAEXH@Z  006a3d10
-slices/s006a32a0/s006a32a0.cpp  ?CopyVec12@@YAPAXPAXIPBX@Z  006a4100
 slices/s006a32a0/s006a32a0.cpp  ?Init@Vec38@@QAEPAU1@HPBX@Z  006a4130
 slices/s006a32a0/s006a32a0.cpp  ?Release@cDealloc@@QAEXXZ  006a4360
-slices/s006a32a0/s006a32a0.cpp  ?assign@String@@QAEAAU1@PBD@Z  006a4380
-slices/s006a32a0/s006a32a0.cpp  ?Test@FeedbackCmd@@QAE_NH@Z  006a3f00  /O2 /MD /Gy /EHsc /TP
 slices/s006a32a0/s006a32a0.cpp  ?ParseLine@PropertyListCommand@port_006a3ac0@@QAEXPAUArguments@2@@Z  006a3ac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 slices/s006a32a0/s006a32a0.cpp  ?ResolveParent@PropertyManager@port_006a3dd0@@QAEXPAUPropertyList@2@@Z  006a3dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

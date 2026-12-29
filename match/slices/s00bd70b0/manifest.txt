@@ -1,26 +1,14 @@
 # source  symbol  original VA  [flags override]
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd78e0  00bd78e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7a80  00bd7a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7c60  00bd7c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7c80  00bd7c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7d60  00bd7d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7df0  00bd7df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7e20  00bd7e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7ed0  00bd7ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7ef0  00bd7ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7f30@@YIXH@Z  00bd7f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  FUN_00bd7f70  00bd7f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd8110@@YAXXZ  00bd8110  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7ea0@@YIXPAD@Z  00bd7ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7ab0@@YIXH@Z  00bd7ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd80d0@@YAMPAH@Z  00bd80d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7fc0@Sim@@QAE_NH@Z  00bd7fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd8000@@YIXH@Z  00bd8000  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd70b0@@YIXPAH@Z  00bd70b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7e40@@YIXPAD@Z  00bd7e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7640@@YAXHH@Z  00bd7640  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7d10@Sim@@QAEXHM@Z  00bd7d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7ca0@Sim@@QAEHH@Z  00bd7ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7a10@Sim@@QAEPAXH@Z  00bd7a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7110@@YAXHHH@Z  00bd7110  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd70b0/s00bd70b0.cpp  ?FUN_00bd7d90@@YIXPAD@Z  00bd7d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast

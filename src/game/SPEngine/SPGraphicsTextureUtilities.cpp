@@ -19,6 +19,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ArgScript/cIParser.h"
+#include "EA/RectT.h"
 #include "SP/cTextureInstance.h"
 #include "eastl/vector.h"
 
@@ -82,12 +83,15 @@ static const __m64 kThird = { 0x5555555555555555ULL };                          
 void __cdecl EASTLFree(void* p);                                                // @ 0x00f47380
 // Retail passes c0 in ecx and c1 in eax (an LTCG register convention no MSVC keyword spells); the body in
 // slice s007acbb0 takes them as its first two cdecl arguments, so this passes the same values on the stack.
-extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
-                                uint32_t best); // @ 0x007ad810
+extern "C" {
+static uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
+                            uint32_t threshold); // @ 0x007ad810
+}
 struct ITextureFactory;
-ITextureFactory* __cdecl GetTexFactory();                                       // @ 0x0067dd60
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
+__forceinline ITextureFactory* GetTexFactory() { return (ITextureFactory*)SP::TextureManager(); }
 struct IPropMgr;
-bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);    // @ 0x006a0ae0
+bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 void __cdecl MemMove(void* dst, void* src, int bytes);                          // @ 0x00f46b30
 void __cdecl eadxt(void* dst, const void* src, int stride, int count, int mode, int quality); // @ 0x007af490
 void __cdecl MoveNodes2(void* first, void* last, void* dst);
@@ -234,7 +238,6 @@ struct Rgb565 {
 
 struct EndpointColors {
     uint32_t v[2];
-    uint32_t findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality); // @ 0x007aeab0
 };
 
 struct IDxtWriter {
@@ -307,10 +310,9 @@ struct CJob {
     int mSlot;                                                  // +0x1c
     void* mpReturn;                                             // +0x20
     void* mpCleanup;                                            // +0x24
-    int Release();                                              // @ 0x00690120
-    void Attach(void* d);                                       // @ 0x0068f9b0
+    void Attach(void* d);                                       // 0x0068f9b0
     void GetStatus() const;                                     // @ 0x006909b0
-    void Wait();                                                // @ 0x006926b0
+    __forceinline void Wait() { ((SP::cJob*)this)->Wait(); }
 };
 
 inline SP::cJob* RealJob(CJob* job) { return (SP::cJob*)job; }
@@ -319,14 +321,23 @@ struct AutoJob {
     CJob* p;
     AutoJob() : p(0) {}
     ~AutoJob() { if (p) ((SP::cJob*)p)->Release(); }
-    void Reset() { CJob* t = p; if (t) { p = 0; ((SP::cJob*)t)->Release(); } }
+    void Reset() {
+        if (p) {
+            CJob* old = p;
+            p = 0;
+            ((SP::cJob*)old)->Release();
+        }
+    }
+    CJob* Detach() { CJob* job = p; p = 0; return job; }        // gives up the reference
 };
+inline void SetCallback(CJob* job, void* callback, void* data) { job->mpCallback = callback; job->mpCallbackData = data; }
 
 struct Sched {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual bool Acquire(AutoJob* out);                         // +0x10
 };
-Sched* __cdecl GetSched();                                      // @ 0x0068f4d0
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }  // 0x0068f4d0
+__forceinline Sched* GetSched() { return (Sched*)SP::GetJobManager(); }
 
 struct IMsg {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -406,9 +417,9 @@ struct ImgObj {
     volatile long mRef;                                         // +0x08
     void AddRef() { _InterlockedIncrement(&mRef); }
     void Release() {
-        _InterlockedExchangeAdd(&mRef, -1);
+        _InterlockedDecrement(&mRef);
         if (_InterlockedExchangeAdd(&mRef, 0) < 1)
-            _InterlockedExchangeAdd(&mRef, 1);
+            _InterlockedIncrement(&mRef);
         else
             _InterlockedExchangeAdd(&mRef, 0);
     }
@@ -484,7 +495,8 @@ static __forceinline void T20UninitFillN(T20* dest, unsigned n, const T20* value
 }
 struct UVec {
     unsigned* b; unsigned* e; unsigned* c;
-    void DoInsertValue(unsigned* pos, const unsigned& v);       // @ 0x004558a0
+    // noalias: Reap's code needs cl to know that v's address is not kept (in the original, probably a visible template body)
+    __declspec(noalias) void DoInsertValue(unsigned* pos, const unsigned& v);   // @ 0x004558a0
     void reserve(unsigned n);                                    // @ 0x004e0880
     void push_back(const unsigned& v) {
         unsigned* p = e;
@@ -576,7 +588,7 @@ struct PageInfo {
     void AllocRect(void* a, void* b);                                   // @ 0x007b1e70
 };
 struct W1da0 {
-    void Handler(void* r);                                      // @ 0x007b1af0
+    __forceinline void Handler(void* r);                        // @ 0x007b1af0
     void AllocRect(EA::ResourceMan::Key* p);                            // @ 0x007b1da0
 };
 
@@ -619,16 +631,18 @@ struct TexPreload {
     char mPad1[8];
     TexRefVec mReady;                                           // +0x20
     bool MoveReady();                                           // @ 0x007b19c0
-    void Push(SP::cTextureInstance* t);                         // @ 0x007b1af0
+    __declspec(noinline) void Push(SP::cTextureInstance* t);    // @ 0x007b1af0
     void PreloadTextureList(void* list);                        // @ 0x007b1de0
     void PreloadTextureList(PropKey* key);                      // @ 0x007b1e90
 };
 
 struct PackNode {
-    int x0, y0, x1, y1;
+    EA::RectT<int> mRect;
     int unk;
     int c1, c2;
     unsigned char used; char mPad[3];
+    int Width() const { return mRect.mRight - mRect.mLeft; }
+    int Height() const { return mRect.mBottom - mRect.mTop; }
     void Set(Span*);                                            // @ 0x0076d9a0
 };
 struct PackTree {
@@ -643,12 +657,6 @@ struct DxtColorBlock {
     uint16_t mColor1;
     uint32_t mIndices;
 };
-static __forceinline void AccWeighted(uint8_t& dest, int srcByte, int weight)
-{
-    int v = srcByte * weight + 0x80;
-    uint8_t add = (uint8_t)(((unsigned)(v >> 8) + (unsigned)v) >> 8);
-    dest = (uint8_t)(dest + add);
-}
 
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
@@ -664,7 +672,7 @@ void DownsampleRgbaRow(uint32_t* dest, int destStride, uint32_t* src, int srcStr
 bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image); // @ 0x007ad0c0
 bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src); // @ 0x007acfe0
 uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors); // @ 0x007ad400
-uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors);         // @ 0x007ad610
+static uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors);  // @ 0x007ad610
 uint32_t MapPixelRedBlue(uint32_t pix, const uint32_t* pal);    // @ 0x007ad760
 uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, int limit); // @ 0x007ad950
 void MapBlock(const uint32_t* src, uint8_t* dst, uint32_t c0, uint32_t c1, int mode); // @ 0x007ada40
@@ -789,97 +797,122 @@ void DownsampleRgbaRow(uint32_t* dest, int destStride, uint32_t* src, int srcStr
         s2 = (uint32_t*)((char*)s2 + step);
     } while (--rows);
 }
+void DownsampleAlpha2x2(unsigned char *, int, unsigned char *, int, int, int);
+void DownsampleAlphaRow(unsigned char *, int, unsigned char *, int, int);
+void DownsampleRgba2x2(unsigned int *, int, unsigned int *, int, int, int);
+void DownsampleRgbaRow(unsigned int *, int, unsigned int *, int, int);
+namespace SP { struct cImageDataRaw; }
+bool DownsampleSurface(SP::cImageDataRaw *, SP::cImageDataRaw *);
+struct Endpoint;
+Endpoint * MoveEndpointRange(Endpoint *, Endpoint *, Endpoint *);
+Endpoint * CopyBackwardEndpointRange(Endpoint *, Endpoint *, Endpoint *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x007acfe0
 bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src)
 {
-    int sw = src->mWidth;
-    int dw = dst->mWidth;
-    if ((dw == sw * 2) || ((dw == 1) && (sw == 1))) {
-        int sh = src->mHeight;
-        if (((dst->mHeight == sh * 2) || ((dst->mHeight == 1) && (sh == 1))) &&
-            (dst->mFormat == src->mFormat)) {
-            int dstPitch = dw;
-            int srcPitch = sw;
-            if (dst->mFormat == 2) {
-                dstPitch = dw * 4;
-                srcPitch = sw * 4;
-            }
-            if (dst->mHeight == 1)
-                dstPitch = 0;
-            if (dst->mFormat == 1) {
-                if (dw > 1) {
-                    DownsampleAlpha2x2(src->mData, srcPitch, dst->mData, dstPitch, sw, sh);
-                    return true;
-                }
-                DownsampleAlphaRow(src->mData, srcPitch, dst->mData, dstPitch, sh);
-                return true;
-            }
-            if (dst->mFormat == 2) {
-                if (dw > 1) {
-                    DownsampleRgba2x2((uint32_t*)src->mData, srcPitch, (uint32_t*)dst->mData, dstPitch, sw, sh);
-                    return true;
-                }
-                DownsampleRgbaRow((uint32_t*)src->mData, srcPitch, (uint32_t*)dst->mData, dstPitch, sh);
-                return true;
-            }
+    int t1009, t1010, t1011;
+    bool t1015;
+    int t1002 = *(int*)((char*)src + 28);
+    int t1006 = *(int*)((char*)dst + 28);
+    int t1007 = t1002 + t1002;
+    if (!((t1006 == t1007 || !(t1006 != 1 || ((int)(*(int*)((char*)src + 28))) != t1006)) && (t1009 = (int)(*(int*)((char*)src + 32)), t1010 = (int)(*(int*)((char*)dst + 32)), t1011 = (int)(t1009 + t1009), (t1010 == t1011 || (t1010 == 1 && t1009 == t1010))))) {
+        t1015 = false;
+        return t1015;
+    }
+    if (*(int*)((char*)dst + 36) != *(int*)((char*)src + 36)) {
+        t1015 = false;
+        return t1015;
+    }
+    int t1018 = ((int)(*(int*)((char*)src + 28)));
+    if (((int)(*(int*)((char*)dst + 36))) == 2) {
+        int t1019 = t1006 + t1006;
+        int t1020 = t1018 + t1018;
+        t1006 = t1019 + t1019;
+        t1018 = t1020 + t1020;
+    }
+    if (*(int*)((char*)dst + 32) == 1) {
+        t1006 = 0;
+    }
+    switch ((unsigned int)(((int)(*(int*)((char*)dst + 36))))) {
+      default:
+        t1015 = false;
+        return t1015;
+      case 2:
+        if (*(int*)((char*)dst + 28) > 1) {
+            DownsampleRgba2x2((unsigned int *)(((int)(*(int*)((char*)src + 40)))), (int)t1018, (unsigned int *)(((int)(*(int*)((char*)dst + 40)))), (int)t1006, (int)t1002, (int)t1009);
+            return true;
         }
+        DownsampleRgbaRow((unsigned int *)(((int)(*(int*)((char*)src + 40)))), (int)t1018, (unsigned int *)(((int)(*(int*)((char*)dst + 40)))), (int)t1006, (int)t1009);
+        return true;
+      case 1:
+        if (*(int*)((char*)dst + 28) > 1) {
+            DownsampleAlpha2x2((unsigned char *)(((int)(*(int*)((char*)src + 40)))), (int)t1018, (unsigned char *)(((int)(*(int*)((char*)dst + 40)))), (int)t1006, (int)t1002, (int)t1009);
+            return true;
+        }
+        DownsampleAlphaRow((unsigned char *)(((int)(*(int*)((char*)src + 40)))), (int)t1018, (unsigned char *)(((int)(*(int*)((char*)dst + 40)))), (int)t1006, (int)t1009);
+        return true;
+    }
+}
+
+// value / 255, rounded
+static __forceinline int DivideBy255(int value)
+{
+    value += 0x80;
+    return (value + (value >> 8)) >> 8;
+}
+// Adds the source colour, weighted by the destination's transparency, to the destination pixel.
+static __forceinline void AddUnder(uint8_t* dest, const uint8_t* source)
+{
+    const int weight = 0xff - dest[3];
+    dest[0] += DivideBy255(source[0] * weight);
+    dest[1] += DivideBy255(source[1] * weight);
+    dest[2] += DivideBy255(source[2] * weight);
+}
+
+// Puts each pixel of the smaller image under the 2x2 pixels it covers in the larger one.
+// @ 0x007ad0c0
+bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image)
+{
+    const SP::cImageDataRaw& larger = *image;
+    const int height = params->mHeight;
+    const int width = params->mWidth;
+    if (params->mFormat == 2) {
+        uint8_t* dest = larger.mData;
+        const uint8_t* source = params->mData;
+        const int rowBytes = larger.mWidth * 4;
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                const int offset = 2 * rowBytes * y + x * 8;
+                AddUnder(dest + offset, source + x * 4);
+                AddUnder(dest + offset + 4, source + x * 4);
+                AddUnder(dest + rowBytes + offset, source + x * 4);
+                AddUnder(dest + rowBytes + offset + 4, source + x * 4);
+            }
+            source += width * 4;
+        }
+        return true;
     }
     return false;
 }
 
-// @ 0x007ad0c0
-bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image)
-{
-    if (params->mFormat != 2)
-        return false;
-    int nRows = params->mHeight;
-    int nCols = params->mWidth;
-    if (nRows <= 0)
-        return true;
-    uint8_t* pSrc = params->mData;
-    uint8_t* pDst = image->mData;
-    int rowBytes = image->mWidth * 4;
-    uint8_t* pFirst = pSrc + 2;
-    for (int y = 0; y < nRows; ++y) {
-        uint8_t* pA = pDst + 2 * rowBytes * y;
-        uint8_t* pB = pDst + rowBytes + 2 * rowBytes * y;
-        uint8_t* pS = pFirst + 4 * nCols * y;
-        for (int x = 0; x < nCols; ++x) {
-            int s0 = pS[-2];
-            int s1 = pS[-1];
-            int s2 = pS[0];
-            uint8_t* pA0 = pA + 8 * x;
-            uint8_t* pB0 = pB + 8 * x;
-            int w = 0xff - pA0[3];
-            AccWeighted(pA0[0], s0, w); AccWeighted(pA0[1], s1, w); AccWeighted(pA0[2], s2, w);
-            w = 0xff - pA0[7];
-            AccWeighted(pA0[4], s0, w); AccWeighted(pA0[5], s1, w); AccWeighted(pA0[6], s2, w);
-            w = 0xff - pB0[3];
-            AccWeighted(pB0[0], s0, w); AccWeighted(pB0[1], s1, w); AccWeighted(pB0[2], s2, w);
-            w = 0xff - pB0[7];
-            AccWeighted(pB0[4], s0, w); AccWeighted(pB0[5], s1, w); AccWeighted(pB0[6], s2, w);
-            pS += 4;
-        }
-    }
-    return true;
-}
-
+// The palette entry nearest to the pixel over all four channels; returns the squared distance.
 // @ 0x007ad400
 uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors)
 {
-    uint32_t pa = (pixel >> 24) & 0xff, pr = (pixel >> 16) & 0xff;
-    uint32_t pg = (pixel >> 8) & 0xff, pb = pixel & 0xff;
     uint32_t best = 0x7fffffff;
     uint32_t index = 0;
     for (int i = 0; i < 4; i++) {
-        uint32_t c = colors[i];
-        int da = (int)((c >> 24) & 0xff) - (int)pa;
-        int dr = (int)((c >> 16) & 0xff) - (int)pr;
-        int dg = (int)((c >> 8) & 0xff) - (int)pg;
-        int db = (int)(c & 0xff) - (int)pb;
-        uint32_t err = (uint32_t)(da * da + dr * dr + dg * dg + db * db);
-        if ((int)err < (int)best) { best = err; index = (uint32_t)i; }
+        const uint32_t color = colors[i];
+        const int da = (int)(pixel >> 24) - (int)(color >> 24);
+        const int dr = (int)((pixel >> 16) & 0xff) - (int)((color >> 16) & 0xff);
+        const int dg = (int)((pixel >> 8) & 0xff) - (int)((color >> 8) & 0xff);
+        const int db = (int)(pixel & 0xff) - (int)(color & 0xff);
+        const uint32_t distance = (uint32_t)(db * db + dg * dg + dr * dr + da * da);
+        if (distance < best) {
+            best = distance;
+            index = (uint32_t)i;
+        }
     }
     *outIndex = index;
     return best;
@@ -894,7 +927,7 @@ static inline uint32_t ColorDistance(uint32_t pixel, uint32_t color)
 }
 
 // @ 0x007ad610
-uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors)
+static __declspec(noinline) uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors)
 {
     uint32_t best = ColorDistance(pixel, colors[0]);
     for (int i = 1; i < 4; i++) {
@@ -921,54 +954,45 @@ uint32_t MapPixelRedBlue(uint32_t pixel, const uint32_t* colors)
     return best;
 }
 
-// Expand a 565 endpoint to 888 with the low bits replicated (used by the block mapper).
-static __forceinline uint32_t Expand565_s007ad810(uint32_t c)
+// Expand a 565 endpoint to 888 with the low bits replicated: used by trymapblock (0x007ad810) and the block mappers.
+static __forceinline uint8_t ER_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>11); t=(uint8_t)(t<<3); return (uint8_t)(((c>>13)&7)|t); }
+static __forceinline uint8_t EG_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>5); t=(uint8_t)(t<<2); return (uint8_t)(((c>>9)&3)|t); }
+static __forceinline uint8_t EB_007ada40(uint32_t c){ uint8_t t=(uint8_t)c; t=(uint8_t)(t<<3); return (uint8_t)(((c>>2)&7)|t); }
+static __forceinline uint32_t Expand565_007ada40(uint32_t c)
 {
-    uint8_t r5 = (uint8_t)((c >> 11) << 3);
-    uint32_t r = (c >> 13 & 7) | r5 | 0xffffff00u;
-    uint8_t g6 = (uint8_t)((c >> 5) << 2);
-    uint32_t rg = (r << 8) | (c >> 9 & 3) | g6;
-    uint8_t b5 = (uint8_t)(c << 3);
-    return (rg << 8) | (c >> 2 & 7) | b5;
+    uint32_t r = ER_007ada40(c);
+    uint32_t g = EG_007ada40(c);
+    uint32_t b = EB_007ada40(c);
+    return ((((0xffffffffu << 8) | r) << 8 | g) << 8) | b;
 }
 
 // @ 0x007ad810
-// Original: LTCG custom register ABI (c0 in eax, c1 in ecx; trymappixel takes the pixel in eax).
-// Written here with an all-stack cdecl signature, so the bytes cannot match; behaviour is the same.
-// The cache is a 256-entry array of keys preceded by a count in the first dword.
-extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels, uint32_t threshold)
+// Colour error of a 4x4 block against two RGB565 endpoints, given up once it exceeds threshold. map caches the
+// endpoint pairs tried so far: a count, then up to 256 keys; a pair seen before scores as the worst result.
+// Retail fills only two of the four colours that TryMapPixel compares.
+static __declspec(noinline) uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels, uint32_t threshold)
 {
-    uint32_t key = c1 << 16 | c0;
-    int n = (int)map[0];
-    int i = 0;
-    if (0 < n) {
-        do {
-            if (map[1 + i] == key)
-                return 0x7fffffff;
-            i++;
-        } while (i < (int)map[0]);
-        n = (int)map[0];
-    }
-    if (n < 0x100) {
-        map[1 + n] = key;
+    uint32_t key = c0 << 16 | c1;
+    for (int i = 0; i < (int)map[0]; i++)
+        if (map[1 + i] == key)
+            return 0x7fffffff;
+    if ((int)map[0] < 0x100) {
+        map[1 + map[0]] = key;
         map[0]++;
     }
-    __declspec(align(8)) uint32_t colors[2];
-    colors[0] = Expand565_s007ad810(c1);
-    colors[1] = Expand565_s007ad810(c0);
+    uint32_t colors[2];
+    colors[0] = Expand565_007ada40(c0);
+    colors[1] = Expand565_007ada40(c1);
     uint32_t err = 0;
-    int a = 0;
-    do {
-        int b = 0;
-        do {
-            err += TryMapPixel(*pixels, colors);
-            if (threshold < err)
+    const uint32_t* p = pixels;
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            err += TryMapPixel(*p, colors);
+            if (err > threshold)
                 return err;
-            b++;
-            pixels++;
-        } while (b < 4);
-        a++;
-    } while (a < 4);
+            p++;
+        }
+    }
     return err;
 }
 
@@ -1019,16 +1043,6 @@ uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, int limit
 }
 
 // Palette helpers of the block mappers: MapBlock (0x007ada40), MapRedBlock (0x007ade70) and MapRedBlueBlock (0x007ae0b0).
-static __forceinline uint8_t ER_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>11); t=(uint8_t)(t<<3); return (uint8_t)(((c>>13)&7)|t); }
-static __forceinline uint8_t EG_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>5); t=(uint8_t)(t<<2); return (uint8_t)(((c>>9)&3)|t); }
-static __forceinline uint8_t EB_007ada40(uint32_t c){ uint8_t t=(uint8_t)c; t=(uint8_t)(t<<3); return (uint8_t)(((c>>2)&7)|t); }
-static __forceinline uint32_t Expand565_007ada40(uint32_t c)
-{
-    uint32_t r = ER_007ada40(c);
-    uint32_t g = EG_007ada40(c);
-    uint32_t b = EB_007ada40(c);
-    return ((((0xffffffffu << 8) | r) << 8 | g) << 8) | b;
-}
 static __forceinline void BuildPalette_007ada40(uint32_t* pal, uint32_t c0, uint32_t c1, uint32_t raw0, uint32_t raw1)
 {
     pal[0] = c0;
@@ -1197,40 +1211,90 @@ uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 }
 
 // @ 0x007ae2a0
-uint32_t RefineMinMaxColors(const uint32_t* px, uint32_t* out)
+static void RefineMinMaxColors(const uint32_t* px, uint32_t* out)
 {
-    uint32_t q[5];
-    static const int kSample[5] = { 0, 2, 5, 11, 13 };
-    for (int i = 0; i < 5; i++) {
-        uint32_t v = px[kSample[i]];
-        uint32_t c565 = ((((v >> 3) & 0x1f0000) | (v & 0xfc00)) >> 2 | (v & 0xf8)) >> 3;
-        uint32_t base = ((((c565 >> 11) << 3) & 0xff) << 8 | (((c565 >> 5) << 2) & 0xff)) << 8 | ((c565 << 3) & 0xff);
-        base &= 0xffffff;
-        uint32_t rep = (((((c565 >> 13) & 7) << 8) | ((c565 >> 9) & 3)) << 8) | ((c565 >> 2) & 7);
-        q[i] = base | rep;
-    }
-    uint32_t best = TryMapBlockFast(px, out[0] & 0xffffff, out[1] & 0xffffff, 0x7fffffff);
-    if (best > 8) {
-        for (int i = 0; i < 5; i++) {
-            for (int j = 0; j < 5; j++) {
-                uint32_t c0 = q[i], c1 = q[j];
-                if (c0 < c1) {
-                    uint32_t e = TryMapBlockFast(px, c0, c1, best);
-                    if (e < best) {
-                        best = e;
-                        out[0] = c0;
-                        out[1] = c1;
-                        if (best <= 8) return best;
+    int buf1[5];
+    int t1246;
+    int t19;
+    int n1 = *(int*)(int)px;
+    int n2 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)n1 >> 3) & 2031616) | (n1 & 64512)) >> 2) | (n1 & 248)) >> 3;
+    int n3 = (unsigned int)n2 >> 11;
+    unsigned char n4 = (unsigned char)n3 + (unsigned char)n3;
+    unsigned char n5 = n4 + n4;
+    int n6 = (unsigned int)n2 >> 5;
+    unsigned char n7 = (unsigned char)n6 + (unsigned char)n6;
+    unsigned char n8 = n2;
+    unsigned char n9 = n8 + n8;
+    unsigned char n10 = n9 + n9;
+    *&buf1[0] = ((((((unsigned char)(n5 + n5) << 8) | (unsigned char)(n7 + n7)) << 8) | (unsigned char)(n10 + n10)) & 16777215) | (((((int)((unsigned int)n2 >> 13) & 7) << 8) | ((int)((unsigned int)n2 >> 9) & 3)) << 8) | ((int)((unsigned int)n2 >> 2) & 7);
+    int n11 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)*(int*)((char*)(int)px + 8) >> 3) & 2031616) | (*(int*)((char*)(int)px + 8) & 64512)) >> 2) | (*(int*)((char*)(int)px + 8) & 248)) >> 3;
+    int n12 = (unsigned int)n11 >> 11;
+    unsigned char n13 = (unsigned char)n12 + (unsigned char)n12;
+    unsigned char n14 = n13 + n13;
+    int n15 = (unsigned int)n11 >> 5;
+    unsigned char n16 = (unsigned char)n15 + (unsigned char)n15;
+    unsigned char n17 = n11;
+    unsigned char n18 = n17 + n17;
+    unsigned char n19 = n18 + n18;
+    *&buf1[1] = ((((((unsigned char)(n14 + n14) << 8) | (unsigned char)(n16 + n16)) << 8) | (unsigned char)(n19 + n19)) & 16777215) | (((((int)((unsigned int)n11 >> 13) & 7) << 8) | ((int)((unsigned int)n11 >> 9) & 3)) << 8) | ((int)((unsigned int)n11 >> 2) & 7);
+    int n20 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)*(int*)((char*)(int)px + 0x14) >> 3) & 2031616) | (*(int*)((char*)(int)px + 0x14) & 64512)) >> 2) | (*(int*)((char*)(int)px + 0x14) & 248)) >> 3;
+    int n21 = (unsigned int)n20 >> 11;
+    unsigned char n22 = (unsigned char)n21 + (unsigned char)n21;
+    unsigned char n23 = n22 + n22;
+    int n24 = (unsigned int)n20 >> 5;
+    unsigned char n25 = (unsigned char)n24 + (unsigned char)n24;
+    unsigned char n26 = n20;
+    unsigned char n27 = n26 + n26;
+    unsigned char n28 = n27 + n27;
+    *&buf1[2] = ((((((unsigned char)(n23 + n23) << 8) | (unsigned char)(n25 + n25)) << 8) | (unsigned char)(n28 + n28)) & 16777215) | (((((int)((unsigned int)n20 >> 13) & 7) << 8) | ((int)((unsigned int)n20 >> 9) & 3)) << 8) | ((int)((unsigned int)n20 >> 2) & 7);
+    int n29 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)*(int*)((char*)(int)px + 0x2c) >> 3) & 2031616) | (*(int*)((char*)(int)px + 0x2c) & 64512)) >> 2) | (*(int*)((char*)(int)px + 0x2c) & 248)) >> 3;
+    int n30 = (unsigned int)n29 >> 11;
+    unsigned char n31 = (unsigned char)n30 + (unsigned char)n30;
+    unsigned char n32 = n31 + n31;
+    int n33 = (unsigned int)n29 >> 5;
+    unsigned char n34 = (unsigned char)n33 + (unsigned char)n33;
+    unsigned char n35 = n29;
+    unsigned char n36 = n35 + n35;
+    unsigned char n37 = n36 + n36;
+    *&buf1[3] = ((((((unsigned char)(n32 + n32) << 8) | (unsigned char)(n34 + n34)) << 8) | (unsigned char)(n37 + n37)) & 16777215) | (((((int)((unsigned int)n29 >> 13) & 7) << 8) | ((int)((unsigned int)n29 >> 9) & 3)) << 8) | ((int)((unsigned int)n29 >> 2) & 7);
+    int n38 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)*(int*)((char*)(int)px + 0x34) >> 3) & 2031616) | (*(int*)((char*)(int)px + 0x34) & 64512)) >> 2) | (*(int*)((char*)(int)px + 0x34) & 248)) >> 3;
+    int n39 = (unsigned int)n38 >> 11;
+    unsigned char n40 = (unsigned char)n39 + (unsigned char)n39;
+    unsigned char n41 = n40 + n40;
+    int n42 = (unsigned int)n38 >> 5;
+    unsigned char n43 = (unsigned char)n42 + (unsigned char)n42;
+    unsigned char n44 = n38;
+    unsigned char n45 = n44 + n44;
+    unsigned char n46 = n45 + n45;
+    *&buf1[4] = ((((((unsigned char)(n41 + n41) << 8) | (unsigned char)(n43 + n43)) << 8) | (unsigned char)(n46 + n46)) & 16777215) | (((((int)((unsigned int)n38 >> 13) & 7) << 8) | ((int)((unsigned int)n38 >> 9) & 3)) << 8) | ((int)((unsigned int)n38 >> 2) & 7);
+    int r1 = TryMapBlockFast((const uint32_t*)px, *(int*)out & 16777215, *(int*)((char*)out + 4) & 16777215, 2147483647);
+    if ((unsigned int)r1 > 8) {
+        t1246 = 0;
+        do {
+            t19 = 0;
+            int n47 = *(int*)((char*)&buf1 + t1246 * 4);
+            do {
+                int n48 = *(int*)((char*)&buf1 + t19 * 4);
+                if ((unsigned int)n47 < (unsigned int)n48) {
+                    int r2 = TryMapBlockFast((const uint32_t*)px, n47, n48, r1);
+                    if ((unsigned int)r2 < (unsigned int)r1) {
+                        r1 = r2;
+                        *(int*)out = n47;
+                        *(int*)((char*)out + 4) = n48;
+                        if ((unsigned int)r2 <= 8) {
+                            return;
+                        }
                     }
                 }
-            }
-        }
+                ++t19;
+            } while (t19 < 5);
+            ++t1246;
+        } while (t1246 < 5);
     }
-    return best;
 }
 
 // @ 0x007ae5b0
-static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, uint8_t* dst, int stride)
+static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, int stride, uint8_t* dst)
 {
     const uint8_t* p = src;
     for (int i = 0; i < 4; i++) {
@@ -1240,76 +1304,67 @@ static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, uint8_t*
     }
 }
 
-// Stand-in caller: keeps the file-local helper above and its register arguments.
-void PackAlpha4Bits(const uint8_t* src, uint8_t* dst, int stride)
-{
-    PackAlpha4BitBlock(src, dst, stride);
-}
-
 
 // @ 0x007ae660
-void InterpolatedAlphaBlock(int hi, int lo, const uint8_t* src, uint8_t* dst)
+// DXT5 alpha block: the two end values, then a 3-bit index per pixel, two rows (24 bits) at a time.
+#define ALPHA_INDEX(alpha) g_alphaIndexTable[(((alpha) - lo) * scale) >> 24]
+static __declspec(noinline) void InterpolatedAlphaBlock(const uint8_t* src, int lo, int hi, uint8_t* dst)
 {
     dst[0] = (uint8_t)hi;
     dst[1] = (uint8_t)lo;
-    if (hi - lo == 0) {
-        *(uint32_t*)(dst + 2) = 0;
-        *(uint16_t*)(dst + 6) = 0;
+    int range = hi - lo;
+    if (range == 0) {
+        memset(dst + 2, 0, 6);
         return;
     }
-    uint32_t scale = 0x7ffffffu / (uint32_t)(hi - lo);
-    uint32_t rows[4];
-    for (int r = 0; r < 4; r++) {
-        uint32_t v = 0;
-        for (int c = 3; c >= 0; c--) {
-            uint32_t a = src[r * 16 + c * 4 + 3];
-            uint32_t t = g_alphaIndexTable[((a - (uint32_t)lo) * scale) >> 24];
-            v = (v << 3) | t;
-        }
-        rows[r] = v;
+    uint32_t scale = 0x7ffffff / (uint32_t)range;
+    const uint8_t* p = src;
+    for (int i = 0; i < 2; ++i) {
+        uint32_t row[2];
+        row[0] = ALPHA_INDEX(p[15]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[11]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[7]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[3]);
+        p += 16;
+        row[1] = ALPHA_INDEX(p[15]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[11]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[7]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[3]);
+        p += 16;
+        row[0] |= row[1] << 12;
+        dst[2] = (uint8_t)row[0];
+        dst[3] = (uint8_t)(row[0] >> 8);
+        dst[4] = (uint8_t)(row[0] >> 16);
+        dst += 3;
     }
-    uint32_t lo24 = rows[0] | (rows[1] << 12);
-    dst[2] = (uint8_t)lo24;
-    dst[3] = (uint8_t)(lo24 >> 8);
-    dst[4] = (uint8_t)(lo24 >> 16);
-    uint32_t hi24 = rows[2] | (rows[3] << 12);
-    dst[5] = (uint8_t)hi24;
-    dst[6] = (uint8_t)(hi24 >> 8);
-    dst[7] = (uint8_t)(hi24 >> 16);
 }
+#undef ALPHA_INDEX
 
 // @ 0x007ae840
-void ExtractAlphaMinMaxMMX(const uint8_t* src, int stride, __m64* copy, uint32_t* out)
+// Copies the 4x4 block and finds the per-byte minimum and maximum of its pixels. Retail is hand-written MMX that eax and
+// ecx suffice for: eadxt keeps edx across the call, and the compiler cannot follow src into it, so eadxt's callers
+// reload what a store to the block could change. Hence the address as an integer and no use of edx here.
+__declspec(noinline) void ExtractAlphaMinMaxMMX(int src, int stride, __m64* copy, uint32_t* out)
 {
-    const uint8_t* p = src;
-    __m64 r0 = *(const __m64*)p;
-    __m64 r1 = *(const __m64*)(p + 8);
-    copy[0] = r0; copy[1] = r1;
-    __m64 mn = _mm_min_pu8(r0, r1);
-    __m64 mx = _mm_max_pu8(r1, r0);
-    p += stride;
-    __m64 r2 = *(const __m64*)p;
-    __m64 r3 = *(const __m64*)(p + 8);
-    copy[2] = r2; copy[3] = r3;
+    __m64 r0 = ((const __m64*)src)[0], r1 = ((const __m64*)src)[1];
+    src += stride;
+    __m64 r2 = ((const __m64*)src)[0], r3 = ((const __m64*)src)[1];
+    src += stride;
+    __m64 r4 = ((const __m64*)src)[0], r5 = ((const __m64*)src)[1];
+    __m64 r6 = ((const __m64*)(src + stride))[0], r7 = ((const __m64*)(src + stride))[1];
+    copy[0] = r0; copy[1] = r1; copy[2] = r2; copy[3] = r3;
+    copy[4] = r4; copy[5] = r5; copy[6] = r6; copy[7] = r7;
+    __m64 mn = _mm_min_pu8(r0, r1), mx = _mm_max_pu8(r1, r0);
     mn = _mm_min_pu8(mn, r2); mx = _mm_max_pu8(mx, r2);
     mn = _mm_min_pu8(mn, r3); mx = _mm_max_pu8(mx, r3);
-    p += stride;
-    __m64 r4 = *(const __m64*)p;
-    __m64 r5 = *(const __m64*)(p + 8);
-    copy[4] = r4; copy[5] = r5;
     mn = _mm_min_pu8(mn, r4); mx = _mm_max_pu8(mx, r4);
     mn = _mm_min_pu8(mn, r5); mx = _mm_max_pu8(mx, r5);
-    __m64 r6 = *(const __m64*)(p + stride);
-    __m64 r7 = *(const __m64*)(p + stride + 8);
-    copy[6] = r6; copy[7] = r7;
     mn = _mm_min_pu8(mn, r6); mx = _mm_max_pu8(mx, r6);
     mn = _mm_min_pu8(mn, r7); mx = _mm_max_pu8(mx, r7);
-    __m64 mn2 = _mm_srli_si64(mn, 32);
-    __m64 mx2 = _mm_srli_si64(mx, 32);
-    mn = _mm_min_pu8(mn, mn2);
-    mx = _mm_max_pu8(mx, mx2);
-    out[0] = (uint32_t)_mm_cvtsi64_si32(mn);
-    out[1] = (uint32_t)_mm_cvtsi64_si32(mx);
+    mn = _mm_min_pu8(mn, _mm_srli_si64(mn, 32));
+    mx = _mm_max_pu8(mx, _mm_srli_si64(mx, 32));
+    *(__m64*)out = mn;  // the high half is replaced by the maximum
+    out[1] = _mm_cvtsi64_si32(mx);
 }
 
 // @ 0x007ae920
@@ -1367,13 +1422,12 @@ static inline uint32_t StoreEndpoints(uint32_t e0, uint32_t e1, int alpha, uint8
     return best;
 }
 
-uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
+static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
 {
-    const uint32_t* colors = v;
     DxtColor c0, c1;
     uint32_t map[257];
-    c0.u = colors[0];
-    c1.u = colors[1];
+    c0 = *(const DxtColor*)&colors[0];
+    c1 = *(const DxtColor*)&colors[1];
     map[0] = 0;
 
     uint32_t thresh = 4;
@@ -1381,8 +1435,8 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
     if (quality >= 60) thresh = 1;
     if (quality >= 70) thresh = 0;
 
-    uint32_t e0 = RGB888TO565(c1.u);
-    uint32_t e1 = RGB888TO565(c0.u);
+    uint32_t e0 = RGB888TO565(colors[1]);
+    uint32_t e1 = RGB888TO565(colors[0]);
     uint32_t best = 0x7fffffff;
 
     if (quality >= 5) {
@@ -1611,30 +1665,30 @@ void __cdecl eadxt(void* dstVoid, const void* srcVoid, int stride, int count, in
 {
     uint8_t* dst = (uint8_t*)dstVoid;
     const uint8_t* src = (const uint8_t*)srcVoid;
-    uint32_t flags = (uint32_t)mode;
     for (int i = 0; i < count; ++i) {
-        uint32_t block[16];
+        __m64 block[8];
         EndpointColors mm;
-        ExtractAlphaMinMaxMMX(src, stride, (__m64*)block, mm.v);
-        if (flags & 0x100) {
-            PackAlpha4BitBlock((const uint8_t*)block, dst, 0x10);
+        ExtractAlphaMinMaxMMX((int)src, stride, block, mm.v);
+        if (mode & 0x100) {
+            PackAlpha4BitBlock((const uint8_t*)block, 0x10, dst);
             dst += 8;
-        } else if (flags & 0x200) {
-            InterpolatedAlphaBlock((int)(mm.v[1] >> 24), (int)(mm.v[0] >> 24), (const uint8_t*)block, dst);
+        } else if (mode & 0x200) {
+            InterpolatedAlphaBlock((const uint8_t*)block, mm.v[0] >> 24, mm.v[1] >> 24, dst);
             dst += 8;
         }
-        if (quality < 10 && flags != 0) {
-            if (quality >= 5 && ((mm.v[1] - mm.v[0]) & 0xf8f8f8) != 0)
-                RefineMinMaxColors(block, mm.v);
-            MapDXTBlock(block, (DxtColorBlock*)dst, mm.v[0], mm.v[1]);
+        if (quality < 10 && mode) {
+            if (quality >= 5 && ((mm.v[1] - mm.v[0]) & 0xf8f8f8))
+                RefineMinMaxColors((const uint32_t*)block, mm.v);
+            MapDXTBlock((const uint32_t*)block, (DxtColorBlock*)dst, mm.v[0], mm.v[1]);
         } else {
             uint32_t e0, e1;
-            mm.findendpoints(block, &e0, &e1, (int)flags, quality);
-            MapBlock(block, dst, e0, e1, (int)flags);
+            findendpoints(mm.v, (const uint32_t*)block, &e0, &e1, mode, quality);
+            MapBlock((const uint32_t*)block, dst, e0, e1, mode);
         }
         src += 0x10;
         dst += 8;
     }
+    _mm_empty();
 }
 
 struct MipRef_007af720 {
@@ -1708,16 +1762,17 @@ extern "C" bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b) throw(...)
                     int srcBuf[7];
                     if (tb->Lock(2, 0, dstBuf)) {
                         if (ta->Lock(1, 0, srcBuf)) {
-                            for (int y = 0; y < (int)h; ++y) {
-                                int row = h - y - 1;
-                                for (int x = 0; x < (int)w; ++x)
-                                    ((unsigned char*)dstBuf[0])[row * w + x] = ((unsigned char*)srcBuf[0])[(row * w + x) * 4 + 3];
+                            unsigned char* dst = (unsigned char*)dstBuf[0];
+                            const unsigned char* src = (const unsigned char*)srcBuf[0];
+                            for (int y = 0; y < h; ++y) {
+                                for (int x = 0; x < w; ++x)
+                                    dst[(h - 1 - y) * w + x] = src[((h - 1 - y) * w + x) * 4 + 3];
                             }
                             ta->Unlock(srcBuf);
                         }
                         tb->Unlock(dstBuf);
+                        return true;
                     }
-                    return true;
                 }
             }
         }
@@ -1757,54 +1812,41 @@ int DxtJobData::DXTCompressRow(int row)
     SP::cImageDataRaw* out = mOutput.p;
     int blocksW = (src->mWidth + 3) >> 2;
     __declspec(align(8)) int block[16];
-    if (row + 3 < src->mHeight) {
-        int rem = src->mWidth & 3;
+    int last = row + 3;
+    if (last < src->mHeight) {
         int nBlocks = blocksW;
-        if (rem != 0)
-            nBlocks = blocksW - 1;
+        int rem = src->mWidth & 3;
+        if (rem)
+            --nBlocks;
         if (nBlocks > 0)
-            eadxt(out->mData + (row >> 2) * mBlockSize * blocksW, (const int*)src->mData + src->mWidth * row, src->mWidth * 4,
+            eadxt(out->mData + blocksW * (row >> 2) * mBlockSize, (const int*)src->mData + src->mWidth * row, src->mWidth * 4,
                   nBlocks, mMode, mQuality);
-        if (rem != 0) {
+        if (rem) {
             int x = nBlocks * 4;
             const int* rowp = (const int*)src->mData + src->mWidth * row;
-            int* bp = block;
-            for (int y = 4; y != 0; y--) {
-                bp[0] = x < src->mWidth ? rowp[x] : rowp[src->mWidth - 1];
-                bp[1] = x + 1 < src->mWidth ? rowp[x + 1] : rowp[src->mWidth - 1];
-                bp[2] = x + 2 < src->mWidth ? rowp[x + 2] : rowp[src->mWidth - 1];
-                bp[3] = x + 3 < src->mWidth ? rowp[x + 3] : rowp[src->mWidth - 1];
-                bp += 4;
-                rowp += src->mWidth;
+            for (int y = 0; y < 4; y++, rowp += src->mWidth) {
+                for (int c = 0; c < 4; ++c)
+                    block[y * 4 + c] = x + c < src->mWidth ? rowp[x + c] : rowp[src->mWidth - 1];
             }
-            eadxt(out->mData + ((row >> 2) * blocksW + nBlocks) * mBlockSize, block, 0x10, 1, mMode, mQuality);
+            eadxt(out->mData + mBlockSize * ((row >> 2) * blocksW + nBlocks), block, 0x10, 1, mMode, mQuality);
         }
         return 4;
     }
-    if (row >= src->mHeight)
-        return 0;
-    if (blocksW > 0) {
-        int dstBlock = (row >> 2) * blocksW;
-        int x = 0;
-        for (int n = blocksW; n != 0; n--) {
+    if (row < mSource.p->mHeight) {
+        for (int i = 0; i < blocksW; ++i) {
             const int* rowp = (const int*)src->mData + src->mWidth * row;
-            int* bp = block;
-            int y = 0;
-            do {
-                bp[0] = x < src->mWidth ? rowp[x] : rowp[src->mWidth - 1];
-                bp[1] = x + 1 < src->mWidth ? rowp[x + 1] : rowp[src->mWidth - 1];
-                bp[2] = x + 2 < src->mWidth ? rowp[x + 2] : rowp[src->mWidth - 1];
-                bp[3] = x + 3 < src->mWidth ? rowp[x + 3] : rowp[src->mWidth - 1];
-                if (++y < src->mHeight)
+            int x = i * 4;
+            for (int y = 0; y < 4; ++y) {
+                for (int c = 0; c < 4; ++c)
+                    block[y * 4 + c] = x + c < src->mWidth ? rowp[x + c] : rowp[src->mWidth - 1];
+                if (y + 1 < src->mHeight)
                     rowp += src->mWidth;
-                bp += 4;
-            } while (y < 4);
-            eadxt(out->mData + mBlockSize * dstBlock, block, 0x10, 1, mMode, mQuality);
-            dstBlock++;
-            x += 4;
+            }
+            eadxt(out->mData + mBlockSize * ((row >> 2) * blocksW + i), block, 0x10, 1, mMode, mQuality);
         }
+        return src->mHeight - row;
     }
-    return src->mHeight - row;
+    return 0;
 }
 
 // @ 0x007afe10
@@ -1895,37 +1937,55 @@ C0160::~C0160()
         static_cast<IRefCounted*>(static_cast<DObj*>(mObj))->Release();
 }
 
+extern "C" void __cdecl FUN_007ae910(...);
+extern "C" void __cdecl FUN_007b03d0(...);
+struct il2c_vc0_s007b01d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int, int);
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
 // @ 0x007b01d0
 bool cRowJobData::StepUp(CJob* job)
 {
-    Elem** v = mP->begin;
-    int slot = job->mSlot;
-    Elem** cur = v + slot;
-    DownsampleSurface((SP::cImageDataRaw*)cur[-1], (SP::cImageDataRaw*)cur[0]);
-    if (++slot >= (int)(mP->end - mP->begin)) {
-        if (mFlag18) {
-            unsigned char* p = mP->begin[slot - 1]->data;
-            int AllocRect = 0xff - p[3];
-            int t;
-            t = p[0] * AllocRect + 0x80; p[0] = (unsigned char)((((t >> 8) + t) >> 8) + p[0]);
-            t = p[1] * AllocRect + 0x80; p[1] = (unsigned char)((((t >> 8) + t) >> 8) + p[1]);
-            t = p[2] * AllocRect + 0x80; p[2] = (unsigned char)((((t >> 8) + t) >> 8) + p[2]);
-            return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&FinishRowJobCallback, this);
+    char* il2c_v0;
+    char* il2c_mp1 = (char*)job + 28;
+    int t1008 = *(int*)il2c_mp1;
+    int t1010 = *(int*)((char*)mP + 12) + (t1008 * 4);
+    DownsampleSurface((SP::cImageDataRaw *)((unsigned int)*(int*)((char*)t1010 - 4)), (SP::cImageDataRaw *)(((int)(*(int*)t1010))));
+    il2c_v0 = (char*)mP + 12;
+    t1008 = t1008 + 1;
+    if (t1008 >= ((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2)) {
+        if (mFlag18 != 0) {
+            int t1022 = *(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)mP + 12)))) + t1008*4 - 4)))) + 40);
+            int t1026 = 255 - ((int)(*(unsigned char*)((char*)t1022 + 3)));
+            int t1028 = (unsigned char)(*(unsigned char*)t1022) * t1026;
+            t1028 = t1028 - (-128);
+            int t1038 = (unsigned char)(*(unsigned char*)((char*)t1022 + 1)) * t1026;
+            *(unsigned char*)t1022 = (unsigned char)(unsigned char)((unsigned char)(((t1028 >> 8) + t1028) >> 8) + (unsigned char)(*(unsigned char*)t1022));
+            t1038 = t1038 - (-128);
+            unsigned char t1044 = (unsigned char)((unsigned char)(((t1038 >> 8) + t1038) >> 8) + (unsigned char)(*(unsigned char*)((char*)t1022 + 1)));
+            int t1047 = (unsigned char)(*(unsigned char*)((char*)t1022 + 2)) * t1026;
+            *(unsigned char*)((char*)t1022 + 1) = (unsigned char)t1044;
+            t1047 = t1047 - (-128);
+            unsigned char t1053 = (unsigned char)((unsigned char)(((t1047 >> 8) + t1047) >> 8) + (unsigned char)(*(unsigned char*)((char*)t1022 + 2)));
+            *(unsigned char*)((char*)t1022 + 2) = (unsigned char)t1053;
+            return (bool)((unsigned char)((bool)((SP::cJob*)job)->Continuation((bool (__cdecl*)(SP::cJob&, void*))&FUN_007ae910, this)));
         }
-        void* oldCln = job->mpCleanup;
-        void* oldRet = job->mpReturn;
-        job->mpReturn = mP;
-        job->mpCleanup = 0;
-        if (oldCln)
-            ((void (__cdecl*)(void*))oldCln)(oldRet);
-        if (mMsgId) {
-            IMsg* s = (IMsg*)SP::MessageServer();
-            s->v6((void*)mMsgId, (void*)mMsgArg, 0, 0);
+        int t1062 = *(int*)(il2c_mp1 + 8);
+        int t1063 = *(int*)(il2c_mp1 + 4);
+        *(int*)(il2c_mp1 + 4) = (int)mP;
+        *(int*)(il2c_mp1 + 8) = 0;
+        if (t1062 != 0) {
+            ((void (__cdecl*)(int))(t1062))(t1063);
+        }
+        if ((int)mMsgId != 0) {
+            ((il2c_vc0_s007b01d0*)FUN_0067dcc0())->s6((int)mMsgId, (int)mMsgArg, 0, 0);
         }
         return true;
     }
-    job->mSlot = slot;
-    return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&StepMipmapCallback, this);
+    *(int*)il2c_mp1 = t1008;
+    return (bool)((unsigned char)((bool)((SP::cJob*)job)->Continuation((bool (__cdecl*)(SP::cJob&, void*))&FUN_007b03d0, this)));
 }
 
 // Material/vector vtables and the reference-release helper used by the lifted destructor.
@@ -1933,8 +1993,6 @@ extern "C" unsigned char g_013eb938[];                                       // 
 extern "C" unsigned char g_013ef094[];                                       // @ 0x013ef094
 extern "C" unsigned char g_0140fc28[];                                       // @ 0x0140fc28
 extern "C" unsigned char g_0140fc2c[];                                       // @ 0x0140fc2c
-struct C_0070f520 { int FUN_0070f520(unsigned int, unsigned int); };         // @ 0x0070f520
-extern "C" int __cdecl FUN_00f47380(...);                                    // @ 0x00f47380
 
 // @ 0x007b02f0
 extern "C" void __fastcall FUN_007b02f0(char* self, int edx_unused)
@@ -1957,22 +2015,22 @@ extern "C" void __fastcall FUN_007b02f0(char* self, int edx_unused)
     t1005 = (int)(*(int*)((char*)(t1004) + 4));
     t1006 = (int)(*(int*)((char*)(t1004)));
     t1007 = (int)(t1004);
-    ((C_0070f520*)(t1007))->FUN_0070f520((unsigned int)(t1006), (unsigned int)(t1005));
+    ((VecBase*)(t1007))->DestroyRange((void**)(t1006), (void**)(t1005));
     t1011 = (int)(*(int*)((char*)(t1004)));
     if (t1011 != (int)0) {
         if ((int)*(int*)((char*)(t1011) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1011));
+            operator delete[]((void*)(t1011));
         }
     }
     t1015 = (int)(*(int*)((char*)(t1002) + 16));
     t1016 = (int)(*(int*)((char*)(t1002) + 12));
     t1017 = (int)(t1002 + (int)12);
     t1018 = (int)(t1017);
-    ((C_0070f520*)(t1018))->FUN_0070f520((unsigned int)(t1016), (unsigned int)(t1015));
+    ((VecBase*)(t1018))->DestroyRange((void**)(t1016), (void**)(t1015));
     t1022 = (int)(*(int*)((char*)(t1017)));
     if (t1022 != (int)0) {
         if ((int)*(int*)((char*)(t1022) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1022));
+            operator delete[]((void*)(t1022));
         }
     }
     *(int*)((char*)(t1002) + 4) = (int)((int)g_013ef094);
@@ -1988,6 +2046,11 @@ ImageVector* ImageVector::ScalarDelete(unsigned int flags)
         EASTLFree(this);
     return this;
 }
+
+// The empty image, out of line in retail (0x00704b30). Its body is visible here, so cl knows that it cannot throw and
+// gives the `new` below no cleanup state.
+inline SP::cIImageData::cIImageData() {}
+SP::cImageDataRaw::cImageDataRaw() : mWidth(0), mHeight(0), mFormat(kUnknown), mData(0) {}
 
 // @ 0x007b0430
 bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** out)
@@ -2007,31 +2070,26 @@ bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** 
     Sched* s = GetSched();
     job.Reset();
     if (s->Acquire(&job)) {
-        SP::cImageDataRaw* outData = new ("Graphics", 0, 0, 0, 0) SP::cImageDataRaw;
-        AutoRC<SP::cImageDataRaw> d(outData);
-        outData->mWidth = src->mWidth;
-        outData->mHeight = src->mHeight;
-        outData->mFormat = (SP::cIImageData::tFormatType)mode;
-        outData->mData = (unsigned char*)operator new[](
-            ((src->mHeight + 3) >> 2) * ((src->mWidth + 3) >> 2) * blockBytes,
-            "Graphics", 0, 0, 0, 0);
-        {
-            DxtJobData* rec = new ("Graphics", 0, 0, 0, 0) DxtJobData;
-            AutoRC<DxtJobData> r(rec);
-            rec->mSource = src;
-            rec->mOutput = outData;
-            rec->mMode = extra;
-            rec->mQuality = quality;
-            rec->mBlockSize = blockBytes;
-            rec->mMessageID = 0;
-            rec->mMessage.Reset();
-            job.p->Attach(rec);
-            job.p->mSlot = 0;
-            job.p->mpCallback = (void*)&CompressDXTCallback;
-            job.p->mpCallbackData = rec;
-            *out = job.p;
-            job.p = 0;
-        }
+        const int blocksWide = (src->mWidth + 3) >> 2;
+        const int blockCount = blocksWide * ((src->mHeight + 3) >> 2);
+        AutoRC<SP::cImageDataRaw> image(new ("Graphics", 0, 0, 0, 0) SP::cImageDataRaw);
+        image.p->mWidth = src->mWidth;
+        image.p->mHeight = src->mHeight;
+        image.p->mFormat = (SP::cIImageData::tFormatType)mode;
+        image.p->mData = new ("Graphics", 0, 0, 0, 0) unsigned char[blockCount * blockBytes];
+
+        AutoRC<DxtJobData> data(new ("Graphics", 0, 0, 0, 0) DxtJobData);
+        data.p->mSource = src;
+        data.p->mOutput = image.p;
+        data.p->mMode = extra;
+        data.p->mQuality = quality;
+        data.p->mBlockSize = blockBytes;
+        data.p->mMessageID = 0;
+        data.p->mMessage.Reset();
+        job.p->Attach(data.p);
+        job.p->mSlot = 0;
+        SetCallback(job.p, (void*)&CompressDXTCallback, data.p);
+        *out = job.Detach();
         return true;
     }
     return false;
@@ -2096,36 +2154,86 @@ void** VecDst::Assign(MipVec* other)
     return (void**)this;
 }
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_007b0a70 {
+    __forceinline void f_s007b0a70() {
+        int t1062;
+        t1062 = (int)(*(int*)((char*)this));
+        if (t1062 != (int)0) {
+            if ((int)*(int*)((char*)(t1062) - 4) != (int)0) {
+                operator delete[]((void *)t1062);
+            }
+        }
+    }
+};
 // @ 0x007b0a70
 void C20Obj::grow(T20* pos, const T20& v)
 {
-    T20* e = end;
-    if (e != cap) {
-        T20* src = (T20*)&v;
-        if (pos <= &v && &v < e)
-            src = (T20*)((char*)&v + 0x20);
-        if (e) {
-            e->a = e[-1].a; e->b = e[-1].b; e->c = e[-1].c; e->d = e[-1].d;
-            e->e = e[-1].e; e->AllocRect = e[-1].AllocRect; e->g = e[-1].g; e->h = e[-1].h;
+    int t1034, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&v;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 32);
+            }
         }
-        MoveNodes2(pos, (char*)e - 0x20, e);
-        *pos = *src;
-        end = (T20*)((char*)e + 0x20);
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 32;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+            *(int*)((char*)t1004 + 20) = (int)(((int)(*(int*)(il2c_s1 + 20))));
+            *(int*)((char*)t1004 + 24) = (int)(((int)(*(int*)(il2c_s1 + 24))));
+            *(unsigned char*)((char*)t1004 + 28) = (unsigned char)(((unsigned char)(*(unsigned char*)(il2c_s1 + 28))));
+        }
+        int t1016 = *(int*)((char*)t1003 + 4);
+        CopyBackwardEndpointRange((Endpoint *)pos, (Endpoint *)(t1016 + (-32)), (Endpoint *)t1016);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)pos + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)pos + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)pos + 24) = (int)(((int)(*(int*)((char*)pa8 + 24))));
+        *(unsigned char*)((char*)pos + 28) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)pa8 + 28))));
+        *(int*)((char*)t1003 + 4) += 32;
         return;
     }
-    int n = (int)(e - begin);
-    n = (n == 0) ? 1 : n * 2;
-    T20* p = n ? (T20*)operator new[](n << 5, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    T20* q = (T20*)MoveNodes(begin, pos, p);
-    if (q)
-        *q = v;
-    T20* ne = (T20*)MoveNodes(pos, e, (char*)q + 0x20);
-    if (begin && *((int*)begin - 1))
-        EASTLFree(begin);
-    end = ne;
-    cap = (T20*)((char*)p + n * 0x20);
-    begin = p;
+    int t1033 = (t1004 - *(int*)t1003) >> 5;
+    if ((unsigned int)t1033 > 0) {
+        t1034 = t1033 + t1033;
+    } else {
+        t1034 = 1;
+    }
+    if (t1034 != 0) {
+        int t1035 = t1034;
+        int t1037 = (int)operator new[]((unsigned int)(t1035 * 32), (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+        t1040 = t1037;
+    } else {
+        t1040 = 0;
+    }
+    int t1044 = (int)MoveEndpointRange((Endpoint *)(((int)(*(int*)t1003))), (Endpoint *)pos, (Endpoint *)t1040);
+    if (t1044 != 0) {
+        *(int*)t1044 = (int)(((int)(*(int*)((char*)&v))));
+        *(int*)((char*)t1044 + 4) = (int)(((int)(*(int*)((char*)&v + 4))));
+        *(int*)((char*)t1044 + 8) = (int)(((int)(*(int*)((char*)&v + 8))));
+        *(int*)((char*)t1044 + 12) = (int)(((int)(*(int*)((char*)&v + 12))));
+        *(int*)((char*)t1044 + 16) = (int)(((int)(*(int*)((char*)&v + 16))));
+        *(int*)((char*)t1044 + 20) = (int)(((int)(*(int*)((char*)&v + 20))));
+        *(int*)((char*)t1044 + 24) = (int)(((int)(*(int*)((char*)&v + 24))));
+        *(unsigned char*)((char*)t1044 + 28) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)&v + 28));
+    }
+    int t1056 = *(int*)((char*)t1003 + 4);
+    int t1061 = (int)MoveEndpointRange((Endpoint *)pos, (Endpoint *)t1056, (Endpoint *)(t1044 + 32));
+    ((il2c_m1_007b0a70*)t1003)->f_s007b0a70();
+    *(int*)((char*)t1003 + 4) = t1061;
+    *(int*)((char*)t1003 + 8) = ((t1034 * 32) + t1040);
+    *(int*)t1003 = t1040;
 }
 
 // @ 0x007b0be0
@@ -2197,21 +2305,20 @@ void C4::assign(void** first, void** last, void* tag)
 // @ 0x007b0e60
 void C20Obj::Reap(int idx)
 {
-    unsigned a;
     begin[idx].h = 0;
-    int p = begin[idx].e;
-    while (p >= 0) {
-        a = begin[p].AllocRect;
-        idx = begin[p].g;
+    idx = begin[idx].e;
+    while (idx >= 0) {
+        unsigned a = begin[idx].AllocRect;
+        unsigned b = begin[idx].g;
         if (begin[a].AllocRect >= 0) return;
         if (begin[a].h) return;
-        if (begin[idx].AllocRect >= 0) return;
-        if (begin[idx].h) return;
-        begin[p].AllocRect = -1;
-        begin[p].g = -1;
+        if (begin[b].AllocRect >= 0) return;
+        if (begin[b].h) return;
+        begin[idx].AllocRect = -1;
+        begin[idx].g = -1;
         fv.push_back(a);
-        fv.push_back(idx);
-        p = begin[p].e;
+        fv.push_back(b);
+        idx = begin[idx].e;
     }
 }
 
@@ -2264,14 +2371,14 @@ void C20Obj::resize(int n)
 // @ 0x007b10a0
 int C20Obj::Alloc()
 {
-    if (fv.b != fv.e) {
-        int v = fv.e[-1];
-        fv.e--;
-        return v;
+    if (((int)(*(int*)((char*)this + 20))) != *(int*)((char*)this + 24)) {
+        int t1003 = *(int*)((char*)(((int)(*(volatile int*)((char*)this + 24)))) - 4);
+        *(int*)((char*)this + 24) += (-4);
+        return t1003;
     }
-    int n = end - begin;
-    resize(n + 1);
-    return n;
+    int t1007 = ((int)((int)end - (int)begin)) >> 5;
+    ((C20Obj*)this)->resize((int)(((int)(t1007 + 1))));
+    return t1007;
 }
 
 struct RangeTag_007b10d0 { RangeTag_007b10d0() {} };      // an empty tag passed by value
@@ -2284,7 +2391,6 @@ struct TextureView_007b10d0 {
     ImageRefs_007b10d0 mImages;        // +0x0c
 };
 inline ImageRefs_007b10d0& TextureImages_007b10d0(TexData* data) { return *(ImageRefs_007b10d0*)((char*)data + 0x0c); }
-inline void SetCallback_007b10d0(CJob* job, void* callback, void* data) { job->mpCallback = callback; job->mpCallbackData = data; }
 struct ImageRef_007b10d0 {
     Img* mpObject;
     Img* operator->() const { return mpObject; }
@@ -2348,7 +2454,7 @@ extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* own
         }
         if (s->Acquire(&job)) {
             job.p->Attach(h.p);
-            SetCallback_007b10d0(job.p, (void*)&UploadTextureCallback, h.p);
+            SetCallback(job.p, (void*)&UploadTextureCallback, h.p);
             job.p->mThreadAffinity = 4;
             FUN_006b47a0((cJob*)job.p);
             ((SP::cJob*)job.p)->Resume();
@@ -2363,48 +2469,38 @@ extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* own
 // @ 0x007b13b0
 bool CreateMipmapChainJob(Img* img, CJob** out, char flag)
 {
-    unsigned w = img->mWidth;
-    if (w != (unsigned)img->mHeight || (w & (w - 1)) != 0)
+    int size = img->mWidth;
+    if (img->mWidth != img->mHeight || (img->mWidth & (img->mWidth - 1)) != 0)
         return false;
     if ((flag != 0 || img->mFormat != 1) && img->mFormat != 2)
         return false;
     int mips = 0;
-    for (int t = (int)w; t != 0; t >>= 1)
+    for (int t = size; t != 0; t >>= 1)
         ++mips;
     AutoJob job;
     Sched* s = GetSched();
     job.Reset();
     if (s->Acquire(&job)) {
-        MipChain* mc = new ("Graphics", 0, 0, 0, 0) MipChain;
-        AutoRC<MipChain> list(mc);
+        AutoRC<MipChain> list(new ("Graphics", 0, 0, 0, 0) MipChain);
         list.p->resize(mips);
         list.p->b[0] = img;
         for (int i = 1; i < mips; ++i) {
             Img* src = list.p->b[i - 1].p;
-            Img* r;
             if (img->mFormat == 1)
-                r = new ("Graphics", 0, 0, 0, 0) ImgA(src->mWidth / 2, src->mHeight / 2);
+                list.p->b[i] = new ("Graphics", 0, 0, 0, 0) ImgA(src->mWidth / 2, src->mHeight / 2);
             else
-                r = new ("Graphics", 0, 0, 0, 0) ImgB(src->mWidth / 2, src->mHeight / 2);
-            list.p->b[i] = r;
+                list.p->b[i] = new ("Graphics", 0, 0, 0, 0) ImgB(src->mWidth / 2, src->mHeight / 2);
         }
-        DxtData* d = new ("Graphics", 0, 0, 0, 0) DxtData;
-        AutoRC<DxtData> data(d);
+        AutoRC<DxtData> data(new ("Graphics", 0, 0, 0, 0) DxtData);
         data.p->chain = list.p;
         data.p->mMessage = 0;
-        ICom* t = data.p->mHandler.p;
-        if (t) {
-            data.p->mHandler.p = 0;
-            t->Release();
-        }
+        data.p->mHandler.Reset();
         data.p->mFlag = flag;
         job.p->Attach(data.p);
         job.p->mSlot = 1;
-        job.p->mpCallback = (void*)&StepMipmapCallback;
-        job.p->mpCallbackData = data.p;
+        SetCallback(job.p, (void*)&StepMipmapCallback, data.p);
         job.p->mThreadAffinity = 1;
-        *out = job.p;
-        job.p = 0;
+        *out = job.Detach();
         return true;
     }
     return false;
@@ -2566,48 +2662,42 @@ void TexPreload::Push(SP::cTextureInstance* raw)
 // @ 0x007b1bb0
 int PackTree::Place(int idx, int w, int h)
 {
-    PackNode* n = &nodes[idx];
-    if (n->x1 - n->x0 >= w) {
-        while (n->y1 - n->y0 >= h) {
-            if (n->c1 >= 0) {
-                int r = Place(nodes[idx].c1, w, h);
-                if (r < 0)
-                    r = Place(nodes[idx].c2, w, h);
-                return r;
-            }
-            if (n->used)
-                return -1;
-            if (n->x1 - n->x0 == w && n->y1 - n->y0 == h) {
-                nodes[idx].used = 1;
-                return idx;
-            }
-            int a = Alloc();
-            int b = Alloc();
-            nodes[idx].c1 = a;
-            nodes[idx].c2 = b;
-            PackNode* base = nodes;
-            int dw = (base[idx].x1 - base[idx].x0) - w;
-            int dh = (base[idx].y1 - base[idx].y0) - h;
-            Span sp;
-            int ex, ey, ew, eh;
-            if (dh < dw) {
-                base[a].Set(sp.Init(base[idx].x0, base[idx].y0, w, base[idx].y1 - base[idx].y0, idx));
-                base = nodes;
-                ex = base[idx].x0 + w; ey = base[idx].y0; ew = dw; eh = base[idx].y1 - base[idx].y0;
-            } else {
-                base[a].Set(sp.Init(base[idx].x0, base[idx].y0, base[idx].x1 - base[idx].x0, h, idx));
-                base = nodes;
-                ex = base[idx].x0; ey = base[idx].y0 + h; ew = base[idx].x1 - base[idx].x0; eh = dh;
-            }
-            base[b].Set(sp.Init(ex, ey, ew, eh, idx));
-            idx = nodes[idx].c1;
+    if (nodes[idx].Width() < w || nodes[idx].Height() < h)
+        return -1;
+    if (nodes[idx].c1 >= 0) {
+        PackNode* n = &nodes[idx];
+        int r = Place(n->c1, w, h);
+        if (r < 0) {
             n = &nodes[idx];
-            if (n->x1 - n->x0 < w)
-                return -1;
+            r = Place(n->c2, w, h);
         }
+        return r;
     }
-    return -1;
+    if (nodes[idx].used)
+        return -1;
+    if (nodes[idx].Width() == w && nodes[idx].Height() == h) {
+        nodes[idx].used = 1;
+        return idx;
+    }
+    int a = Alloc();
+    int b = Alloc();
+    nodes[idx].c1 = a;
+    nodes[idx].c2 = b;
+    int dw = nodes[idx].Width() - w;
+    int dh = nodes[idx].Height() - h;
+    if (dw > dh) {
+        Span sp;
+        nodes[a].Set(sp.Init(nodes[idx].mRect.mLeft, nodes[idx].mRect.mTop, w, nodes[idx].Height(), idx));
+        nodes[b].Set(sp.Init(nodes[idx].mRect.mLeft + w, nodes[idx].mRect.mTop, dw, nodes[idx].Height(), idx));
+    } else {
+        Span sp;
+        nodes[a].Set(sp.Init(nodes[idx].mRect.mLeft, nodes[idx].mRect.mTop, nodes[idx].Width(), h, idx));
+        nodes[b].Set(sp.Init(nodes[idx].mRect.mLeft, nodes[idx].mRect.mTop + h, nodes[idx].Width(), dh, idx));
+    }
+    return Place(nodes[idx].c1, w, h);
 }
+
+__forceinline void W1da0::Handler(void* r) { ((TexPreload*)this)->Push((SP::cTextureInstance*)r); }
 
 // @ 0x007b1da0
 void W1da0::AllocRect(EA::ResourceMan::Key* p)

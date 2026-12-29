@@ -14,10 +14,15 @@ inline bool operator==(const Key& a, const Key& b) { return a.mInstance == b.mIn
 inline bool operator!=(const Key& a, const Key& b) { return a.mInstance != b.mInstance || a.mType != b.mType || a.mGroup != b.mGroup; }
 }
 }
+#ifndef SPECIESMANAGERTYPES_NO_GLOBALS   // a file with its own global Key / sMathRandom defines this
 using EA::ResourceMan::Key;
 class RandomLinearCongruential;
 extern RandomLinearCongruential sMathRandom;                                   // 0x01601760
 double RandomRange(RandomLinearCongruential* r, double lo, double hi);         // 0x004B8900
+#else
+namespace SP { using EA::ResourceMan::Key; }
+namespace eastl { using EA::ResourceMan::Key; }
+#endif
 // a (min, max) pair of floats: the tuning ranges RandomInRange draws from
 struct TuningRange { float mData[2]; const float& operator[](int i) const { return mData[i]; } };
 namespace SP {
@@ -183,7 +188,11 @@ struct ArchetypeIdVector { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapac
 namespace SP {
 struct cSpeciesArchetype_s004d_f2d0 { private:
 public:
-    char pad0[0x3C4];
+    char pad0[0x14];
+    int mArchetype;                 // 0x014
+    char pad18[0x2D0 - 0x18];
+    int mRole;                      // 0x2D0
+    char pad2d4[0x3C4 - 0x2D4];
     ArchetypeIdVector mParentIds;   // 0x3C4
 };
 }
@@ -239,6 +248,29 @@ public:
 };
 }
 }
+namespace mig_s004e2f20 {
+namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
+namespace eastl { struct CVec { void DoDestroyValues(SP::FunctionalMatch::Constraint_s0061_2270* first, SP::FunctionalMatch::Constraint_s0061_2270* last); }; }   // 0x004e39a0
+}
+namespace SP {
+namespace FunctionalMatch {
+// The same constraint where its vector's destructor is expanded in the caller, as retail does in 0x004d2200.
+enum EqualConstraint_s0055_80e0 { kEqual_s0055_80e0 };
+struct SubConstraintVector_s0055_80e0 : public ConstraintVectorBase {
+    ~SubConstraintVector_s0055_80e0()
+    {
+        ((mig_s004e2f20::eastl::CVec*)this)->DoDestroyValues((mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270*)mpBegin,
+                                                            (mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270*)mpEnd);
+    }
+};
+struct Constraint_s0055_80e0 {
+    Constraint_s0055_80e0(unsigned int property, EqualConstraint_s0055_80e0 op, int value);   // 0x00558960
+    uint32_t mData[4];
+    SubConstraintVector_s0055_80e0 mSubConstraints;   // 0x10
+    uint32_t mFlags;                                  // 0x20
+};
+}
+}
 namespace SP {
 void uninitialized_fill_n(FunctionalMatch::Constraint_s004d_f2d0* p, uint32_t n, const FunctionalMatch::Constraint_s004d_f2d0& value);   // 0x004E3D60
 }
@@ -291,7 +323,8 @@ struct ProfileVector : public ProfileVectorBase {   // eastl::fixed_vector<cSpec
 };
 }
 namespace SP {
-int FindMatchingCreatures(ProfileVector& out, cSpeciesArchetype_s004d_f2d0* pArchetype, int count, int a, bool b, ConstraintVector& constraints); // 0x004D2200
+// `like` is the profile to resemble, or null; `constraints` may be null
+int FindMatchingCreatures(ProfileVector& out, cSpeciesArchetype_s004d_f2d0* pArchetype, int count, const cSpeciesProfile_s004d_f2d0* like, bool b, ConstraintVector* constraints); // 0x004D2200
 }
 namespace SP {
 class cSPEditorSpeciesManager_s004d_f2d0 {

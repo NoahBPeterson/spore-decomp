@@ -26,6 +26,7 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/eRelationshipEvents.h"
 #include "SP/EditorAccessors.h"
+#include "SP/SPUILayoutHelpers.h"
 #include <string.h>
 int GetUniverseContext();                           // 0x01021080
 int GetSetting1();
@@ -122,8 +123,8 @@ struct cSPSpaceEconomyTuning {  // defined in SPGonzago/SPSpaceEconomyTuning.cpp
     int CalcAttackRequestCost(int);  // 0x01030650
 };
 struct cMissionMultiStep {  // defined in SPGonzago/SPMissionMultiStep.cpp
-    void FUN_00c59eb0();  // 0x00c59eb0
-    void FUN_00c59f00();  // 0x00c59f00
+    void AcceptCurrentStep();  // 0x00c59eb0
+    void CompleteCurrentStep();  // 0x00c59f00
     void FUN_00c59f60();  // 0x00c59f60
     void* GetCurrSubMission();  // 0x00c59d90
 };
@@ -206,6 +207,7 @@ struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
 };
 struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
     char IsPlanetARaidTarget(void*, unsigned int*);  // 0x00fee590
+    unsigned FUN_00feed30(void* empire, void* planet);  // 0x00feed30
 };
 struct cSpaceTuning {  // defined in SPGonzago/SPSpaceTuning.cpp
     float FUN_01040820(float);  // 0x01040820
@@ -218,7 +220,6 @@ void CloseCommScreenToSpace();  // 0x0102cd40
 void ClearAttackRequest();  // 0x0102d7e0
 void ResumeSpaceGame();  // 0x0102cd30
 void ClearTradeRoute(void*);  // 0x0102c980
-void* FUN_01021370();  // 0x01021370
 
 // ---- items of slice s0102be20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -236,16 +237,10 @@ struct cSpaceGame {
 struct cMissionKey {
 };
 struct cMission {
-    void* Call(int nSlot) {
-        return ((void* (*)(void*))((void**)*(void**)this)[nSlot >> 2])(this);
-    }
+    uint32_t GetID() { return ((uint32_t(__thiscall*)(void*))(*(void***)this)[0xa4 / 4])(this); }
 };
-struct cMissionManager {
-    void* FindMission(int nCount, cMissionKey* pKey);
-};
-struct cSpaceGamePart {
-    void* ResolvePlanetPart(void* pPlanet);
-};
+void* GetPlayerHomePlanet();  // 0x01021370
+static inline bool IsPlayerHomePlanet(cMissionKey* pKey) { return pKey == (cMissionKey*)GetPlayerHomePlanet(); }
 struct cSpiceManager {
     void AutoAddSpiceToCargo(void* pData);
 };
@@ -652,6 +647,7 @@ void U32Vec::push_back(uint32_t v) {
 }
 // ---- items of slice s0102cd90 end
 
+namespace eastl { rbtree_node_base* RBTreeIncrement(const rbtree_node_base*); }   // 0x00921580
 // ---- items of slice s0102daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl FUN_01000660(void** begin, void** end,
                                      float x, float y, float z); // 0x01000660
@@ -682,38 +678,112 @@ struct cUFOSimulator {
     float GetMaxTravelDistance(); // 0x00ffbfc0  returns [this+0x48]
 };
 struct tStarSearchCriteria {
-    uint  mFlags;       // +0x00 = 0x1fff
-    uint  mMode;        // +0x04 = 0x20
-    uint  mPad08;       // +0x08 = 0
-    float mZero;        // +0x0c = 0.0f
-    float mMaxDistance; // +0x10 = cSPSimulatorPlayerUFO::GetMaxTravelDistance()
-    float mMinusOne;    // +0x14 = -1.0f
-    uint  mPad18;       // +0x18 = 0
+    uint  mFlags;       // +0x00
+    uint  mMode;        // +0x04
+    uint  mPad08;       // +0x08
+    float mMinDistance; // +0x0c
+    float mMaxDistance; // +0x10
+    float mMinusOne;    // +0x14
+    uint  mPad18;       // +0x18
+    tStarSearchCriteria() : mFlags(0x1fff), mMode(0), mPad08(0), mMinDistance(-1.0f), mMaxDistance(-1.0f), mMinusOne(-1.0f), mPad18(0) {}
 };
-struct CivEntry {
-    void* key;
-    void* val;
+struct IStarRef {
+    virtual int AddRef();
+    virtual int Release();
 };
-static float Dist3(const float* a, const float* b)
-{
-    float dx = a[0] - b[0];
-    float dy = a[1] - b[1];
-    float dz = a[2] - b[2];
-    return sqrtf(dx * dx + dy * dy + dz * dz);
-}
-static void AddRef(void* p)
-{
-    if (p) {
-        void** vt = *(void***)p;
-        ((void(__thiscall*)(void*))vt[0])(p);
+struct CommStar : IStarRef {                               // cStarRecord
+    unsigned int      GetEmpireID() { return (unsigned int)((SP::cGameNounManager*)this)->GetAvatar(); }
+    const cSPVector3& GetPosition() { return *(const cSPVector3*)((cGameNounManager*)this)->GetCities(); }
+    bool              HasFlag(unsigned int flags) { return ((cStarRecord_s00bb_9af0*)this)->TestFlag(flags); }
+    bool              IsKnown() { return ((cGameNounManager_s00bb_9c00*)this)->Flag(); }
+    VoidPtrVec*       GetPlanets() { return ((cRecordOwner*)this)->GetRecords(); }
+};
+struct CommStarRef {                                       // EA::AutoRefCount<cStarRecord>
+    CommStar* mpObject;
+    CommStarRef(CommStar* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    CommStarRef(const CommStarRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CommStarRef() { if (mpObject) mpObject->Release(); }
+    operator CommStar*() const { return mpObject; }
+};
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int, int position, int value);   // 0x00aea5d0, vector insert
+struct CommStarVector {                                    // eastl::vector<AutoRefCount<cStarRecord>, sp_vector_allocator>
+    CommStarRef* mpBegin;
+    CommStarRef* mpEnd;
+    CommStarRef* mpCapacity;
+    uint32_t     mAllocator[2];
+    CommStarVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~CommStarVector()
+    {
+        DestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
     }
-}
-static void Release(void* p)
-{
-    if (p) {
-        void** vt = *(void***)p;
-        ((void(__thiscall*)(void*))vt[1])(p);
+    static void DestroyValues(CommStarRef* first, CommStarRef* last)
+    {
+        for (; first < last; ++first)
+            first->~CommStarRef();
     }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    CommStarRef& operator[](int i) { return mpBegin[i]; }
+    __forceinline void push_back(const CommStarRef& value)
+    {
+        if (mpEnd < mpCapacity) {
+            CommStarRef* const entry = mpEnd++;
+            if (entry)
+                new (entry) CommStarRef(value);
+        } else
+            ((void(__thiscall*)(CommStarVector*, CommStarRef*, const CommStarRef&))&FUN_00aea5d0)(this, mpEnd, value);
+    }
+};
+struct CommStarNode : eastl::rbtree_node_base {
+    unsigned int mEmpireID;                                // +0x10
+    CommStar*    mpStar;                                   // +0x14
+};
+struct EntryIter { CommStarNode* mpNode; };
+struct EntryMap { __declspec(noalias) EntryIter Find(const unsigned int& key); };                          // 0x00e5c780
+class cCivilization;
+struct CivCounterMap { __declspec(noalias) uint32_t& GetCounter(cCivilization* const& key); };             // 0x00badea0
+struct EmpireStarMap {                                     // eastl::map<unsigned int, cStarRecord*>
+    uint32_t                mCompare;                      // +0x00
+    eastl::rbtree_node_base mAnchor;                       // +0x04
+    uint32_t                mSize;                         // +0x14
+    uint32_t                mAllocator;                    // +0x18
+    EmpireStarMap() : mAnchor(), mSize(0) { reset(); }
+    ~EmpireStarMap() { Nuke(mAnchor.mpNodeParent); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mSize = 0;
+    }
+    __forceinline void Nuke(eastl::rbtree_node_base* node)
+    {
+        while (node) {
+            ((WorldMapStorage*)this)->DoNukeSubtree(node->mpNodeRight);
+            eastl::rbtree_node_base* const left = node->mpNodeLeft;
+            operator delete[](node);
+            node = left;
+        }
+    }
+    EntryIter begin() { EntryIter it = { (CommStarNode*)mAnchor.mpNodeLeft }; return it; }
+    CommStarNode* end() { return (CommStarNode*)&mAnchor; }
+    CommStar*& operator[](const unsigned int& key) { return (CommStar*&)((CivCounterMap*)this)->GetCounter((cCivilization* const&)key); }
+    bool empty() const { return mSize == 0; }
+};
+struct NearerStar { cSPVector3 mPosition; NearerStar(cSPVector3 position) : mPosition(position) {} };
+void __cdecl FUN_01000660(CommStarRef* first, CommStarRef* last, NearerStar nearer);   // 0x01000660, sorts by distance
+static __forceinline double LengthOf(const Vector3& v) { double sum = (double)v.x * v.x; sum = sum + (double)v.z * v.z; sum = sum + (double)v.y * v.y; return sqrt(sum); }
+static __forceinline cSPVector3 Between(const cSPVector3& a, const cSPVector3& b) { cSPVector3 d; d.x = a.x - b.x; d.y = a.y - b.y; d.z = a.z - b.z; return d; }
+static __forceinline void AddAttackRequest(unsigned int planet)
+{
+    if (g_attackRequestPlanets.end < g_attackRequestPlanets.cap) {
+        unsigned int* const entry = g_attackRequestPlanets.end++;
+        if (entry)
+            *entry = planet;
+    } else
+        ((SpUIntVector*)&g_attackRequestPlanets)->DoInsertValue(g_attackRequestPlanets.end, planet);
 }
 // ---- items of slice s0102daa0 end
 
@@ -729,30 +799,38 @@ void ClearTradeRoute(void* pRoute)
 // @ 0x0102c9e0
 extern "C" __declspec(noinline) void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3) throw(...)
 {
-    void* pCount = ((cSpaceGamePart*)SP::StarManager())->ResolvePlanetPart(pPlanet);
+    int nEmpire = ((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)pPlanet);
 
-    cMissionKey* pKey = pMissionData->mpMissionKey;
+    cMissionKey** ppKey;
     cMission* pMission;
-    if (pCount != nullptr && pParam3 != nullptr) {
+    if (nEmpire != 0 && pParam3 != nullptr) {
+        ppKey = &pMissionData->mpMissionKey;
+        cMissionKey* pKey = *ppKey;
         pMission = (cMission*)((C_00fec590_s01012910*)SP::GetMissionManager())
-                       ->CreateMissionFromID((unsigned int)pParam3, (unsigned int)pKey, (unsigned int)pCount, 0);
+                       ->CreateMissionFromID((unsigned int)pParam3, (unsigned int)pKey, (unsigned int)nEmpire, 0);
     } else {
-        pMission = (cMission*)((cMissionManager*)SP::GetMissionManager())
-                       ->FindMission((int)(intptr_t)pCount, pKey);
+        ppKey = &pMissionData->mpMissionKey;
+        cMissionKey* pKey = *ppKey;
+        pMission = (cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())
+                       ->FUN_00feed30((void*)nEmpire, pKey);
     }
 
     uint32_t nKeyA;
     uint32_t nKeyB;
     if (pMission != nullptr) {
-        nKeyA = (uint32_t)(intptr_t)pMission->Call(0xa4);
+        nKeyA = pMission->GetID();
         nKeyB = 0x8b756f4b;
     } else {
-        nKeyA = 0xc8fbf7d7;
-        nKeyB = (pKey != FUN_01021370()) ? 0x8053662e : 0x303878af;
+        if (IsPlayerHomePlanet(*ppKey)) {
+            nKeyA = 0xc8fbf7d7;
+            nKeyB = 0x303878af;
+        } else {
+            nKeyA = 0xc8fbf7d7;
+            nKeyB = 0x8053662e;
+        }
     }
-
-    void* pLookup = ((cStarRecordRef_s00ce_6950*)pKey)->GetCommContext();
-    ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720((int)pPlanet, (int)pLookup, nKeyA, nKeyB, (int)pMission, 0);
+    cStarRecordRef_s00ce_6950* pRef = (cStarRecordRef_s00ce_6950*)*ppKey;
+    ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720((int)pPlanet, (int)pRef->GetCommContext(), nKeyA, nKeyB, (int)pMission, 0);
 }
 namespace SP { void* GetUFOSimulator(); }   // 0x00ffbe50
 
@@ -766,120 +844,141 @@ extern "C" __declspec(noinline) void CollectSpice(void* pPlanet, cMissionData* p
 }
 namespace SP { void* GetActivePlanet(); }
 
+struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
+
 // @ 0x0102cae0
 void GiveGift(void* pPlanet, uint32_t nGiftType)
 {
-    int nCost;
-    uint32_t nReward;
-    if (nGiftType == 0) {
-        void* pTuning = GetSpaceRelationshipTuning();
-        nCost = *(int*)((uint8_t*)pTuning + 0x78);
-        pTuning = GetSpaceRelationshipTuning();
-        nReward = *(uint32_t*)((uint8_t*)pTuning + 0x84);
-    } else if (nGiftType == 1) {
-        void* pTuning = GetSpaceRelationshipTuning();
-        nCost = *(int*)((uint8_t*)pTuning + 0x7c);
-        pTuning = GetSpaceRelationshipTuning();
-        nReward = *(uint32_t*)((uint8_t*)pTuning + 0x88);
-    } else {
-        if (nGiftType != 2)
-            return;
-        void* pTuning = GetSpaceRelationshipTuning();
-        nCost = *(int*)((uint8_t*)pTuning + 0x80);
-        pTuning = GetSpaceRelationshipTuning();
-        nReward = *(uint32_t*)((uint8_t*)pTuning + 0x8c);
+    struct GiftTuning {
+        char pad00[0x78];
+        int cost[3];
+        float reward[3];
+    };
+    int cost;
+    float reward;
+    switch (nGiftType) {
+    case 0:
+        cost = ((GiftTuning*)GetSpaceRelationshipTuning())->cost[0];
+        reward = ((GiftTuning*)GetSpaceRelationshipTuning())->reward[0];
+        break;
+    case 1:
+        cost = ((GiftTuning*)GetSpaceRelationshipTuning())->cost[1];
+        reward = ((GiftTuning*)GetSpaceRelationshipTuning())->reward[1];
+        break;
+    case 2:
+        cost = ((GiftTuning*)GetSpaceRelationshipTuning())->cost[2];
+        reward = ((GiftTuning*)GetSpaceRelationshipTuning())->reward[2];
+        break;
+    default:
+        return;
     }
 
-    void* pEmpire = SP::GetPlayerEmpire();
-    if (pEmpire == nullptr)
+    PlayerObj* player = (PlayerObj*)SP::GetPlayerEmpire();
+    if (!player || ((cEmpire_s00c3_0cb0*)player)->FUN_00c30cb0() < cost)
         return;
-    if (GetLanguageOwner(0) < nCost)
-        return;
+    ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x77893b39, 1);
+    ((PaintSystemHost*)player)->m_c31a00(-cost);
 
-    (void)TestAchievement(0x77893b39, 1);
-    AutoTestAchievement(nullptr, 0x77893b39, 1);
-    AddAchievementScore(-nCost);
-    CheckMissionAllowed(nullptr, nullptr);
-
-    int nBefore = GetRelationshipValue(pPlanet, *(void**)((uint8_t*)pEmpire + 0x84));
-    ApplyRelationshipChange(pPlanet, *(uint32_t*)((uint8_t*)pEmpire + 0x84), 0x526e51f);
-    (void)nReward;
-    int nAfter = GetRelationshipValue(pPlanet, *(void**)((uint8_t*)pEmpire + 0x84));
-    uint32_t nResult;
-    if ((float)nBefore == (float)nAfter) {
-        SP::GetActivePlanet();
-        nResult = 0x661d5b89;
+    SP::cRelationshipManager* manager = SP::RelationshipManager();
+    unsigned int empireId = (unsigned int)pPlanet;
+    const unsigned int initialId = player->empire_id;
+    const float before = ((RelBook*)manager)->GetRel(empireId, initialId, 0);
+    const unsigned int id = player->empire_id;
+    manager->RecordEvent(empireId, id, SP::kRESpaceGiveGift, reward);
+    const unsigned int updatedId = player->empire_id;
+    const float after = ((RelBook*)manager)->GetRel(empireId, updatedId, 0);
+    if (before == after) {
+        PaintSystemHost* emp = ((HostPlanet*)SP::GetActivePlanet())->emp;
+        ((SpaceTool*)SP::GetCommManager())->FUN_00aeb720(empireId, (int)((::cStarRecordRef_s00ce_6950*)emp)->GetCommContext(), 0xc8fbf7d7,
+                                                        0x661d5b89, 0, 0);
     } else {
-        SP::GetActivePlanet();
-        nResult = 0x8efa19dc;
+        PaintSystemHost* emp = ((HostPlanet*)SP::GetActivePlanet())->emp;
+        ((SpaceTool*)SP::GetCommManager())->FUN_00aeb720(empireId, (int)((::cStarRecordRef_s00ce_6950*)emp)->GetCommContext(), 0xc8fbf7d7,
+                                                        0x8efa19dc, 0, 0);
     }
-
-    void* pLookup = MissionResultLookup((void*)0xc8fbf7d7, (void*)(intptr_t)nResult);
-    SetMissionResult(pPlanet, pLookup);
-    CompleteMissionStep(pPlanet, pLookup, 0xc8fbf7d7, nResult);
 }
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { void * GetCommManager(); }
+namespace SP { void * GetMissionManager(); }
 
+struct il2c_vc0_s0102cc30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41();
+};
 // @ 0x0102cc30
 extern "C" __declspec(noinline) void CreateNewRaid(void* pPlanet, cMissionData* pMission) throw(...)
 {
-    ResolveNoun(pPlanet);
-    void* pLanguage = (void*)GetLanguageOwner(0);
-    uint32_t nMission = 0xffffffff;
-    switch (*(uint32_t*)((uint8_t*)pLanguage + 0x58)) {
-    case 0:
-    case 9:
-    case 0x12:
-        nMission = 0x5d182075;
-        break;
-    case 1:
-    case 10:
-        nMission = 0x2b795e0d;
-        break;
-    case 2:
-    case 0xb:
-        nMission = 0x4b708009;
-        break;
-    case 3:
-    case 0xc:
-        nMission = 0xc052cccf;
-        break;
-    case 4:
-    case 0xd:
-        nMission = 0x29e235c0;
-        break;
-    case 5:
-    case 0xe:
-        nMission = 0xf46a1fc4;
-        break;
-    case 6:
-    case 0xf:
-    case 0x11:
-        nMission = 0x34ca76bf;
-        break;
-    case 7:
-    case 0x10:
-        nMission = 0xb9656f6;
-        break;
-    default:
-        break;
+    int t1008, t1021, t1028, t1031, t1033, t1039;
+    int t1009 = (int)((cStarManager_s00ba_8830*)(((int)SP::StarManager())))->GetEmpireByID((unsigned int)pPlanet);
+    int t1013 = (-1);
+    switch ((unsigned int)(*(int*)((char*)t1009 + 88))) {
+      case 0:
+      case 9:
+      case 18:
+        t1013 = 1561862261;
+        for (;;) {
+            break;
+          case 1:
+          case 10:
+            t1013 = 729374221;
+            break;
+          case 2:
+          case 11:
+            t1013 = 1265664009;
+            break;
+          case 3:
+          case 12:
+            t1013 = (-1068315441);
+            break;
+          case 4:
+          case 13:
+            t1013 = 702690752;
+            break;
+          case 5:
+          case 14:
+            t1013 = (-194371644);
+            break;
+          case 6:
+          case 15:
+          case 17:
+            t1013 = 885683903;
+            break;
+          case 7:
+          case 16:
+            t1013 = 194402038;
+          case 8:
+          default:
+            break;
+        }
+        int t1016 = 0;
+        for (;;) {
+            if (t1013 != 0) {
+                int t1017 = *(int*)((char*)pMission + 316);
+                int t1022 = (int)((C_00fec590_s01012910*)(((int)SP::GetMissionManager())))->CreateMissionFromID((unsigned int)t1013, (unsigned int)t1017, (unsigned int)t1009, (unsigned int)t1016);
+                t1016 = t1022;
+                if (t1016 != 0) {
+                    t1028 = (int)((il2c_vc0_s0102cc30*)t1016)->s41();
+                    t1031 = (-1955238069);
+                    break;
+                }
+            }
+            t1028 = (-923011113);
+            t1031 = (-2142018002);
+            break;
+        }
+        int t1032 = *(int*)((char*)pMission + 316);
+        ((SpaceTool*)(((int)SP::GetCommManager())))->FUN_00aeb720((int)pPlanet, (int)((int)((cStarRecordRef_s00ce_6950*)t1032)->GetCommContext()), (int)t1028, (int)t1031, (int)t1016, 0);
+        return;
     }
-
-    void* pResult = nullptr;
-    if (nMission != 0) {
-        void* pMissionKey = pMission->mpMissionKey;
-        SP::GetMissionManager();
-        pResult = CreateWantedMission((void*)(intptr_t)nMission, pMissionKey);
-        if (pResult != nullptr)
-            ((void* (*)(void*))((void**)*(void**)pResult)[0xa4 >> 2])(pResult);
-    }
-
-    void* pLookup = MissionResultLookup(pResult == nullptr ? (void*)0xc8fbf7d7
-                                                          : (void*)0xc8fbf7d7,
-                                        pResult == nullptr ? (void*)0x8053662e
-                                                           : (void*)0x8b756f4b);
-    SetMissionResult(pPlanet, pLookup);
-    CompleteMissionStep(pPlanet, pLookup, 0xc8fbf7d7,
-                        pResult == nullptr ? 0x8053662e : 0x8b756f4b);
 }
 
 // @ 0x0102cd30
@@ -1180,150 +1279,65 @@ void Shutdown(void)
 }
 
 // @ 0x0102daa0
-extern "C" __declspec(noinline) void FUN_0102daa0(cGameNounManager* param_1) throw(...)
+// Picks the planets a friendly empire can ask the player to attack: the star of each other empire nearest to the given one,
+// then the first planet with a tribe, civilization or better around it, nearest star first.
+extern "C" __declspec(noinline) void FUN_0102daa0(CommStar* from) throw(...)
 {
-    // ---- Phase 0: erase(begin, end) of the global requested-planets vector.
-    memcpy(g_attackRequestPlanets.begin, g_attackRequestPlanets.end, 0);
-    g_attackRequestPlanets.end = g_attackRequestPlanets.begin;
+    EraseAttackRequests(g_attackRequestPlanets.begin, g_attackRequestPlanets.end);
 
-    // ---- Phase 1: gather the star records around the player's position.
-    void* playerAvatar = ((SP::cGameNounManager*)param_1)->GetAvatar();
-
+    const unsigned int askingEmpire = from->GetEmpireID();
+    CommStarVector stars;
     tStarSearchCriteria criteria;
-    criteria.mFlags = 0x1fff;
     criteria.mMode = 0x20;
-    criteria.mPad08 = 0;
-    criteria.mZero = 0.0f;
-    criteria.mMaxDistance = 0.0f;
-    criteria.mMinusOne = -1.0f;
-    criteria.mPad18 = 0;
+    criteria.mMinDistance = 0.0f;
+    criteria.mMaxDistance = ((cUFOSimulator*)SP::GetUFOSimulator())->GetMaxTravelDistance();
+    ((cStarManager*)SP::StarManager())->GetStarRecords(((cGameNounManager*)from)->GetCities(), &criteria, (VoidPtrVec*)&stars);
 
-    VoidPtrVec star;
-    star.begin = 0;
-    star.end = 0;
-    star.cap = 0;
-
-    float* cities = param_1->GetCities();
-    float maxDistance = ((cUFOSimulator*)SP::GetUFOSimulator())->GetMaxTravelDistance();
-    criteria.mMaxDistance = maxDistance;
-
-    cStarManager* starMgr = (cStarManager*)SP::StarManager();
-    starMgr->GetStarRecords(cities, &criteria, &star);
-
-    // ---- Phase 2: pick the closest civilization per avatar.
-    CivEntry civMap[512];
-    int civMapCount = 0;
-    int starCount = (int)(star.end - star.begin);
-
-    for (int i = 0; i < starCount; ++i) {
-        cGameNounManager* civ = (cGameNounManager*)star.begin[i];
-        void* avatar = ((SP::cGameNounManager*)civ)->GetAvatar();
-
-        cEmpire* empire = (cEmpire*)((::cStarManager_s00ba_8830*)starMgr)->GetEmpireByID((uint)avatar);
-        cEmpireFlags* flags = empire->GetFlags();
-        bool masked = ((cStarRecord_s00bb_9af0*)flags)->TestFlag(2);
-
-        if (avatar == playerAvatar)
-            continue;
-        if (avatar == (void*)SP::GetPlayerEmpireID())
-            continue;
-        if (!((cGameNounManager_s00bb_9c00*)civ)->Flag())
-            continue;
-        if (masked)
-            continue;
-
-        int found = -1;
-        for (int k = 0; k < civMapCount; ++k) {
-            if (civMap[k].key == avatar) {
-                found = k;
-                break;
+    EmpireStarMap nearest;
+    const int numStars = stars.size();
+    for (int i = 0; i < numStars; ++i) {
+        CommStar* const star = stars[i];
+        unsigned int empire = star->GetEmpireID();
+        const bool isHome = ((cStarRecord_s00bb_9af0*)cEmpireFUN_00c30c60((cEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empire)))->TestFlag(2);
+        if (empire != askingEmpire && empire != SP::GetPlayerEmpireID() && star->IsKnown() && !isHome) {
+            if (((EntryMap*)&nearest)->Find(empire).mpNode != nearest.end()) {
+                CommStar* const other = nearest[empire];
+                const Vector3 toStar = Between(star->GetPosition(), from->GetPosition());
+                const Vector3 toOther = Between(other->GetPosition(), from->GetPosition());
+                if (LengthOf(toStar) < LengthOf(toOther))
+                    nearest[empire] = star;
+            } else {
+                empire = star->GetEmpireID();
+                nearest[empire] = star;
             }
         }
-
-        if (found < 0) {
-            // CivCounterMap::GetCounter(avatar) on a missing key inserts it.
-            void* key = ((SP::cGameNounManager*)civ)->GetAvatar();
-            civMap[civMapCount].key = key;
-            civMap[civMapCount].val = civ;
-            ++civMapCount;
-        } else {
-            // Keep the civ whose city is closest to the player's city.
-            void* prev = civMap[found].val;
-            float* base1 = param_1->GetCities();
-            float* curPos = civ->GetCities();
-            float dCur = Dist3(base1, curPos);
-            float* base2 = param_1->GetCities();
-            float* prevPos = ((cGameNounManager*)prev)->GetCities();
-            float dPrev = Dist3(base2, prevPos);
-            if (dPrev > dCur)
-                civMap[found].val = civ;
-        }
     }
 
-    // The original walks the rbtree in ascending-key order.
-    for (int a = 1; a < civMapCount; ++a) {
-        CivEntry e = civMap[a];
-        int b = a - 1;
-        while (b >= 0 && (uint)civMap[b].key > (uint)e.key) {
-            civMap[b + 1] = civMap[b];
-            --b;
-        }
-        civMap[b + 1] = e;
-    }
+    if (!nearest.empty()) {
+        CommStarVector sorted;
+        for (EntryIter it = nearest.begin(); it.mpNode != nearest.end(); it.mpNode = (CommStarNode*)eastl::RBTreeIncrement(it.mpNode))
+            sorted.push_back(it.mpNode->mpStar);
+        FUN_01000660(sorted.mpBegin, sorted.mpEnd, NearerStar(from->GetPosition()));
 
-    // ---- Phase 3: collect the map values, sort them by proximity, and scan
-    // them for the first kind-5 record of each entry.
-    void* collected[512];
-    int collectedCount = 0;
-
-    if (civMapCount > 0) {
-        for (int k = 0; k < civMapCount; ++k) {
-            void* value = civMap[k].val;
-            AddRef(value);
-            collected[collectedCount++] = value;
-        }
-
-        float* base = param_1->GetCities();
-        FUN_01000660((void**)collected, (void**)collected + collectedCount,
-                     base[0], base[1], base[2]);
-
-        for (int i = 0; i < collectedCount; ++i) {
-            cRecordOwner* owner = (cRecordOwner*)collected[i];
-            VoidPtrVec* records = owner->GetRecords();
-            int recordCount = (int)(records->end - records->begin);
-
-            for (int j = 0; j < recordCount; ++j) {
-                cStarRecordRef* rec = (cStarRecordRef*)records->begin[j];
-                if (((SimCivObject_c7_s00b8_dab0*)rec)->GetRecordType() == 5) {
-                    uint context = ((uint)CommContextId(rec));
-                    if (g_attackRequestPlanets.end < g_attackRequestPlanets.cap) {
-                        *g_attackRequestPlanets.end = context;
-                        ++g_attackRequestPlanets.end;
-                    } else {
-                        ((SpUIntVector*)&g_attackRequestPlanets)->DoInsertValue(g_attackRequestPlanets.end,
-                                                          context);
-                    }
-                    break;      // only the first matching record per entry
+        const int numSorted = sorted.size();
+        for (int i = 0; i < numSorted; ++i) {
+            VoidPtrVec* const planets = sorted[i].mpObject->GetPlanets();
+            const int numPlanets = (int)(planets->end - planets->begin);
+            for (int j = 0; j < numPlanets; ++j) {
+                void* const planet = planets->begin[j];
+                if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5) {
+                    AddAttackRequest(CommContextId(planet));
+                    break;
                 }
             }
         }
-
-        // Release the references taken into the collection vector.
-        for (int i = 0; i < collectedCount; ++i)
-            Release(collected[i]);
     }
-
-    // ---- Phase 4: release the star-record vector and its backing store.
-    for (void** p = star.begin; p < star.end; ++p)
-        Release(*p);
-    if (star.begin)
-        operator delete[](star.begin);
 }
 
 static __forceinline void Fn_0102caa0(int arg, Planet* p) { CollectSpice((void*)arg, (cMissionData*)p); }
 static __forceinline void Fn_0102c9e0(int arg, Planet* p, int x) { StartMission((void*)arg, (cMissionData*)p, (void*)x); }
 static __forceinline void Fn_0102cc30(int arg, Planet* p) { CreateNewRaid((void*)arg, (cMissionData*)p); }
-static __forceinline void Fn_0102daa0(Obj* x) { FUN_0102daa0((cGameNounManager*)x); }
+static __forceinline void Fn_0102daa0(Obj* x) { FUN_0102daa0((CommStar*)x); }
 static __forceinline void Fn_0102d0b0(int arg, Obj* x) { AttackPlanet(arg, (int)x); }
 
 static __forceinline SP::cEmpire* EmpireByID(int id) { return (SP::cEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id); }
@@ -1383,7 +1397,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         Obj* m = Fn_00aed3f0(mission);
         if (!m) return;
         if (vc0<int>(m, 0x60) == 0) ((SP::cSPMission*)m)->Accept();
-        else ((cMissionMultiStep*)m)->FUN_00c59eb0();
+        else ((cMissionMultiStep*)m)->AcceptCurrentStep();
         return;
     }
     case (int)0xacc50317:
@@ -1509,7 +1523,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         if (!mission) return;
         Obj* m = Fn_00aed3f0(mission);
         if (!m) return;
-        ((cMissionMultiStep*)m)->FUN_00c59f00();
+        ((cMissionMultiStep*)m)->CompleteCurrentStep();
         return;
     }
     case 0xc5d2701:
@@ -1714,29 +1728,26 @@ public:
 bool cSlotPool_s0102_f0d0::f0102f0d0(int* pUnused, int* record)
 {
     (void)pUnused;
-    int keyA = record[2];
-    int keyC = record[4];
-    int keyB = record[6];
+    int type = record[6];
+    Triple key = { record[2], type, record[4] };
 
-    if (keyB == (int)0x476a98c7) {
+    if (type == 0x476a98c7) {
         for (int i = 0; i < 3; ++i) {
-            if (((uint)mCacheMask & (1u << i)) && (int)mSlots[i].a == keyA && (int)mSlots[i].b == keyB &&
-                (int)mSlots[i].c == keyC)
+            if (((uint)mCacheMask & (1u << i)) && mSlots[i].a == key.a && (int)mSlots[i].b == type &&
+                mSlots[i].c == key.c)
                 mTaken[i] = 0;
+            type = 0x476a98c7;      // already equal; retail tests slots 1 and 2 against the constant
         }
-        return true;
-    }
-
-    for (int slot = 0; slot < 3; ++slot) {
-        if ((uint)mSlotMask & (1u << slot)) {
-            uint b = 1;
-            for (int idx = 0; idx < 7; ++idx) {
-                if (b & (uint)mTaken5[slot]) {
-                    Triple* e = &mEntries[slot * 7 + idx];
-                    if ((int)e->a == keyA && (int)e->b == keyB && (int)e->c == keyC)
-                        mTaken5[slot] = ~(int)b & mTaken5[slot];
+    } else {
+        for (int slot = 0; slot < 3; ++slot) {
+            if ((uint)mSlotMask & (1u << slot)) {
+                for (uint idx = 0, b = 1; idx < 7; ++idx, b = (b << 1) | (b >> 31)) {
+                    if (b & (uint)mTaken5[slot]) {
+                        Triple* e = &mEntries[slot * 7 + idx];
+                        if ((int)e->a == (int)key.a && (int)e->b == type && (int)e->c == (int)key.c)
+                            mTaken5[slot] = ~(int)b & mTaken5[slot];
+                    }
                 }
-                b = (b << 1) | (b >> 31);
             }
         }
     }
@@ -1854,38 +1865,51 @@ struct Vec3_s00bf_4170 { float mX, mY, mZ; };
 
 void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue);
 
+extern "C" unsigned char g_015b7600[];
+struct View00bf4a60_s0102f5a0 {};
+union Call00bf4a60_s0102f5a0 { void (__fastcall* fn)(void*, int, int*, const Vec3_s00bf_4170*); void (View00bf4a60_s0102f5a0::*method)(unsigned int, unsigned int); };
 // @ 0x0102f5a0
 bool cSlotPool_s0102_f0d0::f0102f5a0(int arg)
 {
-    (void)arg;
-    bool found = false;
-    int slot = mNext5;
-    for (int i = 0; i < 3; ++i) {
-        if (mTaken5[slot] == 0) {
-            found = true;
-            break;
+    int t1005 = mNext5;
+    bool v_l1 = false;
+    int t1007 = 0;
+    for (;;) {
+        if (*(int*)((char*)this + t1005*4 + 288) != 0) {
+            t1005 = ((int)&*(int*)((char*)t1005 + 1)) % 3;
+            t1007 = t1007 + 1;
+            if (t1007 < 3) {
+                continue;
+            }
+        } else {
+            v_l1 = true;
         }
-        slot = (slot + 1) % 3;
+        break;
     }
-    Triple* e = &mEntries[slot * 7];
-    for (int j = 0; j < 0x1c; j += 4) {
-        SetModelTypeKey(nullptr, 0, (int*)&g_ProtoKeys[j / 4], (const Vec3_s00bf_4170*)e);
-        ++e;
+    int t1015 = (int)&*(int*)((char*)(((int)(t1005 * 84))) + (int)this + 36);
+    int t1016 = 0;
+    do {
+        Call00bf4a60_s0102f5a0 setKey;
+        setKey.fn = &SetModelTypeKey;
+        (((View00bf4a60_s0102f5a0*)arg)->*setKey.method)((unsigned int)(*(int*)((char*)t1016 + (int)g_015b7600)), t1015);
+        t1016 = t1016 + 4;
+        t1015 = t1015 + 12;
+    } while ((unsigned int)t1016 < 28);
+    *(int*)((char*)(((int)&mSlotMask))) &= ((int)(~((int)(1 << t1005))));
+    if (t1005 == mNext5) {
+        mNext5 = (int)(((int)(((int)(mNext5 + 1)) % 3)));
     }
-    mSlotMask &= ~(1 << slot);
-    int cur = mSlotMask;
-    if (slot == mNext5)
-        mNext5 = (mNext5 + 1) % 3;
-    while (cur != 7) {
-        f0102f340();
-        cur = mSlotMask;
+    if (mSlotMask != 7) {
+        do {
+            this->f0102f340();
+        } while ((int)mSlotMask != 7);
     }
-    int curB = mCacheMask;
-    while (curB != 7) {
-        f0102f4a0();
-        curB = mCacheMask;
+    if ((int)mCacheMask != 7) {
+        do {
+            this->f0102f4a0();
+        } while ((int)mCacheMask != 7);
     }
-    return found;
+    return v_l1;
 }
 
 // @ 0x0102f660

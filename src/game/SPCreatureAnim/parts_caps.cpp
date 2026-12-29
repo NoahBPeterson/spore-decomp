@@ -12,6 +12,9 @@
 #include "SP/SPUILayoutHelpers.h"
 #include "map_index.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "eastl/map.h"
+#include "eastl/vector.h"
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 struct RBNode;
@@ -40,14 +43,13 @@ typedef unsigned int  uint32;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" uint32 g_DeformTable[];                                                        // 0x015506c8
-extern void   DoInsertValue(void* dst, void* src, int size);                          // 0x011e0744
 extern "C" void   RBTreeInsert_009216a0(void* node, void* where, void* head, int left) throw(...);            // 0x009216a0
-extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
+char const* g_CmdDeformName = "deform";                                              // 0x01551774
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
 extern void   operator delete[](void* p);                                             // 0x00f47380
-extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
 extern "C" void*  g_TI_cError;                                                            // 0x014f9174
-extern char   g_emptyStr[];                                                           // 0x01667bac
+extern wchar_t gEmptyString16[];                                                  // 0x01667bac
+#define g_emptyStr ((char*)gEmptyString16)
 float g_ThresholdLimit = -0.1f;                                                       // 0x01550b84
 void* g_CapabilitiesVec = 0;                                                      // 0x0166c070
 void* g_CapabilityNameMap = 0;                                                    // 0x0166c074
@@ -72,10 +74,6 @@ namespace nSPCreatureAnim {
 typedef void  (__thiscall *vt_v_ii)(void*, int, int);
 typedef float (__thiscall *Fn_fp)(void*, uint32);
 
-struct CmdNew {
-    void mctor(); // 0x0083c800 cCommandBase::cCommandBase
-};
-
 struct cCmdObj {
     void**   vtbl;
     uint32_t m04[11];
@@ -84,13 +82,17 @@ struct cCmdObj {
     void InitDeform(int a, int b);            // 0x009fc3e0
 };
 
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0, SPGonzago/InteractionAgent.cpp
+
+struct Elem14_s009fcac0;
 struct Elem14 {
+    Elem14() {}
+    Elem14(const Elem14_s009fcac0& o);        // copy of a heap element, inlined by adjust_heap_elem
     void*  b;
     void*  e;
     void*  c;
     uint32 allocFlag;
     uint32 val;
-    void RangeInitialize(int n);              // 0x00475ab0
     Elem14* ElemCopy(const Elem14* src);      // 0x009fc440
     Elem14& operator=(const Elem14& o) { if (&o != this) ((::BasicString*)this)->assign((char const*)o.b, (char const*)o.e); val = o.val; return *this; }
 };
@@ -138,10 +140,12 @@ typedef bool (*CapCmp)(const CapName&, const CapName&);
 extern void   insertion_sort_elem(void* first, void* last, CapCmp compare);                         // 0x009fcdb0
 extern void   insertion_sort_simple_elem(void* first, void* last, CapCmp compare);                  // 0x009fcef0
 extern void   partial_sort_elem(void* first, void* middle, void* last, CapCmp compare);             // 0x009fd620
-extern void   make_heap_elem(void* first, void* last, CapCmp compare);                              // 0x009fd3d0
-extern void   adjust_heap_elem(void* first, int top, int heapSize, int pos, CapName value, CapCmp compare); // 0x009fd040
-extern void   sort_heap_elem(void* first, void* last, CapCmp compare);                              // 0x009fd4d0
-extern void   swap_elem(void* a, void* b);                                                          // 0x009fcac0
+struct Elem14_s009fcac0;
+typedef bool (*ElemCmp_s009fcac0)(const Elem14_s009fcac0&, const Elem14_s009fcac0&);
+extern void   make_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009fcac0 compare);                              // 0x009fd3d0
+extern void   adjust_heap_elem(Elem14_s009fcac0* first, int top, int heapSize, int pos, Elem14_s009fcac0 value, ElemCmp_s009fcac0 compare); // 0x009fd040
+extern void   sort_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009fcac0 compare);                              // 0x009fd4d0
+extern void   swap_elem(Elem14_s009fcac0* a, Elem14_s009fcac0* b);                                  // 0x009fcac0
 
 // Stand-in with the slice's exact capability_name shape, used by the byte-exact get_partition.
 struct Elem14_s009fcdb0 {
@@ -161,16 +165,6 @@ struct CapVec {
     void resize(uint32 n);                                                       // 0x009fe2d0
     void DoInsertValues(CapName* pos, uint32 n, const CapName& value);           // 0x009fdb00
     void erase(CapName* first, CapName* last);                                   // 0x009fda60
-};
-
-struct MapIdxA {
-    void*  f0;
-    void*  anchor0;
-    void*  anchor1;
-    void*  root;
-    void*  f10;
-    uint32 size;
-    void* insert(const uint32& key);                                   // 0x009fd950
 };
 
 struct RBNodeB;
@@ -442,19 +436,11 @@ extern "C" Parser* __cdecl CreateParser();                                      
 bool ReadPartsCapsBinary(EA::IO::IStream* stream);                                       // 0x009fe6c0
 
 struct ResList { ResKey3* begin; ResKey3* end; };
-extern ResList* g_resList;                                                             // 0x0166c070
 
 uint32 PackFourCC(const char* p);
-void ElemConstructRange(Elem14** out, Elem14* begin, Elem14* end, Elem14* dst0);
 void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c);
 void ElemFill(Elem14* dst, unsigned n, Elem14* src);
 struct FalseType { FalseType() {} };
-struct ElemIter_s009f_db00 {
-    Elem14* mIterator;
-    ElemIter_s009f_db00(Elem14* p) : mIterator(p) {}
-};
-ElemIter_s009f_db00 ElemConstructRange(ElemIter_s009f_db00 first, ElemIter_s009f_db00 last, ElemIter_s009f_db00 dest, FalseType);  // 0x009fc5b0
-void ElemFill(Elem14* dst, unsigned n, Elem14* src, FalseType);  // 0x009fc6c0
 Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c);
 Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c);
 void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, Elem14*));
@@ -586,7 +572,7 @@ uint32 PackFourCC(const char* p)
 
 // declarations shared with _at_009f0000.cpp (moved with the functions below)
 struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (thiscall, ret 8)
-namespace nSPCreatureAnim { struct creature_part_caps_holder { void RecomputeCreature(); }; } using ::nSPCreatureAnim::creature_part_caps_holder;                // 0x009b3010 (thiscall)
+namespace nSPCreatureAnim { struct creature_part_caps_holder { uint32_t mUnk0[2]; uint32_t mSlots[0x20]; unsigned char mSlotFlags[0x20]; void RecomputeCreature(); }; } using ::nSPCreatureAnim::creature_part_caps_holder;                // 0x009b3010 (thiscall)
 extern void* gFeedbackNameTree;
 extern void* gBehaviorKeyTree;
 extern void* gDefaultBehavior;
@@ -606,47 +592,53 @@ int FeedbackLookupName(const char* name)
     return 0;
 }
 
+// behaviour group id -> the behaviour ids it expands to
+struct BehaviorGroupMap : eastl::map<uint32, eastl::vector<uint32> > {
+    __forceinline iterator lookup(const uint32& key)
+    {
+        node_type* current = (node_type*)mAnchor.mpNodeParent;
+        eastl::rbtree_node_base* lower = &mAnchor;
+        while (current) {
+            if (!(current->mValue.first < key)) {
+                lower = current;
+                current = (node_type*)current->mpNodeLeft;
+            } else {
+                current = (node_type*)current->mpNodeRight;
+            }
+        }
+        iterator it(lower);
+        if (it == end() || key < it->first)
+            it = end();
+        return it;
+    }
+};
+
 // @ 0x009fc140
+// self is a creature_part_caps_holder, cast at each use: a local pointer copy of it moves count's stack home.
 void BehaviorTableExpand(int self)
 {
-    char* p = (char*)self;
-    int i = 0;
-    while (*(int*)(p + 8 + i * 4) != 0) {
-        ++i;
-        if (i >= 0x20)
+    int count;  // left unset when every slot is taken, as in retail
+    for (int i = 0; i < 0x20; ++i) {
+        if (((creature_part_caps_holder*)self)->mSlots[i] == 0) {
+            count = i;
             break;
+        }
     }
-    int j = 0;
-    char* flags = p + 0x88;
-    for (; j < 0x20; ++j) {
-        uint32 key = *(uint32*)(p + 8 + j * 4);
+    for (int j = 0; j < 0x20; ++j) {
+        const uint32 key = ((creature_part_caps_holder*)self)->mSlots[j];
         if (key == 0)
             break;
-        char* tree = (char*)gBehaviorGroupTree;
-        char* head = tree + 4;
-        char* node = *(char**)(tree + 0xc);
-        char* parent = head;
-        while (node) {
-            if (*(uint32*)(node + 0x10) < key) {
-                node = *(char**)node;
-            } else {
-                parent = node;
-                node = *(char**)(node + 4);
-            }
-        }
-        if (parent == head || key < *(uint32*)(parent + 0x10))
-            parent = head;
-        if (parent != head) {
-            uint32 cnt = (uint32)((*(char**)(parent + 0x18) - *(char**)(parent + 0x14)) >> 2);
-            char* vb = *(char**)(parent + 0x14);
-            for (uint32 k = 0; k < cnt; ++k) {
-                *(uint32*)(p + 8 + i * 4) = *(uint32*)(vb + k * 4);
-                *(char*)(p + 0x88 + i) = flags[j];
-                ++i;
+        BehaviorGroupMap* groups = (BehaviorGroupMap*)gBehaviorGroupTree;
+        BehaviorGroupMap::iterator it = groups->lookup(key);
+        if (it != groups->end()) {
+            for (uint32 k = 0; k < it->second.size(); ++k) {
+                ((creature_part_caps_holder*)self)->mSlots[count] = it->second[k];
+                ((creature_part_caps_holder*)self)->mSlotFlags[count] = ((creature_part_caps_holder*)self)->mSlotFlags[j];
+                ++count;
             }
         }
     }
-    ((creature_part_caps_holder*)p)->RecomputeCreature();
+    ((creature_part_caps_holder*)self)->RecomputeCreature();
 }
 
 // @ 0x009fc220
@@ -727,7 +719,7 @@ void cCmdObj::InitDeform(int a, int b)
     this->SetAB(a, b);
     void* cmd = operator new[](0x10, "ArgScript/Deform", 0, 0, 0, 0);
     if (cmd) {
-        ((CmdNew*)cmd)->mctor();
+        ((EA::ArgScript::cCommandBase*)cmd)->EA::ArgScript::cCommandBase::cCommandBase();
         *(void**)cmd = &vtbl_DeformCmd;
     } else {
         cmd = 0;
@@ -738,14 +730,14 @@ void cCmdObj::InitDeform(int a, int b)
 // @ 0x009fc440
 static inline char* CharStringUninitializedCopy_009fc440(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
-    DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+    memcpy(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
 }
 
 static inline void RangeInitialize_009fc440(Elem14* self, const char* pBegin, const char* pEnd)
 {
     const size_t n = (size_t)(pEnd - pBegin);
-    self->RangeInitialize((int)(n + 1));
+    reinterpret_cast<cString8*>(self)->RangeInitialize((int)(n + 1));
     self->e = CharStringUninitializedCopy_009fc440(pBegin, pEnd, (char*)self->b);
     *(char*)self->e = 0;
 }
@@ -798,7 +790,7 @@ ElemIter ElemConstructRange(ElemIter first, ElemIter last, ElemIter dest)
         uint32 allocFlag;
         static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
         {
-            DoInsertValue(pDestination, (void*)pSource, (int)(pSourceEnd - pSource));
+            memcpy(pDestination, (void*)pSource, (int)(pSourceEnd - pSource));
             return pDestination + (pSourceEnd - pSource);
         }
         __forceinline char* DoAllocate(unsigned n)
@@ -857,7 +849,7 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
         uint32 allocFlag;
         static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
         {
-            DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+            memcpy(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
             return pDestination + (pSourceEnd - pSource);
         }
         __forceinline char* DoAllocate(unsigned n)
@@ -894,43 +886,53 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
         {}
     };
     int z = 0;
-    if (z) DoInsertValue(&dst, &dst, 0);
+    if (z) memmove(&dst, &dst, 0);
     LocalElem* d = (LocalElem*)dst;
     for (; n > 0; --n, ++d)
         new ((void*)d) LocalElem(*(const LocalElem*)src);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_01448758[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
 // @ 0x009fc8b0
 Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c)
 {
-    if (a == b)
-        return c;
-    do {
-        if (c) {
-            c->b = 0;
-            c->e = 0;
-            c->c = 0;
-            unsigned len = (unsigned)((char*)a->e - (char*)a->b);
-            unsigned sz = len + 1;
-            if (sz > 1) {
-                char* p = (char*)operator new[](sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
-                c->b = p;
-                c->e = p;
-                c->c = p + sz;
-            } else {
-                c->b = (void*)0x1667bac;
-                c->e = (void*)0x1667bac;
-                c->c = (void*)0x1667bad;
+    int t1025;
+    if ((*(int*)&a) != (int)b) {
+        do {
+            int t1006 = 0;
+            if ((*(int*)&c) != t1006) {
+                *(int*)((char*)((*(int*)&c))) = t1006;
+                *(int*)((char*)((*(int*)&c)) + 4) = (int)((int)(*(int*)((char*)((*(int*)&c)))));
+                *(int*)((char*)((*(int*)&c)) + 8) = t1006;
+                int t1019 = *(int*)((char*)((*(int*)&a)) + 4);
+                int t1008 = *(int*)((char*)((*(int*)&a)));
+                int t1010 = ((int)(t1019 - t1008)) + 1;
+                if ((unsigned int)t1010 > 1) {
+                    int t1011 = (int)operator new[]((unsigned int)t1010, (char const *)g_01448758, (int)t1006, (unsigned int)t1006, (char const *)g_013ebb38, 209);
+                    *(int*)((char*)((*(int*)&c))) = t1011;
+                    *(int*)((char*)((*(int*)&c)) + 4) = (int)((int)(*(int*)((char*)((*(int*)&c)))));
+                    *(int*)((char*)((*(int*)&c)) + 8) = (t1011 + t1010);
+                } else {
+                    *(int*)((char*)((*(int*)&c))) = (int)g_01667bac;
+                    *(int*)((char*)((*(int*)&c)) + 4) = (int)g_01667bac;
+                    *(int*)((char*)((*(int*)&c)) + 8) = (int)g_01667bad;
+                }
+                int t1015 = *(int*)((char*)((*(int*)&c)));
+                memcpy((void*)t1015, (const void*)t1008, (unsigned int)((unsigned int)(((int)(t1019 - t1008)))));
+                *(int*)((char*)((*(int*)&c)) + 4) = ((t1015 - t1008) + t1019);
+                *(unsigned char*)((char*)((int)(*(int*)((char*)((*(int*)&c)) + 4)))) = 0;
+                *(int*)((char*)((*(int*)&c)) + 16) = (int)(((int)(*(int*)((char*)((*(int*)&a)) + 16))));
             }
-            DoInsertValue(c->b, a->b, len);
-            c->e = (char*)c->b + len;
-            *((char*)c->b + len) = 0;
-            c->val = a->val;
-        }
-        ++a;
-        ++c;
-    } while (a != b);
-    return c;
+            (*(int*)&a) = (int)((*(int*)&a) + 20);
+            (*(int*)&c) = (int)((*(int*)&c) + 20);
+        } while ((*(int*)&a) != (int)b);
+    }
+    return (Elem14*)((int)((*(int*)&c)));
 }
 
 // @ 0x009fc970
@@ -994,7 +996,7 @@ static inline void ElemInitCopyLocal(CapName* d, const CapName& s)
         d->name.c = g_emptyStr + 1;
     }
     d->name.e = d->name.b;
-    DoInsertValue(d->name.b, s.name.b, n);
+    memcpy(d->name.b, s.name.b, n);
     d->name.e = (char*)d->name.b + n;
     *(char*)d->name.e = 0;
     d->val = s.val;
@@ -1074,13 +1076,12 @@ static __forceinline void ElemInitCopy_s009fcac0(Elem14_s009fcac0* d, const Elem
         d->c = g_emptyStr + 1;
     }
     d->e = d->b;
-    DoInsertValue(d->b, s.b, (int)n);
+    memcpy(d->b, s.b, (int)n);
     d->e = (char*)d->b + n;
     *(char*)d->e = 0;
     d->val = s.val;
 }
 inline Elem14_s009fcac0::Elem14_s009fcac0(const Elem14_s009fcac0& o) { ElemInitCopy_s009fcac0(this, o); }
-typedef bool (*ElemCmp_s009fcac0)(const Elem14_s009fcac0&, const Elem14_s009fcac0&);
 
 // @ 0x009fcac0
 void swap_elem(Elem14_s009fcac0* a, Elem14_s009fcac0* b)
@@ -1112,7 +1113,8 @@ void cDeformSpecBlockCommand_s009fcb30::Execute(ArgArgs* args)
         if (iter == (void*)((char*)tree + 4)) {
             cErr16 buf;
             ErrorStringCtor((int*)&buf, "deformSpec capability \"%s\" doesn't exist", *a);
-            CxxThrowException(&buf, &g_TI_cError);
+            _CxxThrowException(&buf, reinterpret_cast<_ThrowInfo*>(&g_TI_cError));
+            __assume(0);
         }
         *(uint32*)((char*)(*(void**)((char*)this + 0x30)) + 4) = fourcc;
         void* p = operator new[](0x14, "Anim/partscaps/deformdesc", 0, 0, 0, 0);
@@ -1124,11 +1126,41 @@ void cDeformSpecBlockCommand_s009fcb30::Execute(ArgArgs* args)
     ((Fn_vp_s009fcb30)(*(void***)base)[0x8c / 4])(base, this);
 }
 
-struct Desc16_s009fcc10 { uint32 f0, f4, f8, fc; };
+struct Desc16_s009fcc10 { uint32 f0; float f4, f8; uint32 fc; };
 struct DescVec16_s009fcc10 {
     Desc16_s009fcc10* begin; Desc16_s009fcc10* end; Desc16_s009fcc10* cap;
     void DoInsertValues(Desc16_s009fcc10* pos, uint32 n, const Desc16_s009fcc10& value);   // 0x009fcc10
     void FUN_009fd530(uint32 n);                 // 0x009fd530 (ret 4)
+    int mAllocator[2];
+    DescVec16_s009fcc10() : begin(0), end(0), cap(0) {}
+    static void* operator new(unsigned int size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    uint32 size() const { return (uint32)(end - begin); }
+    Desc16_s009fcc10& operator[](uint32 n) { return begin[n]; }
+    static __forceinline Desc16_s009fcc10* Copy(const Desc16_s009fcc10* first, const Desc16_s009fcc10* last, Desc16_s009fcc10* result)
+    {
+        for (; first != last; ++first, ++result)
+            *result = *first;
+        return result;
+    }
+    static __forceinline void Destroy(Desc16_s009fcc10* first, Desc16_s009fcc10* last)
+    {
+        for (; first < last; ++first)
+            first->~Desc16_s009fcc10();
+    }
+    __forceinline Desc16_s009fcc10* erase(Desc16_s009fcc10* first, Desc16_s009fcc10* last)
+    {
+        Desc16_s009fcc10* const position = Copy(last, end, first);
+        Destroy(position, end);
+        end -= last - first;
+        return first;
+    }
+    __forceinline void resize(uint32 n)
+    {
+        if (n > size())
+            DoInsertValues(end, n - size(), Desc16_s009fcc10());
+        else
+            erase(begin + n, end);
+    }
 };
 struct InsertIter16_s009fcc10 { Desc16_s009fcc10* mpCurrent; InsertIter16_s009fcc10() : mpCurrent(0) {} };
 struct InsertTag16_s009fcc10 {};
@@ -1187,15 +1219,28 @@ void DescVec16_s009fcc10::DoInsertValues(Desc16_s009fcc10* position, uint32 n, c
     }
 }
 
-static void promote_heap_elem_s009fd040(Elem14_s009fcac0* first, int topPosition, int position, Elem14_s009fcac0 value, ElemCmp_s009fcac0 compare)
+static __forceinline void ElemInitRange_s009fd3d0(Elem14_s009fcac0* d, const char* first, const char* last)
 {
-    int parentPosition = (position - 1) >> 1;
-    while ((position > topPosition) && compare(first[parentPosition], value)) {
-        first[position] = first[parentPosition];
-        position = parentPosition;
-        parentPosition = (position - 1) >> 1;
+    const uint32 n = (uint32)(last - first) + 1;
+    if (n > 1) {
+        d->b = operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        d->e = d->b;
+        d->c = (char*)d->b + n;
+    } else {
+        d->b = g_emptyStr;
+        d->e = d->b;
+        d->c = (char*)d->b + 1;
     }
-    first[position] = value;
+    char* const dest = (char*)d->b;
+    memcpy(dest, (void*)first, (int)(last - first));
+    d->e = dest + (last - first);
+    *(char*)d->e = 0;
+}
+__forceinline Elem14::Elem14(const Elem14_s009fcac0& o)
+{
+    b = 0; e = 0; c = 0;
+    ElemInitRange_s009fd3d0((Elem14_s009fcac0*)this, (const char*)o.b, (const char*)o.e);
+    val = o.val;
 }
 
 // @ 0x009fd040
@@ -1212,7 +1257,7 @@ void adjust_heap_elem(Elem14_s009fcac0* first, int topPosition, int heapSize, in
         first[position] = first[childPosition - 1];
         position = childPosition - 1;
     }
-    promote_heap_elem_s009fd040(first, topPosition, position, value, compare);
+    ElemHeapSiftUp((int)first, topPosition, position, value, (bool (*)(Elem14*, Elem14*))compare);
 }
 
 // @ 0x009fd1a0
@@ -1223,28 +1268,11 @@ void pop_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009
     adjust_heap_elem(first, 0, (int)(last - first) - 1, 0, tempBottom, compare);
 }
 
-static __forceinline void ElemInitRange_s009fd3d0(Elem14_s009fcac0* d, const char* first, const char* last)
-{
-    const uint32 n = (uint32)(last - first) + 1;
-    if (n > 1) {
-        d->b = operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
-        d->e = d->b;
-        d->c = (char*)d->b + n;
-    } else {
-        d->b = g_emptyStr;
-        d->e = d->b;
-        d->c = (char*)d->b + 1;
-    }
-    char* const dest = (char*)d->b;
-    DoInsertValue(dest, (void*)first, (int)(last - first));
-    d->e = dest + (last - first);
-    *(char*)d->e = 0;
-}
 struct HeapElem14_s009fd3d0 : Elem14_s009fcac0 {
     __forceinline HeapElem14_s009fd3d0(const Elem14_s009fcac0& o) { b = 0; e = 0; c = 0; ElemInitRange_s009fd3d0(this, (const char*)o.b, (const char*)o.e); val = o.val; }
     ~HeapElem14_s009fd3d0() {}
 };
-void AdjustHeapValue(Elem14_s009fcac0* first, int topPosition, int heapSize, int position, HeapElem14_s009fd3d0 value, ElemCmp_s009fcac0 compare);  // 0x009fd040
+typedef void (*AdjustHeap_s009fd3d0)(Elem14_s009fcac0* first, int topPosition, int heapSize, int position, HeapElem14_s009fd3d0 value, ElemCmp_s009fcac0 compare);
 
 // @ 0x009fd3d0
 void make_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009fcac0 compare)
@@ -1254,7 +1282,7 @@ void make_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s00
         int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
             --parentPosition;
-            AdjustHeapValue(first, parentPosition, heapSize, parentPosition, HeapElem14_s009fd3d0(first[parentPosition]), compare);
+            reinterpret_cast<AdjustHeap_s009fd3d0>(&adjust_heap_elem)(first, parentPosition, heapSize, parentPosition, HeapElem14_s009fd3d0(first[parentPosition]), compare);
         } while (parentPosition != 0);
     }
 }
@@ -1268,7 +1296,7 @@ void sort_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s00
     }
 }
 
-extern float g_OneFloat_s009fd840;   // 0x01485720
+namespace nSPCreatureAnim { extern const float kOne; }                               // 0x01485720
 typedef int   (__thiscall *Fn_iv_s009fd840)(void*);
 typedef int   (__thiscall *Fn_ii_s009fd840)(void*, int);
 typedef float (__thiscall *Fn_fi_s009fd840)(void*, int);
@@ -1277,28 +1305,33 @@ struct cDeformBlockCommand_s009fd840 {
     void Execute(ArgArgs* args);                 // 0x009fd840
 };
 
+#include "EA/ArgScript/cIParser.h"
+struct DeformData_s009fd840 { char pad0[8]; DescVec16_s009fcc10* mpDescs; char padC[0x10]; float mLimit; };
+
 // @ 0x009fd840
 void cDeformBlockCommand_s009fd840::Execute(ArgArgs* args)
 {
-    if (*(float*)((char*)(*(void**)((char*)this + 0xc)) + 0x1c) > g_ThresholdLimit) {
-        int r = ((Fn_iv_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x2c / 4])(*(void**)((char*)this + 4));
-        uint32* a = (uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(4 + (r >= 3));
-        DescVec16_s009fcc10* v = *(DescVec16_s009fcc10**)((char*)(*(void**)((char*)this + 0xc)) + 8);
-        v->FUN_009fd530((uint32)(((char*)v->end - (char*)v->begin) >> 4) + 1);
-        Desc16_s009fcc10* d = (Desc16_s009fcc10*)((char*)(*(DescVec16_s009fcc10**)((char*)(*(void**)((char*)this + 0xc)) + 8))->end - 0x10);
-        d->f0 = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
+    struct View { int vt; EA::ArgScript::cIParser* mpParser; int pad8; DeformData_s009fd840* mpData; };
+    View* self = (View*)this;
+    if (!(g_ThresholdLimit >= self->mpData->mLimit)) {
+        int r = self->mpParser->Version();
+        char const* const* a = (char const* const*)((EA::ArgScript::cArguments*)args)->MainArguments(4 + (r >= 3));
+        DescVec16_s009fcc10* v = self->mpData->mpDescs;
+        v->FUN_009fd530((uint32)(v->end - v->begin) + 1);
+        Desc16_s009fcc10* d = self->mpData->mpDescs->end - 1;
+        const char* n = (const char*)a[0]; d->f0 = EA::Hash::FNV1_String8(n, 0x811c9dc5, 1);
         int i = 1;
-        *(float*)&d->f4 = ((Fn_fi_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x98 / 4])(*(void**)((char*)this + 4), a[1]);
+        *(float*)&d->f4 = self->mpParser->ParseFloat((const char*)a[1]);
         if (r >= 3) {
             i = 2;
-            *(float*)&d->f8 = ((Fn_fi_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x98 / 4])(*(void**)((char*)this + 4), a[2]);
+            *(float*)&d->f8 = self->mpParser->ParseFloat((const char*)a[2]);
         }
         else {
-            *(float*)&d->f8 = g_OneFloat_s009fd840;
+            *(float*)&d->f8 = nSPCreatureAnim::kOne;
         }
         d->fc = 0;
-        d->fc |= (((Fn_ii_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x9c / 4])(*(void**)((char*)this + 4), a[i + 1]) == 0) ? 1 : 0;
-        d->fc |= (((Fn_ii_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x9c / 4])(*(void**)((char*)this + 4), a[i + 2]) != 0) ? 2 : 0;
+        d->fc |= (self->mpParser->ParseInt((const char*)a[++i]) == 0) ? 1 : 0;
+        d->fc |= (self->mpParser->ParseInt((const char*)a[++i]) != 0) ? 2 : 0;
     }
 }
 
@@ -1346,7 +1379,7 @@ Elem14_s009fcdb0* get_partition_elem(Elem14_s009fcdb0* first, Elem14_s009fcdb0* 
             --last;
         if (first >= last)
             return first;
-        swap_elem(first, last);
+        swap_elem(reinterpret_cast<Elem14_s009fcac0*>(first), reinterpret_cast<Elem14_s009fcac0*>(last));
     }
 }
 
@@ -1355,15 +1388,15 @@ void partial_sort_elem(void* first, void* middle, void* last, CapCmp compare)
 {
     typedef bool (*Compare_009fd620)(const NamedValue_009fcdb0&, const NamedValue_009fcdb0&);
     typedef void (*AdjustHeap_009fd620)(void* first, int top, int heapSize, int position, NamedValue_009fcdb0 value, CapCmp compare);
-    make_heap_elem(first, middle, compare);
+    make_heap_elem(static_cast<Elem14_s009fcac0*>(first), static_cast<Elem14_s009fcac0*>(middle), reinterpret_cast<ElemCmp_s009fcac0>(compare));
     for (NamedValue_009fcdb0* i = (NamedValue_009fcdb0*)middle; i < (NamedValue_009fcdb0*)last; ++i) {
         if (((Compare_009fd620)compare)(*i, *(NamedValue_009fcdb0*)first)) {
             const NamedValue_009fcdb0 temp(*i);
             *i = *(NamedValue_009fcdb0*)first;
-            ((AdjustHeap_009fd620)(void (__cdecl *)(void*, int, int, int, CapName, CapCmp))adjust_heap_elem)(first, 0, (int)((NamedValue_009fcdb0*)middle - (NamedValue_009fcdb0*)first), 0, temp, compare);
+            ((AdjustHeap_009fd620)adjust_heap_elem)(first, 0, (int)((NamedValue_009fcdb0*)middle - (NamedValue_009fcdb0*)first), 0, temp, compare);
         }
     }
-    sort_heap_elem(first, middle, compare);
+    sort_heap_elem(static_cast<Elem14_s009fcac0*>(first), static_cast<Elem14_s009fcac0*>(middle), reinterpret_cast<ElemCmp_s009fcac0>(compare));
 }
 
 // tagged-vector copy instantiation (slice s009fd7f0)
@@ -1452,27 +1485,36 @@ Vec4_s009fdab0::Vec4_s009fdab0(const uint32* tagSrc, const Raw4_s009fdab0* v)
 {
 }
 
+struct ElemIter_s009f_db00 {
+    Elem14* mIterator;
+    ElemIter_s009f_db00(Elem14* p) : mIterator(p) {}
+};
+typedef ElemIter_s009f_db00 (*ElemConstructRange_s009fc5b0)(ElemIter_s009f_db00 first, ElemIter_s009f_db00 last, ElemIter_s009f_db00 dest, FalseType);
+typedef void (*ElemFill_s009fc6c0)(Elem14* dst, unsigned n, Elem14* src, FalseType);
+
 // @ 0x009fdb00
 void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
 {
     struct VecA { CapName* begin; CapName* end; CapName* cap; };
     if (n <= (uint32)(cap - end)) {
         if (n > 0) {
-            CapName temp(value);
+            Elem14 tempStorage;
+            tempStorage.ElemCopy(reinterpret_cast<const Elem14*>(&value));
+            CapName& temp = reinterpret_cast<CapName&>(tempStorage);
             VecA* __restrict va = (VecA*)this;
             uint32 nExtra = (uint32)(va->end - pos);
             CapName* oldEnd = end;
             if (n < nExtra) {
-                ElemConstructRange(ElemIter_s009f_db00((Elem14*)(oldEnd - n)), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)oldEnd), FalseType());
+                reinterpret_cast<ElemConstructRange_s009fc5b0>(&ElemConstructRange)(ElemIter_s009f_db00((Elem14*)(oldEnd - n)), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)oldEnd), FalseType());
                 end += n;
                 copy_backward_elem((Elem14*)pos, (Elem14*)(oldEnd - n), (Elem14*)oldEnd);
                 ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + n), (Elem14*)&temp);
             }
             else {
                 uint32 nNew = n - nExtra;
-                ElemFill((Elem14*)oldEnd, nNew, (Elem14*)&temp, FalseType());
+                reinterpret_cast<ElemFill_s009fc6c0>(&ElemFill)((Elem14*)oldEnd, nNew, (Elem14*)&temp, FalseType());
                 end += nNew;
-                ElemConstructRange(ElemIter_s009f_db00((Elem14*)pos), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)end), FalseType());
+                reinterpret_cast<ElemConstructRange_s009fc5b0>(&ElemConstructRange)(ElemIter_s009f_db00((Elem14*)pos), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)end), FalseType());
                 end += nExtra;
                 ElemAssignFrom((Elem14*)pos, (Elem14*)oldEnd, (Elem14*)&temp);
             }
@@ -1488,7 +1530,7 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
         CapName* oldBegin = begin;
         CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)oldBegin, (Elem14*)pos, (Elem14*)pNewData);
         FUN_009fc390(oldBegin, pos, pNewData);
-        ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value, FalseType());
+        reinterpret_cast<ElemFill_s009fc6c0>(&ElemFill)((Elem14*)pNewEnd, n, (Elem14*)&value, FalseType());
         CapName* pTail = pNewEnd + n;
         CapName* pOldEnd = end;
         CapName* pRes = (CapName*)ElemCopyRange((Elem14*)pos, (Elem14*)pOldEnd, (Elem14*)pTail);
@@ -1535,7 +1577,7 @@ void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)
             uint32 allocFlag;
             static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
             {
-                DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+                memcpy(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
                 return pDestination + (pSourceEnd - pSource);
             }
             __forceinline char* DoAllocate(unsigned n)
@@ -1578,27 +1620,35 @@ void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)
     }
 }
 
+extern "C" unsigned char g_01448854[];
+extern "C" unsigned char g_014f9174[];
+extern "C" unsigned char g_01550b84[];
+extern "C" unsigned char g_0166c074[];
+struct C_00e5c780_s009fdec0 { void FUN_00e5c780(unsigned int, unsigned int); };
+extern "C" void __stdcall FUN_011e0912(unsigned int, unsigned int);
 // @ 0x009fdec0
 void cRemapCommand::Execute(ArgArgs* args)
 {
-    if (g_ThresholdLimit >= target->thr)
-        return;
-    void* tree = g_CapabilityNameMap;
-    uint32* a = ((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(2));
-    void* iter;
-    uint32 hash;
-    hash = EA::Hash::FNV1_String8((const char*)a[1], 0x811c9dc5, 1);
-    ((TreeFind*)tree)->find(&iter, &hash);
-    Node16* node = (Node16*)iter;
-    if (iter == (void*)((char*)tree + 4)) {
-        cErr16 buf;
-        ErrorStringCtor((int*)&buf, "remap capability \"%s\" doesn't exist", a[1]);
-        CxxThrowException(&buf, &g_TI_cError);
+    if (!(*(float*)g_01550b84 >= *(float*)((char*)(*(int*)&target) + 28))) {
+        int x4;
+        int v_l20;
+        int t1006 = (int)(*(int*)g_0166c074);
+        int t1008 = (int)((EA::ArgScript::cArguments*)args)->MainArguments(2);
+        int t1012 = *(int*)((char*)t1008 + 4);
+        *(int*)&(x4) = (int)EA::Hash::FNV1_String8((char const *)t1012, (unsigned int)(-2128831035), 1);
+        ((C_00e5c780_s009fdec0*)t1006)->FUN_00e5c780((unsigned int)(((int)((int)&v_l20))), (unsigned int)(((int)((int)&x4))));
+        int t1022 = v_l20;
+        if (t1022 == ((int)(t1006 + 4))) {
+            int v_l16[4];
+            ErrorStringCtor((int*)&v_l16, (const char*)g_01448854, *(int*)((char*)t1008 + 4));
+            FUN_011e0912((unsigned int)(((int)((int)&v_l16))), (unsigned int)g_014f9174);
+        }
+        int t1033 = *(int*)t1008;
+        *(int*)&(x4) = (int)EA::Hash::FNV1_String8((char const *)t1033, (unsigned int)(-2128831035), 1);
+        int t1039 = (int)&(*(MapIndex::Map<uint32, UintPair>*)t1006)[*(const uint32*)&x4];
+        *(int*)t1039 = (int)(((int)(*(int*)((char*)t1022 + 20))));
+        *(int*)((char*)t1039 + 4) = (int)(((int)(*(int*)((char*)t1022 + 24))));
     }
-    hash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
-    uint32* v = (uint32*)((MapIdxA*)tree)->insert(hash);
-    v[0] = node->v0;
-    v[1] = node->v1;
 }
 
 // @ 0x009fdf80
@@ -1760,19 +1810,19 @@ void cAddCapabilityCommand::Execute(ArgArgs* args)
         uint32 fourcc = PackFourCC(a[1]);
         v->end[-1].val = fourcc;
         uint32 idx = (uint32)(v->end - v->begin - 1);
-        MapIdxA* map = (MapIdxA*)g_CapabilityNameMap;
+        MapIndex::Map<uint32, UintPair>* map = (MapIndex::Map<uint32, UintPair>*)g_CapabilityNameMap;
         const char* s = (const char*)v->end[-1].name.b;
         uint32 h = EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
         CapVal val;
         val.val = fourcc;
         val.idx = idx;
-        *(CapVal*)map->insert(h) = val;
+        *(CapVal*)&(*map)[h] = val;
         const char* s2 = a[1];
         h = EA::Hash::FNV1_String8(s2, 0x811c9dc5, 1);
         CapVal val2;
         val2.val = fourcc;
         val2.idx = idx;
-        *(CapVal*)map->insert(h) = val2;
+        *(CapVal*)&(*map)[h] = val2;
     }
 }
 
@@ -1868,11 +1918,7 @@ uint32* MapIdxC::insert(const uint32& key)
 
 struct SpUIntVector {
     uint32* begin; uint32* end; uint32* cap;
-    void DoInsertValue(uint32* pos, const uint32* value);                // 0x004558a0
-};
-struct DescVec16_s009fe6c0 {
-    char* begin; char* end; char* cap;
-    void DoInsertValues(char* pos, uint32 n, const void* value);         // 0x009fcc10
+    void DoInsertValue(uint32* pos, const uint32& value);                // 0x004558a0
 };
 
 union Int32Bits { int32_t i; uint32 u; float f; };
@@ -1905,7 +1951,7 @@ void cSetCapabilitiesCommand_s009fe610::Execute(ArgArgs* args)
                 *p = fourcc;
         }
         else {
-            v->DoInsertValue(p, &val);
+            v->DoInsertValue(p, val);
         }
     }
 }
@@ -1915,189 +1961,589 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
 {
     Int32Bits version;
     EA::IO::ReadInt32(stream, &version.i, 1, 0);
-    if (version.u < 2)
-        return false;
-    Int32Bits threshold;
-    threshold.f = 0.0f;
-    if (version.u >= 4)
-        EA::IO::ReadInt32(stream, &threshold.i, 1, 0);
-    if (!(threshold.f > g_ThresholdLimit))
-        return false;
-    g_ThresholdLimit = threshold.f;
-    PurgeCapabilityTables();
+    if (version.u >= 2) {
+        Int32Bits threshold;
+        threshold.f = 0.0f;
+        if (version.u >= 4)
+            EA::IO::ReadInt32(stream, &threshold.i, 1, 0);
+        if (threshold.f > g_ThresholdLimit) {
+            g_ThresholdLimit = threshold.f;
+            PurgeCapabilityTables();
 
-    int32_t nCaps;
-    EA::IO::ReadInt32(stream, &nCaps, 1, 0);
-    {
-        CapVec* caps = (CapVec*)g_CapabilitiesVec;
-        for (uint32 i = 0; i < nCaps; ++i) {
-            caps->resize((uint32)(caps->end - caps->begin) + 1);
-            char buf[512];
-            EA::IO::ReadString(stream, buf, 0x200, 0);
-            caps->end[-1].name = buf;
-            int32_t v;
-            EA::IO::ReadInt32(stream, &v, 1, 0);
-            caps->end[-1].val = v;
-        }
-    }
+            int32_t nCaps;
+            EA::IO::ReadInt32(stream, &nCaps, 1, 0);
+            CapVec* caps = (CapVec*)g_CapabilitiesVec;
+            for (uint32 i = 0; i < (uint32)nCaps; ++i) {
+                caps->resize((uint32)(caps->end - caps->begin) + 1);
+                char buf[512];
+                EA::IO::ReadString(stream, buf, 0x200, 0);
+                caps->end[-1].name = buf;
+                int32_t v;
+                EA::IO::ReadInt32(stream, &v, 1, 0);
+                caps->end[-1].val = v;
+            }
 
-    int32_t nRemap;
-    EA::IO::ReadInt32(stream, &nRemap, 1, 0);
-    {
-        MapIdxA* m = (MapIdxA*)g_CapabilityNameMap;
-        for (uint32 i = 0; i < nRemap; ++i) {
-            int32_t key, v0, v1;
-            EA::IO::ReadInt32(stream, &key, 1, 0);
-            EA::IO::ReadInt32(stream, &v0, 1, 0);
-            EA::IO::ReadInt32(stream, &v1, 1, 0);
-            uint32* n = (uint32*)m->insert(key);
-            n[0] = v0;
-            n[1] = v1;
-        }
-    }
+            int32_t nRemap;
+            EA::IO::ReadInt32(stream, &nRemap, 1, 0);
+            MapIndex::Map<uint32, UintPair>* names = (MapIndex::Map<uint32, UintPair>*)g_CapabilityNameMap;
+            for (uint32 i = 0; i < (uint32)nRemap; ++i) {
+                Int32Bits key, first, second;
+                EA::IO::ReadInt32(stream, &key.i, 1, 0);
+                EA::IO::ReadInt32(stream, &first.i, 1, 0);
+                EA::IO::ReadInt32(stream, &second.i, 1, 0);
+                UintPair pair;
+                pair.first = first.u;
+                pair.second = second.u;
+                (*names)[key.u] = pair;
+            }
 
-    int32_t nBehav;
-    EA::IO::ReadInt32(stream, &nBehav, 1, 0);
-    {
-        for (uint32 i = 0; i < nBehav; ++i) {
-            int32_t key, count;
-            EA::IO::ReadInt32(stream, &key, 1, 0);
-            EA::IO::ReadInt32(stream, &count, 1, 0);
-            SpUIntVector* v = (SpUIntVector*)((MapIdxC*)g_CapabilityExtraMap)->insert(key);
-            for (uint32 j = 0; j < count; ++j) {
-                Int32Bits val;
-                EA::IO::ReadInt32(stream, &val.i, 1, 0);
-                uint32* p = v->end;
-                if (p < v->cap) {
-                    v->end = p + 1;
-                    if (p)
-                        *p = val.u;
+            int32_t nBehav;
+            EA::IO::ReadInt32(stream, &nBehav, 1, 0);
+            for (uint32 i = 0; i < (uint32)nBehav; ++i) {
+                Int32Bits key, count;
+                EA::IO::ReadInt32(stream, &key.i, 1, 0);
+                EA::IO::ReadInt32(stream, &count.i, 1, 0);
+                SpUIntVector* values = (SpUIntVector*)((MapIdxC*)g_CapabilityExtraMap)->insert(key.u);
+                for (uint32 j = 0; j < count.u; ++j) {
+                    Int32Bits value;
+                    EA::IO::ReadInt32(stream, &value.i, 1, 0);
+                    uint32* p = values->end;
+                    if (p < values->cap) {
+                        values->end = p + 1;
+                        if (p)
+                            *p = value.u;
+                    }
+                    else {
+                        values->DoInsertValue(p, value.u);
+                    }
+                }
+            }
+
+            int32_t nGroups;
+            EA::IO::ReadInt32(stream, &nGroups, 1, 0);
+            MapIdxB* blocks = (MapIdxB*)g_DeformBlocksMap;
+            for (uint32 i = 0; i < (uint32)nGroups; ++i) {
+                Int32Bits key, added;
+                EA::IO::ReadInt32(stream, &key.i, 1, 0);
+                EA::IO::ReadInt32(stream, &added.i, 1, 0);
+                uint32 count = 0;
+                if (*(DescVec16_s009fcc10**)blocks->insert(key.u) == 0) {
+                    DescVec16_s009fcc10* made = new ("Anim/deformdesc") DescVec16_s009fcc10;
+                    *(DescVec16_s009fcc10**)blocks->insert(key.u) = made;
                 }
                 else {
-                    v->DoInsertValue(p, &val.u);
+                    count = (*(DescVec16_s009fcc10**)blocks->insert(key.u))->size();
+                }
+                (*(DescVec16_s009fcc10**)blocks->insert(key.u))->resize(count + added.u);
+                DescVec16_s009fcc10** slot = (DescVec16_s009fcc10**)blocks->insert(key.u);
+                DescVec16_s009fcc10& descs = **slot;
+                for (uint32 j = count; j < count + added.u; ++j) {
+                    Int32Bits a0, a1, a2, a3;
+                    EA::IO::ReadInt32(stream, &a0.i, 1, 0);
+                    descs[j].f0 = a0.u;
+                    EA::IO::ReadInt32(stream, &a1.i, 1, 0);
+                    descs[j].f4 = a1.f;
+                    if (version.u >= 3) {
+                        EA::IO::ReadInt32(stream, &a2.i, 1, 0);
+                        descs[j].f8 = a2.f;
+                    }
+                    else {
+                        descs[j].f8 = 1.0f;
+                    }
+                    EA::IO::ReadInt32(stream, &a3.i, 1, 0);
+                    descs[j].fc = a3.u;
                 }
             }
+            return true;
         }
     }
-
-    int32_t nGroups;
-    EA::IO::ReadInt32(stream, &nGroups, 1, 0);
-    {
-        MapIdxB* t = (MapIdxB*)g_DeformBlocksMap;
-        for (uint32 i = 0; i < nGroups; ++i) {
-            int32_t key, filler;
-            EA::IO::ReadInt32(stream, &key, 1, 0);
-            EA::IO::ReadInt32(stream, &filler, 1, 0);
-            uint32 count = 0;
-            uint32* n = (uint32*)t->insert(key);
-            if (n[0] == 0) {
-                char* p = (char*)operator new[](0x14, "Anim/deformdesc", 0, 0, 0, 0);
-                if (p) {
-                    *(uint32*)p = 0;
-                    *(uint32*)(p + 4) = 0;
-                    *(uint32*)(p + 8) = 0;
-                }
-                n = (uint32*)t->insert(key);
-                n[0] = (uint32)p;
-            }
-            else {
-                DescVec16_s009fe6c0* vec = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
-                count = (vec->end - vec->begin) >> 4;
-            }
-            uint32 total = count + filler;
-            DescVec16_s009fe6c0* dv = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
-            uint32 size = (dv->end - dv->begin) >> 4;
-            if (total > size) {
-                uint32 pad[4] = { 0, 0, 0, 0 };
-                dv->DoInsertValues(dv->end, total - size, pad);
-            }
-            else {
-                dv->end = dv->begin + total * 0x10;
-            }
-            DescVec16_s009fe6c0* d3 = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
-            for (uint32 j = count; j < count + filler; ++j) {
-                int32_t a0, a3;
-                Int32Bits a1, a2;
-                EA::IO::ReadInt32(stream, &a0, 1, 0);
-                *(uint32*)(d3->begin + j * 0x10) = a0;
-                EA::IO::ReadInt32(stream, &a1.i, 1, 0);
-                *(float*)(d3->begin + j * 0x10 + 4) = a1.f;
-                if (version.u < 3)
-                    *(float*)(d3->begin + j * 0x10 + 8) = 1.0f;
-                else {
-                    EA::IO::ReadInt32(stream, &a2.i, 1, 0);
-                    *(float*)(d3->begin + j * 0x10 + 8) = a2.f;
-                }
-                EA::IO::ReadInt32(stream, &a3, 1, 0);
-                *(uint32*)(d3->begin + j * 0x10 + 0xc) = a3;
-            }
-        }
-    }
-    return true;
+    return false;
 }
 
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb428[];
+extern "C" unsigned char g_01448770[];
+extern "C" unsigned char g_01448788[];
+extern "C" unsigned char g_014487a0[];
+extern "C" unsigned char g_014487b8[];
+extern "C" unsigned char g_014487d0[];
+extern "C" unsigned char g_01448888[];
+extern "C" unsigned char g_0144889c[];
+extern "C" unsigned char g_014488a8[];
+extern "C" unsigned char g_014488b4[];
+extern "C" unsigned char g_014488c0[];
+extern "C" unsigned char g_0155176c[];
+extern "C" unsigned char g_01551770[];
+extern "C" unsigned char g_01551778[];
+extern "C" unsigned char g_01551780[];
+extern "C" unsigned char g_01551784[];
+extern "C" unsigned char g_0166c070[];
+extern "C" unsigned char g_0166cbd0[];
+struct il2c_fr0_009feb30 {
+    int v_l68;
+    int v_l64;
+    int v_l60[2];
+    int v_l52[5];
+    int v_l32[5];
+    int v_l12;
+    char pad0[4];
+    float v_l4;
+};
+struct il2c_vc0_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual int s14(int, int, int);
+};
+struct il2c_vc1_009feb30 {
+    virtual void s0();
+};
+struct il2c_vc2_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc3_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4(int);
+};
+struct il2c_vc4_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc5_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc6_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc7_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc8_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc9_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc10_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual int s22(int);
+};
+struct il2c_vc11_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual int s13(int, int, int, int, int, int);
+};
+struct il2c_vc12_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc13_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc14_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19(int);
+};
+struct il2c_vc15_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+};
+struct il2c_vc16_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc17_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+};
+struct il2c_vc18_009feb30 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct AppPropsFields { AppPropsFields(); };   // UTFSpore_Win32/instantiate.cpp, 0x0083cdd0
 // @ 0x009feb30
 bool __cdecl RegisterSPSkinPaintCommands(void)
 {
-    if (g_resList->begin != g_resList->end)
-        return true;
-
-    CapKeyFilter filter;
-    filter.typeID = 0x7c19aa7a;
-    filter.mpBegin = 0;
-    filter.mpEnd = 0;
-    filter.mpCap = 0;
-    bool found = ((ResMan*)SP::ResourceManager())->GetKeys(&filter.mpBegin, &filter, 0) > 0;
-    if (found) {
-        ParseOpts opts;
-        opts.id = 0x1ff0ee3;
-        opts.a = 0;
-        opts.b = 0;
-        opts.mpBegin = g_emptyStr;
-        opts.mpEnd = g_emptyStr;
-        opts.mpCapacity = g_emptyStr + 1;
-        Parser* parser = CreateParser();
-        if (parser)
-            parser->AddRef();
-        parser->Reset();
-        parser->SetOptions(&opts);
-        parser->SetMode(2, 4);
-
-        parser->AddCommand(g_cmdPriName, new PriCmd);
-        parser->AddCommand(g_cmdCapName, new CapCmd);
-        parser->AddCommand(g_cmdAggName, new AggCmd);
-        parser->AddCommand(g_cmdRmpName, new RmpCmd);
-        parser->AddCommand(g_cmdDefName, new DefSpcBlkCmd);
-
-        for (ResKey3* key = filter.mpBegin; key != filter.mpEnd; ++key) {
-            CapRecord* rec = ((ResMan*)SP::ResourceManager())->Lookup(key);
-            CapRecord* opened = 0;
-            if (rec) {
-                if (rec->Open(key, &opened, 1, 6, 1, 0)) {
-                    EA::IO::IStream* stream = opened->GetStream();
-                    int tag;
-                    EA::IO::ReadInt32(stream, &tag, 1, 0);
-                    if (tag == 0x70637470) {
-                        ReadPartsCapsBinary(stream);
-                    } else {
-                        stream->SetPosition(0, EA::IO::kPositionTypeBegin);
-                        opts.duration = 0.0f;
-                        parser->ParseStream(stream);
-                        if (opts.duration > g_maxAnimTime)
-                            g_maxAnimTime = opts.duration;
+    int t1000;
+    int t1001;
+    bool t1002;
+    int t1004;
+    int t1005;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    unsigned char t1016;
+    unsigned char v_l69;
+    int t1017;
+    int t1019;
+    int t1022;
+    int t1025;
+    int t1033;
+    int t1039;
+    int t1040;
+    int t1046;
+    int t1050;
+    int t1053;
+    int t1054;
+    int t1058;
+    int t1061;
+    int t1065;
+    int t1068;
+    int t1069;
+    int t1073;
+    int t1076;
+    int t1080;
+    int t1083;
+    int t1084;
+    int t1088;
+    int t1091;
+    int t1095;
+    int t1098;
+    int t1099;
+    int t1103;
+    int t1106;
+    int t1110;
+    int t1113;
+    int t1114;
+    int t1118;
+    int t1121;
+    int t1125;
+    int t1126;
+    int t1130;
+    int t1132;
+    int t1137;
+    int t1138;
+    int t1139;
+    int t1142;
+    int t1145;
+    int t1148;
+    int t1149;
+    int t1158;
+    float t1163;
+    int t1166;
+    float t1162;
+    int t1170;
+    int t1176;
+    int t1182;
+    int t1183;
+    int t1184;
+    int t1190;
+    int t1196;
+    int t1200;
+    int t1202;
+    int t1204;
+    int t1211;
+    int t1212;
+    int t1213;
+    int t1218;
+    unsigned char t1222;
+    il2c_fr0_009feb30 fr0;
+    t1000 = (int)((int)(*(int*)g_0166c070));
+    t1001 = (int)(*(int*)((char*)(t1000)));
+    if (t1001 != (int)*(int*)((char*)(t1000) + 4)) {
+        t1002 = true;
+        return (unsigned char)(t1002);
+    }
+    t1004 = (int)((int)0);
+    (*(int*)&fr0.v_l52[0]) = (int)(t1004);
+    (*(int*)&fr0.v_l52[1]) = (int)(t1004);
+    (*(int*)&fr0.v_l52[2]) = (int)(t1004);
+    (*(int*)&fr0.v_l60[0]) = (int)((int)g_013eb428);
+    (*(int*)&fr0.v_l60[1]) = (int)((int)2082056826);
+    t1005 = (int)SP::ResourceManager();
+    t1010 = (int)((int)&fr0.v_l60);
+    t1011 = (int)((int)&fr0.v_l52);
+    t1012 = (int)(t1005);
+    t1013 = (int)((il2c_vc0_009feb30*)(t1012))->s14((int)(t1011), (int)(t1010), (int)(t1004));
+    t1016 = (unsigned char)((unsigned int)(t1013) > (unsigned int)((int)0));
+    v_l69 = (unsigned char)(t1016);
+    if (t1016 != (unsigned char)(t1004)) {
+        t1017 = (int)((int)g_01667bac);
+        (*(int*)&fr0.v_l32[0]) = (int)((int)33492707);
+        (*(int*)&fr0.v_l32[1]) = (int)(t1004);
+        (*(int*)&fr0.v_l32[2]) = (int)(t1004);
+        (*(int*)&fr0.v_l32[3]) = (int)(t1017);
+        (*(int*)&fr0.v_l32[4]) = (int)(t1017);
+        fr0.v_l12 = (int)((int)g_01667bad);
+        t1019 = (int)CreateParser();
+        t1022 = (int)(t1019);
+        if (t1022 != t1004) {
+            t1025 = (int)(t1022);
+            ((il2c_vc1_009feb30*)(t1025))->s0();
+        }
+        t1033 = (int)(t1022);
+        ((il2c_vc2_009feb30*)(t1033))->s2();
+        t1039 = (int)((int)&fr0.v_l32);
+        t1040 = (int)(t1022);
+        ((il2c_vc3_009feb30*)(t1040))->s4((int)(t1039));
+        t1046 = (int)(t1022);
+        ((il2c_vc4_009feb30*)(t1046))->s10((int)((int)2), (int)((int)4));
+        t1050 = (int)operator new[](16, (const char*)g_014488c0, 0, 0, 0, 0);
+        t1053 = (int)(t1050);
+        if (t1053 != t1004) {
+            t1054 = (int)(t1053);
+            ((EA::ArgScript::cCommandBase*)t1054)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)((char*)(t1053)) = (int)((int)g_01448770);
+        } else {
+            t1053 = (int)((int)0);
+        }
+        t1058 = (int)((int)(*(int*)g_01551780));
+        t1061 = (int)(t1022);
+        ((il2c_vc5_009feb30*)(t1061))->s5((int)(t1058), (int)(t1053));
+        t1065 = (int)operator new[](16, (const char*)g_014488b4, 0, 0, 0, 0);
+        t1068 = (int)(t1065);
+        if (t1068 != t1004) {
+            t1069 = (int)(t1068);
+            ((EA::ArgScript::cCommandBase*)t1069)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)((char*)(t1068)) = (int)((int)g_01448788);
+        } else {
+            t1068 = (int)((int)0);
+        }
+        t1073 = (int)((int)(*(int*)g_01551770));
+        t1076 = (int)(t1022);
+        ((il2c_vc6_009feb30*)(t1076))->s5((int)(t1073), (int)(t1068));
+        t1080 = (int)operator new[](16, (const char*)g_014488a8, 0, 0, 0, 0);
+        t1083 = (int)(t1080);
+        if (t1083 != t1004) {
+            t1084 = (int)(t1083);
+            ((EA::ArgScript::cCommandBase*)t1084)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)((char*)(t1083)) = (int)((int)g_014487a0);
+        } else {
+            t1083 = (int)((int)0);
+        }
+        t1088 = (int)((int)(*(int*)g_0155176c));
+        t1091 = (int)(t1022);
+        ((il2c_vc7_009feb30*)(t1091))->s5((int)(t1088), (int)(t1083));
+        t1095 = (int)operator new[](16, (const char*)g_0144889c, 0, 0, 0, 0);
+        t1098 = (int)(t1095);
+        if (t1098 != t1004) {
+            t1099 = (int)(t1098);
+            ((EA::ArgScript::cCommandBase*)t1099)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)((char*)(t1098)) = (int)((int)g_014487b8);
+        } else {
+            t1098 = (int)((int)0);
+        }
+        t1103 = (int)((int)(*(int*)g_01551784));
+        t1106 = (int)(t1022);
+        ((il2c_vc8_009feb30*)(t1106))->s5((int)(t1103), (int)(t1098));
+        t1110 = (int)operator new[](52, (const char*)g_01448888, 0, 0, 0, 0);
+        t1113 = (int)(t1110);
+        if (t1113 != t1004) {
+            t1114 = (int)(t1113);
+            ((AppPropsFields*)t1114)->AppPropsFields::AppPropsFields();
+            *(int*)((char*)(t1113)) = (int)((int)g_014487d0);
+        } else {
+            t1113 = (int)((int)0);
+        }
+        t1118 = (int)((int)(*(int*)g_01551778));
+        t1121 = (int)(t1022);
+        ((il2c_vc9_009feb30*)(t1121))->s5((int)(t1118), (int)(t1113));
+        t1125 = (int)((*(int*)&fr0.v_l52[0]));
+        if (t1125 != (*(int*)&fr0.v_l52[1])) {
+            do {
+                t1126 = (int)SP::ResourceManager();
+                t1130 = (int)(t1126);
+                t1132 = (int)((il2c_vc10_009feb30*)(t1130))->s22((int)(t1125));
+                fr0.v_l68 = (int)(t1004);
+                if (t1132 != t1004) {
+                    t1137 = (int)((int)&fr0.v_l68);
+                    t1138 = (int)(t1132);
+                    t1139 = (int)((il2c_vc11_009feb30*)(t1138))->s13((int)(t1125), (int)(t1137), (int)((int)1), (int)((int)6), (int)((int)1), (int)(t1004));
+                    if ((unsigned char)(t1139) != (unsigned char)0) {
+                        t1142 = (int)(fr0.v_l68);
+                        t1145 = (int)((il2c_vc12_009feb30*)(t1142))->s6();
+                        t1148 = (int)(t1145);
+                        t1149 = (int)((int)&fr0.v_l64);
+                        EA::IO::ReadInt32((EA::IO::IStream*)t1148, (int*)t1149, 1, t1004);
+                        if (fr0.v_l64 == (int)1885566064) {
+                            ReadPartsCapsBinary((EA::IO::IStream*)t1148);
+                        } else {
+                            t1158 = (int)(t1148);
+                            ((il2c_vc13_009feb30*)(t1158))->s10((int)(t1004), (int)(t1004));
+                            t1163 = (float)((float)0);
+                            fr0.v_l4 = (float)(t1163);
+                            t1166 = (int)(t1022);
+                            ((il2c_vc14_009feb30*)(t1166))->s19((int)(t1148));
+                            t1162 = (float)(fr0.v_l4);
+                            if (t1162 > (float)(*(float*)g_01550b84)) {
+                                *(float*)g_01550b84 = (float)(t1162);
+                            }
+                        }
+                        t1170 = (int)(fr0.v_l68);
+                        ((il2c_vc15_009feb30*)(t1170))->s9();
                     }
-                    opened->Close();
+                    t1176 = (int)(fr0.v_l68);
+                    if (t1176 != t1004) {
+                        ((il2c_vc16_009feb30*)(t1176))->s2();
+                    }
                 }
-                if (opened)
-                    ((CmdBase*)opened)->Execute();   // intrusive Release of the opened record
+                t1125 = (int)(t1125 + (int)12);
+            } while (t1125 != (*(int*)&fr0.v_l52[1]));
+        }
+        t1182 = (int)((int)(*(int*)g_0166c070));
+        t1183 = (int)(*(int*)((char*)(t1182) + 4));
+        t1184 = (int)(*(int*)((char*)(t1182)));
+        sort_elem((CapName*)t1184, (CapName*)t1183, (CapCmp)FUN_009fc080);
+        *(unsigned char*)g_0166cbd0 = (unsigned char)((int)1);
+        t1190 = (int)(t1022);
+        ((il2c_vc17_009feb30*)(t1190))->s3();
+        t1196 = (int)(t1022);
+        ((il2c_vc18_009feb30*)(t1196))->s1();
+        t1200 = (int)((*(int*)&fr0.v_l32[2]));
+        t1202 = (int)(t1200);
+        if (t1200 != t1004) {
+            t1204 = (int)(*(int*)((char*)(t1200)));
+            if (t1204 != t1004) {
+                if ((int)*(int*)((char*)(t1204) - 4) != t1004) {
+                    operator delete[]((void*)t1204);
+                }
+            }
+            operator delete[]((void*)t1202);
+        }
+        t1211 = (int)(fr0.v_l12);
+        t1212 = (int)((*(int*)&fr0.v_l32[3]));
+        t1213 = (int)(t1211 - t1212);
+        if (t1213 > (int)1) {
+            if (t1212 != t1004) {
+                operator delete[]((void*)t1212);
             }
         }
-        sort_elem((CapName*)g_resList->begin, (CapName*)g_resList->end, (CapCmp)FUN_009fc080);
-        g_registered = true;
-        parser->v3();
-        parser->v1();
-        if (opts.mpCapacity - opts.mpBegin > 1 && opts.mpBegin)
-            operator delete[](opts.mpBegin);
     }
-    return found;
+    t1218 = (int)((*(int*)&fr0.v_l52[0]));
+    (*(int*)&fr0.v_l60[0]) = (int)((int)g_013eb394);
+    if (t1218 != t1004) {
+        if ((int)*(int*)((char*)(t1218) - 4) != t1004) {
+            operator delete[]((void*)t1218);
+        }
+    }
+    t1222 = (unsigned char)(v_l69);
+    return *(bool*)&t1222;
 }

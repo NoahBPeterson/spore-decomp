@@ -533,43 +533,6 @@ void MaterialManagerBig2::UnregisterArenaContents(void* arena)
     (void)arena;
 }
 
-// ---------------------------------------------------------------------------------------------
-// eastl::vector<AutoRefCount<cMaterialInternal>>::resize(n)  (0x00712280)
-// ---------------------------------------------------------------------------------------------
-struct ARefMat {                       // EA::AutoRefCount<cMaterialInternal>
-    void* mpObject;
-    ARefMat() : mpObject(0) {}
-    ~ARefMat() { if (mpObject) ((IFileParserW*)mpObject)->Release(); }
-};
-void** __cdecl AssignWeak14(void** first, void** last, void** dest);   // 0x0070ebf0 (copy of the tail down over the erased range)
-
-struct MatRefVec {
-    void** mpBegin;                    // +0
-    void** mpEnd;                      // +4
-    void** mpCapacity;                 // +8
-    void DoInsertValues(void** pos, uint32_t n, const ARefMat& value);   // 0x00710510 (thiscall, ret 0xc)
-    void RangeWeakRelease(void** first, void** last);   // 0x0070e890 (thiscall, ret 8; releases the vacated range)
-    void resize(uint32_t n);
-};
-
-// @ 0x00712280
-void MatRefVec::resize(uint32_t n)
-{
-    void** pEnd = mpEnd;
-    uint32_t nSize = (uint32_t)(pEnd - mpBegin);
-    if (n > nSize) {
-        {
-            const ARefMat zero;
-            DoInsertValues(pEnd, n - nSize, zero);
-            __assume(zero.mpObject == 0);
-        }
-        return;
-    }
-    void** first = mpBegin + n;
-    void** pos = AssignWeak14(pEnd, pEnd, first);
-    RangeWeakRelease(pos, mpEnd);
-    mpEnd -= (pEnd - first);
-}
 
 // ---------------------------------------------------------------------------------------------
 // hashtable node free helpers for two more hashtable instantiations

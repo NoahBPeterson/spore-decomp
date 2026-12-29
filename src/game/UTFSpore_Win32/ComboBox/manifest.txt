@@ -6,11 +6,13 @@
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?ShutdownCombo@WinComboBox@@QAE_NXZ  009679c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetFlags@WinComboBoxIface@@QAEXI@Z  00967a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetDrawable@WinComboBoxIface@@QAEXPAX@Z  00967ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnMouseDown@WinComboBox@@QAE_NIIIH@Z  00967b10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnMouseMove@WinComboBox@@QAEEMMI@Z  00967c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnFocusChange@WinComboBox@@QAEEHPAX@Z  00967cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnStateUpdate@WinComboBox@@QAEEXZ  00967d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?InvalidateAllLayout@WinComboBoxSerializable@@QAEXXZ  00967d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnPropValue@WinComboBox@@QAEXI@Z  00967d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnModalWindowEnd@WinComboBoxIface@@QAEXPAX0@Z  00967d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetColor@WinComboBoxIface@@QAEXII@Z  00967e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetColor@WinComboBoxIface@@QAEII@Z  00967e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetAlignment@WinComboBoxIface@@QAEXI@Z  00967e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -19,7 +21,10 @@
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetComponentImage@ComboBoxDrawableComponentIface@@QAEXIPAUAutoRefCountIface@@@Z  00967f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetDrawable@WinComboBoxIface@@QAEPAXXZ  00968210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?PickComponent@WinComboBox@@QAEHMM@Z  00968350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetValue@WinComboBoxIface@@QAEII@Z  00968c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetCurrentSelection@WinComboBoxIface@@QAEXHE@Z  00968c50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ??0ComboBoxDrawable@@QAE@XZ  00969000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?CreateInstance@ComboBoxDrawable@@SGPAXPAX0@Z  00969060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?RemoveValue@WinComboBox@@QAE_NI@Z  00969920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?AddValue@WinComboBox@@QAEXPB_W@Z  00969950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  @FUN_009699d0@16  009699d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -30,3 +35,9 @@
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ??1WinComboBox@@QAE@XZ  009695d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ??0WinComboBox@@QAE@XZ  00969450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnMouseUp@WinComboBox@@QAE_NMMIE@Z  00967bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?FindValue@WinComboBox@@QAEIPB_W@Z  00969360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?Refresh@WinComboBox@@QAEXXZ  00968400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?CreateRenderables@ComboBoxDrawable@@QAEXPAXPBMPAI@Z  00968da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnRebuild@WinComboBox@@QAE_NPAVRenderContext@UTFWin@EA@@@Z  009690c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?TransformRect@@YA?AV?$RectT@M@EA@@PAVIWindow@UTFWin@2@0ABV12@@Z  009680f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?CalcSize@WinComboBox@@QAE_NPAXPAM@Z  00969650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

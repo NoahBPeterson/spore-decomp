@@ -324,4 +324,4 @@ void* FUN_00ef73a0(C_00ef73a0* p) {
 // @ 0x00f02c10
 struct T_00f02c10 { T_00f02c10(); char d[208]; };
 T_00f02c10* g_016c7b88;
-void FUN_00f02c10() { g_016c7b88 = new("T_00f02c10", 0, 0u, (const char*)0, 0) T_00f02c10; }
+void FUN_00f02c10() { g_016c7b88 = new("Simulator/ScearioMode/UI", 0, 0u, (const char*)0, 0) T_00f02c10; }

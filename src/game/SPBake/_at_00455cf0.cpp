@@ -1,23 +1,25 @@
 // Functions near 0x00455cf0 whose own source file is not known yet.
 struct PairVector { PairVector& operator=(const PairVector& x); };  // defined in UTFSpore_Win32/instantiate.cpp
-#pragma pack(push, 1)
-struct Fr0_00455cf0 {
-    int dead0[1];
+struct MapValue { unsigned mKey; unsigned mValue; };
+struct FixedBuf_004727a0 {  // eastl::fixed_vector<pair<uint32_t, uint32_t>, 8>; default constructor in SPBake/SmallFunctions.cpp
+    MapValue* mpBegin;                      // +0x00
+    MapValue* mpEnd;                        // +0x04
+    MapValue* mpCapacity;                   // +0x08
+    int       mAlloc[2];                    // +0x0c
+    int       mpOverflow;                   // +0x14
+    __declspec(align(4)) char mFixed[8 * sizeof(MapValue)];  // +0x18
+    FixedBuf_004727a0(const FixedBuf_004727a0& x);
 };
-#pragma pack(pop)
-
-struct NodeValueVector { int ConstructFrom(int a4); };
 // @ 0x00455cf0
-int NodeValueVector::ConstructFrom(int a4)
+FixedBuf_004727a0::FixedBuf_004727a0(const FixedBuf_004727a0& x)
 {
-    Fr0_00455cf0 fb;
-    *(int*)(char*)(int)this = 0;
-    *(int*)((char*)(int)this + 4) = 0;
-    *(int*)((char*)(int)this + 8) = 0;
-    *(int*)((char*)(int)this + 20) = 0;
-    *(int*)(char*)(int)this = (int)this + 24;
-    *(int*)((char*)(int)this + 4) = (int)(int)*(int*)(char*)(int)this;
-    *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 64);
-    ((PairVector*)(int)this)->operator=(*(const PairVector*)(unsigned int)a4);
-    return (int)this;
+    int unused;                             // retail reserves one dead dword
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    mpOverflow = 0;
+    mpBegin = (MapValue*)mFixed;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 8;
+    ((PairVector*)this)->operator=(*(const PairVector*)&x);
 }

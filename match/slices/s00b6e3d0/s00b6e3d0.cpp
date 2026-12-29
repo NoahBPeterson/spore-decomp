@@ -373,7 +373,7 @@ void LoadColorNames(wstr* out, unsigned int key, unsigned int idx, cString* str)
   str->Load(0xcdf005ab, idx, L"!!!Entity Name");
 }
 
-// @ 0x00B6EDF0  ColorSet dtor body; @ 0x00B6F2E0 scalar deleting dtor (compiler generated)
+// @ 0x00B6EDF0  ColorSet dtor body
 // @ 0x00B6EE10  ColorSet::clear;  @ 0x00B6F280  ColorSet ctor
 struct cColorSet {
   virtual ~cColorSet();

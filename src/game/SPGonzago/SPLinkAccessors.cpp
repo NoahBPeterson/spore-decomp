@@ -65,7 +65,7 @@ void * EA::UTFWin::GetDefaultAllocator_009512c0()
 
 // The drama manager singleton (retail global 0x0169e43c) and its constructor (SPDramaManager.cpp).
 class cSPDramaManagerObject;
-extern "C" cSPDramaManagerObject * g_169e43c;
+extern "C" cSPDramaManagerObject * g_169e43c = 0;
 extern "C" char g_147b6d4[];   // allocation name string
 void * __fastcall cDramaManagerCtor(void * self, int unused);   // the constructor (SPDramaManager.cpp, 0x00d4ea90)
 
@@ -91,7 +91,7 @@ cSPDramaManagerObject * SP::DramaManagerInstance()
 
 
 // Singletons and constants the link pass reads (relocated addresses).
-extern "C" void * g_168b56c;           // the agent order manager
+extern "C" void * g_168b56c = 0;       // the agent order manager
 extern unsigned int g_015f1f38;        // the import/export helper (SPEditors/MoreSmallFunctions.cpp)
 extern "C" cSPVector3 g_1606b50;       // the default zero vector
 extern "C" EA::ResourceMan::Key g_1531cdc;   // the default resource key

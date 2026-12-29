@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/pngwrite.cpp  ?PNGREAD_malloc@@YAPAXPAUpng_struct_def@@I@Z  0084e790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pngwrite.cpp  ?PNG_wopen@@YGHPAPAHHHH@Z  0084e7a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pngwrite.cpp  ?PNG_write_gimex@@YAHPAUGimexInfo@@PAUpng_info_def@@PAUpng_struct_def@@PAEH@Z  0084e560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pngwrite.cpp  ?PNG_write@@YGHPAUPngHandle@@PAUGimexInfo@@PAEH@Z  0084e7e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

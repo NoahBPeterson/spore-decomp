@@ -345,9 +345,8 @@ extern "C" __declspec(dllimport) void* __cdecl memcpy(void* dst, const void* src
 extern "C" __declspec(dllimport) unsigned long __cdecl strtoul(const char* s, char** e, int base);
 typedef unsigned int   uint32;
 typedef unsigned char  uint8;
-extern "C" __declspec(dllimport) char* __cdecl strchr_s0068_c330(const char* s, int c);
-extern "C" __declspec(dllimport) void* __cdecl memchr_s0068_c330(const void* s, int c, unsigned n);
-void  StrSprintf(void* out, const char* fmt, ...);                                            // 0x00472FE0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* out, const char* fmt, ...);                             // 0x00472FE0
 void  Str_AppendFormat(void* out, const char* fmt, ...);                                      // 0x005F9450
 struct ResKey {
     uint32 mInstance;   // +0x00
@@ -375,7 +374,8 @@ struct WStr {
     wchar_t* mpCapacity;
     void*    mAllocator;
 
-    void Insert(wchar_t* pos, const wchar_t* first, const wchar_t* last); // 0x005F7DA0
+    void Insert(wchar_t* pos, const wchar_t* first, const wchar_t* last)  // 0x005F7DA0
+    { ((eastl::basic_string_s005f_7da0<wchar_t>*)this)->insert(pos, first, last); }
     void resize(unsigned n);                                              // 0x00429520
 };
 void* FUN_0068C680(const char* s, unsigned n);          // Resource::HashNameN
@@ -1167,7 +1167,7 @@ void PackText_0068d480::swap(PackText_0068d480& other)
 // @ 0x0068d290
 void SPNameFromKeyA(const ResKey* key, void* out, const char* name)
 {
-    StrSprintf(out, "0x%08x", key->mGroup);
+    StrSprintf((BasicString8*)out, "0x%08x", key->mGroup);
     if (name != 0) {
         const char* pref = "_";
         ((PackStr*)out)->Insert(*(char**)out, pref, pref + 1);
@@ -1180,7 +1180,7 @@ void SPNameFromKeyA(const ResKey* key, void* out, const char* name)
     else
         Str_AppendFormat(out, "!0x%08x.0x%08x", key->mInstance, key->mType);
     if (name != 0)
-        StrSprintf(out, "%hs_%hs", name, *(char**)out);
+        StrSprintf((BasicString8*)out, "%hs_%hs", name, *(char**)out);
 }
 
 static inline wchar_t* CopyText_0068d480(const wchar_t* first, const wchar_t* last, wchar_t* dest)
@@ -1219,7 +1219,11 @@ struct TypeNameW : eastl::fixed_string<wchar_t, 16> {
         *mpBegin = 0;
     }
 };
-struct NameStrMap { eastl::string16* Index(uint32* key); };                   // 0x0068d340
+struct MapIDToString16 { void* operator[](const unsigned int& key); };          // 0x0068d340
+struct NameStrMap {
+    __forceinline eastl::string16* Index(uint32* key)
+    { return (eastl::string16*)(*(MapIDToString16*)this)[*key]; }
+};
 extern NameStrMap gNameStrMap;                                                  // 0x0152c864
 extern "C" uint32 HashNameN(const char* s, int n);                          // 0x0068c680
 
@@ -1241,14 +1245,14 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
     key->mType = type;
     const char* instanceBegin = name;
     const char* typeName = 0;
-    const char* nameEnd = strchr_s0068_c330(name, '.');
+    const char* nameEnd = strchr(name, '.');
     if (nameEnd != 0)
         typeName = nameEnd + 1;
     else
         nameEnd = name + strlen(name);
 
     // Split [name, nameEnd) at the first '!' into group (before) and instance (after).
-    const char* groupEnd = (const char*)memchr_s0068_c330(name, '!', (unsigned)(nameEnd - name));
+    const char* groupEnd = (const char*)memchr(name, '!', (unsigned)(nameEnd - name));
     if (groupEnd != 0) {
         instanceBegin = groupEnd + 1;
         key->mGroup = 0xffffffff;
@@ -1310,7 +1314,8 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
 // ---- wide SPKeyFromName (slice s0068d840) ----
 // wcschr comes from <wchar.h> (pulled in by an included header).
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** e, int base);
-extern "C" uint32 HashName(const wchar_t* s, int n);                        // 0x008dd7d0
+extern "C" unsigned FUN_008dd7d0(const unsigned short* s, int n);                  // 0x008dd7d0
+static __forceinline uint32 HashName(const wchar_t* s, int n) { return FUN_008dd7d0((const unsigned short*)s, n); }
 
 static inline const wchar_t* FindCharW(const wchar_t* p, unsigned int n, wchar_t c)
 {

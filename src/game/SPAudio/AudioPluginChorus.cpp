@@ -126,23 +126,6 @@ class Chorus { public:
 }
 }
 }
-namespace rw {
-namespace audio {
-namespace core {
-#define CHORUS_SCAN()                                                   \
-    {                                                                   \
-        float a = p[0];                                                 \
-        if (a < 0.0f) a = 0.0f; else if (a > 1.0f) a = 1.0f;            \
-        float b = p[2];                                                 \
-        p += 2;                                                         \
-        if (b < 0.0f) b = 0.0f; else if (b > 0.999f) b = 0.999f;        \
-        p += 8;                                                         \
-        if (maxDelay < a) maxDelay = a;                                 \
-        if (maxFeedback < b) maxFeedback = b;                           \
-    }
-}
-}
-}
 // ---- items of slice s00a14a60 end
 
 // @ 0x00a14a60
@@ -150,119 +133,115 @@ namespace rw { namespace audio { namespace core {
 int Chorus::Process(Chorus* fx, MixCtx* ctx)
 {
     int voices = fx->mVoices;
+    const float* p = &fx->mVoice[0].mDelay;
     float maxDelay = 0.0f;
     float maxFeedback = 0.0f;
-    const float* p = &fx->mVoice[0].mDelay;
-    int i = 0;
-    if (voices >= 4) {
-        int g = ((unsigned)(voices - 4) >> 2) + 1;
-        i = g * 4;
-        do {
-            CHORUS_SCAN()
-            CHORUS_SCAN()
-            CHORUS_SCAN()
-            CHORUS_SCAN()
-        } while (--g != 0);
-    }
-    if (i < voices) {
-        int r = voices - i;
-        do {
-            CHORUS_SCAN()
-        } while (--r != 0);
+    for (int i = 0; i < voices; i++) {
+        float delay = p[0];
+        if (delay < 0.0f) delay = 0.0f; else if (delay > 1.0f) delay = 1.0f;
+        p += 2;
+        float feedback = p[0];
+        if (feedback < 0.0f) feedback = 0.0f; else if (feedback > 0.999f) feedback = 0.999f;
+        p += 8;
+        if (maxDelay < delay) maxDelay = delay;
+        if (maxFeedback < feedback) maxFeedback = feedback;
     }
 
     if (maxDelay > 0.0f) {
-        double tail = log(0.01f) / log(maxFeedback);
+        float tail = log(0.01f) / log(maxFeedback);
         tail = tail * maxDelay;
         tail = tail * ctx->cfg->rate;
         tail = tail * ctx->tempo;
-        fx->mpOwner->mTailTime = (float)((tail - fx->mTail) + fx->mpOwner->mTailTime);
+        fx->mpOwner->mTailTime += tail - fx->mTail;
         fx->mTail = (float)tail;
 
         int count = ctx->count;
         ChanBuf* in = ctx->bufA;
         ChanBuf* out = ctx->bufB;
+        const ChorusVoice* voice = fx->mVoice;
         for (int v = 0; v < voices; v++) {
-            const ChorusVoice& cv = fx->mVoice[v];
+            const ChorusVoice* cv = voice++;
             ChorusLine* s = &fx->mLines[v];
             float* src = in->data + in->stride * v;
             float* dst = out->data + out->stride * v;
-            float delay = cv.mDelay;
-            if (delay == 0.0f) {
-                memcpy(dst, src, count * 4);
-                continue;
-            }
-            float rate = ctx->cfg->rate;
-            float wet = cv.mMix;
-            float dry = 1.0f - wet;
-            float feedback = cv.mFeedback;
-            float modRate = cv.mRate;
-            float depth = cv.mDepth;
-            int depthInt = (int)depth;
-            uint32_t phaseInc = (uint32_t)(((modRate / rate) * 4096.0f) * 65536.0f);
-            if (modRate == 0.0f || depth == 0.0f) {
-                modRate = 0.0f;
-                depth = 0.0f;
-            }
-            float t = rate * ctx->tempo;
-            double c1 = ceil((double)(t * modRate));
-            double c2 = ceil((double)(depth + depth));
-            double c3 = ceil((double)(t * delay));
-            uint32_t size = (uint32_t)(((c3 + (float)c2) + (float)c1) + 1.0);
-            if (s->mpBuffer && (uint32_t)s->mSize != size) {
-                ::rw::audio::core::gSystem->Free(s->mpBuffer, 0);
-                s->mpBuffer = 0;
-            }
-            if (!s->mpBuffer) {
-                s->mpBuffer = (float*)::rw::audio::core::gSystem->Alloc(size * 4, "rw::audio::core::Chorus::DelayBuffer", 4, 0);
-                Memset32((unsigned int*)s->mpBuffer, 0, size);
-                s->mpWrite = s->mpBuffer;
-                double rd = ceil(((float)c1 + depth) + 1.0);
-                s->mSize = (int)size;
-                s->mPhase = 0xc000000;
-                s->mpRead = s->mpBuffer + (uint32_t)rd;
-                if (!s->mpBuffer)
-                    continue;
-            }
-            float* buf = s->mpBuffer;
-            float* end = buf + s->mSize;
-            float* wp = s->mpWrite;
-            float* rp = s->mpRead;
-            for (int k = 0; k < count; k++) {
-                if (wp >= end) wp = s->mpBuffer;
-                if (rp >= end) rp = s->mpBuffer;
-                float delayed;
+            float delay = cv->mDelay;
+            if (delay != 0.0f) {
+                float rate = ctx->cfg->rate;
+                uint32_t phaseInc = (uint32_t)(((cv->mRate / rate) * 4096.0f) * 65536.0f);
+                float wet = cv->mMix;
+                float dry = 1.0f - wet;
+                float feedback = cv->mFeedback;
+                float modRate = cv->mRate;
+                float depth = cv->mDepth;
+                int depthInt = (int)depth;
                 if (modRate == 0.0f || depth == 0.0f) {
-                    delayed = *rp;
-                } else {
-                    int m = gSineTable[s->mPhase >> 16] * depthInt;
-                    int whole = m >> 16;
-                    float frac = (float)(m & 0xffff) * (1.0f / 65536.0f);
-                    if (whole < 0) frac = 1.0f - frac;
-                    float* q = rp + whole;
-                    if (q >= end) q -= size;
-                    if (q < s->mpBuffer) q += size;
-                    float* q1 = q + 1;
-                    if (q1 == end) q1 = s->mpBuffer;
-                    delayed = (*q1 - *q) * frac + *q;
-                    s->mPhase += phaseInc;
-                    while (s->mPhase >= 0x10000000)
-                        s->mPhase -= 0x10000000;
+                    modRate = 0.0f;
+                    depth = 0.0f;
                 }
-                float input = src[k];
-                *wp = delayed * feedback + input;
-                if (wet == 0.0f) {
-                    dst[k] = input;
-                } else if (wet == 1.0f) {
-                    dst[k] = delayed;
-                } else {
-                    dst[k] = input * dry + delayed * wet;
+                float t = rate * ctx->tempo;
+                float c1 = (float)ceil(t * modRate);
+                float c2 = (float)ceil(depth + depth);
+                uint32_t size = (uint32_t)(ceil(t * delay) + c2 + c1 + 1.0f);
+                if (s->mpBuffer && (uint32_t)s->mSize != size) {
+                    ::rw::audio::core::gSystem->Free(s->mpBuffer, 0);
+                    s->mpBuffer = 0;
                 }
-                wp++;
-                rp++;
+                if (!s->mpBuffer) {
+                    s->mpBuffer = (float*)::rw::audio::core::gSystem->Alloc(size * 4, "rw::audio::core::Chorus::DelayBuffer", 4, 0);
+                    Memset32((unsigned int*)s->mpBuffer, 0, size);
+                    s->mpWrite = s->mpBuffer;
+                    s->mpRead = s->mpBuffer + (uint32_t)ceil(c1 + depth + 1.0f);
+                    s->mSize = (int)size;
+                    s->mPhase = 0xc000000;
+                }
+                if (s->mpBuffer) {
+                    float* wp = s->mpWrite;
+                    float* rp = s->mpRead;
+                    float* end = s->mpBuffer + s->mSize;
+                    float* output = dst;
+                    const float* input = src;
+                    for (int k = 0; k < count; k++) {
+                        if (wp >= end) wp = s->mpBuffer;
+                        if (rp >= end) rp = s->mpBuffer;
+                        float delayed;
+                        if (modRate != 0.0f && depth != 0.0f) {
+                            int m = gSineTable[s->mPhase >> 16] * depthInt;
+                            int whole = m >> 16;
+                            float frac = (float)(m & 0xffff) * (1.0f / 65536.0f);
+                            if (whole < 0) frac = 1.0f - frac;
+                            float* q = rp + whole;
+                            if (q >= end) q -= size;
+                            if (q < s->mpBuffer) q += size;
+                            float sample = *q;
+                            q++;
+                            if (q == end) q = s->mpBuffer;
+                            delayed = (*q - sample) * frac + sample;
+                            s->mPhase += phaseInc;
+                            while (s->mPhase >= 0x10000000)
+                                s->mPhase -= 0x10000000;
+                        } else {
+                            delayed = *rp;
+                        }
+                        float dryIn = *input;
+                        *wp = delayed * feedback + dryIn;
+                        if (wet == 0.0f) {
+                            *output = dryIn;
+                        } else if (wet == 1.0f) {
+                            *output = delayed;
+                        } else {
+                            *output = dryIn * dry + delayed * wet;
+                        }
+                        wp++;
+                        rp++;
+                        output++;
+                        input++;
+                    }
+                    s->mpRead = rp;
+                    s->mpWrite = wp;
+                }
+            } else {
+                memcpy(dst, src, count * 4);
             }
-            s->mpRead = rp;
-            s->mpWrite = wp;
         }
         ChanBuf* t = ctx->bufB;
         ctx->bufB = ctx->bufA;
@@ -270,4 +249,4 @@ int Chorus::Process(Chorus* fx, MixCtx* ctx)
     }
     return 1;
 }
-}}}  // namespace rw::audio::core
+}}}

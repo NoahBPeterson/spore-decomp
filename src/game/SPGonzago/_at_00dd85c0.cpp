@@ -11,6 +11,7 @@ using eastl::rbtree_node_base;
 #include "SP/cPropertyList.h"
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
+#include "EA/Stopwatch.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -35,7 +36,7 @@ namespace SPUIHelpers {
 float GetElapsedSeconds();                                        // 0x00805080
 }
 
-extern float g_016a09ac;       // animation duration
+extern float gEventLogItemAnimationTime;       // animation duration
 
 using SP::cPropertyList;
 
@@ -162,18 +163,6 @@ inline int64_t rdtsc64()
     return (int64_t)__rdtsc();
 }
 
-struct EAStopwatch {
-    uint32_t mLow;                      // +0x00  start tick (low)
-    uint32_t mHigh;                     // +0x04  start tick (high)
-    uint32_t mElapsedLow;               // +0x08
-    uint32_t mElapsedHigh;              // +0x0c
-    int32_t  mnMode;                    // +0x10  1 = rdtsc, otherwise QueryPerformanceCounter
-    float    mPeriod;                   // +0x14  ticks -> seconds factor
-    int64_t GetElapsedTimeFloat();                                // 0x0093a3a0
-    void SetBoolProperty();                                       // 0x0093a2e0
-};
-
-
 struct cSPUIThrobber {
     uint32_t pad00[3];                  // +0x00
     Vector3 mPosition;                     // +0x0c  design position
@@ -184,7 +173,7 @@ struct cSPUIThrobber {
     uint32_t pad9c[3];                  // +0x9c
     float mfA8;                         // +0xa8  amplitude
     uint32_t padAC;                     // +0xac
-    EAStopwatch mStopwatch;             // +0xb0
+    EA::Stopwatch mStopwatch;           // +0xb0
     uint32_t padC8[2];                  // +0xc8
     uint32_t mSoundId;                  // +0xd0
     bool mbFinished;                    // +0xd4
@@ -203,6 +192,18 @@ Quaternion* FUN_00dd91b0(const Vector3* pA, const Vector3* pB, Quaternion* pOut)
 Vector3* FUN_00dd93d0(Vector3* pOut);                                       // 0x00dd93d0
 
 #pragma pack(pop)
+
+// @ 0x00dd8d80
+void cSPUIEventLog::Update(int param)
+{
+    if (mpAnimator) {
+        mpAnimator->Update();
+        // Retail forwards the whole int argument to cSPUIEventLog::Update(bool) at 0x00dd7970.
+        typedef void (cSPUIEventLog_s00dd_7970::*UpdateFn)(int);
+        UpdateFn pUpdate = reinterpret_cast<UpdateFn>(&cSPUIEventLog_s00dd_7970::Update);
+        (((cSPUIEventLog_s00dd_7970*)this)->*pUpdate)(param);
+    }
+}
 
 // @ 0x00dd8da0
 void cSPUIEventLog::SetVisibility(bool bVisible)
@@ -248,3 +249,122 @@ void FUN_00dd9130(const float* pDirection, Vector3* pOutA, Vector3* pOutB);
 Quaternion* FUN_00dd91b0(const Vector3* pA, const Vector3* pB, Quaternion* pOut);
 
 Vector3* FUN_00dd93d0(Vector3* pOut);
+
+struct cAudioSystemView_s00dd8f50 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual int GetHandle();                                        // +0x20
+    virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void v13();                                             // +0x24 .. +0x34
+    virtual void PlaySoundEvent(uint32_t eventID);                   // +0x38
+    virtual void v15();                                             // +0x3c
+    virtual void SetSoundParam(uint32_t paramID, uint32_t value);    // +0x40
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20();
+    virtual void v21();                                             // +0x44 .. +0x54
+    virtual void StopSoundEvent();                                   // +0x58
+};
+extern "C" cAudioSystemView_s00dd8f50* GetSystemAT();                 // 0x00a206f0
+void PostSoundMessage(uint32_t soundId, uint32_t action);             // 0x00572020
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t* pCounter);
+
+// @ 0x00dd8e30
+void __stdcall FUN_00dd8e30(cSPUIThrobber* pTarget)
+{
+    EA::Stopwatch* pStopwatch = &pTarget->mStopwatch;
+    if (pStopwatch->mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+        pStopwatch->mnStartTime = (uint64_t)rdtsc64();
+    } else {
+        uint64_t counter;
+        QueryPerformanceCounter(&counter);
+        pStopwatch->mnStartTime = counter;
+    }
+    pStopwatch->mnTotalElapsedTime = 0;
+    uint32_t soundId = pTarget->mSoundId;
+    if (soundId != 0)
+        PostSoundMessage(soundId, 1);
+}
+
+struct cThrobberAnimator {              // drives one cSPUIThrobber
+    uint32_t mnKind;                    // +0x00
+    bool mbReverse;                     // +0x04
+    bool FUN_00dd8ea0(cSPUIThrobber* pTarget, float unused);       // 0x00dd8ea0
+};
+extern float g_maxAngle;        // sine frequency of the throbber animation (0x016a0b58)
+extern float g_015a2de0;        // period divisor of the 0x00dd9080 variant
+extern float gNegTen;           // "finished" threshold of 0x00dd9050 (0x013f561c)
+
+// @ 0x00dd8ea0
+bool cThrobberAnimator::FUN_00dd8ea0(cSPUIThrobber* pTarget, float unused)
+{
+    EA::Stopwatch* pStopwatch = &pTarget->mStopwatch;
+    bool bFinished = true;
+    float t = (float)pStopwatch->GetElapsedTimeCycles() * pStopwatch->mfStopwatchCyclesToUnitsCoefficient;
+    if (t > 1.0f) {
+        pStopwatch->Stop();
+        t = 1.0f;
+        bFinished = false;
+    }
+    if (!mbReverse)
+        t = 1.0f - t;
+    float wobble = sinf(-g_maxAngle * t) * pTarget->mfA8 * 0.5f;
+    pTarget->mf98 = pTarget->mfA8 * t + wobble;
+    return bFinished;
+}
+
+// @ 0x00dd8f50
+void __stdcall FUN_00dd8f50(cSPUIThrobber* pTarget)
+{
+    EA::Stopwatch* pStopwatch = &pTarget->mStopwatch;
+    if (pStopwatch->mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+        pStopwatch->mnStartTime = (uint64_t)rdtsc64();
+    } else {
+        uint64_t counter;
+        QueryPerformanceCounter(&counter);
+        pStopwatch->mnStartTime = counter;
+    }
+    pStopwatch->mnTotalElapsedTime = 0;
+    uint32_t soundId = pTarget->mSoundId;
+    cAudioSystemView_s00dd8f50* pAudio = GetSystemAT();
+    if (pAudio) {
+        pAudio->PlaySoundEvent(0x347536b);
+        pAudio->SetSoundParam(0x3475385, soundId);
+        pAudio->SetSoundParam(0x34753a0, 1);
+        pAudio->StopSoundEvent();
+    }
+}
+
+// @ 0x00dd9040
+void __stdcall FUN_00dd9040(cSPUIThrobber* pTarget)
+{
+    pTarget->mbFinished = 1;
+}
+
+// @ 0x00dd9050
+bool __stdcall FUN_00dd9050(cSPUIThrobber* pTarget, int unused)
+{
+    if (gNegTen > pTarget->mPosition.y) {
+        pTarget->mbFinished = 0;
+        return false;
+    }
+    return true;
+}
+
+// The original takes the element in EDI, so this is a __usercall in the retail build.
+// @ 0x00dd9080
+static __declspec(noinline) void UpdateThrobberOffset(cSPUIThrobber* pThrobber)
+{
+    EA::Stopwatch* pStopwatch = &pThrobber->mStopwatch;
+    if (pStopwatch->mnStartTime != 0) {
+        float t = (float)pStopwatch->GetElapsedTimeCycles() * pStopwatch->mfStopwatchCyclesToUnitsCoefficient;
+        t /= g_015a2de0;
+        if (t > 1.0f) {
+            t = 1.0f;
+            pStopwatch->Stop();
+        }
+        if (pThrobber->mbReverse)
+            pThrobber->mf98 = (1.0f - t) * pThrobber->mfA8;
+        else
+            pThrobber->mf98 = pThrobber->mfA8 * t;
+    }
+}
+void UpdateThrobberOffsetOf(cSPUIThrobber** ppThrobber) { UpdateThrobberOffset(*ppThrobber); }

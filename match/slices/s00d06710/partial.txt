@@ -1,1 +1,0 @@
-00d06710  -  stub: placeholder body (ours 1 bytes, retail 419 bytes); needs real source; match/slices/s00d06710/s00d06710.cpp mentions this address and may hold an earlier draft. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 419 bytes - helper not reconstructed.

@@ -372,6 +372,64 @@ struct FloatRectCopy {
         : l(o.mLeft), t(o.mTop), r(o.mRight), b(o.mBottom) {}
 };
 
+// UTFWin property accessors: each fills a property reference with its class's property descriptor,
+// the object, a count of one and the value its fifth virtual returns. The classes differ only in the
+// descriptor, so each descriptor is named by its own address.
+struct PropertyDesc;
+
+struct PropertyRef {
+    const PropertyDesc* type;  // +0x0
+    void* obj;                 // +0x4
+    int count;                 // +0x8
+    int value;                 // +0xc
+};
+
+// A UTFWin object that exposes one property: its value comes from vtable slot 0x14.
+template <const PropertyDesc* Desc>
+struct SinglePropertyObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual int GetValue();  // slot 0x14
+    virtual void GetProperty(PropertyRef* out);
+};
+
+template <const PropertyDesc* Desc>
+void SinglePropertyObject<Desc>::GetProperty(PropertyRef* out)
+{
+    out->type = Desc;
+    out->obj = this;
+    out->count = 1;
+    out->value = GetValue();
+}
+
+extern const PropertyDesc g_PropertyDesc_01415dd0;
+extern const PropertyDesc g_PropertyDesc_01415df0;
+extern const PropertyDesc g_PropertyDesc_01415e10;
+extern const PropertyDesc g_PropertyDesc_01415f84;
+extern const PropertyDesc g_PropertyDesc_01416480;
+extern const PropertyDesc g_PropertyDesc_014164a0;
+extern const PropertyDesc g_PropertyDesc_01416580;
+
+// @ 0x007fd9d0
+template struct SinglePropertyObject<&g_PropertyDesc_01415dd0>;
+
+// @ 0x007fda00
+template struct SinglePropertyObject<&g_PropertyDesc_01415df0>;
+
+// @ 0x007fda50
+template struct SinglePropertyObject<&g_PropertyDesc_01415e10>;
+
+// @ 0x007fe040
+template struct SinglePropertyObject<&g_PropertyDesc_01415f84>;
+
+// @ 0x007ff740
+template struct SinglePropertyObject<&g_PropertyDesc_01416480>;
+
+// @ 0x007ff770
+template struct SinglePropertyObject<&g_PropertyDesc_014164a0>;
+
+// @ 0x007ff9c0
+template struct SinglePropertyObject<&g_PropertyDesc_01416580>;
+
 // @ 0x008323d0
 void __fastcall FUN_008323d0(char* self, int)
 {
@@ -441,14 +499,169 @@ static inline void** VT(void* o) { return *(void***)o; }
 extern "C" void  FUN_004c1c80(void);          // string assign/reset
 extern "C" void  FUN_007f8f00(void);          // animator stop
 extern "C" void  FUN_007f83e0(void);          // animator ctor
-extern "C" void  FUN_008324d0(void);
-extern "C" void  FUN_008326c0(void);
+extern "C" void __fastcall FUN_008324d0(char* self, int edx_unused);   // 0x008324d0
 extern "C" void  FUN_0093a560(void);          // Stopwatch ctor
 extern "C" void  FUN_00b5f950(void);          // AutoRefCount::operator=
 
 extern char g_vtblSub0;                       // 0x141a894
 extern char g_vtblSub1;                       // 0x141a884
 extern char g_vtblSubTmp;                     // 0x13eb384
+
+// ---- the console/subtitles object's timer and animation functions (cSPUIAnimator at +0x40)
+#include "cSPUIAnimator.h"
+
+extern "C" void __fastcall FUN_00832580(char* self, int edx_unused);   // 0x00832580
+struct DebugConsole {
+    void* vptr0;                    // +0x00
+    uint32_t pad4;                  // +0x04
+    void* vptr8;                    // +0x08
+    uint32_t padC;                  // +0x0c
+    EA::Stopwatch mTimer;           // +0x10
+    uint32_t pad28[2];              // +0x28
+    float fDuration;                // +0x30
+    float f34;                      // +0x34
+    uint8_t b38;                    // +0x38
+    uint8_t pad39[7];               // +0x39
+    char mAnimator[0x20];           // +0x40  cSPUIAnimator
+    IWindowBase* mpRectProvider;    // +0x60
+    IWindowBase* mpWindow;          // +0x64
+
+    bool CheckTimeout();            // 0x008321d0
+    bool LayoutCheck(bool animate); // 0x00832230
+    bool StateCheck();              // 0x00832370
+    void Update();                  // 0x008326c0
+    void Dtor2();                   // 0x00832710
+};
+
+static __forceinline double ElapsedUnits(const EA::Stopwatch& timer)
+{
+    return (double)timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
+}
+
+// @ 0x008321d0
+bool DebugConsole::CheckTimeout()
+{
+    const EA::RectT<float>& area = mpWindow->GetParent()->GetPhysicalArea();
+    return 0.0f > area.mBottom
+        || ElapsedUnits(mTimer) > fDuration ? 1 : 0;
+}
+
+#include "EA/Point2DT.h"
+#include "cISPUIBehaviorTimeFunction.h"
+// The factories of Spui/SPUIAnimation.cpp; both return the animation or its timer by value.
+struct AnimationStorage;
+class SPUIAnimatorImpl {
+public:
+    void AddAnimation(const AnimationStorage* animation, EA::COM::IRefCount* object, unsigned int type);   // 0x007f8d10
+};
+cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(float duration, float easeIn, float easeOut, float preDelay, float postDelay);   // 0x007f60d0
+// The window member is a counted reference in the original.
+struct cWindowRef { IWindowBase* mpWindow; IWindowBase* operator->() const { return mpWindow; } operator IWindowBase*() const { return mpWindow; } IWindowBase* get() const { return mpWindow; } };
+template <typename T> struct AnimationInstance;
+struct WindowPositionAnimData;
+class IWindowMethods;
+struct AnimationTimerStorage;
+AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTargetPosition(
+    AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target, EA::Point2DT<float> pos, AnimationTimerStorage* timer);   // 0x007f7050
+inline cSPUIAnimator::cAnimationTimer::~cAnimationTimer() {}
+inline cSPUIAnimator::cAnimation::~cAnimation() {}
+// An animation the factories fill in; it has no constructor of its own.
+struct cAnimationBuffer {
+    unsigned int mData[sizeof(cSPUIAnimator::cAnimation) / 4];
+    __forceinline ~cAnimationBuffer() { ((cSPUIAnimator::cAnimation*)this)->cSPUIAnimator::cAnimation::~cAnimation(); }
+};
+
+// Starts the console sliding out for the rest of its time on screen. Not while the time is up, nor, unless the caller
+// insists, while it is already sliding.
+// @ 0x00832230
+bool DebugConsole::LayoutCheck(bool animate)
+{
+    if (!CheckTimeout() && (animate || !reinterpret_cast<cSPUIAnimator*>(mAnimator)->HasAnimation((EA::COM::IRefCount*)((const cWindowRef&)mpWindow).get(), 0x61ee327))) {
+        const float remaining = (float)(fDuration - ElapsedUnits(mTimer));
+        const EA::RectT<float>& area = ((const cWindowRef&)mpWindow)->GetParent()->GetPhysicalArea();
+        const float top = area.mTop, bottom = area.mBottom;
+        const float offset = top - bottom;
+        const cSPUIAnimator::cAnimationTimer& timer = SPUICreateAnimationTimerSmoothRamp(remaining, 0.0f, 0.0f, 0.0f, 0.0f);
+        cAnimationBuffer animation;
+        SPUICreateWindowAnimationTargetPosition((AnimationInstance<WindowPositionAnimData>*)&animation, (IWindowMethods*)((const cWindowRef&)mpWindow)->GetParent(), EA::Point2DT<float>(0.0f, offset), (AnimationTimerStorage*)&timer);
+        ((SPUIAnimatorImpl*)mAnimator)->AddAnimation((const AnimationStorage*)&animation, (EA::COM::IRefCount*)mpWindow, 0x61ee327);
+        return true;
+    }
+    return false;
+}
+
+// A live timer value means the object is already armed; otherwise re-run the
+// layout check, restart the timer when it reports work, and when the timer still
+// reads zero stop the timer and drop the running animation.
+// @ 0x00832370
+bool DebugConsole::StateCheck()
+{
+    EA::Stopwatch* timer = &mTimer;
+    if (timer->mnStartTime != 0)
+        return true;
+    if (LayoutCheck(1))
+        timer->Start();
+    if (timer->mnStartTime == 0) {
+        timer->Stop();
+        reinterpret_cast<cSPUIAnimator*>(mAnimator)->RemoveAnimation((EA::COM::IRefCount*)mpWindow, 0x61ee327);
+    }
+    _ReadWriteBarrier();
+    return timer->mnStartTime ? 1 : 0;
+}
+
+// Idle tick: while no animation runs, apply a pending refresh and then poll the
+// timeout (refreshing the values when it expires); the animator is updated last.
+// @ 0x008326c0
+void DebugConsole::Update()
+{
+    cSPUIAnimator* anim = reinterpret_cast<cSPUIAnimator*>(mAnimator);
+    EA::COM::IRefCount* window = (EA::COM::IRefCount*)mpWindow;
+    if (!anim->HasAnimation(window, 0x61ee329)) {
+        if (b38 != 0)
+            ((void (__fastcall*)(DebugConsole*))FUN_00832580)(this);
+        if (mTimer.mnStartTime != 0) {
+            if (CheckTimeout())
+                ((void (__fastcall*)(DebugConsole*))FUN_008324d0)(this);
+        }
+    }
+    anim->Update();
+}
+
+extern "C" char g_13eb394[];   // 0x013eb394, base vtable stored by the destructor
+extern "C" char g_13ec458[];   // 0x013ec458, base vtable stored by the destructor
+
+// The wide string at +0x88 (mpPoolBegin is its fixed buffer).
+struct ConsoleText_s00832710 {
+    wchar_t* mpBegin;       // +0x00
+    wchar_t* mpEnd;         // +0x04
+    wchar_t* mpCapacity;    // +0x08
+    void* mpAllocator;      // +0x0c
+    wchar_t* mpPoolBegin;   // +0x10
+};
+
+// The animator's destructor body has the name SPUIAnimation.cpp defines it with.
+#include "SPGonzago/StandInCallees.h"
+
+// Destructor: frees the heap text, releases both windows, destroys the animator and restores the base vtables.
+// @ 0x00832710
+void DebugConsole::Dtor2()
+{
+    vptr0 = &g_vtblSub0;
+    vptr8 = &g_vtblSub1;
+    _ReadWriteBarrier();
+    ConsoleText_s00832710* text = reinterpret_cast<ConsoleText_s00832710*>(reinterpret_cast<char*>(this) + 0x88);
+    wchar_t* begin = text->mpBegin;
+    wchar_t* capacity = text->mpCapacity;
+    if ((((int)((char*)capacity - (char*)begin) & ~1) > 2) && begin && begin != text->mpPoolBegin)
+        ::operator delete[](begin);
+    if (mpWindow)
+        ((void (__thiscall*)(IWindowBase*))(*(void***)mpWindow)[1])(mpWindow);
+    if (mpRectProvider)
+        ((void (__thiscall*)(IWindowBase*))(*(void***)mpRectProvider)[1])(mpRectProvider);
+    reinterpret_cast<cSPUIAnimator_s007f8c20*>(mAnimator)->cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20();
+    vptr8 = g_13eb394;
+    vptr0 = g_13ec458;
+}
 
 // virtual interfaces used by Subtitles::Clear (slots preserved from _at_00830000.cpp)
 struct SubP {
@@ -669,7 +882,7 @@ bool SubtitlesMsg::CustomWindowDoMessage(int msgId, void* msg)
     if (msgId == 0x61dd1b7) {
         if (*(void**)((char*)msg + 8) != (char*)this - 8)
             return false;
-        ((VFv)FUN_008326c0)((char*)this - 8);
+        reinterpret_cast<DebugConsole*>((char*)this - 8)->Update();
         void* srv = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, int, void*, int, int))VT(srv)[0x18 / 4])
             (srv, 0x61dd1b7, msg, 0, 0);
@@ -677,29 +890,45 @@ bool SubtitlesMsg::CustomWindowDoMessage(int msgId, void* msg)
     return true;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_0141a884[];
+extern "C" unsigned char g_0141a894[];
+struct C_007f83e0_s00832900 { void FUN_007f83e0(); };
+struct C_0093a560_s00832900 { void FUN_0093a560(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct il2c_bc0_s00832900 { virtual void f();  __forceinline il2c_bc0_s00832900() {  } };
+#pragma pack(pop)
 // @ 0x00832900
 Subtitles::Subtitles()
 {
-    rc = 0;
-    vptr1 = &g_vtblSubTmp;
-    vptr0 = &g_vtblSub0;
-    vptr1 = &g_vtblSub1;
-    ((void (__thiscall*)(void*, int, int))FUN_0093a560)((char*)this + 0x10, 5, 0);
-    f28 = 1.0f;
-    f2c = 0.0f;
-    f30 = 1.0f;
-    f34 = 1.0f;
-    b38 = 0;
-    b39 = 0;
-    f3c = 0;
-    ((VFv)FUN_007f83e0)((char*)this + 0x40);
-    mpTextWin = 0;
-    mpWindow = 0;
-    s98 = (uint32_t)((char*)this + 0x9c);
-    s8c = (uint32_t)((char*)this + 0x9c);
-    s88 = (uint32_t)((char*)this + 0x9c);
-    s90 = (uint32_t)((char*)this + 0x29c);
-    *(uint16_t*)((char*)this + 0x9c) = 0;
+    int t1003 = (int)this;
+    *(int*)((char*)t1003 + 4) = 0;
+    ((il2c_bc0_s00832900*)((char*)t1003 + 8))->il2c_bc0_s00832900::il2c_bc0_s00832900();
+    *(int*)t1003 = (int)g_0141a894;
+    *(int*)((char*)t1003 + 8) = (int)g_0141a884;
+    ((C_0093a560_s00832900*)(t1003 + 16))->FUN_0093a560(5, 0);
+    float t1009 = (float)(1.0f);
+    *(float*)((char*)t1003 + 40) = (float)t1009;
+    *(float*)((char*)t1003 + 44) = (float)(float)0;
+    *(float*)((char*)t1003 + 48) = (float)t1009;
+    *(float*)((char*)t1003 + 52) = (float)t1009;
+    *(unsigned char*)((char*)t1003 + 56) = (unsigned char)(0);
+    *(unsigned char*)((char*)t1003 + 57) = (unsigned char)(0);
+    *(int*)((char*)t1003 + 60) = 0;
+    ((C_007f83e0_s00832900*)(t1003 + 64))->FUN_007f83e0();
+    *(int*)((char*)t1003 + 96) = 0;
+    _ReadWriteBarrier();
+    int t1016 = t1003 + 156;
+    *(int*)((char*)t1003 + 100) = 0;
+    *(int*)((char*)t1003 + 152) = t1016;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1003 + 140) = t1016;
+    *(int*)((char*)t1003 + 136) = t1016;
+    *(int*)((char*)t1003 + 144) = (t1016 + 512);
+    *(unsigned short*)t1016 = (unsigned short)(0);
+    int t1019 = t1003;
 }
 extern "C" const char kAllocNameUI[];
 
@@ -867,25 +1096,23 @@ void WinText::UpdateTextStyleProp(uint32_t value)
 // @ 0x00988910
 const char* __stdcall FUN_00988910(int) { return "WinText"; }
 
+static inline int Len_988920(const RetailWString& t) { return t.mpEnd - t.mpBegin; }
+static inline const wchar_t* Data_988920(const RetailWString& t) { return t.mpBegin; }
 // @ 0x00988920
 uint8_t WinText::OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager* styleMgr)
 {
     BaseOnRebuild(ctx);
-    if (mText.mpBegin == mText.mpEnd) return 1;
-    if (styleMgr == 0) return 1;
+    if (mText.mpBegin != mText.mpEnd && styleMgr != 0) {
     EA::Text::TextStyle* style = styleMgr->GetStyle(mTextStyle, 0);
-    if (style == 0) return 1;
+    if (style != 0) {
     float savedSize = style->mfSize;
     if (mTextSize != 0.0f) {
         style->mfSize = mTextSize;
     }
     mLineLayout.Clear(true);
-    int charCount = mText.mpEnd - mText.mpBegin;
-    float height = mArea.mBottom - mArea.mTop - mTextBorder.mBottom;
-    float width = mArea.mRight - mArea.mLeft - mTextBorder.mRight;
     uint32_t glyphCount = mTypesetter.LayoutParagraph(
-        mText.mpBegin, charCount, mTextBorder.mLeft, mTextBorder.mTop,
-        width, height, style, mLineLayout, 0x14);
+        Data_988920(mText), Len_988920(mText), mTextBorder.mLeft, mTextBorder.mTop,
+        mArea.mRight - mArea.mLeft - mTextBorder.mRight, mArea.mBottom - mArea.mTop - mTextBorder.mBottom, style, mLineLayout, 0x14);
     EA::UTFWin::Draw2D& draw2d = ctx->Begin2D(0);
     bool colorLocalized = GetManager()->ColorLocalized();
     mDropShadow.DrawTextGlyphs(
@@ -894,6 +1121,8 @@ uint8_t WinText::OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager*
         mLineLayout.mGlyphLayoutInfoArray.mpBegin,
         glyphCount, mTextColor, *mText.mpBegin, colorLocalized);
     style->mfSize = savedSize;
+    }
+    }
     return 1;
 }
 
@@ -941,76 +1170,62 @@ void WinText::EmbeddedCalcSize(uint32_t fitWidth)
     }
 }
 
+// Every side goes through a value of its own before the rectangle is written.
+struct RectValue_00988cd0 {
+    float mLeft, mTop, mRight, mBottom;
+    __forceinline RectValue_00988cd0(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+};
+static __forceinline void SetRect(EA::RectT<float>* rect, float left, float top, float right, float bottom)
+{
+    const RectValue_00988cd0 value(left, top, right, bottom);
+    rect->mLeft = value.mLeft;
+    rect->mTop = value.mTop;
+    rect->mRight = value.mRight;
+    rect->mBottom = value.mBottom;
+}
+
 // @ 0x00988cd0
 uint8_t WinText::GetCalcSize(EA::RectT<float>* out, uint8_t fitWidth, uint8_t rightAlign)
 {
-    if (mText.mpBegin == mText.mpEnd) {
-        if (fitWidth != 0) {
-            float top = mArea.mTop;
-            float right = mArea.mRight;
-            out->mLeft = mArea.mLeft;
-            out->mTop = top;
-            out->mRight = right;
-            out->mBottom = top;
-            return 1;
-        }
+    if (mText.mpBegin != mText.mpEnd) {
         TextStyleManager* styleMgr = GetTextStyleManager(1);
-        if (styleMgr != 0) {
+        if (styleMgr) {
             EA::Text::TextStyle* style = styleMgr->GetStyle(mTextStyle, 0);
-            float top = mArea.mTop;
-            float x = (style->mHAlignment == EA::Text::kHARight) ? mArea.mRight : mArea.mLeft;
-            out->mLeft = x;
-            out->mTop = top;
-            out->mRight = x;
-            out->mBottom = top;
+            if (style) {
+                if (fitWidth) {
+                    mLineLayout.Clear(true);
+                    mTypesetter.LayoutParagraph(mText.mpBegin, TextLength(mText), mTextBorder.mLeft, mTextBorder.mTop,
+                                                mArea.mRight - mArea.mLeft - mTextBorder.mRight, g_calcSizeMaxBound, style, mLineLayout, 0);
+                    SetRect(out, mArea.mLeft, mArea.mTop, mArea.mRight,
+                            mArea.mTop + ((mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent) * (float)(uint32_t)mLineLayout.mLineCount + mTextBorder.mBottom + mTextBorder.mTop));
+                } else {
+                    mLineLayout.Clear(true);
+                    mTypesetter.LayoutParagraph(mText.mpBegin, TextLength(mText), mTextBorder.mLeft, mTextBorder.mTop,
+                                                g_calcSizeMaxBound, g_calcSizeMaxBound, style, mLineLayout, 0);
+                    if (rightAlign && style->mHAlignment == EA::Text::kHARight)
+                        SetRect(out, mArea.mRight - (mLineLayout.mLineMetrics.mfSpace + mTextBorder.mRight + mTextBorder.mLeft), mArea.mTop, mArea.mRight, mArea.mBottom);
+                    else
+                        SetRect(out, mArea.mLeft, mArea.mTop, mArea.mLeft + (mLineLayout.mLineMetrics.mfSpace + mTextBorder.mRight + mTextBorder.mLeft), mArea.mBottom);
+                }
+                return 1;
+            }
+        }
+    } else if (fitWidth) {
+        SetRect(out, mArea.mLeft, mArea.mTop, mArea.mRight, mArea.mTop);
+        return 1;
+    } else {
+        TextStyleManager* styleMgr = GetTextStyleManager(1);
+        if (styleMgr) {
+            EA::Text::TextStyle* style = styleMgr->GetStyle(mTextStyle, 0);
+            if (style->mHAlignment == EA::Text::kHARight) {
+                SetRect(out, mArea.mRight, mArea.mTop, mArea.mRight, mArea.mTop);
+                return 1;
+            }
+            SetRect(out, mArea.mLeft, mArea.mTop, mArea.mLeft, mArea.mTop);
             return 1;
         }
-        return 0;
     }
-    TextStyleManager* styleMgr = GetTextStyleManager(1);
-    if (styleMgr == 0) return 0;
-    EA::Text::TextStyle* style = styleMgr->GetStyle(mTextStyle, 0);
-    if (style == 0) return 0;
-    mLineLayout.Clear(true);
-    int charCount = mText.mpEnd - mText.mpBegin;
-    if (fitWidth != 0) {
-        mTypesetter.LayoutParagraph(
-            mText.mpBegin, charCount, mTextBorder.mLeft, mTextBorder.mTop,
-            (mArea.mRight - mArea.mLeft) - mTextBorder.mRight,
-            g_calcSizeMaxBound, style, mLineLayout, 0);
-        float baseline = mLineLayout.mLineMetrics.mfBaseline;
-        float descent = mLineLayout.mLineMetrics.mfDescent;
-        float top = mArea.mTop;
-        float right = mArea.mRight;
-        float lineCount = static_cast<float>(static_cast<int>(mLineLayout.mLineCount));
-        if (static_cast<int>(mLineLayout.mLineCount) < 0) {
-            lineCount += DAT_013f4fd0;
-        }
-        out->mLeft = mArea.mLeft;
-        out->mTop = top;
-        out->mRight = right;
-        out->mBottom = ((lineCount * (baseline - descent) + mTextBorder.mBottom) + mTextBorder.mTop) + top;
-        return 1;
-    }
-    mTypesetter.LayoutParagraph(
-        mText.mpBegin, charCount, mTextBorder.mLeft, mTextBorder.mTop,
-        g_calcSizeMaxBound, g_calcSizeMaxBound, style, mLineLayout, 0);
-    if (rightAlign != 0 && style->mHAlignment == EA::Text::kHARight) {
-        float right = mArea.mRight;
-        float top = mArea.mTop;
-        out->mLeft = right - ((mLineLayout.mLineMetrics.mfSpace + mTextBorder.mRight) + mTextBorder.mLeft);
-        out->mRight = right;
-        out->mBottom = mArea.mBottom;
-        out->mTop = top;
-        return 1;
-    }
-    float top = mArea.mTop;
-    float left = mArea.mLeft;
-    out->mLeft = left;
-    out->mRight = ((mLineLayout.mLineMetrics.mfSpace + mTextBorder.mRight) + mTextBorder.mLeft) + left;
-    out->mBottom = mArea.mBottom;
-    out->mTop = top;
-    return 1;
+    return 0;
 }
 
 // @ 0x00988f60
@@ -1036,33 +1251,46 @@ void WinText::Destroy()
     DestroyWindow();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_014085f0[];
+extern "C" unsigned char g_014453d0[];
+extern "C" unsigned char g_01445410[];
+extern "C" unsigned char g_01445530[];
+struct C_00830150_s00989000 { void FUN_00830150(unsigned int); };
+struct C_00898bd0_s00989000 { void FUN_00898bd0(unsigned int); };
+struct C_0089d820_s00989000 { void FUN_0089d820(unsigned int); };
+struct C_00962a10_s00989000 { void FUN_00962a10(); };
 // @ 0x00989000
 WinText* WinText::Construct()
 {
-    ConstructWindow();
-    uint32_t* slots = reinterpret_cast<uint32_t*>(this);
-    slots[0] = 0x1445530;
-    slots[1] = 0x1445410;
-    slots[0x20c / 4] = 0x14453d0;
-    mTextColor = 0xffffffff;
-    mTextSize = 0.0f;
-    mTextBorder.mLeft = 0.0f;
-    mTextBorder.mTop = 0.0f;
-    mTextBorder.mRight = 0.0f;
-    mTextBorder.mBottom = 0.0f;
-    mTypesetter.EA::Text::Typesetter::Typesetter(0);
-    mLineLayout.EA::Text::LineLayout::LineLayout(0);
-    mLayoutCacheValid = 0;
-    mDropShadow.mSize = 0;
-    mDropShadow.mStrength = 2;
-    mDropShadow.mQuality = 3;
-    mDropShadow.mSizeX = 0.0f;
-    mDropShadow.mSizeY = 0.0f;
-    mDropShadow.mOffsetX = 0.0f;
-    mDropShadow.mOffsetY = 0.0f;
-    mDropShadow.mColor = 0;
-    mDropShadow.SetStrength(2);
-    return this;
+    int t1002 = (int)this;
+    ((C_00962a10_s00989000*)this)->FUN_00962a10();
+    *(volatile int*)((char*)t1002 + 524) = (int)g_014085f0;
+    *(int*)t1002 = (int)g_01445530;
+    *(int*)((char*)t1002 + 4) = (int)g_01445410;
+    *(int*)((char*)t1002 + 524) = (int)g_014453d0;
+    *(int*)((char*)t1002 + 528) = (int)((-1));
+    *(float*)((char*)t1002 + 532) = (float)(float)0;
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 536) = (float)(float)0;
+    *(float*)((char*)t1002 + 540) = (float)(float)0;
+    *(float*)((char*)t1002 + 544) = (float)(float)0;
+    *(float*)((char*)t1002 + 548) = (float)(float)0;
+    ((C_0089d820_s00989000*)(t1002 + 552))->FUN_0089d820(0);
+    ((C_00898bd0_s00989000*)(t1002 + 1880))->FUN_00898bd0(0);
+    int t1017 = t1002 + 2060;
+    *(int*)((char*)t1002 + 2056) = 0;
+    *(int*)t1017 = 0;
+    *(int*)((char*)t1017 + 4) = 2;
+    *(int*)((char*)t1017 + 8) = 3;
+    *(float*)((char*)t1017 + 20) = (float)(float)0;
+    *(float*)((char*)t1017 + 24) = (float)(float)0;
+    *(float*)((char*)t1017 + 12) = (float)(float)0;
+    *(float*)((char*)t1017 + 16) = (float)(float)0;
+    *(int*)((char*)t1017 + 36) = 0;
+    ((C_00830150_s00989000*)t1017)->FUN_00830150(2);
+    return (WinText*)t1002;
 }
 
 // @ 0x009890d0
@@ -1099,4 +1327,311 @@ IWinTextBase* WinText::CreateDefault(int color, uint32_t styleId)
         }
     }
     return 0;
+}
+
+// 0x00832580: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00831810/s00831810.cpp.
+#include "EA/Stopwatch.h"
+#include "cSPUIAnimator.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8(int, int, int);
+};
+struct il2c_vc4 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29(float, float);
+};
+struct il2c_vc5 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28(float, float);
+};
+struct il2c_vc6 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int, int, int);
+};
+
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013eb844[];
+extern "C" unsigned char g_013eb90c[];
+extern "C" unsigned char g_013f6b3c[];
+
+// @ 0x00832580
+extern "C" void __fastcall FUN_00832580(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1018;
+    int t1021;
+    int t1024;
+    float v_l20;
+    int t1027;
+    int v_l16[4];
+    float t1031;
+    float t1032;
+    float t1035;
+    float t1036;
+    int t1037;
+    int t1043;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1053;
+    int t1057;
+    int t1058;
+    int t1062;
+    int t1066;
+    int t1069;
+    int t1070;
+    int t1072;
+    int t1073;
+    int t1074;
+    int t1077;
+    int t1080;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 100));
+    t1007 = (int)((il2c_vc0*)(t1003))->s4();
+    t1010 = (int)(*(int*)((char*)(t1002) + 136));
+    t1011 = (int)(t1007);
+    t1014 = (int)(t1011);
+    ((il2c_vc1*)(t1014))->s32((int)(t1010));
+    t1018 = (int)(*(int*)((char*)(t1002) + 96));
+    t1021 = (int)((il2c_vc2*)(t1018))->s14();
+    t1024 = (int)(*(int*)((char*)(t1002) + 100));
+    v_l20 = (float)(((float)*(float*)((char*)(t1021) + 12) - (float)*(float*)((char*)(t1021) + 4)));
+    t1027 = (int)((int)&v_l16);
+    ((il2c_vc3*)(t1024))->s8((int)(t1027), (int)((int)1), (int)((int)1));
+    t1031 = (float)((*(float*)&v_l16[3]));
+    t1032 = (float)(t1031 - (*(float*)&v_l16[1]));
+    t1035 = (float)((*(float*)&v_l16[2]));
+    t1036 = (float)(t1035 - (*(float*)&v_l16));
+    t1037 = (int)(t1011);
+    ((il2c_vc4*)(t1037))->s29((float)(t1036), (float)(t1032));
+    t1043 = (int)(t1011);
+    ((il2c_vc5*)(t1043))->s28((float)((float)0), (float)(v_l20));
+    t1047 = (int)(*(int*)((char*)(t1002) + 100));
+    t1048 = (int)(t1002 + (int)64);
+    t1049 = (int)(t1048);
+    ((cSPUIAnimator*)(t1049))->RemoveAnimation((EA::COM::IRefCount *)(t1047), (unsigned int)((int)102687528));
+    t1053 = (int)(t1002 + (int)16);
+    ((EA::Stopwatch*)(t1053))->Stop();
+    t1057 = (int)(*(int*)((char*)(t1002) + 100));
+    t1058 = (int)(t1048);
+    ((cSPUIAnimator*)(t1058))->RemoveAnimation((EA::COM::IRefCount *)(t1057), (unsigned int)((int)102687527));
+    if ((unsigned char)*(unsigned char*)((char*)(t1002) + 57) != (unsigned char)0) {
+        t1062 = (int)(t1002);
+        ((DebugConsole*)(t1062))->StateCheck();
+    }
+    *(unsigned char*)((char*)(t1002) + 56) = (unsigned char)((int)0);
+    t1066 = (int)((int)operator new[]((unsigned int)((int)64), (char const *)((int)g_013f6b3c), (int)((int)0), (unsigned int)((int)0), (char const *)((int)0), (int)((int)0)));
+    if (t1066 != (int)0) {
+        *(int*)((char*)(t1066) + 48) = (int)((int)102794110);
+        *(int*)((char*)(t1066)) = (int)((int)g_013eb90c);
+        t1069 = (int)((int)0);
+        t1070 = (int)(t1066 + (int)4);
+        _InterlockedExchange((long volatile*)(t1070), (long)(t1069));
+        *(int*)((char*)(t1066)) = (int)((int)g_013eb844);
+        *(int*)((char*)(t1066) + 56) = (int)((int)0);
+        t1072 = (int)(t1066);
+    } else {
+        t1072 = (int)((int)0);
+    }
+    *(int*)((char*)(t1072) + 8) = (int)(t1002);
+    t1073 = (int)(*(int*)((char*)(t1002) + 60));
+    *(int*)((char*)(t1072) + 16) = (int)(t1073);
+    t1074 = (int)((int)::EA::Messaging::GetServer());
+    t1077 = (int)(*(int*)((char*)(t1072) + 48));
+    t1080 = (int)(t1074);
+    ((il2c_vc6*)(t1080))->s6((int)(t1077), (int)(t1072), (int)((int)0), (int)((int)0));
+    return;
+}
+
+extern const PropertyDesc g_PropertyDesc_014194b4;
+// @ 0x0081ae60
+template struct SinglePropertyObject<&g_PropertyDesc_014194b4>;
+extern const PropertyDesc g_PropertyDesc_01419b14;
+// @ 0x0081d4e0
+template struct SinglePropertyObject<&g_PropertyDesc_01419b14>;
+extern const PropertyDesc g_PropertyDesc_0141ad20;
+// @ 0x008340d0
+template struct SinglePropertyObject<&g_PropertyDesc_0141ad20>;
+extern const PropertyDesc g_PropertyDesc_014405f4;
+// @ 0x009575b0
+template struct SinglePropertyObject<&g_PropertyDesc_014405f4>;
+extern const PropertyDesc g_PropertyDesc_01440b08;
+// @ 0x00960520
+template struct SinglePropertyObject<&g_PropertyDesc_01440b08>;
+extern const PropertyDesc g_PropertyDesc_01440f88;
+// @ 0x00964860
+template struct SinglePropertyObject<&g_PropertyDesc_01440f88>;
+extern const PropertyDesc g_PropertyDesc_014415e4;
+// @ 0x009681e0
+template struct SinglePropertyObject<&g_PropertyDesc_014415e4>;
+extern const PropertyDesc g_PropertyDesc_01441d3c;
+// @ 0x0096bcd0
+template struct SinglePropertyObject<&g_PropertyDesc_01441d3c>;
+
+// Same shape as s009515e0's AnimationCurve::GetProperty (0x00951650): fills a
+// PropertyRef with the curve descriptor, this, count 1 and the slot-5 vtable call.
+
+struct TypeDesc_00988aa0 { int x; };
+extern const TypeDesc_00988aa0 kCurveDesc_00988aa0;   // 0x1445398
+
+struct PropertyRef_00988aa0 {
+    const TypeDesc_00988aa0* type;
+    void* obj;
+    int count;
+    int value;
+};
+
+struct AnimCurve_00988aa0 {
+    virtual void pv0();
+    virtual void pv1();
+    virtual void pv2();
+    virtual int  pv3();
+    virtual void pv4();
+    virtual int  f5();                                // slot 5, offset 0x14
+    void GetProperty(PropertyRef_00988aa0* out);
+};
+
+// @ 0x00988aa0
+void AnimCurve_00988aa0::GetProperty(PropertyRef_00988aa0* out)
+{
+    out->type = &kCurveDesc_00988aa0;
+    out->obj = this;
+    out->count = 1;
+    out->value = f5();
 }

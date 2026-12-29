@@ -1,2 +1,1 @@
 0070eb30  45    fill_n with atomic refcount; register allocation differs
-0070ec80  266   cMaterialManager::Init; retail round-trips the four 1.0f constants through stack temps and keeps per-bit flag registers; equiv UNSUPPORTED (0/400 valid inputs, fault(read/write)); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

@@ -34,9 +34,9 @@ struct HasStg { char pad[0x1c]; void* mpStg; void Release(); };
 struct RefObj { void** vtbl; long mRefCount; };
 extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
 struct Win32Point { long x, y; };
-__declspec(dllimport) void* __stdcall SetFocus(void*);
-__declspec(dllimport) int   __stdcall ScreenToClient(void*, Win32Point*);
-__declspec(dllimport) long  __stdcall SendMessageA(void*, unsigned, unsigned, long);
+extern "C" __declspec(dllimport) void* __stdcall SetFocus(void*);
+extern "C" __declspec(dllimport) int   __stdcall ScreenToClient(void*, Win32Point*);
+extern "C" __declspec(dllimport) long  __stdcall SendMessageA(void*, unsigned, unsigned, long);
 extern unsigned char g_guid_014dd504[16];  // 0x014dd504 IID
 extern unsigned char g_guid_014dd514[16];  // 0x014dd514 IID
 // ---- items of slice s006bb1c0 end
@@ -84,29 +84,37 @@ long __stdcall FUN_006bb8b0(RefObj* p)
     }
     return n;
 }
+void PostNewMessage6bbc90(void *);
 
+extern "C" unsigned char g_013cc6a8[];
+extern "C" unsigned char g_013cc6ac[];
+extern "C" unsigned char g_013cc6b8[];
 // @ 0x006bb8e0
 long __stdcall FUN_006bb8e0(void* pThis, IUnknownStub* pUnk, unsigned arg2, unsigned x, unsigned y, unsigned* pOut)
 {
-    char* self = (char*)pThis;
-    int r = ((int(__stdcall*)(IUnknownStub*, void*))pUnk->vtbl[5])(pUnk, self + 0x10);
-    self[0xc] = (char)(r == 0);
-    if (r == 0) {
-        *pOut = 1;
-        void* h = *(void**)(self + 8);
-        SetFocus(h);
-        Win32Point pt; pt.x = (long)x; pt.y = (long)y;
-        ScreenToClient(h, &pt);
-        unsigned short m = (unsigned short)SendMessageA(h, 0xd7, 0,
-            (long)(((unsigned)(unsigned short)pt.y << 16) | (unsigned short)pt.x));
-        SendMessageA(h, 0xb1, m, m);
-        r = ((int(__stdcall*)(IUnknownStub*, void*, void*))pUnk->vtbl[3])(pUnk, self + 0x10, self + 0x24);
-        self[0xc] = (char)(r == 0);
-        if (r == 0) PostNewMessage6bbc90(self + 0x24);
-    } else {
-        *pOut = 0;
+    int v_l8[2];
+    unsigned char t1010 = (unsigned char)((int)(((int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)((char*)(((int)(*(int*)(char*)pUnk))) + 20)))((unsigned int)pUnk, (unsigned int)(((int)((int)pThis + 16)))))) == 0);
+    *(unsigned char*)((char*)pThis + 12) = (unsigned char)t1010;
+    if (t1010 != 0) {
+        *(int*)(char*)pOut = 1;
+        ((void (__stdcall*)(unsigned int))(*(int*)g_013cc6b8))((unsigned int)(((int)(*(int*)((char*)pThis + 8)))));
+        int t1018 = *(int*)((char*)pThis + 8);
+        (v_l8[0]) = (int)x;
+        (v_l8[1]) = (int)y;
+        ((void (__stdcall*)(unsigned int, unsigned int))(*(int*)g_013cc6a8))(t1018, (unsigned int)&v_l8);
+        int t1027 = (int)(*(int*)g_013cc6ac);
+        int t1033 = (unsigned short)(((int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(t1027))(t1018, 215, 0, (unsigned int)(((int)(((int)(((int)((unsigned short)((v_l8[1])))) << 16)) | ((int)((unsigned short)((v_l8[0]))))))))));
+        ((void (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(t1027))(t1018, 177, t1033, t1033);
+        int t1039 = (int)pThis + 36;
+        unsigned char t1044 = (unsigned char)((int)(((int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int))(*(int*)((char*)(((int)(*(int*)(char*)pUnk))) + 12)))((unsigned int)pUnk, (unsigned int)(((int)((int)pThis + 16))), (unsigned int)t1039))) == 0);
+        *(unsigned char*)((char*)pThis + 12) = (unsigned char)t1044;
+        if (t1044 != 0) {
+            PostNewMessage6bbc90((void *)t1039);
+        }
+        return (long)(0);
     }
-    return 0;
+    *(int*)(char*)pOut = 0;
+    return (long)(0);
 }
 
 // @ 0x006bb9b0

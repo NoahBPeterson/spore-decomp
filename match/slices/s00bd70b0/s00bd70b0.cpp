@@ -33,7 +33,6 @@ typedef void* (__thiscall *Fn_p_vi)(void*, int);
 // External callees.  Names/addresses are supplied by the linker relocations and
 // masked by the verifier, so the exact spellings do not matter.
 // ---------------------------------------------------------------------------
-struct EastlString { void assign(const char* p, const char* e); };
 
 struct Obj {
     void* m00b18460(int);
@@ -54,21 +53,12 @@ struct ObjMsgsvr {
 
 extern "C" void* __cdecl FUN_00bd6eb0(void*, int, int);
 extern "C" void* __cdecl FUN_00bd7400();
-extern "C" void  __cdecl FUN_00bd69d0(void*);
-extern "C" void  __cdecl FUN_00bd6940(void*);
-extern "C" void  __cdecl FUN_00bd68c0(void*);
 void FUN_00bd7640(int, int);
 extern "C" void* __stdcall FUN_00b3d480(int);
 extern "C" void  __cdecl FUN_00bd571db0(int, int, int, int, int);
 
 // absolute-address data symbols (relocation-masked)
-extern char DAT_01a56aba;
-extern char DAT_018ea2cc;
-extern char DAT_018eb106;
-extern int  DAT_0168bcf8;
 extern int  DAT_0168bcfc;
-extern char DAT_0168bcf4;
-extern "C" void __cdecl FUN_00c2e4e0(void*, int);
 
 // ===========================================================================
 // @ 0x00bd70b0 — destructor of the cheat/gonzago handler wrapper.
@@ -90,17 +80,7 @@ void __fastcall FUN_00bd70b0(int* this_)
     this_[0] = (int)g_13eb394;
 }
 
-// ===========================================================================
-// @ 0x00bd7110 — dispatch a cheat message to the "factory" subsystem.
-// ===========================================================================
-void __cdecl FUN_00bd7110(int param_1, int param_2, int param_3)
-{    if (param_1 == 0) return;
-    void* obj = *(void**)(param_1 + 0x120);
-    if (obj == 0) return;
-    int* piVar1 = (int*)((Fn_p_vi)(*(void***)obj)[0x0c / 4])(obj, 0x4f396a66);
-    if (piVar1 == 0) return;
-    FUN_00bd6eb0(((Fn_p_v)(*(void***)piVar1)[0x90 / 4])(piVar1), param_2, param_3);
-}
+void __cdecl FUN_00bd7110(int param_1, int param_2, int param_3);   // 0x00bd7110 (src/game/SPGonzago/SPCity.cpp)
 
 // ===========================================================================
 // @ 0x00bd7160 — populate the per-city vehicle model nouns.
@@ -246,14 +226,6 @@ void* __cdecl FUN_00bd7400()
 }
 
 // ===========================================================================
-// @ 0x00bd78e0 — reset the "Cheat Object" scratch string.
-// ===========================================================================
-void __stdcall FUN_00bd78e0(EastlString* s)
-{
-    s->assign("Cheat Object", "");
-}
-
-// ===========================================================================
 // thiscall methods of the simulator object (this in ecx, rest on stack).
 // ===========================================================================
 struct Sim {
@@ -266,7 +238,6 @@ struct Sim {
     void  FUN_00bd7d10(int p2, float p3);
     void  FUN_00bd7f70(int* p2, float* p3);
     bool  FUN_00bd7fc0(int p2);
-    bool  FUN_00bd7c60(int p1);
 
     // Partial retail prefix used by the upgrade-selection predicate.
     void** mpVtable;
@@ -293,56 +264,6 @@ void Sim::FUN_00bd75f0(int* param_2)
             (iVar2 = ((Fn_i_v)vt2[0x38 / 4])(piVar1)) == (int)0xee9b2232) {
             FUN_00bd7400();
         }
-    }
-}
-
-// ===========================================================================
-// @ 0x00bd7640 — cheat-message dispatch (position/state commands).
-// ===========================================================================
-void __cdecl FUN_00bd7640(int param_1, int param_2)
-{
-    int iVar1 = 0;
-    int iVar2 = 0;
-    DAT_0168bcf8 = param_2;
-    if (param_1 != 0) {
-        int* p = *(int**)(param_1 + 0x120);
-        if (p != 0) iVar1 = ((Fn_i_vi)(*(void***)p)[0xc / 4])(p, 0x4f396a66);
-        else iVar1 = 0;
-        p = *(int**)(param_1 + 0x120);
-        if (p != 0) iVar2 = ((Fn_i_vi)(*(void***)p)[0xc / 4])(p, 0xee9b2232);
-        else iVar2 = 0;
-    }
-    switch (param_2) {
-    case 8000:
-        if (iVar1 != 0) FUN_00bd69d0((void*)param_1);
-        if (iVar2 != 0) FUN_00bd6940((void*)param_1);
-        break;
-    case 0x1f46:
-    case 0x1f47:
-    case 0x1f48:
-    case 0x1f49:
-    case 0x1f4a:
-    case 0x1f4b:
-        DAT_0168bcfc = param_2;
-        FUN_00bd68c0((void*)param_1);
-        return;
-    case 0x1f41:
-    case 0x1f42:
-    case 0x1f43:
-        ((void(__cdecl*)(int, int, int))FUN_00bd7110)(param_1, DAT_0168bcfc, param_2);
-        return;
-    case 0x1f44:
-        if (iVar2 != 0) {
-            FUN_00c2e4e0((void*)iVar2, 0);
-            return;
-        }
-        break;
-    case 0x1f4c:
-        DAT_0168bcf4 = (DAT_0168bcf4 == 0);
-        return;
-    case 0x1f4d:
-        FUN_00bd7160();
-        return;
     }
 }
 
@@ -442,24 +363,6 @@ void* Sim::FUN_00bd7a10(int param_2)
 }
 
 // ===========================================================================
-// @ 0x00bd7a80 — this-adjusting thunk (returns this+0xc8, or 0).
-// ===========================================================================
-int __fastcall FUN_00bd7a80(int param_1)
-{
-    if (param_1 - 0x38) return param_1 + 200;
-    return 0;
-}
-
-// ===========================================================================
-// @ 0x00bd7ab0 — this-adjusting virtual tail thunk.
-// ===========================================================================
-void __fastcall FUN_00bd7ab0(int param_1)
-{
-    int* r = (int*)((Fn_p_v)(*(void***)((char*)param_1 - 0x38))[0x30 / 4])((char*)param_1 - 0x38);
-    ((Fn_x_v)(*(void***)r)[0x4c / 4])(r);
-}
-
-// ===========================================================================
 // @ 0x00bd7ad0 — Simulator::ISimulatorSerializable::Write.
 // ===========================================================================
 struct SimWrite_ {
@@ -520,24 +423,6 @@ char Sim::FUN_00bd7b90(int* param_2)
 }
 
 // ===========================================================================
-// @ 0x00bd7c60 — predicate: this->[0x1dc] == id.
-// ===========================================================================
-bool Sim::FUN_00bd7c60(int param_1)
-{
-    return *(int*)((char*)this + 0x1dc) == param_1;
-}
-
-// ===========================================================================
-// @ 0x00bd7c80 — advance a small counter (0 -> 0+1, else +5).
-// ===========================================================================
-void __fastcall FUN_00bd7c80(char* this_)
-{
-    int* p = (int*)(this_ + 0x214);
-    int v = *p;
-    *p = (v == 0 ? 5 : 1) + v;
-}
-
-// ===========================================================================
 // @ 0x00bd7ca0
 // ===========================================================================
 int Sim::FUN_00bd7ca0(int param_2)
@@ -578,15 +463,6 @@ void Sim::FUN_00bd7d10(int param_2, float param_3)
 }
 
 // ===========================================================================
-// @ 0x00bd7d60 — predicate: flag set and timer > 50.
-// ===========================================================================
-int __fastcall FUN_00bd7d60(char* this_)
-{
-    if (*(char*)(this_ + 0x698) != 0 && *(float*)(this_ + 0x304) > 50.0f) return 1;
-    return 0;
-}
-
-// ===========================================================================
 // @ 0x00bd7d90 — civ-mode strategy start.
 // ===========================================================================
 struct cSPTimer { void m00bc3130(); };              // 0x00bc3130: thiscall, restarts the timer at `this`
@@ -604,24 +480,6 @@ void __fastcall FUN_00bd7d90(char* this_)
     }
     *(char*)(this_ + 0x698) = 1;
     ((cSPTimer*)(this_ + 0x6a0))->m00bc3130();
-}
-
-// ===========================================================================
-// @ 0x00bd7df0 — predicate: flag set and timer < 50.
-// ===========================================================================
-int __fastcall FUN_00bd7df0(char* this_)
-{
-    if (*(char*)(this_ + 0x6c0) != 0 && 50.0f > *(float*)(this_ + 0x304)) return 1;
-    return 0;
-}
-
-// ===========================================================================
-// @ 0x00bd7e20 — predicate: timer <= 50.
-// ===========================================================================
-int __fastcall FUN_00bd7e20(char* this_)
-{
-    if (*(float*)(this_ + 0x304) <= 50.0f) return 1;
-    return 0;
 }
 
 // ===========================================================================
@@ -662,27 +520,6 @@ void __fastcall FUN_00bd7ea0(char* this_)
     void* r = FUN_00b3d480p2((int)this_, (int)civ);
     FUN_00ac8d00p(r);
     _ReadWriteBarrier();
-}
-
-// ===========================================================================
-// @ 0x00bd7ed0 — decrement a counter, clamped above 20.
-// ===========================================================================
-void __fastcall FUN_00bd7ed0(char* this_)
-{
-    int* p = (int*)(this_ + 0x64c);
-    if (*p > 20) *p = *p - 1;
-}
-
-// ===========================================================================
-// @ 0x00bd7ef0 — string-key selector.
-// ===========================================================================
-void* __stdcall FUN_00bd7ef0(int param_1)
-{
-    switch (param_1) {
-    case 0x1a55e4d: return ((char*)0x01a56aba);
-    case 0xecade42: return &DAT_018ea2cc;
-    default:        return &DAT_018eb106;
-    }
 }
 
 // ===========================================================================

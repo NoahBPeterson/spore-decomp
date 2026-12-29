@@ -216,6 +216,107 @@ def author(p):
     return login or "?"
 
 
+def merge_trees(sha):
+    """The trees before and after a merge, relative to its first parent."""
+    return git("rev-parse", sha + "^1^{tree}", sha + "^{tree}").split()
+
+
+def merge_delta(sha):
+    """File paths, modes and full before/after blob IDs, independent of unrelated changes on main."""
+    return git("diff", "--raw", "--no-abbrev", "--no-renames", sha + "^1", sha)
+
+
+def fixes_file():
+    path = os.path.join(ROOT, "tools", "site", "credit_fixes.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        return json.load(f)
+
+
+def merged_prs(prs_path):
+    """The merged pull requests of --prs in the order they reached main. A batch is a pull request that merges two or
+    more others, each with its own merge commit. It lands them all at once, and the commit
+    GitHub records for them may be the batch's own, whose diff holds everybody's work. So each of them gets its own
+    merge commit as mergeCommit and the batch is left out: the work in it is theirs. A wrapper around just one
+    pull request counts as a batch if it made the same changes, even if main advanced meanwhile. A wrapper
+    that adds work of its own is kept, after the pull request inside it, and gets only what it added ("base", the
+    commit its work starts from). A pull request that GitHub rebased onto main put several commits there and records
+    only the last: credit_fixes.json's "rebased" names the commit before the first, which becomes its "base" too."""
+    with open(prs_path, encoding="utf-8") as f:
+        prs = json.load(f)
+    # A contributor may rebase after a maintainer has taken their branch. GitHub then leaves
+    # the PR open or closed without a mergeCommit. Require its own merge inside a maintainer PR.
+    merged = {p["number"]: p["mergeCommit"]["oid"] for p in prs if (p.get("mergeCommit") or {}).get("oid")}
+    login = {p["number"]: (p.get("author") or {}).get("login") for p in prs}
+    wrappers = {sha for n, sha in merged.items() if login[n] == MAINTAINER}
+    first = set(git("rev-list", "--first-parent", "HEAD").split())
+    inside = {}          # merge commit on main -> [(order, pull request it brought in, that one's own merge commit)]
+    for i, line in enumerate(git("log", "--reverse", "--topo-order", "--merges", "--format=%H %s", "HEAD").splitlines()):
+        sha, _, subject = line.partition(" ")
+        m = re.match(r"Merge pull request #(\d+) from ([^/]+)/", subject)
+        if not m:
+            m = re.fullmatch(r"Merge #(\d+) by ([A-Za-z0-9-]+)", subject)
+        if m and sha not in first and login.get(int(m.group(1))) == m.group(2):
+            path = git("rev-list", "--ancestry-path", "--topo-order", "--reverse", "%s..HEAD" % sha).split()
+            landed = next((c for c in path if c in first), None)
+            number = int(m.group(1))
+            if number not in merged:
+                # Only accept a merge on the maintainer's integration branch itself, never
+                # an unrelated merge buried in the history of a contributor's branch.
+                if landed not in wrappers or sha not in git(
+                        "rev-list", "--first-parent", landed + "^2", "^" + landed + "^1").split():
+                    continue
+            inside.setdefault(landed, []).append((i, number, sha))
+    own, batches, wrapped = {}, set(), {}
+    for landed, members in inside.items():
+        if not landed:
+            continue
+        if len(members) == 1:
+            inner = members[0][2]
+            before, after = merge_trees(landed)
+            start, end = merge_trees(inner)
+            if before != start:
+                # Main moved while the branch waited. Accept only an identical file delta.
+                if merge_delta(landed) != merge_delta(inner):
+                    # The wrapper also fixed something while main moved on (#2429). On the maintainer's integration
+                    # branch the inner merge is still the contributor's own work: credit it and drop the wrapper.
+                    if landed not in wrappers or inner not in git(
+                            "rev-list", "--first-parent", landed + "^2", "^" + landed + "^1").split():
+                        continue
+            elif after != end:
+                wrapped[landed] = inner
+        if landed not in wrapped:
+            batches.add(landed)
+        when = datetime.datetime.fromtimestamp(int(git("show", "-s", "--format=%ct", landed)), datetime.timezone.utc)
+        when = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+        for i, n, sha in members:
+            # A repeated merge after a rebase can be empty. Keep the merge that brought in the work,
+            # including when the repeat is in a later batch.
+            if n in own:
+                before, after = merge_trees(sha)
+                if before == after:
+                    continue
+            own[n] = (when, i, sha)
+    rebased = {int(n): sha for n, sha in fixes_file().get("rebased", {}).items()}
+    out = []
+    for p in prs:
+        if p["number"] in rebased:
+            p = dict(p, base=rebased[p["number"]])
+        if p["number"] in own:
+            when, i, sha = own[p["number"]]
+            out.append((when, i, dict(p, mergeCommit={"oid": sha}, mergedAt=p.get("mergedAt") or when)))
+        elif p["number"] not in merged:
+            continue
+        elif p["mergeCommit"]["oid"] in wrapped:
+            sha = p["mergeCommit"]["oid"]
+            when = max([p.get("mergedAt") or ""] + [w for w, _i, inner in own.values() if inner == wrapped[sha]])
+            out.append((when, float("inf"), dict(p, base=wrapped[sha])))
+        elif p["mergeCommit"]["oid"] not in batches:
+            out.append((p.get("mergedAt") or "", 0, p))
+    return [p for _when, _i, p in sorted(out, key=lambda r: r[:2])]
+
+
 def model_field(body):
     m = re.search(r"##\s*Model or tool\s*\n(.*?)(?:\n##|\Z)", body or "", re.S)
     text = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S).strip() if m else ""
@@ -227,18 +328,17 @@ def model_field(body):
     return k.group(1) if k else ""
 
 
-_ROWS = {}   # manifest / equivalent.txt blob sha -> its addresses, shared by every present_before call
+_ROWS = {}   # manifest / equivalent.txt blob sha -> its addresses, shared by every present_in call
 
 
-def present_before(sha, vas, pattern=MANIFEST_RE):
-    """The addresses of `vas` that already had byte-exact source in the merge's first parent: a manifest row of a slice
-    or a src/game module.  Rows of the generated manifests (match/synth/*, match/clones.txt) do not count: replacing a
+def present_in(rev, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game")):
+    """The addresses of `vas` that have byte-exact source in commit `rev`: a manifest row of a slice or a src/game module.  Rows of the generated manifests (match/synth/*, match/clones.txt) do not count: replacing a
     template or clone match with written C++ is new work.  Reads only the manifests, each blob once (a `git grep` of
     the whole tree per merged pull request took minutes on every core)."""
     if not vas:
         return set()
     blobs = []
-    for line in git("ls-tree", "-r", "%s^" % sha, "--", "match/slices", "src/game").splitlines():
+    for line in git("ls-tree", "-r", rev, "--", *paths).splitlines():
         meta, path = line.split("\t", 1)
         if pattern.match(path):
             blobs.append(meta.split()[2])
@@ -258,65 +358,41 @@ def present_before(sha, vas, pattern=MANIFEST_RE):
     if pattern is not MANIFEST_RE:
         return found
     try:   # rows listed but failing the fingerprint check (tools/ci/known_failures.txt) were not byte-exact yet
-        found -= known_vas(git("show", "%s^:tools/ci/known_failures.txt" % sha))
+        found -= known_vas(git("show", "%s:tools/ci/known_failures.txt" % rev))
     except subprocess.CalledProcessError:
         pass
     return found
 
 
-def shape_before(sha, vas):
-    """The addresses of `vas` listed in match/shape_only.txt in the merge's first parent: a generated row had matched
+def generated_in(rev, vas):
+    """The addresses of `vas` that a tool had already matched in commit `rev`: a row of a generated manifest
+    (match/synth/*.manifest, match/clones.txt)."""
+    return present_in(rev, vas, GENERATED_RE, ("match/synth", "match/clones.txt")) if vas else set()
+
+
+def shape_in(rev, vas):
+    """The addresses of `vas` listed in match/shape_only.txt in commit `rev`: a generated row had matched
     their bytes with a twin's source that names other targets. Writing their own source fixes the names; it is
-    credited apart ("made readable"), not as new functions and instructions (decision 2026-11-19)."""
+    credited apart ("names fixed"), not as new functions and instructions (decision 2026-11-19)."""
     try:
-        text = git("show", "%s^:match/shape_only.txt" % sha)
+        text = git("show", "%s:match/shape_only.txt" % rev)
     except subprocess.CalledProcessError:
         return set()
     return {int(l.split()[0], 16) for l in text.splitlines() if l.strip() and not l.startswith("#")} & vas
 
 
-def offsets_removed(sha, done=None):
-    """Functions byte-exact now whose readability counters (tools/ci/readability.py: byte offsets, casts, placeholder
-    names, machine variable names, untyped declarations) the merge
-    `sha` lowered, summed over the files it changed so that a function moved between files is compared with itself.
-    Counted as "made readable" (decision 2026-11-20)."""
-    import sys
-    sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
-    import readability as offsets
-    if git("log", "-1", "--format=%s", sha).startswith('Revert "'):
-        return set()    # undoing a merge brings older source back; that is not readability work
-    files = [f for f in git("diff", "--name-only", "%s^" % sha, sha, "--", *offsets.ALLOWED).split()
-             if f.endswith(offsets.EXTS)]
-    if not files:
-        return set()
-    specs = ["%s^:%s" % (sha, f) for f in files] + ["%s:%s" % (sha, f) for f in files]
-    out = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, capture_output=True,
-                         input="".join(x + "\n" for x in specs).encode()).stdout
-    before, after, pos = collections.Counter(), collections.Counter(), 0
-    for i in range(len(specs)):
-        hdr_end = out.index(b"\n", pos)
-        hdr = out[pos:hdr_end].split()
-        if hdr[-1] == b"missing":
-            pos = hdr_end + 1
-            continue
-        size = int(hdr[2])
-        text = out[hdr_end + 1:hdr_end + 1 + size].decode("utf-8", "replace")
-        pos = hdr_end + 1 + size + 1
-        (before if i < len(files) else after).update(offsets.per_function(text))
-    # the function must still have source after the merge: deleting or reverting code is not making it readable
-    return {va for va, n in before.items() if va in after and after[va] < n and (done is None or va in done)}
+CREDIT_VERSION = "5"   # bump when pr_facts changes what it records
+MAINTAINER = "NoahBPeterson"
 
 
-CREDIT_VERSION = "3"   # bump when pr_facts changes what it records; readability.py's hash is part of the key too
-
-
-def pr_facts(sha):
-    """What one merge changed, from git alone (so it never changes once merged and is cached by merge sha): the manifest
-    and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in its first
-    parent (and which removed equivalent rows were byte-exact there), which were shape-only rows there, and the functions whose readability counters it lowered that matched
-    before it. None when the merge is not in the history."""
+def pr_facts(sha, base=None):
+    """What one merge changed since `base` (its first parent by default), from git alone (so it never changes once merged and is cached by merge sha): the manifest
+    and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in
+    `base` (and which removed equivalent rows were byte-exact there), which were shape-only rows there, which
+    a tool had already generated there, and which removed rows were a move: the function is still byte-exact after it. None when the merge is not in the history."""
+    base = base or "%s^" % sha
     try:
-        diff = git("diff", "%s^" % sha, sha, "--unified=0", "--", "match", "src/game")
+        diff = git("diff", base, sha, "--unified=0", "--", "match", "src/game")
     except subprocess.CalledProcessError:
         return None
     added, removed, eadded, eremoved, path = set(), set(), set(), set(), ""
@@ -329,23 +405,19 @@ def pr_facts(sha):
             elif EQUIV_RE.match(path or ""):
                 (eadded if line[0] == "+" else eremoved).update(rows_vas(line[1:]))
     net, enet = added - removed, eadded - eremoved
-    try:
-        cand = offsets_removed(sha)
-        readable = present_before(sha, cand) if cand else set()     # it matched before this merge
-    except (subprocess.CalledProcessError, ValueError, IndexError):
-        readable = set()
-    return {"added": added, "removed": removed, "pb": present_before(sha, net), "shaped": shape_before(sha, net),
-            "eadded": eadded, "eremoved": eremoved, "ebx": present_before(sha, eremoved - eadded),
-            "epb": present_before(sha, enet) | present_before(sha, enet, EQUIV_RE), "readable": readable}
+    return {"added": added, "removed": removed, "pb": present_in(base, net), "shaped": shape_in(base, net),
+            "eadded": eadded, "eremoved": eremoved, "ebx": present_in(base, eremoved - eadded),
+            "epb": present_in(base, enet) | present_in(base, enet, EQUIV_RE),
+            "gen": generated_in(base, net), "moved": present_in(sha, removed - added)}
 
 
 def load_facts(path):
-    import hashlib
-    key = CREDIT_VERSION + ":" + hashlib.sha256(open(os.path.join(ROOT, "tools", "ci", "readability.py"), "rb").read()).hexdigest()
+    key = CREDIT_VERSION
     facts = {}
     if path and os.path.exists(path):
         try:
-            d = json.load(open(path))
+            with open(path) as stream:
+                d = json.load(stream)
             if d.get("key") == key:
                 facts = {sha: (None if f is None else {k: set(v) for k, v in f.items()}) for sha, f in d["prs"].items()}
         except (ValueError, KeyError, AttributeError):
@@ -355,11 +427,30 @@ def load_facts(path):
 
 def save_facts(path, key, facts):
     if path:
-        json.dump({"key": key, "prs": {sha: (None if f is None else {k: sorted(v) for k, v in f.items()})
-                                       for sha, f in facts.items()}}, open(path, "w"))
+        with open(path, "w") as stream:
+            json.dump({"key": key, "prs": {sha: (None if f is None else {k: sorted(v) for k, v in f.items()})
+                                           for sha, f in facts.items()}}, stream)
 
 
-def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
+def credit_fixes(*owners):
+    """Correct each of `owners` ({address: pull request credited}: new functions, and shape-only ones given their own
+    source) with tools/site/credit_fixes.json, and return the closed pull requests it credits, {number: {who, when,
+    model}}. Each entry takes the functions at `vas` from the pull request `from`, for the reason in `why`: they go to
+    the pull request `to`, which had them first but was closed, or, without `to`, to nobody. A function that `from`
+    does not hold is left alone, so an entry never touches anybody else's."""
+    d = fixes_file()
+    for fix in d["fixes"]:
+        for v in (int(x, 16) for x in fix["vas"].split()):
+            for owner in owners:
+                if owner.get(v) == fix["from"]:
+                    if "to" in fix:
+                        owner[v] = fix["to"]
+                    else:
+                        del owner[v]
+    return {int(n): p for n, p in d["closed"].items()}
+
+
+def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, credited=None):
     if not prs_path or not os.path.exists(prs_path):
         return []
     key, facts = load_facts(cache)
@@ -369,18 +460,20 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     # when the function was already byte-exact or equivalent before the merge. That credit stays when a later merge
     # makes the function byte-exact (which also earns that merge its byte-exact credit, and deletes the now stale
     # equivalent row); only removing the row while the function is not byte-exact, a revert, takes it back.
-    owner, named, eowner, readable, rows = {}, {}, {}, {}, []
-    for p in sorted(json.load(open(prs_path)), key=lambda p: p.get("mergedAt") or ""):
-        sha = (p.get("mergeCommit") or {}).get("oid")
-        if not sha:
-            continue
-        if sha not in facts:
-            facts[sha] = pr_facts(sha)
-        f = facts[sha]
+    owner, named, eowner, gen, rows = {}, {}, {}, {}, []
+    for p in merged_prs(prs_path):
+        sha = p["mergeCommit"]["oid"]
+        # A newly recognized inner PR can change the base of an already cached wrapper.
+        fact_key = sha + ":" + p["base"] if p.get("base") else sha
+        if fact_key not in facts:
+            facts[fact_key] = pr_facts(sha, p.get("base"))
+            if len(facts) % 100 == 0:    # after a version bump this takes minutes, and the next merge cancels the build
+                save_facts(cache, key, facts)
+        f = facts[fact_key]
         if f is None:
             continue
         added, removed = f["added"], f["removed"]
-        for v in removed - added:
+        for v in removed - added - f["moved"]:
             owner.pop(v, None)
             named.pop(v, None)
         for v in f["eremoved"] - f["eadded"] - f["added"] - f["ebx"]:
@@ -395,17 +488,32 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
             owner.setdefault(v, p["number"])
         for v in ((f["eadded"] - f["eremoved"]) & set(fps)) - f["epb"]:
             eowner.setdefault(v, p["number"])
-        readable[p["number"]] = f["readable"] & done
+        if author(p) == MAINTAINER:
+            gen[p["number"]] = f["gen"]
         rows.append(p)
     save_facts(cache, key, facts)
+    closed = credit_fixes(owner, named)
+    # The maintainer's own pull requests earn nothing for a function a tool had already generated on main: scripts moved
+    # thousands of those into src/game (decision 2026-12-25). A contributor who writes one by hand is credited.
+    owner = {v: n for v, n in owner.items() if v not in gen.get(n, ())}
+    if credited is not None:             # {address: every login with a credit for it}, for credit_audit.py
+        logins = {**{p["number"]: author(p) for p in rows}, **{n: p["who"] for n, p in closed.items()}}
+        for source in (named, eowner, owner):
+            for v, n in source.items():
+                if n in logins:
+                    credited.setdefault(v, set()).add(logins[n])
     out = []
     for p in rows:
         mine = [v for v, n in owner.items() if n == p["number"]]
         new = [v for v in mine if v not in oss]
         eq = [v for v, n in eowner.items() if n == p["number"]]
         out.append({"n": p["number"], "who": author(p), "when": (p.get("mergedAt") or "")[:10],
-                    "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": len(readable.get(p["number"], set()) | {v for v, n in named.items() if n == p["number"]}),
+                    "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": sum(n == p["number"] for n in named.values()),
                     "ef": len(eq), "eb": sum(fps[v] for v in eq), "model": model_field(p.get("body"))[:48]})
+    for n, p in closed.items():
+        mine = [v for v, k in owner.items() if k == n and v in fps]
+        out.append({"n": n, "who": p["who"], "when": p["when"], "f": len(mine), "b": sum(fps[v] for v in mine), "o": 0,
+                    "r": sum(k == n for k in named.values()), "ef": 0, "eb": 0, "model": p.get("model", "")})
     return sorted(out, key=lambda r: -r["n"])
 
 
@@ -621,7 +729,11 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None
         if va in done or va in oss_done:
             r[2] += 1; r[3] += fps_all[va]
     step("contributor credit")
-    prs = pr_credits(prs_path, fps, oss, done, credit_cache)
+    credited = {}
+    prs = pr_credits(prs_path, fps, oss, done, credit_cache, credited)
+    if prs:
+        import credit_audit              # deferred: it imports this module
+        credit_audit.check(prs_path, credited, done)
 
     # --- progress page
     b = ['<h1>Spore, rebuilt byte for byte</h1><p class="lede">Every function of Spore\'s <code>SporeApp.exe</code> (2008, PC) '
@@ -687,25 +799,26 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None
             w[4] += p.get("ef", 0); w[5] += p.get("eb", 0)
         b.append('<h2>Contributors</h2><div class="panel scroll"><table><tr><th>contributor</th><th>pull requests</th>'
                  '<th>functions</th><th>instructions</th><th>equivalent&dagger;</th><th>equivalent instructions</th>'
-                 '<th>made readable*</th></tr>')
+                 '<th>names fixed*</th></tr>')
         for k, (n, f, by, nf, ef, eb) in sorted(who.items(), key=lambda kv: (-kv[1][2], -kv[1][5], -kv[1][3], kv[0])):
             b.append('<tr><td><a href="https://github.com/%s">%s</a></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td>'
                      '<td>%s</td><td>%s</td></tr>' % (E(k), E(k), n, fmt(f), fmt(by), fmt(ef), fmt(eb), fmt(nf)))
         b.append('</table></div><h2>Recent pull requests</h2><div class="panel scroll"><table><tr><th>pull request</th>'
                  '<th>merged</th><th>by</th><th>functions</th><th>instructions</th><th>equivalent&dagger;</th>'
-                 '<th>equivalent instructions</th><th>made readable*</th><th>model or tool</th></tr>')
+                 '<th>equivalent instructions</th><th>names fixed*</th><th>model or tool</th></tr>')
         for p in prs[:25]:
             b.append('<tr><td><a href="https://github.com/%s/pull/%d">#%d</a></td><td>%s</td><td>%s</td><td>%s</td>'
                      '<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td style="text-align:left">%s</td></tr>' % (
                          E(repo), p["n"], p["n"], p["when"], E(p["who"]), fmt(p["f"]), fmt(p["b"]),
                          fmt(p.get("ef", 0)), fmt(p.get("eb", 0)), fmt(p.get("r", 0)), E(p["model"] or "")))
         b.append('</table></div><p class="note">Counted from pull requests merged since contributions opened '
-                 '(November 2026). Most earlier work was done by the maintainer\'s own agent runs. *"Made readable": '
-                 'byte-exact functions a pull request made easier to read without changing their bytes: it removed '
-                 'byte offsets (pointer casts plus a number, such as <code>*(int*)(p + 8)</code>, where the code '
-                 'should name a member), or it gave a function whose bytes a generated match already reproduced with '
-                 'another function\'s source its own source, with the right calls and globals. More measures may be '
-                 'added. These count here, not as new functions. &dagger;"Equivalent": functions a pull request made '
+                 '(November 2026). A few corrections are listed, with the reason for each, in '
+                 '<code>tools/site/credit_fixes.json</code>. Most earlier work was done by the maintainer\'s own agent runs. '
+                 'The maintainer\'s own pull requests earn nothing for a function a tool had already generated. '
+                 '*"Names fixed": functions whose bytes a generated match already reproduced with another function\'s '
+                 'source, given their own source with the right calls and globals; not counted as new functions. '
+                 'Cleaner source (fewer casts, byte offsets and placeholder names) is credited on the '
+                 '<a href="burndown.html">Burndown page</a>. &dagger;"Equivalent": functions a pull request made '
                  'proven equivalent (a machine-checked proof that its different bytes behave identically) or '
                  'c2force-equivalent (its source builds retail\'s exact bytes once a few of the compiler\'s register '
                  'or ordering choices are forced). They are counted apart from byte-exact functions, and a function '

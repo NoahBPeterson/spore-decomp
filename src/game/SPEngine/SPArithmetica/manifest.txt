@@ -2,9 +2,15 @@
 ../src/game/SPEngine/SPArithmetica.cpp  ?ArithmeticaKeyRead@@YGHPAPAXI@Z  007f1600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?ArithmeticaFactoryWrite@@YGXPAX0HH@Z  007f1870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  _CreateResDerived  007f18e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?AllocateAndCopy@PairVec@@QAEPAUPair@1@IPBU21@0@Z  007f1980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?Destroy@cArithmeticaProgram@@QAEXXZ  007f1d90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ??0cArithmeticaProgram@@QAE@XZ  007f1e60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?Create@VFactory@@QAE_NPAX000@Z  007f1ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?resize@ArithCodeVec@@QAEXI@Z  007f1f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  @ArithReset@4  007f2500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?GetVar@VarMap_s00b2f870@@QAEMPBD@Z  007f2590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?SetVar@VarMap_s00b2f870@@QAEXPBDM@Z  007f25c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?ArithReadThing@@YA_NPAX0@Z  007f2960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?ArithReadWrapper@@YGXPAX0HH@Z  007f29e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?push_back@Vec4@@QAEXABM@Z  007f2a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?push_back@SpUIntVector@@QAEXABI@Z  007f2a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -12,3 +18,7 @@
 ../src/game/SPEngine/SPArithmetica.cpp  ?assign@PairVec@@QAEAAU1@ABU1@@Z  007f1ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?assign@ENameVec@@QAEAAU1@ABU1@@Z  007f1fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?GetTokenIndex@VarMap_s00b2f870@@QAEIPBD@Z  007f2340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?CompileToByteCode@cArithmeticaProgram@@QAE?AUArithmeticaByteCode@@XZ  007f1630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?ArithmeticaWriteResource@@YA_NPAX0@Z  007f1820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?Copy@cArithmeticaProgram@@QAEXABV1@@Z  007f21d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?LoadProgram@VarMap_s00b2f870@@QAE_NPBQBI@Z  007f2600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

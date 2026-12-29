@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00e61b90 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+00e61b90 - other: SPCellGame.cpp already has a static four-argument SP::sPlayEffect with three callers. Checking that definition reached 91%. The lifted two-argument version leaves the effect identifier input uninitialized. Switching the argument order at the definition and callers did not help. Direct vector outputs lost more of the frame. Lifted source flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

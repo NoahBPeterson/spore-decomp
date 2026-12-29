@@ -2,9 +2,6 @@
 // Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1472414[];
-extern "C" char g_1472428[];
-extern "C" char g_1472480[];
 extern "C" char g_13f09b4[];   // "Simulator"
 extern "C" char g_13ebb38[];   // allocator flags
 
@@ -19,52 +16,8 @@ struct CPlanet;
 struct PlanetSimObject;
 struct IntVec2 { int* begin; int* end; int* cap; };
 struct MinMax { float mn, mx; };
-struct CtorScratch { float f0, f1, f2, f3, f4, f5, f6, f7, f8; };
-struct Mat3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8;     void Matrix3_Assign_0041cb40(void* src);
-};
 struct Vec3 { float x,y,z; };
-// cSPVector3 as a return value: the user-declared copy constructor makes it travel through a hidden result pointer.
-struct Vec3Value : Vec3 {
-    Vec3Value(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-    Vec3Value(const Vec3Value& o) { x = o.x; y = o.y; z = o.z; }
-};
 struct Quat4 { float x,y,z,w; };
-// cSPTransform: retail has the flags pair + translation + scale BELOW the 9-float
-// rotation (the Matrix33 ctor is given &mRotation == base+0x14) and is 0x38 bytes.
-struct SPTransform {
-    uint16_t mFlags;        // +0x00
-    uint16_t mModCount;     // +0x02
-    Vec3     mTranslation;  // +0x04  (x,y,z)
-    float    mScale;        // +0x10
-    Mat3     mRotation;     // +0x14  (9 floats, ends at +0x37)
-    void cSPTransform_BackTransformPoint_004ff6d0(void* p);
-
-    void SetRotation(const Mat3& m)    { mRotation = m; ++mModCount; mFlags |= 2; }
-    void SetScale(float s)             { mScale = s; ++mModCount; }
-    void SetTranslation(const Vec3& t) { mTranslation = t; mFlags |= 4; ++mModCount; }
-};
-
-namespace SP { struct cDataSerializerGeneric; }
-struct PlanetSerializationInfo {
-    uint32_t mId;
-    uint32_t mDataSize;
-    bool mbSerialized;
-    void* mpBinderContext;
-    SP::cDataSerializerGeneric* mpSerializer;
-};
-// Retail cVarListSerializer layout, matching the canonical 0xa14-byte class.
-struct SerBuf {
-    PlanetSerializationInfo mDataSerializationInfos[128];
-    int mSerializableVarCount;
-    int mSerializedVarCount;
-    uint32_t mSignature;
-    void* mpObject;
-    SP::cDataSerializerGeneric* mpSerializerList;
-
-    SerBuf(const void*, SP::cDataSerializerGeneric*, uint32_t); // 0x00692f90
-    bool Read(void* stream); // 0x00693e10
-};
-
 extern float g_01693efc, g_01693f00, g_01693f04;
 extern float g_016944e0;
 extern float g_01471064;
@@ -75,7 +28,6 @@ extern void* g_dummyMat_016944bc;
 extern void* g_dummyVec_015787e4;
 extern uint32_t g_016941dc;
 extern float g_01578c18;                       // 0x01578c18 kScale
-
 
 struct PlanetData {
     virtual int AddRef(); virtual int Release();
@@ -161,23 +113,16 @@ struct CPlanet {
     char pad_1b9[0x1bc - 0x1b9];
     uint32_t mField1BC;            // +0x1bc
 
-    Vec3Value FUN_00c71bf0();
     float FUN_00c71d30();
     void  FUN_00c71da0(float f);
     void* FUN_00c71e30();
     void* FUN_00c71e70();
     void  FUN_00c72190(float a);
-    bool  FUN_00c72370();
     void  FUN_00c723d0();
     void  FUN_00c72450(int a, int b);
-    void* FUN_00c72470(int free);
-    void* ctor_00c725a0();
     void  FUN_00c72770(float f);
     void* FUN_00c729b0(void* out, uint32_t* key);
-    void  FUN_00c72a10(void* v, uint32_t tail);
     void  FUN_00c72a70(void* pos, void* value);
-    bool  FUN_00c72b80(void* p);
-    void  fn_00c8a420();
 };
 
 // ---------------------------------------------------------------- free calls
@@ -196,15 +141,6 @@ void*  FUN_00ba6dc0_00(void* sm);
 void   FUN_00b3d3d0_00(void* p, int a);
 void   FUN_00b3d2a0v(void* p);
 void   FUN_00b184c0_00(void* p);
-void   cGameData_dtor_00b184c0(void* p);
-struct GameDataT {
-    void cGameData_ctor_00b18660();
-};
-bool   cGameData_Read_00b18600(void* p, void* s);
-struct SpatialT {
-    void cSpatialObject_ctor_00c89630();
-};
-void   FUN_00c8a420_00(void* p);
 void   FUN_00c8b2e0_00(void* p);
 bool   FUN_00c88b00_00(void* p);
 void   FUN_00c8b2e0(CPlanet* p);
@@ -214,8 +150,6 @@ void   FUN_00f48a80_00();
 void*  FUN_00f48a80();
 void   FUN_00c7e280_00(void* p);
 void   FUN_00c82f00_00(void* p);
-float* Matrix3FromQuaternion_0059c190(void* out, void* q);
-void*  FUN_00453b20_00(void* out, void* vec, float z);
 void   FUN_00478db0_00(void* self, void* v);   // 0x00478db0 __thiscall(self, arg)
 void   FUN_00c75c30_00();
 void*  FUN_01029790_00();
@@ -230,10 +164,6 @@ struct CivT {
 };
 void   FUN_00c70110_00(void* pp, void* v);
 void   FUN_00b96f40_00(void* p, int a);
-void   WString_Assign_00423650(void* self, void* begin, void* end);  // 0x00423650 __thiscall(self, first, last)
-struct TimerT {
-    void cGonzagoTimer_ctor_00b63890();
-};
 void   FUN_00fc20e0(void* out, float a, float b);
 struct SpeciesT {
     int FUN_00801920_00();
@@ -257,61 +187,6 @@ struct CityDataT {
 };
 
 // ================================================================ definitions
-
-// Matrix33 copy constructor (0x0041cb40, an inline header function in retail, so the compiler sees that it keeps no pointer).
-__declspec(noinline) void Mat3::Matrix3_Assign_0041cb40(void* src)
-{
-    const Mat3& m = *(const Mat3*)src;
-    f0 = m.f0; f1 = m.f1; f2 = m.f2;
-    f3 = m.f3; f4 = m.f4; f5 = m.f5;
-    f6 = m.f6; f7 = m.f7; f8 = m.f8;
-}
-// cSPTransform::BackTransformPoint (0x004ff6d0), also an inline header function in retail: world space -> local space.
-__declspec(noinline) void SPTransform::cSPTransform_BackTransformPoint_004ff6d0(void* p)
-{
-    Vec3& v = *(Vec3*)p;
-    v.x -= mTranslation.x;
-    v.y -= mTranslation.y;
-    v.z -= mTranslation.z;
-    if (mScale != 1.0f) {
-        float inv = 1.0f / mScale;
-        v.x *= inv;
-        v.y *= inv;
-        v.z *= inv;
-    }
-    if (mFlags & 2) {
-        const Mat3& r = mRotation;
-        float x = r.f0 * v.x + r.f1 * v.y + r.f2 * v.z;
-        float y = r.f3 * v.x + r.f4 * v.y + r.f5 * v.z;
-        float z = r.f6 * v.x + r.f7 * v.y + r.f8 * v.z;
-        v.x = x;
-        v.y = y;
-        v.z = z;
-    }
-}
-
-// @ 0x00c71bf0
-Vec3Value CPlanet::FUN_00c71bf0()
-{
-    void* active = cSPLivingUniverse_GetActivePlanet_01021260();
-    if (active == this)
-        return Vec3Value(g_01693efc, g_01693f00, g_01693f04);
-
-    Mat3 scratch;
-    SPTransform tr;
-    tr.mFlags = 0;
-    tr.mModCount = 0;
-    tr.mRotation.Matrix3_Assign_0041cb40(&g_dummyMat_016944bc);
-
-    void* q = ((void*(__thiscall*)(void*))(*(void***)active)[0x30 / 4])(active);
-    tr.SetRotation(*(const Mat3*)Matrix3FromQuaternion_0059c190(&scratch, q));
-    tr.SetScale(g_01578c18);
-    tr.SetTranslation(*((const Vec3*(__thiscall*)(void*))(*(void***)active)[0x2c / 4])(active));
-
-    Vec3Value pt = *((const Vec3Value*(__thiscall*)(void*))(*(void***)this)[0x2c / 4])(this);
-    tr.cSPTransform_BackTransformPoint_004ff6d0(&pt);
-    return pt;
-}
 
 // @ 0x00c71d30
 float CPlanet::FUN_00c71d30()
@@ -556,12 +431,6 @@ void CPlanet::FUN_00c72190(float a)
     }
 }
 
-// @ 0x00c72370
-bool CPlanet::FUN_00c72370()
-{
-    return FUN_00c71e30() == cSPLivingUniverse_GetPlayerEmpire_01021300();
-}
-
 // @ 0x00c723d0
 void CPlanet::FUN_00c723d0()
 {
@@ -598,21 +467,6 @@ void CPlanet::FUN_00c72450(int a, int b)
     (void)b;
 }
 
-// @ 0x00c72470
-void* CPlanet::FUN_00c72470(int free)
-{
-    *(void**)this = (void*)g_1472480;
-    *(void**)((char*)this + 0xd4) = (void*)g_1472428;
-    *(void**)((char*)this + 0xd8) = (void*)g_1472414;
-    _ReadWriteBarrier();
-    void* q = mpCommon;
-    if (q != 0) ((void(__thiscall*)(void*))(*(void***)q)[0xc0 / 4])(q);
-    ((void(__thiscall*)(void*))cGameData_dtor_00b184c0)((char*)this + 0xd4);
-    ((void(__thiscall*)(void*))FUN_00c8a420_00)(this);
-    if (free & 1) operator_delete_00f47380(this);
-    return this;
-}
-
 // @ 0x00c72540
 uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key)
 {
@@ -631,59 +485,6 @@ uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key)
         } while (n > 0);
     }
     return begin;
-}
-
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-extern "C" char g_14725d8[];
-extern "C" char g_1472580[];
-extern "C" char g_1472570[];
-extern "C" wchar_t g_1667bac[];
-struct NameString {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-    void Init(wchar_t* p) { mpCapacity = p + 1; mpBegin = p; mpEnd = p; }
-};
-
-// @ 0x00c725a0
-void* CPlanet::ctor_00c725a0()
-{
-    char* self = (char*)this;
-    ((SpatialT*)self)->cSpatialObject_ctor_00c89630();
-    ((GameDataT*)(self + 0xd4))->cGameData_ctor_00b18660();
-    *(void**)self = (void*)g_14725d8;
-    *(void**)(self + 0xd4) = (void*)g_1472580;
-    *(void**)(self + 0xd8) = (void*)g_1472570;
-    *(uint32_t*)(self + 0x108) = 0;
-    CtorScratch local;
-    void* m = FUN_00453b20_00(&local, &g_dummyVec_015787e4, 0.0f);
-    ((Mat3*)(self + 0x10c))->Matrix3_Assign_0041cb40(m);
-    *(uint32_t*)(self + 0x130) = 0;
-    *(uint32_t*)(self + 0x134) = 0;
-    *(uint32_t*)(self + 0x138) = 0;
-    *(uint32_t*)(self + 0x13c) = 0;
-    *(uint32_t*)(self + 0x144) = 0;
-    *(float*)(self + 0x148) = g_01693efc;
-    *(float*)(self + 0x14c) = g_01693f00;
-    *(float*)(self + 0x150) = g_01693f04;
-    *(uint32_t*)(self + 0x154) = 0;
-    *(uint32_t*)(self + 0x158) = 0;
-    ((NameString*)(self + 0x15c))->Init(g_1667bac);
-    *(uint32_t*)(self + 0x170) = 0;
-    *(uint32_t*)(self + 0x174) = 0;
-    *(uint32_t*)(self + 0x178) = 0;
-    *(float*)(self + 0x184) = 0.0f;
-    *(uint32_t*)(self + 0x188) = 0;
-    *(uint32_t*)(self + 0x18c) = 0;
-    _ReadWriteBarrier();
-    *(uint8_t*)(self + 0x190) = 1;
-    ((TimerT*)(self + 0x198))->cGonzagoTimer_ctor_00b63890();
-    *(uint8_t*)(self + 0x1b8) = 0;
-    *(uint32_t*)(self + 0x1bc) = 0;
-    *(uint32_t*)(self + 0x1c0) = 0;
-    _ReadWriteBarrier();
-    *(uint8_t*)(self + 0xa6) = 0;
-    *(uint32_t*)(self + 0x1c4) = 0xffd3d3d3;
-    return self;
 }
 
 // @ 0x00c72770
@@ -747,23 +548,6 @@ void* CPlanet::FUN_00c729b0(void* out, uint32_t* key)
     return out;
 }
 
-// @ 0x00c72a10
-void CPlanet::FUN_00c72a10(void* v, uint32_t tail)
-{
-    int* p = (int*)v;
-    if (p[0] != p[1]) {
-        if (p != (int*)((char*)this + 0x15c))
-            ((void(__thiscall*)(void*, void*, void*))WString_Assign_00423650)((char*)this + 0x15c, (void*)p[0], (void*)p[1]);
-        mField16C = 0;
-        return;
-    }
-    mField16C = tail;
-    if (mStr15C != mStr160) {
-        *(uint16_t*)mStr15C = 0;
-        mStr160 = mStr15C;
-    }
-}
-
 // @ 0x00c72a70
 void CPlanet::FUN_00c72a70(void* p2, void* p3)
 {
@@ -810,35 +594,3 @@ void CPlanet::FUN_00c72a70(void* p2, void* p3)
     *(uint32_t**)((char*)this + 8) = (uint32_t*)((char*)nb + (size_t)newcap * 8);
 }
 
-extern SP::cDataSerializerGeneric gPlanetSerializerList; // 0x01578890
-struct PlanetReadBases {
-    bool ReadGameData(void* stream); // 0x00b18600
-    bool ReadSpatial(void* stream); // 0x00c88b00
-};
-struct PlanetReadStarManager {
-    void* FindPlanet(void* id); // 0x00ba6dc0
-    void RegisterPlanet(void* planet); // 0x00badab0
-};
-PlanetReadStarManager* GetPlanetReadStarManager(); // 0x00b3d2a0
-
-// @ 0x00c72b80
-bool CPlanet::FUN_00c72b80(void* p)
-{
-    char* self = (char*)this;
-    bool ok = reinterpret_cast<PlanetReadBases*>(self + 0xd4)->ReadGameData(p)
-        && reinterpret_cast<PlanetReadBases*>(self)->ReadSpatial(p);
-    SerBuf buf(this, &gPlanetSerializerList, 0x1a80d26);
-    ok = ok && buf.Read(p);
-    if (ok) {
-        void* newP = GetPlanetReadStarManager()->FindPlanet(*(void**)(self + 0x140));
-        void* oldP = *(void**)(self + 0x13c);
-        if (newP != oldP) {
-            if (newP != 0) ((void(__thiscall*)(void*))(*(void***)newP)[0])(newP);
-            *(void**)(self + 0x13c) = newP;
-            if (oldP != 0) ((void(__thiscall*)(void*))(*(void***)oldP)[1])(oldP);
-        }
-        GetPlanetReadStarManager()->RegisterPlanet(self);
-        FUN_00c72a10(self + 0x15c, *(uint32_t*)(self + 0x16c));
-    }
-    return ok;
-}

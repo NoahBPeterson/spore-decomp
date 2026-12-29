@@ -29,6 +29,8 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "SP/cBuilding.h"
 #include "SP/cGameNounManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
@@ -38,6 +40,7 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "Simulator/cSpatialObject.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/DirtyState.h"
+#include "cSPQuaternion.h"
 using SP::cSpatialObject;
 using Simulator::cSpatialObjectView;
 #include "SP/cGameTimeManager.h"
@@ -46,9 +49,6 @@ using Simulator::cSpatialObjectView;
 #include "SP/cSPSimulatorSpaceGame.h"
 using SP::cSPSimulatorSpaceGame;
 struct DirtyStateKey;
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 namespace SP {
 struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetWebpageID() const;  // 0x00cf74f0
@@ -62,7 +62,7 @@ struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
 void* FUN_01029790();  // 0x01029790
 struct Owner;
 struct Src;
-void FUN_00ae72d0(Owner*, Src*);  // 0x00ae72d0
+extern "C" void FUN_00ae72d0(Owner*, Src*);  // 0x00ae72d0
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
 };
@@ -100,7 +100,7 @@ struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
     void ContinueAngryCrowdAttack(bool);  // 0x00ca8120
 }; }
 struct cCommunityEditor_s00d0_91c0 {  // defined in SPGonzago/SPCommunityEditor.cpp
-    int FUN_00d09670();  // 0x00d09670
+    int GetActivePaletteCategoryIndex();  // 0x00d09670
     bool FUN_00d096e0(void*);  // 0x00d096e0
 };
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
@@ -128,8 +128,8 @@ typedef unsigned int       u32;
 extern const float kOne;           // 0x01485720 (1.0f)
 extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 struct cGonzagoTimer {
-    void Construct();                                // 0x00b63890
-    void Destruct();                                 // 0x00b638b0
+    __forceinline void Construct() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::cGonzagoTimer(); }   // 0x00b63890
+    __forceinline void Destruct() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }   // 0x00b638b0
     u32 mData[8];                                    // +0x00 .. +0x1f
 };
 class cBuildingView : public cSpatialObjectView {
@@ -158,8 +158,11 @@ public:
 void __fastcall cSpatialObjectView_DestroyAllEffects(void* obj, void* edx, int flag);   // 0x00c8b0a0
 bool __fastcall FUN_00c8b220(void* obj, void* edx, u32 key, u32 id, int flag, float* out);   // 0x00c8b220
 void* __fastcall FUN_00bd9480(void* self, void* edx, float* out);                  // 0x00bd9480
-extern "C" bool __fastcall FUN_00bd8240(void* self, void* edx) throw(...);                              // 0x00bd8240
-void* __fastcall FUN_00bce5c0(void* self, void* edx);                             // 0x00bce5c0
+void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
+struct cCity;
+int __fastcall FUN_00bd8240(cCity* self, void* edx);                              // 0x00bd8240
+char __fastcall FUN_00bd8f30(cCity* self, void* edx);                             // 0x00bd8f30
+struct cCommunity_s00fe_2ec0; struct cCreatureLike_s00bc_e5c0 { cCommunity_s00fe_2ec0* GetCommunity(); };  // 0x00bce5c0
 void* FUN_010666a0();                                             // 0x010666a0 (cdecl, no args)
 struct MinimapHost { void* GetPanel(); };                         // 0x01067e60 (this=host, +0x31c)
 struct cMinimapWin { void RemoveIcon(void* view, int a, int b); };// 0x00e0f9c0 (thiscall on the window)
@@ -174,8 +177,8 @@ extern const float kTenth = 0.1f;         // 0x01488874 (0.1f)
 // ---- items of slice s00e88c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtbl_cCityTerritory;       // 0x01486208
 extern void* vtbl_cCitySoundLoopView;   // 0x0148625c
-extern "C" char g_allocName_13f6b3c;               // 0x013f6b3c (allocation tag)
-void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
+extern "C" const char kAllocNameUI[];               // 0x013f6b3c (allocation tag)
+
 extern char  g_gameModeCity_1654c10;                      // 0x01654c10
 typedef unsigned short u16;
 struct cSpatialObjectView_s00e8_8c30 {
@@ -217,14 +220,18 @@ struct cCitySoundLoopView : Simulator::cSpatialObjectView {
     void* mpEffect_34;                  // +0x34
     void* deleting_dtor(char flag);
 };
+class cSPUILoyaltyMeter {
+public:
+    cSPUILoyaltyMeter(u32 nDelay, int nRootID, u32 nFlags, const wchar_t* pName, u32 nLayoutFlags);  // 0x00e06a10
+};
 struct cSPUIMeter {
     virtual void AddRef();                    // +0x00
     virtual void Release();                   // +0x04
     virtual void v08();                       // +0x08
     virtual void v0c();                       // +0x0c
 
-    cSPUIMeter* Init(u32 hdr, u32 a, u32 b, const wchar_t* name, u32 d);  // 0x00e06a10
-    void Shutdown(int flag);                  // 0x00e06940
+
+
     void Func_e06c50(void* obj);              // 0x00e06c50
     void Func_e06cf0(u32 v);                  // 0x00e06cf0
     void Shutdown(unsigned int);                  // 0x00e06940
@@ -287,6 +294,8 @@ struct cCity {
     int      mField75c;                       // +0x75c  state id
 
     cCityHall* GetCityHall();                 // 0x00bd9b40
+    SP::cCity::tCultureTargetInfo* GetCultureTarget(int);  // 0x00bd9e80
+    void GetAmount(float* out, int* n);             // 0x00bd85c0
 };
 struct cCityFeedbackView {
     void*    mField00;
@@ -338,8 +347,9 @@ public:
     void UpdateSpaceCaptureEffects();                     // 0x00e89060
     void SpawnAndPlaceDamageEffects();                    // 0x00e89530
 };
-extern "C" void  SetKeyKind(void* v, u32 kind, int flag);  // 0x0068c6d0
-extern "C" void  GetPropertyT_int(void* obj, u32 tag, int* out);  // 0x0040cf10
+struct ResKey;
+void SetKeyKind(ResKey* v, unsigned char kind, unsigned char flag);  // 0x0068c6d0
+namespace SP { class cPropertyList; bool GetFloatProperty(cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
 extern "C" Vector3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec)
 // ---- items of slice s00e88c30 end
 
@@ -369,7 +379,7 @@ struct Matrix3 {
     Matrix3() {}
     Matrix3(const Matrix3& o);
 };
-extern u32     g_bucketSentinel; // 0x0154df28  static empty bucket array
+namespace eastl { extern void* gpEmptyBucketArray[]; } // 0x0154df28  static empty bucket array
 Matrix3 g_mtx_16c4b98;    // 0x016c4b98  default orientation
 void* operator new(unsigned int, const char*, int, int, int, int);
 void  operator delete(void*);
@@ -578,11 +588,11 @@ public:
     void* Get(u32 id);                              // 0x00c888e0
     void  Create(u32 a, u32 b, u32 c);              // 0x00c8b130
     void  Remove(u32 a, u32 b);                     // 0x00c8ad30
-    void  Measure(float* outF, int* outN);          // 0x00bd85c0
+    __forceinline void Measure(float* outF, int* outN) { ((::cCity*)this)->GetAmount(outF, outN); }   // 0x00bd85c0
 };
 class CCrowdMaker {
 public:
-    void* Make(u32 flag);                           // 0x00bd9e80
+
     u8    pad04[0x192 - 0x04];
     u8    m192;                                     // +0x192
 };
@@ -596,11 +606,13 @@ class cVehicle_s00e8_99b0 {
 public:
     void ContinueAngryCrowdAttack(u32 v);           // 0x00ca8120
 };
+struct Vec3;
+class cPlanetModel_s00b7_ea80 { public: rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*, Vec3 const*); };  // 0x00b7f250
 class cPlanetModel_s00e8_99b0 {
 public:
-    Quaternion* BuildSurfaceOrientation2(Quaternion* out, const Float3* from, const Float3* to);   // 0x00b7f250
+
 };
-Matrix3* __cdecl Matrix3FromQuaternion(Matrix3* dst, void* q);      // 0x0059c190
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x0059c190
 void __cdecl RecordEvent4(u32 a, u32 b, float c, u32 d);            // 0x00435f40
 struct MapIter_00e89eb0 {
     void* mpNode;
@@ -624,12 +636,13 @@ struct SoundMap {
     SoundMapRehashPolicy mRehashPolicy;   // +0x10
 
     SoundMap() { Reset(); }
-    void Reset() { mnBucketCount = 1; mpBucketArray = (void**)&g_bucketSentinel; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
+    void Reset() { mnBucketCount = 1; mpBucketArray = eastl::gpEmptyBucketArray; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
     MapIter find(const u32& key);       // 0x00645ed0
-    MapIter_00e89eb0 find_00e89eb0(const u32& key); // 0x00645ed0
+    // As in FUN_00b43710, find and erase do not retain the returned iterator storage.
+    __declspec(noalias) MapIter_00e89eb0 find_00e89eb0(const u32& key); // 0x00645ed0
     u32*    lookup(const u32& key);     // 0x00ad3da0
     MapIter erase(MapIter it);          // 0x01068380
-    MapIter_00e89eb0* erase_00e89eb0(MapIter_00e89eb0* out, MapIter_00e89eb0 it); // 0x01068380
+    __declspec(noalias) MapIter_00e89eb0* erase_00e89eb0(MapIter_00e89eb0* out, MapIter_00e89eb0 it); // 0x01068380
     void    DoFreeNodes(void* p, u32 n);
 };
 struct XformMsg {
@@ -670,7 +683,7 @@ public:
     void*  mEffect;                 // +0x34
 
     cCityWallsView* scalar_deleting_destructor(u8 f);   // 0x00e89c20
-    void BaseDtor();
+    __forceinline void BaseDtor() { ((Simulator::cSpatialObjectView*)this)->Simulator::cSpatialObjectView::~cSpatialObjectView(); }   // 0x00e92660
 };
 }
 namespace SP {
@@ -687,7 +700,7 @@ public:
     void*  m4c;                     // +0x4c
 
     cTurretView();                  // inlined at the allocation site
-    void   BaseCtor();              // 0x00e92af0 cSpatialObjectView
+    __forceinline void BaseCtor() { ((Simulator::cSpatialObjectView*)this)->Simulator::cSpatialObjectView::cSpatialObjectView(); }   // 0x00e92af0
 };
 }
 namespace SP {
@@ -748,15 +761,16 @@ struct cSPTimer_s00e8_a510 {
     u64  GetElapsedTime();                // 0x00bc3190
     void Restart();                       // 0x00bc3130
 };
+class Spatial { public: void SetEffectScale(int, float); };   // 0x00c8a020
 struct cSpatialObject_s00e8_a510 {
-    bool  GetEffect(int id);                          // 0x00c88910
+
     void* FindEffect(int id);                         // 0x00c888e0
     void  SetEffectParam(int id, float f);            // 0x00c88a00
     void  SetEffectPos(int id, void* p);              // 0x00c88a30
     void  KillEffect(int id, int flag);               // 0x00c8ad30
     void  CreateEffect(int effId, int p3, int id);    // 0x00c8b130
     bool  sub_b220(int id1, int id2, int arg, int z); // 0x00c8b220
-    void  sub_a020(int id, float f);                  // 0x00c8a020
+    __forceinline void sub_a020(int id, float f) { ((Spatial*)this)->SetEffectScale(id, f); }   // 0x00c8a020
 };
 struct cTribeHolderObj {
     char  pad[0x80];
@@ -771,14 +785,15 @@ struct cHolder {
 };
 struct cSpaceGame { char pad[0x20]; cOwnerLink* mpLink; };
 struct cGameNounManager_s00e8_a510;
+extern "C" void* __fastcall FUN_00b21340(void* self, void* edx, void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
 struct cGameDataVec { int pad0; void** mpBegin; void** mpEnd; };
 struct cGameNounManager_s00e8_a510 {
-    cGameDataVec* GetGameDataVector(int a, int b, int c, int d, int e);  // 0x00b21340
+    __forceinline cGameDataVec* GetGameDataVector(int a, int b, int c, int d, int e) { return (cGameDataVec*)FUN_00b21340(this, 0, (void*)a, (void*)b, (void*)c, (void*)d, (void*)e); }  // 0x00b21340
     void*         sub_b25f40b(void* id);
 };
 struct cNounInfo { void* mpOwner; int pad[3]; int mKind; };           // [0], [0x10]
 struct cCity_s00e8_a510 {
-    bool  sub_bd8f30();                               // 0x00bd8f30
+    __forceinline bool sub_bd8f30() { return FUN_00bd8f30((::cCity*)this, 0) != 0; }  // 0x00bd8f30
     bool  sub_bd7df0();                               // 0x00bd7df0
     bool  sub_bd7d60();                               // 0x00bd7d60
 };
@@ -787,15 +802,18 @@ struct cBuilding_s00e8_a510 {                                    // the QI(0x0E9
 };
 struct cCamera { void GetRight(Vector3* out); };
 struct cCombatantQI { };      // 0x00c3f540 (ecx = QI(0xE9CB8BA) obj)         // 0x00b13900 (ret 4)
-struct cEntityPtr { cNounInfo* GetInfo(); };          // 0x00ca71d0
+struct Object71d0; extern "C" void* __fastcall FUN_00ca71d0(Object71d0* self) throw(...);   // 0x00ca71d0
+struct cEntityPtr { __forceinline cNounInfo* GetInfo() { return (cNounInfo*)FUN_00ca71d0((Object71d0*)this); } };          // 0x00ca71d0
 struct cNounRef { };     // 0x00ac8d60
-cHolder*       GetHolder();                           // 0x00cf74c0
+extern "C" void* CivModeStrategy() throw(...);   // 0x00cf74c0
+__forceinline cHolder* GetHolder() { return (cHolder*)CivModeStrategy(); }
 extern "C" cSpaceGame*    SpaceGameGet() throw(...);                        // 0x01002bd0
-cCamera*       GetCamera();                           // 0x00b3d280
+namespace SP { class cGameCameraController; cGameCameraController* ActiveGameCamera(); }   // 0x00b3d280
+__forceinline cCamera* GetCamera() { return (cCamera*)SP::ActiveGameCamera(); }
 extern "C" Vector3*          Normalize3(Vector3* out, const Vector3* in) throw(...);   // 0x006e6df0
-float*         Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
+
 namespace SP {
-void UpdateCloudTendril(class cBuildingView_s00e8_a510* v);      // 0x00e87600 (cdecl)
+
 }
 namespace SP {
 class cSpatialObjectViewBase {
@@ -819,6 +837,8 @@ public:
     u8    mDamageFlagsSet;                            // +0x58
     char  pad4[0x60 - 0x59];
     cSPTimer_s00e8_a510 mTimer;                                  // +0x60
+    char  pad5[0x80 - 0x61];
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCaptureEffect; // +0x80
 
     void HandleSimulationUpdate(int a, int b);  // 0x00e8a510 (SP::cBuildingView::HandleSimulationUpdate)
     void UpdateSpaceCaptureEffects();                 // 0x00e89060
@@ -845,10 +865,10 @@ static cOwnerLink* SpaceLink()
 static bool LinkMatches(void* city, bool needNo9670)
 {
     cOwnerLink* x = TribeLink();
-    if (x && ((CommunityEditor_s00d0_9660*)x)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)x)->FUN_00d09670()) && x->mpOwner == city)
+    if (x && ((CommunityEditor_s00d0_9660*)x)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)x)->GetActivePaletteCategoryIndex()) && x->mpOwner == city)
         return true;
     cOwnerLink* y = SpaceLink();
-    if (y && ((CommunityEditor_s00d0_9660*)y)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)y)->FUN_00d09670()) && y->mpOwner == city)
+    if (y && ((CommunityEditor_s00d0_9660*)y)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)y)->GetActivePaletteCategoryIndex()) && y->mpOwner == city)
         return true;
     return false;
 }
@@ -953,7 +973,7 @@ PAD_VIRT(20);
     char pad_a7[(0x110 - 0xa7)];
     bool mbHasInventoryEffect;                                  // +0x110
 };
-struct cSpatialObjectView_s00e8_7cf0 {
+struct __declspec(novtable) cSpatialObjectView_s00e8_7cf0 {
     // vtable slot 46 (+0xb8)
 PAD_VIRT(0);
 PAD_VIRT(1);
@@ -1002,9 +1022,9 @@ PAD_VIRT(43);
 PAD_VIRT(44);
 PAD_VIRT(45);
     virtual cTerritoryObject* Cast(u32 typeId);                 // +0xb8
-    cSpatialObjectView_s00e8_7cf0();                                       // 0x00e92af0 (not defined here)
-    void Construct();                                           // out-of-line base constructor, 0x00e92af0
-    ~cSpatialObjectView_s00e8_7cf0();                                      // 0x00e92660 (not defined here)
+    __forceinline cSpatialObjectView_s00e8_7cf0() { ((Simulator::cSpatialObjectView*)this)->Simulator::cSpatialObjectView::cSpatialObjectView(); }   // 0x00e92af0
+    __forceinline void Construct() { ((Simulator::cSpatialObjectView*)this)->Simulator::cSpatialObjectView::cSpatialObjectView(); }   // 0x00e92af0
+    __forceinline ~cSpatialObjectView_s00e8_7cf0() { ((Simulator::cSpatialObjectView*)this)->Simulator::cSpatialObjectView::~cSpatialObjectView(); }   // 0x00e92660
     void Init(void* owner);                                     // 0x00e92910
     void HandleSimulationUpdate(void* a, void* b);              // 0x00e92ca0
     void StopEffect(u32 id, bool bImmediate);                   // 0x00c8ad30
@@ -1012,7 +1032,7 @@ PAD_VIRT(45);
     IEffect_s00e8_7cf0* CreateEffect(u32 key, int flags, u32 id);          // 0x00c8b060
     bool CheckEffectMode(u32 a, u32 b, int c, int d);           // 0x00c8b220
     void SetEffectFloat(u32 id, float v);                       // 0x00c88a00
-    void SetEffectFloat2(u32 id, float v);                      // 0x00c8a020
+    __forceinline void SetEffectFloat2(u32 id, float v) { ((Spatial*)this)->SetEffectScale(id, v); }   // 0x00c8a020
     void SetIsVisible(bool b);                                  // 0x00e889f0
     bool IsVisible();                                           // 0x00e88a10
 };
@@ -1025,8 +1045,8 @@ struct cSPSpaceColonyTuning {
 struct cPlayerInventory {
     void Refresh();                                             // 0x00ff3f00 (result unused)
 };
-cSPSimulatorSpaceGame* __cdecl SpaceGameGet_s00e8_7cf0();                                 // 0x01002bd0
-void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* from, const Vector3* to);   // 0x00698180
+
+namespace SP { cSPQuaternion QuaternionFromDirections(rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&); }   // 0x00698180
 class cCityTerritoryView {
 public:
     u32 pad00[3];
@@ -1070,7 +1090,7 @@ public:
     virtual void UpdateSelection();     // +0x74
 };
 inline void* operator new(unsigned int, void* p) { return p; }
-void __cdecl FreeViewBuffer(void* p, int flags);                                             // 0x00572020
+void PostSoundMessage(unsigned int, unsigned int);   // 0x00572020
 struct IObjectCast {
 PAD_VIRT(0);
 PAD_VIRT(1);
@@ -1101,9 +1121,7 @@ struct IRenderable {
     PAD_VIRT(0);
     u32 mFlags;                                         // +0x04
     u32 pad08[0x11];                                    // +0x08
-    float mPos4c;                                       // +0x4c
-    float mPos50;                                       // +0x50
-    float mPos54;                                       // +0x54
+    Vector3 mPosition;                                  // +0x4c
 };
 struct IRenderableBits {
     PAD_VIRT(0);
@@ -1205,7 +1223,7 @@ public:
 class cCityEffectView : public cSpatialObjectView_s00e8_7cf0 {
 public:
     u32 pad04[16];                                      // +0x04
-    void* mp44;                                         // +0x44
+    u32 mp44;                                           // +0x44
     IRefCounted* mp48;                                  // +0x48
     IRefCounted* mp4c;                                  // +0x4c
 
@@ -1280,12 +1298,13 @@ struct cEffectPlacement_00e893a0 {
     Vector3 mPosition;           // +0x04
     float mScale;                      // +0x10
     Matrix33 mOrientation;       // +0x14
-    cEffectPlacement_00e893a0();       // 0x00434040
+
+    __forceinline cEffectPlacement_00e893a0() { ((XformMsg*)this)->XformMsg::XformMsg(); }   // 0x00434040
 };
 struct cUFOSimulator_00e893a0 {
 };
 void* GetUFOSimulator();                                        // 0x00ffbe50
-Matrix33* QuatToMatrix(Matrix33* out, const float* quat);  // 0x0059c190
+
 struct cEffectView_00e893a0 {
     char  pad00[0x0c];
     void* mpObject;                    // +0x0c
@@ -1297,9 +1316,12 @@ struct cEffectView_00e893a0 {
 
 // ---- items of slice s00e897a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 Vector3 gZeroPosition;              // 0x016c45d8
-bool __cdecl Vector3Equal(const Vector3* a, const Vector3* b);     // 0x004232c0
-bool __cdecl Vector3_NotEqual(const Vector3* a, const Vector3* b);  // 0x0041dd30
-u32  __cdecl GetUniverseContext();                                // 0x01021080
+namespace rw { namespace math { namespace fpu {
+unsigned char operator==(Vector3Template<float, 0> const&, Vector3Template<float, 0> const&);   // 0x004232c0
+bool operator!=(Vector3Template<float, 0> const&, Vector3Template<float, 0> const&);            // 0x0041dd30
+}}}
+
+int  __cdecl GetUniverseContext();                                // 0x01021080
 #define PAD_VIRT_s00e8_97a0(n) virtual void pad##n()
 struct IObjectBounds_s00e8_97a0 {
 PAD_VIRT_s00e8_97a0(0);
@@ -1453,7 +1475,7 @@ struct cCityTerritoryView_s00e8_97a0 {
     float mRadius;                                // +0x44
 
     void HandleSimulationUpdate(int a, int b);    // 0x00e897a0
-    void UpdateSelection();                       // 0x00e87db0
+
 };
 // ---- items of slice s00e897a0 end
 
@@ -1463,9 +1485,10 @@ typedef int            i32;
 extern "C" void* GetSystemAT() throw(...);                                                  // 0x00a206f0 GetSystemAT
 extern "C" void FUN_01043860(void* p, void* pRef, bool b) throw(...);                        // 0x01043860
 extern "C" void FUN_01043a50(void* p, void* pRef, bool b) throw(...);                        // 0x01043a50
-void FUN_00e87600(void* pView);                                        // 0x00e87600 UpdateCloudTendril
+
 extern "C" void* CivModeStrategy() throw(...);                                                  // 0x00cf74c0 cCivModeStrategy::Get
-extern "C" void CreateGameDataVector() throw(...);                                                   // 0x00cd7d10
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();                                  // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);                                                   // 0x00d3d420
 extern "C" void FUN_00b1e500() throw(...);                                                   // 0x00b1e500
 __forceinline void* vcall0(void* p, u32 off)
@@ -1513,7 +1536,7 @@ public:
     u8   mF90;                  // +0xf90
 
     // direct (non-virtual) members -------------------------------------------
-    void FUN_00c8a020(u32 a, float f);               // 0x00c8a020
+    __forceinline void FUN_00c8a020(u32 a, float f) { ((Spatial*)this)->SetEffectScale(a, f); }   // 0x00c8a020
     void* FUN_00c14e70(u32 id);                      // 0x00c14e70
     void FUN_00c17350(u32 id, u32 b);                // 0x00c17350
     void FUN_00c1d400(u32 a, u32 b);                 // 0x00c1d400
@@ -1539,7 +1562,7 @@ public:
 };
 class cNounMgr {
 public:
-    void* FUN_00b21340(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
+    __forceinline void* FUN_00b21340(void* a, void* b, void* c, void* d, void* e) { return ((void* (__thiscall*)(void*, void*, void*, void*, void*, void*))&::FUN_00b21340)(this, a, b, c, d, e); }  // 0x00b21340
 };
 struct cPtrVec {                // returned by cNounMgr::FUN_00b21340
     char   pad00[4];
@@ -1551,7 +1574,7 @@ struct cItemInfo {              // returned by FUN_00ca71d0
     char  pad04[0x10 - 0x04];
     i32   m10;                  // +0x10
 };
-extern "C" void* __fastcall FUN_00ca71d0(void* pItem, void* edx) throw(...);   // 0x00ca71d0
+
 class cSpatialObjectView_s00e8_b7a0 {
 public:
     void** mpVtbl;              // +0x00
@@ -1630,11 +1653,11 @@ void UpdateCloudTendril(cSpatialObjectView * view)
         if (building == 0)
             return;
         alive = ((SP::cCombatant*)((char*)building + 0x588))->IsStunned();
-        body = FUN_00bce5c0(building, 0);
+        body = ((cCreatureLike_s00bc_e5c0*)building)->GetCommunity();
     }
 
     void* span = body;
-    bool ok = FUN_00bd8240(span, 0);
+    bool ok = (char)FUN_00bd8240((::cCity*)span, 0) != 0;
 
     float length = 0.0f;
     int flag;
@@ -1694,33 +1717,35 @@ cBuildingView::cBuildingView()
 cBuildingView::~cBuildingView()
 {
     if (mpEffect_34 != 0) {
-        if (mpObject == 0 || VC1(void*, mpObject, 0xb8, u32, 0x70704db) != 0)
+        if (mpObject == 0 || VC1(void*, mpObject, 0xb8, u32, 0x70704db) == 0)
             VC1(void, mpEffect_34, 0xc, int, 0);
-        if (mpEffect_34 != 0) {
+        void* effect = mpEffect_34;
+        if (effect != 0) {
             mpEffect_34 = 0;
-            VC0(void, mpEffect_34, 4);
+            VC0(void, effect, 4);
         }
     }
 
     if (mpEffect_80 != 0) {
         VC1(void, mpEffect_80, 0xc, int, 1);
-        if (mpEffect_80 != 0) {
+        void* effect = mpEffect_80;
+        if (effect != 0) {
             mpEffect_80 = 0;
-            VC0(void, mpEffect_80, 4);
+            VC0(void, effect, 4);
         }
-        MinimapHost* host = (MinimapHost*)FUN_010666a0();
-        ((cMinimapWin*)host->GetPanel())->RemoveIcon(this, 1, 0);
+        ((cMinimapWin*)((MinimapHost*)FUN_010666a0())->GetPanel())->RemoveIcon(this, 1, 0);
     }
 
     if (mpEffect_84 != 0) {
         VC1(void, mpEffect_84, 0xc, int, 0);
-        if (mpEffect_84 != 0) {
+        void* effect = mpEffect_84;
+        if (effect != 0) {
             mpEffect_84 = 0;
-            VC0(void, mpEffect_84, 4);
+            VC0(void, effect, 4);
         }
     }
 
-    cSpatialObjectView_DestroyAllEffects(mpObject, 0, 1);
+    ((Simulator::cSpatialObject*)mpObject)->DestroyAllEffects(1);
     if (mpEffect_84 != 0)
         VC0(void, mpEffect_84, 4);
     if (mpEffect_80 != 0)
@@ -1798,7 +1823,7 @@ void cCityTerritoryView::UpdateSelection()
                 created->AddRef();
                 ring = created;
             }
-            ((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet_s00e8_7cf0())->GetPlayerInventory())->GetPhysicsWorld();
+            ((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetPhysicsWorld();
             if (obj->mbHasInventoryEffect) {
                 second = mpObject->CreateEffect(effectKey, 0, 0x243a1dd);
                 second.mp->Start(0);
@@ -1824,8 +1849,7 @@ void cCityTerritoryView::UpdateSelection()
     dir.y = 0.0f;
     dir.z = 1.0f;
     const int numFloats = count * 3 + 3;
-    Quaternion q;
-    QuaternionFromDirections(&q, &dir, &mCenter);
+    cSPQuaternion q = SP::QuaternionFromDirections(dir, mCenter);
     cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
     const float step = g_ringAngleRange / (float)count;
 
@@ -2020,31 +2044,31 @@ void cCityWallsView_s00e8_7cf0::HandleSimulationUpdate(void* a, void* b)
     if (r) {
         Vector3 v;
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cCivilization* civ = ((cCivilization*)((::cCity_s00bd_9bf0*)mpCity->mpInfo)->GetCivilization());
+            SP::cCity* home = (SP::cCity*)mpCity->mpInfo;
+            cCivilization* civ = (cCivilization*)home->GetCivilization();
             v = civ->mPos;
         } else {
+            cCity_s00e8_7cf0* city = mpCity;
             Vector3 pos;
-            Vector3* q = mpCity->GetPosition(&pos);
+            Vector3* q = city->GetPosition(&pos);
             v = *q;
         }
         if (v.x != mLastPos.x || v.y != mLastPos.y || v.z != mLastPos.z) {
             mLastPos = v;
             IRenderable* r2 = (IRenderable*)((IViewVtbl*)this)->GetVisible();
             if (r2) {
-                r2->mPos4c = v.x;
-                r2->mPos50 = v.y;
-                r2->mPos54 = v.z;
-                cCityVisual* vis = &mpCity->mpInfo->mVisual;
-                if (vis->IsFlagged())
+                r2->mPosition = v;
+                cCityInfo* info = mpCity->mpInfo;
+                if (info->mVisual.IsFlagged())
                     r2->mFlags &= ~0x800u;
                 else
                     r2->mFlags |= 0x800;
             }
         }
-        u32 bit = (r->mFlags >> 0xe) & 1;
+        bool bit = (r->mFlags >> 0xe) & 1;
         if (bit && !mbFlag3a)
             ((IGonzagoWorld*)SP::GonzagoModelWorld())->SpawnEffect(r, 0x40969046, 0, 0.0f, 0);
-        mbFlag3a = bit != 0;
+        mbFlag3a = bit;
     }
 
     bool flagged = (mpCity->mpInfo->mVisual.mFlags & 0x800) == 0x800;
@@ -2082,7 +2106,7 @@ bool cSpatialObjectView_s00e8_7cf0::IsVisible()
 cCityEffectView::~cCityEffectView()
 {
     if (mp44)
-        FreeViewBuffer(mp44, 0);
+        PostSoundMessage(mp44, 0);
     if (mp48) {
         mp48->Detach(0);
         IRefCounted* p = mp48;
@@ -2187,10 +2211,10 @@ cSPUIMeter* cCityFeedbackView::UpdateLoyaltyBar(cSPUIMeter* p, char bShow, u32 h
         if (p != 0)
             return p;
 
-        void* mem = operator new[](0x50, &g_allocName_13f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x50, kAllocNameUI, 0, 0, 0, 0);
         cSPUIMeter* np;
         if (mem != 0)
-            np = ((cSPUIMeter*)mem)->Init(hdr, 0x3ffb28c, 0x4d428c1, L"CivConversionBar", 0xe9f70df9);
+            np = (cSPUIMeter*)new (mem) cSPUILoyaltyMeter(hdr, 0x3ffb28c, 0x4d428c1, L"CivConversionBar", 0xe9f70df9);
         else
             np = 0;
 
@@ -2225,68 +2249,99 @@ void cCityFeedbackView::HandleSimulationUpdate(int, int)
                                (mpObject->mField75c != -1) && !(sub = &mpObject->mSub)->Func58(), 2);
 }
 
-// @ 0x00e88e10
-void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
+
+// ---- the capture effect of a colony's city hall
+struct cColonyCaptureState {                 // the part of the city that tracks its capture
+    char     pad_000[0x748];
+    float    mCapturePercent;                // +0x748
+    int      mCaptureID;                     // +0x74c  political id of the capturing empire
+    bool IsCaptured();                       // 0x00bd83a0
+};
+struct cColonyHall {                         // interface 0x1007ae63 of a building
+#define HALL_SLOTS(n) virtual void h##n##0(); virtual void h##n##1(); virtual void h##n##2(); virtual void h##n##3(); virtual void h##n##4(); virtual void h##n##5(); virtual void h##n##6(); virtual void h##n##7(); virtual void h##n##8(); virtual void h##n##9();
+    HALL_SLOTS(0) HALL_SLOTS(1) HALL_SLOTS(2)
+#undef HALL_SLOTS
+    virtual void h30();
+    virtual void h31();
+    virtual void h32();
+    virtual cColonyCaptureState* GetCity();  // slot 33 (+0x84)
+};
+namespace EA {
+namespace UTFWinControls { class IWinText; }
+template <> AutoRefCount<UTFWinControls::IWinText>& AutoRefCount<UTFWinControls::IWinText>::operator=(UTFWinControls::IWinText*);  // 0x00b5f950, shared by every AutoRefCount
+}
+struct cIconTargetRef {                      // reference to the object an icon stands for
+    IRefCounted* mpObject;
+    cIconTargetRef() : mpObject(0) {}
+    ~cIconTargetRef() { if (mpObject) mpObject->Release(); }
+    __forceinline void operator=(void* pObject) { *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)pObject; }
+};
+struct cIconInfo {                           // size 0x24
+    u32    mColor;                           // +0x00
+    Float3 mPosition;                        // +0x04
+    u32    mFlags;                           // +0x10
+    cIconTargetRef mpObject;                 // +0x14
+    float  mTimeout;                         // +0x18
+    u32    mAnimState;                       // +0x1c
+    u32    m20;                              // +0x20
+    cIconInfo() : mTimeout(0.0f), mAnimState(0), m20(0) {}
+};
+struct cSPUIMinimapWin_s00e1_00e0 { bool AddIcon(unsigned int id, const cIconInfo* info, int parentID, bool flag); };  // 0x00e10580
+struct cSPUIMinimapWin_s00e0_f050 { bool RemoveIcon(unsigned int id, int first, int parentID); };                     // 0x00e0f9c0
+static __forceinline void* GetMinimap() { return ((MinimapHost*)FUN_010666a0())->GetPanel(); }
+
+// @ 0x00e89060
+void SP::cBuildingView_s00e8_a510::UpdateSpaceCaptureEffects()
 {
-    cBuildingData* p = 0;
-    if (p2 != 0)
-        p = (cBuildingData*)VC1(void*, p2, 0xc, u32, 0xe9cb8ba);
+    SP::cSpatialObject* object = (SP::cSpatialObject*)mpObject;
+    IObj0C* building = object ? (IObj0C*)object->AsInterface((EA::COM::InterfaceId)0xe9cb8ba) : 0;
 
-    if (SP::GetCurrentGameMode() == 0x1654c10) {
-        mColor = g_cityColor_15a87b4;
-    } else {
-        Vector3* w = (Vector3*)VC0(void*, p, 0x84);
-        Vector3* q = (Vector3*)FUN_00bd99e0(w, 0);
-        mColor = *q;
+    XformMsg transform(g_mtx_16c4b98);
+    transform.mPos = (const Float3&)((SP::cSpatialObject*)mpObject)->GetPosition();
+    transform.mFlags |= 4;
+    transform.mRefs++;
+    {
+        Matrix33 rotation;
+        transform.mRot = (const Matrix3&)*SP::Matrix3FromQuaternion(&rotation, (const Quaternion&)((SP::cSpatialObject*)mpObject)->GetOrientation());
     }
+    transform.mFlags |= 2;
+    transform.mRefs++;
+    transform.mScale = ((SP::cSpatialObject*)mpObject)->GetScale();
+    transform.mRefs++;
 
-    Vector3  local;
-    Vector3* ref;
-    if (VC0(char, &p->mSub, 0x90) == 0) {
-        ref = (Vector3*)&mField24;
-    } else {
-        Vector3* w = (Vector3*)VC0(void*, &p->mSub, 0x98);
-        local = *w;
-        ref = &local;
-    }
-    VC4(void, this, 0x28, void*, p2, void*, SP::GonzagoModelWorld(), void*, ref, void*, &mColor);
-
-    u32 kind = VC0(u32, p2, 0x38);
-    if (mpObject != 0) {
-        cCombatant* c = (cCombatant*)VC1(void*, mpObject, 0xb8, u32, 0x13f94d4);
-        if (c != 0 && c->GetDamageState() == 2) {
-            Vector3* w = (Vector3*)VC0(void*, mpObject, 0x98);
-            Vector3  key = *w;
-            SetKeyKind(&key, 0x7e, 0);
-            VC1(void, mpObject, 0x94, void*, &key);
-            cXform* x = (cXform*)VC0(void*, this, 0x2c);
-            x->mField4c = 0.4f;
-            x->mField50 = 0.4f;
-            x->mField54 = 0.4f;
-        }
-    }
-
-    void* prop = 0;
-    void* pm = SP::PropertyManager();
-    if (VC2(char, pm, 0x30, u32, 0xb6a5c63d, void**, &prop) != 0) {
-        if (kind == 0xecade42 || kind == 0xff10521) {
-            if (prop != 0) {
-                void* out = 0;
-                if (VC2(char, prop, 0x24, u32, 0x1ca5e86, void**, &out) != 0
-                    && ((PropRef*)out)->mKind == 0xd)
-                    mScale_44 = *((EA::Variant*)out)->GetFloat();
+    if (building) {
+        cColonyHall* hall = (cColonyHall*)building->x0C(0x1007ae63);
+        if (hall && (hall->GetCity()->mCapturePercent >= 100.0f || hall->GetCity()->IsCaptured())) {
+            EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect = mpCaptureEffect;
+            if (!mpCaptureEffect.mpObject && SP::EffectsManager()->CreateVisualEffect(0x7dbe7f0, 0, effect.AsPPTypeParam())) {
+                effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+                const cSPVector3& hallPosition = ((SP::cSpatialObject*)((char*)hall + 0x34))->GetPosition();
+                Float3 position(hallPosition.x, hallPosition.y, hallPosition.z);
+                IObj* audio = (IObj*)GetSystemAT();
+                Start3dSoundByName_00571f80(0xf7e5f6e3, audio ? audio->v20() : 0, position.x, position.y, position.z);
+                int captureID = hall->GetCity()->mCaptureID;
+                if (captureID == SP::NounManager()->GetPlayerPoliticalID()) {
+                    cIconInfo info;
+                    info.mFlags = 0x20000;
+                    info.mPosition.x = transform.mPos.x;
+                    info.mPosition.y = transform.mPos.y;
+                    info.mPosition.z = transform.mPos.z;
+                    info.mColor = 0xff000000;
+                    info.mpObject = hall->GetCity();
+                    ((cSPUIMinimapWin_s00e0_f050*)GetMinimap())->RemoveIcon((unsigned int)this, 1, 0);
+                    ((cSPUIMinimapWin_s00e1_00e0*)GetMinimap())->AddIcon((unsigned int)this, &info, 0, false);
+                }
             }
-        } else if (kind == 0x1007ae63) {
-            GetPropertyT_int(prop, 0x1c38187, (int*)&mScale_44);
-        } else {
-            GetPropertyT_int(prop, 0x1ca5e8e, (int*)&mScale_44);
+            if (effect.mpObject)
+                effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+            return;
         }
     }
-    mScale_40 = 1.0f;
-    mScale_3c = 1.0f;
-    mTimer.Restart();
-    if (prop != 0)
-        VC0(void, prop, 4);
+    if (mpCaptureEffect.mpObject) {
+        mpCaptureEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+        mpCaptureEffect.Reset();
+        ((cSPUIMinimapWin_s00e0_f050*)GetMinimap())->RemoveIcon((unsigned int)this, 1, 0);
+    }
 }
 
 // @ 0x00e893a0
@@ -2321,9 +2376,9 @@ void cEffectView_00e893a0::Update()
             placement.mFlags |= 4;
             placement.mRevision = (u16)(placement.mRevision + 1);
 
-            const float* quat = VC0(const float*, spatial, 0x30);
+            const Quaternion* quat = VC0(const Quaternion*, spatial, 0x30);
             Matrix33 basis;
-            placement.mOrientation = *QuatToMatrix(&basis, quat);
+            placement.mOrientation = *SP::Matrix3FromQuaternion(&basis, *quat);
 
             placement.mRevision = (u16)(placement.mRevision + 1);
             placement.mFlags |= 2;
@@ -2367,7 +2422,7 @@ struct Matrix3_s00e89530 {
     void SetRow(int i, Vec3_s00e89530 v) { memcpy(&mRow[i], &v, sizeof(Vec3_s00e89530)); }
 };
 
-extern "C" Matrix3_s00e89530 g_016c4b98;    // 0x016c4b98  unit basis (3x3)
+extern "C" { Matrix3_s00e89530 g_016c4b98; }    // 0x016c4b98  unit basis (3x3)
 
 // the 0x38-byte transform message
 struct cXformMsg_s00e89530 {
@@ -2417,7 +2472,7 @@ struct cEffect_s00e89530 {
 };
 
 struct cSpatialObjectView_s00e89530 {
-    bool  GetEffect(int id);                                // 0x00c88910
+
     cEffect_s00e89530* CreateEffect(int desc, int hard, int id); // 0x00c8b060
 };
 
@@ -2458,7 +2513,7 @@ void cBuildingView_s00e89530::SpawnAndPlaceDamageEffects(cTransformTable_s00e895
     for (int i = 0; i < 4; ++i) {
         if (mXformIndices[i] == -1)
             continue;
-        if (mpView->GetEffect(effectId + i))
+        if (((Simulator::cSpatialObject*)mpView)->HasEffect(effectId + i))
             continue;
 
         cEffect_s00e89530* fx = mpView->CreateEffect(effectDesc, 0, effectId + i);
@@ -2524,7 +2579,7 @@ void cCityTerritoryView_s00e8_97a0::HandleSimulationUpdate(int a, int b)
     if (!city->mbFlag72)
         territory->SetSelected(true);
 
-    if (!city->IsActive() || Vector3Equal(&pos, &gZeroPosition)) {
+    if (!city->IsActive() || rw::math::fpu::operator==(pos, gZeroPosition)) {
         ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x243a1dc, true);
         ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x243a1dd, true);
         return;
@@ -2534,17 +2589,17 @@ void cCityTerritoryView_s00e8_97a0::HandleSimulationUpdate(int a, int b)
         return;
 
     if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x243a1dc)) {
-        UpdateSelection();
+        ((cCityTerritoryView*)this)->cCityTerritoryView::UpdateSelection();
         return;
     }
 
-    if (Vector3_NotEqual(&pos, &mCenter)) {
-        UpdateSelection();
+    if (rw::math::fpu::operator!=(pos, mCenter)) {
+        ((cCityTerritoryView*)this)->cCityTerritoryView::UpdateSelection();
         return;
     }
 
     if (territory->mBounds.GetRadius() != mRadius)
-        UpdateSelection();
+        ((cCityTerritoryView*)this)->cCityTerritoryView::UpdateSelection();
 }
 
 // @ 0x00e89950
@@ -2775,7 +2830,7 @@ void SP::cCulturalTargetView::HandleSimulationUpdate(u32 a, u32 b)
     u32 b1d4 = td->m1d4;
     void* w = target->a30();
     void* w2 = (w != 0) ? ((IObj0C*)w)->x0C(0xee9b2232) : 0;
-    cCrowdObj* crowd = (cCrowdObj*)((CCrowdMaker*)w2)->Make(b1d4);
+    cCrowdObj* crowd = (cCrowdObj*)((::cCity*)w2)->GetCultureTarget(b1d4);
     IP70* p70 = crowd->m70;
     void* veh = (p70 != 0) ? p70->pB8(0x137e8e0) : 0;
     u8 proceed = crowd->m74;
@@ -2828,9 +2883,9 @@ void SP::cCulturalTargetView::HandleSimulationUpdate(u32 a, u32 b)
 
     Float3 d(pa->x - pos.x, pa->y - pos.y, pa->z - pos.z);
     Quaternion qOut;
-    void* quat = ((cPlanetModel_s00e8_99b0*)SP::PlanetModel())->BuildSurfaceOrientation2(&qOut, &dir, &d);
+    Quaternion* quat = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&qOut, (Vec3 const*)&dir, (Vec3 const*)&d);
     Matrix3 mtx;
-    Matrix3FromQuaternion(&mtx, quat);
+    SP::Matrix3FromQuaternion((Matrix33*)&mtx, *quat);
     msg.mRot = mtx;
     msg.mFlags |= 2;
     msg.mRefs++;
@@ -2903,14 +2958,14 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                         msg.scale = VC0(float, mpObject, 0x34);
                         msg.count++;
                         float tmp[9];
-                        float* m = Matrix3FromQuaternion(tmp, VC0(void*, mpObject, 0x30));
+                        float* m = (float*)SP::Matrix3FromQuaternion((Matrix33*)tmp, *(Quaternion const*)VC0(void*, mpObject, 0x30));
                         for (int i = 0; i < 9; ++i) msg.rot[i] = m[i];
                         msg.flags |= 2;
                         msg.count++;
                         VC1(void, mEffect, 0x18, void*, &msg);
                         VC1(void, mEffect, 8, int, 0);
                     }
-                    SetKeyKind(key, 0x7e, 0);
+                    SetKeyKind((ResKey*)key, 0x7e, 0);
                     VC1(void, mpObject, 0x94, void*, key);
                 }
             }
@@ -2977,8 +3032,8 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
             FU32(this, 0x50) = 0xffffffff;
             mDamageEffectXformIndex0 = -1;
         }
-        if (fxB) SpawnAndPlaceDamageEffects(C, 0x4cad362, 0x4cb1631);
-        if (fxC) SpawnAndPlaceDamageEffects(C, 0x4cad3a8, 0x4cb1632);
+        if (fxB) ((cBuildingView_s00e89530*)this)->SpawnAndPlaceDamageEffects((cTransformTable_s00e89530*)C, 0x4cad362, 0x4cb1631);
+        if (fxC) ((cBuildingView_s00e89530*)this)->SpawnAndPlaceDamageEffects((cTransformTable_s00e89530*)C, 0x4cad3a8, 0x4cb1632);
     }
 
     H = (char*)VC0(void*, C, 0x84);
@@ -3034,7 +3089,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
         if (zFlag) {
             bool go = true;
             if (!sh) {
-                void* civ = ((::cCity_s00bd_9bf0*)city)->GetCivilization();
+                void* civ = ((SP::cCity*)city)->GetCivilization();
                 if (!civ) {
                     go = false;
                 } else {
@@ -3092,7 +3147,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
         }
     }
 
-    UpdateCloudTendril(this);
+    SP::UpdateCloudTendril((SP::cSpatialObjectView*)this);
 
     if (!isSpace) {
         while (((cBuilding_s00e8_a510*)C)->sub_bd1080()) {}
@@ -3201,131 +3256,167 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
     }
 }
 
+// The city turret and the audio system through the virtual functions this update calls.
+struct Position_s00e8b7a0 {
+    float x, y, z;
+    Position_s00e8b7a0() {}
+    Position_s00e8b7a0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Position_s00e8b7a0(const Position_s00e8b7a0& p) : x(p.x), y(p.y), z(p.z) {}
+};
+struct Rotation_s00e8b7a0 { float x, y, z, w; };
+struct TurretObject_s00e8b7a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual bool IsVisible();                                   // +0x24
+    virtual void s28();
+    virtual const Position_s00e8b7a0& GetPosition();            // +0x2c
+    virtual const Rotation_s00e8b7a0& GetOrientation();         // +0x30
+    virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48();
+    virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60();
+    virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78();
+    virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90();
+    virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8();
+    virtual void sac(); virtual void sb0(); virtual void sb4();
+    virtual cCreature* Cast(u32 typeID);                        // +0xb8
+};
+struct TurretOwner_s00e8b7a0 {          // the base of the turret at +0x34
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54();
+    virtual bool IsRevealed();                                  // +0x58
+    virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70();
+    virtual float GetEffectScale();                             // +0x74
+};
+struct AudioSystem_s00e8b7a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual const Position_s00e8b7a0& GetListenerPosition(int listener);// +0x10
+    virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual u32 GetNewSoundHandle();                            // +0x20
+};
+struct TurretView_s00e8b7a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual tViewInfo* GetViewInfo();                           // +0x2c
+};
+struct PtrVector_s00e8b7a0 {
+    void** mpBegin;
+    void** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void* operator[](int i) const { return mpBegin[i]; }
+};
+static __forceinline float Distance_s00e8b7a0(const Position_s00e8b7a0& a, const Position_s00e8b7a0& b)
+{
+    const Position_s00e8b7a0 d(b.x - a.x, b.y - a.y, b.z - a.z);
+    float sum = d.x * d.x;
+    sum += d.y * d.y;
+    sum += d.z * d.z;
+    return (float)sqrt(sum);
+}
+static __forceinline cCivState* CivState_s00e8b7a0() { return (cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID(); }
+static __forceinline bool IsStunned_s00e8b7a0(SP::cCombatant* combatant) { return (u8)combatant->IsStunned() != 0; }
+static __forceinline int IsDisabled_s00e8b7a0(cCreature* turret, SP::cCombatant* combatant)
+{
+    if (turret->m684 > 0 || IsStunned_s00e8b7a0(combatant))
+        return 1;
+    return 0;
+}
+
+static __forceinline cCreature* CastTurret_s00e8b7a0(cCreature* const& p) { return p ? ((TurretObject_s00e8b7a0*)p)->Cast(0x436f315) : 0; }
+static __forceinline bool IsUsedTurret_s00e8b7a0(cCommunityEditor_s00d0_91c0* editor, cCreature* turret) { return editor->FUN_00d096e0(turret); }
+static __forceinline float ListenerDistance_s00e8b7a0(const Position_s00e8b7a0& position)
+{
+    if (GetSystemAT() != 0) {
+        AudioSystem_s00e8b7a0* const audio = (AudioSystem_s00e8b7a0*)GetSystemAT();
+        const Position_s00e8b7a0 from = position;
+        return Distance_s00e8b7a0(from, audio->GetListenerPosition(1));
+    }
+    return 3.402823466e+38f;
+}
+
 // @ 0x00e8b7a0
 void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3)
 {
     cSpatialObjectView_s00e8_b7a0::HandleSimulationUpdate(param_2, param_3);
 
-    u32 gameMode = SP::GetCurrentGameMode();
-    bool isCivMode = (gameMode == 0x1654c05);
-    tViewInfo* pInfo = (tViewInfo*)vcall0(this, 0x2c);
-    if (mpObject == 0)
-        return;
+    const bool isCivMode = SP::GetCurrentGameMode() == 0x1654c05;
+    tViewInfo* pInfo = ((TurretView_s00e8b7a0*)this)->GetViewInfo();
+    if (mpObject != 0) {
+        cCreature* pCtx = CastTurret_s00e8b7a0(mpObject);
 
-    cCreature* pCtx = mpObject
-        ? (cCreature*)vcall1(mpObject, 0xb8, (void*)0x436f315)
-        : 0;
-
-    if (pInfo != 0) {
-        if (mpObject->m6e != 0) {
-            pInfo->mFlags04 |= 8u;
-            pInfo->mState5c = 1;
-        } else if (!vbool0(mpObject, 0x24) ||
-                   (isCivMode &&
-                    (pCtx == 0 || !vbool0((char*)pCtx + 0x34, 0x58)))) {
-            // ---- civ-mode strategy block ----
-            if (CivModeStrategy() != 0
-                && ((cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID()) != 0
-                && ((cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->mp80 != 0
-                && ((CommunityEditor_s00d0_9660*)((cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->mp80)->IsActive() != 0
-                && !((cCommunityEditor_s00d0_91c0*)((cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->mp80)->FUN_00d096e0(pCtx)) {
+        if (pInfo != 0) {
+            if (mpObject->m6e != 0) {
+                pInfo->mFlags04 |= 8u;
+                pInfo->mState5c = 1;
+            } else if (((TurretObject_s00e8b7a0*)mpObject)->IsVisible() &&
+                       (!isCivMode || (pCtx != 0 && ((TurretOwner_s00e8b7a0*)&pCtx->mpVtbl34)->IsRevealed()))) {
+                pInfo->mFlags04 |= 8u;
+                pInfo->mState5c = 2;
+            } else if (CivModeStrategy() != 0 && CivState_s00e8b7a0() != 0 && CivState_s00e8b7a0()->mp80 != 0 &&
+                       ((CommunityEditor_s00d0_9660*)CivState_s00e8b7a0()->mp80)->IsActive() &&
+                       !IsUsedTurret_s00e8b7a0((cCommunityEditor_s00d0_91c0*)CivState_s00e8b7a0()->mp80, pCtx)) {
                 pInfo->mFlags04 |= 8u;
                 pInfo->mState5c = 2;
             } else {
                 pInfo->mFlags04 &= ~8u;
             }
-        } else {
-            pInfo->mFlags04 |= 8u;
-            pInfo->mState5c = 2;
         }
-    }
 
-    if (isCivMode) {
-        FUN_01043860(mpObject, &m48, false);
-        FUN_01043a50(mpObject, &m4c, false);
-    }
+        if (isCivMode) {
+            FUN_01043860(mpObject, &m48, false);
+            FUN_01043a50(mpObject, &m4c, false);
+        }
 
-    // ---- distance to the reference point (player/system position) ----
-    float* pPos = (float*)vcall0(mpObject, 0x2c);
-    bool bNear = false;
-    if (GetSystemAT() != 0) {
-        float px = pPos[0];
-        float py = pPos[1];
-        float pz = pPos[2];
-        float* pRef = (float*)vcall1(GetSystemAT(), 0x10, (void*)1);
-        float dx = pRef[0] - px;
-        float dy = pRef[1] - py;
-        float dz = pRef[2] - pz;
-        bNear = (float)sqrt((double)dx * (double)dx + (double)dy * (double)dy
-                            + (double)dz * (double)dz) < 200.0f;
-    }
-
-    // ---- cached orientation / 3d sound loop ----
-    {
-        float* pO = (float*)vcall0(mpObject, 0x30);
-        if (m34 == pO[0] && m38 == pO[1] && m3c == pO[2] && m40 == pO[3]) {
-            if (m44 != 0) {
-                PostSoundMessage(m44, (u8)0);
-                m44 = 0;
-            }
-        } else if (isCivMode) {
-            float* pO2 = (float*)vcall0(mpObject, 0x30);
-            m34 = pO2[0];
-            m38 = pO2[1];
-            m3c = pO2[2];
-            m40 = pO2[3];
+        // The turret's motor is heard while it turns near the listener.
+        const Position_s00e8b7a0& position = ((TurretObject_s00e8b7a0*)mpObject)->GetPosition();
+        const bool bNear = ListenerDistance_s00e8b7a0(position) < 200.0f;
+        const Rotation_s00e8b7a0& orientation = ((TurretObject_s00e8b7a0*)mpObject)->GetOrientation();
+        if ((m34 != orientation.x || m38 != orientation.y || m3c != orientation.z || m40 != orientation.w) && bNear) {
+            (Rotation_s00e8b7a0&)m34 = ((TurretObject_s00e8b7a0*)mpObject)->GetOrientation();
             if (m44 == 0) {
-                void* pSys = GetSystemAT();
-                m44 = pSys != 0 ? vint0(pSys, 0x20) : 0;
-                Start3dSoundByName_00571f80(0x556b8c45, m44, pPos[0], pPos[1], pPos[2]);
+                AudioSystem_s00e8b7a0* audio = (AudioSystem_s00e8b7a0*)GetSystemAT();
+                m44 = audio ? audio->GetNewSoundHandle() : 0;
+                Start3dSoundByName_00571f80(0x556b8c45, m44, position.x, position.y, position.z);
             }
-        } else {
-            if (m44 != 0) {
-                PostSoundMessage(m44, (u8)0);
-                m44 = 0;
+        } else if (m44 != 0) {
+            PostSoundMessage(m44, (u8)0);
+            m44 = 0;
+        }
+
+        if (pCtx != 0) {
+            SP::cCombatant* pCombat = &pCtx->mCombat;
+            const bool bDamaged = pCombat->GetDamageState() == 2;
+            ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x23e2af64, 0x4c9bd57, bDamaged, 0);
+            if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x39ff8e9e, 0x4acb33c, IsDisabled_s00e8b7a0(pCtx, pCombat), 0)) {
+                cPtrVec* pVec = (cPtrVec*)((cNounMgr*)SP::NounManager())->FUN_00b21340(
+                    (void*)CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0,
+                    (void*)&FUN_00b1e500, (void*)0x018c6de8u);
+                PtrVector_s00e8b7a0& vehicles = *(PtrVector_s00e8b7a0*)&pVec->mpBegin;
+                const int n = vehicles.size();
+                for (int i = 0; i < n; ++i) {
+                    void* pItem = vehicles[i];
+                    cItemInfo* pItemInfo = (cItemInfo*)FUN_00ca71d0((Object71d0*)pItem);
+                    if (pItemInfo->m10 == 1 && pItemInfo->m00 == (void*)pCtx) {
+                        SP::cCivilization* pNoun = SP::NounManager()->GetCivilizationById(vint0(pItem, 0x4c));
+                        if (pNoun != 0)
+                            ((Effects*)mpObject)->F30(0x4acb33c, (int*)((char*)pNoun + 0xc4));
+                    }
+                }
             }
+            SP::UpdateCloudTendril((SP::cSpatialObjectView*)this);
+
+            const bool bHasEffect = (pCtx->m84 & 0x800) == 0x800;
+            if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x56192017, 0x30e8811, bHasEffect, 0)) {
+                ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8811, 512.0f);
+                mpObject->FUN_00c8a020(0x30e8811, ((TurretOwner_s00e8b7a0*)&pCtx->mpVtbl34)->GetEffectScale());
+            }
+            pCtx->m84 &= ~0x800u;
+
+            const u32 stunnedEffect = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
+            const u8 bStunned = (u8)pCtx->mCombat.IsStunned();
+            ((Simulator::cSpatialObject*)mpObject)->sub_b220(stunnedEffect, 0x5f8d750, bStunned, 0);
+            if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x6dcfc3d2, 0x13bdd20b, IsDisabled_s00e8b7a0(pCtx, &pCtx->mCombat), 0))
+                ((Simulator::cSpatialObject*)mpObject)->F00(0x13bdd20b, 512.0f);
         }
     }
-
-    if (pCtx == 0)
-        return;
-
-    // ---- combat / effect parameter push ----
-    SP::cCombatant* pCombat = &pCtx->mCombat;
-    bool bFile2 = (pCombat->GetDamageState() == 2);
-    ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x23e2af64, 0x4c9bd57, bFile2, 0);
-    u32 v1 = (pCtx->m684 > 0 || pCombat->IsStunned()) ? 1 : 0;
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x39ff8e9e, 0x4acb33c, v1, 0)) {
-        cPtrVec* pVec = (cPtrVec*)((cNounMgr*)SP::NounManager())->FUN_00b21340(
-            (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0,
-            (void*)&FUN_00b1e500, (void*)0x018c6de8u);
-        int n = (int)(pVec->mpEnd - pVec->mpBegin);
-        for (int i = 0; i < n; ++i) {
-            void* pItem = pVec->mpBegin[i];
-            cItemInfo* pItemInfo = (cItemInfo*)FUN_00ca71d0(pItem, 0);
-            if (pItemInfo->m10 == 1 && pItemInfo->m00 == (void*)pCtx) {
-                u32 id = vint0(pItem, 0x4c);
-                SP::cCivilization* pNoun = SP::NounManager()->GetCivilizationById(id);
-                if (pNoun != 0)
-                    ((Effects*)mpObject)->F30(0x4acb33c, (int*)((char*)pNoun + 0xc4));
-            }
-        }
-    }
-
-    FUN_00e87600(this);
-
-    bool bFlag800 = ((pCtx->m84 & 0x800) == 0x800);
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x56192017, 0x30e8811, bFlag800, 0)) {
-        ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8811, g_1486370);
-        float f74 = vfloat0((char*)pCtx + 0x34, 0x74);
-        mpObject->FUN_00c8a020(0x30e8811, f74);
-    }
-    pCtx->m84 &= ~0x800u;
-
-    u32 hash = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
-    bool bCombat = pCombat->IsStunned();
-    ((Simulator::cSpatialObject*)mpObject)->sub_b220(hash, 0x5f8d750, bCombat, 0);
-    u32 v2 = (pCtx->m684 > 0 || pCombat->IsStunned()) ? 1 : 0;
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x6dcfc3d2, 0x13bdd20b, v2, 0))
-        ((Simulator::cSpatialObject*)mpObject)->F00(0x13bdd20b, g_1486370);
 }

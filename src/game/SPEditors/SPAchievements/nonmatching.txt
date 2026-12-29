@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00679080  0  other: moved from match/slices/s006783c0/s006783c0.cpp

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "ShapeKeyList.h"
 #include <math.h>
 #include <emmintrin.h>
@@ -64,33 +65,30 @@ struct hkMoppSphereVirtualMachine {
 };
 // ---- items of slice s01100cf0 end
 
+static __forceinline int ToInt(float f)
+{
+    return (int)X87RoundToInt64(f);
+}
 // @ 0x011013f0
 void hkMoppSphereVirtualMachine::querySphere(const hkMoppCode* code, const hkSphere& sphere, void* primitives)
 {
-    const unsigned char* data = code->m_data;
+    const unsigned char* const data = code->m_data;
     m_primitives = primitives;
-
-    float f = (sphere.x - code->m_offsetX) * code->m_scale;
-    m_lo[0] = (int)f - 1;
-    f = (sphere.y - code->m_offsetY) * code->m_scale;
-    m_lo[1] = (int)f - 1;
-    f = (sphere.z - code->m_offsetZ) * code->m_scale;
-    m_lo[2] = (int)f - 1;
-    f = sphere.radius * code->m_scale;
-    int span = (int)f + 2;
-    m_hi0 = span;
+    m_lo[0] = ToInt((sphere.x - code->m_offsetX) * code->m_scale) - 1;
+    m_lo[1] = ToInt((sphere.y - code->m_offsetY) * code->m_scale) - 1;
+    m_lo[2] = ToInt((sphere.z - code->m_offsetZ) * code->m_scale) - 1;
+    m_hi0 = ToInt(sphere.radius * code->m_scale) + 2;
 
     hkMoppSphereState st;
-    st.m_minHi0    = (int16_t)(m_lo[0] >> 16);
-    st.m_minHi1    = (int16_t)(m_lo[1] >> 16);
-    st.m_minHi2    = (int16_t)(m_lo[2] >> 16);
-    st.m_spanHi    = (span >> 16) + 1;
-    st.m_scratch0  = 0;
-    st.m_scratch1  = 0;
-    st.m_scratch2  = 0;
-    st.m_scratch3  = 0;
-    st.m_shift     = 0x10;
-    st.m_zero      = 0;
-
+    st.m_minHi0 = m_lo[0] >> 16;
+    st.m_minHi1 = m_lo[1] >> 16;
+    st.m_minHi2 = m_lo[2] >> 16;
+    st.m_spanHi = (m_hi0 >> 16) + 1;
+    st.m_scratch0 = 0;
+    st.m_scratch1 = 0;
+    st.m_scratch2 = 0;
+    st.m_scratch3 = 0;
+    st.m_shift = 0x10;
+    st.m_zero = 0;
     querySphereRec(&st, data);
 }

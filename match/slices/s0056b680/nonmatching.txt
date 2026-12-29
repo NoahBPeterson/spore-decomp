@@ -1,2 +1,0 @@
-0056b9e0 657 cRigBlockTag::ExtractTraits; complete, /Od slot layout (BlockKey/hashtable temps) differs; difftest WEAK (200 valid, 10% coverage: the 0x1d8-stride block loop needs begin/end pointers random inputs rarely give; no mismatch) after mapping the two overloaded VSet ctors by mangled name in symbols/slices
-0056bfa0 670 cTextureTag::ExtractTraits; complete, /Od slot layout (vector_map insert temps) differs; difftest WEAK (206 valid, 11% coverage, same loop-bounds limit; no mismatch) after mapping the VSet ctors by mangled name

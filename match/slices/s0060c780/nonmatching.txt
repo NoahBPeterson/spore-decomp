@@ -1,1 +1,0 @@
-0060c9c0  379  AddFormDataVideo: complete; register rotation (edi/ebp/ebx) and success block layout differ; StreamRef released before GetAvailable as in the original; equiv PASS

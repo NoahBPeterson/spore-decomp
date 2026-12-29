@@ -136,66 +136,75 @@ static const char* hkFindDot(const char* p)
     }
 }
 
+#define HK_KEYCODE_MIN(a, b) (((a) < (b)) ? (a) : (b))
+extern "C" int hkSolverGetSystemTime();        // 0x010BFE20
+static const char g_hkPrefix[] = "The following component is not enabled in Havok Prime:\n\n\t\t";
+
 // @ 0x010bfbe0
 // Checks the Havok keycode for a component (0 = no component check). Name inferred from its neighbour
 // _hkSolverGetSystemTime; the strings and the time-limit test show it validates the evaluation keycode.
 bool hkSolverCheckKeycode(int component);
+bool hkSolverCheckKeycode(int component);
 bool hkSolverCheckKeycode(int component)
 {
-    static const char kPrefix[] = "The following component is not enabled in Havok Prime:\n\n\t\t";
-    hkUint8 timeLimited = (hkUint8)((g_hkKeycodeHash >> 31) & 1);       // bit 31 of the key hash (time limited key)
+    bool timeLimited = ((g_hkKeycodeHash >> 31) & 1) != 0;       // bit 31 of the key hash (time limited key)
 
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 3; i++)
     {
-        hkUint32 seed = g_hkKeycodeSeeds[i];
-        const char* firstDot = hkFindDot(g_hkKeycodeString);
-        if (firstDot == 0)
-            break;
+        const hkUint32 seed = g_hkKeycodeSeeds[i];
+        const char* product = g_hkKeycodeString;
+        while (*product != '.')
+        {
+            if (*product == 0)
+            {
+                hkErrorMessage("Havok Physics evaluation key has expired or is invalid.\nPlease contact Havok.com for an extension.\nNo simulation possible.");
+                return false;
+            }
+            product++;
+        }
 
         // Prime keys: warn when a component is queried that Havok Prime does not enable
-        if (strstr(firstDot, "Prime") != 0 && component != 0)
+        if (strstr(product, "Prime") != 0 && component != 0)
         {
+            const char* prefix = "The following component is not enabled in Havok Prime:\n\n\t\t";
             char msg[256];
-            msg[0] = '\0';
-            size_t n = strlen(kPrefix);
-            size_t room = 0xfe - strlen(msg);
-            strncat(msg, kPrefix, (n < room) ? n : room);
-            // the count is again derived from the prefix length (as compiled), not from the component name
-            n = strlen(kPrefix);
-            room = 0xfe - strlen(msg);
-            strncat(msg, g_hkComponentNames[component], (n < room) ? n : room);
+            msg[0] = 0;
+            strncat(msg, prefix, HK_KEYCODE_MIN(strlen(prefix), 0xfe - strlen(msg)));
+            strncat(msg, g_hkComponentNames[component], HK_KEYCODE_MIN(strlen(prefix), 0xfe - strlen(msg)));
             hkErrorMessage(msg);
         }
 
-        const char* secondDot = hkFindDot(firstDot + 1);
-        if (secondDot == 0)
-            break;
-        const char* p = secondDot + 1;
+        const char* dot = product + 1;
+        while (*dot != '.')
+        {
+            if (*dot == 0)
+            {
+                hkErrorMessage("Havok Physics evaluation key has expired or is invalid.\nPlease contact Havok.com for an extension.\nNo simulation possible.");
+                return false;
+            }
+            dot++;
+        }
+        const char* p = dot + 1;
 
         bool accepted = false;
-        if (!timeLimited)
+        if (timeLimited)
         {
-            // hash of the text after the second '.', starting at its second character (and ending with one extra NUL step)
-            hkUint32 h = 0;
-            char c = *p;
-            if (c != 0)
-            {
-                do
-                {
-                    c = p[1];
-                    h = h * 0x17 + (hkUint32)(int)c;       // movsx
-                    ++p;
-                } while (c != 0);
-            }
-            accepted = ((int)g_hkKeycodeHash == (int)((h ^ seed) & 0x7fffffff));
+            int expiry = (int)((g_hkKeycodeHash & 0x7fffffff) ^ seed);
+            int now = hkSolverGetSystemTime();
+            if (expiry > now && expiry - now < 0xed4e00)   // less than 180 days left
+                accepted = true;
         }
         else
         {
-            int expiry = (int)((g_hkKeycodeHash & 0x7fffffff) ^ seed);
-            int now = (int)time(0);                            // _hkSolverGetSystemTime()
-            accepted = (expiry > now) && (expiry - now < 0xed4e00);   // less than 180 days left
+            hkUint32 hash = 0;
+            while (*p != 0)
+            {
+                p++;
+                hash = hash * 0x17 + *p;
+            }
+            if (g_hkKeycodeHash == ((hash ^ seed) & 0x7fffffff))
+                accepted = true;
         }
-
         if (accepted)
         {
             if (component != 0 && i == 2)
@@ -210,35 +219,14 @@ bool hkSolverCheckKeycode(int component)
     return false;
 }
 
-// @ 0x010bfe20
-int _hkSolverGetSystemTime()
-{
-    return (int)time(0);        // _time32(NULL)
-}
-
 // =====================================================================================================================
-// hkConvexTranslateShape
+// hkConvexTranslateShape (the rest of the first half is in src/game/Havok/_at_010bfe20.cpp)
 // =====================================================================================================================
-
-// @ 0x010bfe30
-void hkConvexTranslateShape::getCollisionSpheresInfo(hkCollisionSpheresInfo& info) const
-{
-    m_childShape->getCollisionSpheresInfo(info);
-    info.m_useBuffer = true;
-}
-
-// @ 0x010bfe50
-void hkConvexTranslateShape::calcStatistics(hkStatisticsCollector* c) const
-{
-    c->beginObject("CvxTranslate", 1, this);
-    c->addReferencedObject("Child", 1, m_childShape);
-    c->endObject();
-}
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-// @ 0x010bfeb0
+// The constructor is in src/game/Havok/_at_010bfe20.cpp; this body stays because the vtable is emitted from it.
 hkConvexTranslateShape::hkConvexTranslateShape(const hkConvexShape* childShape, const hkVector4& translation)
     : hkConvexShape(childShape->m_radius), m_childShape(const_cast<hkConvexShape*>(childShape))
 {
@@ -249,39 +237,6 @@ hkConvexTranslateShape::hkConvexTranslateShape(const hkConvexShape* childShape, 
     ((hkUint32*)&m_translation.w)[0] = 0;      // the w copy is overwritten with 0
     _ReadWriteBarrier();
     m_childShape->addReference();
-}
-
-// @ 0x010bff00
-float hkConvexTranslateShape::getMaximumProjection(const hkVector4& dir) const
-{
-    float childProjection = m_childShape->getMaximumProjection(dir);
-    // X87-PRECISION: the translation's projection and the final sum stay on the x87 stack
-    hkX87Real proj = (hkX87Real)m_translation.z * dir.z + (hkX87Real)m_translation.y * dir.y;
-    proj = proj + (hkX87Real)m_translation.x * dir.x;
-    return (float)(childProjection + proj);
-}
-
-// @ 0x010bff30
-void hkConvexTranslateShape::getSupportingVertex(const hkVector4& direction, hkCdVertex& supportingVertexOut) const
-{
-    m_childShape->getSupportingVertex(direction, supportingVertexOut);
-    supportingVertexOut.x = m_translation.x + supportingVertexOut.x;
-    supportingVertexOut.y = m_translation.y + supportingVertexOut.y;
-    supportingVertexOut.z = m_translation.z + supportingVertexOut.z;
-}
-
-// @ 0x010bff70
-void hkConvexTranslateShape::convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const
-{
-    m_childShape->convertVertexIdsToVertices(ids, numIds, verticesOut);
-    for (int i = 0; i < numIds; i++)
-    {
-        hkVector4& vertex = verticesOut[i];
-        const hkVector4& translation = m_translation;
-        vertex.x = vertex.x + translation.x;
-        vertex.y = vertex.y + translation.y;
-        vertex.z = vertex.z + translation.z;
-    }
 }
 
 // @ 0x010c0060

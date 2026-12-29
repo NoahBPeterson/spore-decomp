@@ -6,7 +6,9 @@
 #include <stddef.h>
 #include <intrin.h>
 #include "game/types.h"
+#include "eastl/fixed_string.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/Point2DT.h"
 #include "EA/RectT.h"
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/IDrawable.h"
@@ -41,35 +43,31 @@ extern "C" __declspec(dllimport) long __cdecl wcstol(const wchar_t* s, wchar_t**
 extern "C" __declspec(dllimport) double __cdecl wcstod(const wchar_t* s, wchar_t** end);
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);
 
-extern wchar_t gEmptyString16;          // 0x01667bac
-extern const wchar_t* gAttrTitle;       // 0x01550104
-extern const wchar_t* gAttrType;        // 0x01550108
-extern const wchar_t* gAttrValue;       // 0x0155010c
-extern const wchar_t* gAttrName;        // 0x01550110
-extern const wchar_t* gAttrLabel;       // 0x01550114
-extern const wchar_t* gAttrChecked;     // 0x01550118
-extern const wchar_t* gAttrDisabled;    // 0x0155011c
-extern const wchar_t* gAttrReadonly;    // 0x01550124
-extern const wchar_t* gAttrSize;        // 0x01550128
-extern const wchar_t* gAttrMultiple;    // 0x0155012c
-extern const wchar_t* gValButton;       // 0x01550138
-extern const wchar_t* gValText;         // 0x0155013c
-extern const wchar_t* gValPassword;     // 0x01550140
-extern const wchar_t* gValCheckbox;     // 0x01550144
-extern const wchar_t* gValRadio;        // 0x01550148
-extern const wchar_t* gValSubmit;       // 0x0155014c
-extern const wchar_t* gValReset;        // 0x01550150
-extern const wchar_t* gValImage;        // 0x01550154
-extern const wchar_t* gValHidden;       // 0x01550158
-extern const wchar_t* g_pAttrRows;      // 0x01550130
-extern const wchar_t* g_pAttrCols;      // 0x01550134
+extern wchar_t gEmptyString16[];        // 0x01667bac
+static const wchar_t* gAttrTitle = L"title";            // 0x01550104
+static const wchar_t* gAttrType_01550108 = L"type";     // 0x01550108
+static const wchar_t* gAttrValue_0155010c = L"value";   // 0x0155010c
+static const wchar_t* gAttrName = L"name";              // 0x01550110
+static const wchar_t* gAttrLabel = L"label";            // 0x01550114
+static const wchar_t* gAttrChecked = L"checked";        // 0x01550118
+static const wchar_t* gAttrDisabled = L"disabled";      // 0x0155011c
+static const wchar_t* gAttrSelected = L"selected";      // 0x01550120
+static const wchar_t* gAttrReadonly = L"readonly";      // 0x01550124
+static const wchar_t* gAttrSize = L"size";              // 0x01550128
+static const wchar_t* gAttrMultiple = L"multiple";      // 0x0155012c
+static const wchar_t* gValButton = L"button";           // 0x01550138
+static const wchar_t* gValText_0155013c = L"text";      // 0x0155013c
+static const wchar_t* gValPassword = L"password";       // 0x01550140
+static const wchar_t* gValCheckbox = L"checkbox";       // 0x01550144
+static const wchar_t* gValRadio = L"radio";             // 0x01550148
+static const wchar_t* gValSubmit = L"submit";           // 0x0155014c
+static const wchar_t* gValReset = L"reset";             // 0x01550150
+static const wchar_t* gValImage = L"image";             // 0x01550154
+static const wchar_t* gValHidden = L"hidden";           // 0x01550158
+static const wchar_t* g_pAttrRows = L"rows";            // 0x01550130
+static const wchar_t* g_pAttrCols = L"cols";            // 0x01550134
 float g_kScrollbarSize = 20.0f;          // 0x013eecd8
 static const float g_kDefaultBorderWidth = 2.0f;     // 0x01470f1c
-extern float g_kRowsToPixels;            // 0x014763b0
-extern float g_kColsToPixels;            // 0x013f6b68
-extern float g_kSelectPadPixels;         // 0x01446660
-extern float g_kOne;                     // 0x01485720
-extern float g_kFormCtrlDefaultSize;     // 0x01473c70
 
 extern "C" EA::Allocator::ICoreAllocator* __cdecl GetDefaultAllocator_009512c0(void) throw(...);   // 0x009512c0
 inline void* operator new(unsigned int, void* p) throw() { return p; }
@@ -82,7 +80,23 @@ struct TextStyleManager {
     unsigned int AddStyle(int key, void* style);                                       // 0x00894970
 };
 
-void __fastcall Document_RemoveAllChildren(EA::XHTML::DOM::Document* doc);             // 0x008e2930
+struct DocumentExt : public EA::XHTML::DOM::Document {                             // Document.cpp
+    void CallA();                                                                  // 0x008e2870
+    void RemoveAllChildren();                                                      // 0x008e2930
+    bool CheckFlag(bool flag);                                                     // 0x008e29e0
+};
+static __forceinline DocumentExt* AsDocumentExt(EA::XHTML::DOM::Document* doc) {
+    return static_cast<DocumentExt*>(doc);
+}
+static __forceinline void Document_RemoveAllChildren(EA::XHTML::DOM::Document* doc) {
+    AsDocumentExt(doc)->RemoveAllChildren();
+}
+static __forceinline void CreateFormControls(EA::XHTML::DOM::Document* doc) {
+    AsDocumentExt(doc)->CallA();
+}
+static __forceinline bool HasPendingLoadRequests(EA::XHTML::DOM::Document* doc, bool flag) {
+    return AsDocumentExt(doc)->CheckFlag(flag);
+}
 TextStyleManager* Text_GetStyleManager(int flag);                                      // 0x00885bd0
 
 namespace Hash {
@@ -94,7 +108,7 @@ struct WString16 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    WString16() : mpBegin(&gEmptyString16), mpEnd(&gEmptyString16), mpCapacity(&gEmptyString16 + 1) {}
+    WString16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~WString16() { DeallocateSelf(); }
     void DeallocateSelf() {
         if ((mpCapacity - mpBegin) > 1)
@@ -140,7 +154,9 @@ struct WindowIface {
     virtual int GetId();                                        // 0x20
     virtual int GetCursor();                                    // 0x24
     virtual uint32_t GetFlags();                                // 0x28
-    VSLOT4
+    VSLOT2
+    virtual const EA::RectT<float>& GetArea();                  // 0x34
+    VSLOT1
     virtual const wchar_t* GetText();                           // 0x3c
     virtual int GetTextStyle();                                 // 0x40
     VSLOT2 VSLOT1
@@ -184,6 +200,7 @@ struct WindowMgrIface {
     virtual void SendMsg(WindowIface* src, WindowIface* dst, const UTFWinMsg* msg, int flags); // 0x10
     VSLOT16 VSLOT1
     virtual void SetFocus(int context, WindowIface* window);                      // 0x58
+    virtual void ReleaseCapture(int context, WindowIface* window);                // 0x5c
 };
 
 // EA::UTFWinControls::IWinComboBox slots (unnamed in dev IWinComboBox.h).
@@ -194,7 +211,7 @@ struct ComboBoxIface : public EA::COM::IUnknown32 {
     virtual void AddValue(const wchar_t* value);                                  // 0x20
     VSLOT4 VSLOT2 VSLOT1
     virtual int GetCurrentSelection();                            // 0x40
-    VSLOT1
+    virtual void SetSelection(int index, int notify);                             // 0x44
     virtual void SetColor(int index, uint32_t color);                             // 0x48
     VSLOT4 VSLOT1
     virtual void SetScrollbarDrawable(EA::UTFWinControls::IScrollbarDrawable* d); // 0x60
@@ -206,20 +223,29 @@ struct RetailWindowSlot {
 };
 struct WindowLayout : RetailWindowSlot, WindowIface {                             // EA::UTFWin::Window, 0x20c
     WindowLayout();                                                               // 0x00962a10
+    virtual bool Shutdown();                                                      // 0x00961e80
+    void SerUpdate();                                                             // 0x009614a0
     uint32_t mWindowStorage[0x81];
 };
 struct ControlWindowBase {
     virtual void v0();
     uint32_t mWindowStorage[0x82];                                                // 0x20c
 };
-struct RetailWinButton : ControlWindowBase, EA::UTFWinControls::IWinButton {      // 0x888
-    RetailWinButton();                                                            // 0x00966f90
+namespace EA { namespace UTFWinControls {
+class WinButton : public ControlWindowBase, public IWinButton {                  // 0x888
+public:
+    WinButton* Construct();                                                       // 0x00966f90
     uint32_t mButtonStorage[0x19e];
 };
-struct WinTextEditObj : ControlWindowBase, EA::UTFWinControls::IWinTextEdit {  // 0x658
-    WinTextEditObj();                                                          // 0x0098c110
+class WinTextEdit : public ControlWindowBase, public IWinTextEdit {              // 0x658
+public:
+    WinTextEdit();                                                                // 0x0098c110
     uint32_t mTextEditStorage[0x112];
 };
+}}
+static __forceinline EA::UTFWinControls::WinButton* NewWinButton(void* mem) {
+    return mem ? static_cast<EA::UTFWinControls::WinButton*>(mem)->Construct() : 0;
+}
 struct WinComboBox : ControlWindowBase, ComboBoxIface {                     // 0x2b8
     WinComboBox();                                                          // 0x00969450
     uint32_t mComboBoxStorage[0x2a];
@@ -236,10 +262,13 @@ struct RetailStdDrawable : EA::UTFWin::IDrawable {                              
     RetailStdDrawable();                                                          // 0x00988420
     uint32_t mDrawableStorage[0x1e];
 };
-struct RetailScrollbarDrawable : EA::UTFWin::IDrawable {                          // 0x2c
-    RetailScrollbarDrawable();                                                    // 0x009838a0
+namespace EA { namespace UTFWinControls { namespace ScrollbarConstruction {
+class ScrollbarDrawable : public EA::UTFWin::IDrawable {                          // 0x2c
+public:
+    ScrollbarDrawable();                                                          // 0x009838a0
     uint32_t mDrawableStorage[0x0a];
 };
+}}}
 struct RetailFrameDrawable : EA::UTFWin::IDrawable {                              // 0x60
     RetailFrameDrawable();                                                        // 0x0096fe30
     uint32_t mRefCount;                                                           // 0x04
@@ -266,9 +295,14 @@ struct DomNodeVBase {
     virtual void HandleControlEvent(int eventType, void* arg);                    // 0x24
 };
 struct DomElement;
+struct FormElement;
+struct Node { FormElement* AsElement(); };                                        // 0x008e52f0, Node.cpp
+struct Element { unsigned short* GetAttrValue(const unsigned short* name); };     // 0x008e45b0, Element.cpp
 struct DomNode : DomNodeVBase, intrusive_list_node {
     int Type();                                                                   // 0x00fc7e50
-    DomElement* AsElement();                                                      // 0x008e52f0
+    __forceinline DomElement* AsElement() {
+        return reinterpret_cast<DomElement*>(reinterpret_cast<Node*>(this)->AsElement());
+    }
 };
 enum { kDomNodeTypeElement = 1 };
 enum {
@@ -296,7 +330,10 @@ struct DomElement : DomNode {
     DomNodeList mChildNodes;                                                      // 0x18
     uint32_t mElementMeta[2];                                                     // 0x20
     int mElementType;                                                             // 0x28
-    const wchar_t* GetAttrValue(const wchar_t* name);                             // 0x008e45b0
+    __forceinline const wchar_t* GetAttrValue(const wchar_t* name) {
+        return reinterpret_cast<const wchar_t*>(reinterpret_cast<Element*>(this)->GetAttrValue(
+            reinterpret_cast<const unsigned short*>(name)));
+    }
 };
 struct DomFormControl : DomElement {
     uint32_t mFormControlAttrs[6];                                                // 0x2c..0x43
@@ -336,8 +373,17 @@ struct XHTMLPickResult {
 };
 
 // Extension view of canonical EA::XHTML::Layout::Page to call Pick (undeclarable in Page.h due to Point2DT).
-struct XHTMLPageExt : public EA::XHTML::Layout::Page {
-    bool Pick(const float* pt, XHTMLPickResult* out);                             // 0x008ec4f0
+namespace EA { namespace XHTML { namespace Layout {
+class PagePicker : public Page {                                                  // Page.cpp
+public:
+    char Pick(const void* screenRect, uint32_t* out);                             // 0x008ec4f0
+};
+}}}
+struct XHTMLPageExt : public EA::XHTML::Layout::PagePicker {
+    __forceinline bool Pick(const float* pt, XHTMLPickResult* out) {
+        void* result = out;
+        return PagePicker::Pick(pt, static_cast<uint32_t*>(result)) != 0;
+    }
     int PageWidth() const { return *static_cast<const int*>(static_cast<const void*>(mPageSize)); }
     int PageHeight() const { return *(static_cast<const int*>(static_cast<const void*>(mPageSize)) + 1); }
 };
@@ -419,7 +465,6 @@ struct WinXHTMLRetail : RetailWindowBase, FormControlMgrSlot, EventListenerSlot 
     void SetTooltip(const wchar_t* text);                                         // 0x00992ee0
     void ClearDocument();                                                         // 0x00993390
     void SetScrollPosition(const float* pos);                                     // 0x00993490
-    void GetFormControlSize(EA::XHTML::DOM::FormControl* fc, float* out);           // 0x00993900
 };
 #pragma pack(pop)
 
@@ -491,6 +536,9 @@ static inline WinXHTMLRetail* FromEventListener(EA::UTFWinExtras::WinXHTML* self
 static inline WindowIface* WindowFromEventListener(EA::UTFWinExtras::WinXHTML* self) {
     WinXHTMLWindowEventMap* map = static_cast<WinXHTMLWindowEventMap*>(EventListenerOf(self));
     return static_cast<WindowIface*>(static_cast<void*>(map));
+}
+static __forceinline WindowLayout* AsWindowLayout(void* window) {
+    return static_cast<WindowLayout*>(window);
 }
 static inline WindowIface* AsWindow(EA::UTFWin::IWindow* w) {
     return static_cast<WindowIface*>(static_cast<void*>(w));
@@ -671,21 +719,33 @@ bool EA::UTFWinExtras::WinXHTML::OnMouseWheel(float, float, unsigned int, int li
     return true;
 }
 
+struct ControlEvent_s00993240 { void* mpControl; int mType; };
+struct ControlEventTarget_s00993240 {   // the DOM form control, event handler in slot 9
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual void OnEvent(ControlEvent_s00993240* pEvent, int bForce);
+};
 // @ 0x00993240
 bool EA::UTFWinExtras::WinXHTML::OnCtrlValueChanged(EA::UTFWin::IWindow* ctrl, unsigned int id, EA::UTFWin::Message const&)
 {
-    if (id == kCommandRadio) {
+    if (id != kCommandRadio) {
+        if (id <= 0xcf454af9u || id > 0xcf454afbu)
+            return false;
+    } else {
         EA::COM::IUnknown32* userData = AsWindow(ctrl)->GetUserData(kFormControlProp);
         if (userData) {
             FormControlRefView* ref = static_cast<FormControlRefView*>(userData->AsInterface(ToIID(kFormControlRefIID)));
-            if (ref && ref->mpFormControl)
-                ref->mpFormControl->HandleControlEvent(5, 0);
+            if (ref) {
+                ControlEventTarget_s00993240* __restrict target = (ControlEventTarget_s00993240*)ref->mpFormControl;
+                if (target) {
+                    ControlEvent_s00993240 event;
+                    event.mpControl = target;
+                    event.mType = 5;
+                    target->OnEvent(&event, 1);
+                }
+            }
         }
-        return true;
     }
-    if (id >= 0xcf454afau && id <= 0xcf454afbu)
-        return true;
-    return false;
+    return true;
 }
 
 // 0x009932c0 (byte-exact lifted version: match/slices/s009932c0/s009932c0.cpp)
@@ -722,29 +782,27 @@ void WinXHTMLRetail::ClearDocument()
     mPage.CancelLoads();
 }
 
+// A rectangle built in place from its four edges.
+struct ViewRect : EA::RectT<float> {
+    ViewRect(float left, float top, float right, float bottom) { mLeft = left; mTop = top; mRight = right; mBottom = bottom; }
+};
+
 // @ 0x009933b0
 bool EA::UTFWinExtras::WinXHTML::OnRebuild(EA::UTFWin::RenderContext& ctx)
 {
     WinXHTMLRetail* state = RetailView(this);
     EA::Drawing::IDrawContext* batch = &ctx.Begin2D(0);
+    const EA::RectT<float>& __restrict area = state->mArea;
 
-    float w = state->mArea.mRight - state->mArea.mLeft;
-    float h = state->mArea.mBottom - state->mArea.mTop;
+    ViewRect dst(0.0f, 0.0f, area.mRight - area.mLeft, area.mBottom - area.mTop);
+    ViewRect src(0.0f, 0.0f, state->mArea.mRight - state->mArea.mLeft, state->mArea.mBottom - state->mArea.mTop);
 
-    EA::RectT<float> src;
-    src.mLeft = 0.0f;
-    src.mTop = 0.0f;
-    src.mRight = w;
-    src.mBottom = h;
-
-    float sx = state->mScrollPosX * -1.0f;
-    float sy = state->mScrollPosY * -1.0f;
-
-    EA::RectT<float> dst;
-    dst.mLeft = sx;
-    dst.mTop = sy;
-    dst.mRight = w + sx;
-    dst.mBottom = h + sy;
+    float scrollX = -state->mScrollPosX;
+    float scrollY = -state->mScrollPosY;
+    dst.mLeft += scrollX;
+    dst.mTop += scrollY;
+    dst.mRight += scrollX;
+    dst.mBottom += scrollY;
 
     state->mPage.Render(batch, dst, src);
     ctx.End2D();
@@ -779,29 +837,29 @@ extern "C" void __fastcall FUN_00993490(char* self, int edx_unused, int a4)
     int t1012;
     int t1017;
     int t1019;
-    t1002 = (int)((int)(a4));
-    t1003 = (float)(*(float*)((char*)(t1002)));
-    t1005 = (int)((int)(self));
-    t1006 = (float)(*(float*)((char*)(t1005) + 43188));
+    t1002 = a4;
+    t1003 = *(float*)((char*)(t1002));
+    t1005 = (int)(self);
+    t1006 = *(float*)((char*)(t1005) + 43188);
     if (!(t1006 != t1003)) {
-        t1008 = (float)(*(float*)((char*)(t1005) + 43192));
-        if (t1008 == (float)*(float*)((char*)(t1002) + 4)) {
+        t1008 = *(float*)((char*)(t1005) + 43192);
+        if (t1008 == *(float*)((char*)(t1002) + 4)) {
             return;
         }
     }
-    t1010 = (int)(*(int*)((char*)(t1005) + 43168));
-    *(float*)((char*)(t1005) + 43188) = (float)(t1003);
-    *(float*)((char*)(t1005) + 43192) = (float)(*(float*)((char*)(t1002) + 4));
-    if (t1010 != (int)0) {
+    t1010 = *(int*)((char*)(t1005) + 43168);
+    *(float*)((char*)(t1005) + 43188) = t1003;
+    *(float*)((char*)(t1005) + 43192) = *(float*)((char*)(t1002) + 4);
+    if (t1010 != 0) {
         t1012 = (int)(*(float*)((char*)(t1002) + 4));
-        ((il2c_vc0*)(t1010))->s9((int)(t1012), (int)((int)0));
+        ((il2c_vc0*)(t1010))->s9(t1012, 0);
     }
-    t1017 = (int)(*(int*)((char*)(t1005) + 43148));
-    if (t1017 != (int)0) {
+    t1017 = *(int*)((char*)(t1005) + 43148);
+    if (t1017 != 0) {
         t1019 = (int)(*(float*)((char*)(t1002)));
-        ((il2c_vc1*)(t1017))->s9((int)(t1019), (int)((int)0));
+        ((il2c_vc1*)(t1017))->s9(t1019, 0);
     }
-    ((il2c_vc2*)((t1005 + (int)(4))))->s36();
+    ((il2c_vc2*)(t1005 + 4))->s36();
     return;
 }
 
@@ -868,8 +926,8 @@ void EA::UTFWinExtras::WinXHTML::CreateScrollbar(EA::UTFWinExtras::WinXHTML::tSc
                 sb->mDrawable ? sb->mDrawable->AsInterface(ToIID(kIDrawableIID)) : 0);
             sbPtr->SetDrawable(d);
         } else {
-            void* mem = AllocAligned(sizeof(RetailScrollbarDrawable), 4, "UTFWin/WinXHTML/ScrollbarDrawable", GetDefaultAllocator_009512c0());
-            EA::UTFWin::IDrawable* d = mem ? new (mem) RetailScrollbarDrawable() : 0;
+            void* mem = AllocAligned(sizeof(EA::UTFWinControls::ScrollbarConstruction::ScrollbarDrawable), 4, "UTFWin/WinXHTML/ScrollbarDrawable", GetDefaultAllocator_009512c0());
+            EA::UTFWin::IDrawable* d = mem ? new (mem) EA::UTFWinControls::ScrollbarConstruction::ScrollbarDrawable() : 0;
             sb->mScrollbar->SetDrawable(d);
         }
     }
@@ -955,89 +1013,83 @@ void EA::UTFWinExtras::WinXHTML::SetFormControlStyle(EA::XHTML::DOM::FormControl
     win->SetFillColor(ss->mFillColor);
 }
 
-// Interface views for GetFormControlSize (retail 0x00993900).
-struct WinXHTMLMgr3Arg_s00993900 {
-    VSLOT4
-    virtual void SendSizeMsg(WindowIface* dst, const void* msg, int flags);       // 0x10
+static inline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+
+// WinXHTML as the document's form control manager. The generated IFormControlMgr has no signature for slot 9, so the
+// two bases that this function goes through are spelled here: the window, and the manager interface after it (+0x20c).
+struct FormControlSizer {
+    virtual void GetFormControlSize(EA::XHTML::DOM::FormControl* formControl, EA::Point2DT<float>& size) = 0;
 };
-struct ComboBoxSizeIface_s00993900 : public EA::COM::IUnknown32 {
-    virtual WindowIface* AsIWindow();                                             // 0x10
-    virtual void _vs14();                                                         // 0x14
-    virtual void SetExtent(int minCol, int minRow, float w, float h);             // 0x18
-    VSLOT4 VSLOT2                                                                 // 0x1c..0x30
-    virtual float* GetBounds();                                                   // 0x34
+struct WinXHTMLFormControls : EA::UTFWin::Window, FormControlSizer {
+    virtual void GetFormControlSize(EA::XHTML::DOM::FormControl* formControl, EA::Point2DT<float>& size);  // 0x00993900
 };
 
 // @ 0x00993900
-void WinXHTMLRetail::GetFormControlSize(EA::XHTML::DOM::FormControl* formControl, float* out)
+void WinXHTMLFormControls::GetFormControlSize(EA::XHTML::DOM::FormControl* formControl, EA::Point2DT<float>& size)
 {
     DomFormControl* fc = AsFormControl(formControl);
     EA::COM::IUnknown32* ctl = fc->mpControlObj;
     if (!ctl)
         return;
-    WindowIface* si = static_cast<WindowIface*>(ctl->AsInterface(ToIID(kIWindowIID)));
-    if (!si)
+    WindowIface* win = static_cast<WindowIface*>(ctl->AsInterface(ToIID(kIWindowIID)));
+    if (!win)
         return;
 
-    out[0] = g_kFormCtrlDefaultSize;
-    out[1] = g_kFormCtrlDefaultSize;
+    size.x = 10.0f;
+    size.y = 10.0f;
 
-    struct { uint32_t mType; int mArg0; } rel = { 0x16, 0 };
-    if (void* mgr = AsWindowIface()->GetManager())
-        static_cast<WinXHTMLMgr3Arg_s00993900*>(mgr)->SendSizeMsg(si, &rel, 0);
+    UTFWinMsg msg;
+    msg.mType = EA::UTFWin::Message::kTypeCtrlActivated;
+    msg.mArg0 = 0;
+    msg.mArg3Ptr = &size;
+    WindowMgrIface* mgr = static_cast<WindowMgrIface*>(static_cast<void*>(GetManager()));
+    if (mgr)
+        mgr->SendMsg(win, win, &msg, 0);
 
     if (fc->mElementType == kDomElementTextarea) {
         const wchar_t* rows = fc->GetAttrValue(g_pAttrRows);
         const wchar_t* cols = fc->GetAttrValue(g_pAttrCols);
         if (rows) {
             int n = static_cast<int>(wcstol(rows, 0, 0));
-            if (n < 1) n = 1;
-            out[1] = static_cast<float>(n) * g_kRowsToPixels;
+            if (n < 1)
+                n = 1;
+            size.y = static_cast<float>(n) * 16.0f;
         }
-        if (!cols)
-            return;
-        int n = static_cast<int>(wcstol(cols, 0, 0));
-        if (n < 1) n = 1;
-        out[0] = static_cast<float>(n) * g_kColsToPixels;
-        return;
-    }
-
-    if (fc->mElementType == kDomElementSelect) {
-        ComboBoxSizeIface_s00993900* combo =
-            static_cast<ComboBoxSizeIface_s00993900*>(si->AsInterface(kIWinComboBoxIID));
-        if (!combo)
-            return;
-        combo->SetExtent(-1, -1, 0.0f, 0.0f);
-        float* a = combo->GetBounds();
-        out[0] = a[2] - a[0];
-        float* b = combo->GetBounds();
-        out[1] = b[3] - b[1];
-
-        const wchar_t* sz = fc->GetAttrValue(gAttrSize);
-        if (!sz)
-            return;
-        float f = static_cast<float>(wcstod(sz, 0));
-        if (f > 0.0f) {
-            out[1] = f * g_kSelectPadPixels;
-            out[0] = out[0] + g_kRowsToPixels;
+        if (cols) {
+            int n = static_cast<int>(wcstol(cols, 0, 0));
+            if (n < 1)
+                n = 1;
+            size.x = static_cast<float>(n) * 12.0f;
         }
-        return;
+    } else if (fc->mElementType == kDomElementSelect) {
+        EA::UTFWinControls::IWinGrid* grid = static_cast<EA::UTFWinControls::IWinGrid*>(win->AsInterface(kIWinGridIID));
+        if (grid) {
+            grid->AutoSize(static_cast<unsigned int>(-1), static_cast<unsigned int>(-1), 0.0f, 0.0f);
+            size.x = RectWidth(win->GetArea());
+            size.y = RectHeight(win->GetArea());
+            const wchar_t* rows = fc->GetAttrValue(gAttrSize);
+            if (rows) {
+                float n = static_cast<float>(wcstod(rows, 0));
+                if (n > 0.0f) {
+                    size.y = n * 19.0f;
+                    size.x += 16.0f;
+                }
+            }
+        }
+    } else {
+        const wchar_t* type = fc->GetAttrValue(gAttrType_01550108);
+        const wchar_t* chars = fc->GetAttrValue(gAttrSize);
+        if (chars) {
+            float n = static_cast<float>(wcstod(chars, 0));
+            if (type && (_wcsicmp(type, gValText_0155013c) == 0 || _wcsicmp(type, gValPassword) == 0)) {
+                if (n >= 1.0f)
+                    size.x = n * 12.0f;
+            } else if (n >= size.x) {
+                size.x = n;
+            }
+        }
     }
-
-    const wchar_t* type = fc->GetAttrValue(gAttrType);
-    const wchar_t* sz = fc->GetAttrValue(gAttrSize);
-    if (!sz)
-        return;
-    float f = static_cast<float>(wcstod(sz, 0));
-    if (type && (_wcsicmp(type, gValText) == 0 || _wcsicmp(type, gValPassword) == 0)) {
-        if (f < g_kOne)
-            return;
-        out[0] = f * g_kColsToPixels;
-        return;
-    }
-    if (f < out[0])
-        return;
-    out[0] = f;
 }
 
 // @ 0x00993b70
@@ -1075,7 +1127,7 @@ void EA::UTFWinExtras::WinXHTML::SerUpdate()
 {
     CreateScrollbar(kScrollbarVertical);
     CreateScrollbar(kScrollbarHorizontal);
-    EA::UTFWin::Window::SerUpdate();
+    AsWindowLayout(this)->SerUpdate();
 }
 
 template <typename T>
@@ -1229,7 +1281,7 @@ bool EA::UTFWinExtras::WinXHTML::Shutdown()
         state->AsWindowIface()->Notify(&msg);
         state->mbShowingTooltip = false;
     }
-    return EA::UTFWin::Window::Shutdown();
+    return AsWindowLayout(this)->WindowLayout::Shutdown();
 }
 
 struct RectInitHelper {
@@ -1383,14 +1435,14 @@ void EA::UTFWinExtras::WinXHTML::OnDOMEvent(EA::XHTML::DOM::Event* event)
     if (ev->mEventType == 6) {
         EA::XHTML::DOM::Document* doc = view->mPage.mpDocument.get();
         if (doc) {
-            if (!doc->HasPendingLoadRequests(true)) {
+            if (!HasPendingLoadRequests(doc, true)) {
                 if (!view->mPage.mpRootItem)
                     view->mPage.CreatePageLayout();
                 view->mPage.Layout();
                 FromEventListener(this)->AsPublic()->UpdateScrollbars();
                 WindowFromEventListener(this)->Invalidate();
             }
-            if (!doc->HasPendingLoadRequests(false)) {
+            if (!HasPendingLoadRequests(doc, false)) {
                 WindowIface* win = WindowFromEventListener(this);
                 UTFWinMsg msg;
                 msg.mType = 0x51a1a2d;
@@ -1547,16 +1599,16 @@ void EA::UTFWinExtras::WinXHTML::SetDocument(EA::XHTML::DOM::Document* doc)
     if (doc) {
         doc->mpFormControlMgr = static_cast<EA::XHTML::DOM::IFormControlMgr*>(static_cast<void*>(static_cast<FormControlMgrSlot*>(state)));
         doc->mpEventListener = static_cast<EA::XHTML::DOM::EventListener*>(static_cast<void*>(static_cast<EventListenerSlot*>(state)));
-        doc->CreateFormControls();
+        CreateFormControls(doc);
     }
     state->mPage.SetViewportSize(state->mVisibleArea.mRight - state->mVisibleArea.mLeft,
                                  state->mVisibleArea.mBottom - state->mVisibleArea.mTop);
-    if (!doc->HasPendingLoadRequests(true)) {
+    if (!HasPendingLoadRequests(doc, true)) {
         state->mPage.Layout();
         UpdateScrollbars();
         state->AsWindowIface()->Invalidate();
     }
-    if (!doc->HasPendingLoadRequests(false)) {
+    if (!HasPendingLoadRequests(doc, false)) {
         UTFWinMsg msg;
         msg.mType = 0x51a1a2d;
         msg.mArg0 = 0;
@@ -1584,8 +1636,8 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
     EA::RectT<float> textMargins, passwordMargins, textareaMargins;
     switch (pFormControl->mElementType) {
     case kDomElementInput: {
-        const wchar_t* pType = pFormControl->GetAttrValue(gAttrType);
-        const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue);
+        const wchar_t* pType = pFormControl->GetAttrValue(gAttrType_01550108);
+        const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue_0155010c);
         const wchar_t* pName = pFormControl->GetAttrValue(gAttrName);
         const wchar_t* pDisabled = pFormControl->GetAttrValue(gAttrDisabled);
         const wchar_t* pReadonly = pFormControl->GetAttrValue(gAttrReadonly);
@@ -1599,16 +1651,16 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
 
         if (_wcsicmp(pType, gValButton) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (AllocAligned(sizeof(RetailWinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0())) RetailWinButton();
+                NewWinButton(AllocAligned(sizeof(EA::UTFWinControls::WinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()));
             pButton->SetButtonCaptionBorder(12.0f, 4.0f, 12.0f, 4.0f);
             pWindow = AsWindow(pButton->AsIWindow());
             if (pValue)
                 pWindow->SetText(pValue);
             pWindow->SetFill(view->mFormCtrlDrawable[0]);
             pWindow->SetFillColor(kFormFillColor);
-        } else if (_wcsicmp(pType, gValText) == 0) {
+        } else if (_wcsicmp(pType, gValText_0155013c) == 0) {
             EA::UTFWinControls::IWinTextEdit* pEdit =
-                new (AllocAligned(sizeof(WinTextEditObj), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) WinTextEditObj();
+                new (AllocAligned(sizeof(EA::UTFWinControls::WinTextEdit), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) EA::UTFWinControls::WinTextEdit();
             pWindow = AsWindow(pEdit->AsIWindow());
             SetRectAll(textMargins, 4.0f);
             pEdit->SetBorders(textMargins);
@@ -1622,7 +1674,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetFillColor(kFormFillColor);
         } else if (_wcsicmp(pType, gValPassword) == 0) {
             EA::UTFWinControls::IWinTextEdit* pEdit =
-                new (AllocAligned(sizeof(WinTextEditObj), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) WinTextEditObj();
+                new (AllocAligned(sizeof(EA::UTFWinControls::WinTextEdit), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) EA::UTFWinControls::WinTextEdit();
             pWindow = AsWindow(pEdit->AsIWindow());
             SetRectAll(passwordMargins, 4.0f);
             pEdit->SetBorders(passwordMargins);
@@ -1637,7 +1689,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetFillColor(kFormFillColor);
         } else if (_wcsicmp(pType, gValCheckbox) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (AllocAligned(sizeof(RetailWinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0())) RetailWinButton();
+                NewWinButton(AllocAligned(sizeof(EA::UTFWinControls::WinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()));
             pButton->SetButtonType(kButtonTypeCheckBox);
             pWindow = AsWindow(pButton->AsIWindow());
             pWindow->SetFillColor(kFormFillColor);
@@ -1646,7 +1698,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
                 pButton->SetButtonStateFlag(4, true);
         } else if (_wcsicmp(pType, gValRadio) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (AllocAligned(sizeof(RetailWinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0())) RetailWinButton();
+                NewWinButton(AllocAligned(sizeof(EA::UTFWinControls::WinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()));
             pButton->SetButtonType(kButtonTypeRadio);
             pButton->SetButtonGroupID(EA::Hash::FNV1_String16(pName, 0x811c9dc5, 0));
             pWindow = AsWindow(pButton->AsIWindow());
@@ -1655,7 +1707,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetCommandId(kCommandRadio);
         } else if (_wcsicmp(pType, gValSubmit) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (AllocAligned(sizeof(RetailWinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0())) RetailWinButton();
+                NewWinButton(AllocAligned(sizeof(EA::UTFWinControls::WinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()));
             pButton->SetButtonCaptionBorder(12.0f, 4.0f, 12.0f, 4.0f);
             pWindow = AsWindow(pButton->AsIWindow());
             if (pValue)
@@ -1667,7 +1719,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetCommandId(kCommandSubmit);
         } else if (_wcsicmp(pType, gValReset) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (AllocAligned(sizeof(RetailWinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0())) RetailWinButton();
+                NewWinButton(AllocAligned(sizeof(EA::UTFWinControls::WinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()));
             pButton->SetButtonCaptionBorder(12.0f, 4.0f, 12.0f, 4.0f);
             pWindow = AsWindow(pButton->AsIWindow());
             if (pValue)
@@ -1679,7 +1731,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetCommandId(kCommandReset);
         } else if (_wcsicmp(pType, gValImage) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (AllocAligned(sizeof(RetailWinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0())) RetailWinButton();
+                NewWinButton(AllocAligned(sizeof(EA::UTFWinControls::WinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()));
             pWindow = AsWindow(pButton->AsIWindow());
             pWindow->SetFill(new (AllocAligned(sizeof(RetailStdDrawable), 4, "UTFWin/WinXHTML/StdDrawable", GetDefaultAllocator_009512c0())) RetailStdDrawable());
         } else if (_wcsicmp(pType, gValHidden) == 0) {
@@ -1695,11 +1747,11 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
     }
 
     case kDomElementButton: {
-        const wchar_t* pType = pFormControl->GetAttrValue(gAttrType);
-        const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue);
+        const wchar_t* pType = pFormControl->GetAttrValue(gAttrType_01550108);
+        const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue_0155010c);
         const wchar_t* pDisabled = pFormControl->GetAttrValue(gAttrDisabled);
         EA::UTFWinControls::IWinButton* pButton =
-            new (AllocAligned(sizeof(RetailWinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0())) RetailWinButton();
+            NewWinButton(AllocAligned(sizeof(EA::UTFWinControls::WinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()));
         pButton->SetButtonCaptionBorder(12.0f, 4.0f, 12.0f, 4.0f);
         WindowIface* pWindow = AsWindow(pButton->AsIWindow());
         pWindow->SetFill(view->mFormCtrlDrawable[0]);
@@ -1774,7 +1826,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
                 DomElement* pOption = static_cast<DomElement*>(pNode);
                 WString16 sText;
                 const wchar_t* pLabel = pOption->GetAttrValue(gAttrLabel);
-                const wchar_t* pOptValue = pOption->GetAttrValue(gAttrValue);
+                const wchar_t* pOptValue = pOption->GetAttrValue(gAttrValue_0155010c);
                 if (!pLabel || !pOptValue) {
                     pOption->GetTextContent(sText);
                     if (!pLabel)
@@ -1796,7 +1848,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
         const wchar_t* pDisabled = pFormControl->GetAttrValue(gAttrDisabled);
         const wchar_t* pReadonly = pFormControl->GetAttrValue(gAttrReadonly);
         EA::UTFWinControls::IWinTextEdit* pEdit =
-            new (AllocAligned(sizeof(WinTextEditObj), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) WinTextEditObj();
+            new (AllocAligned(sizeof(EA::UTFWinControls::WinTextEdit), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) EA::UTFWinControls::WinTextEdit();
         WindowIface* pWindow = AsWindow(pEdit->AsIWindow());
         SetRectAll(textareaMargins, 4.0f);
         pEdit->SetBorders(textareaMargins);
@@ -1817,19 +1869,99 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
     }
 }
 
+extern "C" void* FUN_005ca960(void* window) throw(...);                                // 0x005ca960, interface_cast<IWinButton*>
+
 // @ 0x00995b20
 void EA::UTFWinExtras::WinXHTML::SetFormControlValue(EA::XHTML::DOM::FormControl* formControl, wchar_t const* value)
 {
     DomFormControl* fc = AsFormControl(formControl);
-    if (!fc || !fc->mpControlObj)
+    EA::COM::IUnknown32* pCtrl = fc->mpControlObj;
+    if (!pCtrl)
         return;
-    void* win = fc->mpControlObj->AsInterface(ToIID(kIWindowIID));
+    WindowIface* win = static_cast<WindowIface*>(pCtrl->AsInterface(ToIID(kIWindowIID)));
     if (!win)
         return;
-    int type = fc->mElementType;  // 23 = Input, 24 = Select, 26 = Textarea
-    (void)type;
-    (void)value;
-    // incomplete
+
+    switch (fc->mElementType) {
+    case kDomElementInput: {
+        const wchar_t* pType = fc->GetAttrValue(gAttrType_01550108);
+        if (_wcsicmp(pType, gValText_0155013c) == 0) {
+            win->SetText(value);
+        } else if (_wcsicmp(pType, gValPassword) == 0) {
+            win->SetText(value);
+        } else if (_wcsicmp(pType, gValCheckbox) == 0) {
+            EA::UTFWinControls::IWinButton* pButton = static_cast<EA::UTFWinControls::IWinButton*>(FUN_005ca960(win));
+            if (pButton)
+                pButton->SetButtonStateFlag(4, value != 0);
+        } else if (_wcsicmp(pType, gValRadio) == 0) {
+            EA::UTFWinControls::IWinButton* pButton = static_cast<EA::UTFWinControls::IWinButton*>(FUN_005ca960(win));
+            const wchar_t* pValue = fc->GetAttrValue(gAttrValue_0155010c);
+            if (pButton) {
+                bool selected = false;
+                if (!value)
+                    selected = pValue == 0;
+                else if (pValue)
+                    selected = _wcsicmp(value, pValue) == 0;
+                pButton->SetButtonStateFlag(4, selected);
+            }
+        } else if (_wcsicmp(pType, gValHidden) == 0) {
+            win->SetText(value);
+        }
+        break;
+    }
+    case kDomElementSelect: {
+        int selIndex = 0;
+        int nRow = 0;
+        if (wcslen(value) == 0) {
+            selIndex = -1;
+            for (DomNodeList::Iter it = fc->mChildNodes.begin(); it != fc->mChildNodes.end() && selIndex == -1; ++it) {
+                DomNode* pNode = it.mpNode;
+                if (pNode->Type() == kDomNodeTypeElement) {
+                    if (static_cast<DomElement*>(pNode)->GetAttrValue(gAttrSelected))
+                        selIndex = nRow;
+                    ++nRow;
+                }
+            }
+            if (selIndex == -1)
+                selIndex = 0;
+        } else {
+            for (DomNodeList::Iter it = fc->mChildNodes.begin(); it != fc->mChildNodes.end(); ++it) {
+                DomNode* pNode = it.mpNode;
+                if (pNode->Type() == kDomNodeTypeElement && static_cast<DomElement*>(pNode)->mElementType == kDomElementOption) {
+                    const wchar_t* pOptValue = static_cast<DomElement*>(pNode)->GetAttrValue(gAttrValue_0155010c);
+                    if (pOptValue) {
+                        if (_wcsicmp(pOptValue, value) == 0) {
+                            selIndex = nRow;
+                            break;
+                        }
+                    } else {
+                        WString16 text;
+                        pNode->GetTextContent(text);
+                        if (_wcsicmp(text.c_str(), value) == 0) {
+                            selIndex = nRow;
+                            break;
+                        }
+                    }
+                    ++nRow;
+                }
+            }
+        }
+        ComboBoxIface* pCombo = static_cast<ComboBoxIface*>(win->AsInterface(ToIID(kIWinComboBoxIID)));
+        if (pCombo) {
+            pCombo->SetSelection(selIndex, 0);
+        } else {
+            EA::UTFWinControls::IWinGrid* pGrid = static_cast<EA::UTFWinControls::IWinGrid*>(win->AsInterface(ToIID(kIWinGridIID)));
+            if (pGrid) {
+                pGrid->SetSelection(0, selIndex);
+                pGrid->MakeCellVisible(0, selIndex);
+            }
+        }
+        break;
+    }
+    case kDomElementTextarea:
+        win->SetText(value);
+        break;
+    }
 }
 
 // @ 0x00995ea0
@@ -1850,10 +1982,10 @@ void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl
 
     int type = fc->mElementType;
     if (type == kDomElementInput) {
-        const wchar_t* pType = fc->GetAttrValue(gAttrType);
+        const wchar_t* pType = fc->GetAttrValue(gAttrType_01550108);
         if (_wcsicmp(pType, gValCheckbox) == 0 || _wcsicmp(pType, gValRadio) == 0) {
             EA::UTFWinControls::IWinButton* pButton = static_cast<EA::UTFWinControls::IWinButton*>(win->AsInterface(ToIID(kIWinButtonIID)));
-            const wchar_t* pValue = fc->GetAttrValue(gAttrValue);
+            const wchar_t* pValue = fc->GetAttrValue(gAttrValue_0155010c);
             bool selected = (pButton->GetButtonState() & 4) != 0;
             if (selected && pValue != 0)
                 out.assign(pValue);
@@ -1878,7 +2010,7 @@ void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl
                 DomNode* pNode = it.mpNode;
                 if (pNode->Type() == kDomNodeTypeElement && static_cast<DomElement*>(pNode)->mElementType == kDomElementOption) {
                     if (nRow == selIndex) {
-                        const wchar_t* pOptValue = static_cast<DomElement*>(pNode)->GetAttrValue(gAttrValue);
+                        const wchar_t* pOptValue = static_cast<DomElement*>(pNode)->GetAttrValue(gAttrValue_0155010c);
                         if (pOptValue)
                             out.assign(pOptValue);
                         else
@@ -1898,13 +2030,233 @@ void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl
     out.assign(pText, pText + (size_t)(pEnd - pText));
 }
 
+namespace EA { namespace XHTML { namespace DOM {
+class Link {                                                                      // an anchor's address, and where to open it
+public:
+    const wchar_t* mpURL;
+    const wchar_t* mpTarget;
+};
+} } }
+extern "C" void* Fn8e3fa0(void** out, unsigned short* base, unsigned short* url) throw(...);   // 0x008e3fa0, EA::XHTML::DOM::ResolveRelativeURL
+struct FixedString96 {                                                            // eastl::fixed_string<wchar_t, 96>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mOverflow;
+    wchar_t* mpPool;
+    wchar_t  mBuffer[96];
+    __forceinline FixedString96() : mpPool(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 96;
+        *mpBegin = 0;
+    }
+    __forceinline ~FixedString96() { ((eastl::fixed_string<wchar_t, 16, true>*)this)->~fixed_string(); }   // 0x0057cb80, the same code for every size
+};
+
 // @ 0x009960b0
-bool EA::UTFWinExtras::WinXHTML::OnMouseUp(float x, float y, unsigned int button, unsigned int flags)
+// Lets go of a link: tells the parent windows which one was clicked, unless it is the second click of a double click.
+bool EA::UTFWinExtras::WinXHTML::OnMouseUp(float, float, unsigned int, unsigned int flags)
 {
-    (void)x;
-    (void)y;
-    (void)button;
-    (void)flags;
-    // incomplete
+    WinXHTMLRetail* state = RetailView(this);
+
+    if (!(flags & 8)) {                                                           // the left button is up
+        state->mpWinMgr->ReleaseCapture(1, this ? state->AsWindowIface() : 0);
+        if (state->mDragType == kDragTypeLink) {
+            EA::XHTML::DOM::Link* const link = state->mPage.mpActiveLink;
+            if (link) {
+                state->mPage.SetActiveLink(0, EA::XHTML::DOM::LinkState_Link);
+                state->mPage.Layout();
+                UpdateScrollbars();
+                state->AsWindowIface()->Invalidate();
+                if (!(state->mXHTMLFlags & 2) || static_cast<void*>(state->mpLastActivatedControl) != static_cast<void*>(link)
+                    || state->mAutoScrollTimer.GetElapsedTimeFloat() > 0.75f) {
+                    if (link->mpURL) {
+                        FixedString96 url;
+                        EA::XHTML::DOM::Link target;
+                        target.mpURL = link->mpURL;
+                        target.mpTarget = link->mpTarget;
+                        UTFWinMsg msg;
+                        msg.mType = 0x3326e8a;
+                        msg.mArg0 = state->AsWindowIface()->GetId();
+                        msg.mArg1 = 0;
+                        msg.mArg2 = 0;
+                        msg.mArg3Ptr = &target;
+                        EA::XHTML::DOM::Document* const document = state->mPage.mpDocument.get();
+                        if (document) {
+                            Fn8e3fa0((void**)&url, (unsigned short*)(document->mpBaseURI ? document->mpBaseURI : document->mpDocumentURI), (unsigned short*)target.mpURL);
+                            target.mpURL = url.mpBegin;
+                        }
+                        state->AsWindowIface()->Notify(&msg);
+                    }
+                }
+                state->mpLastActivatedControl = static_cast<DomFormControl*>(static_cast<void*>(link));
+                state->mAutoScrollTimer.Restart();
+            }
+        }
+        state->mDragType = kDragTypeNone;
+        return true;
+    }
     return false;
+}
+
+// Same shape as s009515e0's AnimationCurve::GetProperty (0x00951650): fills a
+// PropertyRef with the curve descriptor, this, count 1 and the slot-5 vtable call.
+
+struct TypeDesc_00992fb0 { int x; };
+extern const TypeDesc_00992fb0 kCurveDesc_00992fb0;   // 0x14463b0
+
+struct PropertyRef_00992fb0 {
+    const TypeDesc_00992fb0* type;
+    void* obj;
+    int count;
+    int value;
+};
+
+struct AnimCurve_00992fb0 {
+    virtual void pv0();
+    virtual void pv1();
+    virtual void pv2();
+    virtual int  pv3();
+    virtual void pv4();
+    virtual int  f5();                                // slot 5, offset 0x14
+    void GetProperty(PropertyRef_00992fb0* out);
+};
+
+// @ 0x00992fb0
+void AnimCurve_00992fb0::GetProperty(PropertyRef_00992fb0* out)
+{
+    out->type = &kCurveDesc_00992fb0;
+    out->obj = this;
+    out->count = 1;
+    out->value = f5();
+}
+
+// 0x009932c0: C++ lifted from retail's machine code by vs2005-cpp il2c_lift; byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: src/game/UTFSpore_Win32/winxhtml.cpp.
+#include "EA/Stopwatch.h"
+
+struct il2c_vc0_009932c0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual int s45(int);
+};
+struct il2c_vc1_009932c0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_009932c0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9(int, int);
+};
+
+
+// @ 0x009932c0
+extern "C" bool __fastcall FUN_009932c0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1010;
+    int t1015;
+    int v_l8[2];
+    int t1016;
+    unsigned char t10;
+    int t1017;
+    float t14;
+    int t1023;
+    int t1024;
+    int t1028;
+    bool t1032;
+    bool t1034;
+    t1002 = (int)((int)(self));
+    t1003 = (int)((int)(a4));
+    t1006 = (int)((il2c_vc0_009932c0*)(t1003))->s45((int)((int)54829239));
+    if (t1006 != (int)0) {
+        t1010 = (int)(t1006);
+        t1006 = (int)((il2c_vc1_009932c0*)(t1010))->s3((int)((int)54830676));
+        if (t1006 != (int)0) {
+            t1015 = (int)(*(int*)((char*)(t1006) + 8));
+            if (t1015 != (int)0) {
+                t1006 = (int)((int)(a8));
+                (*(int*)&v_l8[0]) = (int)(t1015);
+                t1016 = (int)((int)2);
+                if (t1006 == (int)54830864) {
+                    (*(int*)&v_l8[1]) = (int)(t1016);
+                } else {
+                    if (t1006 != (int)54830865) {
+                        t1032 = true;
+                        return (bool)(t1032);
+                    }
+                    (*(int*)&v_l8[1]) = (int)((int)3);
+                }
+                t10 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1002) + 43084) & (unsigned char)(t1016));
+                if (t10 == (unsigned char)0 || !((int)*(int*)((char*)(t1002) + 43224) == t1015 && (t1017 = (int)(t1002 + (int)43200), t14 = (float)((EA::Stopwatch*)(t1017))->GetElapsedTimeFloat(), !(t14 > (float)(0.75f))))) {
+                    t1023 = (int)((int)&v_l8);
+                    t1024 = (int)(t1015);
+                    ((il2c_vc2_009932c0*)(t1024))->s9((int)(t1023), (int)((int)1));
+                }
+                t1028 = (int)(t1002 + (int)43200);
+                *(int*)((char*)(t1002) + 43224) = (int)(t1015);
+                ((EA::Stopwatch*)(t1028))->Restart();
+            }
+            t1032 = true;
+            return (bool)(t1032);
+        }
+    }
+    t1034 = false;
+    return (bool)(t1034);
 }

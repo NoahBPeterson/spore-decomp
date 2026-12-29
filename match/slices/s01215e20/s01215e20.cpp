@@ -395,14 +395,14 @@ void Unwind_01216c00_handler()
     Handler_FuncInfo(0x01504a30);
 }
 
-// @ 0x01216c30  (the record `mov eax,0x01504a54; jmp __CxxFrameHandler3` that ends the 0x01216c00..0x01216c30 block;
+// @ 0x01216c30 (source in src/game/SPEngine/SPAppSystem.cpp)  (the record `mov eax,0x01504a54; jmp __CxxFrameHandler3` that ends the 0x01216c00..0x01216c30 block;
 // this slice records the block's first record with the cleanup at 0x01216c00)
 void Unwind_01216c30_handler()
 {
     Handler_FuncInfo(0x01504a54);
 }
 
-// @ 0x01216c30  (eleven destructor thunks, FuncInfo 0x01504a54)
+// @ 0x01216c30 (source in src/game/SPEngine/SPAppSystem.cpp)
 void Unwind_01216c30(Frame fp)
 {
     Clean<T_933960>(fp, -0x1454);
@@ -521,7 +521,7 @@ void Unwind_01217220(Frame fp)
 }
 
 
-// @ 0x01217240  (five tagged deletes of the first argument, FuncInfo 0x01504ff8)
+// @ 0x01217240 (source in match/slices/s007ee060/s007ee060.cpp)
 void Unwind_01217240(Frame fp)
 {
     Del(fp, 0x08, g_tag1414848);
@@ -547,23 +547,6 @@ void Unwind_01217330(Frame)
 void Unwind_01217330_handler()
 {
     Handler_FuncInfo(0x015050ac);
-}
-
-// @ 0x01217470  (twelve destructor thunks and one two-pointer free, FuncInfo 0x0150524c)
-void Unwind_01217470(Frame fp)
-{
-    Clean<T_530670>(fp, -0xdc);
-    Clean<T_530670>(fp, -0xcc);
-    Clean<T_76e1e0>(fp, -0xb8);
-    Clean<T_76e1e0>(fp, -0xb8);
-    Clean<T_530670>(fp, -0x3c);
-    Clean<T_429480>(fp, -0x84);
-    Clean<T_530670>(fp, -0x1c);
-    Clean<T_530670>(fp, -0x4c);
-    Clean<T_5477e0>(fp, -0xb8);
-    free_two_00c2e4e0(Slot(fp, -0xe0), Slot(fp, -0xbc));
-    Clean<T_530670>(fp, -0x2c);
-    Clean<T_530670>(fp, -0x94);
 }
 
 // @ 0x01217570  (the handler record after 0x01217570: `mov eax,0x0150536c; jmp __CxxFrameHandler3`; the analysis

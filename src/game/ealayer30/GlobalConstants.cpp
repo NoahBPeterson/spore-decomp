@@ -26,7 +26,7 @@ extern "C" const unsigned char g_14cbcd0[32] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 // count1 tables A and B as {quadruple, code length} lookups.
 extern "C" const unsigned char g_14cbc30[128] = { 11, 6, 15, 6, 13, 6, 14, 6, 7, 6, 5, 6, 9, 5, 9, 5, 6, 5, 6, 5, 3, 5, 3, 5, 10, 5, 10, 5, 12, 5, 12, 5, 2, 4, 2, 4, 2, 4, 2, 4, 1, 4, 1, 4, 1, 4, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 4, 8, 4, 8, 4, 8, 4, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 };  // 0x014cbc30
 extern "C" const unsigned char g_14cbcb0[32] = { 15, 4, 14, 4, 13, 4, 12, 4, 11, 4, 10, 4, 9, 4, 8, 4, 7, 4, 6, 4, 5, 4, 4, 4, 3, 4, 2, 4, 1, 4, 0, 4 };  // 0x014cbcb0
-extern "C" const unsigned short g_sampFreqTable_s01148050[9] = { 44100, 48000, 32000, 22050, 24000, 16000, 11025, 12000, 8000 };  // 0x014ce43c
+extern "C" const unsigned short g_sampFreqTable_014ce43c[9] = { 44100, 48000, 32000, 22050, 24000, 16000, 11025, 12000, 8000 };  // 0x014ce43c
 struct SfBandIndex { short l[23]; unsigned char s[14]; };  // long and short band boundaries
 extern "C" const SfBandIndex g_14cb4e0[6] = {  // 0x014cb4e0
     { { 0, 6, 12, 18, 24, 30, 36, 44, 54, 66, 80, 96, 116, 140, 168, 200, 238, 284, 336, 396, 464, 522, 576 }, { 0, 4, 8, 12, 18, 24, 32, 42, 56, 74, 100, 132, 174, 192 } },
@@ -49,8 +49,6 @@ extern "C" const SfBandIndex g_sfBandIndex_14d6fd0[9] = {  // 0x014d6fd0
 };
 extern "C" const unsigned char g_reorderWidths[90] = { 4, 6, 8, 10, 12, 14, 18, 22, 30, 56, 4, 6, 6, 10, 12, 14, 16, 20, 26, 66, 4, 6, 8, 12, 16, 20, 26, 34, 42, 12, 6, 6, 8, 10, 14, 18, 26, 32, 42, 18, 6, 8, 10, 12, 14, 18, 24, 32, 44, 12, 6, 8, 10, 12, 14, 18, 24, 30, 40, 18, 6, 6, 8, 10, 14, 18, 26, 32, 42, 18, 6, 8, 10, 12, 14, 18, 24, 32, 44, 12, 6, 8, 10, 12, 14, 18, 24, 30, 40, 18 };  // 0x014d75c8  short band widths per sampling frequency
 extern "C" const signed char kPretab[22] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3, 2, 0 };  // 0x014ceb78
-extern "C" const float g_antialiasCs[8] = { 0.857492924f, 0.881742001f, 0.949628651f, 0.983314574f, 0.99551779f, 0.999160588f, 0.999899209f, 0.999993145f };  // 0x014d7330
-extern "C" const float g_antialiasCa[8] = { -0.51449573f, -0.471731961f, -0.31337744f, -0.181913197f, -0.0945741907f, -0.0409655832f, -0.0141985686f, -0.00369997462f };  // 0x014d7350
 // The count1 table selectors the decoder also rewrites on every frame.
 struct Count1Table { const unsigned char* mTable; unsigned short mBits; unsigned short mShift; };
 extern "C" Count1Table g_15c0004[2] = { { 0, 6, 26 }, { 0, 4, 28 } };  // 0x015c0004

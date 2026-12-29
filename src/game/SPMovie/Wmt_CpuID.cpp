@@ -35,8 +35,10 @@ void FUN_00fd0410(const u8* src, u8* dst, int srcStride, int unused, int rows, i
 void FUN_00fd04f0(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k);  // 0x00fd04f0 (stays in the slice: not this object's)
 void FUN_00fd05c0(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k);  // 0x00fd05c0 (stays in the slice: not this object's)
 void FUN_00fd0650(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k);  // 0x00fd0650 (stays in the slice: not this object's)
-void FUN_00fd06d0(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k);  // 0x00fd06d0 (stays in the slice: not this object's)
-void FUN_00fd07d0(int a1, int a2, int a3, int a4, int a5, int a6, int a7);  // 0x00fd07d0 (stays in the slice: not this object's)
+void FUN_00fd06d0(const u8* src, u8* dst, int srcStride, const s16* horizontalKernel, const s16* verticalKernel);  // 0x00fd06d0 (stays in the slice: not this object's)
+void FUN_00fd07d0(const u8* src, u8* dst, int srcStride, const s16* horizontalKernel, const s16* verticalKernel);  // 0x00fd07d0 (stays in the slice: not this object's)
+extern "C" s16 g_15b3050[];                  // 0x015b3050  two 8-tap rows for each quarter-pel step
+extern "C" s16 g_15b3150[];                  // 0x015b3150  four 8-tap rows for each quarter-pel step
 
 // ---- items of slice s00fd0d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void*, int, unsigned int);
@@ -196,11 +198,12 @@ void FUN_00fd0650(const u8* src, u8* dst, int srcStride, int unused, int rows, i
     _mm_empty();
 }
 
-// @ 0x00fd06d0 -- 2-tap MMX horizontal filter, 8 pixels per iteration using punpckhbw.
-void FUN_00fd06d0(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
+// @ 0x00fd06d0 -- 2-tap MMX horizontal filter, 8 pixels per iteration using punpckhbw. Retail then filters each row
+// with the previous row's result and verticalKernel; that second pass is still missing here.
+void FUN_00fd06d0(const u8* src, u8* dst, int srcStride, const s16* horizontalKernel, const s16* verticalKernel)
 {
-    __m64 k1 = *(__m64*)k;
-    __m64 k2 = *(__m64*)(k + 8);
+    __m64 k1 = *(__m64*)horizontalKernel;
+    __m64 k2 = *(__m64*)(horizontalKernel + 8);
     __m64 zero = _mm_setzero_si64();
     u8* dstEnd = dst + 0x40;
     const u8* s = src;
@@ -239,45 +242,49 @@ struct FilterScratch {
 };
 
 // @ 0x00fd07d0 -- two-pass expander: horizontal 4-tap then vertical 4-tap.
-void FUN_00fd07d0(int src, int dst, int srcStride, int horizontalKernel, int verticalKernel, int, int)
+void FUN_00fd07d0(const u8* src, u8* dst, int srcStride, const s16* horizontalKernel, const s16* verticalKernel)
 {
     FilterScratch tmp;
-    FUN_00fd0410((const u8*)(src - srcStride), reinterpret_cast<u8*>(&tmp), srcStride, 1, 0xb, 8, (const s16*)horizontalKernel);
-    FUN_00fd04f0(tmp.pixels, (u8*)dst, 8, 8, 8, 8, (const s16*)verticalKernel);
+    FUN_00fd0410(src - srcStride, reinterpret_cast<u8*>(&tmp), srcStride, 1, 0xb, 8, horizontalKernel);
+    FUN_00fd04f0(tmp.pixels, dst, 8, 8, 8, 8, verticalKernel);
 }
 
 // @ 0x00fd0830
-void FUN_00fd0830(int a1, int a2, int a3, int a4, int a5, int a6, int a7)
+void FUN_00fd0830(int a, int b, int out, int stride, int tileA, int tileB, int packed)
 {
     uint32_t tmp[64];
-    int d = a2 - a1;
-    if (d < 0) { d = -d; int t = a1; a1 = a2; a2 = t; }
-    if (d == 0) return;
+    int d = b - a;
+    if (d < 0) {
+        int t = a;
+        a = b;
+        b = t;
+        d = b - a;
+    }
+    if (d == 0)
+        return;
 
     if (d == 1) {
-        if (a6)
-            FUN_00fd0410((const u8*)a1, (u8*)tmp, 1, 8, 8, a4, (const s16*)(a4 * 64 + 0x15b3150));
+        if (packed)
+            FUN_00fd0410((const u8*)a, (u8*)tmp, stride, 1, 8, 8, g_15b3150 + tileA * 32);
         else
-            FUN_00fd05c0((const u8*)a1, (u8*)tmp, 1, 8, 8, a5, (const s16*)(a4 * 32 + 0x15b3050));
-    } else if (d == a3) {
-        if (a6)
-            FUN_00fd04f0((const u8*)a1, (u8*)tmp, a3, 8, 8, a5, (const s16*)(a5 * 64 + 0x15b3150));
+            FUN_00fd05c0((const u8*)a, (u8*)tmp, stride, 1, 8, 8, g_15b3050 + tileA * 16);
+    } else if (d == stride) {
+        if (packed)
+            FUN_00fd04f0((const u8*)a, (u8*)tmp, stride, stride, 8, 8, g_15b3150 + tileB * 32);
         else
-            FUN_00fd0650((const u8*)a1, (u8*)tmp, a3, 8, 8, a5, (const s16*)(a5 * 32 + 0x15b3050));
-    } else if (d == a3 - 1) {
-        if (a6)
-            FUN_00fd07d0(a1 - 1, (int)tmp, a3, a4 * 64 + 0x15b3150, a4 * 64 + 0x15b3150, 0, 0);
+            FUN_00fd0650((const u8*)a, (u8*)tmp, stride, stride, 8, 8, g_15b3050 + tileB * 16);
+    } else if (d == stride - 1) {
+        if (packed)
+            FUN_00fd07d0((const u8*)(a - 1), (u8*)tmp, stride, g_15b3150 + tileA * 32, g_15b3150 + tileB * 32);
         else
-            FUN_00fd06d0((const u8*)(a1 - 1), (u8*)tmp, a3, 8, 8, a5, (const s16*)(a4 * 32 + 0x15b3050));
-    } else if (d == a3 + 1) {
-        if (a6)
-            FUN_00fd07d0(a1, (int)tmp, a3, a4 * 64 + 0x15b3150, a4 * 64 + 0x15b3150, 0, 0);
+            FUN_00fd06d0((const u8*)(a - 1), (u8*)tmp, stride, g_15b3050 + tileA * 16, g_15b3050 + tileB * 16);
+    } else if (d == stride + 1) {
+        if (packed)
+            FUN_00fd07d0((const u8*)a, (u8*)tmp, stride, g_15b3150 + tileA * 32, g_15b3150 + tileB * 32);
         else
-            FUN_00fd06d0((const u8*)a1, (u8*)tmp, a3, 8, 8, a5, (const s16*)(a4 * 32 + 0x15b3050));
-    } else {
-        return;
+            FUN_00fd06d0((const u8*)a, (u8*)tmp, stride, g_15b3050 + tileA * 16, g_15b3050 + tileB * 16);
     }
-    vp6_expand_row_16((u8*)a7, (u8*)tmp, 8);
+    vp6_expand_row_16((u8*)tmp, (u8*)out, 8);
 }
 
 // Declarations the functions below use (from _at_00fd0000.cpp).
@@ -287,6 +294,10 @@ extern "C" u16 g_vp6Bias5b3350[8];
 __declspec(noinline) void FUN_00fd0a00(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
 {
     const __m128i* kp = (const __m128i*)k;
+    const __m128i k0 = _mm_load_si128(kp);
+    const __m128i k1 = _mm_load_si128(kp + 1);
+    const __m128i k2 = _mm_load_si128(kp + 2);
+    const __m128i k3 = _mm_load_si128(kp + 3);
     __m128i zero = _mm_setzero_si128();
     const u8* s = src - 1;
     int cnt = rows;
@@ -294,18 +305,18 @@ __declspec(noinline) void FUN_00fd0a00(const u8* src, u8* dst, int srcStride, in
         __m128i a = _mm_loadu_si128((const __m128i*)s);
         __m128i b = a;
         a = _mm_unpacklo_epi8(a, zero);
-        a = _mm_mullo_epi16(a, _mm_load_si128(kp));
+        a = _mm_mullo_epi16(a, k0);
         b = _mm_srli_si128(b, 3);
         b = _mm_unpacklo_epi8(b, zero);
-        b = _mm_mullo_epi16(b, _mm_load_si128(kp + 3));
+        b = _mm_mullo_epi16(b, k3);
         a = _mm_adds_epi16(a, b);
         __m128i d = _mm_loadu_si128((const __m128i*)(s + 1));
         __m128i e = _mm_unpacklo_epi8(d, zero);
-        e = _mm_mullo_epi16(e, _mm_load_si128(kp + 1));
+        e = _mm_mullo_epi16(e, k1);
         a = _mm_adds_epi16(a, e);
         d = _mm_srli_si128(d, 1);
         d = _mm_unpacklo_epi8(d, zero);
-        d = _mm_mullo_epi16(d, _mm_load_si128(kp + 2));
+        d = _mm_mullo_epi16(d, k2);
         a = _mm_adds_epi16(a, d);
         a = _mm_adds_epi16(a, _mm_load_si128((const __m128i*)g_vp6Bias5b3350));
         a = _mm_srai_epi16(a, 7);
@@ -328,14 +339,13 @@ __declspec(noinline) void FUN_00fd0aa0(const u8* src, u8* dst, int srcStride, in
     do {
         __m128i a = _mm_unpacklo_epi8(_mm_loadu_si128((const __m128i*)s), zero);
         a = _mm_mullo_epi16(a, _mm_load_si128(kp));
-        s += stride;
-        __m128i b = _mm_unpacklo_epi8(_mm_loadu_si128((const __m128i*)(s + stride * 2)), zero);
+        __m128i b = _mm_unpacklo_epi8(_mm_loadu_si128((const __m128i*)(s + stride * 3)), zero);
         b = _mm_mullo_epi16(b, _mm_load_si128(kp + 3));
         a = _mm_adds_epi16(a, b);
-        b = _mm_unpacklo_epi8(_mm_loadu_si128((const __m128i*)s), zero);
+        b = _mm_unpacklo_epi8(_mm_loadu_si128((const __m128i*)(s + stride)), zero);
         b = _mm_mullo_epi16(b, _mm_load_si128(kp + 1));
         a = _mm_adds_epi16(a, b);
-        b = _mm_unpacklo_epi8(_mm_loadu_si128((const __m128i*)(s + stride)), zero);
+        b = _mm_unpacklo_epi8(_mm_loadu_si128((const __m128i*)(s + stride * 2)), zero);
         b = _mm_mullo_epi16(b, _mm_load_si128(kp + 2));
         a = _mm_adds_epi16(a, b);
         a = _mm_adds_epi16(a, _mm_load_si128((const __m128i*)g_vp6Bias5b3350));
@@ -446,8 +456,10 @@ void __cdecl FUN_00fd0d20(int a, int b, unsigned char (*out)[16], int n, int til
     unsigned char tmp[0x100];
     int len = b - a;
     if (len < 0) {
-        len = a - b;
+        int t = a;
         a = b;
+        b = t;
+        len = b - a;
     }
     if (len == 0)
         return;
@@ -469,14 +481,16 @@ void __cdecl FUN_00fd0d20(int a, int b, unsigned char (*out)[16], int n, int til
                 FUN_00fd0cc0((const u8*)a, tmp, n, G_VP6_TILE_PACKED + tileA * 0x20,
                              G_VP6_TILE_PACKED + tileB * 0x20);
         }
-        {
-            __m128i zero = _mm_setzero_si128();
-            for (int i = 0; i < 8; i++) {
-                __m128i v = _mm_loadu_si128((const __m128i*)(tmp + i * 8));
-                v = _mm_unpacklo_epi8(v, zero);
-                _mm_storeu_si128((__m128i*)out[i], v);
-            }
-        }
+        // widen the eight rows to 16 bits (an __asm loop in the original)
+        const u8* s = tmp;
+        u8* d = (u8*)out;
+        int rows = 8;
+        __m128i zero = _mm_setzero_si128();
+        do {
+            _mm_storeu_si128((__m128i*)d, _mm_unpacklo_epi8(_mm_loadu_si128((const __m128i*)s), zero));
+            s += 8;
+            d += 0x10;
+        } while (--rows);
         return;
     }
 

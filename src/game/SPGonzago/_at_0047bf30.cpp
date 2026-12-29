@@ -3,7 +3,7 @@ struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
 };
 // Functions near 0x0047bf30 whose own source file is not known yet.
 struct C_0047c600 { };
-extern "C" int __cdecl FUN_011e073e(...);
+#include <string.h>
 #pragma pack(push, 1)
 struct Fr0_0047bf30 {
     int v_l32;
@@ -32,7 +32,7 @@ int D_0047bf30::FUN_0047bf30(int a4, int a8)
     if ((unsigned int)a4 > (unsigned int)0) {
         fb.v_l32 = a4 - 1;
         fb.v_l28 = (int)(int)((int)*(int*)((char*)(int)this + 4) + 1);
-        FUN_011e073e((unsigned int)fb.v_l28, (unsigned int)(int)(unsigned char)a8, (unsigned int)fb.v_l32);
+        memset((void*)fb.v_l28, (unsigned char)a8, (unsigned int)fb.v_l32);
         *(unsigned char*)(char*)(int)*(int*)((char*)(int)this + 4) = (unsigned char)(unsigned char)(unsigned char)a8;
         *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + a4);
         *(unsigned char*)(char*)(int)*(int*)((char*)(int)this + 4) = (unsigned char)0;

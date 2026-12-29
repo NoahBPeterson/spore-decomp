@@ -66,7 +66,6 @@ namespace Thread {
 struct ThreadParameters {
     unsigned pad[5];
     const char* mpName;                                    // +0x14
-    ThreadParameters();                                    // 0x922900
 };
 }
 }
@@ -151,17 +150,33 @@ typedef void (__cdecl *CallbackFn)(void* ctx, int time, int delta);
 }
 namespace EA {
 namespace CallbackSystem {
+struct CallbackPtr_s0092_a5d0 {
+    Callback* mpObject;
+
+    operator Callback*() const { return mpObject; }
+    Callback* operator->() const { return mpObject; }
+};
 struct Entry {
     int nextTime;
     int lastTime;
-    Callback* cb;
-    bool oneShot;
-    char pad1, pad2, pad3;
+    CallbackPtr_s0092_a5d0 cb;
+    union { bool oneShot; int mFlags; };
+
+    // The empty pointer is made as a temporary: the null check in push_back then does not reuse its zero register.
+    Entry() : cb(CallbackPtr_s0092_a5d0()) {}
+    Entry(const Entry& o, CallbackPtr_s0092_a5d0 callback) : nextTime(o.nextTime), lastTime(o.lastTime), cb(callback), mFlags(o.mFlags) {}
 };
 }
 }
 namespace EA {
 namespace CallbackSystem {
+static inline Entry* CopyEntries(Entry* first, Entry* last, Entry* result)
+{
+    for (; first != last; ++result, ++first) {
+        *result = *first;
+    }
+    return result;
+}
 struct EntryVec {
     Entry* b;
     Entry* e;
@@ -175,15 +190,31 @@ struct EntryVec {
             operator delete[](b);
         }
     }
-    void erase(Entry* first, Entry* last)
+    __forceinline void push_back(const Entry& value)
     {
-        Entry* const lastSrc = e;
-        Entry* dest = first;
-        Entry* src = last;
-        for (; src != lastSrc; ++src, ++dest) {
-            *dest = *src;
+        if (e < c)
+            new (e++) Entry(value, value.cb);
+        else
+            DoInsert(e, &value);
+    }
+    Entry* erase(Entry* first, Entry* last)
+    {
+        Entry* const position = CopyEntries(last, e, first);
+        for (Entry* old = position; old < e; ++old)
+            old->~Entry();
+        e -= (last - first);
+        return first;
+    }
+    void clear() { erase(b, e); }
+    unsigned size() const { return (unsigned)(e - b); }
+    Entry& operator[](unsigned n) { return *(b + n); }
+    Entry* erase(Entry* position)
+    {
+        if (position + 1 < e) {
+            CopyEntries(position + 1, e, position);
         }
-        e = e - (last - first);
+        --e;
+        return position;
     }
 };
 }
@@ -212,7 +243,7 @@ struct CallbackProcessor : EA::Thread::IRunnable {
     int mLast1;                           // +0x34
     int mNextDue0;                        // +0x38
     int mNextDue1;                        // +0x3c
-    EA::Thread::Mutex_s0092_15c0 mMutex;             // +0x40
+    EA::Thread::Mutex mMutex;             // +0x40
     EA::Thread::Thread_s0092_9a70* mpThread;         // +0x70
 
     CallbackProcessor(int* ca, int* cb, EA::Stopwatch* sw, bool threaded);   // 0x929f80
@@ -260,6 +291,46 @@ struct Callback {
 }
 // ---- items of slice s00929a70 end
 
+// The thread functions of _at_00920000.cpp and _at_00922900.cpp, under the names they are defined by there.
+struct ThreadParameters_s00922500;
+struct RetailThread {
+    enum Status { kStatusNone, kStatusRunning, kStatusEnded };
+    Status WaitForEnd(const unsigned& timeout, int* pValue);                                             // 0x00922940
+    void* Start2(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper);          // 0x009231a0
+};
+void* FUN_00922bd0();                                               // 0x00922bd0 creates a thread object
+void FUN_00923330(void** thread);                                   // 0x00923330 destroys it
+void __fastcall FUN_00922d10(void*** thread);                       // 0x00922d10 Thread::Wake
+extern "C" int __fastcall FUN_00922900(char* self, int edx_unused); // 0x00922900 ThreadParameters' constructor
+typedef void (__thiscall *ThreadParametersInit_fn)(void* parameters);   // how the constructor is called
+extern "C" unsigned int FUN_00922930() throw(...);                  // 0x00922930 the global runnable wrapper
+
+// @ 0x00929bd0
+namespace EA { namespace CallbackSystem {
+bool Update()
+{
+    g_pProcA->Run(0);
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
+// @ 0x00929bf0
+namespace EA { namespace CallbackSystem {
+bool CallbackProcessor::Remove(Callback* cb)
+{
+    mMutex.Lock(g_timeNone);
+    const unsigned count = mEntries.size();
+    for (unsigned i = 0; i < count; ++i) {
+        if (mEntries[i].cb == cb) {
+            mEntries[i].cb.mpObject = 0;
+            break;
+        }
+    }
+    mMutex.Unlock();
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
 // @ 0x00929c60
 namespace EA { namespace CallbackSystem {
 bool Callback::Cancel()
@@ -269,6 +340,29 @@ bool Callback::Cancel()
         mbActive = false;
         _ReadWriteBarrier();
         SetObj(0);
+    }
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
+// @ 0x00929ca0
+namespace EA { namespace CallbackSystem {
+bool Shutdown()
+{
+    if (g_pStopwatch) {
+        if (g_pProcB) {
+            delete g_pProcB;
+        }
+        g_pProcB = 0;
+        if (g_pProcA) {
+            delete g_pProcA;
+        }
+        g_pProcA = 0;
+        _InterlockedExchange((long*)&g_counterA, 0);
+        if (g_pStopwatch) {
+            operator delete[](g_pStopwatch);
+        }
+        g_pStopwatch = 0;
     }
     return true;
 }
@@ -358,6 +452,22 @@ Callback_s00929a70::~Callback_s00929a70()
 }
 
 } // namespace mig_00929a70
+
+// @ 0x00929da0
+namespace EA { namespace CallbackSystem {
+bool Callback::Set(CallbackFn fn, void* ctx, IRefCount* obj)
+{
+    if (fn == 0) {
+        mpFn = (CallbackFn)mig_00929a70::CallbackCancel_s00929a70;
+        mpCtx = this;
+    } else {
+        mpFn = fn;
+        mpCtx = ctx;
+    }
+    SetObj(obj);
+    return true;
+}
+}}  // namespace EA::CallbackSystem
 
 namespace mig_00929e00 {
 
@@ -454,8 +564,8 @@ bool Init()
 }
 }}  // namespace EA::CallbackSystem
 
-// @ 0x0092a220
 template <class T> static inline const T& MinRef(const T& a, const T& b) { return b < a ? b : a; }
+// @ 0x0092a220
 namespace EA { namespace CallbackSystem {
 int CallbackProcessor::Run(void* ctx)
 {
@@ -463,7 +573,7 @@ int CallbackProcessor::Run(void* ctx)
     if (mbRunning) {
         do {
             ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeNone)));
-            _InterlockedExchangeAdd((long*)mpCounterA, 1);
+            _InterlockedIncrement((long*)mpCounterA);
             if (mEntries.b != mEntries.e) {
                 int c0 = _InterlockedExchangeAdd((long*)mpCounterA, 0);
                 int now = (int)((EA::Stopwatch*)mpStopwatch)->GetElapsedTime();
@@ -481,10 +591,11 @@ int CallbackProcessor::Run(void* ctx)
                 k1.pNextDue = &mNextDue1;
                 k2.now = c1;
                 k2.pNextDue = &unused;
-                Entry* e = mEntries.b;
-                while (e != mEntries.e) {
+                Entry* next = mEntries.b;
+                while (next != mEntries.e) {
+                    Entry* e = next;
+                    next = e + 1;
                     Callback* cb = e->cb;
-                    Entry* next = e + 1;
                     Clock* pc = 0;
                     if (cb) {
                         switch (cb->mTimeType) {
@@ -508,28 +619,16 @@ int CallbackProcessor::Run(void* ctx)
                                         e->nextTime += (int)((EA::Random::RandomLinearCongruential*)&mRandom)->RandomUint32Uniform(j * 2) - j;
                                     }
                                     if (mbThreaded) {
-                                        int nt = e->nextTime;
-                                        if (*pc->pNextDue > nt) {
-                                            *pc->pNextDue = nt;
+                                        if (*pc->pNextDue > e->nextTime) {
+                                            *pc->pNextDue = e->nextTime;
                                         }
                                     }
                                 }
                             }
                         }
                     } else {
-                        Entry* end = mEntries.e;
-                        if (next < end) {
-                            Entry* d = e;
-                            do {
-                                *d = *next;
-                                ++next;
-                                ++d;
-                            } while (next != end);
-                        }
-                        mEntries.e = mEntries.e - 1;
-                        next = e;
+                        next = mEntries.erase(e);
                     }
-                    e = next;
                 }
             }
             ((EA::Thread::Mutex*)&mMutex)->Unlock();
@@ -539,9 +638,9 @@ int CallbackProcessor::Run(void* ctx)
             int sleepMs = 0x7fffffff;
             if (mEntries.b != mEntries.e) {
                 int el = (int)((EA::Stopwatch*)mpStopwatch)->GetElapsedTime();
-                int a = mNextDue0 - el;
                 int b = (int)((float)(mNextDue1 - el) * mfScale);
-                int v = ::MinRef(a, b);
+                int a = mNextDue0 - el;
+                int v = ::MinRef(b, a);
                 if (v < 0) {
                     v = 0;
                 }
@@ -554,6 +653,132 @@ int CallbackProcessor::Run(void* ctx)
         } while (mbRunning);
     }
     return 0;
+}
+}}  // namespace EA::CallbackSystem
+
+// @ 0x0092a4c0
+namespace EA { namespace CallbackSystem {
+CallbackProcessor::~CallbackProcessor()
+{
+    mMutex.Lock(g_timeNone);
+    mbRunning = false;
+    mMutex.Unlock();
+
+    if (mpThread) {
+        FUN_00922d10((void***)mpThread);
+        ((RetailThread*)mpThread)->WaitForEnd(g_timeNone, 0);
+        FUN_00923330((void**)mpThread);
+        mpThread = 0;
+    }
+    for (Entry *end = mEntries.e, *entry = mEntries.b; entry != end; ++entry) {
+        if (entry->cb)
+            entry->cb->Cancel();
+    }
+    mEntries.clear();
+}
+}}  // namespace EA::CallbackSystem
+
+namespace EA { namespace CallbackSystem {
+static inline int GetAtomicValue_s0092_a5d0(int* p) { return _InterlockedExchangeAdd((long*)p, 0); }
+}}
+
+// @ 0x0092a5d0
+namespace EA { namespace CallbackSystem {
+bool CallbackProcessor::Add(Callback* cb, bool oneShot)
+{
+    mMutex.Lock(g_timeNone);
+
+    int present = -1;
+    int freeIndex = -1;
+    const int count = (int)mEntries.size();
+    for (int i = 0; i < count; ++i) {
+        Callback* const other = mEntries[i].cb;
+        if (other == cb) {
+            present = i;
+            break;
+        }
+        if (!other && freeIndex < 0)
+            freeIndex = i;
+    }
+
+    if (present < 0) {
+        Entry* entry;
+        if (freeIndex < 0) {
+            mEntries.push_back(Entry());
+            entry = mEntries.e - 1;
+        } else {
+            entry = &mEntries[freeIndex];
+        }
+        entry->cb.mpObject = cb;
+        entry->oneShot = oneShot;
+
+        int now = 0;
+        int noDueTime = 0;
+        int* nextDue = &noDueTime;
+        switch (cb->mTimeType) {
+        case 0:
+            now = (int)mpStopwatch->GetElapsedTime();
+            nextDue = &mNextDue0;
+            break;
+        case 1:
+            now = GetAtomicValue_s0092_a5d0(mpCounterA);
+            nextDue = &mNextDue1;
+            break;
+        }
+        entry->nextTime = cb->mPeriod + now;
+        entry->lastTime = now;
+        if (cb->mJitter) {
+            _ReadWriteBarrier();
+            const int jitter = cb->mJitter;
+            entry->nextTime += (int)((EA::Random::RandomLinearCongruential*)&mRandom)->RandomUint32Uniform(jitter * 2) - jitter;
+        }
+        if (mbThreaded && *nextDue < entry->nextTime)
+            *nextDue = entry->nextTime;
+    }
+
+    if (mbThreaded) {
+        if (!mpThread) {
+            mpThread = (EA::Thread::Thread_s0092_9a70*)FUN_00922bd0();
+            EA::Thread::ThreadParameters parameters;
+            ((ThreadParametersInit_fn)&FUN_00922900)(&parameters);
+            parameters.mpName = "CallbackProcessor";
+            ((RetailThread*)mpThread)->Start2(this, 0, (const ThreadParameters_s00922500*)&parameters, (void*)FUN_00922930());
+        } else if ((uint64_t)mpStopwatch->GetElapsedTime() > (uint32_t)mNextDue0
+                   || GetAtomicValue_s0092_a5d0(mpCounterA) > mNextDue1) {
+            FUN_00922d10((void***)mpThread);
+        }
+    }
+    mMutex.Unlock();
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
+// @ 0x0092a7a0
+namespace EA { namespace CallbackSystem {
+bool Callback::Schedule(bool oneShot)
+{
+    if (!mbActive) {
+        mbActive = ProcFor(mProc)->Add(this, oneShot);
+    }
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
+// @ 0x0092a7d0
+namespace EA { namespace CallbackSystem {
+bool Callback::SetProcessor(int proc)
+{
+    if (proc != mProc) {
+        bool wasActive = mbActive;
+        if (wasActive) {
+            Cancel();
+        }
+        mProc = proc;
+        if (wasActive && !mbActive) {
+            mbActive = ProcFor(proc)->Add(this, false);
+        }
+    }
+    return true;
 }
 }}  // namespace EA::CallbackSystem
 

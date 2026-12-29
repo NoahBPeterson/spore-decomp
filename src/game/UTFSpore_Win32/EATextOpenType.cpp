@@ -22,14 +22,25 @@ bool ReadUint16(EA::IO::IStream *pIS, unsigned short *pValue, unsigned int nCoun
 // @ 0x00692720
 bool ReadInt16(IStream* pIS, int16_t& value, Endian endianSource);
 
-}}  // namespace EA::IO
+bool ReadInt32(EA::IO::IStream* pIS, int* pValue, unsigned int nCount, int endianSource);   // 0x0093a780
 
-extern "C" int __cdecl FUN_0093a700(...);
+}}  // namespace EA::IO
 
 // ---------------------------------------------------------------------------
 // EA::Allocator -- the bump allocator the OTF readers carve from.
 // ---------------------------------------------------------------------------
 namespace EA { namespace Allocator {
+
+struct Block_s0092_8b00;
+
+class LinearAllocator
+{
+public:
+    void Init(Block_s0092_8b00* pBlock, unsigned int blockSize,
+              void* (__cdecl* alloc)(unsigned int, unsigned int*, void*),
+              void (__cdecl* free)(void*, void*), void* ctx);    // 0x00928b00
+    bool AllocateNewBlock(unsigned int nSize);                   // 0x00928ba0
+};
 
 class StackAllocator
 {
@@ -41,7 +52,10 @@ public:
     char*   mpCurrentObjectEnd;     // +0x10
 
     // AllocateNewBlock @ 0x00928ba0
-    bool AllocateNewBlock(size_t nSize);
+    __forceinline bool AllocateNewBlock(size_t nSize)
+    {
+        return reinterpret_cast<LinearAllocator*>(this)->AllocateNewBlock(nSize);
+    }
 
     void* Malloc(size_t nSize, bool bBoundsCheck = true)
     {
@@ -112,7 +126,8 @@ struct OTFLangSys
 struct OTFLangSysEntry
 {
     uint32_t   mLangSysTag;   // +0x00
-    uint32_t   mPad04;        // +0x04
+    uint16_t   mOffset;       // +0x04
+    uint16_t   mPad06;        // +0x06
     OTFLangSys mLangSys;      // +0x08
 };
 
@@ -120,7 +135,8 @@ struct OTFLangSysEntry
 struct OTFScript
 {
     uint32_t         mScriptTag;            // +0x00
-    uint32_t         mPad04;                // +0x04
+    uint16_t         mOffset;               // +0x04
+    uint16_t         mDefaultLangSysOffset; // +0x06
     OTFLangSys       mDefaultLangSys;       // +0x08
     uint16_t         mLangSysRecordCount;   // +0x14
     uint16_t         mPad16;                // +0x16
@@ -136,24 +152,53 @@ struct OTFScriptList
     OTFLangSys* GetLangSys(uint32_t* pScriptTag, uint32_t* pLangSysTag, bool bDefault);
 };
 
+// 0x10-byte feature record: its tag, the offset of its table and that table's lookup indices.
+struct OTFFeatureRecord
+{
+    uint32_t  mFeatureTag;         // +0x00
+    uint16_t  mOffset;             // +0x04
+    uint16_t  mFeatureParams;      // +0x06
+    uint16_t  mLookupIndexCount;   // +0x08
+    uint16_t  mPad0a;              // +0x0a
+    uint16_t* mpLookupIndexArray;  // +0x0c
+};
+
+struct OTFFeatureList
+{
+    uint16_t          mPad00;          // +0x00
+    uint16_t          mFeatureCount;   // +0x02
+    OTFFeatureRecord* mpFeatureArray;  // +0x04
+};
+
 // Coverage table (format 1 = glyph array, format 2 = range records).
 struct OTFCoverageElt  { uint16_t mStart; uint16_t mEnd; uint16_t mStartCoverageIndex; };
 struct OTFCoverage
 {
     uint16_t          mCoverageFormat;   // +0x00
     uint16_t          mCount;            // +0x02
-    uint16_t*         mpGlyphIdArray;    // +0x04
+    union {                              // +0x04
+        uint16_t*        mpGlyphIdArray; // format 1
+        OTFCoverageElt*  mpRangeArray;   // format 2
+    };
 };
 
 struct OTFLookupRecord { uint16_t mSequenceIndex; uint16_t mLookupListIndex; };
 
+// Class definition table (format 1 = one class per glyph, format 2 = range records
+// of start glyph, end glyph and class, stored in OTFCoverageElt's three fields).
 struct OTFClassDef
 {
     uint16_t  mClassFormat;   // +0x00
-    uint16_t  mStartGlyph;    // +0x02
-    uint16_t  mCount;         // +0x04
-    uint16_t  mPad06;         // +0x06
-    uint16_t* mpArray;        // +0x08
+    uint16_t  mPad02;         // +0x02
+    union {                   // +0x04
+        uint16_t mStartGlyph; // format 1
+        uint16_t mRangeCount; // format 2
+    };
+    uint16_t  mGlyphCount;    // +0x06 (format 1)
+    union {                   // +0x08
+        uint16_t*        mpClassArray;   // format 1
+        OTFCoverageElt*  mpRangeArray;   // format 2
+    };
 };
 
 struct OTFSequence {
@@ -257,7 +302,7 @@ struct OTFLookupEntry
     uint16_t  mLookupFlag;        // +0x04
     uint16_t  mSubTableCount;     // +0x06
     uint16_t* mpSubTableOffsets;  // +0x08
-    void*     mpSubTableArray;    // +0x0c
+    OTFLookupSubTable* mpSubTableArray;    // +0x0c
 };
 
 struct OTFLookupList
@@ -337,32 +382,51 @@ public:
                             OTFLookupSubTable& subTable);
     bool ReadLookupList(OTFLookupList* pList, uint32_t nOffset, uint32_t nLookupType);
     bool ReadGdef();
+    bool ReadFeatureList(OTFFeatureList* pList, uint32_t nOffset);  // 0x0089fb80
+    bool ReadScriptList(OTFScriptList* pList, uint32_t nOffset);    // 0x0089f720
 };
 
-struct OTFBuiltLookup
+// A four-character OpenType tag. Comparing two takes both by value, as retail does.
+struct OTFTagStruct
 {
-    uint32_t  mLookupIndex;       // +0x00
-    uint32_t  mPad04;             // +0x04
-    uint16_t  mSubTableCount;     // +0x08
-    uint16_t  mPad0a;             // +0x0a
-    uint16_t* mpSubTableIndices;  // +0x0c
-};
+    uint32_t mOTFTag;   // +0x00
 
-struct OTFPointerVector
+    OTFTagStruct(uint32_t nTag = 0) : mOTFTag(nTag) {}
+    OTFTagStruct(const OTFTagStruct& tag) : mOTFTag(tag.mOTFTag) {}
+};
+__forceinline bool operator==(OTFTagStruct a, OTFTagStruct b) { return a.mOTFTag == b.mOTFTag; }
+
+struct OTFLookupPtrVector
 {
-    uint32_t* mpBegin;     // +0x00
-    uint32_t* mpEnd;       // +0x04
-    uint32_t* mpCapacity;  // +0x08
+    const OTFLookupEntry** mpBegin;     // +0x00
+    const OTFLookupEntry** mpEnd;       // +0x04
+    const OTFLookupEntry** mpCapacity;  // +0x08
 
-    void Insert(uint32_t* pPosition, const uint32_t& value);   // 0x00899480
+    void DoInsertValue(const OTFLookupEntry** pPosition, const OTFLookupEntry* const& value);   // 0x00899480
+
+    const OTFLookupEntry** erase(const OTFLookupEntry** pFirst, const OTFLookupEntry** pLast)
+    {
+        memcpy(pFirst, pLast, (size_t)((char*)mpEnd - (char*)pLast));
+        mpEnd -= (pLast - pFirst);
+        return pFirst;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const OTFLookupEntry* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) const OTFLookupEntry*(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
 
+// A requested feature and the lookups found for it.
 struct OTFFeatureLookup
 {
-    uint32_t         mLookupIndex;   // +0x00
-    uint32_t         mPad04;         // +0x04
-    OTFPointerVector mSubTableRefs;  // +0x08
-    uint8_t          mPad14[0x4c];   // +0x14
+    OTFTagStruct       mFeatureTag;    // +0x00
+    uint32_t           mPad04;         // +0x04
+    OTFLookupPtrVector mLookupArray;   // +0x08
+    uint8_t            mPad14[0x4c];   // +0x14
 };
 
 struct OTFFeatureLookupVector
@@ -370,6 +434,9 @@ struct OTFFeatureLookupVector
     OTFFeatureLookup* mpBegin;     // +0x00
     OTFFeatureLookup* mpEnd;       // +0x04
     OTFFeatureLookup* mpCapacity;  // +0x08
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    OTFFeatureLookup& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
 class OTFGsubGpos
@@ -377,9 +444,8 @@ class OTFGsubGpos
 public:
     uint8_t         mPad00[0x0c];    // +0x00
     OTFScriptList   mScriptList;     // +0x0c
-    OTFBuiltLookup* mpLookupArray;   // +0x18
-    uint8_t         mPad1c[4];       // +0x1c
-    uint8_t*        mpSubTableBase;  // +0x20
+    OTFFeatureList  mFeatureList;    // +0x14
+    OTFLookupList   mLookupList;     // +0x1c
     uint8_t         mPad24[0x10];    // +0x24
     uint32_t        mTableBase;      // +0x34
 
@@ -532,13 +598,12 @@ struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
 };
-extern "C" unsigned char g_0089ed20[];
-extern "C" unsigned char g_0089ed40[];
+extern "C" void __cdecl FUN_0089ed20(int a4, int a8, int a12);    // 0x0089ed20
+namespace EA { namespace Text { void StackAllocatorCoreFree(void* p, void* pAllocator); } }  // 0x0089ed40
 struct C_0089edb0 { int FUN_0089edb0(); };
 struct C_0089eed0 { void FUN_0089eed0(); };
 struct C_008a0ef0 { int FUN_008a0ef0(); };
-struct C_008a1350 { void FUN_008a1350(); };
-namespace EA { namespace Allocator { struct LinearAllocator { void Init(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); }; }} using ::EA::Allocator::LinearAllocator;
+using ::EA::Allocator::LinearAllocator;
 
 // @ 0x0089ed70
 bool EA::Text::OTF::ReadUint16(uint16_t* pValue)
@@ -547,16 +612,9 @@ bool EA::Text::OTF::ReadUint16(uint16_t* pValue)
 }
 
 // @ 0x0089ed90
-extern "C" void __fastcall FUN_0089ed90(char* self, int edx_unused, int a4, int a8)
+__declspec(noinline) bool EA::Text::OTF::ReadUint16(uint16_t* pValueArray, EA::IO::size_type count)
 {
-    int t1000;
-    int t1001;
-    int t1003;
-    t1000 = (int)((int)(a8));
-    t1001 = (int)((int)(a4));
-    t1003 = (int)(*(int*)((char*)((int)(self)) + 308));
-    FUN_0093a700((unsigned int)(t1003), (unsigned int)(t1001), (unsigned int)(t1000), (unsigned int)((int)0));
-    return;
+    return EA::IO::ReadUint16(mpStream, pValueArray, count, EA::IO::kEndianBig);
 }
 
 // @ 0x0089f000
@@ -609,9 +667,161 @@ EA::Text::OTFLangSys* EA::Text::OTFScriptList::GetLangSys(uint32_t* pScriptTag, 
 // @ 0x0089f0d0
 template EA::Text::OTFLangSysRecord* EA::Allocator::create_array<EA::Text::OTFLangSysRecord>(EA::Allocator::StackAllocator*, uint32_t);
 
+// @ 0x0089f120
+template EA::Text::OTFCoverageElt* EA::Allocator::create_array<EA::Text::OTFCoverageElt>(EA::Allocator::StackAllocator*, uint32_t);
+// @ 0x0089f170
+template EA::Text::OTFScript* EA::Allocator::create_array<EA::Text::OTFScript>(EA::Allocator::StackAllocator*, uint32_t);
+// @ 0x0089f1d0
+template EA::Text::OTFSequence* EA::Allocator::create_array<EA::Text::OTFSequence>(EA::Allocator::StackAllocator*, uint32_t);
+// @ 0x0089f220
+template EA::Text::OTFClassRule* EA::Allocator::create_array<EA::Text::OTFClassRule>(EA::Allocator::StackAllocator*, uint32_t);
+// @ 0x0089f270
+template EA::Text::OTFChainClassRule* EA::Allocator::create_array<EA::Text::OTFChainClassRule>(EA::Allocator::StackAllocator*, uint32_t);
+
 bool EA::Text::OTF::ReadUint16(uint16_t& value)
 {
     return EA::IO::ReadUint16(mpStream, &value, 1, EA::IO::kEndianBig);
+}
+
+// @ 0x0089f4b0
+bool EA::Text::OTF::ReadClassDef(OTFClassDef& classDef, uint32_t fileOffset)
+{
+    mpStream->SetPosition((long)fileOffset, EA::IO::kPositionTypeBegin);
+    EA::IO::ReadUint16(mpStream, &classDef.mClassFormat, 1, EA::IO::kEndianBig);
+
+    if (classDef.mClassFormat == 1) {
+        EA::IO::ReadUint16(mpStream, &classDef.mStartGlyph, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &classDef.mGlyphCount, 1, EA::IO::kEndianBig);
+        classDef.mpClassArray = (uint16_t*)EA::Allocator::create_array<OTFLangSysRecord>(&mStackAllocator, classDef.mGlyphCount);
+        EA::IO::ReadUint16(mpStream, classDef.mpClassArray, classDef.mGlyphCount, EA::IO::kEndianBig);
+    }
+    else if (classDef.mClassFormat == 2) {
+        EA::IO::ReadUint16(mpStream, &classDef.mRangeCount, 1, EA::IO::kEndianBig);
+        classDef.mpRangeArray = EA::Allocator::create_array<OTFCoverageElt>(&mStackAllocator, classDef.mRangeCount);
+        for (uint32_t i = 0; i < classDef.mRangeCount; ++i) {
+            EA::IO::ReadUint16(mpStream, &classDef.mpRangeArray[i].mStart, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &classDef.mpRangeArray[i].mEnd, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &classDef.mpRangeArray[i].mStartCoverageIndex, 1, EA::IO::kEndianBig);
+        }
+    }
+    return true;
+}
+
+// @ 0x0089f600
+bool EA::Text::OTF::ReadCoverage(OTFCoverage& coverage, uint32_t fileOffset)
+{
+    mpStream->SetPosition((long)fileOffset, EA::IO::kPositionTypeBegin);
+    EA::IO::ReadUint16(mpStream, &coverage.mCoverageFormat, 1, EA::IO::kEndianBig);
+    EA::IO::ReadUint16(mpStream, &coverage.mCount, 1, EA::IO::kEndianBig);
+
+    if (coverage.mCoverageFormat == 1) {
+        coverage.mpGlyphIdArray = (uint16_t*)EA::Allocator::create_array<OTFLangSysRecord>(&mStackAllocator, coverage.mCount);
+        EA::IO::ReadUint16(mpStream, coverage.mpGlyphIdArray, coverage.mCount, EA::IO::kEndianBig);
+    }
+    else if (coverage.mCoverageFormat == 2) {
+        coverage.mpRangeArray = EA::Allocator::create_array<OTFCoverageElt>(&mStackAllocator, coverage.mCount);
+        for (uint32_t i = 0; i < coverage.mCount; ++i) {
+            EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mStart, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mEnd, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mStartCoverageIndex, 1, EA::IO::kEndianBig);
+        }
+    }
+    return true;
+}
+
+// @ 0x0089f720
+bool EA::Text::OTF::ReadScriptList(OTFScriptList* pList, uint32_t nOffset)
+{
+    uint32_t i, j;
+
+    mpStream->SetPosition((long)nOffset, EA::IO::kPositionTypeBegin);
+    EA::IO::ReadUint16(mpStream, &pList->mScriptCount, 1, EA::IO::kEndianBig);
+
+    pList->mpScriptArray = EA::Allocator::create_array<OTFScript>(&mStackAllocator, pList->mScriptCount);
+
+    for (i = 0; i < pList->mScriptCount; ++i)
+    {
+        EA::IO::ReadInt32(mpStream, (int*)&pList->mpScriptArray[i].mScriptTag, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mOffset, 1, EA::IO::kEndianBig);
+    }
+
+    for (i = 0; i < pList->mScriptCount; ++i)
+    {
+        mpStream->SetPosition((long)(nOffset + pList->mpScriptArray[i].mOffset), EA::IO::kPositionTypeBegin);
+        EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mDefaultLangSysOffset, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mLangSysRecordCount, 1, EA::IO::kEndianBig);
+
+        pList->mpScriptArray[i].mpLangSysRecordArray =
+            EA::Allocator::create_array<OTFLangSysEntry>(&mStackAllocator, pList->mpScriptArray[i].mLangSysRecordCount);
+
+        for (j = 0; j < pList->mpScriptArray[i].mLangSysRecordCount; ++j)
+        {
+            EA::IO::ReadInt32(mpStream, (int*)&pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSysTag, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mpLangSysRecordArray[j].mOffset, 1, EA::IO::kEndianBig);
+        }
+
+        for (j = 0; j < pList->mpScriptArray[i].mLangSysRecordCount; ++j)
+        {
+            mpStream->SetPosition((long)(nOffset + pList->mpScriptArray[i].mOffset
+                                         + pList->mpScriptArray[i].mpLangSysRecordArray[j].mOffset), EA::IO::kPositionTypeBegin);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mLookupOrder, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mRequiredFeatureIndex, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mFeatureIndexCount, 1, EA::IO::kEndianBig);
+
+            pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mpFeatureIndexArray =
+                EA::Allocator::create_array<uint16_t>(&mStackAllocator, pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mFeatureIndexCount);
+            EA::IO::ReadUint16(mpStream, pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mpFeatureIndexArray,
+                               pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mFeatureIndexCount, EA::IO::kEndianBig);
+        }
+
+        if (pList->mpScriptArray[i].mDefaultLangSysOffset)
+        {
+            mpStream->SetPosition((long)(nOffset + pList->mpScriptArray[i].mOffset
+                                         + pList->mpScriptArray[i].mDefaultLangSysOffset), EA::IO::kPositionTypeBegin);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mDefaultLangSys.mLookupOrder, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mDefaultLangSys.mRequiredFeatureIndex, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mDefaultLangSys.mFeatureIndexCount, 1, EA::IO::kEndianBig);
+
+            pList->mpScriptArray[i].mDefaultLangSys.mpFeatureIndexArray =
+                EA::Allocator::create_array<uint16_t>(&mStackAllocator, pList->mpScriptArray[i].mDefaultLangSys.mFeatureIndexCount);
+            EA::IO::ReadUint16(mpStream, pList->mpScriptArray[i].mDefaultLangSys.mpFeatureIndexArray,
+                               pList->mpScriptArray[i].mDefaultLangSys.mFeatureIndexCount, EA::IO::kEndianBig);
+        }
+        else
+            memset(&pList->mpScriptArray[i].mDefaultLangSys, 0, sizeof(OTFLangSys));
+    }
+
+    return true;
+}
+
+// @ 0x0089fb80
+bool EA::Text::OTF::ReadFeatureList(OTFFeatureList* pList, uint32_t nOffset)
+{
+    mpStream->SetPosition((long)nOffset, EA::IO::kPositionTypeBegin);
+    EA::IO::ReadUint16(mpStream, &pList->mFeatureCount, 1, EA::IO::kEndianBig);
+
+    pList->mpFeatureArray =
+        EA::Allocator::create_array<OTFFeatureRecord>(&mStackAllocator, pList->mFeatureCount);
+
+    for (uint32_t i = 0; i < pList->mFeatureCount; i++)
+    {
+        EA::IO::ReadInt32(mpStream, (int*)&pList->mpFeatureArray[i].mFeatureTag, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpFeatureArray[i].mOffset, 1, EA::IO::kEndianBig);
+    }
+
+    for (uint32_t i = 0; i < pList->mFeatureCount; i++)
+    {
+        mpStream->SetPosition((long)(nOffset + pList->mpFeatureArray[i].mOffset), EA::IO::kPositionTypeBegin);
+        EA::IO::ReadUint16(mpStream, &pList->mpFeatureArray[i].mFeatureParams, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpFeatureArray[i].mLookupIndexCount, 1, EA::IO::kEndianBig);
+
+        pList->mpFeatureArray[i].mpLookupIndexArray =
+            EA::Allocator::create_array<uint16_t>(&mStackAllocator, pList->mpFeatureArray[i].mLookupIndexCount);
+        EA::IO::ReadUint16(mpStream, pList->mpFeatureArray[i].mpLookupIndexArray,
+                           pList->mpFeatureArray[i].mLookupIndexCount, EA::IO::kEndianBig);
+    }
+
+    return true;
 }
 
 // @ 0x0089fd50
@@ -915,59 +1125,59 @@ bool EA::Text::OTF::ReadGsubArrayEntry(uint32_t substitutionTableOffset, uint32_
 // @ 0x008a0b50
 bool EA::Text::OTF::ReadLookupList(OTFLookupList* pList, uint32_t nOffset, uint32_t nLookupType)
 {
+    uint32_t i;
+
     mpStream->SetPosition((long)nOffset, EA::IO::kPositionTypeBegin);
     EA::IO::ReadUint16(mpStream, &pList->mCount, 1, EA::IO::kEndianBig);
 
     pList->mpLookupArray =
         EA::Allocator::create_array<OTFLookupEntry>(&mStackAllocator, pList->mCount);
 
-    for (uint32_t i = 0; i < pList->mCount; ++i)
+    for (i = 0; i < pList->mCount; ++i)
         EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mOffset, 1, EA::IO::kEndianBig);
 
-    for (uint32_t i = 0; i < pList->mCount; ++i)
+    for (i = 0; i < pList->mCount; ++i)
     {
-        OTFLookupEntry* const pLookup = &pList->mpLookupArray[i];
+        mpStream->SetPosition((long)(nOffset + pList->mpLookupArray[i].mOffset), EA::IO::kPositionTypeBegin);
+        EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mLookupType, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mLookupFlag, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mSubTableCount, 1, EA::IO::kEndianBig);
 
-        mpStream->SetPosition((long)(nOffset + pLookup->mOffset), EA::IO::kPositionTypeBegin);
-        EA::IO::ReadUint16(mpStream, &pLookup->mLookupType, 1, EA::IO::kEndianBig);
-        EA::IO::ReadUint16(mpStream, &pLookup->mLookupFlag, 1, EA::IO::kEndianBig);
-        EA::IO::ReadUint16(mpStream, &pLookup->mSubTableCount, 1, EA::IO::kEndianBig);
-
-        pLookup->mpSubTableOffsets =
-            EA::Allocator::create_array<uint16_t>(&mStackAllocator, pLookup->mSubTableCount);
-        EA::IO::ReadUint16(mpStream, pLookup->mpSubTableOffsets, pLookup->mSubTableCount,
-                           EA::IO::kEndianBig);
+        pList->mpLookupArray[i].mpSubTableOffsets =
+            EA::Allocator::create_array<uint16_t>(&mStackAllocator, pList->mpLookupArray[i].mSubTableCount);
+        EA::IO::ReadUint16(mpStream, pList->mpLookupArray[i].mpSubTableOffsets,
+                           pList->mpLookupArray[i].mSubTableCount, EA::IO::kEndianBig);
     }
 
-    for (uint32_t i = 0; i < pList->mCount; ++i)
+    for (i = 0; i < pList->mCount; ++i)
     {
-        OTFLookupEntry* const pLookup = &pList->mpLookupArray[i];
-
         if (nLookupType != 4)
             continue;
 
-        OTFLookupSubTable* const pSubTables =
-            EA::Allocator::create_array<OTFLookupSubTable>(&mStackAllocator, pLookup->mSubTableCount);
-        pLookup->mpSubTableArray = pSubTables;
+        pList->mpLookupArray[i].mpSubTableArray =
+            EA::Allocator::create_array<OTFLookupSubTable>(&mStackAllocator, pList->mpLookupArray[i].mSubTableCount);
 
-        for (uint32_t j = 0; j < pLookup->mSubTableCount; ++j)
+        for (uint32_t j = 0; j < pList->mpLookupArray[i].mSubTableCount; ++j)
         {
-            const uint32_t nSubTable = nOffset + pLookup->mOffset + pLookup->mpSubTableOffsets[j];
+            const uint32_t nSubTable = nOffset + pList->mpLookupArray[i].mOffset
+                                       + pList->mpLookupArray[i].mpSubTableOffsets[j];
             mpStream->SetPosition((long)nSubTable, EA::IO::kPositionTypeBegin);
 
-            OTFLookupSubTable* const pSubTable = &pSubTables[j];
-            EA::IO::ReadUint16(mpStream, &pSubTable->mFormat, 1, EA::IO::kEndianBig);
-            EA::IO::ReadUint16(mpStream, &pSubTable->mCoverageOffset, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mpSubTableArray[j].mFormat, 1,
+                               EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mpSubTableArray[j].mCoverageOffset, 1,
+                               EA::IO::kEndianBig);
 
-            ReadGsubArrayEntry(nSubTable, pLookup->mLookupType, pSubTable->mFormat, *pSubTable);
+            ReadGsubArrayEntry(nSubTable, pList->mpLookupArray[i].mLookupType,
+                               pList->mpLookupArray[i].mpSubTableArray[j].mFormat, pList->mpLookupArray[i].mpSubTableArray[j]);
         }
 
-        for (uint32_t j = 0; j < pLookup->mSubTableCount; ++j)
+        for (uint32_t j = 0; j < pList->mpLookupArray[i].mSubTableCount; ++j)
         {
-            OTFLookupSubTable* const pSubTable = &pSubTables[j];
-            ReadCoverage(pSubTable->mCoverage,
-                         nOffset + pLookup->mOffset + pSubTable->mCoverageOffset
-                             + pLookup->mpSubTableOffsets[j]);
+            ReadCoverage(pList->mpLookupArray[i].mpSubTableArray[j].mCoverage,
+                         nOffset + pList->mpLookupArray[i].mOffset
+                             + pList->mpLookupArray[i].mpSubTableArray[j].mCoverageOffset
+                             + pList->mpLookupArray[i].mpSubTableOffsets[j]);
         }
     }
 
@@ -984,68 +1194,25 @@ void OTFWordVector::Insert(uint16_t* pPosition, uint32_t nCount, const uint16_t&
 void EA::Text::OTFGsubGpos::BuildFeatureLookup(uint32_t* pScriptTag, uint32_t* pLangSysTag,
                                                OTFFeatureLookupVector* pVector)
 {
-  OTFLangSys* const pLangSys = mScriptList.GetLangSys(pScriptTag, pLangSysTag, false);
+    const OTFLangSys* const pLangSys = mScriptList.GetLangSys(pScriptTag, pLangSysTag, false);
 
-  uint32_t nRemaining =
-      (uint32_t)((uintptr_t)pVector->mpEnd - (uintptr_t)pVector->mpBegin) / 0x60;
-  if (nRemaining == 0)
-    return;
-
-  uint32_t nReqOffset = 0;
-  do
-  {
-    OTFFeatureLookup* const pReq =
-        (OTFFeatureLookup*)((uint8_t*)pVector->mpBegin + nReqOffset);
-
-    uint32_t nIndex = 0;
-    if (pLangSys->mFeatureIndexCount != 0)
+    for (uint32_t i = 0, iEnd = pVector->size(); i < iEnd; ++i)
     {
-      const uint16_t* pFeatureIndex = pLangSys->mpFeatureIndexArray;
-      do
-      {
-        const OTFBuiltLookup* const pLookup =
-            (OTFBuiltLookup*)((uint8_t*)mpLookupArray + (uint32_t)*pFeatureIndex * 0x10);
+        OTFFeatureLookup& request = (*pVector)[i];
 
-        if (pLookup->mLookupIndex == pReq->mLookupIndex)
+        for (uint32_t j = 0; j < pLangSys->mFeatureIndexCount; ++j)
         {
-          uint32_t* const pBegin = pReq->mSubTableRefs.mpBegin;
-          uint32_t* const pEnd   = pReq->mSubTableRefs.mpEnd;
-          memcpy(pBegin, pEnd, (size_t)((uintptr_t)pEnd - (uintptr_t)pEnd));
-          pReq->mSubTableRefs.mpEnd = pEnd - (pEnd - pBegin);
+            const OTFFeatureRecord& feature = mFeatureList.mpFeatureArray[pLangSys->mpFeatureIndexArray[j]];
 
-          uint32_t nSub = 0;
-          if (pLookup->mSubTableCount != 0)
-          {
-            do
+            if (OTFTagStruct(feature.mFeatureTag) == request.mFeatureTag)
             {
-              uint32_t* const pSlot = pReq->mSubTableRefs.mpEnd;
-              const uint32_t  nValue =
-                  (uint32_t)((uintptr_t)mpSubTableBase
-                             + (uint32_t)pLookup->mpSubTableIndices[nSub] * 0x10);
-
-              if (pSlot < pReq->mSubTableRefs.mpCapacity)
-              {
-                pReq->mSubTableRefs.mpEnd = pSlot + 1;
-                if (pSlot != 0)
-                  *pSlot = nValue;
-              }
-              else
-                pReq->mSubTableRefs.Insert(pSlot, nValue);
-
-              ++nSub;
-            } while (nSub < pLookup->mSubTableCount);
-          }
-          break;
+                request.mLookupArray.clear();
+                for (uint32_t k = 0; k < feature.mLookupIndexCount; ++k)
+                    request.mLookupArray.push_back(&mLookupList.mpLookupArray[feature.mpLookupIndexArray[k]]);
+                break;
+            }
         }
-
-        ++nIndex;
-        ++pFeatureIndex;
-      } while (nIndex < pLangSys->mFeatureIndexCount);
     }
-
-    nReqOffset += 0x60;
-    --nRemaining;
-  } while (nRemaining != 0);
 }
 
 // @ 0x008a12f0
@@ -1065,7 +1232,7 @@ OTFWordVector* OTFWordVector::Reset(uint32_t n, const uint16_t* pValue)
 }
 
 // @ 0x008a1350
-bool EA::Text::OTF::ReadGdef()
+__declspec(noinline) bool EA::Text::OTF::ReadGdef()
 {
   if (mGdefTableOffset != 0)
   {
@@ -1098,14 +1265,13 @@ bool EA::Text::OTF::ReadGdef()
 
     for (uint32_t i = 0; i < mGdef.mAttachList.mGlyphCount; ++i)
     {
-      mpStream->SetPosition((long)((uint32_t)mGdef.mOffsetAttachList + mGdefTableOffset
-                                 + attachGlyphs.mpBegin[i]),
+      mpStream->SetPosition(mGdefTableOffset + (attachGlyphs.mpBegin[i] + mGdef.mOffsetAttachList),
                             EA::IO::kPositionTypeBegin);
       EA::IO::ReadUint16(mpStream, &mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount,
                          1, EA::IO::kEndianBig);
 
       mGdef.mAttachList.mpAttachPointArray[i].mpPointIndexArray =
-          EA::Allocator::create_array<uint16_t>(
+          EA::Text::create_array_s0089fd50<uint16_t>(
               &mStackAllocator, mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount);
       EA::IO::ReadUint16(mpStream, mGdef.mAttachList.mpAttachPointArray[i].mpPointIndexArray,
                          mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount,
@@ -1122,10 +1288,7 @@ bool EA::Text::OTF::ReadGdef()
 
   if (mGdef.mOffsetLigCaretList != 0)
   {
-    mGdef.mLigCaretList.mCleared[0] = 0;
-    mGdef.mLigCaretList.mCleared[1] = 0;
-    mGdef.mLigCaretList.mCleared[2] = 0;
-    mGdef.mLigCaretList.mCleared[3] = 0;
+    memset(&mGdef.mLigCaretList, 0, sizeof(mGdef.mLigCaretList));
   }
 
   if (mGdef.mOffsetMarkAttachClassDef != 0)
@@ -1160,7 +1323,7 @@ extern "C" bool __fastcall FUN_008a1600(char* self, int edx_unused, int a4)
         t1003 = (int)(*(int*)((char*)(t1002) + 348));
         t1004 = (int)(t1002 + (int)312);
         *(unsigned char*)((char*)(t1002) + 304) = (unsigned char)((int)1);
-        ((LinearAllocator*)(t1004))->Init((unsigned int)((int)0), (unsigned int)((int)512), (unsigned int)((int)g_0089ed20), (unsigned int)((int)g_0089ed40), (unsigned int)(t1003));
+        ((LinearAllocator*)(t1004))->Init(0, 512, (void* (__cdecl*)(unsigned int, unsigned int*, void*))FUN_0089ed20, EA::Text::StackAllocatorCoreFree, (void*)(t1003));
         t1008 = (int)((int)(a4));
         *(int*)((char*)(t1002) + 308) = (int)(t1008);
         ((il2c_vc0*)(t1008))->s1();
@@ -1170,7 +1333,7 @@ extern "C" bool __fastcall FUN_008a1600(char* self, int edx_unused, int a4)
             t1018 = (int)(t1002);
             ((C_0089eed0*)(t1018))->FUN_0089eed0();
             t1022 = (int)(t1002);
-            ((C_008a1350*)(t1022))->FUN_008a1350();
+            ((EA::Text::OTF*)(t1022))->ReadGdef();
             t1026 = (int)(t1002);
             ((C_008a0ef0*)(t1026))->FUN_008a0ef0();
             t1030 = true;

@@ -40,11 +40,13 @@ struct CanvasEvent {
 struct AppCanvas {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v08(); virtual char v09();
+    virtual void v10(int);                                // vftable +0x28
+    virtual void v11();
     virtual void v12(); virtual void v13(); virtual void v14();
     virtual CanvasEventData* v15(CanvasEventData* out);   // vftable +0x3c
     virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void v20(); virtual char v21(); virtual void v22();
     virtual char v23();                                   // vftable +0x5c
 
     int      mStyle;              // +0x04
@@ -74,6 +76,7 @@ struct AppCanvas {
 
 
     AppCanvas();                              // @ 0x00849a40
+    bool Init();                              // @ 0x00849b10
     void OnInput(int, int, int);           // @ 0x008491a0
     void SetStyle(int style);              // @ 0x00849d20
     AppCanvas* ScalarDtor(unsigned flags);    // @ 0x00849da0
@@ -381,7 +384,7 @@ virtual void v38();
     void TrackClientRect();  // 0x008484f0 (AppCanvas::TrackClientRect)
     void OnKeyDown(HWND, unsigned, unsigned, unsigned, unsigned);  // 0x00848540 (AppCanvas::OnKeyDown)
     void OnKeyUp(HWND, unsigned, unsigned, unsigned, unsigned);  // 0x00848620 (AppCanvas::OnKeyUp)
-    void OnWChar(HWND, unsigned short, unsigned short);  // 0x008486f0 (AppCanvas::OnWChar)
+    void OnWChar(HWND, unsigned short, int);  // 0x008486f0 (AppCanvas::OnWChar)
     void OnMouseMove(HWND, int, int, unsigned);  // 0x00848750 (AppCanvas::OnMouseMove)
     void OnMouseLeave(HWND);  // 0x008487f0 (AppCanvas::OnMouseLeave)
     void OnMouseWheel(HWND, unsigned, int);  // 0x00848870 (AppCanvas::OnMouseWheel)
@@ -598,27 +601,25 @@ void Canvas_s0084_7200::OnSizing(HWND hwnd, int edge, RECT* rc)
     int dr = rc->right - wr.right;
     int db = rc->bottom - wr.bottom;
     switch (edge) {
-    case 1:
-        rc->top = wr.top + dl;
+    case 6:
+    case 8:
+        rc->right = wr.right + db;
+        break;
+    case 7:
+        rc->left = wr.left - db;
         break;
     case 2:
         rc->bottom = wr.bottom + dr;
         break;
-    case 3:
-        rc->left = dt + wr.left;
+    case 1:
+        rc->top = wr.top + dl;
         break;
+    case 3:
     case 4:
-        rc->right = wr.right - dt;
+        rc->left = wr.left + dt;
         break;
     case 5:
-        rc->right = wr.right + db;
-        break;
-    case 6:
-        rc->left = wr.left - db;
-        break;
-    case 7:
-    case 8:
-        rc->right = wr.right + db;
+        rc->right = wr.right - dt;
         break;
     }
 }
@@ -797,14 +798,16 @@ char Canvas_s0084_8210::Tick()
             if (msg.message == 0x12)
                 return 0;
             // Subscribers get the message wrapped in a payload; one that handles it sets mbHandled.
-            MessagePayload payload;
+            // The payload is 8-aligned in retail, as a type with a 64-bit member is.
+            union {
+                MessagePayload payload;
+                __int64 payloadAlign;
+            };
             payload.mpMsg = &msg;
             payload.mbHandled = 0;
-            CanvasEvent_s0084_8210 ev;
-            ev.mType = 0x1ee100b;
-            ev.mpSender = this;
+            CanvasEvent_s0084_8210 ev = { 0x1ee100b, this };
             ev.mpData = &payload;
-            ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
+            ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)&ev);
             if (!payload.mbHandled) {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -927,7 +930,7 @@ void Canvas_s0084_8210::OnKeyUp(HWND hwnd, unsigned vk, unsigned scan, unsigned 
 }
 
 // @ 0x008486f0
-void Canvas_s0084_8210::OnWChar(HWND hwnd, unsigned short ch, unsigned short flags)
+void Canvas_s0084_8210::OnWChar(HWND hwnd, unsigned short ch, int flags)
 {
     KeyPayload data;
     data.mZero = 0;
@@ -1092,17 +1095,18 @@ void Canvas_s0084_8210::OnClose(HWND hwnd)
     }
 }
 
+struct il2c_S4_s00848bb0 { int m[4]; };
+extern "C" unsigned char g_013cc618[];
 // @ 0x00848bb0
 void Canvas_s0084_8210::FUN_00848bb0(unsigned unused, int* out)
 {
-    RECT rc;
-    rc.left = mRectDesiredLeft;
-    rc.top = mRectDesiredTop;
-    rc.right = mRectDesiredRight;
-    rc.bottom = mRectDesiredBottom;
-    AdjustWindowRectEx(&rc, mWin32Style, 0, mWin32StyleEx);
-    out[6] = mnMinWidth - mRectDesiredRight - rc.left + rc.right + mRectDesiredLeft;
-    out[7] = mRectDesiredTop - mRectDesiredBottom + mnMinHeight - rc.top + rc.bottom;
+    int v_l16[4];
+    int t1007;
+    int t1002 = (int)this;
+    *(il2c_S4_s00848bb0*)((int*)&v_l16 + 0) = *(il2c_S4_s00848bb0*)((char*)t1002 + 60);
+    ((void (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)g_013cc618))((unsigned int)(((int)((int)&v_l16))), (unsigned int)(((int)(*(int*)((char*)t1002 + 132)))), 0, (unsigned int)(((int)(*(int*)((char*)t1002 + 136)))));
+    *(int*)((char*)out + 24) = ((((((int)(*(int*)((char*)t1002 + 52))) - *(int*)((char*)t1002 + 68)) - (v_l16[0])) + *(int*)((char*)t1002 + 60)) + (v_l16[2]));
+    *(int*)((char*)out + 28) = ((((((int)(*(int*)((char*)t1002 + 64))) - *(int*)((char*)t1002 + 72)) + *(int*)((char*)t1002 + 56)) - (v_l16[1])) + (v_l16[3]));
 }
 
 // @ 0x00848c20
@@ -1231,37 +1235,34 @@ void Canvas_s0084_8210::FUN_00848e40(int a, HWND wnd)
 // @ 0x00848ed0
 void Canvas_s0084_8210::FUN_00848ed0(int x, int y, int w, int h, int unused5)
 {
-    w = mRectDesiredLeft + w;
-    h = mRectDesiredTop + h;
-    mRectDesiredRight = w;
-    mRectDesiredBottom = h;
-    if (x != 0x7fffffff) {
-        mRectDesiredBottom = (h - mRectDesiredTop) + y;
-        mRectDesiredRight = (w - mRectDesiredLeft) + x;
+    RECT* desired = (RECT*)&mRectDesiredLeft;
+    desired->right = desired->left + w;
+    desired->bottom = desired->top + h;
+    if (x == 0x7fffffff) {
+        int cw = mRectDesiredRight - mRectDesiredLeft;
+        int ch = mRectDesiredBottom - mRectDesiredTop;
+        RECT work;
+        SystemParametersInfoA(0x30, 0, &work, 0);
+        RECT scr;
+        scr.left = 0;
+        scr.top = 0;
+        scr.right = GetSystemMetrics(0);
+        scr.bottom = GetSystemMetrics(1);
+        RECT out;
+        if (IntersectRect(&out, &work, &scr))
+            work = out;
+        mRectDesiredLeft = work.left + ((work.right - work.left) - cw) / 2;
+        mRectDesiredTop = work.top + ((work.bottom - work.top) - ch) / 2;
+        mRectDesiredRight = mRectDesiredLeft + cw;
+        mRectDesiredBottom = mRectDesiredTop + ch;
+    } else {
+        int cw = mRectDesiredRight - mRectDesiredLeft;
+        int ch = mRectDesiredBottom - mRectDesiredTop;
         mRectDesiredLeft = x;
         mRectDesiredTop = y;
-        SetClientRect();
-        return;
+        mRectDesiredRight = x + cw;
+        mRectDesiredBottom = y + ch;
     }
-    int cw = w - mRectDesiredLeft;
-    int ch = h - mRectDesiredTop;
-    RECT work;
-    SystemParametersInfoA(0x30, 0, &work, 0);
-    RECT scr;
-    scr.left = 0;
-    scr.top = 0;
-    scr.right = GetSystemMetrics(0);
-    scr.bottom = GetSystemMetrics(1);
-    RECT out;
-    if (IntersectRect(&out, &work, &scr)) {
-        work = out;
-    }
-    int l = work.left + ((work.right - work.left) - cw) / 2;
-    int t = ((work.bottom - work.top) - ch) / 2 + work.top;
-    mRectDesiredLeft = l;
-    mRectDesiredTop = t;
-    mRectDesiredRight = l + cw;
-    mRectDesiredBottom = t + ch;
     SetClientRect();
 }
 
@@ -1337,11 +1338,132 @@ void AppCanvas::OnInput(int, int, int)
     }
 }
 
-// @ 0x00849230
-void __cdecl FUN_00849230()
-{}
+// The message as the canvas' message server gets it, before the canvas handles it itself.
+struct CanvasWindowMessage {
+    HWND     mhWnd;       // +0x00
+    unsigned mMessage;    // +0x04
+    unsigned mWParam;     // +0x08
+    long     mLParam;     // +0x0c
+    long     mResult;     // +0x10
+    bool     mbHandled;   // +0x14
+};
+struct CanvasMessageHead {
+    unsigned   mCommand;   // +0x00
+    AppCanvas* mpSender;   // +0x04
+    void*      mpData;     // +0x08
+};
+struct CanvasMessageServer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void MessageSend(unsigned messageId, void* message, unsigned flags);   // +0x14
+};
+extern "C" {
+__declspec(dllimport) long __stdcall DefWindowProcW(HWND, unsigned, unsigned, long);
+__declspec(dllimport) HWND __stdcall GetForegroundWindow(void);
+__declspec(dllimport) int __stdcall ClientToScreen(HWND, POINT*);
+__declspec(dllimport) int __stdcall SetCursorPos(int, int);
+__declspec(dllimport) void* __stdcall SetCursor(void*);
+}
 
-extern "C" char g_1667bac[];  // 0x01667bac: eastl::gEmptyString16
+// The window procedure of a canvas: its message server sees every message first, then the canvas handles the ones it knows.
+// @ 0x00849230
+long __stdcall CanvasWindowProc(HWND hwnd, unsigned message, unsigned wParam, long lParam)
+{
+    AppCanvas* canvas = (AppCanvas*)GetWindowLongA(hwnd, -0x15);
+    if (canvas == 0)
+        return DefWindowProcW(hwnd, message, wParam, lParam);
+
+    if (canvas->m5c != 0) {
+        CanvasMessageServer* server = (CanvasMessageServer*)canvas->m5c;
+        CanvasWindowMessage data;
+        data.mhWnd = hwnd;
+        data.mMessage = message;
+        data.mWParam = wParam;
+        data.mLParam = lParam;
+        data.mResult = 0;
+        data.mbHandled = false;
+        CanvasMessageHead event = { 0x1ee100c, canvas };
+        event.mpData = &data;
+        server->MessageSend(event.mCommand, &event, 0);
+        if (data.mbHandled)
+            return data.mResult;
+    }
+
+    Canvas_s0084_7200* const a = (Canvas_s0084_7200*)canvas;
+    Canvas_s0084_8210* const b = (Canvas_s0084_8210*)canvas;
+    switch (message) {
+    case 0x0f: b->OnPaint(hwnd); return 0;
+    case 0x14: return a->OnEraseBackground(hwnd, (HDC)wParam);
+    case 0x10: b->OnClose(hwnd); return 0;
+    case 0x24: b->FUN_00848bb0((unsigned)hwnd, (int*)lParam); return 0;
+    case 0x03: canvas->OnInput((int)hwnd, (short)lParam, (short)((unsigned)lParam >> 16)); return 0;
+    case 0x05: b->OnSize(hwnd, (int)wParam, (short)lParam, (short)((unsigned)lParam >> 16)); return 0;
+    case 0x06: b->FUN_00848d70((int)hwnd, (unsigned short)wParam, (int)lParam, wParam >> 16); return 0;
+    case 0x1c: b->FUN_00848de0((int)hwnd, (int)wParam, (int)lParam); return 0;
+    case 0x86:
+        if (wParam == 0 && (canvas->v09() & 0x80) != 0 && canvas->v21() != 0)
+            return 0;
+        b->OnActivate((int)hwnd, wParam == 1);
+        return DefWindowProcW(hwnd, message, wParam, lParam);
+    case 0x7e: b->FUN_00848e10((int)hwnd, (int)wParam, (unsigned short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x1a: a->FUN_00847da0((int)hwnd, wParam, (int)lParam); return 0;
+    case 0x51:
+        a->FUN_00847e20((unsigned short)lParam);
+        return DefWindowProcW(hwnd, message, wParam, lParam);
+    case 0x20:
+        if (wParam != 0 && (unsigned short)lParam == 1) {
+            if (canvas->m7c)
+                SetCursor((void*)canvas->m7c);
+            return 1;
+        }
+        break;
+    case 0x100: b->OnKeyDown(hwnd, wParam, 1, (short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x104: b->OnKeyDown(hwnd, wParam, 1, (short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x101: b->OnKeyUp(hwnd, wParam, 0, (short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x105: b->OnKeyUp(hwnd, wParam, 0, (short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x102: b->OnWChar(hwnd, (unsigned short)wParam, (short)lParam); return 0;
+    case 0x113: a->FUN_00847c70((int)hwnd, (int)wParam); return 0;
+    case 0x200: b->OnMouseMove(hwnd, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x201: b->OnLButtonDown(hwnd, 0, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x203: b->OnLButtonDown(hwnd, 1, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x207: b->OnMButtonDown(hwnd, 0, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x209: b->OnMButtonDown(hwnd, 1, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x204: b->OnRButtonDown(hwnd, 0, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x206: b->OnRButtonDown(hwnd, 1, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x202: b->OnLButtonUp(hwnd, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x208: b->OnMButtonUp(hwnd, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x205: b->OnRButtonUp(hwnd, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x214: a->OnSizing(hwnd, (int)wParam, (RECT*)lParam); return 1;
+    case 0x20a: b->OnMouseWheel(hwnd, wParam, (int)lParam); return 0;
+    case 0x215: b->FUN_00848e40((int)hwnd, (HWND)lParam); return 0;
+    case 0x120: {
+        long result = DefWindowProcW(hwnd, message, wParam, lParam);
+        return result == 0 ? 0x10000 : result;
+    }
+    case 0x231: canvas->b0e = 1; return 0;
+    case 0x2a3: b->OnMouseLeave(hwnd); return 0;
+    case 0x232: b->OnExitSizeMove((int)hwnd); return 0;
+    case 0x500:
+        if (lParam != 0) {
+            canvas->m7c = (int)lParam;
+            SetCursor((void*)lParam);
+        }
+        return 0;
+    case 0x501: {
+        HWND window = (HWND)canvas->mhWndParent;
+        POINT point;
+        point.x = (short)lParam;
+        point.y = (short)((unsigned)lParam >> 16);
+        if (GetForegroundWindow() == window) {
+            ClientToScreen(window, &point);
+            SetCursorPos(point.x, point.y);
+        }
+        return 0;
+    }
+    }
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+extern wchar_t gEmptyString16[];  // 0x01667bac: eastl::gEmptyString16
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -1357,10 +1479,10 @@ AppCanvas::AppCanvas()
     b1c = 0;
     m20 = 0;
     _ReadWriteBarrier();
-    msCaption.mpCapacity = (wchar_t*)g_1667bac + 1;
+    msCaption.mpCapacity = gEmptyString16 + 1;
     _ReadWriteBarrier();
-    msCaption.mpBegin = (wchar_t*)g_1667bac;
-    msCaption.mpEnd = (wchar_t*)g_1667bac;
+    msCaption.mpBegin = gEmptyString16;
+    msCaption.mpEnd = gEmptyString16;
     m34 = 0; m38 = 0; m3c = 0; m40 = 0; m44 = 0; m48 = 0;
     _ReadWriteBarrier();
     b4c = 1; b4d = 0; b4e = 0; b4f = 0;
@@ -1376,9 +1498,93 @@ AppCanvas::AppCanvas()
     m8c = 0; m90 = 0; m94 = 0;
 }
 
+struct WNDCLASSEXA;
+struct WNDCLASSEXW {
+    UINT      cbSize;
+    UINT      style;
+    void*     lpfnWndProc;
+    int       cbClsExtra;
+    int       cbWndExtra;
+    void*     hInstance;
+    void*     hIcon;
+    void*     hCursor;
+    void*     hbrBackground;
+    const wchar_t* lpszMenuName;
+    const wchar_t* lpszClassName;
+    void*     hIconSm;
+};
+int __stdcall FUN_00847950(void*, void*, const char*, WNDCLASSEXA*);   // 0x00847950: installs the canvas resource names
+extern "C" __declspec(dllimport) void* __stdcall GetKeyboardLayout(DWORD);
+extern "C" __declspec(dllimport) void* __stdcall CreateSolidBrush(DWORD);
+extern "C" __declspec(dllimport) void* __stdcall LoadCursorA(void*, const char*);
+extern "C" __declspec(dllimport) int __stdcall EnumResourceNamesA(
+    void*, const char*, int (__stdcall*)(void*, void*, const char*, WNDCLASSEXA*), long);
+extern "C" __declspec(dllimport) unsigned short __stdcall RegisterClassExW(const WNDCLASSEXW*);
+extern "C" __declspec(dllimport) void* __stdcall CreateWindowExW(DWORD, const wchar_t*, const wchar_t*, DWORD,
+                                                                int, int, int, int, void*, void*, void*, void*);
+extern "C" __declspec(dllimport) long __stdcall SetWindowLongW(void*, int, long);
+extern "C" __declspec(dllimport) unsigned __stdcall SetTimer(void*, unsigned, UINT, void*);
+
 // @ 0x00849b10
-void __cdecl FUN_00849b10()
-{}
+bool AppCanvas::Init()
+{
+    if (mhWndParent)
+        return true;
+
+    void* hkl = GetKeyboardLayout(0);
+    m54 = (unsigned short)(unsigned)hkl;                 // system LCID
+    WCHAR locale[128];
+    GetLocaleInfoW(m54, 0x1004, locale, 0x80);
+    m58 = wcstoul(locale, 0, 10);                        // system code page
+    m80 = (int)CreateSolidBrush(0x41235f);               // background brush
+
+    WNDCLASSEXW wc;
+    wc.cbSize = sizeof(wc);
+    wc.style = 8;
+    wc.lpfnWndProc = (void*)CanvasWindowProc;                // the canvas window procedure
+    wc.cbClsExtra = 0;
+    wc.cbWndExtra = 0;
+    wc.hInstance = GetModuleHandleA(0);
+    wc.hIcon = 0;
+    wc.hCursor = LoadCursorA(0, (const char*)0x7f00);
+    wc.hbrBackground = 0;
+    wc.lpszMenuName = 0;
+    wc.lpszClassName = L"Canvas";
+    wc.hIconSm = 0;
+    EnumResourceNamesA(GetModuleHandleA(0), (const char*)0xe, FUN_00847950, (long)&wc);
+    w70 = RegisterClassExW(&wc);                         // class atom
+
+    mhWndParent = CreateWindowExW(mWin32Style, (const wchar_t*)(unsigned)w70, 0, mWin32StyleEx,
+                                  (int)0x80000000, (int)0x80000000, (int)0x80000000, (int)0x80000000,
+                                  (void*)m78, 0, GetModuleHandleA(0), 0);
+    m7c = (int)LoadCursorA(0, (const char*)0x7f00);      // cursor
+    SetWindowLongW(mhWndParent, -0x15, (long)this);
+    ShowWindow(mhWndParent, 0);
+    UpdateWindow(mhWndParent);
+
+    CanvasEventData rc;
+    CanvasEventData* p = v15(&rc);
+    m3c = p->v[0];                                       // desired rectangle
+    m40 = p->v[1];
+    m44 = p->v[2];
+    m48 = p->v[3];
+
+    _ReadWriteBarrier();   // pin the mhWndParent load below the rect stores
+    *(void**)(g_01650388 + 0x10) = mhWndParent;
+    SetTimer(mhWndParent, 0, m50, 0);
+    v10(0x2a);
+
+    b4d = SystemParametersInfoA(0x101a, 0, &m8c, 0) != 0;    // cursor shadow
+    b4e = SystemParametersInfoA(0x5e, 0, &m90, 0) != 0;      // mouse trails
+    b4f = SystemParametersInfoA(0x101c, 0, &m94, 0) != 0;    // mouse sonar
+
+    CanvasEvent ev;
+    ev.mCommand = 0x1ee1004;
+    ev.mpSender = this;
+    ev.mpData = 0;
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)&ev);
+    return true;
+}
 
 // @ 0x00849d20
 void AppCanvas::SetStyle(int style)
@@ -1424,19 +1630,157 @@ void AppCanvas::SetCaption(const wchar_t* cap)
     SetWindowTextW(mhWndParent, cap);
 }
 
+// The keyboard messages taken out of the queue (eastl::vector<tagMSG, sp_vector_allocator>).
+struct MessageVector {
+    tagMSG*  mpBegin;
+    tagMSG*  mpEnd;
+    tagMSG*  mpCapacity;
+    uint32_t mAllocator[2];
+    MessageVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~MessageVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    void DoInsertValue(tagMSG* position, const tagMSG& value);
+    int size() const { return (int)(mpEnd - mpBegin); }
+    tagMSG& operator[](int i) { return mpBegin[i]; }
+    __forceinline void push_back(const tagMSG& value)
+    {
+        if (mpEnd < mpCapacity) {
+            tagMSG* const entry = mpEnd++;
+            if (entry)
+                *entry = value;
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+extern "C" void* FUN_00847ff0(void* first, void* last, void* dest);   // 0x00847ff0, copies messages to raw memory
+
 // @ 0x00849e30
-void __cdecl FUN_00849e30()
-{}
+void MessageVector::DoInsertValue(tagMSG* position, const tagMSG& value)
+{
+    if (mpEnd != mpCapacity) {
+        const tagMSG* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        if (mpEnd)
+            *mpEnd = mpEnd[-1];
+        tagMSG* from = mpEnd - 1;
+        tagMSG* to = mpEnd;
+        while (from != position) {
+            --from;
+            --to;
+            *to = *from;
+        }
+        *position = *source;
+        ++mpEnd;
+        return;
+    }
+    const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int newSize = oldSize > 0 ? oldSize * 2 : 1;
+    tagMSG* const newBegin = newSize != 0 ? (tagMSG*)operator new[](newSize * sizeof(tagMSG), "EASTL", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    tagMSG* const oldBegin = mpBegin;
+    tagMSG* newEnd = (tagMSG*)FUN_00847ff0(oldBegin, position, newBegin);
+    if (newEnd)
+        *newEnd = value;
+    tagMSG* const oldEnd = mpEnd;
+    newEnd = (tagMSG*)FUN_00847ff0(position, oldEnd, newEnd + 1);
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator delete[](mpBegin);
+    mpEnd = newEnd;
+    mpBegin = newBegin;
+    mpCapacity = newBegin + newSize;
+}
 
 // @ 0x00849f70
+// Empties the queue of keyboard messages, drops those that are over (a press and its release, characters, all but one mouse
+// move) and posts the rest again. Returns how many it dropped.
 int Canvas_FlushInput()
 {
-    // Drain WM_KEY* messages (up to 0x400) and repost the survivors.
-    tagMSG msg;
-    int count = 0;
-    while (count < 0x400 && PeekMessageA(&msg, 0, 0x100, 0x109, 1)) {
-        ++count;
-        PostMessageA(msg.hwnd, msg.message, msg.wParam, msg.lParam);
+    int numRead = 0;
+    MessageVector messages;
+    tagMSG message;
+    int numRemoved = 0;
+    while (PeekMessageA(&message, 0, 0x100, 0x109, 1)) {
+        if (numRead >= 0x400)
+            break;
+        ++numRead;
+        messages.push_back(message);
     }
-    return 0;
+
+    const int count = messages.size();
+    for (int i = count - 1; i >= 0; --i) {
+        tagMSG& current = messages[i];
+        unsigned int press = 0;
+        if (current.message == 0x202)
+            press = 0x201;
+        else if (current.message == 0x208)
+            press = 0x207;
+        else if (current.message == 0x205)
+            press = 0x204;
+        else if (current.message == 0x20a) {
+            current.message = 0;
+            ++numRemoved;
+        } else if (current.message == 0x200) {
+            current.message = 0;
+            ++numRemoved;
+        }
+        if (!press)
+            continue;
+        int numMoves = 0;
+        for (int j = i - 1; j >= 0; --j) {
+            tagMSG& earlier = messages[j];
+            if (earlier.message == press) {
+                current.message = 0;
+                earlier.message = 0;
+                numRemoved += 2;
+                break;
+            }
+            if (earlier.message == 0x200) {
+                ++numMoves;
+                if (numMoves > 1) {
+                    earlier.message = 0;
+                    ++numRemoved;
+                }
+            }
+        }
+    }
+
+    for (int i = count - 1; i >= 0; --i) {
+        tagMSG& current = messages[i];
+        if (current.message == 0x102 || current.message == 0x106 || current.message == 0x103 || current.message == 0x107) {
+            current.message = 0;
+            ++numRemoved;
+        } else if (current.message == 0x101 || current.message == 0x105) {
+            bool pressed = false;
+            for (int j = i - 1; j >= 0; --j) {
+                if (pressed)
+                    break;
+                tagMSG& earlier = messages[j];
+                if (earlier.message >= 0x100 && earlier.message <= 0x109) {
+                    if (earlier.message == 0x101 || earlier.message == 0x105)
+                        break;
+                    if (earlier.wParam == current.wParam) {
+                        if (earlier.message == 0x100 || earlier.message == 0x104)
+                            pressed = true;
+                        earlier.message = 0;
+                        ++numRemoved;
+                    }
+                }
+            }
+            if (pressed) {
+                current.message = 0;
+                ++numRemoved;
+            }
+        }
+    }
+
+    for (unsigned int i = 0; i < (unsigned int)count; ++i) {
+        const tagMSG& current = messages[i];
+        if (current.message)
+            PostMessageA(current.hwnd, current.message, current.wParam, current.lParam);
+    }
+    return numRemoved;
 }

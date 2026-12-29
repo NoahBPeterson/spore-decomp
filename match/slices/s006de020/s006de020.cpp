@@ -5,10 +5,7 @@
 // ---- external helpers / globals (relocations are masked) --------------------
 int* g_bufferDraw = 0;          // 0x01607728 cBufferDrawImpl singleton
 int* _sAppProperties = 0;
-void* __cdecl SP_CreateMesh(int type);        // SP::CreateMesh
-int __cdecl FUN_00762c60(void* desc, int a, int b, int c, int d, int e);
 int __cdecl FUN_00762a30(void* p);
-int __cdecl FUN_011f4f20(int a, void* out);
 void __cdecl FUN_011f4fd0(void* p);
 void __cdecl FUN_00f47410(void* p);
 int __cdecl FUN_011f1120();
@@ -85,40 +82,6 @@ void FUN_006de020(int param_1, int param_2, int param_3)
     *(int*)((char*)g_bufferDraw + 0x1a4) = 5;
     FUN_006dd540(param_3);
     DAT_016f9200 = uVar1;
-}
-
-// ---------------------------------------------------------------------------
-// 0x006de2a0: lazily create the shared quad mesh + index buffer.
-struct MeshBuf { int Lock(int a, void* out); void Unlock(void* p); };   // 0x011f4f20 / 0x011f4fd0
-extern int DAT_015d07b0;
-
-void FUN_006de2a0(void)   // @ 0x006de2a0
-{
-    int local_c[3];
-    if (DAT_016079a8 == 0)
-    {
-        DAT_016079a0 = SP_CreateMesh(1);
-        DAT_016079a4 = (void*)FUN_00762c60((void*)&DAT_015d07b0, 0xffc, 0x2ff4, 8, 4, 0);
-        if (((MeshBuf*)DAT_016079a4)->Lock(2, local_c) != 0)
-        {
-            int i = 0;
-            short* ps = (short*)(local_c[0] + 4);
-            do
-            {
-                short s = (short)i;
-                ps[-1] = s + 1;
-                ps[-2] = s;
-                ps[1] = s;
-                ps[0] = s + 2;
-                ps[2] = s + 2;
-                ps[3] = s + 3;
-                i += 4;
-                ps += 6;
-            } while (i < 0x1ff8);
-            ((MeshBuf*)DAT_016079a4)->Unlock(local_c);
-        }
-    }
-    DAT_016079a8 = DAT_016079a8 + 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -437,7 +400,8 @@ struct Rec13
     Rec13& operator=(const Rec13& src);   // 0x006de7f0
 };
 
-Rec13& Rec13::operator=(const Rec13& src)   // @ 0x006de7f0
+// Body of 0x006de7f0 (moved to src/game), kept because the heap functions below inline it.
+Rec13& Rec13::operator=(const Rec13& src)
 {
     a = src.a;
     b = src.b;

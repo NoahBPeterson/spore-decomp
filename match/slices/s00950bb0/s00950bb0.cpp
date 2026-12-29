@@ -637,34 +637,3 @@ XformQuad* XformQuad::Init(void* owner) {
     return self;
 }
 
-// ---------------------------------------------------------------------------------------------
-// 0x00952230  add element with rounded corners (this in ecx, five float stack args)
-// ---------------------------------------------------------------------------------------------
-struct ElementList {
-    void* mVt;          // +0x00
-    int   mF4;          // +0x04
-    char  mPad[0x1c];   // +0x08..+0x23
-    char  mDefault[1];  // +0x24
-
-    void AddQuad(float x0, float y0, float x1, float y1) {
-        ((void(__thiscall*)(ElementList*, float, float, float, float))((void**)*(void**)this)[0x38 / 4])
-            (this, x0, y0, x1, y1);
-    }
-
-    void AddElementRound(float x0, float y0, float x1, float y1, float z);
-};
-
-// @ 0x00952230
-void ElementList::AddElementRound(float x0, float y0, float x1, float y1, float z) {
-    if (mF4 == 0) mF4 = (int)(size_t)mDefault;
-    float w = x1 - x0;
-    float dw = *(w > z ? &z : &w);
-    float h = y1 - y0;
-    float dh = *(h > z ? &z : &h);
-    if (0.0f >= dw) return;
-    if (0.0f >= dh) return;
-    AddQuad(x0, y0, x1, y0 + dh);
-    AddQuad(x0, y1 - dh, x1, y1);
-    AddQuad(x0, y0 + dh, x0 + dw, y1 - dh);
-    AddQuad(x1 - dw, y0 + dh, x1, y1 - dh);
-}

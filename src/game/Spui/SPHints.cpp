@@ -6,8 +6,10 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+#include "EA/Point2DT.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
 #include "SP/cString.h"
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
@@ -83,13 +85,18 @@ struct IHintConditionProc {
   virtual bool Evaluate(int conditionID) = 0;
 };
 
+namespace SP { class cTextureInstance; }
+template <class T> class RefPtr;
+template <class T> class EastlVector { public: void reserve(unsigned int n); };  // 0x004e0880, SPEngine/SPGraphicsTextureUtilities.cpp
 struct HintConditionVector {
   unsigned int* mpBegin;
   unsigned int* mpEnd;
   unsigned int* mpCapacity;
   unsigned int mAllocator[2];
 
-  void Reserve(unsigned n);                                // 0x004e0880
+  HintConditionVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  __forceinline void Reserve(unsigned n)                   // 0x004e0880
+  { reinterpret_cast<EastlVector<RefPtr<SP::cTextureInstance> >*>(this)->reserve(n); }
   void DoInsertValue(unsigned int* pos, const unsigned int& v) { // 0x004558a0
     reinterpret_cast<SpUIntVector*>(this)->DoInsertValue(pos, v);
   }
@@ -211,7 +218,7 @@ struct IWindowOps {
   virtual void s11();
   virtual int GetStateValue();                        // 12 (+0x30)
   virtual void s13();
-  virtual float* GetArea();                           // 14 (+0x38)
+  virtual const EA::RectT<float>& GetArea();          // 14 (+0x38)
   virtual void s15();
   virtual void s16();
   virtual void s17();
@@ -224,7 +231,7 @@ struct IWindowOps {
   virtual void s24();
   virtual void SetPosition(float x, float y);         // 25 (+0x64)
   virtual void s26();
-  virtual void SetArea(const float* r);               // 27 (+0x6c)
+  virtual void SetArea(const EA::RectT<float>& area); // 27 (+0x6c)
   virtual void SetPhysicalPosition(float x, float y); // 28 (+0x70)
   virtual void SetSize(float x, float y);             // 29 (+0x74)
   virtual void s30();
@@ -263,17 +270,6 @@ struct IWindowOps {
   virtual void s63();
   virtual void s64();
   virtual void AddWinProc(EA::UTFWin::IWinProc* proc);        // 65 (+0x104)
-};
-
-struct Rect4 {
-  float l, t, r, b;
-  Rect4& operator=(const Rect4& o) {
-    l = o.l;
-    t = o.t;
-    r = o.r;
-    b = o.b;
-    return *this;
-  }
 };
 
 using EA::ArgScript::cCommandBase;
@@ -367,6 +363,16 @@ struct cHint {
   float mTimer;                    // +0x94
 
   cHint();                         // 0x0067b150
+  int AddRef() { return ++mRefCount; }
+  // The new count is the old value minus one, not a second read of the member (retail loads, adds -1, stores).
+  int Release() {
+    int n = mRefCount-- - 1;
+    if (n == 0) {
+      mRefCount = 1;
+      delete reinterpret_cast<cHintDtor*>(this);
+    }
+    return n;
+  }
   cHint* init();                   // 0x0067b150
   void dtor();                     // 0x0067b1f0
 };
@@ -374,19 +380,11 @@ struct cHint {
 template <class T>
 struct HintRef {
   T* p;
-  HintRef(T* q) : p(q) { if (p) p->mRefCount++; }
-  ~HintRef() {
-    if (p) {
-      int n = (*static_cast<volatile int*>(&p->mRefCount) += -1);
-      if (n == 0) {
-        p->mRefCount = 1;
-        delete reinterpret_cast<cHintDtor*>(p);
-      }
-    }
-  }
+  HintRef(T* q) : p(q) { if (p) p->AddRef(); }
+  HintRef(const HintRef& other) : p(other.p) { if (p) p->AddRef(); }
+  ~HintRef() { if (p) p->Release(); }
+  T* operator->() const { return p; }
 };
-
-
 
 cHint** HintVec::erase(cHint** first, cHint** last) {
   cHint** r = (cHint**)CopyRefs_00d3b3c0((void**)last, (void**)mpEnd, (void**)first);
@@ -429,13 +427,6 @@ struct Vec16 {
   char* insert(char* pos, unsigned short v); // 0x0067b030
 };
 
-struct VecRef {
-  int* begin;
-  int* end;
-  int* cap;
-  void insert(int* pos, int** value); // 0x0067b370
-};
-
 struct PtrVec {
   void** mpBegin;
   void** mpEnd;
@@ -451,6 +442,17 @@ inline EA::RectT<float>& AssignRect(EA::RectT<float>& dst, const EA::RectT<float
   dst.mBottom = src.mBottom;
   return dst;
 }
+
+inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+inline float Height(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+inline EA::Point2DT<float> Center(const EA::RectT<float>& r) {
+  EA::Point2DT<float> center;
+  center.x = (r.mRight + r.mLeft) * 0.5f;
+  center.y = (r.mBottom + r.mTop) * 0.5f;
+  return center;
+}
+
+inline bool IsKeySet(const Key& key) { return key.mInstance != 0 || key.mType != 0 || key.mGroup != 0; }
 
 IWindowOps* cUIHints::FindHintWin(int id) {
   return reinterpret_cast<IWindowOps*>(mpLayout->FindWindowByID(static_cast<unsigned int>(id), true));
@@ -483,6 +485,15 @@ bool cUIHints::Check(cHint* h) {
   return true;
 }
 
+extern "C" void* GetManager_00957f30() throw(...);                                   // 0x00957f30
+
+// @ 0x0067acc0
+IWindowOps* cUIHints::GetFlashParent() {
+  if (!mCur || !mCur->mFlashInstance) return 0;
+  EA::UTFWin::IWindowMgr* manager = (EA::UTFWin::IWindowMgr*)GetManager_00957f30();
+  return reinterpret_cast<IWindowOps*>(manager->GetMainWindow()->GetChild(mCur->mFlashInstance, true));
+}
+
 // @ 0x0067aed0
 const char* __stdcall FUN_0067aed0(int) { return "Remove all hints from the game."; }
 
@@ -495,17 +506,29 @@ cHint* cUIHints::FindHint(int id) {
   }
   return 0;
 }
+namespace SP { class cIConfigManager; }
+namespace SP { SP::cIConfigManager * ConfigManager(); }
 
+struct il2c_vc0_s0067af10 {
+    virtual int s0(int);
+};
+struct il2c_vr_s0067af10 { __forceinline int d4_s0067af10() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0067af10() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0067af10
 __declspec(noinline) bool cUIHints::All(HintConditionVector* v) {
-  unsigned n = static_cast<unsigned>(v->mpEnd - v->mpBegin);
-  for (unsigned i = 0; i < n; ++i) {
-    unsigned cnt = static_cast<unsigned>(
-        (reinterpret_cast<char*>(mCondEnd) - reinterpret_cast<char*>(mCondBegin)) >> 2);
-    if (cnt <= 0) return false;
-    if (!(*(mCondEnd - 1))->Evaluate(v->mpBegin[i])) return false;
-  }
-  return true;
+    int t1004, t1011, t1016, t1017, t1020;
+    int t1006 = 0;
+    int t1007 = (((il2c_vr_s0067af10*)(char*)v)->d4_s0067af10()) >> 2;
+    if ((unsigned int)t1007 > 0) {
+        do {
+            int t1014 = *(int*)((char*)*(int*)(char*)v + t1006*4);
+            int t1015 = (((il2c_vr_s0067af10*)((char*)this + 12))->d4_s0067af10()) >> 2;
+            if ((unsigned int)t1015 <= (unsigned int)0 || (t1016 = (int)mCondEnd, t1017 = (int)(*(int*)((char*)t1016 - 4)), t1020 = (int)((il2c_vc0_s0067af10*)t1017)->s0(t1014), (unsigned char)t1020 == (unsigned char)0)) {
+                return false;
+            }
+            t1006 = t1006 + 1;
+        } while ((unsigned int)t1006 < t1007);
+    }
+    return true;
 }
 
 // @ 0x0067af70
@@ -773,82 +796,73 @@ static __forceinline void InsertCounted_67b370(
 }
 
 // @ 0x0067b370
-void VecRef::insert(int* pos, int** value) {
+void HintVec::DoInsertValue(cHint** pos, HintRef<cHint>* value) {
   InsertCounted_67b370(reinterpret_cast<CountedRefVec_67b370*>(this),
                        reinterpret_cast<CountedRef_67b370**>(pos),
                        reinterpret_cast<CountedRef_67b370**>(value));
 }
 
 // @ 0x0067b4c0
-char cUIHints::ParseHints() {
+void cUIHints::ParseHints() {
   HintVec* vec = &mHintList;
-  cHint** first = vec->mpBegin;
-  cHint** last = vec->mpEnd;
-  cHint** pos = (cHint**)CopyRefs_00d3b3c0((void**)last, (void**)last, (void**)first);
-  reinterpret_cast<RefVec*>(vec)->DestroyRange((RefObject**)pos, (RefObject**)vec->mpEnd);
-  vec->mpEnd -= (last - first);
+  vec->erase(vec->mpBegin, vec->mpEnd);
 
   HintConditionVector ids;
-  ids.mpBegin = 0;
-  ids.mpEnd = 0;
-  ids.mpCapacity = 0;
   ((IPropManagerOps* (__cdecl *)())&SP::PropertyManager)()->GetIds(0x522de06, &ids);
   int n = static_cast<int>(ids.mpEnd - ids.mpBegin);
   vec->Reserve(n);
   for (int i = 0; i < n; i++) {
-    cHint* h = new ("cHint", 0, 0, 0, 0) cHint();
-    HintRef<cHint> ref(h);
+    HintRef<cHint> hint(new ("UI", 0, 0, 0, 0) cHint());
     PropertyListRef pl;
     unsigned count = 0;
     Key* data = 0;
     IPropManagerOps* pm = ((IPropManagerOps* (__cdecl *)())&SP::PropertyManager)();
     pl.Reset();
     pm->GetList(ids.mpBegin[i], 0x522de06, &pl);
-    h->mTriggerID = pl.p->mId;
+    hint->mTriggerID = pl.p->mId;
 
     GetPropertyArray(pl.p, 0x522de07, &count, &data);
-    h->mPresentList.Reserve(count);
-    for (unsigned k = 0; static_cast<int>(k) < static_cast<int>(count); k++) {
-      h->mPresentList.push_back(data[k].mInstance);
+    hint->mPresentList.Reserve(count);
+    for (int k = 0; k < static_cast<int>(count); k++) {
+      hint->mPresentList.push_back(data[k].mInstance);
     }
 
     count = 0;
     GetPropertyArray(pl.p, 0x522de08, &count, &data);
-    h->mAbsentList.Reserve(count);
-    for (unsigned k = 0; static_cast<int>(k) < static_cast<int>(count); k++) {
-      h->mAbsentList.push_back(data[k].mInstance);
+    hint->mAbsentList.Reserve(count);
+    for (int k = 0; k < static_cast<int>(count); k++) {
+      hint->mAbsentList.push_back(data[k].mInstance);
     }
 
     count = 0;
     GetPropertyArray(pl.p, 0x522de09, &count, &data);
-    h->mCancelList.Reserve(count);
-    for (unsigned k = 0; static_cast<int>(k) < static_cast<int>(count); k++) {
-      h->mCancelList.push_back(data[k].mInstance);
+    hint->mCancelList.Reserve(count);
+    for (int k = 0; k < static_cast<int>(count); k++) {
+      hint->mCancelList.push_back(data[k].mInstance);
     }
 
-    ReadProp(pl, 0x60472a7, 1, &h->mbB75);
-    ReadProp(pl, 0x60472a8, 1, &h->mbB76);
-    ReadProp(pl, 0x522de0a, 0xd, &h->mPeriod);
-    ReadProp(pl, 0x522de0b, 0xd, &h->mWait);
-    ReadProp(pl, 0x7e8708c, 0xd, &h->mLife);
-    ReadProp(pl, 0x7e87096, 0xd, &h->mCooldown);
-    ReadProp(pl, 0x522de0c, 0xd, &h->mFlash);
-    ReadProp(pl, 0x522de0d, 9, &h->mPriority);
+    ReadProp(pl, 0x60472a7, 1, &hint->mbB75);
+    ReadProp(pl, 0x60472a8, 1, &hint->mbB76);
+    ReadProp(pl, 0x522de0a, 0xd, &hint->mPeriod);
+    ReadProp(pl, 0x522de0b, 0xd, &hint->mWait);
+    ReadProp(pl, 0x7e8708c, 0xd, &hint->mLife);
+    ReadProp(pl, 0x7e87096, 0xd, &hint->mCooldown);
+    ReadProp(pl, 0x522de0c, 0xd, &hint->mFlash);
+    ReadProp(pl, 0x522de0d, 9, &hint->mPriority);
 
-    h->mbHasText = GetPropertyAsText(pl.p, 0x522de0e, &h->mText);
-    SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)pl.p, 0x522de11, &h->mFlashInstance);
-    SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)pl.p, 0x5234ce1, &h->mTypeInstance);
-    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pl.p, 0x522de10, (EA::ResourceMan::Key*)&h->mIcon)) h->mIcon.mType = 0x2f7d0004;
-    ReadProp(pl, 0x522de12, 0xa, &h->mTextColor);
-    h->mState = (h->mTypeInstance != 0x1f9e21e8);
+    hint->mbHasText = GetPropertyAsText(pl.p, 0x522de0e, &hint->mText);
+    SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)pl.p, 0x522de11, &hint->mFlashInstance);
+    SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)pl.p, 0x5234ce1, &hint->mTypeInstance);
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pl.p, 0x522de10, (EA::ResourceMan::Key*)&hint->mIcon)) hint->mIcon.mType = 0x2f7d0004;
+    ReadProp(pl, 0x522de12, 0xa, &hint->mTextColor);
+    hint->mState = (hint->mTypeInstance != 0x1f9e21e8);
 
     if (vec->mpEnd < vec->mpCapacity) {
-      ::new (vec->mpEnd++) HintRef<cHint>(h);
+      ::new (vec->mpEnd++) HintRef<cHint>(hint);
     } else {
-      vec->DoInsertValue(vec->mpEnd, &ref);
+      vec->DoInsertValue(vec->mpEnd, &hint);
     }
   }
-  return 0;
 }
 
 // @ 0x0067ba10
@@ -859,26 +873,20 @@ void cUIHints::InitHints() {
   mCondEnd -= (last - first);
   ParseHints();
 
-  cSPUILayout* lay = new ("cSPUILayout", 0, 0, 0, 0) cSPUILayout();
+  cSPUILayout* lay = new ("UI", 0, 0, 0, 0) cSPUILayout();
   mpLayout = lay;
   lay->Init(L"Hint", 0x40464100, true, 0xcbdf6e1d);
   IWindowOps* w = FindHintWin(-1);
   if (w) w->AddWinProc(this);
   mpLayout->SetVisibility(false);
   w = FindHintWin(0x5244c08);
-  AssignRect(mIconArea, *reinterpret_cast<EA::RectT<float>*>(w->GetArea()));
+  AssignRect(mIconArea, w->GetArea());
   w = FindHintWin(0x5246048);
-  if (w) {
-    float* r = w->GetArea();
-    mFlashTime = r[3] - r[1];
-  }
+  if (w) mFlashTime = Height(w->GetArea());
   w = FindHintWin(0x52432e0);
-  if (w) {
-    float* r = w->GetArea();
-    mOriginalFlash = r[3] - r[1];
-  }
+  if (w) mOriginalFlash = Height(w->GetArea());
   mState = 0;
-  KillAllHintsCmd* cmd = new ("cCommand", 0, 0, 0, 0) KillAllHintsCmd();
+  KillAllHintsCmd* cmd = new ("UI", 0, 0, 0, 0) KillAllHintsCmd();
   CheatManager()->AddCommand(kKillAllHintsName, cmd, 0);
 }
 
@@ -919,13 +927,8 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
   }
   if (!h) return;
   mCur = h;
-  IWindowOps* fp;
-  if (h->mFlashInstance == 0) {
-    fp = 0;
-  } else {
-    fp = GetFlashParent();
-    if (fp) mV54 = fp->GetStateValue();
-  }
+  IWindowOps* fp = h->mFlashInstance != 0 ? GetFlashParent() : 0;
+  if (fp) mV54 = fp->GetStateValue();
   IWindowOps* w0 = FindHintWin(-1);
   IWindowOps* w1 = FindHintWin(0x52432e0);
   IWindowOps* w2 = FindHintWin(0x5244c68);
@@ -934,10 +937,13 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
   IWindowOps* w5 = FindHintWin(0x5244c08);
   IWindowOps* w6 = FindHintWin(0x6525790);
   if (h->mbB76) {
+    // The alternate pair of text windows (w3, w4) takes the place of the normal pair.
     w1->SetFlag(1, 0);
     w2->SetFlag(1, 0);
     w3->SetFlag(1, 1);
     w4->SetFlag(1, 1);
+    w1 = w3;
+    w2 = w4;
   } else {
     w1->SetFlag(1, 1);
     w2->SetFlag(1, 1);
@@ -967,72 +973,67 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
     w1->SetText(L"");
   }
   w1->SetShadeColor(h->mTextColor);
-  Rect4 area;
+  EA::RectT<float> area;
   SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
   w1->Find(0xf15f4bd)->SetVisibleFlag(0);
-  float f2c = 0.0f;
-  float* r = w1->GetArea();
-  float aw = area.r - area.l;
-  if ((r[2] - r[0]) + 20.0f > aw) {
-    w1->SetSize(aw - 20.0f, mOriginalFlash * 2.0f);
-    f2c = mOriginalFlash;
+  float extraHeight = 0.0f;
+  const EA::RectT<float>& textArea = w1->GetArea();
+  float areaWidth = Width(area);
+  if (Width(textArea) + 20.0f > areaWidth) {
+    w1->SetSize(areaWidth - 20.0f, mOriginalFlash * 2.0f);
+    extraHeight = mOriginalFlash;
   } else {
-    r = w1->GetArea();
-    w1->SetSize(r[2] - r[0], mOriginalFlash);
+    w1->SetSize(Width(w1->GetArea()), mOriginalFlash);
   }
-  float f10 = w1->GetArea()[2];
-  if (h->mIcon.mInstance == 0 && h->mIcon.mType == 0 && h->mIcon.mGroup == 0) {
-    w5->SetFlag(1, 0);
-  } else {
+  float right = w1->GetArea().mRight;
+  if (IsKeySet(h->mIcon)) {
     w5->SetFlag(1, 1);
     ImageRef img;
     if (w5->GetChildImage()) {
-      IWindowOps* p = w5->GetChildImage();
-      IWindowOps* y = p ? p->Find(0xef3c47cf) : 0;
+      IWindowOps* child = w5->GetChildImage();
+      IWindowOps* icon = child ? child->Find(0xef3c47cf) : 0;
       if (h->mIcon.mInstance != 0) {
         CreateImageFromResource2(&h->mIcon, ((void**)((AutoRefCount*)&img)->AsPPTypeParam()), 0, -1, -1);
-        y->SetImage(img.p);
+        icon->SetImage(img.p);
       }
       w5->InvalidateLayout();
-      w5->SetArea(&mIconArea.mLeft);
-      f10 += 3.0f;
-      float* rr = w1->GetArea();
-      float mid = (rr[3] + rr[1]) * 0.5f;
-      float* r5 = w5->GetArea();
-      w5->SetPhysicalPosition(f10, mid - (r5[3] - r5[1]) * 0.5f);
+      w5->SetArea(mIconArea);
+      right += 3.0f;
+      EA::Point2DT<float> textCenter = Center(w1->GetArea());
+      w5->SetPhysicalPosition(right, textCenter.y - Height(w5->GetArea()) * 0.5f);
       if (fp) {
-        float* fr = fp->GetArea();
-        float t = ((fr[3] - fr[1]) * (mIconArea.mRight - mIconArea.mLeft) * 0.5f) / (fr[2] - fr[0]);
-        float cy = (mIconArea.mBottom + mIconArea.mTop) * 0.5f;
-        Rect4 rc;
-        rc.t = cy - t;
-        rc.l = f10;
-        rc.r = (mIconArea.mRight - mIconArea.mLeft) + f10;
-        rc.b = cy + t;
-        w5->SetArea(&rc.l);
+        const EA::RectT<float>& flashArea = fp->GetArea();
+        float halfHeight = (Height(flashArea) * Width(mIconArea) * 0.5f) / Width(flashArea);
+        float centerY = Center(mIconArea).y;
+        EA::RectT<float> iconArea;
+        iconArea.mLeft = right;
+        iconArea.mTop = centerY - halfHeight;
+        iconArea.mRight = right + Width(mIconArea);
+        iconArea.mBottom = centerY + halfHeight;
+        w5->SetArea(iconArea);
       }
-      float* r5b = w5->GetArea();
-      f10 = ((r5b[2] - r5b[0]) + f10) + 3.0f;
+      right += Width(w5->GetArea()) + 3.0f;
     }
+  } else {
+    w5->SetFlag(1, 0);
   }
   if (bSplit) {
     w2->SetFlag(1, 1);
     w2->SetText(s2.mpBegin);
     w2->SetShadeColor(h->mTextColor);
     w2->Find(0xf15f4bd)->SetVisibleFlag(0);
-    float* r2 = w2->GetArea();
-    w2->SetPhysicalPosition(f10, r2[1]);
-    float* r2b = w2->GetArea();
-    f10 = (r2b[2] - r2b[0]) + f10;
+    w2->SetPhysicalPosition(right, w2->GetArea().mTop);
+    right += Width(w2->GetArea());
   } else {
     w2->SetFlag(1, 0);
   }
   IWindowOps* w7 = FindHintWin(0x5246048);
-  w7->SetSize(f10 + 10.0f, mFlashTime + f2c);
-  float* r7 = w7->GetArea();
+  w7->SetSize(right + 10.0f, mFlashTime + extraHeight);
+  EA::RectT<float> panelArea;
+  AssignRect(panelArea, w7->GetArea());
   w7->SetPosition(
-      static_cast<float>(floor(static_cast<double>(area.l + ((area.r - area.l) - (r7[2] - r7[0])) * 0.5f))),
-      r7[1]);
+      static_cast<float>(floor(static_cast<double>(area.mLeft + (Width(area) - Width(panelArea)) * 0.5f))),
+      panelArea.mTop);
 }
 
 // @ 0x0067c350
@@ -1049,26 +1050,40 @@ void cUIHints::UpdateHints(char b, char c) {
   mCur = 0;
 }
 
+struct C_0067c350_s0067c3b0 { void FUN_0067c350(unsigned int, unsigned int); };
 // @ 0x0067c3b0
 void cUIHints::Next(int a, char b) {
-  cHint** it = mHintList.mpBegin;
-  cHint** end = mHintList.mpEnd;
-  if (it != end) {
-    cHint* e;
-    while ((e = *it, static_cast<int>(e->mTriggerID) != a)) {
-      ++it;
-      if (it == end) return;
+    int t1006;
+    int t1001 = *(int*)((char*)this + 32);
+    int t1002 = *(int*)((char*)this + 36);
+    if (t1001 != t1002) {
+        for (;;) {
+            t1006 = *(int*)t1001;
+            if (*(int*)((char*)t1006 + 8) != (int)a) {
+                t1001 = t1001 + 4;
+                if (t1001 != t1002) {
+                    continue;
+                }
+                return;
+            }
+            break;
+        }
+        if (b != 0) {
+            if (*(int*)((char*)t1006 + 144) == 1) {
+                return;
+            }
+            *(int*)((char*)t1006 + 144) = 1;
+        } else {
+            if (*(int*)((char*)t1006 + 144) == 0) {
+                return;
+            }
+            if ((int)mCur == t1006) {
+                ((C_0067c350_s0067c3b0*)this)->FUN_0067c350(0, 1);
+            }
+            *(int*)((char*)t1006 + 144) = 0;
+        }
+        *(float*)((char*)t1006 + 148) = (float)(float)0;
     }
-    if (b == 0) {
-      if (e->mState == 0) return;
-      if (mCur == e) UpdateHints(0, 1);
-      e->mState = 0;
-    } else {
-      if (e->mState == 1) return;
-      e->mState = 1;
-    }
-    e->mTimer = 0.0f;
-  }
 }
 
 // @ 0x0067c420
@@ -1085,8 +1100,8 @@ int cUIHints::SetEnabled(char a, int b) {
 
 // @ 0x0067c450
 void cUIHints::UpdateHintTimers(float dt) {
-  unsigned int bestType = 0xffffffff;
-  unsigned int uBest = 0;
+  int bestPriority = -1;
+  unsigned int bestType = 0;
   cHint* pBest = 0;
   cHint** pCurrent = mHintList.mpBegin;
   cHint** pRangeEnd = mHintList.mpEnd;
@@ -1153,26 +1168,17 @@ void cUIHints::UpdateHintTimers(float dt) {
         }
         break;
       default:
-        break;
+        continue;
     }
     if (mState == 0 || pHint->mbB75 != 0) {
-      unsigned int uType = pHint->mTypeInstance;
-      if (uType == 2) {
-        if (uBest == 2) {
-          if (pHint->mPriority > bestType) {
-            bestType = pHint->mPriority;
-            uBest = uType;
-            pBest = pHint;
-          }
-        } else {
-          bestType = pHint->mPriority;
-          uBest = uType;
-          pBest = pHint;
-        }
-      } else if (uBest != 2) {
-        if (pHint->mPriority > bestType) {
-          bestType = pHint->mPriority;
-          uBest = uType;
+      if (pHint->mTypeInstance == 2 && bestType != 2) {
+        bestType = pHint->mTypeInstance;
+        bestPriority = pHint->mPriority;
+        pBest = pHint;
+      } else if ((pHint->mTypeInstance == 2 && bestType == 2) || (pHint->mTypeInstance != 2 && bestType != 2)) {
+        if ((int)pHint->mPriority > bestPriority) {
+          bestPriority = pHint->mPriority;
+          bestType = pHint->mTypeInstance;
           pBest = pHint;
         }
       }
@@ -1181,10 +1187,9 @@ void cUIHints::UpdateHintTimers(float dt) {
 
   if (pBest != 0) {
     if (pBest->mTypeInstance == 0x1f9e21e8 || mLastUpdateTime - 20.0f > mLastHintTime) {
-      cHint* pVisible = mCur;
-      if (pVisible != 0 && pVisible != pBest) {
-        pVisible->mState = 3;
-        SetVisibility(0, pVisible);
+      if (mCur != 0 && mCur != pBest) {
+        mCur->mState = 3;
+        SetVisibility(0, mCur);
       }
       if (pBest->mState == 3) {
         pBest->mState = 4;
@@ -1197,23 +1202,38 @@ void cUIHints::UpdateHintTimers(float dt) {
   }
 }
 
+struct il2c_vc0_s0067c790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int);
+};
+struct il2c_vc1_s0067c790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5(int, int, int);
+};
+extern "C" int __cdecl FUN_0067cac0(...);
+extern "C" int __cdecl FUN_0067dcc0(...);
 // @ 0x0067c790
 void __stdcall DisableAllHints(int /*unused*/) {
-  cUIHints* pThis = ((class cUIHints* (*)())&SP::HintManager)();
-  if (pThis->mState <= 2) {
-    cHint* pVisible = pThis->mCur;
-    pThis->mState = 2;
-    if (pVisible != 0) {
-      pThis->mCur->mState = (pThis->mCur->mTypeInstance == 0x1f9e21e8) ? 0 : 1;
-      pThis->mCur->mTimer = 0.0f;
-      pThis->SetVisibility(0, pThis->mCur);
+    int t1002 = (int)FUN_0067cac0();
+    if ((unsigned int)*(volatile int*)((char*)t1002 + 72) <= 2) {
+        int t1007 = *(int*)((char*)t1002 + 76);
+        unsigned char t1008 = 0;
+        *(int*)((char*)t1002 + 72) = 2;
+        if (t1007 != 0) {
+            if (*(int*)((char*)t1007 + 112) == 530457064) {
+                t1008 = 1;
+            }
+            *(int*)((char*)t1007 + 144) = (int)(unsigned char)((int)t1008 == 0);
+            *(float*)((char*)*(int*)((char*)t1002 + 76) + 148) = (float)(float)0;
+            ((cUIHints*)t1002)->SetVisibility(false, (cHint *)((unsigned int)*(int*)((char*)t1002 + 76)));
+        }
+        *(int*)((char*)t1002 + 76) = 0;
     }
-    pThis->mCur = 0;
-  }
-  pThis = ((class cUIHints* (*)())&SP::HintManager)();
-  pThis->mState = 3;
-  ((IConfigManagerOps*)SP::ConfigManager())->SetBool(0x4ea96cb, 0);
-  ((IMessageServerOps*)SP::MessageServer())->PostMsg(0x670eccd, 0, 0);
+    *(int*)((char*)FUN_0067cac0() + 72) = 3;
+    ((il2c_vc0_s0067c790*)(int)SP::ConfigManager())->s11(82482891, 0);
+    ((il2c_vc1_s0067c790*)FUN_0067dcc0())->s5(108063949, 0, 0);
 }
 
 // @ 0x0067c830
@@ -1281,29 +1301,41 @@ void cUIHints::Update() {
   }
 }
 
+struct C_0067bc30_s0067c9b0 { void FUN_0067bc30(unsigned int, unsigned int); };
 // @ 0x0067c9b0
 void cUIHints::Refresh() {
-  cHint* pVisible = mCur;
-  if (pVisible != 0) {
-    pVisible->mState = (pVisible->mTypeInstance != 0x1f9e21e8);
-    pVisible->mTimer = 0.0f;
-    SetVisibility(0, pVisible);
-  }
-  mCur = 0;
-  cHint** pCurrent = mHintList.mpBegin;
-  cHint** pRangeEnd = mHintList.mpEnd;
-  do {
-    if (pCurrent == pRangeEnd) return;
-    cHint* pHint = *pCurrent;
-    int state = pHint->mState;
-    if (state == 1) {
-      pHint->mTimer = 0.0f;
-    } else if (static_cast<unsigned int>(state - 2) < 2) {
-      pHint->mState = (pHint->mTypeInstance != 0x1f9e21e8);
-      pHint->mTimer = 0.0f;
+    int t1019;
+    float t1001 = (float)0;
+    int t1005 = *(int*)&mCur;
+    unsigned char t1006 = 0;
+    if (t1005 != 0) {
+        if (*(int*)((char*)t1005 + 112) == 530457064) {
+            t1006 = 1;
+        }
+        *(int*)((char*)t1005 + 144) = (int)(unsigned char)((int)t1006 == 0);
+        *(float*)((char*)(*(int*)&mCur) + 148) = (float)t1001;
+        ((cUIHints*)((C_0067bc30_s0067c9b0*)this))->SetVisibility(false, (cHint *)(*(int*)&mCur));
+        t1001 = (float)0;
     }
-    ++pCurrent;
-  } while (true);
+    int t1015 = *(int*)((char*)this + 32);
+    mCur = 0;
+    int t1016 = *(int*)((char*)this + 36);
+    if (t1015 != t1016) {
+        do {
+            int t1017 = *(int*)t1015;
+            int t1018 = *(int*)((char*)t1017 + 144);
+            do {
+                if (t1018 != 1) {
+                    if (t1018 < 2 || t1018 > 3) {
+                        break;
+                    }
+                    *(int*)((char*)t1017 + 144) = (int)(unsigned char)((int)(*(int*)((char*)t1017 + 112)) != 530457064);
+                }
+                *(float*)((char*)t1017 + 148) = (float)t1001;
+            } while (0);
+            t1015 = t1015 + 4;
+        } while (t1015 != t1016);
+    }
 }
 
 // @ 0x0067ca40

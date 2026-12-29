@@ -395,16 +395,20 @@ void RetailEditorHandle::SetState(int state, bool animate)
 #define ANIM(pAnimator, model, prop, value, time) \
     ((void(__thiscall*)(void*, ModelAutoRef<RetailMWModel>, int, float, float, int))(*reinterpret_cast<void***>(pAnimator))[6])((pAnimator), (model), (prop), (value), (time), 1)
     if (state != mCurrentState && mCurrentState == 1) {
-        if (GetModel())
+        if (GetModel()) {
             ((Model*)GetModel())->SetFlag(true);
-        if (GetOverdrawModel())
+            ReserveScratchSlots<1>();   // retail reserves one unused dword after the call
+        }
+        if (GetOverdrawModel()) {
             ((Model*)GetOverdrawModel())->SetFlag(true);
+            ReserveScratchSlots<1>();   // retail reserves one unused dword after the call
+        }
     }
 
     float time;
-    void* animator = 0;
+    void* tactility = 0;
     if (animate)
-        animator = (cAnimManager*)SP::EditorTactilityManager();
+        tactility = (cAnimManager*)SP::EditorTactilityManager();
     time = (state == 1) ? mFadeOutTime : mFadeInTime;
 
     if (GetModel()) {
@@ -412,7 +416,7 @@ void RetailEditorHandle::SetState(int state, bool animate)
         float newAlpha = ((float(__thiscall*)(RetailEditorHandle*, int))(*reinterpret_cast<void***>(this))[0xe])(this, state);
         if (oldAlpha != newAlpha) {
             if (animate)
-                ANIM(animator, mModel, 4, newAlpha, time);
+                ANIM(tactility, mModel, 4, newAlpha, time);
             else
                 GetModel()->mAlpha = newAlpha;
         }
@@ -421,12 +425,11 @@ void RetailEditorHandle::SetState(int state, bool animate)
         GetHandleColor(&newColor, state);
         if (Vector3_NotEqual(&oldColor, &newColor)) {
             if (animate) {
-                ANIM(animator, mModel, 1, newColor.x, time);
-                ANIM(animator, mModel, 2, newColor.y, time);
-                ANIM(animator, mModel, 3, newColor.z, time);
+                ANIM(tactility, mModel, 1, newColor.x, time);
+                ANIM(tactility, mModel, 2, newColor.y, time);
+                ANIM(tactility, mModel, 3, newColor.z, time);
             } else {
-                Vector3F& dst = GetModel()->mColor;
-                dst = newColor;
+                GetModel()->mColor = newColor;
             }
         }
     }
@@ -436,7 +439,7 @@ void RetailEditorHandle::SetState(int state, bool animate)
         float newAlpha = GetOverdrawAlpha(state);
         if (oldAlpha != newAlpha) {
             if (animate)
-                ANIM(animator, mOverdrawModel, 4, newAlpha, time);
+                ANIM(tactility, mOverdrawModel, 4, newAlpha, time);
             else
                 GetOverdrawModel()->mAlpha = newAlpha;
         }
@@ -445,12 +448,11 @@ void RetailEditorHandle::SetState(int state, bool animate)
         GetOverdrawColor(&newColor, state);
         if (Vector3_NotEqual(&oldColor, &newColor)) {
             if (animate) {
-                ANIM(animator, mOverdrawModel, 1, newColor.x, time);
-                ANIM(animator, mOverdrawModel, 2, newColor.y, time);
-                ANIM(animator, mOverdrawModel, 3, newColor.z, time);
+                ANIM(tactility, mOverdrawModel, 1, newColor.x, time);
+                ANIM(tactility, mOverdrawModel, 2, newColor.y, time);
+                ANIM(tactility, mOverdrawModel, 3, newColor.z, time);
             } else {
-                Vector3F& dst = GetOverdrawModel()->mColor;
-                dst = newColor;
+                GetOverdrawModel()->mColor = newColor;
             }
         }
     }

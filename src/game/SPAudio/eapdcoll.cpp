@@ -9,10 +9,9 @@
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include <stdio.h>
 #include <intrin.h>
+#include <new>
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
-struct S_00a47f70;
-extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
 extern "C" char* FUN_00a67cb0() throw(...);  // 0x00a67cb0
 namespace EA { namespace Audio { namespace Eapd { struct CollObject; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int) throw(...); } } }  // 0x00a57730
@@ -23,7 +22,15 @@ namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Au
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
-int FUN_00921340(unsigned int);  // 0x00921340
+namespace FixedHash { unsigned GetPrevBucketCount(unsigned bucketCountHint); }          // 0x00921340
+struct PoolRehashPolicy {
+    float scale;
+    float growth;
+    int   limit;
+    void GetRehashRequired(unsigned char* out, int a, int b, int c);                    // 0x00921440
+    int  GetBucketCount(int elementCount);                                              // 0x009213c0
+};
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; struct t_object; struct t_symbol; struct InitAllocator; } } }
 namespace EA { namespace Audio { namespace Eapd { void Symbol_(void*, unsigned int, unsigned int); } } }  // 0x00a57d20
 
 #define NOINLINE __declspec(noinline)
@@ -31,6 +38,24 @@ namespace EA { namespace Audio { namespace Eapd { void Symbol_(void*, unsigned i
 namespace EA {
 namespace Audio {
 namespace Eapd {
+
+bool class_addlist(t_class* s, void* v) throw(...);                             // 0xa47f70
+
+struct CollKey {
+    uint32_t type;
+    union {
+        uint32_t value;
+        float    fvalue;
+    };
+    uint32_t sym;
+};
+static __forceinline CollKey MakeFloatKey(float value)
+{
+    CollKey k;
+    k.type = 1;
+    k.fvalue = value;
+    return k;
+}
 
 struct Atom {
     uint32_t mType;
@@ -66,7 +91,11 @@ struct InsResult {
     InsResult(CollNode* n, CollNode** b, bool inserted) : node(n), bucket(b), ok(inserted) {}
 };
 
-struct CollIter;
+struct CollList;
+struct CollIter {
+    CollList* mpNode;
+    CollIter(CollList* p) : mpNode(p) {}
+};
 struct CollList {
     CollList* next;
     CollList* prev;
@@ -75,9 +104,42 @@ struct CollList {
     void Destroy() throw();                                       // 0x620230
     void MergeSort(CollList* other, Atom key);                    // 0xa58a70
     void Sort(Atom key);                                          // 0xa58fa0
+    __forceinline CollIter begin() { return CollIter(next); }
+    __forceinline CollIter end() { return CollIter(this); }
+    // eastl::intrusive_list's splice of a range and of a whole list, inlined
+    __forceinline void Splice(CollIter position, CollIter first, CollIter last)
+    {
+        if (first.mpNode != last.mpNode) {
+            CollList* const pFirst = first.mpNode;
+            CollList* const pLast = last.mpNode->prev;
+            pLast->next->prev = pFirst->prev;
+            pFirst->prev->next = pLast->next;
+            CollList* const pNext = position.mpNode;
+            CollList* const pPrev = pNext->prev;
+            pPrev->next = pFirst;
+            pFirst->prev = pPrev;
+            pLast->next = pNext;
+            pNext->prev = pLast;
+        }
+    }
+    __forceinline void Splice(CollIter position, CollList& other)
+    {
+        if (other.next != &other) {
+            CollList* const pNext = position.mpNode;
+            CollList* const pPrev = pNext->prev;
+            CollList* const pFirst = other.next;
+            CollList* const pLast = other.prev;
+            pPrev->next = pFirst;
+            pFirst->prev = pPrev;
+            pLast->next = pNext;
+            pNext->prev = pLast;
+            other.prev = other.next = &other;
+        }
+    }
 };
 
 struct CollListOwned : CollList {
+    __forceinline CollListOwned() { next = prev = this; }
     __forceinline ~CollListOwned() throw() { Destroy(); }
 };
 
@@ -97,13 +159,7 @@ struct RehashResult {
     uint32_t count;
 };
 
-class HashPolicy {
-public:
-    uint32_t mReserved[3];
-    void Rehash(RehashResult* out, unsigned buckets, unsigned elems, int flag); // 0x921440
-};
-
-class CollIAlloc {
+class __declspec(novtable) CollIAlloc {
 public:
     virtual void  v0();
     virtual void  v1();
@@ -125,10 +181,24 @@ struct FixedPool {
     unsigned    mCount;
     unsigned    mHigh;
 
-    bool  Init(unsigned size, int count, void* a, void* b);       // 0xa53210
-    void  Destroy();                                              // 0xa531b0
+    bool  Init(unsigned size, int count, InitAllocator* a, InitAllocator* b); // 0xa53210
     void* Alloc();                                                // 0xa532b0
-    ~FixedPool() { Destroy(); }
+    __forceinline FixedPool(const char* name)
+    {
+        mVt0 = reinterpret_cast<void*>(0x1454fac);
+        mFlags0 = 0;
+        mName0 = name;
+        *reinterpret_cast<void**>(&mAlloc) = reinterpret_cast<void*>(0x1454fac);
+        mFlags1 = 0;
+        mName1 = name;
+        mReserved18 = 0;
+        mBegin = 0;
+        mEnd = 0;
+        mFree = 0;
+        mCount = 0;
+        mHigh = 0;
+    }
+    ~FixedPool();                                                 // 0xa531b0
 };
 
 class CollPool : public CollIAlloc {
@@ -156,8 +226,33 @@ struct CollTableAllocator {
     unsigned    mSize;
     CollNode*   mSpecial;
 
+    bool InitBuckets(unsigned count, InitAllocator* a, InitAllocator* b);         // 0x00a53360
     ~CollTableAllocator();                                        // 0xa67d30
 };
+
+// What the table is searched by: an unlinked list node with the key atom, the start of a CollNode.
+struct CollLookupKey {
+    CollNode* mPrev;
+    CollNode* mNext;
+    Atom      mKey;
+
+    CollLookupKey(const Atom& key)
+    {
+        mPrev = mNext = 0;
+        mKey = key;
+    }
+};
+
+// What the table stores: a CollNode without its hash chain.
+struct CollEntry {
+    CollLookupKey mKey;
+    uint32_t      mCount;
+    void*         mData;
+
+    CollEntry(const CollLookupKey& key, uint32_t count, void* data) : mKey(key), mCount(count), mData(data) {}
+};
+
+struct UniqueKeysTag {};   // the empty tag eastl::hashtable passes to its unique-key insert
 
 class CollTable {
 public:
@@ -165,7 +260,7 @@ public:
     CollNode**         mBuckets;                                  // +0x04
     uint32_t           mBucketCount;                              // +0x08
     uint32_t           mElems;                                    // +0x0c
-    HashPolicy         mPolicy;                                   // +0x10
+    ::PoolRehashPolicy mPolicy;                                   // +0x10
     CollTableAllocator mAllocator;                                // +0x1c
 
     __forceinline unsigned HashOf(CollNode* n)
@@ -178,17 +273,32 @@ public:
     }
 
     bool       Init(int count, void* a, void* b);                 // 0xa58950
-    void       InitName(const char* name);                        // 0xa59250
+    CollTable(const char* name);                                  // 0xa59250
     void       Destroy();                                         // 0xa589e0
     ~CollTable();                                                 // 0xa589e0
     void       FreeChains(unsigned count);                        // 0xa57900
     CollNode** NewBuckets(unsigned count);                        // 0xa57880
-    CollNode*  Find(CollNode* head, CollNode* key, unsigned h);   // 0xa579d0
-    Pair*      Lookup(Pair* out, CollNode* key);                  // 0xa57a20
+    // The body is here as well: cl then knows that the search changes nothing.
+    __declspec(noinline) CollNode* Find(CollNode* head, CollNode* key, unsigned h)   // 0xa579d0
+    {
+        (void)h;
+        for (; head; head = head->mChain) {
+            if (key->mKey.mType == head->mKey.mType) {
+                if (key->mKey.mType == 1) {
+                    if (*(float*)&key->mKey.mValue == *(float*)&head->mKey.mValue)
+                        return head;
+                } else if (key->mKey.mType == 2 && key->mKey.mValue == head->mKey.mValue)
+                    return head;
+            }
+        }
+        return 0;
+    }
+    Pair       Lookup(const CollLookupKey& key);                  // 0xa57a20
     CollNode*  AllocNode(CollNode* src);                          // 0xa57aa0
     void       FreeList(CollNode** v, unsigned n);                // 0xa57af0
-    Pair*      EraseNode(Pair* out, CollNode* key, CollNode** bucket); // 0xa583e0
-    InsResult  InsertIns(CollNode* key, unsigned unused); // 0xa58480
+    Pair       EraseNode(Pair it);                                // 0xa583e0
+    CollNode*  End() { return mBuckets[mBucketCount]; }
+    InsResult  InsertIns(const CollEntry& entry, UniqueKeysTag);  // 0xa58480
 };
 
 struct FixedVectorBuffer {
@@ -197,6 +307,13 @@ struct FixedVectorBuffer {
     uint8_t*  mpCapacity;                                         // +0x08
     uint32_t  mReserved0c;                                        // +0x0c
     uint8_t   mBuffer[0x80];                                      // +0x10
+
+    __forceinline FixedVectorBuffer()
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        *mpBegin = 0;
+    }
 };
 
 struct CollRecv {
@@ -211,15 +328,16 @@ struct CollRecv {
     OutletList*       mOutlets;                                   // +0x1b8
     void*             mOutlets2;                                  // +0x1bc
 
-    CollRecv* Construct(void* arg);                               // 0xa592f0
+    CollRecv(void* arg);                                          // 0xa592f0
     ~CollRecv();                                                  // 0xa59150
     void Clear();                                                 // 0xa587a0
     bool InitTable(int count, void* a, void* b);                  // 0xa58950
     bool Init(unsigned a, unsigned b, void* alloc);               // 0xa58b00
     void Add(Atom key, unsigned count, void* data);               // 0xa58ba0
     void EraseKey(Atom key);                                      // 0xa586d0
+    bool LookupKey(CollKey key, int* outA, int* outB);            // 0xa57b60
     bool LookupKey(uint32_t a0, uint32_t a1, uint32_t a2, int* outA, int* outB); // 0xa57b60
-    bool LookupIndex(Atom key, int idx, void* out); // 0xa57be0
+    __declspec(noalias) bool LookupIndex(CollKey key, int idx, void* out);  // 0xa57be0, keeps no pointer to out
 };
 
 struct CollLess {
@@ -242,7 +360,7 @@ struct t_collwrite {
     t_symbol mName;                                               // +0x28
 };
 
-extern "C" extern char g_vtbl_1403934[];         // 0x01403934  base allocator vftable
+extern "C" void* g_1403934[];                    // 0x01403934  base allocator vftable
 extern "C" extern char g_vtbl_1454fac[];         // 0x01454fac  EapdAllocator vftable
 struct AllocVtableArg {
     void*       p;
@@ -250,7 +368,7 @@ struct AllocVtableArg {
     const char* s;
 
     AllocVtableArg(const char* name) : p(g_vtbl_1454fac), f(0), s(name) {}
-    ~AllocVtableArg() { p = g_vtbl_1403934; }
+    ~AllocVtableArg() { p = g_1403934; }
 };
 
 typedef void* (*PdClassNewExtFn)(t_symbol*, const char*, void*, int, int, int, int, int, int, void*, int);
@@ -258,23 +376,20 @@ typedef void* (*PdClassNewExtFn)(t_symbol*, const char*, void*, int, int, int, i
 extern "C" void      outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv) throw(...); // 0xa49e40
 void      outlet_symbol(t_outlet* x, t_symbol s);                                                   // 0xa49df0
 extern "C" bool      FUN_00a47f50(void* c, void* fn) throw(...);                                   // 0xa47f50
-void*     outlet_new(void* x, uint32_t s1, const char* s2);                     // 0xa49d30
-extern "C" bool      pd_bind(void* x, uint32_t a, const char* b) throw(...);                          // 0xa67620
-extern "C" void      sys_vgui_00a671b0(void* x, uint32_t a, const char* b) throw(...);                         // 0xa671b0
-void      atom_string(Atom* a, Atom* b, int c);                                 // 0xa469b0
-struct CollIter {
-    CollList* mpNode;
-    CollIter(CollList* p) : mpNode(p) {}
-};
-void      CollWriteNew(void* a, void* b);                                       // 0xa57700
-void      CollReadNew(void* x, void* a, void* b);                               // 0xa576c0
-void      CollReadFloat(void* x, float f);                                      // 0xa58040
-void      CollReadSymbol(void* x, unsigned a, unsigned b);                      // 0xa580d0
-void      CollReadLength(void* x, void* a, void* b);                            // 0xa58150
-void      CollReadNth(void* x, void* a, void* b);                               // 0xa58260
-void      CollFloat(void* x, float f);                                          // 0xa57c60
-void      CollWriteDelete(void* x, unsigned a, unsigned b, int argc, void* argv); // 0xa588d0
-void      CollWriteClear(void* x, unsigned a, unsigned b);                      // 0xa58920
+t_outlet* outlet_new(t_object* owner, t_symbol s);                              // 0xa49d30
+extern "C" bool      pd_bind(void* x, t_symbol s) throw(...);  // 0xa67620
+extern "C" void      sys_vgui_00a671b0(void* x, t_symbol s) throw(...);  // 0xa671b0
+void      atom_string(const t_atom* a, char* buf, int bufsize);                 // 0xa469b0
+struct CollObject;
+CollObject* CollWriteNew(unsigned a, unsigned b);                               // 0xa57700
+CollObject* CollReadNew(unsigned a, unsigned b);                                // 0xa576c0
+void      PdFloat_(void* x, float f);                                           // 0xa58040
+void      PdSymbol_(void* x, uint32_t a, uint32_t b);                           // 0xa580d0
+void      PdLength(void* x, t_symbol s, int argc, void* atoms);                 // 0xa58150
+void      PdNth(void* x, t_symbol s, int argc, void* atoms);                    // 0xa58260
+NOINLINE void Float_(t_coll* x, float f);                                       // 0xa57c60
+void      FUN_00a588d0(void* x, uint32_t a, const char* b, int argc, Atom* argv); // 0xa588d0
+void      FUN_00a58920(void* x);                                                // 0xa58920
 void      CollParseOldData(t_coll* x, int arg2, int arg3, int count, Atom* atoms); // 0xa58cf0
 bool      CollWriteClassNew();                                                  // 0xa58ec0
 
@@ -283,10 +398,10 @@ extern t_symbol    gEmptySymbol;       // 0x167589c
 extern "C" int         gOutletCount;       // 0x167545c
 t_class* gCollClass = 0;         // 0x16755f4
 t_symbol gBindSymbol = {0, 0};   // 0x16755f8 (mHash 0x16755f8, mpName 0x16755fc)
-uint32_t gAtomSymbol = 0;        // 0x1675600
-uint32_t gCollWriteClass2 = 0;   // 0x1675608
+t_symbol gCommaSymbol = {0, 0};  // 0x1675600 ","
+t_symbol gColonSymbol = {0, 0};  // 0x1675608 ":"
 t_class* gCollReadClass = 0;     // 0x1675610
-uint32_t gFloatSymbol = 0;       // 0x1675614
+t_symbol gDownSymbol = {0, 0};   // 0x1675614 "down"
 t_class* gCollWriteClass = 0;    // 0x167561c
 extern uint32_t    gListSymbol2;       // 0x16758a0
 static const char* gAllocatorName = "EAPd";     // 0x015543b0
@@ -314,10 +429,10 @@ bool CollPool::Init(int count, void* a, void* b)
     if (n < 3)
         mSize = 3;
     else
-        mSize = FUN_00921340(n) + 1;
+        mSize = ::FixedHash::GetPrevBucketCount(n) + 1;
     if (mSize * 4 == 0x20)
-        ok = reinterpret_cast<FixedPool*>(this)->Init(0x20, count + 1, a, b);
-    else if (reinterpret_cast<FixedPool*>(this)->Init(0x20, count, a, b)) {
+        ok = reinterpret_cast<FixedPool*>(this)->Init(0x20, count + 1, static_cast<InitAllocator*>(a), static_cast<InitAllocator*>(b));
+    else if (reinterpret_cast<FixedPool*>(this)->Init(0x20, count, static_cast<InitAllocator*>(a), static_cast<InitAllocator*>(b))) {
         void* buf = Alloc(mSize * 4);
         mBuf = buf;
         ok = (buf != 0);
@@ -348,33 +463,16 @@ void CollList::SpliceNodes(CollIter a, CollList* b, CollIter c, CollIter d)
 
 // @ 0x00a57a20
 namespace EA { namespace Audio { namespace Eapd {
-Pair* CollTable::Lookup(Pair* out, CollNode* key)
+Pair CollTable::Lookup(const CollLookupKey& key)
 {
-    const unsigned c = HashOf(key);
-    CollNode** const buckets = mBuckets;
-    const unsigned count = mBucketCount;
-    const unsigned n = c % count;
-    CollNode* const pNode = Find(buckets[n], key, c);
-    *out = pNode ? Pair(pNode, buckets + n) : Pair(buckets + count);
-    return out;
+    CollNode* const node = (CollNode*)&key;
+    const unsigned c = HashOf(node);
+    const unsigned n = c % mBucketCount;
+    CollNode* const pNode = Find(mBuckets[n], node, c);
+    return pNode ? Pair(pNode, mBuckets + n) : Pair(mBuckets + mBucketCount);
 }
 }}}  // namespace EA::Audio::Eapd
 
-struct Symbol_00a57c60 {
-    unsigned int mnHash;
-    const char* mpName;
-};
-struct Atom_00a57c60 {
-    int mnType;
-    union {
-        float mfValue;
-        unsigned int mWords[2];
-    };
-    Atom_00a57c60(float value) : mnType(1) { mfValue = value; }
-};
-struct Receiver_00a57c60 {
-    bool Lookup(Atom_00a57c60 key, int* count, void** values);   // 0x00a57b60
-};
 namespace EA { namespace Audio { namespace Eapd {
 template <class T>
 static __forceinline void SendFloatT_00a57c60(T* outlet, float value)
@@ -387,14 +485,12 @@ static __forceinline void SendFloatT_00a57c60(T* outlet, float value)
 }
 }}}
 // @ 0x00a57c60
-// @ 0x00a57c60
 namespace EA { namespace Audio { namespace Eapd {
-void Float_(t_coll* x, float f, uint32_t b)
+void Float_(t_coll* x, float f)
 {
-    (void)b;
     int count;
     void* values;
-    if (((Receiver_00a57c60&)x->mRecv).Lookup(Atom_00a57c60(f), &count, &values)) {
+    if (x->mRecv.LookupKey(MakeFloatKey(f), &count, reinterpret_cast<int*>(&values))) {
         SendFloatT_00a57c60(x->mRecv.mOutlets, f);
         outlet_list(x->mRecv.mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSymbol.mpName), count, values);
     }
@@ -427,12 +523,12 @@ NOINLINE bool CollReadClassNew()
     gCollReadClass = class_new(*p, reinterpret_cast<void*>(CollReadNew),
                                0, 0x30, 0, 6, 0);
     bool ok = (gCollReadClass != 0) & 1;
-    ok &= FUN_00a47f30((S_00a47f30*)gCollReadClass, reinterpret_cast<void*>(CollReadFloat));
-    ok &= FUN_00a47f50(gCollReadClass, reinterpret_cast<void*>(CollReadSymbol));
+    ok &= FUN_00a47f30((S_00a47f30*)gCollReadClass, reinterpret_cast<void*>(PdFloat_));
+    ok &= FUN_00a47f50(gCollReadClass, reinterpret_cast<void*>(PdSymbol_));
     p = gensym(&s, "length");
-    ok &= class_addmethod(gCollReadClass, reinterpret_cast<void*>(CollReadLength), *p, 9, 0);
+    ok &= class_addmethod(gCollReadClass, reinterpret_cast<void*>(PdLength), *p, 9, 0);
     p = gensym(&s, "nth");
-    ok &= class_addmethod(gCollReadClass, reinterpret_cast<void*>(CollReadNth), *p, 9, 0);
+    ok &= class_addmethod(gCollReadClass, reinterpret_cast<void*>(PdNth), *p, 9, 0);
     p = gensym(&s, "set");
     ok &= class_addmethod(gCollReadClass, reinterpret_cast<void*>((void (__cdecl*)(void*, void*, void*))&EA::Audio::Eapd::CollSetKey),
                           *p, 2, 0);
@@ -442,8 +538,9 @@ NOINLINE bool CollReadClassNew()
 
 // @ 0x00a58480
 namespace EA { namespace Audio { namespace Eapd {
-InsResult CollTable::InsertIns(CollNode* key, unsigned)
+InsResult CollTable::InsertIns(const CollEntry& entry, UniqueKeysTag)
 {
+    CollNode* const key = (CollNode*)&entry;
     const unsigned h = HashOf(key);
     const unsigned nCount = mBucketCount;
     unsigned b = h % nCount;
@@ -451,7 +548,7 @@ InsResult CollTable::InsertIns(CollNode* key, unsigned)
     CollNode* const found = Find(*bp, key, h);
     if (found == 0) {
         RehashResult rr;
-        mPolicy.Rehash(&rr, nCount, mElems, 1);
+        mPolicy.GetRehashRequired(reinterpret_cast<unsigned char*>(&rr), nCount, mElems, 1);
         CollNode* const node = AllocNode(key);
         if (rr.grow) {
             b = h % rr.count;
@@ -466,56 +563,44 @@ InsResult CollTable::InsertIns(CollNode* key, unsigned)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// A key that starts as "no value".
+struct CollSortKey {
+    uint32_t type;
+    union {
+        uint32_t value;
+        float    fvalue;
+    };
+    const char* sym;
+    __forceinline CollSortKey() : type(0), fvalue(0.0f), sym(0) {}
+};
+}}}
+
+// Compares the keys of two nodes, or, for index > 0, what the collection holds at that index under the two keys.
+// Numbers and symbols compare by value, everything else by type; `swap` turns the order round.
 // @ 0x00a58570
 namespace EA { namespace Audio { namespace Eapd {
 bool CollLess::Less(CollNode* a, CollNode* b)
 {
-    CollNode* x = b;
-    CollNode* y = a;
-    if (swap != 0) {
-        x = a;
-        y = b;
-    }
-    int keyType, keyA, keyB;
-    int keyType2, keyA2, keyB2;
-    if (index < 1) {
-        keyType  = y->mKey.mType;
-        keyA     = y->mKey.mValue;
-        keyB     = y->mKey.mSym;
-        keyType2 = x->mKey.mType;
-        keyA2    = x->mKey.mValue;
-        keyB2    = x->mKey.mSym;
+    bool less = false;
+    const Atom* p = !swap ? &a->mKey : &b->mKey;
+    const Atom* q = !swap ? &b->mKey : &a->mKey;
+    CollSortKey x, y;
+    if (index > 0) {
+        recv->LookupIndex(*(const CollKey*)p, index, &x);
+        recv->LookupIndex(*(const CollKey*)q, index, &y);
     } else {
-        keyType = 0; keyA = 0; keyB = 0;
-        Atom ky;
-        ky.mType = y->mKey.mType;
-        ky.mValue = y->mKey.mValue;
-        ky.mSym = y->mKey.mSym;
-        recv->LookupIndex(ky, index, &keyType);
-        keyType2 = 0; keyA2 = 0; keyB2 = 0;
-        Atom kx;
-        kx.mType = x->mKey.mType;
-        kx.mValue = x->mKey.mValue;
-        kx.mSym = x->mKey.mSym;
-        recv->LookupIndex(kx, index, &keyType2);
+        x = *(const CollSortKey*)p;
+        y = *(const CollSortKey*)q;
     }
-    if (keyType != keyType2 || keyType == 0)
-        return keyType2 < keyType;
-    if (keyType == 1)
-        return *(float*)&keyA < *(float*)&keyA2;
-    if (keyType != 2)
-        return false;
-    const char* s = reinterpret_cast<const char*>(keyB);
-    const char* t = reinterpret_cast<const char*>(keyB2);
-    for (;;) {
-        unsigned char c1 = static_cast<unsigned char>(*s);
-        unsigned char c2 = static_cast<unsigned char>(*t);
-        if (c1 != c2)
-            return c1 < c2;
-        if (c1 == 0)
-            return false;
-        ++s; ++t;
-    }
+    if (x.type == y.type && x.type != 0) {
+        switch (x.type) {
+        case 1: less = x.fvalue < y.fvalue; break;
+        case 2: less = strcmp(x.sym, y.sym) < 0; break;
+        }
+    } else
+        less = (int)x.type > (int)y.type;
+    return less;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -561,6 +646,29 @@ NOINLINE void CollRecv::Clear()
     CollTableClear(mTable);
 }
 }}}  // namespace EA::Audio::Eapd
+
+// @ 0x00a58950
+extern float g_13f0620;                                         // 0x013f0620 (10000.0f)
+extern float g_1470f1c;                                         // 0x01470f1c (2.0f)
+namespace EA { namespace Audio { namespace Eapd {
+__declspec(noinline) bool CollTable::Init(int count, void* a, void* b)
+{
+    CollPool* pool = reinterpret_cast<CollPool*>(&mAllocator);
+    bool ok = pool->Init(count, a, b);
+    if (ok) {
+        FreeChains(pool->mSize - 1);
+        ::PoolRehashPolicy policy;
+        policy.scale = g_13f0620;
+        policy.growth = g_1470f1c;
+        policy.limit = 0;
+        mPolicy = policy;
+        unsigned n = policy.GetBucketCount(mElems);
+        if (n > mBucketCount)
+            FreeChains(n);
+    }
+    return ok;
+}
+}}}
 
 // @ 0x00a589e0
 namespace EA { namespace Audio { namespace Eapd {
@@ -617,12 +725,10 @@ NOINLINE void CollList::MergeSort(CollList* other, Atom key)
 
 // Declarations the functions below use (from _at_00a50000.cpp).
 // ---- list/route/unpack/until/serial objects (slices s00a58af0, s00a5a690, s00a5aeb0, s00a5bea0, s00a5d230, s00a5d5f0, s00a5d700) ----
-extern "C" void __fastcall FUN_00a589e0(void* self);
-
 // @ 0x00a58af0
 extern "C" void __fastcall FUN_00a58af0(void* self, int)
 {
-    FUN_00a589e0(self);
+    static_cast<EA::Audio::Eapd::CollTable*>(self)->~CollTable();
 }
 
 // @ 0x00a58b00
@@ -633,42 +739,46 @@ NOINLINE bool CollRecv::Init(unsigned a, unsigned b, void* alloc)
     mMaxB = b;
     AllocVtableArg v(gAllocatorName);
     bool ok = true;
-    ok &= mPool.Init(b * 12, a, alloc, &v);
+    ok &= mPool.Init(b * 12, a, static_cast<InitAllocator*>(alloc), reinterpret_cast<InitAllocator*>(&v));
     ok &= mTable.Init(a, alloc, &v);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy)
+namespace EA { namespace Audio { namespace Eapd {
+static __forceinline void ReportFull(const Atom& key)
+{
+    char text[30];
+    atom_string(reinterpret_cast<const t_atom*>(&key), text, sizeof(text));
+}
+}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a58ba0
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
 {
-    if (count <= mMaxB) {
-        Pair p;
-        mTable.Lookup(&p, reinterpret_cast<CollNode*>(&key));
-        if (p.node != mTable.mBuckets[mTable.mBucketCount]) {
-            CollNode* n = p.node;
-            n->mCount = count;
-            FUN_011e0744(n->mData, data, count * 12);
-            return;
-        }
-        if (mTable.mElems != mMaxA) {
-            CollNode* n = static_cast<CollNode*>(mPool.Alloc());
-            FUN_011e0744(n, data, count * 12);
-            InsResult ins;
-            ins = mTable.InsertIns(reinterpret_cast<CollNode*>(&key), 0);
-            CollList* head = &mList;
-            n->mPrev = reinterpret_cast<CollNode*>(head->prev);
-            n->mNext = reinterpret_cast<CollNode*>(head);
-            head->prev->next = reinterpret_cast<CollList*>(n);
-            head->prev = reinterpret_cast<CollList*>(n);
-            return;
-        }
+    const CollLookupKey lookupKey(key);
+    const Pair found = mTable.Lookup(lookupKey);
+    if (count > mMaxB) {
+        ReportFull(key);
+    } else if (found.node != mTable.End()) {
+        found.node->mCount = count;
+        memcpy(found.node->mData, data, count * sizeof(Atom));
+    } else if (mTable.mElems == mMaxA) {
+        ReportFull(key);
+    } else {
+        void* const atoms = mPool.Alloc();
+        memcpy(atoms, data, count * sizeof(Atom));
+        const InsResult inserted = mTable.InsertIns(CollEntry(lookupKey, count, atoms), UniqueKeysTag());
+
+        // Append the new node to the list that keeps the keys in order.
+        CollList* const node = reinterpret_cast<CollList*>(inserted.node);
+        CollList* const head = &mList;
+        node->prev = mList.prev;
+        node->next = head;
+        head->prev = node;
+        node->prev->next = node;
     }
-    Atom out;
-    atom_string(&key, &out, 0x1e);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -679,7 +789,7 @@ NOINLINE void CollParseOldData(t_coll* x, int maxElems, int maxItems, int count,
     int groupCount = 1;
     int runLen = -1;
     for (int i = 0; i < count; ++i) {
-        if (atoms[i].mType == 2 && gAtomSymbol == atoms[i].mValue) {
+        if (atoms[i].mType == 2 && gCommaSymbol.mHash == atoms[i].mValue) {
             ++groupCount;
             if (maxItems <= runLen)
                 maxItems = runLen;
@@ -699,7 +809,7 @@ NOINLINE void CollParseOldData(t_coll* x, int maxElems, int maxItems, int count,
     Atom* p = atoms;
     for (int i = 0; i < count; ++i) {
         Atom& a = atoms[i]; ++p;
-        if (a.mType == 2 && gAtomSymbol == a.mValue) {
+        if (a.mType == 2 && gCommaSymbol.mHash == a.mValue) {
             int n = static_cast<int>(p - start);
             if (n >= 3)
                 recv.Add(*start, n - 2, start + 1);
@@ -718,7 +828,7 @@ NOINLINE void FUN_00a58e00(void* x, uint32_t, const char*, int argc, Atom* argv)
 {
     if (argc == 1) {
         if (argv->mType == 1) {
-            CollFloat(x, argv->mFloat);
+            Float_(static_cast<t_coll*>(x), argv->mFloat);
         } else {
             EA::Audio::Eapd::Symbol_(x, argv->mValue, argv->mSym);
         }
@@ -750,11 +860,11 @@ NOINLINE bool FUN_00a58ec0()
                                 0, 0x30, 0, 6, 0);
     bool ok = true;
     ok &= gCollWriteClass != 0;
-    ok &= FUN_00a47f70((S_00a47f70*)gCollWriteClass, reinterpret_cast<void*>(EA::Audio::Eapd::FUN_00a58e70));
+    ok &= class_addlist(gCollWriteClass, reinterpret_cast<void*>(EA::Audio::Eapd::FUN_00a58e70));
     p = gensym(&s, "delete");
-    ok &= class_addmethod(gCollWriteClass, reinterpret_cast<void*>(CollWriteDelete), *p, 9, 0);
+    ok &= class_addmethod(gCollWriteClass, reinterpret_cast<void*>(FUN_00a588d0), *p, 9, 0);
     p = gensym(&s, "clear");
-    ok &= class_addmethod(gCollWriteClass, reinterpret_cast<void*>(CollWriteClear), *p, 0);
+    ok &= class_addmethod(gCollWriteClass, reinterpret_cast<void*>(FUN_00a58920), *p, 0);
     p = gensym(&s, "set");
     ok &= class_addmethod(gCollWriteClass, reinterpret_cast<void*>((void (__cdecl*)(void*, void*, void*))&EA::Audio::Eapd::CollSetKey),
                           *p, 2, 0);
@@ -762,44 +872,43 @@ NOINLINE bool FUN_00a58ec0()
 }
 }}}  // namespace EA::Audio::Eapd
 
-// @ 0x00a58fa0
 namespace EA { namespace Audio { namespace Eapd {
+// The two halves of a list while it is sorted: an eastl::intrusive_list that clears its nodes at the end.
+struct SortList : CollList {
+    __forceinline SortList() { next = prev = this; }
+    __forceinline ~SortList()
+    {
+        CollList* p = next;
+        while (p != this) {
+            CollList* const pNext = p->next;
+            p->prev = 0;
+            p->next = 0;
+            p = pNext;
+        }
+        prev = 0;
+        next = 0;
+    }
+};
+
+// @ 0x00a58fa0
 NOINLINE void CollList::Sort(Atom key)
 {
-    CollList* head = this;
-    if (head->next == head || head->next == head->prev)
-        return;
-    CollList a, b;
-    a.next = a.prev = &a;
-    b.next = b.prev = &b;
-    CollList* i = head->next;
-    CollList* j = head;
-    while (i != j) {
-        j = j->prev;
-        if (i == j)
-            break;
-        CollList* n = i->next;
-        CollList* p = j->prev;
-        p->next = n;
-        n->prev = p;
-        i->next = &b;
-        b.prev = i;
-        j->next = &a;
-        a.prev = j;
-        i = n;
+    if (next != this && next != prev) {
+        SortList left, right;
+        CollIter mid = begin(), tail = end();
+        while (mid.mpNode != tail.mpNode) {
+            mid.mpNode = mid.mpNode->next;
+            if (mid.mpNode == tail.mpNode)
+                break;
+            tail.mpNode = tail.mpNode->prev;
+        }
+        left.Splice(left.begin(), begin(), mid);
+        right.Splice(right.begin(), *this);
+        left.Sort(key);
+        right.Sort(key);
+        Splice(begin(), left);
+        MergeSort(&right, key);
     }
-    CollList* rest = head->next;
-    if (rest != head) {
-        CollList* p = a.prev;
-        p->next = rest;
-        rest->prev = p;
-        head->prev->next = &a;
-        a.prev = head->prev;
-        head->next = head;
-        head->prev = head;
-    }
-    Sort(key);
-    Sort(key);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -815,7 +924,7 @@ CollRecv::~CollRecv()
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollSortCmd(t_coll* x, t_symbol sym, float f)
 {
-    if (sym.mHash == gFloatSymbol) {
+    if (sym.mHash == gDownSymbol.mHash) {
         CollRecv* r = &x->mRecv;
         Atom key;
         key.mType = reinterpret_cast<uint32_t>(r);
@@ -835,37 +944,12 @@ NOINLINE void CollSortCmd(t_coll* x, t_symbol sym, float f)
 
 // @ 0x00a592f0
 namespace EA { namespace Audio { namespace Eapd {
-NOINLINE CollRecv* CollRecv::Construct(void* arg)
+NOINLINE CollRecv::CollRecv(void* arg)
+    : mPool(kAtomPoolName), mTable(kMapName)
 {
-    mListA.mpBegin = mListA.mpEnd = mListA.mBuffer;
-    mListA.mpCapacity = mListA.mpBegin + sizeof(mListA.mBuffer);
-    *mListA.mpBegin = 0;
-
-    mListB.mpBegin = mListB.mpEnd = mListB.mBuffer;
-    mListB.mpCapacity = mListB.mpBegin + sizeof(mListB.mBuffer);
-    *mListB.mpBegin = 0;
-
-    mPool.mVt0 = reinterpret_cast<void*>(0x1454fac);
-    mPool.mFlags0 = 0;
-    mPool.mName0 = kAtomPoolName;
-    *reinterpret_cast<void**>(&mPool.mAlloc) = reinterpret_cast<void*>(0x1454fac);
-    mPool.mFlags1 = 0;
-    mPool.mName1 = kAtomPoolName;
-    mPool.mReserved18 = 0;
-    mPool.mBegin = 0;
-    mPool.mEnd = 0;
-    mPool.mFree = 0;
-    mPool.mCount = 0;
-    mPool.mHigh = 0;
-
-    mTable.InitName(kMapName);
-
-    mList.next = &mList;
-    mList.prev = &mList;
     mInitMax = reinterpret_cast<uint32_t>(arg);
     mMaxA = 0;
     mMaxB = 0;
-    return this;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -880,60 +964,56 @@ NOINLINE void* CollNew(void* arg1, int arg2, int count, Atom* atoms)
     unsigned maxItems = 0xffffffff;
     bool old = false;
     int idx = 0;
+    t_coll* o = 0;
 
-    if (count > 0) {
-        Atom* a = atoms;
-        do {
-            if (a->mType == 2) {
-                if (a->mValue == gCollWriteClass2) {
-                    ++idx;
-                    old = true;
-                    break;
-                }
-                if (gEmptySymbol.mHash == sym.mHash) {
-                    sym.mHash = a->mValue;
-                    sym.mpName = reinterpret_cast<const char*>(a->mSym);
-                }
-            } else {
-                int v = static_cast<int>(a->mFloat);
-                if (maxElems == 0xffffffff) {
-                    maxElems = v < 0 ? 0 : static_cast<unsigned>(v);
-                } else if (maxItems == 0xffffffff) {
-                    maxItems = v >= 1 ? static_cast<unsigned>(v) : 1;
-                }
+    for (; idx < count; ++idx) {
+        const Atom* const a = &atoms[idx];
+        if (a->mType == 2) {
+            t_symbol name = *reinterpret_cast<const t_symbol*>(&a->mValue);
+            if (gColonSymbol == name) {
+                ++idx;
+                old = true;
+                break;
             }
-            ++idx;
-            ++a;
-        } while (idx < count);
+            if (gEmptySymbol == sym)
+                sym = name;
+        } else {
+            const int v = static_cast<int>(a->mFloat);
+            if (maxElems == 0xffffffff)
+                maxElems = v < 0 ? 0 : v;
+            else if (maxItems == 0xffffffff)
+                maxItems = v < 1 ? 1 : v;
+        }
     }
-    if (sym.mHash != gEmptySymbol.mHash &&
-        pd_findbyclass(sym, gCollClass))
-        return 0;
-    if (maxElems == 0xffffffff)
-        maxElems = 0;
-    if (maxItems == 0xffffffff)
-        maxItems = 1;
+    if (gEmptySymbol == sym || !pd_findbyclass(sym, gCollClass)) {
+        if (maxElems == 0xffffffff)
+            maxElems = 0;
+        if (maxItems == 0xffffffff)
+            maxItems = 1;
 
-    t_coll* o = static_cast<t_coll*>(EA::Audio::Eapd::pd_new(gCollClass));
-    CollRecv* r = o->mRecv.Construct(o);
-    o->mName = sym;
+        o = static_cast<t_coll*>(EA::Audio::Eapd::pd_new(gCollClass));
+        new (&o->mRecv) CollRecv(o);
+        o->mName = sym;
 
-    r->mOutlets2 = outlet_new(o, gListSymbol.mHash, gListSymbol.mpName);
-    t_symbol fs;
-    t_symbol* fp = gensym(&fs, "float or symbol");
-    r->mOutlets = static_cast<OutletList*>(outlet_new(o, fp->mHash, fp->mpName));
+        o->mRecv.mOutlets2 = outlet_new(reinterpret_cast<t_object*>(o), gListSymbol);
+        {
+            t_symbol fs;
+            t_symbol* fp = gensym(&fs, "float or symbol");
+            o->mRecv.mOutlets = reinterpret_cast<OutletList*>(outlet_new(reinterpret_cast<t_object*>(o), *fp));
+        }
 
-    if (old) {
-        CollParseOldData(o, maxElems, maxItems, count - idx, atoms + idx);
-    } else {
-        r->Init(maxElems, maxItems, 0);
+        if (old) {
+            CollParseOldData(o, maxElems, maxItems, count - idx, atoms + idx);
+        } else {
+            o->mRecv.Init(maxElems, maxItems, FUN_00a67cb0());
+        }
+        if (!(gEmptySymbol == o->mName))
+            pd_bind(o, o->mName);
+        void* v = pd_findbyclass(gBindSymbol, gCollClass);
+        if (v)
+            sys_vgui_00a671b0(v, gBindSymbol);
+        pd_bind(o, gBindSymbol);
     }
-    if (o->mName.mHash != gEmptySymbol.mHash)
-        pd_bind(o, o->mName.mHash, o->mName.mpName);
-    void* v = pd_findbyclass(gBindSymbol, gCollClass);
-    if (v)
-        sys_vgui_00a671b0(v, gBindSymbol.mHash, gBindSymbol.mpName);
-    pd_bind(o, gBindSymbol.mHash, gBindSymbol.mpName);
     return o;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -943,10 +1023,10 @@ namespace EA { namespace Audio { namespace Eapd {
 void coll_free(t_coll* x)
 {
     if (x->mName.mHash != gEmptySymbol.mHash)
-        sys_vgui_00a671b0(x, x->mName.mHash, x->mName.mpName);
+        sys_vgui_00a671b0(x, x->mName);
     void* v = pd_findbyclass(gBindSymbol, gCollClass);
     if (v == x)
-        sys_vgui_00a671b0(x, gBindSymbol.mHash, gBindSymbol.mpName);
+        sys_vgui_00a671b0(x, gBindSymbol);
     x->mRecv.~CollRecv();
 }
 }}}  // namespace EA::Audio::Eapd
@@ -959,11 +1039,7 @@ void List_(void* x, t_symbol s, int argc, void* atoms);                         
 void DoInt(void* x, t_symbol s, int argc, void* atoms);                                        // 0xa57ea0
 void Output(void* x);                                                                          // 0xa57f20
 }}}  // namespace EA::Audio::Eapd
-extern "C" EA::Audio::Eapd::t_symbol g_1675614;   // 0x1675614 "down"
 extern "C" EA::Audio::Eapd::t_symbol g_1675620;   // 0x1675620 "up"
-extern "C" EA::Audio::Eapd::t_symbol g_1675608;   // 0x1675608 ":"
-extern "C" EA::Audio::Eapd::t_symbol g_1675600;   // 0x1675600 ","
-extern "C" EA::Audio::Eapd::t_symbol g_16755f8;   // 0x16755f8 "#C"
 
 NOINLINE bool x_coll_setup()
 {
@@ -973,7 +1049,7 @@ NOINLINE bool x_coll_setup()
     gCollClass = class_new(*p, reinterpret_cast<void*>(CollNew),
                            reinterpret_cast<void*>(coll_free), 0x1f0, 0, 9, 0);
     bool ok = (gCollClass != 0) & 1;
-    ok &= FUN_00a47f70((S_00a47f70*)gCollClass, reinterpret_cast<void*>(FUN_00a58e00));
+    ok &= class_addlist(gCollClass, reinterpret_cast<void*>(FUN_00a58e00));
     ok &= FUN_00a47f30((S_00a47f30*)gCollClass, reinterpret_cast<void*>(Float_));
     ok &= FUN_00a47f50(gCollClass, reinterpret_cast<void*>(Symbol_));
     p = gensym(&s, "delete");
@@ -988,12 +1064,12 @@ NOINLINE bool x_coll_setup()
     ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(Output), *p, 0);
     p = gensym(&s, "sort");
     ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(CollSortCmd), *p, 5, 6, 0);
-    g_1675614 = *gensym(&s, "down");
+    gDownSymbol = *gensym(&s, "down");
     g_1675620 = *gensym(&s, "up");
-    g_1675608 = *gensym(&s, ":");
-    g_1675600 = *gensym(&s, ",");
+    gColonSymbol = *gensym(&s, ":");
+    gCommaSymbol = *gensym(&s, ",");
     t_symbol* __restrict pl = gensym(&s, "#C");
-    g_16755f8 = *pl;
+    gBindSymbol = *pl;
     return ok;
 }
 
@@ -1011,7 +1087,72 @@ bool x_coll_all_setup()
 }}}  // namespace EA::Audio::Eapd
 
 // globals this file uses, with the values the game starts with
-extern "C" { EA::Audio::Eapd::t_symbol g_16755f8; }  // 0x016755f8
-extern "C" { EA::Audio::Eapd::t_symbol g_1675600; }  // 0x01675600
-extern "C" { EA::Audio::Eapd::t_symbol g_1675614; }  // 0x01675614
 extern "C" { EA::Audio::Eapd::t_symbol g_1675620; }  // 0x01675620
+
+// @ 0x0121a2d0 __unwindfunclet$?CollNew@Eapd@Audio@EA@@YAPAXPAXHHPAUAtom@123@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a593e0)
+
+// The same initialisation for the two list tables of eapdinstance.cpp.
+namespace EA { namespace Audio { namespace Eapd {
+class FixedHashtableAllocator { public: bool InitBucketsEx(uint32_t size, uint32_t a, uint32_t b); };   // 0x00a656b0
+class PatchHashTable { public: void Rehash16(uint32_t count); };                                        // 0x00a658b0
+class InstanceHashTable { public: void Rehash20(uint32_t count); };                                     // 0x00a659e0
+
+struct ListTable_s00a65db0 {
+    uint32_t           mReserved0;                                // +0x00
+    void**             mBuckets;                                  // +0x04
+    uint32_t           mBucketCount;                              // +0x08
+    uint32_t           mElems;                                    // +0x0c
+    ::PoolRehashPolicy mPolicy;                                   // +0x10
+    CollTableAllocator mAllocator;                                // +0x1c
+    bool Init(int count, int a, int b);
+};
+
+struct ListTable_s00a65e40 {
+    uint32_t           mReserved0;                                // +0x00
+    void**             mBuckets;                                  // +0x04
+    uint32_t           mBucketCount;                              // +0x08
+    uint32_t           mElems;                                    // +0x0c
+    ::PoolRehashPolicy mPolicy;                                   // +0x10
+    CollTableAllocator mAllocator;                                // +0x1c
+    bool Init(int count, int a, int b);
+};
+
+// @ 0x00a65db0
+bool ListTable_s00a65db0::Init(int count, int a, int b)
+{
+    CollTableAllocator* allocator = &mAllocator;
+    bool ok = reinterpret_cast<FixedHashtableAllocator*>(allocator)->InitBucketsEx(count, a, b);
+    if (ok) {
+        reinterpret_cast<PatchHashTable*>(this)->Rehash16(allocator->mSize - 1);
+        ::PoolRehashPolicy policy;
+        policy.scale = g_13f0620;
+        policy.growth = g_1470f1c;
+        policy.limit = 0;
+        mPolicy = policy;
+        unsigned n = policy.GetBucketCount(mElems);
+        if (n > mBucketCount)
+            reinterpret_cast<PatchHashTable*>(this)->Rehash16(n);
+    }
+    return ok;
+}
+
+// @ 0x00a65e40
+bool ListTable_s00a65e40::Init(int count, int a, int b)
+{
+    CollTableAllocator* allocator = &mAllocator;
+    bool ok = allocator->InitBuckets(count, reinterpret_cast<InitAllocator*>(a), reinterpret_cast<InitAllocator*>(b));
+    if (ok) {
+        reinterpret_cast<InstanceHashTable*>(this)->Rehash20(allocator->mSize - 1);
+        ::PoolRehashPolicy policy;
+        policy.scale = g_13f0620;
+        policy.growth = g_1470f1c;
+        policy.limit = 0;
+        mPolicy = policy;
+        unsigned n = policy.GetBucketCount(mElems);
+        if (n > mBucketCount)
+            reinterpret_cast<InstanceHashTable*>(this)->Rehash20(n);
+    }
+    return ok;
+}
+}}}

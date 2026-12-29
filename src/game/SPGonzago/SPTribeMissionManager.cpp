@@ -11,6 +11,9 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cSPCreatureCitizen.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSPSpaceToolData.h"
 #include "EA/IO/StreamAdapter.h"
 struct VObj3;
 struct VSink;
@@ -176,6 +179,127 @@ struct TM {
     void RegisterCityHallAndStartCinematic(int* pos);  // 0x00cd43e0
 };
 // ---- items of slice s00cd3480 end
+
+struct GoalVec { char* FindOrAdd(unsigned int* key); };                   // 0x00ba4e60
+struct PlanetCls { int* FUN_00c735e0(int* key); };                        // 0x00c735e0
+struct Planet_s00cf_4660 : PlanetCls { bool Known(unsigned int* key); };  // 0x00c744e0
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };             // 0x00ce6950
+struct MgrCard { void Add(void** out, int p); };                          // 0x00e30d20
+int __cdecl FUN_00ba4f30(int* obj);                                       // 0x00ba4f30
+namespace ba5650 { struct TelemetryObject; void* __cdecl FUN_00ba58e0(TelemetryObject* obj, int modeType); }   // 0x00ba58e0
+// The objects NotifyNewTarget looks at, reduced to the calls it makes on them.
+namespace NewTarget {
+struct Interface {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void VirtualFunc08();
+    virtual void* Cast(uint32_t nInterfaceId);                    // +0x0c
+};
+struct Tribe : Interface {
+    virtual void VirtualFunc10(); virtual void VirtualFunc14(); virtual void VirtualFunc18(); virtual void VirtualFunc1c();
+    virtual void VirtualFunc20(); virtual void VirtualFunc24(); virtual void VirtualFunc28(); virtual void VirtualFunc2c();
+    virtual void VirtualFunc30(); virtual void VirtualFunc34(); virtual void VirtualFunc38(); virtual void VirtualFunc3c();
+    virtual void VirtualFunc40(); virtual void VirtualFunc44(); virtual void VirtualFunc48();
+    virtual uint32_t GetPoliticalID();                            // +0x4c
+};
+struct TribeBuilding : Interface {
+    virtual void VirtualFunc10(); virtual void VirtualFunc14(); virtual void VirtualFunc18(); virtual void VirtualFunc1c();
+    virtual void VirtualFunc20(); virtual void VirtualFunc24(); virtual void VirtualFunc28(); virtual void VirtualFunc2c();
+    virtual void VirtualFunc30(); virtual void VirtualFunc34(); virtual void VirtualFunc38(); virtual void VirtualFunc3c();
+    virtual void VirtualFunc40(); virtual void VirtualFunc44(); virtual void VirtualFunc48(); virtual void VirtualFunc4c();
+    virtual void VirtualFunc50(); virtual void VirtualFunc54();
+    virtual Tribe* GetTribe();                                    // +0x58
+};
+struct OwnedObject : Interface {
+    virtual void VirtualFunc10(); virtual void VirtualFunc14(); virtual void VirtualFunc18(); virtual void VirtualFunc1c();
+    virtual void VirtualFunc20(); virtual void VirtualFunc24(); virtual void VirtualFunc28(); virtual void VirtualFunc2c();
+    virtual Interface* GetOwner();                                // +0x30
+};
+struct TribeTool    { __forceinline Tribe* GetTribe() { return (Tribe*)((SP::cSPSpaceToolData*)this)->GetMilitaryRewardCount(); } };   // 0x00c9d9e0: the tribe is at the same +0x1f8, retail shares the body
+struct TribeCitizen { __forceinline Tribe* GetTribe() { return (Tribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); } };
+struct StarRecord   { __forceinline uint32_t GetCommContext() { return (uint32_t)((cStarRecordRef_s00ce_6950*)this)->GetCommContext(); } };
+struct KnownTribes  { __forceinline bool* FindOrAdd(const uint32_t& tribeID) { return (bool*)((PlanetCls*)this)->FUN_00c735e0((int*)&tribeID); } };
+struct ScanRecord {
+    char        pad00[0x68];
+    KnownTribes mKnownTribes;                                     // +0x68
+};
+struct ScanRecordMap { __forceinline ScanRecord* FindOrAdd(const uint32_t& starID) { return (ScanRecord*)((GoalVec*)this)->FindOrAdd((unsigned int*)&starID); } };
+struct PlayerData {
+    char          pad0000[0x11c0];
+    ScanRecordMap mScanRecords;                                   // +0x11c0
+};
+struct GameNouns { __forceinline PlayerData* GetPlayerData() { return (PlayerData*)((SP::cGameNounManager*)this)->GetPlayer(); } };
+struct Planet {
+    char        pad000[0x13c];
+    StarRecord* mpStarRecord;                                     // +0x13c
+
+    __forceinline bool IsTribeKnown(const uint32_t& tribeID) { return ((Planet_s00cf_4660*)this)->Known((unsigned int*)&tribeID); }
+    __forceinline KnownTribes& GetKnownTribes()
+    {
+        const uint32_t starID = mpStarRecord->GetCommContext();
+        PlayerData* const pPlayer = ((GameNouns*)SP::NounManager())->GetPlayerData();
+        return pPlayer->mScanRecords.FindOrAdd(starID)->mKnownTribes;
+    }
+};
+typedef void (MgrCard::*NotifyFn)(void*);                          // 0x00e30d20 with the one argument it is given
+}
+namespace SP { void* GetActivePlanet(); }                         // 0x01021260
+namespace SP { void* VignetteManager(); }                         // 0x00b3d4f0
+static __forceinline void* GetTribeTelemetry(NewTarget::Tribe* pTribe, int nModeType) { return ba5650::FUN_00ba58e0((ba5650::TelemetryObject*)pTribe, nModeType); }
+
+struct cSPTribeMissionManager {
+    static bool NotifyNewTarget(NewTarget::Interface* pTarget);   // 0x00cd1960
+};
+
+// Marks the tribe as known on this planet; false if there is no tribe or it was known already.
+static __forceinline bool NotifyNewTribe(NewTarget::Planet* pPlanet, NewTarget::Tribe* pTribe)
+{
+    if (!pTribe)
+        return false;
+    const uint32_t tribeID = pTribe->GetPoliticalID();
+    if (pPlanet->IsTribeKnown(tribeID))
+        return false;
+    NewTarget::KnownTribes& known = pPlanet->GetKnownTribes();
+    *known.FindOrAdd(tribeID) = true;
+    (((MgrCard*)SP::VignetteManager())->*(NewTarget::NotifyFn)&MgrCard::Add)(GetTribeTelemetry(pTribe, 1));
+    return true;
+}
+
+// @ 0x00cd1960
+bool cSPTribeMissionManager::NotifyNewTarget(NewTarget::Interface* pTarget)
+{
+    void* const                    pCreature = pTarget ? pTarget->Cast(0xd0036e08) : 0;
+    NewTarget::TribeBuilding* const pBuilding = pTarget ? (NewTarget::TribeBuilding*)pTarget->Cast(0x00ee02c7) : 0;
+    NewTarget::TribeCitizen* const pCitizen = pTarget ? (NewTarget::TribeCitizen*)pTarget->Cast(0x4f176642) : 0;
+    NewTarget::TribeTool* const    pTool = pTarget ? (NewTarget::TribeTool*)pTarget->Cast(0x0116d858) : 0;
+    NewTarget::OwnedObject* const  pObject = pTarget ? (NewTarget::OwnedObject*)pTarget->Cast(0x0629baec) : 0;
+    NewTarget::Planet* const       pPlanet = (NewTarget::Planet*)SP::GetActivePlanet();
+
+    if (pCreature && ((bool(__thiscall*)(void*, void*))FUN_00ba4f30)(SP::SpeciesRelationshipManager(), pCreature))
+        return true;
+    if (pBuilding && NotifyNewTribe(pPlanet, pBuilding->GetTribe()))
+        return true;
+    if (pTool && NotifyNewTribe(pPlanet, pTool->GetTribe()))
+        return true;
+    if (pCitizen && NotifyNewTribe(pPlanet, pCitizen->GetTribe()))
+        return true;
+
+    if (pObject) {
+        NewTarget::Interface* const pOwner = pObject->GetOwner();
+        NewTarget::Tribe* const     pTribe = pOwner ? (NewTarget::Tribe*)pOwner->Cast(0x4f396a66) : 0;
+
+        if (pTribe && !pPlanet->IsTribeKnown(pTribe->GetPoliticalID())) {
+            uint32_t id = pPlanet->mpStarRecord->GetCommContext();
+            NewTarget::PlayerData* const pPlayer = ((NewTarget::GameNouns*)SP::NounManager())->GetPlayerData();
+            NewTarget::KnownTribes&      known = pPlayer->mScanRecords.FindOrAdd(id)->mKnownTribes;
+            id = pTribe->GetPoliticalID();
+            *known.FindOrAdd(id) = true;
+            (((MgrCard*)SP::VignetteManager())->*(NewTarget::NotifyFn)&MgrCard::Add)(GetTribeTelemetry(pTribe, 1));
+            return true;
+        }
+    }
+    return false;
+}
 
 // @ 0x00cd3460
 const char* __stdcall FUN_00cd3460(int) { return "T"; }
@@ -369,61 +493,137 @@ void TM::F_cd3760(int a)
         }
     }
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
 
+struct il2c_vc0_s00cd37b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00cd37b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00cd37b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00cd37b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00cd37b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00cd37b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00cd37b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int, int);
+};
+struct il2c_vc7_s00cd37b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00cd37b0 {
+    virtual void s0();
+};
+struct il2c_vc9_s00cd37b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc10_s00cd37b0 {
+    virtual void s0();
+};
+struct il2c_vc11_s00cd37b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc12_s00cd37b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc13_s00cd37b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct C_00961d60_s00cd37b0 { void FUN_00961d60(unsigned int, unsigned int); };
+struct C_00b6f940_s00cd37b0 { void FUN_00b6f940(unsigned int, unsigned int, unsigned int); };
 // @ 0x00cd37b0
 extern "C" void ReadSTLMapT(void* stream, HashTable* map) throw(...)
 {
-    map->F_00961d60(map->mppBuckets, map->mnBucketCount);
-    int count = 0;
-    map->mnElementCount = 0;
-    {
-        void* o = ((void*(__thiscall*)(void*))(*(void***)stream)[0x20 / 4])(stream);
-        EA::IO::IStream* s = ((EA::IO::IStream*(__thiscall*)(void*))(*(void***)o)[0x18 / 4])(o);
-        EA::IO::ReadInt32(s, &count, 1, 0);
-    }
-    for (int n = 0; n < count; ++n) {
-        void* node = 0;
-        int32_t key = 0;
-        {
-            void* o = ((void*(__thiscall*)(void*))(*(void***)stream)[0x20 / 4])(stream);
-            EA::IO::IStream* s = ((EA::IO::IStream*(__thiscall*)(void*))(*(void***)o)[0x18 / 4])(o);
-            EA::IO::ReadInt32(s, &key, 1, 0);
-        }
-        ((void(__thiscall*)(void*))(*(void***)stream)[0x1c / 4])(stream);
-        if (node != 0) {
-            node = 0;
-            ((void(__thiscall*)(void*))(*(void***)node)[0x4 / 4])(node);
-        }
-        void* val = 0;
-        ((void(__thiscall*)(void*, unsigned int, void**, int))(*(void***)stream)[0x28 / 4])(
-            stream, 0x34364118, &val, 0);
-        ((void(__thiscall*)(void*))(*(void***)stream)[0x1c / 4])(stream);
-        MissionPair pair;
-        pair.mKey = key;
-        pair.mValue = val;
-        if (val != 0)
-            ((void(__thiscall*)(void*))(*(void***)val)[0])(val);
-        InsertOut out;
-        out.mSecond = 0;
-        map->insert(&out, &pair, 0);
-        if (pair.mValue != 0) {
-            ((void(__thiscall*)(void*))(*(void***)pair.mValue)[0x4 / 4])(pair.mValue);
-        }
-        if (out.mSecond == 0) {
-            void** slot = (void**)((char*)out.mNode + 4);
-            void* old = *slot;
-            if (val != old) {
-                if (val != 0)
-                    ((void(__thiscall*)(void*))(*(void***)val)[0])(val);
-                *slot = val;
-                if (old != 0)
-                    ((void(__thiscall*)(void*))(*(void***)old)[0x4 / 4])(old);
+    int v_l36[9];
+    int t1091;
+    int t1003 = (int)map;
+    ((C_00961d60_s00cd37b0*)t1003)->FUN_00961d60((unsigned int)(((int)(*(int*)((char*)t1003 + 4)))), (unsigned int)(((int)(*(int*)((char*)t1003 + 8)))));
+    *(int*)((char*)t1003 + 12) = 0;
+    (v_l36[0]) = 0;
+    int t1021 = (int)((il2c_vc1_s00cd37b0*)((int)((il2c_vc0_s00cd37b0*)stream)->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1021, (int *)(((int)((int)&v_l36))), 1, 0);
+    (v_l36[1]) = 0;
+    if ((unsigned int)((v_l36[0])) > 0) {
+        int t1011 = 0;
+        for (;;) {
+            int x4;
+            il2c_vc2_s00cd37b0* rq1 = (il2c_vc2_s00cd37b0*)stream;
+            *(int*)&(x4) = t1011;
+            int t1038 = (int)((il2c_vc3_s00cd37b0*)((int)rq1->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1038, (int *)(((int)((int)&v_l36[2]))), 1, (int)t1011);
+            ((il2c_vc4_s00cd37b0*)stream)->s7();
+            if ((int)x4 != t1011) {
+                il2c_vc5_s00cd37b0* rq2 = (il2c_vc5_s00cd37b0*)x4;
+                *(int*)&(x4) = t1011;
+                rq2->s1();
             }
+            ((il2c_vc6_s00cd37b0*)stream)->s10(875970840, (int)(((int)((int)&x4))), t1011);
+            ((il2c_vc7_s00cd37b0*)stream)->s7();
+            (v_l36[4]) = (int)(((int)((v_l36[2]))));
+            (v_l36[5]) = (int)x4;
+            if ((int)x4 != t1011) {
+                ((il2c_vc8_s00cd37b0*)x4)->s0();
+            }
+            *(unsigned char*)&v_l36[3] = 0;
+            ((C_00b6f940_s00cd37b0*)t1003)->FUN_00b6f940((unsigned int)(((int)((int)&v_l36[6]))), (unsigned int)(((int)((int)&v_l36[4]))), (unsigned int)(((int)((v_l36[3])))));
+            int t1084 = (v_l36[5]);
+            if (t1084 != t1011) {
+                ((il2c_vc9_s00cd37b0*)t1084)->s1();
+            }
+            do {
+                if ((*(unsigned char*)&v_l36[8]) == 0) {
+                    int t1090 = *(volatile int*)&v_l36[6];
+                    t1091 = (int)x4;
+                    int t1092 = *(int*)((char*)t1090 + 4);
+                    if (t1091 == t1092) {
+                        break;
+                    }
+                    if (t1091 != 0) {
+                        ((il2c_vc10_s00cd37b0*)t1091)->s0();
+                    }
+                    *(int*)((char*)t1090 + 4) = t1091;
+                    if (t1092 != 0) {
+                        ((il2c_vc11_s00cd37b0*)t1092)->s1();
+                    }
+                }
+                t1091 = (int)x4;
+            } while (0);
+            t1011 = 0;
+            if (t1091 != t1011) {
+                ((il2c_vc12_s00cd37b0*)t1091)->s1();
+            }
+            int t1111 = ((int)((v_l36[1]))) + 1;
+            (v_l36[1]) = t1111;
+            if ((unsigned int)t1111 >= (unsigned int)((v_l36[0]))) {
+                break;
+            }
+            t1003 = (int)map;
         }
-        if (val != 0)
-            ((void(__thiscall*)(void*))(*(void***)val)[0x4 / 4])(val);
     }
-    ((void(__thiscall*)(void*))(*(void***)stream)[0x1c / 4])(stream);
+    ((il2c_vc13_s00cd37b0*)stream)->s7();
 }
 
 // @ 0x00cd3920 ??$WriteContents@U?$Map@IU?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@0@@Z

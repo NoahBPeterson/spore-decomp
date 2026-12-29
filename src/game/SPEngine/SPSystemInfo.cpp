@@ -17,6 +17,7 @@ uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
 extern "C" __declspec(dllimport) void* __stdcall LocalFree(void*);
 #include <intrin.h>
+#include "cpuid_helpers.h"
 struct EStr;
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 
@@ -41,7 +42,7 @@ void __cdecl GetSystemInfo(SystemInfoData*);
 extern uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
 extern wchar_t gEmptyString16[];
-struct BasicString { BasicString* assign(const char* first, const char* last); };
+struct BasicString { BasicString* assign(const char* first, const char* last); BasicString* append(const char* first, const char* last); };
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 struct EStr {
@@ -52,7 +53,9 @@ struct EStr {
     EStr() : mpBegin(((char*)gEmptyString16)), mpEnd(((char*)gEmptyString16)), mpCapacity(((char*)gEmptyString16) + 1) {}
     EStr *assign(char const *b, char const *e) { return (EStr*)((BasicString*)this)->assign(b, e); }   // 0x454cb0
     EStr& assign(const char*);                        // 0x6a4380
-    EStr& append(const char*, const char*);           // 0x455d60
+    __forceinline EStr& append(const char* b, const char* e) {   // 0x455d60
+        return *(EStr*)((BasicString*)this)->append(b, e);
+    }
     EStr& append_sprintf(const char*, ...);           // 0x5f9450 (cdecl, this pushed)
     EStr& operator=(const EStr& x) { if (&x != this) assign(x.mpBegin, x.mpEnd); return *this; }
 };
@@ -146,8 +149,7 @@ extern "C" void __cpuidex(int regs[4], int functionId, int subId);
 #pragma intrinsic(__cpuidex)
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
-int   __cdecl EA_Thread_ThreadSleep(void*);                           // 0x922510
-int   __cdecl FUN_006b7d50(unsigned int*, unsigned int*, unsigned int*);
+bool  __cdecl FUN_006b7d50(unsigned int*, unsigned int*, unsigned int*);
 
 // ---- declarations for the functions moved from slice s006b7880 ----
 extern int __cdecl FUN_011e1726(void);                    // 0x011e1726
@@ -175,19 +177,22 @@ float __cdecl GetWindowsCPUSpeed(void)
     DWORD dwPriorityClass = GetPriorityClass(hProcess);
     SetPriorityClass(hProcess, 0x100);
     SetThreadPriority(hThread, 0xf);
-    int sleepMs = 100;
-    EA_Thread_ThreadSleep(&sleepMs);
+    EA::Thread::ThreadSleep(100);
     int64_t freq, start;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&start);
     start += freq / 4;
-    unsigned __int64 tscStart = __rdtsc();
-    int64_t now;
-    do { QueryPerformanceCounter(&now); } while (start > now);
-    unsigned __int64 delta = __rdtsc() - tscStart;
+    int64_t cycles = __rdtsc();
+    // freq's slot doubles as the current counter value while waiting
+    do { QueryPerformanceCounter(&freq); } while (start > freq);
+    // The volatile store and the barrier keep the cycle counts on the stack, as retail has them,
+    // instead of in registers.
+    int64_t elapsed;
+    *(volatile int64_t*)&elapsed = __rdtsc() - cycles;
+    _ReadWriteBarrier();
     SetThreadPriority(hThread, nPriority);
     SetPriorityClass(hProcess, dwPriorityClass);
-    unsigned int speed = (unsigned int)(delta / 250000);
+    unsigned int speed = (unsigned int)(elapsed / 250000);
     if (speed > 1000) speed = ((speed + 50) / 100) * 100;
     unsigned int rem = speed % 100;
     if (speed < 200) {
@@ -195,116 +200,120 @@ float __cdecl GetWindowsCPUSpeed(void)
         if (rem - 0x3e <= 8) speed += 0x42 - rem;
         if (rem - 0x2e <= 8) speed += 0x32 - rem;
         if (rem - 0x1d <= 8) speed += 0x21 - rem;
-    } else if (rem < 0x55) {
-        if (rem < 0x3b) {
-            if (rem < 0x2b) {
-                if (rem < 0x11) {
-                    if (rem < 0x10) speed -= rem;
-                } else speed += 0x21 - rem;
-            } else speed += 0x32 - rem;
-        } else speed += 0x42 - rem;
-    } else speed += 100 - rem;
+    } else if (rem > 0x54) {
+        speed += 100 - rem;
+    } else if (rem > 0x3a) {
+        speed += 0x42 - rem;
+    } else if (rem > 0x2a) {
+        speed += 0x32 - rem;
+    } else if (rem > 0x10) {
+        speed += 0x21 - rem;
+    } else if (rem < 0x10) {
+        speed -= rem;
+    }
     return (float)speed;
 }
 
-// Number of bits needed to represent x-1 (0 for x <= 1), i.e. bsr(x-1)+1.
-static unsigned int BitsFor(unsigned int x)
+static __forceinline unsigned int LogicalPerPackage() { return (CpuidLeaf1Ebx() & 0x00ff0000) >> 16; }
+static __forceinline unsigned int CoresPerPackage() { return ((CpuidLeaf4Eax() & 0xfc000000) >> 26) + 1; }
+static __forceinline uint8_t InitialApicId() { return (uint8_t)((CpuidLeaf1Ebx() & 0xff000000) >> 24); }
+
+// The part of an APIC id that tells up to maxValues items apart, shift bits up.
+static __forceinline uint8_t SubId(uint8_t apicId, uint8_t maxValues, uint8_t shift)
 {
-    unsigned int bits = 0;
-    for (unsigned int v = x - 1; v != 0; v >>= 1)
-        bits++;
-    return bits;
+    unsigned int width = BitWidthOfCount(maxValues);
+    uint8_t mask = ((uint8_t)(0xff << shift)) ^ ((uint8_t)(0xff << (shift + width)));
+    return apicId & mask;
 }
 
-// Walk every logical processor in the current affinity mask, derive its core
-// and package id from the initial APIC id and count the distinct combinations.
+// Walks every logical processor of the affinity mask, splits its initial APIC id into thread, core and package, and
+// counts the logical processors, the different cores and the different packages. True when hyper-threading is on.
 // @ 0x006b7d50
-int __cdecl FUN_006b7d50(unsigned int* pCount, unsigned int* pCorePairs, unsigned int* pCoreIds)
+bool __cdecl FUN_006b7d50(unsigned int* pCount, unsigned int* pCorePairs, unsigned int* pCoreIds)
 {
-    uint32_t procMask = 0, sysMask = 0;
-    int regs[4];
+    uint32_t available = 0;
+    uint8_t threadIds[256], coreIds[256], packageIds[256];
+    uint32_t processMask, systemMask;
+    uint8_t apicId;
+    uint32_t processor = 0;
 
     *pCorePairs = 1;
     *pCoreIds = 1;
-    GetProcessAffinityMask(GetCurrentProcess(), &procMask, &sysMask);
-    if (procMask != sysMask) return false;
-
-    __cpuid(regs, 1);
-    uint32_t logicalPerCore = ((uint32_t)regs[1] >> 16) & 0xff;
-    uint32_t cacheReg = 0;
-    __cpuid(regs, 0);
-    if ((uint32_t)regs[0] >= 4) {
-        __cpuidex(regs, 4, 0);
-        cacheReg = (uint32_t)regs[0];
-    }
-    uint32_t cores = logicalPerCore / ((cacheReg >> 26) + 1);
-
-    uint8_t  coreId[256];
-    uint8_t  pkgId[256];
-    uint8_t  lpcId[256];
-    uint32_t count = 0;
-    uint32_t apicTmp = 0;
-    for (unsigned int i = 0, bit = 1; bit <= sysMask && bit != 0; i++, bit <<= 1) {
-        if (SetThreadAffinityMask(GetCurrentThread(), bit) == 0)
-            continue;
-        EA::Thread::ThreadSleep(*(const unsigned int*)&apicTmp);
-        __cpuid(regs, 1);
-        uint8_t apic = (uint8_t)((uint32_t)regs[1] >> 24);
-        coreId[i] = (uint8_t)(apic & (uint8_t)((0xffu << BitsFor(cores & 0xff)) ^ 0xffu));
-        pkgId[i] = (uint8_t)((apic >> BitsFor(cores)) &
-                             (uint8_t)((0xffu << BitsFor((cacheReg >> 26) + 1)) ^ 0xffu));
-        lpcId[i] = (uint8_t)(apic & (uint8_t)((0xffu << BitsFor(logicalPerCore)) ^ 0xffu));
-        count++;
-    }
-    SetThreadAffinityMask(GetCurrentThread(), procMask);
+    GetProcessAffinityMask(GetCurrentProcess(), &processMask, &systemMask);
+    if (processMask == systemMask)
     {
-        uint32_t tmp = 0;
-        EA::Thread::ThreadSleep(*(const unsigned int*)&tmp);
-    }
+        int threadsPerCore = LogicalPerPackage() / CoresPerPackage();
+        uint32_t bit = 1;
+        while (bit && bit <= systemMask)
+        {
+            if (SetThreadAffinityMask(GetCurrentThread(), bit))
+            {
+                EA::Thread::ThreadSleep(0u);
+                apicId = InitialApicId();
+                threadIds[processor] = SubId(apicId, (uint8_t)threadsPerCore, 0);
+                coreIds[processor] = SubId(apicId, (uint8_t)CoresPerPackage(), (uint8_t)BitWidthOfCount(threadsPerCore));
+                packageIds[processor] = apicId & (uint8_t)(0xff << BitWidthOfCount(LogicalPerPackage()));
+                ++available;
+            }
+            ++processor;
+            bit = 1 << processor;
+        }
+        SetThreadAffinityMask(GetCurrentThread(), processMask);
+        EA::Thread::ThreadSleep(0u);
 
-    uint32_t seen[256];                // bitmask of the processors per signature
-    uint8_t  sigs[256];                // distinct (package, logical) signatures
-    *pCount = count;
-    sigs[0] = (uint8_t)(pkgId[0] | lpcId[0]);
-    seen[0] = 1;
-    if (count > 1) {
-        unsigned int sig = 2;
-        for (uint32_t i = 1; i < count; i++, sig <<= 1) {
-            uint8_t s = (uint8_t)(pkgId[i] | lpcId[i]);
-            unsigned int n = *pCorePairs;
-            unsigned int j = 0;
-            while (j < n && sigs[j] != s)
-                j++;
-            if (j == n) {
-                sigs[j] = s;
-                seen[j] = sig;
-                *pCorePairs = n + 1;
-            } else {
-                seen[j] |= sig;
+        uint32_t masks[256];   // the processors of each id
+        uint8_t ids[256];
+        uint32_t processorBit;
+        *pCount = available;
+
+        // the different cores
+        ids[0] = packageIds[0] | coreIds[0];
+        processorBit = 1;
+        masks[0] = processorBit;
+        for (uint32_t n = 1; n < available; n++)
+        {
+            processorBit <<= 1;
+            uint32_t i;
+            for (i = 0; i < *pCorePairs; i++)
+                if ((packageIds[n] | coreIds[n]) == ids[i])
+                {
+                    masks[i] |= processorBit;
+                    break;
+                }
+            if (i == *pCorePairs)
+            {
+                ids[i] = packageIds[n] | coreIds[n];
+                masks[i] = processorBit;
+                (*pCorePairs)++;
             }
         }
-    }
 
-    sigs[0] = lpcId[0];
-    seen[0] = 1;
-    if (count > 1) {
-        unsigned int sig = 2;
-        for (uint32_t i = 1; i < count; i++, sig <<= 1) {
-            uint8_t s = lpcId[i];
-            unsigned int n = *pCoreIds;
-            unsigned int j = 0;
-            while (j < n && sigs[j] != s)
-                j++;
-            if (j == n) {
-                sigs[j] = s;
-                seen[j] = sig;
-                *pCoreIds = n + 1;
-            } else {
-                seen[j] |= sig;
+        // the different packages
+        ids[0] = packageIds[0];
+        processorBit = 1;
+        masks[0] = 1;
+        for (uint32_t n = 1; n < available; n++)
+        {
+            processorBit <<= 1;
+            uint32_t i;
+            for (i = 0; i < *pCoreIds; i++)
+                if (packageIds[n] == ids[i])
+                {
+                    masks[i] |= processorBit;
+                    break;
+                }
+            if (i == *pCoreIds)
+            {
+                ids[i] = packageIds[n];
+                masks[i] = processorBit;
+                (*pCoreIds)++;
             }
         }
+
+        if (threadsPerCore > 1 && available > *pCorePairs)
+            return true;
     }
-    return cores > 1 && count > *pCorePairs;
+    return false;
 }
 
 // @ 0x006b8080
@@ -395,54 +404,51 @@ struct DiskExtent_s006b82a0 {                    // DISK_EXTENT, 0x18 bytes
     uint8_t  mDiskNumber[4];
     uint32_t mPad;
     uint8_t  mStartingOffset[8];
-    uint64_t mExtentLength;
+    uint8_t  mExtentLength[8];
 };
 struct VolumeDiskExtents_s006b82a0 {             // VOLUME_DISK_EXTENTS
-    union { uint32_t mNumberOfDiskExtents; uint8_t mNumberOfDiskExtentsBytes[4]; };
+    uint32_t    mNumberOfDiskExtents;
     uint32_t    mPad;
-    DiskExtent_s006b82a0  mExtents[32];
+    DiskExtent_s006b82a0  mExtents[1];
 };
 bool __cdecl FUN_006b82a0(char driveLetter, uint32_t* pHash)
 {
-    bool ok = false;
     char root[4] = "X:\\";
+    bool ok = false;
     root[0] = driveLetter;
-    if (GetDriveTypeA(root) != 3)            // DRIVE_FIXED
-        return false;
+    if (GetDriveTypeA(root) == 3) {              // DRIVE_FIXED
+        char path[0x104];
+        sprintf(path, "%c:\\", (int)driveLetter);
 
-    char path[0x104];
-    sprintf(path, "%c:\\", (int)driveLetter);
+        char volumeName[0x105];
+        char fsName[0x105];
+        union { uint32_t serial; uint8_t serialBytes[4]; } serialVal;
+        uint32_t maxComponent;
+        uint32_t fsFlags;
+        if (!GetVolumeInformationA(path, volumeName, 0x104, &serialVal.serial, &maxComponent,
+                                   &fsFlags, fsName, 0x104))
+            return false;
 
-    char     volumeName[0x104];
-    char     fsName[0x104];
-    union { uint32_t serial; uint8_t serialBytes[4]; } serialVal;
-    serialVal.serial = 0;
-    uint32_t maxComponent = 0;
-    uint32_t fsFlags = 0;
-    if (!GetVolumeInformationA(path, volumeName, 0x104, &serialVal.serial, &maxComponent,
-                               &fsFlags, fsName, 0x104))
-        return false;
+        *pHash = EA::Hash::FNV1(serialVal.serialBytes, 4, *pHash);
 
-    *pHash = EA::Hash::FNV1(serialVal.serialBytes, 4, *pHash);
+        sprintf(path, "\\\\.\\%c:", (int)driveLetter);
+        HANDLE h = CreateFileA(path, 0, 3, 0, 3, 0, 0);
+        if (h == (HANDLE)-1)
+            return false;
 
-    char device[0x104];
-    sprintf(device, "\\\\.\\%c:", (int)driveLetter);
-    HANDLE h = CreateFileA(device, 0, 3, 0, 3, 0, 0);
-    if (h == (HANDLE)-1)
-        return false;
-
-    VolumeDiskExtents_s006b82a0 extents;
-    uint32_t bytesReturned = 0;
-    if (DeviceIoControl(h, 0x560000u, 0, 0, &extents, 0x400, &bytesReturned, 0)) {
-        for (uint32_t i = 0; i < extents.mNumberOfDiskExtents; i++) {
-            DiskExtent_s006b82a0* e = &extents.mExtents[i];
-            *pHash = EA::Hash::FNV1(extents.mNumberOfDiskExtentsBytes, 4, *pHash);
-            *pHash = EA::Hash::FNV1(e->mDiskNumber, 8, *pHash);
-            *pHash = EA::Hash::FNV1(e->mStartingOffset, 8, *pHash);
+        uint8_t extentsBuffer[0x400];
+        VolumeDiskExtents_s006b82a0* extents = (VolumeDiskExtents_s006b82a0*)extentsBuffer;
+        uint32_t bytesReturned;
+        if (DeviceIoControl(h, 0x560000u, 0, 0, extents, sizeof(extentsBuffer), &bytesReturned, 0)) {
+            for (uint32_t i = 0; i < extents->mNumberOfDiskExtents; i++) {
+                *pHash = EA::Hash::FNV1(extents->mExtents[i].mDiskNumber, 4, *pHash);
+                *pHash = EA::Hash::FNV1(extents->mExtents[i].mStartingOffset, 8, *pHash);
+                *pHash = EA::Hash::FNV1(extents->mExtents[i].mExtentLength, 8, *pHash);
+            }
+            ok = true;
         }
-        ok = true;
+        CloseHandle(h);
     }
-    CloseHandle(h);
     return ok;
 }
 

@@ -291,6 +291,7 @@ template <class T>
 struct AutoRef {
     T* mpObject;
     AutoRef() : mpObject(0) {}
+    AutoRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~AutoRef() { if (mpObject) mpObject->Release(); }
     AutoRef* AsParam()                       // released first, then filled in by the callee
     {
@@ -463,8 +464,11 @@ struct EditorResourceValidity : IRefCounted {
 };
 struct TmpVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
+    uint32_t mAlloc[2];
     TmpVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~TmpVec() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+    size_t size() const { return mpEnd - mpBegin; }
+    uint32_t& operator[](size_t i) { return mpBegin[i]; }
 };
 extern "C" bool FUN_004f5720(EditorResourceValidity* b, TmpVec* out) throw(...);
 extern "C" bool FUN_004f3d60(EditorValidityBits a, const ValidityBits b) throw(...);
@@ -512,12 +516,24 @@ struct FixedVec5 {
     }
     void DoInsertValue(void** pos, void** val);   // 0x0060A600
     void ReserveVec(int n);                       // 0x00642070
+    size_t size() const { return mpEnd - mpBegin; }
+    void*& operator[](size_t i) { return mpBegin[i]; }
+    void** erase(void** first, void** last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
     void clear()
     {
-        void** first = mpBegin;
-        void** last = mpEnd;
-        memcpy(first, last, (size_t)((char*)last - (char*)last));
-        mpEnd += -(last - first);
+        erase(mpBegin, mpEnd);
+    }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) void*((void*)value);
+        else
+            DoInsertValue(mpEnd, (void**)&value);
     }
 };
 struct cTimelineSporepediaCardData : cCardBaseA, cCardBaseB, cCardBaseC {
@@ -621,24 +637,19 @@ void cTimelineSporepediaCardData::FUN_00641e40(bool arg)
         k = *key;
         k.typeID = 0x2d5c9af;
         AutoRef<IResource> tmp;
-        IResourceManager* mgr = GetManager();
+        enum { kFound, kRetryAsync, kRetrySync } retry = kFound;
         if (arg) {
-            tmp = 0;
-            mB = 0;
-            if (!mgr->GetResourceEx(&k, &mB, &tmp, 0, 0, 0, 0, 0)) {
-                mgr = GetManager();
-                tmp = 0;
-                mB = 0;
-                mgr->GetResourceEx(key, &mB, &tmp, 0, 0, 0, 0, 0);
-            }
+            if (!GetManager()->GetResourceEx(&k, mB.AsParam(), tmp.AsParam(), 0, 0, 0, 0, 0))
+                retry = kRetryAsync;
         } else {
-            tmp = 0;
-            if (!mgr->GetResource(&k, &tmp, 0, 0, 0, 0)) {
-                mgr = GetManager();
-                tmp = 0;
-                mgr->GetResource(key, &tmp, 0, 0, 0, 0);
-            }
+            if (!GetManager()->GetResource(&k, tmp.AsParam(), 0, 0, 0, 0))
+                retry = kRetrySync;
         }
+        // nothing under the replaced type: ask again with the card's own key
+        if (retry == kRetryAsync)
+            GetManager()->GetResourceEx(key, mB.AsParam(), tmp.AsParam(), 0, 0, 0, 0, 0);
+        else if (retry == kRetrySync)
+            GetManager()->GetResource(key, tmp.AsParam(), 0, 0, 0, 0);
         if (tmp.mpObject)
             Slot0xb0(tmp.mpObject);
     }
@@ -679,61 +690,44 @@ cTimelineSporepediaCardData::cTimelineSporepediaCardData()
 // @ 0x00642190
 cTimelineSporepediaCardData::~cTimelineSporepediaCardData() {}
 
+template <typename T>
+static inline const T& EastlMax(const T& a, const T& b)
+{
+    return a < b ? b : a;
+}
+
 // @ 0x00642230
 void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
 {
     mField2c = 2;
     mVec.clear();
-    AutoRef<cThumbnail> aRef;
-    AutoRef<EditorResourceValidity> bRef;
-    if (res) {
-        aRef.mpObject = (cThumbnail*)res->Cast(0x670da17);
-        if (aRef.mpObject)
-            aRef.mpObject->AddRef();
-        bRef.mpObject = (EditorResourceValidity*)res->Cast(0x3c609f8);
-        if (bRef.mpObject)
-            bRef.mpObject->AddRef();
-        if (!aRef.mpObject) {
-            if (bRef.mpObject) {
-                mField28 = bRef.mpObject->mField18;
-                EditorValidityBits col;
-                bRef.mpObject->GetValidity(&col, 1);
-                mb25 = FUN_004f3d60(col, SP::EditorValidity::sBits8e0);
-                mb24 = FUN_004f3d60(col, SP::EditorValidity::sBitsb18);
-                mb26 = FUN_004f3d60(col, SP::EditorValidity::sBits80c);
-                TmpVec vec;
-                if (FUN_004f5720(bRef.mpObject, &vec)) {
-                    mVec.ReserveVec((int)(vec.mpEnd - vec.mpBegin));
-                    for (uint32_t i = 0; i < (uint32_t)(vec.mpEnd - vec.mpBegin); ++i) {
-                        void** pos = mVec.mpEnd;
-                        void** pv = (void**)&vec.mpBegin[i];
-                        if (pos < mVec.mpCapacity) {
-                            mVec.mpEnd = pos + 1;
-                            if (pos)
-                                *pos = *pv;
-                        } else
-                            mVec.DoInsertValue(pos, pv);
-                    }
-                }
-            }
-        } else {
-            uint32_t it = ((uint32_t*)aRef.mpObject->FUN_005507a0())[0];
-            uint32_t end = ((uint32_t*)aRef.mpObject->FUN_005507a0())[1];
-            for (; it != end; it += 12)
-                Slot0xb4(it);
+    AutoRef<cThumbnail> aRef(res ? (cThumbnail*)res->Cast(0x670da17) : 0);
+    AutoRef<EditorResourceValidity> bRef(res ? (EditorResourceValidity*)res->Cast(0x3c609f8) : 0);
+    if (aRef.mpObject) {
+        uint32_t it = ((uint32_t*)aRef.mpObject->FUN_005507a0())[0];
+        uint32_t end = ((uint32_t*)aRef.mpObject->FUN_005507a0())[1];
+        for (; it != end; it += 12)
+            Slot0xb4(it);
+    } else if (bRef.mpObject) {
+        mField28 = bRef.mpObject->mField18;
+        EditorValidityBits col;
+        bRef.mpObject->GetValidity(&col, 1);
+        mb25 = FUN_004f3d60(col, SP::EditorValidity::sBits8e0);
+        mb24 = FUN_004f3d60(col, SP::EditorValidity::sBitsb18);
+        mb26 = FUN_004f3d60(col, SP::EditorValidity::sBits80c);
+        TmpVec vec;
+        if (FUN_004f5720(bRef.mpObject, &vec)) {
+            mVec.ReserveVec(vec.size());
+            for (uint32_t i = 0; i < vec.size(); ++i)
+                mVec.push_back(vec[i]);
         }
     }
     mField6c = 0;
     if (PackageManager()) {
-        for (uint32_t i = 0; i < (uint32_t)(mVec.mpEnd - mVec.mpBegin); ++i) {
-            uint32_t x = (uint32_t)mVec.mpBegin[i];
-            cInfoRec* r = ((cInfoMgr*)PackageManager())->FUN_007db5e0(x);
-            if (r) {
-                int* q = &r->mValue;
-                if (r->mValue < mField6c)
-                    q = &mField6c;
-                mField6c = *q;
-            }
+        for (uint32_t i = 0; i < mVec.size(); ++i) {
+            cInfoRec* r = ((cInfoMgr*)PackageManager())->FUN_007db5e0((uint32_t)mVec[i]);
+            if (r)
+                mField6c = EastlMax(r->mValue, mField6c);
         }
     }
 }
@@ -785,14 +779,22 @@ struct EvTree {
     void DoNukeSubtree(eastl::rbtree_node_base* n);
 };
 struct KNode : eastl::rbtree_node_base { Key3 key; RCRef val; };
+struct RbTree_00a21dc0 { void* Find(void** out, void* key); };   // eastl rbtree find, defined in SPAudio/AudioSystem.cpp
 struct KTree {
     uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
     Iter find(const Key3& k);
-    void erase(Iter* out, KNode* n);
+    void erase(Iter* out, Iter pos);
     void DoNuke(KNode* n);
 };
 struct LNode { LNode* next; LNode* prev; Key3 key; RCRef val; };
 struct LIter { LNode* n; LIter() {} LIter(const LIter& o) : n(o.n) {} };
+static __forceinline LNode* UnlinkNode(LIter pos) {
+    pos.n = pos.n->next;
+    LNode* e = pos.n->prev;
+    e->prev->next = e->next;
+    e->next->prev = e->prev;
+    return e;
+}
 struct fixed_pool_base { void* mpHead; void* init(void*, size_t, size_t, size_t, size_t); };
 struct PoolList {
     LNode* next; LNode* prev; fixed_pool_base pool;
@@ -819,6 +821,16 @@ template <class T> struct VecT {
     void set_capacity_impl(uint32_t n);
     void Init(uint32_t n, void* alloc);
     void swap(VecT& o);
+    __forceinline T* Erase(T* pos) {
+        T* dest = pos;
+        T* first = pos + 1;
+        T* last = mpEnd;
+        if (first < last) {
+            for (; first != last; ++first, ++dest) *dest = *first;
+        }
+        --mpEnd;
+        return pos;
+    }
 };
 struct SpUIntVector { void DoInsertValue(unsigned int* pos, const unsigned int& v); };   // 0x004558a0
 template <> __forceinline void VecT<uint32_t>::DoInsertValue(uint32_t* pos, const uint32_t& v) {
@@ -1046,7 +1058,8 @@ int GridHelper::PendingCount() {
 }
 
 // @ 0x643080
-void KTree::erase(Iter* out, KNode* n) {
+void KTree::erase(Iter* out, Iter pos) {
+    KNode* n = static_cast<KNode*>(pos.n);
     --size;
     eastl::rbtree_node_base* nx = eastl::RBTreeIncrement(n);
     eastl::RBTreeErase(n, &anchor);
@@ -1097,42 +1110,38 @@ struct HubB {
 // @ 0x006435e0
 void GridHelper::Remove(const Key3* k) {
     KTree& t = AT(KTree, 0x48);
-    Iter it = t.find(*k);
+    Iter it;
+    ((RbTree_00a21dc0*)&t)->Find((void**)&it, (void*)k);
     if (it.n != (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
-        KNode* n = (KNode*)it.n;
-        n->val.mp->v2();
+        RCObj* o = ((KNode*)it.n)->val.mp;
+        Iter pos(it);
+        o->v2();
         Iter r;
-        t.erase(&r, n);
+        t.erase(&r, pos);
         return;
     }
-    PoolList& l = AT(PoolList, 0x8c);
-    for (LNode* p = l.next; p != (LNode*)&AT(char, 0x8c); p = p->next) {
+    for (LNode* p = AT(LNode*, 0x8c); p != (LNode*)&AT(char, 0x8c); p = p->next) {
         RCObj* o = p->val.mp;
         if (o && p->key.a == k->a && p->key.b == k->b && p->key.c == k->c) {
             o->v19();
             o->v2();
-            LNode* e = p->next->prev;
-            e->prev->next = e->next;
-            e->next->prev = e->prev;
+            LIter pos;
+            pos.n = p;
+            LNode* e = UnlinkNode(pos);
             if (e->val.mp) e->val.mp->Release();
-            e->next = (LNode*)l.pool.mpHead;
-            l.pool.mpHead = e;
+            e->next = AT(LNode*, 0x94);
+            AT(LNode*, 0x94) = e;
             return;
         }
     }
     VecT<QueryKey>& v = AT(VecT<QueryKey>, 0x78);
     QueryKey* e = v.mpBegin;
-    QueryKey* end = v.mpEnd;
-    if (e != end) {
-        while (e->a != k->a || e->b != k->b || e->c != k->c) {
-            e = e + 1;
-            if (e == end) return;
+    QueryKey* end = AT(QueryKey*, 0x7c);
+    for (; e != end; ++e) {
+        if (e->a == k->a && e->b == k->b && e->c == k->c) {
+            v.Erase(e);
+            return;
         }
-        QueryKey* src = e + 1;
-        if (src < end) {
-            do { *e = *src; ++src; ++e; } while (src != end);
-        }
-        v.mpEnd = v.mpEnd - 1;
     }
 }
 
@@ -1370,8 +1379,9 @@ struct Profiler_s00644040 { virtual void v0(); virtual void v1(); virtual void v
 Profiler_s00644040* GetProfiler();                                                 // FUN_0068f4d0
 
 typedef VecT<QueryKey> VecE;
-template <> void VecT<QueryKey>::Reserve(uint32_t n);                       // 0x00642c70
-template <> void VecT<QueryKey>::DoInsertValue(QueryKey* pos, const QueryKey& v); // 0x006431b0
+// noalias: without it, Load2 reloads its local vector's end after calls that retail keeps it across
+template <> __declspec(noalias) void VecT<QueryKey>::Reserve(uint32_t n);                       // 0x00642c70
+template <> __declspec(noalias) void VecT<QueryKey>::DoInsertValue(QueryKey* pos, const QueryKey& v); // 0x006431b0
 struct UUNode : eastl::rbtree_node_base { uint32_t key; uint32_t val; };
 struct MapUU {
     uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
@@ -1499,6 +1509,7 @@ bool cBrowserConfig::Create(uint32_t type, RCObj** out) {
 // a counted pointer to a resource object
 struct ResourceRef : RCRef {
     ResourceRef(RCObj* p) { mp = p; if (p) p->AddRef(); }
+    ResourceRef(const ResourceRef& x) { mp = x.mp; if (mp) mp->AddRef(); }
     ~ResourceRef() { if (mp) mp->Release(); }
     ResourceRef& operator=(RCObj* p)
     {
@@ -1573,65 +1584,101 @@ static inline void ListPush(PoolList& l, const Key3& k, RCObj* o) {
     l.prev = n;
 }
 
+// the resources that are not ready yet: an EASTL fixed list of (key, counted resource) at +0x8c
+struct PendingResource {
+    Key3        first;                                            // +0x00
+    ResourceRef second;                                           // +0x0c
+    PendingResource(const Key3& key, const ResourceRef& resource) : first(key), second(resource) {}
+    PendingResource(const PendingResource& x) : first(x.first), second(x.second) {}
+};
+struct PendingNode {
+    PendingNode*    mpNext;                                       // +0x00
+    PendingNode*    mpPrev;                                       // +0x04
+    PendingResource mValue;                                       // +0x08
+};
+struct PendingPool {
+    PendingNode* mpHead;
+    __forceinline PendingNode* allocate() { PendingNode* const node = mpHead; if (node) { mpHead = node->mpNext; return node; } return 0; }
+    __forceinline void deallocate(PendingNode* node) { node->mpNext = mpHead; mpHead = node; }
+};
+struct PendingIterator {
+    PendingNode* mpNode;
+    explicit PendingIterator(PendingNode* node) : mpNode(node) {}
+    PendingIterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+    PendingResource* operator->() const { return &mpNode->mValue; }
+    bool operator!=(const PendingIterator& x) const { return mpNode != x.mpNode; }
+};
+struct PendingList {
+    PendingNode* mpNext;                                          // +0x00
+    PendingNode* mpPrev;                                          // +0x04
+    PendingPool mPool;
+    __forceinline PendingIterator begin() { return PendingIterator(mpNext); }
+    __forceinline PendingIterator end() { return PendingIterator((PendingNode*)this); }
+    __forceinline PendingNode* Allocate()
+    {
+        return mPool.allocate();
+    }
+    __forceinline void push_back(const PendingResource& value)
+    {
+        PendingNode* const node = Allocate();
+        ::new ((void*)&node->mValue) PendingResource(value);
+        node->mpNext = (PendingNode*)this;
+        node->mpPrev = mpPrev;
+        mpPrev->mpNext = node;
+        mpPrev = node;
+    }
+    __forceinline PendingIterator erase(PendingIterator position)
+    {
+        ++position;
+        PendingNode* const node = position.mpNode->mpPrev;
+        node->mpPrev->mpNext = node->mpNext;
+        node->mpNext->mpPrev = node->mpPrev;
+        node->mValue.~PendingResource();
+        mPool.deallocate(node);
+        return position;
+    }
+};
+
+// Moves the pending resources that have become ready to the loaded ones, then starts loading more, within a budget.
 // @ 0x00644040
 void cBrowserConfig::Update(VecT<Key3>* out) {
-    int skipped = 0;
-    PoolList& l = AT(PoolList, 0x8c);
-    LNode* p = l.next;
-    if (p != (LNode*)&l) {
-        do {
-            RCObj* o = p->val.mp;
-            Key3* k = &p->key;
-            if (!o) {
-                p = p->next;
-                ++skipped;
-            } else {
-                o->AddRef();
-                if (!o->v18()) {
-                    p = p->next;
-                    ++skipped;
-                } else {
-                    Iter it = AT(KTree, 0x48).find(*k);
-                    if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
-                        AddResource(k, o);
-                        if (out) out->push_back(*k);
-                    }
-                    LNode* next = p->next;
-                    LNode* e = next->prev;
-                    e->prev->next = e->next;
-                    e->next->prev = e->prev;
-                    if (e->val.mp) e->val.mp->Release();
-                    e->next = (LNode*)l.pool.mpHead;
-                    l.pool.mpHead = e;
-                    p = next;
-                }
+    int budget = 0;
+    for (PendingIterator it = AT(PendingList, 0x8c).begin(); it != AT(PendingList, 0x8c).end(); ) {
+        const Key3& key = it->first;
+        ResourceRef resource(it->second.mp);
+        if (resource.mp && resource.mp->v18()) {
+            if (AT(KTree, 0x48).find(key).n == &AT(eastl::rbtree_node_base, 0x4c)) {
+                AddResource(&key, resource.mp);
+                if (out)
+                    out->push_back(key);
             }
-            if (o) o->Release();
-        } while (p != (LNode*)&l);
+            it = AT(PendingList, 0x8c).erase(it);
+        } else {
+            ++it;
+            ++budget;
+        }
     }
-    int budget = ((-(int)(AT(uint8_t, 0xa10) != 0) & 0xffffffab) + 100) - skipped;
+    budget = (AT(uint8_t, 0xa10) ? 15 : 100) - budget;
+
     GetProfiler()->Begin();
-    VecE& v = AT(VecE, 0x78);
-    while (v.mpBegin != v.mpEnd && budget > 0) {
-        QueryKey* e = v.mpEnd - 1;
-        RCObj* o = 0;
-        Create(e->b, &o);
-        if (o) {
-            o->v17(e);
-            if (o->v18()) {
-                Iter it = AT(KTree, 0x48).find(*(Key3*)e);
-                if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
-                    AddResource((Key3*)e, o);
-                    if (out) out->push_back(*(Key3*)e);
+    VecE& queue = AT(VecE, 0x78);
+    while (queue.mpBegin != queue.mpEnd && budget > 0) {
+        const QueryKey& query = queue.mpEnd[-1];
+        ResourceRef resource(0);
+        Create(query.b, &resource.mp);
+        if (resource.mp) {
+            resource.mp->v17(&query);
+            if (resource.mp->v18()) {
+                if (AT(KTree, 0x48).find((const Key3&)query).n == &AT(eastl::rbtree_node_base, 0x4c)) {
+                    AddResource((const Key3*)&query, resource.mp);
+                    if (out)
+                        out->push_back((const Key3&)query);
                 }
             } else {
-                Key3 kk;
-                kk.a = e->a; kk.b = e->b; kk.c = e->c;
-                ListPush(l, kk, o);
+                AT(PendingList, 0x8c).push_back(PendingResource((const Key3&)query, resource));
                 --budget;
             }
-            v.mpEnd -= 1;
-            o->Release();
+            --queue.mpEnd;
         }
     }
     GetProfiler()->End();
@@ -1690,10 +1737,16 @@ void cBrowserConfig::Load(VecT<Key3>* v, char b) {    AT(uint8_t, 0xa10) = 0;
         }
     }}
 
+// a local query vector: the two words after the pointers are its allocator
+struct QueryVec : VecE {
+    uint32_t mAlloc[2];
+    QueryVec() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    ~QueryVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+
 // @ 0x006445c0
 void cBrowserConfig::Load2(VecT<Key3>* src) {
-    VecE tmp;
-    tmp.mpBegin = 0; tmp.mpEnd = 0; tmp.mpCap = 0;
+    QueryVec tmp;
     tmp.Reserve((uint32_t)(src->mpEnd - src->mpBegin));
     for (uint32_t i = 0; i < (uint32_t)(src->mpEnd - src->mpBegin); ++i) {
         QueryKey e;
@@ -1706,24 +1759,19 @@ void cBrowserConfig::Load2(VecT<Key3>* src) {
     VecE& v = AT(VecE, 0x78);
     v.Reserve(n);
     QueryKey* e = tmp.mpBegin;
-    while (n > 0) {
-        Iter it = AT(KTree, 0x48).find(*(Key3*)e);
-        if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
-            Iter it2 = AT(KTree, 0xa14).find(*(Key3*)e);
+    for (int i = 0; i < n; ++i, ++e) {
+        if (AT(KTree, 0x48).find(*(Key3*)e).n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
+            Iter it = AT(KTree, 0xa14).find(*(Key3*)e);
             RCObj* o;
-            if (it2.n == (eastl::rbtree_node_base*)&AT(char, 0xa18) || (o = ((KNode*)it2.n)->val.mp) == 0) {
-                v.push_back(*e);
-            } else {
+            if (it.n != (eastl::rbtree_node_base*)&AT(char, 0xa18) && (o = ((KNode*)it.n)->val.mp) != 0) {
                 o->v20();
                 AddResource((Key3*)e, o);
+            } else {
+                v.push_back(*e);
             }
         }
-        ++e;
-        --n;
-        (void)0;
     }
     AT(uint8_t, 0xa10) = 1;
-    if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1]) operator delete[](tmp.mpBegin);
 }
 
 // @ 0x006448e0

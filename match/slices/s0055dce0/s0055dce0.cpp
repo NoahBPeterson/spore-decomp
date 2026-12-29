@@ -4,36 +4,64 @@
 #include "types.h"
 
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 
-struct V32 {
-    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    void FUN_004769b0(uint32_t* first, uint32_t* last);   // 0x4769b0 (thiscall, ret 8)
-    void FUN_00425990();                                   // 0x425990 (thiscall, no stack args)
-    __forceinline void ClearAndFree() {
-        ScratchSlots<3>(); // Reserved inline-callee locals in this /Od module.
-        for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
-        FUN_00425990();
-    }
-};
 struct PaintStub {
-    void* mVTable;
-    V32 mValues;
     unsigned char FUN_0055dfe0();
     void* FUN_0055eae0(int* first, int count);
-    char FUN_0055eb70(int* p);
-    void* FUN_0055ec10(unsigned flags);
 };
 extern char g_013eb394[]; // Skinner::PaintSystem base table
 
-struct UintArray { int* FUN_00572590(); };                 // 0x572590 (thiscall, no stack args)
-struct PaintSet {                                          // eastl::vector<uint32_t> on the stack
-    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    void FUN_00540470(char* tag);                          // 0x540470 (thiscall, ret 4)
-    void FUN_00554020(void* out, const void* val);          // 0x554020 (thiscall, ret 8)
-    void FUN_00553fb0();                                    // 0x553fb0 (thiscall, no stack args)
-    void FUN_00548400();                                    // 0x548400 (thiscall, no stack args)
+struct UintArray { uint32_t mData[1]; uint32_t* At(int i); UintArray* Self(); };   // 0x572590 (Self)
+struct PaintList {                                         // what Self() returns: a vector of pointers to records
+    uint32_t** mpBegin; uint32_t** mpEnd;
+    uint32_t** begin() { return mpBegin; }
+    uint32_t** end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
+// eastl::vector_set<uint32_t> on the stack.  The inline bodies matter although cl calls them out of line: at /Od /Ob1 a
+// declined inline callee still reserves its frame, and the callees' sizes decide which destructor calls are expanded.
+struct PaintAllocTag { PaintAllocTag() {} };
+struct PaintAlloc { const char* mpName; uint32_t mFlags; void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); } };
+template <class A> inline void PaintFree(A& a, void* p, uint32_t n) { a.deallocate(p, n); }
+template <class T> struct PaintVecBase {
+    T* mpBegin; T* mpEnd; T* mpCapacity; PaintAlloc mAllocator;
+    PaintVecBase(const PaintAllocTag& a);                  // 0x540470
+    ~PaintVecBase() {                                       // 0x548400
+        if (mpBegin) PaintFree(mAllocator, mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
+    }
+};
+template <class T> struct PaintVec : PaintVecBase<T> {
+    PaintVec(const PaintAllocTag& a) : PaintVecBase<T>(a) {}
+    ~PaintVec() {                                           // 0x553fb0
+        for (T* p = this->mpBegin; p < this->mpEnd; ++p) p->~T();
+    }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
+    int size() const { return (int)(this->mpEnd - this->mpBegin); }
+    PaintAlloc& get_allocator() { return this->mAllocator; }
+};
+template <class T> struct PaintLess { bool operator()(const T& a, const T& b) const { return a < b; } };
+template <class A, class B> struct PaintInsertResult { A first; B second; PaintInsertResult(const A& a, const B& b) : first(a), second(b) {} };
+template <class I, class T, class C> I PaintLowerBound(I first, I last, const T& value, C compare);
+template <class K> struct PaintIdSet : PaintVec<K> {
+    PaintLess<K> mCompare;
+    PaintIdSet() : PaintVec<K>(PaintAllocTag()) { this->get_allocator(); }
+    K* insert(K* position, const K& value);
+    PaintInsertResult<K*, bool> insert(const K& value) {
+        K* const itLB(PaintLowerBound(this->begin(), this->end(), value, mCompare));
+        if ((itLB != this->end()) && !mCompare(value, *itLB)) return PaintInsertResult<K*, bool>(itLB, false);
+        return PaintInsertResult<K*, bool>(insert(itLB, value), true);
+    }
+};
+template <class T, class U> inline bool PaintEqual(T first1, T last1, U first2) {
+    for (; first1 != last1; ++first1, ++first2) {
+        if (!(*first1 == *first2)) { return false; }
+    }
+    return true;
+}
+struct PaintIds_s0055dce0;
+void __cdecl LoadPaintIds(PaintIds_s0055dce0& ids);        // 0x55dce0
+namespace SP { void* PackageManager(); }                   // 0x67dea0
 struct VecRangeStub {                                      // object at PaintStub+4
     int* mpBegin; int* mpEnd; int* mpCapacity;
     void FUN_00568740(int* first, int* last, unsigned char flag);   // 0x568740 (thiscall, ret 0xc)
@@ -64,7 +92,6 @@ bool EA_IO_WriteUint32(void* stream, void* val, int n, int f);   // 0x93aa70
 bool EA_IO_ReadInt32(void* stream, void* val, int n, int f);     // 0x93a780
 void* GetManager();                                              // 0x67dcd0
 void* GetSaveArea(uint32_t id);                                  // 0x6b1f90
-void* FUN_00567190(void* a, void* b, void* c);
 namespace SP { uint32_t EditorEntityToResourceType(uint32_t modelType, int a); }
 static uint32_t SP_EditorEntityToResourceType(uint32_t a, int b) { return SP::EditorEntityToResourceType(a, b); }
 
@@ -74,41 +101,6 @@ typedef bool (__thiscall *OpenFn)(void* self, void* key, void** out, int a, int 
 typedef void (__thiscall *CloseFn)(void* self, void* out);
 typedef void* (__thiscall *GetStreamFn)(void* self);
 typedef int  (__thiscall *ReleaseFn)(void* self);
-typedef bool (__thiscall *GetRes58Fn)(void* self, void* key);
-
-// @ 0x0055dce0
-void FUN_0055dce0(void* pList) {
-    V32* v = (V32*)pList;
-    v->FUN_004769b0(v->mpBegin, v->mpEnd);
-    uint32_t key[3];
-    key[0] = 0x727e3e7; key[1] = 0x727e3e7; key[2] = 0x11ac19c;
-    void* mgr = GetManager();
-    void* obj = (void*)((GetRes58Fn)(*(void***)mgr)[0x58 / 4])(mgr, key);
-    if (obj) {
-        void* stream = 0;
-        if (((OpenFn)(*(void***)obj)[0x34 / 4])(obj, key, &stream, 1, 3, 1, 0)) {
-            void* io = ((GetStreamFn)(*(void***)stream)[0x18 / 4])(stream);
-            int a = 0;
-            if (EA_IO_ReadInt32(io, &a, 1, 0) && a == 0) {
-                uint32_t n = 0;
-                if (EA_IO_ReadInt32(io, &n, 1, 0)) {
-                    bool ok = true;
-                    for (uint32_t i = 0; ok && i < n; ++i) {
-                        uint32_t val = 0;
-                        ok = EA_IO_ReadInt32(io, &val, 1, 0);
-                        if (ok) {
-                            uint32_t tmp[2];
-                            ((PaintSet*)pList)->FUN_00554020(tmp, &val);
-                        }
-                    }
-                }
-            }
-            ((CloseFn)(*(void***)obj)[0x3c / 4])(obj, stream);
-        }
-        if (stream)
-            ((ReleaseFn)(*(void***)stream)[8 / 4])(stream);
-    }
-}
 
 // @ 0x0055de60
 void FUN_0055de60(int* pList) {
@@ -141,48 +133,22 @@ void FUN_0055de60(int* pList) {
 
 // @ 0x0055dfe0
 unsigned char PaintStub::FUN_0055dfe0() {
-    void* this_ = this;
-    void* mgr = (void*)FUN_0067dea0();
-    int* list = (int*)((UintArray*)mgr)->FUN_00572590();
-    int count = (int)(list[1] - *list) >> 2;
-    char tagA;
-    uint32_t tmpA[3];
-    ((PaintSet*)tmpA)->FUN_00540470(&tagA);
-    uint32_t* end = (uint32_t*)list[1];
-    for (uint32_t* it = (uint32_t*)*list; it != end; ++it) {
-        uint32_t v = *(uint32_t*)*it;
-        uint32_t out[2];
-        ((PaintSet*)tmpA)->FUN_00554020(out, &v);
+    PaintList* list = (PaintList*)((UintArray*)SP::PackageManager())->Self();
+    int n = list->size();
+    PaintIdSet<uint32_t> set;
+    uint32_t** pos = list->begin();
+    uint32_t** last = list->end();
+    for (; pos != last; ++pos) {
+        uint32_t id = **pos;
+        PaintInsertResult<uint32_t*, bool> result = set.insert(id);
     }
-    char tagB;
-    uint32_t tmpB[3];
-    ((PaintSet*)tmpB)->FUN_00540470(&tagB);
-    FUN_0055dce0(tmpB);
-    bool equal = ((int)(tmpB[1] - tmpB[0]) >> 2) == ((int)(tmpA[1] - tmpA[0]) >> 2);
-    if (equal) {
-        uint32_t* p = (uint32_t*)tmpB[0];
-        uint32_t* q = (uint32_t*)tmpA[0];
-        for (; p != (uint32_t*)tmpB[1]; ++p, ++q) {
-            if (*p != *q) {
-                equal = false;
-                break;
-            }
-        }
+    PaintIdSet<uint32_t> oldIds;
+    LoadPaintIds((PaintIds_s0055dce0&)oldIds);
+    if (!((oldIds.size() == set.size()) && PaintEqual(oldIds.begin(), oldIds.end(), set.begin()))) {
+        FUN_0055de60((int*)&set);
+        return true;
     }
-    if (equal) {
-        ((PaintSet*)tmpB)->FUN_00553fb0();
-        ((PaintSet*)tmpA)->FUN_00553fb0();
-        return 0;
-    }
-    FUN_0055de60((int*)&tmpA);
-    unsigned char r = 1;
-    for (int* p = (int*)tmpB[0]; p < (int*)tmpB[1]; ++p) {
-    }
-    ((PaintSet*)tmpB)->FUN_00548400();
-    for (uint32_t* p = (uint32_t*)tmpA[0]; p < (uint32_t*)tmpA[1]; ++p) {
-    }
-    ((PaintSet*)tmpA)->FUN_00548400();
-    return r;
+    return false;
 }
 
 // ---- 0x0055e190 support types (slice-local stand-ins; out-of-line members are the callees) ----
@@ -476,28 +442,3 @@ void* PaintStub::FUN_0055eae0(int* first, int count) {
     return this_;
 }
 
-// @ 0x0055eb70
-char PaintStub::FUN_0055eb70(int* p) {
-    void* this_ = this;
-    uint32_t key = (uint32_t)p[1];
-    if (key == 0x1a99b06bu)
-        key = (uint32_t)SP_EditorEntityToResourceType((uint32_t)p[2] >> 16 & 0xff, 1);
-    void* end = (void*)((int*)this_)[2];
-    void* it = (void*)FUN_00567190((void*)((int*)this_)[1], end, &key);
-    bool r = (it != end) && (key >= *(uint32_t*)it);
-    // The original leaves the returned iterator in eax when the key was not found, the searched key
-    // otherwise, and only replaces al with the boolean result.
-    uint32_t base = (it == end) ? (uint32_t)it : key;
-    uint32_t result = (base & 0xffffff00u) | (uint32_t)(unsigned char)r;
-    __asm { mov eax, result }
-    return (char)result;
-}
-
-// @ 0x0055ec10
-void* PaintStub::FUN_0055ec10(unsigned flags) {
-    mValues.ClearAndFree();
-    mVTable = g_013eb394;
-    if (flags & 1)
-        EASTL_allocator_deallocate(this);
-    return this;
-}

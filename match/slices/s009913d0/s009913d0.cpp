@@ -433,27 +433,6 @@ bool WinTreeView::OnTick()
     return true;
 }
 
-// @ 0x00991410
-TreeNode::~TreeNode()
-{
-    *(void**)this = &g_vtbl_1445c58;
-    *(void**)((char*)this + 4) = &g_vtbl_1445c54;
-    _ReadWriteBarrier();
-    if (mpUserData != 0)
-        mpUserData->u1();
-    if (mpIcon != 0)
-        mpIcon->d1();
-    // Retail masks the low bit of the (capacity - begin) span before the
-    // "is it heap-allocated" test, then falls through to the free.
-    unsigned int span = (unsigned int)mCaptionCap - (unsigned int)mCaptionBegin;
-    span &= 0xfffffffeu;
-    if ((int)span > 2 && mCaptionBegin != 0)
-        FUN_00f47380(mCaptionBegin);
-    ((eastl::intrusive_list<TreeNode>*)&mChildren)->Destroy();
-    *(void**)((char*)this + 4) = &g_vtbl_13ef094;
-    *(void**)this = &g_vtbl_13eb938;
-}
-
 // @ 0x00991470
 bool TreeNode::IsExpanded()
 {
@@ -482,18 +461,6 @@ void TreeNode::SetFlag(unsigned int flag, bool on)
     ((IWindow*)((char*)tv + 4))->w36();
     if (changed != 0)
         ((IWindow*)((char*)tv + 4))->w31(8, 1);
-}
-
-// @ 0x00991520
-void TreeNode::SetFlagRecursive(unsigned int flag, bool on)
-{
-    SetFlag(flag, on);
-    eastl::intrusive_list<TreeNode>::iterator end = mChildren.end();
-    eastl::intrusive_list<TreeNode>::iterator it = mChildren.begin();
-    while (it != end) {
-        it->SetFlagRecursive(flag, on);
-        ++it;
-    }
 }
 
 // @ 0x00991580

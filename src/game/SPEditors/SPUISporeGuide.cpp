@@ -19,6 +19,7 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/EAString.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
+#include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 inline void* operator new(unsigned int, void* storage);  // placement new, defined below (used by SporeGuidePage::Init)
 struct Str16 {  // defined in SPEditors/MoreSmallFunctions.cpp
@@ -29,13 +30,14 @@ struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+class cDirectPropertyList { public:  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
+}; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed* AssignCStr(wchar_t const*);  // 0x008369e0
 };
 struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    ~cArguments();  // 0x00837fa0
     void GatherUnprocessed(void*);  // 0x00838350
 };
 extern "C" int Sprintf16(short*, wchar_t const*, ...) throw(...);  // 0x009399c0
@@ -49,9 +51,36 @@ typedef void* (__thiscall *FnV0i)(void*, int);
 inline void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
 inline void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
 
+namespace eastl { struct string16_s006b_5770; }
+namespace App {   // SPEngine/SPStringDetokenizer.cpp
+struct SPCString;
+struct TokenEntry;
+struct ITokenTranslator {
+    virtual void* DeletingDestructor(unsigned) { return 0; }
+    virtual int AddRef() { return 1; }
+    virtual int Release() { return 0; }
+    virtual void* Cast(uint32_t) { return 0; }
+    virtual bool TranslateToken(unsigned short const*, eastl::string16_s006b_5770&) { return false; }
+};
+struct cStringDetokenizer : ITokenTranslator {
+    virtual void func18h();
+    virtual void AddTranslator(ITokenTranslator*);
+    virtual void RemoveTranslator(ITokenTranslator*);
+    virtual bool HasTokens(unsigned short const*);
+    virtual bool func28h(void*, eastl::string16_s006b_5770&);
+    virtual bool ProcessString(unsigned short const*, eastl::string16_s006b_5770&);
+    virtual bool func30h(SPCString*, TokenEntry*, uint32_t);
+    virtual void func34h(unsigned short const*, uint32_t);
+    virtual bool ProcessStringEx(unsigned short const*, eastl::string16_s006b_5770&, TokenEntry*, uint32_t);
+    virtual bool FindTokenTranslation(unsigned short const*, eastl::string16_s006b_5770&);
+    virtual bool TranslateToken(unsigned short const*, eastl::string16_s006b_5770&);
+    cStringDetokenizer();                                                      // 0x006b6490
+    uint32_t mData[0x58 / 4];
+};
+}
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
-  void Assign(unsigned short* a, unsigned short* b);   // 0x00672750
+  __forceinline void Assign(unsigned short* a, unsigned short* b) { ((Str16*)this)->f((wchar_t const*)a, (wchar_t const*)b); }   // 0x00672750
   void Detok8f40();
   long long Find(unsigned short* sub, int pos);
   EString* AssignFrom(EString* other);
@@ -76,7 +105,7 @@ struct Detokenizer {
   void token_action_copy(void* a, unsigned short* b);
 };
 struct DetokSink {
-  bool ProcessString(const unsigned short* a, void* b);   // 0x006b5bd0
+  __forceinline bool ProcessString(const unsigned short* a, void* b) { return ((App::cStringDetokenizer*)this)->App::cStringDetokenizer::ProcessString(a, *(eastl::string16_s006b_5770*)b); }   // 0x006b5bd0
 };
 // ---- items of slice s00671840 end
 
@@ -102,15 +131,12 @@ struct EStrVec {
 };
 struct FillVec {
     unsigned* FillInsert(unsigned count, unsigned value);
-    void append_n_char(unsigned count, unsigned value);  // 0x0042d2e0
 };
-struct Detokenizer_s0067_3c50 {
-    void Ctor();
-};
+struct WString;
 // ---- items of slice s00673c50 end
 
 // ---- items of slice s00674640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyWStr[];                              // 0x01667bac (shared empty eastl string)
+extern wchar_t gEmptyString16[];                          // 0x01667bac (shared empty eastl string)
 #pragma intrinsic(strlen, wcscmp, wcslen)
 struct WString {                       // eastl::basic_string<wchar_t, eastl::allocator>
     wchar_t* mpBegin;
@@ -119,7 +145,7 @@ struct WString {                       // eastl::basic_string<wchar_t, eastl::al
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
-    WString &append_n(unsigned int n, unsigned short c);             // 0x0042d2e0
+    WString& append(unsigned int n, unsigned short c);             // 0x0042d2e0
 };
 struct TWStrLocal : WString {
     ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
@@ -138,7 +164,7 @@ struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 
     int      mAlloc;
     wchar_t* mpInline;
     wchar_t  mBuf[32];
-    void Construct(const wchar_t* s);                 // 0x006743f0
+    void Construct(const wchar_t* src);   // 0x006743f0
 };
 struct TFStrLocal : TFStr32 {
     ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) operator delete[](mpBegin); }
@@ -182,10 +208,9 @@ struct TArgList {                    // eastl::vector<const char*, sp_vector_all
     const char** mpEnd;
     const char** mpCap;
     int          mAlloc[2];
+    const char*& operator[](unsigned i) { return *(mpBegin + i); }
     ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
-struct TPropList { };   // 0x006a25a0
-extern TPropList* g_pAppProperties;                       // [0x015fd918]
 struct TString {                     // SP::cString, 0x14 bytes
     unsigned mData[5];
     TString();                                            // 0x006b5060
@@ -251,7 +276,7 @@ public:
         T mBuffer[N];
     } mAllocator;
 
-    void assign(const T* first, const T* last); // 0x00672750
+    __forceinline void assign(const T* first, const T* last) { ((::Str16*)this)->f((wchar_t const*)first, (wchar_t const*)last); } // 0x00672750
 
     __forceinline fixed_string(const fixed_string& source)
     {
@@ -366,46 +391,73 @@ struct DetokenizerActionIterator {
 };
 // ---- items of slice s00672f00 end
 
+struct il2c_vc0_s00672480 {
+    virtual void s0();
+};
+struct il2c_vc1_s00672480 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00672480 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s00672480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct EStr;
+EStr * MoveAssignBackward(EStr *, EStr *, EStr *);
+EStr * UninitCopy(EStr *, EStr *, EStr *);
+EStr * DestroyValues(EStr *, EStr *, EStr *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+extern "C" unsigned char g_01528cfc[];
+extern "C" unsigned char g_01529058[];
 // @ 0x00672480
 bool SporeGuidePage::Init(void* a)
 {
-  if (!a) return false;
-  FrameSet* frames = (FrameSet*)((char*)this + 8);
-  ((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
-  if (!((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->Attach((WindowOps*)a, 0x58c80f8)) return false;
-  void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->GetFrame((wchar_t const*)g_1528cfc);
-  void* old = mFrame;
-  if (fr != old) {
-    if (fr) ((FnV1)((VObj*)fr)->vt[0])(fr);
-    mFrame = fr;
-    if (old) ((FnV1)((VObj*)old)->vt[1])(old);
-  }
-  char layoutStorage[sizeof(cSPUILayout)];
-  union { cSPUILayout* base; LayoutHelper* helper; } layoutView;
-  layoutView.base = new (layoutStorage) cSPUILayout;
-  cSPUILayout* layout = layoutView.base;
-  if (!mFrame) {
-    layoutView.helper->DestroyLayout();
-    return false;
-  }
-  if (!layout->Init(g_1529058, false, 0x5b598fa)) {
-    layoutView.helper->DestroyLayout();
-    return false;
-  }
-  void* w = layout->FindWindowByID(0x4ab5e70, true);
-  if (w) {
-    void* p2 = (void*)((FnV0i)((VObj*)w)->vt[3])(w, 0x2ef0c885);
-    if (p2) {
-      void* d = (void*)((FnV0)((VObj*)p2)->vt[0x60 / 4])(p2);
-      EA::UTFWinControls::IScrollbarDrawable* dr = (EA::UTFWinControls::IScrollbarDrawable*)FUN_006723e0((VObj*)d);
-      if (dr) {
-        ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetScrollbarDrawable(EA::UTFWinExtras::WinXHTML::kScrollbarVertical, dr);
-        ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetXHTMLFlag(1, false);
-      }
+    int v_l24[6];
+    if ((int)a != 0) {
+        int t1006 = (int)this + 8;
+        ((EA::UTFWinExtras::cXHTMLFrameSet*)t1006)->SetCursors(4098, 4102, 4099, 4132);
+        if ((unsigned char)((int)((EA::UTFWinExtras::cXHTMLFrameSet*)t1006)->Attach((WindowOps *)a, 93094136)) != (unsigned char)0) {
+            int t1017 = (int)((EA::UTFWinExtras::cXHTMLFrameSet*)t1006)->GetFrame((wchar_t const *)(*(int*)g_01528cfc));
+            int t1020 = *(int*)&mFrame;
+            if (t1017 != t1020) {
+                if (t1017 != 0) {
+                    ((il2c_vc0_s00672480*)t1017)->s0();
+                }
+                *(int*)&mFrame = t1017;
+                if (t1020 != 0) {
+                    ((il2c_vc1_s00672480*)t1020)->s1();
+                }
+            }
+            ((cSPUILayout*)&v_l24)->cSPUILayout::cSPUILayout();
+            if ((int)mFrame != 0) {
+                int t1039 = (int)((cSPUILayout*)&v_l24)->Init(*(EA::ResourceMan::Key const*)g_01529058, false, 95787258);
+                if ((unsigned char)t1039 != (unsigned char)0) {
+                    int t1043 = (int)((cSPUILayout*)&v_l24)->FindWindowByID(78339696, true);
+                    if (t1043 != 0) {
+                        int t1049 = (int)((il2c_vc2_s00672480*)t1043)->s3(787531909);
+                        if (t1049 != 0) {
+                            int t1058 = (int)((int(__cdecl*)(...))&FUN_006723e0)((unsigned int)(((int)((il2c_vc3_s00672480*)t1049)->s24())));
+                            if (t1058 != 0) {
+                                ((EA::UTFWinExtras::WinXHTML*)(*(int*)&mFrame))->SetScrollbarDrawable((EA::UTFWinExtras::WinXHTML::tScrollbar)1, (EA::UTFWinControls::IScrollbarDrawable *)t1058);
+                                ((EA::UTFWinExtras::WinXHTML*)(*(int*)&mFrame))->SetXHTMLFlag(1, false);
+                            }
+                        }
+                    }
+                    ((LayoutHelper*)&v_l24)->DestroyLayout();
+                    return true;
+                }
+            }
+            ((LayoutHelper*)&v_l24)->DestroyLayout();
+        }
     }
-  }
-  layoutView.helper->DestroyLayout();
-  return true;
+    return false;
 }
 
 // @ 0x006725a0
@@ -448,8 +500,8 @@ void* FUN_00672910(void* first, void* last, void* dst)
   return dst;
 }
 
-struct cVectorBase { void Dtor(); };    // 0x005c7f10
-struct Sub24 { void BaseDtor(); }; // 0x005725a0
+struct cVectorBase { void DtorSharedLibVec(); };    // 0x005c7f10
+struct Sub24 { void f(); __forceinline void BaseDtor() { f(); } }; // 0x005725a0
 struct CDetok_s0067_2960 {
     void* vt;          // +0x00
     char  pad4[0x18];  // +0x04
@@ -458,20 +510,27 @@ struct CDetok_s0067_2960 {
     void  Destroy();
 };
 
+extern "C" unsigned char g_01400f40[];
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00672960
 void CDetok_s0067_2960::Destroy()
 {
-    *(void**)this = (void*)0x1400f40;
-    char* p = (char*)this + 0x5c;
-    for (int i = 3; i >= 0; --i) {
-        char* beg = *(char**)(p - 0x10);
-        char* cap = *(char**)(p - 8);
-        p -= 0x10;
-        if ((int)((cap - beg) & 0xfffffffe) > 2 && beg)
-            operator delete[](beg);
-    }
-    ((cVectorBase*)((char*)this + 8))->Dtor();
-    ((Sub24*)this)->BaseDtor();
+    int t1004 = (int)this;
+    *(int*)t1004 = (int)g_01400f40;
+    int t1005 = t1004 + 92;
+    int t1006 = 3;
+    do {
+        t1005 = t1005 - 16;
+        int t1007 = *(int*)t1005;
+        if (((((int)(*(int*)((char*)t1005 + 8))) - t1007) & (-2)) > 2) {
+            if (t1007 != 0) {
+                operator delete[]((void *)t1007);
+            }
+        }
+        t1006 = t1006 - 1;
+    } while (t1006 >= 0);
+    ((cVectorBase*)(t1004 + 8))->DtorSharedLibVec();
+    ((Sub24*)t1004)->f();
 }
 
 // @ 0x006729d0
@@ -528,13 +587,11 @@ bool Detokenizer::detokenize()
 // @ 0x00672b50
 void Detokenizer::token_action_copy(void* a, unsigned short* b)
 {
-    extern wchar_t g_emptyStr;     // 0x1667bac
-    extern wchar_t g_emptyCap;     // 0x1667bae
     (void)a;
     unsigned short* local[4];
-    local[0] = (unsigned short*)&g_emptyStr;
-    local[1] = (unsigned short*)&g_emptyStr;
-    local[2] = (unsigned short*)&g_emptyCap;
+    local[0] = (unsigned short*)gEmptyString16;
+    local[1] = (unsigned short*)gEmptyString16;
+    local[2] = (unsigned short*)(gEmptyString16 + 1);
     ((DetokSink*)this)->ProcessString(*(unsigned short**)b, local);
     DetokSink* sink = (DetokSink*)*(void**)((char*)this + 0x94);
     unsigned short* e = local[0];
@@ -571,7 +628,7 @@ struct FixedStringBase32_s0067_2db0 {
 };
 struct FixedString32_s0067_2db0 : FixedStringBase32_s0067_2db0 {
     wchar_t  mBuffer[32];  // +0x14
-    void __thiscall Assign(const wchar_t* b, const wchar_t* e);   // 0x00672750
+    __forceinline void Assign(const wchar_t* b, const wchar_t* e) { ((::Str16*)this)->f(b, e); }   // 0x00672750
     FixedString32_s0067_2db0(const FixedString32_s0067_2db0& x) : FixedStringBase32_s0067_2db0(mBuffer) {
         mpBegin = mpEnd = mBuffer;
         mpCapacity = mpBegin + 32;
@@ -614,7 +671,7 @@ struct Detokenizer_s0067_2f70 {
     char pad0[0x84];                    // vptr, base padding, props, state, temp, scratch
     TWStr_s0067_2f70 mText;             // +0x84
     void*             mpTextResult;     // +0x94
-    void Detokenize(const wchar_t* text, void* out);   // 0x006b5bd0
+    __forceinline void Detokenize(const wchar_t* text, void* out) { ((App::cStringDetokenizer*)this)->App::cStringDetokenizer::ProcessString((const unsigned short*)text, *(eastl::string16_s006b_5770*)out); }   // 0x006b5bd0
     void token_action_replace(TVar* var, const wchar_t* const* args);
 };
 struct EmptyStr_s0067_2f70 {
@@ -624,9 +681,9 @@ struct EmptyStr_s0067_2f70 {
     int      mAllocator;
     EmptyStr_s0067_2f70()
     {
-        mpBegin    = gEmptyWStr;
-        mpEnd      = gEmptyWStr;
-        mpCapacity = gEmptyWStr + 1;
+        mpBegin    = gEmptyString16;
+        mpEnd      = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
     }
     ~EmptyStr_s0067_2f70()
     {
@@ -640,7 +697,7 @@ struct VarStr_s0067_2f70 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    void append(const wchar_t* first, const wchar_t* last);   // 0x00672750
+    __forceinline void append(const wchar_t* first, const wchar_t* last) { ((::Str16*)this)->f(first, last); }   // 0x00672750
 };
 
 // @ 0x00672f70
@@ -663,6 +720,7 @@ void Detokenizer_s0067_2f70::token_action_replace(TVar* var, const wchar_t* cons
     Detokenize(mText.mpBegin, mpTextResult);
 }
 
+struct TrivialTag_6731e0 { TrivialTag_6731e0() {} };
 struct DetokString_s0067_31e0 { char data[0x54]; };
 struct DetokStringVector_s0067_31e0 {
     DetokString_s0067_31e0* mpBegin;
@@ -685,13 +743,11 @@ struct cActionVector_s0067_3570 {
     void DoDestroyValues(cAction_s0067_3570* first, cAction_s0067_3570* last);                                       // 0x00672d30
     void DoAssignFromIterator(const cAction_s0067_3570* first, const cAction_s0067_3570* last, int tag);
 };
-struct TrivialTag_6731e0 { TrivialTag_6731e0() {} };
 template <class P> struct GenIt_6731e0 {
     P mIterator;
     explicit GenIt_6731e0(P p) : mIterator(p) {}
 };
 extern "C" void* __cdecl FUN_00672c90(void* first, void* last, void* dest);
-extern "C" void __cdecl FUN_00f47380(...);   // 0x00f47380
 GenIt_6731e0<DetokString_s0067_31e0*> __cdecl FUN_00672c30(GenIt_6731e0<const DetokString_s0067_31e0*> first, GenIt_6731e0<const DetokString_s0067_31e0*> last, GenIt_6731e0<DetokString_s0067_31e0*> dest, TrivialTag_6731e0);   // 0x00672c30
 GenIt_6731e0<cAction_s0067_3570*> __cdecl FUN_00672f00(GenIt_6731e0<const cAction_s0067_3570*> first, GenIt_6731e0<const cAction_s0067_3570*> last, GenIt_6731e0<cAction_s0067_3570*> dest, TrivialTag_6731e0);   // 0x00672f00
 inline DetokString_s0067_31e0* UCP_6731e0(const DetokString_s0067_31e0* first, const DetokString_s0067_31e0* last, DetokString_s0067_31e0* result)
@@ -713,7 +769,7 @@ void DetokStringVector_s0067_31e0::DoAssignFromIterator(const DetokString_s0067_
         DetokString_s0067_31e0* const pNewData = DoRealloc(n, first, last);
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && mpBegin != mpPoolBegin)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewData + n;
         mpCapacity = mpEnd;
@@ -736,7 +792,7 @@ void cActionVector_s0067_3570::DoAssignFromIterator(const cAction_s0067_3570* fi
         cAction_s0067_3570* const pNewData = DoRealloc(n, first, last);
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && mpBegin != mpPoolBegin)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewData + n;
         mpCapacity = mpEnd;
@@ -811,7 +867,7 @@ public:
         int n = (int)((char*)mpCapacity - (char*)mpBegin);
         if (((n & ~1) > 2) && mpBegin && (mpBegin != mAlloc.mpBegin)) operator delete[](mpBegin);
     }
-    void assign(const T* first, const T* last);
+    __forceinline void assign(const T* first, const T* last) { ((::Str16*)this)->f((wchar_t const*)first, (wchar_t const*)last); }   // 0x00672750
     fixed_string& operator=(const fixed_string& x) {
         if (this != &x) {
             if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
@@ -820,12 +876,6 @@ public:
         return *this;
     }
 };
-template <class T, int N, bool B>
-__declspec(noinline) void fixed_string<T, N, B>::assign(const T* first, const T* last)
-{
-    (void)first; (void)last; if (mpBegin) *mpBegin = 0;
-}
-
 template <int B, class Tag> struct copy_impl {
     template <class II, class OI> static OI do_copy(II first, II last, OI result) {
         for (; first != last; ++first, ++result) *result = *first;
@@ -939,8 +989,9 @@ public:
     }
     void DoDestroyValues(T* first, T* last);
 };
-template <class T, class A> void vector<T, A>::DoDestroyValues(T* first, T* last) {
-    for (; first < last; ++first) first->~T();
+// The two destroy loops are out of line in retail (0x00672d30, 0x00672d70), defined below.
+template <class T, class A> __forceinline void vector<T, A>::DoDestroyValues(T* first, T* last) {
+    DestroyValuesOf(this, first, last);
 }
 template <class T, int N, bool B> class fixed_vector : public vector<T, fixed_vector_allocator_s0067_3870<sizeof(T), N, 4, 0, B> > {
 public:
@@ -949,6 +1000,9 @@ public:
     fixed_vector(const fixed_vector& x) : base_type() {
         this->DoAssignFromIterator(x.mpBegin, x.mpEnd, std::random_access_iterator_tag_s0067_3870());
     }
+    // Out of line in retail for both of cVar's vectors (strings, then actions).
+    // @ 0x006736b0
+    // @ 0x00673810
     fixed_vector& operator=(const fixed_vector& x) {
         if (this != &x) { this->erase(this->mpBegin, this->mpEnd); this->assign(x.mpBegin, x.mpEnd); }
         return *this;
@@ -968,10 +1022,83 @@ public:
     fixed_string<wchar_t, 32, true>                                 mValue;    // +0x58
     fixed_vector<cAction, 8, true>                                  mActions;  // +0xac
     fixed_vector<fixed_string<wchar_t, 32, true>, 8, true>          mStrings;  // +0x384
+    __forceinline cVar() {}
+    __forceinline ~cVar() {}
     cVar(const cVar& x);
+    cVar& operator=(const cVar& x);
 };
 
+__forceinline void DestroyValuesOf(void* self, cVar::cAction* first, cVar::cAction* last) {
+    ((::cActionVector_s0067_3570*)self)->DoDestroyValues((::cAction_s0067_3570*)first, (::cAction_s0067_3570*)last);
+}
+__forceinline void DestroyValuesOf(void* self, fixed_string<wchar_t, 32, true>* first, fixed_string<wchar_t, 32, true>* last) {
+    ((::DetokStringVector_s0067_31e0*)self)->DoDestroyValues((::DetokString_s0067_31e0*)first, (::DetokString_s0067_31e0*)last);
+}
+
 } // namespace detok_s0067_3870
+
+// @ 0x00672bd0
+extern "C" __declspec(noinline) detok_s0067_3870::cVar::cAction* FUN_00672bd0(detok_s0067_3870::cVar::cAction* first,
+    detok_s0067_3870::cVar::cAction* last, detok_s0067_3870::cVar::cAction* result)
+{
+    while (last != first) {
+        --last;
+        --result;
+        *result = *last;
+    }
+    return result;
+}
+
+// @ 0x00672c90
+extern "C" __declspec(noinline) void* __cdecl FUN_00672c90(void* first, void* last, void* dest)
+{
+    typedef detok_s0067_3870::cVar::cAction Action;
+    Action*& it = (Action*&)first;
+    Action*& result = (Action*&)dest;
+    for (; it != (Action*)last; ++it, ++result)
+        *result = *it;
+    return result;
+}
+
+// @ 0x00672d30
+__declspec(noinline) void cActionVector_s0067_3570::DoDestroyValues(cAction_s0067_3570* first, cAction_s0067_3570* last)
+{
+    detok_s0067_3870::cVar::cAction* it = (detok_s0067_3870::cVar::cAction*)first;
+    for (; it < (detok_s0067_3870::cVar::cAction*)last; ++it)
+        it->~cAction();
+}
+
+// @ 0x00672d70
+__declspec(noinline) void DetokStringVector_s0067_31e0::DoDestroyValues(DetokString_s0067_31e0* first, DetokString_s0067_31e0* last)
+{
+    typedef detok_s0067_3870::fixed_string<wchar_t, 32, true> String;
+    String* it = (String*)first;
+    for (; it < (String*)last; ++it)
+        it->~String();
+}
+
+// @ 0x00672e10
+extern "C" __declspec(noinline) detok_s0067_3870::cVar::cAction* FUN_00672e10(detok_s0067_3870::cVar::cAction* first,
+    detok_s0067_3870::cVar::cAction* last, detok_s0067_3870::cVar::cAction* dest)
+{
+    for (; first != last; ++first, ++dest)
+        first->~cAction();
+    return dest;
+}
+
+// cVar's default constructor and destructor, under the names TVar's users call.
+// @ 0x006732e0
+__declspec(noinline) TVar* TVar::Init()
+{
+    ((detok_s0067_3870::cVar*)this)->detok_s0067_3870::cVar::cVar();
+    return this;
+}
+
+// @ 0x00673360
+__declspec(noinline) void TVar::Destroy()
+{
+    ((detok_s0067_3870::cVar*)this)->detok_s0067_3870::cVar::~cVar();
+}
 
 // @ 0x00673870
 __declspec(noinline) detok_s0067_3870::cVar::cVar(const cVar& x)
@@ -979,14 +1106,23 @@ __declspec(noinline) detok_s0067_3870::cVar::cVar(const cVar& x)
 {
 }
 
+// @ 0x00673940
+detok_s0067_3870::cVar& detok_s0067_3870::cVar::operator=(const cVar& x)
+{
+    mId = x.mId;
+    mName = x.mName;
+    mValue = x.mValue;
+    mActions = x.mActions;
+    mStrings = x.mStrings;
+    return *this;
+}
+
 extern "C" unsigned char g_013eb430[];
-extern "C" unsigned char g_013ebb38[];
+extern "C" char const kEastlAllocFile[];          // 0x013ebb38
 extern "C" void __cdecl FUN_00673670(...);
-struct C_00673870_s0067_3b00 { void FUN_00673870(unsigned int); };
 struct C_00673940_s0067_3b00 { void FUN_00673940(unsigned int); };
 extern "C" int __cdecl FUN_006739d0(...);
 extern "C" void __cdecl FUN_00673a50(...);
-extern "C" int __cdecl FUN_00f473a0(...);
 
 struct il2c_m1_00673b00 {
     __forceinline void f() {
@@ -994,7 +1130,7 @@ struct il2c_m1_00673b00 {
         t1064 = (int)(*(int*)((char*)this));
         if (t1064 != (int)0) {
             if (t1064 != (int)*(int*)((char*)this + 16)) {
-                FUN_00f47380((unsigned int)(t1064));
+                operator delete[]((void*)(t1064));
             }
         }
     }
@@ -1035,7 +1171,7 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
         }
         if (t1004 != (int)0) {
             t1009 = (int)(t1004 + (int)(-1596));
-            ((C_00673870_s0067_3b00*)(t1004))->FUN_00673870((unsigned int)(t1009));
+            ((detok_s0067_3870::cVar*)(t1004))->detok_s0067_3870::cVar::cVar(*(const detok_s0067_3870::cVar*)(t1009));
         }
         t1013 = (int)(*(int*)((char*)(t1003) + 4));
         t1014 = (int)(t1013 + (int)(-1596));
@@ -1054,7 +1190,7 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
     }
     if (t1069 != (int)0) {
         t1035 = (int)(t1069 * (int)1596);
-        t1070 = (int)FUN_00f473a0((unsigned int)(t1035), (unsigned int)((int)g_013eb430), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1070 = (int)operator new[]((unsigned int)(t1035), (char const*)g_013eb430, 0, 0, kEastlAllocFile, 209);
     } else {
         t1070 = (int)((int)0);
     }
@@ -1064,7 +1200,7 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
     FUN_00673670((unsigned int)(t1042), (unsigned int)((int)(a4)), (unsigned int)(t1070));
     if (t1047 != (int)0) {
         t1052 = (int)(t1047);
-        ((C_00673870_s0067_3b00*)(t1052))->FUN_00673870((unsigned int)((int)(a8)));
+        ((detok_s0067_3870::cVar*)(t1052))->detok_s0067_3870::cVar::cVar(*(const detok_s0067_3870::cVar*)((int)(a8)));
     }
     t1057 = (int)(t1047 + (int)1596);
     t1056 = (int)(*(int*)((char*)(t1003) + 4));
@@ -1079,10 +1215,6 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
     return;
 }
 
-// @ 0x00673c50
-void Detokenizer_s0067_3c50::Ctor()
-{ }
-
 // @ 0x00674170
 extern "C" void* FillN_00674170(unsigned short* first, unsigned n, unsigned short value) throw(...)
 {
@@ -1092,35 +1224,33 @@ extern "C" void* FillN_00674170(unsigned short* first, unsigned n, unsigned shor
     return first;
 }
 
+#pragma intrinsic(wcscmp)
 // @ 0x006741b0
 int __stdcall FindRange(int* p, unsigned short* key)
 {
-    int i = p[0];
-    for (;;) {
-        if (i == p[1]) return 0;
-        unsigned* q = *(unsigned**)(i + 900);
-        unsigned* qEnd = *(unsigned**)(i + 0x388);
-        for (; q != qEnd; q += 0x15) {
-            unsigned short* s = (unsigned short*)*q;
-            unsigned short* k = key;
-            int cmp;
-            for (;;) {
-                unsigned short a = *s, b = *k;
-                if (a != b) { cmp = (b < a) ? 1 : -1; break; }
-                if (a == 0) { cmp = 0; break; }
-                a = s[1]; b = k[1];
-                if (a != b) { cmp = (b < a) ? 1 : -1; break; }
-                s += 2; k += 2;
-                if (a == 0) { cmp = 0; break; }
+    int t1001 = *(int*)(char*)p;
+    int t9 = *(int*)((char*)p + 4);
+    if (t1001 != t9) {
+        do {
+            int t1008 = *(int*)((char*)t1001 + 900);
+            int t1009 = *(int*)((char*)t1001 + 904);
+            if (t1008 != t1009) {
+                do {
+                    if ((int)wcscmp((const wchar_t*)(*(int*)t1008), (const wchar_t*)(int)key) == 0) {
+                        return t1001;
+                    }
+                    t1008 = t1008 + 84;
+                } while (t1008 != t1009);
             }
-            if (cmp == 0) return i;
-        }
-        i += 0x63c;
+            t1001 = t1001 + 1596;
+        } while (t1001 != t9);
     }
+    t1001 = 0;
+    return t1001;
 }
 
 // @ 0x00674230
-unsigned* FillVec::FillInsert(unsigned count, unsigned value)
+__declspec(noinline) unsigned* FillVec::FillInsert(unsigned count, unsigned value)
 {
     unsigned short** p = (unsigned short**)this;
     if (count <= (unsigned)(p[1] - p[0])) {
@@ -1142,7 +1272,7 @@ unsigned* FillVec::FillInsert(unsigned count, unsigned value)
         for (unsigned short* it = begin; it < end; ++it) {
             *it = (unsigned short)value;
         }
-        append_n_char(count - (p[1] - p[0]), value);
+        ((WString*)this)->append(count - (p[1] - p[0]), (unsigned short)value);
     }
     return (unsigned*)p;
 }
@@ -1194,7 +1324,7 @@ EStr* DestroyValues(EStr* first, EStr* last, EStr* dst)
 }
 
 // @ 0x006743f0
-EStr* EStr::Construct(const unsigned short* src)
+__declspec(noinline) EStr* EStr::Construct(const unsigned short* src)
 {
     unsigned short* inl = (unsigned short*)((char*)this + 0x14);
     mpInline = inl;
@@ -1209,14 +1339,105 @@ EStr* EStr::Construct(const unsigned short* src)
     return this;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00674440 {
+    __forceinline void f_s00674440(int t1004) {
+        int t1011;
+        char* op2 = (char*)(t1004) + 16;
+        *(int*)(op2) = (int)((int)this);
+        *(int*)((char*)(t1004) + 8) = (int)(((int)((int)this + (int)64)));
+        *(int*)((char*)(t1004) + 4) = (int)((int)this);
+        *(int*)((char*)(t1004)) = (int)((int)this);
+        t1011 = (int)((int)0);
+        *(unsigned short*)((char*)((int)this)) = (unsigned short)((unsigned short)(t1011));
+    }
+};
+struct il2c_m2_00674440 {
+    __forceinline void f_s00674440(int t1054) {
+        int t1061;
+        char* op3 = (char*)(t1054) + 16;
+        *(int*)(op3) = (int)((int)this);
+        *(int*)((char*)(t1054) + 4) = (int)((int)this);
+        *(int*)((char*)(t1054)) = (int)((int)this);
+        *(int*)((char*)(t1054) + 8) = (int)(((int)((int)this + (int)64)));
+        t1061 = (int)((int)0);
+        *(unsigned short*)((char*)((int)this)) = (unsigned short)((unsigned short)(t1061));
+    }
+};
+struct il2c_m3_00674440 {
+    __forceinline void f_s00674440() {
+        int t1077;
+        t1077 = (int)(*(int*)((char*)this));
+        if (t1077 != (int)0) {
+            if (t1077 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1077);
+            }
+        }
+    }
+};
 // @ 0x00674440
 void EStrVec::DoInsertValueSkeleton(EStr* pos, const EStr* v)
 {
-    (void)pos; (void)v;
+    int t1084, t1083;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)v;
+        if ((unsigned int)v >= (unsigned int)pos) {
+            if ((unsigned int)v < t1004) {
+                t1008 = (int)v + 84;
+            }
+        }
+        if (t1004 != 0) {
+            ((il2c_m1_00674440*)((int)(t1004 + 20)))->f_s00674440(t1004);
+            char* op1 = (char*)t1004 - 84;
+            ((Str16*)t1004)->f((wchar_t const *)(((int)(*(int*)op1))), (wchar_t const *)(((int)(*(int*)((char*)t1004 - 80)))));
+        }
+        int t1017 = *(int*)((char*)t1003 + 4);
+        MoveAssignBackward((EStr *)pos, (EStr *)(t1017 + (-84)), (EStr *)t1017);
+        if ((int)pos != t1008) {
+            int t1022 = *(int*)(char*)pos;
+            if (t1022 != *(int*)((char*)pos + 4)) {
+                *(unsigned short*)t1022 = (unsigned short)(0);
+                *(int*)((char*)pos + 4) = (int)(((int)(*(int*)(char*)pos)));
+            }
+            ((Str16*)pos)->f((wchar_t const *)(((int)(*(int*)t1008))), (wchar_t const *)(((int)(*(int*)((char*)t1008 + 4)))));
+        }
+        *(int*)((char*)t1003 + 4) += 84;
+        return;
+    }
+    int t1041 = (t1004 - *(int*)t1003) / 84;
+    if (t1041 != 0) {
+        t1084 = t1041 + t1041;
+    } else {
+        t1084 = 1;
+    }
+    if (t1084 != 0) {
+        int t1043 = t1084 * 84;
+        t1083 = (int)operator new[]((unsigned int)t1043, (char const *)(*(unsigned char(*)[1])&g_013eb430), 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1083 = 0;
+    }
+    int t1050 = *(int*)t1003;
+    int t1051 = (int)UninitCopy((EStr *)t1050, (EStr *)pos, (EStr *)t1083);
+    DestroyValues((EStr *)t1050, (EStr *)pos, (EStr *)t1083);
+    if (t1051 != 0) {
+        ((il2c_m2_00674440*)((int)(t1051 + 20)))->f_s00674440(t1051);
+        ((Str16*)t1051)->f((wchar_t const *)(((int)(*(int*)(char*)v))), (wchar_t const *)(((int)(*(int*)((char*)v + 4)))));
+    }
+    int t1070 = t1051 + 84;
+    int t1069 = *(int*)((char*)t1003 + 4);
+    int t1082 = (int)UninitCopy((EStr *)pos, (EStr *)t1069, (EStr *)t1070);
+    DestroyValues((EStr *)pos, (EStr *)t1069, (EStr *)t1070);
+    ((il2c_m3_00674440*)t1003)->f_s00674440();
+    *(int*)((char*)t1003 + 4) = t1082;
+    *(int*)t1003 = t1083;
+    *(int*)((char*)t1003 + 8) = ((t1084 * 84) + t1083);
 }
 
 // @ 0x006745d0
-void EStrVec::push_back(const EStr& v)
+__declspec(noinline) void EStrVec::push_back(const EStr& v)
 {
     EStr* e = mpEnd;
     if (e < mpCapacity) {
@@ -1236,6 +1457,9 @@ void EStrVec::push_back(const EStr& v)
     DoInsertValue(e, &v);
 }
 
+// The case-insensitive hash that names a variable.
+inline unsigned int HashName(const char* name) { return EA::Hash::FNV1_String8(name, 0x811c9dc5, 1); }
+
 // @ 0x00674640
 bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
 {
@@ -1248,7 +1472,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
         return true;
     }
     if (wcscmp(token, L"save_path") == 0) {
-        if (((SP::cDirectPropertyList*)g_pAppProperties)->BoolProp(0x61b67b6)) {
+        if (SP::sAppProperties->BoolProp(0x61b67b6)) {
             TString s;
             wchar_t buf[260];
             s.Load(0x19f76d11, 0x5ca8d97, L"My Spore Creations");
@@ -1256,16 +1480,16 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
             out.append(buf);
         } else {
             TWStrLocal path;
-            path.mpBegin = gEmptyWStr;
-            path.mpEnd = gEmptyWStr;
-            path.mpCap = gEmptyWStr + 1;
+            path.mpBegin = gEmptyString16;
+            path.mpEnd = gEmptyString16;
+            path.mpCap = gEmptyString16 + 1;
             GetDirString(0xa0214b, &path, 0);
             out.append(path.mpBegin);
         }
         return true;
     }
     if (wcscmp(token, L"mac_save_append") == 0) {
-        if (((SP::cDirectPropertyList*)g_pAppProperties)->BoolProp(0x61b67b6)) {
+        if (SP::sAppProperties->BoolProp(0x61b67b6)) {
             TString s;
             wchar_t buf[260];
             s.Load(0x19f76d11, 0x61b68c1, L"***");
@@ -1306,10 +1530,9 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
             }
             tmp.Destroy();
             TVar* v = vars.mpEnd - 1;
-            const char** pOpt = (const char**)((char*)list.mpBegin + idx * 4);
-            v->id = EA::Hash::FNV1_String8(*pOpt, 0x811c9dc5, 1);
+            v->id = HashName(list[idx]);
             int count;
-            const char* const* vals = ((EA::ArgScript::cArguments*)&args)->OptionArguments(*(const char**)((char*)list.mpBegin + idx * 4), &count, 0, 0x7fffffff);
+            const char* const* vals = ((EA::ArgScript::cArguments*)&args)->OptionArguments(list[idx], &count, 0, 0x7fffffff);
             for (int j = 0; j < count; ++j) {
                 if (j == 0) {
                     TWStrLocal w;
@@ -1355,7 +1578,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
     }
     out.assign_n(1, L'~');
     ((UrlString_s0059_9bb0*)&out)->AppendString(token);
-    out.append_n(1, L'~');
+    out.append(1, (unsigned short)L'~');
     return true;}
 
 // @ 0x00674d30
@@ -1373,10 +1596,319 @@ void Detok2::Detokenize(const unsigned short* s, void* a2)
     ((Detokenizer*)this)->detokenize();
 }
 
+namespace SP { class cPropertyList; class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
+namespace SP { extern "C" bool GetPropertyAsString16(cPropertyList const* list, unsigned int key, eastl::basic_string<wchar_t, eastl::allocator>* out); }   // 0x006a1400
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }                           // 0x008de1a0
+namespace mig_s00b90480 { char* __fastcall FUN_00b90720(char* iterator); }                                 // 0x00b90720
+struct cGuideObject {                                                          // a counted object, asked for an interface
+    virtual int AddRef();
+    virtual int Release();                                                     // +0x04
+    virtual void v2();
+    virtual void* AsInterface(unsigned id);                                    // +0x0c
+};
+template <class T> struct cGuideRef {
+    T* mpObject;
+    cGuideRef() : mpObject(0) {}
+    ~cGuideRef() { if (mpObject) mpObject->Release(); }
+    T** AsPointer()
+    {
+        if (mpObject) {
+            T* const object = mpObject;
+            mpObject = 0;
+            object->Release();
+        }
+        return &mpObject;
+    }
+};
+struct cGuidePropertyManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(unsigned instance, unsigned group, cGuideObject** out);                   // +0x2c
+};
+struct cGuideKey { unsigned mInstance, mType, mGroup; };
+struct cGuideResourceManager {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const cGuideKey& key, cGuideObject** out, int, int, int, int);                // +0x0c
+};
+#pragma pack(push, 1)
+struct cGuideIterator {                                                        // five bytes: the table's GetNext (0x006b65d0) keeps its pointer at +1
+    bool        mStarted;
+    const void* mpEntry;
+    __forceinline cGuideIterator() { mig_s00b90480::FUN_00b90720((char*)this); }
+};
+#pragma pack(pop)
+struct cGuideStringTable {                                                     // interface 0x30410fc of a string table
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool GetNext(cGuideIterator* iterator, const wchar_t** text, void** value);                    // +0x1c
+};
+struct cGuideString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    cGuideString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    ~cGuideString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct cGuideDocument {                                                        // eastl::fixed_string<wchar_t, 1024>
+    void FUN_006726f0(int length);                                             // 0x006726f0, resize
+    void Append(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        ((Str16*)this)->f(text, text + (end - text));
+    }
+};
+typedef detok_s0067_3870::cVar cDetokenizerVar;
+typedef detok_s0067_3870::cVar::cAction cDetokenizerAction;
+template <class T> inline const T& GuideMax(const T& a, const T& b) { return a < b ? b : a; }
+struct WString_s0042_f160 { void SetCapacity(uint32_t n); };                    // 0x0042f360, defined in SPGonzago/SPCinematicManager.cpp
+struct cGuideText {                                                            // a cGuideString that its owner frees
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    cGuideText() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void reserve(unsigned n)
+    {
+        n = GuideMax(n, size());
+        if (n + 1 > (unsigned)(mpCapacity - mpBegin))
+            ((WString_s0042_f160*)this)->SetCapacity(n + 1);
+    }
+};
+template <class T> struct cGuideVector {                                       // eastl::vector<T, sp_vector_allocator>
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    cGuideVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cGuideVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    T& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+    int mAllocator[2];
+};
+struct cGuideProperties : cGuideObject {
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void GetPropertyIDs(cGuideVector<unsigned>& ids);                  // +0x44
+};
+struct cGuidePropertiesRef {
+    cGuideProperties* mpObject;
+    cGuidePropertiesRef(cGuideProperties* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    cGuideProperties* operator->() const { return mpObject; }
+};
+struct cArgumentsEH {                                                          // EA::ArgScript::cArguments, built from a command line
+    int mData[0x44 / 4];
+    cArgumentsEH(int text);                                                    // 0x008386d0
+    __forceinline ~cArgumentsEH() { ((cArguments*)this)->cArguments::~cArguments(); }
+};
+struct cDetokenizerVars {                                                      // eastl::fixed_vector<cVar, 16>, which its owner frees
+    cDetokenizerVar* mpBegin;
+    cDetokenizerVar* mpEnd;
+    cDetokenizerVar* mpCapacity;
+    int              mOverflowAllocator;
+    void*            mpPoolBegin;
+    int              mPad14;
+    int              mBuffer[16 * sizeof(cDetokenizerVar) / sizeof(int)];
+    cDetokenizerVars()
+    {
+        cDetokenizerVar* const pool = (cDetokenizerVar*)mBuffer;
+        mpPoolBegin = pool;
+        mpEnd = pool;
+        mpBegin = pool;
+        mpCapacity = pool + 16;
+    }
+};
+typedef detok_s0067_3870::fixed_vector<cDetokenizerAction, 8, true> cDetokenizerActions;
+extern "C" void __fastcall FUN_00673410(char* self, int edx_unused, int position, int value);   // 0x00673410, the actions' DoInsertValue
+inline void PushBack(cDetokenizerVars& vars, const cDetokenizerVar& value)
+{
+    cDetokenizerVar* const end = vars.mpEnd;
+    if (end < vars.mpCapacity) {
+        vars.mpEnd = end + 1;
+        if (end)
+            end->detok_s0067_3870::cVar::cVar(value);
+    } else {
+        ((void(__thiscall*)(cDetokenizerVars*, cDetokenizerVar*, const cDetokenizerVar*))&FUN_00673b00)(&vars, end, &value);
+    }
+}
+inline void PushBack(cDetokenizerActions& actions, const cDetokenizerAction& value)
+{
+    cDetokenizerAction* const end = actions.mpEnd;
+    if (end < actions.mpCapacity) {
+        actions.mpEnd = end + 1;
+        ::new ((void*)end) cDetokenizerAction(value);
+    } else {
+        ((void(__thiscall*)(cDetokenizerActions*, cDetokenizerAction*, const cDetokenizerAction*))&FUN_00673410)(&actions, end, &value);
+    }
+}
+inline void PopBack(cDetokenizerActions& actions)
+{
+    --actions.mpEnd;
+    actions.mpEnd->~cAction();
+}
+inline void AssignText(detok_s0067_3870::fixed_string<wchar_t, 32, true>& to, const wchar_t* text)
+{
+    if (to.mpBegin != text) {
+        if (to.mpBegin != to.mpEnd) {
+            *to.mpBegin = 0;
+            to.mpEnd = to.mpBegin;
+        }
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        to.assign(text, text + (end - text));
+    }
+}
+// Replaces the guide's tokens. Its actions come from properties whose text starts with '-': an option and its argument.
+struct cGuideDetokenizer : App::cStringDetokenizer {
+    cGuidePropertiesRef mpProperties;                                          // +0x5c
+    int                 mState;                                                // +0x60
+    cGuideText          mActionText;                                           // +0x64
+    cGuideText          mToken;                                                // +0x74
+    cGuideText          mText;                                                 // +0x84
+    void*               mpTextResult;                                          // +0x94
+    cDetokenizerVar*    mpCurrentVar;                                          // +0x98
+    void*               mpCurrentAction;                                       // +0x9c
+    cDetokenizerVars    mVars;                                                 // +0xa0
+    cDetokenizerVars    mDefinitions;                                          // +0x6478
+
+    cGuideDetokenizer(cGuideProperties* properties);                           // 0x00673c50
+    void FUN_00673710();                                                       // 0x00673710, the destructor
+    virtual bool TranslateToken(unsigned short const* token, eastl::string16_s006b_5770& out)
+    { return ((Detokenizer_s0067_4640*)this)->TranslateToken((const wchar_t*)token, (WString&)out); }
+    virtual bool ProcessString(unsigned short const* text, eastl::string16_s006b_5770& out)
+    { ((Detok2*)this)->Detokenize(text, &out); return true; }
+};
+typedef char cGuideDetokenizerSizeCheck[sizeof(cGuideDetokenizer) == 0xc850 ? 1 : -1];
+struct __declspec(novtable) cLocalGuideDetokenizer : cGuideDetokenizer {       // one on the stack, destroyed with its scope
+    __forceinline cLocalGuideDetokenizer(cGuideProperties* properties) : cGuideDetokenizer(properties) {}
+    __forceinline ~cLocalGuideDetokenizer() { FUN_00673710(); }
+};
+
 // @ 0x00674dc0
-void sBuildXHTMLDocument(void* a, void* b)
-{ (void)a; (void)b; }
+// Build the guide's page: the header from the properties, each text of the string table with its tokens replaced, and the footer.
+bool sBuildXHTMLDocument(unsigned instance, cGuideDocument* document)
+{
+    document->FUN_006726f0(0);
+    cGuideRef<cGuideObject> properties;
+    ((cGuidePropertyManager*)SP::PropertyManager())->GetPropertyList(0x3bc56e83, 0x41bbeb9, properties.AsPointer());
+
+    cGuideKey key = { instance, 0x2fac0b6, 0x2fabf01 };
+    cGuideRef<cGuideObject> resource;
+    ((cGuideResourceManager*)EA::ResourceMan::GetManager())->GetResource(key, resource.AsPointer(), 0, 0, 0, 0);
+    cGuideStringTable* const table = resource.mpObject ? (cGuideStringTable*)resource.mpObject->AsInterface(0x30410fc) : 0;
+    if (!table)
+        return false;
+
+    cLocalGuideDetokenizer detokenizer((cGuideProperties*)properties.mpObject);
+    cGuideString text;
+    cGuideString header;
+    SP::GetPropertyAsString16((const SP::cPropertyList*)properties.mpObject, 0x14d9cf40, (eastl::basic_string<wchar_t, eastl::allocator>*)&header);
+    document->Append(header.mpBegin);
+
+    cGuideIterator iterator;
+    const wchar_t* source = 0;
+    void* value = 0;
+    while (table->GetNext(&iterator, &source, &value)) {
+        ((Detok2*)&detokenizer)->Detokenize((const unsigned short*)source, &text);
+        document->Append(text.mpBegin);
+    }
+
+    cGuideString footer;
+    SP::GetPropertyAsString16((const SP::cPropertyList*)properties.mpObject, 0x1f92fc44, (eastl::basic_string<wchar_t, eastl::allocator>*)&footer);
+    document->Append(footer.mpBegin);
+    return true;
+}
+
+// @ 0x00673c50
+__declspec(noinline) cGuideDetokenizer::cGuideDetokenizer(cGuideProperties* properties)
+    : mpProperties(properties), mState(0), mpTextResult(0), mpCurrentVar(0), mpCurrentAction(0)
+{
+    mToken.reserve(1000);
+    mText.reserve(1000);
+    mActionText.reserve(1000);
+
+    cGuideVector<unsigned> ids;
+    mpProperties->GetPropertyIDs(ids);
+    while (!ids.empty()) {
+        const unsigned id = ids.back();
+        ids.pop_back();
+        SP::GetPropertyAsString16((const SP::cPropertyList*)mpProperties.mpObject, id, (eastl::basic_string<wchar_t, eastl::allocator>*)&mActionText);
+        if (mActionText.empty() || *mActionText.mpBegin != L'-')
+            continue;
+
+        {
+            TVar temp;
+            PushBack(mDefinitions, *(const cDetokenizerVar*)temp.Init());
+            temp.Destroy();
+        }
+        cDetokenizerVar* const definition = mDefinitions.mpEnd - 1;
+        definition->mId = id;
+
+        TCStr narrow;
+        EA::ConvertToString8((eastl::string8*)&narrow, *(const eastl::string16*)&mActionText);
+        cArgumentsEH arguments((int)narrow.mpBegin);
+        cGuideVector<const char*> options;
+        ((cArguments*)&arguments)->GatherUnprocessed(&options);
+        for (unsigned i = 0; i < options.size(); ++i) {
+            PushBack(definition->mActions, cDetokenizerAction());
+            const char* const option = options.mpBegin[i];
+            cDetokenizerAction& action = *(definition->mActions.mpEnd - 1);
+            if (strcmp(option, "copy") == 0) {
+                (void (Detokenizer::*&)(void*, unsigned short*))action.mX = &Detokenizer::token_action_copy;
+            } else if (strcmp(option, "replace") == 0) {
+                (void (Detokenizer_s0067_2f70::*&)(TVar*, const wchar_t* const*))action.mX = &Detokenizer_s0067_2f70::token_action_replace;
+            } else {
+                PopBack(definition->mActions);
+                continue;
+            }
+            int count;
+            const char* const* values = ((EA::ArgScript::cArguments*)&arguments)->OptionArguments(options.mpBegin[i], &count, 0, 0x7fffffff);
+            if (count > 0) {
+                TWStrLocal wide;
+                AssignText(action.mString, EA::ConvertToString16((eastl::string16*)&wide, values[0], strlen(values[0]))->mpBegin);
+            }
+        }
+    }
+}
+
+// The guide page's text: an eastl::fixed_string<wchar_t, 1024> (inline buffer).
+struct GuidePageText_s00675080 : WString {
+    wchar_t* mpInline;                                                          // +0x10
+    wchar_t  mBuffer[1024];                                                     // +0x14
+    GuidePageText_s00675080() {
+        mpInline = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCap = mBuffer + 1024;
+        mBuffer[0] = 0;
+    }
+    ~GuidePageText_s00675080() {
+        if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline)
+            operator delete[](mpBegin);
+    }
+};
+WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32_t len, const wchar_t* mime, int encoding, char base64);   // 0x00837360
+extern "C" void __fastcall FUN_00993490(char* self, int edx_unused, int a4);    // WinXHTML::SetScrollPosition
 
 // @ 0x00675080
-void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int a)
-{ (void)a; }
+void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int instance)
+{
+    if (!mpXHTMLWin)
+        return;
+    GuidePageText_s00675080 html;
+    if (sBuildXHTMLDocument(instance, (cGuideDocument*)&html)) {
+        TWStrLocal uri;
+        int nbytes = (int)wcslen(html.mpBegin) * 2;
+        PackDataIntoURIString(&uri, (const uint8_t*)html.mpBegin, nbytes, L"text/html", 0x10, 0);
+        mFrameSet.HandleLocationChange(static_cast<EA::UTFWin::IWindow*>((EA::UTFWinExtras::WinXHTML*)mpXHTMLWin), uri.mpBegin, 0, false);
+    }
+    {
+        float pos[2] = {0.0f, 0.0f};
+        ((void(__thiscall*)(void*, float*))FUN_00993490)((EA::UTFWinExtras::WinXHTML*)mpXHTMLWin, pos);
+    }
+}

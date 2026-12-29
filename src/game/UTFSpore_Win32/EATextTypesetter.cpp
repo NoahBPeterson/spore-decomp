@@ -5,11 +5,13 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <math.h>
+#include <limits.h>
 #define __PLACEMENT_NEW_INLINE
 #include <new>
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/AnalysisInfo.h"
 #include "EA/Text/Font.h"
+#include "EA/Text/FontServer.h"
 #include "EA/Text/GlyphInfo.h"
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Allocator/ICoreAllocator.h"
@@ -28,6 +30,8 @@ extern "C" char kEastlAllocFile[];
 struct Quad16; extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result) throw(...);
 namespace rw { namespace audio { namespace core { struct PlugInConfig; }}}
 rw::audio::core::PlugInConfig * CopyPlugInConfigs(rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig *);
+struct Rule;
+struct RuleVector { Rule* erase(Rule* first, Rule* last); };
 struct RBNode;
 RBNode * RBTreeIncrement(RBNode *);
 namespace eastl { struct rbtree_node_base; }
@@ -99,12 +103,19 @@ struct RectIter {
     RectIter(const RectIter& o) { p = o.p; }   // not trivially copyable: retail returns it through a hidden pointer
 };
 
+struct RectInsertResult {
+    RectNode* mpNode;
+    bool      mbInserted;
+};
+struct UniqueKeysTag {};
+
 struct RectSet {
     uint32_t mCompare;      // +0x00
     RectNode mAnchor;       // +0x04 (sentinel; leftmost node at +0x08)
     unsigned mnSize;        // +0x14
     RectIter erase(RectNode* pos);                                           // 0x00898b20
-    void DoInsertValue(void* result, const Rectangle& v, unsigned bForceToLeft); // 0x0089a7d0
+    RectInsertResult DoInsertValue(const Rectangle& v, UniqueKeysTag);       // 0x0089a7d0
+    RectInsertResult insert(const Rectangle& v) { return DoInsertValue(v, UniqueKeysTag()); }
 };
 
 
@@ -112,36 +123,63 @@ struct FixedUIntVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x00899480
+    __declspec(noalias) void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x00899480
+};
+
+// A RunInfo built from its four values.
+struct RunInfoValue {
+    int      mScript;
+    int      mnBidiLevel;
+    unsigned mnCharBegin;
+    unsigned mnCharEnd;
+    RunInfoValue(int nScript, int nBidiLevel, unsigned nCharBegin, unsigned nCharEnd)
+        : mScript(nScript), mnBidiLevel(nBidiLevel), mnCharBegin(nCharBegin), mnCharEnd(nCharEnd) {}
+    void Set(int nScript, int nBidiLevel, unsigned nCharBegin, unsigned nCharEnd)
+    {
+        mScript = nScript;
+        mnBidiLevel = nBidiLevel;
+        mnCharBegin = nCharBegin;
+        mnCharEnd = nCharEnd;
+    }
 };
 
 struct FixedRunVec : public eastl::fixed_vector<Typesetter::RunInfo, 4, 1> {
+    bool empty() const { return mpBegin == mpEnd; }
+    Typesetter::RunInfo& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
     void push_back(const Typesetter::RunInfo& v);                                      // 0x0089a620
-    void DoInsertValue(Typesetter::RunInfo* pos, const Typesetter::RunInfo& v);        // 0x008996d0
+    __declspec(noalias) void DoInsertValue(Typesetter::RunInfo* pos, const Typesetter::RunInfo& v);        // 0x008996d0
     void DoInsertValues(Typesetter::RunInfo* pos, unsigned n, const Typesetter::RunInfo& v); // 0x00899e10
     void resize(unsigned n);                                                           // 0x0089be20
     void erase(Typesetter::RunInfo* first, Typesetter::RunInfo* last);
     FixedRunVec& operator=(const FixedRunVec& o);                                      // 0x0089d2b0
 };
 
-struct IdxVec {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    uint32_t* mpPoolBegin;
-    uint32_t  mBuffer[16];
-    void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x0060a600
-};
-
-inline void IdxPush(IdxVec& v, const uint32_t& x)
-{
-    if (v.mpEnd < v.mpCapacity) {
-        uint32_t* p = v.mpEnd++;
-        if (p) *p = x;
-    } else {
-        v.DoInsertValue(v.mpEnd, x);
+// eastl::fixed_vector<uint32_t, 16>, the order in which the runs are shown.
+struct RunIndexVec : public eastl::fixed_vector<uint32_t, 16, 1> {
+    RunIndexVec()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 16;
     }
-}
+    ~RunIndexVec()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+    __declspec(noalias) void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x0060a600
+};
 
 inline uint32_t GlyphIndexOf(const LineLayout& layout, uint32_t charIdx)
 {
@@ -164,8 +202,47 @@ template<> __declspec(noinline) GlyphInfo* cvec<GlyphInfo>::DoAllocateAndCopy(un
 template<> __declspec(noinline) GlyphLayoutInfo* cvec<GlyphLayoutInfo>::DoAllocateAndCopy(unsigned n, const GlyphLayoutInfo* first, const GlyphLayoutInfo* last);
 }} // namespace EA::Text
 
-extern unsigned CharTypeStringRFindFirstNotOf(const wchar_t* pEnd, const wchar_t* pBegin,
-                                              const wchar_t* pSet, const wchar_t* pSetEnd); // 0x00897a60
+// The layout's characters, with the library's search from the back.
+struct LayoutCharString : public eastl::basic_string<wchar_t, EA::Allocator::EASTLCoreAllocator> {
+    // 0x00897a60.  Its body is here so that cl sees that it only reads.
+    static __declspec(noinline) const wchar_t* CharTypeStringRFindFirstNotOf(const wchar_t* pEnd, const wchar_t* pBegin,
+                                                                             const wchar_t* pSet, const wchar_t* pSetEnd)
+    {
+        for (; pEnd != pBegin; --pEnd) {
+            const wchar_t* p = pSet;
+            for (; p != pSetEnd; ++p) {
+                if (pEnd[-1] == *p)
+                    break;
+            }
+            if (p == pSetEnd)
+                break;
+        }
+        return pEnd;
+    }
+    static __forceinline size_t CharStrlen(const wchar_t* p)
+    {
+        const wchar_t* pCurrent = p;
+        while (*pCurrent)
+            ++pCurrent;
+        return (size_t)(pCurrent - p);
+    }
+    static const unsigned& min_alt(const unsigned& a, const unsigned& b) { return b < a ? b : a; }
+    __forceinline unsigned find_last_not_of(const wchar_t* p, unsigned position, unsigned n) const
+    {
+        const unsigned nLength = (unsigned)(mpEnd - mpBegin);
+        if (nLength) {
+            const wchar_t* const pEnd = mpBegin + min_alt(nLength - 1, position) + 1;
+            const wchar_t* const pResult = CharTypeStringRFindFirstNotOf(pEnd, mpBegin, p, p + n);
+            if (pResult != mpBegin)
+                return (unsigned)((pResult - 1) - mpBegin);
+        }
+        return (unsigned)-1;
+    }
+    __forceinline unsigned find_last_not_of(const wchar_t* p, unsigned position = (unsigned)-1) const
+    {
+        return find_last_not_of(p, position, (unsigned)CharStrlen(p));
+    }
+};
 
 template <typename T>
 struct ResizableVec {
@@ -214,9 +291,67 @@ struct SpanList {
     SpanNode*  mpPoolEnd;    // +0x14
     unsigned   mnPoolCapacity; // +0x18
     SpanNode   mBuffer[16];  // +0x1c
+    char       mAlignmentSlack[15];  // the library adds a node size less one, to align the first node
     SpanList();                                             // 0x00898ce0
+    __forceinline ~SpanList()
+    {
+        SpanNode* p = mAnchor.mpNext;
+        while (p != (SpanNode*)&mAnchor) {
+            SpanNode* const pTemp = p;
+            p = p->mpNext;
+            if (pTemp >= mpPoolBegin && pTemp < mpPoolEnd) {
+                pTemp->mpNext = mpFreeHead;
+                mpFreeHead = pTemp;
+            } else {
+                operator delete[](pTemp);
+            }
+        }
+    }
     static void insert(EA::Text::Span* s, SpanList* l);     // 0x0089aed0
 };
+
+static inline const float& SpanMin(const float& a, const float& b) { return b < a ? b : a; }
+static inline const float& SpanMax(const float& a, const float& b) { return a < b ? b : a; }
+
+// @ 0x0089aed0
+// Adds a span to the list, first merging it with any span within 0.2 of it.
+void SpanList::insert(EA::Text::Span* s, SpanList* l)
+{
+    SpanNode* const pAnchor = (SpanNode*)&l->mAnchor;
+    for (SpanNode* pNode = l->mAnchor.mpNext; pNode != pAnchor; pNode = pNode->mpNext) {
+        EA::Text::Span existing = pNode->mValue;
+        if (existing.mfEnd + 0.2f > s->mfBegin && s->mfEnd + 0.2f > existing.mfBegin) {
+            existing.mfBegin = SpanMin(existing.mfBegin, s->mfBegin);
+            existing.mfEnd = SpanMax(existing.mfEnd, s->mfEnd);
+            _ReadWriteBarrier();
+            SpanNode* pDead = pNode->mpNext->mpPrev;
+            pDead->mpPrev->mpNext = pDead->mpNext;
+            pDead->mpNext->mpPrev = pDead->mpPrev;
+            if (pDead >= l->mpPoolBegin && pDead < l->mpPoolEnd) {
+                pDead->mpNext = l->mpFreeHead;
+                l->mpFreeHead = pDead;
+            } else {
+                operator delete[](pDead);
+            }
+            insert(&existing, l);
+            return;
+        }
+    }
+    SpanNode* pNew;
+    if (l->mpFreeHead) {
+        pNew = l->mpFreeHead;
+        l->mpFreeHead = pNew->mpNext;
+    } else {
+        unsigned int n = l->mnPoolCapacity;
+        pNew = (SpanNode*)operator new[](n, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
+    }
+    if (&pNew->mValue)
+        pNew->mValue = *s;
+    pNew->mpNext = pAnchor;
+    pNew->mpPrev = l->mAnchor.mpPrev;
+    l->mAnchor.mpPrev->mpNext = pNew;
+    l->mAnchor.mpPrev = pNew;
+}
 
 namespace ns008997f0_g8 {
 struct ICoreAllocator_g8 {
@@ -303,177 +438,164 @@ void EA::Text::Typesetter::AddStyleChange(const TextStyle* pTextStyle)
     mpCurrentTextStyle = (TextStyle*)AddTextStyle(pTextStyle);
 }
 
+namespace EA { namespace Text {
+static __forceinline void PushRun(FixedRunVec& runs, const RunInfoValue& value)
+{
+    if (runs.mpEnd < runs.mpCapacity) {
+        RunInfoValue* const p = (RunInfoValue*)runs.mpEnd++;
+        if (p)
+            *p = value;
+    } else {
+        runs.DoInsertValue(runs.mpEnd, (const Typesetter::RunInfo&)value);
+    }
+}
+// push_back(): appends the run that belongs to no script yet.
+static __forceinline void PushRun(FixedRunVec& runs)
+{
+    if (runs.mpEnd < runs.mpCapacity) {
+        RunInfoValue* const p = (RunInfoValue*)runs.mpEnd++;
+        if (p)
+            p->Set(-1, 0, 0, 0);
+    } else {
+        runs.DoInsertValue(runs.mpEnd, (const Typesetter::RunInfo&)RunInfoValue(-1, 0, 0, 0));
+    }
+}
+}} // namespace EA::Text
+
 // @ 0x0089b520
+// Selects the fonts, then splits the line into runs of one direction and shapes every piece of one script.
 __declspec(noinline) void EA::Text::Typesetter::ShapeText()
 {
-    LineLayout& layout = mLineLayout;
-    if (layout.mCharArray.mpBegin == layout.mCharArray.mpEnd)
+    if (mLineLayout.mCharArray.empty())
         return;
-    layout.NewLine();
-    TextStyle* style = layout.mAnalysisInfoArray.mpBegin->mpTextStyle;
-    unsigned n = layout.mCharArray.length();
-    unsigned runStart = 0;
-    unsigned i = 0;
-    if (n != 0) {
-        unsigned k = 1;
-        do {
-            TextStyle* cur = layout.mAnalysisInfoArray.mpBegin[i].mpTextStyle;
-            bool last = (k == n);
-            if (last) { ++i; ++k; }
-            if (style != cur || last) {
-                UpdateFontSelection(runStart, i);
-                style = cur;
-                runStart = i;
-            }
-            ++k; ++i;
-        } while (i < n);
-        i = 0;
-    }
-    FixedRunVec& bidiRuns = *(FixedRunVec*)&mBidiRunInfoArray;
-    if (!mbNonGeneralScriptPresent) {
-        unsigned len = layout.mCharArray.length();
-        uint32_t rBuf[4] = { (uint32_t)0x1e, 0, i, len };
-        const RunInfo& r = *(const RunInfo*)rBuf;
-        if (bidiRuns.mpEnd < bidiRuns.mpCapacity) {
-            RunInfo* p = bidiRuns.mpEnd;
-            bidiRuns.mpEnd = p + 1;
-            if (p) *p = r;
-        } else {
-            bidiRuns.DoInsertValue(bidiRuns.mpEnd, r);
-        }
-        ShapeGeneral(0, len);
-        return;
-    }
+    mLineLayout.NewLine();
+
     {
-        uint32_t rBuf[4] = { (uint32_t)-1, 0, 0, 0 };
-        const RunInfo& r = *(const RunInfo*)rBuf;
-        if (bidiRuns.mpEnd < bidiRuns.mpCapacity) {
-            RunInfo* p = bidiRuns.mpEnd;
-            bidiRuns.mpEnd = p + 1;
-            if (p) *p = r;
-        } else {
-            bidiRuns.DoInsertValue(bidiRuns.mpEnd, r);
-            i = 0;
-        }
-    }
-    RunInfo* pRun = bidiRuns.mpBegin;
-    int prevLevel = layout.mAnalysisInfoArray.mpBegin[0].mnBidiLevel;
-    unsigned count = layout.mCharArray.length();
-    unsigned runBegin = 0;
-    int prevScript = layout.mAnalysisInfoArray.mpBegin[0].mScript;
-    unsigned idx = 0;
-    bool haveChars = count != 0;
-    do {
-        int script = haveChars ? (int)layout.mAnalysisInfoArray.mpBegin[idx].mScript : -1;
-        int level  = (idx < count) ? layout.mAnalysisInfoArray.mpBegin[idx].mnBidiLevel : -1;
-        bool levelChanged = level != prevLevel;
-        if (idx == count || script != prevScript || levelChanged) {
-            pRun->mnBidiLevel = prevLevel;
-            pRun->mScript     = (Script)prevScript;
-            pRun->mnCharEnd   = idx;
-            ShapeText((Script)prevScript, runBegin, idx);
-            prevScript = script;
-            prevLevel  = level;
-            runBegin   = idx;
-            if (levelChanged && idx != count) {
-                uint32_t nrBuf[4] = { (uint32_t)script, (uint32_t)level, idx, idx };
-                const RunInfo& nr = *(const RunInfo*)nrBuf;
-                if (bidiRuns.mpEnd < bidiRuns.mpCapacity) {
-                    RunInfo* p = bidiRuns.mpEnd;
-                    bidiRuns.mpEnd = p + 1;
-                    if (p) *p = nr;
-                } else {
-                    bidiRuns.DoInsertValue(bidiRuns.mpEnd, nr);
-                }
-                pRun = bidiRuns.mpEnd - 1;
+        unsigned begin = 0;
+        const TextStyle* style = mLineLayout.mAnalysisInfoArray.mpBegin[0].mpTextStyle;
+        const unsigned count = mLineLayout.mCharArray.length();
+        for (unsigned i = 0; i < count; ++i) {
+            const TextStyle* const next = mLineLayout.mAnalysisInfoArray.mpBegin[i].mpTextStyle;
+            const bool last = (i + 1 == count);
+            if (last)
+                ++i;
+            if (style != next || last) {
+                UpdateFontSelection(begin, i);
+                begin = i;
+                style = next;
             }
         }
-        ++idx;
-        haveChars = idx < count;
-    } while (idx <= count);
+    }
+
+    if (!mbNonGeneralScriptPresent) {
+        const unsigned count = mLineLayout.mCharArray.length();
+        PushRun((FixedRunVec&)mBidiRunInfoArray, RunInfoValue(0x1e, 0, 0, count));
+        ShapeGeneral(0, count);
+        return;
+    }
+
+    PushRun((FixedRunVec&)mBidiRunInfoArray);
+    RunInfo* run = &((FixedRunVec&)mBidiRunInfoArray).mpBegin[0];
+    unsigned begin = 0;
+    int script = mLineLayout.mAnalysisInfoArray.mpBegin[0].mScript;
+    int level = mLineLayout.mAnalysisInfoArray.mpBegin[0].mnBidiLevel;
+    for (unsigned i = 0, count = mLineLayout.mCharArray.length(); i <= count; ++i) {
+        const int nextScript = (i < count) ? (int)mLineLayout.mAnalysisInfoArray.mpBegin[i].mScript : -1;
+        const int nextLevel = (i < count) ? (int)mLineLayout.mAnalysisInfoArray.mpBegin[i].mnBidiLevel : -1;
+        const bool levelChanged = (nextLevel != level);
+        if (i == count || nextScript != script || levelChanged) {
+            run->mScript = (Script)script;
+            run->mnBidiLevel = level;
+            run->mnCharEnd = i;
+            ShapeText((Script)script, begin, i);
+            script = nextScript;
+            level = nextLevel;
+            begin = i;
+            if (levelChanged && i != count) {
+                PushRun((FixedRunVec&)mBidiRunInfoArray, RunInfoValue(script, level, i, i));
+                run = &((FixedRunVec&)mBidiRunInfoArray).back();
+            }
+        }
+    }
 }
 
 // @ 0x0089b7e0
+// Gives trailing whitespace the direction of the layout, as a run of its own.
 void EA::Text::Typesetter::AdjustWhitespaceEmbedding()
 {
+    if (((FixedRunVec&)mBidiRunInfoArray).empty())
+        return;
+
+    RunInfo& lastRun = ((FixedRunVec&)mBidiRunInfoArray).back();
     FixedRunVec& bidiRuns = *(FixedRunVec*)&mBidiRunInfoArray;
-    if (bidiRuns.mpBegin == bidiRuns.mpEnd)
-        return;
-    RunInfo* pBack = bidiRuns.mpEnd - 1;
-    int embedding = pBack->mnBidiLevel % 2;
-    if (embedding == mLayoutSettings.mDirection)
-        return;
 
-    const wchar_t* pSet = kWhitespaceChars;
-    const wchar_t* pSetEnd = pSet;
-    while (*pSetEnd) ++pSetEnd;
-    wchar_t* pBegin = mLineLayout.mCharArray.mpBegin;
-    unsigned len = mLineLayout.mCharArray.length();
-    int idx;
-    wchar_t* pFound = 0;
-    if (len != 0) {
-        unsigned npos = (unsigned)-1;
-        unsigned pos = len - 1;
-        const unsigned& m = (pos > npos) ? npos : pos;
-        pFound = (wchar_t*)(size_t)CharTypeStringRFindFirstNotOf(pBegin + m + 1, pBegin, pSet, pSetEnd);
-    }
-    if (len == 0 || pFound == pBegin)
-        idx = -1;
-    else
-        idx = (int)(pFound - pBegin) - 1;
+    if ((lastRun.mnBidiLevel % 2) != mLayoutSettings.mDirection) {
+        unsigned index = ((const LayoutCharString&)mLineLayout.mCharArray).find_last_not_of(kWhitespaceChars);
 
-    unsigned lastIdx = mLineLayout.mCharArray.length() - 1;
-    if ((unsigned)idx != lastIdx) {
-        if (idx == -1) {
-            bidiRuns.mpEnd = bidiRuns.mpEnd - 1;
-            idx = 0;
-        } else {
-            ++idx;
-            pBack->mnCharEnd = idx;
+        if (index != mLineLayout.mCharArray.length() - 1) {
+            if (index == (unsigned)-1) {
+                bidiRuns.pop_back();
+                index = 0;
+            } else {
+                lastRun.mnCharEnd = ++index;
+            }
+
+            const RunInfoValue run(-1, mLayoutSettings.mDirection, index, mLineLayout.mCharArray.length());
+            bidiRuns.push_back((const RunInfo&)run);
         }
-        uint32_t rBuf[4] = { (uint32_t)-1, (uint32_t)mLayoutSettings.mDirection, (uint32_t)idx, mLineLayout.mCharArray.length() };
-        bidiRuns.push_back(*(const RunInfo*)rBuf);
     }
 }
 
+struct FixedUIntVec64 : EA::Text::FixedUIntVec {
+    uint32_t mAllocatorFlags;                                // +0x0c
+    uint32_t* mpPoolBegin;                                   // +0x10
+    uint32_t mPad14;                                         // +0x14
+    uint32_t mBuffer[64];                                    // +0x18
+    FixedUIntVec64() { mpPoolBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 64; mpBegin = mBuffer; }
+    ~FixedUIntVec64()
+    {
+        for (uint32_t* p = mpBegin; p != mpEnd; ++p) {}
+        if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    uint32_t& operator[](unsigned i) { return mpBegin[i]; }
+    void push_back(const uint32_t& v)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* p = mpEnd++;
+            if (p) *p = v;
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
+};
 // @ 0x0089b900
 void EA::Text::Typesetter::Justify()
 {
     float remaining = mfLayoutSpace - mLineLayout.mLineMetrics.mfVisibleSpace;
     if (remaining < 0.0f)
         return;
-
-    uint32_t buffer[64];
-    FixedUIntVec spaces;
-    spaces.mpBegin    = buffer;
-    spaces.mpEnd      = buffer;
-    spaces.mpCapacity = buffer + 64;
-    unsigned nChars = mLineLayout.mLineMetrics.mnVisibleLineLength;
-    for (uint32_t i = 0; i < nChars; ++i) {
-        wchar_t* pc = mLineLayout.mCharArray.mpBegin + i;
-        wchar_t c = *pc;
-        if (c == L' ' || c == 0xa0 || c == 0x3000 ||
-            (c == 0x200b && i != 0 && (uint16_t)(pc[-1] - 0xe00) < 0x80)) {
-            if (spaces.mpEnd < spaces.mpCapacity) {
-                uint32_t* p = spaces.mpEnd;
-                spaces.mpEnd = p + 1;
-                if (p) *p = i;
-            } else {
-                spaces.DoInsertValue(spaces.mpEnd, i);
+    {
+        FixedUIntVec64 spaces;
+        {
+        uint32_t nChars = mLineLayout.mLineMetrics.mnVisibleLineLength;
+        for (uint32_t i = 0; i < nChars; ++i) {
+            const wchar_t* pc = mLineLayout.mCharArray.mpBegin + i;
+            if (*pc == L' ' || *pc == 0xa0 || *pc == 0x3000 ||
+                (*pc == 0x200b && i > 0 && (uint32_t)(pc[-1] - 0xe00) < 0x80))
+                spaces.push_back(i);
+        }
+        }
+        if (!spaces.empty()) {
+            uint32_t nSpaces = spaces.size();
+            float perSpace = remaining / spaces.size();
+            for (uint32_t k = 0; k < nSpaces; ++k) {
+                uint32_t glyph = GlyphIndexOf(mLineLayout, spaces[k] + 1);
+                mLineLayout.OffsetSegment(perSpace, 0.0f, glyph, mLineLayout.mGlyphLayoutInfoArray.size());
             }
         }
     }
-    if (spaces.mpBegin != spaces.mpEnd) {
-        unsigned nSpaces = spaces.mpEnd - spaces.mpBegin;
-        float perSpace = remaining / (float)nSpaces;
-        for (unsigned k = 0; k < nSpaces; ++k) {
-            unsigned next = spaces.mpBegin[k] + 1;
-            unsigned glyph = GlyphIndexOf(mLineLayout, next);
-            mLineLayout.OffsetSegment(perSpace, 0.0f, glyph, mLineLayout.mGlyphLayoutInfoArray.size());
-        }
-    }
-    if (spaces.mpBegin && spaces.mpBegin != buffer)
-        operator delete(spaces.mpBegin);
 }
 
 // @ 0x0089ba90
@@ -606,32 +728,32 @@ static __forceinline void AssignStr(
 EA::Text::LineLayout::LineLayout(const EA::Text::LineLayout& x)
 {
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         _ReadWriteBarrier();
         InitStr(&mCharArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mAnalysisInfoArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mGlyphArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mGlyphInfoArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mGlyphLayoutInfoArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mGlyphIndexArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mCharIndexArray, d);
     }
 
@@ -658,135 +780,156 @@ EA::Text::LineLayout::LineLayout(const EA::Text::LineLayout& x)
 }
 
 // @ 0x0089c110
+// Adds the rectangles that cover the given characters to the set, one for each run of touching glyphs.
 unsigned EA::Text::LineLayoutExt::GetGlyphSelection(unsigned a, unsigned b, EA::Text::RectSet* out)
 {
     SpanList list;
-    unsigned g0 = GlyphIndexOf(*this, a);
-    unsigned g1 = GlyphIndexOf(*this, b);
-    GlyphLayoutInfo* pLayout = mGlyphLayoutInfoArray.mpBegin + g0;
-    GlyphLayoutInfo* pLayoutEnd = mGlyphLayoutInfoArray.mpBegin + g1;
-    GlyphInfo* pInfo = mGlyphInfoArray.mpBegin + g0;
-    unsigned forceToLeft = 0;
-    if (pLayout < pLayoutEnd) {
-        unsigned n = (unsigned)(pLayoutEnd - pLayout);
-        do {
-            float adv = pLayout->mfAdvance / (float)pInfo->mCharCount;
-            float x1 = pLayout->mfPenX;
-            float x2 = x1 + adv;
-            Span s;
-            s.mfBegin = (x1 > x2) ? x2 : x1;
-            s.mfEnd   = (x2 > x1) ? x2 : x1;
-            forceToLeft = (*(unsigned*)&x2) & 0xFFFFFF00u;
-            SpanList::insert(&s, &list);
-            ++pLayout;
-            ++pInfo;
-        } while (--n != 0);
+    const unsigned iBegin = GlyphIndexOf(*this, a);
+    const unsigned iEnd = GlyphIndexOf(*this, b);
+    const GlyphLayoutInfo* pLayout = mGlyphLayoutInfoArray.mpBegin + iBegin;
+    const GlyphLayoutInfo* const pLayoutEnd = mGlyphLayoutInfoArray.mpBegin + iEnd;
+    const GlyphInfo* pInfo = mGlyphInfoArray.mpBegin + iBegin;
+
+    for (; pLayout < pLayoutEnd; ++pLayout, ++pInfo) {
+        const float fAdvance = pLayout->mfAdvance / (float)pInfo->mCharCount;
+        Span span;
+        span.mfBegin = SpanMin(pLayout->mfPenX, pLayout->mfPenX + fAdvance);
+        span.mfEnd = SpanMax(pLayout->mfPenX, pLayout->mfPenX + fAdvance);
+        SpanList::insert(&span, &list);
     }
-    SpanNode* node = list.mAnchor.mpNext;
-    while (node != (SpanNode*)&list.mAnchor) {
-        Rectangle r;
-        r.mLeft   = node->mValue.mfBegin;
-        r.mTop    = mLineMetrics.mfBaseline;
-        r.mRight  = node->mValue.mfEnd;
-        r.mBottom = mLineMetrics.mfDescent;
-        unsigned char result[8];
-        out->DoInsertValue(result, r, forceToLeft);
-        node = node->mpNext;
+
+    for (SpanNode* p = list.mAnchor.mpNext; p != (SpanNode*)&list.mAnchor; p = p->mpNext) {
+        const Rectangle rect = { p->mValue.mfBegin, mLineMetrics.mfBaseline, p->mValue.mfEnd, mLineMetrics.mfDescent };
+        out->insert(rect);
     }
-    unsigned count = out->mnSize;
-    node = list.mAnchor.mpNext;
-    while (node != (SpanNode*)&list.mAnchor) {
-        SpanNode* next = node->mpNext;
-        if (node >= list.mpPoolBegin && node < list.mpPoolEnd) {
-            node->mpNext = list.mpFreeHead;
-            list.mpFreeHead = node;
-        } else {
-            operator delete(node);
-        }
-        node = next;
-    }
-    return count;
+    return out->mnSize;
 }
 
+// The font-wide metrics as the line layout reads them.
+struct LineFontMetrics {
+    int   mnSize;                       // +0x00
+    int   mPitch;                       // +0x04
+    float mfMaxAdvance;                 // +0x08
+    float mfAverageAdvance;             // +0x0c
+    float mfAscent;                     // +0x10
+    float mfDescent;                    // +0x14
+    float mfLeading;                    // +0x18
+    float mfBaseline;                   // +0x1c
+    float mfOther[3];                   // +0x20
+    float mfUnderlinePosition;          // +0x2c
+    float mfUnderlineThickness;         // +0x30
+    float mfOverlinePosition;           // +0x34
+    float mfOverlineThickness;          // +0x38
+    float mfLinethroughPosition;        // +0x3c
+    float mfLinethroughThickness;       // +0x40
+    LineFontMetrics() : mnSize(0) {}
+};
+
+// The body stands before its caller so that cl sees that it only reads the layout.
+// @ 0x00897ae0
+__declspec(noinline) void EA::Text::LineLayout::GetGlyphRangeFromCharRange(unsigned iCharBegin, unsigned iCharEnd,
+                                                                           unsigned& iGlyphBegin, unsigned& iGlyphEnd) const
+{
+    iGlyphBegin = GlyphIndexOf(*this, iCharBegin);
+    iGlyphEnd = GlyphIndexOf(*this, iCharEnd);
+}
+
+struct DecorationRectangle : public EA::Text::Rectangle {
+    DecorationRectangle() { mLeft = 0; mTop = 0; mRight = 0; mBottom = 0; }
+};
+
+// The glyph nearest to an embedded object that has a font: looks back to the line's first glyph, then forward.
+static __forceinline const EA::Text::GlyphLayoutInfo* FindFontGlyph(const EA::Text::LineLayout& layout,
+                                                                    const EA::Text::GlyphLayoutInfo* pLayoutBegin,
+                                                                    const EA::Text::GlyphLayoutInfo* pLayout,
+                                                                    const EA::Text::GlyphInfo* pInfo)
+{
+    const EA::Text::GlyphLayoutInfo* const pData = layout.mGlyphLayoutInfoArray.mpBegin;
+
+    const EA::Text::GlyphLayoutInfo* pBack = pLayout;
+    const EA::Text::GlyphInfo* pBackInfo = pInfo;
+    for (; pBack >= pLayoutBegin; --pBack, --pBackInfo) {
+        if (!pBackInfo->mbGlyphIsObject)
+            return pBack;
+    }
+
+    const EA::Text::GlyphLayoutInfo* pNext = pLayout;
+    const EA::Text::GlyphInfo* pNextInfo = pInfo;
+    const EA::Text::GlyphLayoutInfo* const pEnd = pData + layout.mGlyphLayoutInfoArray.size();
+    for (; pNext < pEnd; ++pNext, ++pNextInfo) {
+        if (!pNextInfo->mbGlyphIsObject)
+            return pNext;
+    }
+    return 0;
+}
+
+// Adds the rectangles of the given characters' underline (1), overline (2) or line through (4) to the set.
 // @ 0x0089c2d0
 unsigned EA::Text::LineLayoutExt::GetGlyphDecoration(int type, unsigned a, unsigned b, EA::Text::RectSet* out)
 {
-    if (type == 0)
-        return out->mnSize;
-    unsigned& g0 = b;
-    unsigned& g1 = a;
-    GetGlyphRangeFromCharRange(a, b, g0, g1);
-    GlyphLayoutInfo* base = mGlyphLayoutInfoArray.mpBegin;
-    GlyphLayoutInfo* pLayout = base + g0;
-    GlyphLayoutInfo* pLayoutEnd = base + g1;
-    GlyphInfo* pInfo = mGlyphInfoArray.mpBegin + g0;
-    float rect[4] = { 0, 0, 0, 0 };
-    FontMetrics metrics;
-    metrics.f[0] = 0;
-    if (pLayout >= pLayoutEnd)
-        return out->mnSize;
-    do {
-        float adv = pLayout->mfAdvance / (float)pInfo->mCharCount;
-        float x1 = pLayout->mfPenX;
-        float x2 = x1 + adv;
-        rect[0] = (x1 <= x2) ? x1 : x2;
-        rect[2] = (x2 <= x1) ? x1 : x2;
-        GlyphLayoutInfo* ref = pLayout;
-        if (pInfo->mbGlyphIsObject) {
-            GlyphLayoutInfo* pl = pLayout;
-            GlyphInfo* pi = pInfo;
-            bool found = false;
-            GlyphLayoutInfo* pBase = mGlyphLayoutInfoArray.mpBegin;
-            while (pl >= base) {
-                if (!pi->mbGlyphIsObject) { ref = pl; found = true; break; }
-                --pl; --pi;
-            }
-            if (!found) {
-                GlyphLayoutInfo* pEnd = pBase + mGlyphLayoutInfoArray.size();
-                pl = pLayout; pi = pInfo;
-                while (pl < pEnd) {
-                    if (!pi->mbGlyphIsObject) { ref = pl; found = true; break; }
-                    ++pl; ++pi;
+    if (type != 0) {
+        // The glyph range replaces the character range.
+        unsigned& iBegin = b;
+        unsigned& iEnd = a;
+        GetGlyphRangeFromCharRange(a, b, iBegin, iEnd);
+
+        const GlyphLayoutInfo* const pLayoutBegin = mGlyphLayoutInfoArray.mpBegin;
+        const GlyphLayoutInfo* pLayout = pLayoutBegin + iBegin;
+        const GlyphLayoutInfo* const pLayoutEnd = pLayoutBegin + iEnd;
+        const GlyphInfo* pInfo = mGlyphInfoArray.mpBegin + iBegin;
+        LineFontMetrics metrics;
+        DecorationRectangle rect;
+
+        for (; pLayout < pLayoutEnd; ++pLayout, ++pInfo) {
+            const float fAdvance = pLayout->mfAdvance / (float)pInfo->mCharCount;
+            rect.mLeft = SpanMin(pLayout->mfPenX, pLayout->mfPenX + fAdvance);
+            rect.mRight = SpanMax(pLayout->mfPenX, pLayout->mfPenX + fAdvance);
+
+            const GlyphLayoutInfo* pFontLayout = pLayout;
+            if (pInfo->mbGlyphIsObject)
+                pFontLayout = FindFontGlyph(*this, pLayoutBegin, pLayout, pInfo);
+
+            if (pFontLayout) {
+                pFontLayout->mpFont->GetFontMetrics((FontMetrics&)metrics);
+                switch (type) {
+                    case 4: {
+                        const float fHalf = metrics.mfLinethroughThickness * 0.5f;
+                        rect.mTop = -metrics.mfLinethroughPosition - fHalf;
+                        rect.mBottom = -metrics.mfLinethroughPosition + fHalf;
+                        break;
+                    }
+                    case 2: {
+                        const float fHalf = metrics.mfOverlineThickness * 0.5f;
+                        rect.mTop = -metrics.mfOverlinePosition - fHalf;
+                        rect.mBottom = -metrics.mfOverlinePosition + fHalf;
+                        break;
+                    }
+                    case 0:
+                    case 1: {
+                        const float fHalf = metrics.mfUnderlineThickness * 0.5f;
+                        rect.mTop = -metrics.mfUnderlinePosition - fHalf;
+                        rect.mBottom = -metrics.mfUnderlinePosition + fHalf;
+                        break;
+                    }
                 }
+                rect.mTop += pFontLayout->mfPenY;
+                rect.mBottom += pFontLayout->mfPenY;
+                AddRectangleToRectangleSet(&rect, out);
             }
-            if (!found) ref = 0;
         }
-        if (ref) {
-            ref->mpFont->GetFontMetrics(metrics);
-            float pos = 0.0f;
-            float thick = 0.0f;
-            bool validType = true;
-            switch (type) {
-                case 1: pos = metrics.f[0x2c / 4]; thick = metrics.f[0x30 / 4]; break;
-                case 2: pos = metrics.f[0x34 / 4]; thick = metrics.f[0x38 / 4]; break;
-                case 4: pos = metrics.f[0x3c / 4]; thick = metrics.f[0x40 / 4]; break;
-                default: validType = false; break;
-            }
-            if (validType) {
-                thick *= 0.5f;
-                rect[1] = -pos - thick;
-                rect[3] = thick - pos;
-            }
-            rect[1] = ref->mfPenY + rect[1];
-            rect[3] = ref->mfPenY + rect[3];
-            AddRectangleToRectangleSet((Rectangle*)rect, out);
-        }
-        ++pLayout;
-        ++pInfo;
-    } while (pLayout < pLayoutEnd);
+    }
     return out->mnSize;
 }
 
 namespace EA { namespace Text {
-}} struct FontSelectionTree {
+}} namespace EA { namespace Text { class FontSelection { public: struct Node; void DoNukeSubtree(Node* pNode); }; }} struct FontSelectionTree {
     uint32_t mCompare;
     void*    mpSentinel;
     void*    mpBegin;
     void*    mpRoot;
     uint32_t mCount;
     uint32_t mUnused[51];
-    void DoNukeSubtree(void* root); // 0x0088fda0
-    ~FontSelectionTree() { DoNukeSubtree(mpRoot); }
+    ~FontSelectionTree() { ((EA::Text::FontSelection*)this)->DoNukeSubtree((EA::Text::FontSelection::Node*)mpRoot); }   // 0x0088fda0
 }; namespace EA { namespace Text { using ::FontSelectionTree;
 
 struct TextStyleVec : public eastl::fixed_vector<const TextStyle*, 8, 1> {
@@ -857,123 +1000,222 @@ TypesetterDtor::~TypesetterDtor()
 }
 }} // namespace EA::Text
 
+// Finds the line's highest and lowest extents, then moves the glyphs to their aligned position.
+// @ 0x0089c950
+void EA::Text::Typesetter::AdjustPositioning()
+{
+    const uint32_t glyphCount = mLineLayout.mGlyphInfoArray.size();
+    for (uint32_t i = 0; i < glyphCount; ++i) {
+        const EA::Text::GlyphLayoutInfo& layout = mLineLayout.mGlyphLayoutInfoArray[i];
+        LineFontMetrics metrics;
+        if (!mLineLayout.mGlyphInfoArray[i].mbGlyphIsObject) {
+            layout.mpFont->GetFontMetrics((EA::Text::FontMetrics&)metrics);
+        } else {
+            metrics.mfBaseline = -layout.mfY1;
+            metrics.mfDescent = -layout.mfY2;
+        }
+        if (metrics.mfBaseline > mLineLayout.mLineMetrics.mfBaseline)
+            mLineLayout.mLineMetrics.mfBaseline = metrics.mfBaseline;
+        if (metrics.mfDescent < mLineLayout.mLineMetrics.mfDescent)
+            mLineLayout.mLineMetrics.mfDescent = metrics.mfDescent;
+    }
+
+    float penX = mfLayoutPenX;
+    float penY = mfLayoutPenY;
+    if (mLayoutSettings.mTextStyleDefault.mHAlignment == EA::Text::kHAJustify && !mLineLayout.mCharArray.empty()) {
+        const wchar_t last = mLineLayout.mCharArray.mpEnd[-1];
+        if (last == L'\n' || last == 0x2029 || last == 0x85 || last == 0x2028)
+            mLayoutSettings.mTextStyleDefault.mHAlignment = EA::Text::kHALeft;
+    }
+
+    switch (mLayoutSettings.mTextStyleDefault.mHAlignment) {
+    case EA::Text::kHALeft:
+    case EA::Text::kHAInherit:
+        if (mLayoutSettings.mDirection == EA::Text::kDirectionRTL && mfLayoutSpace > mLineLayout.mLineMetrics.mfSpace)
+            penX += mfLayoutSpace - mLineLayout.mLineMetrics.mfSpace;
+        break;
+    case EA::Text::kHARight:
+        if (mLayoutSettings.mDirection == EA::Text::kDirectionLTR && mfLayoutSpace > mLineLayout.mLineMetrics.mfSpace)
+            penX += mfLayoutSpace - mLineLayout.mLineMetrics.mfSpace;
+        break;
+    case EA::Text::kHACenter:
+        if (mfLayoutSpace > mLineLayout.mLineMetrics.mfSpace)
+            penX += (mfLayoutSpace - mLineLayout.mLineMetrics.mfSpace) * 0.5f;
+        break;
+    case EA::Text::kHAJustify:
+        Justify();
+        break;
+    }
+
+    if (mLayoutSettings.mbCellTopPosition)
+        penY += mLineLayout.mLineMetrics.mfBaseline * mLayoutSettings.mfYScale;
+    mLineLayout.OffsetSegment(penX, penY, 0, mLineLayout.mGlyphLayoutInfoArray.size());
+}
+
+namespace EA { namespace Text {
+// eastl::reverse and the parts of the run vector that retail inlines here.
+static __forceinline void ReverseRange(uint32_t* first, uint32_t* last)
+{
+    for (; first < --last; ++first) {
+        const uint32_t temp = *first;
+        *first = *last;
+        *last = temp;
+    }
+}
+static __forceinline Typesetter::RunInfo* CopyRuns(Typesetter::RunInfo* first, Typesetter::RunInfo* last, Typesetter::RunInfo* result)
+{
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+static __forceinline void ClearRuns(FixedRunVec& runs)
+{
+    Typesetter::RunInfo* const first = runs.mpBegin;
+    Typesetter::RunInfo* const last = runs.mpEnd;
+    Typesetter::RunInfo* const position = CopyRuns(last, runs.mpEnd, first);
+    for (Typesetter::RunInfo* p = position; p < runs.mpEnd; ++p)
+        p->~RunInfo();
+    runs.mpEnd -= (last - first);
+}
+static __forceinline void AppendRun(FixedRunVec& runs, const Typesetter::RunInfo& value)
+{
+    if (runs.mpEnd < runs.mpCapacity) {
+        Typesetter::RunInfo* const p = runs.mpEnd++;
+        if (p)
+            *p = value;
+    } else {
+        runs.DoInsertValue(runs.mpEnd, value);
+    }
+}
+}} // namespace EA::Text
+
 // @ 0x0089d3b0
 namespace EA { namespace Text {
+// Puts the runs of the line in the order they are shown (rule L2 of the Unicode bidirectional algorithm).
 void Typesetter::ReorderBidiRunInfoArray(eastl::fixed_vector<RunInfo, 4, 1>& outVec)
 {
     FixedRunVec& out  = *(FixedRunVec*)&outVec;
-    FixedRunVec& runs = *(FixedRunVec*)&mBidiRunInfoArray;
-    if (runs.size() == 1 && runs.mpBegin->mnBidiLevel % 2 == 0) {
-        out = runs;
-        return;
-    }
-    IdxVec idx;
-    idx.mpBegin = idx.mpEnd = idx.mBuffer;
-    idx.mpPoolBegin = idx.mBuffer;
-    idx.mpCapacity = idx.mBuffer + 16;
-    int maxLevel = (int)0x80000000;
-    int lowestOdd = 0x7fffffff;
-    uint32_t n = runs.size();
-    for (uint32_t i = 0; i < n; ++i) {
-        int level = runs.mpBegin[i].mnBidiLevel;
-        IdxPush(idx, i);
-        if (level > maxLevel) maxLevel = level;
-        if (level % 2 != 0 && level < lowestOdd) lowestOdd = level;
-    }
-    if (maxLevel == (int)0x80000000) maxLevel = 0;
-    if (lowestOdd == 0x7fffffff) lowestOdd = 1;
-    for (int lvl = maxLevel - 1; lvl >= lowestOdd; --lvl) {
-        uint32_t* it = idx.mpBegin;
-        uint32_t* end = idx.mpEnd;
-        while (it != end) {
-            while (it != end && runs.mpBegin[*it].mnBidiLevel < lvl) ++it;
-            if (it == end) break;
-            uint32_t* e = it;
-            while (e != end && runs.mpBegin[*e].mnBidiLevel >= lvl) ++e;
-            uint32_t* last = e;
-            while (it < --last) {
-                uint32_t t = *it;
-                *it = *last;
-                *last = t;
-                ++it;
+    if (((FixedRunVec&)mBidiRunInfoArray).size() == 1 && ((FixedRunVec&)mBidiRunInfoArray).mpBegin[0].mnBidiLevel % 2 == 0) {
+        out = (FixedRunVec&)mBidiRunInfoArray;
+    } else {
+        RunIndexVec order;
+        int highest = INT_MIN;
+        int lowestOdd = INT_MAX;
+        for (uint32_t i = 0, count = ((FixedRunVec&)mBidiRunInfoArray).size(); i < count; ++i) {
+            const int level = ((FixedRunVec&)mBidiRunInfoArray).mpBegin[i].mnBidiLevel;
+            order.push_back(i);
+            if (level > highest)
+                highest = level;
+            if (level % 2 && level < lowestOdd)
+                lowestOdd = level;
+        }
+        if (highest == INT_MIN)
+            highest = 0;
+        if (lowestOdd == INT_MAX)
+            lowestOdd = 1;
+
+        while (--highest >= lowestOdd) {
+            uint32_t* itEnd = order.mpEnd;
+            uint32_t* it2;
+            for (uint32_t* it = order.mpBegin; it != itEnd; it = it2) {
+                while (it != itEnd && ((FixedRunVec&)mBidiRunInfoArray).mpBegin[*it].mnBidiLevel < highest)
+                    ++it;
+                if (it != itEnd) {
+                    it2 = it;
+                    while (it2 != itEnd && ((FixedRunVec&)mBidiRunInfoArray).mpBegin[*it2].mnBidiLevel >= highest)
+                        ++it2;
+                    ReverseRange(it, it2);
+                } else {
+                    it2 = itEnd;
+                }
             }
-            it = e;
         }
+
+        ClearRuns(out);
+        for (uint32_t i = 0, count = order.size(); i < count; ++i)
+            AppendRun(out, ((FixedRunVec&)mBidiRunInfoArray).mpBegin[order.mpBegin[i]]);
     }
+}
+}} // namespace EA::Text
+
+namespace EA { namespace Text {
+// eastl::fixed_vector<RunInfo, 4> as a local variable: its elements live in raw storage.
+struct LocalRunVec {
+    Typesetter::RunInfo* mpBegin;
+    Typesetter::RunInfo* mpEnd;
+    Typesetter::RunInfo* mpCapacity;
+    eastl::allocator     mOverflowAllocator;
+    void*                mpPoolBegin;
+    uint32_t             mUnknown14;
+    char                 mBuffer[sizeof(Typesetter::RunInfo) * 4];
+
+    LocalRunVec()
     {
-        RunInfo* b = out.mpBegin;
-        RunInfo* e = out.mpEnd;
-        for (RunInfo* d = b, *src = e; src != e; ++src, ++d) *d = *src;
-        out.mpEnd -= (e - b);
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = (Typesetter::RunInfo*)mBuffer;
+        mpCapacity = mpBegin + 4;
     }
-    uint32_t cnt = (uint32_t)(idx.mpEnd - idx.mpBegin);
-    for (uint32_t i = 0; i < cnt; ++i) {
-        RunInfo* src = runs.mpBegin + idx.mpBegin[i];
-        if (out.mpEnd < out.mpCapacity) {
-            RunInfo* p = out.mpEnd++;
-            if (p) *p = *src;
-        } else {
-            out.DoInsertValue(out.mpEnd, *src);
-        }
+    ~LocalRunVec()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
     }
-    if (idx.mpBegin && idx.mpBegin != idx.mBuffer)
-        operator delete[](idx.mpBegin);
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+}} // namespace EA::Text
+
+// @ 0x008978b0
+namespace EA { namespace Text {
+// Mirrors glyphs within left .. right. The advances become negative: each glyph is drawn to the left of its pen position.
+// The spelling (repeated offset, parentheses) decides the operand order of the additions in the unrolled loop.
+__declspec(noinline) void Typesetter::ReverseGlyphs(GlyphLayoutInfo* pGlyph, GlyphLayoutInfo* pEnd, float left, float right)
+{
+    const float sum = (left + right);
+    for (; pGlyph < pEnd; ++pGlyph) {
+        const float penX = pGlyph->mfPenX;
+        const float newPenX = -penX + sum;
+        pGlyph->mfX1 = pGlyph->mfX1 + (newPenX - penX - pGlyph->mfAdvance);
+        pGlyph->mfX2 = pGlyph->mfX2 + (newPenX - penX - pGlyph->mfAdvance);
+        pGlyph->mfPenX = newPenX;
+        pGlyph->mfAdvance = (-pGlyph->mfAdvance);
+    }
 }
 }} // namespace EA::Text
 
 // @ 0x0089d610
 namespace EA { namespace Text {
+// Moves the glyphs of a line that has right-to-left runs to where they are shown.
 void Typesetter::OrderGlyphs()
 {
     if (!mbNonGeneralScriptPresent)
         return;
-    FixedRunVec& runs = *(FixedRunVec*)&mBidiRunInfoArray;
-    uint32_t n = runs.size();
-    uint32_t i = 0;
-    if (n == 0)
-        return;
-    for (;;) {
-        if (runs.mpBegin[i].mnBidiLevel % 2 != 0)
-            break;
-        ++i;
-        if (i >= n)
-            return;
-    }
-    uint32_t orderedBuf[sizeof(FixedRunVec) / 4];
-    FixedRunVec& ordered = *(FixedRunVec*)orderedBuf;
-    ordered.mpBegin = ordered.mpEnd = ordered.mBuffer;
-    ordered.mpPoolBegin = ordered.mBuffer;
-    ordered.mpCapacity = ordered.mBuffer + 4;
-    ReorderBidiRunInfoArray(ordered);
-    GlyphLayoutInfo* gl = mLineLayout.mGlyphLayoutInfoArray.mpBegin;
-    float pen = gl->mfPenX;
-    RunInfo* run = ordered.mpBegin;
-    int count = (int)ordered.size();
-    if (count != 0) {
-        for (int r = 0; r < count; ++r, ++run) {
-            uint32_t first = run->mnCharBegin;
-            uint32_t last  = run->mnCharEnd;
-            if (last > first) {
-                uint32_t g0 = GlyphIndexOf(mLineLayout, first);
-                GlyphLayoutInfo* base = mLineLayout.mGlyphLayoutInfoArray.mpBegin;
-                float left = base[g0].mfPenX;
-                float adv0 = base[g0].mfAdvance;
-                float shift = pen - left;
-                float l = (adv0 > 0.0f) ? left : (left + adv0);
-                uint32_t g1 = GlyphIndexOf(mLineLayout, last);
-                float right = base[g1 - 1].mfPenX;
-                if (base[g1 - 1].mfAdvance > 0.0f)
-                    right += base[g1 - 1].mfAdvance;
-                float width = right - l;
-                mLineLayout.OffsetSegment(shift, 0.0f, g0, g1);
-                if (run->mnBidiLevel % 2 != 0)
-                    ReverseGlyphs(base + g0, base + g1, pen, width + pen);
-                pen += width;
+
+    for (uint32_t i = 0, count = ((FixedRunVec&)mBidiRunInfoArray).size(); i < count; ++i) {
+        if (((FixedRunVec&)mBidiRunInfoArray).mpBegin[i].mnBidiLevel % 2) {
+            LocalRunVec ordered;
+            ReorderBidiRunInfoArray((eastl::fixed_vector<RunInfo, 4, 1>&)ordered);
+
+            float penX = mLineLayout.mGlyphLayoutInfoArray.mpBegin[0].mfPenX;
+            for (uint32_t r = 0, runCount = ordered.size(); r < runCount; ++r) {
+                const RunInfo& run = ordered.mpBegin[r];
+                if (run.mnCharEnd > run.mnCharBegin) {
+                    const uint32_t glyphBegin = GlyphIndexOf(mLineLayout, run.mnCharBegin);
+                    GlyphLayoutInfo* const pFirst = &mLineLayout.mGlyphLayoutInfoArray.mpBegin[glyphBegin];
+                    const float left = (pFirst->mfAdvance > 0.0f) ? pFirst->mfPenX : (pFirst->mfPenX + pFirst->mfAdvance);
+                    const float offset = penX - pFirst->mfPenX;
+                    const uint32_t glyphEnd = GlyphIndexOf(mLineLayout, run.mnCharEnd);
+                    GlyphLayoutInfo* const pLast = &mLineLayout.mGlyphLayoutInfoArray.mpBegin[glyphEnd] - 1;
+                    const float right = (pLast->mfAdvance > 0.0f) ? (pLast->mfPenX + pLast->mfAdvance) : pLast->mfPenX;
+                    const float width = right - left;
+                    mLineLayout.OffsetSegment(offset, 0.0f, glyphBegin, glyphEnd);
+                    if (run.mnBidiLevel % 2)
+                        ReverseGlyphs(pFirst, pLast + 1, penX, penX + width);
+                    penX += width;
+                }
             }
+            break;
         }
     }
-    if (ordered.mpBegin && ordered.mpBegin != ordered.mBuffer)
-        operator delete[](ordered.mpBegin);
 }
 }} // namespace EA::Text
 
@@ -1142,9 +1384,9 @@ ValueFlagPair* ValueFlagPair::Store(void* pValue)
 // @ 0x00897620  clear the paired flag, then store a non-null value
 void ValueFlagPair::Assign(void* pValue)
 {
-    mpFlag = 0;
     if (pValue != 0)
         mpValue = pValue;
+    mpFlag = 0;
 }
 
 // @ 0x00897640  store three floats
@@ -1198,40 +1440,6 @@ void EA::Text::Typesetter::SetGlyphLayoutInfo(
     info.mfX2 = (metrics.mfSizeX + metrics.mfHBearingX) + penX;
     info.mfY2 = -((metrics.mfHBearingY - metrics.mfSizeY) * mLayoutSettings.mfYScale);
     info.mfAdvance = metrics.mfHAdvanceX;
-}
-
-// @ 0x00897ae0
-struct il2c_vr_s00897ae0 { __forceinline int d4() { return *(int*)((char*)this + 4) - *(int*)this; } };
-extern "C" int __fastcall FUN_00897ae0(char* self, int edx_unused, int a4, int a8, int a12, int a16)
-{
-    int t1002 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 104))->d4());
-    int t1003 = (int)((int)(a4));
-    int t1004 = (int)(t1002 >> (int)2);
-    int t1006;
-    if ((unsigned int)(t1003) < (unsigned int)(t1004)) {
-        int t1005 = (int)(*(int*)((char*)((int)(self)) + 104));
-        t1006 = (int)(*(int*)((char*)(t1005) + (t1003)*4));
-    } else {
-        int t1008 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 44))->d4());
-        t1006 = (int)(t1008 >> (int)1);
-    }
-    int t1009 = (int)((int)(a12));
-    *(int*)((char*)(t1009)) = (int)(t1006);
-    int t1011 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 104))->d4());
-    int t1012 = (int)((int)(a8));
-    int t1013 = (int)(t1011 >> (int)2);
-    if ((unsigned int)(t1012) < (unsigned int)(t1013)) {
-        int t1014 = (int)(*(int*)((char*)((int)(self)) + 104));
-        int t1015 = (int)(*(int*)((char*)(t1014) + (t1012)*4));
-        int t1016 = (int)((int)(a16));
-        *(int*)((char*)(t1016)) = (int)(t1015);
-        return (int)(t1015);
-    }
-    int t1018 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 44))->d4());
-    int t1019 = (int)((int)(a16));
-    int t1020 = (int)(t1018 >> (int)1);
-    *(int*)((char*)(t1019)) = (int)(t1020);
-    return (int)(t1020);
 }
 
 // @ 0x00897b40
@@ -1356,6 +1564,102 @@ struct AppendCtx {
 };
 
 extern "C" void __cdecl FUN_00898b80(int*, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last, EA::Text::AnalysisInfo* dst, int count);
+
+// ---- 0x00898630: which font draws each character ----
+namespace EA { namespace Text { FontServer* GetFontServer(bool bCreateIfNotPresent); } }   // 0x00885a60
+
+struct RBNode_s00898630 {
+    RBNode_s00898630* mpNodeRight;
+    RBNode_s00898630* mpNodeLeft;
+    RBNode_s00898630* mpNodeParent;
+    int               mColor;
+};
+
+// LayoutSettings::mFontSelection, an eastl::fixed_set of fonts.
+struct FontSetNode_s00898630 : RBNode_s00898630 { EA::Text::Font* mpFont; };
+
+struct FontSetIterator_s00898630 {
+    RBNode_s00898630* mpNode;
+
+    FontSetIterator_s00898630(RBNode_s00898630* pNode) : mpNode(pNode) {}
+    EA::Text::Font* operator*() const { return ((FontSetNode_s00898630*)mpNode)->mpFont; }
+    FontSetIterator_s00898630& operator++() { mpNode = (RBNode_s00898630*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    bool operator==(const FontSetIterator_s00898630& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const FontSetIterator_s00898630& x) const { return mpNode != x.mpNode; }
+};
+
+struct FontSet_s00898630 {
+    int              mCompare;
+    RBNode_s00898630 mAnchor;
+    unsigned         mnSize;
+
+    FontSetIterator_s00898630 begin() { return FontSetIterator_s00898630(mAnchor.mpNodeLeft); }
+    FontSetIterator_s00898630 end() { return FontSetIterator_s00898630(&mAnchor); }
+    unsigned size() const { return mnSize; }
+};
+
+// FontServer.h puts this GetFont in slot 6 (it cannot declare the overload that shares its name); retail calls slot 7.
+struct FontServerSlots_s00898630 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06();
+    virtual EA::Text::Font* GetFont(const EA::Text::TextStyle* pTextStyle, EA::Text::Font** pFontArray, unsigned nFontArrayCapacity,
+                                    wchar_t c, EA::Text::Script script, bool bManaged);      // 0x0088d2a0
+};
+
+// The containers' operator[], which their shared headers do not all declare.
+static __forceinline const EA::Text::TextStyle*& ElementAt(eastl::fixed_vector<const EA::Text::TextStyle*, 8, 1>& v, unsigned i) { return v.mpBegin[i]; }
+static __forceinline wchar_t ElementAt(const eastl::basic_string<wchar_t, EA::Allocator::EASTLCoreAllocator>& v, unsigned i) { return v.mpBegin[i]; }
+static __forceinline EA::Text::AnalysisInfo& ElementAt(eastl::vector<EA::Text::AnalysisInfo, EA::Allocator::EASTLCoreAllocator>& v, unsigned i) { return v.mpBegin[i]; }
+
+// @ 0x00898630
+void EA::Text::Typesetter::UpdateFontSelection(unsigned int nBegin, unsigned int nEnd)
+{
+    FontSet_s00898630& fonts = (FontSet_s00898630&)mLayoutSettings.mFontSelection;
+
+    if (mLayoutSettings.mbDynamicFontSelection) {
+        if (!mpFontServer)
+            mpFontServer = GetFontServer(true);
+
+        if (mLayoutSettings.mTextStyleDefault.mPasswordMode == 1) {
+            // Every character is drawn as the password character, or as '*' if the font has none.
+            uint16_t glyphIds[2];
+            Font* const pFont = ((FontServerSlots_s00898630*)mpFontServer)->GetFont(ElementAt(mTextStyleArray, 0), 0, 0, mPasswordChar, (Script)-1, true);
+            if (!pFont->GetGlyphIds(&mPasswordChar, 1, glyphIds, false, 2))
+                mPasswordChar = L'*';
+            for (unsigned int i = nBegin; i < nEnd; ++i)
+                ElementAt(mLineLayout.mAnalysisInfoArray, i).mpFont = pFont;
+        } else {
+            for (unsigned int i = nBegin; i < nEnd; ++i) {
+                const wchar_t c = ElementAt(mLineLayout.mCharArray, i);
+                const TextStyle* const pTextStyle = ElementAt(mLineLayout.mAnalysisInfoArray, i).mpTextStyle;
+                const int script = ElementAt(mLineLayout.mAnalysisInfoArray, i).mScript;
+                Font* const pFont = ((FontServerSlots_s00898630*)mpFontServer)->GetFont(pTextStyle, 0, 0, c, (Script)script, true);
+                ElementAt(mLineLayout.mAnalysisInfoArray, i).mpFont = pFont;
+            }
+        }
+    } else if (fonts.size()) {
+        for (unsigned int i = nBegin; i < nEnd; ++i) {
+            const wchar_t c = ElementAt(mLineLayout.mCharArray, i);
+
+            // The first font that has the character; plain ASCII is taken to be in all of them.
+            if (c >= 0x80 && fonts.size() != 1) {
+                bool bFound = false;
+                FontSetIterator_s00898630 it = fonts.begin();
+                for (; it != fonts.end(); ++it) {
+                    if ((*it)->IsCharSupported(c, (Script)ElementAt(mLineLayout.mAnalysisInfoArray, i).mScript)) {
+                        bFound = true;
+                        break;
+                    }
+                }
+                if (bFound && it != fonts.end()) {
+                    ElementAt(mLineLayout.mAnalysisInfoArray, i).mpFont = *it;
+                    continue;
+                }
+            }
+            ElementAt(mLineLayout.mAnalysisInfoArray, i).mpFont = *fonts.begin();
+        }
+    }
+}
 
 // @ 0x00898d70
 template<> EA::Text::AnalysisInfo* EA::Text::cvec<EA::Text::AnalysisInfo>::DoAllocateAndCopy(unsigned n, const EA::Text::AnalysisInfo* first, const EA::Text::AnalysisInfo* last)
@@ -1630,56 +1934,63 @@ unsigned int EA::Text::LineLayout::GetTextPositionFromDisplayPosition(
     float x, float y, bool bExactOnly, EA::Text::PickType pickType,
     EA::Text::GlyphSide& glyphSide, EA::Text::Direction direction) const
 {
+    unsigned int nResult = (unsigned int)-1;
     float fMin = 3.402823466e+38f;
-    float fMax = -3.402823466e+38f;
-    unsigned int n = (unsigned int)mGlyphLayoutInfoArray.size();
-    unsigned int result = (unsigned int)-1;
-    unsigned int i = 0;
-    for (; i < n; ++i) {
+    float fMax = 1.175494351e-38f;   // retail's: the smallest positive float, not the most negative one
+    const unsigned int nCount = (unsigned int)mGlyphLayoutInfoArray.size();
+
+    for (unsigned int i = 0; i < nCount; ++i) {
         const GlyphLayoutInfo& g = mGlyphLayoutInfoArray[i];
-        float left = g.mfPenX;
-        float right = left + g.mfAdvance;
-        float frac;
-        if (right > left) {
-            if (fMin > left) fMin = left;
-            if (right > fMax) fMax = right;
-            if (!(x >= left && right > x)) continue;
-            frac = (x - left) / (right - left);
-        } else if (left > right) {
-            if (fMin > right) fMin = right;
-            if (left > fMax) fMax = left;
-            if (!(x >= right && left > x)) continue;
-            float t = (x - right) / (left - right);
-            frac = 1.0f - t;
-        } else {
-            continue;
+        const float fBegin = g.mfPenX;
+        const float fEnd = fBegin + g.mfAdvance;
+        float fFraction = -1.0f;   // where x is in the glyph, in reading direction; -1 when it is outside
+
+        if (fEnd > fBegin) {
+            if (fMin > fBegin) fMin = fBegin;
+            if (fEnd > fMax) fMax = fEnd;
+            if ((x >= fBegin) && (x < fEnd)) {
+                fFraction = (x - fBegin) / (fEnd - fBegin);
+                glyphSide = (fFraction < 0.5f) ? kGlyphSideBefore : kGlyphSideAfter;
+            }
+        } else if (fBegin > fEnd) {   // right to left
+            if (fMin > fEnd) fMin = fEnd;
+            if (fBegin > fMax) fMax = fBegin;
+            if ((x >= fEnd) && (x < fBegin)) {
+                fFraction = 1.0f - ((x - fEnd) / (fBegin - fEnd));
+                glyphSide = (fFraction < 0.5f) ? kGlyphSideBefore : kGlyphSideAfter;
+            }
         }
-        glyphSide = (0.5f > frac) ? kGlyphSideBefore : kGlyphSideAfter;
-        if (frac != 0.0f) break;
-    }
-    if (i < n) {
-        if (pickType == kPickTypeInsertion && glyphSide == kGlyphSideAfter) {
-            glyphSide = kGlyphSideBefore;
-            ++i;
-        }
-        if (i < mCharIndexArray.size()) return mCharIndexArray[i];
-        return (unsigned int)mCharArray.length();
-    }
-    if (bExactOnly) return result;
-    if (fMin > x) {
-        if (direction != kDirectionLTR) {
-            glyphSide = kGlyphSideAfter;
+
+        if (fFraction != -1.0f) {
+            if ((pickType == kPickTypeInsertion) && (glyphSide == kGlyphSideAfter)) {
+                glyphSide = kGlyphSideBefore;
+                ++i;
+            }
+            if (i < mCharIndexArray.size()) return mCharIndexArray[i];
             return (unsigned int)mCharArray.length();
         }
-        glyphSide = kGlyphSideBefore;
-        return 0;
     }
-    if (direction == kDirectionLTR) {
-        glyphSide = kGlyphSideAfter;
-        return (unsigned int)mCharArray.length();
+
+    if (!bExactOnly) {
+        if (x < fMin) {
+            if (direction == kDirectionLTR) {
+                glyphSide = kGlyphSideBefore;
+                nResult = 0;
+            } else {
+                glyphSide = kGlyphSideAfter;
+                nResult = (unsigned int)mCharArray.length();
+            }
+        } else {
+            if (direction == kDirectionLTR) {
+                glyphSide = kGlyphSideAfter;
+                nResult = (unsigned int)mCharArray.length();
+            } else {
+                glyphSide = kGlyphSideBefore;
+                nResult = 0;
+            }
+        }
     }
-    glyphSide = kGlyphSideBefore;
-    return 0;
+    return nResult;
 }
 
 // Declarations the functions below use (from _at_008980d0.cpp).
@@ -1752,7 +2063,6 @@ bool Holder_008980d0::NextFlagsRun(unsigned int* pStart, unsigned int* pEnd)
     return false;
 }
 
-// @ 0x00898230
 struct ScheduleLocation_s00898230 { unsigned mLine, mLineStart, mOffset; };
 struct LineEntry_s00898230 { char pad0[8]; unsigned mCharCount; char pad1[0x2c - 12]; };
 struct Typesetter_s00898230 {
@@ -1764,29 +2074,27 @@ struct Typesetter_s00898230 {
     char pad2[0x4c4 - 0x414];
     unsigned mCharBias;
 };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+// @ 0x00898230
 __declspec(noinline) void EA::Text::Typesetter::GetScheduleLocationFromCharIndex(unsigned int index, ScheduleLocation& loc, bool bBias) const
 {
     const Typesetter_s00898230* const self = (const Typesetter_s00898230*)this;
     if (bBias) index += self->mCharBias;
-    int count = (int)(self->mLinesEnd - self->mLinesBegin);
     unsigned start = 0;
     unsigned i = 0;
-    if (count) {
-        const LineEntry_s00898230* e = self->mLinesBegin;
-        do {
-            unsigned end = e->mCharCount + start;
-            if (index < end) {
+    const unsigned count = (unsigned)(self->mLinesEnd - self->mLinesBegin);
+    _ReadWriteBarrier();
+    for (; i < count; ++i) {
+            if (index < start + self->mLinesBegin[i].mCharCount) {
                 loc.mnScheduleIndex = i;
                 loc.mnCharBase = start;
                 loc.mnCharOffset = index - start;
                 return;
             }
-            ++i; ++e; start = end;
-        } while (i < (unsigned)count);
-    }
-    loc.mnScheduleIndex = self->mEndLine;
-    loc.mnCharBase = self->mEndStart;
-    loc.mnCharOffset = self->mEndOffset;
+            start += self->mLinesBegin[i].mCharCount;
+        }
+    loc = (const ScheduleLocation&)self->mEndLine;
 }
 
 // @ 0x0089a8e0
@@ -1840,6 +2148,34 @@ void FixedVec11Obj::insert(uint32_t* position, unsigned n, const uint32_t& value
         pNewEnd += n;
         pNewEnd = CopyWords_s0089a8e0(position, mpEnd, pNewEnd);
         if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// Retail's linker merged this with the identical code of another vector (0x0060a600, defined in SPEditors/SPCookie.cpp).
+__declspec(noinline) void EA::Text::RunIndexVec::DoInsertValue(uint32_t* pos, const uint32_t& v)
+{
+    if (mpEnd != mpCapacity) {
+        const uint32_t* pValue = &v;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            *mpEnd = *(mpEnd - 1);
+        CopyWordsBackward_s0089a8e0(pos, mpEnd - 1, mpEnd);
+        *pos = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        uint32_t* const pNewData = nNewSize ? (uint32_t*)operator new[](nNewSize * sizeof(uint32_t), g_13f2150, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        uint32_t* pNewEnd = CopyWords_s0089a8e0(mpBegin, pos, pNewData);
+        if (pNewEnd)
+            *pNewEnd = v;
+        pNewEnd = CopyWords_s0089a8e0(pos, mpEnd, pNewEnd + 1);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -2170,13 +2506,6 @@ void Typesetter_0089c5d0::BeginLine(bool bAdvance)
 }
 
 // @ 0x0089cdf0
-namespace ns0089cdf0 {
-struct C_009e0480_lift { void FUN_009e0480(unsigned int, unsigned int); };
-}
-struct Rule;
-struct RuleVector { Rule* erase(Rule* first, Rule* last); };
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 __declspec(noinline) void EA::Text::Typesetter::Reset(bool a4)
 {
     char* const self = (char*)this;
@@ -2188,44 +2517,17 @@ __declspec(noinline) void EA::Text::Typesetter::Reset(bool a4)
         *(int*)((char*)(t1006) + 168) = (int)(t1001);
         _ReadWriteBarrier();
         _ReadWriteBarrier();
-        int t1007 = (int)(*(int*)((char*)(t1006) + 4));
-        if (t1007 != (int)*(int*)((char*)(t1006) + 8)) {
-            *(unsigned short*)((char*)(t1007)) = (unsigned short)((unsigned short)((int)0));
-            int t1009 = (int)(*(int*)((char*)(t1006) + 4));
-            *(int*)((char*)(t1006) + 8) = (int)(t1009);
-        }
-        int t1010 = (int)(*(int*)((char*)(t1006) + 28));
-        int t1011 = (int)(*(int*)((char*)(t1006) + 24));
-        ((ns0089cdf0::C_009e0480_lift*)(t1006 + 24))->FUN_009e0480((unsigned int)(t1011), (unsigned int)(t1010));
-        ((EA::Text::LineLayout*)(t1006))->NewLine();
+        reinterpret_cast<LineText_0089c5d0*>(&mLineLayout)->Clear();
         int t1020 = (int)(*(int*)((char*)(t1004) + 980));
         int t1021 = (int)(*(int*)((char*)(t1004) + 976));
         ((RuleVector*)(t1004 + 976))->erase((Rule*)t1021, (Rule*)t1020);
-        *(int*)((char*)(t1004) + 996) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1020) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1000) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1024) = (int)(t1001);
-        _ReadWriteBarrier();
-        *(int*)((char*)(t1004) + 1032) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1040) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1036) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1004) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1028) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1224) = (int)(t1001);
+        mScheduleEnd.mnCharBase = mScheduleEnd.mnCharOffset = mScheduleEnd.mnScheduleIndex = 0;
+        mLineBegin = mScheduleEnd;
+        mAnalysisEnd = mScheduleEnd;
+        mnLastLineEndIndex = 0;
     }
-    int t1030 = (int)(*(int*)((char*)(t1004) + 996));
-    int t1031 = (int)(*(int*)((char*)(t1004) + 1000));
-    int t1032 = (int)(*(int*)((char*)(t1004) + 1004));
-    _ReadWriteBarrier();
-    *(int*)((char*)(t1004) + 1008) = (int)(t1030);
-    _ReadWriteBarrier();
-    *(int*)((char*)(t1004) + 1020) = (int)(t1030);
-    _ReadWriteBarrier();
-    *(int*)((char*)(t1004) + 1012) = (int)(t1031);
-    _ReadWriteBarrier();
-    *(int*)((char*)(t1004) + 1024) = (int)(t1031);
-    *(int*)((char*)(t1004) + 1016) = (int)(t1032);
-    *(int*)((char*)(t1004) + 1028) = (int)(t1032);
+    mLineEnd = mLineBegin;
+    mAnalysisEnd = mLineBegin;
     ((FixedVec11Obj*)(t1004 + 900))->resize(1);
     *(int*)((char*)(t1004) + 956) = (int)(t1004 + 252);
     *(unsigned char*)((char*)(t1004) + 1316) = (unsigned char)((unsigned char)(t1001));
@@ -2236,36 +2538,39 @@ __declspec(noinline) void EA::Text::Typesetter::Reset(bool a4)
 
 namespace ns0089d3b0 {
 struct LLBase_s00898bd0 { void Ctor00898bd0(void* arg); };  // 0x00898bd0
-struct ScheduleLocation_lift { uint32_t mnScheduleIndex, mnCharBase, mnCharOffset; };
+struct ScheduleLocation_lift {
+    uint32_t mnScheduleIndex, mnCharBase, mnCharOffset;
+    ScheduleLocation_lift() : mnScheduleIndex(0), mnCharBase(0), mnCharOffset(0) {}
+};
 struct SchedVec_lift {
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc; void* mPad;
     SchedVec_lift(void* a) : mpBegin(0), mpEnd(0), mpCapacity(0), mAlloc(a), mPad(0) {}
 };
-struct TextStyle_lift {
-    char data[0x278];
-    TextStyle_lift() { Ctor008941d0(); }
-    TextStyle_lift(const TextStyle_lift& s) { CopyCtor008945a0(s); }
-    void Ctor008941d0();                                     // 0x008941d0
-    void CopyCtor008945a0(const TextStyle_lift& s);          // 0x008945a0
+struct TextStyle_lift : EA::Text::TextStyle {
+    TextStyle_lift() {}                                      // 0x008941d0
+    TextStyle_lift(const TextStyle_lift& s) : EA::Text::TextStyle(s) {}   // 0x008945a0
     void Assign00894280(const TextStyle_lift& s);            // 0x00894280
 };
 struct StyleVec_lift {
     TextStyle_lift** mpBegin; TextStyle_lift** mpEnd; TextStyle_lift** mpCapacity;
     uint32_t pad0; void* mpPoolBegin; uint32_t pad1; TextStyle_lift* mBuffer[8];
-    void Init() { mpPoolBegin = mBuffer; mpEnd = mBuffer; mpBegin = mBuffer; mpCapacity = mBuffer + 8; }
+    void Init() { TextStyle_lift** b = mBuffer; mpPoolBegin = b; mpEnd = b; mpBegin = b; mpCapacity = b + 8; }
     StyleVec_lift() { Init(); ((FixedVec11Obj*)this)->resize(1); }
 };
 extern "C" void __fastcall FUN_0089a570(void* self);           // 0x0089a570 (this in ECX)
 extern "C" char g_01549840[];                               // 0x01549840
+struct LayoutStyleBlock_lift {
+    char mData[0xf8 - 0x14];
+    LayoutStyleBlock_lift() { FUN_0089a570(this); }           // 0x0089a570
+};
 struct LayoutSettings_lift {
     char pad0[0x14];
-    char mSub;                                              // +0x14 (0x0089a570 ctor)
-    char pad1[0xf8 - 0x15];
+    LayoutStyleBlock_lift mSub;                              // +0x14
     TextStyle_lift mTextStyleDefault;                        // +0xf8
     uint32_t pad370;
     float mfYScale;                                          // +0x374
     uint32_t pad378;
-    LayoutSettings_lift() { FUN_0089a570(&mSub); ((LayoutSettingsStub_s007a7d50*)this)->AssignFrom((const LayoutSettingsStub_s007a7d50*)g_01549840); }
+    LayoutSettings_lift() { ((LayoutSettingsStub_s007a7d50*)this)->AssignFrom((const LayoutSettingsStub_s007a7d50*)g_01549840); }
 };
 struct RunInfo_lift { uint32_t mScript; int mnBidiLevel; uint32_t mnCharBegin; uint32_t mnCharEnd; };
 struct RunVecInit_lift {
@@ -2348,17 +2653,17 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
     EA::Text::Typesetter* const self = (EA::Text::Typesetter*)this;
     float width = x1 - x;
     float height = y1 - y;
-    float fontSize = *(const float*)(style->data + 0x200);
+    float fontSize = style->mfSize;
     float total = 0.0f;
     float maxW = 0.0f;
     uint32_t maxLines = 100000;
-    if (*(const int*)(style->data + 0x254) == 2) {
+    if ((int)style->mTextOverflow == 2) {
         LineLayout_lift tmpLayout(out);
         TextStyle_lift tmpStyle(*style);
-        *(int*)(tmpStyle.data + 0x254) = 0;
+        tmpStyle.mTextOverflow = (EA::Text::TextOverflow)0;
         LayoutParagraph(text, len, x, y, x1, y1, &tmpStyle, &tmpLayout, 0);
         float ratio;
-        if (*(const float*)(tmpStyle.data + 0x274) > 0.0f) ratio = *(const float*)(tmpStyle.data + 0x274) / *(const float*)(tmpStyle.data + 0x200);
+        if (tmpStyle.mfLineSpace > 0.0f) ratio = tmpStyle.mfLineSpace / tmpStyle.mfSize;
         else ratio = 1.0f;
         float a0 = (float)FloorThunk_011e0906(tmpLayout.mfA0);
         float a4 = (float)ceil(tmpLayout.mfA4);
@@ -2367,7 +2672,7 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
         float b0 = (float)FloorThunk_011e0906(tmpLayout.mfA0);
         float b4 = (float)ceil(tmpLayout.mfA4);
         total = -(fontSize - (b0 - b4));
-        if (*(const int*)(tmpStyle.data + 0x250) != 2 && *(const int*)(tmpStyle.data + 0x250) != 1)
+        if ((int)tmpStyle.mTextWrap != 2 && (int)tmpStyle.mTextWrap != 1)
             maxW = tmpLayout.mfWidth;
     }
     self->Reset(true);
@@ -2378,16 +2683,16 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
     *mTextStyleArray.mpBegin = &mLayoutSettings.mTextStyleDefault;
     mpCurrentTextStyle = *mTextStyleArray.mpBegin;
     self->AddTextRun(text, len);
-    if (*(const int*)(style->data + 0x244) == 3 && len != 0 && text[len - 1] != 10)
+    if ((int)style->mHAlignment == 3 && len != 0 && text[len - 1] != 10)
         self->AddParagraphBreak();
     uint32_t state = mLineState;
     uint32_t lineLimit = maxLines;
-    if (*(const int*)(style->data + 0x254) == 2) lineLimit = (uint32_t)(int)(height / fontSize);
+    if ((int)style->mTextOverflow == 2) lineLimit = (uint32_t)(int)(height / fontSize);
     if (lineLimit == 0) lineLimit = 1;
     if (state != 2) {
         for (;;) {
             bool ellipsize;
-            if (*(const int*)(mpCurrentTextStyle->data + 0x254) == 2 && (maxLines > lineLimit || maxW > width)) {
+            if ((int)mpCurrentTextStyle->mTextOverflow == 2 && (maxLines > lineLimit || maxW > width)) {
                 ellipsize = true;
                 mbEllipsize = true;
             } else {
@@ -2399,8 +2704,8 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
             pLayout->mfA4 = (float)FloorThunk_011e0906(pLayout->mfA4);
             float d = (float)FloorThunk_011e0906(pLayout->mfA0) - (float)ceil(pLayout->mfA4);
             float scale;
-            if (mpCurrentTextStyle && *(const float*)(mpCurrentTextStyle->data + 0x274) > 0.0f)
-                scale = *(const float*)(mpCurrentTextStyle->data + 0x274) / *(const float*)(mpCurrentTextStyle->data + 0x200);
+            if (mpCurrentTextStyle && mpCurrentTextStyle->mfLineSpace > 0.0f)
+                scale = mpCurrentTextStyle->mfLineSpace / mpCurrentTextStyle->mfSize;
             else
                 scale = 1.0f;
             total = (float)FloorThunk_011e0906(d * scale) + total;
@@ -2415,7 +2720,7 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
         }
     }
     float outY = y;
-    int va = *(const int*)(style->data + 0x248);
+    int va = (int)style->mVAlignment;
     if (va == 1) outY = ((height - total) * g_fHalf) * mLayoutSettings.mfYScale + y;
     else if (va == 2) outY = mLayoutSettings.mfYScale * total + y;
     ((EA::Text::LineLayout*)out)->OffsetSegment(0.0f, outY, 0, (out->mGlyphLayoutInfoArray.mpEnd - out->mGlyphLayoutInfoArray.mpBegin) >> 5);
@@ -2644,8 +2949,7 @@ float S898390::get(int idx)
             v = mVec444.size();
         if ((unsigned)v > 0)
             v--;
-        Rec_s00898390* p = mp46C;
-        return p[v].f[3] + p[v].f[1];
+        return mp46C[v].f[3] + mp46C[v].f[1];
     }
     return 0.0f;
 }
@@ -2924,7 +3228,6 @@ struct VectorAllocator_s00898fc0 {
 struct AnalysisInfoVector_s00898fc0 {
     EA::Text::AnalysisInfo *mpBegin, *mpEnd, *mpCapacity;
     VectorAllocator_s00898fc0* mpAllocator;
-    EA::Text::AnalysisInfo* DoAllocateAndCopy(unsigned n, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last);
     AnalysisInfoVector_s00898fc0& assign(const AnalysisInfoVector_s00898fc0& x);
 };
 EA::Text::AnalysisInfo* CopyInfo_s00898fc0(EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last, EA::Text::AnalysisInfo* dest);
@@ -2936,7 +3239,7 @@ AnalysisInfoVector_s00898fc0& AnalysisInfoVector_s00898fc0::assign(const Analysi
     if (&x != this) {
         const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
         if (n > (unsigned)(mpCapacity - mpBegin)) {
-            EA::Text::AnalysisInfo* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            EA::Text::AnalysisInfo* const pNewData = ((EA::Text::cvec<EA::Text::AnalysisInfo>*)this)->DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             if (mpBegin)
                 mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(EA::Text::AnalysisInfo));
             mpBegin = pNewData;
@@ -2972,7 +3275,6 @@ struct cRecordVector8_s00899110 {
     cRecord8_s00899110* mEnd;
     cRecord8_s00899110* mCapacity;
     cRecordAllocator_s00899110* mpAllocator;
-    cRecord8_s00899110* DoReallocate(u32_s00899110 nCount, cRecord8_s00899110* pFirst, cRecord8_s00899110* pLast);
     cRecordVector8_s00899110& operator=(const cRecordVector8_s00899110& x);
 };
 // @ 0x00899110
@@ -2981,7 +3283,7 @@ cRecordVector8_s00899110& cRecordVector8_s00899110::operator=(const cRecordVecto
     if (&x != this) {
         const u32_s00899110 nNewSize = (u32_s00899110)(x.mEnd - x.mBegin);
         if (nNewSize > (u32_s00899110)(mCapacity - mBegin)) {
-            cRecord8_s00899110* const pNewData = DoReallocate(nNewSize, x.mBegin, x.mEnd);
+            cRecord8_s00899110* const pNewData = (cRecord8_s00899110*)((EA::Text::cvec<EA::Text::GlyphInfo>*)this)->DoAllocateAndCopy(nNewSize, (const EA::Text::GlyphInfo*)x.mBegin, (const EA::Text::GlyphInfo*)x.mEnd);
             if (mBegin != 0) {
                 mpAllocator->Free(mBegin, (u32_s00899110)(mCapacity - mBegin) * sizeof(cRecord8_s00899110));
             }
@@ -3000,54 +3302,44 @@ cRecordVector8_s00899110& cRecordVector8_s00899110::operator=(const cRecordVecto
 } // namespace ns00899110
 
 namespace ns008991f0 {
-typedef unsigned int u32_s008991f0;
-struct cRecord20_s008991f0 {
-    u32_s008991f0 mField00; u32_s008991f0 mField04; u32_s008991f0 mField08; u32_s008991f0 mField0c;
-    u32_s008991f0 mField10; u32_s008991f0 mField14; u32_s008991f0 mField18; u32_s008991f0 mField1c;
+using EA::Text::GlyphLayoutInfo;
+struct GlyphLayoutAllocator_s008991f0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void Free(void* p, unsigned n);
 };
-typedef char cRecord20_size_check_s008991f0[(sizeof(cRecord20_s008991f0) == 0x20) ? 1 : -1];
-struct cRecordAllocator_s008991f0 {
-    void* m_vtbl; void* mField04; void* mField08; void* mField0c; void* mField10;
+struct CopyIter_s008991f0 { GlyphLayoutInfo* mpCurrent; explicit CopyIter_s008991f0(GlyphLayoutInfo* p) : mpCurrent(p) {} };
+struct FalseType_s008991f0 { FalseType_s008991f0() {} };
+GlyphLayoutInfo* __cdecl FUN_00c06600(GlyphLayoutInfo* first, GlyphLayoutInfo* last, GlyphLayoutInfo* result);
+CopyIter_s008991f0 __cdecl FUN_00c04920(CopyIter_s008991f0 first, CopyIter_s008991f0 last, CopyIter_s008991f0 result, FalseType_s008991f0);
+struct GlyphLayoutVector_s008991f0 {
+    GlyphLayoutInfo* mpBegin;
+    GlyphLayoutInfo* mpEnd;
+    GlyphLayoutInfo* mpCapacity;
+    GlyphLayoutAllocator_s008991f0* mpAllocator;
+    GlyphLayoutVector_s008991f0& operator=(const GlyphLayoutVector_s008991f0& x);
 };
-struct cRecordVector_s008991f0 {
-    cRecord20_s008991f0* mBegin;
-    cRecord20_s008991f0* mEnd;
-    cRecord20_s008991f0* mCapacity;
-    cRecordAllocator_s008991f0* mpAllocator;
-    u32_s008991f0 mField10;
-    cRecordVector_s008991f0* Grow(u32_s008991f0 nCount, cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast);
-};
-void __cdecl FUN_00c06600(cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast, cRecord20_s008991f0* pDst);
-struct CopyTag_s008991f0 {};
-void __cdecl FUN_00c04920(void* pRet, cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast, cRecord20_s008991f0* pDst, CopyTag_s008991f0 tag);
 // @ 0x008991f0
-cRecordVector_s008991f0* __fastcall FUN_008991f0(cRecordVector_s008991f0* pThis, void* edxUnused, const cRecordVector_s008991f0* pOther)
+GlyphLayoutVector_s008991f0& GlyphLayoutVector_s008991f0::operator=(const GlyphLayoutVector_s008991f0& x)
 {
-    (void)edxUnused;
-    if (pOther == pThis)
-        return pThis;
-    u32_s008991f0 nOther = (u32_s008991f0)(pOther->mEnd - pOther->mBegin);
-    u32_s008991f0 nCap = (u32_s008991f0)(pThis->mCapacity - pThis->mBegin);
-    if (nOther > nCap) {
-        cRecord20_s008991f0* pNew = (cRecord20_s008991f0*)pThis->Grow(nOther, pOther->mBegin, pOther->mEnd);
-        if (pThis->mBegin != 0) {
-            u32_s008991f0 nOld = (u32_s008991f0)(pThis->mCapacity - pThis->mBegin);
-            void** vtbl = *(void***)pThis->mpAllocator;
-            ((void (__thiscall*)(cRecordAllocator_s008991f0*, cRecord20_s008991f0*, u32_s008991f0))vtbl[0x0c / 4])(
-                pThis->mpAllocator, pThis->mBegin, nOld * 0x20);
+    if (&x != this) {
+        const unsigned nNewSize = (unsigned)(x.mpEnd - x.mpBegin);
+        if (nNewSize > (unsigned)(mpCapacity - mpBegin)) {
+            GlyphLayoutInfo* const pNewData = ((EA::Text::cvec<GlyphLayoutInfo>*)this)->DoAllocateAndCopy(nNewSize, x.mpBegin, x.mpEnd);
+            if (mpBegin != 0)
+                mpAllocator->Free(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(GlyphLayoutInfo));
+            mpBegin = pNewData;
+            mpCapacity = pNewData + nNewSize;
+        } else if (nNewSize > (unsigned)(mpEnd - mpBegin)) {
+            FUN_00c06600(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            FUN_00c04920(CopyIter_s008991f0(x.mpBegin + (mpEnd - mpBegin)), CopyIter_s008991f0(x.mpEnd), CopyIter_s008991f0(mpEnd), FalseType_s008991f0());
+        } else {
+            FUN_00c06600(x.mpBegin, x.mpEnd, mpBegin);
         }
-        pThis->mBegin = pNew;
-        pThis->mCapacity = pNew + nOther;
-    } else if (nOther > (u32_s008991f0)(pThis->mEnd - pThis->mBegin)) {
-        FUN_00c06600(pOther->mBegin, pOther->mBegin + (u32_s008991f0)(pThis->mEnd - pThis->mBegin), pThis->mBegin);
-        int tmp;
-        CopyTag_s008991f0 tag;
-        FUN_00c04920(&tmp, pOther->mBegin + (u32_s008991f0)(pThis->mEnd - pThis->mBegin), pOther->mEnd, pThis->mEnd, tag);
-    } else {
-        FUN_00c06600(pOther->mBegin, pOther->mEnd, pThis->mBegin);
+        mpEnd = mpBegin + nNewSize;
     }
-    pThis->mEnd = pThis->mBegin + nOther;
-    return pThis;
+    return *this;
 }
 } // namespace ns008991f0
 
@@ -3110,6 +3402,74 @@ static __forceinline TypesetterItem_s00899590* CopyBackward_s00899590(Typesetter
         *--destEnd = *--last;
     return destEnd;
 }
+namespace EA { namespace Text { Script GetScriptFromChar(wchar_t c); } }   // 0x00893fc0
+
+// The character array's push_back is out of line (0x00898a90).
+struct CharArray_s0089b380 {
+    wchar_t *mpBegin, *mpEnd, *mpCapacity;
+    void push_back(wchar_t c);
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    wchar_t operator[](unsigned i) const { return mpBegin[i]; }
+};
+
+// mAnalysisInfoArray, whose DoInsertValue is folded with the vector's above.
+struct AnalysisArray_s0089b380 {
+    EA::Text::AnalysisInfo *mpBegin, *mpEnd, *mpCapacity;
+
+    void push_back()
+    {
+        if (mpEnd < mpCapacity) {
+            EA::Text::AnalysisInfo* const p = mpEnd++;
+            ::new (p) EA::Text::AnalysisInfo();
+        } else {
+            ((LineRangeVector_s008992d0*)this)->DoInsertValue((LineRange_s008992d0*)mpEnd, (const LineRange_s008992d0&)(const EA::Text::AnalysisInfo&)EA::Text::AnalysisInfo());
+        }
+    }
+    EA::Text::AnalysisInfo& back() { return *(mpEnd - 1); }
+    EA::Text::AnalysisInfo& operator[](unsigned i) { return mpBegin[i]; }
+};
+
+// The zero-width non-joiner and joiner.
+static inline bool IsJoinControl(wchar_t c) { return (unsigned)(c - 0x200c) <= 1; }
+
+// @ 0x0089b380
+void EA::Text::Typesetter::AddChar(wchar_t c, const TextStyle* pTextStyle, bool bFilter)
+{
+    // An embedded object's placeholder is not text.
+    if (bFilter && c == 0xfffc)
+        c = 0xfffd;
+
+    const unsigned nIndex = ((CharArray_s0089b380&)mLineLayout.mCharArray).size();
+    ((CharArray_s0089b380&)mLineLayout.mCharArray).push_back(c);
+    ((AnalysisArray_s0089b380&)mLineLayout.mAnalysisInfoArray).push_back();
+
+    AnalysisInfo& info = ((AnalysisArray_s0089b380&)mLineLayout.mAnalysisInfoArray).back();
+    AnalysisInfo* const pPrevious = nIndex ? &((AnalysisArray_s0089b380&)mLineLayout.mAnalysisInfoArray)[nIndex - 1] : 0;
+
+    info.mpTextStyle = const_cast<TextStyle*>(pTextStyle);
+    info.mScript = GetScriptFromChar(c);
+
+    switch (info.mScript) {
+        case kScriptArabic:
+        case kScriptBengali:
+        case kScriptBopomofo:
+        case kScriptDevanagari:
+        case kScriptHangul:
+        case kScriptHebrew:
+        case kScriptLao:
+        case kScriptThai:
+            mbNonGeneralScriptPresent = true;
+    }
+
+    if (pPrevious) {
+        info.mbJoinBefore = IsJoinControl(((CharArray_s0089b380&)mLineLayout.mCharArray)[nIndex - 1]);
+        pPrevious->mbJoinAfter = IsJoinControl(c);
+    } else {
+        info.mbJoinBefore = 0;
+    }
+    info.mbJoinAfter = 0;
+}
+
 // @ 0x00899590
 void TypesetterItemVector_s00899590::DoInsertValue(TypesetterItem_s00899590* position, const TypesetterItem_s00899590& value)
 {
@@ -3226,7 +3586,7 @@ struct Iter12_g8_moved { AnalysisInfo_s008997f0_g8* mpCurrent; Iter12_g8_moved()
 struct Iter32_g8_moved { GlyphLayoutInfo_s008997f0_g8* mpCurrent; Iter32_g8_moved() : mpCurrent(0) {} };
 Iter12_g8_moved AIUninitCopyImpl12_g8_moved(const AnalysisInfo_s008997f0_g8* first, const AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest, const void* tag);
 void AIFillN12_g8_moved(AnalysisInfo_s008997f0_g8* dest, unsigned int n, const AnalysisInfo_s008997f0_g8* value);
-void AIFill12_g8_moved(AnalysisInfo_s008997f0_g8* first, AnalysisInfo_s008997f0_g8* last, const AnalysisInfo_s008997f0_g8* value);
+} namespace eastl { template <int b> struct fill_imp { template <class I, class T> static void do_fill(I first, I last, const T& value); }; } namespace ns008997f0_g8_moved {
 void AICopyBackward12_g8_moved(AnalysisInfo_s008997f0_g8* first, AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest);
 struct AINotTrivial_g8_moved {};
 Iter12_g8_moved AIUninitCopyImpl12b_g8_moved(const AnalysisInfo_s008997f0_g8* first, const AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest, AINotTrivial_g8_moved);
@@ -3250,7 +3610,7 @@ GlyphLayoutInfo_s008997f0_g8* AICopyRaw32_g8_moved(const GlyphLayoutInfo_s008997
 void AICopy32_g8_moved(const GlyphLayoutInfo_s008997f0_g8* first, const GlyphLayoutInfo_s008997f0_g8* last, GlyphLayoutInfo_s008997f0_g8* dest);
 static __forceinline void AICopyBackward_g8_moved(AnalysisInfo_s008997f0_g8* f, AnalysisInfo_s008997f0_g8* l, AnalysisInfo_s008997f0_g8* d) { AICopyBackward12_g8_moved(f, l, d); }
 static __forceinline void AICopyBackward_g8_moved(GlyphLayoutInfo_s008997f0_g8* f, GlyphLayoutInfo_s008997f0_g8* l, GlyphLayoutInfo_s008997f0_g8* d) { AICopyBackward32_g8_moved(f, l, d); }
-static __forceinline void AIFill_g8_moved(AnalysisInfo_s008997f0_g8* f, AnalysisInfo_s008997f0_g8* l, const AnalysisInfo_s008997f0_g8* v) { AIFill12_g8_moved(f, l, v); }
+static __forceinline void AIFill_g8_moved(AnalysisInfo_s008997f0_g8* f, AnalysisInfo_s008997f0_g8* l, const AnalysisInfo_s008997f0_g8* v) { eastl::fill_imp<0>::do_fill((EA::Text::AnalysisInfo*)f, (EA::Text::AnalysisInfo*)l, *(const EA::Text::AnalysisInfo*)v); }
 static __forceinline void AIFill_g8_moved(GlyphLayoutInfo_s008997f0_g8* f, GlyphLayoutInfo_s008997f0_g8* l, const GlyphLayoutInfo_s008997f0_g8* v) { AIFill32_g8_moved(f, l, v); }
 static __forceinline void AIFillN_g8_moved(AnalysisInfo_s008997f0_g8* d, unsigned int n, const AnalysisInfo_s008997f0_g8* v) { AIFillN12_g8_moved(d, n, v); }
 static __forceinline void AIFillN_g8_moved(GlyphLayoutInfo_s008997f0_g8* d, unsigned int n, const GlyphLayoutInfo_s008997f0_g8* v) { AIFillN32_g8_moved(d, n, v); }
@@ -4118,7 +4478,6 @@ struct RunVec {
     uint32_t pad1;
     RunInfo mBuffer[4];
     RunVec& operator=(const RunVec& o);
-    void DoAssign(const RunInfo* first, const RunInfo* last, struct ForwardTag tag);   // 0x0089ae20
 };
 // @ 0x0089d2b0
 RunVec& RunVec::operator=(const RunVec& o)
@@ -4129,7 +4488,7 @@ RunVec& RunVec::operator=(const RunVec& o)
         copy_705250((const Quad16*)last, (const Quad16*)mpEnd, (Quad16*)first);
         mpEnd -= (last - first);
         ForwardTag tag;
-        DoAssign(o.mpBegin, o.mpEnd, tag);
+        ((ns0089ae20::Vec16*)this)->assign((ns0089ae20::Rec16*)o.mpBegin, (ns0089ae20::Rec16*)o.mpEnd, *(int*)&tag);
     }
     return *this;
 }
@@ -4159,4 +4518,554 @@ LayoutSettingsStub_s007a7d50* LayoutSettingsStub_s007a7d50::AssignFrom(const Lay
 double iat_floor(double x)
 {
     return x;
+}
+
+// 0x00898bd0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+#include <string.h>
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+extern "C" int __cdecl FUN_008859d0(...);
+extern "C" int __cdecl GetDefaultAllocatorX(...);
+
+// @ 0x00898bd0
+extern "C" int __fastcall FUN_00898bd0(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1015;
+    int t1018;
+    int t1021;
+    int t1024;
+    int t3;
+    int t1032;
+    t1003 = (int)((int)(self));
+    t1004 = (int)((int)0);
+    *(int*)((char*)(t1003)) = (int)(t1004);
+    t1005 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 16) = (int)(t1005);
+    *(int*)((char*)(t1003) + 20) = (int)(t1004);
+    t1008 = (int)((int)g_01667bac);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1003) + 4) = (int)(t1008);
+    *(int*)((char*)(t1003) + 8) = (int)(t1008);
+    *(int*)((char*)(t1003) + 12) = (int)((int)g_01667bae);
+    t1009 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 24) = (int)(t1004);
+    *(int*)((char*)(t1003) + 28) = (int)(t1004);
+    *(int*)((char*)(t1003) + 32) = (int)(t1004);
+    *(int*)((char*)(t1003) + 36) = (int)(t1009);
+    *(int*)((char*)(t1003) + 40) = (int)(t1004);
+    t1012 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 44) = (int)(t1004);
+    *(int*)((char*)(t1003) + 48) = (int)(t1004);
+    *(int*)((char*)(t1003) + 52) = (int)(t1004);
+    *(int*)((char*)(t1003) + 56) = (int)(t1012);
+    *(int*)((char*)(t1003) + 60) = (int)(t1004);
+    t1015 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 64) = (int)(t1004);
+    *(int*)((char*)(t1003) + 68) = (int)(t1004);
+    *(int*)((char*)(t1003) + 72) = (int)(t1004);
+    *(int*)((char*)(t1003) + 76) = (int)(t1015);
+    *(int*)((char*)(t1003) + 80) = (int)(t1004);
+    t1018 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 84) = (int)(t1004);
+    *(int*)((char*)(t1003) + 88) = (int)(t1004);
+    *(int*)((char*)(t1003) + 92) = (int)(t1004);
+    *(int*)((char*)(t1003) + 96) = (int)(t1018);
+    *(int*)((char*)(t1003) + 100) = (int)(t1004);
+    t1021 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 104) = (int)(t1004);
+    *(int*)((char*)(t1003) + 108) = (int)(t1004);
+    *(int*)((char*)(t1003) + 112) = (int)(t1004);
+    *(int*)((char*)(t1003) + 116) = (int)(t1021);
+    *(int*)((char*)(t1003) + 120) = (int)(t1004);
+    t1024 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 124) = (int)(t1004);
+    *(int*)((char*)(t1003) + 128) = (int)(t1004);
+    *(int*)((char*)(t1003) + 132) = (int)(t1004);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1003) + 136) = (int)(t1024);
+    *(int*)((char*)(t1003) + 140) = (int)(t1004);
+    int* hs_p1 = (int*)((char*)(t1003) + 168);
+    *hs_p1 = (int)(t1004);
+    *(int*)((char*)(t1003) + 172) = (int)(t1004);
+    t3 = (int)(t1003 + (int)144);
+    memset((void*)(t3), (int)((int)0), (unsigned int)((int)24));
+    if (a4 == t1004) {
+        a4 = (int)FUN_008859d0();
+    }
+    *(int*)((char*)(t1003)) = (int)(a4);
+    *(int*)((char*)(t1003) + 16) = (int)(a4);
+    *(int*)((char*)(t1003) + 36) = (int)(a4);
+    *(int*)((char*)(t1003) + 56) = (int)(a4);
+    *(int*)((char*)(t1003) + 76) = (int)(a4);
+    *(int*)((char*)(t1003) + 96) = (int)(a4);
+    *(int*)((char*)(t1003) + 116) = (int)(a4);
+    *(int*)((char*)(t1003) + 136) = (int)(a4);
+    t1032 = (int)(t1003);
+    return (int)(t1032);
+}
+
+// 0x00899480: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+#include <string.h>
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+
+struct il2c_m1_00899480 {
+    __forceinline void f() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if (t1054 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)(t1054));
+            }
+        }
+    }
+};
+
+// @ 0x00899480
+extern "C" void __fastcall FUN_00899480(char* self, int edx_unused, int a4, int a8)
+{
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1025;
+    int t1027;
+    int t1058;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1043;
+    int t1046;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1053;
+    int t28;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)4);
+            }
+        }
+        if (t1004 != (int)0) {
+            *(int*)((char*)(t1004)) = (int)(((int)(*(int*)((char*)(t1004) - 4))));
+        }
+        t1010 = (int)(*(int*)((char*)(t1003) + 4));
+        int* il2c_l = (int*)(t1010) - 1;
+        t1012 = (int)((char*)il2c_l - (char*)((int)(a4)));
+        t1016 = (int)((int*)(t1010) - (il2c_l - (int*)((int)(a4))));
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))(t1016, (int)(a4), t1012);
+        *(int*)((char*)((int)(a4))) = (int)(((int)(*(int*)((char*)(t1008)))));
+        *(int*)((char*)(t1003) + 4) += (int)4;
+        return;
+    }
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1027 = (int)(t1025 >> (int)2);
+    if ((unsigned int)(t1027) > (unsigned int)0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = (int)((int)1);
+    }
+    if (t1058 != (int)0) {
+        t1029 = (int)(t1058 + t1058);
+        t1030 = (int)(t1029 + t1029);
+        t1031 = (int)((int)operator new[]((unsigned int)(t1030), (char const *)((int)g_013f2150), (int)((int)0), (unsigned int)((int)0), (char const *)((int)g_013ebb38), (int)((int)209)));
+        t1034 = (int)(t1031);
+    } else {
+        t1034 = (int)((int)0);
+    }
+    t1035 = (int)(*(int*)((char*)(t1003)));
+    t1037 = (int)((int)(a4));
+    t1043 = (int)((int*)memcpy((void*)(t1034), (const void*)(t1035), (unsigned int)((char*)(t1037) - (char*)(t1035))) + ((int*)(t1037) - (int*)(t1035)));
+    if (t1043 != (int)0) {
+        *(int*)((char*)(t1043)) = (int)(((int)(*(int*)((char*)((int)(a8))))));
+    }
+    t1046 = (int)(*(int*)((char*)(t1003) + 4));
+    t1053 = (int)((int*)memcpy((void*)((t1043 + (int)4)), (const void*)((int)(a4)), (unsigned int)((char*)(t1046) - (char*)((int)(a4)))) + ((int*)(t1046) - (int*)((int)(a4))));
+    ((il2c_m1_00899480*)(t1003))->f();
+    *(int*)((char*)(t1003)) = (int)(t1034);
+    t28 = (int)(t1058 * (int)4);
+    *(int*)((char*)(t1003) + 4) = (int)(t1053);
+    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1034 + t28)));
+    return;
+}
+
+// 0x008996d0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+int * FUN_00c7ea30(int *, int *, int *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" void __cdecl do_copy_00edba80(...);
+
+struct il2c_m1_008996d0 {
+    __forceinline void f() {
+        int t1050;
+        t1050 = (int)(*(int*)((char*)this));
+        if (t1050 != (int)0) {
+            if (t1050 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)(t1050));
+            }
+        }
+    }
+};
+
+// @ 0x008996d0
+extern "C" void __fastcall FUN_008996d0(char* self, int edx_unused, int a4, int a8)
+{
+    int pa8;
+    int t1003;
+    int t1004;
+    int t1012;
+    int t1013;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1036;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t1054;
+    int t1055;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        pa8 = a8;
+        if ((unsigned int)(pa8) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)(pa8) < (unsigned int)(t1004)) {
+                pa8 = (int)(pa8 + (int)16);
+            }
+        }
+        if (t1004 != (int)0) {
+            char* il2c_s1 = (char*)(t1004) - 16;
+            *(int*)((char*)(t1004)) = (int)(((int)(*(int*)(il2c_s1))));
+            *(int*)((char*)(t1004) + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)(t1004) + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            char* op1 = il2c_s1 + 12;
+            *(int*)((char*)(t1004) + 12) = (int)(((int)(*(int*)(op1))));
+        }
+        t1012 = (int)(*(int*)((char*)(t1003) + 4));
+        t1013 = (int)(t1012 + (int)(-16));
+        do_copy_00edba80((unsigned int)((int)(a4)), (unsigned int)(t1013), (unsigned int)(t1012));
+        *(int*)((char*)((int)(a4))) = (int)(((int)(*(int*)((char*)(pa8)))));
+        *(int*)((char*)((int)(a4)) + 4) = (int)(((int)(*(int*)((char*)(pa8) + 4))));
+        *(int*)((char*)((int)(a4)) + 8) = (int)(((int)(*(int*)((char*)(pa8) + 8))));
+        *(int*)((char*)((int)(a4)) + 12) = (int)(((int)(*(int*)((char*)(pa8) + 12))));
+        *(int*)((char*)(t1003) + 4) += (int)16;
+        return;
+    }
+    t1024 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1025 = (int)(t1024 >> (int)4);
+    if ((unsigned int)(t1025) > (unsigned int)0) {
+        t1026 = (int)(t1025 + t1025);
+    } else {
+        t1026 = (int)((int)1);
+    }
+    if (t1026 != (int)0) {
+        t1027 = (int)(t1026);
+        t1029 = (int)((int)operator new[]((unsigned int)(((int)(t1027) * 16)), (char const *)((int)g_013f2150), (int)((int)0), (unsigned int)((int)0), (char const *)((int)g_013ebb38), (int)((int)209)));
+        t1032 = (int)(t1029);
+    } else {
+        t1032 = (int)((int)0);
+    }
+    t1033 = (int)(*(int*)((char*)(t1003)));
+    t1036 = (int)((int)::FUN_00c7ea30((int *)(t1033), (int *)(a4), (int *)(t1032)));
+    if (t1036 != (int)0) {
+        *(int*)((char*)(t1036)) = (int)(((int)(*(int*)((char*)(a8)))));
+        *(int*)((char*)(t1036) + 4) = (int)(((int)(*(int*)((char*)(a8) + 4))));
+        *(int*)((char*)(t1036) + 8) = (int)(((int)(*(int*)((char*)(a8) + 8))));
+        t1043 = (int)(*(int*)((char*)(a8) + 12));
+        *(int*)((char*)(t1036) + 12) = (int)(t1043);
+    }
+    t1045 = (int)(t1036 + (int)16);
+    t1044 = (int)(*(int*)((char*)(t1003) + 4));
+    t1046 = (int)((int)::FUN_00c7ea30((int *)(a4), (int *)(t1044), (int *)(t1045)));
+    t1049 = (int)(t1046);
+    ((il2c_m1_008996d0*)(t1003))->f();
+    t1054 = (int)(t1026 * (int)16);
+    t1055 = (int)(t1054 + t1032);
+    *(int*)((char*)(t1003) + 4) = (int)(t1049);
+    *(int*)((char*)(t1003) + 8) = (int)(t1055);
+    *(int*)((char*)(t1003)) = (int)(t1032);
+    return;
+}
+
+// ---- Typesetter::SubstituteEllipsis
+// The parts of EASTL's vector::resize that retail inlines there; the fill-inserts are out of line.
+struct GlyphVec_s008931d0 {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    void insert(uint16_t* pos, unsigned n, const uint16_t& v);                      // 0x008931d0
+};
+struct WordVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    void DoInsertValues(unsigned* position, unsigned n, const unsigned& value);     // 0x00886de0
+};
+static __forceinline void ResizeGlyphIds(GlyphVec_s008931d0& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        uint16_t value = 0;
+        v.insert(v.mpEnd, n - size, value);
+    } else {
+        uint16_t* const first = v.mpBegin + n;
+        uint16_t* const last = v.mpEnd;
+        memcpy(first, last, (char*)v.mpEnd - (char*)last);
+        v.mpEnd -= (last - first);
+    }
+}
+static __forceinline void ResizeIndices(WordVector& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        unsigned value = 0;
+        v.DoInsertValues(v.mpEnd, n - size, value);
+    } else {
+        unsigned* const first = v.mpBegin + n;
+        unsigned* const last = v.mpEnd;
+        memcpy(first, last, (char*)v.mpEnd - (char*)last);
+        v.mpEnd -= (last - first);
+    }
+}
+static __forceinline GlyphInfo* CopyGlyphInfo(const GlyphInfo* first, const GlyphInfo* last, GlyphInfo* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+static __forceinline void DestroyGlyphInfo(GlyphInfo* first, GlyphInfo* last)
+{
+    for (; first < last; ++first)
+        first->~GlyphInfo();
+}
+static __forceinline void ResizeGlyphInfo(ResizableVec<GlyphInfo>& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        const unsigned value[2] = { 0, 0 };
+        v.insert(v.mpEnd, n - size, *(const GlyphInfo*)value);
+    } else {
+        GlyphInfo* const first = v.mpBegin + n;
+        GlyphInfo* const last = v.mpEnd;
+        DestroyGlyphInfo(CopyGlyphInfo(last, v.mpEnd, first), v.mpEnd);
+        v.mpEnd -= (last - first);
+    }
+}
+// Typesetter::SetGlyphLayoutInfo (0x00897830) as retail inlines it.
+static __forceinline void PlaceGlyph(GlyphLayoutInfo& info, const float& penX, const EA::Text::GlyphMetrics& metrics,
+                                     const LayoutSettings& settings)
+{
+    info.mfPenX = penX;
+    info.mfPenY = 0.0f;
+    info.mfX1 = penX + metrics.mfHBearingX;
+    info.mfY1 = -(settings.mfYScale * metrics.mfHBearingY);
+    info.mfX2 = (metrics.mfSizeX + metrics.mfHBearingX) + penX;
+    info.mfY2 = -((metrics.mfHBearingY - metrics.mfSizeY) * settings.mfYScale);
+    info.mfAdvance = metrics.mfHAdvanceX;
+}
+
+// Cuts the line off with an ellipsis glyph: it replaces the last cluster start that leaves room for it.
+// @ 0x0089cf80
+void EA::Text::Typesetter::SubstituteEllipsis()
+{
+    if (!mLineLayout.mAnalysisInfoArray.empty()) {
+        const AnalysisInfo* const pAnalysisInfo = mLineLayout.mAnalysisInfoArray.begin();
+        GlyphMetrics metrics;
+        wchar_t ellipsis = 0x2026;
+        uint16_t glyphIds[4];
+        uint32_t glyphIdCount = 0;
+        GlyphLayoutInfo layout;
+        layout.mpFont = pAnalysisInfo->mpFont;
+        GetGlyphsForChar(&ellipsis, 1, pAnalysisInfo, glyphIds, glyphIdCount, L"_", 1);
+
+        layout.mpFont->GetGlyphMetrics(glyphIds[0], metrics);
+        PlaceGlyph(layout, 0.0f, metrics, mLayoutSettings);
+        float penX = layout.mfPenX;
+
+        GlyphInfo info;
+        info.mGJC = kGJCNone;
+        info.mbGlyphIsObject = 0;
+        info.mClusterPosition = 0;
+        info.mClusterSize = 1;
+        info.mClusterBreakable = 0;
+        info.mCharCount = 1;
+        info.mDirection = 0;
+
+        uint32_t index = 0;
+        const float& space = mfLayoutSpace - layout.mfAdvance;
+        for (uint32_t i = mLineLayout.mGlyphLayoutInfoArray.size() - 1, end = mLineLayout.mGlyphLayoutInfoArray.size(); i < end; --i) {
+            if (mLineLayout.mGlyphInfoArray[i].mClusterPosition == 0 && mLineLayout.mGlyphLayoutInfoArray[i].mfPenX <= space) {
+                index = i;
+                penX = mLineLayout.mGlyphLayoutInfoArray[i].mfPenX;
+                break;
+            }
+        }
+
+        info.mDirection = mLineLayout.mGlyphInfoArray[index].mDirection;
+        layout.mfPenX = penX;
+        layout.mfX1 += layout.mfPenX;
+        layout.mfX2 += layout.mfPenX;
+        mLineLayout.mGlyphArray[index] = glyphIds[0];
+        mLineLayout.mGlyphInfoArray[index] = info;
+        mLineLayout.mGlyphLayoutInfoArray[index] = layout;
+
+        const uint32_t count = index + 1;
+        ResizeGlyphIds((GlyphVec_s008931d0&)mLineLayout.mGlyphArray, count);
+        ResizeGlyphInfo((ResizableVec<GlyphInfo>&)mLineLayout.mGlyphInfoArray, count);
+        ((ResizeGlyphLayout&)mLineLayout.mGlyphLayoutInfoArray).resize(count);
+        ResizeIndices((WordVector&)mLineLayout.mCharIndexArray, count);
+
+        for (uint32_t i = mLineLayout.mGlyphIndexArray.size() - 1, end = mLineLayout.mGlyphIndexArray.size(); i < end; --i) {
+            if (mLineLayout.mGlyphIndexArray[i] <= index)
+                break;
+            mLineLayout.mGlyphIndexArray[i] = index;
+        }
+    }
+}
+
+// ---- Typesetter::UpdateLineState
+struct TextRun_s00898820 {
+    const wchar_t* mpText;
+    uint32_t       mnTextSize;
+};
+namespace EA { namespace Text {
+class CharacterBreakIterator {
+public:
+    uint32_t GetNextCharBreak();                // 0x00888240
+};
+}}  // namespace EA::Text
+class BreakIterator_s00898820 {
+public:
+    __forceinline BreakIterator_s00898820(const TextRun_s00898820* pTextRunArray, uint32_t nTextRunArraySize)
+    {
+        SetTextRunArray(pTextRunArray, nTextRunArraySize, 0, 0, 0xffffffff);
+        mpLayoutContext = 0;
+    }
+    void SetTextRunArray(const TextRun_s00898820* pArray, uint32_t nArraySize, uint32_t a, uint32_t b, uint32_t c);  // 0x0088f790
+    uint32_t SetPosition(uint32_t position);                                                                         // 0x00888220
+
+    uint32_t    mIterator[7];                   // +0x00  TextRunIterator
+    const void* mpLayoutContext;                // +0x1c
+};
+enum { kLineBreakAllowable_s00898820 = 2 | 4 | 8, kLineBreakHard_s00898820 = 8 };
+class LineBreakIterator_s00898820 : public BreakIterator_s00898820 {
+public:
+    __forceinline LineBreakIterator_s00898820(const TextRun_s00898820* pTextRunArray, uint32_t nTextRunArraySize)
+        : BreakIterator_s00898820(pTextRunArray, nTextRunArraySize), mLineBreakType(0) {}
+    uint32_t GetNextLineBreak(int lineBreakFlags);                                                                   // 0x00888ef0
+
+    int mLineBreakType;                         // +0x20
+};
+
+// Decides whether the characters laid out so far fill the line, and where it breaks: at the last line break that fits,
+// or inside a word when the wrap mode asks for it.
+// @ 0x00898820
+void EA::Text::Typesetter::UpdateLineState()
+{
+    uint32_t prevBreak = 0;
+    const uint32_t count = mLineLayout.mCharArray.length();
+    if (count) {
+        const TextRun_s00898820 textRun = { mLineLayout.mCharArray.mpBegin, count };
+        LineBreakIterator_s00898820 lineBreaks(&textRun, 1);
+        const float space = mfLayoutSpace;
+        float prevWidth = 0.0f;
+
+        TextWrap wrap;
+        if (mbEllipsize)
+            wrap = kTWNone;
+        else if (mLayoutSettings.mTextStyleDefault.mTextWrap == kTWWrap)
+            wrap = kTWEmergency;
+        else
+            wrap = mLayoutSettings.mTextStyleDefault.mTextWrap;
+
+        uint32_t lineBreak;
+        float width;
+        do {
+            lineBreak = lineBreaks.GetNextLineBreak(kLineBreakAllowable_s00898820);
+            width = ((ns00898390::S898390*)this)->get(lineBreak);
+            if (width > space && wrap != kTWNone) {
+                if (wrap == kTWHard) {
+                    mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+                    mLineLayout.mLineMetrics.mfSpace = width;
+                } else if (wrap == kTWSoft || (wrap == kTWEmergency && prevBreak == 0)) {
+                    uint32_t lineLength = lineBreak;
+                    float lineWidth = width;
+                    BreakIterator_s00898820 charBreaks(&textRun, 1);
+                    charBreaks.SetPosition(prevBreak);
+                    while (prevBreak < count) {
+                        const uint32_t charBreak = ((CharacterBreakIterator&)charBreaks).GetNextCharBreak();
+                        const float charWidth = ((ns00898390::S898390*)this)->get(charBreak);
+                        if (charWidth > space) {
+                            mLineLayout.mLineMetrics.mnLineLength = lineLength;
+                            mLineLayout.mLineMetrics.mfSpace = lineWidth;
+                            break;
+                        }
+                        lineLength = charBreak;
+                        lineWidth = charWidth;
+                    }
+                } else if (prevBreak > 0) {
+                    mLineLayout.mLineMetrics.mnLineLength = prevBreak;
+                    mLineLayout.mLineMetrics.mfSpace = prevWidth;
+                } else {
+                    mLineLayout.mLineMetrics.mnLineLength = 0;
+                    mLineLayout.mLineMetrics.mfSpace = 0.0f;
+                    mLineState = kLineStatePartial;
+                    return;
+                }
+                mLineState = kLineStateFull;
+                return;
+            }
+            if (lineBreak != count && lineBreaks.mLineBreakType == kLineBreakHard_s00898820) {
+                mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+                mLineState = kLineStateFull;
+                mLineLayout.mLineMetrics.mfSpace = width;
+                return;
+            }
+            prevBreak = lineBreak;
+            prevWidth = width;
+        } while (lineBreak < count);
+
+        mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+        mLineState = kLineStatePartial;
+        mLineLayout.mLineMetrics.mfSpace = width;
+    }
 }

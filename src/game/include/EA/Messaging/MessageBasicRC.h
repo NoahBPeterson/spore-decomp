@@ -27,6 +27,7 @@ class MessageBasicRC : public MessageBasic<N>, public MessageRC {
 };
 #pragma pack(pop)
 }}  // namespace EA::Messaging
+namespace EA { namespace COM { class IRefCount; } }
 namespace SP {
 #pragma pack(push, 8)
 template <int N>
@@ -35,6 +36,7 @@ class MessageBasicRC : public EA::Messaging::MessageBasicRC<N> {
   unsigned int mRCFlags;
   MessageBasicRC() : mRCFlags(0) {}
   MessageBasicRC(unsigned int id) : EA::Messaging::MessageBasicRC<N>(id), mRCFlags(0) {}
+  void SetIRefCount(int i, EA::COM::IRefCount* p);                       // 0x005726e0 (<5>), SPGonzago/SPCinematicActions.cpp
 };
 #pragma pack(pop)
 }  // namespace SP

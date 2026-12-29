@@ -1,1 +1,2 @@
 0156502c EA::Swarm::kPi
+0167827c gSwarmVectorOrigin

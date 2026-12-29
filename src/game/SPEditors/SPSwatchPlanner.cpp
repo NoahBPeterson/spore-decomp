@@ -298,7 +298,6 @@ class cSPRolloverModelData : public cSPEditorVehicleAbilities {  // size 0x5c
   uint32_t pad8[0x15];
 };
 }
-template <> EA::AutoRefCount_s005f_07e0<SP::cSPEditorVehicleAbilities>& EA::AutoRefCount_s005f_07e0<SP::cSPEditorVehicleAbilities>::operator=(SP::cSPEditorVehicleAbilities* p);
 namespace SP {
 class cSPPaletteItemRollover_s005f_07e0 {
  public:
@@ -652,6 +651,7 @@ class ARC {  // EA::AutoRefCount with inline operator=
     return mpObject;
   }
   T* operator->() const { return mpObject; }
+  operator T*() const { return mpObject; }
 };
 }
 namespace SW {
@@ -665,6 +665,7 @@ template <typename T>
 class ARCExt {  // EA::AutoRefCount<IWinText>: operator= stays out of line (0x00b5f950)
  public:
   T* mpObject;
+  ARCExt() : mpObject(0) {}
   ARCExt& operator=(T* p);  // 0x00b5f950
 };
 }
@@ -752,9 +753,13 @@ class IHandler {
 };
 }
 namespace SW {
+struct Vec2 {
+  float x, y;
+  Vec2(float a, float b) : x(a), y(b) {}
+};
 class cSPUITooltipWinProc : public IWinProc {
  public:
-  cSPUITooltipWinProc(const wchar_t* name, uint32_t id, const wchar_t* text, float* offset, uint32_t behavior, const wchar_t* detail, uint32_t detailID);  // 0x00835e30
+  cSPUITooltipWinProc(const wchar_t* name, uint32_t id, const wchar_t* text, const Vec2& offset, uint32_t behavior, const wchar_t* detail, uint32_t detailID);  // 0x00835e30
 };
 }
 namespace SW {
@@ -770,12 +775,6 @@ extern const float kTipOffsetY = -100.0f;  // 0x013f9c6c
 }
 namespace SW {
 extern const wchar_t kTipFmt[];  // 0x013f9c04
-}
-namespace SW {
-struct Vec2 {
-  float x, y;
-  Vec2(float a, float b) : x(a), y(b) {}
-};
 }
 namespace SW {
 class IRC {
@@ -801,7 +800,7 @@ class IMsgB {
 namespace SW {
 class cSPMessage : public IMsgA, public IMsgB {
  public:
-  cSPMessage();  // 0x005c1280
+  cSPMessage() { mKey.mInstance = 0; mKey.mType = 0; mKey.mGroup = 0; }  // 0x005c1280
   ~cSPMessage();  // 0x005c12c0
   virtual void ma();
   virtual void mb();
@@ -923,9 +922,28 @@ class cSPPaletteSwatch {  // 0x1c8 bytes, ctor 0x005f7380
   void Init(const Key* key, IWindow* w, int a, uint32_t id, cSwatchItemInfo* info, cSPPaletteInfo* pi, bool flag);  // 0x005f4310
   char padE[0x100 - 4];
   uint32_t m100;
+  char pad104[0x1c8 - 0x104];
 };
 }
 namespace SW {
+static inline bool GetPropertyAsBool(cPropertyList* list, uint32_t id, bool& value)
+{
+  EA::Variant const* prop;
+  if (list && list->GetProperty(id, &prop) && prop->mTypeId == 1) {
+    value = *prop->GetBool();
+    return true;
+  }
+  return false;
+}
+static inline bool GetPropertyAsInt(cPropertyList* list, uint32_t id, int& value)
+{
+  EA::Variant const* prop;
+  if (list && list->GetProperty(id, &prop) && prop->mTypeId == 9) {
+    value = *prop->GetInt();
+    return true;
+  }
+  return false;
+}
 class cSPSwatchPlannerReal : public cSPPaletteItemUI, public IHandler {
  public:
   bool HandleUIMessage(IWindow* window, const UIMessage* message);
@@ -1077,6 +1095,10 @@ void cSPSwatchPlanner::OnRollover()
     }
     AutoRefCount_s005f_07e0<cSPEditorVehicleAbilities> data;
     switch (mModelType) {
+      default:
+        data = new ("Editor", 0, 0, 0, 0)
+            cSPRolloverItemData(mPaletteItem->mItemKey, mModelType, 0xa592740e, textID, 0);
+        break;
       case 0x7d433fad:
       case 0x2a5147a9:
       case 0x1a4e0708:
@@ -1087,14 +1109,13 @@ void cSPSwatchPlanner::OnRollover()
       case 0x8f963dcb:
       case 0x9ad7d4aa:
       case 0xf670aa43:
-        if (!mIsLocked && mModelChosen) {
+        if (mIsLocked || !mModelChosen) {
+          data = new ("Editor", 0, 0, 0, 0)
+              cSPRolloverItemData(mPaletteItem->mItemKey, mModelType, 0xa592740e, textID, 0);
+        } else {
           data = new ("Editor", 0, 0, 0, 0)
               cSPRolloverModelData(mModelKey, mPaletteItem->mItemKey, 0xa592740e, 0xfbf87a32, textID);
-          break;
         }
-      default:
-        data = new ("Editor", 0, 0, 0, 0)
-            cSPRolloverItemData(mPaletteItem->mItemKey, mModelType, 0xa592740e, textID, 0);
         break;
     }
     rollover->Setup(mPaletteItem, mInfo, data, showCost);
@@ -1238,19 +1259,17 @@ bool cSPSwatchPlannerReal::HandleUIMessage(IWindow* window, const UIMessage* mes
       switch (message->mArg) {
         case 0x4a1cb6d: {
           cSPMessage msg;
-          cSPPaletteItem* const item = mPaletteItem;
           msg.mID = 0x133b269e;
-          msg.mKey = item->mKey;
-          msg.mRefA = item;
+          msg.mKey = mPaletteItem->mKey;
+          msg.mRefA = mPaletteItem;
           SP::MessageServer()->MessageSend(msg.mID, &msg, 0);
           return true;
         }
         case 0x6443438: {
           cSPMessage msg;
-          cSPPaletteItem* const item = mPaletteItem;
           msg.mID = 0xb2e18705;
-          msg.mKey = item->mKey;
-          msg.mRefA = item;
+          msg.mKey = mPaletteItem->mKey;
+          msg.mRefA = mPaletteItem;
           SP::MessageServer()->MessageSend(msg.mID, &msg, 0);
           return true;
         }
@@ -1297,9 +1316,9 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
   mInfo = palInfo;
   mLayout = new ("Editor", 0, 0, 0, 0) ::cSPUILayout();
   EA::ResourceMan::Key layoutKey;
-  layoutKey.mInstance = 0x4f087663;
   layoutKey.mType = 0x510a95b;
   layoutKey.mGroup = 0x40464100;
+  layoutKey.mInstance = 0x4f087663;
   mLayout->Init(layoutKey, true, 0x5b598fa);
   mLayout->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
   EA::UTFWin::IWindow* const root = mLayout->FindWindowByID(0x4a1cb70, true);
@@ -1318,28 +1337,24 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     if (mModelChosen) {
       if (mPropList->HasProperty(0x643d3e1)) propId = 0x643d3e1;
     }
-    if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, propId, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)imageWin, (const EA::ResourceMan::Key*)&k, 0);
+    if (SP::GetPropertyAsKey_006a1250(mPropList, propId, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)imageWin, (const EA::ResourceMan::Key*)&k, 0);
     const bool chosen = mModelChosen;
     EA::UTFWin::IWindow* const lockWin = mLayout->FindWindowByID(0x641a080, true);
     EA::UTFWin::IWindow* const costWin = mLayout->FindWindowByID(0x642bea8, true);
     if (lockWin) {
       lockWin->SetFlag(1, !chosen);
-      if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x133c3cab, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)lockWin, (const EA::ResourceMan::Key*)&k, 0);
+      if (SP::GetPropertyAsKey_006a1250(mPropList, 0x133c3cab, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)lockWin, (const EA::ResourceMan::Key*)&k, 0);
     }
     if (costWin) {
       costWin->SetFlag(1, chosen);
-      if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x133c3cac, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)costWin, (const EA::ResourceMan::Key*)&k, 0);
+      if (SP::GetPropertyAsKey_006a1250(mPropList, 0x133c3cac, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)costWin, (const EA::ResourceMan::Key*)&k, 0);
     }
-    SP::GetPropertyAsKeyInstance(mPropList.mpObject, 0x5338876f, &mModelType);
-    EA::Variant const* prop;
-    if (mPropList.mpObject && mPropList->GetProperty(0x56097656, &prop) && prop->mTypeId == 1)
-      mFlag46 = *prop->GetBool();
-    if (mPropList.mpObject && mPropList->GetProperty(0x4adb304, &prop) && prop->mTypeId == 1)
-      mShowCost = *prop->GetBool();
-    if (!SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x55dca4c, (EA::ResourceMan::Key*)&mModelKey))
-      SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x4294752, (EA::ResourceMan::Key*)&mModelKey);
-    if (mPropList.mpObject && mPropList->GetProperty(0x2166464, &prop) && prop->mTypeId == 9)
-      mLockedLevel = *prop->GetInt();
+    SP::GetPropertyAsKeyInstance(mPropList, 0x5338876f, &mModelType);
+    GetPropertyAsBool(mPropList, 0x56097656, mFlag46);
+    GetPropertyAsBool(mPropList, 0x4adb304, mShowCost);
+    if (!SP::GetPropertyAsKey_006a1250(mPropList, 0x55dca4c, (EA::ResourceMan::Key*)&mModelKey))
+      SP::GetPropertyAsKey_006a1250(mPropList, 0x4294752, (EA::ResourceMan::Key*)&mModelKey);
+    GetPropertyAsInt(mPropList, 0x2166464, mLockedLevel);
     const bool showLocked = !mModelChosen && mLockedLevel > 0;
     EA::UTFWin::IWindow* const lvlWin = mLayout->FindWindowByID(0x642c9be, true);
     if (lvlWin) lvlWin->SetFlag(1, showLocked);
@@ -1360,38 +1375,20 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     EA::UTFWin::IWindow* const w3 = mLayout->FindWindowByID(0x4a1cb6d, true);
     SP::cString text;
     if (w1) {
-      if (SP::GetPropertyAsText(mPropList.mpObject, 0x5a9e402d, &text)) {
-        void* const mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-        cSPUITooltipWinProc* tip = 0;
-        if (mem) {
-          Vec2 off(kTipOffsetX, kTipOffsetY);
-          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &off.x, 0, kTipFmt, 0);
-        }
-        mNewTooltip = tip;
+      if (SP::GetPropertyAsText(mPropList, 0x5a9e402d, &text)) {
+        mNewTooltip = new (AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()))) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), Vec2(kTipOffsetX, kTipOffsetY), 0, kTipFmt, 0);
         w1->AddProc((EA::UTFWin::IWinProc*)mNewTooltip.mpObject);
       }
     }
     if (w2) {
-      if (SP::GetPropertyAsText(mPropList.mpObject, 0x4ca3377, &text)) {
-        void* const mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-        cSPUITooltipWinProc* tip = 0;
-        if (mem) {
-          Vec2 off(kTipOffsetX, kTipOffsetY);
-          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &off.x, 0, kTipFmt, 0);
-        }
-        mEditTooltip = tip;
+      if (SP::GetPropertyAsText(mPropList, 0x4ca3377, &text)) {
+        mEditTooltip = new (AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()))) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), Vec2(kTipOffsetX, kTipOffsetY), 0, kTipFmt, 0);
         w2->AddProc((EA::UTFWin::IWinProc*)mEditTooltip.mpObject);
       }
     }
     if (w3) {
-      if (SP::GetPropertyAsText(mPropList.mpObject, 0x6081d87b, &text)) {
-        void* const mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-        cSPUITooltipWinProc* tip = 0;
-        if (mem) {
-          Vec2 off(kTipOffsetX, kTipOffsetY);
-          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &off.x, 0, kTipFmt, 0);
-        }
-        mLoadTooltip = tip;
+      if (SP::GetPropertyAsText(mPropList, 0x6081d87b, &text)) {
+        mLoadTooltip = new (AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()))) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), Vec2(kTipOffsetX, kTipOffsetY), 0, kTipFmt, 0);
         w3->AddProc((EA::UTFWin::IWinProc*)mLoadTooltip.mpObject);
       }
     }
@@ -1404,26 +1401,19 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     ((cSPPaletteSwatch_s005f_2290*)swatch)->FUN_005f2290(0);
     uint32_t kind = 0x71fa7d3f;
     uint32_t tmp;
-    if (SP::GetPropertyAsKeyInstance(mPropList.mpObject, 0x57fb25a, &tmp)) {
-      kind = tmp;
-      if (kind == 0x5e71ab9b) {
-        swatch->m100 = 0x2ca33bdb;
-      } else {
-        swatch->m100 = kind;
-      }
-    } else {
+    if (SP::GetPropertyAsKeyInstance(mPropList, 0x57fb25a, &tmp)) kind = tmp;
+    if (kind == 0x5e71ab9b)
+      swatch->m100 = 0x2ca33bdb;
+    else
       swatch->m100 = kind;
-    }
     if (mModelKey.mInstance != 0) {
       mSwatch->SetModelKey(&mModelKey);
       mHasModelKey = true;
     }
     EA::UTFWin::IWindow* const kindWin = mLayout->FindWindowByID(0x6443438, true);
     if (kindWin) {
-      bool v;
-      if (mModelChosen) v = false;
-      else v = kind == 0x5e71ab9b;
-      kindWin->SetFlag(1, v);
+      const bool showKind = !mModelChosen && kind == 0x5e71ab9b;
+      kindWin->SetFlag(1, showKind);
     }
   }
   ((SP::cSPSwatchPlanner*)this)->UpdateCost();

@@ -21,3 +21,7 @@ extern const float kDepthEpsilon = 1.1920929e-07f;  // 0x014a5f80
 extern "C" unsigned int g_hkTimerEndTag1[5] = { 0x7445u, 0x72437454u, 0x63697469u, 0x6f4c6c61u, 0x6b63u };  // 0x0149cc34
 extern "C" unsigned int g_hkQuaternionIdentity[8] = { 0, 0, 0, 0x3f800000u, 0, 0, 0, 0x3f800000u };  // 0x015b9b50
 extern "C" unsigned int g_imp_InitCrit[5] = { 0x1109ddau, 0x1109e02u, 0x1109e10u, 0x1109e20u, 0x1109e3au };  // 0x013cc1c0
+extern const float g_hkPi_014a1a20 = 3.14159274f;  // 0x014a1a20
+extern const float kPi_s0109 = 3.14159274f;  // 0x014a1ae0
+extern const float kNegPi_s0109 = -3.14159274f;  // 0x0149e14c
+extern const float kTwoPi_s0109 = 6.2831855f;  // 0x01446dec

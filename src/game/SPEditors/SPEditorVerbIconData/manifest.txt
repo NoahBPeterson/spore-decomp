@@ -1,6 +1,10 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorVerbIconData.cpp  ?ReleaseData@cSPCreatureVerbIconData@SP@@QAEXXZ  005e5910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconData.cpp  ??0cSPCreatureVerbIconData@SP@@QAE@XZ  005e5b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconData.cpp  ?SetHotKey@cSPEditorVerbIconData_s005e_4db0@SP@@QAEXI@Z  005e5c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconData.cpp  ??_GcSPCreatureVerbIconData@SP@@UAEPAXI@Z  005e5ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconData.cpp  ?Init@cSPEditorVerbIconData_s005e_4db0@SP@@QAEXPAVcPropertyList_s005e_5470@2@@Z  005e5470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconData.cpp  ?SetIndex@cIconVerbHelper@SP@@QAEXH@Z  005e4d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconData.cpp  ?GetLevelForType@SP@@YAMPBUCreatureStats@1@H@Z  005e4db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconData.cpp  ?Init@cSPCreatureVerbIconData@SP@@QAEXPBUCreatureStats@2@PAVcCreatureDataObj@2@H@Z  005e5950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconData.cpp  ?Construct@cSPEditorVerbIconData_s005e_4db0@SP@@QAEPAV12@XZ  005e5a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

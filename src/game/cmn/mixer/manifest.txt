@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 ../src/game/cmn/mixer.cpp  ?Execute@Mixer@@QAEHPAUMixerExecuteParams@@@Z  01154ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/mixer.cpp  ?HandleBufferStatusUnavailable@Mixer@@QAEHPAVVoice@core@audio@rw@@PAVPlugIn@345@H@Z  01154920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/mixer.cpp  ?ProcessInputPlugIns@Mixer@@QAEHPAUVoiceStageData@@PAXPAVVoice@core@audio@rw@@@Z  011549c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

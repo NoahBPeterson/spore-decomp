@@ -30,12 +30,7 @@ struct TCVec { void Set(int arg); void Release(); void ReleaseArg(void* p); };  
 extern void  FUN_00fb75b0(void*);                          // 0x00fb75b0 (thiscall)
 extern void  FUN_00fb6fb0(void*, void*, void*, void*);     // 0x00fb6fb0
 extern void  FUN_00fb7640(void*, void*);                   // 0x00fb7640
-struct RibbonTag_fb7920 {};   // empty tag passed by value
-struct TCVec2 { void Add(void* a, void* b, void* c, RibbonTag_fb7920 d); }; // 0x00fb6fb0
 struct TC1Self { void Append(void* p); void Release(); void Set2(void* arg); };
-extern void* operator_delete(void*);                       // 0x00f47380
-extern void  eastl_vector_insert(void*, void*, void*, int); // 0x011e0744
-struct QuadVecStub { void Free(); };                        // 0x00fb79b0 (thiscall), defined below
 extern void  operator_new_arr(void*, int, int);            // 0x011e073e
 extern void  FUN_00ff03c0(float);                          // 0x00ff03c0
 extern void  SP_cTerrainSphere_Relevel(void*, int, int);   // 0x00fa43e0
@@ -127,9 +122,8 @@ void __fastcall QuadSubdivide(int* self_)
 // ===========================================================================
 // @ 0x00fb78f0  reset the quad (thiscall, ret 4)
 // ===========================================================================
-struct TC1 { void QuadReset(int arg); void QuadSetSplit(float p);
-             void QuadSetPair(int* p); void QuadSetHeight(float p);
-             void QuadAddRibbonPolys(int* p); };
+struct TC1 { void QuadReset(int arg);
+             void QuadSetPair(int* p); void QuadSetHeight(float p); };
 
 // Vtable view of the object referenced by *this (slot +0x48 == virtual #18).
 struct VNode {
@@ -153,79 +147,6 @@ void TC1::QuadReset(int arg)
 }
 
 // ===========================================================================
-// @ 0x00fb7920  add ribbon polygons to the quad (thiscall, ret 4)
-// ===========================================================================
-void TC1::QuadAddRibbonPolys(int* p)
-{
-    int* self = (int*)this;
-    RibbonTag_fb7920 tag;
-    ((TCVec2*)((uint8_t*)self + 0x18c))->Add(
-        (void*)*(int*)((uint8_t*)self + 0x190),
-        (void*)p[0], (void*)p[1], tag);
-    if (*(int*)((uint8_t*)self + 8) != 0)
-        ((TCVec*)self)->ReleaseArg((void*)p);
-}
-
-// ===========================================================================
-// @ 0x00fb7960  free each 0x2c-stride element in [first,last)
-// ===========================================================================
-void __stdcall FreeQuadRange(uint8_t* first, uint8_t* last)
-{
-    for (; first < last; first += 0x2c) {
-        int p0 = *(int*)(first + 0x10);
-        if (*(int*)(first + 0x18) - p0 > 1 && p0 != 0)
-            operator_delete((void*)p0);
-
-        int q0 = *(int*)(first + 0);
-        if (*(int*)(first + 8) - q0 > 1 && q0 != 0)
-            operator_delete((void*)q0);
-    }
-}
-
-// ===========================================================================
-// @ 0x00fb79b0  free every element of the pointer vector and truncate it
-// ===========================================================================
-void QuadVecStub::Free()
-{
-    uint8_t* self = (uint8_t*)this;
-    int* v = (int*)self;
-    int  n = (v[3] - v[2]) >> 2;
-    for (int i = 0; i < n; ++i) {
-        uint8_t* e = *(uint8_t**)(v[2] + i * 4);
-        if (e == 0)
-            continue;
-        FreeQuadRange(e + 0x10, *(uint8_t**)(e + 0x14));
-        uint8_t* p = *(uint8_t**)(e + 0x10);
-        if (p != 0 && *(int*)(p - 4) != 0)
-            operator_delete(p);
-        uint8_t* q = *(uint8_t**)e;
-        if (*(int*)(e + 8) - (int)q > 1 && q != 0)
-            operator_delete(q);
-        operator_delete(e);
-    }
-    int used = (v[3] - v[2]) >> 2;
-    eastl_vector_insert((void*)self, (void*)v[3], (void*)v[3], 0);
-    (void)used;
-    v[3] -= ((v[3] - v[2]) >> 2) * 4;
-}
-// ===========================================================================
-// @ 0x00fb7a60  release the quad element vector then free its storage
-// ===========================================================================
-void __fastcall QuadReleaseVec(int** self)
-{
-    if (self[0] != 0) {
-        void* o = (void*)self[0];
-        ((void (__thiscall*)(void*))*(void**)(*(int*)o + 0xc))(o);
-        int* o2 = self[0];
-        if (o2 != 0) {
-            self[0] = 0;
-            ((void (__thiscall*)(int*))*(void**)(*o2 + 4))(o2);
-        }
-    }
-    ((QuadVecStub*)(self + 1))->Free();
-}
-
-// ===========================================================================
 // @ 0x00fb7a90  initialise the quad's scalar parameters and sub-buffers
 // ===========================================================================
 void __fastcall QuadInitParams(int* self)
@@ -241,19 +162,6 @@ void __fastcall QuadInitParams(int* self)
     operator_new_arr(s + 0x7c0, 0, 0x180);
     operator_new_arr(s + 0x940, 0, 0x180);
     operator_new_arr(s + 0xac0, 0, 0x180);
-}
-
-// ===========================================================================
-// @ 0x00fb7b30  set the quad's split parameter (thiscall, ret 4)
-// ===========================================================================
-void TC1::QuadSetSplit(float p)
-{
-    int* self = (int*)this;
-    float v = (1.0f - p) - *(float*)((uint8_t*)self + 0x624);
-    if (0.001f < fabs(*(float*)((uint8_t*)self + 0x2c) - v)) {
-        *(float*)((uint8_t*)self + 0x2c) = v;
-        ((VNode*)((void*)self[0]))->v18(2);
-    }
 }
 
 // ===========================================================================
@@ -436,86 +344,23 @@ void ReplicateRows(uint8_t* dst, int col)
 }
 
 // ===========================================================================
+struct QuadTilePixel { uint8_t c[4]; };
+
 // @ 0x00fb8100  build the full quad tile set (large)
 // ===========================================================================
 void BuildQuadTiles(uint8_t* dst, int a, int b, int c)
 {
-    // Faithful port of the retail lerp/unroll loop (param_1 = base buffer,
-    // param_2 = row base index).  The retail body is hand-unrolled by 4.
-    uint8_t* base = dst;
-    int row = a;
-    (void)b; (void)c;
-
-    int local_8 = 0;
-    int local_c = 0xfe00;
-    unsigned uVar2 = 1;
-    int iVar3;
-    do {
-        // --- (uVar2 - 1) ---
-        iVar3 = 0x40 - ((int)(uVar2 - 1) >> 2);
-        int iVar5 = 4 - (int)((uVar2 - 1) & 3);
-        int iVar4 = (iVar3 - local_8) + row;
-        uint8_t* pb = (uint8_t*)(base + 0x400 + (local_c + iVar3 + row) * 4);
-        int t = 4 - iVar5;
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3fbfc + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-        *(uint8_t*)(base + 0x3fc01 + iVar4 * 4) = (uint8_t)(
-            ((unsigned)*(uint8_t*)(base + 0x3fbfd + iVar4 * 4) * iVar5 +
-             (unsigned)*(uint8_t*)(base + 0x3fc01 + iVar4 * 4) * t) >> 2);
-        pb = (uint8_t*)(base + 0x3fc02 + iVar4 * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3fbfe + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-
-        // --- (uVar2) ---
-        iVar3 = 0x40 - ((int)uVar2 >> 2);
-        iVar5 = 4 - (int)(uVar2 & 3);
-        iVar4 = (iVar3 - local_8) + row;
-        pb = (uint8_t*)(base + (local_c + iVar3 + row) * 4);
-        t = 4 - iVar5;
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3f7fc + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-        *(uint8_t*)(base + 0x3f801 + iVar4 * 4) = (uint8_t)(
-            ((unsigned)*(uint8_t*)(base + 0x3f7fd + iVar4 * 4) * iVar5 +
-             (unsigned)*(uint8_t*)(base + 0x3f801 + iVar4 * 4) * t) >> 2);
-        pb = (uint8_t*)(base + 0x3f802 + iVar4 * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3f7fe + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-
-        // --- (uVar2 + 1) ---
-        iVar3 = 0x40 - ((int)(uVar2 + 1) >> 2);
-        iVar5 = 4 - (int)((uVar2 + 1) & 3);
-        iVar4 = (iVar3 - local_8) + row;
-        pb = (uint8_t*)(base - 0x400 + (local_c + iVar3 + row) * 4);
-        t = 4 - iVar5;
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3f3fc + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-        *(uint8_t*)(base + 0x3f401 + iVar4 * 4) = (uint8_t)(
-            ((unsigned)*(uint8_t*)(base + 0x3f3fd + iVar4 * 4) * iVar5 +
-             (unsigned)*(uint8_t*)(base + 0x3f401 + iVar4 * 4) * t) >> 2);
-        pb = (uint8_t*)(base + 0x3f402 + iVar4 * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3f3fe + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-
-        // --- (uVar2 + 2) ---
-        iVar3 = 0x40 - ((int)(uVar2 + 2) >> 2);
-        int iVar6 = 4 - (int)((uVar2 - 2) & 3);
-        iVar4 = (iVar3 - local_8) + row;
-        t = 4 - iVar6;
-        pb = (uint8_t*)(base - 0x800 + (local_c + iVar3 + row) * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3effc + iVar4 * 4) * iVar6 +
-                         (unsigned)*pb * t) >> 2);
-        *(uint8_t*)(base + 0x3f001 + iVar4 * 4) = (uint8_t)(
-            ((unsigned)*(uint8_t*)(base + 0x3effd + iVar4 * 4) * iVar6 +
-             (unsigned)*(uint8_t*)(base + 0x3f001 + iVar4 * 4) * t) >> 2);
-        pb = (uint8_t*)(base + 0x3f002 + iVar4 * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3effe + iVar4 * 4) * iVar6 +
-                         (unsigned)*pb * t) >> 2);
-
-        local_c = local_c - 0x400;
-        local_8 = local_8 + 0x400;
-        iVar3 = (int)(uVar2 + 3);
-        uVar2 = uVar2 + 4;
-    } while (iVar3 < 0x100);
+    // Blends one pixel per row with its left neighbour, bottom row first: the column moves left by one every four
+    // rows, and the weights take the quarter steps in between.
+    for (int i = 0; i < 256; ++i) {
+        QuadTilePixel (*const tile)[256] = (QuadTilePixel (*)[256])dst;
+        const int x = 64 - (i >> 2);
+        const int left = 4 - (i & 3);
+        const int right = 4 - left;
+        tile[255 - i][x + a].c[0] = (uint8_t)((tile[255 - i][x + a - 1].c[0] * left + tile[255 - i][x + a].c[0] * right) >> 2);
+        tile[255 - i][x + a].c[1] = (uint8_t)((tile[255 - i][x + a - 1].c[1] * left + tile[255 - i][x + a].c[1] * right) >> 2);
+        tile[255 - i][x + a].c[2] = (uint8_t)((tile[255 - i][x + a - 1].c[2] * left + tile[255 - i][x + a].c[2] * right) >> 2);
+    }
 }
 
 // ===========================================================================

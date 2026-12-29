@@ -8,12 +8,14 @@ class hkMath { public: static int hkFloatToInt(float f); };  // 0x0120ad30
 float hkLinearParametricCurve::getLengthFromStart(float t)
 {
     int i = hkMath::hkFloatToInt(t);
-    const int last = mPointCount - 1;
-    if (last <= i) {
-        int k = last;
-        return (t - (float)k) * (mpLengths[k] - mpLengths[k - 1]) + mpLengths[k];
+    float len;
+    if (i >= mPointCount - 1) {
+        i = mPointCount - 1;
+        len = mpLengths[i] - mpLengths[i - 1];
+    } else {
+        if (i < 0)
+            i = 0;
+        len = mpLengths[i + 1] - mpLengths[i];
     }
-    if (i < 0)
-        i = 0;
-    return (t - (float)i) * (mpLengths[i + 1] - mpLengths[i]) + mpLengths[i];
+    return (t - (float)i) * len + mpLengths[i];
 }

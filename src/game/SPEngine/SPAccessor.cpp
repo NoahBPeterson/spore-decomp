@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/AutoRefCount.h"
 #include "cSPUILayeredObject.h"
 #include <intrin.h>
 #include "EA/ArgScript/cArguments.h"
@@ -27,7 +30,7 @@ bool LanguageEquals(void const *, wchar_t const *);
 void CallHolder18();
 void DestroyVarList();
 namespace SP { void * TribeModeStrategy(); }
-void ShutdownBackgroundSimulator();
+int ShutdownBackgroundSimulator();
 void StartBackgroundSim();
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
@@ -52,11 +55,7 @@ extern "C" void  __cdecl  VisitWindowTreeDepthFirst(void*, void*, void*) throw(.
 // ---- items of slice s0080d670 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-u8 __cdecl FUN_0080d6b0(void* p, u8* p2)  // 0x0080d6b0 (stays in the slice: not this object's)
-{
-    VisitWindowTreeDepthFirst(p, 0, (void*)*(int*)(p2 + 4));
-    return *p2;
-}
+u8 __cdecl FUN_0080d6b0(void* p, u8* p2);  // 0x0080d6b0, defined in Spui/_at_00800000.cpp
 
 // ---- items of slice s00b318d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
@@ -65,7 +64,6 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl wcschr(const wchar_t*, wchar_t
 #pragma intrinsic(_ReadWriteBarrier)
 #define VT(p) (*(void***)(p))
 #define VFN(p, off, T) ((T)(VT(p)[(off) / 4]))
-struct IRef { virtual void r0(); virtual void Release(); };
 struct cTranslatorBase {
     int mBase4;
     cTranslatorBase();
@@ -80,17 +78,29 @@ struct WStr {
     void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }
 };
-struct WStrEmpty {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
-    WStrEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
-    ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
-};
 extern "C" void* __cdecl FUN_0067de50() throw(...);                            // 0067de50
 namespace SP { class cPropertyList; bool GetFloatProperty(const cPropertyList* list, uint32_t id, float& out); }  // 0x0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
 namespace EA { namespace Locale { int SetNumberString(__int64 value, wchar_t* buf, int cap); } }  // 0x00881ae0
+extern wchar_t gEmptyString16[];                                 // 0x01667bac
+extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
+#pragma intrinsic(wcscmp)
+struct TokenTranslatorSlots {                                    // the vtable of a string token translator
+    virtual ~TokenTranslatorSlots();
+    virtual int AddRef();
+    virtual int Release();
+    virtual int GetRefCount() const;
+    virtual bool TranslateToken(const wchar_t* token, void* out);   // slot 4
+};
+struct TokenServiceSlots {                                       // what 0x0067de50 returns
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual TokenTranslatorSlots* Translator();                  // slot 4
+};
 struct cTokenTranslator : cTranslatorBase {
-    IRef* mpPropList;                                            // +8
+    EA::AutoRefCount<SP::cPropertyList> mpPropList;              // +8
     virtual ~cTokenTranslator();
     virtual bool Lookup(const wchar_t* tok, void* outStr);       // slot 0x10 (approx.)
     bool Translate(const wchar_t* tok, WStr* out);
@@ -114,100 +124,115 @@ extern "C" void __stdcall SetHighlight(void* a, int b, u8 c) throw(...)
     VisitWindowTreeDepthFirst(a, (void*)FUN_0080d6b0, local);
 }
 
+static inline const wchar_t* FindCharacter(const wchar_t* first, const wchar_t* last, wchar_t c)
+{
+    while (first != last) {
+        if (*first == c)
+            return first;
+        ++first;
+    }
+    return first;
+}
+static inline size_t WideLength(const wchar_t* p)
+{
+    const wchar_t* e = p;
+    for (; *e; ++e) {}
+    return (size_t)(e - p);
+}
+struct TokenString {                                              // eastl::basic_string<wchar_t>, with its allocator word
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; unsigned mAllocator;
+    TokenString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
+    ~TokenString() { if (mpCap - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    unsigned size() const { return mpEnd - mpBegin; }
+    unsigned find(wchar_t c, unsigned position) const
+    {
+        const wchar_t* p;
+        if (position < size() && (p = FindCharacter(mpBegin + position, mpEnd, c)) != mpEnd)
+            return (unsigned)(p - mpBegin);
+        return (unsigned)-1;
+    }
+};
+struct EmptyString {                                              // the same string, default constructed
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; unsigned mAllocator;
+    EmptyString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCap(gEmptyString16 + 1) {}
+    ~EmptyString() { if (mpCap - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+
+// Replaces a token of a localized string:
+//   ^p<token>^<singular>^<plural>       the singular text when the token (looked up here or in the app's translator) is "1"
+//   prop_file:<instance>!<group>        loads the property list the tuning tokens read
+//   tuning_float:<id>, tuning_int:<id>  a number from that list
+//   br                                  a line break
 // @ 0x00b324f0
 bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
 {
     bool result = false;
     if (wcsncmp(tok, L"^p", 2) == 0) {
-        WStr s(tok);
-        int idx[3];
+        TokenString s(tok);
+        unsigned positions[3];
+        int position = 1;
         int count = 0;
-        int pos = 1;
-        while (count < 3) {
-            ++pos;
-            wchar_t* p = 0;
-            if ((unsigned)pos < s.size()) {
-                for (p = s.mpBegin + pos; p != s.mpEnd; ++p)
-                    if (*p == L'^') break;
-                if (p == s.mpEnd) p = 0;
+        do {
+            if (count >= 3)
+                break;
+            const unsigned found = s.find(L'^', position + 1);
+            if (found != (unsigned)-1) {
+                positions[count] = found;
+                s.mpBegin[found] = 0;
+                ++count;
             }
-            if (!p) { pos = -1; }
-            else pos = (int)(p - s.mpBegin);
-            if (pos == -1) break;
-            idx[count] = pos;
-            s.mpBegin[pos] = 0;
-            ++count;
-        }
+            position = found;
+        } while (position != (unsigned)-1);
         if (count != 3)
             return false;
-        WStrEmpty str2;
-        const wchar_t* t2 = s.mpBegin + idx[0] + 1;
-        if (!Lookup(t2, &str2)) {
-            void* det = FUN_0067de50();
-            void* d2 = VFN(det, 0x10, void*(__thiscall*)(void*))(det);
-            if (!VFN(d2, 0x10, bool(__thiscall*)(void*, const wchar_t*, void*))(d2, t2, &str2))
-                return result;
+        EmptyString value;
+        const wchar_t* const token = s.mpBegin + positions[0] + 1;
+        if (((TokenTranslatorSlots*)this)->TranslateToken(token, &value)
+            || ((TokenServiceSlots*)FUN_0067de50())->Translator()->TranslateToken(token, &value)) {
+            if (LanguageEquals(&value, L"1"))
+                out->append(s.mpBegin + positions[1] + 1);
+            else
+                out->append(s.mpBegin + positions[2] + 1);
+            result = true;
         }
-        if (LanguageEquals(&str2, L"1"))
-            out->append(s.mpBegin + idx[1] + 1);
-        else
-            out->append(s.mpBegin + idx[2] + 1);
-        result = true;
         return result;
     }
-    if (wcsncmp(tok, L"prop_file:1", 10) == 0) {
-        const wchar_t* bang = wcschr(tok + 10, L'!');
-        if (bang) {
-            unsigned a = wcstoul(tok + 10, 0, 16);
-            unsigned b = wcstoul(bang + 1, 0, 16);
-            void* pm = ::SP::PropertyManager();
-            IRef** ref = &mpPropList;
-            if (*ref) {
-                IRef* old = *ref;
-                *ref = 0;
-                old->Release();
-            }
-            result = VFN(pm, 0x2c, bool(__thiscall*)(void*, unsigned, unsigned, IRef**))(pm, b, a, ref);
+    if (wcsncmp(tok, L"prop_file:", 10) == 0) {
+        const wchar_t* const file = tok + 10;
+        const wchar_t* const separator = wcschr(file, L'!');
+        if (separator) {
+            const unsigned instance = wcstoul(file, 0, 16);
+            const unsigned group = wcstoul(separator + 1, 0, 16);
+            result = SP::PropertyManager()->GetPropertyList(group, instance, mpPropList.AsPPTypeParam());
         }
     }
     if (mpPropList) {
-        wchar_t buf[256];
+        wchar_t buffer[256];
         if (wcsncmp(tok, L"tuning_float:", 13) == 0) {
-            unsigned id = wcstoul(tok + 13, 0, 16);
-            float fv;
-            if (SP::GetFloatProperty((const SP::cPropertyList*)mpPropList, id, fv)) {
-                EA::Locale::SetNumberString((double)fv, buf, 0x100, 0);
-                out->append(buf);
+            const unsigned id = wcstoul(tok + 13, 0, 16);
+            float number;
+            if (SP::GetFloatProperty(mpPropList.get(), id, number)) {
+                EA::Locale::SetNumberString(number, buffer, 256, 0);
+                out->append(buffer);
                 result = true;
             }
         } else if (wcsncmp(tok, L"tuning_int:", 11) == 0) {
-            unsigned id = wcstoul(tok + 11, 0, 16);
-            unsigned iv;
-            if (TryGetUIntProperty(mpPropList, id, &iv)) {
-                EA::Locale::SetNumberString((__int64)(int)iv, buf, 0x100);
-                out->append(buf);
+            const unsigned id = wcstoul(tok + 11, 0, 16);
+            int number;
+            if (TryGetUIntProperty(mpPropList.get(), id, (unsigned*)&number)) {
+                EA::Locale::SetNumberString((__int64)number, buffer, 256);
+                out->append(buffer);
                 result = true;
             }
         }
     }
-    wchar_t brk[3];
-    wchar_t nl[2];
-    brk[0] = 0x62; brk[1] = 0x72; brk[2] = 0;
-    nl[0] = 0xa; nl[1] = 0;
-    const wchar_t* a = tok;
-    const wchar_t* b = brk;
-    int cmp = 0;
-    for (;;) {
-        if (*a != *b) { cmp = (*a < *b) ? -1 : 1; break; }
-        if (*a == 0) break;
-        ++a; ++b;
+    const wchar_t lineBreak[] = {L'b', L'r', 0};
+    const wchar_t newLine[] = {L'\n', 0};
+    if (wcscmp(tok, lineBreak) == 0) {
+        out->assign(newLine, newLine + WideLength(newLine));
+        return true;
     }
-    if (cmp != 0)
-        return result;
-    const wchar_t* e = nl;
-    while (*e) ++e;
-    out->assign(nl, e);
-    return true;
+    return result;
 }
 
 // The engine's managers.
@@ -1235,7 +1260,6 @@ struct cModeTuning {
 #define TCV_s00b335d0(fn)    ((void (__thiscall*)(void*))(fn))
 #define TCVp_s00b335d0(fn)    ((void (__thiscall*)(void*, void*))(fn))
 void __cdecl FUN_00e15b60();
-extern "C" int __cdecl FUN_00b32890(int);                  // 0x00b32890
 extern void* g_015e4ef0;                                   // 0x015e4ef0
 static bool IsFrontState_s00b335d0(int v)
 {
@@ -1251,9 +1275,17 @@ static bool IsFrontState_s00b335d0(int v)
         return false;
     }
 }
-static volatile int g_stateArg_s00b335d0;
-static volatile int g_stateNext_s00b335d0;
-
+// The state after v. Static as in SPGonzago/_at_00b318d0_b.cpp (0x00b32890): cl passes v in eax.
+static int NextStateEnum(int v)
+{
+    switch (v) {
+    case 0x1654c00: return 0x1654c01;
+    case 0x1654c01: return 0x1654c02;
+    case 0x1654c02: return 0x1654c04;
+    case 0x1654c04: return 0x1654c05;
+    default:        return -1;
+    }
+}
 // Declarations the functions below use (from _at_00b30000.cpp).
 namespace ns00b328e0 {
 } void FUN_00e4bc70(); namespace ns00b328e0 { using ::FUN_00e4bc70;
@@ -1657,60 +1689,38 @@ void ns00b328e0::FUN_00b33540()
     FruitManagerOps()->FUN_00b0c520(kMode10);
     GamePersistenceManagerOps()->FUN_00b267c0(0);
 }
-
-// @ 0x00b338f0
-void __cdecl FUN_00b338f0()
-{
-    void* a = ::SP::GamePersistenceManager();
-    ((s00b27ee0::GameModeSave*)a)->FUN_00b28c20();
-    StarManager_s00b335d0* sm = (StarManager_s00b335d0*)::SP::StarManager();
-    ((TFn1_s00b335d0*)sm)->f();
-    StarManager_s00b335d0* sm2 = (StarManager_s00b335d0*)::SP::StarManager();
-    int count = (int)(sm2->mpEnd - sm2->mpBegin);
-    for (int i = 0; i < count; i++) {
-        int* db = (int*)SP::ObjectTemplateDB();
-        int obj = sm2->mpBegin[i];
-        int v = ((TFn2_s00b335d0*)(void*)obj)->f();
-        typedef void (__thiscall* Fn)(void*, int);
-        (*(Fn)(*(char**)db + 0x60))(db, v);
-    }
-}
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cGamePersistenceManager; }
+namespace SP { SP::cGamePersistenceManager * GamePersistenceManager(); }
+void __cdecl FUN_00b338f0();   // SPEngine/_at_00b338f0.cpp
 
 // @ 0x00b33970
 void __cdecl FUN_00b33970(void* from, void* to)
 {
     int fromv = (int)from;
     int tov = (int)to;
-    u8 dl = IsFrontState_s00b335d0(fromv);
-    u8 cl = IsFrontState_s00b335d0(tov);
-
-    u8 f1c = (dl && tov == 0xdbdba1);
-    u8 f20 = (cl && fromv == 0xdbdba1);
-    u8 f0f = (fromv == 0x2ccd1d2 && tov == 0xdbdba1);
-    u8 f10 = (fromv == 0xdbdba1 && tov == 0x2ccd1d2);
-    u8 f16 = (tov == 0x1654c08);
-    u8 f17 = (fromv == 0x1654c08);
-
-    u8 f12 = 0;
-    if (dl && cl) {
-        // The original calls FUN_00b32890 with its argument in eax; the
-        // plain C++ call is equivalent here (this function is nonmatching).
-        g_stateArg_s00b335d0 = fromv;
-        g_stateNext_s00b335d0 = FUN_00b32890(g_stateArg_s00b335d0);
-        f12 = (tov == g_stateNext_s00b335d0);
-    }
-    u8 f13 = ((fromv == 0x2ccd1d2 || fromv == -1) && cl)
-             || (fromv == 0x1654c11 && tov == 0x1654c00);
-    u8 f14 = (dl && tov == 0x2ccd1d2);
-    u8 f15 = (dl && tov == -1);
-    u8 f11 = (fromv == 0x1654c05 && tov == 0x1654c10);
+    bool dl = IsFrontState_s00b335d0(fromv);
+    bool cl = IsFrontState_s00b335d0(tov);
+    bool f1c = dl && tov == 0xdbdba1;
+    bool f20 = cl && fromv == 0xdbdba1;
+    bool f0f = fromv == 0x2ccd1d2 && tov == 0xdbdba1;
+    bool f10 = fromv == 0xdbdba1 && tov == 0x2ccd1d2;
+    bool f16 = tov == 0x1654c08;
+    bool f17 = fromv == 0x1654c08;
+    bool f12 = dl && cl && tov == NextStateEnum(fromv);
+    bool f13 = ((fromv == 0x2ccd1d2 || fromv == -1) && cl) || (fromv == 0x1654c11 && tov == 0x1654c00);
+    bool f14 = dl && tov == 0x2ccd1d2;
+    bool f15 = dl && tov == -1;
+    bool fbl = fromv == -1;
+    bool f11 = fromv == 0x1654c05 && tov == 0x1654c10;
 
     ns00b328e0::FUN_00b32a10(fromv, tov);
     ns00b328e0::FUN_00b328e0(tov);
     ((cModeTuning*)::SP::Adjectives())->FUN_00e44200(0);
     ((cModeTuning*)::SP::ObstacleManager())->UpdateFromGameMode(to);
     TCV_s00b335d0(CallHolder18)(SP::GameInputManager());
-    if (fromv == -1)
+    if (fbl)
         FUN_00b338f0();
     if (f1c) {
         if (fromv != 0x1654c00) {
@@ -1740,7 +1750,7 @@ void __cdecl FUN_00b33970(void* from, void* to)
     if (f13)
         ns00b328e0::FUN_00b32dd0(tov);
     if (f14)
-        ns00b328e0::FUN_00b32aa0();
+        ((void (__cdecl*)(int))ns00b328e0::FUN_00b32aa0)(fromv);  // takes the state but ignores it
     if (f15)
         ns00b328e0::FUN_00b32c60(fromv);
 }

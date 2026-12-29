@@ -3,11 +3,14 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?Ser2B0@@YAPAXPAVIStream@IO@EA@@PAH@Z  007d02b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?Ser360@@YAXPAVIStream@IO@EA@@PAD@Z  007d0360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?SerTree@@YAXPAXPAD@Z  007d03f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?SerDlg@@YAPAXPAXPAH@Z  007d04b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ??1cGameModelEffect@@UAE@XZ  007d5c50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?FilterAbilityType@@YG_NHHH@Z  007d7ce0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ??1cAbilityCmdObj@@QAE@XZ  007d7d00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?SetIface@cAbilityCmd@@QAEXHHH@Z  007d7d70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?Activate@cAbilityCmd@@QAEXH@Z  007d7dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?Deactivate@cAbilityCmd@@QAEXH@Z  007d7e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?AbilityCmdNew@@YAPAUcAbilityCmd@@PAX@Z  007d7ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?AbilityRegister@@YAXXZ  007d7f40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?Load@ManifestSource@@QAEXXZ  007db060  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  _SP_AutomateEntry  007db570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -19,3 +22,8 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?RandomRange@@YANMM@Z  007d45d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?Serialize@cSafeDynamicKernelStorage@@QAEXPAX@Z  007dfac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?SetTransform@cAbilityCmd@@QAEXPAXPBUTransformTemp@@@Z  007d7f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?CreateRandomKernel@cSafeDynamicKernelStorage@@QAEPAXXZ  007df780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?Load@PluginLoader@@QAE_NPBDPAD@Z  007db0c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?ListCommands2@AutomateRunner@@QAEXXZ  007db2a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?ListCommands@AutomateRunner@@QAEXXZ  007db1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?Run@CommandRunner@@QAE_NPBDPAD@Z  007db3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include

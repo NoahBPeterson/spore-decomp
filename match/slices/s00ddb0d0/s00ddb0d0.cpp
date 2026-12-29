@@ -104,8 +104,6 @@ struct SimMgr {
     int    FUN_00ddb9f0(Civ* civ);                    // 0x00ddb9f0
     bool   FUN_00ddb0d0(Boid* e, int dtMs);           // 0x00ddb0d0
     void   FUN_00ddb600(Boid* e);                     // 0x00ddb600
-    void   FUN_00ddb760();                            // 0x00ddb760
-    void   FUN_00ddb790();                            // 0x00ddb790
     void   FUN_00ddbad0(void* key);                   // 0x00ddbad0
 };
 
@@ -130,7 +128,6 @@ extern "C" void __cdecl FUN_0041cb40(void* m, const void* src);   // 0x0041cb40 
 extern "C" void __cdecl FUN_00537dc0(void* dst, const void* src); // 0x00537dc0 cSPTransformOps::Assign (thiscall)
 extern "C" void __cdecl FUN_00dde590(void* v, void* q);           // 0x00dde590
 extern "C" void __cdecl FUN_00eb4420(void* v, void* q);           // 0x00eb4420 cView::UpdateTransform
-extern "C" void __cdecl FUN_00dda500();                           // 0x00dda500
 extern "C" int  __cdecl FUN_0067dd10();                           // 0x0067dd10 SP::App
 extern "C" int  __cdecl FUN_0067dd50();                           // 0x0067dd50 (App variant)
 extern "C" int  __cdecl FUN_0067dd80();                           // 0x0067dd80 SP::ModelManager
@@ -301,44 +298,58 @@ bool SimMgr::FUN_00ddb0d0(Boid* e, int dtMs)
     return ok != 0;
 }
 
-// ---------------------------------------------------------------------------
+namespace boid_turn {
+struct Quaternion {
+    float x, y, z, w;
+    Quaternion() {}
+    void Copy(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+    Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    Quaternion(const struct Quat& q);
+    Quaternion(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+struct Quat { float x, y, z, w; Quat(const Quat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {} };
+typedef Quat (__cdecl* SlerpFn)(const Quaternion& a, const Quaternion& b, float t);
+inline Quaternion::Quaternion(const Quat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+inline Quaternion operator*(const Quaternion& q, float s) { return Quaternion(q.x * s, q.y * s, q.z * s, q.w * s); }
+struct Timer : EA::Stopwatch {
+    bool IsRunning() const { return mnStartTime != 0; }
+    float GetElapsedTime() { return (float)GetElapsedTimeFloat() * mfCoefficient; }
+};
+// The parts of Boid used here, with the rotations as quaternions.
+struct Turner {
+    char pad00[0x48];
+    Quaternion mOrientation;                     // +0x48
+    char pad58[0x78 - 0x58];
+    Quaternion mTarget;                          // +0x78
+    Quaternion mStart;                           // +0x88
+    char pad98[0xb0 - 0x98];
+    Timer mTimer;                                // +0xb0
+    int mState;                                  // +0xc8
+};
+}  // namespace boid_turn
+
+// Turns an element towards its target rotation over five units of its timer. Returns false once it is there.
 // @ 0x00ddb480
-// Re-orients one element: if the fourth matrix row points away from the
-// accumulated basis (dot < 0) the row is flipped, then the orientation is
-// either snapped to the timed target (past the blend window) or slerped
-// towards it.
-// ---------------------------------------------------------------------------
-extern "C" char __stdcall FUN_00ddb480(Boid* e, int unused)
+extern "C" char __stdcall FUN_00ddb480(boid_turn::Turner* boid, int)
 {
-    char res = 1;
-    float dot = ((e->mM48[3].w * e->mM48[0].w + e->mM48[3].z * e->mM48[0].z)
-              + e->mM48[3].y * e->mM48[0].y)
-              + e->mM48[3].x * e->mM48[0].x;
-    if (dot < 0.0f) {
-        float m = g_13eb1bc;
-        e->mM48[3].x = e->mM48[3].x * m;
-        e->mM48[3].y = e->mM48[3].y * m;
-        e->mM48[3].z = e->mM48[3].z * m;
-        e->mM48[3].w = e->mM48[3].w * m;
-    }
-    if (e->mTimer.mnStartTime != 0) {
-        long long t = e->mTimer.GetElapsedTimeFloat();
-        float f = ((float)t * e->mTimer.mfCoefficient) * g_13ec480;
-        if (f > 1.0f) {
-            ((EA::Stopwatch*)&e->mTimer)->SetBoolProperty();
-            e->mM48[0].x = e->mM48[3].x;
-            e->mM48[0].y = e->mM48[3].y;
-            e->mM48[0].z = e->mM48[3].z;
-            e->mM48[0].w = e->mM48[3].w;
-            e->mC8 = 2;
-            return 0;
+    using namespace boid_turn;
+    bool turning = true;
+    const Quaternion now = boid->mOrientation;
+    Quaternion& target = boid->mTarget;
+    if (now.x * boid->mTarget.x + now.y * target.y + now.z * target.z + now.w * target.w < 0.0f)
+        boid->mTarget.Copy(boid->mTarget * -1.0f);
+    if (boid->mTimer.IsRunning()) {
+        const float t = boid->mTimer.GetElapsedTime() * 0.2f;
+        if (t > 1.0f) {
+            boid->mTimer.SetBoolProperty();
+            boid->mState = 2;
+            boid->mOrientation = boid->mTarget;
+            turning = false;
         } else {
-            Vec4 out;
-            FUN_005b2500(&out, &e->mM48[4], &e->mM48[3], f);
-            e->mM48[0] = out;
+            boid->mOrientation = ((SlerpFn)&FUN_005b2500)(boid->mStart, boid->mTarget, t);
         }
     }
-    return res;
+    return turning;
 }
 
 // Drops one reference on a model object: the object's first field is the owner whose vtable
@@ -402,67 +413,6 @@ void SimMgr::FUN_00ddb600(Boid* e)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00ddb760
-// ---------------------------------------------------------------------------
-void SimMgr::FUN_00ddb760()
-{
-    Boid** it = this->mpBegin;
-    while (it != this->mpEnd) {
-        this->FUN_00ddb600(*it);
-        it = this->mpBegin;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00ddb790
-// Destroy every element, drop the model libraries and release the subsystem
-// objects the manager owns.
-// ---------------------------------------------------------------------------
-void SimMgr::FUN_00ddb790()
-{
-    Boid** it = this->mpBegin;
-    while (it != this->mpEnd) {
-        this->FUN_00ddb600(*it);
-        it = this->mpBegin;
-    }
-    Mgr* app = (Mgr*)FUN_0067dd50();
-    ((void (__thiscall*)(Mgr*, int))app->vftable[0x50 / 4])(app, 20);
-    Mgr* mm = (Mgr*)FUN_0067dd80();
-    ((void (__thiscall*)(Mgr*, int))mm->vftable[0x18 / 4])(mm, 0x7b6877e);
-    ((void (__thiscall*)(Mgr*, int))mm->vftable[0x18 / 4])(mm, 0x7d23d13);
-    ((void (__thiscall*)(Mgr*, int))mm->vftable[0x18 / 4])(mm, 0x7d23d14);
-    ((void (__thiscall*)(Mgr*, int))mm->vftable[0x18 / 4])(mm, 0x7d23d15);
-    if (this->mp18 != 0) {
-        Mgr* m = this->mp18;
-        this->mp18 = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-    if (this->mp1C != 0) {
-        Mgr* m = this->mp1C;
-        this->mp1C = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-    Mgr* lm = (Mgr*)FUN_0067dd90();
-    ((void (__thiscall*)(Mgr*, int))lm->vftable[0x20 / 4])(lm, 0x7b6877f);
-    if (this->mp20 != 0) {
-        Mgr* m = this->mp20;
-        this->mp20 = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-    if (this->mpMgr14 != 0) {
-        Mgr* m = this->mpMgr14;
-        this->mpMgr14 = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-    ((void (__thiscall*)(Mgr*))this->mp70->vftable[0x20 / 4])(this->mp70);
-    if (this->mp70 != 0) {
-        Mgr* m = this->mp70;
-        this->mp70 = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00ddb880
 // Create a Simulator element from a resource key and register it.
 // ---------------------------------------------------------------------------
@@ -521,12 +471,62 @@ struct Civ {
     Vec3* GetCities();                               // 0x005c65e0
 };
 
-static inline Vec3 operator*(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
-static inline void Set_00ddb9f0(Vec3& out, float x, float y, float z)
+// The value types of the original's vector header: a product comes back as the constructed class, a sum as its plain base.
+struct Vec3Base { float x, y, z; };
+struct cVec3 : Vec3Base {
+    cVec3(float a, float b, float c) { x = a; y = b; z = c; }
+    cVec3& operator=(const Vec3Base& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static inline cVec3 operator*(const Vec3Base& v, float s) { return cVec3(v.x * s, v.y * s, v.z * s); }
+static inline Vec3Base operator+(const Vec3Base& a, const Vec3Base& b)
 {
-    out.x = x;
-    out.y = y;
-    out.z = z;
+    Vec3Base r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+#include <math.h>
+Vec4* FUN_00dd91b0(Vec4* out, const Vec3Base* direction, const Vec3Base* axis);   // 0x00dd91b0
+struct CameraView { void FUN_00dde590(Xf0x38* transform); };                      // 0x00dde590
+
+// 0x00dda500: turns an element towards the camera.  File-local in the original, which hands it the element in edi
+// (so the caller below keeps the element there); its own `// @` body is in src/game/SPGonzago/_at_00dd0000.cpp.
+static __declspec(noinline) void FUN_00dda500(Boid* boid)
+{
+    Mgr* cameras = (Mgr*)vtcall<int>((Mgr*)vtcall<int>((Mgr*)FUN_0067dd10(), 0x50), 0x38);
+    CameraView* camera;
+    if (cameras != 0) {
+        ((void* (__thiscall*)(Mgr*, unsigned))cameras->vftable[0x0c / 4])(cameras, 0x7ba6612);
+        camera = (CameraView*)((void* (__thiscall*)(Mgr*, unsigned))cameras->vftable[0x0c / 4])(cameras, 0x7ba65f3);
+    } else {
+        camera = 0;
+    }
+    Xf0x38 transform;
+    transform.mTx = g_16a0b0c;
+    transform.mTy = g_16a0b10;
+    transform.mTz = g_16a0b14;
+    transform.mFlags = 0;
+    transform.mMods = 0;
+    transform.mScale = g_1485720;
+    ((void* (__thiscall*)(void*, const void*))FUN_0041cb40)(transform.mRot, g_16a0b28);
+    if (camera != 0) {
+        camera->FUN_00dde590(&transform);
+        const Vec3Base& axis = *(const Vec3Base*)&g_16a0ba4;
+        float inverse = 1.0f / sqrtf(transform.mTx * transform.mTx + transform.mTz * transform.mTz + transform.mTy * transform.mTy + 1e-8f);
+        float x = transform.mTx * inverse;
+        float y = transform.mTy * inverse;
+        float z = transform.mTz * inverse;
+        float sideX = y * axis.z - z * axis.y;
+        float sideY = z * axis.x - x * axis.z;
+        float sideZ = x * axis.y - y * axis.x;
+        if (0.01 < sqrtf(sideX * sideX + sideY * sideY + sideZ * sideZ)) {
+            cVec3 facing(-x, -y, -z);
+            Vec4 rotation;
+            boid->mM48[0] = *FUN_00dd91b0(&rotation, &facing, &axis);
+        }
+    }
 }
 struct View_00ddb9f0 {                               // the object at Boid::mF4
     virtual void v00();
@@ -542,13 +542,12 @@ int SimMgr::FUN_00ddb9f0(Civ* civ)
 {
     Boid* b = (Boid*)this->FUN_00ddb880((void*)civ->GetKey());
     if (b != 0) {
-        Vec3 offset = Vec3(g_16a0ba4, g_16a0ba8, g_16a0bac) * g_14007f4;
-        const Vec3& city = *civ->GetCities();
-        Set_00ddb9f0(b->mPos, offset.x + city.x, offset.y + city.y, offset.z + city.z);
+        cVec3 offset = *(const Vec3Base*)&g_16a0ba4 * g_14007f4;
+        (cVec3&)b->mPos = offset + *(const Vec3Base*)civ->GetCities();
         ((View_00ddb9f0*)b->mF4)->mPos = b->mPos;
         ((View_00ddb9f0*)b->mF4)->Update(0x2481de5, 0);
         b->mD8 = 1;
-        FUN_00dda500();
+        FUN_00dda500(b);
     }
     return (int)b;
 }

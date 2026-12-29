@@ -1,2 +1,1 @@
 0091ccf0 1392 complete MapFileMSVC::Load (all 5 line kinds, 44 vs 47 calls, same callee order); flags /O2 /MD /Gy /TP /GS-; frame 0x1634 vs 0x163c, dtor inlining of the fixed strings and register allocation differ
-0091c640 306 complete MapFileGCC3::Load (all 5 line kinds, same callee order); flags /O2 /MD /Gy /TP /GS-; 581 vs 610 bytes, StreamBuffer/FileStream inline frame and register allocation differ; equiv WEAK (277 valid, 9.9% coverage: the harness cannot open the .map file, so only the open-failure path runs)

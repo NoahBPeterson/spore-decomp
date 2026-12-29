@@ -56,7 +56,7 @@ struct cSim {
     int   FUN_00f3bf00(int a, int b);
     int   FUN_00f3bf70();
     int   FUN_00f3bfa0(int idx);
-    int*  FUN_00f3bfc0(int a, int* b, char c, int d);
+    void  FUN_00f3bfc0(int a, int* b, char c, int d);
     void  FUN_00f3bce0(int idx, int* v);
     void  FUN_00f3bcc0(int v);
     void  FUN_00f3bc20(int param);
@@ -91,8 +91,6 @@ void*         FUN_00b3d300(int a, int b);
 void*         FUN_00b3d300(int a, int b);
 
 double        FUN_00f3b590(float a, float b);
-
-// @ 0x00f3b2c0  (symbol $E366)
 
 // @ 0x00f3bd90
 void S_f3bd90::f(void* idx_, unsigned char val) {

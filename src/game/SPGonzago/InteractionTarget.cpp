@@ -7,6 +7,7 @@ extern "C" char g_1459be8[];
 
 #include "game/types.h"
 #include "SP/cInteractionTarget.h"
+#include "SP/cInteraction.h"
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
 };
@@ -24,19 +25,6 @@ struct RefObj {
     u8    mPad04[0x04];                             // +0x04
     void* mpVftable2;                               // +0x08
 };
-struct InnerDeque {
-    int* mpBlocks;                                  // +0x00
-    u8   mPad04[0x08];                              // +0x04
-    int* mpBegin;                                   // +0x0c
-    int* mpEnd;                                     // +0x10
-    int* mpCapacity;                                // +0x14
-    int  mnCursor;                                  // +0x18
-};
-struct SlotEntry {
-    void*      mpItem;                              // +0x00
-    u8         mPad04[0x08];                        // +0x04
-    InnerDeque mInner;                              // +0x0c
-};
 struct VecDtor_s00ac_0180 {
 };
 struct RefItem {
@@ -45,9 +33,7 @@ struct RefItem {
 };
 struct cInteractionTarget {
     void*  mpVftable;                               // +0x00
-    void*  mpBegin;                                 // +0x04
-    void*  mpEnd;                                   // +0x08
-    void*  mpCapacity;                              // +0x0c
+    eastl::vector<EA::AutoRefCount<SP::cInteraction>,eastl::sp_vector_allocator> mRunningInteractions; // +0x04
 
     void   RemoveRef(RefItem* entry);               // 0xac0340
     void   FUN_00ac0450();                          // 0xac0450
@@ -59,17 +45,17 @@ struct cInteractionTarget {
 // @ 0x00ac0340
 void cInteractionTarget::RemoveRef(RefItem* entry)
 {
-    int n = (int)(((char*)mpEnd - (char*)mpBegin) >> 2);
+    int n = (int)(((char*)mRunningInteractions.mpEnd - (char*)mRunningInteractions.mpBegin) >> 2);
     if (n <= 0)
         return;
-    RefItem** slots = (RefItem**)mpBegin;
+    RefItem** slots = (RefItem**)mRunningInteractions.mpBegin;
     int i = 0;
     while (slots[i] != entry) {
         if (++i >= n)
             return;
     }
-    RefItem** begin = (RefItem**)mpBegin;
-    int cnt = (int)(((char*)mpEnd - (char*)mpBegin) >> 2);
+    RefItem** begin = (RefItem**)mRunningInteractions.mpBegin;
+    int cnt = (int)(((char*)mRunningInteractions.mpEnd - (char*)mRunningInteractions.mpBegin) >> 2);
     RefItem* lastv = begin[cnt - 1];
     RefItem* oldv = begin[i];
     if (lastv != oldv) {
@@ -79,8 +65,8 @@ void cInteractionTarget::RemoveRef(RefItem* entry)
         if (oldv != 0)
             oldv->Release();
     }
-    mpEnd = (void*)((char*)mpEnd - 4);
-    RefItem* tail = *(RefItem**)mpEnd;
+    --mRunningInteractions.mpEnd;
+    RefItem* tail = *(RefItem**)mRunningInteractions.mpEnd;
     if (tail != 0)
         tail->Release();
 }
@@ -96,59 +82,66 @@ SP::cInteractionTarget::cInteractionTarget()
 struct SlotIter {
     int* mpOwner;
     u32  mIndex;
+    SlotIter() {}
+    SlotIter(int* owner, u32 index) : mpOwner(owner), mIndex(index) {}
     SlotIter& increment();   // 0x00abe9b0
 };
 
 // @ 0x00ac03f0
-extern "C" void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target) throw(...)
+extern "C" SlotIter __cdecl FUN_00ac03f0(SlotIter first, SlotIter last, cInteractionTarget* const& target) throw(...)
 {
-    SlotIter it;
-    it.mpOwner = begin;
-    it.mIndex  = slot;
-    while (endB + endA != (int)it.mIndex + (int)it.mpOwner) {
-        if (*(int*)(*(int*)(*it.mpOwner + (it.mIndex >> 7) * 4) + 4 + (it.mIndex & 0x7f) * 8) == *target)
-            break;
-        it.increment();
+    const int end = (int)last.mIndex + (int)last.mpOwner;
+    if (end != (int)first.mpOwner + (int)first.mIndex) {
+        cInteractionTarget* const value = target;
+        do {
+            if (*(cInteractionTarget**)(*(int*)(*first.mpOwner + (first.mIndex >> 7) * 4) + 4 + (first.mIndex & 0x7f) * 8) == value)
+                break;
+            first.increment();
+        } while (end != (int)first.mpOwner + (int)first.mIndex);
     }
-    *out = (int)it.mpOwner;
-    out[1] = (int)it.mIndex;
+    return first;
 }
+
+// the slot vector of targets each running interaction holds (SP::cInteraction::mTargetList, +0x0c)
+struct TargetSlots {
+    void** mpBlockBegin;                            // +0x00
+    void** mpBlockEnd;                              // +0x04
+    u8     mPad08[0x0c];                            // +0x08
+    u32    mEndSlot;                                // +0x14
+    u32    mBeginIndex;                             // +0x18
+
+    u32 endIndex() { return (u32)((mpBlockEnd - mpBlockBegin) * 128) + mEndSlot - 0x7f; }
+    SlotIter iteratorAt(u32 index) { return SlotIter((int*)this, index); }
+    SlotIter end() { return iteratorAt(endIndex()); }
+    SlotIter begin() {
+        if (mBeginIndex < 0x3fffffff)
+            return iteratorAt(mBeginIndex);
+        return end();
+    }
+};
+
+// slot 20 of SP::cInteraction's vtable (RemoveTarget), which the header cannot declare
+struct InteractionSlots {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual SlotIter RemoveTarget(SlotIter position);   // +0x50
+};
 
 // @ 0x00ac0450
 void cInteractionTarget::FUN_00ac0450()
 {
-    SlotEntry* base = (SlotEntry*)this;
-    SlotEntry** beginp = (SlotEntry**)((char*)this + 4);
-    SlotEntry** endp   = (SlotEntry**)((char*)this + 8);
-    if (*beginp == *endp)
-        return;
-    SlotEntry* cur = 0;
-    do {
-        SlotEntry* elem = *(SlotEntry**)*beginp;
-        SlotEntry* prev = cur;
-        if (elem != cur) {
-            if (elem != 0)
-                ((void(__fastcall*)(void*))(*(void***)elem)[0])(elem);
-            prev = elem;
-            if (cur != 0)
-                ((void(__fastcall*)(void*))(*(void***)cur)[1])(cur);
-        }
-        cur = prev;
-        InnerDeque* dq = &cur->mInner;
-        int n    = (int)((dq->mpEnd - dq->mpBegin) >> 2);
-        int cap  = (int)dq->mpCapacity;
-        int limit = (n << 7) + cap - 0x7f;
-        int slot = dq->mnCursor;
-        int use  = ((u32)slot < 0x3fffffff) ? slot : limit;
-        struct Pair { int x, y; } it;
-        FUN_00ac03f0(&it.x, (int*)dq, (u32)use, (int)dq, limit, (int*)&cur);
-        if (limit + (int)dq != it.y + it.x)
-            ((void(__fastcall*)(void*, int, int))(*(void***)cur)[0x50 / 4])(
-                (void*)&it, it.x, it.y);
-        cur = prev;
-    } while (*beginp != *endp);
-    if (cur != 0)
-        ((void(__fastcall*)(void*))(*(void***)cur)[1])(cur);
+    EA::AutoRefCount<SP::cInteraction> interaction;
+    while (!mRunningInteractions.empty()) {
+        interaction = mRunningInteractions[0];
+        TargetSlots& targets = *(TargetSlots*)interaction->mTargetList;
+        SlotIter end = targets.end();
+        SlotIter it = FUN_00ac03f0(targets.begin(), end, this);
+        if ((int)end.mpOwner + end.mIndex != (int)it.mpOwner + it.mIndex)
+            ((InteractionSlots*)interaction.get())->RemoveTarget(it);
+    }
 }
 
 // @ 0x00ac0520

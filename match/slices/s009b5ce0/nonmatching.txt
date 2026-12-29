@@ -1,3 +1,1 @@
 009b6450  1700  RayCastParts: complete (loop over parts, quaternion-local ray, box test, hit/normal outputs); SSE scheduling and register allocation differ
-009b5ce0  684  FUN_009b5ce0: complete (region-growing over part refs, FourCC cap flags, forward/backward neighbour marking, magic state writes); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 valid inputs); not byte-exact (scheduling and register allocation differ; size 694 vs 733)
-009b5f90  594  Creature::AddExtraBonesAsNecessary: complete (first arg in eax at entry, bone-pool growth, record init); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (retail reads eax at entry, no C++ declaration reproduces it); not byte-exact (size 568 vs 618)

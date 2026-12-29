@@ -1,0 +1,17 @@
+{
+  "EA::Audio::AudioSampleDataKeyFilter": {
+    "decl_overrides": [
+      {
+        "decl": "virtual ~AudioSampleDataKeyFilter()",
+        "replace": "virtual ~AudioSampleDataKeyFilter() {}",
+        "evidence": "retail inlines it as nothing: 0x00a2da30 stores vtable 0x01452a00 (slot 1 = 0x00a21130) into its stack filter and never calls a destructor in the normal path; the unwind funclet runs the KeyFilter one"
+      },
+      {
+        "decl": "AudioSampleDataKeyFilter()",
+        "replace": "AudioSampleDataKeyFilter() {}",
+        "evidence": "retail inlines it as one vtable store: 0x00a2da30 stores vtable 0x01452a00 (slot 1 = 0x00a21130) into its stack filter with no constructor call"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

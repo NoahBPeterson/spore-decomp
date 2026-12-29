@@ -1,4 +1,1 @@
 # va  diff-bytes  reason
-00f955f0   87  RegisterTerrainOverlays: complete; reads ecx at entry (entry-context dependent), cl cannot reproduce the register-only prologue (equivalence UNSUPPORTED)
-00f95dd0  158  cTerrainOverlay::Start: complete; unresolved `?fabs_f@SP@@YAMM@Z` at link time so equivalence is UNSUPPORTED
-00f96390  129  DrawTerrainGrid: complete; the grid-emit loop matches but cl reorders the vertex stores

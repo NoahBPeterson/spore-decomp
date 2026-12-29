@@ -3,6 +3,8 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?erase@GraphicsHandleMap@@QAEHPAI@Z  00762890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?DestroyVertexBufferEntry@@YAXPAX@Z  00762a00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _DestroyIndexBufferEntry  00762a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _FUN_00762b70  00762b70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _FUN_00762c60  00762c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??0EditorRes@@QAE@XZ  00763100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??_GEditorRes@@UAEPAXI@Z  007631f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReleaseResourceDeferred@@YIHPAX@Z  00763250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -10,8 +12,8 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Shutdown@cGraphicsResourceFactory@SP@@UAE_NXZ  00763520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?GetSupportedTypes@cGraphicsResourceFactory@SP@@UAEIPAII@Z  00763550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?IsRegType@@YG_NIH@Z  00763580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1EhHolder@@QAE@XZ  007635b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadTriplets@@YG_NPAVIStream@IO@EA@@HHH@Z  007638a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1Arena98@@QAE@XZ  007635b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadTriplets@FactoryReadHelper@@QAE_NPAVIStream@IO@EA@@HHH@Z  007638a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Init@cGraphicsResourceFactory@SP@@UAE_NXZ  007641c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1ArenaLoadState@@QAE@XZ  007642c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceRasterMainThread@@YGEPAURasterLoadStateView@@PAXPAUOutRec@@@Z  00764320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -23,7 +25,7 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Load820@AsyncLoader@@QAE_NH@Z  00764820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Complete@AsyncLoader@@QAE_NPAD@Z  007649f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceArena@cGraphicsResourceFactory_s0076_3cb0@SP@@QAE_NPAUArenaLoadState@@PAUStm7@@PAURegistry@@@Z  00764a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteResourceGameMeshesImpl@@YG_NPAUGameMeshesView@@PAX@Z  00764f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteResourceGameMeshes@cGraphicsResourceFactory@SP@@QAE_NPAVResource@ResourceMan@EA@@PAVIStream@IO@5@@Z  00764f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WrapA50@AsyncLoader@@QAEXH@Z  007650d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FixupLoadedArena@AsyncArenaLoader@@QAE_NH@Z  007650f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WrapDf0@AsyncLoader@@QAEXH@Z  00765150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -45,11 +47,12 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?push_back@VPtr@@QAEXABI@Z  00766910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadDecalBlock@DecalReader@@QAE_NH@Z  00766e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Run@PaintJobRunner@@QAEXH@Z  00767270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Resize@VBig2@@QAEXI@Z  00767290  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Release@AsyncUnionHolder@@QAEXXZ  00768200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??0PreloadKeyVec@@QAE@PAX@Z  00768240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteResource@FactoryWriteHelper@@QAE_NPAX000@Z  00769200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Func69cb0@@YIDPAXHH@Z  00769cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Func69cf0@@YIDPAXH000@Z  00769cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceGameModel@FactoryReaders@@QAE_NPAX00@Z  00769cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Func76a300@@YIDPAXHH@Z  0076a300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CreateResourceAsync@@YI_NPAXH00PAH00H@Z  0076ac30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?AddUnique@UniqVec@@QAEXH@Z  00763c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -59,7 +62,7 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FUN_763df0@@YAHPAX0@Z  00763df0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadAndCreateRaster@PaintHolder@@QAE_NPAX00@Z  00767170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ResolveColor@@YA?AUColor3@@PAUKeyDef@@@Z  007633a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadPaintStuff@@YG_NPAUPaintObj@@PAVIStream@IO@EA@@PAX@Z  00766fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadPaintStuff@PaintReaderFactory@@QAE_NPAUPaintObj@@PAVIStream@IO@EA@@PAX@Z  00766fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _UninitializedFillRec7c  00765230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?EmbeddedStateTextureFixup@@YAIPAUEmbeddedStateView@@PAURasterThing@@@Z  00763cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Resize@V7cB@@QAEXI@Z  007682a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -75,13 +78,40 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1ResE_s00766250@@UAE@XZ  00766250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?TeardownLightArrays@@YAXHPAPAX@Z  00762d70  /O2 /MD /Gy /EHsc /TP /GS- /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _SetFlag1630180  00762f00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?MakeObj762f30@@YGPAXPBH@Z  00762f30  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?MakeObj762f30@HandleMap@@QAEPAXPBH@Z  00762f30  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Release@Owner763470@@QAEXXZ  00763470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FUN_00763ca0@@YAXXZ  00763ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FUN_007652b0@@YAXXZ  007652b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?LoadRasterHeader@@YG_NPAVcRasterFromGimexLoadState@cGraphicsResourceFactory@SP@@PAVIStream@IO@EA@@PAX@Z  00763620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FUN_007652b0@@YIXPAURefVecObj@@@Z  007652b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceRasterGimex_1@cGraphicsResourceFactory@SP@@QAE_NAAVcRasterFromGimexLoadState@12@PAVIStream@IO@EA@@PAVResource@ResourceMan@6@@Z  00763620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?DoInsertValues@ObjStateVector@@QAEXPAUObjState_s00763e50@@IABU2@@Z  007662d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteMaterialRefs@@YG_NPAUStreamIf@@PAUMeshVec@@@Z  007656c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CanConvert@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  0076a720  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?DrawRaster@@YA_NPAXHHE@Z  00763b80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ArenaWrite@@YAHPBXII@Z  00763490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Insert@HandleMap@@QAE?AUHandlePair@@PBX@Z  00762fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Append@HandleMap@@QAEXPBX@Z  00763130  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResource@FactoryResourceReader@@QAE_NPAUResourceStreamSource@@PAVResource@ResourceMan@EA@@PAXI@Z  0076a340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?Load820@AsyncLoader@@QAE_NH@Z$0  01212d70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$??0GraphicsResourceFactoryCtor@@QAE@XZ$0  01212e30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteResourceRaster@cGraphicsResourceFactory@SP@@QAE_NPAVResource@ResourceMan@EA@@PAVIStream@IO@5@@Z  00767ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$??0AsyncRequestInit@@QAE@PAUIRefB@@PAUIObjRef@@PAH1H@Z$0  012130b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceFromStream@cGraphicsResourceFactory@SP@@QAE_NPAVIStream@IO@EA@@PAVResource@ResourceMan@5@ABVKey@75@I@Z  00769d80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?ReadResourceFromStream@cGraphicsResourceFactory@SP@@QAE_NPAVIStream@IO@EA@@PAVResource@ResourceMan@5@ABVKey@75@I@Z$0  01213280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _CreateConvertedResourceAsync  0076a940  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$_CreateConvertedResourceAsync$0  01213340  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?BuildJob@JobOwner@@QAE_NPAVResource@ResourceMan@EA@@PAVRecord@34@_N@Z  00767590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /GS-
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1DualRefPair@@QAE@XZ  007643d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?PNGWriteCallback@@YG_NPAUPngArg@@@Z  007664e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?BuildJob@JobOwner@@QAE_NPAVResource@ResourceMan@EA@@PAVRecord@34@_N@Z$0  01213000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /GS-
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?WriteResource@FactoryWriteHelper@@QAE_NPAX000@Z$0  0120f930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?Start@AsyncReqArena@@QAE_NPAUJobRef@@@Z$0  01212e00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?AllocateResource@cGraphicsResourceFactory@SP@@QAE_NPAPAVResource@ResourceMan@EA@@II@Z  007666a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?PreloadJob@GraphicsResourceAsyncRequest@@QAE_NAAVcJob@SP@@@Z  00766b30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceRasterGimex_2_MainThread@cGraphicsResourceFactory@SP@@QAE_NAAVcRasterFromGimexLoadState@12@PAVIStream@IO@EA@@PAVResource@ResourceMan@6@@Z  00763770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourcePCAWeights@cGraphicsResourceFactory@SP@@QAE_NPAVIStream@IO@EA@@PAVResource@ResourceMan@5@ABVKey@75@@Z  00763950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteResourceArena@cGraphicsResourceFactory@SP@@QAE_NPAVResource@ResourceMan@EA@@PAVIStream@IO@5@@Z  00763a80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?SetupJobChain@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  00769f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?TryLockChain@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  0076a4d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CreateRequestJob@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  0076a400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadMaterialList@FactoryReaders@@QAE_NPAVIStream@IO@EA@@PADPAI@Z  00767c80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadAbilityList@@YG_NPAVIStream@IO@EA@@PADPAX@Z  007679f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /GS-

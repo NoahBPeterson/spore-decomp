@@ -15,6 +15,8 @@ extern "C" char g_154f964[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "EA/UTFWinControls/IWinText.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const wchar_t g_OK[];        // 0x014439bc
@@ -220,6 +222,7 @@ public:
     uint32_t mnTitleTextStyle;            // +0x324
 
     WinDialog* Init();                    // 0x0096e0c0
+    bool       Refresh();                 // 0x0096c6f0
     void       Destroy();                 // 0x0096e260
 
     // Override the same-named virtuals in both bases.
@@ -355,27 +358,30 @@ void vt31();
     void SetDrawable(IRef* p);                   // 0x0097efa0, ret 4
 };
 struct Msg_s0097_e1f0 {                                     // UTFWin::Message
-    IRef*    source;                             // +0
-    int      pad4;
+    EA::UTFWin::IWindow* source;                 // +0
+    EA::UTFWin::IWindow* dest;                   // +4
     unsigned eventType;                          // +8
-    unsigned subType;                            // +0xc
-    int      pad10;
-    int      id;                                 // +0x14
+    unsigned controlId;                          // +0xc
+    unsigned commandId;                          // +0x10
+    int      pad14[2];                           // +0x14
 };
 struct WinMessageBox_s0097_e1f0 {
     void*  mVptr;                                // +0
     void*  mSerVptr;                             // +4
     void*  mIWindowVptr;                         // +8
     char   pad0[0x34 - 0xc];
-    void*  mInstanceId;                          // +0x34
+    EA::UTFWin::IWindowMgr* mpWindowMgr;         // +0x34
     char   pad1[0x80 - 0x38];
-    void*  mCommentBegin;                        // +0x80
-    void*  mCommentEnd;                          // +0x84
+    unsigned mnID;                               // +0x80
+    unsigned mnCommandID;                        // +0x84
     char   pad2[0x338 - 0x88];
     MsgBoxSub mSub;                              // +0x338
     char   pad3[0x40];                           // +0x340 .. +0x380
-    IRef** mpButtonsBegin;                       // +0x380
-    IRef** mpButtonsEnd;                         // +0x384
+    EA::UTFWinControls::IWinButton** mpButtonsBegin;                 // +0x380
+    EA::UTFWinControls::IWinButton** mpButtonsEnd;                   // +0x384
+
+    EA::UTFWin::IWindow* AsIWindow() { return reinterpret_cast<EA::UTFWin::IWindow*>(&mSerVptr); }
+    unsigned GetControlID() const { return mnCommandID ? mnCommandID : mnID; }
 
     void SerUpdate();                            // 0x0097ec90
     bool DoMessage(Msg_s0097_e1f0* msg);                    // 0x0097efe0
@@ -485,186 +491,53 @@ class WinButton {   // defined in Button.cpp
 public:
     static IWinButton* CreateDefault(unsigned a, unsigned b, unsigned c);   // 0x009671c0
 };
-struct IWindow;
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct IWinButton_s0097_f390 {
-    virtual void      AddRef();          // +0x00
-    virtual void      Release();         // +0x04
-    VP VP                                // +0x08, +0x0c
-    virtual IWindow*  GetWindow();       // +0x10
-    VP4 VP4 VP4 VP4                     // 0x14..0x50
-    virtual void SetBorder(float l, float t, float r, float b);   // +0x54
-    VP VP                                // 0x58, +0x5c
-    virtual void SetDrawable(void* d);   // +0x60
-};
-struct IWinText_s0097_f390 {
+struct IWinText_s0097_f390 {              // IWinText with retail's slot order: the text colour and the border sit one slot later
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
-    virtual IWindow* GetWindow();        // +0x10
+    virtual EA::UTFWin::IWindow* AsIWindow();                     // +0x10
     virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
-    virtual void SetTextColor(uint32_t c);   // +0x28
+    virtual void SetTextColor(uint32_t c);                        // +0x28
     virtual void s2c(); virtual void s30(); virtual void s34();
-    virtual void SetBorder(float l, float t, float r, float b);   // +0x38
+    virtual void SetTextBorder(float l, float t, float r, float b);   // +0x38
 };
 struct AutoRefCountText {                // EA::AutoRefCount<IWinText>
     IWinText_s0097_f390* mpObject;
-    void Assign(IWinText_s0097_f390* p)  // @ 0x00b5f950 (operator=)
+    void Assign(IWinTextBase* p)         // operator=, 0x00b5f950
     {
         *reinterpret_cast<EA::AutoRefCount<IWinText>*>(this) = reinterpret_cast<IWinText*>(p);
     }
+    IWinText_s0097_f390* operator->() const { return mpObject; }
+    operator IWinText_s0097_f390*() const { return mpObject; }
 };
-inline IWinText_s0097_f390* WinText_CreateDefault(int a, uint32_t b)   // @ 0x00989130 (cdecl)
-{
-    return reinterpret_cast<IWinText_s0097_f390*>(::WinText::CreateDefault(a, b));
-}
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct Msg;                                     // UTFWin::Message
-struct IWindowManager_s0097_f390 {
-    virtual void s_m00(); virtual void s_m04(); virtual void s_m08(); virtual void s_m0c();
-    virtual bool SendMsg(IWindow* src, IWindow* dst, const Msg* msg, bool inheritable);   // +0x10
+struct Rect : EA::RectT<float> {
+    Rect(float l, float t, float r, float b) { mLeft = l; mTop = t; mRight = r; mBottom = b; }
 };
-struct Msg {                                     // UTFWin::Message
-    IWindow* source; int type; int eventType; int pad0c, pad10; float* out;
+struct CalcSizeMessage : EA::UTFWin::Message {   // the message type 0x16 asks a window for its size
+    float*& Result() { return *reinterpret_cast<float**>(&mArgs[0xc]); }
+    int&    Arg0()   { return *reinterpret_cast<int*>(&mArgs[0]); }
 };
-struct Rect { float x1, y1, x2, y2; Rect(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {} };
-struct IWindow {
-    VP4                                       // 0x00..0x0c
-    VP                                        // 0x10
-    virtual IWindowManager_s0097_f390* GetWindowManager();  // 0x14
-    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
-    virtual uint32_t GetFlags();                       // 0x28
-    virtual void s2c(); virtual void s30(); virtual void s34();
-    virtual const float* GetRealArea();                // 0x38
-    virtual void s3c(); virtual void s40(); virtual void s44();
-    virtual void SetCaption(const wchar_t* text);      // 0x48 (slice s0097f390's spelling of the caption slot)
-    virtual void s4c();
-    virtual void SetFlag(int a, int b);                // 0x4c
-    virtual void SetParent(void* p);                   // 0x50
-    virtual void SetTextFontID(int style);             // 0x54
-    VP4 VP4 VP4 VP4 VP4                        // 0x58..0xa8
-    virtual bool AddChild(void* p);                    // 0xac
-    virtual void sB0();                                // 0xb0
-    virtual void RemoveChild(void* p);                 // 0xb4
-    VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4        // 0xb8..0x13c
-    VP4 VP4                                    // 0x140..0x14c
-    virtual void AddWindow(IWindow* w);                // 0x150
-    virtual void SetArea(const void* r);               // 0x154
+inline void SetTextArea(IWinText_s0097_f390* text, float l, float t, float r, float b) { text->AsIWindow()->SetArea(Rect(l, t, r, b)); }
+struct ButtonVector {                    // eastl::vector<AutoRefCount<IWinButton> >
+    IWinButton** mpBegin;
+    IWinButton** mpEnd;
+    void* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    IWinButton** begin() { return mpBegin; }
+    IWinButton** end() { return mpEnd; }
 };
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct IRefCounted_s0097_f390 {
-    virtual void AddRef();                             // +0x00
-    virtual void Release();                            // +0x04
-};
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct AutoRef {
-    IWinButton_s0097_f390* mpObject;
-    AutoRef() : mpObject(0) {}
-    AutoRef(IWinButton_s0097_f390* p) : mpObject(p) {}
-};
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct ButtonVec {
-    AutoRef* mpBegin;        // +0x00
-    AutoRef* mpEnd;          // +0x04
-    AutoRef* mpCapacity;     // +0x08
-    void Insert(AutoRef* pos, const AutoRef* value);   // 0x006650c0
-    void erase(AutoRef* first, AutoRef* last);         // 0x00e25bd0
-    void DestroyVector();                              // 0x00ae6970
-    void push_back(const AutoRef& v) {
-        if (mpEnd < mpCapacity) {
-            AutoRef* p = mpEnd++;
-            if (p) {
-                IWinButton_s0097_f390* o = v.mpObject;
-                p->mpObject = o;
-                if (o) o->AddRef();
-            }
-        } else {
-            Insert(mpEnd, &v);
-        }
-    }
-};
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct EaHashtable {
-    char  pad0[4];           // +0x00
-    void* mpBucketArray;     // +0x04
-    uint32_t mnBucketCount;  // +0x08
-    int   mnElementCount;    // +0x0c
-    void DoFreeBuckets(void* p, int n);   // 0x00693230
-};
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct WString_s0097_f390 {
-    wchar_t* mpBegin;        // +0x00
-    wchar_t* mpEnd;          // +0x04
-    wchar_t* mpCapacity;     // +0x08
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
-};
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct WinMessageBox;
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct WinMessageBoxTail {
-    void*  mpVtbl;           // +0x00  (0x338)
-    int    m004;             // +0x04
-    float  m008;             // +0x08
-    float  m00c, m010, m014, m018, m01c, m020, m024, m028;  // +0x0c..0x28
-    float  m02c, m030, m034, m038, m03c;                    // +0x2c..0x3c
-    int    m040;             // +0x40
-    int    m044;             // +0x44
-    ButtonVec mButtons;      // +0x48
-    char   pad54[8];         // +0x54..0x5b
-    EaHashtable mKeyList;    // +0x5c
-    float  m06c;             // +0x6c
-    float  m070;             // +0x70
-    int    m074;             // +0x74
-    int    m078;             // +0x78
-    WString_s0097_f390 msMessageText;   // +0x7c
-    int    mUninit;          // +0x88
-    int    m08c;             // +0x8c
-    int    m090;             // +0x90
-    IRefCounted_s0097_f390* mpMessageText;     // +0x94
-    IRefCounted_s0097_f390* mpButtonDrawable;  // +0x98
-
-    WinMessageBox* Owner();
-    void SetMessageText(const wchar_t* text);
-    bool InitButton(int parent, int param, int a3, int a4);
-    void RemoveAll();
-    void AddButton(const wchar_t* text, int id, int a, int b);   // IWinMessageBox +0x7c
-};
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct WinMessageBox {
-    void* mpVtbl0;                 // +0x000
-    void* mpVtbl4;                 // +0x004
-    char  pad008[0x2d0 - 0x008];   // +0x008..0x2cf
-    float mClient[4];              // +0x2d0
+struct WinMessageBoxDialog {             // the WinDialog part
+    virtual void s00();
+    EA::UTFWin::IWindow* AsIWindow() { return reinterpret_cast<EA::UTFWin::IWindow*>(mWindow); }
+    void* mWindow[1];                    // +0x004, the IWindow subobject
+    char  pad008[0x2d0 - 0x008];
+    EA::RectT<float> mClientArea;        // +0x2d0
     char  pad2e0[0x338 - 0x2e0];
-    WinMessageBoxTail mTail;       // +0x338
+};
+struct IWinMessageBoxSlots {             // the IWinMessageBox part
+    VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP VP VP                          // +0x00..0x78
+    virtual void AddButton(const wchar_t* text, int id, int a, int b);   // +0x7c
+};
+struct WinMessageBox : WinMessageBoxDialog, IWinMessageBoxSlots {
     int   mnType;                  // +0x33c
     float mfGutter;                // +0x340
     float mfTextBorder[4];         // +0x344
@@ -676,34 +549,18 @@ struct WinMessageBox {
     float mfButtonH;               // +0x374
     int   mnButtonTextStyle;       // +0x378
     int   mnButtonAlignment;       // +0x37c
-    IWinButton_s0097_f390** mpButtonsBegin;   // +0x380
-    IWinButton_s0097_f390** mpButtonsEnd;     // +0x384
-    char  pad388[0x3b4 - 0x388];
+    ButtonVector mButtons;         // +0x380
+    char  pad38c[0x3b4 - 0x38c];
     wchar_t* mpTextBegin;          // +0x3b4
     wchar_t* mpTextEnd;            // +0x3b8
     char  pad3bc[0x3c4 - 0x3bc];
     int   mnMessageTextStyle;      // +0x3c4
     int   mnMessageTextColor;      // +0x3c8
-    AutoRefCountText mpMessageText; // +0x3cc
-    void* mpButtonDrawable;        // +0x3d0
+    AutoRefCountText mpMessageText;       // +0x3cc
+    IButtonDrawable* mpButtonDrawable;    // +0x3d0
 
-    void Init();                   // 0x0096e0c0
-    void Destroy();                // 0x0096e260
-    WinMessageBox();
-    ~WinMessageBox();
-    void Shutdown();
-    __forceinline uint32_t ButtonCount() const { return (uint32_t)(mpButtonsEnd - mpButtonsBegin); }
-    bool WinDialogRefresh();       // @ 0x0096c6f0
-    bool Refresh();                // @ 0x0097f390
+    bool Refresh();                // 0x0097f390
 };
-}
-}
-namespace EA {
-namespace UTFWinControls {
-inline WinMessageBox* WinMessageBoxTail::Owner()
-{
-    return (WinMessageBox*)((char*)this - 0x338);
-}
 }
 }
 // ---- items of slice s0097f390 end
@@ -781,55 +638,38 @@ void MsgBoxSub::SetDrawable(IRef* p)
 // @ 0x0097efe0
 bool WinMessageBox_s0097_e1f0::DoMessage(Msg_s0097_e1f0* msg)
 {
-    IRef** it;
-    IRef* found;
-
-    if (msg->eventType == 0x287259f6) {
-        it = mpButtonsBegin;
-        for (; it != mpButtonsEnd; ++it) {
-            found = VCALL0(IRef*, *it, 0x10 / 4);        // button -> GetWindow()
-            if (found != 0 && found == msg->source)
-                goto found_it;
-        }
-        if (msg->subType == 0x4f0dd487) {
-            if (mInstanceId != 0) {
-                void* w = (char*)this + 4;
-                if (VCALL1(bool, mInstanceId, 0x80 / 4, void*, w)) {
-                    VCALL2(void, mInstanceId, 0x78 / 4, void*, w, int, 3);
-                    return true;
+    switch (msg->eventType) {
+    case 0x287259f6:   // a button was pressed
+        for (EA::UTFWinControls::IWinButton** it = mpButtonsBegin; it != mpButtonsEnd; ++it) {
+            EA::UTFWin::IWindow* button = (*it)->AsIWindow();
+            if (button && button == msg->source) {
+                if (mpWindowMgr && mpWindowMgr->IsModal(AsIWindow())) {
+                    mpWindowMgr->EndModal(AsIWindow(), button->GetId());
+                } else {
+                    Msg_s0097_e1f0 result;
+                    result.eventType = 0x8f4d1281;
+                    result.controlId = GetControlID();
+                    result.commandId = button->GetId();
+                    AsIWindow()->Notify(reinterpret_cast<const EA::UTFWin::Message&>(result));
                 }
+                return true;
             }
-            {
-                struct { int pad0; int pad1; unsigned evt; void* text; int id; } local;
-                local.evt = 0x8f4d1281;
-                local.text = mCommentEnd ? mCommentEnd : mCommentBegin;
-                local.id = 3;
-                VCALL1(void, (char*)this + 4, 0x114 / 4, void*, &local);
+        }
+        switch (msg->controlId) {
+        case 0x4f0dd487:   // the dialog's close button
+            if (mpWindowMgr && mpWindowMgr->IsModal(AsIWindow())) {
+                mpWindowMgr->EndModal(AsIWindow(), 3);
+            } else {
+                Msg_s0097_e1f0 result;
+                result.eventType = 0x8f4d1281;
+                result.controlId = GetControlID();
+                result.commandId = 3;
+                AsIWindow()->Notify(reinterpret_cast<const EA::UTFWin::Message&>(result));
             }
             return true;
         }
     }
     return reinterpret_cast<EA::UTFWinControls::WinDialog*>(this)->DoMessage(msg);
-
-found_it:
-    {
-        void* w = (char*)this + 4;
-        if (mInstanceId != 0) {
-            if (VCALL1(bool, mInstanceId, 0x80 / 4, void*, w)) {
-                unsigned id = VCALL0(unsigned, found, 0x1c / 4);
-                VCALL2(void, mInstanceId, 0x78 / 4, void*, w, unsigned, id);
-                return true;
-            }
-        }
-        {
-            struct { int pad0; int pad1; unsigned evt; void* text; int id; } local;
-            local.evt = 0x8f4d1281;
-            local.text = mCommentEnd ? mCommentEnd : mCommentBegin;
-            local.id = (int)VCALL0(unsigned, found, 0x1c / 4);
-            VCALL1(void, (char*)this + 4, 0x114 / 4, void*, &local);
-        }
-        return true;
-    }
 }
 
 // @ 0x0097f130
@@ -837,52 +677,36 @@ void WinGrid::UpdateArea()
 {
     WinGridBase* base = (WinGridBase*)((char*)this - 0x20c);
     float sw, sh, w, h;
-    float limit;
-    float x, y;
-    float pos, height, drawX;
-    GridScroll* row;
-    const float* area;
-
     base->Slot35();
     base->Slot38(&sw, &sh);
     base->Slot39(&w, &h);
-    limit = mRowH * 2.0f;
-    x = mX;
-    if (limit + mX < sw)
+    float x = mX;
+    float y = mY;
+    float limit = mRowH * 2.0f;
+    if (sw > limit + x)
         x = sw;
-    y = mY;
-    if (limit + mY < sh)
+    if (sh > limit + y)
         y = sh;
 
-    if (mpScroll != 0) {
-        row = (GridScroll*)mpScroll->Slot4();
-        if (row->Slot26() & 1) {
+    if (GridScroll* scroll = mpScroll) {
+        if (((GridScroll*)scroll->Slot4())->Slot26() & 1) {
             mpScroll->Slot7(0);
-            row = (GridScroll*)mpScroll->Slot4();
-            area = row->GetArea();
-            pos = area[2] - area[0];
-            row = (GridScroll*)mpScroll->Slot4();
-            area = row->GetArea();
-            height = area[3] - area[1];
-            if (pos > x) {
-                do {
-                    if (pos <= height * 4.0f)
-                        break;
-                    if (pos > w) {
-                        drawX = w;
-                    } else {
-                        drawX = pos - 10.0f;
-                        if (x > pos - 10.0f)
-                            drawX = x;
-                    }
-                    row = (GridScroll*)mpScroll->Slot4();
-                    row->DrawRow(drawX, height);
-                    mpScroll->Slot7(1);
-                    row = (GridScroll*)mpScroll->Slot4();
-                    area = row->GetArea();
-                    height = area[3] - area[1];
-                    pos = drawX;
-                } while (pos > x);
+            const float* area = ((GridScroll*)mpScroll->Slot4())->GetArea();
+            float pos = area[2] - area[0];
+            area = ((GridScroll*)mpScroll->Slot4())->GetArea();
+            float height = area[3] - area[1];
+            while (pos > x && pos > height * 4.0f) {
+                if (pos > w) {
+                    pos = w;
+                } else {
+                    pos -= 10.0f;
+                    if (x > pos)
+                        pos = x;
+                }
+                ((GridScroll*)mpScroll->Slot4())->DrawRow(pos, height);
+                mpScroll->Slot7(1);
+                area = ((GridScroll*)mpScroll->Slot4())->GetArea();
+                height = area[3] - area[1];
             }
             y = (mRowH + height) + y;
             if (pos > x)
@@ -897,140 +721,125 @@ void WinGrid::UpdateArea()
 namespace EA { namespace UTFWinControls {
 bool WinMessageBox::Refresh()
 {
-    if (WinDialogRefresh()) {
-    if (mpButtonsBegin == mpButtonsEnd) {
+    if (reinterpret_cast<WinDialog*>(this)->WinDialog::Refresh()) {
+    if (mButtons.empty()) {
         switch (mnType) {
         case 1:
-            mTail.AddButton(g_OK, 0, 0, 1);
+            AddButton(g_OK, 0, 0, 1);
             break;
         case 2:
-            mTail.AddButton(g_OK, 0, 0, 1);
-            mTail.AddButton(g_Cancel, 3, 0, 0);
+            AddButton(g_OK, 0, 0, 1);
+            AddButton(g_Cancel, 3, 0, 0);
             break;
         case 3:
-            mTail.AddButton(g_Yes, 1, 0, 1);
-            mTail.AddButton(g_No, 2, 0, 0);
+            AddButton(g_Yes, 1, 0, 1);
+            AddButton(g_No, 2, 0, 0);
             break;
         case 4:
-            mTail.AddButton(g_Yes, 1, 0, 1);
-            mTail.AddButton(g_No, 2, 0, 0);
-            mTail.AddButton(g_Cancel, 3, 0, 0);
+            AddButton(g_Yes, 1, 0, 1);
+            AddButton(g_No, 2, 0, 0);
+            AddButton(g_Cancel, 3, 0, 0);
             break;
         }
     }
 
-    if (mpTextBegin == mpTextEnd || mnMessageTextStyle == 0) {
-        if (mpMessageText.mpObject)
-            mpMessageText.mpObject->GetWindow()->SetFlag(1, false);
-    } else {
-        if (!mpMessageText.mpObject) {
-            mpMessageText.Assign(WinText_CreateDefault(-1, 0xf170dc1));
-            if (mpMessageText.mpObject)
-                ((IWindow*)((char*)this + 4))->AddWindow(mpMessageText.mpObject->GetWindow());
+    if (mpTextBegin != mpTextEnd && mnMessageTextStyle != 0) {
+        if (!mpMessageText) {
+            mpMessageText.Assign(::WinText::CreateDefault(-1, 0xf170dc1));
+            if (mpMessageText)
+                AsIWindow()->ChildAdd(mpMessageText->AsIWindow());
         }
-        if (mpMessageText.mpObject) {
-            mpMessageText.mpObject->GetWindow()->SetCaption(mpTextBegin);
-            mpMessageText.mpObject->GetWindow()->SetTextFontID(mnMessageTextStyle);
-            mpMessageText.mpObject->GetWindow()->SetFlag(1, true);
-            mpMessageText.mpObject->GetWindow()->SetFlag(0x200, true);
-            mpMessageText.mpObject->GetWindow()->SetFlag(0x10, true);
-            mpMessageText.mpObject->SetTextColor(mnMessageTextColor);
-            mpMessageText.mpObject->SetBorder(mfTextBorder[0], mfTextBorder[1], mfTextBorder[2], mfTextBorder[3]);
+        if (mpMessageText) {
+            mpMessageText->AsIWindow()->SetText(mpTextBegin);
+            mpMessageText->AsIWindow()->SetTextStyle(mnMessageTextStyle);
+            mpMessageText->AsIWindow()->SetFlag(1, true);
+            mpMessageText->AsIWindow()->SetFlag(0x200, true);
+            mpMessageText->AsIWindow()->SetFlag(0x10, true);
+            mpMessageText->SetTextColor(mnMessageTextColor);
+            mpMessageText->SetTextBorder(mfTextBorder[0], mfTextBorder[1], mfTextBorder[2], mfTextBorder[3]);
         }
+    } else if (mpMessageText) {
+        mpMessageText->AsIWindow()->SetFlag(1, false);
     }
 
     mfButtonH = 0.0f;
     mfButtonW = 0.0f;
-    _ReadWriteBarrier();
-
-    if (mpButtonsBegin != mpButtonsEnd) {
-        _ReadWriteBarrier();
-        IWinButton_s0097_f390** it = mpButtonsBegin;
+    if (!mButtons.empty()) {
         mfButtonH = mfButtonMinH;
         mfButtonW = mfButtonMinW;
-        for (; it != mpButtonsEnd; ++it) {
-            IWinButton_s0097_f390* btn = *it;
-            if (btn) {
-                btn->SetBorder(mfButtonBorder[0], mfButtonBorder[1], mfButtonBorder[2], mfButtonBorder[3]);
-                btn->GetWindow()->SetTextFontID(mnButtonTextStyle);
+        for (IWinButton** it = mButtons.begin(); it != mButtons.end(); ++it) {
+            IWinButton* button = *it;
+            if (button) {
+                button->SetButtonCaptionBorder(mfButtonBorder[0], mfButtonBorder[1], mfButtonBorder[2], mfButtonBorder[3]);
+                button->AsIWindow()->SetTextStyle(mnButtonTextStyle);
                 if (mpButtonDrawable)
-                    btn->SetDrawable(mpButtonDrawable);
-                const float* r = btn->GetWindow()->GetRealArea();
-                float w = r[2] - r[0];
-                r = btn->GetWindow()->GetRealArea();
-                float h = r[3] - r[1];
-                IWindow* win = btn->GetWindow();
-                if (win) {
-                    float out[2];
-                    Msg m;
-                    m.out = out;
-                    m.type = 0x16;
-                    m.eventType = 0;
-                    if (win->GetWindowManager()) {
-                        if (win->GetWindowManager()->SendMsg(win, win, &m, false))
-                            w = out[1];
-                    }
+                    button->SetDrawable(mpButtonDrawable);
+                const EA::RectT<float>* area = &button->AsIWindow()->GetPhysicalArea();
+                float w = area->mRight - area->mLeft;
+                area = &button->AsIWindow()->GetPhysicalArea();
+                float h = area->mBottom - area->mTop;
+                EA::UTFWin::IWindow* window = button->AsIWindow();
+                if (window) {
+                    float size[2];
+                    CalcSizeMessage msg;
+                    msg.Result() = size;
+                    msg.mType = 0x16;
+                    msg.Arg0() = 0;
+                    if (window->GetManager() && window->GetManager()->SendMsg(window, window, msg, false))
+                        w = size[1];
                 }
                 if (w > mfButtonW)
                     mfButtonW = w;
                 if (h > mfButtonH)
                     mfButtonH = h;
-                IWindow* bw = btn->GetWindow();
-                Rect rc(0.0f, 0.0f, mfButtonW, mfButtonH);
-                bw->SetArea(&rc);
+                button->AsIWindow()->SetArea(Rect(0.0f, 0.0f, mfButtonW, mfButtonH));
             }
         }
-        for (IWinButton_s0097_f390** it = mpButtonsBegin; it != mpButtonsEnd; ++it) {
-            if (*it) {
-                IWindow* w = (*it)->GetWindow();
-                Rect rc(0.0f, 0.0f, mfButtonW, mfButtonH);
-                w->SetArea(&rc);
-            }
+        for (IWinButton** it = mButtons.begin(); it != mButtons.end(); ++it) {
+            if (*it)
+                (*it)->AsIWindow()->SetArea(Rect(0.0f, 0.0f, mfButtonW, mfButtonH));
         }
-        float a = (float)(ButtonCount() - 1) * mfButtonSpacing;
-        _ReadWriteBarrier();
-        mfButtonW = a + (float)ButtonCount() * mfButtonW;
+        mfButtonW = (float)(mButtons.size() - 1) * mfButtonSpacing + (float)mButtons.size() * mfButtonW;
     }
 
-    if (mpMessageText.mpObject) {
-        if (mpMessageText.mpObject->GetWindow()->GetFlags() & 1) {
-            float g = mfGutter;
-            Rect rc(mClient[0] + g, mClient[1] + g, mClient[2] - g, (mClient[3] - mfButtonH) - g * 2.0f);
-            mpMessageText.mpObject->GetWindow()->SetArea(&rc);
-        }
+    if (mpMessageText && (mpMessageText->AsIWindow()->GetFlags() & 1)) {
+        const float bottom = mClientArea.mBottom - mfButtonH - mfGutter * 2.0f;
+        const float right = mClientArea.mRight - mfGutter;
+        const float top = mClientArea.mTop + mfGutter;
+        const float left = mClientArea.mLeft + mfGutter;
+        mpMessageText->AsIWindow()->SetArea(Rect(left, top, right, bottom));
     }
 
-    if (mpButtonsBegin != mpButtonsEnd) {
-        float y = mClient[1] + mfGutter;
-        if (mpMessageText.mpObject) {
-            if (mpMessageText.mpObject->GetWindow()->GetFlags() & 1)
-                y = mpMessageText.mpObject->GetWindow()->GetRealArea()[3] + mfGutter;
-        }
-        float g = mfGutter;
-        y = ((((mClient[3] - y) - mfButtonH) - g) * 0.5f) + y;
-        float x = mClient[0];
+    if (!mButtons.empty()) {
+        float y = mClientArea.mTop + mfGutter;
+        if (mpMessageText && (mpMessageText->AsIWindow()->GetFlags() & 1))
+            y = mpMessageText->AsIWindow()->GetPhysicalArea().mBottom + mfGutter;
+        y = (mClientArea.mBottom - y - mfButtonH - mfGutter) * 0.5f + y;
+        const float left = mClientArea.mLeft;
+        float x = left;
         switch (mnButtonAlignment) {
         case 1:
-            x = x + g;
+            x = mClientArea.mLeft + mfGutter;
             break;
         case 2:
-            x = (mClient[2] - mfButtonW) - g;
+            x = mClientArea.mRight - mfButtonW - mfGutter;
             break;
         case 3:
-            x = ((((mClient[2] - x) - mfButtonW) - g * 2.0f) * 0.5f + x) + g;
+            x = ((mClientArea.mRight - left - mfButtonW - mfGutter * 2.0f) * 0.5f + left);
+            x += mfGutter;
             break;
         }
-        for (IWinButton_s0097_f390** it = mpButtonsBegin; it != mpButtonsEnd; ++it) {
-            IWindow* win = (*it)->GetWindow();
-            if (win) {
-                const float* r = win->GetRealArea();
-                float bottom = (r[3] - r[1]) + y;
-                r = win->GetRealArea();
-                Rect rc(x, y, (r[2] - r[0]) + x, bottom);
-                win->SetArea(&rc);
+        for (IWinButton** it = mButtons.begin(); it != mButtons.end(); ++it) {
+            EA::UTFWin::IWindow* window = (*it)->AsIWindow();
+            if (window) {
+                const EA::RectT<float>* area = &window->GetPhysicalArea();
+                float bottom = area->mBottom - area->mTop + y;
+                area = &window->GetPhysicalArea();
+                Rect rc(x, y, area->mRight - area->mLeft + x, bottom);
+                window->SetArea(rc);
             }
-            const float* r2 = win->GetRealArea();
-            x = ((r2[2] - r2[0]) + mfButtonSpacing) + x;
+            const EA::RectT<float>& area = window->GetPhysicalArea();
+            x = area.mRight - area.mLeft + mfButtonSpacing + x;
         }
     }
     return true;
@@ -1041,7 +850,7 @@ bool WinMessageBox::Refresh()
 
 // ---- byte-exact WinMessageBox functions from slice s0097f390 ----
 // These keep that slice's exact stand-in layouts so they compile to retail's bytes; they live in their own
-// namespace because this file's other WinMessageBox stand-ins (used by the non-matching Refresh above) have a
+// namespace because this file's other WinMessageBox stand-ins (used by Refresh above) have a
 // different layout.
 extern "C" char vtbl_cEditorResource[];
 extern "C" char g_1443910[];
@@ -1378,3 +1187,35 @@ extern "C" { char g_154f958[4]; }  // 0x0154f958
 extern "C" { char g_154f95c[4]; }  // 0x0154f95c
 extern "C" { char g_154f960[4]; }  // 0x0154f960
 extern "C" { char g_154f964[4]; }  // 0x0154f964
+
+// Same shape as s009515e0's AnimationCurve::GetProperty (0x00951650): fills a
+// PropertyRef with the curve descriptor, this, count 1 and the slot-5 vtable call.
+
+struct TypeDesc_0097ef70 { int x; };
+extern const TypeDesc_0097ef70 kCurveDesc_0097ef70;   // 0x14438cc
+
+struct PropertyRef_0097ef70 {
+    const TypeDesc_0097ef70* type;
+    void* obj;
+    int count;
+    int value;
+};
+
+struct AnimCurve_0097ef70 {
+    virtual void pv0();
+    virtual void pv1();
+    virtual void pv2();
+    virtual int  pv3();
+    virtual void pv4();
+    virtual int  f5();                                // slot 5, offset 0x14
+    void GetProperty(PropertyRef_0097ef70* out);
+};
+
+// @ 0x0097ef70
+void AnimCurve_0097ef70::GetProperty(PropertyRef_0097ef70* out)
+{
+    out->type = &kCurveDesc_0097ef70;
+    out->obj = this;
+    out->count = 1;
+    out->value = f5();
+}

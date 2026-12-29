@@ -659,9 +659,6 @@ struct FactoryObject_s004b_f430 {
     void* vptr;
     int32_t mnRefCount;
 };
-struct FactoryCtor {
-    FactoryObject_s004b_f430* Init();   // 0x4bbfb0
-};
 struct FactoryVtbl {
 virtual void v0();
 virtual void v4();
@@ -1628,6 +1625,20 @@ void FillAutoRef(AutoRef_s004b_11f0* first, AutoRef_s004b_11f0* last, void** val
 extern "C" char vtbl_Resource_PFRecordRead[];
 extern "C" void* const g_vtblBackgroundLoading[];
 
+extern char g_vtbl_cSPEditorResourceFactory[];
+
+// @ 0x004bbfb0
+FactoryObject* FactoryObject::Init()
+{
+    vptr = ((char*)g_vtblBackgroundLoading);
+    vptr = vtbl_Resource_PFRecordRead;
+    long* p = (long*)&mnRefCount;
+    _InterlockedExchange(p, 0);
+    vptr = g_vtbl_scalar_deleting_dtor;
+    vptr = g_vtbl_cSPEditorResourceFactory;
+    return this;
+}
+
 // @ 0x004bc030
 FactoryObject* FactoryObject::Destroy(uint32_t param_2)
 {
@@ -2111,20 +2122,32 @@ void cEditorModelParser::FUN_004bd9f0(int param)
     mCursor = 0;
 }
 
+extern __declspec(thread) int tls_4;
+#pragma pack(push, 1)
+struct Fr0_004bdae0 {
+    int dead0[4];
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline void il2c_d_FUN_00f47380_s004bdae0(int p, int fl) { if (fl & 1) operator delete[]((void *)p); }
 // @ 0x004bdae0
 void cEditorModelParser::FUN_004bdae0()
 {
-    if (mpXMLParser != 0) {
-        g_pCurrentParser = this;
-        FUN_009055d0(mpXMLParser);
+    Fr0_004bdae0 fb;
+    if ((int)mpXMLParser != 0) {
+        tls_4 = (int)this;
+        ((void(__cdecl*)(...))&FUN_009055d0)((unsigned int)(int)mpXMLParser);
         mpXMLParser = 0;
-        g_pCurrentParser = 0;
-        FBAStub* fba = (FBAStub*)this;
-        if (fba->mpBufferInfo != 0 &&
-            (*(int*)((char*)fba->mpBufferInfo + 0x10) & 0x40000000) != 0)
-            fba->destroy_shared();
-        fba->mpBufferInfo = 0;
-        fba->Create((char*)this + 4, 0x3a98, 0);
+        tls_4 = 0;
+        if (*(int*)(char*)this != 0) {
+            if ((int)(*(int*)((char*)*(int*)(char*)this + 16) & 1073741824) != 0) {
+                ((EA::Allocator::cStreamBuffer*)this)->destroy_shared();
+            }
+        }
+        *(int*)(char*)this = 0;
+        il2c_d_FUN_00f47380_s004bdae0((int)this, 0);
+        fb.v_l8 = (int)this;
+        fb.v_l8 != 0 ? (((EA::Allocator::cStreamBuffer*)fb.v_l8)->Create((void *)(fb.v_l8 + 4), 15000, (unsigned char)0), (int)(fb.v_l8)) : 0;
     }
     m3aa0 = 0;
 }
@@ -2180,7 +2203,7 @@ extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* n
         t22 = L"0";
         do {
             for (hi = atts; hi[0] && hi[1]; hi += 2) {
-                if (wcscmp(hi[0], L"p15") == 0) {
+                if (wcscmp(hi[0], L"count") == 0) {
                     t22 = hi[1];
                     break;
                 }
@@ -2523,8 +2546,8 @@ bool XmlWriteVector3(IXmlWriter* writer, const wchar_t* name, const Vector3_s004
 {
     wchar_t buf[64];
     return writer->BeginElement(name) &&
-           writer->WriteText(FormatFloat(buf, v.x)) && writer->WriteText(L" ") &&
-           writer->WriteText(FormatFloat(buf, v.y)) && writer->WriteText(L" ") &&
+           writer->WriteText(FormatFloat(buf, v.x)) && writer->WriteText(L",") &&
+           writer->WriteText(FormatFloat(buf, v.y)) && writer->WriteText(L",") &&
            writer->WriteText(FormatFloat(buf, v.z)) &&
            writer->EndElement(name);
 }
@@ -2927,7 +2950,7 @@ FactoryObject_s004b_f430* CreateEditorResourceFactory()
     FactoryObject_s004b_f430* n40 = (FactoryObject_s004b_f430*)EA::Allocator::ZoneObject::operator new(8, "Editor", 0, 0, 0, 0);
     FactoryObject_s004b_f430* len;
     if (n40)
-        len = ((FactoryCtor*)n40)->Init();
+        len = (FactoryObject_s004b_f430*)((FactoryObject*)n40)->Init();
     else
         len = 0;
     FactoryObject_s004b_f430* v33 = len;
@@ -3342,3 +3365,16 @@ extern "C" unsigned char g_0150c874[4] = {0};   // 0x0150c874
 extern "C" void __cdecl FUN_004bfc10(int a4);
 void FreeThroughThreadAllocator(void* p);   // 0x004c0100
 void* gXmlMemorySuite[3] = { (void*)FUN_004bfc10, (void*)FUN_004c0020, (void*)FreeThroughThreadAllocator };   // 0x0150c50c
+
+// 0x004bec80: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+#pragma optimize("y", off)
+// @ 0x004bec80
+extern "C" bool __cdecl FUN_004bec80(int a4)
+{
+    bool t1003;
+    *(int*)((char*)((int)(a4)) + 15012) = (int)((int)(-1));
+    t1003 = true;
+    return (bool)(t1003);
+}
+#pragma optimize("", on)

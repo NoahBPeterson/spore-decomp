@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005a8ed0 84 regalloc: GetPropertyListForResource: original caches the resource pointer in esi across PropertyManager(); mine re-reads the AutoRefCount [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#4 target] flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

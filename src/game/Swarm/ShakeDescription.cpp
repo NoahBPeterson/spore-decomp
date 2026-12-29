@@ -143,11 +143,7 @@ template <class T> struct SimpleVec {
   T* mpBegin;                                        // +0x00
   T* mpEnd;                                          // +0x04
   T* mpCap;                                          // +0x08
-  void DoInsertValue(T* pos, const T& value);        // 0x008399d0
-};
-struct RNG {
-  int mState;
-  void setSeed(u32 seed);
+  __declspec(noalias) void DoInsertValue(T* pos, const T& value);        // 0x008399d0
 };
 struct VecP8 : SimpleVec<FloatPair> {                   // 0x30 bytes
   char mPad0c[0x24];                                 // +0x0c
@@ -409,54 +405,50 @@ void Eff::FUN_00abe090(CTrans* by, CTrans* src)
     D(this, 0x24) = *(int*)&t.z;
 }
 
+typedef void* (__thiscall* ErasePoints)(VecP8* self, FloatPair* first, FloatPair* last);   // 0x00d018d0, vector::erase
+struct NoisePoint : FloatPair { NoisePoint() {} NoisePoint(float x, float y) { mX = x; mY = y; } };
+// eastl::vector<...>::resize and push_back
+static __forceinline void ResizePoints(VecP8& v, u32 n)
+{
+  const u32 count = (u32)(v.mpEnd - v.mpBegin);
+  if (count < n) {
+    v.InsertN_B(v.mpEnd, n - count, &NoisePoint());
+  } else {
+    ((ErasePoints)&Fd018d0)(&v, v.mpBegin + n, v.mpEnd);
+  }
+}
+static __forceinline void PushPoint(VecP8& v, const FloatPair& point)
+{
+  if (v.mpEnd < v.mpCap) {
+    FloatPair* const end = v.mpEnd++;
+    if (end) {
+      end->mX = point.mX;
+      end->mY = point.mY;
+    }
+  } else {
+    v.DoInsertValue(v.mpEnd, point);
+  }
+}
+
 // @ 0x00abe110
 void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
 {
   mField10 = cfg->v20();
   mField14 = cfg->v2c();
   if (gNoisePairsA.mpBegin == gNoisePairsA.mpEnd) {
-    u32 count = (u32)(gNoisePairsA.mpEnd - gNoisePairsA.mpBegin);
-    Pair8 fillValue;
-    if (count < 0x40) {
-      gNoisePairsA.InsertN_B(gNoisePairsA.mpEnd, 0x40 - (int)count, &fillValue);
-    } else {
-      Fd018d0(&gNoisePairsA, 0, (int*)(gNoisePairsA.mpBegin + 0x40), (int*)gNoisePairsA.mpEnd);
-    }
-    count = (u32)(gNoisePairsB.mpEnd - gNoisePairsB.mpBegin);
-    if (count < 0x40) {
-      gNoisePairsB.InsertN_B(gNoisePairsB.mpEnd, 0x40 - (int)count, &fillValue);
-    } else {
-      Fd018d0(&gNoisePairsB, 0, (int*)(gNoisePairsB.mpBegin + 0x40), (int*)gNoisePairsB.mpEnd);
-    }
-    RNG rng;
-    rng.setSeed(0x58);
-    Pair8 minv;
-    Pair8 maxv;
-    maxv.mX = 10.0f;
-    maxv.mY = 10.0f;
-    minv.mX = -10.0f;
-    minv.mY = -10.0f;
+    ResizePoints(gNoisePairsA, 0x40);
+    ResizePoints(gNoisePairsB, 0x40);
+    EA::Random::RandomLinearCongruential random;
+    random.SetSeed(0x58);
+    NoisePoint high(10.0f, 10.0f);
+    NoisePoint low(-10.0f, -10.0f);
     for (int i = 0; i < 0x40; ++i) {
-      FloatPair* p = (FloatPair*)FUN_00abda70((float*)&fillValue, rng.mState, (float*)&minv, (float*)&maxv);
-      if (gNoisePairsA.mpEnd < gNoisePairsA.mpCap) {
-        *gNoisePairsA.mpEnd = *p;
-        ++gNoisePairsA.mpEnd;
-      } else {
-        gNoisePairsA.DoInsertValue(gNoisePairsA.mpEnd, *p);
-      }
+      NoisePoint point;
+      PushPoint(gNoisePairsA, *(const FloatPair*)FUN_00abda70(&point.mX, (int)&random, &low.mX, &high.mX));
     }
-    float scale = g_noiseSeed * 0.015625f;
-    for (int i = 0; i < 0x40; ++i) {
-      FloatPair p;
-      p.mX = 0.0f;
-      p.mY = (float)sinf((float)i * scale) * 10.0f;
-      if (gNoisePairsB.mpEnd < gNoisePairsB.mpCap) {
-        *gNoisePairsB.mpEnd = p;
-        ++gNoisePairsB.mpEnd;
-      } else {
-        gNoisePairsB.DoInsertValue(gNoisePairsB.mpEnd, p);
-      }
-    }
+    const float scale = g_noiseSeed * 0.015625f;
+    for (int i = 0; i < 0x40; ++i)
+      PushPoint(gNoisePairsB, NoisePoint(0.0f, sinf((float)i * scale) * 10.0f));
   }
 }
 
@@ -464,30 +456,31 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
 namespace EA { namespace Swarm {
 cShakeDescription* cShakeDescription::create(void* a, void* b)
 {
-  cShakeDescription* p = (cShakeDescription*)operator new[](0x4c, "Swarm", 0, 0, 0, 0);
-  cShakeDescription* result = 0;
-  if (p) {
-    float zero = 0.0f;
-    float one = DAT_01485720;
-    p->mpField04 = 0;
-    p->mHash = 0xcbb908f4;
-    p->mpVtbl = (void*)&g_vtbl_14599a8;
-    p->mpField0c = 0;
-    p->mField10 = zero;
-    p->mField14 = one;
-    p->mpField18 = 0;
-    p->mpField1c = 0;
-    p->mpField20 = 0;
-    p->mpField2c = 0;
-    p->mpField30 = 0;
-    p->mpField34 = 0;
-    p->mpField44 = 0;
-    p->mField40 = one;
-    p->mField48 = zero;
-    result = p;
+  int zero = 0;
+  int block = (int)operator new[](0x4c, "Swarm", zero, zero, (const char*)zero, zero);
+  if (block != zero) {
+    float fzero = 0.0f;
+    float one = 1.0f;
+    *(int*)((char*)block + 4) = zero;
+    *(int*)((char*)block + 8) = (int)0xcbb908f4;
+    *(int*)block = (int)&g_vtbl_14599a8;
+    char* tail = (char*)block + 12;
+    *(int*)tail = zero;
+    *(float*)(tail + 4) = fzero;
+    *(float*)(tail + 8) = one;
+    *(int*)((char*)block + 24) = zero;
+    *(int*)((char*)block + 28) = zero;
+    *(int*)((char*)block + 32) = zero;
+    *(int*)((char*)block + 44) = zero;
+    *(int*)((char*)block + 48) = zero;
+    *(int*)((char*)block + 52) = zero;
+    *(int*)((char*)block + 68) = zero;
+    *(float*)((char*)block + 64) = one;
+    *(float*)((char*)block + 72) = fzero;
+    zero = block;
   }
-  FUN_00abd9c0((int*)a, (int)b, (char*)result);
-  return result;
+  FUN_00abd9c0((int*)a, (int)b, (char*)zero);
+  return (cShakeDescription*)zero;
 }
 }}  // namespace EA::Swarm
 

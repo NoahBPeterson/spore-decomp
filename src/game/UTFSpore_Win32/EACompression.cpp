@@ -18,7 +18,7 @@ extern "C" int   __cdecl ReadBigEndian(void*, int);       // 0x0092c270
 #pragma intrinsic(__stosd)
 typedef unsigned short ushort;
 
-int __cdecl Refpack_iCompress(int, int, int, int, int, int);
+int __cdecl Refpack_iCompress(uint8_t* dst, const uint8_t* src, int left, int window, int* table, int* link);
 void operator delete[](void*);                                      // 0x00f47380
 // ---- items of slice s0092c510 end
 
@@ -41,157 +41,228 @@ void EA::Util::WriteToBigEndian(void * dst, unsigned int value, int size)
 }  // namespace EA::Util
 
 // @ 0x0092c340
-int DecodeUnchecked(unsigned char* dst, unsigned hint, unsigned char* src)
+// RefPack::DecodeUnchecked: expands `src` into `dst` without bounds checks and returns the unpacked size.
+int DecodeUnchecked(unsigned char* dst, unsigned /*hint*/, unsigned char* src)
 {
-    (void)dst; (void)hint; (void)src; return 0;
-}
-
-// @ 0x0092c510
-int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash, int link)
-{
-    uint8_t* _Src = (uint8_t*)src;
-    uint8_t* cur = (uint8_t*)src;
-    uint8_t* out = (uint8_t*)dst;
-    uint32_t* hashT = (uint32_t*)hash;
-    uint32_t* linkT = (uint32_t*)link;
-    uint32_t uMaxOff = (uint32_t)maxOff;
-    uint32_t lit = 0;
-    uint32_t remain = (uint32_t)(srcLen - 4);
-
-    memset(hashT, -1, 0x40000);
-    for (;;) {
-        if ((int)remain < 0) {
-            uint32_t n = lit + 4 + remain;
-            while (3 < n) {
-                uint32_t chunk = n & 0xfffffffc;
-                if (0x70 < (int)chunk) chunk = 0x70;
-                n -= chunk;
-                if (dst != 0) {
-                    *out = (uint8_t)((chunk >> 2) - 0x21);
-                    memcpy(out + 1, _Src, chunk);
-                }
-                _Src += chunk;
-                out += chunk + 1;
-            }
-            if (dst != 0) *out = (uint8_t)(n - 4);
-            out += 1;
-            if (n != 0) {
-                if (dst != 0) memcpy(out, _Src, n);
-                out += n;
-            }
-            return (int)(out - (uint8_t*)dst);
+    const unsigned char* in = src;
+    unsigned char* out = dst;
+    int size = 0;
+    if (in) {
+        unsigned type = *in++;
+        type = (type << 8) + *in++;
+        if (type & 0x8000) {             // 4-byte sizes
+            if (type & 0x100)            // the packed size comes first
+                in += 4;
+            size = *in++;
+            size = (size << 8) + *in++;
+            size = (size << 8) + *in++;
+            size = (size << 8) + *in++;
+        } else {
+            if (type & 0x100)
+                in += 3;
+            size = *in++;
+            size = (size << 8) + *in++;
+            size = (size << 8) + *in++;
         }
 
-        uint32_t bestOff = 0;
-        uint32_t bestLen = 2;
-        uint32_t bestCode = 2;
-        uint32_t maxCmp = remain;
-        if (0x403 < (int)remain) maxCmp = 0x404;
-        uint32_t h = ((uint32_t)cur[0] << 8 | cur[2]) ^ ((uint32_t)cur[1] << 4);
-        uint32_t cand = hashT[h];
-        uint32_t pos = (uint32_t)(cur - (uint8_t*)src);
-        int32_t d = (int32_t)(pos - uMaxOff);
-        uint32_t start = d < 1 ? 0 : (uint32_t)d;
-        uint32_t uVar11 = cand;
-
-        if ((int)start <= (int)cand) {
-            do {
-                uint8_t* p = (uint8_t*)src + uVar11;
-                if (cur[bestLen] == p[bestLen] && maxCmp != 0) {
-                    uint32_t off = (uint32_t)(cur - p);
-                    uint32_t i = 0;
-                    do {
-                        uint8_t* q = p + off;
-                        uint8_t c = *p;
-                        p++;
-                        if (*q != c) break;
-                        i++;
-                    } while (i < maxCmp);
-                    if (bestLen < i) {
-                        uint32_t off1 = off - 1;
-                        uint32_t code;
-                        if (off1 < 0x400 && i < 0xb) code = 2;
-                        else if (0x3fff < off1 || (code = 3, 0x43 < i)) code = 4;
-                        if ((bestLen - bestCode) + 4 < (i - code) + 4) {
-                            bestLen = i;
-                            bestCode = code;
-                            bestOff = off1;
-                            if (0x403 < i) break;
-                        }
-                    }
-                }
-                uVar11 = linkT[uVar11 & uMaxOff];
-            } while ((int)start <= (int)uVar11);
-
-            if ((bestCode < bestLen) && (3 < (int)remain)) {
-                while (3 < lit) {
-                    uint32_t chunk = lit & 0xfffffffc;
-                    if (0x70 < (int)chunk) chunk = 0x70;
-                    lit -= chunk;
-                    if (dst != 0) {
-                        *out = (uint8_t)((chunk >> 2) - 0x21);
-                        memcpy(out + 1, _Src, chunk);
-                    }
-                    _Src += chunk;
-                    out += chunk + 1;
-                }
-                uint8_t cLen = (uint8_t)bestLen;
-                uint8_t cLit = (uint8_t)lit;
-                uint8_t cOff = (uint8_t)bestOff;
-                if (bestCode == 2) {
-                    if (dst == 0) out += 2;
-                    else {
-                        *out = (uint8_t)(((bestOff >> 3) & 0xe0) + (cLen - 3) * 4 + cLit);
-                        out[1] = cOff;
-                        out += 2;
-                    }
-                } else {
-                    uint8_t cOffHi = (uint8_t)(bestOff >> 8);
-                    if (bestCode == 3) {
-                        if (dst == 0) out += 3;
-                        else {
-                            *out = (uint8_t)(cLen + 0x7c);
-                            out[1] = (uint8_t)(cOffHi + cLit * 0x40);
-                            out[2] = cOff;
-                            out += 3;
-                        }
-                    } else if (dst == 0) {
-                        out += 4;
-                    } else {
-                        *out = (uint8_t)(((bestLen - 5 >> 6) & 0xfc) + ((bestOff >> 0xc) & 0xf0) + cLit - 0x40);
-                        out[1] = cOffHi;
-                        out[2] = cOff;
-                        out[3] = (uint8_t)(bestLen - 5);
-                        out += 4;
-                    }
-                }
-                if (lit != 0) {
-                    if (dst != 0) memcpy(out, _Src, lit);
-                    out += lit;
-                }
-                lit = 0;
-                uint32_t cnt = bestLen;
-                if (0 < (int)cnt) {
-                    do {
-                        h = ((uint32_t)cur[0] << 8 | cur[2]) ^ ((uint32_t)cur[1] << 4);
-                        cur++;
-                        linkT[pos & uMaxOff] = hashT[h];
-                        hashT[h] = pos;
-                        pos++;
-                        cnt--;
-                    } while (cnt != 0);
-                }
-                remain -= bestLen;
-                _Src = cur;
+        for (;;) {
+            const unsigned char first = *in++;
+            if (!(first & 0x80)) {       // short form: 2 bytes
+                const unsigned char second = *in++;
+                unsigned run = first & 3;
+                while (run--)
+                    *out++ = *in++;
+                const unsigned char* ref = out - 1 - second - ((first & 0x60) << 3);
+                run = ((first & 0x1c) >> 2) + 3 - 1;
+                do {
+                    *out++ = *ref++;
+                } while (run--);
                 continue;
             }
+            if (!(first & 0x40)) {       // int form: 3 bytes
+                const unsigned char second = *in++;
+                const unsigned char third = *in++;
+                unsigned run = second >> 6;
+                while (run--)
+                    *out++ = *in++;
+                const unsigned char* ref = out - 1 - ((second & 0x3f) << 8) - third;
+                run = (first & 0x3f) + 4 - 1;
+                do {
+                    *out++ = *ref++;
+                } while (run--);
+                continue;
+            }
+            if (!(first & 0x20)) {       // very int form: 4 bytes
+                const unsigned char second = *in++;
+                const unsigned char third = *in++;
+                const unsigned char fourth = *in++;
+                unsigned run = first & 3;
+                while (run--)
+                    *out++ = *in++;
+                const unsigned char* ref = out - 1 - ((first & 0x10) >> 4 << 16) - (second << 8) - third;
+                run = ((first & 0x0c) >> 2 << 8) + fourth + 5 - 1;
+                do {
+                    *out++ = *ref++;
+                } while (run--);
+                continue;
+            }
+            unsigned run = ((first & 0x1f) << 2) + 4;    // literal run
+            if (run <= 112) {
+                while (run--)
+                    *out++ = *in++;
+                continue;
+            }
+            run = first & 3;             // end of data, with up to 3 literals
+            while (run--)
+                *out++ = *in++;
+            break;
         }
-        lit++;
-        linkT[pos & uMaxOff] = cand;
-        cur++;
-        remain -= 1;
-        hashT[h] = pos;
     }
+    return size;
+}
+
+static inline int Lesser(int a, int b) { return a < b ? a : b; }
+static inline int Greater(int a, int b) { return a > b ? a : b; }
+static inline uint32_t HashOf(const uint8_t* p) { return ((p[0] << 8) | p[2]) ^ (p[1] << 4); }
+static inline uint32_t MatchLength(const uint8_t* a, const uint8_t* b, uint32_t most)
+{
+    uint32_t n;
+    for (n = 0; n < most && *a++ == *b++; ++n)
+        ;
+    return n;
+}
+
+// Packs `left` bytes at `src` in EA's refpack format: runs of plain bytes and references back into what was already
+// packed, found through a table of the last place each hash was seen and a chain of earlier ones.  Returns the packed
+// size; with no `dst` it only measures.
+// @ 0x0092c510
+int __cdecl Refpack_iCompress(uint8_t* dst, const uint8_t* src, int left, int window, int* table, int* link)
+{
+    uint32_t run = 0;   // plain bytes from `from` that are not written yet
+    const uint8_t* from = src;
+    const uint8_t* at = src;
+    uint8_t* to = dst;
+    memset(table, -1, 65536 * sizeof(int));
+    left -= 4;
+    while (left >= 0) {
+        uint32_t bestOffset = 0;
+        uint32_t bestLength = 2;
+        uint32_t bestCost = 2;
+        uint32_t most = Lesser(left, 1028);
+        uint32_t hash = HashOf(at);
+        int spotted = table[hash];
+        int here = at - src;
+        int lowest = Greater(here - window, 0);
+        if (spotted >= lowest) {
+            do {
+                const uint8_t* old = src + spotted;
+                if (at[bestLength] == old[bestLength]) {
+                    const uint32_t length = MatchLength(at, old, most);
+                    if (length > bestLength) {
+                        uint32_t offset = (uint32_t)(at - old) - 1;
+                        uint32_t cost;
+                        if (offset < 1024 && length <= 10)
+                            cost = 2;
+                        else if (offset < 16384 && length <= 67)
+                            cost = 3;
+                        else
+                            cost = 4;
+                        if (length - cost + 4 > bestLength - bestCost + 4) {
+                            bestLength = length;
+                            bestCost = cost;
+                            bestOffset = offset;
+                            if (bestLength >= 1028)
+                                break;
+                        }
+                    }
+                }
+                spotted = link[spotted & window];
+            } while (spotted >= lowest);
+        }
+        if (bestCost < bestLength && left >= 4) {
+            while (run > 3) {
+                uint32_t part = Lesser(112, run & ~3);
+                run -= part;
+                if (dst) {
+                    *to++ = (uint8_t)(0xdf + (part >> 2));
+                    memcpy(to, from, part);
+                } else {
+                    ++to;
+                }
+                from += part;
+                to += part;
+            }
+            if (bestCost == 2) {
+                if (dst) {
+                    *to++ = (uint8_t)(((bestOffset >> 3) & 0xe0) + ((bestLength - 3) << 2) + run);
+                    *to++ = (uint8_t)bestOffset;
+                } else {
+                    to += 2;
+                }
+            } else if (bestCost == 3) {
+                if (dst) {
+                    *to++ = (uint8_t)(0x80 + (bestLength - 4));
+                    *to++ = (uint8_t)((run << 6) + (bestOffset >> 8));
+                    *to++ = (uint8_t)bestOffset;
+                } else {
+                    to += 3;
+                }
+            } else {
+                if (dst) {
+                    *to++ = (uint8_t)(0xc0 + ((bestOffset >> 16) << 4) + (((bestLength - 5) >> 8) << 2) + run);
+                    *to++ = (uint8_t)(bestOffset >> 8);
+                    *to++ = (uint8_t)bestOffset;
+                    *to++ = (uint8_t)(bestLength - 5);
+                } else {
+                    to += 4;
+                }
+            }
+            if (run) {
+                if (dst)
+                    memcpy(to, from, run);
+                to += run;
+                run = 0;
+            }
+            for (int n = 0; n < (int)bestLength; ++n) {
+                hash = HashOf(at);
+                int spot = at - src;
+                link[spot & window] = table[hash];
+                table[hash] = spot;
+                ++at;
+            }
+            from = at;
+            left -= bestLength;
+        } else {
+            link[here & window] = table[hash];
+            table[hash] = here;
+            ++run;
+            ++at;
+            --left;
+        }
+    }
+    left += 4;
+    run += left;
+    while (run > 3) {
+        uint32_t part = Lesser(112, run & ~3);
+        run -= part;
+        if (dst) {
+            *to++ = (uint8_t)(0xdf + (part >> 2));
+            memcpy(to, from, part);
+        } else {
+            ++to;
+        }
+        from += part;
+        to += part;
+    }
+    if (dst)
+        *to = (uint8_t)(0xfc + run);
+    ++to;
+    if (run) {
+        if (dst)
+            memcpy(to, from, run);
+        to += run;
+    }
+    return to - dst;
 }
 
 // @ 0x0092c8e0
@@ -213,9 +284,9 @@ extern "C" int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, 
     if (dst_v != 0) {
         *(unsigned short*)dst_v = _byteswap_ushort((unsigned short)hdr);
         EA::Util::WriteToBigEndian((void*)(dst_v + 2), srcLen, hsize);
-        r = Refpack_iCompress(dst_v + 2 + hsize, src_v, srcLen, maxOff, (int)hash, (int)link);
+        r = Refpack_iCompress((uint8_t*)(dst_v + 2 + hsize), (const uint8_t*)src_v, srcLen, maxOff, (int*)hash, (int*)link);
     } else {
-        r = Refpack_iCompress(0, src_v, srcLen, maxOff, (int)hash, (int)link);
+        r = Refpack_iCompress(0, (const uint8_t*)src_v, srcLen, maxOff, (int*)hash, (int*)link);
     }
     operator delete[](hash);
     operator delete[](link);

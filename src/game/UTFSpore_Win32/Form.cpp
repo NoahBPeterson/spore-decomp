@@ -34,12 +34,15 @@ struct WideHashtable { void __thiscall DoFreeNodes(void** ppBuckets, unsigned nB
 // ---- items of slice s008fb7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class Page;
 namespace Style {
-enum Unit { Unit_Auto = 10, Unit_Pixels = 1 };
+enum Unit { Unit_Number = 0, Unit_Pixels = 1, Unit_Auto = 10 };
 }
 namespace Style {
 struct Length {
     float mValue;   // +0
     int   mUnits;   // +4
+    Length() : mValue(0.0f), mUnits(Unit_Number) {}
+    Length(float v, int u) : mValue(v), mUnits(u) {}
+    void Set(float v, int u) { mValue = v; mUnits = u; }
 };
 }
 namespace Style {
@@ -64,6 +67,8 @@ namespace Style {
     float    mfMaxLoadFactor;   // +0x00
     float    mfGrowthFactor;    // +0x04
     uint32_t mnNextResize;      // +0x08
+    PoolRehashPolicy(float fMaxLoadFactor = 1.0f, float fGrowthFactor = 2.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(fGrowthFactor), mnNextResize(0) {}
     struct Result {
         unsigned char mbFlag;           // +0
         unsigned int  mnNewBucketCount; // +4
@@ -91,6 +96,7 @@ namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 namespace Style {
 struct CounterMap {
+    struct UniqueTag {};
     struct node { const wchar_t* key; int value; node* mpNext; };
     struct iterator {
         node* mpNode;       // +0
@@ -99,6 +105,19 @@ struct CounterMap {
         iterator() {}
         iterator(node** b) : mpNode(*b), mpBucket(b) {}
         iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+        void IncrementBucket()
+        {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+        void Increment()
+        {
+            mpNode = mpNode->mpNext;
+            while (mpNode == 0)
+                mpNode = *++mpBucket;
+        }
     };
     struct InsertResult {
         node* mpNode;       // +0
@@ -114,27 +133,53 @@ struct CounterMap {
     PoolRehashPolicy mRehashPolicy; // +0x10
     uint32_t mField1c;          // +0x1c
 
-    void  DoRehash(unsigned int nNewBucketCount);                                  // 0x008fbac0
-    iterator find(const wchar_t* const& k);                                        // 0x008fbbf0
-    InsertResult insert(const value_type& value, const wchar_t* pKey);             // 0x008fbc80
-    void mFieldsInit()
+    CounterMap() : mRehashPolicy(1.0f, 2.0f)
     {
-        mRehashPolicy.mfMaxLoadFactor = 1.0f;
-        mRehashPolicy.mfGrowthFactor = 2.0f;
         mnBucketCount = 1;
+        mpBucketArray = (node**)eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
-        mpBucketArray = (node**)eastl::gpEmptyBucketArray;
+    }
+
+    void  DoRehash(unsigned int nNewBucketCount);                                  // 0x008fbac0
+    iterator find(const wchar_t* const& k);                                        // 0x008fbbf0
+    InsertResult insert(const value_type& value, UniqueTag);                       // 0x008fbc80
+    __forceinline iterator begin()
+    {
+        iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.IncrementBucket();
+        return i;
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __forceinline int& operator[](const wchar_t* const& k)
+    {
+        iterator it = find(k);
+        if (it.mpNode == mpBucketArray[mnBucketCount]) {
+            value_type v;
+            v.first = k;
+            v.second = 0;
+            InsertResult r = insert(v, UniqueTag());
+            return r.mpNode->value;
+        }
+        return it.mpNode->value;
     }
 };
 }
 namespace Style {
 struct Edge {                       // 0x20 bytes
-    Length mBorder;                 // +0x00
-    Length mPadding;                // +0x08
-    Length mMargin;                 // +0x10
-    uint32_t mBorderColor;          // +0x18
-    uint32_t mBorderStyle;          // +0x1c
+    Length   mMargin;               // +0x00
+    Length   mPadding;              // +0x08
+    Length   mBorder;               // +0x10
+    uint32_t mBorderStyle;          // +0x18
+    uint32_t mBorderColor;          // +0x1c
+    Edge()
+        : mMargin(0.0f, Unit_Pixels)
+        , mPadding(0.0f, Unit_Pixels)
+        , mBorder(1.0f, Unit_Pixels)
+        , mBorderStyle(0)
+        , mBorderColor(0)
+    {}
 };
 }
 namespace Style {
@@ -173,27 +218,27 @@ public:
     uint32_t    mTextTransform;         // +0x2e0
     Length      mTextIndent;            // +0x2e4
     Edge        mEdges[4];              // +0x2ec .. +0x36b
-    Length      mBoxX;                  // +0x36c
-    Length      mBoxY;                  // +0x374
-    uint32_t    mField37c;              // +0x37c
-    uint32_t    mField380;              // +0x380
-    uint32_t    mField384;              // +0x384
+    Length      mBoxWidth;              // +0x36c
+    Length      mBoxHeight;             // +0x374
+    uint32_t    mFloat;                 // +0x37c
+    uint32_t    mClearFloat;            // +0x380
+    uint32_t    mPosition;              // +0x384
     Length      mBoxOffset[4];          // +0x388 .. +0x3a7
-    uint32_t    mTableAlign;            // +0x3a8
-    uint32_t    mField3ac;              // +0x3ac
-    uint32_t    mField3b0;              // +0x3b0
-    uint32_t    mField3b4;              // +0x3b4
-    uint32_t    mField3b8;              // +0x3b8
+    uint32_t    mDisplay;               // +0x3a8
+    uint32_t    mWhitespaceMode;        // +0x3ac
+    uint32_t    mListStyleType;         // +0x3b0
+    const wchar_t* mListStyleImage;     // +0x3b4
+    uint32_t    mListStylePosition;     // +0x3b8
     CounterMap  mCounters;              // +0x3bc
     CounterMap  mCounterIncrement;      // +0x3dc
     CounterMap  mCounterReset;          // +0x3fc
     Length      mBorderSpacingH;        // +0x41c
     Length      mBorderSpacingV;        // +0x424
-    uint32_t    mField42c;              // +0x42c
+    uint32_t    mTableAlign;            // +0x42c
     FontMetrics mFontMetrics;           // +0x430
-    uint32_t    mField444;              // +0x444
-    uint32_t    mField448;              // +0x448
-    uint32_t    mField44c;              // +0x44c
+    float       mFontAscent;            // +0x444
+    float       mFontDescent;           // +0x448
+    void*       mpInlineBorder;         // +0x44c
 };
 }
 // ---- items of slice s008fb7e0 end
@@ -254,10 +299,20 @@ static __forceinline Node* ListNext(Node* n) {
 static __forceinline Node* ListEndP(void* sentinel) {
     return (Node*)(sentinel ? (char*)sentinel - 4 : 0);
 }
-struct WStr16 {               // 0x0c, eastl::basic_string<wchar_t> header
+extern wchar_t gEmptyString16[];
+struct WStr16 {               // 0x10, eastl::basic_string<wchar_t>
     u16* mpBegin;             // 0x00
     u16* mpEnd;               // 0x04
     u16* mpCapacity;          // 0x08
+    u32  mAllocator;          // 0x0c
+    WStr16()
+        : mpBegin((u16*)gEmptyString16), mpEnd((u16*)gEmptyString16), mpCapacity((u16*)gEmptyString16 + 1) {}
+    ~WStr16()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0)
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
 };
 struct Link {                 // 0x14, Element::mpLink
     const u16* mpURI;         // 0x00
@@ -333,6 +388,15 @@ struct Attr {                 // sizeof 0x20
     u16*  mpName;             // 0x18
     u16*  mpValue;            // 0x1c
 };
+struct ElementVirtuals {      // the virtual functions of a DOM element; Node above spells its vtable as a plain member
+    virtual void Vf00();
+    virtual void Vf04();
+    virtual void GetTextContent(WStr16& text);                // +0x08
+    virtual void Vf0c();
+    virtual void Vf10();
+    virtual void Vf14();
+    virtual bool IsFormControl();                             // +0x18
+};
 struct IFormControlMgr {
 virtual void Vf00();
 virtual void Vf04();
@@ -391,15 +455,23 @@ struct Box5 {
 struct UnitA { int v; };   // 0x8f9660
 struct UnitB { int v; };   // 0x8f95c0
 struct FontMetrics_s008f_c670 {
-    int f0;
-    int f4;
-    int f8;
-    int fc;
-    float f10;      // +0x10
-    float f14;      // +0x14
-    int f18, f1c, f20;
-    float f24;      // +0x24
-    int pad[4];
+    int   mfSizeRaw;               // +0x00 (EA::Text::FontMetrics::mfSize)
+    int   mPitch;                  // +0x04
+    float mfHAdvanceXMax;          // +0x08
+    float mfVAdvanceYMax;          // +0x0c
+    float mfAscent;                // +0x10
+    float mfDescent;               // +0x14
+    float mfLeading;               // +0x18
+    float mfBaseline;              // +0x1c
+    float mfLineHeight;            // +0x20
+    float mfXHeight;               // +0x24
+    float mfCapsHeight;            // +0x28
+    float mfUnderlinePosition;     // +0x2c
+    float mfUnderlineThickness;    // +0x30
+    float mfLinethroughPosition;   // +0x34
+    float mfLinethroughThickness;  // +0x38
+    float mfOverlinePosition;      // +0x3c
+    float mfOverlineThickness;     // +0x40
 };
 struct FontObj {
 virtual void o0();
@@ -439,7 +511,7 @@ struct HMapA {
 };
 template <typename T> inline const T& Clamp(const T& v, const T& lo, const T& hi)
 {
-    return (v > hi) ? hi : ((lo > v) ? lo : v);
+    return (v > hi) ? hi : (!(v < lo) ? v : lo);
 }
 struct TextStyle_s008f_c670 {
     TextStyle_s008f_c670* parent;          // +0
@@ -524,68 +596,47 @@ void Form::ExcludeGroups(Element* elem, const u16* group, const u16* value)
             self->ExcludeGroups((Element*)n, group, value);
     }
 }
-extern wchar_t gEmptyString16[];
 
 // @ 0x008e4ce0
 void Form::GatherControlValues(Element* elem, void* cb, void* ctx, void* arg4)
 {
-    Form* self = this;
-    IFormControlMgr* mgr;
-    WStr16 str;
-    u32 elementType;
-    const u16* type;
-    const u16* value;
-    const u16* name;
-
-    bool enabled = ((u8 (__thiscall*)(Element*))(*(void***)elem)[0x18 / 4])(elem) != 0 &&
-                   elem->GetAttr(g_pAttrDisabled) == 0;
-    if (enabled) {
-        enum { kNone, kCollect, kCollectChecked };
-        int mode = kNone;
-        mgr = (IFormControlMgr*)((Document*)elem->mpDocument)->mpFormControlMgr;
-        elementType = elem->mElementType;
-        str.mpBegin = ((u16*)gEmptyString16);
-        str.mpEnd = ((u16*)gEmptyString16);
-        str.mpCapacity = ((u16*)gEmptyString16) + 1;
+    GatherCallback callback = (GatherCallback)cb;
+    if (((ElementVirtuals*)elem)->IsFormControl() &&
+        elem->GetAttr(g_pAttrDisabled) == 0) {
+        IFormControlMgr* mgr = (IFormControlMgr*)((Document*)elem->mpDocument)->mpFormControlMgr;
+        u32 elementType = elem->mElementType;
+        WStr16 str;
         if (elementType == 0x17) {
-            type = elem->GetAttrValue(g_pAttrType);
-            if (type == 0 || _wcsicmp((const wchar_t*)type, L"text") == 0 ||
-                _wcsicmp((const wchar_t*)type, L"password") == 0 ||
-                _wcsicmp((const wchar_t*)type, L"hidden") == 0) {
-                mode = kCollect;
-            } else if (_wcsicmp((const wchar_t*)type, L"checkbox") == 0 ||
-                       _wcsicmp((const wchar_t*)type, L"radio") == 0) {
-                mode = kCollectChecked;
-            } else if (_wcsicmp((const wchar_t*)type, L"submit") != 0) {
-                if (_wcsicmp((const wchar_t*)type, L"file") != 0)
-                    _wcsicmp((const wchar_t*)type, L"image");
-            } else {
-                value = elem->GetAttrValue(g_pAttrValue);
-                name = elem->GetAttrValue(g_pAttrName);
-                if (value != 0 && name != 0 && elem == self->mpActiveSubmit)
-                    ((GatherCallback)cb)(name, value, ctx);
+            const wchar_t* type = (const wchar_t*)elem->GetAttrValue(g_pAttrType);
+            if (type == 0 || _wcsicmp(type, L"text") == 0 || _wcsicmp(type, L"password") == 0 ||
+                _wcsicmp(type, L"hidden") == 0) {
+                mgr->GetValue(elem, &str);
+                callback(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
+            } else if (_wcsicmp(type, L"checkbox") == 0 || _wcsicmp(type, L"radio") == 0) {
+                mgr->GetValue(elem, &str);
+                if (!str.empty())
+                    callback(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
+            } else if (_wcsicmp(type, L"submit") == 0) {
+                const u16* value = elem->GetAttrValue(g_pAttrValue);
+                const u16* name = elem->GetAttrValue(g_pAttrName);
+                if (value != 0 && name != 0 && elem == mpActiveSubmit)
+                    callback(name, value, ctx);
+            } else if (_wcsicmp(type, L"file") == 0) {
+                // not supported: contributes nothing
+            } else if (_wcsicmp(type, L"image") == 0) {
+                // not supported: contributes nothing
             }
         } else if (elementType == 0x18 || elementType == 0x1a) {
-            mode = kCollect;
-        }
-        if (mode == kCollect) {
             mgr->GetValue(elem, &str);
-            ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
-        } else if (mode == kCollectChecked) {
-            mgr->GetValue(elem, &str);
-            if (str.mpBegin != str.mpEnd)
-                ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
+            callback(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
         }
-        if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
-            operator delete[](str.mpBegin);
     }
-    {
-        IntList* list = &elem->mChildNodes;
-        void* end = (char*)elem + 0x18;
-        for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
-            if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
-                self->GatherControlValues((Element*)n, cb, ctx, arg4);
-        }
+    IntList* list = &elem->mChildNodes;
+    void* end = (char*)elem + 0x18;
+    Node* first = ListHead(list);
+    for (Node* n = first; n != ListEndP(end); n = ListNext(n)) {
+        if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
+            GatherControlValues((Element*)n, cb, ctx, arg4);
     }
 }
 
@@ -600,23 +651,23 @@ extern const wchar_t kEmptyString16[];
 // @ 0x008e4f20
 void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
 {
-    Form* self = this;
-    IFormControlMgr* mgr = (IFormControlMgr*)((Document*)self->mpDocument)->mpFormControlMgr;
-    if (((u8 (__thiscall*)(Element*))(*(void***)elem)[0x18 / 4])(elem) != 0) {
+    IFormControlMgr* mgr = (IFormControlMgr*)((Document*)mpDocument)->mpFormControlMgr;
+    if (((ElementVirtuals*)elem)->IsFormControl()) {
         switch (elem->mElementType) {
         case 0x17: {
-            const u16* type = elem->GetAttrValue(g_pAttrType);
+            const wchar_t* type = (const wchar_t*)elem->GetAttrValue(g_pAttrType);
             const u16* value = elem->GetAttrValue(g_pAttrValue);
-            if (_wcsicmp((const wchar_t*)type, (const wchar_t*)g_pAttrCheckbox) == 0) {
+            if (_wcsicmp(type, (const wchar_t*)g_pAttrCheckbox) == 0) {
                 bool checked = elem->GetAttrValue(g_pAttrChecked) != 0;
                 mgr->SetValue(elem, checked ? value : 0);
-            } else if (_wcsicmp((const wchar_t*)type, (const wchar_t*)g_pAttrRadio) == 0) {
-                const wchar_t* name = (const wchar_t*)elem->GetAttrValue(g_pAttrName);
+            } else if (_wcsicmp(type, (const wchar_t*)g_pAttrRadio) == 0) {
+                const u16* name = elem->GetAttrValue(g_pAttrName);
+                const wchar_t* key = (const wchar_t*)name;
                 const u16* checked = elem->GetAttrValue(g_pAttrChecked);
                 if (name != 0 && value != 0) {
-                    Style::CounterMap::iterator it = ((Style::CounterMap*)map)->find(name);   // folded: one find for both maps
+                    Style::CounterMap::iterator it = ((Style::CounterMap*)map)->find(key);   // folded: one find for both maps
                     if ((void*)it.mpNode == map->mpBucketArray[map->mnBucketCount] || checked != 0)
-                        (*map)[name] = (const wchar_t*)value;
+                        (*map)[key] = (const wchar_t*)value;
                 }
             } else {
                 mgr->SetValue(elem, value != 0 ? value : ((u16*)kEmptyString16));
@@ -629,25 +680,19 @@ void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
             break;
         }
         case 0x1a: {
-            void (__thiscall* collect)(Element*, WStr16*) =
-                (void (__thiscall*)(Element*, WStr16*))(*(void***)elem)[0x8 / 4];
             WStr16 str;
-            str.mpBegin = ((u16*)gEmptyString16);
-            str.mpEnd = ((u16*)gEmptyString16);
-            str.mpCapacity = ((u16*)gEmptyString16) + 1;
-            collect(elem, &str);
+            ((ElementVirtuals*)elem)->GetTextContent(str);
             mgr->SetValue(elem, str.mpBegin);
-            if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
-                operator delete[](str.mpBegin);
             break;
         }
         }
     }
     IntList* list = &elem->mChildNodes;
     void* end = (char*)elem + 0x18;
-    for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
+    Node* first = ListHead(list);
+    for (Node* n = first; n != ListEndP(end); n = ListNext(n)) {
         if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
-            self->ResetControlValues((Element*)n, map);
+            ResetControlValues((Element*)n, map);
     }
 }
 
@@ -684,20 +729,22 @@ void Form::Reset()
         operator delete[](map.mpBucketArray);
 }
 
-// @ 0x008fb7e0
-namespace Style {
-unsigned __cdecl Style::BlendColor(unsigned c, unsigned d)
+static inline unsigned PackARGB(unsigned char a, unsigned char r, unsigned char g, unsigned char b)
 {
-    unsigned a = c >> 24;
-    int rb = (int)((c >> 16) & 0xff) - (int)((d >> 16) & 0xff);
-    unsigned b = (unsigned)(rb * (int)a / 255 + (int)((d >> 16) & 0xff));
-    int rg = (int)((c >> 8) & 0xff) - (int)((d >> 8) & 0xff);
-    unsigned g = (unsigned)(rg * (int)a / 255 + (int)((d >> 8) & 0xff));
-    int rr = (int)(c & 0xff) - (int)(d & 0xff);
-    unsigned r = (unsigned)(rr * (int)a / 255 + (int)(d & 0xff));
-    return (d & 0xff000000u) | ((b & 0xff) << 16) | ((g & 0xff) << 8) | (r & 0xff);
+    return ((((((unsigned)a << 8) | r) << 8) | g) << 8) | b;
 }
-}  // namespace Style
+
+// Draws `color` over `background` by color's alpha; the result keeps the background's alpha.
+// @ 0x008fb7e0
+unsigned __cdecl Style::BlendColor(unsigned color, unsigned background)
+{
+    const unsigned char alpha = (unsigned char)(color >> 24);
+
+    return PackARGB((unsigned char)(background >> 24),
+                    (unsigned char)(((unsigned char)(color >> 16) - (unsigned char)(background >> 16)) * alpha / 255 + (unsigned char)(background >> 16)),
+                    (unsigned char)(((unsigned char)(color >> 8) - (unsigned char)(background >> 8)) * alpha / 255 + (unsigned char)(background >> 8)),
+                    (unsigned char)(((unsigned char)color - (unsigned char)background) * alpha / 255 + (unsigned char)background));
+}
 
 // @ 0x008fb8a0
 namespace Style {
@@ -882,7 +929,7 @@ CounterMap::iterator CounterMap::find(const wchar_t* const& k)
 
 // @ 0x008fbc80
 namespace Style {
-CounterMap::InsertResult CounterMap::insert(const value_type& value, const wchar_t* pKey)
+CounterMap::InsertResult CounterMap::insert(const value_type& value, UniqueTag)
 {
     const unsigned short* c = (const unsigned short*)value.first;
     unsigned int h = 0x811c9dc5u;
@@ -949,79 +996,53 @@ int StyleState::GetCounter(const wchar_t* name)
 // @ 0x008fbe00
 namespace Style {
 StyleState::StyleState(Page* pPage)
-: mpBase(0), mpPage(pPage), mbFontChanged(false), mTextStyle()
+: mpBase(0)
+, mpPage(pPage)
+, mbFontChanged(false)
+, mTextStyle()
+, mFontSize(0.0f, Unit_Auto)
+, mFgColor(0xff000000)
+, mLineHeight(0.0f, Unit_Auto)
+, mFontSmoothThresh(0.0f, Unit_Auto)
+, mpBackgroundImage(0)
+, mBackgroundRepeat(3)
+, mBackgroundAttachment(0)
+, mBackgroundPosX(0.0f, Unit_Pixels)
+, mBackgroundPosY(0.0f, Unit_Pixels)
+, mBgColor(0)
+, mColorInherited(0)
+, mWordSpacing(0.0f, Unit_Auto)
+, mLetterSpacing(0.0f, Unit_Auto)
+, mVerticalAlign(0.0f, Unit_Auto)
+, mVerticalAlignKW(0)
+, mTextTransform(0)
+, mTextIndent(0.0f, Unit_Auto)
+, mBoxWidth(0.0f, Unit_Auto)
+, mBoxHeight(0.0f, Unit_Auto)
+, mFloat(0)
+, mClearFloat(0)
+, mPosition(0)
+, mDisplay(1)
+, mWhitespaceMode(0)
+, mListStyleType(1)
+, mListStyleImage(0)
+, mListStylePosition(1)
+, mCounters()
+, mCounterIncrement()
+, mCounterReset()
+, mBorderSpacingH(0.0f, Unit_Auto)
+, mBorderSpacingV(0.0f, Unit_Auto)
+, mTableAlign(0)
+, mpInlineBorder(0)
 {
-    mFontSize.mValue = 0.0f;
-    mFontSize.mUnits = Unit_Auto;
-    mFgColor = 0xff000000;
-    mLineHeight.mValue = 0.0f;
-    mLineHeight.mUnits = Unit_Auto;
-    mFontSmoothThresh.mValue = 0.0f;
-    mFontSmoothThresh.mUnits = Unit_Auto;
-    mpBackgroundImage = 0;
-    mBackgroundRepeat = 3;
-    mBackgroundAttachment = 0;
-    mBackgroundPosX.mValue = 0.0f;
-    mBackgroundPosX.mUnits = Unit_Pixels;
-    mBackgroundPosY.mValue = 0.0f;
-    mBackgroundPosY.mUnits = Unit_Pixels;
-    mBgColor = 0;
-    mColorInherited = 0;
-    mWordSpacing.mValue = 0.0f;
-    mWordSpacing.mUnits = Unit_Auto;
-    mLetterSpacing.mValue = 0.0f;
-    mLetterSpacing.mUnits = Unit_Auto;
-    mVerticalAlign.mValue = 0.0f;
-    mVerticalAlign.mUnits = Unit_Auto;
-    mVerticalAlignKW = 0;
-    mTextTransform = 0;
-    mTextIndent.mValue = 0.0f;
-    mTextIndent.mUnits = Unit_Auto;
-    mBoxX.mValue = 0.0f;
-    mBoxX.mUnits = Unit_Auto;
-    mBoxY.mValue = 0.0f;
-    mBoxY.mUnits = Unit_Auto;
-    mField37c = 0;
-    mField380 = 0;
-    mField384 = 0;
-    mTableAlign = 1;
-    mField3ac = 0;
-    mField3b0 = 1;
-    mField3b4 = 0;
-    mField3b8 = 1;
-    mCounters.mFieldsInit();
-    mCounterIncrement.mFieldsInit();
-    mCounterReset.mFieldsInit();
-    mBorderSpacingH.mValue = 0.0f;
-    mBorderSpacingH.mUnits = Unit_Auto;
-    mBorderSpacingV.mValue = 0.0f;
-    mBorderSpacingV.mUnits = Unit_Auto;
-    mField42c = 0;
-    mField44c = 0;
-    mEdges[0].mMargin.mValue = 0.0f;  mEdges[0].mMargin.mUnits = Unit_Auto;
-    mEdges[0].mPadding.mValue = 0.0f; mEdges[0].mPadding.mUnits = Unit_Auto;
-    mEdges[0].mBorder.mValue = 0.0f;  mEdges[0].mBorder.mUnits = Unit_Auto;
-    mEdges[0].mBorderStyle = 0;
-    mEdges[0].mBorderColor = 0;
-    mBoxOffset[0].mValue = 0.0f;      mBoxOffset[0].mUnits = Unit_Auto;
-    mEdges[1].mMargin.mValue = 0.0f;  mEdges[1].mMargin.mUnits = Unit_Auto;
-    mEdges[1].mPadding.mValue = 0.0f; mEdges[1].mPadding.mUnits = Unit_Auto;
-    mEdges[1].mBorder.mValue = 0.0f;  mEdges[1].mBorder.mUnits = Unit_Auto;
-    mEdges[1].mBorderStyle = 0;
-    mEdges[1].mBorderColor = 0;
-    mBoxOffset[1].mValue = 0.0f;      mBoxOffset[1].mUnits = Unit_Auto;
-    mEdges[2].mMargin.mValue = 0.0f;  mEdges[2].mMargin.mUnits = Unit_Auto;
-    mEdges[2].mPadding.mValue = 0.0f; mEdges[2].mPadding.mUnits = Unit_Auto;
-    mEdges[2].mBorder.mValue = 0.0f;  mEdges[2].mBorder.mUnits = Unit_Auto;
-    mEdges[2].mBorderStyle = 0;
-    mEdges[2].mBorderColor = 0;
-    mBoxOffset[2].mValue = 0.0f;      mBoxOffset[2].mUnits = Unit_Auto;
-    mEdges[3].mMargin.mValue = 0.0f;  mEdges[3].mMargin.mUnits = Unit_Auto;
-    mEdges[3].mPadding.mValue = 0.0f; mEdges[3].mPadding.mUnits = Unit_Auto;
-    mEdges[3].mBorder.mValue = 0.0f;  mEdges[3].mBorder.mUnits = Unit_Auto;
-    mEdges[3].mBorderStyle = 0;
-    mEdges[3].mBorderColor = 0;
-    mBoxOffset[3].mValue = 0.0f;      mBoxOffset[3].mUnits = Unit_Auto;
+    for (int i = 0; i < 4; ++i) {
+        mEdges[i].mBorder.Set(0.0f, Unit_Auto);
+        mEdges[i].mPadding.Set(0.0f, Unit_Auto);
+        mEdges[i].mMargin.Set(0.0f, Unit_Auto);
+        mEdges[i].mBorderColor = 0;
+        mEdges[i].mBorderStyle = 0;
+        mBoxOffset[i].Set(0.0f, Unit_Auto);
+    }
     mFontMetrics.mfFontSize = 11.0f;
     mFontMetrics.mfEmSize = 0.0f;
     mFontMetrics.mfExSize = 0.0f;
@@ -1033,91 +1054,53 @@ StyleState::StyleState(Page* pPage)
 // @ 0x008fc130
 namespace Style {
 StyleState::StyleState(const StyleState& src)
-: mpBase((StyleState*)&src), mpPage(src.mpPage), mTextStyle(src.mTextStyle)
+: mpBase((StyleState*)&src)
+, mpPage(src.mpPage)
+, mTextStyle(src.mTextStyle)
+, mFontSize(src.mFontSize)
+, mFgColor(src.mFgColor)
+, mLineHeight(src.mLineHeight)
+, mFontSmoothThresh(src.mFontSmoothThresh)
+, mpBackgroundImage(0)
+, mBackgroundRepeat(3)
+, mBackgroundAttachment(0)
+, mBackgroundPosX(0.0f, Unit_Pixels)
+, mBackgroundPosY(0.0f, Unit_Pixels)
+, mBgColor(0)
+, mColorInherited(src.mColorInherited)
+, mWordSpacing(src.mWordSpacing)
+, mLetterSpacing(src.mLetterSpacing)
+, mVerticalAlign(src.mVerticalAlign)
+, mVerticalAlignKW(src.mVerticalAlignKW)
+, mTextTransform(src.mTextTransform)
+, mTextIndent(src.mTextIndent)
+, mBoxWidth(0.0f, Unit_Auto)
+, mBoxHeight(0.0f, Unit_Auto)
+, mFloat(0)
+, mClearFloat(0)
+, mPosition(0)
+, mDisplay(3)
+, mWhitespaceMode(src.mWhitespaceMode)
+, mListStyleType(src.mListStyleType)
+, mListStyleImage(src.mListStyleImage)
+, mListStylePosition(src.mListStylePosition)
+, mCounters()
+, mCounterIncrement()
+, mCounterReset()
+, mBorderSpacingH(src.mBorderSpacingH)
+, mBorderSpacingV(src.mBorderSpacingV)
+, mTableAlign(src.mTableAlign)
+, mFontMetrics(src.mFontMetrics)
+, mpInlineBorder(src.mpInlineBorder)
 {
-    mFontSize = src.mFontSize;
-    mFgColor = src.mFgColor;
-    mLineHeight = src.mLineHeight;
-    mFontSmoothThresh = src.mFontSmoothThresh;
-    mpBackgroundImage = 0;
-    mBackgroundAttachment = 0;
-    mBackgroundRepeat = 3;
-    mBackgroundPosX.mValue = 0.0f;
-    mBackgroundPosX.mUnits = Unit_Pixels;
-    mBackgroundPosY.mValue = 0.0f;
-    mBackgroundPosY.mUnits = Unit_Pixels;
-    mBgColor = 0;
-    mColorInherited = src.mColorInherited;
-    mWordSpacing = src.mWordSpacing;
-    mLetterSpacing = src.mLetterSpacing;
-    mVerticalAlign = src.mVerticalAlign;
-    mVerticalAlignKW = src.mVerticalAlignKW;
-    mTextTransform = src.mTextTransform;
-    mTextIndent = src.mTextIndent;
-    mEdges[0].mBorder.mValue = 0.0f;  mEdges[0].mBorder.mUnits = Unit_Pixels;
-    mEdges[0].mPadding.mValue = 0.0f; mEdges[0].mPadding.mUnits = Unit_Pixels;
-    mEdges[0].mMargin.mValue = 1.0f; mEdges[0].mMargin.mUnits = Unit_Pixels;
-    mEdges[0].mBorderStyle = 0;
-    mEdges[0].mBorderColor = 0;
-    mEdges[1].mBorder.mValue = 0.0f;  mEdges[1].mBorder.mUnits = Unit_Pixels;
-    mEdges[1].mPadding.mValue = 0.0f; mEdges[1].mPadding.mUnits = Unit_Pixels;
-    mEdges[1].mMargin.mValue = 1.0f; mEdges[1].mMargin.mUnits = Unit_Pixels;
-    mEdges[1].mBorderStyle = 0;
-    mEdges[1].mBorderColor = 0;
-    mEdges[2].mBorder.mValue = 0.0f;  mEdges[2].mBorder.mUnits = Unit_Pixels;
-    mEdges[2].mPadding.mValue = 0.0f; mEdges[2].mPadding.mUnits = Unit_Pixels;
-    mEdges[2].mMargin.mValue = 1.0f; mEdges[2].mMargin.mUnits = Unit_Pixels;
-    mEdges[2].mBorderStyle = 0;
-    mEdges[2].mBorderColor = 0;
-    mEdges[3].mBorder.mValue = 0.0f;  mEdges[3].mBorder.mUnits = Unit_Pixels;
-    mEdges[3].mPadding.mValue = 0.0f; mEdges[3].mPadding.mUnits = Unit_Pixels;
-    mEdges[3].mMargin.mValue = 1.0f; mEdges[3].mMargin.mUnits = Unit_Pixels;
-    mEdges[3].mBorderStyle = 0;
-    mEdges[3].mBorderColor = 0;
-    mBoxX.mValue = 0.0f;
-    mBoxX.mUnits = Unit_Auto;
-    mBoxY.mValue = 0.0f;
-    mBoxY.mUnits = Unit_Auto;
-    mField37c = 0;
-    mField380 = 0;
-    mField384 = 0;
-    mTableAlign = 3;
-    mField3ac = src.mField3ac;
-    mField3b0 = src.mField3b0;
-    mField3b4 = src.mField3b4;
-    mField3b8 = src.mField3b8;
-    mCounters.mFieldsInit();
-    mCounterIncrement.mFieldsInit();
-    mCounterReset.mFieldsInit();
-    mBorderSpacingH = src.mBorderSpacingH;
-    mBorderSpacingV = src.mBorderSpacingV;
-    mField42c = src.mField42c;
-    mFontMetrics = src.mFontMetrics;
-    mField44c = src.mField44c;
-    mEdges[0].mMargin.mValue = 0.0f;  mEdges[0].mMargin.mUnits = Unit_Auto;
-    mEdges[0].mPadding.mValue = 0.0f; mEdges[0].mPadding.mUnits = Unit_Auto;
-    mEdges[0].mBorder.mValue = 0.0f;  mEdges[0].mBorder.mUnits = Unit_Auto;
-    mEdges[0].mBorderStyle = 0;
-    mEdges[0].mBorderColor = 0;
-    mBoxOffset[0].mValue = 0.0f;      mBoxOffset[0].mUnits = Unit_Auto;
-    mEdges[1].mMargin.mValue = 0.0f;  mEdges[1].mMargin.mUnits = Unit_Auto;
-    mEdges[1].mPadding.mValue = 0.0f; mEdges[1].mPadding.mUnits = Unit_Auto;
-    mEdges[1].mBorder.mValue = 0.0f;  mEdges[1].mBorder.mUnits = Unit_Auto;
-    mEdges[1].mBorderStyle = 0;
-    mEdges[1].mBorderColor = 0;
-    mBoxOffset[1].mValue = 0.0f;      mBoxOffset[1].mUnits = Unit_Auto;
-    mEdges[2].mMargin.mValue = 0.0f;  mEdges[2].mMargin.mUnits = Unit_Auto;
-    mEdges[2].mPadding.mValue = 0.0f; mEdges[2].mPadding.mUnits = Unit_Auto;
-    mEdges[2].mBorder.mValue = 0.0f;  mEdges[2].mBorder.mUnits = Unit_Auto;
-    mEdges[2].mBorderStyle = 0;
-    mEdges[2].mBorderColor = 0;
-    mBoxOffset[2].mValue = 0.0f;      mBoxOffset[2].mUnits = Unit_Auto;
-    mEdges[3].mMargin.mValue = 0.0f;  mEdges[3].mMargin.mUnits = Unit_Auto;
-    mEdges[3].mPadding.mValue = 0.0f; mEdges[3].mPadding.mUnits = Unit_Auto;
-    mEdges[3].mBorder.mValue = 0.0f;  mEdges[3].mBorder.mUnits = Unit_Auto;
-    mEdges[3].mBorderStyle = 0;
-    mEdges[3].mBorderColor = 0;
-    mBoxOffset[3].mValue = 0.0f;      mBoxOffset[3].mUnits = Unit_Auto;
+    for (int i = 0; i < 4; ++i) {
+        mEdges[i].mBorder.Set(0.0f, Unit_Auto);
+        mEdges[i].mPadding.Set(0.0f, Unit_Auto);
+        mEdges[i].mMargin.Set(0.0f, Unit_Auto);
+        mEdges[i].mBorderColor = 0;
+        mEdges[i].mBorderStyle = 0;
+        mBoxOffset[i].Set(0.0f, Unit_Auto);
+    }
 }
 }  // namespace Style
 
@@ -1146,7 +1129,7 @@ void TextStyle_s008f_c670::Update()
         if (m288 == 10)
             sz = base.v[0];
         else
-            sz = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u284)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base) + 0.5f);
+            sz = (float)iat_floor(((EA::XHTML::Style::Length*)&u284)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base) + 0.5f);
         float lineSz;
         if (m29c == 10)
             lineSz = 12.0f;
@@ -1167,59 +1150,56 @@ void TextStyle_s008f_c670::Update()
             FontObj* fo = srv->GetFont(font, 0, 0, 0xffff, -1, 1);
             if (fo) {
                 FontMetrics_s008f_c670 m;
-                m.f0 = 0;
+                m.mfSizeRaw = 0;
                 if (fo->GetMetrics(&m)) {
-                    box.v[2] = m.f24;
-                    box.v[1] = m.f24;
-                    box.v[3] = m.f10;
-                    box.v[4] = m.f14;
+                    box.v[2] = m.mfXHeight;
+                    box.v[1] = m.mfXHeight;
+                    box.v[3] = m.mfAscent;
+                    box.v[4] = m.mfDescent;
                 }
                 fo->Release();
             }
         }
-        f278 = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u2cc)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
-        f27c = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u2c4)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
-        f280 = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u290)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
+        f278 = (float)iat_floor(((EA::XHTML::Style::Length*)&u2cc)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
+        f27c = (float)iat_floor(((EA::XHTML::Style::Length*)&u2c4)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
+        f280 = (float)iat_floor(((EA::XHTML::Style::Length*)&u290)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
         dirty = 0;
     }
     unsigned c = color;
-    if ((c >> 24) != 0xff)
+    if ((unsigned char)(c >> 24) != 0xff)
         c = Style::BlendColor(c, color2);
     color2 = c;
     if (parent) {
-        HItA it = tbl3fc.begin();
-        HNodeA* node = it.node;
-        HNodeA** bucket = it.bucket;
-        if (node != tbl3fc.mpBucketArray[tbl3fc.mnBucketCount]) {
-            do {
-                const void* val = node->val;
-                parent->tbl3bc[node->key] = val;
-                node = node->next;
-                while (node == 0)
-                    node = *++bucket;
-            } while (node != tbl3fc.mpBucketArray[tbl3fc.mnBucketCount]);
-        }
-        Style::CounterMap::iterator it2(tbl3dc.mpBucketArray);
-        if (it2.mpNode == 0) {
-            do {
-                ++it2.mpBucket;
-            } while (*it2.mpBucket == 0);
-            it2.mpNode = *it2.mpBucket;
-        }
-        while (it2.mpNode != tbl3dc.mpBucketArray[tbl3dc.mnBucketCount]) {
-            Style::CounterMap* m = (Style::CounterMap*)&parent->tbl3bc;
-            Style::CounterMap::node* n = m->find(it2.mpNode->key).mpNode;
-            if (n == m->mpBucketArray[m->mnBucketCount]) {
-                Style::CounterMap::value_type v;
-                v.first = it2.mpNode->key;
-                v.second = 0;
-                n = m->insert(v, 0).mpNode;
+        {
+            HMapA& resetMap = tbl3fc;
+            HItA it = resetMap.begin();
+            if (it.node != resetMap.mpBucketArray[resetMap.mnBucketCount]) {
+                HNodeA* node = it.node;
+                HNodeA** bucket = it.bucket;
+                do {
+                    parent->tbl3bc[node->key] = node->val;
+                    node = node->next;
+                    while (node == 0)
+                        node = *++bucket;
+                } while (node != tbl3fc.mpBucketArray[tbl3fc.mnBucketCount]);
             }
-            n->value += it2.mpNode->value;
-            it2.mpNode = it2.mpNode->mpNext;
-            while (it2.mpNode == 0)
-                it2.mpNode = *++it2.mpBucket;
+        }
+        for (Style::CounterMap::iterator it2 = tbl3dc.begin(); it2.mpNode != tbl3dc.end().mpNode; it2.Increment()) {
+            (*(Style::CounterMap*)&parent->tbl3bc)[it2.mpNode->key] += it2.mpNode->value;
         }
     }
 }
 
+// 0x008fb9a0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+// @ 0x008fb9a0
+extern "C" void __fastcall FUN_008fb9a0(char* self, int edx_unused)
+{
+    float t1001;
+    float t1002;
+    t1001 = (float)(*(float*)((char*)((int)(self)) + 644));
+    t1002 = (float)(t1001 * (float)(1.25f));
+    *(float*)((char*)((int)(self)) + 644) = (float)(t1002);
+    *(unsigned char*)((char*)((int)(self)) + 8) = (unsigned char)((int)1);
+    return;
+}

@@ -649,33 +649,53 @@ cSmoothCameraController::~cSmoothCameraController()
 {
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix3;
+static __forceinline cSPVector3 Difference(const RwVector3& a, const RwVector3& b)
+{
+    // y is set through operator[]: that decides the order in which cl numbers the three components.
+    RwVector3 d;
+    d.x = a.x - b.x;
+    d[1] = a.y - b.y;
+    d.z = a.z - b.z;
+    return d;
+}
+static __forceinline cSPVector3 CrossProduct(RwVector3 a, RwVector3 b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline cSPVector3 ZAxis(const RwMatrix3& m) { return m.zAxis; }
+static __forceinline cSPVector3 Scaled(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float LengthSquared(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float LengthSquaredZXY(const RwVector3& v) { return v.z * v.z + (v.x * v.x + v.y * v.y); }
+// v / |v|, safe for a zero vector. The returned vector is a copy of the product, which gives each component a value of its own.
+static __forceinline cSPVector3 NormalizedCopy(const RwVector3& v)
+{
+    return cSPVector3(Scaled(v, 1.0f / (float)sqrt(LengthSquared(v) + 1e-8f)));
+}
+static __forceinline cSPVector3 NormalizedCopyZXY(const RwVector3& v)
+{
+    return cSPVector3(Scaled(v, 1.0f / (float)sqrt(LengthSquaredZXY(v) + 1e-8f)));
+}
+struct CopiedQuaternion : public Quaternion {
+    CopiedQuaternion(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+
 // @ 0x007dc7b0
 void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVector3& position, const cSPVector3& lookAt, const Matrix3& up, Quaternion* orientation) const
 {
-    float dx = lookAt.x - position.x;
-    float dy = lookAt.y - position.y;
-    float dz = lookAt.z - position.z;
+    const cSPVector3 forward = Difference(lookAt, position);
+    const cSPVector3 right = CrossProduct(forward, ZAxis((const RwMatrix3&)up));
+    const cSPVector3 above = CrossProduct(right, forward);
 
-    cSPVector3 v1, v3;
-    v1.x = up.m[8] * dy - up.m[7] * dz;
-    v1.y = up.m[6] * dz - up.m[8] * dx;
-    v1.z = up.m[7] * dx - dy * up.m[6];
+    RwMatrix3 basis;
+    basis.xAxis = NormalizedCopy(right);
+    basis.yAxis = NormalizedCopyZXY(forward);
+    basis.zAxis = NormalizedCopy(above);
 
-    v3.x = v1.y * dz - v1.z * dy;
-    v3.y = v1.z * dx - v1.x * dz;
-    v3.z = v1.x * dy - v1.y * dx;
-
-    float axes[9];
-    float i1 = 1.0f / sqrtf(v1.z * v1.z + v1.y * v1.y + v1.x * v1.x + g_13ec4b8);
-    axes[0] = v1.x * i1; axes[1] = v1.y * i1; axes[2] = v1.z * i1;
-    float i2 = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + g_13ec4b8);
-    axes[3] = dx * i2; axes[4] = dy * i2; axes[5] = dz * i2;
-    float i3 = 1.0f / sqrtf(v3.z * v3.z + v3.y * v3.y + v3.x * v3.x + g_13ec4b8);
-    axes[6] = v3.x * i3; axes[7] = v3.y * i3; axes[8] = v3.z * i3;
-
-    Quaternion tmp;
-    Quaternion* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const rw::math::fpu::Matrix33Template<float, 0>*)axes, 0.0f);
-    *orientation = *q;
+    Quaternion result;
+    const CopiedQuaternion q(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, &basis, 0.0f));
+    *orientation = q;
 }
 
 // @ 0x007dca30
@@ -695,17 +715,74 @@ void cSmoothCameraController::OnUpdateTargetSet()
     SetCurrentZoomLevel(mCurrentZoomLevel);
 }
 
-// @ 0x007dcb00
-extern "C" void FUN_007dcb00(float* out, const float* a, const float* b) throw(...)
+// ---- quaternion product: (a.w * bv + b.w * av + av x bv, a.w * b.w - av . bv), av / bv the vector parts
+static inline cSPVector3 Scale(const RwVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Add(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Cross(const RwVector3& a, const RwVector3& b)
 {
-    float b1 = b[1], b2 = b[2], a1 = a[1], a2 = a[2];
-    float b0 = b[0], a0 = a[0], b3 = b[3], a3 = a[3];
-    out[2] = (a3 * b2 + b3 * a2) + (a0 * b1 - b0 * a1);
-    out[0] = (a3 * b0 + b3 * a0) + (b2 * a1 - b1 * a2);
-    out[1] = (a3 * b1 + b3 * a1) + (b0 * a2 - b2 * a0);
-    out[3] = a3 * b3 - ((b0 * a0 + b2 * a2) + b1 * a1);
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline void Mult(Quaternion& result, const Quaternion& a, const Quaternion& b)
+{
+    const cSPVector3 av(a.x, a.y, a.z);
+    const cSPVector3 bv(b.x, b.y, b.z);
+    const cSPVector3 v = Add(Add(Scale(bv, a.w), Scale(av, b.w)), Cross(av, bv));
+    result.x = v.x;
+    result.y = v.y;
+    result.z = v.z;
+    result.w = a.w * b.w - Dot(av, bv);
 }
 
+// @ 0x007dcb00
+extern "C" Quaternion FUN_007dcb00(const Quaternion& a, const Quaternion& b) throw(...)
+{
+    Quaternion result;
+    Mult(result, a, b);
+    return result;
+}
+
+struct CopiedVector : public RwVector3 {
+    CopiedVector(const RwVector3& v) { x = v.x; (*this)[1] = v.y; z = v.z; }
+};
+static __forceinline float DotProduct(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSPVector3 Sum(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline RwVector3 ScaledValue(RwVector3 v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 ScaledByRef(RwVector3 v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+// s is the left factor of the x component: that order is in the bytes.
+static __forceinline cSPVector3 ScaledLeft(RwVector3 v, float s)
+{
+    RwVector3 r;
+    r.x = s * v.x;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline RwVector3 UnitVector(CopiedVector v) { return ScaledValue(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+static __forceinline cSPVector3 CrossProductByRef(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline RwVector3 ImaginaryPart(const Quaternion& q)
+{
+    RwVector3 v;
+    v.x = q.x;
+    v.y = q.y;
+    v.z = q.z;
+    return v;
+}
+struct ComposedQuaternion : public Quaternion {
+    ComposedQuaternion(const RwVector3& v, float s) { x = v.x; y = v.y; z = v.z; w = s; }
+};
+// The product a * b (b is applied first).
+static __forceinline ComposedQuaternion Composed(const Quaternion& b, const Quaternion& a)
+{
+    const RwVector3 bv = ImaginaryPart(b), av = ImaginaryPart(a);
+    return ComposedQuaternion(Sum(Sum(ScaledByRef(bv, a.w), ScaledLeft(av, b.w)), CrossProduct(av, bv)), a.w * b.w - DotProduct(av, bv));
+}
+
+// The camera sits on a cone around the subject: `distance` along the slope, turned by the heading. It looks at the subject,
+// and the relative orientation is applied on top.
 // @ 0x007dcc30
 void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve(cSPVector3* position, Quaternion* orientation, float distance, bool flag) const
 {
@@ -719,149 +796,149 @@ void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve
         float param = flag ? mBufferedPitchParam.mCurrent : mBufferedPitchParam.mTarget;
         slope = tanf(pitchMin + (pitchMax - pitchMin) * param);
     }
-    distance = distance / sqrtf(slope * slope + 1.0f);
+    const float horizontal = distance / sqrtf(slope * slope + 1.0f);
 
-    const cSPVector3& subject = flag ? mBufferedSubjectPosition.mCurrent : mBufferedSubjectPosition.mTarget;
-    float cx = mxyzSubjectOffset.x + subject.x;
-    float cy = mxyzSubjectOffset.y + subject.y;
-    float cz = mxyzSubjectOffset.z + subject.z;
-    float heading = flag ? mBufferedHeading.mCurrent : mBufferedHeading.mTarget;
-    float angle = mHeadingRelative + heading;
+    const cSPVector3 subject = flag ? mBufferedSubjectPosition.mCurrent : mBufferedSubjectPosition.mTarget;
+    cSPVector3 target(mxyzSubjectOffset.x + subject.x, mxyzSubjectOffset.y + subject.y, mxyzSubjectOffset.z + subject.z);
+    const float heading = flag ? mBufferedHeading.mCurrent : mBufferedHeading.mTarget;
 
-    position->x = cx + distance * cosf(angle);
-    position->z = cz + distance * slope;
-    position->y = cy + distance * sinf(angle);
+    (*position)[0] = target.x + horizontal * cosf(mHeadingRelative + heading);
+    position->y = target[1] + horizontal * sinf(mHeadingRelative + heading);
+    (*position)[2] = target[2] + horizontal * slope;
 
     // look direction from the camera to the subject
-    float fx = cx - position->x;
-    float fy = cy - position->y;
-    float fz = cz - position->z;
-    float inv = 1.0f / sqrtf(fy * fy + fz * fz + fx * fx + g_13ec4b8);
-    fx *= inv; fy *= inv; fz *= inv;
+    rw::math::fpu::Matrix33Template<float, 0> basis;
+    const float dz = target.z - position->z;
+    const cSPVector3 difference(target.x - position->x, target.y - position->y, dz);
+    cSPVector3 view(difference);
+    const cSPVector3 forward = UnitVector(view);
+    basis.yAxis = forward;
+    const cSPVector3 right = UnitVector(cSPVector3(forward.y, -forward.x, 0.0f));   // forward x (0, 0, 1)
+    basis.xAxis = right;
+    const cSPVector3 up = CrossProductByRef(right, forward);
+    basis.zAxis = (const RwVector3&)up;
 
-    float inv2 = 1.0f / sqrtf(fx * fx + fy * fy);
-    float rx = fy * inv2;
-    float ry = -fx * inv2;
-    float rz = inv2 * g_1485378;
-
-    Matrix3 m;
-    m.m[0] = rx; m.m[1] = ry; m.m[2] = rz;
-    m.m[3] = fx; m.m[4] = fy; m.m[5] = fz;
-    m.m[6] = ry * fz - rz * fy;
-    m.m[7] = rz * fx - fz * rx;
-    m.m[8] = fy * rx - ry * fx;
-
-    Quaternion tmp;
-    const Quaternion* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
-    const Quaternion& r = mRelativeOrientation.mCurrent;
-    Quaternion out;
-    out.x = (q->x * r.w + q->w * r.x) + (r.y * q->z - r.z * q->y);
-    out.y = (q->y * r.w + r.y * q->w) + (r.z * q->x - q->z * r.x);
-    out.z = (q->z * r.w + r.z * q->w) + (q->y * r.x - r.y * q->x);
-    out.w = r.w * q->w - ((r.z * q->z + r.y * q->y) + r.x * q->x);
-    *orientation = out;
+    Quaternion rotation;
+    const ComposedQuaternion result = Composed(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&rotation, &basis, 0.0f),
+                                               mRelativeOrientation.mCurrent);
+    orientation->x = result.x;
+    orientation->y = result.y;
+    orientation->z = result.z;
+    orientation->w = result.w;
 }
 
 // the message words are copied bit for bit (retail uses integer moves, not x87 loads)
 static inline unsigned int& Bits(float& f) { return *(unsigned int*)&f; }
 
+extern "C" unsigned char g_016389d0[];
 // @ 0x007db950
 bool cSmoothCameraController::HandleMessage(int msg, void* data)
 {
-    // retail addresses the object from the IHandlerRC subobject, which sits 4 bytes into the class
-    cSmoothCameraController* self = (cSmoothCameraController*)((char*)this - 4);
-    unsigned int* p = (unsigned int*)data;
-    switch ((unsigned int)msg) {
-    case 0x101b534:                                   // subject target
-        Bits(self->mBufferedSubjectPosition.mTarget.x) = p[0];
-        Bits(self->mBufferedSubjectPosition.mTarget.y) = p[1];
-        Bits(self->mBufferedSubjectPosition.mTarget.z) = p[2];
+    float t1034;
+    float t1050;
+    float t1053;
+    float t1062;
+    float t1068;
+    float t1071;
+    switch ((unsigned int)((int)(msg))) {
+      case 16889153:
+        *(int*)((char*)this + 276) = *(int*)(char*)data;
+        *(int*)((char*)this + 280) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 284) = *(int*)((char*)data + 8);
+        *(unsigned char*)g_016389d0 = 1;
         return false;
-    case 0x101b537:                                   // subject current + target
-        Bits(self->mBufferedSubjectPosition.mCurrent.x) = p[0];
-        Bits(self->mBufferedSubjectPosition.mCurrent.y) = p[1];
-        Bits(self->mBufferedSubjectPosition.mCurrent.z) = p[2];
-        Bits(self->mBufferedSubjectPosition.mTarget.x) = p[0];
-        Bits(self->mBufferedSubjectPosition.mTarget.y) = p[1];
-        Bits(self->mBufferedSubjectPosition.mTarget.z) = p[2];
+      case 16889143:
+        *(int*)((char*)this + 244) = *(int*)(char*)data;
+        *(int*)((char*)this + 248) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 252) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 256) = *(int*)(char*)data;
+        *(int*)((char*)this + 260) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 264) = *(int*)((char*)data + 8);
         return false;
-    case 0x101b541:                                   // look-at current
-        Bits(self->mBufferedLookAtPosition.mCurrent.x) = p[0];
-        Bits(self->mBufferedLookAtPosition.mCurrent.y) = p[1];
-        Bits(self->mBufferedLookAtPosition.mCurrent.z) = p[2];
-        g_cameraDebug = 1;
+      case 16889140:
+        *(int*)((char*)this + 256) = *(int*)(char*)data;
+        *(int*)((char*)this + 260) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 264) = *(int*)((char*)data + 8);
         return false;
-    case 0x101b542:                                   // look-at current + target
-        Bits(self->mBufferedLookAtPosition.mCurrent.x) = p[0];
-        Bits(self->mBufferedLookAtPosition.mCurrent.y) = p[1];
-        Bits(self->mBufferedLookAtPosition.mCurrent.z) = p[2];
-        Bits(self->mBufferedLookAtPosition.mTarget.x) = p[0];
-        Bits(self->mBufferedLookAtPosition.mTarget.y) = p[1];
-        Bits(self->mBufferedLookAtPosition.mTarget.z) = p[2];
-        g_cameraDebug = 1;
+      case 16889154:
+        *(int*)((char*)this + 276) = *(int*)(char*)data;
+        *(int*)((char*)this + 280) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 284) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 288) = *(int*)(char*)data;
+        *(int*)((char*)this + 292) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 296) = *(int*)((char*)data + 8);
+        *(unsigned char*)g_016389d0 = 1;
         return false;
-    case 0x101b543:
-    case 0x101d576:                                   // relative orientation target (4 words)
-        Bits(self->mRelativeOrientation.mTarget.x) = p[0];
-        Bits(self->mRelativeOrientation.mTarget.y) = p[1];
-        Bits(self->mRelativeOrientation.mTarget.z) = p[2];
-        Bits(self->mRelativeOrientation.mTarget.w) = p[3];
+      case 16897223:
+        *(float*)&mCurrentZoomLevel = (float)(*(float*)(char*)data);
         return false;
-    case 0x101d445: {                                 // continuous zoom distance + buffered distance along curve
-        float v = *(float*)data;
-        self->mContinuousZoomDistance = v;
-        self->mBufferedDistanceAlongCurve.mCurrent = v;
+      case 16897093:
+        t1034 = *(float*)(char*)data;
+        *(float*)&mCurrentZoomLevel = (float)t1034;
+        *(float*)((char*)this + 164) = (float)t1034;
         return false;
-    }
-    case 0x101d4c7:
-        self->mContinuousZoomDistance = *(float*)data;
+      case 16897311:
+        *(int*)((char*)this + 400) = *(int*)(char*)data;
+        *(int*)((char*)this + 404) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 408) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 412) = *(int*)((char*)data + 12);
+        *(int*)((char*)this + 384) = *(int*)(char*)data;
+        *(int*)((char*)this + 388) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 392) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 396) = *(int*)((char*)data + 12);
         return false;
-    case 0x101d51f:                                   // relative orientation target + current
-        Bits(self->mRelativeOrientation.mTarget.x) = p[0];
-        Bits(self->mRelativeOrientation.mTarget.y) = p[1];
-        Bits(self->mRelativeOrientation.mTarget.z) = p[2];
-        Bits(self->mRelativeOrientation.mTarget.w) = p[3];
-        Bits(self->mRelativeOrientation.mCurrent.x) = p[0];
-        Bits(self->mRelativeOrientation.mCurrent.y) = p[1];
-        Bits(self->mRelativeOrientation.mCurrent.z) = p[2];
-        Bits(self->mRelativeOrientation.mCurrent.w) = p[3];
-        return false;
-    case 0x109d1af:
-        if (*(float*)data > 0.0f) self->mBufferedFarClip.mTarget = *(float*)data;
-        return false;
-    case 0x109d574:
-        if (*(float*)data > 0.0f) self->mBufferedFOV.mTarget = *(float*)data;
-        return false;
-    case 0x109d5aa:
-        if (*(float*)data > 0.0f) self->mBufferedNearClip.mTarget = *(float*)data;
-        return false;
-    case 0x109d352: {
-        if (*(float*)data > 0.0f) {
-            float v = *(float*)data;
-            self->mBufferedFOV.mCurrent = v;
-            self->mBufferedFOV.mTarget = v;
+      case 17420714:
+        t1050 = *(float*)(char*)data;
+        if (!(t1050 > (float)(0.0f))) {
+            break;
         }
+        *(float*)((char*)this + 184) = (float)t1050;
         return false;
-    }
-    case 0x109d372: {
-        if (*(float*)data > 0.0f) {
-            float v = *(float*)data;
-            self->mBufferedNearClip.mTarget = v;
-            self->mBufferedNearClip.mCurrent = v;
+      case 17420660:
+        t1053 = *(float*)(char*)data;
+        if (!(t1053 > (float)(0.0f))) {
+            break;
         }
+        *(float*)((char*)this + 216) = (float)t1053;
         return false;
-    }
-    case 0x109d375: {
-        if (*(float*)data > 0.0f) {
-            float v = *(float*)data;
-            self->mBufferedFarClip.mTarget = v;
-            self->mBufferedFarClip.mCurrent = v;
+      case 16889155:
+      case 16897398:
+        *(int*)((char*)this + 400) = *(int*)(char*)data;
+        *(int*)((char*)this + 404) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 408) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 412) = *(int*)((char*)data + 12);
+        return false;
+      case 17420719:
+        t1062 = *(float*)(char*)data;
+        if (!(t1062 > (float)(0.0f))) {
+            break;
         }
+        *(float*)((char*)this + 200) = (float)t1062;
         return false;
-    }
-    default:
+      case 17421173:
+        t1068 = *(float*)(char*)data;
+        if (!(t1068 > (float)(0.0f))) {
+            break;
+        }
+        *(float*)((char*)this + 200) = (float)t1068;
+        *(float*)((char*)this + 196) = (float)t1068;
         return false;
+      case 17421170:
+        t1071 = *(float*)(char*)data;
+        if (!(t1071 > (float)(0.0f))) {
+            break;
+        }
+        *(float*)((char*)this + 184) = (float)t1071;
+        *(float*)((char*)this + 180) = (float)t1071;
+        return false;
+      case 17421138:
+        float t1074 = *(float*)(char*)data;
+        if (t1074 > (float)(0.0f)) {
+            *(float*)((char*)this + 212) = (float)t1074;
+            *(float*)((char*)this + 216) = (float)t1074;
+        }
     }
+    return false;
 }
 
 // @ 0x007dd070

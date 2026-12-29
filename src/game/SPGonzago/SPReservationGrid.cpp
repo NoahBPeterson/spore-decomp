@@ -20,7 +20,6 @@ struct Vertex3D;
 Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
 void* UninitCopy20200(void* first, void* last, void* dst); // 0x00720200
 void __cdecl operator delete(void* p);
-struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
 
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -32,12 +31,21 @@ struct cVector3 {
     float& operator[](int i) { return (&x)[i]; }
 };
 
-// A spot on the reservation grid: the cube-map cell (mX/mY/mZ are the header's
-// cCubeMapIndex mCol/mRow/mFace) plus the reserving id and two flags.
-struct cReservedSpot {
-    u32 mX;            // +0x00  cube-map column
-    u32 mY;            // +0x04  cube-map row
-    u32 mZ;            // +0x08  cube-map face
+// The three parts of a packed cell coordinate.
+struct cReservedCell {
+    int mX;            // +0x00  cube-map row, bits 16-28
+    int mY;            // +0x04  cube-map column, bits 0-15
+    int mZ;            // +0x08  cube-map face, bits 29-31
+
+    cReservedCell() {}
+    cReservedCell(int row, int col, int face) : mX(row), mY(col), mZ(face) {}
+};
+static inline cReservedCell CellFromRCoord(u32 rcoord) {
+    return cReservedCell((rcoord >> 16) & 0x1fff, rcoord & 0xffff, rcoord >> 29);
+}
+
+// A spot on the reservation grid: the cell plus the reserving id and two flags.
+struct cReservedSpot : cReservedCell {
     u32 mID;           // +0x0c  id of the reserver, 0 = none
     bool mbReserved;   // +0x10
     bool mbHasCitizen; // +0x11
@@ -59,10 +67,12 @@ struct ReservedPair {
 };
 struct Map100;
 struct Map121;
+struct ReservedRange;
 ReservedPair* LowerBound(ReservedPair* first, ReservedPair* last, const u32* key, bool compare); // 0x00612db0
 
 // Backing store of a `spstl::fixed_vector_map<unsigned int, cReservedSpot, N, 1>`: an inline
 // array of pairs with a comparator flag. Map100 holds 100 entries, Map121 holds 121.
+void __fastcall Map100_DoAssignFromIterator(char* mapBytes, int, struct ReservedPair* first, struct ReservedPair* last, eastl::random_access_iterator_tag tag);   // 0x00cc7d20
 struct Map100 {
     ReservedPair* mpBegin; // +0x000
     ReservedPair* mpEnd;   // +0x004  one past the last live pair
@@ -86,9 +96,12 @@ struct Map100 {
     ReservedPair* find(const u32& key);
     ReservedPair* insert(ReservedPair* pos, const ReservedPair& value); // 0x00cc7c90
     void DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value); // 0x00cc7aa0
-    ReservedPair* DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag); // 0x00cc7d20
     ReservedPair* DoReallocateFromIterator(u32 n, ReservedPair* first, eastl::random_access_iterator_tag tag); // 0x00cc7bf0
     unsigned eraseKey(const u32& key);                                   // 0x00cc7e60
+
+    // The inline vector_map lookup ReserveRCoord expands.
+    ReservedRange EqualRange(const u32& key);
+    ReservedPair* FindKey(const u32& key);
 };
 // eastl::lower_bound over the sorted pairs (0x00612db0). The body has to be visible: cl then sees it writes
 // nothing, and FilterRCluster's two finds share one call.
@@ -113,6 +126,18 @@ struct ReservedRange {
     ReservedPair* second;
     ReservedRange(ReservedPair* a, ReservedPair* b) : first(a), second(b) {}
 };
+
+inline ReservedRange Map100::EqualRange(const u32& key) {
+    ReservedPair* const itLower = LowerBoundPairs(mpBegin, mpEnd, key, mCompare);
+    if (itLower == mpEnd || key < itLower->mKey)
+        return ReservedRange(itLower, itLower);
+    ReservedPair* itUpper = itLower;
+    return ReservedRange(itLower, ++itUpper);
+}
+inline ReservedPair* Map100::FindKey(const u32& key) {
+    const ReservedRange range(EqualRange(key));
+    return (range.first != range.second) ? range.first : mpEnd;
+}
 
 struct Map121 {
     ReservedPair* mpBegin; // +0x000
@@ -165,7 +190,8 @@ struct cReservationGrid {
     float ComputeGridResolution(float a, float b);            // 0x00cc7830
     cVector3* PosFromRCoord(cVector3& out, u32 rcoord);       // 0x00cc78f0
     u32 GetClosestInRVector(const Map100& map, const cVector3& pos); // 0x00cc79d0
-    void GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 face); // 0x00cc81f0
+    void GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 radius); // 0x00cc81f0
+    void ReserveSpotsInside(Map100* map, const cVector3& pos, float radius, u32 id); // 0x00cc8350
     void GetRCluster(void* position, Map121* cluster, u32 face); // 0x00cc8670
     cReservationGrid();                                      // 0x00cc7e10
     ~cReservationGrid();                                     // 0x00cc7c50
@@ -366,38 +392,89 @@ u32 cReservationGrid::GetClosestInRVector(const Map100& map, const cVector3& pos
     }
     return bestKey;
 }
+struct Vertex3D;
+Vertex3D * CopyBackwardVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" int __cdecl FUN_00720200(...);
+struct il2c_m1_00cc7aa0 {
+    __forceinline void f_s00cc7aa0() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if (t1065 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)t1065);
+            }
+        }
+    }
+};
 // @ 0x00cc7aa0
 void Map100::DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value)
 {
-    if (mpEnd != mpCapacity)
-    {
-        const ReservedPair* pValue = &value;
-        if (pValue >= pos && pValue < mpEnd)
-            pValue += 1;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(mpEnd - 1), (Vertex3D *)mpEnd);
-        *pos = *pValue;
-        mpEnd += 1;
+    int t1038, t1046;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 24);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 24;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+            char* op1 = il2c_s1 + 20;
+            *(int*)((char*)t1004 + 20) = (int)(((int)(*(int*)op1)));
+        }
+        int t1014 = *(int*)((char*)t1003 + 4);
+        CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(t1014 + (-24)), (Vertex3D *)t1014);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)pos + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)pos + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)t1003 + 4) += 24;
         return;
     }
-
-    u32 n = (u32)(mpEnd - mpBegin);
-    u32 cap = n ? n * 2 : 1;
-    ReservedPair* newBuf = (ReservedPair*)operator new[](
-        cap * 24, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    ReservedPair* pNew = (ReservedPair*)UninitCopy20200(mpBegin, pos, newBuf);
-    if (pNew)
-        *pNew = value;
-    pNew = (ReservedPair*)UninitCopy20200(pos, mpEnd, pNew + 1);
-    if (mpBegin && mpBegin != mpInline)
-        operator delete[](mpBegin);
-    mpBegin = newBuf;
-    mpEnd = pNew;
-    mpCapacity = newBuf + cap;
+    int t1037 = (t1004 - *(int*)t1003) / 24;
+    if (t1037 != 0) {
+        t1038 = t1037 + t1037;
+    } else {
+        t1038 = 1;
+    }
+    if (t1038 != 0) {
+        int t1039 = t1038 + (t1038 * 2);
+        int t1040 = t1039 + t1039;
+        int t1041 = t1040 + t1040;
+        int t1042 = t1041 + t1041;
+        t1046 = (int)operator new[]((unsigned int)t1042, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1046 = 0;
+    }
+    int t1048 = *(int*)t1003;
+    int t1049 = (int)FUN_00720200(t1048, pos, t1046);
+    if (t1049 != 0) {
+        *(int*)t1049 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1049 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+        *(int*)((char*)t1049 + 8) = (int)(((int)(*(int*)((char*)&value + 8))));
+        *(int*)((char*)t1049 + 12) = (int)(((int)(*(int*)((char*)&value + 12))));
+        *(int*)((char*)t1049 + 16) = (int)(((int)(*(int*)((char*)&value + 16))));
+        *(int*)((char*)t1049 + 20) = *(int*)((char*)&value + 20);
+    }
+    int t1059 = *(int*)((char*)t1003 + 4);
+    int t1064 = (int)FUN_00720200(pos, t1059, (unsigned int)(t1049 + 24));
+    ((il2c_m1_00cc7aa0*)t1003)->f_s00cc7aa0();
+    *(int*)t1003 = t1046;
+    *(int*)((char*)t1003 + 4) = t1064;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1046 + (((int)(t1038 + (t1038 * 2))) * 8))));
 }
 
 // @ 0x00cc7c50
@@ -428,31 +505,73 @@ ReservedPair* Map100::insert(ReservedPair* pos, const ReservedPair& value)
 }
 
 // @ 0x00cc7d20
-__declspec(noinline) ReservedPair* Map100::DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag)
+__declspec(noinline) void __fastcall Map100_DoAssignFromIterator(char* mapBytes, int, ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag)
 {
-    u32 n = (u32)(last - first);
-    if ((u32)(mpCapacity - mpBegin) < n)
-    {
-        ReservedPair* pNew = DoReallocateFromIterator(n, first, tag);
-        if (mpBegin && mpBegin != mpInline)
-            operator delete[](mpBegin);
-        ReservedPair* e = pNew + n;
-        mpBegin = pNew;
-        mpEnd = e;
-        mpCapacity = e;
-        return e;
+    typedef ReservedPair* (Map100::*ReallocateFn)(u32, ReservedPair*, ReservedPair*);
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1017;
+    int t1012;
+    int t1018;
+    int t1025;
+    int t1027;
+    int t1028;
+    int t1031;
+    int t9;
+    int t1036;
+    int t10;
+    int t1037;
+    int t1042;
+    int t1043;
+    int t1050;
+    int t1052;
+    int t15;
+    int t1059;
+    int t16;
+    int t1060;
+    int t1071;
+    char* __restrict rp_self = (char*)(mapBytes);
+    t1005 = (int)((int)(mapBytes));
+    t1006 = (int)((int)(last));
+    t1007 = (int)(*(int*)(rp_self));
+    t1008 = (int)(t1006 - (int)(first));
+    t1017 = (int)(t1008 / (int)24);
+    t1012 = (int)(*(int*)(rp_self + 8));
+    t1018 = (int)(t1012 - t1007);
+    t1025 = (int)(t1018 / (int)24);
+    if ((unsigned int)(t1017) > (unsigned int)(t1025)) {
+        t1027 = (int)(t1005);
+        t1028 = (int)(int)(((Map100*)t1027)->*reinterpret_cast<ReallocateFn>(&Map100::DoReallocateFromIterator))((u32)t1017, first, last);
+        t1031 = (int)(t1028);
+        { int old = *(int*)t1005; if (old != 0 && old != *(int*)(t1005 + 16)) operator delete[]((void*)old); }
+        t9 = (int)(t1017 * (int)2);
+        t1036 = (int)(t1017 + t9);
+        t10 = (int)(t1036 * (int)8);
+        t1037 = (int)(t1031 + t10);
+        *(int*)(rp_self) = (int)(t1031);
+        *(int*)(rp_self + 4) = (int)(t1037);
+        *(int*)(rp_self + 8) = (int)(t1037);
+        return;
     }
-
-    u32 cur = (u32)(mpEnd - mpBegin);
-    if (n <= cur)
-    {
-        mpEnd = (ReservedPair*)CopyVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)mpBegin);
-        return mpEnd;
+    t1042 = (int)(*(int*)(rp_self + 4));
+    t1043 = (int)(t1042 - t1007);
+    t1050 = (int)(t1043 / (int)24);
+    if ((unsigned int)(t1017) <= (unsigned int)(t1050)) {
+        t1052 = (int)CopyVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)t1007);
+        *(int*)(rp_self + 4) = (int)(t1052);
+        return;
     }
-    ReservedPair* mid = first + cur;
-    CopyVertex3D((Vertex3D*)first, (Vertex3D*)mid, (Vertex3D*)mpBegin);
-    UninitCopyDual18((SP::cDualEdge **)&mpEnd, (const SP::cDualEdge *)mid, (const SP::cDualEdge *)last, (SP::cDualEdge *)mpEnd);
-    return mpEnd;
+    t15 = (int)(t1050 * (int)2);
+    t1059 = (int)(t1050 + t15);
+    t16 = (int)(t1059 * (int)8);
+    t1060 = (int)((int)(first) + t16);
+    CopyVertex3D((Vertex3D*)first, (Vertex3D*)t1060, (Vertex3D*)t1007);
+    ((void (__cdecl*)(...))&UninitCopyDual18)((unsigned int)((int)((int)&last)), (unsigned int)(t1060), (unsigned int)((int)((int)*(volatile int*)&(last))), (unsigned int)((int)(*(int*)(rp_self + 4))), (unsigned int)((int)((int)(last))));
+    t1071 = (int)((int)(last));
+    *(int*)(rp_self + 4) = (int)(t1071);
+    return;
 }
 
 // @ 0x00cc7e10
@@ -511,305 +630,128 @@ cReservedSpot& Map121::Get(const u32& key)
 // @ 0x00cc8140
 bool cReservationGrid::ReserveRCoord(u32 rcoord)
 {
-    u32 key = rcoord;
-    if (mReservedSpots.find(key) == mReservedSpots.mpEnd) {
+    bool added = false;
+    const u32 key = rcoord;
+    if (mReservedSpots.FindKey(key) == mReservedSpots.mpEnd) {
+        const cReservedCell cell = CellFromRCoord(rcoord);
         cReservedSpot spot;
-        spot.mX = (rcoord >> 16) & 0x1fff;
-        spot.mY = rcoord & 0xffff;
-        spot.mZ = rcoord >> 29;
-        spot.mID = 0;
+        (cReservedCell&)spot = cell;
         mReservedSpots.Get(rcoord) = spot;
-        return true;
+        added = true;
     }
-    return false;
+    return added;
+}
+
+// @ 0x00cc81f0
+// Fill `cluster` with every cell within `radius` of `rcoord`, following the grid over the edges of the cube's faces.
+void cReservationGrid::GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 radius)
+{
+    // An 11 x 11 square is all the cluster has room for.
+    if (radius > 5)
+        return;
+    cluster->clear();
+
+    SP::cCubeMapIndex center;
+    center.mCol = rcoord & 0xffff;
+    center.mRow = (rcoord >> 16) & 0x1fff;
+    center.mFace = rcoord >> 29;
+    int rowEnd = center.mRow + radius + 1;
+    int colEnd = center.mCol + radius + 1;
+    for (int row = center.mRow - radius; row < rowEnd; ++row) {
+        for (int col = center.mCol - radius; col < colEnd; ++col) {
+            int wrappedRow = row;
+            int wrappedCol = col;
+            int face = center.mFace;
+            SP_WrapCubeFace(mGridRes, (u32*)&face, (u32*)&wrappedRow, &wrappedCol, 0, 0);
+
+            // The face is read back first: that order also decides the three locals' stack slots.
+            cReservedCell cell;
+            cell.mZ = face;
+            cell.mX = wrappedRow;
+            cell.mY = wrappedCol;
+            cReservedSpot spot;
+            (cReservedCell&)spot = cell;
+            u32 key = (((face << 13) + (wrappedRow & 0x1fff)) << 16) + (wrappedCol & 0xffff);
+            cluster->Get(key) = spot;
+        }
+    }
+}
+
+// The direction through the centre of a grid cell (PosFromRCoord's arithmetic, on an unpacked cell).
+static __forceinline void DirectionFromCell(cVector3& out, u32 res, const cReservedCell& cell)
+{
+    float inv = 1.0f / (float)(int)res;
+    float v = ((float)cell.mX + 0.5f) * inv * 2.0f - 1.0f;
+    float u = ((float)cell.mY + 0.5f) * inv * 2.0f - 1.0f;
+    float s = 1.0f / sqrtf(u * u + v * v + 1.0f);
+    const u8* axis = kFaceAxis + (cell.mZ >> 1) * 4;
+    float negs = (cell.mZ & 1) ? -s : s;
+    out[axis[0]] = negs * v;
+    out[axis[1]] = s * u;
+    out[axis[2]] = negs;
+}
+static inline u32 RCoordFromCell(const cReservedCell& cell)
+{
+    return (((cell.mZ << 13) + (cell.mX & 0x1fff)) << 16) + (cell.mY & 0xffff);
 }
 
 // @ 0x00cc8350
-extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a8, float a12, int a16)
+// Reserve the cell under `pos` and every cell within `radius` of it for `id`: walk square rings of cells around the
+// centre, until a ring has none inside the radius.
+void cReservationGrid::ReserveSpotsInside(Map100* map, const cVector3& pos, float radius, u32 id)
 {
-    int v_l4;
-    int v_l36;
-    int t1006;
-    int v_l72;
-    int t1007;
-    int t1010;
-    int t1011;
-    int t1012;
-    int v_l88;
-    int t1013;
-    int t1015;
-    int t1016;
-    int t1017;
-    int v_l24;
-    int t1018;
-    int t1021;
-    float t1022;
-    int t1023;
-    int t1024;
-    int t1026;
-    int t40;
-    int t1028;
-    float t1029;
-    float v_l76;
-    int v_l124;
-    int v_l68;
-    int t1030;
-    int t1031;
-    unsigned char v_l125;
-    int v_l92;
-    int t1032;
-    int t39;
-    int t1033;
-    int v_l120;
-    int t1034;
-    int t1035;
-    int t1036;
-    int v_l104;
-    int v_l100;
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    int v_l108;
-    int t1041;
-    float t1045;
-    int t1046;
-    float t1047;
-    float t1048;
-    int t1049;
-    float t1050;
-    float t1051;
-    float t1052;
-    float t1053;
-    float t1054;
-    float t1055;
-    float t1056;
-    float t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    float v_l84;
-    float t1061;
-    float t17;
-    float t1062;
-    float v_l80;
-    int t1063;
-    int t1064;
-    int t1065;
-    int t1066;
-    int t20;
-    int t1067;
-    double t22;
-    float v_l96;
-    float t1068;
-    float t1069;
-    unsigned char t24;
-    int t1070;
-    int t1071;
-    float t1072;
-    float t1073;
-    int t26;
-    int v_l64[2];
-    int t1074;
-    float t1075;
-    int t27;
-    int t1076;
-    int t1077;
-    int v_l52[4];
-    int t28;
-    int t1081;
-    float t1086;
-    float t1087;
-    float t1088;
-    float t1089;
-    float t1090;
-    float t1091;
-    float t1092;
-    float t1093;
-    float t1094;
-    float t1095;
-    float t1096;
-    float t1097;
-    float t1098;
-    float t1099;
-    float t1100;
-    int t1101;
-    int t1102;
-    int v_l12;
-    int t1103;
-    int t1104;
-    int t1105;
-    int t1106;
-    int t1107;
-    int t1108;
-    int t1110;
-    int t1113;
-    int t1115;
-    t1006 = (int)((int)(self));
-    v_l72 = (int)(t1006);
-    t1007 = (int)((cReservationGrid*)(self))->RCoordFromPos(*(const cVector3*)(a8));
-    t1010 = (int)(t1007);
-    t1011 = (int)(t1007);
-    t1012 = (int)((int)&v_l88);
-    v_l88 = (int)(t1007);
-    t1013 = (int)((unsigned int)(t1007) >> (int)29);
-    t1015 = (int)(t1010 & (int)65535);
-    t1016 = (int)((unsigned int)(t1011) >> (int)16);
-    t1017 = (int)(t1016 & (int)8191);
-    v_l24 = (int)(t1013);
-    *(unsigned char*)&(v_l36) = (unsigned char)((int)0);
-    *(unsigned char*)((char*)&v_l36 + 1) = (unsigned char)((int)0);
-    (*(int*)&v_l52[1]) = (int)(t1015);
-    t1018 = (int)&((Map100*)(a4))->Get(*(const u32*)(t1012));
-    t1021 = (int)(v_l24);
-    t1022 = (float)((float)(a12));
-    *(int*)((char*)(t1018)) = (int)(t1017);
-    t1023 = (int)(t1015);
-    *(int*)((char*)(t1018) + 4) = (int)(t1023);
-    t1024 = (int)(v_l36);
-    *(int*)((char*)(t1018) + 8) = (int)(t1021);
-    *(int*)((char*)(t1018) + 12) = (int)((int)(a16));
-    *(int*)((char*)(t1018) + 16) = (int)(t1024);
-    t1026 = (int)(t1017 + (int)2);
-    t40 = (int)(t1017 + (int)(-1));
-    t1028 = (int)(t1015 - t1017);
-    t1029 = (float)(t1022 * t1022);
-    v_l76 = (float)(t1029);
-    v_l124 = (int)(t1026);
-    v_l68 = (int)(t1028);
+    cReservedCell center;
+    {
+        const u32 rcoord = RCoordFromPos(pos);
+        center.mY = rcoord & 0xffff;
+        center.mX = (rcoord >> 16) & 0x1fff;
+        center.mZ = rcoord >> 29;
+        cReservedSpot spot;
+        (cReservedCell&)spot = center;
+        spot.mID = id;
+        map->Get(rcoord) = spot;
+    }
+
+    const float radiusSquared = radius * radius;
+    int ring = 1;
+    bool added;
     do {
-        t1030 = (int)(t1028 + t1026);
-        t1031 = (int)(t1028 + t40);
-        v_l125 = (unsigned char)((int)0);
-        v_l92 = (int)(t1030);
-        v_l88 = (int)(t1031);
-        t1032 = (int)(t40);
-        t39 = (int)(t40);
-        if (t40 < t1026) {
-            do {
-                t1033 = (int)(t1031);
-                v_l120 = (int)(t1031);
-                if (t1031 < t1030) {
-                    do {
-                        if (t1032 == t40 || (t1034 = (int)(v_l124), t1035 = (int)(t1034 - (int)1), !(t1032 != t1035 && (t1033 != t1031 && (t1036 = (int)(t1030 + (int)(-1)), t1033 != t1036))))) {
-                            v_l104 = (int)(t1032);
-                            v_l100 = (int)(t1033);
-                            t1037 = (int)(v_l24);
-                            t1038 = (int)((int)&v_l100);
-                            t1039 = (int)(*(int*)((char*)(t1006)));
-                            t1040 = (int)((int)&v_l104);
-                            v_l108 = (int)(t1037);
-                            t1041 = (int)((int)&v_l108);
-                            SP_WrapCubeFace((unsigned int)(t1039), (unsigned int *)((unsigned int)(t1041)), (unsigned int *)((unsigned int)(t1040)), (int *)((unsigned int)(t1038)), (unsigned int)((int)0), (unsigned int)((int)0));
-                            t1045 = (float)((float)(1.0f));
-                            t1046 = (int)(v_l100);
-                            t1047 = (float)(*(int*)((char*)(t1006)));
-                            t1048 = (float)((float)(0.5f));
-                            t1049 = (int)(v_l104);
-                            t1050 = (float)((float)(2.0f));
-                            t1051 = (float)(t1045);
-                            t1052 = (float)(t1051 / t1047);
-                            t1053 = (float)(t1046);
-                            t1054 = (float)(t1053 + t1048);
-                            t1055 = (float)(t1054 * t1052);
-                            t1056 = (float)(t1049);
-                            t1057 = (float)(t1056 + t1048);
-                            t1058 = (float)(t1057 * t1052);
-                            t1059 = (float)(t1055 * t1050);
-                            t1060 = (float)(t1059 - t1045);
-                            v_l84 = (float)(t1060);
-                            t1061 = (float)(t1058 * t1050);
-                            t17 = (float)(v_l84 * v_l84);
-                            t1062 = (float)(t1061 - t1045);
-                            v_l80 = (float)(t1062);
-                            t1063 = (int)(v_l108);
-                            t1064 = (int)(t1063);
-                            t1065 = (int)(t1064 >> (int)1);
-                            t1066 = (int)(t1063);
-                            t20 = (int)(t1065 * (int)4);
-                            t1067 = (int)(t20 + (int)kFaceAxis);
-                            t22 = (double)sqrt((double)(((t17 + (v_l80 * v_l80)) + (float)1)));
-                            v_l96 = (float)(((double)1 / t22));
-                            t1068 = (float)(v_l96);
-                            t1069 = (float)(t1068);
-                            t24 = (unsigned char)((unsigned char)(t1063) & (unsigned char)1);
-                            if (t24 != (unsigned char)0) {
-                                t1069 = (float)(-t1069);
-                            }
-                            t1070 = (int)(*(unsigned char*)((char*)(t1067)));
-                            t1071 = (int)(*(unsigned char*)((char*)(t1067) + 1));
-                            t1072 = (float)(t1069);
-                            t1073 = (float)(t1072 * t1062);
-                            t26 = (int)((int)&v_l64);
-                            *(float*)((char*)(t26) + (t1070)*4) = (float)(t1073);
-                            t1074 = (int)(*(unsigned char*)((char*)(t1067) + 2));
-                            t1075 = (float)(t1068 * t1060);
-                            t27 = (int)((int)&v_l64);
-                            *(float*)((char*)(t27) + (t1071)*4) = (float)(t1075);
-                            t1076 = (int)((int)&v_l64);
-                            t1077 = (int)((int)&v_l52);
-                            t28 = (int)((int)&v_l64);
-                            *(float*)((char*)(t28) + (t1074)*4) = (float)(t1069);
-                            ((C_00b815a0*)((int)SP::PlanetModel()))->FUN_00b815a0((unsigned int)(t1077), (unsigned int)(t1076));
-                            t1086 = (float)(*(float*)((char*)((int)(a8)) + 8));
-                            t1087 = (float)(t1086 - (*(float*)&v_l52[2]));
-                            t1088 = (float)(*(float*)((char*)((int)(a8)) + 4));
-                            t1089 = (float)(t1088 - (*(float*)&v_l52[1]));
-                            t1090 = (float)(*(float*)((char*)((int)(a8))));
-                            t1091 = (float)(t1090 - (*(float*)&v_l52));
-                            t1092 = (float)(t1087);
-                            t1093 = (float)(t1092 * t1087);
-                            t1094 = (float)(t1089);
-                            t1095 = (float)(t1094 * t1089);
-                            t1096 = (float)(t1091);
-                            t1097 = (float)(t1096 * t1091);
-                            t1098 = (float)(v_l76);
-                            t1099 = (float)(t1093 + t1095);
-                            t1100 = (float)(t1099 + t1097);
-                            if (t1098 > t1100) {
-                                t1101 = (int)(t1049);
-                                t1102 = (int)(t1049 & (int)8191);
-                                v_l12 = (int)(t1066);
-                                t1103 = (int)(t1066 << (int)13);
-                                t1104 = (int)(t1102 + t1103);
-                                t1105 = (int)((unsigned short)(t1046));
-                                t1106 = (int)(t1104 << (int)16);
-                                t1107 = (int)((int)&v_l96);
-                                t1108 = (int)(t1106 + t1105);
-                                v_l125 = (unsigned char)((int)1);
-                                *(unsigned char*)&(v_l4) = (unsigned char)((int)0);
-                                *(unsigned char*)((char*)&v_l4 + 1) = (unsigned char)((int)0);
-                                *(int*)&(v_l96) = (int)(t1108);
-                                t1110 = (int)&((Map100*)(a4))->Get(*(const u32*)(t1107));
-                                t1113 = (int)(v_l12);
-                                *(int*)((char*)(t1110)) = (int)(t1101);
-                                t1006 = (int)(v_l72);
-                                *(int*)((char*)(t1110) + 4) = (int)(t1046);
-                                *(int*)((char*)(t1110) + 8) = (int)(t1113);
-                                t1115 = (int)(v_l4);
-                                *(int*)((char*)(t1110) + 12) = (int)((int)(a16));
-                                *(int*)((char*)(t1110) + 16) = (int)(t1115);
-                            }
-                            t1030 = (int)(v_l92);
-                            t1032 = (int)(t39);
-                            t1033 = (int)(v_l120);
-                        }
-                        t1031 = (int)(v_l88);
-                        t1033 = (int)(t1033 + (int)1);
-                        v_l120 = (int)(t1033);
-                    } while (t1033 < t1030);
-                    t1028 = (int)(v_l68);
+        added = false;
+        const int rowBegin = center.mX - ring;
+        const int rowEnd = center.mX + ring + 1;
+        const int colEnd = center.mY + ring + 1;
+        const int colBegin = center.mY - ring;
+        for (int row = rowBegin; row < rowEnd; ++row) {
+            for (int col = colBegin; col < colEnd; ++col) {
+                if (row == rowBegin || row == rowEnd - 1 || col == colBegin || col == colEnd - 1) {
+                    int wrappedRow = row;
+                    int wrappedCol = col;
+                    int face = center.mZ;
+                    SP_WrapCubeFace(mGridRes, (u32*)&face, (u32*)&wrappedRow, &wrappedCol, 0, 0);
+                    cReservedCell cell;
+                    cell.mZ = face;
+                    cell.mX = wrappedRow;
+                    cell.mY = wrappedCol;
+
+                    cVector3 direction;
+                    DirectionFromCell(direction, mGridRes, cell);
+                    cSPVector3 surface = SP::PlanetModel()->DirectionToSurfacePosition((const cSPVector3&)direction);
+                    float dx = pos.x - surface.x;
+                    float dy = pos.y - surface.y;
+                    float dz = pos.z - surface.z;
+                    if (radiusSquared > (dz * dz + dy * dy) + dx * dx) {
+                        added = true;
+                        cReservedSpot spot;
+                        (cReservedCell&)spot = cell;
+                        spot.mID = id;
+                        const u32 key = RCoordFromCell(cell);
+                        map->Get(key) = spot;
+                    }
                 }
-                t1032 = (int)(t1032 + (int)1);
-                t39 = (int)(t1032);
-            } while (t1032 < v_l124);
-            t1026 = (int)(v_l124);
+            }
         }
-        t1026 = (int)(t1026 + (int)1);
-        t40 = (int)(t40 - (int)1);
-        v_l124 = (int)(t1026);
-    } while (v_l125 != (unsigned char)0);
-    return (int)(t1026);
+        ++ring;
+    } while (added);
 }
 
 // @ 0x00cc8670
@@ -820,18 +762,19 @@ void cReservationGrid::GetRCluster(void* position, Map121* cluster, u32 face)
 }
 
 // @ 0x00cc86a0
+// Rebuild the map from every entry another id reserved, when `id` held any.
 void __stdcall RemoveReservedByID(Map100* map, u32 id)
 {
-    Map100 temp;
     bool found = false;
-    ReservedPair* const srcEnd = map->mpEnd;
-    for (ReservedPair* p = map->mpBegin; p != srcEnd; ++p) {
-        ReservedPair v = *p;
-        if (v.mSpot.mID == id) {
+    Map100 temp;
+    const ReservedRange src(map->mpBegin, map->mpEnd);
+    for (ReservedPair* p = map->mpBegin; p != src.second; ++p) {
+        const u32 key = p->mKey;
+        const cReservedSpot spot = p->mSpot;
+        if (spot.mID == id) {
             found = true;
         } else {
-            cReservedSpot& dst = temp.Get(v.mKey);
-            dst = v.mSpot;
+            temp.Get(key) = spot;
         }
     }
     if (found) {
@@ -840,10 +783,12 @@ void __stdcall RemoveReservedByID(Map100* map, u32 id)
             ReservedPair* last = map->mpEnd;
             CopyVertex3D((Vertex3D*)last, (Vertex3D*)last, (Vertex3D*)first);
             map->mpEnd -= last - first;
-            map->DoAssignFromIterator(temp.mpBegin, temp.mpEnd, eastl::random_access_iterator_tag());
+            ((void (__thiscall*)(void*, ReservedPair*, ReservedPair*, eastl::random_access_iterator_tag))&Map100_DoAssignFromIterator)(map, temp.mpBegin, temp.mpEnd, eastl::random_access_iterator_tag());
         }
         map->mCompare = temp.mCompare;
     }
+    // Keeps the compiler from assuming below that temp still points at its inline buffer.
+    _WriteBarrier();
     if (temp.mpBegin && temp.mpBegin != temp.mpInline)
         operator delete(temp.mpBegin);
 }

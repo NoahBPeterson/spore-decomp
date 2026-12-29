@@ -215,53 +215,6 @@ typedef unsigned char uint8_t;
 typedef unsigned short uint16_t;
 typedef unsigned int uint32_t;
 
-// Full retail layout of SP::cTerrainSphereQuad as used by the initializer and the decal
-// functions (fields named only where the code reads/writes them).
-// The initializer's vector types: pairs are zeroed, the three-float vectors are built from one value and assigned.
-struct QuadVec2 { float x, y; };
-struct QuadVec3 {
-    float x, y, z;
-    QuadVec3() {}
-    explicit QuadVec3(float f) : x(f), y(f), z(f) {}
-};
-struct TerrainSphereQuad {
-    int m0;                     // +0x00
-    int m4;                     // +0x04
-    int m8[4];                  // +0x08
-    int m18;                    // +0x18
-    int m1c;                    // +0x1c
-    QuadVec2 mMin;              // +0x20
-    QuadVec2 mMax;              // +0x28
-    float m30;                  // +0x30
-    QuadVec3 mUp;               // +0x34
-    char pad40[0x64 - 0x40];
-    float m64;                  // +0x64
-    float m68;                  // +0x68
-    bool m6c;                   // +0x6c
-    QuadVec3 mBoundsMin;        // +0x70 bounding box, empty at first
-    QuadVec3 mBoundsMax;        // +0x7c
-    float m88;                  // +0x88
-    float m8c;                  // +0x8c
-    bool m90;                   // +0x90
-    bool m91;                   // +0x91
-    int m94, m98, m9c, ma0;     // +0x94 .. +0xa0
-    char padA4[0x154 - 0xa4];
-    int m154[3];                // +0x154
-    char pad160[0x168 - 0x160];
-    int m168, m16c, m170, m174, m178;
-    char pad17c[0x18c - 0x17c];
-    int m18c, m190, m194;
-    char pad198[0x1a0 - 0x198];
-    int m1a0, m1a4, m1a8;
-
-    TerrainSphereQuad* Construct();   // 0x00fb4c90
-};
-extern "C" const float g_01485720;      // 0x01485720 1.0
-extern "C" const float g_014910f0;      // 0x014910f0 FLT_MAX
-extern const QuadVec3 g_015b1544;       // 0x015b1544 the up vector (0, 0, 1)
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-
 extern "C" void* __cdecl operator_delete(void* p);   // 0x00f47380
 
 struct DecalRec { char bytes[0x10]; };
@@ -325,64 +278,6 @@ void SphQuad::FUN_00fb4c10(unsigned int n)
     } else {
         ((Fb39b0Ops*)this)->FUN_00fb3240(self[0] + n * 200, self[1]);
     }
-}
-
-// @ 0x00fb4c90
-// The barriers mark where retail stops moving stores; without them cl sinks the bounds stores below the zeroed members.
-TerrainSphereQuad* TerrainSphereQuad::Construct()
-{
-    m0 = 0;
-    m4 = 0;
-    m18 = 0;
-    m1c = 0;
-    mMin.x = 0.0f;
-    mMin.y = 0.0f;
-    float one = g_01485720;
-    mMax.x = 0.0f;
-    mMax.y = 0.0f;
-    m30 = one;
-    mUp.x = g_015b1544.x;
-    mUp.y = g_015b1544.y;
-    mUp.z = g_015b1544.z;
-    float big = g_014910f0;
-    m6c = false;
-    m64 = 0.0f;
-    m68 = 0.0f;
-    _ReadWriteBarrier();
-    mBoundsMin = QuadVec3(big);
-    mBoundsMax = QuadVec3(-3.402823466e+38f);
-    m90 = false;
-    m91 = false;
-    m94 = 0;
-    m98 = 0;
-    m9c = 0;
-    ma0 = 0;
-    m88 = 0.0f;
-    m8c = 0.0f;
-    _ReadWriteBarrier();
-    m154[0] = 0;
-    m154[1] = 0;
-    m154[2] = 0;
-    m168 = 0;
-    m16c = 0;
-    m170 = 0;
-    m174 = 0;
-    m178 = 0;
-    m18c = 0;
-    m190 = 0;
-    m194 = 0;
-    m1a0 = 0;
-    m1a4 = 0;
-    m1a8 = 0;
-    m8[0] = 0;
-    m8[1] = 0;
-    m8[2] = 0;
-    m8[3] = 0;
-    int count = DAT_016d664c + 1;
-    if (DAT_016d6650 <= count)
-        DAT_016d6650 = count;
-    DAT_016d664c = count;
-    return this;
 }
 
 // @ 0x00fb4e10

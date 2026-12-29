@@ -6,8 +6,12 @@
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?big2_nameLength@@YAHPBUencoding@@PBD@Z  00915ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?big2_skipS@@YAPBDPBUencoding@@PBD@Z  00915f60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?big2_updatePosition@@YAXPBUencoding@@PBD1PAUposition@@@Z  00915fb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?doParseXmlDecl@@YAHP6APBUencoding@@PBU1@PBD1@ZH011PAPBD333PAPBU1@PAH@Z  00916460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  _XmlUtf8Encode  00916700  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  _XmlUtf16Encode  009167c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?unknown_isName@@YAHPBUencoding@@PBD@Z  00916830  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?unknown_isNmstrt@@YAHPBUencoding@@PBD@Z  00916890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?unknown_isInvalid@@YAHPBUencoding@@PBD@Z  009168f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?unknown_toUtf16@@YAXPBUencoding@@PAPBDPBDPAPAGPBG@Z  00916a00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?unknown_encodingIndex@@YAHPBD@Z  00916cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  _XmlInitUnknownEncodingNS  00917280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -91,3 +95,4 @@
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanDecl@@YAHPBUencoding@@PBD1PAPBD@Z  0090cc60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?XmlInitEncodingNS_x@@YAHHPBUencoding@@PBD1PAPBD222PAPBU1@PAH@Z  00917080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?XmlInitEncodingNS_x2@@YAHHPBUencoding@@PBD1PAPBD222PAPBU1@PAH@Z  00917240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  _unknown_toUtf8  00916960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

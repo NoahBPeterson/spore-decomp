@@ -4,11 +4,13 @@
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?FUN_00d1c0a0@cGameEditModeStrategy@SP@@QAEXMMH@Z  00d1c0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?FUN_00d1c0d0@cGameEditModeStrategy@SP@@QAEXHMMH@Z  00d1c0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?Init@cGameEditModeStrategy@SP@@QAEEH@Z  00d1c100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?FUN_00d1c2e0@cGameEditModeStrategy@SP@@QAEEHH@Z  00d1c2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?FUN_00d1c560@cGameEditModeStrategyGz@SP@@QAEXHH@Z  00d1c560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?OnKeyDown@cGameEditModeStrategy@SP@@QAEEHH@Z  00d1c2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?PreGameModeTransition@cGameEditModeStrategyGz@SP@@QAEXHH@Z  00d1c560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?OnKeyUp@cGameEditModeStrategy@SP@@QAE_NII@Z  00d1c090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?Shutdown@cGameEditModeStrategy@SP@@QAEEXZ  00d1c5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ??1cGameEditModeStrategy@SP@@QAE@XZ  00d1c200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?FUN_00d1c010@cGameEditModeStrategy@SP@@QAEXXZ  00d1c010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ??0cGameEditModeStrategy@SP@@QAE@XZ  00d1c150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditModeStrategy.cpp  _FUN_00b931c0  00b931c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include /arch:SSE /fp:fast
+../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?SaveScenario@@YA_NPB_W@Z  00d1cb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditModeStrategy.cpp  ?HandleMessage@cGameEditModeStrategy@SP@@QAE_NIPAX@Z  00d1d2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

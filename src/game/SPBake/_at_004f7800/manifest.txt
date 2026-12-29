@@ -1,0 +1,8 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/SPBake/_at_004f7800.cpp  ?make_heap@@YAXPAVKey@ResourceMan@EA@@0@Z  004f7800  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f7800.cpp  ?adjust_heap@@YAXPAVKey@ResourceMan@EA@@HHHV123@@Z  004f7890  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f7800.cpp  ?IntersectRayTriangles@@YA_NPBDHPBIIABV?$Vector3Template@M$0A@@fpu@math@rw@@2_N3PAIPAMPAV?$Vector2Template@M$0A@@234@PAV1234@@Z  004f7c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f7800.cpp  ?FindClosestTriangle@@YAXPBDHPBIIABV?$Vector3Template@M$0A@@fpu@math@rw@@PAMPAIPAV?$Vector2Template@M$0A@@234@PAV1234@@Z  004f7e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f7800.cpp  ?AlignedFree@@YAXPAX@Z  004f80b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f7800.cpp  ?Clear@SphereFields@@QAEXH@Z  004f81a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f7800.cpp  ?Apply@SphereFields@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@PAUFieldAccumulator@@@Z  004f8420  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

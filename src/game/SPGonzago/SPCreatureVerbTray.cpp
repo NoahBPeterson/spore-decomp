@@ -10,12 +10,19 @@
 #include "Spui/SPUIHelpers.h"
 #include "Spui/cUIHints.h"
 #include "SP/cString.h"
+#include "EA/Point2DT.h"
+#include "EA/RectT.h"
+#include "EA/ResourceMan/Key.h"
+#include "eTooltipBehavior.h"
+#include "EA/UTFWin/IDrawable.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Image.h"
+#include "EA/UTFWinControls/IWinButton.h"
 namespace EA { namespace UTFWin { class Image; }}
 struct Batch2D;
 struct IRenderMode;
 bool LanguageEquals(void const *, wchar_t const *);
-struct ICanvas2D;
-void DrawSquareWedge(ICanvas2D *, float, float, float, float, int, int, float, float, void *, float);
+void DrawSquareWedge(Batch2D *, float, float, float, float, int, int, float, float, void *, float);
 void SetCreatureDisplayMode(int, char);
 using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -37,7 +44,8 @@ void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char f
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   IsHUDHidden(void) throw(...);                        // 0x00d2e490
-extern "C" int   F_d1f650(void* p, int a) throw(...);              // 0x00d1f650
+struct AbilityCreature;
+namespace SP { unsigned int CanUseAbility(AbilityCreature* self, int abilityId); }  // 0x00d1f650
 void GetImageKey(unsigned int);                              // 0x00458de0
 extern "C" char F_d1fa20(void* ability) throw(...);                // 0x00d1fa20 IsAbilityAvailable
 extern "C" void* SpeciesArchetypes(void) throw(...);                        // 0x00d1e660
@@ -57,7 +65,7 @@ struct GUIWidget {
     PV4 PV2
     virtual void Slot28(int a, int b);                 // +0x28
     PV8 PV8 PV4
-    virtual void Slot7C(int a, int b);                 // +0x7c
+    virtual void Slot7C(int a, bool b);                 // +0x7c
     PV8 PV4
     virtual int  SlotB0();                             // +0xb0
     virtual void* SlotB4(int a);                       // +0xb4
@@ -205,7 +213,7 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 inline void* operator new(unsigned int, void* p) { return p; }  // placement new, used for the cSPUILayout ctor
 extern "C" cSPUILayout_s00d49b60* FUN_00d39000() throw(...);                                            // 0x00d39000
 extern "C" cSPUILayout_s00d49b60* FUN_00cc8990() throw(...);                                            // 0x00cc8990
-int FUN_00d49950(int layout, int window);  // 0x00d49950
+void FUN_00d49950(cSPUILayout* styleLayout, EA::UTFWin::IWindow* button);  // 0x00d49950
 inline cUIWindowFamily_s00d49b60* UIWindowFamily() { return (cUIWindowFamily_s00d49b60*)g_169e3ec; }  // 0x0169e3ec
 // ---- items of slice s00d49b60 end
 
@@ -257,7 +265,8 @@ struct cTribeModeStrategy {
 
 // ---- items of slice s00d4a570 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float FUN_00d49560(int ability);
-void FUN_00d49f80(void* context, float value, void* button);
+struct RenderCtx;
+void FUN_00d49f80(RenderCtx* context, float value, EA::UTFWin::IWindow* button);
 // ---- items of slice s00d4a570 end
 
 // @ 0x00d48bc0
@@ -315,6 +324,78 @@ uint32_t FindButtonIDBySlot(uint32_t buttonID)
         }
     }
     return 0;
+}
+
+// ---- 0x00d48d30: give the tray's buttons their icons ----
+// gButtonTable's fifth row holds the abilities of category 4; there is no category 3.
+static __forceinline bool IsButtonCategory(int category)
+{
+    switch (category) {
+        case 0: return true;
+        case 1: return true;
+        case 2: return true;
+        case 4: return true;
+        default: return false;
+    }
+}
+
+// The window with this ID in the current game mode's layout (GetCreatureGUIWindow, 0x00d48b50, is the outlined form).
+static __forceinline GUIWidget* FindModeWindow(unsigned int windowID)
+{
+    cSPUILayout* layout;
+    switch ((unsigned int)SP::GetCurrentGameMode()) {
+        case 0x1654c01: layout = (cSPUILayout*)FUN_00d39000(); break;
+        case 0x1654c02: layout = (cSPUILayout*)FUN_00cc8990(); break;
+        case 0x1654c10: layout = (cSPUILayout*)((::Strategy*)gpGlobalUI)->GetCurrentLayout(); break;
+        default: layout = 0; break;
+    }
+    return (GUIWidget*)layout->FindWindowByID(windowID, true);
+}
+
+// @ 0x00d48d30
+extern "C" void FUN_00d48d30(void)
+{
+    typedef void* (*tGetImage)(void*);
+    typedef char (*tSetWindowIconImage)(UIWindowInterface*, void*, int);
+
+    SP::GetCurrentGameMode();
+    for (int category = 0; category < (int)gButtonTable->mFieldC8; ++category) {
+        if (!IsButtonCategory(category))
+            continue;
+
+        SP::GetCurrentGameMode();
+        unsigned int baseID;
+        switch (category) {
+            case 0: baseID = gButtonTable->mBase0; break;
+            case 1: baseID = gButtonTable->mBase1; break;
+            case 2: baseID = 0x1012030; break;
+            case 4: baseID = 0x1012040; break;
+        }
+
+        for (int i = 0; i < (int)gButtonTable->mCategoryCount; ++i) {
+            const int abilityID = gButtonTable->mCategories[category].mEntries[i].mID;
+            GUIWidget* const button = FindModeWindow(baseID + i);
+            if (button == 0)
+                continue;
+
+            if (abilityID == -1) {
+                button->Slot7C(1, false);
+                continue;
+            }
+            AbilityUI* const ability = (AbilityUI*)FUN_00d1e830(abilityID);
+            button->Slot7C(1, ability != 0);
+            if (ability != 0) {
+                void* const image = ((tGetImage)&GetImageKey)(ability->mImage);
+                if (image != 0)
+                    ((tSetWindowIconImage)&SetWindowIconImage)((UIWindowInterface*)button, image, 0);
+                if (category == 4) {
+                    GUIWidget* const window = FindModeWindow(0x636ee00 + i);
+                    if (window != 0)
+                        window->Slot7C(1, false);
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00d48f20
@@ -455,9 +536,9 @@ int FUN_00d49270(int param_1)
         int n = p->SlotB0();
         if (param_1 < n) {
             if (param_1 < 0) {
-                return F_d1f650(p, param_1);
+                return SP::CanUseAbility((AbilityCreature*)p, param_1);
             }
-            return F_d1f650(p, param_1);
+            return SP::CanUseAbility((AbilityCreature*)p, param_1);
         }
         if (SP::GetCurrentGameMode() == SP::kTribeMode) {
             param_1 -= n;
@@ -469,53 +550,50 @@ int FUN_00d49270(int param_1)
     return 1;
 }
 
-// @ 0x00d49300
 namespace  {
-void sActivatePanel(int param_1)
+inline GUIWidget* GetVerbPanel(unsigned int windowID)
 {
-    GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61b50);
-    int mode;
-    if (param_1 == 1) {
-        GUIWidget* a = (w == 0) ? (GUIWidget*)0 : w->Slot0C(0x8ed27e7a);
-        a->Slot28(4, 0);
-        GUIWidget* b = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61dd9);
-        if (b == 0) {
-            ((GUIWidget*)0)->Slot28(4, 1);
-        }
-        else {
-            b->Slot0C(0x8ed27e7a)->Slot28(4, 1);
-        }
-        mode = 0;
+    GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow(windowID);
+    return w ? w->Slot0C(0x8ed27e7a) : 0;
+}
+
+inline int GetOtherMode(int mode)
+{
+    if (mode == 1) {
+        return 0;
+    }
+    return 1;
+}
+
+inline unsigned int GetPanelWindowID(int mode)
+{
+    switch (mode) {
+    case 0:
+        return 0x53efdc8;
+    case 1:
+        return 0x53efdc0;
+    }
+    return 0;
+}
+
+// @ 0x00d49300
+void sActivatePanel(int mode, bool visible)
+{
+    if (mode == 1) {
+        GetVerbPanel(0x4c61b50)->Slot28(4, 0);
+        GetVerbPanel(0x4c61dd9)->Slot28(4, 1);
     }
     else {
-        GUIWidget* a = (w == 0) ? (GUIWidget*)0 : w->Slot0C(0x8ed27e7a);
-        a->Slot28(4, 1);
-        GUIWidget* b = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61dd9);
-        if (b == 0) {
-            ((GUIWidget*)0)->Slot28(4, 0);
-        }
-        else {
-            b->Slot0C(0x8ed27e7a)->Slot28(4, 0);
-        }
-        mode = 1;
+        GetVerbPanel(0x4c61b50)->Slot28(4, 1);
+        GetVerbPanel(0x4c61dd9)->Slot28(4, 0);
     }
-    GUIWidget* g = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(mode == 0 ? (const char*)0x53efdc8 : (const char*)0x53efdc0));
+    GUIWidget* g = (GUIWidget*)GetCreatureGUIWindow(GetPanelWindowID(GetOtherMode(mode)));
     if (g != 0) {
         g->Slot7C(1, 0);
     }
-    const char* name;
-    if (param_1 == 0) {
-        name = (const char*)0x53efdc8;
-    }
-    else if (param_1 == 1) {
-        name = (const char*)0x53efdc0;
-    }
-    else {
-        name = 0;
-    }
-    GUIWidget* h = (GUIWidget*)GetCreatureGUIWindow((unsigned int)name);
+    GUIWidget* h = (GUIWidget*)GetCreatureGUIWindow(GetPanelWindowID(mode));
     if (h != 0) {
-        h->Slot7C(1, 4);
+        h->Slot7C(1, visible);
     }
 }
 }  // namespace 
@@ -576,148 +654,252 @@ float FUN_00d49560(int idx)
     }
     return 0.0f;
 }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+void SetCreatureDisplayMode(int, char);
+void * GetCreatureGUIWindow(unsigned int);
 
+struct GuiA_s00d495b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct GuiB_s00d495b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual int s45(int);
+};
+struct GuiC_s00d495b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, int);
+};
 // @ 0x00d495b0
-namespace  {
-void sPlayerUseAbility(int param)
+namespace {
+void sPlayerUseAbility(int a4)
 {
-    int r = FUN_00d49270((int)param);
-    cGameNounManager* mgr = SP::NounManager();
-    Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
-    if (av != 0) {
-        Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
-        int m = IsHUDHidden();
-        int verb1;
-        if (m == 0) {
-            verb1 = av2->mE74;
-        }
-        else if (m == 1) {
-            verb1 = av2->mE70;
-        }
-        else {
-            verb1 = -1;
-        }
-        if (param != (unsigned)-1) {
-            int n = av->SlotB0();
-            if ((int)param < n) {
-                CmpObj* x = (CmpObj*)av->SlotB4((int)param);
-                if (x->mField0C == 0) {
-                    av->mE74 = (int)param;
-                }
-                else if (x->mField0C == 1) {
-                    av->mE70 = (int)param;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1025;
+    int t1026;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1040;
+    int t1041;
+    int t1044;
+    int t1047;
+    int t1050;
+    int t1051;
+    int t1054;
+    int t1055;
+    int t1060;
+    int t1062;
+    int t1066;
+    int t1071;
+    int t1074;
+    int t1089;
+    int t1096;
+    int t1102;
+    int t1112;
+    int t1122;
+    int t1129;
+    int t1135;
+    int t1145;
+    int t1155;
+    int t1165;
+    int t1175;
+    int t1185;
+    int t1195;
+    t1005 = FUN_00d49270(a4);
+    t1008 = (int)(t1005);
+    t1009 = (int)SP::NounManager();
+    t1012 = (int)(t1009);
+    t1013 = (int)((SP::cGameNounManager*)t1012)->GetAvatar();
+    t1016 = (int)(t1013);
+    if (t1016 != (int)0) {
+        t1018 = (int)SP::NounManager();
+        t1021 = (int)(t1018);
+        t1022 = (int)((SP::cGameNounManager*)t1021)->GetAvatar();
+        t1025 = (int)(t1022);
+        t1026 = (int)IsHUDHidden();
+        switch ((unsigned int)(t1026)) {
+          default:
+            t1031 = (int)((int)(-1));
+            do {
+                break;
+              case 1:
+                t1031 = (int)(*(int*)((char*)(t1025) + 3696));
+                break;
+              case 0:
+                t1031 = (int)(*(int*)((char*)(t1025) + 3700));
+            } while (0);
+            if ((int)(a4) != (int)(-1)) {
+                t1034 = (int)(t1016);
+                t1035 = (int)((GuiA_s00d495b0*)(t1034))->s44();
+                if ((int)(a4) < t1035) {
+                    t1040 = (int)(t1016);
+                    t1041 = (int)((GuiB_s00d495b0*)(t1040))->s45((int)((int)(a4)));
+                    t1044 = (int)(*(int*)((char*)(t1041) + 12));
+                    switch ((unsigned int)(t1044)) {
+                      case 1:
+                        *(int*)((char*)(t1016) + 3696) = (int)((int)(a4));
+                        break;
+                      case 0:
+                        *(int*)((char*)(t1016) + 3700) = (int)((int)(a4));
+                    }
                 }
             }
-        }
-        Avatar* av3 = ((Avatar*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
-        int m2 = IsHUDHidden();
-        int verb2;
-        if (m2 == 0) {
-            verb2 = av3->mE74;
-        }
-        else if (m2 == 1) {
-            verb2 = av3->mE70;
-        }
-        else {
-            verb2 = -1;
-        }
-        if (verb1 != verb2) {
-            GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e495e0);
-            if (w != 0) {
-                w->Slot7C(1, 0);
+            t1047 = (int)SP::NounManager();
+            t1050 = (int)(t1047);
+            t1051 = (int)((SP::cGameNounManager*)t1050)->GetAvatar();
+            t1054 = (int)(t1051);
+            t1055 = (int)IsHUDHidden();
+            switch ((unsigned int)(t1055)) {
+              default:
+                t1060 = (int)((int)(-1));
+                do {
+                    break;
+                  case 1:
+                    t1060 = (int)(*(int*)((char*)(t1054) + 3696));
+                    break;
+                  case 0:
+                    t1060 = (int)(*(int*)((char*)(t1054) + 3700));
+                } while (0);
+                if (t1031 != t1060) {
+                    t1062 = (int)GetCreatureGUIWindow(132421088);
+                    if (t1062 != (int)0) {
+                        t1066 = (int)(t1062);
+                        ((GuiC_s00d495b0*)(t1066))->s31((int)((int)1), (int)((int)0));
+                    }
+                }
             }
         }
     }
-    switch (r) {
-    case 0:
-        if (!FUN_00d49110((int)param)) {
-            unsigned st = GetRecorderState();
-            RecordEvent2(0xa03e74b2, st);
+    switch ((unsigned int)(t1008)) {
+      case 1:
+      case 5:
+      case 7:
+      case 9:
+        return;
+      case 0:
+        t1071 = (int)FUN_00d49110(a4);
+        if ((unsigned char)(t1071) == (unsigned char)0) {
+            t1074 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)(-1606519630), (unsigned int)t1074);
         }
-        SelectAbility((int)param);
+        SelectAbility(a4);
         return;
-    case 2:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xc30cd054));
+      case 2:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-1022570412));
         return;
-    case 3:
-    case 4:
-        if (SP::GetCurrentGameMode() != 0x1654c10) {
-            TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xcf540d88));
+      case 3:
+      case 4:
+        t1096 = (int)SP::GetCurrentGameMode();
+        if (t1096 == 0x1654c10) {
             return;
         }
-        break;
-    case 6:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x893133b0));
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-816575096));
         return;
-    case 8:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x5b8e12c));
+      case 6:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-1993264208));
         return;
-    case 10:
-        if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-            TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x55e2f180));
+      case 8:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(96002348));
+        return;
+      case 10:
+        t1129 = (int)SP::GetCurrentGameMode();
+        if (t1129 == SP::kCreatureMode) {
+            ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(1440936320));
             return;
         }
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x423b4b69));
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(1111182185));
         return;
-    case 0xb:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xf9ff317c));
+      case 11:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-100716164));
         return;
-    case 0xc:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x3b052a35));
+      case 12:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(990194229));
         return;
-    case 0xd:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xa551b66a));
+      case 13:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-1521371542));
         return;
-    case 0xe:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xe3177a43));
+      case 14:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-485000637));
         return;
-    case 0xf:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xa0dfbc77));
-        break;
+      case 15:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-1595949961));
+      default:
+        return;
     }
 }
-}  // namespace 
+}  // namespace
 
+struct il2c_vc0_s00d49820 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+extern "C" unsigned char g_0169e3ec[];
 // @ 0x00d49820
 bool FUN_00d49820(int param_1)
 {
-    int iVar3, iVar4;
-    int local_8, local_4;
-    switch ((int)SP::GetCurrentGameMode()) {
-    case 0x1654c01:
-    case 0x1654c10:
-        iVar3 = IsHUDHidden();
-        if (param_1 == 0x4c61b50) {
-            SetCreatureDisplayMode(1, 1);
-            iVar4 = IsHUDHidden();
-            if (iVar3 != iVar4) {
-                GUIWidget* p = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e495e0);
-                if (p)
-                    p->Slot7C(1, 0);
+    int t1010;
+    int v_l8;
+    int v_l4;
+    int t1024;
+    bool t1032;
+    bool t1062;
+    switch ((unsigned int)((int)SP::GetCurrentGameMode())) {
+      case 23415809:
+      case 23415824:
+        t1010 = (int)IsHUDHidden();
+        if ((int)param_1 != 80091984) {
+            if ((int)param_1 != 80092633) {
+              default:
+                do {
+                    if (!sGetButtonCategoryFromButtonID(param_1, v_l4, v_l8)) {
+                        t1032 = false;
+                        return t1032;
+                    }
+                    t1024 = *(int*)((char*)(*(int*)g_0169e3ec) + ((v_l4 + (v_l8 * 4)) + v_l8)*8);
+                    if (t1024 == (-1)) {
+                        t1032 = false;
+                        return t1032;
+                    }
+                    sPlayerUseAbility(t1024);
+                    return true;
+                  case 23415810:;
+                } while ((int)param_1 != 80091984 && (int)param_1 != 80092633);
+                t1032 = false;
+                return t1032;
             }
-            return 1;
+            SetCreatureDisplayMode(1, (char)1);
+            if (t1010 == (int)IsHUDHidden()) {
+                t1062 = true;
+                return t1062;
+            }
+            ((void(__cdecl*)(...))&FUN_00d49190)();
+            return true;
         }
-        if (param_1 == 0x4c61dd9) {
-            SetCreatureDisplayMode(1, 1);
-            iVar4 = IsHUDHidden();
-            if (iVar3 == iVar4)
-                return 1;
-            FUN_00d49190();
-            return 1;
+        SetCreatureDisplayMode(0, (char)1);
+        if (t1010 != (int)IsHUDHidden()) {
+            int t1052 = (int)GetCreatureGUIWindow(132421088);
+            if (t1052 != 0) {
+                ((il2c_vc0_s00d49820*)t1052)->s31(1, 0);
+            }
         }
-        break;
-    case 0x1654c02:
-        if (param_1 == 0x4c61b50 || param_1 == 0x4c61dd9)
-            return 0;
-        break;
+        t1062 = true;
+        return t1062;
     }
-    if (!sGetButtonCategoryFromButtonID(param_1, local_4, local_8))
-        return 0;
-    int v = g_169e3ec[local_4 + local_8 * 5].mAbility;
-    if (v == -1)
-        return 0;
-    sPlayerUseAbility(v);
-    return 1;
 }
 
 // @ 0x00d49920
@@ -731,261 +913,120 @@ bool FUN_00d49920(unsigned param)
     return false;
 }
 
-// Stand-in vtable views used by the tool-lifted FUN_00d49950 (0x00d49950).
-namespace s00d49950 {
-struct il2c_vc0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
-    virtual void s40(); virtual void s41(); virtual int s42();
+// The drawables of the verb buttons (defined in Spui/SPUIStdDrawable.cpp).
+struct Point2F {
+    float x, y;
+    Point2F() {}
+    Point2F(float ax, float ay) : x(ax), y(ay) {}
+    Point2F(const Point2F& other) : x(other.x), y(other.y) {}
+    Point2F& operator=(const Point2F& other) { x = other.x; y = other.y; return *this; }
 };
-struct il2c_vc1 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int); };
-struct il2c_vc2 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
-    virtual void s40(); virtual void s41(); virtual int s42();
+
+// The IStdDrawable interface of a standard drawable (vtable 0x0141a780).
+struct IStdDrawable {
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~IStdDrawable();
+    virtual void* AsInterface(EA::COM::InterfaceId id);
+    virtual EA::UTFWin::Image* GetImage(unsigned int state);                // +0x10
+    virtual void SetImage(unsigned int state, EA::UTFWin::Image* image);    // +0x14
+    virtual int GetScalingType();                                           // +0x18
+    virtual void SetScalingType(int type);                                  // +0x1c
+    virtual const EA::RectT<float>& GetSliceProportions();                  // +0x20
+    virtual void SetSliceProportions(const EA::RectT<float>& slices);       // +0x24
+    virtual const Point2F& GetScaleRef();                                   // +0x28
+    virtual void SetScale(const Point2F& scale);                            // +0x2c
+    virtual void* GetHitMask();                                             // +0x30
+    virtual void SetHitMask(void* mask);                                    // +0x34
+    virtual float GetBevelWidth();                                          // +0x38
+    virtual void SetBevelWidth(float width);                                // +0x3c
 };
-struct il2c_vc3 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int); };
-struct il2c_vc4 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual int s6(); };
-struct il2c_gm5 { void m(unsigned int); };
-typedef void (il2c_gm5::*il2c_gp5)(unsigned int);
-struct il2c_vc6 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual int s8(); };
-struct il2c_gm7 { void m(unsigned int); };
-typedef void (il2c_gm7::*il2c_gp7)(unsigned int);
-struct il2c_vc8 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual int s8(int); };
-struct il2c_gm9 { void m(unsigned int); };
-typedef void (il2c_gm9::*il2c_gp9)(unsigned int);
-struct il2c_vc10 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual int s12(); };
-struct il2c_gm11 { void m(unsigned int); };
-typedef void (il2c_gm11::*il2c_gp11)(unsigned int);
-struct il2c_vc12 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual float s14(); };
-struct il2c_gm13 { void m(float); };
-typedef void (il2c_gm13::*il2c_gp13)(float);
-struct il2c_vc14 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(); };
-struct il2c_vc15 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(); };
-struct il2c_vc16 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4(int); };
-struct il2c_gm17 { void m(unsigned int, unsigned int); };
-typedef void (il2c_gm17::*il2c_gp17)(unsigned int, unsigned int);
-struct C_00830c80 { int FUN_00830c80(unsigned int); };
-struct C_00830d10 { int FUN_00830d10(unsigned int); };
-struct SPUIStdDrawable { void GetImageIconScale(unsigned int, unsigned int); };
-struct C_00831170 { void SetImageColor(unsigned int, unsigned int); };
-struct C_008311f0 { int SetImageIconColor(unsigned int, unsigned int); };
-struct C_008312f0 { void SetImageIconScale(unsigned int, float const *); };
-}  // namespace s00d49950
+
+// What a drawable is told about the window it draws.
+struct WindowDrawParams {
+    WindowDrawParams(unsigned int flags, unsigned int state, unsigned int fillColor, unsigned int shadeColor)
+        : mFlags(flags), mState(state), mFillColor(fillColor), mShadeColor(shadeColor) {}
+    unsigned int mFlags;
+    unsigned int mState;
+    unsigned int mFillColor;
+    unsigned int mShadeColor;
+};
+
+// The IDrawable side of a standard drawable (vtable 0x0141a7d8).
+struct StdDrawableBase {
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~StdDrawableBase();
+    virtual void* AsInterface(EA::COM::InterfaceId id);
+    virtual void CreateRenderables(void* context, const EA::RectT<float>& area, const WindowDrawParams& params);  // +0x10
+    virtual bool HitTest();
+    virtual bool GetNaturalSize();
+    virtual bool QueryAttribute(unsigned int id, unsigned int& value);
+    virtual Point2F GetScale();                                             // +0x20
+    void* mSerializableVtable;                                              // +0x04
+    int mRefCount;                                                          // +0x08
+};
+
+struct SPUIStdDrawable : public StdDrawableBase, public IStdDrawable {
+    enum { kIID = 0x53eb526 };
+    virtual unsigned int GetImageColor(unsigned int state);                 // 0x00830c80
+    Point2F GetImageScale(unsigned int state);                              // 0x00830c90
+    Point2F GetImageOffset(unsigned int state);                             // 0x00830cc0
+    EA::UTFWin::Image* GetImageIcon(unsigned int state);                    // 0x00830cf0
+    virtual unsigned int GetImageIconColor(unsigned int state);             // 0x00830d10
+    float* GetImageIconScale(float* out, unsigned int state);               // 0x00830d30
+    float* GetImageIconOffset(float* out, unsigned int state);              // 0x00830d60
+    void SetImageColor(unsigned int state, unsigned int color);             // 0x00831170
+    void SetImageIconColor(unsigned int state, unsigned int color);         // 0x008311f0
+    void SetImageIconScale(unsigned int state, const float* scale);         // 0x008312f0
+};
+
+// The window's fill as a standard drawable, or 0.
+static inline SPUIStdDrawable* GetStdDrawable(EA::UTFWin::IWindow* window)
+{
+    EA::UTFWin::IDrawable* fill = window->GetFill();
+    return fill ? static_cast<SPUIStdDrawable*>(fill->AsInterface(static_cast<EA::COM::InterfaceId>(SPUIStdDrawable::kIID))) : 0;
+}
+
+static inline const float& MaxOf(const float& a, const float& b) { return a > b ? a : b; }
+
+// An image's size in pixels, as floats.
+static inline void GetPixelSize(const EA::UTFWin::Image* image, Point2F& size)
+{
+    EA::Point2DT<int> pixels = *(const EA::Point2DT<int>*)image->mSize;
+    size.x = (float)pixels.x;
+    size.y = (float)pixels.y;
+}
 
 // @ 0x00d49950
-int FUN_00d49950(int a4, int a8)
+// Gives a verb button the look of the style layout's button: every state's images, colors and icon scale.
+void FUN_00d49950(cSPUILayout* styleLayout, EA::UTFWin::IWindow* button)
 {
-    using namespace s00d49950;
-    int t1002;
-    int v_l20;
-    int t1006;
-    int t1008;
-    int t1012;
-    int t1014;
-    int t1017;
-    int t1018;
-    int t1021;
-    int t1025;
-    int t1027;
-    int v_l24;
-    int t1033;
-    int t1035;
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    int t1044;
-    int t1049;
-    int t1051;
-    int t1052;
-    int t1053;
-    int t1057;
-    int t1062;
-    int t1064;
-    int v_l16;
-    int t1065;
-    int t1066;
-    int t1067;
-    int t1071;
-    int t1076;
-    int t1078;
-    int t1079;
-    int t1080;
-    int t1084;
-    int t1089;
-    int t1091;
-    int t1092;
-    float t28;
-    int t1097;
-    int t1101;
-    int t1104;
-    float t1107;
-    int t1108;
-    float t1110;
-    float v_l8;
-    int t1112;
-    float t1115;
-    float t1116;
-    float t1117;
-    float t1118;
-    int t1119;
-    float t1120;
-    float t1121;
-    float t1122;
-    int t1123;
-    int t1124;
-    int t1126;
-    int t1128;
-    int t1129;
-    int t1132;
-    int t1134;
-    int t1138;
-    int t1139;
-    int t1142;
-    int t1146;
-    int t1147;
-    float t1151;
-    float t1152;
-    int t1153;
-    float t1154;
-    int t1155;
-    float t1156;
-    float v_l12;
-    float t1157;
-    int t1161;
-    int t1162;
-    int t1165;
-    t1002 = (int)((cSPUILayout*)((int)(a4)))->FindWindowByID((unsigned int)((int)103300242), (unsigned int)((int)1));
-    v_l20 = (int)(t1002);
-    t1006 = (int)(t1002);
-    t1008 = (int)((il2c_vc0*)(t1006))->s42();
-    if (t1008 != (int)0) {
-        t1012 = (int)(t1008);
-        t1014 = (int)((il2c_vc1*)(t1012))->s3((int)((int)87995686));
-        t1017 = (int)(t1014);
-    } else {
-        t1017 = (int)((int)0);
-    }
-    t1018 = (int)((int)(a8));
-    t1021 = (int)((il2c_vc2*)(t1018))->s42();
-    if (t1021 != (int)0) {
-        t1025 = (int)(t1021);
-        t1027 = (int)((il2c_vc3*)(t1025))->s3((int)((int)87995686));
-        v_l24 = (int)(t1027);
-    } else {
-        v_l24 = (int)((int)0);
-        t1027 = (int)(v_l24);
-    }
-    if (t1017 != (int)0) {
-        if (t1027 != (int)0) {
-            t1033 = (int)(*(int*)((char*)(t1027) + 12));
-            t1035 = (int)(t1027 + (int)12);
-            t1037 = (int)(t1017 + (int)12);
-            t1038 = (int)(t1037);
-            t1039 = (int)(t1033 + (int)28);
-            t1040 = (int)((il2c_vc4*)(t1038))->s6();
-            t1044 = (int)(t1035);
-            (((il2c_gm5*)(t1044))->*(*(il2c_gp5*)&(*(int*)((char*)(t1039)))))((unsigned int)(t1040));
-            t1049 = (int)(*(int*)((char*)(t1035)));
-            t1051 = (int)(t1037);
-            t1052 = (int)(t1049 + (int)36);
-            t1053 = (int)((il2c_vc6*)(t1051))->s8();
-            t1057 = (int)(t1035);
-            (((il2c_gm7*)(t1057))->*(*(il2c_gp7*)&(*(int*)((char*)(t1052)))))((unsigned int)(t1053));
-            t1062 = (int)(*(int*)((char*)(t1035)));
-            t1064 = (int)((int)&v_l16);
-            t1065 = (int)(t1017);
-            t1066 = (int)(t1062 + (int)44);
-            t1067 = (int)((il2c_vc8*)(t1065))->s8((int)(t1064));
-            t1071 = (int)(t1035);
-            (((il2c_gm9*)(t1071))->*(*(il2c_gp9*)&(*(int*)((char*)(t1066)))))((unsigned int)(t1067));
-            t1076 = (int)(*(int*)((char*)(t1035)));
-            t1078 = (int)(t1037);
-            t1079 = (int)(t1076 + (int)52);
-            t1080 = (int)((il2c_vc10*)(t1078))->s12();
-            t1084 = (int)(t1035);
-            (((il2c_gm11*)(t1084))->*(*(il2c_gp11*)&(*(int*)((char*)(t1079)))))((unsigned int)(t1080));
-            t1089 = (int)(*(int*)((char*)(t1035)));
-            t1091 = (int)(t1037);
-            t1092 = (int)(t1089 + (int)60);
-            t28 = (float)((il2c_vc12*)(t1091))->s14();
-            t1097 = (int)(t1035);
-            (((il2c_gm13*)(t1097))->*(*(il2c_gp13*)&(*(int*)((char*)(t1092)))))((float)(t28));
-            t1101 = (int)((int)(a8));
-            t1104 = (int)((il2c_vc14*)(t1101))->s14();
-            t1107 = (float)(*(float*)((char*)(t1104)));
-            t1108 = (int)(v_l20);
-            *(float*)&(v_l16) = (float)(t1107);
-            t1110 = (float)(*(float*)((char*)(t1104) + 8));
-            v_l8 = (float)(t1110);
-            t1112 = (int)((il2c_vc15*)(t1108))->s14();
-            t1115 = (float)(*(float*)((char*)(t1112)));
-            t1116 = (float)(*(float*)((char*)(t1112) + 8));
-            t1117 = (float)(t1116 - t1115);
-            t1118 = (float)((float)(1.0f));
-            *(float*)&(a8) = (float)(t1117);
-            *(float*)&(v_l20) = (float)(t1118);
-            t1119 = (int)((int)&a8);
-            if (!(t1117 > t1118)) {
-                t1119 = (int)((int)&v_l20);
-            }
-            t1120 = (float)(v_l8);
-            t1121 = (float)(t1120 - (*(float*)&v_l16));
-            t1122 = (float)(t1121 / (float)*(float*)((char*)(t1119)));
-            *(float*)&(v_l20) = (float)(t1122);
-            t1123 = (int)((int)0);
-            do {
-                t1124 = (int)(*(int*)((char*)(t1035)));
-                t1126 = (int)(t1124 + (int)20);
-                *(int*)&(a8) = (int)(t1126);
-                t1128 = (int)(t1037);
-                t1129 = (int)((il2c_vc16*)(t1128))->s4((int)(t1123));
-                t1132 = (int)((int)(a8));
-                t1134 = (int)(t1035);
-                (((il2c_gm17*)(t1134))->*(*(il2c_gp17*)&(*(int*)((char*)(t1132)))))((unsigned int)(t1123), (unsigned int)(t1129));
-                t1138 = (int)(t1017);
-                t1139 = (int)((C_00830c80*)(t1138))->FUN_00830c80((unsigned int)(t1123));
-                t1142 = (int)(v_l24);
-                ((C_00831170*)(t1142))->SetImageColor((unsigned int)(t1123), (unsigned int)(t1139));
-                t1146 = (int)((int)&v_l16);
-                t1147 = (int)(t1017);
-                ((SPUIStdDrawable*)(t1147))->GetImageIconScale((unsigned int)(t1146), (unsigned int)(t1123));
-                t1151 = (float)((*(float*)&v_l16));
-                t1152 = (float)((*(float*)&v_l20));
-                t1153 = (int)(v_l24);
-                t1154 = (float)(t1151 * t1152);
-                t1155 = (int)((int)&v_l16);
-                *(float*)&(v_l16) = (float)(t1154);
-                t1156 = (float)(v_l12);
-                t1157 = (float)(t1156 * t1152);
-                v_l12 = (float)(t1157);
-                ((C_008312f0*)(t1153))->SetImageIconScale((unsigned int)(t1123), (const float *)((unsigned int)(t1155)));
-                t1161 = (int)(t1017);
-                t1162 = (int)((C_00830d10*)(t1161))->FUN_00830d10((unsigned int)(t1123));
-                t1165 = (int)(v_l24);
-                t1027 = (int)((C_008311f0*)(t1165))->SetImageIconColor((unsigned int)(t1123), (unsigned int)(t1162));
-                t1123 = (int)(t1123 + (int)1);
-            } while ((unsigned int)(t1123) < (unsigned int)8);
+    EA::UTFWin::IWindow* styleButton = styleLayout->FindWindowByID(0x6283c92, true);
+    SPUIStdDrawable* style = GetStdDrawable(styleButton);
+    SPUIStdDrawable* drawable = GetStdDrawable(button);
+    if (style != 0 && drawable != 0) {
+        drawable->SetScalingType(style->GetScalingType());
+        drawable->SetSliceProportions(style->GetSliceProportions());
+        drawable->SetScale(style->GetScale());
+        drawable->SetHitMask(style->GetHitMask());
+        drawable->SetBevelWidth(style->GetBevelWidth());
+
+        UIRectangleF area = (const UIRectangleF&)button->GetPhysicalArea();
+        UIRectangleF styleArea = (const UIRectangleF&)styleButton->GetPhysicalArea();
+        float styleWidth = styleArea.r - styleArea.l;
+        float scale = (area.r - area.l) / MaxOf(styleWidth, 1.0f);
+        for (unsigned int state = 0; state < 8; ++state) {
+            drawable->SetImage(state, style->GetImage(state));
+            drawable->SetImageColor(state, style->SPUIStdDrawable::GetImageColor(state));
+            Point2F iconScale;
+            style->GetImageIconScale(&iconScale.x, state);
+            iconScale.x *= scale;
+            iconScale.y *= scale;
+            drawable->SetImageIconScale(state, &iconScale.x);
+            drawable->SetImageIconColor(state, style->SPUIStdDrawable::GetImageIconColor(state));
         }
     }
-    return (int)(t1027);
 }
 
 // @ 0x00d49b60
@@ -1049,15 +1090,15 @@ void FUN_00d49b60(unsigned int nWinProc) {
     cSPUILayout_s00d49b60* p3 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(0x01012040u + i, true));
 
     if (p0) {
-      FUN_00d49950((int)layout0, (int)p0);
+      FUN_00d49950((cSPUILayout*)layout0, (EA::UTFWin::IWindow*)p0);
       p0->AddWinProc(nWinProc);
     }
     if (p1) {
-      FUN_00d49950((int)layout1, (int)p1);
+      FUN_00d49950((cSPUILayout*)layout1, (EA::UTFWin::IWindow*)p1);
       p1->AddWinProc(nWinProc);
     }
     if (p2) {
-      FUN_00d49950((int)layout2, (int)p2);
+      FUN_00d49950((cSPUILayout*)layout2, (EA::UTFWin::IWindow*)p2);
       p2->AddWinProc(nWinProc);
     }
     if (p3) {
@@ -1096,374 +1137,68 @@ extern "C" i32* __cdecl PickButtonField(cButtonRec2* rec, char* base)
     return (i32*)(base + 0x31);
 }
 
-// Stand-in vtable views used by the tool-lifted FUN_00d49f80 (0x00d49f80).
-namespace s00d49f80 {
-struct il2c_vc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int); };
-struct il2c_vc1 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual int s8(); };
-struct il2c_vc2 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
-    virtual void s40(); virtual void s41(); virtual int s42();
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode* mode);  // 0x0095bc10
+    void End2D();                         // 0x0095bb20
 };
-struct il2c_vc3 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int); };
-struct il2c_vc4 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(); };
-struct il2c_vc5 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual int s12(); };
-struct il2c_vc6 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
-    virtual void s40(); virtual int s41();
-};
-struct il2c_vc7 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(int, int, int); };
-struct il2c_vc8 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4(int); };
-struct il2c_vc9 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4(int); };
-extern "C" unsigned char g_015835d0[];
-extern "C" unsigned char g_0169e434[];
-struct C_00830c80 { int FUN_00830c80(unsigned int); };
-struct C_00830c90 { int FUN_00830c90(unsigned int, unsigned int); };
-struct C_00830cc0 { int FUN_00830cc0(unsigned int, unsigned int); };
-struct C_00830cf0 { EA::UTFWin::Image *GetImageIcon(unsigned int); };
-struct C_00830d10 { int FUN_00830d10(unsigned int); };
-struct SPUIStdDrawable { int GetImageIconScale(unsigned int, unsigned int); };
-struct C_00830d60 { float *GetImageIconOffset(float *, unsigned int); };
-} struct RenderCtx { int End2D(); }; namespace s00d49f80 { using ::RenderCtx;
-struct C_0095bc10 { Batch2D *Begin2D(IRenderMode *); };
-}  // namespace s00d49f80
+extern "C" float g_015835d0;  // 0x015835d0 half of pi
+extern "C" float g_0169e434;  // 0x0169e434 two pi
 
 // @ 0x00d49f80
-void FUN_00d49f80(int a4, float a8, float a12)
+// Draws a verb button's background, then its image and its icon as wedges whose angle depends on `value` (a fraction of the circle).
+void FUN_00d49f80(RenderCtx* context, float value, EA::UTFWin::IWindow* window)
 {
-    using namespace s00d49f80;
-    int t1004;
-    int t1007;
-    int t1008;
-    int t1012;
-    int t1014;
-    int t1018;
-    int t1020;
-    int t1021;
-    unsigned char t1022;
-    int t1023;
-    int t1027;
-    int t1029;
-    int t1032;
-    int t1035;
-    int t1036;
-    float t1039;
-    float v_l32;
-    float t1041;
-    float v_l28;
-    float t1042;
-    float v_l24;
-    float t1043;
-    float t1045;
-    float t1046;
-    float t1047;
-    int t1048;
-    float v_l20;
-    int t1049;
-    int t1053;
-    int t1055;
-    int t1056;
-    int t1059;
-    int v_l16[4];
-    int t1061;
-    int t1064;
-    float t1068;
-    float t1069;
-    float t1070;
-    float t1071;
-    float t1072;
-    float t1073;
-    float t1074;
-    float t1077;
-    float t1078;
-    float t1079;
-    float v_l40;
-    float t1080;
-    float t1081;
-    int t1082;
-    float t1083;
-    int t1084;
-    float v_l36;
-    int t1085;
-    int t1088;
-    int t1091;
-    int t1092;
-    int t1095;
-    int t1096;
-    float t1097;
-    float v_l64;
-    float t1098;
-    int t1099;
-    int v_l48;
-    int t1100;
-    float v_l60;
-    int t1101;
-    float t1104;
-    int t1105;
-    int v_l72;
-    float v_l56;
-    float t1106;
-    int t1107;
-    float v_l52;
-    int t1108;
-    float t1111;
-    float t1112;
-    int t1113;
-    float v_l44;
-    int t1114;
-    float t1117;
-    float t1118;
-    int t1119;
-    int t1120;
-    float t1121;
-    float t1122;
-    float t1123;
-    float t1124;
-    float t1125;
-    int t1126;
-    float t1127;
-    float t1128;
-    float t1129;
-    float t1130;
-    int t1131;
-    int t1132;
-    float t1135;
-    float t1136;
-    float t1137;
-    float t1138;
-    float t1139;
-    float t1140;
-    float t1141;
-    float t1142;
-    int t1146;
-    int t1150;
-    int t1151;
-    int t1154;
-    int t1155;
-    int t1156;
-    float t1157;
-    float t1158;
-    int t1159;
-    int t1160;
-    int t1161;
-    float t1164;
-    float t1165;
-    int t1166;
-    int t1167;
-    int t1168;
-    float t1171;
-    float t1172;
-    int t1173;
-    int t1174;
-    int t1177;
-    int t1178;
-    int t1179;
-    float t1182;
-    float t1183;
-    float t1184;
-    float t1185;
-    float t1186;
-    float t1187;
-    float t1188;
-    float t1189;
-    int t1193;
-    t1004 = (int)((int)(*(int*)&a12));
-    if (t1004 != (int)0) {
-        t1007 = (int)(t1004);
-        t1008 = (int)((il2c_vc0*)(t1007))->s3((int)((int)(-1898807686)));
+    EA::UTFWinControls::IWinButton* winButton = window ? static_cast<EA::UTFWinControls::IWinButton*>(window->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a))) : 0;
+    bool selected = (winButton->GetButtonState() & 4) != 0;
+    SPUIStdDrawable* drawable = GetStdDrawable(window);
+
+    UIRectangleF area = (const UIRectangleF&)window->GetPhysicalArea();
+    area = UIRectangleF(0.0f, 0.0f, area.r - area.l, area.b - area.t);
+    WindowDrawParams params(1, 0, window->GetFillColor(), window->GetShadeColor());
+    drawable->CreateRenderables(context, (const EA::RectT<float>&)area, params);
+
+    float startAngle;
+    // from here on `value` is the angle the wedge ends at
+    if (selected) {
+        startAngle = g_015835d0 - g_0169e434 * value;
+        value = g_015835d0;
     } else {
-        t1008 = (int)((int)0);
+        startAngle = g_015835d0 - g_0169e434;
+        value = g_015835d0 - g_0169e434 * value;
     }
-    t1012 = (int)(t1008);
-    t1014 = (int)((il2c_vc1*)(t1012))->s8();
-    t1018 = (int)(t1014);
-    t1020 = (int)((unsigned int)(t1018) >> (int)2);
-    t1021 = (int)(t1004);
-    t1022 = (unsigned char)((unsigned char)(t1020) & (unsigned char)1);
-    t1023 = (int)((il2c_vc2*)(t1021))->s42();
-    if (t1023 != (int)0) {
-        t1027 = (int)(t1023);
-        t1029 = (int)((il2c_vc3*)(t1027))->s3((int)((int)87995686));
-        t1032 = (int)(t1029);
-    } else {
-        t1032 = (int)((int)0);
+    Point2F center((area.r - area.l) * 0.5f, (area.b - area.t) * 0.5f);
+
+    Point2F size, scale, offset;
+    EA::UTFWin::Image* image = drawable->GetImage(7);
+    if (image == 0)
+        image = drawable->GetImage(0);
+    if (image != 0) {
+        GetPixelSize(image, size);
+        scale = drawable->GetImageScale(7);
+        offset = drawable->GetImageOffset(7);
+        unsigned int color = drawable->SPUIStdDrawable::GetImageColor(7);
+        scale.x *= (area.r - area.l) / MaxOf(size.x, 1.0f);
+        scale.y *= (area.b - area.t) / MaxOf(size.y, 1.0f);
+        Batch2D* canvas = context->Begin2D(0);
+        DrawSquareWedge(canvas, center.x + offset.x, center.y + offset.y, size.x * scale.x, size.y * scale.y,
+                        color, color, startAngle, value, image, 0.05f);
+        context->End2D();
     }
-    t1035 = (int)(t1004);
-    t1036 = (int)((il2c_vc4*)(t1035))->s14();
-    t1039 = (float)(*(float*)((char*)(t1036)));
-    v_l32 = (float)(t1039);
-    t1041 = (float)(*(float*)((char*)(t1036) + 4));
-    v_l28 = (float)(t1041);
-    t1042 = (float)(*(float*)((char*)(t1036) + 8));
-    v_l24 = (float)(t1042);
-    t1043 = (float)(*(float*)((char*)(t1036) + 12));
-    t1045 = (float)(t1042 - t1039);
-    t1046 = (float)((float)0);
-    t1047 = (float)(t1043 - t1041);
-    t1048 = (int)(t1004);
-    v_l32 = (float)(t1046);
-    v_l28 = (float)(t1046);
-    v_l24 = (float)(t1045);
-    v_l20 = (float)(t1047);
-    t1049 = (int)((il2c_vc5*)(t1048))->s12();
-    t1053 = (int)(t1049);
-    t1055 = (int)(t1004);
-    t1056 = (int)((il2c_vc6*)(t1055))->s41();
-    (*(int*)&v_l16[2]) = (int)(t1056);
-    t1059 = (int)((int)&v_l16);
-    (*(int*)&v_l16[3]) = (int)(t1053);
-    t1061 = (int)((int)&v_l32);
-    (*(int*)&v_l16[0]) = (int)((int)1);
-    (*(int*)&v_l16[1]) = (int)((int)0);
-    t1064 = (int)(t1032);
-    ((il2c_vc7*)(t1064))->s4((int)((int)(a4)), (int)(t1061), (int)(t1059));
-    t1068 = (float)((float)(*(float*)g_015835d0));
-    t1069 = (float)((float)(*(float*)g_0169e434));
-    t1070 = (float)(t1068);
-    if (t1022 != (unsigned char)0) {
-        t1071 = (float)(t1069 * (float)(a8));
-        t1072 = (float)(t1070 - t1071);
-    } else {
-        t1072 = (float)(t1070 - t1069);
-        t1073 = (float)(t1069 * (float)(a8));
-        t1068 = (float)(t1068 - t1073);
+
+    EA::UTFWin::Image* icon = drawable->GetImageIcon(0);
+    if (icon != 0) {
+        GetPixelSize(icon, size);
+        Point2F result;
+        scale = *(Point2F*)drawable->GetImageIconScale(&result.x, 7);
+        offset = *(Point2F*)drawable->GetImageIconOffset(&result.x, 7);
+        unsigned int color = drawable->SPUIStdDrawable::GetImageIconColor(7);
+        Batch2D* canvas = context->Begin2D(0);
+        DrawSquareWedge(canvas, center.x + offset.x, center.y + offset.y, size.x * scale.x, size.y * scale.y,
+                        color, color, startAngle, value, icon, 0.05f);
+        context->End2D();
     }
-    t1074 = (float)((float)(0.5f));
-    *(float*)&(a8) = (float)(t1068);
-    t1077 = (float)(v_l24);
-    t1078 = (float)(t1077 - v_l32);
-    t1079 = (float)(t1078 * t1074);
-    v_l40 = (float)(t1079);
-    t1080 = (float)(v_l20);
-    t1081 = (float)(t1080 - v_l28);
-    t1082 = (int)(t1032 + (int)12);
-    t1083 = (float)(t1081 * t1074);
-    t1084 = (int)(t1082);
-    *(float*)&(a12) = (float)(t1072);
-    v_l36 = (float)(t1083);
-    t1085 = (int)((il2c_vc8*)(t1084))->s4((int)((int)7));
-    t1088 = (int)(t1085);
-    if (t1088 != (int)0 || (t1091 = (int)(t1082), t1092 = (int)((il2c_vc9*)(t1091))->s4((int)(t1088)), t1088 = (int)(t1092), t1088 != (int)0)) {
-        t1095 = (int)(*(int*)((char*)(t1088) + 28));
-        t1096 = (int)(*(int*)((char*)(t1088) + 32));
-        t1097 = (float)(t1095);
-        v_l64 = (float)(t1097);
-        t1098 = (float)(t1096);
-        t1099 = (int)((int)&v_l48);
-        t1100 = (int)(t1032);
-        v_l60 = (float)(t1098);
-        t1101 = (int)((C_00830c90*)(t1100))->FUN_00830c90((unsigned int)(t1099), (unsigned int)((int)7));
-        t1104 = (float)(*(float*)((char*)(t1101)));
-        t1105 = (int)((int)&v_l72);
-        v_l56 = (float)(t1104);
-        t1106 = (float)(*(float*)((char*)(t1101) + 4));
-        t1107 = (int)(t1032);
-        v_l52 = (float)(t1106);
-        t1108 = (int)((C_00830cc0*)(t1107))->FUN_00830cc0((unsigned int)(t1105), (unsigned int)((int)7));
-        t1111 = (float)(*(float*)((char*)(t1108)));
-        *(float*)&(v_l48) = (float)(t1111);
-        t1112 = (float)(*(float*)((char*)(t1108) + 4));
-        t1113 = (int)(t1032);
-        v_l44 = (float)(t1112);
-        t1114 = (int)((C_00830c80*)(t1113))->FUN_00830c80((unsigned int)((int)7));
-        t1117 = (float)((float)(1.0f));
-        t1118 = (float)(v_l64);
-        t1119 = (int)(t1114);
-        *(float*)&(v_l72) = (float)(t1117);
-        t1120 = (int)((int)&v_l64);
-        if (!(t1118 > t1117)) {
-            t1120 = (int)((int)&v_l72);
-        }
-        t1121 = (float)(v_l24);
-        t1122 = (float)(t1121 - v_l32);
-        t1123 = (float)(t1122 / (float)*(float*)((char*)(t1120)));
-        t1124 = (float)(t1123 * v_l56);
-        v_l56 = (float)(t1124);
-        t1125 = (float)(v_l60);
-        *(float*)&(v_l72) = (float)(t1117);
-        t1126 = (int)((int)&v_l60);
-        if (!(t1125 > t1117)) {
-            t1126 = (int)((int)&v_l72);
-        }
-        t1127 = (float)(v_l20);
-        t1128 = (float)(t1127 - v_l28);
-        t1129 = (float)(t1128 / (float)*(float*)((char*)(t1126)));
-        t1130 = (float)(t1129 * v_l52);
-        t1131 = (int)((int)(a4));
-        v_l52 = (float)(t1130);
-        t1132 = (int)((C_0095bc10*)(t1131))->Begin2D((unsigned int)((int)0));
-        t1135 = (float)(v_l60);
-        t1136 = (float)(t1135 * v_l52);
-        t1137 = (float)(v_l64);
-        t1138 = (float)(t1137 * v_l56);
-        t1139 = (float)(v_l44);
-        t1140 = (float)(t1139 + v_l36);
-        t1141 = (float)((*(float*)&v_l48));
-        t1142 = (float)(t1141 + v_l40);
-        DrawSquareWedge((ICanvas2D *)((unsigned int)(t1132)), (float)(t1142), (float)(t1140), (float)(t1138), (float)(t1136), (unsigned int)(t1119), (unsigned int)(t1119), (float)((float)(a12)), (float)((float)(a8)), (void *)((unsigned int)(t1088)), (float)((float)(0.05f)));
-        t1146 = (int)((int)(a4));
-        ((RenderCtx*)(t1146))->End2D();
-    }
-    t1150 = (int)(t1032);
-    t1151 = (int)((C_00830cf0*)(t1150))->GetImageIcon((unsigned int)((int)0));
-    t1154 = (int)(t1151);
-    if (t1154 != (int)0) {
-        t1155 = (int)(*(int*)((char*)(t1154) + 28));
-        t1156 = (int)(*(int*)((char*)(t1154) + 32));
-        t1157 = (float)(t1155);
-        v_l64 = (float)(t1157);
-        t1158 = (float)(t1156);
-        t1159 = (int)((int)&v_l72);
-        t1160 = (int)(t1032);
-        v_l60 = (float)(t1158);
-        t1161 = (int)((SPUIStdDrawable*)(t1160))->GetImageIconScale((unsigned int)(t1159), (unsigned int)((int)7));
-        t1164 = (float)(*(float*)((char*)(t1161)));
-        v_l56 = (float)(t1164);
-        t1165 = (float)(*(float*)((char*)(t1161) + 4));
-        t1166 = (int)((int)&v_l72);
-        t1167 = (int)(t1032);
-        v_l52 = (float)(t1165);
-        t1168 = (int)((C_00830d60*)(t1167))->GetImageIconOffset((float *)((unsigned int)(t1166)), (unsigned int)((int)7));
-        t1171 = (float)(*(float*)((char*)(t1168)));
-        *(float*)&(v_l48) = (float)(t1171);
-        t1172 = (float)(*(float*)((char*)(t1168) + 4));
-        t1173 = (int)(t1032);
-        v_l44 = (float)(t1172);
-        t1174 = (int)((C_00830d10*)(t1173))->FUN_00830d10((unsigned int)((int)7));
-        t1177 = (int)((int)(a4));
-        t1178 = (int)(t1174);
-        t1179 = (int)((C_0095bc10*)(t1177))->Begin2D((unsigned int)((int)0));
-        t1182 = (float)(v_l60);
-        t1183 = (float)(t1182 * v_l52);
-        t1184 = (float)(v_l64);
-        t1185 = (float)(t1184 * v_l56);
-        t1186 = (float)(v_l44);
-        t1187 = (float)(t1186 + v_l36);
-        t1188 = (float)((*(float*)&v_l48));
-        t1189 = (float)(t1188 + v_l40);
-        DrawSquareWedge((ICanvas2D *)((unsigned int)(t1179)), (float)(t1189), (float)(t1187), (float)(t1185), (float)(t1183), (unsigned int)(t1178), (unsigned int)(t1178), (float)((float)(a12)), (float)((float)(a8)), (void *)((unsigned int)(t1154)), (float)((float)(0.05f)));
-        t1193 = (int)((int)(a4));
-        t1151 = (int)((RenderCtx*)(t1193))->End2D();
-    }
-    return;
 }
+
 
 // Localizer used by FUN_00d4a370 (the slice's static helper, inlined under /O2).
 static int sLocalizeButtonId00d4a370(cButtonRec* rec)
@@ -1569,8 +1304,123 @@ extern "C" bool VerbTray_HandleRebuild(void* button, void* context) throw(...)
     float value = FUN_00d49560(ability);
     if (value >= 1.0f)
         return false;
-    FUN_00d49f80(context, value, button);
+    FUN_00d49f80((RenderCtx*)context, value, (EA::UTFWin::IWindow*)button);
     return true;
+}
+
+// ---- 0x00d4a5f0: the tooltip of the verb tray button under the cursor
+extern wchar_t gEmptyString16[];                         // 0x01667bac
+extern void* g_tooltipMgrPtr;                            // 0x0164f328 (points at manager+8)
+extern unsigned int g_169e438;                           // 0x0169e438, the button whose tooltip is up
+extern const wchar_t g_13f95a0[];                        // 0x013f95a0
+extern const wchar_t g_13f95c8[];                        // 0x013f95c8
+extern const wchar_t g_13ec468[];                        // 0x013ec468, L""
+namespace EA { namespace Locale { int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity); } }   // 0x00881ae0
+class cSPUITooltipManager {                              // defined in Spui/SPUITooltip.cpp
+public:
+    void DisplayTooltip(bool bShow, EA::UTFWin::IWindow* pParent, const EA::ResourceMan::Key& layoutKey,
+                        unsigned int windowID, const EA::Point2DT<float>& offset, const wchar_t* pText,
+                        unsigned int shadeColor, eTooltipBehavior behavior, bool bDetailed);                      // 0x008356e0
+};
+void SpeciesDB_Op2(void* self);                          // 0x004d47d0, called as int (species, ability): the evolution points an ability adds
+struct RolloverText {                                    // eastl::basic_string<wchar_t>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    RolloverText() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    ~RolloverText()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    RolloverText& append(const wchar_t* text);           // 0x005c3d90
+};
+struct RolloverToken {                                   // a placeholder of the tooltip's text and what replaces it
+    uint32_t     mID;
+    RolloverText mText;                                  // +0x04
+};
+struct RolloverAbility {
+    char        mPad00[8];
+    int         mAbility;                                // +0x08
+    int         mType;                                   // +0x0c
+    char        mPad10[4];
+    SP::cString mName;                                   // +0x14
+};
+struct RolloverCreature {
+    char             mPad0[0xb20];
+    void*            mpSpecies;                          // +0xb20
+};
+struct TextFormatter {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void Replace(SP::cString* text, const RolloverToken* tokens, int count);   // +0x30
+};
+struct FormatterSource {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual TextFormatter* GetFormatter();               // +0x20
+};
+struct RolloverKey { uint32_t mInstance, mType, mGroup; };
+static __forceinline bool IsCreatureGame()
+{
+    return (int)SP::GetCurrentGameMode() == 0x1654c01 || (int)SP::GetCurrentGameMode() == 0x1654c10;
+}
+
+// @ 0x00d4a5f0
+void sRollover_SetFields(uint32_t buttonID)
+{
+    cSPUITooltipManager* const tooltips = g_tooltipMgrPtr ? (cSPUITooltipManager*)((char*)g_tooltipMgrPtr - 8) : 0;
+    int index;
+    int category;
+    const bool bFound = sGetButtonCategoryFromButtonID(buttonID, index, category);
+    RolloverKey layout = { 0xc0152a6d, 0x510a95b, 0x40464100 };
+    float offset[2] = { 0.0f, 0.0f };
+
+    if (buttonID && bFound) {
+        const AbilitySlot& slot = g_169e3ec[index + category * 5];
+        RolloverAbility* const ability = (RolloverAbility*)FUN_00d1e830(slot.mAbility);
+        if (ability) {
+            void* const window = GetCreatureGUIWindow(buttonID);
+            const int level = (int)PickButtonField((cButtonRec2*)ability, (char*)index);
+            if (level > 0) {
+                SP::cString levelName(0x841536d5, level, g_13f95a0);
+                RolloverToken tokens[4];
+                tokens[0].mID = 0x36792281;
+                tokens[0].mText.append(ability->mName.c_str());
+                tokens[1].mID = 0x52aaaaab;
+                tokens[1].mText.append(SP::cString(0x841536d5, level, g_13f95a0).c_str());
+                uint32_t textID = 0x681d202;
+                int tokenCount = 2;
+
+                RolloverCreature* const creature = (RolloverCreature*)FUN_00d1e610();
+                if (creature && IsCreatureGame() && (ability->mType == 0 || ability->mType == 1)) {
+                    const int64_t points = (uint32_t)((int (__thiscall*)(void*, int))&SpeciesDB_Op2)(creature->mpSpecies, ability->mAbility);
+                    if (points > 0) {
+                        textID = 0x681d203;
+                        tokenCount = 4;
+                        tokens[2].mID = 0x2dcc67d7;
+                        tokens[2].mText.append(SP::cString(0xd1726890, 0x4ace6b0, g_13f95c8).c_str());
+                        wchar_t number[64];
+                        EA::Locale::SetNumberString(points, number, 64);
+                        tokens[3].mID = 0x6958c612;
+                        tokens[3].mText.append(number);
+                    }
+                }
+
+                SP::cString text;
+                if (text.Load(0xc0152a6d, textID, g_13ec468)) {
+                    ((FormatterSource*)StatusDisplay())->GetFormatter()->Replace(&text, tokens, tokenCount);
+                    tooltips->DisplayTooltip(bFound, (EA::UTFWin::IWindow*)window, (const EA::ResourceMan::Key&)layout, 0x3754e6c, (const EA::Point2DT<float>&)offset, text.c_str(), 0xffffffff, eTooltipDefault, false);
+                }
+            } else {
+                tooltips->DisplayTooltip(bFound, (EA::UTFWin::IWindow*)window, (const EA::ResourceMan::Key&)layout, 0x3754e6c, (const EA::Point2DT<float>&)offset, ability->mName.c_str(), 0xffffffff, eTooltipDefault, false);
+            }
+        }
+    }
+
+    if (buttonID != g_169e438 && g_169e438 && GetCreatureGUIWindow(g_169e438))
+        tooltips->DisplayTooltip(false, 0, (const EA::ResourceMan::Key&)layout, 0x3754e6c, (const EA::Point2DT<float>&)offset, 0, 0xffffffff, eTooltipDefault, false);
+    g_169e438 = buttonID;
 }
 
 // Stand-in vtable views for the tool-lifted VerbTray_Update (0x00d4a930).
@@ -1605,8 +1455,6 @@ struct VTAbilityList_s00d4a930 {
 extern "C" VTManager_s00d4a930* GetManager_00957f30();   // 0x00957f30 UTFWin manager
 struct AbilityInfo;
 unsigned char F_d201f0(AbilityInfo* ability);            // 0x00d201f0 IsAbilityEnabled
-extern "C" void  FUN_00d4a5f0(void* ctx);                // 0x00d4a5f0 root-context setup
-extern "C" void  FUN_00d49300(int, bool);                // 0x00d49300 final panel activation
 extern float const kOne;
 
 // @ 0x00d4a930
@@ -1625,10 +1473,8 @@ void VerbTray_Update(void)
         break;
     }
 
-    void* ctx = GetManager_00957f30()->GetRoot(1);
-    if (ctx)
-        ctx = ((VTRoot_s00d4a930*)ctx)->GetContext();
-    FUN_00d4a5f0(ctx);
+    VTRoot_s00d4a930* root = GetManager_00957f30()->GetRoot(1);
+    sRollover_SetFields(!root ? 0 : (uint32_t)root->GetContext());
 
     for (int i = 0; i < (int)gButtonTable->mFieldC8; i++) {
         int base;
@@ -1645,7 +1491,6 @@ void VerbTray_Update(void)
         case 1: base = gButtonTable->mBase1; break;
         case 2: base = 0x1012030; break;
         case 4: base = 0x1012040; break;
-        default: __assume(0);
         }
         for (int j = 0; j < (int)gButtonTable->mCategoryCount; j++) {
             ButtonEntry* slot = &gButtonTable->mCategories[i].mEntries[j];
@@ -1705,10 +1550,12 @@ void VerbTray_Update(void)
     case 0x1654c01:
     case 0x1654c10:
         if (((SP::cGameNounManager*)SP::NounManager())->GetAvatar())
-            FUN_00d49300(IsHUDHidden(), flag);
+            sActivatePanel(IsHUDHidden(), flag);
         break;
-    case 0x1654c02:
-        FUN_00d49300(((cTribeModeStrategy*)SP::TribeModeStrategy())->mSlot390, flag);
+    case 0x1654c02: {
+        cTribeModeStrategy* tribe = (cTribeModeStrategy*)SP::TribeModeStrategy();
+        sActivatePanel(tribe->mSlot390, flag);
         break;
+    }
     }
 }

@@ -388,27 +388,6 @@ struct hkPairwiseCollisionFilter {
     hkBool isCollisionEnabled(const hkCollidable& a, const hkCollidable& b) const;
 };
 
-// @ 0x01129360
-// Index of the pair (vmax, vmin) in the filter's list, or -1 when it has none.
-static inline int findPair(const hkPairwiseCollisionFilter* f, uint32_t vmax, uint32_t vmin)
-{
-    for (int i = 0; i < f->m_n; ++i) {
-        if (f->m_pairs[i].first == vmax && f->m_pairs[i].second == vmin)
-            return i;
-    }
-    return -1;
-}
-
-hkBool hkPairwiseCollisionFilter::isCollisionEnabled(const hkCollidable& a, const hkCollidable& b) const
-{
-    uint32_t pa = (uint32_t)((const char*)&a + *(const int*)((const char*)&a + 0x10));
-    uint32_t pb = (uint32_t)((const char*)&b + *(const int*)((const char*)&b + 0x10));
-    uint32_t vmax, vmin;
-    if (pa > pb) { vmax = pa; vmin = pb; } else { vmax = pb; vmin = pa; }
-    int idx = findPair(this, vmax, vmin);
-    return hkBool(idx < 0);
-}
-
 // ---------------------------------------------------------------- 011293c0
 template <class T> struct hkPairArrayView {
     T* m_data; int m_size;
@@ -422,20 +401,6 @@ struct hkPairwiseFilterObject : public hkCollisionFilterBase, public hkEntityRem
     hkPairArrayView<hkPair> m_disabledPairs;    // +0x1c
     virtual void entityRemovedCallback(hkEntity* e);
 };
-// @ 0x011293c0
-void hkPairwiseFilterObject::entityRemovedCallback(hkEntity* e)
-{
-    for (int i = 0; i < m_disabledPairs.getSize(); ) {
-        if (m_disabledPairs[i].first == (uint32_t)e || m_disabledPairs[i].second == (uint32_t)e)
-            m_disabledPairs.removeAt(i);
-        else
-            ++i;
-    }
-    hkEntityRemovedListener* listener = this;
-    e->removeEntityListener(listener);
-}
-
-
 // ---------------------------------------------------------------- 01129420 / 011294e0 / 01129500
 // The six vtable pointers the ctor installs (base subobject vtables first, then the derived ones).
 extern void* Vtbl_013ef82c[];   // 0x013ef82c  hkRayCollidableFilter
@@ -474,33 +439,6 @@ hkGroupCollisionFilter* __fastcall hkGroupCollisionFilter_ctor(hkGroupCollisionF
     return self;
 }
 
-// @ 0x011294e0
-hkGroupCollisionFilter* hkGroupCollisionFilter_create(unsigned int a)
-{    unsigned int r = 1;
-    if (a != 0)
-        r = (unsigned int)((hkGroupCollisionFilter*)a)->ctor(r);
-    return (hkGroupCollisionFilter*)r;
-}
-
-// @ 0x01129500
-hkGroupCollisionFilter::~hkGroupCollisionFilter()
-{
-    // Deregister this object's listener subobject from every tracked entity (both pair sides).
-    for (int i = 0; i < m_pairSize; ++i) {
-        void* listener = (void*)((char*)this + 0x18);
-        hkEntity* a = (hkEntity*)m_pairs[i].first;
-        if (a->indexOfListener(listener) >= 0)
-            a->removeEntityListener(listener);
-        hkEntity* b = (hkEntity*)m_pairs[i].second;
-        if (b->indexOfListener(listener) >= 0)
-            b->removeEntityListener(listener);
-    }
-
-    if ((m_pairCapacityAndFlags & 0x80000000) == 0) {
-        hkThreadMemory::getInstance().deallocateChunk(m_pairs, (m_pairCapacityAndFlags & 0x3fffffff) * (int)sizeof(hkPair), 0x14);
-    }
-}
-
 // ---------------------------------------------------------------- 01129640 / 01129720 / 011297f0
 // hkUnaryAction: one body and the user data.
 struct hkUnaryAction {
@@ -523,26 +461,6 @@ struct hkMotorAction : hkUnaryAction {
     hkMotorAction* clone(const void* newEntities, const void* newPhantoms) const;
 };
 
-static inline float LengthSquared(const hkVector4& v) { return v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w; }
-static inline void CopyVector(hkVector4& out, const hkVector4& in) { out.x = in.x; out.y = in.y; out.z = in.z; out.w = in.w; }
-// @ 0x01129640
-hkMotorAction::hkMotorAction(hkpRigidBody* body, const hkVector4& axis,
-                             float maxVelocity, float strength)
-    : hkUnaryAction((hkEntity*)(void*)body, 0)
-{
-    CopyVector(m_axis, axis);
-    m_maxVelocity = maxVelocity;
-    m_strength = strength;
-    m_enabled = 1;
-
-    float lenSq = LengthSquared(m_axis);
-    const float s = (lenSq != 0.0f) ? 1.0f / (float)sqrt(lenSq) : 0.0f;
-    m_axis.x = s * m_axis.x;
-    m_axis.y = s * m_axis.y;
-    m_axis.z = s * m_axis.z;
-    m_axis.w = s * m_axis.w;
-}
-
 struct __declspec(align(16)) hkAlignedVector4 : public hkVector4 {
     void setRotatedInverseDir(const hkRotation& r, const hkVector4& v);        // 0x01081440
     void setRotatedDir(const hkRotation& r, const hkVector4& v);               // 0x010814A0
@@ -557,27 +475,6 @@ public:
     virtual void v08(); virtual void v09(); virtual void v10();
     virtual void getInertiaLocal(hkRotation& inertia);                         // +0x2c
 };
-// @ 0x01129720
-void hkMotorAction::applyAction(const void* stepInfo)
-{
-    if (m_enabled) {
-        hkEntity* body = (hkEntity*)(void*)m_entity;
-        const hkRotation& rot = *(const hkRotation*)&body->m_motion->m_transform;
-        hkAlignedVector4 impulse; hkAlignedVector4 spin;
-        spin.setRotatedInverseDir(rot, body->m_motion->m_linearVelocity);
-        float dot = m_axis.x * spin.x + (m_axis.y * spin.y + m_axis.z * spin.z);
-        float strength = (m_maxVelocity - dot) * m_strength;
-        impulse.setMul4(strength, m_axis);
-        hkAlignedRotation inertia;
-        ((hkMotionInertia*)(void*)body->m_motion)->getInertiaLocal(inertia);
-        impulse.setRotatedDir(inertia, impulse);
-        impulse.setRotatedDir(rot, impulse);
-        float dt = ((const float*)stepInfo)[2];
-        body->activate();
-        body->m_motion->vapplyAngularImpulseScaled(dt, &impulse);
-    }
-}
-
 // @ 0x011297f0
 hkMotorAction* hkMotorAction::clone(const void* newEntities, const void* newPhantoms) const
 {
@@ -599,40 +496,56 @@ hkMotorAction* hkMotorAction::clone(const void* newEntities, const void* newPhan
 // @ 0x01129850
 hkBool hkGroupCollisionFilter::isCollisionEnabled_core(uint32_t groupA, uint32_t groupB) const
 {
-    if (groupA == 0 || groupB == 0) {
+    if (groupA == 0 || groupB == 0)
         return m_default();
+
+    const uint32_t* groups = (const uint32_t*)((const char*)this + 0x1c);
+    uint32_t mask = 0;
+    if (groupA & 0x000000ff)
+    {
+        mask |= (groupA & 0x00000001) ? groups[0] : 0;
+        mask |= (groupA & 0x00000002) ? groups[1] : 0;
+        mask |= (groupA & 0x00000004) ? groups[2] : 0;
+        mask |= (groupA & 0x00000008) ? groups[3] : 0;
+        mask |= (groupA & 0x00000010) ? groups[4] : 0;
+        mask |= (groupA & 0x00000020) ? groups[5] : 0;
+        mask |= (groupA & 0x00000040) ? groups[6] : 0;
+        mask |= (groupA & 0x00000080) ? groups[7] : 0;
     }
-
-    // The 256-bit table is stored at +0x1c.
-    const uint32_t* bits = (const uint32_t*)((const char*)this + 0x1c);
-    uint32_t acc = 0;
-    for (unsigned bit = 0; bit < 0x20; ++bit) {
-        if (groupA & (1u << bit))
-            acc |= bits[bit];
+    if (groupA & 0x0000ff00)
+    {
+        mask |= (groupA & 0x00000100) ? groups[8] : 0;
+        mask |= (groupA & 0x00000200) ? groups[9] : 0;
+        mask |= (groupA & 0x00000400) ? groups[10] : 0;
+        mask |= (groupA & 0x00000800) ? groups[11] : 0;
+        mask |= (groupA & 0x00001000) ? groups[12] : 0;
+        mask |= (groupA & 0x00002000) ? groups[13] : 0;
+        mask |= (groupA & 0x00004000) ? groups[14] : 0;
+        mask |= (groupA & 0x00008000) ? groups[15] : 0;
     }
-    return hkBool((groupB & acc) != 0);
-}
-
-// hkShapeCollectionFilter::isCollisionEnabled: ask the collection for the key (vtable +0x2c), walk
-// the collision body to its root, then use the root body's group.
-// @ 0x01129af0
-hkBool hkGroupCollisionFilter::isCollisionEnabled(const void* input, const void* a, const void* b,
-                                                  const void* collection, uint32_t key) const
-{    uint32_t group = ((const hkShapeCollVtbl*)collection)->getCollisionFilterInfo(key);
-    const unsigned char* body = (const unsigned char*)a;
-    while (*(const int*)(body + 0xc) != 0)
-        body = *(const unsigned char* const*)(body + 0xc);
-    return isCollisionEnabled_core(*(const uint32_t*)(body + 0x1c), group);
-}
-
-// hkRayShapeCollectionFilter::isCollisionEnabled: group comes from the collection key, this time
-// adjusted from the +0x10 interface subobject.
-// @ 0x01129b40
-hkBool hkGroupCollisionFilter::isCollisionEnabled(const void* input, const void* b,
-                                                  uint32_t key) const
-{    uint32_t group = ((const hkShapeCollVtbl*)b)->getCollisionFilterInfo(key);
-    const unsigned char* root = (const unsigned char*)input;
-    return this->isCollisionEnabled_core(*(const uint32_t*)(root + 0x20), group);
+    if (groupA & 0x00ff0000)
+    {
+        mask |= (groupA & 0x00010000) ? groups[16] : 0;
+        mask |= (groupA & 0x00020000) ? groups[17] : 0;
+        mask |= (groupA & 0x00040000) ? groups[18] : 0;
+        mask |= (groupA & 0x00080000) ? groups[19] : 0;
+        mask |= (groupA & 0x00100000) ? groups[20] : 0;
+        mask |= (groupA & 0x00200000) ? groups[21] : 0;
+        mask |= (groupA & 0x00400000) ? groups[22] : 0;
+        mask |= (groupA & 0x00800000) ? groups[23] : 0;
+    }
+    if (groupA & 0xff000000)
+    {
+        mask |= (groupA & 0x01000000) ? groups[24] : 0;
+        mask |= (groupA & 0x02000000) ? groups[25] : 0;
+        mask |= (groupA & 0x04000000) ? groups[26] : 0;
+        mask |= (groupA & 0x08000000) ? groups[27] : 0;
+        mask |= (groupA & 0x10000000) ? groups[28] : 0;
+        mask |= (groupA & 0x20000000) ? groups[29] : 0;
+        mask |= (groupA & 0x40000000) ? groups[30] : 0;
+        mask |= (groupA & 0x80000000) ? groups[31] : 0;
+    }
+    return hkBool((mask & groupB) != 0);
 }
 
 // ---------------------------------------------------------------- 01129c70 / 01129cc0 / 01129d20
@@ -681,17 +594,6 @@ hkBool hkDisableEntityCollisionFilter::removeEntity(void* item)
     return hkBool(false);
 }
 
-// @ 0x01129d20
-void hkEntityListenerSlot::entityRemovedCallback(hkEntity* e)
-{
-    struct B1 { char p[0x18]; };
-    struct B2 { char p[4]; };
-    struct D : B1, B2 {};
-    if (e != 0) {
-        ((hkDisableEntityCollisionFilter*)(void*)((B1*)this - 1))->removeEntity(e);
-        e->removeEntityListener(static_cast<B2*>((D*)(void*)((B1*)this - 1)));
-    }
-}
 // --- equivalence checker address annotations
 
 // --- equivalence checker address annotations (dummy declarations) ---

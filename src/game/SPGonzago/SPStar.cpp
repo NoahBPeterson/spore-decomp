@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SPStarRecordAccess.h"
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cBuilding.h"
@@ -38,7 +39,6 @@ struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 namespace SP { class INameGenerator; }
 namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
-struct cKey3;
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
 };
@@ -47,9 +47,6 @@ struct cBuilding_s00b7_e0a0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00b8d970();  // 0x00b8d970
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
 };
 struct cBioElemSort_s00bb_9c30 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00bb9c30();  // 0x00bb9c30
@@ -73,18 +70,12 @@ namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct cStar_s00c8_5a30;
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 struct cStar_s0100_77e0 {  // defined in SPGonzago/SPSolarSystem.cpp
     void InitStar(cStar_s00c8_5a30*);  // 0x00c86760
 };
 void operator delete[](void*);  // 0x00f47380
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    void UpdateTerrain();  // 0x00b8de60
-    void FUN_00b8df20();  // 0x00b8df20
-    cKey3* FUN_00b8e090();  // 0x00b8e090
-    int getItems(int);  // 0x00b8dec0
-};
 #include "EA/Random/RandomLinearCongruential.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 namespace SP {
@@ -96,8 +87,9 @@ struct SimCivObject_c7;
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7*, int);  // 0x00c706d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);   // 0x00bba790
 struct ListArg {          // stand-in for the simulator noun list passed to FUN_00c8b5e0_c7
-    int* sub_bba790();    // 0x00bba790
+    int* sub_bba790() { return ((int* (__fastcall*)(ListArg*))&FUN_00bba790)(this); }
 };
 struct ElemObj {};        // stand-in for the elements of that list
 
@@ -139,9 +131,10 @@ struct StarPartVtbl {
   void* mSlot_04;                // Release
   void* mSlot_08;                // Destroy
 };
+extern "C" int __fastcall FUN_00c86e50(char* self, int edx_unused);   // 0x00c86e50
 struct StarPart {
   StarPartVtbl* mpVtbl_00;
-  void FUN_00c86e50();
+  void FUN_00c86e50() { ((void (__fastcall*)(StarPart*))&::FUN_00c86e50)(this); }
   void Release() { ((void (__thiscall*)(StarPart*))mpVtbl_00->mSlot_04)(this); }
   void Destroy() { ((void (__thiscall*)(StarPart*))mpVtbl_00->mSlot_08)(this); }
 };
@@ -193,7 +186,7 @@ struct cSim {
   u32     mLastMinute_0c;        // 0x0c  last processed game minute
   u8      mPad_10[0x4f4];
   u8      mBuffer_504[1];        // 0x504 pointer passed to FUN_00bb9b90
-  PtrVec* GetNouns();            // 0x00bba790
+  PtrVec* GetNouns() { return ((PtrVec* (__fastcall*)(cSim*))&FUN_00bba790)(this); }
   void    FUN_00bb9ad0(s32 a);   // 0x00bb9ad0
   void    FUN_00bb9b00(s32 a, s32 b);  // 0x00bb9b00
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
@@ -288,9 +281,6 @@ inline float* FloatMap::Insert(const u32& key)
 
 // ---- items of slice s00c8aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_13ec4d0 = 100.0f;   // 0x013ec4d0 = 100.0f
-struct cStarRecord_s00bb_9af0 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool TestFlag(unsigned int);  // 0x00bb9af0
-};
 struct cSim_s00bb_9ad0 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00bb9ad0(int);  // 0x00bb9ad0
 };
@@ -365,7 +355,7 @@ struct Owner40 {
     cSolarSystem* mpSolar;       // +0x40
     void sub_b700();
 };
-struct OwnerObj { void sub_c86e50(); };
+struct OwnerObj { void sub_c86e50() { ((void (__fastcall*)(OwnerObj*))&FUN_00c86e50)(this); } };
 struct cGameData_s00c8_aa60 {
     char pad_00[0x2c];
     void* mpOwner2c;             // +0x2c
@@ -394,7 +384,7 @@ struct Node2 {
     int     mType;            // +0x194
 };
 struct View2 {
-    Vec2* GetList();          // 0x00bba790
+    Vec2* GetList() { return ((Vec2* (__fastcall*)(View2*))&FUN_00bba790)(this); }
 };
 // ---- items of slice s00c8aa60 end
 
@@ -467,16 +457,13 @@ struct Attribute {
 // Local stand-ins for the serializer and the star manager (the retail callees have no header declaration here).
 struct VarListSerializer_s00c8_3e0 {
     u8 pad_a14[0xa14];
-    bool Read(int param);                               // 0x00693e10
 };
 namespace migrated_bae6f0 {
 struct CivTool_s00baf590 {
     void Insert(Civilization_baf590 *id, unsigned int o);  // 0x00baf590
 };
 }
-struct CivTool_s00baf590 {
-    int  FUN_00ba6d80(u32 id);          // 0x00ba6d80
-};
+extern "C" int __fastcall FUN_00ba6d80(char* self, int edx_unused, int a4);   // 0x00ba6d80
 
 // @ 0x00c8b3e0
 bool cStar_s00ba_c7d0::Read(int param)
@@ -484,9 +471,9 @@ bool cStar_s00ba_c7d0::Read(int param)
     VarListSerializer_s00c8_3e0 ser;
     ((SP::cVarListSerializer*)&ser)->SP::cVarListSerializer::cVarListSerializer(
         this, (SP::cDataSerializerGeneric*)gAttributeTable, 0x1a80d26);
-    bool ok = ser.Read(param);
+    bool ok = ((SP::cVarListSerializer*)&ser)->Serialize(*(SP::cIObjectDatabaseIStream*)param);
 
-    int v = ((CivTool_s00baf590*)SP::StarManager())->FUN_00ba6d80((u32)mKey);
+    int v = ((int (__thiscall*)(void*, u32))&FUN_00ba6d80)(SP::StarManager(), (u32)mKey);
     mpStarRecord = (void*)v;
     ((migrated_bae6f0::CivTool_s00baf590*)SP::StarManager())->Insert((migrated_bae6f0::Civilization_baf590 *)((u32)mKey), (unsigned int)this);
     return ok;
@@ -666,7 +653,7 @@ extern "C" void __cdecl c8b820(void* view, int id) throw(...)
             int n3 = (int)(obj->pItemsEnd - obj->pItems);
             for (int k = 0; k < n3; ++k) {
                 ItemObj* item = obj->pItems[k];
-                if (((SP::cCityData*)item)->GetSize() == id) {
+                if ((int)((SP::cCityData*)item)->GetCaptureID() == id) {
                     ((ItemObj_s00ff_03b0*)item)->SetId(-1);
                     ((ItemObj_s00ff_03c0*)item)->SetValue(0.0f);
                 }
@@ -689,7 +676,7 @@ extern "C" bool __cdecl c8b920(void* view, int id) throw(...)
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
-                    if (((SP::cCityData*)item)->GetSize() != id) return false;
+                    if ((int)((SP::cCityData*)item)->GetCaptureID() != id) return false;
                     if (((cBuilding_s00b7_e0a0*)item)->GetValue() < g_13ec4d0) return false;
                 }
             }
@@ -715,8 +702,8 @@ bool __cdecl c8ba00(void* view)
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
                     if (((cBuilding_s00b7_e0a0*)item)->GetValue() != g_13ec4d0) return false;
-                    if (first == -1) first = ((SP::cCityData*)item)->GetSize();
-                    if (first != ((SP::cCityData*)item)->GetSize()) return false;
+                    if (first == -1) first = (int)((SP::cCityData*)item)->GetCaptureID();
+                    if (first != (int)((SP::cCityData*)item)->GetCaptureID()) return false;
                 }
             }
             if (node->pObjs != node->pObjsEnd) return true;
@@ -742,7 +729,7 @@ extern "C" bool FUN_00c8bb00(cSim* sim) throw(...)
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
-        if (((SP::cCityData*)building)->GetSize() == SP::GetPlayerEmpireID()
+        if ((int)((SP::cCityData*)building)->GetCaptureID() == SP::GetPlayerEmpireID()
             && ((cBuilding_s00b7_e0a0*)building)->GetValue() > 0.0)
           return true;
       }
@@ -753,91 +740,121 @@ extern "C" bool FUN_00c8bb00(cSim* sim) throw(...)
 namespace EA { namespace Random { class RandomLinearCongruential; } }
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
+// What the evolution asks of the property system.
+namespace Evolution {
+struct Property { u8 mPad00[0x12]; u16 mType; };                      // 13: a float
+struct PropertyList {                                                 // SP::cPropertyList
+  virtual void AddRef();
+  virtual void Release();
+  virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+  virtual void V20();
+  virtual bool GetProperty(u32 id, Property*& result);                // 0x24
+};
+struct PropertyManager {
+  virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+  virtual void V20(); virtual void V24(); virtual void V28();
+  virtual bool GetPropertyList(u32 instance, u32 group, PropertyList** result);   // 0x2c
+};
+struct PropertyListRef {                                              // EA::AutoRefCount<SP::cPropertyList>
+  PropertyList* mpObject;
+  __forceinline PropertyListRef() : mpObject(0) {}
+  __forceinline ~PropertyListRef() { if (mpObject) mpObject->Release(); }
+  __forceinline PropertyList** AsPPTypeParam()
+  {
+    if (mpObject) {
+      PropertyList* const old = mpObject;
+      mpObject = 0;
+      old->Release();
+    }
+    return &mpObject;
+  }
+};
+struct PlanetRef {                                                    // EA::AutoRefCount<SP::cPlanetRecord>
+  cNoun* mpObject;
+  __forceinline cNoun* operator->() const { return mpObject; }
+  __forceinline operator cNoun*() const { return mpObject; }
+};
+struct PlanetRefs {                                                   // eastl::vector<PlanetRef>
+  PlanetRef* mpBegin;
+  PlanetRef* mpEnd;
+  PlanetRef* mpCapacity;
+  __forceinline s32 size() const { return (s32)(mpEnd - mpBegin); }
+  __forceinline const PlanetRef& operator[](u32 n) const { return *(mpBegin + n); }
+};
+struct Creature { u8 mPad000[0x504]; u32 mSpeciesKey[3]; };
+const float kMinutesToHalve = 240.0f;
+}
+struct ThiscallStub { void* FUN_00ac10a0(void* id); };                // 0x00ac10a0
+
+// Lets time pass on the star's planets: now and then one of them reaches the next level, or falls back.
 // @ 0x00c8bc10
 extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
 {
+  using namespace Evolution;
   if (((cBioElemSort_s00bb_9c30*)sim)->FUN_00bb9c30())
     return;
-  s32 mode = ((SP::cSPEditorVerbIcon*)sim)->GetState();
-  if (mode == 0 || mode == 5)
+  const s32 level = ((SP::cSPEditorVerbIcon*)sim)->GetState();
+  if (level == 0 || level == 5)
     return;
 
-  PtrVec* nouns = sim->GetNouns();
-  s32 nounCount = nouns->mpEnd - nouns->mpBegin;
-  cNoun* noun = 0;
-  for (s32 i = 0; i < nounCount; ++i) {
-    cNoun* candidate = (cNoun*)nouns->mpBegin[i];
-    if (candidate->GetMode() == mode && candidate->mKind_28 > 2) {
-      noun = candidate;
+  const PlanetRefs& planets = *(const PlanetRefs*)sim->GetNouns();
+  const s32 planetCount = planets.size();
+  cNoun* planet = 0;
+  for (s32 i = 0; i < planetCount; ++i) {
+    if (planets[i]->GetMode() == level && (s32)planets[i]->mKind_28 > 2) {
+      planet = planets[i];
       break;
     }
   }
-  if (!noun)
+  if (!planet)
     return;
 
-  unsigned __int64 stamp = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 60000;
+  const u32 now = (u32)(((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 60000);
   if (sim->mLastMinute_0c == 0)
-    sim->mLastMinute_0c = (u32)stamp;
-  s32 elapsed = (s32)((u32)stamp - sim->mLastMinute_0c);
+    sim->mLastMinute_0c = now;
+  const s32 elapsed = now - sim->mLastMinute_0c;
   if (elapsed <= 0)
     return;
-  sim->mLastMinute_0c = (u32)stamp;
+  sim->mLastMinute_0c = now;
 
-  Property* prop = 0;
-  PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
-  if (prop) {
-    Property* old = prop;
-    prop = 0;
-    ((void (__thiscall*)(Property*))((void**)old->mpVtbl_00)[1])(old);
-  }
-  ((void (__thiscall*)(PropertyMgr*, u32, u32, Property**))
-      mgr->mpVtbl_00->mGetProperty_2c)(mgr, 0x249e8357, 0x2ae0c7e, &prop);
-
-  float rate = 240.0f;
-  if (prop) {
-    PropValue value;
-    bool found = ((bool (__thiscall*)(Property*, u32, PropValue*))
-        prop->mpVtbl_00->mValueByKey_24)(prop, 0x5ff5b59, &value);
-    if (found && value.mType_12 == 0xd) {
-      rate = *((EA::Variant*)&value)->GetFloat();
-      if (rate <= 0.0f)
-        rate = 240.0f;
+  PropertyListRef tuning;
+  ((Evolution::PropertyManager*)SP::PropertyManager())->GetPropertyList(0x249e8357, 0x2ae0c7e, tuning.AsPPTypeParam());
+  float halfLife = kMinutesToHalve;
+  if (tuning.mpObject) {
+    Evolution::Property* property;
+    if (tuning.mpObject->GetProperty(0x5ff5b59, property) && property->mType == 13) {
+      halfLife = *((EA::Variant*)property)->GetFloat();
+      if (halfLife <= 0.0f)
+        halfLife = kMinutesToHalve;
     }
   }
 
-  if (SP::sMathRandom.RandomDoubleUniform() > 1.0 - exp((double)elapsed / rate * -0.30103f)) {
-    ((cPlanetModel_s00b8_d190*)noun)->UpdateTerrain();
-    ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8df20();
-    switch (noun->GetMode()) {
+  if (SP::sMathRandom.RandomDoubleUniform() < 1.0 - exp(elapsed / halfLife * -0.30103f)) {
+    ((cPlanetModel_s00b8_d190*)planet)->UpdateTerrain();
+    ((cPlanetModel_s00b8_d190*)planet)->FUN_00b8df20();
+    switch (planet->GetMode()) {
     case 1:
-      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
-      if (*((u32*)((cPlanetModel_s00b8_d190*)noun)->FUN_00b8e090()) == 0) {
-        void* manager = SP::AnimalSpeciesManager();
-        void* world = ((void* (__thiscall*)(void*, u32))0x00ac10a0)(manager, 0x876201aa);
-        if (world)
-          ((::MC_s00bb_9b90*)sim)->f_00bb9b90((*(V3_ const*)((char*)world + 0x504)));
+      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 2);
+      if (*(u32*)((cPlanetModel_s00b8_d190*)planet)->FUN_00b8e090() == 0) {
+        Creature* const creature = (Creature*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0x876201aa);
+        if (creature)
+          ((::MC_s00bb_9b90*)sim)->f_00bb9b90((const V3_&)creature->mSpeciesKey);
       }
-      FUN_00b96f40(noun, 2);
+      FUN_00b96f40(planet, 2);
       break;
     case 2:
-      if (SP::sMathRandom.RandomDoubleUniform() <= 0.5) {
-        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 1);
+      if ((float)SP::sMathRandom.RandomDoubleUniform() > 0.5f) {
+        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 4);
+        FUN_00b96f40(planet, 4);
       } else {
-        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 4);
-        FUN_00b96f40(noun, 4);
+        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 1);
       }
       break;
     case 4:
-      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
-      FUN_00b96f40(noun, 2);
+      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 2);
+      FUN_00b96f40(planet, 2);
       break;
     }
-  }
-
-  if (prop) {
-    Property* old = prop;
-    prop = 0;
-    ((void (__thiscall*)(Property*))((void**)old->mpVtbl_00)[1])(old);
   }
 }
 
@@ -1062,4 +1079,21 @@ void InitAttributeTable()
         d.mOffset = 0x44;
         gAttributeTable[5] = d;
     }
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_157a828[];
+
+struct GO_00c8b3a0 {
+    void Serialize_00c8b3a0(void* stream);
+};
+
+// @ 0x00c8b3a0
+void GO_00c8b3a0::Serialize_00c8b3a0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_157a828, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }

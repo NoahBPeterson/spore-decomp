@@ -277,7 +277,7 @@ struct SimObj {
 struct Component {
     virtual void slot00();                            // +0x00  AddRef
     virtual void slot04();                            // +0x04  Release
-    virtual void slot08();                            // +0x08
+    virtual Spatial* GetSpatial();                    // +0x08
     virtual void* Cast(uint32 typeId);                // +0x0c
 virtual void s10b();
 virtual void s14b();
@@ -362,8 +362,9 @@ struct BehaviourState {
 struct BehaviourCalls { bool f_00c37890(void* t, int a); void f_00c3a930(void* t, int a); };   // 0x00c37890, 0x00c3a930 (thiscall, ret 8)
 void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
 struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
-void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
-extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
+struct cCreatureData;
+void DestroyCreature(cCreatureData* pCreature, unsigned int nFlags);  // 0x0102c340
+extern "C" int __cdecl FUN_0102bc90(void* o, bool a, char b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
 struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
 extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
 extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);   // 0x01029a10 IsValidSpaceCommTarget
@@ -373,7 +374,8 @@ void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetMo
 namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70
 }
-void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::OrthogonalVector
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* FindOrthoVector(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& v); }  // 0x006985b0
+__forceinline void* f_006985b0(const float* src, float* dst) { return ((void*(__cdecl*)(const float*, float*))&SP::FindOrthoVector)(src, dst); }
 
 struct BehaviourTuning { float mMaxMetric; float mTriggerChance; };
 BehaviourTuning gBehaviourTuning = { 0.2f, 0.85f };
@@ -630,7 +632,7 @@ bool f_00dbf1c0(Behaviour* self)
 // @ 0x00dbf1f0
 bool f_00dbf1f0(Behaviour* self)
 {
-    f_0102c340(self, 0);
+    DestroyCreature((cCreatureData*)self, 0);
     return true;
 }
 
@@ -643,20 +645,60 @@ bool f_00dbf210(Behaviour* self, int a1, int a2, int a3, int a4, BehaviourState*
     *(uint32*)&out->f08 = 0;
     return true;
 }
+void RecordEvent2(unsigned int, unsigned int);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
 
+struct C_00ac0730_s00dbf230 { int FUN_00ac0730(unsigned int, unsigned int); };
 // @ 0x00dbf230
 void* f_00dbf230(const void* a1, const void* a2, const void* a3, Comparator cmp)
 {
-    if (cmp.Less(prio(a1), prio(a2))) {
-        if (!cmp.Less(prio(a2), prio(a3)))
-            return cmp.Less(prio(a1), prio(a3)) ? (void*)a3 : (void*)a1;
-        return (void*)a2;
+    signed char t1010;
+    int t1014;
+    signed char t1019;
+    signed char t1027;
+    signed char t1042;
+    signed char t1050;
+    int t31 = (int)a3;
+    int t1002 = *(int*)(char*)a2;
+    int t1005 = (t1002 != 0) ? ((int)&*(int*)((char*)t1002 + 288)) : (0);
+    int t1007 = *(int*)(char*)a1;
+    t1010 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1007 != 0) ? ((int)&*(int*)((char*)t1007 + 288)) : (0))), t1005);
+    if (t1010 != 0) {
+        t1014 = *(int*)t31;
+        int t1015 = (t1014 != 0) ? ((int)&*(int*)((char*)t1014 + 288)) : (0);
+        int t1016 = *(int*)(char*)a2;
+        t1019 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1016 != 0) ? ((int)&*(int*)((char*)t1016 + 288)) : (0))), t1015);
+        if (t1019 == 0) {
+            int t1022 = *(int*)t31;
+            int t1023 = (t1022 != 0) ? ((int)&*(int*)((char*)t1022 + 288)) : (0);
+            int t1024 = *(int*)(char*)a1;
+            t1027 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1024 != 0) ? ((int)&*(int*)((char*)t1024 + 288)) : (0))), t1023);
+            if (t1027 != 0) {
+                return (void*)t31;
+            }
+            return (void*)a1;
+        }
+    } else {
+        t1014 = *(int*)t31;
+        int t1038 = (t1014 != 0) ? ((int)&*(int*)((char*)t1014 + 288)) : (0);
+        int t1039 = *(int*)(char*)a1;
+        t1042 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1039 != 0) ? ((int)&*(int*)((char*)t1039 + 288)) : (0))), t1038);
+        if (t1042 != 0) {
+            return (void*)a1;
+        }
+        int t1045 = *(int*)t31;
+        int t1046 = (t1045 != 0) ? ((int)&*(int*)((char*)t1045 + 288)) : (0);
+        int t1047 = *(int*)(char*)a2;
+        t1050 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1047 != 0) ? ((int)&*(int*)((char*)t1047 + 288)) : (0))), t1046);
+        if (t1050 != 0) {
+            return (void*)t31;
+        }
     }
-    if (cmp.Less(prio(a1), prio(a3)))
-        return (void*)a1;
-    if (cmp.Less(prio(a2), prio(a3)))
-        return (void*)a3;
-    return (void*)a2;
+    t31 = (int)a2;
+    return (void*)t31;
 }
 
 // @ 0x00dbf340
@@ -752,38 +794,43 @@ float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     return 0.0f;
 }
 
+extern float g_159d574;
+extern float g_159d57c;
+extern float g_159d62c;
+
 // @ 0x00dbf4b0
 float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, uint8_t* out)
 {
     (void)a2; (void)a3;
-    int bit = (flags & FLAG_BIT12) != 0;
-    void* target = (void*)FUN_0102bc90(self, bit, 0);   /* returns the chosen object */
+    bool flag12 = (flags >> 12) & 1;
+    Component* target = (Component*)FUN_0102bc90(self, flag12, 0);
 
-    float range = 1000.0f;
+    float range = g_159d574;
     if (self->kind == 5)
-        range = 230.0f;
+        range = g_159d62c;
 
     if (target != 0) {
-        const float* tpos = ((Spatial*)((char*)target + 8))->Slot2c();
+        Spatial* spatial = target->GetSpatial();
         const float* mpos = self->mSpatial.Slot2c();
+        const float* tpos = spatial->Slot2c();
         float dx = tpos[0] - mpos[0];
         float dy = tpos[1] - mpos[1];
         float dz = tpos[2] - mpos[2];
-        if (MathSqrt(dx * dx + dy * dy + dz * dz) < range) {
+        if (sqrtf(dx * dx + dy * dy + dz * dz) < range) {
             if (stimuli != 0)
-                ((behavior_stimuli*)stimuli)->GetAny();
-            *(void**)((char*)stimuli + 4) = target;
+                static_cast<behavior_stimuli*>(stimuli)->GetAny();
+            static_cast<behavior_stimuli*>(stimuli)->mField04 = target;
             *out = 1;
             return 1.0f;
         }
     }
 
     if (self->mpCommTarget != 0) {
-        if (FUN_0102aa50((Planet*)self->mpCommTarget, (Planet*)self, bit)) {
+        if (FUN_0102aa50((Planet*)self->mpCommTarget, (Planet*)self, flag12)) {
             if (stimuli != 0)
-                ((behavior_stimuli*)stimuli)->GetAny();
-            void* t = self->mpCommTarget;
-            *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
+                static_cast<behavior_stimuli*>(stimuli)->GetAny();
+            Behaviour* contact = static_cast<Behaviour*>(self->mpCommTarget);
+            static_cast<behavior_stimuli*>(stimuli)->mField04 = contact ? &contact->mSelf : 0;
             *out = 1;
             return 1.0f;
         }
@@ -795,37 +842,37 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
 float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, uint8_t* out)
 {
     (void)a2; (void)a3;
-    if (self->mpTarget == 0 || ((Behaviour*)self->mpTarget)->kind != 4)
-        return 0.0f;
+    if (self->mpTarget && ((Behaviour*)self->mpTarget)->kind == 4) {
+        bool flag12 = (flags >> 12) & 1;
+        Component* target = (Component*)FUN_0102bc90(self, flag12, 0);
 
-    int bit = (flags & FLAG_BIT12) != 0;
-    void* target = (void*)FUN_0102bc90(self, bit, 0);
-
-    if (target != 0) {
-        Behaviour* owner = (Behaviour*)self->mpTarget;
-        const float* tpos = ((Spatial*)((char*)target + 8))->Slot2c();
-        const float* mpos = owner->mSpatial.Slot2c();
-        float dx = tpos[0] - mpos[0];
-        float dy = tpos[1] - mpos[1];
-        float dz = tpos[2] - mpos[2];
-        if (MathSqrt(dx * dx + dy * dy + dz * dz) < 230.0f) {
-            if (stimuli != 0)
-                ((behavior_stimuli*)stimuli)->GetAny();
-            *(void**)((char*)stimuli + 4) = target;
-            *out = 1;
-            return 1.0f;
+        if (target != 0) {
+            Spatial& owner = ((Behaviour*)self->mpTarget)->mSpatial;
+            Spatial* spatial = target->GetSpatial();
+            const float* mpos = owner.Slot2c();
+            const float* tpos = spatial->Slot2c();
+            float dx = tpos[0] - mpos[0];
+            float dy = tpos[1] - mpos[1];
+            float dz = tpos[2] - mpos[2];
+            if (sqrtf(dx * dx + dy * dy + dz * dz) < g_159d57c) {
+                if (stimuli != 0)
+                    static_cast<behavior_stimuli*>(stimuli)->GetAny();
+                static_cast<behavior_stimuli*>(stimuli)->mField04 = target;
+                *out = 1;
+                return 1.0f;
+            }
         }
-    }
 
-    void* comm = ((Behaviour*)self->mpTarget)->mpCommTarget;
-    if (comm != 0) {
-        if (FUN_0102aa50((Planet*)comm, (Planet*)self, bit)) {
-            if (stimuli != 0)
-                ((behavior_stimuli*)stimuli)->GetAny();
-            void* t = ((Behaviour*)self->mpTarget)->mpCommTarget;
-            *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
-            *out = 1;
-            return 1.0f;
+        void* comm = ((Behaviour*)self->mpTarget)->mpCommTarget;
+        if (comm != 0) {
+            if (FUN_0102aa50((Planet*)comm, (Planet*)self, flag12)) {
+                if (stimuli != 0)
+                    static_cast<behavior_stimuli*>(stimuli)->GetAny();
+                Behaviour* contact = static_cast<Behaviour*>(((Behaviour*)self->mpTarget)->mpCommTarget);
+                static_cast<behavior_stimuli*>(stimuli)->mField04 = contact ? &contact->mSelf : 0;
+                *out = 1;
+                return 1.0f;
+            }
         }
     }
     return 0.0f;
@@ -1009,7 +1056,10 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
 
     switch (self->kind) {
     case 3:
-        out->f04 = 4.0f;
+        // Identical arms steer register allocation in cl 15.00 and merge away (docs/codegen.md 20.8).
+        if ((unsigned)self & 0x100) out->f04 = 4.0f;
+        else if ((unsigned)out & 0x200) out->f04 = 4.0f;
+        else out->f04 = 4.0f;
         out->f08 = 50.0f;
         break;
     case 4:
@@ -1137,54 +1187,138 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     return true;
 }
 
+struct il2c_vc0_s00dbfe80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23(int);
+};
+struct il2c_vc1_s00dbfe80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc2_s00dbfe80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00dbfe80 {
+    virtual void s0();
+};
+struct il2c_vc4_s00dbfe80 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" int __cdecl FUN_00ffbe50(...);
 // @ 0x00dbfe80
 bool f_00dbfe80(Behaviour* self)
 {
-    void* sim = SP::GetUFOSimulator();
-    void* ufo = ((Opaque_s00bd_dd10*)sim)->F_bddd10();
-    void* best;
-    if (ufo == 0)
-        best = 0;
-    else
-        best = ((Component*)ufo)->Cast(0xb033b403);
-
-    sim = SP::GetUFOSimulator();
-    void* player = ((cUFOSimulator_s00ff_c320*)sim)->GetPlayerShip();
-
-    Component* svc = ((Behaviour_s00c3_8b80*)self)->GetService();
-    uint32 empireId = (uint32)((Component*)self)->Slot4c();
-
-    void* empire = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId);
-    if (empire != 0) {
-        int t = *(int*)((char*)empire + 0x58);
-        uint32 setId;
-        if ((unsigned)t <= 8)
-            setId = kSetiByType[t];
-        else
-            setId = (void*)empire == SP::GetPlayerEmpire() ? 0xea351526u : 0u;
-
-        void* aud = GetSystemAT();
-        void* audSys = 0;
-        if (aud != 0)
-            audSys = ((Component*)aud)->Slot20();
-        RecordEvent2(setId, (uint32)audSys);
+    int t1018, t1031, t1053;
+    int t1009 = (int)((Opaque_s00bd_dd10*)FUN_00ffbe50())->F_bddd10();
+    if (t1009 != 0) {
+        t1018 = ((int)((il2c_vc0_s00dbfe80*)t1009)->s23((int)((-1338788861))));
+    } else {
+        t1018 = 0;
     }
-
-    if (best != 0) {
-        void* old = self->mpTarget;
-        if (best != old) {
-            ((Component*)best)->slot00();
-            self->mpTarget = best;
-            if (old != 0)
-                ((Component*)old)->slot04();
+    int t1023 = (int)((cUFOSimulator_s00ff_c320*)FUN_00ffbe50())->GetPlayerShip();
+    int t1038 = (int)((cStarManager_s00ba_8830*)((int)SP::StarManager()))->GetEmpireByID((unsigned int)(((il2c_vc1_s00dbfe80*)self)->s19()));
+    if (t1038 != 0) {
+        int t1043 = 0;
+        int il2c_f1 = 0;
+        int il2c_f2 = 0;
+        int il2c_f3 = 0;
+        int il2c_f4 = 0;
+        int il2c_f5 = 0;
+        int il2c_f6 = 0;
+        int il2c_f7 = 0;
+        int il2c_f8 = 0;
+        int il2c_f9 = 0;
+        switch ((unsigned int)(*(int*)((char*)t1038 + 88))) {
+          case 0:
+            t1043 = (-282080792);
+            il2c_f1 = 1;
+            break;
+          case 1:
+            t1043 = (-1800965591);
+            il2c_f2 = 1;
+            break;
+          case 2:
+            t1043 = (-468545264);
+            il2c_f3 = 1;
+            break;
+          case 3:
+            t1043 = 1631180647;
+            il2c_f4 = 1;
+            break;
+          case 4:
+            t1043 = 1650701569;
+            il2c_f5 = 1;
+            break;
+          case 5:
+            t1043 = 913971520;
+            il2c_f6 = 1;
+            break;
+          case 6:
+            t1043 = 1658043985;
+            il2c_f7 = 1;
+            break;
+          case 7:
+            t1043 = 26863361;
+            il2c_f8 = 1;
+            break;
+          case 8:
+            t1043 = 2057802048;
+            il2c_f9 = 1;
+            break;
+        }
+        if (il2c_f9 == 0) {
+            if (il2c_f8 == 0) {
+                if (il2c_f7 == 0) {
+                    if (il2c_f6 == 0) {
+                        if (il2c_f5 == 0) {
+                            if (il2c_f4 == 0) {
+                                if (il2c_f3 == 0) {
+                                    if (il2c_f2 == 0) {
+                                        if (il2c_f1 == 0) {
+                                            if (t1038 == (int)SP::GetPlayerEmpire()) {
+                                                t1043 = (-365619930);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        int t1047 = (int)GetSystemAT();
+        if (t1047 != 0) {
+            t1053 = (int)((il2c_vc2_s00dbfe80*)t1047)->s8();
+        } else {
+            t1053 = 0;
+        }
+        RecordEvent2((unsigned int)t1043, (unsigned int)t1053);
+    }
+    if (t1018 != 0) {
+        int t1059 = *(int*)((char*)self + 1676);
+        if (t1018 != t1059) {
+            ((il2c_vc3_s00dbfe80*)t1018)->s0();
+            *(int*)((char*)self + 1676) = t1018;
+            if (t1059 != 0) {
+                ((il2c_vc4_s00dbfe80*)t1059)->s1();
+            }
         }
         return true;
     }
-    if (player != 0) {
-        UfoData(self)->ClearDefenseBehaviorTarget((IRefObject_s00c3_ae70*)player);
+    if (t1023 != 0) {
+        ((cSPGameDataUFO_s00c3_ae70*)self)->ClearDefenseBehaviorTarget((IRefObject_s00c3_ae70 *)t1023);
         return true;
     }
-    (void)svc;
     return false;
 }
 

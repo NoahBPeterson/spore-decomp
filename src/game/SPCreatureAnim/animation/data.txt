@@ -1,1 +1,3 @@
 0166b260 gNextAnimationSerial
+0166c058 nSPCreatureAnim::g_animTreeA
+0166c060 nSPCreatureAnim::g_animByteCount

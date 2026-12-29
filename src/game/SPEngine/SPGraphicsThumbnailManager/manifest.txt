@@ -1,9 +1,11 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Self@UintArray@@QAEPAU1@XZ  00572590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?GetThumbRectID@cThumbnailManager@SP@@UAEXAAUcRenderTargetRectID@2@@Z  007b2680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?SetupThumbnailRTTs@cThumbnailManager_s007b_de20@@QAEXIH@Z  007b26a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?f@W27a0@@QAEXHHHH@Z  007b27a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?f@W27e0@@QAEXHHHHH@Z  007b27e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?set@W2820@@QAEXPAUPair@@000M@Z  007b2820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1D2900@@UAE@XZ  007b2900  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FUN_007b2970@cThumbnailManager_s007c_0780@@QAEXPAUP2970@@@Z  007b2970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?f@W39d0@@QAEXXZ  007b39d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?set@W3a30@@QAEXHPAM@Z  007b3a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -60,3 +62,54 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DrawFilteredThumbnail@@YGXABUcRenderTargetRectID@SP@@0PAUcRenderStats@2@M@Z  007b97d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@cSplatJob_s007c_13f0@SPL@@QAEXABURefVectorA@2@PAXABURefVectorB@2@ABUSplatParams@2@ABUElem24Vector@2@PBURectID_s007c_13f0@2@1ABUXformVector@2@PAUFilterChainJob@2@@Z  007c1b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?MeshBoundingSphere@@YGXPAUMeshVec@@PAUVector3_s007b_55f0@@PAM@Z  007b5c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DrawAOMeshes@cAmbOccJob@cThumbnailManager@SP@@QAEXPAVcViewer@3@ABUcRenderTargetRectID@3@PAUcRenderStats@3@@Z  007b3820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@TimelineJob_007b7530@@QAEXPAUThumbnailOutput_007b7530@@@Z  007b3760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?StartJob@ThumbnailTargetOwner_007b7530@@QAEXPBUTimelineRequest_007b7530@@@Z  007b7530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Setup@cPlanetCapture@@QAEXPAUCaptureCam@@@Z  007b91f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?Setup@cPlanetCapture@@QAEXPAUCaptureCam@@@Z$1  01214c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?StartCapture@ThumbnailCaptureOwner_007ba0b0@@QAEXPBUPlanetCaptureRequest_007ba0b0@@H@Z  007ba0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?StartCapture@ThumbnailCaptureOwner_007ba0b0@@QAEXPBUPlanetCaptureRequest_007ba0b0@@H@Z$1  01214d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?CapturePaletteImageThumbnail@cThumbnailManager_s007b_de20@@QAEXPAVcIModelWorld@SP@@PAUcPaletteImageRequest@@@Z  007bea00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?CapturePaletteImageThumbnail@cThumbnailManager_s007b_de20@@QAEXPAVcIModelWorld@SP@@PAUcPaletteImageRequest@@@Z$1  01214fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?CapturePaletteThumbnail@cThumbnailManager_s007b_de20@@QAEXPAVcIModelWorld@SP@@PAUcPaletteRequest@@@Z  007be430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?CapturePaletteThumbnail@cThumbnailManager_s007b_de20@@QAEXPAVcIModelWorld@SP@@PAUcPaletteRequest@@@Z$1  01214f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?CaptureCSAPhotos@cThumbnailManager_s007b_edb0@@QAEXPAVcIModelWorld@SP@@0PAURef0@@PAUCSAThumbnailInfo@@@Z  007bedb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?CaptureCSAPhotos@cThumbnailManager_s007b_edb0@@QAEXPAVcIModelWorld@SP@@0PAURef0@@PAUCSAThumbnailInfo@@@Z$0  01214ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DilateWithoutAOStart@cThumbnailManager_s007b_ced0@@QAEXPAUDilateReq_s007b_ced0@@@Z  007bced0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?DilateWithoutAOStart@cThumbnailManager_s007b_ced0@@QAEXPAUDilateReq_s007b_ced0@@@Z$1  01214ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DilateSetup@cThumbnailManager_s007b_b670@n670@@QAEXH@Z  007bb670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?DilateSetup@cThumbnailManager_s007b_b670@n670@@QAEXH@Z$1  01214df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Shutdown@cThumbnailManager@SP@@UAE_NXZ  007bde20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?ThumbnailDone@cThumbnailManager_s007b_edb0@@QAEXPAUDoneMsg_s007b_edb0@@@Z  007bf610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?TimelineJobDone@cThumbnailManager_s007c_0780@@QAEXXZ  007b29a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@cThumbJobA@@QAEXPAXPAVcViewer@SP@@PAUcThumbTarget@@@Z  007b2ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@cThumbJobB@@QAEXPAXPAVcViewer@SP@@PAUcThumbTarget@@@Z  007b2ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FinishRender@FrameJob@@QAEXXZ  007b2e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1cThumbResA@@UAE@XZ  007b2eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@cPostJob@@QAEXPAXHPAUcThumbJob@@@Z  007b2f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run2@cThumbEffect_s007b_edb0@@QAEXPAXPAUcThumbJob@@@Z  007b31f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1cThumbResB@@UAE@XZ  007b32e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FinishSingle@cRenderThumbnailMgr@@QAEXXZ  007b35a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FinishTiled@cRenderThumbnailMgr@@QAEXH@Z  007b3630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Other@ItemList2@@QAEXXZ  007b4a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RunTiles@FrameRender_s007b7830@@QAEXHHHH@Z  007b7830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RunAspect@FrameRender_s007b7830@@QAEXHHHH@Z  007b7920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RunCopy@FrameCopy_s007b7a20@@QAEXHHPAPAVcViewer@SP@@H@Z  007b7a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??0cJobPostFilter@cThumbnailManager@SP@@QAE@XZ  007b8550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??_GcJobPostFilter@cThumbnailManager@SP@@UAEPAXI@Z  007b8680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?Run@cPostJob@@QAEXPAXHPAUcThumbJob@@@Z$0  01214780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RunFitCamera@FitJob@@QAEXPAUSphereVec@@PAVcViewer@SP@@HPBMMM@Z  007b7270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?AmbOccDone@AmbOccThumbnailMgr@@QAEXPAUAmbOccDoneMsg@@@Z  007bbde0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?SplatterDone@cThumbnailManager_s007b_edb0@@QAEXPAUCaptureDoneMsg@@@Z  007bf720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Fit@FrameJob@@QAEXXZ  007b5e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FitAspect@FrameJob@@QAEXXZ  007b6160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FUN_007b77a0@cThumbnailManager_s007c_0780@@QAEXPAX@Z  007b77a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1ThumbObject_s007b8700@@QAE@XZ  007b8700  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1ThumbObject_s007b8780@@QAE@XZ  007b8780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FUN_007b3340@@YIXPADHHHPAHH@Z  007b3340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RenderLargeTiledImage@cCSAThumbnailJob@@QAEXHHPAHH@Z  007b8cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DrawLayer@cCSAThumbnailJob_s007b_ced0@@QAEXHHPAUDrawCtx@@H@Z  007bd750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?SetupCSARTTs@cThumbnailManager_s007b_edb0@@QAEXPAVcIModelWorld@SP@@PAUCSARequest@@@Z  007bf300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?RenderLargeTiledImage@cCSAThumbnailJob@@QAEXHHPAHH@Z$0  01214c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?ComputeBoundingSphere@cThumbnailManagerAO@AO@@QAEXPAUIModelWorld@2@PAUcSPVector3@@PAM@Z  007b87f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z  007bbf80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -118,12 +118,12 @@ struct cGameNounManager : SP::cGameNounManager   // 0x00b3d300 result
         return ((PtrVector<struct cTribeNoun>* (__fastcall*)(cGameNounManager*))::FUN_00ace2c0)(this);
     }
 };
-int __fastcall F52df0(void* posse);   // 0x00d52df0
-int __fastcall F52e10(void* posse);   // 0x00d52e10
+int __fastcall GetNumPosseMembers(void* posse);   // 0x00d52df0
+int __fastcall GetMaxPosseMembers(void* posse);   // 0x00d52e10
 struct cPosseSimulator
 {
-    int GetNumPosseMembers() { return F52df0(this); }
-    int GetMaxPosseMembers() { return F52e10(this); }
+    int GetNumPosseMembers() { return ::GetNumPosseMembers(this); }
+    int GetMaxPosseMembers() { return ::GetMaxPosseMembers(this); }
 };
 struct cValue14 { uint32_t pad[0x14 / 4]; float mF14; };
 struct cAppSub
@@ -168,7 +168,7 @@ struct Tribe;
 struct Vec6;
 bool __fastcall FUN_00c8e850(Tribe* tribe);                                          // 0x00c8e850
 bool __fastcall FUN_00c8e870(Tribe* tribe);                                          // 0x00c8e870
-void __fastcall F8e890(Tribe* tribe, int unused, Vec6* out, unsigned int a, int b);  // 0x00c8e890
+Vec6* __fastcall F8e890(Tribe* tribe, int unused, Vec6* out, unsigned int a, int b);  // 0x00c8e890
 struct cTribe
 {
     PV32 PV4

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <string.h>
+#include <new>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
@@ -34,7 +35,6 @@ __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl isspace(int);
 extern "C" __declspec(dllimport) int __cdecl isalpha(int);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);   // 0x00690b80
 struct cOptionArgInfo;
 inline void CopyElems(const char** first, const char** last, const char** dest) {
     memcpy(dest, first, (unsigned)((char*)last - (char*)first));
@@ -57,28 +57,23 @@ struct sp_vector : SP::SPVector<unsigned char> {
     T*   mpEnd;        // +4
     T*   mpCapacity;   // +8
     char mAlloc[8];    // +0xc
-    void DoInsertValueP(T* pos, const T& v);       // 0x00690b80 (thiscall ret 8; pointer vector)
-    void DoInsertValueO(T* pos, const T& v);       // 0x00838200 (thiscall ret 8; option vector)
+    // noalias: the calls change no local but the element they are given, so cl keeps the locals in registers (codegen.md 20.6)
+    __declspec(noalias) void DoInsertValueP(T* pos, const T& v);       // 0x00690b80 (thiscall ret 8; pointer vector)
+    __declspec(noalias) void DoInsertValueO(T* pos, const T& v);       // 0x00838200 (thiscall ret 8; option vector)
     void erase(T* first, T* last) {
         CopyElems(last, mpEnd, first);
         mpEnd -= (last - first);
     }
+    int size() const { return (int)(mpEnd - mpBegin); }
     void clear() { erase(mpBegin, mpEnd); }
     void push_back(const T& v) {
-        if (mpEnd < mpCapacity) {
-            T* p = mpEnd;
-            mpEnd = p + 1;
-            if (p) *p = v;
-        } else {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) T(v);
+        else
             DoInsertValue(this, mpEnd, v);
-        }
     }
 };
 inline void DoInsertValue(sp_vector<const char*>* vec, const char** pos, const char* const& v) { vec->DoInsertValueP(pos, v); }
-template<> __declspec(noinline) void sp_vector<const char*>::DoInsertValueP(const char** pos, const char* const& v)
-{
-    WaitingList1_Insert(this, pos, (void*)&v);
-}
 inline void DoInsertValue(sp_vector<cOptionArgInfo>* vec, cOptionArgInfo* pos, const cOptionArgInfo& v) { vec->DoInsertValueO(pos, v); }
 struct cArguments {
     sp_vector<char>            mArgStorage;      // +0
@@ -321,7 +316,7 @@ void EA::ArgScript::cArguments::SplitIntoArguments(const char* text)
             opts->push_back(::cOptionArgInfo());
             ::cOptionArgInfo* e = self->mOptionArguments.mpEnd - 1;
             e->mName = out + 1;
-            e->mFirstArgumentIndex = (self->mArguments.mpEnd - self->mArguments.mpBegin) + 1;
+            e->mFirstArgumentIndex = self->mArguments.size() + 1;
             e->mNumArguments = 0;
             e->mProcessed = false;
         } else {
@@ -332,8 +327,8 @@ void EA::ArgScript::cArguments::SplitIntoArguments(const char* text)
         }
         self->mArguments.push_back(out);
         memcpy(out, p, n);
-        out[n] = 0;
-        out += n + 1;
+        out += n;
+        *out++ = 0;
         p = q;
     }
 }

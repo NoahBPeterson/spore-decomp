@@ -1,12 +1,23 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?Broadcast@cFeedbackTimerList@@QAEXXZ  00cc4fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?ForEach@@YA_NPAVcTimerFactory@@PAVcTimerMap@@@Z  00cc5010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ??0cEventTimerValue@@QAE@ABU0@@Z  00cc5230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?cWorldMapReset@@YAXXZ  00cc5290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?NukeSubtree@cTimerMap@@QAEXPAUcTimerNode@@@Z  00cc5390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ??0cEventTimerValue@@QAE@PAPAVcIRefCounted@@ABVcGonzagoTimer@@@Z  00cc53e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?SerializeTimerMap@@YAXPAVcSerializer@@PAVcTimerMap@@@Z  00cc54f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?Reset@cNpcTribeController@@QAEXXZ  00cc5b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ??AcCreatureTimerMap@@QAEAAVcGonzagoTimer@@PAPAVcIRefCounted@@@Z  00cc5ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?ValidateAllTribes@@YAXXZ  00cc5f80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?FUN_0135d100@@YAXXZ  0135d100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?GetElapsedRatio@cFeedbackTimerMap@@QAEOPAVcFeedbackEvent@@@Z  00cc5100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?Erase@cTimerMap@@QAE?AUTimerIterator@@U2@@Z  00cc5340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?RunEvent@cFeedbackTimerMap@@QAEXPAVcFeedbackEvent@@@Z  00cc5170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?GetRemainingTime@cFeedbackTimerMap@@QAE_JPAVcFeedbackEvent@@@Z  00cc5070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?Read@cCreatureTimerMap@@SAXPAVcSerializer@@PAV1@@Z  00cc5d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?ValidateHerdLocationsForTribe@@YAXPAVcTribe@@@Z  00cc5850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?GetStatString@cNpcTribeController@@QAEPB_WH@Z  00cc6f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?RebuildResourceObjects@cNpcTribeController@@QAEXH@Z  00cc6fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?DestroyNpcTribeController_00cc5610@@YIXPAD@Z  00cc5610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?CollectResourceKeys_00cc5bc0@@YIXPADHH@Z  00cc5bc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?FUN_00cc5fe0@cNpcTribeControllerW@@QAEXXZ  00cc5fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

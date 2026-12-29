@@ -47,12 +47,13 @@ template<class T> struct vector {
 // The 32-byte render block the description carries at +0x110 and the command handler copies.
 struct cRenderInfo {                             // 0x20
     s64 mID;                                     // +0x00
-    u32 mFormat;                                 // +0x08  (byte0 render format, byte1 source format)
-    u32 mField0c;                                // +0x0c
-    u32 mField10;                                // +0x10
-    u32 mField14;                                // +0x14
-    u32 mField18;                                // +0x18
-    u32 mField1c;                                // +0x1c
+    u8 mFormat;
+    u8 mDrawMode;
+    u8 mDrawFlags;
+    u8 mBuffer;
+    u32 mField0c;
+    float mSortOffset;
+    s64 mTextureID;
 };
 
 struct cParticlesDescription {                   // older layout
@@ -80,12 +81,12 @@ public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void SetupFormat(int format, u8* offsets);                  // +0x10
     virtual void v14();
-    virtual bool CreateTexture(void* obj, const void* info, int* id);   // +0x18
+    virtual bool CreateTexture(void* obj, const cRenderInfo& info, int* id);   // +0x18
     virtual void StopTexture(int id);                                   // +0x1c
     virtual void v20();
     virtual void SetTextureVisible(int id, u8 visible);                 // +0x24
     virtual void v28();
-    virtual bool CreateModel(void* obj, const void* info, int* id);     // +0x2c
+    virtual bool CreateModel(void* obj, const cRenderInfo& info, int* id);     // +0x2c
     virtual void StopModel(int id);                                     // +0x30
     virtual void v34();
     virtual void SetModelVisible(int id, u8 visible);                   // +0x38
@@ -96,7 +97,7 @@ public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20();
-    virtual u8 Choose(int a, int b, int c);                             // +0x24
+    virtual u8 Choose(s64 texture, int format);                             // +0x24
 };
 
 class cIFormatSelector {
@@ -363,15 +364,6 @@ void GroundCoverAddCommands(void* unused, cCommandManager* mgr)
     ((cNarrowCommandManager*)mgr)->AddDescription("groundCover", CreateParticlesDescriptionCommand((void*)0x2c));
     ((cNarrowCommandManager*)unused)->AddEffect("groundCover", CreateParticlesEffectCommand(0x2c));}
 
-// @ 0x00f747a0
-void cEffectObject::RenderStream(void* param)
-{
-    StreamCommand fn = gStreamCommands[mBase.mCurrentFormat];
-    if (fn)
-        fn(this, param, mBase.mOffsets);
-    ++mBase.mRenderCount;
-}
-
 // @ 0x00f74180
 bool cParticlesEffect::GetFrame(void* unused, void* param, Vector3* dir, Vector4* out,
                                 float a, float b)
@@ -416,115 +408,22 @@ bool cParticlesEffect::GetFrame(void* unused, void* param, Vector3* dir, Vector4
     return true;
 }
 
-// @ 0x00f747e0
-void cParticlesEffect::v04()
-{
-    if (mStarted)
-        v0c(1);
-    if (mModelParticlesID >= 0)
-        mWorld->GetRenderer()->StopModel(mModelParticlesID);
-    if (mTextureParticlesID >= 0)
-        mWorld->GetRenderer()->StopTexture(mTextureParticlesID);
-    if (mParamA) {
-        ((cParam*)mParamA)->p0c();
-        if (mParamA) {
-            cParam* p = (cParam*)mParamA;
-            mParamA = 0;
-            p->p04();
-        }
-    }
-    if (mParamB) {
-        ((cParam*)mParamB)->p0c();
-        if (mParamB) {
-            cParam* p = (cParam*)mParamB;
-            mParamB = 0;
-            p->p04();
-        }
-    }
-    if (mParamC) {
-        ((cParam*)mParamC)->p0c();
-        if (mParamC) {
-            cParam* p = (cParam*)mParamC;
-            mParamC = 0;
-            p->p04();
-        }
-    }
-    mDesc = 0;
-    mWorld = 0;
-}
+// The texture and model streamer interfaces precede the effect subobject, in that order.
+struct ParticleStreamers {
+    void* textureVTable;
+    void* modelVTable;
+};
 
-// @ 0x00f748c0
-void cParticlesEffect::v28(u8 visible)
+static inline ParticleStreamers* Streamers(cParticlesEffect* effect)
 {
-    mIsVisible = visible;
-    if (visible)
-        mLastEmitLocation = mSourceTransform.mTranslation;
-    if (mStarted) {
-        if (mTextureParticlesID >= 0)
-            mWorld->GetRenderer()->SetTextureVisible(mTextureParticlesID, mIsVisible);
-        else if (mModelParticlesID >= 0)
-            mWorld->GetRenderer()->SetModelVisible(mModelParticlesID, mIsVisible);
-    }
-}
-
-// @ 0x00f74950
-void cParticlesEffect::v2c(cParticlesEffect* p)
-{
-    cEffectObject* chain = p ? (cEffectObject*)((u8*)p - 8) : 0;
-    cEffectObject* old = mChainSystem;
-    if (chain != old) {
-        if (chain)
-            chain->mBase.v34();
-        mChainSystem = chain;
-        if (old)
-            old->mBase.v38();
-    }
-    mChainSystem->mBase.mSuppressEmission = 1;
-}
-
-// @ 0x00f749d0
-void cParticlesEffect::v08(int preroll)
-{
-    if (preroll == 0 || mDesc->mField080 <= 0 || mDesc->mFlags.test(2) || mDesc->mFlags.test(28)) {
-        if (!mStarted || mDelayedStopActive) {
-            mDelayedStopActive = 0;
-            mStarted = 1;
-        }
-        mParticleSystemTime = 0;
-        mOverallTime = 0;
-        mCurrentCycle = 0;
-        mParticlesToGenerate = 0;
-        mLastEmitLocation = mSourceTransform.mTranslation;
-        mDirectionalForcesSum = mDesc->mDirectionalForcesSum;
-        Vector2 v;
-        if (mDesc->mField1c.x >= 0.0f) {
-            const Vector2& r = mDesc->mField1c;
-            v.x = r.x;
-            v.y = r.y;
-            mAttractorForce = SP_RandomInRange(v);
-        } else if (mDesc->mField24.x >= 0.0f) {
-            const Vector2& r = mDesc->mField24;
-            v.x = r.x;
-            v.y = r.y;
-            mAttractorForce = SP_RandomInRange(v);
-        } else {
-            mAttractorForce = 0.0f;
-        }
-        mPreroll = (preroll != 0);
-        if (mTextureParticlesID >= 0)
-            mWorld->GetRenderer()->SetTextureVisible(mTextureParticlesID, mIsVisible);
-        else if (mModelParticlesID >= 0)
-            mWorld->GetRenderer()->SetModelVisible(mModelParticlesID, mIsVisible);
-    }
+    return reinterpret_cast<ParticleStreamers*>(effect) - 1;
 }
 
 // @ 0x00f744c0
 bool cParticlesEffect::v20(int cmd, int* data, int count)
 {
-    cIRenderer* r;
-    cRenderInfo info;
-
-    if (cmd == 0) {
+    switch (cmd) {
+    case 0: {
         if (count >= 2 && data[1] != mDesc->mPhysicsType)
             return true;
         s64 id = (s64)*data;
@@ -533,20 +432,17 @@ bool cParticlesEffect::v20(int cmd, int* data, int count)
         mOverrideID = id;
         if (mModelParticlesID < 0)
             return true;
-        r = mWorld->GetRenderer();
+        cIRenderer* r = mWorld->GetRenderer();
         r->StopModel(mModelParticlesID);
-        info = mDesc->mRenderInfo;
+        cRenderInfo info = mDesc->mRenderInfo;
         info.mID = mOverrideID;
-        int fmt = (info.mFormat >> 8) & 0xff;
-        if (fmt == 0xf) {
-            cIFormat* f = mWorld->GetFormatSelector()->GetFormat();
-            info.mFormat = (info.mFormat & 0xffffff00u) | f->Choose(info.mField18, info.mField1c, 9);
-        } else {
-            info.mFormat = (info.mFormat & 0xffffff00u) | 9;
-        }
-        if (r->CreateModel((void*)((u8*)this - 4), &info, &mModelParticlesID)) {
-            r->SetupFormat((u8)info.mFormat, mOffsets);
-            mCurrentFormat = (u8)info.mFormat;
+        if (info.mDrawMode == 0xf)
+            info.mFormat = mWorld->GetFormatSelector()->GetFormat()->Choose(info.mTextureID, 9);
+        else
+            info.mFormat = 9;
+        if (r->CreateModel(Streamers(this) ? &Streamers(this)->modelVTable : 0, info, &mModelParticlesID)) {
+            r->SetupFormat(info.mFormat, mOffsets);
+            mCurrentFormat = info.mFormat;
             if (mStarted && mIsVisible)
                 r->SetModelVisible(mModelParticlesID, 1);
         } else {
@@ -554,7 +450,7 @@ bool cParticlesEffect::v20(int cmd, int* data, int count)
         }
         return true;
     }
-    if (cmd == 1) {
+    case 1: {
         if (count >= 2 && data[1] != mDesc->mPhysicsType)
             return true;
         s64 id = (s64)*data;
@@ -563,24 +459,23 @@ bool cParticlesEffect::v20(int cmd, int* data, int count)
         mOverrideID = id;
         if (mTextureParticlesID < 0)
             return true;
-        r = mWorld->GetRenderer();
+        cIRenderer* r = mWorld->GetRenderer();
         r->StopTexture(mTextureParticlesID);
-        info = mDesc->mRenderInfo;
+        cRenderInfo info = mDesc->mRenderInfo;
         info.mID = mOverrideID;
-        int fmt = (info.mFormat >> 8) & 0xff;
-        if (fmt == 0xf) {
-            info.mFormat = (info.mFormat & 0xffffff00u) | 0x10;
+        if (info.mDrawMode == 0xf) {
+            info.mFormat = 0x10;
             mOffsets[0] = 0;
             mOffsets[1] = 0x10;
             mOffsets[2] = 0x20;
             mOffsets[3] = 0x24;
             mOffsets[4] = 0x28;
         } else {
-            info.mFormat = info.mFormat & 0xffffff00u;
+            info.mFormat = 0;
             r->SetupFormat(0, mOffsets);
         }
-        if (r->CreateTexture((void*)((u8*)this - 8), &info, &mTextureParticlesID)) {
-            mCurrentFormat = (u8)info.mFormat;
+        if (r->CreateTexture(Streamers(this), info, &mTextureParticlesID)) {
+            mCurrentFormat = info.mFormat;
             if (mStarted && mIsVisible)
                 r->SetTextureVisible(mTextureParticlesID, 1);
         } else {
@@ -588,9 +483,10 @@ bool cParticlesEffect::v20(int cmd, int* data, int count)
         }
         return true;
     }
-    if (cmd == 2) {
+    case 2: {
         mField160 = *data;
         return true;
+    }
     }
     return false;
 }

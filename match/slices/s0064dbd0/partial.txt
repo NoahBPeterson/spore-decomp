@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-0064dbd0  1433  1433-byte /O2 hash-switch message handler (cSPEditorNaming::DoMessage, ret 8, ~30 msg[3] cases); only the switch head and three cases are sketched, the remainder is not reconstructed

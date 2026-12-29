@@ -2,6 +2,7 @@
 ../src/game/UTFSpore_Win32/text1.cpp  ?FUN_008323d0@@YIXPADH@Z  008323d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?Clear@Subtitles@@QAEXXZ  00832790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?CustomWindowDoMessage@SubtitlesMsg@@QAE_NHPAX@Z  008328b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ??0Subtitles@@QAE@XZ  00832900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ??0cSPUITextWin@@QAE@XZ  00834020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?DoMessage@WinText@@UAEXPBVMessage@UTFWin@EA@@@Z  009886d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?SetText@WinText@@UAEXPB_W@Z  00988760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -13,6 +14,7 @@
 ../src/game/UTFSpore_Win32/text1.cpp  ?EmbeddedCalcSize@WinText@@UAEXI@Z  00988c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?OnAutoSize@WinText@@UAEDIPAM@Z  00988f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?Destroy@WinText@@QAEXXZ  00988f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?Construct@WinText@@QAEPAV1@XZ  00989000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?ScalarDeletingDtor@WinText@@QAEPAV1@E@Z  009890d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?CreateDefault@WinText@@SAPAVIWinTextBase@@HI@Z  00989130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?SetTextSize@WinText@@UAEXM@Z  009887b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -21,3 +23,27 @@
 ../src/game/UTFSpore_Win32/text1.cpp  ?SetTextBorder@WinText@@UAEXMMMM@Z  009887e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?FUN_00988910@@YGPBDH@Z  00988910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?CalcSize@WinText@@QAEEIPAM@Z  00988ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?OnRebuildText@WinText@@UAEEPAVRenderContext@UTFWin@EA@@PAUTextStyleManager@@@Z  00988920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  @FUN_00832580@8  00832580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@AnimCurve_00988aa0@@QAEXPAUPropertyRef_00988aa0@@@Z  00988aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?CheckTimeout@DebugConsole@@QAE_NXZ  008321d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?StateCheck@DebugConsole@@QAE_NXZ  00832370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01441d3c@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  0096bcd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?Update@DebugConsole@@QAEXXZ  008326c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01415dd0@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  007fd9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01415df0@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  007fda00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01415e10@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  007fda50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01415f84@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  007fe040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01416480@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  007ff740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_014164a0@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  007ff770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01416580@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  007ff9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_014194b4@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  0081ae60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01419b14@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  0081d4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_0141ad20@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  008340d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_014405f4@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  009575b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01440b08@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  00960520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01440f88@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  00964860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_014415e4@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  009681e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?Dtor2@DebugConsole@@QAEXXZ  00832710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?LayoutCheck@DebugConsole@@QAE_N_N@Z  00832230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetCalcSize@WinText@@UAEEPAV?$RectT@M@EA@@EE@Z  00988cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

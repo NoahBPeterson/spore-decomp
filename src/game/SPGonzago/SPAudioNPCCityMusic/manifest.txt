@@ -8,3 +8,10 @@
 ../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ??0cNPCCityMusic@Audio@SP@@QAE@XZ  00eab4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ?Destroy@cNPCCityMusic@Audio@SP@@QAEPAV123@H@Z  00eab4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ??0cCityMusicChannel@Audio@SP@@QAE@I@Z  00eab410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ?Serialize_00eab2a0@GO_00eab2a0@@QAEXPAX@Z  00eab2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ?Reconfigure@PRespX@@QAE_NXZ  00a36f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ?OnConfigurePrimitive@PRespX@@QAEXPAX@Z  00a36fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ?SetModificationSource@PRespX@@QAEXMH@Z  00a37000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ?Activate@SoundEffect@@QAEXH@Z  00a372e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ?Pause@SoundEffect@@QAEX_N@Z  00a37400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioNPCCityMusic.cpp  ?CreateSoundEffect@@YAPAUSoundEffect@@PAX@Z  00a37680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

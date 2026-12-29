@@ -26,6 +26,7 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/cPropertyManager.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVehicle.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
@@ -404,7 +405,7 @@ public:
     void* __thiscall FUN_00e94d10(void* param_1);
     void  __thiscall SpawnCargoEffect(void* vehicle);  // 0x00e94e50
     void  __thiscall UpdateTowedItem(void* param_2, void* param_3, unsigned int param_4, char param_5);  // 0x00e94f30 (cVehicleView::UpdateTowedItem)
-    void  __thiscall ConnectBalloonString(void* param_2, void* param_3);  // 0x00e953a0 (cVehicleView::ConnectBalloonString)
+    void  __thiscall ConnectBalloonString(SP::cVehicle* vehicle, EA::Swarm::cIVisualEffect* effect);  // 0x00e953a0 (cVehicleView::ConnectBalloonString)
 };
 // ---- items of slice s00e94b60 end
 
@@ -935,7 +936,7 @@ public:
     void UpdateTowedItem(CStub* vehicle, IVisualEffect* effect, unsigned int deltaTimeMS, bool tethered) {
         View()->UpdateTowedItem(vehicle, effect, deltaTimeMS, tethered);
     }
-    void ConnectBalloonString(CStub* vehicle, IVisualEffect* balloon) { View()->ConnectBalloonString(vehicle, balloon); }
+    void ConnectBalloonString(CStub* vehicle, IVisualEffect* balloon) { View()->ConnectBalloonString((SP::cVehicle*)vehicle, (EA::Swarm::cIVisualEffect*)balloon); }
     ::cVehicleView_s00e9_4b60* View() { return (::cVehicleView_s00e9_4b60*)this; }
 
     char             _pad40[0x58 - 0x40];
@@ -1127,76 +1128,159 @@ cVehicleView_s00e9_4b60::~cVehicleView_s00e9_4b60()
     ((SP::cGonzagoTimer*)((char*)this + 0x58))->cGonzagoTimer::~cGonzagoTimer();
     ((SP::cGonzagoTimer*)((char*)this + 0x38))->cGonzagoTimer::~cGonzagoTimer();
 }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_S3_s00e94d10 { int m[3]; };
+struct il2c_so3_s00e94d10 { int m0; int m1; int m2; };
+extern "C" void __cdecl FUN_0137e8e0(...);
+struct il2c_vc0_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35();
+    virtual int s36();
+};
+struct il2c_vc2_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual int s38();
+};
+struct il2c_vc3_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int, int, int);
+};
+struct il2c_gm4_s00e94d10 { void m(unsigned int, unsigned int, unsigned int, unsigned int); };
+typedef void (il2c_gm4_s00e94d10::*il2c_gp4_s00e94d10)(unsigned int, unsigned int, unsigned int, unsigned int);
+struct il2c_vc5_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc6_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int);
+};
+extern "C" unsigned char g_01460cdc[];
+extern "C" unsigned char g_015a8a48[];
+extern "C" unsigned char g_015a8a4c[];
+extern "C" unsigned char g_015a8a50[];
+extern "C" unsigned char g_01654c10[];
+struct C_00c9f650_s00e94d10 { int FUN_00c9f650(unsigned int); };
 // @ 0x00e94d10
 void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
 {
-    cVehicleView_s00e9_4b60* pNew = (cVehicleView_s00e9_4b60*)operator new[](0xd0, aSimulatorCVehicleView, 0, 0, 0, 0);
-    if (pNew != 0) {
-        pNew = new (pNew) cVehicleView_s00e9_4b60();       // cVehicleView::cVehicleView
+    int t1010;
+    int t1003 = (int)operator new[](208, (char const *)g_01460cdc, 0, 0, (char const *)0, 0);
+    if (t1003 != 0) {
+        t1010 = ((int)(int)&((cVehicleView_s00e9_4b60*)t1003)->cVehicleView_s00e9_4b60::cVehicleView_s00e9_4b60());
+    } else {
+        t1010 = 0;
     }
-
-    if (param_1 != 0) {
-        void* iVar4 = ((void*(__thiscall*)(void*, uint32_t))VFN(param_1, 0xc))(param_1, 0x137e8e0);
-        if (iVar4 != 0) {
-            void* pSub = (void*)((char*)iVar4 + 0x34);
-            uint8_t cVar1 = ((uint8_t(__thiscall*)(void*))VFN(pSub, 0x90))(pSub);
-            if (cVar1 == 0) {
-                ((void(__thiscall*)(void*, void*))VFN(pNew, 0x24))(pNew, iVar4);
-            } else {
-                float* pf = (float*)((void*(__thiscall*)(void*))VFN(pSub, 0x98))(pSub);
-                cSPVector3 pos;
-                pos.x = pf[0];
-                pos.y = pf[1];
-                pos.z = pf[2];
-                void* model = FUN_00b3d520(&pos, (void*)((char*)this + 0x18));
-                ((void(__thiscall*)(void*, void*, void*))VFN(pNew, 0x28))(pNew, param_1, model);
-                void* r = ((void*(__thiscall*)(void*))VFN(pNew, 0x2c))(pNew);
-                if (r != 0) {
-                    if (SP::GetCurrentGameMode() == 0x1654c10) {
-                        *(uint32_t*)((char*)r + 4) &= 0xfffffffb;
-                        pNew->mColor.x = *(float*)&DAT_015a8a48;
-                        pNew->mColor.y = *(float*)&DAT_015a8a4c;
-                        pNew->mColor.z = *(float*)&DAT_015a8a50;
+    if ((int)param_1 != 0) {
+        int t1016 = (int)((il2c_vc0_s00e94d10*)param_1)->s3((int)((int)&FUN_0137e8e0));
+        if (t1016 != 0) {
+            int t1023 = t1016 + 52;
+            if ((unsigned char)((int)((il2c_vc1_s00e94d10*)t1023)->s36()) != (unsigned char)0) {
+                int v_l24[3];
+                *(il2c_so3_s00e94d10*)((char*)&v_l24) = *(il2c_so3_s00e94d10*)((int)((il2c_vc2_s00e94d10*)t1023)->s38());
+                ((il2c_vc3_s00e94d10*)t1010)->s10((int)param_1, (int)((int)((int(__cdecl*)(...))&FUN_00b3d520)()), (int)(((int)((int)&v_l24))), ((int)this + 24));
+                int t1052 = (int)((il2c_vc5_s00e94d10*)t1010)->s11();
+                if (t1052 != 0) {
+                    if ((int)SP::GetCurrentGameMode() == (int)g_01654c10) {
+                        *(int*)((char*)t1052 + 4) &= (-5);
+                        *(il2c_so3_s00e94d10*)((char*)t1010 + 24) = *(il2c_so3_s00e94d10*)g_015a8a48;
                     } else {
-                        *(uint32_t*)((char*)r + 4) |= 4;
-                        cSPVector3 tmp;
-                        void* q = ((::CStub_s00c9_ef20*)param_1)->FUN_00c9f650((*(Vec3*)(&tmp)));
-                        float* pq = (float*)q;
-                        pNew->mColor.x = pq[0];
-                        pNew->mColor.y = pq[1];
-                        pNew->mColor.z = pq[2];
+                        int v_l12[3];
+                        *(int*)((char*)t1052 + 4) |= 4;
+                        int t1064 = (int)((C_00c9f650_s00e94d10*)t1016)->FUN_00c9f650((unsigned int)(((int)((int)&v_l12))));
+                        *(il2c_so3_s00e94d10*)((char*)t1010 + 24) = *(il2c_so3_s00e94d10*)t1064;
                     }
-                    *(float*)((char*)r + 0x4c) = pNew->mColor.x;
-                    *(float*)((char*)r + 0x50) = pNew->mColor.y;
-                    *(float*)((char*)r + 0x54) = pNew->mColor.z;
-                    return pNew;
+                    *(il2c_S3_s00e94d10*)((char*)t1052 + 76) = *(il2c_S3_s00e94d10*)((char*)t1010 + 24);
                 }
+            } else {
+                ((il2c_vc6_s00e94d10*)t1010)->s9(t1016);
             }
         }
     }
-    return pNew;
+    return (void*)t1010;
 }
 
+struct il2c_vc0_s00e94e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s00e94e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual float s28();
+};
+struct il2c_vc2_s00e94e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23(int);
+};
 // @ 0x00e94e50
 __declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::SpawnCargoEffect(void* param_2)
 {
-    void* pSub = (void*)((char*)param_2 + 0x34);
-
-    mc0 = 0.0f;
-
-    float* pf = (float*)((void*(__thiscall*)(void*))VFN(pSub, 0x2c))(pSub);
-    mb4 = pf[0];
-    mb8 = pf[1];
-    mbc = pf[2];
-
-    float fAngle = ((float(__thiscall*)(void*))VFN(pSub, 0x70))(pSub);
-    fAngle = -(fAngle + DAT_014853e0);
-
-    float* pr = (float*)((void*(__thiscall*)(void*, void*))VFN(pSub, 0x5c))(pSub, (void*)0);
-    mb4 = pr[0] * fAngle + mb4;
-    mb8 = pr[1] * fAngle + mb8;
-    mbc = pr[2] * fAngle + mbc;
+    int v_l12[3];
+    float t1001 = (float)0;
+    int t1006 = (int)this;
+    int t1007 = (int)param_2 + 52;
+    *(float*)&mc0 = t1001;
+    int t1010 = t1007;
+    int t1011 = (int)((il2c_vc0_s00e94e50*)t1010)->s11();
+    t1010 = *(int*)t1011;
+    *(int*)&mb4 = t1010;
+    t1010 = *(int*)((char*)t1011 + 4);
+    *(int*)&mb8 = t1010;
+    t1010 = *(int*)((char*)t1011 + 8);
+    *(int*)&mbc = t1010;
+    t1011 = t1007;
+    t1001 = (float)((il2c_vc1_s00e94e50*)t1011)->s28();
+    t1010 = (int)&v_l12;
+    float t8 = -(t1001 + 4.0f);
+    t1011 = t1007;
+    t1007 = (int)((il2c_vc2_s00e94e50*)t1011)->s23(t1010);
+    t1001 = *(float*)t1007;
+    float t1031 = *(float*)((char*)t1007 + 4);
+    float t1032 = *(float*)((char*)t1007 + 8);
+    float t1033 = t8;
+    t8 = t1001 * t1033;
+    t1001 = t8 + *(float*)&mb4;
+    t8 = t1031 * t1033;
+    t1031 = t8 + *(float*)&mb8;
+    t8 = t1032 * t1033;
+    t1032 = t8 + *(float*)&mbc;
+    *(float*)&mb4 = t1001;
+    *(float*)&mb8 = t1031;
+    *(float*)&mbc = t1032;
 }
 
 // @ 0x00e94f30
@@ -1297,65 +1381,108 @@ __declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(vo
     ((void(__thiscall*)(void*, void*))VFN(param_2, 0x18))(param_2, &xf);
 }
 
-// @ 0x00e953a0
-__declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::ConnectBalloonString(void* param_2, void* param_3)
-{
-    void* piVar6 = (void*)((char*)param_2 + 0x34);
+struct cc4160_vec {  // defined in SPGonzago/SPWeaponsView.cpp
+    // noalias promises more than insert keeps (it may move the list to new memory), but the callers only use the list
+    // through this object, so they never see a stale pointer; 0x00e953a0 needs it for its registers.
+    __declspec(noalias) void insert(float* pos, const float* value);        // 0x00cc4160
+};
+extern const float kPointEightFive;                     // 0x013f6a20
+extern const float kSixteenth;                          // 0x013f115c
+extern const float kEighth;                             // 0x01486d94
+extern const float kVectorEpsilon;                      // 0x013ec4b8
 
-    if (((uint8_t(__thiscall*)(void*))VFN(piVar6, 0x48))(piVar6) == 0) return;
-
-    float* pfVar3 = (float*)((void*(__thiscall*)(void*))VFN(piVar6, 0x2c))(piVar6);
-    float fStack_13c = pfVar3[0];
-    float fStack_138 = pfVar3[1];
-    float fStack_134 = pfVar3[2];
-
-    int iVar4 = ((int(__thiscall*)(void*))VFN(piVar6, 0x68))(piVar6);
-    float fStack_130 = *(float*)(iVar4 + 0x14) * 0.85f;
-
-    void* uVar5 = ((void*(__thiscall*)(void*))VFN(piVar6, 0x30))(piVar6);
-    float afM[6];
-    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)afM,
-                              *(const rw::math::fpu::QuaternionTemplate<float, 0>*)uVar5);
-
-    float fStack_128 = afM[1] * fStack_130 + fStack_138;
-    float fStack_124 = afM[2] * fStack_130 + fStack_134;
-    float fStack_12c = afM[0] * fStack_130 + fStack_13c;
-
-    float fStack_110 = (mb4 - fStack_128) * 0.0625f;
-    float fStack_114 = (mbc - fStack_12c) * 0.0625f;
-    float fStack_10c = (mb8 - fStack_124) * 0.0625f;
-
-    float fStack_118 = 1.0f / sqrtf((fStack_12c * fStack_12c + (fStack_124 * fStack_124 + fStack_128 * fStack_128)) + 1e-08f);
-    float fStack_120 = fStack_118 * fStack_12c;
-    float fStack_11c = fStack_128 * fStack_118;
-    fStack_118 = fStack_118 * fStack_124;
-
-    float pts[51];
-    int n = 0;
-    float fStack_130b = 0.0f;
-    do {
-        float fPrev = fStack_130b;
-        fStack_130b = (float)((8.0f - (float)(int)fStack_130b) < 0 ? -((8.0f - (float)(int)fStack_130b)) : (8.0f - (float)(int)fStack_130b)) * 0.125f;
-        float fVar7 = 1.0f - fStack_130b * fStack_130b;
-        fStack_13c = fStack_12c - fStack_120 * fVar7;
-        fStack_138 = fStack_128 - fStack_11c * fVar7;
-        fStack_134 = fStack_124 - fStack_118 * fVar7;
-
-        pts[n++] = fStack_13c;
-        pts[n++] = fStack_138;
-        pts[n++] = fStack_134;
-
-        fStack_12c = fStack_12c + fStack_114;
-        fStack_128 = fStack_128 + fStack_110;
-        fStack_124 = fStack_124 + fStack_10c;
-        fStack_130b = (float)((int)fPrev + 1);
-    } while ((int)fStack_130b < 0x11);
-
-    ((void(__thiscall*)(void*, int, void*, int))VFN(param_3, 0x44))(param_3, 0xd, pts, 0x33);
-
-    if (fStack_114 != 0.0f) {
-        operator delete[]((void*)0);
+namespace balloon_string {
+// eastl::fixed_vector with an overflow allocator
+template <typename T, int nodeCount> class tPointList {
+public:
+    tPointList()
+    {
+        mpPoolBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCapacity = mBuffer + nodeCount;
     }
+    ~tPointList()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    const T* data() const { return mpBegin; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            ((cc4160_vec*)this)->insert(mpEnd, &value);
+    }
+
+private:
+    T*       mpBegin;                                   // +0x00
+    T*       mpEnd;                                     // +0x04
+    T*       mpCapacity;                                // +0x08
+    uint32_t mOverflowAllocator;                        // +0x0c
+    T*       mpPoolBegin;                               // +0x10
+    uint32_t mPad14;                                    // +0x14
+    T        mBuffer[nodeCount];                        // +0x18
+};
+
+struct cVisibleObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool GetIsVisible();                        // +0x48 (our name)
+};
+
+const int kNumPoints = 17;
+const int kStringPointsParam = 13;
+
+inline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline void Add(cSPVector3& r, const cSPVector3& v) { r.x += v.x; r.y += v.y; r.z += v.z; }
+inline void Subtract(cSPVector3& r, const cSPVector3& v) { r.x -= v.x; r.y -= v.y; r.z -= v.z; }
+inline cSPVector3 Normalized(const cSPVector3& v)
+{
+    float sum = v.y * v.y;
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    const float scale = 1.0f / sqrtf(sum + kVectorEpsilon);
+    return cSPVector3(scale * v.x, scale * v.y, scale * v.z);
+}
+}
+
+// @ 0x00e953a0
+// Draws the string from the top of the vehicle to the balloon it tows, bulging away from the planet in the middle.
+void cVehicleView_s00e9_4b60::ConnectBalloonString(SP::cVehicle* vehicle, EA::Swarm::cIVisualEffect* effect)
+{
+    using namespace balloon_string;
+    SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)vehicle + 0x34);
+    if (!((cVisibleObject*)spatial)->GetIsVisible())
+        return;
+
+    cSPVector3 top = spatial->GetPosition();
+    const float height = spatial->GetLocalExtents().mMax.z * kPointEightFive;
+    Matrix3 rotation;
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, (const rw::math::fpu::QuaternionTemplate<float, 0>&)spatial->GetOrientation());
+    Add(top, Scaled((const cSPVector3&)rotation.m[2], height));
+
+    tPointList<float, kNumPoints * 3> points;
+    const cSPVector3 step = Scaled(Difference((const cSPVector3&)mb4, top), kSixteenth);
+    cSPVector3 position = top;
+    const cSPVector3 up = Normalized(top);
+    for (int i = 0; i < kNumPoints; ++i) {
+        const float t = fabsf(8.0f - i) * kEighth;
+        const float bulge = 1.0f - t * t;
+        cSPVector3 point;
+        point = position;
+        Subtract(point, Scaled(up, bulge));
+        points.push_back(point.x);
+        points.push_back(point.y);
+        points.push_back(point.z);
+        position.x += step.x;
+        position.y += step.y;
+        position.z += step.z;
+    }
+    effect->SetFloatParams((EA::Swarm::cIVisualEffect::tFloatParamType)kStringPointsParam, points.data(), kNumPoints * 3);
 }
 
 // @ 0x00e956f0

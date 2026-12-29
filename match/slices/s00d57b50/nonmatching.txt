@@ -1,8 +1,5 @@
 # Slice s00d57b50 nonmatching functions (compiled; behaviourally faithful but not byte-exact).
 # Format: <va> <difftest-verdict> <reason>
-00d57b50 FAIL 5/5 valid inputs mismatched (execution fault); SetupVignetteSpots; large vignette ring reconstruction, speculative helper ABIs (bd9480/af9cf0/afdfe0) cause read fault (719 vs 617 bytes)
-00d57e20 PASS 398 valid inputs 86.4% coverage but not byte-exact; animation recharge walker; register-allocation tie - original self in ebx/base in ebp/result in edi, ours self in ebp/base in esi (199 vs 209 bytes)
 00d57f80 WEAK 358 valid inputs but only 19.3% coverage; StopVignetteInstance; thiscall vtable dispatch on opaque objects, only partial path exercised (250 vs 257 bytes)
-00d58330 WEAK 366 valid inputs but only 41.9% coverage; cAbandonedCitizenVisualizer::OnTick; s64 timebase + FUN_00d995f0 call reconstruction diverges (290 vs 296 bytes)
 00d58510 WEAK 140 valid inputs but only 47.4% coverage; surface-orientation build; speculative vtable method slots + float path reconstruction (249 vs 256 bytes)
 

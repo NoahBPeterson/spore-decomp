@@ -101,7 +101,7 @@ public:
     const wchar_t* GetAttribute(const wchar_t* s);
     void EndElement();
     __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator* pAlloc, uint32* pOut);
-    void FUN_009008f0();
+    const wchar_t* ReadText();   // 0x009008f0
     void* FUN_00900970(const void* v);
 
     XmlReader(void* pAllocator);

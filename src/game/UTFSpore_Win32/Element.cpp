@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include <string.h>
 #include "game/types.h"
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
@@ -291,30 +292,39 @@ Element* Element::FindChildNodeByName(const u16* name, Node* start)
     return 0;
 }
 
+#pragma intrinsic(wcscmp)
 // @ 0x008e4530
 Attr* Element::GetAttr(const u16* name)
 {
-    Element* self = this;
-    void* end = (char*)self + 0x20;
-    IntList* list = (IntList*)end;
-    for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
-        Attr* a = (Attr*)n;
-        const u16* t = a->mpName;
-        const u16* q = name;
-        int d;
-        for (;;) {
-            u16 c0 = *q;
-            if (c0 != *t) { d = 1; break; }
-            if (c0 == 0) { d = 0; break; }
-            u16 c1 = q[1];
-            if (c1 != t[1]) { d = 1; break; }
-            q += 2; t += 2;
-            if (c1 == 0) { d = 0; break; }
-        }
-        if (d == 0)
-            return a;
+    int t1006, t1008;
+    int t1001 = *(int*)((char*)this + 32);
+    int t1005 = (int)this + 32;
+    if (t1001 != 0) {
+        t1006 = t1001 + (-4);
+    } else {
+        t1006 = 0;
     }
-    return 0;
+    for (;;) {
+        if (t1005 != 0) {
+            t1008 = t1005 + (-4);
+        } else {
+            t1008 = 0;
+        }
+        if (t1006 == t1008) {
+            break;
+        }
+        if ((int)wcscmp((const wchar_t*)(int)name, (const wchar_t*)(*(int*)((char*)t1006 + 24))) == 0) {
+            return (Attr*)t1006;
+        }
+        int t1013 = *(int*)((char*)t1006 + 4);
+        if (t1013 != 0) {
+            t1006 = t1013 + (-4);
+        } else {
+            t1006 = 0;
+        }
+    }
+    t1006 = 0;
+    return (Attr*)t1006;
 }
 
 // @ 0x008e45b0
@@ -325,62 +335,81 @@ u16* Element::GetAttrValue(const u16* name)
     return a ? a->mpValue : 0;
 }
 
+#pragma intrinsic(wcscmp)
+struct il2c_vc0_s008e45d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int);
+};
+struct il2c_vc1_s008e45d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int);
+};
+struct CreateDer_s008e45d0 { typedef int (CreateDer_s008e45d0::*Fn)(unsigned int, unsigned int, unsigned int); };
+struct il2c_m1_008e45d0 {
+    __forceinline int f_s008e45d0(int t1011) {
+        int t1050;
+        t1050 = (int)(t1011 + (int)4);
+        *(int*)((char*)(t1011) + 8) = (int)(((int)(*(int*)((char*)this + 4))));
+        *(int*)((char*)(t1050)) = (int)((int)this);
+        *(int*)((char*)((int)this) + 4) = (int)(t1050);
+        return t1050;
+    }
+};
 // @ 0x008e45d0
 int Element::SetAttrValue(const u16* name, const u16* value, u8 removeOrAdd)
 {
-    Element* self = this;
-    Attr* a = self->GetAttr( name);
-    bool notify;
-    bool markDirty;
-    if (value == 0) {
-        if (a != 0) {
-            *(u8*)((char*)self->mpDocument + 0x2c) = 1;
-            ((void (__thiscall*)(Element*, u16*, u16*))(*(void***)self)[0x30 / 4])(self, a->mpName, a->mpValue);
-            void* l1 = a->link1;
-            void* l0 = a->link0;
-            *(void**)l1 = l0;
-            *(void**)((char*)l0 + 4) = l1;
-            a->link0 = 0;
-            a->link1 = 0;
-            ((C01154f90*)a)->g();
-        }
-        notify = a != 0;
-        markDirty = true;
-    } else if (a != 0) {
-        if (wcscmp((const wchar_t*)a->mpValue, (const wchar_t*)value) == 0) {
-            notify = false;
-            markDirty = false;
+    int t1011 = ((int)((Element*)this)->GetAttr((unsigned short const *)name));
+    int t29 = (int)value;
+    do {
+        int il2c_f1 = 0;
+        int il2c_f2 = 0;
+        if (t29 == 0) {
+            if (t1011 == 0) {
+                il2c_f1 = 1;
+            }
+            if (il2c_f1 == 0) {
+                *(unsigned char*)((char*)mpDocument + 44) = 1;
+                ((il2c_vc0_s008e45d0*)this)->s12((int)(((int)(*(int*)((char*)t1011 + 24)))), (int)(((int)(*(int*)((char*)t1011 + 28)))));
+                int t1021 = *(int*)((char*)t1011 + 8);
+                int t1022 = *(int*)((char*)t1011 + 4);
+                *(int*)t1021 = t1022;
+                *(int*)((char*)t1022 + 4) = t1021;
+                *(int*)((char*)t1011 + 4) = 0;
+                *(int*)((char*)t1011 + 8) = 0;
+                ((C01154f90*)t1011)->g();
+            }
+        } else if (t1011 != 0) {
+            if (((int)wcscmp((const wchar_t*)(((int)(*(int*)((char*)t1011 + 28)))), (const wchar_t*)(t29))) == 0) {
+                break;
+            }
+            if ((unsigned char)((*(int*)&removeOrAdd)) != 0) {
+                t29 = ((int)((DocumentExt*)mpDocument)->AppendWStr((wchar_t const *)t29, (int)(-1)));
+            }
+            if (t29 != 0) {
+                ((EA::UTFWin::CustomWinProc*)mpDocument)->EA::UTFWin::CustomWinProc::OnAdd((EA::UTFWin::IWindow *)(((int)(*(int*)((char*)t1011 + 28)))));
+                *(int*)((char*)t1011 + 28) = t29;
+            }
         } else {
-            if (removeOrAdd != 0) {
-                DocumentExt* doc = (DocumentExt*)self->mpDocument;
-                value = (const u16*)doc->AppendWStr((const wchar_t*)value, -1);
+            t1011 = ((int)(((CreateDer_s008e45d0*)mpDocument)->*reinterpret_cast<CreateDer_s008e45d0::Fn>(&DocumentExt::CreateDer43))((unsigned int)name, (unsigned int)t29, (unsigned int)(((int)((int)((*(int*)&removeOrAdd)))))));
+            if (t1011 == 0) {
+                il2c_f2 = 1;
             }
-            if (value != 0) {
-                self->mpDocument->EA::UTFWin::CustomWinProc::OnAdd((::EA::UTFWin::IWindow*)a->mpValue);
-                a->mpValue = (u16*)value;
+            if (il2c_f2 == 0) {
+                *(int*)((char*)(((int)(*(int*)((char*)t1011 + 8))))) = (((il2c_m1_008e45d0*)((int)((int)this + 32)))->f_s008e45d0(t1011));
             }
-            notify = true;
-            markDirty = true;
         }
-    } else {
-        a = (Attr*)((DocumentExt*)self->mpDocument)->CreateDer43((const wchar_t*)name, (const wchar_t*)value, (bool&)removeOrAdd);
-        if (a != 0) {
-            void* prev = self->mAttributes.link1;
-            void* sentinel = &self->mAttributes;
-            void* link = &a->link0;
-            a->link1 = prev;
-            *(void**)link = sentinel;
-            *(void**)((char*)sentinel + 4) = link;
-            *(void**)a->link1 = link;
+        if (il2c_f2 == 0) {
+            if (il2c_f1 == 0) {
+                ((il2c_vc1_s008e45d0*)this)->s12((int)(((int)(*(int*)((char*)t1011 + 24)))), (int)(((int)(*(int*)((char*)t1011 + 28)))));
+            }
         }
-        notify = a != 0;
-        markDirty = true;
-    }
-    if (notify)
-        ((void (__thiscall*)(Element*, u16*, u16*))(*(void***)self)[0x30 / 4])(self, a->mpName, a->mpValue);
-    if (markDirty)
-        *(u8*)((char*)self->mpDocument + 0x2c) = 1;
-    return (int)a;
+        *(unsigned char*)((char*)mpDocument + 44) = 1;
+    } while (0);
+    return t1011;
 }
 
 // @ 0x008e46e0

@@ -37,7 +37,9 @@ struct cSynthWindow {
     float mLow;
     float mHigh;
 };
-void SetWindow(cSynthWindow* p, int type);
+struct WindowRef { cSynthWindow* p; };      // the window, passed by value
+void SetWindow(WindowRef ref, int type);
+extern const float g_PiOver4;               // 0x014ce664
 
 // s01173c10
 extern const u32 g_bitMasks[];
@@ -73,7 +75,7 @@ extern unsigned int g_bitMask[];   // 0x015c4b78 / 0x015c4b74
 extern float g_quantTab[];         // 0x015c4b98
 extern "C" void* (__cdecl* _imp__memcpy)(void*, const void*, unsigned int); // IAT 0x015c3848
 
-static void ReflectionToLpcLattice(const float* r, float* a);
+static void ReflectionToLpc(const float* r, float* a);
 static void LpcSynthesize(LpcVoice* v, int offset, int numBlocks);
 
 static __forceinline unsigned int LpcReadBits(LpcVoice* v, int n)
@@ -580,110 +582,74 @@ void cPolySynth::Window(int band, float* out, const float* in)
 // @ 0x01173130
 void ResampleFir(float* c, int n, const float* in, float* out)
 {
+    const float* src = in;
+    float* dst = out;
     int i;
-    for (i = 0; i + 4 <= n; i += 4) {
-        float r0 = (c[7] + in[i]) * c[8];
-        r0 = r0 + (c[5] + c[1]) * c[10];
-        r0 = r0 + (c[4] + c[2]) * c[11];
-        r0 = r0 + (c[0] + c[6]) * c[9];
-        r0 = r0 + c[3] * c[12];
-        out[i] = r0;
+    for (i = 0; i < n; i++) {
+        dst[i] = (c[7] + src[i]) * c[8] + (c[0] + c[6]) * c[9] + (c[5] + c[1]) * c[10] + (c[4] + c[2]) * c[11] + c[3] * c[12];
         c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i];
-        float r1 = (c[7] + in[i + 1]) * c[8];
-        r1 = r1 + (c[5] + c[1]) * c[10];
-        r1 = r1 + (c[4] + c[2]) * c[11];
-        r1 = r1 + (c[0] + c[6]) * c[9];
-        r1 = r1 + c[3] * c[12];
-        out[i + 1] = r1;
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i + 1];
-        float r2 = (c[7] + in[i + 2]) * c[8];
-        r2 = r2 + (c[5] + c[1]) * c[10];
-        r2 = r2 + (c[4] + c[2]) * c[11];
-        r2 = r2 + (c[0] + c[6]) * c[9];
-        r2 = r2 + c[3] * c[12];
-        out[i + 2] = r2;
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i + 2];
-        float r3 = (c[7] + in[i + 3]) * c[8];
-        r3 = r3 + (c[5] + c[1]) * c[10];
-        r3 = r3 + (c[4] + c[2]) * c[11];
-        r3 = r3 + (c[0] + c[6]) * c[9];
-        r3 = r3 + c[3] * c[12];
-        out[i + 3] = r3;
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i + 3];
-    }
-    for (; i < n; i++) {
-        float r = (c[7] + in[i]) * c[8];
-        r = r + (c[5] + c[1]) * c[10];
-        r = r + (c[4] + c[2]) * c[11];
-        r = r + (c[0] + c[6]) * c[9];
-        r = r + c[3] * c[12];
-        out[i] = r;
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i];
+        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = src[i];
     }
 }
 
 // =============================================================== 0x01173460
+// Retail used the two polynomials' results as floats (they are defined returning double).
+typedef float (*PolyFn)(float);
+
 // @ 0x01173460
-void SetWindow(cSynthWindow* p, int type)
-{
+void SetWindow(WindowRef ref, int type) { cSynthWindow* p = ref.p;
     int i;
+    float ph, s;
     if ((type == 3 || type == 4) && p->mLow > 0.8f) p->mLow = 0.8f;
 
     switch (type) {
     case 2:
         p->mWin[4] = p->mHigh;
         for (i = 1; i <= 4; i++) {
-            const float ph = (float)i * PI;
-            p->mWin[4 - i] = (float)(MixSinPoly(p->mHigh * ph) / ph);
+            ph = (float)i * PI;
+            p->mWin[4 - i] = (float)(((PolyFn)MixSinPoly)(p->mHigh * ph) / ph);
         }
         break;
     case 3:
         p->mWin[4] = p->mLow;
         for (i = 1; i <= 4; i++) {
-            const float ph = (float)i * PI;
-            p->mWin[4 - i] = (float)(MixSinPoly(p->mLow * ph) / ph);
+            ph = (float)i * PI;
+            p->mWin[4 - i] = (float)(((PolyFn)MixSinPoly)(p->mLow * ph) / ph);
         }
         break;
     case 4:
         p->mWin[4] = p->mHigh - p->mLow;
         for (i = 1; i <= 4; i++) {
-            const float ph = (float)i * PI;
-            const float s = (float)(MixSinPoly((p->mHigh - p->mLow) * ph * 0.5f) / ph);
-            const float v = s * (float)MixCosPoly((p->mHigh + p->mLow) * ph * 0.5f);
+            ph = (float)i * PI;
+            s = (float)(((PolyFn)MixSinPoly)((p->mHigh - p->mLow) * ph * 0.5f) / ph);
+            const float v = s * ((PolyFn)MixCosPoly)((p->mHigh + p->mLow) * ph * 0.5f);
             p->mWin[4 - i] = v + v;
         }
         break;
     }
+
     float sum = 0.0f;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i <= 4; i++) {
+        const float step = g_PiOver4;
         if (type == 2 || type == 4) {
-            const float v = p->mWin[i] * (0.54f - 0.46f * MixCosPoly((float)i * PI_4));
-            p->mWin[i] = v;
-            if (i & 1) sum -= v; else sum += v;
+            p->mWin[i] = (float)((0.54f - 0.46f * ((PolyFn)MixCosPoly)((float)i * step)) * p->mWin[i]); sum += p->mWin[i];
         }
         else if (type == 3) {
-            const float v = -(p->mWin[i] * (0.54f - 0.46f * MixCosPoly((float)i * PI_4)));
+            const float v = -(p->mWin[i] * (0.54f - 0.46f * ((PolyFn)MixCosPoly)((float)i * step)));
             p->mWin[i] = v;
-            if (i & 1) sum -= v; else sum += v;
+            if ((i & 1) == 0) sum += v; else sum -= v;
         }
     }
+
     if (type == 3) {
         p->mWin[4] = p->mWin[4] + 1.0f;
         sum = sum + 1.0f;
     }
+
     sum = sum * 2.0f - p->mWin[4];
-    if (sum < 0.0f) sum = -sum;
-    const float g = 1.0f / sum;
-    p->mWin[0] = p->mWin[0] * g;
-    p->mWin[1] = p->mWin[1] * g;
-    p->mWin[2] = p->mWin[2] * g;
-    p->mWin[3] = p->mWin[3] * g;
-    p->mWin[4] = p->mWin[4] * g;
+    if (sum < 0.0f) sum *= -1.0f;
+    for (i = 0; i <= 4; i++)
+        p->mWin[i] /= sum;
 }
 
 // =============================================================== 0x01173730
@@ -703,21 +669,15 @@ void OnePole(float* state, int n, const float* in, float* out)
 void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac,
                  int stepLo, int stepHi)
 {
-    const unsigned step = ((unsigned)stepLo << 16) | ((unsigned)stepHi >> 16);
     *frac = *frac >> 16;
+    const unsigned step = ((unsigned)stepLo << 16) | ((unsigned)stepHi >> 16);
     for (int i = 0; i < n; i++) {
         const float t = (float)*frac * (1.0f / 65536.0f);
         const int idx = *pos;
-        const float a = in[idx];
-        const float b = in[idx + 1];
-        const float c = in[idx - 1];
-        const float d = in[idx + 2];
-        const float t2 = t * t;
-        const float t3 = t2 * t;
-        out[i] = ((a - b) * 3.0f - c + d) * 0.5f * t3
-               + ((c + b * 2.0f) - (a * 5.0f + d) * 0.5f) * t2
-               + (b - c) * 0.5f * t
-               + a;
+        const float c3 = ((in[idx] - in[idx + 1]) * 3.0f - in[idx - 1] + in[idx + 2]) * 0.5f;
+        const float c2 = in[idx - 1] + in[idx + 1] * 2.0f - (in[idx] * 5.0f + in[idx + 2]) * 0.5f;
+        const float c1 = (in[idx + 1] - in[idx - 1]) * 0.5f;
+        out[i] = c3 * (t * t * t) + c2 * (t * t) + c1 * t + in[idx];
         *frac += step;
         *pos += *frac >> 16;
         *(unsigned short*)((char*)frac + 2) = 0;
@@ -726,176 +686,77 @@ void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac,
 }
 
 // =============================================================== 0x011741c0
+// Drop nBits from the reader and take in the next byte when fewer than eight are left.
+static __forceinline void SkipBits(BitReader* br, int nBits)
+{
+    br->m_bits >>= nBits;
+    br->m_count -= nBits;
+    if (br->m_count < 8) {
+        br->m_bits |= *br->m_buf++ << br->m_count;
+        br->m_count += 8;
+    }
+}
+static __forceinline u32 GetBits(BitReader* br, int nBits)
+{
+    u32 value = br->m_bits & g_bitMasks[nBits];
+    SkipBits(br, nBits);
+    return value;
+}
 // @ 0x011741c0
 __declspec(noinline) void FUN_011741c0(BitReader* br, int flag, float* out, int stride)
 {
-    if (flag == 0) {
+    if (flag != 0) {
+        int row = 0;
+        int idx = 0;
+        do {
+            int sym = g_htab0[row * 0x100 + (br->m_bits & 0xff)];
+            row = g_htab1[sym].m_value;
+            SkipBits(br, g_htab1[sym].m_bits);
+            if (sym > 3) {
+                out[idx] = g_htab1[sym].m_fvalue;
+                idx += stride;
+            } else if (sym > 1) {
+                int n = GetBits(br, 6) + 7;
+                if (n * stride + idx > 0x6c)
+                    n = (0x6c - idx) / stride;
+                for (int i = 0; i < n; i++) {
+                    out[idx] = 0.0f;
+                    idx += stride;
+                }
+            } else {
+                int mag = 7;
+                while (GetBits(br, 1) == 1)
+                    mag++;
+                if (GetBits(br, 1) == 1)
+                    out[idx] = (float)mag;
+                else
+                    out[idx] = (float)-mag;
+                idx += stride;
+            }
+        } while (idx < 0x6c);
+    } else {
         int idx = 0;
         do {
             if ((br->m_bits & 3) == 1) {
                 out[idx] = -2.0f;
-                br->m_bits >>= 2;
-                br->m_count -= 2;
-            }
-            else if ((br->m_bits & 3) == 3) {
+                SkipBits(br, 2);
+            } else if ((br->m_bits & 3) == 3) {
                 out[idx] = 2.0f;
-                br->m_bits >>= 2;
-                br->m_count -= 2;
-            }
-            else {
+                SkipBits(br, 2);
+            } else {
                 out[idx] = 0.0f;
-                br->m_bits >>= 1;
-                br->m_count -= 1;
-            }
-            int c = br->m_count;
-            if (c < 8) {
-                u8 b = *br->m_buf++;
-                br->m_bits |= (u32)b << c;
-                br->m_count = c + 8;
+                SkipBits(br, 1);
             }
             idx += stride;
         } while (idx < 0x6c);
-        return;
-    }
-    int row = 0;
-    int idx = 0;
-    for (;;) {
-        u32 sym = g_htab0[row * 0x100 + (br->m_bits & 0xff)];
-        row = g_htab1[sym].m_value;
-        int nb = g_htab1[sym].m_bits;
-        br->m_bits >>= nb;
-        br->m_count -= nb;
-        int c = br->m_count;
-        if (c < 8) {
-            u8 b = *br->m_buf++;
-            br->m_bits |= (u32)b << c;
-            br->m_count = c + 8;
-        }
-        if (sym < 4) {
-            if (sym < 2) {
-                int mag = 7;
-                for (;;) {
-                    u32 bit = br->m_bits & g_bitMasks[1];
-                    br->m_count--;
-                    c = br->m_count;
-                    br->m_bits >>= 1;
-                    if (c < 8) {
-                        u8 b = *br->m_buf++;
-                        br->m_bits |= (u32)b << c;
-                        br->m_count = c + 8;
-                    }
-                    if (bit != 1) break;
-                    mag++;
-                }
-                u32 sign = br->m_bits & g_bitMasks[1];
-                br->m_count--;
-                c = br->m_count;
-                br->m_bits >>= 1;
-                if (c < 8) {
-                    u8 b = *br->m_buf++;
-                    br->m_bits |= (u32)b << c;
-                    br->m_count = c + 8;
-                }
-                out[idx] = (sign == 1) ? (float)mag : (float)-mag;
-                idx += stride;
-            }
-            else {
-                u32 run = br->m_bits & g_bitMasks[6];
-                br->m_count -= 6;
-                c = br->m_count;
-                br->m_bits >>= 6;
-                if (c < 8) {
-                    u8 b = *br->m_buf++;
-                    br->m_bits |= (u32)b << c;
-                    br->m_count = c + 8;
-                }
-                int n = run + 7;
-                if (0x6c < n * stride + idx) n = (0x6c - idx) / stride;
-                if (0 < n) {
-                    do {
-                        out[idx] = 0.0f;
-                        idx += stride;
-                        n--;
-                    } while (n != 0);
-                }
-            }
-        }
-        else {
-            out[idx] = g_htab1[sym].m_fvalue;
-            idx += stride;
-        }
-        if (0x6b < idx) return;
     }
 }
 
 // =============================================================== 0x01174420
-// @ 0x01174420
-void ReflectionToLpc(int param_1, float* out)
-{
-    float local_60[24];
-    float local_50;
-    float local_4c[19];
-
-    local_4c[6] = *(float*)(param_1 + 0x28);
-    local_4c[5] = *(float*)(param_1 + 0x24);
-    local_4c[4] = *(float*)(param_1 + 0x20);
-    local_4c[3] = *(float*)(param_1 + 0x1c);
-    local_4c[2] = *(float*)(param_1 + 0x18);
-    local_4c[1] = *(float*)(param_1 + 0x14);
-    local_4c[0] = *(float*)(param_1 + 0x10);
-    local_50 = *(float*)(param_1 + 0xc);
-
-    for (int i = 2; i >= 0; --i)
-        local_60[i + 1] = *(float*)(param_1 + i * 4);
-
-    int k = 0;
-    local_60[0] = 1.0f;
-    do {
-        local_60[0] = -(*(float*)(param_1 + 0x2c) * local_4c[6]) - *(float*)(param_1 + 0x28) * local_4c[5];
-        local_4c[6] = *(float*)(param_1 + 0x28) * local_60[0] + local_4c[5];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x24) * local_4c[4];
-        local_4c[5] = *(float*)(param_1 + 0x24) * local_60[0] + local_4c[4];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x20) * local_4c[3];
-        local_4c[4] = *(float*)(param_1 + 0x20) * local_60[0] + local_4c[3];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x1c) * local_4c[2];
-        local_4c[3] = *(float*)(param_1 + 0x1c) * local_60[0] + local_4c[2];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x18) * local_4c[1];
-        local_4c[2] = *(float*)(param_1 + 0x18) * local_60[0] + local_4c[1];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x14) * local_4c[0];
-        local_4c[1] = *(float*)(param_1 + 0x14) * local_60[0] + local_4c[0];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x10) * local_50;
-        local_4c[0] = *(float*)(param_1 + 0x10) * local_60[0] + local_50;
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0xc) * local_60[3];
-        local_50 = *(float*)(param_1 + 0xc) * local_60[0] + local_60[3];
-
-        for (int i = 2; i >= 0; --i) {
-            float f = *(float*)(param_1 + i * 4);
-            local_60[0] = local_60[0] - f * local_60[i];
-            local_60[i + 1] = f * local_60[0] + local_60[i];
-        }
-        int i2 = 0;
-        float f7 = 0.0f;
-        float f6 = 0.0f;
-        local_60[k + 0xc] = local_60[0];
-        if (1 < k) {
-            float* p = local_60 + k + 10;
-            do {
-                f7 = f7 - out[i2] * p[1];
-                float f1 = *p;
-                i2 = i2 + 2;
-                p = p - 2;
-                f6 = f6 - out[i2 - 1] * f1;
-            } while (i2 < k - 1);
-        }
-        if (i2 < k)
-            local_60[0] = local_60[0] - local_60[(k - i2) + 0xb] * out[i2];
-        out[k] = (f6 + f7) + local_60[0];
-        k++;
-    } while (k < 0xc);
-}
-
-// lattice helper used by LpcSynthesize (0x011746c0)
-static void ReflectionToLpcLattice(const float* r, float* a)
+// @ 0x01174420 (refl in ECX, a in EDI)
+// Step-up recursion done by running the lattice: T holds the backward lattice state, U the
+// successive lattice outputs, a[] the resulting predictor coefficients.
+static void ReflectionToLpc(const float* r, float* a)
 {
     float T[12];
     float U[12];
@@ -918,7 +779,7 @@ static void LpcSynthesize(LpcVoice* v, int offset, int numBlocks)
 {
     float a[12];
     float* p = &v->out[offset];
-    ReflectionToLpcLattice(v->refl, a);
+    ReflectionToLpc(v->refl, a);
     for (int i = 0; i < numBlocks; i++) {
         LPC_STEP(0) LPC_STEP(1) LPC_STEP(2) LPC_STEP(3) LPC_STEP(4) LPC_STEP(5)
         LPC_STEP(6) LPC_STEP(7) LPC_STEP(8) LPC_STEP(9) LPC_STEP(10) LPC_STEP(11)
@@ -1084,61 +945,60 @@ void VoiceStream::SetPositions(int* pState, int nFlags)
 }
 
 // =============================================================== 0x01175da0
+// Copy a big-endian 16-bit value into the bytes at q.
+static __forceinline void ReadBe16(unsigned char* q, const unsigned char* p)
+{
+    q[0] = p[1];
+    q[1] = p[0];
+}
 // @ 0x01175da0
 int VoiceStream::Read(int* ppOut, int nSamples)
 {
-    int left = mBytesLeft;
     int buffered = mBuffered;
-    if (left == 0)
+    if (mBytesLeft == 0)
         return 0;
     mpOut = (unsigned char*)*ppOut;
-    if (nSamples < left)
-        left = nSamples;
-    int done = left;
-    if (done > 0) {
-        for (;;) {
-            if (done < buffered)
-                buffered = done;
-            _imp__memcpy(mpOut, &mSamples[432 - mBuffered], buffered * 4);
-            mBuffered -= buffered;
-            mpOut += buffered * 4;
-            done -= buffered;
-            if (done < 1)
-                break;
-            SpeechCodec::DecodeFrame((LpcVoice*)this);
-            buffered = 432;
-            mBuffered = buffered;
-            if (mStreaming != 1)
-                continue;
+    const int taken = nSamples < mBytesLeft ? nSamples : mBytesLeft;
+    nSamples = taken;
+    while (nSamples > 0) {
+        if (nSamples < buffered)
+            buffered = nSamples;
+        _imp__memcpy(mpOut, &mSamples[432 - mBuffered], buffered << 2);
+        mBuffered -= buffered;
+        mpOut += buffered * 4;
+        nSamples -= buffered;
+        if (nSamples <= 0)
+            break;
+        SpeechCodec::DecodeFrame((LpcVoice*)this);
+        buffered = 432;
+        mBuffered = buffered;
+        if (mStreaming == 1) {
             mpPacket = mpRead - 1;
             if (mSyncPending != 0) {
                 const unsigned char* p = mpPacket;
-                mPacketOffset.mBytes[0] = p[1];
-                mPacketOffset.mBytes[1] = p[0];
-                mPacketSamples.mBytes[0] = p[3];
-                mPacketSamples.mBytes[1] = p[2];
-                mpPacket += 4 + (short)mPacketSamples.mValue * 2;
-                mpRead = mpPacket + 1;
-                float* pSlot = &mSamples[(short)mPacketOffset.mValue];
-                const unsigned char* q = p + 4;
-                Be16 sample;
-                for (short i = 0; i < (short)mPacketSamples.mValue; i++) {
-                    sample.mBytes[0] = q[1];
-                    sample.mBytes[1] = q[0];
-                    *pSlot++ = (float)(short)sample.mValue;
-                    q += 2;
+                ReadBe16(mPacketOffset.mBytes, p);
+                p += 2;
+                ReadBe16(mPacketSamples.mBytes, p);
+                p += 2;
+                mpRead = mpPacket + mPacketSamples.mValue * 2 + 4;
+                mpPacket = mpRead++;
+                float* pSlot = &mSamples[mPacketOffset.mValue];
+                for (short i = 0; i < mPacketSamples.mValue; i++) {
+                    union { short mValue; unsigned char mBytes[8]; } sample;
+                    ReadBe16(sample.mBytes, p);
+                    *pSlot++ = (float)sample.mValue;
+                    p += 2;
                 }
                 mSyncPending = 0;
             }
             if (*mpPacket == 0xee)
                 mSyncPending = 1;
             mBitCnt = 8;
-            mBitBuf = *mpRead;
-            mpRead++;
+            mBitBuf = *mpRead++;
         }
     }
-    mBytesLeft -= left;
-    return left;
+    mBytesLeft -= taken;
+    return taken;
 }
 
 // =============================================================== 0x01175f50

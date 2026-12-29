@@ -1,5 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?HandleMessage@cAmbienceLayer@Audio@SP@@QAE_NIPAUAmbienceMessage@@@Z  00a34fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?DoInsertValue@AmbienceTagVector@@QAEXPAPAUAmbienceTag@@0@Z  00a35610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?SetProperty@cAmbienceLayer@Audio@SP@@QAEXIM@Z  00a35840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?Shutdown@cAmbienceLayer@Audio@SP@@QAE_NXZ  00a35f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?Init@cAmbienceLayer@Audio@SP@@QAE_NXZ  00a36570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?AllocPrimitiveAggregate@@YAPAXH@Z  00a366e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?UninitCopyAmbRefPairs@@YAPAUAmbRefPair@@PAU1@00@Z  00a34fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ??1AmbRefPairVec@@QAE@XZ  00a35570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -16,3 +20,7 @@
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?SetDesired@LerpVector3@@QAEXABUAmbVec3@@M@Z  00a350d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  __unwindfunclet$?ConfigurePrimitives@cAmbienceLayer@Audio@SP@@QAE_NXZ$0  01219660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?ProcessTags@cAmbienceLayer@Audio@SP@@QAEXPAUAmbienceTagList@@M@Z  00a35c40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?Update@LerpVector3@@QAEXM@Z  00a35420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  __unwindfunclet$?ConnectPrimitive@cAmbienceLayer@Audio@SP@@QAEXIPAUIRetailAudioPrimitive@@@Z$2  01219620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?CalculateWeightedAveragePosition@cAmbienceLayer@Audio@SP@@QAEXXZ  00a35150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ??1cAmbienceLayerDtor_s00a35720@@QAE@XZ  00a35720  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

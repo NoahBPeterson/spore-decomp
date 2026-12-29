@@ -11,6 +11,7 @@ namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Aud
 
 struct ControlObject;
 struct t_symbol_s52080 { const char* s_name; int s_thing; };
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -27,8 +28,8 @@ EA::Audio::Eapd::t_class* spControlClass = 0;        // 0x1675518
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __cdecl FUN_00a52780(char* obj);  // 0x00a52780 (stays in the slice: not this object's)
-void __cdecl FUN_00a527b0(ControlObject* control, t_symbol_s52080 symbol);  // 0x00a527b0 (stays in the slice: not this object's)
-void* __cdecl FUN_00a527f0(t_symbol_s52080 symbol);  // 0x00a527f0 (stays in the slice: not this object's)
+void __cdecl FUN_00a527b0(ControlObject* control, EA::Audio::Eapd::t_symbol symbol);  // 0x00a527b0 (stays in the slice: not this object's)
+void* __cdecl FUN_00a527f0(EA::Audio::Eapd::t_symbol symbol);  // 0x00a527f0 (stays in the slice: not this object's)
 extern "C" void __cdecl FUN_00a528b0(char* obj, int a, int b, int argc, int* argv) throw(...);  // 0x00a528b0 (stays in the slice: not this object's)
 
 // @ 0x00a528e0

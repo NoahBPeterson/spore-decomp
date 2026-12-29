@@ -5,6 +5,7 @@
 #include <intrin.h>
 
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void operator delete(void*, const char*, int, unsigned, const char*, int);
 void operator delete(void* p);
 
 namespace eastl {
@@ -91,13 +92,14 @@ FixedString16& FixedString16::operator=(const FixedString16& x) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// eastl::basic_string<wchar_t> — the plain 0xc-byte string the locale manager keeps on the stack
-// (command-line switch values, search paths). begin / end / capacity; the empty sentinel is the
-// global gEmptyString16, whose (cap - begin) is 2 so DeallocateSelf never frees it.
+// The locale manager stores an allocator after the three wide-string pointers.
+// Like FixedStringBase, this gives the allocator its own address even when empty.
 struct WStr {
   wchar_t* mpBegin;      // +0
   wchar_t* mpEnd;        // +4
   wchar_t* mpCapacity;   // +8
+
+  allocator mAllocator;  // +0xc
 
   WStr& assign(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x423650
   WStr& Append(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x429580
@@ -440,3 +442,6 @@ int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list) {
 }
 
 }  // namespace SP
+
+// @ 0x0120d0e0 __unwindfunclet$?Init@cLocaleManager@SP@@QAE_NPAX0@Z$0
+// Unwind cleanup generated for SP::cLocaleManager::Init (0x006964c0).

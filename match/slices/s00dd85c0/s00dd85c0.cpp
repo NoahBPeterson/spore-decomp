@@ -8,6 +8,7 @@
 //   stores it in the map under its instance ID, drops the old history entry for it and refreshes its UI.
 // Returns the instance ID of the last event entered (0 when nothing was posted).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (UI module, no /EHsc).
+#include <intrin.h>
 #include <string.h>
 #include <math.h>
 #include <new>
@@ -453,19 +454,8 @@ struct cSPUIThrobber {
     void FUN_00dd9080();                                          // 0x00dd9080
 };
 
-struct cThrobberAnimator {              // drives one cSPUIThrobber
-    uint32_t mnKind;                    // +0x00
-    bool mbReverse;                     // +0x04
-    bool FUN_00dd8ea0(cSPUIThrobber* pTarget, float unused);       // 0x00dd8ea0
-};
-
-void __cdecl FUN_00572020(uint32_t soundId, int action);              // 0x00572020
 void __cdecl Start3dSoundByName(uint32_t soundName, uint32_t soundId, float x, float y, float z);  // 0x00571f80
-void __stdcall FUN_00dd8e30(cSPUIThrobber* pTarget);                  // 0x00dd8e30
-void __stdcall FUN_00dd8f50(cSPUIThrobber* pTarget);                  // 0x00dd8f50
 void __stdcall FUN_00dd8ff0(cSPUIThrobber* pTarget);                  // 0x00dd8ff0
-void __stdcall FUN_00dd9040(cSPUIThrobber* pTarget);                  // 0x00dd9040
-bool __stdcall FUN_00dd9050(cSPUIThrobber* pTarget, int unused);      // 0x00dd9050
 void FUN_00dd9130(const float* pDirection, Vec3* pOutA, Vec3* pOutB); // 0x00dd9130
 Quaternion* FUN_00dd91b0(const Vec3* pA, const Vec3* pB, Quaternion* pOut);   // 0x00dd91b0
 Vec3* FUN_00dd93d0(Vec3* pOut);                                       // 0x00dd93d0
@@ -483,10 +473,7 @@ struct cRandomGlobal {
 extern cRandomGlobal gRandomGlobal_01601760;                          // 0x01601760
 
 extern float g_01485720;        // 1.0f
-extern float g_016a0b58;        // sine frequency of the throbber animation
 extern float g_01471064;        // 0.5f
-extern float g_015a2de0;        // period divisor of the 0x00dd9080 variant
-extern float g_013f561c;        // "finished" threshold of 0x00dd9050
 extern float g_013ec4b8;        // 1e-8f, added to the squared lengths before normalising
 extern uint32_t g_016a0c5c;     // scratch direction table init flags
 extern float g_016a0c58;        // 50.0f
@@ -668,15 +655,6 @@ EventSlot& EventMap::GetOrInsert(const uint32_t& key)
 }
 
 // ---------------------------------------------------------------- cSPUIEventLog
-// @ 0x00dd8d80
-void cSPUIEventLog::Update(int param)
-{
-    if (mpAnimator) {
-        mpAnimator->Update();
-        FUN_00dd7970(param);
-    }
-}
-
 // @ 0x00dd8da0
 void cSPUIEventLog::SetVisibility(bool bVisible)
 {
@@ -699,114 +677,6 @@ void cSPUIEventLog::SetVisibility(bool bVisible)
         FUN_00dd7970(1);
     }
 }
-
-// ---------------------------------------------------------------- stopwatch driven throbber
-// @ 0x00dd8e30
-void __stdcall FUN_00dd8e30(cSPUIThrobber* pTarget)
-{    uint32_t high;
-    EAStopwatch* pStopwatch = &pTarget->mStopwatch;
-    if (pStopwatch->mnMode == 1) {
-        uint64_t ticks = (uint64_t)rdtsc64();
-        high = (uint32_t)(ticks >> 32);
-        pStopwatch->mLow = (uint32_t)ticks;
-    } else {
-        uint64_t counter;
-        QueryPerformanceCounter(&counter);
-        high = (uint32_t)(counter >> 32);
-        pStopwatch->mLow = (uint32_t)counter;
-    }
-    pStopwatch->mHigh = high;
-    pStopwatch->mElapsedLow = 0;
-    pStopwatch->mElapsedHigh = 0;
-    uint32_t soundId = pTarget->mSoundId;
-    if (soundId != 0)
-        FUN_00572020(soundId, 1);
-}
-
-// @ 0x00dd8f50
-void __stdcall FUN_00dd8f50(cSPUIThrobber* pTarget)
-{    EAStopwatch* pStopwatch = &pTarget->mStopwatch;
-    if (pStopwatch->mnMode == 1) {
-        uint64_t ticks = (uint64_t)rdtsc64();
-        pStopwatch->mLow = (uint32_t)ticks;
-        pStopwatch->mHigh = (uint32_t)(ticks >> 32);
-    } else {
-        uint64_t counter;
-        QueryPerformanceCounter(&counter);
-        pStopwatch->mLow = (uint32_t)counter;
-        pStopwatch->mHigh = (uint32_t)(counter >> 32);
-    }
-    pStopwatch->mElapsedLow = 0;
-    pStopwatch->mElapsedHigh = 0;
-    uint32_t soundId = pTarget->mSoundId;
-    EASystemAT* pAudio = GetSystemAT();
-    if (pAudio) {
-        pAudio->PlaySoundEvent(0x347536b);
-        pAudio->SetSoundParam(0x3475385, soundId);
-        pAudio->SetSoundParam(0x34753a0, 1);
-        pAudio->StopSoundEvent();
-    }}
-
-// @ 0x00dd8ff0
-void __stdcall FUN_00dd8ff0(cSPUIThrobber* pTarget)
-{
-    pTarget->mSoundPosition = pTarget->mPosition;
-    uint32_t soundId = pTarget->mSoundId;
-    Start3dSoundByName(0x44f21a5d, soundId, pTarget->mPosition.x, pTarget->mPosition.y,
-                       pTarget->mPosition.z);
-}
-
-// @ 0x00dd9040
-void __stdcall FUN_00dd9040(cSPUIThrobber* pTarget)
-{
-    pTarget->mbFinished = 1;
-}
-
-// @ 0x00dd9050
-bool __stdcall FUN_00dd9050(cSPUIThrobber* pTarget, int unused)
-{
-    if (g_013f561c > pTarget->mPosition.y) {
-        pTarget->mbFinished = 0;
-        return false;
-    }
-    return true;
-}
-
-// @ 0x00dd8ea0
-bool cThrobberAnimator::FUN_00dd8ea0(cSPUIThrobber* pTarget, float unused)
-{
-    EAStopwatch* pStopwatch = &pTarget->mStopwatch;
-    bool bFinished = true;
-    float t = (float)pStopwatch->GetElapsedTimeFloat() * pStopwatch->mPeriod;
-    if (t > 1.0f) {
-        pStopwatch->SetBoolProperty();
-        t = 1.0f;
-        bFinished = false;
-    }
-    if (!mbReverse)
-        t = 1.0f - t;
-    float wobble = sinf(-g_016a0b58 * t) * pTarget->mfA8 * 0.5f;
-    pTarget->mf98 = pTarget->mfA8 * t + wobble;
-    return bFinished;
-}
-
-// The original takes the element in EDI, so this is a __usercall in the retail build.
-// @ 0x00dd9080
-static __declspec(noinline) void UpdateThrobberOffset(cSPUIThrobber* pThrobber)
-{
-    EAStopwatch* pStopwatch = &pThrobber->mStopwatch;
-    if (pStopwatch->IsRunning()) {
-        float t = (float)pStopwatch->GetElapsedTimeFloat() * pStopwatch->mPeriod; t /= g_015a2de0;
-        if (t > 1.0f) {
-            t = 1.0f; pStopwatch->SetBoolProperty();
-        }
-        if (pThrobber->mbReverse)
-            pThrobber->mf98 = (1.0f - t) * pThrobber->mfA8;
-        else
-            pThrobber->mf98 = pThrobber->mfA8 * t;
-    }
-}
-void UpdateThrobberOffsetOf(cSPUIThrobber** ppThrobber) { UpdateThrobberOffset(*ppThrobber); }
 
 // ---------------------------------------------------------------- orientation helpers
 // The retail build passes the direction in EBX and returns the two basis vectors through

@@ -46,7 +46,7 @@ extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ..
 typedef unsigned int u32;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_RegVtbl;
+extern "C" void* g_1403934[];                                                     // 0x01403934
 extern "C" char g_1667bae[];                                                         // 0x01667bae
 extern "C" char g_bTextFlag = 0;                                                  // 0x01600c5c
 extern "C" void* g_vtbl_1403970[];                                            // 0x01403970
@@ -54,20 +54,27 @@ extern "C" void* g_vtbl_1403970[];                                            //
 __declspec(noinline) long long ParseInt64Str(const char*, int, int);          // 0x0092d6f0
 __declspec(noinline) void* GetRegManager();                                   // 0x00920090
 
-__declspec(noalias) bool EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
+namespace EA { namespace IO { class IStream; __declspec(noalias) bool WriteUint32(IStream*, unsigned int const*, unsigned int, int); } }  // 0x0093aa70
+static __forceinline bool EA_IO_WriteUint32(void* io, const void* p, int n, int e) { return EA::IO::WriteUint32((EA::IO::IStream*)io, (unsigned int const*)p, n, e); }
 
-extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8*, const char*, ...);                     // 0x00472fe0
+static __forceinline BasicString8* Basic8(eastl::string8& s) { return (BasicString8*)&s; }
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
 
 extern "C" bool WriteBool8(void* io, unsigned char v);                        // 0x00571f10
-extern "C" bool WriteUint8(void* io, unsigned char v);                        // 0x00692780
-extern "C" bool WriteUint16(void* io, unsigned short v, int p);               // 0x006927a0
+extern "C" bool IO_WriteValue(EA::IO::IStream* a, unsigned char value) throw(...);       // 0x00692780
+static __forceinline bool WriteUint8(EA::IO::IStream* io, unsigned char v) { return IO_WriteValue(io, v); }
+bool IO_WriteUint16(EA::IO::IStream* a, unsigned short b, int c);                        // 0x006927a0
+static __forceinline bool WriteUint16(EA::IO::IStream* io, unsigned short v, int p) { return IO_WriteUint16(io, v, p); }
 extern "C" bool WriteUint16_7(void* io, unsigned short v, int p);             // 0x006927a0
 extern "C" bool WriteUint16_8(void* io, unsigned short v, int p);             // 0x006927a0
 namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, unsigned int const*, unsigned int, int); } }  // 0x0093aa70
 extern "C" bool WriteFloat32(void* io, float v, int p);                       // 0x006927c0
-extern "C" bool WriteUint32Value(void* io, unsigned int v, int p);            // 0x006927c0
-extern "C" bool WriteUint64Parts(void* io, unsigned int a, unsigned int b, int p); // 0x006927e0
+extern "C" bool IO_WriteUint32_006927c0(EA::IO::IStream* a, unsigned int b, int c) throw(...);  // 0x006927c0
+static __forceinline bool WriteUint32Value(EA::IO::IStream* io, unsigned int v, int p) { return IO_WriteUint32_006927c0(io, v, p); }
+extern "C" bool IO_Fwd_C(EA::IO::IStream* a, unsigned int b, unsigned int c, int d) throw(...);  // 0x006927e0
+static __forceinline bool WriteUint64Parts(EA::IO::IStream* io, unsigned int a, unsigned int b, int p) { return IO_Fwd_C(io, a, b, p); }
 extern "C" bool WriteFloat64(void* io, double v, int p);                      // 0x006927e0
 bool WriteBlob32(EA::IO::IStream* pStream, const eastl::string8& value);       // 0x00692e00
 bool WriteBlob16(EA::IO::IStream* pStream, const eastl::string16& value);      // 0x00692e50
@@ -186,11 +193,38 @@ typedef bool (__thiscall* VFnB)(void*);
 // Variant I/O helpers
 extern "C" bool FUN_00694bd0(EA::IO::IStream* io, void* v) throw(...);                            // 0x00593840
 extern "C" bool ReadUint8IO(EA::IO::IStream* io, void* v);                            // 0x00593840
-extern "C" bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692720
-extern "C" bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692740
-extern "C" bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692760
-extern "C" bool ReadString8IO(EA::IO::IStream* io, void* v);                          // 0x00693c70
+extern "C" bool IO_Fwd_A(EA::IO::IStream* a, void* b, int c) throw(...);                          // 0x00692720
+static __forceinline bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian) { return IO_Fwd_A(io, v, endian); }
+extern "C" bool IO_ReadInt32(EA::IO::IStream* a, void* b, int c) throw(...);                      // 0x00692740
+static __forceinline bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian) { return IO_ReadInt32(io, v, endian); }
+extern "C" bool IO_Fwd_B(EA::IO::IStream* a, unsigned __int64* b, int c) throw(...);   // 0x00692760
+static __forceinline bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian) { return IO_Fwd_B(io, (unsigned __int64*)v, endian); }
+struct CString;
+extern "C" bool ReadCStringIO(void* io, CString* str);                                 // 0x00693c70
+static __forceinline bool ReadString8IO(EA::IO::IStream* io, void* v) { return ReadCStringIO(io, (CString*)v); }
+struct WString {  // defined in SPEngine/SPGraphicsModelUtilities.cpp
+  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+  WString& append(unsigned int n, unsigned short c);  // 0x0042d2e0
+};
 extern "C" bool ReadString16IO(EA::IO::IStream* io, void* v);                         // 0x00693890
+// @ 0x00693890
+extern "C" bool ReadString16IO(EA::IO::IStream* io, void* v)
+{
+  WString* str = (WString*)v;
+  if (str->mpBegin != str->mpEnd) {
+    *str->mpBegin = 0;
+    str->mpEnd = str->mpBegin;
+  }
+  int n;
+  if (!EA::IO::ReadInt32(io, &n, 1, 0))
+    return false;
+  if (n != 0) {
+    str->append(n, 0);
+    wchar_t* begin = str->mpBegin;
+    return EA::IO::ReadUint16(io, (unsigned short*)begin, n, 1);
+  }
+  return true;
+}
 
 struct Big2 {
   u32 f0;
@@ -214,13 +248,6 @@ struct Vec60 {
   void reserve(unsigned int n);                                               // 0x00695490
 };
 
-namespace eastl {
-inline size_t CharStrlen(const char* p) {
-  const char* pCurrent = p;
-  while (*pCurrent++) {}
-  return (size_t)(pCurrent - p - 1);
-}
-}  // namespace eastl
 extern wchar_t gEmptyString16[];
 
 struct CharStringBuf : eastl::string8 {
@@ -230,9 +257,11 @@ struct CharStringBuf : eastl::string8 {
   void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin) delete[] mpBegin;
   }
-  CharStringBuf& assign(const char* pBegin, const char* pEnd);                // 0x00454cb0
+  CharStringBuf& assign(const char* pBegin, const char* pEnd) {               // 0x00454cb0
+    return *(CharStringBuf*)((BasicString*)this)->assign(pBegin, pEnd);
+  }
   CharStringBuf& assign(const char* p) {
-    return assign(p, p + eastl::CharStrlen(p));
+    return assign(p, p + strlen(p));
   }
 };
 
@@ -242,12 +271,12 @@ struct FieldEntryBase : SP::cDataSerializerGeneric {
   FieldEntryBase() {
     mpStaticFieldName = "field_name";
     mId = 0xffffffff;
-    mData[0] = 0;
     mpBinderContext = 0;
     mpSetDefaultValueFunc = 0;
     mpDataBinderFunc = DefaultDataBinder;
     mpReadFunc = 0; mpWriteFunc = 0; mpReadStringFunc = 0; mpWriteStringFunc = 0;
     mpWriteWideFunc = 0; mpReserved38 = 0;
+    mData[0] = 0;
   }
 };
 
@@ -273,7 +302,6 @@ struct WStrTmp : eastl::string16 {
 };
 
 struct CharString : CharStringBuf {
-  CharString& sprintf(const char* fmt, ...);                                  // 0x00472fe0
 };
 static __forceinline WStrTmp ConvertToString16(const eastl::string8& s)      // EA::ConvertToString16 0x0093c6d0
 {
@@ -316,6 +344,7 @@ struct Vec60b {
 
 struct WStr {
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; eastl::allocator mAllocator;
+  WStr(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(text); }
   WStr() { mpBegin = (wchar_t*)((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = (wchar_t*)(((char*)gEmptyString16) + 2); }
   ~WStr() {
     if ((int)(((unsigned)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffeu) > 2 && mpBegin)
@@ -328,14 +357,14 @@ struct WStr {
   }
 };
 
-WStr WStrConcat(const cWString& a, const WStr& b);                            // 0x00688f00
+WStr WStrConcat(const WStr& a, const WStr& b);                            // 0x00688f00
 
 struct ProfileNode;
 
 struct ProfileParent;
 struct ProfileParentPtrVec {
   ProfileParent** mpBegin; ProfileParent** mpEnd; ProfileParent** mpCapacity;
-  void DoInsertValue(ProfileParent** pos, ProfileParent*& value);             // 0x00690b80
+  __declspec(noalias) void DoInsertValue(ProfileParent** pos, ProfileParent*& value);             // 0x00690b80
   void push_back(ProfileParent* const& value) {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) ProfileParent*(value);
@@ -352,17 +381,22 @@ struct ProfileNode {
   WStr mOpenTag;                                                              // +0x3c
   WStr mCloseTag;                                                             // +0x4c
   uint32_t mReserved5C[6];
-  ProfileNode* init(unsigned key);                                            // 0x00694e60
+  ProfileNode(unsigned key);                                                  // 0x00694e60
 };
 
 
 struct HashIter {
   void* mpNode;
   void** mpBucket;
+  HashIter(void* node, void** bucket) : mpNode(node), mpBucket(bucket) {}
   HashIter() {}                  // non-POD like eastl::hashtable_iterator: returned through a hidden pointer
   bool operator==(const HashIter& x) const { return mpNode == x.mpNode; }
 };
-struct HashPair { unsigned first; ProfileNode* second; };
+struct HashPair {
+  unsigned first; ProfileNode* second;
+  HashPair(unsigned key, ProfileNode* node) : first(key), second(node) {}
+};
+struct HashUniqueKeys {};                                                     // eastl::true_type: the table has unique keys
 struct HashResult { HashIter mIter; bool mbInserted; };
 
 struct ProfileNodeTable {
@@ -370,43 +404,42 @@ struct ProfileNodeTable {
   void** mpBucketArray;                                                       // +0x04
   unsigned mnBucketCount;                                                     // +0x08
   HashIter end() const {
-    HashIter i;
-    i.mpNode = mpBucketArray[mnBucketCount];
-    i.mpBucket = mpBucketArray + mnBucketCount;
-    return i;
+    void** const bucket = mpBucketArray + mnBucketCount;
+    return HashIter(*bucket, bucket);
   }
   __declspec(noalias) HashIter find(const unsigned& key) const;                                   // 0x00645ed0
-  HashResult insert(const HashPair& value, bool b);                           // 0x007c3990
+  HashResult DoInsertValue(const HashPair& value, HashUniqueKeys);            // 0x007c3990
+  HashResult insert(const HashPair& value) { return DoInsertValue(value, HashUniqueKeys()); }
 };
 extern ProfileNodeTable gNodeTable;                                           // 0x0152d69c
 
 // @ 0x00692720
-extern "C" void IO_Fwd_A(void* a, void* b, void* c) throw(...)
-{ EA::IO::ReadUint16((EA::IO::IStream*)((EA::IO::IStream*)a), (unsigned short*)b, 1, (int)c); }
+extern "C" __declspec(noinline) bool IO_Fwd_A(EA::IO::IStream* a, void* b, int c) throw(...)
+{ return EA::IO::ReadUint16(a, (unsigned short*)b, 1, c); }
 
 // @ 0x00692740
-extern "C" void IO_ReadInt32(void* a, void* b, void* c) throw(...)
-{ EA::IO::ReadInt32((EA::IO::IStream*)a, (int*)b, 1, (int)c); }
+extern "C" __declspec(noinline) bool IO_ReadInt32(EA::IO::IStream* a, void* b, int c) throw(...)
+{ return EA::IO::ReadInt32(a, (int*)b, 1, c); }
 
 // @ 0x00692760
-extern "C" void IO_Fwd_B(EA::IO::IStream* a, unsigned __int64* b, int c) throw(...)
-{ EA::IO::ReadUint64(a, b, 1, c); }
+extern "C" __declspec(noinline) bool IO_Fwd_B(EA::IO::IStream* a, unsigned __int64* b, int c) throw(...)
+{ return EA::IO::ReadUint64(a, b, 1, c); }
 
 // @ 0x00692780
-extern "C" void IO_WriteValue(void* a, int value) throw(...)
-{ EA::IO::StreamWrite((EA::IO::IStream*)a, &value, 1); }
+extern "C" __declspec(noinline) bool IO_WriteValue(EA::IO::IStream* a, unsigned char value) throw(...)
+{ return EA::IO::StreamWrite(a, &value, 1); }
 
 // @ 0x006927a0
-void IO_WriteUint16(void* a, unsigned short b, void* c)
-{ EA::IO::WriteUint16((EA::IO::IStream*)a, (unsigned short const*)&b, 1, (int)c); }
+__declspec(noinline) bool IO_WriteUint16(EA::IO::IStream* a, unsigned short b, int c)
+{ return EA::IO::WriteUint16(a, &b, 1, c); }
 
 // @ 0x006927c0
-extern "C" void IO_WriteUint32_006927c0(void* a, unsigned int b, void* c) throw(...)
-{ EA_IO_WriteUint32(a, &b, 1, (int)c); }
+extern "C" __declspec(noinline) bool IO_WriteUint32_006927c0(EA::IO::IStream* a, unsigned int b, int c) throw(...)
+{ return EA_IO_WriteUint32(a, &b, 1, c); }
 
 // @ 0x006927e0
-extern "C" void IO_Fwd_C(EA::IO::IStream* a, void* b, void* c, int d) throw(...)
-{ EA::IO::WriteUint64(a, (const unsigned __int64*)&b, 1, d); }
+extern "C" __declspec(noinline) bool IO_Fwd_C(EA::IO::IStream* a, unsigned int b, unsigned int c, int d) throw(...)
+{ return EA::IO::WriteUint64(a, (const unsigned __int64*)&b, 1, d); }
 
 static inline bool SerializerValid_00692880(const SP::cDataSerializerGeneric* p) { return p->mpReadFunc != 0 && p->mpWriteFunc != 0; }
 static inline void FillInfo_00692880(SP::cDataSerializerGeneric* p, SP::cDataSerializationInfo* info)
@@ -676,7 +709,7 @@ void RegList_Release()
 // @ 0x00692f60
 cRegNode* cRegNode::Construct(void* data)
 {
-  mpVtbl = (void*)&g_RegVtbl;
+  mpVtbl = (void*)g_1403934;
   mpNext = 0;
   mpData = data;
   mState = 0;
@@ -802,64 +835,91 @@ extern "C" __declspec(noinline) void SortHeapPop(Elem* first, Elem* last, int cm
   SortHeapSift(first, 0, n, 0, value, cmp);
 }
 
+// The writers of the single values. Most of them are the same code for several types, and the linker kept one copy.
+bool WriteValue_693390(EA::IO::IStream* pStream, bool value);                                 // 0x00571f10
+bool WriteValue_693390(EA::IO::IStream* pStream, char value);                                 // 0x00692780
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned char value);                        // 0x00692780
+bool WriteValue_693390(EA::IO::IStream* pStream, short value, int nEndian);                   // 0x006927a0
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned short value, int nEndian);          // 0x006927a0
+bool WriteValue_693390(EA::IO::IStream* pStream, int value, int nEndian);                     // 0x006927c0
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned int value, int nEndian);            // 0x006927c0
+bool WriteValue_693390(EA::IO::IStream* pStream, float value, int nEndian);                   // 0x006927c0
+bool WriteValue_693390(EA::IO::IStream* pStream, __int64 value, int nEndian);                 // 0x006927e0
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned __int64 value, int nEndian);        // 0x006927e0
+bool WriteValue_693390(EA::IO::IStream* pStream, double value, int nEndian);                  // 0x006927e0
+
 // @ 0x00693390
+// Writes a variant: its type and flags, then its value, or the elements of the array it points to.
 bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
 {
   bool ok = WriteU16(io, info->mTypeId, param) && WriteU16(io, info->mFlags, param);
 
-  if ((info->mFlags & 0x30) == 0) {
-    unsigned char* p = (unsigned char*)info;
+  if (!(info->mFlags & 0x30)) {
+    const void* const p = info;
     switch (info->mTypeId) {
-    case 1: if (ok && WriteBool8(io, *p)) return true; break;
-    case 2: case 6: if (ok && WriteUint8(io, *p)) return true; break;
-    case 3: if (ok && WriteUint16(io, *(unsigned short*)p, param)) return true; break;
-    case 5: if (ok && WriteUint8(io, *p)) return true; break;
-    case 7: if (ok && WriteUint16_7(io, *(unsigned short*)p, param)) return true; break;
-    case 8: if (ok && WriteUint16_8(io, *(unsigned short*)p, param)) return true; break;
-    case 9: if (ok && WriteUint32Value(io, *(unsigned int*)p, param)) return true; break;
-    case 10: if (ok && WriteUint32Value(io, *(unsigned int*)p, param)) return true; break;
-    case 11: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
-    case 12: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
-    case 13: if (ok && WriteFloat32(io, *(float*)p, param)) return true; break;
-    case 14: if (ok && WriteFloat64(io, *(double*)p, param)) return true; break;
+    case 1:  if (ok && WriteValue_693390(io, *(const bool*)p)) return true; break;
+    case 2:  if (ok && WriteValue_693390(io, *(const char*)p)) return true; break;
+    case 3:  if (ok && WriteValue_693390(io, *(const unsigned short*)p, param)) return true; break;
+    case 5:  if (ok && WriteValue_693390(io, *(const unsigned char*)p)) return true; break;
+    case 6:  if (ok && WriteValue_693390(io, *(const char*)p)) return true; break;
+    case 7:  if (ok && WriteValue_693390(io, *(const short*)p, param)) return true; break;
+    case 8:  if (ok && WriteValue_693390(io, *(const unsigned short*)p, param)) return true; break;
+    case 9:  if (ok && WriteValue_693390(io, *(const int*)p, param)) return true; break;
+    case 10: if (ok && WriteValue_693390(io, *(const unsigned int*)p, param)) return true; break;
+    case 11: if (ok && WriteValue_693390(io, *(const __int64*)p, param)) return true; break;
+    case 12: if (ok && WriteValue_693390(io, *(const unsigned __int64*)p, param)) return true; break;
+    case 13: if (ok && WriteValue_693390(io, *(const float*)p, param)) return true; break;
+    case 14: if (ok && WriteValue_693390(io, *(const double*)p, param)) return true; break;
     case 18: if (ok && WriteBlob32(io, *(const eastl::string8*)p)) return true; break;
     case 19: if (ok && WriteBlob16(io, *(const eastl::string16*)p)) return true; break;
     case 17: break;
     default: if (ok && io->Write(p, 0x10)) return true; break;
     }
-    return false;
   }
-
-  if ((info->mFlags & 0x40) != 0)
-    return false;
-  unsigned char* data = (unsigned char*)info->mPointer.mpData;
-  int stride = (int)info->mPointer.mElementCount;
-  int count = (int)info->mPointer.mElementSize;
-  ok = ok && WriteU32Val(io, stride, param) && WriteU32Val(io, count, param);
-  unsigned char* end = data + count * stride;
-  for (unsigned char* p = data; p < end; p += stride) {
+  else if (!(info->mFlags & 0x40)) {
+  const char* p = (const char*)info->mPointer.mpData;
+  const unsigned int count = info->mPointer.mElementCount;
+  const unsigned int size = info->mPointer.mElementSize;
+  ok = ok && WriteU32Val(io, count, param) && WriteU32Val(io, size, param);
+  for (const char* const end = p + count * size; p < end; p += size) {
     switch (info->mTypeId) {
-    case 1: ok = ok && WriteBool8(io, *p); break;
-    case 2: case 6: ok = ok && WriteUint8(io, *p); break;
-    case 3: ok = ok && WriteUint16(io, *(unsigned short*)p, param); break;
-    case 5: ok = ok && WriteUint8(io, *p); break;
-    case 7: ok = ok && WriteUint16_7(io, *(unsigned short*)p, param); break;
-    case 8: ok = ok && WriteUint16_8(io, *(unsigned short*)p, param); break;
-    case 9: ok = ok && WriteUint32Value(io, *(unsigned int*)p, param); break;
-    case 10: ok = ok && WriteUint32Value(io, *(unsigned int*)p, param); break;
-    case 11: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
-    case 12: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
-    case 13: ok = ok && WriteFloat32(io, *(float*)p, param); break;
-    case 14: ok = ok && WriteFloat64(io, *(double*)p, param); break;
+    case 1:  ok = ok && WriteValue_693390(io, *(const bool*)p); break;
+    case 2:  ok = ok && WriteValue_693390(io, *(const char*)p); break;
+    case 3:  ok = ok && WriteValue_693390(io, *(const unsigned short*)p, param); break;
+    case 5:  ok = ok && WriteValue_693390(io, *(const unsigned char*)p); break;
+    case 6:  ok = ok && WriteValue_693390(io, *(const char*)p); break;
+    case 7:  ok = ok && WriteValue_693390(io, *(const short*)p, param); break;
+    case 8:  ok = ok && WriteValue_693390(io, *(const unsigned short*)p, param); break;
+    case 9:  ok = ok && WriteValue_693390(io, *(const int*)p, param); break;
+    case 10: ok = ok && WriteValue_693390(io, *(const unsigned int*)p, param); break;
+    case 11: ok = ok && WriteValue_693390(io, *(const __int64*)p, param); break;
+    case 12: ok = ok && WriteValue_693390(io, *(const unsigned __int64*)p, param); break;
+    case 13: ok = ok && WriteValue_693390(io, *(const float*)p, param); break;
+    case 14: ok = ok && WriteValue_693390(io, *(const double*)p, param); break;
     case 18: ok = ok && WriteBlob32(io, *(const eastl::string8*)p); break;
     case 19: ok = ok && WriteBlob16(io, *(const eastl::string16*)p); break;
-    case 16: ok = ok && io->Write(p, stride); break;
+    case 16: ok = ok && io->Write(p, size); break;
     case 17: ok = false; break;
-    default: ok = ok && io->Write(p, stride); break;
+    default: ok = ok && io->Write(p, size); break;
     }
   }
   return ok;
+  }
+  return false;
 }
+
+// One per type; retail's linker merged those with the same code.
+bool WriteValue_693390(EA::IO::IStream* pStream, bool value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, char value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned char value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, short value, int nEndian) { return EA::IO::WriteUint16(pStream, (const unsigned short*)&value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned short value, int nEndian) { return EA::IO::WriteUint16(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, int value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned int value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, float value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, __int64 value, int nEndian) { return EA::IO::WriteUint64(pStream, (const unsigned __int64*)&value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned __int64 value, int nEndian) { return EA::IO::WriteUint64(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, double value, int nEndian) { return EA::IO::WriteUint64(pStream, (const unsigned __int64*)&value, 1, nEndian); }
 
 struct Stream_00693900 {
     virtual int AddRef();
@@ -1026,7 +1086,8 @@ bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseIStream& stream)
   int blockSize;
   READ_I32(signature);
   READ_I32(blockSize);
-  int endPos = io->GetPosition(EA::IO::kPositionTypeBegin) + blockSize;
+  int startPos = io->GetPosition(EA::IO::kPositionTypeBegin);
+  int endPos = startPos + blockSize;
   if ((unsigned int)signature != mSignature) {
     io->SetPosition(endPos, EA::IO::kPositionTypeBegin);
     apply_default_values();
@@ -1039,16 +1100,19 @@ bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseIStream& stream)
     READ_I32(infos[i].mId);
     READ_I32(infos[i].mDataSize);
   }
-  SP::cDataSerializationInfo* last = mDataSerializationInfos + mSerializableVarCount;
   mSerializedVarCount = 0;
+  SP::cDataSerializationInfo* last = mDataSerializationInfos + mSerializableVarCount;
   for (unsigned int i = 0; i < count; ++i) {
     if (infos[i].mDataSize != 0) {
       int pos = io->GetPosition(EA::IO::kPositionTypeBegin);
+      unsigned int id = infos[i].mId;
       SP::cDataSerializationInfo key;
-      key.mId = infos[i].mId;
+      key.mId = id;
       SP::cDataSerializationInfo* it = LowerBoundInfo(mDataSerializationInfos, last, key,
                                              cDataSerializationInfoLessCompare());
-      if (it->mId == infos[i].mId) {
+      if (it->mId != id) {
+        io->SetPosition(infos[i].mDataSize + pos, EA::IO::kPositionTypeBegin);
+      } else {
         SP::cDataSerializerGeneric* ser = it->mpSerializer;
         if (ser->mpBinderContext == 0)
           ser->mpBinderContext = mpObject;
@@ -1060,17 +1124,16 @@ bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseIStream& stream)
           return false;
         }
         ++mSerializedVarCount;
-      } else {
-        io->SetPosition(infos[i].mDataSize + pos, EA::IO::kPositionTypeBegin);
       }
     }
   }
   apply_default_values();
+  bool ok = true;
   if (endPos != io->GetPosition(EA::IO::kPositionTypeBegin)) {
     io->SetPosition(endPos, EA::IO::kPositionTypeBegin);
-    return false;
+    ok = false;
   }
-  return stream.IsGood();
+  return ok && stream.IsGood();
 }
 
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
@@ -1130,18 +1193,44 @@ Obj* Obj::copyAssign(const Obj& src)
 // @ 0x00694210
 Elem* SortPartition(Elem* first, Elem* last, Elem value)
 {
-  for (;;) {
-    while (first->mId < value.mId)
-      ++first;
-    do { --last; } while (value.mId < last->mId);
-    if (first >= last)
-      break;
-    Elem tmp = *first;
-    *first = *last;
-    *last = tmp;
-    ++first;
-  }
-  return first;
+    int t1000;
+    int t1001;
+    int t1003;
+    int t1006;
+    int t1008;
+    int t1012;
+    int t1014;
+    int t1019;
+    int t1020;
+    t1000 = (int)((int)last);
+    t1001 = (int)((int)first);
+    t1003 = (int)((int)value.mId);
+    for (;;) {
+        if ((unsigned int)*(int*)((char*)(t1001) + 4) < (unsigned int)(t1003)) {
+            t1001 = (int)(t1001 + (int)60);
+        } else {
+            t1000 = (int)(t1000 - (int)60);
+            if ((unsigned int)(t1003) < (unsigned int)*(int*)((char*)(t1000) + 4)) {
+                do {
+                    t1000 = (int)(t1000 - (int)60);
+                } while ((unsigned int)(t1003) < (unsigned int)*(int*)((char*)(t1000) + 4));
+            }
+            if ((unsigned int)(t1001) >= (unsigned int)(t1000)) {
+                break;
+            }
+            t1006 = (int)(t1001);
+            t1008 = (int)((int)&value);
+            memcpy((void*)(t1008), (const void*)(t1006), (unsigned int)((int)60));
+            t1012 = (int)(t1001);
+            t1014 = (int)(t1000);
+            memcpy((void*)(t1012), (const void*)(t1014), (unsigned int)((int)60));
+            t1019 = (int)((int)&value);
+            t1020 = (int)(t1000);
+            memcpy((void*)(t1020), (const void*)(t1019), (unsigned int)((int)60));
+            t1001 = (int)(t1001 + (int)60);
+        }
+    }
+    return (Elem*)t1001;
 }
 
 // @ 0x00694270
@@ -1295,12 +1384,38 @@ extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 {
   if (src != dst) ((BasicString*)dst)->assign(src->begin, src->end);
 }
+namespace EA { eastl::basic_string<char, eastl::allocator> * ConvertToString8(eastl::basic_string<char, eastl::allocator> *, eastl::basic_string<wchar_t, eastl::allocator> const &); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+int __cdecl FUN_0093c570(...);
+void __cdecl FUN_00f47380(...) throw();
+struct G0_00694c10 {
+    int v_l28[4];
+    __forceinline G0_00694c10(int a8, int& t1003) {
+        t1003 = (int)EA::ConvertToString8((eastl::basic_string<char, eastl::allocator> *)((int)&v_l28), *(eastl::basic_string<wchar_t, eastl::allocator> const*)a8);
+    }
+    __forceinline ~G0_00694c10() {
+        int t1012;
+        int t1013;
+        int t1014;
+        t1012 = (int)((*(int*)&v_l28[2]));
+        t1013 = (int)((*(int*)&v_l28[0]));
+        t1014 = (int)(t1012 - t1013);
+        if (t1014 > (int)1) {
+            if (t1013 != (int)0) {
+                operator delete[]((void *)t1013);
+            }
+        }
+    }
+};
 // @ 0x00694c10
 extern "C" void AssignVariantString8(StrBuf* dst, void* v) throw(...)
 {
-  StrBuf tmp = EA_ConvertToString8(v);
-  if (&tmp != dst) ((BasicString*)dst)->assign(tmp.begin, tmp.end);
+    int t1003;
+    G0_00694c10 o0((int)v, t1003);
+    if (t1003 != (int)dst) {
+        ((BasicString*)dst)->assign((char const *)((unsigned int)*(int*)t1003), (char const *)((unsigned int)*(int*)((char*)t1003 + 4)));
+    }
 }
 
 // @ 0x00694c80
@@ -1369,71 +1484,92 @@ extern "C" char* DestroyObj60Range(char* first, char* last, char* out)
   return out;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x00694e60
 Big2* Big2::init(void* a)
 {
-  f0 = (u32)a;
-  f4 = 0; f8 = 0; fc = 0;
-  f18 = 0; f1c = 0; f20 = 0;
-  f2c = ((char*)gEmptyString16); f30 = ((char*)gEmptyString16); f34 = g_1667bae;
-  f3c = ((char*)gEmptyString16); f40 = ((char*)gEmptyString16); f44 = g_1667bae;
-  f4c = ((char*)gEmptyString16); f50 = ((char*)gEmptyString16); f54 = g_1667bae;
-  f5c = 0; f60 = 0; f64 = 0;
-  f70 = 0;
-  return this;
+    int t1001 = (int)this;
+    *(int*)t1001 = (int)a;
+    int t1003 = 0;
+    *(int*)((char*)t1001 + 4) = t1003;
+    *(int*)((char*)t1001 + 8) = t1003;
+    *(int*)((char*)t1001 + 12) = t1003;
+    *(int*)((char*)t1001 + 24) = t1003;
+    *(int*)((char*)t1001 + 28) = t1003;
+    *(int*)((char*)t1001 + 32) = t1003;
+    *(int*)((char*)t1001 + 52) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 44) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 48) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 60) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 64) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 68) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 76) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 80) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 84) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 92) = t1003;
+    *(int*)((char*)t1001 + 96) = t1003;
+    *(int*)((char*)t1001 + 100) = t1003;
+    *(int*)((char*)t1001 + 112) = t1003;
+    return (Big2*)t1001;
 }
 
 // @ 0x00694ec0
 void FormatUInt64(eastl::string8& dest, void* pData)
-{ unsigned __int64* p = static_cast<unsigned __int64*>(pData); EA_sprintf(&dest, "%I64u", *p); }
+{ unsigned __int64* p = static_cast<unsigned __int64*>(pData); StrSprintf(Basic8(dest), "%I64u", *p); }
 
 // @ 0x00694ee0
 void FormatUInt32(eastl::string8& dest, void* pData)
-{ unsigned int* p = static_cast<unsigned int*>(pData); EA_sprintf(&dest, "%u", *p); }
+{ unsigned int* p = static_cast<unsigned int*>(pData); StrSprintf(Basic8(dest), "%d", *p); }
 
 // @ 0x00694f00
 void FormatInt32(eastl::string8& dest, void* pData)
-{ int* p = static_cast<int*>(pData); EA_sprintf(&dest, "%d", *p); }
+{ int* p = static_cast<int*>(pData); StrSprintf(Basic8(dest), "%u", *p); }
 
 // @ 0x00694f20
 void FormatInt16(eastl::string8& dest, void* pData)
-{ short* p = static_cast<short*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ short* p = static_cast<short*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
 
 // @ 0x00694f40
 void FormatUInt16(eastl::string8& dest, void* pData)
-{ unsigned short* p = static_cast<unsigned short*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ unsigned short* p = static_cast<unsigned short*>(pData); StrSprintf(Basic8(dest), "%u", (int)*p); }
 
 // @ 0x00694f60
 void FormatInt8(eastl::string8& dest, void* pData)
-{ signed char* p = static_cast<signed char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ signed char* p = static_cast<signed char*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
 
 // @ 0x00694f80
 void FormatUInt8(eastl::string8& dest, void* pData)
-{ unsigned char* p = static_cast<unsigned char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ unsigned char* p = static_cast<unsigned char*>(pData); StrSprintf(Basic8(dest), "%u", (int)*p); }
 
 // @ 0x00694fa0
 void FormatBool8(eastl::string8& dest, void* pData)
-{ unsigned char* p = static_cast<unsigned char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ unsigned char* p = static_cast<unsigned char*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
 
 // @ 0x00694fc0
 void FormatFloat(eastl::string8& dest, void* pData)
-{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f", (double)*p); }
+{ float* p = static_cast<float*>(pData); StrSprintf(Basic8(dest), "%f", (double)*p); }
 
 // @ 0x00694fe0
 void FormatVector2(eastl::string8& dest, void* pData)
-{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f", (double)p[0], (double)p[1]); }
+{ float* p = static_cast<float*>(pData); StrSprintf(Basic8(dest), "%f,%f", (double)p[0], (double)p[1]); }
 
 // @ 0x00695010
 void FormatVector3(eastl::string8& dest, void* pData)
-{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f,%f", (double)p[0], (double)p[1], (double)p[2]); }
+{ float* p = static_cast<float*>(pData); StrSprintf(Basic8(dest), "%f,%f,%f", (double)p[0], (double)p[1], (double)p[2]); }
 
 // @ 0x00695040
 void FormatVector4(eastl::string8& dest, void* pData)
-{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f,%f,%f", (double)p[0], (double)p[1], (double)p[2], (double)p[3]); }
+{ float* p = static_cast<float*>(pData); StrSprintf(Basic8(dest), "%f,%f,%f,%f", (double)p[0], (double)p[1], (double)p[2], (double)p[3]); }
 
 // @ 0x00695080
 void FormatColorRGB(eastl::string8& dest, void* pData)
-{ unsigned int* p = static_cast<unsigned int*>(pData); EA_sprintf(&dest, "0x%08x,0x%08x,0x%08x", p[0], p[2], p[1]); }
+{ unsigned int* p = static_cast<unsigned int*>(pData); StrSprintf(Basic8(dest), "0x%08x,0x%08x,0x%08x", p[0], p[2], p[1]); }
 
 static inline int Log2_006950b0(int n)
 {
@@ -1442,6 +1578,7 @@ static inline int Log2_006950b0(int n)
     n >>= 1;
   return i - 1;
 }
+
 
 // @ 0x006950b0
 void SortElemRange(Elem* first, Elem* last, volatile int cmp)
@@ -1463,28 +1600,21 @@ ProfileNode* ProfileParent::GetOrCreate(unsigned key, const wchar_t* name)
   HashIter it = gNodeTable.find(key);
   ProfileNode* node;
   if (it == gNodeTable.end()) {
-    ProfileNode* mem = (ProfileNode*)operator new[](0x74, "Simulator", 0, 0, 0, 0);
-    node = mem ? mem->init(key) : 0;
+    node = new ("Simulator", 0, 0, 0, 0) ProfileNode(key);
     WStr suffix;
     suffix.sprintf(L" @ 0x%08x", key);
-    {
-      cWString full(name);
-      node->mName = WStrConcat(full, suffix);
-    }
-    mChildren.push_back(node);
+    node->mName = WStrConcat(WStr(name), suffix);
+    ((ProfileParentPtrVec&)mChildren).push_back((ProfileParent* const&)node);
     node->mParents.push_back(this);
-    HashPair pair;
-    pair.first = key;
-    pair.second = node;
-    gNodeTable.insert(pair, false);
+    gNodeTable.insert(HashPair(key, node));
     if (g_bTextFlag) {
       node->mOpenTag.sprintf(L"<%s>", name);
       node->mCloseTag.sprintf(L"</%s>", name);
     }
   } else {
     node = ((HashPair*)it.mpNode)->second;
-    mChildren.push_back(node);
-    node->mParents.push_back(this);
+    ((ProfileParentPtrVec&)mChildren).push_back((ProfileParent* const&)node);
+  node->mParents.push_back(this);
   }
   return node;
 }
@@ -1504,23 +1634,39 @@ void* Sorter::run(char* first)
   return this;
 }
 
+struct R_s00695490 {
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+extern "C" void __cdecl FUN_00694320(...);
 // @ 0x00695490
 void Vec60::reserve(unsigned int n)
 {
-  if ((unsigned)(cap - begin) < n) {
-    SerializerFieldRecord* p = n ? (SerializerFieldRecord*)operator new[](
-        n * sizeof(SerializerFieldRecord), "App", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    SerializerFieldRecord* oldbegin = begin;
-    SerializerFieldRecord* oldend = end;
-    UninitCopy60(oldbegin, oldend, p);
-    DestroyObj60Range((char*)oldbegin, (char*)oldend, (char*)p);
-    if (oldbegin != 0 && *((int*)oldbegin - 1) != 0)
-      operator delete[](oldbegin);
-    begin = p;
-    end = p + (oldend - oldbegin);
-    cap = p + n;
-  }
+    int t1020;
+    int t1004 = (int)this;
+    if ((unsigned int)n > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) / 96)) {
+        if ((int)n != 0) {
+            int t1016 = ((int)n + ((int)n * 2)) * 32;
+            t1020 = (int)operator new[]((unsigned int)t1016, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+        } else {
+            t1020 = 0;
+        }
+        int t1023 = *(int*)((char*)t1004 + 4);
+        int t1027 = *(int*)t1004;
+        FUN_00694320(t1027, t1023, t1020);
+        DestroyObj60Range((char*)t1027, (char*)t1023, (char*)t1020);
+        int t1031 = *(int*)t1004;
+        if (t1031 != 0) {
+            if (*(int*)((char*)t1031 - 4) != 0) {
+                operator delete[]((void *)t1031);
+            }
+        }
+        int t1044 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 96;
+        *(int*)t1004 = t1020;
+        *(int*)((char*)t1004 + 4) = (((t1044 + (t1044 * 2)) * 32) + t1020);
+        *(int*)((char*)t1004 + 8) = ((((int)n + ((int)n * 2)) * 32) + t1020);
+    }
 }
 
 static __forceinline SerializerFieldRecord* UninitializedMove60(
@@ -1585,7 +1731,7 @@ int VarListSerializer::Execute(FieldReport* report)
         ser->mpWriteStringFunc(value, ser->mpDataBinderFunc(ser));
         if (value.mpBegin != value.mpEnd) {
           CharString tagged;
-          tagged.sprintf("<%s>%s</%s>", name, value.mpBegin, name);
+          StrSprintf(Basic8(tagged), "<%s>%s</%s>", name, value.mpBegin, name);
           ((WStrTmpVec*)&report->mTexts)->push_back(ConvertToString16(tagged));
         }
       }

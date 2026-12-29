@@ -126,7 +126,7 @@ class cSPPaletteCategory_s005c_1d70 {
   char pad78[0x18];
   cSPPaletteCategory_s005c_1d70();                                       // 0x005c2020
   void Init(Key* key, uint32_t group);                        // 0x005c1e20
-  void Shutdown();                                            // 0x005c2230
+  __forceinline void Shutdown() { ((::SP::cSPPaletteCategory*)this)->Shutdown(); }  // 0x005c2230
   bool HasSubCategory(cSPPaletteCategory_s005c_1d70* c);                 // 0x005c1d40
   void AddSubCategory(cSPPaletteCategory_s005c_1d70* c);                 // 0x005c22b0
   void AddPage(cSPPalettePage_s005c_1d70* p);                            // 0x005c2390
@@ -357,7 +357,7 @@ class cSPPalette_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, publ
 
   virtual int AddRef();
   virtual int Release();
-  bool Init_005c6810(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
+  bool Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
             unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType);
   __forceinline void LoadDefinitionPart(const EA::ResourceMan::Key& key) {
     ((cSPPalette_s005c_53c0*)this)->LoadDefinitionPart((SP::Key*)&key);
@@ -579,8 +579,13 @@ __declspec(noinline) void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
     if (page)
       page->AddRef();
     if (!page->Init(k, m30, m34, m28, m2c)) {
-      if (page)
-        page->Release();
+      if (page) {
+        // The two arms keep page in EBX and parent in EBP until VC9 merges them.
+        if (reinterpret_cast<unsigned>(page) & 0x100)
+          page->Release();
+        else
+          page->Release();
+      }
       continue;
     }
     Key catKey = page->mCategoryKey;
@@ -658,7 +663,7 @@ __declspec(noinline) void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
 
 // @ 0x005c6340
 namespace SP {
-bool cSPPalette_s005c_6340::Init_005c6810(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
+bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
 {
   mParam3c = param3c;
   AutoRefCount_s005c_6340<cPropertyList> list;

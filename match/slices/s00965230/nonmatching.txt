@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-009653f0  295  EA::UTFWinControls::WinButton::Refresh(): complete (drawable + caption rects initialised to the window-rect extents; if flags&6 queries the drawable extent, aligns drawable/caption horizontally per mAlignment 1/2/3 when width exceeds the drawable, centres the drawable vertically when height exceeds it; finally applies the 4 caption offsets to the caption rect); regalloc/scheduling differ (flag-test placement, xmm register choice); difftest PASS (396 valid, 96.2% coverage)

@@ -10,26 +10,48 @@
 // take the average of their two neighbours (so the mesh morphs to the parent LOD).
 #include "types.h"
 #include <float.h>
+#include "sse_helpers.h"
 
 struct cSPVector2 { float x, y; };
-struct cCubeMapCoord { float u, v; int face; };
+// wraps a cube-face coordinate that left [0,1] onto the neighbouring face
+int __cdecl WrapCubeFacePoint(int* face, float* u, float* v, float* du, float* dv, int depth);   // 0x00685200
+struct cCubeMapCoord {
+    float u, v;
+    int   face;
+    void Wrap()
+    {
+        if (u < 0.0f || v < 0.0f || u > 1.0f || v > 1.0f)
+            WrapCubeFacePoint(&face, &u, &v, 0, 0, 0);
+    }
+};
+
+struct VertexBufferRaw { unsigned FUN_011f3620(unsigned flags, unsigned offset, unsigned size); };   // 0x011f3620
 
 namespace rw { namespace graphics {
-struct VBDesc { char pad[0xc]; unsigned short numElements; unsigned char pad2; unsigned char stride; };   // +0xc, +0xf
+struct VBDesc { char pad[0xc]; unsigned short numElements; unsigned char pad2; unsigned char stride;   // +0xc, +0xf
+    unsigned char GetStride() const { return stride; }
+};
+class VertexBuffer;
+struct VertexLock { unsigned char* data; unsigned stride; };          // the locked data and the size of one vertex
 class VertexBuffer { public:
     VBDesc* desc;           // +0
     void*   d3dvb;          // +4
     unsigned base;          // +8
     unsigned numVertices;   // +0xc
-    void* Lock(int flags, int offsetBytes, int sizeBytes);     // 0x011f3620
-    void  Unlock();                                            // 0x011f36a0
+    VertexBuffer* Unlock();                                    // 0x011f36a0
+    // a count of 0 locks the whole buffer
+    void* LockRange(unsigned flags, unsigned start = 0, unsigned count = 0)
+    {
+        if (count == 0) count = numVertices;
+        return (void*)((VertexBufferRaw*)this)->FUN_011f3620(flags, (start ? base + start : base) * desc->GetStride(), desc->GetStride() * count);
+    }
 };
 } }
 
 namespace SP {
 
 template <class T> class cTerrainMap { public:
-    float GetFloat(const cCubeMapCoord& c) const;       // 0x00f8d620
+    float GetFloat(const cCubeMapCoord* uv);            // 0x00f8d620
 };
 
 class cTerrainMapSet { public:
@@ -39,6 +61,7 @@ class cTerrainMapSet { public:
     float mRadius;                              // +0x34
     float mMaxHeight;                           // +0x38
     float mWaterHeight;                         // +0x3c
+    float GetAbsoluteWaterHeight() const { return mWaterHeight * mMaxHeight + mRadius; }
 };
 
 class cTerrainSphere { public:
@@ -49,42 +72,47 @@ class cTerrainSphere { public:
     virtual void* GetInfo();                    // +0x10
 };
 
-class cDirectPropertyList { public:
-    bool  GetBool(unsigned id);                 // 0x006a25a0 (named SP::cPropertyList::GetDescription by Ghidra)
-    float GetFloatProperty(unsigned id);        // 0x006a2710
+class cPropertyList {};
+class cDirectPropertyList : public cPropertyList { public:
+    bool  BoolProp(unsigned key) const;                 // 0x006a25a0
+    float GetFloatProperty(unsigned index) const;       // 0x006a2710
 };
-extern cDirectPropertyList* g_AppProperties;    // 0x015fd918
-void __cdecl GetFloatProp(cDirectPropertyList* list, unsigned id, float* out);   // 0x0040cf10
+extern cDirectPropertyList* sAppProperties;     // 0x015fd918
+// noalias: cl then knows that the call keeps no address of the result.
+__declspec(noalias) bool GetFloatProperty(const cPropertyList* list, unsigned propertyID, float& result);   // 0x0040cf10
 extern char g_016d66aa;                         // 0x016d66aa
 
 extern const float kOne;                        // 0x01485720 (1.0f)
 extern const float kNegOne;                     // 0x013eb1bc (-1.0f)
-// Axis order of the opposite hemisphere: three 4-byte entries holding the 0/1/2 permutations
-// {012}, {201}, {120}; the first entry of the {012,120,201} table lives 0xc bytes earlier.
-extern const unsigned char g_faceAxisOrderNeg[][4];   // 0x014910a0
 
-// wraps a cube-face coordinate that left [0,1] onto the neighbouring face
-void __cdecl WrapCubeCoord(int* face, float* u, float* v, int a, int b, int c);   // 0x00685200
-
-struct Vec4 {
-    union {
-        struct { float x, y, z, w; };
-        float v[4];
-    };
+// Layouts of rw::math::fpu::Vector4Template<float, 0>, cSPVector4 and cSPVector3 (src/game/include), which a slice cannot include.
+struct Vec4Base {
+    float x, y, z, w;
+    Vec4Base() {}
+    void Set(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+    Vec4Base& operator*=(const float& s) { Set(x * s, y * s, z * s, w * s); return *this; }
+};
+struct Vec4 : Vec4Base {
+    Vec4() {}
+    Vec4(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+};
+struct Vec3 {
+    float x, y, z;
+    float& operator[](int i) { return (&x)[i]; }
 };
 
 // rw::math::fpu::Matrix44Template<float,0>; the only member the quad needs is the 4x4 block
 struct Matrix44 {
     Vec4 r[4];                                  // 4 x 16 bytes
-    Matrix44(const float* src);                 // 0x0045dca0 (real call, never inlined)
+    Matrix44() {}
+    Matrix44(const Matrix44& m);                // 0x0045dca0 (real call, never inlined)
 };
-float* __cdecl Transpose(float* dst, const float* src);            // 0x006ffdc0, returns dst
-void   __cdecl SetShaderParam(int id, const void* value, int n);   // 0x00777ae0
+Matrix44* __cdecl TransposePlain(Matrix44* dst, const Matrix44* src);            // 0x006ffdc0, returns dst
+void __cdecl FUN_00777ae0(unsigned short index, void* value, char force);        // 0x00777ae0 sets one shader parameter
 
-extern const float kTwo;                        // 0x01470f1c (2.0f)
 // Tail of the sprite/terrain info block reachable through cTerrainSphere::GetInfo(); only the
 // morph-target pointer at +0x2f4+0x54 is of interest here.
-struct cInfoTail { unsigned pad54[0x54 / 4]; void* mpTarget; };
+struct cInfoTail { unsigned pad54[0x54 / 4]; char* mpTarget; };
 
 class cTerrainSphereQuad { public:
     cTerrainSphere* mSphere;        // +0x00
@@ -97,51 +125,33 @@ class cTerrainSphereQuad { public:
     unsigned pad28[2];
     float mFaceScale;               // +0x30
     unsigned pad34[3];
-    int   mAxisX;                   // +0x40
-    int   mAxisY;                   // +0x44
-    int   mAxisZ;                   // +0x48
-    float mScaleX;                  // +0x4c
-    float mScaleY;                  // +0x50
-    float mScaleZ;                  // +0x54
-    float mUVOffX;                  // +0x58
-    float mUVOffY;                  // +0x5c
-    float mUVScale;                 // +0x60
-    float mFaceParam;               // +0x64
+    int   mQuadElemMap[3];          // +0x40
+    Vec3  mQuadSignMap;             // +0x4c
+    Vec3  mQuadUVXform;             // +0x58
+    float mQuadMorphValue;          // +0x64
     unsigned pad68[(0x88 - 0x68) / 4];
     float mMinH;                    // +0x88
     float mMaxH;                    // +0x8c
     unsigned pad90[1];
     rw::graphics::VertexBuffer** mHeightVB;   // +0x94
     unsigned pad98[3];
-    Matrix44 mWorld;                // +0xa4  world transform handed to the shader
-    Vec4 mFaceTransform[4];         // +0xe4  uv offset/scale, face parameter, axis indices, sign scales
+    Matrix44 mWorldToClip;          // +0xa4  world transform handed to the shader
+    Vec4 mShaderQuadUVXform;        // +0xe4
+    Vec4 mShaderQuadMorphValue;     // +0xf4
+    Vec4 mShaderFaceElemMap;        // +0x104 axis indices
+    Vec4 mShaderFaceSignMap;        // +0x114
     Vec4 mFaceAxes[3];              // +0x124 cube-face basis rows (permuted, then sign-scaled)
 
-    void  SetupVertexScale(int flag);           // 0x00fb0bd0
+    void  UpdateBoundsAndDraw(int mode);          // 0x00fb0bd0
     bool  RebuildHeightVB();                    // 0x00fb0e00
     void  BuildFaceTransform(void* pParent);    // 0x00fb1780
-    void  ApplyFaceAxes();                      // 0x00fb1b80
 };
-
-// minss/maxss clamp helper of the /arch:SSE module
-inline float ClampF(float v, float lo, float hi)
-{
-    __asm {
-        movss xmm0, v
-        maxss xmm0, lo
-        minss xmm0, hi
-        movss v, xmm0
-    }
-    return v;
-}
-
-inline int RoundToInt(float f) { __asm cvtss2si eax, f }
 
 // round(h*32767) + 0x8000, clamped below at 0 through a reference select, truncated to 16 bits
 __forceinline unsigned short PackHeight(float h)
 {
     float scaled = h * 32767.0f;
-    int t = RoundToInt(scaled) + 0x8000;
+    int t = SseRoundToInt(scaled) + 0x8000;
     int zero = 0;
     const int& r = t > 0 ? t : zero;
     return (unsigned short)r;
@@ -150,146 +160,133 @@ __forceinline unsigned short PackHeight(float h)
 // @ 0x00fb0e00
 bool cTerrainSphereQuad::RebuildHeightVB()
 {
-    rw::graphics::VertexBuffer** pvb = mHeightVB;
-    if (!pvb || !*pvb) return false;
-    rw::graphics::VertexBuffer* vb = *pvb;
+    if (!mHeightVB) return false;
+    if (!*mHeightVB) return false;
+    rw::graphics::VertexBuffer* vb = *mHeightVB;
     rw::graphics::VBDesc* desc = vb->desc;
     if (!desc) return false;
 
     bool hasSecond = desc->numElements > 1;
-    unsigned char vsize = desc->stride;
-    unsigned* out = (unsigned*)vb->Lock(10, vsize * vb->base, vsize * vb->numVertices);
-    if (!out) return false;
+    rw::graphics::VertexLock lock;
+    void* data = vb->LockRange(10);
+    if (!data) return false;
+    lock.data = (unsigned char*)data;
+    lock.stride = vb->desc->GetStride();
 
-    unsigned stride = vb->desc->stride;
     int n = mChunkRes + 3;
+    int last = n - 1;
     cTerrainMapSet* mapSet = mSphere->GetMapSet();
     cTerrainMap<unsigned short>* hmap = mapSet->mHeightMap;
     mMinH = FLT_MAX;
     mMaxH = 0.0f;
     mSphere->GetInfo();
-    float water = mapSet->mWaterHeight;
     float radius = mapSet->mRadius;
     float maxHeight = mapSet->mMaxHeight;
-    float waterRadius = water * maxHeight + radius;
+    float water = mapSet->mWaterHeight;
+    float waterRadius = mapSet->GetAbsoluteWaterHeight();
     float invRes = 1.0f / (float)mChunkRes;
     float halfStep = mFaceScale * invRes;
-    SetupVertexScale(1);
+    UpdateBoundsAndDraw(1);
 
     float skirt = 0.15f;
-    GetFloatProp(g_AppProperties, 0xd81e2934, &skirt);
-    bool smooth = g_AppProperties->GetBool(0xf3ea2b1d);
-    if (g_016d66aa == 0) {
-        if (!smooth) smooth = false;
-        else {
-            smooth = true;
-            if (mParent != 0) smooth = false;
-        }
-    }
-    float smoothAmt = g_AppProperties->GetFloatProperty(0x7580d2c2);
+    GetFloatProperty(sAppProperties, 0xd81e2934, skirt);
+    bool smooth = sAppProperties->BoolProp(0xf3ea2b1d);
+    if (g_016d66aa == 0) smooth = smooth && mParent == 0;
+    float smoothAmt = sAppProperties->GetFloatProperty(0x7580d2c2);
 
     float rowAcc = 0.0f;
     for (int i = 0; i < n; i++) {
         float colAcc = 0.0f;
-        bool rowEdge = (i == 0) || (i == n - 1);
-        if (i > 1 && i < n - 1) rowAcc += invRes;
-        int iOdd = i & 1;
+        bool rowEdge = i == 0 || i == last;
+        if (i > 1 && i < last) rowAcc += invRes;
         for (int j = 0; j < n; j++) {
-            bool isEdge = !(!rowEdge && j != 0 && j != n - 1);
-            if (j > 1 && j < n - 1) colAcc += invRes;
+            bool isEdge = rowEdge || j == 0 || j == last;
+            if (j > 1 && j < last) colAcc += invRes;
 
-            cCubeMapCoord c;
-            c.face = mFace;
-            c.v = mUVScale * rowAcc + mUVOffY;
-            c.u = mUVScale * colAcc + mUVOffX;
-            float u0 = c.u, v0 = c.v;
-            if (c.u < 0.0f || c.v < 0.0f || c.u > 1.0f || c.v > 1.0f)
-                WrapCubeCoord(&c.face, &c.u, &c.v, 0, 0, 0);
+            float u0 = mQuadUVXform.z * colAcc + mQuadUVXform.x;
+            float v0 = mQuadUVXform.z * rowAcc + mQuadUVXform.y;
+            cCubeMapCoord c = { u0, v0, mFace };
+            c.Wrap();
 
-            float h = hmap->GetFloat(c);
+            float h = hmap->GetFloat(&c);
             float h2 = h;
             if (h * maxHeight + radius < waterRadius) h2 = water;
-            if (isEdge) {
-                float lo = h2 - skirt;
-                float hi = h2 - 0.01f;
-                h2 = ClampF(mMinH, lo, hi);
-            }
+            if (isEdge) h2 = SseClamp(mMinH, h2 - skirt, h2 - 0.01f);
             unsigned short pHeight = PackHeight(h2);
             unsigned short pRaw = PackHeight(h);
-            unsigned short pA = pHeight, pB = pRaw;
+            unsigned short pA, pB;
 
-            int jOdd = j & 1;
+            // points between two vertices of the parent LOD take the average of these two
+            bool iOdd = (i & 1) != 0;
+            bool jOdd = (j & 1) != 0;
             if (!isEdge && (!jOdd || !iOdd)) {
-                cCubeMapCoord c1, c2;
-                c1.face = c2.face = mFace;
-                c1.u = u0; c1.v = v0;
-                c2.u = u0; c2.v = v0;
-                if (!jOdd) {
-                    c1.u = u0 - halfStep;
-                    c2.u = u0 + halfStep;
-                    if (!iOdd) {
-                        c1.v = v0 + halfStep;
-                        c2.v = v0 - halfStep;
-                    }
+                cCubeMapCoord c1 = { u0, v0, mFace };
+                cCubeMapCoord c2 = { u0, v0, mFace };
+                if (jOdd) {
+                    c1.v -= halfStep;
+                    c2.v += halfStep;
+                } else if (iOdd) {
+                    c1.u -= halfStep;
+                    c2.u += halfStep;
                 } else {
-                    c1.v = v0 - halfStep;
-                    c2.v = v0 + halfStep;
+                    c1.u -= halfStep;
+                    c2.u += halfStep;
+                    c1.v += halfStep;
+                    c2.v -= halfStep;
                 }
-                if (c1.u < 0.0f || c1.v < 0.0f || c1.u > 1.0f || c1.v > 1.0f)
-                    WrapCubeCoord(&c1.face, &c1.u, &c1.v, 0, 0, 0);
-                if (c2.u < 0.0f || c2.v < 0.0f || c2.u > 1.0f || c2.v > 1.0f)
-                    WrapCubeCoord(&c2.face, &c2.u, &c2.v, 0, 0, 0);
-                float g1 = hmap->GetFloat(c1);
-                float g2 = hmap->GetFloat(c2);
-                float avg = (g2 + g1) * 0.5f;
+                c1.Wrap();
+                c2.Wrap();
+                float g1 = hmap->GetFloat(&c1);
+                float g2 = hmap->GetFloat(&c2);
+                float avg = (g1 + g2) * 0.5f;
                 float avgClamped = avg;
                 if (avg < water) avgClamped = water;
                 pA = PackHeight(avgClamped);
                 pB = PackHeight(avg);
+            } else {
+                pA = pHeight;
+                pB = pRaw;
             }
 
-            out[0] = ((unsigned)pA << 16) | pHeight;
-            (void)pB;
-            unsigned short pLast;
+            ((unsigned*)lock.data)[0] = ((unsigned)pA << 16) | pHeight;
             if (hasSecond) {
-                if (smooth && u0 > invRes && 1.0f - invRes > u0 && v0 > invRes && 1.0f - invRes > v0) {
+                unsigned short pLast;
+                if (smooth && u0 > invRes && u0 < 1.0f - invRes && v0 > invRes && v0 < 1.0f - invRes) {
                     float r = smoothAmt * invRes;
-                    int fc = mFace;
-                    cCubeMapCoord k0 = { u0 - r, v0, fc };
-                    cCubeMapCoord k1 = { u0 + r, v0, fc };
-                    cCubeMapCoord k2 = { u0, v0 - r, fc };
-                    cCubeMapCoord k3 = { u0, v0 + r, fc };
-                    cCubeMapCoord k4 = { u0 - r, v0 - r, fc };
-                    cCubeMapCoord k5 = { u0 - r, v0 + r, fc };
-                    cCubeMapCoord k6 = { u0 + r, v0 - r, fc };
-                    cCubeMapCoord k7 = { u0 + r, v0 + r, fc };
-                    float g[8];
-                    g[0] = hmap->GetFloat(k0);
-                    g[1] = hmap->GetFloat(k1);
-                    g[2] = hmap->GetFloat(k2);
-                    g[3] = hmap->GetFloat(k3);
-                    g[4] = hmap->GetFloat(k4);
-                    g[5] = hmap->GetFloat(k5);
-                    g[6] = hmap->GetFloat(k6);
-                    g[7] = hmap->GetFloat(k7);
-                    float m12 = g[0] > g[1] ? g[0] : g[1];
-                    float m34 = g[2] > g[3] ? g[2] : g[3];
-                    float m56 = g[4] > g[5] ? g[4] : g[5];
-                    float m78 = g[6] > g[7] ? g[6] : g[7];
-                    float mA = m12 > m34 ? m12 : m34;
-                    float mB = m56 > m78 ? m56 : m78;
-                    float m = mA > mB ? mA : mB;
+                    // The 3x3 neighbourhood as smoothPoint_<row><column>, row 0 at v0 + r. cl orders the stack slots by these names.
+                    cCubeMapCoord smoothPoint_10 = { u0 - r, v0, mFace };
+                    cCubeMapCoord smoothPoint_12 = { u0 + r, v0, mFace };
+                    cCubeMapCoord smoothPoint_21 = { u0, v0 - r, mFace };
+                    cCubeMapCoord smoothPoint_01 = { u0, v0 + r, mFace };
+                    cCubeMapCoord smoothPoint_20 = { u0 - r, v0 - r, mFace };
+                    cCubeMapCoord smoothPoint_00 = { u0 - r, v0 + r, mFace };
+                    cCubeMapCoord smoothPoint_22 = { u0 + r, v0 - r, mFace };
+                    cCubeMapCoord smoothPoint_02 = { u0 + r, v0 + r, mFace };
+                    float height0 = hmap->GetFloat(&smoothPoint_10);
+                    float height1 = hmap->GetFloat(&smoothPoint_12);
+                    float height2 = hmap->GetFloat(&smoothPoint_21);
+                    float height3 = hmap->GetFloat(&smoothPoint_01);
+                    float height4 = hmap->GetFloat(&smoothPoint_20);
+                    float height5 = hmap->GetFloat(&smoothPoint_00);
+                    float height6 = hmap->GetFloat(&smoothPoint_22);
+                    float height7 = hmap->GetFloat(&smoothPoint_02);
+                    float maxA = height0 > height1 ? height0 : height1;
+                    float maxB = height2 > height3 ? height2 : height3;
+                    float maxC = height4 > height5 ? height4 : height5;
+                    float maxD = height6 > height7 ? height6 : height7;
+                    float maxE = maxA > maxB ? maxA : maxB;
+                    float maxF = maxC > maxD ? maxC : maxD;
+                    float m = maxE > maxF ? maxE : maxF;
                     if (!(m > h)) m = h;
                     if (m > water) m = water;
                     pLast = PackHeight(m);
                 } else {
-                    float m = h2;
-                    if (m > water) m = water;
-                    pLast = PackHeight(m);
+                    if (h2 > water) h2 = water;
+                    pLast = PackHeight(h2);
                 }
-                out[1] = ((unsigned)pB << 16) | pLast;
+                ((unsigned*)lock.data)[1] = ((unsigned)pB << 16) | pLast;
             }
-            out = (unsigned*)((char*)out + stride);
+            lock.data += lock.stride;
         }
     }
     (*mHeightVB)->Unlock();
@@ -299,94 +296,39 @@ bool cTerrainSphereQuad::RebuildHeightVB()
 // @ 0x00fb1780
 void cTerrainSphereQuad::BuildFaceTransform(void* pParent)
 {
-    void* info = mSphere->GetInfo();
-    cInfoTail* tail = (cInfoTail*)((char*)info + 0x2f4);
+    cInfoTail* tail = (cInfoTail*)((char*)mSphere->GetInfo() + 0x2f4);
 
-    Matrix44 mat((const float*)((const char*)pParent + 0xc0));
-    float scratch[16];
-    mWorld = *(Matrix44*)Transpose(scratch, (const float*)&mat);
+    {
+        Matrix44 mat(*(const Matrix44*)((const char*)pParent + 0xc0));
+        Matrix44 transposed;
+        Matrix44& worldToClip = mWorldToClip;
+        worldToClip = *TransposePlain(&transposed, &mat);
+    }
 
-    Vec4 v;
-    v.x = mUVOffX;
-    v.y = mUVOffY;
-    v.z = mUVScale;
-    v.w = 0.0f;
-    mFaceTransform[0] = v;
-    v.x = mFaceParam;
-    v.y = 0.0f;
-    v.z = 0.0f;
-    v.w = 0.0f;
-    mFaceTransform[1] = v;
-    v.x = (float)mAxisX;
-    v.y = (float)mAxisY;
-    v.z = (float)mAxisZ;
-    v.w = 0.0f;
-    mFaceTransform[2] = v;
-    v.x = mScaleX;
-    v.y = mScaleY;
-    v.z = mScaleZ;
-    v.w = 0.0f;
-    mFaceTransform[3] = v;
+    mShaderQuadUVXform = Vec4(mQuadUVXform.x, mQuadUVXform.y, mQuadUVXform.z, 0.0f);
+    mShaderQuadMorphValue = Vec4(mQuadMorphValue, 0.0f, 0.0f, 0.0f);
+    mShaderFaceElemMap = Vec4((float)mQuadElemMap[0], (float)mQuadElemMap[1], (float)mQuadElemMap[2], 0.0f);
+    mShaderFaceSignMap = Vec4(mQuadSignMap[0], mQuadSignMap[1], mQuadSignMap.z, 0.0f);
 
-    // the same 16-byte-stride store is reused for the (2,0,0,-1) cube-face basis
-    v.x = kTwo;
-    v.y = 0.0f;
-    v.z = 0.0f;
-    v.w = kNegOne;
-    mat.r[0] = v;
-    v.x = 0.0f;
-    v.y = kTwo;
-    v.z = 0.0f;
-    v.w = kNegOne;
-    mat.r[1] = v;
-    v.x = 0.0f;
-    v.y = 0.0f;
-    v.z = kTwo;
-    v.w = kNegOne;
-    mat.r[2] = v;
+    // maps [0, 1] on each axis to [-1, 1]
+    Vec4 basis[3];
+    basis[0] = Vec4(2.0f, 0.0f, 0.0f, -1.0f);
+    basis[1] = Vec4(0.0f, 2.0f, 0.0f, -1.0f);
+    basis[2] = Vec4(0.0f, 0.0f, 2.0f, -1.0f);
 
-    mFaceAxes[0] = mat.r[mAxisX];
-    mFaceAxes[1] = mat.r[mAxisY];
-    mFaceAxes[2] = mat.r[mAxisZ];
+    mFaceAxes[0] = basis[mQuadElemMap[0]];
+    mFaceAxes[1] = basis[mQuadElemMap[1]];
+    mFaceAxes[2] = basis[mQuadElemMap[2]];
 
-    float s0 = mScaleX;
-    mFaceAxes[0].x = s0 * mFaceAxes[0].x;
-    mFaceAxes[0].y = s0 * mFaceAxes[0].y;
-    mFaceAxes[0].z = s0 * mFaceAxes[0].z;
-    mFaceAxes[0].w = s0 * mFaceAxes[0].w;
-    float s1 = mScaleY;
-    mFaceAxes[1].x = s1 * mFaceAxes[1].x;
-    mFaceAxes[1].y = s1 * mFaceAxes[1].y;
-    mFaceAxes[1].z = s1 * mFaceAxes[1].z;
-    mFaceAxes[1].w = s1 * mFaceAxes[1].w;
-    float s2 = mScaleZ;
-    mFaceAxes[2].x = s2 * mFaceAxes[2].x;
-    mFaceAxes[2].y = s2 * mFaceAxes[2].y;
-    mFaceAxes[2].z = s2 * mFaceAxes[2].z;
-    mFaceAxes[2].w = s2 * mFaceAxes[2].w;
+    mFaceAxes[0] *= mQuadSignMap.x;
+    mFaceAxes[1] *= mQuadSignMap.y;
+    mFaceAxes[2] *= mQuadSignMap.z;
 
-    SetShaderParam(0x301, &mWorld, 0);
-    void* pTarget = tail->mpTarget;
-    SetShaderParam(0x22f, pTarget ? (void*)((char*)pTarget + 0x18) : 0, 0);
-}
-
-// @ 0x00fb1b80
-void cTerrainSphereQuad::ApplyFaceAxes()
-{
-    int idx = mFace;
-    const unsigned char* p = g_faceAxisOrderNeg[idx >> 1];
-    float one = kOne;
-    float s = (idx & 1) ? kNegOne : one;
-    mAxisX = p[0];
-    mAxisY = p[1];
-    mAxisZ = p[2];
-    float f[3] = { s, one, s };
-    mScaleX = f[p[0]];
-    mScaleY = f[p[1]];
-    mScaleZ = f[p[2]];
-    mUVOffX = mOriginX;
-    mUVOffY = mOriginY;
-    mUVScale = mFaceScale;
+    FUN_00777ae0(0x301, &mWorldToClip, 0);
+    if (tail->mpTarget)
+        FUN_00777ae0(0x22f, tail->mpTarget + 0x18, 0);
+    else
+        FUN_00777ae0(0x22f, 0, 0);
 }
 
 } // namespace SP

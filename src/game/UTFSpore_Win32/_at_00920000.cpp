@@ -106,6 +106,14 @@ struct HTStrIter {
     HTStrIter(HTStrNode* n, HTStrNode** s) : node(n), slot(s) {}
     HTStrIter(HTStrNode** s) : node(*s), slot(s) {}
     HTStrIter(const HTStrIter& o) : node(o.node), slot(o.slot) {}
+    HTStrIter& operator++()
+    {
+        node = node->next;
+        while (node == 0)
+            node = *++slot;
+        return *this;
+    }
+    bool operator!=(const HTStrIter& o) const { return node != o.node; }
 };
 struct HTStr {
     uint32_t    pad0;
@@ -113,6 +121,7 @@ struct HTStr {
     uint32_t    bucketCount; // +8
 
     HTStrIter Find(void** pkey); // @ 0x00920560
+    HTStrIter End() { return HTStrIter(buckets + bucketCount); }
 };
 extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 struct NTbl {
@@ -174,13 +183,10 @@ struct SymbolIter {
     SymbolNode*  mpNode;    // +0
     SymbolNode** mpSlot;    // +4
     SymbolIter() {}
+    SymbolIter(SymbolNode* node, SymbolNode** slot) : mpNode(node), mpSlot(slot) {}
+    inline SymbolIter(SymbolNode** slot);
     SymbolIter(const SymbolIter& o) : mpNode(o.mpNode), mpSlot(o.mpSlot) {}
-};
-struct HashValue {
-    const char* mpName;     // +0
-    void*       mpStream;   // +4
-    void*       mpOwner;    // +8
-    unsigned    mKey;       // +0xc
+    inline SymbolIter& operator++();
 };
 struct HashNode {
     const char* mpName;     // +0
@@ -200,15 +206,40 @@ struct SymbolNode {
     void*       mpOwner;    // +8
     SymbolNode* mpNext;     // +0xc
 };
+inline SymbolIter::SymbolIter(SymbolNode** slot) : mpNode(*slot), mpSlot(slot) {}
+inline SymbolIter& SymbolIter::operator++()
+{
+    mpNode = mpNode->mpNext;
+    while (mpNode == 0)
+        mpNode = *++mpSlot;
+    return *this;
+}
 struct FalseType_00920b30 {};   // eastl::false_type: the multimap insert's by-value tag
+// What the two multimaps store: pair<key, mapped value>
+struct SymbolSource_00920b30 {
+    void*       mpStream;   // +0
+    void*       mpOwner;    // +4
+};
+struct SymbolEntry_00920b30 {
+    unsigned              first;   // +0  key
+    SymbolSource_00920b30 second;  // +4
+};
+struct GroupSource_00920b30 {
+    void*       mpStream;   // +0
+    void*       mpOwner;    // +4
+    unsigned    mKey;       // +8
+};
+struct GroupEntry_00920b30 {
+    const char*          first;    // +0  name
+    GroupSource_00920b30 second;   // +4
+};
 struct HashTable {
     void*        mpUnknown0;    // +0
     HashNode**   mpBuckets;     // +4
     unsigned     mnBucketCount; // +8
     unsigned     mnSize;        // +0xc
     PoolRehashPolicy  mRangeMap;     // +0x10
-    HashIter     insert(const HashValue& value, bool bFlag);  // @ 009205e0
-    HashIter     FUN_009205e0(const HashValue& value, FalseType_00920b30); // insert, with its by-value tag
+    HashIter     insert(const GroupEntry_00920b30& value, FalseType_00920b30);  // @ 009205e0
     void         rehash(unsigned newSize);                    // 0x920340
     void         find(HashIter* out, const char* const* key); // 0x920560
     HashIter     erase(HashIter pos);                         // 0xb4f930
@@ -222,8 +253,22 @@ struct SymbolHashTable {
     unsigned     mnSize;        // +0xc
     PoolRehashPolicy  mRangeMap;     // +0x10
     SymbolIter   insert(const SymbolValue& value, bool bFlag); // 0x920490
-    SymbolIter   FUN_00920490(const SymbolValue& value, FalseType_00920b30); // insert, with its by-value tag
+    SymbolIter   FUN_00920490(const SymbolEntry_00920b30& value, FalseType_00920b30); // insert, with its by-value tag
     SymbolIter   erase(SymbolIter pos);                        // 0x6859b0
+    SymbolNode*  findNode(SymbolNode* node, const unsigned& key)
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->mKey)
+                return node;
+        return 0;
+    }
+    SymbolIter   end() { return SymbolIter(mpBuckets + mnBucketCount); }
+    SymbolIter   find(const unsigned& key)
+    {
+        const unsigned bucket = key % mnBucketCount;
+        SymbolNode* const node = findNode(mpBuckets[bucket], key);
+        return node ? SymbolIter(node, mpBuckets + bucket) : SymbolIter(mpBuckets + mnBucketCount);
+    }
 };
 struct EapdStream {
     virtual void        Unused0();                          // +0
@@ -321,9 +366,7 @@ int NTbl::FindByName(const char* name, int extra, NTbl* tbl)
 {
     unsigned found = 0;
     unsigned handles[0x80];
-    if (tbl == 0) {
-        tbl = n10(name, &found);
-    } else {
+    if (tbl != 0) {
         unsigned n = (unsigned)tbl->n04(handles, 0x80);
         unsigned i = 0;
         while (i < n) {
@@ -332,6 +375,8 @@ int NTbl::FindByName(const char* name, int extra, NTbl* tbl)
             ++i;
         }
         if (i == n) return 0;
+    } else {
+        tbl = n10(name, &found);
     }
     if (tbl == 0) return 0;
     return tbl->n08((int)found, extra);
@@ -415,13 +460,13 @@ HTStrIter HTStr::Find(void** pkey)
 }
 
 // @ 0x009205e0
-HashIter HashTable::insert(const HashValue& value, bool bFlag)
+HashIter HashTable::insert(const GroupEntry_00920b30& value, FalseType_00920b30)
 {
     MapOut mo;
     mRangeMap.GetRehashRequired((unsigned char*)&mo, mnBucketCount, mnSize, 1);
     if (mo.mValid)
         rehash(mo.mKey);
-    const unsigned char* s = (const unsigned char*)value.mpName;
+    const unsigned char* s = (const unsigned char*)value.first;
     unsigned h = 0x811c9dc5;
     unsigned c = *s;
     while (c != 0) {
@@ -433,15 +478,15 @@ HashIter HashTable::insert(const HashValue& value, bool bFlag)
     HashNode* n = (HashNode*)operator new[](0x14, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n != 0) {
-        n->mpName = value.mpName;
-        n->mpStream = value.mpStream;
-        n->mpOwner = value.mpOwner;
-        n->mKey = value.mKey;
+        n->mpName = value.first;
+        n->mpStream = value.second.mpStream;
+        n->mpOwner = value.second.mpOwner;
+        n->mKey = value.second.mKey;
     }
     n->mpNext = 0;
     HashNode* p = mpBuckets[idx];
     for (; p != 0; p = p->mpNext)
-        if (value.mpName == p->mpName)
+        if (value.first == p->mpName)
             break;
     if (p == 0) {
         n->mpNext = mpBuckets[idx];
@@ -481,186 +526,183 @@ EapdSymbolTable* EapdSymbolTable::ctor()
     return this;
 }
 
-// @ 0x00920780
-bool EapdSymbolTable::LoadSymbols(EapdStream* stream)
-{
-    bool ok = true;
-    mLock.Lock(2, (void*)g_143d820);
-    unsigned keys[0x80];
-    unsigned count = stream->Read(keys, 0x80);
-    for (unsigned i = 0; i < count; ++i) {
-        unsigned key = keys[i];
-        unsigned idx = key % symbols.mnBucketCount;
-        SymbolNode* node = symbols.mpBuckets[idx];
-        SymbolNode** slot = &symbols.mpBuckets[idx];
-        if (node != 0) {
-            while (node->mKey != key) {
-                node = node->mpNext;
-                if (node == 0)
-                    break;
-            }
-        }
-        SymbolIter it;
-        if (node == 0) {
-            it.mpNode = symbols.mpBuckets[symbols.mnBucketCount];
-            it.mpSlot = &symbols.mpBuckets[symbols.mnBucketCount];
-        } else {
-            it.mpNode = node;
-            it.mpSlot = slot;
-        }
-        SymbolNode* end = symbols.mpBuckets[symbols.mnBucketCount];
-        while (it.mpNode != end) {
-            if (it.mpNode->mKey != key) {
-                ok = false;
-                break;
-            }
-            if (it.mpNode->mpStream == stream) {
-                symbols.erase(it);
-                break;
-            }
-            if (it.mpNode->mpNext != 0) {
-                it.mpNode = it.mpNode->mpNext;
-            } else {
-                do {
-                    ++it.mpSlot;
-                    it.mpNode = *it.mpSlot;
-                } while (it.mpNode == 0);
-            }
-            if (it.mpNode == end)
-                break;
-        }
-        const char* name = stream->GetName(key);
-        if (name != 0) {
-            HashIter git;
-            groups.find(&git, &name);
-            HashNode* gend = groups.mpBuckets[groups.mnBucketCount];
-            while (git.mpNode != gend) {
-                if (strcmp(git.mpNode->mpName, name) != 0) {
-                    ok = false;
-                    break;
-                }
-                if (git.mpNode->mpStream == stream) {
-                    groups.erase(git);
-                    break;
-                }
-                if (git.mpNode->mpNext != 0) {
-                    git.mpNode = git.mpNode->mpNext;
-                } else {
-                    do {
-                        ++git.mpSlot;
-                        git.mpNode = *git.mpSlot;
-                    } while (git.mpNode == 0);
-                }
-                if (git.mpNode == gend)
-                    break;
-            }
-        }
-    }
-    mLock.Unlock();
-    return ok;
-}
-
-// @ 0x009209c0
-unsigned HashTable::lookup(unsigned key)
-{
-    EapdLock* lk = (EapdLock*)((char*)this + 8);
-    lk->Lock(1, (void*)g_143d820);
-    EapdEastlTable* t = (EapdEastlTable*)((char*)this + 0x108);
-    EapdFind it;
-    t->find(&it, &key);
-    EapdNode* end = t->mpBuckets[t->mnBucketCount];
-    EapdNode* p = it.node;
-    unsigned* found = 0;
-    if (p != end) {
-        while (true) {
-            if (p->mKey != key)
-                break;
-            if (found == 0 || found[1] < p->mExtra)
-                found = &p->mValue;
-            p = p->mpNext;
-            if (p == 0) {
-                EapdNode** slot = it.slot + 1;
-                do {
-                    p = *slot;
-                    ++slot;
-                } while (p == 0);
-            }
-            if (p == end)
-                break;
-        }
-    }
-    unsigned r = 0;
-    if (found != 0)
-        r = *found;
-    lk->Unlock();
-    return r;
-}
-
-// @ 0x00920a70
-unsigned HashTable::find2(unsigned key, unsigned* out)
-{
-    EapdLock* lk = (EapdLock*)((char*)this + 8);
-    lk->Lock(1, (void*)g_143d820);
-    EapdGroupTable* t = (EapdGroupTable*)((char*)this + 0x128);
-    EapdGroupFind it;
-    t->Find(&it, &key);
-    EapdGroupNode* end = t->mpBuckets[t->mnBucketCount];
-    EapdGroupNode* p = it.node;
-    unsigned* found = 0;
-    if (p != end) {
-        while (true) {
-            if (p->mKey != key)
-                break;
-            if (found == 0 || found[1] < p->mExtra)
-                found = &p->mValue;
-            p = p->mpNext;
-            if (p == 0) {
-                EapdGroupNode** slot = it.slot + 1;
-                do {
-                    p = *slot;
-                    ++slot;
-                } while (p == 0);
-            }
-            if (p == end)
-                break;
-        }
-    }
-    unsigned r = 0;
-    if (found != 0) {
-        if (out != 0)
-            *out = found[2];
-        r = *found;
-    }
-    lk->Unlock();
-    return r;
-}
-
-// volatile: retail keeps the guard's lock pointer in memory across the loop, not in a register.
 struct EapdAutoLock_00920b30 {
-    EapdLock* volatile mpLock;
+    EapdLock* mpLock;
     EapdAutoLock_00920b30(EapdLock& lock) : mpLock(&lock) { lock.Lock(2, (void*)g_143d820); }
     ~EapdAutoLock_00920b30() { mpLock->Unlock(); }
 };
+// Takes out every symbol and every name that this stream added. False when a key or a name of the stream is
+// missing from its list.
+// @ 0x00920780
+bool EapdSymbolTable::LoadSymbols(EapdStream* stream)
+{
+    EapdAutoLock_00920b30 lock(mLock);
+    bool isComplete = true;
+    unsigned keys[0x80];
+    const unsigned count = stream->Read(keys, 0x80);
+    for (unsigned i = 0; i < count; ++i) {
+        for (SymbolIter symbol(symbols.find(keys[i])); symbol.mpNode != symbols.end().mpNode; ++symbol) {
+            if (symbol.mpNode->mKey != keys[i]) {
+                isComplete = false;
+                break;
+            }
+            if (symbol.mpNode->mpStream == stream) {
+                symbols.erase(symbol);
+                break;
+            }
+        }
+        if (const char* name = stream->GetName(keys[i])) {
+            for (HTStrIter group(((HTStr&)groups).Find((void**)&name)); group != ((HTStr&)groups).End(); ++group) {
+                if (strcmp((const char*)group.node->key, name) != 0) {
+                    isComplete = false;
+                    break;
+                }
+                if ((EapdStream*)group.node->a == stream) {
+                    groups.erase((const HashIter&)group);
+                    break;
+                }
+            }
+        }
+    }
+    return isComplete;
+}
+wchar_t * SkipComponent(wchar_t *, wchar_t *);
+namespace EA { namespace Trace { int CriticalSectionLock(void *); } }
+namespace EA { namespace Trace { int CriticalSectionUnlock(void *); } }
+namespace EA { namespace Trace { void CriticalSectionDestroy(void *); } }
+namespace EA { namespace Allocator { int ChunkToMemory(int); } }
+namespace EA { namespace Allocator { int PreviousChunk(int *); } }
+namespace EA { namespace Allocator { unsigned int __fastcall FUN_009267e0(int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Allocator { struct Pool { bool FreeBlock(void *, char); }; } }
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0143d820[];
+struct C_00685f30_s009209c0 { void FUN_00685f30(unsigned int, unsigned int); };
+// @ 0x009209c0
+unsigned HashTable::lookup(unsigned key)
+{
+    int v_l8[2];
+    int t1025;
+    int t1004 = (int)this;
+    int& t1004_r = t1004;
+    int t1005 = t1004_r + 8;
+    ((EA::Thread::RWMutex*)t1005)->Lock((EA::Thread::RWMutex::LockType)1, *(unsigned int const*)g_0143d820);
+    int t1012 = t1004_r + 264;
+    int t1014 = 0;
+    ((C_00685f30_s009209c0*)t1012)->FUN_00685f30((unsigned int)&v_l8, (unsigned int)&key);
+    int t1018 = *(int*)((char*)t1012 + 8);
+    int t1019 = *(int*)((char*)t1012 + 4);
+    if (((int)((v_l8[0]))) != *(int*)((char*)(((int)(*(int*)((char*)t1012 + 4)))) + (((int)(*(int*)((char*)t1012 + 8))))*4)) {
+        int t1020 = (v_l8[0]);
+        int t1021 = *(volatile int*)((char*)(((int)(*(int*)((char*)t1012 + 4)))) + (((int)(*(int*)((char*)t1012 + 8))))*4);
+        int t1022 = (int)key;
+        _ReadWriteBarrier();
+        int t1023 = (v_l8[1]);
+        while (*(int*)t1020 == t1022) {
+            if (t1014 == 0 || (t1025 = (int)(*(int*)((char*)t1020 + 8)), t1025 > *(int*)((char*)t1014 + 4))) {
+                t1014 = t1020 + 4;
+            }
+            t1020 = *(int*)((char*)t1020 + 12);
+            if (t1020 == 0) {
+                do {
+                    t1020 = *(int*)((char*)t1023 + 4);
+                    t1023 = t1023 + 4;
+                } while (t1020 == 0);
+            }
+            if (t1020 != t1021) {
+                continue;
+            }
+            break;
+        }
+        if (t1014 != 0) {
+            int t1027 = *(int*)t1014;
+            ((EA::Thread::RWMutex*)t1005)->Unlock();
+            return (unsigned)(t1027);
+        }
+    }
+    ((EA::Thread::RWMutex*)t1005)->Unlock();
+    return (unsigned)(0);
+}
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0143d820[];
+struct C_00920560_s00920a70 { void FUN_00920560(unsigned int, unsigned int); };
+struct C_009223a0_s00920a70 { void FUN_009223a0(unsigned int, unsigned int); };
+struct C_00922480_s00920a70 { void FUN_00922480(); };
+// @ 0x00920a70
+unsigned HashTable::find2(unsigned key, unsigned* out)
+{
+    int v_l8[2];
+    int t1025;
+    int t1004 = (int)this;
+    int& t1004_r = t1004;
+    int t1005 = t1004_r + 8;
+    ((EA::Thread::RWMutex*)((C_009223a0_s00920a70*)t1005))->Lock((EA::Thread::RWMutex::LockType)1, *(unsigned int const*)g_0143d820);
+    int t1012 = t1004_r + 296;
+    int t1014 = 0;
+    ((C_00920560_s00920a70*)t1012)->FUN_00920560((unsigned int)&v_l8, (unsigned int)&key);
+    int t1018 = *(int*)((char*)t1012 + 8);
+    int t1019 = *(int*)((char*)t1012 + 4);
+    if (((int)((v_l8[0]))) != *(int*)((char*)(((int)(*(int*)((char*)t1012 + 4)))) + (((int)(*(int*)((char*)t1012 + 8))))*4)) {
+        int t1020 = (v_l8[0]);
+        int t1021 = *(volatile int*)((char*)(((int)(*(int*)((char*)t1012 + 4)))) + (((int)(*(int*)((char*)t1012 + 8))))*4);
+        int t1022 = (int)key;
+        _ReadWriteBarrier();
+        int t1023 = (v_l8[1]);
+        while (*(int*)t1020 == t1022) {
+            if (t1014 == 0 || (t1025 = (int)(*(int*)((char*)t1020 + 8)), t1025 > *(int*)((char*)t1014 + 4))) {
+                t1014 = t1020 + 4;
+            }
+            t1020 = *(int*)((char*)t1020 + 16);
+            if (t1020 == 0) {
+                do {
+                    t1020 = *(int*)((char*)t1023 + 4);
+                    t1023 = t1023 + 4;
+                } while (t1020 == 0);
+            }
+            if (t1020 != t1021) {
+                continue;
+            }
+            break;
+        }
+        if (t1014 != 0) {
+            int t1027 = (int)out;
+            if (t1027 != 0) {
+                *(int*)t1027 = *(int*)((char*)t1014 + 8);
+            }
+            int t1029 = *(int*)t1014;
+            ((EA::Thread::RWMutex*)((C_00922480_s00920a70*)t1005))->Unlock();
+            return (unsigned)(t1029);
+        }
+    }
+    ((EA::Thread::RWMutex*)((C_00922480_s00920a70*)t1005))->Unlock();
+    return (unsigned)(0);
+}
+
 // @ 0x00920b30
 bool EapdSymbolTable::LoadGroups(EapdStream* stream, void* owner)
 {
     EapdAutoLock_00920b30 lock(mLock);
     unsigned keys[0x80];
     unsigned count = stream->Read(keys, 0x80);
+    SymbolSource_00920b30 source;
+    source.mpStream = stream;
+    source.mpOwner = owner;
     for (unsigned i = 0; i < count; ++i) {
-        SymbolValue sv;
-        sv.mKey = keys[i];
-        sv.mpStream = stream;
-        sv.mpOwner = owner;
-        symbols.FUN_00920490(sv, FalseType_00920b30());
+        SymbolEntry_00920b30 symbol;
+        symbol.first = keys[i];
+        symbol.second = source;
+        symbols.FUN_00920490(symbol, FalseType_00920b30());
         const char* name = stream->GetName(keys[i]);
         if (name != 0) {
-            HashValue gv;
-            gv.mKey = keys[i];
-            gv.mpName = name;
-            gv.mpStream = stream;
-            gv.mpOwner = owner;
-            groups.FUN_009205e0(gv, FalseType_00920b30());
+            GroupSource_00920b30 groupSource = { source.mpStream, source.mpOwner, keys[i] };
+            GroupEntry_00920b30 group;
+            group.first = name;
+            group.second = groupSource;
+            groups.insert(group, FalseType_00920b30());
         }
     }
     return true;
@@ -783,33 +825,54 @@ wchar_t* ComponentAt(wchar_t* first, wchar_t* last, int index)
     return last;
 }
 
+extern "C" unsigned char g_01667b88[];
 // @ 0x00920e30
 wchar_t* FindExtension(wchar_t* first, wchar_t* last)
 {
-    if (last == g_pNullStr) {
-        wchar_t c = *first;
-        last = first;
-        while (c != 0) {
-            ++last;
-            c = *last;
+    int t1005, t1013;
+    if ((*(int*)&last) == (int)(*(int*)g_01667b88)) {
+        int t1004 = (*(int*)&first);
+        if (*(unsigned short*)((char*)((*(int*)&first))) != 0) {
+            do {
+                t1004 = t1004 + 2;
+            } while (*(unsigned short*)t1004 != 0);
+        }
+        (*(int*)&last) = t1004;
+    }
+    if ((unsigned int)((*(int*)&first)) >= (unsigned int)((*(int*)&last)) || (t1005 = (int)(*(unsigned short*)((char*)((*(int*)&last)) - 2)), !((unsigned short)t1005 == 92 || (unsigned short)t1005 == 47))) {
+        if ((unsigned int)((*(int*)&first) + 4) <= (unsigned int)((*(int*)&last))) {
+            int t1007 = *(unsigned short*)((char*)((*(int*)&first)));
+            if ((unsigned short)t1007 == 92 || (unsigned short)t1007 == 47) {
+                int t1008 = *(unsigned short*)((char*)((*(int*)&first)) + 2);
+                if ((unsigned short)t1008 == 92 || (unsigned short)t1008 == 47) {
+                    (*(int*)&first) = (int)SkipComponent((wchar_t *)((*(int*)&first)), (wchar_t *)((*(int*)&last)));
+                }
+            }
+        }
+        t1013 = (*(int*)&last) + (-2);
+        if ((unsigned int)t1013 >= (unsigned int)((*(int*)&first))) {
+            for (;;) {
+                int t1014 = *(unsigned short*)t1013;
+                int t1015 = (unsigned short)t1014;
+                if ((unsigned short)t1015 != 92) {
+                    if ((unsigned short)t1015 != 47) {
+                        if ((unsigned short)t1014 != 58) {
+                            if ((unsigned short)t1014 == 46) {
+                                return (wchar_t*)t1013;
+                            }
+                            t1013 = t1013 - 2;
+                            if ((unsigned int)t1013 >= (unsigned int)((*(int*)&first))) {
+                                continue;
+                            }
+                        }
+                    }
+                }
+                break;
+            }
         }
     }
-    if (first < last && (last[-1] == L'\\' || last[-1] == L'/'))
-        return last;
-    if ((first + 2 <= last) && (first[0] == L'\\' || first[0] == L'/') &&
-        (first[1] == L'\\' || first[1] == L'/'))
-        first = SkipComponent(first, last);
-    wchar_t* p = last - 1;
-    while (first <= p) {
-        wchar_t c = *p;
-        if (c == L'\\' || c == L'/' || c == L':')
-            break;
-        if (c == L'.')
-            return p;
-        if (--p < first)
-            return last;
-    }
-    return last;
+    t1013 = (*(int*)&last);
+    return (wchar_t*)t1013;
 }
 
 // @ 0x00920ee0
@@ -1426,6 +1489,7 @@ Semaphore_s00922500* Semaphore_s00922500::Create(Semaphore_s00922500* p)
 // @ 0x00922940
 RetailThread::Status RetailThread::WaitForEnd(const unsigned& timeout, int* pValue)
 {
+    _ReadWriteBarrier(); // Keep the timeout load after the register saves and the mpData test.
     if (mpData) {
         if (mpData->mhThread != 0) {
             unsigned t = timeout;
@@ -2375,7 +2439,11 @@ void* StringPool::Intern(const char* s)
     return result;
 }
 
+void FUN_00926930(int, void*);  // 0x00926930 (defined in SPEngine/SPGraphicsLightingManager.cpp)
+
 }} // namespace EA::Allocator
+
+namespace mig_00928b00 { void FUN_00928de0_mig(const char*); }  // 0x00928de0 (defined below)
 
 // =============================================================================
 // Phase-1 migration from match/slices.  Each block keeps the slice's
@@ -2391,7 +2459,6 @@ typedef unsigned char uint8_s009272c0;
 
 void* __stdcall VirtualAllocLocal(void*, unsigned, unsigned, unsigned);
 void* __cdecl operatorNewLocal(unsigned, const char*, int, int, const char*, int);
-void* __cdecl operatorNewRawLocal(void*, int, unsigned);
 void* __cdecl fun_00926100(void*);
 
 
@@ -2436,7 +2503,49 @@ void cLocalLightInfo_s009272c0::Release(int param)
 }
 
 struct MemPool_s009272c0 {
-    uint8_s009272c0 m[0x510];
+    uint8_s009272c0  mInitialized;                    // +0x000
+    uint32_s009272c0 mMaxFastBinSize;                 // +0x004
+    uint32_s009272c0 mFastBins[10];                   // +0x008
+    uint32_s009272c0 mBins[256];                      // +0x030
+    uint32_s009272c0 mFenceChunk[4];                  // +0x430
+    uint32_s009272c0 mpTopChunk;                      // +0x440
+    uint32_s009272c0 mTopTag;                         // +0x444
+    uint32_s009272c0 mHeadCoreBlock[8];               // +0x448
+    uint32_s009272c0 mpTrimEnd;                       // +0x468
+    uint8_s009272c0  mTrimEndFixed;                   // +0x46c
+    uint8_s009272c0  mAutoHeapValidation;             // +0x46d
+    uint32_s009272c0 mOption470;                      // +0x470
+    uint8_s009272c0  mFill474;                        // +0x474
+    uint8_s009272c0  mFill475;                        // +0x475
+    uint32_s009272c0 mOption478;                      // +0x478
+    uint32_s009272c0 mOption47c;                      // +0x47c
+    uint32_s009272c0 mOption480;                      // +0x480
+    uint8_s009272c0  mFlag484;                        // +0x484
+    uint32_s009272c0 mMappedCount;                    // +0x488
+    uint32_s009272c0 mMaxMappedCount;                 // +0x48c
+    uint32_s009272c0 mMMapThreshold;                  // +0x490
+    uint32_s009272c0 mMaxMMapThreshold;               // +0x494
+    uint8_s009272c0  mFlag498;                        // +0x498
+    uint32_s009272c0 mHeadMappedChunk[4];             // +0x49c
+    uint32_s009272c0 mOption4ac;                      // +0x4ac
+    uint32_s009272c0 mOption4b0;                      // +0x4b0
+    uint32_s009272c0 mOption4b4;                      // +0x4b4
+    void (*mpAssertionFailureFunction)(int, void*);   // +0x4b8
+    void*            mpAssertionFailureContext;       // +0x4bc
+    void (*mpTraceFunction)(const char*);             // +0x4c0
+    void*            mpTraceContext;                  // +0x4c4
+    uint32_s009272c0 mMaxTotal;                       // +0x4c8
+    uint32_s009272c0 mPageGranularity;                // +0x4cc
+    uint32_s009272c0 mSavedTop;                       // +0x4d0
+    uint32_s009272c0 mPageSize;                       // +0x4d4
+    uint32_s009272c0 mCoreIncrementSize;              // +0x4d8
+    uint32_s009272c0 mMinCoreSize;                    // +0x4dc
+    uint8_s009272c0  mFlag4e0;                        // +0x4e0
+    void*            mpMutex;                         // +0x4e4
+    uint32_s009272c0 mMutexData[8];                   // +0x4e8
+    void*            mpHook;                          // +0x508
+    uint8_s009272c0  mHooked;                         // +0x50c
+
     MemPool_s009272c0* Init(int, int, int, int, int, int);    // 0x00927860
     void* Alloc(unsigned);                                   // 0x009272c0
     void ShrinkHeap();                                       // 0x00927700
@@ -2451,43 +2560,48 @@ struct MemPool_s009272c0 {
 // @ 0x00927860
 MemPool_s009272c0* MemPool_s009272c0::Init(int a, int b, int c, int d, int e, int f)
 {
-    *(uint8_s009272c0*)((char*)this + 0x000) = 0;
-    F32_9272(0x004) = 0;
-    F32_9272(0x008) = 0; F32_9272(0x00c) = 0; F32_9272(0x010) = 0; F32_9272(0x014) = 0;
-    F32_9272(0x018) = 0; F32_9272(0x01c) = 0; F32_9272(0x020) = 0; F32_9272(0x024) = 0;
-    F32_9272(0x028) = 0; F32_9272(0x02c) = 0;
-    operatorNewRawLocal((char*)this + 0x30, 0, 0x400);
-    F32_9272(0x430) = 0; F32_9272(0x434) = 0; F32_9272(0x438) = 0; F32_9272(0x43c) = 0;
-    F32_9272(0x440) = 0; F32_9272(0x444) = 0;
-    F32_9272(0x448) = 0; F32_9272(0x44c) = 0; F32_9272(0x450) = 0; F32_9272(0x454) = 0;
-    F32_9272(0x458) = 0; F32_9272(0x45c) = 0; F32_9272(0x460) = 0; F32_9272(0x464) = 0;
-    F32_9272(0x468) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x46c) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x46d) = 1;
-    F32_9272(0x470) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x474) = 9;
-    *(uint8_s009272c0*)((char*)this + 0x475) = 10;
-    F32_9272(0x478) = 0; F32_9272(0x47c) = 0; F32_9272(0x480) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x484) = 0;
-    F32_9272(0x488) = 0; F32_9272(0x48c) = 0; F32_9272(0x490) = 0; F32_9272(0x494) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x498) = 0;
-    F32_9272(0x49c) = 0; F32_9272(0x4a0) = 0; F32_9272(0x4a4) = 0; F32_9272(0x4a8) = 0;
-    F32_9272(0x4ac) = 0; F32_9272(0x4b0) = 0;
-    F32_9272(0x4b4) = 0x100;
-    F32_9272(0x4c8) = 0; F32_9272(0x4cc) = 0; F32_9272(0x4d0) = 0;
-    F32_9272(0x4d4) = 0x1000;
-    F32_9272(0x4d8) = 0x1000000;
-    F32_9272(0x4dc) = 0x400000;
-    *(uint8_s009272c0*)((char*)this + 0x4e0) = 0;
-    F32_9272(0x4e4) = 0;
-    F32_9272(0x4e8) = 0; F32_9272(0x4ec) = 0; F32_9272(0x4f0) = 0; F32_9272(0x4f4) = 0;
-    F32_9272(0x4f8) = 0; F32_9272(0x4fc) = 0; F32_9272(0x500) = 0; F32_9272(0x504) = 0;
-    F32_9272(0x508) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x50c) = 0;
-    F32_9272(0x4b8) = (uint32_s009272c0)(void*)&EA::Allocator::ChunkToMemory;
-    F32_9272(0x4bc) = (uint32_s009272c0)this;
-    F32_9272(0x4c0) = (uint32_s009272c0)(void*)&fun_00926fd0;
-    F32_9272(0x4c4) = (uint32_s009272c0)this;
+    mInitialized = 0;
+    mMaxFastBinSize = 0;
+    memset(mFastBins, 0, sizeof(mFastBins));
+    memset(mBins, 0, sizeof(mBins));
+    memset(mFenceChunk, 0, sizeof(mFenceChunk));
+    mpTopChunk = 0;
+    mTopTag = 0;
+    memset(mHeadCoreBlock, 0, sizeof(mHeadCoreBlock));
+    mpTrimEnd = 0;
+    mTrimEndFixed = 0;
+    mAutoHeapValidation = 1;
+    mOption470 = 0;
+    mFill474 = 9;
+    mFill475 = 10;
+    mOption478 = 0;
+    mOption47c = 0;
+    mOption480 = 0;
+    mFlag484 = 0;
+    mMappedCount = 0;
+    mMaxMappedCount = 0;
+    mMMapThreshold = 0;
+    mMaxMMapThreshold = 0;
+    mFlag498 = 0;
+    memset(mHeadMappedChunk, 0, sizeof(mHeadMappedChunk));
+    mOption4ac = 0;
+    mOption4b0 = 0;
+    mOption4b4 = 0x100;
+    mMaxTotal = 0;
+    mPageGranularity = 0;
+    mSavedTop = 0;
+    mPageSize = 0x1000;
+    mCoreIncrementSize = 0x1000000;
+    mMinCoreSize = 0x400000;
+    mFlag4e0 = 0;
+    mpMutex = 0;
+    memset(mMutexData, 0, sizeof(mMutexData));
+    mpHook = 0;
+    mHooked = 0;
+    mpAssertionFailureFunction = &EA::Allocator::FUN_00926930;
+    mpAssertionFailureContext = this;
+    mpTraceFunction = &mig_00928b00::FUN_00928de0_mig;
+    mpTraceContext = this;
     LazyInit(a, b, c, d, e, f);
     return this;
 }
@@ -3228,101 +3342,103 @@ void* cSPMemPool_s00927be0::ReallocCore(void* p, int sz, int a3)
     if (p == 0)
         return AllocCore((uint32_s00927be0)sz, (uint32_s00927be0)a3);
     uint32_s00927be0 nb = (uint32_s00927be0)sz + 0xb;
-    if (nb <= 0x10)
-        nb = 0x10;
-    else
+    if (nb > 0x10)
         nb &= 0xfffffff8u;
+    else
+        nb = 0x10;
     Chunk_s00927be0* c = (Chunk_s00927be0*)((char*)p - 8);
-    uint32_s00927be0 head = c->size;
-    uint32_s00927be0 csize = head & 0x7ffffff8;
-    if ((head & 2) != 0) {
-        if (nb + 4 <= csize)
-            return p;
-        void* np = AllocCore(nb - 7, (uint32_s00927be0)a3);
-        if (np == 0)
-            return 0;
-        uint32_s00927be0 saved = freeGuard;
-        freeGuard = 0;
-        memcpyLocal(np, p, csize - 8);
-        Free(p);
-        freeGuard = saved;
-        return np;
-    }
-    uint32_s00927be0 total = 0;
-    if (nb <= csize) {
-        total = csize;
-    } else {
-        Chunk_s00927be0* nx = (Chunk_s00927be0*)((char*)c + csize);
-        if (nx == top) {
-            uint32_s00927be0 nsz = nx->size & 0x7ffffff8;
-            if (csize + nsz >= nb + 0x10) {
-                c->size = (head & 0x80000007) | nb;
-                Chunk_s00927be0* nt = (Chunk_s00927be0*)((char*)c + nb);
-                top = nt;
-                SetTop(nt, csize + nsz - nb);
-                return p;
+    uint32_s00927be0 csize = c->size & 0x7ffffff8;
+    void* result;
+    if (!(c->size & 2)) {
+        Chunk_s00927be0* newp;
+        uint32_s00927be0 newSize;
+        if (nb <= csize) {
+            newp = c;
+            newSize = csize;
+        } else {
+            Chunk_s00927be0* next = (Chunk_s00927be0*)((char*)c + csize);
+            if (next == top) {
+                newSize = csize + (next->size & 0x7ffffff8);
+                if (newSize >= nb + 0x10) {
+                    c->size = (c->size & 0x80000007) | nb;
+                    top = (Chunk_s00927be0*)((char*)c + nb);
+                    SetTop(top, newSize - nb);
+                    return p;
+                }
             }
-        }
-        if (nx != top) {
-            uint32_s00927be0 nsz = nx->size & 0x7ffffff8;
-            if ((*(uint32_s00927be0*)((char*)nx + nsz + 4) & 1) == 0) {
-                if (nsz + csize >= nb) {
-                    nx->fd->bk = nx->bk;
-                    nx->bk->fd = nx->fd;
-                    total = csize + nsz;
+            if (next != top && !(((Chunk_s00927be0*)((char*)next + (next->size & 0x7ffffff8)))->size & 1)
+                &&
+                (newSize = csize + (next->size & 0x7ffffff8)) >= nb) {
+                next->fd->bk = next->bk;
+                next->bk->fd = next->fd;
+                newp = c;
+            } else {
+                void* mem = AllocCore(nb - 7, (uint32_s00927be0)a3);
+                if (mem != 0) {
+                    newp = (Chunk_s00927be0*)((char*)mem - 8);
+                    if (newp == (Chunk_s00927be0*)((char*)c + csize)) {
+                        newSize = csize + (newp->size & 0x7ffffff8);
+                        newp = c;
+                    } else {
+                        uint32_s00927be0 saved = freeGuard;
+                        uint32_s00927be0 copySize = csize - 4;
+                        freeGuard = 0;
+                        if (copySize > 0x20) {
+                            memcpyLocal(mem, p, copySize);
+                        } else {
+                            uint32_s00927be0* d = (uint32_s00927be0*)mem;
+                            const uint32_s00927be0* s = (const uint32_s00927be0*)p;
+                            switch (copySize >> 2) {
+                            case 8: *d++ = *s++;
+                            case 7: *d++ = *s++;
+                            case 6: *d++ = *s++;
+                            case 5: *d++ = *s++;
+                            case 4: *d++ = *s++;
+                            case 3: *d++ = *s++;
+                            case 2: *d++ = *s++;
+                            case 1: *d++ = *s++;
+                            }
+                        }
+                        Free(p);
+                        freeGuard = saved;
+                        return (char*)newp + 8;
+                    }
+                } else {
+                    return 0;
                 }
             }
         }
-        if (total == 0) {
-            void* np = AllocCore(nb - 7, (uint32_s00927be0)a3);
-            if (np == 0)
-                return 0;
-            Chunk_s00927be0* nc = (Chunk_s00927be0*)((char*)np - 8);
-            if (nc == nx) {
-                total = csize + (nc->size & 0x7ffffff8);
-            } else {
-                uint32_s00927be0 copySize = csize - 4;
+        uint32_s00927be0 rem = newSize - nb;
+        if (rem < 0x10) {
+            c->size = (c->size & 0x80000007) | newSize;
+            ((Chunk_s00927be0*)((char*)c + newSize))->size |= 1;
+        } else {
+            Chunk_s00927be0* tail = (Chunk_s00927be0*)((char*)c + nb);
+            c->size = (c->size & 0x80000007) | nb;
+            tail->size = rem | 1;
+            ((Chunk_s00927be0*)((char*)tail + rem))->prevSize = rem;
+            ((Chunk_s00927be0*)((char*)tail + rem))->size |= 1;
+            uint32_s00927be0 saved = freeGuard;
+            freeGuard = 0;
+            Free((char*)tail + 8);
+            freeGuard = saved;
+        }
+        result = p;
+    } else {
+        if (nb + 4 <= csize) {
+            result = p;
+        } else {
+            result = AllocCore(nb - 7, (uint32_s00927be0)a3);
+            if (result != 0) {
+                memcpyLocal(result, p, csize - 8);
                 uint32_s00927be0 saved = freeGuard;
                 freeGuard = 0;
-                if (copySize > 0x20) {
-                    memcpyLocal(np, p, copySize);
-                } else {
-                    uint32_s00927be0* d = (uint32_s00927be0*)np;
-                    const uint32_s00927be0* s = (const uint32_s00927be0*)p;
-                    switch (copySize >> 2) {
-                    case 8: *d++ = *s++;
-                    case 7: *d++ = *s++;
-                    case 6: *d++ = *s++;
-                    case 5: *d++ = *s++;
-                    case 4: *d++ = *s++;
-                    case 3: *d++ = *s++;
-                    case 2: *d++ = *s++;
-                    case 1: *d = *s;
-                    default: break;
-                    }
-                }
                 Free(p);
                 freeGuard = saved;
-                return np;
             }
         }
     }
-    uint32_s00927be0 remaining = total - nb;
-    if (remaining < 0x10) {
-        c->size = (c->size & 0x80000007) | total;
-        *(uint32_s00927be0*)((char*)c + total + 4) |= 1;
-        return p;
-    }
-    c->size = (c->size & 0x80000007) | nb;
-    Chunk_s00927be0* tail = (Chunk_s00927be0*)((char*)c + nb);
-    tail->size = remaining | 1;
-    *(uint32_s00927be0*)((char*)tail + remaining + 4) |= 1;
-    *(uint32_s00927be0*)((char*)tail + remaining) = remaining;
-    uint32_s00927be0 saved = freeGuard;
-    freeGuard = 0;
-    Free((char*)tail + 8);
-    freeGuard = saved;
-    return p;
+    return result;
 }
 
 } // namespace mig_00927be0
@@ -3393,7 +3509,10 @@ bool __fastcall FUN_00929000_mig(char* self, int edx_unused)
 
 } // namespace mig_00929000
 
-// defined in _at_00990000.cpp, _at_00928b00_b.cpp and EASprintf.cpp
+// defined in _at_00990000.cpp, _at_00928b00_b.cpp, SurfaceDecalManager.cpp, GlobalOperatorNew.cpp and EASprintf.cpp
+struct DecalCell;
+struct DecalCellVector { void DoInsertValue(DecalCell**, DecalCell**); };        // 0x00a80dd0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct VecPB { void push_back(unsigned* v); };                                   // 0x00997b10
 namespace EA { namespace Allocator { struct BigFile { char FUN_00929290(); }; }} // 0x00929290
 extern "C" int Snprintf16(wchar_t* pDestination, unsigned int n, const wchar_t* pFormat, ...);
@@ -3484,9 +3603,22 @@ struct BigFile {
     __forceinline char FUN_00929290() { return ((::EA::Allocator::BigFile*)this)->FUN_00929290(); }   // 0x00929290
     char FUN_00929310();
     void FUN_00929450();
-    char FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4);
-    char FUN_009297a0(unsigned lo, int hi);
-    char FUN_00929900(unsigned lo, int hi, int whence);
+    bool FUN_00929470(unsigned int nAccessFlags, int nCreationDisposition, int nSharing, int nUsageHints);
+    char FUN_009297a0(u64_s00928b00 size);
+    char FUN_00929900(__int64 offset, int whence);
+    // size of all parts together, and the position counted over all parts
+    u64_s00928b00 GetSize() const
+    {
+        u64_s00928b00 full = (u64_s00928b00)((u32_s00928b00)(mpEnd - mpBegin) - 1) * 0x40000000u;
+        return full + ((::EA::IO::IStream**)mpEnd)[-1]->GetSize();
+    }
+    u64_s00928b00 GetPosition() const
+    {
+        if (mpBegin != mpEnd)
+            return (u64_s00928b00)(u32_s00928b00)mnIndex * 0x40000000u + mnOffset;
+        return 0;
+    }
+    bool FUN_00929a70(const void* data, unsigned size);   // writes across the 1 GiB streams
     __int64 FUN_00928fc0();
     char FUN_00929000();
 };
@@ -3688,222 +3820,213 @@ void BigFile::FUN_00929450()
 }
 
 // @ 0x00929470
-char __thiscall BigFile::FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4)
+bool __thiscall BigFile::FUN_00929470(unsigned int nAccessFlags, int nCreationDisposition, int nSharing, int nUsageHints)
 {
-    u32_s00928b00 flags = (u32_s00928b00)flagsArg;
-    if (mpBegin == mpEnd && flags != 0) {
-        if (mode == 6)
-            mode = ((flags & 2) != 0) + 3;
-        if (mName[0] == 0) {
+    if (mpBegin == mpEnd && nAccessFlags != 0) {
+        if (nCreationDisposition == 6)
+            nCreationDisposition = (nAccessFlags & 2) ? 4 : 3;
+        if (mName[0] == 0 || wcslen(mName) >= 0xff) {
             mnLastError = 0xcfde0003;
-            return 0;
+            return false;
         }
-        wchar_t* s = mName;
-        do { } while (*s++ != 0);
-        if ((u32_s00928b00)(s - (mName + 1)) >= 0xff) {
-            mnLastError = 0xcfde0003;
-            return 0;
-        }
-        u32_s00928b00 count = 1;
+        wchar_t tmp[0x104];
+        unsigned int count = 0;
         if (::EA::IO::File::Exists(mName)) {
-            wchar_t tmp[0x104];
-            u32_s00928b00 idx = 1;
-            do {
+            count = 1;
+            for (unsigned int idx = 1; idx < 0x3e7; ++idx) {
                 FUN_00928f00(tmp, 0x104, idx);
                 if (!::EA::IO::File::Exists(tmp))
                     break;
-                count = count + 1;
+                ++count;
                 if (::EA::IO::File::GetSize(tmp) != 0x40000000u)
                     break;
-                idx = idx + 1;
-            } while (idx < 0x3e7);
-            if (mode == 1) {
-                mnLastError = 0xcfde000a;
-                return 0;
             }
-        } else if (mode == 3 || mode == 5) {
-            mnLastError = 0xcfde0004;
-            return 0;
         }
-        void* fs = ::operator new[](0x22c, "BigFileStream", 0, 0, 0, 0);
-        if (fs) fs = new (fs) ::EA::IO::FileStream(mName);
+        if (count == 0) {
+            if (nCreationDisposition == 3 || nCreationDisposition == 5) {
+                mnLastError = 0xcfde0004;
+                return false;
+            }
+        } else if (nCreationDisposition == 1) {
+            mnLastError = 0xcfde000a;
+            return false;
+        }
+        if (count == 0)
+            count = 1;
+        ::EA::IO::FileStream* pStream = new ("BigFileStream", 0, 0, 0, 0) ::EA::IO::FileStream(mName);
         if (mpEnd < mpCapacity) {
             void** slot = mpEnd;
             mpEnd = slot + 1;
-            if (slot) *slot = fs;
+            if (slot) *slot = pStream;
         } else {
-            FUN_00a80dd0_mig(mpEnd, &fs);
+            ((::DecalCellVector*)this)->DoInsertValue((::DecalCell**)mpEnd, (::DecalCell**)&pStream);
         }
-        void* obj = mpEnd[-1];
-        (*(void(__thiscall**)(void*))((char*)*(void**)obj + 4))(obj);
-        void* obj2 = mpEnd[-1];
-        char ok = (*(char(__thiscall**)(void*, u32_s00928b00, u32_s00928b00, u32_s00928b00, u32_s00928b00))((char*)*(void**)obj2 + 0x4c))(
-            obj2, flags, mode, a3, a4);
-        if (!ok) {
-            void* obj3 = mpEnd[-1];
-            mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)obj3 + 0x14))(obj3);
+        static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->AddRef();
+        if (!static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->Open(nAccessFlags, nCreationDisposition, nSharing, nUsageHints)) {
+            mnLastError = static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->GetState();
             FUN_00929290();
-            return 0;
+            return false;
         }
-        if (mode == 2 || mode == 5) {
-            wchar_t tmp[0x104];
-            for (u32_s00928b00 i = 1; i < count; i = i + 1) {
+        if (nCreationDisposition == 2 || nCreationDisposition == 5) {
+            for (unsigned int i = 1; i < count; ++i) {
                 FUN_00928f00(tmp, 0x104, i);
                 ::EA::IO::File::Remove(tmp);
             }
         } else {
-            wchar_t tmp[0x104];
-            for (u32_s00928b00 i = 1; i < count; i = i + 1) {
+            for (unsigned int i = 1; i < count; ++i) {
                 FUN_00928f00(tmp, 0x104, i);
-                void* nf = ::operator new[](0x22c, "BigFileStream", 0, 0, 0, 0);
-                if (nf) nf = new (nf) ::EA::IO::FileStream(tmp);
-                ((::VecPB*)this)->push_back((unsigned*)&nf);
-                void* obj4 = mpEnd[-1];
-                (*(void(__thiscall**)(void*))((char*)*(void**)obj4 + 4))(obj4);
-                void* obj5 = mpEnd[-1];
-                char ok2 = (*(char(__thiscall**)(void*, u32_s00928b00, u32_s00928b00, u32_s00928b00, u32_s00928b00))((char*)*(void**)obj5 + 0x4c))(
-                    obj5, flags, 3, a3, a4);
-                if (!ok2) {
-                    void* obj6 = mpEnd[-1];
-                    mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)obj6 + 0x14))(obj6);
+                pStream = new ("BigFileStream", 0, 0, 0, 0) ::EA::IO::FileStream(tmp);
+                ((::VecPB*)this)->push_back((unsigned*)&pStream);
+                static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->AddRef();
+                if (!static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->Open(nAccessFlags, 3, nSharing, nUsageHints)) {
+                    mnLastError = static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->GetState();
                     FUN_00929290();
-                    return 0;
+                    return false;
                 }
             }
         }
-        mnFlags = flags;
-        mPad438[0] = mode;
-        mnArg0 = a3;
-        mnArg1 = a4;
+        mnFlags = nAccessFlags;
+        mPad438[0] = nCreationDisposition;
+        mnArg0 = nSharing;
+        mnArg1 = nUsageHints;
         mnLastError = 0;
         mnIndex = 0;
         mnOffset = 0;
     }
-    return (char)(mpBegin != mpEnd);
+    return mpBegin != mpEnd;
 }
 
 // @ 0x009297a0
-char __thiscall BigFile::FUN_009297a0(unsigned lo, int hi)
+char __thiscall BigFile::FUN_009297a0(u64_s00928b00 size)
 {
-    if (mpBegin == mpEnd)
-        return 0;
-    u32_s00928b00 want;
-    u32_s00928b00 wantOff;
-    if (lo == 0 && hi == 0) {
-        want = 1;
-        wantOff = 0;
-    } else {
-        u32_s00928b00 a = lo + 0x3fffffff;
-        u32_s00928b00 b = (u32_s00928b00)hi + (lo > 0xc0000000u ? 1u : 0u);
-        want = (a >> 0x1e) | (b * 4);
-        wantOff = ((lo - 1) & 0x3fffffff) + 1;
-    }
-    u32_s00928b00 n = (u32_s00928b00)(mpEnd - mpBegin);
-    if (want < n) {
-        u32_s00928b00 u = n;
-        do {
-            u32_s00928b00 prev = u;
-            if (!FUN_00929000()) {
-                void* o = mpBegin[mnIndex];
-                mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o + 0x24))(o, 0);
-                return 0;
-            }
-            u = prev - 1;
-        } while (want < u);
-        if (u <= (u32_s00928b00)mnIndex) {
-            mnIndex = (int)(u - 1);
-            mnOffset = 0x40000000;
+    if (mpBegin != mpEnd) {
+        u32_s00928b00 want;
+        u32_s00928b00 wantOff;
+        if (size == 0) {
+            want = 1;
+            wantOff = 0;
+        } else {
+            want = (u32_s00928b00)((size + 0x3fffffff) >> 30);
+            wantOff = (((u32_s00928b00)size - 1) & 0x3fffffff) + 1;
         }
-    } else {
-        while (n < want) {
-            void* o = mpBegin[n - 1];
-            char ok = (*(char(__thiscall**)(void*, u32_s00928b00))((char*)*(void**)o + 0x20))(o, 0x40000000);
-            if (!ok) {
-                void* o2 = mpBegin[n - 1];
-                mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)o2 + 0x14))(o2);
-                FUN_009290a0();
-                return 0;
+        u32_s00928b00 count = (u32_s00928b00)(mpEnd - mpBegin);
+        if (count > want) {
+            do {
+                if (!FUN_00929000()) {
+                    FUN_009290a0();
+                    return 0;
+                }
+                --count;
+            } while (count > want);
+            if ((u32_s00928b00)mnIndex >= count) {
+                mnIndex = (int)(count - 1);
+                mnOffset = 0x40000000;
             }
-            if (!FUN_00929310()) {
-                FUN_009290a0();
-                return 0;
-            }
-            n = n + 1;
+        } else if (count < want) {
+            do {
+                if (!((::EA::IO::IStream**)mpBegin)[count - 1]->SetSize(0x40000000)) {
+                    mnLastError = ((::EA::IO::IStream**)mpBegin)[count - 1]->GetState();
+                    FUN_009290a0();
+                    return 0;
+                }
+                if (!FUN_00929310()) {
+                    FUN_009290a0();
+                    return 0;
+                }
+                ++count;
+            } while (count < want);
         }
-    }
-    {
-        void* o = mpBegin[n - 1];
-        if ((*(char(__thiscall**)(void*, u32_s00928b00))((char*)*(void**)o + 0x20))(o, wantOff)) {
-            if (wantOff < mnOffset)
-                mnOffset = wantOff;
-            void* o2 = mpBegin[mnIndex];
-            mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o2 + 0x24))(o2, 0);
-            return 1;
+        if (!((::EA::IO::IStream**)mpBegin)[count - 1]->SetSize(wantOff)) {
+            mnLastError = ((::EA::IO::IStream**)mpBegin)[count - 1]->GetState();
+            FUN_009290a0();
+            return 0;
         }
-        void* o3 = mpBegin[n - 1];
-        mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)o3 + 0x14))(o3);
-        void* o4 = mpBegin[mnIndex];
-        mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o4 + 0x24))(o4, 0);
+        if (mnOffset > wantOff)
+            mnOffset = wantOff;
+        FUN_009290a0();
+        return 1;
     }
     return 0;
 }
 
 // @ 0x00929900
-char __thiscall BigFile::FUN_00929900(unsigned lo, int hi, int whence)
+char __thiscall BigFile::FUN_00929900(__int64 offset, int whence)
 {
-    if (mpBegin == mpEnd)
-        return 0;
-    unsigned __int64 base = (unsigned __int64)((u32_s00928b00)(mpEnd - mpBegin) - 1) * 0x40000000u;
-    base += (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)mpEnd[-1] + 0x1c))(mpEnd[-1]);
-    unsigned __int64 arg = (unsigned __int64)lo | ((unsigned __int64)(u32_s00928b00)hi << 32);
-    unsigned __int64 target;
-    if (whence == 0) {
-        target = arg;
-    } else if (whence == 2) {
-        target = base + arg;
-    } else {
-        unsigned __int64 curPos = 0;
-        if (mpBegin != mpEnd)
-            curPos = (unsigned __int64)(u32_s00928b00)mnIndex * 0x40000000u + mnOffset;
-        target = curPos + arg;
-    }
-    u32_s00928b00 want;
-    u32_s00928b00 wantOff;
-    if ((__int64)target < 0 || target == 0) {
-        want = 0; wantOff = 0;
-    } else {
-        unsigned __int64 m = target - 1;
-        want = (u32_s00928b00)(m >> 0x1e);
-        wantOff = (u32_s00928b00)(m & 0x3fffffff) + 1;
-    }
-    bool failed = false;
-    while (want >= (u32_s00928b00)(mpEnd - mpBegin)) {
-        u32_s00928b00 idx = (u32_s00928b00)(mpEnd - mpBegin) - 1;
-        mnIndex = (int)idx;
-        void* o = mpBegin[idx];
-        if (!(*(char(__thiscall**)(void*, u32_s00928b00, int))((char*)*(void**)o + 0x28))(o, 0x40000000, 0)) {
-            failed = true;
-            break;
+    if (mpBegin != mpEnd) {
+        u64_s00928b00 size = GetSize();
+        __int64 target;
+        if (whence == 0)
+            target = offset;
+        else if (whence == 2)
+            target = size + offset;
+        else
+            target = GetPosition() + offset;
+        if (target < 0)
+            target = 0;
+        u32_s00928b00 want = target == 0 ? 0 : (u32_s00928b00)((u64_s00928b00)(target - 1) >> 30);
+        u32_s00928b00 wantOff = target == 0 ? 0 : (((u32_s00928b00)target - 1) & 0x3fffffff) + 1;
+        while (want >= (u32_s00928b00)(mpEnd - mpBegin)) {
+            mnIndex = (int)((u32_s00928b00)(mpEnd - mpBegin) - 1);
+            if (!((::EA::IO::IStream**)mpBegin)[mnIndex]->SetPosition(0x40000000, (::EA::IO::PositionType)0) || !((::EA::IO::IStream**)mpBegin)[mnIndex]->Write(0, 0)) {
+                mnLastError = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetState();
+                mnOffset = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetPosition((::EA::IO::PositionType)0);
+                return 0;
+            }
+            FUN_00929310();
         }
-        void* o2 = mpBegin[mnIndex];
-        if (!(*(char(__thiscall**)(void*, int, int))((char*)*(void**)o2 + 0x38))(o2, 0, 0)) {
-            failed = true;
-            break;
-        }
-        FUN_00929310();
-    }
-    if (!failed) {
         mnIndex = (int)want;
         mnOffset = wantOff;
-        void* o = mpBegin[want];
-        if ((*(char(__thiscall**)(void*, u32_s00928b00, int))((char*)*(void**)o + 0x28))(o, wantOff, 0))
-            return 1;
+        if (!((::EA::IO::IStream**)mpBegin)[want]->SetPosition(wantOff, (::EA::IO::PositionType)0)) {
+            mnLastError = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetState();
+            mnOffset = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetPosition((::EA::IO::PositionType)0);
+            return 0;
+        }
+        return 1;
     }
-    void* of = mpBegin[mnIndex];
-    mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)of + 0x14))(of);
-    void* of2 = mpBegin[mnIndex];
-    mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)of2 + 0x24))(of2, 0);
     return 0;
+}
+
+// @ 0x00929a70
+bool BigFile::FUN_00929a70(const void* data, unsigned size)
+{
+    if (mpBegin == mpEnd) {
+        mnLastError = (u32_s00928b00)-2;
+        return false;
+    }
+    if (!(mnFlags & 2)) {
+        mnLastError = 0xcfde0006;
+        return false;
+    }
+    const char* p = (const char*)data;
+    while (true) {
+        if (size <= 0x40000000 && mnOffset + size <= 0x40000000) {
+            if (!((::EA::IO::IStream**)mpBegin)[mnIndex]->Write(p, size)) {
+                mnLastError = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetState();
+                FUN_009290a0();
+                return false;
+            }
+            mnOffset += size;
+            return true;
+        }
+        unsigned room = 0x40000000 - mnOffset;
+        if (room != 0) {
+            if (!((::EA::IO::IStream**)mpBegin)[mnIndex]->Write(p, room)) {
+                mnLastError = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetState();
+                mnOffset = (u32_s00928b00)((::EA::IO::IStream**)mpBegin)[mnIndex]->GetPosition(::EA::IO::kPositionTypeBegin);
+                return false;
+            }
+            mnOffset += room;
+            p += room;
+            size -= room;
+        }
+        if (mpBegin + mnIndex + 1 == mpEnd && !FUN_00929310()) {
+            mnOffset = (u32_s00928b00)((::EA::IO::IStream**)mpBegin)[mnIndex]->GetPosition(::EA::IO::kPositionTypeBegin);
+            return false;
+        }
+        ++mnIndex;
+        mnOffset = 0;
+        ((::EA::IO::IStream**)mpBegin)[mnIndex]->SetPosition(0, ::EA::IO::kPositionTypeBegin);
+    }
 }
 
 } // namespace mig_00928b00
@@ -4043,6 +4166,7 @@ struct WString_s0092abb0 {
                           mpCapacity(::gEmptyString16 + 1) {}
     void assign(const wchar_t*, const wchar_t*);
     unsigned find(const wchar_t*, unsigned);
+    const wchar_t* c_str() const { return mpBegin; }
 };
 struct WStringVec_s0092abb0 {
     WString_s0092abb0* mpBegin; WString_s0092abb0* mpEnd; WString_s0092abb0* mpCapacity;
@@ -4097,24 +4221,34 @@ CommandLine_s0092abb0::CommandLine_s0092abb0() : mStringArray() {}
 unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, bool sub,
                                              WString_s0092abb0* out, int start)
 {
-    unsigned result = 0xffffffff;
+    int result = -1;
     if (start < 0)
         start = 0;
-    unsigned count = (unsigned)((char*)mStringArray.mpEnd - (char*)mStringArray.mpBegin) >> 4;
-    if ((unsigned)start < count) {
-        for (; (unsigned)start < count; ++start) {
-            WString_s0092abb0* cur = (WString_s0092abb0*)((char*)mStringArray.mpBegin + (start << 4));
-            if (sub) {
-                if (exact) {
-                    if (LanguageEquals(cur, arg)) { result = (unsigned)start; break; }
-                } else if (((WString*)cur)->find(arg, 0) != (unsigned)-1) {
-                    result = (unsigned)start; break;
+    unsigned count = (unsigned)(mStringArray.mpEnd - mStringArray.mpBegin);
+    unsigned i;
+    for (i = (unsigned)start; i < count; i++) {
+        if (sub) {
+            if (exact) {
+                if (LanguageEquals(&mStringArray.mpBegin[i], arg)) {
+                    result = i;
+                    break;
                 }
             } else {
-                if (exact) {
-                    if (_wcsicmp(cur->mpBegin, arg) == 0) { result = (unsigned)start; break; }
-                } else if (StrIStrW(cur->mpBegin, arg) != 0) {
-                    result = (unsigned)start; break;
+                if (((WString*)&mStringArray.mpBegin[i])->find(arg, 0) != (unsigned)-1) {
+                    result = i;
+                    break;
+                }
+            }
+        } else {
+            if (exact) {
+                if (_wcsicmp(mStringArray.mpBegin[i].c_str(), arg) == 0) {
+                    result = i;
+                    break;
+                }
+            } else {
+                if (StrIStrW(mStringArray.mpBegin[i].c_str(), arg) != 0) {
+                    result = i;
+                    break;
                 }
             }
         }
@@ -4126,7 +4260,7 @@ unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, boo
                 out->mpEnd = out->mpBegin;
             }
         } else {
-            WString_s0092abb0* src = (WString_s0092abb0*)((char*)mStringArray.mpBegin + (result << 4));
+            WString_s0092abb0* src = &mStringArray.mpBegin[i];
             ((WString*)out)->assign(src->mpBegin, src->mpEnd);
         }
     }
@@ -4177,54 +4311,60 @@ static int is_space_s0092d3e0(int c)
 // @ 0x0092dc50
 long double __cdecl FUN_0092dc50_s0092d3e0(const char* nptr, const char** endptr)
 {
-    const char* s = nptr;
+    struct Local {
+        // same shape as the C runtime's _Pow_int<double>
+        static __forceinline double PowInt(double x, int y)
+        {
+            unsigned int n;
+            if (y >= 0) n = (unsigned int)y;
+            else n = (unsigned int)(-y);
+            for (double z = 1.0; ; x *= x) {
+                if ((n & 1) != 0) z *= x;
+                if ((n >>= 1) == 0) return (y < 0 ? 1.0 / z : z);
+            }
+        }
+    };
     char sign = '+';
-    int c = isspace((int)(unsigned char)*s);
-    while (c != 0) { ++s; c = isspace((int)(unsigned char)*s); }
-    int d = (int)(signed char)*s;
-    ++s;
-    if (d == '-' || d == '+') { sign = (char)d; d = (int)(signed char)*s; ++s; }
-    long double value = 0.0;
+    double value = 0.0;
+    const char* s = nptr;
+    const char* last;
+    while (isspace((unsigned char)*s)) ++s;
+    last = s;
+    int d = *s++;
+    if (d == '-' || d == '+') { sign = (char)d; last = s; d = *s++; }
     while ((unsigned int)(d - 0x30) < 10) {
-        value = value * 10.0 + (long double)(d - 0x30);
-        d = (int)(signed char)*s; ++s;
+        value = value * 10.0 + (d - 0x30);
+        last = s;
+        d = *s++;
     }
-    long double scale = 1.0;
     if (d == '.') {
-        d = (int)(signed char)*s; ++s;
-        if ((unsigned int)(d - 0x30) < 10) {
-            long double frac = scale;
-            do {
-                frac = frac * 0.1;
-                value = (long double)(d - 0x30) * frac + value;
-                d = (int)(signed char)*s; ++s;
-            } while ((unsigned int)(d - 0x30) < 10);
+        double frac = 1.0;
+        last = s;
+        d = *s++;
+        while ((unsigned int)(d - 0x30) < 10) {
+            frac *= 0.1;
+            value += (d - 0x30) * frac;
+            last = s;
+            d = *s++;
         }
     }
     if (d == 'e' || d == 'E') {
-        int ec = (int)(signed char)*s;
-        unsigned int exp = 0;
-        int esign = '+';
-        ++s;
-        if (ec == '-' || ec == '+') { esign = (char)ec; ec = (int)(signed char)*s; ++s; }
-        while ((unsigned int)(ec - 0x30) < 10) {
-            exp = (unsigned int)(ec - 0x30) + exp * 10;
-            ec = (int)(signed char)*s; ++s;
+        int exp = 0;
+        char esign = '+';
+        last = s;
+        d = *s++;
+        if (d == '-' || d == '+') { esign = (char)d; last = s; d = *s++; }
+        while ((unsigned int)(d - 0x30) < 10) {
+            exp = exp * 10 + (d - 0x30);
+            last = s;
+            d = *s++;
         }
-        unsigned int e = exp;
-        long double factor = 1.0, base = 10.0;
-        if ((int)exp < 0) e = (unsigned int)-(int)exp;
-        for (;;) {
-            if ((e & 1) != 0) factor = factor * base;
-            if ((e >> 1) == 0) break;
-            base = base * base;
-            e = e >> 1;
-        }
-        if ((int)exp < 0) factor = 1.0 / factor;
-        if (esign == '-') value = value * (1.0 / factor);
-        else value = value * factor;
+        double power = Local::PowInt(10.0, exp);
+        double scale = power;
+        if (esign == '-') scale = 1.0 / power;
+        value *= scale;
     }
-    if (endptr) *endptr = s - 1;
+    if (endptr) *endptr = last;
     if (sign == '-') value = -value;
     return value;
 }
@@ -4232,57 +4372,60 @@ long double __cdecl FUN_0092dc50_s0092d3e0(const char* nptr, const char** endptr
 // @ 0x0092ddc0
 long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** endptr)
 {
+    struct Local {
+        // same shape as the C runtime's _Pow_int<double>
+        static __forceinline double PowInt(double x, int y)
+        {
+            unsigned int n;
+            if (y >= 0) n = (unsigned int)y;
+            else n = (unsigned int)(-y);
+            for (double z = 1.0; ; x *= x) {
+                if ((n & 1) != 0) z *= x;
+                if ((n >>= 1) == 0) return (y < 0 ? 1.0 / z : z);
+            }
+        }
+    };
+    double value = 0.0;
     const wchar_t* s = nptr;
+    const wchar_t* last;
     unsigned short sign = L'+';
-    int c = iswctype(*s, 8);
-    while (c != 0) { ++s; c = iswctype(*s, 8); }
-    unsigned int d = (unsigned int)*s;
-    ++s;
-    if (d == L'-' || d == L'+') { sign = (unsigned short)d; d = (unsigned int)*s; ++s; }
-    long double value = 0.0;
+    while (iswctype(*s, 8)) ++s;
+    last = s;
+    unsigned int d = *s++;
+    if (d == L'-' || d == L'+') { sign = (unsigned short)d; last = s; d = *s++; }
     while (d - 0x30 < 10) {
-        value = value * 10.0 + (long double)(int)(d - 0x30);
-        d = (unsigned int)*s; ++s;
+        value = value * 10.0 + (int)(d - 0x30);
+        last = s;
+        d = *s++;
     }
-    long double scale = 1.0;
     if (d == L'.') {
-        d = (unsigned int)*s;
-        ++s;
-        if (d - 0x30 < 10) {
-            long double frac = scale;
-            do {
-                frac = frac * 0.1;
-                d = (unsigned int)*s;
-                ++s;
-                value = (long double)(int)(d - 0x30) * frac + value;
-                d = (unsigned int)*s;
-            } while (d - 0x30 < 10);
+        double frac = 1.0;
+        last = s;
+        d = *s++;
+        while (d - 0x30 < 10) {
+            frac *= 0.1;
+            value += (int)(d - 0x30) * frac;
+            last = s;
+            d = *s++;
         }
     }
     if (d == L'e' || d == L'E') {
-        unsigned int ec = (unsigned int)*s;
-        unsigned int exp = 0;
+        int exp = 0;
         unsigned short esign = L'+';
-        ++s;
-        if (ec == L'-' || ec == L'+') { esign = (unsigned short)ec; ec = (unsigned int)*s; ++s; }
-        while (ec - 0x30 < 10) {
-            exp = (ec - 0x30) + exp * 10;
-            ec = (unsigned int)*s; ++s;
+        last = s;
+        d = *s++;
+        if (d == L'-' || d == L'+') { esign = (unsigned short)d; last = s; d = *s++; }
+        while (d - 0x30 < 10) {
+            exp = exp * 10 + (d - 0x30);
+            last = s;
+            d = *s++;
         }
-        unsigned int e = exp;
-        long double factor = 1.0, base = 10.0;
-        if ((int)exp < 0) e = (unsigned int)-(int)exp;
-        for (;;) {
-            if ((e & 1) != 0) factor = factor * base;
-            if ((e >> 1) == 0) break;
-            base = base * base;
-            e = e >> 1;
-        }
-        if ((int)exp < 0) factor = 1.0 / factor;
-        if (esign == L'-') value = value * (1.0 / factor);
-        else value = value * factor;
+        double power = Local::PowInt(10.0, exp);
+        double scale = power;
+        if (esign == L'-') scale = 1.0 / power;
+        value *= scale;
     }
-    if (endptr) *endptr = s - 1;
+    if (endptr) *endptr = last;
     if (sign == L'-') value = -value;
     return value;
 }
@@ -4290,6 +4433,25 @@ long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** 
 } // namespace mig_0092d3e0
 
 // MIG-END-5
+
+// Intrusive release: the count is at +8; the object deletes itself instead of reaching zero.
+struct RefHolder {
+    virtual ~RefHolder() {}
+    int pad4;
+    unsigned mnRefCount;         // +8
+    int Release();
+};
+
+// @ 0x0092a860
+int RefHolder::Release()
+{
+    if (mnRefCount > 1) {
+        mnRefCount = mnRefCount - 1;
+        return mnRefCount;
+    }
+    delete this;
+    return 0;
+}
 
 // Globals this file owns
 void* g_1668eb0;   // 0x01668eb0

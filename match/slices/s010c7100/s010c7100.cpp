@@ -1,5 +1,5 @@
-// Slice s010c7100 -- Havok 3.1: hkMultiSphereShape (getAabb / castRay / castRayWithCollector),
-// hkMultiRayShape (calcStatistics / getAabb) and the two hkMoppBvTreeShape query forwarders.
+// Slice s010c7100 -- Havok 3.1: hkMultiSphereShape (getAabb / castRay),
+// hkMultiRayShape::getAabb.
 // Module flags: /vc71 /O2 /MD /Gy /TP   (Havok 3.1.0 was built with VC .NET 2003 cl 13.10)
 #include "types.h"
 #include <math.h>
@@ -70,31 +70,6 @@ public:
 struct hkShapeRayCastInput  { hkVector4 m_from; hkVector4 m_to; };
 struct hkShapeRayCastOutput { hkVector4 m_hitPoint; hkUint32 m_shapeKey; float m_hitFraction; };
 
-class hkCdBody
-{ public:
-    void*    m_shape;      // +0x0
-    hkUint32 m_shapeKey;   // +0x4
-    void*    m_motion;     // +0x8
-    hkCdBody* m_parent;    // +0xc
-};
-
-class hkRayHitCollector
-{ public:
-    virtual void addHit(const hkCdBody& body, const float* hit);   // slot 0
-    float m_earlyOutHitFraction;                                   // +0x4
-};
-
-class hkStatisticsCollector
-{ public:
-    virtual void slot0();
-    virtual void beginObject(const char* name, int id, const void* obj);                          // +0x4
-    virtual void addArray(const char* name, int id, const void* ptr, int size, int sizeInMemory);  // +0x8
-    virtual void slotC();
-    virtual void slot10();
-    virtual void slot14();
-    virtual void endObject();                                                                      // +0x18
-};
-
 // ---- hkMultiSphereShape ------------------------------------------------------------------------------------
 // hkMultiSphereShape derives from a vptr+m_flags+m_userData base (as Havok's hkShape does); keeping the
 // 16-byte-aligned sphere member in the *derived* class is what makes MSVC pack it at +0x10 (a flat class
@@ -112,7 +87,7 @@ struct hkShapeBase
 struct hkMultiSphereShape : hkShapeBase
 {
     virtual hkBool castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const;                              // +0x14
-    virtual void castRayWithCollector(const hkShapeRayCastInput& in, const hkCdBody& body, hkRayHitCollector& col) const; // +0x18
+    virtual void v5();                                                                                                   // +0x18
     virtual void getAabb(const hkTransform& t, float tol, hkAabb& aabb) const;                                           // +0x1c
     hkUint32 m_n;           // +0xc
     hkVector4 m_spheres[1]; // +0x10 (w = radius)
@@ -213,25 +188,6 @@ hkBool hkMultiSphereShape::castRay(const hkShapeRayCastInput& in, hkShapeRayCast
     return hkBool(hit != 0);
 }
 
-// @ 0x010c79a0
-void hkMultiSphereShape::castRayWithCollector(const hkShapeRayCastInput& in, const hkCdBody& body,
-                                              hkRayHitCollector& col) const
-{
-    hkShapeRayCastOutput out;
-    out.m_hitFraction = col.m_earlyOutHitFraction;
-    if (castRay(in, out)) {
-        const float* m = (const float*)body.m_motion;
-        float px = out.m_hitPoint.x;
-        float py = out.m_hitPoint.y;
-        float pz = out.m_hitPoint.z;
-        out.m_hitPoint.x = m[0] * px + m[4] * py + m[8] * pz;
-        out.m_hitPoint.y = (m[1] * px + m[9] * pz) + m[5] * py;
-        out.m_hitPoint.z = m[2] * px + m[6] * py + m[10] * pz;
-        out.m_hitPoint.w = 0.0f;
-        col.addHit(body, (const float*)&out.m_hitPoint);
-    }
-}
-
 // ---- hkMultiRayShape ---------------------------------------------------------------------------------------
 // Each ray is two hkVector4 endpoints (0x20 bytes); m_rays is an hkArray's data at +0xc, size +0x10,
 // capacityAndFlags +0x14.  vptr +0x0, 8 bytes of hkShape header -> m_rays at +0xc.
@@ -241,7 +197,7 @@ struct hkMultiRayShape
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual void calcStatistics(hkStatisticsCollector* c) const;
+    virtual void v4();
     virtual void getAabb(const hkTransform& t, float tol, hkAabb& aabb) const;
     hkUint32 m_pad4;             // +0x4
     hkUint32 m_pad8;             // +0x8
@@ -249,16 +205,6 @@ struct hkMultiRayShape
     int m_numRays;               // +0x10
     int m_raysCapacityAndFlags;  // +0x14
 };
-
-// @ 0x010c7a50
-void hkMultiRayShape::calcStatistics(hkStatisticsCollector* c) const
-{
-    c->beginObject("MultiRay", 1, this);
-    if ((m_raysCapacityAndFlags & 0x80000000) == 0) {
-        c->addArray("Rays", 1, m_rays, m_numRays << 5, (m_raysCapacityAndFlags & 0x3fffffff) * (int)sizeof(hkRay));
-    }
-    c->endObject();
-}
 
 // @ 0x010c7b40
 void hkMultiRayShape::getAabb(const hkTransform& t, float tol, hkAabb& aabb) const
@@ -305,44 +251,4 @@ void hkMultiRayShape::getAabb(const hkTransform& t, float tol, hkAabb& aabb) con
         hkThreadMemory::getInstance()->deallocateChunk(pts.m_data,
             (pts.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkRay), HK_MEMORY_CLASS_ARRAY);
     }
-}
-
-// ---- hkMoppBvTreeShape -------------------------------------------------------------------------------------
-class __declspec(align(16)) hkMoppSphereVirtualMachine
-{
-public:
-    void querySphere(const void* code, const hkSphere& sphere, hkArray<hkUint32>& out);   // 0x011013f0
-    hkVector4 m_a, m_b;                                                                   // 0x20 bytes
-};
-
-class __declspec(align(16)) hkMoppObbVirtualMachine
-{
-public:
-    void queryObb(const void* code, const hkTransform& t, const hkVector4& v, float r,
-                  hkArray<hkUint32>& out);                                                // 0x01101c00
-    hkVector4 m_a, m_b, m_c, m_d;                                                         // 0x40 bytes
-};
-
-struct hkMoppCode;
-class hkMoppBvTreeShape
-{ public:
-    hkUint32 m_pad0[4];      // +0x00 .. +0x0f
-    const hkMoppCode* m_code;// +0x10
-    void querySphere(const hkSphere& sphere, hkArray<hkUint32>& out) const;
-    void queryObb(const hkTransform& t, const hkVector4& v, float r, hkArray<hkUint32>& out) const;
-};
-
-// @ 0x010c80b0
-void hkMoppBvTreeShape::querySphere(const hkSphere& sphere, hkArray<hkUint32>& out) const
-{
-    hkMoppSphereVirtualMachine vm;
-    vm.querySphere(m_code, sphere, out);
-}
-
-// @ 0x010c80e0
-void hkMoppBvTreeShape::queryObb(const hkTransform& t, const hkVector4& v, float r,
-                                 hkArray<hkUint32>& out) const
-{
-    hkMoppObbVirtualMachine vm;
-    vm.queryObb(m_code, t, v, r, out);
 }

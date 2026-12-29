@@ -23,6 +23,7 @@
 #include "SP/cViewer.h"
 #include "EA/Audio/PrimitiveBase.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SPAudio/SurfaceTypeCallees.h"
 extern "C" char g_01654c05;
 extern "C" void* CivModeStrategy();
 namespace SP { void* GetUFOSimulator(); }
@@ -67,14 +68,15 @@ namespace SP {
 class cPlanetModel {  // defined in SPGonzago/SPPlanetModel.cpp
 public:
     float GetWaterHeight() const;  // 0x00b7e390
+    float GetWaterDepth(const cSPVector3& position, bool useSurface) const;  // 0x00b7e430
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct ObstaclePoint;
 struct cSPVector3;
 namespace SP {
  }
-struct cIntVec {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
-    void FUN_00eade60(unsigned int);  // 0x00eade60
+struct StarRecordVector {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    void reserve(unsigned int n);  // 0x00eade60
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cSPUIAssetBrowser; }
@@ -119,7 +121,7 @@ extern "C" char kDefaultPosX;                                                   
 extern "C" char kDefaultPosY;                                                         // 0x016c6ae0
 extern "C" char kDefaultPosZ;                                                         // 0x016c6ae4
 
-extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
+extern "C" float VectorLength(const cSPVector3* v) throw(...);                                              // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
 
 extern "C" void* Instance() throw(...);                                                         // 0x00bc30b0
@@ -211,6 +213,7 @@ public:
     float GetAtmosphereScore();                         // 0x00c709d0
     float GetTemperatureScore();                        // 0x00c70a20
     int   GetTechLevel();                               // 0x00c70e00
+    void  FUN_00c70fb0();                               // 0x00c70fb0, returns the terraform score
 };
 namespace SP { namespace Audio {
 class cMixModeManagerImpl {  // defined in SPAudio/SPAudioMixModeManager.cpp
@@ -282,7 +285,7 @@ struct Prim {
     float m44;      // 0x44
 
     bool Init() { return ((PrimBase*)this)->Init(); }   // 0x00a16f60
-    void BaseUpdate(float dt, u32 id);                  // 0x00a16ed0
+    __forceinline void BaseUpdate(float dt, u32 id) { ((PrimBase*)this)->SetValue(dt, (int)id); }  // 0x00a16ed0
     bool BaseShutdown() { return ((PrimBase*)this)->Shutdown(); }  // 0x00a16e70
     void SetValue(float v);                             // 0x00ea53d0
 
@@ -371,6 +374,22 @@ struct SoundVector {
     u32* mCap;     // +0x08
     u32  mAlloc[2];// +0x0c
     void VectorInsert(u32* pos, const u32* value);      // 0x00ea9440
+
+    __forceinline void erase(u32* first, u32* last)
+    {
+        memcpy(first, last, (u32)((char*)mEnd - (char*)last));
+        mEnd -= last - first;
+    }
+    __forceinline void clear() { erase(mBegin, mEnd); }
+    __forceinline void push_back(const u32& value)
+    {
+        if (mEnd < mCap) {
+            u32* p = mEnd++;
+            if (p) *p = value;
+        } else {
+            VectorInsert(mEnd, &value);
+        }
+    }
 };
 
 class cSummaryHandler {
@@ -422,22 +441,6 @@ public:
     bool IsRunning();                                   // 0x00ea8ec0
     void ConfigurePrimitive();                          // 0x00ea9550
 };
-
-static void ConfigureVector(SoundVector* v, void* cfg, u32 id);
-
-void cMixMode::ConfigurePrimitive()
-{
-    bool restart = (((Fnf0)VT(this, 0x1c))(this) != 0.0f);
-    if (restart)
-        Stop(false);
-
-    ConfigureVector(&mA, mpConfig, 0x6c4692b7u);
-    ConfigureVector(&mB, mpConfig, 0x4a253755u);
-    ConfigureVector(&mC, mpConfig, 0xecdc329du);
-
-    if (restart)
-        Start();
-}
 
 } // namespace Audio
 } // namespace SP
@@ -510,103 +513,95 @@ IEventModifier::IEventModifier()
 }
 }}  // namespace SP::Audio
 
+// An effect map: a picture over the planet's surface.
+struct cEffectMap {
+    virtual int   AddRef();                                  // +0x00
+    virtual int   Release();                                 // +0x04
+    virtual void  v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual float GetValueAt(const cSPVector3& position);    // +0x20
+};
+static __forceinline int TerraformScoreOf(cPlanet_s00c8_30f0* planet) { return (planet->*(int (cPlanet_s00c8_30f0::*)())&cPlanet_s00c8_30f0::FUN_00c70fb0)(); }
+template <int N> struct tEffectsManagerSlots : tEffectsManagerSlots<N - 1> { virtual void Slot(tEffectsManagerSlots<N>*); };
+template <> struct tEffectsManagerSlots<0> {};
+struct cEffectMaps : tEffectsManagerSlots<35> {
+    virtual cEffectMap* GetMap(uint32_t id, int);            // +0x8c
+};
+struct cEffectMapRef {                                       // EA::AutoRefCount<cEffectMap>
+    cEffectMap* mpObject;
+    cEffectMapRef(cEffectMap* map) : mpObject(map) { if (mpObject) mpObject->AddRef(); }
+    ~cEffectMapRef() { if (mpObject) mpObject->Release(); }
+};
+namespace EA { namespace COM { class IRefCount; } }
+struct IRefCountPtr {
+    cEffectMap* mpObject;
+    __declspec(noalias) IRefCountPtr(EA::COM::IRefCount* object);                // 0x00572660
+    ~IRefCountPtr() { if (mpObject) mpObject->Release(); }
+};
+struct cSphereMaps {                                         // what GetHeightAt works on
+    char  pad00[0x34];
+    float mBaseHeight, mHeightScale, mWaterLevel;            // +0x34
+    float mUnknown40, mWaterOffset;                          // +0x40
+};
+struct cPlanetSphere {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08();
+    virtual SP::cTerrainMapSet* GetMapSet();                 // +0x0c
+};
+struct cAudioPlanet { char pad00[0x24]; cPlanetSphere* mpISphere; };   // SP::cPlanetModel
+struct cAppWithMode : tEffectsManagerSlots<14> { virtual unsigned int GetMode(); };   // +0x38
+
 // @ 0x00ea5000
-u32 __stdcall GetSurfaceTypeAt(float height)
+// Which kind of ground is at a place: 1 water, 2 shallow water, 3 where two effect maps are full, 4 and 5 under water on a
+// cold or hot planet that is not terraformed, two ids for well above the water and below the lowest ground, or 0.
+unsigned int __stdcall GetSurfaceTypeAt(const cSPVector3& position)
 {
-    if (((SettingObj*)SP::AssetBrowser())->mbDisabled != 0)
+    if (((SettingObj*)SP::AssetBrowser())->mbDisabled)
         return 0;
-    void* app = SP::App();
-    if (vt::call0<u32>(app, 0x38) == 0xdbdba1 && *(void**)&g_EditorState != 0)
-        return GetEditorSurfaceType(height);
+    if (((cAppWithMode*)SP::App())->GetMode() == 0xdbdba1 && *(void**)&g_EditorState)
+        return ((SP::cAppModeEditorBase_s00576550*)*(void**)&g_EditorState)->PickHover((const SP::cAppModeEditorBase_s00576550::Vector3_s00576550&)position);
 
-    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
-    if (planet == 0)
+    SP::cPlanetModel* const planet = SP::PlanetModel();
+    if (!planet)
         return 0;
-    void* obj = ((PlanetModel*)SP::PlanetModel())->m24;
-    if (obj == 0)
+    cPlanetSphere* const sphere = ((cAudioPlanet*)SP::PlanetModel())->mpISphere;
+    if (!sphere)
         return 0;
 
-    void* effect = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x107ae878, 0);
-    if (effect != 0) {
-        vt::call0<void>(effect, 0x0);
-        float v = vt::call1<float>(effect, 0x20, height);
-        if (v == 0.0f) {
-            vt::call0<void>(effect, 0x4);
-            return 0;
-        }
-    }
+    const cEffectMapRef mask(((cEffectMaps*)SP::EffectsManager())->GetMap(0x107ae878, 0));
+    if (mask.mpObject && mask.mpObject->GetValueAt(position) == 0.0f)
+        return 0;
 
-    if (planet->CheckAbove(height)) {
-        float d = VectorLength(height) - ((SP::cPlanetModel*)planet)->GetWaterHeight();
-        if (d > 0.5f) {
-            if (effect != 0)
-                vt::call0<void>(effect, 0x4);
-            return 0x7fd0653au;
-        }
-        Terraforming* tf = (Terraforming*)SP::GetActivePlanet();
-        if (tf != 0) {
-            ((::VPlanet*)tf)->GetTemperatureScore();
-            bool low = (0.2f <= ((::VPlanet*)tf)->GetTemperatureScore()) || (tf->GetTerraformScore() != 0) ? false : true;
-            bool high = (((::VPlanet*)tf)->GetTemperatureScore() <= 0.8f) || (tf->GetTerraformScore() != 0) ? false : true;
-            if (low) {
-                if (effect != 0)
-                    vt::call0<void>(effect, 0x4);
+    if (((cPlanetModel_s00b7e3e0*)planet)->FUN_00b7e3e0((float*)&position)) {
+        if (VectorLength(&position) - planet->GetWaterHeight() > 0.5f)
+            return 0x7fd0653a;
+        cPlanet_s00c8_30f0* const record = (cPlanet_s00c8_30f0*)SP::GetActivePlanet();
+        if (record) {
+            record->GetTemperatureScore();
+            const bool isCold = record->GetTemperatureScore() < 0.2f && TerraformScoreOf(record) == 0;
+            const bool isHot = record->GetTemperatureScore() > 0.8f && TerraformScoreOf(record) == 0;
+            if (isCold)
                 return 4;
-            }
-            if (high) {
-                if (effect != 0)
-                    vt::call0<void>(effect, 0x4);
+            if (isHot)
                 return 5;
-            }
         }
-        float h = planet->GetWaterDepth(height, 1);
-        if (h > 0.0f) {
-            if (h > 1.0f) {
-                if (effect != 0)
-                    vt::call0<void>(effect, 0x4);
+        const float depth = planet->GetWaterDepth(position, true);
+        if (depth > 0.0f) {
+            if (depth > 1.0f)
                 return 1;
-            }
-            if (effect != 0)
-                vt::call0<void>(effect, 0x4);
             return 2;
         }
     }
 
-    {
-        MapInfo* info = vt::call0<MapInfo*>(obj, 0xc);
-        float h = (info->f44 + info->f3c) * info->f38 + info->f34;
-        TerrainMapSet* set = vt::call0<TerrainMapSet*>(obj, 0xc);
-        float gh = ((SP::cTerrainMapSet*)set)->GetHeightAt((*(cSPVector3 const*)((const void*)(size_t)*(u32*)&height)));
-        if (h > gh) {
-            if (effect != 0)
-                vt::call0<void>(effect, 0x4);
-            return 0x2fe99727u;
-        }
-    }
+    const cSphereMaps* const maps = (const cSphereMaps*)sphere->GetMapSet();
+    const float lowest = (maps->mWaterOffset + maps->mWaterLevel) * maps->mHeightScale + maps->mBaseHeight;
+    if (lowest > sphere->GetMapSet()->GetHeightAt(position))
+        return 0x2fe99727;
 
-    void* pa = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x2c9c762, 0);
-    AutoRef ra(pa);
-    void* pb = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x1c8a626, 0);
-    AutoRef rb(pb);
-    if (ra.mp != 0 && rb.mp != 0) {
-        float x = vt::call1<float>(ra.mp, 0x20, height);
-        if (x == 1.0f) {
-            float y = vt::call1<float>(rb.mp, 0x20, height);
-            if (y == 1.0f) {
-                vt::call0<void>(rb.mp, 0x4);
-                vt::call0<void>(ra.mp, 0x4);
-                if (effect != 0)
-                    vt::call0<void>(effect, 0x4);
-                return 3;
-            }
-        }
-    }
-    if (rb.mp != 0)
-        vt::call0<void>(rb.mp, 0x4);
-    if (ra.mp != 0)
-        vt::call0<void>(ra.mp, 0x4);
-    if (effect != 0)
-        vt::call0<void>(effect, 0x4);
+    const IRefCountPtr first((EA::COM::IRefCount*)((cEffectMaps*)SP::EffectsManager())->GetMap(0x2c9c762, 0));
+    const IRefCountPtr second((EA::COM::IRefCount*)((cEffectMaps*)SP::EffectsManager())->GetMap(0x1c8a626, 0));
+    if (first.mpObject && second.mpObject && first.mpObject->GetValueAt(position) == 1.0f && second.mpObject->GetValueAt(position) == 1.0f)
+        return 3;
     return 0;
 }
 
@@ -673,7 +668,7 @@ bool IsMixModeInactive(void* self)
 }
 
 // @ 0x00ea5440
-void* __cdecl FindNearestMixMode(void** range, const float* pos, bool (__cdecl* filter)(void*))
+__declspec(noinline) void* __cdecl FindNearestMixMode(void** range, const float* pos, bool (__cdecl* filter)(void*))
 {
     void* pBest = 0;
     float fBest = kMaxFloat;
@@ -849,27 +844,40 @@ bool HandlerSub::Handle(u32 msg, float* pv)
     }
     return true;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014873d4[];
+extern "C" unsigned char g_01487628[];
+extern "C" unsigned char g_01487a48[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
 // @ 0x00ea5830
 C_00ea5830::C_00ea5830()
 {
-    Prim* p = (Prim*)this;
-    *(void* volatile*)&p->v4 = &vtbl_IHandlerRC;
-    *(void* volatile*)&p->v8 = &kRefCountBaseVtbl;
-    p->refc = 0;
-    p->mbDirty = 1;
-    p->mValue = 0.0f;
-    p->mpConfig = 0;
-    p->m1c = 0;
-    p->m20 = 0;
-    p->v0 = &vtbl_Prim1Main;
-    p->v4 = &vtbl_PrimRef;
-    p->v8 = &vtbl_PrimGme;
-    p->m24 = (int)&gEmptyString16;
-    p->m28 = (int)&gEmptyString16;
-    p->m2c = (int)&gEmptyString16 + 1;
-    p->m34 = 0;
-    p->m38 = 0.0f;
+    int t1003 = (int)this;
+    int* vp1 = (int*)((char*)t1003 + 4);
+    *vp1 = (int)g_013eb384;
+    int* vp2 = (int*)((char*)t1003 + 8);
+    *vp2 = (int)g_013ef094;
+    *(int*)((char*)t1003 + 12) = 0;
+    *(unsigned char*)((char*)t1003 + 16) = 1;
+    *(float*)((char*)t1003 + 20) = (float)(float)0;
+    *(int*)((char*)t1003 + 24) = 0;
+    *(int*)((char*)t1003 + 28) = 0;
+    *(int*)((char*)t1003 + 32) = 0;
+    *(int*)t1003 = (int)g_014873d4;
+    int* vp3 = (int*)((char*)t1003 + 4);
+    *vp3 = (int)g_01487628;
+    int* vp4 = (int*)((char*)t1003 + 8);
+    *vp4 = (int)g_01487a48;
+    *(int*)((char*)t1003 + 36) = (int)g_01667bac;
+    *(int*)((char*)t1003 + 40) = (int)g_01667bac;
+    int* vp5 = (int*)((char*)t1003 + 44);
+    *vp5 = (int)g_01667bad;
+    *(int*)((char*)t1003 + 52) = 0;
+    *(float*)((char*)t1003 + 56) = (float)(float)0;
 }
 
 // @ 0x00ea58c0
@@ -895,28 +903,43 @@ void Prim::Update2(float dt, u32 id)
     this->m38 = f;
 }
 
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_0148741c[];
+extern "C" unsigned char g_01487628[];
+extern "C" unsigned char g_01487a48[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+extern "C" unsigned char g_016c6adc[];
+extern "C" unsigned char g_016c6ae0[];
+extern "C" unsigned char g_016c6ae4[];
 // @ 0x00ea59b0
 C_00ea59b0::C_00ea59b0()
 {
-    Prim* p = (Prim*)this;
-    *(void* volatile*)&p->v4 = &vtbl_IHandlerRC;
-    *(void* volatile*)&p->v8 = &kRefCountBaseVtbl;
-    p->refc = 0;
-    p->mbDirty = 1;
-    p->mValue = 0.0f;
-    p->mpConfig = 0;
-    p->m1c = 0;
-    p->m20 = 0;
-    p->v0 = &vtbl_Prim2Main;
-    p->v4 = &vtbl_PrimRef;
-    p->v8 = &vtbl_PrimGme;
-    p->m24 = (int)&gEmptyString16;
-    p->m28 = (int)&gEmptyString16;
-    p->m2c = (int)&gEmptyString16 + 1;
-    p->m34 = 0;
-    p->m38 = *(float*)&kDefaultPosX;
-    p->m3c = *(float*)&kDefaultPosY;
-    p->m40 = *(float*)&kDefaultPosZ;
+    int t1003 = (int)this;
+    int* vp1 = (int*)((char*)t1003 + 4);
+    *vp1 = (int)g_013eb384;
+    int* vp2 = (int*)((char*)t1003 + 8);
+    *vp2 = (int)g_013ef094;
+    *(int*)((char*)t1003 + 12) = 0;
+    *(unsigned char*)((char*)t1003 + 16) = 1;
+    *(float*)((char*)t1003 + 20) = (float)(float)0;
+    *(int*)((char*)t1003 + 24) = 0;
+    *(int*)((char*)t1003 + 28) = 0;
+    *(int*)((char*)t1003 + 32) = 0;
+    *(int*)t1003 = (int)g_0148741c;
+    int* vp3 = (int*)((char*)t1003 + 4);
+    *vp3 = (int)g_01487628;
+    int* vp4 = (int*)((char*)t1003 + 8);
+    *vp4 = (int)g_01487a48;
+    *(int*)((char*)t1003 + 36) = (int)g_01667bac;
+    *(int*)((char*)t1003 + 40) = (int)g_01667bac;
+    int* vp5 = (int*)((char*)t1003 + 44);
+    *vp5 = (int)g_01667bad;
+    *(int*)((char*)t1003 + 52) = 0;
+    *(float*)((char*)t1003 + 56) = (float)(float)(*(float*)g_016c6adc);
+    *(float*)((char*)t1003 + 60) = (float)(float)(*(float*)g_016c6ae0);
+    *(float*)((char*)t1003 + 64) = (float)(float)(*(float*)g_016c6ae4);
 }
 
 // @ 0x00ea5a60
@@ -938,31 +961,56 @@ void Prim::Update3(float dt, u32 id)
     }
 }
 
+// By value, like the scaling below: retail keeps a copy of the camera position in registers.
+static __forceinline float Length(cSPVector3 v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static __forceinline cSPVector3 Scaled(cSPVector3 v, const float& scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    return v;
+}
+
+static __forceinline cSPVector3 Normalized(cSPVector3 v)
+{
+    return Scaled(v, 1.0f / Length(v));
+}
+
+// The same length, summed from z.
+static __forceinline float LengthFromZ(cSPVector3 v)
+{
+    return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x);
+}
+
+static __forceinline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b)
+{
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    return a;
+}
+
 // @ 0x00ea5bc0
+// The camera's distance from the planet's surface (or water) below it.
 void Prim::Update4(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* viewer = vt::call0<void*>(SP::App(), 0x58);
+    SP::cViewer* viewer = (SP::cViewer*)vt::call0<void*>(SP::App(), 0x58);
     PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
-    float dist = 0.0f;
-    if (viewer != 0 && planet != 0) {
-        if (((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
-            float pos[3];
-            float cam1[3], cam2[3], out[3];
-            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
-            float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
-                      + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
-            float dir[3];
-            dir[0] = invLen * pos[0];
-            dir[1] = pos[1] * invLen;
-            dir[2] = pos[2] * invLen;
-            float* r = planet->DirectionToSurfaceOrWaterPosition(out, dir);
-            dist = (float)sqrt(((double)(pos[2] - r[2]) * (pos[2] - r[2])
-                    + (double)(pos[1] - r[1]) * (pos[1] - r[1]))
-                    + (double)(pos[0] - r[0]) * (pos[0] - r[0]));
-        }
+    if (viewer != 0 && planet != 0 && ((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
+        cSPVector3 position, forward, up, surface;
+        viewer->GetCameraLocationInfo(&position, &forward, &up, 0);
+        cSPVector3 direction = Normalized(position);
+        const cSPVector3& ground =
+            *(const cSPVector3*)planet->DirectionToSurfaceOrWaterPosition(&surface, &direction.x);
+        SetValueDispatch(this, LengthFromZ(Difference(position, ground)));
+    } else {
+        SetValueDispatch(this, 0.0f);
     }
-    SetValueDispatch(this, dist);
 }
 
 // @ 0x00ea5d60
@@ -1014,28 +1062,22 @@ void Prim::Update8(float dt, u32 id)
 }
 
 // @ 0x00ea60a0
+// The planet's radius at the surface (or water) below the camera.
 void Prim::Update9(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* viewer = vt::call0<void*>(SP::App(), 0x58);
+    SP::cViewer* viewer = (SP::cViewer*)vt::call0<void*>(SP::App(), 0x58);
     PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
-    float v = 0.0f;
-    if (viewer != 0 && planet != 0) {
-        if (((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
-            float pos[3];
-            float cam1[3], cam2[3], out[3];
-            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
-            float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
-                      + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
-            float dir[3];
-            dir[0] = invLen * pos[0];
-            dir[1] = invLen * pos[1];
-            dir[2] = pos[2] * invLen;
-            float* r = planet->DirectionToSurfaceOrWaterPosition(out, dir);
-            v = (float)sqrt(((double)r[0] * r[0] + (double)r[1] * r[1]) + (double)r[2] * r[2]);
-        }
+    if (viewer != 0 && planet != 0 && ((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
+        cSPVector3 position, forward, up, surface;
+        viewer->GetCameraLocationInfo(&position, &forward, &up, 0);
+        cSPVector3 direction = Normalized(position);
+        const cSPVector3& ground =
+            *(const cSPVector3*)planet->DirectionToSurfaceOrWaterPosition(&surface, &direction.x);
+        SetValueDispatch(this, sqrtf(ground.z * ground.z + ground.y * ground.y + ground.x * ground.x));
+    } else {
+        SetValueDispatch(this, 0.0f);
     }
-    SetValueDispatch(this, v);
 }
 
 // @ 0x00ea6230
@@ -1328,8 +1370,8 @@ char __fastcall Ability_6b60(void* self, void* /*edx*/, u32 id, float* value)
 struct PlanetKind_s00ea63f0 {
     int GetKind() { return ((cPlanet_s00c8_30f0*)this)->GetTechLevel(); }                           // 0x00c70e00
 };
-struct TerraObj_s00ea63f0 {
-    int F670(void* arg);                     // 0x00bbc670
+struct TerraformingManager {
+    int PlanetTerraformDist(void* rec);      // 0x00bbc670
 };
 void __fastcall Ability_6c40(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
@@ -1345,7 +1387,7 @@ void __fastcall Ability_6c40(PrimBase* self, void* /*edx*/, float value, u32 id)
     {
         void* field = *(void**)((char*)planet + 0x13c);
         void* tm = SP::TerraformingManager();
-        if (tm == 0 || ((TerraObj_s00ea63f0*)tm)->F670(field) != 0)
+        if (tm == 0 || ((::TerraformingManager*)tm)->PlanetTerraformDist(field) != 0)
         {
             if (*(u32*)((char*)field + 0xd0) != *(u32*)((char*)field + 0xd4))
                 COMMIT(self, g_f1470f1c);
@@ -2033,7 +2075,7 @@ struct AudioObj {
     float f2c;                               // +0x2c
     float f30;                               // +0x30
     float f34;                               // +0x34
-    void FUN_00a16ed0(float f, int a);       // 0x00a16ed0
+    __forceinline void SetValue(float f, int a) { ((PrimBase*)this)->SetValue(f, a); }  // 0x00a16ed0
     bool FUN_00ea8ed0();
     void FUN_00ea8af0(float f, int a);
     void FUN_00ea8c30(float f, int a);
@@ -2125,9 +2167,9 @@ struct IPositioned {
     virtual float* GetPos();                    // +0x2c
 };
 struct cTribe_s00ea8160 {
+    int GetAdultPopulation();                   // 0x00c8f370
     char pad00[0x120];                          // +0x00..+0x11f
     IPositioned mPos;                           // +0x120
-    int GetAdultPopulation();                   // 0x00c8f370
 };
 
 struct cGameNounManager_s00ea8160 {
@@ -2159,7 +2201,6 @@ struct AbilityB : IAbilityB {
 };
 
 
-AbilityB* __cdecl Ability_5440(int* vec, float* pos, int id);   // 0x00ea5440
 
 struct Vector3_00ea8af0 {
     float x, y, z;
@@ -2172,7 +2213,7 @@ struct Vector3_00ea8af0 {
 // @ 0x00ea8af0
 void AudioObj::FUN_00ea8af0(float f, int a)
 {
-    FUN_00a16ed0(f, a);
+    SetValue(f, a);
 
     float volume = 3.402823466e38f;             // FLT_MAX
     const void* loc = ((IApp*)SP::App())->GetLocation();
@@ -2199,7 +2240,7 @@ void AudioObj::FUN_00ea8af0(float f, int a)
 // @ 0x00ea8c30
 void AudioObj::FUN_00ea8c30(float f, int a)
 {
-    FUN_00a16ed0(f, a);
+    SetValue(f, a);
 
     if (((IApp*)SP::App())->GetLocation() != (const void*)&g_01654c02)
         return;
@@ -2218,7 +2259,7 @@ void AudioObj::FUN_00ea8c30(float f, int a)
     int* vec = nm->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                      FUN_00bf6e00, FUN_00b1e500,
                                      (const void*)0x01e4daae);
-    AbilityB* ab = Ability_5440(vec + 1, pos, (int)IsMixModeInactive);
+    AbilityB* ab = (AbilityB*)FindNearestMixMode((void**)(vec + 1), pos, IsMixModeInactive);
     cTribe_s00ea8160* owner = nm->GetPlayerTribe();
     if (ab == 0 || owner == 0)
         return;
@@ -2243,78 +2284,8 @@ void AudioObj::FUN_00ea8c30(float f, int a)
     f34 = rel->RelationshipBetween((cInterface*)ab->GetTribe(), (cInterface*)owner, (void*)1);
 }
 
-// @ 0x00ea8f90
 namespace SP { namespace Audio {
-bool cMixMode::Start()
-{
-    if (((Fnf0)VT(this, 0x1c))(this) != 0.0f)
-        return false;
-
-    for (u32* p = mA.mBegin; p != mA.mEnd; ++p)
-        mManager->RegisterSound(*p);
-
-    for (u32* p = mB.mBegin; p != mB.mEnd; ++p) {
-        void* sys = GetSystemAT();
-        if (!sys)
-            continue;
-        ((Fn1u)VT(sys, 0x38))(sys, 0x3475376u);
-        ((Fn2u)VT(sys, 0x40))(sys, 0x3475385u, *p);
-        ((Fn2u)VT(sys, 0x40))(sys, 0x34753a7u, 0xb85523e5u);
-        ((Fn1uf)VT(sys, 0x3c))(sys, 0x34753aau, 1.0f);
-        ((Fn2u)VT(sys, 0x40))(sys, 0x34753adu, 0);
-        ((Fn0)VT(sys, 0x58))(sys);
-    }
-
-    {
-        void* sys = GetSystemAT();
-        if (sys) {
-            for (u32* p = mC.mBegin; p != mC.mEnd; ++p) {
-                ((Fn1u)VT(sys, 0x38))(sys, 0x7ead55cu);
-                ((Fn2u)VT(sys, 0x40))(sys, 0x4362049u, *p);
-                ((Fn0)VT(sys, 0x58))(sys);
-            }
-        }
-    }
-
-    if (mpConfig != 0) {
-        void* sys = GetSystemAT();
-        if (sys != 0) {
-            u32 a, b;
-            ((Fn1u)VT(sys, 0x38))(sys, 0x5c2b8a3u);
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x4f76ed4au, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x4f76ed4au, b, a * 4);
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0xa6c8bfccu, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0xa6c8bfccu, b, a * 4);
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0xe91c6f7eu, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0xe91c6f7eu, b, a * 4);
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x8750500du, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, b, a * 4);
-
-            u32 h = ((Fnu0)VT(sys, 0x64))(sys);
-            u32 flags = ((::EA::ResourceMan::DatabasePackedFile*)((CmdQueue*)(size_t)h)->BeginRead())
-                          ->::EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
-            mb70 = (flags != 0);
-            if (mb70)
-                ((Fn0)VT(sys, 0x58))(sys);
-            else
-                ((Fn0)VT(sys, 0x5c))(sys);
-
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x1fc4bce8u, &a, &b)) {
-                ((Fn1u)VT(sys, 0x38))(sys, 0x60c62f5u);
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x60c631du, b, a * 4);
-                ((Fn0)VT(sys, 0x58))(sys);
-            }
-        }
-    }
-
-    ((Fn1f)VT(this, 0x34))(this, 1.0f);
-    mbRunning = true;
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00ea9260
-namespace SP { namespace Audio {
+// cMixMode's own vtable, the audio system GetSystemAT() returns, and the mix configuration.
 struct cMixModeVtbl {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18();
@@ -2329,10 +2300,107 @@ struct SystemATVtbl {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34();
     virtual void v38(u32); // +0x38
-    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
-    virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v3c(u32, float);
+    virtual void v40(u32, u32);
+    virtual void v44(); virtual void v48();
+    virtual void v4c(u32, u32, u32);
+    virtual void v50(); virtual void v54();
     virtual void v58(); // +0x58
+    virtual void v5c();
+    virtual void v60();
+    virtual u32 v64();
 };
+struct ModeConfig_00ea8f90 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44();
+    virtual bool GetArray(u32 id, u32* count, u32* data); // +0x48
+    virtual bool GetKeys(u32 id, u32* count, const Key** keys); // +0x4c
+};
+inline bool GetConfigKeys(void* config, u32 id, u32* count, const Key** keys)
+{
+    return config && ((ModeConfig_00ea8f90*)config)->GetKeys(id, count, keys);
+}
+}}  // namespace SP::Audio
+
+// @ 0x00ea8f90
+namespace SP { namespace Audio {
+bool cMixMode::Start()
+{
+    cMixModeVtbl* self = (cMixModeVtbl*)this;
+    // the result is the test itself: a mode that already runs is not started again
+    bool start = self->GetValue() == 0.0f;
+    if (start) {
+        for (u32 *p = mA.mBegin, *endA = mA.mEnd; p != endA; ++p)
+            mManager->RegisterSound(*p);
+
+        for (u32 *p = mB.mBegin, *endB = mB.mEnd; p != endB; ++p) {
+            u32 id = *p;
+            SystemATVtbl* sys = (SystemATVtbl*)GetSystemAT();
+            if (!sys)
+                continue;
+            sys->v38(0x3475376u);
+            sys->v40(0x3475385u, id);
+            sys->v40(0x34753a7u, 0xb85523e5u);
+            sys->v3c(0x34753aau, 1.0f);
+            sys->v40(0x34753adu, 0);
+            sys->v58();
+        }
+
+        {
+            SystemATVtbl* sys = (SystemATVtbl*)GetSystemAT();
+            if (sys) {
+                for (u32 *p = mC.mBegin, *endC = mC.mEnd; p != endC; ++p) {
+                    u32 id = *p;
+                    sys->v38(0x7ead55cu);
+                    sys->v40(0x4362049u, id);
+                    sys->v58();
+                }
+            }
+        }
+
+        if (mpConfig != 0) {
+            SystemATVtbl* sys = (SystemATVtbl*)GetSystemAT();
+            if (sys != 0) {
+                u32 a, b;
+                sys->v38(0x5c2b8a3u);
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0x4f76ed4au, &a, &b))
+                    sys->v4c(0x4f76ed4au, b, a * 4);
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0xa6c8bfccu, &a, &b))
+                    sys->v4c(0xa6c8bfccu, b, a * 4);
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0xe91c6f7eu, &a, &b))
+                    sys->v4c(0xe91c6f7eu, b, a * 4);
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0x8750500du, &a, &b))
+                    sys->v4c(0x8750500du, b, a * 4);
+
+                u32 h = sys->v64();
+                u32 flags = ((::EA::ResourceMan::DatabasePackedFile*)((CmdQueue*)(size_t)h)->BeginRead())
+                              ->::EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
+                mb70 = (flags != 0);
+                if (!mb70)
+                    sys->v5c();
+                else
+                    sys->v58();
+
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0x1fc4bce8u, &a, &b)) {
+                    sys->v38(0x60c62f5u);
+                    sys->v4c(0x60c631du, b, a * 4);
+                    sys->v58();
+                }
+            }
+        }
+
+        self->SetValue(1.0f);
+        mbRunning = true;
+    }
+    return start;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00ea9260
+namespace SP { namespace Audio {
 bool cMixMode::Stop(bool flag)
 {
     cMixModeVtbl* self = (cMixModeVtbl*)this;
@@ -2423,60 +2491,122 @@ cMixMode::~cMixMode()
 }
 }}  // namespace SP::Audio
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00ea9440 {
+    __forceinline void f_s00ea9440() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            operator delete[]((void *)t1054);
+        }
+    }
+};
 // @ 0x00ea9440
 namespace SP { namespace Audio {
 void SoundVector::VectorInsert(u32* pos, const u32* value)
 {
-    if (mEnd != mCap) {
-        const u32* v = value;
-        if (v >= pos && v < mEnd)
-            ++v;
-        if (mEnd)
-            *mEnd = mEnd[-1];
-        int nb = (int)((char*)(mEnd - 1) - (char*)pos);
-        memmove((char*)mEnd - (nb >> 2) * 4, pos, (u32)nb);
-        *pos = *v;
-        ++mEnd;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)((int)value + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-    u32 count = (u32)(mEnd - mBegin);
-    u32 newCap = count ? count * 2 : 1;
-    u32* dst = 0;
-    if (newCap)
-        dst = (u32*)operator new[](newCap * 4, (const char*)g_13f09b4, 0, 0,
-                               (char const*)((int)(size_t)kEastlAllocFile), 0xd1);
-    u32* slot = (u32*)memcpy(dst, mBegin, (u32)((char*)pos - (char*)mBegin))
-              + (u32)(pos - mBegin);
-    if (slot)
-        *slot = *value;
-    u32* newEnd = (u32*)memcpy(slot + 1, pos, (u32)((char*)mEnd - (char*)pos))
-              + (u32)(mEnd - pos);
-    if (mBegin)
-        operator delete[](mBegin);
-    mBegin = dst;
-    mEnd = newEnd;
-    mCap = dst + newCap;
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_00ea9440*)t1003)->f_s00ea9440();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 }}  // namespace SP::Audio
 
 // @ 0x00ea9550
 namespace SP { namespace Audio {
-static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
+void cMixMode::ConfigurePrimitive()
 {
-    u32 cnt = 0, arr = 0;
-    v->mEnd = v->mBegin;
-    if (cfg == 0)
-        return;
-    if (!((Fnb1u)VT(cfg, 0x4c))(cfg, id, &cnt, &arr) || cnt == 0)
-        return;
-    ((cIntVec*)v)->FUN_00eade60(cnt);
-    for (u32 i = 0; i < cnt; ++i) {
-        u32 val = *(u32*)(arr + i * 0xc);
-        if (v->mEnd < v->mCap)
-            *v->mEnd++ = val;
-        else
-            v->VectorInsert(v->mEnd, &val);
+    float value = ((cMixModeVtbl*)this)->GetValue();
+    bool restart = value != 0.0f;
+    if (restart)
+        Stop(false);
+
+    mA.clear();
+    mB.clear();
+    mC.clear();
+
+    u32 count;
+    const Key* keys;
+    if (GetConfigKeys(mpConfig, 0x6c4692b7, &count, &keys)) {
+        ((StarRecordVector*)&mA)->reserve(count);
+        for (u32 i = 0; i < count; i++) {
+            u32 id = keys[i].mInstance;
+            mA.push_back(id);
+        }
     }
+    if (GetConfigKeys(mpConfig, 0x4a253755, &count, &keys)) {
+        ((StarRecordVector*)&mB)->reserve(count);
+        for (u32 i = 0; i < count; i++) {
+            u32 id = keys[i].mInstance;
+            mB.push_back(id);
+        }
+    }
+    if (GetConfigKeys(mpConfig, 0xecdc329d, &count, &keys)) {
+        ((StarRecordVector*)&mC)->reserve(count);
+        for (u32 i = 0; i < count; i++) {
+            u32 id = keys[i].mInstance;
+            mC.push_back(id);
+        }
+    }
+
+    if (restart)
+        Start();
 }
 }}  // namespace SP::Audio
 

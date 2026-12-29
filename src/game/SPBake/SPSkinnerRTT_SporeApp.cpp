@@ -246,44 +246,69 @@ inline void SetSrcBlendState(bool alpha)
 }
 inline void SetRasterDeltaState(int mode)
 {
-    ((uint32_t*)g_16fa38c)[0] |= 0x100;
-    gSkinnerRasterDelta = (mode != 8) ? 1 : 0;
+    if (mode != 8) {
+        ((uint32_t*)g_16fa38c)[0] |= 0x100;
+        gSkinnerRasterDelta = 1;
+    } else {
+        ((uint32_t*)g_16fa38c)[0] |= 0x100;
+        gSkinnerRasterDelta = 0;
+    }
 }
 
+#include "nSPSkinner/CameraCheck.h"
+struct RwDevice_00528e90 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void SetRenderTarget(cRenderTargetRectID id, RwCamera* camera, int clear);   // +0x34
+};
+inline void SetState_00528e90(uint32_t& state, uint32_t dirty, uint32_t value)
+{
+    *(uint32_t*)g_16fa38c |= dirty;
+    state = value;
+}
+struct SimdRow_00528e90 {
+    __m128 v;
+    SimdRow_00528e90(__m128 value) { v = value; }
+    SimdRow_00528e90(const SimdRow_00528e90& other) { v = other.v; }
+};
+inline __m128 VecSet_00528e90(float x, float y, float z, float w) { return _mm_set_ps(w, z, y, x); }
+inline __m128 VecZero_00528e90() { return _mm_setzero_ps(); }
+inline __m128 VecAxis_00528e90(float x, float y, float z) { return VecSet_00528e90(x, y, z, 0.0f); }
+inline __m128 VecOrigin_00528e90() { return VecZero_00528e90(); }
+inline SimdRow_00528e90 XAxis_00528e90() { return SimdRow_00528e90(VecAxis_00528e90(1.0f, 0.0f, 0.0f)); }
+inline SimdRow_00528e90 YAxis_00528e90() { return SimdRow_00528e90(VecAxis_00528e90(0.0f, 1.0f, 0.0f)); }
+inline SimdRow_00528e90 ZAxis_00528e90() { return SimdRow_00528e90(VecAxis_00528e90(0.0f, 0.0f, 1.0f)); }
+inline SimdRow_00528e90 Zero_00528e90() { return SimdRow_00528e90(VecOrigin_00528e90()); }
+struct SimdTransform_00528e90 {
+    SimdRow_00528e90 mRow0, mRow1, mRow2, mRow3;
+    SimdTransform_00528e90(const SimdRow_00528e90& a, const SimdRow_00528e90& b, const SimdRow_00528e90& c, const SimdRow_00528e90& d) : mRow0(a), mRow1(b), mRow2(c), mRow3(d) {}
+};
+
 // @ 0x00528e90
-// Binds the buffer's render target and camera, saves the render states it changes and draws the models'
-// effects pass with an axis-swapping matrix.
+// Binds the buffer's render target and camera, keeps the render states it changes and starts drawing with an
+// identity transform.
 namespace nSPSkinner {
 bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 {
-    RwDevice* dev = GraphicsSystem_0067dda0();
-    dev->v13(mRTTRect.mPageID, mRTTRect.mAllocID, mCamera, 1);
-    if (!mCamera->Check())
+    RwDevice_00528e90* device = (RwDevice_00528e90*)GraphicsSystem_0067dda0();
+    device->SetRenderTarget(mRTTRect, mCamera, 1);
+    if (!((Camera_s011f3f20*)mCamera)->Check())
         return false;
     material = 0;
     maxparam = 0;
     maxtexture = 0;
     DAT_015dea64 = DAT_016f9238;
-    DAT_015dea5c = (DAT_016f923c == 4) ? 1 : 0;
+    DAT_015dea5c = DAT_016f923c == 4;
     DAT_015dea58 = DAT_016f9218;
-    uint32_t stateA8 = GetRenderStateWord(0xa8);
-    DAT_015dea68 = stateA8;
+    DAT_015dea68 = GetRenderStateWord(0xa8);
     DAT_015dea60 = DAT_016f9244;
-    ((uint32_t*)g_16fa38c)[0] |= 0x8000;
-    DAT_016f9238 = 1;
+    SetState_00528e90(DAT_016f9238, 0x8000, 1);
     SetSrcBlendState(false);
-    ((uint32_t*)g_16fa38c)[0] |= 0x80;
-    DAT_016f9218 = 0;
+    SetState_00528e90(DAT_016f9218, 0x80, 0);
     SetRasterDeltaState(8);
-    ((uint32_t*)g_16fa38c)[0] |= 0x40000;
-    DAT_016f9244 = 8;
-    Matrix44f mat;
-    for (int i = 0; i < 16; ++i)
-        mat.m[i] = 0.0f;
-    mat.m[0] = 1.0f;
-    mat.m[5] = 1.0f;
-    mat.m[10] = 1.0f;
-    EffectsDispatch(&mat, 4);
+    SetState_00528e90(DAT_016f9244, 0x40000, 8);
+    SimdTransform_00528e90 transform(XAxis_00528e90(), YAxis_00528e90(), ZAxis_00528e90(), Zero_00528e90());
+    EffectsDispatch((Matrix44f*)&transform, 4);
     return true;
 }
 }  // namespace nSPSkinner
@@ -358,7 +383,7 @@ rw::graphics::EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
 
 // @ 0x00529520
 extern "C" { VertexRange g_015dec08; }
-extern "C" void __cdecl FUN_011fd7b0(...);
+void StateCacheDispatch(void* state);                                        // 0x011fd7b0
 #pragma pack(push, 1)
 struct Fr0_00529520 {
     int dead0[2];
@@ -376,7 +401,7 @@ int RTTBufferOps_3c0::BeginTriangles_00529520(int a4)
     fb.v_l16 = (int)(unsigned int)((unsigned int)(int)StateCacheVertexStride((void *)((unsigned int)fb.v_l12)) / (unsigned int)3);
     fb.v_l20 = (int)(int)((unsigned int)fb.v_l16 < (unsigned int)a4 ? (int)&fb.v_l16 : (int)&a4);
     *(int*)&a4 = (int)(int)*(int*)(char*)fb.v_l20;
-    FUN_011fd7b0((unsigned int)fb.v_l12, (unsigned int)(int)&fb.v_l8);
+    ((void (__cdecl*)(unsigned int, unsigned int))&StateCacheDispatch)((unsigned int)fb.v_l12, (unsigned int)(int)&fb.v_l8);
     g_015dec08.mIndex = a4 * 3;
     LockVertexRange((unsigned int)(a4 * 3), &g_015dec08);
     return a4;

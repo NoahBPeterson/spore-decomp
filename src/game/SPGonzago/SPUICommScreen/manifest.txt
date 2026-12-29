@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd1ce0@SP@@YGPAUtUiKey@1@HH@Z  00dd1ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd1e30@SP@@YGIPAUtBanState@1@H@Z  00dd1e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd22f0@SP@@YAPAXXZ  00dd22f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2320@cSPUICommScreen@SP@@QAEPAVIWin@2@PAVcKindObj@2@PAX@Z  00dd2320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2780@cSPUICommScreen@SP@@QAEXHH@Z  00dd2780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -14,7 +15,7 @@
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?ConstructCommScreen@@YIPAVcSPUICommScreen_s00ae8390@@PAV1@@Z  00dd4150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?Init@cSPUICommScreen_s00ae8390@@QAEXPBX@Z  00dd4260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?HandleMessage@CommScreenProcView@@QAE_NIPAX@Z  00dd4880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2d30@cSPUICommScreen@SP@@QAEXXZ  00dd2d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?UpdateResponseButtonClipping@cSPUICommScreen@SP@@QAEXXZ  00dd2d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?Show@cSPUICommScreen@SP@@QAEXXZ  00dd2e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2820@cSPUICommScreen@SP@@QAEXXZ  00dd2820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2240@SP@@YGXPAX0@Z  00dd2240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -23,3 +24,10 @@
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?SetSourceAndTarget@CommScreenView@@QAEXPAVcUIWindow@@PAVcCity@@@Z  00dd3a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?SetSpeakerText@cSPUICommScreen@SP@@QAEXPAX@Z  00dd2ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2650@cSPUICommScreen@SP@@QAEDPAVcCreature@2@PAPAX@Z  00dd2650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?SetCityInfoForWindow@CommScreenView@@QAEXPAVcCity@@@Z  00dd3810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?GetResponseText@cSPUICommScreen_s00ae8390@@QAE_NPAXPAI@Z  00dd4950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?LayoutCommButtons@CommScreenView@@QAEXXZ  00dd32a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?UpdateSpaceInfo@cSPUICommScreen_s00dd_4b20@@QAEXII_N00000@Z  00dd4b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?SetCivilizationInfo@CommScreenView@@QAEXPAVcCity@@@Z  00dd35c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?SetResponseCount@cSPUICommScreen_s00ae8390@@QAEHH@Z  00dd3ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?GetCommBackgroundKey@SP@@YG?AVKey@ResourceMan@EA@@PAVcEmpire@1@PAUcCivilization@@@Z  00dd1f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

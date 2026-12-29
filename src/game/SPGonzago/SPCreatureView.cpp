@@ -8,6 +8,7 @@
 #include "Simulator/cSpatialObjectView.h"
 
 // unnamed retail callees and globals (address in the comment)
+void e92a10_c(void* object);     // 0x00e92a10, defined in SPSpatialObjectView.cpp
 extern void* g_vtbl_014863cc[];   // 0x014863cc  SP::cCreatureView vftable
 extern void* g_vtbl_01455648[];   // 0x01455648  view base vftable
 extern void* g_vtbl_014605e4[];   // 0x014605e4  SP::cCreatureAnimalView vftable
@@ -128,14 +129,17 @@ struct cCreatureFactory { void* FUN_00c201a0(char flag, void* a, void* b); };  /
 // emitted instructions match retail while the relocations still name the definition.
 #define CallGetEffect(self, key) ((void* (__thiscall*)(void*, unsigned int))&LookupTextStyle)(self, key)
 #define CallDestroyEffect(self, key) ((void (__thiscall*)(void*, unsigned int, unsigned int))&TextStyleRemove)(self, key, 0u)
-#define CallApplyXform(self, t) ((void (__thiscall*)(void*, const void*))&FUN_00c89d60)(self, (const void*)(t))
 class cEffect {
 public:
     char pad00[0x88];
     u32  m88;                   // +0x88
 };
 struct ContextInfo;
-struct Spatial { ContextInfo* GetContext(); };  // 0x00c41ec0 (SPLinkMissingB.cpp)
+namespace EA { namespace Swarm { struct cTransform; } }
+struct Spatial {
+    ContextInfo* GetContext();                                 // 0x00c41ec0 (SPLinkMissingB.cpp)
+    void MoveEffects(const EA::Swarm::cTransform& parent);     // 0x00c89d60 (SPSpatialObject.cpp)
+};
 class cSubState {
 public:
     char pad00[0x6c];
@@ -179,11 +183,6 @@ float gFadeNearSq = 62500.0f;         // 0x015a8800
 float gLodNearSq = 62500.0f;          // 0x015a8804
 extern "C" float gLodMidSq;           // 0x015a8808
 int gTerrainPropVersion = 0; // 0x016c4bcc
-extern float kEffectNearDist;      // 0x01581338
-float kFadeStep = 0.33333334f;            // 0x013f26dc
-float kFadeMul = 0.001f;             // 0x013f9428
-float kFadeBias = 4.2949673e+09f;            // 0x013f4fd0
-float kFadeLow = 0.2f;             // 0x013ec480
 typedef unsigned short     u16;
 void* operator new(u32 size, u32 tag, int a, int b, int c, int d);
 struct Vec3 {
@@ -320,12 +319,13 @@ virtual void s27();
     bool mHasView;                                // +0x75 (creature +0x135)
     bool pad3;
     bool mOnPlanet;                               // +0x77 (creature +0x137)
+    cAnimComp* AnimComp() { return this; }
+    ContextInfo* GetContext() { return ((Spatial*)this)->GetContext(); }
     bool IsDirty() const { return mDirty; }
     bool ConsumeDirty() { if (mDirty) { mDirty = false; return true; } return false; }
     void ClearNeedsNameEffect() { mStateFlags &= ~0x800u; }
     bool NeedsNameEffect() const { return (mStateFlags & 0x800) != 0; }
 };
-extern "C" void __fastcall FUN_00c89d60(void* s, int, const void* parent);  // 0x00c89d60
 struct cCreatureState { char pad[0x648]; int mCount648; char pad2[0x694 - 0x64c]; u32 mCount694; char pad3[0x69c - 0x698]; u32 mCount69c; };
 class cAnimatingBase {
 public:
@@ -361,6 +361,7 @@ public:
     char pad8[0xf90 - 0xe69];
     bool mbF90;                                   // +0xf90
 
+    ContextInfo* GetSpatialContext() { return GetContext(); }
     void SetEffectParam(bool v, u32 hash, u32 id);   // 0x00c201a0
     cMsgTarget* FindEffect(u32 id);               // 0x00c14e70
     bool IsInView();                              // 0x00c35d10
@@ -384,11 +385,21 @@ virtual void v3();
     cIVisualEffect* mpOverheadEffect;             // +0x10
     bool mbShowOverhead;                          // +0x14
     char pad1[3];
-    int  mState;                                  // +0x1c  0/1/2 effect lifecycle state
-    float mAccum;                                 // +0x20  accumulated fade accumulator
+    void* mp18;                                   // +0x18
 
-    void HandleUpdate(int a, int b);              // 0x00e8ca10
     void HandleMessage(int a, int b);             // 0x00e8cf50
+};
+}
+namespace SP {
+// The view of a creature stage animal (vtable 0x014605e4): adds the fade of a model that comes into view.
+class cCreatureAnimalView : public cCreatureView_s00e8_c120 {
+public:
+    enum eFadeState { kFadeHidden = 0, kFadeRunning = 1, kFadeDone = 2 };
+
+    virtual void HandleSimulationUpdate(int deltaMs, int b);   // slot 1 (+4) 0x00e8ca10
+
+    int   mFadeState;                             // +0x1c  eFadeState
+    float mFadeTime;                              // +0x20  seconds since the model came into view
 };
 }
 namespace SP {
@@ -832,7 +843,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         tr.rot = m;
         tr.flags |= 2;
         tr.count += 1;
-        CallApplyXform((char*)mpCreature + 0xc0, &tr);
+        ((Spatial*)((char*)mpCreature + 0xc0))->MoveEffects((const EA::Swarm::cTransform&)tr);
     }
     ((Simulator::cSpatialObject*)((char*)mpCreature + 0xc0))->UpdateEffects();
 }
@@ -866,71 +877,87 @@ SP::cTrackedEffect* SP::cEffectView::SetTrackedEffect(cAnimatingCreature_s00e8_c
     return v;
 }
 
-// @ 0x00e8ca10
-void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
+// the animation part of a creature with N slots before the wanted one
+template <int N> struct cAnimCompSlots : cAnimCompSlots<N - 1> { virtual void Slot(int (*)[N + 1]); };
+template <> struct cAnimCompSlots<0> { virtual void Slot(int (*)[1]); };
+template <> struct cAnimCompSlots<42> : cAnimCompSlots<41> {
+    virtual void Slot(int (*)[43]);
+    virtual int IsVisible();                      // slot 43 (+0xac)
+};
+
+inline cAnimatingCreature_s00e8_c120* AsAnimal(cAnimatingCreature_s00e8_c120* creature)
 {
-    cAnimatingCreature_s00e8_c120* c = mpCreature;
-    if (!c || c->GetType() != 0x18eb45e)
-        c = 0;
+    return creature && creature->GetType() == 0x18eb45e ? creature : 0;
+}
 
-    bool early = SP::GetCurrentGameMode() == SP::kCreatureMode;
-    bool r;
-    if (early)
-        r = !c->IsActive() && !c->mbB5E && !((C_s00c0_bd70*)c)->Flag388();
+inline float Lerp(const float& a, const float& b, const float& t)
+{
+    return a + (b - a) * t;
+}
+
+// @ 0x00e8ca10
+// Decides whether the overhead effect is shown, updates the common view, then either keeps the marker effect of the large
+// interactive creatures (mode 0x1654c10) or fades the model in over three seconds after it comes into view.
+void SP::cCreatureAnimalView::HandleSimulationUpdate(int deltaMs, int b)
+{
+    cAnimatingCreature_s00e8_c120* creature = AsAnimal(mpCreature);
+    const bool inCreatureMode = SP::GetCurrentGameMode() == SP::kCreatureMode;
+    if (inCreatureMode)
+        mbShowOverhead = !creature->IsActive() && !creature->mbB5E && !((C_s00c0_bd70*)creature)->Flag388();
     else
-        r = !((C_s00c0_bd70*)c)->Flag388();
-    mbShowOverhead = r;
+        mbShowOverhead = !((C_s00c0_bd70*)creature)->Flag388();
 
-    HandleSimulationUpdate(a, b);
+    cCreatureView_s00e8_c120::HandleSimulationUpdate(deltaMs, b);
 
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        if (c->IsActive())
-            ((Simulator::cSpatialObjectView*)c)->UpdateFadeState();
-        if (c->m330 & 1) {
-            if (*(float*)(void*)((Spatial*)((char*)c + 0xc0))->GetContext() > kEffectNearDist) {
-                if (!c->FindEffect(0x6885174))
-                    ((cSPCreatureBase_s00c1_c9f0*)c)->FUN_00c1d400(0x57619fab, 0x6885174);
-            }
+        cAnimComp* const spatial = creature->AnimComp();
+        if (((cAnimCompSlots<42>*)spatial)->IsVisible())
+            ::e92a10_c(spatial);
+        if ((creature->m330 & 1) && ((cSubState*)mpCreature->GetSpatialContext())->m6c > 2.0f) {
+            if (!CallGetEffect(mpCreature, 0x6885174))
+                ((cSPCreatureBase_s00c1_c9f0*)creature)->FUN_00c1d460(0x57619fab, 0x6885174);
         } else {
-            CallDestroyEffect(c, 0x6885174);
+            CallDestroyEffect(mpCreature, 0x6885174);
         }
-    } else if (!c->IsActive()) {
-        if (mState == 0) {
-            if (c->mHasView) {
-                mState = 1;
-                mAccum = 0.0f;
-                c->mFlagsB58 |= 0x800;
-                if (c->mpOverheadEffect)
-                    c->mpOverheadEffect->mAlpha = 0.0f;
+    } else if (!creature->AnimComp()->IsActive()) {
+        switch (mFadeState) {
+        case kFadeHidden:
+            if (creature->mHasView) {
+                mFadeState = kFadeRunning;
+                mFadeTime = 0.0f;
+                creature->mFlagsB58 |= 0x800;
+                if (creature->mpOverheadEffect)
+                    creature->mpOverheadEffect->mAlpha = 0.0f;
             }
-        } else if (mState == 1) {
-            if (!c->mHasView) {
-                mState = 0;
+            break;
+        case kFadeRunning:
+            if (!creature->mHasView) {
+                mFadeState = kFadeHidden;
             } else {
-                c->mFlagsB58 |= 0x800;
-                if (c->mpOverheadEffect) {
-                    float step = (float)b * kFadeMul + kFadeBias;
-                    float low = ((SP::cSPCreatureBase*)c)->IsStealthed() ? kFadeLow : 1.0f;
-                    mAccum += step;
-                    float scaled = mAccum * kFadeStep;
-                    float prev = SseClamp01(scaled);
-                    c->mpOverheadEffect->mAlpha = prev * low;
-                    if (mAccum > prev) {
-                        if (!((SP::cSPCreatureBase*)c)->IsStealthed())
-                            c->mFlagsB58 &= ~0x800u;
-                        mState = 2;
+                creature->mFlagsB58 |= 0x800;
+                if (creature->mpOverheadEffect) {
+                    const float seconds = (float)(u32)deltaMs * 0.001f;
+                    const float fullAlpha = ((SP::cSPCreatureBase*)creature)->IsStealthed() ? 0.2f : 1.0f;
+                    mFadeTime += seconds;
+                    float& alpha = creature->mpOverheadEffect->mAlpha;
+                    alpha = Lerp(0.0f, fullAlpha, SseClamp01(mFadeTime * (1.0f / 3.0f)));
+                    if (alpha >= fullAlpha) {
+                        if (!((SP::cSPCreatureBase*)creature)->IsStealthed())
+                            creature->mFlagsB58 &= ~0x800u;
+                        mFadeState = kFadeDone;
                     }
                 }
             }
-        } else {
-            // mState == 2
-            if (c->mHasView)
-                mState = 0;
+            break;
+        case kFadeDone:
+            if (!creature->mHasView)
+                mFadeState = kFadeHidden;
+            break;
         }
     }
 
-    if (!early)
-        ((SP::cCreatureView*)this)->UpdateInteractionEffects();
+    if (!inCreatureMode)
+        ((SP::cCreatureView*)(SP::cCreatureView_s00e8_c120*)this)->UpdateInteractionEffects();
 }
 
 // globals this file uses, with the values the game starts with

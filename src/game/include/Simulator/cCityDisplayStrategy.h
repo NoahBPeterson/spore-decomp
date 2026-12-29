@@ -90,14 +90,14 @@ class cCityDisplayStrategy : public cDisplayStrategy {
     void UpdateUI(int dummy);                   // 0x00ce9590
     void SetReticlesVisible(unsigned char visible);  // 0x00ce96b0
     void ShutdownAll();                         // 0x00ce97e0
-    int  HandleMessage(int msgID, void* msg);   // 0x00ce9920 (IHandler: `this` is the object + 0x38)
+    bool HandleMessage(int msgID, void* msg);   // 0x00ce9920 (IHandler: `this` is the object + 0x38)
     void SelectVehicle(void* vehicle, int bSetEnabled, int bEnabled);  // 0x00ce9b70
     void RefreshVehicleIcons(cGameData* vehicle);   // 0x00ce9c30
     void UpdateVehicleContinent(cGameData* vehicle); // 0x00ce9d30
     void Init();                                // 0x00cea090
     void Update();                              // 0x00cea1a0
     void PlayModeEffect(void* pPosition);         // 0x00cea6f0 (create the current mode's effect at a planet position, orient it to the surface, start it)
-    void RefreshCivUI();                         // 0x00cea970 (minimap camera, civ percentage, posse items)
+    void RefreshCivUI(void* context);                         // 0x00cea970 (minimap camera, civ percentage, posse items)
     void CheckVehiclePosse(void* pVehicle);        // 0x00ceae70 (tests the vehicle's posse slot; the retail body is longer)
     void Dtor();                               // 0x00ceac50 (the destructor body: handler removal, UI and posse teardown, base dtor)
     cCityDisplayStrategy* Ctor(cCivModeStrategy* mode);  // 0x00ceb090 (the constructor)

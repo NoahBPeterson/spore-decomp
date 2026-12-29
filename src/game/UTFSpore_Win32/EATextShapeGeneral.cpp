@@ -87,77 +87,6 @@ unsigned EA::Text::Typesetter::GetGeneralCharCluster(unsigned iCharBegin, unsign
 }
 
 // ---------------------------------------------------------------------------
-// Vector helpers for the eastl::vector members of LineLayout that the retail
-// code reaches through out-of-line DoInsertValue helpers.  The header's vector
-// is layout-only (no push_back), so these stand-ins overlay its 0x14-byte head.
-// ---------------------------------------------------------------------------
-struct U16Vec_s008a3110 {
-    uint16_t* mpBegin;
-    uint16_t* mpEnd;
-    uint16_t* mpCapacity;
-    unsigned char mAllocatorSlot[8];
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void DoInsertValue(uint16_t* pos, const uint16_t& v);    // 0x008a1900
-    void push_back(const uint16_t& v)
-    {
-        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) uint16_t(v);
-        else DoInsertValue(mpEnd, v);
-    }
-};
-
-struct GlyphInfoVec_s008a3110 {
-    GlyphInfo* mpBegin;
-    GlyphInfo* mpEnd;
-    GlyphInfo* mpCapacity;
-    unsigned char mAllocatorSlot[8];
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    GlyphInfo& back() { return mpEnd[-1]; }
-    void DoInsertValue(GlyphInfo* pos, const GlyphInfo& v);  // 0x008a1a10
-    void push_back()
-    {
-        if (mpEnd < mpCapacity)
-            ::new((void*)mpEnd++) GlyphInfo();
-        else {
-            GlyphInfo v = GlyphInfo();
-            DoInsertValue(mpEnd, v);
-        }
-    }
-};
-
-struct LayoutVec_s008a3110 {
-    GlyphLayoutInfo* mpBegin;
-    GlyphLayoutInfo* mpEnd;
-    GlyphLayoutInfo* mpCapacity;
-    unsigned char mAllocatorSlot[8];
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    GlyphLayoutInfo& back() { return mpEnd[-1]; }
-    void DoInsertValue(GlyphLayoutInfo* pos, const GlyphLayoutInfo& v); // 0x008a2fe0
-    void push_back()
-    {
-        if (mpEnd < mpCapacity)
-            ::new((void*)mpEnd++) GlyphLayoutInfo();
-        else {
-            GlyphLayoutInfo v = GlyphLayoutInfo();
-            DoInsertValue(mpEnd, v);
-        }
-    }
-};
-
-struct U32Vec_s008a3110 {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    unsigned char mAllocatorSlot[8];
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);    // 0x008891f0
-    void push_back(const uint32_t& v)
-    {
-        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) uint32_t(v);
-        else DoInsertValue(mpEnd, v);
-    }
-};
-
-// ---------------------------------------------------------------------------
 // eastl::vector<GlyphLayoutInfo>::DoInsertValue
 // ---------------------------------------------------------------------------
 struct GlyphLayoutVector_s008a2fe0 {
@@ -167,7 +96,7 @@ struct GlyphLayoutVector_s008a2fe0 {
     ICoreAllocator* mpAllocator; // +0x0c
     uint32_t mFlags;             // +0x10
 
-    uint32_t GetNewCapacity(uint32_t cur) { return cur ? 2 * cur : 1; }
+    uint32_t GetNewCapacity(uint32_t cur) { return cur > 0 ? 2 * cur : 1; }
     GlyphLayoutInfo* DoAllocate(uint32_t n)
     {
         return n ? (GlyphLayoutInfo*)mpAllocator->Alloc(n * sizeof(GlyphLayoutInfo), 0, mFlags) : 0;
@@ -202,10 +131,12 @@ void GlyphLayoutVector_s008a2fe0::DoInsertValue(GlyphLayoutInfo* position, const
     const uint32_t nNewSize  = GetNewCapacity(nPrevSize);
     GlyphLayoutInfo* const pNewData = DoAllocate(nNewSize);
 
+    GlyphLayoutInfo* pFirst = mpBegin;
     GlyphLayoutInfo* pNewEnd =
-        (GlyphLayoutInfo*)UninitializedCopyPtr(mpBegin, position, pNewData);
+        (GlyphLayoutInfo*)UninitializedCopyPtr(pFirst, position, pNewData);
     ::new((void*)pNewEnd) GlyphLayoutInfo(value);
-    pNewEnd = (GlyphLayoutInfo*)UninitializedCopyPtr(position, mpEnd, ++pNewEnd);
+    GlyphLayoutInfo* pOldEnd = mpEnd;
+    pNewEnd = (GlyphLayoutInfo*)UninitializedCopyPtr(position, pOldEnd, pNewEnd + 1);
 
     GlyphLayoutInfo* pOldBegin = mpBegin;
     if (pOldBegin != 0)
@@ -214,6 +145,69 @@ void GlyphLayoutVector_s008a2fe0::DoInsertValue(GlyphLayoutInfo* position, const
     mpEnd      = pNewEnd;
     mpBegin    = pNewData;
     mpCapacity = pNewData + nNewSize;
+}
+
+// ---------------------------------------------------------------------------
+// The eastl::vector members of LineLayout: the header's vector is layout-only
+// (no push_back), so these stand-ins overlay its head.  Retail folded the
+// vectors' DoInsertValue with those of other element types of the same size.
+// ---------------------------------------------------------------------------
+class CWordVector {
+public:
+    __declspec(noalias) void Insert(uint16_t* position, const uint16_t& value);         // 0x008a1900
+};
+namespace SP {
+struct CVectorEntry;
+class CVectorEntryArray {
+public:
+    __declspec(noalias) void Insert(CVectorEntry* pPos, const CVectorEntry& value);     // 0x008a1a10
+};
+}  // namespace SP
+namespace EA { namespace ResourceMan { struct DbNode; } }
+struct NodeVector {
+    typedef EA::ResourceMan::DbNode* Node;
+    __declspec(noalias) void DoInsertValue(Node* position, Node const& value);          // 0x008891f0
+};
+
+template <typename T>
+struct GlyphVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& back() { return *(mpEnd - 1); }
+    void DoInsertValue(T* position, const T& value);
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) T();
+        else
+            DoInsertValue(mpEnd, (const T&)T());
+    }
+};
+template <> inline void GlyphVector<uint16_t>::DoInsertValue(uint16_t* position, const uint16_t& value)
+{
+    ((CWordVector*)this)->Insert(position, value);
+}
+template <> inline void GlyphVector<uint32_t>::DoInsertValue(uint32_t* position, const uint32_t& value)
+{
+    ((NodeVector*)this)->DoInsertValue((NodeVector::Node*)position, (NodeVector::Node const&)value);
+}
+template <> inline void GlyphVector<GlyphInfo>::DoInsertValue(GlyphInfo* position, const GlyphInfo& value)
+{
+    ((SP::CVectorEntryArray*)this)->Insert((SP::CVectorEntry*)position, (const SP::CVectorEntry&)value);
+}
+template <> inline void GlyphVector<GlyphLayoutInfo>::DoInsertValue(GlyphLayoutInfo* position, const GlyphLayoutInfo& value)
+{
+    ((GlyphLayoutVector_s008a2fe0*)this)->DoInsertValue(position, value);
 }
 
 // ---------------------------------------------------------------------------
@@ -228,21 +222,20 @@ void EA::Text::Typesetter::AppendGeneralGlyphCluster(unsigned iCharBegin, unsign
     (void)charClusterSize;
 
     const unsigned glyphArrayIndexEnd = mLineLayout.mGlyphArray.size();
-
-    while (((U32Vec_s008a3110&)mLineLayout.mGlyphIndexArray).size() < (iCharBegin + charCount))
-        ((U32Vec_s008a3110&)mLineLayout.mGlyphIndexArray).push_back(glyphArrayIndexEnd);
+    while (((GlyphVector<uint32_t>&)mLineLayout.mGlyphIndexArray).size() < iCharBegin + charCount)
+        ((GlyphVector<uint32_t>&)mLineLayout.mGlyphIndexArray).push_back(glyphArrayIndexEnd);
 
     for (unsigned g = 0; g < glyphClusterSize; ++g) {
         const uint16_t glyphId = pGlyphCluster[g];
         Font* const pFont = mLineLayout.mAnalysisInfoArray[iCharBegin].mpFont;
 
-        ((U16Vec_s008a3110&)mLineLayout.mGlyphArray).push_back(glyphId);
+        ((GlyphVector<uint16_t>&)mLineLayout.mGlyphArray).push_back(glyphId);
 
-        ((GlyphInfoVec_s008a3110&)mLineLayout.mGlyphInfoArray).push_back();
-        GlyphInfo& gi = ((GlyphInfoVec_s008a3110&)mLineLayout.mGlyphInfoArray).back();
+        ((GlyphVector<GlyphInfo>&)mLineLayout.mGlyphInfoArray).push_back();
+        GlyphInfo& gi = ((GlyphVector<GlyphInfo>&)mLineLayout.mGlyphInfoArray).back();
 
-        ((LayoutVec_s008a3110&)mLineLayout.mGlyphLayoutInfoArray).push_back();
-        GlyphLayoutInfo& gli = ((LayoutVec_s008a3110&)mLineLayout.mGlyphLayoutInfoArray).back();
+        ((GlyphVector<GlyphLayoutInfo>&)mLineLayout.mGlyphLayoutInfoArray).push_back();
+        GlyphLayoutInfo& gli = ((GlyphVector<GlyphLayoutInfo>&)mLineLayout.mGlyphLayoutInfoArray).back();
 
         gi.mGJC = kGJCNone;
         gi.mClusterPosition = g;
@@ -260,7 +253,7 @@ void EA::Text::Typesetter::AppendGeneralGlyphCluster(unsigned iCharBegin, unsign
             gi.mbGlyphIsObject = 1;
         }
 
-        ((U32Vec_s008a3110&)mLineLayout.mCharIndexArray).push_back(iCharBegin);
+        ((GlyphVector<uint32_t>&)mLineLayout.mCharIndexArray).push_back(iCharBegin);
     }
 }
 
@@ -269,7 +262,6 @@ void EA::Text::Typesetter::AppendGeneralGlyphCluster(unsigned iCharBegin, unsign
 // (lifter alone); byte-exact.  Machine-shaped on purpose: temporaries, casts
 // and C_/FUN_ names by address.
 // ---------------------------------------------------------------------------
-struct C_008a2ee0 { int FUN_008a2ee0(unsigned int, unsigned int, unsigned int, unsigned int); };
 struct C_008a3370 { int FUN_008a3370(unsigned int, unsigned int, unsigned int, unsigned int); };
 
 // @ 0x008a3430
@@ -295,7 +287,7 @@ extern "C" void __fastcall FUN_008a3430(char* self, int edx_unused, int a4, int 
             t1008 = (int)((int)&a4);
             t1009 = (int)((int)&v_l64);
             t1010 = (int)(t1006);
-            t1013 = (int)((C_008a2ee0*)(t1010))->FUN_008a2ee0((unsigned int)(t1004), (unsigned int)(t1002), (unsigned int)(t1009), (unsigned int)(t1008));
+            t1013 = (int)((Typesetter*)(t1010))->GetGeneralCharCluster((unsigned int)(t1004), (unsigned int)(t1002), (wchar_t*)(t1009), *(unsigned int*)(t1008));
             t1014 = (int)((int)(a4));
             t1015 = (int)(t1013);
             t1016 = (int)((int)&v_l64);

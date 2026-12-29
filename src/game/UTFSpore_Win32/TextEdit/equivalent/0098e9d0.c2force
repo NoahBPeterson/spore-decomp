@@ -1,0 +1,5 @@
+# 0x0098e9d0: c2's choices that make cl 15.00 build retail's bytes from TextEdit.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?RecalculateCursorPosition@WinTextEdit@UTFWinControls@EA@@QAEXXZ t159 eax
+scratch ?RecalculateCursorPosition@WinTextEdit@UTFWinControls@EA@@QAEXXZ t332 edx
+scratch ?RecalculateCursorPosition@WinTextEdit@UTFWinControls@EA@@QAEXXZ t371 edx

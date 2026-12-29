@@ -225,7 +225,7 @@ int       sys_fontheight(int font);                                     // 0xa4d
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int       sys_fontweight(int font, const char* color);                  // 0xa4d2b0
+int       sys_hostfontsize(int font);                                   // 0xa4d2b0
 }
 }
 }
@@ -432,136 +432,151 @@ void rtext_measures(int* pIn, int* pA, int* pB)
 
 // @ 0x00a4e9c0
 namespace EA { namespace Audio { namespace Eapd {
-static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, int* cursorp)
+static int firstone(char* s, int c, int n)
 {
-    int nleft = 0;          // characters written to the flattened buffer
-    int nlines = 0;         // lines emitted so far
-    int maxline = 0;        // widest line, in characters
-    int selstart = 0;       // selection start, in flattened-buffer chars
-    int selend = 0;         // selection end, in flattened-buffer chars
-    int wrapwidth = (short)x->rt_owner->te_width;
-    int font, fontwidth, fontheight;
-    int xpos, ypos;
-    int newwidth, newheight;
-    char smallbuf[200];
-    char* buf;
-    t_glist* canvas = glist_getcanvas(x->rt_glist);
-    t_text* ob = x->rt_owner;
+    char* s2 = s + n;
+    int i = 0;
+    while (s != s2) {
+        if (*s == c)
+            return i;
+        i++;
+        s++;
+    }
+    return -1;
+}
 
-    if (wrapwidth == 0)
-        wrapwidth = 60;
-    if (ob->g_pd == gpCanvasClass &&
-        (((t_glist*)ob)->gl_flags & GL_ISGRAPH) &&
-        (((t_glist*)ob)->gl_flags & 0x80))
-        font = canvas_gettext((t_glist*)ob);
+static int lastone(char* s, int c, int n)
+{
+    char* s2 = s + n;
+    while (s2 != s) {
+        s2--;
+        n--;
+        if (*s2 == c)
+            return n;
+    }
+    return -1;
+}
+
+static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, int* indexp)
+{
+    float x1, y1;
+    char smallbuf[200], *tempbuf;
+    int outchars = 0, nlines = 0, ncolumns = 0,
+        pixwide, pixhigh, font, fontwidth, fontheight, findx, findy;
+    int reportedindex = 0;
+    t_glist* canvas = glist_getcanvas(x->rt_glist);
+    int widthspec = x->rt_owner->te_width;
+    int widthlimit = (widthspec ? widthspec : 60);
+    int inindex = 0;
+    int selstart = 0, selend = 0;
+
+    if (x->rt_owner->g_pd == gpCanvasClass &&
+        (((t_glist*)x->rt_owner)->gl_flags & GL_ISGRAPH) &&
+        (((t_glist*)x->rt_owner)->gl_flags & 0x80))
+        font = canvas_gettext((t_glist*)x->rt_owner);
     else
         font = canvas_gettext(x->rt_glist);
     fontwidth = sys_fontwidth(font);
     fontheight = sys_fontheight(font);
+    findx = (*widthp + (fontwidth / 2)) / fontwidth;
+    findy = *heightp / fontheight;
 
-    int wrapcol = (fontwidth / 2 + *widthp) / fontwidth;
-    int cursorline = *heightp / fontheight;
-
-    if (x->rt_bufsize < 100)
-        buf = smallbuf;
+    if (x->rt_bufsize >= 100)
+        tempbuf = (char*)getbytes(2 * x->rt_bufsize + 1, "EAPd/char");
     else
-        buf = (char*)getbytes(x->rt_bufsize * 2 + 1, "EAPd/char");
+        tempbuf = smallbuf;
 
-    if (x->rt_bufsize > 0) {
-        int i = 0;
-        int hit = 0;
-        while (i < x->rt_bufsize) {
-            int remaining = x->rt_bufsize - i;
-            int limit = remaining < wrapwidth ? remaining : wrapwidth;
-            char* p = x->rt_buf + i;
-            int ncopy = 0;
-            int nl = 1;
-            if (remaining <= wrapwidth) {
-                while (ncopy < limit && p[ncopy] != '\n')
-                    ncopy++;
-                nl = 0;
-            } else {
-                while (ncopy < limit && p[ncopy] != '\n')
-                    ncopy++;
-                if (ncopy == limit) {
-                    /* wrap at the last space in the window */
-                    int j = ncopy;
-                    while (j > 0) {
-                        j--;
-                        ncopy--;
-                        if (p[j] == ' ')
-                            break;
-                    }
-                    if (ncopy < 0)
-                        ncopy = limit;
+    while (x->rt_bufsize - inindex > 0) {
+        int inchars = x->rt_bufsize - inindex;
+        int maxindex = (inchars > widthlimit ? widthlimit : inchars);
+        int eatchar = 1;
+        int foundit = firstone(x->rt_buf + inindex, '\n', maxindex);
+        if (foundit < 0) {
+            if (inchars > widthlimit) {
+                foundit = lastone(x->rt_buf + inindex, ' ', maxindex);
+                if (foundit < 0) {
+                    foundit = maxindex;
+                    eatchar = 0;
                 }
+            } else {
+                foundit = inchars;
+                eatchar = 0;
             }
-            if (nlines == cursorline) {
-                *cursorp = (wrapcol < 0 ? 0 : (ncopy < wrapcol ? ncopy : wrapcol)) + i;
-                hit = 1;
-            }
-            strncpy(buf + nleft, p, ncopy);
-            if (selstart == 0 && i <= x->rt_selectfrom && x->rt_selectfrom < i + ncopy + nl)
-                selstart = x->rt_selectfrom - i + nleft;
-            if (i <= x->rt_selectto && x->rt_selectto < i + ncopy + nl)
-                selend = x->rt_selectto - i + nleft;
-            nleft += ncopy;
-            i += ncopy + nl;
-            if (i < x->rt_bufsize)
-                buf[nleft++] = '\n';
-            if ((int)ncopy > (int)maxline)
-                maxline = ncopy;
-            nlines++;
         }
-        if (!hit)
-            *cursorp = nleft;
-    } else {
-        *cursorp = nleft;
+        if (nlines == findy) {
+            int actualx = (findx < 0 ? 0 : (findx > foundit ? foundit : findx));
+            *indexp = inindex + actualx;
+            reportedindex = 1;
+        }
+        strncpy(tempbuf + outchars, x->rt_buf + inindex, foundit);
+        if (x->rt_selectfrom >= inindex &&
+            x->rt_selectfrom <= inindex + foundit + eatchar)
+            selstart = x->rt_selectfrom + outchars - inindex;
+        if (x->rt_selectto >= inindex &&
+            x->rt_selectto <= inindex + foundit + eatchar)
+            selend = x->rt_selectto + outchars - inindex;
+        outchars += foundit;
+        inindex += (foundit + eatchar);
+        if (inindex < x->rt_bufsize)
+            tempbuf[outchars++] = '\n';
+        if (foundit > ncolumns)
+            ncolumns = foundit;
+        nlines++;
     }
+    if (!reportedindex)
+        *indexp = outchars;
 
-    xpos = text_xpix(ob, x->rt_glist);
-    ypos = text_ypix(ob, x->rt_glist);
+    x1 = (float)text_xpix(x->rt_owner, x->rt_glist);
+    y1 = (float)text_ypix(x->rt_owner, x->rt_glist);
     if (nlines < 1)
         nlines = 1;
-    if ((short)x->rt_owner->te_width == 0 && maxline < 3) {
-        int pad = 3 - maxline;
-        memset(buf + nleft, ' ', pad);
-        nleft += pad;
-        maxline += pad;
-    }
-    newwidth = fontwidth * maxline + 2;
-    newheight = fontheight * nlines + 4;
+    if (!widthspec) {
+        while (ncolumns < 3) {
+            tempbuf[outchars++] = ' ';
+            ncolumns++;
+        }
+    } else
+        ncolumns = widthspec;
+    pixwide = ncolumns * fontwidth + 2;
+    pixhigh = nlines * fontheight + 4;
 
     if (action == 1) {
-        const char* color = EA::Audio::Eapd::glist_isselected(x->rt_glist, (t_gobj*)x->rt_glist) ? "blue" : "black";
-        int fontid = sys_fontweight(font, color);
         ((void (*)(const char* fmt, ...))&NoOp)("pdtk_text_new .x%lx.c %s %f %f {%.*s} %d %s\n",
-                      canvas, x->rt_tag,
-                      (double)((float)xpos + 1.0f), (double)((float)ypos + 2.0f),
-                      nleft, buf, fontid);
+            canvas, x->rt_tag,
+            x1 + 1.0f, y1 + 2.0f,
+            outchars, tempbuf,
+            sys_hostfontsize(font),
+            (EA::Audio::Eapd::glist_isselected(x->rt_glist, (t_gobj*)x->rt_glist) ? "blue" : "black"));
     } else if (action == 2) {
         ((void (*)(const char* fmt, ...))&NoOp)("pdtk_text_set .x%lx.c %s {%.*s}\n",
-                      canvas, x->rt_tag, nleft, buf);
-        if (newwidth != x->rt_width || newheight != x->rt_height)
-            text_drawborder(ob, x->rt_glist, x->rt_tag, newwidth, newheight, 0);
+            canvas, x->rt_tag, outchars, tempbuf);
+        if (pixwide != x->rt_width || pixhigh != x->rt_height)
+            text_drawborder(x->rt_owner, x->rt_glist, x->rt_tag,
+                pixwide, pixhigh, 0);
         if (x->rt_active) {
-            if (selstart < selend) {
-                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select from %s %d\n", canvas, x->rt_tag, selstart);
-                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select to %s %d\n", canvas, x->rt_tag, selend - 1);
-                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus \"\"\n", canvas);
+            if (selend > selstart) {
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select from %s %d\n",
+                    canvas, x->rt_tag, selstart);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select to %s %d\n",
+                    canvas, x->rt_tag, selend - 1);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus \"\"\n",
+                    canvas);
             } else {
-                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select clear\n", canvas);
-                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c icursor %s %d\n", canvas, x->rt_tag, selstart);
-                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus %s\n", canvas, x->rt_tag);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select clear\n",
+                    canvas);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c icursor %s %d\n",
+                    canvas, x->rt_tag, selstart);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus %s\n",
+                    canvas, x->rt_tag);
             }
         }
     }
-    x->rt_width = newwidth;
-    x->rt_height = newheight;
-    *widthp = newwidth;
-    *heightp = newheight;
-    if (buf != smallbuf)
-        EA::Audio::Eapd::freebytes(buf, x->rt_bufsize * 2 + 1);
+    x->rt_width = pixwide;
+    x->rt_height = pixhigh;
+    *widthp = pixwide;
+    *heightp = pixhigh;
+    if (tempbuf != smallbuf)
+        EA::Audio::Eapd::freebytes(tempbuf, 2 * x->rt_bufsize + 1);
 }
 }}}  // namespace EA::Audio::Eapd
 

@@ -71,6 +71,11 @@ struct CRAPIRemapCtx {
     int alphaBlend;             // +0x438
 };
 
+// A palette or pixel colour as it lies in memory.
+struct CRAPIColor {
+    unsigned char b, g, r, a;
+};
+
 static inline int WuIndex(int r, int g, int b)
 {
     return (r * 0x41 + g) * 0x41 + b;
@@ -105,74 +110,40 @@ void Hist3d(WuData* self, int* wt, int* mr, int* mg, int* mb, float* weights)
 }
 
 // @ 0x006e1260
+// Turns the histograms into cumulative moments (Wu's quantizer): afterwards every cell holds the sum over the box
+// from the origin to it. line* sum along b, area* over the g-b plane, and the previous r plane adds the rest.
 void MomentPass(int* wt, int* mr, int* mg, int* mb, float* weights)
 {
-    int* local_568 = (int*)((int)mg + 0x430c);
-    int* local_570 = (int*)((int)mr + 0x108);
-    int outer = 0x40;
-    do {
-        float local_110[67];
-        int local_530[66];
-        int local_428[66];
-        int local_320[66];
-        int local_218[66];
-        for (int i = 0; i < 0x41; ++i) local_110[i] = 0.0f;
-        for (int i = 0; i < 0x41; ++i) local_530[i] = 0;
-        for (int i = 0; i < 0x41; ++i) local_218[i] = 0;
-        for (int i = 0; i < 0x41; ++i) local_428[i] = 0;
-        for (int i = 0; i < 0x41; ++i) local_320[i] = 0;
-        int mid = 0x40;
-        int* piVar2 = local_568;
-        int* piVar5 = local_570;
-        do {
-            int iVar4 = 0;
-            int iVar9 = 0;
-            int iVar7 = 0;
-            int local_574 = 0;
-            int local_56c = 0;
-            float fVar11 = 0.0f;
-            int inner = 0x40;
-            int* piVar3 = piVar2;
-            int* piVar6 = piVar5;
-            do {
-                iVar7 = iVar7 + *(int*)((int)piVar3 + ((int)wt - (int)mg));
-                local_56c = local_56c + piVar6[0x1081];
-                local_574 = local_574 + *piVar3;
-                iVar9 = iVar9 + *(int*)((int)piVar3 + ((int)mb - (int)mg));
-                int* dst = (int*)((int)local_320 + iVar4 + 4);
-                *dst = *dst + iVar9;
-                float fVar10 = *(float*)((int)piVar3 + ((int)weights - (int)mg));
-                dst = (int*)((int)local_218 + iVar4 + 4);
-                *dst = *dst + local_56c;
-                dst = (int*)((int)local_530 + iVar4 + 4);
-                *dst = *dst + iVar7;
-                dst = (int*)((int)local_428 + iVar4 + 4);
-                *dst = *dst + local_574;
-                fVar11 = fVar10 + fVar11;
-                *(int*)((int)piVar3 + ((int)wt - (int)mg)) =
-                    *(int*)(((int)wt - (int)mr) + (int)piVar6) + *(int*)((int)local_530 + iVar4 + 4);
-                piVar6[0x1081] = *piVar6 + *(int*)((int)local_218 + iVar4 + 4);
-                float fv = *(float*)((int)local_110 + iVar4 + 4);
-                *piVar3 = *(int*)(((int)mg - (int)mr) + (int)piVar6) + *(int*)((int)local_428 + iVar4 + 4);
-                fv = fv + fVar11;
-                *(int*)((int)piVar3 + ((int)mb - (int)mg)) =
-                    *(int*)(((int)mb - (int)mr) + (int)piVar6) + *(int*)((int)local_320 + iVar4 + 4);
-                *(float*)((int)piVar3 + ((int)weights - (int)mg)) =
-                    *(float*)(((int)weights - (int)mr) + (int)piVar6) + fv;
-                *(float*)((int)local_110 + iVar4 + 4) = fv;
-                piVar3 = piVar3 + 1;
-                piVar6 = piVar6 + 1;
-                iVar4 = iVar4 + 4;
-                inner = inner - 1;
-            } while (inner != 0);
-            piVar2 = piVar2 + 0x41;
-            piVar5 = piVar5 + 0x41;
-            mid = mid - 1;
-        } while (mid != 0);
-        local_570 = local_570 + 0x1081;
-        local_568 = local_568 + 0x1081;
-        outer = outer - 1;
-    } while (outer != 0);
+    int area[0x41], areaR[0x41], areaG[0x41], areaB[0x41];
+    float area2[0x41];
+    int line, lineR, lineG, lineB;
+    float line2;
+    for (int r = 1; r <= 0x40; ++r) {
+        for (int i = 0; i <= 0x40; ++i)
+            area2[i] = area[i] = areaR[i] = areaG[i] = areaB[i] = 0;
+        for (int g = 1; g <= 0x40; ++g) {
+            line2 = line = lineR = lineG = lineB = 0;
+            int b = 1;
+            for (int n = 0; n < 0x40; ++n, ++b) {
+                int cell = WuIndex(r, g, b);
+                line += wt[cell];
+                lineR += mr[cell];
+                lineG += mg[cell];
+                lineB += mb[cell];
+                line2 += weights[cell];
+                area[b] += line;
+                areaR[b] += lineR;
+                areaG[b] += lineG;
+                areaB[b] += lineB;
+                area2[b] += line2;
+                wt[cell] = wt[cell - 0x1081] + area[b];
+                mr[cell] = mr[cell - 0x1081] + areaR[b];
+                mg[cell] = mg[cell - 0x1081] + areaG[b];
+                mb[cell] = mb[cell - 0x1081] + areaB[b];
+                weights[cell] = weights[WuIndex(r - 1, g, b)] + area2[b];
+            }
+        }
+    }
 }
 
 // @ 0x006e1480
@@ -258,33 +229,36 @@ double BoxVariance(const WuData* ctx, const WuBox* box)
 }
 
 // @ 0x006e1880
-double MaximizeVariance(const WuData* ctx, const WuBox* box, int axis, int lo, int hi, int* cut,
-                        int wholeR, int wholeG, int wholeB, int wholeWt)
+float MaximizeVariance(const WuData* ctx, const WuBox* box, int axis, int lo, int hi, int* cut,
+                       int wholeR, int wholeG, int wholeB, int wholeWt)
 {
     int baseR = PlaneMoments(box, (char)axis, ctx->mr);
     int baseG = PlaneMoments(box, (char)axis, ctx->mg);
     int baseB = PlaneMoments(box, (char)axis, ctx->mb);
     int baseWt = PlaneMoments(box, (char)axis, ctx->wt);
-    volatile float best = 0.0f;
+    float best = 0.0f;
     *cut = -1;
-    for (; lo < hi; ++lo) {
-        int halfR = baseR + PlaneMoments2(box, (char)axis, lo, ctx->mr);
-        int halfG = baseG + PlaneMoments2(box, (char)axis, lo, ctx->mg);
-        int halfB = baseB + PlaneMoments2(box, (char)axis, lo, ctx->mb);
-        int halfWt = baseWt + PlaneMoments2(box, (char)axis, lo, ctx->wt);
-        if (halfWt != 0 && wholeWt - halfWt != 0) {
-            int remR = wholeR - halfR;
-            int remG = wholeG - halfG;
-            int remB = wholeB - halfB;
-            float var = ((float)halfR * (float)halfR + (float)halfG * (float)halfG + (float)halfB * (float)halfB) / (float)halfWt
-                      + ((float)remR * (float)remR + (float)remG * (float)remG + (float)remB * (float)remB) / (float)(wholeWt - halfWt);
-            if (best < var) {
-                *cut = lo;
-                best = var;
-            }
+    for (int i = lo; i < hi; ++i) {
+        int halfR = baseR + PlaneMoments2(box, (char)axis, i, ctx->mr);
+        int halfG = baseG + PlaneMoments2(box, (char)axis, i, ctx->mg);
+        int halfB = baseB + PlaneMoments2(box, (char)axis, i, ctx->mb);
+        int halfWt = baseWt + PlaneMoments2(box, (char)axis, i, ctx->wt);
+        if (halfWt == 0)
+            continue;
+        float var = ((float)halfR * (float)halfR + (float)halfG * (float)halfG + (float)halfB * (float)halfB) / (float)halfWt;
+        halfR = wholeR - halfR;
+        halfG = wholeG - halfG;
+        halfB = wholeB - halfB;
+        halfWt = wholeWt - halfWt;
+        if (halfWt == 0)
+            continue;
+        var += ((float)halfR * (float)halfR + (float)halfG * (float)halfG + (float)halfB * (float)halfB) / (float)halfWt;
+        if (var > best) {
+            best = var;
+            *cut = i;
         }
     }
-    return (double)best;
+    return best;
 }
 
 // @ 0x006e1a30
@@ -295,11 +269,11 @@ int CutBox(const WuData* ctx, WuBox* box, WuBox* out)
     int wholeB = BoxMoments(box, ctx->mb);
     int wholeWt = BoxMoments(box, ctx->wt);
     int cutR, cutG, cutB;
-    float maxR = (float)MaximizeVariance(ctx, box, 2, box->r0 + 1, box->r1, &cutR, wholeR, wholeG, wholeB, wholeWt);
-    float maxG = (float)MaximizeVariance(ctx, box, 1, box->g0 + 1, box->g1, &cutG, wholeR, wholeG, wholeB, wholeWt);
-    float maxB = (float)MaximizeVariance(ctx, box, 0, box->b0 + 1, box->b1, &cutB, wholeR, wholeG, wholeB, wholeWt);
+    float maxR = MaximizeVariance(ctx, box, 2, box->r0 + 1, box->r1, &cutR, wholeR, wholeG, wholeB, wholeWt);
+    float maxG = MaximizeVariance(ctx, box, 1, box->g0 + 1, box->g1, &cutG, wholeR, wholeG, wholeB, wholeWt);
+    float maxB = MaximizeVariance(ctx, box, 0, box->b0 + 1, box->b1, &cutB, wholeR, wholeG, wholeB, wholeWt);
 
-    int axis;
+    unsigned char axis;
     if (maxR >= maxG && maxR >= maxB) {
         axis = 2;
         if (cutR < 0)
@@ -313,21 +287,25 @@ int CutBox(const WuData* ctx, WuBox* box, WuBox* out)
     out->r1 = box->r1;
     out->g1 = box->g1;
     out->b1 = box->b1;
-    if (axis == 0) {
-        box->b1 = cutB;
-        out->b0 = cutB;
-        out->r0 = box->r0;
-        out->g0 = box->g0;
-    } else if (axis == 1) {
-        box->g1 = cutG;
-        out->g0 = cutG;
-        out->r0 = box->r0;
-        out->b0 = box->b0;
-    } else {
+    switch (axis) {
+    case 2:
         box->r1 = cutR;
         out->r0 = cutR;
         out->g0 = box->g0;
         out->b0 = box->b0;
+        break;
+    case 1:
+        box->g1 = cutG;
+        out->g0 = cutG;
+        out->r0 = box->r0;
+        out->b0 = box->b0;
+        break;
+    case 0:
+        box->b1 = cutB;
+        out->b0 = cutB;
+        out->r0 = box->r0;
+        out->g0 = box->g0;
+        break;
     }
     box->vol = (box->r1 - box->r0) * (box->g1 - box->g0) * (box->b1 - box->b0);
     out->vol = (out->r1 - out->r0) * (out->g1 - out->g0) * (out->b1 - out->b0);
@@ -428,6 +406,11 @@ extern "C" int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, voi
     return 1;
 }
 
+struct WuColor { unsigned char b, g, r, a; };
+
+// Reduces the picture that was read to at most nColors colours, the way Xiaolin Wu's quantiser does it: cuts the box of
+// all colours again and again where the variance is largest, then takes the mean of every box.  Returns the palette, and
+// in outPal a table from colours to palette entries when the caller wants one.  Frees the context.
 // @ 0x006e1db0
 extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outPal, int* outCount) throw(...)
 {
@@ -436,258 +419,210 @@ extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outP
     float* scores = (float*)galloc(nColors * sizeof(float));
     MomentPass(data->wt, data->mr, data->mg, data->mb, (float*)data->weights);
 
-    int nextBox = 0;
-    int count = 1;
-    boxes[0].r0 = 0;
-    boxes[0].g0 = 0;
-    boxes[0].b0 = 0;
+    int next = 0;
+    boxes[0].r0 = boxes[0].g0 = boxes[0].b0 = 0;
     boxes[0].r1 = 0x40;
     boxes[0].g1 = 0x40;
     boxes[0].b1 = 0x40;
-
-    int finalCount = nColors;
-    if (1 < nColors) {
-        float temp = 0.0f;
-        WuBox* curBox = boxes;
-        do {
-            WuBox* newBox = curBox + 1;
-            WuBox* splitBox = &boxes[nextBox];
-            if (!CutBox(data, splitBox, newBox)) {
-                count -= 1;
-                scores[nextBox] = temp;
-                newBox = curBox;
-            } else {
-                float saved = temp;
-                if (1 < splitBox->vol)
-                    temp = (float)BoxVariance(data, splitBox);
-                scores[nextBox] = temp;
-                if (newBox->vol < 2) {
-                    scores[count] = saved;
-                } else {
-                    scores[count] = (float)BoxVariance(data, newBox);
-                }
-                temp = saved;
+    int count = nColors;
+    for (int i = 1; i < nColors; ++i) {
+        if (CutBox(data, &boxes[next], &boxes[i])) {
+            scores[next] = boxes[next].vol > 1 ? (float)BoxVariance(data, &boxes[next]) : 0.0f;
+            scores[i] = boxes[i].vol > 1 ? (float)BoxVariance(data, &boxes[i]) : 0.0f;
+        } else {
+            scores[next] = 0.0f;   // this box can't be cut
+            --i;
+        }
+        float best = scores[0];
+        next = 0;
+        for (int k = 1; k <= i; ++k) {
+            if (scores[k] > best) {
+                best = scores[k];
+                next = k;
             }
-            float bestScore = scores[0];
-            nextBox = 0;
-            int idx = 1;
-            if (3 < count) {
-                float* p = scores + 3;
-                do {
-                    if (bestScore < p[-2]) { nextBox = idx;     bestScore = p[-2]; }
-                    if (bestScore < p[-1]) { nextBox = idx + 1; bestScore = p[-1]; }
-                    if (bestScore < *p)    { nextBox = idx + 2; bestScore = *p; }
-                    if (bestScore < p[1])  { nextBox = idx + 3; bestScore = p[1]; }
-                    idx += 4;
-                    p += 4;
-                } while (idx <= count - 3);
-            }
-            for (; idx <= count; ++idx) {
-                if (bestScore < scores[idx]) {
-                    nextBox = idx;
-                    bestScore = scores[idx];
-                }
-            }
-            count += 1;
-            finalCount = count;
-            if (temp >= bestScore || count >= nColors)
-                break;
-            finalCount = nColors;
-            curBox = newBox;
-        } while (true);
-    }
-
-    gfree(data->weights);
-    unsigned int total = nColors * 4 + 4;
-    data->weights = 0;
-    void* dst = galloc(total);
-    if (outPal != 0) {
-        WuInvPal* pal = (WuInvPal*)galloc(sizeof(WuInvPal));
-        *outPal = pal;
-        pal->tag = 0x494e5657;
-        pal->size = sizeof(WuInvPal);
-        pal->bits[0] = 0;
-        pal->bits[1] = 6;
-        pal->bits[2] = 6;
-        pal->bits[3] = 6;
-    }
-    if (dst != 0) {
-        memset(dst, 0, (size_t)total);
-        if (outPal != 0 && *outPal != 0)
-            memset((*outPal)->data, 0, (size_t)0x40000);
-        unsigned char* out = (unsigned char*)dst + 2;
-        for (int idx = 0; idx < finalCount; ++idx) {
-            WuBox* box = &boxes[idx];
-            if (outPal != 0 && *outPal != 0)
-                FillRegion((int*)box, (unsigned char)idx, (int)*outPal);
-            int w = BoxMoments(box, data->wt);
-            if (w != 0) {
-                out[1] = 0xff;
-                *out = (unsigned char)(BoxMoments(box, data->mr) / w);
-                out[-1] = (unsigned char)(BoxMoments(box, data->mg) / w);
-                out[-2] = (unsigned char)(BoxMoments(box, data->mb) / w);
-            }
-            out += 4;
+        }
+        if (best <= 0.0f) {
+            count = i + 1;
+            break;
         }
     }
-    gfree(boxes);
-    if (scores != 0)
+    gfree(data->weights);
+    data->weights = 0;
+
+    WuColor* colors = (WuColor*)galloc(nColors * 4 + 4);
+    if (outPal) {
+        *outPal = (WuInvPal*)galloc(sizeof(WuInvPal));
+        (*outPal)->tag = 0x494e5657;
+        (*outPal)->size = sizeof(WuInvPal);
+        (*outPal)->bits[0] = 0;
+        (*outPal)->bits[1] = 6;
+        (*outPal)->bits[2] = 6;
+        (*outPal)->bits[3] = 6;
+    }
+    if (colors) {
+        memset(colors, 0, nColors * 4 + 4);
+        if (outPal && *outPal)
+            memset((*outPal)->data, 0, 0x40000);
+        for (int i = 0; i < count; ++i) {
+            if (outPal && *outPal)
+                FillRegion((int*)&boxes[i], i, (int)*outPal);
+            int weight = BoxMoments(&boxes[i], data->wt);
+            if (weight) {
+                colors[i].a = 0xff;
+                colors[i].r = (unsigned char)(BoxMoments(&boxes[i], data->mr) / weight);
+                colors[i].g = (unsigned char)(BoxMoments(&boxes[i], data->mg) / weight);
+                colors[i].b = (unsigned char)(BoxMoments(&boxes[i], data->mb) / weight);
+            }
+        }
+    }
+    if (boxes)
+        gfree(boxes);
+    if (scores)
         gfree(scores);
-    if (data->big != 0)
+    if (data->big)
         gfree(data->big);
-    if (data->weights != 0)
+    if (data->weights)
         gfree(data->weights);
     gfree(data);
     gfree(ctx);
-    if (outCount != 0)
-        *outCount = finalCount;
-    return dst;
+    if (outCount)
+        *outCount = count;
+    return colors;
 }
 
 // @ 0x006e20f0
-int CRAPI_diffuseerror(unsigned char* src, const unsigned char* pal, int x, int y, int w, int h, int stride, const CRAPIDitherMap* map)
-{
-    int d0 = (int)src[0] - (int)pal[0];
-    int d1 = (int)src[1] - (int)pal[1];
-    int d2 = (int)src[2] - (int)pal[2];
-    if (0x40 < d2) d2 = 0x40;
-    if (0x40 < d1) d1 = 0x40;
-    if (0x40 < d0) d0 = 0x40;
-
-    int mapH = map->height;
-    int xOff = map->xOffset;
-    int mapW = map->width;
-    int divisor = map->divisor;
-    const int* weights = map->weights;
-    int row = 0;
-    if (0 < mapH) {
-        unsigned char* rowPtr = src + xOff * 4 + 1;
-        do {
-            if (h <= y + row)
-                return row;
-            int col = x + xOff;
-            unsigned char* pp = rowPtr;
-            for (int n = mapW; n > 0; --n) {
-                int e = *weights++;
-                if (e != 0 && col >= 0 && col < w) {
-                    int half = divisor / 2;
-                    int v;
-                    if (d2 < 0) {
-                        v = (int)pp[1] + (e * d2 - half) / divisor;
-                        if (v < 0) v = 0;
-                    } else {
-                        v = (e * d2 + half) / divisor + (int)pp[1];
-                        if (v > 0xff) v = 0xff;
-                    }
-                    pp[1] = (unsigned char)v;
-
-                    if (d1 < 0) {
-                        v = (int)pp[0] + (e * d1 - half) / divisor;
-                        if (v < 0) v = 0;
-                    } else {
-                        v = (e * d1 + half) / divisor + (int)pp[0];
-                        if (v > 0xff) v = 0xff;
-                    }
-                    pp[0] = (unsigned char)v;
-
-                    if (d0 < 0) {
-                        v = (int)pp[-1] + (e * d0 - half) / divisor;
-                        if (v < 0) v = 0;
-                    } else {
-                        v = (e * d0 + half) / divisor + (int)pp[-1];
-                        if (v > 0xff) v = 0xff;
-                    }
-                    pp[-1] = (unsigned char)v;
-                }
-                col += 1;
-                pp += 4;
-            }
-            rowPtr += stride;
-            row += 1;
-        } while (row < mapH);
+// Error diffusion: spreads the difference between a source pixel and the palette colour chosen for it over the
+// neighbours the map names, weighted by map->weights / map->divisor (rounded away from zero) and clamped to a byte.
+#define CLAMP_LOW(v)  ((v) < 0 ? 0 : (v))
+#define CLAMP_HIGH(v) ((v) > 0xff ? 0xff : (v))
+#define DIFFUSE(channel, error)                                                              \
+    {                                                                                        \
+        int v = error < 0 ? CLAMP_LOW(channel + (weight * error - divisor / 2) / divisor)    \
+                          : CLAMP_HIGH(channel + (weight * error + divisor / 2) / divisor);  \
+        channel = (unsigned char)v;                                                          \
     }
-    return row;
+void CRAPI_diffuseerror(unsigned char* src, const unsigned char* pal, int x, int y, int w, int h, int stride, const CRAPIDitherMap* map)
+{
+    int error2 = src[2] - pal[2];
+    int error1 = src[1] - pal[1];
+    int error0 = src[0] - pal[0];
+    if (error2 > 0x40) error2 = 0x40;
+    if (error1 > 0x40) error1 = 0x40;
+    if (error0 > 0x40) error0 = 0x40;
+
+    int xOffset = map->xOffset;
+    int mapW = map->width;
+    int mapH = map->height;
+    x += xOffset;
+    int divisor = map->divisor;
+    unsigned char* line = src + xOffset * 4;
+    const int* weights = map->weights;
+    for (int row = 0; row < mapH; ++row) {
+        if (y + row >= h)
+            break;
+        unsigned char* p = line;
+        for (int col = 0; col < mapW; ++col, p += 4) {
+            int weight = *weights++;
+            int px = x + col;
+            if (weight != 0 && px >= 0 && px < w) {
+                DIFFUSE(p[2], error2)
+                DIFFUSE(p[1], error1)
+                DIFFUSE(p[0], error0)
+            }
+        }
+        line += stride;
+    }
+}
+#undef DIFFUSE
+#undef CLAMP_HIGH
+#undef CLAMP_LOW
+
+// The colour's channel scaled by its alpha: 0x80 + alpha / 2 of 0xff, rounded.
+static __forceinline int ScaleByAlpha(int channel, int alpha)
+{
+    return (channel * ((alpha >> 1) + 0x80) + 0x80) / 0xff;
+}
+
+// Squared distance of a palette entry, by table of squares; the alpha term is weighted by 1 << alphaShift.
+static __forceinline unsigned int ColorDistance(const int* squares, int alphaShift, const CRAPIColor& c, const unsigned char* entry)
+{
+    return (squares[c.a - entry[3] + 0x100] << alphaShift) + squares[c.r - entry[2] + 0x100] +
+           squares[c.g - entry[1] + 0x100] + squares[c.b - entry[0] + 0x100];
+}
+
+static __forceinline unsigned int ColorHash(const CRAPIColor& c)
+{
+    return ((((5381 * 33 + c.b) * 33 + c.g) * 33 + c.r) * 33 + c.a) & 0x1fff;
 }
 
 // @ 0x006e22d0
-unsigned char CRAPI_getcolour(unsigned int color, int n, const unsigned char* pal, unsigned int hint)
+// Index of the palette entry nearest to a colour, through a cache of 0x2000 entries (which every call clears first,
+// so it never hits). Bit 0 of flags: the palette is alpha-premultiplied. Palettes of up to 2 entries punish positive
+// differences ten times as hard.
+int CRAPI_getcolour(CRAPIColor color, int n, const unsigned char* pal, unsigned int flags)
 {
-    int local_1000[512];
-    int local_800[512];
+    const unsigned int& argb = *(const unsigned int*)&color;
+    CRAPIColor c;
     unsigned int best = 1000000;
-    unsigned char bVar1 = (unsigned char)(color >> 0x18);
-    unsigned int uVar8;
-    unsigned char local_1013;
-    unsigned int uVar2;
-    if ((hint & 1) == 0) {
-        uVar8 = color >> 0x10;
-        local_1013 = (unsigned char)(color >> 8);
-        uVar2 = color;
+    int premultiplied = flags & 1;
+    if (premultiplied) {
+        c.a = (unsigned char)(argb >> 24);
+        c.r = ScaleByAlpha((unsigned char)(argb >> 16), (unsigned char)(argb >> 24));
+        c.g = ScaleByAlpha((unsigned char)(argb >> 8), (unsigned char)(argb >> 24));
+        c.b = ScaleByAlpha((unsigned char)argb, (unsigned char)(argb >> 24));
     } else {
-        int k = (color >> 0x19) + 0x80;
-        uVar8 = ((color >> 0x10 & 0xff) * k + 0x80) / 0xff;
-        local_1013 = (unsigned char)(((color >> 8 & 0xff) * k + 0x80) / 0xff);
-        uVar2 = ((color & 0xff) * k + 0x80) / 0xff;
+        c.a = (unsigned char)(argb >> 24);
+        c.r = (unsigned char)(argb >> 16);
+        c.g = (unsigned char)(argb >> 8);
+        c.b = (unsigned char)argb;
     }
-    int v = -0x100;
-    int* pi = local_800;
-    int c = 0x200;
-    do {
-        *pi = v * v;
-        v = v + 1;
-        pi = pi + 1;
-        c = c - 1;
-    } while (c != 0);
-    pi = local_1000;
-    v = -0x100;
-    do {
-        *pi = (v + 0x100 < 0x100) ? v * v : v * v * 10;
-        pi = pi + 1;
-        v = v + 1;
-    } while (v + 0x100 < 0x200);
-    memset(gColorCacheIndex, -1, (size_t)0x8000);
-    memset(gColorCacheKey, -1, (size_t)0x8000);
-    unsigned int uVar5 = ((color >> 8 & 0xff) * 0x21 + (color >> 0x10 & 0xff)) * 0x21 +
-                         (color & 0xff) * 0xc61 + 0xf85 + (color >> 0x18) & 0x1fff;
-    if (*(unsigned int*)&gColorCacheKey[uVar5] != color || gColorCacheIndex[uVar5] < 0) {
-        const unsigned char* local_100c = pal;
-        signed char sVar11;
-        if ((hint & 1) == 0) sVar11 = 0;
-        else if (bVar1 == 0) sVar11 = 4;
-        else if ((bVar1 < 0x11) || ((0x6f < bVar1 && bVar1 < 0x91) || (0xef < bVar1))) sVar11 = 2;
-        else sVar11 = 1;
-        int local_1010 = 0;
-        const unsigned char* pbVar10 = pal;
-        if (0 < n) {
-            const unsigned char* pbVar7 = pal + 1;
-            do {
-                pbVar10 = pbVar7 - 1;
-                unsigned int uVar3;
-                if (n < 3) {
-                    uVar3 = (local_1000[((unsigned int)bVar1 - (unsigned int)pbVar7[2]) + 0x100] << sVar11) +
-                            local_1000[((uVar8 & 0xff) - (unsigned int)pbVar7[1]) + 0x100] +
-                            local_1000[((uVar2 & 0xff) - (unsigned int)*pbVar10) + 0x100] +
-                            local_1000[((unsigned int)local_1013 - (unsigned int)*pbVar7) + 0x100];
-                } else {
-                    uVar3 = (local_800[((unsigned int)bVar1 - (unsigned int)pbVar7[2]) + 0x100] << sVar11) +
-                            local_800[((uVar8 & 0xff) - (unsigned int)pbVar7[1]) + 0x100] +
-                            local_800[((uVar2 & 0xff) - (unsigned int)*pbVar10) + 0x100] +
-                            local_800[((unsigned int)local_1013 - (unsigned int)*pbVar7) + 0x100];
-                }
-                if (uVar3 < best) {
-                    local_100c = pbVar10;
-                    best = uVar3;
-                    if (uVar3 == 0) break;
-                }
-                local_1010 = local_1010 + 1;
-                pbVar7 = pbVar7 + 4;
-                pbVar10 = local_100c;
-            } while (local_1010 < n);
+
+    int skewed[0x200];
+    int squares[0x200];
+    for (int i = 0; i < 0x200; ++i)
+        squares[i] = (i - 0x100) * (i - 0x100);
+    for (int i = 0; i < 0x200; ++i) {
+        if (i < 0x100)
+            skewed[i] = (i - 0x100) * (i - 0x100);
+        else
+            skewed[i] = (i - 0x100) * (i - 0x100) * 10;
+    }
+    memset(gColorCacheIndex, -1, 0x8000);
+    memset(gColorCacheKey, -1, 0x8000);
+
+    int slot = ColorHash(color);
+    int index;
+    if (gColorCacheKey[slot] != argb || (index = gColorCacheIndex[slot]) < 0) {
+        const unsigned int* found = (const unsigned int*)pal;
+        int alphaShift;
+        if (premultiplied) {
+            if (c.a == 0)
+                alphaShift = 4;
+            else if (c.a <= 0x10 || (c.a >= 0x70 && c.a <= 0x90) || c.a >= 0xf0)
+                alphaShift = 2;
+            else
+                alphaShift = 1;
+        } else {
+            alphaShift = 0;
         }
-        *(unsigned int*)&gColorCacheKey[uVar5] = color;
-        gColorCacheIndex[uVar5] = (int)pbVar10 - (int)pal >> 2;
+        for (int i = 0; i < n; ++i) {
+            const unsigned char* entry = pal + i * 4;
+            unsigned int distance;
+            if (n <= 2)
+                distance = ColorDistance(skewed, alphaShift, c, entry);
+            else
+                distance = ColorDistance(squares, alphaShift, c, entry);
+            if (distance < best) {
+                best = distance;
+                found = (const unsigned int*)entry;
+                if (distance == 0)
+                    break;
+            }
+        }
+        gColorCacheKey[slot] = argb;
+        gColorCacheIndex[slot] = index = found - (const unsigned int*)pal;
     }
-    return 0;
+    return index;
 }
 
 // @ 0x006e25f0
@@ -751,7 +686,7 @@ void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dst
                     do {
                         unsigned char col;
                         if ((int)invPal == 0) {
-                            col = CRAPI_getcolour(*(unsigned int*)(ctxv + 0x28 + (unsigned int)*p * 4),
+                            col = CRAPI_getcolour(*(CRAPIColor*)(ctxv + 0x28 + (unsigned int)*p * 4),
                                                   *(int*)(ctxv + 0x24), (unsigned char*)table, bVar1);
                         } else {
                             col = *(unsigned char*)((unsigned int)(p[2] >> (8U - *(char*)(iVar2 + 9) & 0x1f)) *
@@ -774,7 +709,7 @@ void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dst
                     do {
                         unsigned char col;
                         if ((int)invPal == 0) {
-                            col = CRAPI_getcolour(*(unsigned int*)q, *(int*)(ctxv + 0x24), (unsigned char*)table, bVar1);
+                            col = CRAPI_getcolour(*(CRAPIColor*)q, *(int*)(ctxv + 0x24), (unsigned char*)table, bVar1);
                         } else {
                             if (0xf9 < q[3]) {
                                 col = *(unsigned char*)((unsigned int)(q[2] >> (8U - *(char*)(iVar2 + 9) & 0x1f)) *
@@ -808,5 +743,5 @@ void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dst
 
 // globals this file uses, with the values the game starts with
 extern "C" { int* gDitherErrorMaps[1]; }  // 0x01532fc4
-extern "C" { unsigned int gColorCacheKey[1024]; }  // 0x016080f0
-extern "C" { int gColorCacheIndex[1024]; }  // 0x016100f0
+extern "C" { unsigned int gColorCacheKey[0x2000]; }  // 0x016080f0
+extern "C" { int gColorCacheIndex[0x2000]; }  // 0x016100f0

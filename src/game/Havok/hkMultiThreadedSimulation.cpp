@@ -176,8 +176,10 @@ struct hkSimulationWorld {
 };
 
 int FUN_0109c3b0(int*, int*);                          // 0x0109c3b0
-int FUN_0109c4f0(int*, int*, int**);                   // 0x0109c4f0
+struct StepIn_s0109_c4f0; struct StepHeader_s0109_c4f0; struct StepPool_s0109_c4f0;
+int FUN_0109c4f0(StepIn_s0109_c4f0*, StepHeader_s0109_c4f0*, StepPool_s0109_c4f0**);   // 0x0109c4f0
 
+class hkWorld;
 struct hkMultiThreadedSimulation : public ContinuousSim {
     hkSimulationWorld* m_world;                        // +0x2c
     hkSimulationListener m_entityEntityListener;       // +0x30
@@ -192,7 +194,9 @@ struct hkMultiThreadedSimulation : public ContinuousSim {
     hkSimulationLock m_removedPairsLock;               // +0x98
     hkMultithreadConfig m_config;                      // +0xb8
     int m_numActiveThreads;                            // +0xc0
-    int m_padc4[15];
+    unsigned char m_morePsiSteps;                      // +0xc4
+    unsigned char m_padc5[3];
+    int m_padc8[14];
     hkSimulationJobQueue m_jobQueue;                   // +0x100
     hkSimulationLock m_lock180;                        // +0x180
     int m_pad1a0[8];
@@ -203,6 +207,10 @@ struct hkMultiThreadedSimulation : public ContinuousSim {
     int prepareMultithreadStep();
     hkMultiThreadedSimulation(hkSimulationWorld* world);   // 0x0109c940
     void dtor();                                       // 0x0109cab0
+    void processJobs(struct hkMtThreadStructure& tl);  // 0x0109cba0
+    void masterThreadFunc(hkWorld* world, float frameDeltaTime, float physicsDeltaTime);   // 0x0109d9c0
+    void processJobsForPsi(hkWorld* world);
+    int simulateLocked(hkWorld* world, float frameDeltaTime, float physicsDeltaTime);
 };
 // ---- items of slice s0109c3b0 end
 
@@ -256,7 +264,7 @@ hkMultiThreadedSimulation::hkMultiThreadedSimulation(hkSimulationWorld* world)
     world->m_broadPhaseDispatcher->setListener(m_borderListener, 3, 2);
     world->m_broadPhaseDispatcher->setListener(m_borderListener, 3, 3);
     m_jobQueue.m_popJob = FUN_0109c3b0;
-    m_jobQueue.m_finishJob = FUN_0109c4f0;
+    m_jobQueue.m_finishJob = (int (*)(int*, int*, int**))FUN_0109c4f0;
 }
 
 // @ 0x0109cab0
@@ -283,4 +291,63 @@ void hkMultiThreadedSimulation::dtor()
     *(int volatile*)(s + 0x3c) = (int)v;
     *(int volatile*)(s + 0x30) = (int)v;
     ((ContinuousSim*)this)->destroy();
+}
+
+// ---- support for processJobsForPsi / simulateLocked ----------------------------------------
+struct hkMtThreadStructure {                           // defined in Havok/hkMtThreadStructure.cpp
+    void* ctor(char* world, int sim, int type);        // 0x0109c730
+    unsigned int m_data[0x20];
+};
+extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long index, void* value);
+extern "C" unsigned long g_hkMonitorStreamEndTls;      // 0x016e42a8
+extern unsigned long g_hkMonitorStreamCurrentTls;      // 0x016e42a4
+extern const char hkMonitorTimerEndTag[];              // 0x0149cc34
+typedef unsigned int (__cdecl* ReadTicksLow_s0109e1e0)(void);   // only the low half is stored
+// hkWorld.h puts m_worldLock at 0xac as compiled; retail reads it at 0xb0
+struct hkWorldLocks_s0109e300 { char m_pad[0xb0]; CritSec* m_worldLock; };
+struct hkMonitorCommand_s0109e1e0 { const char* m_commandAndMonitor; unsigned int m_time0; unsigned int m_time1; };
+#define HK_TIMER_COMMAND_s0109e1e0(name) do { \
+    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
+        hkMonitorCommand_s0109e1e0* c_ = (hkMonitorCommand_s0109e1e0*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
+        c_->m_commandAndMonitor = name; \
+        { volatile unsigned int ticks_ = ((ReadTicksLow_s0109e1e0)__rdtsc)(); c_->m_time0 = ticks_; } \
+        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
+static __forceinline void hkLeave_s0109e1e0(void* cs)
+{
+    ((int*)cs)[6] = -1;
+    ((int*)cs)[7] = -1;
+    LeaveCriticalSection(cs);
+}
+// ---- end support ------------------------------------------------------------------------------
+
+// @ 0x0109e1e0
+void hkMultiThreadedSimulation::processJobsForPsi(hkWorld* world)
+{
+    HK_TIMER_COMMAND_s0109e1e0("TtSimulate");
+
+    ((CritSec*)&m_jobQueue)->enter();
+    hkLeave_s0109e1e0(&m_jobQueue);
+
+    hkMtThreadStructure tl;
+    tl.ctor((char*)world, (int)this, 1);
+    while (m_morePsiSteps)
+    {
+        ((CritSec*)&m_jobQueue)->enter();
+        hkLeave_s0109e1e0(&m_jobQueue);
+        processJobs(tl);
+    }
+
+    HK_TIMER_COMMAND_s0109e1e0(hkMonitorTimerEndTag);
+}
+
+// @ 0x0109e300
+int hkMultiThreadedSimulation::simulateLocked(hkWorld* world, float frameDeltaTime, float physicsDeltaTime)
+{
+    CritSec* const lock = ((hkWorldLocks_s0109e300*)world)->m_worldLock;
+    lock->enter();
+    masterThreadFunc(world, frameDeltaTime, physicsDeltaTime);
+    CritSec* const unlock = ((hkWorldLocks_s0109e300*)world)->m_worldLock;
+    hkLeave_s0109e1e0(unlock);
+    return 0;
 }

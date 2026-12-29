@@ -1,0 +1,5 @@
+016ac298 gPosseItemInitScaleStartScale
+016ac2a8 gPosseItemInitScaleTime
+016ac2b8 gPosseItemInitScaleFrequency
+016ac2c8 gPosseItemInitScaleSound
+016ac288 gPosseBarMinSelectAllButtonWidth

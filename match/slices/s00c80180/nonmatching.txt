@@ -1,0 +1,1 @@
+00c80180  35  regalloc: complete, right size, c2force-equivalent (equivalent.txt): the loop over the four neighbours takes ebp for its pointer and edi for the cell's column, retail the reverse; about 2,000 variants of the entry, list and set code did not move it; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -183,7 +183,7 @@ namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern "C" char g_14279b0[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                      const char* file, int line);  // 0x00f473a0
-extern "C" void FUN_0084dc70(void* pThis);
+namespace EA { namespace Gimex { void AddPNGImport(); } }  // 0x0084dc70
 
 #define RF(T, off) (*(T*)((char*)this + (off)))
 
@@ -245,24 +245,24 @@ struct GlyphMap_s00886000 {
         return GlyphIter_s00886000((GlyphNode_s00886000*)&mAnchor);
     }
 };
+struct ScriptBits_s00886100 {   // eastl::bitset<64>
+    unsigned mWord[2];
+    bool test(unsigned i) const
+    {
+        if (i < 64)
+            return (mWord[i >> 5] & (1 << (i % 32))) != 0;
+        return false;
+    }
+};
 struct RBmpFont_s00886000 {
     char mPad[0x14];
     GlyphId_s00886000 mReplacementGlyph;
-    char mPad2[0x1a2];
+    ScriptBits_s00886100 mScripts;   // +0x18
+    char mPad2[0x198];
     GlyphMap_s00886000 mGlyphMap;
     bool IsCharSupported(uint16_t c, unsigned script);
     int GetGlyphIds(const uint16_t* chars, uint32_t n, GlyphId_s00886000* out, bool useRepl, int stride);
 };
-struct Bitset_s00886100 { bool test(unsigned script); };
-struct CMapIt_s00886100 {
-    void* p;
-    bool operator!=(const CMapIt_s00886100& o) const { return p != o.p; }
-};
-struct CMap_s00886100 {
-    CMapIt_s00886100 find(unsigned c);
-    CMapIt_s00886100 end();
-};
-
 // eastl::basic_string<char> as retail lays it out.
 struct RetailString8 {
     char* mpBegin;
@@ -279,79 +279,123 @@ struct RetailString8 {
     RetailString8& append(unsigned n, char c);
 };
 
-// BmpFont constructor (0x00886b70) stand-ins.
+// Members of the retail BmpFont that its constructor (0x00886b70) sets up.
+struct CoreAllocatorRT {                    // EA::Allocator::EASTLICoreAllocator without the allocation name
+    void* mpCoreAllocator;                  // +0x00
+    int   mnFlags;                          // +0x04
+    explicit CoreAllocatorRT(void* pAllocator) : mpCoreAllocator(pAllocator), mnFlags(0) {}
+    CoreAllocatorRT(const CoreAllocatorRT& x) : mpCoreAllocator(x.mpCoreAllocator), mnFlags(x.mnFlags) {}
+};
 struct TreeNode {
     TreeNode* mpNodeRight;
     TreeNode* mpNodeLeft;
     TreeNode* mpNodeParent;
     char mColor;
 };
-struct HashMapRT {
-    void* mpBucketArray;
-    unsigned mnBucketCount;
-    unsigned mnElementCount;
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    unsigned mnNextResize;
-    void* mpAllocator;
-    int mAllocatorExtra;
+struct TreeMapRT {                          // eastl::map
+    char            mCompare;               // +0x00
+    TreeNode        mAnchor;                // +0x04
+    unsigned        mnSize;                 // +0x14
+    CoreAllocatorRT mAllocator;             // +0x18
+    explicit TreeMapRT(const CoreAllocatorRT& allocator) : mAnchor(), mnSize(0), mAllocator(allocator) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct RehashPolicyRT {                     // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;               // +0x00
+    float    mfGrowthFactor;                // +0x04
+    unsigned mnNextResize;                  // +0x08
+    RehashPolicyRT() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct HashMapRT {                          // eastl::hash_map
+    char            mHash;                  // +0x00
+    void*           mpBucketArray;          // +0x04
+    unsigned        mnBucketCount;          // +0x08
+    unsigned        mnElementCount;         // +0x0c
+    RehashPolicyRT  mRehashPolicy;          // +0x10
+    CoreAllocatorRT mAllocator;             // +0x1c
+    explicit HashMapRT(const CoreAllocatorRT& allocator) : mnElementCount(0), mAllocator(allocator) { reset(); }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+struct TextureArrayRT {                     // eastl::fixed_vector<BmpTextureInfo*, 4>
+    void**   mpBegin;                       // +0x00
+    void**   mpEnd;                         // +0x04
+    void**   mpCapacity;                    // +0x08
+    unsigned mOverflowAllocator;            // +0x0c
+    void*    mpPoolBegin;                   // +0x10
+    unsigned mUnknown14;                    // +0x14, never written by the constructor
+    void*    mBuffer[4];                    // +0x18
+    TextureArrayRT() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 4;
+    }
+    __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline void*& operator[](unsigned index) { return *(mpBegin + index); }
+};
+struct FontDescriptionRT {
+    unsigned short mFamily[32];             // +0x00
+    float          mfSize;                  // +0x40
+    int            mStyle;                  // +0x44
+    float          mfWeight;                // +0x48
+    float          mfStretch;               // +0x4c
+    int            mPitch;                  // +0x50
+    int            mVariant;                // +0x54
+    int            mSmooth;                 // +0x58
+    unsigned       mEffect;                 // +0x5c
+    float          mfEffectX;               // +0x60
+    float          mfEffectY;               // +0x64
+    unsigned       mEffectBaseColor;        // +0x68
+    unsigned       mEffectColor;            // +0x6c
+    unsigned       mHighLightColor;         // +0x70
+    FontDescriptionRT()
+      : mfSize(0.0f), mStyle(0), mfWeight(400.0f), mfStretch(1.0f), mPitch(0), mVariant(0), mSmooth(0), mEffect(0),
+        mfEffectX(1.0f), mfEffectY(1.0f), mEffectBaseColor(0xffffffff), mEffectColor(0xff000000),
+        mHighLightColor(0xffffffff)
+    {
+        mFamily[0] = 0;
+    }
+};
+struct FontMetricsRT {
+    int   mPitch;                           // +0x00
+    float mfValues[16];                     // +0x04
+    FontMetricsRT() : mPitch(0) {}
 };
 struct FontRT {
-    void* vtbl;
-    int m04;
-    void* mpCoreAllocator;
-    FontRT(void* pAllocator);
+    int      mRefCount;                     // +0x04
+    void*    mpCoreAllocator;               // +0x08
+    unsigned mFontData[15];                 // +0x0c
+    FontRT(void* pAllocator);               // 0x0088b5b0
+    virtual ~FontRT();
 };
+struct ImageStream;
 struct BmpFontRT : FontRT {
-    char mPad0[0x48 - 0x0c];
-    unsigned short mFamily0;
-    char mPad1[0x88 - 0x4a];
-    float mF88;
-    void* m8c;
-    float mF90;
-    float mF94;
-    int m98, m9c, mA0, mA4;
-    float mA8, mAC;
-    int mB0;
-    unsigned mB4;
-    int mB8;
-    void* mBC;
-    char mPad2[0x12c - 0xc0];
-    void* mMap1Buckets;
-    int mMap1Count;
-    int mMap1Size;
-    float mMap1Load, mMap1Grow;
-    int mMap1Next;
-    void* mMap1Alloc;
-    int mMap1Extra;
-    int mMap1Policy;
-    void* mMap2Buckets;
-    int mMap2Count;
-    int mMap2Size;
-    float mMap2Load, mMap2Grow;
-    int mMap2Next;
-    void* mMap2Alloc;
-    int mMap2Extra;
-    int mMap2Policy;
-    TreeNode mTree1Anchor;
-    int mTree1Size;
-    void* mTree1Alloc;
-    int mTree1Extra;
-    void* mVecBegin;
-    void* mVecEnd;
-    void* mVecCap;
-    char mPad4[4];
-    void* mVecBuf;
-    char mPad5[4];
-    char mVecStorage[0x10];
-    char mPad6[0x1bc - 0x1b8];
-    TreeNode mTree2Anchor;
-    int mTree2Size;
-    void* mTree2Alloc;
-    int mTree2Extra;
-    int m1d8;
-    unsigned char m1dc;
+    FontDescriptionRT mFontDescription;     // +0x48
+    FontMetricsRT     mFontMetrics;         // +0xbc
+    unsigned          mGlyphBitmap[10];     // +0x100
+    HashMapRT         mGlyphMetricsMap;     // +0x128
+    HashMapRT         mBmpGlyphMetricsMap;  // +0x14c
+    TreeMapRT         mKerningMap;          // +0x170
+    TextureArrayRT    mTextureInfoArray;    // +0x190
+    TreeMapRT         mCharGlyphMap;        // +0x1b8
+    void*             mpGlyphCache;         // +0x1d8
+    bool              mbSystemMemoryCopy;   // +0x1dc
+
     BmpFontRT(void* pAllocator);
+    virtual ~BmpFontRT();
+    bool LoadTexture(ImageStream* stream, unsigned index);  // 0x008872c0
 };
 
 // vector<unsigned>::DoInsertValues helpers.
@@ -366,6 +410,7 @@ struct WordVector {
     VectorAllocator_s00886de0* mpAllocator;
     void*            mpArena;
     void DoInsertValues(unsigned* position, unsigned n, const unsigned& value);
+    void resize(unsigned n);                // 0x00887240
 };
 extern "C" __declspec(dllimport) void* __cdecl MoveWordsImpl(void* dest, const void* src, unsigned n);
 static __forceinline unsigned* CopyWords(const unsigned* first, const unsigned* last, unsigned* dest)
@@ -745,20 +790,7 @@ struct RBmpFont {
 };
 }  // namespace RT2
 
-struct GlyphMap_s00887f80 {
-    void insert(void* value);
-};
-struct BmpFont_s00887f80 {
-    char mPad0[0x128];
-    GlyphMap_s00887f80 mBmpGlyphMetricsMap;
-    GlyphMap_s00887f80 mPolygonGlyphMap;
-    char mPad1[0x2d8 - 0x170];
-    bool ReadBmpFontInfo(EA::IO::IStream_s00887f80* pStream)
-    {
-        return ((RT2::RBmpFont*)this)->ReadBmpFontInfo((EA::IO::IStream*)pStream);
-    }
-    bool ReadBmpTexture(EA::IO::IStream_s00887f80* pStream, uint32_t nTextureIndex);
-    bool Close();
+struct BmpFont_s00887f80 : RT2::RBmpFont {
     bool Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount);
 };
 
@@ -777,7 +809,7 @@ void RBmpFont_s00885d60::SetAllocator(void* a)
 }
 
 // @ 0x00885fa0
-extern "C" void __fastcall FUN_00885fa0(char* self, int edx_unused, int a4)
+extern "C" __declspec(noinline) void __fastcall FUN_00885fa0(char* self, int edx_unused, int a4)
 {
     int t1002;
     int t1004;
@@ -838,17 +870,19 @@ bool RBmpFont_s00886000::IsCharSupported(uint16_t c, unsigned script)
 {
     if (c < 0x0080)
         return true;
-    if (script < 0x1f) {
-        if (script != 0x1e && script != 0 && script != 0x15)
-            return RF(Bitset_s00886100, 0x18).test(script);
-    } else {
-        if (script != (unsigned)-1)
-            return RF(Bitset_s00886100, 0x18).test(script);
+    switch (script) {
+    case 0:
+    case 0x15:
+    case 0x1e:
+        break;
+    case (unsigned)-1:
         if (c == 0xffff)
             return true;
+        break;
+    default:
+        return mScripts.test(script);
     }
-    CMap_s00886100& cm = RF(CMap_s00886100, 0x1b8);
-    return cm.find(c) != cm.end();
+    return mGlyphMap.find(c) != mGlyphMap.end();
 }
 
 // @ 0x00886200
@@ -888,8 +922,39 @@ bool RBmpFont::GetKerning(GlyphId g1, GlyphId g2, Kerning& kerning, int directio
 }
 }  // namespace RT
 
+extern "C" void __fastcall FUN_00885fa0(char* self, int edx_unused, int a4);
 // @ 0x00886780
-void FUN_00886780() {}
+// The copy constructor of the font's narrow string.
+extern "C" int __fastcall FUN_00886780(char* self, int, int src)
+{
+    int t1004;
+    int t1005;
+    int t1021;
+    int t1009;
+    int t1013;
+    int t1017;
+    int t1022;
+    int t1023;
+    int t1025;
+    t1004 = (int)self;
+    t1005 = (int)((int)0);
+    *(int*)((char*)(t1004)) = (int)(t1005);
+    *(int*)((char*)(t1004) + 4) = (int)((int)(*(int*)((char*)(t1004))));
+    *(int*)((char*)(t1004) + 8) = (int)(t1005);
+    *(int*)((char*)(t1004) + 16) = (int)(((int)(*(int*)((char*)((int)(src)) + 16))));
+    t1021 = (int)(*(int*)((char*)((int)(src)) + 4));
+    t1009 = (int)(*(int*)((char*)((int)(src))));
+    t1013 = (int)(t1004);
+    ((void (__thiscall*)(void*, int))&FUN_00885fa0)((void*)t1013, (int)(((int)(((int)(t1021 - t1009)) + (int)1))));
+    t1017 = (int)(*(int*)((char*)(t1004)));
+    memcpy((void*)((unsigned int)(t1017)), (const void*)((unsigned int)(t1009)), (unsigned int)((unsigned int)(((int)(t1021 - t1009)))));
+    t1022 = (int)(t1017 - t1009);
+    t1023 = (int)(t1022 + t1021);
+    *(int*)((char*)(t1004) + 4) = (int)(t1023);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)(t1004) + 4)))) = (unsigned char)((int)0);
+    t1025 = (int)(t1004);
+    return (int)(t1025);
+}
 
 // @ 0x00886850
 namespace RT {
@@ -948,47 +1013,16 @@ RBmpTexInfo::RBmpTexInfo()
 }  // namespace RT
 
 // @ 0x00886b70
-BmpFontRT::BmpFontRT(void* pAllocator) : FontRT(pAllocator)
+BmpFontRT::BmpFontRT(void* pAllocator)
+  : FontRT(pAllocator),
+    mGlyphMetricsMap(CoreAllocatorRT(mpCoreAllocator)),
+    mBmpGlyphMetricsMap(CoreAllocatorRT(mpCoreAllocator)),
+    mKerningMap(CoreAllocatorRT(mpCoreAllocator)),
+    mCharGlyphMap(CoreAllocatorRT(mpCoreAllocator)),
+    mpGlyphCache(0),
+    mbSystemMemoryCopy(true)
 {
-    vtbl = (void*)g_14279b0;
-    mB4 = 0xff000000;
-    mF88 = 0.0f;
-    mF90 = g_f400;
-    const float one = *(float*)&kOne;
-    const float growth = g_1470f1c;
-    mF94 = one;
-    mA8 = one;
-    mAC = one;
-    m8c = 0; m98 = 0; m9c = 0; mA0 = 0; mA4 = 0;
-    mB0 = -1; mB8 = -1;
-    mFamily0 = 0;
-    mBC = 0;
-    _ReadWriteBarrier();
-    mMap1Load = one; mMap1Grow = growth;
-    mMap1Alloc = mpCoreAllocator;
-    mMap1Extra = 0; mMap1Count = 1; mMap1Size = 0; mMap1Next = 0;
-    mMap1Buckets = (char*)eastl::gpEmptyBucketArray;
-    _ReadWriteBarrier();
-    mMap2Alloc = mpCoreAllocator;
-    mMap2Load = one; mMap2Grow = growth;
-    mMap2Extra = 0; mMap2Count = 1; mMap2Size = 0; mMap2Next = 0;
-    mMap2Buckets = (char*)eastl::gpEmptyBucketArray;
-    _ReadWriteBarrier();
-    mTree1Anchor.mpNodeLeft = 0; mTree1Anchor.mpNodeParent = 0; mTree1Anchor.mColor = 0;
-    mTree1Alloc = mpCoreAllocator; mTree1Extra = 0;
-    _ReadWriteBarrier();
-    mTree1Anchor.mpNodeParent = 0; mTree1Anchor.mColor = 0; mTree1Size = 0;
-    mTree1Anchor.mpNodeRight = &mTree1Anchor; mTree1Anchor.mpNodeLeft = &mTree1Anchor;
-    _ReadWriteBarrier();
-    mVecBuf = mVecBegin = mVecEnd = mVecStorage;
-    mVecCap = mVecStorage + 0x10;
-    _ReadWriteBarrier();
-    mTree2Anchor.mpNodeLeft = 0; mTree2Anchor.mpNodeParent = 0; mTree2Anchor.mColor = 0;
-    mTree2Alloc = mpCoreAllocator; mTree2Extra = 0;
-    _ReadWriteBarrier();
-    mTree2Anchor.mpNodeRight = &mTree2Anchor; mTree2Anchor.mpNodeLeft = &mTree2Anchor;
-    mTree2Anchor.mpNodeParent = 0; mTree2Anchor.mColor = 0; mTree2Size = 0; m1d8 = 0; m1dc = 1;
-    FUN_0084dc70(&mTree2Anchor);
+    EA::Gimex::AddPNGImport();
 }
 
 struct C_00899480 { int FUN_00899480(unsigned int, unsigned int); };
@@ -1113,6 +1147,170 @@ extern "C" void __fastcall FUN_00887160(char* self, int edx_unused)
     t1053 = (int)(t1003);
     ((RT::Font_s0088b560*)t1053)->RT::Font_s0088b560::~Font_s0088b560();
     return;
+}
+
+// ---- 0x008872c0: load one of the font's textures ----
+// The Gimex image reader defined by EAGimexGlue.cpp.
+struct Stream {
+    void** vtbl;                            // +0x00
+    void*  file;                            // +0x04
+    void*  fmt;                             // +0x08
+    int    handle;                          // +0x0c
+    unsigned char open;                     // +0x10
+    char AttachA(void* p);                  // 0x0087ce00
+    bool CloseA();                          // 0x0087ce90
+    int  CallA(int p);                      // 0x0087ced0
+    bool ReadA(int a, int b, int c);        // 0x0087cf00
+    bool OpenByIdA(int type, int* pResult); // 0x0087d0b0
+    void DestroyA();                        // 0x0087d070
+};
+extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);  // 0x0087cde0
+struct ImageHeader {
+    char pad00[0x10];
+    int  mWidth;                            // +0x10
+    int  mHeight;                           // +0x14
+    int  mBitsPerPixel;                     // +0x18
+};
+extern "C" void FUN_0087cef0() throw(...);   // 0x0087cef0
+struct ImageFile;
+typedef void (__thiscall* FreeHeaderFn)(ImageFile*, ImageHeader*);
+struct ImageFile {
+    Stream mStream;
+    __forceinline ImageFile() { Stream_CtorA(&mStream); }
+    __forceinline ~ImageFile() { mStream.DestroyA(); }
+    __forceinline void FreeHeader(ImageHeader* header) { ((FreeHeaderFn)&FUN_0087cef0)(this, header); }
+};
+struct ImageStream {
+    virtual ~ImageStream();
+    virtual int AddRef() = 0;               // +0x04
+    virtual int Release() = 0;              // +0x08
+};
+
+struct FontTexture {
+    char     pad000[0x34];
+    void*    mpTexture;                     // +0x034
+    char     pad038[0x40 - 0x38];
+    float    mfSizeInverse;                 // +0x040
+    unsigned mFormat;                       // +0x044
+    unsigned mnSize;                        // +0x048
+    char     pad04c[0x2bc - 0x4c];
+    WordVector mPixelData;                  // +0x2bc
+};
+struct GlyphTextureArea {
+    FontTexture* mpTexture;                 // +0x00
+    float mfX1, mfY1, mfX2, mfY2;           // +0x04
+};
+struct GlyphTextureCache {
+    virtual ~GlyphTextureCache();
+    virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual bool AddGlyphTexture(void* font, unsigned short glyphId, const GlyphTextureArea& area) = 0;  // +0x18
+    virtual void v1c();
+    virtual void* AddTexture(FontTexture* texture) = 0;                                            // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual int BeginUpdate(FontTexture* texture, int part) = 0;                                   // +0x30
+};
+
+struct GlyphSizeRT { float mfSizeX, mfSizeY, mfHBearingX, mfHBearingY, mfHAdvanceX; };
+struct GlyphPlaceRT { int mnTextureIndex : 8; int mnPositionX : 12; int mnPositionY : 12; };
+struct GlyphPlacePair {
+    unsigned short mGlyphId;                // +0x00
+    GlyphPlaceRT   mPlace;                  // +0x04
+};
+struct GlyphPlaceNode {
+    GlyphPlacePair  mValue;                 // +0x00
+    GlyphPlaceNode* mpNext;                 // +0x08
+};
+struct GlyphPlaceIterator {
+    GlyphPlaceNode*  mpNode;
+    GlyphPlaceNode** mpBucket;
+    __forceinline GlyphPlaceIterator(GlyphPlaceNode* node, GlyphPlaceNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct GlyphPlaceConstIterator {
+    const GlyphPlaceNode* mpNode;
+    GlyphPlaceNode**      mpBucket;
+    __forceinline GlyphPlaceConstIterator(const GlyphPlaceIterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    __forceinline void Next()
+    {
+        mpNode = mpNode->mpNext;
+        while (!mpNode)
+            mpNode = *++mpBucket;
+    }
+};
+struct GlyphPlaceMap : HashMapRT {
+    __declspec(noinline) GlyphPlaceIterator begin();   // retail merged it with the same code at 0x00594410
+    __forceinline GlyphPlaceIterator end()
+    {
+        GlyphPlaceNode** const bucket = (GlyphPlaceNode**)mpBucketArray + mnBucketCount;
+        return GlyphPlaceIterator(*bucket, bucket);
+    }
+};
+struct GlyphSizeMap : HashMapRT {
+    GlyphSizeRT& operator[](const unsigned short& glyphId);  // 0x00886d40
+};
+
+// Reads the texture's image into memory when the font keeps a copy, then hands the texture and its glyphs to the cache.
+// @ 0x008872c0
+bool BmpFontRT::LoadTexture(ImageStream* stream, unsigned index)
+{
+    bool result = false;
+    if (index < mTextureInfoArray.size()) {
+        FontTexture* const texture = (FontTexture*)mTextureInfoArray[index];
+        texture->mFormat = 3;
+        texture->mpTexture = 0;
+        if (mbSystemMemoryCopy) {
+            ImageFile file;
+            stream->AddRef();
+            file.mStream.AttachA(stream);
+            int found;
+            if (file.mStream.OpenByIdA(4, &found)) {
+                ImageHeader* const header = (ImageHeader*)file.mStream.CallA(0);
+                texture->mPixelData.mpAllocator = (VectorAllocator_s00886de0*)mpCoreAllocator;
+                texture->mPixelData.resize(header->mHeight * header->mWidth);
+                file.mStream.ReadA((int)header, (int)texture->mPixelData.mpBegin, header->mBitsPerPixel / 8 * texture->mnSize);
+                file.mStream.CloseA();
+                file.FreeHeader(header);
+                result = true;
+            }
+            stream->Release();
+        }
+        if (mpGlyphCache) {
+            texture->mpTexture = ((GlyphTextureCache*)mpGlyphCache)->AddTexture(texture);
+            result = texture->mpTexture != 0;
+            if (result && ((GlyphTextureCache*)mpGlyphCache)->BeginUpdate(texture, 1)) {
+                GlyphPlaceMap& places = (GlyphPlaceMap&)mBmpGlyphMetricsMap;
+                for (GlyphPlaceConstIterator it = places.begin(), itEnd = places.end(); it.mpNode != itEnd.mpNode; it.Next()) {
+                    const GlyphPlacePair glyph = it.mpNode->mValue;
+                    const GlyphPlaceRT place = glyph.mPlace;
+                    const GlyphSizeRT& size = ((GlyphSizeMap&)mGlyphMetricsMap)[glyph.mGlyphId];
+                    GlyphTextureArea area;
+                    area.mpTexture = texture;
+                    float left = (float)place.mnPositionX;
+                    left += size.mfHBearingX;
+                    area.mfX1 = left * texture->mfSizeInverse;
+                    area.mfY1 = (place.mnPositionY - size.mfHBearingY) * texture->mfSizeInverse;
+                    float right = size.mfSizeX + place.mnPositionX;
+                    right += size.mfHBearingX;
+                    area.mfX2 = right * texture->mfSizeInverse;
+                    area.mfY2 = (place.mnPositionY - size.mfHBearingY + size.mfSizeY) * texture->mfSizeInverse;
+                    ((GlyphTextureCache*)mpGlyphCache)->AddGlyphTexture(this, glyph.mGlyphId, area);
+                }
+            }
+        }
+    }
+    return result;
+}
+
+GlyphPlaceIterator GlyphPlaceMap::begin()
+{
+    GlyphPlaceNode** const buckets = (GlyphPlaceNode**)mpBucketArray;
+    GlyphPlaceIterator it(*buckets, buckets);
+    if (!it.mpNode) {
+        ++it.mpBucket;
+        while (*it.mpBucket == 0)
+            ++it.mpBucket;
+        it.mpNode = *it.mpBucket;
+    }
+    return it;
 }
 
 // @ 0x00887510
@@ -1366,36 +1564,67 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
 #undef mFontMetrics
 }  // namespace RT2
 
+// The glyph maps as Open sees them: eastl::hash_map<GlyphId, T>::insert, inlined down to DoInsertValue.
+struct UniqueKeys_00887f80 {};          // eastl's true_type argument
+struct BmpGlyphMetrics_00887f80 { int mTextureAndPosition; float mfAdvance, mfHBearingX, mfHBearingY, mfSize; };
+struct PolygonGlyph_00887f80 { void* mpGlyphData; };
+template <typename T>
+struct GlyphPair_00887f80 {
+    uint16_t first;
+    T        second;
+    GlyphPair_00887f80(const uint16_t& key, const T& value) : first(key), second(value) {}
+};
+struct GlyphInsertResult_00887f80 {
+    void* mpNode;
+    void* mpBucket;
+    bool  mbInserted;
+    GlyphInsertResult_00887f80(void* pNode, void* pBucket, bool bInserted);
+};
+template <typename T>
+struct GlyphMap_00887f80 {
+    char mPad[0x24];
+    GlyphInsertResult_00887f80 DoInsertValue(const GlyphPair_00887f80<T>& value, UniqueKeys_00887f80);   // 0x00886490, 0x008929d0
+    GlyphInsertResult_00887f80 insert(const GlyphPair_00887f80<T>& value) { return DoInsertValue(value, UniqueKeys_00887f80()); }
+};
+struct FontStream_00887f80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual int GetAccessFlags() const;                                 // +0x10
+};
+struct FontView_00887f80 : BmpFont_s00887f80 {
+    GlyphMap_00887f80<BmpGlyphMetrics_00887f80>& Metrics() { return *(GlyphMap_00887f80<BmpGlyphMetrics_00887f80>*)((char*)this + 0x128); }
+    GlyphMap_00887f80<PolygonGlyph_00887f80>& Polygons() { return *(GlyphMap_00887f80<PolygonGlyph_00887f80>*)((char*)this + 0x14c); }
+};
+
 // @ 0x00887f80
 bool BmpFont_s00887f80::Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount)
 {
     bool bReturnValue = false;
 
-    if (pStreamArray[0] && (pStreamArray[0]->GetAccessFlags() & EA::IO::kAccessFlagRead))
-    {
-        if (ReadBmpFontInfo(pStreamArray[0]))
-        {
-            for (uint32_t i = 1; i < streamCount; i++)
-            {
-                if (!ReadBmpTexture(pStreamArray[i], i - 1))
-                {
+    if (pStreamArray[0] && (((FontStream_00887f80*)pStreamArray[0])->GetAccessFlags() & EA::IO::kAccessFlagRead)) {
+        if (ReadBmpFontInfo((EA::IO::IStream*)pStreamArray[0])) {
+            bReturnValue = true;
+
+            for (uint32_t i = 1; i < streamCount; i++) {
+                if (!ReadBmpTexture((EA::IO::IStream*)pStreamArray[i], i - 1)) {
                     bReturnValue = false;
-                    Close();
-                    return bReturnValue;
+                    break;
                 }
             }
 
-            ((RT::Font_s0088b560*)this)->SetupSupportedScriptSet();
+            if (bReturnValue) {
+                ((RT::Font_s0088b560*)this)->SetupSupportedScriptSet();
 
-            memset(&bReturnValue, 0, sizeof(bReturnValue));
-            mBmpGlyphMetricsMap.insert(0);
-            mPolygonGlyphMap.insert(0);
-
-            return true;
+                // The invalid glyph has empty metrics and no polygon.
+                ((FontView_00887f80*)this)->Metrics().insert(
+                    GlyphPair_00887f80<BmpGlyphMetrics_00887f80>(0xfffe, BmpGlyphMetrics_00887f80()));
+                ((FontView_00887f80*)this)->Polygons().insert(
+                    GlyphPair_00887f80<PolygonGlyph_00887f80>(0xfffe, PolygonGlyph_00887f80()));
+            }
         }
     }
 
-    Close();
+    if (!bReturnValue)
+        Close();
     return bReturnValue;
 }
 

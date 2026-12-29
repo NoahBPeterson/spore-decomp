@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008e3fa0  60  regalloc: complete ResolveRelativeURL (809 vs 793 bytes); retail keeps the relative path in edi and uses ebx/esi/ebp differently, ours uses ebp for the relative path; same branch structure, helper calls (scheme, authority, directory split, dot-segment handling)

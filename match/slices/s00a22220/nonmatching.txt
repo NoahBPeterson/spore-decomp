@@ -1,1 +1,0 @@
-00a228d0  65  worker thread loop: complete; esi/edi register swap and one vtable load hoist differ

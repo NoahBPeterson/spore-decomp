@@ -44,7 +44,6 @@ extern "C" {
   void*     __cdecl FUN_00b3d400();
   void*     __cdecl FUN_00b3d3f0();
   void      __cdecl FUN_00e14d00(int a, int b, int c);
-  void      __cdecl FUN_00e51580();
   void      __cdecl FUN_00e19350(int a, int b);
   void      __cdecl FUN_00e17df0(void* p);
   void      __cdecl FUN_00e5da10();
@@ -61,7 +60,6 @@ extern "C" {
   void      __cdecl FUN_00e84e40(char* msg);                     // 0x00e84e40 warning reporter
   void      __cdecl FUN_00e83430(int a);                         // 0x00e83430
   void      __cdecl FUN_00e82690(int a, float b);                // 0x00e82690
-  int       __cdecl FUN_00e82620(const char* name, void* b);     // 0x00e82620 SP::PatchSoundStart?
   double    __cdecl FUN_01041cd0(int a, int b, int c);           // 0x01041cd0 x87 float helper (st0 result)
   float     __cdecl FUN_00e4ffe0();
   int       __cdecl FUN_009360d0();                              // 0x009360d0 RandomDouble
@@ -80,16 +78,7 @@ extern "C" int   g_15a83a4;    // 0x015a83a4
 extern "C" int   g_15a83a8;    // 0x015a83a8
 extern "C" int   g_15a83ac;    // 0x015a83ac
 extern "C" char  g_15a8434[];  // 0x015a8434
-extern "C" float g_14763b0;    // 0x014763b0
-extern "C" float g_1483f64;    // 0x01483f64
-extern "C" float g_1486110;    // 0x01486110
-extern "C" int   g_150d6d8;    // 0x0150d6d8
 // 0x01483e98: twelve (slot, key) pairs
-struct sSlotKey { int mSlot; int mKey; };
-struct sKey3 { int mId; int mGroup; int mInstance; };
-struct cMissionCardPanel19 { void SetPanelArea(sKey3 k); void Refresh(); };   // 0x00e14d00 / 0x00e17df0
-struct cPanel19 { void FUN_00e19350(int a, int b); };                         // 0x00e19350
-extern "C" sSlotKey g_1483e98[12];
 
 static inline void** Vt(void* p) { return *(void***)p; }
 
@@ -118,29 +107,7 @@ bool FUN_00e5d340() {
   return r * r >= d;
 }
 
-// Squared distance from a point to the current box against a sphere's radius.
-static __forceinline int SphereTouchesBox(const float* p, float r)
-{
-    float d = 0.0f;
-    float v = p[0], b = g_16b3c88;
-    if (v < b || (b = g_16b3c94, b < v)) d = (v - b) * (v - b);
-    v = p[1]; b = g_16b3c8c;
-    if (v < b || (b = g_16b3c98, b < v)) d = (v - b) * (v - b) + d;
-    v = p[2]; b = g_16b3c90;
-    if (v < b || (b = g_16b3c9c, b < v)) d = (v - b) * (v - b) + d;
-    return r * r >= d;
-}
-extern "C" CMgr19 g_16b3cb8;   // 0x016b3cb8
-
-// @ 0x00e5d410
-char FUN_00e5d410(int id, float* p, float r) {
-  if (id == *(int*)(g_16b3c04 + 0x40fc))
-    return SphereTouchesBox(p, r);
-  unsigned char flags = g_16b3cb8.FUN_006ffbd0(p, r);
-  return !(flags & 0x40);
-}
-
-// @ 0x00e5d580
+// Also at 0x00e5d580 (src/game/SPGonzago/SPCellGame.cpp); kept here for the pickup search below.
 bool FUN_00e5d580(PickupCandidatePrefix* p) {
   if (p->mPickupState_fc == 0)
     return false;
@@ -173,103 +140,56 @@ void FUN_00e5daf0() {
   }
 }
 
-// @ 0x00e5da10
-void FUN_00e5da10() {
-  int id = FUN_00e5c9d0();
-  int key = 0;
-  if (id == (int)0xa8ec6f99) key = 0x13df9c1c;
-  else if (id == (int)0xcfb01b93) key = 0xf967827c;
-  else if (id == (int)0x5ece4770) key = 0x7115ede5;
-  int a[9];
-  for (int i = 0; i < 9; ++i) a[i] = 0;
-  FUN_00e394f0(key, *(int*)(g_16b3c04 + 0x5190) + 0x10, &a[6], &a[3], &a[0]);
-}
-
-struct LookupResource19 {
-  virtual int AddRef();
-  virtual int Release(); // +0x04
+struct Vec3_00e5d5b0 {
+  float x, y, z;
+  Vec3_00e5d5b0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
 };
-struct LookupManager19 {
-  virtual void p0(); virtual void p1(); virtual void p2();
-  virtual bool GetResource(int* key, LookupResource19** result, int, int, int, int); // +0x0c
+typedef int (__cdecl* CollectSphere_00e5d5b0)(int tree, const Vec3_00e5d5b0* centre, float radius, int* hits, int capacity, int flags);
+extern "C" double __cdecl sqrt(double);
+#pragma intrinsic(sqrt)
+
+static inline Vec3_00e5d5b0 Sum(const Vec3_00e5d5b0& a, const Vec3_00e5d5b0& b) { return Vec3_00e5d5b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vec3_00e5d5b0 Scaled(const Vec3_00e5d5b0& v, float f) { return Vec3_00e5d5b0(v.x * f, v.y * f, v.z * f); }
+static inline CMgr19& CellsPool() { return *(CMgr19*)(g_16b3c04 + 0x1c); }
+struct Pool_00e5d5b0 : CMgr19 {
+  void* GetSafe(int id) { return CMgr19::FUN_00b721d0(id); }
+  void* At(int handle) { return CMgr19::FUN_00b72210(handle); }
 };
-
-// @ 0x00e5d500
-void FUN_00e5d500(int* out) {
-  LookupResource19* local = 0;
-  LookupManager19* mgr = (LookupManager19*)FUN_0067dcd0();
-  if (local) {
-    LookupResource19* old = local;
-    local = 0;
-    old->Release();
-  }
-  bool c = mgr->GetResource(out, &local, 0, 0, 0, 0);
-  if (c == 0) {
-    out[0] = g_15a83a4;
-    out[1] = g_15a83a8;
-    out[2] = g_15a83ac;
-  }
-  if (local) local->Release();
-}
-
-// @ 0x00e5d2b0  random size within [lo,hi] * level size
-// retail returns the float in st0 (x87 TU), so model the return as double
-double FUN_00e5d2b0(int handle, int level) {
-  void* h;                                      // intrusive handle local [esp]
-  FUN_00743b50(&h);
-  char* e = (char*)FUN_00e4cc40((void*)handle, &h);
-  double lo = *(float*)(e + 0x304);
-  double hi = *(float*)(e + 0x308);
-  double t = ((double (__thiscall*)(void*))0x009360d0)((void*)0x01601760);
-  t = t * (hi - lo) + lo;
-  if (hi <= t)
-    t = hi;
-  else if (t < lo)
-    t = lo;
-  double size   = *(float*)(0x01483bd0 + level * 4);
-  double kScale = *(float*)0x013f6bf8;            // 0.033333335f
-  // the clamp keeps the 80-bit value live; multiplying inside each arm avoids
-  // a double-precision spill of the intermediate
-  float result;
-  if (hi <= t)
-    result = (float)(hi * size * kScale);
-  else if (t < lo)
-    result = (float)(lo * size * kScale);
-  else
-    result = (float)(t * size * kScale);
-  FUN_00e82130(&h);
-  return (double)result;
-}
-
-// @ 0x00e5d5b0  pickup search -- partial
+// @ 0x00e5d5b0
+// Counts the pickup timer down; when nothing is being picked up, looks around the middle of the view for the
+// nearest thing in reach that can be, and starts on it.
 void FUN_00e5d5b0(float dt) {
-  *(float*)(g_16b3c04 + 0x51bc) = *(float*)(g_16b3c04 + 0x51bc) - dt;
-  char* target = (char*)((CMgr19*)(g_16b3c04 + 0x1c))->FUN_00b721d0(*(int*)(g_16b3c04 + 0x411c));
+  *(float*)(g_16b3c04 + 0x51bc) -= dt;
+  int player = *(int*)(g_16b3c04 + 0x411c);
+  char* target = (char*)((Pool_00e5d5b0&)CellsPool()).GetSafe(player);
   if (!target) return;
-  if (((CMgr19*)(g_16b3c04 + 0x1c))->FUN_00b721d0(*(int*)(g_16b3c04 + 0x51b0))) {
+  int current = *(int*)(g_16b3c04 + 0x51b0);
+  if (((Pool_00e5d5b0&)CellsPool()).GetSafe(current)) {
     *(float*)(g_16b3c04 + 0x51bc) = FUN_00e52b70();
     return;
   }
   if (!FUN_00e53280()) return;
-  float a, b;
-  FUN_00e50020(&a, &b);
-  float cx = (g_16b3c94 + g_16b3c88) * 0.5f;
-  float cy = (g_16b3c98 + g_16b3c8c) * 0.5f;
-  float cz = (g_16b3c9c + g_16b3c90) * 0.5f;
+  float reach, radius;
+  FUN_00e50020(&reach, &radius);
+  Vec3_00e5d5b0 centre = Scaled(Sum(Vec3_00e5d5b0(g_16b3c94, g_16b3c98, g_16b3c9c), Vec3_00e5d5b0(g_16b3c88, g_16b3c8c, g_16b3c90)), 0.5f);
   int hits[512];
-  int n = FUN_00e87260(*(int*)(g_16b3c04 + 0x40fc), &cx, *(int*)&a, hits, 0x200, 0);
+  int n = ((CollectSphere_00e5d5b0)&FUN_00e87260)(*(int*)(g_16b3c04 + 0x40fc), &centre, radius, hits, 512, 0);
   for (int i = 0; i < n; ++i) {
-    char* c = (char*)((CMgr19*)(g_16b3c04 + 0x1c))->FUN_00b72210(hits[i]);
+    int handle = hits[i];
+    char* c = (char*)((Pool_00e5d5b0&)CellsPool()).At(handle);
     if (FUN_00e5cd00()) continue;
     float dx = *(float*)(c + 0x4c) - *(float*)(target + 0x4c);
     float dy = *(float*)(c + 0x50) - *(float*)(target + 0x50);
     float dz = *(float*)(c + 0x54) - *(float*)(target + 0x54);
-    float dist = dx * dx + dy * dy + dz * dz;
-    if (dist > b * b) continue;
+    float distance = (float)sqrt(dx * dx + dy * dy + dz * dz);
+    if (distance > reach) continue;
     if (!FUN_00e5d580(reinterpret_cast<PickupCandidatePrefix*>(c))) continue;
     g_16b3c04[0x51c0] = 1;
     char* s = (char*)(*(int*)(g_16b3c04 + 0x5190) + 0xb0);
-    *(int*)s = 1; *(int*)(s + 4) = 0; *(int*)(s + 8) = 0; *(float*)(s + 0xc) = 0.0f;
+    *(int*)s = 1;
+    *(int*)(s + 4) = 0;
+    *(int*)(s + 8) = 0;
+    *(float*)(s + 0xc) = 0.0f;
     *(int*)(g_16b3c04 + 0x51b4) = 3;
     *(int*)(g_16b3c04 + 0x51b0) = *(int*)c;
     *(float*)(g_16b3c04 + 0x51b8) = FUN_00e4ffe0();
@@ -383,80 +303,6 @@ static void ReleaseSmart(PickupCtx* self) {
     int flag = (int)(p->m_flags >> 31);
     ((void (__thiscall*)(void*, int))((void**)p->m_vt)[0x170 / 4])(p, flag);
   }
-}
-
-// @ 0x00e5d7b0  mission slot tick
-static inline int* MissionState() { return *(int**)(g_16b3c04 + 0x5190); }   // per-slot state block
-void FUN_00e5d7b0(int slot, int arg4) {
-  (void)arg4;
-  int* st = MissionState();
-
-  if (*(char*)((char*)st + 0x69) == 0) {
-    *(float*)(g_16b3c04 + 0x51d0) = g_14763b0;
-    *(float*)(g_16b3c04 + 0x51cc) = g_1483f64;
-    void* h;                                  // intrusive handle local
-    FUN_00743b50(&h);
-    char* res = (char*)FUN_00e4ce40(&h);
-    int   v   = *(int*)(res + 0xdc);
-    FUN_00e82130(&h);
-    if (v == 1) {
-      FUN_00e53660(2, 1);
-      g_16b3c0c[0x938] = 1;
-      FUN_00e50450((int)FNV1_String8("Callout_CLG_Mate", 0x811c9dc5, 1), g_15a8434);
-    }
-  }
-
-  st = MissionState();
-  if (*(int*)((char*)st + 0x90) != 1) {
-    *(int*)((char*)st + 0x90) = 1;
-    *(int*)((char*)st + 0x94) = 0;
-    *(int*)((char*)st + 0x98) = 0;
-    *(float*)((char*)st + 0x9c) = 0.0f;
-  }
-
-  st = MissionState();
-  if (*(int*)((char*)st + 0x90) == 1) {
-    int* counter = (int*)((char*)st + 0x94);
-    if (*counter != 6) {
-      int n = *counter + 1;
-      *counter = n;
-      const int six = 6;
-      const int* clamped = (n > 6) ? &six : counter;
-      *counter = *clamped;
-      if (*counter == 6) {
-        FUN_00e82690(0xc1fa4704, 1.0f);
-        FUN_00e82620("ui_mission_complete", 0);
-        *(int*)((char*)MissionState() + 0x90) = 3;
-        *(float*)((char*)MissionState() + 0x9c) = g_1486110;
-      }
-    }
-  }
-
-  *(char*)((char*)MissionState() + 0x69) = 1;
-  *(char*)((char*)MissionState() + 0x68) = 1;
-  *(int*)((char*)MissionState() + 0x34 + slot * 4) = 2;
-
-  int key = 0;
-  for (int i = 0; i < 0xc; ++i) {
-    if (g_1483e98[i].mSlot == slot) {
-      key = g_1483e98[i].mKey;
-      break;
-    }
-  }
-
-  FUN_00e83430(key);
-  sKey3 area = { key, 0x00b1b104, g_150d6d8 };
-  ((cMissionCardPanel19*)FUN_00b3d400())->SetPanelArea(area);
-  FUN_00e51580();
-  if (FUN_00e530e0() < 1)
-    FUN_00e82d10((int)0x83932384);
-
-  FUN_00e4fac0(*(char**)(g_16b3c04 + 0x5164), (int*)((char*)MissionState() + 0x34));
-  ((cPanel19*)FUN_00b3d3f0())->FUN_00e19350(-0xf, key);
-
-  void* refresh = FUN_00b3d400();
-  if (refresh != 0)
-    ((cMissionCardPanel19*)refresh)->Refresh();
 }
 
 // @ 0x00e5ce90  creature/box pickup builder

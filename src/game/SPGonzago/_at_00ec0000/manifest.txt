@@ -1,0 +1,16 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebfad0@@YAXXZ  00ebfad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  _FUN_00ebfc20  00ebfc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebfd50@@YAHHH@Z  00ebfd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebfe00@@YAMHHHI@Z  00ebfe00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebfe60@@YAMH@Z  00ebfe60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebfe90@@YAMH@Z  00ebfe90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebfec0@@YAHH@Z  00ebfec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebff10@@YADHHHHHPAX@Z  00ebff10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebff50@@YADPAUCreatureAnimationPrefix@@HHHHPAHHM@Z  00ebff50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebff90@@YADH@Z  00ebff90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebffb0@@YAMH@Z  00ebffb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebffd0@@YADH@Z  00ebffd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ec0010@@YADHHHHHPAUDeciderState@@@Z  00ec0010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ec00e0@@YADHHHHHPAMHM@Z  00ec00e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ec0270@@YAMPAH0@Z  00ec0270  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

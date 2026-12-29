@@ -6,7 +6,13 @@
 // (cCellGame+0x1c); the 0x4c-stride "marker" records handled by sMarkerActivate belong to a spawn
 // list and are modelled by cMarker.
 #include "types.h"
+#include "game/types.h"   // no manifest row is left, so this is what adds /Isrc/game/include
 #include "SP/cMarker.h"
+#include "SP/cCellGlobals.h"
+#include "SP/cCellInteraction.h"
+#include "SP/cSPFluidParticles.h"
+#include "SP/FluidIndex.h"
+#include "rw/math/fpu/VectorTemplates.h"
 using SP::cMarker;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
@@ -23,7 +29,7 @@ struct Vec3 { float x, y, z; };
 extern char* gspCellGame;     // 0x016b3c04
 extern char* gspCellGfx;      // 0x016b3c08
 extern char* gspCellUI;       // 0x016b3c0c
-extern char* g_16b3c10;       // 0x016b3c10
+extern int   g_16b3c10;       // 0x016b3c10
 extern float g_13ec5b4;       // 0x013ec5b4  1000.0f
 extern float g_14908cc;       // 0x014908cc
 extern float g_13f9428;       // 0x013f9428
@@ -119,7 +125,6 @@ struct cGridBlock {                               // pool element at cCellGame+0
 void  FUN_01042570(float* out, void* p, float a, float b, float c, float d);   // 0x01042570
 void  FUN_01042500(void* p, float a, float b, float c);                        // 0x01042500
 void  FUN_00e780a0(int id, int a, float b, int c);                             // 0x00e780a0
-void  FUN_00e553a0(int n, void* array, void* out);                             // 0x00e553a0
 void  FluidParticlesSampleVelocity(void* out, void* world, void* pos);         // 0x00e4e3c0
 void  FUN_00e6d790(void* out);                                                 // 0x00e6d790
 void  FUN_00e87040(int a, int b, void* c, float d);                            // 0x00e87040
@@ -145,7 +150,6 @@ struct TempScratch {
     void Clear();     // 0x00743b50
     void Release();   // 0x00e82130
 };
-void  sCinematicGoldy_Start();                                                 // 0x00e79720
 bool  FUN_00e7bfb0(cSPCell* p, float dt);                                      // 0x00e7bfb0
 void  FUN_00e7a190(cSPCell* p, void* def, float dt);                                                          // 0x00e7a190
 void  CellUpdateAnimation(cSPCell* p, void* def, float dt);                    // 0x00e6d340
@@ -155,42 +159,47 @@ void  FUN_00e6dae0(cSPCell* p);                                                /
 void  FUN_00e6b370(cSPCell* p);                                                // 0x00e6b370
 void  FUN_00e5ac10(cSPCell* p, float dt);                                      // 0x00e5ac10
 void  FUN_00e5ae80(cSPCell* p, float dt);                                      // 0x00e5ae80
-void  FUN_00e53660(int a, int b);                                              // 0x00e53660
-void  FUN_00e50450(int a);                                                     // 0x00e50450
-void  FUN_00e56a10();                                                          // 0x00e56a10
-void* ConfigManager();                                                         // 0x0067dd30
-void* FUN_00e4fca0();                                                          // 0x00e4fca0
-void* FUN_00e56870();                                                          // 0x00e56870
-void  FUN_00e7ba30(float a);                                                   // 0x00e7ba30
-void* GetTriggerMgr();                                                         // 0x00b3d4d0
-void  Sim_goStop(void* mgr);                                                   // 0x00ad7dc0
-void* LayerCatalog_ApplyA(void* out);                                          // 0x00e4ce40
 void  FUN_00e7c6c0(cGridBlock* p, int a);                                      // 0x00e7c6c0
 bool  FUN_00e5cde0(cSPCell* p);                                                // 0x00e5cde0
 bool  FUN_00e78c00(cSPCell* p, void* def);                                     // 0x00e78c00
-uint32 FNV1_String8(const char* s, uint32 hash, int a, int b);                 // 0x00932e80
+namespace EA { namespace Hash { uint32 FNV1_String8(const char* s, uint32 hash, int a); } }  // 0x00932e80
 
 struct cListA { int pad0[2]; int count; void* base; };   // +8 count, +0xc base, stride 0x4c
 struct cListB { int count; void* base; };                // +0 count, +4 base, stride 0xc
 
-// ---------------------------------------------------------------- 0x00e7bfb0
-// Refresh one cell's "desired scale" interpolator and advance its animation timer. Returns false (and
-// resets through 0x00e780a0) when the scale collapses and the cell is not the avatar.
-// @ 0x00e7bfb0
-bool FUN_00e7bfb0(cSPCell* p, float dt)
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+extern Vector3 gCellWorldCenter;                                               // 0x016b3c28
+
+static inline void sAccumulate(Vector3& sum, const Vector3& v)
 {
-    cSPCell* __restrict rp = p;
-    float t = dt * 1000.0f;   // g_13ec5b4
-    float v = rp->f58;
-    FUN_01042570(&v, (char*)rp + 0xa8, rp->fB4, rp->fAC, g_14908cc, t);
-    if (g_14851ec > v && rp->id != *(int*)(gspCellGame + 0x411c)) {
-        FUN_00e780a0(rp->id, 0, dt, 0);
-        return false;
+    float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
+    sum.x = x;
+    sum.y = y;
+    sum.z = z;
+}
+
+static inline void sDivide(Vector3& v, float divisor)
+{
+    float scale = 1.0f / divisor;
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+
+// The average position and velocity of a soft cell's fluid particles ("nodes").
+// @ 0x00e553a0
+static __declspec(noinline) void sAverageNodes(Vector3& position, Vector3& velocity, int numNodes, const SP::FluidIndex* nodes)
+{
+    position = gCellWorldCenter;
+    velocity = gCellWorldCenter;
+    for (int i = 0; i < numNodes; ++i) {
+        const SP::FluidIndex node = nodes[i];
+        sAccumulate(position, (*(SP::cSPFluidParticles**)(gspCellGame + 0x4108))->position[node]);
+        sAccumulate(velocity, (*(SP::cSPFluidParticles**)(gspCellGame + 0x4108))->velocity[node]);
     }
-    rp->count4a = (uint16)(rp->count4a + 1);
-    rp->f58 = v;
-    FUN_01042500((char*)rp + 0xa0, rp->fA4, g_13f9428, t);
-    return true;
+    const float count = (float)numNodes;
+    sDivide(position, count);
+    sDivide(velocity, count);
 }
 
 // ---------------------------------------------------------------- 0x00e7c080
@@ -212,9 +221,12 @@ void SP_sUpdateCellPosition(cSPCell* p, char* def, float dt)
             float* dst = (float*)(table + 0x4654 + p->indices[i] * 12);
             dst[0] += vx; dst[1] += vy; dst[2] += vz;
         }
-        FUN_00e553a0(p->f250, p->indices, &p->velocity);
+        Vector3 position;
+        const cSPCell* cell = (const cSPCell*)((cObjectPool*)(gspCellGame + 0x1c))->Get(p->id);
+        sAverageNodes(position, *(Vector3*)&p->velocity, cell->f250, (const SP::FluidIndex*)p->indices);
         p->velocity.z = 0.0f;
-        p->pos.z = 0.0f;
+        position.z = 0.0f;
+        *(Vector3*)&p->pos = position;
         p->flags48 |= 4;
         p->count4a++;
     } else if (def[0xb4] != 0) {
@@ -436,113 +448,4 @@ void SP_sUpdateCells(float dt)
         ((TempScratch*)local)->Release();
         p = (cSPCell*)pool->Next(&it);
     }
-}
-
-// ---------------------------------------------------------------- 0x00e7cb90
-// @ 0x00e7cb90
-void FUN_00e7cb90()
-{
-    char* p = *(char**)(gspCellGame + 0x5190);
-    if (p[0x69] == 0)
-        sCinematicGoldy_Start();
-}
-
-// ---------------------------------------------------------------- 0x00e7cbb0
-// @ 0x00e7cbb0
-void FUN_00e7cbb0(char a1, char a2, int* obj)
-{
-    GetTriggerMgr();
-    Sim_goStop(0);
-    if (a1) {
-        (*(void(__thiscall**)(int*, int))(*(int*)obj + 0xc))(obj, 1);
-    }
-    (*(void(__thiscall**)(int*))(*(int*)obj + 4))(obj);
-    if (a2 != 1) {
-        char local[0x18];
-        ((TempScratch*)local)->Clear();
-        int* lv = (int*)LayerCatalog_ApplyA(local);
-        int v = lv[0xdc / 4];
-        ((TempScratch*)local)->Release();
-        if (v != 1) {
-            char local2[0x18];
-            ((TempScratch*)local2)->Clear();
-            int* lv2 = (int*)LayerCatalog_ApplyA(local2);
-            int v2 = lv2[0xdc / 4];
-            ((TempScratch*)local2)->Release();
-            if (v2 != 2) {
-                if (FUN_00e4fca0() != 0)
-                    return;
-                int h = (int)((cObjectPool*)(gspCellGame + 0x54))->GetSafe((int)g_16b3c10);
-                if (!a1) return;
-                if (h == 0) h = (int)FUN_00e56870();
-                FUN_00e7ba30(*(float*)(h + 0x1c) - 4.0f);
-                return;
-            }
-        }
-        if (a1) {
-            FUN_00e53660(2, 1);
-            *(uint8*)(gspCellUI + 0x938) = 1;
-            uint32 h1 = FNV1_String8("CAllout_CLG_Opening", 0x811c9dc5, 1, 0);
-            FUN_00e50450((int)h1);
-            uint32 h2 = FNV1_String8("CAllout_CLG_ProgressBar", 0x811c9dc5, 1, 0);
-            FUN_00e50450((int)h2);
-            return;
-        }
-        {
-            void* cm = ConfigManager();
-            if ((*(int(__thiscall**)(void*, int))(*(int*)cm + 0x30))(cm, 0x4ea96cb) != 0)
-                FUN_00e56a10();
-        }
-    }
-}
-
-// ---------------------------------------------------------------- 0x00e7cd10
-static __forceinline cObjectPool* CellPool()
-{
-    return (cObjectPool*)(gspCellGame + 0x1c);
-}
-
-static __forceinline cObjectPool* GridPool()
-{
-    return (cObjectPool*)(gspCellGame + 0x38);
-}
-
-static __forceinline cSPCell* Follow(const cSPCell* cell)
-{
-    return (cSPCell*)CellPool()->GetSafe(cell->f36c);
-}
-
-// The last cell of the chain that starts at a cell.
-static __forceinline const cSPCell* LastOf(const cSPCell* cell)
-{
-    const cSPCell* last = cell;
-    while (const cSPCell* next = Follow(last))
-        last = next;
-    return last;
-}
-
-// @ 0x00e7cd10
-void FUN_00e7cd10()
-{
-    int it = CellPool()->Begin();
-    cSPCell* p;
-    while ((p = (cSPCell*)CellPool()->Next(&it)) != 0)
-    {
-            if (FUN_00e5cde0(p) && p->f358 != -1)
-            {
-                const cSPCell* last = p;
-                int handle = p->f36c;
-                while (const cSPCell* next = (const cSPCell*)CellPool()->GetSafe(handle))
-                {
-                    last = next;
-                    handle = next->f36c;
-                }
-                if (last == p)
-                    FUN_00e780a0(p->id, 0, 0.0f, 0);
-            }
-    }
-    it = GridPool()->Begin();
-    cGridBlock* block;
-    while ((block = (cGridBlock*)GridPool()->Next(&it)) != 0)
-        FUN_00e7c6c0(block, 0);
 }

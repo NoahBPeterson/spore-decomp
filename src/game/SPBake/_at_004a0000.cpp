@@ -35,6 +35,12 @@ struct Block2 {  // defined in SPBake/SPEditorBlock.cpp
 };
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
+// callees defined under these names elsewhere
+struct VectorU32 { bool empty() const; };                      // 0x00526430 (SPBake/SPEditorResource.cpp)
+struct UIntVecOut { unsigned int* erase(unsigned int* first, unsigned int* last); };  // 0x004769b0 (SPGonzago/_at_00470000.cpp)
+struct FloatVector { void DoInsertValues(float* position, unsigned n, const float* value); };  // 0x004b0a10 (SPBake/SPEditorResourceFactory.cpp)
+struct SceneObject_s0043_7400 { void ClearNodeState(); };      // 0x00437890 (SPBake/SPEditorManipulationUtilities.cpp)
+
 // ---- items of slice s004aa760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct V3 {
     float x, y, z;
@@ -569,11 +575,8 @@ namespace SP {
 }; namespace SP { using ::Tracker_s0043_7b00;
 }
 namespace SP {
-} using namespace ::SP; class cSPEditorPhysicsWorld_s004a_d550 { public:
-    virtual void _v0();
-    int mRefCount;                              // +0x04
+} using namespace ::SP; class cSPEditorPhysicsWorld_s004a_d550 : public EA::RefCountTemplate<int> { public:
     int AddRef() { return mRefCount++ + 1; }
-    int Release();                                           // 0x453540
     int GetGroup();                                          // 0x4b91c0
     void AttachModel(cSPEditorModel_s004a4d60* model);                 // 0x4b94a0
 }; namespace SP { using ::cSPEditorPhysicsWorld_s004a_d550;
@@ -807,7 +810,7 @@ cSPBoundingBox_s004a_d550 cSPEditorModel_s004a4d60::GetBoundingBox(bool selectab
 namespace SP {
 void cSPEditorModel_s004a4d60::GetBlockBoundingBoxes(vector_s004a_d550<cSPBoundingBox_s004a_d550>& boxes)
 {
-    if (!mBBoxesOverride.empty()) {
+    if (!((VectorU32*)&mBBoxesOverride)->empty()) {
         boxes.assign(mBBoxesOverride.begin(), mBBoxesOverride.end());
     } else {
     boxes.resize(mBlockList.size());
@@ -891,8 +894,8 @@ namespace SP {
 void cSPEditorModel_s004a4d60::ClearHighlights()
 {
     for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
-        Tracker_s0043_7b00* block = GetBlock(tmp);
-        block->ClearHighlight();
+        Tracker_s0043_7b00* block = (Tracker_s0043_7b00*)((SP::cSPEditorModel*)this)->GetBlock(tmp);
+        ((SceneObject_s0043_7400*)block)->ClearNodeState();
     }
 }
 }  // namespace SP
@@ -902,7 +905,7 @@ namespace SP {
 void cSPEditorModel_s004a4d60::SetAllNodeStates(int state)
 {
     for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
-        Tracker_s0043_7b00* block = GetBlock(tmp);
+        Tracker_s0043_7b00* block = (Tracker_s0043_7b00*)((SP::cSPEditorModel*)this)->GetBlock(tmp);
         block->SetHighlight(state, 0);
     }
 }
@@ -914,7 +917,7 @@ bool cSPEditorModel_s004a4d60::SnapBlocks()
 {
     bool result = true;
     for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
-        Tracker_s0043_7b00* block = GetBlock(tmp);
+        Tracker_s0043_7b00* block = (Tracker_s0043_7b00*)((SP::cSPEditorModel*)this)->GetBlock(tmp);
         if (block->mParentBlock && !block->mFlags.test(7) && !block->mFlags.test(0x1f)) {
             bool snapped = block->Place(block->GetSnapPosition(true), block->GetSnapNormal(true));
             result = result && snapped;
@@ -958,43 +961,61 @@ struct AutoRefVector {
     // out-of-line vector primitives: thiscall, ecx is the vector base, the callee pops the stack args
     void FUN_00454280(char* first, char* last);            // 0x454280
     void DoInsertValues(AutoRef *end, unsigned int n, AutoRef const *out);       // 0x4b0590
-    void FUN_004b0a10(float *end, unsigned int n, float const *out);       // 0x4b0a10
     void FUN_004b1800(char* end, int n, void* elem);       // 0x4b1800
     void FUN_004b11f0(char* end, int n, void* elem);       // 0x4b11f0
     void FUN_004b0490(char* first, char* last);            // 0x4b0490
-    unsigned int *FUN_004769b0(unsigned int *first, unsigned int *last);           // 0x4769b0
     void FUN_004b0180(void* local);                        // 0x4b0180
 };
 // ---- items of slice s004af210 end
 
+#pragma optimize("y", off)
+struct il2c_vc0_s004afbf0 {
+    enum { il2c_ecxfirst_s004afbf0 = 1 };
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+struct il2c_w0_s004afbf0 { il2c_vc0_s004afbf0* p; __forceinline int c_s004afbf0() { return p->s2(); } };
+struct C_00454280_s004afbf0 { int FUN_00454280(unsigned int, unsigned int); };
 // @ 0x004afbf0
 void AutoRefVector::Resize4(unsigned int n)
 {
-    unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
-    if (count < n) {
-        void* local = 0;
-        DoInsertValues((AutoRef *)mpEnd, (int)(n - count), (const AutoRef *)&local);
-        if (local != 0) {
-            (*(void(__thiscall*)(void*))(*(uint32_t*)local + 8))(local);
+    int v_l8;
+    int dead_0_38[7];
+    int v_l16;
+    int v_l12;
+    if ((unsigned int)n > (unsigned int)((int)((int)mpEnd - (int)mpBegin) >> 2)) {
+        v_l8 = 0;
+        v_l16 = (int)(n - (int)((int)((int)mpEnd - (int)mpBegin) >> 2));
+        v_l12 = (int)mpEnd;
+        DoInsertValues((AutoRef*)v_l12, v_l16, (const AutoRef*)&v_l8);
+        if (v_l8 != 0) {
+            ((il2c_w0_s004afbf0*)&v_l8)->c_s004afbf0();
         }
-    }
-    else {
-        FUN_00454280(mpBegin + n * 4, mpEnd);
+    } else {
+        ((C_00454280_s004afbf0*)this)->FUN_00454280((unsigned int)((int)mpBegin + (n << 2)), (unsigned int)mpEnd);
     }
 }
+#pragma optimize("", on)
 
+#pragma optimize("y", off)
 // @ 0x004afc80
 void AutoRefVector::Resize4F(unsigned int n)
 {
-    unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
-    if (count < n) {
-        float local = g_zero;
-        FUN_004b0a10((float *)mpEnd, (int)(n - count), (const float *)((void**)&local));
-    }
-    else {
-        FUN_004769b0((unsigned int *)(mpBegin + n * 4), (unsigned int *)mpEnd);
+    float v_l8;
+    int dead_0_38[4];
+    int v_l16;
+    int v_l12;
+    if ((unsigned int)n > (unsigned int)((int)((int)mpEnd - (int)mpBegin) >> 2)) {
+        v_l8 = (float)(0.0f);
+        v_l16 = (int)(n - (int)((int)((int)mpEnd - (int)mpBegin) >> 2));
+        v_l12 = (int)mpEnd;
+        ((FloatVector*)this)->DoInsertValues((float *)v_l12, (unsigned int)v_l16, (float const *)((unsigned int)&v_l8));
+    } else {
+        ((UIntVecOut*)this)->erase((unsigned int *)((int)mpBegin + (n << 2)), (unsigned int *)mpEnd);
     }
 }
+#pragma optimize("", on)
 
 // ---- items of slice s004afdd0 begin (lifted, byte-exact) ----
 extern "C" int __cdecl FUN_0042dee0(...);  // 0x0042dee0

@@ -64,42 +64,6 @@ typedef void* (__thiscall *PFN_GetBox)(void*);
 typedef void  (__thiscall *PFN_SetSize)(void*, float, float);
 #define VT(w) (*(void***)(w))
 
-// @ 0x00e58730  SP::sUpdateHealthUIs
-void sUpdateHealthUIs(float dt) {
-  int cur = *(int*)(G + 0x411c);
-  char* cell = (char*)CellsPool().GetValid(cur);
-  void* mgr = *(void**)(*(char**)g_16b3c0c + 0x90);
-  void* w = ((Layout*)mgr)->FindWindowByID(0x18ac46e, 1);
-  if (cell != 0) {
-    float s = (float)*(int*)(cell + 0x244) * k1440f84;
-    if (w != 0) {
-      void* child = ((PFN_GetChild)VT(w)[0xf0 / 4])(w, 0x665fe90, 0);
-      if (child != 0) {
-        float* box = (float*)((PFN_GetBox)VT(child)[0x38 / 4])(child);
-        float h = box[3] - box[1];
-        float width = (box[2] - box[0]) * s;
-        ((PFN_SetSize)VT(w)[0x74 / 4])(w, width, h);
-      }
-    }
-  } else {
-    if (w != 0) {
-      void* child = ((PFN_GetChild)VT(w)[0xf0 / 4])(w, 0x665fe90, 0);
-      if (child != 0) {
-        float* box = (float*)((PFN_GetBox)VT(child)[0x38 / 4])(child);
-        float h = box[3] - box[1];
-        float width = (box[2] - box[0]) * k1485378;
-        ((PFN_SetSize)VT(w)[0x74 / 4])(w, width, h);
-      }
-    }
-  }
-  int it = UiPool().Begin();
-  char* c = (char*)UiPool().Next(&it);
-  while (c != 0) {
-    FUN_00e582c0(c, dt);
-    c = (char*)UiPool().Next(&it);
-  }
-}
-
 // @ 0x00e58890  SP::sCellPairInit
 bool FUN_00e58890(int id1, int id2, int a) {
   char* c1 = (char*)CellsPool().GetValid(id1);
@@ -156,12 +120,7 @@ int FUN_00e58980(int* a, int* b) {
   }
 }
 
-// @ 0x00e58b60  health-bar scale
-float FUN_00e58b60(float a, float b) {
-  if (0.5f > a) return FUN_00e513d0(0.0f, 0.5f, a, 0.0f, 1.0f);
-  if (a > b - 0.5f) return FUN_00e513d0(b - 0.5f, b, a, 1.0f, 0.0f);
-  return 1.0f;
-}
+float FUN_00e58b60(float a, float b);   // 0x00e58b60
 
 // @ 0x00e58bf0
 bool FUN_00e58bf0(int id, float a, float b) {

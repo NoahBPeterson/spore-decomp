@@ -10,6 +10,7 @@ extern "C" char g_149c67c[];
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "SP/cSPMission.h"
+#include "SP/cPlayerViews.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -27,6 +28,7 @@ extern "C" char g_149c67c[];
 #include <new>
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { void* MissionUI(); }    // 0x00b3d3f0
 using SP::cSPMission;
 using SP::cPropertyList;
 
@@ -35,7 +37,7 @@ extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);    
 
 // ---- items of slice s004b5690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-void __cdecl EASTL_allocator_deallocate(void* p);                                                // 0xf47380
+__forceinline void EASTL_allocator_deallocate(void* p) { operator delete[](p); }                  // 0xf47380
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);                     // 0x11e0744 (static CRT memmove)
 namespace eastl {
 template <typename T, T v> struct integral_constant { static const T value = v; };
@@ -83,7 +85,10 @@ struct sp_vector_allocator_s004b_5690 {
 };
 }
 namespace eastl {
-void* __cdecl allocate_memory(sp_vector_allocator_s004b_5690& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x42dee0
+}  // namespace eastl
+void* EASTL_Allocate(void* a, unsigned int n, unsigned int alignment, unsigned int alignmentOffset);  // 0x42dee0
+namespace eastl {
+__forceinline void* allocate_memory(sp_vector_allocator_s004b_5690& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset) { return EASTL_Allocate(&a, n, alignment, alignmentOffset); }
 }
 namespace eastl {
 template <typename T> struct has_trivial_assign : public false_type {};
@@ -601,12 +606,16 @@ template void NukeTree::DoNuke(NukeTree::node_type*);
 // ---- items of slice s004b5690 end
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
-struct cSPUILayout_s00e1_8600 { void *FUN_00810570(); };    // 0x00810570 (thiscall, no arguments)
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* node);                       // 0x00921580
+struct cSPUILayout_s00e1_8600 { int GetWin(); };            // 0x00810570 (thiscall, no arguments)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
-extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
+__forceinline void* operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c) // 0x00f473a0
+{
+    return operator new[](size, (const char*)file, line, a, (const char*)b, c);
+}
+struct MgrVec { void update(int); };                        // 0x00e30990
 struct cPanelHead0c {               // +0x00
     void **m_vtbl00;                // +0x00
     void  *m_sub04;                 // +0x04
@@ -677,18 +686,17 @@ struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandl
     void  OnNotify(u32 a, u32 b, u32 c, u32 d); // 0x00e186d0
 };
 }  // namespace SP
-using SP::cUIMissionCardPanel;
-void cUIMissionCardPanel::ForEach(u32 a, u32 b)
+void SP::cUIMissionCardPanel::ForEach(u32 a, u32 b)
 {
     if (m_field58 != 0) {
-        FUN_00e30990(m_field58, b);
+        ((MgrVec*)m_field58)->update(b);
     }
     void *node = m_treeBase40;
     void *base = (u8 *)this + 0x3c;
     while (node != base) {
         void *obj = *(void **)((u8 *)node + 0x14);
         ((void (__thiscall *)(void *, u32))(*(void ***)obj)[0x18 / 4])(obj, b);
-        node = FUN_00921580(node);
+        node = RBTreeIncrement((RBNode*)node);
     }
 }
 // ---- items of slice s00e17c10 end
@@ -715,41 +723,47 @@ public:
     void FUN_006628d0();                                 // 0x006628d0
     void SetActive(bool bActive);                        // 0x00662920
     void FUN_00663350(void* pWin);                       // 0x00663350
+    void FUN_00662920(bool bShow);                       // 0x00662920
+    void FUN_00662c10(void* pCurrent);                   // 0x00662c10
+    void* FUN_00662a20(uint32_t index);                  // 0x00662a20
 };
-void __fastcall FUN_00e0a640(void* sub);             // 0x00e0a640
+struct cPaletteGrid;
+struct IWin;
+extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* grid, void* edx) throw(...);  // 0x00e0a640
 void __fastcall FUN_00e0a390(void* sub);             // 0x00e0a390
 void __fastcall FUN_00e0a400(void* sub);             // 0x00e0a400
-extern "C" void FUN_00e186d0(); // 0x00e186d0 OnNotify
-void __fastcall FUN_00e18bb0(void* win);             // 0x00e18bb0 Construct
-void __fastcall FUN_00e18980(void* win);             // 0x00e18980 DestroyMembers
-void __fastcall FUN_00e18a30(void* win);             // 0x00e18a30 ShutdownA
-extern "C" bool FUN_00e0a4c0(); // 0x00e0a4c0
-extern "C" void FUN_00663860(); // 0x00663860 feed AddWindow
-extern "C" void* FUN_00e36650(); // 0x00e36650
+struct cUIMissionCardPanel {  // defined in SPGonzago/_at_00e10000.cpp
+    void* Construct();                                // 0x00e18bb0
+    void DestroyMembers();                            // 0x00e18980
+    void ShutdownA();                                 // 0x00e18a30
+};
+bool __fastcall FUN_00e0a4c0(cPaletteGrid* grid, void* edx, IWin* win, const EA::ResourceMan::Key* key);  // 0x00e0a4c0
 struct Vec3_s0107 {
     float x, y, z;
 };
 extern Vec3_s0107 g_15b9768;                         // 0x015b9768 tool fill colour
-void  __cdecl    FUN_00e36b30(); // 0x00e36b30
-extern "C" void  FUN_00662920();                     // 0x00662920
 void  __fastcall FUN_006b54d0(void* str);            // 0x006b54d0 cString ctor
 extern "C" void* FUN_00663040();                     // 0x00663040 cSPUIFeedList ctor
+extern "C" void FUN_00663860(); // 0x00663860 feed AddWindow
 void  __fastcall FUN_006b5060(void* str);            // 0x006b5060 cString ctor (placement new adds a null check retail lacks)
-void  __fastcall FUN_00e364d0(void* tooltip);        // 0x00e364d0 cUITimedTooltip ctor
-void  __fastcall FUN_00e36480(void* tooltip);        // 0x00e36480 cUITimedTooltip ctor
+extern "C" void __fastcall FUN_00e0a5c0(cPaletteGrid* grid, void* edx) throw(...);  // 0x00e0a5c0
 class cToolSub {
 public:
-    void FUN_00e0a5c0();                                 // 0x00e0a5c0
-
     uint8_t mPayload[0x74];                              // +0x00 .. +0x73
 };
 class cUITimedTooltip {
 public:
+    cUITimedTooltip();                                   // 0x00e36480
+    virtual ~cUITimedTooltip();                          // 0x00e364d0
+    void* FindWindow(uint32_t nId, bool bFlag);          // 0x00e36650
+    bool Init(EA::ResourceMan::Key nKey, uint32_t nId, uint32_t nTimeoutA, uint32_t nTimeoutB);  // 0x00e36b30
     void UpdateTimeoutA();                               // 0x00e36540
     void Shutdown();                                     // 0x00e36500
     void* Init();                                        // 0x00e36550
+    void UpdateLayout();                                 // 0x00e369f0
+    void UpdateTimeoutB(struct UIWindowInterface* pWindow);   // 0x00e365a0
 
-    uint8_t mPayload[0x64];                              // +0x00 .. +0x63 (bounded local storage view)
+    uint8_t mPayload[0x60];                              // +0x04 .. +0x63 (bounded local storage view)
 };
 // Five-word handler registration stored after the tooltip and string.
 struct ToolHandlerState {
@@ -767,7 +781,6 @@ public:
     void FUN_0107ae40(void* pWin);
     cToolWindow* FUN_0107ae70();
     void FUN_0107af00();
-    void ShutdownCard();                                 // 0x00e18810
 
     uint8_t          pad004[0x14];                       // +0x004 .. +0x017
     cSPUILayout*     mpLayout;                           // +0x018
@@ -803,8 +816,7 @@ public:
     float* GetFloat();           // 0x0041ea70
     int32_t* GetInt();           // 0x0041e990
 };
-void GetToolAvailability(cPropertyList* pProperty, uint32_t* pnTool,
-                         uint32_t* pnAvailability); // 0x0107b120
+namespace SP { bool __cdecl GetToolAvailability(void* pTool, uint32_t* pnTool, uint32_t* pnAvailability); }  // 0x0107b120
 class cUIObject {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6)
@@ -823,17 +835,20 @@ class cLeftPanel {
 public:
     void Reset();                // 0x00e36620
 };
+struct MgrCard { void AddOrUpdate(int, void*, unsigned int, uint8_t, int); };  // defined in SPGonzago/_at_00e30000.cpp
 class cSelectionManager {
 public:
     void Select(void* pObject);  // 0x00e30a60
-    void FUN_00e30e20(uint32_t a, uint32_t b, uint32_t c, int d, int e);   // 0x00e30e20 (thiscall, ret 20)
+    __forceinline void FUN_00e30e20(uint32_t a, uint32_t b, uint32_t c, int d, int e)   // 0x00e30e20 (thiscall, ret 20)
+    {
+        ((MgrCard*)this)->AddOrUpdate((int)a, (void*)b, c, (uint8_t)d, e);
+    }
 };
 class cNounManager {
 public:
     uint8_t mnPad00[0x5c];          // +0x000
     cSelectionManager* mpSelection; // +0x05c
 };
-cNounManager* NounManager();        // 0x00b3d3f0
 class cMissionCard {
 public:
     virtual void AddRef();          // +0x00
@@ -849,14 +864,11 @@ public:
 };
 class cToolPlayer {
 public:
-    bool HasGameEventOccurred(uint32_t nEvent);                     // 0x00c772c0
-    bool SignalGameEvent(uint32_t nEvent);                          // 0x00c77bf0
 };
 class cToolNounManager {
 public:
     cToolPlayer* GetCurrentPlayer();                                // 0x00f67d90
 };
-cToolNounManager* SP_ToolNounManager();                             // 0x00b3d300
 struct HintKey { uint32_t x, y, z; };
 class cHintManager {
 public:
@@ -867,13 +879,12 @@ public:
 cHintManager* SP_HintManager();                                     // 0x0067caf0
 static const float g_13eb1bc = -1.0f;                                   // 0x013eb1bc (0.0f)
 extern "C" char g_1400244[];                                        // 0x01400244
+struct cUIMissionCardPanel_s00e1_d020 { void SetTitle(int); };  // defined in SPGonzago/SmallFunctions.cpp
 class cSPUITools_s0107_b260 : public cToolWindow {
 public:
-    __declspec(noinline) bool PopulateSelected(cUIObject* pObject); // 0x0107b260
+    __declspec(noinline) void PopulateSelected(cUIObject* pObject); // 0x0107b260
     __declspec(noinline) void PopulateRight();                      // 0x0107b760
     void Open(uint32_t nSlot);                                      // 0x0107bb00
-    void SetVisibleSlot(uint32_t nSlot);                            // 0x00e18860
-    void SetTitle(const wchar_t* pText);                            // 0x00e18890
 };
 class cToolsPanelLeft {
 public:
@@ -900,98 +911,145 @@ template void eastl::vector_s004b_5690<EA::AutoRefCount_s004b_5690<SP::cProperty
 // @ 0x00e18600
 char cPanelMsg0c::OnMessage(u32 msg, void *arg)
 {
-    cUIMissionCardPanel *self = static_cast<cUIMissionCardPanel *>(this);
-    char visible = 0;
-    if (msg != 0x65ff54a || m_layout == 0) {
-        return visible;
-    }
-    if (*(u32 *)((u8 *)arg + 0x10) != 0x40464100) {
-        return visible;
-    }
-    void *mission = *(void **)((u8 *)arg + 0x18);
-    u32 key = m_field10;
-    void *cur = ((void *(__thiscall *)(void *, u32))self->m_vtbl00[0x30 / 4])(self, key);
-    if (mission != cur) {
-        return visible;
-    }
-    u32 saved14 = (u32)(unsigned long)m_field14;
-    cSPUILayout *layout = m_layout;
-    u32 savedCard = (u32)(unsigned long)m_card;
-    u32 r570 = (u32)(unsigned long)((cSPUILayout_s00e1_8600 *)layout)->FUN_00810570();
-    visible = layout->IsVisible() ? 1 : 0;
-    if (visible) {
-        ((void (__thiscall *)(void *))self->m_vtbl00[0x20 / 4])(self);
-    }
-    ((void (__thiscall *)(void *))self->m_vtbl00[0x14 / 4])(self);
-    ((void (__thiscall *)(void *, u32, u32, u32, u32))self->m_vtbl00[0x10 / 4])(
-        self, key, saved14, r570, savedCard);
-    if (visible) {
-        ((void (__thiscall *)(void *, u32))self->m_vtbl00[0x1c / 4])(self, 0);
-    }
-    return 1;
+    char handled = 0;
+    do {
+        if (msg != 0x65ff54a || !m_layout)
+            break;
+        if (*(u32 *)((u8 *)arg + 0x10) != 0x40464100)
+            break;
+        SP::cUIMissionCardPanel* self = &static_cast<SP::cUIMissionCardPanel&>(*this);
+        void *mission = *(void **)((u8 *)arg + 0x18);
+        void *cur = ((void *(__thiscall *)(void *, u32))self->m_vtbl00[0x30 / 4])(self, m_field10);
+        if (mission != cur)
+            break;
+        u32 key = m_field10;
+        u32 saved14 = (u32)m_field14;
+        u32 window = ((cSPUILayout_s00e1_8600 *)m_layout)->GetWin();
+        u32 savedCard = (u32)m_card;
+        const bool visible = m_layout->IsVisible();
+        if (visible) {
+            ((void (__thiscall *)(void *))self->m_vtbl00[0x20 / 4])(self);
+        }
+        ((void (__thiscall *)(void *))self->m_vtbl00[0x14 / 4])(self);
+        ((void (__thiscall *)(void *, u32, u32, u32, u32))self->m_vtbl00[0x10 / 4])(
+            self, key, saved14, window, savedCard);
+        if (visible) {
+            ((void (__thiscall *)(void *, u32))self->m_vtbl00[0x1c / 4])(self, 0);
+        }
+        handled = 1;
+    } while (false);
+    return handled;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_gm0_s00e186d0 { void m(); };
+typedef void (il2c_gm0_s00e186d0::*il2c_gp0_s00e186d0)();
+struct il2c_vc1_s00e186d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int);
+};
+struct il2c_vc2_s00e186d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00e186d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc4_s00e186d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00e186d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13(int);
+};
+struct il2c_vc6_s00e186d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual int s65(int);
+};
+struct il2c_vc7_s00e186d0 {
+    virtual int s0();
+};
+struct il2c_vc8_s00e186d0 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_013f6b3c[];
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00e186d0
-void cUIMissionCardPanel::OnNotify(u32 a, u32 b, u32 c, u32 d)
+__declspec(noinline) void SP::cUIMissionCardPanel::OnNotify(u32 a, u32 b, u32 c, u32 d)
 {
-    (void)c;
-    (void)d;
-    ((void (__thiscall *)(void *))m_vtbl00[0x14 / 4])(this);
-    EA::UTFWin::IWindow *r = ((EA::UTFWin::IWindow *(__thiscall *)(void *, u32))m_vtbl00[0x30 / 4])(this, a);
-    u32 key0 = a;
-    u32 key1 = 0x510a95b;
-    u32 key2 = 0x40464100;
-    (void)key0;
-    (void)key1;
-    (void)key2;
-    void *raw = operator_new(0x18, 0x13f6b3c, 0, 0, 0, 0);
-    cSPUILayout *obj = 0;
-    if (raw != 0) {
-        obj = new (raw) cSPUILayout();
+    int v_l12[3];
+    int t1026;
+    int t1004 = (int)this;
+    (((il2c_gm0_s00e186d0*)this)->*(*(il2c_gp0_s00e186d0*)&(*(int*)((char*)*(int*)t1004 + 20))))();
+    (v_l12[0]) = ((int)((il2c_vc1_s00e186d0*)t1004)->s12((int)a));
+    (v_l12[1]) = 84978011;
+    (v_l12[2]) = 1078345984;
+    *(int*)((char*)t1004 + 16) = (int)a;
+    *(int*)((char*)t1004 + 20) = (int)b;
+    int t1019 = (int)operator new[](24, (char const *)g_013f6b3c, 0, 0, (char const *)0, 0);
+    if (t1019 != 0) {
+        t1026 = ((int)(int)&((cSPUILayout*)t1019)->cSPUILayout::cSPUILayout());
+    } else {
+        t1026 = 0;
     }
-    m_field10 = a;
-    m_field14 = (void *)(unsigned long)b;
-    cSPUILayout *old = m_layout;
-    if (obj != old) {
-        if (obj != 0) {
-            ((void (__thiscall *)(void *))(*(void ***)obj)[1])(obj);
+    int t1027 = *(int*)((char*)t1004 + 24);
+    if (t1026 != t1027) {
+        if (t1026 != 0) {
+            ((il2c_vc2_s00e186d0*)t1026)->s1();
         }
-        m_layout = obj;
-        if (old != 0) {
-            ((void (__thiscall *)(void *))(*(void ***)old)[2])(old);
+        *(int*)((char*)t1004 + 24) = t1026;
+        if (t1027 != 0) {
+            ((il2c_vc3_s00e186d0*)t1027)->s2();
         }
     }
-    EA::ResourceMan::Key k;
-    k.mInstance = a;
-    k.mType = 0x510a95b;
-    k.mGroup = 0x40464100;
-    if (!m_layout->Init(k, false, 0x5b598fa)) {
-        m_layout->Shutdown(true);
-        if (m_layout != 0) {
-            m_layout = 0;
-            ((void (__thiscall *)(void *))(*(void ***)obj)[2])(obj);
+    int t1040 = *(int*)((char*)t1004 + 24);
+    int t1042 = (int)((cSPUILayout*)t1040)->Init(*(EA::ResourceMan::Key const*)((unsigned int)&v_l12), false, 95787258);
+    if ((unsigned char)t1042 == (unsigned char)0) {
+        ((cSPUILayout*)*(int*)((char*)t1004 + 24))->Shutdown(true);
+        int t1049 = *(int*)((char*)t1004 + 24);
+        if (t1049 != 0) {
+            *(int*)((char*)t1004 + 24) = 0;
+            ((il2c_vc4_s00e186d0*)t1049)->s2();
         }
     }
-    m_layout->SetParentWin(r, true, 0x5b598fa);
-    m_layout->SetVisibility(false);
-    void *w = m_layout->FindWindowByID(((u32 (__thiscall *)(void *, u32))m_vtbl00[0x34 / 4])(this, a), true);
-    if (w != 0) {
-        ((void (__thiscall *)(void *, void *))(*(void ***)w)[0x104 / 4])(w, (u8 *)this + 8);
+    ((cSPUILayout*)*(int*)((char*)t1004 + 24))->SetParentWin((EA::UTFWin::IWindow *)c, true, 95787258);
+    ((cSPUILayout*)*(int*)((char*)t1004 + 24))->SetVisibility(false);
+    int t1066 = *(int*)((char*)t1004 + 24);
+    int t1072 = (int)((cSPUILayout*)t1066)->FindWindowByID((unsigned int)((int)((il2c_vc5_s00e186d0*)t1004)->s13((int)a)), true);
+    if (t1072 != 0) {
+        int t1076 = t1004 + 8;
+        t1072 = (int)((il2c_vc6_s00e186d0*)t1072)->s65((int)(hs_bind(t1076)));
     }
-    void *oldCard = m_card;
-    if ((void *)r != oldCard) {
-        if (r != 0) {
-            ((void (__thiscall *)(void *))(*(void ***)r)[0])((void *)r);
+    int t1081 = *(int*)((char*)t1004 + 28);
+    if ((int)d != t1081) {
+        if ((int)d != 0) {
+            t1072 = (int)((il2c_vc7_s00e186d0*)d)->s0();
         }
-        m_card = (void *)r;
-        if (oldCard != 0) {
-            ((void (__thiscall *)(void *))(*(void ***)oldCard)[1])(oldCard);
+        *(int*)((char*)t1004 + 28) = (int)d;
+        if (t1081 != 0) {
+            t1072 = (int)((il2c_vc8_s00e186d0*)t1081)->s1();
         }
     }
 }
 
 // @ 0x00e18810
-void cUIMissionCardPanel::ShutdownCard()
+__declspec(noinline) void SP::cUIMissionCardPanel::ShutdownCard()
 {
     void *card = m_card;
     if (card != 0) {
@@ -1011,7 +1069,7 @@ void cUIMissionCardPanel::ShutdownCard()
 }
 
 // @ 0x00e18860
-void cUIMissionCardPanel::SetVisibleSlot(int v)
+__declspec(noinline) void SP::cUIMissionCardPanel::SetVisibleSlot(int v)
 {
     if (m_layout != 0) {
         m_layout->SetVisibility(true);
@@ -1030,24 +1088,24 @@ void cToolWindow::FUN_0107ac20()
         EA::Messaging::RemoveHandler(h, state->mHandlerArg1, state->mHandlerArg2,
                                      state->mHandlerArg3, state->mHandlerArg4);
     }
-    ((void (__thiscall *)(void *, int))FUN_00662920)(mpFeedList, 0);
-    FUN_00e0a640(Sub());
+    mpFeedList->FUN_00662920(false);
+    ((void (__thiscall*)(void*))&FUN_00e0a640)(Sub());
     mFlag40 = false;
-    FUN_00e18a30(this);
+    ((::cUIMissionCardPanel*)this)->ShutdownA();
 }
 
 // @ 0x0107ac90
 void cToolWindow::FUN_0107ac90(int a1, int a2, int a3, int a4)
 {
-    ((void (__thiscall *)(void *, int, int, int, int))FUN_00e186d0)(this, a1, a2, a3, a4);
+    ((SP::cUIMissionCardPanel*)this)->OnNotify(a1, a2, a3, a4);
     mFlag40 = false;
     uint32_t key[3] = { 0, 0, 0 };
-    ((bool (__thiscall *)(void *, void *, uint32_t *))FUN_00e0a4c0)(Sub(),
+    ((bool (__thiscall *)(void *, void *, uint32_t *))&FUN_00e0a4c0)(Sub(),
         Layout()->FindWindowByID(0x5f00928, true), key);
     void* tooltip = Tooltip();
-    ((void (__thiscall *)(void *, Vec3_s0107, uint32_t, int, int))FUN_00e36b30)(
-        tooltip, g_15b9768, 0x5fd4ce0, 200, 0xfa);
-    void* obj = ((void *(__thiscall *)(void *, uint32_t, bool))FUN_00e36650)(tooltip, 0x51a37b8, true);
+    ((cUITimedTooltip*)tooltip)->Init(
+        *(const EA::ResourceMan::Key*)&g_15b9768, 0x5fd4ce0, 200, 0xfa);
+    void* obj = ((cUITimedTooltip*)tooltip)->FindWindow(0x51a37b8, true);
     float* r = (float*)((void*(__thiscall*)(void*)) (*(void***)obj)[0x38 / 4])(obj);
     SetLineY(r[2] - r[0]);
     mString.Load(0x2db6dad3, 0x65672cb, 0);
@@ -1069,7 +1127,7 @@ void cToolWindow::FUN_0107ac90(int a1, int a2, int a3, int a4)
     ((void (__thiscall *)(void *, void *, uint32_t, uint32_t, uint32_t))FUN_00663860)(
         feed, Layout()->FindWindowByID(0x5f00660, true),
         0x1caa6cd5, 0, 0);
-    ((void (__thiscall *)(void *, int))FUN_00662920)(mpFeedList, 0);
+    mpFeedList->FUN_00662920(false);
 }
 
 // @ 0x0107adf0
@@ -1083,9 +1141,9 @@ void __thiscall cToolWindow::FUN_0107adf0()
             pOld->Release();
         }
     }
-    mSub44.FUN_00e0a5c0();
+    ((void (__thiscall*)(void*))&FUN_00e0a5c0)(&mSub44);
     mTooltip.Shutdown();
-    ShutdownCard();
+    ((SP::cUIMissionCardPanel*)this)->ShutdownCard();
 }
 
 // @ 0x0107ae40
@@ -1101,13 +1159,13 @@ void __thiscall cToolWindow::FUN_0107ae40(void* pWin)
 // @ 0x0107ae70
 cToolWindow* cToolWindow::FUN_0107ae70()
 {
-    FUN_00e18bb0(this);
+    ((::cUIMissionCardPanel*)this)->Construct();
     *(void**)this = (void*)g_149c67c;
     *((void**)this + 2) = (void*)g_149c660;
     *((void**)this + 3) = (void*)g_149c658;
     mFlag40 = false;
     FUN_00e0a390(Sub());
-    FUN_00e36480(Tooltip());
+    ((cUITimedTooltip*)Tooltip())->cUITimedTooltip::cUITimedTooltip();
     FUN_006b5060(&mString);
     *((void**)this + 0x4c) = 0;
     *((void**)this + 0x4d) = 0;
@@ -1140,9 +1198,9 @@ void cToolWindow::FUN_0107af00()
                                      state->mHandlerArg3, state->mHandlerArg4);
     }
     mString.~cString();
-    FUN_00e364d0(Tooltip());
+    ((cUITimedTooltip*)Tooltip())->cUITimedTooltip::~cUITimedTooltip();
     FUN_00e0a400(Sub());
-    FUN_00e18980(this);
+    ((::cUIMissionCardPanel*)this)->DestroyMembers();
 }
 
 struct ListNode_s0107_afa0 {
@@ -1150,21 +1208,41 @@ struct ListNode_s0107_afa0 {
     ListNode_s0107_afa0* mpPrev;   // +0x04
     uint32_t mnId;                 // +0x08
 };
-struct Elem_s0107_afa0 {
-    uint8_t mnPad00[0xa0];         // +0x000
-    void* mpVtA0;                  // +0x0a0
-    uint8_t mnPadA4[0xd8];         // +0x0a4
-    uint32_t mn17c;                // +0x17c
+struct FeedCategoryRef_s0107_afa0 {        // one 12-byte entry of an element's list
+    uint32_t mnId;
+    uint32_t mn04;
+    uint32_t mn08;
 };
+struct cFeedWindow_s0107_afa0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void Refresh(uint32_t id);                         // +0x50
+};
+struct Elem_s0107_afa0 {
+    virtual int AddRef();
+    virtual int Release();
+    void GetEntries(int* pCount, FeedCategoryRef_s0107_afa0** ppEntries);  // 0x00666630
+    uint8_t mnPad04[0x9c];                     // +0x004
+    cFeedWindow_s0107_afa0* mpWindow;          // +0x0a0
+    uint8_t mnPadA4[0xd8];                     // +0x0a4
+    uint32_t mn17c;                            // +0x17c
+};
+struct S_00664600 { int Count() const; };                // defined in SPEditors/SmallFunctions.cpp
+struct CFeed { void Reserve(int, int); };
+__forceinline void Elem_s0107_afa0::GetEntries(int* pCount, FeedCategoryRef_s0107_afa0** ppEntries) { ((CFeed*)this)->Reserve((int)pCount, (int)ppEntries); }
 struct FeedListCategory_s0107_afa0;
 struct FeedList_s0107_afa0 {
-    FeedListCategory_s0107_afa0* FUN_00662a20(int index);      // 0x00662a20 (thiscall, ret 4)
-    void FUN_00662c10(void* pCurrent);                         // 0x00662c10 (thiscall, ret 4)
+    __forceinline FeedListCategory_s0107_afa0* FUN_00662a20(int index)  // 0x00662a20 (thiscall, ret 4)
+    {
+        return (FeedListCategory_s0107_afa0*)((FeedList*)this)->FUN_00662a20(index);
+    }
+    __forceinline void FUN_00662c10(void* pCurrent) { ((FeedList*)this)->FUN_00662c10(pCurrent); }  // 0x00662c10
 };
 struct FeedListCategory_s0107_afa0 {
-    uint32_t FUN_00664600() const;                             // 0x00664600 Count
+    __forceinline uint32_t FUN_00664600() const { return ((const S_00664600*)this)->Count(); }  // 0x00664600
     Elem_s0107_afa0* FUN_00664610(uint32_t index);             // 0x00664610 (thiscall, ret 4)
-    void FUN_00666630(int* pCount, void** ppArray);            // 0x00666630 Reserve (thiscall, ret 8)
 };
 struct Widget_s0107_afa0 {
     uint8_t mnPad00[0x14];         // +0x000
@@ -1173,63 +1251,67 @@ struct Widget_s0107_afa0 {
     ListNode_s0107_afa0 mHead;     // +0x034 (list anchor; only next/prev are real, +0x3c belongs to the anchor's owner)
     uint8_t mnPad40[0x104];        // +0x040
     FeedList_s0107_afa0* mp144;    // +0x144
-    void* mp148;                   // +0x148
+    EA::AutoRefCount<Elem_s0107_afa0> mpCurrent;   // +0x148
+    // eastl::list iterator and eastl::find: the iterators go by value
+    struct iterator {
+        ListNode_s0107_afa0* mpNode;
+        explicit iterator(ListNode_s0107_afa0* node) : mpNode(node) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+        uint32_t operator*() const { return mpNode->mnId; }
+        iterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    static iterator Find(iterator first, iterator last, const uint32_t& id)
+    {
+        while (first != last && *first != id)
+            ++first;
+        return first;
+    }
+    bool HasMission(uint32_t id) { return Find(iterator(mHead.mpNext), iterator(&mHead), id) != iterator(&mHead); }
     void FUN_0107afa0();
 };
-namespace SP { void* MissionUI(); }    // 0x00b3d3f0 NounManager
 // @ 0x0107afa0
 void __thiscall Widget_s0107_afa0::FUN_0107afa0()
 {
-    FeedListCategory_s0107_afa0* src = mp144->FUN_00662a20(0);
-    if (src == 0)
+    FeedListCategory_s0107_afa0* const category = mp144->FUN_00662a20(0);
+    if (!category)
         return;
-    uint32_t n = src->FUN_00664600();
-    for (uint32_t i = 0; i < n; ++i) {
-        Elem_s0107_afa0* e = src->FUN_00664610(i);
-        int count = 0;
-        void* arr = 0;
+    const uint32_t elementCount = category->FUN_00664600();
+    for (uint32_t i = 0; i < elementCount; ++i) {
+        Elem_s0107_afa0* const element = category->FUN_00664610(i);
         bool changed = false;
-        src->FUN_00666630(&count, &arr);
+        int count = 0;
+        FeedCategoryRef_s0107_afa0* entries;
+        element->GetEntries(&count, &entries);
         for (int j = 0; j < count; ++j) {
-            int id = *((int*)((char*)arr + j * 12));
-            ListNode_s0107_afa0* head = &mHead;
-            ListNode_s0107_afa0* node = head->mpNext;
-            while (node != head) {
-                if (node->mnId == (uint32_t)id)
-                    break;
-                node = node->mpNext;
-            }
-            if (node != head) {
-                uint32_t v = e->mn17c;
+            const uint32_t id = entries[j].mnId;
+            if (HasMission(id)) {
+                const uint32_t feedId = element->mn17c;
                 changed = true;
-                cNounManager* mgr = (cNounManager*)SP::MissionUI();
-                mgr->mpSelection->FUN_00e30e20((uint32_t)id, v, 0xf45f7d78, 0, 0);
+                cNounManager* const missionUI = (cNounManager*)SP::MissionUI();
+                missionUI->mpSelection->FUN_00e30e20(id, feedId, 0xf45f7d78, 0, 0);
             }
         }
-        void* old = mp148;
-        if (mp148 == 0 && src != old) {
-            if (src != 0)
-                ((void (__thiscall*)(void*))(*(void***)src)[0 / 4])(src);
-            mp148 = src;
-            if (old != 0)
-                ((void (__thiscall*)(void*))(*(void***)old)[4 / 4])(old);
-        }
+        if (!mpCurrent)
+            mpCurrent = element;
         if (changed) {
-            ((void (__thiscall*)(void*, uint32_t))(*(void***)e->mpVtA0)[0x50 / 4])(e->mpVtA0, e->mn17c);
-            uint32_t v = e->mn17c;
-            cNounManager* mgr = (cNounManager*)SP::MissionUI();
-            mgr->mpSelection->FUN_00e30e20(v, mn14, 0x2c765c39, 0, 0);
+            element->mpWindow->Refresh(element->mn17c);
+            const uint32_t feedId = element->mn17c;
+            cNounManager* const missionUI = (cNounManager*)SP::MissionUI();
+            missionUI->mpSelection->FUN_00e30e20(feedId, mn14, 0x2c765c39, 0, 0);
         }
     }
-    mp144->FUN_00662c10(mp148);
+    mp144->FUN_00662c10(mpCurrent.get());
 }
 
-extern "C" void*  FUN_01002bd0();   // 0x01002bd0 SpaceGameGet
-extern "C" bool   FUN_00ff3d10();   // 0x00ff3d10
-extern "C" bool   FUN_0104cbc0();   // 0x0104cbc0
-extern "C" uint32_t FUN_00a02d30(); // 0x00a02d30
+struct cSpaceInventory;
+bool __fastcall FUN_00ff3d10(cSpaceInventory* inv, void* edx, const void* key);   // 0x00ff3d10
+struct ToolInst_s0104_cbc0 { bool HasFlag(); };       // 0x0104cbc0
+struct cTool_s00a0_2d30 { int GetStackCount(); };     // 0x00a02d30
 extern "C" bool   FUN_0103bef0();   // 0x0103bef0
-extern "C" void   FUN_00407190();   // 0x00407190
+class cPropertyList_s00dd_85c0;
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0*, unsigned int, bool&);  // 0x00407190
+namespace SP { extern "C" void* SpaceGameGet() throw(...); }  // 0x01002bd0
 namespace SP {
 struct Key_s0107_b120 {
     int a;
@@ -1239,9 +1321,9 @@ struct Key_s0107_b120 {
     Key_s0107_b120(const Key_s0107_b120& o) : a(o.a), b(o.b), c(o.c) {}
 };
 // @ 0x0107b120
-bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailability)
+__declspec(noinline) bool __cdecl GetToolAvailability(void* pTool, uint32_t* pnTool, uint32_t* pnAvailability)
 {
-    void* game = FUN_01002bd0();
+    void* game = SP::SpaceGameGet();
     void* invRaw = ((SP::cSPSimulatorSpaceGame*)game)->GetPlayerInventory();
     SP::cSPSpaceTrading* player = SP::SpaceTrading();
     if (pTool == 0 || invRaw == 0 || player == 0)
@@ -1272,16 +1354,16 @@ bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailabilit
     void* obj = inv->v26(key);
     if (obj != 0) {
         *pnTool = 3;
-        if (((bool (__thiscall*)(void*))FUN_0104cbc0)(obj)) {
-            *pnAvailability = ((uint32_t (__thiscall*)(void*))FUN_00a02d30)(obj);
+        if (((ToolInst_s0104_cbc0*)obj)->HasFlag()) {
+            *pnAvailability = ((cTool_s00a0_2d30*)obj)->GetStackCount();
             return true;
         }
-    } else if (((bool (__thiscall*)(void*, void*))FUN_00ff3d10)(inv, &key)) {
+    } else if (((bool (__thiscall*)(void*, void*))&FUN_00ff3d10)(inv, &key)) {
         *pnTool = 3;
         return true;
     } else if (((bool (__thiscall*)(void*, uint32_t))(*(void***)pTool)[0x1c / 4])(pTool, 0x588ba0e)) {
         bool flag;
-        ((void (__cdecl*)(void*, uint32_t, bool*))FUN_00407190)(pTool, 0x588ba0e, &flag);
+        GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pTool, 0x588ba0e, flag);
         if (flag) {
             *pnTool = 0;
             return true;
@@ -1294,26 +1376,180 @@ bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailabilit
 }
 }  // namespace SP
 
-// @ 0x0107b260
-bool cSPUITools_s0107_b260::PopulateSelected(cUIObject* pObject)
-{
-    cPropertyList* pProperty = 0;
-    uint32_t nTool = 0;
-    uint32_t nAvailability = 0;
+// What the tool panel asks of the tool's texts and windows.
+namespace ToolPanel {
+struct PropertyListRef {                                          // EA::AutoRefCount<SP::cPropertyList>
+    cPropertyList* mpObject;
+    __forceinline PropertyListRef() : mpObject(0) {}
+    __forceinline ~PropertyListRef() { if (mpObject) mpObject->Release(); }
+    __forceinline cPropertyList** AsOut()
+    {
+        if (mpObject) {
+            cPropertyList* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct SellerEmpire { virtual void AddRef(); virtual void Release(); };
+struct EmpireRef {
+    SellerEmpire* mpObject;
+    __forceinline EmpireRef() : mpObject(0) {}
+    __forceinline ~EmpireRef() { if (mpObject) mpObject->Release(); }
+};
+struct ToolKey {
+    uint32_t mInstance, mType, mGroup;
+    __forceinline ToolKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct TokenEmpire { char mPad00[0x38]; SellerEmpire* mpEmpire; };       // SP::cSpaceTokenTranslator
+struct Text {                                                     // EA::UTFWin's text interface
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4)
+    virtual void SetWrapped(int mode);                            // +0x14
+    VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
+    virtual void SetColor(uint32_t color);                        // +0x28
+};
+struct PanelSound {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    virtual void* GetSounds();                                    // +0x20
+};
+struct Panel {                                                    // cUITimedTooltip
+    __forceinline EA::UTFWin::IWindow* FindWindow(uint32_t id, bool recursive) { return (EA::UTFWin::IWindow*)((cUITimedTooltip*)this)->FindWindow(id, recursive); }
+    __forceinline void UpdateLayout() { ((cUITimedTooltip*)this)->UpdateLayout(); }
+    __forceinline void UpdateTimeoutB(cUIObject* object) { ((cUITimedTooltip*)this)->UpdateTimeoutB((UIWindowInterface*)object); }
+};
+struct Tools {                                                    // SP::cSPUITools
+    char        mPad000[0xb8];
+    Panel       mPanel;                                           // +0x0b8
+    char        mPad0b9[0x118 - 0xb9];
+    float       mMinNameWidth;                                    // +0x118
+    SP::cString mTooExpensive;                                    // +0x11c
+};
+enum Status { kStatusForSale = 1, kStatusUnavailable = 2, kStatusOwned = 3 };
+__forceinline Text* TextOf(EA::UTFWin::IWindow* window) { return (Text*)window->AsInterface((EA::COM::InterfaceId)0xf15f4bd); }
+__forceinline float WidthOf(const EA::RectT<float>& area) { return area.mRight - area.mLeft; }
+__forceinline float HeightOf(const EA::RectT<float>& area) { return area.mBottom - area.mTop; }
+__forceinline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+}
+struct PropertyList;
+namespace SP {
+class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
+public:
+    bool IsToolAvailableForTrading(uint32_t toolKey, uint32_t, uint32_t, PropertyList** ppProperty);   // 0x010398e0
+};
+}
+extern ToolPanel::TokenEmpire* gpSpaceTokenTranslator;             // 0x016e0d08
+namespace SP { extern "C" bool GetPropertyAsText(cPropertyList const* list, unsigned int key, cString* out) throw(...); }   // 0x006a1360
+void* SP_GetSystemAT();                                           // 0x00a206f0
+void RecordEvent2(unsigned int id, unsigned int sounds);          // 0x00435ed0
 
-    SP::cIPropertyManager* pManager = SP::PropertyManager();
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
+// @ 0x0107b260
+// Shows the tool under the pointer: its name, description and price or reason, and the buttons that fit its state.
+void cSPUITools_s0107_b260::PopulateSelected(cUIObject* object)
+{
+    using namespace ToolPanel;
+    Tools* const self = (Tools*)this;
+    PropertyListRef tool;
+    SP::cIPropertyManager* const manager = SP::PropertyManager();
+    manager->GetPropertyList((unsigned int)object->GetItem(), 0x30608f0b, tool.AsOut());
+    uint32_t status = 0;
+    uint32_t count;
+    SP::GetToolAvailability(tool.mpObject, &status, &count);
+    if (status != 0) {
+        SP::cString name;
+        SP::GetPropertyAsText(tool.mpObject, 0x3068d95d, &name);
+        SP::cString description;
+        SP::GetPropertyAsText(tool.mpObject, 0x4cad19b, &description);
+        SP::cString reason;
+        uint32_t color = 0;
+        switch (status) {
+        case kStatusForSale: {
+            EmpireRef seller;
+            typedef bool (SP::cSPSpaceTrading::*Defined)(uint32_t, uint32_t, uint32_t, PropertyList**);
+            typedef bool (SP::cSPSpaceTrading::*ByKey)(ToolKey tool, SellerEmpire** seller);      // the key is passed as one struct
+            const Defined ask = &SP::cSPSpaceTrading::IsToolAvailableForTrading;
+            (SP::SpaceTrading()->*(ByKey)ask)(ToolKey(((uint32_t*)tool.mpObject)[2], 0, 0), &seller.mpObject);
+            if (seller.mpObject) {
+                gpSpaceTokenTranslator->mpEmpire = seller.mpObject;
+                SP::GetPropertyAsText(tool.mpObject, 0x5b98d30, &reason);
+            }
+            color = 0xffff0000;
+            break;
+        }
+        case kStatusUnavailable:
+            reason = self->mTooExpensive;
+            color = 0xffffff00;
+            break;
+        }
+
+        Panel& panel = self->mPanel;
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x51a37b8, true);
+            if (window) {
+                Text* const text = TextOf(window);
+                if (text) {
+                    window->SetText(name.c_str());
+                    const float oldWidth = WidthOf(window->GetPhysicalArea());
+                    text->SetWrapped(0);
+                    const float textWidth = WidthOf(window->GetPhysicalArea());
+                    const float width = Larger(textWidth, self->mMinNameWidth);
+                    window->SetPhysicalSize(width, HeightOf(window->GetPhysicalArea()));
+                    EA::UTFWin::IWindow* const frame = panel.FindWindow(0x5fd4ce0, true);
+                    const EA::RectT<float>& area = frame->GetPhysicalArea();
+                    frame->SetPhysicalSize(WidthOf(area) + width - oldWidth, HeightOf(area));
+                }
+            }
+        }
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x6565a88, true);
+            if (window)
+                window->SetFlag(1, status == kStatusForSale);
+        }
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x6565a90, true);
+            if (window)
+                window->SetFlag(1, status == kStatusUnavailable);
+        }
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x6567fa0, true);
+            if (window) {
+                Text* const text = TextOf(window);
+                if (text) {
+                    if (status == kStatusOwned) {
+                        window->SetText(L"");
+                    } else {
+                        window->SetText(reason.c_str());
+                        text->SetColor(color);
+                    }
+                    text->SetWrapped(1);
+                }
+            }
+        }
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x51a37b9, true);
+            if (window) {
+                Text* const text = TextOf(window);
+                if (text) {
+                    window->SetText(description.c_str());
+                    text->SetWrapped(1);
+                }
+            }
+        }
+        {
+            EA::UTFWin::IWindow* const buy = panel.FindWindow(0x6567ff8, true);
+            EA::UTFWin::IWindow* const close = panel.FindWindow(0x6568000, true);
+            if (buy && close) {
+                buy->SetFlag(1, false);
+                close->SetFlag(1, false);
+                panel.UpdateLayout();
+                buy->SetFlag(1, status == kStatusForSale);
+                close->SetFlag(1, status != kStatusForSale);
+            }
+        }
+        PanelSound* const sound = (PanelSound*)SP_GetSystemAT();
+        ::RecordEvent2(0x8821b509, sound ? (unsigned int)sound->GetSounds() : 0);
+        panel.UpdateTimeoutB(object);
     }
-    nTool = pObject->GetTypeId();
-    pManager->GetPropertyList(0x30608f0b, nTool, &pProperty);
-    GetToolAvailability(pProperty, &nTool, &nAvailability);
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
-    }
-    return nAvailability != 0;
 }
 
 // @ 0x0107b6f0
@@ -1323,7 +1559,7 @@ bool cToolsPanelLeft::PopulateLeft(uint32_t nMessage, cToolsEvent* pEvent)
     switch (pEvent->mnType) {
     case 0x1b:
         if (pEvent->mpObject->GetTypeId() == 0x51aff90) {
-            cSelectionManager* pSelection = NounManager()->mpSelection;
+            cSelectionManager* pSelection = ((cNounManager*)SP::MissionUI())->mpSelection;
             void* pItem = pEvent->mpObject->GetItem();
             pSelection->Select(pItem);
             ((cSPUITools_s0107_b260*)((char*)this - 8))->PopulateSelected(pEvent->mpObject);
@@ -1338,23 +1574,110 @@ bool cToolsPanelLeft::PopulateLeft(uint32_t nMessage, cToolsEvent* pEvent)
     return false;
 }
 
+struct SpUIntVector { __declspec(noalias) void DoInsertValue(unsigned int* position, const unsigned int& value); };   // 0x004558a0
+unsigned char SetWindowIconFromResource(UIWindowInterface* w, const EA::ResourceMan::Key* res, int idx);  // 0x00807cb0
+char SetWindowIconStyles(UIWindowInterface* w, int colors, int count);                             // 0x00806b20
+bool __fastcall FUN_00e0a870(cPaletteGrid* grid, void* edx, const EA::ResourceMan::Key* key, uint32_t count, int* array);
+struct VecMgr_s00e0_9c90 { int At(int i); };                                                      // 0x00e09c90
+namespace SP {
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);  // 0x006a1250
+}
+namespace EA { namespace Locale { int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity); } }   // 0x00881ae0
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList const* list, unsigned int id, unsigned int& count, unsigned int*& values); }   // 0x006a0840
+extern const EA::ResourceMan::Key kToolRowLayout;                  // 0x015b9774
+extern const EA::ResourceMan::Key kEmptyToolIcon;                  // 0x015b975c
+extern unsigned int kDefaultToolColors[];                          // 0x015b9630
+extern unsigned int kForSaleToolColors[];                          // 0x015b962c
+namespace ToolPanel {
+enum { kFeedSeparator = 0x140b116f };                              // an entry that ends a row
+struct RowSizes {                                                 // eastl::vector<unsigned int, sp_vector_allocator>
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+    uint32_t      mAllocator[2];
+    __forceinline RowSizes() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~RowSizes() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline void push_back(const unsigned int& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) unsigned int(value);
+        else
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
+    }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct ToolGrid {                                                 // cToolWindow::mSub44
+    __forceinline bool Layout(const EA::ResourceMan::Key& key, uint32_t rows, unsigned int* sizes)
+    {
+        return ((bool (__thiscall*)(ToolGrid*, const EA::ResourceMan::Key*, uint32_t, int*))&FUN_00e0a870)(this, &key, rows, (int*)sizes);
+    }
+    __forceinline cSPUILayout* At(int index) { return (cSPUILayout*)((VecMgr_s00e0_9c90*)this)->At(index); }
+};
+}
+
 // @ 0x0107b760
+// Fills the panel on the right with the current category's tools, a row for each run between separators.
 void cSPUITools_s0107_b260::PopulateRight()
 {
-    cPropertyList* pProperty = 0;
-    uint32_t nTool = 0;
-    uint32_t nAvailability = 0;
-
-    SP::cIPropertyManager* pManager = SP::PropertyManager();
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
-    }
-    pManager->GetPropertyList(0x30608f0b, nTool, &pProperty);
-    GetToolAvailability(pProperty, &nTool, &nAvailability);
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
+    using namespace ToolPanel;
+    Elem_s0107_afa0* const category = ((Widget_s0107_afa0*)this)->mpCurrent.get();
+    if (category) {
+        int count = 0;
+        FeedCategoryRef_s0107_afa0* entries;
+        category->GetEntries(&count, &entries);
+        RowSizes rows;
+        int start = 0;
+        for (int i = 0; i < count; ++i) {
+            if (entries[i].mnId == kFeedSeparator) {
+                rows.push_back(i - start);
+                start = i + 1;
+            }
+        }
+        rows.push_back(count - start);
+        ToolGrid* const grid = (ToolGrid*)&mSub44;
+        if (grid->Layout(kToolRowLayout, rows.size(), rows.mpBegin)) {
+            for (int i = 0, slot = 0; i < count; ++i) {
+                if (entries[i].mnId != kFeedSeparator) {
+                    PropertyListRef tool;
+                    SP::PropertyManager()->GetPropertyList(entries[i].mnId, 0x30608f0b, tool.AsOut());
+                    uint32_t status = 0;
+                    int stock = -1;
+                    SP::GetToolAvailability(tool.mpObject, &status, (uint32_t*)&stock);
+                    EA::UTFWin::IWindow* const window = (EA::UTFWin::IWindow*)grid->At(slot++)->FindWindowByID(0x5f0be78, true);
+                    window->SetId(entries[i].mnId);
+                    window->SetCommandId(0x51aff90);
+                    int colorCount = 1;
+                    unsigned int* colors = kDefaultToolColors;
+                    if (status != 0) {
+                        EA::ResourceMan::Key icon(0, 0, 0);
+                        SP::GetPropertyAsKey_006a1250(tool.mpObject, 0x3068d95c, &icon);
+                        icon.mType = 0x2f7d0004;
+                        SetWindowIconFromResource((UIWindowInterface*)window, &icon, 0);
+                        SP::GetPropertyAsUint32Array(tool.mpObject, 0xadc0291e, (unsigned int&)colorCount, colors);
+                        window->SetFlag(2, true);
+                    } else {
+                        SetWindowIconFromResource((UIWindowInterface*)window, &kEmptyToolIcon, 0);
+                        window->SetFlag(2, false);
+                    }
+                    if (status == kStatusForSale) {
+                        colorCount = 1;
+                        colors = kForSaleToolColors;
+                    }
+                    SetWindowIconStyles((UIWindowInterface*)window, (int)colors, colorCount);
+                    window->GetChild(0x6565a88, false)->SetFlag(1, status == kStatusForSale);
+                    window->GetChild(0x6565a90, false)->SetFlag(1, status == kStatusUnavailable);
+                    EA::UTFWin::IWindow* const owned = window->GetChild(0x67388a8, false);
+                    owned->SetFlag(1, status == kStatusOwned && stock < 0);
+                    EA::UTFWin::IWindow* const number = window->GetChild(0x678aec0, false);
+                    number->SetFlag(1, status == kStatusOwned && stock >= 0);
+                    if (stock >= 0) {
+                        wchar_t text[8];
+                        EA::Locale::SetNumberString(stock, text, 8);
+                        number->SetText(text);
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1362,9 +1685,9 @@ void cSPUITools_s0107_b260::PopulateRight()
 void cSPUITools_s0107_b260::Open(uint32_t nSlot)
 {
     if (!mFlag40) {
-        SetVisibleSlot(nSlot);
+        ((SP::cUIMissionCardPanel*)this)->SetVisibleSlot(nSlot);
         SP::cString name(0xf5e156f8, 0x60383cf, 0);
-        SetTitle(name.c_str());
+        ((cUIMissionCardPanel_s00e1_d020*)this)->SetTitle((int)name.c_str());
         mFlag40 = true;
         mpFeedList->SetActive(true);
         void* pListener = (char*)this + 0xc;
@@ -1378,9 +1701,9 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
             pServer->AddListener(pListener, 0xb3d53f95);
         ((Widget_s0107_afa0*)this)->FUN_0107afa0();
         PopulateRight();
-        cToolPlayer* pPlayer = SP_ToolNounManager()->GetCurrentPlayer();
-        if (pPlayer && !pPlayer->HasGameEventOccurred(0x65e611d)) {
-            pPlayer->SignalGameEvent(0x65e611d);
+        cToolPlayer* pPlayer = ((cToolNounManager*)SP::NounManager())->GetCurrentPlayer();
+        if (pPlayer && !((cHashTableD*)pPlayer)->Contains(0x65e611d)) {
+            ((SP::cPlayer_s00c7_7380*)pPlayer)->HasFlagOrInsert(0x65e611d);
             HintKey key;
             key.x = 0x10b45e75;
             key.y = 0xb1b104;
@@ -1391,23 +1714,43 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
     }
 }
 
+struct il2c_vc0_s0107bc30 {
+    virtual void s0();
+};
+struct il2c_vc1_s0107bc30 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00e30a60_s0107bc30 { void FUN_00e30a60(unsigned int); };
 // @ 0x0107bc30
 bool cToolsMessage::OnMessage(uint32_t nMessage, cToolsEvent* pEvent)
 {
-    if (nMessage == 0xb3d53f95) {
-        NounManager()->mpSelection->Select(mpSelectedMission->mpParentMission);
-
-        cMissionCard* pNewCard = (cMissionCard*)pEvent->mpCard;
-        cMissionCard* pOldCard = mpSelectedMission;
-        if (pNewCard != pOldCard) {
-            if (pNewCard != 0)
-                pNewCard->AddRef();
-            mpSelectedMission = pNewCard;
-            if (pOldCard != 0)
-                pOldCard->Release();
+    if ((int)nMessage == (-1277870187)) {
+        int t1007 = *(int*)((char*)(*(int*)&mpSelectedMission) + 380);
+        int t1008 = (int)((int (__thiscall*)(void*))&SP::MissionUI)(this);
+        ((C_00e30a60_s0107bc30*)*(int*)((char*)t1008 + 92))->FUN_00e30a60(t1007);
+        int t1016 = *(int*)((char*)pEvent + 16);
+        int t1017 = *(int*)&mpSelectedMission;
+        if (t1016 != t1017) {
+            if (t1016 != 0) {
+                ((il2c_vc0_s0107bc30*)t1016)->s0();
+            }
+            *(int*)&mpSelectedMission = t1016;
+            if (t1017 != 0) {
+                ((il2c_vc1_s0107bc30*)t1017)->s1();
+            }
         }
-        ((cSPUITools_s0107_b260*)((char*)this - 0xc))->PopulateRight();
+        ((cSPUITools_s0107_b260*)((int)this + (-12)))->PopulateRight();
         return true;
     }
-    return cUIMissionCardPanel_s0107_b260::OnMessage(nMessage, pEvent);
+    typedef bool (cPanelMsg0c::*PanelOnMessage)(u32, void*);
+    PanelOnMessage onMessage = reinterpret_cast<PanelOnMessage>(&cPanelMsg0c::OnMessage);
+    return (((cPanelMsg0c*)this)->*onMessage)(nMessage, (void*)pEvent);
 }
+
+// constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)
+// @ 0x00e185c0
+unsigned __stdcall FUN_0000e185c0(int) { return 0x051a0140u; }
+
+// constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)
+// @ 0x0107ac10
+unsigned __stdcall FUN_000107ac10(int) { return 0xe53f0420u; }

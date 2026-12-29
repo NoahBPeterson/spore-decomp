@@ -18,7 +18,6 @@ extern "C" char g_143cf5c[];
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
 #include "SP/EditorBaseHelpers.h"
-#include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
@@ -29,6 +28,11 @@ typedef EA::ResourceMan::FactoryBinary::Context Context;
 using EA::Debug::ReportWriter;
 
 // ---- items of slice s00916960 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct SpriteCorner {
+  float x, y;
+  unsigned int color;
+  float u, v;
+};
 struct SpriteList {
   unsigned int *mCur;    // +0x00
   unsigned int mUsed;    // +0x04
@@ -44,6 +48,9 @@ struct SpriteList {
   void AddX(const float *c);                           // 0x009177b0
   void AddY(const float *c);                           // 0x00917ac0
   int  SetColors(const float *colors, int n);          // 0x00917d70
+
+  SpriteCorner& LastColumn() { return *(SpriteCorner*)mCur1; }
+  SpriteCorner& LastRow() { return *(SpriteCorner*)mCur2; }
 };
 // ---- items of slice s00916960 end
 
@@ -306,26 +313,21 @@ extern "C" __declspec(dllimport) unsigned long __stdcall VirtualQuery(const void
 extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void* module, char* name, unsigned long size);
 // ---- items of moved functions end
 
-// @ 0x00917600
-unsigned int LerpColor(unsigned int a, unsigned int b, float t)
-{
-  unsigned int a0 = a & 0xFF, a1 = (a >> 8) & 0xFF, a2 = (a >> 16) & 0xFF, a3 = (a >> 24) & 0xFF;
-  unsigned int b0 = b & 0xFF, b1 = (b >> 8) & 0xFF, b2 = (b >> 16) & 0xFF, b3 = (b >> 24) & 0xFF;
-  unsigned int r0 = (unsigned int)(int)((float)(int)(b0 - a0) * t) + a0;
-  unsigned int r1 = (unsigned int)(int)((float)(int)(b1 - a1) * t) + a1;
-  unsigned int r2 = (unsigned int)(int)((float)(int)(b2 - a2) * t) + a2;
-  unsigned int r3 = (unsigned int)(int)((float)(int)(b3 - a3) * t) + a3;
-  return (r0 & 0xFF) | ((r1 & 0xFF) << 8) | ((r2 & 0xFF) << 16) | (r3 << 24);
-}
+unsigned int LerpColor(unsigned int a, unsigned int b, float t);  // 0x00917600, in _at_00917600.cpp
+
+inline float Lerp(float a, float b, float t) { return (b - a) * t + a; }
 
 // @ 0x009176c0
-float *LerpSpriteRect(float *out, float *a, float *b, float t)
+float *LerpSpriteRect(float * __restrict out, float *a, float *b, float t)
 {
-  out[0] = (b[0] - a[0]) * t + a[0];
-  out[1] = (b[1] - a[1]) * t + a[1];
-  *(unsigned int *)&out[2] = LerpColor(*(unsigned int *)&a[2], *(unsigned int *)&b[2], t);
-  out[3] = (b[3] - a[3]) * t + a[3];
-  out[4] = (b[4] - a[4]) * t + a[4];
+  SpriteCorner* result = (SpriteCorner*)out;
+  const SpriteCorner* from = (const SpriteCorner*)a;
+  const SpriteCorner* to = (const SpriteCorner*)b;
+  result->x = Lerp(from->x, to->x, t);
+  result->y = Lerp(from->y, to->y, t);
+  result->color = LerpColor(from->color, to->color, t);
+  result->u = Lerp(from->u, to->u, t);
+  result->v = Lerp(from->v, to->v, t);
   return out;
 }
 
@@ -345,203 +347,132 @@ void SpriteList::Push(const unsigned int *item)
 }
 
 // @ 0x009177b0
+// Clips the edge from the LastColumn() corner to this one against the left and right, and stores what is left.
 void SpriteList::AddX(const float *c)
 {
-  float x = c[0];
-  float lo = mf0c;
-  float hi = mf14;
-  float *cur = mCur1;
-  float *src = (float *)c;
-  if (lo <= x) {
-    float cx = cur[0];
-    if (hi < x) {
-      if (cx < lo) {
-        float tmp[5];
-        LerpSpriteRect(tmp, cur, src, (cx - lo) / (cx - x));
-        Push((const unsigned int *)tmp);
-      }
-      cx = cur[0];
-      if (cx <= hi) {
-        float tmp[5];
-        LerpSpriteRect(tmp, cur, src, (cx - hi) / (cx - x));
-        Push((const unsigned int *)tmp);
-      }
-    } else {
-      if (lo <= cx) {
-        if (hi < cx) {
-          float tmp[5];
-          LerpSpriteRect(tmp, cur, src, (cx - hi) / (cx - x));
-          Push((const unsigned int *)tmp);
-        }
-      } else {
-        float tmp[5];
-        LerpSpriteRect(tmp, cur, src, (cx - lo) / (cx - x));
-        Push((const unsigned int *)tmp);
-      }
-      if (mUsed < mMax) {
-        float *dst = (float *)mCur;
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-        dst[3] = src[3];
-        dst[4] = src[4];
-        mCur += 5;
-      }
+  const SpriteCorner& corner = *(const SpriteCorner*)c;
+  if (mf0c > corner.x) {
+    if (LastColumn().x > mf14) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf14) / (LastColumn().x - corner.x)));
+    }
+    if (!(LastColumn().x < mf0c)) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf0c) / (LastColumn().x - corner.x)));
+    }
+  } else if (corner.x > mf14) {
+    if (mf0c > LastColumn().x) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf0c) / (LastColumn().x - corner.x)));
+    }
+    if (!(LastColumn().x > mf14)) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf14) / (LastColumn().x - corner.x)));
     }
   } else {
-    float cx = cur[0];
-    if (hi < cx) {
-      float t = (cx - hi) / (cx - x);
-      float tmp[5];
-      tmp[0] = (x - cur[0]) * t + cur[0];
-      tmp[1] = (src[1] - cur[1]) * t + cur[1];
-      tmp[2] = (float)LerpColor((unsigned int)cur[2], (unsigned int)src[2], t);
-      tmp[3] = (src[3] - cur[3]) * t + cur[3];
-      tmp[4] = (src[4] - cur[4]) * t + cur[4];
-      if (mUsed < mMax) {
-        float *dst = (float *)mCur;
-        dst[0] = tmp[0];
-        dst[1] = tmp[1];
-        dst[2] = tmp[2];
-        dst[3] = tmp[3];
-        dst[4] = tmp[4];
-        mCur += 5;
-      }
-      mUsed += 1;
+    if (mf0c > LastColumn().x) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf0c) / (LastColumn().x - corner.x)));
+    } else if (LastColumn().x > mf14) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf14) / (LastColumn().x - corner.x)));
     }
-    cx = cur[0];
-    if (!(cx < lo)) {
-      float t = (cx - lo) / (cx - x);
-      float tmp[5];
-      tmp[0] = (x - cur[0]) * t + cur[0];
-      tmp[1] = (src[1] - cur[1]) * t + cur[1];
-      tmp[2] = (float)LerpColor((unsigned int)cur[2], (unsigned int)src[2], t);
-      tmp[3] = (src[3] - cur[3]) * t + cur[3];
-      tmp[4] = (src[4] - cur[4]) * t + cur[4];
-      if (mUsed < mMax) {
-        float *dst = (float *)mCur;
-        dst[0] = tmp[0];
-        dst[1] = tmp[1];
-        dst[2] = tmp[2];
-        dst[3] = tmp[3];
-        dst[4] = tmp[4];
-        mCur += 5;
-      }
-      mUsed += 1;
-    }
+    Push((const unsigned int*)c);
   }
-  cur[0] = src[0];
-  cur[1] = src[1];
-  cur[2] = src[2];
-  cur[3] = src[3];
-  cur[4] = src[4];
+  LastColumn() = corner;
 }
 
 // @ 0x00917ac0
+// Clips the edge from the last corner to this one against the top and bottom, and passes what is left on to AddX.
 void SpriteList::AddY(const float *c)
 {
-  float y = c[1];
-  float lo = mf10;
-  float hi = mf18;
-  float *src = (float *)c;
-  if (lo <= y) {
-    float cy = mCur2[1];
-    if (y <= hi) {
-      if (lo <= cy) {
-        if (!(cy <= hi)) {
-          float t = (cy - hi) / (cy - y);
-          LerpSpriteRect(mCur2, mCur2, src, t);
-          AddX(mCur2);
-        }
-      } else {
-        float t = (cy - lo) / (cy - y);
-        LerpSpriteRect(mCur2, mCur2, src, t);
-        AddX(mCur2);
-      }
-      cy = mCur2[1];
-      if (!(hi < cy)) {
-        float t = (cy - hi) / (cy - y);
-        LerpSpriteRect(mCur2, mCur2, src, t);
-        AddX(mCur2);
-      }
-    } else {
-      if (cy < lo) {
-        float t = (cy - lo) / (cy - y);
-        LerpSpriteRect(mCur2, mCur2, src, t);
-        AddX(mCur2);
-      }
-      cy = mCur2[1];
-      if (!(hi < cy)) {
-        float t = (cy - hi) / (cy - y);
-        LerpSpriteRect(mCur2, mCur2, src, t);
-        AddX(mCur2);
-      }
+  const SpriteCorner& corner = *(const SpriteCorner*)c;
+  const float y = corner.y;   // the first test and the last cut read the corner again
+  if (mf10 > corner.y) {
+    if (LastRow().y > mf18) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf18) / (LastRow().y - corner.y)));
+    }
+    if (!(LastRow().y < mf10)) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf10) / (LastRow().y - corner.y)));
+    }
+  } else if (y > mf18) {
+    if (mf10 > LastRow().y) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf10) / (LastRow().y - y)));
+    }
+    if (!(LastRow().y > mf18)) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf18) / (LastRow().y - corner.y)));
     }
   } else {
-    float cy = mCur2[1];
-    if (hi < cy) {
-      float t = (cy - hi) / (cy - y);
-      float tmp[5];
-      tmp[0] = (y - mCur2[1]) * t + mCur2[1];
-      tmp[1] = (src[1] - mCur2[1]) * t + mCur2[1];
-      tmp[2] = (float)LerpColor((unsigned int)mCur2[2], (unsigned int)src[2], t);
-      tmp[3] = (src[3] - mCur2[3]) * t + mCur2[3];
-      tmp[4] = (src[4] - mCur2[4]) * t + mCur2[4];
-      AddX(tmp);
+    if (mf10 > LastRow().y) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf10) / (LastRow().y - y)));
+    } else if (LastRow().y > mf18) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf18) / (LastRow().y - y)));
     }
-    cy = mCur2[1];
-    if (!(cy < lo)) {
-      float t = (cy - lo) / (cy - y);
-      float tmp[5];
-      tmp[0] = (y - mCur2[1]) * t + mCur2[1];
-      tmp[1] = (src[1] - mCur2[1]) * t + mCur2[1];
-      tmp[2] = (float)LerpColor((unsigned int)mCur2[2], (unsigned int)src[2], t);
-      tmp[3] = (src[3] - mCur2[3]) * t + mCur2[3];
-      tmp[4] = (src[4] - mCur2[4]) * t + mCur2[4];
-      AddX(tmp);
-    }
+    AddX(c);
   }
-  mCur2[0] = src[0];
-  mCur2[1] = src[1];
-  mCur2[2] = src[2];
-  mCur2[3] = src[3];
-  mCur2[4] = src[4];
+  LastRow() = corner;
 }
 
 // @ 0x00917d70
 int SpriteList::SetColors(const float *colors, int n)
 {
-  const float *cur = (const float *)((const char *)colors + 0x14 * (n - 1));
-  for (int i = 0; i < 5; ++i)
-    mCur2[i] = cur[i];
-  for (int i = 0; i < 5; ++i)
-    mCur1[i] = cur[i];
-  for (int i = 0; i < n; ++i) {
-    AddY(colors);
-    colors = (const float *)((const char *)colors + 0x14);
-  }
-  float cy = mCur2[1];
-  if (cy < mf10 || mf18 < cy)
-    AddY(cur);
-  return (int)mUsed;
+    float t1029;
+    int t1004 = (int)this;
+    int t1008 = ((int)colors + ((int)n * 20)) + (-20);
+    *(int*)&mCur2 = (int)(((int)(*(int*)((char*)colors + (((int)n * 5))*4 - 20))));
+    *(int*)((char*)t1004 + 52) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+    *(int*)((char*)t1004 + 56) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+    *(int*)((char*)t1004 + 60) = (int)(((int)(*(int*)((char*)t1008 + 12))));
+    *(int*)((char*)t1004 + 64) = (int)(((int)(*(int*)((char*)t1008 + 16))));
+    *(int*)&mCur1 = (int)(((int)(*(int*)t1008)));
+    *(int*)((char*)t1004 + 32) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+    *(int*)((char*)t1004 + 36) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+    *(int*)((char*)t1004 + 40) = (int)(((int)(*(int*)((char*)t1008 + 12))));
+    *(int*)((char*)t1004 + 44) = (int)(((int)(*(int*)((char*)t1008 + 16))));
+    if ((unsigned int)n > 0) {
+        int t1020 = (int)colors;
+        int t1021 = (int)n;
+        do {
+            ((SpriteList*)t1004)->AddY((float const *)t1020);
+            t1020 = t1020 + 20;
+            t1021 = t1021 - 1;
+        } while (t1021 != 0);
+    }
+    float t1028 = *(float*)((char*)t1004 + 52);
+    if (((float)mf10) > t1028 || t1028 > (float)mf18) {
+        ((SpriteList*)t1004)->AddY((float const *)colors);
+    }
+    return mUsed;
 }
 
 // @ 0x00917e10
 int SetupGrad(const float *rect, const float *in, int nIn, float *out, int nOutMax)
 {
-  SpriteList local;
-  local.mf0c = rect[0];
-  local.mf10 = rect[1];
-  local.mf14 = rect[2];
-  local.mf18 = rect[3];
-  float tmp[5];
-  for (int i = 0; i < 5; ++i)
-    tmp[i] = in[i];
-  (void)tmp;
-  local.mCur = (unsigned int *)out;
-  local.mMax = (unsigned int)nOutMax;
-  local.mUsed = 0;
-  return local.SetColors(in, nIn);
+    int v_l68[17];
+    float t1004;
+    float t1005;
+    float t1006;
+    float t1007;
+    int t1009;
+    (*(int*)&v_l68[0]) = (int)((int)out);
+    t1004 = (float)(*(float*)((char*)((int)rect)));
+    (*(float*)&v_l68[3]) = (float)(t1004);
+    t1005 = (float)(*(float*)((char*)((int)rect) + 4));
+    (*(float*)&v_l68[4]) = (float)(t1005);
+    t1006 = (float)(*(float*)((char*)((int)rect) + 8));
+    (*(float*)&v_l68[5]) = (float)(t1006);
+    t1007 = (float)(*(float*)((char*)((int)rect) + 12));
+    (*(int*)&v_l68[2]) = (int)((int)nOutMax);
+    t1009 = (int)((int)&v_l68);
+    (*(int*)&v_l68[1]) = (int)((int)0);
+    (*(float*)&v_l68[6]) = (float)(t1007);
+    return ((SpriteList*)(t1009))->SetColors((const float*)in, (int)nIn);
 }
 
 // @ 0x00917e70  hue -> channel byte (t in [0,6))
@@ -560,69 +491,58 @@ unsigned char HueToByte(double a, double b, double t)
     return (unsigned char)(a * 255.0);
 }
 
-// @ 0x00917f80  HSL -> RGB byte triple
-void HslToRgb(float h, float s, float l, unsigned char *r, unsigned char *g, unsigned char *b)
+// @ 0x00917f80  HLS -> RGB byte triple
+void HslToRgb(float h, float l, float s, unsigned char *r, unsigned char *g, unsigned char *b)
 {
-    if (l == 0.0f) {
-        unsigned char v = (unsigned char)SseRoundToInt(s * 255.0f);
-        *b = v;
-        *g = v;
-        *r = v;
+    if (s == 0.0f) {
+        *r = *g = *b = (unsigned char)(l * 255.0);
         return;
     }
-    float c;
-    if (0.5f <= s)
-        c = (s + l) - l * s;
+    double q;
+    if (l < 0.5f)
+        q = l * (s + 1.0f);
     else
-        c = (l + 1.0f) * s;
-    float d = s * 2.0f - c;
-    *r = HueToByte((double)d, (double)c, (double)(h + 2.0f));
-    *g = HueToByte((double)d, (double)c, (double)h);
-    *b = HueToByte((double)d, (double)c, (double)(h - 2.0f));
+        q = l + s - l * s;
+    double p = 2.0f * l - q;
+    *r = HueToByte(p, q, h + 2.0f);
+    *g = HueToByte(p, q, h);
+    *b = HueToByte(p, q, h - 2.0f);
 }
 
-// @ 0x00918090  RGB -> HSL
-void RgbToHsl(unsigned char r, unsigned char g, unsigned char b, float *h, float *s, float *l)
-{
-    unsigned char *pm = &g;
-    if (g < r)
-        pm = &r;
-    if (*pm < b)
-        pm = &b;
-    unsigned char mx = *pm;
-    unsigned char *pn = &g;
-    if (r < g)
-        pn = &r;
-    if (b < *pn)
-        pn = &b;
-    unsigned char mn = *pn;
+// The larger / smaller of two color components, by reference like eastl::max and eastl::min.
+template <typename T> inline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+template <typename T> inline const T& SmallerOf(const T& a, const T& b) { return b < a ? b : a; }
 
-    float sum = (float)(int)((unsigned int)mx + (unsigned int)mn);
-    float dif = (float)(int)((unsigned int)mx - (unsigned int)mn);
-    *s = sum * 0.0019607844f;
-    if (dif == 0.0f) {
-        *l = 0.0f;
-        *h = 0.0f;
+// @ 0x00918090
+// RGB (0..255) to hue (0..6), lightness and saturation (0..1).
+void RgbToHsl(unsigned char r, unsigned char g, unsigned char b, float* h, float* l, float* s)
+{
+    const unsigned char highest = LargerOf(LargerOf(r, g), b);
+    const unsigned char lowest = SmallerOf(SmallerOf(r, g), b);
+    const float range = (float)(highest - lowest);
+    const float sum = (float)(lowest + highest);
+    const float lightness = (float)(sum / 510.0);
+    *l = lightness;
+    if (range == 0.0f) {
+        *h = *s = 0.0f;
         return;
     }
-    float lum = sum * 0.0019607844f;
-    if (lum < 0.5f)
-        lum = dif / lum;
+
+    float saturation;
+    if (lightness < 0.5f)
+        saturation = range / sum;
     else
-        lum = dif / (510.0f - sum);
-    *l = lum;
-    if (r == mx) {
-        dif = (float)(int)((unsigned int)g - (unsigned int)b) / dif;
-        *h = dif;
-    } else if (g == mx) {
-        dif = (float)(int)((unsigned int)b - (unsigned int)r) / dif + 2.0f;
-        *h = dif;
-    } else if (b == mx) {
-        dif = (float)(int)((unsigned int)r - (unsigned int)g) / dif + 4.0f;
-        *h = dif;
-    }
+        saturation = (float)(range / (510.0 - sum));
+    *s = saturation;
+
+    if (r == highest)
+        *h = (g - b) / range;
+    else if (g == highest)
+        *h = (b - r) / range + 2.0f;
+    else if (b == highest)
+        *h = (r - g) / range + 4.0f;
     if (*h < 0.0f)
-        *h = *h + 6.0f;
+        *h += 6.0f;
 }
 
 // @ 0x0091a1d0
@@ -633,23 +553,26 @@ __declspec(noinline) int64_t GetModuleSizeInfo()
     return (int)mi.base;
 }
 
+extern "C" unsigned char g_0154df28[];
+#pragma pack(push, 1)
+struct il2c_bc0_s0091b2f0 { virtual void f(); int m0; int m1; char p2[8]; int m2; __forceinline il2c_bc0_s0091b2f0(int q1, int q2, int q0) { m1 = q1; m2 = q2; m0 = q0; } };
+#pragma pack(pop)
 // @ 0x0091b2f0
 cAddressRepCache::cAddressRepCache()
-: mfMaxLoadFactor(DAT_01485720)
-    , mfGrowthFactor(gTwo)
 {
-    mpBucketArray = (cHashNode**)0x0154df28;
-    mnElementCount = 0;
-    mField18 = 0;
-    mnBucketCount = 1;
-    mLookupSet.mbEnableAutoDatabaseFind = true;
-    mLookupSet.mbLookedForDBFiles = false;
-    mLookupSet.mListHead.mpNext = &mLookupSet.mListHead;
-    mLookupSet.mListHead.mpPrev = &mLookupSet.mListHead;
-    mLookupSet.mSourceDirList.mpListNext = (cStrNode*)&mLookupSet.mSourceDirList;
-    mLookupSet.mSourceDirList.mpListPrev = (cStrNode*)&mLookupSet.mSourceDirList;
-    mLookupSet.mnSourceCodeFailureCount = 0;
-    mLookupSet.mnSourceContextLineCount = 8;
+    mfMaxLoadFactor = (float)(float)(1.0f);
+    mfGrowthFactor = (float)(float)(2.0f);
+    ((il2c_bc0_s0091b2f0*)((char*)this + 4))->il2c_bc0_s0091b2f0::il2c_bc0_s0091b2f0(0, 0, 1);
+    *(unsigned char*)((char*)this + 32) = (unsigned char)(1);
+    *(unsigned char*)((char*)this + 33) = (unsigned char)(0);
+    int t1006 = (int)this + 36;
+    *(int*)t1006 = t1006;
+    *(int*)((char*)t1006 + 4) = t1006;
+    int t1007 = (int)this + 48;
+    *(int*)t1007 = t1007;
+    *(int*)((char*)t1007 + 4) = t1007;
+    *(int*)((char*)this + 60) = 0;
+    *(int*)((char*)this + 64) = 8;
 }
 
 // @ 0x0091b580
@@ -859,42 +782,68 @@ u8 DbgSection::ReadSymbolBytes(int idx, u8* dst)
     return 0;
 }
 
+struct il2c_vc0_s0091bdd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
 // @ 0x0091bdd0
 u8 DbgSection::FindByAddress(u8* dst, u32 addr)
 {
-    if (mOpened == 0)
-        return 0;
-    u32 sel = mSel;
-    u32 idx;
-    if (sel < 0xff00) {
-        idx = sel;
-    } else if (sel == 0xffff) {
-        if (!ReadSymbolBytes(0, dst))
-            return 0;
-        idx = *(u32*)(dst + 0x28);
-    } else {
-        return 0;
+    int t1009;
+    int v_l64[16];
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1037;
+    int t1038;
+    bool t1044;
+    int t1004 = (int)this;
+    if (*(unsigned char*)&mOpened != 0) {
+        int t1006 = *(unsigned short*)&mSel;
+        if ((unsigned short)t1006 < 65280) {
+            t1009 = (unsigned short)t1006;
+        } else {
+            if ((unsigned short)t1006 != 65535) {
+                t1044 = false;
+                return (u8)((bool)t1044);
+            }
+            if ((unsigned char)(((int)((DbgSection*)t1004)->ReadSymbolBytes(0, (unsigned char *)addr))) == 0) {
+                t1044 = false;
+                return (u8)((bool)t1044);
+            }
+            t1009 = *(int*)((char*)addr + 40);
+        }
+        if ((unsigned char)(((int)((DbgSection*)t1004)->ReadSymbolBytes((int)t1009, (unsigned char *)(((int)((int)&v_l64)))))) != 0) {
+            if ((v_l64[1]) != 8) {
+                do {
+                    if (*(unsigned char*)&mOpened != 0) {
+                        if (*(__int64*)&mBase38 != 0) {
+                            if (*(unsigned short*)&mStride != 0) {
+                                t1022 = *(unsigned short*)&mCount;
+                                break;
+                            }
+                        }
+                    }
+                    t1022 = 0;
+                } while (0);
+                int t1023 = 0;
+                if (t1022 > 0) {
+                    do {
+                        if ((unsigned char)(((int)((DbgSection*)t1004)->ReadSymbolBytes((int)t1023, (unsigned char *)addr))) != 0) {
+                            int t1033 = (int)((il2c_vc0_s0091bdd0*)mpStream)->s10((int)(((int)(((int)(*(int*)(char*)addr)) + (v_l64[6])))), 0);
+                            if ((unsigned char)t1033 != (unsigned char)0 && (t1037 = t1004, t1038 = (int)((DbgSection*)t1037)->CompareName((char const *)dst), (unsigned char)t1038 != (unsigned char)0)) {
+                                return (u8)(true);
+                            }
+                        }
+                        t1023 = t1023 + 1;
+                    } while (t1023 < t1022);
+                }
+            }
+        }
     }
-    u8 rec[0x40];
-    if (!ReadSymbolBytes(idx, rec))
-        return 0;
-    if (*(u32*)(rec + 4) == 8)
-        return 0;
-    u32 count = 0;
-    if (mOpened != 0 && (mBase38 | mBase3c) != 0 && mStride != 0)
-        count = mCount;
-    for (int i = 0; i < (int)count; ++i) {
-        if (!ReadSymbolBytes(i, dst))
-            continue;
-        u32 a = *(u32*)dst + *(u32*)(rec + 0x18);
-        void* stream = mpStream;
-        void** vtbl = *(void***)stream;
-        if (((u8 (__thiscall*)(void*, u32, int))vtbl[0x28 / 4])(stream, a, 0) == 0)
-            continue;
-        if (CompareName((const char*)addr) != 0)
-            return 1;
-    }
-    return 0;
+    t1044 = false;
+    return (u8)((bool)t1044);
 }
 
 // @ 0x0091d6b0
@@ -956,12 +905,10 @@ void* SymbolEngine::ScalarDeletingDtor(u8 flags)
 unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned addr, AddressInfoStrings* strs, unsigned* out)
 {
     unsigned result = 0;
-    HANDLE process = (HANDLE)mpReportWriter;   // +4 holds the process handle
     if (flags & 1) {
-        struct { unsigned size; void* key; unsigned lineNumber; const char* fileName; unsigned long long address; } line = {};
-        line.size = 0x18;
+        struct { unsigned size; void* key; unsigned lineNumber; const char* fileName; unsigned long long address; } line = {sizeof(line)};
         DWORD disp;
-        if (SymGetLineFromAddr64(process, addr, &disp, &line)) {
+        if (SymGetLineFromAddr64((HANDLE)mpReportWriter, addr, &disp, &line)) {
             strs->file.assign(line.fileName);
             *out = line.lineNumber;
             result = 1;
@@ -972,11 +919,16 @@ unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned add
         DWORD64 disp;
         sym.size = 0x20;
         sym.maxName = 0x800;
-        if (SymGetSymFromAddr64(process, addr, &disp, &sym)) {
+        if (SymGetSymFromAddr64((HANDLE)mpReportWriter, addr, &disp, &sym)) {
             const char* name = sym.name;
-            const char* end = name;
-            while (*end) ++end;
-            ((eastl::String8*)&strs->symbol)->assignRange(name, end);
+            eastl::FixedString<64>& symbol = strs->symbol;
+            if (symbol.mpBegin != name) {
+                if (symbol.mpBegin != symbol.mpEnd) {
+                    *symbol.mpBegin = 0;
+                    symbol.mpEnd = symbol.mpBegin;
+                }
+                reinterpret_cast<eastl::String8*>(&symbol)->assignRange(name, name + strlen(name));
+            }
             out[1] = (unsigned)sym.address;
             result |= 2;
         }

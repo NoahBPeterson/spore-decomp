@@ -7,6 +7,7 @@
 #include <stdarg.h>
 #include "eastl/string.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "EA/AutoRefCount.h"
 #include <string.h>
 #include <stdlib.h>
 #include "EA/IO/FileStream.h"
@@ -24,13 +25,29 @@ typedef unsigned int uint32;
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete[](void* p);
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void EASTL_allocator_deallocate(void* p);  // 0x00f47380
+extern wchar_t gEmptyString16[];  // 0x01667bac
+struct BasicString8 {  // eastl::basic_string<char> (3 pointers)
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int mAllocator;
+  BasicString8* append_sprintf_va_list(const char* fmt, void* args);  // 0x00475930
+  BasicString8() {
+    mpBegin = (char*)gEmptyString16;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 1;
+  }
+  ~BasicString8() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin)
+      operator delete[](mpBegin);
+  }
+};
 namespace eastl {
 template <typename T>
 class basic_string_s005f_8fe0 {
  public:
   basic_string_s005f_8fe0* append_sprintf(const char* fmt, ...);
-  void append_sprintf_va_list(const char* fmt, va_list* args);  // 0x00475930
+  __forceinline void append_sprintf_va_list(const char* fmt, va_list* args) { ((BasicString8*)this)->append_sprintf_va_list(fmt, args); }  // 0x00475930
   char pad[16];
 };  // namespace eastl
 }
@@ -38,8 +55,10 @@ namespace SP {
 namespace Thumbnail {
 class cImportExport {
  public:
-  uint32 mPad[0x184 / 4];  // +0x000
+  char mPad[0x104];  // +0x000
+  eastl::basic_string<wchar_t, eastl::allocator> mFolders[8];  // +0x104
   unsigned char mFlag184;  // +0x184
+  bool GetFolderForType(uint32 typeID, eastl::basic_string<wchar_t, eastl::allocator>& folder);  // 0x005f9230
   bool SetupExportFolderPath(uint32 a, void* path, uint32 b);  // 0x005f9310
 };  // namespace Thumbnail
 }
@@ -54,22 +73,29 @@ class allocator_s005f_8fe0 { public:
 };
 }
 namespace eastl {
-extern wchar_t gEmptyString16_s005f_8fe0[];  // 0x01667bac (shared empty string16 buffer)
 }
+extern wchar_t gEmptyString16[];  // 0x01667bac (shared empty string16 buffer)
+namespace eastl {
+}
+// Retail knows that these two change only the string.
+template <> __declspec(noalias) eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const basic_string<wchar_t>& x);          // 0x0057cb60
+template <> __declspec(noalias) eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 namespace eastl {
 struct WStr_s005f_8fe0 {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   allocator_s005f_8fe0 mAllocator;
-  WStr_s005f_8fe0() : mpBegin(gEmptyString16_s005f_8fe0), mpEnd(gEmptyString16_s005f_8fe0), mpCapacity(gEmptyString16_s005f_8fe0 + 1) {}
+  WStr_s005f_8fe0() : mpBegin(::gEmptyString16), mpEnd(::gEmptyString16), mpCapacity(::gEmptyString16 + 1) {}
   WStr_s005f_8fe0(const WStr_s005f_8fe0& o);                     // 0x0056e2d0
-  WStr_s005f_8fe0& operator=(const WStr_s005f_8fe0& o);          // 0x0057cb60
-  void assign(const wchar_t* b, const wchar_t* e);  // 0x00423650
+  __forceinline WStr_s005f_8fe0& operator=(const WStr_s005f_8fe0& o) { ((basic_string<wchar_t>*)this)->assign(*(const basic_string<wchar_t>*)&o); return *this; }
+  __forceinline void assign(const wchar_t* b, const wchar_t* e) { ((basic_string<wchar_t>*)this)->assign(b, e); }
   void Append(const wchar_t* b, const wchar_t* e);  // 0x00429580
-  WStr_s005f_8fe0& replace(uint32 position, uint32 n, const wchar_t* p);  // 0x005f8f80
+  static int compare(const wchar_t* pBegin1, const wchar_t* pEnd1, const wchar_t* pBegin2, const wchar_t* pEnd2);
+  int compare(const wchar_t* p) const;
+  const wchar_t* c_str() const { return mpBegin; }
   ~WStr_s005f_8fe0() {
-    if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin);
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
   }
 };
 }
@@ -129,7 +155,7 @@ struct DequeIterator_s005f_8fe0 {
 }
 namespace eastl {
 template <typename T, typename Allocator, unsigned kDequeSubarraySize>
-struct DequeBase_s005f_8fe0 { private:
+struct DequeBase_s005f_7da0 { private:
  public:
   typedef DequeIterator_s005f_8fe0<T, Allocator, kDequeSubarraySize> iterator;
   T** mpPtrArray;         // +0x00
@@ -138,8 +164,8 @@ struct DequeBase_s005f_8fe0 { private:
   iterator mItEnd;        // +0x18
   Allocator mAllocator;   // +0x28
 
-  explicit DequeBase_s005f_8fe0(const Allocator& allocator_s005f_8fe0);
-  ~DequeBase_s005f_8fe0();
+  explicit DequeBase_s005f_7da0(const Allocator& allocator_s005f_8fe0);
+  ~DequeBase_s005f_7da0();
   T** DoAllocatePtrArray(size_t n) { return (T**)mAllocator.allocate(n * sizeof(T*)); }
   T* DoAllocateSubarray() { return (T*)mAllocator.allocate(kDequeSubarraySize * sizeof(T)); }
   void DoInit(size_t n);  // 0x005f8840
@@ -156,17 +182,8 @@ struct StringProps {
   WStr_s005f_8fe0 m154;               // +0x154
   WStr_s005f_8fe0 m164;               // +0x164
   WStr_s005f_8fe0 m174;               // +0x174
-  bool Prop(uint32 code, WStr_s005f_8fe0& out);
   bool FUN_005f97c0(const wchar_t* name, uint32 code, WStr_s005f_8fe0* out, int flag, const wchar_t* suffix);
 };  // namespace eastl
-}
-namespace SP {
-class cString_s005f_8fe0 {
- public:
-  cString_s005f_8fe0(uint32 a, uint32 b, const wchar_t* s);  // 0x006b5770
-  ~cString_s005f_8fe0();                                     // 0x006b5240
-  const wchar_t* GetText();                       // 0x006b55c0
-};  // namespace SP
 }
 extern "C" bool GetDirString(unsigned key, void* out) throw(...);  // 0x00688830
 bool __cdecl EnsureDirectoryExists(const wchar_t* path);      // 0x00932ae0
@@ -187,35 +204,19 @@ bool Exists(const wchar_t* path);  // 0x00931fa0
 }  // namespace EA
 }
 }
-void __cdecl WStr_Format(WStr_s005f_8fe0* out, const wchar_t* fmt, ...);          // 0x0041e050
+__forceinline eastl::basic_string<wchar_t>& AsString16(void* s) { return *(eastl::basic_string<wchar_t>*)s; }
 bool __cdecl FUN_005f8da0(WStr_s005f_8fe0* out, const wchar_t* suffix);           // 0x005f8da0
 int __cdecl CompareI16(const wchar_t* a, const wchar_t* b, unsigned n);  // 0x00572930
 // ---- items of slice s005f8fe0 end
 
 // ---- items of slice s005f9920 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gEmptyString[];  // 0x01667bac (EASTL empty-string storage)
-struct Str8 {  // eastl::basic_string<char> (3 pointers)
-  char* mpBegin;
-  char* mpEnd;
-  char* mpCapacity;
-  int mAllocator;
-  Str8() {
-    mpBegin = gEmptyString;
-    mpEnd = mpBegin;
-    mpCapacity = mpBegin + 1;
-  }
-  ~Str8() {
-    if ((mpCapacity - mpBegin) > 1 && mpBegin)
-      operator delete[](mpBegin);
-  }
-};
 struct WStr {  // eastl::basic_string<wchar_t>
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   int mAllocator;
   WStr() {
-    mpBegin = (wchar_t*)gEmptyString;
+    mpBegin = gEmptyString16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -232,8 +233,7 @@ struct Key3 {
   Key3() {}
   Key3(unsigned a_, unsigned b_, unsigned c_) : a(a_), b(b_), c(c_) {}
 };
-void __cdecl StrSprintf(Str8* s, const char* fmt, ...);        // 0x00472fe0
-void __cdecl StrAppendSprintf(Str8* s, const char* fmt, ...);  // 0x005f9450
+BasicString8* __cdecl StrSprintf(BasicString8* s, const char* fmt, ...);  // 0x00472fe0
 extern "C" bool Locale_MakeLocaleAvailable(const void* a, const void* b);  // 0x0087d9a0
 void* __cdecl operator new(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 struct IWriter {  // 0x0067da60 memory writer
@@ -320,29 +320,30 @@ struct IMgr {
   virtual void v17();
   virtual IRes* Lookup(unsigned a, int b);  // +0x48
 };
-IMgr* __cdecl GetManager();  // 0x0067dcd0
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } namespace Messaging { class Server; } }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); EA::Messaging::Server* MessageServer(); }  // 0x0067dcd0, 0x0067dcc0
+void* SP_GetSaveArea(uint32_t key);  // 0x006b1f90
+__forceinline IMgr* GetManager() { return (IMgr*)SP::ResourceManager(); }
 struct cAssetMetadata_s005f_9920 {
   Key3* GetKey();                 // 0x005507c0
   unsigned long long* GetA();     // 0x005507a0
   unsigned long long* GetB();     // 0x00550840
   const wchar_t* GetNameW();      // 0x00550880
-  unsigned long long GetAssetKey();  // 0x005508a0
   const wchar_t* GetNameW2();     // 0x00414e10
   const wchar_t* GetNameW3();     // 0x005508c0
   unsigned GetYCount();           // 0x005509b0
-  const wchar_t* GetY(unsigned i);  // 0x005509e0
-  unsigned GetZCount();           // 0x00550a30
-  unsigned GetZ(unsigned i);      // 0x00550a60
+  int GetTraitCount();            // 0x00550a30
 };
 namespace SP {
 namespace Pollen {
-void __cdecl GetParentServerID(cAssetMetadata_s005f_9920* m, unsigned long long* a, unsigned long long* b);  // 0x00552080
+bool GetParentServerID(PollinatorAssetMetadata* m, unsigned long long* a, unsigned long long* b);  // 0x00552080
 }
 }
-struct JobLock {
-  bool H3(int a);  // 0x0068eef0
-  bool WriteData_0068eca0(const void* data, unsigned size);   // 0x0068eca0 (ret 8)
-  bool H2(int a);  // 0x0068ed70
+struct Coder_s0068_e670 {  // the range coder
+  int InitBitmap(int, int, int, unsigned char);             // 0x0068e8f0
+  char Begin(char external);                                // 0x0068eef0
+  char WriteData(const unsigned char* data, unsigned size);  // 0x0068eca0 (ret 8)
+  char Finalize(char flag);                                 // 0x0068ed70
 };
 struct IStream {
   virtual void v0();
@@ -385,21 +386,22 @@ struct ISaveArea {
   virtual void v10();
   virtual void v11();
   virtual void v12();
-  virtual bool Open(void* key, IStream** out, int a, int b, int c, int d);  // +0x34
+  virtual bool Open(const Key3& key, IStream** out, int a, int b, int c, int d);  // +0x34
 };
-ISaveArea* __cdecl GetSaveArea(int id);  // 0x006b1f90
+__forceinline ISaveArea* GetSaveArea(int id) { return (ISaveArea*)SP_GetSaveArea(id); }  // 0x006b1f90
 void __cdecl FixPath(WStr* s);           // 0x005f7970
-struct PathBuf {  // 0x0092fcc0
-  char d[0x420];
-  PathBuf();
-  bool AssignW(const wchar_t* p);        // 0x00930da0 (ret 4)
-  void SetName(const wchar_t* p, bool a);  // 0x00931100 (ret 8)
+namespace mig_0092f220 { struct FileWatcher_s0092f220 { short* Reset0(); }; }  // 0x0092fcc0 (the same code)
+struct PathBuf {
+  char d[0x410];
+  PathBuf() { reinterpret_cast<mig_0092f220::FileWatcher_s0092f220*>(this)->Reset0(); }
+  bool AssignWImpl(const wchar_t* p);    // 0x00930da0 (ret 4)
+  void SetNameImpl(const wchar_t* p, bool a);  // 0x00931100 (ret 8)
   const wchar_t* c_str();                // 0x00572590
 };
 struct PairWK {  // pair<wstring, key>   0x005f8690
   WStr s;
   Key3 k;
-  PairWK(const WStr& a, const Key3& b);  // 0x005f8690
+  __declspec(noalias) PairWK(const WStr& a, const Key3& b);  // 0x005f8690
 };
 struct ValueWK {  // pair<const wstring, key>   0x005f8320
   WStr s;
@@ -409,7 +411,7 @@ struct ValueWK {  // pair<const wstring, key>   0x005f8320
 struct PairKW {  // 0x005f8700
   Key3 k;
   WStr s;
-  PairKW(const Key3& a, const WStr& b);  // 0x005f8700
+  __declspec(noalias) PairKW(const Key3& a, const WStr& b);  // 0x005f8700
 };
 struct ValueKW {  // 0x005f8390
   Key3 k;
@@ -449,6 +451,14 @@ struct MapWK {  // 0x005f9470
   void Rehash(unsigned n);  // 0x005f85c0
   void Insert(IterBool* out, const ValueWK& v, bool b);  // 0x005f9470
 };
+namespace eastl {
+struct false_type {};
+}
+struct KeyIterator {
+  NodeKW* mpNode;
+  NodeKW** mpBucket;
+  KeyIterator(NodeKW* pNode, NodeKW** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
 struct MapKW {  // 0x005f95a0
   int pad0;
   NodeKW** mBuckets;
@@ -457,7 +467,7 @@ struct MapKW {  // 0x005f95a0
   RehashPolicyB mPolicy;
   int pad1c;
   void Rehash(unsigned n);  // 0x005f7ad0
-  void Insert(IterBool* out, const ValueKW& v, bool b);  // 0x005f95a0
+  KeyIterator Insert(const ValueKW& v, eastl::false_type);  // 0x005f95a0
 };
 struct MapKK {  // 0x005f8170
   char d[0x20];
@@ -479,7 +489,7 @@ class cImportExport_s005f_9920 {
   unsigned mField44;
   MapKK mKK;      // +0x48
   MapKK2 mKK2;    // +0x68
-  JobLock mLock;  // +0x88
+  Coder_s0068_e670 mLock;  // +0x88
 };  // namespace Thumbnail
 }
 }
@@ -581,7 +591,10 @@ class basic_string_s005f_a8d0 {
     }
     return pFirst;
   }
-  basic_string_s005f_a8d0& assign(const T* pBegin, const T* pEnd);
+  __forceinline basic_string_s005f_a8d0& assign(const T* pBegin, const T* pEnd) {
+    ((WStr_s005f_8fe0*)this)->assign(pBegin, pEnd);
+    return *this;
+  }
   basic_string_s005f_a8d0& operator=(const basic_string_s005f_a8d0& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -670,7 +683,7 @@ struct prime_rehash_policy_s005f_a8d0 {
 };
 }
 namespace eastl {
-extern void* gEmptyBucketArray;   // 0x0154df28
+extern void* gpEmptyBucketArray[];   // 0x0154df28
 extern "C" float g_1485720, g_1470f1c;   // 1.0f, 2.0f constants retail loads from the data section
 }
 namespace eastl {
@@ -693,7 +706,7 @@ class hashtable_s005f_a8d0 {
   prime_rehash_policy_s005f_a8d0 mRehashPolicy;
   allocator_s005f_a8d0 mAllocator;
 
-  hashtable_s005f_a8d0() : mpBucketArray((node_type**)&gEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
+  hashtable_s005f_a8d0() : mpBucketArray((node_type**)gpEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
     mRehashPolicy.mfMaxLoadFactor = 1.0f;
     mRehashPolicy.mfGrowthFactor = 2.0f;
     mRehashPolicy.mnNextResize = 0;
@@ -837,9 +850,11 @@ struct IMessageServerStub {
 }
 namespace SP {
 namespace Thumbnail {
-IMessageServerStub* GetMessageServer();   // 0x0067dcc0
+__forceinline IMessageServerStub* GetMessageServer() { return (IMessageServerStub*)SP::MessageServer(); }  // 0x0067dcc0
 }
 }
+namespace rw { namespace graphics { class RasterReceiver; } }
+namespace ExportThumb { struct ImageRecord; struct ISaveDatabase; }
 namespace SP {
 namespace Thumbnail {
 class cImportExport_s005f_a8d0 {
@@ -865,7 +880,7 @@ class cImportExport_s005f_a8d0 {
   eastl::string16_s005f_a8d0 mExportCityMusicFolderPath;  // +0x14c
   bool mUseShipDir;                            // +0x15c
 
-  bool CreateExportThumb(void* pModel, void* pPixels, void* pSaveDb, int zero, bool flag);   // 0x005fa8d0 (ret 0x14)
+  bool CreateExportThumb(ExportThumb::ImageRecord* pImage, rw::graphics::RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed);   // 0x005fa8d0
   bool RemoveExportThumb(const Key_s005f_a8d0& key);                              // 0x005faec0
   bool ImportFromFolder(const Key_s005f_a8d0& key, void* pArg);                   // 0x005fafb0
   bool Shutdown();                                                     // 0x005fae40
@@ -873,13 +888,14 @@ class cImportExport_s005f_a8d0 {
 };
 }
 }
+struct FloatVec { __declspec(noalias) FloatVec& operator=(const FloatVec& x); };  // 0x0050d4e0
 struct PodVectorF {
   float* mpBegin;
   float* mpEnd;
   float* mpCapacity;
   const char* mpName;
   uint32_t mFlags;
-  PodVectorF& operator=(const PodVectorF& x);
+  __forceinline PodVectorF& operator=(const PodVectorF& x) { *(FloatVec*)this = *(const FloatVec*)&x; return *this; }
 };
 struct cImportInfo {
   uint32_t mKey0, mKey4, mKey8;                 // +0x00, +0x04, +0x08
@@ -1088,7 +1104,7 @@ class hashtable_s005f_b430 {
   prime_rehash_policy_s005f_b430 mRehashPolicy;
   allocator_s005f_b430 mAllocator;
 
-  hashtable_s005f_b430() : mpBucketArray((node_type**)&gEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
+  hashtable_s005f_b430() : mpBucketArray((node_type**)gpEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
     mRehashPolicy.mfMaxLoadFactor = 1.0f;
     mRehashPolicy.mfGrowthFactor = 2.0f;
     mRehashPolicy.mnNextResize = 0;
@@ -1223,9 +1239,18 @@ struct IHandlerBase {
   virtual void s2();
   virtual ~IHandlerBase() {}
 };
-namespace ImportRead {
-struct Coder;
-}
+struct Coder {  // the range coder
+  RefVec v0;
+  char pad0[0x58 - 4];
+  RefVec v58;
+  char pad58[0x70 - 0x5c];
+  Coder();                                  // 0x0068e610
+  char Serialize(void* stream, int flag);   // 0x0068e1a0
+  int Read(void* dst, unsigned n);          // 0x0068e3b0
+  char Verify(char flags);                  // 0x0068e490
+  bool Open(const void* data);              // 0x0068eb50
+  bool GetSize(uint32_t* pSize);            // 0x0068e670
+};
 struct cImportExportRetail : IHandlerBase {
   eastl::NameKeyMap_s005f_b430 mNameToKeyMap;   // +0x04
   eastl::KeyNameMap_s005f_b430 mKeyToNameMap;   // +0x24
@@ -1241,9 +1266,11 @@ struct cImportExportRetail : IHandlerBase {
   EA::ResourceMan::Key_s005f_b430 mCurImage;    // +0xf8
   eastl::string16_s005f_b430 s104, s114, s124, s134, s144, s154, s164, s174;
 
-  ImportRead::Coder* Coder() { return (ImportRead::Coder*)((char*)this + 0x88); }
+  ::Coder* Coder() { return (::Coder*)((char*)this + 0x88); }
 
-  bool WriteAssetDataToImage(void* pAssetMetadata, void* pImage, int flags);  // 0x005f9920
+  __forceinline bool WriteAssetDataToImage(void* pAssetMetadata, void* pImage, int flags) {  // 0x005f9920
+    return ((SP::Thumbnail::cImportExport_s005f_9920*)this)->WriteAssetDataToImage((cAssetMetadata_s005f_9920*)pAssetMetadata, pImage, flags);
+  }
   bool ImportFromFolder(const Key_s005f_b430& key, void* pArg);                 // 0x005fafb0
 
   ~cImportExportRetail();
@@ -1251,7 +1278,9 @@ struct cImportExportRetail : IHandlerBase {
 };
 uint64_t FUN_0092d6f0(const char* s, char** end, int base);                       // 0x0092d6f0 (strtoull)
 extern "C" uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) throw(...);    // 0x004bbc70
-extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int a8);  // 0x005f9230
+struct UIntVecOut { void push_back(const unsigned int& v); };
+struct Str8 { void resize(unsigned int n); };
+namespace eastl { class cString8 { public: int comparei(const char* p) const; }; }
 namespace ImportRead {
 struct allocator8 {};
 }
@@ -1263,8 +1292,8 @@ struct string8 {                       // eastl::basic_string<char>
     allocator8 mAllocator;
     string8(unsigned n, char c, const allocator8& a);    // 0x005f8f30
     __forceinline ~string8() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
-    void resize(unsigned n);                              // 0x00478930
-    int compare(const char* s) const;                     // 0x005f79e0
+    __forceinline void resize(unsigned n) { ((Str8*)this)->resize(n); }                              // 0x00478930
+    __forceinline int compare(const char* s) const { return ((const eastl::cString8*)this)->comparei(s); }  // 0x005f79e0
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
 };
 }
@@ -1272,14 +1301,13 @@ namespace ImportRead {
 struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator; };
 }
 namespace ImportRead {
-void WStr_Format(WString* dst, const wchar_t* fmt, ...);  // 0x0041e050 (eastl::string16::sprintf, this on the stack)
 }
 namespace ImportRead {
 struct SimpleVectorU32 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    void push_back(const uint32_t& v);                    // 0x00454860
+    __forceinline void push_back(const uint32_t& v) { ((UIntVecOut*)this)->push_back(v); }  // 0x00454860
 };
 }
 namespace ImportRead {
@@ -1302,7 +1330,7 @@ struct ImportInfoData {
     uint32_t m84, m88, m8c;             // +0x84 .. +0x8c
     ImportInfoData();                                     // 0x005f8e00
     ~ImportInfoData();                                    // 0x005f8e40
-    ImportInfoData& operator=(const ImportInfoData& o);   // 0x005fb350 (cImportInfo::operator=)
+    __forceinline ImportInfoData& operator=(const ImportInfoData& o) { *(cImportInfo*)this = *(const cImportInfo*)&o; return *this; }  // 0x005fb350
 };
 }
 namespace ImportRead {
@@ -1364,15 +1392,6 @@ struct Ref {                                               // EA::AutoRefCount
 };
 }
 namespace ImportRead {
-struct Coder {
-    bool Open(const void* data);                           // 0x0068eb50
-    bool GetSize(uint32_t* pSize);                         // 0x0068e670
-    int  Read(void* dst, unsigned n);                      // 0x0068e3b0 ((anonymous)::RangeCoder::Read)
-    bool Verify(int flags);                                // 0x0068e490 ((anonymous)::RangeCoder::Verify)
-    bool Serialize(void* stream, int a2);                  // 0x0068e1a0
-};
-}
-namespace ImportRead {
 static __forceinline bool ReadBytes(IStream_s005f_b430* s, void* dst, unsigned n)
 {
     s->Read(dst, n);
@@ -1381,7 +1400,7 @@ static __forceinline bool ReadBytes(IStream_s005f_b430* s, void* dst, unsigned n
 }
 struct cImportExportEmbedded {
     char pad[0x88];
-    ImportRead::Coder mCoder;                                          // +0x88
+    Coder mCoder;                                          // +0x88
     bool ReadImportInfo(const void* data, ImportRead::ImportInfoData* pOutInfo, ImportRead::IStream_s005f_b430** ppOutStream);   // 0x005fbb00
 };
 namespace UpdateThumb {
@@ -1423,7 +1442,7 @@ class ResourceManager {
 };
 }
 namespace UpdateThumb {
-ResourceManager* GetManager_s005f_b430();           // 0x0067dcd0
+__forceinline ResourceManager* GetManager_s005f_b430() { return (ResourceManager*)SP::ResourceManager(); }  // 0x0067dcd0
 }
 namespace UpdateThumb {
 struct PathBuilder {                     // thiscall(0) at 0x00414e10
@@ -1637,11 +1656,16 @@ class hashtable_s005f_c330 {
 
   hashtable_s005f_c330() : mRehashPolicy() {
     mnBucketCount = 1;
-    mpBucketArray = (node_type**)&gEmptyBucketArray;
+    mpBucketArray = (node_type**)gpEmptyBucketArray;
     mnElementCount = 0;
     mRehashPolicy.mnNextResize = 0;
   }
 
+  iterator begin() {
+    iterator i(mpBucketArray);
+    if (!i.mpNode) i.increment_bucket();
+    return i;
+  }
   iterator end() { return iterator(mpBucketArray + mnBucketCount); }
   __forceinline node_type* DoFindNode(node_type* pNode, const KeyT& k) {
     for (; pNode; pNode = pNode->mpNext)
@@ -1746,26 +1770,15 @@ namespace Thumbnail {
 typedef eastl::hashtable_s005f_c330<KeyGuidPair_s005f_c330, Key_s005f_c330, EA::ResourceMan::KeyHash_s005f_c330> KeyGuidMap_s005f_c330;
 }
 }
-struct RefVec8 {
-  void* mpBegin;
-  ~RefVec8() {
-    if (mpBegin && ((int*)mpBegin)[-1]) operator delete(mpBegin);
-  }
-};
 struct IHandlerBase8 {
   virtual ~IHandlerBase8() {}
   virtual bool HandleMessage(uint32_t, void*);
 };
-struct Coder {
-  RefVec8 v0;
-  char pad0[0x58 - 4];
-  RefVec8 v58;
-  char pad58[0x70 - 0x5c];
-  Coder();                                  // 0x0068e610
-  void Serialize(void* stream, int flag);   // 0x0068e1a0
-};
 namespace IN {
-struct wstr { const wchar_t* b; const wchar_t* e; const wchar_t* c; uint32_t alloc; };
+struct wstr {
+  const wchar_t* b; const wchar_t* e; const wchar_t* c; uint32_t alloc;
+  wstr() { b = gEmptyString16; e = b; c = b + 1; }
+};
 }
 namespace IN {
 struct IRefObj { virtual void _a0(); virtual void _a1(); virtual void Release(); };
@@ -1776,7 +1789,6 @@ struct IRecordS {
   PV(3) PV(4) PV(5)
   virtual void* GetStream();            // +0x18
   PV(7) PV(8)
-  virtual void _r9();
   virtual bool RecordClose();           // +0x24
 };
 }
@@ -1786,6 +1798,7 @@ struct ResObjS {
   int rc; Key_s005f_c330 key;
 };
 }
+struct AssetMeta { void SetFlag(bool b); };
 namespace IN {
 struct AssetMeta : SP::Pollen::PollinatorAssetMetadata {
   AssetMeta();
@@ -1793,8 +1806,7 @@ struct AssetMeta : SP::Pollen::PollinatorAssetMetadata {
                    const wchar_t* desc, const wchar_t* tags, const char* authors, bool b);  // 0x551620
   // The stand-in spelling forwards to the real PollinatorAssetMetadata method (0x551b60).
   void SetParentAssetID(uint64_t id) { SP::Pollen::PollinatorAssetMetadata::SetParentAssetID(id); }
-  void SetFlag(bool b);                 // 0x550990
-  void AddTrait(uint32_t t);            // 0x550b00
+  __forceinline void SetFlag(bool b) { ((::AssetMeta*)this)->SetFlag(b); }  // 0x550990
 };
 }
 namespace IN {
@@ -1845,47 +1857,24 @@ struct IMsgServer {
 };
 }
 namespace IN {
-struct AssetDirectory : SP::Pollen::PollinatorAssetDirectory {
-  void RemoveMapping(uint64_t id, int b);           // 0x54ed50
-  // The stand-in spellings forward to the real PollinatorAssetDirectory methods (0x54e460 / 0x54e250).
-  bool GetLocalKey(uint64_t id, Key_s005f_c330* out) {
-    EA::ResourceMan::Key realKey;
-    const bool found = SP::Pollen::PollinatorAssetDirectory::GetLocalKey(id, &realKey);
-    if (out) {
-      out->instanceID = realKey.mInstance;
-      out->typeID = realKey.mType;
-      out->groupID = realKey.mGroup;
-    }
-    return found;
-  }
-  void AddMapping(uint64_t id, Key_s005f_c330* k) {
-    EA::ResourceMan::Key realKey(k->instanceID, k->typeID, k->groupID);
-    SP::Pollen::PollinatorAssetDirectory::AddMapping(id, realKey);
-  }
-};
-}
-namespace IN {
-struct PollenModule { char pad[0x58]; AssetDirectory* mpAssetDir; };
+struct PollenModule { char pad[0x58]; SP::Pollen::PollinatorAssetDirectory* mpAssetDir; };
 }
 extern "C" void* Pollinator_0067cb30();  // 0x0067cb30
 namespace IN {
-IKeyLookup* GetKeyLookup();                         // 0x008de1a0
+__forceinline IKeyLookup* GetKeyLookup() { return (IKeyLookup*)EA::ResourceMan::GetManager(); }  // 0x008de1a0
 }
 extern "C" void* IDGenerator_0067de60();            // 0x0067de60
 namespace IN {
-IResourceManager* GetManager_s005f_c330();                     // 0x0067dcd0
+__forceinline IResourceManager* GetManager_s005f_c330() { return (IResourceManager*)SP::ResourceManager(); }  // 0x0067dcd0
 }
 namespace IN {
-IMsgServer* GetMessageServer();                     // 0x0067dcc0
+__forceinline IMsgServer* GetMessageServer() { return (IMsgServer*)SP::MessageServer(); }  // 0x0067dcc0
 }
 namespace IN {
-Database* GetSaveArea(uint32_t id);                 // 0x006b1f90
+__forceinline Database* GetSaveArea(uint32_t id) { return (Database*)SP_GetSaveArea(id); }  // 0x006b1f90
 }
 extern "C" bool FUN_006ad010(char* a) throw(...);   // 0x006ad010
 extern "C" bool FUN_006ac0a0(uint32_t type, void* obj) throw(...);  // 0x006ac0a0
-namespace IN {
-static wchar_t sEmptyStr[2];
-}
 namespace IN {
 struct ImpInfo {
   uint32_t u0, idA, idB, u0c;
@@ -1901,28 +1890,18 @@ struct ImpInfo {
   uint32_t u7c, u80;
   SP::Thumbnail::AssetGUID_s005f_c330 guid;   // +0x84
   ImpInfo() {
-    const wchar_t* e = sEmptyStr;
-    name.b = name.e = e; name.c = e + 1;
-    authorName.b = authorName.e = e; authorName.c = e + 1;
-    desc.b = desc.e = e; desc.c = e + 1;
-    tags.b = tags.e = e; tags.c = e + 1;
     idsBegin = 0; idsEnd = 0; idsCap = 0;
   }
-  ~ImpInfo();                                       // 0x005f8e40
+  __declspec(noalias) ~ImpInfo();                                       // 0x005f8e40
 };
 }
 namespace IN {
 struct GuidMapX : SP::Thumbnail::GuidKeyMap_s005f_c330 {
   iterator find(const SP::Thumbnail::AssetGUID_s005f_c330& g);   // 0x005f8050
-  insert_return_type DoInsertValue(const SP::Thumbnail::GuidKeyPair_s005f_c330& v, eastl::true_type);   // 0x005f8170
-};
-}
-namespace IN {
-struct KeyGuidMapX : SP::Thumbnail::KeyGuidMap_s005f_c330 {
-  insert_return_type DoInsertValue(const SP::Thumbnail::KeyGuidPair_s005f_c330& v, eastl::true_type);   // 0x005f8240
 };
 }
 void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+struct SetWStr_s005f_8fe0;
 struct cImportExportCtor : IHandlerBase8 {
   eastl::NameKeyMap_s005f_c330 mNameToKeyMap;             // +0x04
   eastl::KeyNameMap_s005f_c330 mKeyToNameMap;             // +0x24
@@ -1940,11 +1919,13 @@ struct cImportExportCtor : IHandlerBase8 {
   unsigned char mFlag184;                      // +0x184
 
   cImportExportCtor();                         // 0x005fcf40
-  bool CreateKey(EA::IO::FileStream* s, IN::ImpInfo* info, IN::IRefObj** pp);   // 0x005fbb00
-  unsigned char ScanForImports();              // 0x005fd0a0
+  __forceinline bool CreateKey(EA::IO::FileStream* s, IN::ImpInfo* info, IN::IRefObj** pp) {  // 0x005fbb00
+    return ((cImportExportEmbedded*)this)->ReadImportInfo(s, (ImportRead::ImportInfoData*)info, (ImportRead::IStream_s005f_b430**)pp);
+  }
+  bool ScanForImports();                       // 0x005fd0a0
   bool Init(unsigned char useFirst);           // 0x005fd880
   bool ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut);   // 0x005fc330
-  bool ScanFolder(const void* a, void* b, void* c);   // 0x005fc9f0
+  bool ScanFolder(const eastl::string16_s005f_c330& folder, SetWStr_s005f_8fe0& importedNames, int& count);   // 0x005fc9f0
 };
 // ---- items of slice s005fc330 end
 
@@ -2097,7 +2078,7 @@ class hashtable_s005f_d260 {
   prime_rehash_policy_s005f_d260 mRehashPolicy;
   allocator_s005f_d260 mAllocator;
 
-  hashtable_s005f_d260() : mpBucketArray((node_type**)&gEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
+  hashtable_s005f_d260() : mpBucketArray((node_type**)gpEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
     mRehashPolicy.mfMaxLoadFactor = 1.0f;
     mRehashPolicy.mfGrowthFactor = 2.0f;
     mRehashPolicy.mnNextResize = 0;
@@ -2587,8 +2568,32 @@ struct SetWStr_s005f_8fe0 {
     return p;
   }
   void DoRehash(uint32 nBucketCount);  // 0x005f8770
+  void DoFreeNodes(NodeW_s005f_8fe0** pBuckets, uint32 nBuckets);  // 0x005f9760
+  SetWStr_s005f_8fe0() {
+    mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mnBucketCount = 1;
+    mpBucketArray = (NodeW_s005f_8fe0**)eastl::gpEmptyBucketArray;
+    mnElementCount = 0;
+    mRehashPolicy.mnNextResize = 0;
+  }
+  ~SetWStr_s005f_8fe0() {
+    DoFreeNodes(mpBucketArray, mnBucketCount);
+    mnElementCount = 0;
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
+  }
+  eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool> insert(const WStr_s005f_8fe0& value) { return DoInsertValue(value, eastl::true_type()); }
   eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool> DoInsertValue(const WStr_s005f_8fe0& value, eastl::true_type);
 };
+
+namespace eastl {
+// The body is here, as in EASTL's header (retail's copy is 0x0087d9a0): cl then knows that the comparison does not
+// change or keep the strings.
+template <class T> __declspec(noinline) bool operator==(const basic_string<T>& a, const basic_string<T>& b)
+{
+  return a.length() == b.length() && memcmp(a.mpBegin, b.mpBegin, a.length() * sizeof(T)) == 0;
+}
+}
 
 // @ 0x005f8fe0
 IterWK_s005f_8fe0 MapWK_s005f_8fe0::find(const WStr_s005f_8fe0& k) {
@@ -2602,12 +2607,11 @@ IterWK_s005f_8fe0 MapWK_s005f_8fe0::find(const WStr_s005f_8fe0& k) {
   NodeWK_s005f_8fe0** const pb = arr + n;
   NodeWK_s005f_8fe0* pNode = *pb;
   for (; pNode; pNode = pNode->mpNext)
-    if (Locale_MakeLocaleAvailable(&k, &pNode->mValue.first)) break;
+    if (reinterpret_cast<const eastl::basic_string<wchar_t>&>(k) == reinterpret_cast<const eastl::basic_string<wchar_t>&>(pNode->mValue.first)) break;
   return pNode ? IterWK_s005f_8fe0(pNode, pb) : IterWK_s005f_8fe0(arr + cnt);
 }
 
 struct C_005f8690 { void FUN_005f8690(unsigned int, unsigned int); };
-extern "C" void __cdecl FUN_00f47380(...);
 
 // @ 0x005f9080
 extern "C" int __cdecl FUN_005f9080(int a4, int a8, int a12, int a16, int a20, int a24)
@@ -2632,7 +2636,7 @@ extern "C" int __cdecl FUN_005f9080(int a4, int a8, int a12, int a16, int a20, i
     t1011 = (int)(t1010 & (int)(-2));
     if (t1011 > (int)2) {
         if (t1009 != (int)0) {
-            FUN_00f47380((unsigned int)(t1009));
+            operator delete[]((void*)(t1009));
         }
     }
     t1015 = (int)(t1001);
@@ -2664,7 +2668,7 @@ extern "C" int __cdecl FUN_005f90c0(int a4, int a8, int a12, int a16, int a20, i
     t1011 = (int)(t1010 & (int)(-2));
     if (t1011 > (int)2) {
         if (t1009 != (int)0) {
-            FUN_00f47380((unsigned int)(t1009));
+            operator delete[]((void*)(t1009));
         }
     }
     t1015 = (int)(t1001);
@@ -2699,115 +2703,102 @@ eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool> SetWStr_s005f_8fe0::DoInsertValue
   return eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool>(IterW_s005f_8fe0(pNode, pBucket), false);
 }
 
-// @ 0x005f9230
-extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int a8)
+static inline void CopyString(WStr_s005f_8fe0& target, const WStr_s005f_8fe0& source)
 {
-    int t1000;
-    int t1002;
-    int t1003;
-    bool t1007;
-    int t1008;
-    int t1009;
-    bool t1013;
-    int t1014;
-    int t1015;
-    bool t1019;
-    int t1020;
-    int t1021;
-    bool t1025;
-    int t1026;
-    int t1027;
-    bool t1031;
-    int t1032;
-    int t1033;
-    int t1034;
-    bool t1037;
-    t1000 = (int)((int)(a4));
-    if ((unsigned int)(t1000) <= (unsigned int)912954125) {
-        if (t1000 != (int)912954125) {
-            if ((unsigned int)(t1000) <= (unsigned int)610804372) {
-                if (t1000 != (int)610804372) {
-                    if (t1000 != (int)83264676) {
-                        if (t1000 != (int)597278293) {
-                            t1037 = true;
-                            return (bool)(t1037);
-                        }
-                        t1002 = (int)((int)(self) + (int)292);
-                        t1003 = (int)((int)(a8));
-                        ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1003))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1002));
-                        t1007 = true;
-                        return (bool)(t1007);
-                    }
-                    t1008 = (int)((int)(self) + (int)356);
-                    t1009 = (int)((int)(a8));
-                    ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1009))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1008));
-                    t1013 = true;
-                    return (bool)(t1013);
-                }
-                t1014 = (int)((int)(self) + (int)324);
-                t1015 = (int)((int)(a8));
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1015))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1014));
-                t1019 = true;
-                return (bool)(t1019);
-            }
-            if (t1000 != (int)731352134) {
-                t1037 = true;
-                return (bool)(t1037);
-            }
-            t1020 = (int)((int)(self) + (int)276);
-            t1021 = (int)((int)(a8));
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1021))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1020));
-            t1025 = true;
-            return (bool)(t1025);
-        }
-        t1000 = (int)((int)(self) + (int)372);
-    } else if (t1000 != (int)1033349348) {
-        if (t1000 != (int)1133470535) {
-            if (t1000 != (int)1198168263) {
-                t1037 = true;
-                return (bool)(t1037);
-            }
-            t1026 = (int)((int)(self) + (int)340);
-            t1027 = (int)((int)(a8));
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1027))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1026));
-            t1031 = true;
-            return (bool)(t1031);
-        }
-        t1000 = (int)((int)(self) + (int)308);
-    } else {
-        t1000 = (int)((int)(self) + (int)260);
-    }
-    t1032 = (int)((int)(a8));
-    if (t1000 != t1032) {
-        t1033 = (int)(*(int*)((char*)(t1000) + 4));
-        t1034 = (int)(*(int*)((char*)(t1000)));
-        t1000 = (int)&((eastl::basic_string<wchar_t, eastl::allocator>*)(t1032))->assign((const wchar_t*)(t1034), (const wchar_t*)(t1033));
-    }
-    t1037 = true;
-    return (bool)(t1037);
+  if (&source != &target)
+    target.assign(source.mpBegin, source.mpEnd);
 }
+// @ 0x005f9230
+bool SP::Thumbnail::cImportExport::GetFolderForType(uint32 typeID, eastl::basic_string<wchar_t, eastl::allocator>& folder)
+{
+  WStr_s005f_8fe0& target = (WStr_s005f_8fe0&)folder;
+  switch (typeID) {
+    case 0x3d97a8e4:
+      CopyString(target, (const WStr_s005f_8fe0&)mFolders[0]);
+      break;
+    case 0x2b978c46:
+      target = (const WStr_s005f_8fe0&)mFolders[1];
+      break;
+    case 0x2399be55:
+      target = (const WStr_s005f_8fe0&)mFolders[2];
+      break;
+    case 0x438f6347:
+      CopyString(target, (const WStr_s005f_8fe0&)mFolders[3]);
+      break;
+    case 0x24682294:
+      target = (const WStr_s005f_8fe0&)mFolders[4];
+      break;
+    case 0x476a98c7:
+      target = (const WStr_s005f_8fe0&)mFolders[5];
+      break;
+    case 0x4f684a4:
+      target = (const WStr_s005f_8fe0&)mFolders[6];
+      break;
+    case 0x366a930d:
+      CopyString(target, (const WStr_s005f_8fe0&)mFolders[7]);
+      break;
+  }
+  return true;
+}
+bool EnsureDirectoryExists(wchar_t const *);
+namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const *, wchar_t *); } }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const *, unsigned int, int); } }
+struct SystemInfoData { ~SystemInfoData(); SystemInfoData(); };
 
+extern "C" void __cdecl FUN_00a0214b(...);
+extern "C" unsigned char g_013fa030[];
+extern "C" unsigned char g_013fa034[];
+extern "C" unsigned char g_013fa04c[];
+struct C_00429580_s005f9310 { void FUN_00429580(unsigned int, unsigned int); };
 // @ 0x005f9310
 bool SP::Thumbnail::cImportExport::SetupExportFolderPath(uint32 a, void* path, uint32 b)
 {
-  if (b == 0xffffffffu) b = 0x19f76d11u;
-  SP::cString_s005f_8fe0 text(b, a, L"Default Folder Thumb");
-  GetDirString(0xa0214bu, path);
-  eastl::WStr_s005f_8fe0* pPath = (eastl::WStr_s005f_8fe0*)path;
-  if (!mFlag184) {
-    const wchar_t* pDir = L"Thumbnails/";
-    pPath->Append(pDir, WEnd(pDir));
-  }
-  const wchar_t* pText = text.GetText();
-  pPath->Append(pText, WEnd(pText));
-  const uint32 nLen = (uint32)(pPath->mpEnd - pPath->mpBegin);
-  const wchar_t cLast = pPath->mpBegin[nLen - 1];
-  if (cLast == (wchar_t)0xff0f) {
-    pPath->replace(nLen - 1, 1, gSlashStr);
-  } else if (cLast != L'/') {
-    pPath->Append(gSlashStr, WEnd(gSlashStr));
-  }
-  return EnsureDirectoryExists(pPath->mpBegin);
+    int v_l20[5];
+    int t38 = (int)b;
+    int t1004 = (int)this;
+    if (t38 == (-1)) {
+        t38 = 435645713;
+    }
+    ((SP::cString*)&v_l20)->SP::cString::cString((unsigned int)t38, (unsigned int)a, (const wchar_t*)g_013fa04c);
+    ((bool (__cdecl*)(unsigned, void*, int))&GetDirString)((unsigned)&FUN_00a0214b, path, 0);
+    if (mFlag184 == 0) {
+        int t1014 = (int)g_013fa034;
+        do {
+            t1014 = t1014 + 2;
+        } while (*(unsigned short*)t1014 != 0);
+        ((C_00429580_s005f9310*)path)->FUN_00429580((unsigned int)g_013fa034, (unsigned int)((((t1014 - (int)g_013fa034) >> 1) * 2) + (int)g_013fa034));
+    }
+    int t1023 = (int)((SP::cString*)&v_l20)->c_str();
+    int t1026 = t1023;
+    if (*(unsigned short*)t1023 != 0) {
+        do {
+            t1026 = t1026 + 2;
+        } while (*(unsigned short*)t1026 != 0);
+    }
+    ((C_00429580_s005f9310*)path)->FUN_00429580(t1023, (unsigned int)(t1023 + (((t1026 - t1023) >> 1) * 2)));
+    int t1034 = *(int*)(char*)path;
+    int t1037 = (*(int*)((char*)path + 4) - t1034) >> 1;
+    int t1038 = *(unsigned short*)((char*)t1034 + t1037*2 - 2);
+    if ((unsigned short)t1038 == 65295) {
+        ((eastl::basic_string_s005f_7da0<wchar_t>*)path)->replace((size_t)(t1037 - 1), 1, (const wchar_t*)g_013fa030);
+    } else if ((unsigned short)t1038 != 47) {
+        int t1045 = (int)g_013fa030;
+        if ((unsigned short)(*(unsigned short*)g_013fa030) != 0) {
+            do {
+                t1045 = t1045 + 2;
+            } while (*(unsigned short*)t1045 != 0);
+        }
+        ((C_00429580_s005f9310*)path)->FUN_00429580((unsigned int)g_013fa030, (unsigned int)((((t1045 - (int)g_013fa030) >> 1) * 2) + (int)g_013fa030));
+    }
+    int t1053 = *(int*)(char*)path;
+    int t1059 = (int)&v_l20;
+    if ((unsigned char)(int)EnsureDirectoryExists((wchar_t const *)t1053) != 0) {
+        ((SP::cString*)t1059)->SP::cString::~cString();
+        return true;
+    }
+    ((SP::cString*)t1059)->SP::cString::~cString();
+    return false;
 }
 
 // @ 0x005f9450
@@ -2861,7 +2852,7 @@ static __forceinline NodeKW* FindNode_5f95a0(NodeKW* pNode, const ValueKW& v)
   return 0;
 }
 // @ 0x005f95a0
-void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
+KeyIterator MapKW::Insert(const ValueKW& v, eastl::false_type)
 {
   RehashPolicyB::Result r = mPolicy.GetRehashRequired(mBucketCount, mCount, 1);
   if (r.first)
@@ -2880,14 +2871,12 @@ void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
     pNodePrev->next = node;
   }
   ++mCount;
-  IterBool* __restrict const pOut = out;
-  pOut->it[0] = (int)node;
-  pOut->it[1] = (int)(mBuckets + idx);
+  return KeyIterator(node, mBuckets + idx);
 }
 
 // @ 0x005f9680
 namespace eastl {
-template <typename T, typename Allocator, unsigned kDequeSubarraySize> DequeBase_s005f_8fe0<T, Allocator, kDequeSubarraySize>::DequeBase_s005f_8fe0(const Allocator& allocator_s005f_8fe0)
+template <typename T, typename Allocator, unsigned kDequeSubarraySize> DequeBase_s005f_7da0<T, Allocator, kDequeSubarraySize>::DequeBase_s005f_7da0(const Allocator& allocator_s005f_8fe0)
 : mpPtrArray(0), mnPtrArraySize(0), mAllocator(allocator_s005f_8fe0) {
   DoInit(0);
 }
@@ -2905,36 +2894,56 @@ void DirDeque::Destroy() {}                 // 0x005f96c0
 void LocaleDeque::Destroy() {}              // 0x005f96c0
 
 // @ 0x005f9760
-void FUN_005f9760()
-{}
+void SetWStr_s005f_8fe0::DoFreeNodes(NodeW_s005f_8fe0** pBuckets, uint32 nBuckets)
+{
+  for (uint32 i = 0; i < nBuckets; ++i) {
+    NodeW_s005f_8fe0* pNode = pBuckets[i];
+    while (pNode) {
+      NodeW_s005f_8fe0* const pFree = pNode;
+      pNode = pNode->mpNext;
+      pFree->~NodeW_s005f_8fe0();
+      operator delete[](pFree);
+    }
+    pBuckets[i] = 0;
+  }
+}
+
+inline int WStr_s005f_8fe0::compare(const wchar_t* pBegin1, const wchar_t* pEnd1, const wchar_t* pBegin2, const wchar_t* pEnd2)
+{
+  const int n1 = (int)(pEnd1 - pBegin1);
+  const int n2 = (int)(pEnd2 - pBegin2);
+  const int nMin = eastl::min(n2, n1);
+  const int cmp = CompareI16(pBegin1, pBegin2, (uint32)nMin);
+  return cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+}
+inline int WStr_s005f_8fe0::compare(const wchar_t* p) const
+{
+  return compare(mpBegin, mpEnd, p, p + (WEnd(p) - p));
+}
+static inline bool IsPathMissingOrEqual(const WStr_s005f_8fe0& path, const wchar_t* other)
+{
+  if (other && path.compare(other) == 0)
+    return true;
+  return !EA::IO::File::Exists(path.c_str());
+}
 
 // @ 0x005f97c0
 bool eastl::StringProps::FUN_005f97c0(const wchar_t* name, uint32 code, WStr_s005f_8fe0* out, int flag, const wchar_t* suffix)
 {
-  WStr_s005f_8fe0 prop;
   bool result = true;
-  Prop(code, prop);
-  EnsureDirectoryExists(prop.mpBegin);
-  WStr_Format(out, L"%s%s.png", prop.mpBegin, name);
+  WStr_s005f_8fe0 prop;
+  ((SP::Thumbnail::cImportExport*)this)->GetFolderForType(code, AsString16(&prop));
+  EnsureDirectoryExists(prop.c_str());
+  AsString16(out).sprintf(L"%s%s.png", prop.c_str(), name);
   if (flag == 0 && !FUN_005f8da0(out, suffix)) {
     uint32 n = 1;
     do {
-      WStr_Format(out, L"%s%s (%d).png", prop.mpBegin, name, n);
-      if (suffix) {
-        const wchar_t* pEnd = suffix;
-        while (*pEnd) ++pEnd;
-        const uint32 olen = (uint32)(out->mpEnd - out->mpBegin);
-        const uint32 slen = (uint32)(pEnd - suffix);
-        if (CompareI16(out->mpBegin, suffix, eastl::min(slen, olen)) == 0 && slen <= olen && olen <= slen)
-          break;
-      }
-      const bool bMissing = !EA::IO::File::Exists(out->mpBegin);
-      if (bMissing) {
+      AsString16(out).sprintf(L"%s%s (%d).png", prop.c_str(), name, n);
+      if (IsPathMissingOrEqual(*out, suffix))
         break;
-      }
       ++n;
     } while (n < 1000);
-    result = (n != 1000);
+    result = n != 1000;
   }
   return result;
 }
@@ -2943,13 +2952,13 @@ bool eastl::StringProps::FUN_005f97c0(const wchar_t* name, uint32 code, WStr_s00
 bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetadata_s005f_9920* meta, void* a, int b)
 {
   struct LocalW {
-    static __forceinline bool WriteStr(IWriter* w, const Str8& s) {
+    static __forceinline bool WriteStr(IWriter* w, const BasicString8& s) {
       int n = (int)(s.mpEnd - s.mpBegin);
       return w->Write(s.mpBegin, n);
     }
   };
-  Str8 s;
-  Str8 t;
+  BasicString8 s;
+  BasicString8 t;
   IRequest* req = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IRequest(0, 0, "UTF/MemoryStream");
   if (req)
     req->AddRef();
@@ -2979,7 +2988,7 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
     }
     unsigned long long parent = (unsigned long long)-1;
     unsigned long long server = (unsigned long long)-1;
-    SP::Pollen::GetParentServerID(meta, &parent, &server);
+    SP::Pollen::GetParentServerID(((SP::Pollen::PollinatorAssetMetadata*)meta), &parent, &server);
     StrSprintf(&s, "%016llx", parent);
     ok = ok && LocalW::WriteStr(w, s);
     {
@@ -2990,7 +2999,7 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
     StrSprintf(&t, "%ls", meta->GetNameW());
     StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
     ok = ok && LocalW::WriteStr(w, s) && LocalW::WriteStr(w, t);
-    StrSprintf(&s, "%016llx", meta->GetAssetKey());
+    StrSprintf(&s, "%016llx", ((SP::Pollen::PollinatorAssetMetadata*)meta)->GetAuthorServerID());
     ok = ok && LocalW::WriteStr(w, s);
     StrSprintf(&t, "%ls", meta->GetNameW2());
     StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
@@ -3001,9 +3010,9 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
     {
       unsigned n = meta->GetYCount();
       if (n != 0) {
-        StrSprintf(&t, "%ls", meta->GetY(0));
+        StrSprintf(&t, "%ls", ((SP::Pollen::PollinatorAssetMetadata*)meta)->GetTag(0));
         for (unsigned i = 1; i < n; i++)
-          StrAppendSprintf(&t, ", %ls", meta->GetY(i));
+          ((eastl::basic_string_s005f_8fe0<char>*)&t)->append_sprintf(", %ls", ((SP::Pollen::PollinatorAssetMetadata*)meta)->GetTag(i));
       } else if (t.mpBegin != t.mpEnd) {
         *t.mpBegin = 0;
         t.mpEnd = t.mpBegin;
@@ -3012,7 +3021,7 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
     StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
     ok = ok && LocalW::WriteStr(w, s) && LocalW::WriteStr(w, t);
     {
-      unsigned zc = meta->GetZCount();
+      unsigned zc = meta->GetTraitCount();
       StrSprintf(&s, "%02x", zc);
       ok = ok && LocalW::WriteStr(w, s);
       unsigned i = 0;
@@ -3020,7 +3029,7 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
         do {
           if (i >= zc)
             break;
-          StrSprintf(&s, "%08x", meta->GetZ(i));
+          StrSprintf(&s, "%08x", ((SP::Pollen::PollinatorAssetMetadata*)meta)->GetConsequenceTrait(i));
           ok = ok && LocalW::WriteStr(w, s);
           i++;
         } while (ok);
@@ -3042,9 +3051,9 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
     }
     if (w->IsOk() && ok) {
       ok = true;
-      if (mLock.H3(b)) {
+      if (mLock.Begin(b)) {
         unsigned sz = req->GetSize();
-        ok = mLock.WriteData_0068eca0(req->GetData_0093ba70(), sz) && mLock.H2(1);
+        ok = mLock.WriteData((const unsigned char*)req->GetData_0093ba70(), sz) && mLock.Finalize(1);
       }
     } else {
       ok = false;
@@ -3121,123 +3130,248 @@ void __stdcall ClearBucketsB(int** buckets, unsigned count)
   }
 }
 
+extern "C" const Key3 g_0151c9e0;   // 0x0151c9e0 key of the import table record
+// ---- types of RestoreImportTable
+static inline bool ReadString(IReader* reader, WStr& text)
+{
+  unsigned length;
+  if (reader->Read(&length, 4)) {
+    text.resize(length);
+    if (reader->Read(text.mpBegin, length * 2))
+      return true;
+  }
+  return false;
+}
+static inline PairWK MakePair(WStr first, const Key3& second) { return PairWK(first, Key3(second)); }
+static inline PairKW MakePair(const Key3& first, WStr second) { return PairKW(Key3(first), second); }
+static inline PairKK MakePair(Key3 first, Key3 second) { return PairKK(first, second); }
+typedef IterBool (MapWK::*InsertWK)(const ValueWK& value, eastl::true_type);
+typedef IterBool (MapKK::*InsertKK)(const PairKK& value, eastl::true_type);
+typedef IterBool (MapKK2::*InsertKK2)(const PairKK& value, eastl::true_type);
+static inline IterBool Insert(MapWK& map, const ValueWK& value) { return (map.*(InsertWK)&MapWK::Insert)(value, eastl::true_type()); }
+static inline KeyIterator Insert(MapKW& map, const ValueKW& value) { return map.Insert(value, eastl::false_type()); }
+static inline IterBool Insert(MapKK& map, const PairKK& value) { return (map.*(InsertKK)&MapKK::Insert)(value, eastl::true_type()); }
+static inline IterBool Insert(MapKK2& map, const PairKK& value) { return (map.*(InsertKK2)&MapKK2::Insert)(value, eastl::true_type()); }
+
 // @ 0x005fa290
 bool SP::Thumbnail::cImportExport_s005f_9920::RestoreImportTable()
 {
   ISaveArea* save = GetSaveArea(0x11ac19d);
-  if (!save)
-    return false;
-  IStream* stream = 0;
-  if (!save->Open((void*)0x151c9e0, 0, 1, 6, 1, 0)) {
-    if (stream)
-      stream->Release();
-    return true;
-  }
-  if (stream) {
-    IStream* t = stream;
-    stream = 0;
-    t->Release();
-  }
-  if (!save->Open((void*)0x151c9e0, &stream, 1, 3, 1, 0)) {
-    if (stream)
-      stream->Release();
-    return true;
-  }
-  IReader* r = (IReader*)stream->GetReader();
-  unsigned version, count, len;
-  bool ok;
-  if (r->Read(&version, 4) && version <= 3 && r->Read(&count, 4))
-    ok = true;
-  else
-    ok = false;
-  WStr str;
-  if (ok) {
-    while (count-- != 0) {
-      bool got;
-      if (ok && r->Read(&len, 4)) {
-        str.resize(len);
-        got = r->Read(str.mpBegin, len * 2) != 0;
-      } else {
-        got = false;
-      }
-      Key3 k;
-      k.a = 0;
-      k.b = 0;
-      k.c = 0;
-      if (!got || !r->Read(&k.b, 4) || !r->Read(&k.c, 4) || !r->Read(&k.a, 4)) {
-        ok = false;
-        break;
-      }
-      ok = true;
-      if (version < 3) {
-        WStr tmp;
-        FUN_005f9230((char*)this, 0, (int)k.b, (int)&tmp);
-        PathBuf pb;
-        pb.AssignW(tmp.mpBegin);
-        pb.SetName(str.mpBegin, 0);
-        const wchar_t* p = pb.c_str();
-        const wchar_t* e = p;
-        while (*e)
-          e++;
-        str.assign(p, e);
-        FixPath(&str);
-      }
-      {
-        PairWK pa(WStr(str), Key3(k.a, k.b, k.c));
-        ValueWK va(pa);
-        IterBool ib;
-        mWK.Insert(&ib, va, false);
-      }
-      {
-        PairKW pb2(Key3(k.a, k.b, k.c), WStr(str));
-        ValueKW vb(pb2);
-        IterBool ib;
-        mKW.Insert(&ib, vb, false);
-      }
-    }
-  }
-  if (version >= 2) {
-    if (!ok || !r->Read(&count, 4)) {
-      ok = false;
-    } else {
-      ok = true;
-      while (count-- != 0) {
-        Key3 k;
-        k.a = 0;
-        k.b = 0;
-        k.c = 0;
-        Key3 y;
-        if (!r->Read(&k.b, 4) || !r->Read(&k.c, 4) || !r->Read(&k.a, 4) ||
-            !r->Read(&y.a, 4) || !r->Read(&y.b, 4) || !r->Read(&y.c, 4)) {
-          ok = false;
-          break;
-        }
-        {
-          PairKK p1(y, k);
-          IterBool ib;
-          mKK.Insert(&ib, p1, false);
-        }
-        {
-          PairKK p2(k, y);
-          IterBool ib;
-          mKK2.Insert(&ib, p2, false);
-        }
+  if (save) {
+    EA::AutoRefCount<IStream> stream;
+    if (save->Open(g_0151c9e0, 0, 1, 6, 1, 0) && save->Open(g_0151c9e0, stream.AsPPTypeParam(), 1, 3, 1, 0)) {
+      IReader* reader = (IReader*)stream->GetReader();
+      unsigned version, count;
+      bool ok;
+      if (reader->Read(&version, 4) && version <= 3 && reader->Read(&count, 4))
         ok = true;
+      else
+        ok = false;
+      WStr name;
+      while (ok && count-- > 0) {
+        ok = ok && ReadString(reader, name);
+        Key3 key(0, 0, 0);
+        ok = ok && reader->Read(&key.b, 4) && reader->Read(&key.c, 4) && reader->Read(&key.a, 4);
+        if (ok) {
+          if (version < 3) {  // the old table held the bare file name: put its folder in front
+            WStr folder;
+            ((SP::Thumbnail::cImportExport*)this)->GetFolderForType(key.b, (eastl::basic_string<wchar_t, eastl::allocator>&)folder);
+            PathBuf path;
+            path.AssignWImpl(folder.mpBegin);
+            path.SetNameImpl(name.mpBegin, 0);
+            const wchar_t* p = path.c_str();
+            name.assign(p, p + (WEnd(p) - p));
+            FixPath(&name);
+          }
+          Insert(mWK, MakePair(name, key));
+          Insert(mKW, MakePair(key, name));
+        }
       }
+      if (version >= 2) {
+        ok = ok && reader->Read(&count, 4);
+        while (ok && count-- > 0) {
+          Key3 key(0, 0, 0);
+          Key3 server;
+          ok = ok && reader->Read(&key.b, 4) && reader->Read(&key.c, 4) && reader->Read(&key.a, 4);
+          ok = ok && reader->Read(&server.a, 4) && reader->Read(&server.b, 4) && reader->Read(&server.c, 4);
+          if (ok) {
+            Insert(mKK, MakePair(server, key));
+            Insert(mKK2, MakePair(key, server));
+          }
+        }
+      }
+      stream->Close();
+      return ok;
     }
+    return true;
   }
-  stream->Close();
-  if (stream)
-    stream->Release();
-  return ok;
+  return false;
+}
+
+// ---- types of CreateExportThumb
+struct WideStr { void DeallocateSelf(); };                    // 0x00933960
+struct EditorObject { int GetField78(); };                    // 0x00414e10
+namespace rw { namespace graphics {
+class RasterReceiver {
+ public:
+  int      mFormat;                                           // +0x00
+  char     pad04[0x0c - 0x04];
+  uint16_t mWidth;                                            // +0x0c
+  uint16_t mHeight;                                           // +0x0e
+  uint8_t  mBitsPerPixel;                                     // +0x10
+  int FillSpriteTexture(void* dst, unsigned int size, unsigned char level);  // 0x011f0440
+};
+} }
+namespace ExportThumb {
+struct ExportString {                                         // eastl::string16, constructor and destructor out of line
+  const wchar_t* mpBegin;
+  const wchar_t* mpEnd;
+  const wchar_t* mpCapacity;
+  int mAllocator;
+  ExportString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+  ExportString(const ExportString& x) { ((WStr*)this)->WStr::WStr(*(const WStr*)&x); }
+  ~ExportString() { ((WideStr*)this)->DeallocateSelf(); }
+};
+struct ImageRecord {                                          // a resource with its key
+  void* mpVtbl;
+  int   mRefCount;
+  Key3  mKey;                                                 // +0x08
+};
+struct IResource {
+  virtual int AddRef();
+  virtual int Release();                                      // +0x04
+  virtual void v2();
+  virtual void* AsInterface(uint32_t type);                   // +0x0c
+};
+struct IRecordStream {
+  virtual int v0();
+  virtual int AddRef();
+  virtual int Release();                                      // +0x08
+  virtual void v3(); virtual void v4(); virtual void v5();
+  virtual void* GetStream();                                  // +0x18
+  virtual void v7(); virtual void v8();
+  virtual void Close();                                       // +0x24
+};
+struct IResourceManager {
+  virtual void v0(); virtual void v1(); virtual void v2();
+  virtual bool GetResource(const Key3& key, IResource** out, int, int, int, int);  // +0x0c
+};
+struct ISaveDatabase {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+  virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+  virtual void v10(); virtual void v11(); virtual void v12();
+  virtual bool OpenRecord(const Key3& key, IRecordStream** out, int access, int creation, int, int);  // +0x34
+};
+template <class T> struct Ref {
+  T* mpObject;
+  Ref() : mpObject(0) {}
+  ~Ref() { if (mpObject) mpObject->Release(); }
+  T** AsPPTypeParam()
+  {
+    if (mpObject) {
+      T* const pTemp = mpObject;
+      mpObject = 0;
+      pTemp->Release();
+    }
+    return &mpObject;
+  }
+};
+struct NamePair {                                             // pair<string16, Key>
+  ExportString mName;
+  Key3 mKey;
+};
+struct NameValue {                                            // pair<const string16, Key>
+  int mData[7];
+  __forceinline NameValue(const NamePair& p) { ((ValueWK*)this)->ValueWK::ValueWK(*(const PairWK*)&p); }
+  __forceinline ~NameValue() { ((WideStr*)this)->DeallocateSelf(); }
+};
+struct KeyNameEntry {                                              // pair<Key, string16>
+  Key3 mKey;
+  ExportString mName;
+  ~KeyNameEntry();                                                 // 0x005f8d80
+};
+struct KeyValue {                                             // pair<const Key, string16>
+  int mData[7];
+  __forceinline KeyValue(const KeyNameEntry& p) { ((ValueKW*)this)->ValueKW::ValueKW(*(const PairKW*)&p); }
+  ~KeyValue();                                                // 0x005f8d80
+};
+struct KeyKeyPair {                                           // pair<Key, Key>
+  Key3 a, b;
+  KeyKeyPair(const Key3& x, const Key3& y);                   // 0x005f7940
+};
+struct TableIterator { void* mpNode; void* mpBucket; TableIterator(const TableIterator&); };  // what a multimap's insert returns
+struct InsertResult { void* mpNode; void* mpBucket; bool mbInserted; InsertResult(const InsertResult&); };
+struct NameToKeyMap { InsertResult insert(const NameValue& value); };   // 0x005fa0a0
+struct KeyToNameMap { TableIterator insert(const KeyValue& value); };    // 0x005fa0d0
+struct GuidToKeyMap { InsertResult insert(const KeyKeyPair& value); };  // 0x005f8ed0
+struct KeyToGuidMap { InsertResult insert(const KeyKeyPair& value); };  // 0x005f8f00
+typedef NamePair (__cdecl* MakeNamePairFn)(ExportString, Key3);
+typedef KeyNameEntry (__cdecl* MakeKeyNameFn)(Key3, ExportString);
 }
 
 // @ 0x005fa8d0
-bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(void* pModel, void* pPixels, void* pSaveDb, int zero, bool flag)
+bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(ExportThumb::ImageRecord* pImage, rw::graphics::RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed)
 {
-  (void)pModel; (void)pPixels; (void)zero; (void)flag;
-  if (!pSaveDb) return false;
-  // Reconstructed (behavioural) form; the exact inner sprite/file pipeline is not reproduced.
+  using namespace ExportThumb;
+  cImportExportRetail* const self = (cImportExportRetail*)this;
+  if (!pRaster)
+    return false;
+
+  int format = pRaster->mFormat;
+  int width = pRaster->mWidth;
+  int height = pRaster->mHeight;
+  int bitsPerPixel = pRaster->mBitsPerPixel;
+  void* pixels = (void*)((Coder_s0068_e670*)self->Coder())->InitBitmap(width, height, bitsPerPixel, format == 0x15);
+  // Retail tests the whole of eax here, as for an int result.
+  typedef int (rw::graphics::RasterReceiver::*FillFn)(void*, unsigned int, unsigned char);
+  if (!(pRaster->*(FillFn)&rw::graphics::RasterReceiver::FillSpriteTexture)(pixels, bitsPerPixel * height * width / 8, 0))
+    return false;
+
+  const Key3 key = pImage->mKey;
+  Key3 imageKey(key.a, key.b, key.c);
+  *(Key3*)&self->mCurImage = key;
+  Key3 metadataKey = key;
+  metadataKey.b = 0x30bdee3;
+
+  Ref<IResource> metadataResource;
+  if (((IResourceManager*)SP::ResourceManager())->GetResource(metadataKey, metadataResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+    cAssetMetadata_s005f_9920* metadata = metadataResource.mpObject ? (cAssetMetadata_s005f_9920*)metadataResource.mpObject->AsInterface(0x30bdee3) : 0;
+    if (self->WriteAssetDataToImage(metadata, pImage, embed)) {
+      Key3 recordKey = key;
+      recordKey.b = 0x2f7d0004;
+      Ref<IRecordStream> record;
+      pDatabase->OpenRecord(recordKey, &record.mpObject, 2, 6, 1, 0);
+      if (record.mpObject) {
+        self->Coder()->Serialize(record.mpObject->GetStream(), 0);
+        record.mpObject->Close();
+      }
+
+      ExportString path;
+      if (((eastl::StringProps*)this)->FUN_005f97c0((const wchar_t*)((EditorObject*)metadata)->GetField78(), pImage->mKey.b, (WStr_s005f_8fe0*)&path, useNameAsIs, 0)) {
+        EA::IO::FileStream file(path.mpBegin);
+        file.AddRef();
+        if (file.Open(3, 2, 1, 0)) {
+          self->Coder()->Serialize(&file, 0);
+          file.Close();
+
+          ExportString normalizedPath(path);
+          FixPath((WStr*)&normalizedPath);
+          ((NameToKeyMap*)&self->mNameToKeyMap)->insert(NameValue(((MakeNamePairFn)&FUN_005f9080)(normalizedPath, key)));
+          ((KeyToNameMap*)&self->mKeyToNameMap)->insert(KeyValue(((MakeKeyNameFn)&FUN_005f90c0)(key, normalizedPath)));
+          {
+            Key3 guid;
+            guid.a = self->mnMachineID;
+            guid.b = key.c;
+            guid.c = key.a;
+            ((GuidToKeyMap*)&self->mGuidToKeyMap)->insert(KeyKeyPair(guid, imageKey));
+            ((KeyToGuidMap*)&self->mKeyToGuidMap)->insert(KeyKeyPair(imageKey, guid));
+          }
+          Save();
+          return true;
+        }
+      }
+    }
+  }
   return false;
 }
 
@@ -3280,6 +3414,18 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::Shutdown()
   return true;
 }
 
+// erase(iterator) of mKeyToNameMap, defined in SPEditors/_at_005fadb0.cpp
+struct KeyNameIter_s005fadb0 {
+  void* mpNode;
+  void* mpBucket;
+  KeyNameIter_s005fadb0(void* pNode, void* pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+  KeyNameIter_s005fadb0(const KeyNameIter_s005fadb0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+class KeyNameTable_s005fadb0 {
+ public:
+  KeyNameIter_s005fadb0 erase(KeyNameIter_s005fadb0 i);   // 0x005fadb0
+};
+
 // @ 0x005faec0
 bool SP::Thumbnail::cImportExport_s005f_a8d0::RemoveExportThumb(const Key_s005f_a8d0& key)
 {
@@ -3289,7 +3435,8 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::RemoveExportThumb(const Key_s005f_
     eastl::string16_s005f_a8d0 name(range.first.mpNode->mValue.second);
     EA::IO::File::Remove(name.c_str());
     mNameToKeyMap.erase(range.first.mpNode->mValue.second);
-    mKeyToNameMap.erase(range.first);
+    ((KeyNameTable_s005fadb0*)&mKeyToNameMap)->erase(
+        KeyNameIter_s005fadb0(range.first.mpNode, range.first.mpBucket));
     KeyGuidMap::iterator it2 = mKeyToGuidMap.find(key);
     if (it2 != mKeyToGuidMap.end()) {
       mGuidToKeyMap.erase(it2.mpNode->mValue.second);
@@ -3310,7 +3457,7 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::ImportFromFolder(const Key_s005f_a
 }
 
 // @ 0x005fb350
-cImportInfo& cImportInfo::operator=(const cImportInfo& o)
+__declspec(noinline) cImportInfo& cImportInfo::operator=(const cImportInfo& o)
 {
   mKey0 = o.mKey0;
   mKey4 = o.mKey4;
@@ -3621,7 +3768,7 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
             if (ok) {
                 buf.resize(nlen);
                 pStream->Read(buf.mpBegin, nlen);
-                ImportRead::WStr_Format(&info.mName, L"%hs", buf.mpBegin);
+                AsString16(&info.mName).sprintf(L"%hs", buf.mpBegin);
             }
 
             if (info.mVersion >= 2) {
@@ -3639,12 +3786,12 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
             unsigned dnlen = 0;
             unsigned dlen = 0;
             ok = ok && ImportRead::ReadBytes(pStream, hex, 2) && (dnlen = strtoul(hex, 0, 16)) < 0x100
-                && (buf.resize(dnlen), pStream->Read(buf.mpBegin, dnlen), ImportRead::WStr_Format(&info.mDisplayName, L"%hs", buf.mpBegin), ImportRead::ReadBytes(pStream, hex, 3))
+                && (buf.resize(dnlen), pStream->Read(buf.mpBegin, dnlen), AsString16(&info.mDisplayName).sprintf(L"%hs", buf.mpBegin), ImportRead::ReadBytes(pStream, hex, 3))
                 && (dlen = strtoul(hex, 0, 16)) < 0x1000;
             if (ok) {
                 buf.resize(dlen);
                 pStream->Read(buf.mpBegin, dlen);
-                ImportRead::WStr_Format(&info.mDescription, L"%hs", buf.mpBegin);
+                AsString16(&info.mDescription).sprintf(L"%hs", buf.mpBegin);
             }
 
             hex[2] = 0;
@@ -3655,7 +3802,7 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
             if (ok) {
                 buf.resize(plen);
                 pStream->Read(buf.mpBegin, plen);
-                ImportRead::WStr_Format(&info.mPath, L"%hs", buf.mpBegin);
+                AsString16(&info.mPath).sprintf(L"%hs", buf.mpBegin);
             }
 
             if (info.mVersion >= 5) {
@@ -3694,117 +3841,301 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
 // @ 0x005fc330
 bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut)
 {
-  pOut->instanceID = (uint32_t)-1;
-  pOut->typeID = (uint32_t)-1;
-  pOut->groupID = (uint32_t)-1;
   bool bResult = false;
+  const Key_s005f_c330 invalidKey = {(uint32_t)-1, (uint32_t)-1, (uint32_t)-1};
+  *pOut = invalidKey;
   EA::IO::FileStream stream(path);
   stream.AddRef();
   if (stream.Open(1, 3, 1, 0)) {
     IN::PollenModule* pollen = (IN::PollenModule*)Pollinator_0067cb30();
     IN::ImpInfo info;
-    IN::IRefObj* pObj = 0;
-    bResult = CreateKey(&stream, &info, &pObj);
+    EA::AutoRefCount<IN::IRefObj> image;
+    bResult = CreateKey(&stream, &info, image.AsPPTypeParam());
     stream.Close();
-    SP::Thumbnail::AssetGUID_s005f_c330 guid = info.guid;
-    IN::GuidMapX* gm = (IN::GuidMapX*)&mGuidToKeyMap;
-    IN::GuidMapX::iterator it = gm->find(guid);
-    if (it.mpNode != gm->mpBucketArray[gm->mnBucketCount]) {
-      pOut->instanceID = it.mpNode->mValue.second.instanceID;
-      pOut->typeID = it.mpNode->mValue.second.typeID;
-      pOut->groupID = it.mpNode->mValue.second.groupID;
-      if (pObj) pObj->Release();
-      return false;
-    }
-    Key_s005f_c330 found = {0, 0, 0};
-    if (pollen->mpAssetDir->GetLocalKey(info.assetId, &found)) {
-      IN::IKeyLookup* kl = IN::GetKeyLookup();
-      if (kl->Lookup(&found)) {
-        *pOut = found;
-        if (pObj) pObj->Release();
+
+    {
+      const SP::Thumbnail::AssetGUID_s005f_c330 guid = info.guid;
+      IN::GuidMapX& guidToKeyMap = reinterpret_cast<IN::GuidMapX&>(mGuidToKeyMap);
+      IN::GuidMapX::iterator it = guidToKeyMap.find(guid);
+      if (it.mpNode != guidToKeyMap.mpBucketArray[guidToKeyMap.mnBucketCount]) {
+        *pOut = it.mpNode->mValue.second;
         return false;
       }
     }
+
+    {
+      Key_s005f_c330 found = {0, 0, 0};
+      SP::Pollen::PollinatorAssetDirectory* directory = pollen->mpAssetDir;
+      if (directory->GetLocalKey(info.assetId, reinterpret_cast<EA::ResourceMan::Key*>(&found)) && IN::GetKeyLookup()->Lookup(&found)) {
+        *pOut = found;
+        return false;
+      }
+    }
+
     if (bResult) {
       Key_s005f_c330 newKey = {0, 0, 0};
       ((IN::IIDGen*)IDGenerator_0067de60())->Generate(&newKey, info.idA, info.idB);
-      IN::AssetMeta* pMeta = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IN::AssetMeta();
-      if (pMeta) pMeta->AddRef();
-      pMeta->SetMetadata(&newKey, info.assetId, info.timeCreated, info.name.b, info.authorId,
-                         info.authorName.b, info.desc.b, info.tags.b, "tag:spore.com,2006:ImportedContent", true);
-      pMeta->SetParentAssetID(info.parentId);
-      if (info.guid.mnMachineID == mnMachineID) pMeta->SetFlag(true);
-      for (uint32_t* p = info.idsBegin; p != info.idsEnd; ++p) pMeta->AddTrait(*p);
-      IN::IRecordS* pStreamRec = 0;
+      EA::AutoRefCount<IN::AssetMeta> meta(new ("Thumbnail_cImportExport", 0, 0, 0, 0) IN::AssetMeta());
+      meta->SetMetadata(&newKey, info.assetId, info.timeCreated, info.name.b, info.authorId, info.authorName.b, info.desc.b, info.tags.b,
+                        "tag:spore.com,2006:ImportedContent", true);
+      meta->SetParentAssetID(info.parentId);
+      if (info.guid.mnMachineID == mnMachineID)
+        meta->SetFlag(true);
+      for (uint32_t* p = info.idsBegin; p != info.idsEnd; ++p)
+        meta->AddConsequenceTrait(*p);
+
+      EA::AutoRefCount<IN::IRecordS> embedded;
       IN::Database* saveArea = IN::GetSaveArea(0x11ac19d);
       IN::IResourceFactory* factory = IN::GetManager_s005f_c330()->FindFactory(newKey.typeID, (uint32_t)-1);
       if (!factory) {
         bResult = false;
       } else {
-        IN::ResObjS* pDst = 0;
-        IN::IRecordS* rec = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IN::MemRecord(0, pObj, &newKey, 0, 0);
-        if (rec) rec->AddRef();
-        if (pDst) { IN::ResObjS* t = pDst; pDst = 0; t->Release(); }
-        if (!factory->CreateResource(rec, &pDst, 0, newKey.typeID)) {
-          bResult = false;
-        } else {
-          pDst->key = newKey;
-          FUN_006ad010((char*)pDst);
-          bResult = IN::GetManager_s005f_c330()->WriteResource(pDst, 0, saveArea, 0, 0);
-          FUN_006ac0a0(2, pDst);
-          FUN_006ad010((char*)pMeta);
-          bResult = bResult && IN::GetManager_s005f_c330()->WriteResource(pMeta, 0, saveArea, 0, 0);
-          FUN_006ac0a0(2, pMeta);
-          Key_s005f_c330 imgKey = newKey;
-          imgKey.typeID = 0x2f7d0004;
-          if (!bResult) {
+        {
+          EA::AutoRefCount<IN::ResObjS> resource;
+          EA::AutoRefCount<IN::IRecordS> record(new ("Thumbnail_cImportExport", 0, 0, 0, 0) IN::MemRecord(0, image, &newKey, 0, 0));
+          if (!factory->CreateResource(record, resource.AsPPTypeParam(), 0, newKey.typeID)) {
             bResult = false;
           } else {
-            if (pStreamRec) { IN::IRecordS* t = pStreamRec; pStreamRec = 0; t->Release(); }
-            if (!saveArea->OpenRecord(&imgKey, &pStreamRec, 2, 6, 1, 0)) {
-              bResult = false;
-            } else {
-              bResult = true;
-              mEmbed.Serialize(pStreamRec->GetStream(), 0);
-              pStreamRec->RecordClose();
+            resource->key = newKey;
+            FUN_006ad010((char*)resource.get());
+            bResult = IN::GetManager_s005f_c330()->WriteResource(resource, 0, saveArea, 0, 0);
+            FUN_006ac0a0(2, resource);
+            FUN_006ad010((char*)meta.get());
+            bResult = bResult && IN::GetManager_s005f_c330()->WriteResource(meta, 0, saveArea, 0, 0);
+            FUN_006ac0a0(2, meta);
+            Key_s005f_c330 imageKey = newKey;
+            imageKey.typeID = 0x2f7d0004;
+            bResult = bResult && saveArea->OpenRecord(&imageKey, embedded.AsPPTypeParam(), 2, 6, 1, 0);
+            if (bResult) {
+              mEmbed.Serialize(embedded->GetStream(), 0);
+              embedded->RecordClose();
             }
           }
         }
-        if (rec) rec->Release();
-        if (pDst) pDst->Release();
         if (bResult) {
           *pOut = newKey;
-          xf8 = newKey.instanceID;
-          xfc = newKey.typeID;
-          x100 = newKey.groupID;
+          reinterpret_cast<Key_s005f_c330&>(xf8) = newKey;
           if (info.assetId != (uint64_t)-1) {
-            IN::AssetDirectory* dir = pollen->mpAssetDir;
-            if (dir->GetLocalKey(info.assetId, 0)) dir->RemoveMapping(info.assetId, 1);
-            dir->AddMapping(info.assetId, &newKey);
+            SP::Pollen::PollinatorAssetDirectory* directory = pollen->mpAssetDir;
+            if (directory->GetLocalKey(info.assetId, 0))
+              directory->PurgeAssetById(info.assetId, true);
+            directory->AddMapping(info.assetId, reinterpret_cast<EA::ResourceMan::Key&>(newKey));
           }
-          SP::Thumbnail::GuidKeyPair_s005f_c330 gp(info.guid, *pOut);
-          gm->DoInsertValue(gp, eastl::true_type());
-          IN::KeyGuidMapX* kgm = (IN::KeyGuidMapX*)&mKeyToGuidMap;
-          SP::Thumbnail::KeyGuidPair_s005f_c330 kp(*pOut, info.guid);
-          kgm->DoInsertValue(kp, eastl::true_type());
+          Insert(reinterpret_cast<MapKK&>(mGuidToKeyMap), MakePair(reinterpret_cast<Key3&>(info.guid), reinterpret_cast<Key3&>(*pOut)));
+          Insert(reinterpret_cast<MapKK2&>(mKeyToGuidMap), MakePair(reinterpret_cast<Key3&>(*pOut), reinterpret_cast<Key3&>(info.guid)));
           IN::GetMessageServer()->Post(0x5132ed1, &newKey, 0);
         }
       }
-      if (pStreamRec) pStreamRec->Release();
-      if (pMeta) pMeta->Release();
     }
-    if (pObj) pObj->Release();
   }
   return bResult;
 }
 
+extern "C" __declspec(dllimport) int __cdecl tolower(int);
+extern "C" void* GetDefaultAllocatorX() throw(...);  // 0x00925cb0
+static __forceinline wchar_t CharToLower(wchar_t c) { return c <= 0xff ? (wchar_t)tolower((unsigned char)c) : c; }
+// eastl::allocator and basic_string<wchar_t> as EASTL layers them: every step is an inline function of its own.
+struct NameAllocator {
+  __forceinline void* allocate(size_t n, int flags = 0) { return operator new[](n, kEditorAllocName, flags, 0, kEastlAllocFile, 0xd1); }
+  __forceinline void deallocate(void* p, size_t) { operator delete[](p); }
+};
+__forceinline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
+  memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+  return pDestination + (pSourceEnd - pSource);
+}
+struct WStrCopy {                 // eastl::basic_string<wchar_t>, copied from [first, last)
+  typedef wchar_t value_type;
+  typedef size_t size_type;
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  __forceinline WStrCopy(const WStrCopy& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  __forceinline WStrCopy(const wchar_t* first, const wchar_t* last) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(first, last); }
+  __forceinline ~WStrCopy() { DeallocateSelf(); }
+  __forceinline wchar_t* begin() { return mpBegin; }
+  __forceinline wchar_t* end() { return mpEnd; }
+  __forceinline size_type size() const { return (size_type)(mpEnd - mpBegin); }
+  __forceinline size_type length() const { return size(); }
+  __forceinline wchar_t& operator[](size_type i) { return *(mpBegin + i); }
+  __forceinline void make_lower() {
+    for (wchar_t* p = begin(); p < end(); ++p)
+      *p = (wchar_t)CharToLower(*p);
+  }
+  operator const WStr&() const { return reinterpret_cast<const WStr&>(*this); }
+  __forceinline wchar_t* DoAllocate(size_type n) { return (wchar_t*)reinterpret_cast<NameAllocator&>(mAllocator).allocate(n * sizeof(value_type)); }
+  __forceinline void DoFree(wchar_t* p, size_type n) { if (p) reinterpret_cast<NameAllocator&>(mAllocator).deallocate(p, n * sizeof(value_type)); }
+  __forceinline void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (size_type)(mpCapacity - mpBegin)); }
+  __forceinline wchar_t* GetEmptyString() { return gEmptyString16; }
+  __forceinline void AllocateSelf(size_type n) {
+    if (n > 1) {
+      mpBegin = DoAllocate(n);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      mpBegin = GetEmptyString();
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + 1;
+    }
+  }
+  __forceinline void RangeInitialize(const wchar_t* first, const wchar_t* last) {
+    const size_type n = (size_type)(last - first);
+    AllocateSelf(n + 1);
+    mpEnd = CharStringUninitializedCopy(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+namespace eastl {
+struct DequeEntry48;              // SPEngine/SPID.cpp instantiates DequeBase::DoInit for these two
+struct core_allocator_adapter {
+  void* mpCoreAllocator;
+  unsigned int mnFlags;
+};
+}
+struct Deque;
+namespace EA {
+namespace IO {
+class DirectoryIterator {
+ public:
+  uint32_t mnListSize;            // +0x00
+  int mnRecursionIndex;           // +0x04
+  unsigned short* mpBaseDirectory;  // +0x08
+  uint32_t mBaseDirectoryLength;  // +0x0c
+  DirectoryIterator() : mnListSize(0), mnRecursionIndex(0), mpBaseDirectory(0), mBaseDirectoryLength(0) {}
+  unsigned Read(const wchar_t* dir, ::Deque* list, const wchar_t* pattern, unsigned flags, unsigned maxCount, bool wantTimes);  // 0x0092ef40
+};
+struct DirectoryEntry {           // 0x30 bytes
+  uint32_t mType;                 // +0x00
+  WStr mName;                     // +0x04
+  uint32_t mTimes[7];             // +0x14
+};
+}
+}
+struct Deque {                    // eastl::deque<EA::IO::DirectoryEntry>, four entries per subarray
+  typedef eastl::DequeIterator_s005f_8fe0<EA::IO::DirectoryEntry, void, 4> iterator;
+  EA::IO::DirectoryEntry** mpPtrArray;                 // +0x00
+  size_t mnPtrArraySize;                               // +0x04
+  iterator mItBegin;                                   // +0x08
+  iterator mItEnd;                                     // +0x18
+  void* mpAllocator;                                   // +0x28
+  const char* mpName;                                  // +0x2c
+  Deque(void* pAllocator = GetDefaultAllocatorX(), const char* pName = 0) : mpPtrArray(0), mnPtrArraySize(0), mpAllocator(pAllocator), mpName(pName) {
+    reinterpret_cast<eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*>(this)->DoInit(0);
+  }
+  ~Deque();                                            // 0x005f96c0
+};
+
+struct WStr_s0042_92a0 { __declspec(noalias) void AllocateSelf(unsigned int n); };
+struct WStrCopy2 {                // the same copy where retail calls the allocation
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  __forceinline WStrCopy2(const WStrCopy& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+    const wchar_t* const first = x.mpBegin;
+    const wchar_t* const last = x.mpEnd;
+    Allocate((unsigned)(last - first) + 1);
+    memcpy(mpBegin, first, (last - first) * sizeof(wchar_t));
+    mpEnd = mpBegin + (last - first);
+    *mpEnd = 0;
+  }
+  __forceinline void Allocate(unsigned n) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(n); }
+  __forceinline ~WStrCopy2() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      operator delete[](mpBegin);
+  }
+};
+// The pairs, with their bodies here as in EASTL's headers (retail's copies are 0x005f8700, 0x005f8690 and, for the
+// string, 0x0056e2d0): cl then knows that they do not keep the strings they copy.
+struct NameString_005fc9f0 {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  __declspec(noinline) NameString_005fc9f0(const NameString_005fc9f0& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+    reinterpret_cast<WStrCopy*>(this)->RangeInitialize(x.mpBegin, x.mpEnd);
+  }
+  __forceinline ~NameString_005fc9f0() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      operator delete[](mpBegin);
+  }
+};
+struct KeyNamePair_005fc9f0 {
+  Key3 first;
+  NameString_005fc9f0 second;
+  __declspec(noinline) KeyNamePair_005fc9f0(const Key3& a, const NameString_005fc9f0& b) : first(a), second(b) {}
+  operator const PairKW&() const { return reinterpret_cast<const PairKW&>(*this); }
+};
+struct NameKeyPair_005fc9f0 {
+  NameString_005fc9f0 first;
+  Key3 second;
+  __declspec(noinline) NameKeyPair_005fc9f0(const NameString_005fc9f0& a, const Key3& b) : first(a), second(b) {}
+  operator const PairWK&() const { return reinterpret_cast<const PairWK&>(*this); }
+};
+static __forceinline KeyNamePair_005fc9f0 MakeNamePair(Key3 key, WStrCopy2 name) { return KeyNamePair_005fc9f0(key, reinterpret_cast<const NameString_005fc9f0&>(name)); }
+static __forceinline NameKeyPair_005fc9f0 MakeNamePair(WStrCopy name, Key3 key) { return NameKeyPair_005fc9f0(reinterpret_cast<const NameString_005fc9f0&>(name), key); }
+static __forceinline void Insert(MapWK_s005f_8fe0& map, const ValueWK& value) { map.DoInsertValue(reinterpret_cast<const PairWK_s005f_8fe0&>(value), eastl::true_type()); }
+static __forceinline IterWK_s005f_8fe0 EndOf(const MapWK_s005f_8fe0& map) { return IterWK_s005f_8fe0(map.mpBucketArray + map.mnBucketCount); }
+static __forceinline bool operator==(const IterWK_s005f_8fe0& a, const IterWK_s005f_8fe0& b) { return a.mpNode == b.mpNode; }
+static __forceinline void InsertPair(MapKW& map, const PairKW& pair) { const ValueKW value(pair); Insert(map, value); }
+static __forceinline unsigned WLength(const wchar_t* p) {
+  const wchar_t* pEnd = p;
+  while (*pEnd)
+    ++pEnd;
+  return (unsigned)(pEnd - p);
+}
+
+struct FileIterator_005fc9f0 : Deque::iterator {
+  __forceinline FileIterator_005fc9f0(const Deque::iterator& x) { mpCurrent = x.mpCurrent; mpBegin = x.mpBegin; mpEnd = x.mpEnd; mpCurrentArrayPtr = x.mpCurrentArrayPtr; }
+  __forceinline const EA::IO::DirectoryEntry& operator*() const { return *mpCurrent; }
+  __forceinline const EA::IO::DirectoryEntry* operator->() const { return mpCurrent; }
+  __forceinline bool operator!=(const FileIterator_005fc9f0& x) const { return mpCurrent != x.mpCurrent; }
+};
+static __forceinline FileIterator_005fc9f0 Begin(const Deque& entries) { return FileIterator_005fc9f0(entries.mItBegin); }
+static __forceinline FileIterator_005fc9f0 End(const Deque& entries) { return FileIterator_005fc9f0(entries.mItEnd); }
+
+static __forceinline void InsertPair(MapWK_s005f_8fe0& map, const PairWK& pair) { const ValueWK value(pair); Insert(map, value); }
+
 // @ 0x005fc9f0
-bool cImportExportCtor::ScanFolder(const void* a, void* b, void* c)
+// Imports the .png files of one folder that the import table does not know yet, up to 500 in one scan.  Names that
+// are still there leave importedNames.
+bool cImportExportCtor::ScanFolder(const eastl::string16_s005f_c330& folder, SetWStr_s005f_8fe0& importedNames, int& count)
 {
-  (void)a;
-  (void)b;
-  (void)c;
-  return false;
+  bool foundNew = false;
+  Deque entries;
+  {
+    EA::IO::DirectoryIterator directory;
+    directory.Read(folder.mpBegin, &entries, L"*.png", 2, 0x100000, false);
+  }
+
+  for (FileIterator_005fc9f0 it = Begin(entries), itEnd = End(entries); it != itEnd; ++it) {
+    const WStr& entryName = it->mName;
+    PathBuf path;
+    path.AssignWImpl(folder.mpBegin);
+    path.SetNameImpl(entryName.mpBegin, false);
+
+    const wchar_t* const fullPath = path.c_str();
+    WStrCopy name(fullPath, fullPath + WLength(fullPath));
+    name.make_lower();
+    uint32_t i = 0;
+    const uint32_t length = name.length();
+    for (; i < length; ++i)
+      if (name[i] == L'\\')
+        name[i] = L'/';
+
+    if (reinterpret_cast<MapWK_s005f_8fe0&>(mNameToKeyMap).find(reinterpret_cast<const WStr_s005f_8fe0&>(name)) == EndOf(reinterpret_cast<MapWK_s005f_8fe0&>(mNameToKeyMap)) && (uint32_t)count < 500) {
+      Key3 key(0, 0, 0);
+      if (ImportNewAsset(path.c_str(), reinterpret_cast<Key_s005f_c330*>(&key)) || key.a != 0xffffffff || key.b != 0xffffffff || key.c != 0xffffffff) {
+        InsertPair(reinterpret_cast<MapKW&>(mKeyToNameMap), MakeNamePair(key, name));
+        ++count;
+        foundNew = true;
+      }
+      InsertPair(reinterpret_cast<MapWK_s005f_8fe0&>(mNameToKeyMap), MakeNamePair(name, key));
+    } else {
+      reinterpret_cast<StrTable&>(importedNames).erase(&entryName);
+    }
+  }
+  return foundNew;
 }
 
 extern "C" char g_13fa0c0[];   // cImportExportCtor vtable
@@ -3815,10 +4146,26 @@ cImportExportCtor::cImportExportCtor()
 }
 
 // @ 0x005fd0a0
-unsigned char cImportExportCtor::ScanForImports()
+// Imports the new thumbnails of the eight export folders; true when any of them changed the import table.
+bool cImportExportCtor::ScanForImports()
 {
-  // Reconstructed (behavioural) skeleton: scans the eight folder paths.
-  return 0;
+  SetWStr_s005f_8fe0 importedNames;
+  for (eastl::NameKeyMap_s005f_c330::iterator it = mNameToKeyMap.begin(), end = mNameToKeyMap.end(); it != end; ++it)
+    importedNames.insert(reinterpret_cast<const WStr_s005f_8fe0&>(it.mpNode->mValue.first));
+
+  bool changed;
+  {
+    int count = 0;
+    changed = ScanFolder(s104, importedNames, count);
+    changed |= ScanFolder(s114, importedNames, count);
+    changed |= ScanFolder(s124, importedNames, count);
+    changed |= ScanFolder(s134, importedNames, count);
+    changed |= ScanFolder(s144, importedNames, count);
+    changed |= ScanFolder(s154, importedNames, count);
+    changed |= ScanFolder(s164, importedNames, count);
+    changed |= ScanFolder(s174, importedNames, count);
+  }
+  return changed;
 }
 
 namespace SP {
@@ -3827,7 +4174,7 @@ struct IMessageServerListen {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void AddListener(uint32_t id, void* listener);   // +0x24
 };
-IMessageServerListen* GetMessageServer24();   // 0x0067dcc0
+__forceinline IMessageServerListen* GetMessageServer24() { return (IMessageServerListen*)SP::MessageServer(); }  // 0x0067dcc0
 }
 }
 struct SysInfoBlock {  // 0xd8-byte CBig-style block filled by GetSystemInfo
@@ -3837,60 +4184,240 @@ struct SysInfoBlock {  // 0xd8-byte CBig-style block filled by GetSystemInfo
 };
 void __stdcall GetSystemInfoBlock(SysInfoBlock* out);                              // 0x006b8680
 void __cdecl StringCtorW(void* out, int alloc, const void* lit, const void* src);  // 0x00473020
-extern "C" char kDriveString[];                                                    // 0x013f3da0
-extern void* g_15fd918;                                                            // 0x015fd918
+namespace SP { namespace Pollen { extern const wchar_t gMetadataAuthorFormat[]; } }  // 0x013f3da0 (L"%hs")
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 
+struct il2c_vc0_s005fd880 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_013f3da0[];
+extern "C" unsigned char g_015fd918[];
+extern "C" void __cdecl FUN_00473020(...);
+struct C_005f8ad0_s005fd880 { void FUN_005f8ad0(); };
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" void __cdecl FUN_006b8680(...);
 // @ 0x005fd880
 bool cImportExportCtor::Init(unsigned char useFirst)
 {
-  SysInfoBlock info;
-  GetSystemInfoBlock(&info);
-  mnMachineID = EA::Hash::FNV1_String8(*(const char**)(info.d + 4), 0x811c9dc5, 0);
-  mnMachineID = EA::Hash::FNV1_String8(*(const char**)(info.d + 0x60), mnMachineID, 0);
-
-  struct { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; } drive;
-  StringCtorW(&drive, 0, kDriveString, 0);
-  wchar_t serial[0x20];
-  if (EA::IO::GetDriveSerialNumber(drive.mpBegin, serial) == 10)
-    mnMachineID = EA::Hash::FNV1_String16(serial, mnMachineID, 0);
-
-  mFlag184 = useFirst;
-  SP::Thumbnail::cImportExport* self = (SP::Thumbnail::cImportExport*)this;
-  self->SetupExportFolderPath(0x54a8fe1, &s114, 0xffffffff);
-  if (*(int*)(*(char**)((char*)g_15fd918 + 0x3c) + 0x118) == 0) {
-    self->SetupExportFolderPath(0x54a8fe0, &s104, 0xffffffff);
-    self->SetupExportFolderPath(0x54a8fe2, &s124, 0xffffffff);
-    self->SetupExportFolderPath(0x54a8fe3, &s134, 0xffffffff);
-    self->SetupExportFolderPath(0x54a8fe4, &s144, 0xffffffff);
-    self->SetupExportFolderPath(0x54a8fe5, &s154, 0xffffffff);
-    self->SetupExportFolderPath(0x55d09da, &s164, 0xffffffff);
-    self->SetupExportFolderPath(0x8d780fde, &s174, 0xbf170c98);
-  }
-  ((SP::Thumbnail::cImportExport_s005f_9920*)this)->RestoreImportTable();
-  if (ScanForImports())
-    ((SP::Thumbnail::cImportExport_s005f_a8d0*)this)->Save();
-  SP::Thumbnail::GetMessageServer24()->AddListener(0x24ce123, this);
-  if ((((char*)drive.mpCapacity - (char*)drive.mpBegin) & ~1) > 2 && drive.mpBegin)
-    operator delete[](drive.mpBegin);
-  return true;
+    int v_l216;
+    int v_l176[44];
+    int v_l212[4];
+    int v_l196[5];
+    int t1002 = (int)this;
+    ((SystemInfoData*)&v_l176)->SystemInfoData::SystemInfoData();
+    FUN_006b8680((unsigned int)((int)((int)&v_l176)));
+    int t1012 = (int)EA::Hash::FNV1_String8((char const *)(v_l176[0]), (unsigned int)(-2128831035), 0);
+    mnMachineID = t1012;
+    mnMachineID = (int)EA::Hash::FNV1_String8((char const *)(v_l176[20]), (unsigned int)t1012, 0);
+    *(unsigned char*)&(v_l216) = 0;
+    FUN_00473020((unsigned int)((int)((int)&v_l212)), v_l216, g_013f3da0, (unsigned int)(v_l176[32]));
+    if ((int)EA::IO::GetDriveSerialNumber((wchar_t const *)(v_l212[0]), (wchar_t *)((int)&v_l196)) == 10) {
+        mnMachineID = (int)EA::Hash::FNV1_String16((wchar_t const *)((int)&v_l196), (unsigned int)mnMachineID, 0);
+    }
+    mFlag184 = (unsigned char)(unsigned char)((unsigned char)useFirst);
+    ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772577, (void *)(t1002 + 276), (unsigned int)(-1));
+    if (*(int*)((char*)*(int*)((char*)(*(int*)g_015fd918) + 60) + 280) == 0) {
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772576, (void *)(t1002 + 260), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772578, (void *)(t1002 + 292), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772579, (void *)(t1002 + 308), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772580, (void *)(t1002 + 324), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772581, (void *)(t1002 + 340), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(89983450, (void *)(t1002 + 356), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath((unsigned int)(-1921511458), (void *)(t1002 + 372), (unsigned int)(-1089008488));
+    }
+    ((SP::Thumbnail::cImportExport_s005f_9920*)t1002)->RestoreImportTable();
+    if ((unsigned char)((int)((cImportExportCtor*)t1002)->ScanForImports()) != (unsigned char)0) {
+        ((C_005f8ad0_s005fd880*)t1002)->FUN_005f8ad0();
+    }
+    ((il2c_vc0_s005fd880*)FUN_0067dcc0())->s9(t1002, 38592803);
+    int t1100 = (v_l212[0]);
+    if ((((v_l212[2]) - t1100) & (-2)) > 2) {
+        if (t1100 != 0) {
+            operator delete[]((void *)t1100);
+        }
+    }
+    ((SystemInfoData*)&v_l176)->SystemInfoData::~SystemInfoData();
+    return true;
 }
 
-// @ 0x005fda40
-bool HandlerStub::Handler(uint32_t id, void* p)
-{
-  if (id == 0x24ce123 && p) {
-    VecHandle v;
-    VecHandle* pv = &v;
-    v.mpBegin = 0; v.a = 0; v.b = 0;
-    ImportAssets(p, pv);
-    if (v.mpBegin && ((int*)v.mpBegin)[-1]) operator delete(v.mpBegin);
+struct S_008d3ac0 { int Count() const; };                      // 0x008d3ac0
+struct cConfigMessage { void* GetPath(int index); };           // 0x00688ed0
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 { __declspec(noalias) void push_back(const Triple_004e19a0& value); };   // 0x004e19a0
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10
+namespace mig_s00426430 { struct ByteVector { __declspec(noalias) void DoInsertValue(char* position, const char* value); }; }      // 0x00426730
+
+namespace ImportFiles {
+struct ImportString {                                         // eastl::string16
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  ImportString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+  __forceinline explicit ImportString(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text, text + eastl::CharStrlen(text)); }
+  __forceinline void AllocateSelf() {
+    mpBegin = gEmptyString16;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 1;
   }
-  return true;
+  __forceinline void AllocateSelf(uint32_t n) {
+    if (n > 1) {
+      mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      AllocateSelf();
+    }
+  }
+  __forceinline void RangeInitialize(const wchar_t* first, const wchar_t* last) {
+    const uint32_t n = (uint32_t)(last - first);
+    AllocateSelf(n + 1);
+    memcpy(mpBegin, first, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+  }
+  ImportString(const ImportString& x) { ((WStr*)this)->WStr::WStr(*(const WStr*)&x); }
+  ~ImportString() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      operator delete[](mpBegin);
+  }
+};
+struct NamePair {                                             // pair<string16, Key>
+  ImportString mName;
+  Key3 mKey;
+};
+struct NameValue {                                            // pair<const string16, Key>
+  int mData[7];
+  __forceinline NameValue(const NamePair& p) { ((ValueWK*)this)->ValueWK::ValueWK(*(const PairWK*)&p); }
+  __forceinline ~NameValue() { ((ImportString*)this)->~ImportString(); }
+};
+struct KeyNameEntry {                                         // pair<Key, string16>
+  Key3 mKey;
+  ImportString mName;
+};
+struct KeyValue {                                             // pair<const Key, string16>
+  int mData[7];
+  __forceinline KeyValue(const KeyNameEntry& p) { ((ValueKW*)this)->ValueKW::ValueKW(*(const PairKW*)&p); }
+  __forceinline ~KeyValue() { ((ImportString*)(mData + 3))->~ImportString(); }
+};
+struct NameInserted { void* mpNode; void* mpBucket; bool mbInserted; NameInserted(const NameInserted& x) : mpNode(x.mpNode), mpBucket(x.mpBucket), mbInserted(x.mbInserted) {} };   // what the map's insert returns
+struct NameToKeyMap : MapWK {
+  typedef NameInserted (MapWK::*InsertFn)(const NameValue&, eastl::true_type);
+  __forceinline void insert(const NameValue& value) { (this->*(InsertFn)&MapWK::Insert)(value, eastl::true_type()); }
+};
+struct KeyToNameMap : MapKW {
+  __forceinline void insert(const KeyValue& value) { MapKW::Insert((const ValueKW&)value, eastl::false_type()); }
+};
+typedef NamePair (__cdecl* MakeNamePairFn)(ImportString, Key3);
+typedef KeyNameEntry (__cdecl* MakeKeyNameFn)(Key3, ImportString);
+struct KeyList {                                              // eastl::vector<Key, sp_vector_allocator>
+  Key3* mpBegin;
+  Key3* mpEnd;
+  Key3* mpCapacity;
+  void push_back(const Key3& key) {
+    if (mpEnd < mpCapacity) {
+      Key3* const slot = mpEnd++;
+      if (slot)
+        *slot = key;
+    } else {
+      ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)mpEnd, (const EA::ResourceMan::Key&)key);
+    }
+  }
+};
+struct FlagList {                                             // eastl::vector<bool, sp_vector_allocator>
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int mAllocator[2];
+  FlagList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~FlagList() {
+    if (mpBegin && ((int*)mpBegin)[-1])
+      operator delete[](mpBegin);
+  }
+  void push_back(const char& value) {
+    if (mpEnd < mpCapacity) {
+      char* const slot = mpEnd++;
+      if (slot)
+        *slot = value;
+    } else {
+      ((mig_s00426430::ByteVector*)this)->DoInsertValue(mpEnd, &value);
+    }
+  }
+};
+struct KnownName {                                            // the map's const_iterator
+  const NodeWK_s005f_8fe0* mpNode;
+  NodeWK_s005f_8fe0* const* mpBucket;
+  KnownName(const IterWK_s005f_8fe0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+struct ImportMessageField { const void* mpValue; int mPad; };
 }
 
+// Imports the files dropped on the game.  Collects the key of each creation and whether it is new, and tells the
+// message server what was found.
 // @ 0x005fd260
 __declspec(noinline) void HandlerStub::ImportAssets(void* a, VecHandle* out)
 {
-  (void)a;
-  out->mpBegin = 0;   // placeholder: no imported assets until the import loop is reconstructed
+  using namespace ImportFiles;
+  cImportExportCtor* const self = (cImportExportCtor*)this;
+  KeyList& keys = *(KeyList*)out;
+  const uint32_t count = ((const S_008d3ac0*)a)->Count();
+  FlagList isNew;
+  for (uint32_t i = 0; i < count; ++i) {
+    const wchar_t* const path = (const wchar_t*)((cConfigMessage*)a)->GetPath(i);
+    Key3 key(0, 0, 0);
+    WStrCopy name(path, path + eastl::CharStrlen(path));
+    for (wchar_t* p = name.mpBegin; p < name.mpEnd; ++p) {
+      const wchar_t c = *p;
+      *p = c <= 0xff ? (wchar_t)tolower((unsigned char)c) : c;
+    }
+    for (uint32_t j = 0, length = (uint32_t)(name.mpEnd - name.mpBegin); j < length; ++j)
+      if (name.mpBegin[j] == L'\\')
+        name.mpBegin[j] = L'/';
+
+    MapWK_s005f_8fe0& nameToKey = reinterpret_cast<MapWK_s005f_8fe0&>(self->mNameToKeyMap);
+    const KnownName known(nameToKey.find(reinterpret_cast<const WStr_s005f_8fe0&>(name)));
+    if (known.mpNode == nameToKey.mpBucketArray[nameToKey.mnBucketCount]) {
+      if (self->ImportNewAsset(path, reinterpret_cast<Key_s005f_c330*>(&key))) {
+        Key3 metadataKey = key;
+        metadataKey.b = 0x30bdee3;
+        ExportThumb::Ref<ExportThumb::IResource> metadataResource;
+        if (((ExportThumb::IResourceManager*)SP::ResourceManager())->GetResource(metadataKey, metadataResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+          EditorObject* const metadata = metadataResource.mpObject ? (EditorObject*)metadataResource.mpObject->AsInterface(0x30bdee3) : 0;
+          ImportString exportPath;
+          if (((eastl::StringProps*)this)->FUN_005f97c0((const wchar_t*)metadata->GetField78(), key.b, (WStr_s005f_8fe0*)&exportPath, 0, 0)) {
+            EA::IO::FileStream file(exportPath.mpBegin);
+            file.AddRef();
+            if (file.Open(3, 1, 1, 0)) {
+              self->mEmbed.Serialize(&file, 0);
+              file.Close();
+              FixPath((WStr*)&exportPath);
+              ((NameToKeyMap*)&self->mNameToKeyMap)->insert(((MakeNamePairFn)&FUN_005f9080)(exportPath, key));
+              ((KeyToNameMap*)&self->mKeyToNameMap)->insert(((MakeKeyNameFn)&FUN_005f90c0)(key, exportPath));
+              ((SP::Thumbnail::cImportExport_s005f_a8d0*)this)->Save();
+              ((TripleVector_004e19a0*)out)->push_back((const Triple_004e19a0&)key);
+              isNew.push_back(true);
+            }
+          }
+        }
+      } else if (key.a != 0xffffffff || key.b != 0xffffffff || key.c != 0xffffffff) {
+        keys.push_back(key);
+        isNew.push_back(false);
+      }
+    } else {
+      keys.push_back(reinterpret_cast<const Key3&>(known.mpNode->mValue.second));
+      isNew.push_back(false);
+    }
+  }
+
+  if (keys.mpBegin != keys.mpEnd) {
+    ImportMessageField message[3];
+    message[2].mpValue = 0;
+    message[0].mpValue = &keys;
+    message[1].mpValue = &isNew;
+    IN::GetMessageServer()->Post(0x5132389, (Key_s005f_c330*)message, 0);
+  } else {
+    IN::GetMessageServer()->Post(0x60b3d03, 0, 0);
+  }
 }

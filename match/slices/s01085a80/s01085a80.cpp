@@ -1,5 +1,5 @@
 // slice s01085a80 -- Havok 3.1 hkWorld batch add/remove of entities, actions and phantoms, plus
-// the broadphase/narrowphase getPenetrations query.
+// (The action add, phantom batches and getPenetrations are in src/game/Havok/_at_01080000.cpp.)
 //
 // Equivalent portable source, not byte-exact.  The HK_TIMER_* telemetry, the hkThreadMemory stack
 // arrays and the pending-operation queue guard are modelled as named helpers, so the frame layout
@@ -8,6 +8,7 @@
 // Module flags: /vc71 (Havok dependency), /O2 /MD /Gy /EHsc /TP.
 #include <stddef.h>
 #include "types.h"
+#include <intrin.h>
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -85,39 +86,31 @@ static inline void hkStackFree(void* data, int caps, int elemSize)
         tm->deallocateChunk(data, (caps & HK_ARRAY_FLAG_MASK) * elemSize, 0x14);
 }
 
-// Inline (stack-resident) arrays keep caps with the sign bit set, so their free is a no-op.
-static inline void hkStackInlineFree(void* data, int caps, int elemSize)
-{
-    if (caps >= 0) {
-        hkThreadMemory* tm = hkThreadMemoryInstance();
-        tm->deallocateChunk(data, (caps & HK_ARRAY_FLAG_MASK) * elemSize, 0x14);
-    }
-}
-
 // ------------------------------------------------------------------ telemetry (hkMonitorStream)
 struct hkTimerEntry3 { const char* name; u32 time; u32 pad; };                       // 12 bytes
 struct hkTimerEntry4 { const char* name; u32 time; u32 pad; const char* name2; };    // 16 bytes
-static inline u32 hkRdtsc() { u32 t; __asm { rdtsc } __asm { mov t, eax } return t; }
-static inline bool hkTimerHasRoom()
+// The timers keep only the low 32 bits of the time stamp counter.
+typedef u32 (__cdecl* ReadTicksLow)();
+static __forceinline void hkTimerSplit(const char* name)
 {
-    return (u32)TlsGetValue(g_hkMonitorStreamCurrentTls) < (u32)TlsGetValue(g_hkMonitorStreamEndTls);
-}
-static inline void hkTimerSplit(const char* name)
-{
-    if (hkTimerHasRoom()) {
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
         hkTimerEntry3* p = (hkTimerEntry3*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p->name = name;
-        p->time = hkRdtsc();
+        volatile u32 ticks = ((ReadTicksLow)__rdtsc)();
+        p->time = ticks;
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
     }
 }
-static inline void hkTimerBeginList(const char* name, const char* name2)
+static __forceinline void hkTimerBeginList(const char* name, const char* name2)
 {
-    if (hkTimerHasRoom()) {
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
         hkTimerEntry4* p = (hkTimerEntry4*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p->name = name;
         p->name2 = name2;
-        p->time = hkRdtsc();
+        volatile u32 ticks = ((ReadTicksLow)__rdtsc)();
+        p->time = ticks;
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
     }
 }
@@ -263,7 +256,28 @@ public:
     const char* m_name;                              // +0x14
 };
 
-struct hkCollisionInput { char pad0[8]; float m_tolerance; };            // tolerance at +0x08
+// An hkBool is a class, so functions return it through a hidden pointer.
+class hkBool { public: hkBool(bool b) : m_bool(b) {} operator bool() const { return m_bool != 0; } char m_bool; };
+
+// The agent functions of a pair of shape types, and the tables that lead to them.
+struct hkAgentFuncs {
+    void* m_createFunc;                              // +0x00
+    void (*m_getPenetrationsFunc)(const hkCollidable&, const hkCollidable&, const hkCollisionInput&, hkCdBodyPairCollector&);   // +0x04
+    void* m_getClosestPointFunc;                     // +0x08
+    void* m_linearCastFunc;                          // +0x0c
+    u32   m_flags;                                   // +0x10
+};
+class hkCollisionDispatcher { public:
+    char pad0[0x190];                                // +0x000
+    u8   m_agent2Types[32][32];                      // +0x190
+    u8   m_agent2TypesPred[32][32];                  // +0x590
+    hkAgentFuncs m_agent2Func[64];                   // +0x990
+};
+struct hkCollisionInput {
+    const hkCollisionDispatcher* m_dispatcher;       // +0x00
+    const void* m_filter;                            // +0x04
+    float m_tolerance;                               // +0x08
+};
 struct hkProcessCollisionInput { char pad0[8]; float m_tolerance; };     // +0x08
 
 class hkCollidableCollidableFilter { };     // opaque, reached at hkCollisionFilter+8
@@ -271,7 +285,7 @@ class hkCollidableCollidableFilter { };     // opaque, reached at hkCollisionFil
 class hkCdBodyPairFilterIface {
 public:
     virtual char* slot0();                                                  // +0x00
-    virtual char* isCollisionEnabled(char* out, const void* a, const void* b);   // +0x04
+    virtual hkBool isCollisionEnabled(const hkCollidable& a, const hkCollidable& b) const;   // +0x04
 };
 
 class hkCollisionFilter {
@@ -280,8 +294,6 @@ public:
     hkCdBodyPairFilterIface m_iface;       // +0x08
 };
 
-// Shape-pair dispatch table of an hkCdBodyPairCollector; the byte table and the handler pointers
-// live in the collector's class data block, which is reached through its vtable pointer.
 class hkCdBodyPairCollector {
 public:
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -377,104 +389,6 @@ public:
     void executePendingOperations();                                      // 0x01082bf0
 };
 
-// Bounds of one object, as the broadphase takes them.
-struct hkAabb { float m_min[4]; float m_max[4]; };
-
-// Pending batch operation on phantoms: the head of a queued hkWorldOperationBase.
-struct hkPhantomBatchOperation { u8 m_type; hkPhantom* const* m_phantoms; u16 m_numPhantoms; };
-
-struct hkTypedBroadPhaseHandlePairStorage { void* m_a; void* m_b; };
-
-static __forceinline void* AllocateStack(hkThreadMemory& memory, int numBytes)
-{
-    const int size = (numBytes + 16) & ~15;
-    char* const start = (char*)memory.m_current;
-    char* const end = start + size;
-    if (end <= (char*)memory.m_end)
-    {
-        memory.m_current = end;
-        return start;
-    }
-    return memory.allocate(size);
-}
-
-static __forceinline void DeallocateStack(hkThreadMemory& memory, void* p)
-{
-    memory.m_current = p;
-    if (p == memory.m_preallocStart)
-        memory.releaseBlock(p);
-}
-
-// Empty array over a block of the thread's stack allocator.
-template <class T>
-struct hkLocalArray : public hkArray<T>
-{
-    T* m_localMemory;
-
-    __forceinline void pushBackUnchecked(const T& value) { this->m_data[this->m_size++] = value; }
-    __forceinline hkLocalArray(int size)
-    {
-        this->m_data = 0;
-        this->m_size = 0;
-        this->m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-        this->m_data = (T*)AllocateStack(*hkThreadMemoryInstance(), size * (int)sizeof(T));
-        this->m_capacityAndFlags = size | HK_ARRAY_DONT_DEALLOCATE;
-        m_localMemory = this->m_data;
-    }
-    __forceinline ~hkLocalArray()
-    {
-        T* const block = m_localMemory;
-        DeallocateStack(*hkThreadMemoryInstance(), block);
-        if ((this->m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
-            hkThreadMemoryInstance()->deallocateChunk(this->m_data, (this->m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
-    }
-};
-
-static __forceinline void Unlock(hkWorld& world)
-{
-    if (--world.m_lockCount == 0 && world.m_pendingOperationsCount != 0 && !world.m_blockExecutingPendingOperations)
-        world.executePendingOperations();
-}
-
-// Array that starts in its own storage.
-template <class T, int N>
-struct hkInplaceArray : public hkArray<T>
-{
-    T m_storage[N];
-
-    __forceinline hkInplaceArray()
-    {
-        this->m_data = m_storage;
-        this->m_size = 0;
-        this->m_capacityAndFlags = N | HK_ARRAY_DONT_DEALLOCATE;
-    }
-    __forceinline ~hkInplaceArray()
-    {
-        if ((this->m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
-            hkThreadMemoryInstance()->deallocateChunk(this->m_data, (this->m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
-    }
-};
-
-// Pending operation on one action: the head of a queued hkWorldOperationBase.
-struct hkActionOperation { u8 m_type; hkAction* m_action; };
-
-static __forceinline void AddReference(hkReferencedObject& object)
-{
-    if (object.m_memSizeAndFlags != 0)
-        object.m_referenceCount++;
-}
-
-static __forceinline int FindFreeSlot(const hkArray<hkAction*>& actions)
-{
-    const int size = actions.m_size;
-    for (int i = 0; i < size; i++)
-    {
-        if (actions.m_data[i] == 0)
-            return i;
-    }
-    return -1;
-}
-
 // ===========================================================================
 // @ 0x01085a80  hkWorld::removeEntityBatch
 // ===========================================================================
@@ -547,267 +461,4 @@ void hkWorld::removeEntityBatch(hkEntity* const* entities, int numEntities)
     if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
         executePendingOperations();
     hkStackFree(a1.m_data, a1.m_caps, 4);
-}
-
-// ===========================================================================
-// @ 0x01085e60  hkWorld::addActionImmediately (unnamed in the symbol DB)
-// ===========================================================================
-hkAction* hkWorld::addActionImmediately(hkAction* action)
-{
-    if (m_lockCount != 0)
-    {
-        hkActionOperation op;
-        op.m_type = 0xa;
-        op.m_action = action;
-        m_pendingOperations->queueOperation((const hkWorldOperationBase&)op);
-        return 0;
-    }
-
-    AddReference(*action);
-    m_lockCount++;
-
-    hkInplaceArray<hkEntity*, 4> entities;
-    action->getReferencedEntities(&entities);
-    action->m_world = this;
-
-    hkEntity* first = 0;
-    for (int i = 0; i < entities.m_size; i++)
-    {
-        hkEntity* const entity = entities.m_data[i];
-        hkSimulationIsland* const island = entity->m_simulationIsland;
-        hkArray<hkAction*>& actions = entity->m_actions;
-        const int freeSlot = FindFreeSlot(actions);
-        if (freeSlot >= 0)
-            entity->m_actions[freeSlot] = action;
-        else
-            entity->m_actions.pushBack(action);
-
-        if (island->m_storageIndex != 0xffff)
-        {
-            if (first == 0)
-            {
-                first = entities.m_data[i];
-                island->addAction(action);
-            }
-            else if (first->m_simulationIsland != entities.m_data[i]->m_simulationIsland)
-            {
-                FUN_010a1170(this, first, entities.m_data[i]);
-            }
-        }
-    }
-    if (first == 0)
-        entities.m_data[0]->m_simulationIsland->addAction(action);
-
-    Unlock(*this);
-    hkWorldCallbackUtil::fireActionAdded(this, action);
-    return action;
-}
-
-// ===========================================================================
-// @ 0x01086030  hkWorld::removeActionImmediately
-// ===========================================================================
-void hkWorld::removeActionImmediately(hkAction* action)
-{
-    if (action->m_memSizeAndFlags != 0)
-        action->m_referenceCount = (u16)(action->m_referenceCount + 1);
-    m_lockCount = m_lockCount + 1;
-    hkWorldCallbackUtil::fireActionRemoved(this, action);
-
-    void* buffer[4];
-    hkStackArray arr;
-    arr.m_data = (void*)buffer;
-    arr.m_size = 0;
-    arr.m_caps = HK_ARRAY_DONT_DEALLOCATE | 4;
-    action->getReferencedEntities(&arr);
-
-    for (int i = 0; i < arr.m_size; ++i) {
-        hkEntity* entity = (hkEntity*)((void**)arr.m_data)[i];
-        int slot = 0;
-        while (slot < entity->m_actions.m_size) {
-            if (entity->m_actions.m_data[slot] == action)
-                goto found;
-            ++slot;
-        }
-        slot = -1;
-    found:
-        entity->m_actions.m_data[slot] = 0;   // -1 when absent: the original writes data[-1]
-    }
-
-    hkSimulationIsland* island = action->m_island;
-    island->removeAction(action);
-    action->m_world = 0;
-
-    if (action->m_memSizeAndFlags != 0) {
-        action->m_referenceCount = (u16)(action->m_referenceCount - 1);
-        if (action->m_referenceCount == 0)
-            action->slot0(1);
-    }
-
-    // Queue the island for the next cleanup pass if it is not already on the dirty list.
-    hkWorld* w = island->m_world;
-    if (island->m_dirtyListIndex == 0xffff) {
-        island->m_dirtyListIndex = (u16)w->m_dirtySimIslands.m_size;
-        hkArray<hkSimulationIsland*>* list = &w->m_dirtySimIslands;
-        if (list->m_size == (list->m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
-            hkArrayUtil::_reserveMore(list, 4);
-        list->m_data[list->m_size] = island;
-        list->m_size = list->m_size + 1;
-    }
-
-    // Stack-resident array: caps carries HK_ARRAY_DONT_DEALLOCATE, so this is a no-op in practice.
-    if ((arr.m_caps & HK_ARRAY_DONT_DEALLOCATE) == 0)
-        hkThreadMemoryInstance()->deallocateChunk(arr.m_data, (arr.m_caps & HK_ARRAY_FLAG_MASK) * 4, 0x14);
-
-    m_lockCount = m_lockCount - 1;
-    if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
-        executePendingOperations();
-
-    if (action->m_memSizeAndFlags != 0) {
-        action->m_referenceCount = (u16)(action->m_referenceCount - 1);
-        if (action->m_referenceCount == 0)
-            action->slot0(1);
-    }
-}
-
-// ===========================================================================
-// @ 0x010861c0  hkWorld::addPhantomBatch
-// ===========================================================================
-void hkWorld::addPhantomBatch(hkPhantom* const* phantoms, int numPhantoms)
-{
-    if (m_lockCountForPhantoms + m_lockCount != 0)
-    {
-        hkPhantomBatchOperation op;
-        op.m_type = 0xf;
-        op.m_phantoms = phantoms;
-        op.m_numPhantoms = (u16)numPhantoms;
-        m_pendingOperations->queueOperation((const hkWorldOperationBase&)op);
-        return;
-    }
-
-    m_lockCount++;
-    hkLocalArray<void*> handles(numPhantoms);
-    hkLocalArray<hkAabb> bounds(numPhantoms);
-    bounds.m_size = numPhantoms;
-    handles.m_size = numPhantoms;
-
-    for (int i = 0; i < numPhantoms; i++)
-    {
-        hkPhantom* const phantom = phantoms[i];
-        if (phantom->m_collidable.m_motion == 0)
-            phantom->m_collidable.m_motion = phantom->getMotionState();
-        phantom->m_world = this;
-        handles.m_data[i] = &phantom->m_collidable.m_broadPhaseHandle;
-        phantom->slot5(&bounds.m_data[i]);
-        phantom->addReference();
-        m_phantoms.pushBack(phantom);
-        hkWorldCallbackUtil::firePhantomAdded(this, phantom);
-        phantom->firePhantomAdded();
-    }
-
-    hkLocalArray<hkTypedBroadPhaseHandlePairStorage> pairs(m_broadPhaseQuerySize);
-    m_broadPhase->addBatch(&handles, &bounds, &pairs);
-    m_broadPhaseDispatcher->addPairs((hkTypedBroadPhaseHandlePair*)pairs.m_data, pairs.m_size, 
-        m_collisionFilter ? (const hkCollidableCollidableFilter*)((char*)m_collisionFilter + 8) : 0);
-    Unlock(*this);
-}
-
-// ===========================================================================
-// @ 0x01086500  hkWorld::removePhantomBatch (unnamed in the symbol DB)
-// ===========================================================================
-void hkWorld::removePhantomBatch(hkPhantom* const* phantoms, int numPhantoms)
-{
-    if (m_lockCountForPhantoms + m_lockCount != 0)
-    {
-        hkPhantomBatchOperation op;
-        op.m_type = 0x10;
-        op.m_phantoms = phantoms;
-        op.m_numPhantoms = (u16)numPhantoms;
-        m_pendingOperations->queueOperation((const hkWorldOperationBase&)op);
-        return;
-    }
-
-    m_lockCount++;
-    hkLocalArray<void*> handles(numPhantoms);
-    for (int i = 0; i < numPhantoms; i++)
-    {
-        hkPhantom* const phantom = phantoms[i];
-        handles.pushBackUnchecked(&phantom->m_collidable.m_broadPhaseHandle);
-        hkWorldCallbackUtil::firePhantomRemoved(this, phantom);
-        phantom->firePhantomRemoved();
-    }
-
-    {
-        hkLocalArray<hkTypedBroadPhaseHandlePairStorage> pairs(m_broadPhaseQuerySize);
-        m_broadPhase->removeBatch((hkStackArray*)&handles, (hkStackArray*)&pairs);
-        m_broadPhaseDispatcher->removePairs((hkTypedBroadPhaseHandlePair*)pairs.m_data, pairs.m_size);
-    }
-
-    for (int i = 0; i < numPhantoms; i++)
-    {
-        hkPhantom* const phantom = phantoms[i];
-        phantom->m_world = 0;
-        const int index = m_phantoms.indexOf(phantom);
-        m_phantoms.m_size--;
-        m_phantoms.m_data[index] = m_phantoms.m_data[m_phantoms.m_size];
-        if (phantom->m_memSizeAndFlags == 0)
-            phantom->slot11();
-        phantom->removeReference();
-    }
-
-    Unlock(*this);
-}
-
-// ===========================================================================
-// @ 0x010867a0  hkWorld::getPenetrations
-// ===========================================================================
-void hkWorld::getPenetrations(const hkCollidable* collidable, const hkCollisionInput& input,
-                              hkCdBodyPairCollector& collector)
-{
-    hkTimerBeginList("LthkWorld::getPenetrations", "broadphase");
-
-    // Query the broadphase for the collidable's fattened AABB, then narrowphase each candidate.
-    float tolerance = input.m_tolerance - m_collisionInput->m_tolerance * 0.5f;
-    hkVector4 aabb[2];
-    collidable->m_shape->slot3(collidable->m_motion, tolerance, &aabb);
-
-    void* pairBuffer[0x80];
-    hkStackArray pairs;
-    pairs.m_data = (void*)pairBuffer;
-    pairs.m_size = 0;
-    pairs.m_caps = HK_ARRAY_DONT_DEALLOCATE | 0x80;
-    m_broadPhase->query(&aabb, &pairs);
-
-    unsigned cShapeType = collidable->m_shape->slot2();
-    hkTimerSplit("Stnarrowphase");
-
-    for (int i = pairs.m_size - 1; i >= 0; --i) {
-        hkTypedBroadPhaseHandle* handle = ((hkTypedBroadPhaseHandle**)pairs.m_data)[i * 2 + 1];
-        hkCollidable* other = (hkCollidable*)((char*)handle + handle->m_ownerOffset);
-        if (other == (hkCollidable*)collidable)
-            continue;
-
-        char hit = 0;
-        char* hitFlag = m_collisionFilter->m_iface.isCollisionEnabled(&hit, (const void*)collidable,
-                                                                       (const void*)other);
-        if (*hitFlag == 0)
-            continue;
-        if (other->m_shape == 0)
-            continue;
-
-        unsigned otherShapeType = other->m_shape->slot2();
-        // The collector's class data block holds, at +0x190, a [cShapeType][otherShapeType] table of
-        // dispatch codes; code N selects the handler at vtable+0x994 + N*0x14.
-        void** collectorVtbl = *(void***)&collector;
-        u8 code = ((u8*)collectorVtbl)[0x190 + cShapeType * 0x20 + otherShapeType];
-        typedef void (*HkPairDispatch)(const hkCollidable*, hkCollidable*, const hkCollisionInput&,
-                                       hkCdBodyPairCollector&);
-        HkPairDispatch dispatch =
-            (HkPairDispatch)(*(void**)((char*)collectorVtbl + 0x994 + code * 0x14));
-        dispatch(collidable, other, input, collector);
-        if (collector.m_hasHit != 0)
-            break;
-    }
-    hkTimerSplit("lt");
-
-    hkStackInlineFree(pairs.m_data, pairs.m_caps, 8);
 }

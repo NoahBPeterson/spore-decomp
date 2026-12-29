@@ -1,0 +1,22 @@
+{
+  "SP::cCellGame": {
+    "remove": ["mEvolutionPointsSpent", "mGameTime", "mNumLockToggle"],
+    "insert": [
+      { "after": "mContacts", "name": "mRetailContactRecords", "desc": "arr:28:1:prim:unsigned char", "size": 28 }
+    ],
+    "append": [
+      { "name": "mRetailPendingInteraction", "desc": "prim:int", "size": 4 },
+      { "name": "mRetailModels", "desc": "struct:eastl::vector<EA::AutoRefCount<SP::cMWModel>,eastl::sp_vector_allocator>", "size": 20 },
+      { "name": "field_51b0", "desc": "prim:int", "size": 4 },
+      { "name": "field_51b4", "desc": "prim:int", "size": 4 },
+      { "name": "mRetail51b8", "desc": "arr:7:4:prim:float", "size": 28 },
+      { "name": "mRetailMateCell", "desc": "prim:int", "size": 4 },
+      { "name": "mbRetailReloadLevel", "desc": "prim:bool", "size": 1 },
+      { "name": "mbRetailHatchOnReload", "desc": "prim:bool", "size": 1 },
+      { "name": "mbRetail51da", "desc": "prim:bool", "size": 1 },
+      { "name": "mbRetail51db", "desc": "prim:bool", "size": 1 },
+      { "name": "mbRetail51dc", "desc": "prim:bool", "size": 1 }
+    ],
+    "evidence": "retail layout from byte-exact users: the destructor 0x00e63f90 destroys object pools at +0x1c, +0x38, +0x54, +0x8c, +0xa8 and +0xc4 (one more than the dev build), the fixed map buffers at +0xe0 and +0x4128, references at +0x5164 and +0x5190, the map at +0x5170 and a vector of model references at +0x519c (DoDestroyValues 0x005f3680); 0x00e52a80, 0x00e52ae0, 0x00e53a20 and 0x00e53a80 use the contact pool at +0xa8, and SPCellGame.cpp allocates the records it finds through the map at +0xe0 from the added pool at +0xc4; +0x40fc is the sphere tree, +0x4108 the fluid particles, +0x411c the player's cell, +0x514c the zoom level, +0x5158 the game state, +0x5160 a counter, +0x5169 mGoingToEditor, +0x516c the part on screen, +0x518c the goldy cinematic flag, +0x5194 the escape interaction, +0x5198 the pending interaction; 0x00e50940 sets +0x51d8/+0x51d9. The dev build has three more words between the pause state and mpCollectibles; which of its four remains at +0x5160 is read from use (mFrameCount)."
+  }
+}

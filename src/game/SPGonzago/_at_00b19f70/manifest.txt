@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00b19f70.cpp  ?LoadResource@cInput@@QAE_NPBDPAXD@Z  00b19f70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

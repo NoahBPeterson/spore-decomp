@@ -4,8 +4,11 @@
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?erase@TranslatorVector@App@@QAEPAUintrusive_ptr@2@PAU32@@Z  006b5990  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?ProcessString@cStringDetokenizer@App@@UAE_NPBGAAUstring16_s006b_5770@eastl@@@Z  006b5bd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?func30h@cStringDetokenizer@App@@UAE_NPAUSPCString@2@PAUTokenEntry@2@I@Z  006b5c50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPStringDetokenizer.cpp  ?func18h@cStringDetokenizer@App@@UAEXXZ  006b6000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?TranslateToken@cStringDetokenizer@App@@UAE_NPBGAAUstring16_s006b_5770@eastl@@@Z  006b6160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ??0cStringDetokenizer@App@@QAE@XZ  006b6490  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?AddTranslator@cStringDetokenizer@App@@UAEXPAUITokenTranslator@2@@Z  006b6080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?RemoveTranslator@cStringDetokenizer@App@@UAEXPAUITokenTranslator@2@@Z  006b5b80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?push_back@TranslatorVector@App@@QAEXABUintrusive_ptr@2@@Z  006b5f80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPStringDetokenizer.cpp  __unwindfunclet$?AddTranslator@cStringDetokenizer@App@@UAEXPAUITokenTranslator@2@@Z$0  0120e740  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPStringDetokenizer.cpp  ?ProcessStringEx@cStringDetokenizer@App@@UAE_NPBGAAUstring16_s006b_5770@eastl@@PAUTokenEntry@2@I@Z  006b5d20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

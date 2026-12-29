@@ -183,25 +183,39 @@ void SP::cSPUIAssetComments_s0064_dbd0::SetVisibility(int visible)
 bool SP::cSPUIAssetComments::LoadAssetComments(unsigned __int64 a1)
 {
     void* am = AuthManager();
-    char auth = ((char(__thiscall*)(void*))VT(am)[0x24 / 4])(am);
-    void* w = ((void*(__thiscall*)(void*, uint32_t, int))VT(mpContentWin)[0xf0 / 4])(mpContentWin, 0x561dd60, 1);
+    bool auth = ((bool(__thiscall*)(void*))VT(am)[0x24 / 4])(am);
+    void* cw = mpContentWin;
+    void* w = ((void*(__thiscall*)(void*, uint32_t, int))(*(void***)cw)[0xf0 / 4])(cw, 0x561dd60, 1);
     if (w)
-        ((void(__thiscall*)(void*, int, int))VT(w)[0x7c / 4])(w, 1, auth);
+        ((void(__thiscall*)(void*, int, bool))(*(void***)w)[0x7c / 4])(w, 1, auth);
     void* fr = mFrameSet.GetFrame(g_CommentsFrame);
-    if (!fr)
-        return false;
-    void* frame = (char*)fr + 4;
-    ((void(__thiscall*)(void*, int, int))VT(frame)[0x7c / 4])(frame, 1, !auth);
-    if (auth)
+    if (fr) {
+        void* frame = (char*)fr + 4;
+        ((void(__thiscall*)(void*, int, bool))(*(void***)frame)[0x7c / 4])(frame, 1, !auth);
+        if (!auth) {
+            struct WStrBuf {
+                wchar_t* mpBegin;
+                wchar_t* mpEnd;
+                wchar_t* mpCapacity;
+                void* mpAllocator;
+                ~WStrBuf() {
+                    if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+                        operator delete[](mpBegin);
+                }
+            };
+            extern wchar_t gEmptyString16[];
+            WStrBuf url;
+            url.mpBegin = gEmptyString16;
+            url.mpEnd = gEmptyString16;
+            url.mpCapacity = gEmptyString16 + 1;
+            GetURL(0x53f0df9, &url);
+            ((SP::string*)&url)->sprintf((const char*)L"%I64u", a1);
+            return mFrameSet.HandleLocationChange(
+                ((EA::UTFWin::IWindow*(__thiscall*)(void*))(*(void***)fr)[0x8c / 4])(fr),
+                url.mpBegin, 0, 0);
+        }
         return true;
-
-    uint32_t buf[5];
-    buf[0] = 0x1667bac;
-    buf[1] = 0x1667bac;
-    buf[2] = 0x1667bae;
-    GetURL(0x53f0df9, buf);
-    int64_t val = *(int64_t*)(buf + 4);
-    ((SP::string*)(buf + 2))->sprintf((const char*)L"%I64u", val);
+    }
     return false;
 }
 

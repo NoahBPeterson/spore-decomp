@@ -76,7 +76,9 @@ struct HashMapIter {
     HandlerMapNode* mpNode;
     HandlerMapNode** mpBucket;
     HashMapIter() {}
+    HashMapIter(const HashMapIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
     HashMapIter(HandlerMapNode** b) : mpNode(*b), mpBucket(b) {}
+    HashMapIter(HandlerMapNode* n, HandlerMapNode** b) : mpNode(n), mpBucket(b) {}
 };
 
 struct HashInsertResult {
@@ -200,6 +202,14 @@ struct MessageDequeIter : public MessageDequeIterBase {
         --mpCurrent;
         return *this;
     }
+    // The element before this position.
+    const Message& previous() const
+    {
+        const Message* p = mpCurrent;
+        if (p == mpBegin)
+            p = mpCurrentArrayPtr[-1] + 8;
+        return p[-1];
+    }
     MessageDequeIter add(int n) const;
     __declspec(noalias) MessageDequeIter* addInto(MessageDequeIter* out, int n) const; // 0x00883d90
     void SetSubarray(Message** pNewArrayPtr)
@@ -228,13 +238,7 @@ struct HandlerListOps : public HandlerInfoList {
 };
 
 struct MessageDeque : public MessageDequeBase {
-    int count() const
-    {
-        return (int)(mItBegin.mpEnd - mItBegin.mpCurrent) / 0x18
-             + ((int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) >> 2) * 8
-             + (int)(mItEnd.mpCurrent - mItEnd.mpBegin) / 0x18
-             - 8;
-    }
+    unsigned int size() const { return (unsigned int)DequeIterDiff(mItEnd, mItBegin); }
     void init(int n);                                                       // 0x00883f10
     void grow(unsigned int n, int side);                                    // 0x00883de0
     void pushFrontAux(const Message* value);                                // 0x008842e0
@@ -244,16 +248,45 @@ struct MessageDeque : public MessageDequeBase {
     MessageDequeIter insert(MessageDequeIter position, const Message* value); // 0x00885610
     MessageDequeIter DoInsertValue(MessageDequeIter position, const Message* value); // 0x00885010
     void destroy();                                                         // 0x008841f0
+
+    MessageDequeIter begin() const { return static_cast<const MessageDequeIter&>(mItBegin); }
+    MessageDequeIter end() const { return static_cast<const MessageDequeIter&>(mItEnd); }
+    bool empty() const { return mItBegin.mpCurrent == mItEnd.mpCurrent; }
+    Message& front() { return *mItBegin.mpCurrent; }
+    Message& back() { return *MessageDequeIter(mItEnd, DequeDecrement()).mpCurrent; }
+    __forceinline void push_back(const Message& value)
+    {
+        Message* const pEnd = mItEnd.mpCurrent;
+        if (pEnd + 1 != mItEnd.mpEnd) {
+            mItEnd.mpCurrent = pEnd + 1;
+            if (pEnd != 0)
+                CopyMessage(*pEnd, value);
+        }
+        else
+            pushBackAux(&value);
+    }
 };
 
+// fixed_vector<HandlerInfo, 128>: the handlers are copied here so they can be called without the lock
 struct HandlerStackVector {
     HandlerInfo* mpBegin;     // +0x00
     HandlerInfo* mpEnd;       // +0x04
     HandlerInfo* mpCapacity;  // +0x08
-    HandlerInfo* mpDummy;     // +0x0c
+    int mAllocator;           // +0x0c (empty overflow allocator, never written)
     HandlerInfo* mpStackBase; // +0x10
-    HandlerInfo* mpTail;      // +0x14 (never written)
+    int mBufferPad;           // +0x14 (never written)
+    char mBuffer[128 * sizeof(HandlerInfo)]; // +0x18
     void insertAt(HandlerInfo* pos, HandlerInfo* val); // 0x00884d90
+    void push_back(HandlerInfo& value)
+    {
+        if (mpEnd < mpCapacity) {
+            HandlerInfo* p = mpEnd++;
+            if (p != 0)
+                CopyHandlerInfo(*p, value);
+        }
+        else
+            insertAt(mpEnd, &value);
+    }
 };
 
 struct HashNodeBase {
@@ -641,6 +674,12 @@ bool EA::Messaging::MessageQueue::GetNextMessage(Message& out)
     return false;
 }
 
+// @ 0x00883aa0 (RemoveHandlerFunction is the same code, folded onto this address)
+bool EA::Messaging::Server::RemoveHandler(EA::Messaging::IHandler* handler, unsigned int id, int priority)
+{
+    return RemoveHandlerInternal(handler, id, priority);
+}
+
 // @ 0x008845d0
 bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id, int priority)
 {
@@ -668,6 +707,7 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
                 found = true;
                 if (p != head) {
                     p = static_cast<HandlerListNode*>(p->mpNext);
+                    _ReadWriteBarrier();
                     eastl::ListNodeBase* dead = p->mpPrev;
                     dead->mpPrev->mpNext = dead->mpNext;
                     dead->mpNext->mpPrev = dead->mpPrev;
@@ -694,23 +734,23 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
     return found;
 }
 
-// @ 0x00884700
+// @ 0x00884700 ?ProcessQueue@Server@Messaging@EA@@UAEIXZ
 unsigned int EA::Messaging::Server::ProcessQueue()
 {
     unsigned int processed = 0;
     if (this->mbThreadSafetyEnabled)
         this->mQueueMutex.Lock(g_MutexLockTimeout);
 
-    unsigned int size = (unsigned int)static_cast<MessageDeque&>(this->mQueue.mQueue).count();
+    const unsigned int size = static_cast<MessageDeque&>(this->mQueue.mQueue).size();
     unsigned long long target = (unsigned long long)size + this->mnQueueProcessedMessageCount;
 
     if (this->mbThreadSafetyEnabled)
         this->mQueueMutex.Unlock();
 
-    for (;;) {
+    Message msg;
+    do {
         if (this->mbThreadSafetyEnabled)
             this->mQueueMutex.Lock(g_MutexLockTimeout);
-        Message msg;
         bool got = this->mQueue.GetNextMessage(msg);
         if (got) {
             ++this->mnQueueProcessedMessageCount;
@@ -719,7 +759,7 @@ unsigned int EA::Messaging::Server::ProcessQueue()
         if (this->mbThreadSafetyEnabled)
             this->mQueueMutex.Unlock();
         if (!got)
-            return processed;
+            break;
 
         if (msg.mpHandlerRC != 0) {
             msg.mpHandlerRC->HandleMessage(msg.mId, msg.mpMessageRC);
@@ -738,11 +778,8 @@ unsigned int EA::Messaging::Server::ProcessQueue()
         if (msg.mpMessageRC != 0 && this->mbRefCountEnabled)
             msg.mpMessageRC->Release();
 
-        if (this->mbClearQueueEnabled)
-            continue;
-        if (this->mnQueueProcessedMessageCount >= target)
-            return processed;
-    }
+    } while (this->mbClearQueueEnabled || this->mnQueueProcessedMessageCount < target);
+    return processed;
 }
 
 // @ 0x008848a0
@@ -773,32 +810,62 @@ void MessageDeque::pushBack(const Message* value)
     this->pushBackAux(value);
 }
 
+// The default constructors of the server's eastl members, inline in its own constructor.
+struct QueueIteratorConstructor : MessageDequeIterBase {
+    QueueIteratorConstructor()
+    {
+        mpCurrent = 0;
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCurrentArrayPtr = 0;
+    }
+};
+
+struct QueueConstructor : MessageDeque {
+    QueueConstructor()
+    {
+        mpPtrArray = 0;
+        mnPtrArraySize = 0;
+        ((QueueIteratorConstructor*)&mItBegin)->QueueIteratorConstructor::QueueIteratorConstructor();
+        ((QueueIteratorConstructor*)&mItEnd)->QueueIteratorConstructor::QueueIteratorConstructor();
+        init(0);
+    }
+};
+
+struct RehashPolicyConstructor : eastl::prime_rehash_policy {
+    RehashPolicyConstructor(float fMaxLoadFactor = 1.0f)
+    {
+        mfMaxLoadFactor = fMaxLoadFactor;
+        mfGrowthFactor = 2.0f;
+        mnNextResize = 0;
+    }
+};
+
+struct HandlerMapConstructor : HandlerInfoMap {
+    HandlerMapConstructor()
+    {
+        ((RehashPolicyConstructor*)&mRehashPolicy)->RehashPolicyConstructor::RehashPolicyConstructor();
+        reset();
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_154df28);
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+
 // @ 0x00884a20
 EA::Messaging::Server* ServerCtorHelper::ctor_impl()
 {
     EA::Messaging::Server* self = this;
     *(void***)self = &g_ServerVftable;
-    MessageDeque& dq = static_cast<MessageDeque&>(self->mQueue.mQueue);
-    dq.mpPtrArray = 0;
-    dq.mnPtrArraySize = 0;
-    dq.mItBegin.mpCurrent = 0;
-    dq.mItBegin.mpBegin = 0;
-    dq.mItBegin.mpEnd = 0;
-    dq.mItBegin.mpCurrentArrayPtr = 0;
-    dq.mItEnd.mpCurrent = 0;
-    dq.mItEnd.mpBegin = 0;
-    dq.mItEnd.mpEnd = 0;
-    dq.mItEnd.mpCurrentArrayPtr = 0;
-    dq.init(0);
+    ((QueueConstructor*)&self->mQueue.mQueue)->QueueConstructor::QueueConstructor();
     // Placement-construct mutexes via helper or direct call
     ((EA::Thread::Mutex_s0092_15c0*)&self->mQueueMutex)->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0(0, true);
-    self->mHandlerInfoMap.mRehashPolicy.mfMaxLoadFactor = 1.0f;
     self->mnQueueProcessedMessageCount = 0;
-    self->mHandlerInfoMap.mRehashPolicy.mfGrowthFactor = 2.0f;
-    self->mHandlerInfoMap.mnBucketCount = 1;
-    self->mHandlerInfoMap.mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_154df28);
-    self->mHandlerInfoMap.mnElementCount = 0;
-    self->mHandlerInfoMap.mRehashPolicy.mnNextResize = 0;
+    ((HandlerMapConstructor*)&self->mHandlerInfoMap)->HandlerMapConstructor::HandlerMapConstructor();
     ((EA::Thread::Mutex_s0092_15c0*)&self->mHandlerInfoMapMutex)->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0(0, true);
     self->mbThreadSafetyEnabled = true;
     self->mbReentrantSafetyEnabled = true;
@@ -1039,7 +1106,22 @@ MessageDequeIter MessageDeque::DoInsertValue(MessageDequeIter position, const Me
     return position;
 }
 
-struct HandlerMapIterLocal { HandlerMapNode* node; HandlerMapNode** bucket; };
+// hash_map<unsigned int, HandlerInfoList*>::find, as EASTL writes it
+static inline HandlerMapNode* FindHandlerNode(HandlerMapNode* n, unsigned int key)
+{
+    for (; n != 0; n = n->mpNext) {
+        if (key == n->mValue.first)
+            return n;
+    }
+    return 0;
+}
+
+static inline HashMapIter FindHandlers(HandlerInfoMap& map, unsigned int key)
+{
+    unsigned int i = key % map.mnBucketCount;
+    HandlerMapNode* n = FindHandlerNode(map.mpBucketArray[i], key);
+    return n ? HashMapIter(n, map.mpBucketArray + i) : HashMapIter(map.mpBucketArray + map.mnBucketCount);
+}
 
 // @ 0x008853b0
 void EA::Messaging::Server::MessageSend(unsigned int id, void* arg, EA::Messaging::IHandler* rc)
@@ -1049,64 +1131,36 @@ void EA::Messaging::Server::MessageSend(unsigned int id, void* arg, EA::Messagin
         return;
     }
 
-    HandlerInfo array[128];
     HandlerStackVector handlers;
-    handlers.mpBegin = array;
-    handlers.mpEnd = array;
-    handlers.mpCapacity = array + 128;
-    handlers.mpStackBase = array;
+    handlers.mpStackBase = reinterpret_cast<HandlerInfo*>(handlers.mBuffer);
+    handlers.mpBegin = handlers.mpEnd = reinterpret_cast<HandlerInfo*>(handlers.mBuffer);
+    handlers.mpCapacity = handlers.mpBegin + 128;
 
     if (this->mbThreadSafetyEnabled)
         this->mHandlerInfoMapMutex.Lock(g_MutexLockTimeout);
 
-    HandlerMapIterLocal foundIt;
-    HandlerMapIterLocal endIt;
-    unsigned int uid = 0xffffffff;
-    for (;;) {
-        unsigned int bc = this->mHandlerInfoMap.mnBucketCount;
-        HandlerMapNode** ba = this->mHandlerInfoMap.mpBucketArray;
-        unsigned int idx = uid % bc;
-        HandlerMapIterLocal* pit = 0;
-        for (HandlerMapNode* n = ba[idx]; n != 0; n = n->mpNext) {
-            if (uid == n->mValue.first) {
-                foundIt.node = n;
-                foundIt.bucket = &ba[idx];
-                pit = &foundIt;
-                break;
-            }
-        }
-        if (pit == 0) {
-            endIt.node = ba[bc];
-            endIt.bucket = &ba[bc];
-            pit = &endIt;
-        }
-        HandlerMapNode* found = pit->node;
+    // first the handlers registered for every message, then the handlers of this one
+    for (unsigned int uid = 0xffffffff;; uid = id) {
+        HashMapIter it = FindHandlers(this->mHandlerInfoMap, uid);
 
-        if (found != ba[bc]) {
-            HandlerInfoList* list = found->mValue.second;
+        if (it.mpNode != this->mHandlerInfoMap.mpBucketArray[this->mHandlerInfoMap.mnBucketCount]) {
+            HandlerInfoList* list = it.mpNode->mValue.second;
             HandlerListNode* head = static_cast<HandlerListNode*>(&list->mNode);
             for (HandlerListNode* p = static_cast<HandlerListNode*>(head->mpNext); p != head; p = static_cast<HandlerListNode*>(p->mpNext)) {
-                HandlerInfo* info = &p->mValue;
+                HandlerInfo& info = p->mValue;
 
                 if (!this->mbReentrantSafetyEnabled && !this->mbThreadSafetyEnabled) {
-                    if (info->mpHandler == 0)
-                        reinterpret_cast<void (*)(unsigned int, void*, void*)>(info->mpHandlerFunction)(id, arg, info->mpHandlerFunctionContext);
+                    if (info.mpHandler != 0)
+                        info.mpHandler->HandleMessage(id, arg);
                     else
-                        info->mpHandler->HandleMessage(id, arg);
+                        reinterpret_cast<void (*)(unsigned int, void*, void*)>(info.mpHandlerFunction)(id, arg, info.mpHandlerFunctionContext);
                 } else {
-                    if (handlers.mpEnd != handlers.mpCapacity) {
-                        HandlerInfo* r = handlers.mpEnd;
-                        ++handlers.mpEnd;
-                        if (r != 0)
-                            CopyHandlerInfo(*r, *info);
-                    } else {
-                        handlers.insertAt(handlers.mpEnd, info);
-                    }
-                    if (this->mbRefCountEnabled && info->mbRefCounted) {
-                        if (info->mpHandler == 0)
-                            reinterpret_cast<void (*)(int, int, void*)>(info->mpHandlerFunction)(1, 0, info->mpHandlerFunctionContext);
+                    handlers.push_back(info);
+                    if (this->mbRefCountEnabled && info.mbRefCounted) {
+                        if (info.mpHandler != 0)
+                            static_cast<EA::Messaging::IHandlerRC*>(info.mpHandler)->AddRef();
                         else
-                            static_cast<EA::Messaging::IHandlerRC*>(info->mpHandler)->AddRef();
+                            reinterpret_cast<void (*)(int, int, void*)>(info.mpHandlerFunction)(1, 0, info.mpHandlerFunctionContext);
                     }
                 }
             }
@@ -1114,26 +1168,25 @@ void EA::Messaging::Server::MessageSend(unsigned int id, void* arg, EA::Messagin
 
         if (uid == id)
             break;
-        uid = id;
     }
 
     if (this->mbThreadSafetyEnabled)
         this->mHandlerInfoMapMutex.Unlock();
 
-    for (HandlerInfo* r = handlers.mpBegin; r != handlers.mpEnd; ++r) {
-        if (r->mpHandler == 0)
-            reinterpret_cast<void (*)(unsigned int, void*, void*)>(r->mpHandlerFunction)(id, arg, r->mpHandlerFunctionContext);
-        else
+    for (HandlerInfo* r = handlers.mpBegin, *rEnd = handlers.mpEnd; r != rEnd; ++r) {
+        if (r->mpHandler != 0)
             r->mpHandler->HandleMessage(id, arg);
+        else
+            reinterpret_cast<void (*)(unsigned int, void*, void*)>(r->mpHandlerFunction)(id, arg, r->mpHandlerFunctionContext);
 
         if (this->mbRefCountEnabled && r->mbRefCounted) {
-            if (r->mpHandler == 0)
-                reinterpret_cast<void (*)(int, int, void*)>(r->mpHandlerFunction)(2, 0, r->mpHandlerFunctionContext);
-            else
+            if (r->mpHandler != 0)
                 static_cast<EA::Messaging::IHandlerRC*>(r->mpHandler)->Release();
+            else
+                reinterpret_cast<void (*)(int, int, void*)>(r->mpHandlerFunction)(2, 0, r->mpHandlerFunctionContext);
         }
     }
-    if (handlers.mpBegin != 0 && handlers.mpBegin != array)
+    if (handlers.mpBegin != 0 && handlers.mpBegin != handlers.mpStackBase)
         operator delete[](handlers.mpBegin);
 }
 
@@ -1154,77 +1207,38 @@ MessageDequeIter MessageDeque::insert(MessageDequeIter position, const Message* 
 // @ 0x00885710
 void EA::Messaging::MessageQueue::InsertMessage(const Message& msg)
 {
-    MessageDeque& d = static_cast<MessageDeque&>(this->mQueue);
-    Message* e = d.mItEnd.mpCurrent;
-    Message* b = d.mItBegin.mpCurrent;
-    if (b != e) {
-        Message* pe = d.mItEnd.mpBegin;
-        Message* last = e;
-        if (e == pe)
-            last = d.mItEnd.mpCurrentArrayPtr[-1] + 8;
-        int prio = msg.mnPriority;
-        if (last[-1].mnPriority < prio) {
-            if (prio <= b->mnPriority) {
-                if (prio > 0) {
-                    Message* cur = d.mItBegin.mpBegin;
-                    Message** arr = d.mItBegin.mpCurrentArrayPtr;
-                    Message* be = d.mItBegin.mpEnd;
-                    while (b != d.mItEnd.mpCurrent) {
-                        if (b->mnPriority < prio) {
-                            MessageDequeIter it;
-                            it.mpCurrent = b;
-                            it.mpBegin = cur;
-                            it.mpEnd = be;
-                            it.mpCurrentArrayPtr = arr;
-                            d.insert(it, &msg);
-                            return;
-                        }
-                        ++b;
-                        if (b == be) {
-                            ++arr;
-                            b = *arr;
-                            be = b + 8;
-                            cur = b;
-                        }
-                    }
-                    d.pushBack(&msg);
-                    return;
-                }
-                Message* ee = d.mItEnd.mpEnd;
-                Message** arr2 = d.mItEnd.mpCurrentArrayPtr;
-                Message* pb2 = d.mItEnd.mpBegin;
-                while (e != d.mItBegin.mpCurrent) {
-                    Message* last2 = e;
-                    if (e == pb2)
-                        last2 = arr2[-1] + 8;
-                    if (prio <= last2[-1].mnPriority) {
-                        MessageDequeIter it;
-                        it.mpCurrent = e;
-                        it.mpBegin = pb2;
-                        it.mpEnd = ee;
-                        it.mpCurrentArrayPtr = arr2;
-                        d.insert(it, &msg);
-                        return;
-                    }
-                    if (e == pb2) {
-                        pb2 = arr2[-1];
-                        --arr2;
-                        e = pb2 + 8;
-                        ee = e;
-                    }
-                    --e;
-                }
+    MessageDeque& queue = static_cast<MessageDeque&>(mQueue);
+
+    if (queue.empty() || queue.back().mnPriority >= msg.mnPriority)
+        queue.push_back(msg);
+    else if (queue.front().mnPriority < msg.mnPriority)
+        queue.pushFront(&msg);
+    else if (msg.mnPriority <= 0)
+    {
+        // Search from the back for the first message that is not of a lower priority.
+        MessageDequeIter it;
+        it = queue.end();
+        for (; it.mpCurrent != queue.begin().mpCurrent; it.dec())
+        {
+            if (msg.mnPriority <= MessageDequeIter(it).previous().mnPriority)
+            {
+                queue.insert(it, &msg);
+                return;
             }
-            d.pushFront(&msg);
-            return;
         }
+        queue.pushFront(&msg);
     }
-    if (e + 1 == d.mItEnd.mpEnd) {
-        d.pushBackAux(&msg);
-    } else {
-        d.mItEnd.mpCurrent = e + 1;
-        if (e != 0)
-            CopyMessage(*e, msg);
+    else
+    {
+        for (MessageDequeIter it(queue.begin()); it.mpCurrent != queue.end().mpCurrent; it.next())
+        {
+            if (msg.mnPriority > it.mpCurrent->mnPriority)
+            {
+                queue.insert(it, &msg);
+                return;
+            }
+        }
+        queue.pushBack(&msg);
     }
 }
 

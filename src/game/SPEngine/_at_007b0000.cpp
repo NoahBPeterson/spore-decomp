@@ -29,7 +29,7 @@ class RasterReceiver
 {
 public:
     unsigned int D3D9GetMipLevelSize(unsigned char level);                              // 0x011F0000
-    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);        // 0x011F0440
+    int FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level);        // 0x011F0440
 };
 }}
 struct RasterHdr {
@@ -236,21 +236,10 @@ void FUN_007b2270(unsigned char* dst, int x, int y, int dstPitch, int /*unused*/
 // @ 0x007b2320
 void FUN_007b2320(unsigned char* dst, int x, int y, int dstPitch, int /*unused*/, const unsigned char* src, int w, int h)
 {
-    if (h <= 0)
-        return;
-    unsigned char* d = dst + y * dstPitch;
-    const unsigned char* s = src;
-    for (int j = 0; j < h; ++j) {
-        if (x < x + w) {
-            d += x;
-            s += x;
-            for (int i = 0; i < w; ++i)
-                d[i] = s[i];
-            d -= x;
-            s -= x;
+    for (int j = y; j < y + h; ++j) {
+        for (int i = x; i < x + w; ++i) {
+            dst[j * dstPitch + i] = src[(j - y) * w + (i - x)];
         }
-        s += w;
-        d += dstPitch;
     }
 }
 

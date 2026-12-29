@@ -1,2 +1,1 @@
-011e7d90  337  complete; GetFrequencies (priority raise, QPC/TSC ratio sampling, QPC-freq fallback with 50ms sleeps, restore priority); codegen diverges (x87 scheduling + LTCG); equiv UNSUPPORTED (import:GetCurrentProcess 400/400)
 011e80a0  399  complete; TimerInitialize (derive per-unit scale factors from QPC/CPU freq, measure QPC and TSC read overhead over 8 samples, cpu ratio); codegen diverges (x87 scheduling + LTCG); equiv PASS 400 valid / 100.0% coverage

@@ -8,12 +8,6 @@ unsigned __int64 __rdtsc(void);
 __declspec(dllimport) double __cdecl sin(double);
 __declspec(dllimport) double __cdecl cos(double);
 }
-extern "C" void __cdecl FUN_00958860(void*);
-extern "C" void __cdecl FUN_009580E0(void*);
-struct W {
-    void m860(char* p);   // 0x00958860
-    void x0e0(char* p);   // 0x009580E0
-};
 extern "C" void __cdecl MatMulVec(void*, const void*, const void*);     // 0x0095E040
 extern "C" char __cdecl MatInvertFull(void*, void*);                    // 0x0095E0B0
 extern "C" void* __cdecl FUN_0045EAC0(void* out, const void* a, const void* b); // 0x0045EAC0
@@ -238,7 +232,6 @@ struct Window {
     void    FindChild();
     int     WalkChildren(Window* cur, int target, char recurse);
     void    SetA8(int v);
-    void    Set1D4(int v);
     void    SetArea(float* area);
     void    ResizeBy(float dx, float dy);
 };
@@ -408,18 +401,6 @@ void Window::SetA8(int v) {
         (*(void(__thiscall**)(Window*, int*))((char*)*(void**)this + 0x114))(this, local);
         if (*(int*)((char*)this + 0x1dc) != 0)
             (*(void(__thiscall**)(Window*))((char*)*(void**)this + 0x90))(this);
-    }
-}
-
-// @ 0x0095FDC0
-void Window::Set1D4(int v) {
-    if (m1d4 != v) {
-        m1d4 = v;
-        if (m30 != 0) {
-            W* w = (W*)m30;
-            w->m860((char*)this - 4);
-            w->x0e0((char*)this - 4);
-        }
     }
 }
 

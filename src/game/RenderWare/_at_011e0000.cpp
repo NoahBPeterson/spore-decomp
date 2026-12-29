@@ -391,12 +391,16 @@ inline void SetExternalArena(ArenaSection_s011e_5610* section, uint32 i, uint32 
 uint32 __cdecl rw_ArenaSectionAtoms_serialize(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena)
 {
     section->dataOffset += (uint32)section;
-    SetExternalArena(section, 0, arena->object->id, arena->object);
+    section->ids[0] = arena->object->id;
+    section->arenas[0] = arena->object;
     ArenaObject* shared = ArenaManager().Data()->arena;
     SetExternalArena(section, 1, shared->id, shared);
-    char* base = (char*)arena->HeaderLookup();
-    uint32 headerOffset = arena->object->headerOffset;
-    section->ids[2] = (uint32)(base + headerOffset) + ((ArenaHeader*)(base + headerOffset))->idOffset;
+    ArenaHeader* header = arena->HeaderLookup();
+    header = (ArenaHeader*)((char*)header + arena->object->headerOffset);
+    uint32 headerId = header->idOffset;
+    uint32& fixedUpId = headerId;   // the offset becomes an address in place
+    fixedUpId += (uint32)header;
+    section->ids[2] = headerId;
     section->arenas[2] = arena->object;
     for (uint32 i = 3; i < section->count; ++i) {
         ArenaObject* external = arena->object->registry->Find(section->arenas[i]);
@@ -1097,48 +1101,51 @@ void ThreadStarter::threadCleanup(char force)
 void ThreadStarter::threadAdd(void* handle, char add)
 {
     if (!handle) return;
-    EnterCriticalSection((void*)((char*)this + 0x80));
-    if (add)
+    // The table update has early returns, but the lock is released at one place after it.
+    struct ThreadTable
     {
-        unsigned int i;
-        for (i = 0; i < 0x20; i++)
+        static __forceinline void Update(void** threads, void* handle, char add)
         {
-            if (((void**)this)[i] == 0)
+            unsigned int i;
+            if (add)
             {
-                ((void**)this)[i] = handle;
-                LeaveCriticalSection((void*)((char*)this + 0x80));
+                for (i = 0; i < 0x20; i++)
+                {
+                    if (threads[i] == 0)
+                    {
+                        threads[i] = handle;
+                        return;
+                    }
+                }
+                for (i = 0; i < 0x20; i++)
+                {
+                    void* thread = threads[i];
+                    unsigned long code = 0;
+                    if (!GetExitCodeThread(thread, &code) || code != 0x103)
+                    {
+                        CloseHandle(threads[i]);
+                        threads[i] = handle;
+                        return;
+                    }
+                }
+                CloseHandle(handle);
                 return;
             }
-        }
-        for (i = 0; ; )
-        {
-            unsigned long code = 0;
-            if (!GetExitCodeThread(((void**)this)[i], &code) || code != 0x103)
+            for (i = 0; i < 0x20; i++)
             {
-                CloseHandle(((void**)this)[i]);
-                ((void**)this)[i] = handle;
-                LeaveCriticalSection((void*)((char*)this + 0x80));
-                return;
+                if (threads[i] == handle)
+                {
+                    CloseHandle(handle);
+                    threads[i] = 0;
+                    return;
+                }
             }
-            if (++i >= 0x20) break;
         }
-        CloseHandle(handle);
-        LeaveCriticalSection((void*)((char*)this + 0x80));
-        return;
-    }
-    unsigned int i = 0;
-    for (;;)
-    {
-        if (((void**)this)[i] == handle) break;
-        if (++i >= 0x20)
-        {
-            LeaveCriticalSection((void*)((char*)this + 0x80));
-            return;
-        }
-    }
-    CloseHandle(handle);
-    ((void**)this)[i] = 0;
-    LeaveCriticalSection((void*)((char*)this + 0x80));
+    };
+    void* cs = (char*)this + 0x80;
+    EnterCriticalSection(cs);
+    ThreadTable::Update((void**)this, handle, add);
+    LeaveCriticalSection(cs);
 }
 
 // @ 0x011ec750

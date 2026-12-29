@@ -1,0 +1,15 @@
+{
+  "EA::IO::SharedPointer": {
+    "remove": [
+      "mnRefCount"
+    ],
+    "extra_methods": [
+      {
+        "decl": "SharedPointer(unsigned int, char const *)",
+        "va": "0093bca0",
+        "evidence": "retail 0x0093bca0 (byte-exact in src/game/UTFSpore_Win32/EAStreamMemory.cpp) allocates the size from the default allocator under the name, and sets mbFreeData; 0x00685770 and 0x006aee60 call it"
+      }
+    ],
+    "evidence": "retail SharedPointer is 0x18: 0x0093bca0 stores the EA::RefCountTemplate<EA::Thread::AtomicInt<int> > vtable 0x013ef094 at +0x4 and exchanges 0 into its count at +0x8 before the final vtables 0x0143eb74 and 0x0143eb70, then sets the allocator at +0xc, the data at +0x10 and the flag at +0x14; 0x00685770 and 0x006aee60 allocate 0x18 bytes for it. So the count is a second base, public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > at +0x4, not the dev build's member mnRefCount. The entry format has no key for an added base: that part of the header is set by hand"
+  }
+}

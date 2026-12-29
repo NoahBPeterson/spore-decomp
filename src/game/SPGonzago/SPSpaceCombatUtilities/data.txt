@@ -1,1 +1,5 @@
 015b7510 gSpaceCombatTuning
+015b74a8 gFormationTurn
+015b74ac gFormationSide
+015b74b8 gFormationForward
+015b74c4 gFormationAxis

@@ -7,7 +7,9 @@
 ../src/game/SPGonzago/SPTribeTool.cpp  ?SetLocalExtents@cTribeTool@@QAEXIM@Z  00c9d570  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?GetIsPlayerOwned@cTribeTool@@QAE_NXZ  00c9d9c0  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?GetCastID@cTribeTool@@QAEXH@Z  00c9d9f0  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribeTool.cpp  ?FormatName@cLoco@@QAEXPAUcString_s00c9_de50@@@Z  00c9e5a0  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?Write@cTribeTool@@QAE_NPAUStream@@@Z  00c9da20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?FUN_00c9dd50@cTribeTool@@QAEXXZ  00c9dd50  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?FormatName@cLoco@@QAEXPAVcString@SP@@@Z  00c9e5a0  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?IsNotType10@cTribeToolData@@QAE_NXZ  00c9cf70  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?DestroyTribeToolData@@YAXXZ  00c9e530  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?GetTimeSinceCreation@Node@@QAEMXZ  00c9d160  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
@@ -18,3 +20,6 @@
 ../src/game/SPGonzago/SPTribeTool.cpp  ?Init@cTribeTool@@QAEXPAUDefObj@@@Z  00c9d440  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?push_back@TripleVector_004e19a0@@QAEXABUTriple_004e19a0@@@Z  004e19a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?FUN_00c9d4d0@cTribeTool@@QAEXXZ  00c9d4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?TakeHit@CombatantPart@@QAEXMIW4eDamageType@cCombatant@SP@@ABUcSPVector3@@PAV34@@Z  00c9d670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ??0cTribeToolObject_s00c9d230@@QAE@XZ  00c9d230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?ReleaseToolIcon@Node@@QAEXXZ  00c9d030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

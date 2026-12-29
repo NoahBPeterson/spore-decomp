@@ -15,6 +15,7 @@
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/VectorOperators.h"
 extern wchar_t gEmptyString16[];
 struct cSPEditorHandleDeform_s0048_09a0 {  // defined in SPBake/SmallFunctions.cpp
     void SetWeight(float);  // 0x004809a0
@@ -189,7 +190,7 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
 extern void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self);   // 0x47fcb0
 struct DeformIface { void* QueryInterface(u32 id); };
 struct Vec3_s00cb2770;
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);       // 0x00455cc0
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);       // 0x00455cc0
 // helpers used by cSPEditorHandleDeform::Apply / UpdateDirection / Init (slice s0047f520)
 static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
 {
@@ -202,15 +203,14 @@ extern "C" Vector3* Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v);       
 // ---- items of slice s0047f520 end
 
 // ---- items of slice s00480320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s00cb2770 {
-    float x, y, z;
+struct Vec3_s00cb2770 : rw::math::fpu::Vector3Template<float, 0> {
     Vec3_s00cb2770() {}
-    Vec3_s00cb2770(const Vec3_s00cb2770& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3_s00cb2770& operator=(const rw::math::fpu::Vector3Template<float, 0>& o) { x = o.x; y = o.y; z = o.z; return *this; }
     Vec3_s00cb2770& operator=(const Vec3_s00cb2770& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 struct Vec3POD { float x, y, z; };
 struct Mat33 { float m[9]; };
-Vec3_s00cb2770 operator-(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);               // @ 0x0041db10
 Vec3_s00cb2770 operator*(const Vec3_s00cb2770& a, const float& s);              // @ 0x0041dca0
 struct XformBlock {
     unsigned short flags;       // +0
@@ -262,7 +262,6 @@ struct RingHandle {
 // ---- items of slice s00480320 end
 
 // ---- items of slice s00481f00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-Vector3* VSub(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041db10
 extern "C" Vector3* Unchecked_idl0(Vector3* out, const Vector3* a, const Vector3* b) throw(...);   // @ 0x0041daf0
 void     TransformPoint(void* xform, Vector3* p);                  // @ 0x0044d4f0 (ecx=xform)
 extern "C" Vector3* ComputeVector(Vector3* out, const Vector3* a, const Vector3* b, float t) throw(...); // @ 0x00413cc0
@@ -507,9 +506,9 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
 // 0x0047ff90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047ff90/s0047ff90.cpp
 Vector3* Mat3_TransformDir_(Vector3* out, char* mat, void* v)
 {
-    float a = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat));
-    float b = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0xc));
-    float c = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0x18));
+    float a = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat));
+    float b = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0xc));
+    float c = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0x18));
     out->x = a; out->y = b; out->z = c;
     return out;
 }
@@ -526,9 +525,9 @@ extern "C" Vector3* __cdecl Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v)
     float v_l12_40;
     float v_l8;
     float v_l28;
-    v_l28 = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(0) * 12 + (char*)m));
-    v_l24 = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(1) * 12 + (char*)m));
-    v_l20_q = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(2) * 12 + (char*)m));
+    v_l28 = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(0) * 12 + (char*)m));
+    v_l24 = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(1) * 12 + (char*)m));
+    v_l20_q = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(2) * 12 + (char*)m));
     v_l16_i = (float)v_l28;
     v_l12_40 = (float)v_l24;
     v_l8 = (float)v_l20_q;
@@ -649,70 +648,143 @@ Vector3* RotHandle::GetHandlePos(Vector3* out, float t)
     return out;
 }
 
+#pragma optimize("y", off)
+extern "C" int __cdecl FUN_0041daf0(...);
+extern "C" int __cdecl FUN_0041db10(...);
+extern "C" void __cdecl FUN_00436ce0(...);
 // @ 0x00482040
 Vector3* RotHandle::GetDir(Vector3* out, bool useParent)
 {
-    Vector3 d;
-    VSub(&d, &this->mP1, &this->mP0);
-    Vector3 n;
-    Vector3_Normalize((cSPVector3*)&n, (cSPVector3 const*)&d);
-    if (useParent) {
-        Vector3 t;
-        Unchecked_idl0(&t, &n, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));
-        n = t;
+    float v_l24;
+    float v_l20_q;
+    int v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    int v_l84_n;
+    int dead_0_d[6];
+    int v_l56_b;
+    int v_l52[3];
+    int v_l40[3];
+    v_l56_b = (int)FUN_0041db10((unsigned int)&v_l40, (unsigned int)((int)this + 156), (unsigned int)((int)this + 144));
+    float v_l28 = *(float*)(char*)v_l56_b;
+    v_l24 = *(float*)((char*)v_l56_b + 4);
+    v_l20_q = *(float*)((char*)v_l56_b + 8);
+    FUN_00436ce0((unsigned int)&v_l16_i, (unsigned int)&v_l28);
+    if ((int)useParent != 0) {
+        v_l84_n = *(int*)((char*)mBlock + 16);
+        int v_l88_k = (int)Unchecked_idl0((Vector3*)((unsigned int)&v_l52), (const Vector3*)((unsigned int)&v_l16_i), (const Vector3*)(v_l84_n + 28));
+        *(float*)&v_l16_i = *(float*)(char*)v_l88_k;
+        v_l12_40 = *(float*)((char*)v_l88_k + 4);
+        v_l8 = *(float*)((char*)v_l88_k + 8);
     }
-    out->x = n.x;
-    out->y = n.y;
-    out->z = n.z;
-    return out;
+    *(float*)(char*)out = *(float*)&v_l16_i;
+    *(float*)((char*)out + 4) = (float)v_l12_40;
+    *(float*)((char*)out + 8) = (float)v_l8;
+    return (Vector3*)out;
 }
+#pragma optimize("", on)
 
+#pragma pack(push, 1)
+struct Fr0_00482130 {
+    int v_l44;
+    int dead0[4];
+    int v_l24;
+    int v_l20;
+    float v_l16;
+    float v_l12;
+    float v_l8;
+};
+#pragma pack(pop)
 // @ 0x00482130
 Vector3* RotHandle::GetP0(Vector3* out, bool transform)
 {
-    Vector3 v = this->mP1;
-    if (transform) {
-        ((::cSPTransform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint((*(cSPVector3*)(&v)));
-        out->x = v.x;
-        out->y = v.y;
-        out->z = v.z;
+    Fr0_00482130 fb;
+    if ((int)transform != 0) {
+        fb.v_l20 = (int)this + 156;
+        fb.v_l16 = *(float*)(char*)fb.v_l20;
+        fb.v_l12 = *(float*)((char*)fb.v_l20 + 4);
+        fb.v_l8 = *(float*)((char*)fb.v_l20 + 8);
+        fb.v_l24 = *(int*)((char*)mBlock + 16);
+        ((cSPTransform*)(fb.v_l24 + 8))->TransformPoint(*(cSPVector3*)((unsigned int)&fb.v_l16));
+        *(float*)(char*)out = (float)fb.v_l16;
+        *(float*)((char*)out + 4) = (float)fb.v_l12;
+        *(float*)((char*)out + 8) = (float)fb.v_l8;
+        return (Vector3*)out;
     } else {
-        out->x = this->mP1.x;
-        out->y = this->mP1.y;
-        out->z = this->mP1.z;
+        fb.v_l44 = (int)this + 156;
+        *(float*)(char*)out = *(float*)(char*)fb.v_l44;
+        *(float*)((char*)out + 4) = *(float*)((char*)fb.v_l44 + 4);
+        *(float*)((char*)out + 8) = *(float*)((char*)fb.v_l44 + 8);
+        return (Vector3*)out;
     }
-    return out;
 }
 
+struct C_0044d4f0_s00482200 { void FUN_0044d4f0(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_00482200 {
+    int v_l44;
+    int dead0[4];
+    int v_l24;
+    int v_l20;
+    float v_l16;
+    float v_l12;
+    float v_l8;
+};
+#pragma pack(pop)
 // @ 0x00482200
 Vector3* RotHandle::GetP1(Vector3* out, bool transform)
 {
-    Vector3 v = this->mP0;
-    if (transform) {
-        ((::cSPTransform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint((*(cSPVector3*)(&v)));
-        out->x = v.x;
-        out->y = v.y;
-        out->z = v.z;
+    Fr0_00482200 fb;
+    if ((int)transform != 0) {
+        fb.v_l20 = (int)this + 144;
+        fb.v_l16 = *(float*)(char*)fb.v_l20;
+        fb.v_l12 = *(float*)((char*)fb.v_l20 + 4);
+        fb.v_l8 = *(float*)((char*)fb.v_l20 + 8);
+        fb.v_l24 = *(int*)((char*)mBlock + 16);
+        ((cSPTransform*)((C_0044d4f0_s00482200*)(fb.v_l24 + 8)))->TransformPoint(*(cSPVector3*)((unsigned int)&fb.v_l16));
+        *(float*)(char*)out = (float)fb.v_l16;
+        *(float*)((char*)out + 4) = (float)fb.v_l12;
+        *(float*)((char*)out + 8) = (float)fb.v_l8;
+        return (Vector3*)out;
     } else {
-        out->x = this->mP0.x;
-        out->y = this->mP0.y;
-        out->z = this->mP0.z;
+        fb.v_l44 = (int)this + 144;
+        *(float*)(char*)out = *(float*)(char*)fb.v_l44;
+        *(float*)((char*)out + 4) = *(float*)((char*)fb.v_l44 + 4);
+        *(float*)((char*)out + 8) = *(float*)((char*)fb.v_l44 + 8);
+        return (Vector3*)out;
     }
-    return out;
 }
 
+#pragma optimize("y", off)
+extern "C" unsigned char g_015d4e28[];
+extern "C" int __cdecl FUN_0041daf0(...);
+extern "C" int __cdecl FUN_0041db10(...);
+extern "C" void __cdecl FUN_004a89e0(...);
 // @ 0x004822d0
 void* RotHandle::GetOrientation(void* out)
 {
-    Vector3 d, t;
-    Mat3_s0048_1f00 basis;
-    VSub(&d, &this->mP1, &this->mP0);
-    Unchecked_idl0(&t, &d, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));
-    void BuildMatrix(Mat3_s0048_1f00*, const Vector3*, void*);   // @ 0x004a89e0
-    BuildMatrix(&basis, &t, (void*)0x15d4e28);
-    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&basis)));
-    return out;
+    float v_l44_f;
+    int v_l40_h[9];
+    int v_l64_z[3];
+    int v_l100_b;
+    int v_l96_a;
+    int v_l92;
+    int v_l88_m[3];
+    int dead_0[11];
+    v_l92 = (int)FUN_0041db10((unsigned int)&v_l64_z, (unsigned int)((int)this + 156), (unsigned int)((int)this + 144));
+    float v_l52_w = *(float*)(char*)v_l92;
+    float v_l48 = *(float*)((char*)v_l92 + 4);
+    v_l44_f = *(float*)((char*)v_l92 + 8);
+    v_l96_a = *(int*)((char*)mBlock + 16);
+    v_l100_b = (int)Unchecked_idl0((Vector3*)((unsigned int)&v_l88_m), (const Vector3*)((unsigned int)&v_l52_w), (const Vector3*)(v_l96_a + 28));
+    float v_l76_c = *(float*)(char*)v_l100_b;
+    float v_l72_a = *(float*)((char*)v_l100_b + 4);
+    float v_l68 = *(float*)((char*)v_l100_b + 8);
+    FUN_004a89e0((unsigned int)&v_l40_h, (unsigned int)&v_l76_c, g_015d4e28);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&v_l40_h);
+    return (void*)out;
 }
+#pragma optimize("", on)
 
 // @ 0x004823b0
 void RotHandle::Update()

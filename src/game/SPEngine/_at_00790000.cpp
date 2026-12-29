@@ -44,16 +44,13 @@ struct StubHandle {
 
 // ---- items of slice s00796910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int FUN_011fda50(...);
-extern int (*DAT_01634378_s0079_6910)(...);
 typedef float* (__thiscall* FrameAtProc)(void*, unsigned int);
 // ---- items of slice s00796910 end
 
 // ---- items of slice s00796ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int (*DAT_01634378_s0079_6ed0)(...);
 // ---- items of slice s00796ed0 end
 
 // ---- items of slice s00797a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int (*DAT_01634378_s0079_7a20)(...);
 // ---- items of slice s00797a20 end
 
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -748,7 +745,7 @@ struct PtrFixedVec64 {
 // Class/type names shared with the callers so the decorated symbols match.  These mirror the local
 // definitions in SPEngine/SPGraphicsModelInstance.cpp and SPGonzago/_at_00b40000.cpp; only the name
 // matters here (bodies reach the data through casts), one canonical definition lives in each caller.
-struct cBoundTransform { uint8_t mFlags; char mPad01[0xf]; float mScale; char mPad14[0x2c]; };
+struct cBoundTransform { uint8_t mFlags; char mPad01[3]; float mOffset[3]; float mScale; float mRotation[3][3]; };
 struct cBoundTransformB { uint8_t mFlags; char mPad01[3]; float mOffset[3]; float mScale; float mRotation[3][3]; };
 struct cResSlot { void* mpObj; void* mpDispatch; void* mpAux; void Reset(); void Commit(); };
 struct Vec4f { float x, y, z, w; };
@@ -856,27 +853,17 @@ void BuildTransformA(cBoundTransformB *pT)
 // @ 0x00796800
 void BuildTransformB(cBoundTransform *pT)
 {
-    int pMatrix = (int)pT;
-    float s = *(float *)(pMatrix + 0x10);
-    float *m = (float *)pMatrix;
-    gExtraPoseTransform[0] = m[5] * s;
-    gExtraPoseTransform[4] = m[8] * s;
-    gExtraPoseTransform[8] = m[11] * s;
-    gExtraPoseTransform[1] = m[6] * s;
-    gExtraPoseTransform[2] = m[7] * s;
-    gExtraPoseTransform[3] = gExtraPoseTransform[0];
+    float s = pT->mScale;
+    float r00 = pT->mRotation[0][0] * s, r01 = pT->mRotation[0][1] * s, r02 = pT->mRotation[0][2] * s;
+    float r10 = pT->mRotation[1][0] * s, r11 = pT->mRotation[1][1] * s, r12 = pT->mRotation[1][2] * s;
+    float r20 = pT->mRotation[2][0] * s, r21 = pT->mRotation[2][1] * s, r22 = pT->mRotation[2][2] * s;
+    float x = pT->mOffset[0], y = pT->mOffset[1], z = pT->mOffset[2];
+    __m128* pDst = (__m128*)gExtraPoseTransform;
+    pDst[0] = _mm_set_ps(r00, r02, r01, r00);
     gHasExtraPoseTransform = 1;
-    gExtraPoseTransform[5] = m[9] * s;
-    gExtraPoseTransform[6] = m[10] * s;
-    gExtraPoseTransform[7] = gExtraPoseTransform[4];
-    gExtraPoseTransform[9] = m[12] * s;
-    gExtraPoseTransform[10] = m[13] * s;
-    gExtraPoseTransform[11] = gExtraPoseTransform[8];
-    gExtraPoseTransform[12] = m[1];
-    gExtraPoseTransform[13] = m[2];
-    gExtraPoseTransform[14] = m[3];
-    gExtraPoseTransform[15] = m[1];
-    return;
+    pDst[1] = _mm_set_ps(r10, r12, r11, r10);
+    pDst[2] = _mm_set_ps(r20, r22, r21, r20);
+    pDst[3] = _mm_set_ps(x, z, y, x);
 }
 
 // @ 0x00796910
@@ -993,7 +980,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
                     curMat[15] * oneVec[3];
       boneFlags = *(int *)(pBoneInfo[2] + boneIndex * 4);
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == boneFlags)) {
-        (*DAT_01634378_s0079_6910)(boneFlags,&boneMat[0],0,gBoneCallbackUserData);
+        ((int (*)(...))DAT_01634378)(boneFlags,&boneMat[0],0,gBoneCallbackUserData);
       }
       float *pBind = (float *)(*pBindMats + boneByteOffset);
       float b00 = pBind[0];
@@ -1540,7 +1527,7 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
       iBoneInfo = *(int *)(pBoneData[2] + boneIndex * 4);
       rotRowB3 = rotRowB2;
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == iBoneInfo)) {
-        (*DAT_01634378_s0079_6ed0)(iBoneInfo,&worldMat0,&frameScaleX,gBoneCallbackUserData);
+        ((int (*)(...))DAT_01634378)(iBoneInfo,&worldMat0,&frameScaleX,gBoneCallbackUserData);
       }
       pFrame = (float *)(*pBaseMatrices + baseMatrixOffset);
       xRow0 = *pFrame;
@@ -2369,7 +2356,7 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
       scaleCopyZ = boneXformScaleZ;
       crossVecW = crossVecZ;
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == tableEntry)) {
-        (*DAT_01634378_s0079_7a20)(tableEntry,&boneWorldM00,&boneXformScaleX,gBoneCallbackUserData);
+        ((int (*)(...))DAT_01634378)(tableEntry,&boneWorldM00,&boneXformScaleX,gBoneCallbackUserData);
       }
       nextScaleStack = (float *)(*pPoseBase + poseByteOffset);
       srcQuatX = nextScaleStack[6];

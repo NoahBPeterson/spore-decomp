@@ -179,7 +179,6 @@ class cSPPalette : public RefCountVTemplate, public IUnknown32 {
   __declspec(noinline) bool AllItemsListed(cSPPalettePage* page, cSPPaletteCategory* cat);  // 0x005c5cc0
   __declspec(noinline) cSPPaletteCategory* FindCategory(int id);                  // 0x005c5df0
   __declspec(noinline) void AddCategory(cSPPaletteCategory* cat);                 // 0x005c5f00
-  void LoadDefinitionPart(Key* key);                         // 0x005c6010
 };
 
 // @ 0x005c5c20
@@ -322,105 +321,6 @@ void cSPPalette::AddCategory(cSPPaletteCategory* cat) {
   }
   if (cat)
     cat->Release();
-}
-
-// @ 0x005c6010
-void cSPPalette::LoadDefinitionPart(Key* defKey) {
-  IProp* prop = 0;
-  IPropertyManager* pm = PropertyManager();
-  if (prop) {
-    IProp* t = prop;
-    prop = 0;
-    t->Release();
-  }
-  pm->GetProperty(defKey->mInstance, defKey->mGroup, &prop);
-  if (!prop)
-    return;
-
-  int count = 0;
-  Key* data;
-  GetPropertyArray(prop, 0xf21e733c, &count, &data);
-  for (int i = 0; i < count; i++) {
-    Key* k = data + i;
-    cSPPalettePage* page;
-    page = new ("Editor", 0, 0, 0, 0) cSPPalettePage();
-    if (page)
-      page->AddRef();
-    if (!page->Init(k, m30, m34, m28, m2c)) {
-      if (page)
-        page->Release();
-      continue;
-    }
-    Key catKey = page->mCategoryKey;
-    Key parentKey = {0, 0, 0};
-    IProp* p2 = 0;
-    pm = PropertyManager();
-    if (p2) {
-      IProp* t = p2;
-      p2 = 0;
-      t->Release();
-    }
-    if (pm->GetProperty(catKey.mInstance, catKey.mGroup, &p2))
-      GetPropertyAsKey(p2, 0xb35d7835, &parentKey);
-
-    cSPPaletteCategory* parent = 0;
-    cSPPaletteCategory* cat = 0;
-    cSPPaletteCategory* f = FindCategory(catKey.mInstance);
-    if (f) {
-      f->AddRef();
-      cat = f;
-    }
-    if (parentKey.mInstance) {
-      cSPPaletteCategory* pf = FindCategory(parentKey.mInstance);
-      if (pf) {
-        pf->AddRef();
-        parent = pf;
-      } else {
-        cSPPaletteCategory* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory();
-        if (n) {
-          n->AddRef();
-          parent = n;
-          n->Init(&parentKey, m24);
-          AddCategory(n);
-        }
-      }
-    }
-    if (!cat) {
-      cSPPaletteCategory* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory();
-      if (n) {
-        n->AddRef();
-        cat = n;
-        n->Init(&catKey, m24);
-        if (!parent)
-          AddCategory(n);
-      }
-    }
-    if (parent) {
-      if (!parent->HasSubCategory(cat))
-        parent->AddSubCategory(cat);
-    }
-    if (cat) {
-      bool skip = false;
-      if (gApp->mSub->mFlag != 0 && (((char*)cat->mPagesEnd - (char*)cat->mPagesBegin) & ~3) != 0 &&
-          AllItemsListed(page, cat)) {
-        int n;
-        int c = CountItems(page, &n);
-        if (c == n)
-          skip = true;
-      }
-      if (!skip)
-        cat->AddPage((cSPPalettePage*)page);
-    }
-    if (parent)
-      parent->Release();
-    if (cat)
-      cat->Release();
-    if (p2)
-      p2->Release();
-    page->Release();
-  }
-  if (prop)
-    prop->Release();
 }
 
 // ---- cSPPaletteCategoryUI::Init -------------------------------------------------------------

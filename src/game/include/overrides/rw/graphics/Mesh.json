@@ -4,6 +4,10 @@
       {
         "decl": "void SetNumIndices(unsigned int)",
         "evidence": "out-of-line 0x011f96b0, defined in RenderWare/rwgdrvmesh.cpp and called by SPTerrain/_at_00fa0000.cpp"
+      },
+      {
+        "decl": "void SetIndexBuffer(struct IndexBuffer_s011f8bc0 *)",
+        "evidence": "out-of-line 0x011f96e0, defined in RenderWare/_at_011f0000.cpp and called by SPEngine/SPGraphicsEffectsRenderer.cpp"
       }
     ],
     "evidence": "layout unchanged"

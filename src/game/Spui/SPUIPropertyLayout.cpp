@@ -28,6 +28,7 @@ using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Rect2 { UIPoint a, b; };
+struct TextPointer { const wchar_t* mpText; };
 struct UIObj {
 virtual void s0();
 virtual void s1();
@@ -61,7 +62,7 @@ virtual void s27();
 virtual void s29();
 virtual void s30();
   virtual void Set7c(int a, int b);  // +0x7c
-  virtual void Set80(unsigned a);  // +0x80
+  virtual void SetText(TextPointer text);  // +0x80
 virtual void s33();
 virtual void s34();
 virtual void s35();
@@ -216,21 +217,13 @@ struct WinProcBase {
 };
 typedef UIObj IWindow;
 
-extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
+extern void (__stdcall* g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
 extern "C" float kDefaultFloatValue;                 // 0x015d1168 (default "value" variant)
 static void* VarData(const Variant* v) {
   if (v->mFlags & 0x30) return *(void**)(void*)v;
   return v->mTypeId ? (void*)v : 0;
 }
 struct EStringView { const char* mpBegin; const char* mpEnd; };
-struct EString {
-  void* mpBegin;   // +0x0
-  void* mpEnd;     // +0x4
-  void* mpCap;     // +0x8
-  EString();                       // 0x006b5060
-  ~EString();                      // 0x006b5240
-  const char* c_str();             // 0x006b55c0
-};
 extern "C" const EStringView* FUN_006bb660() throw(...);                  // 0x006bb660
 extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x0068a2e0
 struct Elem {
@@ -252,7 +245,7 @@ struct ElemVec {
   }
   void DoDestroyValues(Elem* first, Elem* last);
   void clear();
-  Elem* insert(Elem* position, const Elem& value);
+  void insert(Elem* position, const Elem& value);
 };
 struct RefCountBase {
   RefCountBase() : mRefCount(0) {}
@@ -280,9 +273,12 @@ struct CPL : WinProcBase, RefCountBase {
 
   CPL();
   ~CPL();
-  virtual unsigned GetEventMask();
-  virtual bool DoMessage(int, void*);
-  virtual bool Init();
+  cSPUIPropertyLayout* Real() { return reinterpret_cast<cSPUIPropertyLayout*>(this); }
+  virtual unsigned GetEventMask() { return Real()->cSPUIPropertyLayout::GetEventMask(); }
+  virtual bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message) {
+    return Real()->cSPUIPropertyLayout::DoMessage(window, message);
+  }
+  virtual bool Init() { return Real()->cSPUIPropertyLayout::Init(); }
   virtual void func20h();
   virtual bool func24h();
   void SetKey(const wchar_t* name, int uid);
@@ -668,105 +664,170 @@ CPL::CPL()
   mbFlag = true;
 }
 
-struct VariantPOD {
-  unsigned char mData[0x10];
-  unsigned short mFlags;
-  unsigned short mTypeId;
+// The part of a property entry after its window id.
+struct PropertySlot {
+  EA::COM::IUnknown32* mpOwner;   // +0x00
+  Variant mValue;                 // +0x04
+  int mFlags;                     // +0x18
 };
+// Value of a property of type 0x1d00: a function that supplies the current value.
+struct PropertyGetter {
+  bool (*mpFunction)(Variant* value, void* context);
+  void* mpContext;
+};
+// The interface of a progress window (id 0x10edf11).
+struct IProgressWindow {
+  virtual void AddRef();
+  virtual void SetPercent(float percent);   // +0x04
+};
+typedef eastl::basic_string<wchar_t, eastl::allocator> WString;
 
-// @ 0x00828740
-void CPL::func20h()
+inline const float& GetFloat(const Variant& v)
 {
-  for (Elem* it = mProperties.mpBegin; it != mProperties.mpEnd; ++it) {
-    if ((it->mFlags & 5) == 0) continue;
-    it->mFlags &= ~4;
-    VariantPOD tmp;
-    tmp.mFlags = 0;
-    tmp.mTypeId = 0;
-    Variant* src = &it->mVariant;
-    if (it->mVariant.mTypeId == 0x1d00) {
-      void* obj = VarData(&it->mVariant);
-      bool (*fn)(Variant*, void*) = obj ? *(bool (**)(Variant*, void*))obj : 0;
-      if (!fn) continue;
-      if (!fn((Variant*)&tmp, *(void**)((char*)obj + 4))) continue;
-      src = (Variant*)&tmp;
-    }
-    IWindow* w = (IWindow*)mLayout.FindWindowByID((int)it->first, 1);
-    if (!w) continue;
-    if (src->mTypeId > 5 && src->mTypeId < 0xf) {
-      VariantPOD conv;
-      conv.mFlags = 2;
-      conv.mTypeId = 0xd;
-      *(Variant*)&conv = *src;
-      const void* pv = (conv.mTypeId == 0xd || conv.mTypeId == 0x10)
-                           ? VarData((Variant*)&conv)
-                           : (const void*)&kDefaultFloatValue;
-      float val = *(const float*)pv;
-      if (conv.mFlags & 4) ((Variant*)&conv)->Destruct(0);
-      IWindow* bar = (IWindow*)w->Cast(0x10edf11);
-      if ((it->mFlags & 2) && bar) {
-        float c = val;
-        if (c > 100.0f) c = 100.0f;
-        else if (c < 0.0f) c = 0.0f;
-        ((void(__thiscall*)(IWindow*, float))((*(void***)bar)[1]))(bar, c);
-      } else {
-        char buf[0x20];
-        EA::Locale::SetNumberString((double)val, (wchar_t*)buf, 0x20, L"%-F%-p");
-        w->Set80((unsigned)(size_t)buf);
-      }
-    } else if (src->mTypeId == 0x22) {
-      EString s;
-      const void* pv = (src->mTypeId == 0x22 || src->mTypeId == 0x10)
-                           ? VarData(src)
-                           : (const void*)FUN_006bb660();
-      FUN_006b56d0((SP::ResourceKey*)((const EStringView*)pv), (SP::cString*)&s);
-      w->Set80((unsigned)(size_t)s.c_str());
-      s.~EString();
-    } else {
-      const void* pv = (src->mTypeId == 0x13 || src->mTypeId == 0x10)
-                           ? VarData(src)
-                           : (const void*)FUN_0068a2e0();
-      w->Set80(*(const unsigned*)pv);
-    }
+  return *((v.mTypeId == Variant::kTypeFloat || v.mTypeId == Variant::kTypeVoid) ? (const float*)VarData(&v) : &kDefaultFloatValue);
+}
+inline const WString& GetString16(const Variant& v)
+{
+  return *((v.mTypeId == Variant::kTypeString16 || v.mTypeId == Variant::kTypeVoid) ? (const WString*)VarData(&v) : (const WString*)FUN_0068a2e0());
+}
+inline const void* GetTextKey(const Variant& v)
+{
+  return (v.mTypeId == 0x22 || v.mTypeId == Variant::kTypeVoid) ? VarData(&v) : (const void*)FUN_006bb660();
+}
+__forceinline float ToFloat(const Variant& v)
+{
+  Variant converted;
+  converted.mTypeId = Variant::kTypeFloat;
+  converted.mFlags = Variant::kfInvariant;
+  converted = v;
+  return GetFloat(converted);
+}
+__forceinline float Clamp(float value, float low, float high)
+{
+  if (value > high)
+    return high;
+  if (value < low)
+    return low;
+  return value;
+}
+// EA::Stopwatch::Restart (0x00571e80), inlined
+__forceinline void RestartStopwatch(EA::Stopwatch& watch)
+{
+  if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
+    watch.mnStartTime = __rdtsc();
+  else {
+    unsigned __int64 now;
+    g_TimerFunc(&now);
+    watch.mnStartTime = now;
   }
-  EA::Stopwatch& stopwatch = mStopwatch;
-  unsigned __int64 startTime;
-  if (stopwatch.mnUnits == EA::Stopwatch::kUnitsCPUCycles) startTime = __rdtsc();
-  else g_TimerFunc(&startTime);
-  stopwatch.mnStartTime = startTime;
-  stopwatch.mnTotalElapsedTime = 0;
-  mTime = (float)stopwatch.GetElapsedTimeCycles() * stopwatch.mfStopwatchCyclesToUnitsCoefficient;
+  watch.mnTotalElapsedTime = 0;
+}
+__forceinline float ElapsedTime(const EA::Stopwatch& watch)
+{
+  return (float)watch.GetElapsedTimeCycles() * watch.mfStopwatchCyclesToUnitsCoefficient;
 }
 
-// @ 0x00828a50
-Elem* ElemVec::insert(Elem* position, const Elem& value)
+// @ 0x00828740
+// Shows the changed properties in their windows and restarts the update timer.
+void CPL::func20h()
 {
-  if (mpEnd != mpCapacity) {
-    Elem* pv = (Elem*)&value;
-    if (pv >= position && pv < mpEnd) pv = pv + 1;
-    if (mpEnd) ::new ((void*)mpEnd) Elem(*(mpEnd - 1));
-    ElemCopyBackward(position, mpEnd - 1, mpEnd);
-    *position = *pv;
-    ++mpEnd;
-  } else {
-    unsigned n = (unsigned)(mpEnd - mpBegin);
-    unsigned newCap = (n == 0) ? 1u : n * 2;
-    Elem* pNew = 0;
-    if (newCap) {
-      pNew = (Elem*)((void* (*)(unsigned, void*, int, int, void*, int))0xf473a0)(
-          newCap * 0x20, (void*)0x13f6b3c, 0, 0, (void*)0x13ebb38, 0xd1);
+  Elem* it = mProperties.mpBegin;
+  Elem* const end = mProperties.mpEnd;
+  while (it != end) {
+    const unsigned int id = it->first;
+    PropertySlot& slot = *(PropertySlot*)&it->mpObject;
+    ++it;
+    if (!(slot.mFlags & 5))
+      continue;
+    slot.mFlags &= ~4;
+
+    const Variant* value = &slot.mValue;
+    Variant current;
+    if (slot.mValue.mTypeId == 0x1d00) {
+      const PropertyGetter* getter = (const PropertyGetter*)VarData(value);
+      if (!getter->mpFunction || !getter->mpFunction(&current, getter->mpContext))
+        continue;
+      value = &current;
     }
-    Elem* pEnd = ElemMoveStart(mpBegin, position, pNew);
-    ElemDestroyRange(mpBegin, position, pNew);
-    if (pEnd) ::new ((void*)pEnd) Elem(value);
-    Elem* q = ElemMoveStart(position, mpEnd, pEnd + 1);
-    ElemDestroyRange(position, mpEnd, pEnd + 1);
-    if (mpBegin) ((void (*)(void*))0xf47380)(mpBegin);
-    mpBegin = pNew;
-    mpEnd = q;
-    mpCapacity = pNew + newCap;
+
+    EA::UTFWin::IWindow* window = mLayout.FindWindowByID(id, true);
+    if (!window)
+      continue;
+    if (value->mTypeId < Variant::kTypePointer && value->mTypeId > Variant::kTypeInt8) {
+      const float number = ToFloat(*value);
+      IProgressWindow* progress = (IProgressWindow*)window->AsInterface((EA::COM::InterfaceId)0x10edf11);
+      if ((slot.mFlags & 2) && progress) {
+        progress->SetPercent(Clamp(number, 0.0f, 100.0f));
+      } else {
+        wchar_t text[32];
+        EA::Locale::SetNumberString(number, text, 32, L"%-F%-p");
+        window->SetText(text);
+      }
+    } else if (value->mTypeId == 0x22) {
+      SP::cString text;
+      FUN_006b56d0((SP::ResourceKey*)GetTextKey(*value), &text);
+      window->SetText(text.c_str());
+    } else {
+      const TextPointer text = { GetString16(*value).c_str() };
+      ((UIObj*)window)->SetText(text);
+    }
   }
-  return position;
+  RestartStopwatch(mStopwatch);
+  mTime = ElapsedTime(mStopwatch);
+}
+
+struct ElemStorage_s00828a50 {
+  __forceinline void Free() {
+    void* p = *(void**)this;
+    if (p != 0) operator delete[](p);
+  }
+};
+struct ElemThunk_s00828a50 {};
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+// @ 0x00828a50
+void ElemVec::insert(Elem* position, const Elem& value)
+{
+  union { Elem* (__fastcall* mFree)(Elem*, int, const Elem&); Elem* (ElemThunk_s00828a50::*mMember)(const Elem&); } copy;
+  copy.mFree = &FUN_00828450;
+  Elem* end = mpEnd;
+  if (end != mpCapacity) {
+    const Elem* source = &value;
+    if (&value >= position && &value < end)
+      source = &value + 1;
+    if (end != 0)
+      (((ElemThunk_s00828a50*)end)->*copy.mMember)(*(end - 1));
+    Elem* last = mpEnd;
+    ElemCopyBackward(position, last - 1, last);
+    *(PropertyEntry*)position = *(const PropertyEntry*)source;
+    ++mpEnd;
+    return;
+  }
+  int count = (int)(end - mpBegin);
+  int newCapacity;
+  if ((unsigned int)count > 0)
+    newCapacity = count + count;
+  else
+    newCapacity = 1;
+  Elem* pNew;
+  if (newCapacity != 0)
+    pNew = (Elem*)operator new[](newCapacity * sizeof(Elem), (const char*)g_013f6b3c, 0, 0u, (const char*)g_013ebb38, 209);
+  else
+    pNew = 0;
+  Elem* begin = mpBegin;
+  Elem* newEnd = ElemMoveStart(begin, position, pNew);
+  ElemDestroyRange(begin, position, pNew);
+  if (newEnd != 0)
+    (((ElemThunk_s00828a50*)newEnd)->*copy.mMember)(value);
+  Elem* tail = newEnd + 1;
+  Elem* oldEnd = mpEnd;
+  Elem* result = ElemMoveStart(position, oldEnd, tail);
+  ElemDestroyRange(position, oldEnd, tail);
+  ((ElemStorage_s00828a50*)this)->Free();
+  mpBegin = pNew;
+  mpEnd = result;
+  mpCapacity = pNew + newCapacity;
 }
 
 // @ 0x00828be0

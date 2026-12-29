@@ -15,9 +15,6 @@ using SP::cCity;
 struct CObjBef8e0_s00be_f8e0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsReference();  // 0x00bef8e0
 };
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 struct CObjC8e7e0_s00c8_e7e0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsReference();  // 0x00c8e7e0
 };
@@ -85,7 +82,7 @@ extern "C" void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, cons
     if (b != 0)
         r = ((CObjC8e7e0_s00c8_e7e0*)b)->AsReference();
     if (c != 0)
-        r = ((::CObjBef8e0_s00be_f8e0*)((cCity_s00bd_9bf0*)c)->GetCivilization())->AsReference();
+        r = ((::CObjBef8e0_s00be_f8e0*)((SP::cCity*)c)->GetCivilization())->AsReference();
 
     if (param_2 != 0.0f)
         FUN_00ff51f0(r, param_2, param_3);

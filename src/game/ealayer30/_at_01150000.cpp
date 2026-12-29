@@ -58,13 +58,17 @@ extern "C" signed short g_bandTable[];                                  // 0x016
 // ---------------------------------------------------------------------------
 struct IirSlot
 {
-	void Iir2Filter(void* a, int b, void* c);
+	float mHistory[4];
+	void Clear();                                                            // 0x0114f4f0
+	void Iir2Filter(float* dst, const float* src, const float* coef);        // 0x0114f100
 };
 
 struct cLightFilter
 {
 	void F900(void* section, float v);            // 0x0114ff00
-	void FFD0(float* p, float a, float b);        // 0x0114ffd0
+	void FAB0(int param_2, int param_3);          // 0x0114fab0
+	void FE20(int param_2, int param_3);          // 0x0114fe20
+	static void __stdcall FFD0(float* p, float a, float b);        // 0x0114ffd0
 	char           _pad00[0x28];
 	float          m28;
 	char           _pad2c[0x30 - 0x2c];
@@ -211,7 +215,7 @@ public:
 
 	void Fn_011501f0(float a, float b, float c, float d, float* out);
 	void Fn_01150100(float a, float b, float* out);
-	float Scale(float v)
+	float Scale(const float& v)
 	{
 		if (mLimit - 256.0f / mSampleRate > v && v > 0.0f)
 			return v * mSampleRate;
@@ -291,79 +295,69 @@ void cLightFilter::F100(float param_1, float param_2, float* param_3)
 // @ 0x011501f0
 void cLightFilter::F1F0(float param_1, float param_2, float param_3, float param_4, float* param_5)
 {
-	float a = (360.0f - param_2) * 0.017453292f;
-	if (3.1415927f < a)
-		a = a - 6.2831855f;
-	unsigned char b1 = 3;
-	int i2 = 4;
-	unsigned int u3 = 3;
-	float ang = -2.3561945f - a;
-	do
+	param_2 = (360.0f - param_2) * 0.017453292f;
+	if (3.1415927f < param_2)
+		param_2 = param_2 - 6.2831855f;
+	unsigned char i1 = 3;
+	float ang = -2.3561945f - param_2;
+	unsigned char i2 = 4;
+	unsigned char i3 = 3;
+	if (param_2 <= -2.3561945f)
 	{
-		if (-2.3561945f < a)
-		{
-			if (a <= -0.7853982f)
-			{
-				ang = -0.7853982f - a;
-				b1 = 4;
-				i2 = 1;
-			}
-			else if (a <= 0.7853982f)
-			{
-				ang = 0.7853982f - a;
-				b1 = 1;
-				i2 = 0;
-			}
-			else if (a <= 2.3561945f)
-			{
-				ang = 2.3561945f - a;
-				b1 = 2;
-				i2 = 3;
-				u3 = 0;
-				break;
-			}
-			else
-			{
-				b1 = 3;
-				i2 = 4;
-			}
-		}
-		u3 = b1;
-	} while (0);
-	float f7;
-	float f8;
-	if (param_1 <= 1.0f)
-	{
-		f7 = (param_1 + 1.0f) * 0.5f;
-		f8 = (1.0f - param_1) * 0.5f;
+		i1 = 3;
+		ang = -2.3561945f - param_2;
+		i2 = 4;
+		i3 = 3;
 	}
-	else
+	else if (param_2 <= -0.7853982f)
 	{
-		f7 = 1.0f;
-		f8 = 0.0f;
+		i1 = 4;
+		ang = -0.7853982f - param_2;
+		i2 = 1;
+		i3 = 4;
 	}
-	float p7 = f7 * param_3;
-	float p8 = f8 * param_3;
-	float ca = cosf(ang);
-	float sa = sinf(ang);
-	param_5[i2] = ca * p7;
-	param_5[u3] = sa * p7;
-	param_5[4 - i2] = ca * p8;
-	param_5[4 - u3] = sa * p8;
-	if (param_4 <= 1e-10f || b1 != 1)
+	else if (param_2 <= 0.7853982f)
 	{
-		param_5[2] = 0.0f;
+		i1 = 1;
+		ang = 0.7853982f - param_2;
+		i2 = 0;
+		i3 = 1;
 	}
-	else
+	else if (param_2 <= 2.3561945f)
+	{
+		i1 = 2;
+		ang = 2.3561945f - param_2;
+		i2 = 3;
+		i3 = 0;
+	}
+	else if (param_2 > 2.3561945f)
+	{
+		i1 = 3;
+		ang = -2.3561945f - param_2;
+		i2 = 4;
+		i3 = 3;
+	}
+	float f7 = (param_1 > 1.0f) ? 1.0f : (param_1 + 1.0f) * 0.5f;
+	float f8 = (param_1 > 1.0f) ? 0.0f : (1.0f - param_1) * 0.5f;
+	f7 = f7 * param_3;
+	f8 = f8 * param_3;
+	param_5[i2] = cosf(ang) * f7;
+	param_5[i3] = sinf(ang) * f7;
+	param_5[4 - i2] = cosf(ang) * f8;
+	param_5[4 - i3] = sinf(ang) * f8;
+	if (param_4 > 1e-10 && i1 == 1)
 	{
 		float x = param_5[0];
 		float y = param_5[1];
-		float m = (x < y) ? x : y;
-		m = m * param_4;
-		float cc = cosf(a);
-		param_5[0] = x - m;
-		param_5[1] = y - m;
-		param_5[2] = (cc * m) * 1.414f;
+		ang = (x < y) ? x : y;
+		ang = ang * param_4;
+		param_5[0] = x - ang;
+		param_5[1] = y - ang;
+		param_5[2] = cosf(param_2) * ang * 1.414f;
+	}
+	else
+	{
+		param_5[2] = 0.0f;
 	}
 	float tmp = param_5[1];
 	param_5[1] = param_5[2];
@@ -405,9 +399,9 @@ void Smoother::Update(uint32_t reset)
 		mf5c = 1.0f;
 		mub8 = 0;
 	} else if (cur == 0.0f && p->f04 > 0.0f) {
-		float t = p->f20;
-		if (fabs(t - 1.0f) > 1e-10) {
-			sec->f68 = 1.0f - t;
+		v = p->f20;
+		if (fabs(v - 1.0f) > 1e-10) {
+			sec->f68 = 1.0f - v;
 			mf5c = 1.0f;
 			mbC6 = 1;
 		} else {
@@ -424,9 +418,9 @@ void Smoother::Update(uint32_t reset)
 		mbC6 = 0;
 	} else {
 		mbC6 = 0;
-		float t = p->f20;
-		if (fabs(t - 1.0f) > 1e-10) {
-			float x = 1.0f - t;
+		v = p->f20;
+		if (fabs(v - 1.0f) > 1e-10) {
+			float x = 1.0f - v;
 			sec->f68 = x;
 			int r = (int)fabs((mf6c - sec->f64) / x);
 			mf5c = (float)((r / 256) * 256);
@@ -452,79 +446,69 @@ void Smoother::Update(uint32_t reset)
 
 	float out[5];
 	Fn_011501f0(p->f0c, p->f08, p->f10, p->f14, out);
-	SetRamp(this, &sec->a24[0], &sec->d38[0], &sec->p4c[0], out[0]);
-	SetRamp(this, &sec->a24[1], &sec->d38[1], &sec->p4c[1], out[1]);
-	SetRamp(this, &sec->a24[2], &sec->d38[2], &sec->p4c[2], out[2]);
-	SetRamp(this, &sec->a24[3], &sec->d38[3], &sec->p4c[3], out[3]);
-	SetRamp(this, &sec->a24[4], &sec->d38[4], &sec->p4c[4], out[4]);
+	for (int j = 0; j < 5; j++)
+		SetRamp(this, &sec->a24[j], &sec->d38[j], &sec->p4c[j], out[j]);
 
 	uint32_t n = p->mCount;
-	if (n >= mCapacity)
-		n = mCapacity;
-	mCount = n;
+	mCount = (n >= mCapacity) ? mCapacity : n;
 	float sign = 1.0f;
-	const float* e = (const float*)((char*)p + 0x2c);
-	float* q = (float*)((char*)bands + 0x18);
-	for (uint32_t i = 0; i < mCount; i++, e += 4, q += 20) {
-		float fc = e[3] / mSampleRate;
+	for (uint32_t i = 0; i < mCount; i++) {
+		float fc = p->mElems[i].f3 / mSampleRate;
 		if (fc < 0.001f) {
-			q[0] = 0.0f;
-			q[1] = 0.0f;
-			q[2] = 0.0f;
-			q[-2] = 0.0f;
-			q[-1] = 0.0f;
+			bands[i].c18 = 0.0f;
+			bands[i].c1c = 0.0f;
+			bands[i].c20 = 0.0f;
+			bands[i].c10 = 0.0f;
+			bands[i].c14 = 0.0f;
 		} else {
-			float k = (float)tan(fc * 3.1415927f);
+			float k = tanf(fc * 3.1415927f);
 			float k2 = k * k;
 			float k14 = k * 1.414f;
-			float norm = 1.0f / ((k14 + k2) + 1.0f);
+			float norm = 1.0f / (k14 + k2 + 1.0f);
 			float a0 = norm * k2;
-			q[0] = a0;
-			q[2] = a0;
-			q[1] = a0 * 2.0f;
-			q[-2] = ((k2 - 1.0f) * norm) * 2.0f;
-			q[-1] = ((1.0f - k14) + k2) * norm;
+			bands[i].c1c = a0 * 2.0f;
+			bands[i].c18 = a0;
+			bands[i].c20 = a0;
+			bands[i].c10 = (k2 - 1.0f) * norm * 2.0f;
+			bands[i].c14 = (1.0f - k14 + k2) * norm;
 		}
-		Fn_01150100(e[1], e[2], out);
-		float time = Scale(e[0]);
-		int ia = (int)out[0];
-		float fa = (out[0] - (float)(uint16_t)ia) * sign;
-		sign = sign * -1.0f;
-		*(int16_t*)(q + 9) = (int16_t)ia;
-		q[3] = fa;
-		int ib = (int)out[1];
-		float fb = (out[1] - (float)(uint16_t)ib) * sign;
-		q[10] = time;
-		*(int16_t*)((char*)q + 0x26) = (int16_t)ib;
-		q[4] = fb;
+		Fn_01150100(p->mElems[i].f1, p->mElems[i].f2, out);
+		v = Scale(p->mElems[i].f0);
+		float fa = out[0];
+		float fb = out[1];
+		int ia = (int)fa;
+		int ib = (int)fb;
+		bands[i].s3c = (int16_t)ia;
+		bands[i].c40 = v;
+		bands[i].s3e = (int16_t)ib;
+		bands[i].c24 = (fa - (float)(uint16_t)ia) * sign;
+		sign *= -1.0f;
+		bands[i].c28 = (fb - (float)(uint16_t)ib) * sign;
 		if ((uint8_t)reset) {
-			q[7] = q[3];
-			q[12] = 0.0f;
-			q[11] = time;
-			q[5] = 0.0f;
-			q[8] = fb;
-			q[6] = 0.0f;
+			bands[i].c34 = bands[i].c24;
+			bands[i].c48 = 0.0f;
+			bands[i].c44 = bands[i].c40;
+			bands[i].c2c = 0.0f;
+			bands[i].c38 = bands[i].c28;
+			bands[i].c30 = 0.0f;
 		} else {
-			if (sec->f60 < time) {
-				float d = mf5c;
-				if (d < 256.0f)
-					d = 2048.0f;
-				float r = (time - q[11]) / d;
-				q[13] = d;
-				q[12] = r;
-				if (0.0f > r)
-					q[12] = 0.0f;
+			if (sec->f60 >= bands[i].c40) {
+				bands[i].c24 = 0.0f;
+				bands[i].c28 = 0.0f;
+				bands[i].c48 = 0.0f;
 			} else {
-				q[3] = 0.0f;
-				q[4] = 0.0f;
-				q[12] = 0.0f;
+				float d = (mf5c >= 256.0f) ? mf5c : 2048.0f;
+				bands[i].c4c = d;
+				bands[i].c48 = (bands[i].c40 - bands[i].c44) / d;
+				if (0.0f > bands[i].c48)
+					bands[i].c48 = 0.0f;
 			}
-			q[5] = (q[3] - q[7]) * 0.00390625f;
-			q[6] = (q[4] - q[8]) * 0.00390625f;
-			float w = q[12];
+			bands[i].c2c = (bands[i].c24 - bands[i].c34) * 0.00390625f;
+			bands[i].c30 = (bands[i].c28 - bands[i].c38) * 0.00390625f;
+			float w = bands[i].c48;
 			if (w < 2.0f && !(w > -2.0f))
 				w = -2.0f;
-			q[12] = w;
+			bands[i].c48 = w;
 		}
 	}
 	mf88 = p->f24;
@@ -533,31 +517,72 @@ void Smoother::Update(uint32_t reset)
 }
 
 // @ 0x01150a40
-void __cdecl ProcessSmoother(Smoother* self, UpdateContext* ctx, uint32_t flags)
+int __cdecl ProcessSmoother(Smoother* self, UpdateContext* ctx, uint32_t flags)
 {
-	if ((uint8_t)flags) {
-		self->mbC6 = 0;
-		self->mub0 = 0x100;
-		self->mub4 = 0;
-		self->mub8 = 0;
-	}
-	if (self->mua4 == 1)
-		self->Update(flags);
-
-	FrameBuffer* a = ctx->mpA;
-	FrameBuffer* b = ctx->mpB;
-	if (self->mubc == 0) {
-		for (unsigned i = 0; i < self->mb21; ++i)
-			memset((char*)b->mpData + (unsigned)b->mStride * i * 4, 0, 0x400);
-	} else if (self->mubc == 1) {
-		if (self->mbC5 == 1)
-			self->ProcessFrame(b, a);
-		else
-			self->CopyRowScaled(b, a);
-	}
-	ctx->mpA = b;
-	ctx->mpB = a;
-	++self->mub4;
+    int a4 = (int)self;
+    int a8 = (int)ctx;
+    int a12 = (int)flags;
+    int t1005;
+    int t1006;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1016;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t15;
+    int t1028;
+    int t1032;
+    int t1034;
+    int t1035;
+    int t1036;
+    if ((unsigned char)(a12) != (unsigned char)0) {
+        t1005 = (int)((int)0);
+        *(unsigned char*)((char*)((int)(a4)) + 198) = (unsigned char)((int)0);
+        *(int*)((char*)((int)(a4)) + 176) = (int)((int)256);
+        *(int*)((char*)((int)(a4)) + 180) = (int)(t1005);
+        *(int*)((char*)((int)(a4)) + 184) = (int)(t1005);
+    }
+    if ((int)*(int*)((char*)((int)(a4)) + 164) == (int)1) {
+        t1006 = (int)((int)(a4));
+        ((Smoother*)(t1006))->Update((uint32_t)a12);
+    }
+    t1011 = (int)(*(int*)((char*)((int)(a4)) + 188));
+    t1013 = (int)(*(int*)((char*)((int)(a8)) + 196620));
+    t1014 = (int)(*(int*)((char*)((int)(a8)) + 196624));
+    switch ((unsigned int)(t1011)) {
+      case 1:
+        t1016 = (int)((int)(a4));
+        if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 197) == (unsigned char)1) {
+            ((cLightFilter*)(t1016))->FAB0(t1014, t1013);
+            break;
+        }
+        ((cLightFilter*)(t1016))->FE20(t1014, t1013);
+        break;
+      case 0:
+        t1024 = (int)((int)0);
+        if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 33) > (unsigned char)0) {
+            do {
+                t1025 = (int)(*(unsigned short*)((char*)(t1014) + 14));
+                t1026 = (int)(*(int*)((char*)(t1014) + 4));
+                t1027 = (int)(t1025 * t1024);
+                t15 = (int)(t1027 * (int)4);
+                t1028 = (int)(t1026 + t15);
+                memset((void*)((unsigned int)(t1028)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)1024)));
+                t1032 = (int)(*(unsigned char*)((char*)((int)(a4)) + 33));
+                t1024 = (int)(t1024 + (int)1);
+            } while ((unsigned int)(t1024) < (unsigned int)(t1032));
+        }
+    }
+    t1034 = (int)(*(int*)((char*)((int)(a8)) + 196624));
+    t1035 = (int)(*(int*)((char*)((int)(a8)) + 196620));
+    *(int*)((char*)((int)(a8)) + 196624) = (int)(t1035);
+    t1036 = (int)((int)1);
+    *(int*)((char*)((int)(a8)) + 196620) = (int)(t1034);
+    *(int*)((char*)((int)(a4)) + 180) += t1036;
+    return (int)(t1036);
 }
 
 // @ 0x01150b20
@@ -654,51 +679,54 @@ void Smoother::UpdateArcs()
 #pragma intrinsic(fabs)
 void Smoother::BlendIk(int index)
 {
+	float w4 = 0.0f;
 	Arc4* arc = &mArcs[index];
-	float ax = arc->x;
-	float ay = arc->y;
 
-	float d0x = mf13c - ax, d0y = mf140 - ay;
-	float d1x = mf14c - ax, d1y = mf150 - ay;
-	float d2x = mf154 - ax, d2y = mf158 - ay;
-	float d3x = mf15c - ax, d3y = mf160 - ay;
+	float dx = mf13c - arc->x;
+	float dy = mf140 - arc->y;
+	float w0 = 1.0f - sqrtf(dx * dx + dy * dy) * 0.5f;
+	dx = mf14c - arc->x;
+	dy = mf150 - arc->y;
+	float w1 = 1.0f - sqrtf(dx * dx + dy * dy) * 0.5f;
+	dx = mf154 - arc->x;
+	dy = mf158 - arc->y;
+	float w2 = 1.0f - sqrtf(dx * dx + dy * dy) * 0.5f;
+	dx = mf15c - arc->x;
+	dy = mf160 - arc->y;
+	float w3 = 1.0f - sqrtf(dx * dx + dy * dy) * 0.5f;
 
-	float w0 = 1.0f - (float)(sqrt((double)d0x * (double)d0x + (double)d0y * (double)d0y) * 0.5);
-	float w1 = 1.0f - (float)(sqrt((double)d1x * (double)d1x + (double)d1y * (double)d1y) * 0.5);
-	float w2 = 1.0f - (float)(sqrt((double)d2x * (double)d2x + (double)d2y * (double)d2y) * 0.5);
-	float w3 = 1.0f - (float)(sqrt((double)d3x * (double)d3x + (double)d3y * (double)d3y) * 0.5);
-
-	float u = (ax + 1.0f) * 0.5f;
-	if (fabs((double)u) < (double)0.0005f)
+	float u = (arc->x + 1.0f) * 0.5f;
+	if (fabs(u) < 0.0005f)
 		u = 0.0f;
 	float v = 1.0f - u;
-	if (fabs((double)v) < (double)0.0005f)
+	if (fabs(v) < 0.0005f)
 		v = 0.0f;
 
-	float t;
-	float local4 = 0.0f;
 	if (mmodeD0 == 5) {
-		float d4x = mf144 - ax, d4y = mf148 - ay;
-		local4 = (1.0f - (float)(sqrt((double)d4y * (double)d4y + (double)d4x * (double)d4x) * 0.5)) * sub.mf48;
-		t = (float)sqrt((double)u / ((double)local4 * (double)local4 +
-		                             ((double)w0 * (double)w0 + (double)w1 * (double)w1)));
-		local4 = t * local4;
+		dx = mf144 - arc->x;
+		dy = mf148 - arc->y;
+		w4 = (1.0f - sqrtf(dx * dx + dy * dy) * 0.5f) * sub.mf48;
+		float t = sqrtf(u / (w0 * w0 + w1 * w1 + w4 * w4));
+		w0 *= t;
+		w1 *= t;
+		w4 *= t;
 	} else {
-		t = (float)sqrt((double)u / ((double)w0 * (double)w0 + (double)w1 * (double)w1));
+		float t = sqrtf(u / (w0 * w0 + w1 * w1));
+		w0 *= t;
+		w1 *= t;
 	}
-	float s = (float)sqrt((double)v / ((double)w2 * (double)w2 + (double)w3 * (double)w3));
-	float rr = (float)sqrt(1.0 - (double)arc->len2 * (double)arc->len2);
+	float s = sqrtf(v / (w2 * w2 + w3 * w3));
+	w2 *= s;
+	w3 *= s;
+	float r = sqrtf(1.0f - arc->len2 * arc->len2);
 
-	IkRow* row = &mIk[index];
-	row->mW0 = (float)((double)rr * ((double)t * (double)w0));
-	row->mMid = (float)((double)rr * (double)local4);
-	row->mW1 = (float)((double)rr * ((double)t * (double)w1));
-	row->mW2 = (float)(((double)w2 * (double)s) * (double)rr);
-	row->mW3 = (float)(((double)s * (double)w3) * (double)rr);
+	mIk[index].mW0 = w0 * r;
+	mIk[index].mW1 = w1 * r;
+	mIk[index].mMid = w4 * r;
+	mIk[index].mW2 = w2 * r;
+	mIk[index].mW3 = w3 * r;
 }
 #pragma function(fabs)
-
-#pragma function(sin, cos, sqrt)
 
 // ---------------------------------------------------------------------------
 // ribbon emitter (0x011511f0 .. 0x01151e10)
@@ -789,7 +817,7 @@ public:
 	float  mFieldc8;
 	int    mCount1;
 	int    mCount0;
-	u8     pad0d4[0x138 - 0xd4];
+	float  mWeights[5][5];   // one row of five lane weights per segment
 	float  mField138;
 	u8     pad13c[0x164 - 0x13c];
 	cAngleRow mAngleTable[8];
@@ -798,62 +826,49 @@ public:
 // @ 0x011511f0
 void cRibbonEmitter::AddSegmentOffset(int nIndex)
 {
-	float fBase = mField7c;
-	float fTab  = mAngleTable[nIndex].w;
-	float fDiv  = mAngleTable[nIndex].z;
-
-	float  fScaled = (fTab + fBase) * 0.15915494f;
-	double dFloor  = floor(fScaled);
-	double dAng    = (fScaled - dFloor) * 6.2831855f - fBase;
-	float  fAng    = (float)dAng;
-	float  fSin    = (float)sin(dAng);
-	float  fCos    = (float)cos(dAng);
-
-	if (fAng < fBase) {
-		float a = mField90 * fCos + mField8c * fSin;
-		float b = mField98 * fCos + mField94 * fSin;
-		float c = 0.0f;
+	cAngleRow* arc = &mAngleTable[nIndex];
+	float base = mField7c;
+	float ang = (arc->w + base) * 0.15915494f;
+	ang = (ang - floorf(ang)) * 6.2831855f - base;
+	float s = sinf(ang);
+	float c = cosf(ang);
+	float k;
+	if (ang < base) {
+		float a = mField90 * c + mField8c * s;
+		float b = mField98 * c + mField94 * s;
+		float d = 0.0f;
 		if (mCount0 == 5) {
-			c = (a < b) ? a : b;
-			c = mField48 * c;
-			a = a - c;
-			b = b - c;
-			c = mField88 * c;
+			float m = ((a < b) ? a : b) * mField48;
+			a -= m;
+			b -= m;
+			d = m * mField88;
 		}
-		float* pfA = (float*)this + (nIndex * 5 + 0x37);
-		float  sc  = fDiv / sqrt(a * a + (b * b + c * c));
-		*pfA = sc * a + *pfA;
-		char* p = (char*)this + nIndex * 0x14;
-		*(float*)(p + 0xd4) = b * sc + *(float*)(p + 0xd4);
-		*(float*)(p + 0xd8) = sc * c + *(float*)(p + 0xd8);
-		return;
+		k = arc->z / sqrtf(a * a + b * b + d * d);
+		mWeights[nIndex][2] += a * k;
+		mWeights[nIndex][0] += b * k;
+		mWeights[nIndex][1] += d * k;
+	} else if (ang < mField80) {
+		float a = mFieldc0 * c + mFieldbc * s;
+		float b = mFieldc8 * c + mFieldc4 * s;
+		k = arc->z / sqrtf(a * a + b * b);
+		mWeights[nIndex][0] += a * k;
+		mWeights[nIndex][3] += b * k;
+	} else if (ang < 6.2831855f - mField80) {
+		float a = mFieldb0 * c + mFieldac * s;
+		float b = mFieldb8 * c + mFieldb4 * s;
+		k = arc->z / sqrtf(a * a + b * b);
+		mWeights[nIndex][3] += a * k;
+		mWeights[nIndex][4] += b * k;
+	} else {
+		float a = mFielda0 * c + mField9c * s;
+		float b = mFielda8 * c + mFielda4 * s;
+		k = arc->z / sqrtf(a * a + b * b);
+		mWeights[nIndex][4] += a * k;
+		mWeights[nIndex][2] += b * k;
 	}
-	if (mField80 <= fAng) {
-		if (6.2831855f - mField80 <= fAng) {
-			float a = mFielda0 * fCos + mField9c * fSin;
-			float b = mFielda8 * fCos + mFielda4 * fSin;
-			float* pfA = (float*)((char*)this + 0xe4 + nIndex * 0x14);
-			float  sc  = fDiv / sqrt(a * a + b * b);
-			*pfA = a * sc + *pfA;
-			pfA = (float*)this + (nIndex * 5 + 0x37);
-			*pfA = b * sc + *pfA;
-			return;
-		}
-		float a = mFieldb0 * fCos + mFieldac * fSin;
-		float b = mFieldb8 * fCos + mFieldb4 * fSin;
-		char* p  = (char*)this + nIndex * 0x14;
-		float sc = fDiv / sqrt(a * a + b * b);
-		*(float*)(p + 0xe0) = a * sc + *(float*)(p + 0xe0);
-		*(float*)(p + 0xe4) = b * sc + *(float*)(p + 0xe4);
-		return;
-	}
-	float a = mFieldc0 * fCos + mFieldbc * fSin;
-	float b = mFieldc8 * fCos + mFieldc4 * fSin;
-	char* p  = (char*)this + nIndex * 0x14;
-	float sc = fDiv / sqrt(a * a + b * b);
-	*(float*)(p + 0xd4) = a * sc + *(float*)(p + 0xd4);
-	*(float*)(p + 0xe0) = b * sc + *(float*)(p + 0xe0);
 }
+
+#pragma function(sin, cos, sqrt)
 
 // @ 0x01151570
 void cRibbonEmitter::BuildSegments()
@@ -862,34 +877,25 @@ void cRibbonEmitter::BuildSegments()
 	mField138 = mField58;
 	if (mCount0 == 2) {
 		for (int i = 0; i < mCount1; i++) {
-			float* pfW = (float*)((char*)this + 0x168 + i * 0x10);
-			float* pfP = (float*)((char*)this + 0xd8 + i * 0x14);
-			float t = (*pfW + 1.0f) * 0.5f;
+			float t = (mAngleTable[i].y + 1.0f) * 0.5f;
 			float u = 1.0f - t;
-			pfP[0]  = u;
-			pfP[-1] = t;
-			float f2 = ((1.0f / sqrt(t * t + u * u)) * mField84) * fSpacing;
-			pfP[-1]  = f2 * t;
-			pfP[0]   = u * f2;
+			mWeights[i][1] = u;
+			mWeights[i][0] = t;
+			float f2 = ((1.0f / sqrt(mWeights[i][1] * mWeights[i][1] + mWeights[i][0] * mWeights[i][0])) * mField84) * fSpacing;
+			mWeights[i][0] *= f2;
+			mWeights[i][1] *= f2;
 		}
 		return;
 	}
 	for (int i = 0; i < mCount1; i++) {
-		float* pfP = (float*)((char*)this + 0xd8 + i * 0x14);
-		SegmentBase(i);
+		((Smoother*)this)->BlendIk(i);
 		AddSegmentOffset(i);
-		float f3 = pfP[3];
-		float f2 = pfP[2];
-		float f1 = pfP[1];
-		float f0 = pfP[-1];
-		float fz = pfP[0];
-		float sc = ((1.0f / sqrt(fz * fz + (f0 * f0 + (f1 * f1 + (f2 * f2 + f3 * f3)))))
-		            * mField84) * fSpacing;
-		pfP[-1] = f0 * sc;
-		pfP[0]  = fz * sc;
-		pfP[1]  = f1 * sc;
-		pfP[2]  = f2 * sc;
-		pfP[3]  = f3 * sc;
+		float sc = ((1.0f / sqrt(mWeights[i][4] * mWeights[i][4] + mWeights[i][3] * mWeights[i][3] + mWeights[i][2] * mWeights[i][2] + mWeights[i][0] * mWeights[i][0] + mWeights[i][1] * mWeights[i][1])) * mField84) * fSpacing;
+		mWeights[i][0] *= sc;
+		mWeights[i][1] *= sc;
+		mWeights[i][2] *= sc;
+		mWeights[i][3] *= sc;
+		mWeights[i][4] *= sc;
 	}
 }
 
@@ -993,45 +999,35 @@ int __cdecl cRibbonEmitter::Update(cRibbonEmitter* pThis, char* pStream, u8 bReb
 {
 	float f0 = pThis->mField28, f1 = pThis->mField30, f2 = pThis->mField38, f3 = pThis->mField40;
 	float f4 = pThis->mField48, f5 = pThis->mField50, f6 = pThis->mField58;
-	u32   uA = *(u32*)(pStream + 0x3000c);
-	u32   uB = *(u32*)(pStream + 0x30010);
+	cVertexBuffer* pDst = *(cVertexBuffer**)(pStream + 0x3000c);
+	cVertexBuffer* pSrc = *(cVertexBuffer**)(pStream + 0x30010);
 
-	bool bSame = (f0 == pThis->mField60) && (f1 == pThis->mField64) && (f2 == pThis->mField68)
-	          && (f3 == pThis->mField6c) && (f4 == pThis->mField70) && (f5 == pThis->mField74)
-	          && (f6 == pThis->mField78);
-	bool bEmit = true;
-	if (!bSame) {
-		float fAlpha = pThis->mField138;
-		float afSave[20];
-		if (pThis->mCount1 > 0) {
-			float* pSrcS = (float*)((char*)pThis + 0xd4);
-			float* pDstS = afSave;
-			for (int i = pThis->mCount1; i != 0; i--) {
-				pDstS[0] = pSrcS[0];
-				pDstS[1] = pSrcS[1];
-				pDstS[2] = pSrcS[2];
-				pDstS[3] = pSrcS[3];
-				pDstS[4] = pSrcS[4];
-				pSrcS += 5; pDstS += 5;
-			}
+	if (f0 == pThis->mField60 && f1 == pThis->mField64 && f2 == pThis->mField68
+	    && f3 == pThis->mField6c && f4 == pThis->mField70 && f5 == pThis->mField74
+	    && f6 == pThis->mField78) {
+		if (bRebuild) {
+			((Smoother*)pThis)->UpdateArcs();
+			pThis->BuildSegments();
 		}
+		pThis->EmitSegments(pSrc, pDst);
+	} else {
+		float fSavedScale = pThis->mField138;
+		float afSaved[5][5];
+		for (int i = 0; i < pThis->mCount1; i++)
+			for (int j = 0; j < 5; j++)
+				afSaved[i][j] = pThis->mWeights[i][j];
 		((Smoother*)pThis)->UpdateArcs();
 		pThis->BuildSegments();
 		pThis->mField60 = f0; pThis->mField64 = f1; pThis->mField68 = f2; pThis->mField6c = f3;
 		pThis->mField70 = f4; pThis->mField74 = f5; pThis->mField78 = f6;
-		if (bRebuild == 0) {
-			pThis->BuildVertexBuffers((cVertexBuffer*)uB, (cVertexBuffer*)uA, afSave, fAlpha);
-			bEmit = false;
-		}
-	} else if (bRebuild) {
-		((Smoother*)pThis)->UpdateArcs();
-		pThis->BuildSegments();
+		if (bRebuild)
+			pThis->EmitSegments(pSrc, pDst);
+		else
+			pThis->BuildVertexBuffers(pSrc, pDst, afSaved[0], fSavedScale);
 	}
-	if (bEmit)
-		pThis->EmitSegments((cVertexBuffer*)uB, (cVertexBuffer*)uA);
-	u32 t = *(u32*)(pStream + 0x3000c);
-	*(u32*)(pStream + 0x3000c)  = *(u32*)(pStream + 0x30010);
-	*(u32*)(pStream + 0x30010) = t;
+	cVertexBuffer* pSwap = *(cVertexBuffer**)(pStream + 0x30010);
+	*(cVertexBuffer**)(pStream + 0x30010) = *(cVertexBuffer**)(pStream + 0x3000c);
+	*(cVertexBuffer**)(pStream + 0x3000c) = pSwap;
 	return 1;
 }
 
@@ -1152,6 +1148,26 @@ void __fastcall FUN_01151ec0(int param_1)
 struct TS {
 	void FUN_011523c0(int param_2, int param_3, float* param_4);
 	int  FUN_011529d0(int param_2);
+	u8     mPad00[0x21];
+	u8     mChannels;        // +0x21
+	u8     mPad22[6];
+	float  mAngle;           // +0x28, in degrees
+	u8     mPad2c[4];
+	float  mParam30;
+	u8     mPad34[4];
+	float  mParam38;
+	u8     mPad3c[4];
+	float  mParam40;
+	u8     mPad44[4];
+	float  mParam48;
+	u8     mPad4c[4];
+	float  mLastAngle;       // +0x50, the parameters of the previous block
+	float  mLast30;
+	float  mLast38;
+	float  mLast40;
+	float  mLast48;
+	u8     mPad64[0xd4 - 0x64];
+	float  mWeights[6];      // +0xd4
 };
 
 // @ 0x011523c0
@@ -1217,90 +1233,52 @@ void TS::FUN_011523c0(int param_2, int param_3, float* param_4)
 // @ 0x011526a0
 int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 {
-	float local_28[10];
-
+	TS* const self = (TS*)param_1;
 	if (param_3 != 0) {
-		((cRibbonEmitter*)param_1)->ComputeCurve();
+		((cRibbonEmitter*)self)->ComputeCurve();
 		FUN_01151ec0(param_1);
 	}
-	float fVar11 = *(float*)(param_1 + 0x28) * 0.017453292f;
-	int local_1c = *(int*)(param_2 + 0x3000c);
-	int iVar3    = *(int*)(param_2 + 0x30010);
-	float fVar1  = *(float*)(param_1 + 0x30);
-	local_28[0] = *(float*)(param_1 + 0x38);
-	local_28[1] = *(float*)(param_1 + 0x40);
-	local_28[2] = *(float*)(param_1 + 0x48);
-	unsigned uVar9 = *(unsigned char*)(param_1 + 0x21);
-
-	if (fVar11 == *(float*)(param_1 + 0x50) && fVar1 == *(float*)(param_1 + 0x54) &&
-	    local_28[0] == *(float*)(param_1 + 0x58) &&
-	    local_28[1] == *(float*)(param_1 + 0x5c) && local_28[2] == *(float*)(param_1 + 0x60)) {
-		int uVar2 = *(int*)(param_1 + 0xd4);
-		int uVar4 = *(int*)(local_1c + 4);
-		if (uVar9 == 6) {
-			FUN_01134260(*(int*)(iVar3 + 4), uVar4, *(float*)(param_1 + 0xd4), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 4, uVar4,
-			             *(float*)(param_1 + 0xe4), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 8, uVar4,
-			             *(float*)(param_1 + 0xd8), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 0xc, uVar4,
-			             *(float*)(param_1 + 0xdc), 0x100);
-			FUN_01134260(*(unsigned short*)(iVar3 + 0xe) * 0x10 + *(int*)(iVar3 + 4), uVar4,
-			             *(float*)(param_1 + 0xe0), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 0x14, uVar4,
-			             *(float*)(param_1 + 0xe8), 0x100);
-		} else if (uVar9 == 4) {
-			FUN_01134260(*(int*)(iVar3 + 4), uVar4, *(float*)(param_1 + 0xd4), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 4, uVar4,
-			             *(float*)(param_1 + 0xd8), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 8, uVar4,
-			             *(float*)(param_1 + 0xdc), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 0xc, uVar4,
-			             *(float*)(param_1 + 0xe0), 0x100);
+	float angle = self->mAngle * 0.017453292f;
+	float f30 = self->mParam30, f38 = self->mParam38, f40 = self->mParam40, f48 = self->mParam48;
+	cVertexBuffer* pDst = *(cVertexBuffer**)(param_2 + 0x3000c);
+	cVertexBuffer* pSrc = *(cVertexBuffer**)(param_2 + 0x30010);
+	u32 channels = self->mChannels;
+	if (angle == self->mLastAngle && f30 == self->mLast30 && f38 == self->mLast38 && f40 == self->mLast40
+	    && f48 == self->mLast48) {
+		float* in = pDst->mpData;
+		if (channels == 6) {
+			FUN_01134260(pSrc->mpData, in, self->mWeights[0], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 1, in, self->mWeights[4], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 2, in, self->mWeights[1], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 3, in, self->mWeights[2], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 4, in, self->mWeights[3], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 5, in, self->mWeights[5], 0x100);
+		} else if (channels == 4) {
+			FUN_01134260(pSrc->mpData, in, self->mWeights[0], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 1, in, self->mWeights[1], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 2, in, self->mWeights[2], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 3, in, self->mWeights[3], 0x100);
 		} else {
-			FUN_01134260(*(int*)(iVar3 + 4), uVar4, *(float*)(param_1 + 0xd4), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 4, uVar4,
-			             *(float*)(param_1 + 0xd8), 0x100);
+			FUN_01134260(pSrc->mpData, in, self->mWeights[0], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 1, in, self->mWeights[1], 0x100);
 		}
 	} else {
-		if (local_28[0] != *(float*)(param_1 + 0x58)) {
-			((cRibbonEmitter*)param_1)->ComputeCurve();
-			uVar9 = *(unsigned char*)(param_1 + 0x21);
-		}
-		unsigned uVar5 = 0;
-		if ((int)uVar9 > 3) {
-			unsigned uVar6 = uVar5;
-			float* pfVar7 = (float*)(param_1 + 0xd8);
-			do {
-				uVar5 = uVar6 + 4;
-				local_28[uVar5]     = pfVar7[-1];
-				local_28[uVar6 + 5] = *pfVar7;
-				local_28[uVar6 + 6] = pfVar7[1];
-				local_28[uVar6 + 7] = pfVar7[2];
-				uVar6 = uVar5;
-				pfVar7 += 4;
-			} while (uVar5 < uVar9 - 3);
-		}
-		if (uVar5 < uVar9) {
-			float* pfVar7  = (float*)(param_1 + 0xd4 + uVar5 * 4);
-			float* pfVar10 = local_28 + uVar5 + 4;
-			for (int iVar8 = uVar9 - uVar5; iVar8 != 0; iVar8--) {
-				*pfVar10 = *pfVar7;
-				pfVar7++;
-				pfVar10++;
-			}
-		}
+		float previous[6];
+		if (f38 != self->mLast38)
+			((cRibbonEmitter*)self)->ComputeCurve();
+		for (u32 i = 0; i < channels; i++)
+			previous[i] = self->mWeights[i];
 		FUN_01151ec0(param_1);
-		*(float*)(param_1 + 0x50) = fVar11;
-		*(float*)(param_1 + 0x54) = fVar1;
-		*(float*)(param_1 + 0x58) = local_28[0];
-		*(float*)(param_1 + 0x5c) = local_28[1];
-		*(float*)(param_1 + 0x60) = local_28[2];
-		((TS*)param_1)->FUN_011523c0(iVar3, local_1c, local_28 + 4);
+		self->mLastAngle = angle;
+		self->mLast30 = f30;
+		self->mLast38 = f38;
+		self->mLast40 = f40;
+		self->mLast48 = f48;
+		self->FUN_011523c0((int)pSrc, (int)pDst, previous);
 	}
-	int uVar2 = *(int*)(param_2 + 0x30010);
-	*(int*)(param_2 + 0x30010) = *(int*)(param_2 + 0x3000c);
-	*(int*)(param_2 + 0x3000c) = uVar2;
+	cVertexBuffer* pSwap = *(cVertexBuffer**)(param_2 + 0x30010);
+	*(cVertexBuffer**)(param_2 + 0x30010) = *(cVertexBuffer**)(param_2 + 0x3000c);
+	*(cVertexBuffer**)(param_2 + 0x3000c) = pSwap;
 	return 1;
 }
 
@@ -1412,7 +1390,9 @@ class MixPlugInGain
 {
 public:
 	void SetRamp(float rate);
-	char m_pad00[0x28];
+	char m_pad00[0x21];
+	unsigned char m_channels;
+	char m_pad22[6];
 	float m_level;
 	char m_pad2c[4];
 	float m_fraction;
@@ -1420,6 +1400,12 @@ public:
 	float m_scale;
 	char m_pad3c[4];
 	cMixRamp m_ramp;
+	char m_pad50[0x40];
+	float m_lastLevel;       // +0x90
+	float m_lastFraction;    // +0x94
+	float m_lastScale;       // +0x98
+	float m_lastRate;        // +0x9c
+	int m_active;            // +0xa0
 };
 
 class BiquadObj
@@ -1630,6 +1616,18 @@ extern ProfilerLayout g_profiler;
 struct ResonanceCore {
 	void Setup(float param);
 	void SetCoefficients(float freq, float bandwidth);
+	char m_pad00[0x28];
+	float m_level;           // +0x28, in decibels
+	char m_pad2c[4];
+	float m_ratio;           // +0x30
+	char m_pad34[4];
+	float m_attack;          // +0x38, in seconds
+	char m_pad3c[4];
+	float m_release;         // +0x40, in seconds
+	char m_pad44[4];
+	float m_scale;           // +0x48
+	char m_pad4c[4];
+	cMixRamp m_ramp;         // +0x50
 };
 
 static __forceinline u32 GetCpuCycle() { return 1; }
@@ -1899,34 +1897,28 @@ void FUN_01155330(float* dst, SampleBuffer* src, signed int format, signed int c
 // @ 0x01155690
 void ResonanceCore::Setup(float param)
 {
-    u8* self = (u8*)this;
-    if (*(float*)(self + 0x38) < 0.0f)
-        *(float*)(self + 0x38) = 0.0f;
-    else if (*(float*)(self + 0x38) > kTenF)
-        *(float*)(self + 0x38) = kTenF;
-
-    if (*(float*)(self + 0x40) < 0.0f)
-        *(float*)(self + 0x40) = 0.0f;
-    else if (*(float*)(self + 0x40) > kThirtyF)
-        *(float*)(self + 0x40) = kThirtyF;
-
-    if (*(float*)(self + 0x28) < kNeg500)
-        *(float*)(self + 0x28) = kNeg500;
-
-    float gain = (float)pow(gConst140ebb0, (double)(*(float*)(self + 0x28) * kDbScale));
-
-    float af = param * *(float*)(self + 0x38);
-    float bf = param * *(float*)(self + 0x40);
-    signed int a = RoundF32(af);
-    if (a == 0) a = 1;
-    signed int b = RoundF32(bf);
-    if (b == 0) b = 1;
-    signed int c = (*(float*)(self + 0x48) == kOne) ? 1 : 0;
-    float d = kOne / *(float*)(self + 0x30) - kOne;
-
-    u32 cword = (*(u32*)&bf & 0xFFFFFF00u) | (u32)c;
-
-    ((ResonanceFilter*)(self + 0x50))->Setup(gain, gain * kPowScale, d, a, b, (signed int)cword);
+	if (m_attack < 0.0f)
+		m_attack = 0.0f;
+	else if (m_attack > 10.0f)
+		m_attack = 10.0f;
+	if (m_release < 0.0f)
+		m_release = 0.0f;
+	else if (m_release > 30.0f)
+		m_release = 30.0f;
+	if (m_level < -500.0f)
+		m_level = -500.0f;
+	double exponent = m_level * 0.05f;
+	double lin = pow(10.0, exponent);
+	double lin2 = g_13f7344 * lin;
+	float slope = 1.0f / m_ratio - 1.0f;
+	int attack = SseRoundToInt(param * m_attack);
+	if (attack == 0)
+		attack++;
+	int release = SseRoundToInt(param * m_release);
+	if (release == 0)
+		release++;
+	bool unity = m_scale == 1.0f;
+	m_ramp.Configure((float)lin, (float)lin2, slope, attack, release, unity);
 }
 
 
@@ -1976,17 +1968,379 @@ void ResonanceCore::SetCoefficients(float freq, float bandwidth)
         q = g_kTwenty;
 
     float s = (float)sin((double)freq);
-    float v = s / (q + q);
     float c = (float)cos((double)freq);
-    float w = kOne / (v + kOne);
+    float v = s / (q + q);
+    float a0 = v + 1.0f;
 
-    *(float*)(self + 0x9C) = (kOne - v) * w;
-    *(float*)(self + 0xA0) = w * v;
+    *(float*)(self + 0x9C) = (1.0f - v) / a0;
+    *(float*)(self + 0xA0) = v / a0;
     *(float*)(self + 0xA4) = 0.0f;
-    *(float*)(self + 0x98) = c * kNeg2 * w;
-    *(float*)(self + 0xA8) = -(w * v);
+    *(float*)(self + 0x98) = (-2.0f * c) / a0;
+    *(float*)(self + 0xA8) = -(v / a0);
 }
 #pragma function(sin, cos, sqrt)
+
+// ---------------------------------------------------------------------------
+// Pan3D plug-in azimuth updates (slice s011559a0)
+// ---------------------------------------------------------------------------
+class Fir64Obj {
+public:
+    void FUN_01160540(void);                                                 // 0x01160540
+};
+class ButterworthObj {
+public:
+    void FUN_01160790(void* ctx, void* coeffs);                             // 0x01160790
+    void FUN_01160910(float cutoff, int order, float sr, int type);          // 0x01160910
+    void FUN_01160dc0(void);                                                 // 0x01160dc0
+};
+
+// SubMix gain, high-pass and low-pass plug-in callbacks.
+extern u8 g_015c3794[];                                                      // 0x015c3794  channel index table
+
+class cIIRFilter {
+public:
+    void Process(cIIRBuffers* io);                                           // 0x01160e00
+};
+
+struct ProcessFormat_s011536b0 {
+    char mPad00[0x0c];
+    float mSampleRate;                      // +0x0c
+};
+struct ProcessContext_s011536b0 {
+    char mPad00000[0x30018];
+    ProcessFormat_s011536b0* mpFormat;      // +0x30018
+};
+
+struct GainPan_s01152ef0 {
+    struct Target { float mGain; float mStep; };
+    char mPad00[0x21];
+    u8 mChannels;                           // +0x21
+    char mPad22[6];
+    Target mTarget[6];                      // +0x28
+    float mCurrent[6];                      // +0x58
+    u8 mLayout;                             // +0x70
+};
+
+// @ 0x01152ef0
+uint32_t __cdecl FUN_01152ef0(int self, int ctx, uint8_t flag)
+{
+    GainPan_s01152ef0* plug = (GainPan_s01152ef0*)self;
+    MixerBuffers* buffers = (MixerBuffers*)ctx;
+    SampleBuffer_s01153940* out = buffers->m_out;
+    u8* tbl = g_015c3794 + plug->mLayout * 6;
+    int chans = plug->mChannels;
+
+    if (flag)
+    {
+        for (unsigned i = 0; i < (unsigned)chans; i++)
+            plug->mCurrent[i] = plug->mTarget[tbl[i]].mGain;
+    }
+
+    float* src = buffers->m_in->m_data;
+    for (unsigned ch = 0; ch < (unsigned)chans; ch++)
+    {
+        float target = plug->mTarget[tbl[ch]].mGain;
+        float* cur = &plug->mCurrent[ch];
+        float* dst = out->m_data + out->m_stride * ch;
+        FUN_01160300(dst, src, *cur, (target - *cur) * 0.015625f, 0x100);
+        *cur = target;
+    }
+
+    SampleBuffer_s01153940* tmp = buffers->m_out;
+    buffers->m_out = buffers->m_in;
+    buffers->m_in = tmp;
+    return 1;
+}
+
+struct HpFilter_s01153630 {
+    char mPad00[0x28];
+    float mCutoff;                          // +0x28
+    char mPad2c[4];
+    float mHalfKernel[33];                  // +0x30  sinc taps for n = -32..0; [32] is the center tap
+    float mPhase;                           // +0xb4  cutoff in radians per sample
+    unsigned short mFilterOffset;           // +0xb8  byte offset from this object to its filter
+
+    void FUN_01153630(float phase);         // 0x01153630
+};
+
+// @ 0x01153630
+void HpFilter_s01153630::FUN_01153630(float phase)
+{
+    BiquadObj* filter = (BiquadObj*)((char*)this + mFilterOffset);
+    for (int i = 0; i < 32; i++)
+    {
+        int n = i - 32;
+        mHalfKernel[i] = sinf((float)n * phase) / ((float)n * 3.1415927f);
+    }
+    mHalfKernel[32] = phase * 0.31830987f;   // the limit of sin(n * phase) / (n * pi) at n = 0
+    filter->SetCoefficients(mHalfKernel, 0x40);
+}
+
+// @ 0x011536b0
+uint32_t __cdecl FUN_011536b0(int self, int ctx)
+{
+    HpFilter_s01153630* plug = (HpFilter_s01153630*)self;
+    int bw = self + plug->mFilterOffset;
+    float sr = ((ProcessContext_s011536b0*)ctx)->mpFormat->mSampleRate;
+    float phase = (plug->mCutoff / sr) * 6.2831855f;
+
+    if (phase >= 3.1415927f)
+    {
+        if (plug->mPhase < 3.1415927f)
+            ((Fir64Obj*)bw)->FUN_01160540();
+        plug->mPhase = phase;
+        return 1;
+    }
+
+    if (phase < 0.0f)
+        phase = 0.0f;
+    if (phase != plug->mPhase)
+    {
+        plug->FUN_01153630(phase);
+        plug->mPhase = phase;
+    }
+    ((ButterworthObj*)bw)->FUN_01160790((void*)ctx, plug->mHalfKernel);
+    return 1;
+}
+
+struct LowPass_s011537e0 {
+    char mPad00[0x28];
+    float mCutoff;                          // +0x28
+    char mPad2c[4];
+    float mOrder;                           // +0x30
+    char mPad34[4];
+    float mLastCutoff;                      // +0x38
+    char mPad3c[4];
+    float mLastOrder;                       // +0x40
+    char mPad44[4];
+    unsigned short mFilterOffset;           // +0x48
+};
+
+// @ 0x011537e0
+uint32_t __cdecl FUN_011537e0(int self, int ctx)
+{
+    LowPass_s011537e0* plug = (LowPass_s011537e0*)self;
+    ButterworthObj* const filter = (ButterworthObj*)(self + plug->mFilterOffset);
+    float sr = ((ProcessContext_s011536b0*)ctx)->mpFormat->mSampleRate;
+    float nyq = sr * 0.5f;
+    float margin = nyq * 0.01f;
+    float hi = nyq - margin;
+
+    if (plug->mCutoff > hi)
+    {
+        if (plug->mLastCutoff <= hi)
+            filter->FUN_01160dc0();
+        plug->mLastCutoff = plug->mCutoff;
+        return 1;
+    }
+
+    if (plug->mCutoff < margin)
+        plug->mCutoff = margin;
+    if (plug->mCutoff != plug->mLastCutoff || plug->mOrder != plug->mLastOrder)
+    {
+        const float* const current = &plug->mCutoff;   // [0] cutoff, [2] order
+        filter->FUN_01160910(current[0], (uint32_t)current[2], sr, 0);
+        plug->mLastCutoff = plug->mCutoff;
+        plug->mLastOrder = plug->mOrder;
+    }
+    ((cIIRFilter*)filter)->Process((cIIRBuffers*)ctx);
+    return 1;
+}
+
+namespace rw { namespace audio { namespace core {
+class Butterworth {
+public:
+    static Butterworth* CreateInstance(int unused, int order, Butterworth* self);  // 0x011538f0
+
+    float mCoef[10];             // +0x00
+    u32 mOrder;                  // +0x28
+    unsigned short mXOffset;     // +0x2c
+    unsigned short mYOffset;     // +0x2e
+};
+}}}
+
+// @ 0x011538f0
+rw::audio::core::Butterworth* rw::audio::core::Butterworth::CreateInstance(int unused, int order, Butterworth* self)
+{
+    int bufA = ((int)self + 0x37) & ~7;
+    self->mXOffset = (unsigned short)(bufA - (int)self);
+    int rows = order * 0x14;
+    int bufB = (bufA + rows + 7) & ~7;
+    self->mYOffset = (unsigned short)(bufB - (int)self);
+    self->mOrder = (u8)order;
+    memset((void*)bufA, 0, rows);
+    memset((void*)bufB, 0, rows);
+    return self;
+}
+
+// @ 0x01153a00
+uint32_t __cdecl FUN_01153a00(int self, int ctx)
+{
+    MixPlugInGain* plug = (MixPlugInGain*)self;
+    if (plug->m_level >= 20.0f)
+    {
+        if (plug->m_active == 1)
+        {
+            plug->m_ramp.ResetState();
+            plug->m_active = 0;
+        }
+        plug->m_lastLevel = plug->m_level;
+        return 1;
+    }
+
+    if (plug->m_active == 0)
+        plug->m_active = 1;
+    float sr = ((ProcessContext_s011536b0*)ctx)->mpFormat->mSampleRate;
+    if (plug->m_level != plug->m_lastLevel ||
+        plug->m_fraction != plug->m_lastFraction ||
+        plug->m_scale != plug->m_lastScale ||
+        sr != plug->m_lastRate)
+    {
+        plug->SetRamp(sr);
+        plug->m_lastLevel = plug->m_level;
+        plug->m_lastRate = sr;
+        plug->m_lastFraction = plug->m_fraction;
+        plug->m_lastScale = plug->m_scale;
+    }
+    plug->m_ramp.Mix((cIIRBuffers*)ctx, plug->m_channels);
+    return 1;
+}
+
+struct SampleBuffer_s011559a0 {
+    int            pad00;
+    float*         mData;            // +0x04
+    char           pad08[6];
+    unsigned short mStride;          // +0x0e
+};
+struct MixerFormat_s011559a0 {
+    char  pad00[0x0c];
+    float mSampleRate;               // +0x0c
+};
+struct Mixer_s011559a0 {
+    char                    pad00[0x3000c];
+    SampleBuffer_s011559a0* mInput;          // +0x3000c
+    SampleBuffer_s011559a0* mOutput;         // +0x30010
+    int                     pad30014;
+    MixerFormat_s011559a0*  mFormat;         // +0x30018
+};
+
+struct Pan3dIir_s011559a0 {
+    char          pad00[0x21];
+    unsigned char mChannels;         // +0x21
+    char          pad22[6];
+    float         mCenter;           // +0x28
+    int           pad2c;
+    float         mWidth;            // +0x30
+    char          pad34[4];
+    IirSlot       mSlots[6];         // +0x38
+    float         mCoefs[5];         // +0x98
+    float         mPrevCenter;       // +0xac
+    float         mPrevWidth;        // +0xb0
+};
+
+struct Pan3dFir_s01155bb0 {
+    char           pad00[0x28];
+    float          mCenter;          // +0x28
+    int            pad2c;
+    float          mWidth;           // +0x30
+    char           pad34[0x0c];
+    float          mFilt[0x20];      // +0x40
+    float          mSpan;            // +0xc0
+    float          mPrevCenter;      // +0xc4
+    float          mPrevWidth;       // +0xc8
+    unsigned short mSubOff;          // +0xcc
+    void FUN_01155bb0(float center, float width);
+};
+
+// @ 0x011559a0
+int FUN_011559a0(Pan3dIir_s011559a0* self, Mixer_s011559a0* ctx)
+{
+    const float inv = 1.0f / ctx->mFormat->mSampleRate;
+    float a = self->mCenter * inv * 6.2831855f;
+    float b = self->mWidth * inv * 6.2831855f;
+    if (a < 0.003141593f)
+        a = 0.003141593f;
+    else if (a > 3.138451f)
+        a = 3.138451f;
+    if (b < 0.003141593f)
+        b = 0.003141593f;
+
+    if ((a <= 1.5707964f && b > (3.1415927f - a) * 2.0f) || (a > 1.5707964f && b > a * 2.0f)) {
+        if (!((self->mPrevCenter <= 1.5707964f && self->mPrevWidth > (3.1415927f - self->mPrevCenter) * 2.0f) ||
+              (self->mPrevCenter > 1.5707964f && self->mPrevWidth > self->mPrevCenter * 2.0f))) {
+            for (unsigned int ch = 0; ch < self->mChannels; ch++)
+                self->mSlots[ch].Clear();
+        }
+        self->mPrevCenter = a;
+        self->mPrevWidth = b;
+        return 1;
+    }
+    if (a != self->mPrevCenter || b != self->mPrevWidth) {
+        ((ResonanceCore*)self)->SetCoefficients(a, b);
+        self->mPrevCenter = a;
+        self->mPrevWidth = b;
+    }
+    SampleBuffer_s011559a0* const input = ctx->mInput;
+    SampleBuffer_s011559a0* const output = ctx->mOutput;
+    for (unsigned int ch = 0; ch < self->mChannels; ch++)
+        self->mSlots[ch].Iir2Filter(output->mData + output->mStride * ch, input->mData + input->mStride * ch,
+                                    self->mCoefs);
+    SampleBuffer_s011559a0* const swapped = ctx->mOutput;
+    ctx->mOutput = ctx->mInput;
+    ctx->mInput = swapped;
+    return 1;
+}
+
+// @ 0x01155bb0
+#pragma intrinsic(sin)
+void Pan3dFir_s01155bb0::FUN_01155bb0(float center, float width)
+{
+    BiquadObj* const convolver = (BiquadObj*)((char*)this + mSubOff);
+    float lower = center - width * 0.5f;
+    if (lower < 0.0f) lower = 0.0f;
+    float upper = width * 0.5f + center;
+    if (upper > 3.1415927f) upper = 3.1415927f;
+
+    for (int i = 0; i < 0x20; i++) {
+        const int t = i - 0x20;
+        mFilt[i] = (float)((sin((double)(t * upper)) - sin((double)(t * lower))) / (t * 3.1415927f));
+    }
+    mSpan = (upper - lower) * 0.31830987f;
+    convolver->SetCoefficients(mFilt, 0x40);
+}
+#pragma function(sin)
+
+// @ 0x01155c80
+int FUN_01155c80(Pan3dFir_s01155bb0* self, void* ctx)
+{
+    char* const sub = (char*)self + self->mSubOff;
+    const float inv = 1.0f / ((Mixer_s011559a0*)ctx)->mFormat->mSampleRate;
+    float a = self->mCenter * inv * 6.2831855f;
+    float b = self->mWidth * inv * 6.2831855f;
+
+    if (a < 0.0f)
+        a = 0.0f;
+    else if (a > 3.1415927f)
+        a = 3.1415927f;
+    if (b < 0.0f)
+        b = 0.0f;
+
+    if ((a <= 1.5707964f && b > (3.1415927f - a) * 2.0f) || (a > 1.5707964f && b > a * 2.0f)) {
+        if (!((self->mPrevCenter <= 1.5707964f && self->mPrevWidth > (3.1415927f - self->mPrevCenter) * 2.0f) ||
+              (self->mPrevCenter > 1.5707964f && self->mPrevWidth > self->mPrevCenter * 2.0f)))
+            ((Fir64Obj*)sub)->FUN_01160540();
+        self->mPrevCenter = a;
+        self->mPrevWidth = b;
+        return 1;
+    }
+    if (a != self->mPrevCenter || b != self->mPrevWidth) {
+        self->FUN_01155bb0(a, b);
+        self->mPrevCenter = a;
+        self->mPrevWidth = b;
+    }
+    ((ButterworthObj*)sub)->FUN_01160790(ctx, self->mFilt);
+    return 1;
+}
 
 extern "C" int FUN_01156bb0(int* s);  // moved to smixfilt.cpp
 
@@ -2672,7 +3026,7 @@ void Reader_Init_116bdb0(Reader* reader, Patch* patch);
 void Reader_Init_116bb20(Reader* reader, Patch* patch);
 void Reader_Init_116c0c0(Reader* reader, Patch* patch);
 void Reader_Init_116c010(Reader* reader, Patch* patch);
-extern "C" void Reader_Init_116c170();
+void Reader_Init_116c170(Reader* reader, Patch* patch);
 
 // @ 0x01159710
 void MpegList_Unlink(void** head, MpegListNode_s01159630* node)
@@ -2722,7 +3076,7 @@ void ReaderTable_Init2()
 // @ 0x01159810
 void ReaderTable_Init3()
 {
-    *(ReaderInitFn*)g_16e8088 = (ReaderInitFn)&Reader_Init_116c170;
+    *(ReaderInitFn*)g_16e8088 = &Reader_Init_116c170;
     *(unsigned*)g_16e80d0 = 0x28;
     *(ReaderInitFn*)g_16e808c = &Reader_Init_116c0c0;
     *(unsigned*)g_16e80d4 = 0x2c;
@@ -2833,51 +3187,31 @@ bool HELPER_CMpegLayer3B_s0115b540::GetSideInfo(int gr)
                 mBitCount -= 4;
             }
         }
-        GrInfo_s0115b540* gi = (GrInfo_s0115b540*)((char*)&mGrInfo[0][0] + gr * 0x18);
-        int bitsLimit = 0x18;
         for (int ch = 0; ch < mNumChannels; ch++) {
-            gi->part2_3_length = (u16)GetBitsB(0xc);
-            if (mBitCount <= bitsLimit) {
-                int bits = bitsLimit;
-                do {
-                    unsigned int b = *mBufPtr2;
-                    bits = mBitCount + 8;
-                    mBufPtr2 = mBufPtr2 + 1;
-                    mCache = mCache | (b << (0x18u - (unsigned int)mBitCount));
-                    mBitCount = bits;
-                } while (bits <= bitsLimit);
-            }
+            GrInfo_s0115b540* gi = &mGrInfo[ch][gr];
+            gi->part2_3_length = (u16)GetBitsB(12);
+            LoadBitRegisterB();
             gi->big_values = (u16)(mCache >> 0x17);
             gi->global_gain = (u8)(mCache >> 0xf);
-            gi->scalefac_compress = (u16)((mCache >> 0xb) & 0xf);
+            gi->scalefac_compress = (u8)((mCache >> 0xb) & 0xf);
             gi->window_switching_flag = (u8)((mCache >> 10) & 1);
             mCache <<= 0x16;
             mBitCount -= 0x16;
-            if (mBitCount <= bitsLimit) {
-                int bits = bitsLimit;
-                do {
-                    unsigned int b = *mBufPtr2;
-                    bits = mBitCount + 8;
-                    mBufPtr2 = mBufPtr2 + 1;
-                    mCache = mCache | (b << (0x18u - (unsigned int)mBitCount));
-                    mBitCount = bits;
-                } while (bits <= bitsLimit);
-            }
+            LoadBitRegisterB();
             if (gi->window_switching_flag != 0) {
                 gi->block_type = (u8)(mCache >> 0x1e);
                 gi->mixed_block_flag = (u8)((mCache >> 0x1d) & 1);
-                gi->table_select[0] = (mCache >> 0x18) & 0x1f;
-                gi->table_select[1] = (mCache >> 0x13) & 0x1f;
-                gi->sub_block_gain[0] = (mCache >> 0x10) & 7;
+                gi->table_select[0] = (u8)((mCache >> 0x18) & 0x1f);
+                gi->table_select[1] = (u8)((mCache >> 0x13) & 0x1f);
+                gi->sub_block_gain[0] = (u8)((mCache >> 0x10) & 7);
                 gi->sub_block_gain[1] = (u8)((mCache >> 0xd) & 7);
                 gi->sub_block_gain[2] = (u8)((mCache >> 10) & 7);
                 if (gi->block_type == 0)
                     return false;
-                if (gi->block_type == 2 && gi->mixed_block_flag == 0) {
+                if (gi->block_type == 2 && gi->mixed_block_flag == 0)
                     gi->region0_count = 8;
-                } else {
+                else
                     gi->region0_count = 7;
-                }
                 gi->region1_count = (u8)(0x14 - gi->region0_count);
             } else {
                 gi->table_select[0] = (u8)(mCache >> 0x1b);
@@ -2892,49 +3226,41 @@ bool HELPER_CMpegLayer3B_s0115b540::GetSideInfo(int gr)
             gi->count1_table_select = (u8)((mCache >> 7) & 1);
             mCache <<= 0x19;
             mBitCount -= 0x19;
-            gi = (GrInfo_s0115b540*)((char*)gi + 0x30);
         }
-        return true;
-    }
-    {
-        u8 ch = 0;
-        if (mNumChannels != 0) {
-            GrInfo_s0115b540* g = &mGrInfo[0][0];
-            do {
-                g->part2_3_length = (u16)GetBitsB(0xc);
-                g->big_values = (u16)GetBitsB(9);
-                g->global_gain = (u8)GetBitsB(8);
-                g->scalefac_compress = (u16)GetBitsB(9);
-                g->window_switching_flag = (u8)GetBitsB(1);
-                if (g->window_switching_flag != 0) {
-                    g->block_type = (u8)GetBitsB(2);
-                    g->mixed_block_flag = (u8)GetBitsB(1);
-                    g->table_select[0] = (u8)GetBitsB(5);
-                    g->table_select[1] = (u8)GetBitsB(5);
-                    g->sub_block_gain[0] = (u8)GetBitsB(3);
-                    g->sub_block_gain[1] = (u8)GetBitsB(3);
-                    g->sub_block_gain[2] = (u8)GetBitsB(3);
-                    if (g->block_type == 0)
-                        return false;
-                    if (g->block_type == 2 && g->mixed_block_flag == 0) {
-                        g->region0_count = 8;
-                    } else {
-                        g->region0_count = 7;
-                        g->region1_count = 13;
-                    }
+    } else {
+        for (int ch = 0; ch < mNumChannels; ch++) {
+            GrInfo_s0115b540* gi = &mGrInfo[ch][0];
+            gi->part2_3_length = (u16)GetBitsB(12);
+            gi->big_values = (u16)GetBitsB(9);
+            gi->global_gain = (u8)GetBitsB(8);
+            gi->scalefac_compress = (u16)GetBitsB(9);
+            gi->window_switching_flag = (u8)GetBitsB(1);
+            if (gi->window_switching_flag != 0) {
+                gi->block_type = (u8)GetBitsB(2);
+                gi->mixed_block_flag = (u8)GetBitsB(1);
+                gi->table_select[0] = (u8)GetBitsB(5);
+                gi->table_select[1] = (u8)GetBitsB(5);
+                gi->sub_block_gain[0] = (u8)GetBitsB(3);
+                gi->sub_block_gain[1] = (u8)GetBitsB(3);
+                gi->sub_block_gain[2] = (u8)GetBitsB(3);
+                if (gi->block_type == 0)
+                    return false;
+                if (gi->block_type == 2 && gi->mixed_block_flag == 0) {
+                    gi->region0_count = 8;
                 } else {
-                    g->table_select[0] = (u8)GetBitsB(5);
-                    g->table_select[1] = (u8)GetBitsB(5);
-                    g->table_select[2] = (u8)GetBitsB(5);
-                    g->region0_count = (u8)GetBitsB(4);
-                    g->region1_count = (u8)GetBitsB(3);
-                    g->block_type = 0;
+                    gi->region0_count = 7;
+                    gi->region1_count = 13;
                 }
-                g->scale_fac_scale = (u32)GetBitsB(1);
-                g->count1_table_select = (u8)GetBitsB(1);
-                ch++;
-                g = (GrInfo_s0115b540*)((char*)g + 0x30);
-            } while (ch < mNumChannels);
+            } else {
+                gi->table_select[0] = (u8)GetBitsB(5);
+                gi->table_select[1] = (u8)GetBitsB(5);
+                gi->table_select[2] = (u8)GetBitsB(5);
+                gi->region0_count = (u8)GetBitsB(4);
+                gi->region1_count = (u8)GetBitsB(3);
+                gi->block_type = 0;
+            }
+            gi->scale_fac_scale = ((BitReader*)this)->GetBitsB(1);   // the full word, not the u16 wrapper
+            gi->count1_table_select = (u8)GetBitsB(1);
         }
     }
     return true;
@@ -2943,18 +3269,19 @@ bool HELPER_CMpegLayer3B_s0115b540::GetSideInfo(int gr)
 // @ 0x0115bfd0
 void HELPER_CMpegLayer3B_s0115b540::GetScaleFactorsA(int ch, int gr, u8* out)
 {
-    unsigned int widths[4];
     unsigned int version = mVersion;
+    unsigned int widths[4] = {0};
     int groupSet;
-    widths[1] = 0; widths[2] = 0; widths[3] = 0; widths[0] = 0;
     GrInfo_s0115b540* g = &mGrInfo[ch][gr];
     unsigned int b = g->scalefac_compress;
     int layout = 0;
     if (g->block_type == 2) {
         if (g->mixed_block_flag == 0)
             groupSet = 1;
+        else if (g->mixed_block_flag == 1)
+            groupSet = 2;
         else
-            groupSet = ((g->mixed_block_flag != 1) - 1) & 2;
+            groupSet = 0;
     } else {
         groupSet = 0;
     }
@@ -2981,27 +3308,27 @@ void HELPER_CMpegLayer3B_s0115b540::GetScaleFactorsA(int ch, int gr, u8* out)
         }
     }
     if ((version == 1 || version == 3) && ch == 1) {
-        b = b >> 1;
-        if (b < 0xb4) {
-            unsigned int d6 = 6;
-            widths[0] = b / 36; widths[1] = (b % 36) / d6; widths[2] = (b % 36) % d6;
+        unsigned int b2 = b >> 1;
+        if (b2 < 0xb4) {
+            unsigned int d = 6;
+            widths[0] = b2 / 36; widths[1] = (b2 % 36) / d; widths[2] = (b2 % 36) % d;
             widths[3] = 0; g->pre_flag = 0; layout = 3;
-        } else if (b < 0xf4) {
-            widths[0] = ((b + 0xc) >> 4) & 3;
-            widths[1] = ((b - 4) >> 2) & 3;
-            widths[2] = b & 3; widths[3] = 0; g->pre_flag = 0; layout = 4;
-        } else if (b < 0xff) {
-            unsigned int n = b - 0xf4;
+        } else if (b2 < 0xf4) {
+            widths[0] = ((b2 + 0xc) >> 4) & 3;
+            widths[1] = ((b2 - 4) >> 2) & 3;
+            widths[2] = b2 & 3; widths[3] = 0; g->pre_flag = 0; layout = 4;
+        } else if (b2 < 0xff) {
+            unsigned int n = b2 - 0xf4;
             unsigned int d = 3;
             widths[0] = n / d; widths[1] = n % d;
             widths[2] = 0; widths[3] = 0; g->pre_flag = 0; layout = 5;
         }
     }
     memset(out, 0, 0x2d);
+    const u8 (*groups)[3][4] = (const u8 (*)[3][4])g_14cb368;
     int pos = 0;
-    const u8* glen = (const u8*)g_14cb368 + (groupSet + layout * 3) * 4;
     for (unsigned int sec = 0; sec < 4; sec++) {
-        for (unsigned int k = 0; k < glen[sec]; k++) {
+        for (unsigned int k = 0; k < groups[layout][groupSet][sec]; k++) {
             unsigned int v = widths[sec];
             if (v != 0)
                 v = GetBitsB((int)v);
@@ -3165,7 +3492,7 @@ struct SfBandIndex { short l[23]; unsigned char s[14]; };
 extern "C" const SfBandIndex g_14cb4e0[];
 extern "C" const float g_14cb460[32];
 extern "C" const uint8_t g_14cbcd0[];
-extern "C" const uint16_t g_sampFreqTable_s01148050[];
+extern "C" const uint16_t g_sampFreqTable_014ce43c[];
 extern "C" const uint8_t g_14cbc30[];
 extern "C" const uint8_t g_14cbcb0[];
 void HELPER_SignFlip(float* buf);                     // 0x01146940
@@ -3496,7 +3823,7 @@ int HELPER_CMpegLayer3B_s0115c360::SetGranuleInfo(unsigned v)
         sfreq = (unsigned char)((bVar4 ? 0 : 3) + r1);
     }
     m18 = (unsigned char)((r2 != 3) + 1);
-    u16 t = g_sampFreqTable_s01148050[m41];
+    u16 t = g_sampFreqTable_014ce43c[m41];
     m08 = t;
     m04 = t;
     return 0;
@@ -3604,132 +3931,131 @@ extern unsigned char DAT_014dd4c0[];
 extern float DAT_014dd46c[];
 extern float DAT_014ce8ec;
 
+namespace rw { namespace audio { namespace core {
+class DelayLine {       // the cursor helpers live in cmn/delayline.cpp
+public:
+    void CalcChannelPointers(ChannelPointers* pOut, int channel, int offset) const;   // 0x0114d9f0
+    float* WrapCursor(const ChannelPointers* pPtrs, int backOffset) const;            // 0x0114da40
+};
+void ReChannelGainMix(float** dst, float** src, float gain, int dstCh, int srcCh, int count);   // 0x0115d470
+void ReChannelGainMixRamp(float** dst, float** src, float gain, float prevGain, int dstCh, int srcCh,
+                          int count);                                                 // 0x0115d500
+}}}
+
 struct DelayBuffer_0113cbf0 {
-    int  FUN_0115d180(int param_2, unsigned param_3);
     void FUN_0115d5c0(int param_2);
     void FUN_0115d610(int param_2, int param_3, int param_4);
     void* FUN_0115d730(void* param_2, int* param_3, unsigned param_4);
     int  FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5);
     void FUN_0115d990(int param_2, int param_3, int param_4, int param_5);
     void FUN_0115dc10(float* param_2, short* param_3, float* param_4);
-    void CalcChannelPointers(rw::audio::core::ChannelPointers *dst, int param_2, int param_4) const;
-    float *WrapCursor(rw::audio::core::ChannelPointers const *param_2, int param_3) const;
+    __forceinline void CalcChannelPointers(rw::audio::core::ChannelPointers *dst, int channel, int offset) const
+    { ((const rw::audio::core::DelayLine*)this)->CalcChannelPointers(dst, channel, offset); }
+    __forceinline float *WrapCursor(rw::audio::core::ChannelPointers const *ptrs, int backOffset) const
+    { return ((const rw::audio::core::DelayLine*)this)->WrapCursor(ptrs, backOffset); }
+};
+
+// A macro, not an inline function: retail evaluates the operands again for the result.
+#define DELAY_MIN(a, b) ((a) < (b) ? (a) : (b))
+
+// Names in this block describe the use; none are recorded.
+struct BlockSamples {
+	uint32_t mUnk00;
+	float* mpSamples;            // +0x04
+	uint32_t mUnk08;
+	unsigned short mCount;       // +0x0c
+	unsigned short mStride;      // +0x0e, samples per channel
+};
+
+// One decoded stretch in the ring of a queued block.
+struct BlockSlot {
+	uint32_t mUnk00[2];
+	int mBegin;                  // +0x08
+	int mEnd;                    // +0x0c, 0 when the slot is empty
+	uint32_t mUnk10;
+};
+
+struct QueuedBlock {
+	uint32_t mUnk00[5];
+	int (__cdecl* mpDecode)(QueuedBlock* block, BlockSamples* out, int count);   // +0x14
+	uint32_t mUnk18;
+	int mPosition;               // +0x1c
+	uint32_t mUnk20;
+	int mSlotOffset;             // +0x24, from this object to its slots
+	int mStagingOffset;          // +0x28, from this object to its staging buffer
+	unsigned short mPending;     // +0x2c, samples left in the staging buffer
+	unsigned char mChannels;     // +0x2e
+	unsigned char mUnk2f[2];
+	unsigned char mSlot;         // +0x31
+	unsigned char mSlotCount;    // +0x32
+	bool mStaged;                // +0x33, decodes into the staging buffer first
+
+	int Read(void* pDst, int count);
+
+	BlockSlot* GetSlot() { return (BlockSlot*)((char*)this + mSlot * sizeof(BlockSlot) + mSlotOffset); }
+
+	// Goes to the next slot when the position has reached the end of this one.
+	void Finish(BlockSlot* slot)
+	{
+		if (mPosition == slot->mEnd) {
+			slot->mEnd = 0;
+			mSlot++;
+			if (mSlot >= mSlotCount)
+				mSlot = 0;
+			mPosition = GetSlot()->mBegin;
+		}
+	}
 };
 
 // @ 0x0115d180
-int DelayBuffer_0113cbf0::FUN_0115d180(int param_2, unsigned param_3)
+int QueuedBlock::Read(void* pDst, int count)
 {
-    int self = (int)this;
-    unsigned uVar4 = 0;
-    if (*(char*)(self + 0x33) == 0) {
-        if ((int)param_3 > 0) {
-            do {
-                int iVar5 = *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24) + 0xc);
-                if (iVar5 == 0) {
-                    return (int)uVar4;
-                }
-                iVar5 = iVar5 - *(int*)(self + 0x1c);
-                int iVar2 = param_3 - uVar4;
-                if (iVar5 <= (int)(param_3 - uVar4)) {
-                    iVar2 = iVar5;
-                }
-                (*(void(__cdecl**)(int, int, int))(self + 0x14))(self, param_2, iVar2);
-                *(int*)(self + 0x1c) = *(int*)(self + 0x1c) + iVar2;
-                iVar5 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
-                uVar4 = uVar4 + iVar2;
-                if (*(int*)(self + 0x1c) == *(int*)(iVar5 + 0xc)) {
-                    *(int*)(iVar5 + 0xc) = 0;
-                    *(char*)(self + 0x31) = *(char*)(self + 0x31) + 1;
-                    if (*(unsigned char*)(self + 0x32) <= *(unsigned char*)(self + 0x31)) {
-                        *(char*)(self + 0x31) = 0;
-                    }
-                    *(int*)(self + 0x1c) =
-                        *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + 8 + *(int*)(self + 0x24));
-                }
-            } while ((int)uVar4 < (int)param_3);
-        }
-    } else {
-        unsigned short uVar1 = *(unsigned short*)(self + 0x2c);
-        int iVar5 = *(int*)(self + 0x28) + self;
-        if (uVar1 != 0) {
-            uVar4 = uVar1;
-            if ((int)param_3 <= (int)(unsigned)uVar1) {
-                uVar4 = param_3;
-            }
-            unsigned uVar6 = 0;
-            if (*(char*)(self + 0x2e) != 0) {
-                do {
-                    memcpy(
-                        (void*)(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * uVar6 * 4),
-                        (void*)(*(int*)(iVar5 + 4) +
-                                ((*(unsigned short*)(iVar5 + 0xe) * uVar6 -
-                                  (unsigned)*(unsigned short*)(self + 0x2c)) +
-                                 (unsigned)*(unsigned short*)(iVar5 + 0xc)) * 4),
-                        uVar4 * 4);
-                    uVar6 = uVar6 + 1;
-                } while (uVar6 < *(unsigned char*)(self + 0x2e));
-            }
-            *(int*)(self + 0x1c) = *(int*)(self + 0x1c) + uVar4;
-            *(short*)(self + 0x2c) = *(short*)(self + 0x2c) - (short)uVar4;
-            int iVar2 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
-            if (*(int*)(self + 0x1c) == *(int*)(iVar2 + 0xc)) {
-                *(int*)(iVar2 + 0xc) = 0;
-                *(char*)(self + 0x31) = *(char*)(self + 0x31) + 1;
-                if (*(unsigned char*)(self + 0x32) <= *(unsigned char*)(self + 0x31)) {
-                    *(char*)(self + 0x31) = 0;
-                }
-                *(int*)(self + 0x1c) =
-                    *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + 8 + *(int*)(self + 0x24));
-            }
-        }
-        if ((int)uVar4 < (int)param_3) {
-            while (true) {
-                int iVar2 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
-                if (*(int*)(iVar2 + 0xc) == 0) {
-                    break;
-                }
-                unsigned uVar6 = param_3 - uVar4;
-                int iVar3 = (*(int(__cdecl**)(int, int, unsigned))(self + 0x14))(self, iVar5, uVar6);
-                iVar2 = *(int*)(iVar2 + 0xc) - *(int*)(self + 0x1c);
-                if (iVar2 <= iVar3) {
-                    iVar3 = iVar2;
-                }
-                *(short*)(self + 0x2c) = (short)iVar3;
-                *(short*)(iVar5 + 0xc) = (short)iVar3;
-                if ((int)(unsigned)*(unsigned short*)(self + 0x2c) < (int)uVar6) {
-                    uVar6 = (unsigned)*(unsigned short*)(self + 0x2c);
-                }
-                unsigned uVar7 = 0;
-                if (*(char*)(self + 0x2e) != 0) {
-                    do {
-                        memcpy(
-                            (void*)(*(int*)(param_2 + 4) +
-                                    (*(unsigned short*)(param_2 + 0xe) * uVar7 + uVar4) * 4),
-                            (void*)(*(int*)(iVar5 + 4) + *(unsigned short*)(iVar5 + 0xe) * uVar7 * 4),
-                            uVar6 * 4);
-                        uVar7 = uVar7 + 1;
-                    } while (uVar7 < *(unsigned char*)(self + 0x2e));
-                }
-                *(short*)(self + 0x2c) = *(short*)(self + 0x2c) - (short)uVar6;
-                *(int*)(self + 0x1c) = *(int*)(self + 0x1c) + uVar6;
-                iVar2 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
-                uVar4 = uVar4 + uVar6;
-                if (*(int*)(self + 0x1c) == *(int*)(iVar2 + 0xc)) {
-                    *(int*)(iVar2 + 0xc) = 0;
-                    *(char*)(self + 0x31) = *(char*)(self + 0x31) + 1;
-                    if (*(unsigned char*)(self + 0x32) <= *(unsigned char*)(self + 0x31)) {
-                        *(char*)(self + 0x31) = 0;
-                    }
-                    *(int*)(self + 0x1c) =
-                        *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + 8 + *(int*)(self + 0x24));
-                }
-                if ((int)param_3 <= (int)uVar4) {
-                    return (int)uVar4;
-                }
-            }
-        }
-    }
-    return (int)uVar4;
+	BlockSamples* out = (BlockSamples*)pDst;
+	int done = 0;
+	if (mStaged) {
+		BlockSamples* staging = (BlockSamples*)((char*)this + mStagingOffset);
+		if (mPending > 0) {
+			done = DELAY_MIN(mPending, count);
+			for (unsigned i = 0; i < mChannels; i++)
+				memcpy(out->mpSamples + out->mStride * i,
+				       staging->mpSamples + (staging->mStride * i - mPending + staging->mCount), done * sizeof(float));
+			BlockSlot* slot = GetSlot();
+			mPending -= (unsigned short)done;
+			mPosition += done;
+			Finish(slot);
+		}
+		while (done < count) {
+			BlockSlot* slot = GetSlot();
+			if (slot->mEnd == 0)
+				break;
+			const int wanted = count - done;
+			const int decoded = mpDecode(this, staging, wanted);
+			const int n = DELAY_MIN(decoded, slot->mEnd - mPosition);
+			mPending = (unsigned short)n;
+			staging->mCount = (unsigned short)n;
+			const int taken = DELAY_MIN(mPending, count - done);
+			for (unsigned i = 0; i < mChannels; i++)
+				memcpy(out->mpSamples + (out->mStride * i + done), staging->mpSamples + staging->mStride * i, taken * sizeof(float));
+			slot = GetSlot();
+			mPending -= (unsigned short)taken;
+			done += taken;
+			mPosition += taken;
+			Finish(slot);
+		}
+	} else {
+		while (done < count) {
+			BlockSlot* slot = GetSlot();
+			if (slot->mEnd == 0)
+				break;
+			const int n = DELAY_MIN(count - done, slot->mEnd - mPosition);
+			mpDecode(this, out, n);
+			slot = GetSlot();
+			done += n;
+			mPosition += n;
+			Finish(slot);
+		}
+	}
+	return done;
 }
 
 // @ 0x0115d3f0
@@ -3753,39 +4079,37 @@ extern "C" void __fastcall FUN_0115d3f0(int param_1)
 }
 
 // @ 0x0115d470
-extern "C" void __cdecl FUN_0115d470(int param_1, int param_2, float param_3, int param_4, int param_5,
-                                     int param_6)
+void rw::audio::core::ReChannelGainMix(float** dst, float** src, float gain, int dstCh, int srcCh, int count)
 {
-    param_4 = param_4 + param_5 * 6;
-    unsigned char* range = &DAT_014dd46a[param_4 * 2];
+    dstCh = dstCh + srcCh * 6;
+    unsigned char* range = &DAT_014dd46a[dstCh * 2];
     unsigned i = range[0];
     if (i <= range[1]) {
         do {
             unsigned char slot = DAT_014dd4c0[i];
-            FUN_011342c0((float*)*(int*)(param_1 + (unsigned)(slot >> 5) * 4),
-                         (float*)*(int*)(param_2 + (slot >> 2 & 7) * 4), DAT_014dd46c[slot & 3] * param_3,
-                         (unsigned)param_6);
+            FUN_011342c0(dst[slot >> 5], src[slot >> 2 & 7], DAT_014dd46c[slot & 3] * gain,
+                         (unsigned)count);
             i++;
         } while (i <= range[1]);
     }
 }
 
 // @ 0x0115d500
-extern "C" void __cdecl FUN_0115d500(int param_1, int param_2, float param_3, float param_4, int param_5,
-                                     int param_6, int param_7)
+void rw::audio::core::ReChannelGainMixRamp(float** dst, float** src, float gain, float prevGain, int dstCh,
+                                           int srcCh, int count)
 {
-    param_3 = (param_3 - param_4) * DAT_014ce8ec;
-    param_5 = param_5 + param_6 * 6;
-    unsigned char* range = &DAT_014dd46a[param_5 * 2];
+    gain = (gain - prevGain) * DAT_014ce8ec;
+    dstCh = dstCh + srcCh * 6;
+    unsigned char* range = &DAT_014dd46a[dstCh * 2];
     unsigned uVar2 = range[0];
     if (uVar2 <= range[1]) {
         do {
             unsigned char bVar1 = DAT_014dd4c0[uVar2];
-            FUN_011600e0((void*)*(int*)(param_1 + (unsigned)(bVar1 >> 5) * 4),
-                         *(int*)(param_2 + (bVar1 >> 2 & 7) * 4),
-                         DAT_014dd46c[bVar1 & 3] * param_4,
-                         DAT_014dd46c[bVar1 & 3] * param_3,
-                         (unsigned)param_7);
+            FUN_011600e0(dst[bVar1 >> 5],
+                         (int)src[bVar1 >> 2 & 7],
+                         DAT_014dd46c[bVar1 & 3] * prevGain,
+                         DAT_014dd46c[bVar1 & 3] * gain,
+                         (unsigned)count);
             uVar2 = uVar2 + 1;
         } while (uVar2 <= range[1]);
     }
@@ -3816,128 +4140,102 @@ extern "C" int __fastcall FUN_0115d600(int param_1)
 // @ 0x0115d610
 void DelayBuffer_0113cbf0::FUN_0115d610(int param_2, int param_3, int param_4)
 {
-    int self = (int)this;
-    if (*(int*)(self + 0x24) < *(int*)(self + 0x14)) {
-        unsigned uVar1 = param_2 - 1 + *(int*)(self + 0x10);
-        unsigned uVar2 = (*(int*)(self + 0x28) - *(int*)(self + 0x24)) - param_3;
-        if ((int)uVar1 <= (int)uVar2) {
-            uVar2 = uVar1;
-        }
-        uVar2 = ((int)uVar2 < 1) - 1 & uVar2;
-        int iVar3 = 0;
-        if ((int)uVar2 > 3) {
+    if (*(int*)((char*)this + 36) < *(int*)((char*)this + 20)) {
+        float t1006 = (float)0;
+        int t1012 = *(int*)((char*)this + 40) - *(int*)((char*)this + 36) - param_3;
+        if ((int)t1012 >= (int)(((int)(((int)((int)param_2 + ((int)(*(int*)((char*)this + 16))))) + (-1))))) t1012 = (int)(((int)(((int)((int)param_2 + ((int)(*(int*)((char*)this + 16))))) + (-1))));
+        int t1020 = (int)(unsigned char)(t1012 <= 0) - 1 & t1012;
+        int t1021 = 0;
+        if (t1020 >= 4) {
             do {
-                *(int*)(*(int*)(param_4 + 4) + iVar3 * 4) = 0;
-                *(int*)(*(int*)(param_4 + 4) + 4 + iVar3 * 4) = 0;
-                *(int*)(*(int*)(param_4 + 4) + 8 + iVar3 * 4) = 0;
-                *(int*)(*(int*)(param_4 + 4) + 0xc + iVar3 * 4) = 0;
-                iVar3 = iVar3 + 4;
-            } while (iVar3 < (int)(uVar2 - 3));
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4) = t1006;
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4 + 4) = t1006;
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4 + 8) = t1006;
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4 + 12) = t1006;
+                t1021 = t1021 + 4;
+            } while (t1021 < t1020 + -3);
         }
-        for (; iVar3 < (int)uVar2; iVar3 = iVar3 + 1) {
-            *(int*)(*(int*)(param_4 + 4) + iVar3 * 4) = 0;
+        if (t1021 < t1020) {
+            do {
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4) = t1006;
+                t1021 = t1021 + 1;
+            } while (t1021 < t1020);
         }
-        if (*(int*)(param_4 + 8) != 0) {
-            uVar2 = (*(int*)(self + 0x2c) - param_3) - *(int*)(self + 0x24);
-            uVar1 = *(int*)(self + 0x10) + 0x7f;
-            if ((int)uVar1 <= (int)uVar2) {
-                uVar2 = uVar1;
-            }
-            uVar1 = *(int*)(self + 0x10) + -1 + param_2;
-            if ((int)uVar1 <= (int)uVar2) {
-                uVar2 = uVar1;
-            }
-            uVar2 = uVar2 & ((int)uVar2 < 1) - 1;
-            iVar3 = 0;
-            if ((int)uVar2 > 3) {
+        if (*(int*)((char*)param_4 + 8) != 0) {
+            int t1032 = *(int*)((char*)this + 44) - param_3 - *(int*)((char*)this + 36);
+            t1032 = (int)(t1032 >= *(int*)((char*)this + 16) + 127 ? *(int*)((char*)this + 16) + 127 : t1032);
+            t1032 = (int)(t1032 >= *(int*)((char*)this + 16) + param_2 + -1 ? *(int*)((char*)this + 16) + param_2 + -1 : t1032);
+            int t1042 = t1032 & (int)(unsigned char)(t1032 <= 0) - 1;
+            int t1043 = 0;
+            if (t1042 >= 4) {
                 do {
-                    *(int*)(*(int*)(param_4 + 8) + iVar3 * 4) = 0;
-                    *(int*)(*(int*)(param_4 + 8) + 4 + iVar3 * 4) = 0;
-                    *(int*)(*(int*)(param_4 + 8) + 8 + iVar3 * 4) = 0;
-                    *(int*)(*(int*)(param_4 + 8) + 0xc + iVar3 * 4) = 0;
-                    iVar3 = iVar3 + 4;
-                } while (iVar3 < (int)(uVar2 - 3));
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4) = t1006;
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4 + 4) = t1006;
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4 + 8) = t1006;
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4 + 12) = t1006;
+                    t1043 = t1043 + 4;
+                } while (t1043 < t1042 + -3);
             }
-            for (; iVar3 < (int)uVar2; iVar3 = iVar3 + 1) {
-                *(int*)(*(int*)(param_4 + 8) + iVar3 * 4) = 0;
+            if (t1043 < t1042) {
+                do {
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4) = t1006;
+                    t1043 = t1043 + 1;
+                } while (t1043 < t1042);
             }
         }
     }
 }
 
+static inline int CopyWrapped(DelayBuffer_0113cbf0* self, void* channel, float* dst, int offset, int n)
+{
+	if (n == 0)
+		return 0;
+	if (n >= offset)
+		n = offset;
+	const rw::audio::core::ChannelPointers* ptrs = (const rw::audio::core::ChannelPointers*)channel;
+	float* src = (float*)self->WrapCursor(ptrs, offset);
+	int avail = *(float**)((char*)channel + 4) - src;
+	int first = (n < avail) ? n : avail;
+	memcpy(dst, src, first * 4);
+	memcpy(dst + first, *(void**)channel, (n - first) * 4);
+	return n;
+}
+
 // @ 0x0115d730
 void* DelayBuffer_0113cbf0::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
 {
-    int* local_c = param_3 + 2;
-    *local_c = 0;
-    if (param_4 == 2) {
-        if (*param_3 < param_3[4]) {
-            *local_c = 1;
-            param_3[6] = 0;
-        } else {
-            *local_c = 0;
-            param_3[6] = 1;
-        }
-    }
-    unsigned limit = ((unsigned)param_3[*local_c * 4] + 0x1fU) & ~0x1fU;
-    void* dst = *(void**)((int)this + 8);
-    if ((int)param_4 <= 0) {
-        return dst;
-    }
-    unsigned count = param_4;
-    do {
-        int i = *local_c;
-        const unsigned base = (unsigned)param_3[i * 4];
-        unsigned start = (param_3[i * 4] + 0x1f) & ~0x1fU;
-        unsigned extra = start - base;
-        unsigned end = (param_3[i * 4 + 1] + 0x1f + extra) & ~0x1fU;
-        unsigned gap = start - end;
-        if ((int)limit < (int)start) {
-            param_3[i * 4 + 3] = (int)((int)dst + (int)(extra - start + limit) * 4);
-            int n = (int)(limit - (start - end));
-            unsigned fit = 0;
-            if (n < 0) {
-                n = 0;
-            }
-            if (n != 0) {
-                fit = (unsigned)n;
-                if ((int)fit >= (int)limit) {
-                    fit = limit;
-                }
-                void* src = WrapCursor((const rw::audio::core::ChannelPointers *)param_2, (int)limit);
-                int avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
-                int first = (int)fit;
-                if ((int)fit >= avail) {
-                    first = avail;
-                }
-                memcpy(dst, src, (unsigned)first * 4);
-                memcpy((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)((int)fit - first) * 4);
-            }
-            dst = (void*)((int)dst + fit * 4);
-            limit = limit + fit;
-        } else {
-            param_3[i * 4 + 3] = (int)((int)dst + (int)extra * 4);
-            if (end != 0) {
-                int tail = (int)end;
-                if ((int)end >= (int)start) {
-                    tail = (int)start;
-                }
-                void* src = WrapCursor((const rw::audio::core::ChannelPointers *)param_2, (int)start);
-                int avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
-                int first = tail;
-                if (tail >= avail) {
-                    first = avail;
-                }
-                memcpy(dst, src, (unsigned)first * 4);
-                memcpy((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)(tail - first) * 4);
-                start = start - tail;
-                dst = (void*)((int)dst + tail * 4);
-            }
-            limit = start;
-        }
-        local_c = local_c + 4;
-    } while (--count != 0);
-    return dst;
+	param_3[2] = 0;
+	if (param_4 == 2) {
+		if (param_3[0] < param_3[4]) {
+			param_3[2] = 1;
+			param_3[6] = 0;
+		} else {
+			param_3[2] = 0;
+			param_3[6] = 1;
+		}
+	}
+	int limit = (param_3[param_3[2] * 4] + 0x1f) & ~0x1f;
+	float* dst = *(float**)((char*)this + 8);
+	for (int j = 0; j < (int)param_4; j++) {
+		int* block = &param_3[param_3[j * 4 + 2] * 4];
+		int start = (block[0] + 0x1f) & ~0x1f;
+		int extra = start - block[0];
+		int end = (block[1] + extra + 0x1f) & ~0x1f;
+		int stop = start - end;
+		if (start <= limit) {
+			block[3] = (int)(dst + extra);
+			int n = CopyWrapped(this, param_2, dst, start, end);
+			dst += n;
+			limit = start - n;
+		} else {
+			block[3] = (int)(dst + (extra - start + limit));
+			int left = limit - stop;
+			int n = CopyWrapped(this, param_2, dst, limit, (left < 0) ? 0 : left);
+			dst += n;
+			limit += n;
+		}
+	}
+	return dst;
 }
 
 // @ 0x0115d8e0
@@ -3972,123 +4270,121 @@ int DelayBuffer_0113cbf0::FUN_0115d8e0(int param_2, int param_3, int param_4, in
     return param_3;
 }
 
-// @ 0x0115d990
-void DelayBuffer_0113cbf0::FUN_0115d990(int param_2, int param_3, int param_4, int param_5)
-{
-    int self = (int)this;
-    struct Desc {
-        int p0;
-        int p1;
-        int p2;
-        float* p3;
-        int p4;
-        int p5;
-    } desc;
-    int ptrs[4];
-    int iVar1;
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    float fVar5;
-    int row;
-    int ramp;
-    float local_200[128];
+// The channel cursors one filter call reads and writes. Names in this block describe the use; none are recorded.
+struct DelayStreams {
+    float* mpOut;
+    float* mpDelayed;
+    float* mpFadeSource;
+    float* mpFadeGain;
+    float* mpWork;
+    float* mpIn;
 
-    if (*(char*)(self + 0x38) != 0) {
-        fVar5 = 0.9921875f;
-        iVar2 = 0;
-        do {
-            local_200[iVar2] = fVar5;
-            iVar2 = iVar2 + 1;
-            fVar5 = fVar5 - 0.0078125f;
-        } while (iVar2 < 0x80);
+    __forceinline void Advance(int count)
+    {
+        const int bytes = count * sizeof(float);
+        mpOut = (float*)((char*)mpOut + bytes);
+        mpDelayed = (float*)((char*)mpDelayed + bytes);
+        mpFadeSource = (float*)((char*)mpFadeSource + bytes);
+        mpFadeGain = (float*)((char*)mpFadeGain + bytes);
+        mpWork = (float*)((char*)mpWork + bytes);
     }
-    row = 0;
-    if (*(int*)(self + 0x30) > 0) {
-        do {
-            iVar2 = 0;
-            desc.p0 = *(int*)(param_3 + 4) + (unsigned)*(unsigned short*)(param_3 + 0xe) * row * 4;
-            desc.p5 = *(int*)(param_4 + 4) + (unsigned)*(unsigned short*)(param_4 + 0xe) * row * 4;
-            desc.p2 = 0;
-            desc.p3 = 0;
-            ramp = 0;
-            if (*(char*)(self + 0x38) != 0) {
-                desc.p3 = local_200;
-                ramp = 0x80;
+};
+
+struct DelayFilter {
+    void (__cdecl* mpProcess)(DelayFilter* filter, int count, int context, int channel, DelayStreams* streams);
+};
+
+// The retail fields of the delay line that FUN_0115d990 uses.
+struct DelayLineFields {
+    uint32_t mUnk00;
+    DelayFilter* mpFilter;       // +0x04
+    uint32_t mUnk08[3];
+    int mCapacity;               // +0x14
+    int mMinimumCursor;          // +0x18
+    uint32_t mUnk1c;
+    int mFilled;                 // +0x20
+    int mValid;                  // +0x24
+    uint32_t mUnk28[2];
+    int mChannelCount;           // +0x30
+    int mCursor;                 // +0x34
+    bool mCrossFade;             // +0x38
+};
+
+struct SampleBufferView {
+    uint32_t mUnk00;
+    float* mpSamples;            // +0x04
+    uint32_t mUnk08;
+    unsigned short mUnk0c;
+    unsigned short mStride;      // +0x0e, samples per channel
+
+    float* GetChannel(int channel) const { return mpSamples + mStride * channel; }
+};
+
+struct ChannelRange { float* mpBegin; float* mpEnd; uint32_t mUnk08[2]; };
+
+// @ 0x0115d990
+void DelayBuffer_0113cbf0::FUN_0115d990(int count, int out, int in, int context)
+{
+    enum { kFadeLength = 128 };
+    DelayLineFields* line = (DelayLineFields*)this;
+    float fadeGain[kFadeLength];
+
+    if (line->mCrossFade) {
+        float gain = 127.0f / 128.0f;
+        for (int i = 0; i < kFadeLength; i++) {
+            fadeGain[i] = gain;
+            gain -= 1.0f / 128.0f;
+        }
+    }
+    for (int channel = 0; channel < line->mChannelCount; channel++) {
+        DelayStreams streams;
+        streams.mpOut = ((const SampleBufferView*)out)->GetChannel(channel);
+        streams.mpFadeSource = 0;
+        streams.mpFadeGain = 0;
+        streams.mpIn = ((const SampleBufferView*)in)->GetChannel(channel);
+        int fadeLeft = 0;
+        if (line->mCrossFade) {
+            fadeLeft = kFadeLength;
+            streams.mpFadeGain = fadeGain;
+        }
+        int done = 0;
+        while (done < count) {
+            int run = FUN_0115d8e0(channel, count, done, (int)&streams);
+            int left = run;
+            if (fadeLeft != 0) {
+                int faded = DELAY_MIN(fadeLeft, run);
+                streams.mpFadeGain = fadeGain + kFadeLength - fadeLeft;
+                line->mpFilter->mpProcess(line->mpFilter, faded, context, channel, &streams);
+                fadeLeft -= faded;
+                streams.Advance(faded);
+                done += faded;
+                left = run - faded;
+                streams.mpIn += faded;
             }
-            if (param_2 > 0) {
-                do {
-                    iVar3 = FUN_0115d8e0(row, param_2, iVar2, (int)&desc);
-                    if (ramp != 0) {
-                        iVar4 = ramp;
-                        if (iVar3 <= ramp) {
-                            iVar4 = iVar3;
-                        }
-                        desc.p3 = local_200 + (0x80 - ramp);
-                        (**(void(__cdecl***)(int, int, int, int, int))(self + 4))
-                            (*(int*)(self + 4), iVar4, param_5, row, (int)&desc);
-                        ramp = ramp - iVar4;
-                        iVar1 = iVar4 * 4;
-                        desc.p0 = desc.p0 + iVar1;
-                        desc.p1 = desc.p1 + iVar1;
-                        desc.p2 = desc.p2 + iVar1;
-                        desc.p3 = (float*)((int)desc.p3 + iVar1);
-                        desc.p4 = desc.p4 + iVar1;
-                        iVar2 = iVar2 + iVar4;
-                        iVar3 = iVar3 - iVar4;
-                        desc.p5 = desc.p5 + iVar1;
-                    }
-                    if (iVar3 != 0) {
-                        desc.p2 = 0;
-                        desc.p3 = 0;
-                        (**(void(__cdecl***)(int, int, int, int, int))(self + 4))
-                            (*(int*)(self + 4), iVar3, param_5, row, (int)&desc);
-                        iVar1 = iVar3 * 4;
-                        desc.p0 = desc.p0 + iVar1;
-                        desc.p1 = desc.p1 + iVar1;
-                        desc.p2 = desc.p2 + iVar1;
-                        desc.p3 = (float*)((int)desc.p3 + iVar1);
-                        desc.p4 = desc.p4 + iVar1;
-                        iVar2 = iVar2 + iVar3;
-                        desc.p5 = desc.p5 + iVar1;
-                    }
-                    CalcChannelPointers((rw::audio::core::ChannelPointers *)ptrs, row, 0);
-                    int src = desc.p4 + iVar2 * -4;
-                    void* dst = WrapCursor((const rw::audio::core::ChannelPointers *)ptrs, 0);
-                    if (iVar2 < (ptrs[1] - ptrs[0]) >> 2) {
-                        iVar3 = (ptrs[1] - (int)dst) >> 2;
-                        iVar4 = iVar2;
-                        if (iVar3 <= iVar2) {
-                            iVar4 = iVar3;
-                        }
-                        memcpy(dst, (void*)src, iVar4 * 4);
-                        memcpy((void*)ptrs[0], (void*)(iVar4 * 4 + src), (iVar2 - iVar4) * 4);
-                    }
-                } while (iVar2 < param_2);
+            if (left != 0) {
+                streams.mpFadeSource = 0;
+                streams.mpFadeGain = 0;
+                line->mpFilter->mpProcess(line->mpFilter, left, context, channel, &streams);
+                streams.Advance(left);
+                done += left;
+                streams.mpIn += left;
             }
-            row = row + 1;
-        } while (row < *(int*)(self + 0x30));
+            ChannelRange range;
+            CalcChannelPointers((rw::audio::core::ChannelPointers*)&range, channel, 0);
+            float* written = streams.mpWork - done;
+            float* cursor = WrapCursor((const rw::audio::core::ChannelPointers*)&range, 0);
+            if (done < range.mpEnd - range.mpBegin) {
+                int head = DELAY_MIN(done, range.mpEnd - cursor);
+                memcpy(cursor, written, head * sizeof(float));
+                memcpy(range.mpBegin, written + head, (done - head) * sizeof(float));
+            }
+        }
     }
-    iVar2 = *(int*)(self + 0x14);
-    iVar3 = (*(int*)(self + 0x34) + param_2) % iVar2;
-    *(int*)(self + 0x34) = iVar3;
-    iVar4 = *(int*)(self + 0x18);
-    if (*(int*)(self + 0x18) < iVar3) {
-        iVar4 = iVar3;
-    }
-    *(int*)(self + 0x34) = iVar4;
-    iVar4 = *(int*)(self + 0x24) + param_2;
-    if (iVar2 <= iVar4) {
-        iVar4 = iVar2;
-    }
-    *(int*)(self + 0x24) = iVar4;
-    param_2 = param_2 + *(int*)(self + 0x20);
-    *(char*)(self + 0x38) = 0;
-    if (iVar2 <= param_2) {
-        *(int*)(self + 0x20) = iVar2;
-        return;
-    }
-    *(int*)(self + 0x20) = param_2;
+    line->mCursor = (line->mCursor + count) % line->mCapacity;
+    line->mCursor = line->mCursor > line->mMinimumCursor ? line->mCursor : line->mMinimumCursor;
+    line->mValid = DELAY_MIN(line->mValid + count, line->mCapacity);
+    line->mFilled = DELAY_MIN(count + line->mFilled, line->mCapacity);
+    line->mCrossFade = false;
 }
 
 // @ 0x0115dc10
@@ -4479,37 +4775,35 @@ void ComplexFFTForward(FftTable_s0115f190* table, float* data);  // 0x0115e4c0
 // @ 0x0115f190
 __declspec(noinline) void FftFinish(FftTable_s0115f190* table, float* data)
 {
-    int log2n = table->log2n;
-    const float* cosT = (const float*)((char*)table + table->cosOffset);
-    const float* sinT = (const float*)((char*)table + table->sinOffset);
+    FftView_s0115_e3f0 t;
+    OpenTable_s0115_e3f0((FftTable*)table, &t);
 
     ComplexFFTForward(table, data);
 
-    int n = 1 << (log2n + 1);
+    int n = 1 << (t.log2n + 1);
     data[n] = data[0];
     data[n + 1] = data[1];
-    float* q = data + n;
-    int half = n >> 1;
+
+    int k = 0;
     int i = 0;
+    int half = n >> 1;
     if (half >= 0) {
         do {
-            float v12 = *cosT;
-            float f10 = *q + data[i];
-            float f7 = data[i] - *q;
-            float f9 = data[i + 1] - q[1];
-            float f11 = data[i + 1] + q[1];
-            float f8 = *sinT * f7;
-            f7 = v12 * f7;
-            float f13 = *sinT * f11;
-            v12 = v12 * f11;
-            data[i] = ((f10 - f8) + v12) * 0.5f;
-            data[i + 1] = ((f9 - f7) - f13) * 0.5f;
-            *q = ((f8 + f10) - v12) * 0.5f;
-            q[1] = ((-f9 - f7) - f13) * 0.5f;
+            float s0 = data[i] + data[n - i];
+            float d0 = data[i] - data[n - i];
+            float s1 = data[i + 1] + data[n - i + 1];
+            float d1 = data[i + 1] - data[n - i + 1];
+            float a = t.cosTable[k];
+            float b = t.sinTable[k];
+            float r2 = b * d0;
+            float r0 = a * d0;
+            float r3 = b * s1;
+            data[i] = (s0 - r2 + a * s1) * 0.5f;
+            data[i + 1] = (d1 - r0 - r3) * 0.5f;
+            data[n - i] = (r2 + s0 - a * s1) * 0.5f;
+            data[n - i + 1] = (-d1 - r0 - r3) * 0.5f;
             i += 2;
-            q -= 2;
-            cosT++;
-            sinT++;
+            ++k;
         } while (i <= half);
     }
 }
@@ -4518,32 +4812,24 @@ __declspec(noinline) void FftFinish(FftTable_s0115f190* table, float* data)
 extern "C" void FUN_0115f2a0(void* ctx, float* buf);  // 0x0115f2a0
 __declspec(noinline) void FftButterfly(int* param_1, float* param_2)
 {
-    int size = 1 << (param_1[0] + 1);
-    int half = size >> 1;
-    char* tblA = (char*)param_1 + param_1[3];
-    char* tblB = (char*)param_1 + param_1[4];
+    FftView_s0115_e3f0 t;
+    OpenTable_s0115_e3f0((FftTable*)param_1, &t);
+    int n = 1 << (t.log2n + 1);
 
-    float* q = param_2 + size;
-    for (int i = 0; i <= half; i += 2)
-    {
-        float u0 = q[0];
-        float t0 = param_2[i];
-        float s0 = u0 + t0;
-        float d0 = t0 - u0;
-        float u1 = q[1];
-        float t1 = param_2[i + 1];
-        float s1 = t1 + u1;
-        float d1 = t1 - u1;
-        int k = (i >> 1) * 4;
-        float a = *(float*)(tblA + k);
-        float b = *(float*)(tblB + k);
-
-        param_2[i]     = (s0 - b * d0) - a * s1;
-        param_2[i + 1] = (a * d0 + d1) - b * s1;
-        q[0] = (a * s1 + b * d0) + s0;
-        q[1] = (a * d0 - d1) - b * s1;
-
-        q -= 2;
+    for (int i = 0; i <= n >> 1; i += 2) {
+        float s0 = param_2[i] + param_2[n - i];
+        float d0 = param_2[i] - param_2[n - i];
+        float s1 = param_2[i + 1] + param_2[n - i + 1];
+        float d1 = param_2[i + 1] - param_2[n - i + 1];
+        float a = t.cosTable[i >> 1];
+        float b = t.sinTable[i >> 1];
+        float r0 = a * d0;
+        float r2 = b * d0;
+        float r3 = b * s1;
+        param_2[i] = s0 - r2 - a * s1;
+        param_2[i + 1] = r0 + d1 - r3;
+        param_2[n - i] = a * s1 + r2 + s0;
+        param_2[n - i + 1] = r0 - d1 - r3;
     }
 
     FUN_0115f2a0(param_1, param_2);

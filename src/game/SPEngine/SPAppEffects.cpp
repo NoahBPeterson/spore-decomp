@@ -25,7 +25,7 @@ uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
 extern "C" float* FUN_00a816d0() throw(...);                                            // 0x00a816d0
 extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
-extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
+extern "C" double cConfigManagerUnnamedB90(float* range);                        // 0x007cdb90
 
 extern RandomLinearCongruential sRandom;   // 0x016778dc
 
@@ -197,11 +197,19 @@ float* cConfigManagerUnnamedBE0(float* param_1, void* param_2)
 }
 
 // @ 0x007cdb90
-extern "C" void cConfigManagerUnnamedB90(void*) throw(...)
-{}
+// a random number in [range[0], range[1]]
+extern "C" __declspec(noinline) double cConfigManagerUnnamedB90(float* range)
+{
+    double lo = range[0];
+    double hi = range[1];
+    double v = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (v >= hi) return hi;
+    if (v < lo) return lo;
+    return v;
+}
 
 // @ 0x007cdcd0
-void UpdateFromGroundCoverConfig()
+__declspec(noinline) void UpdateFromGroundCoverConfig()
 {
     GroundCoverProperty* prop;
     GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
@@ -219,16 +227,52 @@ void UpdateFromGroundCoverConfig()
 }
 
 // @ 0x007cdd80
-void cConfigManagerUnnamedD80(void*)
-{}
+void ShutdownAppEffects()
+{
+    FUN_00aa7fa0(3, 0);
+    FUN_00aa7fa0(4, 0);
+    sGroundCoverConfig = 0;
+}
 
 // @ 0x007cddc0
-void cConfigManagerUnnamedDC0(void*)
-{}
+void UpdateAppEffects()
+{
+    GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
+    if (cfg) {
+        int parentCount = cfg->mpParent ? cfg->mpParent->GetModificationCount() : 0;
+        if (cfg->mBaseCount + parentCount != gGroundCoverConfigStamp)
+            UpdateFromGroundCoverConfig();
+    }
+}
+
+// a 16-byte property element: 64-bit key, reference-counted property list (count at +8)
+extern "C" long __cdecl _InterlockedIncrement(volatile long*);
+#pragma intrinsic(_InterlockedIncrement)
+struct PropRef_s007cde30 {
+    void* mpObject;
+};
+struct PropElem_s007cde30 {
+    unsigned mKeyLow, mKeyHigh;
+    PropRef_s007cde30 mRef;
+    unsigned mPad;
+};
 
 // @ 0x007cde30
-void cConfigManagerUnnamedE30(void*)
-{}
+extern "C" void* __cdecl FUN_007cde30(PropElem_s007cde30* first, PropElem_s007cde30* last, PropElem_s007cde30* dst)
+{
+    for (; first != last; ++first, ++dst) {
+        if (dst) {
+            dst->mKeyLow = first->mKeyLow;
+            dst->mKeyHigh = first->mKeyHigh;
+            const PropRef_s007cde30& srcRef = first->mRef;
+            PropRef_s007cde30& dstRef = dst->mRef;
+            dstRef.mpObject = srcRef.mpObject;
+            if (dstRef.mpObject)
+                _InterlockedIncrement((volatile long*)((char*)dstRef.mpObject + 8));
+        }
+    }
+    return dst;
+}
 
 typedef eastl::pair<unsigned __int64, EA::AutoRefCount<SP::cPropertyList> > PropPair;
 
@@ -263,29 +307,39 @@ struct GroundCoverTransform {
 };
 
 struct Vec3_007cdee0 { float x, y, z; };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_fv3_s007cdee0 { float x, y, z; __forceinline il2c_fv3_s007cdee0(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
 // @ 0x007cdee0
 void GroundCoverTransform::TransformVectorByMatrix(float* p)
 {
-    Vec3_007cdee0* const v = (Vec3_007cdee0*)p;
-    if ((mFlags & 2) != 0) {
-        float z = v->z;
-        float y = v->y;
-        float x = v->x;
-        Vec3_007cdee0 t;
-        t.x = (mBasis[2][0] * z + mBasis[1][0] * y) + mBasis[0][0] * x;
-        t.y = (mBasis[0][1] * x + mBasis[1][1] * y) + mBasis[2][1] * z;
-        t.z = (mBasis[0][2] * x + mBasis[1][2] * y) + mBasis[2][2] * z;
-        *v = t;
+    if ((unsigned char)((unsigned char)mFlags & 2) != 0) {
+        float t1003 = *(float*)((char*)p + 8);
+        float t1002 = *(float*)((char*)p + 4);
+        float t1004 = *(float*)(char*)p;
+        float t1012 = ((float)(((float)(((float)(*(float*)((char*)this + 32))) * t1002)) + ((float)(((float)(*(float*)((char*)this + 44))) * t1003)))) + ((float)(((float)(*(float*)&mBasis)) * t1004));
+        float t1013 = *(float*)((char*)this + 36);
+        float t1021 = ((float)(((float)(((float)(*(float*)((char*)this + 24))) * t1004)) + ((float)(t1013 * t1002)))) + ((float)(((float)(*(float*)((char*)this + 48))) * t1003));
+        float t1023 = ((float)(*(float*)((char*)this + 28))) * t1004;
+        float t1025 = ((float)(*(float*)((char*)this + 40))) * t1002;
+        float t1026 = *(float*)((char*)this + 52);
+        *(il2c_fv3_s007cdee0*)(char*)p = il2c_fv3_s007cdee0((float)t1012, (float)t1021, (float)(((float)(((float)(t1023 + t1025)) + ((float)(t1026 * t1003))))));
     }
-    float s = mScale;
-    float y = v->y * s;
-    float z = s * v->z;
-    float x = v->x * s;
-    v->y = y;
-    v->z = z;
-    v->x = x;
-    float oy = mOrigin[1] + y, oz = mOrigin[2] + z, ox = mOrigin[0] + x;
-    v->x = ox; v->y = oy; v->z = oz;
+    float t1032 = mScale;
+    float t1034 = *(float*)(char*)p;
+    float t1035 = *(float*)((char*)p + 4) * t1032;
+    _ReadWriteBarrier();
+    float t1037 = ((float)t1032) * *(float*)((char*)p + 8);
+    _ReadWriteBarrier();
+    float t1038 = t1034 * t1032;
+    *(float*)((char*)p + 4) = (float)t1035;
+    *(float*)((char*)p + 8) = (float)t1037;
+    *(float*)(char*)p = (float)t1038;
+    float t1040 = *(float*)((char*)this + 8) + t1035;
+    float t1042 = *(float*)((char*)this + 12) + t1037;
+    *(float*)(char*)p = (float)((*(float*)&mOrigin) + t1038);
+    *(float*)((char*)p + 4) = (float)t1040;
+    *(float*)((char*)p + 8) = (float)t1042;
 }
 
 // @ 0x007cdff0
@@ -384,7 +438,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             if (emitter->mHeightProvider->Contains(&a)) {
                 c = emitter->mHeightProvider->Get(&a);
                 float e = emitter->mHeightParam;
-                c = (float)(EvalGroundCoverHeight(&e) + (double)c);
+                c = (float)(cConfigManagerUnnamedB90(&e) + (double)c);
                 if (emitter->mHeightInWorldSpace == 0) ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&a); else emitter->mXformB.BackTransformPoint((Vector3&)a);
                 pos[0] = a; pos[1] = b; pos[2] = c;
             }

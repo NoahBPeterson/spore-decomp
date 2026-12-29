@@ -19,6 +19,7 @@
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
 #include "SP/cEditorResource.h"
+#include "SP/cSerializedEditorBlock.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPEditorModelValidity.h"
@@ -50,6 +51,7 @@ struct T12;
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
     void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+    void F();  // 0x00540520, defined in SPBake/SmallFunctions.cpp
 };
 struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
     int GetField78();  // 0x00414e10
@@ -593,22 +595,19 @@ struct PVSlot { int pad; PropVal* p; };
 // ---- items of slice s004eda30 end
 
 // ---- items of slice s004ee9b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float __cdecl sqrtf(float);
+extern "C" double __cdecl sqrt(double);
+#pragma intrinsic(sqrt)
+inline float sqrtf(float _X) { return ((float)sqrt((double)_X)); }   // <math.h> (VS2008) C++ wrapper
 struct Property {
     char pad[0x12];
     uint16_t mType;                 // +0x12 (1 = bool, 0xd = float)
 };
 class cPropertyList_s00dd_85c0 { public:
-    virtual int Release_();         // 0
+    virtual int AddRef();           // 0
     virtual int Release();          // +4
     virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
     virtual void v7(); virtual void v8();
     virtual bool GetProperty(uint32_t id, Property*& out);   // +0x24
-};
-struct PropListRef_s004e_e9b0 {
-    cPropertyList_s00dd_85c0* mp;
-    PropListRef_s004e_e9b0() : mp(0) { if (mp) mp->Release_(); }
-    ~PropListRef_s004e_e9b0() { if (mp) mp->Release(); }
 };
 struct EntryOwner {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -618,16 +617,12 @@ struct EntryOwner {
     virtual void v20(); virtual void v21();
     virtual cPropertyList_s00dd_85c0* GetPropertyList(uint32_t instance, uint32_t group);   // +0x58
 };
-struct Vec3f {
-    float v[3];
-    float operator[](int i) const { return v[i]; }
-};
 struct LimbEntry {                  // 0x1d8 bytes
     uint32_t group;                 // +0x00
     uint32_t instance;              // +0x04
     int      parent;                // +0x08
     char     pad0[8];
-    Vec3f    pos;                   // +0x14
+    RwVector3 pos;                  // +0x14
     char     pad1[0x1d8 - 0x20];
 };
 struct LimbVec {
@@ -642,20 +637,41 @@ struct Model {
     char pad1[0x98 - 0x1c];
     LimbVec mLimbs;                 // +0x98
 };
-struct ValidityBits_s004e_e9b0 {               // bitset<128>
-    uint32_t w[4];
-    __forceinline void set(unsigned pos, bool val)
-    {
-        if (pos < 0x80) {
-            if (val) {
-                uint32_t* p = &w[pos >> 5];
-                *p |= 1u << (pos % 32);
-            } else {
-                uint32_t* p = &w[pos >> 5];
-                *p &= ~(1u << (pos % 32));
-            }
+struct ValidityBits_s004e_e9b0 {               // eastl::bitset<128>
+    uint32_t mWord[4];
+    uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
+    __forceinline ValidityBits_s004e_e9b0& set(uint32_t i, bool value) {
+        if (i < 128) {
+            if (value)
+                DoGetWord(i) |= (1u << (i % 32));
+            else
+                DoGetWord(i) &= ~(1u << (i % 32));
         }
+        return *this;
     }
+};
+// The body of GetBoolProperty_s00dd_85c0 (0x00407190), at the calls that retail expands in place.
+inline void GetBoolPropertyInline(cPropertyList_s00dd_85c0* list, uint32_t id, bool& result)
+{
+    Property* pProp;
+    bool* pValue;
+    if (list && list->GetProperty(id, pProp) && pProp->mType == 1)
+        result = *((EA::Variant*)pProp)->GetBool();
+}
+inline void GetPropertyFloat_s004e_e9b0(cPropertyList_s00dd_85c0* list, uint32_t id, float& result)
+{
+    Property* pProp;
+    if (list && list->GetProperty(id, pProp) && pProp->mType == 0xd)
+        result = *((EA::Variant*)pProp)->GetFloat();
+}
+inline void GetPropertyBool_s004e_e9b0(cPropertyList_s00dd_85c0* list, uint32_t id, bool& result)
+{
+    Property* pProp;
+    if (list && list->GetProperty(id, pProp) && pProp->mType == 1)
+        result = *((EA::Variant*)pProp)->GetBool();
+}
+struct PlanarOffset : rw::math::fpu::Vector2Template<float, 0> {   // cSPVector2 with an inline (x, y) constructor
+    PlanarOffset(float px, float py) { x = px; y = py; }
 };
 cPropertyList_s00dd_85c0* FUN_004ee930(unsigned int idx, Model* model);          // 0x004ee930
 // ---- items of slice s004ee9b0 end
@@ -873,6 +889,7 @@ struct BoundingBox {
     Vector3 mMax;
     BoundingBox();                                  // @ 0x00409c00 (min=+FLT_MAX, max=-FLT_MAX)
     void TransformBy(Transform const&);        // @ 0x00409dd0
+    void Reset();
 };
 struct cSerializedBlockPOD {
     uint32_t mGroupID;              // +0x00
@@ -1114,8 +1131,8 @@ struct cSPEditorModelValidity_s004f_3de0 {
 }
 bool TestMissingPacks(int unused, Flags128* flags);                                   // 0x004edeb0
 bool TestUnloadableBlocks(char* model, Flags128* flags);                              // 0x004ee3b0
-void TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0* validity);                                             // 0x004ecec0
-void TestSymmetry(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0* validity);                                       // 0x004ed7f0
+bool TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, Flags128* flags);     // 0x004ecec0
+bool TestSymmetry(SP::cEditorModel_s004f_3de0* model, Flags128* flags);               // 0x004ed7f0
 bool TestLimbs(Model* model, ValidityBits_s004e_e9b0* flags);                         // 0x004ee9b0
 bool TestScales(char* model, Flags128* flags);                                        // 0x004ee560
 extern "C" bool CheckBlockParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity) throw(...);     // 0x004ef880
@@ -1698,45 +1715,66 @@ void RWXform::GetPlacement(LimbVector& outPos, LimbMatrix& outMat)
     }
 }
 
+struct ReleaseView_s004e9950 { virtual void s0(); virtual int s1(); };
+struct ReleaseSlot_s004e9950 { ReleaseView_s004e9950* p; __forceinline int c() { return p->s1(); } };
 // @ 0x004e9950
 void Collect9950(DeclareParam param, Vec* out)
 {
-    void* mgr = (void *)GetSetting1();
-    void* holder = ((Manager*)mgr)->Find(param.key, param.b);
-    if (holder == 0)
-        return;
-    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x3a3b9d21, (EA::ResourceMan::Key*)&param))
-        out->push_back((*(Triple_004e19a0 const*)&(param)));
-    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x18c1dbe0, (EA::ResourceMan::Key*)&param))
-        out->push_back((*(Triple_004e19a0 const*)&(param)));
-    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0xf48eb09, (EA::ResourceMan::Key*)&param))
-        out->push_back((*(Triple_004e19a0 const*)&(param)));
-    if (!SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x22e8410, (EA::ResourceMan::Key*)&param)) {
-        out->push_back((*(Triple_004e19a0 const*)&(param)));
-    } else {
-        ResourceMgr* rm = (ResourceMgr*)SP::ResourceManager();
-        void* ref = 0;
-        if (ref)
-            ((Iface*)ref)->Release();
-        rm->FindResource(&param, &ref, 0, 0, 0, 0);
-        if (ref) {
-            void* res = QueryA((Unknown**)&ref);
-            if (res) {
-                char* vec = (char*)res + 0x98;
-                int begin = *(int*)vec;
-                int count = (*(int*)(vec + 4) - begin) / 0x1d8;
-                for (int i = 0; i < count; i++) {
-                    DeclareParam d;
-                    d.key = *(int*)(begin + i * 0x1d8 + 4);
-                    d.a = param.a;
-                    d.b = *(int*)(begin + i * 0x1d8);
-                    Collect9950(d, out);
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l60;
+    int dead_0_12[6];
+    int v_l32;
+    int dead_1[2];
+    int v_l76_m;
+    int v_l72;
+    v_l72 = (int)GetSetting1();
+    v_l8 = (int)((Manager*)v_l72)->Find(param.key, param.b);
+    if (v_l8 != 0) {
+        if ((int)(unsigned char)SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)v_l8, 976985377, (EA::ResourceMan::Key*)&param) != 0) {
+            out->push_back(*(const Triple_004e19a0*)&param);
+        }
+        if ((int)(unsigned char)SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)v_l8, 415357920, (EA::ResourceMan::Key*)&param) != 0) {
+            out->push_back(*(const Triple_004e19a0*)&param);
+        }
+        if ((int)(unsigned char)SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)v_l8, 256437001, (EA::ResourceMan::Key*)&param) != 0) {
+            out->push_back(*(const Triple_004e19a0*)&param);
+        }
+        v_l12_40 = 36602896;
+        if ((int)(unsigned char)SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)v_l8, 36602896, (EA::ResourceMan::Key*)&param) != 0) {
+            v_l16_i = 0;
+            v_l76_m = (int)SP::ResourceManager();
+            if (v_l16_i != 0) {
+                v_l60 = v_l16_i;
+                v_l16_i = 0;
+                ((ReleaseView_s004e9950*)v_l60)->s1();
+            }
+            ((ResourceMgr*)v_l76_m)->FindResource(&param, (void**)&v_l16_i, 0, 0, 0, 0);
+            if (v_l16_i != 0) {
+                v_l20_q = (int)QueryA((Unknown**)&v_l16_i);
+                if (v_l20_q != 0) {
+                    v_l24 = v_l20_q + 152;
+                    v_l32 = 0;
+                    v_l28 = (int)(int)((int)((int)*(int*)((char*)v_l24 + 4) - (int)*(int*)(char*)v_l24) / 472);
+                    for (; v_l32 < v_l28; v_l32 = v_l32 + 1) {
+                        param.b = (int)(int)*(int*)((char*)(v_l32 * 472) + (int)*(int*)(char*)v_l24);
+                        param.key = (int)(int)*(int*)((char*)(int)*(int*)(char*)v_l24 + v_l32 * 472 + 4);
+                        Collect9950(param, out);
+                    }
                 }
             }
+            if (v_l16_i != 0) {
+                ((ReleaseSlot_s004e9950*)&v_l16_i)->c();
+            }
+        } else {
+            out->push_back(*(const Triple_004e19a0*)&param);
         }
-        if (ref)
-            ((Iface*)ref)->Release();
     }
+    return;
 }
 
 // @ 0x004e9b40
@@ -1947,6 +1985,12 @@ extern "C" void __cdecl FUN_004ea190(int modelType, VSet* out, int flag)
     }
     return;
 }
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+int GetSetting1();
+class cPropertyList_s00dd_85c0;
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0 *, unsigned int, bool &);
 // ---- items of slice s004ea190 end
 
 FlagWord FUN_004ea720(int p1, int p2);   // 0x004ea720
@@ -1964,49 +2008,164 @@ static inline uint32_t MakeSpecialFlags(unsigned b, unsigned c)
     return *(uint32_t*)&f;
 }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s004ea310 {
+    enum { il2c_ecxfirst_s004ea310 = 1 };
+    virtual void s0();
+};
+struct il2c_w0_s004ea310 { il2c_vc0_s004ea310* p; __forceinline void c_s004ea310() { p->s0(); } };
+struct il2c_vc1_s004ea310 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc2_s004ea310 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+extern "C" unsigned char g_015daa00[];
+namespace SP {
+struct cVirtualRefCounted;
+template<class T> struct AutoRefCountV { ~AutoRefCountV(); };   // ~ at 0x004a9b10 (SPEditorManipulationUtilities.cpp)
+}
+extern "C" int __cdecl FUN_0067de30(...);
+struct il2c_bfs_8_8_s004ea310 { unsigned int pad : 8; unsigned int f : 8; };
+__forceinline void il2c_bf_8_8_s004ea310(void* p, unsigned int x) { ((il2c_bfs_8_8_s004ea310*)p)->f = x; }
+struct il2c_bfs_16_8_s004ea310 { unsigned int pad : 16; unsigned int f : 8; };
+__forceinline void il2c_bf_16_8_s004ea310(void* p, unsigned int x) { ((il2c_bfs_16_8_s004ea310*)p)->f = x; }
+template<class T> __forceinline T il2c_k_s004ea310(T v) { return v; }
 // @ 0x004ea310
 // Adds the model type's fixed paint keys to *out: five 0x2ec624b2..b7 keys, or (when the type's property
 // 0x300de90b is true) three keys carrying flag words made by FUN_004ea720.
 void AddSpecialPaints(int id, VSet* out, int flag)
 {
-    const int kSpecialKey = 0x300de90b;
-    bool special = false;
-    SpecialListHolder list(0);
-    if (flag == 0)
-        flag = SP::Editor::GetConfigFromModelType(id);
-    ((PropMgr*)SP::PropertyManager())->GetResource(flag, g_15daa00, ((IRef**)((OwnPtrV1*)&list)->Reset()));
-    if (list.mp) {
-        IRef* l = list.mp;
-        if (l) {
-            Property* prop;
-            if (l->Get(0x300de90bu, (void**)&prop) && prop->mType == 1)
-                special = *((EA::Variant*)prop)->GetBool();
+    int v_l44_f;
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l92_k;
+    int v_l88_12;
+    int v_l84;
+    int v_l80_20;
+    int v_l76_107;
+    int v_l72_l;
+    int v_l68_i;
+    int v_l64_z;
+    int v_l60_f;
+    int v_l56_a;
+    int v_l52_w;
+    int v_l48;
+    int v_l112_d;
+    int v_l108_14;
+    int v_l104_a;
+    int v_l100_34;
+    int v_l96;
+    int v_l124_c;
+    int v_l120_21;
+    int v_l116;
+    int dead_0[2];
+    int v_l128;
+    int v_l140;
+    int v_l200;
+    int v_l196_62;
+    int v_l192_29;
+    int v_l188;
+    int dead_4_35[2];
+    int v_l176_20;
+    int dead_3[2];
+    int v_l164_b;
+    int dead_2_17[2];
+    int v_l152_13;
+    int dead_1[2];
+    v_l16_i = 806217995;
+    unsigned char v_l9_f = 0;
+    int v_l8 = 0;
+    if (v_l8 != 0) {
+        ((il2c_w0_s004ea310*)&v_l8)->c_s004ea310();
+    }
+    if (flag == 0) {
+        flag = (int)SP::Editor::GetConfigFromModelType((int)id);
+    }
+    v_l200 = (int)SP::PropertyManager();
+    v_l116 = (int)((OwnPtrV1*)(int)&v_l8)->Reset();
+    ((il2c_vc1_s004ea310*)v_l200)->s11(flag, *(int*)g_015daa00, v_l116);
+    if (v_l8 != 0) {
+        v_l124_c = v_l8;
+        if (v_l124_c != 0) {
+            if ((int)(unsigned char)((il2c_vc2_s004ea310*)v_l124_c)->s9(806217995, (int)&v_l120_21) != 0) {
+                if ((int)*(unsigned short*)((char*)v_l120_21 + 18) == 1) {
+                    v_l9_f = *(unsigned char*)(char*)(int)((EA::Variant*)v_l120_21)->GetBool();
+                }
+            }
         }
     }
-    (void)kSpecialKey;
-    if (!special) {
-        DeclareParam d1 = { 0x2ec624b7, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back((*(Triple_004e19a0 const*)&(d1)));
-        DeclareParam d2 = { 0x2ec624b4, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back((*(Triple_004e19a0 const*)&(d2)));
-        DeclareParam d3 = { 0x2ec624b5, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back((*(Triple_004e19a0 const*)&(d3)));
-        DeclareParam d4 = { 0x2ec624b2, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back((*(Triple_004e19a0 const*)&(d4)));
-        DeclareParam d5 = { 0x2ec624b3, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back((*(Triple_004e19a0 const*)&(d5)));
+    if ((int)v_l9_f == 0) {
+        v_l128 = 0;
+        v_l128 = v_l128 & 1073741823 | 1073741824;
+        il2c_bf_16_8_s004ea310(&(v_l128), 106);
+        il2c_bf_8_8_s004ea310(&(v_l128), 2);
+        v_l64_z = 784737463;
+        v_l60_f = 0;
+        v_l56_a = v_l128;
+        ((TripleVector_004e19a0*)out)->push_back(*(Triple_004e19a0 const*)((unsigned int)&v_l64_z));
+        v_l140 = 0;
+        v_l140 = v_l140 & 1073741823 | 1073741824;
+        il2c_bf_16_8_s004ea310(&(v_l140), 106);
+        il2c_bf_8_8_s004ea310(&(v_l140), 2);
+        v_l76_107 = 784737460;
+        v_l72_l = 0;
+        v_l68_i = v_l140;
+        ((TripleVector_004e19a0*)out)->push_back(*(Triple_004e19a0 const*)((unsigned int)&v_l76_107));
+        v_l152_13 = 0;
+        v_l152_13 = v_l152_13 & 1073741823 | 1073741824;
+        il2c_bf_16_8_s004ea310(&(v_l152_13), 106);
+        il2c_bf_8_8_s004ea310(&(v_l152_13), 2);
+        v_l88_12 = 784737461;
+        v_l84 = 0;
+        v_l80_20 = v_l152_13;
+        ((TripleVector_004e19a0*)out)->push_back(*(Triple_004e19a0 const*)((unsigned int)&v_l88_12));
+        v_l164_b = 0;
+        v_l164_b = v_l164_b & 1073741823 | 1073741824;
+        il2c_bf_16_8_s004ea310(&(v_l164_b), 106);
+        il2c_bf_8_8_s004ea310(&(v_l164_b), 2);
+        v_l100_34 = 784737458;
+        v_l96 = 0;
+        v_l92_k = v_l164_b;
+        ((TripleVector_004e19a0*)out)->push_back(*(Triple_004e19a0 const*)((unsigned int)&v_l100_34));
+        v_l176_20 = 0;
+        v_l176_20 = v_l176_20 & 1073741823 | 1073741824;
+        il2c_bf_16_8_s004ea310(&(v_l176_20), 106);
+        il2c_bf_8_8_s004ea310(&(v_l176_20), 2);
+        v_l112_d = 784737459;
+        v_l108_14 = 0;
+        v_l104_a = v_l176_20;
+        ((TripleVector_004e19a0*)out)->push_back(*(Triple_004e19a0 const*)((unsigned int)&v_l112_d));
     } else {
-        FlagWord f1 = FUN_004ea720(0x6a, 2);
-        DeclareParam d1 = { (int)0x8ec5176c, 0, *(int*)&f1 };
-        FlagWord f2 = FUN_004ea720(0x6a, 2);
-        DeclareParam d2 = { (int)0xcf48a38f, 0, *(int*)&f2 };
-        FlagWord f3 = FUN_004ea720(0x6a, 2);
-        DeclareParam d3 = { (int)0xdd5391a5, 0, *(int*)&f3 };
-        out->push_back((*(Triple_004e19a0 const*)&(d1)));
-        out->push_back((*(Triple_004e19a0 const*)&(d2)));
-        out->push_back((*(Triple_004e19a0 const*)&(d3)));
+        v_l188 = (int)((int(__cdecl*)(...))&FUN_004ea720)(106, 2);
+        v_l52_w = -1899686036;
+        v_l48 = 0;
+        v_l44_f = v_l188;
+        v_l192_29 = (int)((int(__cdecl*)(...))&FUN_004ea720)(106, 2);
+        v_l28_g = -817323121;
+        v_l24 = 0;
+        v_l20_q = v_l192_29;
+        v_l196_62 = (int)((int(__cdecl*)(...))&FUN_004ea720)(106, 2);
+        v_l40_h = -581725787;
+        v_l36_c = 0;
+        v_l32_p = v_l196_62;
+        ((TripleVector_004e19a0*)out)->push_back(*(Triple_004e19a0 const*)((unsigned int)&v_l52_w));
+        ((TripleVector_004e19a0*)out)->push_back(*(Triple_004e19a0 const*)((unsigned int)&v_l28_g));
+        ((TripleVector_004e19a0*)out)->push_back(*(Triple_004e19a0 const*)((unsigned int)&v_l40_h));
     }
+    ((SP::AutoRefCountV<SP::cVirtualRefCounted>*)&v_l8)->SP::AutoRefCountV<SP::cVirtualRefCounted>::~AutoRefCountV();
 }
+#pragma optimize("", on)
 
 // @ 0x004ea720
 FlagWord FUN_004ea720(int p1, int p2)
@@ -2130,17 +2289,46 @@ void FUN_004ea920(int modelType, int instance, int param3)
 }
 
 // ---- supporting declarations for SP::EditorValidity::ReadKeysFromFile (0x004eb270)
-struct KeyVec_s004eb270 {
-    DeclareParam* mpBegin; DeclareParam* mpEnd; DeclareParam* mpCap; uint32_t alloc;
-    KeyVec_s004eb270(const Alloc&);                            // 0x00540470
-    ~KeyVec_s004eb270();                                       // 0x00540520
+struct RecordKeyVector_s004eb270 {                             // eastl::vector<ResourceKey, sp_vector_allocator>
+    DeclareParam* mpBegin; DeclareParam* mpEnd; DeclareParam* mpCapacity;
+    uint32_t mAllocator;
+    uint32_t mPadding;
+    RecordKeyVector_s004eb270(const Alloc& a = Alloc());       // 0x00540470
+    ~RecordKeyVector_s004eb270();                              // 0x00540520
+    uint32_t size() const { return mpEnd - mpBegin; }
+    DeclareParam& operator[](uint32_t i) { return mpBegin[i]; }
 };
-struct VecBase16_s004eb270 { Elem16* mpBegin; Elem16* mpEnd; Elem16* mpCap; uint32_t alloc; ~VecBase16_s004eb270(); };  // 0x00554b10
-struct Elem16Vec_s004eb270 : VecBase16_s004eb270 {            // eastl::vector<Elem16, sp_vector_allocator>
-    Elem16Vec_s004eb270(const Alloc&);                         // 0x00540470 (same code as KeyVec's)
-    ~Elem16Vec_s004eb270() { for (Elem16* p = mpBegin; p < mpEnd; ++p) { } }
-    void reserve(uint32_t n);                                  // 0x004f6630
-    void push_back(const Elem16& v);                           // 0x004fd5e0
+// Retail has one body behind both signatures: this one forwards to the definition of that body.
+RecordKeyVector_s004eb270::~RecordKeyVector_s004eb270() { ((TripleVector_004e19a0*)this)->F(); }
+inline void destruct(Elem16* first, Elem16* last)
+{
+    ScratchSlots<2>();
+    for (; first < last; ++first) {}
+}
+struct VecBase16_s004eb270 {
+    Elem16* mpBegin; Elem16* mpEnd; Elem16* mpCapacity;
+    uint32_t mAllocator;
+    uint32_t mPadding;
+    ~VecBase16_s004eb270();                                // 0x00554b10
+};
+struct Vec16_s004fcae0 { void push_back(const void* val); };   // 0x004fd5e0 SPBake/_at_004f0000.cpp
+struct KeyVector : VecBase16_s004eb270 {                   // eastl::vector<Elem16, sp_vector_allocator>
+    KeyVector(const Alloc& a = Alloc());                       // 0x00540470 (same code as RecordKeyVector_s004eb270's)
+    ~KeyVector() { destruct(mpBegin, mpEnd); }
+    Elem16* begin() { return mpBegin; }
+    Elem16* end() { return mpEnd; }
+    uint32_t size() const { return mpEnd - mpBegin; }
+    Elem16& operator[](uint32_t i) { return mpBegin[i]; }
+    void reserve(uint32_t n) { ((Elem16Vector*)this)->reserve(n); }
+};
+inline Elem16* find(Elem16* first, Elem16* last, const Elem16& value)
+{
+    while ((first != last) && !(*first == value))
+        ++first;
+    return first;
+}
+struct KeyEntry_s004eb270 : Elem16 {                           // eastl::pair<ResourceKey, int>
+    KeyEntry_s004eb270(const DeclareParam& x, const int& y) { k = x; extra = y; ScratchSlots<2>(); }
 };
 
 extern "C" char g_13eb394[];                                   // 0x013eb394 base key-filter vtable
@@ -2162,13 +2350,13 @@ struct IResMgr_s004eb270 {                                     // slot 0x38 = Ge
     virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
     virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
     virtual void s0c(); virtual void s0d();
-    virtual uint32_t GetRecordKeyList(KeyVec_s004eb270& dst, void* filter, void* pDbs);
+    virtual uint32_t GetRecordKeyList(RecordKeyVector_s004eb270& dst, void* filter, void* pDbs);
 };
 
 struct Property_s004eb270 {
     void* mpData; uint32_t pad4; int mnItemCount; uint32_t padc; unsigned short mnFlags; unsigned short mnType;
-    int GetItemCount() { if (mnFlags & 0x30) return mnItemCount; if (mnType) return 1; return 0; }
-    void* GetValue() { if (mnFlags & 0x30) return mpData; if (mnType) return this; return 0; }
+    uint32_t GetItemCount() { if (mnFlags & 0x30) return mnItemCount; else if (mnType) return 1; return 0; }
+    void* GetValue() { if (mnFlags & 0x30) return mpData; else if (mnType) return this; return 0; }
     int* GetValueInt32();                                      // 0x004e41c0
 };
 
@@ -2181,6 +2369,9 @@ struct PropList_s004eb270 {                                    // IRefCount + Pr
 };
 struct PropListPtr_s004eb270 {
     PropList_s004eb270* mp;
+    PropListPtr_s004eb270() : mp(0) {}
+    ~PropListPtr_s004eb270() { if (mp) mp->Release(); }
+    PropList_s004eb270* get() const { return mp; }
     PropList_s004eb270* operator->() const { return mp; }
     void** AsPPVoidParam() { return (void**)((OwnPtrV1*)this)->Reset(); }  // 0x0041d870
 };
@@ -2207,81 +2398,64 @@ static inline uint32_t MakeGroup_s004eb270(uint32_t c2, uint32_t c1, uint32_t c0
     return g.v;
 }
 
-static inline int GetIntProp_s004eb270(PropList_s004eb270* pl, int dflt)
+static inline int GetIntProp_s004eb270(PropList_s004eb270* pl, uint32_t id, uint32_t dflt)
 {
     Property_s004eb270* prop;
-    int r;
-    if (pl && pl->GetProperty(0x1b8716d6, prop))
-        r = *prop->GetValueInt32();
-    else
-        r = dflt;
-    return r;
+    if (pl && pl->GetProperty(id, prop))
+        return *prop->GetValueInt32();
+    return dflt;
 }
 
 // @ 0x004eb270
 namespace SP { namespace EditorValidity {
 void ReadKeysFromFile(uint32_t id, KeyVector& dst)
 {
-    Elem16Vec_s004eb270* out = (Elem16Vec_s004eb270*)&dst;
     uint32_t len = MakeGroup_s004eb270(0x6b, 0x7b, id);
 
-    KeyVec_s004eb270 v33((Alloc()));
+    RecordKeyVector_s004eb270 v33;
     StandardFileFilter_s004eb270 n40(0xffffffff, len, 0xb1b104, 0xffffffff);
     ((IResMgr_s004eb270*)SP::ResourceManager())->GetRecordKeyList(v33, &n40, 0);
 
-    for (uint32_t i = 0; i < (uint32_t)(v33.mpEnd - v33.mpBegin); ++i) {
-        PropListPtr_s004eb270 pl;
-        pl.mp = 0;
-        DeclareParam* k = &v33.mpBegin[i];
-        ((IPropMgr_s004eb270*)SP::PropertyManager())->GetPropertyList(k->key, k->b, pl.AsPPVoidParam());
-        if (pl.mp) {
+    for (uint32_t i = 0; i < v33.size(); ++i) {
+        // The single-letter names are neutral on purpose: at /Od they decide the order of the stack slots.
+        PropListPtr_s004eb270 propList;
+        const DeclareParam& k = v33[i];
+        ((IPropMgr_s004eb270*)SP::PropertyManager())->GetPropertyList(k.key, k.b, propList.AsPPVoidParam());
+        if (propList.mp) {
             const uint32_t kKeysA = 0x53878d0;
             const uint32_t kKeysB = 0x769eeee;
             const uint32_t kExtraId = 0x1b8716d6;
-            (void)kExtraId;
-            int* pDef = (int *)(((PtrVec*)PackageManager())->At(0));
-            int extra = pDef ? *pDef : 1;
-            extra = GetIntProp_s004eb270(pl.mp, extra);
+            int* pDefault = (int *)(((PtrVec*)PackageManager())->At(0));
+            int extra = pDefault ? *pDefault : 1;
+            extra = GetIntProp_s004eb270(propList.get(), kExtraId, extra);
 
-            if (pl->HasProperty(kKeysA)) {
+            if (propList->HasProperty(kKeysA)) {
                 Property_s004eb270* prop = 0;
-                pl->GetPropertyAlt(kKeysA, prop);
-                ((Elem16Vector*)out)->reserve(prop->GetItemCount());
-                int n = prop->GetItemCount();
-                for (int j = 0; j < n; ++j) {
-                    DeclareParam* e = (DeclareParam*)prop->GetValue() + j;
-                    Elem16 tmp;
-                    tmp.k.key = e->key; tmp.k.a = e->a; tmp.k.b = e->b;
-                    tmp.extra = extra;
-                    out->push_back(tmp);
+                propList->GetPropertyAlt(kKeysA, prop);
+                dst.reserve(prop->GetItemCount());
+                for (int h = 0, n = prop->GetItemCount(); h < n; ++h) {
+                    const DeclareParam& e = ((DeclareParam*)prop->GetValue())[h];
+                    ((Vec16_s004fcae0&)dst).push_back(&(const Elem16&)KeyEntry_s004eb270(e, extra));
                 }
             }
-            if (pl->HasProperty(kKeysB)) {
+            if (propList->HasProperty(kKeysB)) {
                 Property_s004eb270* prop = 0;
-                pl->GetPropertyAlt(kKeysB, prop);
-                ((Elem16Vector*)out)->reserve(prop->GetItemCount());
-                int n = prop->GetItemCount();
-                for (int j = 0; j < n; ++j) {
-                    DeclareParam* e = (DeclareParam*)prop->GetValue() + j;
-                    uint32_t sub = e->b & 0xff;
-                    Elem16Vec_s004eb270 more((Alloc()));
-                    ReadKeysFromFile(sub, *(KeyVector*)&more);
-                    for (uint32_t m = 0; m < (uint32_t)(more.mpEnd - more.mpBegin); ++m) {
-                        const Elem16& cand = more.mpBegin[m];
-                        Elem16* it = out->mpBegin;
-                        Elem16* last = out->mpEnd;
-                        for (; it != last; ++it)
-                            if (*it == cand)
-                                break;
-                        Elem16* found = it;
-                        if (found == out->mpEnd)
-                            out->push_back(more.mpBegin[m]);
+                propList->GetPropertyAlt(kKeysB, prop);
+                dst.reserve(prop->GetItemCount());
+                for (int h = 0, n = prop->GetItemCount(); h < n; ++h) {
+                    const DeclareParam& z = ((DeclareParam*)prop->GetValue())[h];
+                    uint32_t sub = z.b & 0xff;
+                    KeyVector more;
+                    Elem16* r;
+                    ReadKeysFromFile(sub, more);
+                    for (uint32_t m = 0; m < more.size(); ++m) {
+                        r = find(dst.begin(), dst.end(), more[m]);
+                        if (r == dst.end())
+                            ((Vec16_s004fcae0&)dst).push_back(&more[m]);
                     }
                 }
             }
         }
-        if (pl.mp)
-            pl.mp->Release();
     }
 }
 } }
@@ -2501,10 +2675,78 @@ void InitializeValidityData()
 }
 }  // namespace SP::EditorValidity
 
-// @ 0x004ecec0
-void TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0* validity)
+// The model entry list as these two tests walk it.
+struct BlockVec_s004ecec0 {
+    SP::cSerializedEditorBlock* mpBegin;
+    SP::cSerializedEditorBlock* mpEnd;
+    SP::cSerializedEditorBlock& operator[](int idx) { return mpBegin[idx]; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Model_s004ecec0 {
+    char pad00[0x18];
+    uint32_t mModelType;                     // +0x18
+    char pad1c[0x98 - 0x1c];
+    BlockVec_s004ecec0 mBlocks;              // +0x98
+};
+struct AutoRefCount_s004ecec0 {
+    IRef* mp;
+    AutoRefCount_s004ecec0() : mp(0) {}
+    ~AutoRefCount_s004ecec0() { if (mp) mp->Release(); }
+    void AddRef() { if (mp) mp->AddRef(); }
+    IRef** AsPPTypeParam() { return (IRef**)((OwnPtrV1*)this)->Reset(); }  // 0x0041d870
+};
+static inline uint32_t MakePaintKey_s004ecec0(unsigned c, unsigned b)
 {
-    (void)model; (void)validity;
+    int base, prev, cur;            // (unused: reserve the helper's remaining frame slots)
+    FlagWord f = {0};
+    f.e = 1;
+    f.c = c;
+    f.b = b;
+    (void)base; (void)prev; (void)cur;
+    return *(uint32_t*)&f;
+}
+
+// @ 0x004ecec0
+// Every paint region of every block must have a paint that exists. Bit 3 of *flags records a failure.
+bool TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, Flags128* flags)
+{
+    bool p13 = false;                                            // skip
+    uint32_t p18 = ((Model_s004ecec0*)model)->mModelType;        // config
+    AutoRefCount_s004ecec0 p;                                    // propList
+    p.AddRef();
+    ((PropMgr*)SP::PropertyManager())->GetResource(SP::Editor::GetConfigFromModelType(p18), gEditorConfigGroup, p.AsPPTypeParam());
+    if (!p.mp) {
+        if (flags) flags->set(3, true);
+        return false;
+    }
+    if (p.mp) GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)p.mp, 0x300de90b, p13);
+    if (p13) {
+    } else {
+        int n34;                                                 // i
+        int p9;                                                  // size
+        BlockVec_s004ecec0* t18;                                 // pv
+        uint32_t n10;                                            // key
+        t18 = &((Model_s004ecec0*)model)->mBlocks;
+        n10 = MakePaintKey_s004ecec0(0x6a, 2);
+        n34 = 0;
+        p9 = t18->size();
+        for (; n34 < p9; n34++) {
+            int v36 = (*t18)[n34].mNumPaintRegions;               // numIds
+            for (int v14 = 0; v14 < v36; v14++) {                 // j
+                if ((*t18)[n34].mPaintIDs[v14] == 0) {
+                    if (flags) flags->set(3, true);
+                    return false;
+                } else {
+                    if (!((Manager*)GetSetting1())->Find((*t18)[n34].mPaintIDs[v14], n10)) {
+                        if (flags) flags->set(3, true);
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    if (flags) flags->set(3, false);
+    return true;
 }
 
 // @ 0x004ed320
@@ -2585,9 +2827,27 @@ bool TestParents(int a, Flags128* flags)
 }
 
 // @ 0x004ed7f0
-void TestSymmetry(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0* validity)
+// Symmetric blocks must point at each other. Bit 15 of *flags records a failure.
+bool TestSymmetry(SP::cEditorModel_s004f_3de0* model, Flags128* flags)
 {
-    (void)model; (void)validity;
+    BlockVec_s004ecec0* p = &((Model_s004ecec0*)model)->mBlocks;
+    int i = 0;
+    int n;
+    n = p->size();
+    for (; i < n; i++) {
+        uint32_t sym = (*p)[i].mSymmetricIndex;
+        if (sym < (uint32_t)p->size()) {
+            if ((*p)[sym].mSymmetricIndex != (uint32_t)i) {
+                if (flags) flags->set(15, true);
+                return false;
+            }
+        } else if (sym != 0xffffffff) {
+            if (flags) flags->set(15, true);
+            return false;
+        }
+    }
+    if (flags) flags->set(15, false);
+    return true;
 }
 
 // @ 0x004eda30
@@ -2750,184 +3010,234 @@ cPropertyList_s00dd_85c0* FUN_004ee930(unsigned int index, Model* model)
 }
 
 // @ 0x004ee9b0
+// Property ids (as in GetBoundingBox, 0x004f2d40): 0x4ff31eec = has a ball connector, 0x6ff31f12 = has a socket,
+// 0xafff3a14 = is a vertebra. A block with a ball needs a parent that is a vertebra or has both connectors; a block
+// with a socket as well needs at least one child with a ball.
+// The local names below also give retail's /Od slot order (cl orders a scope's locals by name).
 bool TestLimbs(Model* model, ValidityBits_s004e_e9b0* flags)
 {
-    int type = (int)model->modelType;
-    bool isRelevant = false;
-    switch (type) {
+    int modelType = (int)model->modelType;
+    bool bRelevant = false;
+    switch (modelType) {
     case 0x372e2c04: case (int)0x9ea3031a: case (int)0xccc35c46: case (int)0xdfad9f51:
     case 0x4178b8e8: case 0x65672ade:
-        isRelevant = true;
+        bRelevant = true;
     }
-    if (!isRelevant) {
-        if (flags) flags->set(27, false);
+    if (!bRelevant) {
+        if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, false);
         return true;
     }
-    LimbVec* pv = &model->mLimbs;
-    int i = 0;
-    int n = pv->size();
-    for (; i < n; i++) {
-        cPropertyList_s00dd_85c0* pl = ((EntryOwner*)GetSetting1())->GetPropertyList((*pv)[i].instance, (*pv)[i].group);
-        if (!pl) {
-            if (flags) flags->set(27, true);
+    LimbVec* blocks = &model->mLimbs;
+    for (int i = 0, n = blocks->size(); i < n; i++) {
+        cPropertyList_s00dd_85c0* pBlockProps = ((EntryOwner*)GetSetting1())->GetPropertyList((*blocks)[i].instance, (*blocks)[i].group);
+        if (!pBlockProps) {
+            if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
             return false;
         }
-        bool b = false;
-        GetBoolProperty_s00dd_85c0(pl, 0x4ff31eec, b);
-        if (b) {
-            int parent = (*pv)[i].parent;
-            cPropertyList_s00dd_85c0* pp = FUN_004ee930(parent, model);
-            if (!pp) {
-                if (flags) flags->set(27, true);
+        bool hasBall = false;
+        ScratchSlots<3>();
+        GetBoolProperty_s00dd_85c0(pBlockProps, 0x4ff31eec, hasBall);
+        if (hasBall) {
+            int parent = (*blocks)[i].parent;
+            cPropertyList_s00dd_85c0* parentProps = FUN_004ee930(parent, model);
+            if (!parentProps) {
+                if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
                 return false;
             }
-            bool b1 = false;
-            GetBoolProperty_s00dd_85c0(pp, 0x4ff31eec, b1);
-            bool b2 = false;
-            GetBoolProperty_s00dd_85c0(pp, 0x6ff31f12, b2);
-            bool b3 = false;
-            GetBoolProperty_s00dd_85c0(pp, 0xafff3a14, b3);
-            if (!b3 && (!b1 || !b2)) {
-                if (flags) flags->set(27, true);
+            bool bParentHasBall = false;
+            ScratchSlots<3>();
+            GetBoolProperty_s00dd_85c0(parentProps, 0x4ff31eec, bParentHasBall);
+            bool bParentHasSocket = false;
+            ScratchSlots<3>();
+            GetBoolProperty_s00dd_85c0(parentProps, 0x6ff31f12, bParentHasSocket);
+            bool bParentIsVertebra = false;
+            ScratchSlots<3>();
+            GetBoolProperty_s00dd_85c0(parentProps, 0xafff3a14, bParentIsVertebra);
+            if (!bParentIsVertebra && (!bParentHasBall || !bParentHasSocket)) {
+                if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
                 return false;
             }
-            bool isChain = false;
-            if (pl) {
-                Property* prop;
-                if (pl->GetProperty(0x6ff31f12, prop) && prop->mType == 1)
-                    isChain = *((EA::Variant*)prop)->GetBool();
-            }
-            if (isChain) {
-                int nB = 0;
-                int nA = 0;
-                bool ok = true;
+            bool hasSocket = false;
+            GetBoolPropertyInline(pBlockProps, 0x6ff31f12, hasSocket);
+            if (hasSocket) {
+                int numLinks = 0;
+                int numEnds = 0;
+                bool bValid = true;
                 for (unsigned j = 0; j < (unsigned)n; j++) {
-                    if ((*pv)[j].parent == i) {
-                        cPropertyList_s00dd_85c0* cp = FUN_004ee930(j, model);
-                        bool ca = false;
-                        if (cp) {
-                            Property* p1;
-                            if (cp->GetProperty(0x4ff31eec, p1) && p1->mType == 1)
-                                ca = *((EA::Variant*)p1)->GetBool();
-                        }
-                        bool cb = false;
-                        if (cp) {
-                            Property* p2;
-                            if (cp->GetProperty(0x6ff31f12, p2) && p2->mType == 1)
-                                cb = *((EA::Variant*)p2)->GetBool();
-                        }
-                        if (cb && ca)
-                            nB++;
-                        else if (ca)
-                            nA++;
+                    if ((*blocks)[j].parent == i) {
+                        cPropertyList_s00dd_85c0* childProps = FUN_004ee930(j, model);
+                        bool childHasBallConnector = false;
+                        GetBoolPropertyInline(childProps, 0x4ff31eec, childHasBallConnector);
+                        bool childHasSocketConnector = false;
+                        GetBoolPropertyInline(childProps, 0x6ff31f12, childHasSocketConnector);
+                        if (childHasSocketConnector && childHasBallConnector)
+                            numLinks++;
+                        else if (childHasBallConnector)
+                            numEnds++;
                     }
                 }
-                if (!ok) {
-                    if (flags) flags->set(27, true);
+                if (!bValid) {
+                    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
                     return false;
                 }
-                if (nA == 0 && nB == 0) {
-                    if (flags) flags->set(27, true);
+                if (numEnds == 0 && numLinks == 0) {
+                    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
                     return false;
                 }
             }
         }
     }
-    if (flags) flags->set(27, false);
+    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, false);
     return true;
 }
 
 // @ 0x004ef190
+// Every block's position must lie between the model type's lowest and highest z and within half its bounds diameter
+// of the z axis, unless the block's 0x0538a895 property exempts it.
+// The local names below also give retail's /Od slot order (cl orders a scope's locals by name).
 bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
 {
-    LimbVec* pv = &model->mLimbs;
-    uint32_t type = model->modelType;
-    PropListRef_s004e_e9b0 cfg;
-    SP::cIPropertyManager* pm = SP::PropertyManager();
-    pm->GetPropertyList(SP::Editor::GetConfigFromModelType(type), gEditorConfigGroup, (SP::cPropertyList **)((OwnPtrV1*)&cfg)->Reset());
-    if (!cfg.mp) {
-        if (flags) flags->set(8, true);
+    LimbVec* blocks = &model->mLimbs;
+    uint32_t modelType = model->modelType;
+    AutoRefCount<cPropertyList_s00dd_85c0> cfg;
+    SP::PropertyManager()->GetPropertyList(SP::Editor::GetConfigFromModelType(modelType), gEditorConfigGroup,
+                                           (SP::cPropertyList**)cfg.AsPPointer());
+    if (!cfg) {
+        if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, true);
         return false;
     }
-    float maxRadius, maxZ, minZ;
-    if (cfg.mp) {
-        cPropertyList_s00dd_85c0* c1 = cfg.mp;
-        Property* p1;
-        if (c1 && c1->GetProperty(0x700db77d, p1) && p1->mType == 0xd)
-            maxRadius = *((EA::Variant*)p1)->GetFloat();
-        cPropertyList_s00dd_85c0* c2 = cfg.mp;
-        Property* p2;
-        if (c2 && c2->GetProperty(0x2704959d, p2) && p2->mType == 0xd)
-            maxZ = *((EA::Variant*)p2)->GetFloat();
-        cPropertyList_s00dd_85c0* c3 = cfg.mp;
-        Property* p3;
-        if (c3 && c3->GetProperty(0x44c7f29f, p3) && p3->mType == 0xd)
-            minZ = *((EA::Variant*)p3)->GetFloat();
-        maxRadius = maxRadius / 2.0f;
-        int i = 0;
-        int n = pv->size();
-        for (; i < n; i++) {
-            bool flag = false;
-            cPropertyList_s00dd_85c0* pl = ((EntryOwner*)GetSetting1())->GetPropertyList((*pv)[i].instance, (*pv)[i].group);
-            if (!pl) {
-                if (flags) flags->set(8, true);
+    float boundsRadius, fMaxZ, fMinZ;
+    if (cfg) {
+        GetPropertyFloat_s004e_e9b0(cfg, 0x700db77d, boundsRadius);
+        GetPropertyFloat_s004e_e9b0(cfg, 0x2704959d, fMaxZ);
+        GetPropertyFloat_s004e_e9b0(cfg, 0x44c7f29f, fMinZ);
+        boundsRadius = boundsRadius / 2.0f;
+        for (int i = 0, n = blocks->size(); i < n; i++) {
+            bool bIgnoreBounds = false;
+            cPropertyList_s00dd_85c0* blockProps = ((EntryOwner*)GetSetting1())->GetPropertyList((*blocks)[i].instance, (*blocks)[i].group);
+            if (!blockProps) {
+                if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, true);
                 return false;
             }
-            if (pl) {
-                Property* p4;
-                if (pl->GetProperty(0x538a895, p4) && p4->mType == 1)
-                    flag = *((EA::Variant*)p4)->GetBool();
-            }
-            if (!flag) {
-                LimbEntry* e = &(*pv)[i];
-                if (e->pos[2] > maxZ || minZ > (*pv)[i].pos[2]) {
-                    if (flags) flags->set(8, true);
+            GetPropertyBool_s004e_e9b0(blockProps, 0x538a895, bIgnoreBounds);
+            if (!bIgnoreBounds) {
+                if ((*blocks)[i].pos[2] > fMaxZ || fMinZ > (*blocks)[i].pos[2]) {
+                    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, true);
                     return false;
                 }
-                LimbEntry* e2 = &(*pv)[i];
-                LimbEntry* e3 = &(*pv)[i];
-                float x = e3->pos[0];
-                float y = e2->pos[1];
-                float dist = sqrtf(x * x + y * y);
-                if (dist > maxRadius) {
-                    if (flags) flags->set(8, true);
+                PlanarOffset offset((*blocks)[i].pos[0], (*blocks)[i].pos[1]);
+                float distance = sqrtf(offset.x * offset.x + offset.y * offset.y);
+                if (distance > boundsRadius) {
+                    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, true);
                     return false;
                 }
             }
         }
     }
-    if (flags) flags->set(8, false);
+    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, false);
     return true;
 }
 
+struct S1_004ef880;
+extern "C" unsigned char g_015da960[];
+extern "C" int g_015fd918;
+template<class T> __forceinline T il2c_k_s004ef880(T v) { return v; }
+struct S1_004ef880 {
+    bool FUN_00526430();
+    int f_0;
+    int f_4;
+};
+struct S3_004ef880 {
+    int f_0;
+    int f_4;
+};
+struct S2_004ef880 {
+    char pad_0[24];
+    int f_18;
+    char pad_1c[124];
+    S3_004ef880 f_98;
+};
+struct S4_004ef880 {
+    int f_0;
+};
 // @ 0x004ef880
 extern "C" bool CheckBlockParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity) throw(...)
 {
-    bool isValid = true;
-    uint32_t modelType = model->mModelType;     // read and dropped, as in the original
-    (void)modelType;
-    ScratchSlots<17>();
-    BlockKeyElemVec& allowed = *(BlockKeyElemVec*)&SP::EditorValidity::sLegalParts[key];
-    if (((VectorU32*)&allowed)->empty()) {
-        if (validity)
-            validity->set(5, false);
-        return true;
+    int n1;
+    S3_004ef880* v_l20_q;
+    unsigned char v_l13_l;
+    S3_004ef880* v_l12_40;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l120_13;
+    int n2;
+    int v_l112;
+    int dead_1[2];
+    int dead_0_d[15];
+    int v_l40;
+    int v_l156;
+    S4_004ef880* v_l152_d;
+    S4_004ef880* v_l148_31;
+    int v_l144_a;
+    int v_l140_c;
+    int v_l136_b;
+    int v_l132_13;
+    int v_l128_b;
+    int v_l124;
+    v_l13_l = 1;
+    n1 = (*(S2_004ef880**)&model)->f_18;
+    S1_004ef880* v_l8 = (S1_004ef880*)&((UIntMap*)g_015da960)->operator[](*(unsigned int const*)((int)&key));
+    if (((VectorU32*)v_l8)->empty()) {
+        if ((int)validity != 0) {
+            if (il2c_k_s004ef880((unsigned int)5) < 128) {
+                if (il2c_k_s004ef880(0) != 0) {
+                    v_l148_31 = (S4_004ef880*)((int)validity + ((int)(il2c_k_s004ef880((unsigned int)5) >> 5) << 2));
+                    v_l148_31->f_0 = (1 << (int)(unsigned int)(il2c_k_s004ef880((unsigned int)5) % 32)) | v_l148_31->f_0;
+                } else {
+                    v_l152_d = (S4_004ef880*)((int)validity + ((int)(il2c_k_s004ef880((unsigned int)5) >> 5) << 2));
+                    v_l152_d->f_0 = ~(1 << (int)(unsigned int)(il2c_k_s004ef880((unsigned int)5) % 32)) & v_l152_d->f_0;
+                }
+            }
+        }
+        return 1;
     }
-
-    BlockVec* blocks = &model->mBlocks;
-    cEditorBlock* pBlock = 0;
-    for (int i = 0, nCount = (int)(blocks->mpEnd - blocks->mpBegin); i < nCount && isValid; i++) {
-        pBlock = blocks->mpBegin + i;
-        BlockKeySrc src(pBlock->mTypeID, pBlock->mPartID);
-        BlockKey blockKey(src);
-        if (allowed.Find(blockKey) == allowed.end())
-            isValid = false;
-        TouchProfileTick();
+    v_l12_40 = &(*(S2_004ef880**)&model)->f_98;
+    v_l20_q = 0;
+    v_l32 = 0;
+    v_l28 = (v_l12_40->f_4 - v_l12_40->f_0) / 472;
+    for (; v_l32 < v_l28 && (int)v_l13_l != 0; ++v_l32) {
+        v_l20_q = (S3_004ef880*)(v_l32 * 472 + v_l12_40->f_0);
+        n2 = v_l20_q->f_4;
+        v_l112 = v_l20_q->f_0;
+        v_l40 = v_l112;
+        v_l36_i = n2;
+        v_l120_13 = v_l8->f_4;
+        v_l124 = v_l8->f_0;
+        v_l136_b = v_l40;
+        v_l132_13 = v_l36_i;
+        v_l128_b = v_l124;
+        while (v_l128_b != v_l120_13 && (((*(int*)((char*)v_l128_b + 8) == v_l136_b && *(int*)(char*)v_l128_b == v_l132_13) ? (void)((v_l156 = 1)) : (void)((v_l156 = 0))), (int)(unsigned char)v_l156 == 0)) {
+            v_l128_b += 16;
+        }
+        v_l140_c = v_l8->f_4;
+        if (v_l128_b == v_l140_c) {
+            v_l13_l = 0;
+        }
+        v_l144_a = g_015fd918;
     }
-
-    if (validity)
-        validity->set(5, !isValid);
-    return isValid;
+    if ((int)validity != 0) {
+        if (il2c_k_s004ef880((unsigned int)5) < 128) {
+            if ((unsigned char)(v_l13_l == 0) != 0) {
+                S4_004ef880* obj1 = (S4_004ef880*)((int)validity + ((int)(il2c_k_s004ef880((unsigned int)5) >> 5) << 2));
+                obj1->f_0 = (1 << (int)(unsigned int)(il2c_k_s004ef880((unsigned int)5) % 32)) | obj1->f_0;
+            } else {
+                S4_004ef880* obj2 = (S4_004ef880*)((int)validity + ((int)(il2c_k_s004ef880((unsigned int)5) >> 5) << 2));
+                obj2->f_0 = ~(1 << (int)(unsigned int)(il2c_k_s004ef880((unsigned int)5) % 32)) & obj2->f_0;
+            }
+        }
+    }
+    return *(bool*)&v_l13_l;
 }
 
 // @ 0x004efb20
@@ -3227,33 +3537,120 @@ bool TestComplexity(cEditorModel_s004f_1350* model, ValidityBits_s004f_1350* val
     return true;
 }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s004f1ff0 {
+    enum { il2c_ecxfirst_s004f1ff0 = 1 };
+    virtual void s0();
+};
+struct il2c_w0_s004f1ff0 { il2c_vc0_s004f1ff0* p; __forceinline void c_s004f1ff0() { p->s0(); } };
+struct il2c_vc1_s004f1ff0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s004f1ff0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc3_s004f1ff0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc4_s004f1ff0 {
+    enum { il2c_ecxfirst_s004f1ff0 = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_w4_s004f1ff0 { il2c_vc4_s004f1ff0* p; __forceinline void c_s004f1ff0() { p->s1(); } };
+extern "C" int __cdecl FUN_0067de30(...);
 // @ 0x004f1ff0
 // Sum over a model's entries of each entry's integer property 0x2166464, weighted 0.5 when the entry's
 // group index points inside the vector and 1.0 otherwise.
 float FUN_004f1ff0(int a)
 {
-    int value;
-    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
-    float acc = 0.0f;
-    int count;
-    int i;
-    value = 0;
-    i = 0;
-    count = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
-    for (; i < count; i++) {
-        cSerializedBlockPOD staged(*(const cSerializedBlockPOD*)&vec->mBegin[i]);
-        PropListPtrG4f list(0);
-        ((PropMgrG4f*)::SP::PropertyManager())->GetList(staged.mInstanceID, staged.mGroupID, &list);
-        if (list.mp) {
-            if (GetIntProp(list.mp, 0x2166464u, value)) {
-                int idx = vec->mBegin[i].mGroupIndex;
-                float scale = (idx >= 0 && idx < count) ? 0.5f : 1.0f;
-                acc = (float)value * scale + acc;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    float v_l16_i;
+    int dead_5_b[15];
+    int dead_4[15];
+    int dead_3_46[15];
+    int dead_2_10[15];
+    int dead_1_33[15];
+    int dead_0[15];
+    int dead_6[15];
+    int v_l520_18;
+    int v_l516_27;
+    int v_l512_31;
+    int dead_8_39;
+    int v_l504_10;
+    int v_l500_41;
+    int v_l496_41;
+    int dead_7[11];
+    int dead_9;
+    unsigned char v_l525;
+    float v_l536_c;
+    int v_l532;
+    int v_l12_40 = a + 152;
+    v_l16_i = (float)(0.0f);
+    int v_l8 = 0;
+    v_l24 = 0;
+    v_l20_q = (int)((int)(*(int*)((char*)v_l12_40 + 4) - *(int*)(char*)v_l12_40) / 472);
+    for (; v_l24 < v_l20_q; v_l24 = v_l24 + 1) {
+        ((cSerializedBlockPOD*)(int)&v_l500_41)->cSerializedBlockPOD::cSerializedBlockPOD(*(cSerializedBlockPOD const*)(v_l24 * 472 + *(int*)(char*)v_l12_40));
+        v_l28_g = 0;
+        if (v_l28_g != 0) {
+            ((il2c_w0_s004f1ff0*)&v_l28_g)->c_s004f1ff0();
+        }
+        v_l532 = (int)SP::PropertyManager();
+        if (v_l28_g != 0) {
+            v_l512_31 = v_l28_g;
+            v_l28_g = 0;
+            ((il2c_vc1_s004f1ff0*)v_l512_31)->s1();
+        }
+        ((il2c_vc2_s004f1ff0*)v_l532)->s11(v_l496_41, v_l500_41, (int)&v_l28_g);
+        if (v_l28_g != 0) {
+            v_l516_27 = v_l28_g;
+            if (v_l516_27 != 0 && ((int)(unsigned char)((il2c_vc3_s004f1ff0*)v_l516_27)->s9(35021924, (int)&v_l520_18) != 0 && (int)*(unsigned short*)((char*)v_l520_18 + 18) == 9)) {
+                v_l8 = *(int*)(char*)(int)((EA::Variant*)v_l520_18)->GetInt();
+                v_l525 = 1;
+            } else {
+                v_l525 = 0;
+            }
+            if ((int)v_l525 != 0) {
+                v_l504_10 = *(int*)((char*)*(int*)(char*)v_l12_40 + v_l24 * 472 + 12);
+                if (v_l504_10 >= 0 && v_l504_10 < v_l20_q) {
+                    v_l536_c = (float)(0.5f);
+                } else {
+                    v_l536_c = (float)(1.0f);
+                }
+                v_l16_i = (float)((float)((float)v_l8 * v_l536_c) + v_l16_i);
             }
         }
+        if (v_l28_g != 0) {
+            ((il2c_w4_s004f1ff0*)&v_l28_g)->c_s004f1ff0();
+        }
     }
-    return acc;
+    return v_l16_i;
 }
+#pragma optimize("", on)
 
 // @ 0x004f21e0
 bool FUN_004f21e0(int a, int b)
@@ -3497,104 +3894,298 @@ void FUN_004f2d40(EntryG4f* block, cPropertyList_s00dd_85c0* props, BBoxG4f* bbo
     ((::BoundingBox*)bbox)->TransformBy(t2);
 }
 
+struct il2c_vc0_s004f31c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual int s22(int, int);
+};
+struct il2c_vc1_s004f31c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual int s22(int, int);
+};
+extern "C" int __cdecl FUN_00401010(...);
+extern "C" void __cdecl FUN_00407190(...);
+#pragma pack(push, 1)
+struct Fr0_004f31c0 {
+    int v_l428;
+    int v_l424;
+    int v_l420;
+    int v_l416;
+    int v_l412;
+    int v_l408;
+    int v_l404;
+    int v_l400;
+    int v_l396;
+    int dead0[56];
+    int v_l168;
+    int v_l164;
+    int dead1[18];
+    int v_l88;
+    int v_l84;
+    int v_l80;
+    int v_l76[6];
+    int v_l52[6];
+    int v_l28;
+    int v_l24;
+    char dead2;
+    char dead3;
+    unsigned char v_l18;
+    unsigned char v_l17;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004f31c0 {
+    int v_l432;
+};
+#pragma pack(pop)
+template<class T> __forceinline T il2c_k_s004f31c0(T v) { return v; }
 // @ 0x004f31c0
 // "Intersecting end effectors" test. The shipped function returns true straight away (bit 19 cleared); the original
 // test follows it as dead code, which the compiler still emitted.
 bool TestEndEffectors(ModelG4f* model, Flags128* flags)
 {
-    if (flags)
-        flags->set(19, false);
-    return true;
-
-    EntryVecG4f* pv = &model->mEntries;
-    int i = 0;
-    int n = pv->size();
-    for (; i < n; i++) {
-        cPropertyList_s00dd_85c0* pl = ((EntryOwner*)GetSetting1())->GetPropertyList((*pv)[i].mKeyB, (*pv)[i].mKeyA);
-        if (!pl) {
-            if (flags) flags->set(19, false);
-            return false;
-        }
-        bool foot = false;
-        bool grasper = false;
-        GetBoolProperty_s00dd_85c0(pl, 0x4a33896u, foot);
-        GetBoolProperty_s00dd_85c0(pl, 0x4a3386du, grasper);
-        if (!foot && !grasper)
-            continue;
-        BBoxG4f bb1, bb2;
-        bb1.Reset();
-        bb2.Reset();
-        uint32_t idx = (uint32_t)(*pv)[i].mGroupIndex;
-        if (idx >= (uint32_t)n)
-            continue;
-        cPropertyList_s00dd_85c0* pl2 = ((EntryOwner*)GetSetting1())->GetPropertyList((*pv)[idx].mKeyB, (*pv)[idx].mKeyA);
-        if (!pl2) {
-            if (flags) flags->set(19, false);
-            return false;
-        }
-        FUN_004f2d40(&(*pv)[idx], pl2, &bb2, 0);
-        FUN_004f2d40(&(*pv)[i], pl, &bb1, 0);
-        ((BBox*)&bb1)->Scale(1.2f);
-        ((BBox*)&bb2)->Scale(1.2f);
-        if (((cSPBoundingBox*)&bb2)->Intersects(*(const cSPBoundingBox*)&bb1)) {
-            if (flags) flags->set(19, true);
-            return false;
+    Fr0_004f31c0 fb;
+    Fr1_004f31c0 fa;
+    if ((int)flags != 0) {
+        if (il2c_k_s004f31c0((unsigned int)19) < 128) {
+            if (il2c_k_s004f31c0(0) != 0) {
+                fb.v_l396 = (int)flags + ((int)(il2c_k_s004f31c0((unsigned int)19) >> 5) << 2);
+                *(int*)fb.v_l396 = (1 << (int)(unsigned int)(il2c_k_s004f31c0((unsigned int)19) % 32)) | *(int*)fb.v_l396;
+            } else {
+                fb.v_l400 = (int)flags + ((int)(il2c_k_s004f31c0((unsigned int)19) >> 5) << 2);
+                *(int*)fb.v_l400 = ~(1 << (int)(unsigned int)(il2c_k_s004f31c0((unsigned int)19) % 32)) & *(int*)fb.v_l400;
+            }
         }
     }
-    return true;
+    return 1;
+    fb.v_l8 = (int)model + 152;
+    fb.v_l16 = 0;
+    fb.v_l12 = (*(int*)((char*)fb.v_l8 + 4) - *(int*)fb.v_l8) / 472;
+    for (; fb.v_l16 < fb.v_l12; fb.v_l16 = fb.v_l16 + 1) {
+        fb.v_l404 = GetSetting1();
+        fb.v_l84 = (int)(fb.v_l16 * 472 + *(int*)fb.v_l8);
+        fb.v_l88 = (int)(fb.v_l16 * 472 + *(int*)fb.v_l8);
+        fb.v_l24 = ((il2c_vc0_s004f31c0*)fb.v_l404)->s22(*(int*)((char*)fb.v_l88 + 4), *(int*)fb.v_l84);
+        if (fb.v_l24 == 0) {
+            if ((int)flags != 0) {
+                if (il2c_k_s004f31c0((unsigned int)19) < 128) {
+                    if (il2c_k_s004f31c0(1) != 0) {
+                        fb.v_l408 = (int)flags + ((int)(il2c_k_s004f31c0((unsigned int)19) >> 5) << 2);
+                        *(int*)fb.v_l408 = (1 << (int)(unsigned int)(il2c_k_s004f31c0((unsigned int)19) % 32)) | *(int*)fb.v_l408;
+                    } else {
+                        fb.v_l412 = (int)flags + ((int)(il2c_k_s004f31c0((unsigned int)19) >> 5) << 2);
+                        *(int*)fb.v_l412 = ~(1 << (int)(unsigned int)(il2c_k_s004f31c0((unsigned int)19) % 32)) & *(int*)fb.v_l412;
+                    }
+                }
+            }
+            return 0;
+        }
+        fb.v_l18 = 0;
+        fb.v_l17 = 0;
+        GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0 *)((unsigned int)fb.v_l24), 77805718, *(bool*)((int)&fb.v_l17));
+        GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0 *)((unsigned int)fb.v_l24), 77805677, *(bool*)((int)&fb.v_l18));
+        if ((int)fb.v_l18 != 0 || (int)fb.v_l17 != 0) {
+            ((BoundingBox*)(int)&fb.v_l76)->Reset();
+            ((BoundingBox*)(int)&fb.v_l52)->Reset();
+            fb.v_l28 = *(int*)((char*)*(int*)fb.v_l8 + fb.v_l16 * 472 + 12);
+            if ((unsigned int)fb.v_l28 < (unsigned int)fb.v_l12) {
+                fb.v_l416 = GetSetting1();
+                fb.v_l164 = (int)(fb.v_l28 * 472 + *(int*)fb.v_l8);
+                fb.v_l168 = (int)(fb.v_l28 * 472 + *(int*)fb.v_l8);
+                fb.v_l80 = ((il2c_vc1_s004f31c0*)fb.v_l416)->s22(*(int*)((char*)fb.v_l168 + 4), *(int*)fb.v_l164);
+                if (fb.v_l80 == 0) {
+                    if ((int)flags != 0) {
+                        if (il2c_k_s004f31c0((unsigned int)19) < 128) {
+                            if (il2c_k_s004f31c0(1) != 0) {
+                                fb.v_l420 = (int)flags + ((int)(il2c_k_s004f31c0((unsigned int)19) >> 5) << 2);
+                                *(int*)fb.v_l420 = (1 << (int)(unsigned int)(il2c_k_s004f31c0((unsigned int)19) % 32)) | *(int*)fb.v_l420;
+                            } else {
+                                fb.v_l424 = (int)flags + ((int)(il2c_k_s004f31c0((unsigned int)19) >> 5) << 2);
+                                *(int*)fb.v_l424 = ~(1 << (int)(unsigned int)(il2c_k_s004f31c0((unsigned int)19) % 32)) & *(int*)fb.v_l424;
+                            }
+                        }
+                    }
+                    return 0;
+                }
+                ((void(__cdecl*)(...))&FUN_004f2d40)((int)(fb.v_l28 * 472 + *(int*)fb.v_l8), (unsigned int)fb.v_l80, (int)&fb.v_l52, 0);
+                ((void(__cdecl*)(...))&FUN_004f2d40)((int)(fb.v_l16 * 472 + *(int*)fb.v_l8), (unsigned int)fb.v_l24, (int)&fb.v_l76, 0);
+                ((BBox*)&fb.v_l76)->Scale(1.2f);
+                ((BBox*)&fb.v_l52)->Scale(1.2f);
+                if (((cSPBoundingBox*)(int)&fb.v_l52)->Intersects(*(cSPBoundingBox const*)((int)&fb.v_l76))) {
+                    if ((int)flags != 0) {
+                        if (il2c_k_s004f31c0((unsigned int)19) < 128) {
+                            if (il2c_k_s004f31c0(1) != 0) {
+                                fb.v_l428 = (int)flags + ((int)(il2c_k_s004f31c0((unsigned int)19) >> 5) << 2);
+                                *(int*)fb.v_l428 = (1 << (int)(unsigned int)(il2c_k_s004f31c0((unsigned int)19) % 32)) | *(int*)fb.v_l428;
+                            } else {
+                                fa.v_l432 = (int)flags + ((int)(il2c_k_s004f31c0((unsigned int)19) >> 5) << 2);
+                                *(int*)fa.v_l432 = ~(1 << (int)(unsigned int)(il2c_k_s004f31c0((unsigned int)19) % 32)) & *(int*)fa.v_l432;
+                            }
+                        }
+                    }
+                    return 0;
+                }
+            }
+        }
+    }
+    return 1;
 }
 
+struct il2c_vc0_s004f3650 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual int s22(int, int);
+};
+struct il2c_vc1_s004f3650 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual int s22(int, int);
+};
+extern "C" int __cdecl FUN_00401010(...);
+extern "C" void __cdecl FUN_00407190(...);
+struct C_00409c00_s004f3650 { void FUN_00409c00(); };
+struct C_00490330_s004f3650 { bool FUN_00490330(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004f3650 {
+    int v_l396;
+    int v_l392;
+    int v_l388;
+    int v_l384;
+    int v_l380;
+    int v_l376;
+    int v_l372;
+    int v_l368;
+    int v_l364;
+    int v_l360;
+    int dead0[58];
+    int v_l124;
+    int v_l120;
+    int v_l116;
+    int dead1[3];
+    int v_l100;
+    int v_l96;
+    int v_l92;
+    int v_l88;
+    int v_l84;
+    int v_l80;
+    int v_l76[6];
+    int v_l52;
+    int v_l48[6];
+    int v_l24;
+    char dead2;
+    char dead3;
+    char dead4;
+    unsigned char v_l17;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004f3650 {
+    int v_l400;
+};
+#pragma pack(pop)
+template<class T> __forceinline T il2c_k_s004f3650(T v) { return v; }
 // @ 0x004f3650
 // "Floating parts" test. The shipped function returns true straight away (bit 13 cleared); the original test
 // follows it as dead code, which the compiler still emitted.
 bool TestFloatingParts(ModelG4f* model, Flags128* flags)
 {
-    if (flags)
-        flags->set(13, false);
-    return true;
-
-    EntryVecG4f* pv = &model->mEntries;
-    int i = 0;
-    int n = pv->size();
-    for (; i < n; i++) {
-        cPropertyList_s00dd_85c0* pl = ((EntryOwner*)GetSetting1())->GetPropertyList((*pv)[i].mKeyB, (*pv)[i].mKeyA);
-        if (!pl) {
-            if (flags) flags->set(13, false);
-            return false;
-        }
-        bool canBeParentless = true;
-        GetBoolProperty_s00dd_85c0(pl, 0x8e31d974u, canBeParentless);
-        if (canBeParentless)
-            continue;
-        BBoxG4f bb1, bb2;
-        bb1.Reset();
-        bb2.Reset();
-        uint32_t idx = (uint32_t)(*pv)[i].mParent;
-        if (idx >= (uint32_t)n)
-            continue;
-        cPropertyList_s00dd_85c0* pl2 = ((EntryOwner*)GetSetting1())->GetPropertyList((*pv)[idx].mKeyB, (*pv)[idx].mKeyA);
-        if (!pl2) {
-            if (flags) flags->set(13, false);
-            return false;
-        }
-        FUN_004f2d40(&(*pv)[idx], pl2, &bb2, &(*pv)[i]);
-        int parent = -1;
-        for (int j = 0; j < n; j++) {
-            if ((uint32_t)(*pv)[j].mParent == (uint32_t)i) {
-                parent = j;
-                break;
+    Fr0_004f3650 fb;
+    Fr1_004f3650 fa;
+    if ((int)flags != 0) {
+        if (il2c_k_s004f3650((unsigned int)13) < 128) {
+            if (il2c_k_s004f3650(0) != 0) {
+                fb.v_l360 = (int)flags + ((int)(il2c_k_s004f3650((unsigned int)13) >> 5) << 2);
+                *(int*)fb.v_l360 = (1 << (int)(unsigned int)(il2c_k_s004f3650((unsigned int)13) % 32)) | *(int*)fb.v_l360;
+            } else {
+                fb.v_l364 = (int)flags + ((int)(il2c_k_s004f3650((unsigned int)13) >> 5) << 2);
+                *(int*)fb.v_l364 = ~(1 << (int)(unsigned int)(il2c_k_s004f3650((unsigned int)13) % 32)) & *(int*)fb.v_l364;
             }
         }
-        EntryG4f* parentBlock = (parent != -1) ? &(*pv)[parent] : 0;
-        FUN_004f2d40(&(*pv)[i], pl, &bb1, parentBlock);
-        ((BBox*)&bb1)->Scale(1.2f);
-        ((BBox*)&bb2)->Scale(1.2f);
-        if (!((cSPBoundingBox*)&bb2)->Intersects(*(const cSPBoundingBox*)&bb1)) {
-            if (flags) flags->set(13, true);
-            return false;
+    }
+    return 1;
+    fb.v_l8 = (int)model + 152;
+    fb.v_l16 = 0;
+    fb.v_l12 = (*(int*)((char*)fb.v_l8 + 4) - *(int*)fb.v_l8) / 472;
+    for (; fb.v_l16 < fb.v_l12; fb.v_l16 = fb.v_l16 + 1) {
+        fb.v_l368 = GetSetting1();
+        fb.v_l96 = (int)(fb.v_l16 * 472 + *(int*)fb.v_l8);
+        fb.v_l100 = (int)(fb.v_l16 * 472 + *(int*)fb.v_l8);
+        fb.v_l24 = ((il2c_vc0_s004f3650*)fb.v_l368)->s22(*(int*)((char*)fb.v_l100 + 4), *(int*)fb.v_l96);
+        if (fb.v_l24 == 0) {
+            if ((int)flags != 0) {
+                if (il2c_k_s004f3650((unsigned int)13) < 128) {
+                    if (il2c_k_s004f3650(1) != 0) {
+                        fb.v_l372 = (int)flags + ((int)(il2c_k_s004f3650((unsigned int)13) >> 5) << 2);
+                        *(int*)fb.v_l372 = (1 << (int)(unsigned int)(il2c_k_s004f3650((unsigned int)13) % 32)) | *(int*)fb.v_l372;
+                    } else {
+                        fb.v_l376 = (int)flags + ((int)(il2c_k_s004f3650((unsigned int)13) >> 5) << 2);
+                        *(int*)fb.v_l376 = ~(1 << (int)(unsigned int)(il2c_k_s004f3650((unsigned int)13) % 32)) & *(int*)fb.v_l376;
+                    }
+                }
+            }
+            return 0;
+        }
+        fb.v_l17 = 1;
+        GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0 *)((unsigned int)fb.v_l24), (unsigned int)(-1909335692), *(bool*)((int)&fb.v_l17));
+        if ((int)fb.v_l17 == 0) {
+            ((BoundingBox*)((C_00409c00_s004f3650*)(int)&fb.v_l76))->Reset();
+            ((BoundingBox*)((C_00409c00_s004f3650*)(int)&fb.v_l48))->Reset();
+            fb.v_l52 = *(int*)((char*)*(int*)fb.v_l8 + fb.v_l16 * 472 + 8);
+            if ((unsigned int)fb.v_l52 < (unsigned int)fb.v_l12) {
+                fb.v_l380 = GetSetting1();
+                fb.v_l116 = (int)(fb.v_l52 * 472 + *(int*)fb.v_l8);
+                fb.v_l120 = (int)(fb.v_l52 * 472 + *(int*)fb.v_l8);
+                fb.v_l80 = ((il2c_vc1_s004f3650*)fb.v_l380)->s22(*(int*)((char*)fb.v_l120 + 4), *(int*)fb.v_l116);
+                if (fb.v_l80 == 0) {
+                    if ((int)flags != 0) {
+                        if (il2c_k_s004f3650((unsigned int)13) < 128) {
+                            if (il2c_k_s004f3650(1) != 0) {
+                                fb.v_l384 = (int)flags + ((int)(il2c_k_s004f3650((unsigned int)13) >> 5) << 2);
+                                *(int*)fb.v_l384 = (1 << (int)(unsigned int)(il2c_k_s004f3650((unsigned int)13) % 32)) | *(int*)fb.v_l384;
+                            } else {
+                                fb.v_l388 = (int)flags + ((int)(il2c_k_s004f3650((unsigned int)13) >> 5) << 2);
+                                *(int*)fb.v_l388 = ~(1 << (int)(unsigned int)(il2c_k_s004f3650((unsigned int)13) % 32)) & *(int*)fb.v_l388;
+                            }
+                        }
+                    }
+                    return 0;
+                }
+                fb.v_l124 = (int)(fb.v_l16 * 472 + *(int*)fb.v_l8);
+                ((void(__cdecl*)(...))&FUN_004f2d40)((int)(fb.v_l52 * 472 + *(int*)fb.v_l8), (unsigned int)fb.v_l80, (int)&fb.v_l48, (unsigned int)fb.v_l124);
+                fb.v_l84 = -1;
+                fb.v_l92 = 0;
+                for (; fb.v_l92 < fb.v_l12; fb.v_l92 = fb.v_l92 + 1) {
+                    if (*(int*)((char*)*(int*)fb.v_l8 + fb.v_l92 * 472 + 8) == fb.v_l16) {
+                        fb.v_l84 = fb.v_l92;
+                        break;
+                    }
+                }
+                if (fb.v_l84 != -1) {
+                    fb.v_l392 = (int)(fb.v_l84 * 472 + *(int*)fb.v_l8);
+                } else {
+                    fb.v_l392 = 0;
+                }
+                fb.v_l88 = fb.v_l392;
+                ((void(__cdecl*)(...))&FUN_004f2d40)((int)(fb.v_l16 * 472 + *(int*)fb.v_l8), (unsigned int)fb.v_l24, (int)&fb.v_l76, (unsigned int)fb.v_l88);
+                ((BBox*)&fb.v_l76)->Scale(1.2f);
+                ((BBox*)&fb.v_l48)->Scale(1.2f);
+                if (!((cSPBoundingBox*)((C_00490330_s004f3650*)(int)&fb.v_l48))->Intersects(*(cSPBoundingBox const*)((int)&fb.v_l76))) {
+                    if ((int)flags != 0) {
+                        if (il2c_k_s004f3650((unsigned int)13) < 128) {
+                            if (il2c_k_s004f3650(1) != 0) {
+                                fb.v_l396 = (int)flags + ((int)(il2c_k_s004f3650((unsigned int)13) >> 5) << 2);
+                                *(int*)fb.v_l396 = (1 << (int)(unsigned int)(il2c_k_s004f3650((unsigned int)13) % 32)) | *(int*)fb.v_l396;
+                            } else {
+                                fa.v_l400 = (int)flags + ((int)(il2c_k_s004f3650((unsigned int)13) >> 5) << 2);
+                                *(int*)fa.v_l400 = ~(1 << (int)(unsigned int)(il2c_k_s004f3650((unsigned int)13) % 32)) & *(int*)fa.v_l400;
+                            }
+                        }
+                    }
+                    return 0;
+                }
+            }
         }
     }
-    return true;
+    return 1;
 }
 
 // 0x004f3b40 (byte-exact lifted version: match/slices/s004f3b40/s004f3b40.cpp)
@@ -3756,12 +4347,12 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
             return validity;
     }
     if (tests.test(kValidityUnloadableTextures)) {
-        TestUnloadableTextures(model, &validity);
+        TestUnloadableTextures(model, (Flags128*)&validity);
         if (validity.test(kValidityUnloadableTextures) && bStopOnFirstFailure)
             return validity;
     }
     if (tests.test(kValidityInvalidSymmetry)) {
-        TestSymmetry(model, &validity);
+        TestSymmetry(model, (Flags128*)&validity);
         if (validity.test(kValidityInvalidSymmetry) && bStopOnFirstFailure)
             return validity;
     }
@@ -4188,9 +4779,13 @@ extern "C" int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uin
 // @ 0x00f3b2c0
 int __stdcall _E366(int x)
 {
-    if (x < 2) return 0;
-    if (x < 4) return 0xb1d38c08;
-    if (x == 4) return 0xfa14571d;
+    switch (x) {
+    case 2:
+    case 3:
+        return 0xb1d38c08;
+    case 4:
+        return 0xfa14571d;
+    }
     return 0;
 }
 

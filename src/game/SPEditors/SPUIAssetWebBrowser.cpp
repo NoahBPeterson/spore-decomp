@@ -10,6 +10,7 @@
 #include <new>
 #include <intrin.h>
 #include "SP/cSPUIAssetWebBrowser.h"
+#include "SP/EditorBaseHelpers.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
@@ -333,9 +334,13 @@ class cSPUIAssetWebBrowserBase : public cSPUIAssetWebBrowserBase0, public cSPUIA
     vt  = (void**)vtbl_cEditorResource;
   }
 };
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
 struct AutoRefWin {                      // AutoRefCount<T> holding a window (4 bytes)
   void* p;
-  void Assign(void* v);                  // 0x00b5f950 AutoRefCount<T>::operator=
+  __forceinline void Assign(void* v)
+  { *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)v; }
 };
 class cSPUIAssetWebBrowser : public cSPUIAssetWebBrowserBase {
  public:
@@ -361,6 +366,7 @@ class cSPUIAssetWebBrowser : public cSPUIAssetWebBrowserBase {
   bool Init(void* parent, void* content);
   __declspec(nothrow) bool LoadPage(void* url);
   bool HandleMessage(int id, void* data);
+  bool DoMessage(EA::UTFWin::IWindow* window, const void* message);   // 0x0065bf20
   void FUN_0065b440(int a, int b);
   void FUN_0065b510();
   void FUN_0065b6b0(int msg, int param);
@@ -390,14 +396,13 @@ class cSPUIFeedEdit {
   void UpdateStrings();
   void FUN_0065cc50();
   int GetAssetIndex(int a, int b);
-  bool FUN_0065bf20(void* msg, int* data);
   bool FUN_0065c3c0(int a, int b);
 };
 // ---- items of slice s0065bf20 end
 
 // @ 0x0065b180
 namespace eastl {
-__declspec(noinline) const char* CharTypeStringFindEnd(const char* pBegin, const char* pEnd, char c)
+inline const char* CharTypeStringFindEnd(const char* pBegin, const char* pEnd, char c)
 {
   const char* pTemp = pEnd;
   while (--pTemp >= pBegin) {
@@ -706,9 +711,7 @@ void cSPUIAssetWebBrowser::FUN_0065b510()
 namespace eastl {
 __declspec(noinline) const char* CharTypeStringRSearch(const char* p1Begin, const char* p1End, const char* p2Begin, const char* p2End)
 {
-  if (p1Begin == p1End)
-    return p1Begin;
-  if (p2Begin == p2End)
+  if ((p1Begin == p1End) || (p2Begin == p2End))
     return p1Begin;
   if ((p2Begin + 1) == p2End)
     return CharTypeStringFindEnd(p1Begin, p1End, *p2Begin);
@@ -1025,20 +1028,50 @@ bool cSPUIAssetWebBrowser::HandleMessage(int id, void* data)
   }
   return false;
 }
+struct WStr6 { int rfind(wchar_t, unsigned int); };
 
+extern "C" unsigned char g_0152658c[];
 // @ 0x0065be20
 extern "C" __declspec(noinline) bool ExtractFeedPath(const wchar_t* p, eastl::wstring* out) throw(...)
 {
-  eastl::wstring local(p);
-  if (local.find(g_user, 0) != 0xffffffffu) {
-    unsigned int pos = local.rfind(L'/', 0xffffffffu);
-    if (pos != 0xffffffffu && (pos + 1) < local.size()) {
-      eastl::wstring temp(local, pos + 1, 0xffffffffu);
-      *out = temp;
-      return true;
+    int v_l32[4];
+    int v_l16[4];
+    (v_l32[0]) = 0;
+    (v_l32[1]) = 0;
+    (v_l32[2]) = 0;
+    ((cWString*)&v_l32)->RangeInitialize(p);
+    int t1008 = (int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l32)->find((const wchar_t*)(*(int*)g_0152658c), 0);
+    int t1011 = (v_l32[0]);
+    if (t1008 != (-1)) {
+        int t1013 = (int)((WStr6*)&v_l32)->rfind((wchar_t)47, (unsigned int)(-1));
+        if (t1013 != (-1)) {
+            int t1018 = t1013 + 1;
+            if ((unsigned int)t1018 < (unsigned int)(((v_l32[1]) - t1011) >> 1)) {
+                int t1022 = (int)(int)&((eastl::wstring*)((int)&v_l16))->eastl::wstring::wstring(*(eastl::wstring const*)((int)&v_l32), (unsigned int)t1018, (unsigned int)(-1));
+                if (t1022 != (int)out) {
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((const wchar_t*)*(int*)t1022, (const wchar_t*)*(int*)((char*)t1022 + 4));
+                }
+                int t1032 = (v_l16[0]);
+                if ((((v_l16[2]) - t1032) & (-2)) > 2) {
+                    if (t1032 != 0) {
+                        operator delete[]((void *)t1032);
+                    }
+                }
+                if ((((v_l32[2]) - t1011) & (-2)) > 2) {
+                    if (t1011 != 0) {
+                        operator delete[]((void *)t1011);
+                    }
+                }
+                return true;
+            }
+        }
     }
-  }
-  return false;
+    if ((((v_l32[2]) - t1011) & (-2)) > 2) {
+        if (t1011 != 0) {
+            operator delete[]((void *)t1011);
+        }
+    }
+    return false;
 }
 
 // Retail callees, globals and helper shapes of the message handler below (addresses in names or comments).
@@ -1054,150 +1087,164 @@ unsigned int g_15fa2b4 = 0;     // length of g_1526594
 unsigned int g_15fa3f4 = 0;     // length of g_1526590
 extern "C" char g_13ef064[];       // "%ls"
 extern "C" char g_13ffec4[];       // "/"
-extern "C" wchar_t g_1667bae;     // eastl empty wstring capacity 0x01667bae
 extern "C" char g_015268fc, g_01526908, g_01526914, g_01526920, g_0152692c, g_01526938;  // callout texts
 BasicString8* StrSprintf(BasicString8* str, const char* fmt, ...);  // 0x00472fe0 sprintf
-extern "C" char FUN_00809db0(void* owner, const void* text) throw(...);                   // 0x00809db0 callout message box
+extern "C" bool FUN_00809db0(void* owner, const void* text) throw(...);                   // 0x00809db0 callout message box
 extern "C" void* StatusDisplay() throw(...);                                               // 0x0067de40
 extern "C" unsigned long long FUN_0092d710(const wchar_t* p, int a, int b) throw(...);    // 0x0092d710 StrtoU64
-struct FeedEditWStr {                                               // 12-byte eastl wstring
-  void* a; void* b; void* c;
+namespace SP { namespace Pollen { struct String8 { String8* erase(unsigned int position, unsigned int n); }; } }   // 0x0061e200
+
+namespace s0065bf20 {
+// What the handler sees of the objects behind the accessors.
+struct FeedService {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+  virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+  virtual void v12();
+  virtual void SetPath(const wchar_t* path, int);                    // +0x34
 };
-struct FeedEditStr8 {                                               // eastl::string at this+0x84
-  char* mpBegin; char* mpEnd; char* mpCapacity;
-  void erase(unsigned int pos);                                     // 0x0061e200
+struct StatusObject {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+  virtual void v6(); virtual void v7();
+  virtual FeedService* GetFeedService();                             // +0x20
 };
-typedef void*(__thiscall* FeedEditVcallP)(void*);
-typedef void(__thiscall* FeedEditVcallSet)(void*, void*, int);
-typedef void(__thiscall* FeedEditVcallMsg)(void*, int, void*, int);
-typedef bool(__thiscall* FeedEditVcallMgr)(void*, void*, int, int, int, int, int);
-static inline void* FeedEditVslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
-static __forceinline unsigned int FeedEditWcslen(const wchar_t* s) {
-  const wchar_t* e = s;
-  while (*e) ++e;
-  return (unsigned int)(e - s);
-}
-static inline void FeedEditClear(FeedEditStr8* str) {
-  if (str->mpBegin != str->mpEnd) {
-    *str->mpBegin = 0;
-    str->mpEnd = str->mpBegin;
+struct ResourceObject {
+  virtual void v0(); virtual void v1(); virtual void v2();
+  virtual bool GetResource(const EA::ResourceMan::Key& key, int, int, int, int, int);   // +0x0c
+};
+struct PollinatorObject {
+  char pad00[0x58];
+  SP::Pollen::PollinatorAssetDirectory* mpDirectory;                 // +0x58
+};
+__forceinline PollinatorObject* Pollinator() { return (PollinatorObject*)Pollinator_0067cb30(); }
+
+// A link in a page: its address and the name of the frame it opens in.
+struct Link {
+  const wchar_t* mpAddress;
+  const wchar_t* mpFrameName;
+};
+struct Message {
+  EA::UTFWin::IWindow* mpSource;                                     // +0x00
+  int          pad04;
+  unsigned int mType;                                                // +0x08
+  unsigned int mCommand;                                             // +0x0c
+  int          pad10[2];
+  void*        mpData;                                               // +0x18
+};
+struct AssetKey {
+  unsigned int mInstance, mType, mGroup;
+  AssetKey() : mInstance(0), mType(0), mGroup(0) {}
+};
+// The empty string keeps the shared buffer; the generated string class would allocate.
+struct FeedPath {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int      mAllocator;
+  __forceinline FeedPath() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+  __forceinline ~FeedPath() { ((WideStr*)this)->DeallocateSelf(); }
+};
+__forceinline void Clear(eastl::cstring& s)
+{
+  if (s.mpBegin != s.mpEnd) {
+    *s.mpBegin = 0;
+    s.mpEnd = s.mpBegin;
   }
 }
-// What the handler does after a feed URL was formatted into this+0x84: extract its path, drop the last component and
-// tell the first service object (obj->vslot 0x20 -> vslot 0x34) the path.
-static inline void FeedEditPostFeedPath(FeedEditStr8* str, FeedEditWStr* path) {
-  unsigned int pos = ((eastl::cstring*)str)->rfind(g_13ffec4, 0xffffffff);
-  str->erase(pos);
-  void* q = StatusDisplay();
-  q = ((FeedEditVcallP)FeedEditVslot(q, 0x20))(q);
-  ((FeedEditVcallSet)FeedEditVslot(q, 0x34))(q, path->a, 0);
+__forceinline bool ShowCallout(cSPUIAssetWebBrowserBase4* owner, const void* text) { return FUN_00809db0(owner, text); }
+// Tells the feed service the feed's path, and drops the last part of the address.
+__forceinline void OpenFeed(eastl::cstring& url, const FeedPath& path)
+{
+  ((SP::Pollen::String8*)&url)->erase(url.rfind(g_13ffec4, 0xffffffff), 0xffffffff);
+  ((StatusObject*)StatusDisplay())->GetFeedService()->SetPath(path.mpBegin, 0);
 }
-static inline void FeedEditNotifyDir(unsigned long long v) {
-  void* ms = (IMessageServer*)SP::MessageServer();
-  ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x66fcce4, 0, 0);
-  ((SP::cPollinator*)Pollinator_0067cb30())->DownloadAsset(v);
 }
 
+// The browser's messages. A link is a feed to subscribe to or to unsubscribe from ("sporecast"), an asset of a feed,
+// an asset to fetch ("spore"), a user's profile ("sporeprofile"), or an address for the frames.
 // @ 0x0065bf20
-bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
+bool cSPUIAssetWebBrowser::DoMessage(EA::UTFWin::IWindow*, const void* pMessage)
 {
-  char* p = (char*)this;
-  void* owner = p + 4;
-  (void)msg;
-  if (data[0] == *(int*)(p + 0x9c)) {
-    int kind = data[2];
-    if (kind == 0x3326e8a) {
-      int* arg = (int*)data[6];
-      wchar_t* s = (wchar_t*)*arg;
-      if (!s) return false;
-      if (wcsncmp(s, g_1526580, g_15fa2b8) == 0) {
-        if (FeedEditWcslen(s) > g_15fa2b8) {
-          FeedEditStr8* str = (FeedEditStr8*)(p + 0x84);
-          if (wcsncmp(s + g_15fa2b8, g_1526584, g_15fa22c) == 0) {
-            wchar_t* dst = s + (g_15fa22c + g_15fa2b8);
-            FeedEditClear(str);
-            StrSprintf((BasicString8*)str, g_13ef064, dst);
-            FeedEditWStr tmp;
-            tmp.a = &(*(wchar_t*)&gEmptyString16); tmp.b = &(*(wchar_t*)&gEmptyString16); tmp.c = &g_1667bae;
-            *(int*)(p + 0xa8) = 2;
-            if (!ExtractFeedPath(dst, (eastl::wstring*)&tmp)) {
-              bool r = FUN_00809db0(owner, &g_01526914) != 0;
-              ((WideStr*)&tmp)->DeallocateSelf();
-              return r;
-            }
-            FeedEditPostFeedPath(str, &tmp);
-            FUN_00809db0(owner, &g_0152692c);
-            ((WideStr*)&tmp)->DeallocateSelf();
-            return false;
-          }
-          wchar_t* a = wcsstr(s + g_15fa2b8, g_1526588);
-          if (a) {
-            if (FeedEditWcslen(a) > g_15fa2a0) {
-              unsigned long long v = FUN_0092d710(a + g_15fa2a0, 0, 10);
-              ((::cSPUIPopupMenuDialog*)*(void**)(p + 0xa0))->SetText((wchar_t const*)((a + g_15fa2a0)));
-              ((cSPUIAssetWebBrowser*)this)->FUN_0065b440((int)v, (int)(v >> 32));
-            }
-            return false;
-          }
-          wchar_t* rest = s + g_15fa2b8;
-          FeedEditClear(str);
-          StrSprintf((BasicString8*)str, g_13ef064, rest);
-          FeedEditWStr tmp;
-          tmp.a = &(*(wchar_t*)&gEmptyString16); tmp.b = &(*(wchar_t*)&gEmptyString16); tmp.c = &g_1667bae;
-          *(int*)(p + 0xa8) = 1;
-          if (!ExtractFeedPath(rest, (eastl::wstring*)&tmp)) {
-            bool r = FUN_00809db0(owner, &g_01526908) != 0;
-            ((WideStr*)&tmp)->DeallocateSelf();
-            return r;
-          }
-          FeedEditPostFeedPath(str, &tmp);
-          bool r = FUN_00809db0(owner, &g_01526920) != 0;
-          ((WideStr*)&tmp)->DeallocateSelf();
-          return r;
-        }
-      } else if (wcsncmp(s, g_1526594, g_15fa2b4) == 0) {
-        wchar_t* q = s + g_15fa2b4;
-        if (q) {
-          unsigned long long v = FUN_0092d710(q, 0, 10);
-          int key[3] = {0, 0, 0};
-          SP::Pollen::PollinatorAssetDirectory* dir = *(SP::Pollen::PollinatorAssetDirectory**)((char*)Pollinator_0067cb30() + 0x58);
-          if (!dir->GetLocalKey(v, (EA::ResourceMan::Key*)key)) {
-            FeedEditNotifyDir(v);
-            return false;
-          }
-          SP::Pollen::PollinatorAssetDirectory* dir2 = *(SP::Pollen::PollinatorAssetDirectory**)((char*)Pollinator_0067cb30() + 0x58);
-          if (!dir2->IsPending(v)) {
-            void* mgr = SP::ResourceManager();
-            if (!((FeedEditVcallMgr)FeedEditVslot(mgr, 0xc))(mgr, key, 0, 0, 0, 0, 0)) {
-              SP::Pollen::PollinatorAssetDirectory* d3 = *(SP::Pollen::PollinatorAssetDirectory**)((char*)Pollinator_0067cb30() + 0x58);
-              d3->PurgeAssetById(v, true);
-              FeedEditNotifyDir(v);
-              return false;
+  using namespace s0065bf20;
+  const s0065bf20::Message& message = *(const s0065bf20::Message*)pMessage;
+  if (message.mpSource == mpContentWin) {
+    if (message.mType == 0x3326e8a) {
+      const Link* const link = (const Link*)message.mpData;
+      if (link->mpAddress) {
+        if (wcsncmp(link->mpAddress, g_1526580, g_15fa2b8) == 0) {
+          if (wcslen(link->mpAddress) > g_15fa2b8) {
+            if (wcsncmp(link->mpAddress + g_15fa2b8, g_1526584, g_15fa22c) == 0) {
+              const wchar_t* const feed = link->mpAddress + (g_15fa22c + g_15fa2b8);
+              Clear(mURL);
+              StrSprintf((BasicString8*)&mURL, g_13ef064, feed);
+              mState = 2;
+              FeedPath path;
+              if (ExtractFeedPath(feed, (eastl::wstring*)&path)) {
+                OpenFeed(mURL, path);
+                ShowCallout(this, &g_0152692c);
+              } else {
+                return ShowCallout(this, &g_01526914);
+              }
+            } else {
+              const wchar_t* const feed = link->mpAddress + g_15fa2b8;
+              const wchar_t* const asset = wcsstr(feed, g_1526588);
+              if (asset) {
+                if (wcslen(asset) > g_15fa2a0) {
+                  const wchar_t* const number = asset + g_15fa2a0;
+                  const uint64_t id = FUN_0092d710(number, 0, 10);
+                  ((::cSPUIPopupMenuDialog*)mpFeedList)->SetText(number);
+                  FUN_0065b440((int)id, (int)(id >> 32));
+                }
+              } else {
+                Clear(mURL);
+                StrSprintf((BasicString8*)&mURL, g_13ef064, feed);
+                mState = 1;
+                FeedPath path;
+                if (ExtractFeedPath(feed, (eastl::wstring*)&path)) {
+                  OpenFeed(mURL, path);
+                  return ShowCallout(this, &g_01526920);
+                }
+                return ShowCallout(this, &g_01526908);
+              }
             }
           }
-          FUN_00809db0(0, &g_01526938);
-          return false;
+        } else if (wcsncmp(link->mpAddress, g_1526594, g_15fa2b4) == 0) {
+          const wchar_t* const number = link->mpAddress + g_15fa2b4;
+          if (number) {
+            const uint64_t id = FUN_0092d710(number, 0, 10);
+            AssetKey key;
+            SP::Pollen::PollinatorAssetDirectory* const directory = Pollinator()->mpDirectory;
+            if (directory->GetLocalKey(id, (EA::ResourceMan::Key*)&key)) {
+              SP::Pollen::PollinatorAssetDirectory* const pending = Pollinator()->mpDirectory;
+              if (pending->IsPending(id) ||
+                  ((ResourceObject*)SP::ResourceManager())->GetResource((const EA::ResourceMan::Key&)key, 0, 0, 0, 0, 0)) {
+                FUN_00809db0(0, &g_01526938);                        // it is here already
+                return false;
+              }
+              PollinatorObject* const pollinator = Pollinator();
+              pollinator->mpDirectory->PurgeAssetById(id, true);
+            }
+            ((IMessageServer*)SP::MessageServer())->Post(0x66fcce4, 0, 0);
+            ((SP::cPollinator*)Pollinator())->DownloadAsset(id);
+          }
+        } else if (wcsncmp(link->mpAddress, g_1526590, g_15fa3f4) == 0) {
+          const wchar_t* const number = link->mpAddress + g_15fa3f4;
+          if (number) {
+            uint64_t id = FUN_0092d710(number, 0, 10);
+            ((IMessageServer*)SP::MessageServer())->Post(0x6299932, &id, 0);
+          }
+        } else {
+          return mFrameSet.HandleLocationChange(message.mpSource, link->mpAddress, link->mpFrameName, false);
         }
-      } else if (wcsncmp(s, g_1526590, g_15fa3f4) == 0) {
-        wchar_t* q = s + g_15fa3f4;
-        if (q) {
-          unsigned long long v = FUN_0092d710(q, 0, 10);
-          void* ms = (IMessageServer*)SP::MessageServer();
-          ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x6299932, &v, 0);
-          return false;
-        }
-      } else {
-        return ((EA::UTFWinExtras::cXHTMLFrameSet*)(p + 0x20))->HandleLocationChange((EA::UTFWin::IWindow*)((EA::UTFWin::IWindow*)data[0]), s, (wchar_t const*)((wchar_t const*)arg[1]), 0);
       }
-    } else if (kind == 0x3326e8b) {
-      return ((EA::UTFWinExtras::cXHTMLFrameSet*)(p + 0x20))->HandleFormSubmit((EA::UTFWin::IWindow*)data[0], (EA::XHTML::DOM::Form*)data[6]);
-    } else if (kind == 0x43b0aee) {
+    } else if (message.mType == 0x3326e8b) {
+      void* const form = message.mpData;
+      return mFrameSet.HandleFormSubmit(message.mpSource, (EA::XHTML::DOM::Form*)form);
+    } else if (message.mType == 0x43b0aee) {
       FUN_00809db0(0, &g_015268fc);
       return true;
     }
-  } else if (data[2] == 0x287259f6 && data[3] == 0x629c188) {
-    void* ms = (IMessageServer*)SP::MessageServer();
-    ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x62d7860, 0, 0);
+  } else if (message.mType == 0x287259f6 && message.mCommand == 0x629c188) {
+    ((IMessageServer*)SP::MessageServer())->Post(0x62d7860, 0, 0);
     return true;
   }
   return false;

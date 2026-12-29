@@ -4,12 +4,9 @@
 #include <new>
 
 // ---------------------------------------------------------------- globals
-extern int   g_148a544[];    // 0x0148a544
 extern int   g_148a694[];    // 0x0148a694
 
 // ---------------------------------------------------------------- callees
-void  __cdecl SetGlobalProperty(int, float);            // 0x005ca880
-void  __cdecl FUN_00572020(int, int);                   // 0x00572020
 struct WinList_e09c80 {
     void* FUN_00e09c80();                                // 0x00e09c80
     void* FUN_00e09c90(unsigned);                        // 0x00e09c90
@@ -42,14 +39,6 @@ typedef void  (__thiscall *FV_v)(void*);
 typedef int   (__thiscall *FI_i)(void*, int);
 struct ILayout { void* FindWindowByID(unsigned, int); };
 
-// ---------------------------------------------------------------- 0x00edc9e0
-int* FUN_00edc9e0(int* p, int id)
-{
-    while (p != 0 && ((FGi)(*(void***)p)[0x1c / 4])(p) != id)
-        p = (int*)((FGp)(*(void***)p)[0x10 / 4])(p);
-    return p;
-}
-
 // ---------------------------------------------------------------- 0x00edca20
 int* FUN_00edca20(int* p)
 {
@@ -60,52 +49,6 @@ int* FUN_00edca20(int* p)
         p = (int*)((FGp)(*(void***)p)[0x10 / 4])(p);
     }
     return 0;
-}
-
-// ---------------------------------------------------------------- 0x00edca60
-int FUN_00edca60(int p)
-{
-    int* q = FUN_00edca20((int*)p);
-    if (q != 0)
-        return ((FGi)(*(void***)q)[0x1c / 4])(q) - 0x715cde0;
-    return 0;
-}
-
-// ---------------------------------------------------------------- 0x00edca90
-int FUN_00edca90(int id)
-{
-    if (id != 0x715cdc0 && id != 0x7394420 && id != 0x75e1200)
-        return 0;
-    return 1;
-}
-
-// ---------------------------------------------------------------- 0x00edcac0
-void FUN_00edcac0(int* out, int idx)
-{
-    out[0] = g_148a544[idx];
-    out[1] = 0x2f7d0004;
-    out[2] = (int)0x8a7be0c0;
-}
-
-// ---------------------------------------------------------------- 0x00edcb10
-struct ObjCB10 {
-    char pad[0x30];
-    int  p30;       // +0x30
-    void f();
-};
-void ObjCB10::f()
-{
-    if (p30 != 0) {
-        SetGlobalProperty(0x8dff6314, 0.0f);
-        FUN_00572020(p30, 0);
-        p30 = 0;
-    }
-}
-
-// ---------------------------------------------------------------- 0x00edcc80
-void __fastcall FUN_00edcc80(char* self)
-{
-    *(int*)(self + 0x104) = (int)0x867a9ee9;
 }
 
 // ---------------------------------------------------------------- 0x00edcc90
@@ -142,14 +85,6 @@ int FUN_00edcce0(int* p)
     return 0;
 }
 
-// ---------------------------------------------------------------- 0x00edce00
-bool FUN_00edce00(int p)
-{
-    if (FUN_00edc9e0((int*)p, 0x2791ba0) == 0)
-        return false;
-    return true;
-}
-
 // ---------------------------------------------------------------- 0x00edce20
 struct ObjCE20 {
     char pad[0x14];
@@ -181,21 +116,6 @@ int FUN_00edcec0(int* p, int* arr, unsigned* count)
         }
     }
     return result;}
-
-// ---------------------------------------------------------------- 0x00edcf10
-extern "C" char g_13eb394[];   // ??_7IHandler@@6B@
-struct ObjCF10 {
-    char pad[4];
-    void* vt4;      // +0x4
-    void* f(char);
-};
-void* ObjCF10::f(char param)
-{
-    vt4 = (void*)g_13eb394;
-    if (param & 1)
-        EA_Free(this);
-    return this;
-}
 
 // ---------------------------------------------------------------- 0x00edcf30
 // @ 0x00edcf30

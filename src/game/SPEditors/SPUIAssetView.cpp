@@ -19,6 +19,7 @@
 #include "EA/RefCountVTemplate.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/Variant.h"
 #include "Spui/SPUIAnimation.h"
@@ -117,7 +118,7 @@ struct cSPUIAssetView {
     float GetHeight();
     float GetWidth();
     void  SetFirstUpdate(int b);
-    void  SelectAsset(int a, char b, int c, char d, char e);
+    void  SelectAsset(bool a, char b, int c, char d, char e);
     void  m57460(bool b);
 };
 struct C64e740 {
@@ -242,10 +243,10 @@ inline void AssignLayout(void** slot, void* p) {
     }
 }
 
-struct AutoRefWin_s0065_a070 {
-    void* mpObject;
-    void Assign(void* p);  // 0x00b5f950
-};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
+typedef EA::AutoRefCount<EA::UTFWinControls::IWinText> WinTextRef;
 #include "SP/cDirectPropertyList.h"
 namespace SP {
 extern cDirectPropertyList* sAppProperties;           // 0x15fd918
@@ -261,7 +262,12 @@ namespace SPUIHelpers { float __cdecl GetElapsedSeconds(); }  // 0x00805080
 inline cSPUIAnimator::cAnimation::~cAnimation() {}
 // The animation factories of Spui/SPUIAnimation.cpp.  They return the animation by value; the caller releases it.
 struct AnimationSequence {                // cSPUIAnimationSequence
-    void AddAnimation(cSPUIAnimator::cAnimation& animation, EA::COM::IRefCount* object, unsigned int type);  // 0x007f8fd0
+    void AddAnimation(const struct AnimationStorage* animation, EA::COM::IRefCount* object, unsigned int type);  // 0x007f8fd0
+};
+struct AnimationStorage;
+class SPUIAnimatorImpl {                  // Spui/SPUIAnimation.cpp
+public:
+    void AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* object, unsigned int type);  // 0x007f8d10
 };
 typedef bool (*ObjectAnimEventFn)(EA::COM::IRefCount* object, EA::Variant& value, int action);
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -275,9 +281,17 @@ cSPUIAnimator::cAnimation SPUICreateObjectEventAnimation(ObjectAnimEventFn event
 cSPUIAnimator::cAnimation SPUICreateAnimationSequence(AnimationSequence** sequence);  // 0x007f9340
 void __cdecl PostSoundMessage(unsigned int objectId, unsigned int value);  // 0x00572020
 inline cSPVector2::cSPVector2(float a, float b) { x = a; y = b; }
-struct TextZoomName_s00834a00 { void Deactivate(unsigned int flags); void Shutdown(); };  // 0x00834c60, 0x00834e30
+struct Key3 {                             // the by-value key of SetTargetWindow, default-constructed empty
+    unsigned int instance, type, group;
+    Key3() : instance(0), type(0), group(0) {}
+};
+struct TextZoomName_s00834a00 {           // defined in UTFSpore_Win32/_at_00830000.cpp
+    void Deactivate(unsigned int flags);  // 0x00834c60
+    void Shutdown();                      // 0x00834e30
+    bool SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param,
+                         Key3 key);       // 0x00834fa0
+};
 namespace EA { class LimitStopwatch_s005f_e1d0 { public: bool IsTimeUp() const; }; }  // 0x005ff1c0
-struct KeyValues { unsigned int mInstance, mType, mGroup; };  // EA::ResourceMan::Key as a plain aggregate
 struct TextZoomName {                     // the name label that zooms in on rollover (UI::TextZoomName)
     virtual ~TextZoomName();
     virtual int AddRef();
@@ -287,7 +301,6 @@ struct TextZoomName {                     // the name label that zooms in on rol
     void Deactivate(unsigned int flags);  // 0x00834c60
     void Shutdown();                      // 0x00834e30
     void Tick(char a);                    // 0x00834930
-    bool SetTargetWindow(void* textWindow, EA::UTFWin::IWindow* parent, int a, int b, KeyValues key);  // 0x00834fa0
     char pad04[0x74];
 };
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
@@ -442,6 +455,7 @@ struct AssetView_fa20 : EA::UTFWin::IWinProc, EA::RefCountVTemplate<int> {
     void  InitVerbCollection(EA::ResourceMan::Key baseVerbKey, EA::ResourceMan::Key typeSpecificVerbKey, EA::UTFWin::IWindow* verbWindow,
                              SporepediaVerbTray** pVerbTray, void* assetType);  // 0x00657640
     bool  LoadThumbnails();                                       // 0x00659270
+    void  Destroy();                                              // 0x006580b0
 };
 struct SpVec {
     void* begin;
@@ -601,7 +615,7 @@ bool LogEvent_4e79d7d1()
 }
 
 // @ 0x006573e0
-extern "C" int GetGlobal_15f9f40() throw(...)
+extern "C" int GetViewCount_006573e0() throw(...)
 { return g_15f9f40; }
 
 // @ 0x006573f0
@@ -784,7 +798,7 @@ void cSPUIAssetView::SetFirstUpdate(int b)
 }
 
 // @ 0x00657a30
-void cSPUIAssetView::SelectAsset(int a, char b, int c, char d, char e)
+void cSPUIAssetView::SelectAsset(bool a, char b, int c, char d, char e)
 {
     if (b) {
         void* ab = SP_AssetBrowser();
@@ -997,9 +1011,61 @@ AssetView_fa20::AssetView_fa20()
 {
 }
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" char g_13ffcd8[];   // cSPUIAssetView vtables
+extern "C" char g_13ffcc8[];
+extern "C" char g_13eb938[];   // IWinProc / ref-count base vtables
+extern "C" char g_13ec458[];
+struct Releasable_s006580b0 { virtual void v0(); virtual void Release(); };                   // Release at +4
+struct ComReleasable_s006580b0 { virtual void v0(); virtual void v1(); virtual void Release(); };   // Release at +8
+static __forceinline void ReleaseIfSet_s006580b0(void* p)
+{
+    if (p) ((Releasable_s006580b0*)p)->Release();
+}
+
+// The teardown of the asset view: its destructor, members released in reverse order.
 // @ 0x006580b0
-void FUN_006580b0(void* self)
-{ (void)self; }
+void AssetView_fa20::Destroy()
+{
+    *(void* volatile*)static_cast<EA::UTFWin::IWinProc*>(this) = g_13ffcd8;
+    *(void* volatile*)static_cast<EA::RefCountVTemplate<int>*>(this) = g_13ffcc8;
+    _ReadWriteBarrier();
+    if (mpField9c.mpObject) mpField9c.mpObject->Release();
+    if (mpField98.mpObject) mpField98.mpObject->Release();
+    if (mP94.mpObject) ((ComReleasable_s006580b0*)mP94.mpObject)->Release();
+    if (mP90.mpObject) ((Releasable_s006580b0*)((char*)mP90.mpObject + 0x10))->Release();
+    ReleaseIfSet_s006580b0(mP8c);
+    ReleaseIfSet_s006580b0(mP88);
+    ReleaseIfSet_s006580b0(mP84);
+    ReleaseIfSet_s006580b0(mP80);
+    ReleaseIfSet_s006580b0(mP7c);
+    ReleaseIfSet_s006580b0(mP78);
+    ReleaseIfSet_s006580b0(mP74);
+    ReleaseIfSet_s006580b0(mP70);
+    ReleaseIfSet_s006580b0(mP6c);
+    ReleaseIfSet_s006580b0(mAssetData);
+    ReleaseIfSet_s006580b0(mVerbCollection);
+    ReleaseIfSet_s006580b0(mWinStatsContainer);
+    ReleaseIfSet_s006580b0(mWinRelationship);
+    ReleaseIfSet_s006580b0(mWinIdentityColor);
+    ReleaseIfSet_s006580b0(mWinGameplayName);
+    ReleaseIfSet_s006580b0(mWinGameplayContainer);
+    ReleaseIfSet_s006580b0(mWinLocked);
+    ReleaseIfSet_s006580b0(mWinPublished);
+    ReleaseIfSet_s006580b0(mWinLoading);
+    ReleaseIfSet_s006580b0(mWinTimestamp);
+    ReleaseIfSet_s006580b0(mWinAuthor);
+    ReleaseIfSet_s006580b0(mWinName);
+    ReleaseIfSet_s006580b0(mWinThumbnailBackdrop);
+    ReleaseIfSet_s006580b0(mWinThumbnail);
+    ReleaseIfSet_s006580b0(mWinSelection);
+    ReleaseIfSet_s006580b0(mWinShine);
+    ReleaseIfSet_s006580b0(mWinRoot);
+    if (mLayout.mpObject) ((ComReleasable_s006580b0*)mLayout.mpObject)->Release();
+    *(void* volatile*)static_cast<EA::UTFWin::IWinProc*>(this) = g_13eb938;
+    *(void* volatile*)static_cast<EA::RefCountVTemplate<int>*>(this) = g_13ec458;
+}
 
 // @ 0x006582f0
 void AssetView_fa20::Init(EA::UTFWin::IWindow* pWinParent, SP::cSPAssetData* pAssetData, bool fc, bool fd)
@@ -1075,12 +1141,12 @@ void AssetView_fa20::OnRollover()
             target.mBottom = (bottom - top) + growY;
             animator->RemoveAnimation(AsWindow(mWinSelection), 1);
             animator->RemoveAnimation(AsWindow(mWinSelection), 0);
-            animator->AddAnimation(
-                SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(target.mLeft, target.mTop),
+            ((SPUIAnimatorImpl*)animator)->AddAnimation(
+                (const AnimationStorage*)&SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(target.mLeft, target.mTop),
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 1);
-            animator->AddAnimation(
-                SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(target.mRight - target.mLeft, target.mBottom - target.mTop),
+            ((SPUIAnimatorImpl*)animator)->AddAnimation(
+                (const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(target.mRight - target.mLeft, target.mBottom - target.mTop),
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 0);
             mP94 = new ("UI/TextZoomName", 0, 0, 0, 0) TextZoomName;
@@ -1088,9 +1154,10 @@ void AssetView_fa20::OnRollover()
             if (mAssetData && (AsWindow(mAssetData)->GetFlags() & 1))
                 textWindow = *(EA::AutoRefCount<EA::UTFWin::IWindow>*)&mP6c;
             EA::UTFWin::IWindow* shine = AsWindow(mWinShine);
-            void* text = textWindow ? textWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd) : 0;
-            KeyValues noKey = { 0 };
-            if (mP94->SetTargetWindow(text, shine->GetParent(), 0, 0, noKey))
+            Key3 noKey;
+            if (((TextZoomName_s00834a00*)mP94.get())->SetTargetWindow(
+                    (EA::UTFWin::IWindow*)(textWindow ? textWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd) : 0),
+                    shine->GetParent(), 0, 0, noKey))
                 mP94->Activate(0);
         }
         if (mWinName && fF2) {
@@ -1147,12 +1214,12 @@ void AssetView_fa20::OffRollover(bool bForce)
             float height = bottom - top;
             animator->RemoveAnimation(AsWindow(mWinSelection), 1);
             animator->RemoveAnimation(AsWindow(mWinSelection), 0);
-            animator->AddAnimation(
-                SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(0.0f, 0.0f),
+            ((SPUIAnimatorImpl*)animator)->AddAnimation(
+                (const AnimationStorage*)&SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(0.0f, 0.0f),
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 1);
-            animator->AddAnimation(
-                SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(width, height),
+            ((SPUIAnimatorImpl*)animator)->AddAnimation(
+                (const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(width, height),
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 0);
             if (mP94.mpObject) {
@@ -1217,21 +1284,44 @@ void AssetView_fa20::OnLeftMouseDown(const EA::UTFWin::Message& m)
     }
 }
 
+struct il2c_vc0_s00658e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(float, float);
+};
+struct il2c_vc1_s00658e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_Vf_s00658e00 { float x, y, z; };
 // @ 0x00658e00
 void AssetViewS68::SetPos(float x, float y, char snap)
 {
-    char* s = (char*)this;
-    *(float*)(s + 0xc) = x;
-    *(float*)(s + 0x10) = y;
-    void* w = *(void**)(s + 0x28);
-    if (w && !snap) {
-        (*(void(__thiscall**)(void*, float, float))((char*)*(void**)w + 0x64))(w, x, y);
+    il2c_Vf_s00658e00 il2c_v0;
+    int t1004 = *(int*)((char*)this + 40);
+    *(float*)((char*)this + 12) = (float)(float)x;
+    *(float*)((char*)this + 16) = (float)(float)y;
+    if (t1004 != 0) {
+        if (snap == 0) {
+            ((il2c_vc0_s00658e00*)t1004)->s25((float)((float)x), (float)((float)y));
+        }
     }
-    w = *(void**)(s + 0x28);
-    if (w) {
-        float* p = (float*)(*(void*(__thiscall**)(void*))((char*)*(void**)w + 0x34))(w);
-        if (p[0] != *(float*)(s + 0xc) || p[1] != *(float*)(s + 0x10))
-            ((cSPUIAssetView*)s)->Show();
+    int t1011 = *(int*)((char*)this + 40);
+    if (t1011 != 0) {
+        int t1014 = (int)((il2c_vc1_s00658e00*)t1011)->s13();
+        il2c_v0.x = (float)(*(float*)t1014);
+        il2c_v0.y = (float)(*(float*)((char*)t1014 + 4));
+        if (!(il2c_v0.x != *(float*)((char*)this + 12))) {
+            if (il2c_v0.y == *(float*)((char*)this + 16)) {
+                return;
+            }
+        }
+        ((cSPUIAssetView*)this)->Show();
     }
 }
 
@@ -1244,17 +1334,17 @@ void AssetView_fa20::PlayAppearAnimation()
         unsigned int shade = AsWindow(mWinShine)->GetShadeColor();
         unsigned int transparent = shade & 0xffffff;
         AsWindow(mWinShine)->SetShadeColor(transparent);
-        float duration = 0.1f;
+        float duration = 0.4f;
         if (SP_AssetBrowser() && *(cPropertyList**)((char*)SP_AssetBrowser() + 0x18))
-            duration = SP::GetPropertyFloat(((EA::AutoRefCount<cPropertyList>*)((char*)SP_AssetBrowser() + 0x18))->get(), 0x24ccfb15, 0.1f);
+            duration = SP::GetPropertyFloat(((EA::AutoRefCount<cPropertyList>*)((char*)SP_AssetBrowser() + 0x18))->get(), 0x24ccfb15, 0.4f);
         const EA::RectT<float>& columns = AsWindow(mWinShine)->GetPhysicalArea();
         float halfWidth = (columns.mRight - columns.mLeft) * 0.5f;
         const EA::RectT<float>& rows = AsWindow(mWinShine)->GetPhysicalArea();
         float halfHeight = (rows.mBottom - rows.mTop) * 0.5f;
         SetWindowOffset((UIWindowInterface*)((EA::AutoRefCount<EA::UTFWin::IWindow>*)&mWinShine)->get(), 0.0f, 0.0f);
         SetWindowScaleXY((UIWindowInterface*)((EA::AutoRefCount<EA::UTFWin::IWindow>*)&mWinShine)->get(), 1.52587890625e-05f, 1.52587890625e-05f);
-        animator->AddAnimation(
-            SPUICreateWindowAnimationTargetShade(AsWindow(mWinShine), shade,
+        ((SPUIAnimatorImpl*)animator)->AddAnimation(
+            (const AnimationStorage*)&SPUICreateWindowAnimationTargetShade(AsWindow(mWinShine), shade,
                 SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), duration, 2)),
             AsWindow(mWinShine), 4);
         AnimationSequence* seq;
@@ -1263,19 +1353,19 @@ void AssetView_fa20::PlayAppearAnimation()
         float top = -halfHeight;
         float left = -halfWidth;
         seq->AddAnimation(
-            SPUICreateWindowAnimationTargetOffset(AsWindow(mWinShine), EA::Point2DT<float>(left, top),
+            (const AnimationStorage*)&SPUICreateWindowAnimationTargetOffset(AsWindow(mWinShine), EA::Point2DT<float>(left, top),
                 SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), halfDuration, 0)),
             AsWindow(mWinShine), 5);
         seq->AddAnimation(
-            SPUICreateObjectEventAnimation((ObjectAnimEventFn)&LogEvent_4e79d7d1, 0, EA::Variant()),
+            (const AnimationStorage*)&SPUICreateObjectEventAnimation((ObjectAnimEventFn)&LogEvent_4e79d7d1, 0, EA::Variant()),
             AsWindow(mWinShine), 5);
         seq->AddAnimation(
-            SPUICreateWindowAnimationTargetOffset(AsWindow(mWinShine), EA::Point2DT<float>(0.0f, 0.0f),
+            (const AnimationStorage*)&SPUICreateWindowAnimationTargetOffset(AsWindow(mWinShine), EA::Point2DT<float>(0.0f, 0.0f),
                 SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), halfDuration, 2)),
             AsWindow(mWinShine), 5);
-        animator->AddAnimation(anim_seq, AsWindow(mWinShine), 5);
-        animator->AddAnimation(
-            SPUICreateWindowAnimationTargetScale(AsWindow(mWinShine), 1.0f,
+        ((SPUIAnimatorImpl*)animator)->AddAnimation((const AnimationStorage*)&anim_seq, AsWindow(mWinShine), 5);
+        ((SPUIAnimatorImpl*)animator)->AddAnimation(
+            (const AnimationStorage*)&SPUICreateWindowAnimationTargetScale(AsWindow(mWinShine), 1.0f,
                 SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), duration, 2)),
             AsWindow(mWinShine), 2);
     }
@@ -1295,8 +1385,31 @@ bool AssetView_fa20::LoadThumbnails()
 }
 
 // @ 0x00659340
-void FUN_00659340(void* self)
-{ (void)self; }
+void __fastcall FUN_00659340(void* self)
+{
+    int first = *(int*)((char*)self + 152);
+    if (first != 0) {
+        int count = first + 8;
+        *(int*)((char*)self + 152) = 0;
+        _InterlockedDecrement((long volatile*)count);
+        if ((int)_InterlockedExchangeAdd((long volatile*)count, 0) < 1) {
+            _InterlockedIncrement((long volatile*)count);
+        } else {
+            _InterlockedExchangeAdd((long volatile*)count, 0);
+        }
+    }
+    int second = *(int*)((char*)self + 156);
+    if (second != 0) {
+        *(int*)((char*)self + 156) = 0;
+        int count = second + 8;
+        _InterlockedDecrement((long volatile*)count);
+        if ((int)_InterlockedExchangeAdd((long volatile*)count, 0) < 1) {
+            _InterlockedIncrement((long volatile*)count);
+            return;
+        }
+        _InterlockedExchangeAdd((long volatile*)count, 0);
+    }
+}
 
 // The retail address 0x00659340 is called through several stand-in class member names.
 struct GridHelper { void Collect0x659340(); };
@@ -1348,12 +1461,15 @@ struct AssetViewS69 {
 };
 // ---- items of slice s006593c0 begin (local stand-ins for the direct callees)
 struct C_00659340_s006593c0 { int FUN_00659340(); };
-extern "C" void __cdecl FUN_0103a330(...);
+template <class T> struct intrusive_ptr;
+struct cSpaceInventoryItem;
+void eastl_iter_swap(intrusive_ptr<cSpaceInventoryItem>& a, intrusive_ptr<cSpaceInventoryItem>& b);  // 0x0103a330
 // ---- items of slice s006593c0 end
 
 // @ 0x006593c0
-extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
+void AssetView_fa20::UnloadLayout()
 {
+    char* self = (char*)this;
     int t1003;
     int t1004;
     int t1005;
@@ -1581,7 +1697,7 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
                             t1175 = (int)(t75 + (int)(-4));
                             t76 = (int)(t1172 << (int)2);
                             t1176 = (int)(t1174 + t76);
-                            FUN_0103a330((unsigned int)(t1176), (unsigned int)(t1175));
+                            eastl_iter_swap(*(intrusive_ptr<cSpaceInventoryItem>*)t1176, *(intrusive_ptr<cSpaceInventoryItem>*)t1175);
                             t1171 = (int)((int)(g_15f9f40));
                         }
                         break;
@@ -1661,7 +1777,7 @@ void G_s0065_96b0::FUN_006596b0()
         if (pThumb->IsFlipped()) {
             SetWindowDrawableImage((UIWindowInterface*)self->mWinAuthor, 0, -1);
         } else if (self->mpField98.mpObject) {
-            void* p0 = ::operator new[](0x14, "\x01", 0, 0, 0, 0);
+            void* p0 = ::operator new[](0x14, "UI", 0, 0, 0, 0);
             RefHolder* pSrc = p0 ? new (p0) RefHolder(self->mpField98.mpObject) : 0;
             void* p1 = ::operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
             UIImageView_s0065_96b0* pImage = p1 ? (UIImageView_s0065_96b0*)((UIImage*)p1)->Image(pSrc, pSrc->GetC(), pSrc->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0) : 0;
@@ -1700,7 +1816,7 @@ void G_s0065_96b0::FUN_006596b0()
     key[2] = got[2];
 
     if (nAsset) {
-        void* p0 = ::operator new[](0x14, "\x01", 0, 0, 0, 0);
+        void* p0 = ::operator new[](0x14, "UI", 0, 0, 0, 0);
         RefHolder* pSrc = p0 ? new (p0) RefHolder(nAsset) : 0;
 
         float fOffX = 0.0f;
@@ -2135,25 +2251,25 @@ void AssetView_fa20::LoadLayout()
         return;
     }
 
-    ((AutoRefWin_s0065_a070*)&mAssetData)->Assign(mLayout->FindWindowByID(0x5dd6448, 1));
+    *(WinTextRef*)&mAssetData = (EA::UTFWinControls::IWinText*)mLayout->FindWindowByID(0x5dd6448, 1);
     if (mAssetData) {
         vc2_s0065_a070(mAssetData, 0x7c, 1, 1);
         if (mWinLoading) vc2_s0065_a070(mWinLoading, 0x7c, 1, 0);
     }
-    ((AutoRefWin_s0065_a070*)&mP6c)->Assign(mLayout->FindWindowByID(0x5dd6760, 1));
+    *(WinTextRef*)&mP6c = (EA::UTFWinControls::IWinText*)mLayout->FindWindowByID(0x5dd6760, 1);
     void* txt = vcp0_s0065_a070(mP90.mpObject, 0x30);
     if (mP6c && txt) vc1p_s0065_a070(mP6c, 0x80, txt);
     else if (mP6c) vc1p_s0065_a070(mP6c, 0x80, (void*)kEmptyString16);
     struct AG {
-        static __forceinline void* Get(void* p, AutoRefWin_s0065_a070* r) { r->Assign(p); return r->mpObject; }
+        static __forceinline void* Get(void* p, WinTextRef* r) { *r = (EA::UTFWinControls::IWinText*)p; return r->mpObject; }
     };
     typedef void (__thiscall *SetIntFn)(void*, int);
-    void* w70 = AG::Get(mLayout->FindWindowByID(0x5dd0da8, 1), (AutoRefWin_s0065_a070*)&mP70);
+    void* w70 = AG::Get(mLayout->FindWindowByID(0x5dd0da8, 1), (WinTextRef*)&mP70);
     if (w70 != 0) {
         SetIntFn* slot70 = (SetIntFn*)(*(char**)w70 + 0x5c);
         (*slot70)(w70, vci0(mP90.mpObject, 0x34));
     }
-    ((AutoRefWin_s0065_a070*)&mP74)->Assign(mLayout->FindWindowByID(0x5dd2988, 1));
+    *(WinTextRef*)&mP74 = (EA::UTFWinControls::IWinText*)mLayout->FindWindowByID(0x5dd2988, 1);
     if (mP74) vc2_s0065_a070(mP74, 0x7c, 1, 0);
     ((AssetView*)this)->UpdateVerbIcon();
     fF5 = 1;
@@ -2192,7 +2308,7 @@ void AssetView_fa20::Update(unsigned int dt, bool b)
             };
             void* w = ((void*(__cdecl*)(const EA::ResourceMan::Key&, Vec2_a990, void*))&CreateImageWindow)(
                 EA::ResourceMan::Key(0x2692833b, 0x2f7d0004, 0x11c0bde), Vec2_a990(0.0f, 0.0f), ((AutoRefHelper*)&mWinRoot)->get());
-            ((AutoRefWin_s0065_a070*)&mWinGameplayName)->Assign(w);
+            *(WinTextRef*)&mWinGameplayName = (EA::UTFWinControls::IWinText*)w;
             vc2_s0065_a070(gnr.get(), 0x7c, 0x10, 1);
             vc1_s0065_a070(gnr.get(), 0x5c, (int)0x88ffffff);
         }
@@ -2347,3 +2463,100 @@ void AssetView_fa20::InitLayout(bool bRespondsToInput, bool bUseLayoutPool)
 // Globals this file owns
 SpVec g_sporeVec;   // 0x015fa018
 
+template <class DataT> struct AnimationInstance;             // these are Spui/SPUIAnimation.cpp's
+struct WindowAreaAnimData;
+struct AnimationTimerStorage;
+class IWindowMethods;
+AnimationInstance<WindowAreaAnimData>* __cdecl SPUICreateWindowAnimationTargetArea(
+    AnimationInstance<WindowAreaAnimData>* out, IWindowMethods* target, const EA::RectT<float>* area, AnimationTimerStorage* timer);  // 0x007f7480
+// Room for the animation the factory fills in; it is released like any other.
+struct AreaAnimation_s0066f210 {
+    int mStorage[sizeof(cSPUIAnimator::cAnimation) / sizeof(int)];
+
+    __forceinline AreaAnimation_s0066f210() {}
+    __forceinline ~AreaAnimation_s0066f210() { ((cSPUIAnimator::cAnimation*)this)->cSPUIAnimator::cAnimation::~cAnimation(); }
+    __forceinline AnimationInstance<WindowAreaAnimData>* Out() { return (AnimationInstance<WindowAreaAnimData>*)this; }
+};
+extern const int kWindowNodeOffset_s0066f210;               // 0x01440aec  from a child list's node to its window
+bool __cdecl FUN_0066f130(void* window);                    // 0x0066f130
+
+// Zooms one child of a window up to fill its parent and hides the others, or puts everything back.
+struct WindowZoom_s0066f210 {
+    void*              mpVtbl;                              // +0x00
+    unsigned int       mZoomedId;                           // +0x04  0 when nothing is zoomed
+    EA::RectT<float>   mNormalArea;                         // +0x08
+
+    void Toggle(cSPUILayout* layout, unsigned int id);
+};
+static __forceinline EA::UTFWin::IWindow* WindowOf_s0066f210(const EA::UTFWin::WindowIterator& it)
+{
+    return (EA::UTFWin::IWindow*)((char*)it.mpNode + kWindowNodeOffset_s0066f210);
+}
+static __forceinline float Width_s0066f210(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float Height_s0066f210(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+static __forceinline void SetRect_s0066f210(EA::RectT<float>& r, float left, float top, float right, float bottom)
+{
+    r.mLeft = left;
+    r.mTop = top;
+    r.mRight = right;
+    r.mBottom = bottom;
+}
+static __forceinline void CopyRect_s0066f210(EA::RectT<float>& to, const EA::RectT<float>& from)
+{
+    to.mLeft = from.mLeft;
+    to.mTop = from.mTop;
+    to.mRight = from.mRight;
+    to.mBottom = from.mBottom;
+}
+
+// @ 0x0066f210
+void WindowZoom_s0066f210::Toggle(cSPUILayout* layout, unsigned int id)
+{
+    EA::UTFWin::IWindow* const window = layout->FindWindowByID(id, true);
+    EA::UTFWin::IWindow* const parent = window ? window->GetParent() : 0;
+    cSPUIAnimator* const animator = CurrentAnimator();
+    if (window && parent) {
+        EA::RectT<float> area;
+        CopyRect_s0066f210(area, window->GetPhysicalArea());
+        if (mZoomedId == 0) {
+            parent->ChildToFront(window);
+            for (EA::UTFWin::WindowIterator it = parent->ChildBegin(); it.mpNode != parent->ChildEnd().mpNode; it.mpNode = it.mpNode->mpNext) {
+                EA::UTFWin::IWindow* const child = WindowOf_s0066f210(it);
+                if (child == window) {
+                    mZoomedId = id;
+                    CopyRect_s0066f210(mNormalArea, child->GetPhysicalArea());
+                    SetRect_s0066f210(area, 0.0f, 0.0f, Width_s0066f210(parent->GetPhysicalArea()), Height_s0066f210(parent->GetPhysicalArea()));
+                } else {
+                    child->SetFlag(1, false);
+                }
+            }
+        } else {
+            for (EA::UTFWin::WindowIterator it = parent->ChildBegin(); it.mpNode != parent->ChildEnd().mpNode; it.mpNode = it.mpNode->mpNext) {
+                EA::UTFWin::IWindow* const child = WindowOf_s0066f210(it);
+                if (child->GetId() == id) {
+                    mZoomedId = 0;
+                    CopyRect_s0066f210(area, mNormalArea);
+                } else {
+                    child->SetFlag(1, true);
+                }
+            }
+        }
+
+        if (animator) {
+            animator->RemoveAnimation(window, (unsigned int)-1);
+            window->SetFlag(0x1000, true);
+            AnimationSequence* sequence;
+            cSPUIAnimator::cAnimation& zoom = SPUICreateAnimationSequence(&sequence);
+            sequence->AddAnimation(
+                (const AnimationStorage*)SPUICreateWindowAnimationTargetArea(AreaAnimation_s0066f210().Out(), (IWindowMethods*)window, &area,
+                    (AnimationTimerStorage*)&SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.3f, 2)),
+                window, 0);
+            sequence->AddAnimation(
+                (const AnimationStorage*)&SPUICreateObjectEventAnimation((ObjectAnimEventFn)&FUN_0066f130, window, EA::Variant()),
+                window, 0);
+            ((SPUIAnimatorImpl*)animator)->AddAnimation((const AnimationStorage*)&zoom, window, 0);
+        } else {
+            window->SetPhysicalArea(area);
+        }
+    }
+}

@@ -1,1 +1,6 @@
 013f21d4 vtbl_GmeIComponent
+015b0cb0 kMaxFloat
+016c9434 gSwarmZeroVector
+016c9440 gSwarmIdentity
+016c9488 gSwarmUnitPair
+016c9490 gSwarmUnitVector

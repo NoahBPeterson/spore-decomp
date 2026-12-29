@@ -93,8 +93,8 @@ void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int qua
         dst->f18 = (float)iat_floor(src->f18 * 0.5f);
         if (src->f14 > 0.0f)
             RaiseTo_0096e3a0(dst->f14, 1.0f);
-        if (src->f18 > 0.0f)
-            RaiseTo_0096e3a0(dst->f18, 1.0f);
+        if (src->f18 > 0.0f && dst->f18 < 1.0f)
+            dst->f18 = 1.0f;
         break;
     }
 }
@@ -263,9 +263,10 @@ void BigVec::Insert(Big* position, uint32_t count, const Big* value)
 // @ 0x0096e6d0
 void GlyphVec::resize(unsigned n)
 {
-    if (n > size()) {
+    unsigned oldSize = size();
+    if (n > oldSize) {
         GlyphLayoutInfo tmp;
-        for (int i = 0; i < 8; i++) ((unsigned*)&tmp)[i] = 0;
+        memset(&tmp, 0, sizeof(tmp));
         insert((GlyphLayoutInfo*)v[1], n - size(), &tmp);
         return;
     }

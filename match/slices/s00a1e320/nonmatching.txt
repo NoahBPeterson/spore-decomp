@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a1e6d0  1145 complete; Sound per-frame cell accumulator update (large float/global/vtable reconstruction), not byte-exact
-00a1eef0  653  complete; Sound teardown (multi-hashtable drain + refcounted vector release), reconstruction not byte-exact

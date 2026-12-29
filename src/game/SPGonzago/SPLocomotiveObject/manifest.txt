@@ -32,3 +32,8 @@
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?StartB@cMoveActor_s00c41f30@@QAEDPAUVec3_s00c41f30@@MM@Z  00c41ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?IsWithinGoalRadius@Simulator_cCreatureBase@@QAE_NM@Z  00c42210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c42350@@YIXPAUcRoad@@@Z  00c42350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?ctor@BigObj@@QAEPAU1@XZ  00c43860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?InsertUnique@cLocomotiveObject_s00c4_32e0@SP@@QAEXI@Z  00c43fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?MoveToPointAtStandardSpeed@cLocoRetail_s00c43490@SP@@QAEXABUcSPVector3@2@MM_N@Z  00c43490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?SegmentsNear@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@000PAV1234@@Z  00c42650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?IsNearGoal@CLocoObject@@QAE_NXZ  00c42e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

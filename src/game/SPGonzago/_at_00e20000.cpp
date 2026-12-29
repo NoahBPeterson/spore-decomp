@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
@@ -27,6 +28,7 @@ using SP::cSPAssetData;
 #include "SP/cTerrainEditor.h"
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
+#include "SPEngine/RefPtr.h"
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern const wchar_t kEmptyString16[];
 extern "C" char kMapDescriptionVtable[];
@@ -118,6 +120,8 @@ struct cPropertyDoc_s00e2_82d0 {
     int   mField34;                  // +0x34
 
     void DtorBody();                 // 0x00e28a80
+    cPropertyDoc_s00e2_82d0* Init(void* a0, unsigned int* a1);   // 0x00e28a10
+    void* DeletingDtor(unsigned char flags);                     // 0x00e28ad0
 };
 // ---- items of slice s00e282d0 end
 
@@ -151,10 +155,15 @@ struct Group : RC {
     uint32 id;           // 0x74
     Sub* At(uint32 i);   // 0x005c1ce0
 };
+struct GroupList {
+    Group** mpBegin;
+    Group** mpEnd;
+    uint32 size() const { return (uint32)(mpEnd - mpBegin); }
+};
 struct Categories {
     char pad[0xc];
-    Group** begin;       // 0x0c
-    Group** end;         // 0x10
+    GroupList groups;    // 0x0c
+    uint32 Count() const { return groups.size(); }
 };
 struct Entry {
     uint32 idx;
@@ -363,7 +372,7 @@ void TestWin::Refresh()
 
     Group* group = 0;
     {
-        uint32 n = (uint32)(cats->end - cats->begin);
+        uint32 n = (uint32)(cats->groups.mpEnd - cats->groups.mpBegin);
         uint32 k = 0;
         if ((int)n <= 0) return;
         for (;;) {
@@ -529,8 +538,8 @@ void TestWin::Refresh()
 }
 struct Tribe;
 bool __fastcall FUN_00c8e850(Tribe* tribe);         // 0x00c8e850
-uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
-uint32 __cdecl MakeCommunityEditorID(uint32 a);    // 0x00bda3b0
+uint32 __cdecl SPIDFromName(const char* name); // 0x00571cf0
+int GetPropertyInt(unsigned, unsigned, unsigned, int);    // 0x00bda3b0
 struct Panel12 {
     char     pad00[0x08];
     uint32   id;         // +0x08  (TestWin+0x14)
@@ -544,8 +553,12 @@ struct Panel12 {
     bool OnMessage(uint32 msg, void* p);  // 0x00e20210
 };
 struct cPanelMsg0c { char OnMessage(uint32 msg, void* p); };   // 0x00e18600, SPGonzago/SPUITools.cpp
-struct PanelBase {
-    void OpenEditor(uint32* blk, uint32 a, uint32 b);   // 0x00e1e500
+struct VecHolder { void remove_head(unsigned id); };
+struct PaletteKey {
+    uint32 instance, type, group;
+};
+struct SearchDlg {
+    void setupPalette(void*, uint32, uint32, uint32, uint32);   // 0x00e1e500
 };
 struct TestWin;
 struct TestWinEx : TestWin {
@@ -651,9 +664,11 @@ extern "C" unsigned long __stdcall GetCurrentProcessId();
 extern "C" double __cdecl sqrt(double);
 extern float DAT_016ac208, DAT_016ac20c, DAT_016ac210;   // Translation
 rw::math::fpu::Matrix33Template<float, 0> DAT_016ac214;   // rotation
-extern float DAT_016a0dd0, DAT_016a0dd4, DAT_016a0dd8;   // offset vector
-float gFramesPerRevolution;
-extern const float kTwoPi = 6.2831855f;
+extern cSPVector3 DAT_016a0dd0;   // offset vector
+inline void VectorAdd(cSPVector3* r, const cSPVector3* a, const cSPVector3* b) { const float x = a->x + b->x, y = a->y + b->y, z = a->z + b->z; r->x = x; r->y = y; r->z = z; }
+inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b) { const cSPVector3* const pb = &b; VectorAdd(&a, &a, pb); return a; }
+float gGalaxyPlanetImpostorRotationRate;
+extern const float kTwoPi = 6.28318f;
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
@@ -679,13 +694,7 @@ struct SwModel {
   RefObj* mpRef;          // +0x00
   u32    mRefFlags : 31;  // +0x04
   u32    mBit31 : 1;
-  u16    mFlags;          // +0x08
-  s16    mRefCount;       // +0x0a
-  float  mPosX;           // +0x0c
-  float  mPosY;           // +0x10
-  float  mPosZ;           // +0x14
-  float  mAngle;          // +0x18
-  u8     pad1c[0x40 - 0x1c];
+  cSPTransform mTransform; // +0x08
   s32    mRefCountObject; // +0x40
 };
 void SwModel_Release(SwModel* m, bool unk) {
@@ -1093,47 +1102,70 @@ void ReleaseCardResource(int a);
 // @ 0x00e20210
 bool Panel12::OnMessage(uint32 msg, void* p)
 {
-    if (msg == 0x1e8c9e0) {
-        if (f34 == 0 && id == 0x6722bd6) {
-            uint32 tribe = *(uint32*)((char*)p + 8);
-            SP::NounManager()->GetPlayerTribe();
-            if (tribe == (uint32)(uintptr_t)SP::NounManager()->GetPlayerTribe()) {
-                const char* name = FUN_00c8e850((Tribe*)SP::NounManager()->GetPlayerTribe()) ? "PaletteIDTribeHerbivore"
-                                                      : "PaletteIDTribeCarnivore";
-                uint32 a = SPIDFromName(name, 0x41, 0);
-                uint32 b = SPIDFromName("CommunityEditor", 0, a);
-                uint32 c = MakeCommunityEditorID(b);
-                uint32 blk[3];
-                blk[0] = c;
-                blk[1] = 0xb1b104;
-                blk[2] = 0x406b6a00;
-                ((PanelBase*)((char*)this - 0xc))->OpenEditor(blk, 0xffffffff, 0);
+    struct Event {
+        uint32 header[2];
+        uint32 value;
+    };
+    Event* event = static_cast<Event*>(p);
+    bool handled = false;
+    switch (msg) {
+    case 0x1e8c9e0: {
+        if (!f34 && id == 0x6722bd6) {
+            uint32 tribe = event->value;
+            if (tribe == (uint32)SP::NounManager()->GetPlayerTribe()) {
+                PaletteKey key;
+                key.type = 0xb1b104;
+                key.group = 0x406b6a00;
+                bool herbivore = FUN_00c8e850((Tribe*)SP::NounManager()->GetPlayerTribe());
+                if (herbivore)
+                    key.instance = GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
+                        SPIDFromName("PaletteIDTribeHerbivore"), 0x41);
+                else
+                    key.instance = GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
+                        SPIDFromName("PaletteIDTribeCarnivore"), 0x41);
+                // The existing definition spells out each of the key's three words.
+                typedef void (SearchDlg::*SetupPalette)(PaletteKey, uint32, uint32);
+                SearchDlg* editor = (SearchDlg*)((char*)this - 0xc);
+                (editor->*reinterpret_cast<SetupPalette>(&SearchDlg::setupPalette))(key, 0xffffffff, 0);
             }
         }
-        return false;
+        break;
     }
-    if (msg != 0x5bf34455)
-        {
-        char handled = ((cPanelMsg0c*)this)->OnMessage(msg, p);
-        return (bool&)handled;
-    }
-
-    uint32 i = 0;
-    uint32 n = checks ? ((S_00662a10*)checks)->Count() : 0;
-    for (; i < n; ++i) {
-        Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(i))->FUN_006646c0(groupId));
-        if (e) {
-            Inner* in = *(Inner**)((char*)e + 0xa0);
-            MgrCard* d = GetGlobalInfo()->disp;
-            d->AddOrUpdate(0, (void*)in->GetId(), 0x2c765c39, 0, 0);
-            break;
+    case 0x5bf34455: {
+        uint32 i = 0;
+        uint32 n = ((S_00662a10*)checks)->Count();
+        for (; i < n; ++i) {
+            cSPUIFeedListCategory* category = (cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(i);
+            Eff* e = (Eff*)category->FUN_006646c0(groupId);
+            if (e) {
+                Inner* in = e->inner;
+                VecHolder* display = (VecHolder*)GetGlobalInfo()->disp;
+                display->remove_head(in->GetId());
+                break;
+            }
         }
+        groupId = event->value;
+        ((TestWin*)((char*)this - 0xc))->Refresh();
+        handled = true;
+        break;
     }
-    groupId = *(uint32*)((char*)p + 8);
-    ((TestWin*)((char*)this - 0xc))->Refresh();
-    return true;
+    default:
+        char baseHandled = ((cPanelMsg0c*)this)->OnMessage(msg, p);
+        handled = (bool&)baseHandled;
+    }
+    return handled;
 }
 
+struct LNodeIt {
+    LNode* p;
+    LNodeIt(LNode* n) : p(n) {}
+};
+// The value is taken by reference: the original reads it again inside the loop's guard.
+static inline LNodeIt FindId(LNodeIt first, LNodeIt last, const uint32& v)
+{
+    while (first.p != last.p && !(first.p->val == v)) first.p = first.p->next;
+    return first;
+}
 // @ 0x00e20360
 void TestWinEx::UpdateSlot(uint32 v)
 {
@@ -1153,37 +1185,34 @@ void TestWinEx::UpdateSlot(uint32 v)
     ((::cUIMissionCardPanel_s00e1_d020*)this)->SetTitle((int)(str.c_str()));
     if (checks != 0) {
         uint32 nNodes = 0;
-        for (LNode* n = headNext; (LNode*)&headNext != n; n = n->next) ++nNodes;
-        if (nNodes != 0) {
-            uint32 nCats = (uint32)(cats->end - cats->begin);
-            for (uint32 i = 0; i < nCats; ++i) {
+        for (LNode* n = headNext; n != (LNode*)&headNext; n = n->next) ++nNodes;
+        if (nNodes > 0) {
+            for (uint32 i = 0, nCats = cats->Count(); i < nCats; ++i) {
                 Group* g = ((Group*)((::cSPPalette_s005c_5de0*)cats)->GetCategoryUI(i));
-                uint32 nPages = (uint32)(g->subsEnd - g->subsBegin);
-                for (uint32 j = 0; j < nPages; ++j) {
+                for (uint32 j = 0, nPages = (uint32)(g->subsEnd - g->subsBegin); j < nPages; ++j) {
                     Sub* pg = g->At(j);
-                    uint32 nItems = (uint32)(pg->itemsEnd - pg->itemsBegin);
-                    for (uint32 k = 0; k < nItems; ++k) {
+                    for (uint32 k = 0, nItems = (uint32)(pg->itemsEnd - pg->itemsBegin); k < nItems; ++k) {
                         Item* it = ((Item*)((::cSPPalettePage_s005c_7f00*)pg)->GetItem(k));
                         if (!it || it->a == 0) continue;
-                        LNode* f = FindInList((LNode*)&headNext, it->a);
-                        if (f == (LNode*)&headNext) continue;
-                        uint32 cnt = ((S_00662a10*)checks)->Count();
-                        for (uint32 x = 0; x < cnt; ++x) {
-                            Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x))->FUN_006646c0(g->id));
+                        if ((LNode*)&headNext == FindId(headNext, (LNode*)&headNext, it->a).p) continue;
+                        for (uint32 x = 0, cnt = ((S_00662a10*)checks)->Count(); x < cnt; ++x) {
+                            cSPUIFeedListCategory* c = (cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x);
+                            uint32 gid = g->id;
+                            Eff* e = (Eff*)c->FUN_006646c0(gid);
                             if (e) {
-                                Inner* in = *(Inner**)((char*)e + 0xa0);
-                                MgrCard* d = GetGlobalInfo()->disp;
+                                Inner* in = e->inner;
+                                GlobalInfo* gi = GetGlobalInfo();
+                                MgrCard* d = gi->disp;
                                 d->AddOrUpdate(in->GetId(), (void*)id, 0x2c765c39, 0, 0);
-                                break;
                             }
                         }
                     }
                 }
             }
         }
-        uint32 cnt = ((S_00662a10*)checks)->Count();
-        for (uint32 x = 0; x < cnt; ++x) {
-            Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x))->FUN_006646c0(groupId));
+        for (uint32 x = 0, cnt = ((S_00662a10*)checks)->Count(); x < cnt; ++x) {
+            cSPUIFeedListCategory* c = (cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x);
+            Eff* e = (Eff*)c->FUN_006646c0(groupId);
             if (e) { ((FeedList*)checks)->FUN_00662c10(e); break; }
         }
         ((FeedList*)checks)->FUN_00662920(true);
@@ -1408,31 +1437,35 @@ void __fastcall FUN_00e20860(cInstaller* self, s32)
 void __fastcall FUN_00e20d30(SwModelPair* self, s32, float angle)
 {
   if (SwModel* m = self->p0) {
-    m->mRefCount++;
-    m->mAngle = angle;
+    m->mTransform.SetScale(angle);
   }
   if (SwModel* m = self->p1) {
-    m->mRefCount++;
-    m->mAngle = angle;
+    m->mTransform.SetScale(angle);
   }
+}
+
+// Keep the reference and pointer copies separate to preserve the x addition order in cl 15.
+static inline SwModel* SecondaryModel(SwModelPair* pair)
+{
+  SwModel*& entry = pair->p1;
+  SwModel* value = entry;
+  SwModel* const secondary = value;
+  return secondary;
 }
 
 // @ 0x00e20d60
 void __fastcall FUN_00e20d60(SwModelPair* self, s32, const void* pArg)   // retail pops the argument (ret 4) and never reads it
 {
+  const cSPVector3& offset = DAT_016a0dd0;
   if (SwModel* m = self->p0) {
-    m->mPosX += DAT_016a0dd0;
-    m->mPosY += DAT_016a0dd4;
-    m->mPosZ += DAT_016a0dd8;
-    m->mFlags |= 4;
-    m->mRefCount++;
+    m->mTransform.mTranslation += offset;
+    m->mTransform.mFlags |= cSPTransform::kHasTranslation;
+    m->mTransform.mModificationCount++;
   }
-  if (SwModel* m = self->p1) {
-    m->mPosX += DAT_016a0dd0;
-    m->mPosY += DAT_016a0dd4;
-    m->mPosZ += DAT_016a0dd8;
-    m->mFlags |= 4;
-    m->mRefCount++;
+  if (SwModel* m = SecondaryModel(self)) {
+    m->mTransform.mTranslation += offset;
+    m->mTransform.mFlags |= cSPTransform::kHasTranslation;
+    m->mTransform.mModificationCount++;
   }
 }
 
@@ -1483,6 +1516,13 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
   }
 }
 
+static inline rw::math::fpu::Vector3Template<float, 0> UnitVector(const cSPVector3& v)
+{
+  float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+  rw::math::fpu::Vector3Template<float, 0> r;
+  r.x = v.x * inv; r.y = v.y * inv; r.z = v.z * inv;
+  return r;
+}
 // @ 0x00e20f10
 void __cdecl FUN_00e20f10(void* model, float* dir)
 {
@@ -1493,9 +1533,7 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
   void** inner = *(void***)((char*)ob + 8);
   void* basis = *(void**)((char*)*inner + 8);
 
-  float x = dir[0], y = dir[1], z = dir[2];
-  float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z));
-
+  cSPVector3 n(UnitVector(*(const cSPVector3*)dir));
   cSPTransform_s00e2_0860 xf;
   xf.mFlags = 0;
   xf.mModCount = 0;
@@ -1505,14 +1543,8 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
   xf.mScale = 1.0f;
   xf.mRot.Assign(DAT_016ac214);                    // Matrix3::Assign
 
-  float n[3];
-  n[0] = x * inv;
-  n[1] = y * inv;
-  n[2] = z * inv;
-
-  float pos[3];
-  pos[0] = 0.0f; pos[1] = 0.0f; pos[2] = 1.0f;
-  ((XForm2*)&xf)->SetB((int)n, (int)pos);
+  cSPVector3 pos(0.0f, 0.0f, 1.0f);
+  ((XForm2*)&xf)->SetB((int)&n, (int)&pos);
   ((BasisM*)&xf)->Build((float*)basis);
 }
 
@@ -1521,82 +1553,149 @@ void __fastcall FUN_00e21040(SwModelPair* self, s32, s32 frame)
 {
   if (!self->p0)
     return;
-  float f = (float)(u32)frame / gFramesPerRevolution * kTwoPi;
+  float f = (float)(u32)frame / gGalaxyPlanetImpostorRotationRate * kTwoPi;
   ((void(__thiscall*)(void*, float))FUN_004099b0)((char*)self->p0 + 8, f);
   ((void(__thiscall*)(void*, float))FUN_004099b0)((char*)self->p1 + 8, f);
   FUN_00e20f10(self->p0, (float*)&DAT_016a0dd0);
   FUN_00e20f10(self->p1, (float*)&DAT_016a0dd0);
 }
 
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct ShaderRow {
+  float x, y, z, w;
+  ShaderRow() {}
+  ShaderRow(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+};
+// The shader constant block vtbl_Swarm::MapDescription describes; here it holds one 4 x 4 matrix.
+struct ShaderData {
+  void** vtbl;                 // +0x00
+  u16    mnType;               // +0x04
+  u16    mnSize;               // +0x06
+  void*  mpData;               // +0x08
+};
+struct ShaderConstants : ShaderData {
+  ShaderRow mRows[16];         // +0x0c
+  ShaderConstants()
+  {
+    mnType = 0x206;
+    mnSize = 0x100;
+    vtbl = (void**)kMapDescriptionVtable;
+    mpData = mRows;
+  }
+};
+struct ShaderConstantVector {
+  const ShaderData** mpBegin;
+  const ShaderData** mpEnd;
+  const ShaderData** mpCapacity;
+  u32 mAllocator[2];
+  __forceinline void push_back(const ShaderData* const& pConstants)
+  {
+    if (mpEnd < mpCapacity) {
+      const ShaderData** p = mpEnd++;
+      if (p)
+        *p = pConstants;
+    } else {
+      ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, (const unsigned int&)pConstants);
+    }
+  }
+};
+struct ShaderConstantList {          // Simulator::cCreatureAbility's constructor (0x0077d1d0) also builds this list
+  u32 mUnused[2];
+  ShaderConstantVector mConstants;   // +0x08
+};
+struct ModelRenderer {
+#define V4(a, b, c, d) virtual void a(); virtual void b(); virtual void c(); virtual void d();
+  V4(v00, v01, v02, v03) V4(v04, v05, v06, v07) V4(v08, v09, v10, v11) V4(v12, v13, v14, v15) V4(v16, v17, v18, v19)
+  V4(v20, v21, v22, v23) V4(v24, v25, v26, v27) V4(v28, v29, v30, v31) V4(v32, v33, v34, v35) V4(v36, v37, v38, v39)
+#undef V4
+  virtual void v40();
+  virtual void SetConstants(SwModel* pModel, ShaderConstantList* pConstants, int nGroup);   // +0xa4
+};
+
+// Gives a planet impostor's model its own texture transform, the identity to start with.
 // @ 0x00e210b0
 void __cdecl FUN_00e210b0(void* effect)
 {
-  if (!effect)
+  SwModel* pModel = (SwModel*)effect;
+  if (!pModel)
     return;
-  *(u32*)((char*)effect + 4) |= 0x12;
+  pModel->mRefFlags |= 0x12;
 
-  MapDescription* md = (MapDescription*)operator new[](0x10c, "Simulator", 0, 0, 0, 0);
-  if (md) {
-    md->w4 = 0x206;
-    md->w6 = 0x100;
-    md->vtbl = (void**)kMapDescriptionVtable;   // vtbl_Swarm::MapDescription
-    md->p8 = (char*)md + 0xc;
-  }
-  float* f = (float*)((char*)md + 0xc);
-  f[0] = 1.0f; f[1] = 0.0f; f[2] = 0.0f; f[3] = 0.0f;
-  f[4] = 0.0f; f[5] = 1.0f; f[6] = 0.0f; f[7] = 0.0f;
-  f[8] = 0.0f; f[9] = 0.0f; f[10] = 1.0f; f[11] = 0.0f;
-  f[12] = 0.0f; f[13] = 0.0f; f[14] = 0.0f; f[15] = 1.0f;
+  ShaderConstants* pConstants = new ("Simulator", 0, 0, 0, 0) ShaderConstants;
+  pConstants->mRows[0] = ShaderRow(1.0f, 0.0f, 0.0f, 0.0f);
+  pConstants->mRows[1] = ShaderRow(0.0f, 1.0f, 0.0f, 0.0f);
+  pConstants->mRows[2] = ShaderRow(0.0f, 0.0f, 1.0f, 0.0f);
+  pConstants->mRows[3] = ShaderRow(0.0f, 0.0f, 0.0f, 1.0f);
 
-  SimAbility* ca = (SimAbility*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
-  if (ca)
-    ca = (SimAbility*)((void*(__fastcall*)(void*))FUN_0077d1d0)(ca);
-
-  void** cur = ca->vecCur;
-  void*  mdv = md;
-  if (cur < ca->vecEnd) {
-    ca->vecCur = cur + 1;
-    if (cur)
-      *cur = mdv;
-  } else {
-    ((SpUIntVector*)((char*)ca + 8))->DoInsertValue((unsigned int*)cur, (const unsigned int&)mdv);
-  }
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());
-  ((void(__thiscall*)(void*, void*, void*, int))(*(void***)sys)[0xa4 / 4])(sys, effect, ca, -1);
+  void* pMemory = operator new[](sizeof(ShaderConstantList), "Simulator", 0, 0, 0, 0);
+  ShaderConstantList* pList = pMemory ? (ShaderConstantList*)((void*(__fastcall*)(void*))FUN_0077d1d0)(pMemory) : 0;
+  pList->mConstants.push_back(pConstants);
+  ModelRenderer* pRenderer = (ModelRenderer*)((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());
+  pRenderer->SetConstants(pModel, pList, -1);
 }
 
+struct il2c_vc0_s00e21260 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e21260 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_016ac208[];
+extern "C" unsigned char g_016ac20c[];
+extern "C" unsigned char g_016ac210[];
+extern "C" unsigned char g_016ac214[];
 // @ 0x00e21260
 void __fastcall FUN_00e21260(LayeredTriple* self, s32, void* aRaw, void* bRaw, cSPUILayeredObject* newLocal)
 
 {
-  LayeredPair* a = (LayeredPair*)aRaw;
-  LayeredPair* b = (LayeredPair*)bRaw;
-  cSPUILayeredObject* old = self->p2;
-  if (newLocal != old) {
-    if (newLocal)
-      ((void(__thiscall*)(cSPUILayeredObject*))(*(void***)newLocal)[4 / 4])(newLocal);  // AddRef
-    self->p2 = newLocal;
-    if (old)
-      ((void(__thiscall*)(cSPUILayeredObject*))(*(void***)old)[8 / 4])(old);            // Release
-  }
-
-  cSPTransform_s00e2_0860 xform;
-  BuildBaseTransform(&xform);
-  if (self->p0)
-    Transform_Assign(&xform, (char*)self->p0 + 8);
-
-  if (newLocal) {
-    newLocal->RemoveAllModels();
-    RefPtr_Assign(self, newLocal->AddModel((unsigned int)a->p0, (unsigned int)a->p8, 0));
-    RefPtr_Assign(&self->p1, newLocal->AddModel((unsigned int)b->p0, (unsigned int)b->p8, 0));
-    newLocal->SetViewerAutoUpdate(true, true);
-    self->p0->mRefCount |= 1;
-    self->p1->mRefCount |= 1;
-    Transform_Assign((char*)self->p0 + 8, &xform);
-    Transform_Assign((char*)self->p1 + 8, &xform);
-    FUN_00e210b0(self->p0);
-    FUN_00e210b0(self->p1);
-  }
+    float t1023;
+    int t1006 = *(int*)&self->p2;
+    if ((int)newLocal != t1006) {
+        if ((int)newLocal != 0) {
+            ((il2c_vc0_s00e21260*)newLocal)->s1();
+        }
+        *(int*)&self->p2 = (int)newLocal;
+        if (t1006 != 0) {
+            ((il2c_vc1_s00e21260*)t1006)->s2();
+        }
+    }
+    {
+        int v_l56[14];
+        *(unsigned short*)&v_l56[0] = (unsigned short)(0);
+        *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)(0);
+        (*(float*)&v_l56[1]) = *(float*)g_016ac208;
+        (*(float*)&v_l56[2]) = *(float*)g_016ac20c;
+        (*(float*)&v_l56[3]) = (*(float*)g_016ac210);
+        (*(float*)&v_l56[4]) = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&v_l56[5])->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_016ac214);
+        int t1030 = *(int*)&self->p0;
+        if (t1030 != 0) {
+            ((cSPTransform*)(((int)((int)&v_l56))))->operator=(*(cSPTransform const*)(((int)(t1030 + 8))));
+        } else {
+            memcpy((void*)(((int)((int)&v_l56[5]))), (const void*)(int)g_016ac214, 36);
+            v_l56[1] = (int)(*(int*)g_016ac208);
+            v_l56[2] = (int)(*(int*)g_016ac20c);
+            (*(float*)&v_l56[4]) = 1.0f;
+            v_l56[3] = (int)(*(int*)g_016ac210);
+            *(unsigned short*)&v_l56[0] = (unsigned short)(0);
+            *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)(0);
+        }
+        if ((int)newLocal != 0) {
+            ((cSPUILayeredObject*)newLocal)->RemoveAllModels();
+            int t1056 = (int)((cSPUILayeredObject*)newLocal)->AddModel((unsigned int)(*(int*)(char*)aRaw), (unsigned int)(*(int*)((char*)aRaw + 8)), 0);
+            ((RefPtr*)self)->operator=((Counted_s0047_8930 *)t1056);
+            int t1067 = (int)self + 4;
+            int t1068 = (int)((cSPUILayeredObject*)newLocal)->AddModel((unsigned int)(*(int*)(char*)bRaw), (unsigned int)(*(int*)((char*)bRaw + 8)), 0);
+            ((RefPtr*)t1067)->operator=((Counted_s0047_8930 *)t1068);
+            ((cSPUILayeredObject*)newLocal)->SetViewerAutoUpdate(true, true);
+            *(int*)((char*)(((int)(self->p0))) + 4) |= 1;
+            *(int*)((char*)(((int)(*(int*)t1067))) + 4) |= 1;
+            ((cSPTransform*)(((int)(((int)(self->p0)) + 8))))->operator=(*(cSPTransform const*)(((int)((int)&v_l56))));
+            ((cSPTransform*)(((int)(((int)(*(int*)t1067)) + 8))))->operator=(*(cSPTransform const*)(((int)((int)&v_l56))));
+            ((void(__cdecl*)(...))&FUN_00e210b0)((unsigned int)(((int)(self->p0))));
+            ((void(__cdecl*)(...))&FUN_00e210b0)((unsigned int)(((int)(*(int*)t1067))));
+        }
+    }
 }
 
 // @ 0x00e21960
@@ -1609,6 +1708,114 @@ void __fastcall PosseSetFrameCallbackA(IWindow* pThis)
 void __fastcall PosseSetFrameCallbackB(IWindow* pThis)
 {
     pThis->v0a0((void (__cdecl*)())&FUN_00e21720, 0);
+}
+
+extern "C" char g_14811f8[];                                                 // 0x014811f8 vtable
+extern "C" char g_13ef094[];                                                 // 0x013ef094 base vtable
+struct cDocRef_s00e28a10 { virtual void v00(); virtual void v04(); virtual void v08(); };
+
+// @ 0x00e28a10
+cPropertyDoc_s00e2_82d0* cPropertyDoc_s00e2_82d0::Init(void* a0, unsigned int* a1)
+{
+    mField4 = 0;
+    mVtbl = g_14811f8;
+    mRef8 = a0;
+    if (a0 != 0)
+        ((cDocRef_s00e28a10*)a0)->v04();
+    mRefc = 0;
+    mRef10 = 0;
+    mField2c = 0;
+    mField30 = 0;
+    mFloat28 = 0.0f;
+    mField34 = -1;
+    mData[0] = a1[0];
+    mData[1] = a1[1];
+    mData[2] = a1[2];
+    mData[3] = a1[3];
+    mData[4] = a1[4];
+    return this;
+}
+
+// @ 0x00e28ad0
+void* cPropertyDoc_s00e2_82d0::DeletingDtor(unsigned char flags)
+{
+    *(void* volatile*)this = g_14811f8;
+    void* q = *(void* volatile*)&mRefc;
+    if (q != 0)
+        ((cDocRef_s00e28a10*)q)->v04();
+    if (mRef8 != 0)
+        ((cDocRef_s00e28a10*)mRef8)->v08();
+    mVtbl = g_13ef094;
+    if (flags & 1)
+        operator delete[](this);
+    return this;
+}
+
+// @ 0x00e28e70
+// Re-reads the bound color property and reports whether the cached value changed.
+extern "C" void* FUN_006bb600() throw();                                     // 0x006bb600
+struct Float3_s00e28e70 { float x, y, z; };
+struct cPropertyBinding {
+    void* mpVtbl;                    // +0x00
+    unsigned int mnPropertyID;       // +0x04
+    unsigned int mn08;               // +0x08
+    Float3_s00e28e70 mValue;          // +0x0c
+
+    bool RefreshFloat(const SP::cPropertyList* pList);
+    bool RefreshKey(const SP::cPropertyList* pList);
+};
+bool cPropertyBinding::RefreshFloat(const SP::cPropertyList* pList)
+{
+    const EA::Variant* pVariant;
+    if (pList->GetProperty(mnPropertyID, &pVariant)) {
+        const float* p;
+        unsigned short type = pVariant->mTypeId;
+        if (type == 0x32 || type == EA::Variant::kTypeVoid) {
+            if ((pVariant->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) != 0)
+                p = *(const float* const*)pVariant;
+            else
+                p = (const float*)((type != 0) ? pVariant : 0);
+        } else {
+            p = (const float*)FUN_006bb600();
+        }
+
+        Float3_s00e28e70 value = { p[0], p[1], p[2] };
+        if (mValue.x != value.x || mValue.y != value.y || mValue.z != value.z) {
+            mValue = value;
+            return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00e28df0
+// Same as RefreshFloat for a resource-key property (three words).
+extern "C" const int* __cdecl DefaultKey() throw();                          // 0x006bb640
+bool cPropertyBinding::RefreshKey(const SP::cPropertyList* pList)
+{
+    const EA::Variant* pVariant;
+    if (pList->GetProperty(mnPropertyID, &pVariant)) {
+        const int* p;
+        unsigned short type = pVariant->mTypeId;
+        if (type == 0x20 || type == EA::Variant::kTypeVoid) {
+            if ((pVariant->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) != 0)
+                p = *(const int* const*)pVariant;
+            else
+                p = (const int*)((type != 0) ? pVariant : 0);
+        } else {
+            p = DefaultKey();
+        }
+
+        int a = p[0], b = p[1], c = p[2];
+        int* pState = (int*)&mValue;
+        if (pState[0] != a || pState[1] != b || pState[2] != c) {
+            *(volatile int*)&pState[0] = a;
+            *(volatile int*)&pState[1] = b;
+            *(volatile int*)&pState[2] = c;
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00e2e6e0
@@ -1869,9 +2076,7 @@ bool cSPUIAssetDiscoveryManager::HandleAssetMessage(uint32_t nMessage, const voi
 }
 
 // globals this file uses, with the values the game starts with
-float DAT_016a0dd0 = 0.0f;  // 0x016a0dd0
-float DAT_016a0dd4 = 0.0f;  // 0x016a0dd4
-float DAT_016a0dd8 = 0.0f;  // 0x016a0dd8
+cSPVector3 DAT_016a0dd0(0.0f, 0.0f, 0.0f);  // 0x016a0dd0
 float DAT_016ac208 = 0.0f;  // 0x016ac208
 float DAT_016ac20c = 0.0f;  // 0x016ac20c
 float DAT_016ac210 = 0.0f;  // 0x016ac210

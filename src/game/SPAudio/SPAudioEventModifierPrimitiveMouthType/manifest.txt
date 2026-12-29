@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPAudio/SPAudioEventModifierPrimitiveMouthType.cpp  ?ModifyEvent@cEventModifierPrimitiveMouthType@Audio@SP@@QAEXPAUCommand_s00a3_af80@2EA@@IPADH@Z  00a3b3a0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include

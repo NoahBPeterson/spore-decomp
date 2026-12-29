@@ -2,7 +2,7 @@
 // Built with VS2008 SP1 (cl 15.00.30729.01) /O2 /MD /Gy /TP /arch:SSE /fp:fast: the bodies mix
 // scalar SSE (movss/addss/subss/mulss/divss) with x87 (fld/fmul/fsqrt/fcompi) for the double-rounding
 // vector lengths, so they only match cl 15.00 with fast floats.
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 #include "types.h"
 
 // ---------------------------------------------------------------------------
@@ -37,6 +37,7 @@ struct CspBase
     bool GetPos(void* out, void* p1, void* p2, void* p3);   // 0x007cda70  (vtable +0x10 target)
 };
 
+struct cAnimXformA;
 // Camera: slot 4 of its vtable (+0x10) fills `out` with the point the camera looks at.
 struct Camera
 {
@@ -45,7 +46,8 @@ struct Camera
     virtual void v08();
     virtual void v0c();
     virtual int GetLookPoint(int a, int b, float* out, int c, int d, int e);          // vtable +0x10
-    uint32_t FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, int p7);  // 0x00a7eba0
+    bool Clamp(struct ShellVector* p, float radius, struct ShellVector* dir);
+    bool FUN_00a7e760(float radius, int unused2, float* pos, float* outDir, cAnimXformA* tf, int unused6);  // 0x00a7e760
     bool FUN_00a7eec0(int unused1, int target, float* vec, float* outQuat, int unused5, int unused6);  // 0x00a7eec0
 };
 
@@ -71,138 +73,52 @@ extern void  __cdecl FUN_0093aa70(void* p, void* val, int n, int z); // 0x0093aa
 extern void  __cdecl FUN_0093ab10(void* p, void* val, int n, int z); // 0x0093ab10 write
 extern void  __cdecl FUN_007ec580(void* p, void* v);              // 0x007ec580
 
-struct cSPTransform
-{
-    void operator=(cSPTransform* other);                          // 0x00537dc0
-};
-
 // ---------------------------------------------------------------------------
-// @ 0x00a7e3b0
-// Project `pos` onto the shell around the transform's centre: returns the point on the shell, its
-// outward direction and (when asked) the quaternion for that direction.
-// ---------------------------------------------------------------------------
-bool __stdcall FUN_00a7e3b0(float* pos, float* outPos, float* outDir,
-                            uint32_t* outQuat, cAnimXformA* tf, int unused6)
-{
-    float x = pos[0];
-    float y = pos[1];
-    float z = pos[2];
-    float scale = tf->mScale;
-    bool transformed = scale != 1.0f || (tf->mFlags & 6) != 0;
-
-    if (transformed)
-    {
-        if ((tf->mFlags & 2) != 0)
-        {
-            float nx = (tf->mRot[3] * y + tf->mRot[6] * z) + tf->mRot[0] * x;
-            float ny = (tf->mRot[4] * y + tf->mRot[7] * z) + tf->mRot[1] * x;
-            float nz = (tf->mRot[5] * y + tf->mRot[8] * z) + tf->mRot[2] * x;
-            x = nx; y = ny; z = nz;
-        }
-        x = tf->mTranslation[0] + scale * x;
-        y = tf->mTranslation[1] + scale * y;
-        z = tf->mTranslation[2] + scale * z;
-    }
-
-    float d0 = x - tf->mCenter[0];
-    float d1 = y - tf->mCenter[1];
-    float d2 = (z - tf->mCenter[2]) + g_13f11c8;
-    float radius = tf->mRadius;
-
-    float len = X87Len3(d0, d1, d2);
-    if (!(len >= g_13f11c8))
-        return false;
-
-    float inv = 1.0f / len;
-    float dir[3];
-    dir[0] = d0 * inv;
-    dir[1] = d1 * inv;
-    dir[2] = d2 * inv;
-
-    float p[3];
-    p[0] = tf->mCenter[0] + dir[0] * radius;
-    p[1] = tf->mCenter[1] + dir[1] * radius;
-    p[2] = tf->mCenter[2] + dir[2] * radius;
-
-    float world[3] = { dir[0], dir[1], dir[2] };
-    if (transformed)
-    {
-        tf->Apply(p);
-        if ((tf->mFlags & 2) != 0)
-        {
-            world[0] = (tf->mRot[2] * dir[2] + tf->mRot[1] * dir[1]) + tf->mRot[0] * dir[0];
-            world[1] = (tf->mRot[5] * dir[2] + tf->mRot[4] * dir[1]) + tf->mRot[3] * dir[0];
-            world[2] = (tf->mRot[8] * dir[2] + tf->mRot[7] * dir[1]) + tf->mRot[6] * dir[0];
-        }
-    }
-
-    outPos[0] = p[0]; outPos[1] = p[1]; outPos[2] = p[2];
-    if (outDir != 0)
-    {
-        outDir[0] = world[0]; outDir[1] = world[1]; outDir[2] = world[2];
-    }
-    if (outQuat != 0)
-    {
-        float basis[9];
-        float qbuf[4];
-        FUN_00a81b80(world, basis);
-        uint32_t* q = (uint32_t*)FUN_00472b80(qbuf, basis, 0.0f);
-        outQuat[0] = q[0];
-        outQuat[1] = q[1];
-        outQuat[2] = q[2];
-        outQuat[3] = q[3];
-    }
-    return true;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00a7e740  cSPTransform::Assign / operator=
-// ---------------------------------------------------------------------------
-void __stdcall FUN_00a7e740(int unused, int unused2, cSPTransform* src, cSPTransform* dst)
-{
-    dst->operator=(src);
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00a7e760
 // Transform `pos` into the shell's frame, clamp it onto the shell of `radius` (ClampToShell), then
 // write the clamped point back through `pos` and its direction to `outDir`.
 // ---------------------------------------------------------------------------
-bool __stdcall FUN_00a7e760(float radius, int unused2, float* pos, float* outDir,
-                            cAnimXformA* tf, int unused6)
+struct ShellVector { float x, y, z; ShellVector() {} ShellVector(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {} };
+static inline ShellVector MakeVector(float x, float y, float z) { return ShellVector(x, y, z); }
+// v * M (into the frame) and M * v (back out of it)
+static inline ShellVector RotatedIn(const float* m, const ShellVector& v)
 {
-    float x = pos[0];
-    float y = pos[1];
-    float z = pos[2];
+    return MakeVector((m[6] * v.z + m[3] * v.y) + m[0] * v.x, (m[7] * v.z + m[4] * v.y) + m[1] * v.x, (m[8] * v.z + m[5] * v.y) + m[2] * v.x);
+}
+static inline ShellVector RotatedOut(const float* m, const ShellVector& v)
+{
+    return MakeVector(m[0] * v.x + m[1] * v.y + m[2] * v.z, m[3] * v.x + m[4] * v.y + m[5] * v.z, m[6] * v.x + m[7] * v.y + m[8] * v.z);
+}
 
-    if ((tf->mFlags & 2) != 0)
-    {
-        float nx = (tf->mRot[6] * z + tf->mRot[3] * y) + tf->mRot[0] * x;
-        float ny = (tf->mRot[7] * z + tf->mRot[4] * y) + tf->mRot[1] * x;
-        float nz = (tf->mRot[8] * z + tf->mRot[5] * y) + tf->mRot[2] * x;
-        x = nx; y = ny; z = nz;
+static inline ShellVector Placed(const cAnimXformA& tf, const ShellVector& v)
+{
+    const ShellVector scaled(tf.mScale * v.x, tf.mScale * v.y, tf.mScale * v.z);
+    return ShellVector(tf.mTranslation[0] + scaled.x, tf.mTranslation[1] + scaled.y, tf.mTranslation[2] + scaled.z);
+}
+static inline ShellVector Entered(const cAnimXformA& tf, ShellVector v)
+{
+    if (tf.mFlags & 2)
+        v = RotatedIn(tf.mRot, v);
+    return Placed(tf, v);
+}
+
+// @ 0x00a7e760
+bool Camera::FUN_00a7e760(float radius, int unused2, float* pos, float* outDir, cAnimXformA* tf, int unused6)
+{
+    ShellVector point(pos[0], pos[1], pos[2]);
+    if (tf->mFlags & 2)
+        point = RotatedIn(tf->mRot, point);
+    ShellVector local = Placed(*tf, point);
+    ShellVector dir;
+    // ClampToShell ignores its first argument; the original passes the address just past `local`.
+    if (((bool (__thiscall*)(Camera*, void*, float*, float, float*))&FUN_00a7cfb0)(this, &local + 1, &local.x, radius, &dir.x)) {
+        tf->Apply(&local.x);
+        if (tf->mFlags & 2)
+            dir = RotatedOut(tf->mRot, dir);
+        *(ShellVector*)pos = local;
+        *(ShellVector*)outDir = dir;
+        return true;
     }
-
-    float local[3];
-    local[0] = tf->mTranslation[0] + tf->mScale * x;
-    local[1] = tf->mTranslation[1] + tf->mScale * y;
-    local[2] = tf->mTranslation[2] + tf->mScale * z;
-
-    float dir[3];
-    if (!FUN_00a7cfb0(dir, local, radius, dir))
-        return false;
-
-    tf->Apply(local);
-    if ((tf->mFlags & 2) != 0)
-    {
-        float dx = dir[0], dy = dir[1], dz = dir[2];
-        dir[0] = (tf->mRot[1] * dy + tf->mRot[2] * dz) + tf->mRot[0] * dx;
-        dir[1] = (tf->mRot[4] * dy + tf->mRot[5] * dz) + tf->mRot[3] * dx;
-        dir[2] = (tf->mRot[7] * dy + tf->mRot[8] * dz) + tf->mRot[6] * dx;
-    }
-    pos[0] = local[0]; pos[1] = local[1]; pos[2] = local[2];
-    outDir[0] = dir[0]; outDir[1] = dir[1]; outDir[2] = dir[2];
-    return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -258,86 +174,6 @@ bool __stdcall FUN_00a7e980(float* pos, float* outPos, float* outDir, uint32_t* 
         outQuat[3] = q[3];
     }
     return true;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00a7eb60
-// ---------------------------------------------------------------------------
-int __cdecl FUN_00a7eb60(int* begin, int* end, int count)
-{
-    while (begin != end)
-    {
-        int obj = *begin;
-        if (obj != 0)
-        {
-            int* vtbl = *(int**)obj;
-            typedef void (__thiscall *Fn)(void*);
-            Fn fn = (Fn)vtbl[0];
-            fn((void*)obj);
-        }
-        begin += 6;
-        count += 0x18;
-    }
-    return count;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00a7eba0
-// ---------------------------------------------------------------------------
-uint32_t Camera::FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, int p7)
-{
-    float dx = (float)p7;
-    float dy = (float)p6;
-    float dz = 0.0f;
-
-    float pos[3];
-    if (!((CspBase*)this)->GetPos(pos, (void*)p3, (void*)p4, (void*)0))
-        return 0;
-
-    float* p = pos;
-    float len = X87Len3(p[0], p[1], p[2]);
-    if (len > g_13f11c8)
-    {
-        float cross0 = p[1] * dy - p[2] * dx;
-        float cross1 = p[2] * dz - p[0] * dy;
-        float cross2 = p[0] * dx - p[1] * dz;
-        float *c = &cross0;
-        float axis0 = dy * cross0;
-        float axis1 = dz * cross1;
-        float axis2 = dx * cross2;
-        float v0 = dy * cross0 - dz * cross2;
-        float v1 = dz * cross1 - dx * cross0;
-        float v2 = dx * cross2 - dy * cross1;
-        float* v = &v0;
-        float sum = X87Len3(v0, v1, v2);
-        if (sum > g_13f11c8)
-        {
-            if (outDir != 0)
-            {
-                float qx = p[2] * sum + v1 * len;
-                float qy = p[1] * sum + v0 * len;
-                float qz = p[0] * sum + v2 * len;
-                float inv = 1.0f / (X87Len3(qx, qy, qz) * len);
-                qx *= inv; qy *= inv; qz *= inv;
-                float w = p[1] * qz - p[2] * qy;
-                float x = p[2] * qx - p[0] * qz;
-                float y = p[0] * qy - p[1] * qx;
-                float s = (p[1] * qy + p[2] * qz) + p[0] * qx;
-                float basis[4] = { w, x, y, s };
-                void* q = FUN_007dcb00(&w, basis, outDir);
-                outDir[0] = ((float*)q)[0];
-                outDir[1] = ((float*)q)[1];
-                outDir[2] = ((float*)q)[2];
-                outDir[3] = ((float*)q)[3];
-            }
-            (void)c; (void)v; (void)axis0; (void)axis1; (void)axis2;
-            float scaled = len / sum;
-            outDir[0] = v0 * scaled;
-            outDir[1] = v1 * scaled;
-            outDir[2] = v2 * scaled;
-        }
-    }
-    return 1;
 }
 
 // ---------------------------------------------------------------------------

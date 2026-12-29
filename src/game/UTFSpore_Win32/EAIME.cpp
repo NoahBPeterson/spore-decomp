@@ -6,6 +6,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/string.h"
+#include "SP/EastlStringStandIns.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
 namespace EA { namespace Messaging { class Server; }}
@@ -35,7 +36,9 @@ extern "C" HIMC __stdcall ImmGetContext(HWND);
 extern "C" BOOL __stdcall ImmReleaseContext(HWND, HIMC);
 extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
 extern "C" LONG __stdcall ImmGetCompositionStringW(HIMC, DWORD, LPVOID, DWORD);
-void  VecFill(unsigned n, const void* value);                  // 0x0068e8a0
+struct VecU8 {  // defined in SPEngine/_at_00680000.cpp
+    void AssignFill(unsigned n, const void* value);            // 0x0068e8a0
+};
 extern wchar_t gEmptyString16[];   // 0x01667bac
 // eastl::basic_string<wchar_t>: mpBegin/mpEnd/mpCapacity/mAllocator at +0/+4/+8/+c come from the header.
 // resize(unsigned) (0x00429520) is the real class's method, so resize() calls resolve to
@@ -47,6 +50,9 @@ struct WString_s00849f70 : public eastl::basic_string<wchar_t> {
     WString_s00849f70(wchar_t c);               // @ 0084aa60
     void AllocateSelf(unsigned n);    // 0x00429760, forwards to the string stand-in below
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const wchar_t* data() const { return mpBegin; }
+    wchar_t& operator[](unsigned i) { return *(mpBegin + i); }
 };
 inline void FreeWString(WString_s00849f70& s) {
     int n = (int)((char*)s.mpCapacity - (char*)s.mpBegin);
@@ -59,6 +65,11 @@ struct ByteVector {      // eastl::vector<unsigned char>
     uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity;
     ByteVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     void clear();
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    uint8_t* data() { return mpBegin; }
+    uint8_t& operator[](unsigned i) { return *(mpBegin + i); }
+    void resize(unsigned n) { ((D_004c0410*)this)->FUN_004c0410(n); }
+    void resize(unsigned n, const uint8_t& value) { ((VecU8*)this)->AssignFill(n, &value); }
 };
 static __forceinline uint8_t* ByteVector_erase(ByteVector* v, uint8_t* first, uint8_t* last) {
     memcpy(first, last, (size_t)((unsigned)(v->mpEnd - last)));
@@ -190,7 +201,7 @@ virtual void v12() = 0;
 
     bool EnsureInitialized();                      // @ 0084a590
     bool Shutdown();                               // @ 0084a5d0
-    void WriteCompositionString(HWND hwnd, int a, int b, unsigned flags); // @ 0084ad40
+    void WriteCompositionString(HWND hwnd, int uMsg, int wParam, unsigned lParam); // @ 0084ad40
 };
 class IMEServerWin32 : public IMEServer, public IHandler {
 public:
@@ -236,7 +247,8 @@ extern "C" LONG __stdcall ImmGetCompositionStringW(HIMC, DWORD, LPVOID, DWORD);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // 0x011e0744
 extern "C" void* __cdecl memset(void*, int, unsigned int);           // 0x011e073e
 extern "C" unsigned __stdcall ImmGetCandidateListW(void* hIMC, unsigned nIndex, void* pBuf, unsigned nBufLen); // 0x01209528
-extern "C" __declspec(dllimport) int   __stdcall ImmSetOpenStatus(void* hIMC, int bOpen);
+extern "C" int __stdcall ImmSetOpenStatus(void* hIMC, int bOpen);                // 0x0120950a
+extern "C" int __stdcall ImmGetConversionStatus(void* hIMC, unsigned long* pConversion, unsigned long* pSentence);  // 0x012094ec
 extern "C" int __stdcall ImmDisableTextFrameService(unsigned dwThreadId);        // 0x01209522
 extern "C" char g_141cb28[];   // IMEServer vtable
 extern "C" char g_141cb78[];   // IMEServerWin32 vtable
@@ -333,24 +345,56 @@ struct CANDIDATELIST {
     unsigned dwPageSize;   // +0x14
     unsigned dwOffset[1];  // +0x18
 };
+typedef eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80> IMEString;   // its copy constructor is 0x0056e2d0
+extern "C" bool Locale_MakeLocaleAvailable(const void* a, const void* b) throw(...);          // 0x0087d9a0  are two strings equal?
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00f473a0
+// The message an IME event carries to its listeners.
+struct IMEMessageData {
+    void* mpData;             // +0x08
+    int   mPad0c;
+    int   mnValue;            // +0x10
+    int   mPad14[3];
+    unsigned mnID;            // +0x20
+    int   mPad24;
+    IMEMessageData(unsigned id) : mnID(id) {}
+};
+struct IMEMessageBase {                      // vtable 0x013eb90c
+    virtual ~IMEMessageBase();
+    virtual int AddRef();
+    virtual int Release();
+    long  mnRefCount;         // +0x04
+    IMEMessageBase() { _InterlockedExchange(&mnRefCount, 0); }
+};
+struct IMEMessage : IMEMessageData, IMEMessageBase {   // vtable 0x01452a38
+    virtual ~IMEMessage();
+    IMEMessage(unsigned id) : IMEMessageData(id) {}
+};
+struct IMEMessageServer {                    // EA::Messaging::IServer
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void SendMessage(unsigned id, IMEMessage* message, int flags);                       // +0x14
+    virtual void PostMessage(unsigned id, IMEMessage* message, int flags, void* handler);        // +0x18
+};
 struct IMEServerWin32_s0084_af40 {
     void*   mpVtbl0;          // +0x00
     char    mByte04;          // +0x04
     char    mByte05;          // +0x05
     short   mPad06;           // +0x06
-    int     mInt08;           // +0x08
-    char    mCompData[0x60];  // +0x0c .. +0x6b
+    IMEMessageServer* mpMessageServer;   // +0x08
+    IMECompositionStringDataEx mCompData;  // +0x0c .. +0x6b
     IMECompositionStringDataEx_s0084_af40 mCandidateData;  // +0x6c .. +0xbb
     void*   mpHandlerVtbl;    // +0xbc
-    int     mIntC0;           // +0xc0
-    int     mIntC4;           // +0xc4
-    int     mIntC8;           // +0xc8
+    HWND    mhWnd;            // +0xc0
+    unsigned long mConversion;   // +0xc4
+    unsigned long mSentence;     // +0xc8
     int     mIntCc;           // +0xcc
     int     mIntD0;           // +0xd0
-    char    mByteD4;          // +0xd4
+    bool    mbCancelPending;  // +0xd4  close the composition when it next changes
 
     void SetIMECandidateListData(void* hWnd, unsigned uMsg, unsigned nFlags, unsigned lParam); // 0x0084b390
-    long WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam);   // 0x0084b600
+    __forceinline void Post(IMEMessage* message) { mpMessageServer->PostMessage(message->mnID, message, 0, 0); }
+    long WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam, bool* pbHandled);   // 0x0084b600
 };
 void  __cdecl eastl_VectorResize(void* pVec, unsigned nCount);            // 0x00999fb0
 void  __cdecl WStringPushBack(WStr_s0042_92a0* pStr, wchar_t ch);                 // 0x004f6510
@@ -670,94 +714,97 @@ void* IMEServerWin32::Destroy(unsigned flags)
 }
 
 // @ 0x0084ad40
-void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
+void IMEServer::WriteCompositionString(HWND hwnd, int uMsg, int wParam, unsigned lParam)
 {
-    HIMC h = ImmGetContext(hwnd);
-    if (h == 0)
-        return;
-    if (flags & 0x10) {
-        LONG n = ImmGetCompositionStringW(h, 0x10, 0, 0);
-        ((D_004c0410*)&mCompData.mTextAttributeData)->FUN_004c0410((unsigned)n);
-        if (n > 0)
-            ImmGetCompositionStringW(h, 0x10, mCompData.mTextAttributeData.mpBegin,
-                                     (unsigned)(mCompData.mTextAttributeData.mpEnd - mCompData.mTextAttributeData.mpBegin));
-        uint8_t* p = mCompData.mTextAttributeData.mpBegin;
-        unsigned cnt = (unsigned)(mCompData.mTextAttributeData.mpEnd - p);
-        for (unsigned i = 0; i < cnt; ++i) {
-            switch (p[i]) {
-            case 0: p[i] = 1; break;
-            case 1: p[i] = 2; break;
-            case 4: p[i] = 3; break;
-            default: p[i] = 0; break;
+    enum {   // imm.h
+        GCS_COMPSTR = 0x0008, GCS_COMPATTR = 0x0010, GCS_CURSORPOS = 0x0080, GCS_RESULTSTR = 0x0800,
+        ATTR_INPUT = 0, ATTR_TARGET_CONVERTED, ATTR_CONVERTED, ATTR_TARGET_NOTCONVERTED, ATTR_INPUT_ERROR,
+        ATTR_FIXEDCONVERTED
+    };
+    HIMC hIMC = ImmGetContext(hwnd);
+    if (hIMC) {
+        if (lParam & GCS_COMPATTR) {
+            const LONG nBytes = ImmGetCompositionStringW(hIMC, GCS_COMPATTR, 0, 0);
+            mCompData.mTextAttributeData.resize((unsigned)nBytes);
+            if (nBytes > 0)
+                ImmGetCompositionStringW(hIMC, GCS_COMPATTR, &mCompData.mTextAttributeData[0], mCompData.mTextAttributeData.size());
+            for (unsigned i = 0, count = mCompData.mTextAttributeData.size(); i < count; ++i) {
+                switch (mCompData.mTextAttributeData[i]) {
+                case ATTR_INPUT:               mCompData.mTextAttributeData[i] = 1; break;
+                case ATTR_TARGET_CONVERTED:    mCompData.mTextAttributeData[i] = 2; break;
+                case ATTR_INPUT_ERROR:         mCompData.mTextAttributeData[i] = 3; break;
+                case ATTR_CONVERTED:           mCompData.mTextAttributeData[i] = 0; break;
+                case ATTR_TARGET_NOTCONVERTED: mCompData.mTextAttributeData[i] = 0; break;
+                case ATTR_FIXEDCONVERTED:      mCompData.mTextAttributeData[i] = 0; break;
+                default:                       mCompData.mTextAttributeData[i] = 0; break;
+                }
             }
         }
-    }
-    if (flags & 8) {
-        LONG n = ImmGetCompositionStringW(h, 8, 0, 0);
-        mCompData.mStringData.resize((unsigned)n >> 1);
-        if (n > 0)
-            ImmGetCompositionStringW(h, 8, mCompData.mStringData.mpBegin,
-                                     (unsigned)(mCompData.mStringData.mpEnd - mCompData.mStringData.mpBegin));
-        if ((unsigned)(mCompData.mTextAttributeData.mpEnd - mCompData.mTextAttributeData.mpBegin) <
-            (unsigned)(mCompData.mStringData.mpEnd - mCompData.mStringData.mpBegin)) {
-            unsigned c = (unsigned)(mCompData.mStringData.mpEnd - mCompData.mStringData.mpBegin);
-            uint8_t zero = 0;
-            VecFill(c, &zero);
+        if (lParam & GCS_COMPSTR) {
+            const LONG nBytes = ImmGetCompositionStringW(hIMC, GCS_COMPSTR, 0, 0);
+            mCompData.mStringData.resize((unsigned)nBytes / sizeof(wchar_t));
+            if (nBytes > 0)
+                ImmGetCompositionStringW(hIMC, GCS_COMPSTR, &mCompData.mStringData[0], mCompData.mStringData.size() * sizeof(wchar_t));
+            if (mCompData.mTextAttributeData.size() < mCompData.mStringData.size())
+                mCompData.mTextAttributeData.resize(mCompData.mStringData.size(), 0);
         }
-    }
-    if (flags & 0x800) {
-        LONG n = ImmGetCompositionStringW(h, 0x800, 0, 0);
-        mCompData.mResultStringData.resize((unsigned)n >> 1);
-        if (n > 0)
-            ImmGetCompositionStringW(h, 0x800, mCompData.mResultStringData.mpBegin,
-                                     (unsigned)(mCompData.mResultStringData.mpEnd - mCompData.mResultStringData.mpBegin));
-        if ((unsigned)(mCompData.mTextAttributeData.mpEnd - mCompData.mTextAttributeData.mpBegin) <
-            (unsigned)(mCompData.mResultStringData.mpEnd - mCompData.mResultStringData.mpBegin)) {
-            unsigned c = (unsigned)(mCompData.mResultStringData.mpEnd - mCompData.mResultStringData.mpBegin);
-            uint8_t zero = 0;
-            VecFill(c, &zero);
+        if (lParam & GCS_RESULTSTR) {
+            const LONG nBytes = ImmGetCompositionStringW(hIMC, GCS_RESULTSTR, 0, 0);
+            mCompData.mResultStringData.resize((unsigned)nBytes / sizeof(wchar_t));
+            if (nBytes > 0)
+                ImmGetCompositionStringW(hIMC, GCS_RESULTSTR, &mCompData.mResultStringData[0], mCompData.mResultStringData.size() * sizeof(wchar_t));
+            if (mCompData.mTextAttributeData.size() < mCompData.mResultStringData.size())
+                mCompData.mTextAttributeData.resize(mCompData.mResultStringData.size(), 0);
+            mCompData.mbCompositionStarted = true;
         }
-        mCompData.mbCompositionStarted = true;
+        if (lParam & GCS_CURSORPOS) {
+            mCompData.mnCaretPosition = (unsigned)ImmGetCompositionStringW(hIMC, GCS_CURSORPOS, 0, 0);
+            if (mCompData.mnCaretPosition > mCompData.mStringData.size())
+                mCompData.mnCaretPosition = mCompData.mStringData.size();
+        }
+        if (mCompData.mStringData.empty()) {
+            mCompData.mpStringData = 0;
+            mCompData.mpTextAttributeData = 0;
+            mCompData.mnDataLength = 0;
+        } else {
+            mCompData.mpStringData = (wchar_t*)mCompData.mStringData.data();
+            mCompData.mpTextAttributeData = mCompData.mTextAttributeData.data();
+            mCompData.mnDataLength = mCompData.mStringData.size();
+        }
+        ImmReleaseContext(hwnd, hIMC);
     }
-    if (flags & 0x80) {
-        LONG n = ImmGetCompositionStringW(h, 0x80, 0, 0);
-        mCompData.mnCaretPosition = (unsigned)n;
-        unsigned len = (unsigned)(mCompData.mStringData.mpEnd - mCompData.mStringData.mpBegin);
-        if (len < (unsigned)n)
-            mCompData.mnCaretPosition = len;
-    }
-    if (mCompData.mStringData.mpBegin == mCompData.mStringData.mpEnd) {
-        mCompData.mpStringData = 0;
-        mCompData.mpTextAttributeData = 0;
-        mCompData.mnDataLength = 0;
-        ImmReleaseContext(hwnd, h);
-        return;
-    }
-    mCompData.mpStringData = mCompData.mStringData.mpBegin;
-    mCompData.mpTextAttributeData = mCompData.mTextAttributeData.mpBegin;
-    mCompData.mnDataLength = (unsigned)(mCompData.mStringData.mpEnd - mCompData.mStringData.mpBegin);
-    ImmReleaseContext(hwnd, h);
 }
+eastl::basic_string<wchar_t, eastl::allocator> * CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const *, eastl::basic_string<wchar_t, eastl::allocator> const *, eastl::basic_string<wchar_t, eastl::allocator> *);
 
+struct C_00999fb0_s0084af40 { void FUN_00999fb0(unsigned int); };
 // @ 0x0084af40
 void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
 {
-    if (mCandidates.mpBegin == mCandidates.mpEnd) {
-        mpStringDataArray = 0;
-        mnStringDataArrayLength = 0;
+    int t1009, t1021, t1022;
+    int t1002 = (int)this;
+    if (*(int*)((char*)t1002 + 36) == *(int*)((char*)t1002 + 40)) {
+        *(int*)t1002 = 0;
+        *(int*)((char*)t1002 + 4) = 0;
         return;
     }
-    unsigned nCount = (unsigned)(mCandidates.mpEnd - mCandidates.mpBegin);
-    mnStringDataArrayLength = nCount;
-    ((::V_00999fb0*)&mPtrs)->FUN_00999fb0(nCount);
-
-    for (unsigned i = 0; i < mnStringDataArrayLength; ++i) {
-        WStr_s0042_92a0* pStr = &mCandidates.mpBegin[i];
-        if (pStr->mpEnd == pStr->mpBegin || pStr->mpBegin[pStr->mpEnd - pStr->mpBegin] != 0)
-            ((wstring*)pStr)->push_back(0);
-        mPtrs.mpBegin[i] = pStr->mpBegin;
+    int t1008 = (((int)(*(volatile int*)((char*)t1002 + 40))) - *(int*)((char*)t1002 + 36)) >> 4;
+    C_00999fb0_s0084af40* __restrict er1 = (C_00999fb0_s0084af40*)(t1002 + 56);
+    *(int*)((char*)t1002 + 4) = t1008;
+    er1->FUN_00999fb0(t1008);
+    int t1013 = 0;
+    if ((unsigned int)*(int*)((char*)t1002 + 4) > t1013) {
+        int t1016 = 0;
+        do {
+            int t1020 = *(int*)((char*)t1002 + 36) + t1016;
+            if (((int)(*(int*)t1020)) == ((int)(*(int*)((char*)t1020 + 4))) || (t1021 = (int)(((int)(*(int*)((char*)t1020 + 4))) - ((int)(*(int*)t1020))), t1022 = (int)(t1021 >> 1), *(unsigned short*)((char*)(((int)(*(int*)t1020))) + t1022*2) != 0)) {
+                ((wstring*)t1020)->push_back((wchar_t)0);
+            }
+            *(int*)((char*)(((int)(*(int*)((char*)t1002 + 56)))) + t1013*4) = (int)(((int)(*(int*)t1020)));
+            t1013 = t1013 + 1;
+            t1016 = t1016 + 16;
+        } while ((unsigned int)t1013 < (unsigned int)*(int*)((char*)t1002 + 4));
     }
-    mpStringDataArray = mPtrs.mpBegin;
+    *(int*)t1002 = (int)(((int)(*(int*)((char*)t1002 + 56))));
 }
 
 // Declarations the functions below use (from s0084af40.cpp).
@@ -938,17 +985,41 @@ IMECompositionStringDataEx_s0084_af40* IMECompositionStringDataEx_s0084_af40::Re
     return this;
 }
 
+struct il2c_m1_0084b1f0 {
+    __forceinline void f_s0084b1f0() {
+        int t1006;
+        int t1007;
+        int t1009;
+        int t1012;
+        int t1017;
+        int t1018;
+        int t1019;
+        int t1020;
+        t1006 = (int)(*(int*)((char*)this));
+        t1007 = (int)(*(int*)((char*)this + 4));
+        t1009 = (int)CopyWStrings((eastl::basic_string<wchar_t, eastl::allocator> const *)t1007, (eastl::basic_string<wchar_t, eastl::allocator> const *)t1007, (eastl::basic_string<wchar_t, eastl::allocator> *)t1006);
+        t1012 = (int)(*(int*)((char*)((int)this) + 4));
+        ((WStringVector*)((int)this))->DestroyValues((WString_s00849f70 *)t1009, (WString_s00849f70 *)t1012);
+        t1017 = (int)(t1007 - t1006);
+        t1018 = (int)(t1017 >> (int)4);
+        t1019 = (int)(-t1018);
+        t1020 = (int)(t1019 * (int)16);
+        *(int*)((char*)((int)this) + 4) += t1020;
+    }
+};
 // @ 0x0084b1f0
 void IMECompositionStringDataEx_s0084_af40::Clear()
 {
-    WStr_s0042_92a0* pBegin = mCandidates.mpBegin;
-    WStr_s0042_92a0* pEnd = mCandidates.mpEnd;
-    eastl_VectorResize(&mCandidates, 0);
-    (void)pBegin; (void)pEnd;
-    mCandidates.mpEnd = mCandidates.mpBegin;
-    memcpy(mPtrs.mpEnd, mPtrs.mpEnd, (size_t)0);
-    mPtrs.mpEnd = mPtrs.mpBegin;
-    RebuildCandidates();
+    char* il2c_e0;
+    ((il2c_m1_0084b1f0*)((int)((int)this + 36)))->f_s0084b1f0();
+    il2c_e0 = (char*)this + 56;
+    int t1021 = *(int*)(il2c_e0 + 4);
+    int t1022 = *(int*)il2c_e0;
+    memcpy((void*)t1022, (const void*)t1021, (unsigned int)(*(int*)((char*)this + 60) - t1021));
+    int t1030 = -((t1021 - t1022) >> 2);
+    int t1031 = t1030 + t1030;
+    *(int*)((char*)this + 60) += (t1031 + t1031);
+    ((IMECompositionStringDataEx_s0084_af40*)this)->RebuildCandidates();
 }
 
 // 0x0084b260: not byte-exact; the byte-exact version is the lifted one in match/slices/s0084b260/s0084b260.cpp
@@ -1132,18 +1203,139 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
     mCandidateData.RebuildCandidates();
 }
 
+static __forceinline IMEMessage* NewIMEMessage(unsigned id) { return new("EAApp/IME/MsgData", 0, 0, 0, 0) IMEMessage(id); }
+
 // @ 0x0084b600
-long IMEServerWin32_s0084_af40::WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam)
+long IMEServerWin32_s0084_af40::WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam, bool* pbHandled)
 {
-    if (uMsg == 0x281)   // WM_IME_COMPOSITION
-        return 0;
-    if (uMsg == 0x286) { // WM_IME_CHAR
-        ImmSetOpenStatus(hWnd, 1);
-        return 0;
+    *pbHandled = false;
+    switch (uMsg) {
+    case 0x10d:   // WM_IME_STARTCOMPOSITION
+        if (!mCompData.mbResultSuccess) {
+            mCompData.Reset();
+            mCompData.mbResultSuccess = true;
+            int answer = 1;
+            IMEMessage* const message = NewIMEMessage(0x2ac44c0e);
+            message->mpData = &mCompData;
+            message->mnValue = (int)&answer;
+            mpMessageServer->SendMessage(message->mnID, message, 0);
+            if (answer != 1) {
+                HIMC const context = ImmGetContext(hWnd);
+                if (context) {
+                    if (answer == 0)
+                        ImmSetOpenStatus(context, 0);
+                    else if (answer == 2)
+                        mbCancelPending = true;
+                    ImmReleaseContext(hWnd, context);
+                }
+            }
+        }
+        *pbHandled = true;
+        return 1;
+
+    case 0x10e: { // WM_IME_ENDCOMPOSITION
+        IMEMessage* const message = NewIMEMessage(0x2ac44c11);
+        message->mpData = &mCompData;
+        message->mnValue = mCompData.mbCompositionStarted ? 1 : 0;
+        Post(message);
+        mCompData.mbResultSuccess = false;
+        *pbHandled = true;
+        mbCancelPending = false;
+        return 1;
     }
-    if (uMsg == 7)       // WM_SETFOCUS
-        return 0;
-    return DefWindowProcA(hWnd, uMsg, wParam, lParam);
+    case 0x10f: { // WM_IME_COMPOSITION
+        const unsigned caret = mCompData.mnCaretPosition;
+        const IMEString previous((const IMEString&)mCompData.mStringData);
+        ((IMEServer*)this)->WriteCompositionString(hWnd, 0x10f, wParam, lParam);
+        if (!Locale_MakeLocaleAvailable(&previous, &mCompData.mStringData)) {
+            IMEMessage* const message = NewIMEMessage(0x2ac44c14);
+            message->mpData = &mCompData;
+            Post(message);
+        }
+        if (caret != mCompData.mnCaretPosition) {
+            IMEMessage* const message = NewIMEMessage(0x2ac44c1a);
+            message->mpData = &mCompData;
+            Post(message);
+        }
+        if (mCompData.mbCompositionStarted) {
+            for (unsigned i = 0, length = (unsigned)(mCompData.mResultStringData.mpEnd - mCompData.mResultStringData.mpBegin); i < length; ++i)
+                ((IMEServerWin32*)this)->SetCompositionWindow(mCompData.mResultStringData.mpBegin[i], 0, 0);
+            IMEMessage* const message = NewIMEMessage(0x2ac44c1b);
+            message->mpData = &mCompData;
+            Post(message);
+            mCompData.mbCompositionStarted = false;
+        } else if (mbCancelPending) {
+            HIMC const context = ImmGetContext(hWnd);
+            if (context) {
+                ImmNotifyIME(context, 0x15, 1, 0);   // NI_COMPOSITIONSTR, CPS_COMPLETE
+                ImmReleaseContext(hWnd, context);
+            }
+        }
+        *pbHandled = true;
+        return 1;
+    }
+    case 0x281: { // WM_IME_SETCONTEXT
+        HIMC const context = ImmGetContext(mhWnd);
+        if (context)
+            ImmReleaseContext(mhWnd, context);
+        *pbHandled = true;
+        return DefWindowProcA(hWnd, 0x281, wParam, 0);
+    }
+    case 0x282:   // WM_IME_NOTIFY
+        *pbHandled = true;
+        switch (wParam) {
+        case 5: { // IMN_OPENCANDIDATE
+            SetIMECandidateListData(hWnd, 0x282, wParam, lParam);
+            Post(NewIMEMessage(0x2ac44ed1));
+            IMEMessage* const message = NewIMEMessage(0x2ac44ed8);
+            message->mpData = &mCandidateData;
+            Post(message);
+            break;
+        }
+        case 4: { // IMN_CLOSECANDIDATE
+            IMEMessage* const message = NewIMEMessage(0x2ac44ed4);
+            message->mpData = &mCandidateData;
+            Post(message);
+            mCandidateData.Clear();
+            break;
+        }
+        case 3: { // IMN_CHANGECANDIDATE
+            SetIMECandidateListData(hWnd, 0x282, wParam, lParam);
+            IMEMessage* const message = NewIMEMessage(0x2ac44ed8);
+            message->mpData = &mCandidateData;
+            Post(message);
+            break;
+        }
+        case 8: { // IMN_SETOPENSTATUS
+            HIMC const context = ImmGetContext(mhWnd);
+            if (context)
+                ImmReleaseContext(mhWnd, context);
+            *pbHandled = false;
+            return 0;
+        }
+        case 6: { // IMN_SETCONVERSIONMODE
+            HIMC const context = ImmGetContext(mhWnd);
+            if (context) {
+                ImmGetConversionStatus(context, &mConversion, &mSentence);
+                ImmReleaseContext(mhWnd, context);
+            }
+            *pbHandled = false;
+            return 0;
+        }
+        case 1:   // IMN_CLOSESTATUSWINDOW
+        case 2:   // IMN_OPENSTATUSWINDOW
+        case 7:   // IMN_SETSENTENCEMODE
+            *pbHandled = false;
+            return 0;
+        }
+        return 1;
+
+    case 0x284:   // WM_IME_COMPOSITIONFULL
+    case 0x286:   // WM_IME_CHAR
+        *pbHandled = true;
+        return 1;
+    }
+    return 0;
 }
 
 // Globals this file owns

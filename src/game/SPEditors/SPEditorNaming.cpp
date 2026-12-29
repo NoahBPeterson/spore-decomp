@@ -31,6 +31,7 @@
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
 #include "cSPUILayout.h"
+#include "EA/UTFWin/IWindowMgr.h"
 namespace SP { class INameGenerator; }
 namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -141,7 +142,7 @@ class IWindowManager {
 };
 }
 namespace SP {
-IWindowManager* WindowManager();
+EA::UTFWin::IWindowMgr* WindowManager();
 }
 namespace SP {
 struct cSPEditorNamingWinProc {
@@ -170,7 +171,7 @@ class cSPEditorNaming_s005b_eaf0 : public cSPEditorNamingWinProc {
   struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator; } mNamePrompt;  // +0x24
   IWindow* mOriginalParent;                  // +0x34
 
-  void SetDisplayText(const wchar_t* text);  // 0x005bf950 (SP::cSPEditorNaming::SetDisplayText)
+  __declspec(noinline) void SetDisplayText(const wchar_t* text);  // 0x005bf950 (SP::cSPEditorNaming::SetDisplayText)
   void ResetParentWin();  // 0x005bfb70 (SP::cSPEditorNaming::ResetParentWin)
 };
 }
@@ -178,9 +179,7 @@ class cSPEditorNaming_s005b_eaf0 : public cSPEditorNamingWinProc {
 
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-namespace eastl {
-extern wchar_t gEmptyString[2];
-}
+extern wchar_t gEmptyString16[];  // @ 0x01667bac
 namespace eastl {
 template <typename T>
 inline unsigned int CharStrlen(const T* p) {
@@ -198,7 +197,7 @@ class wstring {
   wchar_t* mpCapacity;
   int mAllocator;
   wstring() {
-    mpEnd = mpBegin = gEmptyString;
+    mpEnd = mpBegin = gEmptyString16;
     mpCapacity = mpBegin + 1;
   }
   wstring(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
@@ -370,20 +369,12 @@ class IMessageServer {
 }
 }
 using EA::UTFWin::IWindow_s005b_fb90;
-class cSPUILayout_s005b_fb90 {
- public:
-  PV(0)
-  virtual int AddRef();
-  virtual int Release();
-  cSPUILayout_s005b_fb90();
-  IWindow_s005b_fb90* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  bool Init(const EA::ResourceMan::Key& key, bool b, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
-  void SetParentWin(IWindow_s005b_fb90* parent, bool b, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
-  void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
-  char pad[0x18 - 4];
-};
+// cSPUILayout::FindWindowByID, returning this file's view of the window
+static __forceinline IWindow_s005b_fb90* FindWindow(cSPUILayout* layout, uint32_t id) {
+  return (IWindow_s005b_fb90*)layout->FindWindowByID(id, true);
+}
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();
+EA::Messaging::Server* MessageServer();
 }
 namespace SP {
 class IWindowManager_s005b_fb90 {
@@ -396,6 +387,7 @@ class IWindowManager_s005b_fb90 {
 namespace SP {
 IWindowManager_s005b_fb90* WindowManager_s005b_fb90();
 }
+static __forceinline EA::Messaging::IMessageServer* GetMessageServer() { return (EA::Messaging::IMessageServer*)SP::MessageServer(); }
 namespace SP {
 }
 namespace SP {
@@ -452,7 +444,7 @@ class cSPEditorNaming_s00d0_e170 : public EA::UTFWin::IWinProc_s005b_fb90, publi
   bool mIsExpanded;                              // +0x10
   bool mAllowNameEdit;                           // +0x11
   EA::AutoRefCount_s005b_fb90<cSPNameGuard_s005b_fb90> mNameGuard;     // +0x14
-  EA::AutoRefCount_s005b_fb90<cSPUILayout_s005b_fb90> mLayout;         // +0x18
+  EA::AutoRefCount_s005b_fb90<cSPUILayout> mLayout;         // +0x18
   cISPEditorNameProvider_s005b_fb90* mpDataProvider;        // +0x1c
   unsigned int mNameType;                        // +0x20
   eastl::wstring mNamePrompt;                    // +0x24
@@ -470,34 +462,10 @@ class cSPEditorNaming_s00d0_e170 : public EA::UTFWin::IWinProc_s005b_fb90, publi
   void SetDataProvider(cISPEditorNameProvider_s005b_fb90* provider);  // 0x005bfcc0 (SP::cSPEditorNaming::SetDataProvider)
   void Init(cISPEditorNameProvider_s005b_fb90* provider, IWindow_s005b_fb90* parent, uint32_t layoutID, bool allowNameEdit, unsigned int nameType);  // 0x005bfd40 (SP::cSPEditorNaming::Init)
   void SetPrompt(const wchar_t* prompt);  // 0x005c0320 (SP::cSPEditorNaming::SetPrompt)
-  void SetDisplayText(const wchar_t* text);  // 0x005bf950 (SP::cSPEditorNaming::SetDisplayText)
+  __forceinline void SetDisplayText(const wchar_t* text) { ((cSPEditorNaming_s005b_eaf0*)this)->SetDisplayText(text); }  // 0x005bf950
 };
 }
 // ---- items of slice s005bfb90 end
-
-// ---- items of slice s0064dbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl FUN_0064aba0(void* param);  // 0x0064aba0
-namespace SP {
-struct cSPEditorNaming_s0064_dbd0 {
-    char pad0[0x10];
-    bool mIsExpanded;          // +0x10
-    bool mAllowNameEdit;       // +0x11
-    char pad1[0x14 - 0x12];
-    void* mNameGuard;          // +0x14
-    void* mLayout;             // +0x18
-    void* mpDataProvider;      // +0x1c
-    uint32_t mNameType;        // +0x20
-    char pad2[0x34 - 0x24];
-    void* mOriginalParent;     // +0x34
-    char pad3[0x224];
-    uint32_t f224;             // +0x224
-    char pad4[0x234 - 0x228];
-    bool f234;                 // +0x234
-
-    bool DoMessage(void* sender, int* msg);  // 0x0064dbd0 (SP::cSPEditorNaming::DoMessage)
-};  // namespace SP
-}
-// ---- items of slice s0064dbd0 end
 
 // @ 0x005bf8c0
 bool cResourceFilter::IsValid(const EA::ResourceMan::Key_s005b_eaf0& unused, const EA::ResourceMan::Key_s005b_eaf0* key)
@@ -548,7 +516,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
           float pt[2];
           pt[0] = px;
           pt[1] = py;
-          IWindow* picked = WindowManager()->PickWindow(pt);
+          IWindow* picked = ((IWindowManager*)WindowManager())->PickWindow(pt);
           IWindow* root = (IWindow*)((cSPUILayout*)mLayout)->FindWindowByID(0x272eb68e, true);
           for (IWindow* w = picked; w != root; w = w->GetParent()) {
             if (!w) {
@@ -592,19 +560,19 @@ void cSPEditorNaming_s005b_eaf0::ResetParentWin()
 namespace SP {
 void cSPEditorNaming_s00d0_e170::Shutdown()
 {
-  IWindow_s005b_fb90* window = mLayout->FindWindowByID(0xc7ceb1bd, true);
+  IWindow_s005b_fb90* window = FindWindow(mLayout, 0xc7ceb1bd);
   if (window)
     window->RemoveWinProc(mNameGuard);
   if (mNameGuard)
     mNameGuard = 0;
-  window = mLayout->FindWindowByID(0x272eb68e, true);
+  window = FindWindow(mLayout, 0x272eb68e);
   if (window)
     window->RemoveWinProc(this);
-  MessageServer()->RemoveHandler(this, 0x14418c3f, -9999);
-  MessageServer()->RemoveHandler(this, 0x7aa519dc, -9999);
-  MessageServer()->RemoveHandler(this, 0x1ee1001, -9999);
-  if (mLayout->FindWindowByID(0x5415e48, true))
-    MessageServer()->AddHandler(this, 0x73127e6);
+  GetMessageServer()->RemoveHandler(this, 0x14418c3f, -9999);
+  GetMessageServer()->RemoveHandler(this, 0x7aa519dc, -9999);
+  GetMessageServer()->RemoveHandler(this, 0x1ee1001, -9999);
+  if (FindWindow(mLayout, 0x5415e48))
+    GetMessageServer()->AddHandler(this, 0x73127e6);
   if (mLayout) {
     mLayout->Shutdown(true);
     mLayout = 0;
@@ -617,7 +585,7 @@ void cSPEditorNaming_s00d0_e170::Shutdown()
 namespace SP {
 void cSPEditorNaming_s00d0_e170::SetTagField(bool enabled)
 {
-  IWindow_s005b_fb90* window = mLayout->FindWindowByID(0x272eb68e, true);
+  IWindow_s005b_fb90* window = FindWindow(mLayout, 0x272eb68e);
   if (window)
     window->SetFlag(2, enabled);
 }
@@ -630,12 +598,12 @@ void cSPEditorNaming_s00d0_e170::SetDataProvider(cISPEditorNameProvider_s005b_fb
   mpDataProvider = provider;
   if (provider) {
     SetDisplayText(provider->GetName());
-    IWindow_s005b_fb90* window = mLayout->FindWindowByID(0xaddc11ef, true);
+    IWindow_s005b_fb90* window = FindWindow(mLayout, 0xaddc11ef);
     if (window) {
       const wchar_t* tag = mpDataProvider->GetTag();
       window->SetCaption(tag);
     }
-    window = mLayout->FindWindowByID(0x5415e48, true);
+    window = FindWindow(mLayout, 0x5415e48);
     if (window) {
       const wchar_t* desc = mpDataProvider->GetDescription();
       window->SetCaption(desc);
@@ -648,27 +616,27 @@ void cSPEditorNaming_s00d0_e170::SetDataProvider(cISPEditorNameProvider_s005b_fb
 namespace SP {
 void cSPEditorNaming_s00d0_e170::Init(cISPEditorNameProvider_s005b_fb90* provider, IWindow_s005b_fb90* parent, uint32_t layoutID, bool allowNameEdit, unsigned int nameType)
 {
-  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005b_fb90();
+  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
   mLayout->Init(EA::ResourceMan::Key(layoutID, 0x510a95b, 0x40464100), true, 0x5b598fa);
-  mLayout->SetParentWin(parent, true, 0x5b598fa);
+  mLayout->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
   mAllowNameEdit = allowNameEdit;
   mNameType = allowNameEdit ? nameType : 0;
   mIsExpanded = false;
   mOriginalParent = parent;
   SetDataProvider(provider);
-  MessageServer()->AddHandler(this, 0x7aa519dc);
-  MessageServer()->AddHandler(this, 0x14418c3f);
-  MessageServer()->AddHandler(this, 0x1ee1001);
-  if (mLayout->FindWindowByID(0x5415e48, true))
-    MessageServer()->AddHandler(this, 0x73127e6);
-  IWindow_s005b_fb90* window = mLayout->FindWindowByID(0x272eb68e, true);
+  GetMessageServer()->AddHandler(this, 0x7aa519dc);
+  GetMessageServer()->AddHandler(this, 0x14418c3f);
+  GetMessageServer()->AddHandler(this, 0x1ee1001);
+  if (FindWindow(mLayout, 0x5415e48))
+    GetMessageServer()->AddHandler(this, 0x73127e6);
+  IWindow_s005b_fb90* window = FindWindow(mLayout, 0x272eb68e);
   if (window) {
     window->SetFlag(1, true);
     window->AddWinProc(this);
   }
   if (!mAllowNameEdit) {
-    IWindow_s005b_fb90* src = mLayout->FindWindowByID(0x272eb68e, true);
-    IWindow_s005b_fb90* dst = mLayout->FindWindowByID(0x56c1e03, true);
+    IWindow_s005b_fb90* src = FindWindow(mLayout, 0x272eb68e);
+    IWindow_s005b_fb90* dst = FindWindow(mLayout, 0x56c1e03);
     if (src && dst) {
       IWindow_s005b_fb90* d = src->GetDrawable();
       EA::UTFWin::IColorDrawable* srcColors = d ? (EA::UTFWin::IColorDrawable*)d->Cast(0x103c1908) : 0;
@@ -680,7 +648,7 @@ void cSPEditorNaming_s00d0_e170::Init(cISPEditorNameProvider_s005b_fb90* provide
       }
     }
   }
-  IWindow_s005b_fb90* nameWindow = mLayout->FindWindowByID(0xc7ceb1bd, true);
+  IWindow_s005b_fb90* nameWindow = FindWindow(mLayout, 0xc7ceb1bd);
   if (nameWindow) {
     mNameGuard = new ("Editor", 0, 0, 0, 0) cSPNameGuard_s005b_fb90();
     nameWindow->AddWinProc(mNameGuard);
@@ -725,24 +693,24 @@ bool cSPEditorNaming_s00d0_e170::HandleUIMessage(IWindow_s005b_fb90* window, con
       } else if (msg->mParam2 == 9 && msg->mpSource) {
         uint32_t id = msg->mpSource->GetControlID();
         if (id == 0xc7ceb1bd) {
-          IWindow_s005b_fb90* next = mLayout->FindWindowByID(0xaddc11ef, true);
+          IWindow_s005b_fb90* next = FindWindow(mLayout, 0xaddc11ef);
           if (next) {
             WindowManager_s005b_fb90()->SetFocusWindow(0, next);
             return true;
           }
         } else if (id == 0xaddc11ef) {
-          IWindow_s005b_fb90* next = mLayout->FindWindowByID(0x5415e48, true);
+          IWindow_s005b_fb90* next = FindWindow(mLayout, 0x5415e48);
           if (next) {
             WindowManager_s005b_fb90()->SetFocusWindow(0, next);
             return true;
           }
-          next = mLayout->FindWindowByID(0xc7ceb1bd, true);
+          next = FindWindow(mLayout, 0xc7ceb1bd);
           if (next) {
             ((IWindowManager_s005b_fb90*)WindowManager())->SetFocusWindow(0, next);
             return true;
           }
         } else if (id == 0x5415e48) {
-          IWindow_s005b_fb90* next = mLayout->FindWindowByID(0xc7ceb1bd, true);
+          IWindow_s005b_fb90* next = FindWindow(mLayout, 0xc7ceb1bd);
           if (next) {
             WindowManager_s005b_fb90()->SetFocusWindow(0, next);
             return true;
@@ -766,7 +734,7 @@ namespace SP {
 void cSPEditorNaming_s00d0_e170::SetPrompt(const wchar_t* prompt)
 {
   ((eastl::basic_string<wchar_t, eastl::allocator>*)&mNamePrompt)->assign(prompt, prompt + eastl::CharStrlen(prompt));
-  IWindow_s005b_fb90* window = mLayout->FindWindowByID(0xc7ceb1bd, true);
+  IWindow_s005b_fb90* window = FindWindow(mLayout, 0xc7ceb1bd);
   if (window)
     SetDisplayText(window->GetCaption());
 }
@@ -779,14 +747,14 @@ void cSPEditorNaming_s00d0_e170::SetExpanded(bool expanded)
   if (mIsExpanded != expanded) {
     mIsExpanded = expanded;
     if (expanded) {
-      IWindow_s005b_fb90* window = mLayout->FindWindowByID(0x272eb68e, true);
+      IWindow_s005b_fb90* window = FindWindow(mLayout, 0x272eb68e);
       if (window)
         ((EA::UTFWin::IButtonDrawable*)window->Cast(0x8ed27e7a))->SetImageState(4, true);
-      window = mLayout->FindWindowByID(0x453ef531, true);
+      window = FindWindow(mLayout, 0x453ef531);
       if (window)
         ((EA::UTFWin::IButtonDrawable*)window->Cast(0x8ed27e7a))->SetImageState(4, true);
       if (mAllowNameEdit) {
-        IWindow_s005b_fb90* nameWindow = mLayout->FindWindowByID(0xc7ceb1bd, true);
+        IWindow_s005b_fb90* nameWindow = FindWindow(mLayout, 0xc7ceb1bd);
         if (nameWindow) {
           nameWindow->SetFlag(1, true);
           EA::UTFWin::ITextEdit* edit = (EA::UTFWin::ITextEdit*)nameWindow->Cast(0xcf428691);
@@ -794,32 +762,32 @@ void cSPEditorNaming_s00d0_e170::SetExpanded(bool expanded)
           edit->SelectAll();
           WindowManager_s005b_fb90()->SetFocusWindow(0, nameWindow);
         }
-        window = mLayout->FindWindowByID(0xd0e6d04b, true);
+        window = FindWindow(mLayout, 0xd0e6d04b);
         if (window)
           window->SetFlag(1, false);
       }
-      window = mLayout->FindWindowByID(0xaddc11ef, true);
+      window = FindWindow(mLayout, 0xaddc11ef);
       if (window)
         window->SetFlag(2, true);
-      window = mLayout->FindWindowByID(0x5415e48, true);
+      window = FindWindow(mLayout, 0x5415e48);
       if (window)
         window->SetFlag(2, true);
-      window = mLayout->FindWindowByID(0x552c901, true);
+      window = FindWindow(mLayout, 0x552c901);
       if (window && mNameType) {
         window->SetFlag(1, true);
         window->SetFlag(2, true);
       }
       RecordEvent2(0x6871e3b9, 0x46adfee);
-      MessageServer()->PostMSG(0x716d445, 0, 0);
+      GetMessageServer()->PostMSG(0x716d445, 0, 0);
     } else {
-      IWindow_s005b_fb90* window = mLayout->FindWindowByID(0x272eb68e, true);
+      IWindow_s005b_fb90* window = FindWindow(mLayout, 0x272eb68e);
       if (window)
         ((EA::UTFWin::IButtonDrawable*)window->Cast(0x8ed27e7a))->SetImageState(4, false);
-      window = mLayout->FindWindowByID(0x453ef531, true);
+      window = FindWindow(mLayout, 0x453ef531);
       if (window)
         ((EA::UTFWin::IButtonDrawable*)window->Cast(0x8ed27e7a))->SetImageState(4, false);
       if (mAllowNameEdit) {
-        IWindow_s005b_fb90* nameWindow = mLayout->FindWindowByID(0xc7ceb1bd, true);
+        IWindow_s005b_fb90* nameWindow = FindWindow(mLayout, 0xc7ceb1bd);
         if (nameWindow)
           nameWindow->SetFlag(1, false);
         eastl::wstring name(nameWindow->GetCaption());
@@ -831,63 +799,30 @@ void cSPEditorNaming_s00d0_e170::SetExpanded(bool expanded)
           SetDisplayText(text);
           mpDataProvider->SetName(text);
         }
-        window = mLayout->FindWindowByID(0xd0e6d04b, true);
+        window = FindWindow(mLayout, 0xd0e6d04b);
         if (window)
           window->SetFlag(1, true);
       }
-      window = mLayout->FindWindowByID(0xaddc11ef, true);
+      window = FindWindow(mLayout, 0xaddc11ef);
       if (window) {
         const wchar_t* tag = window->GetCaption();
         mpDataProvider->SetTag(tag);
         window->SetFlag(2, false);
       }
-      window = mLayout->FindWindowByID(0x5415e48, true);
+      window = FindWindow(mLayout, 0x5415e48);
       if (window) {
         const wchar_t* desc = window->GetCaption();
         mpDataProvider->SetDescription(desc);
         window->SetFlag(2, false);
       }
-      window = mLayout->FindWindowByID(0x552c901, true);
+      window = FindWindow(mLayout, 0x552c901);
       if (window) {
         window->SetFlag(1, false);
         window->SetFlag(2, false);
       }
       RecordEvent2(0x6871e3b9, 0x46adfee);
-      MessageServer()->PostMSG(0x716d446, 0, 0);
+      GetMessageServer()->PostMSG(0x716d446, 0, 0);
     }
   }
 }
 }  // namespace SP
-
-// @ 0x0064dbd0
-bool SP::cSPEditorNaming_s0064_dbd0::DoMessage(void* sender, int* msg)
-{
-    (void)sender;
-    int kind = msg[2];
-    // approximate reconstruction of the large hash-switch handler
-    if (kind == 1) {
-        int a = msg[4];
-        int b = msg[5];
-        if (mIsExpanded)
-            return true;
-        if (a == 0x42) {
-            if (b != 0 && mNameGuard)
-                return false;
-        }
-        return true;
-    }
-    if (kind == 0x17) {
-        if (mAllowNameEdit)
-            return true;
-        if (msg[3] == -0xe) {
-            FUN_0064aba0((char*)this + 0x14c);
-            return true;
-        }
-        if (msg[3] == 0x447060a) {
-            FUN_0064aba0((char*)this + 0x14c);
-            return true;
-        }
-        return false;
-    }
-    return false;
-}

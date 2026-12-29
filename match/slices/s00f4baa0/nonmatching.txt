@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00f4bcb0 549  ApplyGlobalBrush: 0x104 frame (localVary + rotation temps + cBrushTextureInfo + cBrushHeightInfo) and RandomRange x87 arg setup; register schedule differs; equiv FAIL: 5/5 valid inputs mismatched, first: memory .data @01601760 (orig 0 vs ours 530faf20); only 5/400 inputs survive the harness's pointer validation

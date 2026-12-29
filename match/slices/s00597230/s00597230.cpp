@@ -1139,14 +1139,16 @@ bool cCollectableItems::UnlockItemFromRowType(fixed_vector_u64& out, int state, 
 void cCollectableItems::Reset()
 {
     mNumUnlocksPerLevel.clear();
-    mStaticItemInfos.DoFreeNodes(mStaticItemInfos.mpBucketArray, mStaticItemInfos.mnBucketCount);
-    mStaticItemInfos.mnElementCount = 0;
-    mItemSets.DoNukeSubtree(mItemSets.mAnchor.mpNodeParent);
-    mItemSets.mAnchor.mpNodeRight = (cItemSetTreeNode*)&mItemSets.mAnchor;
-    mItemSets.mAnchor.mpNodeLeft = (cItemSetTreeNode*)&mItemSets.mAnchor;
-    mItemSets.mAnchor.mpNodeParent = 0;
-    mItemSets.mAnchor.mColor = 0;
-    mItemSets.mnSize = 0;
+    StaticInfoMap* infos = &mStaticItemInfos;
+    infos->DoFreeNodes(infos->mpBucketArray, infos->mnBucketCount);
+    infos->mnElementCount = 0;
+    cItemSetRBTree* sets = &mItemSets;
+    sets->DoNukeSubtree(sets->mAnchor.mpNodeParent);
+    sets->mAnchor.mpNodeRight = (cItemSetTreeNode*)&sets->mAnchor;
+    sets->mAnchor.mpNodeLeft = (cItemSetTreeNode*)&sets->mAnchor;
+    sets->mAnchor.mpNodeParent = 0;
+    sets->mAnchor.mColor = 0;
+    sets->mnSize = 0;
     mItemStatusInfos.clear();
     mItemLevels.clear();
 }

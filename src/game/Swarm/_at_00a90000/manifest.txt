@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/Swarm/_at_00a90000.cpp  ??1cEffectParams@@QAE@XZ  00a99870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ??0cEffectParams@@QAE@XZ  00a99b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Update@cEmitter@@QAEXM@Z  00a97830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?RegisterMeshStreamers2@@YAX_N@Z  00a938d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ??1cMetaParticlesEffect@@QAE@XZ  00a93910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -18,6 +20,8 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?LightEffectSub_Read@@YAXPAXHPAULightEffectSub@@@Z  00a99040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?LightEffectSub_CreateAndRead@@YAPAULightEffectSub@@PAXH@Z  00a990d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  _Elem1C_copy_range  00a99190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?resize@SwarmRecVec@@QAEXI@Z  00a99a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?Insert@cElemVec@@QAEXPAUcElem@@PBU2@@Z  00a9a630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Advance@cTimedState@@QAEXM@Z  00a9ae00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  _FUN_00a9af40  00a9af40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Destroy@cField@@QAEXXZ  00a9b1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -42,3 +46,21 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9ae50@@YAXPBMPAM@Z  00a9ae50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a943a0@cFastParticlesEffect@Swarm@EA@@QAEXXZ  00a943a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9ba20@@YAHPAVGatherer_s00a9_ba20@@PAVKeySource_s00a9_ba20@@PAUKey_s00a9_ba20@@H@Z  00a9ba20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9a930@@YAXPAVIStream@IO@EA@@HPAUcParticlesDescription_s00a9a930@@@Z  00a9a930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?ResetParticle@cEffectSpawner@@QAEXPAUcParticle@@@Z  00a94b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?UpdateBasis@SwarmEmitter@@QAEXPAM@Z  00a9b480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?UpdateParticleCheap@cMetaParticlesEffect_s00a9_dc00@@QAE_NPAUcMetaParticle@@M@Z  00a9b780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9b8d0@ParticleEmitter@@QAE_NPAUcParticle_s00a9_ce00@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a9b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?SetTransforms@cSwarmEffectBase_s00a9bb80@@QAEXABUcSPTransform@@0@Z  00a9bb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?Reset@cField@@QAEXH@Z  00a9b270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?UpdateParticle@cMetaParticlesEffect_s00a9_dc00@@QAE_NPAUcMetaParticle@@M@Z  00a9dc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9aff0@@YAXMPBUcElemVec@@PBMPAM@Z  00a9aff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?SpawnC@cEmitter@@QAEXM@Z  00a975e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?resizeZero@SwarmRecVec@@QAEXI@Z  00a99a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?SetFloatParams@cFastParticlesEffect@Swarm@EA@@UAE_NHPBMH@Z  00a94220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?Init@cFastParticlesEffect@Swarm@EA@@UAEXPAVcIEffectsWorld@23@PAVcIEffectsManager@23@PAUcEffectParams@23@@Z  00a94800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?ConstrainLocal@SwarmEmitter@@QAE_NPAUParticle_s00a9_bf20@@@Z  00a9c710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?SetTransforms@cFastParticlesEffect@Swarm@EA@@UAEXABUcTransform@23@0@Z  00a94940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+
+../src/game/Swarm/_at_00a90000.cpp  ?SetParameter@SwarmEmitter@@QAE_NHPAMH@Z  00a9ca50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?SpawnA@cEmitter@@QAEXM@Z  00a96cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

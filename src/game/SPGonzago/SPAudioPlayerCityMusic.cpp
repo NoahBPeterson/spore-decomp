@@ -136,6 +136,12 @@ struct cCreatureBase {
 };
 namespace SP {
 namespace Audio {
+// What AddNote returns: the values of the note it appended.
+struct NewNote {
+    uint32_t mPitch;
+    float    mDuration;
+    uint32_t mState;                             // 2: rest, 1: not a suggested step, 0: fine
+};
 struct cPlayerCityMusic {
     char         pad000[0x100];
     uint8_t      m100;                           // +0x100  paused flag
@@ -183,6 +189,8 @@ struct cPlayerCityMusic {
     bool        SelectRhythm(uint32_t);          // 0x00eacdb0
     bool        SelectInstrument(uint32_t);      // 0x00eace30
     void        PlayMelody(uint32_t);            // 0x00eaceb0
+    NewNote     AddNote();                       // 0x00eaf510
+    void        RemoveNote(uint32_t);            // 0x00eae610
     void        PlayNote(uint32_t);              // 0x00eacf10
     void        FUN_00eacf70(uint8_t);           // 0x00eacf70
     void        Pause(uint8_t);                  // 0x00eacff0
@@ -312,6 +320,7 @@ struct cPlayerCityMusic_s00ea_d1a0 {
 
     // The fields below live past 0x1c4; keep the layout explicit.
     void Reset(char param);  // 0x00ead1a0 (SP::Audio::cPlayerCityMusic::Reset)
+    bool LoadData(void* in);  // 0x00eb0b70 (SP::Audio::cPlayerCityMusic::LoadData)
     void Start(int arg);  // 0x00ead6f0 (SP::Audio::cPlayerCityMusic::Start)
     void Stop();  // 0x00ead7b0 (SP::Audio::cPlayerCityMusic::Stop)
     void SetNotePitch(int idx, int pitch);  // 0x00ead870 (SP::Audio::cPlayerCityMusic::SetNotePitch)
@@ -532,7 +541,6 @@ struct PlayerMusic {
     VecU   mVec1cc;               // +0x1cc
     VecU   mVec1e0;               // +0x1e0
 
-    void AddNote(u32 *pOut);           // 0x00eaf510
     void MoveNote(u32 noteIndex, u32 numMoved);  // 0x00eaf8d0
 };
 // ---- items of slice s00eaefa0 end
@@ -626,9 +634,18 @@ public:
     uint8_t  mPad064[0x08];                                     // 0x064
 };
 class cMusicRing;
+// eastl::ring_buffer_iterator
 struct cRingIter {
     cMusicRing* mpRing;                                         // 0x00
     cResourceCityMusic* mpState;                                // 0x04
+
+    cRingIter() {}
+    cRingIter(cMusicRing* pRing, cResourceCityMusic* pState) : mpRing(pRing), mpState(pState) {}
+    cRingIter(const cRingIter& x) : mpRing(x.mpRing), mpState(x.mpState) {}
+    cRingIter& operator++();
+    cRingIter& operator--();
+    cRingIter& operator+=(int n);
+    cRingIter operator+(int n) const { return cRingIter(*this) += n; }
 };
 class cMusicRing {
 public:
@@ -692,13 +709,14 @@ public:
 };
 class cPlayerCityMusic_s00eb_0ea0 {
 public:
-    cPlayerCityMusic_s00eb_0ea0();
+    cPlayerCityMusic_s00eb_0ea0* Construct();                  // 0x00eb0ea0
     virtual void v00() = 0;
 
     u8 SaveData(cResourceCityMusic* pState);                    // 0x00eb0390
     void ResetUndoBuffer();                                     // 0x00eb10d0
     void AddUndoState();                                        // 0x00eb1170
     bool HandleMessage(int32_t nType, cEapdMessage* pMessage);  // 0x00eb12a0
+    __forceinline cPlayerCityMusic_s00eb_0ea0* Player();        // the player of its IHandler part
     void FUN_00eb0460();                                        // 0x00eb0460
     void Reset(bool bFull);                                     // 0x00ead1a0
 
@@ -856,32 +874,55 @@ virtual void v54();
     virtual void v58();
 };
 // 0x00a206f0 uses the C-linkage EA::Audio::GetSystemAT declared above
-static void NoteEvent(int which, int val, int tagB)
+// Sends one value of the city-music display to the audio system.
+static __forceinline void EmitNoteValue(unsigned id, float value)
 {
-    AT* at = (AT*)GetSystemAT();
+    AT* const at = (AT*)GetSystemAT();
     if (at) {
         at->v38(0x3cdd1a9);
-        at->v40(0x34753a7, which);
-        float f = (float)val;
-        if (val < 0)
-            f += 4294967296.0f;
-        at->v3c(0x34753aa, f);
-        at->v58();
-    }
-    at = (AT*)GetSystemAT();
-    if (at) {
-        at->v38(0x3cdd1a9);
-        at->v40(0x34753a7, tagB);
-        at->v3c(0x34753aa, (float)val);
+        at->v40(0x34753a7, id);
+        at->v3c(0x34753aa, value);
         at->v58();
     }
 }
+// eastl::vector<unsigned>, 0x14 bytes
+struct AmbienceKeyVector {
+    unsigned* mpBegin;        // +0x00
+    unsigned* mpEnd;          // +0x04
+    unsigned* mpCapacity;     // +0x08
+    char pad0c[0x14 - 0x0c];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    unsigned& operator[](unsigned i) { return *(mpBegin + i); }
+};
+// eastl::list<unsigned>: the anchor node's links
+struct AmbienceKeyList {
+    cListNode* mpNext;        // +0x00
+    cListNode* mpPrev;        // +0x04
+    unsigned& front() { return (unsigned&)mpNext->mKey_08; }
+    void pop_front()
+    {
+        cListNode* const node = mpNext;
+        node->mpPrev_04->mpNext_00 = node->mpNext_00;
+        node->mpNext_00->mpPrev_04 = node->mpPrev_04;
+        operator delete[](node);
+    }
+    void push_back(const unsigned& value) { Insert((cListNode*)this, value); }
+    static __forceinline void Insert(cListNode* position, const unsigned& value)
+    {
+        cListNode* const node = (cListNode*)operator new[](0xc, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        if (&node->mKey_08)
+            node->mKey_08 = value;
+        node->mpNext_00 = position;
+        node->mpPrev_04 = position->mpPrev_04;
+        position->mpPrev_04->mpNext_00 = node;
+        position->mpPrev_04 = node;
+    }
+};
 struct cPlayerCityMusic_s00ea_e0f0 {
     char   pad0[0x110];
-    unsigned mNoteStateIdx;   // +0x110
-    float* mNoteStatesBegin;  // +0x114
-    float* mNoteStatesEnd;    // +0x118
-    char   pad11c[0x128 - 0x11c];
+    unsigned mAmbienceCount;  // +0x110 slots in use
+    AmbienceKeyVector mAmbiences;  // +0x114 the ambience in each slot, 0 when free
     float* mVec128B;          // +0x128
     float* mVec128E;          // +0x12c
     char   pad130[0x13c - 0x130];
@@ -890,14 +931,14 @@ struct cPlayerCityMusic_s00ea_e0f0 {
     char   pad144[0x150 - 0x144];
     float  mDownbeat;         // +0x150
     char   pad154[0x1b8 - 0x154];
-    int*   mList1b8;          // +0x1b8
-    char   pad1bc[0x1cc - 0x1bc];
+    AmbienceKeyList mAmbienceOrder;  // +0x1b8 oldest first
+    char   pad1c0[0x1cc - 0x1c0];
     int*   mNoteDegB;         // +0x1cc
     int*   mNoteDegE;         // +0x1d0
     char   pad1d4[0x1e0 - 0x1d4];
     float* mVec1e0B;          // +0x1e0
     float* mVec1e0E;          // +0x1e4
-    void DeselectAmbience(float value, unsigned* idx, float* out);  // 0x00eae0f0 (cPlayerCityMusic::DeselectAmbience)
+    void DeselectAmbience(unsigned ambience, unsigned* slot, unsigned* replaced);  // 0x00eae0f0 (cPlayerCityMusic::DeselectAmbience)
     void RemoveNote(unsigned idx);  // 0x00eae610 (cPlayerCityMusic::RemoveNote)
 };
 struct IStream;
@@ -983,8 +1024,6 @@ struct cPlayerCityMusic_s00ea_ffc0 {
 };
 typedef          int   s32;
 void* __cdecl    FUN_00eaf410(void* first, void* last, void* dest);                          // 0xeaf410
-void  __fastcall FUN_00eaf510(void* self, int, void* out);                                   // 0xeaf510 AddNote
-void  __fastcall FUN_00eae610(void* self, int, u32 idx);                                     // 0xeae610 RemoveNote
 void  __fastcall FUN_00ead1a0(void* self, int, u8 flag);                                     // 0xead1a0 Reset
 void  __fastcall FUN_00eb0230(void* self, int, u32 n);                                       // 0xeb0230
 void  __fastcall FUN_00eb1460(void* self, int, u32 count, void* tmp);                        // 0xeb1460
@@ -1007,11 +1046,37 @@ void  __cdecl    FUN_00eb0050(void** out, void* sCont, char* sCur, void* sCont2,
 void  __fastcall FUN_00eb0290(void* self, int, u32 n, u32* value);
 void  __fastcall FUN_00eb0460(void* self);
 void  __fastcall FUN_00eb05a0(void* self);
-u8    __fastcall FUN_00eb0b70(void* self, int, void* in);
 void  __fastcall FUN_00ead660(void* self);                                                   // 0xead660 cResourceCityMusic vector dtor
 void  __fastcall FUN_00eb0d60(void* vec, int, u32 n);
 void  __fastcall FUN_00eb0c30(void* self);
 void  __fastcall FUN_00eb0c70(void* self);
+// eastl::vector<float>, with clear() and push_back() inlined; reserve and the grow-at-end insert are its
+// out-of-line members (0x00eade60, 0x00eae430).
+struct StarRecordVector {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    void reserve(unsigned n);                                   // 0x00eade60
+    void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00eae430
+    __forceinline float* erase(float* first, float* last)
+    {
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValueEnd(mpEnd, &value);
+        }
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    float& back() { return *(mpEnd - 1); }
+};
 // eastl::vector<unsigned int>: the note degrees, pitches and times of one generated melody
 struct NoteVector
 {
@@ -1025,7 +1090,35 @@ struct NoteVector
         return first;
     }
     u32 size() const { return (u32)(mpEnd - mpBegin); }
+    u32& operator[](u32 i) { return mpBegin[i]; }
     void clear() { erase(mpBegin, mpEnd); }
+    bool empty() const { return mpBegin == mpEnd; }
+    u32& back() { return *(mpEnd - 1); }
+    void push_back(const u32& value)
+    {
+        if (mpEnd < mpCapacity) {
+            u32* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            ((SP::Audio::SoundVector*)this)->VectorInsert(mpEnd, &value);
+        }
+    }
+};
+template <class T> inline const T& MinValue(const T& a, const T& b) { return b < a ? b : a; }
+// eastl::list<unsigned int>: the ambience layers in play
+struct LayerList
+{
+    cListNode mNode;         // +0x00
+    u32 size() const
+    {
+        u32 n = 0;
+        for (const cListNode* p = mNode.mpNext_00; p != &mNode; p = p->mpNext_00)
+            ++n;
+        return n;
+    }
+    cListIter_00eadee0 erase(cListIter_00eadee0 position);
+    void resize(u32 n);
 };
 struct CityMusic
 {
@@ -1037,15 +1130,18 @@ struct CityMusic
     u32    mMinNotes;        // 0x20
     u32    mMaxNotes;        // 0x24
     u32    mWeightHi;        // 0x28
-    u8     pad_02c[0x54 - 0x2c];
-    NoteVector mVec54;       // 0x54
+    float  mStepDuration;    // 0x2c  length of one pattern step
+    u8     pad_030[0x40 - 0x30];
+    NoteVector mPatternLengths;   // 0x40  steps per rhythm pattern
+    u8     pad_04c[0x54 - 0x4c];
+    NoteVector mVec54;       // 0x54  the rhythm patterns (float*: a chance per step)
     u8     pad_060[0x68 - 0x60];
     u32    mDegreeBase;      // 0x68
     u8     pad_06c[0x74 - 0x6c];
     u32*   mDegreeTable;     // 0x74  degree lookup (7 entries)
-    u8     pad_078[0x94 - 0x78];
-    void** mppSuggestions;   // 0x94  array indexed by the previous note's degree
-    u8     pad_098[0x104 - 0x98];
+    float* mDegreeWeights[7];   // 0x78  weights of the next degree, by the last one
+    u32*   mSuggestions[7];  // 0x94  indexed by the previous note's degree
+    u8     pad_0b0[0x104 - 0xb0];
     u8     mRng[0xc];        // 0x104 RandomLinearCongruential (0x104..0x10f)
     u32    mNumActive;       // 0x110
     u32*   mActiveBegin;     // 0x114
@@ -1055,19 +1151,17 @@ struct CityMusic
     NoteVector mVecB;        // 0x13c
     u8     pad_148[0x150 - 0x148];
     float  mTotalDuration;   // 0x150
-    u32    mSomeValue;       // 0x154
+    u32    mSomeValue;       // 0x154  index of the rhythm pattern in use
     u8     pad_158[0x198 - 0x158];
     u32*   mVecCBegin;       // 0x198
     u32*   mVecCEnd;         // 0x19c
     u8     pad_1a0[0x1b8 - 0x1a0];
-    void*  mListHead;        // 0x1b8  list sentinel: [0]=prev, [1]=next
-    void*  mListTail;        // 0x1bc
-    u8     pad_1c0[0x1c4 - 0x1c0];
+    LayerList mLayers;       // 0x1b8
     u32    mRandomA;         // 0x1c4
     u32    mRandomB;         // 0x1c8
     NoteVector mVecD;        // 0x1cc
     u8     pad_1d8[0x1e0 - 0x1d8];
-    NoteVector mVecE;        // 0x1e0
+    StarRecordVector mVecE;  // 0x1e0
     void GenerateMelody();   // 0x00eb0120
 };
 static void ClearBoolVec(void** pBegin, void** pEnd)
@@ -1470,115 +1564,340 @@ void SP::Audio::cPlayerCityMusic::SetNoteDuration(int idx, float v)
 }
 
 // @ 0x00ead1a0
+// the audio system object returned by GetSystemAT, by vtable slot
+struct il2c_sys_s00ead1a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14(int);
+    virtual void s15(int, float);
+    virtual void s16(int, int);
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual int s22();
+};
+struct il2c_m1_00ead1a0 {
+    __forceinline void f() {
+        int t1018;
+        int t133;
+        t1018 = (int)(*(int*)((char*)this));
+        if (t1018 != (int)0) {
+            t133 = (int)(t1018);
+            SetGlobalProperty((int)-328821638, (float)(((unsigned int)(t133))));
+        }
+    }
+};
+struct il2c_m2_00ead1a0 {
+    __forceinline void f() {
+        int t1021;
+        int t134;
+        t1021 = (int)(*(int*)((char*)this));
+        if (t1021 != (int)0) {
+            t134 = (int)(t1021);
+            SetGlobalProperty((int)-136633517, (float)(((unsigned int)(t134))));
+        }
+    }
+};
+struct il2c_m3_00ead1a0 {
+    __forceinline void f() {
+        int t1228;
+        int t140;
+        t1228 = (int)(*(int*)((char*)this));
+        if (t1228 != (int)0) {
+            t140 = (int)(t1228);
+            SetGlobalProperty((int)2113362066, (float)(((unsigned int)(t140))));
+        }
+    }
+};
+struct il2c_m4_00ead1a0 {
+    __forceinline void f() {
+        int t1231;
+        int t141;
+        t1231 = (int)(*(int*)((char*)this));
+        if (t1231 != (int)0) {
+            t141 = (int)(t1231);
+            SetGlobalProperty((int)-876040687, (float)(((unsigned int)(t141))));
+        }
+    }
+};
+
+struct il2c_vr_s00ead1a0 { __forceinline int d4() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8() { return *(int*)((char*)this + 8) - *(int*)this; } };
+
 namespace SP { namespace Audio {
 void cPlayerCityMusic_s00ea_d1a0::Reset(char param)
 {
-    cPlayerCityMusicTail* t = SELF_TAIL;
-    if (mp_10c == 0) return;
-    unsigned i = 0;
-    int cnt = (int)((char*)mp_118 - (char*)mp_114) >> 2;
-    if (param != 0) {
-        if (cnt != 0) {
-          do {
-            int v = *(int*)((char*)mp_114 + i * 4);
-            if (v != 0) {
-                SetGlobalProperty(0x330df985, (float)(unsigned)v);
-                SetGlobalProperty(0x3fbc0a67, (float)(unsigned)(i + 1));
+    int t1002;
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t131;
+    int t1012;
+    int t1016;
+    int t1017;
+    int t1027;
+    float t1029;
+    int t1030;
+    float t135;
+    int t1031;
+    int t1034;
+    int t1037;
+    int t1043;
+    int t1049;
+    int t1055;
+    int t1059;
+    int t1060;
+    int t1061;
+    int t1062;
+    int t1063;
+    int t1066;
+    int t1069;
+    int t1075;
+    int t1080;
+    int t136;
+    int t1082;
+    int t1088;
+    int t1092;
+    float t137;
+    int t1094;
+    int t1097;
+    int t1100;
+    int t1106;
+    int t1112;
+    int t1118;
+    float t1123;
+    float v_l4;
+    int t1124;
+    int t1127;
+    int t1130;
+    int t1136;
+    int t1142;
+    int t1148;
+    int t1152;
+    int t1155;
+    int t1158;
+    int t1164;
+    int t138;
+    int t1170;
+    int t1176;
+    int t1181;
+    int t1184;
+    int t1187;
+    int t1193;
+    int t1199;
+    int t1205;
+    int t1211;
+    int t1214;
+    int t90;
+    int t130;
+    int t1219;
+    int t1220;
+    int t1222;
+    int t1227;
+    int t1235;
+    int t1238;
+    int t1241;
+    int t1247;
+    int t1253;
+    int t1259;
+    int t1267;
+    int t1273;
+    int t1279;
+    int t1285;
+    char* il2c_v0;
+    t1002 = (int)this;
+    int self;
+    if ((int)*(int*)((char*)(t1002) + 268) != (int)0) {
+        t1004 = (int)((int)0);
+        if ((unsigned char)param != (unsigned char)0) {
+            il2c_v0 = (char*)(t1002) + 276;
+            t1006 = (int)(*(int*)(il2c_v0 + 4) - *(int*)il2c_v0);
+            t1007 = (int)(t1006 >> (int)2);
+            if ((unsigned int)(t1007) > (unsigned int)0) {
+                do {
+                    self = (int)(*(int*)((char*)(t1002) + 276));
+                    t1008 = (int)(*(int*)((char*)((int)(self)) + (t1004)*4));
+                    if (t1008 != (int)0) {
+                        t131 = (int)(t1008);
+                        SetGlobalProperty((int)856553861, (float)(((unsigned int)(t131))));
+                        t1012 = (int)(t1004 + (int)1);
+                        SetGlobalProperty((int)1069288039, (float)(((unsigned int)(t1012))));
+                    }
+                    t1016 = (int)(((il2c_vr_s00ead1a0*)((char*)(t1002) + 276))->d4());
+                    t1004 = (int)(t1004 + (int)1);
+                    t1017 = (int)(t1016 >> (int)2);
+                } while ((unsigned int)(t1004) < (unsigned int)(t1017));
             }
-            ++i;
-          } while ((int)i < cnt);
-        }
-        if (t->mn_1c4 != 0)
-            SetGlobalProperty(0xec66947a, (float)(unsigned)t->mn_1c4);
-        if (t->mn_1c8 != 0)
-            SetGlobalProperty(0xf7db2353, (float)(unsigned)t->mn_1c8);
-        for (unsigned k = 0; k < 3; ++k) {
-            float f = mp_198[k];
-            int32_t p = g_1488414[k];
-            void* sys = GetSystemAT();
-            if (sys) {
-                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)p);
-                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
-                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            ((il2c_m1_00ead1a0*)((int)(t1002 + (int)452)))->f();
+            ((il2c_m2_00ead1a0*)((int)(t1002 + (int)456)))->f();
+            t1027 = (int)((int)0);
+            do {
+                t1029 = *(float*)((char*)(t1027) + ((int)(*(int*)((char*)(t1002) + 408))));
+                t1030 = (int)(*(int*)((char*)(t1027) + (int)g_1488414));
+                t135 = t1029;
+                t1031 = (int)GetSystemAT();
+                t1034 = (int)(t1031);
+                if (t1034 != (int)0) {
+                    t1037 = (int)(t1034);
+                    ((il2c_sys_s00ead1a0*)(t1037))->s14((int)((int)63820201));
+                    t1043 = (int)(t1034);
+                    ((il2c_sys_s00ead1a0*)(t1043))->s16((int)((int)55006119), (int)(t1030));
+                    t1049 = (int)(t1034);
+                    ((il2c_sys_s00ead1a0*)(t1049))->s15((int)((int)55006122), t135);
+                    t1055 = (int)(t1034);
+                    ((il2c_sys_s00ead1a0*)(t1055))->s22();
+                }
+                t1027 = (int)(t1027 + (int)4);
+            } while ((unsigned int)(t1027) < (unsigned int)12);
+            t1060 = (int)(((il2c_vr_s00ead1a0*)((char*)(t1002) + 460))->d4());
+            t1061 = (int)((int)0);
+            t1062 = (int)(t1060 >> (int)2);
+            if ((unsigned int)(t1062) > (unsigned int)0) {
+                do {
+                    t1063 = (int)GetSystemAT();
+                    t1066 = (int)(t1063);
+                    if (t1066 != (int)0) {
+                        t1069 = (int)(t1066);
+                        ((il2c_sys_s00ead1a0*)(t1069))->s14((int)((int)63820201));
+                        t1075 = (int)(t1066);
+                        ((il2c_sys_s00ead1a0*)(t1075))->s16((int)((int)55006119), (int)((int)(-407427498)));
+                        t1080 = (int)(t1061);
+                        t136 = (int)(t1080);
+                        t1082 = (int)(t1066);
+                        ((il2c_sys_s00ead1a0*)(t1082))->s15((int)((int)55006122), (float)(((unsigned int)(t136))));
+                        t1088 = (int)(t1066);
+                        ((il2c_sys_s00ead1a0*)(t1088))->s22();
+                    }
+                    t1092 = (int)(*(int*)((char*)(t1002) + 460));
+                    t137 = (float)((*(unsigned int*)((char*)(t1092) + (t1061)*4)));
+                    t1094 = (int)GetSystemAT();
+                    t1097 = (int)(t1094);
+                    if (t1097 != (int)0) {
+                        t1100 = (int)(t1097);
+                        ((il2c_sys_s00ead1a0*)(t1100))->s14((int)((int)63820201));
+                        t1106 = (int)(t1097);
+                        ((il2c_sys_s00ead1a0*)(t1106))->s16((int)((int)55006119), (int)((int)(-30284327)));
+                        t1112 = (int)(t1097);
+                        ((il2c_sys_s00ead1a0*)(t1112))->s15((int)((int)55006122), t137);
+                        t1118 = (int)(t1097);
+                        ((il2c_sys_s00ead1a0*)(t1118))->s22();
+                    }
+                    t1123 = *(float*)((char*)(((int)(*(int*)((char*)(t1002) + 480)))) + (t1061)*4);
+                    v_l4 = t1123;
+                    t1124 = (int)GetSystemAT();
+                    t1127 = (int)(t1124);
+                    if (t1127 != (int)0) {
+                        t1130 = (int)(t1127);
+                        ((il2c_sys_s00ead1a0*)(t1130))->s14((int)((int)63820201));
+                        t1136 = (int)(t1127);
+                        ((il2c_sys_s00ead1a0*)(t1136))->s16((int)((int)55006119), (int)((int)(-1022772023)));
+                        t1142 = (int)(t1127);
+                        ((il2c_sys_s00ead1a0*)(t1142))->s15((int)((int)55006122), v_l4);
+                        t1148 = (int)(t1127);
+                        ((il2c_sys_s00ead1a0*)(t1148))->s22();
+                    }
+                    t1061 = (int)(t1061 + (int)1);
+                } while ((unsigned int)(t1061) < (unsigned int)(t1062));
             }
-        }
-        u32 n2 = (u32)((int)((char*)t->mp_1d0 - (char*)t->mp_1cc) >> 2);
-        for (i = 0; i < n2; ++i) {
-            void* sys = GetSystemAT();
-            if (sys) {
-                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xe7b72656);
-                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)i);
-                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            t1152 = (int)GetSystemAT();
+            t1155 = (int)(t1152);
+            if (t1155 != (int)0) {
+                t1158 = (int)(t1155);
+                ((il2c_sys_s00ead1a0*)(t1158))->s14((int)((int)63820201));
+                t1164 = (int)(t1155);
+                ((il2c_sys_s00ead1a0*)(t1164))->s16((int)((int)55006119), (int)((int)246252104));
+                t138 = (int)(t1062);
+                t1170 = (int)(t1155);
+                ((il2c_sys_s00ead1a0*)(t1170))->s15((int)((int)55006122), (float)(((unsigned int)(t138))));
+                t1176 = (int)(t1155);
+                t1152 = (int)((il2c_sys_s00ead1a0*)(t1176))->s22();
             }
-            int v = *(int*)((char*)t->mp_1cc + i * 4);
-            sys = GetSystemAT();
-            if (sys) {
-                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xfe31e5d9);
-                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)v);
-                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            if ((unsigned char)*(unsigned char*)((char*)(t1002) + 257) == (unsigned char)0) {
+                return;
             }
-            float f = *(float*)((char*)t->mp_1e0 + i * 4);
-            sys = GetSystemAT();
-            if (sys) {
-                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xc309bcc9);
-                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
-                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            t1181 = (int)GetSystemAT();
+            t1184 = (int)(t1181);
+            if (t1184 != (int)0) {
+                t1187 = (int)(t1184);
+                ((il2c_sys_s00ead1a0*)(t1187))->s14((int)((int)63820201));
+                t1193 = (int)(t1184);
+                ((il2c_sys_s00ead1a0*)(t1193))->s16((int)((int)55006119), (int)((int)1815764508));
+                t1199 = (int)(t1184);
+                ((il2c_sys_s00ead1a0*)(t1199))->s15((int)((int)55006122), (float)1);
+                t1205 = (int)(t1184);
+                ((il2c_sys_s00ead1a0*)(t1205))->s22();
             }
+            t1152 = (int)GetSystemAT();
+            t1211 = (int)(t1152);
+            if (t1211 == (int)0) {
+                return;
+            }
+            t1214 = (int)(t1211);
+            ((il2c_sys_s00ead1a0*)(t1214))->s14((int)((int)63820201));
+            t90 = (int)((int)1264889376);
+            t130 = (int)(t1211);
+            ((il2c_sys_s00ead1a0*)(t130))->s16((int)((int)55006119), (int)(t90));
+        } else {
+            t1219 = (int)(((il2c_vr_s00ead1a0*)((char*)(t1002) + 276))->d4());
+            t1220 = (int)(t1219 >> (int)2);
+            if ((unsigned int)(t1220) > (unsigned int)0) {
+                do {
+                    if ((int)*(int*)((char*)(((int)(*(int*)((char*)(t1002) + 276)))) + (t1004)*4) != (int)0) {
+                        t1222 = (int)(t1004 + (int)1);
+                        SetGlobalProperty((int)-1441055859, (float)(((unsigned int)(t1222))));
+                    }
+                    t1227 = (int)(((il2c_vr_s00ead1a0*)((char*)(t1002) + 276))->d4());
+                    t1004 = (int)(t1004 + (int)1);
+                    t1220 = (int)(t1227 >> (int)2);
+                } while ((unsigned int)(t1004) < (unsigned int)(t1220));
+            }
+            ((il2c_m3_00ead1a0*)((int)(t1002 + (int)452)))->f();
+            ((il2c_m4_00ead1a0*)((int)(t1002 + (int)456)))->f();
+            t1235 = (int)GetSystemAT();
+            t1238 = (int)(t1235);
+            if (t1238 != (int)0) {
+                t1241 = (int)(t1238);
+                ((il2c_sys_s00ead1a0*)(t1241))->s14((int)((int)63820201));
+                t1247 = (int)(t1238);
+                ((il2c_sys_s00ead1a0*)(t1247))->s16((int)((int)55006119), (int)((int)246252104));
+                t1253 = (int)(t1238);
+                ((il2c_sys_s00ead1a0*)(t1253))->s15((int)((int)55006122), (float)0);
+                t1259 = (int)(t1238);
+                ((il2c_sys_s00ead1a0*)(t1259))->s22();
+            }
+            t1152 = (int)GetSystemAT();
+            t1211 = (int)(t1152);
+            if (t1211 == (int)0) {
+                return;
+            }
+            t1267 = (int)(t1211);
+            ((il2c_sys_s00ead1a0*)(t1267))->s14((int)((int)63820201));
+            t90 = (int)((int)1815764508);
+            t1273 = (int)(t1211);
+            ((il2c_sys_s00ead1a0*)(t1273))->s16((int)((int)55006119), (int)(t90));
         }
-        void* sys = GetSystemAT();
-        if (sys) {
-            (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-            (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xead8248);
-            (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)n2);
-            (*(vfn0)VSLOT(sys, 0x58))(sys);
-        }
-        if (mb_101 == 0) return;
-        sys = GetSystemAT();
-        if (sys) {
-            (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-            (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0x6c3a5e1c);
-            (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 1.0f);
-            (*(vfn0)VSLOT(sys, 0x58))(sys);
-        }
-        sys = GetSystemAT();
-        if (sys == 0) return;
-        (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-        (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0x4b64ae20);
-        (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
-        (*(vfn0)VSLOT(sys, 0x58))(sys);
-        return;
+        t1279 = (int)(t1211);
+        ((il2c_sys_s00ead1a0*)(t1279))->s15((int)((int)55006122), (float)0);
+        t1285 = (int)(t1211);
+        t1152 = (int)((il2c_sys_s00ead1a0*)(t1285))->s22();
     }
-    i = 0;
-    if (cnt != 0) {
-      do {
-        if (*(int*)((char*)mp_114 + i * 4) != 0)
-            SetGlobalProperty(0xaa1b3b8d, (float)(unsigned)(i + 1));
-        ++i;
-      } while ((int)i < cnt);
-    }
-    if (t->mn_1c4 != 0)
-        SetGlobalProperty(0x7df75892, (float)(unsigned)t->mn_1c4);
-    if (t->mn_1c8 != 0)
-        SetGlobalProperty(0xcbc8ae11, (float)(unsigned)t->mn_1c8);
-    void* sys = GetSystemAT();
-    if (sys) {
-        (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-        (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xead8248);
-        (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
-        (*(vfn0)VSLOT(sys, 0x58))(sys);
-    }
-    sys = GetSystemAT();
-    if (sys == 0) return;
-    (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0x6c3a5e1c);
-    (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
-    (*(vfn0)VSLOT(sys, 0x58))(sys);
+    return;
 }
-}}  // namespace SP::Audio
+}}
 
 
 // @ 0x00ead660
@@ -1830,61 +2149,24 @@ cPlayerCityMusic_s00ea_d1a0::~cPlayerCityMusic_s00ea_d1a0()
 namespace SP { namespace Audio {
 void cPlayerCityMusic_s00ea_d1a0::SelectAmbience(int state, u32* outIndex)
 {
-    cPlayerCityMusicTail* t = SELF_TAIL;
-    (void)t;
-    *outIndex = 0;
-    if ((int)((char*)mp_118 - (char*)mp_114) >> 2 != 0) {
-        for (;;) {
-            u32 i = *outIndex;
-            if (state == *(int*)((char*)mp_114 + i * 4)) {
-                *(int*)((char*)mp_114 + (i * 4)) = 0;
-                float f = (float)(unsigned)(*outIndex + 1);
-                void* sys = GetSystemAT();
-                if (sys) {
-                    (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xaa1b3b8d);
-                    (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
-                    (*(vfn0)VSLOT(sys, 0x58))(sys);
-                }
-                --mn_110;
-                break;
+    for (*outIndex = 0; *outIndex < static_cast<u32>(static_cast<int*>(mp_118) - static_cast<int*>(mp_114)); ++*outIndex) {
+        if (state == static_cast<int*>(mp_114)[*outIndex]) {
+            static_cast<int*>(mp_114)[*outIndex] = 0;
+            float f = (float)(unsigned)(*outIndex + 1);
+            void* sys = GetSystemAT();
+            if (sys) {
+                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
+                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xaa1b3b8d);
+                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
+                (*(vfn0)VSLOT(sys, 0x58))(sys);
             }
-            *outIndex = i + 1;
-            if ((u32)((char*)mp_118 - (char*)mp_114) >> 2 <= *outIndex) {
-                mList_1b8.FUN_00eada10(&state);
-                return;
-            }
+            --mn_110;
+            break;
         }
     }
     mList_1b8.FUN_00eada10(&state);
 }
 }}  // namespace SP::Audio
-
-// The float vector 0x00eaea80 fills, with eastl's clear() and push_back() inlined; reserve and the
-// grow-at-end insert are its out-of-line members (0x00eade60, 0x00eae430).
-struct StarRecordVector {
-    float* mpBegin;
-    float* mpEnd;
-    float* mpCapacity;
-    void reserve(unsigned n);                                   // 0x00eade60
-    void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00eae430
-    __forceinline float* erase(float* first, float* last)
-    {
-        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
-        mpEnd -= (last - first);
-        return first;
-    }
-    __forceinline void clear() { erase(mpBegin, mpEnd); }
-    __forceinline void push_back(const float& value)
-    {
-        if (mpEnd < mpCapacity) {
-            float* const p = mpEnd++;
-            if (p) *p = value;
-        } else {
-            DoInsertValueEnd(mpEnd, &value);
-        }
-    }
-};
 
 // @ 0x00eade60
 void StarRecordVector::reserve(unsigned newCap)
@@ -1987,91 +2269,170 @@ int* __cdecl FUN_00eae040(ListConstIterator first, ListConstIterator last, int* 
 }
 
 // @ 0x00eae0f0
-void cPlayerCityMusic_s00ea_e0f0::DeselectAmbience(float value, unsigned* idx, float* out)
+// Puts the ambience in a free slot, or in the slot of the oldest one when all are taken.
+void cPlayerCityMusic_s00ea_e0f0::DeselectAmbience(unsigned ambience, unsigned* slot, unsigned* replaced)
 {
-    unsigned count = (unsigned)(this->mNoteStatesEnd - this->mNoteStatesBegin);
-    if (this->mNoteStateIdx < count) {
-        *idx = 0;
-        if (count != 0) {
-            do {
-                unsigned i = *idx;
-                if ((unsigned)this->mNoteStatesBegin[i] == 0) {
-                    this->mNoteStatesBegin[i] = value;
-                    NoteEvent(0x330df985, (int)value, 0x3fbc0a67);
-                    this->mNoteStateIdx++;
-                    break;
-                }
-                *idx = i + 1;
-            } while (*idx < count);
+    if (mAmbienceCount < mAmbiences.size()) {
+        for (*slot = 0; *slot < mAmbiences.size(); ++*slot) {
+            if (mAmbiences[*slot] == 0) {
+                mAmbiences[*slot] = ambience;
+                EmitNoteValue(0x330df985, (float)ambience);
+                EmitNoteValue(0x3fbc0a67, (float)(*slot + 1));
+                ++mAmbienceCount;
+                break;
+            }
         }
     } else {
-        int* node = this->mList1b8;
-        *out = *(float*)(node[2]);
-        *(int*)node[1] = node[0];
-        *(int*)(node[0] + 4) = node[1];
-        delete node;
-        *idx = 0;
-        if (count != 0) {
-            do {
-                unsigned i = *idx;
-                if (*out == this->mNoteStatesBegin[i]) {
-                    this->mNoteStatesBegin[i] = value;
-                    NoteEvent(0xaa1b3b8d, (int)value, 0x330df985);
-                    break;
-                }
-                *idx = i + 1;
-            } while (*idx < count);
+        *replaced = mAmbienceOrder.front();
+        mAmbienceOrder.pop_front();
+        for (*slot = 0; *slot < mAmbiences.size(); ++*slot) {
+            if (*replaced == mAmbiences[*slot]) {
+                mAmbiences[*slot] = ambience;
+                EmitNoteValue(0xaa1b3b8d, (float)(*slot + 1));
+                EmitNoteValue(0x330df985, (float)ambience);
+                EmitNoteValue(0x3fbc0a67, (float)(*slot + 1));
+                break;
+            }
         }
     }
-    float* n = new float[3];
-    if (n + 2 != 0)
-        n[2] = value;
-    *(int*)n = (int)&this->mNoteStatesBegin;
-    *(int*)(n + 1) = (int)this->mNoteStatesEnd;
-    this->mNoteStatesEnd = n;
+    mAmbienceOrder.push_back(ambience);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00eae430 {
+    __forceinline void f_s00eae430() {
+        int t1051;
+        t1051 = (int)(*(int*)((char*)this));
+        if (t1051 != (int)0) {
+            operator delete[]((void *)t1051);
+        }
+    }
+};
 // @ 0x00eae430
 void StarRecordVector::DoInsertValueEnd(float* posIn, const float* valIn)
 {
-    int* v = (int*)this;
-    int* pos = (int*)posIn;
-    int* val = (int*)valIn;
-    int* end = (int*)v[1];
-    if (end != (int*)v[2]) {
-        if (pos <= val && val < end)
-            val = (int*)((char*)val + 4);
-        if (end != 0)
-            *end = end[-1];
-        int* p = pos;
-        int* e = (int*)v[1];
-        unsigned n = (unsigned)((e - 1) - pos) + 1;
-        int* q = e - n;
-        for (unsigned i = 0; i < n; ++i)
-            q[i] = p[i];
-        *pos = *val;
-        v[1] = v[1] + 4;
+    int t1010;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1055;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t19;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)valIn;
+        if ((unsigned int)valIn >= (unsigned int)posIn) {
+            if ((unsigned int)valIn < t1004) {
+                t1008 = (int)((int)valIn + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(float*)(char*)t1004 = (float)(*(float*)((char*)t1004 - 4));
+        }
+        int t1009 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1009 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1009 - (il2c_l - (int*)posIn)), (int)posIn, (int)((char*)il2c_l - (char*)posIn));
+        *(float*)(char*)posIn = (float)(*(float*)(char*)t1008);
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-    int* begin = (int*)v[0];
-    int* end2 = (int*)v[1];
-    int oldLen = (int)(end2 - begin);
-    int newCap = oldLen ? oldLen * 2 : 1;
-    int* dst = newCap ? new int[newCap] : 0;
-    int before = (int)(pos - begin);
-    for (int i = 0; i < before; ++i)
-        dst[i] = begin[i];
-    dst[before] = *val;
-    for (int i = before; i < oldLen; ++i)
-        dst[i + 1] = begin[i];
-    if (v[0])
-        delete[] begin;
-    v[0] = (int)dst;
-    v[1] = (int)(dst + oldLen + 1);
-    v[2] = (int)(dst + newCap);
+    int t1025 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1025 > 0) {
+        t1055 = (int)(t1025 + t1025);
+    } else {
+        t1055 = 1;
+    }
+    if (t1055 != 0) {
+        int t1027 = (int)(t1055 + t1055);
+        int t1028 = (int)(t1027 + t1027);
+        t1032 = (int)operator new[]((unsigned int)t1028, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1032 = 0;
+    }
+    int t1033 = (int)(*(int*)(char*)t1003);
+    int t1041 = (int)((int*)memcpy((void*)t1032, (const void*)(t1033), (unsigned int)((char*)posIn - (char*)t1033)) + ((int*)posIn - (int*)t1033));
+    if (t1041 != 0) {
+        *(float*)(char*)t1041 = (float)(*(float*)(char*)valIn);
+    }
+    int t1043 = (int)(*(int*)((char*)t1003 + 4));
+    int t1050 = (int)((int*)memcpy((void*)((t1041 + 4)), (const void*)(int)posIn, (unsigned int)((char*)t1043 - (char*)posIn)) + ((int*)t1043 - (int*)posIn));
+    ((il2c_m1_00eae430*)t1003)->f_s00eae430();
+    *(int*)(char*)t1003 = (int)t1032;
+    *(int*)((char*)t1003 + 4) = (int)t1050;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1032 + (int)(t1055 * 4))));
 }
 
 void* __stdcall FUN_00b968b0(int n, const char* first, const char* last);   // 0x00b968b0 (allocate and copy range)
+
+// ---- supporting types for 0x00eae610 ----
+template <class T> struct NoteVector_00eae610 {   // eastl::vector
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    static __forceinline void Copy(const T* first, const T* last, T* out) { memcpy(out, first, (u32)((const char*)last - (const char*)first)); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline void erase(T* position)
+    {
+        if (position + 1 < mpEnd)
+            Copy(position + 1, mpEnd, position);
+        --mpEnd;
+    }
+};
+struct NoteData_00eae610 {                        // the per-note arrays of the player
+    char pad000[0x128];
+    NoteVector_00eae610<uint32_t> mStates;        // +0x128
+    char pad134[0x13c - 0x134];
+    NoteVector_00eae610<uint32_t> mScaleSteps;    // +0x13c
+    char pad148[0x150 - 0x148];
+    float mTotalDuration;                         // +0x150
+    char pad154[0x1cc - 0x154];
+    NoteVector_00eae610<uint32_t> mPitches;       // +0x1cc
+    char pad1d8[0x1e0 - 0x1d8];
+    NoteVector_00eae610<float> mDurations;        // +0x1e0
+};
+static __forceinline void SetAudioValue_00eae610(uint32_t name, float value)
+{
+    SysAT* const audio = (SysAT*)GetSystemAT();
+    if (audio) {
+        audio->Slot38(0x3cdd1a9);
+        audio->Slot40(0x34753a7, name);
+        audio->Slot3c(0x34753aa, value);
+        audio->Slot58();
+    }
+}
+
+// @ 0x00eae610
+// Takes one note out of the tune, then sends the audio system every note that moved and the new note count.
+void SP::Audio::cPlayerCityMusic::RemoveNote(uint32_t note)
+{
+    NoteData_00eae610* const data = (NoteData_00eae610*)this;
+    data->mTotalDuration -= data->mDurations.mpBegin[note];
+    data->mPitches.erase(data->mPitches.mpBegin + note);
+    data->mScaleSteps.erase(data->mScaleSteps.mpBegin + note);
+    data->mDurations.erase(data->mDurations.mpBegin + note);
+    data->mStates.erase(data->mStates.mpBegin + note);
+    const uint32_t count = data->mPitches.size();
+    for (uint32_t i = note; i < count; ++i) {
+        SetAudioValue_00eae610(0xe7b72656, (float)i);
+        SetAudioValue_00eae610(0xfe31e5d9, (float)data->mPitches.mpBegin[i]);
+        SetAudioValue_00eae610(0xc309bcc9, data->mDurations.mpBegin[i]);
+    }
+    SetAudioValue_00eae610(0xead8248, (float)data->mPitches.size());
+}
 
 // @ 0x00eae540
 void Vec4f::Assign(const Vec4f &src)
@@ -2161,28 +2522,67 @@ void FUN_00eae8a0(IReader* reader, int* v)
     reader->v1c();
 }
 
+struct il2c_vc0_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
 // @ 0x00eae9b0
 void FUN_00eae9b0(IReader* reader, int* v)
 {
-    int* begin = (int*)v[0];
-    int* end = (int*)v[1];
-    memcpy(begin, end, 0);
-    end -= end - begin;
-    v[1] = (int)end;
-    int count = 0;
-    IStream* s = reader->v20()->s18();
-    EA::IO::ReadInt32((EA::IO::IStream*)s, &count, 1, 0);
-    ((StarRecordVector*)v)->reserve(count);
-    for (unsigned i = 0; i < (unsigned)count; ++i) {
-        IStream* s2 = reader->v20()->s18();
-        int val = 0;
-        EA::IO::ReadInt32((EA::IO::IStream*)s2, &val, 1, 0);
-        if (v[1] < v[2])
-            *(int*)v[1] = val, v[1] += 4;
-        else
-            ((SP::Audio::SoundVector*)v)->VectorInsert((unsigned int*)v[1], (const unsigned int*)&val);
+    char* il2c_e0;
+    int x8;
+    il2c_e0 = (char*)v + 0;
+    int t1004 = *(int*)(il2c_e0 + 4);
+    int t1005 = *(int*)il2c_e0;
+    memcpy((void*)t1005, (const void*)t1004, (unsigned int)(*(int*)((char*)v + 4) - t1004));
+    int t1014 = -((t1004 - t1005) >> 2);
+    int t1015 = t1014 + t1014;
+    *(int*)((char*)v + 4) += (t1015 + t1015);
+    int t1020 = (int)reader;
+    il2c_vc0_s00eae9b0* __restrict rq1 = (il2c_vc0_s00eae9b0*)reader;
+    *(int*)&(x8) = 0;
+    int t1027 = (int)((il2c_vc1_s00eae9b0*)((int)rq1->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1027, (int *)(((int)((int)&x8))), 1, 0);
+    ((StarRecordVector*)v)->reserve((unsigned int)x8);
+    int t1039 = 0;
+    if ((unsigned int)x8 > t1039) {
+        do {
+            int x4;
+            int t1049 = (int)((il2c_vc3_s00eae9b0*)((int)((il2c_vc2_s00eae9b0*)reader)->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1049, (int *)(((int)((int)&x4))), 1, 0);
+            int t1056 = *(int*)((char*)v + 4);
+            if ((unsigned int)t1056 < (unsigned int)*(int*)((char*)v + 8)) {
+                *(int*)((char*)v + 4) = (int)(((int)(t1056 + 4)));
+                if (t1056 != 0) {
+                    *(int*)t1056 = (int)x4;
+                }
+            } else {
+                ((SP::Audio::SoundVector*)v)->VectorInsert((unsigned int *)t1056, (unsigned int const *)(((int)((int)&x4))));
+            }
+            t1039 = t1039 + 1;
+        } while ((unsigned int)t1039 < x8);
     }
-    reader->v1c();
+    ((il2c_vc4_s00eae9b0*)reader)->s7();
 }
 
 // @ 0x00eaea80
@@ -2543,126 +2943,51 @@ extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, Re
     return pDst;
 }
 
-// @ 0x00eaf510
-void PlayerMusic::AddNote(u32 *pOut)
+// 2: a rest, 0: the first note or a step the player suggests, 1: any other step
+static __forceinline u32 GetNoteState_00eaf510(CityMusic* self, u32 note)
 {
-    PlayerMusic *pThis = this;
-    // Step 1: pick a note index (uniform if the degree list is empty, else a
-    // weighted choice keyed by the last degree).
-    u32 degreeCount = (u32)((char *)pThis->mVec13c.mpEnd - (char *)pThis->mVec13c.mpBegin) >> 2;
-    u32 drawn;
-    if (pThis->mVec13c.mpBegin == pThis->mVec13c.mpEnd) {
-        drawn = ((EA::Random::RandomLinearCongruential*)pThis->mRng)->RandomUint32Uniform(7);
-    } else {
-        u32 lastKey = ((u32 *)pThis->mVec13c.mpEnd)[-1];
-        u32 weight = ((u32 *)(void *)((char *)pThis + 0x78))[lastKey];
-        drawn = EA::Random::RandomUint32WeightedChoice(*(EA::Random::RandomLinearCongruential*)pThis->mRng, 7, (float*)weight);
-    }
-    // push the drawn degree onto the degree history
-    if (pThis->mVec13c.mpEnd < pThis->mVec13c.mpCap) {
-        float *p = pThis->mVec13c.mpEnd;
-        pThis->mVec13c.mpEnd = p + 1;
-        if (p != 0)
-            *(u32 *)p = drawn;
-    } else {
-        ((SP::Audio::SoundVector*)&pThis->mVec13c)->VectorInsert((unsigned int*)pThis->mVec13c.mpEnd, (const unsigned int*)&drawn);
-    }
+    if (self->mVecB[note] == (u32)-1)
+        return 2;
+    if (note == 0)
+        return 0;
+    return self->mSuggestions[self->mVecB[note - 1]][self->mVecB[note]] == 0;
+}
+static __forceinline u32 GetRandomDegree_00eaf510(CityMusic* self)
+{
+    EA::Random::RandomLinearCongruential& random = *(EA::Random::RandomLinearCongruential*)self->mRng;
+    if (self->mVecB.empty())
+        return random.RandomUint32Uniform(7);
+    return EA::Random::RandomUint32WeightedChoice(random, 7, self->mDegreeWeights[self->mVecB.back()]);
+}
 
-    // Step 2: absolute pitch for the drawn degree
-    u32 lastKey2 = ((u32 *)pThis->mVec13c.mpEnd)[-1];
-    u32 pitch = pThis->mpVolTable[lastKey2] + (u32)pThis->mTranspose;
-    if (pThis->mVec1cc.mpEnd < pThis->mVec1cc.mpCap) {
-        float *p = pThis->mVec1cc.mpEnd;
-        pThis->mVec1cc.mpEnd = p + 1;
-        if (p != 0)
-            *(u32 *)p = pitch;
-    } else {
-        ((SP::Audio::SoundVector*)&pThis->mVec1cc)->VectorInsert((unsigned int*)pThis->mVec1cc.mpEnd, (const unsigned int*)&pitch);
-    }
+// @ 0x00eaf510
+// Appends one random note to the tune: a scale degree weighted by the last one, its pitch, its state, and a duration
+// that ends on a step the rhythm pattern lets through. Then tells the audio system about it.
+SP::Audio::NewNote SP::Audio::cPlayerCityMusic::AddNote()
+{
+    CityMusic* const self = (CityMusic*)this;
+    const u32 note = self->mVecB.size();
+    self->mVecB.push_back(GetRandomDegree_00eaf510(self));
+    self->mVecD.push_back(self->mDegreeTable[self->mVecB.back()] + self->mDegreeBase);
+    self->mVecA.push_back(GetNoteState_00eaf510(self, note));
 
-    // Step 3: whether this degree differs from the previous one (rest = 2)
-    u32 noteIndex = degreeCount;
-    u32 diffFlag;
-    u32 cur = ((u32 *)pThis->mVec13c.mpBegin)[noteIndex];
-    if (cur == 0xffffffff)
-        diffFlag = 2;
-    else if (noteIndex == 0)
-        diffFlag = 0;
-    else {
-        u32 prev = ((u32 *)pThis->mVec13c.mpBegin)[noteIndex - 1];
-        u32 *row = (u32 *)(void *)((char *)pThis + 0x94 + prev * 4);
-        diffFlag = (row[cur] == 0) ? 1 : 0;
-    }
-    if (pThis->mVec128.mpEnd < pThis->mVec128.mpCap) {
-        float *p = pThis->mVec128.mpEnd;
-        pThis->mVec128.mpEnd = p + 1;
-        if (p != 0)
-            *(u32 *)p = diffFlag;
-    } else {
-        ((SP::Audio::SoundVector*)&pThis->mVec128)->VectorInsert((unsigned int*)pThis->mVec128.mpEnd, (const unsigned int*)&diffFlag);
-    }
+    const u32 numSteps = self->mPatternLengths[self->mSomeValue];
+    const float* const chances = (const float*)self->mVec54[self->mSomeValue];
+    u32 step = (u32)X87RoundToInt64(self->mTotalDuration / self->mStepDuration);
+    ++step;
+    while (((EA::Random::RandomLinearCongruential*)self->mRng)->RandomDoubleUniform() > chances[step % numSteps])
+        ++step;
+    const float total = (float)step * self->mStepDuration;
+    self->mVecE.push_back(total - self->mTotalDuration);
+    self->mTotalDuration = total;
 
-    // Step 4: compute the next onset time and record the delta.
-    float frac = pThis->mLastTime / pThis->mTempo;
-    u32 notePos = pThis->mNoteIndex;
-    u32 rows = ((u32 *)(void *)((char *)pThis + 0x40))[notePos];
-    float *table = *(float **)((char *)(void *)((char *)pThis + 0x54) + notePos * 4);
+    SetAudioValue_00eae610(0xe7b72656, (float)note);
+    SetAudioValue_00eae610(0xfe31e5d9, (float)self->mVecD.back());
+    SetAudioValue_00eae610(0xc309bcc9, self->mVecE.back());
+    SetAudioValue_00eae610(0xead8248, (float)self->mVecD.size());
 
-    u32 step = (u32)(long long)(frac + 0.5) + 1;
-    float r;
-    do {
-        r = (float)((EA::Random::RandomLinearCongruential*)pThis->mRng)->RandomDoubleUniform();
-        step++;
-    } while (table[(step - 1) % rows] < r);
-
-    float newTime = (float)step * pThis->mTempo;
-    float delta = newTime - pThis->mLastTime;
-    if (pThis->mVec1e0.mpEnd < pThis->mVec1e0.mpCap) {
-        float *p = pThis->mVec1e0.mpEnd;
-        pThis->mVec1e0.mpEnd = p + 1;
-        if (p != 0)
-            *p = delta;
-    } else {
-        ((StarRecordVector*)&pThis->mVec1e0)->DoInsertValueEnd((float*)pThis->mVec1e0.mpEnd, (const float*)&delta);
-    }
-    pThis->mLastTime = newTime;
-
-    // Step 5: emit the debug/trace channel values.
-    void *pSys;
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xe7b72656);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)(i32s)noteIndex);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xfe31e5d9);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)(i32s)((u32 *)pThis->mVec1cc.mpEnd)[-1]);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xc309bcc9);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, pThis->mVec1e0.mpEnd[-1]);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0x0ead8248);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa,
-                (float)(i32s)((u32)((char *)pThis->mVec1cc.mpEnd - (char *)pThis->mVec1cc.mpBegin) >> 2));
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-
-    // Step 6: return the newly-appended values.
-    pOut[0] = ((u32 *)pThis->mVec1cc.mpEnd)[-1];
-    pOut[1] = ((u32 *)pThis->mVec1e0.mpEnd)[-1];
-    pOut[2] = ((u32 *)pThis->mVec128.mpEnd)[-1];
+    const NewNote added = { self->mVecD.back(), self->mVecE.back(), self->mVecA.back() };
+    return added;
 }
 
 // @ 0x00eaf8d0
@@ -2780,6 +3105,7 @@ struct MusicRingCursor { char** ring; char* position;
     MusicRingCursor(const MusicRingCursor& x) : ring(x.ring), position(x.position) {}
     MusicRingCursor(const cRingIter& x) : ring((char**)x.mpRing), position((char*)x.mpState) {}
     MusicRingCursor& operator++() { position += 0x6c; if (position == ring[1]) position = ring[0]; return *this; }
+    MusicRingCursor& operator--() { if (position == ring[0]) position = ring[1]; position -= 0x6c; return *this; }
 };
 
 // @ 0x00eaffc0
@@ -2840,70 +3166,79 @@ void CityMusic::GenerateMelody()
     mVecE.clear();
     mVecA.clear();
     mTotalDuration = 0.0f;
-    u32 note[3];
     for (u32 i = 0; i < numNotes; ++i)
-        ((PlayerMusic*)this)->AddNote(note);
+        ((SP::Audio::cPlayerCityMusic*)this)->AddNote();
 }
 
+template<class T> static __forceinline void SwapValues(T& a, T& b) { T t = a; a = b; b = t; }
+static __forceinline u32* FillCount(u32* d, u32 n, const u32& r) { const u32 v = r; for (; n > 0; --n) *d++ = v; return d; }
+static __forceinline void FillRange(u32* first, u32* last, const u32& r) { const u32 v = r; for (; first != last; ++first) *first = v; }
+struct U32VectorBase {
+    u32* mpBegin; u32* mpEnd; u32* mpCap; int mAlloc[2];
+    // 0x00b93c60; its body has to be visible here
+    __declspec(noinline) U32VectorBase(u32 n, const int* alloc) { mpBegin = n ? (u32*)operator new[](n * 4, "Simulator", 0, 0, "allocator.h", 0xd1) : 0; mpEnd = mpBegin; mpCap = mpBegin + n; }
+    __forceinline ~U32VectorBase() { if (mpBegin) operator delete[](mpBegin); }
+};
+struct U32Vector : U32VectorBase {
+    __forceinline U32Vector(u32 n, const u32& v, const int* alloc) : U32VectorBase(n, alloc) { FillCount(mpBegin, n, v); mpEnd = mpBegin + n; }
+    __forceinline u32 size() const { return (u32)(mpEnd - mpBegin); }
+    __forceinline void swap(U32Vector& x) { SwapValues(mpBegin, x.mpBegin); SwapValues(mpEnd, x.mpEnd); SwapValues(mpCap, x.mpCap); }
+    __forceinline u32* erase(u32* first, u32* last) { memcpy(first, last, (u32)((char*)mpEnd - (char*)last)); mpEnd -= (last - first); return first; }
+    __forceinline void assign(u32 n, const u32& v) {
+        if (n > (u32)(mpCap - mpBegin)) {
+            U32Vector tmp(n, v, mAlloc);
+            swap(tmp);
+        } else if (n > size()) {
+            FillRange(mpBegin, mpEnd, v);
+            FillCount(mpEnd, n - size(), v);
+            mpEnd += n - size();
+        } else {
+            FillCount(mpBegin, n, v);
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
 // @ 0x00eb0290
 void __fastcall FUN_00eb0290(void* self_, int, u32 n, u32* value)
 {
-    u32** self = (u32**)self_;
-    u32*  begin = self[0];
-    if ((u32)(self[2] - begin) >> 2 < n)
-    {
-        u32 tmp[3];
-        ((V_00b93c60*)tmp)->init(n, (int)((char*)self_ + 0xc));
-        u32 fill = *value;
-        u32* nb  = (u32*)tmp[0];
-        for (u32 k = n; k != 0; --k)
-            *nb++ = fill;
-        u32* old = self[0];
-        self[0] = (u32*)tmp[0];
-        self[1] = (u32*)tmp[0] + n;
-        self[2] = (u32*)tmp[2];
-        if (old)
-            operator delete[](old);
-        return;
-    }
-    u32* end = self[1];
-    if ((u32)((char*)end - (char*)begin) >> 2 < n)
-    {
-        u32 fill = *value;
-        for (u32* p = begin; p != end; ++p)
-            *p = fill;
-        u32 extra = n - (u32)(self[1] - self[0]);
-        u32* e = self[1];
-        for (u32 k = extra; k != 0; --k)
-            *e++ = fill;
-        self[1] = self[1] + (n - (u32)(self[1] - self[0]));
-        return;
-    }
-    u32 fill = *value;
-    for (u32 k = n; k != 0; --k)
-        *begin++ = fill;
-    u32* _Src = self[1];
-    u32* _Dst = self[0] + n;
-    memcpy(_Dst, _Src, (unsigned int)0);
-    s32 delta = -((s32)((char*)_Src - (char*)_Dst) >> 2) * 4;
-    self[1] = (u32*)((char*)self[1] + delta);
+    ((U32Vector*)self_)->assign(n, *value);
 }
 
 // @ 0x00eb0390
 u8 cPlayerCityMusic_s00eb_0ea0::SaveData(cResourceCityMusic* out_)
 {
+    struct VectorOps {
+        static __forceinline void Assign(Vec4f& v, const void* first, const void* last)
+        {
+            ForwardIteratorTag tag;
+            v.DoAssignFromIterator(first, last, *(const void**)&tag);
+        }
+        static __forceinline void Range(VecP& v, int* position, ListConstIterator first, ListConstIterator last)
+        {
+            ForwardIteratorTag tag;
+            v.InsertRange(position, first, last, tag);
+        }
+    };
     CityMusic* self = (CityMusic*)this;
-    char*      out  = (char*)out_;
-    *(u32*)(out + 0x14) = self->mRandomA;
-    *(u32*)(out + 0x18) = self->mRandomB;
-    ((Vec4f*)(out + 0x1c))->DoAssignFromIterator(self->mVecD.mpBegin, self->mVecD.mpEnd, out);
-    ((Vec4f*)(out + 0x30))->DoAssignFromIterator(self->mVecE.mpBegin, self->mVecE.mpEnd, out);
-    ClearBoolVec((void**)(out + 0x44), (void**)(out + 0x48));
-    char* head  = (char*)self + 0x1b8;
-    void* head0 = *(void**)head;
-    ((VecP*)(out + 0x44))->InsertRange((int*)(out + 0x44), ListConstIterator((ListNode*)head0), ListConstIterator((ListNode*)head), ForwardIteratorTag());
-    ((Vec4f*)(out + 0x58))->DoAssignFromIterator(self->mVecCBegin, self->mVecCEnd, out);
+    ResMusic*  out  = (ResMusic*)out_;
+    out->mField14 = self->mRandomA;
+    out->mField18 = self->mRandomB;
+    VectorOps::Assign(out->mVec1c, self->mVecD.mpBegin, self->mVecD.mpEnd);
+    VectorOps::Assign(out->mVec30, self->mVecE.mpBegin, self->mVecE.mpEnd);
+    NoteVector& layers = (NoteVector&)out->mVec44;
+    layers.clear();
+    _ReadWriteBarrier();
+    ListNode* head = (ListNode*)&self->mLayers;
+    VectorOps::Range((VecP&)layers, (int*)layers.mpBegin, ListConstIterator(head->mpNext), ListConstIterator(head));
+    VectorOps::Assign(out->mVec58, self->mVecCBegin, self->mVecCEnd);
     return 1;
+}
+
+static inline ListConstIterator FindInList(ListConstIterator first, ListConstIterator last, const int& val)
+{
+    while ((first != last) && !(*first == val))
+        ++first;
+    return first;
 }
 
 // @ 0x00eb0460
@@ -2911,17 +3246,18 @@ void cPlayerCityMusic_s00eb_0ea0::FUN_00eb0460()
 {
     CityMusic* self = (CityMusic*)this;
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(0);
-    char* head = (char*)self + 0x1b8;
-    for (char* p = *(char**)head; p != head; )
+    ListNode* head = (ListNode*)&self->mLayers;
+    ListNode* p = head->mpNext;
+    while (p != head)
     {
-        char* nxt = *(char**)p;
-        operator delete[](p);
-        p = nxt;
+        ListNode* const pTemp = p;
+        p = p->mpNext;
+        operator delete[](pTemp);
     }
-    *(char**)head = head;
-    *(char**)(head + 4) = head;
+    head->mpNext = head;
+    head->mpPrev = head;
     u32 tmp = 0;
-    ((R00eb1460*)&self->mActiveBegin)->resize_00eb1460(self->mNumLayers, *(const unsigned*)&tmp);
+    ((R00eb1460*)&self->mActiveBegin)->resize_00eb1460(self->mNumLayers, tmp);
     self->mNumActive = 0;
     for (u32 i = 0; i < self->mNumLayers; ++i)
     {
@@ -2930,25 +3266,17 @@ void cPlayerCityMusic_s00eb_0ea0::FUN_00eb0460()
             v = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumAmbiences) + 1;
         else
             v = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumAmbiences + 1);
-        if (v != 0)
+        if (v != 0 && FindInList(ListConstIterator(head->mpNext), ListConstIterator(head), (int)v) == ListConstIterator(head))
         {
-            char* e = *(char**)head;
-            while (e != head && *(u32*)(e + 8) != v)
-                e = *(char**)e;
-            if (e == head)
-            {
-                self->mActiveBegin[i] = v;
-                char* node = (char*)operator new[](0xc, "Simulator", 0, 0, (const char*)0x13ebb38, 0xd1);
-                if (node + 8)
-                    *(u32*)(node + 8) = v;
-                *(void**)node = head;
-                *(void**)(node + 4) = *(void**)(head + 4);
-                *(void**)(*(void**)(head + 4)) = node;
-                *(void**)(head + 4) = node;
-                ++self->mNumActive;
-            }
-            else
-                self->mActiveBegin[i] = 0;
+            self->mActiveBegin[i] = v;
+            ListNode* node = (ListNode*)operator new[](sizeof(ListNode), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            if (&node->mValue)
+                node->mValue = (int)v;
+            node->mpNext = head;
+            node->mpPrev = head->mpPrev;
+            head->mpPrev->mpNext = node;
+            head->mpPrev = node;
+            ++self->mNumActive;
         }
         else
             self->mActiveBegin[i] = 0;
@@ -2957,6 +3285,38 @@ void cPlayerCityMusic_s00eb_0ea0::FUN_00eb0460()
     self->mRandomB = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumInstruments) + 1;
     self->GenerateMelody();
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(1);
+}
+
+typedef void (__thiscall* ActiveResizeFn)(void*, u32, const u32&);
+typedef ListIter* (__stdcall* ListEraseFn)(ListIter*, ListIter, ListIter);
+typedef void (__stdcall* ListInsertFn)(cListNode*, unsigned, const int*);
+typedef void (__thiscall* LayerListEraseFn)(LayerList*, void* pResult, cListIter_00eadee0, cListIter_00eadee0);
+typedef void (__thiscall* LayerListInsertFn)(LayerList*, cListNode*, u32, const u32&);
+
+inline cListIter_00eadee0 LayerList::erase(cListIter_00eadee0 position)
+{
+    position.mpNode = position.mpNode->mpNext_00;
+    cListNode* pNode = position.mpNode->mpPrev_04;
+    pNode->mpPrev_04->mpNext_00 = pNode->mpNext_00;
+    pNode->mpNext_00->mpPrev_04 = pNode->mpPrev_04;
+    operator delete[](pNode);
+    return position;
+}
+
+// The position the erase call returns is not used, so it goes into the local that the other branch inserts.
+inline void LayerList::resize(u32 n)
+{
+    u32 value = 0;
+    cListIter_00eadee0 current(mNode.mpNext_00);
+    u32 i = 0;
+    while (current.mpNode != &mNode && i < n) {
+        current.mpNode = current.mpNode->mpNext_00;
+        ++i;
+    }
+    if (i == n)
+        ((LayerListEraseFn)(ListEraseFn)ListErase)(this, &value, current, cListIter_00eadee0(&mNode));
+    else
+        ((LayerListInsertFn)(ListInsertFn)FUN_00eadab0)(this, &mNode, n - i, value);
 }
 
 // @ 0x00eb05a0
@@ -2968,110 +3328,52 @@ void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
     if (self->mRandomB > self->mNumInstruments)
         self->mRandomB = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumInstruments) + 1;
 
-    u32*   vecB = (u32*)((char*)self + 0x13c);
-    u32*   vecA = (u32*)((char*)self + 0x128);
-    float* vecE = (float*)((char*)self + 0x1e0);
-
-    u32 dCount = (u32)(self->mVecD.mpEnd - self->mVecD.mpBegin);
-    u32 eCount = (u32)(self->mVecE.mpEnd - self->mVecE.mpBegin);
-    if (eCount == dCount && dCount != 0)
-    {
-        ((V_00eb0230*)vecB)->FUN_00eb0230(dCount);
-        ((V_00eb0230*)vecA)->FUN_00eb0230(dCount);
+    u32 numNotes = self->mVecD.size();
+    if (self->mVecE.size() == numNotes && numNotes != 0) {
+        ((V_00eb0230*)&self->mVecB)->FUN_00eb0230(numNotes);
+        ((V_00eb0230*)&self->mVecA)->FUN_00eb0230(numNotes);
         self->mTotalDuration = 0.0f;
-        for (u32 i = 0; i < dCount; ++i)
-        {
-            u32  rem = (self->mVecD.mpBegin[i] - self->mDegreeBase) % 12;
-            s32  idx = -1;
-            u32* tbl = self->mDegreeTable;
-            for (u32 k = 0; k < 7; ++k)
-            {
-                if (tbl[k] == rem)
-                {
-                    idx = (s32)k;
+        for (u32 i = 0; i < numNotes; ++i) {
+            u32 semitone = (self->mVecD[i] - self->mDegreeBase) % 12;
+            u32 step = (u32)-1;
+            for (u32 k = 0; k < 7; ++k) {
+                if (semitone == self->mDegreeTable[k]) {
+                    step = k;
                     break;
                 }
             }
-            vecB[i] = (u32)idx;
-            u32 deg = vecB[i];
-            u32 v;
-            if (deg == 0xffffffffU)
-                v = 2;
+            self->mVecB[i] = step;
+
+            u32 state;
+            if (self->mVecB[i] == (u32)-1)
+                state = 2;
             else if (i == 0)
-                v = 0;
+                state = 0;
             else
-            {
-                u32  prev = vecB[i - 1];
-                u32* sug  = (u32*)self->mppSuggestions[prev];
-                v = (sug[deg] == 0) ? 1 : 0;
-            }
-            vecA[i] = v;
-            self->mTotalDuration += vecE[i];
+                state = self->mSuggestions[self->mVecB[i - 1]][self->mVecB[i]] == 0;
+            self->mVecA[i] = state;
+            self->mTotalDuration += self->mVecE.mpBegin[i];
         }
-        if (dCount < self->mMinNotes)
-        {
-            u32 tmp[3];
-            do
-            {
-                ((PlayerMusic*)self)->AddNote(tmp);
-                ++dCount;
-            } while (dCount < self->mMinNotes);
-        }
-        if (dCount > self->mMaxNotes)
-        {
-            do
-            {
-                --dCount;
-                FUN_00eae610(self, 0, dCount);
-            } while (dCount > self->mMaxNotes);
-        }
-    }
-    else
+
+        for (; numNotes < self->mMinNotes; ++numNotes)
+            ((SP::Audio::cPlayerCityMusic*)self)->AddNote();
+        while (numNotes > self->mMaxNotes)
+            ((SP::Audio::cPlayerCityMusic*)self)->RemoveNote(--numNotes);
+    } else {
         self->GenerateMelody();
-
-    char* sent  = (char*)self + 0x1b8;
-    u32   count = 0;
-    for (char* p = *(char**)sent; p != sent; p = *(char**)p)
-        ++count;
-    u32 lim = count;
-    if (count > self->mNumLayers)
-        lim = self->mNumLayers;
-    char* cur    = *(char**)sent;
-    u32   walked = 0;
-    while (cur != sent && walked < lim)
-    {
-        cur = *(char**)cur;
-        ++walked;
     }
-    u32 local = 0;
-    if (walked == lim)
-        ListErase((ListIter*)&local, *(ListIter*)sent, *(ListIter*)cur);
-    else
-        FUN_00eadab0((cListNode*)sent, lim - walked, (const int*)&local);
 
-    FUN_00eb0290((char*)self + 0x114, 0, self->mNumLayers, &local);
-
+    self->mLayers.resize(MinValue(self->mLayers.size(), self->mNumLayers));
     self->mNumActive = 0;
-    for (char* p = *(char**)sent; p != sent; )
-    {
-        u32 val = *(u32*)(p + 8);
-        if (val > self->mNumAmbiences)
-        {
-            char* nxt = *(char**)p;
-            char* x   = *(char**)(nxt + 4);
-            char* xn  = *(char**)(x + 4);
-            char* xp  = *(char**)x;
-            *(char**)xn = xp;
-            *(char**)(xp + 4) = xn;
-            operator delete[](x);
-            p = nxt;
-        }
-        else
-        {
-            u32 i = self->mNumActive;
-            self->mNumActive = i + 1;
-            (*(u32**)((char*)self + 0x114))[i] = val;
-            p = *(char**)p;
+    ((ActiveResizeFn)FUN_00eb0290)(&self->mActiveBegin, self->mNumLayers, 0);
+    for (cListIter_00eadee0 it(self->mLayers.mNode.mpNext_00); it.mpNode != &self->mLayers.mNode;) {
+        if ((u32)it.mpNode->mKey_08 > self->mNumAmbiences) {
+            it = self->mLayers.erase(it);
+        } else {
+            u32 index = self->mNumActive;
+            self->mNumActive = index + 1;
+            self->mActiveBegin[index] = it.mpNode->mKey_08;
+            it.mpNode = it.mpNode->mpNext_00;
         }
     }
     void* ms = SP::MessageServer();
@@ -3180,9 +3482,9 @@ struct NoteVector_00eb0b70 {
 };
 
 // @ 0x00eb0b70
-u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
+bool SP::Audio::cPlayerCityMusic_s00ea_d1a0::LoadData(void* in_)
 {
-    CityMusic* self = (CityMusic*)self_;
+    CityMusic* self = (CityMusic*)this;
     char*      in   = (char*)in_;
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(0);
     self->mRandomA = *(u32*)(in + 0x14);
@@ -3194,43 +3496,36 @@ u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
         ((IntV*)((char*)self + 0x198))->assign((int const*)(*(void**)(in + 0x58)), (int const*)(*(void**)(in + 0x5c)), *(volatile int*)&in_);
     ((cPlayerCityMusic_s00ea_ffc0*)self)->FUN_00eb05a0();
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(1);
-    return 1;
+    return true;
 }
 
-struct cPlayerCityMusic_s00ea_0910 { void Undo(); void Redo(); };  // 0x00eb0c30 / 0x00eb0c70
+struct cPlayerCityMusic_s00ea_0910 {
+    char            mPad_000[0xd8];
+    char*           mpHistoryBuffer[5];      // +0x0d8  eastl::ring_buffer<cResourceCityMusic>: the vector
+    char*           mpHistoryFirst;          // +0x0ec
+    char*           mpHistoryEnd;            // +0x0f0
+    int             mnHistoryCount;          // +0x0f4
+    MusicRingCursor mHistoryCursor;          // +0x0f8
+    void Undo();  // 0x00eb0c30
+    void Redo();  // 0x00eb0c70
+};
 
 // @ 0x00eb0c30
 void cPlayerCityMusic_s00ea_0910::Undo()
 {
-    CityMusic* self = (CityMusic*)this;
-    if (*(u32*)((char*)self + 0xec) == *(u32*)((char*)self + 0xfc))
+    if (mpHistoryFirst == mHistoryCursor.position)
         return;
-    _ReadWriteBarrier();
-    u32* p = *(u32**)((char*)self + 0xf8);
-    if (*(u32*)((char*)self + 0xfc) == p[0])
-        *(u32*)((char*)self + 0xfc) = p[1];
-    *(u32*)((char*)self + 0xfc) -= 0x6c;
-    void* cur = *(void**)((char*)self + 0xfc);
-    FUN_00eb0b70(self, (int)cur, cur);
+    --mHistoryCursor;
+    ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)this)->LoadData(mHistoryCursor.position);
 }
 
 // @ 0x00eb0c70
 void cPlayerCityMusic_s00ea_0910::Redo()
 {
-    CityMusic* self = (CityMusic*)this;
-    if (*(u32*)((char*)self + 0xf0) == *(u32*)((char*)self + 0xfc))
+    if (mpHistoryEnd == mHistoryCursor.position)
         return;
-    _ReadWriteBarrier();
-    *(u32*)((char*)self + 0xfc) += 0x6c;
-    _ReadWriteBarrier();
-    u32 cur = *(u32*)((char*)self + 0xfc);
-    u32* p = *(u32**)((char*)self + 0xf8);
-    if (cur == p[1]) {
-        cur = p[0];
-        *(u32*)((char*)self + 0xfc) = cur;
-    }
-    _ReadWriteBarrier();
-    FUN_00eb0b70(self, (int)cur, *(void**)((char*)self + 0xfc));
+    ++mHistoryCursor;
+    ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)this)->LoadData(mHistoryCursor.position);
 }
 
 // eastl::distance and eastl::copy as cMusicRing::erase instantiates them. copy keeps both of its
@@ -3364,235 +3659,389 @@ void __fastcall FUN_00eb0df0(void* self_, int, u32 n)
     }
 }
 
-// @ 0x00eb0ea0
-cPlayerCityMusic_s00eb_0ea0::cPlayerCityMusic_s00eb_0ea0()
+// @ 0x00eb0ea0  the constructor, written out: retail stores the vtables itself
+struct il2c_vc0_s00eb0ea0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0148842c[];
+extern "C" unsigned char g_0148843c[];
+extern "C" unsigned char g_01488444[];
+extern "C" unsigned char g_0149c618[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+struct RingResize_s00eb0ea0 {};
+struct il2c_m1_s00eb0ea0 {
+    __forceinline void f(int t1004, int t1006) {
+        int t1017;
+        *(int*)((char*)((int)this)) = (int)(t1006);
+        *(int*)((char*)((int)this) + 4) = (int)(t1006);
+        *(int*)((char*)((int)this) + 8) = (int)(t1006);
+        union { void (__fastcall* f)(char*, int, int); void (RingResize_s00eb0ea0::*m)(int); } u = { (void (__fastcall*)(char*, int, int))&FUN_00eb0d60 };
+        (((RingResize_s00eb0ea0*)this)->*u.m)(1);
+        t1017 = (int)(*(int*)((char*)((int)this)));
+        *(int*)((char*)((int)this) + 20) = (int)(t1017);
+        *(int*)((char*)((int)this) + 24) = (int)(t1017);
+        *(int*)((char*)((int)this) + 28) = (int)(t1006);
+        *(int*)((char*)(t1004) + 248) = (int)((int)this);
+        *(int*)((char*)(t1004) + 252) = (int)(((int)(*(int*)((char*)((int)this) + 24))));
+    }
+};
+struct il2c_m2_s00eb0ea0 {
+    __forceinline void f(int t1004, float t1029, int t1030, int& v_l4) {
+        int t1033;
+        *(int*)((char*)(t1004) + 392) = (int)(t1030);
+        *(int*)((char*)(t1004) + 396) = (int)(t1030);
+        t1033 = (int)((int)this + (int)20);
+        *(int*)((char*)((int)this) + 8) = (int)(((int)(t1033 + (int)12)));
+        *(float*)&(v_l4) = t1029;
+        *(int*)((char*)((int)this) + 4) = (int)(t1033);
+        *(int*)((char*)((int)this)) = (int)(t1033);
+        ((FixedPitchVector_00eaed40*)this)->InsertValues((float*)t1033, 3, *(const float*)&v_l4);
+    }
+};
+struct il2c_m3_s00eb0ea0 {
+    __forceinline void f() {
+        *(int*)((char*)((int)this)) = (int)((int)this);
+        *(int*)((char*)((int)this) + 4) = (int)((int)this);
+    }
+};
+
+struct S1_s00eb0ea0 {
+    int f_0;
+    int f_4;
+    int f_8;
+    int f_c;
+    int f_10;
+    int f_14;
+};
+struct S2_s00eb0ea0 {
+    int f_0;
+    int f_4;
+    int f_8;
+};
+struct S4_s00eb0ea0 {
+    float f_0;
+    int f_4;
+    int f_8;
+    int f_c;
+};
+struct S5_s00eb0ea0 {
+    int f_0;
+    int f_4;
+    int f_8;
+    int f_c;
+    int f_10;
+};
+struct S6_s00eb0ea0 {
+    int f_0;
+};
+struct S8_s00eb0ea0 {
+    int f_0;
+    int f_4;
+    int f_8;
+    char pad_c[244];
+    unsigned char f_100;
+    unsigned char f_101;
+    char pad_102[118];
+    int f_178;
+    char pad_17c[4];
+    int f_180;
+    char pad_184[12];
+    int f_190;
+    char pad_194[48];
+    int f_1c4;
+    int f_1c8;
+    int f_1cc;
+    int f_1d0;
+    int f_1d4;
+    char pad_1d8[8];
+    int f_1e0;
+    int f_1e4;
+    int f_1e8;
+    char pad_1ec[8];
+    int f_1f4;
+    int f_1f8;
+    int f_1fc;
+    int f_200;
+    int f_204;
+    int f_208;
+    int f_20c;
+    int f_210;
+    int f_214;
+    int f_218;
+};
+cPlayerCityMusic_s00eb_0ea0* cPlayerCityMusic_s00eb_0ea0::Construct()
 {
-    mUndoBuffer.mpBegin = nullptr;
-    mUndoBuffer.mpEnd = nullptr;
-    mUndoBuffer.mpField08 = nullptr;
-    mUndoBuffer.resize(1);
-
-    mUndoBuffer.mpHead = mUndoBuffer.mpBegin;
-    mUndoBuffer.mpTail = mUndoBuffer.mpBegin;
-    mUndoBuffer.mnWrap = 0;
-
-    mpUndo = &mUndoBuffer;
-    mpUndoBegin = mUndoBuffer.mpTail;
-
-    mbPaused = 0;
-    mbQuiet = 0;
-    ((EA::Random::RandomLinearCongruential*)&mRandom)->SetSeed(0xffffffff);
-    mnMagic = 0x5293d931;
-
-    mpArray10CBegin = nullptr;
-    mpArray10CEnd = nullptr;
-    mpArray10CCap = nullptr;
-    mpArray118Begin = nullptr;
-    mpArray118End = nullptr;
-
-    mpArray128Begin = nullptr;
-    mpArray128End = nullptr;
-    mpArray128Cap = nullptr;
-
-    mpArray13CBegin = nullptr;
-    mpArray13CEnd = nullptr;
-    mpArray13CCap = nullptr;
-
-    mfField150 = 0.0f;
-    mnField154 = 0;
-    mnField158 = 0;
-    mnField15C = 0;
-
-    mStopwatch.Init(1000, false);
-
-    mpVolumesBegin = ((uint16_t*)gEmptyString16);
-    mpVolumesEnd = ((uint16_t*)gEmptyString16);
-    mpVolumesCap = ((uint16_t*)gEmptyString16) + 1;
-    mpVolumesBufA = ((uint16_t*)gEmptyString16);
-    mpVolumesBufB = ((uint16_t*)gEmptyString16);
-    mpVolumesBufC = ((uint16_t*)gEmptyString16) + 1;
-
-    mpNotePitchesBegin = mfNotePitchesBuffer;
-    mpNotePitchesEnd = mfNotePitchesBuffer;
-    mpNotePitchesCap = mfNotePitchesBuffer + 3;
-
-    float fOne = 1.0f;
-    reinterpret_cast<FixedPitchVector_00eaed40*>(&mpNotePitchesBegin)->InsertValues(mpNotePitchesEnd, 3, fOne);
-
-    mpList1B8Next = &mpList1B8Next;
-    mpList1B8Prev = &mpList1B8Next;
-    mpList1C4 = nullptr;
-    mpList1C8 = nullptr;
-    mpList1CC = nullptr;
-    mpList1D0 = nullptr;
-    mpList1D4 = nullptr;
-    mpList1E0 = nullptr;
-    mpList1E4 = nullptr;
-    mpList1E8 = nullptr;
-
-    mpMessageServer = nullptr;
-    mpHandler = nullptr;
-    mnHandlerId = 0;
-    mnHandlerKind = 0;
-    mpHandlerData = nullptr;
-
-    mpMessageServer = (cMessageServer*)SP::MessageServer();
-    mpHandler = this;
-    mnHandlerId = 0x149c618;
-    mnHandlerKind = 1;
-    mpHandlerData = nullptr;
-
-    if (mpMessageServer != nullptr && mpHandler != nullptr)
-        mpMessageServer->Register(0xf62def, mpHandler);
-
+    S8_s00eb0ea0* self = (S8_s00eb0ea0*)this;
+    int n1;
+    S6_s00eb0ea0* op1 = (S6_s00eb0ea0*)((char*)this + 4);
+    op1->f_0 = (int)g_013eb394;
+    *(volatile int*)((char*)this + 8) = (int)g_013ec458;
+    int n2 = 0;
+    int * hs_p1 = (int*)((char*)this + 0xc);
+    *hs_p1 = n2;
+    self->f_0 = (int)g_01488444;
+    self->f_4 = (int)g_0148843c;
+    self->f_8 = (int)g_0148842c;
+    ((cPlayerCityMusicConfig*)((int)this + 16))->cPlayerCityMusicConfig::cPlayerCityMusicConfig();
+    ((il2c_m1_s00eb0ea0*)((int)this + 216))->f((int)this, n2);
+    _ReadWriteBarrier();
+    self->f_100 = n2;
+    self->f_101 = n2;
+    ((EA::Random::RandomLinearCongruential*)((int)this + 260))->SetSeed(0xffffffff);
+    float f1 = 0.0f;
+    S1_s00eb0ea0* il2c_mp2 = (S1_s00eb0ea0*)((char*)this + 0x108);
+    il2c_mp2->f_0 = 1385421105;
+    il2c_mp2->f_4 = n2;
+    il2c_mp2->f_8 = n2;
+    il2c_mp2->f_c = n2;
+    il2c_mp2->f_10 = n2;
+    il2c_mp2->f_14 = n2;
+    S2_s00eb0ea0* il2c_mp3 = (S2_s00eb0ea0*)((char*)this + 0x128);
+    il2c_mp3->f_0 = n2;
+    il2c_mp3->f_4 = n2;
+    il2c_mp3->f_8 = n2;
+    S2_s00eb0ea0* il2c_mp4 = (S2_s00eb0ea0*)((char*)this + 0x13c);
+    il2c_mp4->f_0 = n2;
+    il2c_mp4->f_4 = n2;
+    il2c_mp4->f_8 = n2;
+    EA::Stopwatch* obj1 = (EA::Stopwatch*)((int)this + 352);
+    S4_s00eb0ea0* il2c_mp5 = (S4_s00eb0ea0*)((char*)this + 0x150);
+    il2c_mp5->f_0 = f1;
+    il2c_mp5->f_4 = n2;
+    il2c_mp5->f_8 = n2;
+    il2c_mp5->f_c = n2;
+    obj1->EA::Stopwatch::Stopwatch(1000, n2 != 0);
+    float f2 = 1.0f;
+    int n3 = (int)g_01667bac;
+    self->f_178 = n3;
+    S6_s00eb0ea0* op3 = (S6_s00eb0ea0*)((char*)this + 0x17c);
+    op3->f_0 = n3;
+    int n4 = (int)g_01667bae;
+    self->f_180 = n4;
+    self->f_190 = n4;
+    ((il2c_m2_s00eb0ea0*)((int)this + 408))->f((int)this, f2, n3, n1);
+    ((il2c_m3_s00eb0ea0*)((int)this + 440))->f();
+    self->f_1c4 = n2;
+    self->f_1c8 = n2;
+    self->f_1cc = n2;
+    self->f_1d0 = n2;
+    self->f_1d4 = n2;
+    self->f_1e0 = n2;
+    self->f_1e4 = n2;
+    self->f_1e8 = n2;
+    self->f_1f4 = n2;
+    self->f_1f8 = n2;
+    self->f_1fc = n2;
+    self->f_200 = n2;
+    self->f_204 = n2;
+    self->f_208 = n2;
+    self->f_20c = n2;
+    self->f_210 = n2;
+    self->f_214 = n2;
+    self->f_218 = n2;
+    int r1 = (int)SP::MessageServer();
+    S5_s00eb0ea0* il2c_r0 = (S5_s00eb0ea0*)((char*)this + 0x1f4);
+    il2c_r0->f_0 = r1;
+    il2c_r0->f_4 = (int)this + 4;
+    il2c_r0->f_8 = (int)g_0149c618;
+    il2c_r0->f_c = 1;
+    il2c_r0->f_10 = n2;
+    if (il2c_r0->f_0 != n2) {
+        if (il2c_r0->f_4 != n2) {
+            ((il2c_vc0_s00eb0ea0*)r1)->s9((int)this + 4, 16133615);
+        }
+    }
     FUN_00eb0460();
+    return this;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00eb0df0_s00eb10d0 { void FUN_00eb0df0(unsigned int); };
 // @ 0x00eb10d0
 void cPlayerCityMusic_s00eb_0ea0::ResetUndoBuffer()
 {
-    cMusicRing* pRing = &mUndoBuffer;
-
-    if ((unsigned)pRing->GetCount() - 1 < 1)
-        pRing->reserve(1);
-
-    pRing->mpHead = pRing->mpBegin;
-    pRing->mpTail = pRing->mpBegin;
-    pRing->mnWrap = 0;
-
-    pRing->mpTail = pRing->mpTail + 1;
-    if (pRing->mpTail == pRing->mpEnd)
-        pRing->mpTail = pRing->mpBegin;
-
-    if (pRing->mpTail == pRing->mpHead) {
-        pRing->mpHead = pRing->mpHead + 1;
-        if (pRing->mpHead == pRing->mpEnd)
-            pRing->mpHead = pRing->mpBegin;
+    int t1006 = (int)this + 216;
+    if ((unsigned int)(((int)((*(int*)((char*)this + 220) - *(int*)((char*)this + 216)) / 108)) + (-1)) < 1) {
+        ((C_00eb0df0_s00eb10d0*)t1006)->FUN_00eb0df0(1);
     }
-    else {
-        ++pRing->mnWrap;
+    int t1018 = *(int*)t1006;
+    *(int*)((char*)t1006 + 20) = t1018;
+    *(int*)((char*)t1006 + 24) = t1018;
+    *(int*)((char*)t1006 + 28) = 0;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1006 + 24) += 108;
+    int t1019 = *(volatile int*)((char*)t1006 + 24);
+    int t1020 = *(int*)((char*)t1006 + 4);
+    if (t1019 == t1020) {
+        *(int*)((char*)t1006 + 24) = *(volatile int*)t1006;
     }
-
-    cResourceCityMusic* pTail = pRing->mpTail;
-    if (pTail == pRing->mpBegin)
-        pTail = pRing->mpEnd;
-
-    SaveData(pTail - 1);
-
-    cResourceCityMusic* begin = pRing->mpHead;
-    mpUndo = pRing;
-    mpUndoBegin = begin;
+    int t1022 = *(volatile int*)((char*)t1006 + 20);
+    if (*(int*)((char*)t1006 + 24) == t1022) {
+        int t1023 = t1022 + 108;
+        *(int*)((char*)t1006 + 20) = t1023;
+        if (t1023 == t1020) {
+            *(int*)((char*)t1006 + 20) = *(volatile int*)t1006;
+        }
+    } else {
+        *(int*)((char*)t1006 + 28) += 1;
+    }
+    int t1025 = *(int*)((char*)t1006 + 24);
+    if (t1025 == *(int*)t1006) {
+        _ReadWriteBarrier();
+        t1025 = t1020;
+    }
+    ((cPlayerCityMusic_s00eb_0ea0*)this)->SaveData((cResourceCityMusic *)(t1025 + (-108)));
+    int t1031 = *(int*)((char*)t1006 + 20);
+    *(int*)&mpUndo = t1006;
+    *(int*)&mpUndoBegin = t1031;
 }
+
+// eastl::ring_buffer, as far as AddUndoState uses it
+static __forceinline int RingDistanceToEnd(const cRingIter& x)
+{
+    return x.mpRing->mpEnd - x.mpState;
+}
+__forceinline cRingIter& cRingIter::operator++()
+{
+    if (++mpState == mpRing->mpEnd)
+        mpState = mpRing->mpBegin;
+    return *this;
+}
+__forceinline cRingIter& cRingIter::operator--()
+{
+    if (mpState == mpRing->mpBegin)
+        mpState = mpRing->mpEnd;
+    --mpState;
+    return *this;
+}
+__forceinline cRingIter& cRingIter::operator+=(int n)
+{
+    const int nToEnd = RingDistanceToEnd(*this);
+    if (n >= nToEnd)
+        mpState = mpRing->mpBegin - nToEnd;
+    mpState += n;
+    return *this;
+}
+static __forceinline cRingIter RingEnd(cMusicRing& ring)
+{
+    cRingIter x;
+    x.mpRing  = &ring;
+    x.mpState = ring.mpTail;
+    return x;
+}
+static __forceinline bool RingFull(cMusicRing& ring)
+{
+    cRingIter x(&ring, ring.mpTail);
+    ++x;
+    return x.mpState == ring.mpHead;
+}
+static __forceinline void RingPushBack(cMusicRing& ring)
+{
+    if (++ring.mpTail == ring.mpEnd)
+        ring.mpTail = ring.mpBegin;
+    if (ring.mpTail == ring.mpHead) {
+        if (++ring.mpHead == ring.mpEnd)
+            ring.mpHead = ring.mpBegin;
+    }
+    else
+        ++ring.mnWrap;
+}
+template <class T> static inline const T& RingMin(const T& a, const T& b) { return b < a ? b : a; }
 
 // @ 0x00eb1170
+// Drops the states that were undone, makes room for one more (at most mIcons[2] + 1) and saves the current one.
 void cPlayerCityMusic_s00eb_0ea0::AddUndoState()
 {
-    cMusicRing* pRing = &mUndoBuffer;
-    cMusicRing* pSaved = mpUndo;
+    cRingIter& position = *(cRingIter*)&mpUndo;
+    mUndoBuffer.erase(position + 1, RingEnd(mUndoBuffer));
 
-    int32_t nCount = pRing->GetCount();
-    cResourceCityMusic* pFirst = mpUndoBegin;
-    if (nCount <= 1)
-        pFirst = pRing->mpBegin - nCount;
+    const uint32_t nCapacity = mUndoBuffer.GetCount() - 1;
+    if (nCapacity <= mConfig.mIcons[2] && RingFull(mUndoBuffer))
+        mUndoBuffer.reserve(RingMin<uint32_t>(nCapacity == 0 ? 1 : nCapacity + nCapacity, mConfig.mIcons[2] + 1));
 
-    cResourceCityMusic* pNext = pFirst + 1;
-    cRingIter aFirst;
-    aFirst.mpRing = pSaved;
-    aFirst.mpState = mpUndoBegin;
-    cRingIter aLast;
-    aLast.mpRing = pRing;
-    aLast.mpState = pNext;
-    pRing->erase(aFirst, aLast);
+    RingPushBack(mUndoBuffer);
+    SaveData((--RingEnd(mUndoBuffer)).mpState);
 
-    int32_t nSize = pRing->GetCount() - 1;
-    if ((uint32_t)nSize <= mConfig.mIcons[2]) {
-        cResourceCityMusic* pHead = pRing->mpHead + 1;
-        if (pHead == pRing->mpEnd)
-            pHead = pRing->mpBegin;
-        if (pHead == mpUndoBegin) {
-            uint32_t nWanted = (uint32_t)(nSize + 1);
-            uint32_t nDoubled = (nSize == 0) ? 1 : (uint32_t)(nSize * 2);
-            uint32_t nReserve = (nWanted < nDoubled) ? nWanted : nDoubled;
-            pRing->reserve((int32_t)nReserve);
-        }
-    }
-
-    pRing->mpTail = pRing->mpTail + 1;
-    if (pRing->mpTail == pRing->mpEnd)
-        pRing->mpTail = pRing->mpBegin;
-
-    if (pRing->mpTail == pRing->mpHead) {
-        pRing->mpHead = pRing->mpHead + 1;
-        if (pRing->mpHead == pRing->mpEnd)
-            pRing->mpHead = pRing->mpBegin;
-    }
-    else {
-        ++pRing->mnWrap;
-    }
-
-    cResourceCityMusic* pTail = pRing->mpTail;
-    if (pTail == pRing->mpBegin)
-        pTail = pRing->mpEnd;
-
-    SaveData(pTail - 1);
-
-    cResourceCityMusic* pSavedTail = pRing->mpTail;
-    if (pSavedTail == pRing->mpBegin)
-        pSavedTail = pRing->mpEnd;
-
-    mpUndo = pRing;
-    mpUndoBegin = pSavedTail - 1;
+    cRingIter last(RingEnd(mUndoBuffer));
+    position = --last;
 }
+
+// The three words of the resource key a reload message names.
+struct ReloadKey { uint32_t mWords[3]; ReloadKey(uint32_t a, uint32_t b, uint32_t c) { mWords[0] = a; mWords[1] = b; mWords[2] = c; } };
+struct ReloadMessage { uint32_t mPad00[2]; uint32_t mInstance; uint32_t mPad0C; uint32_t mType; uint32_t mPad14; uint32_t mGroup; };
+struct cReloadableConfig {
+    __forceinline bool Reload(ReloadKey key)         // the three words of the key are the callee's three parameters
+    {
+        typedef bool (cPlayerCityMusicConfig::*ReloadFn)(ReloadKey);
+        return (((cPlayerCityMusicConfig*)this)->*(ReloadFn)&cPlayerCityMusicConfig::Reload)(key);
+    }
+};
+
+__forceinline cPlayerCityMusic_s00eb_0ea0* cPlayerCityMusic_s00eb_0ea0::Player() { return (cPlayerCityMusic_s00eb_0ea0*)((uint8_t*)this - 4); }
 
 // @ 0x00eb12a0
 bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMessage)
 {
-    switch (nType) {
-    case 0x69aa284:
-        Reset(true);
-        return true;
-
-    case 0x539a4cf:
-        ((cMessageServer*)SP::MessageServer())->Send(0x69aa284, 0, 0, 0);
-        return true;
-
-    case 0xf62def:
-        if (!mConfig.Reload(pMessage->mnField08, pMessage->mnField10, pMessage->mnField18))
-            return true;
-        ResetUndoBuffer();
-        FUN_00eb0460();
-        return true;
-
+    // `this` is the EA::Messaging::IHandler part, 4 bytes into the player
+    bool bHandled = true;
+    switch ((uint32_t)nType) {
     case 0x41638ca: {
-        uint32_t nSubType = pMessage->GetType();
-        if (nSubType == 0x620bba33) {
-            float fValue;
+        float fValue;
+        switch (pMessage->GetType()) {
+        case 0xdec4e95f:
             ((SP::Audio::cEapdMessage*)pMessage)->GetNextFloat(&fValue);
-            mnField15C = (int32_t)fValue;
-            mfField174 = GetCyclesToUnitsCoefficient(5) * fValue * 0.0010416667f;
-        }
-        else if (nSubType == 0xdec4e95f) {
-            float fValue;
+            Player()->mnField158 = (uint32_t)fValue;
+            break;
+        case 0x620bba33:
             ((SP::Audio::cEapdMessage*)pMessage)->GetNextFloat(&fValue);
-            mnField158 = (int32_t)fValue;
-            pMessage->MarkProcessed();
-            return true;
+            Player()->mnField15C = (uint32_t)fValue;
+            *(float*)((uint8_t*)this + 0x170) = fValue * GetCyclesToUnitsCoefficient(5) * 0.0010416667f;
+            // fall through
+        case 0xe66bc36a:
+            ((EA::Stopwatch*)&Player()->mStopwatch)->Restart();
+            break;
+        default:
+            bHandled = false;
+            break;
         }
-        else if (nSubType != 0xe66bc36a) {
-            pMessage->MarkProcessed();
-            return false;
-        }
-
-        ((EA::Stopwatch*)&mStopwatch)->Restart();
         pMessage->MarkProcessed();
-        return true;
-    }
-
-    default:
         break;
     }
 
-    return false;
+    case 0xf62def: {
+        const ReloadMessage* const pReload = (const ReloadMessage*)pMessage;
+        if (((cReloadableConfig*)&Player()->mConfig)->Reload(ReloadKey(pReload->mGroup, pReload->mInstance, pReload->mType))) {
+            Player()->ResetUndoBuffer();
+            Player()->FUN_00eb0460();
+        }
+        break;
+    }
+
+    case 0x539a4cf:
+        ((cMessageServer*)SP::MessageServer())->Send(0x69aa284, 0, 0, 0);
+        break;
+
+    case 0x69aa284:
+        Player()->Reset(true);
+        break;
+
+    default:
+        return false;
+    }
+    return bHandled;
 }
 
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
@@ -3646,3 +4095,20 @@ inline void* operator new(unsigned int, void* p) { return p; }   // placement ne
 
 // @ 0x00eaf3d0
 template ResMusic* eastl::uninitialized_copy_ptr<ResMusic>(ResMusic*, ResMusic*, ResMusic*);
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15a9198[];
+
+struct GO_00eacd10 {
+    void Serialize_00eacd10(void* stream);
+};
+
+// @ 0x00eacd10
+void GO_00eacd10::Serialize_00eacd10(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15a9198, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}

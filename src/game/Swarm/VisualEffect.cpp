@@ -48,8 +48,11 @@ typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
 namespace EA {
 namespace Swarm {
 float SmoothStepClamp(float x, float lo, float hi); // 0x00a81de0
+void __fastcall cTransform_FixPoint(cTransform* self, int edx, const rw::math::fpu::Vector3Template<float, 0>& p);  // 0x00a72bf0
 }
 }
+
+extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (self = src, pre-transformed by a)
 
 static inline float SmoothClamp(float x, float lo, float hi)
 {
@@ -66,13 +69,11 @@ static inline uint32_t ReadBitset32(const unsigned char (&bits)[4])
 }
 
 // Retail constants, vtables, and external helpers (address in comment).
-extern "C" const float DAT_01485720;                            // 0x01485720 (1.0f)
+extern "C" const float g_one;                                    // 0x01485720 (1.0f)
 extern "C" const Vector3f g_defaultPosition;             // 0x01677a2c
 extern "C" const Vector3f g_defaultWorldUp;              // 0x01677a04
 extern const float g_defaultRangeMin;                // 0x016779fc
 extern const float g_defaultRangeMax;                // 0x01677a00
-extern const uint32_t g_defaultRangeMinBits;         // 0x016779fc
-extern const uint32_t g_defaultRangeMaxBits;         // 0x01677a00
 extern "C" const cSPMatrix3 g_identityMatrix3;           // 0x01677ad8
 extern const float g_prerollTimeStep;                // 0x01457e0c
 
@@ -314,7 +315,7 @@ class VisualEffectRetail : public IVisualEffectMethods, public ComponentBaseReta
   virtual void GetRigidTransform(cSPTransform* out) const;                    // 0x00a82870
   virtual void GetSourceTransform(cSPTransform* out) const;                   // 0x00a82880
   void ApplyParams();                                                         // 0x00a828a0
-  void ApplyCursorControl(const float* ray);                                  // 0x00a82a10
+  void ApplyCursorControl(const Vector3f* ray);                                  // 0x00a82a10
   virtual bool SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val);       // 0x00a82cc0
   virtual bool IsRunning() const;                                             // 0x00a83ee0
   virtual bool SetFloatParams(uint32_t type, const float* data, int count);   // 0x00a840c0
@@ -439,72 +440,46 @@ float EA::Swarm::SmoothStepClamp(float x, float lo, float hi)
     return ((3.0f - (f + f)) * r) * f * f + lo;
 }
 
+static __forceinline void MakeIdentity(cSPTransform& transform)
+{
+    transform.mRotation = g_identityMatrix3;
+    transform.mScale = 1.0f;
+    transform.mTranslation = (const cSPVector3&)g_defaultPosition;
+    transform.mFlags = 0;
+    transform.mModificationCount = 0;
+}
+static __forceinline void SetFlag(uint32_t* flags, int bit, bool on)
+{
+    if (on)
+        *flags |= 1u << bit;
+    else
+        *flags &= ~(1u << bit);
+}
+
 // @ 0x00a81e50
 void VisualEffectRetail::Init(IEffectsWorldMethods* world, EA::Swarm::cIEffectsManager* mgr,
                               EffectParamsRetail* params)
 {
-    float one = DAT_01485720;
-
     mFlags = 0;
     mCurrentLOD = 0;
-
-    mRigidTransform.mRotation = g_identityMatrix3;
-    mRigidTransform.mScale = one;
-    mRigidTransform.mTranslation.x = g_defaultPosition.x;
-    mRigidTransform.mTranslation.y = g_defaultPosition.y;
-    mRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mRigidTransform.mModificationCount = 0;
-    mRigidTransform.mFlags = 0;
-
-    mSourceTransform.mRotation = g_identityMatrix3;
-    mSourceTransform.mScale = one;
-    mSourceTransform.mTranslation.x = g_defaultPosition.x;
-    mSourceTransform.mTranslation.y = g_defaultPosition.y;
-    mSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mSourceTransform.mFlags = 0;
-    mSourceTransform.mModificationCount = 0;
-
-    mCmptRigidTransform.mRotation = g_identityMatrix3;
-    mCmptRigidTransform.mScale = one;
-    mCmptRigidTransform.mTranslation.x = g_defaultPosition.x;
-    mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
-    mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptRigidTransform.mFlags = 0;
-    mCmptRigidTransform.mModificationCount = 0;
-
-    mCmptSourceTransform.mRotation = g_identityMatrix3;
-    mCmptSourceTransform.mScale = one;
-    mCmptSourceTransform.mTranslation.x = g_defaultPosition.x;
-    mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
-    mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptSourceTransform.mModificationCount = 0;
-    mCmptSourceTransform.mFlags = 0;
-
-    mLODSizeScale.x = g_zero;
-    mSizeScaleLOD = g_zero;
-    mLODDistanceScale = one;
+    MakeIdentity(mRigidTransform);
+    MakeIdentity(mSourceTransform);
+    MakeIdentity(mCmptRigidTransform);
+    MakeIdentity(mCmptSourceTransform);
+    Vector2f& sizeScale = mLODSizeScale;
+    sizeScale.x = -1.0f;
+    mSizeScaleLOD = -1.0f;
+    mLODDistanceScale = 1.0f;
 
     mWorld = world;
-    mGlobalParams = world->GetGlobalParams();
-    int kind = world->GetWorldKind();
+    mGlobalParams = mWorld->GetGlobalParams();
+    const int kind = mWorld->GetWorldKind();
+    SetFlag(&mFlags, 0, kind == 1 || kind == 3);
+    SetFlag(&mFlags, 1, kind == 3);
 
-    if (kind == 1 || kind == 3)
-        mFlags |= 1u;
-    else
-        mFlags &= ~1u;
-    if (kind == 3)
-        mFlags |= 2u;
-    else
-        mFlags &= ~2u;
-
-    mCurrentRange.x = g_defaultRangeMin;
-    mCurrentRange.y = g_defaultRangeMax;
-    mWorldPosition.x = g_defaultPosition.x;
-    mWorldPosition.y = g_defaultPosition.y;
-    mWorldPosition.z = g_defaultPosition.z;
-    mWorldUp.x = g_defaultWorldUp.x;
-    mWorldUp.y = g_defaultWorldUp.y;
-    mWorldUp.z = g_defaultWorldUp.z;
+    mCurrentRange = (const Vector2f&)g_defaultRangeMin;   // one Vector2 in retail: min at 0x016779fc, max at 0x01677a00
+    mWorldPosition = g_defaultPosition;
+    mWorldUp = g_defaultWorldUp;
 }
 
 // @ 0x00a82050
@@ -668,9 +643,9 @@ void VisualEffectRetail::UpdateDescription(const EA::Swarm::cVisualEffectDescrip
         mFlags |= 0x800;
     else
         mFlags &= ~0x800;
-    mCurrentRangeMinBits = g_defaultRangeMinBits;
+    memcpy(&mCurrentRangeMinBits, &g_defaultRangeMin, sizeof(mCurrentRangeMinBits));
     _ReadWriteBarrier();
-    mCurrentRangeMaxBits = g_defaultRangeMaxBits;
+    memcpy(&mCurrentRangeMaxBits, &g_defaultRangeMax, sizeof(mCurrentRangeMaxBits));
     mSeed = mDesc->mSeed;
 }
 
@@ -709,32 +684,52 @@ bool VisualEffectRetail::CheckIfStopped()
     }
     return true;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00a82500 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc1_s00a82500 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int);
+};
 // @ 0x00a82500
 void VisualEffectRetail::SelectDescriptionState(int idx)
 {
-    ComponentRecLayout* end = mComponentRecs.mpEnd;
-    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-        if (!rec->Component())
-            continue;
-        if (!((rec->Flags() >> 3) & 0x1))
-            continue;
-        if (idx < 0)
-            continue;
-        if (idx >= static_cast<int>(rec->mStateDescIndices.mpEnd - rec->mStateDescIndices.mpBegin))
-            continue;
-        if (idx > 0)
-            mFlags |= 8;
-        int descRecIndex = rec->mStateDescIndices.mpBegin[idx];
-        int descId = mDescID;
-        EffectsDirectoryLayout* dir = mWorld->GetDirectory();
-        EffectsBundleLayout* bundle = dir->mBundles[descId >> 24];
-        EA::Swarm::cVisualEffectDescription::cDescriptionRec* entry =
-            &bundle->mEffectDescs[descId & 0xffffff].mDescriptionRecs.mpBegin[descRecIndex];
-        EA::Swarm::cDescription* desc =
-            bundle->mComponentDescs[entry->mCmptType].mpBegin[entry->mDescIndex];
-        if (desc)
-            rec->Component()->SwitchDescription(desc);
+    int t14 = *(int*)((char*)this + 328);
+    int t1005 = *(int*)((char*)this + 324);
+    if (t1005 != t14) {
+        do {
+            if (*(int*)((char*)t1005 + 56) != 0) {
+                if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1005 + 68) >> 3) & (unsigned char)1) != (unsigned char)0) {
+                    if ((int)idx >= 0) {
+                        if ((int)idx < ((*(int*)((char*)t1005 + 76) - *(int*)((char*)t1005 + 72)) >> 2)) {
+                            if ((int)idx > 0) {
+                                mFlags |= 8;
+                            }
+                            int t1015 = *(int*)((char*)*(int*)((char*)t1005 + 72) + (int)idx*4);
+                            int t1019 = mDescID;
+                            int t1020 = (int)((il2c_vc0_s00a82500*)(*(int*)&mWorld))->s12();
+                            int t1028 = t1019 >> 24;
+                            int t1030 = *(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1020 + 44)))) + t1028*4)))) + 52);
+                            int t1031 = (t1015 * 132) + *(int*)((char*)((t1019 & 16777215) * 88) + t1030 + 68);
+                            int t1035 = ((int)(*(int*)t1031)) + (((int)(*(int*)t1031)) * 4);
+                            int t1036 = *(int*)((char*)*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1020 + 44)))) + t1028*4)))) + 12) + t1035*4);
+                            int t1037 = *(int*)((char*)t1036 + *(int*)((char*)t1031 + 128)*4);
+                            if (t1037 != 0) {
+                                ((il2c_vc1_s00a82500*)*(int*)((char*)t1005 + 56))->s12(t1037);
+                            }
+                        }
+                    }
+                }
+            }
+            t1005 = t1005 + 92;
+        } while (t1005 != t14);
     }
 }
 
@@ -743,17 +738,23 @@ inline bool PrerollFlag(uint32_t flags, int bit) { return ((flags >> bit) & 1) !
 // @ 0x00a825c0
 void VisualEffectRetail::PrerollEffect(float unusedDt, int* stats)
 {
-    const float step = g_prerollTimeStep;
+    const float step = 1.0f / 15.0f;
     float t = mDesc->mTimestepPreroll;
     while (t > 0.0f) {
         const float dt = PrerollMin(step, t);
         for (ComponentRecLayout *rec = mComponentRecs.mpBegin, *end = mComponentRecs.mpEnd; rec != end; ++rec) {
-            EA::Swarm::cIComponent* cmpt = rec->Component();
             ++stats[2];
-            if (cmpt->IsRunning()) {
+            if (rec->Component()->IsRunning()) {
                 ++stats[3];
                 const uint32_t fl = rec->Flags();
-                cmpt->ApplyEffect(rec->mTimeScale * dt, PrerollFlag(fl, 7) ? (PrerollFlag(fl, 8) ? 0.0 : 1.0) : mCurrentLODLerp, (EA::Swarm::cComponentStats*)stats);
+                if (PrerollFlag(fl, 7)) {
+                    if (PrerollFlag(fl, 8))
+                        rec->Component()->ApplyEffect(rec->mTimeScale * dt, 0.0f, (EA::Swarm::cComponentStats*)stats);
+                    else
+                        rec->Component()->ApplyEffect(rec->mTimeScale * dt, 1.0f, (EA::Swarm::cComponentStats*)stats);
+                } else {
+                    rec->Component()->ApplyEffect(rec->mTimeScale * dt, mCurrentLODLerp, (EA::Swarm::cComponentStats*)stats);
+                }
             }
         }
         t -= dt;
@@ -1053,73 +1054,61 @@ extern "C" void __fastcall FUN_00a828a0(char* self, int edx_unused)
     return;
 }
 
-// @ 0x00a82a10
-void VisualEffectRetail::ApplyCursorControl(const float* ray)
+static __forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 operator-(const Vector3f& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 operator*(const Vector3f& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float Dot(const Vector3f& a, const Vector3f& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSPVector3 RotateVector(const Matrix3f& m, const Vector3f& v)
 {
-    float a = mSourceTransform.mTranslation.x;
-    float b = mSourceTransform.mTranslation.y;
-    float c = mSourceTransform.mTranslation.z;
-    if (mRigidTransform.mFlags & cSPTransform::kHasRotation) {
-        float x = mRigidTransform.mRotation.zAxis.x * c
-                + mRigidTransform.mRotation.yAxis.x * b
-                + mRigidTransform.mRotation.xAxis.x * a;
-        float y = mRigidTransform.mRotation.zAxis.y * c
-                + mRigidTransform.mRotation.yAxis.y * b
-                + mRigidTransform.mRotation.xAxis.y * a;
-        float z = mRigidTransform.mRotation.zAxis.z * c
-                + mRigidTransform.mRotation.yAxis.z * b
-                + mRigidTransform.mRotation.xAxis.z * a;
-        a = x;
-        b = y;
-        c = z;
-    }
-    float scale = mRigidTransform.mScale;
-    float qx = mRigidTransform.mTranslation.x + scale * a;
-    float qy = mRigidTransform.mTranslation.y + scale * b;
-    float qz = mRigidTransform.mTranslation.z + scale * c;
-    float dx = ray[0] - qx;
-    float dy = ray[1] - qy;
-    float dz = ray[2] - qz;
-    float num = (ray[5] * dz + ray[4] * dy) + ray[3] * dx;
-    float den = (ray[5] * ray[5] + ray[4] * ray[4]) + ray[3] * ray[3];
-    float s = -(num / den);
-    dx += ray[3] * s;
-    dy += ray[4] * s;
-    dz += ray[5] * s;
-    float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
+    return cSPVector3(m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z,
+                      m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z,
+                      m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z);
+}
+static __forceinline bool TestFlag(uint32_t flags, int bit) { return static_cast<unsigned char>((flags >> bit) & 1) != 0; }
 
-    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
-    uint32_t fl = mFlags;
-    uint8_t cur = static_cast<uint8_t>((fl >> 4) & 1);
-    uint8_t hit = cur;
-    uint32_t descFlags = ReadBitset32(desc->mFlags);
-    if (descFlags & 0x20000) {
-        EA::Swarm::cGlobalParams* gp = mGlobalParams;
-        if ((gp->mButtonChangedFlags & gp->mButtonFlags) & 1) {
-            if (desc->mCursorActiveDistance > dist)
-                hit = 1;
+// @ 0x00a82a10
+void VisualEffectRetail::ApplyCursorControl(const Vector3f* ray)
+{
+    cSPVector3 position;
+    position.x = mSourceTransform.mTranslation.x;
+    position.y = mSourceTransform.mTranslation.y;
+    position.z = mSourceTransform.mTranslation.z;
+    if (mRigidTransform.mFlags & cSPTransform::kHasRotation)
+        position = RotateVector(mRigidTransform.mRotation, position);
+    position = mRigidTransform.mTranslation + position * mRigidTransform.mScale;
+
+    // the point of the ray closest to the effect, relative to the effect
+    cSPVector3 offset = ray[0] - position;
+    const cSPVector3 step = ray[1] * -(Dot(ray[1], offset) / Dot(ray[1], ray[1]));
+    offset = offset + step;
+    const float distance = sqrtf(Dot(offset, offset));
+
+    bool active = TestFlag(mFlags, 4);
+    if (TestFlag(ReadBitset32(mDesc->mFlags), 17)) {
+        if (mGlobalParams->mButtonChangedFlags & mGlobalParams->mButtonFlags & 1) {
+            if (mDesc->mCursorActiveDistance > distance)
+                active = true;
             else
-                hit = 0;
+                active = false;
         }
-    } else if (descFlags & 0x40000) {
-        if (desc->mCursorActiveDistance > dist) {
-            EA::Swarm::cGlobalParams* gp = mGlobalParams;
-            if ((gp->mButtonChangedFlags & gp->mButtonFlags) & 1)
-                hit = cur == 0;
-        }
+    } else if (TestFlag(ReadBitset32(mDesc->mFlags), 18)) {
+        if (mDesc->mCursorActiveDistance > distance && (mGlobalParams->mButtonChangedFlags & mGlobalParams->mButtonFlags & 1))
+            active = !active;
     } else {
-        hit = desc->mCursorActiveDistance > dist;
+        if (mDesc->mCursorActiveDistance > distance)
+            active = true;
+        else
+            active = false;
     }
-    if (hit != cur) {
-        if (hit) {
-            mFlags |= 0x10;
-            uint32_t f2 = mFlags;
-            if (!(f2 & 0x200) || (f2 & 0x400))
+
+    if (active != TestFlag(mFlags, 4)) {
+        if (active) {
+            SetFlag(&mFlags, 4, true);
+            if (!TestFlag(mFlags, 9) || TestFlag(mFlags, 10))
                 Start(0);
         } else {
-            mFlags &= ~0x10;
-            uint32_t f2 = mFlags;
-            if ((f2 & 0x200) && !(f2 & 0x400))
+            SetFlag(&mFlags, 4, false);
+            if (TestFlag(mFlags, 9) && !TestFlag(mFlags, 10))
                 Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
         }
     }
@@ -1179,7 +1168,9 @@ static inline Vector3 operator-(const Vector3& a, const Vector3& b) {
 struct Matrix3_s00a82d90 {
     Vector3 row[3];
     Matrix3_s00a82d90() {}
-    Matrix3_s00a82d90(const Matrix3_s00a82d90& m);  // 0x0041cb40
+    Matrix3_s00a82d90(const Matrix3_s00a82d90& m) {  // 0x0041cb40
+        reinterpret_cast<Matrix3f*>(this)->Assign(reinterpret_cast<const Matrix3f&>(m));
+    }
 };
 typedef Matrix3_s00a82d90 Matrix3;
 
@@ -1188,8 +1179,6 @@ typedef Vector4_s00a82d90 Vector4;
 struct Matrix4_s00a82d90 { Vector4 row[4]; };
 typedef Matrix4_s00a82d90 Matrix4;
 
-extern const Vector3 kSwarmVector3Zero;      // 0x01677a2c
-extern const Matrix3 kSwarmMatrix3Identity;  // 0x01677ad8
 
 extern "C" float* Normalize3(float* out, const float* in) throw(...);  // 0x006e6df0
 using EA::Swarm::SmoothStepClamp;  // 0x00a81de0
@@ -1221,8 +1210,8 @@ template <int N> struct bitset_s00a82d90 {
     Matrix3 mRotation;
 
     GroundCoverTransform()
-        : mFlags(0), mModCount(0), mOffset(kSwarmVector3Zero), mScale(1.0f),
-          mRotation(kSwarmMatrix3Identity) {}
+        : mFlags(0), mModCount(0), mOffset(reinterpret_cast<const Vector3&>(g_defaultPosition)), mScale(1.0f),
+          mRotation(reinterpret_cast<const Matrix3&>(g_identityMatrix3)) {}
     GroundCoverTransform(const GroundCoverTransform& t)
         : mFlags(t.mFlags), mModCount(t.mModCount), mOffset(t.mOffset), mScale(t.mScale),
           mRotation(t.mRotation) {}
@@ -1235,14 +1224,18 @@ template <int N> struct bitset_s00a82d90 {
     }
     void TransformVectorByMatrix(float* v);                          // 0x007cdee0
     void RotateZ(float angle);                                       // 0x007d1ac0
-    void Reset();                                                    // 0x00832dc0
-    void FixPoint(const Vector3& p);                                 // 0x00a72bf0
+    void Init();                                                     // 0x00832dc0
+    void FixPoint(const Vector3& p) {                                // 0x00a72bf0
+        EA::Swarm::cTransform_FixPoint(reinterpret_cast<EA::Swarm::cTransform*>(this), 0, reinterpret_cast<const Vector3f&>(p));
+    }
+    struct NoInit {};
+    explicit GroundCoverTransform(NoInit) {}
 
     void SetScale(float s) { mScale = s; ++mModCount; }
     void Scale(float s) { mScale = mScale * s; mFlags |= kScale; ++mModCount; }
     void Translate(const Vector3& v) { mOffset += v; mFlags |= kOffset; ++mModCount; }
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= kRotation; ++mModCount; }
-    void ClearRotation() { mRotation = kSwarmMatrix3Identity; mFlags &= ~kRotation; ++mModCount; }
+    void ClearRotation() { mRotation = reinterpret_cast<const Matrix3&>(g_identityMatrix3); mFlags &= ~kRotation; ++mModCount; }
     void ApplyInline(Vector3& v) const {
         if (mFlags & kRotation)
             v = Rotate(v, mRotation);
@@ -1282,7 +1275,11 @@ struct XformMsg_s00a82d90 : GroundCoverTransform {
     XformMsg_s00a82d90();  // 0x00434040
 };
 
-cTransform operator*(const cTransform& a, const cTransform& b);  // 0x007d5590
+inline cTransform operator*(const cTransform& a, const cTransform& b) {  // 0x007d5590
+    cTransform result((cTransform::NoInit()));
+    CopyElem38(&result, const_cast<cTransform*>(&a), &b);
+    return result;
+}
 
 struct cVisualEffectDescription_s00a82d90 {
     enum {
@@ -1420,7 +1417,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
     }
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagOrientationZPole)) {
-        Matrix3 m(kSwarmMatrix3Identity);
+        Matrix3 m(reinterpret_cast<const Matrix3&>(g_identityMatrix3));
         float x = mCmptSourceTransform.mRotation.row[0].x;
         float y = mCmptSourceTransform.mRotation.row[0].y;
         float len = sqrtf(x * x + y * y);
@@ -1436,7 +1433,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagRigidAlways)) {
         mCmptRigidTransform = mCmptSourceTransform * mCmptRigidTransform;
-        mCmptSourceTransform.Reset();
+        mCmptSourceTransform.Init();
     }
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagViewRelative)) {
@@ -1519,6 +1516,9 @@ struct cTransform_s00a83bd0 {
     Vector3 mOffset;
     float mScale;
     Matrix3 mRotation;
+    void SetScale(float scale) { mScale = scale; mModCount++; }
+    void SetRotation(const Matrix3& rotation) { mRotation = rotation; mFlags |= kRotation; mModCount++; }
+    void SetOffset(const Vector3& offset) { mOffset = offset; mFlags |= kOffset; mModCount++; }
     cTransform_s00a83bd0& operator=(const cTransform_s00a83bd0& t) {  // 0x00537dc0
         reinterpret_cast<cSPTransform*>(this)->operator=(reinterpret_cast<const cSPTransform&>(t));
         return *this;
@@ -1585,7 +1585,7 @@ struct cComponentRec_s00a83bd0 {
     cIComponent* mComponent;
     uint32_t mDescRecIndex;
     float mTimeScale;
-    uint32_t mFlags;
+    bitset_s00a83bd0<9> mFlags;
     uint32_t mStateDescIndices[5];
 };
 typedef cComponentRec_s00a83bd0 cComponentRec;
@@ -1643,7 +1643,6 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
     if (mDesc == 0)
         return;
 
-    bool dirty = true;
     stats->mNumApplies++;
 
     if (mFlags.test(kFlagTimestepPreroll)) {
@@ -1653,47 +1652,34 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
     mFlags.reset(kFlagNeedsPriming);
 
     if (!mFlags.test(kFlagHidden)) {
-        const bool bRelevant =
-            mDesc->mFlags.test(cVisualEffectDescription::kFlagViewRelative) ||
-            mDesc->mFlags.test(cVisualEffectDescription::kFlagCameraFacing) ||
-            mDesc->mFlags.test(cVisualEffectDescription::kFlagScreenSizeRange);
-        if (!mFlags.test(kFlagTransformsDirty) && !bRelevant)
-            dirty = false;
+        const bitset_s00a83bd0<22> descFlags = mDesc->mFlags;
+        const bool viewDependent =
+            descFlags.test(cVisualEffectDescription::kFlagViewRelative) ||
+            descFlags.test(cVisualEffectDescription::kFlagCameraFacing) ||
+            descFlags.test(cVisualEffectDescription::kFlagScreenSizeRange);
+        bool dirty = mFlags.test(kFlagTransformsDirty) || viewDependent;
 
         if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpaceRigid)) {
-            mRigidTransform.mModCount++;
-            mRigidTransform.mScale = kOne;
-            mRigidTransform.mRotation = mGlobalParams->mCameraOrientation;
-            mRigidTransform.mFlags |= cTransform::kRotation;
-            mRigidTransform.mModCount++;
-            mRigidTransform.mOffset = mGlobalParams->mCameraTranslation;
-            mRigidTransform.mFlags |= cTransform::kOffset;
-            mRigidTransform.mModCount++;
+            mRigidTransform.SetScale(1.0f);
+            mRigidTransform.SetRotation(mGlobalParams->mCameraOrientation);
+            mRigidTransform.SetOffset(mGlobalParams->mCameraTranslation);
             dirty = true;
         }
         if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpace)) {
-            mSourceTransform.mModCount++;
-            mSourceTransform.mScale = kOne;
-            mSourceTransform.mRotation = mGlobalParams->mCameraOrientation;
-            mSourceTransform.mFlags |= cTransform::kRotation;
-            mSourceTransform.mModCount++;
-            mSourceTransform.mOffset = mGlobalParams->mCameraTranslation;
-            mSourceTransform.mFlags |= cTransform::kOffset;
-            mSourceTransform.mModCount++;
+            mSourceTransform.SetScale(1.0f);
+            mSourceTransform.SetRotation(mGlobalParams->mCameraOrientation);
+            mSourceTransform.SetOffset(mGlobalParams->mCameraTranslation);
             dirty = true;
         }
 
-        if (mRigidBone != 0 &&
-            mRigidBone->GetTransform(&mRigidBoneModCount, &mRigidTransform))
+        if (mRigidBone != 0 && mRigidBone->GetTransform(&mRigidBoneModCount, &mRigidTransform))
             dirty = true;
-        if (mSourceBone != 0 &&
-            mSourceBone->GetTransform(&mSourceBoneModCount, &mSourceTransform))
+        if (mSourceBone != 0 && mSourceBone->GetTransform(&mSourceBoneModCount, &mSourceTransform))
             dirty = true;
 
-        float lo = mLODSizeScale[0];
-        if (lo >= g_zero) {
-            float old = mSizeScaleLOD;
-            mSizeScaleLOD = (mLODSizeScale[1] - lo) * dt + lo;
+        if (mLODSizeScale[0] >= 0.0f) {
+            const float old = mSizeScaleLOD;
+            mSizeScaleLOD = (mLODSizeScale[1] - mLODSizeScale[0]) * dt + mLODSizeScale[0];
             if (dirty || mSizeScaleLOD != old)
                 UpdateTransforms();
         } else if (dirty) {
@@ -1701,18 +1687,21 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
         }
     }
 
-    cComponentRec* end = mComponentRecsEnd;
+    cComponentRec* const end = mComponentRecsEnd;
     for (cComponentRec* rec = mComponentRecsBegin; rec != end; ++rec) {
         stats->mNumComponents++;
-        if (!rec->mComponent->IsRunning())
-            continue;
-        stats->mNumRunning++;
-        float blend;
-        if (rec->mFlags & (1u << cComponentRec::kFlagBlendOverride))
-            blend = (rec->mFlags & (1u << cComponentRec::kFlagBlendZero)) ? 0.0f : 1.0f;
-        else
-            blend = mCurrentLODLerp;
-        rec->mComponent->ApplyEffect(rec->mTimeScale * timeScale, blend, stats);
+        if (rec->mComponent->IsRunning()) {
+            stats->mNumRunning++;
+            const float recScale = rec->mTimeScale;
+            if (rec->mFlags.test(cComponentRec::kFlagBlendOverride)) {
+                if (rec->mFlags.test(cComponentRec::kFlagBlendZero))
+                    rec->mComponent->ApplyEffect(recScale * timeScale, 0.0f, stats);
+                else
+                    rec->mComponent->ApplyEffect(recScale * timeScale, 1.0f, stats);
+            } else {
+                rec->mComponent->ApplyEffect(recScale * timeScale, mCurrentLODLerp, stats);
+            }
+        }
     }
 }
 
@@ -1726,86 +1715,164 @@ void cVisualEffect_s00a83bd0::SetTransforms(const cTransform& source, const cTra
 }  // namespace mig_a83bd0
 
 // @ 0x00a83c00
+struct S1_00a83c00 {
+    int f_0;
+    char pad_4[4];
+    float f_8;
+    float f_c;
+    float f_10;
+    int f_14;
+    int f_18;
+};
+struct S2_00a83c00 {
+    int f_0;
+};
+struct S4_00a83c00 {
+    int f_0;
+    int f_4;
+    int f_8;
+    int f_c;
+    int f_10;
+    char pad_14[4];
+    int f_18;
+    int f_1c;
+    int f_20;
+    int f_24;
+    int f_28;
+    S2_00a83c00 f_2c;
+    float f_30;
+    float f_34;
+    float f_38;
+    float f_3c;
+    float f_40;
+    float f_44;
+    char pad_48[4];
+    float f_4c;
+    char pad_50[20];
+    unsigned short f_64;
+    unsigned short f_66;
+    float f_68;
+    float f_6c;
+    float f_70;
+    char pad_74[40];
+    unsigned short f_9c;
+    unsigned short f_9e;
+    float f_a0;
+    float f_a4;
+    float f_a8;
+    float f_ac;
+    char pad_b0[36];
+    unsigned short f_d4;
+    unsigned short f_d6;
+    float f_d8;
+    float f_dc;
+    float f_e0;
+    float f_e4;
+    char pad_e8[36];
+    unsigned short f_10c;
+    unsigned short f_10e;
+    float f_110;
+    float f_114;
+    float f_118;
+    float f_11c;
+    char pad_120[36];
+    int f_144;
+    int f_148;
+    int f_14c;
+    char pad_150[8];
+    int f_158;
+    int f_15c;
+    int f_160;
+    int f_164;
+    float f_168;
+    float f_16c;
+    float f_170;
+    S2_00a83c00 f_174;
+    int f_178;
+    int f_17c;
+    int f_180;
+};
 VisualEffectStorage* VisualEffectStorage::Construct()
 {
-    vftRefCount = ((void**)kRefCountBaseVtbl);
-    mnRefCount = 0;
-    _ReadWriteBarrier();
-    vftComponent = ((void**)vtbl_GmeIComponent);
-    vftRefCount = &g_componentBaseRefCountVtable;
-    _ReadWriteBarrier();
-    vftVisualEffect = &g_visualEffectVtable;
-    vftComponent = &g_visualEffectComponentVtable;
-    vftRefCount = &g_visualEffectRefCountVtable;
-    mRefCount = 0;
-    mStartTransition = 0;
-    mDesc = 0;
-    mEffectIDLow = 0xffffffffu;
-    mEffectIDHigh = 0xffffffffu;
-    mDescID = 0xffffffffu;
-    mFlags = 0;
-    mWorldPosition.x = g_defaultPosition.x;
-    mWorldPosition.y = g_defaultPosition.y;
-    mWorldPosition.z = g_defaultPosition.z;
-    mWorldUp.x = g_defaultWorldUp.x;
-    mWorldUp.y = g_defaultWorldUp.y;
-    mWorldUp.z = g_defaultWorldUp.z;
-    mCurrentLODLerp = 0.0f;
-    mCurrentLOD = 0;
-    mCurrentRange.x = g_defaultRangeMin;
-    mCurrentRange.y = g_defaultRangeMax;
-    float one = DAT_01485720;
-    mLODDistanceScale = one;
-    mNotifyMessageID = 0;
-    mNotifyMessageUserData = 0;
-
-    mRigidTransform.mFlags = 0;
-    mRigidTransform.mModificationCount = 0;
-    mRigidTransform.mTranslation.x = g_defaultPosition.x;
-    mRigidTransform.mTranslation.y = g_defaultPosition.y;
-    mRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mRigidTransform.mScale = one;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mRigidTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
-
-    mSourceTransform.mFlags = 0;
-    mSourceTransform.mModificationCount = 0;
-    mSourceTransform.mTranslation.x = g_defaultPosition.x;
-    mSourceTransform.mTranslation.y = g_defaultPosition.y;
-    mSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mSourceTransform.mScale = DAT_01485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mSourceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
-
-    mCmptRigidTransform.mFlags = 0;
-    mCmptRigidTransform.mModificationCount = 0;
-    mCmptRigidTransform.mTranslation.x = g_defaultPosition.x;
-    mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
-    mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptRigidTransform.mScale = DAT_01485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mCmptRigidTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
-
-    mCmptSourceTransform.mFlags = 0;
-    mCmptSourceTransform.mModificationCount = 0;
-    mCmptSourceTransform.mTranslation.x = g_defaultPosition.x;
-    mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
-    mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptSourceTransform.mScale = DAT_01485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mCmptSourceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
-
-    float zero = g_zero;
-    mComponentRecs.mpBegin = 0;
-    mComponentRecs.mpEnd = 0;
-    mComponentRecs.mpCapacity = 0;
-    mRigidBone = 0;
-    mRigidBoneModCount = 0;
-    mSourceBone = 0;
-    mSourceBoneModCount = 0;
-    mLODSizeScale.x = zero;
-    mLODSizeScale.y = zero;
-    mWorld = 0;
-    mGlobalParams = 0;
-    mParams = 0;
-    mSeed = 0;
-    mSizeScaleLOD = zero;
+    *(volatile int*)&((S4_00a83c00*)this)->f_8 = (int)kRefCountBaseVtbl;
+    int n1 = 0;
+    ((S4_00a83c00*)this)->f_c = n1;
+    char* op1 = (char*)&((S4_00a83c00*)this)->f_4;
+    *(volatile int*)op1 = (int)vtbl_GmeIComponent;
+    *(volatile int*)&((S4_00a83c00*)this)->f_8 = (int)&g_componentBaseRefCountVtable;
+    ((S4_00a83c00*)this)->f_0 = (int)&g_visualEffectVtable;
+    ((S4_00a83c00*)this)->f_4 = (int)&g_visualEffectComponentVtable;
+    ((S4_00a83c00*)this)->f_8 = (int)&g_visualEffectRefCountVtable;
+    ((S4_00a83c00*)this)->f_10 = n1;
+    ((S4_00a83c00*)this)->f_24 = n1;
+    ((S4_00a83c00*)this)->f_28 = n1;
+    int n2 = -1;
+    ((S4_00a83c00*)this)->f_18 = n2;
+    ((S4_00a83c00*)this)->f_1c = n2;
+    ((S4_00a83c00*)this)->f_20 = n2;
+    S2_00a83c00* op3 = &((S4_00a83c00*)this)->f_2c;
+    op3->f_0 = n1;
+    ((S4_00a83c00*)this)->f_30 = g_defaultPosition.x;
+    ((S4_00a83c00*)this)->f_34 = g_defaultPosition.y;
+    ((S4_00a83c00*)this)->f_38 = g_defaultPosition.z;
+    ((S4_00a83c00*)this)->f_3c = g_defaultWorldUp.x;
+    ((S4_00a83c00*)this)->f_40 = g_defaultWorldUp.y;
+    ((S4_00a83c00*)this)->f_44 = g_defaultWorldUp.z;
+    ((S4_00a83c00*)this)->f_4c = 0.0f;
+    S1_00a83c00* op2 = (S1_00a83c00*)((char*)this + 0x48);
+    op2->f_0 = n1;
+    op2->f_8 = g_defaultRangeMin;
+    op2->f_c = g_defaultRangeMax;
+    float f1 = 1.0f;
+    op2->f_10 = f1;
+    op2->f_14 = n1;
+    op2->f_18 = n1;
+    int n3 = 0;
+    ((S4_00a83c00*)this)->f_64 = 0;
+    ((S4_00a83c00*)this)->f_66 = n3;
+    ((S4_00a83c00*)this)->f_68 = g_defaultPosition.x;
+    ((S4_00a83c00*)this)->f_6c = g_defaultPosition.y;
+    ((S4_00a83c00*)this)->f_70 = g_defaultPosition.z;
+    float* hs_p1 = (float*)((char*)this + 0x74);
+    *hs_p1 = f1;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)this + 120))->Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_identityMatrix3);
+    ((S4_00a83c00*)this)->f_9c = 0;
+    ((S4_00a83c00*)this)->f_9e = 0;
+    ((S4_00a83c00*)this)->f_a0 = g_defaultPosition.x;
+    ((S4_00a83c00*)this)->f_a4 = g_defaultPosition.y;
+    ((S4_00a83c00*)this)->f_a8 = g_defaultPosition.z;
+    ((S4_00a83c00*)this)->f_ac = 1.0f;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)this + 176))->Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_identityMatrix3);
+    ((S4_00a83c00*)this)->f_d4 = 0;
+    ((S4_00a83c00*)this)->f_d6 = 0;
+    ((S4_00a83c00*)this)->f_d8 = g_defaultPosition.x;
+    ((S4_00a83c00*)this)->f_dc = g_defaultPosition.y;
+    ((S4_00a83c00*)this)->f_e0 = g_defaultPosition.z;
+    ((S4_00a83c00*)this)->f_e4 = 1.0f;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)this + 232))->Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_identityMatrix3);
+    ((S4_00a83c00*)this)->f_10c = 0;
+    ((S4_00a83c00*)this)->f_10e = 0;
+    ((S4_00a83c00*)this)->f_110 = g_defaultPosition.x;
+    ((S4_00a83c00*)this)->f_114 = g_defaultPosition.y;
+    ((S4_00a83c00*)this)->f_118 = g_defaultPosition.z;
+    ((S4_00a83c00*)this)->f_11c = 1.0f;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)this + 288))->Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_identityMatrix3);
+    float f2 = -1.0f;
+    ((S4_00a83c00*)this)->f_144 = n1;
+    ((S4_00a83c00*)this)->f_148 = n1;
+    ((S4_00a83c00*)this)->f_14c = n1;
+    ((S4_00a83c00*)this)->f_158 = n1;
+    ((S4_00a83c00*)this)->f_15c = n1;
+    ((S4_00a83c00*)this)->f_160 = n1;
+    ((S4_00a83c00*)this)->f_164 = n1;
+    ((S4_00a83c00*)this)->f_168 = f2;
+    ((S4_00a83c00*)this)->f_16c = f2;
+    S2_00a83c00* op4 = &((S4_00a83c00*)this)->f_174;
+    op4->f_0 = n1;
+    ((S4_00a83c00*)this)->f_178 = n1;
+    ((S4_00a83c00*)this)->f_17c = n1;
+    ((S4_00a83c00*)this)->f_180 = n1;
+    ((S4_00a83c00*)this)->f_170 = f2;
     return this;
 }
 
@@ -1818,87 +1885,127 @@ bool VisualEffectRetail::IsRunning() const
     return running || paused;
 }
 
+struct il2c_vc0_s00a840c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int, int, int);
+};
+extern "C" unsigned char g_01456024[];
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00a840c0
 bool VisualEffectRetail::SetFloatParams(uint32_t type, const float* data, int count)
 {
-    if (mWorld == 0)
-        return false;
-    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
-    if (desc != 0 && ((ReadBitset32(desc->mFlags) >> 7) & 1))
-        return false;
-    if (count < 1)
-        return false;
-    if (type > 0x19) {
-        if (type == 0x101) {
-            mLODSizeScale.x = data[1];
-            mLODSizeScale.y = data[4];
-        }
-        return false;
-    }
-    if (mParams == 0) {
-        void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
-        if (mem)
-            new (mem) cRetailEffectParams();
-        mParams = static_cast<EffectParamsRetail*>(mem);
-    }
-    if (!reinterpret_cast<SP::EffectParamsRetail*>(mParams)->FloatStore(static_cast<int>(type), data, count))
-        return false;
-    if (type == 0xb) {
-        if ((mFlags >> 13) & 1)
-            ApplyCursorControl(data);
-    } else if (type == 0x13) {
-        mLODDistanceScale = *data;
-    }
-    ComponentRecLayout* rec = mComponentRecs.mpBegin;
-    bool changed = false;
-    if (rec != mComponentRecs.mpEnd) {
-        do {
-            if (((rec->Flags() >> 5) & 1) == 0) {
-                bool r = rec->Component()->SetFloatParams(type, data, count);
-                if (r || changed)
-                    changed = true;
+    int t1004, t1005;
+    unsigned char t3;
+    int t1022;
+    if ((int)mWorld != 0) {
+        int t1003 = *(int*)&mDesc;
+        if (t1003 == 0 || (t1004 = (int)(*(int*)t1003), t1005 = (int)((unsigned int)t1004 >> 7), t3 = (unsigned char)((unsigned char)t1005 & 1), t3 == 0)) {
+            if ((int)count <= 0) {
+                return false;
             }
-            ++rec;
-        } while (rec != mComponentRecs.mpEnd);
+            if ((unsigned int)type > 25) {
+                if ((int)type == 257) {
+                    *(float*)((char*)this + 360) = (float)(*(float*)((char*)data + 4));
+                    *(float*)((char*)this + 364) = (float)(*(float*)((char*)data + 16));
+                }
+                return false;
+            }
+            if ((int)mParams == 0) {
+                int t1018 = (int)operator new[](216, (char const *)g_01456024, 0, 0, (char const *)0, 0);
+                if (t1018 != 0) {
+                    t1022 = (int)(int)&((cRetailEffectParams*)t1018)->cRetailEffectParams::cRetailEffectParams();
+                } else {
+                    t1022 = 0;
+                }
+                *(int*)&mParams = t1022;
+            }
+            bool t1028 = (bool)((SP::EffectParamsRetail*)(*(volatile int*)&mParams))->FloatStore((int)type, (float const *)data, (int)count);
+            if (t1028 == 0) {
+                return (bool)((unsigned char)t1028);
+            }
+            if ((int)type == 11) {
+                if ((unsigned char)((unsigned char)((unsigned int)mFlags >> 13) & (unsigned char)1) != (unsigned char)0) {
+                    ((VisualEffectRetail*)this)->ApplyCursorControl((rw::math::fpu::Vector3Template<float, 0> const *)data);
+                }
+            } else if ((int)type == 19) {
+                mLODDistanceScale = (float)(*(float*)(char*)data);
+            }
+            int t1041 = *(int*)((char*)this + 324);
+            bool t1042 = false;
+            if (t1041 != *(int*)((char*)this + 328)) {
+                do {
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1041 + 68) >> 5) & (unsigned char)1) == (unsigned char)0) {
+                        int t1050 = (int)((il2c_vc0_s00a840c0*)*(int*)((char*)t1041 + 56))->s7((int)type, (int)data, (int)count);
+                        if ((unsigned char)t1050 != (unsigned char)0 || t1042 != (unsigned char)0) {
+                            t1042 = true;
+                        }
+                    }
+                    t1041 = t1041 + 92;
+                } while (t1041 != *(int*)((char*)this + 328));
+            }
+            return t1042;
+        }
     }
-    return changed;
+    return false;
 }
 
+struct il2c_vc0_s00a84200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+extern "C" unsigned char g_01456024[];
+struct C_007d55e0_s00a84200 { int FUN_007d55e0(); };
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00a84200
 bool VisualEffectRetail::SetIntParams(uint32_t type, const int* data, int count)
 {
-    if (mWorld == 0)
-        return false;
-    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
-    if (desc != 0 && ((ReadBitset32(desc->mFlags) >> 7) & 1))
-        return false;
-    if (count < 1)
-        return false;
-    if (type > 0xa)
-        return false;
-    if (mParams == 0) {
-        void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
-        if (mem)
-            new (mem) cRetailEffectParams();
-        mParams = static_cast<EffectParamsRetail*>(mem);
-    }
-    if (!reinterpret_cast<SP::EffectParamsRetail*>(mParams)->IntStore(static_cast<int>(type), data, count))
-        return false;
-    if (type == 3)
-        SelectDescriptionState(data[0]);
-    ComponentRecLayout* rec = mComponentRecs.mpBegin;
-    bool changed = false;
-    if (rec != mComponentRecs.mpEnd) {
-        do {
-            if (((rec->Flags() >> 5) & 1) == 0) {
-                bool r = rec->Component()->SetIntParams(type, data, count);
-                if (r || changed)
-                    changed = true;
+    int t1004, t1005;
+    unsigned char t3;
+    int t1021;
+    if ((int)mWorld != 0) {
+        int t1003 = *(int*)&mDesc;
+        if (t1003 == 0 || (t1004 = (int)(*(int*)t1003), t1005 = (int)((unsigned int)t1004 >> 7), t3 = (unsigned char)((unsigned char)t1005 & 1), t3 == 0)) {
+            if ((int)count <= 0) {
+                return false;
             }
-            ++rec;
-        } while (rec != mComponentRecs.mpEnd);
+            if ((unsigned int)type > 10) {
+                return false;
+            }
+            if ((int)mParams == 0) {
+                int t1017 = (int)operator new[](216, (char const *)g_01456024, 0, 0, (char const *)0, 0);
+                if (t1017 != 0) {
+                    t1021 = (int)(int)&((cRetailEffectParams*)((C_007d55e0_s00a84200*)t1017))->cRetailEffectParams::cRetailEffectParams();
+                } else {
+                    t1021 = 0;
+                }
+                *(int*)&mParams = t1021;
+            }
+            bool t1027 = (bool)((SP::EffectParamsRetail*)(*(volatile int*)&mParams))->IntStore((int)type, (int const *)data, (int)count);
+            if (t1027 == 0) {
+                return (bool)((unsigned char)t1027);
+            }
+            if ((int)type == 3) {
+                ((VisualEffectRetail*)this)->SelectDescriptionState((int)((unsigned int)*(int*)(char*)data));
+            }
+            int t1039 = *(int*)((char*)this + 324);
+            bool t1040 = false;
+            if (t1039 != *(int*)((char*)this + 328)) {
+                do {
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1039 + 68) >> 5) & (unsigned char)1) == (unsigned char)0) {
+                        int t1048 = (int)((il2c_vc0_s00a84200*)*(int*)((char*)t1039 + 56))->s8((int)type, (int)data, (int)count);
+                        if ((unsigned char)t1048 != (unsigned char)0 || t1040 != (unsigned char)0) {
+                            t1040 = true;
+                        }
+                    }
+                    t1039 = t1039 + 92;
+                } while (t1039 != *(int*)((char*)this + 328));
+            }
+            return t1040;
+        }
     }
-    return changed;
+    return false;
 }
 
 // @ 0x00a84330

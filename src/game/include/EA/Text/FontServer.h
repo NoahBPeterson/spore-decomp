@@ -12,6 +12,7 @@
 #include "EA/Thread/Futex.h"
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
+#include "fixed_hash_map.h"
 
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace EA { namespace IO { class IStream; } }
@@ -68,8 +69,8 @@ class FontServer {
   virtual bool Shutdown();                                               // slot 3, 0x0088ea20
   virtual void SetDefaultGlyphCache(EA::Text::GlyphCache *);             // slot 4, 0x0088b9d0
   virtual EA::Text::Font * CreateNewFont(EA::Text::FontServer::FaceSource *, EA::Text::TextStyle const &, bool); // slot 5, 0x0088daf0
-  virtual EA::Text::Font * GetFont(EA::Text::TextStyle const *, EA::Text::Font **const, unsigned int, wchar_t, EA::Text::Script, bool); // slot 7, 0x0088d2a0
   virtual void slot_6_GetFont();                                         // slot 6, 0x0088e020; UNDECLARABLE (names eastl::fixed_set, which no header defines): virtual EA::Text::Font * GetFont(EA::Text::TextStyle const *, eastl::fixed_set<EA::AutoRefCount<EA::Text::Font>, 8, 1, eastl::less<EA::AutoRefCount<EA::Text::Font>>> &, unsigned int, wchar_t, EA::Text::Script, bool);
+  virtual EA::Text::Font * GetFont(EA::Text::TextStyle const *, EA::Text::Font **const, unsigned int, wchar_t, EA::Text::Script, bool); // slot 7, 0x0088d2a0
   virtual bool AddFont(EA::Text::Font *);                                // slot 8, 0x0088d940
   virtual unsigned int EnumerateFonts(EA::Text::FontDescription *, unsigned int); // slot 9, 0x0088e350
   virtual unsigned int AddFace(EA::IO::IStream *, EA::Text::FontType);   // slot 11, 0x0088c850
@@ -90,10 +91,10 @@ class FontServer {
   bool mbSmartFallbackEnabled;                                 // 0x00a relaid
   EA::Allocator::ICoreAllocator* mpCoreAllocator;              // 0x00c relaid
   EA::Text::TextStyle mTextStyleDefault;                       // 0x010 relaid
-  unsigned char mFaceMap[0x2bd4] /* eastl::fixed_hash_map<eastl::basic_string<wchar_t,eastl::allocator>,EA::Text::FontServer::Face,8,9,1,eastl::hash<eastl::basic_string<wchar_t,eastl::allocator> >,eastl::equal_to<eastl::basic_string<wchar_t,eastl::allocator> >,0>: no hand template for eastl::fixed_hash_map */; // 0x288 relaid
+  FixedHash::FixedHashMap<8, 0x4d0> mFaceMap; /* eastl::fixed_hash_map<eastl::basic_string<wchar_t,eastl::allocator>,EA::Text::FontServer::Face,8,9,1,eastl::hash<eastl::basic_string<wchar_t,eastl::allocator> >,eastl::equal_to<eastl::basic_string<wchar_t,eastl::allocator> >,0>*/ // 0x288 relaid
   EA::Text::GlyphCache* mpGlyphCacheDefault;                   // 0x2e5c relaid
   eastl::fixed_vector<EA::Text::FontServer::Face *,8,1> mFaceArray; // 0x2e60 relaid
-  unsigned char mFamilySubstitutionMap[0x118] /* eastl::fixed_hash_map<eastl::basic_string<wchar_t,eastl::allocator>,eastl::basic_string<wchar_t,eastl::allocator>,4,5,1,eastl::hash<eastl::basic_string<wchar_t,eastl::allocator> >,eastl::equal_to<eastl::basic_string<wchar_t,eastl::allocator> >,0>: no hand template for eastl::fixed_hash_map */; // 0x2e98 (dev 0x2e94) relaid
+  FixedHash::FixedHashMap<4, 0x24> mFamilySubstitutionMap; /* eastl::fixed_hash_map<eastl::basic_string<wchar_t,eastl::allocator>,eastl::basic_string<wchar_t,eastl::allocator>,4,5,1,eastl::hash<eastl::basic_string<wchar_t,eastl::allocator> >,eastl::equal_to<eastl::basic_string<wchar_t,eastl::allocator> >,0>*/ // 0x2e98 (dev 0x2e94) relaid
   EA::Thread::Futex mMutex;                                    // 0x2fb0 relaid
 };
 #pragma pack(pop)

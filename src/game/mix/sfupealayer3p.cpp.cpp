@@ -13,7 +13,7 @@ struct SndDecoder;
 struct SndFilter;
 struct SndPatch;
 struct Codec;
-extern "C" SndDecoder* g_16e8060;     // 0x16e8060  current EALayer3 decoder node
+static SndDecoder* g_16e8060;     // 0x16e8060  current EALayer3 decoder node
 
 struct SndDecoder {          // 0x1c bytes
     void*        codec;      // +0x00
@@ -66,42 +66,47 @@ int   F_01140a20(int);                                                 // 0x0114
 // ===========================================================================
 //  SFILTER_unpackealayer3pinit  0x01141990
 // ===========================================================================
+struct Layer3PCodec_01141990 : Codec {
+    Layer3PCodec_01141990() { FUN_01157410(); FUN_01156dd0(); }
+    static void* operator new(unsigned int size) throw() { return FUN_011402c0(size); }
+    char mData[0x1d8];
+};
+static __forceinline void StartDecoder_01141990(SndFilter* f)
+{
+    Codec* const codec = new Layer3PCodec_01141990;
+    SndDecoder* const decoder = g_16e8060;
+    decoder->codec = codec;
+    decoder->w0c = 0;
+    decoder->w0e = 0;
+    f->decoder->refcnt = 1;
+    f->decoder->f04 = 0;
+    f->decoder->f08 = 0;
+}
 // @ 0x01141990
 extern "C" void SFILTER_unpackealayer3pinit(SndFilter* f, SndPatch* patch)
 {
-    if (patch->f08 == 2 && f->b1a != 0) {
-        f->decoder = g_16e8060;
-        g_16e8060->refcnt = 2;
-    } else {
-        g_16e8060 = (SndDecoder*)rw::audio::core::gSystem->Alloc(0x1c, "ealayer3pdecode", 0x10, 0);
-        f->decoder = g_16e8060;
-
-        void* d = FUN_011402c0(0x1d8);
-        if (d != 0) {
-            ((Codec*)d)->FUN_01157410();
-            ((Codec*)d)->FUN_01156dd0();
+    if (patch->f08 == 2) {
+        if (f->b1a == 0) {
+            g_16e8060 = f->decoder = (SndDecoder*)rw::audio::core::gSystem->Alloc(0x1c, "ealayer3pdecode", 0x10, 0);
+            StartDecoder_01141990(f);
         } else {
-            d = 0;
+            SndDecoder* const decoder = g_16e8060;
+            f->decoder = decoder;
+            decoder->refcnt = 2;
         }
-        g_16e8060->codec = d;
-        g_16e8060->w0c = 0;
-        g_16e8060->w0e = 0;
-        f->decoder->refcnt = 1;
-        f->decoder->f04 = 0;
-        f->decoder->f08 = 0;
+    } else {
+        g_16e8060 = f->decoder = (SndDecoder*)rw::audio::core::gSystem->Alloc(0x1c, "ealayer3pdecode", 0x10, 0);
+        StartDecoder_01141990(f);
     }
 
     f->filterfn = (void*)&FUN_01141780;
     f->restorefn = (void*)&FUN_01141920;
-    f->f2c = (void *)(FindStream(F_01140a00(patch->f18)));
+    f->f2c = (void*)FindStream(F_01140a00(patch->f18));
     f->decoder->f08 = 0;
     f->f20 = 0;
     f->f24 = 0;
     f->b34 = (uint8_t)patch->f08;
+    f->b35 = (uint8_t)F_01140a20(patch->f18);
     f->f30 = 0;
     f->f28 = 0;
-    f->b35 = (uint8_t)F_01140a20(patch->f18);
 }
-
-// Globals this file owns
-extern "C" SndDecoder* g_16e8060 = 0;   // 0x016e8060

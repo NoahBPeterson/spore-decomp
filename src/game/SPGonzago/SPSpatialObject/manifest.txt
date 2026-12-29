@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?SetModel@SpatialObjS_s00b308f0@@QAEXHPAX@Z  00c89890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?funcA4h@SpatialObjS_s00b308f0@@QAEXXZ  00c898f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  @FUN_00c8a420@4  00c8a420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?F8a480@@YGXPAUStrAssigner@@@Z  00c8a480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?InitSpatialObjectAttributes@@YAXXZ  01353d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -11,3 +12,10 @@
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?SetEffectScale@Spatial@@QAEXHM@Z  00c8a020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?SetEffectUsesScale@Spatial@@QAEXH_N@Z  00c8a110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?GetWorldExtents@cSpatialObject@SP@@UBE?AUcSPBoundingBox@@XZ  00c8a4a0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?func7Ch@SpatialObjS_s00b308f0@@QAE_NDPAM@Z  00c899a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?SetLocalExtents@SpatialObjS_s00b308f0@@QAEXABUBBox@@M@Z  00c89160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?LoadModel@SpatialObjS_s00b308f0@@QAE_NPAVcIModelWorld@SP@@@Z  00c8a550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?funcE30@SpatialObjS_s00b308f0@@QAE_NXZ  00c88e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?SetEffectHeight@Spatial@@QAEXHM@Z  00c8a200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?MoveEffects@Spatial@@QAEXABUcTransform@Swarm@EA@@@Z  00c89d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?ScaleToFit@SpatialObjS_s00b308f0@@QAEXPAM0@Z  00c893f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

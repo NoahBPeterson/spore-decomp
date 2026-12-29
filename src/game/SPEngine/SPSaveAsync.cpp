@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPSaveAsync.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/MemoryStream.h"
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cPropertyList.h"
@@ -11,8 +12,8 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/Allocator/ZoneObject.h"
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
-struct DatabasePackedFile_s006b_d150 {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
-    bool FUN_006bd580(unsigned int, int, void**, unsigned int*, unsigned int);  // 0x006bd580
+struct DatabasePackedFile {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
+    bool CompressIfSmaller(void* src, int size, void** ppMem, uint32_t* pSize, uint16_t* pFlags);  // 0x006bd580
 };
 namespace mig_00614f20 { struct cSubHolder { void ReleaseStream(); }; }  // 0x00615bb0, SPEditors/_at_00610000.cpp
 struct TemplateRef_af30_s007a_9610 { void Rel(); };  // 0x007a9610, SPEngine/SmallFunctions.cpp
@@ -22,9 +23,6 @@ struct C_006b4310 { void* Cast(unsigned int) const; };  // 0x006b4310, SPEngine/
 extern "C" int __fastcall FUN_0067da30(char*, int);  // SPEngine/EACompressionStreamZLib.cpp
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
-};
-struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int GetData();  // 0x0093ba70
 };
 namespace EA { namespace IO {
 class MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
@@ -73,9 +71,6 @@ struct SvcBase6 {
   virtual uint32_t Detach();   // 0x48
 };
 struct SvcA6 : SvcBase6 {
-  bool Check(void* key, uint32_t size) {   // 0x008d8570
-    return (unsigned char)(((EA::ResourceMan::DatabasePackedFile*)this)->ShouldRecordBeCompressed(*(EA::ResourceMan::Key*)key, size) != 0) != 0;
-  }
   bool Pack(void* data, uint32_t size, uint32_t* pOut, uint32_t* pLen, uint16_t* pFlag);   // 0x008d9850
   bool Unpack(void* key, uint32_t a, uint32_t b, uint32_t size, uint32_t flag);
 };
@@ -361,6 +356,9 @@ struct AsyncSave : JobBaseA, JobBaseB {
     uint32_t   m50;        // +0x50
     uint16_t   m54;        // +0x54
     AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey);
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+        { return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line); }   // 0x00926020
+    static void operator delete(void* p, const char*, int, unsigned, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
     bool     Finish(SP::cJob* c);
     virtual bool Complete();   // 0x006b4ce0, overrides JobBaseB's slot 9
 };
@@ -393,52 +391,52 @@ JobHolder6::JobHolder6()
 Job6B::~Job6B()
 {}
 
-// @ 0x006b4490
-bool Job6B::Prepare(JobCtx6* c)
+// Packs the record with the first database interface the provider offers; false when it has to be stored as it is.
+static __forceinline bool TryPack(Job6B& job, unsigned char* data)
 {
-  unsigned char* data = ((unsigned char*)((::MemoryStream_s0093_ba70*)&strm)->GetData());
-  m50 = strm.Size();
-  m54 = 0;
-  m48 = 0;
-  m4c = 0;
-  switch (m14) {
+  switch (job.m14) {
   case 0x2f7d0002:
   case 0x2f7d0004:
   case 0x2f7d0007:
-    break;
-  default: {
-    SvcBase6* svc = 0;
-    bool ok = false;
-    if (m1c.p) {
-      SvcA6* a = (SvcA6*)m1c.p->sec.Query(0x226a25b);
-      if (a) {
-        svc = a;
-        if (a->Check(&m10, m50))
-          ok = ((EA::ResourceMan::DatabasePackedFile*)a)->ShouldRecordBeCompressed(data, m50, (void*&)m48, m4c, m54) != 0;
-      }
-    }
-    if (!svc && m1c.p) {
-      SvcB6* b = (SvcB6*)m1c.p->sec.Query(0x6492c5f);
-      if (b) {
-        svc = b;
-        if (b->Check(&m10, m50))
-          ok = ((::DatabasePackedFile_s006b_d150*)b)->FUN_006bd580((unsigned int)(data), m50, (void**)(&m48), &m4c, (unsigned int)(&m54)) != 0;
-      }
-    }
-    if (svc) {
-      uint32_t d = svc->Detach();
-      if (ok) {
-        ((EA::IO::MemoryStreamOps*)&strm)->Attach(0, 0);
-        strm.SetData(m48, m4c, 1, 1, d);
-        c->Done(0);
-        return true;
-      }
-    }
+    return false;
   }
+  SvcBase6* svc;
+  SvcA6* a;
+  SvcB6* b;
+  bool ok;
+  if (job.m1c.p && (a = (SvcA6*)job.m1c.p->sec.Query(0x226a25b)) != 0) {
+    EA::ResourceMan::DatabasePackedFile* const file = (EA::ResourceMan::DatabasePackedFile*)a;
+    ok = (unsigned char)file->ShouldRecordBeCompressed(*(EA::ResourceMan::Key*)&job.m10, job.m50)
+        && file->ShouldRecordBeCompressed(data, job.m50, (void*&)job.m48, job.m4c, job.m54);
+    svc = a;
+  } else if (job.m1c.p && (b = (SvcB6*)job.m1c.p->sec.Query(0x6492c5f)) != 0) {
+    ok = b->Check(&job.m10, job.m50)
+        && ((::DatabasePackedFile*)b)->CompressIfSmaller(data, job.m50, (void**)&job.m48, &job.m4c, (uint16_t*)&job.m54);
+    svc = b;
+  } else {
+    return false;
   }
-  m48 = (uint32_t)data;
-  m4c = m50;
+  const uint32_t allocator = svc->Detach();
+  if (!ok)
+    return false;
+  ((EA::IO::MemoryStreamOps*)&job.strm)->Attach(0, 0);
+  job.strm.SetData(job.m48, job.m4c, 1, 1, allocator);
+  return true;
+}
+
+// @ 0x006b4490
+bool Job6B::Prepare(JobCtx6* c)
+{
+  unsigned char* const data = (unsigned char*)((::EA::IO::MemoryStream*)&strm)->GetData();
+  m50 = strm.Size();
+  m48 = 0;
+  m4c = 0;
   m54 = 0;
+  if (!TryPack(*this, data)) {
+    m48 = (uint32_t)data;
+    m4c = m50;
+    m54 = 0;
+  }
   c->Done(0);
   return true;
 }
@@ -536,7 +534,7 @@ struct LocalHold {
 // @ 0x006b4a10
 bool AsyncSave::Finish(SP::cJob* c)
 {
-    void* data = ((void*)((::MemoryStream_s0093_ba70*)&mStrm)->GetData());
+    void* data = ((void*)((::EA::IO::MemoryStream*)&mStrm)->GetData());
     int   size = mStrm.Size();
     LocalHold obj;
     if (!m1c.p->Make(&m10, (void**)&obj.p, 3, 2, 1, 0)) {
@@ -566,43 +564,43 @@ bool AsyncSave::Finish(SP::cJob* c)
     return res;
 }
 
+struct SaveHold {               // counted reference to the save object
+    AsyncSave* p;
+    SaveHold(AsyncSave* x) : p(x) { if (p) p->AddRef(); }
+    ~SaveHold() { if (p) p->Release(); }
+};
+struct SavedResource {          // the resource's key at +8, as EA::ResourceMan::Resource has it
+    void* vptr;
+    int   refCount;
+    Key3  key;
+};
+
 // @ 0x006b4b60
 extern "C" char __cdecl WriteTextureAsyncFallback(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3) throw(...)
 {
-    char result = 0;
-    ResMgr* mgr = (ResMgr*)SP::ResourceManager();
-    if (pArg0 != 0) {
+    ResMgr* const mgr = (ResMgr*)SP::ResourceManager();
+    SavedResource* const resource = (SavedResource*)pArg0;
+    bool result = false;
+    if (resource) {
         Key3 key;
-        if (pArg3 == 0) {
-            key.inst  = *(uint32_t*)((char*)pArg0 + 8);
-            key.type  = *(uint32_t*)((char*)pArg0 + 0xc);
-            key.group = *(uint32_t*)((char*)pArg0 + 0x10);
-        } else {
+        if (pArg3)
             key = *pArg3;
-        }
-        if (pArg1 == 0) {
-            pArg1 = mgr->GetByKey(&key);
-            if (pArg1 == 0)
-                return 0;
-        }
-        if (pArg2 == 0) {
-            pArg2 = (IResProv*)mgr->FindResource(key.type, *(uint32_t*)((char*)pArg0 + 0xc));
-            if (pArg2 == 0)
-                return 0;
-        }
-        AsyncSave* mem = (AsyncSave*)EA::Allocator::ZoneObject::operator new(0x58, "App/AsyncSave", 0, 0, (const char*)0, 0);
-        AsyncSave* job = 0;
-        if (mem != 0)
-            job = new (mem) AsyncSave((IRefC_s006b_47a0*)pArg0, pArg1, &key);
-        if (job != 0)
-            job->AddRef();
-        void* jsec = (job == 0) ? 0 : (void*)((char*)job + 4);
-        result = pArg2->Run(pArg0, jsec, 0, key.type);
-        if (result == 0)
-            job->m44 = 0;
         else
-            job->Complete();
-        job->Release();
+            key = resource->key;
+        if (!pArg1)
+            pArg1 = mgr->GetByKey(&key);
+        if (pArg1) {
+            if (!pArg2)
+                pArg2 = (IResProv*)mgr->FindResource(key.type, resource->key.type);
+            if (pArg2) {
+                SaveHold job(new ("App/AsyncSave", 0, 0, 0, 0) AsyncSave((IRefC_s006b_47a0*)pArg0, pArg1, &key));
+                result = pArg2->Run(pArg0, static_cast<JobBaseB*>(job.p), 0, key.type);
+                if (result)
+                    job.p->Complete();
+                else
+                    job.p->m44 = 0;
+            }
+        }
     }
     return result;
 }
@@ -668,3 +666,6 @@ bool AsyncSave::Complete()
 EA::Thread::Mutex_s006b_47a0 g_saveMutex;  // 0x01604b50
 extern "C" SP::cJob* g_saveJob = 0;  // 0x01604b48
 extern "C" unsigned g_lockTimeout = 0xffffffffu;  // 0x014099b8
+
+// @ 0x0120e6a0 __unwindfunclet$_WriteTextureAsyncFallback$0
+// (the unwind funclet the compiler emits for the function at 0x006b4b60)

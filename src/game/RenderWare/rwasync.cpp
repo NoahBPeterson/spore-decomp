@@ -86,6 +86,8 @@ struct IoStream {
     unsigned __int64 mWritePos;                      // +0x18
 };
 
+struct FsHandle { void Cleanup(); };
+
 struct Handle {
     unsigned int mField0;                            // +0x00
     unsigned int mField1;                            // +0x04
@@ -97,7 +99,7 @@ struct Handle {
     unsigned int pad20;                              // +0x20
     unsigned int pad24;                              // +0x24
     Handle(const char* path, unsigned int posHi, StreamSync* device) throw();   // 0x011ecdf0
-    void Close();                                    // 0x011ecf40
+    void Close() { reinterpret_cast<FsHandle*>(this)->Cleanup(); }   // 0x011ecf40
     void* operator new(unsigned int size) { return StreamImpl_new(size); }   // 0x011e6d20
 };
 

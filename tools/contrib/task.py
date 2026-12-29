@@ -7,14 +7,12 @@ Prints where the function lives (its source file and object), its status (byte-e
 partial, or no source yet), the compiler flags it is checked with, its retail size, the headers its file includes, the
 current source of the function, and what to do next.  Needs only the repo: no game files.
 
-  --list [--level easy|moderate|hard|any] [--max-size N] [--by tries|diff|size] [--seed TEXT] [--show-claimed]
-      open work: functions with source that is not byte-exact yet, or no source yet. --level picks how hard (from the
-      retail size, the differing bytes the note records, and the tries; see LEVELS below); the default is a mix of
-      easy and moderate, two easy for each moderate. Default order within a level: fewest tries
-      first (quick wins nobody has fought with yet), then by size band (up to 16, 32, 64, 128, 256... bytes), and
-      within a band in an order of your own: a shuffle seeded by your git identity (or --seed), so contributors
-      starting at the same time do not all pick the same functions. --by diff: fewest differing bytes first;
-      --by size: smallest first.
+  --list [--level easy|moderate|hard] [--max-size N] [--by own|tries|diff|size] [--seed TEXT] [--limit N] [--show-claimed]
+      open work: every function with source that is not byte-exact yet, or no source yet, in an order of your own: a
+      shuffle of the whole list seeded by your git identity (or --seed), so contributors do not all pick the same
+      functions. --level shows only one level (from the retail size, the differing bytes the note records, and the
+      tries; see LEVELS below). --by tries (fewest first, then by size band, your own order within a band), --by diff
+      (fewest differing bytes first) and --by size (smallest first) put nearly the same functions on top for everybody.
       Functions in an open pull request are hidden (claims.txt, below); --show-claimed lists them, marked.
 
   --phase2 [--focus KIND] [--limit N]  /  --phase2 FILE
@@ -547,11 +545,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("va", nargs="?")
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--max-size", type=int, help="largest retail size listed (default: the level's own limit)")
-    ap.add_argument("--level", choices=LEVELS + ("any",), help="with --list: only this level (default: easy and "
-                    "moderate mixed, two easy for each moderate)")
-    ap.add_argument("--by", choices=("tries", "diff", "size"), default="tries")
-    ap.add_argument("--seed", help="your own shuffle within each band (default: your git name and email)")
+    ap.add_argument("--max-size", type=int, help="largest retail size listed (default: any size)")
+    ap.add_argument("--level", choices=LEVELS + ("any",), default="any", help="with --list: only this level "
+                    "(default: any)")
+    ap.add_argument("--by", choices=("own", "tries", "diff", "size"), default="own", help="with --list: the order "
+                    "(default: own, a shuffle of the whole list that is different for each person)")
+    ap.add_argument("--seed", help="your own shuffle (default: your git name and email)")
     ap.add_argument("--show-claimed", action="store_true", help="also list functions in open pull requests")
     ap.add_argument("--category", choices=CATEGORIES, help="with --list: only notes that start with this word")
     ap.add_argument("--show-equivalent", action="store_true",
@@ -563,7 +562,7 @@ def main():
                          "placeholder names (tools/contrib/phase2.py); with FILE, that file's details")
     ap.add_argument("--focus", help="with --phase2: only files with this count (copies, address, partial, vcasts, "
                                     "offsets, names, locals, at)")
-    ap.add_argument("--limit", type=int, default=40, help="with --phase2/--slice-only: rows shown (default 40)")
+    ap.add_argument("--limit", type=int, default=40, help="with --list/--phase2/--slice-only: rows shown (default 40)")
     a = ap.parse_args()
     if a.slice_only:
         slice_only_listing(a.limit, a.seed if a.seed is not None else my_seed(), a.show_claimed, a.max_size)
@@ -583,7 +582,7 @@ def main():
         skip, have = blocked(), marked()
         # left out: sources that do not compile on a clean clone (blocked.txt). Functions with no source yet are listed
         # too (0 tries when nobody has started them); task.py <va> says where to write them.
-        lim = a.max_size or (1 << 30 if a.level in ("hard", "any") else 512)
+        lim = a.max_size or 1 << 30
         work = open_work(lim)
         seen = {r[1] for r in work}
         rows = [r for r in work + [r for r in never_tried(lim) if r[1] not in seen] if r[1] not in skip]
@@ -595,39 +594,29 @@ def main():
             rows = [r for r in rows if r[1] not in eqv]
         big = 1 << 30
         nd = lambda r: ndiff(r[2]) if ndiff(r[2]) is not None else big
-        tr = tries() if a.by == "tries" else None
+        tr = tries()
         if a.by == "tries" and tr is None:
             print("(no git history here, e.g. a shallow clone: tries unknown, so smallest first)")
         t = lambda r: tr.get(r[1], 0) if tr else 0
         seed = a.seed if a.seed is not None else my_seed()
         mine = lambda va: hashlib.sha1(("%s|%08x" % (seed, va)).encode()).hexdigest()
-        key = {"tries": lambda r: (t(r), size_band(r[0]), mine(r[1])), "diff": lambda r: (nd(r), r[0], r[1]),
+        key = {"own": lambda r: mine(r[1]), "tries": lambda r: (t(r), size_band(r[0]), mine(r[1])), "diff": lambda r: (nd(r), r[0], r[1]),
                "size": lambda r: (r[0], r[1])}[a.by]
         rows.sort(key=key)
-        trl = tr if tr is not None else (tries() or {})
         # a partial.txt row (a placeholder body) needs real source first: it counts like one with no source
-        lv = {r[1]: level(r[0], r[2], trl.get(r[1], 0), r[1] in have and not str(r[4] or "").startswith("PARTIAL"))
+        lv = {r[1]: level(r[0], r[2], t(r), r[1] in have and not str(r[4] or "").startswith("PARTIAL"))
               for r in rows}
         if a.level in LEVELS:
             rows = [r for r in rows if lv[r[1]] == a.level]
-        elif a.level is None:
-            # easy and moderate, two easy for each moderate, each in its own order
-            e = [r for r in rows if lv[r[1]] == "easy"]
-            m = [r for r in rows if lv[r[1]] == "moderate"]
-            rows, i, j = [], 0, 0
-            while i < len(e) or j < len(m):
-                rows += e[i:i + 2]
-                i += 2
-                rows += m[j:j + 1]
-                j += 1
         cl = claims()
         live = {va for va, c in (cl or {}).items() if not stale(c)}
         hidden = sum(1 for r in rows if r[1] in live)
         if not a.show_claimed:
             rows = [r for r in rows if r[1] not in live]
-        order = {"tries": "fewest tries first, then by size band, in your own order within a band",
+        order = {"own": "in your own order",
+                 "tries": "fewest tries first, then by size band, in your own order within a band",
                  "diff": "fewest differing bytes first", "size": "smallest first"}[a.by]
-        what = {None: "easy and moderate (two easy for each moderate)", "any": "every level"}.get(a.level, a.level)
+        what = "every level" if a.level == "any" else a.level
         print("%d functions to work on, %s, %s, %s (source not byte-exact yet, or no source yet):"
               % (len(rows), what, "any size" if lim >= 1 << 30 else "up to %d bytes" % lim, order))
         if cl is None:
@@ -638,7 +627,7 @@ def main():
             print("(%d more are proven equivalent already and hidden; --show-equivalent lists them)" % neq)
         print("  %-10s  %-8s  %5s  %6s  %6s  %s" % ("function", "level", "tries", "differ", "size", "where / last note"))
         shp = shape_only()
-        for size, va, diff, where, reason in rows:
+        for size, va, diff, where, reason in rows[:a.limit]:
             n = ndiff(diff)
             if va in shp and va not in have:
                 where, reason = shape_hint(va, shp[va])
@@ -649,6 +638,8 @@ def main():
                 where = "%s %s  %s" % ("stale claim" if stale(c) else "in", ", ".join("#%d (%s)" % (x[0], x[1]) for x in c), where)
             print("  0x%08x  %-8s  %5s  %6s  %6d  %s  %s" % (va, lv[va], tr.get(va, 0) if tr else "?", n if n is not None else "-", size, where,
                                                       (reason or "")[:70]))
+        if len(rows) > a.limit:
+            print("  ... and %d more (--limit %d shows all)" % (len(rows) - a.limit, len(rows)))
         return 0
     if not a.va:
         ap.error("give a function address, or --list")

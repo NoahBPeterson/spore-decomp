@@ -173,6 +173,8 @@ struct FreeListNode {
     void* mpNext;     // +0x00
 };
 
+struct InitAllocator;
+
 class FixedPool {
 public:
     StlAllocator  mInitAllocator;     // +0x00
@@ -184,7 +186,7 @@ public:
     uint32_t      mnCurrentSize;      // +0x28
     uint32_t      mnPeakSize;         // +0x2c
 
-    bool  Init(uint32_t nodeSize, uint32_t count, uint32_t a1, uint32_t a2); // 0x00a53210
+    bool  Init(uint32_t nodeSize, int count, struct InitAllocator* a1, struct InitAllocator* a2); // 0x00a53210
     void* AllocSize(uint32_t size);
     void* AllocPooled();
     ~FixedPool();                                                      // 0x00a531b0
@@ -204,16 +206,21 @@ public:
     uint32_t  mHeader;                // +0x00
     FixedPool mPool;                  // +0x04
 
-    void FreeNode(FreeListNode* node);// 0x00a65800
+    __declspec(noinline) void FreeNode(FreeListNode* node);// 0x00a65800
 };
 
+}}}
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int force); };  // 0x00921440
+namespace EA { namespace Audio { namespace Eapd {
 struct HashPolicy {
     float    mfMaxLoadFactor; // +0x00
     float    mfGrowthFactor;  // +0x04
     uint32_t mnNextResize;    // +0x08
 
-    void NextBucketCount(void* out, uint32_t bucketCount,
-                         uint32_t elementCount, uint32_t force); // 0x00921440
+    void NextBucketCount(void* out, uint32_t bucketCount, uint32_t elementCount, uint32_t force)
+    {
+        ((::PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)out, bucketCount, elementCount, force);
+    }
 };
 
 struct RehashCheck {
@@ -382,7 +389,7 @@ struct InputHashTableBase {
     __declspec(noinline) InputHashTableBase* Construct(const StlAllocator* nameSlot);                  // 0x00a64f80
     __declspec(noinline) InputHashTableBase* InitNamed(const StlAllocator* nameSlot, const char* name);// 0x00a65180
     __declspec(noinline) void Dispose();                                                               // 0x00a65000
-    void           DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
+    __declspec(noinline) void DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
     InputHashIter* EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucket);         // 0x00a64cf0
     InputIter_a64cf0 DoErase(InputIter_a64cf0 i);   // 0x00a64cf0 (eastl erase(iterator))
     InputInsertResult* Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey); // 0x00a64d70
@@ -404,7 +411,6 @@ struct InputHashTable {
     HashPolicy        mPolicy;       // +0x10
     StlAllocatorOwned mAlloc;        // +0x1c
 
-    void DoFreeBuckets(InputHashNode** buckets, uint32_t n); // 0x00a64c50
     ~InputHashTable();                                       // 0x00a65000
 };
 
@@ -437,7 +443,7 @@ struct GroupHashTable {
     HashPolicy               mPolicy;       // +0x10
     VirtualStlAllocatorOwned mAlloc;        // +0x1c
 
-    ~GroupHashTable();                                  // 0x00a64b70
+    __declspec(noinline) ~GroupHashTable();             // 0x00a64b70
 };
 
 // ---- GroupMap (EAPd::GroupMap / EAPd::InputManager) ----
@@ -467,7 +473,6 @@ struct InputHashTableInit {
     HashPolicy      mPolicy;         // +0x10
     StlAllocator    mAlloc;          // +0x1c
 
-    InputHashTableInit* InitNamed(const StlAllocator* nameSlot, const char* name); // 0x00a65180 (external body for SEH)
 };
 
 struct GroupMapInit : GroupMapBase {
@@ -497,7 +502,6 @@ public:
     uint8_t            mField74;    // +0x74
     uint8_t            mReserved75[3];
 
-    void       Destroy();                                                        // 0x00a65230
     AnyGroup*  GetGroup(PgSymbol sym);                                           // 0x00a64cb0
     AnyGroup*  CreateGroup(PgSymbol name, int argc, t_atom* argv);               // 0x00a65360
     void       FreeGroup(uint32_t key, uint32_t unused, AnyGroup* group);        // 0x00a65470
@@ -629,7 +633,7 @@ public:
     PatchMapNode**  AllocBuckets(uint32_t n);                       // 0x00a65830
     void            Rehash16(uint32_t newCount);                    // 0x00a658b0
     PatchMapNode*   AllocNode(const CursorValue* value);            // 0x00a65c70
-    CursorLink*     InsertIfAbsent(const CursorValue* value);       // 0x00a66170
+    __forceinline CursorLink* InsertIfAbsent(const CursorValue* value);  // 0x00a66170
 };
 
 class InstanceHashTable {
@@ -874,28 +878,30 @@ void* operator new[](unsigned int size, const char* pName, int flags, unsigned i
 
 
 
-struct Variant_s0068_4ee0 { void Destruct(int); };
-
 struct HashNode { unsigned int mKey[3]; HashNode* mpNext; };
 
 struct RehashInfo_s0068_4ee0 { bool mbRehashed; unsigned int mNewBucketCount; };
 
-struct HashInsertResult { HashNode* mpNode; HashNode** mpSlot; bool mbInserted; };
+struct HashInsertResult { HashNode* mpNode; HashNode** mpSlot; unsigned char mbInserted;
+  HashInsertResult(int n, int slot, unsigned char f) : mpNode((HashNode*)n), mpSlot((HashNode**)slot), mbInserted(f) {} };
 
 struct HashAllocator { void CheckRehash(RehashInfo_s0068_4ee0*, unsigned, unsigned, int); };
 
 struct HashTable {
   void* mpUnk0; HashNode** mpBuckets; unsigned mBucketCount; unsigned mCount; HashAllocator mAlloc;
-  HashInsertResult* findOrInsert(HashInsertResult* out, const unsigned int* key, int unused);
+  HashInsertResult findOrInsert(const unsigned int* key, int unused);
   void Rehash(unsigned newBucketCount);                          // 0x00685660
+  void FUN_00685660(unsigned newBucketCount);                    // 0x00685660
 };
+
+struct WStr_s0042_92a0 { void AllocateSelf(uint32_t n); };      // 0x00429760 (eastl::basic_string<wchar_t>)
 
 struct WideName {
   wchar_t *mpBegin, *mpEnd, *mpCapacity;
   unsigned mAllocator;
   WideName(const WideName& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
   ~WideName() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete[](mpBegin); }
-  void AllocateSelf(unsigned n);                                  // 0x00429760
+  void AllocateSelf(unsigned n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }
   static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest) {
     memcpy(dest, first, (unsigned)(last - first) * sizeof(wchar_t));
     return dest + (last - first);
@@ -926,7 +932,7 @@ struct VariantVec : VariantVecStorage {
 // s006860e0's own 16-byte wide-string view; the file's WStr above is a different stand-in.
 struct WStr_s0068_60e0 {
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; uint32_t mAlloc;
-  void assign(const wchar_t* first, const wchar_t* last);        // 0x0423650
+  void assign(const wchar_t* first, const wchar_t* last) { ((eastl::basic_string<wchar_t>*)this)->assign(first, last); }
   WStr_s0068_60e0& operator=(const WStr_s0068_60e0& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -950,7 +956,7 @@ struct Elem {
 void __stdcall FUN_00685a30(char* first, char* last) {
   for (; first < last; first += 0x18) {
     if ((*(unsigned char*)(first + 0x14) & 4) != 0) {
-      ((Variant_s0068_4ee0*)(first + 4))->Destruct(0);
+      ((EA::Variant*)(first + 4))->Destruct(false);
     }
   }
 }
@@ -1028,48 +1034,91 @@ VariantVec::~VariantVec() {
 }
 
 // @ 0x00685f90
-HashInsertResult* HashTable::findOrInsert(HashInsertResult* out, const unsigned int* key, int unused) {
-  (void)unused;
-  unsigned int k = key[0];
-  unsigned int hash = k % mBucketCount;
-  HashNode** slot = &mpBuckets[hash];
-  HashNode* node = *slot;
-  while (node != 0) {
-    if (k == node->mKey[0]) {
-      out->mpNode = node;
-      out->mbInserted = 0;
-      out->mpSlot = slot;
-      return out;
+HashInsertResult HashTable::findOrInsert(const unsigned int* key, int unused)
+{
+    int a8 = (int)key;
+    int v_l8[2];
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1026;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1033;
+    unsigned int t1035;
+    int t1036;
+    int t1040;
+    int t20;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1045;
+    int t1048;
+    t1002 = (int)(*(int*)((char*)((int)(a8))));
+    t1006 = (int)((int)(this));
+    t1009 = (int)(*(int*)((char*)(t1006) + 8));
+    t1010 = (int)(t1002);
+    t1012 = (unsigned int)((unsigned int)(t1010) % (unsigned int)(t1009));
+    t1013 = (int)(*(int*)((char*)(t1006) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 * (int)4);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    if (t1016 != (int)0) {
+        do {
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                return HashInsertResult(t1016, t1015, 0);
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 12));
+        } while (t1016 != (int)0);
     }
-    node = node->mpNext;
-  }
-
-  RehashInfo_s0068_4ee0 info;
-  mAlloc.CheckRehash(&info, mBucketCount, mCount, 1);
-
-  HashNode* pNew = (HashNode*)::operator new[](
-      0x10, "App", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-      0xd1);
-  if (pNew != 0) {
-    pNew->mKey[0] = key[0];
-    pNew->mKey[1] = key[1];
-    pNew->mKey[2] = key[2];
-  }
-  pNew->mpNext = 0;
-  if (info.mbRehashed != 0) {
-    unsigned int newCount = info.mNewBucketCount;
-    hash = k % newCount;
-    Rehash(newCount);
-  }
-
-  pNew->mpNext = mpBuckets[hash];
-  mpBuckets[hash] = pNew;
-  mCount += 1;
-  out->mpNode = pNew;
-  out->mpSlot = &mpBuckets[hash];
-  out->mbInserted = 1;
-  return out;
+    t1017 = (int)(*(int*)((char*)(t1006) + 12));
+    t1018 = (int)((int)&v_l8);
+    t1019 = (int)(t1006 + (int)16);
+    ((PoolRehashPolicy*)(t1019))->GetRehashRequired((unsigned char*)(t1018), (unsigned int)(t1009), (unsigned int)(t1017), (unsigned int)((int)1));
+    t1023 = (int)::operator new[](16, "App", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209);
+    t1026 = (int)(t1023);
+    if (t1026 != (int)0) {
+        t1028 = (int)(*(int*)((char*)((int)(a8))));
+        *(int*)((char*)(t1026)) = (int)(t1028);
+        t1029 = (int)(*(int*)((char*)((int)(a8)) + 4));
+        *(int*)((char*)(t1026) + 4) = (int)(t1029);
+        t1030 = (int)(*(int*)((char*)((int)(a8)) + 8));
+        *(int*)((char*)(t1026) + 8) = (int)(t1030);
+    }
+    *(int*)((char*)(t1026) + 12) = (int)((int)0);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        t1031 = (int)((*(int*)&v_l8[1]));
+        t1033 = (int)(t1002);
+        t1035 = (unsigned int)((unsigned int)(t1033) % (unsigned int)(t1031));
+        t1036 = (int)(t1006);
+        t1014 = (int)((int)(t1035));
+        ((HashTable*)(t1036))->FUN_00685660((unsigned int)(t1031));
+    }
+    t1040 = (int)(*(int*)((char*)(t1006) + 4));
+    t20 = (int)(t1014 * (int)4);
+    t1041 = (int)(t20);
+    t1042 = (int)(*(int*)((char*)(t1041) + t1040));
+    *(int*)((char*)(t1026) + 12) = (int)(t1042);
+    t1043 = (int)(*(int*)((char*)(t1006) + 4));
+    *(int*)((char*)(t1041) + t1043) = (int)(t1026);
+    *(int*)((char*)(t1006) + 12) += (int)1;
+    t1045 = (int)(*(int*)((char*)(t1006) + 4));
+    t1048 = (int)(t1045 + t1041);
+    return HashInsertResult(t1026, t1048, 1);
 }
 
 // @ 0x00686080
@@ -1655,7 +1704,6 @@ struct EapdAssetManager_s00a6_3dd0 {
     __declspec(noinline) void ReleaseEntryNode(AssetEntry* node);              // 0x00a64280
     bool        ReleaseNodeAt34(uint32_t key);                                 // 0x00a642f0
     void*       FreeSlot(void* a1, void* a2, void* a3);                        // 0x00a64390
-    __declspec(noinline) AssetEntry* NewEntryNode(void* a1, void* a2);        // 0x00a643b0
     void*       AllocFromPool(void* a1);                                       // 0x00a64400
     void        DetachList(void* list, void* key);                             // 0x00a64510
     bool        FreeAll(void);                                                 // 0x00a64560
@@ -1836,7 +1884,7 @@ void* EapdAssetManager_s00a6_3dd0::AllocFromPool(void* a1)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern const char* g_15544b4;  // the default allocator name, "EAPd"
+const char* g_15544b4 = "EAPd";  // the default allocator name
 // An EAPd allocator: the core allocator it forwards to and the name it allocates under.
 struct NamedPoolAllocator : StlAllocator {
     NamedPoolAllocator(const char* name = g_15544b4) { mpVtbl = &gStlAllocatorVtbl; mFlags = 0; mpName = name; }
@@ -1948,6 +1996,37 @@ struct AssetList_00a64560 {
     AssetListIterator_00a64560 begin() { return AssetListIterator_00a64560(mAnchor.mpNext); }
     AssetListIterator_00a64560 end() { return AssetListIterator_00a64560(&mAnchor); }
     bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    void swap(AssetList_00a64560& x)
+    {
+        const AssetListNode_00a64560 temp(mAnchor);
+        mAnchor = x.mAnchor;
+        x.mAnchor = temp;
+        if (mAnchor.mpNext == &x.mAnchor)
+            mAnchor.mpNext = mAnchor.mpPrev = &mAnchor;
+        else
+            mAnchor.mpNext->mpPrev = mAnchor.mpPrev->mpNext = &mAnchor;
+        if (x.mAnchor.mpNext == &mAnchor)
+            x.mAnchor.mpNext = x.mAnchor.mpPrev = &x.mAnchor;
+        else
+            x.mAnchor.mpNext->mpPrev = x.mAnchor.mpPrev->mpNext = &x.mAnchor;
+    }
+    AssetListIterator_00a64560 erase(AssetListIterator_00a64560 it)
+    {
+        AssetListNode_00a64560* const prev = it.mpNode->mpPrev;
+        AssetListNode_00a64560* const next = it.mpNode->mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
+        it.mpNode->mpNext = 0;
+        it.mpNode->mpPrev = 0;
+        return AssetListIterator_00a64560(next);
+    }
+    void push_back(AssetListNode_00a64560& node)
+    {
+        node.mpPrev = mAnchor.mpPrev;
+        node.mpNext = &mAnchor;
+        mAnchor.mpPrev = &node;
+        node.mpPrev->mpNext = &node;
+    }
     static void Remove(AssetListNode_00a64560& node)
     {
         AssetListNode_00a64560* const prev = node.mpPrev;
@@ -1989,64 +2068,27 @@ namespace Eapd {
 // @ 0x00a645c0
 void EapdAssetManager_s00a6_3dd0::RearrangeLists()
 {
-    char* a44 = (char*)this + 0x44;
-    char* a4c = (char*)this + 0x4c;
-    void* d4c = *(void**)a4c;
-    void* d44 = *(void**)a44;
-    void* e4c = *(void**)(a4c + 4);
-    void* e44 = *(void**)(a44 + 4);
-    *(void**)a44 = d4c;
-    *(void**)(a44 + 4) = e4c;
-    *(void**)a4c = d44;
-    *(void**)(a4c + 4) = e44;
-
-    if (*(void**)a44 == a4c) {
-        *(void**)(a44 + 4) = a44;
-        *(void**)a44 = a44;
-    } else {
-        void* p = *(void**)(a44 + 4);
-        *(void**)p = a44;
-        void* q = *(void**)a44;
-        *(void**)((char*)q + 4) = a44;
-    }
-    if (*(void**)a4c == a44) {
-        *(void**)(a4c + 4) = a4c;
-        *(void**)a4c = a4c;
-    } else {
-        void* p = *(void**)(a4c + 4);
-        *(void**)p = a4c;
-        void* q = *(void**)a4c;
-        *(void**)((char*)q + 4) = a4c;
-    }
-
-    void* cur = *(void**)a44;
-    while (cur != a44) {
-        // the node's callback (+0x8, cdecl, node on the stack) says what to do with it:
-        // 0 = drop it, 1 = move it to the other list; any other answer asks again
-        int r = ((int (__cdecl*)(void*))*(void**)((char*)cur + 8))(cur);
-        void* next = *(void**)cur;
-        if (r == 0) {
-            void* v = *(void**)((char*)cur + 4);
-            *(void**)v = next;
-            *(void**)((char*)next + 4) = v;
-            *(void**)cur = 0;
-            *(void**)((char*)cur + 4) = 0;
-            char* alloc = (char*)this + 0xc;
-            void** vtbl = *(void***)alloc;
-            ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, cur);
-            cur = next;
-        } else if (r == 1) {
-            void* prev = *(void**)((char*)cur + 4);
-            *(void**)prev = next;
-            *(void**)((char*)next + 4) = prev;
-            *(void**)cur = 0;
-            *(void**)((char*)cur + 4) = 0;
-            void* tail = *(void**)(a4c + 4);
-            *(void**)((char*)cur + 4) = tail;
-            *(void**)cur = a4c;
-            *(void**)(a4c + 4) = cur;
-            *(void**)tail = cur;
-            cur = next;
+    typedef int (__cdecl* AssetCallback)(AssetListNode_00a64560*);   // stands behind the links, at +0x8
+    AssetList_00a64560& pending = *(AssetList_00a64560*)&mpSent44;
+    AssetList_00a64560& kept = *(AssetList_00a64560*)&mpSent4c;
+    pending.swap(kept);
+    AssetListIterator_00a64560 it = pending.begin();
+    while (it != pending.end()) {
+        AssetListNode_00a64560& node = *it;
+        // the callback says what to do with the asset; any other answer asks again
+        switch ((*(AssetCallback*)(&node + 1))(&node)) {
+        case 0: {   // drop it
+            AssetListIterator_00a64560 next = it;
+            ++next;
+            AssetList_00a64560::Remove(*it);
+            ((AssetAllocator_00a64560*)&mpAlloc0c)->Free(&*it);
+            it = next;
+            break;
+        }
+        case 1:     // move it to the other list
+            it = pending.erase(it);
+            kept.push_back(node);
+            break;
         }
     }
 }
@@ -2178,7 +2220,7 @@ void      outlet_float(t_outlet* o, float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int      gDepth167545c;
+extern "C" int  gOutletCount;       // 0x0167545c
 }}}
 
 namespace EA {
@@ -2193,15 +2235,15 @@ int SendFloatToAll(void* atom)
     void* n = *(void**)(base + 4);
     while (n) {
         void* c = *(void**)((char*)n + 0x28);
-        ++gDepth167545c;
-        if (gDepth167545c < 1000) {
+        ++gOutletCount;
+        if (gOutletCount < 1000) {
             void* e = *(void**)((char*)c + 8);
             while (e) {
                 EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)e + 4)), f);
                 e = *(void**)e;
             }
         }
-        --gDepth167545c;
+        --gOutletCount;
         n = *(void**)((char*)n + 0x40);
     }
     return 0;
@@ -2300,7 +2342,8 @@ void* EapdAssetManager_s00a6_3dd0::GetTwoWords(void* __restrict out)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    canvas_pause_(void* canvas, float f);
+struct t_glist;
+void    canvas_pause(t_glist* canvas, float f);  // 0x00a4a6e0
 }}}
 
 namespace EA {
@@ -2311,7 +2354,7 @@ int PauseCanvas(void* entry)
 {
     float f = *(float*)((char*)entry + 0x14);
     void* c = *(void**)((char*)entry + 0xc);
-    canvas_pause_(*(void**)((char*)c + 0x70), f);
+    canvas_pause(*(t_glist**)((char*)c + 0x70), f);
     return 0;
 }
 }}}
@@ -2340,10 +2383,10 @@ namespace Eapd {
 // @ 0x00a64aa0
 void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
 {
-    void* sys = FUN_00a67ce0();
-    AssetEntry* e = ((EapdAssetManager_s00a6_3dd0*)sys)->NewEntryNode((void*)this, (void*)&EA::Audio::Eapd::PauseCanvas);
-    e->mKind10 = 1;
-    e->mFloat14 = (float)v;
+    CallbackManager* sys = FUN_00a67ce0();
+    CallbackNode* e = sys->NewEntryNode(this, (CallbackFn)&EA::Audio::Eapd::PauseCanvas);
+    e->mKind = 1;
+    e->mFloat = (float)v;
 }
 }}}
 
@@ -2521,12 +2564,11 @@ InputInsertResult* InputHashTableBase::Insert(InputInsertResult* __restrict out,
 
 // Declarations the functions below use (from _at_00a60000.cpp).
 // ---- slice s00a64e50 ----------------------------------------------------
-extern "C" void __fastcall FUN_00a64b70(void* self);
 
 // @ 0x00a64e50
 extern "C" void __fastcall FUN_00a64e50(void* self, int)
 {
-    FUN_00a64b70(self);
+    ((EA::Audio::Eapd::GroupHashTable*)self)->~GroupHashTable();
 }
 
 // @ 0x00a64e60
@@ -2616,7 +2658,7 @@ bool InputManager::RemoveGroupEntry(InputObject* entry)
 namespace EA { namespace Audio { namespace Eapd {
 InputHashTable::~InputHashTable()
 {
-    DoFreeBuckets(mpBucketArray, mnBucketCount);
+    ((InputHashTableBase*)this)->DisposeArray(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1)
         mAlloc.Free(mpBucketArray);
@@ -2703,7 +2745,7 @@ struct InstanceParts {
     void*             mpCanvas;        // +0x70
     uint8_t           mField74;
     InstanceParts(const StlAllocator& allocator, void* canvas, uint32_t owner);
-    ~InstanceParts();
+    __declspec(noinline) ~InstanceParts();
 };
 }}}
 
@@ -2738,7 +2780,7 @@ namespace EA { namespace Audio { namespace Eapd {
 GroupMapInit::GroupMapInit(const StlAllocator* nameSlot)
 {
     mpVtbl = gGroupMapVtbl;
-    mGroups.InitNamed(nameSlot, "EAPd/InputManager");
+    ((InputHashTableBase*)&mGroups)->InitNamed(nameSlot, "EAPd/InputManager");
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -2770,15 +2812,13 @@ InstanceParts::InstanceParts(const StlAllocator& allocator, void* canvas, uint32
 extern "C" char g_1403934[];
 
 // ---- slice s00a655e0 ----------------------------------------------------
-struct BaseE0_s00a6_55e0 { void __thiscall FUN_00a531b0(); };
-
-struct ObjE0 { void* vtable; BaseE0_s00a6_55e0 base; void __thiscall FUN_00a655e0(); };
+struct ObjE0 { void* vtable; EA::Audio::Eapd::FixedPool base; void __thiscall FUN_00a655e0(); };
 
 // @ 0x00a655e0
 void __thiscall ObjE0::FUN_00a655e0()
 {
     vtable = (void*)g_1403934;
-    base.FUN_00a531b0();
+    base.~FixedPool();
 }
 
 // @ 0x00a655f0
@@ -2792,9 +2832,8 @@ struct CanvasIface_s655f0 {
     virtual void Destroy(uint32_t id);                                                                  // +0x10
 };
 
-extern PgSymbol gCanvasSym_1675864;   // 0x01675864
-extern PgSymbol gEmptySym_167589c;    // 0x0167589c
-void  FUN_00a4a410(PgSymbol s);       // 0x00a4a410 (canvas_setnewfile)
+extern PgSymbol gEventSymbol;         // 0x01675864
+void  canvas_setnewfile(t_symbol s);  // 0x00a4a410
 void  FUN_00a4a3f0(int argc, t_atom* argv);       // 0x00a4a3f0 (canvas_setargs)
 uint32_t FUN_00a47c00(PgSymbol id);   // 0x00a47c00 (glob_evaltext)
 
@@ -2804,12 +2843,12 @@ uint32_t InstanceManager::CreateCanvas(PgSymbol name, int argc, t_atom* argv)
     PgSymbol id;
     PgSymbol group;
     GetGroupSymbol(&group);
-    if (static_cast<CanvasIface_s655f0*>(mpField38)->Create(group, name, gCanvasSym_1675864,
+    if (static_cast<CanvasIface_s655f0*>(mpField38)->Create(group, name, gEventSymbol,
             &id.mHash, reinterpret_cast<uint32_t*>(&id.mpName))) {
-        FUN_00a4a410(name);
+        canvas_setnewfile(*(t_symbol*)&name);
         FUN_00a4a3f0(argc, argv);
         result = FUN_00a47c00(id);
-        FUN_00a4a410(gEmptySym_167589c);
+        canvas_setnewfile(*(t_symbol*)&gEmptySymbol);
         FUN_00a4a3f0(0, 0);
         static_cast<CanvasIface_s655f0*>(mpField38)->Destroy(id.mHash);
     }
@@ -2835,8 +2874,8 @@ bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t
         mnBucketCount = FixedHash::GetPrevBucketCount(n) + 1;
     uint32_t want = mnBucketCount * 4;
     if (want == 0x14)
-        ok = Init(0x14, size + 1, a1, a2);
-    else if (Init(0x14, size, a1, a2))
+        ok = Init(0x14, size + 1, (InitAllocator*)a1, (InitAllocator*)a2);
+    else if (Init(0x14, size, (InitAllocator*)a1, (InitAllocator*)a2))
     {
         void* buf = mInitAllocator.mpVtbl->Alloc(&mInitAllocator, mnBucketCount * 4);
         mpBucketBuffer = buf;
@@ -2915,41 +2954,60 @@ FixedHashtableAllocator* FixedHashtableAllocator::CopyFrom(const FixedHashtableA
 }
 }}}  // namespace EA::Audio::Eapd
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00a65b10 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
 // @ 0x00a65b10
 namespace EA { namespace Audio { namespace Eapd {
 InstanceMapIter* InstanceHashTable::EraseNode(InstanceMapIter* out, InstanceMapNode* node, InstanceMapNode** bucket)
 {
-    InstanceMapNode* next = node->mpNext;
-    out->mpBucket = bucket;
-    out->mpNode = next;
-    while (next == 0) {
-        ++out->mpBucket;
-        next = *out->mpBucket;
-        out->mpNode = next;
+    int t1011;
+    int t1000 = (int)node;
+    int t1001 = *(int*)((char*)t1000 + 20);
+    int t1003 = (int)bucket;
+    int t1005 = (int)out;
+    *(int*)((char*)t1005 + 4) = t1003;
+    *(int*)t1005 = t1001;
+    if (t1001 == 0) {
+        do {
+            *(int*)((char*)t1005 + 4) += 4;
+            int* lq1 = (int*)((char*)t1005 + 4);
+            t1011 = *(int*)*lq1;
+            *(int*)t1005 = t1011;
+        } while (t1011 == 0);
     }
-    InstanceMapNode* prev = *bucket;
-    if (prev == node) {
-        *bucket = prev->mpNext;
+    int t1012 = *(int*)t1003;
+    if (t1012 == t1000) {
+        *(int*)t1003 = *(int*)((char*)t1012 + 20);
     } else {
-        InstanceMapNode* cur = prev->mpNext;
-        while (cur != node) {
-            prev = cur;
-            cur = cur->mpNext;
+        int t1014 = *(int*)((char*)t1012 + 20);
+        if (t1014 != t1000) {
+            do {
+                t1012 = t1014;
+                t1014 = *(int*)((char*)t1014 + 20);
+            } while (t1014 != t1000);
         }
-        prev->mpNext = cur->mpNext;
+        *(int*)((char*)t1012 + 20) = *(int*)((char*)t1014 + 20);
     }
-    if (node != mAlloc.mpBucketBuffer) {
-        --mAlloc.mnCurrentSize;
-        if (node >= mAlloc.mpPoolBegin && node < mAlloc.mpPoolEnd) {
-            node->mFreeNode.mpNext = mAlloc.mpHead;
-            mAlloc.mpHead = &node->mFreeNode;
-            --mnElementCount;
-            return out;
+    int t1016 = (-1);
+    if (t1000 != *(int*)((char*)this + 80)) {
+        *(int*)((char*)this + 68) += t1016;
+        if ((unsigned int)t1000 >= (unsigned int)*(int*)((char*)this + 56)) {
+            if ((unsigned int)t1000 < (unsigned int)*(int*)((char*)this + 60)) {
+                *(int*)t1000 = *(int*)((char*)this + 64);
+                *(int*)((char*)this + 64) = t1000;
+                _ReadWriteBarrier();
+                mnElementCount += t1016;
+                return (InstanceMapIter*)t1005;
+            }
         }
-        mAlloc.mOverflowAllocator.Free(node);
+        ((il2c_vc0_s00a65b10*)(((int)this + 40)))->s3(t1000);
     }
-    --mnElementCount;
-    return out;
+    mnElementCount += t1016;
+    return (InstanceMapIter*)t1005;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -3025,7 +3083,7 @@ struct BindingMap {
         --mnElementCount;
         return next;
     }
-    void FreeNode(InstanceMapNode* node);                                     // back to the pool, or to its allocator
+    void FreeNode(InstanceMapNode* node) { ((FixedNodePool*)this)->FreeNode((FreeListNode*)node); }  // back to the pool, or to its allocator
 };
 inline void RemoveLink(CursorLink& link)
 {
@@ -3050,7 +3108,7 @@ bool InstanceManager::RemoveInstance(uint32_t id)
         RemoveLink(it->mListLink);
         bindings.erase(it);
         StlAllocator* const allocator = (StlAllocator*)&mpInstanceVtbl;
-        instance->Destroy();
+        ((InstanceParts*)instance)->~InstanceParts();
         allocator->Free(instance);
         removed = true;
     }
@@ -3115,8 +3173,15 @@ struct CursorTable {
     uint32_t mnBucketCount;  // +0x08
     CursorIter  FindNode(const void* value);                         // 0xdb4780 (thiscall)
     void        Insert(InsertResult* out, const CursorValue* v, bool bInsert);  // 0xa65ed0
-    CursorValue* InsertIfAbsent(const CursorValue* value);           // 0xa66170
+    __declspec(noinline) CursorValue* InsertIfAbsent(const CursorValue* value);  // 0xa66170
 };
+
+namespace EA { namespace Audio { namespace Eapd {
+__forceinline CursorLink* PatchHashTable::InsertIfAbsent(const CursorValue* value)
+{
+    return (CursorLink*)((::CursorTable*)this)->InsertIfAbsent((const ::CursorValue*)value);
+}
+}}}
 
 struct ListNode_00a66170 {
     ListNode_00a66170* mpNext;
@@ -3461,7 +3526,7 @@ bool InputGroupAdder::AddEntry(InputObject* input)
 // (the unwind funclet the compiler emits for the function at 0x00a66300)
 
 // Globals this file owns
-extern "C" EditorHashTable gEditorHashtable;   // 0x0152b5f8
+extern "C" EditorHashTable gEditorHashtable = { 0 };   // 0x0152b5f8
 
-// Globals this file owns
-extern "C" EditorHashTable gEditorHashtable;   // 0x0152b5f8
+// @ 0x0121a390 __unwindfunclet$??1InstanceParts@Eapd@Audio@EA@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a65230)

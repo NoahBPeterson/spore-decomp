@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
+#include <new>
 #include "sse_helpers.h"
 struct IRenderMode;
 double iat_floor(double);  // 0x011e0906
@@ -35,7 +36,8 @@ struct SPUIStdDrawable;
 // External retail globals and callees (addresses in comments).
 extern "C" cDropShadowDescriptor g_shadowDefaults;                         // 0x1547690
 extern SerCustomPropInfo g_imageInfoPropInfo;                          // 0x141a690
-extern SerPropertyInfo g_spuiStdDrawableProps[8];                      // 0x15476d0
+SerPropertyInfo g_spuiStdDrawableProps[8];                             // 0x15476d0
+SerPropertyInfo g_stdDrawableImageInfoProps[13];                       // 0x1547790
 extern char g_vtblImgInfo;                                             // 0x141a760 (primary)
 extern char g_vtblImgInfoSec;                                          // 0x141a750
 extern char g_vtblDrawable;                                            // 0x141a7d8
@@ -56,7 +58,13 @@ struct Point2D_tmp {
 namespace Drawing {
 extern "C" void FUN_0095c5f0(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, Point2D_tmp, Point2D_tmp) throw(...);          // 0x0095c5f0
 extern "C" void FUN_0095ca40(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, const RectT<float> &, Point2D_tmp) throw(...);   // 0x0095ca40
-void BltEdgeStretch(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, const RectT<float> &, Point2D_tmp); // 0x0095d000
+}  // namespace Drawing
+struct Canvas;
+struct Image_s0095_d000;
+namespace Drawing {
+void __cdecl BltEdgeStretch(Canvas *, const float *dest, const float *edge, Image_s0095_d000 *, const float *uv, float sx, float sy); // 0x0095d000
+void __cdecl DrawStdButton(Canvas *, const float *rect, uint32_t color, uint32_t state, float thickness);              // 0x0095d780
+void __cdecl DrawBevel(Canvas *, const float *rect, uint32_t color, float width);                                      // 0x0095da40
 }  // namespace Drawing
 }}  // namespace EA::UTFWin
 float *ScaleAndOffsetRect(float * __restrict dst, float *a, float *b, float *c);   // 0x008306e0
@@ -120,9 +128,9 @@ struct StdDrawableImageInfo : public ImageInfoResourceBase, public ImageInfoSeri
     cDropShadowDescriptor mShadowHalo;       // +0x70
 
     virtual void GetSerializationInfo(SerInfo &info);
-    StdDrawableImageInfo();                                            // 0x00830810
+    __declspec(noinline) StdDrawableImageInfo() throw();                     // 0x00830810
     void *ScalarDtor(unsigned int flags);                              // 0x00831030
-    void CopyFrom(const StdDrawableImageInfo *src);                    // 0x008310a0
+    __declspec(noinline) StdDrawableImageInfo &CopyFrom(const StdDrawableImageInfo *src); // 0x008310a0
 };
 typedef char sizeof_check_StdDrawableImageInfo[(sizeof(StdDrawableImageInfo) == 0x98) ? 1 : -1];
 
@@ -173,17 +181,16 @@ struct StdDrawableBody {
 // cSPUIStdDrawable (no generated header in src/game/include; size 0x160).
 struct SPUIStdDrawable : public CustomDrawable, public StdDrawableBody {
     void ConstructBase();                                                      // 0x00988420
-    void DestroyBase();                                                        // 0x00987b10
     SPUIStdDrawable *Construct();                                              // 0x00830950
     void Destroy();                                                            // 0x00830b30
     __declspec(noinline) StdDrawableImageInfo *GetImageInfo(unsigned int index); // 0x00830c00
     virtual Image *GetImage(unsigned int index);                               // 0x00830c60
-    virtual uint32_t GetImageColor(unsigned int index);                        // 0x00830c80
+    uint32_t GetImageColor(int index);                                         // 0x00830c80
     Point2F GetImageScale(unsigned int index);                                 // 0x00830c90
     Point2F GetImageOffset(unsigned int index);                                // 0x00830cc0
     Image *GetImageIcon(unsigned int index);                                   // 0x00830cf0
-    virtual uint32_t GetImageIconColor(unsigned int index);                    // 0x00830d10
-    virtual uint32_t GetImageIconAlign(unsigned int index);                    // 0x00830d20
+    uint32_t GetImageIconColor(int index);                                     // 0x00830d10
+    uint32_t GetImageIconAlign(int index);                                     // 0x00830d20
     float *GetImageIconScale(float *out, unsigned int index);                  // 0x00830d30
     float *GetImageIconOffset(float *out, unsigned int index);                 // 0x00830d60
     void DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<float> &area, StdDrawableImageInfo *info,
@@ -193,13 +200,30 @@ struct SPUIStdDrawable : public CustomDrawable, public StdDrawableBody {
     void SetImageIconAlign(unsigned int index, uint32_t align);                // 0x00831270
     void SetImageIconScale(unsigned int index, const float *scale);            // 0x008312f0
     void SetImageIconOffset(unsigned int index, const float *offset);          // 0x00831380
-    StdDrawableImageInfo *PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst); // 0x00831410
-    float *GetNaturalSize(float *out, unsigned int index);                     // 0x00831530
-    bool HitTest(int a, int b);                                                // 0x008315c0
+    StdDrawableImageInfo *PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst) throw(); // 0x00831410
+    bool GetNaturalSize(float *out, unsigned int index, int unused);           // 0x00831530
+    bool HitTest(int a, int b, int unused);                                    // 0x008315c0
     void EnsureImageInfo0();                                                   // 0x00831650
     void SetImageIcon(unsigned int index, Image *img);                         // 0x00831760
 };
 typedef char sizeof_check_SPUIStdDrawable[(sizeof(SPUIStdDrawable) == 0x160) ? 1 : -1];
+
+struct DrawableFirst_00830950 {
+    virtual void Slot0();
+};
+struct DrawableSecond_00830950 {
+    virtual void Slot0();
+    int mField8;   // +0x08
+};
+struct DrawableThird_00830950 {
+    virtual void Slot0();
+};
+struct RetailStdDrawable : DrawableFirst_00830950, DrawableSecond_00830950, DrawableThird_00830950 {
+    char mData[0x6c];
+    RetailStdDrawable();   // 0x00988420
+    bool HitTest(const RectT<float> &rect, const int *point, int flags); // 0x009880e0
+    ~RetailStdDrawable();  // 0x00987b10
+};
 
 void FillDefaults(cDropShadowDescriptor *dst, const cDropShadowDescriptor *src); // 0x00830380
 
@@ -297,7 +321,7 @@ inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor()
 }
 
 // @ 0x00830810
-StdDrawableImageInfo::StdDrawableImageInfo()
+StdDrawableImageInfo::StdDrawableImageInfo() throw()
     : mpImage(), mpIcon(), mImageColor(0xffffffff), mIconColor(0xffffffff), mFlags1C(1), mIconAlign(1), mFlags24(1),
       mImageScale(1.0f, 1.0f), mImageOffset(0.0f, 0.0f), mIconScale(1.0f, 1.0f), mIconOffset(0.0f, 0.0f)
 {
@@ -312,32 +336,12 @@ void StdDrawableImageInfo::GetSerializationInfo(SerInfo &info)
 }
 #pragma optimize("", on)
 
-struct DrawableFirst_00830950 {
-    virtual void Slot0();
-};
-struct DrawableSecond_00830950 {
-    virtual void Slot0();
-    int mField8;   // +0x08
-};
-struct DrawableThird_00830950 {
-    virtual void Slot0();
-};
-struct RetailStdDrawable : DrawableFirst_00830950, DrawableSecond_00830950, DrawableThird_00830950 {
-    char mData[0x6c];
-    RetailStdDrawable();   // 0x00988420
-};
-struct ImageInfo_00830950 {
-    virtual void AddRef();
-    virtual void Release();
-    char mData[0x94];
-    ImageInfo_00830950();   // 0x00830810
-};
 struct ImageRef_00830950 {
-    ImageInfo_00830950* mpObject;
+    StdDrawableImageInfo* mpObject;
     ImageRef_00830950() : mpObject(0) {}
-    ImageRef_00830950& operator=(ImageInfo_00830950* object)
+    ImageRef_00830950& operator=(StdDrawableImageInfo* object)
     {
-        ImageInfo_00830950* const old = mpObject;
+        StdDrawableImageInfo* const old = mpObject;
         if (object != old) {
             if (object)
                 object->AddRef();
@@ -368,7 +372,7 @@ struct Params_00830950 {
     }
 };
 struct StdDrawable_00830950 : RetailStdDrawable {
-    ImageInfo_00830950 mDefaultImage;   // +0x7c
+    StdDrawableImageInfo mDefaultImage;   // +0x7c
     ImageRef_00830950 mImages[8];   // +0x114
     bool mbHasUserDefaults;   // +0x134
     Params_00830950 mDrawParams;   // +0x138
@@ -436,7 +440,7 @@ void SPUIStdDrawable::Destroy()
     ImageInfoVptrs *defVptrs = reinterpret_cast<ImageInfoVptrs *>(&mDefaultImageInfo);
     defVptrs->vptr4 = &g_vtblContentValidation;
     defVptrs->vptr0 = &g_vtblEditorResource;
-    DestroyBase();
+    reinterpret_cast<RetailStdDrawable *>(this)->~RetailStdDrawable();
 }
 
 // @ 0x00830c00
@@ -469,7 +473,7 @@ Image *SPUIStdDrawable::GetImage(unsigned int index)
 }
 
 // @ 0x00830c80
-uint32_t SPUIStdDrawable::GetImageColor(unsigned int index)
+uint32_t SPUIStdDrawable::GetImageColor(int index)
 {
     return GetImageInfo(index)->mImageColor;
 }
@@ -495,13 +499,13 @@ Image *SPUIStdDrawable::GetImageIcon(unsigned int index)
 }
 
 // @ 0x00830d10
-uint32_t SPUIStdDrawable::GetImageIconColor(unsigned int index)
+uint32_t SPUIStdDrawable::GetImageIconColor(int index)
 {
     return GetImageInfo(index)->mIconColor;
 }
 
 // @ 0x00830d20
-uint32_t SPUIStdDrawable::GetImageIconAlign(unsigned int index)
+uint32_t SPUIStdDrawable::GetImageIconAlign(int index)
 {
     return GetImageInfo(index)->mIconAlign;
 }
@@ -524,6 +528,18 @@ float *SPUIStdDrawable::GetImageIconOffset(float *out, unsigned int index)
     return out;
 }
 
+struct SliceRect_00830d90 : RectT<float> {      // a rectangle with the copy written out
+    SliceRect_00830d90(const RectT<float> &other)
+    {
+        mLeft = other.mLeft;
+        mTop = other.mTop;
+        mRight = other.mRight;
+        mBottom = other.mBottom;
+    }
+};
+typedef void (__cdecl *BltEdgeStretchFn_00830d90)(EA::UTFWin::Draw2D &, const RectT<float> &, const RectT<float> &, Image *,
+                                                 const RectT<float> &, EA::UTFWin::Point2D_tmp);
+
 // @ 0x00830d90
 void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<float> &area, StdDrawableImageInfo *info,
                                         unsigned int color, int mode)
@@ -534,31 +550,31 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
     uvRect.mRight = 1.0f;
     uvRect.mBottom = 1.0f;
 
-    RectT<float> edge;
-    edge.mLeft = mSliceProportions.mLeft;
-    edge.mTop = mSliceProportions.mTop;
-    edge.mRight = 1.0f - mSliceProportions.mRight;
-    edge.mBottom = 1.0f - mSliceProportions.mBottom;
+    SliceRect_00830d90 edge(mSliceProportions);
+    edge.mRight = 1.0f - edge.mRight;
+    edge.mBottom = 1.0f - edge.mBottom;
 
     draw.SetColor(color);
 
     RectT<float> rect;
+    Image *image;
     if (mode == 0) {
-        Image *image = info->mpImage.mpObject;
+        image = info->mpImage.mpObject;
         ScaleAndOffsetRect(&rect.mLeft, const_cast<float *>(&area.mLeft), &info->mImageScale.x, &info->mImageOffset.x);
+        const EA::UTFWin::Point2D_tmp &scale = reinterpret_cast<const EA::UTFWin::Point2D_tmp &>(mScale);
         switch (mScalingType) {
         case 1:
             draw.Blt(rect, image, uvRect);
             return;
         case 2:
-            EA::UTFWin::Drawing::BltEdgeStretch(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
+            ((BltEdgeStretchFn_00830d90)&EA::UTFWin::Drawing::BltEdgeStretch)(draw, rect, uvRect, image, edge, scale);
             return;
         case 3:
-            EA::UTFWin::Drawing::FUN_0095c5f0(draw, rect, uvRect, image, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y),
+            EA::UTFWin::Drawing::FUN_0095c5f0(draw, rect, uvRect, image, scale,
                                           EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
             return;
         case 4:
-            EA::UTFWin::Drawing::FUN_0095ca40(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
+            EA::UTFWin::Drawing::FUN_0095ca40(draw, rect, uvRect, image, edge, scale);
             return;
         }
         return;
@@ -566,18 +582,17 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
     if (mode != 1)
         return;
 
-    Image *icon = info->mpIcon.mpObject;
+    image = info->mpIcon.mpObject;
     uint32_t flags = info->mFlags1C;
-    float offset[2];
-    offset[0] = info->mIconOffset.x + info->mImageOffset.x;
     float scale[2];
+    float offset[2];
     scale[0] = info->mIconScale.x * info->mImageScale.x;
     scale[1] = info->mIconScale.y * info->mImageScale.y;
+    offset[0] = info->mIconOffset.x + info->mImageOffset.x;
     offset[1] = info->mIconOffset.y + info->mImageOffset.y;
     if (flags == 0) {
-        const int *size = reinterpret_cast<const int *>(icon->mSize);
-        scale[0] = static_cast<float>(size[0]) * mOODrawAreaSize.x * scale[0];
-        scale[1] = static_cast<float>(size[1]) * mOODrawAreaSize.y * scale[1];
+        scale[0] = static_cast<float>(((const int *)image->mSize)[0]) * mOODrawAreaSize.x * scale[0];
+        scale[1] = static_cast<float>(((const int *)image->mSize)[1]) * mOODrawAreaSize.y * scale[1];
     }
     ScaleAndOffsetRect(&rect.mLeft, const_cast<float *>(&area.mLeft), scale, offset);
     if (flags == 0) {
@@ -586,7 +601,7 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
         rect.mTop = static_cast<float>(iat_floor(rect.mTop));
         rect.mBottom = static_cast<float>(iat_floor(rect.mBottom));
     }
-    draw.Blt(rect, icon, uvRect);
+    draw.Blt(rect, image, uvRect);
 }
 
 // @ 0x00831030
@@ -604,8 +619,8 @@ void *StdDrawableImageInfo::ScalarDtor(unsigned int flags)
     return this;
 }
 
-// Readable member copy used throughout this file; the byte-exact retail version is FUN_008310a0 below.
-void StdDrawableImageInfo::CopyFrom(const StdDrawableImageInfo *src)
+// @ 0x008310a0
+StdDrawableImageInfo &StdDrawableImageInfo::CopyFrom(const StdDrawableImageInfo *src)
 {
     mpImage = src->mpImage.mpObject;
     mpIcon = src->mpIcon.mpObject;
@@ -614,97 +629,17 @@ void StdDrawableImageInfo::CopyFrom(const StdDrawableImageInfo *src)
     mFlags1C = src->mFlags1C;
     mIconAlign = src->mIconAlign;
     mFlags24 = src->mFlags24;
-    mImageScale = src->mImageScale;
-    mImageOffset = src->mImageOffset;
-    mIconScale = src->mIconScale;
-    mIconOffset = src->mIconOffset;
+    mImageScale.x = src->mImageScale.x;
+    mImageScale.y = src->mImageScale.y;
+    mImageOffset.x = src->mImageOffset.x;
+    mImageOffset.y = src->mImageOffset.y;
+    mIconScale.x = src->mIconScale.x;
+    mIconScale.y = src->mIconScale.y;
+    mIconOffset.x = src->mIconOffset.x;
+    mIconOffset.y = src->mIconOffset.y;
     mShadowStroke = src->mShadowStroke;
     mShadowHalo = src->mShadowHalo;
-}
-
-// Virtual-call views used by the lifted assignment operator (slots 0 = AddRef, 1 = Release).
-struct ImageInfoVc0_s008310a0 { virtual void s0(); };
-struct ImageInfoVc1_s008310a0 { virtual void s0(); virtual void s1(); };
-struct ImageInfoVc2_s008310a0 { virtual void s0(); };
-struct ImageInfoVc3_s008310a0 { virtual void s0(); virtual void s1(); };
-
-// @ 0x008310a0
-extern "C" int __fastcall FUN_008310a0(char* self, int edx_unused, int a4)
-{
-    int t1002;
-    int t1004;
-    int t1006;
-    int t1008;
-    int t1011;
-    int t1017;
-    int t1021;
-    int t1022;
-    int t1025;
-    int t1031;
-    int t1035;
-    int t1036;
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    int t1041;
-    int t1043;
-    int t1047;
-    int t1048;
-    t1002 = (int)((int)(a4));
-    t1004 = (int)(*(int*)((char*)(t1002) + 12));
-    t1006 = (int)((int)(self));
-    t1008 = (int)(*(int*)((char*)(t1006) + 12));
-    if (t1004 != t1008) {
-        if (t1004 != (int)0) {
-            t1011 = (int)(t1004);
-            ((ImageInfoVc0_s008310a0*)(t1011))->s0();
-        }
-        *(int*)((char*)(t1006) + 12) = (int)(t1004);
-        if (t1008 != (int)0) {
-            t1017 = (int)(t1008);
-            ((ImageInfoVc1_s008310a0*)(t1017))->s1();
-        }
-    }
-    t1021 = (int)(*(int*)((char*)(t1002) + 16));
-    t1022 = (int)(*(int*)((char*)(t1006) + 16));
-    if (t1021 != t1022) {
-        if (t1021 != (int)0) {
-            t1025 = (int)(t1021);
-            ((ImageInfoVc2_s008310a0*)(t1025))->s0();
-        }
-        *(int*)((char*)(t1006) + 16) = (int)(t1021);
-        if (t1022 != (int)0) {
-            t1031 = (int)(t1022);
-            ((ImageInfoVc3_s008310a0*)(t1031))->s1();
-        }
-    }
-    t1035 = (int)(*(int*)((char*)(t1002) + 20));
-    *(int*)((char*)(t1006) + 20) = (int)(t1035);
-    t1036 = (int)(*(int*)((char*)(t1002) + 24));
-    *(int*)((char*)(t1006) + 24) = (int)(t1036);
-    t1037 = (int)(*(int*)((char*)(t1002) + 28));
-    *(int*)((char*)(t1006) + 28) = (int)(t1037);
-    t1038 = (int)(*(int*)((char*)(t1002) + 32));
-    *(int*)((char*)(t1006) + 32) = (int)(t1038);
-    t1039 = (int)(*(int*)((char*)(t1002) + 36));
-    *(int*)((char*)(t1006) + 36) = (int)(t1039);
-    *(float*)((char*)(t1006) + 40) = (float)(*(float*)((char*)(t1002) + 40));
-    t1040 = (int)(t1002 + (int)72);
-    t1041 = (int)(t1006 + (int)72);
-    *(float*)((char*)(t1006) + 44) = (float)(*(float*)((char*)(t1002) + 44));
-    t1043 = (int)(t1006);
-    *(float*)((char*)(t1006) + 48) = (float)(*(float*)((char*)(t1002) + 48));
-    *(float*)((char*)(t1006) + 52) = (float)(*(float*)((char*)(t1002) + 52));
-    *(float*)((char*)(t1006) + 56) = (float)(*(float*)((char*)(t1002) + 56));
-    *(float*)((char*)(t1006) + 60) = (float)(*(float*)((char*)(t1002) + 60));
-    *(float*)((char*)(t1006) + 64) = (float)(*(float*)((char*)(t1002) + 64));
-    *(float*)((char*)(t1006) + 68) = (float)(*(float*)((char*)(t1002) + 68));
-    memcpy((void*)(t1041), (const void*)(t1040), (unsigned int)((int)40));
-    t1047 = (int)(t1002 + (int)112);
-    t1048 = (int)(t1006 + (int)112);
-    memcpy((void*)(t1048), (const void*)(t1047), (unsigned int)((int)40));
-    return (int)(t1043);
+    return *this;
 }
 
 // @ 0x00831170
@@ -795,7 +730,7 @@ void SPUIStdDrawable::SetImageIconOffset(unsigned int index, const float *offset
 }
 
 // @ 0x00831410
-StdDrawableImageInfo *SPUIStdDrawable::PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst)
+StdDrawableImageInfo *SPUIStdDrawable::PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst) throw()
 {
     StdDrawableImageInfo *info = &mDefaultImageInfo;
     switch (flags & 7) {
@@ -837,17 +772,50 @@ StdDrawableImageInfo *SPUIStdDrawable::PickImageInfo(unsigned int flags, StdDraw
 }
 
 // @ 0x00831530
-float *SPUIStdDrawable::GetNaturalSize(float *out, unsigned int /*index*/)
+bool SPUIStdDrawable::GetNaturalSize(float *out, unsigned int index, int /*unused*/)
 {
-    out[0] = 0.0f;
-    out[1] = 0.0f;
-    return out;
+    // Raw storage: retail releases the two images itself and runs no destructor.
+    unsigned int storage[sizeof(StdDrawableImageInfo) / sizeof(unsigned int)];
+    ::new (storage) StdDrawableImageInfo;
+    StdDrawableImageInfo &info = *reinterpret_cast<StdDrawableImageInfo *>(storage);
+    PickImageInfo(index, &info);
+
+    Image *img = *static_cast<Image *volatile *>(&info.mpImage.mpObject);
+    Image *icon = *static_cast<Image *volatile *>(&info.mpIcon.mpObject);
+    if (img) {
+        const int *size = reinterpret_cast<const int *>(img->mSize);
+        out[0] = (float)size[0];
+        out[1] = (float)size[1];
+        if (icon)
+            icon->Release();
+        img->Release();
+        return true;
+    }
+    if (icon)
+        icon->Release();
+    return false;
 }
 
 // @ 0x008315c0
-bool SPUIStdDrawable::HitTest(int /*a*/, int /*b*/)
+bool SPUIStdDrawable::HitTest(int a, int b, int /*unused*/)
 {
-    return false;
+    // Raw storage: retail releases the two images itself and runs no destructor.
+    unsigned int storage[sizeof(StdDrawableImageInfo) / sizeof(unsigned int)];
+    ::new (storage) StdDrawableImageInfo;
+    StdDrawableImageInfo &info = *reinterpret_cast<StdDrawableImageInfo *>(storage);
+    PickImageInfo(mDrawParams[0], &info);
+
+    float rect[4];
+    ScaleAndOffsetRect(rect, reinterpret_cast<float *>(a), &info.mImageScale.x, &info.mImageOffset.x);
+    bool hit = reinterpret_cast<RetailStdDrawable *>(this)->HitTest(*reinterpret_cast<RectT<float> *>(rect),
+                                                                  reinterpret_cast<const int *>(b),
+                                                                  reinterpret_cast<int>(mDrawParams));
+
+    if (info.mpIcon.mpObject)
+        info.mpIcon.mpObject->Release();
+    if (info.mpImage.mpObject)
+        info.mpImage.mpObject->Release();
+    return hit;
 }
 
 // @ 0x00831650
@@ -920,7 +888,8 @@ struct DropShadowDesc_s00831810 {
     uint32_t mColor;
     void SetStrength(uint32_t s);   // 0x00830150 (other TU)
 };
-extern "C" void __cdecl CopyWithQualityAdjustment(DropShadowDesc_s00831810 *dst, const DropShadowDesc_s00831810 *src, int quality); // 0x96e3a0
+struct ShadowDesc;
+void __cdecl CopyWithQualityAdjustment(ShadowDesc *dst, ShadowDesc *src, int quality); // 0x96e3a0
 
 struct StdImageInfo_s00831810 {
     void *vt0, *vt4;
@@ -950,9 +919,6 @@ struct RectF_s00831810 {
     RectF_s00831810 &operator=(const RectF_s00831810 &o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
 };
 
-extern "C" void __cdecl DrawStdButton(Batch2D *c, const RectF_s00831810 *r, uint32_t color, uint32_t state, float thickness); // 0x95d780
-extern "C" void __cdecl DrawFocusRect(Batch2D *c, const RectF_s00831810 *r, uint32_t color, float w);  // 0x95da40
-
 struct DrawLayerPass_s00831810 {
     StdImageInfo_s00831810 *info;
     RefImage_s00831810 *image;
@@ -969,8 +935,6 @@ struct StdDrawable_s00831810 {
     DrawParams_s00831810 mDrawParams;     // +0x138
     RectF_s00831810 mDrawArea;            // +0x148
     float mOOWidth, mOOHeight;  // +0x158
-    void FillInfo(uint32_t flags, StdImageInfo_s00831810 *out);                                    // 0x831410
-    void DrawLayer(Batch2D *c, const RectF_s00831810 *r, StdImageInfo_s00831810 *info, uint32_t color, uint32_t isIcon); // 0x830d90
     void Draw(RenderCtx *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params);
 };
 
@@ -981,16 +945,16 @@ void StdDrawable_s00831810::Draw(RenderCtx *ctx, const RectF_s00831810 *area, co
     canvas->SetValue(-1);
     mDrawParams = *params;
     StdImageInfo_s00831810 info;
-    FillInfo(mDrawParams.flags, &info);
+    reinterpret_cast<SPUIStdDrawable *>(this)->PickImageInfo(mDrawParams.flags, (StdDrawableImageInfo *)&info);
     if (!(mDrawArea == *area)) {
         mDrawArea = *area;
         mOOWidth = 1.0f / mDrawArea.Width() + 1e-6f;
         mOOHeight = 1.0f / mDrawArea.Height() + 1e-6f;
     }
     if (info.mpImage.p == 0 && info.mpImageIcon.p == 0) {
-        DrawStdButton(canvas, &mDrawArea, params->color, params->flags & 0xf, 3.0f);
+        EA::UTFWin::Drawing::DrawStdButton((EA::UTFWin::Canvas *)canvas, &mDrawArea.l, params->color, params->flags & 0xf, 3.0f);
         if (params->flags & 0x10)
-            DrawFocusRect(canvas, &mDrawArea, -1, mFocusWidth);
+            EA::UTFWin::Drawing::DrawBevel((EA::UTFWin::Canvas *)canvas, &mDrawArea.l, -1, mFocusWidth);
         return;
     }
     DrawLayerPass_s00831810 passes[6];
@@ -1020,7 +984,8 @@ void StdDrawable_s00831810::Draw(RenderCtx *ctx, const RectF_s00831810 *area, co
         if (p.image == 0 || !p.enabled)
             continue;
         if (p.shadow == 0) {
-            DrawLayer(canvas, &mDrawArea, p.info, p.color, p.isIcon);
+            reinterpret_cast<SPUIStdDrawable *>(this)->DrawWithImageInfo(*(EA::UTFWin::Draw2D *)canvas, *(const RectT<float> *)&mDrawArea,
+                                                                        (StdDrawableImageInfo *)p.info, p.color, p.isIcon);
             continue;
         }
         DropShadowDesc_s00831810 d;
@@ -1028,7 +993,7 @@ void StdDrawable_s00831810::Draw(RenderCtx *ctx, const RectF_s00831810 *area, co
         d.mOffsetX = 0.0f; d.mOffsetY = 0.0f; d.mSizeX = 0.0f; d.mSizeY = 0.0f;
         d.mColor = 0;
         d.SetStrength(2);
-        CopyWithQualityAdjustment(&d, p.shadow, 1);
+        CopyWithQualityAdjustment((ShadowDesc *)&d, (ShadowDesc *)p.shadow, 1);
         float offX = d.mOffsetX, offY = d.mOffsetY;
         float negX = -d.mSizeX, negY = -d.mSizeY;
         float cenX = (negX + d.mSizeX) * 0.5f;
@@ -1056,7 +1021,8 @@ void StdDrawable_s00831810::Draw(RenderCtx *ctx, const RectF_s00831810 *area, co
                     }
                     a = a * 255.0f;
                     uint32_t alpha = FloatToInt_s00831810(a);
-                    DrawLayer(canvas, &r, p.info, (alpha << 24) + rgb, p.isIcon);
+                    reinterpret_cast<SPUIStdDrawable *>(this)->DrawWithImageInfo(*(EA::UTFWin::Draw2D *)canvas, *(const RectT<float> *)&r,
+                                                                                                  (StdDrawableImageInfo *)p.info, (alpha << 24) + rgb, p.isIcon);
                 }
             }
         }
@@ -1071,14 +1037,9 @@ struct ShadowDesc_s00831ef0 {
     void SetMode1(int mode);   // 0x00830280 (other TU)
     void SetMode2(int mode);   // 0x00830150 (other TU)
 };
-struct ImageInfo2_s00831ef0 {
-    void *vptr0, *vptr4;
-    uint32_t r8;
-    void *mpImage, *mpIcon;
-    char  pad[0x84];
-    void CopyFrom(const ImageInfo2_s00831ef0 *src);   // 0x008310a0 (other TU)
+struct StdDrawable {
+    void FUN_00987900();   // 0x987900
 };
-extern "C" void __cdecl FUN_00987900();           // 0x987900
 
 struct DebugConsole_s00831ef0 {
     void *mImageInfos[8]; // +0x114
@@ -1094,14 +1055,6 @@ struct ShadowDesc {
     uint32_t f24;
     void SetMode1(int mode);   // 0x00830280 (other TU)
     void SetMode2(int mode);   // 0x00830150 (other TU)
-};
-
-struct ImageInfo2 {
-    void    *vptr0, *vptr4;
-    uint32_t r8;
-    void    *mpImage, *mpIcon;
-    char     pad[0x84];
-    void CopyFrom(const ImageInfo2 *src);   // 0x008310a0 (other TU)
 };
 
 // The console's timer slot (+0x10): the low/high pair is tested as a unit and the
@@ -1165,42 +1118,66 @@ struct PropOut { uint32_t pad0; uint32_t *mpSlot; };
 struct StrVal  { uint32_t mInstance; uint32_t pad4; uint32_t mTable; };
 
 // ---------------------------------------------------------------- 0x00831ef0
+struct il2c_vc0_s00831ef0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00831ef0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00831ef0 {
+    virtual void s0();
+};
+struct il2c_vc3_s00831ef0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00830150_s00831ef0 { void FUN_00830150(unsigned int); };
 // @ 0x00831ef0
 void DebugConsole::ResetImages()
 {
-    FUN_00987900();
-    for (int i = 0; i < 8; ++i) {
-        void *p = mImageInfos[i];
-        if (p == 0) {
-            void *def = (char *)this + 0x7c;
-            void *old = mImageInfos[i];
-            if (def != old) {
-                if (def)
-                    ((void (__thiscall *)(void *))(*(void ***)def)[0])(def);
-                mImageInfos[i] = def;
-                if (old)
-                    ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
+    ((StdDrawable*)this)->FUN_00987900();
+    int t1009 = (int)this + 276;
+    int t1063 = t1009;
+    int t25 = 8;
+    do {
+        int t1010 = *(int*)t1009;
+        if (t1010 == 0) {
+            int t1011 = *(volatile int*)t1009;
+            int t1012 = (int)this + 124;
+            if (t1012 != t1011) {
+                if (t1012 != 0) {
+                    ((il2c_vc0_s00831ef0*)t1012)->s0();
+                }
+                *(int*)t1009 = t1012;
+                if (t1011 != 0) {
+                    ((il2c_vc1_s00831ef0*)t1011)->s1();
+                }
             }
         } else {
-            ((ShadowDesc *)((char *)p + 0x70))->SetMode1(*(int *)((char *)p + 0x70));
-            ((ShadowDesc *)((char *)p + 0x70))->SetMode2(*(int *)((char *)p + 0x74));
-            ((ShadowDesc *)((char *)p + 0x48))->SetMode1(*(int *)((char *)p + 0x48));
-            ((ShadowDesc *)((char *)p + 0x48))->SetMode2(*(int *)((char *)p + 0x4c));
+            int t1026 = t1010 + 112;
+            ((EA::UTFWin::cDropShadowDescriptor*)t1026)->SetSize((unsigned int)((unsigned int)*(int*)((char*)t1010 + 112)));
+            ((C_00830150_s00831ef0*)t1026)->FUN_00830150((unsigned int)*(int*)((char*)t1010 + 116));
+            int t1037 = t1010 + 72;
+            ((EA::UTFWin::cDropShadowDescriptor*)t1037)->SetSize((unsigned int)((unsigned int)*(int*)((char*)t1010 + 72)));
+            ((C_00830150_s00831ef0*)t1037)->FUN_00830150((unsigned int)*(int*)((char*)t1010 + 76));
         }
-    }
+        t1009 = t1009 + 4;
+        t25 = t25 - 1;
+    } while (t25 != 0);
     mbHasUserDefaults = 0;
-    void *def = (char *)this + 0x7c;
-    if (mImageInfos[0] == 0) {
-        void *old = mImageInfos[0];
-        if (def != old) {
-            if (def)
-                ((void (__thiscall *)(void *))(*(void ***)def)[0])(def);
-            mImageInfos[0] = def;
-            if (old)
-                ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
+    int t1048 = (int)this + 124;
+    if (*(int*)t1063 == 0) {
+        int t1049 = *(volatile int*)t1063;
+        if (t1048 != t1049) {
+            if (t1048 != 0) {
+                ((il2c_vc2_s00831ef0*)t1048)->s0();
+            }
+            *(int*)t1063 = t1048;
+            if (t1049 != 0) {
+                ((il2c_vc3_s00831ef0*)t1049)->s1();
+            }
         }
     }
-    ((ImageInfo2 *)def)->CopyFrom((const ImageInfo2 *)mImageInfos[0]);
+    ((StdDrawableImageInfo*)t1048)->CopyFrom((StdDrawableImageInfo const *)((unsigned int)*(int*)t1063));
 }
 
 // @ 0x012fdfe0
@@ -1212,97 +1189,22 @@ void InitDefaultDropShadow()
 // ---- globals for init_15477a4 (from _at_012f0000.cpp) ----
 extern "C" char g_14150a8[];
 extern "C" char g_141a7fc[];
-extern "C" char g_15477a4[];
-extern "C" char g_15477a8[];
-extern "C" char g_15477ac[];
-extern "C" char g_15477b0[];
-extern "C" char g_15477b4[];
-extern "C" char g_15477b8[];
-extern "C" char g_15477bc[];
-extern "C" char g_15477c0[];
-extern "C" char g_15477c4[];
-extern "C" char g_15477c8[];
-extern "C" char g_15477cc[];
-extern "C" char g_15477d0[];
-extern "C" char g_15477d4[];
-extern "C" char g_15477d8[];
-extern "C" char g_15477dc[];
-extern "C" char g_15477e0[];
-extern "C" char g_15477e4[];
-extern "C" char g_15477e8[];
-extern "C" char g_15477ec[];
-extern "C" char g_15477f0[];
-extern "C" char g_15477f4[];
-extern "C" char g_15477f8[];
-extern "C" char g_15477fc[];
-extern "C" char g_1547800[];
-extern "C" char g_1547804[];
-extern "C" char g_1547808[];
-extern "C" char g_154780c[];
-extern "C" char g_1547810[];
-extern "C" char g_1547814[];
-extern "C" char g_1547818[];
-extern "C" char g_154781c[];
-extern "C" char g_1547820[];
-extern "C" char g_1547824[];
-extern "C" char g_1547828[];
-extern "C" char g_154782c[];
-extern "C" char g_1547830[];
-extern "C" char g_1547834[];
-extern "C" char g_1547838[];
-extern "C" char g_154783c[];
-extern "C" char g_1547840[];
-extern "C" char g_1547844[];
-extern "C" char g_1547848[];
-extern "C" char g_154784c[];
-extern "C" char g_1547850[];
-extern "C" char g_1547854[];
-extern "C" char g_1547858[];
-extern "C" char g_154785c[];
-extern "C" char g_1547860[];
-extern "C" char g_1547864[];
-extern "C" char g_1547868[];
-extern "C" char g_154786c[];
-extern "C" char g_1547870[];
-extern "C" char g_1547874[];
-extern "C" char g_1547878[];
-extern "C" char g_154787c[];
-extern "C" char g_1547880[];
-extern "C" char g_1547884[];
-extern "C" char g_1547888[];
-extern "C" char g_154788c[];
-extern "C" char g_1547890[];
-extern "C" char g_1547894[];
-extern "C" char g_1547898[];
-extern "C" char g_154789c[];
-extern "C" char g_15478a0[];
-extern "C" char g_15478a4[];
-extern "C" char g_15478a8[];
-extern "C" char g_15478ac[];
-extern "C" char g_15478b0[];
-extern "C" char g_15478b4[];
-extern "C" char g_15478b8[];
-extern "C" char g_15478bc[];
-extern "C" char g_15478c0[];
-extern "C" char g_15478c4[];
-
 // @ 0x012fe000
 void init_15477a4()
 {
-    *(int*)g_15477a4 = 1;
-    *(int*)g_15477a8 = 0;
-    *(void**)g_15477ac = (void*)g_14150a8; *(int*)g_15477b0 = 2; *(short*)g_15477b4 = 0x13; *(int*)g_15477b8 = 0x10; *(int*)g_15477bc = 1; *(int*)g_15477c0 = 0;
-    *(int*)g_15477c4 = 0; *(int*)g_15477c8 = 3; *(short*)g_15477cc = 9; *(int*)g_15477d0 = 0x14; *(int*)g_15477d4 = 1; *(int*)g_15477d8 = 0;
-    *(int*)g_15477dc = 0; *(int*)g_15477e0 = 4; *(short*)g_15477e4 = 9; *(int*)g_15477e8 = 0x18; *(int*)g_15477ec = 1; *(int*)g_15477f0 = 0;
-    *(int*)g_15477f4 = 0; *(int*)g_15477f8 = 5; *(short*)g_15477fc = 9; *(int*)g_1547800 = 0x1c; *(int*)g_1547804 = 1; *(int*)g_1547808 = 0;
-    *(int*)g_154780c = 0; *(int*)g_1547810 = 6; *(short*)g_1547814 = 0x11; *(int*)g_1547818 = 0x38; *(int*)g_154781c = 1; *(int*)g_1547820 = 0;
-    *(int*)g_1547824 = 0; *(int*)g_1547828 = 7; *(short*)g_154782c = 0x11; *(int*)g_1547830 = 0x40; *(int*)g_1547834 = 1; *(int*)g_1547838 = 0;
-    *(int*)g_154783c = 0; *(int*)g_1547840 = 8; *(short*)g_1547844 = 9; *(int*)g_1547848 = 0x20; *(int*)g_154784c = 1; *(int*)g_1547850 = 0;
-    *(int*)g_1547854 = 0; *(int*)g_1547858 = 9; *(short*)g_154785c = 9; *(int*)g_1547860 = 0x24; *(int*)g_1547864 = 1; *(int*)g_1547868 = 0;
-    *(void**)g_154786c = (void*)g_141a7fc; *(int*)g_1547870 = 0xa; *(short*)g_1547874 = 0x14; *(int*)g_1547878 = 0x48; *(int*)g_154787c = 1; *(int*)g_1547880 = 0;
-    *(void**)g_1547884 = (void*)g_141a7fc; *(int*)g_1547888 = 0xb; *(short*)g_154788c = 0x14; *(int*)g_1547890 = 0x70; *(int*)g_1547894 = 1; *(int*)g_1547898 = 0;
-    *(int*)g_154789c = 0; *(int*)g_15478a0 = 0xc; *(short*)g_15478a4 = 0x11; *(int*)g_15478a8 = 0x28; *(int*)g_15478ac = 1; *(int*)g_15478b0 = 0;
-    *(int*)g_15478b4 = 0; *(int*)g_15478b8 = 0xd; *(short*)g_15478bc = 0x11; *(int*)g_15478c0 = 0x30; *(int*)g_15478c4 = 1;
+    g_stdDrawableImageInfoProps[0].count = 1;
+    g_stdDrawableImageInfoProps[1].name = 0; g_stdDrawableImageInfoProps[1].custom = (SerCustomPropInfo*)g_14150a8; g_stdDrawableImageInfoProps[1].id = 2; g_stdDrawableImageInfoProps[1].type = 0x13; g_stdDrawableImageInfoProps[1].offset = 0x10; g_stdDrawableImageInfoProps[1].count = 1;
+    g_stdDrawableImageInfoProps[2].name = 0; g_stdDrawableImageInfoProps[2].custom = 0; g_stdDrawableImageInfoProps[2].id = 3; g_stdDrawableImageInfoProps[2].type = 9; g_stdDrawableImageInfoProps[2].offset = 0x14; g_stdDrawableImageInfoProps[2].count = 1;
+    g_stdDrawableImageInfoProps[3].name = 0; g_stdDrawableImageInfoProps[3].custom = 0; g_stdDrawableImageInfoProps[3].id = 4; g_stdDrawableImageInfoProps[3].type = 9; g_stdDrawableImageInfoProps[3].offset = 0x18; g_stdDrawableImageInfoProps[3].count = 1;
+    g_stdDrawableImageInfoProps[4].name = 0; g_stdDrawableImageInfoProps[4].custom = 0; g_stdDrawableImageInfoProps[4].id = 5; g_stdDrawableImageInfoProps[4].type = 9; g_stdDrawableImageInfoProps[4].offset = 0x1c; g_stdDrawableImageInfoProps[4].count = 1;
+    g_stdDrawableImageInfoProps[5].name = 0; g_stdDrawableImageInfoProps[5].custom = 0; g_stdDrawableImageInfoProps[5].id = 6; g_stdDrawableImageInfoProps[5].type = 0x11; g_stdDrawableImageInfoProps[5].offset = 0x38; g_stdDrawableImageInfoProps[5].count = 1;
+    g_stdDrawableImageInfoProps[6].name = 0; g_stdDrawableImageInfoProps[6].custom = 0; g_stdDrawableImageInfoProps[6].id = 7; g_stdDrawableImageInfoProps[6].type = 0x11; g_stdDrawableImageInfoProps[6].offset = 0x40; g_stdDrawableImageInfoProps[6].count = 1;
+    g_stdDrawableImageInfoProps[7].name = 0; g_stdDrawableImageInfoProps[7].custom = 0; g_stdDrawableImageInfoProps[7].id = 8; g_stdDrawableImageInfoProps[7].type = 9; g_stdDrawableImageInfoProps[7].offset = 0x20; g_stdDrawableImageInfoProps[7].count = 1;
+    g_stdDrawableImageInfoProps[8].name = 0; g_stdDrawableImageInfoProps[8].custom = 0; g_stdDrawableImageInfoProps[8].id = 9; g_stdDrawableImageInfoProps[8].type = 9; g_stdDrawableImageInfoProps[8].offset = 0x24; g_stdDrawableImageInfoProps[8].count = 1;
+    g_stdDrawableImageInfoProps[9].name = 0; g_stdDrawableImageInfoProps[9].custom = (SerCustomPropInfo*)g_141a7fc; g_stdDrawableImageInfoProps[9].id = 0xa; g_stdDrawableImageInfoProps[9].type = 0x14; g_stdDrawableImageInfoProps[9].offset = 0x48; g_stdDrawableImageInfoProps[9].count = 1;
+    g_stdDrawableImageInfoProps[10].name = 0; g_stdDrawableImageInfoProps[10].custom = (SerCustomPropInfo*)g_141a7fc; g_stdDrawableImageInfoProps[10].id = 0xb; g_stdDrawableImageInfoProps[10].type = 0x14; g_stdDrawableImageInfoProps[10].offset = 0x70; g_stdDrawableImageInfoProps[10].count = 1;
+    g_stdDrawableImageInfoProps[11].name = 0; g_stdDrawableImageInfoProps[11].custom = 0; g_stdDrawableImageInfoProps[11].id = 0xc; g_stdDrawableImageInfoProps[11].type = 0x11; g_stdDrawableImageInfoProps[11].offset = 0x28; g_stdDrawableImageInfoProps[11].count = 1;
+    g_stdDrawableImageInfoProps[12].name = 0; g_stdDrawableImageInfoProps[12].custom = 0; g_stdDrawableImageInfoProps[12].id = 0xd; g_stdDrawableImageInfoProps[12].type = 0x11; g_stdDrawableImageInfoProps[12].offset = 0x30; g_stdDrawableImageInfoProps[12].count = 1;
 }
 
 // @ 0x012fe300

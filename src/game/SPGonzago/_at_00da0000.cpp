@@ -4,6 +4,7 @@
 
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "cSPVector3.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cBehaviorTreeData.h"
@@ -53,8 +54,8 @@ struct C_s00c0_bd70 { void C0bf10(int, int, int, int, float, int, int, int, int,
 struct CCM { bool e0c0(int); };  // defined in SPGonzago/SPCreatureBase.cpp
 struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };  // defined in SPGonzago/SPCreatureBase.cpp
 struct CreatureBase_s00c1_4350 { void UpdateLocomotion(int); };  // defined in SPGonzago/SPCreatureBase.cpp
-extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f) throw(...);       // 0x00b0fd00 RotateTowards
-extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vec3* f, const Vec3* u) throw(...);      // 0x0069b600 QuaternionFromFacingAndUp
+extern "C" cSPVector3 RotateTowards_00b0fd00(const cSPVector3& from, const cSPVector3& to, float t) throw(...);       // 0x00b0fd00
+extern "C" Quaternion* QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3& facing, const Vector3& up) throw(...);      // 0x0069b600
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
 extern float g_f169f394;                            // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
@@ -791,65 +792,67 @@ bool __cdecl FUN_00da5cf0(cSPCreatureCitizen* c, void* a, void* b, void* d, void
     return true;
 }
 
+extern "C" float g_15935c8;
+extern "C" float g_15935c8 = 2.0f;      // 0x015935c8
+
+struct cVec3 { float x, y, z; };          // what Rotate takes and returns
+struct cQuat { float x, y, z, w; cQuat() {} };
+
+inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float Length(const cSPVector3& v) { return sqrtf(LengthSquared(v)); }
+inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3 Scaled(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+inline Vector3 Scaled(float f, const cSPVector3& v) { return cSPVector3(f * v.x, f * v.y, f * v.z); }
+inline cSPVector3 UnitVector(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v))); }
+inline void SetTo(cVec3& r, const cVec3& v) { r.x = v.x; r.y = v.y; r.z = v.z; }
+inline cSPVector3 AsVector(const cVec3& v) { return cSPVector3(v.x, v.y, v.z); }
+inline cQuat FromAxisAngle(const cSPVector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const cSPVector3 v = Scaled(sinf(half), axis);
+    cQuat q;
+    q.x = v.x;
+    q.y = v.y;
+    q.z = v.z;
+    q.w = cosf(half);
+    return q;
+}
+
+// Moves the citizen towards a point that circles its home object: turns the offset out[1..3] by `angle`, takes the
+// step towards home + offset, and faces it along the way it goes.
 // @ 0x00da5d60
 bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, void* a5, float* pOut, void* a7, float angle)
 {
     AppA* app = c->GetApp();
-    HRes* hres = 0;
-    if (app != 0)
-        hres = app->GetByHash(0x1186577);
-    hres->GetPos();
+    HRes* __restrict home = app != 0 ? app->GetByHash(0x1186577) : 0;
+    home->GetPos();
 
-    float ha = (g_f169f394 * angle) * 0.5f;
-    float s  = (float)sin(ha);
-    float cq = (float)cos(ha);
+    cVec3& offset = *(cVec3*)(pOut + 1);
+    SetTo(offset, mig59acb0::port59aed0::Rotate(offset, FromAxisAngle(*(const cSPVector3*)gRotationAxis, g_f169f394 * angle)));
 
-    Quaternion q;
-    q.x = s * gRotationAxis[0];
-    q.y = s * gRotationAxis[1];
-    q.z = s * gRotationAxis[2];
-    q.w = cq;
-
-    Vec3 v;
-    ((Vec3* (__cdecl *)(Vec3* out, void* v, void* q))&mig59acb0::port59aed0::Rotate)(&v, pOut + 1, &q);
-    pOut[1] = v.x;
-    pOut[2] = v.y;
-    pOut[3] = v.z;
-
-    Vec3  dir = *hres->GetDir();
-    Vec3  r2;
-    ((Vec3* (__cdecl *)(Vec3* out, void* v, void* q))&mig59acb0::port59aed0::Rotate)(&r2, pOut + 1, hres->GetDir());
-
-    Vec3  pos = *hres->GetPos();
-    float px = r2.x + pos.x;
-    float py = r2.y + pos.y;
-    float pz = r2.z + pos.z;
-
-    Vec3  here = *c->mSpat.GetPos();
-    float dx = px - here.x;
-    float dy = py - here.y;
-    float dz = pz - here.z;
-    float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz);
-    dx *= inv;
-    dy *= inv;
-    dz *= inv;
-
-    hres->GetPos();
-    RotateTowards_00b0fd00(&dir, &dir, &dir, 2.0f);
-
-    if ((float)sqrt(dx * dx + dy * dy + dz * dz) > 1.5258789e-05f) {
-        if ((float)sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z) > 1.5258789e-05f) {
-            if (GetUniverseContext() == 0) {
-                Vec3 f = *hres->GetPos();
-                float n = 1.0f / (float)sqrt(f.x * f.x + f.y * f.y + f.z * f.z);
-                dir.x = f.x * n;
-                dir.y = f.y * n;
-                dir.z = f.z * n;
-            }
-            Quaternion out;
-            QuaternionFromFacingAndUp_0069b600(&out, &dir, &dir);
-            c->mSpat.SetOrientation(&out);
+    cSPVector3 facing;
+    {
+        cSPVector3 sum;
+        {
+            const cSPVector3 reach = AsVector(mig59acb0::port59aed0::Rotate(offset, *(const cQuat*)home->GetDir()));
+            sum = Sum(reach, *(const cSPVector3*)home->GetPos());
         }
+        {
+            const cSPVector3 target = sum;
+            const cSPVector3 d = Difference(sum, *(const cSPVector3*)c->mSpat.GetPos());
+            SetTo((cVec3&)facing, (const cVec3&)UnitVector(d));
+            c->mSpat.SetFacing((Vec3*)&RotateTowards_00b0fd00(*(const cSPVector3*)c->mSpat.GetPos(), target, g_15935c8 * angle));
+        }
+    }
+
+    if (Length(facing) > 1.5258789e-05f && Length(*(const cSPVector3*)c->mSpat.GetPos()) > 1.5258789e-05f) {
+        cSPVector3 up(gRotationAxis[0], gRotationAxis[1], gRotationAxis[2]);
+        if (GetUniverseContext() == 0)
+            up = UnitVector(*(const cSPVector3*)home->GetPos());
+        Quaternion orientation;
+        QuaternionFromFacingAndUp_0069b600(&orientation, facing, up);
+        c->mSpat.SetOrientation(&orientation);
     }
     return true;
 }

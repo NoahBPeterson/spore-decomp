@@ -4,10 +4,13 @@
 // '// @ 0xVA' marker.
 
 #include "types.h"
+#include "checkerlib/vector_3.h"
 #include <math.h>
 #include <intrin.h>
-float * NormalizeVec3(float *, float const *, float *);
-void PerpPair(float *, float *, float *);
+// noalias: both work on the vectors they are given and keep no pointer to them.  Retail's FUN_009b0340 reads the
+// results in a way that relies on it.
+__declspec(noalias) float * NormalizeVec3(float *, float const *, float *);
+__declspec(noalias) void PerpPair(float *, float *, float *);
 
 // --- out-of-line helpers used by the migrated functions (masked relocations) ---
 extern const float DAT_01550bec;  // 0x01550bec  (0.7f)
@@ -45,6 +48,35 @@ int AddUniqueStandIn(int* array, uint32_t* count, int value) {
   AddUnique(array, count, value);
   return value;
 }
+
+namespace checkerlib {
+inline void SetXYZ(vector_3& v, const float& x, const float& y, const float& z) { v.x = x; v.y = y; v.z = z; }
+
+inline vector_3::vector_3(const vector_3& v) { SetXYZ(*this, v.x, v.y, v.z); }
+
+inline vector_3& vector_3::operator=(const vector_3& v)
+{
+    SetXYZ(*this, v.x, v.y, v.z);
+    return *this;
+}
+
+inline vector_3 operator-(const vector_3& a, const vector_3& b) { return vector_3(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+// A vector made of three computed components: the constructor takes them by reference, which the header's does not.
+struct composed_vector_3 : vector_3
+{
+    composed_vector_3(const float& x, const float& y, const float& z) { SetXYZ(*this, x, y, z); }
+};
+
+inline vector_3 operator-(const vector_3& v) { return composed_vector_3(-v.x, -v.y, -v.z); }
+
+inline composed_vector_3 CrossProduct(const vector_3& a, const vector_3& b)
+{
+    return composed_vector_3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+inline void SetZero(vector_3& v) { v.z = 0.0f; v.y = 0.0f; v.x = 0.0f; }
+}  // namespace checkerlib
 
 namespace nSPCreatureAnim {
 
@@ -147,8 +179,8 @@ extern "C" void FUN_009b05b0(void* elem, int* out, uint32_t* count);
 struct V3_s009b0e90 { float x, y, z; };
 void __cdecl SimpleTargetOffset(uint32_t ctxFlags, uint32_t animFlags, AnimState_s009b0cb0* inst, BoneRec_s009b0cb0** skel, float* io); // 0x009B0D80
 float* __cdecl AdjustFrame(float* out, char* inst, int boneAux, float* in, int zero);   // 0x009B77A0
-int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
-                         unsigned p6, float p7, float p8, float p9);
+float* __cdecl FUN_009b0340(float (*out)[3], const checkerlib::vector_3& from, const checkerlib::vector_3& to,
+                            float* distance, unsigned forwardColumn, unsigned sideColumn, checkerlib::vector_3 up);
 void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, void* src);
 void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
                           float* dirA, float* dirB, void* out);
@@ -159,7 +191,8 @@ inline void BuildFrame(float* out, char* inst, uint32_t* state, int p2) {
   FUN_009b0720(out, (int)inst, (context_target_s009afda0*)state, (void*)p2);
 }
 inline void SolveTarget(float* outM, float* pos, float* target, float* outLen, int a, int b, V3_s009b0e90 up) {
-  FUN_009b0340((int)outM, pos, target, (unsigned*)outLen, a, b, up.x, up.y, up.z);
+  FUN_009b0340((float (*)[3])outM, *(const checkerlib::vector_3*)pos, *(const checkerlib::vector_3*)target, outLen, a, b,
+               checkerlib::vector_3(up.x, up.y, up.z));
 }
 inline void SolveFrame(char* inst, float* q, float* q2, float* frame, float* pos, float* m) {
   FUN_009b07d0(inst, q, q2, frame, pos, m);
@@ -236,71 +269,63 @@ float __cdecl SmoothBlend(float a, float b, float t) {
   return 3.0f * u2 - (u2 * t + u2 * t);
 }
 
-// @ 0x009B0340  build one basis row + the two remaining rows of a 3x3 matrix.
-__declspec(noinline) int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
-                         unsigned p6, float p7, float p8, float p9)
+// Writes v / |v| to `unit` and |v| to `length`; returns `unit`.
+static inline const checkerlib::vector_3& NormalizeInto(checkerlib::vector_3& unit, const checkerlib::vector_3& v, float* length)
 {
-    float local_c[3];
-    float local_30, local_2c, local_28;
-    float local_24, local_20, local_1c;
-    float local_18, local_14, local_10;
+    return *(const checkerlib::vector_3*)NormalizeVec3(unit.el, v.el, length);
+}
+static inline float& Element(float (*m)[3], unsigned row, unsigned column) { return m[row][column]; }
+static inline void SetColumn(float (*m)[3], unsigned column, const checkerlib::vector_3& v)
+{
+    Element(m, 0, column) = v.x;
+    Element(m, 1, column) = v.y;
+    Element(m, 2, column) = v.z;
+}
 
-    local_24 = p3[0] - p2[0];
-    local_20 = p3[1] - p2[1];
-    local_1c = p3[2] - p2[2];
-    local_18 = local_14 = local_10 = 0.0f;
+// Builds the orientation that looks from one point at another: column `forwardColumn` of `out` is the direction,
+// `sideColumn` is perpendicular to it, and the third column completes them, negated where the column order requires it.
+// `distance` (optional) receives the distance of the points.  If they coincide the result is made of the unit axes; if
+// the direction is parallel to `up`, of any perpendicular pair.
+// @ 0x009B0340
+__declspec(noinline) float* __cdecl FUN_009b0340(float (*out)[3], const checkerlib::vector_3& from,
+                                                 const checkerlib::vector_3& to, float* distance,
+                                                 unsigned forwardColumn, unsigned sideColumn, checkerlib::vector_3 up)
+{
+    using namespace checkerlib;
+    float length;
+    vector_3 across;
+    vector_3 unit;
+    vector_3 side, forward;
 
-    float* pfVar1 = NormalizeVec3(local_c, &local_24, (float *)&p3);
-    local_30 = pfVar1[0];
-    local_2c = pfVar1[1];
-    local_28 = pfVar1[2];
-    if (p4 != 0)
-        *p4 = (unsigned)p3;
+    const vector_3 delta = to - from;
+    // The order matters: retail's operand order in the second cross product depends on it.
+    SetZero(across);
+    SetZero(forward);
+    SetZero(side);
+    forward = NormalizeInto(unit, delta, &length);
+    if (distance != 0)
+        *distance = length;
 
-    if (p3 == 0) {
-        local_18 = 0.0f;
-        local_20 = 1.0f;
-        local_30 = 1.0f;
-        local_2c = 0.0f;
-        local_28 = 0.0f;
-        local_24 = 0.0f;
-        local_1c = 0.0f;
-        local_14 = 0.0f;
-        local_10 = 1.0f;
+    if (length > 1e-6) {
+        across = NormalizeInto(unit, CrossProduct(up, forward), &length);
+        if (length > 1e-6)
+            side = CrossProduct(forward, across);
+        else
+            PerpPair(forward.el, across.el, side.el);
     } else {
-        local_24 = p8 * local_28 - p9 * local_2c;
-        local_20 = p9 * local_30 - local_28 * p7;
-        local_1c = local_2c * p7 - p8 * local_30;
-        pfVar1 = NormalizeVec3(local_c, &local_24, (float *)&p3);
-        local_24 = pfVar1[0];
-        local_20 = pfVar1[1];
-        local_1c = pfVar1[2];
-        if (pfVar1[0] * pfVar1[0] + pfVar1[1] * pfVar1[1] + pfVar1[2] * pfVar1[2] <= 1e-6f) {
-            PerpPair(&local_30, &local_24, &local_18);
-        } else {
-            local_18 = local_2c * local_1c - local_20 * local_28;
-            local_14 = local_28 * local_24 - local_1c * local_30;
-            local_10 = local_20 * local_30 - local_2c * local_24;
-        }
+        forward = vector_3(1.0f, 0.0f, 0.0f);
+        across = vector_3(0.0f, 1.0f, 0.0f);
+        side = vector_3(0.0f, 0.0f, 1.0f);
     }
 
-    unsigned uVar2 = (p5 + 1u) % 3u;
-    *(float*)(out + p5 * 4) = local_30;
-    *(float*)(out + 0xc + p5 * 4) = local_2c;
-    *(float*)(out + 0x18 + p5 * 4) = local_28;
-    *(float*)(out + p6 * 4) = local_18;
-    *(float*)(out + 0xc + p6 * 4) = local_14;
-    *(float*)(out + 0x18 + p6 * 4) = local_10;
-    if (uVar2 == p6) {
-        local_24 = -local_24;
-        local_20 = -local_20;
-        local_1c = -local_1c;
-        uVar2 = (p5 + 2u) % 3u;
-    }
-    *(float*)(out + 0x18 + uVar2 * 4) = local_1c;
-    *(float*)(out + 0xc + uVar2 * 4) = local_20;
-    *(float*)(out + uVar2 * 4) = local_24;
-    return out;
+    SetColumn(out, forwardColumn, forward);
+    SetColumn(out, sideColumn, side);
+    const unsigned other = (forwardColumn + 1) % 3;
+    if (other != sideColumn)
+        SetColumn(out, other, across);
+    else
+        SetColumn(out, (forwardColumn + 2) % 3, -across);
+    return (float*)out;
 }
 
 struct Vec3_s009b05b0 {
@@ -468,7 +493,8 @@ __declspec(noinline) void __cdecl FUN_009b07d0(void* unused, float* quat, void* 
         pf = fn_0099c1a0(qv, (const float*)transform, basis);
     }
 
-    float* m = (float*)FUN_009b0340((int)matrix, rot2, dirB, 0, 1, 2, pf[0], pf[1], pf[2]);
+    float* m = FUN_009b0340((float (*)[3])matrix, *(const checkerlib::vector_3*)rot2, *(const checkerlib::vector_3*)dirB, 0, 1, 2,
+                            checkerlib::vector_3(pf[0], pf[1], pf[2]));
     for (int i = 0; i < 9; ++i)
         ((float*)out)[i] = m[i];
 }

@@ -248,42 +248,110 @@ bool HasRoom(IStream* pStream, int nElements, int nElementSize)
 }
 }}  // namespace EA::IO
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s0093a8b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc1_s0093a8b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc2_s0093a8b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int, int);
+};
+struct il2c_vc3_s0093a8b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int, int);
+};
+struct il2c_vc4_s0093a8b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int, int);
+};
+struct il2c_vc5_s0093a8b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc6_s0093a8b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
 // @ 0x0093a8b0
 namespace EA { namespace IO {
 uint32_t ReadLine(IStream* pStream, char* pLine, uint32_t nLineLength)
 {
-    if (pStream->GetState())
-        return 0;
-    uint32_t len = 0;
-    uint32_t nRead = 0;
-    long startPos = 0;
-    if (pLine == 0)
-        startPos = pStream->GetPosition(kPositionTypeBegin);
-    char ch;
-    unsigned r = pStream->Read(&ch, 1);
-    while (r == 1) {
-        ++nRead;
-        if (ch == '\r' || ch == '\n') {
-            char ch2 = ch;
-            if (ch == '\r')
-                r = pStream->Read(&ch2, 1);
-            if (r == 1 && ch2 != '\n')
-                pStream->SetPosition(-1, kPositionTypeCurrent);
-            break;
+    _ReadWriteBarrier();
+    int t1001 = (int)pStream;
+    _ReadWriteBarrier();
+    if (((int)((il2c_vc0_s0093a8b0*)t1001)->s5()) != 0) {
+        return (uint32_t)(0);
+    }
+    int t1015 = 0;
+    int t1014 = 0;
+    int v_l4 = t1014;
+    if ((*(int*)&pLine) == t1014) {
+        v_l4 = ((int)((il2c_vc1_s0093a8b0*)t1001)->s9(t1014));
+    }
+    int t1026 = (int)((il2c_vc2_s0093a8b0*)t1001)->s12(((int)&pStream), 1);
+    int il2c_f1 = 0;
+    int il2c_f2 = 0;
+    do {
+        if (t1026 == 1) {
+            do {
+                unsigned char t1029 = (unsigned char)((unsigned char)pStream);
+                t1014 = t1014 + 1;
+                if (!(t1029 == 13 || t1029 == 10)) {
+                    if ((*(int*)&pLine) != 0) {
+                        if ((unsigned int)t1015 < (unsigned int)((int)nLineLength - 1)) {
+                            *(unsigned char*)((char*)((*(int*)&pLine))) = (unsigned char)t1029;
+                            (*(int*)&pLine) = (int)((*(int*)&pLine) + 1);
+                        }
+                    }
+                    t1015 = t1015 + 1;
+                    t1026 = (int)((il2c_vc3_s0093a8b0*)t1001)->s12(((int)&pStream), 1);
+                } else {
+                    unsigned char v_l5 = (unsigned char)t1029;
+                    if (t1029 == 13) {
+                        t1026 = (int)((il2c_vc4_s0093a8b0*)t1001)->s12(((int)&v_l5), 1);
+                    }
+                    if (t1026 != 1 || v_l5 == 10) {
+                        il2c_f1 = 1;
+                        break;
+                    }
+                    ((il2c_vc5_s0093a8b0*)t1001)->s10((int)((-1)), 1);
+                    il2c_f2 = 1;
+                    break;
+                }
+            } while (t1026 == 1);
+            if (il2c_f2 != 0) {
+                break;
+            }
+            if (il2c_f1 != 0) {
+                break;
+            }
+            if (t1014 != 0) {
+                break;
+            }
         }
-        if (pLine != 0 && len < nLineLength - 1)
-            *pLine++ = ch;
-        ++len;
-        r = pStream->Read(&ch, 1);
+        t1015 = (-2);
+    } while (0);
+    if ((*(int*)&pLine) != 0) {
+        *(unsigned char*)((char*)((*(int*)&pLine))) = 0;
+        return (uint32_t)(t1015);
     }
-    if (r != 1 && nRead == 0)
-        len = 0xfffffffe;
-    if (pLine != 0) {
-        *pLine = 0;
-        return len;
-    }
-    pStream->SetPosition(startPos, kPositionTypeBegin);
-    return len;
+    ((il2c_vc6_s0093a8b0*)t1001)->s10(v_l4, 0);
+    return (uint32_t)(t1015);
 }
 }}  // namespace EA::IO
 
@@ -489,18 +557,3 @@ bool WriteCString(IStream* pStream, const char* pStr, int count, int endian)
     return ok;
 }
 }}  // namespace EA::IO
-
-// @ 0x00c56e60
-namespace SP {
-IArchiver& operator<<(IArchiver& archiver, const tItemInfo& item)
-{
-    EA::IO::IStream* pStream = archiver.GetWriter()->GetStream();
-    uint32_t value = (uint32_t)item.mRequested;
-    EA::IO::WriteUint32(pStream, &value, 1, 0);
-    pStream = archiver.GetWriter()->GetStream();
-    value = (uint32_t)item.mDelivered;
-    EA::IO::WriteUint32(pStream, &value, 1, 0);
-    archiver.SerializeObject(item.mpPlanet.mpObject ? &item.mpPlanet.mpObject->mpSerializedState : 0);
-    return archiver;
-}
-}  // namespace SP

@@ -424,7 +424,7 @@ void cCityGameTuning::Init()
 
         {
             GetPropertyAsFloat(pList, 0x3f13617, v);
-            kConvertVehicleRelationshipDelta = (int)(v * 1000.0f);
+            kConvertVehicleRelationshipDelta = SseTruncToInt(v * 1000.0f);
         }
 
         GetPropertyAsFloat(pList, 0x404213f, kBribeVehicleRelationshipDelta);

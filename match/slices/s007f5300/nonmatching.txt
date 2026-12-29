@@ -1,1 +1,0 @@
-007f5d00  381  complete; drawable factory branch layout differs (fixed: the +0x23c store was a self-load placeholder and must store the frame-count division result `c` (or 1 in the spr==0 arm) that eax holds in retail; the old code copied the soup value back and failed equiv at this+0x23c)  [equiv: PASS (205 valid, 99% cov, no mismatch)]

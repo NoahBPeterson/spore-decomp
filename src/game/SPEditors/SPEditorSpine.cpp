@@ -33,6 +33,7 @@
 #include "hkVector4.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+#include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/VectorOperators.h"
@@ -45,8 +46,10 @@ namespace SP { struct EditorBlock; }
 namespace SP { class cSPEditorBlock_s0048_8600; }
 class hkRotation;
 void AlignRotationAlongAxis(hkRotation &, int);
-struct Vec2f_s0069b650;
-void SegmentClosestPoint2D(Vec2f_s0069b650 *, Vec2f_s0069b650 const *, Vec2f_s0069b650 const *, Vec2f_s0069b650 const *);
+namespace SP {
+cSPVector2 ClosestPointOnLine(const rw::math::fpu::Vector2Template<float, 0>& point, const rw::math::fpu::Vector2Template<float, 0>& lineStart,
+                              const rw::math::fpu::Vector2Template<float, 0>& lineEnd);  // 0x0069b650
+}
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
@@ -492,7 +495,8 @@ struct SpineHandle {
 };
 }
 namespace SP { namespace EditorUtils { float* GetSkinCenterFromVertebra(void* out, SP::SpineNode* n); } }
-void FUN_49d6b0(SP::Block* b, SP::Vector3_s00b43d50 c, SP::Vector3_s00b43d50 d, int a4, int flag, float mx);
+struct TransformSource; struct cSPEditorSkinManager_s0049_cfd0;
+bool FUN_49d6b0(TransformSource* b, Vector3_s00b43d50 c, Vector3_s00b43d50 d, cSPEditorSkinManager_s0049_cfd0* skins, bool flag, float mx);
 __declspec(noinline) bool CrossSideCcw(float* p1, float* p2, float* p3);                 // 0x005d4ff0
 int FUN_005d5630(SP::Vec2 a, SP::Vec2 b, SP::Vector3_s00b43d50 circ, float* out4);
 template <class T> inline const T& MaxRef(const T& a, const T& b) { return (b < a) ? a : b; }
@@ -525,23 +529,13 @@ class LimbVector {
 }
 namespace SP {
 namespace EditorUtils {
-void GetAllLimbs(void* manager, LimbVector* out, int flag);  // 0x004a0020
 }
 }
 namespace SP {
 namespace EditorUtils {
-SP::EditorBlock *GetFirstFootBlock(SP::EditorBlock *leg);                          // 0x004a9840
 }
 }
 namespace SP {
-class cSPEditorSpine_s005d_02d0 {
- public:
-  char pad00[0xe8];
-  void* mpLimbs;  // +0xe8
-
-  Leg* GetFirstLeg();   // 0x005d0ce0 0x005d0ce0
-  Leg* GetLastLeg();    // 0x005d0d90 0x005d0d90
-};
 }
 // ---- items of slice s005d02d0 end
 
@@ -879,11 +873,13 @@ struct LimbVec {
 // the limb structure the spine builds for each limb (0x54 bytes in retail)
 class cSPEditorLimbStructure_s0048_8600 {
  public:
-  cSPEditorLimbStructure_s0048_8600* Ctor();                                            // 0x00488850 (constructs in place, returns this)
+  cSPEditorLimbStructure_s0048_8600();                                                   // 0x00488850
+  void Refresh(bool relative);                                                          // 0x004890e0
   void BuildLimb(SP::cSPEditorBlock_s0048_8600 *block, bool joint, bool flag);          // 0x004891a0
+  void Clear();                                                                         // 0x00488980
+  ~cSPEditorLimbStructure_s0048_8600();                                                 // 0x00488900
   char mData[0x54];
 };
-void FUN_004a0020(void* head, LimbVec* out, bool unique);   // 0x004a0020 (EditorUtils::GetAllLimbs, cdecl)
 }
 namespace SP {
 class cSpine76 {
@@ -948,7 +944,6 @@ class cSpine76 {
   __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 0x005d25c0
   __declspec(noinline) int* AddVertebraBody(int* pOut, float f, const hkTransform_s005d_1f30& t);
   // 0x005ce060
-  void FUN_005cdae0(cSPEditorVertebraInfo_s005d_1f30* info);  // 0x005cdae0
 };
 }
 namespace SP {
@@ -1193,7 +1188,7 @@ struct Spine {
     bool FUN_005d3010(unsigned key, int, int, int, int, int, int);
     float FUN_005d3100();
     void FUN_005d31b0();
-    void FUN_005d3300(BlockT* b);
+    void RemoveBlockFromSpine(BlockT* b);
     void FUN_005d35c0();
 };
 // ---- items of slice s005d27e0 end
@@ -1212,7 +1207,7 @@ class hkTransform_s005d_36e0 { public: float rot[12]; float trans[4]; };
 class hkReferencedObject_s005d_36e0 { public:
   virtual void deleteThis(int);
   uint16_t memSizeAndFlags;  // +4
-  uint16_t referenceCount;   // +6
+  short referenceCount;      // +6
   void removeReference() {
     if (memSizeAndFlags != 0) {
       referenceCount--;
@@ -1224,7 +1219,7 @@ class hkAction_s0108_69e0 : public hkReferencedObject_s005d_36e0 { public:
   uint32_t pad[0x12];
   hkAction_s0108_69e0* Construct(const hkVector4& posInRb, const hkVector4& mousePos, float damping,
                                  float elasticity, float maxForce, class hkRigidBody_s005d_36e0* rb);  // @ 0x011278b0
-  void setMaxRelativeForce(float f);  // @ 0x00c87bc0 (ICF'd as SetMaxCargoAmount)
+  void setMaxRelativeForce(float f);  // 0x00c87bc0 (ICF'd as SetMaxCargoAmount)
 };
 class hkRigidMotion_s005d_36e0 { public:
   uint32_t pad[0x10];
@@ -1267,6 +1262,7 @@ struct cSPEditorHandleSpine {
   virtual void AddRef();   // +0
   virtual void Release();  // +4
   cSPEditorHandleSpine();  // @ 0x005a8ad0
+  uint32_t mPad04[0x1f];    // +0x04 .. +0x7f
   void Init(cSPEditorBlock* blk, const float* offset, const float* basis);  // @ 0x005a8970, ret 0xc
 };
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // @ 0x00f473a0
@@ -1274,17 +1270,20 @@ struct Tuning { uint32_t pad[7]; float f1c; };
 struct VNodeBase { VNodeBase* right; VNodeBase* left; VNodeBase* parent; uint32_t color; };
 struct VNode : VNodeBase { cSPEditorBlock* key; hkRigidBody_s005d_36e0* body; uint32_t pad[3]; };
 struct VInfo { hkRigidBody_s005d_36e0* body; uint32_t a, b, c; };
-struct VIter_s005d_36e0 {
-  VNodeBase* node;
-  VIter_s005d_36e0() {}
-  VIter_s005d_36e0(const VIter_s005d_36e0& o) : node(o.node) {}
+struct EntryIter {
+  VNodeBase* p;
+  EntryIter(const EntryIter& other) : p(other.p) {}
 };
-struct VMap_s005d_36e0 {
+struct EntryMap {
+  __declspec(noalias) EntryIter Find(const unsigned& key);
+};
+
+struct VMap_s005d_36e0 : EntryMap {
   uint32_t cmp;
   VNodeBase anchor;  // +4 (this+0xd0 in the spine)
   uint32_t size, alloc;
-  VIter_s005d_36e0 find(cSPEditorBlock* const& key);       // @ 0x00e5c780
-  VInfo* subscript(cSPEditorBlock* const& key);  // @ 0x00632e90
+  VInfo* Index(const unsigned& key);
+  __declspec(noalias) VInfo* subscript(cSPEditorBlock* const& key);  // @ 0x00632e90
 };
 void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct cBlockList {
@@ -1366,7 +1365,7 @@ struct cSPEditorSpine {
     lastHandle->Init(lastBlock, V, M.m);
   }
 
-  bool FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, float c, float d, float e, float f);
+  bool BeginMoveBlock(cSPEditorBlock** pBlock, cSPVector3 origin, cSPVector3 dir);
   void FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk);
   void FUN_005d36e0(struct cEditorCtx* ctx, cSPEditorBlock* sceneWorld, uint32_t n);
   void CreateWallBoxAndAddToWorld(const float* halfExt, const float* pos, hkWorld_s010a07c0* w);  // @ 0x005cdbf0
@@ -1377,12 +1376,6 @@ struct cSPEditorSpine {
 // ---- items of slice s005d36e0 end
 
 // ---- items of slice s005d4630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-__forceinline float ClampFloat(float v, float lo, float hi) {
-  __m128 t = _mm_load_ss(&v);
-  t = _mm_max_ss(t, _mm_load_ss(&lo));
-  t = _mm_min_ss(t, _mm_load_ss(&hi));
-  return _mm_cvtss_f32(t);
-}
 struct E20_s005d_4630 {
   int a;
   int b;
@@ -1551,8 +1544,8 @@ struct VMap {                    // eastl::map at spine+0xcc (anchor node base a
   RbNode* root;
   char color;
   unsigned size;
-  VIter* Find(VIter* out, const unsigned* k);   // 0x00E5C780  rbtree find, returns `out`
-  VInfo* Index(const unsigned* k);              // 0x00632E90  map subscript
+  __declspec(noalias) VIter* Find(VIter* out, const unsigned* k);   // 0x00E5C780  rbtree find, returns `out`
+  inline VInfo* Index(const unsigned& k);     // map subscript: 0x00632E90, which this file defines near its end
   RbNode* Anchor() { return (RbNode*)&anchorRight; }
 };
 }
@@ -1577,7 +1570,7 @@ struct SpineHandle_s005d_4630 {
   PathObj* c2;           // +0x124
 
   bool FUN_005d4970();
-  bool Drag(SpineNode** pBlock, float a, float b, float c, float d, float e, float f);          // 0x005D4630
+  bool Drag(SpineNode** pBlock, cSPVector3 origin, cSPVector3 dir);          // 0x005D4630
   float Mass();                                                                                  // 0x005D3100
   uint32_t* NearestParam(RwVector2* res, SpineNode* o);                                              // 0x005CF110 (thiscall, ret 8)
   bool WalkBelt(PathObj* out, CircleVec* v, int idx, float px, float py, unsigned flag);        // 0x005CE9B0 (thiscall, ret 0x18; this unused)
@@ -2085,14 +2078,7 @@ void cSPEditorSpine_s005c_cc90::RemoveVertebraFromWorld(int* info)
 }
 }  // namespace SP
 
-// @ 0x005cdb30
-__declspec(noinline) unsigned int cSpine::MakeVertKey(float a, int b)
-{
-  unsigned int key = SP::AddTwo(b);
-  float radius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(a);
-  int scaled = (int)((radius * -0.5f) / ((mFloat11c * 2.0f) * 0.25f + mFloat11c));
-  return (mInt74 - scaled) * 0x400 | ((mInt34 << 0xb) | key) << 5 | 2;
-}
+// cSpine::MakeVertKey (0x005cdb30) is in _at_005cdb30.cpp: retail compiles it to SSE only on its own.
 
 // @ 0x005cdbb0
 void cRefCounted::IncRef(int unused)
@@ -2600,6 +2586,9 @@ int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px
   }
 }
 
+// SP::ClosestPointOnLine with the address of its return value spelled out, which is how it is called.
+typedef void (*ClosestPointInto)(SP::Vec2* out, const SP::Vec2* point, const SP::Vec2* lineStart, const SP::Vec2* lineEnd);
+
 // @ 0x005cf110
 SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
 {
@@ -2619,7 +2608,7 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   do {
     c1->Eval(&A, t);
     c2->Eval(&B, t);
-    SegmentClosestPoint2D((Vec2f_s0069b650 *)&Q, (const Vec2f_s0069b650 *)&P, (const Vec2f_s0069b650 *)&A, (const Vec2f_s0069b650 *)&B);
+    ((ClosestPointInto)SP::ClosestPointOnLine)(&Q, &P, &A, &B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d < bestD) {
       bestT = t;
@@ -2635,7 +2624,7 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   for (;;) {
     c1->Eval(&A, mid);
     c2->Eval(&B, mid);
-    SegmentClosestPoint2D((Vec2f_s0069b650 *)&Q, (const Vec2f_s0069b650 *)&P, (const Vec2f_s0069b650 *)&A, (const Vec2f_s0069b650 *)&B);
+    ((ClosestPointInto)SP::ClosestPointOnLine)(&Q, &P, &A, &B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d <= 0.001f) break;
     if (CrossSideCcw(&P.x, &B.x, &A.x)) lo = mid;
@@ -2688,12 +2677,12 @@ void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
   if (r1 < r - 1.5258789e-05f) res = sqrtf(r * r - r1 * r1);
   else res = 0.0f;
   float o = (float)((SP::cSPEditorBlock*)blk)->GetSymmetrySign() * res;
-  int flag = blk->holder->key != 0xdfad9f51;
+  bool flag = blk->holder->key != 0xdfad9f51;
   SP::Vector3_s00b43d50 D;
   D.x = o - C.x;
   D.y = qx - C.y;
   D.z = qy - C.z;
-  FUN_49d6b0(blk, C, D, a4, flag, FLT_MAX);
+  ::FUN_49d6b0((::TransformSource*)blk, C, D, (::cSPEditorSkinManager_s0049_cfd0*)a4, flag, FLT_MAX);
 }
 
 // @ 0x005cf7a0
@@ -2958,7 +2947,6 @@ class hkWorld_s00ae_f610 {
 struct D_00489ae0 {
 public:
     void FUN_00489ae0();
-  void Refresh(bool);   // 0x004890e0
 };
 inline float SPB::HkMotion::getMass()
 {
@@ -3124,7 +3112,7 @@ void cSPEditorSpine::Update(unsigned int msecs, cSPEditorModel* model)
   model->ToggleSymmetry(false);
   int numLimbs = mLimbCache.size();
   for (int i = 0; i < numLimbs; ++i) {
-    ((D_00489ae0*)mLimbCache[i])->Refresh(true);
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbCache[i])->Refresh(true);
 ((D_00489ae0*)((D_00489ae0*)mLimbCache[i]))->FUN_00489ae0();
   }
   model->ToggleSymmetry(usingSymmetry);
@@ -3137,37 +3125,37 @@ void cSPEditorSpine::Update(unsigned int msecs, cSPEditorModel* model)
 
 // @ 0x005d0ce0
 namespace SP {
-Leg* cSPEditorSpine_s005d_02d0::GetFirstLeg()
+cSPEditorBlock* cSPEditorSpine::GetFirstLeg()
 {
   LimbVector limbs;
-  EditorUtils::GetAllLimbs(mpLimbs, &limbs, 1);
+  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mFirstVertebra.get(), (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, true);
   Leg* best = 0;
   for (unsigned int i = 0; i < limbs.size(); ++i) {
     Leg* leg = limbs[i];
-    if (EditorUtils::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
+    if (::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
       if (best == 0 || leg->mFieldDC0 < best->mFieldDC0)
         best = leg;
     }
   }
-  return best;
+  return (cSPEditorBlock*)best;
 }
 }  // namespace SP
 
 // @ 0x005d0d90
 namespace SP {
-Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
+cSPEditorBlock* cSPEditorSpine::GetLastLeg()
 {
   LimbVector limbs;
-  EditorUtils::GetAllLimbs(mpLimbs, &limbs, 1);
+  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mFirstVertebra.get(), (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, true);
   Leg* best = 0;
   for (unsigned int i = 0; i < limbs.size(); ++i) {
     Leg* leg = limbs[i];
-    if (EditorUtils::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
+    if (::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
       if (best == 0 || leg->mFieldDC0 > best->mFieldDC0)
         best = leg;
     }
   }
-  return best;
+  return (cSPEditorBlock*)best;
 }
 }  // namespace SP
 
@@ -3195,11 +3183,6 @@ class cHavokMemory {
   char data[0xa0];
 }; namespace SP { using ::HKWorldCinfo;
 typedef __declspec(align(16)) HKWorldCinfo hkWorldCinfoSpineAligned;
-struct hkRigidBodyCinfoSpine {
-  hkRigidBodyCinfoSpine();              // 0x01087ed0
-  char data[0xb4];
-};
-typedef __declspec(align(16)) hkRigidBodyCinfoSpine hkRigidBodyCinfoSpineAligned;
 struct hkReferencedSpine {
   virtual void Delete(int flags);
   unsigned short mMemSize;     // +4
@@ -3316,7 +3299,7 @@ cSpine76* cSpine76::Construct()
     wrapper = 0;
   *(void**)(base + 0x18) = wrapper;
 
-  hkRigidBodyCinfoSpineAligned bodyInfo;
+  ::hkRigidBodyCinfo bodyInfo;
   float e = g_15180c0;
   float extent = e * 0.01f;
   float extentW = e * 0.0f;
@@ -3328,13 +3311,13 @@ cSpine76* cSpine76::Construct()
   void* boxMemory = ((cHavokMemory*)hkMemory::s_instance)->Allocate(0x20, 0x24);
   ((hkReferencedSpine*)boxMemory)->mMemSize = 0x20;
   hkBoxShapeSpine* box = new (boxMemory) hkBoxShapeSpine(halfExtents, g_15ba104);
-  *(hkBoxShapeSpine**)(bodyInfo.data + 0x04) = box;
-  *(char*)(bodyInfo.data + 0xb0) = 6;
-  *(float*)(bodyInfo.data + 0x10) = 0.0f;
-  *(float*)(bodyInfo.data + 0x14) = 0.0f;
-  *(float*)(bodyInfo.data + 0x18) = 0.0f;
-  *(float*)(bodyInfo.data + 0x1c) = 0.0f;
-  *(float*)(bodyInfo.data + 0xa0) = 0.0f;
+  bodyInfo.m_shape = (::hkConvexShape*)box;
+  bodyInfo.m_motionType = 6;
+  bodyInfo.m_position.x = 0.0f;
+  bodyInfo.m_position.y = 0.0f;
+  bodyInfo.m_position.z = 0.0f;
+  bodyInfo.m_position.w = 0.0f;
+  bodyInfo.m_restitution = 0.0f;
 
   void* bodyMemory = ((cHavokMemory*)hkMemory::s_instance)->Allocate(0xd0, 0x2a);
   ((hkReferencedSpine*)bodyMemory)->mMemSize = 0xd0;
@@ -3392,44 +3375,77 @@ Elem24* RelocateElem24Backward(Elem24* first, Elem24* last, Elem24* dest)
   return dest;
 }
 }  // namespace SP
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x005d14a0
 namespace SP {
 __declspec(noinline) void cSpine76::DisableBody()
 {
-  _ReadWriteBarrier();
+  int n = (int)(mLimbs.mpEnd - mLimbs.mpBegin);
+  for (int i = 0; i < n; ++i) {
+    ((cSPEditorLimbStructure_s0048_8600*)mLimbs.mpBegin[i])->Clear();
+    cSPEditorLimbStructure_s0048_8600* limb = (cSPEditorLimbStructure_s0048_8600*)mLimbs.mpBegin[i];
+    if (limb) {
+      limb->~cSPEditorLimbStructure_s0048_8600();
+      operator delete[](limb);
+    }
+    mLimbs.mpBegin[i] = 0;
+  }
+  void** s = mLimbs.mpEnd;
+  void** d = mLimbs.mpBegin;
+  memcpy(d, s, (unsigned)((char*)mLimbs.mpEnd - (char*)s));
+  mLimbs.mpEnd -= (s - d);
 }
 }  // namespace SP
 
+extern "C" unsigned char g_013eb430[];
+struct C_005d14a0_s005d1530 { void FUN_005d14a0(); };
+struct C_00630b30_s005d1530 { void FUN_00630b30(unsigned int, unsigned int); };
 // @ 0x005d1530
 namespace SP {
 void cSpine76::EnableBody()
 {
-  DisableBody();
-  int i = 0;
-  LimbVec limbs;
-  limbs.mpBegin = 0;
-  limbs.mpEnd = 0;
-  limbs.mpCapacity = 0;
-  FUN_004a0020((void*)mFirstVertebra, &limbs, false);
-  int count = (int)(limbs.mpEnd - limbs.mpBegin);
-  for (i = 0; i < count; ++i) {
-    LimbVec* lv = &mLimbs;
-    void* memory = operator new[](0x54, kEditorAllocName, 0, 0, 0, 0);
-    cSPEditorLimbStructure_s0048_8600* limb = memory ? ((cSPEditorLimbStructure_s0048_8600*)memory)->Ctor() : 0;
-    void* growVal = limb;
-    limb->BuildLimb((SP::cSPEditorBlock_s0048_8600 *)limbs.mpBegin[i], 0, false);
-    if (lv->mpEnd < lv->mpCapacity) {
-      void** slot = lv->mpEnd;
-      lv->mpEnd = slot + 1;
-      if (slot)
-        *slot = limb;
-    } else {
-      lv->Grow(lv->mpEnd, &growVal);
+    int v_l20[5];
+    int t1027;
+    ((C_005d14a0_s005d1530*)this)->FUN_005d14a0();
+    int t1009 = 0;
+    (v_l20[0]) = t1009;
+    (v_l20[1]) = t1009;
+    (v_l20[2]) = t1009;
+    ::GetAllLimbs((::cSPEditorBlock_s0049_fbd0*)(*(int*)&mFirstVertebra), (::LimbVec< ::cSPEditorBlock_s0049_fbd0*>*)&v_l20, t1009 != 0);
+    int t1015 = (v_l20[0]);
+    int t1017 = ((v_l20[1]) - t1015) >> 2;
+    if (t1017 > t1009) {
+        int t1019 = (int)this + 264;
+        do {
+            int t1020 = (int)operator new[](84, (char const *)g_013eb430, 0, 0, (char const *)0, 0);
+            if (t1020 != 0) {
+                t1027 = ((int)(int)&((SP::cSPEditorLimbStructure_s0048_8600*)t1020)->SP::cSPEditorLimbStructure_s0048_8600::cSPEditorLimbStructure_s0048_8600());
+            } else {
+                t1027 = 0;
+            }
+            int t1029 = *(int*)((char*)(v_l20[0]) + t1009*4);
+            int v_l24 = t1027;
+            ((SP::cSPEditorLimbStructure_s0048_8600*)t1027)->BuildLimb((SP::cSPEditorBlock_s0048_8600 *)t1029, false, false);
+            int t1034 = *(int*)((char*)t1019 + 4);
+            if ((unsigned int)t1034 < (unsigned int)*(int*)((char*)t1019 + 8)) {
+                *(int*)((char*)t1019 + 4) = (t1034 + 4);
+                if (t1034 != 0) {
+                    *(int*)t1034 = t1027;
+                }
+            } else {
+                ((C_00630b30_s005d1530*)t1019)->FUN_00630b30(t1034, (unsigned int)&v_l24);
+            }
+            t1009 = t1009 + 1;
+        } while (t1009 < t1017);
+        t1015 = (v_l20[0]);
+        t1009 = 0;
     }
-  }
-  if (limbs.mpBegin && ((int*)limbs.mpBegin)[-1])
-    operator delete[](limbs.mpBegin);
+    if (t1015 != t1009) {
+        if (*(int*)((char*)t1015 - 4) != t1009) {
+            operator delete[]((void *)t1015);
+        }
+    }
 }
 }  // namespace SP
 
@@ -3751,35 +3767,25 @@ void cSpine76::FUN_005d1f30()
 namespace SP {
 void cSpine76::FUN_005d2480(int key)
 {
-  if (key == 0) return;
   cSPEditorBlock_s005d_1f30* block = (cSPEditorBlock_s005d_1f30*)key;
+  if (!block) return;
 
-  unsigned int keyLocal = (unsigned int)key;
+  unsigned int vertebra = (unsigned int)block;
   SP::RBNode* node;
-  cSPEditorVertebraInfo_s005d_1f30* info = (*mVertebrae.find(&node, &keyLocal) == (SP::RBNode*)&mVertebrae.mAnchor)
-                                    ? 0
-                                    : &mVertebrae.At(keyLocal);
+  cSPEditorVertebraInfo_s005d_1f30* info =
+      (*mVertebrae.FUN_00e5c780(&node, &vertebra) != (SP::RBNode*)&mVertebrae.mAnchor) ? &mVertebrae.At(vertebra) : 0;
+  ((SP::cSPEditorSpine_s005c_cc90*)this)->RemoveVertebraFromWorld((int*)info);
 
-  FUN_005cdae0(info);
+  __declspec(align(16)) hkTransform havokTransform;
+  float scale = block->mField1d8;
+  SetIdentity(havokTransform);
+  cSPVector3 position(block->mField48, block->mField4c, block->mField50);
+  havokTransform.m_translation.set(position.x, position.y, position.z, 0.0f);
+  GetHavokRotationFromMatrix(&block->mOrientation60[0], &havokTransform);
+  AlignRotationAlongAxis(havokTransform.m_rotation, 0);
 
-  __declspec(align(16)) hkTransform_s005d_1f30 xf = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
-                                          0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-  xf.m[12] = block->mField48;
-  xf.m[13] = block->mField4c;
-  xf.m[14] = block->mField50;
-  xf.m[15] = 0.0f;
-
-  float f = block->mField1d8;
-
-  GetHavokRotationFromMatrix(&block->mOrientation60[0], &xf);
-  AlignRotationAlongAxis((hkRotation&)xf, 0);
-
-  int out[4];
-  int* p = AddVertebraBody(out, f, xf);
-  info->mpRigidBody = (void*)(size_t)p[0];
-  info->mpHingeConstraint = (void*)(size_t)p[1];
-  info->mpPlanarConstraint = (void*)(size_t)p[2];
-  info->mOrderInSpine = p[3];
+  cSPEditorVertebraInfo_s005d_1f30 added;
+  *info = *(cSPEditorVertebraInfo_s005d_1f30*)AddVertebraBody((int*)&added, scale, *(hkTransform_s005d_1f30*)&havokTransform);
 }
 }  // namespace SP
 
@@ -4083,7 +4089,7 @@ void Spine::FUN_005d31b0()
 }
 
 // @ 0x005d3300
-void Spine::FUN_005d3300(BlockT* b)
+void Spine::RemoveBlockFromSpine(BlockT* b)
 {
     void* cookie = b->cookie;
     FUN_005d1e70();
@@ -4307,71 +4313,99 @@ void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, u
   BuildHandles();
 }
 
+// eastl's and EA's smart pointer steps, as this function has them inline.
+static __forceinline void DropBlock(cSPEditorBlock*& slot) { if (slot) { cSPEditorBlock* const old = slot; slot = 0; old->Release(); } }
+template <class T> static __forceinline void KeepObject(T*& slot, T* object)
+{
+  T* const old = slot;
+  if (object != old) {
+    if (object)
+      object->AddRef();
+    slot = object;
+    if (old)
+      old->Release();
+  }
+}
+static __forceinline bool HasFlag(const cSPEditorBlock* block, int flag) { return (AT(const uint32_t, block, 0xdc8) >> flag) & 1; }
+
 // @ 0x005d3f10
+// Makes the spine again from the blocks of a model: a body for each vertebra, the two ends, and a handle at each end.
 void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
 {
-  if (firstBlock) { cSPEditorBlock* p = firstBlock; firstBlock = 0; p->Release(); }
-  if (lastBlock) { cSPEditorBlock* p = lastBlock; lastBlock = 0; p->Release(); }
+  DropBlock(firstBlock);
+  DropBlock(lastBlock);
   FUN_005d31b0();
-  uint32_t n = blocks->Count();
-  for (uint32_t i = 0; i < n; i++) {
-    cSPEditorBlock* blk = blocks->At(i);
-    if (((AT(uint32_t, blk, 0xdc8)) >> 7) & 1) {
-      float scale = blk->scale;
-      hkTransform_s005d_36e0 T;
-      T.rot[0] = 1.0f; T.rot[1] = 0.0f; T.rot[2] = 0.0f; T.rot[3] = 0.0f;
-      T.rot[4] = 0.0f; T.rot[5] = 1.0f; T.rot[6] = 0.0f; T.rot[7] = 0.0f;
-      T.rot[8] = 0.0f; T.rot[9] = 0.0f; T.rot[10] = 1.0f; T.rot[11] = 0.0f;
-      T.trans[0] = blk->pos[0]; T.trans[1] = blk->pos[1]; T.trans[2] = blk->pos[2]; T.trans[3] = 0.0f;
-      GetHavokRotationFromMatrix(blk->xform, &T);
-      AlignRotationAlongAxis(*(hkRotation*)&T, 0);
-      hkRigidBody_s005d_36e0* rb = CreateVertebraBody(scale, &T);
-      world->addEntity(rb, 1);
-      rb->removeReference();
-      rb->addCollisionListener(listener);
-      *(uint16_t*)((char*)rb + 0x96) = 0;
-      VInfo* info = vertebrae.subscript(blk);
-      info->body = rb; info->a = 0; info->b = 0; info->c = 0;
-      if (AT(uint32_t, blk, 0x33c) == 0) {
-        cSPEditorBlock* old = firstBlock;
-        if (blk != old) {
-          blk->AddRef();
-          firstBlock = blk;
-          if (old) old->Release();
-        }
-      }
+
+  uint32_t i = 0;
+  __declspec(align(16)) hkTransform transform;
+  const uint32_t numBlocks = blocks->Count();
+  for (; i < numBlocks; ++i) {
+    cSPEditorBlock* const block = blocks->At(i);
+    cSPEditorBlock* key = block;
+    if (HasFlag(block, 7)) {
+      const float scale = block->scale;
+      SetIdentity(transform);
+      const cSPVector3 position(block->pos[0], block->pos[1], block->pos[2]);
+      transform.m_translation.set(position.x, position.y, position.z, 0.0f);
+      GetHavokRotationFromMatrix(block->xform, &transform);
+      AlignRotationAlongAxis(transform.m_rotation, 0);
+      hkRigidBody_s005d_36e0* const body = CreateVertebraBody(scale, (hkTransform_s005d_36e0*)&transform);
+      world->addEntity(body, 1);
+      body->removeReference();
+      body->addCollisionListener(listener);
+      *(uint16_t*)((char*)body + 0x96) = 0;
+      VInfo* const info = vertebrae.subscript(key);
+      info->body = body;
+      info->a = 0;
+      info->b = 0;
+      info->c = 0;
+      if (AT(uint32_t, block, 0x33c) == 0)
+        KeepObject(firstBlock, block);
     }
   }
-  cSPEditorBlock* p = firstBlock;
-  while (p && !lastBlock) {
-    cSPEditorBlock* nx = (cSPEditorBlock*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)p);
-    if (nx) {
-      p = nx;
-    } else {
-      cSPEditorBlock* old = lastBlock;
-      if (p != old) {
-        if (p) p->AddRef();
-        lastBlock = p;
-        if (old) old->Release();
-      }
-    }
+
+  for (cSPEditorBlock* block = firstBlock; block && !lastBlock;) {
+    cSPEditorBlock* const next = (cSPEditorBlock*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)block);
+    if (next)
+      block = next;
+    else
+      KeepObject(lastBlock, block);
   }
+
   if (firstBlock && lastBlock) {
     sceneBlock = sceneBlk;
     FUN_005d2790();
-    BuildHandles();
-    return;
+
+    const Tuning* const tuning = (const Tuning*)SP::EditorTuning();
+    KeepObject(firstHandle, new ("Editor", 0, 0, 0, 0) cSPEditorHandleSpine);
+    {
+      const cSPVector3 offset(0.0f, -tuning->f1c, 0.0f);
+      firstHandle->Init(firstBlock, &offset.x, g_BasisMat.m);
+    }
+    const rw::math::fpu::Matrix33Template<float, 0>& identity = *(const rw::math::fpu::Matrix33Template<float, 0>*)&g_BasisMat;
+    rw::math::fpu::Matrix33Template<float, 0> turned;
+    turned.xAxis = cSPVector3(identity.xAxis);
+    turned.yAxis = cSPVector3(identity.yAxis);
+    turned.zAxis = cSPVector3(identity.zAxis);
+    turned.yAxis.y = -1.0f;
+    turned.zAxis.z = -1.0f;
+    KeepObject(lastHandle, new ("Editor", 0, 0, 0, 0) cSPEditorHandleSpine);
+    {
+      const cSPVector3 offset(0.0f, tuning->f1c, 0.0f);
+      lastHandle->Init(lastBlock, &offset.x, &turned.xAxis.x);
+    }
+  } else {
+    DropBlock(firstBlock);
+    DropBlock(lastBlock);
   }
-  if (firstBlock) { cSPEditorBlock* p2 = firstBlock; firstBlock = 0; p2->Release(); }
-  if (lastBlock) { cSPEditorBlock* p2 = lastBlock; lastBlock = 0; p2->Release(); }
 }
 
 // @ 0x005d43d0
-bool cSPEditorSpine::FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, float c, float d, float e, float f)
+bool cSPEditorSpine::BeginMoveBlock(cSPEditorBlock** pBlock, cSPVector3 origin, cSPVector3 dir)
 {
-  cSPEditorBlock* key = *pBlock;
-  if (vertebrae.find(key).node != &vertebrae.anchor) {
-    VInfo* info = vertebrae.subscript(key);
+  unsigned key = (unsigned)*pBlock;
+  if (vertebrae.Find(key).p != &vertebrae.anchor) {
+    VInfo* info = vertebrae.Index(key);
     if (info) {
       if (!simulating) {
         FUN_005d1530();
@@ -4380,21 +4414,28 @@ bool cSPEditorSpine::FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, flo
       for (VNodeBase* n = vertebrae.anchor.left; n != &vertebrae.anchor; n = (VNodeBase*)RBTreeIncrement(n))
         ((VNode*)n)->body->setMotionType(1, 1, 0);
       FUN_005d25c0(*pBlock);
-      float den = (f + e) * 0.0f + d;
+      // where the mouse ray meets the plane x = 0
+      const cSPVector3 normal(1.0f, 0.0f, 0.0f);
+      cSPVector3 step(dir);
+      cSPVector3 point(origin);
+      float den = step.x * normal.x + step.y * normal.y + step.z * normal.z;
       if (den != 0.0f) {
-        float t = -(((c + b) * 0.0f + a) / den);
+        float t = -((point.x * normal.x + point.y * normal.y + point.z * normal.z) / den);
         if (t >= 0.0f) {
-          float x = a + d * t;
-          float y = b + e * t;
-          float z = c + f * t;
-          __declspec(align(16)) hkVector4 mouse;
-          mouse.x = x; mouse.y = y; mouse.z = z; mouse.w = 0.0f;
-          hkRigidMotion_s005d_36e0* m = info->body->motion;
-          __declspec(align(16)) hkVector4 local;
-          local.x = x - m->pos[0];
-          local.y = y - m->pos[1];
-          local.z = z - m->pos[2];
-          local.w = -m->pos[3];
+          step.x *= t;
+          step.y *= t;
+          step.z *= t;
+          point.x += step.x;
+          point.y += step.y;
+          point.z += step.z;
+          hkAlignedVector4 local, mouse;
+          mouse.set(point.x, point.y, point.z, 0.0f);
+          CopyVector(local, mouse);
+          const float* pos = info->body->motion->pos;
+          local.x -= pos[0];
+          local.y -= pos[1];
+          local.z -= pos[2];
+          local.w -= pos[3];
           local.x = 0.0f;
           mouse.x = 0.0f;
           if (spring) {
@@ -4419,30 +4460,43 @@ bool cSPEditorSpine::FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, flo
 
 // @ 0x005d4630
 namespace SPB {
-bool SpineHandle_s005d_4630::Drag(SpineNode** pBlock, float a, float b, float c, float d, float e, float f)
+bool SpineHandle_s005d_4630::Drag(SpineNode** pBlock, cSPVector3 origin, cSPVector3 dir)
 {
   unsigned key = (unsigned)*pBlock;
   VIter it;
-  if (vertebrae.Find(&it, &key)->node == vertebrae.Anchor()) return false;
-  VInfo* info = vertebrae.Index(&key);
-  if (!info) return false;
-  float den = (f + e) * 0.0f + d;
-  if (den == 0.0f) return true;
-  float t = -(((c + b) * 0.0f + a) / den);
-  if (t < 0.0f) return true;
-  float cy = b + e * t;
-  float cz = c + f * t;
-  cy = ClampFloat(cy, wallX0, wallX1);
-  cz = ClampFloat(cz, wallZ1, wallZ0);
-  HkVector4* mouse = &action->mMouse;
-  mouse->x = 0.0f;
-  mouse->y = cy;
-  mouse->z = cz;
-  mouse->w = 0.0f;
-  float s = Mass();
-  float mass = ((HkBody*)info->body)->motion->getMass();
-  action->setMaxRelativeForce(springMaxForce / mass * s);
-  return true;
+  if (vertebrae.Find(&it, &key)->node != vertebrae.Anchor()) {
+    VInfo* info = vertebrae.Index(key);
+    if (info) {
+      // where the mouse ray meets the plane x = 0
+      const cSPVector3 normal(1.0f, 0.0f, 0.0f);
+      cSPVector3 step(dir);
+      cSPVector3 point(origin);
+      float den = step.x * normal.x + step.y * normal.y + step.z * normal.z;
+      if (den != 0.0f) {
+        float t = -((point.x * normal.x + point.y * normal.y + point.z * normal.z) / den);
+        if (t >= 0.0f) {
+          step.x *= t;
+          step.y *= t;
+          step.z *= t;
+          point.x += step.x;
+          point.y += step.y;
+          point.z += step.z;
+          point.y = SseClamp(point.y, wallX0, wallX1);
+          point.z = SseClamp(point.z, wallZ1, wallZ0);
+          HkVector4* mouse = &action->mMouse;
+          mouse->x = 0.0f;
+          mouse->y = point.y;
+          mouse->z = point.z;
+          mouse->w = 0.0f;
+          float s = Mass();
+          float mass = ((HkBody*)info->body)->motion->getMass();
+          action->setMaxRelativeForce(springMaxForce / mass * s);
+        }
+      }
+      return true;
+    }
+  }
+  return false;
 }
 }  // namespace SPB
 
@@ -4739,36 +4793,41 @@ __declspec(noinline) int CircXY::Intersect(const CircXY* b, float* out)
   return 2;
 }
 
+inline bool IsNear(const Vector2& a, const Vector2& b) { return fabs(a.x - b.x) < 1.52587890625e-05f && fabs(a.y - b.y) < 1.52587890625e-05f; }
+inline float Length2(Vector2 v) { return sqrtf(v.x * v.x + v.y * v.y); }
+inline void Subtract2(Vector2* out, const Vector2* a, const Vector2* b) { out->x = a->x - b->x; out->y = a->y - b->y; }
+inline void Normalize2(Vector2* out, const Vector2* in) { float len = Length2(*in); out->x = in->x / len; out->y = in->y / len; }
+
 // @ 0x005d53e0
 __declspec(noinline) float cPathShape::FindNextIntersection(const Vector2& point, bool clockwise, PathIntersection** result)
 {
-  float px = point.x;
-  float py = point.y;
-  float dx = px - mCircle.mCenter.x;
-  float dy = py - mCircle.mCenter.y;
-  float invLength = 1.0f / (float)sqrt(dx * dx + dy * dy);
-  float dirX = invLength * dx;
-  float dirY = invLength * dy;
+  Vector2 offset;
+  Subtract2(&offset, &point, &mCircle.mCenter);
+  Vector2 direction;
+  Normalize2(&direction, &offset);
   PathIntersection* best = 0;
   float bestAngle = kTwoPi;
   for (unsigned int i = 0; i < mIntersections.size(); i++) {
     PathIntersection& entry = mIntersections[i];
-    if (fabs(px - entry.mPosition.x) > 1.52587890625e-05f || fabs(py - entry.mPosition.y) > 1.52587890625e-05f) {
-      float ex = entry.mPosition.x;
-      float ey = entry.mPosition.y;
-      float edx = ex - mCircle.mCenter.x;
-      float edy = ey - mCircle.mCenter.y;
-      float invLen = 1.0f / (float)sqrt(edx * edx + edy * edy);
-      float dot = invLen * edx * dirX + invLen * edy * dirY;
+    if (!IsNear(point, entry.mPosition)) {
+      const Vector2* __restrict pPosition = &entry.mPosition;
+      Vector2 entryOffset;
+      Subtract2(&entryOffset, pPosition, &mCircle.mCenter);
+      Vector2 entryDirection;
+      Normalize2(&entryDirection, &entryOffset);
+      float dot = Dot(direction, entryDirection);
       if (dot > 1.0f)
         dot = 1.0f;
       else if (dot < -1.0f)
         dot = -1.0f;
-      float angle = (float)acos(dot);
-      float cross = (px - mCircle.mCenter.x) * (ey - mCircle.mCenter.y) -
-                    (py - mCircle.mCenter.y) * (ex - mCircle.mCenter.x);
-      if (!(cross < 0.0f))
-        angle = kTwoPi - angle;
+      float angle = acosf(dot);
+      const Vector2& center = mCircle.mCenter;
+      float cross = point.x - center.x;
+      cross *= pPosition->y - center.y;
+      float right = point.y - center.y;
+      right *= pPosition->x - center.x;
+      cross -= right;
+      angle = cross < 0.0f ? angle : kTwoPi - angle;
       if (!clockwise)
         angle = kTwoPi - angle;
       if (angle < bestAngle) {
@@ -4778,7 +4837,9 @@ __declspec(noinline) float cPathShape::FindNextIntersection(const Vector2& point
     }
   }
   *result = best;
-  return clockwise ? bestAngle : -bestAngle;
+  if (clockwise)
+    return bestAngle;
+  return -bestAngle;
 }
 
 // @ 0x005d5630
@@ -5110,6 +5171,16 @@ Value& Map::operator[](const unsigned& key)
     return it->second;
 }
 }  // namespace port_00632e90
+VInfo* VMap_s005d_36e0::Index(const unsigned& key)
+{
+  return reinterpret_cast<VInfo*>(&(*reinterpret_cast<port_00632e90::Map*>(this))[key]);
+}
+namespace SPB {
+inline VInfo* VMap::Index(const unsigned& k)
+{
+  return (VInfo*)&(*(port_00632e90::Map*)this)[k];
+}
+}  // namespace SPB
 
 // Globals this file owns
 namespace SP {

@@ -5,7 +5,6 @@
 # reconstruction and is therefore not counted as decompiled (see the row below); the other six are
 # manifest.txt (1 byte-exact) + nonmatching.txt (5 complete reconstructions).
 #
-00c3c520  503  cSPGameDataUFO::StartPlayerDeathSequence(): INCOMPLETE.  The reconstruction covers the
 #                full control flow - NounManager -> cTerrainEditor::GetCurrentTerrainSphere; the
 #                cSPSimulatorSpaceGame::GetPlayerInventory handle parked in the global at 0x16e0d08
 #                (+0x30); the cActionTarget / camera-init local built from two player-inventory

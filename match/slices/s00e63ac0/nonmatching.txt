@@ -1,3 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast; diffs are chk.py best-symbol estimates)
-00e63ac0  49  compact cell array (release dead parts): complete; loop/index register allocation differs
-00e647d0  33  cCellGfx zero-init + list: complete; memset fold and member order differ

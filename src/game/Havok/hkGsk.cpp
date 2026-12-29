@@ -206,13 +206,13 @@ public:
     static int closestLineSegLineSeg(const hkVector4& A, const hkVector4& dA, const hkVector4& B,
                                      const hkVector4& dB, ClosestLineSegLineSegResult& result);  // 0x01105940
 };
-int hkGsk_checkTetrahedron(const hkVector4* point, const hkVector4* tetra, hkReal sign);  // 0x0110d990
 static const signed char s_triangleFeatureToIndex[16] = {
     -1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1 };
 static const signed char s_triNext[5] = { 2, 0, 1, 2, 0 };
-class hkGsk_s0110c330 {  // defined in Havok/_at_01100000.cpp
-public:
-    unsigned int checkTriangleBoundaries(const float* point, float* tri, int supportType);  // 0x0110c330
+struct hkVector4_s0110c330;
+int hkGsk_checkTetrahedron(const hkVector4_s0110c330& point, const hkVector4_s0110c330* tetra, float sign);  // 0x0110d990, in Havok/_at_01100000.cpp
+struct hkGsk_s0110c330 {  // defined in Havok/_at_01100000.cpp
+    int checkTriangleBoundaries(const hkVector4_s0110c330& point, hkVector4_s0110c330* tri, int supportType);  // 0x0110c330
 };
 class hkGsk_s0110_e510 {
 public:
@@ -228,7 +228,7 @@ public:
 
 protected:
     __forceinline int checkTriangleBoundaries(const hkVector4& point, hkVector4* triangle, SupportTypes type)
-    { return ((hkGsk_s0110c330*)this)->checkTriangleBoundaries((const float*)&point, (float*)triangle, type); }  // 0x0110c330
+    { return ((hkGsk_s0110c330*)this)->checkTriangleBoundaries((const hkVector4_s0110c330&)point, (hkVector4_s0110c330*)triangle, type); }  // 0x0110c330
     int checkTriangleEdge(hkVector4* triangleVerts, hkVector4* edgeVerts, int* triangleDim,
                           int* edgeDim, bool wasEdge, int type);                                // 0x0110c720
     void handlePenetration(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB,
@@ -449,7 +449,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
     for (;;) {
         int state = (m_dimA << 3) | m_dimB;
         if (state == 0x0c) {  // point A - tetrahedron B
-            r = hkGsk_checkTetrahedron(vA, vB, 1.0f);
+            r = hkGsk_checkTetrahedron((const hkVector4_s0110c330&)*vA, (const hkVector4_s0110c330*)vB, 1.0f);
             if (r < 0) { penetrating = true; break; }
             m_dimB--;
             vB[r] = vB[3];
@@ -517,7 +517,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
             state = 0x09;
         }
         if (state == 0x21) {  // tetrahedron A - point B
-            r = hkGsk_checkTetrahedron(vB, vA, -1.0f);
+            r = hkGsk_checkTetrahedron((const hkVector4_s0110c330&)*vB, (const hkVector4_s0110c330*)vA, -1.0f);
             if (r < 0) { penetrating = true; break; }
             m_dimA--;
             vA[r] = vA[3];

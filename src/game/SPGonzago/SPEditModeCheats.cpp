@@ -22,8 +22,8 @@ extern const char* kCommandName;                            // 0x015825e0
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
-struct Quat;
 struct Vec3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quat;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
 };
@@ -102,24 +102,21 @@ struct cArguments;
 struct cArgumentSpec {
     uint8_t mPad00[0xc8];                                   // +0x00 .. +0xc7
 
-    void  Init(bool bFlag);                                 // 0x0083a9f0
     void  Done();                                           // 0x00405050
     const char* HelpString(const char* pName, int32_t nFlags);   // 0x0083a2f0
 };
 struct cArguments {
     uint8_t mPad00[0x40];                                   // +0x00 .. +0x3f
 
-    void  Init();                                           // 0x00837ff0
     void  Done();                                           // 0x00837fa0
+    ~cArguments();                                          // 0x00837fa0
     void  SplitIntoArguments(const wchar_t* pText);         // 0x008383c0
-    void* MainArguments(int32_t nMin);                      // 0x00838320
-    void* MainArguments(void** ppOut, int32_t nA, int32_t nB);   // 0x00838020
 };
 struct cMetaCommandBase {
+    cMetaCommandBase();                                     // 0x0083c840
     void* mpVTable;                                         // +0x00
     uint8_t mPad004[0x0c];                                  // +0x04 .. +0x0f
 
-    void Init();                                            // 0x0083c840
     void Done();                                            // 0x0083c7c0
 };
 struct cParser {
@@ -206,8 +203,8 @@ struct cTypeEntry {
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
-extern Vector3      gDefaultPosition;                         // 0x0169d620
-extern Vector4      gDefaultOrientation;                      // 0x0169d62c
+extern Vector3      gDefaultMarkerPosition;                         // 0x0169d620
+extern Vector4      gDefaultMarkerOrientation;                      // 0x0169d62c
 extern const char* kCommandName;                            // 0x015825e0
 struct cCommandGameplayMarker {
     void*          mpVTable;                                // +0x000
@@ -247,8 +244,8 @@ struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
-extern Vector3      gDefaultPosition;                         // 0x0169d620
-extern Vector4      gDefaultOrientation;                      // 0x0169d62c
+extern Vector3      gDefaultMarkerPosition;                         // 0x0169d620
+extern Vector4      gDefaultMarkerOrientation;                      // 0x0169d62c
 
 // @ 0x00d14460
 const char* cCommandGameplayMarker::Description(int32_t nFlags)
@@ -266,7 +263,7 @@ struct cCameraOrientation : Vector4 {
 // @ 0x00d144d0
 void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
 {
-    void** __restrict pArgs = (void**)pArguments->MainArguments(3);
+    void** __restrict pArgs = (void**)((const EA::ArgScript::cArguments*)pArguments)->MainArguments(3);
     cCameraCtl* pCamera = (cCameraCtl*)SP::ActiveGameCamera();
     if (!pCamera)
         return;
@@ -291,16 +288,27 @@ void* cCommandGameplayMarker::ParseTypeEnum(const char* pName)
     }
     return (void*)EA::Hash::FNV1_String8(pName, 0x811c9dc5, 1);
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+struct ArgSpecDtor { void FUN_00405050(); };
 
+struct il2c_vc0_s00d14650 {
+    virtual void s0();
+    virtual int s1();
+};
 // @ 0x00d14650
 void cCommandGameplayMarker::OnEndParse(bool bCommit)
 {
-    if (bCommit)
-        SP::NounManager()->RemoveNoun((SP::cGameData*)mpGameplayMarker);
-
-    if (cNoun* pOld = mpGameplayMarker) {
+    int t1007;
+    int t1002 = (int)this;
+    if (bCommit != 0) {
+        int t1003 = *(int*)&mpGameplayMarker;
+        ((SP::cGameNounManager*)(((int)SP::NounManager())))->RemoveNoun((SP::cGameData *)t1003);
+    }
+    int t1011 = *(int*)&mpGameplayMarker;
+    if (t1011 != 0) {
         mpGameplayMarker = 0;
-        pOld->v004();
+        ((il2c_vc0_s00d14650*)t1011)->s1();
     }
 }
 
@@ -311,8 +319,8 @@ bool cCommandGameplayMarkerTemplate::Parse(const wchar_t** ppArguments)
         return false;
 
     mArguments.SplitIntoArguments(*ppArguments);
-    void* pUnused = 0;
-    const wchar_t** pArgs = (const wchar_t**)mArguments.MainArguments(&pUnused, 2, 2);
+    int nArguments = 0;
+    const wchar_t** pArgs = (const wchar_t**)((const EA::ArgScript::cArguments*)&mArguments)->MainArguments(&nArguments, 2, 2);
 
     if (ascii_stricmp((const char*)pArgs[0], "triggerSourceFromDefinition") == 0) {
         mpParser->v094(pArgs[1]);
@@ -323,32 +331,51 @@ bool cCommandGameplayMarkerTemplate::Parse(const wchar_t** ppArguments)
         return true;
     }
 
-    uint32_t nType = (uint32_t)ParseTypeEnum((const char*)pArgs[0]);
+    const uint32_t nType = (uint32_t)ParseTypeEnum((const char*)pArgs[0]);
     cNoun* pMarker = mpGameplayMarker;
     switch (nType) {
-    case 1: {
-        bool bValue = mpParser->v094(pArgs[1]);
-        pMarker->mValues[pMarker->mValueCount] = bValue ? 1 : 0;
-        ++pMarker->mValueCount;
+    case 1:
+        pMarker->mValues[pMarker->mValueCount++] = mpParser->v094(pArgs[1]) ? 1 : 0;
+        return true;
+    case 9:
+        pMarker->mValues[pMarker->mValueCount++] = (int32_t)mpParser->v09c(pArgs[1]);
+        return true;
+    case 10:
+        pMarker->mValues[pMarker->mValueCount++] = (int32_t)mpParser->v09c(pArgs[1]);
+        return true;
+    case 13:
+        *(float*)&pMarker->mValues[pMarker->mValueCount++] = mpParser->v098(pArgs[1]);
+        return true;
+    default:
+        pMarker->mValues[pMarker->mValueCount++] = (int32_t)mpParser->v09c(pArgs[1]);
         return true;
     }
-    case 9: {
-        int32_t nValue = (int32_t)mpParser->v09c(pArgs[1]);
-        pMarker->mValues[pMarker->mValueCount] = nValue;
-        ++pMarker->mValueCount;
-        return true;
-    }
-    case 13: {
-        float fValue = mpParser->v098(pArgs[1]);
-        *(float*)&pMarker->mValues[pMarker->mValueCount] = fValue;
-        ++pMarker->mValueCount;
-        return true;
-    }
-    default: {
-        pMarker->mValues[pMarker->mValueCount] = (int32_t)mpParser->v09c(pArgs[1]);
-        ++pMarker->mValueCount;
-        return true;
-    }
+}
+
+static __forceinline bool OrientationsDiffer(const Vector4& a, const Vector4& b)
+{
+    return a.x != b.x || a.y != b.y || a.z != b.z || a.w != b.w;
+}
+
+struct cMarkerOrientation : Quat {
+    cMarkerOrientation(const Vector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+};
+
+static __forceinline bool PositionsDiffer(const Vector3& a, const Vector3& b)
+{
+    return a.x != b.x || a.y != b.y || a.z != b.z;
+}
+
+// EA::AutoRefCount<cGameplayMarker>'s assignment
+static __forceinline void AssignMarker(cNoun*& pMarker, cNoun* pNew)
+{
+    if (pNew != pMarker) {
+        cNoun* const pOld = pMarker;
+        if (pNew)
+            pNew->v000();
+        pMarker = pNew;
+        if (pOld)
+            pOld->v004();
     }
 }
 
@@ -357,43 +384,28 @@ void cCommandGameplayMarker::SpawnMarker(cArguments* pArguments)
 {
     mpParser->v090(this, "end");
 
-    mPosition = gDefaultPosition;
-    mOrientation = gDefaultOrientation;
+    mPosition = gDefaultMarkerPosition;
+    mOrientation = gDefaultMarkerOrientation;
     mType = 0;
     mID = 0;
     mDefinitionID = 0;
     mGroupID = 0;
-
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
-    cNoun* pNoun = (cNoun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x036be27e);
-    if (pNoun)
-        pNoun = (cNoun*)pNoun->v00c(0x036be278);
+    SP::cGameNounManager* const pNounManager = SP::NounManager();
+    cNoun* const pNoun = (cNoun*)pNounManager->CreateNoun((EA::COM::ClassId)0x036be27e);
+    AssignMarker(mpGameplayMarker, pNoun ? (cNoun*)pNoun->v00c(0x036be278) : 0);
+    mpGameplayMarker->mDefA = mType;
+    mpGameplayMarker->mDefB = mID;
+    mpGameplayMarker->mDefC = mDefinitionID;
+    mpGameplayMarker->mDefD = mGroupID;
 
-    if (pNoun != mpGameplayMarker) {
-        if (pNoun)
-            pNoun->v000();
-        mpGameplayMarker = pNoun;
-        if (pNoun)
-            pNoun->v004();
+    if (PositionsDiffer(mPosition, gDefaultMarkerPosition))
+        mpGameplayMarker->mSpatial.SetPosition(&mPosition);
+
+    if (OrientationsDiffer(mOrientation, gDefaultMarkerOrientation)) {
+        mpGameplayMarker->mSpatial.SetOrientation(&cMarkerOrientation(mOrientation));
     }
-
-    cNoun* pMarker = mpGameplayMarker;
-    pMarker->mDefA = mType;
-    pMarker->mDefB = mID;
-    pMarker->mDefC = mDefinitionID;
-    pMarker->mDefD = mGroupID;
-
-    if (mPosition.x != gDefaultPosition.x ||
-        mPosition.y != gDefaultPosition.y ||
-        mPosition.z != gDefaultPosition.z)
-        pMarker->mSpatial.SetPosition(&mPosition);
-
-    if (mOrientation.x != gDefaultOrientation.x ||
-        mOrientation.y != gDefaultOrientation.y ||
-        mOrientation.z != gDefaultOrientation.z ||
-        mOrientation.w != gDefaultOrientation.w)
-        pMarker->mSpatial.SetOrientation(&mOrientation);
 }
 
 // @ 0x00d14a60
@@ -401,8 +413,8 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 {
     mpParser->v090(this, "end");
 
-    mPosition = gDefaultPosition;
-    mOrientation = gDefaultOrientation;
+    mPosition = gDefaultMarkerPosition;
+    mOrientation = gDefaultMarkerOrientation;
     mType = 0;
     mID = 0;
     mDefinitionID = 0;
@@ -477,10 +489,10 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 // @ 0x00d14e50
 void* cCommandGameplayMarker::Init()
 {
-    ((cMetaCommandBase*)this)->Init();
+    ((cMetaCommandBase*)this)->cMetaCommandBase::cMetaCommandBase();
     mpVTable = g_14799b0;
-    mArgSpec.Init(true);
-    mArguments.Init();
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->EA::ArgScript::cArgumentSpec::cArgumentSpec(true);
+    ((EA::ArgScript::cArguments*)&mArguments)->EA::ArgScript::cArguments::cArguments();
     mpGameplayMarker = 0;
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->ConstructSpec("Creates a gameplay marker",
                             "<type:int>", &mType, "type",
@@ -493,18 +505,28 @@ void* cCommandGameplayMarker::Init()
     return this;
 }
 
+struct il2c_vc0_s00d14f00 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_014799b0[];
+struct C_0083c7c0_s00d14f00 { void FUN_0083c7c0(); };
 // @ 0x00d14f00
 void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
 {
-    mpVTable = (void*)0x014799b0;
-    if (cNoun* pMarker = mpGameplayMarker)
-        pMarker->v004();
-    mArguments.Done();
-    mArgSpec.Done();
-    ((cMetaCommandBase*)this)->Done();
-    if (nFlags & 1)
-        operator delete[](this);
-    return this;
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_014799b0;
+    int* lq1 = (int*)((char*)t1002 + 328);
+    int t1003 = *lq1;
+    if (t1003 != 0) {
+        ((il2c_vc0_s00d14f00*)t1003)->s1();
+    }
+    ((cArguments*)(t1002 + 216))->~cArguments();
+    ((ArgSpecDtor*)(t1002 + 16))->FUN_00405050();
+    ((C_0083c7c0_s00d14f00*)t1002)->FUN_0083c7c0();
+    if ((unsigned char)((unsigned char)nFlags & 1) != 0) {
+        operator delete[]((void *)t1002);
+    }
+    return (void*)t1002;
 }
 
 // @ 0x00d14f70
@@ -532,5 +554,5 @@ void* cCommandGameplayMarkerTemplate::Init(const Vector3* pAlpha, const Vector3*
 // globals this file uses, with the values the game starts with
 extern "C" char g_13fc890[500] = { 105, 100, 0, 0, 115, 105, 110, 99, 101, 0, 0, 0, 112, 97, 103, 101, 0, 0, 0, 0, 97, 115, 115, 101, 116, 46, 102, 117, 110, 99, 116, 105, 111, 110, 0, 0, 37, 117, 0, 0, 97, 115, 115, 101, 116, 0, 0, 0, 115, 99, 78, 97, 109, 101, 0, 0, 115, 99, 82, 101, 109, 111, 118, 101, 0, 0, 0, 0, 115, 99, 65, 100, 100, 0, 0, 0, 115, 99, 73, 100, 0, 0, 0, 0, 115, 99, 68, 101, 115, 99, 0, 0, 69, 118, 101, 110, 116, 83, 121, 115, 116, 101, 109, 0, 83, 0, 80, 0, 42, 0, 46, 0, 101, 0, 118, 0, 116, 0, 0, 0, 46, 0, 101, 0, 118, 0, 116, 0, 0, 0, 0, 0, 83, 0, 80, 0, 0, 0, 0, 0, 60, 47, 101, 118, 101, 110, 116, 115, 62, 10, 0, 0, 60, 101, 118, 101, 110, 116, 115, 62, 10, 0, 0, 0, 60, 47, 115, 116, 114, 105, 110, 103, 62, 10, 0, 0, 32, 32, 32, 32, 32, 32, 60, 115, 116, 114, 105, 110, 103, 62, 0, 0, 60, 47, 98, 111, 111, 108, 62, 10, 0, 0, 0, 0, 32, 32, 32, 32, 32, 32, 60, 98, 111, 111, 108, 62, 0, 0, 0, 0, 60, 47, 97, 114, 103, 62, 10, 0, 32, 32, 32, 32, 32, 32, 60, 97, 114, 103, 62, 0, 32, 32, 32, 60, 47, 101, 118, 101, 110, 116, 62, 10, 0, 0, 0, 0, 32, 32, 32, 60, 101, 118, 101, 110, 116, 32, 118, 101, 114, 98, 61, 34, 48, 120, 37, 48, 56, 120, 34, 32, 97, 115, 115, 101, 116, 105, 100, 61, 34, 48, 120, 37, 48, 49, 54, 73, 54, 52, 120, 34, 32, 116, 105, 109, 101, 115, 116, 97, 109, 112, 61, 34, 37, 52, 117, 45, 37, 48, 50, 117, 45, 37, 48, 50, 117, 84, 37, 48, 50, 117, 58, 37, 48, 50, 117, 58, 37, 48, 50, 117, 90, 34, 62, 10, 0, 0, 0, 0, 0, 0, 0, 0, 32, 32, 32, 60, 101, 118, 101, 110, 116, 32, 118, 101, 114, 98, 61, 34, 48, 120, 37, 48, 56, 120, 34, 32, 116, 105, 109, 101, 115, 116, 97, 109, 112, 61, 34, 37, 52, 117, 45, 37, 48, 50, 117, 45, 37, 48, 50, 117, 84, 37, 48, 50, 117, 58, 37, 48, 50, 117, 58, 37, 48, 50, 117, 90, 34, 62, 10, 0, 0, 0, 0, 0, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 0, 0, 0, 0, -16, 127, 0, 0, 127, 67, -1, -1, 127, 127, -1, -1, -1, -1, 0, 0, 0, 63, 111, 18, -125, 58, -37, 15, 73, 64, 0, 0, 0, 52 };  // 0x013fc890
 extern "C" char g_1479aac[] = "beta";  // 0x01479aac
-Vector3 gDefaultPosition;  // 0x0167889c
-Vector4 gDefaultOrientation;  // 0x0169d62c
+Vector3 gDefaultMarkerPosition;  // 0x0169d620
+Vector4 gDefaultMarkerOrientation;  // 0x0169d62c

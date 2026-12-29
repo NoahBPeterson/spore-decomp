@@ -3,9 +3,11 @@
 ../src/game/SPEngine/SPSaveAreas.cpp  _IsSaveArea  006b1f60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?SP_GetSaveArea@@YAPAXI@Z  006b1f90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?FlushAllSaveAreas@SP@@YAXXZ  006b1fc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  ?FUN_006b2000@@YA_NPAXD@Z  006b2000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?SP_UpdateSaveAreas@@YAPAXPAX@Z  006b22a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?FUN_006b22f0@@YAPAXPAX@Z  006b22f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?SP_SomethingAllSaveAreas@@YAXXZ  006b2350  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  _FUN_006b2400  006b2400  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?FUN_006b3610@@YAXXZ  006b3610  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?SP_RegisterSaveArea@@YAXIPAX0@Z  006b3760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ??0RefPairObj@@QAE@PAURefA@@PAURefB@@@Z  006b1dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -18,3 +20,11 @@
 ../src/game/SPEngine/SPSaveAreas.cpp  _SP_CreatePackageSave  006b3240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?ReadExtensionMappingsFromPropFile@@YAXIPAUIExtMapSink@@@Z  006b2110  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?CreateDirectorySave@@YA_NIPB_WPAPAUSaveObj6@@I@Z  006b2620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$?CreateDirectorySave@@YA_NIPB_WPAPAUSaveObj6@@I@Z$0  0120e440  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  _SP_SaveNamedResource  006b4010  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  _SP_cAppSystem_CreateHTTPServer  006b27f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  _OpenPreCommitFile  006b2b30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  ?SP_CreateCachedDirectorySave@@YA_NIPB_W0PAPAUIRef6@@1I@Z  006b2dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$_SP_cAppSystem_CreateHTTPServer$0  0120e480  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$_OpenPreCommitFile$0  0120e4f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  ?FreeTarget@SendSel@@YA_NPAUTarget@1@H@Z  006b2090  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

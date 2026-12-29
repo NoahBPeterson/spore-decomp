@@ -74,8 +74,6 @@ struct EffectObj {
     cGfxObj* mpMain;                                    // 0x24
     char pad28[4];
     cGfxObj* mSlots[1];                                 // 0x2c (one per entry)
-    void FUN_00e4f100(int arg, float v, bool bReverse, int p4);   // 0x00e4f100
-    float FUN_00e4f040(int r);                          // 0x00e4f040
     void FUN_00e4f330(int a, float b, float c, float d, int e);  // 0x00e4f330
 };
 
@@ -130,46 +128,6 @@ int __fastcall SP_sGetSourceLevel(int, int n)
         do { p += 7; ++i; } while (n >= *p);
     }
     return g_1483c14[i * 7];
-}
-
-// =====================================================================
-// @ 0x00e4eea0
-// =====================================================================
-// Link /LTCG gives it a register argument (edx) and an xmm0 return (/fp:fast); see ltcg/00e4eea0.cpp.
-__declspec(noinline) float FUN_00e4eea0(int n)
-{
-    const int* rec;
-    if (n == 1000) {
-        rec = &g_1483e60;
-    } else {
-        int i = 0;
-        if (n >= 0) {
-            int* p = g_1483c34;
-            do { p += 7; ++i; } while (n >= *p);
-        }
-        rec = &g_1483c14[i * 7];
-    }
-    return *(const float*)(rec + 4) * g_1471064;
-}
-
-// =====================================================================
-// @ 0x00e4eef0
-// =====================================================================
-// Same link /LTCG convention as FUN_00e4eea0 (edx argument, xmm0 return); see ltcg/00e4eef0.cpp.
-__declspec(noinline) float FUN_00e4eef0(int n)
-{
-    const int* rec;
-    if (n == 1000) {
-        rec = &g_1483e60;
-    } else {
-        int i = 0;
-        if (n >= 0) {
-            int* p = g_1483c34;
-            do { p += 7; ++i; } while (n >= *p);
-        }
-        rec = &g_1483c14[i * 7];
-    }
-    return (*(const float*)(rec + 3) / *(const float*)(rec + 4)) * g_14851f0;
 }
 
 // =====================================================================
@@ -321,26 +279,6 @@ int FUN_00e4efb0(void* self, int arg)
 }
 
 // =====================================================================
-// =====================================================================
-struct cVecGuard : cVecTmp { cVecGuard() { FUN_00743b50(); } ~cVecGuard() { FUN_00e82130(); } };
-// @ 0x00e4f040
-float EffectObj::FUN_00e4f040(int arg)
-{
-    if (mpMain) {
-        float f = mpMain->vGetFloat60(arg);
-        if (f == 0.0f) return 1.0f; return f;
-    }
-    cVecGuard local;
-    sEntryList* r = FUN_00e4cc40(mKey, &local);
-    int n = r->mCount; for (int i = 0; i < n; ++i) {
-        if (r->mpEntries[i].kind == 3 ) { cGfxObj* o = mSlots[i]; if (!o) continue;
-            float f = o->vGetFloat60(arg); if (f == 0.0f) return 1.0f; return f;
-        }
-    }
-    return 1.0f;
-}
-
-// =====================================================================
 // @ 0x00e4ecc0
 // =====================================================================
 int FUN_00e4ecc0()
@@ -429,54 +367,6 @@ void FUN_00e4e8d0(int param_1)
 }
 
 // =====================================================================
-// @ 0x00e4f100
-// =====================================================================
-void EffectObj::FUN_00e4f100(int arg, float v, bool bReverse, int p4)
-{
-    cVecTmp guard;
-    guard.FUN_00743b50();
-    sEntryList* list = FUN_00e4cc40(mKey, &guard);
-    for (int i = 0; i < list->mCount; ++i) {
-        const sEntry& entry = list->mpEntries[i];
-        if (entry.kind == 3) {
-            cGfxObj* o = mSlots[i];
-            if (o && !o->FUN_00a02b40(arg)) {
-                int h = o->vAdd(arg, 0);
-                o->vSetMode(h, 2);
-                o->vSetFloat14(h, 0.0f);
-                o->vSlot18(h);
-                o->vSetFloat34(h, v);
-                o->vSetFloat28(h, 0.0f);
-                o->vSetFloat2c(h, 0.0f);
-                o->vSetFloat30(h, 0.0f);
-                if (bReverse)
-                    o->vSetFloat24(h, -1.0f);
-                else
-                    o->vSetFloat24(h, 1.0f);
-                o->vSetFloat1c(h, 1000.0f);
-                o->vSlot3c(h, p4);
-            }
-        }
-    }
-    if (mpMain && !mpMain->FUN_00a02b40(arg)) {
-        int h = mpMain->vAdd(arg, 0);
-        mpMain->vSetMode(h, 2);
-        mpMain->vSetFloat14(h, 0.0f);
-        mpMain->vSlot18(h);
-        mpMain->vSetFloat34(h, v);
-        mpMain->vSetFloat28(h, 0.0f);
-        mpMain->vSetFloat2c(h, 0.0f);
-        mpMain->vSetFloat30(h, 0.0f);
-        if (bReverse)
-            mpMain->vSetFloat24(h, -1.0f);
-        else
-            mpMain->vSetFloat24(h, 1.0f);
-        mpMain->vSetFloat1c(h, 1000.0f);
-    }
-    guard.FUN_00e82130();
-}
-
-// =====================================================================
 // @ 0x00e4f330
 // =====================================================================
 void EffectObj::FUN_00e4f330(int arg, float b, float c, float d, int e)
@@ -517,45 +407,3 @@ void EffectObj::FUN_00e4f330(int arg, float b, float c, float d, int e)
     }
     local.FUN_00e82130();
 }
-int FUN_00e4f750(int* node, int a, int b, int c, int* out, int* counter);
-
-// ---------------------------------------------------------------------------
-// 0x00e4f750: the same code as 0x00e4f750, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_00e4f750 {
-struct Node { int mnData0; Node* mpChildren[4]; };
-struct FirstRecord { int mnType; int mnCount; int mnIndex; int mItems[1]; };
-struct SecondRecord { int mnCount; int mnType; int mItems[1]; };
-int __cdecl WriteItems(Node* pNode, int nLevel, int nDepth, int** ppItems, int* pItemCount);                                   // 0x00e4f6d0
-
-// @ 0x00e4f750
-int __cdecl WriteTree(Node* pNode, int nFirstLevel, int nSecondLevel, int nDepth, char** ppOutput, int* pFirstCount, int* pSecondCount)
-{
-    if (nDepth == nFirstLevel) {
-        FirstRecord* const pRecord = (FirstRecord*)*ppOutput;
-        pRecord->mnType = 1;
-        pRecord->mnIndex = *pFirstCount;
-        ++*pFirstCount;
-        int* pItems = pRecord->mItems;
-        pRecord->mnCount = WriteItems(pNode, nSecondLevel, nDepth, &pItems, pSecondCount);
-        *ppOutput += (pRecord->mnCount + 3) * 4;
-        return 1;
-    }
-    if (nDepth == nSecondLevel) {
-        SecondRecord* const pRecord = (SecondRecord*)*ppOutput;
-        pRecord->mnType = 1;
-        int* pItems = pRecord->mItems;
-        pRecord->mnCount = WriteItems(pNode, nFirstLevel, nDepth, &pItems, pFirstCount);
-        pRecord->mItems[pRecord->mnCount] = *pSecondCount;
-        ++*pSecondCount;
-        *ppOutput += (pRecord->mnCount + 3) * 4;
-        return 1;
-    }
-    int nCount = 0;
-    for (int i = 0; i < 4; ++i) {
-        if (pNode->mpChildren[i])
-            nCount += WriteTree(pNode->mpChildren[i], nFirstLevel, nSecondLevel, nDepth + 1, ppOutput, pFirstCount, pSecondCount);
-    }
-    return nCount;
-}
-}  // namespace port_00e4f750

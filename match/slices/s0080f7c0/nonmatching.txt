@@ -1,2 +1,1 @@
-0080fac0  319  complete; frame shape (retail sub esp,0x10 with this spilled to [esp+0xc]) and register schedule differ, and the vector push through CountedPtr_00423c40 is ordered differently; size 371 vs 389. flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; difftest WEAK (122 valid, 87.9% coverage).
 00810020  20  complete; ctor register allocation (zero in eax, this in esi) differs

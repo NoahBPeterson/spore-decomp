@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00f33bf0  307  regalloc: (2026-12-19) typed property list tried, registers differ throughout. Earlier: complete: cTerrainSphere::ResetCurrent reporter/property-list setup (0x40 reporter + 0x38 property list, global list); equiv UNSUPPORTED (0/400 valid inputs, fault traps)
-00f34660  342  regalloc: (2026-12-19) every instruction is there, ebx and edi are swapped. Earlier: complete: cTerrainSphere::SetPlayerColorIDs property lookup, script sets and Variant wrap; equiv UNSUPPORTED (0/400 valid inputs, fault traps)

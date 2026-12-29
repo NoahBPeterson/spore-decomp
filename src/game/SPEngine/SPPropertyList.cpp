@@ -14,12 +14,14 @@
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
 #include "eastl/vector_map_search.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/map.h"
+#include "SP/EastlStandIns.h"
 #include <new>
 #include <string.h>
 #include <intrin.h>
@@ -33,9 +35,56 @@ struct CSink {  // defined in SPEngine/_at_006b0000.cpp
     void FUN_006b4fd0(EA::Variant*);  // 0x006b4fd0
     void FUN_006b4fa0(EA::Variant*);  // 0x006b4fa0
     void Accumulate(bool);  // 0x006b4f90
+    CSink(EA::IO::IStream* stream, int endian);  // 0x006b4f60
+    void FUN_006b5000();  // 0x006b5000
+    uint32_t mField0;
+    uint32_t mField4;
+    EA::IO::IStream* mpStream;
+    int mEndian;
+    bool mOk;
 };
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+// eastl::vector<unsigned int>. DoInsertValue (matched in UTFSpore_Win32/instantiate.cpp) has its body here as well: with it
+// in view cl knows that it keeps none of the addresses it gets. This copy is condensed, not verified against retail.
+struct SpUIntVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    __declspec(noinline) void DoInsertValue(unsigned* position, const unsigned& value)      // 0x004558a0
+    {
+        if (mpEnd != mpCapacity) {
+            const unsigned* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            *mpEnd = *(mpEnd - 1);
+            for (unsigned* p = mpEnd - 1; p != position; --p)
+                *p = *(p - 1);
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+            unsigned* const pNewData = (unsigned*)operator new[](nNewSize * sizeof(unsigned), "App", 0, 0, "EASTL/allocator.h", 0xd1);
+            unsigned* pNewEnd = pNewData;
+            for (unsigned* p = mpBegin; p != position; ++p, ++pNewEnd)
+                *pNewEnd = *p;
+            *pNewEnd = value;
+            ++pNewEnd;
+            for (unsigned* p = position; p != mpEnd; ++p, ++pNewEnd)
+                *pNewEnd = *p;
+            if (mpBegin && mpBegin[-1])
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    void push_back(const unsigned& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) unsigned(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -151,7 +200,7 @@ struct PropVector {
   void reserve(size_t n);                                                     // 0x00613020
   PropPair* DoRealloc(unsigned int n, const PropPair* first, const PropPair* last); // 0x00612ea0
   void DestructRangeV(PropPair* first, PropPair* last) { FUN_00685a30((char*)first, (char*)last); }
-  void assign(const PropPair* first, const PropPair* last, int tag);          // 0x00613140
+  void assign(const PropPair* first, const PropPair* last, eastl::random_access_iterator_tag); // 0x00613140
   PropPair* erase(PropPair* first, PropPair* last);
 };
 
@@ -250,10 +299,6 @@ static PropPair* PairsAllocate(unsigned int n) {
 static void PairsMoveBack(PropPair* dstEnd, PropPair* first, PropPair* last) {
   for (; last != first;) *--dstEnd = *--last;
 }
-static unsigned int* ShrinkUIntEnd(unsigned int* base, unsigned int* end) {
-  int diff = (int)((char*)end - (char*)base);
-  return (unsigned int*)((char*)end - (diff >> 2) * 4);
-}
 
 // VariantMap (kept for 0x006a2cb0 in equivalent.txt and 0x006a28f0 in manifest.txt)
 // The map's value type with eastl::pair's converting constructor, which the shared pair header leaves out
@@ -323,6 +368,22 @@ struct UIntVector {
   unsigned int* mpBegin;
   unsigned int* mpEnd;
   unsigned int* mpCapacity;
+  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  void push_back(const unsigned int& value) { ((SpUIntVector*)this)->push_back(value); }
+  unsigned int* erase(unsigned int* first, unsigned int* last)
+  {
+    memcpy(first, last, (char*)mpEnd - (char*)last);
+    mpEnd -= (last - first);
+    return first;
+  }
+  void clear() { erase(mpBegin, mpEnd); }
+  void Resize(unsigned int n)                  // resize(n) where retail has it inline
+  {
+    if (n > size())
+      DoInsertValues(mpEnd, n - size(), 0u);
+    else
+      erase(mpBegin + n, mpEnd);
+  }
   void resize(unsigned int n);                                                // 0x004cd3c0
   void DoInsertValue(unsigned int* position, const unsigned int& value);      // 0x004558a0
   void DoInsertValues(unsigned int* position, unsigned int n, const unsigned int& value); // 0x004cea40
@@ -634,11 +695,16 @@ union AssetDirectoryHandle {
   SP::Pollen::cAssetDirectory* mDev;
   SP::Pollen::PollinatorAssetDirectory* mRetail;
 };
+static inline SP::Pollen::PollinatorAssetDirectory* AsRetailAssetDirectory(SP::cPollinator* p) {
+  AssetDirectoryHandle h;
+  h.mDev = p->mpAsssetDirectory;
+  return h.mRetail;
+}
 
 struct cPollenAssetData {
   char mData[0x130 - 0x20];
-  void SetData(uint32_t first, uint32_t last, void* tag) {  // 0x00613140
-    ((eastl::PropVector*)this)->assign((const PropPair*)first, (const PropPair*)last, (int)tag);
+  void SetData(const PropPair* first, const PropPair* last) {  // 0x00613140
+    ((eastl::PropVector*)this)->assign(first, last, eastl::random_access_iterator_tag());
   }
 };
 
@@ -665,7 +731,7 @@ struct AssetRange {
   AssetEntry* second;
 };
 
-extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
+extern "C" __declspec(noalias) AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
 
 struct AssetMap {
   AssetEntry* mpBegin;
@@ -961,7 +1027,12 @@ struct PropVector {
     PropPair* DoAllocate(size_t n) { return n ? (PropPair*)mAllocator.allocate(n * sizeof(PropPair)) : 0; }
     void DoInsertValue(PropPair* position, const PropPair& value);   // 0x00613240
     PropPair* insert(PropPair* position, const PropPair& value);     // 0x00613920
-    void DestructRangeV(PropPair* first, PropPair* last) { FUN_00685a30((char*)first, (char*)last); }
+    void DestructRangeV(PropPair* first, PropPair* last) {
+        // retail loads the vector into ecx for this call, though the callee ignores it
+        typedef void (PropVector::*DestroyFn)(char*, char*);
+        union { void (__stdcall* mpFree)(char*, char*); DestroyFn mpMember; } fn = { FUN_00685a30 };
+        (this->*fn.mpMember)((char*)first, (char*)last);
+    }
     void reserve(size_t n);                                          // 0x00613020 (other slice)
     PropPair* erase(PropPair* first, PropPair* last) {
         PropPair* const pNewEnd = CopyPairs(last, mpEnd, first);
@@ -1214,33 +1285,27 @@ void cAssetCache::AddAsset(u64 id, const void* data)
     asset->AddRef();
   } else {
     EA::ResourceMan::Key localKey;
-    if (!((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->GetLocalKey(id, &localKey)) return;
-    if (!((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->IsPending(id)) {
+    if (!AsRetailAssetDirectory(Pollinator_0067cb30())->GetLocalKey(id, &localKey)) return;
+    if (!AsRetailAssetDirectory(Pollinator_0067cb30())->IsPending(id)) {
       if (!AsDevManager(SP::ResourceManager())->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
     }
-    EA::ResourceMan::Key key;
-    key.mInstance = localKey.mInstance;
-    key.mType = 0xfd60f0c1;
-    key.mGroup = localKey.mGroup;
+    EA::ResourceMan::Key key(localKey.mInstance, 0xfd60f0c1, localKey.mGroup);
     RefPtr<IRefCounted> res;
     IResourceManager* mgr = AsDevManager(SP::ResourceManager());
     res = 0;
     if (mgr->GetLoadedResource(&key, &res)) {
-      if (res.p)
-        assetRef = (cPollenAsset*)res.p->Cast(0xaaff1cde);
-      else
-        assetRef = 0;
+      assetRef = res.p ? (cPollenAsset*)res.p->Cast(0xaaff1cde) : 0;
       asset = assetRef.p;
     } else {
       assetRef = new ("Pollinator", 0, 0, 0, 0) cPollenAsset(id);
       asset = assetRef.p;
       asset->mKey = key;
-      RefPtr<cPollenAsset>* slot = mMap.operator_index(id);
-      *slot = assetRef;
+      *mMap.operator_index(id) = assetRef;
     }
   }
   if (asset) {
-    asset->mData.SetData(((const uint32_t*)data)[0], ((const uint32_t*)data)[1], (void*)data);
+    const eastl::PropVector* src = (const eastl::PropVector*)data;
+    asset->mData.SetData(src->mpBegin, src->mpEnd);
     void* area = SP_GetSaveArea(0x11ac19d);
     AsDevManager(SP::ResourceManager())->WriteResource(asset, 0, area, 0, 0);
     AsDevManager(SP::ResourceManager())->CacheResource(asset, true);
@@ -1445,7 +1510,7 @@ static __forceinline PropPair* UninitializedCopyNoTag(const PropPair* first, con
 }
 
 // @ 0x00613140
-void eastl::PropVector::assign(const PropPair* first, const PropPair* last, int /*tag*/)
+void eastl::PropVector::assign(const PropPair* first, const PropPair* last, eastl::random_access_iterator_tag)
 {
   const size_t n = (size_t)(last - first);
   if (n > (size_t)(mpCapacity - mpBegin)) {
@@ -1464,30 +1529,100 @@ void eastl::PropVector::assign(const PropPair* first, const PropPair* last, int 
     mpEnd = UninitializedCopyNoTag(position, last, mpEnd);
   }
 }
+eastl::pair<unsigned int, EA::Variant> * DestructRange(eastl::pair<unsigned int, EA::Variant> *, eastl::pair<unsigned int, EA::Variant> *, eastl::pair<unsigned int, EA::Variant> *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00612b60(...);
+extern "C" int __cdecl FUN_00612d50(...);
+struct il2c_m1_00613240 {
+    __forceinline void f_s00613240(int t1004) {
+        int t1010;
+        int t1011;
+        t1010 = (int)((int)0);
+        t1011 = (int)(t1004 + (int)(-20));
+        *(unsigned short*)((char*)((int)this) + 16) = (unsigned short)((unsigned short)(t1010));
+        *(unsigned short*)((char*)((int)this) + 18) = (unsigned short)((unsigned short)(t1010));
+        ((EA::Variant*)((int)this))->operator=(*(EA::Variant const*)t1011);
+    }
+};
+struct il2c_m2_00613240 {
+    __forceinline void f_s00613240(int a8) {
+        int t1061;
+        int t1062;
+        t1061 = (int)((int)0);
+        t1062 = (int)(a8 + (int)4);
+        *(unsigned short*)((char*)((int)this) + 16) = (unsigned short)((unsigned short)(t1061));
+        *(unsigned short*)((char*)((int)this) + 18) = (unsigned short)((unsigned short)(t1061));
+        ((EA::Variant*)((int)this))->operator=(*(EA::Variant const*)t1062);
+    }
+};
+struct il2c_m3_00613240 {
+    __forceinline void f_s00613240() {
+        int t1074;
+        t1074 = (int)(*(int*)((char*)this));
+        if (t1074 != (int)0) {
+            if (t1074 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1074);
+            }
+        }
+    }
+};
 // @ 0x00613240
 void eastl::PropVector_s0061_3240::DoInsertValue(PropPair_s0061_3240* position, const PropPair_s0061_3240& value)
 {
-  if (mpEnd != mpCapacity) {
-    const PropPair_s0061_3240* pValue = &value;
-    if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
-    ::new (mpEnd) PropPair_s0061_3240(*(mpEnd - 1));
-    CopyBackward(position, mpEnd - 1, mpEnd);
-    *position = *pValue;
-    ++mpEnd;
-  } else {
-    const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
-    const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-    PropPair_s0061_3240* const pNewData = DoAllocate(nNewSize);
-    PropPair_s0061_3240* pNewEnd = RelocatePairs_3240(mpBegin, position, pNewData);
-    ::new (pNewEnd) PropPair_s0061_3240(value);
-    ++pNewEnd;
-    pNewEnd = RelocatePairs_3240(position, mpEnd, pNewEnd);
-    if (mpBegin && mpBegin != mAllocator.mpPoolBegin) operator delete[](mpBegin);
-    mpEnd = pNewEnd;
-    mpBegin = pNewData;
-    mpCapacity = pNewData + nNewSize;
-  }
+    int t1081, t1080;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 24);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)t1004 = *(int*)((char*)t1004 - 24);
+            ((il2c_m1_00613240*)((int)(t1004 + 4)))->f_s00613240(t1004);
+        }
+        int t1015 = *(int*)((char*)t1003 + 4);
+        FUN_00612b60(position, (unsigned int)(t1015 + (-24)), t1015);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        ((EA::Variant*)(((int)((int)position + 4))))->operator=(*(EA::Variant const*)(pa8 + 4));
+        *(int*)((char*)t1003 + 4) += 24;
+        return;
+    }
+    int t1037 = (t1004 - *(int*)t1003) / 24;
+    if (t1037 != 0) {
+        t1081 = t1037 + t1037;
+    } else {
+        t1081 = 1;
+    }
+    if (t1081 != 0) {
+        int t1039 = t1081 + (t1081 * 2);
+        int t1040 = t1039 + t1039;
+        int t1041 = t1040 + t1040;
+        int t1042 = t1041 + t1041;
+        t1080 = (int)operator new[]((unsigned int)t1042, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1080 = 0;
+    }
+    int t1049 = *(int*)t1003;
+    int t1053 = (int)FUN_00612d50(t1049, position, t1080);
+    DestructRange((eastl::pair<unsigned int, EA::Variant> *)t1049, (eastl::pair<unsigned int, EA::Variant> *)position, (eastl::pair<unsigned int, EA::Variant> *)t1080);
+    if (t1053 != 0) {
+        *(int*)t1053 = *(int*)((char*)&value);
+        ((il2c_m2_00613240*)((int)(t1053 + 4)))->f_s00613240((int)&value);
+    }
+    int t1067 = t1053 + 24;
+    int t1066 = *(int*)((char*)t1003 + 4);
+    int t1079 = (int)FUN_00612d50(position, t1066, t1067);
+    DestructRange((eastl::pair<unsigned int, EA::Variant> *)position, (eastl::pair<unsigned int, EA::Variant> *)t1066, (eastl::pair<unsigned int, EA::Variant> *)t1067);
+    ((il2c_m3_00613240*)t1003)->f_s00613240();
+    *(int*)t1003 = t1080;
+    *(int*)((char*)t1003 + 4) = t1079;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1080 + (((int)(t1081 + (t1081 * 2))) * 8))));
 }
 
 namespace mig_00613240 {
@@ -1542,6 +1677,8 @@ void Elem16Vector::DoInsertValue(Elem16* position, const Elem16& value) {
 
 // @ 0x00613530
 cPropertyBag::cPropertyBag() : PropertyBagBase((uint64_t)-1) {}
+
+// @ 0x00613580 ??_GcPropertyBag@mig_00613240@@UAEPAXI@Z   (compiler-generated scalar deleting destructor)
 }  // namespace mig_00613240
 
 static inline const float& VariantAsFloat(const EA::Variant& v)
@@ -1763,31 +1900,69 @@ IRefObj** Elem16Vector::FindOrInsert(const uint64_t& key) {
 }
 }  // namespace mig_00613240
 
+struct VariantView_s00613e50 { int m[5]; };
+struct VariantDestructAccess_s00613e50 : public EA::Variant { using EA::Variant::Destruct; };   // 0x0093db80
 // @ 0x00613e50
 bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
 {
-  cStreamReader reader(pStream, true);
-  int32_t version = 0;
-  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
-  if (!reader.mbOk || (uint32_t)version < 3) return false;
-  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadUint64(reader.mpStream, &pBag->mId, 1, reader.mEndian));
-  int32_t count = 0;
-  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &count, 1, reader.mEndian));
-  if (!reader.mbOk) return false;
-  pBag->mMap.mVec.reserve((size_t)count);
-  for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-    int32_t key = 0;
-    EA::Variant v;
-    v.mInt32 = 0;
-    v.mTypeId = 9;
-    v.mFlags = 0;
-    if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
-    ((CSink*)&reader)->FUN_006b4fd0(&v);
-    if (!reader.mbOk) break;
-    pBag->mMap[key] = v;
+  int x4;
+  int arg2 = (int)pBag;
+  ::CSink reader(pStream, 1);
+  int version = 0;
+  if (*(unsigned char*)&reader.mOk != 0)
+    reader.Accumulate((unsigned char)EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
+  if ((unsigned int)version < 3) {
+    reader.FUN_006b5000();
+    return false;
   }
-  if (reader.mbOk) return true;
-  pBag->mMap.mVec.erase(pBag->mMap.mVec.mpBegin, pBag->mMap.mVec.mpEnd);
+  if (*(unsigned char*)&reader.mOk != 0)
+    reader.Accumulate((unsigned char)EA::IO::ReadUint64(reader.mpStream, (uint64_t*)(arg2 + 24), 1, reader.mEndian));
+  x4 = 0;
+  if (*(unsigned char*)&reader.mOk != 0)
+    reader.Accumulate((unsigned char)EA::IO::ReadInt32(reader.mpStream, &x4, 1, reader.mEndian));
+  if (*(unsigned char*)&reader.mOk == 0) {
+    reader.FUN_006b5000();
+    return false;
+  }
+  arg2 += 32;
+  eastl::PropVector* items = (eastl::PropVector*)arg2;
+  items->reserve(x4);
+  int i = 0;
+  if ((unsigned int)x4 > 0) {
+    VariantView_s00613e50 value;
+    for (;;) {
+      int key;
+      key = 0;
+      value.m[0] = 0;
+      *(unsigned short*)((char*)&value.m[0] + 0x12) = 9;
+      *(unsigned short*)&value.m[4] = 0;
+      if (*(unsigned char*)&reader.mOk != 0)
+        reader.Accumulate((unsigned char)EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
+      reader.FUN_006b4fd0((EA::Variant*)&value.m);
+      if (*(unsigned char*)&reader.mOk != 0) {
+        ((PropMap*)items)->operator[](*(const uint32_t*)&key) = *(const EA::Variant*)&value.m;
+        if ((unsigned char)((unsigned char)*(unsigned short*)&value.m[4] & 4) != 0)
+          ((VariantDestructAccess_s00613e50*)&value)->Destruct(false);
+        ++i;
+        if ((unsigned int)i < (unsigned int)x4)
+          continue;
+      } else {
+        if ((unsigned char)((unsigned char)*(unsigned short*)&value.m[4] & 4) != 0)
+          ((VariantDestructAccess_s00613e50*)&value)->Destruct(false);
+      }
+      break;
+    }
+  }
+  if (*(unsigned char*)&reader.mOk != 0) {
+    reader.FUN_006b5000();
+    return true;
+  }
+  PropPair* first = items->mpBegin;
+  PropPair* last = items->mpEnd;
+  PropPair* newEnd = CopyPairs(last, last, first);
+  ((SP::VariantMap*)items)->DestructRange(newEnd, items->mpEnd);
+  items->mpEnd -= (last - first);
+  reader.FUN_006b5000();
   return false;
 }
 
@@ -1836,13 +2011,22 @@ template <typename T> struct RefPtr {
     }
 };
 
-struct IKeyFilter;
-template <typename T> struct KeyVec { T* mpBegin; T* mpEnd; T* mpCapacity; };
+template <typename T> struct KeyVec {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    const char* mpAllocName;
+    uint32_t mAllocPad;
+    KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+};
 struct IResourceManager {
     virtual ~IResourceManager();
     virtual bool Initialize();
     virtual bool Dispose();
-    virtual bool GetResource(const ResourceKey* key, RefPtr<IRefCounted>* dst, void* a, void* b, void* c, void* d);  // 0x0c
+    virtual bool GetResource(const EA::ResourceMan::Key& key, IRefCounted** dst = 0, void* a = 0, void* b = 0, void* c = 0, void* d = 0);  // 0x0c
     virtual bool GetResourceAsync();
     virtual bool GetLoadedResource(const ResourceKey* key, RefPtr<IRefCounted>* dst);                                 // 0x14
     virtual bool ReloadResource();
@@ -1853,7 +2037,7 @@ struct IResourceManager {
     virtual int GetTypeMapping();
     virtual int FindRecord();
     virtual int GetResourceKeyList();
-    virtual int GetRecordKeyList(KeyVec<ResourceKey>* dst, IKeyFilter* filter, void* dbs);                            // 0x38
+    virtual int GetRecordKeyList(KeyVec<EA::ResourceMan::Key>* dst, EA::ResourceMan::KeyFilter* filter, void* dbs);   // 0x38
     virtual int GetRecordKeyList2();
     virtual bool RegisterChangeNotification();
     virtual bool RegisterFactory(bool add, struct IFactory_s0061_4050* factory, int arg);                            // 0x44
@@ -1870,10 +2054,7 @@ struct IResourceManager {
 };
 inline IResourceManager* GetManager() { return (IResourceManager*)SP::ResourceManager(); }
 
-struct IKeyFilter { virtual bool Accept(const ResourceKey*); };
-} extern "C" void* g_13eb394[];  // base-class vtable
-namespace mig_00614050 {
-struct TypeKeyFilter : IKeyFilter {
+struct TypeKeyFilter : EA::ResourceMan::KeyFilter {
     uint32_t mnType;
     TypeKeyFilter(uint32_t t) : mnType(t) {}
 };
@@ -1881,6 +2062,7 @@ struct TypeKeyFilter : IKeyFilter {
 struct cPollinator_s0061_4050 {
     char pad[0x58];
     SP::Pollen::PollinatorAssetDirectory* mpAssetDirectory;
+    SP::Pollen::PollinatorAssetDirectory* AssetDirectory() { return mpAssetDirectory; }
 };
 cPollinator_s0061_4050* GetPollinator();   // 0x0067cb30
 
@@ -1974,37 +2156,27 @@ struct PFRecordRead_s0061_4050 : RecordReadBase {
 // @ 0x00614050
 void cAssetCache::LoadAll()
 {
-    KeyVec<ResourceKey> keys = { 0, 0, 0 };
+    KeyVec<EA::ResourceMan::Key> keys;
     TypeKeyFilter filter(0xfd60f0c1);
     GetManager()->GetRecordKeyList(&keys, &filter, 0);
-    for (uint32_t i = 0; i < (uint32_t)(keys.mpEnd - keys.mpBegin); ++i) {
-        RefPtr<IRefCounted> obj;
-        IResourceManager* mgr = GetManager();
-        obj = 0;
-        if (mgr->GetResource(&keys.mpBegin[i], &obj, 0, 0, 0, 0)) {
-            if (obj.p) {
-                cPollenAsset* a = (cPollenAsset*)obj.p->Cast(0xaaff1cde);
+    for (uint32_t i = 0; i < keys.size(); ++i) {
+        EA::AutoRefCount<IRefCounted> obj;
+        if (GetManager()->GetResource(keys[i], obj.AsPPTypeParam())) {
+            if (obj.mpObject) {
+                cPollenAsset* a = (cPollenAsset*)obj.mpObject->Cast(0xaaff1cde);
                 if (a) {
-                    u64 key1;
-                    u64 key2;
-                    ResourceKey lk = { 0, 0, 0 };
-                    if (mpPollinator->mpAssetDirectory->GetLocalKey(a->GetId(), (EA::ResourceMan::Key *)&lk) &&
-                        GetManager()->GetResource(&lk, 0, 0, 0, 0, 0)) {
-                        key1 = a->GetId();
-                        *mMap.operator_index(key1) = a;
+                    EA::ResourceMan::Key lk;
+                    if (mpPollinator->AssetDirectory()->GetLocalKey(a->GetId(), &lk) &&
+                        GetManager()->GetResource(lk)) {
+                        *mMap.operator_index(a->GetId()) = a;
                     } else if (a->GetId() < 0xffffffffull) {
-                        key2 = a->GetId();
-                        *mMap.operator_index(key2) = a;
+                        *mMap.operator_index(a->GetId()) = a;
                     } else {
                         Fn613c60(a);
                     }
                 }
             }
         }
-    }
-    *(void* volatile*)&filter = g_13eb394;
-    if (keys.mpBegin) {
-        if (((int*)keys.mpBegin)[-1]) operator delete[](keys.mpBegin);
     }
 }
 
@@ -2142,12 +2314,24 @@ void SP::cDirectPropertyList::SetFloatProperty(unsigned int index, float value)
   SetProperty(index, *(const EA::Variant*)&VariantCtor_s006a17e0(value));
 }
 
+// How vector::DoInsertValue builds an element: the copy constructor of its value type.
+struct PropPairElement {
+  unsigned int first;
+  EA::Variant  second;
+  PropPairElement(const PropPair& x) : first(x.first), second(SecondOf(x)) {}
+  static const EA::Variant& SecondOf(const PropPair& x)
+  {
+    const EA::Variant* const pSecond = &x.second;
+    return *pSecond;
+  }
+};
+
 // @ 0x006a1a70
 PropPairIt PairsUninitMoveStart(PropPairIt first, PropPairIt last, PropPairIt dest)
 {
   PropPairIt result(dest);
   for (; first != last; ++first, ++result)
-    ::new (&*result) PropPair(*first);
+    ::new (&*result) PropPairElement(*first);
   return result;
 }
 
@@ -2156,7 +2340,7 @@ void PairsFillN(PropPairIt first, unsigned int n, const PropPair& value)
 {
   PropPairIt cur(first);
   for (; 0 < n; --n, ++cur)
-    ::new (&*cur) PropPair(value);
+    ::new (&*cur) PropPairElement(value);
 }
 
 // @ 0x006a1b90
@@ -2354,27 +2538,42 @@ void eastl::pvector::DoInsertValues(PropPair* position, unsigned int n, const Pr
   }
 }
 
+static inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest)
+{
+  PropPair* const pEnd = UninitializedCopy(first, last, dest);
+  DestructRange(first, last, dest);
+  return pEnd;
+}
+
 // @ 0x006a22a0
 void eastl::pvector::DoInsertValue(PropPair* position, const PropPair& value)
 {
   if (mpEnd != mpCapacity) {
-    PairsMoveBack(mpEnd + 1, position, mpEnd);
-    *position = value;
-    mpEnd = mpEnd + 1;
-    return;
+    const PropPair* pValue = &value;
+    if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
+    ::new (mpEnd) PropPairElement(*(mpEnd - 1));
+    CopyBackward(position, mpEnd - 1, mpEnd);
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
+    const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+    PropPair* pNewData;
+    if (nNewSize) {
+      const size_t nBytes = nNewSize * sizeof(PropPair);
+      pNewData = (PropPair*)operator new[](nBytes, "App", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+    } else {
+      pNewData = 0;
+    }
+    PropPair* pNewEnd = RelocatePairs(mpBegin, position, pNewData);
+    ::new (pNewEnd) PropPairElement(value);
+    ++pNewEnd;
+    pNewEnd = RelocatePairs(position, mpEnd, pNewEnd);
+    if (mpBegin) operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
   }
-  unsigned int n = (unsigned int)(position - mpBegin);
-  unsigned int cur = (unsigned int)(mpEnd - mpBegin);
-  unsigned int newCap = cur ? cur * 2 : 1;
-  PropPair* p = PairsAllocate(newCap);
-  PairsCopyRange(mpBegin, position, p);
-  p[n] = value;
-  PairsCopyRange(position, mpEnd, p + n + 1);
-  PairsDestroyRange(mpBegin, mpEnd);
-  if (mpBegin) operator delete[](mpBegin);
-  mpBegin = p;
-  mpEnd = p + cur + 1;
-  mpCapacity = p + newCap;
 }
 
 struct PropPairRange_006a2470 {
@@ -2757,19 +2956,13 @@ EA::Variant& SP::VariantMap::operator[](const unsigned int& key)
 // @ 0x006a2e20
 void SP::cPropertyList::SetProperty(unsigned int key, const EA::Variant& value)
 {
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = lower_bound_006a1de0(mPropertyMap.mpBegin, end, key, mPropertyMap.mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it == end) {
-    PropPair v;
-    v.second = value;
-    v.first = key;
-    ((SP::VariantMap*)&mPropertyMap)->insert_pos(it, v);
-  } else {
+  PropPair* it = (PropPair*)mPropertyMap.find(key);
+  if (it != mPropertyMap.mpEnd) {
     it->second = value;
+  } else {
+    VariantMapValue entry(key, value);
+    InsertResult_s006a2c50 result;
+    ((VariantMap_s006a2c50*)&mPropertyMap)->insert(&result, *(const VariantPair_s006a2c50*)&entry);
   }
   mModificationCount++;
 }
@@ -2810,31 +3003,74 @@ void SP::cPropertyList::RemoveProperty(unsigned int key)
   mModificationCount++;
 }
 
+// the property manager's GetPropertyList slot, and the parent pointer's release-then-address step
+struct IPropertyLookup_s006a2f60 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+  virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+  virtual void GetPropertyList(int instance, int group, void* out);
+};
+struct IRelease_s006a2f60 { virtual void v0(); virtual void Release(); };
+struct ParentRef_s006a2f60 {
+  __forceinline void* Address()
+  {
+    int old = *(int*)this;
+    int self = (int)this;
+    if (old != 0) {
+      *(int*)self = 0;
+      ((IRelease_s006a2f60*)old)->Release();
+    }
+    return (void*)self;
+  }
+};
+struct PairVector_s006a2f60 {
+  __forceinline int Resize(int want)
+  {
+    ((eastl::pvector*)this)->resize(want);
+    int bytes = *(int*)((char*)this + 4) - *(int*)this;
+    return bytes / 24;
+  }
+};
 // @ 0x006a2f60
 bool SP::cPropertyList::Read(EA::IO::IStream* stream)
 {
-  int nCount;
-  bool bResult = EA::IO::ReadInt32(stream, &nCount, 1, 0);
-  if (bResult && nCount < 0) {
-    int key[3] = {0, 0, 0};
-    bResult = EA::IO::ReadInt32(stream, key, 3, 0);
-    void* mgr = SP::PropertyManager();
-    if (mParent.mpObject) {
-      cPropertyList* old = mParent.mpObject;
-      mParent.mpObject = 0;
-      old->Release();
+  int x4;
+  int zero = 0;
+  int self = (int)this;
+  unsigned char ok = (unsigned char)EA::IO::ReadInt32(stream, &x4, 1, zero);
+  int count = x4;
+  if (ok != 0) {
+    int isDerived = count & (int)(-2147483647 - 1);
+    if (isDerived != 0) {
+      int key[3];
+      key[0] = zero;
+      key[1] = zero;
+      key[2] = zero;
+      ok = (unsigned char)EA::IO::ReadInt32(stream, key, 3, zero);
+      void* manager = SP::PropertyManager();
+      void* parent = ((ParentRef_s006a2f60*)(self + 48))->Address();
+      ((IPropertyLookup_s006a2f60*)manager)->GetPropertyList(key[0], key[2], parent);
+      count = x4;
     }
-    (*(void (**)(void*, int, int, void**))(*(int*)mgr + 0x2c))(mgr, key[0], key[2],
-                                                               (void**)&mParent.mpObject);
   }
-  unsigned int want = (unsigned int)nCount & 0x7fffffff;
-  ((eastl::pvector*)&mPropertyMap)->resize(want);
-  for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it) {
-    if (!bResult) break;
-    bResult = EA::IO::ReadInt32(stream, (int*)&it->first, 1, 0);
-    if (bResult) bResult = ReadVariant(stream, &it->second, 0) != 0;
+  int want = count & 2147483647;
+  int vector = self + 24;
+  int size = ((PairVector_s006a2f60*)vector)->Resize(want);
+  for (int i = 0; i < size; i++) {
+    do {
+      if (ok != 0) {
+        int key = *(int*)vector + i * 24;
+        if ((unsigned char)EA::IO::ReadInt32(stream, (int*)key, 1, 0) != 0) {
+          int pair = *(int*)vector + i * 24;
+          if ((unsigned char)ReadVariant(stream, (EA::Variant*)(pair + 4), 0) != 0) {
+            ok = 1;
+            break;
+          }
+        }
+      }
+      ok = 0;
+    } while (0);
   }
-  return bResult;
+  return *(bool*)&ok;
 }
 
 // @ 0x006a3070
@@ -2875,37 +3111,16 @@ void SP::cDirectPropertyList::SetProperty(unsigned int key, const EA::Variant& v
 void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::sp_vector_allocator>* ids)
 {
   UIntVector* v = (UIntVector*)ids;
-  memcpy(v->mpBegin, v->mpEnd, 0);
-  v->mpEnd = ShrinkUIntEnd(v->mpBegin, v->mpEnd);
+  v->clear();
   IPropertyManagerInternal* mgr = (IPropertyManagerInternal*)SP::PropertyManager();
-  for (unsigned int i = 1; i < mNumDirectProps; i++) {
-    const EA::Variant* entry = mgr->GetPropertyDef(i);
-    if (entry->mTypeId != 0) {
-      unsigned int* e = v->mpEnd;
-      if (e < v->mpCapacity) {
-        v->mpEnd = e + 1;
-        if (e) *e = i;
-      } else {
-        ((SpUIntVector*)v)->DoInsertValue(e, i);
-      }
-    }
+  for (unsigned int i = 1; i < mNumDirectProps; ++i) {
+    if (mgr->GetPropertyDef(i)->mTypeId != 0)
+      v->push_back(i);
   }
-  unsigned int mapN = (unsigned int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
-  unsigned int oldN = (unsigned int)(v->mpEnd - v->mpBegin);
-  unsigned int total = oldN + mapN;
-  if (total > oldN) {
-    unsigned int zero = 0;
-    v->DoInsertValues(v->mpEnd, total - oldN, zero);
-  } else {
-    unsigned int* dst = v->mpBegin + total;
-    memcpy(dst, v->mpEnd, 0);
-    v->mpEnd = ShrinkUIntEnd(dst, v->mpEnd);
-  }
-  unsigned int k = oldN;
-  for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it) {
-    v->mpBegin[k] = it->first;
-    k++;
-  }
+  unsigned int n = v->size();
+  v->Resize(n + (unsigned int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin));
+  for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it)
+    v->mpBegin[n++] = it->first;
 }
 
 #define APP_ALLOCATOR_FILE_006a84f0 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"

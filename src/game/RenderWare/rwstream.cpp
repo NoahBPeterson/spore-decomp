@@ -54,9 +54,13 @@ struct Mutex {
 extern unsigned int g_timeout_14f6558;                       // 0x014f6558
 
 // ---- callees (no recovered mangled names; named by address) ----------------
-u32*  getfreerequest(void* self);                 // 0x011e6660
+struct StreamState;
+struct StreamRequest;
+// A request that was taken off the free list, or none.
+struct RequestHandle { StreamRequest* m_request; };
+static RequestHandle getfreerequest(StreamState* stream);   // 0x011e6660
 void  queuerequest(void* self, void* request);    // 0x011e66d0
-void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
+char* rw_stdc_StringnCopy(char* dst, const char* src, int n); // 0x011eba20
 void  FUN_011ea8f0(void* dst, int n);                         // 0x011ea8f0
 
 void  startnextrequest(void* s, u32 arg);                    // 0x011e6870
@@ -260,7 +264,7 @@ struct StreamState
     char*          m_firstUsed;     // +0x080
     u32            m_writePos;      // +0x084  first byte not parsed yet
     u32            m_readPos;       // +0x088  where the next bytes go
-    StreamRequest* m_firstRequest;  // +0x08c
+    StreamRequest* volatile m_firstRequest;  // +0x08c
     StreamRequest* m_current;       // +0x090
     StreamRequest* m_lastRequest;   // +0x094
     StreamRequest* m_freeRequests;  // +0x098
@@ -321,7 +325,7 @@ inline void* AllocateMemory(u32 size, u32 alignment)
 // ===========================================================================
 
 // ---- from the filesys request queue (match/slices/s011e5a10) ----------------
-extern u32 g_requestIdCounter;            // 0x016f4b14  request id counter (incremented by 0x100)
+static u32 g_requestIdCounter;            // 0x016f4b14  request id counter (incremented by 0x100)
 u64   AsyncOp_GetSize(void* op);                             // 0x011ea7c0
 struct AsyncOpTarget { void Open(void* a, void* cb, void* b, void* c, void* d); }; // 0x011e8a40
 
@@ -377,22 +381,27 @@ extern "C" void __cdecl il2c_caller_011e6600(int t1003, int a4)
 // 0x011e6660 -- rw::core::filesys::getfreerequest: pop a request record from
 // the free list, stamping a fresh id into its low byte.
 // ===========================================================================
-// @ 0x011e6660
-u32* __fastcall getfreerequest_s011e5a10(void* self)
+// Holds a mutex for a scope.
+struct MutexLock
 {
-    ((Mutex*)((char*)self + 4))->Lock(&g_timeout_14f6558);
-    u32* r = (u32*)ld32(self, 0x98);
-    if (r == 0) {
-        ((Mutex*)((char*)self + 4))->Unlock();
-        return 0;
-    }
-    st32(self, 0x98, ld32(r, 0xc));
+    Mutex& m_mutex;
+    MutexLock(Mutex& mutex) : m_mutex(mutex) { m_mutex.Lock(&g_timeout_14f6558); }
+    ~MutexLock() { m_mutex.Unlock(); }
+};
+
+// @ 0x011e6660
+static __declspec(noinline) RequestHandle getfreerequest(StreamState* stream)
+{
+    MutexLock lock(stream->m_mutex);
+    RequestHandle free = { stream->m_freeRequests };
+    if (!free.m_request)
+        return free;
+    stream->m_freeRequests = free.m_request->m_next;
     g_requestIdCounter += 0x100;
     if (g_requestIdCounter == 0)
         g_requestIdCounter = 0x100;
-    *r = (*r & 0xff) | g_requestIdCounter;
-    ((Mutex*)((char*)self + 4))->Unlock();
-    return r;
+    free.m_request->m_id = (free.m_request->m_id & 0xff) | g_requestIdCounter;
+    return free;
 }
 // 0x011e66d0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s011e5a10/s011e5a10.cpp.
@@ -604,10 +613,10 @@ void startnextrequest(void* s, u32 arg)
 u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u64 offset, u32 c, u32 d)
 {
     void* impl = (void*)ld32(self, 4);
-    u32* r = getfreerequest(impl);
+    u32* r = (u32*)getfreerequest((StreamState*)impl).m_request;
     if (!r) return 0;
     st32(r, 0x10, 0);
-    StringnCopy((char*)r + 0x14, name, 0xff);
+    rw_stdc_StringnCopy((char*)r + 0x14, name, 0xff);
     *(u64*)((char*)r + 0x118) = offset;
     st32(r, 0x128, c ? c : ld32(impl, 0x9c));
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
@@ -634,7 +643,7 @@ u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u64 offset, u
 u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
 {
     void* impl = (void*)ld32(self, 4);
-    u32* r = getfreerequest(impl);
+    u32* r = (u32*)getfreerequest((StreamState*)impl).m_request;
     if (!r) return 0;
     st32(r, 0x114, a);
     const __int64 size = b;
@@ -1062,128 +1071,96 @@ int __cdecl fn_011e70f0(S* p) { return FUN_011e6fc0(p->f); }
 // 0x011e7100 -- restartstream (rebinds buffered chunks after a seek/restart)
 // ===========================================================================
 // @ 0x011e7100
-void restartstream(void* s, u32 arg)
+void restartstream(void* s, u32 priority)
 {
-    char* node = (char*)ld32(s, 0x50);
-    while (node != 0) {
-        u32 state = ld32(node, 0x10);
-        if (state == 0 || state == 1) {
-            st32(s, 0x80, ld32(node, 0xc));
+    StreamState* const stream = (StreamState*)s;
+    StreamChunk* chunk = stream->m_chunks.m_head;
+    while (chunk != 0) {
+        if (chunk->m_state == 0 || chunk->m_state == 1) {
+            stream->m_firstUsed = chunk->m_data;
             break;
         }
-        char* head = (char*)ld32(s, 0x50);
-        if (head != 0) {
-            if (head == (char*)ld32(s, 0x54)) {
-                st32(s, 0x50, 0);
-                st32(s, 0x54, 0);
-            } else {
-                st32(s, 0x50, *(u32*)head);
-            }
-            st32(s, 0x58, ld32(s, 0x58) - 1);
-            st32(head, 0, 0);
-        }
-        if (ld32(s, 0x50) == 0)
-            st32(s, 0x80, (ld32(node, 0xc) + ld32(node, 8)) & 0xfffffff0u);
-        struct { u32 node, b, c, d; } rel;
-        rel.b = 0;
-        rel.c = 0;
-        rel.node = (u32)node;
-        rel.d = 0;
-        st32(node, 0, 0);
-        FSALLOC->Release(&rel);
-        node = (char*)ld32(s, 0x50);
+        stream->m_chunks.PopFront();
+        if (stream->m_chunks.m_head == 0)
+            stream->m_firstUsed = (char*)((u32)(chunk->m_data + chunk->m_size) & ~15);
+        chunk->m_next = 0;
+        RESOURCE_ALLOCATOR->Free(FreeResource(chunk));
+        chunk = stream->m_chunks.m_head;
     }
 
-    ((Mutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
-    char* q = (char*)ld32(s, 0x8c);
-    while (ld32(q, 0xc) != 0) {
-        char* next = (char*)ld32(q, 0xc);
-        if (ld32(next, 4) == 1)
+    stream->m_mutex.Lock(&g_timeout_14f6558);
+    StreamRequest* request = stream->m_firstRequest;
+    while (request->m_next != 0) {
+        StreamRequest* const next = request->m_next;
+        if (next->m_state == 1)
             break;
-        u32 lim = ld32(next, 0x120) - 1;
-        u32 lo = ld32(s, 0x88);
-        u32 hi = ld32(s, 0x80);
-        if (hi > lo) {
-            if (lim >= hi)
+        const u32 end = next->m_start - 1;
+        const u32 readPos = stream->m_readPos;
+        const u32 firstUsed = (u32)stream->m_firstUsed;
+        if (firstUsed <= readPos) {
+            if (end >= firstUsed && end < readPos)
                 break;
-            if (lim < lo)
-                break;
-        } else if (lim >= hi) {
-            if (lim < lo)
-                break;
-        }
-        if (q == (char*)ld32(s, 0x8c))
-            st32(s, 0x8c, (u32)next);
+        } else if (end >= firstUsed || end < readPos)
+            break;
+        if (request == stream->m_firstRequest)
+            stream->m_firstRequest = next;
         else
-            st32((void*)ld32(q, 8), 0xc, (u32)next);
-        u32 prev = ld32(q, 8);
-        if (q == (char*)ld32(s, 0x94))
-            st32(s, 0x94, prev);
+            request->m_prev->m_next = next;
+        if (request == stream->m_lastRequest)
+            stream->m_lastRequest = request->m_prev;
         else
-            st32((void*)ld32(q, 0xc), 8, prev);
-        if (q == (char*)ld32(s, 0x90)) {
-            u32 n2 = ld32(q, 0xc);
-            if (n2 == 0)
-                n2 = ld32(q, 8);
-            st32(s, 0x90, n2);
+            request->m_next->m_prev = request->m_prev;
+        if (request == stream->m_current) {
+            if (request->m_next != 0)
+                stream->m_current = request->m_next;
+            else
+                stream->m_current = request->m_prev;
         }
-        st32(q, 4, 0);
-        st32(q, 0xc, ld32(s, 0x98));
-        st32(s, 0x98, (u32)q);
-        q = (char*)ld32(s, 0x8c);
+        request->m_state = 0;
+        request->m_next = stream->m_freeRequests;
+        stream->m_freeRequests = request;
+        request = stream->m_firstRequest;
     }
-    ((Mutex*)((char*)s + 4))->Unlock();
+    stream->m_mutex.Unlock();
 
-    u32 avail = ld32(s, 0x80);
-    u32 cur = ld32(s, 0x88);
-    i32 want;
-    if (avail > cur) {
-        want = (i32)(avail - cur - 0x11);
-    } else {
-        want = (i32)(ld32(s, 0x64) - cur - 0x10);
-        if (want < (i32)ld32(s, 0x200)) {
-            u32 used = cur - ld32(s, 0x84);
-            i32 room = (i32)(avail - ld32(s, 0x60) - 0x11);
-            if (room >= (i32)used) {
-                i32 rem = (i32)used % 16;
-                if (rem != 0 && ld32((void*)ld32(s, 0x90), 0x10) != 1)
-                    st32(s, 0x60, ld32(s, 0x5c) - (u32)rem + 0x10);
+    int room;
+    if ((u32)stream->m_firstUsed > stream->m_readPos)
+        room = (int)((u32)stream->m_firstUsed - stream->m_readPos - 17);
+    else {
+        room = (int)((u32)stream->m_bufferEnd - stream->m_readPos - 16);
+        if (room < stream->m_minimumRead) {
+            const volatile u32& writePos = stream->m_writePos;   // the parser moves it
+            const int pending = (int)(stream->m_readPos - writePos);
+            if (stream->m_firstUsed - stream->m_dataStart - 17 >= pending) {
+                const int odd = pending % 16;
+                if (odd != 0 && stream->m_current->m_type != 1)
+                    stream->m_dataStart = stream->m_buffer - odd + 16;
                 else
-                    st32(s, 0x60, ld32(s, 0x5c));
-                RwMemcpy((void*)(size_t)ld32(s, 0x60), (void*)(size_t)ld32(s, 0x84), (unsigned int)((void*)(size_t)used));
-                u32 base = ld32(s, 0x60);
-                st32(s, 0x84, base);
-                st32(s, 0x88, base + used);
-                want = (i32)(avail - (base + used) - 0x11);
+                    stream->m_dataStart = stream->m_buffer;
+                RwMemcpy(stream->m_dataStart, (void*)writePos, pending);
+                stream->m_writePos = (u32)stream->m_dataStart;
+                stream->m_readPos = (u32)stream->m_dataStart + pending;
+                room = (int)((u32)stream->m_firstUsed - stream->m_readPos - 17);
             }
         }
     }
-    if (want < (i32)ld32(s, 0x200)) {
-        st32(s, 0x68, 2);
+    if (room < stream->m_minimumRead) {
+        stream->m_active = 2;
         return;
     }
-    char* op = (char*)ld32(s, 0x90);
-    if (ld32(op, 0x10) == 1) {
-        __int64 pos = ((__int64)(i32)ld32(s, 0x1ac) << 32) | ld32(s, 0x1a8);
-        __int64 need = ((__int64)(i32)ld32(op, 0x11c) << 32) | ld32(op, 0x118);
-        if (pos + (__int64)want > need) {
-            u32 dlo = ld32(op, 0x118) - ld32(s, 0x1a8);
-            u32 dhi = ld32(op, 0x11c) - ld32(s, 0x1ac) - (ld32(op, 0x118) < ld32(s, 0x1a8) ? 1u : 0u);
-            st32(s, 0x1f8, dlo);
-            st32(s, 0x1fc, dhi);
-        } else {
-            st32(s, 0x1f8, (u32)want);
-            st32(s, 0x1fc, (u32)(want >> 31));
-        }
-        RwMemcpy((void*)(size_t)ld32(s, 0x88), (void*)(size_t)ld32(op, 0x114), (unsigned int)((void*)(size_t)ld32(s, 0x1f8)));
-        st32(op, 0x114, ld32(op, 0x114) + ld32(s, 0x1f8));
-        readcallback(s);
+    StreamRequest* const current = stream->m_current;
+    if (current->m_type == 1) {
+        if (STREAM_POSITION(stream) + room > REQUEST_OFFSET(current))
+            stream->m_readSize = REQUEST_OFFSET(current) - STREAM_POSITION(stream);
+        else
+            stream->m_readSize = room;
+        RwMemcpy((void*)stream->m_readPos, current->m_memory, (u32)stream->m_readSize);
+        current->m_memory += (u32)stream->m_readSize;
+        readcallback(stream);
     } else {
-        st32(s, 0x1f8, (u32)want);
-        st32(s, 0x1fc, (u32)(want >> 31));
-        ((AsyncOp_s011e8640*)((char*)s + 0x1b0))->Read((IoStream*)ld32(s, 0x1a4), (void*)(size_t)ld32(s, 0x88),
-                      *(u64*)((char*)s + 0x1a8), *(u64*)((char*)s + 0x1f8),
-                      (CompletionCallback)&fn_011e70f0, s, arg);
+        stream->m_readSize = stream->m_minimumRead;
+        stream->m_operation.Read((IoStream*)stream->m_file, (void*)stream->m_readPos, STREAM_POSITION(stream),
+                                 stream->m_readSize, (CompletionCallback)&fn_011e70f0, stream, priority);
     }
 }
 

@@ -43,8 +43,8 @@ namespace EA { namespace Allocator {
 struct CoreBlock_s0092_6410;
 class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410 *, unsigned int); };
 } }
-extern "C" void* __fastcall ZeroLocalInputState(void* self);   // 0x00697960
 extern "C" void* g_particleFreeList;                           // 0x016c9478
+extern "C" void* __fastcall ZeroLocalInputState(void* self);   // 0x00697960
 extern "C" float g_1488874;                                    // 0x01488874  0.1f
 void operator delete[](void*);
 extern "C" char vtbl_cEditorResource[];
@@ -152,6 +152,15 @@ void cContainer::Destroy()
     mvp00 = (void*)::vtbl_cEditorResource;
 }
 
+static __forceinline cVec3 Scaled(const cVec3& a, float s)
+{
+    cVec3 r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+
 // @ 0x00f501d0
 cVec3* cMat4::GetDirection(cVec3* out)
 {
@@ -160,9 +169,7 @@ cVec3* cMat4::GetDirection(cVec3* out)
         cVec3& d = ScratchDirection();
         const float scale = mRows[1].w;
         cVec3 v;
-        v.x = mQ.z * scale;
-        v.y = mQ.w * scale;
-        v.z = mS.x * scale;
+        v = Scaled(*(const cVec3*)&mQ.z, scale);
         d.x = v.x;
         d.y = v.y;
         d.z = v.z;
@@ -173,9 +180,7 @@ cVec3* cMat4::GetDirection(cVec3* out)
     cVec3& d = ScratchDirection();
     const float scale = mRows[1].w;
     cVec3 v;
-    v.x = mQ.z * scale;
-    v.y = mQ.w * scale;
-    v.z = mS.x * scale;
+    v = Scaled(*(const cVec3*)&mQ.z, scale);
     d.x = v.x;
     d.y = v.y;
     d.z = v.z;
@@ -245,6 +250,7 @@ static inline cSPQuaternion_s00f502b0 Normalize(const cSPQuaternion_s00f502b0& q
 
 namespace eastl {
 template <class T> inline const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
+template <class T> inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
 
 namespace SP {
@@ -255,7 +261,18 @@ cSPQuaternion_s00f502b0 SplineInterpolation(const cSPQuaternion_s00f502b0&, cons
 
 template <class T> class cHermiteSplineInterpolation_s00f502b0
 { public:
-    uint32_t mData[15];   // times / points / slopes vectors (retail size 0x3c)
+    struct PointVector    // eastl::vector<T>
+    {
+        T* mpBegin;
+        T* mpEnd;
+        T* mpCapacity;
+        uint32_t mAllocator[2];
+        int size() const { return mpEnd - mpBegin; }
+        T& operator[](int i) { return mpBegin[i]; }
+    };
+    uint32_t mTimes[5];   // times / points / slopes vectors (retail size 0x3c)
+    PointVector mPoints;  // +0x14
+    uint32_t mSlopes[5];  // +0x28
     T Evaluate(float t);   // 0x0069A5F0 (float); cSPVector3 0x0069A9A0 and cSPQuaternion 0x0069AEE0 resolve by their symbols names
 };
 
@@ -284,6 +301,15 @@ public:
         T target;
         T velocity;
         T targetVelocity;
+
+        // Jumps to a value: no interpolation left to do.
+        __forceinline void SetImmediately(T value)
+        {
+            start = current = end = target = value;
+            targetVelocity = velocity = value * 0.0f;
+            targetChanged = false;
+            targetMoving = false;
+        }
 
         void UpdateTarget(float time)
         {
@@ -545,218 +571,151 @@ void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
 // ---------------------------------------------------------------------------------------------
 // slice s00f51150 -- simulator construction
 // ---------------------------------------------------------------------------------------------
-extern const float kFive;                            // 0x01486110  5.0f
-extern "C" const float g_13ec4d0;                    // 0x013ec4d0  100.0f
-extern const float kHalfPi;                          // 0x01447a08
-namespace SP { extern const float kHalfDegree; }     // 0x0145cff0
-extern float DAT_0142eae0;                           // 0x0142eae0  700.0f
-extern "C" const float g_one;                        // 0x01485720  1.0f
-namespace s00f523a0 { struct Matrix33_s00f523a0; extern Matrix33_s00f523a0 DAT_016c9174; }
-
 namespace s00f51150 {
 
-struct F1 { float f; };
+extern cSPVector3 gZeroVector_16c9058;          // 0x016c9058
+extern rw::math::fpu::Matrix33Template<float, 0> gIdentity_16c9174;   // 0x016c9174
+extern cSPVector3 gInitialDirection_15b0aac;    // 0x015b0aac
+extern cVec4 gInitialOrientation_15b0ab8;       // 0x015b0ab8
 
-extern "C" F1 g_13eb1bc, g_1447a28, g_1473c70, g_145cff4;
-extern "C" F1 g_145cfec, g_13f0620, g_1485ac0, g_147b9f0, g_145cfe8;
+// The same class as s00f502b0::cGameCameraController_s00f502b0 (its Update), here with the members its constructor sets.
+template <class T> struct cInterpolationData {
+    bool targetChanged;
+    bool targetMoving;
+    float currentTime;
+    float targetTime;
+    T start, current, end, target;
+    T velocity;
+    T targetVelocity;
+    void Reset(T value);                        // cSPVector3: 0x00f4f5a0
+};
+template <> inline void cInterpolationData<float>::Reset(float value)
+{
+    targetChanged = false;
+    targetMoving = false;
+    currentTime = targetTime = 0.0f;
+    start = current = end = target = value;
+    velocity = 0.0f;
+    targetVelocity = 0.0f;
+}
 
-struct Vec3 {
-    float x, y, z;
-    Vec3() {}
-    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
+struct PointerVector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    PointerVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct cSpline {
+    PointerVector mTimes, mPoints, mSlopes;
 };
 
-extern "C" Vec3 g_15b0aac;   // 0x015b0aac
-extern "C" cVec4 g_15b0ab8;   // 0x015b0ab8
+struct cIdentityRotation : public rw::math::fpu::Matrix33Template<float, 0> {
+    cIdentityRotation() { Assign(gIdentity_16c9174); }
+};
 
-extern "C" char g_13eb384[], g_148e810[], g_148e7fc[], g_148e7f8[]; extern "C" char kRefCountBaseVtbl[];
-struct VCtor3 { void FUN_00f4f5a0(Vec3 v); };     // 0x00f4f5a0
+// The storage of an SP::cLocalInputState, whose constructor is defined as ZeroLocalInputState.
+struct cInputStateStorage {
+    uint32_t mData[18];
+    cInputStateStorage() { ZeroLocalInputState(this); }
+};
 
-struct IRefCount_s00f51150 { virtual void AddRef(); };
-struct C00f51150Stub { void* FUN_00f51150(void* param_2); };
+struct IRefCounted {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RefPtr {
+    IRefCounted* mpObject;
+    RefPtr(IRefCounted* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+};
 
+struct ICameraController { virtual void CameraSlot0(); };
+struct IInputListener { virtual void InputSlot0(); };   // name guessed
+struct RefCountBase {
+    virtual void RefCountSlot0();
+    int mnRefCount;
+    RefCountBase() : mnRefCount(0) {}
+};
+
+class cGameCameraController : public ICameraController, public IInputListener, public RefCountBase {
+ public:
+    cGameCameraController(IRefCounted* owner);
+    virtual void CameraSlot0();
+    virtual void InputSlot0();
+    virtual void RefCountSlot0();
+
+    bool mDoEdgeScroll, mMouseScrollIsActive, mCivScroll, mStopCameraTarget, mUIZoomIn, mUIZoomOut, mUIRotateR;   // +0x10
+    cInterpolationData<float> mCameraAnchorRadius;              // +0x18
+    cInterpolationData<cSPVector3> mCameraAnchorDirection;      // +0x3c
+    cInterpolationData<cVec4> mCameraAnchorOrientation;         // +0x90
+    cInterpolationData<float> mCameraDistance;                  // +0xfc
+    cInterpolationData<float> mCameraPitch;                     // +0x120
+    cInterpolationData<float> mCameraYaw;                       // +0x144
+    bool mBallisticMotion;                                      // +0x168
+    bool mAltZoomMode;                                          // +0x169
+    cSpline mDistanceSpline;                                    // +0x16c
+    cSpline mPitchSpline;                                       // +0x1a8
+    cSpline mDirectionSpline;                                   // +0x1e4
+    cSpline mOrientationSpline;                                 // +0x220
+    float mLastDeltaTime;                                       // +0x25c
+    float mLastZoomEffort;                                      // +0x260
+    float mTargetCameraPreRotateX;                              // +0x264
+    float mTargetCameraPreRotateZ;                              // +0x268
+    float mCurrentCameraPreRotateX;                             // +0x26c
+    float mCurrentCameraPreRotateZ;                             // +0x270
+    float mCurrentCameraHeightAboveWater;                       // +0x274
+    float mAnchorInterpolationTime;                             // +0x278
+    float mOrientationInterpolationTime;                        // +0x27c
+    float mThetaInterpolationTime;                              // +0x280
+    float mPhiInterpolationTime;                                // +0x284
+    float mDistanceInterpolationTime;                           // +0x288
+    float m28c, m290, m294, m298, m29c, m2a0, m2a4, m2a8, m2ac, m2b0, m2b4;
+    uint32_t m2b8[5];                                           // +0x2b8, not set here
+    // An EA::Swarm::cTransform, member by member: its header has no inline constructor, and retail inlines it here.
+    uint16_t mTransformFlags;                                   // +0x2cc
+    uint16_t mTransformModificationCount;                       // +0x2ce
+    cSPVector3 mTranslation;                                    // +0x2d0
+    float mScale;                                               // +0x2dc
+    cIdentityRotation mRotation;                                // +0x2e0
+    bool m304;
+    int m308;
+    RefPtr m30c;
+    float m310, m314;
+    bool m318, m319, m31a;
+    cInputStateStorage mInputState;                             // +0x31c
+    bool m364, m365;
+    float m368, m36c, m370, m374, m378, m37c;
+    int m380;
+};
 
 // @ 0x00f51150
-void* C00f51150Stub::FUN_00f51150(void* param_2)
+cGameCameraController::cGameCameraController(IRefCounted* owner)
+    : mDoEdgeScroll(true), mMouseScrollIsActive(false), mCivScroll(false), mStopCameraTarget(false),
+      mUIZoomIn(false), mUIZoomOut(false), mUIRotateR(false),
+      mBallisticMotion(false), mAltZoomMode(false),
+      mLastDeltaTime(0.0f), mLastZoomEffort(-1.0f),
+      mTargetCameraPreRotateX(0.0f), mTargetCameraPreRotateZ(0.0f),
+      mCurrentCameraPreRotateX(0.0f), mCurrentCameraPreRotateZ(0.0f), mCurrentCameraHeightAboveWater(5.0f),
+      mAnchorInterpolationTime(0.1f), mOrientationInterpolationTime(0.1f), mThetaInterpolationTime(0.1f),
+      mPhiInterpolationTime(0.1f), mDistanceInterpolationTime(0.1f),
+      m28c(0.0f),
+      m290(0.52359879f),        // 30 degrees
+      m294(10.0f),
+      m298(0.034906585f),       // 2 degrees
+      m29c(0.0087266462f),      // half a degree
+      m2a0(0.0083f), m2a4(100.0f), m2a8(100.0f), m2ac(0.0f),
+      m2b0(1.5707964f),         // 90 degrees
+      m2b4(5.0f),
+      mTransformFlags(0), mTransformModificationCount(0), mTranslation(gZeroVector_16c9058), mScale(1.0f),
+      m304(true), m308(0), m30c(owner), m310(1.0f), m314(10000.0f), m318(false), m319(false), m31a(false),
+      m364(true), m365(true), m368(0.7f), m36c(10.0f), m370(1.0f), m374(0.7f), m378(6.0f), m37c(700.0f), m380(0x3e9)
 {
-    char* self = (char*)this;
-    float k260 = g_13eb1bc.f;
-    float zero = 0.0F;
-    float k274 = kFive;
-    float f, g;
-
-    // --- inlined base constructor: GB1 / GameRefCount vtable slots ---
-    *(volatile int*)(self + 4) = (int)g_13eb384;
-    *(volatile int*)(self + 8) = (int)kRefCountBaseVtbl;
-    *(int*)(self + 0xc) = 0;
-    // --- derived vtable ---
-    *(int*)(self + 0) = (int)g_148e810;
-    *(int*)(self + 4) = (int)g_148e7fc;
-    *(int*)(self + 8) = (int)g_148e7f8;
-    *(unsigned char*)(self + 0x10) = 1;
-    *(unsigned char*)(self + 0x11) = 0;
-    *(unsigned char*)(self + 0x12) = 0;
-    *(unsigned char*)(self + 0x13) = 0;
-    *(unsigned char*)(self + 0x14) = 0;
-    *(unsigned char*)(self + 0x15) = 0;
-    *(unsigned char*)(self + 0x16) = 0;
-    *(unsigned char*)(self + 0x168) = 0;
-    *(unsigned char*)(self + 0x169) = 0;
-    *(int*)(self + 0x16c) = 0;
-    *(int*)(self + 0x170) = 0;
-    *(int*)(self + 0x174) = 0;
-
-    *(int*)(self + 0x180) = 0;
-    *(int*)(self + 0x184) = 0;
-    *(int*)(self + 0x188) = 0;
-    *(int*)(self + 0x194) = 0;
-    *(int*)(self + 0x198) = 0;
-    *(int*)(self + 0x19c) = 0;
-    *(int*)(self + 0x1a8) = 0;
-    *(int*)(self + 0x1ac) = 0;
-    *(int*)(self + 0x1b0) = 0;
-    *(int*)(self + 0x1bc) = 0;
-    *(int*)(self + 0x1c0) = 0;
-    *(int*)(self + 0x1c4) = 0;
-    *(int*)(self + 0x1d0) = 0;
-    *(int*)(self + 0x1d4) = 0;
-    *(int*)(self + 0x1d8) = 0;
-    *(int*)(self + 0x1e4) = 0;
-    *(int*)(self + 0x1e8) = 0;
-    *(int*)(self + 0x1ec) = 0;
-    *(int*)(self + 0x1f8) = 0;
-    *(int*)(self + 0x1fc) = 0;
-    *(int*)(self + 0x200) = 0;
-    *(int*)(self + 0x20c) = 0;
-    *(int*)(self + 0x210) = 0;
-    *(int*)(self + 0x214) = 0;
-    *(int*)(self + 0x220) = 0;
-    *(int*)(self + 0x224) = 0;
-    *(int*)(self + 0x228) = 0;
-    *(int*)(self + 0x234) = 0;
-    *(int*)(self + 0x238) = 0;
-    *(int*)(self + 0x23c) = 0;
-    *(int*)(self + 0x248) = 0;
-    *(int*)(self + 0x24c) = 0;
-    *(int*)(self + 0x250) = 0;
-
-    *(float*)(self + 0x25c) = zero;
-    *(float*)(self + 0x260) = k260;
-
-    f = ::g_1488874;
-    *(float*)(self + 0x278) = f;
-    *(float*)(self + 0x27c) = f;
-    *(float*)(self + 0x280) = f;
-    *(float*)(self + 0x284) = f;
-    *(float*)(self + 0x288) = f;
-
-    *(float*)(self + 0x290) = g_1447a28.f;
-    *(float*)(self + 0x294) = g_1473c70.f;
-    *(float*)(self + 0x298) = g_145cff4.f;
-    *(float*)(self + 0x29c) = SP::kHalfDegree;
-
-    f = g_145cfec.f;
-    *(float*)(self + 0x264) = zero;
-    *(float*)(self + 0x268) = zero;
-    *(float*)(self + 0x26c) = zero;
-    *(float*)(self + 0x270) = zero;
-    *(float*)(self + 0x274) = k274;
-    *(float*)(self + 0x28c) = zero;
-    *(float*)(self + 0x2ac) = zero;
-
-    g = kHalfPi;
-    *(float*)(self + 0x2a0) = f;
-    f = g_13ec4d0;
-    *(float*)(self + 0x2b0) = g;
-    *(float*)(self + 0x2a4) = f;
-    *(float*)(self + 0x2a8) = f;
-    *(float*)(self + 0x2b4) = k274;
-
-    *(unsigned short*)(self + 0x2cc) = 0;
-    *(unsigned short*)(self + 0x2ce) = 0;
-    *(float*)(self + 0x2d0) = s00f502b0::cSPVector3_s00f502b0::ZERO.x;
-    *(float*)(self + 0x2d4) = s00f502b0::cSPVector3_s00f502b0::ZERO.y;
-    *(float*)(self + 0x2d8) = s00f502b0::cSPVector3_s00f502b0::ZERO.z;
-    *(float*)(self + 0x2dc) = g_one;
-
-    ((rw::math::fpu::Matrix33Template<float, 0>*)(self + 0x2e0))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&s00f523a0::DAT_016c9174);
-
-    *(unsigned char*)(self + 0x304) = 1;
-    *(int*)(self + 0x308) = 0;
-    *(void**)(self + 0x30c) = param_2;
-    if (param_2 != 0) {
-        ((IRefCount_s00f51150*)param_2)->AddRef();
-    }
-
-    *(float*)(self + 0x310) = g_one;
-    *(float*)(self + 0x314) = g_13f0620.f;
-    *(unsigned char*)(self + 0x318) = 0;
-    *(unsigned char*)(self + 0x319) = 0;
-    *(unsigned char*)(self + 0x31a) = 0;
-
-    ZeroLocalInputState(self + 0x31c);
-
-    f = g_1485ac0.f;
-    g = g_1473c70.f;
-    *(float*)(self + 0x368) = f;
-    *(float*)(self + 0x374) = f;
-    *(float*)(self + 0x378) = g_147b9f0.f;
-    *(float*)(self + 0x36c) = g;
-    *(float*)(self + 0x37c) = DAT_0142eae0;
-    *(float*)(self + 0x370) = g_one;
-    *(unsigned char*)(self + 0x364) = 1;
-    *(unsigned char*)(self + 0x365) = 1;
-    *(int*)(self + 0x380) = 0x3e9;
-
-    *(unsigned char*)(self + 0x18) = 0;
-    *(unsigned char*)(self + 0x19) = 0;
-    *(float*)(self + 0x20) = zero;
-    *(float*)(self + 0x1c) = zero;
-    *(float*)(self + 0x30) = zero;
-    *(float*)(self + 0x2c) = zero;
-    *(float*)(self + 0x28) = zero;
-    *(float*)(self + 0x24) = zero;
-    *(float*)(self + 0x34) = zero;
-    *(float*)(self + 0x38) = zero;
-
-    ((VCtor3*)(self + 0x3c))->FUN_00f4f5a0(g_15b0aac);
-    ((cMat4*)(self + 0x90))->SetColumns(g_15b0ab8);
-
-    f = g_one;
-    *(float*)(self + 0x114) = f;
-    *(float*)(self + 0x110) = f;
-    *(float*)(self + 0x10c) = f;
-    *(float*)(self + 0x108) = f;
-
-    f = g_145cfe8.f;
-    *(unsigned char*)(self + 0xfc) = 0;
-    *(unsigned char*)(self + 0xfd) = 0;
-    *(float*)(self + 0x104) = zero;
-    *(float*)(self + 0x100) = zero;
-    *(float*)(self + 0x118) = zero;
-    *(float*)(self + 0x11c) = zero;
-    *(unsigned char*)(self + 0x120) = 0;
-    *(unsigned char*)(self + 0x121) = 0;
-    *(float*)(self + 0x128) = zero;
-    *(float*)(self + 0x124) = zero;
-    *(float*)(self + 0x138) = f;
-    *(float*)(self + 0x134) = f;
-    *(float*)(self + 0x130) = f;
-    *(float*)(self + 0x12c) = f;
-    *(float*)(self + 0x13c) = zero;
-    *(float*)(self + 0x140) = zero;
-    *(unsigned char*)(self + 0x144) = 0;
-    *(unsigned char*)(self + 0x145) = 0;
-    *(float*)(self + 0x14c) = zero;
-    *(float*)(self + 0x148) = zero;
-    *(float*)(self + 0x15c) = zero;
-    *(float*)(self + 0x158) = zero;
-    *(float*)(self + 0x154) = zero;
-    *(float*)(self + 0x150) = zero;
-    *(float*)(self + 0x160) = zero;
-    *(float*)(self + 0x164) = zero;
-
-    return self;
+    mCameraAnchorRadius.Reset(0.0f);
+    mCameraAnchorDirection.Reset(gInitialDirection_15b0aac);
+    ((cMat4*)&mCameraAnchorOrientation)->SetColumns(gInitialOrientation_15b0ab8);   // the Reset of this instance
+    mCameraDistance.Reset(1.0f);
+    mCameraPitch.Reset(0.26179939f);   // 15 degrees
+    mCameraYaw.Reset(0.0f);
 }
 
 } // namespace s00f51150
@@ -764,6 +723,11 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
 // ---------------------------------------------------------------------------------------------
 // slice s00f523a0 -- camera controller / map emit-colour helpers
 // ---------------------------------------------------------------------------------------------
+struct XForm2 { void PreRotateX(float angle); void PreRotateY(float angle); };       // 0x006ba940, 0x006baa70
+struct Transform { void RotateY(float angle); };                                      // 0x004099b0
+struct PickSrc { void Accumulate(const PickSrc& other); };                            // 0x0040ccb0
+namespace EA { namespace Swarm { struct cTransform_s005a2600 { void PreRotateX(float angle); }; } }   // 0x005a2d90
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&); }   // 0x0059c190
 namespace s00f523a0 {
 
 typedef unsigned int u32;
@@ -784,7 +748,6 @@ struct cGameCameraController {
     cLocalInputState_s00f523a0 m_input;
     u32 MoveCamera(float a, float b, float c, float d);
     bool FUN_00f52af0(int a, float b, float c, int d);
-    void FUN_00f526c0(int ms, SP::cViewer* viewer);   // 0x00f526c0
     void DragUpdate(float dt) { ((::ns_f4ef20::SP::cGameCameraController*)this)->DragUpdate(dt); }   // 0x00f4fb80
     void FUN_00f502b0(float dt) { ((::s00f502b0::SP::cGameCameraController_s00f502b0*)this)->FUN_00f502b0(dt); }   // 0x00f502b0
     void UpdateBrushSize() { ((::ns_f4ef20::SP::cGameCameraController*)this)->UpdateBrushSize(); }   // 0x00f4fb00
@@ -794,36 +757,10 @@ struct cGameCameraController {
 struct Vec3f_s00f523a0 { float x, y, z; };
 struct Matrix33_s00f523a0 { float m[9]; };
 
-struct cTransform_s00f523a0 {
-    unsigned short mFlags;              // +0x00
-    unsigned short mModificationCount;  // +0x02
-    Vec3f_s00f523a0 mTranslation;       // +0x04
-    float mScale;                       // +0x10
-    Matrix33_s00f523a0 mRotation;       // +0x14
-};
-
-struct cSPTransform_s00f523a0 {
-    unsigned short mFlags;              // +0x00
-    unsigned short mModificationCount;  // +0x02
-    Vec3f_s00f523a0 mTranslation;       // +0x04
-    float mScale;                       // +0x10
-    Matrix33_s00f523a0 mRotation;       // +0x14
-};
-
-struct cQuaternion_s00f523a0 { float x, y, z, w; };
-
 extern float DAT_016c91a4, DAT_016c91a8, DAT_016c91ac;
-extern float DAT_016c9170;
+static float kTwoPi_015b0a8c = 6.2831855f;                 // 0x015b0a8c
+static const float kYawFullTurn = kTwoPi_015b0a8c;         // 0x016c9170, copied at start-up by 0x0138f48c
 extern Matrix33_s00f523a0 DAT_016c9174;
-
-void Matrix3_Assign(Matrix33_s00f523a0* dst, const Matrix33_s00f523a0* src);
-void Matrix3FromQuaternion(Matrix33_s00f523a0* dst, const cQuaternion_s00f523a0* q);
-void ComposeTransforms(cTransform_s00f523a0* t);
-void XForm2_PreRotateX(cTransform_s00f523a0* t, float angle);
-void XForm2_PreRotateY(cTransform_s00f523a0* t, float angle);
-void cXform_PreRotateX(cTransform_s00f523a0* t, float angle);
-void EA_Swarm_cTransform_PreRotateY(cTransform_s00f523a0* t, float angle);
-void cSPTransformOps_Assign(cSPTransform_s00f523a0* dst, const void* src);
 
 // ---- zoom-message support (from the s00f526c0 slice) ----
 struct cTerrainSphere_s00f523a0 {
@@ -831,6 +768,7 @@ struct cTerrainSphere_s00f523a0 {
     virtual void v04();
     virtual void v08();
     virtual ::SP::cTerrainMapSet* GetMapSet();   // vtable +0x0c
+    float GetRadius() { return ((float (__thiscall*)(void*))&::FUN_00f987f0)(this); }
 };
 
 
@@ -839,7 +777,8 @@ static __forceinline void __cdecl ApplyStateFromProperty(int value0, float value
 
 extern float g_13fec70;   // 0x013fec70  zoom message limit
 
-struct SlotMessage_s00f523a0 {
+// SP::SlotMessage as the zoom code builds it on the stack; the base part owns the vtable and the reference count.
+struct BehaviorMessage_s00f523a0 {
     void* vtbl;
     long  mRef;
     float mZoom;            // +0x08
@@ -849,203 +788,224 @@ struct SlotMessage_s00f523a0 {
     unsigned m30;           // +0x30
     unsigned pad34;
     unsigned m38;           // +0x38
+    unsigned pad3c;
+
+    __forceinline BehaviorMessage_s00f523a0()
+    {
+        m30 = 0;
+        vtbl = ::vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mRef, 0);
+    }
+};
+struct SlotMessage_s00f523a0 : BehaviorMessage_s00f523a0 {
+    __forceinline SlotMessage_s00f523a0() { vtbl = ::vtbl_SlotMessage; m38 = 0; }
+    __forceinline ~SlotMessage_s00f523a0() { ((::SlotMessage*)this)->Destruct(); }   // 0x00421cf0
+};
+
+typedef rw::math::fpu::Matrix33Template<float, 0> CameraMatrix;
+struct CameraVector : ::rw::math::fpu::Vector3Template<float, 0> {
+    CameraVector() {}
+    CameraVector(float a, float b, float c) { x = a; y = b; z = c; }
+    CameraVector(const CameraVector& o) { x = o.x; y = o.y; z = o.z; }
+};
+// The same three floats without the rw base class: whole-vector copies of the two compile differently.
+struct CameraPosition {
+    float x, y, z;
+    CameraPosition() {}
+    CameraPosition(float a, float b, float c) : x(a), y(b), z(c) {}
+    CameraPosition(const CameraPosition& o) : x(o.x), y(o.y), z(o.z) {}
+};
+// The camera's transform, laid out as EA::Swarm::cTransform, with the operations the camera needs.
+struct CameraTransform {
+    unsigned short mFlags;              // +0x00
+    unsigned short mModificationCount;  // +0x02
+    Vec3f_s00f523a0 mTranslation;       // +0x04
+    float mScale;                       // +0x10
+    Matrix33_s00f523a0 mRotation;       // +0x14
+
+    CameraMatrix& Rotation() { return (CameraMatrix&)mRotation; }
+    const CameraMatrix& Rotation() const { return (const CameraMatrix&)mRotation; }
+
+    __forceinline void SetIdentity()
+    {
+        mFlags = 0;
+        mModificationCount = 0;
+        mTranslation.x = ::s00f502b0::cSPVector3_s00f502b0::ZERO.x;
+        mTranslation.y = ::s00f502b0::cSPVector3_s00f502b0::ZERO.y;
+        mTranslation.z = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
+        mScale = 1.0f;
+        Rotation().Assign((const CameraMatrix&)DAT_016c9174);
+    }
+    CameraPosition& Translation() { return (CameraPosition&)mTranslation; }
+    __forceinline void SetTranslation(CameraPosition position)
+    {
+        Translation() = position;
+        mFlags |= 4;
+        mModificationCount++;
+    }
+    __forceinline void Translate(CameraVector offset)
+    {
+        mFlags |= 4;
+        mModificationCount++;
+        mTranslation.x += offset.x;
+        mTranslation.y += offset.y;
+        mTranslation.z += offset.z;
+    }
+    __forceinline void SetOrientation(const ::rw::math::fpu::QuaternionTemplate<float, 0>& orientation)
+    {
+        CameraMatrix rotation;
+        ::SP::Matrix3FromQuaternion(&rotation, orientation);
+        Rotation() = rotation;
+        mFlags |= 2;
+        mModificationCount++;
+    }
+    __forceinline void TransformBefore(const CameraTransform& first)
+    {
+        CameraTransform copy;
+        copy.mFlags = first.mFlags;
+        copy.mModificationCount = first.mModificationCount;
+        copy.mTranslation.x = first.mTranslation.x;
+        copy.mTranslation.y = first.mTranslation.y;
+        copy.mTranslation.z = first.mTranslation.z;
+        copy.mScale = first.mScale;
+        copy.Rotation().Assign(first.Rotation());
+        ((::PickSrc*)&copy)->Accumulate(*(const ::PickSrc*)this);
+        *(::cSPTransform*)this = *(const ::cSPTransform*)&copy;
+    }
+};
+struct cCameraView : ::s00f502b0::SP::cGameCameraController_s00f502b0 {
+    float mReferenceYaw;                // +0x28c  (name guessed: wrapped together with the current and target yaw)
+    char pad290[0x2b4 - 0x290];
+    float mMinHeightAboveGround;        // +0x2b4  (name guessed)
+    char pad2b8[0x2cc - 0x2b8];
+    CameraTransform mCameraTransform;   // +0x2cc
+    bool mCameraTransformChanged;       // +0x304
+    char pad305[0x30c - 0x305];
+    int mHeightStateProperty;           // +0x30c  (name guessed)
+    float mNearClip;                    // +0x310
+    float mFarClip;                     // +0x314
+    char pad318[0x31a - 0x318];
+    bool mBrushSizeChanged;             // +0x31a  (name guessed)
+    char pad31b[0x365 - 0x31b];
+    void FUN_00f526c0(int ms, ::SP::cViewer* viewer);   // 0x00f526c0
+    bool m_365;                         // +0x365  a virtual at +0x58 gets the time step while this is set
 };
 
 // @ 0x00f523a0
-void __fastcall FUN_00f523a0(int param_1)
+void __fastcall FUN_00f523a0(cCameraView* self)
 {
-    cTransform_s00f523a0   local_a8;
-    cSPTransform_s00f523a0 local_38;
-    Matrix33_s00f523a0     local_5c;
-    Matrix33_s00f523a0     local_24;
-    float        local_6c, local_68, local_64;
-    unsigned     local_60;
-    unsigned short local_70, local_6e;
+    CameraTransform view;
+    view.SetIdentity();
+    const CameraVector forward(DAT_016c91a4, DAT_016c91a8, DAT_016c91ac);
+    const float distance = -self->mCameraDistance.current;
+    view.Translate(CameraVector(forward.x * distance, forward.y * distance, forward.z * distance));
+    ((::XForm2*)&view)->PreRotateX(-self->mCameraPitch.current);
+    ((::XForm2*)&view)->PreRotateY(self->mCameraYaw.current);
 
-    local_a8.mTranslation.x = ::s00f502b0::cSPVector3_s00f502b0::ZERO.x;
-    local_a8.mTranslation.y = ::s00f502b0::cSPVector3_s00f502b0::ZERO.y;
-    local_a8.mModificationCount = 0;
-    local_a8.mTranslation.z = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
-    local_a8.mFlags = 0;
-    local_a8.mScale = 1.0f;
-    Matrix3_Assign(&local_a8.mRotation, &DAT_016c9174);
-
-    local_a8.mFlags |= 4;
-    local_a8.mModificationCount++;
-
-    float f = -*(float*)(param_1 + 0x10c);
-    local_a8.mTranslation.x += DAT_016c91a4 * f;
-    local_a8.mTranslation.y += DAT_016c91a8 * f;
-    local_a8.mTranslation.z += DAT_016c91ac * f;
-
-    XForm2_PreRotateX(&local_a8, *(float*)(param_1 + 0x130));
-    XForm2_PreRotateY(&local_a8, *(float*)(param_1 + 0x154));
-
-    if (*(float*)(param_1 + 0xb8) <= 1.0f && *(float*)(param_1 + 0xb8) != 1.0f) {
-        local_6c = ::s00f502b0::cSPVector3_s00f502b0::ZERO.x;
-        local_68 = ::s00f502b0::cSPVector3_s00f502b0::ZERO.y;
-        local_70 = 0;
-        local_6e = 0;
-        local_64 = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
-        local_60 = 0x3f800000;
-        Matrix3_Assign(&local_5c, &DAT_016c9174);
-        Matrix3FromQuaternion(&local_38.mRotation, (const cQuaternion_s00f523a0*)(param_1 + 0xac));
-        for (int i = 0; i < 9; ++i)
-            local_5c.m[i] = local_38.mRotation.m[i];
-        local_70 |= 2;
-        local_38.mTranslation.x = local_6c;
-        local_6e++;
-        local_38.mTranslation.y = local_68;
-        local_38.mTranslation.z = local_64;
-        local_38.mScale = *(float*)&local_60;
-        local_38.mFlags = local_70;
-        local_38.mModificationCount = local_6e;
-        Matrix3_Assign(&local_24, &local_5c);
-        ComposeTransforms(&local_a8);
-        cSPTransformOps_Assign((cSPTransform_s00f523a0*)&local_a8, &local_38);
+    if (self->mCameraAnchorOrientation.current.w < 1.0f) {
+        CameraTransform turn;
+        turn.SetIdentity();
+        turn.SetOrientation((const ::rw::math::fpu::QuaternionTemplate<float, 0>&)self->mCameraAnchorOrientation.current);
+        view.TransformBefore(turn);
     }
 
-    if ((::s00f4fe50::g_scratchDirectionInit & 1) == 0) ::s00f4fe50::g_scratchDirectionInit |= 1;
+    ::s00f4fe50::cVec3& anchor = ::s00f4fe50::ScratchDirection();
+    const float& radius = self->mCameraAnchorRadius.current;
+    const ::s00f502b0::cSPVector3_s00f502b0& direction = self->mCameraAnchorDirection.current;
+    const CameraVector position(direction.x * radius, direction.y * radius, direction.z * radius);
+    anchor.x = position.x;
+    anchor.y = position.y;
+    anchor.z = position.z;
+    view.Translate(position);
 
-    ::s00f4fe50::g_scratchDirection.x = *(float*)(param_1 + 0x28);
-    local_a8.mFlags |= 4;
-    local_a8.mModificationCount++;
-    ::s00f4fe50::g_scratchDirection.y = *(float*)(param_1 + 0x58) * ::s00f4fe50::g_scratchDirection.x;
-    ::s00f4fe50::g_scratchDirection.z = *(float*)(param_1 + 0x5c) * ::s00f4fe50::g_scratchDirection.x;
-    ::s00f4fe50::g_scratchDirection.x = ::s00f4fe50::g_scratchDirection.x * *(float*)(param_1 + 0x54);
-    local_a8.mTranslation.x += ::s00f4fe50::g_scratchDirection.x;
-    local_a8.mTranslation.y += ::s00f4fe50::g_scratchDirection.y;
-    local_a8.mTranslation.z += ::s00f4fe50::g_scratchDirection.z;
-
-    cXform_PreRotateX(&local_a8, *(float*)(param_1 + 0x26c));
-    EA_Swarm_cTransform_PreRotateY(&local_a8, *(float*)(param_1 + 0x270));
-    cSPTransformOps_Assign((cSPTransform_s00f523a0*)(param_1 + 0x2cc), &local_a8);
-    *(unsigned char*)(param_1 + 0x304) = 0;
+    ((::EA::Swarm::cTransform_s005a2600*)&view)->PreRotateX(self->mCurrentCameraPreRotateX);
+    ((::Transform*)&view)->RotateY(self->mCurrentCameraPreRotateZ);
+    *(::cSPTransform*)&self->mCameraTransform = *(const ::cSPTransform*)&view;
+    self->mCameraTransformChanged = false;
 }
 
-// @ 0x00f526c0
-void cGameCameraController::FUN_00f526c0(int ms, SP::cViewer* viewer)
+__forceinline float Length(CameraPosition v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+__forceinline CameraPosition operator/(const CameraPosition& a, float s)
 {
-    char* base = (char*)this;
+    const float inverse = 1.0f / s;
+    return CameraPosition(inverse * a.x, a.y * inverse, a.z * inverse);
+}
+__forceinline CameraPosition Scaled(CameraPosition a, float s) { a.x *= s; a.y *= s; a.z *= s; return a; }
 
-    float dt = (float)(unsigned)ms * ::C_13f9428;
-    float cap = g_1488874;
-    const float* sel0 = &dt;
-    if (!(g_1488874 > dt)) sel0 = &cap;
-    dt = *sel0;
+// @ 0x00f526c0
+void cCameraView::FUN_00f526c0(int ms, ::SP::cViewer* viewer)
+{
+    const float dt = ::s00f502b0::eastl::min(0.1f, (unsigned)ms * 0.001f);
+    ((cGameCameraController*)this)->DragUpdate(dt);
 
-    DragUpdate(dt);
-
-    float fVar10 = DAT_016c9170;
-    float* pfVar7 = (float*)(base + 0x154);
-    float* pfVar1 = (float*)(base + 0x28c);
-    float* pfVar4 = (float*)(base + 0x15c);
-    float* pfVar8 = pfVar4;
-    if (*pfVar7 < *pfVar4 || *pfVar7 == *pfVar4) pfVar8 = pfVar7;
-    if (*pfVar1 <= *pfVar8 && *pfVar8 != *pfVar1) pfVar8 = pfVar1;
-    if (*pfVar8 <= DAT_016c9170) {
-        pfVar8 = pfVar4;
-        if (*pfVar4 < *pfVar7 || *pfVar4 == *pfVar7) pfVar8 = pfVar7;
-        if (*pfVar8 <= *pfVar1 && *pfVar1 != *pfVar8) pfVar8 = pfVar1;
-        if (*pfVar8 <= -DAT_016c9170 && -DAT_016c9170 != *pfVar8) {
-            *pfVar7 += DAT_016c9170;
-            *pfVar4 += fVar10;
-            *pfVar1 += fVar10;
-        }
+    // Keep the three yaw angles within one turn of zero, moving them together.
+    if (::s00f502b0::eastl::min(::s00f502b0::eastl::min(mCameraYaw.current, mCameraYaw.target), mReferenceYaw) > kYawFullTurn) {
+        mCameraYaw.current -= kYawFullTurn;
+        mCameraYaw.target -= kYawFullTurn;
+        mReferenceYaw -= kYawFullTurn;
     }
-    else {
-        *pfVar7 -= DAT_016c9170;
-        *pfVar4 -= fVar10;
-        *pfVar1 -= fVar10;
+    else if (::s00f502b0::eastl::max(::s00f502b0::eastl::max(mCameraYaw.current, mCameraYaw.target), mReferenceYaw) < -kYawFullTurn) {
+        mCameraYaw.current += kYawFullTurn;
+        mCameraYaw.target += kYawFullTurn;
+        mReferenceYaw += kYawFullTurn;
     }
 
-    if (::g_zero < dt) FUN_00f502b0(dt);
+    if (dt > 0.0f) FUN_00f502b0(dt);
 
-    cTerrainSphere_s00f523a0* sphere = ((::s00f523a0::cTerrainSphere_s00f523a0*)::SP::ActiveTerrainSphere());
+    cTerrainSphere_s00f523a0* const sphere = (cTerrainSphere_s00f523a0*)::SP::ActiveTerrainSphere();
     if (sphere != 0) {
-        float a = *(float*)(base + 0x2d0);
-        float b = *(float*)(base + 0x2d4);
-        float c = *(float*)(base + 0x2d8);
-        float len = (float)sqrt((double)(a * a + b * b + c * c));
-        float h = ::FUN_00f987f0((TerrainSphere*)sphere, (void*)0);
-        *(float*)(base + 0x274) = len - h;
-        ApplyStateFromProperty(*(int*)(base + 0x30c), len - h);
+        mCurrentCameraHeightAboveWater = (float)sqrt(mCameraTransform.mTranslation.x * mCameraTransform.mTranslation.x
+                                               + mCameraTransform.mTranslation.y * mCameraTransform.mTranslation.y
+                                               + mCameraTransform.mTranslation.z * mCameraTransform.mTranslation.z)
+                                         - sphere->GetRadius();
+        ApplyStateFromProperty(mHeightStateProperty, mCurrentCameraHeightAboveWater);
     }
 
-    FUN_00f523a0((int)this);
+    s00f523a0::FUN_00f523a0(this);
 
-    if (*(char*)(base + 0x365) != 0)
+    if (m_365)
         (**(void (__thiscall**)(void*, float))(*(int*)this + 0x58))(this, dt);
 
-    if (*(char*)(base + 0x31a) != 0) {
-        *(char*)(base + 0x31a) = 0;
-        UpdateBrushSize();
+    if (mBrushSizeChanged) {
+        mBrushSizeChanged = false;
+        ((cGameCameraController*)this)->UpdateBrushSize();
     }
 
+    // Push the camera out when it is too close to the ground or the water below it.
     if (sphere != 0) {
-        float pos[3];
-        pos[0] = *(float*)(base + 0x2d0);
-        pos[1] = *(float*)(base + 0x2d4);
-        pos[2] = *(float*)(base + 0x2d8);
-        float hv = sphere->GetMapSet()->GetHeightAt(*(const ::cSPVector3*)pos);
-        float hz = ::FUN_00f987f0((TerrainSphere*)sphere, (void*)0);
-        float* sel = &hz;
-        if (hz <= hv) sel = &hv;
-        float radius = *(float*)(base + 0x2b4) + *sel;
-        float len = (float)sqrt((double)(pos[0] * pos[0] + (pos[1] * pos[1] + pos[2] * pos[2])));
-        if (len < radius) {
-            *(unsigned short*)(base + 0x2cc) |= 4;
-            *(short*)(base + 0x2ce) += 1;
-            float inv = 1.0f / len;
-            *(float*)(base + 0x2d0) = (inv * pos[0]) * radius;
-            *(float*)(base + 0x2d4) = (pos[1] * inv) * radius;
-            *(float*)(base + 0x2d8) = (pos[2] * inv) * radius;
-            float d = radius - len;
-            if (*(float*)(base + 0x20) <= *(float*)(base + 0x1c)) {
-                d = *(float*)(base + 0x30) + d;
-                *(float*)(base + 0x30) = d;
-                *(float*)(base + 0x2c) = d;
-                *(float*)(base + 0x28) = d;
-                *(float*)(base + 0x24) = d;
-                *(float*)(base + 0x34) = d * ::g_zero;
-                *(float*)(base + 0x38) = d * ::g_zero;
-                *(char*)(base + 0x18) = 0;
-                *(char*)(base + 0x19) = 0;
+        const CameraPosition position = mCameraTransform.Translation();
+        const float ground = sphere->GetMapSet()->GetHeightAt((const ::cSPVector3&)position);
+        const float lowest = mMinHeightAboveGround + ::s00f502b0::eastl::max(ground, sphere->GetRadius());
+        const float length = Length(position);
+        if (length < lowest) {
+            mCameraTransform.SetTranslation(Scaled(position / length, lowest));
+
+            const float delta = lowest - length;
+            if (mCameraAnchorRadius.targetTime > mCameraAnchorRadius.currentTime) {
+                const int count = mDistanceSpline.mPoints.size();
+                // "count > i", not "i < count": cl unrolls the loop for the latter and retail did not.
+                for (int i = 0; count > i; ++i)
+                    mDistanceSpline.mPoints[i] += delta;
+                mCameraAnchorRadius.current += delta;
+                mCameraAnchorRadius.end += delta;
+                mCameraAnchorRadius.target += delta;
+                mCameraAnchorRadius.velocity = ::s00f502b0::eastl::max(0.0f, mCameraAnchorRadius.velocity);
             }
-            else {
-                int n = (*(int*)(base + 0x184) - *(int*)(base + 0x180)) >> 2;
-                for (int i = 0; i < n; ++i) {
-                    float* e = (float*)(*(int*)(base + 0x180) + i * 4);
-                    *e = d + *e;
-                }
-                *(float*)(base + 0x28) = *(float*)(base + 0x28) + d;
-                *(float*)(base + 0x2c) = *(float*)(base + 0x2c) + d;
-                *(float*)(base + 0x30) = *(float*)(base + 0x30) + d;
-                float zero = 0.0f;
-                float* pfD = (float*)(base + 0x34);
-                float* sel2 = pfD;
-                if (*pfD <= 0.0f) sel2 = &zero;
-                *pfD = *sel2;
-            }
+            else
+                mCameraAnchorRadius.SetImmediately(mCameraAnchorRadius.target + delta);
         }
     }
 
-    viewer->SetBasisPtr(base + 0x2cc);
-    viewer->SetNearClip(*(float*)(base + 0x310));
-    viewer->SetFarClip(*(float*)(base + 0x314));
+    viewer->SetBasisPtr(&mCameraTransform);
+    viewer->SetNearClip(mNearClip);
+    viewer->SetFarClip(mFarClip);
 
-    EA::Messaging::Server* server = ::SP::MessageServer();
+    EA::Messaging::Server* const server = ::SP::MessageServer();
     if (server != 0) {
         SlotMessage_s00f523a0 msg;
-        msg.m38 = 0;
-        msg.vtbl = ::vtbl_UI_BehaviorMessage;
-        _InterlockedExchange(&msg.mRef, 0);
-        msg.m30 = 0;
-        msg.mZoom = *(float*)(base + 0x10c);
+        msg.mZoom = mCameraDistance.current;
         msg.mLimit = g_13fec70;
-        msg.vtbl = ::vtbl_SlotMessage;
         server->MessageSend(0x60e4e46e, &msg, 0);
-        ((::SlotMessage*)&msg)->Destruct();   // 0x00421cf0
     }
 }
 
@@ -1085,19 +1045,35 @@ struct CloudAdvance { float a, b; char* data; };
 struct CmdSink3;
 struct CmdSink2;
 
+// What to draw: the resource, its level of detail and its kind (0x20 bytes, at +0x108 of the description).
+struct cCloudResourceKey {
+    int64_t mId;                    // 0x00
+    uint8_t mLod;                   // 0x08
+    uint8_t mKind;                  // 0x09  15: the level of detail is looked up from the id
+    uint16_t mUnk0a;
+    uint32_t mUnk0c[3];             // 0x0c
+    int64_t mTextureId;             // 0x18  (name guessed)
+};
+struct cCloudDescription_s00f58240 {
+    char    mPad00[0x108];
+    cCloudResourceKey mKey;         // 0x108
+    char    mPad128;
+    uint8_t mParamIndex;            // 0x129
+};
+
 struct CmdSink {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(unsigned char a, void* b);              // +0x10
+    virtual void v4(int lod, void* b);                      // +0x10
     virtual CmdSink3* v5();                                 // +0x14
-    virtual char v6(void* a, void* b, void* c);             // +0x18
+    virtual bool v6(void* a, const cCloudResourceKey& key, int* handle);    // +0x18
     virtual void v7(int a);                                 // +0x1c
     virtual void v8();                                      // +0x20
-    virtual void v9(int a, int b);                          // +0x24
+    virtual void v9(int handle, bool enable);                          // +0x24
     virtual void v10();                                     // +0x28
-    virtual char v11(void* a, void* b, void* c);            // +0x2c
+    virtual bool v11(void* a, const cCloudResourceKey& key, int* handle);   // +0x2c
     virtual void v12(int a);                                // +0x30
     virtual void v13();                                     // +0x34
-    virtual void v14(int a, int b);                         // +0x38
+    virtual void v14(int handle, bool enable);                         // +0x38
 };
 
 struct CmdSink2 {
@@ -1108,7 +1084,7 @@ struct CmdSink2 {
 struct CmdSink3 {
     virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3();
     virtual void r4(); virtual void r5(); virtual void r6(); virtual void r7(); virtual void r8();
-    virtual char r9(int a, int b, int c);                   // +0x24
+    virtual unsigned char r9(int64_t id, int lod);          // +0x24
 };
 
 struct CmdOwner {
@@ -1125,7 +1101,7 @@ struct cCloudCmdState {
     char     pad0d;
     uint8_t  b0e;                   // +0x0e
     char     pad0f[0x1c - 0x0f];
-    char*    p1c;                   // +0x1c
+    cCloudDescription_s00f58240* mDesc;   // +0x1c
     char     pad20[0x28 - 0x20];
     CmdOwner* mOwner;               // +0x28
     char     pad2c[0xcc - 0x2c];
@@ -1135,15 +1111,14 @@ struct cCloudCmdState {
     char     pad144[0x180 - 0x144];
     int      i180;                  // +0x180
     char     pad184[0x1d8 - 0x184];
-    int      i1d8;                  // +0x1d8
-    int      i1dc;                  // +0x1dc
+    int64_t  mId;                   // +0x1d8
     char     pad1e0[0x230 - 0x1e0];
     int      i230;                  // +0x230
     int      i234;                  // +0x234
     char     b238[4];               // +0x238
     uint8_t  b23c;                  // +0x23c
 
-    bool Process(int mode, int* args, int argc);    // 0x00f58240
+    bool Process(int param, int* args, int argc);    // 0x00f58240
     void SetEnabled(char e);
 };
 
@@ -1180,87 +1155,73 @@ __declspec(noinline) bool __cdecl AdvanceCloud(CloudAdvance_s00f58120* o, float 
     return 1;
 }
 
+// Sets a parameter of the running effect: 0 and 1 replace the resource it draws with (for the two kinds of handle; args[1],
+// if given, must name this effect's parameter), 2 stores args[0].  `this` is the effect's third base (object + 8).
 // @ 0x00f58240
-bool cCloudCmdState::Process(int mode, int* args, int argc)
+bool cCloudCmdState::Process(int param, int* args, int argc)
 {
-    if (mode == 0) {
-        if (argc > 1 && args[1] != (int)(uint8_t)p1c[0x129])
-            return 1;
-        int v = args[0];
-        if (i1d8 == v && i1dc == (v >> 31))
-            return 1;
-        i1d8 = v;
-        i1dc = v >> 31;
+    switch (param) {
+    case 0: {
+        if (argc >= 2 && args[1] != mDesc->mParamIndex)
+            break;
+        const int64_t id = args[0];
+        if (mId == id)
+            break;
+        mId = id;
         if (i230 < 0)
-            return 1;
+            break;
 
-        CmdSink* p = mOwner->o8();
-        p->v12(i230);
-
-        uint32_t local[8];
-        memcpy(local, p1c + 0x108, 0x20);
-        ((uint8_t*)local)[8] = 9;
-        if (((uint8_t*)local)[9] == 0x0f) {
-            CmdSink2* q = mOwner->o12();
-            CmdSink3* r = q->q5();
-            ((uint8_t*)local)[8] = (uint8_t)r->r9((int)local[6], (int)local[7], 9);
+        CmdSink* const sink = mOwner->o8();
+        sink->v12(i230);
+        cCloudResourceKey key(mDesc->mKey);
+        key.mId = mId;
+        key.mLod = 9;
+        if (key.mKind == 15)
+            key.mLod = mOwner->o12()->q5()->r9(key.mTextureId, key.mLod);
+        if (sink->v11(((char*)this - 8) ? ((char*)this - 4) : 0, key, &i230)) {
+            b23c = key.mLod;
+            sink->v4(b23c, b238);
+            if (b0c && b0e)
+                sink->v14(i230, true);
+        } else {
+            i230 = -1;
         }
-
-        char* arg = ((char*)this - 8) ? ((char*)this - 4) : 0;
-        if (p->v11(arg, local, &i230)) {
-            b23c = ((uint8_t*)local)[8];
-            p->v4(b23c, b238);
-            if (!b0c)
-                return 1;
-            if (!b0e)
-                return 1;
-            p->v14(i230, 1);
-            return 1;
-        }
-        i230 = -1;
-        return 1;
+        break;
     }
-    if (mode == 1) {
-        if (argc > 1 && args[1] != (int)(uint8_t)p1c[0x129])
-            return 1;
-        int v = args[0];
-        if (i1d8 == v && i1dc == (v >> 31))
-            return 1;
-        i1d8 = v;
-        i1dc = v >> 31;
+    case 1: {
+        if (argc >= 2 && args[1] != mDesc->mParamIndex)
+            break;
+        const int64_t id = args[0];
+        if (mId == id)
+            break;
+        mId = id;
         if (i234 < 0)
-            return 1;
+            break;
 
-        CmdSink* p = mOwner->o8();
-        p->v7(i234);
-
-        uint32_t local[8];
-        memcpy(local, p1c + 0x108, 0x20);
-        ((uint8_t*)local)[8] = 0;
-        if (((uint8_t*)local)[9] == 0x0f) {
-            CmdSink2* q = mOwner->o12();
-            CmdSink3* r = q->q5();
-            ((uint8_t*)local)[8] = (uint8_t)r->r9((int)local[0], (int)local[1], 0);
+        CmdSink* const sink = mOwner->o8();
+        sink->v7(i234);
+        cCloudResourceKey key(mDesc->mKey);
+        key.mId = mId;
+        key.mLod = 0;
+        if (key.mKind == 15)
+            key.mLod = mOwner->o12()->q5()->r9(key.mId, key.mLod);
+        if (sink->v6((char*)this - 8, key, &i234)) {
+            b23c = key.mLod;
+            sink->v4(b23c, b238);
+            if (b0c && b0e)
+                sink->v9(i234, true);
+        } else {
+            i234 = -1;
         }
-
-        if (p->v6((char*)this - 8, local, &i234)) {
-            b23c = ((uint8_t*)local)[8];
-            p->v4(b23c, b238);
-            if (!b0c)
-                return 1;
-            if (!b0e)
-                return 1;
-            p->v9(i234, 1);
-            return 1;
-        }
-        i234 = -1;
-        return 1;
+        break;
     }
-    if (mode == 2) {
+    case 2:
         i180 = args[0];
-        return 1;
+        break;
+    default:
+        return false;
     }
-    return 0;
+    return true;
 }
 
 struct CmdSink3_s00f58520;
@@ -1481,7 +1442,7 @@ struct cSwarmField {
     void Release();
     void Reset(int arg);
     void SetObject(void* obj);
-    void Update(void* p, void* arg);
+    bool Update(void* p, void* arg);
     void SetPoint(float* p);
     __forceinline void WorldToSwarm(SwarmVec3_s00f585b0* point) const { mTransform.ToLocal(point); }
     __forceinline void WorldToField(SwarmVec3_s00f585b0* point) const { WorldToSwarm(point); }
@@ -1730,12 +1691,12 @@ struct cSwarmParams_s00f585b0 {
 };
 // A member read through a null-checked accessor: the value is loaded into a register of its own.
 static __forceinline int LoadValue(const int& member) { return member ? member : 0; }
-extern "C" void __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
+extern "C" bool __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
                                      float a5, void* a6, void* a7, void* a8,
                                      bool a9, void* a10, int a11);
 
 // @ 0x00f58a60
-void cSwarmField::Update(void* p, void* arg)
+bool cSwarmField::Update(void* p, void* arg)
 {
     const cSwarmFieldInfo_s00f585b0* info = (const cSwarmFieldInfo_s00f585b0*)m_owner;
     const cSwarmParams_s00f585b0* q = (const cSwarmParams_s00f585b0*)p;
@@ -1743,7 +1704,7 @@ void cSwarmField::Update(void* p, void* arg)
     if (!info->mCurve.empty())
         v = v * SampleFloatCurve(info->mCurve, FloatValue_s00f585b0(q->mTime / q->mDuration));
     const FloatValue_s00f585b0 scale(mTransform.mScale);
-    FUN_00a7f5a0(m_2c, m_30, m_1ec, LoadValue(m_204), scale.v * v, arg,
+    return FUN_00a7f5a0(m_2c, m_30, m_1ec, LoadValue(m_204), scale.v * v, arg,
                  (char*)p + 0x10, (char*)p + 0x1c, m_16 == 0,
                  &mTransform, 0);
 }
@@ -1881,8 +1842,18 @@ namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0
 
 namespace s00f59370 {
 
-struct Vec3 { float x, y, z; Vec3() {} Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {} Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {} };
-struct cTransform_s00f59370 { Vec3 mTranslation; float mScale; };
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+    const float& operator[](int i) const { return (&x)[i]; }
+    Vec3 operator-(const Vec3& v) const { return Vec3(x - v.x, y - v.y, z - v.z); }
+    Vec3& operator+=(const Vec3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+// The largest float.  Retail reads it from the datum at 0x015b0c34, which this file must own: only for a file-static
+// float does cl move the load in front of the stores to the object.
+static float sMaxFloat = 3.402823466e+38f;
 struct cSPTransformOps_s00f59370 {
     unsigned short mFlags;                  // 0x00, bit 1: has rotation
     unsigned short mPad;                    // 0x02
@@ -1891,73 +1862,74 @@ struct cSPTransformOps_s00f59370 {
     float mRotation[3][3];                  // 0x14, row vectors
     void Assign(const void* src) { *(::cSPTransform*)this = *(const ::cSPTransform*)src; }   // 0x00537dc0
     void InverseTransformPoint(Vec3* v) const { ((const ::EA::Swarm::cTransform*)this)->BackTransformPoint(*(::rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x007cda70
+    Vec3 RotateVector(const Vec3& v) const
+    {
+        return Vec3((mRotation[1][0] * v.y + mRotation[2][0] * v.z) + mRotation[0][0] * v.x,
+                    (mRotation[1][1] * v.y + mRotation[2][1] * v.z) + mRotation[0][1] * v.x,
+                    (mRotation[1][2] * v.y + mRotation[2][2] * v.z) + mRotation[0][2] * v.x);
+    }
     void InverseRotateVector(Vec3* v) const;                  // 0x00a7ca50
     void TransformDirection(Vec3* v) const { ((::GroundCoverTransform*)this)->TransformVectorByMatrix(&v->x); }   // 0x007cdee0
+    void TransformPoint(Vec3& v) const
+    {
+        if (mFlags & 2) {
+            const float (&R)[3][3] = mRotation;
+            v = Vec3(R[0][0] * v.x + R[1][0] * v.y + R[2][0] * v.z, R[0][1] * v.x + R[1][1] * v.y + R[2][1] * v.z,
+                     R[0][2] * v.x + R[1][2] * v.y + R[2][2] * v.z);
+        }
+        {
+            const float x = v.x * mScale, y = v.y * mScale, z = v.z * mScale;
+            v.x = x; v.y = y; v.z = z;
+        }
+        {
+            const float x = v.x + mTranslation.x, y = v.y + mTranslation.y, z = v.z + mTranslation.z;
+            v.x = x; v.y = y; v.z = z;
+        }
+    }
 };
+inline void MoveBy(Vec3& point, const Vec3 offset) { point.x += offset.x; point.y += offset.y; point.z += offset.z; }
+struct cBounds_s00f59370 {
+    Vec3 mMin;                              // 0x00  +/- FLT_MAX: infinite / empty
+    Vec3 mMax;                              // 0x0c
+    void Translate(Vec3 offset)
+    {
+        if (mMin[0] != sMaxFloat && mMin[0] != -sMaxFloat) {
+            MoveBy(mMin, offset);
+            mMax += offset;
+        }
+    }
+};
+// The effect object seen from its second base (cSwarmField + 8).
 struct cParticlesForceStep_s00f59370 {
     char mPad00[0xa0];
-    float mAccA0X;                  // 0xa0
-    float mAccA0Y;                  // 0xa4
-    float mAccA0Z;                  // 0xa8
-    float mAccAcX;                  // 0xac
-    float mAccAcY;                  // 0xb0
-    float mAccAcZ;                  // 0xb4
-    Vec3 mVelocity;                 // 0xb8
-    cSPTransformOps_s00f59370 mXformA;      // 0xc4
-    cSPTransformOps_s00f59370 mXformB;      // 0xfc
+    cBounds_s00f59370 mBounds;              // 0xa0
+    char mPadb8[0xbc - 0xb8];
+    Vec3 mPosition;                         // 0xbc
+    cSPTransformOps_s00f59370 mXformA;      // 0xc8
+    cSPTransformOps_s00f59370 mXformB;      // 0x100
     char mPad138[0x1e0 - 0x138];
-    void* mPtr1e0;
+    float* mPtr1e0;                         // 0x1e0
     char mPad1e4[0x1f8 - 0x1e4];
-    unsigned char mFlag1f8;         // 0x1f8
+    unsigned char mFlag1f8;                 // 0x1f8
     void FUN_00f59370(const void* a, const void* b);       // 0x00f59370
 };
-extern "C" const float g_noDirection;       // 0x015b0c34
 
+// Takes over the source transform `a` and the rigid transform `b`, recomputes the effect's position from them and moves
+// the bounding box by the same distance.
 // @ 0x00f59370
 void cParticlesForceStep_s00f59370::FUN_00f59370(const void* a, const void* b)
 {
     mXformA.Assign(a);
     mXformB.Assign(b);
     if (mPtr1e0)
-        ((::s00f585b0::cSwarmField*)((char*)this - 8))->SetPoint((float*)mPtr1e0);
+        ((::s00f585b0::cSwarmField*)((char*)this - 8))->SetPoint(mPtr1e0);
     mFlag1f8 = 0;
 
-    Vec3 prev = mVelocity;
-    mVelocity = mXformA.mTranslation;
-
-    if (mXformB.mFlags & 2)
-    {
-        float x = mVelocity.x;
-        float y = mVelocity.y;
-        float z = mVelocity.z;
-        const float (&R)[3][3] = mXformB.mRotation;
-        mVelocity.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
-        mVelocity.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
-        mVelocity.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
-    }
-
-    float s = mXformB.mScale;
-    mVelocity.z = mVelocity.z * s;
-    mVelocity.y = s * mVelocity.y;
-    mVelocity.x = s * mVelocity.x;
-    mVelocity.x = mXformB.mTranslation.x + mVelocity.x;
-    mVelocity.y = mXformB.mTranslation.y + mVelocity.y;
-    mVelocity.z = mXformB.mTranslation.z + mVelocity.z;
-
-    float noDir = g_noDirection;
-    if (mAccA0X == noDir)
-        return;
-    float dx = mVelocity.x - prev.x;
-    float dy = mVelocity.y - prev.y;
-    float dz = mVelocity.z - prev.z;
-    if (mAccA0X == noDir || mAccA0X == -noDir)
-        return;
-    mAccA0X = mAccA0X + dx;
-    mAccA0Y = dy + mAccA0Y;
-    mAccA0Z = dz + mAccA0Z;
-    mAccAcX = mAccAcX + dx;
-    mAccAcY = dy + mAccAcY;
-    mAccAcZ = dz + mAccAcZ;
+    const Vec3 oldPosition(mPosition);
+    mPosition = mXformA.mTranslation;
+    mXformB.TransformPoint(mPosition);
+    if (mBounds.mMin.x != sMaxFloat)
+        mBounds.Translate(mPosition - oldPosition);
 }
 
 struct cRigidTransform_s00f59370 {
@@ -1995,6 +1967,7 @@ struct cParticlesDescription_s00f59370 {
     float mMapRepulseDistance;              // 0x1cc
     float mMapRepulseKillHeight;            // 0x1d0
     float mProbabilityDeath;                // 0x1d4
+    bool TestFlag(unsigned bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 struct cParticle_s00f59370 {
     char mPad0[0x10];
@@ -2195,8 +2168,20 @@ bool cParticlesEffect_s00f59370::ApplyForceMap(cParticle_s00f59370* particle, fl
     return true;
 }
 
-struct Vector2_s00f59e40 { float x, y; };
-static __forceinline float RandomInRange(const Vector2_s00f59e40& range) { return ::SP::RandomInRange((const TuningRange&)range); }   // 0x004df2d0
+struct Vector2_s00f59e40 {
+    float x, y;
+    Vector2_s00f59e40() {}
+    Vector2_s00f59e40(float a, float b) : x(a), y(b) {}
+    Vector2_s00f59e40(const Vector2_s00f59e40& v) : x(v.x), y(v.y) {}
+    Vector2_s00f59e40& operator=(const Vector2_s00f59e40& v) { x = v.x; y = v.y; return *this; }
+};
+// The caller goes on in full x87 precision, so the result is read as a double here.
+static __forceinline double RandomInRange(const Vector2_s00f59e40& range)   // 0x004df2d0
+{
+    typedef float  (*FloatFn)(const TuningRange&);
+    typedef double (*DoubleFn)(const TuningRange&);
+    return reinterpret_cast<DoubleFn>(static_cast<FloatFn>(&::SP::RandomInRange))((const TuningRange&)range);
+}
 
 struct cParticlesForceEval_s00f59e40
 {
@@ -2217,79 +2202,55 @@ struct cParticlesForceEval_s00f59e40
     char mPad1d4[0x1dc - 0x1d4];                    // 0x1d4
     float mRangeMax;                                // 0x1dc
 
+    // name guessed: flag 6 limits the height, flag 7 makes it a chance
+    __forceinline bool IsHeightAccepted(float height) const
+    {
+        if (mDesc->TestFlag(6)) {
+            if (height < mMinHeight || height > mMaxHeight)
+                return false;
+        } else if (mDesc->TestFlag(7)) {
+            if (!(SP::sMathRandom.RandomDoubleUniform() < height))
+                return false;
+        }
+        return true;
+    }
     bool PlaceOnSurface(cParticle_s00f59370* particle);       // 0x00f59e40
 };
 
 // @ 0x00f59e40
 bool cParticlesForceEval_s00f59e40::PlaceOnSurface(cParticle_s00f59370* particle)
 {
-    Vec3 p(particle->mPosition.x, particle->mPosition.y, particle->mPosition.z);
-
-    if (mForceMapInWorldSpace)
-    {
-        if (mXformA.mFlags & 2)
-        {
-            float x = p.x;
-            float y = p.y;
-            float z = p.z;
-            const float (&R)[3][3] = mXformA.mRotation;
-            p.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
-            p.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
-            p.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
-        }
-        float s = mXformA.mScale;
-        Vec3 q(mXformA.mTranslation.x + s * p.x,
-               mXformA.mTranslation.y + s * p.y,
-               mXformA.mTranslation.z + s * p.z);
-        if (mXformB.mFlags & 2)
-        {
-            float x = q.x;
-            float y = q.y;
-            float z = q.z;
-            const float (&R)[3][3] = mXformB.mRotation;
-            q.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
-            q.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
-            q.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
-        }
-        float s2 = mXformB.mScale;
-        p.x = mXformB.mTranslation.x + s2 * q.x;
-        p.y = mXformB.mTranslation.y + s2 * q.y;
-        p.z = mXformB.mTranslation.z + s2 * q.z;
+    Vec3 pos;
+    pos.x = particle->mPosition.x;
+    pos.y = particle->mPosition.y;
+    pos.z = particle->mPosition.z;
+    if (mForceMapInWorldSpace) {
+        mXformA.TransformPoint(pos);
+        mXformB.TransformPoint(pos);
     }
 
-    if (!mForceMap || !mForceMap->PointInMap(p))
+    IEffectMap_s00f59370* map = mForceMap;
+    if (!map)
+        return false;
+    if (!map->PointInMap(pos))
         return false;
 
-    float h = mForceMap->Height(p);
-    p.z = h;
-    unsigned int flags = mDesc->mFlags;
-    if ((flags >> 6) & 1)
-    {
-        if (mMinHeight > h)
-            return false;
-        if (h > mMaxHeight)
-            return false;
-    }
-    else if ((flags >> 7) & 1)
-    {
-        if (!(h > SP::sMathRandom.RandomDoubleUniform()))
-            return false;
-    }
-    if ((mDesc->mFlags >> 5) & 1)
-    {
+    const float height = mForceMap->Height(pos);
+    if (!IsHeightAccepted(height))
+        return false;
+
+    if (mDesc->TestFlag(5)) {
+        pos.z = height;
         Vector2_s00f59e40 range;
-        range.x = mRangeMin;
-        range.y = mRangeMax;
-        p.z = h + RandomInRange(range);
+        range = Vector2_s00f59e40(mRangeMin, mRangeMax);
+        pos.z += RandomInRange(range);
     }
-    if (mForceMapInWorldSpace)
-    {
-        mXformB.InverseTransformPoint(&p);
-        mXformA.InverseTransformPoint(&p);
+
+    if (mForceMapInWorldSpace) {
+        mXformB.InverseTransformPoint(&pos);
+        mXformA.InverseTransformPoint(&pos);
     }
-    particle->mPosition.x = p.x;
-    particle->mPosition.y = p.y;
-    particle->mPosition.z = p.z;
+    particle->mPosition = pos;
     return true;
 }
 
@@ -3533,17 +3494,11 @@ void WriteParticleQuadsHeight(EmitterContextLocal_s00f5dbb0* ctx, VertexWriter_s
 // ---------------------------------------------------------------------------------------------
 // slice s00f5e910 -- particle initialisation / motion
 // ---------------------------------------------------------------------------------------------
-// Support types for 0x00f5e910. They use the exact names and scope of the slice's EA::Swarm types so
-// the compiler emits the same call relocations. Vector3 is only forward declared: its real definition
-// lives in a generated header under src/game/include, which we must not copy.
 namespace EA { namespace Swarm {
 
-struct Vector3;
-
-struct cParticleBase_s00f5e910_local { float mAge, mLife; float mPosition[3], mVelocity[3]; };
 struct cParticle {
     void* mpNext; void* mpPrev;
-    cParticleBase_s00f5e910_local mBase;
+    cParticleBase mBase;                                       // 0x08
     float mSize, mAspectRatio, mRotation, mAlpha;
     float mColor[3];
     uint8_t mFrame; uint8_t mUnused[3];
@@ -3551,97 +3506,68 @@ struct cParticle {
 struct cParticlesDescription {
     uint32_t mPad0[2]; uint32_t mFlags;
     uint8_t mPad0c[0x158 - 0x0c];
-    float mField158;
+    float mField158;                                           // 0x158 drag
     uint8_t mPad15c[0x238 - 0x15c];
-    void* mImpulseTable;
+    cAttractor mAttractor;                                     // 0x238
+    bool TestFlag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 struct cParticleUpdateParams {
     uint8_t mPad00[0x6c];
-    float mImpulse[3];
+    rw::math::fpu::Vector3Template<float, 0> mImpulse;         // 0x6c
     uint8_t mPad78[0x1c];
-    float mTarget[3];
-    float mFieldA0;
+    rw::math::fpu::Vector3Template<float, 0> mTarget;          // 0x94
+    float mFieldA0;                                            // 0xa0
     uint8_t mPadA4[0x114];
-    uint32_t mField1b8;
+    uint32_t mField1b8;                                        // 0x1b8 the force map
 };
-
-__forceinline bool ApplyDirectedImpulse(const void* table, const Vector3* direction, float scale, Vector3* out) {   // 0x00a79500
-    return ApplyAttractor(*(const cAttractor*)table, *(const rw::math::fpu::Vector3Template<float, 0>*)direction, scale, (rw::math::fpu::Vector3Template<float, 0>*)out);
-}
-bool FUN_00f58a60(cParticle* particle, const Vector3* previousPosition);                            // 0x00f58a60
-bool ApplyForceMap(cParticle* particle, float dt);                                                  // 0x00f595e0
 
 }} // namespace EA::Swarm
 
 using namespace EA::Swarm;
 
 namespace s00f5e910 {
-
-struct cParticleStub { float age, life, x, y, z, vx, vy, vz; };
-struct cParticlesEffect {
-    void* mpDescription;
-    void InitParticleQuadTables(bool b);
-    void Emit(cParticleStub* p, float t);
-    void Kill(cParticleStub* p);
-};
-
+static inline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+static inline cSPVector3& operator*=(cSPVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+static inline const float& MinRef(const float& a, const float& b) { return b < a ? b : a; }
 } // namespace s00f5e910
+extern "C" const float g_148f074;   // 0x0148f074  0.06666667f, the longest time step
 
+// Moves one particle by dt in steps of at most 1/15 s; false when it has expired or was killed.
 // @ 0x00f5e910
 bool UpdateParticleMotion(cParticle* particle, float dt,
                           cParticlesDescription* desc, cParticleUpdateParams* params)
 {
-    float age = particle->mBase.mAge + dt;
-    particle->mBase.mAge = age;
-    if (particle->mBase.mLife <= age)
+    using namespace s00f5e910;
+    particle->mBase.mAge += dt;
+    if (particle->mBase.mAge >= particle->mBase.mLife)
         return false;
 
-    for (;;) {
-        float step;
-        if (dt > 0.06666667f)
-            step = 0.06666667f;
-        else
-            step = dt;
+    cSPVector3& position = (cSPVector3&)particle->mBase.mPosition;
+    cSPVector3& velocity = (cSPVector3&)particle->mBase.mVelocity;
+    do {
+        const float step = MinRef(dt, g_148f074);
+        const cSPVector3 oldPosition(position);
+        position += velocity * step;
 
-    float oldPosition[3];
-    oldPosition[0] = particle->mBase.mPosition[0];
-    oldPosition[1] = particle->mBase.mPosition[1];
-    oldPosition[2] = particle->mBase.mPosition[2];
-    particle->mBase.mPosition[0] = oldPosition[0] + particle->mBase.mVelocity[0] * step;
-    particle->mBase.mPosition[1] = oldPosition[1] + particle->mBase.mVelocity[1] * step;
-    particle->mBase.mPosition[2] = oldPosition[2] + particle->mBase.mVelocity[2] * step;
-
-        float impulse[3];
-        impulse[0] = params->mImpulse[0];
-        impulse[1] = params->mImpulse[1];
-        impulse[2] = params->mImpulse[2];
-        if (((desc->mFlags >> 23) & 1) != 0) {
-            float direction[3];
-            direction[0] = params->mTarget[0] - particle->mBase.mPosition[0];
-            direction[1] = params->mTarget[1] - particle->mBase.mPosition[1];
-            direction[2] = params->mTarget[2] - particle->mBase.mPosition[2];
-            if (!ApplyDirectedImpulse(desc->mImpulseTable, (const Vector3*)direction,
-                                      params->mFieldA0, (Vector3*)impulse))
+        rw::math::fpu::Vector3Template<float, 0> impulse = params->mImpulse;
+        if (desc->TestFlag(23)) {
+            const cSPVector3 direction = (const cSPVector3&)params->mTarget - position;
+            if (!ApplyAttractor(desc->mAttractor, direction, params->mFieldA0, &impulse))
                 return false;
         }
+        velocity += (const cSPVector3&)impulse * step;
+        velocity *= 1.0f - desc->mField158 * step;
 
-        particle->mBase.mVelocity[0] += impulse[0] * step;
-        particle->mBase.mVelocity[1] += impulse[1] * step;
-        particle->mBase.mVelocity[2] += impulse[2] * step;
-        float damping = 1.0f - desc->mField158 * step;
-        particle->mBase.mVelocity[0] *= damping;
-        particle->mBase.mVelocity[1] *= damping;
-        particle->mBase.mVelocity[2] *= damping;
-
-        if (((desc->mFlags >> 12) & 1) != 0 && !FUN_00f58a60(particle, (const Vector3*)oldPosition))
+        if (desc->TestFlag(12) && !((::s00f585b0::cSwarmField*)params)->Update(particle, (void*)&oldPosition))
             return false;
-        if (params->mField1b8 != 0 && !ApplyForceMap(particle, step))
+        if (params->mField1b8 != 0 && !((::s00f59370::cParticlesEffect_s00f59370*)params)->ApplyForceMap((::s00f59370::cParticle_s00f59370*)particle, step))
             return false;
 
         dt -= step;
-        if (dt <= 0.0f)
-            return true;
-    }
+    } while (dt > 0.0f);
+    return true;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4460,7 +4386,6 @@ float kYawInterpolationTime = 0.2f;   // 0x015b0a80
 }}
 namespace s00f523a0 {
 float g_13fec70 = 1500.0f;   // 0x013fec70
-float DAT_016c9170;   // 0x016c9170
 Matrix33_s00f523a0 DAT_016c9174;   // 0x016c9174
 }
 namespace s00f5e910_swarm {

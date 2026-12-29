@@ -1,8 +1,11 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?Shutdown@cSPMissionFlight101@@QAEXXZ  00c557f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFlight101.cpp  ?OnSubMissionAccept@cSPMissionFlight101@@QAEXXZ  00c55a80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPMissionFlight101.cpp  ?SetupHerds@cSPMissionFetch@@QAEDXZ  00c55b80  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?Init@cSPMissionFlight101@@QAE_NXZ  00c55ec0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?PostLoad@cSPMissionFlight101@@QAEXXZ  00c55ef0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?Destroy@cSPMissionFlight101@@QAEPAXD@Z  00c55fc0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFlight101.cpp  ?CollectMissionHerds@cSPMissionFlight101@@QAEXXZ  00c56000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?OnSubMissionComplete@cSPMissionFlight101@@QAEXXZ  00c56170  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?BindTarget@cSPMissionFlight101@@QAE_NXZ  00c557c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?Fulfill@cSPMissionFlight101@@QAEXXZ  00c558f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

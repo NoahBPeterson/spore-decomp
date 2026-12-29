@@ -161,22 +161,6 @@ char   __cdecl FUN_00f3b370(int type);                          // 0x00f3b370
 int*   __cdecl FUN_00ed29b0(void* begin, void* end, int* key, unsigned char flag); // 0x00ed29b0
 void*  __cdecl FUN_00d539d0();                                  // 0x00d539d0
 
-// ---------------------------------------------------------------- 0x00f42780
-// T* f(T* dst, unsigned n, const T& v): constructs n copies via the copy ctor.
-struct Elem4e0 {
-    char pad[0x4e0];
-    void Construct(const Elem4e0&) throw();
-};
-Elem4e0* __cdecl f_42780(Elem4e0* dst, unsigned n, const Elem4e0& v)
-{
-    while (n > 0) {
-        --n;
-        dst->Construct(v);
-        dst = (Elem4e0*)((char*)dst + 0x4e0);
-    }
-    return dst;
-}
-
 // ---------------------------------------------------------------- scenario object (the 'this' class)
 struct ScenarioObj {
     char     pad00[0x10];           // +0x000

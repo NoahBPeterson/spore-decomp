@@ -18,3 +18,6 @@
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  _FUN_00ac9310  00ac9310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?insert@RuleVector@@QAEXPAURule@@IPBU2@@Z  00fea2a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?ExpandRules@cEmpireGrowthSim_s00fe_8630@@QAEXHPAD@Z  00fe8b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FillOutBehaviorRules@cEmpireGrowthSim@@QAEEIPAUStringVector@@@Z  00feab10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ??0cEmpireGrowthSim@@QAE@XZ  00feacd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?OnTick@cEmpireGrowthSim@@QAEX_K@Z  00fea510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

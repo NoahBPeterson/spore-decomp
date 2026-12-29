@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
+#include "SPEditors/AnimatedCreatureManagerCallees.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
@@ -62,8 +63,8 @@ struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureA
     bool QueryA(int);  // 0x00a02b40
 };
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    bool FUN_00a04940(int);  // 0x00a04940
-    void FUN_00a04ca0(unsigned char);  // 0x00a04ca0
+    bool IsBlendingOut(int);  // 0x00a04940
+    void SetIsAdult(unsigned char);  // 0x00a04ca0
 };
 struct RefPtr {  // defined in SPEngine/_at_006d0000.cpp
     RefPtr& AssignRefPtr(RefPtr const*);  // 0x006df280
@@ -482,11 +483,6 @@ SP::cSPVector3 Normalize(const SP::cSPVector3& v);                              
 // ---- items of slice s0059c4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kIdentityQuat[4] = { 0.0f, 0.0f, 0.0f, 1.0f }; // 0x0150E1C8
 void  operator delete[](void* p);
-struct cSPVector3_s0059_c4c0 {
-    float x, y, z;
-    cSPVector3_s0059_c4c0() {}
-    cSPVector3_s0059_c4c0(const cSPVector3_s0059_c4c0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 extern "C" const cSPVector3_s0059_c4c0 kZeroVector_15e5b8c;      // 0x015E5B8C
 namespace EA {
 template <typename T>
@@ -1125,7 +1121,7 @@ static inline bool IsFiniteInline_s0059ab70(float f)
 }
 
 // @ 0x0059ab70
-int IsValidDirection_s005ab7a0(const Vec_s005ab7a0& v)
+int IsValidDirection(const Vec_s005ab7a0& v)
 {
     if (IsFiniteInline_s0059ab70(v.x) && IsFiniteInline_s0059ab70(v.y) && IsFiniteInline_s0059ab70(v.z))
         return 1;
@@ -1138,6 +1134,20 @@ struct cSmoothedVector_s0059ac60 {
     Vec_s005ab7a0 mCurrent;                                             // +0x64
     void SetTarget(const Vec_s005ab7a0& v, bool immediate);              // 0x0059ac60
 };
+
+extern float gAnimPi;      // 0x0150de58
+
+// @ 0x0059ac00
+float WrapAngle(float angle)
+{
+    float twoPi = gAnimPi + gAnimPi;
+    float a = fmodf(angle, twoPi);
+    if (a > gAnimPi)
+        return a - twoPi;
+    if (a < -gAnimPi)
+        return a + twoPi;
+    return a;
+}
 
 // @ 0x0059ac60
 __declspec(noinline) void cSmoothedVector_s0059ac60::SetTarget(const Vec_s005ab7a0& v, bool immediate)
@@ -1295,27 +1305,38 @@ __declspec(noinline) void Simulator::cAnimatedData::SetTargetAngle(float angle, 
     }
 }
 
+struct il2c_fs3_s0059b420 { float f0; float f1; float f2; };
 // @ 0x0059b420
 __declspec(noinline) void Simulator::cAnimatedData::SetLookAtEnabled(bool b)
 {
-    Simulator::cAnimatingCreature* p = mpCreature;
-    if (p) {
-        if (b) {
-            p->mState154 = 2;
-            if (!mField55) {
-                mField55 = b;
-                FUN_0059b390();
+    il2c_fs3_s0059b420 v_g12;
+    int t1002 = (int)this;
+    int t1003 = *(int*)&mpCreature;
+    if (t1003 != 0) {
+        unsigned char t1005 = (unsigned char)((unsigned char)b);
+        if (t1005 != 0) {
+            *(int*)((char*)t1003 + 340) = 2;
+            if (*(unsigned char*)&mField55 == 0) {
+                ((Simulator::cAnimatedData*)this)->FUN_0059b390();
+                *(unsigned char*)&mField55 = (unsigned char)t1005;
                 return;
             }
         } else {
-            p->mState154 = 1;
-            Simulator::cAnimatingCreature* q = mpCreature;
-            q->mLookAtPosition[0] = 0.0f;
-            q->mLookAtPosition[1] = gAnimB0;
-            q->mLookAtPosition[2] = gAnimB1;
+            *(int*)((char*)t1003 + 340) = 1;
+            v_g12.f0 = (float)(float)0;
+            int t1016 = (*(int*)&mpCreature) + 356;
+            v_g12.f1 = (float)(float)(-10.0f);
+            v_g12.f2 = (float)(float)(1.0f);
+            *(il2c_fs3_s0059b420*)t1016 = v_g12;
         }
-        mField55 = b;
+        *(unsigned char*)&mField55 = (unsigned char)t1005;
     }
+}
+
+// @ 0x0059c010
+const float& Min(const float& a, const float& b)
+{
+    return (a > b) ? b : a;
 }
 
 // @ 0x0059c030
@@ -1561,7 +1582,7 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::IsAnimationPlaying(uint32_
             creature->GetCurrentAnimation(&currentID, 0, 0, 0);
             if (currentID != animID)
                 return ((cAnimatingCreature_s00a0_27a0*)creature)->QueryA(animID) ? true : false;
-            return !((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04940(0);
+            return !((cAnimatingCreature_s00a0_3da0*)creature)->IsBlendingOut(0);
         }
     }
     return false;
@@ -1685,7 +1706,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureMoving(uint32_t
 {
     SP::cAnimatingCreature_s0059_c4c0* creature = GetCreature(id);
     if (creature)
-        ((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04ca0(moving);
+        ((cAnimatingCreature_s00a0_3da0*)creature)->SetIsAdult(moving);
 }
 
 // @ 0x0059d240

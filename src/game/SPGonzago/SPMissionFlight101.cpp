@@ -66,6 +66,7 @@ struct cSPMissionEradicate {  // defined in SPGonzago/SPMissionEradicate.cpp
 }; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     char SetSpeciesAsScanned(void*);  // 0x00c73ea0
+    void FUN_00c74690(void *, char, char);
 };
 struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
     void SetTutorialMissionState2(unsigned int);  // 0x00fede60
@@ -215,7 +216,7 @@ public:
     __forceinline bool BaseInit() { return ((cMissionMultiStep_s00c5_a580*)this)->Init(); }
     void Fulfill();                              // 0x00c558f0
     bool BindTarget();                           // 0x00c557c0
-    void* GetText(uint32_t nPropertyId, void* pParam);
+    __forceinline void GetText(uint32_t nPropertyId, void* pParam) { ((SP::cSPMission*)this)->GetText(nPropertyId, (eastl::basic_string<wchar_t, eastl::allocator>*)pParam); }   // 0x00c487d0
     void* GetSubMissionMediumText(void* pParam);
     void* GetSubMissionLongText(void* pParam);
 
@@ -456,75 +457,127 @@ cSubMission* cSPMissionFlight101::GetHerdSubMission()
     }
     return nullptr;
 }
+int GetUniverseContext();
+namespace SP { void * GetActivePlanet(); }
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { void * CastingManager(); }
+struct cSPUISpace_s0106_da70 { void PushToolWindowId(unsigned int); };
 
+struct il2c_vc0_s00c55a80 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00c55a80 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_s00c55a80 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s00c55a80 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+void* FUN_010666a0();   // 0x010666a0
 // @ 0x00c55a80
 void cSPMissionFlight101::OnSubMissionAccept()
 {
-    cSubMission* pCurr = ((cSubMission*)((::cMissionMultiStep*)this)->GetCurrSubMission());
-    if (pCurr == nullptr)
-        return;
-
-    cDispatchObject* pObject = (cDispatchObject*)pCurr;
-    void* pHerdKey = pCurr->HasKey(0x3470926);
-    void* pEradicateKey = pCurr->HasKey(0x2afd27e);
-    void* pHuntKey = pCurr->HasKey(0x2f9998c);
-    void* pSpiceKey = pCurr->HasKey(0x32a12f0);
-
-    if (pHerdKey == nullptr) {
-        if (pEradicateKey != nullptr) {
-            PlayMissionEvent(0x501d04fa);
+    int t1039;
+    int t1045;
+    int t1049;
+    int t1052;
+    int t1063;
+    int t1075;
+    int t1087;
+    int t1002 = (int)((cMissionMultiStep*)this)->GetCurrSubMission();
+    if (t1002 != 0) {
+        int t1012 = (int)((il2c_vc0_s00c55a80*)t1002)->s3(54987046);
+        int t1019 = (int)((il2c_vc1_s00c55a80*)t1002)->s3(45077118);
+        int t1026 = (int)((il2c_vc2_s00c55a80*)t1002)->s3(49912204);
+        int t1033 = (int)((il2c_vc3_s00c55a80*)t1002)->s3(53089008);
+        if (t1012 != 0) {
+            ((cSPUISpace_s0106_da70*)(int)FUN_010666a0())->PushToolWindowId(1355285574);
+            if ((int)SP::GetActivePlanet() != (int)((SP::cSPMission*)this)->GetTargetPlanet()) {
+                return;
+            }
+            if ((int)GetUniverseContext() != 0) {
+                return;
+            }
+            ((cSPMissionFlight101*)this)->SetupEradicateObjects();
             return;
         }
-        if (pHuntKey != nullptr) {
-            PlayMissionEvent(0xf2f1fa77);
+        if (t1019 != 0) {
+            ((cSPUISpace_s0106_da70*)(int)FUN_010666a0())->PushToolWindowId(1344079098);
             return;
         }
-        if (pSpiceKey != nullptr) {
-            PlayMissionEvent(0x3826c46f);
-            mbHerdsInfected = true;
+        if (t1026 != 0) {
+            ((cSPUISpace_s0106_da70*)(int)FUN_010666a0())->PushToolWindowId((unsigned int)((unsigned int)-219022729));
+            return;
         }
-        return;
+        if (t1033 != 0) {
+            ((cSPUISpace_s0106_da70*)(int)FUN_010666a0())->PushToolWindowId(942064751);
+            mbHerdsInfected = 1;
+        }
     }
-
-    PlayMissionEvent(0x50c80446);
-    void* pTarget = GetTargetPlanet();
-    if (SP::GetActivePlanet() == pTarget && GetUniverseContext() == 0)
-        SetupEradicateObjects();
 }
 
+struct il2c_s12_s00c55b80 { int d[3]; };
+extern "C" unsigned char g_01690de4[];
+extern "C" unsigned char g_01690de8[];
+extern "C" unsigned char g_01690dec[];
+struct C_00970b30_s00c55b80 { int FUN_00970b30(); };
+struct C_00c46790_s00c55b80 { int FUN_00c46790(); };
 // @ 0x00c55b80
 char cSPMissionFetch::SetupHerds()
 {
-    void** pHerdKeys = (void**)mHerdKeys;
-    mpSelectedHerd = nullptr;
-    pHerdKeys[0] = gHerdKeyDefaults[0];
-    pHerdKeys[1] = gHerdKeyDefaults[1];
-    pHerdKeys[2] = gHerdKeyDefaults[2];
-
-    cHerdEntryList* pList = ((cMissionTarget*)GetTargetPlanet())->mpHerdEntryList;
-    int32_t nCount =
-        ((uint8_t*)pList->mpEnd - (uint8_t*)pList->mpBegin) / 0xc;
-
-    for (int32_t i = 0; i < nCount; ++i) {
-        void* pEntry = (uint8_t*)pList->mpBegin + i * 0xc;
-        if (((PlanetCls*)GetTargetPlanet())->SetSpeciesAsScanned(pEntry))
-            continue;
-        mpSelectedHerd = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(pEntry)));
-        break;
+    int t1047, t1048, t1049;
+    mpSelectedHerd = 0;
+    int t1007 = (int)this + 368;
+    *(int*)t1007 = (int)(*(int*)g_01690de4);
+    *(int*)((char*)t1007 + 4) = (int)(*(int*)g_01690de8);
+    *(int*)((char*)t1007 + 8) = (int)(*(int*)g_01690dec);
+    int t1017 = *(int*)((char*)((int)((SP::cSPMission*)((C_00970b30_s00c55b80*)this))->GetTargetPlanet()) + 316) + 208;
+    int t1025 = (*(int*)((char*)t1017 + 4) - *(int*)t1017) / 12;
+    int t1036 = 0;
+    if (t1025 > t1036) {
+        int t20 = t1036;
+        for (;;) {
+            int t1038 = *(int*)t1017 + t20;
+            int t1033 = (int)((PlanetCls*)((int)((SP::cSPMission*)((C_00970b30_s00c55b80*)this))->GetTargetPlanet()))->SetSpeciesAsScanned((void *)t1038);
+            if ((unsigned char)t1033 != (unsigned char)0) {
+                t20 = t20 + 12;
+                t1036 = t1036 + 1;
+                if (t1036 < t1025) {
+                    continue;
+                }
+            } else {
+                *(int*)&mpSelectedHerd = ((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)((int)SP::GetSpeciesManagerInstance()))->GetProfile(*(EA::ResourceMan::Key const*)t1038));
+            }
+            break;
+        }
     }
-
-    if (mpSelectedHerd != nullptr) {
-        cHerdEntry* pEntry = (cHerdEntry*)mpSelectedHerd;
-        pHerdKeys[0] = pEntry->mpKeyA;
-        pHerdKeys[1] = pEntry->mpKeyB;
-        pHerdKeys[2] = pEntry->mpKeyC;
-        return 1;
+    int t1046 = *(int*)&mpSelectedHerd;
+    if (t1046 != 0) {
+        *(il2c_s12_s00c55b80*)t1007 = *(il2c_s12_s00c55b80*)((char*)t1046 + 1284);
+        return true;
     }
-    if (CheckHerdsComplete()) {
-        ((cMissionTarget*)GetTargetPlanet())->SetupHerdList(mHerdKeys, 0, 0);
-        return 1;
+    if ((unsigned char)((int)((C_00c46790_s00c55b80*)(int)this)->FUN_00c46790()) != (unsigned char)0) {
+        ((PlanetCls*)((int)((SP::cSPMission*)((C_00970b30_s00c55b80*)this))->GetTargetPlanet()))->FUN_00c74690((void *)t1007, (char)0, (char)0);
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00c55ca0
@@ -657,23 +710,38 @@ void* cSPMissionFlight101::Destroy(char bDelete)
     return this;
 }
 
+struct C_00c17350_s00c56000 { void FUN_00c17350(unsigned int, unsigned int); };
+struct C_00e25bd0_s00c56000 { int FUN_00e25bd0(unsigned int, unsigned int); };
 // @ 0x00c56000
 void cSPMissionFlight101::CollectMissionHerds()
 {
+    int t1035;
     SP::NounManager();
-    cHerd** pEnd = mHerds.mpEnd;
-    for (cHerd** pEntry = mHerds.mpBegin; pEntry != pEnd; ++pEntry) {
-        cHerd* pHerd = *pEntry;
-        int32_t nCount = (int32_t)(pHerd->mpSpeciesEnd - pHerd->mpSpeciesBegin);
-        for (int32_t i = 0; i < nCount; ++i) {
-            cSpeciesObject* pSpecies = (cSpeciesObject*)pHerd->mpSpeciesBegin[i];
-            if (pSpecies != nullptr && ((void*)((::cCreatureBase_s00c0_3180*)pSpecies)->GetEmpireID()) == mpHerdTargetKey) {
-                pSpecies->AddDiseaseEffect((uint32_t)mnDiseaseEffectID, 1);
-                ((GameCreature*)SP::CastingManager())->FUN_00aca360(pSpecies);
+    int t18 = *(int*)((char*)this + 576);
+    int t17 = (int)this + 576;
+    int t20 = *(int*)((char*)this + 580);
+    if (t18 != t20) {
+        do {
+            int t1015 = *(int*)t18 + 64;
+            int t1016 = (*(int*)((char*)t1015 + 4) - *(int*)t1015) >> 2;
+            int t1017 = 0;
+            if (t1016 > 0) {
+                do {
+                    int t1019 = *(int*)((char*)*(int*)t1015 + t1017*4);
+                    if (t1019 != 0) {
+                        int t16 = *(int*)&mpHerdTargetKey;
+                        if (((int)((cCreatureBase_s00c0_3180*)t1019)->GetEmpireID()) == t16) {
+                            ((C_00c17350_s00c56000*)t1019)->FUN_00c17350(mnDiseaseEffectID, 1);
+                            ((GameCreature*)(((int)SP::CastingManager())))->FUN_00aca360((void *)t1019);
+                        }
+                    }
+                    t1017 = t1017 + 1;
+                } while (t1017 < t1016);
             }
-        }
+            t18 = t18 + 4;
+        } while (t18 != t20);
     }
-    mHerds.ReleaseHerdVector(mHerds.mpBegin, mHerds.mpEnd);
+    ((C_00e25bd0_s00c56000*)t17)->FUN_00e25bd0((unsigned int)*(int*)t17, (unsigned int)*(int*)((char*)t17 + 4));
 }
 
 // @ 0x00c560c0

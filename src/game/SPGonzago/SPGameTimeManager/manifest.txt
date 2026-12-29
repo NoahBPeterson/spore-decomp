@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPGameTimeManager.cpp  ?UpdatePauseState@cGameTimeManager@SP@@QAEXXZ  00b31fa0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?ClearPauseGates@cGameTimeManager@SP@@QAEXXZ  00b32110  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?IncPauseGate@cGameTimeManager@SP@@QAEHI@Z  00b32220  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?init@cCameraCtl@@QAEXPAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00dde2b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -13,3 +14,4 @@
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?GetPauseGateCount@cGameTimeManager@SP@@QAEHI@Z  00b320d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ??0PoolList@@QAE@XZ  00643740  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ??0Hub2@@QAE@XZ  00643840  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameTimeManager.cpp  ?OnMessage@HubB@@QAE_NIPBI@Z  00643500  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

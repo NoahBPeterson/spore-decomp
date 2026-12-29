@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include "SP/cSPUIFeedListItem.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/Messaging/Server.h"
 #include "EA/COM/IUnknown32.h"
 #include "cSPUILayout.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -86,11 +89,9 @@ namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
 using SP::cString;
 
 // ---- helpers for 0x00667c80 (DoMessage) --------------------------------------
-typedef void  (__thiscall *FnVoidIII_s0066_7c80)(void*, int, int, int);
-typedef void  (__thiscall *FnVoidIPI_s0066_7c80)(void*, unsigned, void*, int);
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);       // 0x0067cb30
 extern "C" bool IsMouseButtonDown(unsigned code) throw(...);  // 0x008d2fb0
-void  __cdecl KillSetiEffects_s0066_7c80(int state, unsigned id);
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 class cPropertyList_s00dd_85c0;
 bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, unsigned int propertyID, bool& result);  // 0x00407190
 static __forceinline void ReadBoolProperty(void* props, unsigned int id, bool& result) { GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)props, id, result); }
@@ -220,7 +221,6 @@ extern void* vtFeedItemRefCount[];         // 0x014002b0, final +0x0c
 extern "C" char vtbl_IHandlerRC[];          // 0x013eb384, constructor's first +0x04
 extern void* vtFeedItemInitItemRef[];      // 0x0144934c, constructor's first +0x08
 extern char gEmptyStr8B[];   // 0x01667bac, the narrow empty string's begin/end
-extern wchar_t gEmptyStrA[];   // 0x01667bae, the capacity end of the empty wide string
 extern "C" char g_1667bad[];   // 0x01667bad, its capacity end
 extern "C" void* vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];     // 0x013eb844
@@ -385,7 +385,7 @@ struct FeedItem {
     void       FUN_00667ac0();
     void       FUN_00667ae0();
     void       FUN_00667b00();
-    bool       FUN_00667c80(void* a1, void* msg);   // 0x00667c80 (DoMessage)
+    bool       FUN_00667c80(EA::UTFWin::IWindow* window, const EA::UTFWin::Message* msg);   // 0x00667c80 (DoMessage)
     __declspec(noinline) void FUN_00668070();  // 0x00668070 (QueryNumItems)
     void       FUN_00668000(const wchar_t* s);   // 0x00668000 (SetName)
     void       FUN_00668550(unsigned dt);   // 0x00668550 (Update)
@@ -509,13 +509,17 @@ struct Asset { char pad[0x18]; void* m18; };
 // The old stand-in names are kept as inline aliases: call sites keep their original shape (so the
 // byte-exact codegen is unchanged) while the link references the real functions from the headers.
 static __forceinline Asset* AssetBrowser() { return (Asset*)SP::AssetBrowser(); }
-cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
+struct il2c_R_s00666b20 { float m0; float m1; float m2; float m3; il2c_R_s00666b20(float a0, float a1, float a2, float a3) : m0(a0), m1(a1), m2(a2), m3(a3) {} };
+il2c_R_s00666b20 __cdecl GetColorProperty(void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
+// its callers pass the result's address first, as the call really does
+typedef cSPColorRGBA* (__cdecl* GetColorInto_t)(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);
+#define GetColorPropertyInto ((GetColorInto_t)&GetColorProperty)
 static __forceinline void __cdecl GetFloatProperty(void* props, unsigned id, float* out) { SP::GetFloatProperty((const SP::cPropertyList*)props, id, *out); }
 extern "C" const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
 extern "C" const cSPColorRGBA kColorDefaultA;            // 0x01527678
 extern "C" const cSPColorRGBA kColorDefaultB;            // 0x015275e8
 struct NumberHolder { char pad[0x38]; int mCount; };
-extern NumberHolder* gNumberHolder;                  // 0x015ee298
+extern "C" struct cTranslator* g_pTranslator;        // 0x015ee298, defined in SPGonzago/SPUIGlobalUI.cpp
 struct AutoWin {                                     // EA::AutoRefCount<IWindow>
     IWin* mp;
     AutoWin() : mp(0) {}
@@ -625,7 +629,6 @@ struct NarrowStr {
 };
 struct LayoutObj {
   __forceinline void Init(unsigned* key, int a, unsigned b) { ((cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)key, a != 0, b); }  // 0x008120d0
-  void SetReloadCallback(void* cb, void* self);       // 0x00810090
 };
 void __cdecl ReloadCallback(FeedItem_s0066_9430 *self, int layout, bool flag);   // 0x00669430
 #define VTS(o, off) ((*(void***)(o))[(off) / 4])
@@ -850,57 +853,174 @@ WidA::WidA(IRef2* p)
 WidB::WidB(int p)
 : mC(p), m10(0), b14(false), b15(false) {}
 
+struct il2c_vc0_s00666b20 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
+
+
+namespace SP { extern "C" float const* DefaultColor(); }                               // 0x006bb610
+struct il2c_v_s00666b20 {};
+union il2c_fn_s00666b20 { float const* (*f)(); int (il2c_v_s00666b20::*m)(); };
 // @ 0x00666b20
-extern "C" float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d) throw(...)
+il2c_R_s00666b20 __cdecl GetColorProperty(void* props, unsigned id, cSPColorRGBA def)
 {
-  if (p) {
-    Prop* q;
-    bool ok = ((FnVb1i)p->vt[9])(p, key, (void**)&q);
-    if (ok) {
-      unsigned short type = *(unsigned short*)((char*)q + 0x12);
-      float* src;
-      if (type == 0x34 || type == 0x10) {
-        if ((*(unsigned char*)((char*)q + 0x10) & 0x30) != 0)
-          src = (float*)(*(void**)q);
-        else
-          src = type ? (float*)q : 0;
-      } else {
-        src = q->AsVec();
-      }
-      out[0] = src[0];
-      out[1] = src[1];
-      out[2] = src[2];
-      out[3] = src[3];
-      return out;
+    int& a8 = *(int*)&props;
+    int a12 = (int)id;
+    il2c_fn_s00666b20 fallback;
+    fallback.f = &SP::DefaultColor;
+    int t1000;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    unsigned char t9;
+    int t1013;
+    float t1019;
+    float t1020;
+    float t1021;
+    float t1022;
+    t1000 = (int)((int)(a8));
+    if (t1000 != (int)0) {
+        t1003 = (int)((int)&a8);
+        t1004 = (int)((int)(a12));
+        t1005 = (int)((il2c_vc0_s00666b20*)(t1000))->s9((int)(t1004), (int)(t1003));
+        if ((unsigned char)(t1005) != (unsigned char)0) {
+            t1008 = (int)((int)(a8));
+            t1009 = (int)(*(unsigned short*)((char*)(t1008) + 18));
+            do {
+                if ((unsigned short)(t1009) != (unsigned short)52) {
+                    if ((unsigned short)(t1009) != (unsigned short)16) {
+                        t1010 = (((il2c_v_s00666b20*)t1008)->*fallback.m)();
+                        break;
+                    }
+                }
+                t9 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1008) + 16) & (unsigned char)48);
+                if (t9 != (unsigned char)0) {
+                    t1010 = (int)(*(int*)((char*)(t1008)));
+                } else {
+                    t1013 = (int)((unsigned short)(t1009));
+                    t1010 = (int)(((int)(t1013) != (int)((int)0)) ? (int)(t1008) : (int)((int)0));
+                }
+            } while (0);
+            return il2c_R_s00666b20((*(float*)((char*)(t1010))), (*(float*)((char*)(t1010) + 4)), (*(float*)((char*)(t1010) + 8)), (*(float*)((char*)(t1010) + 12)));
+        }
     }
-  }
-  out[0] = a;
-  out[1] = b;
-  out[2] = c;
-  out[3] = d;
-  return out;
+    t1019 = (float)((float)(def.x));
+    t1020 = (float)((float)(def.y));
+    t1021 = (float)((float)(def.z));
+    t1022 = (float)((float)(def.w));
+    return il2c_R_s00666b20((t1019), (t1020), (t1021), (t1022));
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00666bc0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00666bc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s00666bc0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+namespace SP {
+class cSPPaletteItem_s005c_0c00;
+template <class It, class T> It find(It first, It last, const T& value);                 // 0x005c1cc0
+}
 // @ 0x00666bc0
 bool CB::Action(int* p)
 {
-  bool b = false;
-  if (p[1] == 0xb1b104 && p[2] == m18) {
-    void* prop = 0;
-    void* pm = SP::PropertyManager();
-    bool ok = ((FnVb2i)((VObj*)pm)->vt[11])(pm, (int)p[0], p[2], &prop);
-    if (ok) {
-      ReadBoolProperty(prop, 0x71efa6c, b);
-      if (b && m4 != m8) {
-        void* key = 0;
-        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)prop, 0x5cd8beab, (unsigned int*)&key);
-        void* r = FUN_005c1cc0(m4, m8, &key);
-        if (r == m8) b = false;
-      }
+    char* self = (char*)this;
+    int a4 = (int)p;
+    int x4;
+    int t1002;
+    unsigned char t1003;
+    int t1006;
+    unsigned char v_l5;
+    int t1007;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1024;
+    int t1025;
+    int t1034;
+    int t1035;
+    int t1036;
+    int v_l4;
+    int t1040;
+    int t1043;
+    int t1046;
+    unsigned char t1054;
+    t1002 = (int)((int)(a4));
+    t1003 = (unsigned char)((int)0);
+    t1006 = (int)((int)(self));
+    v_l5 = (unsigned char)(t1003);
+    if ((int)*(int*)((char*)(t1002) + 4) == (int)11645188) {
+        t1007 = (int)(*(int*)((char*)(t1002) + 8));
+        if (t1007 == (int)*(int*)((char*)(t1006) + 24)) {
+            *(int*)&(x4) = (int)((int)0);
+            t1009 = (int)SP::PropertyManager();
+            t1012 = (int)((int)(x4));
+            t1013 = (int)(t1009);
+            if (t1012 != (int)0) {
+                il2c_vc0_s00666bc0* __restrict rq1 = (il2c_vc0_s00666bc0*)(t1012);
+                *(int*)&(x4) = (int)((int)0);
+                _ReadWriteBarrier();
+                rq1->s1();
+            }
+            t1024 = (int)(t1013);
+            t1025 = (int)((il2c_vc1_s00666bc0*)(t1024))->s11((int)((int)(*(int*)((char*)(t1002)))), (int)((int)(*(int*)((char*)(t1002) + 8))), (int)((int)((int)&x4)));
+            if ((unsigned char)(t1025) != (unsigned char)0) {
+                ReadBoolProperty((void*)x4, 119470700, *(bool*)&v_l5);
+                t1003 = (unsigned char)(v_l5);
+                if (t1003 != (unsigned char)0) {
+                    t1034 = (int)(*(int*)((char*)(t1006) + 4));
+                    if (t1034 != (int)*(int*)((char*)(t1006) + 8)) {
+                        t1035 = (int)((int)(x4));
+                        t1036 = (int)((int)&v_l4);
+                        v_l4 = (int)((int)0);
+                        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)t1035, 1557708459, (unsigned int*)t1036);
+                        t1040 = (int)(*(int*)((char*)(t1006) + 8));
+                        t1043 = (int)SP::find<SP::cSPPaletteItem_s005c_0c00**, SP::cSPPaletteItem_s005c_0c00*>(*(SP::cSPPaletteItem_s005c_0c00***)((char*)t1006 + 4), (SP::cSPPaletteItem_s005c_0c00**)t1040, *(SP::cSPPaletteItem_s005c_0c00**)&v_l4);
+                        if (t1043 == t1040) {
+                            t1003 = (unsigned char)((int)0);
+                        }
+                    }
+                }
+            }
+            t1046 = (int)((int)(x4));
+            if (t1046 != (int)0) {
+                ((il2c_vc2_s00666bc0*)(t1046))->s1();
+            }
+        }
     }
-    if (prop) ((IRef2*)prop)->Release();
-  }
-  return b;
+    t1054 = (unsigned char)(t1003);
+    return *(bool*)&t1054;
 }
 
 // @ 0x00666cb0
@@ -918,43 +1038,43 @@ void FeedItem::Ext()
     cSPColorRGBA buf;
     if (mIsLocked) {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x3c9e2f78, kColorLockedDefault);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x29bb594b, kColorLockedDefault);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x3c9e2f78, kColorLockedDefault);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x29bb594b, kColorLockedDefault);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x01374de4, kColorLockedDefault);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x662e782f, kColorLockedDefault);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x01374de4, kColorLockedDefault);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x662e782f, kColorLockedDefault);
         }
     } else if (mIsSelected && mIsRolledOver) {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2fe293fe, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x1ebe1819, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x2fe293fe, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x1ebe1819, kColorDefaultB);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x7dfbb96a, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x9f1eaf9d, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x7dfbb96a, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x9f1eaf9d, kColorDefaultB);
         }
     } else if (mIsSelected) {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x77db09a5, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x808686c2, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x77db09a5, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x808686c2, kColorDefaultB);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2fba3a11, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xd2c09a86, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x2fba3a11, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0xd2c09a86, kColorDefaultB);
         }
     } else if (mIsRolledOver) {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x6fe3fc19, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xb924dfa6, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x6fe3fc19, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0xb924dfa6, kColorDefaultB);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2eeb1c55, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x5c2eddea, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x2eeb1c55, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x5c2eddea, kColorDefaultB);
         }
     } else {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x139ac029, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xe025f710, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x139ac029, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0xe025f710, kColorDefaultB);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x6b9f30ed, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x2695d23c, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x6b9f30ed, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x2695d23c, kColorDefaultB);
         }
     }
 }
@@ -962,8 +1082,8 @@ void FeedItem::Ext()
 __forceinline void FeedItem::SetTargetColors(unsigned bgKey, unsigned textKey, const cSPColorRGBA& defBg, const cSPColorRGBA& defText)
 {
     cSPColorRGBA buf;
-    mTargetBackgroundColor = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, bgKey, defBg);
-    mTargetTextColor = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, textKey, defText);
+    mTargetBackgroundColor = *GetColorPropertyInto(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, bgKey, defBg);
+    mTargetTextColor = *GetColorPropertyInto(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, textKey, defText);
 }
 
 // @ 0x006673a0
@@ -1093,10 +1213,10 @@ FeedItem* FeedItem::FUN_006676f0()
     mIsVisible = false;
     mChanged = false;
     mAllowMakeNew = false;
-    ((StrInit*)&mFeedName)->Init(gEmptyString16, gEmptyStrA);
-    ((StrInit*)&mFeedAuthor)->Init(gEmptyString16, gEmptyStrA);
+    ((StrInit*)&mFeedName)->Init(gEmptyString16, gEmptyString16 + 1);
+    ((StrInit*)&mFeedAuthor)->Init(gEmptyString16, gEmptyString16 + 1);
     mAuthorID = 0;
-    ((StrInit*)&mFeedHeader)->Init(gEmptyString16, gEmptyStrA);
+    ((StrInit*)&mFeedHeader)->Init(gEmptyString16, gEmptyString16 + 1);
     ((StrAndZero*)&mFeedURI)->Init(gEmptyString16, g_1667bad);
     mLastNumFeedItems = -1;
     mFeedIconKey.mInstance = 0;
@@ -1279,126 +1399,87 @@ void WString::assignPair(void** p)
 }
 
 // @ 0x00667c80
-bool FeedItem::FUN_00667c80(void* a1, void* msg)
+bool FeedItem::FUN_00667c80(EA::UTFWin::IWindow*, const EA::UTFWin::Message* msg)
 {
-    (void)a1;
-    void* self = this;
-    if (*(uint8_t*)((char*)self + 0xc3) && *(int*)((char*)msg + 8) != 0x1c &&
-        *(int*)((char*)msg + 8) != 9)
+    if (mIsLocked && msg->mType != EA::UTFWin::Message::kTypeStandardCount && msg->mType != EA::UTFWin::Message::kTypeMouseWheel)
         return false;
-
-    uint32_t t = *(uint32_t*)((char*)msg + 8);
-    if (t > 0x1b) {
-        if (t == 0x1c) {
-            // ---- case 0x1c
-            if (*(int*)((char*)msg + 0xc) != 1) return false;
-            if (*(uint8_t*)((char*)self + 0xc1)) {
-                void* wm = SP::WindowManager();
-                void* r = ((FnPtrV)VT(wm)[18])(wm);
-                if (!Contains((UIWindowInterface *)(*(void**)((char*)self + 0xa0)), (UIWindowInterface *)r)) {
-                    *(uint8_t*)((char*)self + 0xc1) = 0;
-                    FUN_00667ae0();
+    switch (msg->mType) {
+    case EA::UTFWin::Message::kTypeMouseDown:
+        if (msg->mDst == mWinRoot.mpObject && reinterpret_cast<const int*>(msg->mArgs)[3] == 0x3e8)
+            FUN_00667b00();
+        break;
+    case EA::UTFWin::Message::kTypeMouseUp:
+        break;
+    case EA::UTFWin::Message::kTypeMouseWheel:
+        SP::WindowManager()->SendMsg(mWinRoot.mpObject, mWinParent.mpObject, *msg, false);
+        break;
+    case EA::UTFWin::Message::kTypeFocusLost:
+        if (reinterpret_cast<const int*>(msg->mArgs)[0] == 1) {
+            if (!mIsRolledOver) {
+                bool left = IsMouseButtonDown(0x3e8);
+                bool right = IsMouseButtonDown(0x3ea);
+                bool middle = IsMouseButtonDown(0x3e9);
+                if (!left && !right && !middle) {
+                    mIsRolledOver = true;
+                    FUN_00667ac0();
                 }
             }
-            if (*(void**)((char*)msg + 0x18) == *(void**)((char*)self + 0xa0)) return false;
-            void* p = *(void**)((char*)msg + 0x18);
-            ((FnVoid)VT(p)[0x42])(p);
-            return false;
+            EA::UTFWin::IWindow* focused = reinterpret_cast<EA::UTFWin::IWindow* const*>(msg->mArgs)[3];
+            if (focused != mWinRoot.mpObject)
+                focused->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(this));
         }
-        if (t != 0x287259f6) return false;
-
-        // ---- case 0x287259f6 : window-id sub-dispatch
-        switch (*(int*)((char*)msg + 0xc)) {
-        case 0xd48f0e8a: {
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0x6e2ce16d);
-            void* ms = SP::MessageServer();
-            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x6134914, self, 0);
-            return true;
-        }
-        case 0xb48e8be4: {
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0x7bb89a55);
-            if (!*(uint8_t*)((char*)self + 0x140)) {
-                if (*(uint32_t*)((char*)self + 0x38) | *(uint32_t*)((char*)self + 0x3c)) {
-                    void* ms = SP::MessageServer();
-                    ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x6299932, (char*)self + 0x38, 0);
-                }
+        break;
+    case EA::UTFWin::Message::kTypeStandardCount:
+        if (reinterpret_cast<const int*>(msg->mArgs)[0] == 1) {
+            if (mIsRolledOver && !Contains(reinterpret_cast<UIWindowInterface*>(mWinRoot.mpObject), reinterpret_cast<UIWindowInterface*>(SP::WindowManager()->GetFocus(1)))) {
+                mIsRolledOver = false;
+                FUN_00667ae0();
             }
-            return true;
+            EA::UTFWin::IWindow* focused = reinterpret_cast<EA::UTFWin::IWindow* const*>(msg->mArgs)[3];
+            if (focused != mWinRoot.mpObject)
+                focused->RemoveProc(reinterpret_cast<EA::UTFWin::IWinProc*>(this));
         }
-        case 0x948f0e66: {
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0x32120868);
-            void* ms = SP::MessageServer();
-            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x148f5c9d, 0, 0);
+        break;
+    case 0x287259f6:
+        switch (reinterpret_cast<const int*>(msg->mArgs)[0]) {
+        case 0xd48f0e8a:
+            RecordEvent2(0x6e2ce16d, GetRecorderState());
+            SP::MessageServer()->MessageSend(0x6134914, this, 0);
             return true;
-        }
-        case 0x748e61d2: {
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0xabceb434);
-            void* ms = SP::MessageServer();
-            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x5a86fa1, 0, 0);
+        case 0xb48e8be4:
+            RecordEvent2(0x7bb89a55, GetRecorderState());
+            if (!mFeedIsManagedByUser && mAuthorID != 0)
+                SP::MessageServer()->MessageSend(0x6299932, &mAuthorID, 0);
             return true;
-        }
+        case 0x948f0e66:
+            RecordEvent2(0x32120868, GetRecorderState());
+            SP::MessageServer()->MessageSend(0x148f5c9d, 0, 0);
+            return true;
+        case 0x748e61d2:
+            RecordEvent2(0xabceb434, GetRecorderState());
+            SP::MessageServer()->MessageSend(0x5a86fa1, 0, 0);
+            return true;
         case 0x7c64df0:
-        case 0x7c64218: {
-            if (!*(void**)((char*)self + 0x94)) return true;
-            if (!*(uint8_t*)((char*)self + 0xc2)) return true;
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0xabceb434);
-            bool bl = (*(int*)((char*)msg + 0xc) == 0x7c64218);
-            void* eax = Pollinator_0067cb30();
-            void* sub = *(void**)((char*)eax + 0x58);
-            ((SP::Pollen::PollinatorAssetDirectory*)sub)->SetAuthorFlag(*(int*)((char*)self + 0x134), bl);
-            void* layout = *(void**)((char*)self + 0x94);
-            void* w = ((cSPUILayout*)layout)->FindWindowByID(0x7c64218, 1);
-            if (w) {
-                bool f = *(uint8_t*)((char*)self + 0xc2) && !bl;
-                ((FnVoidII)VT(w)[31])(w, 1, f ? 1 : 0);
-            }
-            void* layout2 = *(void**)((char*)self + 0x94);
-            void* w2 = ((cSPUILayout*)layout2)->FindWindowByID(0x7c64df0, 1);
-            if (w2) {
-                bool f = *(uint8_t*)((char*)self + 0xc2) && bl;
-                ((FnVoidII)VT(w2)[31])(w2, 1, f ? 1 : 0);
+        case 0x7c64218:
+            if (mLayout.mpObject && mIsSelected) {
+                RecordEvent2(0xabceb434, GetRecorderState());
+                bool subscribe = reinterpret_cast<const int*>(msg->mArgs)[0] == 0x7c64218;
+                void* pollinator = Pollinator_0067cb30();
+                (*reinterpret_cast<SP::Pollen::PollinatorAssetDirectory**>(static_cast<char*>(pollinator) + 0x58))->SetAuthorFlag(mOTDBFeedID, subscribe);
+                EA::UTFWin::IWindow* window = mLayout.mpObject->FindWindowByID(0x7c64218, true);
+                if (window)
+                    window->SetFlag(1, mIsSelected && !subscribe);
+                window = mLayout.mpObject->FindWindowByID(0x7c64df0, true);
+                if (window)
+                    window->SetFlag(1, mIsSelected && subscribe);
             }
             return true;
         }
-        default:
-            return false;
-        }
-    }
-
-    if (t == 0x1b) {
-        // ---- case 0x1b
-        if (*(int*)((char*)msg + 0xc) != 1) return false;
-        if (!*(uint8_t*)((char*)self + 0xc1)) {
-            unsigned char b1 = IsMouseButtonDown(0x3e8);
-            unsigned char b2 = IsMouseButtonDown(0x3ea);
-            unsigned char b3 = IsMouseButtonDown(0x3e9);
-            if (!b1 && !b2 && !b3) {
-                *(uint8_t*)((char*)self + 0xc1) = 1;
-                FUN_00667ac0();
-            }
-        }
-        if (*(void**)((char*)msg + 0x18) == *(void**)((char*)self + 0xa0)) return false;
-        void* p = *(void**)((char*)msg + 0x18);
-        ((FnVoid)VT(p)[0x41])(p);
         return false;
-    }
-
-    switch (t) {
-    case 6: {
-        if (*(void**)((char*)msg + 4) != *(void**)((char*)self + 0xa0)) return false;
-        if (*(int*)((char*)msg + 0x18) != 0x3e8) return false;
-        FUN_00667b00();
-        return false;
-    }
-    case 9: {
-        void* wm = SP::WindowManager();
-        ((FnVoidIII_s0066_7c80)VT(wm)[4])(wm, (int)*(void**)((char*)self + 0xa0),
-                               *(int*)((char*)self + 0x98), (int)msg);
-        return false;
-    }
     default:
         return false;
     }
+    return false;
 }
 
 // helpers for 0x00668000 (SetName)
@@ -1436,10 +1517,11 @@ struct Vec4_s0066_8070 {
 };
 struct AnimRaw_s0066_8070 { void Destroy(); };              // 0x0059a1e0 (thiscall, no args)
 struct SeqBuf_s0066_8070 { char d[0x80]; void Destroy(); };  // 0x0059a1e0 (same dtor)
-struct SPUIAnimationSequenceImpl { void AddAnimation(AnimRaw_s0066_8070* a, void* win, int z); };  // 0x007f8fd0 (thiscall, ret 0xc)
+struct AnimationStorage;
+struct AnimationSequence { void AddAnimation(const AnimationStorage* a, EA::COM::IRefCount* object, unsigned int type); };  // 0x007f8fd0
+struct SPUIAnimatorImpl { void AddAnimation(const AnimationStorage* a, EA::COM::IRefCount* object, unsigned int type); };  // 0x007f8d10
 struct Animator_s0066_8070 {
     __forceinline void RemoveAnimation(void* win, int id) { ((cSPUIAnimator*)this)->RemoveAnimation((EA::COM::IRefCount*)win, id); }  // 0x007f6210
-    void AddAnimation(void* seq, void* win, int z);           // 0x007f8d10 (thiscall, ret 0xc)
 };
 struct AssetBrowserG_s0066_8070 { char pad[0x14]; Animator_s0066_8070* mAnim; void* mProps; };
 static __forceinline AssetBrowserG_s0066_8070* SP_AssetBrowserG_s0066_8070() { return (AssetBrowserG_s0066_8070*)SP::AssetBrowser(); }
@@ -1453,7 +1535,6 @@ static __forceinline AnimRaw_s0066_8070* ShadeW_s0066_8070(AnimRaw_s0066_8070* o
 static __forceinline AnimRaw_s0066_8070* ScaleW_s0066_8070(AnimRaw_s0066_8070* out, void* win, float a, float b, float c, int d) { return (AnimRaw_s0066_8070*)SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)out, (IWindowMethods*)win, a, b, c, d); }
 namespace EA { namespace Locale { int SetNumberString(__int64 value, wchar_t* pBuffer, int bufferCapacity); } }  // 0x00881ae0
 struct WStrLocal_s0066_8070 { wchar_t* b; wchar_t* e; wchar_t* cap; };
-Vec4_s0066_8070* __cdecl GetPropertyColor_8070(Vec4_s0066_8070* out, void* props, unsigned key, Vec4_s0066_8070 def);  // 0x00666b20
 void __declspec(noinline) FUN_00668070_s0066_8070();  // 0x00668070 alias
 
 // @ 0x00668070
@@ -1462,7 +1543,7 @@ void FeedItem::FUN_00668070()
     char* self = (char*)this;
     char tmpbuf[0x100];
     SeqBuf_s0066_8070 seqA, seqB, seqC;
-    SPUIAnimationSequenceImpl* inner;
+    AnimationSequence* inner;
     Vec4_s0066_8070 col;
     AnimRaw_s0066_8070* tmp = (AnimRaw_s0066_8070*)tmpbuf;
 
@@ -1471,7 +1552,7 @@ void FeedItem::FUN_00668070()
             Animator_s0066_8070* anim = SP_AssetBrowserG_s0066_8070() ? SP_AssetBrowserG_s0066_8070()->mAnim : 0;
             if (anim && SP_AssetBrowserG_s0066_8070() && SP_AssetBrowserG_s0066_8070()->mProps) {
                 if (*(bool*)(self + 0x84)) {
-                    GetPropertyColor_8070(&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x861275, *(const Vec4_s0066_8070*)&kColorDefaultA);
+                    (Vec4_s0066_8070*)GetColorPropertyInto((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x861275, *(const cSPColorRGBA*)&kColorDefaultA);
                     void* pr1 = SP_AssetBrowserG_s0066_8070()->mProps;
                     float k1 = SP::GetPropertyFloat((const SP::cPropertyList *)pr1, 0x732bc7a2, 1.5f);
                     void* pr2 = SP_AssetBrowserG_s0066_8070()->mProps;
@@ -1480,33 +1561,33 @@ void FeedItem::FUN_00668070()
                     SPUICreateAnimationSequence((void **)&seqA, (void **)&inner);
                     float el = SPUIHelpers::GetElapsedSeconds();
                     float h = k2 * 0.5f;
-                    inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)&col), el, h, 0), *(void**)(self + 0xac), 0);
+                    inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)&col), el, h, 0), (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
                     tmp->Destroy();
-                    inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)((Vec4_s0066_8070*)(self + 0xe4))), h + el, h, 0), *(void**)(self + 0xac), 0);
+                    inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)((Vec4_s0066_8070*)(self + 0xe4))), h + el, h, 0), (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
                     tmp->Destroy();
-                    anim->AddAnimation(&seqA, *(void**)(self + 0xac), 0);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqA, (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
                     anim->RemoveAnimation(*(void**)(self + 0xa0), -1);
                     SPUICreateAnimationSequence((void **)&seqB, (void **)&inner);
                     float el2 = SPUIHelpers::GetElapsedSeconds();
-                    inner->AddAnimation(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), k1, el2, h, 2), *(void**)(self + 0xa0), 0);
+                    inner->AddAnimation((const AnimationStorage*)ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), k1, el2, h, 2), (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
                     tmp->Destroy();
-                    inner->AddAnimation(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), 1.0f, h + el2, h, 1), *(void**)(self + 0xa0), 0);
+                    inner->AddAnimation((const AnimationStorage*)ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), 1.0f, h + el2, h, 1), (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
                     tmp->Destroy();
-                    anim->AddAnimation(&seqB, *(void**)(self + 0xa0), 0);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqB, (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
                     *(bool*)(self + 0x84) = false;
                     *(bool*)(self + 0x85) = true;
                     *(float*)(self + 0x88) = h;
                     seqB.Destroy();
                     seqA.Destroy();
                 }
-                unsigned c2 = ColorRGBAToU32((const float *)(GetPropertyColor_8070(&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, *(const Vec4_s0066_8070*)&kColorDefaultB)));
+                unsigned c2 = ColorRGBAToU32((const float *)((Vec4_s0066_8070*)GetColorPropertyInto((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, *(const cSPColorRGBA*)&kColorDefaultB)));
                 anim->RemoveAnimation(*(void**)(self + 0xb0), -1);
                 SPUICreateAnimationSequence((void **)&seqC, (void **)&inner);
-                inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), *(void**)(self + 0xb0), 0);
+                inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
                 tmp->Destroy();
-                inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), 0xffffff, SPUIHelpers::GetElapsedSeconds() + 0.5f, 0.5f, 0), *(void**)(self + 0xb0), 0);
+                inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), 0xffffff, SPUIHelpers::GetElapsedSeconds() + 0.5f, 0.5f, 0), (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
                 tmp->Destroy();
-                anim->AddAnimation(&seqC, *(void**)(self + 0xb0), 0);
+                ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqC, (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
                 seqC.Destroy();
             }
         }
@@ -1571,7 +1652,6 @@ struct Animator_s0066_8550;
 void  __cdecl SetWindowRotation(UIWindowInterface* win, const F4* q);  // 0x00808230 (Spui/SPUIHelpers.h)
 static __forceinline void __cdecl SetWindowRotation(void* win, const Vec4_s0066_8550* q) { SetWindowRotation((UIWindowInterface*)win, (const F4*)q); }
 static __forceinline unsigned ColorRGBAToU32(const Vec4_s0066_8550* c) { return ColorRGBAToU32((const float*)c); }        // 0x004580c0
-Vec4_s0066_8550* __cdecl GetPropertyColor_8550(Vec4_s0066_8550* out, void* props, unsigned key, Vec4_s0066_8550 def);  // 0x00666b20
 #pragma warning(disable: 4100)
 extern "C" double __cdecl sin(double);
 #pragma intrinsic(sin)
@@ -1662,7 +1742,7 @@ void FeedItem::FUN_00668550(unsigned dt)
             SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps) {
             Vec4_s0066_8550 pulse;
             Vec4_s0066_8550 white(1.0f, 1.0f, 1.0f, 0.0f);
-            GetPropertyColor_8550(&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, white);
+            GetColorPropertyInto((cSPColorRGBA*)&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, *(const cSPColorRGBA*)&white);
             float speed = SP::GetPropertyFloat((const SP::cPropertyList *)(((cAssetBrowser*)SP::AssetBrowser())->mpProps), 0x7cb53b5, 1.0f);
             Vec4_s0066_8550 base = *(Vec4_s0066_8550*)(self + 0xe4);
             float k = ((float)sin(SPUIHelpers::GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
@@ -1706,17 +1786,12 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
 // @ 0x00668c80
 void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
 {
-    struct KeyL {
-        unsigned int mInstance, mType, mGroup;
-        __forceinline KeyL(unsigned __int64 id, unsigned int type)
-            : mInstance((unsigned int)id), mType(type), mGroup((unsigned int)(id >> 32)) {}
-    };
     struct AssetData {
-        unsigned int a, b, c;
-        SP::cTelemetryItem* d;
+        EA::ResourceMan::Key key;
+        SP::cTelemetryItem* item;
     };
     struct H {
-        static __forceinline bool HasRes(EA::ResourceMan::Key* key) {
+        static inline bool HasRes(EA::ResourceMan::Key* key) {
             void* mgr = SP::ResourceManager();
             return ((bool(__thiscall*)(void*, EA::ResourceMan::Key*, int, int, int, int, int))VT(mgr)[3])
                 (mgr, key, 0, 0, 0, 0, 0);
@@ -1734,8 +1809,8 @@ void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
         SP::cTelemetryItem& item = static_cast<eastl::ListNode<SP::cTelemetryItem>*>(node)->mValue;
         EA::ResourceMan::Key key(item.mData.mpBegin[2].mUint, item.mData.mpBegin[1].mUint, item.mData.mpBegin[3].mUint);
         if (key.mInstance == 0 || H::HasRes(&key)) {
-            KeyL k2(idx++, item.mData.mpBegin[10].mUint);
-            AssetData tmp = { k2.mInstance, k2.mType, k2.mGroup, &item };
+            EA::ResourceMan::Key assetKey(idx++, item.mData.mpBegin[10].mUint, 0);
+            AssetData tmp = { assetKey, &item };
             AssetData* end = (AssetData*)self->end;
             if (end < (AssetData*)self->cap) {
                 self->end = end + 1;
@@ -1904,22 +1979,36 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
     }
 }
 
+struct C_004aa350_s00669360 { void FUN_004aa350(unsigned int, unsigned int); };
+struct il2c_m1_00669360 {
+    __forceinline void f_s00669360(int a8) {
+        int t1008;
+        int t1009;
+        int t1010;
+        int t1016;
+        int t1017;
+        int t1018;
+        int t1025;
+        t1008 = (int)(((int)(*(int*)((char*)((int)(a8)) + 4))) - (int)*(int*)((char*)((int)(a8))));
+        t1009 = (int)((int)(a8) + (int)12);
+        t1010 = (int)(t1008 >> (int)2);
+        ((C_004aa350_s00669360*)((int)this))->FUN_004aa350((unsigned int)(t1010), (unsigned int)(t1009));
+        t1016 = (int)(*(int*)((char*)((int)(a8)) + 4));
+        t1017 = (int)(*(int*)((char*)((int)(a8))));
+        t1018 = (int)(*(int*)((char*)((int)this)));
+        t1025 = (int)(((int)memcpy((void*)((unsigned int)(t1018)), (const void*)((unsigned int)(t1017)), (unsigned int)((unsigned int)(((int)(t1016 - t1017)))))) + ((int)(((int)(((int)(t1016 - t1017)) >> (int)2)) * (int)4)));
+        *(int*)((char*)((int)this) + 4) = (int)(t1025);
+    }
+};
 // @ 0x00669360
 Obj9360* Obj9360::init(int p2, Vec* p3)
 {
-    vt = &g_014002a8;
-    int count = (int)((char*)p3->end - (char*)p3->begin) >> 2;
-    Vec4& target = v;
-    target.FUN_004aa350(count, (char*)p3 + 0xc);
-    char* last = (char*)p3->end;
-    // Keep the source bounds loads in order.
-    _ReadWriteBarrier();
-    char* first = (char*)p3->begin;
-    int nbytes = last - first;
-    void* r = memcpy(target.begin, first, (unsigned int)nbytes);
-    target.end = (char*)r + (nbytes >> 2) * 4;
-    m18 = (void*)p2;
-    return this;
+    int t1006 = (int)this;
+    *(int*)t1006 = (int)((int)(*(unsigned char(*)[1])&g_014002a8));
+    il2c_m1_00669360* mp1 = (il2c_m1_00669360*)(t1006 + 4);
+    mp1->f_s00669360((int)p3);
+    *(int*)((char*)t1006 + 24) = (int)p2;
+    return (Obj9360*)t1006;
 }
 
 // @ 0x006693c0
@@ -1975,8 +2064,8 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         static __forceinline void* Props() { return ((cAssetBrowser*)SP::AssetBrowser())->mpProps; }
         static __forceinline void Set(FeedItem_s0066_9430* s, unsigned k1, unsigned k2, const cSPColorRGBA& a, const cSPColorRGBA& b) {
             cSPColorRGBA buf;
-            s->mColorD4 = *GetColorProperty(&buf, Props(), k1, a);
-            s->mColorF4 = *GetColorProperty(&buf, Props(), k2, b);
+            s->mColorD4 = *GetColorPropertyInto(&buf, Props(), k1, a);
+            s->mColorF4 = *GetColorPropertyInto(&buf, Props(), k2, b);
         }
         static __forceinline void* Props2() { Asset* a = AssetBrowser(); void* p = a->m18; return p; }
         static __forceinline void Count(NumberHolder* __restrict n, int c) { n->mCount = c; }
@@ -2041,7 +2130,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 
     AssignWin(&self->mWinB8, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x14c87a12, 1)));
     if (self->mWinB8) {
-        H::Count(gNumberHolder, self->mCount);
+        H::Count(((NumberHolder*)g_pTranslator), self->mCount);
         cString s;
         s.Load(0x21671745, (self->mCount != 1 ? 0xf4c87cf7 : 0xf4c87cf6), L"*Num Subscribers*");
         IWin* w8 = (IWin*)self->mWinB8;
@@ -2111,6 +2200,13 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     }
 }
 
+// A match constraint that takes itself apart at the end of its scope.
+struct ScopedConstraint : Constraint {
+    ScopedConstraint(uint32_t tagv, int ec, int value) { InitEqual(tagv, ec, value); }
+    ScopedConstraint(uint32_t tagv, int rc, int lov, int hiv) { InitRange(tagv, rc, lov, hiv); }
+    ~ScopedConstraint() { Destroy(); }
+};
+
 // @ 0x00669c90
 bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
 {
@@ -2121,42 +2217,38 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
     if (messageID != 0x064e5bda && messageID != (int)0x9421c619) return false;
 
     const int oldCount = mNumFeedItems;
-    const uint32_t queryType = mOTDBQueryType;
-    switch (queryType) {
-    case 0xc0640133:
+    switch ((int)mOTDBQueryType) {
+    case (int)0xc0640133:
         if (messageID == (int)0x9421c619) mNumFeedItems = oldCount + 1;
         break;
-    case 0xc84ea7b6:
-    case 0xbadc8636:
+    case (int)0xc84ea7b6:
+    case (int)0xbadc8636:
         if (messageID == (int)0x9421c619) {
             Key3 key = { pData[0], pData[1], pData[2] };
-            Constraint isFeed;
-            isFeed.InitEqual(0x5fb4759, 0, 1);
+            ScopedConstraint isFeed(0x5fb4759, 0, 1);
             void* db = ObjectTemplateDB_0067cb40();
-            bool hit = ((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &isFeed);
-            if (queryType == 0xc84ea7b6) {
+            const bool hit = ((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &isFeed);
+            if (mOTDBQueryType == 0xc84ea7b6) {
                 if (hit) ++mNumFeedItems;
-            } else if (!hit) {
+            } else if (mOTDBQueryType == 0xbadc8636) {
+                if (hit)
+                    break;
                 EA::DateTime::DateTime now(EA::DateTime::kTimeFrameUTC);
-                uint64_t t = (uint64_t)now.mnSeconds + 0xfffffff140f326f0ULL;
-                int hours = (int)(uint32_t)((uint64_t)t / 3600ULL);
-                Constraint recent;
-                recent.InitRange(0x61ef9b1, 0, hours - 0x30, hours + 1);
+                const int hours = (int)(uint32_t)(((uint64_t)now.mnSeconds + 0xfffffff140f326f0ULL) / 3600ULL);
+                ScopedConstraint recent(0x61ef9b1, 0, hours - 0x30, hours + 1);
                 db = ObjectTemplateDB_0067cb40();
                 if (((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &recent))
                     ++mNumFeedItems;
-                recent.Destroy();
             }
-            isFeed.Destroy();
         }
         break;
-    case 0xb0449ead:
-    case 0xe04bb957:
-    case 0x7f6198d6:
+    case (int)0xb0449ead:
+    case (int)0xe04bb957:
+    case (int)0x7f6198d6:
         if (messageID == 0x064e5bda) {
             uint32_t want = (uint32_t)mOTDBFeedID;
-            if (queryType == 0xe04bb957) want = 0x913b23be;
-            else if (queryType == 0x7f6198d6) want = 0xa86067e7;
+            if (mOTDBQueryType == 0xe04bb957) want = 0x913b23be;
+            else if (mOTDBQueryType == 0x7f6198d6) want = 0xa86067e7;
             else if (want == 0) break;
             if (pData[0] == want) mNumFeedItems = (int)pData[1] + oldCount;
         }
@@ -2350,7 +2442,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
     ((LayoutObj*)layout94)->Init((unsigned*)&key3, 1, 0x5b598fa);
   }
   ((cSPUILayout*)layout94)->SetParentWin((EA::UTFWin::IWindow*)((int)ref98), 1, 0x5b598fa);
-  ((LayoutObj*)layout94)->SetReloadCallback((void*)(void (__cdecl*)(FeedItem_s0066_9430*, int, bool))ReloadCallback, this);
+  ((cSPUILayout*)layout94)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))(void (__cdecl*)(FeedItem_s0066_9430*, int, bool))ReloadCallback, this);
   ReloadCallback((FeedItem_s0066_9430 *)this, (int)layout94, 1);
   void* handler = sub4;
   void* srv = SP::MessageServer();

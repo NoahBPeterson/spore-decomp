@@ -4,8 +4,11 @@
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?GetTargetTerraformScore@cSPMissionObj1f5@@QAEHXZ  00c60ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?IsStageOneComplete@cSPMissionObj1f5@@QAE_NXZ  00c60af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?Init@cSPMissionObj1f5@@QAE_NXZ  00c60e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionTerraform.cpp  ?GetUITitle@cSPMissionObj1f5@@QAEXPAUwstring@@@Z  00c61070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?GetTagString@cSPMissionObj1f5@@QAE_NIPAUwstring@@@Z  00c61300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?FUN_00c61390@Mission@@QAEX_N@Z  00c61390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?FUN_00c61550@Mission@@QAEXXZ  00c61550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?FUN_00c61570@Mission@@QAEXXZ  00c61570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?HandleMessage@cTerraformMission_s00c61450@@UAE_NIPAX@Z  00c61450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionTerraform.cpp  ?IsStageTwoComplete@cSPMissionObj1f5@@QAE_NXZ  00c60cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionTerraform.cpp  ?FUN_00c615c0@cSPMissionObj1f5@@QAEHH@Z  00c615c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

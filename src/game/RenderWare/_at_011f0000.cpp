@@ -3,6 +3,8 @@
 // s011f3450 and s011a8a70; each function keeps its '// @ 0xVA' marker.
 #include "game/types.h"
 #include <string.h>
+#include "rw/graphics/D3D9AdapterInfo.h"
+#include "_D3DCAPS9.h"
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/Shader.h"
 #include "rw/graphics/CompiledState.h"
@@ -109,7 +111,6 @@ public:
   static RwRGBARealTag_s011f0840 m_ambient;             // 0x016f5c40
 
   static int  m_numLights;                    // 0x016f90c4
-  static u32  m_lightsArray[9];               // 0x016f8910
   static u32  m_lightsArray1[9];              // 0x016f8934
   static u32  m_lightsArray2[9];              // 0x016f8958
   static u32  m_lightsArray3[9];              // 0x016f897c
@@ -140,7 +141,7 @@ public:
   static const void* m_unk16f9118;            // 0x016f9118
   static const void* m_unk16f911c;            // 0x016f911c
   static const void* m_paletteShadow;         // 0x016f9130
-  static u32  m_unk16f9138[12];               // 0x016f9138
+  static u32  m_unk16f9138[6][2];               // 0x016f9138
   static float m_ones16f8c20[4];              // 0x016f8c20
   static float m_zeros16f8c30[12];            // 0x016f8c30
 
@@ -153,14 +154,16 @@ public:
 }} // namespace rw::graphics
 using namespace rw::graphics;
 
+extern "C" u32 g_lightsArray[];                  // 0x016f8910
 // ---- globals this file defines
-extern void* g_15d083c;                          // 0x015d083c Device::m_defaultZBufferRaster
+extern Raster* g_defaultZBufferRaster;          // 0x015d083c Device::m_defaultZBufferRaster
 struct RenderTargetShadow { u32 flags; void* raster; };
 extern "C" { RenderTargetShadow g_16f9174[4]; }   // 0x016f9174
 extern "C" void* g_16f9194;
 struct D3DVIEWPORT9 { u32 X, Y, Width, Height; float MinZ, MaxZ; };
 extern D3DVIEWPORT9 g_savedViewport;    // 0x016f9198 ActiveState::m_viewport
-extern Mat4* g_cachedInverse;                    // 0x016f9120
+extern const float* g_inverseTransform;          // 0x016f9120
+#define g_cachedInverse (*(Mat4**)&g_inverseTransform)
 namespace rw { namespace graphics {
 u32 ActiveState_s011f0840::m_windowHandle;   // 0x016f658c
 PresentParams ActiveState_s011f0840::m_presentParams;   // 0x016f8b9c
@@ -197,8 +200,10 @@ float ActiveState_s011f0840::m_zeros16f8c30[12];   // 0x016f8c30
 __declspec(align(16)) float g_view[16];     // 0x016f8b10
 __declspec(align(16)) float g_worldT[16];   // 0x016f8c70
 
-static __forceinline void SetIdentity(float* f) {
-  for (u32 i = 0; i < 16; ++i) f[i] = ((i & 3) == (i >> 2)) ? 1.0f : 0.0f;
+static __forceinline void SetIdentity(float* m)
+{
+  m[1] = m[2] = m[3] = m[4] = m[6] = m[7] = m[8] = m[9] = m[11] = m[12] = m[13] = m[14] = 0.0f;
+  m[0] = m[5] = m[10] = m[15] = 1.0f;
 }
 
 // ===================================================================================
@@ -214,75 +219,91 @@ int ActiveState_s011f0840::Initialize(void) {
   m_windowHandle = 0;
   memset(&m_presentParams, 0, sizeof(m_presentParams));
   g_d3dDevice = 0;
-  gBoundVertexShader = 0;
-  g_16f6568 = 0;
-  m_pixelShader = 0;
-  m_paletteShadow = 0;
   m_unk16f9118 = 0;
   m_unk16f911c = 0;
-
-  g_transform = 0;
-  m_paletteDelta = 0;
+  gCurIndexBuffer = 0;
+  for (u32 i = 0; i < 6; i++)
+  {
+    m_unk16f9138[i][0] = 0;
+    m_unk16f9138[i][1] = 0;
+  }
   g_transformType = 0;
+  g_transform = 0;
   g_transposedTransform = 0;
   g_cachedInverse = 0;
   m_inverseNormalizedTransform = 0;
-  m_unk16f8cf8 = 0;
-  m_shaderFlags = 0;
-
   SetIdentity(g_view);
+  SetIdentity(g_proj);
   SetIdentity(g_spClipMatrixB);
   SetIdentity(g_worldT);
-  SetIdentity(g_proj);
-  for (u32 i = 0; i < 4; ++i) m_ones16f8c20[i] = 1.0f;
-  for (u32 i = 0; i < 12; ++i) m_zeros16f8c30[i] = 0.0f;
-  for (u32 i = 0; i < 12; ++i) m_unk16f9138[i] = 0;
-  for (u32 i = 0; i < 4; ++i) { g_16f9174[i].flags = 0; g_16f9174[i].raster = 0; }
+  for (u32 i = 0; i < 4; i++)
+  {
+    g_16f9174[i].flags = 0;
+    g_16f9174[i].raster = 0;
+  }
   g_16f9194 = 0;
-  g_savedViewport.X = 0;
-  g_savedViewport.Y = 0;
-  g_savedViewport.Width = 0;
-  g_savedViewport.Height = 0;
-  g_savedViewport.MinZ = 0.0f;
-  g_savedViewport.MaxZ = 0.0f;
-
+  g_savedViewport.X = g_savedViewport.Y = g_savedViewport.Width = g_savedViewport.Height = 0;
+  g_savedViewport.MinZ = g_savedViewport.MaxZ = 0.0f;
+  gBoundVertexShader = g_16f6568 = 0;
+  m_pixelShader = 0;
+  m_shaderFlags = 0;
+  g_colorActive[0] = g_colorActive[1] = g_colorActive[2] = g_colorActive[3] = 1.0f;
+  m_colorIsWhite = 1;
+  m_ambient.red = m_ambient.green = m_ambient.blue = 0.0f;
+  m_ambient.alpha = 1.0f;
+  m_ambientIsBlack = 1;
   g_softStateUpdated = 0;
   g_softStateDelta = 0;
-  gCurIndexBuffer = 0;
-  g_rasterDelta = 0;
-  for (u32 i = 0; i < 17; ++i) m_textureStageStateDelta[i] = 0;
-  for (u32 i = 0; i < 17; ++i) g_samplerDelta[i] = 0;
-  for (u32 i = 0; i < 7; ++i) m_renderStateDelta[i] = 0;
+  for (u32 i = 0; i < 7; i++)
+  {
+    m_renderStateDelta[i] = 0;
+  }
   memset(g_shaderDirty, 0, 0x40 * sizeof(u32));
   memset(g_stateTable, 0, 0x800 * sizeof(void*));
-
-  m_colorIsWhite = 1;
-  g_colorActive[0] = 1.0f; g_colorActive[1] = 1.0f; g_colorActive[2] = 1.0f; g_colorActive[3] = 1.0f;
-  m_ambientIsBlack = 1;
-  m_ambient.red = 0.0f; m_ambient.green = 0.0f; m_ambient.blue = 0.0f; m_ambient.alpha = 1.0f;
-
-  m_numLights = 0;
-  for (u32 i = 0; i < 8; ++i) g_activeLights[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray1[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray2[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray3[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray4[i] = 0;
-
+  m_paletteDelta = 0;
+  g_rasterDelta = 0;
+  for (u32 i = 0; i < 17; i++)
+  {
+    g_samplerDelta[i] = 0;
+  }
+  for (u32 i = 0; i < 17; i++)
+  {
+    m_textureStageStateDelta[i] = 0;
+  }
   memset(m_renderStateShadow, 0, sizeof(m_renderStateShadow));
-  m_UVUsed = 0;
-  for (u32 i = 0; i < 17; ++i) g_uvMapping[i] = 0;
-  m_numUsedUV = 0;
-
-  for (u32 i = 0; i < 17; ++i) g_rasterShadow[i] = 0;
-  memset(m_textureStageStateShadow, 0, sizeof(m_textureStageStateShadow));
+  m_paletteShadow = 0;
+  for (u32 i = 0; i < 17; i++)
+  {
+    g_rasterShadow[i] = 0;
+  }
   memset(g_samplerShadow, 0, 17 * 14 * sizeof(int));
-
+  memset(m_textureStageStateShadow, 0, sizeof(m_textureStageStateShadow));
+  m_numLights = 0;
+  g_lightsArray[0] = m_lightsArray1[0] = m_lightsArray2[0] = m_lightsArray3[0] = m_lightsArray4[0] = 0;
+  for (u32 i = 0; i < 8; i++)
+  {
+    g_activeLights[i] = 0;
+    g_lightsArray[i + 1] = 0;
+    m_lightsArray1[i + 1] = 0;
+    m_lightsArray2[i + 1] = 0;
+    m_lightsArray3[i + 1] = 0;
+    m_lightsArray4[i + 1] = 0;
+  }
+  m_unk16f8cf8 = 0;
+  m_numUsedUV = 0;
+  m_UVUsed = 0;
+  for (u32 i = 0; i < 17; i++)
+  {
+    g_uvMapping[i] = 0;
+  }
   m_fogType = 0;
-  m_fogColor.red = 1.0f; m_fogColor.green = 1.0f; m_fogColor.blue = 1.0f;
+  m_fogColor.red = m_fogColor.green = m_fogColor.blue = 1.0f;
   m_fogStartDensity = 0.0f;
   m_fogEnd = 1.0f;
-
+  m_ones16f8c20[0] = m_ones16f8c20[1] = m_ones16f8c20[2] = m_ones16f8c20[3] = 1.0f;
+  m_zeros16f8c30[0] = m_zeros16f8c30[1] = m_zeros16f8c30[2] = m_zeros16f8c30[3] = 0.0f;
+  m_zeros16f8c30[4] = m_zeros16f8c30[5] = m_zeros16f8c30[6] = m_zeros16f8c30[7] = 0.0f;
+  m_zeros16f8c30[8] = m_zeros16f8c30[9] = m_zeros16f8c30[10] = m_zeros16f8c30[11] = 0.0f;
   m_primitiveType = 0xffffffff;
   g_vertexDescriptor = 0;
   return 1;
@@ -315,7 +336,7 @@ void FUN_011f12e0(u32 stage, const rw::graphics::Raster* raster) {
 extern "C" void __cdecl FUN_011f2d20(...);
 
 // ---- 0x011f38e0 .. 0x011f39b0: render-target state ---------------------------------------------
-extern void* g_15d0838;                 // 0x015d0838 Device::m_defaultCameraRaster
+extern Raster* g_defaultCameraRaster;   // 0x015d0838 Device::m_defaultCameraRaster
 struct VBi { u32 FUN_011f3620(u32, u32, u32); void FUN_011f38f0(int, u32); };
 
 // ===================================================================================
@@ -372,9 +393,9 @@ void FUN_011f3900(void)
 void FUN_011f3990(void)
 {
   g_16f9174[0].raster =
-      *(void**)((char*)g_15d0838 + 8);
+      *(void**)((char*)g_defaultCameraRaster + 8);
   g_16f9194 =
-      *(void**)((char*)g_15d083c + 8);
+      *(void**)((char*)g_defaultZBufferRaster + 8);
 }
 
 // The D3D surfaces and textures a render target is made of.
@@ -467,26 +488,91 @@ void __fastcall FUN_011f39b0(int par)
 }
 
 // ---- 0x011f3ab0 .. 0x011f3d40: camera / viewport helpers -------------------------------------------
-struct VPi { bool FUN_011f3d40(u32, u32); };
+struct Camera_s011f3f20 {
+    float  m_transform[16];   // +0x00
+    void*  m_raster[4];       // +0x40
+    void*  m_zbuffer;         // +0x50
+    float  m_viewOffset[2];   // +0x54
+    float  m_viewWindow[2];   // +0x5c
+    float  m_recipViewWindow[2]; // +0x64
+    i32    m_projectionType;  // +0x6c
+    float  m_nearPlane;       // +0x70
+    float  m_farPlane;        // +0x74
+    D3DVIEWPORT9 m_viewport;  // +0x78
+    void*  m_window;          // +0x90
+    u32    m_stencilClear;    // +0x94
 
-// ===================================================================================
-//  FUN_011f3ab0 @ 0x011f3ab0 -- 3x3 transpose + negated translation (dst in EAX, src in ECX)
-// @ 0x011f3ab0
-// ===================================================================================
-void FUN_011f3ab0(float* dst, float* src)
+    void GetViewMatrix(float* view) const;      // 0x011f3ab0
+    int Clear(const float* color, u32 what);   // 0x011f3d40
+    int Check();
+};
+
+
+#include <xmmintrin.h>
+struct __declspec(align(16)) Row_s011f3ab0
 {
-  dst[0]  = src[0];
-  dst[4]  = src[1];
-  dst[8]  = src[2];
-  dst[1]  = src[4];
-  dst[5]  = src[5];
-  dst[9]  = src[6];
-  dst[2]  = src[8];
-  dst[6]  = src[9];
-  dst[10] = src[10];
-  dst[0xc] = 0.0f - (src[0xc] * src[0] + (src[0xd] * src[1] + src[0xe] * src[2]));
-  dst[0xd] = 0.0f - (src[0xc] * src[4] + (src[0xd] * src[5] + src[0xe] * src[6]));
-  dst[0xe] = 0.0f - (src[0xc] * src[8] + (src[0xd] * src[9] + src[0xe] * src[10]));
+    __m128 m;
+    Row_s011f3ab0() {}
+    explicit Row_s011f3ab0(const __m128& v) : m(v) {}
+};
+template <int Lanes>
+static __forceinline Row_s011f3ab0 Shuffle_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    Row_s011f3ab0 result;
+    result.m = _mm_shuffle_ps(a.m, b.m, Lanes);
+    return result;
+}
+// Writes one lane of a row from lane From of another row; the other three stay.
+template <int From>
+static __forceinline void SetX_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 1, 1)>(row, from), row);
+}
+template <int From>
+static __forceinline void SetY_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 0, 0)>(row, from), row);
+}
+template <int From>
+static __forceinline void SetZ_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(0, 2, 1, 0)>(row, Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 3, 3)>(row, from));
+}
+// The dot product of the first three lanes, in every lane.
+static __forceinline Row_s011f3ab0 Dot3_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    const __m128 product = _mm_mul_ps(a.m, b.m);
+    const __m128 yz = _mm_add_ps(_mm_shuffle_ps(product, product, 1), _mm_shuffle_ps(product, product, 2));
+    const __m128 sum = _mm_add_ps(product, yz);
+    return Row_s011f3ab0(_mm_shuffle_ps(sum, sum, 0));
+}
+static __forceinline Row_s011f3ab0 Negate_s011f3ab0(const Row_s011f3ab0& a)
+{
+    return Row_s011f3ab0(_mm_sub_ps(_mm_setzero_ps(), a.m));
+}
+static __forceinline Row_s011f3ab0 NegatedDot_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Negate_s011f3ab0(Dot3_s011f3ab0(a, b));
+}
+
+// The inverse of the camera's rigid transform: the axes transposed, and the position turned into them and negated.
+// @ 0x011f3ab0
+__declspec(noinline) void Camera_s011f3f20::GetViewMatrix(float* view) const
+{
+    const Row_s011f3ab0* const camera = (const Row_s011f3ab0*)m_transform;
+    Row_s011f3ab0* const out = (Row_s011f3ab0*)view;
+    SetX_s011f3ab0<0>(out[0], camera[0]);
+    SetX_s011f3ab0<1>(out[1], camera[0]);
+    SetX_s011f3ab0<2>(out[2], camera[0]);
+    SetY_s011f3ab0<0>(out[0], camera[1]);
+    SetY_s011f3ab0<1>(out[1], camera[1]);
+    SetY_s011f3ab0<2>(out[2], camera[1]);
+    SetZ_s011f3ab0<0>(out[0], camera[2]);
+    SetZ_s011f3ab0<1>(out[1], camera[2]);
+    SetZ_s011f3ab0<2>(out[2], camera[2]);
+    SetX_s011f3ab0<0>(out[3], NegatedDot_s011f3ab0(camera[3], camera[0]));
+    SetY_s011f3ab0<1>(out[3], NegatedDot_s011f3ab0(camera[3], camera[1]));
+    SetZ_s011f3ab0<2>(out[3], NegatedDot_s011f3ab0(camera[3], camera[2]));
 }
 
 // ===================================================================================
@@ -542,168 +628,130 @@ void FUN_011f3c40(u32* param_1)
   p[0x25] = 0;
 }
 
-// ===================================================================================
-//  FUN_011f3d40 @ 0x011f3d40 -- push viewport + clear (ECX = device wrapper)
-// @ 0x011f3d40
-// ===================================================================================
-bool VPi::FUN_011f3d40(u32 colorPtr, u32 param_3)
+extern float g_epsilon;               // 0x14f7514
+
+static __forceinline float Abs_s011f3f20(float x)
 {
-  u8* p = (u8*)this;
-
-  u8 flags = (param_3 & 1) ? 1 : 0;
-  u32 packed = 0;
-
-  if (param_3 & 1) {
-    const float* col = (const float*)colorPtr;
-    u32 a = (u32)(col[3] * kColourScale) & 0xff;
-    u32 r = (u32)(col[0] * kColourScale) & 0xff;
-    u32 g = (u32)(col[1] * kColourScale) & 0xff;
-    u32 b = (u32)(col[2] * kColourScale) & 0xff;
-    packed = ((a << 8 | r) << 8 | g) << 8 | b;
-  }
-
-  if (*(int*)(p + 0x50) != 0) {
-    if (param_3 & 2)
-      flags |= 2;
-    if ((param_3 & 4) &&
-        ((u8)g_D3D9DepthStencilFormat == 0x4b || (u8)g_D3D9DepthStencilFormat == 0x4f ||
-         (u8)g_D3D9DepthStencilFormat == 0x53 || (u8)g_D3D9DepthStencilFormat == 0x49))
-      flags |= 4;
-  }
-
-  FUN_011f39b0((int)this);
-
-  bool same =
-      g_savedViewport.X == *(i32*)(p + 0x78) &&
-      g_savedViewport.Y == *(i32*)(p + 0x7c) &&
-      g_savedViewport.Width == *(i32*)(p + 0x80) &&
-      g_savedViewport.Height == *(i32*)(p + 0x84) &&
-      ((g_savedViewport.MinZ - *(float*)(p + 0x88)) <= 1.1920929e-07f &&
-       (*(float*)(p + 0x88) - g_savedViewport.MinZ) <= 1.1920929e-07f) &&
-      ((g_savedViewport.MaxZ - *(float*)(p + 0x8c)) <= 1.1920929e-07f &&
-       (*(float*)(p + 0x8c) - g_savedViewport.MaxZ) <= 1.1920929e-07f);
-
-  void* dev = g_d3dDevice;
-  if (!same) {
-    g_savedViewport.X = *(i32*)(p + 0x78);
-    g_savedViewport.Y = *(i32*)(p + 0x7c);
-    g_savedViewport.Width = *(i32*)(p + 0x80);
-    g_savedViewport.Height = *(i32*)(p + 0x84);
-    g_savedViewport.MinZ = *(float*)(p + 0x88);
-    g_savedViewport.MaxZ = *(float*)(p + 0x8c);
-    int hr = (*(int(__stdcall**)(void*, void*))(*(u32*)dev + 0xbc))(dev, (void*)(p + 0x78));
-    if (hr < 0)
-      return false;
-  }
-
-  int hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, u32, void*))(*(u32*)dev + 0xac))
-               (dev, 0, 0, flags, packed, 0x3f800000, *(void**)(p + 0x94));
-  return hr > -1;
+    *(int*)&x &= 0x7fffffff;
+    return x;
+}
+// Clears the camera's raster (1), depth buffer (2) and stencil (4, when the format has one) inside its viewport.
+// @ 0x011f3d40
+int Camera_s011f3f20::Clear(const float* color, u32 what)
+{
+    u32 packed = 0;
+    u32 clear = 0;
+    if (what & 1) {
+        clear = 1;
+        packed = (u32)(int)(color[3] * 255.0f);
+        packed = (packed << 8) | ((int)(color[0] * 255.0f) & 0xff);
+        packed = (packed << 8) | ((int)(color[1] * 255.0f) & 0xff);
+        packed = (packed << 8) | ((int)(color[2] * 255.0f) & 0xff);
+    }
+    if (m_zbuffer != 0) {
+        if (what & 2)
+            clear |= 2;
+        if (what & 4) {
+            const u32 format = g_D3D9DepthStencilFormat;
+            if (format == 0x4b || format == 0x4f || format == 0x53 || format == 0x49)
+                clear |= 4;
+        }
+    }
+    ((void (__fastcall*)(void*))&FUN_011f39b0)(this);
+    if (g_savedViewport.X != m_viewport.X || g_savedViewport.Y != m_viewport.Y ||
+        g_savedViewport.Width != m_viewport.Width || g_savedViewport.Height != m_viewport.Height ||
+        Abs_s011f3f20(g_savedViewport.MinZ - m_viewport.MinZ) > g_epsilon ||
+        Abs_s011f3f20(g_savedViewport.MaxZ - m_viewport.MaxZ) > g_epsilon) {
+        g_savedViewport.X = m_viewport.X;
+        g_savedViewport.Y = m_viewport.Y;
+        g_savedViewport.Width = m_viewport.Width;
+        g_savedViewport.Height = m_viewport.Height;
+        g_savedViewport.MinZ = m_viewport.MinZ;
+        g_savedViewport.MaxZ = m_viewport.MaxZ;
+        void* const device = g_d3dDevice;
+        if ((*(int(__stdcall**)(void*, const void*))(*(char**)device + 0xbc))(device, &m_viewport) < 0)
+            return 0;
+    }
+    void* const device = g_d3dDevice;
+    return (*(int(__stdcall**)(void*, u32, const void*, u32, u32, float, u32))(*(char**)device + 0xac))(device, 0, 0, clear, packed, 1.0f, m_stencilClear) >= 0;
 }
 
 // ---- 0x011f3f20: Camera::Check -------------------------------------------------------------------
-struct Camera_s011f3f20 {
-    float  m_transform[16];   // +0x00
-    void*  m_raster[4];       // +0x40
-    void*  m_zbuffer;         // +0x50
-    float  m_viewOffset[2];   // +0x54
-    float  m_viewWindow[2];   // +0x5c
-    float  m_recipViewWindow[2]; // +0x64
-    i32    m_projectionType;  // +0x6c
-    float  m_nearPlane;       // +0x70
-    float  m_farPlane;        // +0x74
-    D3DVIEWPORT9 m_viewport;  // +0x78
-    void*  m_window;          // +0x90
-    u32    m_stencilClear;    // +0x94
-
-    int Check();
-};
-void FUN_011f3ab0(float* dst, float* src);   // 0x011f3ab0: retail takes dst in eax, src (the camera) in ecx
-void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
-void __stdcall D3DXMatrixTranspose(void* out, const void* m);               // 0x011e1fec
+extern "C" void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
+extern "C" void __stdcall D3DXMatrixTranspose(void* out, const void* m);               // 0x011e1fec
 extern "C" void __cdecl FUN_011fd4d0();
 void __cdecl FUN_012057f0();
 
 // ===========================================================================
-// @ 0x011f3f20
-extern float g_epsilon;               // 0x14f7514
 
 typedef void (__stdcall* PFN_SetTransform)(void* self, u32 state, const void* m);
+static __forceinline void SetTransform_s011f3f20(u32 state, const float* matrix)
+{
+    void* const device = g_d3dDevice;
+    (*(void(__stdcall**)(void*, u32, const void*))(*(char**)device + 0xb0))(device, state, matrix);
+}
 typedef int  (__stdcall* PFN_SetViewport)(void* self, const void* vp);
 
+// @ 0x011f3f20
 int Camera_s011f3f20::Check()
 {
-    FUN_011f3ab0(g_view, (float*)this);
-    g_view[0] = -g_view[0];
-    g_view[4] = -g_view[4];
+    GetViewMatrix(g_view);
+    g_view[0] = 0.0f - g_view[0];
+    g_view[4] = 0.0f - g_view[4];
     g_view[3] = 0.0f;
     g_view[7] = 0.0f;
-    g_view[8] = -g_view[8];
+    g_view[8] = 0.0f - g_view[8];
     g_view[11] = 0.0f;
-    g_view[12] = -g_view[12];
+    g_view[12] = 0.0f - g_view[12];
     g_view[15] = 1.0f;
-
-    void* dev = g_d3dDevice;
-    void** vt = *(void***)dev;
-    ((PFN_SetTransform)vt[0xb0 / 4])(dev, 2, g_view);
+    SetTransform_s011f3f20(2, g_view);
 
     g_proj[0] = m_recipViewWindow[0];
     g_proj[5] = m_recipViewWindow[1];
     g_proj[8] = m_viewOffset[0] * m_recipViewWindow[0];
     g_proj[9] = m_viewOffset[1] * m_recipViewWindow[1];
-    g_proj[12] = -g_proj[8];
-    g_proj[13] = -g_proj[9];
+    g_proj[12] = 0.0f - g_proj[8];
+    g_proj[13] = 0.0f - g_proj[9];
 
     float zscale;
     if (m_projectionType == 2) {
         zscale = 1.0f / (m_farPlane - m_nearPlane);
         g_proj[11] = 0.0f;
         g_proj[15] = 1.0f;
+    } else if (m_projectionType == 3) {
+        zscale = 1.0f;
+        g_proj[11] = 1.0f;
+        g_proj[15] = 0.0f;
     } else {
-        if (m_projectionType == 3)
-            zscale = 1.0f;
-        else
-            zscale = m_farPlane / (m_farPlane - m_nearPlane);
+        zscale = m_farPlane / (m_farPlane - m_nearPlane);
         g_proj[11] = 1.0f;
         g_proj[15] = 0.0f;
     }
     g_proj[10] = zscale;
-    g_proj[14] = -m_nearPlane * zscale;
-    ((PFN_SetTransform)vt[0xb0 / 4])(dev, 3, g_proj);
+    g_proj[14] = 0.0f - m_nearPlane * zscale;
+    SetTransform_s011f3f20(3, g_proj);
 
     D3DXMatrixMultiply(g_spClipMatrixB, g_view, g_proj);
     D3DXMatrixTranspose(g_worldT, g_spClipMatrixB);
     g_softStateUpdated |= 0x4000;
-    FUN_011f39b0((int)this);
+    ((void (__fastcall*)(void*))&FUN_011f39b0)(this);
 
-    if (g_savedViewport.X == m_viewport.X &&
-        g_savedViewport.Y == m_viewport.Y &&
-        g_savedViewport.Width == m_viewport.Width &&
-        g_savedViewport.Height == m_viewport.Height) {
-        float dz = g_savedViewport.MinZ - m_viewport.MinZ;
-        *(int*)&dz &= 0x7fffffff;
-        if (dz <= g_epsilon) {
-            float dw = g_savedViewport.MaxZ - m_viewport.MaxZ;
-            *(int*)&dw &= 0x7fffffff;
-            if (dw <= g_epsilon) {
-                gpActiveCamera = this;
-                return 1;
-            }
-        }
+    if (g_savedViewport.X != m_viewport.X || g_savedViewport.Y != m_viewport.Y ||
+        g_savedViewport.Width != m_viewport.Width || g_savedViewport.Height != m_viewport.Height ||
+        Abs_s011f3f20(g_savedViewport.MinZ - m_viewport.MinZ) > g_epsilon ||
+        Abs_s011f3f20(g_savedViewport.MaxZ - m_viewport.MaxZ) > g_epsilon) {
+        g_savedViewport.X = m_viewport.X;
+        g_savedViewport.Y = m_viewport.Y;
+        g_savedViewport.Width = m_viewport.Width;
+        g_savedViewport.Height = m_viewport.Height;
+        g_savedViewport.MinZ = m_viewport.MinZ;
+        g_savedViewport.MaxZ = m_viewport.MaxZ;
+        void* const device = g_d3dDevice;
+        if ((*(int(__stdcall**)(void*, const void*))(*(char**)device + 0xbc))(device, &m_viewport) < 0)
+            return 0;
     }
-
-    g_savedViewport.X = m_viewport.X;
-    g_savedViewport.Y = m_viewport.Y;
-    g_savedViewport.Width = m_viewport.Width;
-    g_savedViewport.Height = m_viewport.Height;
-    g_savedViewport.MinZ = m_viewport.MinZ;
-    g_savedViewport.MaxZ = m_viewport.MaxZ;
-
-    if (((PFN_SetViewport)vt[0xbc / 4])(dev, &m_viewport) >= 0) {
-        gpActiveCamera = this;
-        return 1;
-    }
-    return 0;
+    gpActiveCamera = this;
+    return 1;
 }
 
 // ---- 0x011f4200 / 0x011f4220: Shader::Release --------------------------------------------------
@@ -774,6 +822,12 @@ static __forceinline void DefineShader(u16 id, u32 a, u32 b, u32 c, u32 d)
     g_shaderDefs[id].p1c = d;
 }
 
+// Data types 3 and 5 hold no pointers, so nothing is to be done when their data is resolved or unresolved. These are separate
+// functions in the source: retail stores each address on its own, and its linker folded them all into 0x011fb220.
+typedef void (__cdecl *ResolveFn)(u32, void*);
+template<int DataType> void __cdecl ResolveNothing(u32, void*) {}
+template<int DataType> void __cdecl UnresolveNothing(u32, void*) {}
+
 // @ 0x011f4630
 void __cdecl InitShaderTable()
 {
@@ -781,9 +835,9 @@ void __cdecl InitShaderTable()
         *p = 0;
     }
 
-    DefineShader(3, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, 0);
+    DefineShader(3, (u32)(ResolveFn)&ResolveNothing<3>, (u32)(ResolveFn)&UnresolveNothing<3>, (u32)(ResolveFn)&UnresolveNothing<3>, 0);
     DefineShader(4, (u32)&ResolveTwo, (u32)&UnresolveTwo, (u32)&UnresolveTwo, (u32)&ActiveStateSetSkinConstants);
-    DefineShader(5, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&ActiveStateSetBlendConstant);
+    DefineShader(5, (u32)(ResolveFn)&ResolveNothing<5>, (u32)(ResolveFn)&UnresolveNothing<5>, (u32)(ResolveFn)&UnresolveNothing<5>, (u32)&ActiveStateSetBlendConstant);
     DefineShader(6, 0, 0, 0, (u32)&ActiveStateSetTransformConstantB);
     DefineShader(7, 0, 0, 0, (u32)&ActiveStateSetTransposedTransform);
     DefineShader(8, 0, 0, 0, (u32)&ActiveStateSetTransposedTransformB);
@@ -1021,9 +1075,24 @@ static inline void* VSlot(void* obj, int byteOff) {
 typedef void  (__stdcall* PFN_Release)(void*);
 typedef long  (__stdcall* PFN_CreateIndexBuffer)(void*, unsigned, unsigned, unsigned, int, void**, void*);
 
+// 20-byte block descriptor over a VirtualAlloc'd region.
+class MemBlock
+{
+public:
+    u32  m_width;      // +0x00 element stride
+    u32  m_capacity;   // +0x04 capacity
+    u8*  m_base;       // +0x08 allocation
+    u32  m_count;      // +0x0c live entries
+    u8*  m_tail;       // +0x10 pointer past the used region
+
+    int Init(u32 width, u32 capacity);
+    void Deinit(void);
+    void* Alloc(void);
+    void  Free(void* p);
+};
+
 class RWSpanPool {
 public:
-    void  Init(int n, int align);   // 0x011fd530
     void* Alloc();                  // 0x011fd610
     void  Free(void* p);            // 0x011fd6b0
     void  Shutdown();               // 0x011fd5d0
@@ -1145,8 +1214,8 @@ int FUN_011f6180(void)
 {
     if (g_pool[0].mBase != 0 || g_pool[1].mBase != 0)
         return 0;
-    g_pool[0].Init(0x14, 4);
-    g_pool[1].Init(0x14, 4);
+    ((MemBlock*)&g_pool[0])->Init(0x14, 4);
+    ((MemBlock*)&g_pool[1])->Init(0x14, 4);
     g_head[0] = 0;
     g_head[1] = 0;
     if (g_015d07cc == 0)
@@ -1202,70 +1271,50 @@ extern int   DAT_015d07ec[4];
 extern int   DAT_015d07e0[4];
 
 // ---------------------------------------------------------------------------
-// @ 0x011f88c0  (adapter/format enumeration)
-// ---------------------------------------------------------------------------
-// Fills `param_2` 0x44-byte adapter records at *p, then appends every display
-// mode of every supported format as 0x10-byte D3DDISPLAYMODE copies.  Record
-// layout: +0x00 accepted device-type count, +0x04..+0x0c the accepted
-// D3DDEVTYPE values, +0x10 the number of format entries, then four
-// {format,count,modes} entries at +0x14, each 0x0c bytes.
-void* __cdecl FUN_011f88c0(void** p, int n)
+// The Direct3D 9 calls that enumerate adapters (IDirect3D9 vtable slots).
+struct D3D9Enumerator {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual u32 __stdcall GetAdapterModeCount(u32 adapter, int format);                                   // +0x18
+    virtual int __stdcall EnumAdapterModes(u32 adapter, int format, u32 mode, _D3DDISPLAYMODE* out);      // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual int __stdcall GetDeviceCaps(u32 adapter, int deviceType, _D3DCAPS9* caps);                    // +0x38
+};
+
+// @ 0x011f88c0
+// Records which device types each adapter accepts, then appends the display modes of every supported
+// format behind the adapter records.
+rw::graphics::D3D9AdapterInfo* rw::graphics::D3D9AdapterInfo::Initialize(const rw::Resource& resource, unsigned int numAdapters)
 {
-    unsigned char* base = (unsigned char*)*p;
-    unsigned char* modeData = base + n * 0x44;
-
-    for (int i = 0; i < n * 0x44; ++i)
-        base[i] = 0;
-
-    if (g_adapterCount == 0)
-        return base;
-
-    int adapter = 0;
-    int adapterDwords = 0;
-    unsigned char* record = base;
-
-    do {
-        int deviceTypeCount = 0;
-        for (int t = 0; t < 3; ++t) {
-            void* d = g_d3d9;
-            unsigned char caps[0x130];
-            int hr = ((int(__stdcall*)(void*, int, int, void*))VTD(d)[0x38 / 4])
-                         (d, adapter, DAT_015d07e0[t], caps);
-            if (hr >= 0) {
-                *(u32*)(base + (adapterDwords + deviceTypeCount) * 4 + 4) = DAT_015d07e0[t];
-                ++deviceTypeCount;
+    D3D9AdapterInfo* info = (D3D9AdapterInfo*)resource.m_baseResources[0];
+    _D3DDISPLAYMODE* modes = (_D3DDISPLAYMODE*)(info + numAdapters);
+    memset(info, 0, numAdapters * sizeof(D3D9AdapterInfo));
+    for (u32 adapter = 0; adapter < (u32)g_adapterCount; ++adapter) {
+        u32 numTypes = 0;
+        for (u32 t = 0; t < 3; ++t) {
+            _D3DCAPS9 caps;
+            if (((D3D9Enumerator*)g_d3d9)->GetDeviceCaps(adapter, DAT_015d07e0[t], &caps) >= 0) {
+                info[adapter].deviceType[numTypes] = DAT_015d07e0[t];
+                ++numTypes;
             }
         }
-        *(u32*)(base + adapterDwords * 4) = deviceTypeCount;
-
-        int formatCount = 0;
-        u32* entry = (u32*)(record + 0x14);
-        for (int f = 0; f < 4; ++f) {
-            u32 format = DAT_015d07ec[f];
-            void* d = g_d3d9;
-            int count = ((int(__stdcall*)(void*, int, u32))VTD(d)[0x18 / 4])(d, adapter, format);
-            if (count != 0) {
-                entry[0] = format;
-                entry[1] = (u32)count;
-                entry[2] = (u32)modeData;
-                for (int m = 0; m < count; ++m) {
-                    void* d2 = g_d3d9;
-                    ((int(__stdcall*)(void*, int, u32, int, void*))VTD(d2)[0x1c / 4])
-                        (d2, adapter, format, m, modeData);
-                    modeData += 0x10;
+        info[adapter].numDeviceTypes = numTypes;
+        u32 numFormats = 0;
+        for (u32 f = 0; f < 4; ++f) {
+            u32 count = ((D3D9Enumerator*)g_d3d9)->GetAdapterModeCount(adapter, DAT_015d07ec[f]);
+            if (count > 0) {
+                info[adapter].displayFormat[numFormats].format = (_D3DFORMAT)DAT_015d07ec[f];
+                info[adapter].displayFormat[numFormats].numModes = count;
+                info[adapter].displayFormat[numFormats].modes = modes;
+                for (u32 m = 0; m < count; ++m) {
+                    ((D3D9Enumerator*)g_d3d9)->EnumAdapterModes(adapter, DAT_015d07ec[f], m, modes);
+                    ++modes;
                 }
-                ++formatCount;
-                entry += 3;
+                ++numFormats;
             }
         }
-        *(u32*)(record + 0x10) = formatCount;
-
-        record += 0x44;
-        ++adapter;
-        adapterDwords += 0x11;
-    } while (adapter < g_adapterCount);
-
-    return base;
+        info[adapter].numDisplayFormats = numFormats;
+    }
+    return info;
 }
 
 // ---------------------------------------------------------------------------
@@ -1404,108 +1453,6 @@ void rw::graphics::Mesh::SetIndexBuffer(Mesh_IndexBuffer* ib)
     m_primCount = PrimCount(m_primTypeCache);
 }
 
-// ---- 0x011f9710: flush the cached stream / vertex-shader state to the device -------------------------
-extern uint32_t g_1718614;      // 0x01718614 cached vertex-shader handle
-extern uint32_t g_1718618;      // 0x01718618 cached FVF
-extern uint32_t g_1718610;      // 0x01718610 cached primitive count
-extern uint32_t g_1719b14;      // 0x01719b14
-extern uint32_t g_1719b18;      // 0x01719b18
-extern uint32_t g_15d0934;      // 0x015d0934 number of D3D9 streams in use
-#if _MSC_VER < 1400
-#define __thiscall
-#endif
-
-// @ 0x011f9710
-void f011f9710(int param_1)
-{
-    FUN_011f9560();
-    int rc = (*(int(__cdecl**)(int))(*(uint32_t*)g_16f6568 + 0x14))(param_1);
-    if (rc == 0) return;
-    g_1719b14 = 0;
-    if (*(int*)(param_1 + 0x10) == 1) {
-        g_1718614 = *(uint32_t*)(*(int*)(param_1 + 0x24) + 8);
-        g_1718618 = g_1718614;
-    }
-    uint32_t stream = 0;
-    if (*(int*)(param_1 + 0x10) != 0) {
-        int* p = (int*)(param_1 + 0x24);
-        uint8_t* cache = (uint8_t*)(g_16f9138 + 4);
-        do {
-            int* src = (int*)*p;
-            int span = 0;
-            uint32_t stride = 0;
-            int spanBytes = 0;
-            if (src != 0) {
-                int caps;
-                span = src[1];
-                stride = *(uint8_t*)(*src + 0xf);
-                caps = (*(int(__thiscall**)(int))(*(uint32_t*)g_16f6568 + 0x18))((int)param_1);
-                if ((*(uint8_t*)(caps + 0xd4) & 1) == 0) {
-                    spanBytes = 0;
-                } else {
-                    spanBytes = src[2] * (int)stride;
-                    g_1718614 = 0;
-                    g_1718618 = 0;
-                }
-            }
-            if (((*(uint32_t*)(cache - 4) != (uint32_t)span) ||
-                 (*(uint32_t*)(cache) != (uint32_t)spanBytes)) ||
-                (*(uint32_t*)(cache + 4) != stride)) {
-                int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, uint32_t))(*(uint32_t*)g_d3dDevice + 0x190))
-                             (g_d3dDevice, stream, span, spanBytes, stride);
-                if (hr < 0) return;
-                *(uint32_t*)(cache - 4) = (uint32_t)span;
-                *(uint32_t*)(cache) = (uint32_t)spanBytes;
-                *(uint32_t*)(cache + 4) = stride;
-            }
-            stream++;
-            p++;
-            cache += 0xc;
-        } while (stream < *(uint32_t*)(param_1 + 0x10));
-    }
-    if (stream < g_15d0934) {
-        uint8_t* p = (uint8_t*)(g_16f9138 + 4 + stream * 0xc);
-        uint32_t n = g_15d0934;
-        do {
-            int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, int))(*(uint32_t*)g_d3dDevice + 0x190))
-                         (g_d3dDevice, stream, 0, 0, 0);
-            n = g_15d0934;
-            if (hr < 0) return;
-            *(uint32_t*)(p - 4) = 0;
-            *(uint32_t*)(p) = 0;
-            *(uint32_t*)(p + 4) = 0;
-            stream++;
-            p += 0xc;
-        } while (stream < n);
-        g_15d0934 = *(uint32_t*)(param_1 + 0x10);
-    }
-    uint32_t prim = g_1719b18;
-    if (*(int*)(param_1 + 4) == g_1719b18) {
-        g_1718610 = *(uint32_t*)(param_1 + 0xc);
-    } else {
-        g_1718610 = (*(int(__cdecl**)(uint32_t))(*(uint32_t*)g_16f6568))(g_1719b18);
-    }
-    int* tbl = *(int**)(param_1 + 8);
-    if (tbl == 0) {
-        (*(void(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint32_t*)g_d3dDevice + 0x144))
-            (g_d3dDevice, prim, g_1718618, g_1718610);
-    } else {
-        int id = *tbl;
-        uint32_t cached = gCurIndexBuffer;
-        if (id != gCurIndexBuffer) {
-            int hr = (*(int(__thiscall**)(void*, int))(*(uint32_t*)g_d3dDevice + 0x1a0))(g_d3dDevice, id);
-            cached = id;
-            if (hr < 0) return;
-        }
-        gCurIndexBuffer = cached;
-        (*(int(__thiscall**)(void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))
-             (*(uint32_t*)g_d3dDevice + 0x148))
-            (g_d3dDevice, prim, g_1718614, *(uint32_t*)(param_1 + 0x1c),
-             *(uint32_t*)(param_1 + 0x20), tbl[1] + *(int*)(param_1 + 0x14), g_1718610);
-    }
-}
-#undef __thiscall
-
 // rw::ResourceDescriptor: one size/alignment pair per memory type (0x20 bytes).
 struct BaseDesc_011f9a90 {
     unsigned size;
@@ -1580,9 +1527,11 @@ extern void*   g_pfnFree;             // 0x016f4aec
 extern void*   g_rwAllocFn;           // 0x016f4ae4
 
 extern float*  g_animTime;            // 0x016f65bc
-extern const u32* g_maxBoolConsts;    // 0x016f65b4 points at the device limit
+extern int* g_maxVertexCount;         // 0x016f65b4 points at the device limit
+#define g_maxBoolConsts ((const u32*)g_maxVertexCount)
 struct SkinData;
-extern const SkinData* g_skinData;    // 0x016f65b8
+struct DrawState;
+extern DrawState* g_drawState;         // 0x016f65b8
 
 // ActiveState transform cache
 struct Matrix44_s011f9b10;
@@ -1702,22 +1651,14 @@ struct BuildState_s011f9b10
 };
 
 // Resource descriptor used by rw::Resource allocation (four 8-byte base descriptors).
-struct ResourceDesc8
+struct ResourceDesc8 : RwResourceDescriptor
 {
-    u32 m_size;        // +0x00
-    u32 m_alignment;   // +0x04
-    u32 m_rest[6];     // +0x08
-};
-
-struct ResourceMem
-{
-    void* mem;         // +0x00 (rw::Resource's first memory-resource pointer)
-    u32   rest[3];
+    ResourceDesc8(const u32& size, const u32& alignment)
+        : RwResourceDescriptor(size, alignment) {}
 };
 
 void* __cdecl BuildStateLookupShader(u32 key);
 ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(u32 shader, u32 maxShaderData);
-BuildState_s011f9b10* __cdecl BuildStateInitialize(ResourceMem* res, u32 shader, u32 maxShaderData);
 
 // 011f9b10 -- drop every raster reference and free the cached shader-data buffers that this
 // BuildState_s011f9b10 owns (external/reference buffers belong to the caller).
@@ -1783,68 +1724,8 @@ ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(u32 shader, u32 maxShaderD
     (void)shader;
     u32 size = 0x1250;
     if (maxShaderData != 0)
-        size = (maxShaderData * 5 - 5) * 4 + 0x1250;
-
-    ResourceDesc8 d;
-    d.m_size = 0;
-    d.m_rest[0] = 0;
-    d.m_alignment = 1;
-    d.m_rest[1] = 1;
-    d.m_rest[2] = 0;
-    d.m_rest[3] = 1;
-    d.m_rest[4] = 0;
-    d.m_rest[5] = 1;
-    d.m_size = size;
-    d.m_alignment = 0x10;
-    return d;
-}
-
-// 011f9eb0 -- initialize a BuildState_s011f9b10 inside freshly allocated resource memory.
-// @ 0x011f9eb0
-BuildState_s011f9b10* __cdecl BuildStateInitialize(ResourceMem* res, u32 shader, u32 maxShaderData)
-{
-    BuildState_s011f9b10* bs = (BuildState_s011f9b10*)res->mem;
-    ResourceDesc8 d = BuildStateGetResourceDescriptor(shader, maxShaderData);
-    memset(bs, 0, d.m_size);
-
-    bs->m_uvMapping[0] = 0;
-    bs->m_uvMapping[1] = 0;
-    bs->m_uvMapping[2] = 0;
-    bs->m_uvMapping[3] = 0;
-    bs->m_uvMapping[4] = 0;
-    bs->m_uvMapping[5] = 0;
-    bs->m_uvMapping[6] = 0;
-    bs->m_uvMapping[7] = 0;
-    bs->m_uvMapping[8] = 0;
-    bs->m_uvMapping[9] = 0;
-    bs->m_uvMapping[10] = 0;
-    bs->m_uvMapping[11] = 0;
-    bs->m_uvMapping[12] = 0;
-    bs->m_uvMapping[13] = 0;
-    bs->m_uvMapping[14] = 0;
-    bs->m_uvMapping[15] = 0;
-    bs->m_uvMapping[16] = 0;
-    bs->m_primType = -1;
-    bs->m_vdesc = 0;
-
-    if (shader != 0)
-        bs->m_shader = BuildStateLookupShader(shader);
-    else
-        bs->m_shader = 0;
-
-    bs->m_maxShaderData = maxShaderData;
-    if (shader != 0)
-        bs->m_softStateDirty |= 4;
-
-    bs->m_color[0] = 1.0f;
-    bs->m_color[1] = 1.0f;
-    bs->m_color[2] = 1.0f;
-    bs->m_color[3] = 1.0f;
-    bs->m_fogEnd = 1.0f;
-    bs->m_fogColor[0] = 1.0f;
-    bs->m_fogColor[1] = 1.0f;
-    bs->m_fogColor[2] = 1.0f;
-    return bs;
+        size += (maxShaderData - 1) * 20;
+    return ResourceDesc8(size, 0x10);
 }
 
 // 011f9f90 -- reset the global shader hash table.
@@ -2038,19 +1919,10 @@ i32 __cdecl MeshCompiledStateLinkArenaRead(ArenaReadDesc* d, u8* owner)
 void* __cdecl MeshCompiledStateLinkCreate(void** out, u32 id)
 {
     u32* obj = (u32*)*out;
-    memset(obj, 0, 0x40);
+    RwResourceDescriptor desc(0x40, 0x10);
+    memset(obj, 0, desc.m_base[0].size);
     *obj = id;
     return obj;
-}
-
-static __forceinline Vector4_s011f9b10 TransformRow(const Vector4_s011f9b10& row, const Matrix44_s011f9b10& m)
-{
-    Vector4_s011f9b10 r;
-    r.mV = _mm_mul_ps(m.xAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(0, 0, 0, 0)));
-    r.mV = _mm_add_ps(_mm_mul_ps(m.yAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(1, 1, 1, 1))), r.mV);
-    r.mV = _mm_add_ps(_mm_mul_ps(m.zAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(2, 2, 2, 2))), r.mV);
-    r.mV = _mm_add_ps(_mm_mul_ps(m.wAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(3, 3, 3, 3))), r.mV);
-    return r;
 }
 
 // ---- ActiveState constant upload helpers -----------------------------------
@@ -2110,7 +1982,7 @@ struct SkinData
 // @ 0x011fa370
 void __cdecl ActiveStateSetSkinConstants(u32 reg)
 {
-    const SkinData* s = g_skinData;
+    const SkinData* s = (const SkinData*)g_drawState;
     if (s->rangeBytes == 0)
     {
         SetVSFloatConst(g_d3dDevice, reg + s->firstBone * 3, &s->palette[s->firstBone], s->boneCount * 3);
@@ -2231,22 +2103,68 @@ void __cdecl ActiveStateSetTransformConstantB(u32 reg, u32 count, i32 vertexShad
         SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
+// x * m.xAxis + y * m.yAxis + z * m.zAxis + w * m.wAxis, where x, y, z and w are the lanes of the four vectors.
+static __forceinline Vector4_s011f9b10 CombineRows_s011fa6d0(const Vector4_s011f9b10& x, const Vector4_s011f9b10& y, const Vector4_s011f9b10& z, const Vector4_s011f9b10& w,
+                                                          const Matrix44_s011f9b10& m)
+{
+    Vector4_s011f9b10 r;
+    r.mV = _mm_mul_ps(m.xAxis.mV, _mm_shuffle_ps(x.mV, x.mV, _MM_SHUFFLE(0, 0, 0, 0)));
+    r.mV = _mm_add_ps(_mm_mul_ps(m.yAxis.mV, _mm_shuffle_ps(y.mV, y.mV, _MM_SHUFFLE(1, 1, 1, 1))), r.mV);
+    r.mV = _mm_add_ps(_mm_mul_ps(m.zAxis.mV, _mm_shuffle_ps(z.mV, z.mV, _MM_SHUFFLE(2, 2, 2, 2))), r.mV);
+    r.mV = _mm_add_ps(_mm_mul_ps(m.wAxis.mV, _mm_shuffle_ps(w.mV, w.mV, _MM_SHUFFLE(3, 3, 3, 3))), r.mV);
+    return r;
+}
+
 // 011fa6d0 -- upload the product of the live transform and the first cached matrix.
+// A vector register with its copy constructor, and the lane writes of rw::math::vpu (retail inlines all of them).
+struct Vector_s011fca60
+{
+    __m128 mV;
+    Vector_s011fca60() {}
+    explicit Vector_s011fca60(const __m128& v) : mV(v) {}
+};
+template <int Lanes>
+static __forceinline Vector_s011fca60 Shuffle_s011fca60(const Vector_s011fca60& a, const Vector_s011fca60& b)
+{
+    Vector_s011fca60 result;
+    result.mV = _mm_shuffle_ps(a.mV, b.mV, Lanes);
+    return result;
+}
+static __forceinline void SetX_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle_s011fca60<_MM_SHUFFLE(0, 0, 1, 1)>(v, from), v);
+}
+static __forceinline void SetY_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle_s011fca60<_MM_SHUFFLE(1, 1, 0, 0)>(v, from), v);
+}
+static __forceinline void SetZ_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(0, 2, 1, 0)>(v, Shuffle_s011fca60<_MM_SHUFFLE(2, 2, 3, 3)>(v, from));
+}
+// Copies the three normal lanes and leaves w untouched.
+static __forceinline void CopyNormal_s011fca60(float* out, const float* in)
+{
+    SetX_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+    SetY_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+    SetZ_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+}
+
 // @ 0x011fa6d0
 void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShader)
 {
     if (g_transformType != 4)
     {
         Matrix44_s011f9b10 m;
-        const Matrix44_s011f9b10& a = *(const Matrix44_s011f9b10*)g_transform;
-        Vector4_s011f9b10 x = TransformRow(a.xAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 y = TransformRow(a.yAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 z = TransformRow(a.zAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 w = TransformRow(a.wAxis, (*(const Matrix44_s011f9b10*)g_view));
-        m.xAxis.mV = x.mV;
-        m.yAxis.mV = y.mV;
-        m.zAxis.mV = z.mV;
-        m.wAxis.mV = w.mV;
+        const Matrix44_s011f9b10& transform = *(const Matrix44_s011f9b10*)g_transform;
+        const Matrix44_s011f9b10& view = *(const Matrix44_s011f9b10*)g_view;
+        // The row is named once for each of its lanes: the original loads it again for each.
+        Matrix44_s011f9b10 product;
+        product.xAxis.mV = CombineRows_s011fa6d0(transform.xAxis, transform.xAxis, transform.xAxis, transform.xAxis, view).mV;
+        product.yAxis.mV = CombineRows_s011fa6d0(transform.yAxis, transform.yAxis, transform.yAxis, transform.yAxis, view).mV;
+        product.zAxis.mV = CombineRows_s011fa6d0(transform.zAxis, transform.zAxis, transform.zAxis, transform.zAxis, view).mV;
+        product.wAxis.mV = CombineRows_s011fa6d0(transform.wAxis, transform.wAxis, transform.wAxis, transform.wAxis, view).mV;
+        m.CopyRows(product);
         if (vertexShader != 0)
             SetVSFloatConst(g_d3dDevice, reg, &m, count);
         else
@@ -2705,6 +2623,10 @@ void __cdecl UnresolveTwo(u32 p, void* arenaHolder)
     *(u32*)((char*)self + 0x10) = (u32)((rwArena*)arena)->IdToObject(*(u32*)((char*)self + 0x10));
 }
 
+// @ 0x011fb220
+// The empty function the linker folded every no-op callback into.
+void FUN_011fb220() {}
+
 // @ 0x011fb230
 void __cdecl CalcLightRange(Vec4* v)
 {
@@ -2730,39 +2652,102 @@ static inline __m128 SplatX(__m128 v) { return _mm_shuffle_ps(v, v, 0x00); }
 static inline __m128 SplatY(__m128 v) { return _mm_shuffle_ps(v, v, 0x55); }
 static inline __m128 SplatZ(__m128 v) { return _mm_shuffle_ps(v, v, 0xaa); }
 
-// @ 0x011fb310  (inverse of an affine 4x4 matrix: 3x3 cofactors, epsilon-guarded 1/det, translation)
-// Written on 4-lane vectors like the original: every scalar is a splatted vector, each result is
-// inserted into a row whose w lane is never set (uninitialised, as in the original); row 0 is
-// scaled by 1/det as a whole vector, the other rows' lanes are scaled before insertion.
+// Four-lane arithmetic. A scalar is a vector with the same value in every lane, as in rw::math::vpu.
+template <int Lane>
+static __forceinline Row_s011f3ab0 Splat_s011fb310(const Row_s011f3ab0& v)
+{
+    return Row_s011f3ab0(_mm_shuffle_ps(v.m, v.m, _MM_SHUFFLE(Lane, Lane, Lane, Lane)));
+}
+static __forceinline Row_s011f3ab0 operator*(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_mul_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator+(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_add_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator-(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_sub_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator/(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_div_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 Max_s011fb310(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_max_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 Scalar_s011fb310(const float& value)
+{
+    return Row_s011f3ab0(_mm_set_ps1(value));
+}
+static __forceinline Row_s011f3ab0 Zero_s011fb310()
+{
+    return Row_s011f3ab0(_mm_setzero_ps());
+}
+static __forceinline bool LessEqual_s011fb310(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return _mm_movemask_ps(_mm_cmple_ps(a.m, b.m)) == 15;
+}
+struct Matrix_s011fb310
+{
+    Row_s011f3ab0 x, y, z, w;
+};
+
+// The inverse of an affine matrix: the cofactors over the determinant, then the position moved back. A determinant
+// that is almost zero counts as one. The w lanes of the result are never set.
+// @ 0x011fb310
 Mat4* __cdecl Matrix44Invert(Mat4* out, const Mat4* in)
 {
-    __m128 A = in->r[0].m, B = in->r[1].m, C = in->r[2].m, D = in->r[3].m;
-    __m128 zero = _mm_setzero_ps();
-    Mat4 r;
-    r.r[0].x = _mm_cvtss_f32(_mm_sub_ps(_mm_mul_ps(SplatY(B), SplatZ(C)), _mm_mul_ps(SplatZ(B), SplatY(C))));
-    r.r[0].y = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatY(A), SplatZ(C)), _mm_mul_ps(SplatZ(A), SplatY(C)))));
-    r.r[0].z = _mm_cvtss_f32(_mm_sub_ps(_mm_mul_ps(SplatY(A), SplatZ(B)), _mm_mul_ps(SplatZ(A), SplatY(B))));
-    __m128 R0 = r.r[0].m;
-    __m128 det = _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(R0), SplatX(A)), _mm_mul_ps(SplatY(R0), SplatX(B))),
-                            _mm_mul_ps(SplatZ(R0), SplatX(C)));
-    __m128 small = _mm_cmple_ps(_mm_max_ps(_mm_mul_ps(_mm_set_ps1(kNegOne), det), det), _mm_set_ps1(kEpsilon));
-    __m128 inv = _mm_set_ps1(kOne);
-    if (_mm_movemask_ps(small) != 15) inv = _mm_div_ps(inv, det);
-    R0 = _mm_mul_ps(R0, inv);
-    r.r[1].x = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(B), SplatZ(C)), _mm_mul_ps(SplatZ(B), SplatX(C)))), inv));
-    r.r[1].y = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(A), SplatZ(C)), _mm_mul_ps(SplatZ(A), SplatX(C))), inv));
-    r.r[1].z = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(A), SplatZ(B)), _mm_mul_ps(SplatZ(A), SplatX(B)))), inv));
-    r.r[2].x = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(B), SplatY(C)), _mm_mul_ps(SplatY(B), SplatX(C))), inv));
-    r.r[2].y = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(A), SplatY(C)), _mm_mul_ps(SplatY(A), SplatX(C)))), inv));
-    r.r[2].z = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(A), SplatY(B)), _mm_mul_ps(SplatY(A), SplatX(B))), inv));
-    __m128 R1 = r.r[1].m, R2 = r.r[2].m;
-    r.r[3].x = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R0)), _mm_mul_ps(SplatY(D), SplatY(R0))), _mm_mul_ps(SplatZ(D), SplatZ(R0)))));
-    r.r[3].y = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R1)), _mm_mul_ps(SplatY(D), SplatY(R1))), _mm_mul_ps(SplatZ(D), SplatZ(R1)))));
-    r.r[3].z = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R2)), _mm_mul_ps(SplatY(D), SplatY(R2))), _mm_mul_ps(SplatZ(D), SplatZ(R2)))));
-    out->r[0].m = R0;
-    out->r[1].m = R1;
-    out->r[2].m = R2;
-    out->r[3].m = r.r[3].m;
+    const Matrix_s011fb310& from = *(const Matrix_s011fb310*)in;
+    Matrix_s011fb310 inverse;
+
+    SetX_s011f3ab0<0>(inverse.x, Splat_s011fb310<1>(from.y) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.y) * Splat_s011fb310<1>(from.z));
+    SetY_s011f3ab0<0>(inverse.x, Zero_s011fb310() - (Splat_s011fb310<1>(from.x) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<1>(from.z)));
+    SetZ_s011f3ab0<0>(inverse.x, Splat_s011fb310<1>(from.x) * Splat_s011fb310<2>(from.y)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<1>(from.y));
+
+    const Row_s011f3ab0 determinant = Splat_s011fb310<0>(inverse.x) * Splat_s011fb310<0>(from.x)
+        + Splat_s011fb310<1>(inverse.x) * Splat_s011fb310<0>(from.y)
+        + Splat_s011fb310<2>(inverse.x) * Splat_s011fb310<0>(from.z);
+    Row_s011f3ab0 scale;
+    if (LessEqual_s011fb310(Max_s011fb310(Scalar_s011fb310(kNegOne) * determinant, determinant), Scalar_s011fb310(kEpsilon)))
+        scale = Scalar_s011fb310(kOne);
+    else
+        scale = Scalar_s011fb310(kOne) / determinant;
+
+    inverse.x = inverse.x * scale;
+    SetX_s011f3ab0<0>(inverse.y, (Zero_s011fb310() - (Splat_s011fb310<0>(from.y) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.y) * Splat_s011fb310<0>(from.z))) * scale);
+    SetY_s011f3ab0<0>(inverse.y, (Splat_s011fb310<0>(from.x) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<0>(from.z)) * scale);
+    SetZ_s011f3ab0<0>(inverse.y, (Zero_s011fb310() - (Splat_s011fb310<0>(from.x) * Splat_s011fb310<2>(from.y)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<0>(from.y))) * scale);
+    SetX_s011f3ab0<0>(inverse.z, (Splat_s011fb310<0>(from.y) * Splat_s011fb310<1>(from.z)
+        - Splat_s011fb310<1>(from.y) * Splat_s011fb310<0>(from.z)) * scale);
+    SetY_s011f3ab0<0>(inverse.z, (Zero_s011fb310() - (Splat_s011fb310<0>(from.x) * Splat_s011fb310<1>(from.z)
+        - Splat_s011fb310<1>(from.x) * Splat_s011fb310<0>(from.z))) * scale);
+    SetZ_s011f3ab0<0>(inverse.z, (Splat_s011fb310<0>(from.x) * Splat_s011fb310<1>(from.y)
+        - Splat_s011fb310<1>(from.x) * Splat_s011fb310<0>(from.y)) * scale);
+
+    SetX_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.x)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.x)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.x)));
+    SetY_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.y)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.y)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.y)));
+    SetZ_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.z)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.z)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.z)));
+
+    Matrix_s011fb310& to = *(Matrix_s011fb310*)out;
+    to.x.m = inverse.x.m;
+    to.y.m = inverse.y.m;
+    to.z.m = inverse.z.m;
+    to.w.m = inverse.w.m;
     return out;
 }
 
@@ -2803,11 +2788,10 @@ Mat4* __cdecl Matrix44InvertRigid(Mat4* out, const Mat4* in)
 void* __cdecl FUN_011fb310(void* out, const void* in);
 
 // ---- 0x011fb950 .. 0x011fc470: point / normal transform helpers and light-constant binders ----------
-extern Mat4* g_cachedInverse;  // 0x16f9120
 extern Mat4  g_invStorage;     // 0x1718a60
 extern Mat4  g_identity;       // 0x1718aa0
 const void* __cdecl rw_Matrix4_invert(void* out, const void* in, int type);  // 0x00778060
-void __stdcall D3DXVec3Transform(Vec4* out, const Vec4* v, const Mat4* m); // 0x120bb5c
+extern "C" void __stdcall D3DXVec3Transform(Vec4* out, const Vec4* v, const Mat4* m); // 0x120bb5c
 
 // @ 0x011fb950
 void __cdecl TransformPoint(Vec4* out, const Vec4* v)
@@ -2815,31 +2799,24 @@ void __cdecl TransformPoint(Vec4* out, const Vec4* v)
     if (g_cachedInverse == 0) {
         if (g_transformType == 3) {
             Matrix44InvertRigid(&g_invStorage, (Mat4*)g_transform);
+            g_cachedInverse = &g_invStorage;
         } else if (g_transformType == 4) {
             g_cachedInverse = &g_identity;
-            *out = *v;
-            return;
         } else {
             Mat4 tmp;
-            g_invStorage = *Matrix44Invert(&tmp, (Mat4*)g_transform);
+            g_invStorage.CopyRows(*Matrix44Invert(&tmp, (Mat4*)g_transform));
+            g_cachedInverse = &g_invStorage;
         }
-        g_cachedInverse = &g_invStorage;
     }
-    if (g_cachedInverse == &g_identity) {
-        *out = *v;
-        return;
-    }
-    Vec4 t;
-    D3DXVec3Transform(&t, v, g_cachedInverse);
-    Vec4 r = *out;
-    r.x = t.x; r.y = t.y; r.z = t.z;
-    *out = r;
+    if (g_cachedInverse != &g_identity) {
+        Vec4 t;
+        D3DXVec3Transform(&t, v, g_cachedInverse);
+        CopyNormal_s011fca60(&out->x, &t.x);
+    } else
+        out->m = v->m;
 }
 
 extern "C" {
-extern u32  g_17189e0;      // 0x017189e0 normal-cache flags
-extern Vec4 g_17189d0;      // 0x017189d0 unit normal
-extern Vec4 g_17189c0;      // 0x017189c0 transformed normal
 extern Vec4 g_17189f0;      // 0x017189f0 unit normal (light range)
 extern u32  g_1718a00;      // 0x01718a00 flags of g_17189f0
 }
@@ -2849,17 +2826,44 @@ extern u32  g_1718a00;      // 0x01718a00 flags of g_17189f0
 static __forceinline float RwScaleByRsqrt(const __m128& n2, float s)
 {
     __m128 a = _mm_shuffle_ps(n2, n2, 0);
+    __m128 y = _mm_rsqrt_ps(a);
+    // the constants after y: cl then keeps y in xmm1, as retail does
     __m128 half = _mm_set1_ps(0.5f);
     __m128 one = _mm_set1_ps(1.0f);
-    __m128 y = _mm_rsqrt_ps(a);
     y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
     y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
-    float r;
-    _mm_store_ss(&r, y);
-    return r * s;
+    Vec4 r;
+    r.m = y;
+    return s * r.x;
 }
 
 // 0x011fba40  normal length helper: out = s / |transformedNormal|
+// |v|^2 in every lane
+static __forceinline __m128 LengthSquared3(const __m128& v)
+{
+    __m128 sq = _mm_mul_ps(v, v);
+    __m128 r = _mm_add_ps(sq, _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2)));
+    return _mm_shuffle_ps(r, r, 0);
+}
+static __forceinline float FirstLane(const __m128& v)
+{
+    Vec4 r;
+    r.m = v;
+    return r.x;
+}
+// 1 / sqrt(x): rsqrtps and two Newton-Raphson steps
+static __forceinline float InverseSqrt(float x)
+{
+    __m128 a = _mm_set1_ps(x);
+    __m128 y = _mm_rsqrt_ps(a);
+    const __m128 half = _mm_set1_ps(0.5f);
+    const __m128 one = _mm_set1_ps(1.0f);
+    y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
+    y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
+    return FirstLane(y);
+}
+struct __declspec(align(16)) Vec4s : Vec4 { __forceinline Vec4s(const __m128& v) { m = v; } };
+
 // @ 0x011fba40
 void __cdecl FUN_011fba40(float* out, float s)
 {
@@ -2870,32 +2874,17 @@ void __cdecl FUN_011fba40(float* out, float s)
 
     if (g_cachedInverse == 0) {
         Mat4 tmp;
-        g_invStorage = *(const Mat4*)FUN_011fb310(&tmp, g_transform);
+        g_invStorage.CopyRows(*(const Mat4*)FUN_011fb310(&tmp, g_transform));
         g_cachedInverse = &g_invStorage;
     }
-    const Mat4* inv = g_cachedInverse;
+    const Mat4* inverse = g_cachedInverse;
 
-    if ((g_17189e0 & 1) == 0) {
-        const float k = 0.57735026f;
-        Vec4v v(k, k, k, k);
-        g_17189e0 |= 1;
-        g_17189d0 = v;
-    }
-    __m128 c;
-    if ((g_17189e0 & 2) == 0) {
-        __m128 r2 = _mm_mul_ps(inv->r[2].m, _mm_set1_ps(g_17189d0.z));
-        __m128 r1 = _mm_mul_ps(inv->r[1].m, _mm_set1_ps(g_17189d0.y));
-        __m128 r0 = _mm_mul_ps(inv->r[0].m, _mm_set1_ps(g_17189d0.x));
-        c = _mm_add_ps(_mm_add_ps(r0, r1), r2);
-        g_17189e0 |= 2;
-        _mm_store_ps(&g_17189c0.x, c);
-    } else {
-        c = _mm_load_ps(&g_17189c0.x);
-    }
+    static const Vec4s unitNormal(_mm_set_ps(0.57735026f, 0.57735026f, 0.57735026f, 0.57735026f));
+    static const Vec4s transformed(_mm_add_ps(_mm_add_ps(_mm_mul_ps(inverse->r[0].m, _mm_set1_ps(unitNormal.x)),
+                                                         _mm_mul_ps(inverse->r[1].m, _mm_set1_ps(unitNormal.y))),
+                                              _mm_mul_ps(inverse->r[2].m, _mm_set1_ps(unitNormal.z))));
 
-    __m128 sq = _mm_mul_ps(c, c);
-    __m128 yz = _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2));
-    *out = RwScaleByRsqrt(_mm_add_ps(sq, yz), s);
+    *out = s * InverseSqrt(FirstLane(LengthSquared3(transformed.m)));
 }
 
 // 0x011fbbf0: fill a range of float shader constants with the identity colour and zeros.
@@ -3020,17 +3009,12 @@ void __cdecl FUN_011fc200(u32 a, u32 b, int flag)
     u32 dummy;
     const Light_s011f9b10* p = FirstLight(dummy);
     Vec4 local;
-    local.y = 0.0f;
-    local.z = 0.0f;
-    local.w = 1.0f;
-    if (p == 0 || p->type == 0 || p->type == 4) {
-        local.x = kFltMax;
-    } else {
+    local.m = Vec4v(0.0f, 0.0f, 0.0f, 1.0f).m;
+    if (p && p->type != 0 && p->type != 4) {
         if ((g_1718a00 & 1) == 0) {
             const float k = 0.57735026f;
-            Vec4v v(k, k, k, k);
             g_1718a00 |= 1;
-            g_17189f0 = v;
+            g_17189f0.m = Vec4v(k, k, k, k).m;
         }
         const Vec4* basis = (const Vec4*)g_view;
         __m128 r2 = _mm_mul_ps(basis[2].m, _mm_set1_ps(g_17189f0.z));
@@ -3039,8 +3023,9 @@ void __cdecl FUN_011fc200(u32 a, u32 b, int flag)
         __m128 sq = _mm_add_ps(_mm_add_ps(r0, r1), r2);
         sq = _mm_mul_ps(sq, sq);
         __m128 yz = _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2));
-        local.x = RwScaleByRsqrt(_mm_add_ps(sq, yz), p->range);
-    }
+        local.SetX(RwScaleByRsqrt(_mm_add_ps(sq, yz), p->range));
+    } else
+        local.SetX(kFltMax);
     SetShaderConstant(a, &local, 1, flag);
 }
 
@@ -3070,129 +3055,134 @@ void __cdecl FUN_011fc470(u32 a, u32 b, int flag)
 
 // ---- 0x011fc4c0 .. 0x011fd1f0: normal-matrix cache, per-letter state masks, soft-state list flushes -----------
 extern Mat4  g_1718a20;                 // 0x01718a20 orthonormalised copy of the cached basis
-void __stdcall D3DXVec3TransformNormal(float* out, const float* in, const Mat4* m); // 0x120bb62
+extern "C" void __stdcall D3DXVec3TransformNormal(float* out, const float* in, const Mat4* m); // 0x120bb62
 
-// Broadcast dot(a.xyz, b.xyz): s = a.x*b.x + (a.y*b.y + a.z*b.z), the same association (and the same shuffle
-// order) as the retail kernel.
-static __forceinline __m128 Dot3(__m128 a, __m128 b)
+extern const float DAT_01471064;    // 0.5f
+template <int Lanes>
+static __forceinline Row_s011f3ab0 Permute_s011fc4c0(const Row_s011f3ab0& v)
 {
-    __m128 p = _mm_mul_ps(a, b);
-    __m128 s = _mm_add_ps(_mm_shuffle_ps(p, p, 0x01), _mm_shuffle_ps(p, p, 0x02));
-    return SplatX(_mm_add_ps(p, s));
+    return Row_s011f3ab0(_mm_shuffle_ps(v.m, v.m, Lanes));
 }
-
-// 1 / sqrt(d) exactly as the retail kernel refines it: rsqrtps, then twice r += (1 - d*r*r) * (0.5*r).
-static __forceinline __m128 RecipSqrt2(__m128 d)
+static __forceinline Row_s011f3ab0 FromLanes_s011fc4c0(const Row_s011f3ab0& x, const Row_s011f3ab0& y, const Row_s011f3ab0& z)
 {
-    const __m128 one  = _mm_set1_ps(1.0f);
-    const __m128 half = _mm_set1_ps(0.5f);
-    __m128 r = _mm_rsqrt_ps(d);
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(d, _mm_mul_ps(r, r))), _mm_mul_ps(half, r)));
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(d, _mm_mul_ps(r, r))), _mm_mul_ps(half, r)));
-    return r;
+    return Row_s011f3ab0(_mm_shuffle_ps(_mm_shuffle_ps(x.m, y.m, _MM_SHUFFLE(0, 1, 0, 0)), z.m, _MM_SHUFFLE(0, 2, 2, 0)));
 }
-
-// Scales all four lanes by the reciprocal length of the xyz part.  Also returns that length, which the retail
-// code derives as d*r (and masks to zero for a zero-length row).
-static __forceinline __m128 Normalize3(__m128 v, __m128* length)
+static __forceinline Row_s011f3ab0 Dot_s011fc4c0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
 {
-    __m128 d = Dot3(v, v);
-    __m128 r = RecipSqrt2(d);
-    __m128 zero = _mm_setzero_ps();
-    *length = _mm_andnot_ps(_mm_cmpeq_ps(d, zero), _mm_mul_ps(d, r));
-    return _mm_mul_ps(v, r);
+    const Row_s011f3ab0 product = a * b;
+    const Row_s011f3ab0 sum = product + (Permute_s011fc4c0<1>(product) + Permute_s011fc4c0<2>(product));
+    return Splat_s011fb310<0>(sum);
 }
-
-// a x b, identical shuffle/pairing to the retail sequence (a1b2-a2b1, a2b0-a0b2, a0b1-a1b0).
-static __forceinline __m128 Cross3(__m128 a, __m128 b)
+static __forceinline Row_s011f3ab0 Cross_s011fc4c0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
 {
-    __m128 minuend = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
-    __m128 subtrahend = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x12), _mm_shuffle_ps(b, b, 0x09));
-    return _mm_sub_ps(minuend, subtrahend);
+    // 9 is (y, z, x) and 0x12 is (z, x, y)
+    return Permute_s011fc4c0<9>(a) * Permute_s011fc4c0<0x12>(b) - Permute_s011fc4c0<9>(b) * Permute_s011fc4c0<0x12>(a);
+}
+static __forceinline Row_s011f3ab0 Abs_s011fc4c0(const Row_s011f3ab0& a)
+{
+    return Max_s011fb310(Scalar_s011fb310(kNegOne) * a, a);
+}
+// 1 / sqrt(value): the estimate of the processor, made more exact twice.
+static __forceinline Row_s011f3ab0 ReciprocalRoot_s011fc4c0(const Row_s011f3ab0& value)
+{
+    const Row_s011f3ab0 estimate(_mm_rsqrt_ps(value.m));
+    const Row_s011f3ab0 one = Scalar_s011fb310(kOne);
+    const Row_s011f3ab0 half = Scalar_s011fb310(DAT_01471064);
+    const Row_s011f3ab0 better = estimate + (one - value * (estimate * estimate)) * (estimate * half);
+    return better + (one - value * (better * better)) * (better * half);
+}
+static __forceinline Row_s011f3ab0 Length_s011fc4c0(const Row_s011f3ab0& v)
+{
+    const Row_s011f3ab0 square = Dot_s011fc4c0(v, v);
+    const Row_s011f3ab0 root = square * ReciprocalRoot_s011fc4c0(square);
+    return Row_s011f3ab0(_mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), square.m), root.m));    // zero stays zero
+}
+static __forceinline Row_s011f3ab0 Normalize_s011fc4c0(const Row_s011f3ab0& v)
+{
+    return v * ReciprocalRoot_s011fc4c0(Dot_s011fc4c0(v, v));
+}
+union Lanes_s011fc4c0
+{
+    __m128 m;
+    float  f[4];
+};
+static __forceinline bool Greater_s011fc4c0(const Row_s011f3ab0& a, int laneA, const Row_s011f3ab0& b, int laneB)
+{
+    Lanes_s011fc4c0 x, y;
+    x.m = a.m;
+    y.m = b.m;
+    return x.f[laneA] > y.f[laneB];
 }
 
 // @ 0x011fc4c0
-// Rebuilds the rotation part of `in` as a right-handed orthonormal basis and returns `out`.  Row 3 (the
-// translation) is copied through unchanged.  Two of the three normalized rows are replaced by normalized cross
-// products; which two depends on the row lengths (a zero row makes that row the one to keep) and, when all three
-// are valid, on the pairwise |dot| values.  The retail code keeps three row pointers (eax = the row read as-is,
-// ecx = the row the second cross product overwrites, edx = the row the first overwrites) and picks one of three
-// permutations: eax/ecx/edx = n1/n2/n0, n2/n0/n1 or n0/n1/n2.
+// Rebuilds the rotation part of `in` as a right-handed orthonormal basis and returns `out`. The translation is copied.
+// One axis is kept and the other two are made from cross products. A zero axis is never the one that is kept; when
+// none is zero, the choice goes by which two axes are closest to a right angle.
 void* __cdecl FUN_011fc4c0(Mat4* out, const Mat4* in)
 {
-    __m128 l0, l1, l2, unused;
-    __m128 n0 = Normalize3(in->r[0].m, &l0);
-    __m128 n1 = Normalize3(in->r[1].m, &l1);
-    __m128 n2 = Normalize3(in->r[2].m, &l2);
+    const Matrix_s011fb310& from = *(const Matrix_s011fb310*)in;
+    Row_s011f3ab0 x, y, z;
+    x.m = Normalize_s011fc4c0(from.x).m;
+    y.m = Normalize_s011fc4c0(from.y).m;
+    z.m = Normalize_s011fc4c0(from.z).m;
+    const Row_s011f3ab0 length = FromLanes_s011fc4c0(Length_s011fc4c0(from.x), Length_s011fc4c0(from.y), Length_s011fc4c0(from.z));
 
-    float len0 = _mm_cvtss_f32(l0);
-    float len1 = _mm_cvtss_f32(l1);
-    float len2 = _mm_cvtss_f32(l2);
-
-    __m128* pKeep;    // eax: the row the cross products are built from
-    __m128* pSecond;  // ecx: receives cross(c, keep)
-    __m128* pCross;   // edx: receives cross(keep, second)
-
-    // The retail code tests each length with comiss/jbe, so a zero (or unordered) length takes the branch; only
-    // three positive lengths reach the |dot| selection.
-    if (!(len0 > 0.0f))
+    Row_s011f3ab0* keep;
+    Row_s011f3ab0* second;
+    Row_s011f3ab0* first;
+    if (Greater_s011fc4c0(length, 0, Scalar_s011fb310(kZero), 0))
     {
-        pKeep = &n1; pSecond = &n2; pCross = &n0;
-    }
-    else if (!(len1 > 0.0f))
-    {
-        pKeep = &n2; pSecond = &n0; pCross = &n1;
-    }
-    else if (!(len2 > 0.0f))
-    {
-        pKeep = &n0; pSecond = &n1; pCross = &n2;
-    }
-    else
-    {
-        // the retail kernel uses max(kHitMiss * d, d) with kHitMiss == -1.0f, i.e. |d|
-        __m128 kHitMiss = _mm_set1_ps(-1.0f);
-        __m128 d01 = Dot3(n0, n1);
-        __m128 d20 = Dot3(n2, n0);
-        __m128 d12 = Dot3(n1, n2);
-        float f01 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d01), d01));
-        float f20 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d20), d20));
-        float f12 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d12), d12));
-
-        if (f20 > f12)
+        if (Greater_s011fc4c0(length, 1, Scalar_s011fb310(kZero), 0))
         {
-            if (f01 > f12) { pKeep = &n1; pSecond = &n2; pCross = &n0; }
-            else           { pKeep = &n0; pSecond = &n1; pCross = &n2; }
+            if (Greater_s011fc4c0(length, 2, Scalar_s011fb310(kZero), 0))
+            {
+                const Row_s011f3ab0 cosine = FromLanes_s011fc4c0(Abs_s011fc4c0(Dot_s011fc4c0(y, z)), Abs_s011fc4c0(Dot_s011fc4c0(z, x)),
+                                                                 Abs_s011fc4c0(Dot_s011fc4c0(x, y)));
+                if (Greater_s011fc4c0(cosine, 1, cosine, 0))
+                {
+                    if (Greater_s011fc4c0(cosine, 2, cosine, 0))
+                        { keep = &y; second = &z; first = &x; }
+                    else
+                        { keep = &x; second = &y; first = &z; }
+                }
+                else
+                {
+                    if (Greater_s011fc4c0(cosine, 2, cosine, 1))
+                        { keep = &z; second = &x; first = &y; }
+                    else
+                        { keep = &x; second = &y; first = &z; }
+                }
+            }
+            else
+                { keep = &x; second = &y; first = &z; }
         }
         else
-        {
-            if (f01 > f20) { pKeep = &n2; pSecond = &n0; pCross = &n1; }
-            else           { pKeep = &n0; pSecond = &n1; pCross = &n2; }
-        }
+            { keep = &z; second = &x; first = &y; }
     }
+    else
+        { keep = &y; second = &z; first = &x; }
 
-    __m128 c = Normalize3(Cross3(*pKeep, *pSecond), &unused);
-    *pCross = c;
-    *pSecond = Normalize3(Cross3(c, *pKeep), &unused);
+    first->m = Normalize_s011fc4c0(Cross_s011fc4c0(*keep, *second)).m;
+    second->m = Normalize_s011fc4c0(Cross_s011fc4c0(*first, *keep)).m;
 
-    out->r[0].m = n0;
-    out->r[1].m = n1;
-    out->r[2].m = n2;
-    out->r[3].m = in->r[3].m;
+    Matrix_s011fb310& to = *(Matrix_s011fb310*)out;
+    const __m128 position = from.w.m;
+    to.x.m = x.m;
+    to.y.m = y.m;
+    to.z.m = z.m;
+    to.w.m = position;
     return out;
 }
 
 // @ 0x011fca60
-// Chooses the cached normal-transform matrix (building it on first use) and transforms `in` into `out`.  type 3
-// uses the 3x3 product (or an explicit override), type 4 means the cached transform is the identity so only the
-// xyz lanes are copied, anything else inverts the source matrix and orthonormalizes it.
 void __cdecl FUN_011fca60(float* out, const float* in)
 {
     const Mat4* m = ActiveState_s011f0840::m_inverseNormalizedTransform;
-    __declspec(align(16)) Mat4 scratch;
+    Mat4 scratch;
 
     if (m == 0)
     {
-        int type = g_transformType;
+        const int type = g_transformType;
         if (type == 3)
         {
             if (g_transposedTransform != 0)
@@ -3212,19 +3202,20 @@ void __cdecl FUN_011fca60(float* out, const float* in)
         {
             m = &g_identity;
             g_cachedInverse = (Mat4*)m;
+            ActiveState_s011f0840::m_inverseNormalizedTransform = m;
+            CopyNormal_s011fca60(out, in);
+            return;
         }
         else
         {
             m = g_cachedInverse;
             if (m == 0)
             {
-                const Mat4* pInverse = Matrix44Invert(&scratch, (Mat4*)g_transform);
-                g_invStorage.CopyRows(*pInverse);
+                g_invStorage.CopyRows(*Matrix44Invert(&scratch, (Mat4*)g_transform));
                 m = &g_invStorage;
                 g_cachedInverse = (Mat4*)m;
             }
-            const Mat4* pBasis = (const Mat4*)FUN_011fc4c0(&scratch, m);
-            g_1718a20.CopyRows(*pBasis);
+            g_1718a20.CopyRows(*(const Mat4*)FUN_011fc4c0(&scratch, m));
             m = &g_1718a20;
         }
         ActiveState_s011f0840::m_inverseNormalizedTransform = m;
@@ -3232,12 +3223,7 @@ void __cdecl FUN_011fca60(float* out, const float* in)
 
     if (m == &g_identity)
     {
-        // identity transform: copy the three normal lanes, leave w untouched
-        Vec4* o = (Vec4*)out;
-        const Vec4* i = (const Vec4*)in;
-        o->x = i->x;
-        o->y = i->y;
-        o->z = i->z;
+        CopyNormal_s011fca60(out, in);
         return;
     }
 
@@ -3930,22 +3916,6 @@ __declspec(dllimport) int   __stdcall VirtualFree(void*, unsigned, unsigned);
 }
 extern const u32 g_maxSize;           // 0x015d0938 (0x0000ffff)
 
-// 20-byte block descriptor over a VirtualAlloc'd region.
-class MemBlock
-{
-public:
-    u32  m_width;      // +0x00 element stride
-    u32  m_capacity;   // +0x04 capacity
-    u8*  m_base;       // +0x08 allocation
-    u32  m_count;      // +0x0c live entries
-    u8*  m_tail;       // +0x10 pointer past the used region
-
-    int Init(u32 width, u32 capacity);
-    void Deinit(void);
-    void* Alloc(void);
-    void  Free(void* p);
-};
-
 // 011fd530 -- MemBlock::Init
 // @ 0x011fd530
 int MemBlock::Init(u32 width, u32 capacity)
@@ -3988,7 +3958,6 @@ struct il2c_gm0 { void m(unsigned int, unsigned int, unsigned int, unsigned int)
 typedef void (il2c_gm0::*il2c_gp0)(unsigned int, unsigned int, unsigned int, unsigned int);
 
 extern "C" unsigned char g_013cc1c8[];
-extern "C" unsigned char g_015d0938[];
 
 // @ 0x011fd610
 extern "C" int __fastcall FUN_011fd610(char* self, int edx_unused)
@@ -4038,7 +4007,7 @@ extern "C" int __fastcall FUN_011fd610(char* self, int edx_unused)
         t1009 = (int)(t1008 + (int)*(int*)((char*)(t1002) + 8));
         return (int)(t1009);
     }
-    t1011 = (int)((int)(*(int*)g_015d0938));
+    t1011 = (int)g_maxSize;
     t1013 = (int)(*(int*)((char*)(t1002) + 4));
     if ((unsigned int)(t1013) < (unsigned int)(t1011)) {
         t1016 = (int)(t1013);
@@ -4333,74 +4302,278 @@ void __cdecl BlendStream(float* out, BlendCounts outCounts, const float* a, Blen
 }
 
 // 0x011fed20 -- per-quat slerp (below cos(limit)) or normalised lerp, then a plain float lerp.
-// @ 0x011fed20
-void __cdecl BlendSlerpLerp(float* out, const float* a, const float* b, BlendCounts counts,
-                            float t)
+#include <math.h>
+#include <xmmintrin.h>
+// Scalar and lane helpers for four floats held in one SSE register (every lane carries the same value for scalars).
+union Access { __m128 v; float f[4]; };
+static __forceinline float Lane0(__m128 v) { Access a; a.v = v; return a.f[0]; }
+static __forceinline __m128 Splat(float f) { return _mm_set_ps1(f); }
+#define LANE(v, i) _mm_shuffle_ps((v), (v), (i) * 0x55)
+static __forceinline __m128 Sin4(const __m128& v) { return Splat((float)sin((double)Lane0(v))); }
+static __forceinline __m128 Cos4(const __m128& v) { return Splat((float)cos((double)Lane0(v))); }
+static __forceinline __m128 ACos4(const __m128& v) { return Splat((float)acos((double)Lane0(v))); }
+static __forceinline bool Greater(const __m128& a, const __m128& b) { return Lane0(a) > Lane0(b); }
+static __forceinline __m128 Dot4(const __m128& a, const __m128& b)
 {
-    u32 n = counts.m_quats;
-    for (u32 i = 0; i < n; ++i)
+    return _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(LANE(a, 0), LANE(b, 0)), _mm_mul_ps(LANE(a, 1), LANE(b, 1))),
+                                 _mm_mul_ps(LANE(a, 2), LANE(b, 2))), _mm_mul_ps(LANE(a, 3), LANE(b, 3)));
+}
+// v / |v|: rsqrt estimate with two Newton-Raphson steps
+static __forceinline __m128 Normalize4(__m128 v)
+{
+    __m128 sq = _mm_mul_ps(v, v);
+    __m128 s = _mm_add_ps(sq, _mm_shuffle_ps(sq, sq, 0x0e));
+    s = _mm_add_ps(s, _mm_shuffle_ps(s, s, 0x01));
+    s = _mm_shuffle_ps(s, s, 0x00);
+    const __m128 one = Splat(1.0f);
+    const __m128 half = Splat(0.5f);
+    __m128 r = _mm_rsqrt_ps(s);
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    return _mm_mul_ps(v, r);
+}
+// Shortest-path slerp; a normalised lerp when the quaternions are closer than the limit.
+static __forceinline void Slerp4(__m128& result, const __m128& qa, const __m128& q1, const __m128& t, const __m128& cosLimit)
+{
+    __m128 q0 = qa;
+    __m128 dot = Dot4(q0, q1);
+    if (Greater(Splat(0.0f), dot))
     {
-        Quad av = *(const Quad*)a;
-        Quad bv = *(const Quad*)b;
-        float dot = av.m_x * bv.m_x + av.m_y * bv.m_y + av.m_z * bv.m_z + av.m_w * bv.m_w;
-        if (dot < 0.0f)
-        {
-            av.m_x = -av.m_x;
-            av.m_y = -av.m_y;
-            av.m_z = -av.m_z;
-            av.m_w = -av.m_w;
-            dot = 0.0f - dot;
-        }
-        Quad r;
-        if (dot <= g_nlerpCosLimit)
-        {
-            float angle = _CIacos(dot);
-            float inv = 1.0f / sinf(angle);
-            float wa = sinf((1.0f - t) * angle) * inv;
-            float wb = sinf(t * angle) * inv;
-            r.m_x = av.m_x * wa + bv.m_x * wb;
-            r.m_y = av.m_y * wa + bv.m_y * wb;
-            r.m_z = av.m_z * wa + bv.m_z * wb;
-            r.m_w = av.m_w * wa + bv.m_w * wb;
-        }
-        else
-        {
-            // a + (b - a) * t, or a - (a + b) * t when the pair points the other way, normalised
-            float k = (dot > 0.0f) ? t : 0.0f - t;
-            r.m_x = av.m_x + (bv.m_x - av.m_x) * k;
-            r.m_y = av.m_y + (bv.m_y - av.m_y) * k;
-            r.m_z = av.m_z + (bv.m_z - av.m_z) * k;
-            r.m_w = av.m_w + (bv.m_w - av.m_w) * k;
-            float len2 = r.m_x * r.m_x + r.m_y * r.m_y + r.m_z * r.m_z + r.m_w * r.m_w;
-            float inv = 1.0f / sqrtf(len2);
-            r.m_x *= inv;
-            r.m_y *= inv;
-            r.m_z *= inv;
-            r.m_w *= inv;
-        }
-        *(Quad*)out = r;
-        out += 4;
-        a += 4;
-        b += 4;
+        q0 = _mm_mul_ps(q0, Splat(-1.0f));
+        dot = _mm_sub_ps(_mm_setzero_ps(), dot);
     }
-
-    u32 nf = counts.m_floats;
-    while (nf != 0)
+    if (Greater(dot, cosLimit))
     {
-        *out = (*b - *a) * t + *a;
-        ++out;
-        ++a;
-        ++b;
-        --nf;
+        __m128 d;
+        if (Greater(Dot4(q0, q1), Splat(0.0f)))
+            d = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(q1, q0), t), q0);
+        else
+            d = _mm_add_ps(_mm_mul_ps(_mm_add_ps(q1, q0), _mm_sub_ps(_mm_setzero_ps(), t)), q0);
+        result = Normalize4(d);
+        return;
+    }
+    const __m128 angle = ACos4(dot);
+    const __m128& p0 = _mm_mul_ps(q0, _mm_div_ps(Sin4(_mm_mul_ps(_mm_sub_ps(Splat(1.0f), t), angle)), Sin4(angle)));
+    const __m128& p1 = _mm_mul_ps(q1, _mm_div_ps(Sin4(_mm_mul_ps(t, angle)), Sin4(angle)));
+    result = _mm_add_ps(p0, p1);
+}
+
+// @ 0x011fed20
+void __cdecl BlendSlerpLerp(float* out, const float* a, const float* b, BlendCounts counts, float t)
+{
+    __m128* qo = (__m128*)out;
+    const __m128* qa = (const __m128*)a;
+    const __m128* qb = (const __m128*)b;
+    const u32 quats = counts.m_quats;
+    if (quats != 0)
+    {
+        const __m128 tv = Splat(t);
+        const __m128 cosLimit = Cos4(Splat(g_nlerpCosLimit));
+        for (u32 i = quats; i != 0; --i)
+        {
+            __m128 q;
+            Slerp4(q, *qa, *qb, tv, cosLimit);
+            *qo = q;
+            ++qo;
+            ++qa;
+            ++qb;
+        }
+    }
+    const float* from = (const float*)qa;
+    const float* to = (const float*)qb;
+    float* dst = (float*)qo;
+    u32 floats = counts.m_floats;
+    while (floats != 0)
+    {
+        *dst = (*to - *from) * t + *from;
+        ++dst;
+        ++from;
+        ++to;
+        --floats;
     }
 }
 
 }} // namespace rw::oldanimation
 
+// ---- animation state registry and keyframe format helpers (0x011ff9f0-0x011fffb0) ----
+extern void* g_stateTable_171e268[16];   // 0x0171e268  registered state objects
+extern int   g_stateCount_171e2a8;       // 0x0171e2a8
+
+struct FormatDesc {
+    u32 mFlag_0;      // +0x00
+    u32 mStride1_4;   // +0x04
+    u32 mStride2_8;   // +0x08
+    u32 mStride3_c;   // +0x0c
+    u32 mStride4_10;  // +0x10
+};
+
+struct FormatCallbacks {
+    u32 mField_0;     // +0x00
+    u32 mStride1_4;   // +0x04
+    u32 mStride2_8;   // +0x08
+    u32 mStride3_c;   // +0x0c
+    u32 mStride4_10;  // +0x10
+    u32 mReserved_14[5];    // +0x14 .. +0x24
+    void (__cdecl* mpDecode0_28)(void*);   // +0x28
+    void (__cdecl* mpDecode1_2c)(void*);   // +0x2c
+};
+
+// 0x011ff9f0: register a state object pointer in the global table if not already present.
+// Returns true when it was appended, false when the pointer is already registered or the
+// table is full.
+// @ 0x011ff9f0
+int RegisterState(void* p)
+{
+    int count = g_stateCount_171e2a8;
+    if (count < 16) {
+        int i;
+        for (i = 0; i < count; ++i) {
+            if (*(int*)g_stateTable_171e268[i] == *(int*)p) return 0;
+        }
+        g_stateTable_171e268[count] = p;
+        g_stateCount_171e2a8 = count + 1;
+        return 1;
+    }
+    return 0;
+}
+
+// 0x011ffa70: element size = (format >> 8 & 0xff) * 8, but only while the descriptor's
+// second stride field is below 4.
+// @ 0x011ffa70
+u32 FormatSize8(u32 fmt, const FormatDesc* d)
+{
+    u32 r = 0;
+    if (d->mStride1_4 < 4) r = ((fmt >> 8) & 0xff) * 8;
+    return r;
+}
+
+// 0x011ffa90: call the two per-element decompression callbacks over a run of elements.
+// The low byte of sel drives the callback at desc+0x28 with stride desc+8; the high byte
+// drives desc+0x2c with stride desc+4.  (arg1 is the base pointer, arg3 the descriptor.)
+// @ 0x011ffa90
+void DecodeRun(void* base, u32 sel, FormatCallbacks* d)
+{
+    for (u32 i = (u8)sel; i != 0; --i) {
+        d->mpDecode0_28(base);
+        base = (char*)base + d->mStride2_8;
+    }
+    for (u32 j = ((sel & 0xff00) >> 8); j != 0; --j) {
+        d->mpDecode1_2c(base);
+        base = (char*)base + d->mStride1_4;
+    }
+}
+
+// 0x011ffae0: largest relevant stride of the descriptor, selected by the low/high byte of
+// the selector.
+// @ 0x011ffae0
+u32 SelectMaxStride(u32 sel, u32 /*unused*/, const FormatDesc* d)
+{
+    u32 r = 0;
+    union { u32 value; u8 counts[4]; } selected;
+    selected.value = sel;
+    if (selected.counts[1] != 0) r = d->mStride1_4;
+    if ((sel & 0xff) != 0) {
+        if (r <= d->mStride2_8) r = d->mStride2_8;
+    }
+    return r;
+}
+
+// 0x011ffb00: element size for a two-dimensional count, aligned up to the chosen stride
+// (plus the header size 4 or 0xc selected by bit 0 of flags).
+// @ 0x011ffb00
+u32 FormatSizeAligned(u32 sel, u32 flags, const FormatDesc* d)
+{
+    u8 lb = (u8)sel;
+    u8 hb = (u8)((u16)sel >> 8);
+    u32 size = 0;
+    u32 align = 0;
+    if (hb != 0) align = d->mStride1_4;
+    if (lb != 0) {
+        if (align <= d->mStride2_8) align = d->mStride2_8;
+    }
+    size = hb * d->mStride1_4 + lb * d->mStride2_8;
+    if (flags & 1) size += 0xc; else size += 4;
+    return (align + size - 1) & ~(align - 1);
+}
+
+// 0x011fff10: element size = (format >> 8 & 0xff) * 0x18, only while the descriptor's
+// second stride field is below 4.
+// @ 0x011fff10
+u32 FormatSize24(u32 fmt, const FormatDesc* d)
+{
+    u32 r = 0;
+    if (d->mStride1_4 < 4) r = ((fmt >> 8) & 0xff) * 0x18;
+    return r;
+}
+
+// 0x011fff30: run the per-element callbacks once for the first axis and three times for the
+// second axis of the descriptor.
+// @ 0x011fff30
+void DecodeRun3(void* base, u32 sel, FormatCallbacks* d)
+{
+    void* p = base;
+    if ((sel & 0xff) != 0) {
+        d->mpDecode0_28(p);
+        p = (char*)p + d->mStride2_8;
+    }
+    union { u32 whole; u8 byte[4]; } sb;
+    sb.whole = sel;
+    if (sb.byte[1] != 0) {   // second selector byte
+        d->mpDecode1_2c(p);
+        p = (char*)p + d->mStride1_4;
+        d->mpDecode1_2c(p);
+        d->mpDecode1_2c((char*)p + d->mStride1_4);
+    }
+}
+
+// 0x011fff80: largest relevant stride, with the header size 0x10 substituted when the
+// descriptor's first field is non-null.
+// @ 0x011fff80
+u32 SelectMaxStride16(u32 sel, u32 /*unused*/, const FormatDesc* d)
+{
+    u32 r = 0;
+    if ((u8)((u16)sel >> 8) != 0) {
+        r = 0x10;
+        if (d->mFlag_0 != 0) r = d->mStride3_c;
+    }
+    if ((sel & 0xff) != 0) {
+        if (r <= d->mStride4_10) r = d->mStride4_10;
+    }
+    return r;
+}
+
+// 0x011fffb0: element size for the 3-wide second axis, aligned up like 0x011ffb00.
+// @ 0x011fffb0
+u32 FormatSizeAligned3(u32 sel, u32 flags, const FormatDesc* d)
+{
+    const u16 word = (u16)sel;
+    const u8 low = (u8)word;
+    const u8 high = (u8)(word >> 8);
+    u32 align = 0;
+    if (high != 0) {
+        align = 0x10;
+        if (d->mFlag_0 != 0)
+            align = d->mStride3_c;
+    }
+    if (low != 0) {
+        if (align <= d->mStride4_10)
+            align = d->mStride4_10;
+    }
+    u32 size = low * d->mStride2_8 + high * d->mStride1_4 * 3;
+    if (flags & 1)
+        size += 0xc;
+    else
+        size += 4;
+    if (align > 1) {
+        const u32 mask = align - 1;
+        size = (size + mask) & ~mask;
+    }
+    return size;
+}
+
+
 // Globals this file owns
 extern "C" { Vec4 g_17189f0; }
-extern "C" { Vec4 g_17189d0; }
-extern "C" { Vec4 g_17189c0; }
 const float kSqrt2 = 1.4142135f;   // 0x0141e714
 float g_epsilon = 1.1920929e-07f;   // 0x014f7514
 const float kEpsilon = 1.1920929e-07f;   // 0x014f8140
@@ -4411,7 +4584,6 @@ long long g_timeSinceStart;   // 0x016f9128
 D3DVIEWPORT9 g_savedViewport;   // 0x016f9198
 u32 g_viewportWidth;   // 0x016f91a4
 unsigned g_constantPool[1];   // 0x016fa5ec
-uint32_t g_1718614;   // 0x01718614
 u32 g_shaderCount;   // 0x017186d0
 void* g_shaderLast;   // 0x017186d4
 void* g_shaderHash[128];   // 0x017186d8
@@ -4425,16 +4597,13 @@ u32 g_renderStateCount;   // 0x0171e11c
 u32 g_renderStateExtra;   // 0x0171e120
 u32 g_renderStateId;   // 0x0171e124
 float g_nlerpCosLimit;   // 0x0171e220
+void* g_stateTable_171e268[16];   // 0x0171e268
+int g_stateCount_171e2a8;   // 0x0171e2a8
 extern "C" unsigned char g_016f65ac[4] = {0};   // 0x016f65ac
 extern "C" unsigned char g_016f65b0[4] = {0};   // 0x016f65b0
 extern "C" void* g_16f9194 = 0;   // 0x016f9194
-extern "C" Vec4 g_17189c0;   // 0x017189c0
-extern "C" Vec4 g_17189d0;   // 0x017189d0
-extern "C" u32 g_17189e0 = 0;   // 0x017189e0
 extern "C" Vec4 g_17189f0;   // 0x017189f0
 extern "C" u32 g_1718a00 = 0;   // 0x01718a00
 
 // Globals this file owns
-extern "C" Vec4 g_17189c0;   // 0x017189c0
-extern "C" Vec4 g_17189d0;   // 0x017189d0
 extern "C" Vec4 g_17189f0;   // 0x017189f0

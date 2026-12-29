@@ -1,9 +1,11 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Element.cpp  ?ScalarDeletingDtor@Element@@QAEPAXE@Z  008e4450  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Element.cpp  ?GetAttr@Element@@QAEPAUAttr@@PBG@Z  008e4530  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?GetAttrValue@Element@@QAEPAGPBG@Z  008e45b0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?AppendChild@Element@@QAEPAU1@PAU1@@Z  008e4350  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?Ctor2@Element@@QAEPAU1@PAX00@Z  008e4400  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?AppendAttr@Element@@QAEPAXPAUAttr@@@Z  008e4380  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?HandleEvent@Element@@QAEXPAXH@Z  008e4310  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Element.cpp  ?SetAttrValue@Element@@QAEHPBG0E@Z  008e45d0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?SetAttrChecked@Element@@QAEXPBG0@Z  008e46e0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?FindChildNodeByName@Element@@QAEPAU1@PBGPAUNode@@@Z  008e4480  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include

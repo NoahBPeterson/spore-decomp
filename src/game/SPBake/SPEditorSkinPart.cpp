@@ -15,12 +15,17 @@ extern "C" char g_13f05a8[];
 #include "SP/cRuntimeCreatureResource.h"
 #include "SP/cSkinObject.h"
 #include <intrin.h>
+#include "clock_helpers.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include "SPGonzago/VectorOperators.h"
 #include "SP/cIModelManager.h"
 #include "SP/Accessor.h"
 #include "EA/Stopwatch.h"
+#include "SP/cMWModel.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cIMaterialManager.h"
+bool UnregisterModelById(uint32_t id, uint32_t instance);        // 0x00754620
 struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
     void Free();  // 0x004c0b80
 };
@@ -1470,6 +1475,69 @@ bool SP::cSkinObject_s004c_b340::BuildBones()
     return true;
 }
 
+namespace Resource_s0040_4660 {
+class ThreadedObject_s0040_4660 {   // defined in SPBake/SPEditorBaker.cpp
+public:
+    virtual int Release();                                        // 0x00404f90
+};
+}
+struct AtomicRefCounted { int Release(); };                       // 0x00402420 (SPEditorBaker.cpp)
+struct cTexture_s004cced0 : public AtomicRefCounted {             // view of cTextureInstance
+    void AddRef() { _InterlockedIncrement((long*)&mnRefCount); }
+    uint32_t pad0[2];
+    int mnRefCount;                                               // +0x08
+};
+inline void RemoveFromWorld_s004cced0(SP::cMWModel* model) { model->mWorld->SetInWorld(model, false); }
+
+// @ 0x004cc330
+// cIDynamicDraw::AddRef override: `this` is the cDynamicDrawBase subobject (+0xbc).
+int SP::cSPEditorSkinPart::AddRef()
+{
+    return _InterlockedIncrement((long*)&mRefCount);
+}
+
+// @ 0x004cc350
+int SP::cSPEditorSkinPart::Release()
+{
+    ScratchSlots_s004cc190<3>();
+    return reinterpret_cast<Resource_s0040_4660::ThreadedObject_s0040_4660*>(static_cast<SP::cSkinObject*>(this))
+        ->Resource_s0040_4660::ThreadedObject_s0040_4660::Release();
+}
+
+// EA::Stopwatch::Restart as retail inlines it here (the header declares it out of line).
+union LargeInteger_s004cc470 {
+    struct { uint32_t LowPart; int32_t HighPart; } u;
+    uint64_t QuadPart;
+};
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LargeInteger_s004cc470* lpCount);
+inline uint64_t StopwatchCycle_s004cc470() {
+    LargeInteger_s004cc470 li;
+    QueryPerformanceCounter(&li);
+    return li.QuadPart;
+}
+inline void RestartStopwatch_s004cc470(EA::Stopwatch& timer) {
+    if (timer.mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+        uint64_t nCycle;
+        READ_CPU_CYCLES(nCycle)  // high half first; __rdtsc() stores the low half first
+        timer.mnStartTime = nCycle;
+    } else
+        timer.mnStartTime = StopwatchCycle_s004cc470();
+    timer.mnTotalElapsedTime = 0;
+}
+void RegisterGameModelWithBox(void*, unsigned int, unsigned int);  // 0x007544e0
+
+// @ 0x004cc470
+void SP::cSPEditorSkinPart::Init(unsigned int instance, unsigned int group, bool allowHighQuality)
+{
+    mInstance = instance;
+    mGroup = group;
+    mAllowHighQualityPass = allowHighQuality;
+    mLastPassHighQuality = false;
+    RestartStopwatch_s004cc470(mQualityTimer);
+    if (instance)
+        RegisterGameModelWithBox(static_cast<SP::cDynamicDrawBase*>(this), instance, group);
+}
+
 // @ 0x004cc540
 void SP::SkinPartRetailTargets::Update(eastl::vector_s004cc190<SP::cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality)
 {
@@ -1493,6 +1561,12 @@ void SP::SkinPartRetailTargets::Update(eastl::vector_s004cc190<SP::cSPEditorBloc
     }
 }
 
+// @ 0x004cc6f0
+void SP::cSPEditorSkinPart::ResetHighQualityTimer()
+{
+    RestartStopwatch_s004cc470(mQualityTimer);
+}
+
 // @ 0x004cc760
 bool SP::SkinPartRetailTargets::NeedsHighQualityPass()
 {
@@ -1510,5 +1584,44 @@ void SP::SkinPartRetailTargets::UpdateSceneObject(SP::cIModelWorld_s004cc190* wo
             mModel->mGroupFlags.set(manager->GetModelGroup(mGroup, 0), true);
             mModel->mGroupFlags.set(manager->GetModelGroup(0x0FEB8DF2, 0), true);
         }
+    }
+}
+
+// @ 0x004cca40
+void SP::cSPEditorSkinPart::SetVisibility(bool visible)
+{
+    if (mModel)
+        reinterpret_cast<EA::AutoRefCount_s004cc190<SP::cMWModel_s004cc190>&>(mModel)->mFlags.set(0, visible);
+}
+
+// @ 0x004cced0
+void SP::cSPEditorSkinPart::Shutdown()
+{
+    if (mModel) {
+        RemoveFromWorld_s004cced0(mModel.operator->());
+        reinterpret_cast<EA::AutoRefCount_s004cc190<SP::cMWModel_s004cc190>&>(mModel) = 0;
+    }
+    if (mInstance) {
+        UnregisterModelById(mInstance, mGroup);
+        mInstance = 0;
+    }
+    reinterpret_cast<eastl::intrusive_ptr_s004cc190<cTexture_s004cced0>&>(mDiffuseTex) = 0;
+    reinterpret_cast<eastl::intrusive_ptr_s004cc190<cTexture_s004cced0>&>(mNormalTex) = 0;
+}
+
+// @ 0x004cd020
+void SP::cSPEditorSkinPart::SetDefaultMaterial(unsigned int id)
+{
+    mDrawMaterial = SP::MaterialManager()->GetMaterial(id);
+}
+
+// @ 0x004cd060
+void SP::cSPEditorSkinPart::SetSkinResolutions(float realtime, float highQuality)
+{
+    if (realtime > 0.0f)
+        mSkinResolutionRealtime = realtime;
+    if (highQuality > 0.0f) {
+        mSkinResolutionHighQuality = highQuality;
+        mSkinResolution = highQuality;
     }
 }

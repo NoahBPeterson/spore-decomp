@@ -1,1 +1,0 @@
-008183a0  284 FUN_008183a0 (pie ray quad/tri draw): complete; xmm allocation differs around inline fsqrt [equiv: UNSUPPORTED fake-arity]

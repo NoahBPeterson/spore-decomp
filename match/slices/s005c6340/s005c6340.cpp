@@ -446,7 +446,7 @@ bool cPaletteFilter::CheckAccepts(cFilterTarget* target) {
   return true;
 }
 
-// @ 0x005C6630
+// Counted in src/game/SPEditors/_at_005c0000.cpp; the body stays because CheckRejected below inlines it.
 bool cPaletteFilter::NotRejected(cFilterTarget* target) {
   if (target)
     return !target->Rejects(MakeFilterKey(mpB, mpA));

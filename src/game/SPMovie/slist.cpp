@@ -261,39 +261,41 @@ char SList_s00fc_c260::IsMember(SNode* node)
 }
 }  // namespace rw
 
+// Two element sizes: 1 if a is larger, -1 if it is smaller. The functions below pass the list's own size twice, as retail does.
+inline int CompareSize(unsigned a, unsigned b) { if (a > b) return 1; if (a < b) return -1; return 0; }
+inline void RaiseTo(unsigned& size, unsigned other) { if (size < other) size = other; }
+
 // @ 0x00fcc370
 namespace rw {
 int SList_s00fc_c260::Append(IListSource* src, void* ctx)
 {
-    unsigned size;
-    IListIterator* it;
-    SNode* node;
     if (src == 0)
         return -1;
-    size = mElementSize;
+    unsigned size = mElementSize;
+    if (CompareSize(size, mElementSize) > 0)
+        return -1;
+    if (CompareSize(size, mElementSize) < 0)
+        size = mElementSize;
     if (src->GetCount() < 1)
         return 0;
-    it = src->GetIterator();
-    if (it == 0)
-        return 0;
-    for (;;) {
-        node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
+    for (IListIterator* it = src->GetIterator(); it != 0; it = it->Next()) {
+        SNode* node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
         if (node == 0)
             return -1;
         if (node->SetData(it->GetValue(), size, ctx) == -1) {
             mAllocator->Free(node, 0);
             return -1;
         }
-        if (mLength == 0)
+        if (mLength == 0) {
             mHead = node;
-        else
+            mTail = node;
+        } else {
             mTail->SetNext(node);
+            mTail = node;
+        }
         ++mLength;
-        mTail = node;
-        it = it->Next();
-        if (it == 0)
-            return 0;
     }
+    return 0;
 }
 }  // namespace rw
 
@@ -301,44 +303,41 @@ int SList_s00fc_c260::Append(IListSource* src, void* ctx)
 namespace rw {
 int SList_s00fc_c260::Prepend(IListSource* src, void* ctx)
 {
-    unsigned size;
-    IListIterator* it;
-    SNode* node;
-    SNode* prev;
-    SNode* last;
     if (src == 0)
         return -1;
-    size = mElementSize;
+    unsigned size = mElementSize;
+    if (CompareSize(size, mElementSize) > 0)
+        return -1;
+    if (CompareSize(size, mElementSize) < 0)
+        size = mElementSize;
     if (src->GetCount() < 1)
         return 0;
-    prev = mHead;
-    it = src->GetIterator();
-    node = 0;
-    last = 0;
-    for (;;) {
-        if (it == 0) {
-            if (mTail == 0)
-                mTail = last;
-            return 0;
-        }
-        node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
+    SNode* next = mHead;
+    SNode* last = 0;
+    for (IListIterator* it = src->GetIterator(); it != 0; it = it->Next()) {
+        SNode* node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
         if (node == 0)
             return -1;
         if (node->SetData(it->GetValue(), size, ctx) == -1) {
             mAllocator->Free(node, 0);
             return -1;
         }
-        node->SetNext(prev);
-        if (mHead == 0)
+        node->SetNext(next);
+        if (mHead == 0) {
             mHead = node;
-        else if (last == 0)
+            last = node;
+        } else if (last == 0) {
             mHead = node;
-        else
+            last = node;
+        } else {
             last->SetNext(node);
+            last = node;
+        }
         ++mLength;
-        last = node;
-        it = it->Next();
     }
+    if (mTail == 0)
+        mTail = last;
+    return 0;
 }
 }  // namespace rw
 
@@ -346,39 +345,34 @@ int SList_s00fc_c260::Prepend(IListSource* src, void* ctx)
 namespace rw {
 int SList_s00fc_c260::InsertBefore(IListSource* src, SNode* at, void* ctx)
 {
-    unsigned size;
-    SNode* prev;
-    IListIterator* it;
-    SNode* first;
-    SNode* last;
-    SNode* node;
-    if (src->GetCount() == 0)
+    if (src->GetCount() < 1)
         return 0;
-    size = mElementSize;
-    prev = GetPrev(at);
-    if (prev == 0 && at != mHead)
-        return -1;
-    it = src->GetIterator();
-    first = 0;
-    last = 0;
-    while (it != 0) {
-        node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
-        node->SetData(it->GetValue(), size, ctx);
-        if (first == 0)
-            first = node;
-        else
-            last->SetNext(node);
-        last = node;
-        it = it->Next();
+    {
+        unsigned size = mElementSize;
+        RaiseTo(size, mElementSize);
+        SNode* prev = GetPrev(at);
+        if (prev == 0 && at != mHead)
+            return -1;
+        SNode* first = 0;
+        SNode* last = 0;
+        for (IListIterator* it = src->GetIterator(); it != 0; it = it->Next()) {
+            SNode* node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
+            node->SetData(it->GetValue(), size, ctx);
+            if (first == 0)
+                first = node;
+            else
+                last->SetNext(node);
+            last = node;
+        }
+        if (prev == 0) {
+            last->SetNext(mHead);
+            mHead = first;
+        } else {
+            last->SetNext(prev->Next());
+            prev->SetNext(first);
+        }
+        mLength += src->GetCount();
     }
-    if (prev == 0) {
-        last->SetNext(mHead);
-        mHead = first;
-    } else {
-        last->SetNext(prev->Next());
-        prev->SetNext(first);
-    }
-    mLength += src->GetCount();
     return 0;
 }
 }  // namespace rw
@@ -387,76 +381,74 @@ int SList_s00fc_c260::InsertBefore(IListSource* src, SNode* at, void* ctx)
 namespace rw {
 int SList_s00fc_c260::InsertAfter(IListSource* src, SNode* at, void* ctx)
 {
-    unsigned size;
-    IListIterator* it;
-    SNode* first;
-    SNode* last;
-    SNode* node;
-    if (src->GetCount() == 0)
-        return 0;
-    size = mElementSize;
-    it = src->GetIterator();
-    first = 0;
-    last = 0;
-    while (it != 0) {
-        node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
-        node->SetData(it->GetValue(), size, ctx);
-        if (first == 0)
-            first = node;
-        else
-            last->SetNext(node);
-        last = node;
-        it = it->Next();
+    if (src->GetCount() >= 1) {
+        unsigned size = mElementSize;
+        RaiseTo(size, mElementSize);
+        SNode* first = 0;
+        SNode* last = 0;
+        for (IListIterator* it = src->GetIterator(); it != 0; it = it->Next()) {
+            SNode* node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
+            node->SetData(it->GetValue(), size, ctx);
+            if (first == 0)
+                first = node;
+            else
+                last->SetNext(node);
+            last = node;
+        }
+        last->SetNext(at->Next());
+        at->SetNext(first);
+        if (mTail == at)
+            mTail = last;
+        mLength += src->GetCount();
     }
-    last->SetNext(at->Next());
-    at->SetNext(first);
-    if (mTail == at)
-        mTail = last;
-    mLength += src->GetCount();
     return 0;
 }
 }  // namespace rw
+
+namespace rw {
+class SNode;
+// stand-in for the list's vtable: GetAt(idx) is slot 12 (+0x30)
+struct SListVt_s00fc_d170 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual SNode* GetAt(unsigned idx);     // +0x30
+};
+}
 
 // @ 0x00fcc810
 namespace rw {
 int SList_s00fc_c260::InsertAt(IListSource* src, unsigned idx, void* ctx)
 {
-    unsigned size;
-    IListIterator* it;
-    SNode* first;
-    SNode* last;
-    SNode* node;
     if (idx > mLength)
         return -1;
-    if (src->GetCount() < 1)
-        return 0;
-    size = mElementSize;
-    it = src->GetIterator();
-    first = 0;
-    last = 0;
-    while (it != 0) {
-        node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
-        node->SetData(it->GetValue(), size, ctx);
-        if (first == 0)
-            first = node;
-        else
-            last->SetNext(node);
-        last = node;
-        it = it->Next();
+    if (src->GetCount() >= 1) {
+        unsigned size = mElementSize;
+        RaiseTo(size, mElementSize);
+        SNode* first = 0;
+        SNode* last = 0;
+        for (IListIterator* it = src->GetIterator(); it != 0; it = it->Next()) {
+            SNode* node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
+            node->SetData(it->GetValue(), size, ctx);
+            if (first == 0)
+                first = node;
+            else
+                last->SetNext(node);
+            last = node;
+        }
+        if (idx == 0) {
+            last->SetNext(mHead);
+            mHead = first;
+        } else if (idx == mLength) {
+            mTail->SetNext(first);
+            mTail = last;
+        } else {
+            SNode* at = ((rw::SListVt_s00fc_d170*)this)->GetAt(idx - 1);
+            last->SetNext(at->Next());
+            at->SetNext(first);
+        }
+        mLength += src->GetCount();
     }
-    if (idx == 0) {
-        last->SetNext(mHead);
-        mHead = first;
-    } else if (idx == mLength) {
-        mTail->SetNext(first);
-        mTail = last;
-    } else {
-        SNode* (*getAt)(void*, unsigned) = (SNode* (*)(void*, unsigned))((*(void***)this)[0x30 / 4]);
-        SNode* at = getAt(this, idx - 1);
-        last->SetNext(at->Next());
-        at->SetNext(first);
-    }
-    mLength += src->GetCount();
     return 0;
 }
 }  // namespace rw
@@ -465,57 +457,45 @@ int SList_s00fc_c260::InsertAt(IListSource* src, unsigned idx, void* ctx)
 namespace rw {
 int SList_s00fc_c260::Merge(IListSource* src, ICompare* cmp, void* ctx)
 {
-    unsigned size;
-    IListIterator* it;
-    SNode* first;
-    SNode* last;
-    SNode* node;
-    SNode* a;
-    SNode* prev;
-    if (src->GetCount() == 0)
-        return 0;
-    size = mElementSize;
-    it = src->GetIterator();
-    first = 0;
-    last = 0;
-    while (it != 0) {
-        node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
-        node->SetData(it->GetValue(), size, ctx);
-        if (first == 0)
-            first = node;
-        else
-            last->SetNext(node);
-        last = node;
-        it = it->Next();
-    }
-    a = mHead;
-    prev = 0;
-    while (first != 0) {
-        if (a == 0)
-            break;
-        if (cmp->Compare(first->GetData(), a->GetData()) == -1) {
-            SNode* nx = (SNode*)first->Next();
-            first->SetNext(a);
-            if (prev == 0) {
-                mHead = first;
-                prev = first;
-            } else {
-                prev->SetNext(first);
-                prev = first;
-            }
-            first = nx;
-        } else {
-            prev = a;
-            a = (SNode*)a->Next();
+    if (src->GetCount() >= 1) {
+        unsigned size = mElementSize;
+        RaiseTo(size, mElementSize);
+        SNode* first = 0;
+        SNode* last = 0;
+        for (IListIterator* it = src->GetIterator(); it != 0; it = it->Next()) {
+            SNode* node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
+            node->SetData(it->GetValue(), size, ctx);
+            if (first == 0)
+                first = node;
+            else
+                last->SetNext(node);
+            last = node;
         }
+        SNode* cur = mHead;
+        SNode* prev = 0;
+        while (first != 0 && cur != 0) {
+            if (cmp->Compare(first->GetData(), cur->GetData()) == -1) {
+                SNode* next = (SNode*)first->Next();
+                first->SetNext(cur);
+                if (prev == 0)
+                    mHead = first;
+                else
+                    prev->SetNext(first);
+                prev = first;
+                first = next;
+            } else {
+                prev = cur;
+                cur = (SNode*)cur->Next();
+            }
+        }
+        if (cur == 0 && first != 0) {
+            mTail = last;
+            prev->SetNext(first);
+        } else if (cur != 0 && first == 0) {
+            prev->SetNext(cur);
+        }
+        mLength += src->GetCount();
     }
-    if (first != 0) {
-        mTail = last;
-        prev->SetNext(first);
-    } else if (a != 0) {
-        prev->SetNext(a);
-    }
-    mLength += src->GetCount();
     return 0;
 }
 }  // namespace rw
@@ -681,7 +661,7 @@ void* SList_s00fc_c260::Dtor(unsigned flags)
 namespace rw {
 SList_s00fc_c260::SList_s00fc_c260()
 {
-    vftable = (void*)0x1491ef8;
+    vftable = (void*)g_1491ef8;
     mHead = 0;
     mTail = 0;
     mLength = 0;
@@ -860,13 +840,6 @@ int SList_s00fc_c260::InsertAfterOne(int a, SNode* at, void* ctx)
 
 // @ 0x00fcd170
 namespace rw {
-// stand-in for the list's vtable: GetAt(idx) is slot 12 (+0x30)
-struct SListVt_s00fc_d170 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual SNode* GetAt(unsigned idx);     // +0x30
-};
 int SList_s00fc_c260::InsertAtOne(int a, unsigned idx, int b)
 {
     if (idx > mLength)
@@ -909,8 +882,7 @@ int SList_s00fc_c260::InsertSorted(int key, ICompare* cmp, int b)
     SNode* prev = 0;
     bool done = false;
     while (cur != 0 && !done) {
-        void* lhs = cur->GetData();
-        if (cmp->Compare((void*)key, lhs) == -1) {
+        if (cmp->Compare((void*)key, cur->GetData()) == -1) {
             done = true;
         } else {
             prev = cur;
@@ -919,18 +891,14 @@ int SList_s00fc_c260::InsertSorted(int key, ICompare* cmp, int b)
     }
     if (prev == 0) {
         pNew->SetNext(mHead);
-        ++mLength;
         mHead = pNew;
-        return 0;
-    }
-    if (cur == 0) {
+    } else if (cur == 0) {
         mTail->SetNext(pNew);
-        ++mLength;
         mTail = pNew;
-        return 0;
+    } else {
+        pNew->SetNext(prev->Next());
+        prev->SetNext(pNew);
     }
-    pNew->SetNext(prev->Next());
-    prev->SetNext(pNew);
     ++mLength;
     return 0;
 }

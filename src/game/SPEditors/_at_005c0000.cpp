@@ -258,7 +258,7 @@ class cPackageManager {
   PackDescription* GetPackDescription(int index);          // FUN_007db620
   eastl::sp_vector<PackInfo*>& GetPacks();                 // FUN_00572590
 };
-cPackageManager* PackageManager();  // FUN_0067dea0
+extern "C" cPackageManager* PackageManager();  // FUN_0067dea0
 }
 // ---- items of slice s005c1d70 end
 
@@ -1278,6 +1278,29 @@ bool cPaletteFilter::CheckAccepts(SwatchInfo* target) {
   if (target)
     return target->Accepts(MakeItemId((unsigned int)(void*)mpB, (unsigned int)(void*)mpA));
   return true;
+}
+}  // namespace SP
+
+namespace SP {
+class cFilterTarget { public: bool Rejects(unsigned __int64 id); };  // 0x00595110
+}  // namespace SP
+
+// Retail receives the item id here as a two-word struct (that decides which register holds the result),
+// although MakeItemId and cFilterTarget::Rejects are defined with a 64-bit integer.
+namespace SP {
+struct FilterKey_s005c6630 { unsigned int lo, hi; };
+typedef FilterKey_s005c6630 (*MakeFilterKey_s005c6630)(unsigned int group, unsigned int instance);
+}  // namespace SP
+
+// @ 0x005c6630
+namespace SP {
+bool cPaletteFilter::NotRejected(SwatchInfo* target) {
+  if (target) {
+    union { FilterKey_s005c6630 words; unsigned __int64 id; } item;
+    item.words = ((MakeFilterKey_s005c6630)&MakeItemId)((unsigned int)(void*)mpB, (unsigned int)(void*)mpA);
+    return !((cFilterTarget*)target)->Rejects(item.id);
+  }
+  return false;
 }
 }  // namespace SP
 

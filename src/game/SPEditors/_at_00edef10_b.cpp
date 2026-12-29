@@ -44,7 +44,7 @@ extern "C" void SPUIHelpers_RemoveWindowCallback(void*, void*);
 extern "C" void SPUIHelpers_CreateCallbackWinProc(void*, void*, int, int, void*);
 extern "C" void SPUIHelpers_SetDrawableImage(void*, int, int, int);
 extern "C" void* EA_UTFWin_MultiHeapObject_operator_new(int);   // 0x0080fee0 (equiv t2)
-namespace SP { void* GameModeManager(); } // 0x00b3d320
+namespace SP { class cGameModeManager; cGameModeManager* GameModeManager(); }   // 0x00b3d320
 extern "C" void* FUN_00b1de80(); // 0x00b1de80
 extern "C" void  FUN_00ed39a0(int); // 0x00ed39a0
 extern "C" void  FUN_00edce20(int); // 0x00edce20
@@ -147,6 +147,149 @@ void __cdecl f00edf3c0(int p1, int p2, char flag);
 bool __cdecl f00edfce0(void* obj, int* p2);
 
 bool __cdecl f00edfd30(char* p1, char* p2);
+
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Key.h"
+// ---- types of the behavior palette ----
+namespace EA { namespace Hash { unsigned int FNV1_String8(const char* s, unsigned int seed, int charCase); } }   // 0x00932e80
+struct UIWindowInterface;
+char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);   // 0x008068d0
+void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+#ifndef __PLACEMENT_NEW_INLINE
+#define __PLACEMENT_NEW_INLINE
+inline void* operator new(size_t, void* p) { return p; }
+#endif
+int* __fastcall FUN_00ece990(int*);          // 0x00ece990
+namespace SP {
+// The body of 0x0040cf10 (SPCastingManager.cpp) is here as well: with it in view cl knows that it keeps no address of the result.
+// @ 0x0040cf10  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline bool GetFloatProperty(const cPropertyList* list, unsigned int propertyID, float& result)  // 0x0040cf10
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+        result = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
+class cPaletteObject66a0 {                   // SP::cSPPaletteItem
+public:
+    cPaletteObject66a0();                    // 0x005c66a0
+    virtual void v00();
+    virtual int AddRef();
+    virtual int Release();
+    char pad04[0x50];
+};
+class Ed1880Ext { public: bool Init_005c6810(const EA::ResourceMan::Key& key, int index, unsigned int thumbnailGroup); };   // 0x005c6810
+struct PaletteOwner {
+    virtual ~PaletteOwner();
+    int mRefCount;
+    int Release()                            // as in RefCounted_s005c_6340 (_at_005c0000.cpp)
+    {
+        const int count = mRefCount - 1;
+        mRefCount = mRefCount - 1;
+        if (count)
+            return count;
+        mRefCount = 1;
+        delete this;
+        return 0;
+    }
+};
+struct PaletteUnknown { virtual int AddRef(); virtual int Release(); };
+class cPaletteFilter {                       // SP::cSPPaletteInfo
+public:
+    cPaletteFilter();                        // 0x005c64e0
+    virtual void v00();
+    virtual int AddRef();
+    virtual int Release();
+    int mField4;
+    PaletteOwner* mpOwner;                   // +0x08
+    void* mpA;                               // +0x0c
+    PaletteUnknown* mpC;                     // +0x10
+    void* mpB;                               // +0x14
+    short mShort18;                          // +0x18
+    char pad1c[0x18];
+    template <class T> static __forceinline void Clear(T*& ref) { if (ref) { T* const old = ref; ref = 0; old->Release(); } }
+};
+}
+struct TerrainMgr { int Fn2(); };                                       // 0x00b1de80
+struct C_00ecd990 { void Set(float); };                                 // 0x00ecd990
+struct ObjCE20_s00edce20 { void f(int); };                              // 0x00edce20
+struct cSPPaletteSwatch_s005f_2290 { void FUN_005f2290(bool); };        // 0x005f2290
+class PaletteWindow {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual PaletteWindow* v10();                          // +0x10
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool on);               // +0x7c
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual PaletteWindow* FindWindowByID(u32 id, bool recurse);   // +0xf0
+};
+class PaletteItemUI {                        // SP::cISPPaletteItemUI
+public:
+    virtual void v00();
+    virtual void Init(SP::cPaletteObject66a0* item, PaletteWindow* window, PaletteWindow* parent, SP::cPaletteFilter* info);   // +0x04
+};
+class SwatchItemUI {                         // 0x6c bytes, constructed by 0x00ece990
+public:
+    virtual void v00();
+    virtual int AddRef();
+    char pad04[0x20];
+    PaletteItemUI mItemUI;                   // +0x24
+    char pad28[0x24];
+    cSPPaletteSwatch_s005f_2290* mSwatch;    // +0x4c
+    char pad50[0x1c];
+};
+struct cBehaviorUI_00edf510 {
+    char  pad00[0x14];
+    SwatchItemUI* mSwatchItem;               // +0x14
+    PaletteWindow* mWindow;                  // +0x18
+};
+
+// @ 0x00edf510
+void Ed::F510()
+{
+    cBehaviorUI_00edf510* const self = (cBehaviorUI_00edf510*)this;
+    if (self->mSwatchItem == 0 && self->mWindow != 0) {
+        PaletteWindow* const window = self->mWindow->FindWindowByID(0x792e8a8, true);
+        if (window != 0) {
+            SetWindowDrawableImage((UIWindowInterface*)window, 0, -1);
+
+            void* memory = operator new[](sizeof(SP::cPaletteObject66a0), "UI/cScenarioEditModeBehaviorUI/PaletteItem", 0, 0, 0, 0);
+            EA::AutoRefCount<SP::cPaletteObject66a0> item(memory ? new (memory) SP::cPaletteObject66a0 : 0);
+            const EA::ResourceMan::Key key(EA::Hash::FNV1_String8("BehaviorUIObject", 0x811c9dc5, 1), 0xb1b104, 0xd87454e6);
+            if (((SP::Ed1880Ext*)item.get())->Init_005c6810(key, 0, 0)) {
+                memory = operator new[](sizeof(SwatchItemUI), "UI/cScenarioEditModeBehaviorUI/SwatchItemUI", 0, 0, 0, 0);
+                self->mSwatchItem = memory ? (SwatchItemUI*)FUN_00ece990((int*)memory) : 0;
+                self->mSwatchItem->AddRef();
+
+                memory = operator new[](sizeof(SP::cPaletteFilter), "UI/cScenarioEditModeBehaviorUI/PaletteInfo", 0, 0, 0, 0);
+                EA::AutoRefCount<SP::cPaletteFilter> info(memory ? new (memory) SP::cPaletteFilter : 0);
+                SP::cPaletteFilter::Clear(info->mpOwner);
+                SP::cPaletteFilter::Clear(info->mpC);
+                info->mShort18 = 0x268a;
+
+                window->SetFlag(0x10, true);
+                self->mSwatchItem->mItemUI.Init(item.get(), window, window->v10(), info.get());
+                self->mSwatchItem->mSwatch->FUN_005f2290(false);
+
+                const SP::cPropertyList* const tuning = (const SP::cPropertyList*)((TerrainMgr*)SP::GameModeManager())->Fn2();
+                float height = 1.0f;
+                SP::GetFloatProperty(tuning, 0xa25ab8e0, height);
+                ((C_00ecd990*)self->mSwatchItem)->Set(height);
+                ((ObjCE20_s00edce20*)self)->f(0);
+            }
+        }
+    }
+}
 
 // @ 0x00edfda0
 extern "C" bool __declspec(noinline) __cdecl f00edfda0(int* p1, int* p2) throw(...)

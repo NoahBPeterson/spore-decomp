@@ -50,15 +50,12 @@ struct Sim {
     float        m14;             // +0x14
     TerrainMap*  m18;             // +0x18
     char FUN_00f72600(float param_2, float* param_3, float* param_4, float* param_5, void* param_6, int arg6);
-    char FUN_00f72a80(float* param_2, float* param_3, float* param_4, uint32_t* param_5, void* param_6, int arg6);
     char FUN_00f72e00(float param_2, uint32_t param_3, float* param_4, float* param_5, void* param_6, int arg6);
 };
 
 // The orthonormal-basis builder (0x00a81b80) and the matrix->quaternion
 // converter (rw::math::fpu::QuaternionFromMatrix33<float,0>, 0x00472b80); both
 // are plain __cdecl and both are defined in the binary.
-extern "C" void   FUN_00a81b80(float* dir, float* out);            // 0x00a81b80
-extern "C" float* FUN_00472b80(float* m, float* out, float eps);   // 0x00472b80
 
 // x87 helpers: the original evaluates these in the x87 unit.
 static float fs_sqrt(float x) { __asm { fld dword ptr x }; __asm { fsqrt }; }
@@ -153,87 +150,6 @@ LAB_00f72925:
     param_5[1] = fVar7;
     param_5[2] = m[5];
     return 1;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00f72a80
-// Same idea as 00f72600 but takes a single point (param_2), normalises it in
-// block space, offsets it by the block radius, builds an orthonormal basis from
-// the direction and writes the contact point (param_3), an optional normal
-// (param_4) and an optional quaternion (param_5).
-// ---------------------------------------------------------------------------
-char Sim::FUN_00f72a80(float* param_2, float* param_3, float* param_4, uint32_t* param_5, void* param_6raw, int arg6)
-{
-    Blk* b = (Blk*)param_6raw;
-    float P[9];                       // P[0..2] point for FUN_007cda70, P[6..8] direction
-    float basis[9];                   // orthonormal basis built from the direction
-    uint32_t q24[9];                  // working copy of the basis
-    float fVar7, fVar8, fVar9, fVar10, fVar11;
-    float fStack_4c;
-
-    fVar11 = param_2[0];
-    fVar10 = param_2[1];
-    fVar9  = param_2[2];
-    fVar7 = fVar11;
-    fVar8 = fVar10;
-    if ((b->f00 & 2) != 0) {
-        fVar7 = (b->f2c * fVar9 + b->f20 * fVar10) + fVar11 * b->f14;
-        fVar8 = (b->f30 * fVar9 + b->f18 * fVar11) + b->f24 * fVar10;
-        fVar9 = (b->f34 * fVar9 + b->f1c * fVar11) + b->f28 * fVar10;
-    }
-    fVar11 = b->f10;
-    fVar10 = b->f04 + fVar11 * fVar7;
-    fVar7  = b->f08 + fVar11 * fVar8;
-    fVar11 = (b->f0c + fVar11 * fVar9) + 1e-06f;
-    fStack_4c = fs_sqrt(fVar7 * fVar7 + (fVar10 * fVar10 + fVar11 * fVar11));
-    if (1e-06f <= fStack_4c) {
-        fVar8 = 1.0f / fStack_4c;
-        fVar9 = -fVar7 * fVar8;
-        fVar11 = -fVar11 * fVar8;
-        fVar7 = b->f38 + this->m0c;
-        fVar8 = fVar8 * -fVar10;
-        P[0] = fVar8 * fVar7;
-        P[1] = fVar9 * fVar7;
-        P[2] = fVar11 * fVar7;
-        P[3] = P[0];
-        P[4] = P[1];
-        P[5] = P[2];
-        P[6] = fVar8;
-        P[7] = fVar9;
-        P[8] = fVar11;
-        b->FUN_007cda70(P);
-        param_3[0] = P[0];
-        param_3[1] = P[1];
-        param_3[2] = P[2];
-        if (param_4 != 0) {
-            if ((b->f00 & 2) != 0) {
-                fVar8 = (b->f1c * P[8] + b->f18 * P[7]) + b->f14 * P[6];
-                fVar9 = (b->f28 * P[8] + b->f24 * P[7]) + b->f20 * P[6];
-                fVar11 = (b->f34 * P[8] + b->f30 * P[7]) + P[6] * b->f2c;
-                P[3] = fVar8;
-                P[4] = fVar9;
-                P[5] = fVar11;
-                P[6] = fVar8;
-                P[7] = fVar9;
-                P[8] = fVar11;
-            }
-            param_4[0] = fVar8;
-            param_4[1] = fVar9;
-            param_4[2] = fVar11;
-        }
-        if (param_5 != 0) {
-            FUN_00a81b80(&P[6], basis);
-            for (int i = 0; i < 9; ++i)
-                q24[i] = ((uint32_t*)basis)[i];
-            float* r = FUN_00472b80(basis, (float*)q24, 0.0f);
-            param_5[0] = ((uint32_t*)r)[0];
-            param_5[1] = ((uint32_t*)r)[1];
-            param_5[2] = ((uint32_t*)r)[2];
-            param_5[3] = ((uint32_t*)r)[3];
-        }
-        return 1;
-    }
-    return 0;
 }
 
 // ---------------------------------------------------------------------------

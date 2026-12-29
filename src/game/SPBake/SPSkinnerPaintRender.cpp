@@ -9,6 +9,7 @@
 #include <new>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "SP/StrWriter.h"
 #include "EA/Audio/Allocator.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Messaging/AutoHandler.h"
@@ -828,8 +829,7 @@ struct FixedTextureVec : eastl::fixed_vector<EA::AutoRefCount<SP::cTextureInstan
     FixedTextureVec* Construct();                                    // 0x0051d0d0
     void Destroy();                                                  // 0x0051d180
     inline void Clear() { ScratchSlots<9>(); ((PtrVector*)this)->erase((TextureRefPtr*)mpBegin, (TextureRefPtr*)mpEnd); }
-    void PushBack(EA::AutoRefCount<SP::cTextureInstance>* value);    // 0x0051d1e0
-    void PushBack(const PreloadTexRef& value);                       // 0x0051d1e0 (same asm)
+    void PushBack(const PreloadTexRef& value);                       // 0x0051d1e0
 };
 
 // Byte vector used by ExtractGreenChannelTexture (0x0051a6a0)
@@ -954,23 +954,18 @@ public:
     int AddRef(); int Release(); void v2(); void v3(); void Initialize(); bool Execute();
 };
 
-struct IUnmanagedMessageListener { virtual void m0(); };
-struct IMessageRefBase { virtual void n0(); };
+struct IUnmanagedMessageListener { IUnmanagedMessageListener() {} virtual void m0(); };
+struct IMessageRefBase { IMessageRefBase() {} virtual void n0(); };
+struct MessageAutoHandler {                                          // EA::Messaging::AutoHandler
+    MessageAutoHandler() : mServer(0), mHandler(0), mIds(0), mIdCount(0), mPriority(0) {}
+    uint32_t mServer, mHandler, mIds, mIdCount, mPriority;
+};
 
 class cSkinPainterJobExtractTexture
-    : public IUnmanagedMessageListener, public IMessageRefBase, public cSkinPainterJob {
+    : public IUnmanagedMessageListener, public IMessageRefBase, public ::cJobBase {
 public:
-    // 0x0051c470. The real ctor is defined inline in the header but cl /Ob1 declines to inline it;
-    // its reserved frame leaves a 6-dword hole in ExecutePipeline's /Od frame (blocks 11 and 13).
     cSkinPainterJobExtractTexture(int mode, uint32_t instanceID, uint32_t groupID, bool writeProg, int quality,
-                                  bool dropMip, bool save)
-        : mInstanceID(instanceID), mGroupID(groupID), mSourceRaster(0), mDXTQuality(quality),
-          mDropMipLevel(dropMip), mSave(save), mWriteProgressive(writeProg),
-          mDXTJobsComplete(0), mMips(0)
-    {
-        uint32_t frame[6];
-        frame[0] = mode;
-    }
+                                  bool dropMip, bool save);
     uint32_t mInstanceID;                                            // +0x18
     uint32_t mGroupID;                                               // +0x1c
     Raster* mSourceRaster;                                           // +0x20
@@ -979,9 +974,9 @@ public:
     bool mSave;                                                      // +0x29
     bool mWriteProgressive;                                          // +0x2a
     int mDXTJobsComplete;                                            // +0x2c
-    SP::cImageDataVectorRC* mMips;                                   // +0x30
-    uint32_t mMessageListenerData[5];                                // +0x34 (EA::Messaging::AutoHandler)
-    int AddRef(); int Release(); void v2(); void v3(); void Initialize(); bool Execute();
+    EA::AutoRefCount<SP::cImageDataVectorRC> mMips;                  // +0x30
+    MessageAutoHandler mAutoMsg;                                     // +0x34
+    void Run(int, int, int, int); void v04(); void v08(); void v0c(); void v10(); bool Step();
 };
 
 struct PipelineTextureVec : eastl::fixed_vector<EA::AutoRefCount<SP::cTextureInstance>, 192, 1> {
@@ -1032,6 +1027,9 @@ public:
     bool mWriteProgressive;                                          // +0x34d (retail-only)
     bool mSkipDilate;                                                // +0x34e (retail-only)
 };
+
+// cl /Ob1 declines to inline the ExtractTexture constructor but keeps seven words of its frame at the call.
+inline void DeclinedInlineRoom() { ScratchSlots<7>(); }
 
 #define RUN_JOB(NEWJOB)                                         \
     do {                                                        \
@@ -1286,6 +1284,8 @@ unsigned int StateCacheVertexStride(void *);
 void StateCacheClearCount();
 void StateCacheEnd();
 extern uint32_t gPropGroup;                     // @ 0x15d8de8
+extern unsigned g_015d91bc;                     // @ 0x15d91bc (default block property group)
+struct Obj { Obj* FUN_00540470(int); };         // 0x00540470, defined in SPBake/_at_00540000.cpp
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
 };
@@ -1356,28 +1356,17 @@ template <class T> struct AutoRef {
     T* operator->() const { return mp; }
     operator T*() const { return mp; }
 };
-class PropertyList {
-public:
-    virtual int AddRef();
-    virtual int Release();
-};
-struct PropRef {                    // AutoRefCount<PropertyList>: one pointer
-    PropertyList* mp;
-};
-class PropertyManager {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual bool GetPropertyList(uint32_t instance, uint32_t group, void* out); // 0x2c
+struct PropRef {                    // AutoRefCount<SP::cPropertyList>: one pointer
+    SP::cPropertyList* mp;
+    SP::cPropertyList** AsPPVoidParam() { return reinterpret_cast<SP::cPropertyList**>(reinterpret_cast<OwnPtrV1*>(this)->Reset()); }
+    SP::cPropertyList** AsPPTypeParam() {
+        if (mp) {
+            SP::cPropertyList* old = mp;
+            mp = 0;
+            old->Release();
+        }
+        return &mp;
+    }
 };
 struct VecAlloc {
     uint32_t a, b;
@@ -1387,8 +1376,8 @@ struct BlockVec {
     PropRef* mpBegin;
     PropRef* mpEnd;
     PropRef* mpCapacity;
-    VecAlloc alloc;
-    BlockVec(const AllocTag& tag = AllocTag());   // 0x00540470
+    uint32_t alloc[2];
+    BlockVec(const AllocTag& tag = AllocTag()) { reinterpret_cast<Obj*>(this)->FUN_00540470(reinterpret_cast<int>(&tag)); }
     ~BlockVec();                                   // 0x004B5440
     void resize(unsigned n);                       // 0x00421BF0
     PropRef& operator[](int i) { return mpBegin[i]; }
@@ -1397,8 +1386,8 @@ struct ByteBuf_s004c6df0 {
     uint8_t* mpBegin;
     uint8_t* mpEnd;
     uint8_t* mpCapacity;
-    VecAlloc alloc;
-    ByteBuf_s004c6df0(const AllocTag& tag = AllocTag());    // 0x00540470
+    uint32_t alloc[2];
+    ByteBuf_s004c6df0(const AllocTag& tag = AllocTag()) { reinterpret_cast<Obj*>(this)->FUN_00540470(reinterpret_cast<int>(&tag)); }
     ~ByteBuf_s004c6df0();                                    // 0x0041E5D0
     void resize(unsigned n);                       // 0x004C0410
     uint8_t& operator[](int i) { return mpBegin[i]; }
@@ -1421,7 +1410,7 @@ struct Vec40 {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    Vec40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Vec40(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~Vec40();                                      // 0x004CD530
 };
 struct Vec54 {
@@ -1429,7 +1418,7 @@ struct Vec54 {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    Vec54() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Vec54(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~Vec54();                                      // 0x004CDDD0
 };
 struct Vec68 {
@@ -1437,7 +1426,7 @@ struct Vec68 {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    Vec68() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Vec68(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~Vec68();                                      // 0x0041E090
 };
 struct Vec7c {
@@ -1445,7 +1434,7 @@ struct Vec7c {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    Vec7c() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Vec7c(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~Vec7c();                                      // 0x00454970
 };
 struct VecA4 {
@@ -1453,7 +1442,7 @@ struct VecA4 {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    VecA4() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    VecA4(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~VecA4();                                      // 0x0041EB80
 };
 struct ThreadedObj {
@@ -1474,14 +1463,14 @@ struct ThreadedPtr {
 };
 struct RectF {
     float left, top, right, bottom;
-    RectF(float l, float t, float r, float b) : left(l), top(t), right(r), bottom(b) {}
+    RectF(const float& l, const float& t, const float& r, const float& b) : left(l), top(t), right(r), bottom(b) {}
 };
 struct RectVec {
     RectF* mpBegin;
     RectF* mpEnd;
     RectF* mpCapacity;
     VecAlloc alloc;
-    RectVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    RectVec(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~RectVec();                                    // 0x004748C0
     void resize(unsigned n, const RectF& value);   // 0x004CD710
 };
@@ -1819,44 +1808,30 @@ SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
 : mResource(pResource), mFloat(0.0f)
 {
     CBlock* blocks = pResource->mBlocks.mpBegin;
-    int nBlocks = pResource->mBlocks.size();
-    mBlockProps.resize(nBlocks);
-    for (int i = 0; i < nBlocks; i++) {
-        PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
-        void* pv = ((OwnPtrV1*)&mBlockProps[i])->Reset();
-        if (!pm->GetPropertyList(blocks[i].instance, blocks[i].group, pv)) {
-            PropertyManager* pm2 = (PropertyManager*)SP::PropertyManager();
-            PropRef* slot = &mBlockProps[i];
-            if (slot->mp) {
-                PropertyList* old = slot->mp;
-                slot->mp = 0;
-                old->Release();
-            }
-            pm2->GetPropertyList(0x4f5f8ce, gPropGroup, slot);
+    int numBlocks = pResource->mBlocks.size();
+    mBlockProps.resize(numBlocks);
+    ScratchSlots<3>();
+    for (int i = 0; i < numBlocks; i++) {
+        if (!SP::PropertyManager()->GetPropertyList(blocks[i].instance, blocks[i].group, mBlockProps[i].AsPPVoidParam())) {
+            SP::PropertyManager()->GetPropertyList(0x4f5f8ce, g_015d91bc, mBlockProps[i].AsPPTypeParam());
         }
     }
 
-    int nodeCount = 0;
-    for (int j = 0; j < nBlocks; j++)
-        nodeCount += 1 + ((blocks[j].flags & 2) != 0);
-    mNodeBlockMap.resize(nodeCount);
+    int numNodes = 0;
+    for (int j = 0; j < numBlocks; j++)
+        numNodes += (blocks[j].flags & 2) ? 2 : 1;
+    mNodeBlockMap.resize(numNodes);
+    ScratchSlots<3>();
 
-    int node = 0;
-    for (int k = 0; k < nBlocks; k++) {
+    for (int k = 0, node = 0; k < numBlocks; k++) {
         if (blocks[k].flags & 2) {
-            mNodeBlockMap[node] = (uint8_t)k;
-            node++;
+            mNodeBlockMap[node++] = (uint8_t)k;
         }
-        mNodeBlockMap[node] = (uint8_t)k;
-        node++;
+        mNodeBlockMap[node++] = (uint8_t)k;
     }
 
-    float bottom = 1.0f;
-    float right = 1.0f;
-    float top = 0.0f;
-    float left = 0.0f;
-    RectF rect(left, top, right, bottom);
-    mTextureSubRects.resize(nBlocks, rect);
+    mTextureSubRects.resize(numBlocks, RectF(0.0f, 0.0f, 1.0f, 1.0f));
+    ScratchSlots<2>();
 }
 
 // @ 0x004c72f0
@@ -2197,16 +2172,21 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
     StateCacheClearCount();
     FUN_00777c10();}
 
+#pragma optimize("y", off)
+struct il2c_e28_s00515650 { char x[28]; };
+__forceinline int il2c_mv28_011e0744_s00515650(int& d, int& f, int& l) { return (int)((il2c_e28_s00515650*)memcpy((void*)d, (const void*)f, (unsigned int)(l - f)) + ((il2c_e28_s00515650*)l - (il2c_e28_s00515650*)f)); }
 // @ 0x00515650
 void** RangeInsertOut(void** out, void* first, int last, void* dst)
 {
-    void* d = dst;
-    int l = last;
-    void* f = first;
-    bool b = true;
-    *out = (char*)memcpy(d, f, (uint32_t)(l - (int)f)) + ((l - (int)f) / 0x1c) * 0x1c;
-    return out;
+    int v_l24_m = (int)dst;
+    int v_l20_j = last;
+    int v_l16 = (int)first;
+    unsigned char v_l9 = 1;
+    int v_l8 = (int)il2c_mv28_011e0744_s00515650(v_l24_m, v_l16, v_l20_j);
+    *(int*)(char*)out = v_l8;
+    return (void**)out;
 }
+#pragma optimize("", on)
 
 // @ 0x00516ac0
 void FastMemCopy(void* dst, const void* src, unsigned int n)
@@ -3514,7 +3494,7 @@ void PaintRendererCtorView::PreloadTextures(bool deep)
     for (it = brushTable->Begin(); it != brushTable->End(); it.Increment()) {
         for (int i = 0; i < 3; i++) {
             if (it->mTextures[i].get() != 0) {
-                mTextures.PushBack(&it.mpNode->mTextures[i]);
+                mTextures.PushBack(*(const PreloadTexRef*)&it.mpNode->mTextures[i]);
                 ScratchSlots<3>();
             }
         }
@@ -3597,8 +3577,8 @@ void cSkinPainterPipeline::ExecutePipeline()
         mCurrentStage = 11;
     case 11:
         if (mTextureGroupID)
-            RUN_JOB(new("Skinner", 0, 0, 0, 0) cSkinPainterJobExtractTexture(
-                0, mTextureInstanceID, mTextureGroupID, mWriteProgressive, mDXTQuality, false, mWriteToDisk));
+            RUN_JOB((DeclinedInlineRoom(), (cSkinPainterJob*)(::cJobBase*)new("Skinner", 0, 0, 0, 0) cSkinPainterJobExtractTexture(
+                0, mTextureInstanceID, mTextureGroupID, mWriteProgressive, mDXTQuality, false, mWriteToDisk)));
         mCurrentStage = 12;
     case 12:
         if (mNormSpecGroupID)
@@ -3606,8 +3586,8 @@ void cSkinPainterPipeline::ExecutePipeline()
         mCurrentStage = 13;
     case 13:
         if (mNormSpecGroupID)
-            RUN_JOB(new("Skinner", 0, 0, 0, 0) cSkinPainterJobExtractTexture(
-                2, mTextureInstanceID, mNormSpecGroupID, mWriteProgressive, -1, mDownresNMap, mWriteToDisk));
+            RUN_JOB((DeclinedInlineRoom(), (cSkinPainterJob*)(::cJobBase*)new("Skinner", 0, 0, 0, 0) cSkinPainterJobExtractTexture(
+                2, mTextureInstanceID, mNormSpecGroupID, mWriteProgressive, -1, mDownresNMap, mWriteToDisk)));
         mCurrentStage = 14;
     default:
         if (mCurrentStage != -1)
@@ -3617,31 +3597,18 @@ void cSkinPainterPipeline::ExecutePipeline()
 }  // namespace Skinner
 
 // @ 0x0051c470
-cSkinpaintTextureExtractor::cSkinpaintTextureExtractor(int kind, unsigned int instance, unsigned int group,
-                                                       bool progressive, int dxtQuality, bool dropMip, bool save)
-    : mInstance(instance)
-    , mGroup(group)
-    , mSourceRaster(0)
-    , mDXTQuality(dxtQuality)
-    , mDropMipLevel(dropMip)
-    , mSave(save)
-    , mProgressive(progressive)
-    , mDXTJobsComplete(0)
+namespace Skinner {
+cSkinPainterJobExtractTexture::cSkinPainterJobExtractTexture(int mode, uint32_t instanceID, uint32_t groupID,
+                                                                    bool writeProg, int quality, bool dropMip, bool save)
+    : mInstanceID((ScratchSlots<2>() /* the job base constructor's frame */, instanceID)), mGroupID(groupID), mSourceRaster(0), mDXTQuality(quality),
+      mDropMipLevel(dropMip), mSave(save), mWriteProgressive(writeProg), mDXTJobsComplete(0)
 {
-    mMips.mpObject = 0;
-    nSPSkinner::cPaintMaterial* mat = GetPaintSystem()->mpMaterial.get();
-    SP::cImageDataVectorRC* mips = new ("Skinner", 0, 0, 0, 0) SP::cImageDataVectorRC();
-    if (mips != mMips.mpObject) {
-        SP::cImageDataVectorRC* old = mMips.mpObject;
-        if (mips != 0)
-            mips->AddRef();
-        mMips.mpObject = mips;
-        if (old != 0)
-            old->Release();
-    }
-    if (mat != 0 && mat->mComponents[kind] != 0)
-        mSourceRaster = mat->mComponents[kind]->mTexture;
+    nSPSkinner::cPaintMaterial* mat = GetPaintMaterial();
+    mMips = new ("Skinner", 0, 0, 0, 0) SP::cImageDataVectorRC();
+    if (mat != 0 && mat->mComponents[mode] != 0)
+        mSourceRaster = mat->mComponents[mode]->mTexture;
 }
+}  // namespace Skinner
 
 // @ 0x0051c620
 int TextureExtractorMsgRef::AddRef()
@@ -3687,232 +3654,119 @@ struct MipsRef_s0051d010 {
 struct D_0051d010_s0051d010 { void FUN_0051d010(); };
 
 // Declarations the functions below use (from _at_00510000.cpp).
-// cSkinpaintTextureExtractor::HandleMessage (0x0051c6a0): local stand-in types, named with the address suffix
-struct IRefObj_s51c6a0 {                       // vtable slot 0 = AddRef, slot 1 = Release
-    virtual void AddRef();
-    virtual void Release();
+#include "SPBake/SkinExtractorCallees.h"
+struct IRefObj_s51c6a0;
+extern "C" IRefObj_s51c6a0* g_15de138;                                           // the image used when none came
+
+namespace SkinExtractor {
+struct Handler { virtual void Handle(); };
+struct Listener { virtual void Listen(); };
+struct Extractor : Handler, Listener {
+    char mPad08[0x14 - 8];
+    bool mbDone;                   // +0x14
+    uint32_t mWidth;               // +0x18
+    uint32_t mHeight;              // +0x1c
+    int mInstance;                 // +0x20
+    int mParam;                    // +0x24
+    bool mb28, mb29, mb2a;
+    int mCounter;                  // +0x2c
+    Ref<BakeSprites> mpSprites;    // +0x30
+    bool HandleMessage(uint32_t messageID, void* pData);
 };
 
-struct IPtrVec {
-    void** mpBegin;                                   // +0x00
-    void** mpEnd;                                     // +0x04
-    void* erase(void* pos);                           // 0x0051d270
-    void resize(unsigned int n);                               // 0x00421bf0
-};
-
-struct BakeSprites_s51c6a0 : IRefObj_s51c6a0 {
-    uint32_t pad04, pad08;
-    IPtrVec mImages;             // +0x0c
-    char pad18[8];
-    BakeSprites_s51c6a0* Construct();          // 0x007b00f0 (thiscall ctor)
-};
-
-// AutoRefCount<T> with the inline assign the /Od original expands.
-template<class T> struct ARC_s51c6a0 {
-    T* p;
-    ARC_s51c6a0() : p(0) {}
-    ARC_s51c6a0(T* x) : p(x) { if (p) p->AddRef(); }
-    ~ARC_s51c6a0() { if (p) p->Release(); }
-    ARC_s51c6a0& operator=(T* x) {
-        if (x != p) {
-            T* old = p;
-            if (x) x->AddRef();
-            p = x;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-};
-
-// atomic refcounted texture handle (RefCount at +8, lock xadd on AddRef)
-struct AtomicRefCounted {
-    uint32_t vt; uint32_t pad04;
-    volatile long mnRefCount;          // +0x08
-    int Release();                     // 0x00402420
-};
-
-struct PListRefCall {
-    AtomicRefCounted* p;
-    PListRefCall& operator=(AtomicRefCounted* x) {
-        if (x != p) {
-            AtomicRefCounted* old = p;
-            if (x) _InterlockedExchangeAdd(&x->mnRefCount, 1);
-            p = x;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-};
-
-struct SkinPaintSys_s51c6a0 { char pad[0x1c]; void* mpOwnerData; };
-
-struct InfoBlock_s51c6a0 { char pad[0x7c]; PListRefCall mSlotA; PListRefCall mSlotB; };
-
-struct MsgParam_s51c6a0 { void* v; int pad; };
-
-struct Msg_s51c6a0 {
-    int pad0, pad1; MsgParam_s51c6a0 mp[4];                    // mp[i] at 8 + 8*i
-    void* Get(int i) { return mp[i].v; }
-};
-
-struct ServiceObj_s51c6a0 {                    // FUN_0067dd60 result
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20();
-    virtual void SetTexture(void* tex, int a);                       // +0x54
-    virtual void SetInstance(int inst, int a, int b, int c);         // +0x58
-};
-
-struct BatchSvc_s51c6a0 {                      // FUN_0068f4d0 result
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void Begin();              // +0x20
-    virtual void End();                // +0x24
-};
-
-struct DescSrc_s51c6a0 { bool GetDescription(unsigned id); };
-
-struct ResKey_s51c6a0 { uint32_t a, b, c; };
-
-
-namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }
-
-
-
-
-extern "C" bool CompressImageToDXT(void* src, void** dst, int mode, int quality, unsigned id, void* listener) throw(...);  // 0x007b06c0
-
-extern "C" bool WriteImageDataAsTexture(void* vec, int w, int h, void** out) throw(...);  // 0x007aff00
-
-extern "C" bool SP_RegisterImagesAsTexture(void* vec, ResKey_s51c6a0* key, void* saveArea, int one) throw(...);  // 0x007b10d0
-
-
-
-extern "C" IRefObj_s51c6a0* g_15de138;
-
-// cSkinpaintTextureExtractor::HandleMessage (0x0051c6a0)
-struct cSkinpaintTextureExtractor_s51c6a0 {
-    uint32_t vp0, vp1, pad08, pad0c, pad10;
-    bool mDone;                        // +0x14
-    char pad15[3];
-    int  mW;                           // +0x18
-    int  mH;                           // +0x1c
-    int  mInstance;                    // +0x20
-    int  mParam24;                     // +0x24
-    bool mF28, mF29, mF2a; char pad2b;
-    int  mCounter;                     // +0x2c
-    BakeSprites_s51c6a0* mpBake;               // +0x30
-    bool HandleMessage(unsigned msgId, void* data);
-};
-
+// The skin painter's images are ready: makes their smaller sizes or compresses them, one job at a time, and turns them into a texture at the end.
 // @ 0x0051c6a0 cSkinpaintTextureExtractor::HandleMessage
-bool cSkinpaintTextureExtractor_s51c6a0::HandleMessage(unsigned msgId, void* data)
+bool Extractor::HandleMessage(uint32_t messageID, void* pData)
 {
-    if (mDone != 0)
+    if (mbDone)
         return false;
-    void* listener = this ? (void*)((char*)this + 4) : 0;
-    bool unused = false;
-    bool run = false;
-    (void)unused;
-    if (msgId == 0x522264d) {
-        Msg_s51c6a0* m = (Msg_s51c6a0*)data;
-        if ((int)m->Get(3) == mInstance) {
-            ARC_s51c6a0<IRefObj_s51c6a0> img((IRefObj_s51c6a0*)m->Get(0));
-            if (img.p == 0)
-                img = g_15de138;
-            if (mF29 != 0) {
-                BakeSprites_s51c6a0* bs = mpBake;
-                BuildMipmapChain((Img *)img.p, (VecDst *)(bs ? (void*)&bs->mImages : 0), (void *)0x52cf019, (ICom *)listener);
-            } else {
-                BakeSprites_s51c6a0* bs = mpBake;
-                SP_DXTCompress((Img *)img.p, (VecDst *)(bs ? (void*)&bs->mImages : 0), (void *)0x52cf019, (ICom *)listener);
-            }
+    Listener* pListener = this;
+    bool handled = false;
+    bool finished = false;
+    if (messageID == 0x522264d)
+    {
+        Message* pMessage = (Message*)pData;
+        if (pMessage->GetInt(3) == mInstance)
+        {
+            Ref<Image> image((Image*)pMessage->GetPointer(0));
+            if (!image)
+                image = (Image*)g_15de138;
+            if (mb29)
+                BuildMipmapChain((Img*)(Image*)image, (VecDst*)(ImageVector*)mpSprites, (void*)0x52cf019, (ICom*)pListener);
+            else
+                SP_DXTCompress((Img*)(Image*)image, (VecDst*)(ImageVector*)mpSprites, (void*)0x52cf019, (ICom*)pListener);
         }
-    } else if (msgId == 0x52cf019 && data == listener) {
-        if (mF28 != 0) {
-            IPtrVec* v = &mpBake->mImages;
-            if ((unsigned)(v->mpEnd - v->mpBegin) > 1)
-                mpBake->mImages.erase(mpBake->mImages.mpBegin);
-        }
+    }
+    else if (messageID == 0x52cf019 && pData == pListener)
+    {
+        if (mb28 && mpSprites->size() > 1)
+            mpSprites->erase(mpSprites->begin());
+        ScratchSlots<3>();
         int stage = -1;
-        int idx = -1;
-        if (mParam24 >= 0x1f4) { stage = 6; idx = mParam24 - 0x1f4; }
-        else if (mParam24 >= 0x12c) { stage = 5; idx = mParam24 - 0x12c; }
-        else if (mParam24 >= 0x64) { stage = 4; idx = mParam24 - 0x64; }
-        if (idx < 0 || idx >= 100) {
-            run = true;
-        } else {
-            ARC_s51c6a0<BakeSprites_s51c6a0> src(mpBake);
-            void* mem = operator new[](0x20u, "Skinner", 0, 0, 0, 0);
-            BakeSprites_s51c6a0* nb = 0;
-            if (mem != 0)
-                nb = ((BakeSprites_s51c6a0*)mem)->Construct();
-            ARC_s51c6a0<BakeSprites_s51c6a0>* slot = (ARC_s51c6a0<BakeSprites_s51c6a0>*)&mpBake;
-            *slot = nb;
-            int n = (int)(src.p->mImages.mpEnd - src.p->mImages.mpBegin);
-            mpBake->mImages.resize(n);
-            BatchSvc_s51c6a0* bsvc = ((BatchSvc_s51c6a0* (*)())&SP::GetJobManager)();
-            bsvc->Begin();
-            int count = (int)(mpBake->mImages.mpEnd - mpBake->mImages.mpBegin);
-            for (int i = 0; i < count; i++) {
-                void** dstSlot = (void**)(mpBake->mImages.mpBegin + i);
-                void** dstPP = reinterpret_cast<void**>(((OwnPtrV1*)dstSlot)->Reset());
-                void* srcImg = *(src.p->mImages.mpBegin + i);
-                CompressImageToDXT(srcImg, dstPP, idx, stage, 0x52cf020, listener);
+        int quality = -1;
+        if (mParam >= 500)
+        {
+            stage = 6;
+            quality = mParam - 500;
+        }
+        else if (mParam >= 300)
+        {
+            stage = 5;
+            quality = mParam - 300;
+        }
+        else if (mParam >= 100)
+        {
+            stage = 4;
+            quality = mParam - 100;
+        }
+        if (quality >= 0 && quality < 100)
+        {
+            Ref<BakeSprites> source(mpSprites);
+            mpSprites = new ("Skinner", 0, 0, 0, 0) BakeSprites();
+            mpSprites->resize(source->size());
+            ScratchSlots<3>();
+            JobBatch jobManager((Jobs*)SP::GetJobManager());
+            for (int i = 0, count = mpSprites->size(); i < count; ++i)
+                CompressImageToDXT((Image*)(*source)[i], (void**)(*mpSprites)[i].AsParam(), stage, quality, 0x52cf020, pListener);
+        }
+        else
+        {
+            finished = true;
+        }
+    }
+    else if (messageID == 0x52cf020 && pData == pListener)
+    {
+        ++mCounter;
+        if (mCounter == mpSprites->size())
+            finished = true;
+    }
+    if (finished)
+    {
+        Ref<AtomicRefCounted> tex;
+        WriteImageDataAsTexture((ImageVector*)mpSprites, mWidth, mHeight, (void**)tex.AsOut());
+        if (mb2a && tex)
+        {
+            if (AppProperties()->BoolProp(0x26cd3c9))
+            {
+                ResourceKey key(0x2f4e681c, mWidth, mHeight);
+                SP_RegisterImagesAsTexture((ImageVector*)mpSprites, &key, SP_GetSaveArea(0x11ac1ac), 1);
+                ((Textures*)SP::TextureManager())->SetTexture(tex, 0);
             }
-            bsvc->End();
         }
-    } else if (msgId == 0x52cf020 && data == listener) {
-        mCounter = mCounter + 1;
-        if (mCounter == (int)(mpBake->mImages.mpEnd - mpBake->mImages.mpBegin))
-            run = true;
-    }
-
-    if (!run)
-        return false;
-
-    PListRefCall tex;
-    tex.p = 0;
-    BakeSprites_s51c6a0* bs = mpBake;
-    void* vec = bs ? (void*)&bs->mImages : 0;
-    if (tex.p != 0) {
-        AtomicRefCounted* t = tex.p;
-        tex.p = 0;
-        t->Release();
-    }
-    WriteImageDataAsTexture(vec, mW, mH, (void**)&tex.p);
-    if (mF2a != 0 && tex.p != 0) {
-        if (reinterpret_cast<DescSrc_s51c6a0*>(SP::sAppProperties)->GetDescription(0x26cd3c9)) {
-            ResKey_s51c6a0 key;
-            key.a = (uint32_t)mW;
-            key.b = 0x2f4e681c;
-            key.c = (uint32_t)mH;
-            BakeSprites_s51c6a0* b2 = mpBake;
-            SP_RegisterImagesAsTexture(b2 ? (void*)&b2->mImages : 0, &key, SP_GetSaveArea(0x11ac1ac), 1);
-            ServiceObj_s51c6a0* svc = ((ServiceObj_s51c6a0* (*)())&SP::TextureManager)();
-            svc->SetTexture(tex.p, 0);
+        PaintSystem* pPaint = (PaintSystem*)GetSetting8();
+        if (pPaint && pPaint->GetTextures())
+        {
+            if (TextureID(mHeight).mBits.mKind == 0)
+                pPaint->GetTextures()->mFirst = tex;
+            else if (TextureID(mHeight).mBits.mKind == 1)
+                pPaint->GetTextures()->mSecond = tex;
         }
+        mpSprites = 0;
+        mbDone = true;
     }
-    SkinPaintSys_s51c6a0* ps = (SkinPaintSys_s51c6a0 *)GetSetting8();
-    if (ps != 0 && ps->mpOwnerData != 0) {
-        InfoBlock_s51c6a0* info = (InfoBlock_s51c6a0*)ps->mpOwnerData;
-        unsigned sel = (unsigned)mH;
-        if ((sel & 0xff) == 0) {
-            info->mSlotA = tex.p;
-        } else if ((sel & 0xff) == 1) {
-            info->mSlotB = tex.p;
-        }
-    }
-    ARC_s51c6a0<BakeSprites_s51c6a0>* bslot = (ARC_s51c6a0<BakeSprites_s51c6a0>*)&mpBake;
-    if (bslot->p != 0)
-        *bslot = 0;
-    mDone = 1;
-    if (tex.p != 0)
-        tex.p->Release();
     return false;
 }
+}  // namespace SkinExtractor
 
 // @ 0x0051d010
 void D_0051d010_s0051d010::FUN_0051d010()
@@ -3967,6 +3821,26 @@ struct ImageDataRef_s0051d270 {
     virtual void Release();
 };
 __forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[](reinterpret_cast<void*>(p)); }
+
+// @ 0x0051d180
+void FixedTextureVec::Destroy()
+{
+    TextureRefPtr* last = (TextureRefPtr*)mpEnd;
+    TextureRefPtr* first;
+    ScratchSlots<3>();
+    for (first = (TextureRefPtr*)mpBegin; first < last; ++first)
+        first->~TextureRefPtr();
+    ((StrWriter*)this)->Free();
+}
+
+// @ 0x0051d1e0
+void FixedTextureVec::PushBack(const PreloadTexRef& value)
+{
+    if ((TextureRefPtr*)mpEnd < (TextureRefPtr*)mpCapacity)
+        ::new ((TextureRefPtr*)mpEnd++) TextureRefPtr(*(const TextureRefPtr*)&value);
+    else
+        ((RCPtrVec*)this)->DoInsertValue((TextureRefPtr*)mpEnd, (const TextureRefPtr*)&value);
+}
 
 // @ 0x0051d270
 SP::cImageDataRaw** AutoRefVector::erase(SP::cImageDataRaw** pos)
@@ -4061,3 +3935,11 @@ void* SimAbility::deleting_dtor(unsigned flags)
 
 // Globals this file owns
 extern "C" IRefObj_s51c6a0* g_15de138 = 0;   // 0x015de138
+
+// ---- names this file uses for functions defined elsewhere under another type: inline forwarders to the definitions ----
+struct PendingBatch { bool RemoveHandler(); };                                           // 0x004039f0
+__forceinline bool EA::Messaging::AutoHandler::RemoveHandler() { return ((PendingBatch*)this)->RemoveHandler(); }
+__forceinline bool AutoMsgDtor_s0051d010::RemoveHandler() { return ((PendingBatch*)this)->RemoveHandler(); }
+__forceinline void RefCounted_s004ca430::Release() { ((EA::RefCountTemplate<int>*)this)->Release(); }
+struct EmbeddedStateView { unsigned int SetVertexDescriptor(); };                        // 0x011edcd0
+__forceinline uint32_t EmbeddedState_s004cb340::SetVertexDescriptor() { return ((EmbeddedStateView*)this)->SetVertexDescriptor(); }

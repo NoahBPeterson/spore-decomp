@@ -29,7 +29,7 @@ void __cdecl FUN_01217df0() {}
 void __cdecl FUN_01217e80() {}
 // @ 0x01217f70
 void __cdecl FUN_01217f70() {}
-// @ 0x01217fa0
+// @ 0x01217fa0 (source in src/game/SPAudio/AudioGroup.cpp)
 void __cdecl FUN_01217fa0() {}
 // @ 0x012181a0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012181a0() {}
@@ -37,7 +37,7 @@ void __cdecl FUN_012181a0() {}
 void __cdecl FUN_01218200() {}
 // @ 0x01218290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218290() {}
-// @ 0x01218370
+// @ 0x01218370 (source in src/game/SPAudio/AudioSound.cpp)
 void __cdecl FUN_01218370() {}
 // @ 0x01218390
 void __cdecl FUN_01218390() {}

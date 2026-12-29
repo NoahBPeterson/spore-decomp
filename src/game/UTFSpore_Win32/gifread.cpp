@@ -31,8 +31,8 @@ struct GifFilePrivate {
     void* fd;                // 0x38
     int masks[13];           // 0x3c..0x6f
     unsigned char Buf[256];  // 0x70..0x16f
-    unsigned char Stack[0x1000];  // 0x170..0x116f
-    unsigned char Suffix[0x1000]; // 0x1170..0x216f
+    unsigned char Stack[0xfff];   // 0x170..0x116e
+    unsigned char Suffix[0x1000]; // 0x116f..0x216e
     int Prefix[0x1000];      // 0x2170..0x616f
 };
 
@@ -130,14 +130,14 @@ struct GINFO {
     int reserved[3];            // 0x2a64..0x2a6f
 };
 
-int DGifSetupDecompress(GifFileType* f);                     // 0x0084bd20
+static __declspec(noinline) int DGifSetupDecompress(GifFileType* f);                     // 0x0084bd20
 static int DGifCloseFile(GifFileType* f); // 0x0084bce0
-int SkipImage(void* fd);                               // 0x0084bdb0
-int ReadExtBlock(GifFileType* f, unsigned char** out);                // 0x0084bc80
+static __declspec(noinline) int SkipImage(void* fd);                               // 0x0084bdb0
+static int ReadExtBlock(GifFileType* f, unsigned char** out);                // 0x0084bc80
 GifFileType* DGifOpenFileHandle(void* fh);                   // 0x0084c2b0
 int DGifDecompressLine(GifFileType* f, unsigned char* line, int len); // 0x0084c400
-int DGifGetLine(GifFileType* f, unsigned char* line, int len); // 0x0084c680
-int LoadImage(GifFileType* f, unsigned char* dest, int stride); // 0x0084c710
+static __declspec(noinline) int DGifGetLine(GifFileType* f, unsigned char* line, int len); // 0x0084c680
+static __declspec(noinline) int LoadImage(GifFileType* f, unsigned char* dest, int stride); // 0x0084c710
 GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride); // 0x0084c7d0
 
 static void FreeGifFile(GifFileType* g)
@@ -153,7 +153,7 @@ static void FreeGifFile(GifFileType* g)
 }
 
 // @ 0x0084bc80
-int ReadExtBlock(GifFileType* f, unsigned char** out)
+static int ReadExtBlock(GifFileType* f, unsigned char** out)
 {
     GifFilePrivate* p = f->Private;
     unsigned char size;
@@ -187,7 +187,7 @@ static int DGifCloseFile(GifFileType* f)
 }
 
 // @ 0x0084bd20
-int DGifSetupDecompress(GifFileType* f)
+static __declspec(noinline) int DGifSetupDecompress(GifFileType* f)
 {
     GifFilePrivate* p = f->Private;
     unsigned char codeSize;
@@ -212,7 +212,7 @@ int DGifSetupDecompress(GifFileType* f)
 }
 
 // @ 0x0084bd90
-int DGifGetPrefixChar(int* prefix, int code, int clearCode)
+static __declspec(noinline) int DGifGetPrefixChar(int* prefix, int code, int clearCode)
 {
     int i = 0;
     while (code > clearCode && i++ <= 0xfff)
@@ -221,7 +221,7 @@ int DGifGetPrefixChar(int* prefix, int code, int clearCode)
 }
 
 // @ 0x0084bdb0
-int SkipImage(void* fd)
+static __declspec(noinline) int SkipImage(void* fd)
 {
     unsigned char size;
     do {
@@ -283,7 +283,7 @@ static __forceinline int DGifGetWord(void* fd, int* word)
 }
 
 // @ 0x0084bfa0
-int DGifGetScreenDesc(GifFileType* f)
+static __declspec(noinline) int DGifGetScreenDesc(GifFileType* f)
 {
     GifFilePrivate* p = f->Private;
     unsigned char buf[3];
@@ -309,7 +309,7 @@ int DGifGetScreenDesc(GifFileType* f)
 }
 
 // @ 0x0084c0a0
-int DGifGetImageDesc(GifFileType* f)
+static __declspec(noinline) int DGifGetImageDesc(GifFileType* f)
 {
     GifFilePrivate* p = f->Private;
     unsigned char buf[3];
@@ -356,7 +356,7 @@ static __forceinline int DGifBufferedInput(void* fh, unsigned char* buf, unsigne
 }
 
 // @ 0x0084c1f0
-int DGifDecompressInput(GifFilePrivate* p, int* out)
+static __declspec(noinline) int DGifDecompressInput(GifFilePrivate* p, int* out)
 {
     unsigned char b;
     while (p->CrntShiftState < p->RunningBits) {
@@ -428,81 +428,82 @@ GifFileType* DGifOpenFileHandle(void* fh)
 // @ 0x0084c400
 int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
 {
+    int i = 0;
+    int j;
+    int code;
+    int prefixCode;
     GifFilePrivate* p = f->Private;
-    unsigned char* suffix = p->Stack;
-    unsigned char* stack = p->Suffix;
-    int eofCode = p->EOFCode;
+    int* prefix = p->Prefix;
     int stackPtr = p->StackPtr;
-    int lastCode = p->LastCode;
-    int outIdx = 0;
+    int eofCode = p->EOFCode;
     int clearCode = p->ClearCode;
+    int lastCode = p->LastCode;
 
-    while (stackPtr != 0 && outIdx < len) {
-        unsigned char b = suffix[--stackPtr];
-        if ((unsigned)b != (unsigned)f->ImageTransparent)
-            line[outIdx] = b;
-        outIdx++;
+    while (stackPtr != 0 && i < len) {
+        unsigned char pixel = p->Stack[--stackPtr];
+        if (pixel != f->ImageTransparent)
+            line[i++] = pixel;
+        else
+            i++;
     }
 
-    while (outIdx < len) {
-        int inCode;
-        if (DGifDecompressInput(p, &inCode) == 0)
+    while (i < len) {
+        if (DGifDecompressInput(p, &code) == 0)
             return 0;
 
-        if (inCode == eofCode) {
-            if (outIdx != len - 1 || p->PixelCount != 0)
-                outIdx = len - 1;
-            outIdx++;
-        } else if (inCode == clearCode) {
-            for (int i = 0; i < 0xfff; i++)
-                p->Prefix[i] = 0x1002;
+        if (code == eofCode) {
+            if (i != len - 1 || p->PixelCount != 0)
+                i = len - 1;
+            i++;
+        } else if (code == clearCode) {
+            for (j = 0; j < 0xfff; j++)
+                prefix[j] = 0x1002;
             p->RunningCode = p->EOFCode + 1;
-            int bits = p->BitsPerPixel + 1;
-            p->RunningBits = bits;
-            p->LastCode = 0x1002;
-            lastCode = 0x1002;
-            p->MaxCode1 = 1 << (bits & 0x1f);
+            p->RunningBits = p->BitsPerPixel + 1;
+            p->MaxCode1 = 1 << p->RunningBits;
+            lastCode = p->LastCode = 0x1002;
         } else {
-            int prevCode = lastCode;
-            if (inCode < clearCode) {
-                if (inCode != f->ImageTransparent)
-                    line[outIdx] = (unsigned char)inCode;
-                outIdx++;
+            if (code < clearCode) {
+                if (code != f->ImageTransparent)
+                    line[i++] = (unsigned char)code;
+                else
+                    i++;
             } else {
-                int code = inCode;
-                if (p->Prefix[inCode] == 0x1002) {
-                    if (inCode != p->RunningCode - 2)
+                if (prefix[code] == 0x1002) {
+                    if (code == p->RunningCode - 2) {
+                        prefixCode = lastCode;
+                        p->Suffix[p->RunningCode - 2] = p->Stack[stackPtr++] =
+                            (unsigned char)DGifGetPrefixChar(prefix, lastCode, clearCode);
+                    } else {
                         return 0;
-                    unsigned char prefixChar = (unsigned char)DGifGetPrefixChar(p->Prefix, lastCode, clearCode);
-                    suffix[stackPtr++] = prefixChar;
-                    stack[p->RunningCode - 3] = prefixChar;
-                    code = lastCode;
+                    }
+                } else {
+                    prefixCode = code;
                 }
-                int chainLen = 0;
-                while (chainLen < 0x1000) {
-                    chainLen++;
-                    if (code <= clearCode || code > 0xfff)
-                        break;
-                    suffix[stackPtr++] = stack[code - 1];
-                    code = p->Prefix[code];
+                j = 0;
+                while (j++ <= 0xfff && prefixCode > clearCode && prefixCode <= 0xfff) {
+                    p->Stack[stackPtr++] = p->Suffix[prefixCode];
+                    prefixCode = prefix[prefixCode];
                 }
-                if (chainLen >= 0xfff || code > 0xfff)
+                if (j >= 0xfff || prefixCode > 0xfff)
                     return 0;
-                suffix[stackPtr++] = (unsigned char)code;
-                while (stackPtr != 0 && outIdx < len) {
-                    unsigned char b = suffix[--stackPtr];
-                    if ((unsigned)b != (unsigned)f->ImageTransparent)
-                        line[outIdx] = b;
-                    outIdx++;
+                p->Stack[stackPtr++] = (unsigned char)prefixCode;
+                while (stackPtr != 0 && i < len) {
+                    unsigned char pixel = p->Stack[--stackPtr];
+                    if (pixel != f->ImageTransparent)
+                        line[i++] = pixel;
+                    else
+                        i++;
                 }
             }
-            lastCode = inCode;
-            if (prevCode != 0x1002) {
-                p->Prefix[p->RunningCode - 2] = prevCode;
-                int nextCode = (inCode == p->RunningCode - 2) ? prevCode : inCode;
-                unsigned char prefixChar = (unsigned char)DGifGetPrefixChar(p->Prefix, nextCode, clearCode);
-                stack[p->RunningCode - 3] = prefixChar;
+            if (lastCode != 0x1002) {
+                prefix[p->RunningCode - 2] = lastCode;
+                if (code == p->RunningCode - 2)
+                    p->Suffix[p->RunningCode - 2] = (unsigned char)DGifGetPrefixChar(prefix, lastCode, clearCode);
+                else
+                    p->Suffix[p->RunningCode - 2] = (unsigned char)DGifGetPrefixChar(prefix, code, clearCode);
             }
+            lastCode = code;
         }
     }
 
@@ -532,7 +533,7 @@ static __forceinline int NextCodeBlock(GifFileType* f, unsigned char** block)
 }
 
 // @ 0x0084c680
-int DGifGetLine(GifFileType* f, unsigned char* line, int len)
+static __declspec(noinline) int DGifGetLine(GifFileType* f, unsigned char* line, int len)
 {
     GifFilePrivate* p = f->Private;
     if (!len)
@@ -552,7 +553,7 @@ int DGifGetLine(GifFileType* f, unsigned char* line, int len)
 }
 
 // @ 0x0084c710
-int LoadImage(GifFileType* f, unsigned char* dest, int stride)
+static __declspec(noinline) int LoadImage(GifFileType* f, unsigned char* dest, int stride)
 {
     int left = f->ImageLeft;
     int top = f->ImageTop;
@@ -585,124 +586,123 @@ int LoadImage(GifFileType* f, unsigned char* dest, int stride)
     return 1;
 }
 
+static __forceinline int ReadExtension(GifFileType* f, int* code, unsigned char** out)
+{
+    GifFilePrivate* p = f->Private;
+    unsigned char c;
+    if (gread(p->fd, &c, 1) == 0)
+        return 0;
+    *code = c;
+    return ReadExtBlock(f, out);
+}
+
+static __forceinline int ReadRecordType(GifFileType* f, int* type)
+{
+    GifFilePrivate* p = f->Private;
+    unsigned char c;
+    if (gread(p->fd, &c, 1) == 0)
+        return 0;
+    switch (c) {
+    case ',': *type = 2; break;
+    case '!': *type = 3; break;
+    case ';': *type = 4; break;
+    default: *type = 0; return 0;
+    }
+    return 1;
+}
+
 // @ 0x0084c7d0
 GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride)
 {
     int running = 1;
     int frameIndex = -1;
-    int recordType = 0;
-    unsigned char extCode = 0;
-    char recChar = 0;
-    unsigned int extType = 0;
-    char* extData = 0;
+    int recordType;
+    int extCode;
+    unsigned char* block;
 
     gseek(stream, 0);
     GifFileType* g = DGifOpenFileHandle(stream);
-    if (!g)
-        return g;
-    g->ImageTransparent = -1;
-    g->ImageDisposal = 0;
-    do {
-        GifFilePrivate* p = g->Private;
-        if (gread(p->fd, &recChar, 1) == 0) {
-            running = 0;
-        } else if (recChar == '!') {
-            recordType = 3;
-        } else if (recChar == ',') {
-            recordType = 2;
-        } else if (recChar == ';') {
-            recordType = 4;
-        } else {
-            recordType = 0;
-            running = 0;
-        }
-
-        if (recordType == 2) {
-            int r;
-            if (DGifGetImageDesc(g) == 0)
+    if (g) {
+        g->ImageTransparent = -1;
+        g->ImageDisposal = 0;
+        do {
+            if (ReadRecordType(g, &recordType) == 0)
                 running = 0;
-            frameIndex++;
-            if (out == 0) {
-                r = SkipImage(stream);
-            } else {
-                if (frameIndex == 0) {
-                    int fill = g->ImageTransparent;
-                    if (fill < 0)
-                        fill = g->AspectByte;
-                    if (g->SHeight > 0) {
-                        unsigned char* d = (unsigned char*)out;
-                        for (int y = 0; y < g->SHeight; y++) {
-                            memset(d, fill, g->SWidth);
-                            d += stride;
+            switch (recordType) {
+            case 2:
+                if (DGifGetImageDesc(g) == 0)
+                    running = 0;
+                frameIndex++;
+                {
+                    if (out) {
+                        if (frameIndex == 0) {
+                            int fill = g->ImageTransparent >= 0 ? g->ImageTransparent : g->AspectByte;
+                            for (int y = 0; y < g->SHeight; y++)
+                                memset((unsigned char*)out + y * stride, fill, g->SWidth);
                         }
+                        if (frameIndex < want) {
+                            switch (g->ImageDisposal) {
+                            case 4:
+                                if (LoadImage(g, (unsigned char*)out, stride) == 0)
+                                    running = 0;
+                                break;
+                            case 8:
+                                for (int y = g->ImageTop; y < g->ImageTop + g->ImageHeight; y++) {
+                                    if (y >= 0 && y < g->SHeight) {
+                                        int x = g->ImageLeft;
+                                        int width = g->ImageWidth;
+                                        if (x < 0) {
+                                            width += x;
+                                            x = 0;
+                                        }
+                                        if (x + width > g->SWidth)
+                                            width = g->SWidth - x;
+                                        if (g->ImageTransparent >= 0)
+                                            memset((unsigned char*)out + y * stride + x, g->ImageTransparent, width);
+                                        else
+                                            memset((unsigned char*)out + y * stride + x, g->AspectByte, width);
+                                    }
+                                }
+                                // fall through
+                            default:
+                                if (SkipImage(stream) == 0)
+                                    running = 0;
+                                break;
+                            }
+                        } else {
+                            if (LoadImage(g, (unsigned char*)out, stride) == 0)
+                                running = 0;
+                        }
+                    } else {
+                        if (SkipImage(stream) == 0)
+                            running = 0;
                     }
                 }
-                if (frameIndex < want && g->ImageDisposal != 4) {
-                    if (g->ImageDisposal == 8 && g->ImageHeight > 0) {
-                        for (int y = g->ImageTop; y < g->ImageTop + g->ImageHeight; y++) {
-                            int x = g->ImageLeft;
-                            if (x < 0)
-                                x = 0;
-                            if (g->SWidth < x + g->ImageWidth)
-                                x = g->SWidth - x;
-                            int fill = g->ImageTransparent;
-                            if (fill < 0)
-                                fill = g->AspectByte;
-                            memset((unsigned char*)out + x + y * stride, fill, g->ImageWidth);
-                        }
-                    }
-                    r = SkipImage(stream);
-                } else {
-                    r = LoadImage(g, (unsigned char*)out, stride);
+                break;
+            case 3:
+                if (ReadExtension(g, &extCode, &block) == 0)
+                    running = 0;
+                if (extCode == 0xf9) {
+                    g->ImageDisposal = block[1] & 0x1c;
+                    g->ImageDelay = *(unsigned short*)(block + 2);
+                    if (block[1] & 1)
+                        g->ImageTransparent = block[4];
                 }
-            }
-            if (r == 0) {
-                running = 0;
+                while (block != 0) {
+                    if (ReadExtBlock(g, &block) == 0)
+                        running = 0;
+                }
                 break;
             }
-        } else if (recordType == 3) {
-            if (gread(g->Private->fd, &extCode, 1) != 0) {
-                extType = extCode;
-                if (ReadExtBlock(g, (unsigned char**)&extData) == 0)
-                    running = 0;
-            } else {
-                running = 0;
-            }
-            if (extType == 0xf9 && extData) {
-                g->ImageDisposal = extData[1] & 0x1c;
-                g->ImageDelay = *(unsigned short*)(extData + 2);
-                if ((extData[1] & 1) != 0)
-                    g->ImageTransparent = (unsigned char)extData[4];
-            }
-            while (extData != 0) {
-                unsigned char sub;
-                if (gread(g->Private->fd, &sub, 1) == 0) {
-                    running = 0;
-                    break;
-                }
-                if (sub == 0) {
-                    extData = 0;
-                    break;
-                }
-                g->Private->Buf[0] = sub;
-                if (gread(g->Private->fd, g->Private->Buf + 1, sub) == 0) {
-                    running = 0;
-                    break;
-                }
-            }
+        } while (running && recordType != 4 && (out ? frameIndex < want : 1));
+
+        if (!running) {
+            FreeGifFile(g);
+            g = 0;
+        } else if (out == 0) {
+            g->ImageCount = frameIndex + 1;
         }
-
-        if (running == 0)
-            break;
-    } while (recordType != 4 && (out == 0 || frameIndex < want));
-
-    if (running == 0) {
-        FreeGifFile(g);
-        return 0;
     }
-
-    if (out == 0)
-        g->ImageCount = frameIndex + 1;
     return g;
 }
 
@@ -711,24 +711,27 @@ int __stdcall GIF_open(GINSTANCE** ppInfo, void* stream, int param3, int param4)
 {
     (void)param3;
     (void)param4;
+    int frames = 0;
     GINSTANCE* info = (GINSTANCE*)galloc(sizeof(GINSTANCE));
-    if (!info)
-        return 0;
-    info->gref = 0;
-    info->frames = 0;
-    info->framenum = -1;
-    info->signature = 0x2e474946;
-    info->size = sizeof(GINSTANCE);
-    info->gstream = stream;
-    *ppInfo = info;
-    GifFileType* g = GIFgetinfo(stream, 0, 0, 0);
-    if (g) {
-        info->frames = g->ImageCount;
-        if (DGifCloseFile(g) != 0)
-            return info->frames;
-        return 0;
+    if (info) {
+        memset(info, 0, sizeof(GINSTANCE));
+        info->frames = 0;
+        info->framenum = -1;
+        info->signature = 0x2e474946;
+        info->size = sizeof(GINSTANCE);
+        info->gstream = stream;
+        *ppInfo = info;
+        GifFileType* g = GIFgetinfo(stream, 0, 0, 0);
+        if (g) {
+            frames = g->ImageCount;
+            info->frames = frames;
+            if (!DGifCloseFile(g))
+                frames = 0;
+        } else {
+            frames = 0;
+        }
     }
-    return 0;
+    return frames;
 }
 
 // @ 0x0084cb50
@@ -746,7 +749,7 @@ GINFO* __stdcall GIF_info(GINSTANCE* info, int index)
             fps = 100.0f / (float)g->ImageDelay;
         if (bpp == 0)
             bpp = 8;
-        int ncolors = 1 << (bpp & 0x1f);
+        int ncolors = 1 << bpp;
         if (ncolors > 0x100)
             ncolors = 0x100;
         if (index < info->frames) {
@@ -759,37 +762,36 @@ GINFO* __stdcall GIF_info(GINSTANCE* info, int index)
                 ginfo->signature = 0x2e474946;
                 ginfo->size = sizeof(GINFO);
                 ginfo->version = 0x159;
+                ginfo->subtype = (g->ImageInterlace != 0);
                 ginfo->packed = 1;
                 ginfo->quality = 100;
                 ginfo->defaultx = 0;
                 ginfo->defaulty = 0;
                 ginfo->centerx = 0;
+                ginfo->alphabits = (transp >= 0);
                 ginfo->centery = 0;
-                ginfo->subtype = (g->ImageInterlace != 0);
                 ginfo->numhotspots = 0;
                 ginfo->comment[0] = 0;
                 ginfo->originalbpp = bpp;
                 ginfo->numcolours = ncolors;
                 ginfo->fps = fps;
-                ginfo->alphabits = (transp >= 0);
                 ginfo->redbits = 8;
                 ginfo->greenbits = 8;
                 ginfo->bluebits = 8;
                 ginfo->bpp = 8;
-                if (g->ImageColorMap == 0) {
+                if (g->ImageColorMap) {
+                    for (int i = 0; i < ncolors; i++) {
+                        ginfo->colourtbl[i].a = (unsigned char)((i == transp) - 1);
+                        ginfo->colourtbl[i].r = g->ImageColorMap[i].Red;
+                        ginfo->colourtbl[i].g = g->ImageColorMap[i].Green;
+                        ginfo->colourtbl[i].b = g->ImageColorMap[i].Blue;
+                    }
+                } else {
                     for (int i = 0; i < 0x100; i++) {
+                        ginfo->colourtbl[i].a = (unsigned char)((i == transp) - 1);
                         ginfo->colourtbl[i].r = (unsigned char)i;
                         ginfo->colourtbl[i].g = (unsigned char)i;
                         ginfo->colourtbl[i].b = (unsigned char)i;
-                        ginfo->colourtbl[i].a = (unsigned char)((i == transp) - 1);
-                    }
-                } else {
-                    const unsigned char* cm = (const unsigned char*)g->ImageColorMap;
-                    for (int i = 0; i < ncolors; i++) {
-                        ginfo->colourtbl[i].a = (unsigned char)((i == transp) - 1);
-                        ginfo->colourtbl[i].r = cm[i * 3 + 0];
-                        ginfo->colourtbl[i].g = cm[i * 3 + 1];
-                        ginfo->colourtbl[i].b = cm[i * 3 + 2];
                     }
                 }
             }

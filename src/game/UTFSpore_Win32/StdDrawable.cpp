@@ -6,7 +6,6 @@
 #include "EA/UTFWin/SerPropertyInfo.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <intrin.h>
-#include <xmmintrin.h>
 #include <math.h>
 #include "sse_helpers.h"
 #pragma intrinsic(sqrt)
@@ -19,16 +18,6 @@ extern "C" char vtbl_StdDrawable_IStdDrawable[];     // 0x01445240
 extern "C" char vtbl_StdDrawable_ISerializable[];    // 0x01445280
 extern "C" char vtbl_StdDrawable_IDrawable[];        // 0x01445298
 
-extern const float DAT_01471064;   // 0x01471064 0.5f
-extern "C" const float DAT_01485720;   // 0x01485720 1.0f
-extern const float g_13eb95c;   // 0x013eb95c 3.0f
-extern "C" const float g_iconChanScale;   // 0x013f2100 255.0f
-extern const float g_13eb8b0;   // 0x013eb8b0 sign-bit mask (0x80000000), xorps operand for negation
-static inline float NegateWithMask(float x)
-{
-    return _mm_cvtss_f32(_mm_xor_ps(_mm_set_ss(x), _mm_set_ss(g_13eb8b0)));
-}
-
 extern EA::UTFWin::SerCustomPropInfo sDropShadowCustomProp; // 0x0141a7fc
 extern EA::UTFWin::SerCustomPropInfo sAreaCustomProp;       // 0x01440e14
 extern EA::UTFWin::SerCustomPropInfo sHitMaskCustomProp;    // 0x014452e0
@@ -37,6 +26,7 @@ extern EA::UTFWin::SerPropertyInfo sStdDrawablePropInfo[7]; // 0x0154fbd0
 struct ShadowDesc {      // defined in Spui/_at_0082f9a0_b.cpp
     void SetMode2(int mode);                 // 0x00830150
 };
+void CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int mode);  // 0x0096e3a0
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {       // defined in UTFSpore_Win32/Render.cpp
@@ -203,8 +193,19 @@ EA::UTFWin::Image* RetailStdDrawable::GetImageForState(unsigned state)
     return mpImage[0];
 }
 
+void NoOp();  // 0x00c2e4e0
+
+// @ 0x00987a80
+extern "C" void FUN_00987a80(RetailStdDrawable* drawable)
+{
+    // NoOp is empty (a folded `ret`), but retail passes the drawable in ecx, hence the __fastcall cast.
+    ((void (__fastcall*)(RetailStdDrawable*))&NoOp)(drawable);
+    drawable->mShadow.SetSize(drawable->mShadow.mSize);
+    ((ShadowDesc*)&drawable->mShadow)->SetMode2(drawable->mShadow.mStrength);
+}
+
 // @ 0x00987ad0
-const char* __stdcall FUN_00987ad0(int) { return "RetailStdDrawable"; }
+const char* __stdcall FUN_00987ad0(int) { return "StdDrawable"; }
 
 // @ 0x00987b10
 RetailStdDrawable::~RetailStdDrawable()
@@ -257,56 +258,88 @@ void RetailStdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::Re
     }
 }
 
+// The rectangle one shadow copy is drawn into.
+struct ShadowRect : EA::RectT<float> {
+    ShadowRect(const EA::RectT<float>& other)
+    {
+        mLeft = other.mLeft;
+        mTop = other.mTop;
+        mRight = other.mRight;
+        mBottom = other.mBottom;
+    }
+    void Translate(float x, float y)
+    {
+        mLeft += x;
+        mTop += y;
+        mRight += x;
+        mBottom += y;
+    }
+};
+
+// How the shadow fades from its center.  The switch on a constant leaves no code, but the result is then a variable
+// with its own block, which decides the operand order of the multiplication that uses it.
+enum ShadowFalloff { kFalloffNone, kFalloffDistance };
+static inline float GetShadowFalloff(ShadowFalloff type, float distance2, float radius2)
+{
+    switch (type) {
+    case kFalloffDistance:
+        return 1.0f - distance2 / radius2;
+    default:
+        return 1.0f;
+    }
+}
+
 // @ 0x00987d40
 void RetailStdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::RectT<float>& rect, unsigned* flags)
 {
     EA::UTFWin::Draw2D& draw2D = *(EA::UTFWin::Draw2D*)((RenderCtx*)&ctx)->Begin2D(0);
     draw2D.SetColor(0xffffffffu);
-    EA::UTFWin::Image* image = GetImageForState(*flags);
+    const unsigned state = *flags;
+    EA::UTFWin::Image* image = GetImageForState(state);
     if (image != 0) {
-        EA::UTFWin::cDropShadowDescriptor sd;
-        InitDropShadow(sd);
-        EA::UTFWin::cDropShadowDescriptor::CopyWithQualityAdjustment(&sd, &mShadow, EA::UTFWin::cDropShadowDescriptor::kText);
-        float amp = sd.mSaturation;
-        float bias = sd.mSmoothness;
-        float rad1 = sqrt(sd.mSizeX * sd.mSizeX + sd.mSizeY * sd.mSizeY) + DAT_01485720;
-        float centerU = (NegateWithMask(sd.mSizeX) + sd.mSizeX) * DAT_01471064;
-        float centerV = (NegateWithMask(sd.mSizeY) + sd.mSizeY) * DAT_01471064;
-        float spanU = sd.mSizeY - centerV;
-        float spanV = sd.mSizeX - centerU;
-        float rad2 = spanV * spanV + spanU * spanU + DAT_01485720;
-        unsigned baseColor = sd.mColor & 0xffffffu;
-        for (float u = NegateWithMask(sd.mSizeX); u <= sd.mSizeX; u += DAT_01485720) {
-            float v = NegateWithMask(sd.mSizeY);
-            if (!(v <= sd.mSizeY))
-                continue;
-            float dx = floor(u + sd.mOffsetX); // hoisted floor: only once the inner loop runs
-            for (; v <= sd.mSizeY; v += DAT_01485720) {
-                float dy = floor(v + sd.mOffsetY);
+        EA::UTFWin::cDropShadowDescriptor shadow;
+        InitDropShadow(shadow);
+        CopyWithQualityAdjustment((ShadowDesc*)&shadow, (ShadowDesc*)&mShadow, 0);
+        const float radius = sqrtf(shadow.mSizeX * shadow.mSizeX + shadow.mSizeY * shadow.mSizeY) + 1.0f;
+        const float offsetX = shadow.mOffsetX;
+        const float maxX = shadow.mSizeX;
+        const float minX = -shadow.mSizeX;
+        const float offsetY = shadow.mOffsetY;
+        const float minY = -shadow.mSizeY;
+        const float maxY = shadow.mSizeY;
+        const float centerY = (minY + maxY) * 0.5f;
+        const float centerX = (minX + maxX) * 0.5f;
+        const float radius2 = (maxX - centerX) * (maxX - centerX) + (maxY - centerY) * (maxY - centerY) + 1.0f;
+        const unsigned color = shadow.mColor & 0xffffffu;
+        // the shadow: the image drawn once per offset, fainter with the distance from the center
+        for (float x = minX; x <= maxX; x += 1.0f) {
+            for (float y = minY; y <= maxY; y += 1.0f) {
+                const float dx = floorf(x + offsetX);
+                const float dy = floorf(y + offsetY);
                 if (dx != 0.0f || dy != 0.0f) {
-                    EA::RectT<float> shifted;
-                    shifted.mLeft = rect.mLeft + dx;
-                    shifted.mTop = rect.mTop + dy;
-                    shifted.mRight = rect.mRight + dx;
-                    shifted.mBottom = rect.mBottom + dy;
-                    float eu = u - centerU;
-                    float ev = v - centerV;
-                    float t = (amp / rad1) * (DAT_01485720 - (eu * eu + ev * ev) / rad2) + bias;
-                    if (t < 0.0f) t = 0.0f;
-                    else if (t > DAT_01485720) t = DAT_01485720;
-                    unsigned alpha = static_cast<unsigned>(X87RoundToInt64(t * g_iconChanScale));
-                    draw2D.SetColor((alpha << 24) + baseColor);
+                    ShadowRect shifted(rect);
+                    shifted.Translate(dx, dy);
+                    const float ey = y - centerY;
+                    const float ex = x - centerX;
+                    const float falloff = GetShadowFalloff(kFalloffDistance, ex * ex + ey * ey, radius2);
+                    float t = (shadow.mSaturation / radius) * falloff + shadow.mSmoothness;
+                    if (t < 0.0f)
+                        t = 0.0f;
+                    else if (t > 1.0f)
+                        t = 1.0f;
+                    const unsigned alpha = static_cast<unsigned>(X87RoundToInt64(t * 255.0f));
+                    draw2D.SetColor((alpha << 24) + color);
                     draw_with_image(draw2D, shifted, image);
                 }
             }
         }
         draw2D.SetColor(0xffffffffu);
         draw_with_image(draw2D, rect, image);
-        return;
+    } else {
+        EA::UTFWin::Drawing::DrawStdButton((EA::UTFWin::Canvas*)&draw2D, &rect.mLeft, flags[2], state & 0xf, 3.0f);
+        if ((*flags & 0x10) != 0)
+            EA::UTFWin::Drawing::DrawBevel((EA::UTFWin::Canvas*)&draw2D, &rect.mLeft, 0xffffffffu, mBevelWidth);
     }
-    EA::UTFWin::Drawing::DrawStdButton((EA::UTFWin::Canvas*)&draw2D, &rect.mLeft, flags[2], *flags & 0xf, g_13eb95c);
-    if ((*flags & 0x10) != 0)
-        EA::UTFWin::Drawing::DrawBevel((EA::UTFWin::Canvas*)&draw2D, &rect.mLeft, 0xffffffffu, mBevelWidth);
 }
 
 // @ 0x009880e0

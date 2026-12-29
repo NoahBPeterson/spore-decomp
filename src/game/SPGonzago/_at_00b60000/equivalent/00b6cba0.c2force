@@ -1,0 +1,4 @@
+# 0x00b6cba0: c2's choices that make cl 15.00 build retail's bytes from _at_00b60000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?FUN_00b6cba0@@YAXPAULabel@@DPBUVec2@@M@Z t168 ecx
+order ?FUN_00b6cba0@@YAXPAULabel@@DPBUVec2@@M@Z 3 2 < 1 < 3 < 4 < 5 < 6

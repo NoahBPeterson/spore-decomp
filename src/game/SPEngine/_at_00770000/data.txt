@@ -12,3 +12,8 @@
 016f6df4 g_shConstF
 016f6da8 g_shConstG
 01539ff8 g_defConst
+016f8b50 g_matrixType
+016f8be0 g_M
+016f6e60 g_modelTint
+016f6ebc g_distanceFade
+016f8910 g_lightsArray

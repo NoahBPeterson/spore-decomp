@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?CopyFeatureLookups@Text@EA@@YAPAUFeatureLookup@12@PBU312@0PAU312@@Z  008a2380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

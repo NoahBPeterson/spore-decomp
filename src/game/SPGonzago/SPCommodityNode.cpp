@@ -126,7 +126,7 @@ struct Attribute
 extern "C" bool FUN_00ac88f0(Simulator::ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac88f0
 namespace Simulator {
 bool ReadInt32(ISerializerReadStream* pStream, void* pData);             // 0x00572810
-bool Read_00bd0cb0_s01357f40(ISerializerReadStream* pStream, void* pData);  // 0x00bd0cb0
+bool ReadObjectPtr_02e71a5a(ISerializerReadStream* pStream, void* pData);  // 0x00bd0cb0
 }
 namespace Simulator {
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
@@ -227,25 +227,34 @@ float cCommodityNode_sDefault_0168d1a0 = 0.0f;   // 0x0168d1a0
 namespace Simulator {
 float cCommodityNode_sDefault_0168d1a4 = 0.0f;   // 0x0168d1a4
 }
+// The attribute rows' callbacks. cl keeps a callback that several rows name in a register; which ones retail keeps shows
+// that rows calling the same address named different functions. Most likely those were template instances with identical
+// code, which the linker folded onto the address in each comment.
 namespace Simulator {
-#define FLOAT_ATTR Simulator::ReadInt32, FUN_00ac88f0, (Simulator::ReadTextFunction_t)&ParseFloat, \
-    (Simulator::WriteTextFunction_t)&FormatFloat, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlFloat
-}
-namespace Simulator {
-#define UINT_ATTR Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseULong, \
-    (Simulator::WriteTextFunction_t)&FormatInt32, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlUint32
-}
-namespace Simulator {
-#define INT_ATTR Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, \
-    (Simulator::ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlInt32
-}
-namespace Simulator {
-#define BOOL_ATTR FUN_00ac8750, FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlBool
-}
-namespace Simulator {
-#define PTR_ATTR(R, W, V)  R, W, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, V, Simulator::ToXmlObjectPtr
-}
-namespace Simulator {
+struct Tag_mResourcePoints;
+struct Tag_mMaxResourcePoints;
+struct Tag_mMineStateTimer;
+struct Tag_mCapturePercent;
+struct Tag_mConvertPercent;
+struct Tag_mBuyPercent;
+template<typename T> bool Read4(ISerializerReadStream* stream, void* data);        // 0x00572810
+template<typename T> bool Write4(ISerializerWriteStream* stream, void* data);      // 0x00572840
+template<typename T> bool WriteFloat(ISerializerWriteStream* stream, void* data);  // 0x00ac88f0
+template<typename T> void ReadTextFloat(eastl::string8& text, void* data);         // 0x006930b0
+template<typename T> void ReadTextInt(eastl::string8& text, void* data);           // 0x00693090
+template<typename T> void ReadTextNone();                                          // 0x00c2e4e0
+template<typename T> bool AlwaysValid();                                           // 0x00b1fbf0
+
+#define FLOAT_ROW(READ, WRITE, READ_TEXT, VALID) READ, WRITE, (ReadTextFunction_t)&READ_TEXT, \
+    (WriteTextFunction_t)&FormatFloat, VALID, ToXmlFloat
+#define UINT_ROW ReadInt32, (WriteFunction_t)&WriteUint32Value, (ReadTextFunction_t)&ParseULong, \
+    (WriteTextFunction_t)&FormatInt32, (ValidateFunction_t)&SP::AlwaysTrue, ToXmlUint32
+#define INT_ROW Read4<int>, Write4<int>, (ReadTextFunction_t)&ParseLong, (WriteTextFunction_t)&FormatUInt32, \
+    AlwaysValid<int>, ToXmlInt32
+#define BOOL_ROW FUN_00ac8750, FUN_00ac8780, (ReadTextFunction_t)&ReadTextInt<bool>, (WriteTextFunction_t)&FormatBool8, \
+    AlwaysValid<bool>, ToXmlBool
+#define OBJECT_ROW(READ, WRITE, READ_TEXT, VALID) READ, WRITE, (ReadTextFunction_t)&READ_TEXT, \
+    (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&VALID, ToXmlObjectPtr
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cCommodityNode_sAttributes[IDX] = a; }
 }
 // ---- items of slice s013329c0 end
@@ -254,32 +263,46 @@ namespace Simulator {
 namespace Simulator {
 void InitCommodityNodeAttributes()
 {
-    ADD(0,  "mResourcePoints", 0x0403e5f1, 0x1d0, FLOAT_ATTR)
-    ADD(1,  "mMaxResourcePoints", 0x0403e5f2, 0x1d4, FLOAT_ATTR)
-    ADD(2,  "mpHitSphere", 0x0403e5f3, 0x1d8, PTR_ATTR(Simulator::Read_00bd0cb0_s01357f40, FUN_00bca960, (ValidateFunction_t)&Simulator::Valid_00b6f550))
-    ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ATTR, (SetDefaultFunction_t)&FUN_00bfe310)
+    ADD(0,  "mResourcePoints", 0x0403e5f1, 0x1d0,
+        FLOAT_ROW(Read4<Tag_mResourcePoints>, FUN_00ac88f0, ParseFloat, AlwaysValid<Tag_mResourcePoints>))
+    ADD(1,  "mMaxResourcePoints", 0x0403e5f2, 0x1d4,
+        FLOAT_ROW(Read4<Tag_mMaxResourcePoints>, FUN_00ac88f0, ParseFloat, AlwaysValid<Tag_mMaxResourcePoints>))
+    ADD(2,  "mpHitSphere", 0x0403e5f3, 0x1d8, OBJECT_ROW(ReadObjectPtr_02e71a5a, FUN_00bca960, NoOp, Valid_00b6f550))
+    ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ROW, (SetDefaultFunction_t)&FUN_00bfe310)
     cCommodityNode_sDefault_0168d181 = 0;
-    ADD(4,  "mMineState", 0x0521d43f, 0x1ec, INT_ATTR, SetDefault_00bfe330)
-    ADD(5,  "mMineStateTimer", 0x0521d440, 0x1f0, PTR_ATTR(Simulator::ReadTimer, Simulator::WriteTimer, FUN_00ae3310_00ae3310))
-    ADD(6,  "mMineStateTimeout", 0x0521d441, 0x210, UINT_ATTR, SetDefault_00bfe350)
-    ADD(7,  "mConstructingPoliticalID", 0x0521d442, 0x214, UINT_ATTR, SetDefault_00bfe370)
-    ADD(8,  "mCapturePoliticalID", 0x0521d443, 0x218, UINT_ATTR, SetDefault_00bfe390)
+    ADD(4,  "mMineState", 0x0521d43f, 0x1ec, INT_ROW, SetDefault_00bfe330)
     cCommodityNode_sDefault_0168d184 = 0;
+    ADD(5,  "mMineStateTimer", 0x0521d440, 0x1f0,
+        OBJECT_ROW(ReadTimer, WriteTimer, ReadTextNone<Tag_mMineStateTimer>, FUN_00ae3310_00ae3310))
+    ADD(6,  "mMineStateTimeout", 0x0521d441, 0x210, UINT_ROW, SetDefault_00bfe350)
     cCommodityNode_sDefault_0168d188 = 0;
+    ADD(7,  "mConstructingPoliticalID", 0x0521d442, 0x214, UINT_ROW, SetDefault_00bfe370)
     cCommodityNode_sDefault_0168d18c = -1;
+    ADD(8,  "mCapturePoliticalID", 0x0521d443, 0x218, UINT_ROW, SetDefault_00bfe390)
     cCommodityNode_sDefault_0168d190 = -1;
-    ADD(9,  "mConvertPoliticalID", 0x0521d444, 0x21c, UINT_ATTR, SetDefault_00bfe3b0)
-    ADD(10, "mBuyPoliticalID", 0x0521d445, 0x220, UINT_ATTR, SetDefault_00bfe3d0)
-    ADD(11, "mCapturePercent", 0x0521d446, 0x224, FLOAT_ATTR, SetDefault_00bfe3f0)
-    ADD(12, "mConvertPercent", 0x0521d447, 0x228, FLOAT_ATTR, SetDefault_00bfe410)
+    ADD(9,  "mConvertPoliticalID", 0x0521d444, 0x21c, UINT_ROW, SetDefault_00bfe3b0)
     cCommodityNode_sDefault_0168d194 = -1;
+    ADD(10, "mBuyPoliticalID", 0x0521d445, 0x220, UINT_ROW, SetDefault_00bfe3d0)
     cCommodityNode_sDefault_0168d198 = -1;
+    ADD(11, "mCapturePercent", 0x0521d446, 0x224,
+        FLOAT_ROW(Read4<float>, WriteFloat<Tag_mCapturePercent>, ParseFloat, AlwaysValid<Tag_mCapturePercent>), SetDefault_00bfe3f0)
     cCommodityNode_sDefault_0168d19c = 0.0f;
+    ADD(12, "mConvertPercent", 0x0521d447, 0x228,
+        FLOAT_ROW(Read4<float>, WriteFloat<Tag_mConvertPercent>, ParseFloat, AlwaysValid<Tag_mConvertPercent>), SetDefault_00bfe410)
     cCommodityNode_sDefault_0168d1a0 = 0.0f;
-    ADD(13, "mBuyPercent", 0x0521d448, 0x22c, FLOAT_ATTR, SetDefault_00bfe430)
-    ADD(14, "mConstructingVehicle", 0x05776f58, 0x1e0, PTR_ATTR(Read_00bfeca0, FUN_00bca960, (ValidateFunction_t)&Simulator::Valid_00b6f550))
+    ADD(13, "mBuyPercent", 0x0521d448, 0x22c,
+        FLOAT_ROW(Read4<float>, WriteFloat<Tag_mBuyPercent>, ReadTextFloat<Tag_mBuyPercent>, AlwaysValid<Tag_mBuyPercent>), SetDefault_00bfe430)
     cCommodityNode_sDefault_0168d1a4 = 0.0f;
+    ADD(14, "mConstructingVehicle", 0x05776f58, 0x1e0, OBJECT_ROW(Read_00bfeca0, FUN_00bca960, NoOp, Valid_00b6f550))
 }
+
+template<typename T> bool Read4(ISerializerReadStream* stream, void* data) { return ReadInt32(stream, data); }
+template<typename T> bool Write4(ISerializerWriteStream* stream, void* data) { return WriteUint32Value((::ISerializer*)stream, (const uint32_t*)data); }
+template<typename T> bool WriteFloat(ISerializerWriteStream* stream, void* data) { return FUN_00ac88f0(stream, data); }
+template<typename T> void ReadTextFloat(eastl::string8& text, void* data) { ParseFloat(text, data); }
+template<typename T> void ReadTextInt(eastl::string8& text, void* data) { ParseULong(text, data); }
+template<typename T> void ReadTextNone() {}
+template<typename T> bool AlwaysValid() { return true; }
 }  // namespace Simulator
 
 // Dynamic initializer of a 2-record serializer attribute table (0x3c-byte stride).

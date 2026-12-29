@@ -5,6 +5,7 @@
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
+#include "SP/cTerrainStateMgr.h"
 #include <math.h>
 struct Registrar_s00f4ac10;
 void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10 *, Registrar_s00f4ac10 *);
@@ -18,7 +19,9 @@ void  __cdecl FUN_00f61a70();
 void  __cdecl FUN_00f52b70(int, const char*);
 void  __cdecl SetCloudGlobal(int, int);
 extern "C" void  __cdecl FUN_00aa7fa0(int, void*) throw(...);
-void __cdecl FUN_00fc5480();
+struct cWeatherCell_s00fc_4cd0;
+struct cWeatherSim_s00fc_4cd0;
+bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, unsigned int param3, cWeatherSim_s00fc_4cd0* sim);  // 0x00fc5480, SPWeatherManager.cpp
 extern "C" void __cdecl FUN_00f4b690();
 
 // Virtual-call shapes used by the model release below.
@@ -190,7 +193,7 @@ bool __stdcall FUN_00fc19a0(int unused)
     FUN_00f580f0();
     FUN_00f61a70();
     FUN_00f52b70(3, "coriolis");
-    SetCloudGlobal(3, (int)(void*)FUN_00fc5480);
+    SetCloudGlobal(3, (int)(void*)AdvanceWeatherCell_s00fc_4cd0);
     FUN_00aa7fa0(6, (void*)FUN_00fc4eb0);
     return true;
 }
@@ -250,6 +253,11 @@ inline int ReleaseTerrainReference(RefCounted_s00fc1ae0* object)
 }
 extern "C" char vtbl_cEditorResource[];
 extern "C" void* const kRefCountBaseVtbl[];
+
+// @ 0x00fc1ad0
+float __stdcall FUN_00fc1ad0(int, int, int, int, int) {
+    return 0.0f;
+}
 
 // @ 0x00fc1ae0
 void __fastcall FUN_00fc1ae0(int* p) {
@@ -312,18 +320,301 @@ int* __fastcall FUN_00fc1c00(int* p) {
     return p;
 }
 
-// @ 0x00fc1c70
-int __fastcall FUN_00fc1c70(int self)
-{
-    (void)self;
-    return 1;
-}
+
+struct Releasable_s00fc1e40 { virtual void AddRef(); virtual void Release(); };
+struct SharedTerrain_s00fc1e40 { virtual ~SharedTerrain_s00fc1e40(); };
+struct Object_s00fc1e40 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); };
+struct Deletable_s00fc1e40 { virtual ~Deletable_s00fc1e40(); };
+struct ModelStage_s00fc1e40 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void Remove(int id);
+};
+struct EffectStage_s00fc1e40 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19();
+    virtual void Remove(int id);
+};
+struct QuadHolder_s00fb7a60;
+void __fastcall QuadReleaseVec(QuadHolder_s00fb7a60* holder);                    // 0x00fb7a60
+struct QuadMgr { void Destroy(); };                                              // 0x00f6b840
+struct cTerrainResourceManager;
+bool __fastcall cTerrainResourceManager_ClearVectors(cTerrainResourceManager*);   // 0x00f93c00
+struct cTerrainOverlay { char Reset(); char Start(); };                          // 0x00f95d90, 0x00f96310
+void __cdecl ShutdownRTTSphere();                                                // 0x00fa0360
+void __cdecl ResetTerrainGlobals();                                              // 0x00fc0fe0
+extern "C" void __cdecl FUN_0067cc50(int);
+extern "C" void* __cdecl CubemapState();                                         // 0x00f48a60
+extern "C" void* __cdecl FUN_00f48a90();
+extern "C" void __cdecl FUN_00f48ab0(int);
+extern "C" void __cdecl FUN_00f48ac0(int);
+extern "C" void __cdecl FUN_00f48ad0(int);
+extern "C" void __cdecl FUN_00f48ae0(int);
 
 // @ 0x00fc1e40
-int __fastcall FUN_00fc1e40(int self)
+bool __fastcall FUN_00fc1e40(char* self)
 {
-    (void)self;
-    return 1;
+    if (FUN_00f48a90()) {
+        QuadReleaseVec((QuadHolder_s00fb7a60*)FUN_00f48a90());
+        int holder = (int)FUN_00f48a90();
+        if (holder != 0) {
+            int data = *(int*)(holder + 12);
+            if (data != 0 && *(int*)(data - 4) != 0)
+                operator delete[]((void*)data);
+            int object = *(int*)holder;
+            if (object != 0)
+                ((Releasable_s00fc1e40*)object)->Release();
+            operator delete[]((void*)holder);
+        }
+        FUN_00f48ae0(0);
+    }
+    ShutdownRTTSphere();
+    ResetTerrainGlobals();
+    if (*(int*)(self + 16) != 0) {
+        FUN_00f48ad0(0);
+        cTerrainResourceManager_ClearVectors(*(cTerrainResourceManager**)(self + 16));
+        int resources = *(int*)(self + 16);
+        if (resources != 0) {
+            int counted = resources + 4;
+            *(int*)(self + 16) = 0;
+            int refCount = *(int*)(counted + 4);
+            *(int*)(counted + 4) = refCount - 1;
+            if (refCount - 1 == 0) {
+                *(int*)(counted + 4) = 1;
+                delete (SharedTerrain_s00fc1e40*)counted;
+            }
+        }
+    }
+    if (*(int*)(self + 20) != 0) {
+        FUN_0067cc50(0);
+        int object = *(int*)(self + 20);
+        if (object != 0) {
+            *(int*)(self + 20) = 0;
+            ((Releasable_s00fc1e40*)object)->Release();
+        }
+    }
+    if (*(int*)(self + 12) != 0) {
+        FUN_00f48ab0(0);
+        ((QuadMgr*)*(int*)(self + 12))->Destroy();
+        int object = *(int*)(self + 12);
+        if (object != 0) {
+            *(int*)(self + 12) = 0;
+            ((Object_s00fc1e40*)object)->v3();
+        }
+    }
+    if (CubemapState()) {
+        ((cTerrainOverlay*)CubemapState())->Reset();
+        Deletable_s00fc1e40* overlay = (Deletable_s00fc1e40*)CubemapState();
+        if (overlay)
+            delete overlay;
+        FUN_00f48ac0(0);
+    }
+    ModelStage_s00fc1e40* models = (ModelStage_s00fc1e40*)SP::ModelManager();
+    if (models)
+        models->Remove(66825764);
+    EffectStage_s00fc1e40* effects = (EffectStage_s00fc1e40*)SP::EffectsManager();
+    if (effects)
+        effects->Remove(66825764);
+    return true;
+}
+
+struct Stage0_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18();
+    virtual int s19(int, int);
+};
+struct Stage1_s00fc1c70 { virtual void s0(); virtual void s1();
+    virtual void s2();
+    virtual void s3(int);
+};
+struct Stage2_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4();
+    virtual int s5(int, int, int);
+};
+struct Stage3_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80();
+    virtual void s81();
+    virtual void s82(int);
+};
+struct Stage4_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75();
+    virtual void s76();
+    virtual void s77(int);
+};
+struct Stage5_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83();
+    virtual void s84();
+    virtual void s85(float);
+};
+struct Stage6_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85();
+    virtual void s86(int, float);
+};
+struct Stage7_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19();
+    virtual int s20();
+};
+struct Stage8_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7();
+    virtual void s8(int, int);
+};
+struct Stage9_s00fc1c70 { virtual void s0(); virtual void s1();
+    virtual void s2();
+};
+struct Stage10_s00fc1c70 { virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3();
+};
+struct Stage11_s00fc1c70 {
+    virtual void s0();
+};
+struct Stage12_s00fc1c70 { virtual void s0();
+    virtual void s1();
+};
+
+namespace SP { void __cdecl UpdateTerrainTerraformTuning(); class cIApp; cIApp* App(); }
+#define STANDIN_TERRAIN_EDITOR_INIT
+#include "SPGonzago/StandInCallees.h"
+struct cFloatPropertyInfo { bool FUN_0075e620(); };                               // 0x0075e620
+void* __fastcall cTerrainResourceManager_ctor();                                  // 0x00f939b0
+extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrainResourceManager* self, int);   // 0x00f940a0
+struct TerrainThunk_s00fc1c70 {};
+void NoOp();                                                                      // 0x00c2e4e0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+extern "C" void __cdecl FUN_00f52690();
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014188c0[];
+extern "C" unsigned char g_01491338[];
+extern "C" unsigned char g_01491360[];
+extern "C" unsigned char g_016d6e70[];
+extern "C" int __cdecl FUN_00f6a930();
+extern "C" int __cdecl FUN_00f95da0();
+
+// @ 0x00fc1c70
+bool __fastcall FUN_00fc1c70(char* self, int edx_unused, int a4)
+{
+    int t1004;
+    int t1005;
+    int t1009;
+    int t1011;
+    int t1014;
+    int t1017;
+    int t1021;
+    int t1025;
+    int t1027;
+    int t1030;
+    int t1033;
+    int t1039;
+    int t1043;
+    int t1044;
+    int t1050;
+    int t1056;
+    int t1063;
+    int t1067;
+    int t1069;
+    int t1073;
+    int t1078;
+    int t1081;
+    int t1082;
+    int t1089;
+    int t1092;
+    int t1093;
+    int t1096;
+    int t1102;
+    int t1106;
+    int t1110;
+    int t1114;
+    int t1117;
+    int t1118;
+    int t1125;
+    int t1128;
+    int t1129;
+    int t1132;
+    int t1138;
+    int t1142;
+    bool t1154;
+    t1004 = (int)((int)(self));
+    t1005 = (int)SP::EffectsManager();
+    t1009 = (int)(t1005);
+    t1011 = (int)((Stage0_s00fc1c70*)(t1009))->s19((int)((int)66825764), (int)((int)0));
+    t1014 = (int)(t1011);
+    t1017 = (int)(t1014);
+    ((Stage1_s00fc1c70*)(t1017))->s3((int)((int)2));
+    t1021 = (int)SP::ModelManager();
+    t1025 = (int)(t1021);
+    t1027 = (int)((Stage2_s00fc1c70*)(t1025))->s5((int)((int)66825764), (int)((int)0), (int)((int)0));
+    t1030 = (int)(t1027);
+    t1033 = (int)(t1030);
+    ((Stage3_s00fc1c70*)(t1033))->s82((int)(t1014));
+    t1039 = (int)(t1030);
+    ((Stage4_s00fc1c70*)(t1039))->s77((int)((int)0));
+    t1043 = (int)(t1004 + (int)24);
+    t1044 = (int)(t1043);
+    ((cFloatPropertyInfo*)(t1044))->FUN_0075e620();
+    t1050 = (int)(t1030);
+    ((Stage5_s00fc1c70*)(t1050))->s85((float)(*(float*)((char*)(t1043))));
+    t1056 = (int)(t1030);
+    ((Stage6_s00fc1c70*)(t1056))->s86((int)((int)g_016d6e70), (float)((float)(500.0f)));
+    SP::UpdateTerrainTerraformTuning();
+    t1063 = (int)SP::App();
+    t1067 = (int)(t1063);
+    t1069 = (int)((Stage7_s00fc1c70*)(t1067))->s20();
+    t1073 = (int)(t1069);
+    ((Stage8_s00fc1c70*)(t1073))->s8((int)((int)87072055), (int)((int)&FUN_00f52690));
+    t1078 = (int)FUN_00f95da0();
+    t1081 = (int)(t1078);
+    t1082 = (int)(t1081);
+    ((cTerrainOverlay*)(t1082))->Start();
+    FUN_00f48ac0((unsigned int)(t1081));
+    t1089 = (int)FUN_00f6a930();
+    t1092 = (int)(*(int*)((char*)(t1004) + 12));
+    t1093 = (int)(t1089);
+    if (t1093 != t1092) {
+        if (t1093 != (int)0) {
+            t1096 = (int)(t1093);
+            ((Stage9_s00fc1c70*)(t1096))->s2();
+        }
+        *(int*)((char*)(t1004) + 12) = (int)(t1093);
+        if (t1092 != (int)0) {
+            t1102 = (int)(t1092);
+            ((Stage10_s00fc1c70*)(t1102))->s3();
+        }
+    }
+    t1106 = (int)(*(int*)((char*)(t1004) + 12));
+    ((cTerrainEditor_s00f6_9a30*)(t1106))->Init();
+    t1110 = (int)(*(int*)((char*)(t1004) + 12));
+    FUN_00f48ab0((unsigned int)(t1110));
+    t1114 = (int)cTerrainResourceManager_ctor();
+    t1117 = (int)(t1114);
+    t1118 = (int)(t1117);
+    union { unsigned char (__fastcall* mFree)(cTerrainResourceManager*, int); void (TerrainThunk_s00fc1c70::*mMember)(); } ensure;
+    ensure.mFree = &cTerrainResourceManager_EnsureIndex;
+    (((TerrainThunk_s00fc1c70*)(t1118))->*ensure.mMember)();
+    FUN_00f48ad0((unsigned int)(t1117));
+    t1125 = (int)operator new[](12, (const char*)g_01491360, 0, 0u, (const char*)0, 0);
+    if (t1125 != (int)0) {
+        *(volatile int*)((char*)(t1125) + 4) = (int)((int)g_013ef094);
+        *(int*)((char*)(t1125) + 8) = (int)((int)0);
+        *(int*)((char*)(t1125)) = (int)((int)g_01491338);
+        *(int*)((char*)(t1125) + 4) = (int)((int)g_014188c0);
+        t1128 = (int)(t1125);
+    } else {
+        t1128 = (int)((int)0);
+    }
+    t1129 = (int)(*(int*)((char*)(t1004) + 20));
+    if (t1128 != t1129) {
+        if (t1128 != (int)0) {
+            t1132 = (int)(t1128);
+            ((Stage11_s00fc1c70*)(t1132))->s0();
+        }
+        *(int*)((char*)(t1004) + 20) = (int)(t1128);
+        if (t1129 != (int)0) {
+            t1138 = (int)(t1129);
+            ((Stage12_s00fc1c70*)(t1138))->s1();
+        }
+    }
+    t1142 = (int)(*(int*)((char*)(t1004) + 20));
+    FUN_0067cc50((unsigned int)(t1142));
+    SP::cTerrainStateMgr::StaticInit();
+    NoOp();
+    t1154 = true;
+    return (bool)(t1154);
 }
 
 // 0x0075e620 is spelled as the free function RenderStageReady by the renderer. Keep the

@@ -16,3 +16,9 @@
 ../src/game/UTFSpore_Win32/Animation.cpp  ?AnimationPath2DFactory_GetName@@YGPBDH@Z  009513a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Animation.cpp  ??$copy@UVector3@Math@@@eastl@@YAPAUVector3@Math@@PBU12@0PAU12@@Z  00951800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Animation.cpp  ?InitArray8@@YA_NPAHHH0@Z  009513d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Animation.cpp  ??_GAnimationCurve@UTFWin@@  00951780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Animation.cpp  ??_GAnimationPath2D@UTFWin@@  009517c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Animation.cpp  ?DoRealloc@?$vector_s0095_15e0@UCurvePoint@@@  009518a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Animation.cpp  ?DoRealloc@?$vector_s0095_15e0@UVector3@Math@@@  00951900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Animation.cpp  ?DoAssignFromIterator@?$vector_s0095_15e0@UCurvePoint@@@  009519b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Animation.cpp  ?DoAssignFromIterator@?$vector_s0095_15e0@UVector3@Math@@@  00951a80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

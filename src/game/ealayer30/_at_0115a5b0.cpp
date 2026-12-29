@@ -186,3 +186,177 @@ int EALayer3Header::GetFrameLength()
 }
 
 }}}
+
+// The history roll of the subband decoder (0x01158d80 .. 0x011592c0). Its two static functions take register arguments, which
+// cl 15 gives up in a file that uses _mm_empty(), as 0x011586f0 and 0x01158880 in mix/smixfilt.cpp do.
+typedef unsigned char u8;
+typedef unsigned int u32;
+struct SampleSource_s011586f0 {
+    int (__cdecl** vtbl)(SampleSource_s011586f0* self, int n, void* out, void* scratch, int flag);
+};
+class cMixRamp {
+public:
+    void*       vftable;       // +0x00
+    u8          pad04[0x08 - 0x04];
+    SampleSource_s011586f0* mpSource;    // +0x08
+    u8          pad0c[0x1c - 0x0c];
+    const u8*   mpQuantTable;  // +0x1c
+    int         mAllocMode;    // +0x20
+    float       mScaleA;       // +0x24
+    float       mScaleB;       // +0x28
+    int         mBlockSize;    // +0x2c
+    int         mBitsLeft;     // +0x30
+    int         mBitCount;     // +0x34
+    int         mField38;      // +0x38
+    int         mField3c;      // +0x3c
+
+    static int __cdecl FUN_01159130(cMixRamp* self, int n);                              // 0x01159130
+    static int __cdecl FUN_011592c0(cMixRamp* self, int n, const void* a, void* b);      // 0x011592c0
+};
+
+// @ 0x01158d80
+static __declspec(noinline) void Reconstruct(const float* src, int offset, const float* win, float* out, int n)
+{
+    float d, s;
+    const float length = (float)n;
+    if (offset > 0) {
+        d = 1.0f;
+        s = -1.0f / length;
+    } else {
+        s = 1.0f / length;
+        d = 0.0f;
+        offset = -offset;
+    }
+    int i;
+    for (i = offset; i < n; ++i) {
+        out[i - offset] = (1.0f - d) * src[i - offset] + src[i] * d;
+        d += s;
+    }
+    for (i = 0; i < offset; ++i) {
+        out[n - offset + i] = (1.0f - d) * src[n - offset + i] + win[i] * d;
+        d += s;
+    }
+}
+
+// @ 0x01159030
+static __declspec(noinline) void FlushScratch2(cMixRamp* self, int count, float** out)
+{
+    float* src;
+    float* next;
+    if (self->mBitCount > 0) {
+        next = *out;
+        src = (float*)((char*)self + 0x40);
+    } else {
+        src = *out;
+        next = src + self->mBlockSize;
+    }
+    if (count == 0) {
+        memcpy((float*)((char*)self + 0x838), src, self->mBlockSize * sizeof(float));
+        self->mBitsLeft -= self->mBlockSize;
+        self->mField38 = self->mBlockSize;
+        *out = next;
+    } else if (count > 0) {
+        memcpy((float*)((char*)self + 0x838), src, count * sizeof(float));
+        Reconstruct(src, count, next, (float*)((char*)self + 0x838) + count, self->mBlockSize);
+        self->mBitsLeft -= self->mBlockSize;
+        self->mField38 = self->mBlockSize + count;
+        *out = next;
+    } else {
+        Reconstruct(src, count, next, (float*)((char*)self + 0x838), self->mBlockSize);
+        memcpy((float*)((char*)self + 0x838) + self->mBlockSize, next - count, (self->mBlockSize + count) * sizeof(float));
+        self->mBitsLeft -= self->mBlockSize * 2;
+        self->mField38 = self->mBlockSize * 2 + count;
+        *out = next + self->mBlockSize;
+    }
+    self->mBitCount = 0;
+    self->mField3c = 0;
+}
+
+// Retail takes the decoder as its first stack argument (cdecl), not in ecx.
+inline float Magnitude(float v) { return v < 0.0f ? -v : v; }
+inline int Lesser(int a, int b) { return a > b ? b : a; }
+
+// @ 0x011592c0
+int __cdecl cMixRamp::FUN_011592c0(cMixRamp* self, int n, const void* a, void* b)
+{
+    // first what the last block left over
+    const float* pending = (const float*)((const char*)self + 0x838) + self->mField3c;
+    int count = Lesser(n, self->mField38);
+    memcpy(b, pending, count * sizeof(float));
+    n -= count;
+    b = (float*)b + count;
+    self->mField3c += count;
+    self->mField38 -= count;
+    int total = count;
+    if (n == 0)
+        return total;
+
+    int offset = 0;
+    while (n > 0) {
+        if (self->mBitsLeft < self->mBlockSize)
+            break;
+        const int block = self->mBlockSize;
+        if (self->mBitsLeft < (block << 1)) {
+            offset = 0;
+        } else {
+            const u8* table = self->mpQuantTable;
+            const float rate = self->mScaleA;
+            const int shift = block / 2 + *table;
+            if (rate < 1.0f) {
+                const float size = (float)block;
+                float plain = self->mScaleB + size;
+                const float step = size * rate;
+                plain -= step;
+                const float shifted = (float)(block * 2 - shift) + self->mScaleB - step * 2.0f;
+                const float plainError = Magnitude(plain);
+                const float shiftedError = Magnitude(shifted);
+                if (shiftedError > plainError) {
+                    self->mScaleB = plain;
+                    offset = 0;
+                    ++table;
+                } else {
+                    table += 2;
+                    self->mScaleB = shifted;
+                    offset = -shift;
+                }
+            } else {
+                const float size = (float)block;
+                float plain = self->mScaleB + size;
+                plain -= size * rate;
+                const float shifted = (float)(shift + block) + self->mScaleB - size * rate;
+                const float plainError = Magnitude(plain);
+                const float shiftedError = Magnitude(shifted);
+                if (shiftedError > plainError) {
+                    self->mScaleB = plain;
+                    offset = 0;
+                } else {
+                    self->mScaleB = shifted;
+                    offset = shift;
+                }
+                ++table;
+            }
+            self->mpQuantTable = table;
+        }
+        FlushScratch2(self, offset, (float**)&a);
+        const float* ready = (const float*)((const char*)self + 0x838) + self->mField3c;
+        int copied = Lesser(n, self->mField38);
+        memcpy(b, ready, copied * sizeof(float));
+        self->mField3c += copied;
+        self->mField38 -= copied;
+        total += copied;
+        b = (float*)b + copied;
+        n -= copied;
+    }
+    if (offset > 0) {
+        memcpy((char*)self + 0x40, a, self->mBlockSize * sizeof(float));
+        self->mBitCount = self->mBlockSize;
+        a = (const float*)a + self->mBlockSize;
+    }
+    if (n > 0) {
+        count = Lesser(n, self->mBitsLeft);
+        memcpy(b, a, count * sizeof(float));
+        self->mBitsLeft -= count;
+        total += count;
+    }
+    return total;
+}

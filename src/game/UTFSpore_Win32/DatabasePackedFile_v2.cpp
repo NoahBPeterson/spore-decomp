@@ -9,6 +9,7 @@
 #include "EA/Thread/Mutex.h"
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/Record.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include <string.h>
 struct T008da3a0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
     void* FUN_008da3a0(void*, int);  // 0x008da3a0
@@ -31,10 +32,12 @@ struct ChangeSet {  // defined in UTFSpore_Win32/Manager.cpp
 }; }
 struct HoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
     void FUN_006bff10(HoleTable*);  // 0x006bff10
-    bool FUN_006bff90(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bff90
-    void FUN_006bfda0(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bfda0
+    unsigned __int64 Allocate(unsigned __int64);  // 0x006bfc50
+    bool AllocateAt(unsigned __int64, unsigned __int64);  // 0x006bff90
+    void Free(unsigned __int64, unsigned __int64);  // 0x006bfda0
 };
 struct PFHoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
+    PFHoleTable* FUN_006bf5a0();  // 0x006bf5a0
     void FUN_006bef70(unsigned int, unsigned int);  // 0x006bef70
 };
 
@@ -81,18 +84,28 @@ struct AutoLock {
 }  // namespace Thread
 }  // namespace EA
 
+namespace mig_00928b00 {
+struct BigFile {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    int FUN_00929220(const wchar_t* name);  // 0x00929220
+    void FUN_00928f80(const wchar_t* name);
+    void FUN_00929450();
+}; }
+struct O_006bef60 { void FUN_006bef60(); };  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+
 // Retail DBPF v2 embeds a 0x434-byte 64-bit FileStream (different from 0x22c-byte EA::IO::FileStream).
 struct FileStreamV2 {
-    void SetPath(const wchar_t* path);                              // 0x00928f80
+    void SetPath(const wchar_t* path) { ((mig_00928b00::BigFile*)this)->FUN_00928f80(path); }
     uint64 GetSize();                                               // 0x00928fc0
     bool Flush();                                                   // 0x009290c0
     int Read(void* dst, uint32 n);                                  // 0x00929100
     void Construct(const void* params);                             // 0x00929220
     void AddRef();                                                  // 0x00928e10
-    ~FileStreamV2();                                                // 0x00929450
+    ~FileStreamV2() { ((mig_00928b00::BigFile*)this)->FUN_00929450(); }
     bool Open(uint32 access, int disposition, int sharing, int hints); // 0x00929470
     bool SetSize(int lo, int hi);                                   // 0x009297a0
     bool SetPosition(int lo, int hi, int origin);                   // 0x00929900
+    typedef bool (FileStreamV2::*SeekFunction)(uint64 position, int origin);
+    __forceinline bool Seek(uint64 position, int origin) { return (this->*(SeekFunction)&FileStreamV2::SetPosition)(position, origin); }   // the same function
     bool Write(const void* src, uint32 n);                          // 0x00929a70
 
     char mData[0x434];
@@ -103,9 +116,8 @@ struct PFHoleTableV2 {
     int mField0;
     char mStorage[0x24];
 
-    ~PFHoleTableV2();                                               // 0x006bef60
+    ~PFHoleTableV2() { ((O_006bef60*)this)->FUN_006bef60(); }
     void Init();                                                    // 0x006bf5a0
-    int64_t Allocate(uint32 lo, uint32 hi);                         // 0x006bfc50
 };
 
 struct PFHeader {
@@ -170,16 +182,37 @@ struct RecNode {
     PFRecordV2* mpValue;  // 0x1c
 };
 
-struct OpenRecordPair {
-    Key mKey;             // 0x00
-    PFRecordV2* mpRecord; // 0x0c
-};
-
 // Retail's C++ names for the EASTL red-black-tree helpers defined in red_black_tree.cpp.
 struct RBNode { RBNode* mpRight; RBNode* mpLeft; RBNode* mpParent; };
 RBNode* RBTreeIncrement(RBNode* node);                               // 0x00921580
 namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base* node, rbtree_node_base* anchor); } // 0x00921880
 
+struct PFPair {           // value of the open record map
+    Key key;              // 0x00
+    PFRecordV2* value;    // 0x0c
+    PFPair(const Key& k, PFRecordV2* record) : key(k), value(record) {}
+};
+struct RecIterator {
+    RecNode* mpNode;
+
+    RecIterator() {}
+    explicit RecIterator(RecNode* node) : mpNode(node) {}
+    RecNode* operator->() const { return mpNode; }
+    RecIterator& operator++() { mpNode = (RecNode*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    bool operator==(const RecIterator& other) const { return mpNode == other.mpNode; }
+    bool operator!=(const RecIterator& other) const { return mpNode != other.mpNode; }
+};
+struct RbIter {
+    RecNode* p;
+    RbIter() {}
+    RbIter(RecNode* node) : p(node) {}
+    RbIter(const RbIter& o) : p(o.p) {}
+    bool operator==(const RbIter& o) const { return p == o.p; }
+    bool operator!=(const RbIter& o) const { return p != o.p; }
+    bool operator==(const RecIterator& o) const { return p == o.mpNode; }
+    bool operator!=(const RecIterator& o) const { return p != o.mpNode; }
+};
+struct RecMapTag {};
 struct RecMap {
     uint32          mCompare;   // 0x00
     RecNode*        mRight;     // 0x04 (anchor.right)
@@ -199,6 +232,34 @@ struct RecMap {
         u.field = &mRight;
         return u.node;
     }
+    RecIterator find(Key& key)
+    {
+        RecNode* found;
+        ((RbTree_00a21dc0*)this)->Find((void**)&found, (void*)&key);
+        return RecIterator(found);
+    }
+    RecIterator find(const Key& key)
+    {
+        RecNode* found;
+        return RecIterator(*(RecNode**)((RbTree_00a21dc0*)this)->Find((void**)&found, (void*)&key));
+    }
+    RecIterator end() { return RecIterator(Anchor()); }
+    RbIter insert(const PFPair& value, RecMapTag);                   // 0x008d9f20
+    __forceinline void erase(RecIterator position)
+    {
+        const RecIterator erased(position);
+        --mnSize;
+        ++position;
+        eastl::RBTreeErase((eastl::rbtree_node_base*)erased.mpNode, (eastl::rbtree_node_base*)&mRight);
+        mpAlloc->Free(erased.mpNode, 0x20);
+    }
+    __forceinline void erase(const RbIter& position)
+    {
+        --mnSize;
+        RBTreeIncrement((RBNode*)position.p);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)position.p, (eastl::rbtree_node_base*)&mRight);
+        mpAlloc->Free(position.p, sizeof(RecNode));
+    }
     ~RecMap() { ((eastl_shim::ChangeSet*)this)->DoFreeNodes((eastl_shim::RbNode*)mParent); }
 };
 
@@ -213,7 +274,7 @@ struct WString16 {
         if (nChars > 1 && mpBegin != 0)
             operator delete[](mpBegin);
     }
-    void assign(const wchar_t* first, const wchar_t* last);
+    void assign(const wchar_t* first, const wchar_t* last) { ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(first, last); }
 };
 
 // Retail DBPF v2 index interface (64-bit position/extent arguments).
@@ -377,16 +438,16 @@ struct DatabasePackedFile : public DbpfBase {
         *u.slot = vtbl;
     }
 
-    uint32& IndexReadOffset() { return mHeaderInfo[8]; }   // 0x530
-    uint32& IndexReadSize()   { return mHeaderInfo[9]; }   // 0x534
+    uint64  IndexOffset() const { return *(const uint64*)&mHeaderInfo[8]; }   // 0x530, by value: the scratch registers of ReadIndex need it
+    uint32  IndexSize() const { return mHeaderInfo[11]; }  // 0x53c
     uint32& IndexImageSize()  { return mHeaderInfo[10]; }  // 0x538
     uint32& IndexBufferSize() { return mHeaderInfo[11]; }  // 0x53c
 
     void* AsInterface(uint32 id);                                   // 0x006bbe20
-    bool AutoOpen();                                                // 0x006bc0a0
+    bool AutoOpen() { return ((EA::ResourceMan::DatabasePackedFile*)this)->TryAutoOpen(); }
     void MakeIndexModifiable();                                     // 0x006bc1b0
-    bool AllocateSpace(uint64* out, uint32 a, uint32 b);            // 0x006bc2d0
-    bool FreeSpace(uint32 posLo, uint32 posHi, uint32 sizeLo, uint32 sizeHi, char immediate); // 0x006bc310
+    bool AllocateSpace(uint64* position, uint64 size);            // 0x006bc2d0
+    bool FreeSpace(uint64 position, uint64 size, char immediate); // 0x006bc310
     bool GetAllocatedBytes(uint64* out);                            // 0x006bc370
     bool SetHoleOptions(uint32 flags, float ratio);                 // 0x006bc3a0
     int  ShouldCompress(uint32 a, uint32 n);                        // 0x006bc3e0
@@ -403,6 +464,7 @@ struct DatabasePackedFile : public DbpfBase {
     bool WriteFileSpan(const void* src, uint32 posLo, uint32 posHi, uint32 size); // 0x006bcb50
     bool DecompressData(uint32 a, const void* src, uint32 srcSize, uint32 dstSize, void* dst); // 0x006bcc10
     bool DecompressRecord(uint32 a, uint32 posLo, uint32 posHi, uint32 srcSize, uint32 dstSize, void* dst); // 0x006bccb0
+    bool WriteRecordRaw(const Key& key, const void* data, uint32 size, uint32 sizeDecompressed, uint16 compressionType); // 0x006be350
     bool CloseAllRecords();                                         // 0x006bcd30
     bool RemoveRecord(const Key* key);                              // 0x006bcd70
     bool WriteIndex();                                              // 0x006bcea0
@@ -424,22 +486,23 @@ struct DatabasePackedFile : public DbpfBase {
     int  CountOpenRecords(Key* key);                                // 0x006bd4d0
     bool CompressIfSmaller(void* src, int size, void** ppMem, uint32* pSize, uint16* pFlags); // 0x006bd580
     bool SetLocation(const wchar_t* path);                          // 0x006bd650
+    __forceinline void FreeHole(uint64 position, uint64 size)
+    {
+        if (position != 0 && size != 0) {
+            ((HoleTable*)&mHoleTable0)->Free(position, size);
+            mbHoleTableDirty = true;
+        }
+    }
     bool CloseRecord(PFRecordV2* rec);                              // 0x006bd690
     void* Construct(const wchar_t* path, ICoreAllocator* alloc);    // 0x006bdc50
 
     bool OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desiredAccess, int createDisposition,
-                    char flag, PFRecordInfoOut* pInfo);             // 0x006bde30
+                    uint32 flag, PFRecordInfoOut* pInfo);             // 0x006bde30
     bool ReadIndex();                                               // 0x006be1d0
 };
 #pragma pack(pop)
 
-
-struct DBPWriteHelper {
-    bool WriteRecord(DatabasePackedFile* self, uint32 instance, uint32 type, uint32 group, uint16 flags);
-};
-
 // the record-close call is made through a distinct declaration so it stays an out-of-line direct call
-struct DbpfRecords_s006bd430 { bool CloseAllRecords(); };  // 0x006bcd30
 
 // @ 0x006bbe20
 void* DatabasePackedFile::AsInterface(uint32 id)
@@ -452,51 +515,55 @@ void* DatabasePackedFile::AsInterface(uint32 id)
     return pSelf != 0 ? this : 0;
 }
 
+struct IndexLock_006bc1b0 {
+    EA::Thread::Mutex* mpMutex;
+    IndexLock_006bc1b0(EA::Thread::Mutex& mutex, const unsigned int& timeout) : mpMutex(&mutex) { mpMutex->Lock(timeout); }
+    ~IndexLock_006bc1b0() { mpMutex->Unlock(); }
+};
+
 // @ 0x006bc1b0
 void DatabasePackedFile::MakeIndexModifiable()
 {
-    EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
-    if (mpIndex != 0) {
-        if (mpIndex->IsModifiable())
-            return;
-    }
-    PFIndexV2* pNew = CreateIndexV(3);
-    if (mpIndex != 0) {
-        uint32 count = mpIndex->GetSize();
-        if (count != 0) {
-            void* pData = 0;
-            uint32 nSize = 0;
-            if (mpIndex->WriteToMemory(&pData, &nSize, count, 0)) {
-                pNew->ReadFromMemory(pData, nSize, count, 0);
-                mpAllocator->Free(pData, 0);
+    IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
+    if (!(mpIndex && mpIndex->IsModifiable())) {
+        PFIndexV2* pNew = CreateIndexV(3);
+        if (mpIndex != 0) {
+            uint32 count = mpIndex->GetSize();
+            if (count != 0) {
+                void* pData = 0;
+                uint32 nSize = 0;
+                if (mpIndex->WriteToMemory(&pData, &nSize, count, 0)) {
+                    pNew->ReadFromMemory(pData, nSize, count, 0);
+                    mpAllocator->Free(pData, 0);
+                }
             }
+            DestroyIndexV(mpIndex);
         }
-        DestroyIndexV(mpIndex);
+        mpIndex = pNew;
+        RebuildHoleTableV();
     }
-    mpIndex = pNew;
-    RebuildHoleTableV();
 }
 
 // @ 0x006bc2d0
-bool DatabasePackedFile::AllocateSpace(uint64* out, uint32 a, uint32 b)
+bool DatabasePackedFile::AllocateSpace(uint64* position, uint64 size)
 {
     bool result = false;
     if (mnAccessFlags != 0 && (mnAccessFlags & 2) != 0) {
-        *out = mHoleTable0.Allocate(a, b);
+        *position = ((HoleTable&)mHoleTable0).Allocate(size);
         result = true;
     }
     return result;
 }
 
 // @ 0x006bc310
-bool DatabasePackedFile::FreeSpace(uint32 posLo, uint32 posHi, uint32 sizeLo, uint32 sizeHi, char immediate)
+bool DatabasePackedFile::FreeSpace(uint64 position, uint64 size, char immediate)
 {
-    if ((posLo | posHi) != 0 && (sizeLo | sizeHi) != 0) {
+    if (position != 0 && size != 0) {
         bool usePrimary = (mnHoleFlags & 0x10) == 0 || immediate != 0;
         if (usePrimary)
-            ((HoleTable*)&mHoleTable0)->FUN_006bfda0(posLo, posHi, sizeLo, sizeHi);
+            ((HoleTable*)&mHoleTable0)->Free(position, size);
         else
-            ((HoleTable*)&mHoleTable1)->FUN_006bfda0(posLo, posHi, sizeLo, sizeHi);
+            ((HoleTable*)&mHoleTable1)->Free(position, size);
         mbHoleTableDirty = true;
     }
     return true;
@@ -756,16 +823,31 @@ void DatabasePackedFile::ValidateIndex()
     mpIndex->Validate(0, 0, lo, hi);
 }
 
+extern "C" unsigned char g_0140a088[];
+struct C_00929100_s006bca90 { int FUN_00929100(unsigned int, unsigned int); };
+struct C_00929900_s006bca90 { int FUN_00929900(unsigned int, unsigned int, unsigned int); };
+struct G0_006bca90 {
+    int v_l16;
+    __forceinline G0_006bca90(int t1005) {
+        v_l16 = (int)(t1005);
+        ((EA::Thread::Mutex*)(t1005))->Lock(*(unsigned int const*)g_0140a088);
+    }
+    __forceinline ~G0_006bca90() {
+        ((EA::Thread::Mutex*)((v_l16)))->Unlock();
+    }
+};
 // @ 0x006bca90
 bool DatabasePackedFile::ReadFileSpan(uint32 a, uint32 b, uint32 c, uint32 d)
 {
-    EA::Thread::AutoLock lock(mReadWriteMutex, kMutexTimeout);
-    if (mnAccessFlags != 0) {
-        if (mFile.SetPosition(b, c, 0)) {
-            return mFile.Read((void*)a, d) != -1;
+    G0_006bca90 o0(((int)this + 1192));
+    if ((int)mnAccessFlags != 0) {
+        int t1012 = (int)this + 48;
+        int t1014 = (int)((C_00929900_s006bca90*)t1012)->FUN_00929900(b, c, 0);
+        if ((unsigned char)t1014 != (unsigned char)0) {
+            return (((int)((C_00929100_s006bca90*)t1012)->FUN_00929100(a, d)) != (int)((-1)));
         }
     }
-    return false;
+    return (bool)(0);
 }
 
 // @ 0x006bcb50
@@ -814,7 +896,7 @@ bool DatabasePackedFile::DecompressRecord(uint32 a, uint32 posLo, uint32 posHi, 
 }
 
 // @ 0x006bcd30
-bool DatabasePackedFile::CloseAllRecords()
+__declspec(noinline) bool DatabasePackedFile::CloseAllRecords()
 {
     bool result = false;
     if (mnAccessFlags != 0) {
@@ -834,7 +916,14 @@ struct RecordLock_006bcd70 {
 };
 
 // the record's position is 64-bit, so the structure is 0x18 bytes
-struct RecordInfo_006bcd70 { uint64 mPosition; uint32 mSize; uint32 mMemorySize; uint16 mFlags; uint8 mCompressed; };
+struct RecordInfo_006bcd70 {
+    uint64 mPosition;
+    uint32 mSize;
+    uint32 mMemorySize;
+    uint16 mFlags;
+    uint8  mCompressed;
+    RecordInfo_006bcd70() : mPosition(0), mSize(0), mMemorySize(0), mFlags(0), mCompressed(0) {}
+};
 
 // @ 0x006bcd70
 bool DatabasePackedFile::RemoveRecord(const Key* key)
@@ -851,7 +940,7 @@ bool DatabasePackedFile::RemoveRecord(const Key* key)
                 RecordInfo_006bcd70 ri;
                 ri.mPosition = 0; ri.mSize = 0; ri.mMemorySize = 0; ri.mFlags = 0; ri.mCompressed = 0;
                 if (mpIndex->DeleteRecord(key, (PFRecordInfoV2*)&ri)) {
-                    FreeSpace((uint32)ri.mPosition, (uint32)(ri.mPosition >> 32), ri.mSize, 0, ri.mCompressed == 0);
+                    FreeSpace(ri.mPosition, ri.mSize, ri.mCompressed == 0);
                     mbIndexDirty = true;
                     result = true;
                 }
@@ -864,53 +953,61 @@ bool DatabasePackedFile::RemoveRecord(const Key* key)
 // @ 0x006bcea0
 bool DatabasePackedFile::WriteIndex()
 {
-    if (mnAccessFlags == 0 || (mnAccessFlags & 2) == 0 || !mbIndexDirty)
-        return true;
-    uint32 n = mpIndex->GetSize();
-    void* pData = 0;
-    uint32 nSize = 0;
-    if (!mpIndex->WriteToMemory(&pData, &nSize, n, 1))
-        return false;
-    uint32 oldSize = mHeaderInfo[11];
-    mbHeaderDirty = true;
-    bool result;
-    if (nSize == 0) {
-        result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
-        mHeaderInfo[11] = 0; mHeaderInfo[9] = 0; mHeaderInfo[8] = 0; mHeaderInfo[10] = 0;
-        if (result)
-            mbIndexDirty = false;
-    } else {
-        mHeaderInfo[10] = n;
-        mHeaderInfo[11] = nSize;
-        bool proceed = true;
-        result = true;
-        if (nSize != oldSize || (mnHoleFlags & 0x10) != 0) {
-            result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
-            if (!result) {
-                proceed = false;
+    bool result = true;
+    if (mnAccessFlags != 0 && (mnAccessFlags & 2) != 0 && mbIndexDirty) {
+        const uint32 n = mpIndex->GetSize();
+        void* pData = 0;
+        uint32 nSize = 0;
+        result = mpIndex->WriteToMemory(&pData, &nSize, n, 1);
+        if (result) {
+            const uint32 oldSize = mHeaderInfo[11];
+            mbHeaderDirty = true;
+            if (nSize == 0) {
+                result = FreeSpace(*(const uint64*)&mHeaderInfo[8], oldSize, 0);
+                mHeaderInfo[10] = 0;
+                mHeaderInfo[8] = 0;
+                mHeaderInfo[9] = 0;
+                mHeaderInfo[11] = 0;
             } else {
-                mHeaderInfo[8] = 0; mHeaderInfo[9] = 0;
-                uint64 allocPos = 0;
-                result = AllocateSpace(&allocPos, mHeaderInfo[11], 0);
-                mHeaderInfo[8] = (uint32)allocPos;
-                mHeaderInfo[9] = (uint32)(allocPos >> 32);
-                if (!result) {
-                    mHeaderInfo[10] = 0; mHeaderInfo[8] = 0; mHeaderInfo[9] = 0; mHeaderInfo[11] = 0;
-                    proceed = false;
+                mHeaderInfo[10] = n;
+                mHeaderInfo[11] = nSize;
+                if (nSize != oldSize || (mnHoleFlags & 0x10) != 0) {
+                    result = FreeSpace(*(const uint64*)&mHeaderInfo[8], oldSize, 0);
+                    if (result) {
+                        mHeaderInfo[8] = 0;
+                        mHeaderInfo[9] = 0;
+                        uint64 position = 0;
+                        result = AllocateSpace(&position, mHeaderInfo[11]);
+                        mHeaderInfo[8] = (uint32)position;
+                        mHeaderInfo[9] = (uint32)(position >> 32);
+                        if (!result) {
+                            mHeaderInfo[10] = 0;
+                            mHeaderInfo[8] = 0;
+                            mHeaderInfo[9] = 0;
+                            mHeaderInfo[11] = 0;
+                        }
+                    }
+                }
+                if (result) {
+                    const bool written = WriteFileSpan(pData, mHeaderInfo[8], mHeaderInfo[9], nSize);
+                    result = written;
+                    if (!written) {
+                        const uint64 indexPosition = *(const uint64*)&mHeaderInfo[8];
+                        if (indexPosition != 0) {
+                            FreeSpace(indexPosition, mHeaderInfo[11], 0);
+                            mHeaderInfo[10] = 0;
+                            mHeaderInfo[8] = 0;
+                            mHeaderInfo[9] = 0;
+                            mHeaderInfo[11] = 0;
+                        }
+                    }
                 }
             }
-        }
-        if (proceed) {
-            result = WriteFileSpan(pData, mHeaderInfo[8], mHeaderInfo[9], nSize);
-            if (result) {
+            if (result)
                 mbIndexDirty = false;
-            } else if ((mHeaderInfo[8] | mHeaderInfo[9]) != 0) {
-                FreeSpace(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0, 0);
-                mHeaderInfo[11] = 0; mHeaderInfo[9] = 0; mHeaderInfo[8] = 0; mHeaderInfo[10] = 0;
-            }
+            mpAllocator->Free(pData, 0);
         }
     }
-    mpAllocator->Free(pData, 0);
     return result;
 }
 
@@ -924,14 +1021,15 @@ void DatabasePackedFile::RebuildHoleTable()
     ((PFHoleTable*)&mHoleTable1)->FUN_006bef70(lo, hi);
     if ((mnHoleFlags & 2) != 0) {
         ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(0, 0);
-        ((HoleTable*)&mHoleTable0)->FUN_006bff90(0, 0, 0x78, 0);
+        ((HoleTable*)&mHoleTable0)->AllocateAt(0, 0x78);
         if ((mnHoleFlags & 8) != 0) {
             WriteFileSpan("BUSY", 0, 0, 4);
             mbHeaderDirty = true;
             mbIndexDirty = true;
             return;
         }
-        if (((HoleTable*)&mHoleTable0)->FUN_006bff90(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0) &&
+        HoleTable& holes = (HoleTable&)mHoleTable0;
+        if (holes.AllocateAt(*(const uint64*)&mHeaderInfo[8], mHeaderInfo[11]) &&
             mpIndex->PopulateHoleTable(&mHoleTable0, 0x78, 0, lo, hi))
             return;
         ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(lo, hi);
@@ -998,7 +1096,7 @@ extern "C" bool __fastcall FUN_006bd430(DatabasePackedFile* self, int edx_unused
         unsigned char writeFlag = (unsigned char)flags & 2;
         do {
             if (writeFlag != 0) {
-                ok = ((DbpfRecords_s006bd430*)base)->CloseAllRecords();
+                ok = ((DatabasePackedFile*)base)->CloseAllRecords();
                 if ((unsigned char)a4 != 0) {
                     if (ok) {
                         self->FlushDb();
@@ -1082,36 +1180,26 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
 {
     Key key = rec->GetKey();
 
-    RecNode* end = mOpenRecords.Anchor();
-
     {
-        EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
+        IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
         if (mnAccessFlags == 0)
             return false;
 
-        RecNode* found;
-        RecNode* it = *((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&found), (void*)(&key)));
-        for (;;) {
-            if (it == end)
-                return false;
-            if (it->mKey.mInstance != key.mInstance)
-                return false;
-            if (it->mKey.mType != key.mType)
-                return false;
-            if (it->mKey.mGroup != key.mGroup)
-                return false;
-            if (it->mpValue == rec)
+        RecIterator it = mOpenRecords.find(key);
+        bool found = false;
+        for (; it != mOpenRecords.end() && it->mKey.mInstance == key.mInstance && it->mKey.mType == key.mType && it->mKey.mGroup == key.mGroup; ++it) {
+            if (it->mpValue == rec) {
+                found = true;
                 break;
-            it = (RecNode*)RBTreeIncrement((RBNode*)it);
+            }
         }
+        if (!found)
+            return false;
 
         if (rec->mnMagic != 0x6492fe5) {
             rec->Detach();
             rec->Release();
-            --mOpenRecords.mnSize;
-            RBTreeIncrement((RBNode*)it);
-            eastl::RBTreeErase((eastl::rbtree_node_base*)it, (eastl::rbtree_node_base*)mOpenRecords.Anchor());
-            mOpenRecords.mpAlloc->Free(it, 0x20);
+            mOpenRecords.erase(it);
             return true;
         }
 
@@ -1121,46 +1209,41 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
         MakeIndexModifiableV();
 
         if (rec->GetStream()->GetSize() == 0) {
-            PFRecordInfoV2 old;
-            old.posLo = 0;
-            old.posHi = 0;
-            old.size = 0;
-            old.usize = 0;
-            old.flags = 0;
-            old.compressed = 0;
-            if (mpIndex->DeleteRecord(&key, &old))
-                FreeSpace(old.posLo, old.posHi, old.size, 0, old.compressed == 0);
+            RecordInfo_006bcd70 old;
+            old.mPosition = 0;
+            old.mSize = 0;
+            old.mMemorySize = 0;
+            old.mFlags = 0;
+            old.mCompressed = 0;
+            if (mpIndex->DeleteRecord(&key, (PFRecordInfoV2*)&old))
+                FreeSpace(old.mPosition, old.mSize, old.mCompressed == 0);
 
-            PFRecordInfoV2 empty;
-            empty.posLo = 0;
-            empty.posHi = 0;
-            empty.size = 0;
-            empty.usize = 0;
-            empty.flags = 0;
-            empty.compressed = 0;
-            mpIndex->AddRecord(&key, &empty);
+            RecordInfo_006bcd70 empty;
+            empty.mPosition = 0;
+            empty.mSize = 0;
+            empty.mMemorySize = 0;
+            empty.mFlags = 0;
+            empty.mCompressed = 0;
+            mpIndex->AddRecord(&key, (PFRecordInfoV2*)&empty);
             mbIndexDirty = true;
 
             rec->Detach();
             rec->Release();
-            --mOpenRecords.mnSize;
-            RBTreeIncrement((RBNode*)it);
-            eastl::RBTreeErase((eastl::rbtree_node_base*)it, (eastl::rbtree_node_base*)mOpenRecords.Anchor());
-            mOpenRecords.mpAlloc->Free(it, 0x20);
+            mOpenRecords.erase(it);
             return true;
         }
     }
 
-    EA::IO::IStream* stream = &rec->mStream;
-    uint32 size = stream->GetSize();
-    void* pCompressed = 0;
+    EA::IO::IStream& stream = rec->mStream;
+    const uint32 size = stream.GetSize();
     uint32 cSize = 0;
+    void* pCompressed = 0;
     uint16 cFlags = 0;
     if (mbCompressionEnabled && (size - 0x32) <= 0xf423ce) {
         char* buf = static_cast<char*>(mpAllocator->Alloc(size + 0x10, "Resource/RecordData", 0));
         buf[size + 1] = 0;
         buf[size] = 0;
-        if (stream->SetPosition(0, EA::IO::kPositionTypeBegin) && size == stream->Read(buf, size)) {
+        if (stream.SetPosition(0, EA::IO::kPositionTypeBegin) && size == stream.Read(buf, size)) {
             if (!CompressIfSmaller(buf, size, &pCompressed, &cSize, &cFlags)) {
                 pCompressed = 0;
                 cFlags = 0;
@@ -1169,92 +1252,63 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
         mpAllocator->Free(buf, 0);
     }
 
-    uint32 diskLo = 0;
-    uint32 diskHi = 0;
-    uint64 storedSize = (pCompressed != 0) ? cSize : size;
-    bool bAlloc = false;
+    uint64 position = 0;
+    const uint32 storedSize = pCompressed ? cSize : size;
+    bool bAllocated;
     {
-        EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
-        if (mnAccessFlags != 0 && (mnAccessFlags & 2) != 0) {
-            uint64 allocated = (uint64)mHoleTable0.Allocate((uint32)storedSize, 0);
-            diskLo = (uint32)allocated;
-            diskHi = (uint32)(allocated >> 32);
-            bAlloc = true;
-        }
+        IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
+        bAllocated = AllocateSpace(&position, storedSize);
     }
 
-    PFRecordInfoV2 newEntry;
-    newEntry.posLo = diskLo;
-    newEntry.posHi = diskHi;
-    newEntry.size = (uint32)storedSize;
-    newEntry.usize = size;
-    newEntry.flags = cFlags;
-    newEntry.compressed = 0;
+    RecordInfo_006bcd70 newEntry;
+    newEntry.mPosition = position;
+    newEntry.mSize = storedSize;
+    newEntry.mMemorySize = size;
+    newEntry.mFlags = cFlags;
+    newEntry.mCompressed = 0;
 
-    bool result = false;
-    if (bAlloc) {
-        if (pCompressed != 0)
-            result = WriteFileSpan(pCompressed, newEntry.posLo, newEntry.posHi, cSize);
+    bool bWritten = false;
+    if (bAllocated) {
+        if (pCompressed)
+            bWritten = WriteFileSpan(pCompressed, (uint32)newEntry.mPosition, (uint32)(newEntry.mPosition >> 32), cSize);
         else
-            result = rec->DoRead(newEntry.posLo, newEntry.posHi, size);
+            bWritten = rec->DoRead((uint32)newEntry.mPosition, (uint32)(newEntry.mPosition >> 32), size);
     }
-    if (pCompressed != 0)
+    if (pCompressed)
         mpAllocator->Free(pCompressed, 0);
 
     bool bAdded = false;
     {
-        EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
-        if (result) {
-            PFRecordInfoV2 old;
-            old.posLo = 0;
-            old.posHi = 0;
-            old.size = 0;
-            old.usize = 0;
-            old.flags = 0;
-            old.compressed = 0;
-            if (mpIndex->DeleteRecord(&key, &old))
-                FreeSpace(old.posLo, old.posHi, old.size, 0, old.compressed == 0);
+        IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
+        if (bWritten) {
+            RecordInfo_006bcd70 old;
+            old.mPosition = 0;
+            old.mSize = 0;
+            old.mMemorySize = 0;
+            old.mFlags = 0;
+            old.mCompressed = 0;
+            if (mpIndex->DeleteRecord(&key, (PFRecordInfoV2*)&old))
+                FreeSpace(old.mPosition, old.mSize, old.mCompressed == 0);
 
-            mpIndex->AddRecord(&key, &newEntry);
+            mpIndex->AddRecord(&key, (PFRecordInfoV2*)&newEntry);
             mbIndexDirty = true;
             bAdded = true;
-        } else if (bAlloc) {
-            if ((diskLo | diskHi) != 0) {
-                if (storedSize != 0) {
-                    ((HoleTable*)&mHoleTable0)->FUN_006bfda0(diskLo, diskHi, (uint32)storedSize, (uint32)(storedSize >> 32));
-                    mbHoleTableDirty = true;
-                }
-            }
-        }
+        } else if (bAllocated)
+            FreeHole(position, storedSize);
 
-        RecNode* found2;
-        RecNode* it2 = *((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&found2), (void*)(&key)));
-        for (;;) {
-            if (it2 == end)
-                break;
-            if (it2->mKey.mInstance != key.mInstance)
-                break;
-            if (it2->mKey.mType != key.mType)
-                break;
-            if (it2->mKey.mGroup != key.mGroup)
-                break;
-            if (it2->mpValue == rec) {
-                --mOpenRecords.mnSize;
-                RBTreeIncrement((RBNode*)it2);
-                eastl::RBTreeErase((eastl::rbtree_node_base*)it2, (eastl::rbtree_node_base*)mOpenRecords.Anchor());
-                mOpenRecords.mpAlloc->Free(it2, 0x20);
+        for (RecIterator it = mOpenRecords.find(key); it != mOpenRecords.end() && it->mKey.mInstance == key.mInstance && it->mKey.mType == key.mType && it->mKey.mGroup == key.mGroup; ++it) {
+            if (it->mpValue == rec) {
+                mOpenRecords.erase(it);
                 rec->Detach();
                 rec->Release();
                 break;
             }
-            it2 = (RecNode*)RBTreeIncrement((RBNode*)it2);
         }
     }
 
     return bAdded;
 }
 
-// @ 0x006bdc50
 namespace {
 struct WString16Ctor {
     wchar_t* mpBegin;
@@ -1273,7 +1327,7 @@ struct WString16Ctor {
 
 struct FileStreamV2Ctor {
     char mData[0x434];
-    FileStreamV2Ctor(const void* params); // 0x00929220
+    FileStreamV2Ctor(const wchar_t* path) { reinterpret_cast<mig_00928b00::BigFile*>(this)->FUN_00929220(path); }
     ~FileStreamV2Ctor();                   // 0x00929450
     void AddRef();                         // 0x00928e10
 };
@@ -1281,7 +1335,7 @@ struct FileStreamV2Ctor {
 struct PFHoleTableV2Ctor {
     int mField0;
     char mStorage[0x24];
-    PFHoleTableV2Ctor();  // 0x006bf5a0
+    PFHoleTableV2Ctor() { reinterpret_cast<PFHoleTable*>(this)->FUN_006bf5a0(); }
     ~PFHoleTableV2Ctor(); // 0x006bef60
 };
 
@@ -1305,15 +1359,17 @@ struct RecMapCtor {
         return u.node;
     }
 
+    struct AnchorInit { RecNode* r; RecNode* l; RecNode* p; uint32 c; };
     RecMapCtor(ICoreAllocator* alloc)
     {
-        mLeft = 0;
-        RecNode* a = Anchor();
-        a->mParent = 0;
-        *(int*)&a->mnColor = 0;
+        *(AnchorInit*)Anchor() = AnchorInit();
         mpAlloc = alloc;
         mnFlags = 0;
-        _ReadWriteBarrier();
+        reset();
+    }
+    void reset()
+    {
+        RecNode* a = Anchor();
         a->mRight = a;
         mLeft = a;
         mParent = 0;
@@ -1348,9 +1404,8 @@ struct DbpfBaseCtor : public DbpfRefCountBaseCtor {
 
 struct HeaderInfoCtor {
     uint32 mData[12];
-    HeaderInfoCtor(float& outRatio15) {
+    HeaderInfoCtor() {
         memset(this, 0, sizeof(*this));
-        outRatio15 = kRatio015;
     }
 };
 
@@ -1358,8 +1413,8 @@ struct HeaderInfoCtor {
 struct DbpfCtorView : public DbpfBaseCtor {
     struct VtblInit {
         VtblInit(DbpfCtorView* self) {
-            *(void* volatile*)&self->mpVtblPrimary = kVtblDbpfPrimary;
-            *(void* volatile*)&self->mpVtblSecondary = kVtblDbpfSecondary;
+            self->mpVtblPrimary = kVtblDbpfPrimary;
+            self->mpVtblSecondary = kVtblDbpfSecondary;
         }
     };
 
@@ -1412,15 +1467,17 @@ struct DbpfCtorView : public DbpfBaseCtor {
           mFile(0),
           mIndexMutex(0, true),
           mReadWriteMutex(0, true),
-          mpIndex((mfCompressRatio = kRatio095, (PFIndexV2*)0)),
+          mpIndex(0),
           mbIndexDirty(false),
           mnUserMajor(0),
           mnUserMinor(0),
           mbCompressionEnabled(true),
+          mfCompressRatio(kRatio095),
           mOpenRecords(mpAllocator),
-          mHeaderInfo(mfHoleRatio),
+          mHeaderInfo(),
           mbHeaderDirty(false),
           mnHoleFlags(0x12),
+          mfHoleRatio(kRatio015),
           mHoleTable0(),
           mHoleTable1(),
           mbHoleTableDirty(false),
@@ -1440,6 +1497,7 @@ struct DbpfCtorView : public DbpfBaseCtor {
 #pragma pack(pop)
 }  // namespace
 
+// @ 0x006bdc50
 void* DatabasePackedFile::Construct(const wchar_t* path, ICoreAllocator* alloc)
 {
     __assume(this != 0);
@@ -1447,112 +1505,106 @@ void* DatabasePackedFile::Construct(const wchar_t* path, ICoreAllocator* alloc)
     return new (this) DbpfCtorView(path, alloc);
 }
 
+// Opens the record with the given key, or creates it, as `disposition` says: 1 create only when missing, 2 create in any
+// case, 3 open only when present, 4 open or create, 5 replace one that is present, 6 four for writing and three for
+// reading.  Without `ppRecord` it only tells whether the record exists.
 // @ 0x006bde30
 bool DatabasePackedFile::OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desiredAccess,
-                              int createDisposition, char flag, PFRecordInfoOut* pInfo)
+                              int disposition, uint32 flags, PFRecordInfoOut* pInfo)
 {
     PFRecordV2* record = 0;
     if ((desiredAccess & 3) != 0) {
-        EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
-        if (mnAccessFlags == 0)
-            AutoOpen();
-        if (mnAccessFlags != 0) {
-            PFRecordInfoV2* rec = mpIndex->FindRecord(key);
-            bool found = (rec != 0);
-            bool create = false;
+        {
+            IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
+            if (mnAccessFlags == 0)
+                AutoOpen();
+            if (mnAccessFlags != 0) {
+                PFRecordInfoV2* const info = mpIndex->FindRecord(key);
+                const bool found = info != 0;
+                bool create = false;
 
-            if (found && pInfo != 0) {
-                pInfo->mFormat = 0xffffffff;
-                pInfo->mOffset = rec->size;
-                pInfo->mSize = rec->usize;
-                pInfo->mCompression = rec->flags;
-            }
-            if (ppRecord == 0)
-                return found;
-
-            int disposition = createDisposition;
-            if (disposition == 6)
-                disposition = ((desiredAccess & 2) != 0) + 3;
-
-            bool reject;
-            if (found)
-                reject = (disposition == 1);
-            else
-                reject = (disposition == 3 || disposition == 5);
-            if (reject || (mnAccessFlags & desiredAccess) != desiredAccess)
-                return false;
-
-            if (disposition == 2 || disposition == 5)
-                create = true;
-            RecNode* end = mOpenRecords.Anchor();
-            bool addEmpty = false;
-
-            if (!found) {
-                record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
-                if (record != 0) {
-                    MakeIndexModifiableV();
-                    addEmpty = true;
+                if (found && pInfo != 0) {
+                    pInfo->mFormat = 0xffffffff;
+                    pInfo->mOffset = info->size;
+                    pInfo->mSize = info->usize;
+                    pInfo->mCompression = info->flags;
                 }
-            } else {
-                if (((desiredAccess & 2) == 0 || !create) &&
-                    rec->flags != 0 && (flag & 1) == 0)
-                    return false;
+                if (ppRecord == 0)
+                    return found;
 
-                RecNode* node = 0;
-                if ((desiredAccess & 2) == 0) {
-                    RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&node), (void*)(key)));
-                    if (*it == end) {
-                        record = CreateReadRecord(desiredAccess, rec, key);
-                    } else {
-                        PFRecordV2* openInfo = (*it)->mpValue;
-                        if (openInfo->mnMagic == 0x6492fe4)
-                            record = CreateSharedRecord(desiredAccess, openInfo, key);
-                    }
+                if (disposition == 6)
+                    disposition = (desiredAccess & 2) ? 4 : 3;
+                if (found) {
+                    if (disposition == 1)
+                        return false;
                 } else {
-                    RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&node), (void*)(key)));
-                    if (*it == end) {
-                        if (create) {
-                            record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
-                            if (record != 0) {
-                                MakeIndexModifiableV();
-                                DeleteRecordByKey(key);
-                                addEmpty = true;
-                            }
-                        } else if (rec->flags == 0) {
-                            record = CreateWriteRecord(desiredAccess, rec->posLo, rec->posHi, rec->size, key);
-                        } else {
-                            void* buffer = mpAllocator->Alloc(rec->usize, "Resource/Raw", 0);
-                            if (buffer != 0) {
-                                if (DecompressRecord(rec->flags, rec->posLo,
-                                                     rec->posHi, rec->size,
-                                                     rec->usize, buffer))
-                                    record = CreateMemoryRecord(desiredAccess, buffer, rec->usize, key);
-                                if (record == 0)
-                                    mpAllocator->Free(buffer, 0);
+                    if (disposition == 3)
+                        return false;
+                    if (disposition == 5)
+                        return false;
+                }
+                if ((mnAccessFlags & desiredAccess) != desiredAccess)
+                    return false;
+                if (disposition == 2 || disposition == 5)
+                    create = true;
+
+                bool addEmpty = false;
+                if (found) {
+                    if (!((desiredAccess & 2) != 0 && create) && info->flags != 0 && (flags & 1) == 0)
+                        return false;
+                    if ((desiredAccess & 2) != 0) {
+                        if (mOpenRecords.find(*key) == mOpenRecords.end()) {
+                            if (create) {
+                                record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
+                                if (record != 0) {
+                                    MakeIndexModifiableV();
+                                    DeleteRecordByKey(key);
+                                    addEmpty = true;
+                                }
+                            } else if (info->flags != 0) {
+                                void* const buffer = mpAllocator->Alloc(info->usize, "Resource/Raw", 0);
+                                if (buffer != 0) {
+                                    if (DecompressRecord(info->flags, info->posLo, info->posHi, info->size, info->usize, buffer))
+                                        record = CreateMemoryRecord(desiredAccess, buffer, info->usize, key);
+                                    if (record == 0)
+                                        mpAllocator->Free(buffer, 0);
+                                }
+                            } else {
+                                record = CreateWriteRecord(desiredAccess, info->posLo, info->posHi, info->size, key);
                             }
                         }
+                    } else {
+                        RbIter it;
+                        ((RbTree_00a21dc0*)&mOpenRecords)->Find((void**)&it.p, (void*)key);
+                        if (it != mOpenRecords.end()) {
+                            if (it.p->mpValue->mnMagic == 0x6492fe4)
+                                record = CreateSharedRecord(desiredAccess, it.p->mpValue, key);
+                        } else {
+                            record = CreateReadRecord(desiredAccess, info, key);
+                        }
+                    }
+                } else {
+                    record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
+                    if (record != 0) {
+                        MakeIndexModifiableV();
+                        addEmpty = true;
                     }
                 }
-            }
-
-            if (addEmpty) {
-                PFRecordInfoV2 empty = {};
-                mpIndex->AddRecord(key, &empty);
-            }
-            if (record != 0) {
-                record->AddRef();
-                OpenRecordPair pair;
-                pair.mKey = *key;
-                pair.mpRecord = record;
-                ((::T008da3a0*)&mOpenRecords)->FUN_008da3a0(&desiredAccess, (int)(&pair));
+                if (addEmpty)
+                    mpIndex->AddRecord(key, (const PFRecordInfoV2*)&RecordInfo_006bcd70());
+                if (record != 0) {
+                    record->AddRef();
+                    ((::T008da3a0*)&mOpenRecords)->FUN_008da3a0(&desiredAccess, (int)&PFPair(*key, record));
+                }
             }
         }
+        if (record != 0)
+            record->AddRef();
     }
 
-    if (record != 0)
-        record->AddRef();
-    if (ppRecord != 0)
-        *ppRecord = record;
+    if (ppRecord == 0)
+        return record != 0;
+    *ppRecord = record;
     return record != 0;
 }
 
@@ -1561,10 +1613,10 @@ bool DatabasePackedFile::ReadIndex()
 {
     bool result = false;
     if (IndexImageSize() != 0) {
-        if (mFile.SetPosition(IndexReadOffset(), IndexReadSize(), 0)) {
+        if (mFile.Seek(IndexOffset(), 0)) {
             IndexReadBuffer buffer(IndexBufferSize(), AllocTag());
 
-            if (mFile.Read(buffer.mpBegin, IndexBufferSize()) != 0) {
+            if (mFile.Read(buffer.mpBegin, IndexSize()) != 0) {
                 if (mpIndex == 0)
                     mpIndex = CreateIndexV(3);
                 if (mpIndex != 0) {
@@ -1592,46 +1644,63 @@ bool DatabasePackedFile::ReadIndex()
     return result;
 }
 
+// Writes a record whose data is already compressed (or not) as it stands, in place of any record with the same key.
 // @ 0x006be350
-bool DBPWriteHelper::WriteRecord(DatabasePackedFile* self, uint32 instance, uint32 type, uint32 group, uint16 flags)
+bool DatabasePackedFile::WriteRecordRaw(const Key& key, const void* data, uint32 size, uint32 sizeDecompressed,
+                                        uint16 compressionType)
 {
-    Key key;
-    key.mInstance = instance;
-    key.mType = type;
-    key.mGroup = group;
+    bool result = false;
+    uint64 position = 0;
+    PFRecordV2* record;
+    bool allocated;
 
-    EA::Thread::AutoLock lock(self->mIndexMutex, kMutexTimeout);
-    if ((self->mnAccessFlags & 2) == 0)
-        return false;
-    if (self->mnAccessFlags == 0 && !self->AutoOpen())
-        return false;
+    {
+        IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
+        const bool ready = (mnAccessFlags & 2) != 0 && (mnAccessFlags != 0 || AutoOpen());
+        if (!ready)
+            return false;
+        if (mOpenRecords.find(key) != mOpenRecords.end())
+            return false;
 
-    RecNode* end = self->mOpenRecords.Anchor();
-    RecNode* found = 0;
-    RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&self->mOpenRecords)->Find((void**)(&found), (void*)(&key)));
-    if (*it != end)
-        return false;
-
-    PFRecordV2* record = self->CreateWriteRecord(2, 0, 0, 0, &key);
-    if (record == 0)
-        return false;
-    record->AddRef();
-
-    OpenRecordPair pair;
-    pair.mKey = key;
-    pair.mpRecord = record;
-    ((::T008da3a0*)&self->mOpenRecords)->FUN_008da3a0(&flags, (int)(&pair));
-    self->MakeIndexModifiableV();
-
-    bool written = self->WriteFileSpan(record, instance, type, group);
-
-    RecNode* found2 = 0;
-    RecNode** it2 = ((RecNode**)((::RbTree_00a21dc0*)&self->mOpenRecords)->Find((void**)(&found2), (void*)(&key)));
-    if (*it2 != end) {
-        --self->mOpenRecords.mnSize;
-        record->Release();
-        self->mpAllocator->Free(*it2, 0x20);
+        // An open record keeps others from opening the key while the data is written.
+        record = CreateWriteRecord(2, 0, 0, 0, &key);
+        record->AddRef();
+        mOpenRecords.insert(PFPair(key, record), RecMapTag());
+        MakeIndexModifiableV();
+        allocated = size == 0 || AllocateSpace(&position, size);
     }
-    self->mbIndexDirty = true;
-    return written;
+
+    if (allocated)
+        result = size == 0 || WriteFileSpan(data, (uint32)position, (uint32)(position >> 32), size);
+
+    {
+        IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
+        RbIter it;
+        ((RbTree_00a21dc0*)&mOpenRecords)->Find((void**)&it.p, (void*)&key);
+        mOpenRecords.erase(it);
+        record->Release();
+
+        if (result) {
+            RecordInfo_006bcd70 replaced;
+            replaced.mPosition = 0;
+            replaced.mSize = 0;
+            replaced.mMemorySize = 0;
+            replaced.mFlags = 0;
+            replaced.mCompressed = 0;
+            if (mpIndex->DeleteRecord(&key, (PFRecordInfoV2*)&replaced))
+                FreeSpace(replaced.mPosition, replaced.mSize, replaced.mCompressed == 0);
+
+            RecordInfo_006bcd70 written;
+            written.mPosition = position;
+            written.mSize = size;
+            written.mMemorySize = sizeDecompressed;
+            written.mFlags = compressionType;
+            written.mCompressed = 0;
+            mpIndex->AddRecord(&key, (const PFRecordInfoV2*)&written);
+            mbIndexDirty = true;
+        } else if (allocated && size != 0) {
+            FreeSpace(position, size, 1);
+        }
+    }
+    return result;
 }

@@ -7,6 +7,7 @@
 #include "SP/cCommunity.h"
 #include "SP/cCity.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cSpatialObject.h"
 #include "SP/cCombatant.h"
 #include "cSPUILayout.h"
 
@@ -297,6 +298,7 @@ struct CreatureInner {
 struct CreatureModel {
     char           pad000[8];
     CreatureAnim   mAnim;                      // 0x08 (the animation state, masks at 0x1c8 / 0x1cc)
+    uint8_t        mPad1d0[8];
     unsigned       mTypeId1d8;                 // 0x1d8 (0xb46e8803 / 0x5218bb3 magic ids)
     char           pad1dc[0x600 - 0x1dc];
     CreatureInner* mpInner600;                 // 0x600
@@ -323,6 +325,7 @@ struct AbilityInfo {
 struct AbilitySlotRecord {
     char  pad00[4];
     float mFloat4;                             // +0x04
+    char  pad08[8];
 };
 struct AbilityCreature {
     void**         mpVftable;                  // 0x000
@@ -332,6 +335,7 @@ struct AbilityCreature {
     unsigned char  mByte137;                   // 0x137
     char           pad138[0xb4c - 0x138];
     CreatureModel* mpModelBC;                  // 0xb4c
+    char           padb50[0xb58 - 0xb50];
     unsigned       mFlagsB58;                  // 0xb58
     char           padb5c[0xb5e - 0xb5c];
     unsigned char  mByteB5E;                   // 0xb5e (non-zero => ability not usable)
@@ -372,26 +376,46 @@ int __cdecl FUN_00d1e4b0(TuningObj* param_1, cCreature* param_2, IVtbl* param_3)
     }
     return 0;
 }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+namespace SP { void * SpeciesRelationshipManager(); }
 
+struct il2c_gm0_s00d1e530 { int m(); };
+typedef int (il2c_gm0_s00d1e530::*il2c_gp0_s00d1e530)();
+struct il2c_vc1_s00d1e530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_gm2_s00d1e530 { int m(); };
+typedef int (il2c_gm2_s00d1e530::*il2c_gp2_s00d1e530)();
+extern "C" unsigned char g_01654c10[];
 // @ 0x00d1e530
 __declspec(noinline) int __cdecl FUN_00d1e530(TuningObj* param_1, IVtbl* param_2, cCreature* param_3, IVtbl* param_4)
 {
-    if (param_4 == 0)
-        return 3;
-    if (SP::GetCurrentGameMode() == 0x1654c10) {
-        IVtbl* x = (IVtbl*)param_4->SlotC();
-        int a = x->Slot4c();
-        int b = param_2->Slot4c();
-        if (a == b)
-            return 0xc;
+    int t1039;
+    if ((int)param_4 == 0) {
+        return (int)(((int)((int)param_4 + 3)));
     }
-    if (param_3 != 0) {
-        if (param_3->mFlagB5e != 0)
+    if ((int)SP::GetCurrentGameMode() == (int)g_01654c10) {
+        int t1014 = (int)(((il2c_gm0_s00d1e530*)param_4)->*(*(il2c_gp0_s00d1e530*)&(*(int*)((char*)(((int)(*(int*)(char*)param_4))) + 12))))();
+        int t1020 = (int)((il2c_vc1_s00d1e530*)t1014)->s19();
+        if (t1020 == (int)(((il2c_gm2_s00d1e530*)param_2)->*(*(il2c_gp2_s00d1e530*)&(*(int*)((char*)(((int)(*(int*)(char*)param_2))) + 76))))()) {
+            t1039 = 12;
+            return t1039;
+        }
+    }
+    if ((int)param_3 != 0) {
+        if (*(unsigned char*)((char*)param_3 + 2910) != 0) {
             return 7;
-        if (((::CCM_s00c0_ddb0*)param_3)->e8d0((int)(param_2), 6) != 0)
-            return 0xc;
+        }
+        if ((unsigned char)((int)((CCM_s00c0_ddb0*)(int)param_3)->e8d0((int)param_2, 6)) != (unsigned char)0) {
+            t1039 = 12;
+            return t1039;
+        }
     }
-    return FUN_00d1e4b0(param_1, param_3, param_4);
+    return (int)((int(__cdecl*)(...))&FUN_00d1e4b0)(param_1, param_2, param_4);
 }
 
 // @ 0x00d1e5c0
@@ -441,46 +465,62 @@ void __cdecl FUN_00d1e670(void)
 namespace SP {
 __declspec(noinline) bool AbilityIsBeingTaughtToBaby(int param_1)
 {
-    if (param_1 == -1)
-        return false;
-    TrainObj* o = (TrainObj*)DramaManagerInstance();
-    if (((o->mFlags6c >> 4) & 1u) == 0)
-        return false;
-    o = (TrainObj*)DramaManagerInstance();
-    AgentLink* a = (AgentLink*)o->mpAgent;
-    if (a == 0)
-        return false;
-    TrainData* d = (TrainData*)a->mpData;
-    if (d->mRecs[0].mTag != 0xb413edc5)
-        return false;
-    unsigned idx = d->mRecs[0].mIndex;
-    return param_1 == d->mRecs[idx].mId;
+    bool t1020;
+    if ((int)param_1 != (-1)) {
+        if ((unsigned char)((unsigned char)((unsigned int)(((int)(*(int*)((char*)(int)DramaManagerInstance() + 108)))) >> 4) & (unsigned char)1) != (unsigned char)0) {
+            int t1011 = (int)DramaManagerInstance() + 20;
+            if (((int)(*(int*)t1011)) != 0) {
+                if (*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)t1011))) + 2892)))) + 472) == (-1273762363)) {
+                    int t1014 = ((int)(*(int*)((char*)(((int)(*(int*)t1011))) + 2892)));
+                    return ((((int)param_1 == (int)(*(int*)((char*)(((int)(*(int*)((char*)t1014 + 476))) * 172) + t1014 + 360)))));
+                }
+            }
+        }
+    }
+    return false;
 }
 }  // namespace SP
 
+struct il2c_gm0_s00d1e720 { int m(); };
+typedef int (il2c_gm0_s00d1e720::*il2c_gp0_s00d1e720)();
 // @ 0x00d1e720
 __declspec(noinline) extern "C" int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2) throw(...)
 {
-    if (param_2 == 0)
-        return 4;
-    void* key = FUN_00c0bc00((CB*)param_2);
-    int res = ((Goal*)SP::SpeciesRelationshipManager())->Resolve(key, param_2, param_1);
-    if (res == 5 && ((cAgentOrderManager*)((OrderLink*)param_2)->mpOrder)->FindSlot(2, 1, 0, 0) == -1)
-        return 1;
-    if (param_2->mFlagB5e != 0)
-        return 1;
-    if (((::CCM_s00c0_ddb0*)param_2)->e6a0() == 0 && ((IVtbl*)param_2)->SlotD4() != 0)
-        return 6;
-    if (((DataLink*)param_1)->mpData->mTag == 0x941bd4bf) {
-        SocialData* p = ((DataLink*)param_2)->mpData;
-        if (p->mTag != 0x341bd4be)
-            return 5;
-        InnerObj* in = (InnerObj*)p->mpInner;
-        if (in && in->mTag8 == 0x14fcf96e && in->mFlag1e4 == 0)
-            return 5;
-        return 0;
+    int t1007, t1013, t1017, t1018, t1044;
+    if ((int)param_2 == 0) {
+        return (int)(((int)((int)param_2 + 4)));
     }
-    return 0;
+    int t1014 = (int)((Goal*)(((int)SP::SpeciesRelationshipManager())))->Resolve((void const *)((int)FUN_00c0bc00((CB*)param_2)), (void *)param_2, (void *)param_1);
+    if (!(t1014 != 5 || (t1017 = (int)(*(int*)((char*)param_2 + 2888)), t1018 = (int)((cAgentOrderManager*)t1017)->FindSlot(2, 1, 0, 0), t1018 != (-1))) || *(unsigned char*)((char*)param_2 + 2910) != 0) {
+        return 1;
+    }
+    if (((int)((CCM_s00c0_ddb0*)param_2)->e6a0()) == 0) {
+        int t1031 = (int)(((il2c_gm0_s00d1e720*)param_2)->*(*(il2c_gp0_s00d1e720*)&(*(int*)((char*)(((int)(*(int*)(char*)param_2))) + 212))))();
+        if ((unsigned char)t1031 != (unsigned char)0) {
+            return 6;
+        }
+    }
+    if (*(int*)((char*)(((int)(*(int*)((char*)param_1 + 2892)))) + 472) == (-1810115393)) {
+        int t1038 = *(int*)((char*)param_2 + 2892);
+        if (*(int*)((char*)t1038 + 472) == 874239166) {
+            int t1039 = *(int*)((char*)t1038 + 1536);
+            if (t1039 == 0) {
+                t1044 = 0;
+                return t1044;
+            }
+            if (*(int*)((char*)t1039 + 8) != 352123246) {
+                t1044 = 0;
+                return t1044;
+            }
+            if (*(unsigned char*)((char*)t1039 + 484) != 0) {
+                t1044 = 0;
+                return t1044;
+            }
+        }
+        return 5;
+    }
+    t1044 = 0;
+    return t1044;
 }
 
 // @ 0x00d1e7f0
@@ -819,6 +859,11 @@ struct IdVec {                            // grow-able uint32 vector
     uint32_t* mpBegin;                    // +0x00
     uint32_t* mpEnd;                      // +0x04
     uint32_t* mpCap;                      // +0x08
+    uint32_t  mAllocator[2];              // +0x0c
+    IdVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~IdVec() { if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    int operator[](uint32_t i) const { return (int)mpBegin[i]; }   // ids switch as signed
 };
 
 // @ 0x00d1f070
@@ -959,21 +1004,22 @@ void __cdecl FUN_00d1f3c0(void)
 }
 
 // @ 0x00d1f400
+// Does the player own the part that gives this ability?  The answers are two cached 32-bit flag words (one bit per
+// ability type, types 0..63); when they are not cached yet they are rebuilt from the ids of the player's parts.
 __declspec(noinline) bool __cdecl FUN_00d1f400(uint32_t param_1)
 {
     uint32_t tag = *(uint32_t*)(param_1 + 8);
 
-    SP::cTerrainEditor* terr = (SP::cTerrainEditor*)SP::NounManager();
-    cTerrainEditor_s00d1_f400* sphere = (cTerrainEditor_s00d1_f400*)terr->GetCurrentTerrainSphere();
+    cTerrainEditor_s00d1_f400* sphere =
+        (cTerrainEditor_s00d1_f400*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
 
-    uint32_t foundA = 0;
-    uint32_t foundB = 0;
+    uint32_t foundA = 0;   // high word: ability types 32..63
+    uint32_t foundB = 0;   // low word:  ability types 0..31
     IdVec vec;
-    vec.mpBegin = 0; vec.mpEnd = 0; vec.mpCap = 0;
-
     uint32_t nameA;
     uint32_t nameB;
 
+    bool hasAbilityFlags = true;
     switch (SP::GetCurrentGameMode()) {
     case SP::kTribeMode:
         nameA = 0x5ff7baf;
@@ -987,204 +1033,179 @@ __declspec(noinline) bool __cdecl FUN_00d1f400(uint32_t param_1)
         SP::W1G2_55::GetPartPropertyVector((unsigned int)sphere->mpListA, (SP::W1G2_55::SimpleVectorU32_s555cc0 *)&vec);
         break;
     default:
-        if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
-            operator delete[](vec.mpBegin);
-        return false;
+        hasAbilityFlags = false;
+        break;
     }
 
-    bool okA = ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameA, (int*)&foundA);
-    if (okA == 0 || ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameB, (int*)&foundB) == 0) {
-        uint32_t n;
-        uint32_t flags = 0;
-        switch (SP::GetCurrentGameMode()) {
-        case SP::kTribeMode:
-            n = vec.mpEnd - vec.mpBegin;
-            for (uint32_t i = 0; i < n; i++) {
-                int id = (int)vec.mpBegin[i];
-                if (id < -0x11f3edc6) {
-                    if (id == -0x11f3edc7)         flags |= 0x200000;
-                    else if (id == -0x49d6a8dc)    flags |= 0x800000;
-                    else if (id == -0x3867e9cf)    flags |= 0x1000000;
-                    else if (id == -0x1a0caa4d)    flags |= 0x100000;
-                } else if (id == 0x27cb4512)       flags |= 0x2000000;
-                else if (id == 0x5961d110)         flags |= 0x400000;
+    if (hasAbilityFlags) {
+        unsigned long long flags = 0;
+        if (!((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameA, (int*)&foundA) ||
+            !((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameB, (int*)&foundB)) {
+            switch (SP::GetCurrentGameMode()) {
+            case SP::kTribeMode:
+                for (uint32_t i = 0; i < vec.size(); i++) {
+                    switch (vec[i]) {
+                    case 0xe5f355b3: flags |= 1ULL << 52; break;
+                    case 0xc7981631: flags |= 1ULL << 56; break;
+                    case 0xb6295724: flags |= 1ULL << 55; break;
+                    case 0xee0c1239: flags |= 1ULL << 53; break;
+                    case 0x5961d110: flags |= 1ULL << 54; break;
+                    case 0x27cb4512: flags |= 1ULL << 57; break;
+                    }
+                }
+                break;
+            case SP::kCreatureMode:
+                for (uint32_t i = 0; i < vec.size(); i++) {
+                    switch (vec[i]) {
+                    case 0x630ad0eb: flags |= 1ULL << 51; break;
+                    case 0x03419db6: flags |= 1ULL << 50; break;
+                    case 0xe4237bd6: flags |= 1ULL << 49; break;
+                    }
+                }
+                break;
             }
-            break;
-        case SP::kCreatureMode:
-            n = vec.mpEnd - vec.mpBegin;
-            for (uint32_t i = 0; i < n; i++) {
-                uint32_t id = vec.mpBegin[i];
-                if (id == 0xe4237bd6)          flags |= 0x20000;
-                else if (id == 0x03419db6)     flags |= 0x40000;
-                else if (id == 0x630ad0eb)     flags |= 0x80000;
-            }
-            break;
+            foundA = (uint32_t)(flags >> 32);
+            foundB = (uint32_t)flags;
+            ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(nameA, foundA);
+            ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(nameB, foundB);
         }
-        foundA = flags;
-        foundB = 0;
-        ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(nameA, flags);
-        ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(nameB, foundB);
+
+        unsigned long long bits = ((unsigned long long)foundA << 32) | foundB;
+        return (bits & (1ULL << tag)) != 0;
     }
 
-    // Pack the pair as (high=foundA, low=foundB) and test bit `tag`.
-    unsigned long long bits = (unsigned long long)foundB
-                            | ((unsigned long long)foundA << 32);
-    unsigned long long mask = 1ULL << tag;
-    bool result = (bits & mask) != 0;
-
-    if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
-        operator delete[](vec.mpBegin);
-    return result;
+    return false;
 }
 
+static __forceinline bool TestBit(unsigned bits, int n) { return (bits >> n) & 1; }
+
+// Can the creature use the ability on its current target now?  0: yes; any other value is the reason why not.
 // @ 0x00d1f650
-extern "C" unsigned int F_d1f650(AbilityCreature* self, int abilityId) throw(...)
+namespace SP {
+unsigned int CanUseAbility(AbilityCreature* self, int abilityId)
 {
     if (self->mpModelBC->mAnim.Find(0, 0x20000) != 0)
         return 1;
 
-    if (((((ModeState*)DramaManagerInstance())->mBits6C >> 4) & 1) != 0 && ((self->mFlagsB58 >> 9) & 1) != 0)
+    if (TestBit(((ModeState*)DramaManagerInstance())->mBits6C, 4) && TestBit(self->mFlagsB58, 9))
         return SP::AbilityIsBeingTaughtToBaby(abilityId) == 0;
 
     if (self->mByteB5E != 0)
         return 1;
 
-    void** vt = self->mpVftable;
-    if (((CreatureTypeVfn)vt[0x20 / 4])(self) == 0x18eb45e
-        && (self->mpModelBC->mAnim.mMask0 & 0x1000) != 0)
+    if (((CreatureTypeVfn)self->mpVftable[0x20 / 4])(self) == 0x18eb45e
+        && (*(uint64_t*)&self->mpModelBC->mAnim.mMask0 & 0x1000) != 0)
         return 1;
 
-    AbilityInfo* info = ((ResolveAbilityVfn)vt[0xb4 / 4])(self, abilityId);
+    AbilityInfo* info = ((ResolveAbilityVfn)self->mpVftable[0xb4 / 4])(self, abilityId);
 
-    float range = info->mFloat104;
-    if (range > 0.0f && range > self->mRangeE58)
+    if (info->mFloat104 > 0.0f && info->mFloat104 > self->mRangeE58)
         return 1;
 
-    void* target = ((Simulator_cCreatureBase*)self)->GetTargetAsCreature();
+    AbilityCreature* target = (AbilityCreature*)((Simulator_cCreatureBase*)self)->GetTargetAsCreature();
     void* other = ((SP::cSPCreatureBase*)self)->GetTargetObject();
-    TuningObj* tuning = (TuningObj*)info;
-    FlagSetObj* flags = (FlagSetObj*)self;
 
     switch (info->mType) {
+    case 0xd:
+        if (FUN_00d1e8d0((FlagSetObj*)self, abilityId))
+            return 8;
+        break;
     case 0x11:
-        if (self->mByte137 != 0)
-            return 0;
-        return 9;
-
+        if (self->mByte137 == 0)
+            return 9;
+        break;
+    case 0x53:
+        if (self->mByte137 == 0 && (self->mFlags110 & 0x1000) == 0)
+            return 9;
+        if (info->mFloatAC > self->mRangeE58)
+            return 9;
+        break;
     case 0x12:
-        if (self->mByte137 == 1)
+        if (self->mByte137 == 1 || ((ScriptState*)CreatureFlags())->mValue8 == 0
+            || self->FUN_00c0e0c0(0x5485a4c) || self->FUN_00c0e0c0(0x77300ff))
             return 1;
-        if (((ScriptState*)CreatureFlags())->mValue8 == 0)
+        break;
+    case 0x51:
+        if (self->mByte137 == 1 || (self->mFlags110 & 0x1000) != 0
+            || ((ScriptState*)CreatureFlags())->mValue8 == 0
+            || self->FUN_00c0e0c0(0x5485a4c) || self->FUN_00c0e0c0(0x77300ff)
+            || info->mFloatAC > self->mRangeE58)
             return 1;
-        if (self->FUN_00c0e0c0(0x5485a4c) != 0)
-            return 1;
-        if (self->FUN_00c0e0c0(0x77300ff) == 0)
-            return 0;
-        return 1;
-
-    case 0x1e: case 0x1f: case 0x20: case 0x21:
-    case 0x3d: case 0x3e: case 0x41: case 0x42: case 0x48: case 0x4a:
-        {
-            unsigned r = FUN_00d1e530(tuning, (IVtbl*)flags, (cCreature*)target, (IVtbl*)other);
-            if (r != 0)
-                return r;
-        }
-        // falls through to the shared tail of the plain "use" cases
-    case 0xd: case 0x27: case 0x50: case 0x52:
-        if (FUN_00d1e8d0(flags, abilityId) != 0)
-            return 8;
-        return 0;
-
-    case 0x22: case 0x23: case 0x24: case 0x25:
-    case 0x40: case 0x4c: case 0x4d: case 0x4e: case 0x4f:
-    case 0x54: case 0x55: case 0x56:
-        {
-            float r = info->mFloat104;
-            if (r > 0.0f && r > self->mRangeE58)
-                return 1;
-            unsigned s = (unsigned)SP_CanSocial((cCreature*)self, (cCreature*)target);
-            if (s != 0)
-                return s;
-        }
-        return 0;
-
-    case 0x31: case 0x32: case 0x33:
-        if (SP::GetCurrentGameMode() != SP::kCreatureMode)
-            return 1;
-        if (FUN_00d1f400((unsigned int)tuning) == 0)
-            return 10;
-        if (FUN_00d1e8d0(flags, abilityId) != 0)
-            return 8;
-        return 0;
-
-    case 0x34: case 0x35: case 0x36: case 0x37: case 0x38: case 0x39:
-        if (SP::GetCurrentGameMode() != SP::kTribeMode)
-            return 1;
-        if (FUN_00d1f400((unsigned int)tuning) == 0)
-            return 10;
-        {
-            AbilityCreature* leader = (AbilityCreature*)
-                (SP::NounManager()->GetPlayerTribe())->GetLeader();
-            if (leader == 0 || leader->mByteB5E != 0
-                || (leader->mpModelBC->mAnim.mMask1 & 0x10000) != 0)
-                return 0xb;
-            if (FUN_00d1e8d0(flags, abilityId) != 0)
-                return 0xf;
-        }
-        return 0;
-
+        break;
     case 0x49:
-        if (target == 0) {
-            if (other != 0)
+        if (target != 0) {
+            if (target->FUN_00c0c0e0())
                 return 7;
-        } else if (((AbilityCreature*)target)->FUN_00c0c0e0() != 0) {
+        } else if (other != 0) {
             return 7;
         }
         {
-            unsigned r = FUN_00d1e530(tuning, (IVtbl*)flags, (cCreature*)target, (IVtbl*)other);
+            unsigned r = FUN_00d1e530((TuningObj*)info, (IVtbl*)self, (cCreature*)target, (IVtbl*)other);
             if (r != 0)
                 return r;
-            if (FUN_00d1e8d0(flags, abilityId) != 0)
+            if (FUN_00d1e8d0((FlagSetObj*)self, abilityId))
                 return 8;
         }
-        return 0;
-
+        break;
     case 0x4b:
         if (target == 0 && other != 0)
             return 7;
         {
-            unsigned r = FUN_00d1e530(tuning, (IVtbl*)flags, (cCreature*)target, (IVtbl*)other);
+            unsigned r = FUN_00d1e530((TuningObj*)info, (IVtbl*)self, (cCreature*)target, (IVtbl*)other);
             if (r != 0)
                 return r;
-            if (FUN_00d1e8d0(flags, abilityId) != 0)
+            if (FUN_00d1e8d0((FlagSetObj*)self, abilityId))
                 return 8;
         }
-        return 0;
-
-    case 0x51:
-        if (self->mByte137 == 1)
+        break;
+    case 0x1e: case 0x1f: case 0x20: case 0x21:
+    case 0x3d: case 0x3e: case 0x41: case 0x42: case 0x48: case 0x4a:
+        {
+            unsigned r = FUN_00d1e530((TuningObj*)info, (IVtbl*)self, (cCreature*)target, (IVtbl*)other);
+            if (r != 0)
+                return r;
+        }
+        // falls through
+    case 0x27: case 0x50: case 0x52:
+        if (FUN_00d1e8d0((FlagSetObj*)self, abilityId))
+            return 8;
+        break;
+    case 0x22: case 0x23: case 0x24: case 0x25:
+    case 0x40: case 0x4c: case 0x4d: case 0x4e: case 0x4f:
+    case 0x54: case 0x55: case 0x56:
+        if (info->mFloat104 > 0.0f && info->mFloat104 > self->mRangeE58)
             return 1;
-        if ((self->mFlags110 & 0x1000) != 0)
+        {
+            unsigned r = SP_CanSocial((cCreature*)self, (cCreature*)target);
+            if (r != 0)
+                return r;
+        }
+        break;
+    case 0x31: case 0x32: case 0x33:
+        if (SP::GetCurrentGameMode() != SP::kCreatureMode)
             return 1;
-        if (((ScriptState*)CreatureFlags())->mValue8 == 0)
+        if (!FUN_00d1f400((unsigned int)info))
+            return 10;
+        if (FUN_00d1e8d0((FlagSetObj*)self, abilityId))
+            return 8;
+        break;
+    case 0x34: case 0x35: case 0x36: case 0x37: case 0x38: case 0x39:
+        if (SP::GetCurrentGameMode() != SP::kTribeMode)
             return 1;
-        if (self->FUN_00c0e0c0(0x5485a4c) != 0)
-            return 1;
-        if (self->FUN_00c0e0c0(0x77300ff) != 0)
-            return 1;
-        if (info->mFloatAC > self->mRangeE58)
-            return 1;
-        return 0;
-
-    case 0x53:
-        if (self->mByte137 == 0 && (self->mFlags110 & 0x1000) == 0)
-            return 9;
-        if (!(info->mFloatAC > self->mRangeE58))
-            return 0;
-        return 9;
+        if (!FUN_00d1f400((unsigned int)info))
+            return 10;
+        {
+            AbilityCreature* leader = (AbilityCreature*)(SP::NounManager()->GetPlayerTribe())->GetLeader();
+            if (leader == 0 || leader->mByteB5E != 0 || (*(uint64_t*)&leader->mpModelBC->mAnim.mMask0 & 0x1000000000000ULL) != 0)
+                return 11;
+            if (FUN_00d1e8d0((FlagSetObj*)self, abilityId))
+                return 15;
+        }
+        break;
     }
     return 0;
 }
+}  // namespace SP
 
 // @ 0x00d1fa20
 class cTool;
@@ -1210,209 +1231,205 @@ extern "C" unsigned char F_d1fa20(int* p) throw(...)
     return 1;
 }
 
+// eastl::fixed_vector<cSpatialObject*, 16>: vector header, two allocator words, a zeroed flag, the pool.
+struct SpatialFixedVec16 : SpatialVec {
+    unsigned mAllocator[2];                    // +0x0c
+    unsigned mHeapFlag;                        // +0x14
+    void*    mBuffer[16];                      // +0x18
+    SpatialFixedVec16()
+    {
+        mHeapFlag = 0;
+        mpBegin = mBuffer;
+        mpEnd   = mBuffer;
+        mpCap   = mBuffer + 16;
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+
 // @ 0x00d1fb30
 unsigned int F_d1fb30(unsigned int abilitySlot)
 {
-    if (abilitySlot > 5)
-        return 1;
+    if (abilitySlot <= 5) {
+        SpatialFixedVec16 vec;
 
-    void*      buf[16];
-    SpatialVec vec;
-    vec.mpBegin = buf;
-    vec.mpEnd   = buf;
-    vec.mpCap   = buf + 16;
+        void*  terrain = SP_GetGameTerrainCursor();
+        void** cvt = *(void***)terrain;
+        ((TerrainCursorGetObjectsVfn)cvt[0x5c / 4])(terrain, &vec);
 
-    void*  terrain = SP_GetGameTerrainCursor();
-    void** cvt = *(void***)terrain;
-    ((TerrainCursorGetObjectsVfn)cvt[0x5c / 4])(terrain, &vec);
-
-    AbilityInfo* ability = g_abilityTable[abilitySlot];
-    unsigned     group = ability->mType - 5;
-    if (group > 0x36) {
-        vec.Destroy();
-        return 1;
-    }
-
-    switch (group) {
-    case 0: case 1: case 2:                     // ability types 5/6/7 need tools 4/5/6
-        {
-            int  count = vec.mpEnd - vec.mpBegin;
-            char any = 0;
-            if (count <= 0) {
-                vec.Destroy();
-                return 14;
-            }
-            for (int i = 0; i < count; i++) {
-                void* so = vec.mpBegin[i];
-                if (so == 0)
-                    continue;
-                void** svt = *(void***)so;
-                void*  found = ((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
-                if (found == 0)
-                    continue;
-                CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
-                if (model->mTypeId1d8 != 0xb46e8803u)
-                    continue;
-                cAbilityItem* item = (cAbilityItem*)Fd9f530(
-                    (unsigned int)((CreatureInner*)model->mpInner600)->mpField1a8);
-                if (item->mByte51 == 0) {
+        AbilityInfo* ability = g_abilityTable[abilitySlot];
+        switch (ability->mType) {
+        case 5: case 6: case 7:                     // ability types 5/6/7 need tools 4/5/6
+            {
+                char any = 0;
+                for (unsigned i = 0, count = vec.size(); i < count; i++) {
+                    void* so = vec.mpBegin[i];
+                    if (so == 0)
+                        continue;
+                    void* found = ((SP::cSpatialObject*)so)->AsInterface((EA::COM::InterfaceId)0x4f176642);
+                    if (found == 0)
+                        continue;
+                    CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
+                    if (model->mTypeId1d8 != 0xb46e8803u)
+                        continue;
+                    unsigned int itemID = (unsigned int)model->mpInner600->mpField1a8;
+                    cAbilityItem* item = (cAbilityItem*)Fd9f530(itemID);
+                    if (item->mByte51 == 0) {
+                        vec.Destroy();
+                        return 15;
+                    }
+                    switch (((SP::cSPCreatureCitizen*)found)->GetSpecializedTool()) {
+                    case 4:
+                        if (abilitySlot == 3) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    case 5:
+                        if (abilitySlot == 4) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    case 6:
+                        if (abilitySlot == 5) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    }
+                }
+                if (any) {
                     vec.Destroy();
                     return 15;
                 }
-                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
-                unsigned want;
-                if (tool == 4)
-                    want = 3;
-                else if (tool == 5)
-                    want = 4;
-                else if (tool == 6)
-                    want = 5;
-                else
-                    continue;
-                if (abilitySlot != want)
-                    continue;
-                float r = FUN_00d1e7f0((FlagSetObj*)found, (int)ability);
-                if (r <= 1.0f) {
-                    vec.Destroy();
-                    return 0;
-                }
-                any = 1;
+                vec.Destroy();
+                return 14;
             }
-            vec.Destroy();
-            return any ? 15 : 14;
-        }
 
-    case 38: case 53: case 54:                  // ability types 0x2b/0x3a/0x3b need tools 3/1/2
-        {
-            int  count = vec.mpEnd - vec.mpBegin;
-            char any = 0;
-            if (count <= 0) {
+        case 43: case 58: case 59:                  // ability types 0x2b/0x3a/0x3b need tools 3/1/2
+            {
+                char any = 0;
+                for (unsigned i = 0, count = vec.size(); i < count; i++) {
+                    void* so = vec.mpBegin[i];
+                    if (so == 0)
+                        continue;
+                    void* found = ((SP::cSpatialObject*)so)->AsInterface((EA::COM::InterfaceId)0x4f176642);
+                    if (found == 0)
+                        continue;
+                    void* other = ((SP::cSPCreatureBase*)found)->GetTargetObject();
+                    if (other == 0)
+                        continue;
+                    if (((SP::cCombatant*)other)->GetDamageState() == 2)
+                        continue;
+                    CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
+                    if (model->mTypeId1d8 != 0x5218bb3u)
+                        continue;
+                    switch (((SP::cSPCreatureCitizen*)found)->GetSpecializedTool()) {
+                    case 1:
+                        if (abilitySlot == 0) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    case 2:
+                        if (abilitySlot == 1) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    case 3:
+                        if (abilitySlot == 2) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    }
+                }
+                if (any) {
+                    vec.Destroy();
+                    return 15;
+                }
                 vec.Destroy();
                 return 13;
             }
-            for (int i = 0; i < count; i++) {
-                void* so = vec.mpBegin[i];
-                if (so == 0)
-                    continue;
-                void** svt = *(void***)so;
-                void*  found = ((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
-                if (found == 0)
-                    continue;
-                void* other = ((SP::cSPCreatureBase*)found)->GetTargetObject();
-                if (other == 0)
-                    continue;
-                if (((SP::cCombatant*)other)->GetDamageState() == 2)
-                    continue;
-                CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
-                if (model->mTypeId1d8 != 0x5218bb3u)
-                    continue;
-                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
-                unsigned want;
-                if (tool == 1)
-                    want = 0;
-                else if (tool == 2)
-                    want = 1;
-                else if (tool == 3)
-                    want = 2;
-                else
-                    continue;
-                if (abilitySlot != want)
-                    continue;
-                float r = FUN_00d1e7f0((FlagSetObj*)found, (int)ability);
-                if (r <= 1.0f) {
-                    vec.Destroy();
-                    return 0;
-                }
-                any = 1;
-            }
-            vec.Destroy();
-            return any ? 15 : 13;
-        }
 
-    default:                                    // every other ability type
-        vec.Destroy();
-        return 1;
+        default:                                    // every other ability type
+            vec.Destroy();
+            return 1;
+        }
     }
+    return 1;
 }
 
+// Makes the creatures that carry the slot's tool use the slot's ability (the counterpart of the test at 0x00d1fb30).
 // @ 0x00d1fe00
-void F_d1fe00(unsigned int abilitySlot)
+namespace SP {
+void ActivateAbilityTarget(unsigned int abilitySlot)
 {
-    if (abilitySlot > 5)
-        return;
+    if (abilitySlot <= 5) {
+        SpatialFixedVec16 vec;
 
-    void*      buf[16];
-    SpatialVec vec;
-    vec.mpBegin = buf;
-    vec.mpEnd   = buf;
-    vec.mpCap   = buf + 16;
+        void*  terrain = SP_GetGameTerrainCursor();
+        void** cvt = *(void***)terrain;
+        ((TerrainCursorGetObjectsVfn)cvt[0x5c / 4])(terrain, &vec);
 
-    void*  terrain = SP_GetGameTerrainCursor();
-    void** tvt = *(void***)terrain;
-    ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
-
-    AbilityInfo* ability = g_abilityTable[abilitySlot];
-    unsigned     group = ability->mType - 5;
-    if (group > 0x36) {
-        vec.Destroy();
-        return;
-    }
-
-    switch (group) {
-    case 0: case 1: case 2:                     // ability types 5/6/7 need tools 4/5/6
-        {
-            int count = vec.mpEnd - vec.mpBegin;
-            if (count <= 0) {
-                vec.Destroy();
-                return;
-            }
-            for (int i = 0; i < count; i++) {
+        AbilityInfo* ability = g_abilityTable[abilitySlot];
+        switch (ability->mType) {
+        case 5: case 6: case 7:                     // ability types 5/6/7 need tools 4/5/6
+            for (unsigned i = 0, count = vec.size(); i < count; i++) {
                 void* so = vec.mpBegin[i];
                 if (so == 0)
                     continue;
-                void** svt = *(void***)so;
-                AbilityCreature* found = (AbilityCreature*)((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
+                AbilityCreature* found = (AbilityCreature*)((SP::cSpatialObject*)so)->AsInterface((EA::COM::InterfaceId)0x4f176642);
                 if (found == 0)
                     continue;
                 if (found->mpModelBC->mTypeId1d8 != 0xb46e8803u)
                     continue;
-                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
-                unsigned want;
-                if (tool == 4)
-                    want = 3;
-                else if (tool == 5)
-                    want = 4;
-                else if (tool == 6)
-                    want = 5;
-                else
-                    continue;
-                if (abilitySlot != want)
-                    continue;
-                int idx = FUN_00d1e5c0((IVtbl*)found, (int)ability);
-                if (idx == -1)
-                    continue;
-                if (found->mpAbilitySlots[idx].mFloat4 < g_kOne)
-                    continue;
-                Stimulus* h = found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0);
-                h->pad0c[0] = (unsigned)idx;
+                int slot = -1;                      // the ability's place among the creature's own
+                switch (((SP::cSPCreatureCitizen*)found)->GetSpecializedTool()) {
+                case 4:
+                    if (abilitySlot == 3)
+                        slot = FUN_00d1e5c0((IVtbl*)found, (int)ability);
+                    break;
+                case 5:
+                    if (abilitySlot == 4)
+                        slot = FUN_00d1e5c0((IVtbl*)found, (int)ability);
+                    break;
+                case 6:
+                    if (abilitySlot == 5)
+                        slot = FUN_00d1e5c0((IVtbl*)found, (int)ability);
+                    break;
+                }
+                if (slot != -1 && found->mpAbilitySlots[slot].mFloat4 >= g_kOne)
+                    found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0)->pad0c[0] = (unsigned)slot;
             }
             vec.Destroy();
-        }
-        break;
+            return;
 
-    case 38: case 53: case 54:                  // ability types 0x2b/0x3a/0x3b need tools 3/1/2
-        {
-            int count = vec.mpEnd - vec.mpBegin;
-            if (count <= 0) {
-                vec.Destroy();
-                return;
-            }
-            for (int i = 0; i < count; i++) {
+        case 43: case 58: case 59:                  // ability types 0x2b/0x3a/0x3b need tools 3/1/2
+            for (unsigned i = 0, count = vec.size(); i < count; i++) {
                 void* so = vec.mpBegin[i];
                 if (so == 0)
                     continue;
-                void** svt = *(void***)so;
-                AbilityCreature* found = (AbilityCreature*)((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
+                AbilityCreature* found = (AbilityCreature*)((SP::cSpatialObject*)so)->AsInterface((EA::COM::InterfaceId)0x4f176642);
                 if (found == 0)
                     continue;
                 void* other = ((SP::cSPCreatureBase*)found)->GetTargetObject();
@@ -1422,35 +1439,34 @@ void F_d1fe00(unsigned int abilitySlot)
                     continue;
                 if (found->mpModelBC->mTypeId1d8 != 0x5218bb3u)
                     continue;
-                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
-                unsigned want;
-                if (tool == 1)
-                    want = 0;
-                else if (tool == 2)
-                    want = 1;
-                else if (tool == 3)
-                    want = 2;
-                else
-                    continue;
-                if (abilitySlot != want)
-                    continue;
-                int idx = FUN_00d1e5c0((IVtbl*)found, (int)ability);
-                if (idx == -1)
-                    continue;
-                if (found->mpAbilitySlots[idx].mFloat4 < g_kOne)
-                    continue;
-                Stimulus* h = found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0);
-                h->pad0c[0] = (unsigned)idx;
+                int slot = -1;                      // the ability's place among the creature's own
+                switch (((SP::cSPCreatureCitizen*)found)->GetSpecializedTool()) {
+                case 1:
+                    if (abilitySlot == 0)
+                        slot = FUN_00d1e5c0((IVtbl*)found, (int)ability);
+                    break;
+                case 2:
+                    if (abilitySlot == 1)
+                        slot = FUN_00d1e5c0((IVtbl*)found, (int)ability);
+                    break;
+                case 3:
+                    if (abilitySlot == 2)
+                        slot = FUN_00d1e5c0((IVtbl*)found, (int)ability);
+                    break;
+                }
+                if (slot != -1 && found->mpAbilitySlots[slot].mFloat4 >= g_kOne)
+                    found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0)->pad0c[0] = (unsigned)slot;
             }
             vec.Destroy();
+            return;
         }
-        break;
-
-    default:                                    // every other ability type does nothing
         vec.Destroy();
-        return;
     }
 }
+}  // namespace SP
+
+// eastl::max_alt: returns a reference to the larger of the two
+__forceinline const float& MaxAltFloat(const float& a, const float& b) { return (a > b) ? a : b; }
 
 // @ 0x00d200a0
 float F_d200a0(int range)
@@ -1458,44 +1474,39 @@ float F_d200a0(int range)
     float acc = 0.0f;
 
     void* ability = FUN_00d1e830(range);
-    if (ability == 0)
-        return acc;
+    if (ability != 0) {
+        void* caster = FUN_00d1e610();
+        if (caster == 0)
+            return 0.0f;
 
-    void* caster = FUN_00d1e610();
-    if (caster == 0)
-        return 0.0f;
+        // from here on range is the tool slot: what is left of it past the caster's own count
+        range -= ((GetFieldVfn)(*(void***)caster)[0xb0 / 4])(caster);
 
-    void** cvt = *(void***)caster;
-    int    target = range - ((GetFieldVfn)cvt[0xb0 / 4])(caster);
+        SpatialFixedVec16 vec;
 
-    void*      buf[16];
-    SpatialVec vec;
-    vec.mpBegin = buf;
-    vec.mpEnd   = buf;
-    vec.mpCap   = buf + 16;
+        void*  terrain = SP_GetGameTerrainCursor();
+        void** tvt = *(void***)terrain;
+        ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
 
-    void*  terrain = SP_GetGameTerrainCursor();
-    void** tvt = *(void***)terrain;
-    ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
-
-    int count = vec.mpEnd - vec.mpBegin;
-    for (int i = 0; i < count; i++) {
-        void* so = vec.mpBegin[i];
-        if (so == 0)
-            continue;
-        void** svt = *(void***)so;
-        AbilityCreature* found = (AbilityCreature*)((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
-        if (found == 0)
-            continue;
-        int tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool() - 1;
-        if ((unsigned)tool > 5)
-            continue;
-        if (target != tool)
-            continue;
-        float score = FUN_00d1e7f0((FlagSetObj*)found, (int)ability);
-        acc = (acc > score) ? acc : score;
+        for (unsigned i = 0, count = vec.size(); i < count; i++) {
+            void* so = vec.mpBegin[i];
+            if (so == 0)
+                continue;
+            AbilityCreature* found = (AbilityCreature*)((SpatialCastVfn)(*(void***)so)[0xb8 / 4])(so, 0x4f176642);
+            if (found == 0)
+                continue;
+            // the creature holding tool N scores for slot N - 1
+            switch (((SP::cSPCreatureCitizen*)found)->GetSpecializedTool()) {
+            case 1: if (range == 0) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 2: if (range == 1) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 3: if (range == 2) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 4: if (range == 3) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 5: if (range == 4) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 6: if (range == 5) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            }
+        }
+        vec.Destroy();
     }
-    vec.Destroy();
     return acc;
 }
 

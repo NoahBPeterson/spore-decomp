@@ -123,14 +123,6 @@ Stopwatch::Stopwatch(int units, bool start)
     }
 }
 
-// @ 0x011e8080
-u64 GetStopwatchCycle()
-{
-    u64 t;
-    QueryPerformanceCounter((long long*)&t);
-    return t;
-}
-
 // @ 0x011e83a0
 void Stopwatch::Stop()
 {

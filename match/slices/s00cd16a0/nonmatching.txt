@@ -1,2 +1,1 @@
-00cd1790 248 schedule: 2026-12-19: 4 differing lines left with the whole constructor written out: the first two zero stores of the vector at +0x98 come two pushes late; swapping the issue order alone does not give retail. Earlier: not reconstructed in this pass (Simulator::cTribeInputStrategy constructor, 248 bytes with float constants 0x014771f8 and many state fields); not byte-exact; size 0 vs 248; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00cd1960 604 not reconstructed in this pass (SP::cSPTribeMissionManager::NotifyNewTarget, 604 bytes); not byte-exact; size 0 vs 604; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
+

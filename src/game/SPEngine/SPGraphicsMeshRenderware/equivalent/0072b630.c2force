@@ -5,19 +5,19 @@ reg _BuildMeshRenderware i ecx
 reg _BuildMeshRenderware nCopy ebx
 reg _BuildMeshRenderware j#1 edi
 reg _BuildMeshRenderware s1 edx
-reg _BuildMeshRenderware t2782 esi
-reg _BuildMeshRenderware local435 ebx
-scratch _BuildMeshRenderware t1219 eax
-scratch _BuildMeshRenderware t2633 edx
-scratch _BuildMeshRenderware t2632 eax
-scratch _BuildMeshRenderware t2648 edx
-scratch _BuildMeshRenderware t1187 ecx
-scratch _BuildMeshRenderware t2697 edx
-scratch _BuildMeshRenderware t796 ecx
+reg _BuildMeshRenderware t2596 esi
+reg _BuildMeshRenderware local427 ebx
+scratch _BuildMeshRenderware t173 eax
+scratch _BuildMeshRenderware t2449 edx
+scratch _BuildMeshRenderware t2448 eax
+scratch _BuildMeshRenderware t2464 edx
+scratch _BuildMeshRenderware t771 ecx
 order _BuildMeshRenderware 8 13 < 11
 order _BuildMeshRenderware 41 6 < 1
-corder _BuildMeshRenderware tv2717 < tv1357 < tv2211 < _j$24183 < $T27052 < _b32$24323 < tv518 < _i$24171 < _textureIds$ < _materialIds$
-csplit _BuildMeshRenderware $T27052
-cjoin _BuildMeshRenderware $T27055 tv1357
-cjoin _BuildMeshRenderware $T27056 tv1357
-spill _BuildMeshRenderware b32#1
+corder _BuildMeshRenderware tv2522 < tv1261 < tv2054 < _j$24661 < $T28547 < _b32$24777 < tv855 < _i$24649 < _textureIds$ < _materialIds$
+csplit _BuildMeshRenderware $T28547
+cjoin _BuildMeshRenderware $T28550 tv1261
+cjoin _BuildMeshRenderware $T28551 tv1261
+spill _BuildMeshRenderware src
+scratch _BuildMeshRenderware t2446 ecx
+swap _BuildMeshRenderware 581

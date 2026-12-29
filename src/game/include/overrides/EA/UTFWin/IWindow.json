@@ -20,6 +20,7 @@
         "replace": "virtual int HasCapture(int) const",
         "evidence": "retail EA::UTFWin::Window::HasFocus (0x0095fb20) and HasCapture (0x0095fb60), byte-exact as WindowLayout::HasFocus / HasCapture in UTFSpore_Win32/Window.cpp, end `mov eax,1` / `xor eax,eax; ret 4`: they return int in eax, not bool (`mov al,1`)"
       }
-    ]
+    ],
+    "class_declspec": "__declspec(novtable): an interface whose own vtable retail does not emit; without it the inline constructor in Window.cpp references a vtable of functions no file defines. headers.py does not apply this key yet, so a regenerate must keep the declspec by hand."
   }
 }

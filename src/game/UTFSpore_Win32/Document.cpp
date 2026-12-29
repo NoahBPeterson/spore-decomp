@@ -37,9 +37,11 @@ struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0
 };
 namespace EA { namespace Allocator {
+struct Block_s0092_8b00;
 class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
  public:
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+    void Init(Block_s0092_8b00* pBlock, unsigned int blockSize, void* (*alloc)(unsigned int, unsigned int*, void*), void (*free)(void*, void*), void* ctx);  // 0x00928b00
 }; } }
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
@@ -288,10 +290,10 @@ struct AttrSrc {
     const wchar_t* value;
 };
 
-struct Base24 {
+struct __declspec(novtable) Base24 {
     virtual void bv();
     uint32_t mFields[5];
-    Base24(void* document, int type);   // 0x008e52b0
+    __forceinline Base24(void* document, int type);   // 0x008e52b0
 };
 
 struct Der43 : Base24 {
@@ -308,10 +310,10 @@ struct Der4f : Base24 {
 
 struct DNodeA { __declspec(noinline) DNodeA(void*, void*, void*); }; // 0x008e55d0
 
-struct Node_008e4940 {
+struct __declspec(novtable) Node_008e4940 {
     virtual void Slot0();
     char mData[0x14];
-    Node_008e4940(void* document, int type);   // 0x008e52b0
+    __forceinline Node_008e4940(void* document, int type);   // 0x008e52b0
 };
 struct Link_008e4940 {
     Link_008e4940* mpNext;
@@ -393,8 +395,12 @@ struct Node {
     void*    mpDocument; // 0x10
     void*    mpParent;   // 0x14
     Element* AsElement();                    // 0x008e52f0
-    void*    Init(void* doc, int type);      // 0x008e52b0
+    __declspec(noinline) void* Init(void* doc, int type);      // 0x008e52b0
 };
+}}}
+Base24::Base24(void* document, int type) { ((EA::XHTML::DOM::Node*)this)->Init(document, type); }
+Node_008e4940::Node_008e4940(void* document, int type) { ((EA::XHTML::DOM::Node*)this)->Init(document, type); }
+namespace EA { namespace XHTML { namespace DOM {
 
 struct NodeVtable {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -949,35 +955,81 @@ void* DocumentExt::CreateElement(const wchar_t* name, const AttrSrc* attrs, unsi
 }
 
 // @ 0x008e2dd0
-Document::Document(const wchar_t* documentURI)
-    : mAllocator(0, 0xffffffffu, 0, 0, 0)
+// The constructor of Document, written out: retail has no unwind states, which a StackAllocator member would add.
+extern "C" unsigned char g_01436d94[];
+extern "C" unsigned char g_01436ddc[];
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+struct DocumentMembers_s008e2dd0 {
+    __forceinline void f(int t1003, int t1008) {
+        int t1014;
+        int t1017;
+        int t1018;
+        int t1019;
+        int t1020;
+        int t1021;
+        int t1022;
+        int t1023;
+        *(int*)((char*)(t1003)) = (int)((int)g_01436ddc);
+        ((EA::Allocator::StackAllocator*)this)->EA::Allocator::StackAllocator::StackAllocator((void*)t1008, 0xffffffffu, 0, 0, (void*)t1008);
+        *(unsigned char*)((char*)(t1003) + 44) = (unsigned char)((unsigned char)(t1008));
+        *(int*)((char*)(t1003) + 48) = (int)(t1008);
+        t1014 = (int)GetXHTMLResourceProvider();
+        *(int*)((char*)(t1003) + 52) = (int)(t1014);
+        *(int*)((char*)(t1003) + 56) = (int)(t1008);
+        *(int*)((char*)(t1003) + 60) = (int)(t1008);
+        *(int*)((char*)(t1003) + 64) = (int)(t1008);
+        *(int*)((char*)(t1003) + 68) = (int)(t1008);
+        char* op1 = (char*)(t1003) + 72;
+        *(int*)(op1) = (int)(t1008);
+        *(int*)(op1 + 4) = (int)(t1008);
+        t1017 = (int)(t1003 + (int)104);
+        *(int*)((char*)(t1003) + 96) = (int)(t1017);
+        *(int*)((char*)(t1003) + 84) = (int)(t1017);
+        *(int*)((char*)(t1003) + 80) = (int)(t1017);
+        t1018 = (int)(t1017 + (int)64);
+        *(int*)((char*)(t1003) + 88) = (int)(t1018);
+        t1019 = (int)(t1003 + (int)192);
+        *(int*)((char*)(t1003) + 184) = (int)(t1019);
+        *(int*)((char*)(t1003) + 172) = (int)(t1019);
+        *(int*)((char*)(t1003) + 168) = (int)(t1019);
+        t1020 = (int)(t1019 + (int)64);
+        *(int*)((char*)(t1003) + 176) = (int)(t1020);
+        t1021 = (int)(t1003 + (int)256);
+        *(int*)((char*)(t1021) + 4) = (int)(t1021);
+        *(int*)((char*)(t1021)) = (int)(t1021);
+        t1022 = (int)(t1003 + (int)288);
+        char* op2 = (char*)(t1003) + 280;
+        *(int*)(op2) = (int)(t1022);
+        *(int*)((char*)(t1003) + 268) = (int)(t1022);
+        *(int*)((char*)(t1003) + 264) = (int)(t1022);
+        t1023 = (int)(t1022 + (int)508);
+        *(int*)((char*)(t1003) + 272) = (int)(t1023);
+        ((EA::Allocator::LinearAllocator*)this)->Init((EA::Allocator::Block_s0092_8b00*)t1008, t1008, 0, 0, (void*)t1008);
+    }
+};
+
+extern "C" int __fastcall FUN_008e2dd0(char* self, int edx_unused, int a4)
 {
-    mbDocumentChanged = false;
-    mpTextToken = 0;
-    mpResourceProvider = (EA::XHTML::Resource::IResourceProvider*)GetXHTMLResourceProvider();
-    mpFormControlMgr = 0;
-    mpEventListener = 0;
-    mpDocumentElement = 0;
-    mpErrorListener = 0;
-    mpDocumentURI = 0;
-    mpBaseURI = 0;
-
-    mStylesheets.mpBegin = mStylesheets.mpEnd = mStylesheets.GetBuffer();
-    mStylesheets.mpPoolBegin = mStylesheets.mpBegin;
-    mStylesheets.mpCapacity = mStylesheets.GetBuffer() + 16;
-    mUserStylesheets.mpBegin = mUserStylesheets.mpEnd = mUserStylesheets.GetBuffer();
-    mUserStylesheets.mpPoolBegin = mUserStylesheets.mpBegin;
-    mUserStylesheets.mpCapacity = mUserStylesheets.GetBuffer() + 16;
-    InList* requests = (InList*)&mPendingRequests;
-    requests->mpPrev = requests;
-    requests->mpNext = requests;
-    mResourceTable.mpBegin = mResourceTable.mpEnd = mResourceTable.GetBuffer();
-    mResourceTable.mpPoolBegin = mResourceTable.mpBegin;
-    mResourceTable.mpCapacity = mResourceTable.GetBuffer() + 127;
-
-    mAllocator.Init(0, 0, 0, 0, 0);
-    if (documentURI != 0)
-        mpDocumentURI = static_cast<DocumentExt*>(this)->AppendWStr(documentURI, -1);
+    int t1003;
+    int t1005;
+    int t1008;
+    int t1029;
+    int t1030;
+    int t1034;
+    t1003 = (int)((int)(self));
+    *(int*)((char*)(t1003)) = (int)((int)g_01436d94);
+    t1005 = (int)((int)0);
+    _InterlockedExchange((long volatile*)(((int)(t1003 + (int)4))), (long)(t1005));
+    t1008 = (int)((int)0);
+    ((DocumentMembers_s008e2dd0*)((int)(t1003 + (int)8)))->f(t1003, t1008);
+    if ((int)(a4) != t1008) {
+        t1029 = (int)(t1003);
+        t1030 = (int)((DocumentExt*)(t1029))->AppendWStr((const wchar_t*)a4, -1);
+        *(int*)((char*)(t1003) + 72) = (int)(t1030);
+    }
+    t1034 = (int)(t1003);
+    return (int)(t1034);
 }
 
 // @ 0x008e2ed0

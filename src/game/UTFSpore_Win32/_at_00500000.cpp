@@ -3,7 +3,10 @@
 #include <string.h>
 #include <math.h>
 #include "SP/StrWriter.h"
+#include "SP/cITextureManager.h"
 #include "SP/SPEditorManipulationUtilities.h"
+#include "cSPTransform.h"
+#include "SPGonzago/VectorOperators.h"
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);
 extern "C" void* const kRefCountBaseVtbl[];
 extern "C" const float g_kTwenty;
@@ -179,14 +182,25 @@ struct E48 {
 };
 
 // 0x54-byte element (Transform)
-struct TransformData {
-    uint32_t data[21];
-    TransformData();                 // 0x00409930
-};
-struct Transform_s00501240 {
-    TransformData mData;
+struct Transform_s00501240 : cSPTransform {
+    cSPVector3 mVector;   // +0x38
+    bool mFlag;           // +0x44
+    int mValues[2];       // +0x48
+    int mValue;           // +0x50
     Transform_s00501240& operator=(const Transform_s00501240& x);   // 0x005039c0
 };
+
+// @ 0x005039c0
+Transform_s00501240& Transform_s00501240::operator=(const Transform_s00501240& x)
+{
+    cSPTransform::operator=(x);
+    mVector = x.mVector;
+    mFlag = x.mFlag;
+    for (unsigned int i = 0; i < 2; ++i)
+        mValues[i] = x.mValues[i];
+    mValue = x.mValue;
+    return *this;
+}
 
 // 0xd8-byte element: 0x10 bytes of data + fixed_vector + more
 struct Ed8 {
@@ -299,6 +313,10 @@ FixedVec256::FixedVec256(unsigned int n)
     mpCapacity = mpBegin + 256;
     resize(n);
 }
+
+template <> void vector_s00501240<E48>::DoInsertValues(E48* position, unsigned int n, const E48& value);
+template <> void vector_s00501240<Transform_s00501240>::DoInsertValues(Transform_s00501240* position, unsigned int n, const Transform_s00501240& value);
+template <> void vector_s00501240<Ed8>::DoInsertValues(Ed8* position, unsigned int n, const Ed8& value);
 
 // @ 0x00501350 resize@?$vector@UE48
 template <> void vector_s00501240<E48>::resize(unsigned int n)
@@ -643,19 +661,19 @@ struct Mat3 { VecA x, y, z; Mat3& Assign(const Mat3& o); };
 
 struct Ed8_s00502ee0 {
     int m0, m1, m2, m3;     // 0x00
-    DwordVector vec;           // 0x10
-    VecA t0;                // 0x48
-    Mat3 r0;                // 0x54
-    VecA t1;                // 0x78
-    Mat3 r1;                // 0x84
-    VecA t2;                // 0xa8
-    Mat3 r2;                // 0xb4
+    // the members below have constructors of their own; the copy constructor builds them by hand
+    char vec[0x38];         // 0x10  DwordVector
+    char t0[0xc];           // 0x48  VecA
+    char r0[0x24];          // 0x54  Mat3
+    char t1[0xc];           // 0x78
+    char r1[0x24];          // 0x84
+    char t2[0xc];           // 0xa8
+    char r2[0x24];          // 0xb4
     Ed8_s00502ee0(const Ed8_s00502ee0& s);
 };
 
 struct C_005030e0 { void FUN_005030e0(unsigned int); };
 struct C_00502ee0 { void FUN_00502ee0(unsigned int); };
-struct C_00503a50 { void FUN_00503a50(unsigned int); };
 struct C_005039c0 { int FUN_005039c0(unsigned int); };
 struct C_00503250 { int FUN_00503250(unsigned int); };
 extern "C" int __cdecl FUN_005031d0(int, int, int);
@@ -670,9 +688,8 @@ extern "C" int __cdecl FUN_00503350(...);
 extern "C" int __cdecl FUN_00503b90(...);
 struct S3 { int m0; int m1; int m2; };
 
-struct D_00501f40 { void FUN_00501f40(int a4, int a8, int a12); };
 // @ 0x00501f40
-void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
+template <> void vector_s00501240<E48>::DoInsertValues(E48* position, unsigned int n, const E48& value)
 {
     int v_l80_c;
     int dead_0_15[2];
@@ -733,25 +750,25 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
     int v_l300;
     int v_l308_35;
     int v_l304;
-    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 72)) {
-        if ((unsigned int)a8 > (unsigned int)0) {
-            ((Vec3_s00cb2770*)&v_l80_c)->Vec3_s00cb2770::Vec3_s00cb2770(*(const Vec3_s00cb2770*)a12);
-            ((C_005030e0*)&v_l68_t)->FUN_005030e0((unsigned int)(a12 + 12));
-            v_l12_40 = (int)*(int*)((char*)a12 + 68);
-            v_l84 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 72);
+    if ((unsigned int)((int)n) <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 72)) {
+        if ((unsigned int)((int)n) > (unsigned int)0) {
+            ((Vec3_s00cb2770*)&v_l80_c)->Vec3_s00cb2770::Vec3_s00cb2770(*(const Vec3_s00cb2770*)((int)&value));
+            ((C_005030e0*)&v_l68_t)->FUN_005030e0((unsigned int)(((int)&value) + 12));
+            v_l12_40 = (int)*(int*)((char*)((int)&value) + 68);
+            v_l84 = (int)((int)((int)*(int*)((char*)(int)this + 4) - ((int)position)) / 72);
             v_l8 = (int)*(int*)((char*)(int)this + 4);
-            if ((unsigned int)a8 < (unsigned int)v_l84) {
+            if ((unsigned int)((int)n) < (unsigned int)v_l84) {
                 v_l136 = (int)*(int*)((char*)(int)this + 4);
                 v_l132_21 = (int)*(int*)((char*)(int)this + 4);
-                v_l128_a = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 72);
+                v_l128_a = (int)((int)*(int*)((char*)(int)this + 4) - ((int)n) * 72);
                 v_l116_13 = v_l136;
                 v_l120_c = v_l132_21;
                 v_l124_33 = v_l128_a;
                 FUN_00503670((unsigned int)(int)&v_l108_14, v_l124_33, v_l120_c, v_l116_13, (unsigned int)(int)v_l110_a);
-                *(int*)((char*)(int)this + 4) = (int)(a8 * 72 + (int)*(int*)((char*)(int)this + 4));
-                copy_backward_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)(v_l8 - a8 * 72)), (E48_s00502ee0 *)((unsigned int)v_l8));
-                v_l152_a = a4;
-                for (; v_l152_a != a8 * 72 + a4; v_l152_a = v_l152_a + 72) {
+                *(int*)((char*)(int)this + 4) = (int)(((int)n) * 72 + (int)*(int*)((char*)(int)this + 4));
+                copy_backward_E48((E48_s00502ee0 *)((unsigned int)((int)position)), (E48_s00502ee0 *)((unsigned int)(v_l8 - ((int)n) * 72)), (E48_s00502ee0 *)((unsigned int)v_l8));
+                v_l152_a = ((int)position);
+                for (; v_l152_a != ((int)n) * 72 + ((int)position); v_l152_a = v_l152_a + 72) {
                     *(S3*)v_l152_a = *(S3*)&v_l80_c;
                     ((RangeOwner*)(v_l152_a + 12))->Assign(*(const RangeOwner*)&v_l68_t);
                     *(int*)((char*)v_l152_a + 68) = v_l12_40;
@@ -759,17 +776,17 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
             } else {
                 v_l164_29 = (int)*(int*)((char*)(int)this + 4);
                 v_l160_38 = v_l164_29;
-                FUN_005036f0(v_l160_38, (unsigned int)(a8 - v_l84), (unsigned int)(int)&v_l80_c, (unsigned int)(int)v_l154);
-                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l84) * 72 + (int)*(int*)((char*)(int)this + 4));
+                FUN_005036f0(v_l160_38, (unsigned int)(((int)n) - v_l84), (unsigned int)(int)&v_l80_c, (unsigned int)(int)v_l154);
+                *(int*)((char*)(int)this + 4) = (int)((((int)n) - v_l84) * 72 + (int)*(int*)((char*)(int)this + 4));
                 v_l196_38 = (int)*(int*)((char*)(int)this + 4);
                 v_l192_16 = v_l8;
-                v_l188_b = a4;
+                v_l188_b = ((int)position);
                 v_l176 = v_l196_38;
                 v_l180_20 = v_l192_16;
                 v_l184_31 = v_l188_b;
                 FUN_00503670((unsigned int)(int)&v_l168_d, v_l184_31, v_l180_20, v_l176, (unsigned int)(int)v_l170_35);
                 *(int*)((char*)(int)this + 4) = (int)(v_l84 * 72 + (int)*(int*)((char*)(int)this + 4));
-                v_l200_26 = a4;
+                v_l200_26 = ((int)position);
                 for (; v_l200_26 != v_l8; v_l200_26 = v_l200_26 + 72) {
                     *(S3*)v_l200_26 = *(S3*)&v_l80_c;
                     ((RangeOwner*)(v_l200_26 + 12))->Assign(*(const RangeOwner*)&v_l68_t);
@@ -785,18 +802,18 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
     } else {
         v_l96 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 72);
         v_l104_a = (int)((unsigned int)v_l96 > (unsigned int)0 ? v_l96 << 1 : 1);
-        v_l88_12 = (int)((unsigned int)v_l104_a > (unsigned int)(v_l96 + a8) ? v_l104_a : v_l96 + a8);
+        v_l88_12 = (int)((unsigned int)v_l104_a > (unsigned int)(v_l96 + ((int)n)) ? v_l104_a : v_l96 + ((int)n));
         v_l100_34 = (int)(v_l88_12 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l88_12 * 72)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
-        v_l92_k = (int)FUN_005031d0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l100_34);
+        v_l92_k = (int)FUN_005031d0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)((int)position), (unsigned int)v_l100_34);
         v_l252_21 = v_l92_k;
         v_l248_31 = v_l252_21;
-        FUN_005036f0(v_l248_31, a8, a12, (unsigned int)(int)v_l242);
-        v_l296 = a8 * 72 + v_l92_k;
+        FUN_005036f0(v_l248_31, ((int)n), ((int)&value), (unsigned int)(int)v_l242);
+        v_l296 = ((int)n) * 72 + v_l92_k;
         v_l292_14 = (int)*(int*)((char*)(int)this + 4);
         v_l257_28 = (unsigned char)0;
-        v_l256_d = (int)FUN_00503b90((unsigned int)a4, (unsigned int)v_l292_14, (unsigned int)v_l296);
+        v_l256_d = (int)FUN_00503b90((unsigned int)((int)position), (unsigned int)v_l292_14, (unsigned int)v_l296);
         v_l265 = (unsigned char)0;
-        destroy_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)v_l292_14), (E48_s00502ee0 *)((unsigned int)v_l296));
+        destroy_E48((E48_s00502ee0 *)((unsigned int)((int)position)), (E48_s00502ee0 *)((unsigned int)v_l292_14), (E48_s00502ee0 *)((unsigned int)v_l296));
         v_l92_k = v_l256_d;
         v_l308_35 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 72);
         v_l304 = (int)*(int*)(char*)(int)this;
@@ -813,9 +830,8 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
     return;
 }
 
-struct D_00502450 { void FUN_00502450(int a4, int a8, int a12); };
 // @ 0x00502450
-void D_00502450::FUN_00502450(int a4, int a8, int a12)
+template <> void vector_s00501240<Transform_s00501240>::DoInsertValues(Transform_s00501240* position, unsigned int n, const Transform_s00501240& value)
 {
     int v_l112_16;
     int v_l108_33;
@@ -857,42 +873,42 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
     char dead_6_56;
     int dead_5_26[8];
     int v_l244;
-    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 84)) {
-        if ((unsigned int)a8 > (unsigned int)0) {
-            ((C_00502ee0*)&v_l100_c)->FUN_00502ee0((unsigned int)a12);
-            v_l104_19 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 84);
+    if ((unsigned int)((int)n) <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 84)) {
+        if ((unsigned int)((int)n) > (unsigned int)0) {
+            ((C_00502ee0*)&v_l100_c)->FUN_00502ee0((unsigned int)((int)&value));
+            v_l104_19 = (int)((int)((int)*(int*)((char*)(int)this + 4) - ((int)position)) / 84);
             v_l8 = (int)*(int*)((char*)(int)this + 4);
-            if ((unsigned int)a8 < (unsigned int)v_l104_19) {
+            if ((unsigned int)((int)n) < (unsigned int)v_l104_19) {
                 v_l156_55 = (int)*(int*)((char*)(int)this + 4);
                 v_l152_21 = (int)*(int*)((char*)(int)this + 4);
-                v_l148 = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 84);
+                v_l148 = (int)((int)*(int*)((char*)(int)this + 4) - ((int)n) * 84);
                 v_l136_41 = v_l156_55;
                 v_l140_19 = v_l152_21;
                 v_l144_37 = v_l148;
                 FUN_00503750((unsigned int)(int)&v_l128, (unsigned int)v_l144_37, (unsigned int)v_l140_19, (unsigned int)v_l136_41, (unsigned int)(int)v_l130_16);
-                *(int*)((char*)(int)this + 4) = (int)(a8 * 84 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(((int)n) * 84 + (int)*(int*)((char*)(int)this + 4));
                 v_l158_32 = (unsigned char)0;
                 v_l157 = (unsigned char)0;
                 v_l159_c = (unsigned char)0;
                 v_l168_a = v_l8;
-                v_l164 = v_l8 - a8 * 84;
-                while (v_l164 != a4) {
+                v_l164 = v_l8 - ((int)n) * 84;
+                while (v_l164 != ((int)position)) {
                     v_l164 = v_l164 - 84;
                     v_l168_a = v_l168_a - 84;
                     ((C_005039c0*)v_l168_a)->FUN_005039c0((unsigned int)v_l164);
                 }
-                v_l176_17 = a4;
-                for (; v_l176_17 != a8 * 84 + a4; v_l176_17 = v_l176_17 + 84) {
+                v_l176_17 = ((int)position);
+                for (; v_l176_17 != ((int)n) * 84 + ((int)position); v_l176_17 = v_l176_17 + 84) {
                     ((C_005039c0*)v_l176_17)->FUN_005039c0((unsigned int)(int)&v_l100_c);
                 }
             } else {
                 v_l188 = (int)*(int*)((char*)(int)this + 4);
                 v_l184_19 = v_l188;
-                FUN_005037d0((unsigned int)v_l184_19, (unsigned int)(a8 - v_l104_19), (unsigned int)(int)&v_l100_c, (unsigned int)(int)v_l178);
-                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l104_19) * 84 + (int)*(int*)((char*)(int)this + 4));
-                FUN_005032b0((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                FUN_005037d0((unsigned int)v_l184_19, (unsigned int)(((int)n) - v_l104_19), (unsigned int)(int)&v_l100_c, (unsigned int)(int)v_l178);
+                *(int*)((char*)(int)this + 4) = (int)((((int)n) - v_l104_19) * 84 + (int)*(int*)((char*)(int)this + 4));
+                FUN_005032b0((unsigned int)((int)position), (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
                 *(int*)((char*)(int)this + 4) = (int)(v_l104_19 * 84 + (int)*(int*)((char*)(int)this + 4));
-                v_l244 = a4;
+                v_l244 = ((int)position);
                 for (; v_l244 != v_l8; v_l244 = v_l244 + 84) {
                     ((C_005039c0*)v_l244)->FUN_005039c0((unsigned int)(int)&v_l100_c);
                 }
@@ -901,13 +917,13 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
     } else {
         v_l116 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 84);
         v_l124_c = (int)((unsigned int)v_l116 > (unsigned int)0 ? v_l116 << 1 : 1);
-        v_l108_33 = (int)((unsigned int)v_l124_c > (unsigned int)(v_l116 + a8) ? v_l124_c : v_l116 + a8);
+        v_l108_33 = (int)((unsigned int)v_l124_c > (unsigned int)(v_l116 + ((int)n)) ? v_l124_c : v_l116 + ((int)n));
         v_l120_21 = (int)(v_l108_33 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l108_33 * 84)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
-        v_l112_16 = (int)FUN_00503350((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l120_21);
+        v_l112_16 = (int)FUN_00503350((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)((int)position), (unsigned int)v_l120_21);
         v_l288_20 = v_l112_16;
         v_l284_c = v_l288_20;
-        FUN_005037d0((unsigned int)v_l284_c, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l278_12);
-        v_l112_16 = (int)FUN_00503350((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 84 + v_l112_16));
+        FUN_005037d0((unsigned int)v_l284_c, (unsigned int)((int)n), (unsigned int)((int)&value), (unsigned int)(int)v_l278_12);
+        v_l112_16 = (int)FUN_00503350((unsigned int)((int)position), (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(((int)n) * 84 + v_l112_16));
         v_l332 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 84);
         v_l328_39 = (int)*(int*)(char*)(int)this;
         if (v_l328_39 != 0) {
@@ -923,9 +939,8 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
     return;
 }
 
-struct D_00502880 { void FUN_00502880(int a4, int a8, int a12); };
 // @ 0x00502880
-void D_00502880::FUN_00502880(int a4, int a8, int a12)
+template <> void vector_s00501240<Ed8>::DoInsertValues(Ed8* position, unsigned int n, const Ed8& value)
 {
     char dead_3_19;
     int v_l256_54[2];
@@ -979,50 +994,50 @@ void D_00502880::FUN_00502880(int a4, int a8, int a12)
     int dead_8_a[11];
     int v_l400_14;
     int v_l396;
-    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 216)) {
-        if ((unsigned int)a8 > (unsigned int)0) {
-            ((Ed8_s00502ee0*)&v_l224_b)->Ed8_s00502ee0::Ed8_s00502ee0(*(const Ed8_s00502ee0*)a12);
-            v_l228_15 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 216);
+    if ((unsigned int)((int)n) <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 216)) {
+        if ((unsigned int)((int)n) > (unsigned int)0) {
+            ((Ed8_s00502ee0*)&v_l224_b)->Ed8_s00502ee0::Ed8_s00502ee0(*(const Ed8_s00502ee0*)((int)&value));
+            v_l228_15 = (int)((int)((int)*(int*)((char*)(int)this + 4) - ((int)position)) / 216);
             v_l8 = (int)*(int*)((char*)(int)this + 4);
-            if ((unsigned int)a8 < (unsigned int)v_l228_15) {
+            if ((unsigned int)((int)n) < (unsigned int)v_l228_15) {
                 v_l284_17 = (int)*(int*)((char*)(int)this + 4);
                 v_l280 = (int)*(int*)((char*)(int)this + 4);
-                v_l276_12 = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 216);
+                v_l276_12 = (int)((int)*(int*)((char*)(int)this + 4) - ((int)n) * 216);
                 v_l264_11 = v_l284_17;
                 v_l268 = v_l280;
                 v_l272_19 = v_l276_12;
                 FUN_00503830((unsigned int)(int)&v_l256_54, (unsigned int)v_l272_19, (unsigned int)v_l268, (unsigned int)v_l264_11, (unsigned int)(int)v_l258);
-                *(int*)((char*)(int)this + 4) = (int)(a8 * 216 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(((int)n) * 216 + (int)*(int*)((char*)(int)this + 4));
                 v_l286_12 = (unsigned char)0;
                 v_l285 = (unsigned char)0;
                 v_l287 = (unsigned char)0;
                 v_l296_d = v_l8;
-                v_l292 = v_l8 - a8 * 216;
-                while (v_l292 != a4) {
+                v_l292 = v_l8 - ((int)n) * 216;
+                while (v_l292 != ((int)position)) {
                     v_l292 = v_l292 - 216;
                     v_l296_d = v_l296_d - 216;
-                    ((C_00503a50*)v_l296_d)->FUN_00503a50((unsigned int)v_l292);
+                    ((Ed8*)v_l296_d)->operator=(*(const Ed8*)v_l292);
                 }
-                v_l300_39 = a4;
-                for (; v_l300_39 != a8 * 216 + a4; v_l300_39 = v_l300_39 + 216) {
-                    ((C_00503a50*)v_l300_39)->FUN_00503a50((unsigned int)(int)&v_l224_b);
+                v_l300_39 = ((int)position);
+                for (; v_l300_39 != ((int)n) * 216 + ((int)position); v_l300_39 = v_l300_39 + 216) {
+                    ((Ed8*)v_l300_39)->operator=(*(const Ed8*)(int)&v_l224_b);
                 }
             } else {
                 v_l312_28 = (int)*(int*)((char*)(int)this + 4);
                 v_l308 = v_l312_28;
-                FUN_005038c0((unsigned int)v_l308, (unsigned int)(a8 - v_l228_15), (unsigned int)(int)&v_l224_b, (unsigned int)(int)v_l302_38);
-                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l228_15) * 216 + (int)*(int*)((char*)(int)this + 4));
+                FUN_005038c0((unsigned int)v_l308, (unsigned int)(((int)n) - v_l228_15), (unsigned int)(int)&v_l224_b, (unsigned int)(int)v_l302_38);
+                *(int*)((char*)(int)this + 4) = (int)((((int)n) - v_l228_15) * 216 + (int)*(int*)((char*)(int)this + 4));
                 v_l344_20 = (int)*(int*)((char*)(int)this + 4);
                 v_l340 = v_l8;
-                v_l336_16 = a4;
+                v_l336_16 = ((int)position);
                 v_l324_31 = v_l344_20;
                 v_l328_29 = v_l340;
                 v_l332_29 = v_l336_16;
                 FUN_00503830((unsigned int)(int)&v_l316_30, (unsigned int)v_l332_29, (unsigned int)v_l328_29, (unsigned int)v_l324_31, (unsigned int)(int)v_l318);
                 *(int*)((char*)(int)this + 4) = (int)(v_l228_15 * 216 + (int)*(int*)((char*)(int)this + 4));
-                v_l348_d = a4;
+                v_l348_d = ((int)position);
                 for (; v_l348_d != v_l8; v_l348_d = v_l348_d + 216) {
-                    ((C_00503a50*)v_l348_d)->FUN_00503a50((unsigned int)(int)&v_l224_b);
+                    ((Ed8*)v_l348_d)->operator=(*(const Ed8*)(int)&v_l224_b);
                 }
             }
             v_l356_62 = (int)&v_l208_18;
@@ -1034,13 +1049,13 @@ void D_00502880::FUN_00502880(int a4, int a8, int a12)
     } else {
         v_l240 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 216);
         v_l248_24 = (int)((unsigned int)v_l240 > (unsigned int)0 ? v_l240 << 1 : 1);
-        v_l232_17 = (int)((unsigned int)v_l248_24 > (unsigned int)(v_l240 + a8) ? v_l248_24 : v_l240 + a8);
+        v_l232_17 = (int)((unsigned int)v_l248_24 > (unsigned int)(v_l240 + ((int)n)) ? v_l248_24 : v_l240 + ((int)n));
         v_l244_17 = (int)(v_l232_17 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l232_17 * 216)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
-        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)(int)*(int*)(char*)(int)this), (Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)v_l244_17));
+        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)(int)*(int*)(char*)(int)this), (Ed8 *)((unsigned int)((int)position)), (Ed8 *)((unsigned int)v_l244_17));
         v_l400_14 = v_l236_a;
         v_l396 = v_l400_14;
-        FUN_005038c0((unsigned int)v_l396, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l390);
-        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)(int)*(int*)((char*)(int)this + 4)), (Ed8 *)((unsigned int)(a8 * 216 + v_l236_a)));
+        FUN_005038c0((unsigned int)v_l396, (unsigned int)((int)n), (unsigned int)((int)&value), (unsigned int)(int)v_l390);
+        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)((int)position)), (Ed8 *)((unsigned int)(int)*(int*)((char*)(int)this + 4)), (Ed8 *)((unsigned int)(((int)n) * 216 + v_l236_a)));
         v_l456_11 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 216);
         v_l452_d = (int)*(int*)(char*)(int)this;
         if (v_l452_d != 0) {
@@ -1117,19 +1132,50 @@ inline E48_s00502ee0* copy_backward_impl(E48_s00502ee0* first, E48_s00502ee0* la
 
 // @ 0x00502f60
 // Copy constructor: four dwords, the fixed vector (0x5030e0), then each vector copied inline and each matrix assigned.
-Ed8_s00502ee0::Ed8_s00502ee0(const Ed8_s00502ee0& s) : vec(s.vec)
+#pragma optimize("y", off)
+Ed8_s00502ee0::Ed8_s00502ee0(const Ed8_s00502ee0& s)
 {
-    m0 = s.m0;
-    m1 = s.m1;
-    m2 = s.m2;
-    m3 = s.m3;
-    CopyVec3(t0, s.t0);
-    r0.Assign(s.r0);
-    CopyVec3(t1, s.t1);
-    r1.Assign(s.r1);
-    CopyVec3(t2, s.t2);
-    r2.Assign(s.r2);
+    int dead_0[5];
+    int v_l28;
+    int dead_2_d[9];
+    int v_l80_d;
+    int v_l76;
+    int v_l72_c;
+    int dead_1_d[9];
+    int v_l32;
+    int v_l128_14;
+    int v_l124_49;
+    int v_l120;
+    int v_l176_20;
+    int dead_3[11];
+    *(int*)((char*)(int)this + 0) = *(int*)((char*)(int)&s + 0);
+    *(int*)((char*)(int)this + 4) = *(int*)((char*)(int)&s + 4);
+    *(int*)((char*)(int)this + 8) = *(int*)((char*)(int)&s + 8);
+    *(int*)((char*)(int)this + 12) = *(int*)((char*)(int)&s + 12);
+    ((DwordVector*)((int)this + 16))->DwordVector::DwordVector(*(const DwordVector*)((int)&s + 16));
+    v_l32 = (int)&s + 72;
+    v_l28 = (int)this + 72;
+    *(float*)(char*)v_l28 = *(float*)(char*)v_l32;
+    *(float*)((char*)v_l28 + 4) = *(float*)((char*)v_l32 + 4);
+    *(float*)((char*)v_l28 + 8) = *(float*)((char*)v_l32 + 8);
+    v_l72_c = (int)this + 84;
+    ((Mat3*)v_l72_c)->Assign(*(const Mat3*)((int)&s + 84));
+    v_l80_d = (int)&s + 120;
+    v_l76 = (int)this + 120;
+    *(float*)(char*)v_l76 = *(float*)(char*)v_l80_d;
+    *(float*)((char*)v_l76 + 4) = *(float*)((char*)v_l80_d + 4);
+    *(float*)((char*)v_l76 + 8) = *(float*)((char*)v_l80_d + 8);
+    v_l120 = (int)this + 132;
+    ((Mat3*)v_l120)->Assign(*(const Mat3*)((int)&s + 132));
+    v_l128_14 = (int)&s + 168;
+    v_l124_49 = (int)this + 168;
+    *(float*)(char*)v_l124_49 = *(float*)(char*)v_l128_14;
+    *(float*)((char*)v_l124_49 + 4) = *(float*)((char*)v_l128_14 + 4);
+    *(float*)((char*)v_l124_49 + 8) = *(float*)((char*)v_l128_14 + 8);
+    v_l176_20 = (int)this + 180;
+    ((Mat3*)v_l176_20)->Assign(*(const Mat3*)((int)&s + 180));
 }
+#pragma optimize("", on)
 
 // @ 0x00503180
 E48_s00502ee0* copy_backward_E48(E48_s00502ee0* first, E48_s00502ee0* last, E48_s00502ee0* resultEnd)
@@ -1194,7 +1240,7 @@ Ed8_s00502ee0* destroy_Ed8(Ed8_s00502ee0* first, Ed8_s00502ee0* last, Ed8_s00502
     uint32_t* p;
     uint32_t scratch[3];
     for (; first != last; ++first, ++result) {
-        DwordVector& v = first->vec;
+        DwordVector& v = *(DwordVector*)first->vec;
         for (p = v.mpBegin; p < v.mpEnd; ++p) {}
         v.Clear();
         DeleteElemConditional(first, 0);
@@ -1240,7 +1286,45 @@ struct DequeIterator2Pair_s00569210 { int a, b, c, d; DequeIterator2Pair_s005692
 DequeIterator2Pair_s00569210* DequeIterator2Pair_s00569210::Initialize_00503630() { a = 0; b = 0; c = 0; d = 0; return this; }
 
 // @ 0x00503a50
-Ed8_s00502ee0* forceEd8(const Ed8_s00502ee0& s, Ed8_s00502ee0* p) { Ed8_s00502ee0* q = new Ed8_s00502ee0(s); *p = s; return q; }
+#pragma optimize("y", off)
+#pragma pack(push, 1)
+struct Fr0_00503a50 {
+    int v_l40;
+    int v_l36;
+    char dead0;
+    unsigned char v_l31;
+    char dead1;
+    char dead2;
+    int v_l28;
+    int v_l24;
+    int dead3[4];
+};
+#pragma pack(pop)
+struct S9_s00503a50 { int m[9]; };
+Ed8& Ed8::operator=(const Ed8& x)
+{
+    Fr0_00503a50 fb;
+    *(int*)((char*)(int)this + 0) = *(int*)((char*)(int)&x + 0);
+    *(int*)((char*)(int)this + 4) = *(int*)((char*)(int)&x + 4);
+    *(int*)((char*)(int)this + 8) = *(int*)((char*)(int)&x + 8);
+    *(int*)((char*)(int)this + 12) = *(int*)((char*)(int)&x + 12);
+    fb.v_l40 = (int)&x + 16;
+    fb.v_l36 = (int)this + 16;
+    if (fb.v_l36 != fb.v_l40) {
+        ((UIntVecOut*)fb.v_l36)->erase((unsigned int*)(int)*(int*)(char*)fb.v_l36, (unsigned int*)(int)*(int*)((char*)fb.v_l36 + 4));
+        fb.v_l24 = (int)(int)*(int*)((char*)fb.v_l40 + 4);
+        fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l40;
+        ((DwordVector*)fb.v_l36)->assign((const uint32_t*)fb.v_l28, (const uint32_t*)fb.v_l24, (int)fb.v_l31);
+    }
+    *(S3*)((int)this + 72) = *(S3*)((int)&x + 72);
+    *(S9_s00503a50*)((int)this + 84) = *(S9_s00503a50*)((int)&x + 84);
+    *(S3*)((int)this + 120) = *(S3*)((int)&x + 120);
+    *(S9_s00503a50*)((int)this + 132) = *(S9_s00503a50*)((int)&x + 132);
+    *(S3*)((int)this + 168) = *(S3*)((int)&x + 168);
+    *(S9_s00503a50*)((int)this + 180) = *(S9_s00503a50*)((int)&x + 180);
+    return *this;
+}
+#pragma optimize("", on)
 
 // @ 0x00503be0
 E48_s00502ee0* destroy_E48(E48_s00502ee0* first, E48_s00502ee0* last, E48_s00502ee0* result)
@@ -1821,24 +1905,11 @@ cCreatureAbility_s00505850* __fastcall cCreatureAbility_ctor(cCreatureAbility_s0
     self->mHandle = Lookup(self->mKey, 0x8ca1, 1, 0);
     return self;
 }
+struct cCreatureAbility_s00505850;
+void __fastcall Cleanup_005066d0_exact(cCreatureAbility_s00505850 *);
+void DestroyVertexBufferEntry(void *);
 
-// @ 0x005064a0  (destructor)
-void __fastcall cCreatureAbility_dtor(cCreatureAbility_s00505850* self)
-{
-    self->mVtbl = (void*)0x13f188cu;
-    cCreatureAbility_Cleanup(self);
-    DestroyVertexBufferEntry(self->mHandle);
-    self->mHandle = 0;
-    self->mKey = 0;
-    cPaintListEx_1d70* p = self->mObj;
-    ReleaseSlot(p);
-    self->mObj = 0;
-    cPaintListEx_1d70* q = self->mObj2;
-    ReleaseSlot(q);
-    self->mObj2 = 0;
-    self->mCache.Clear();
-    self->mVtbl = (void*)0x13ef094u;
-}
+
 
 // ===========================================================================
 // Round-3 migration from match/slices.  Stand-in names carry the source
@@ -1879,32 +1950,7 @@ void __fastcall cCreatureAbility_Cleanup(cCreatureAbility_s00505850* self)
     }
 }
 
-struct TextureRegistry_s00506760 { void Find(unsigned int, unsigned int, int*, unsigned int, unsigned int, unsigned int); };
-struct TextureSink_s00506760 { void Add(const void*, const void*, int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" void* __cdecl GetTextureRegistry_s00506760();
-extern "C" void* __cdecl ResourceManager_s00506760();
 namespace EA { namespace Hash { uint32_t FNV1_String8(const char* str, uint32_t hash, int mode); } }
-extern "C" const char* const gSuffixes_s00506760[3];
-extern "C" void* __cdecl MapInsert_s00506760(void*, void*);
-extern "C" void __fastcall HasResource_s00506760(void*, unsigned int, unsigned int);
-
-// @ 0x00506760
-extern "C" void __fastcall AddTextures_s00506760(char* self, const unsigned int* key, unsigned int name,
-                                                 unsigned int a, unsigned int b, unsigned int c, int index)
-{
-    TextureRegistry_s00506760* registry = (TextureRegistry_s00506760*)GetTextureRegistry_s00506760();
-    if (index == -1)
-        registry->Find(name, 0, &index, 0, 0, 0);
-    char* node = (char*)MapInsert_s00506760(self + 0x3c, (void*)key[0]);
-    char* textures = node + 4;
-    void* rm = ResourceManager_s00506760();
-    for (int i = 0; i < 3; ++i) {
-        unsigned int tid = EA::Hash::FNV1_String8(gSuffixes_s00506760[i], key[0], 0);
-        unsigned int typeID = (0x21u << 8) | (0x6au << 16) | 1u;
-        HasResource_s00506760(rm, tid, typeID);
-    }
-    ((TextureSink_s00506760*)*(void**)(self + 8))->Add(key, textures, index, name, a, b, c);
-}
 
 // @ 0x00506a40
 extern "C" void __fastcall TextureSetData_dtor_s00506a40(void* self)
@@ -2052,18 +2098,7 @@ extern "C" void __fastcall DoFreeNode_s005072f0(char* self, void* node)
     FUN_00f473a0(0u, (unsigned int)node);
 }
 
-// @ 0x00507380
-extern "C" void* __fastcall AbilityDataCtor_s00507380(void* self)
-{
-    char* p = (char*)self;
-    for (int i = 0; i < 13; ++i) {
-        char* list = p + 8 + i * 0x14;
-        *(unsigned int*)list = 0;
-        *(unsigned int*)(list + 4) = 0;
-    }
-    *(unsigned int*)(p + 0x10c) = 0;
-    return self;
-}
+
 
 // @ 0x00508320
 extern "C" void* __fastcall Container_copy_s00508320(void* self, const void* other)
@@ -2085,6 +2120,7 @@ struct TwoFloats_s00508780 { float a, b; };
 // Declarations the functions below use (from s00508400.cpp).
 // ---------------------------------------------------------------------------
 // 0x508400: Clear() of the 0x1d0-byte ability data (the object cAbilityData in s00506760 constructs).
+struct Obj { Obj* FUN_00540470(int unused); void Widen(int* value); };   // 0x00540470, 0x005402c0
 // Every list member is 0x14 bytes (begin, end, capacity, allocator); clear() = erase(begin, end), expanded
 // inline with its own `this` temp at /Od /Ob1.
 // ---------------------------------------------------------------------------
@@ -2182,40 +2218,258 @@ struct BigContainer {
 };
 
 // @ 0x00508400  (container teardown)
+#pragma pack(push, 1)
+struct Fr0_00508400 {
+    int v_l100;
+    int v_l96;
+    int v_l92;
+    int v_l88;
+    int v_l84;
+    int v_l80;
+    int v_l76;
+    int v_l72;
+    int v_l68;
+    int v_l64;
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_00508400 {
+    int v_l104;
+};
+#pragma pack(pop)
+__forceinline void ElementDelete_s00508400(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
 void BigContainer::Clear()
 {
-    v08.clear();
-    v1c.clear();
-    v30.clear();
-    v44.clear();
-    v58.clear();
-    v6c.clear();
-    v80.clear();
-    v94.clear();
-    va8.clear();
-    vbc.clear();
-    v110.clear();
-    v138.clear();
-    v124.clear();
-    for (unsigned i = 0; i < ve4.size(); ++i) {
-        Container* elem = ve4.b[i];
-        DeleteElement(elem);
-        ve4.b[i] = 0;
+    Fr0_00508400 fb;
+    Fr1_00508400 fa;
+    fb.v_l28 = (int)this + 8;
+    ((Vec12*)fb.v_l28)->erase(*(T12**)fb.v_l28, *(T12**)((char*)fb.v_l28 + 4));
+    fb.v_l32 = (int)this + 28;
+    ((Vec12*)fb.v_l32)->erase(*(T12**)fb.v_l32, *(T12**)((char*)fb.v_l32 + 4));
+    fb.v_l36 = (int)this + 48;
+    ((ScriptQueueVec*)fb.v_l36)->erase(*(ParticleSelectEntry**)fb.v_l36, *(ParticleSelectEntry**)((char*)fb.v_l36 + 4));
+    fb.v_l40 = (int)this + 68;
+    ((Vec24*)fb.v_l40)->erase(*(T24**)fb.v_l40, *(T24**)((char*)fb.v_l40 + 4));
+    fb.v_l44 = (int)this + 88;
+    ((UIntVecOut*)fb.v_l44)->erase(*(unsigned int**)fb.v_l44, *(unsigned int**)((char*)fb.v_l44 + 4));
+    fb.v_l48 = (int)this + 108;
+    ((UIntVecOut*)fb.v_l48)->erase(*(unsigned int**)fb.v_l48, *(unsigned int**)((char*)fb.v_l48 + 4));
+    fb.v_l52 = (int)this + 128;
+    ((UIntVecOut*)fb.v_l52)->erase(*(unsigned int**)fb.v_l52, *(unsigned int**)((char*)fb.v_l52 + 4));
+    fb.v_l56 = (int)this + 148;
+    ((UIntVecOut*)fb.v_l56)->erase(*(unsigned int**)fb.v_l56, *(unsigned int**)((char*)fb.v_l56 + 4));
+    fb.v_l60 = (int)this + 168;
+    ((UIntVecOut*)fb.v_l60)->erase(*(unsigned int**)fb.v_l60, *(unsigned int**)((char*)fb.v_l60 + 4));
+    fb.v_l64 = (int)this + 188;
+    ((UIntVecOut*)fb.v_l64)->erase(*(unsigned int**)fb.v_l64, *(unsigned int**)((char*)fb.v_l64 + 4));
+    fb.v_l68 = (int)this + 272;
+    ((UIntVecOut*)fb.v_l68)->erase(*(unsigned int**)fb.v_l68, *(unsigned int**)((char*)fb.v_l68 + 4));
+    fb.v_l72 = (int)this + 312;
+    ((UIntVecOut*)fb.v_l72)->erase(*(unsigned int**)fb.v_l72, *(unsigned int**)((char*)fb.v_l72 + 4));
+    fb.v_l76 = (int)this + 292;
+    ((ScriptQueueVec*)fb.v_l76)->erase(*(ParticleSelectEntry**)fb.v_l76, *(ParticleSelectEntry**)((char*)fb.v_l76 + 4));
+    fb.v_l8 = 0;
+    for (; (fb.v_l80 = (int)this + 228, (unsigned int)fb.v_l8 < (unsigned int)(int)((int)((int)*(int*)((char*)fb.v_l80 + 4) - (int)*(int*)(char*)fb.v_l80) >> 2)); fb.v_l8 = fb.v_l8 + 1) {
+        fb.v_l16 = (*(int**)((char*)this + 228))[fb.v_l8];
+        fb.v_l12 = fb.v_l16;
+        fb.v_l12 != 0 ? (FUN_00507b30((Container*)fb.v_l12), ElementDelete_s00508400(fb.v_l12, 1), fb.v_l12) : 0;
+        (*(int**)((char*)this + 228))[fb.v_l8] = 0;
     }
-    ve4.clear();
-    u10c = 0;
-    v1b8.clear();
-    u1cc = 0;
-    if (p164 != 0) {
-        Container2* owned = p164;
-        DeleteOwned(owned);
-        p164 = 0;
+    fb.v_l84 = (int)&(*(int**)((char*)this + 228));
+    ((UIntVecOut*)fb.v_l84)->erase(*(unsigned int**)fb.v_l84, *(unsigned int**)((char*)fb.v_l84 + 4));
+    (*(int*)((char*)this + 0x10c)) = 0;
+    fb.v_l88 = (int)this + 440;
+    ((ScriptQueueVec*)fb.v_l88)->erase(*(ParticleSelectEntry**)fb.v_l88, *(ParticleSelectEntry**)((char*)fb.v_l88 + 4));
+    (*(int*)((char*)this + 0x1cc)) = 0;
+    if ((*(int*)((char*)this + 0x164)) != 0) {
+        fb.v_l24 = (*(int*)((char*)this + 0x164));
+        fb.v_l20 = fb.v_l24;
+        fb.v_l20 != 0 ? (((D_004fdd60*)fb.v_l20)->FUN_004fdd60(), ElementDelete_s00508400(fb.v_l20, 1), fb.v_l20) : 0;
+        (*(int*)((char*)this + 0x164)) = 0;
     }
-    v168.clear();
-    v17c.clear();
-    v190.clear();
-    v1a4.clear();
+    fb.v_l92 = (int)this + 360;
+    ((UIntVecOut*)fb.v_l92)->erase(*(unsigned int**)fb.v_l92, *(unsigned int**)((char*)fb.v_l92 + 4));
+    fb.v_l96 = (int)this + 380;
+    ((UIntVecOut*)fb.v_l96)->erase(*(unsigned int**)fb.v_l96, *(unsigned int**)((char*)fb.v_l96 + 4));
+    fb.v_l100 = (int)this + 400;
+    ((UIntVecOut*)fb.v_l100)->erase(*(unsigned int**)fb.v_l100, *(unsigned int**)((char*)fb.v_l100 + 4));
+    fa.v_l104 = (int)this + 420;
+    ((UIntVecOut*)fa.v_l104)->erase(*(unsigned int**)fa.v_l104, *(unsigned int**)((char*)fa.v_l104 + 4));
 }
+
+// @ 0x00507380
+#pragma optimize("y", off)
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f18cc[];
+struct Elem24 { Elem24* Identity(int unused); };   // 0x00429360
+struct Triple_s00507380 { int f_0; int f_4; int f_8; };
+struct List_s00507380 {};   // 1 byte: the padding after it makes up the 0x14
+struct Box_s00507380 {};
+struct AbilityData_s00507380 {
+    int f_0;
+    int f_4;
+    List_s00507380 f_8;
+    char pad_9[19];
+    List_s00507380 f_1c;
+    char pad_1d[19];
+    List_s00507380 f_30;
+    char pad_31[19];
+    List_s00507380 f_44;
+    char pad_45[19];
+    List_s00507380 f_58;
+    char pad_59[19];
+    List_s00507380 f_6c;
+    char pad_6d[19];
+    List_s00507380 f_80;
+    char pad_81[19];
+    List_s00507380 f_94;
+    char pad_95[19];
+    List_s00507380 f_a8;
+    char pad_a9[19];
+    List_s00507380 f_bc;
+    char pad_bd[19];
+    List_s00507380 f_d0;
+    char pad_d1[19];
+    List_s00507380 f_e4;
+    char pad_e5[19];
+    List_s00507380 f_f8;
+    char pad_f9[23];
+    List_s00507380 f_110;
+    char pad_111[19];
+    List_s00507380 f_124;
+    char pad_125[19];
+    List_s00507380 f_138;
+    char pad_139[19];
+    Box_s00507380 f_14c;
+    char pad_14d[23];
+    int f_164;
+    Triple_s00507380 f_168;
+    char pad_174[8];
+    Triple_s00507380 f_17c;
+    char pad_188[8];
+    Triple_s00507380 f_190;
+    char pad_19c[8];
+    List_s00507380 f_1a4;
+    char pad_1a5[19];
+    Triple_s00507380 f_1b8;
+};
+extern "C" void* __fastcall AbilityDataCtor_s00507380(AbilityData_s00507380* self)
+{
+    char v_l17;
+    char v_l16_i;
+    char v_l15_q;
+    char v_l14_12;
+    char v_l13_l;
+    char v_l12_40;
+    char v_l11_a;
+    char v_l10_r;
+    char v_l9_f;
+    char v_l8;
+    char v_l7_4;
+    char v_l6_a;
+    char v_l5_c;
+    List_s00507380* v_l92_k;
+    List_s00507380* v_l88_12;
+    List_s00507380* v_l84;
+    List_s00507380* v_l80_20;
+    List_s00507380* v_l76_107;
+    List_s00507380* v_l72_l;
+    char v_l65_n;
+    List_s00507380* v_l64_z;
+    List_s00507380* v_l60_f;
+    List_s00507380* v_l56_a;
+    List_s00507380* v_l52_w;
+    List_s00507380* v_l48;
+    List_s00507380* v_l44_b;
+    List_s00507380* v_l40_i;
+    List_s00507380* v_l36_42;
+    List_s00507380* v_l32_j;
+    List_s00507380* v_l28_f;
+    char v_l24_f;
+    char v_l23;
+    char v_l22;
+    char v_l21_i;
+    char v_l20;
+    char v_l19_o;
+    char v_l18;
+    Triple_s00507380* obj1;
+    Triple_s00507380* v_l116_24;
+    self->f_0 = (int)g_013ef094;
+    self->f_4 = 0;
+    self->f_0 = (int)g_013f18cc;
+    v_l28_f = &self->f_8;
+    ((Obj*)v_l28_f)->FUN_00540470((int)&v_l5_c);
+    v_l32_j = &self->f_1c;
+    ((Obj*)v_l32_j)->FUN_00540470((int)&v_l6_a);
+    v_l36_42 = &self->f_30;
+    ((Obj*)v_l36_42)->FUN_00540470((int)&v_l7_4);
+    v_l40_i = &self->f_44;
+    ((Obj*)v_l40_i)->FUN_00540470((int)&v_l8);
+    v_l44_b = &self->f_58;
+    ((Obj*)v_l44_b)->FUN_00540470((int)&v_l9_f);
+    v_l48 = &self->f_6c;
+    ((Obj*)v_l48)->FUN_00540470((int)&v_l10_r);
+    v_l52_w = &self->f_80;
+    ((Obj*)v_l52_w)->FUN_00540470((int)&v_l11_a);
+    v_l56_a = &self->f_94;
+    ((Obj*)v_l56_a)->FUN_00540470((int)&v_l12_40);
+    v_l60_f = &self->f_a8;
+    ((Obj*)v_l60_f)->FUN_00540470((int)&v_l13_l);
+    v_l64_z = &self->f_bc;
+    ((Obj*)v_l64_z)->FUN_00540470((int)&v_l14_12);
+    v_l72_l = &self->f_d0;
+    ((Obj*)v_l72_l)->FUN_00540470((int)&v_l65_n);
+    v_l76_107 = &self->f_e4;
+    ((Obj*)v_l76_107)->FUN_00540470((int)&v_l15_q);
+    v_l80_20 = &self->f_f8;
+    ((Obj*)v_l80_20)->FUN_00540470((int)&v_l16_i);
+    v_l84 = &self->f_110;
+    ((Obj*)v_l84)->FUN_00540470((int)&v_l17);
+    v_l88_12 = &self->f_124;
+    ((Obj*)v_l88_12)->FUN_00540470((int)&v_l18);
+    v_l92_k = &self->f_138;
+    ((Obj*)v_l92_k)->FUN_00540470((int)&v_l19_o);
+    Box_s00507380* obj2 = &self->f_14c;
+    ((BoundingBox*)obj2)->Reset();
+    self->f_164 = 0;
+    Triple_s00507380* v_l100 = &self->f_168;
+    v_l100->f_0 = 0;
+    v_l100->f_4 = 0;
+    v_l100->f_8 = 0;
+    ((Elem24*)((int)v_l100 + 12))->Identity((int)&v_l20);
+    obj1 = &self->f_17c;
+    obj1->f_0 = 0;
+    obj1->f_4 = 0;
+    obj1->f_8 = 0;
+    ((Elem24*)((int)obj1 + 12))->Identity((int)&v_l21_i);
+    Triple_s00507380* v_l108 = &self->f_190;
+    v_l108->f_0 = 0;
+    v_l108->f_4 = 0;
+    v_l108->f_8 = 0;
+    ((Elem24*)((int)v_l108 + 12))->Identity((int)&v_l22);
+    List_s00507380* v_l112 = &self->f_1a4;
+    ((Obj*)v_l112)->FUN_00540470((int)&v_l23);
+    v_l116_24 = &self->f_1b8;
+    v_l116_24->f_0 = 0;
+    v_l116_24->f_4 = 0;
+    v_l116_24->f_8 = 0;
+    ((Elem24*)((int)v_l116_24 + 12))->Identity((int)&v_l24_f);
+    ((BigContainer*)self)->Clear();
+    return self;
+}
+#pragma optimize("", on)
 
 // @ 0x00508780
 TwoFloats_s00508780* __fastcall Set_s00508780(TwoFloats_s00508780* self, float x, float y)
@@ -2267,105 +2521,137 @@ extern "C" void __fastcall Build_s00508fd0(char* self)
 }
 
 
-struct Key_s00509850 { int a, b; };
+struct EdgePair;
+struct Key_s00509850 { int a, b; bool Equals(EdgePair edge); };
 
 // Declarations the functions below use (from s00509450.cpp).
+#pragma intrinsic(memcpy)
 namespace eastl {
 template <typename T> struct vector_s004c_d1b0 {
     unsigned int* mpBegin;
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    unsigned int& operator[](unsigned int n) { return mpBegin[n]; }
     void resize(unsigned int n);                                            // 0x004cd3c0
 };
 }
 typedef eastl::vector_s004c_d1b0<void*> UIntVec;
 
-struct Vec12Range {                                                         // begin/end of 12-byte elements
-    char* mpBegin;
-    char* mpEnd;
+struct MeshPosition { float x, y, z; };
+struct MeshPositions {                                                      // begin/end of eastl::vector<MeshPosition>
+    MeshPosition* mpBegin;
+    MeshPosition* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
 
+struct EdgeVertex {
+    unsigned int mIndex;
+    EdgeVertex(unsigned int index) : mIndex(index) {}
+};
+struct EdgePair {                                                           // an edge, its lower vertex first
+    EdgeVertex mLow;
+    EdgeVertex mHigh;
+    EdgePair(EdgeVertex low, EdgeVertex high) : mLow(low), mHigh(high) {}
+};
 struct EdgeEntry {
-    unsigned int mLow;
-    unsigned int mHigh;
+    EdgePair mEdge;
     unsigned int mHalfEdge;
-    bool Matches(unsigned int low, unsigned int high);                      // 0x00509850
 };
 
-struct EdgeTable {
+struct HashEntry { uint32_t mInstance; uint32_t mType; uint32_t mMeta; };
+struct HashTable {
+    HashEntry* mp;
+    uint32_t FindSlot(uint32_t a, uint32_t b);
+};
+struct EdgeTable {                                                          // open-addressed, 0x8000 entries
     EdgeEntry* mpEntries;
     char mState[0x24];
-    void Init(unsigned int nEntries);                                       // 0x00540950
-    unsigned int Find(unsigned int low, unsigned int high);                 // 0x0050e850
-};
-
-struct EdgePair {
-    unsigned int mLow;
-    unsigned int mHigh;
-    EdgePair(unsigned int a, unsigned int b) : mLow(a), mHigh(b) {}
+    void Resize(unsigned int nEntries);                                     // 0x00540950
+    EdgeEntry& operator[](unsigned int n) { return mpEntries[n]; }
+    void Clear()
+    {
+        char unused[0x24];                                                  // retail's frame has these bytes, unused
+        Resize(0x8000);
+        memset(&(*this)[0], 0xff, 0x8000 * sizeof(EdgeEntry));
+    }
+    __forceinline bool Find(const EdgePair& edge, unsigned int& slot, unsigned int& halfEdge)
+    {
+        const unsigned int n = ((HashTable*)this)->FindSlot(edge.mLow.mIndex, edge.mHigh.mIndex);
+        slot = n;
+        if (n < 0x8000 && ((Key_s00509850*)&(*this)[n])->Equals(edge)) {
+            halfEdge = (*this)[n].mHalfEdge;
+            return true;
+        }
+        return false;
+    }
+    void Set(unsigned int slot, const EdgePair& edge, unsigned int halfEdge)
+    {
+        memcpy(&(*this)[slot & 0x7fff], &edge, sizeof(EdgePair));
+        (*this)[slot & 0x7fff].mHalfEdge = halfEdge;
+    }
 };
 
 struct MeshEdges {
     char pad0[8];
-    Vec12Range mPositions;          // +0x08
+    MeshPositions mPositions;       // +0x08
     char pad1[0x58 - 0x10];
     UIntVec mIndices;               // +0x58
     char pad2[0x94 - 0x64];
     UIntVec mNext;                  // +0x94
+    char pad3[8];
     UIntVec mVertexHalfEdge;        // +0xa8
+    char pad4[8];
     UIntVec mSharedEdges;           // +0xbc
+    char pad5[8];
     EdgeTable mEdgeTable;           // +0xd0
+    unsigned int CountShared(const unsigned int* pEnd)
+    {
+        char unused[0x1c];                                                  // retail's frame has these bytes, unused
+        return pEnd - &mSharedEdges[0];
+    }
     void Prepare();
 };
 
+// Links the half-edges that share an edge into rings (mNext) and lists the edges that exactly two triangles share.
 // @ 0x00509450
 void MeshEdges::Prepare()
 {
-    const unsigned int nIndices = (unsigned int)(mIndices.mpEnd - mIndices.mpBegin);
-    const unsigned int nVertices = (unsigned int)((mPositions.mpEnd - mPositions.mpBegin) / 12);
+    unsigned int nIndices = mIndices.size();
+    unsigned int nVertices = mPositions.size();
     mSharedEdges.resize(nIndices / 3);
-    unsigned int* pShared = mSharedEdges.mpBegin + 0;
+    unsigned int* out = &mSharedEdges[0];
     mNext.resize(nIndices);
     mVertexHalfEdge.resize(nVertices);
-    mEdgeTable.Init(0x8000);
-    memset(&mEdgeTable.mpEntries[0], 0xff, 0x8000 * sizeof(EdgeEntry));
-
+    mEdgeTable.Clear();
     for (unsigned int i = 0; i < nIndices; ) {
         unsigned int prev = i + 2;
         for (unsigned int k = 0; k < 3; ++k, prev = i, i++) {
-            const unsigned int a = mIndices.mpBegin[prev];
-            const unsigned int b = mIndices.mpBegin[i];
-            mVertexHalfEdge.mpBegin[a] = prev;
-            const EdgePair key = (a > b) ? EdgePair(b, a) : EdgePair(a, b);
-            const unsigned int slot = mEdgeTable.Find(key.mLow, key.mHigh);
-            bool bFound = false;
-            unsigned int other = 0;
-            if (slot < 0x8000 && mEdgeTable.mpEntries[slot].Matches(key.mLow, key.mHigh)) {
-                other = mEdgeTable.mpEntries[slot].mHalfEdge;
-                bFound = true;
-            }
-            if (!bFound) {
-                mNext.mpBegin[prev] = prev;
-                EdgeEntry& e = mEdgeTable.mpEntries[slot & 0x7fff];
-                e.mLow = key.mLow;
-                e.mHigh = key.mHigh;
-                e.mHalfEdge = prev;
+            unsigned int from = mIndices[prev];
+            unsigned int to = mIndices[i];
+            mVertexHalfEdge[from] = prev;
+            EdgePair edge = from > to ? EdgePair(to, from) : EdgePair(from, to);
+            unsigned int entry, other;
+            if (!mEdgeTable.Find(edge, entry, other)) {
+                mNext[prev] = prev;
+                mEdgeTable.Set(entry, edge, prev);
             } else {
-                const unsigned int t = mNext.mpBegin[other];
-                mNext.mpBegin[other] = prev;
-                mNext.mpBegin[prev] = t;
-                if (t != other && mNext.mpBegin[t] == other)
-                    *pShared++ = t;
+                unsigned int nNext = mNext[other];
+                mNext[other] = prev;
+                mNext[prev] = nNext;
+                if (nNext != other && mNext[nNext] == other)
+                    *out++ = nNext;
             }
         }
     }
-    mSharedEdges.resize((unsigned int)(pShared - (mSharedEdges.mpBegin + 0)));
+    mSharedEdges.resize(CountShared(out));
 }
 
 // @ 0x00509850
-unsigned char __fastcall Equals_s00509850(Key_s00509850* self, int x, int y)
+__forceinline bool KeyPartEquals_s00509850(int a, int b) { return a == b; }
+bool Key_s00509850::Equals(EdgePair edge)
 {
-    return (unsigned char)(self->a == x && self->b == y);
+    return (bool)(unsigned char)((((((int)(unsigned char)KeyPartEquals_s00509850(a, edge.mLow.mIndex)) != 0) && ((int)(unsigned char)((unsigned char)KeyPartEquals_s00509850(b, edge.mHigh.mIndex)) != 0))) ? 1 : 0);
 }
 
 // Declarations the functions below use (from s00508fd0.cpp).
@@ -2428,67 +2714,13 @@ struct LookupTable {
     void Rebuild();
 };
 
-// @ 0x005098a0
-void LookupTable::Rebuild()
-{
-    Alloc alloc;
-    VSet set;
-    set.Ctor(alloc);
 
-    for (uint32_t i = 0; ; ++i) {
-        if ((uint32_t)(mIds.mEnd - mIds.mBegin) <= i)
-            break;
 
-        uint32_t node = mIds.mBegin[i];
-        uint32_t start = node;
-
-        set.Erase(set.mBegin, set.mEnd);
-        do {
-            PairIF pair;
-            pair.mNode = (int)node;
-            pair.mTag = (char)(mWeights[node] <
-                               mWeights[node + (int)gTriOffset[node % 3]]);
-            set.PushBack(pair);
-            node = (uint32_t)mLink[node];
-        } while (node != start);
-
-        while ((uint32_t)((set.mEnd - set.mBegin) >> 3) >= 2) {
-            int a = set.mBegin[0].mNode;
-            int b = -1;
-            char tag = set.mBegin[0].mTag;
-
-            uint32_t count = (uint32_t)(set.mEnd - set.mBegin) >> 3;
-            uint32_t j = 1;
-            for (; j < count; ++j) {
-                if (tag != set.mBegin[j].mTag) {
-                    b = set.mBegin[j].mNode;
-                    break;
-                }
-            }
-            if (j == count)
-                break;
-
-            mLink[a] = b;
-            mLink[b] = a;
-            set.EraseAt(&set.mBegin[j]);
-            set.EraseAt(set.mBegin);
-        }
-
-        while (!set.Empty()) {
-            int last = set.mEnd[-1].mNode;
-            set.mEnd -= 1;
-            mLink[last] = last;
-        }
-    }
-
-    mIds.Erase(mIds.mBegin, mIds.mEnd);
-    for (PairIF* it = set.mBegin; it < set.mEnd; ++it) {
-    }
-    set.Dtor();
-}
-
+struct SkinChart;
+void __fastcall DestroyVectors(SkinChart* self);  // 0x00507b30
+// One element of the list at +0xe4; its destructor frees the chart's vectors.
 struct Element {
-    void Cleanup();                            // 0x00507b30 (pointer in ecx)
+    ~Element() { DestroyVectors((SkinChart*)this); }
 };
 
 // Declarations the functions below use (from s00508fd0.cpp).
@@ -2505,15 +2737,19 @@ struct TVecU32 {
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
+    template <int kSlots> unsigned size() const { ScratchSlots<kSlots>(); return mEnd - mBegin; }
+    template <int kSlots> void clear() { ScratchSlots<kSlots>(); ((UIntVecOut*)this)->erase(mBegin, mEnd); }
 };
 
 template <class T, int A> struct vector_s0047_3e40 { void resize(uint32_t n, const T& value); };   // 0x004746c0
 
 // Intrusive pointer vector (the +0xe4 element list).
 struct TVecPtr {
-    int* mBegin;        // +0x00
-    int* mEnd;          // +0x04
-    int* mCap;          // +0x08
+    Element** mBegin;   // +0x00
+    Element** mEnd;     // +0x04
+    Element** mCap;     // +0x08
+    template <int kSlots> unsigned size() const { ScratchSlots<kSlots>(); return mEnd - mBegin; }
+    template <int kSlots> void clear() { ScratchSlots<kSlots>(); ((UIntVecOut*)this)->erase((unsigned int*)mBegin, (unsigned int*)mEnd); }
 };
 
 // The teardown target; only the touched members are named.
@@ -2531,27 +2767,21 @@ struct TableCtx {
 // @ 0x00509b20
 void __fastcall TableTeardown(TableCtx* self)
 {
-    uint32_t n = (uint32_t)(self->mIds.mEnd - self->mIds.mBegin);
-    uint32_t third = n / 3;
-    uint32_t a = 0xffffffffu;
-    ((vector_s0047_3e40<uint32_t, 4>*)&self->mSlots)->resize(n, a);
+    uint32_t nIds = self->mIds.size<0>();
+    uint32_t nThirds = nIds / 3;
+    ((vector_s0047_3e40<uint32_t, 4>*)&self->mSlots)->resize(nIds, 0xffffffffu);
+    ScratchSlots<6>();
 
-    uint32_t end = (uint32_t)(self->mElems.mEnd - self->mElems.mBegin);
-    for (uint32_t i = 0; i < end; ++i) {
-        int p = self->mElems.mBegin[i];
-        if (p != 0) {
-            ((Element*)p)->Cleanup();
-            operator delete[]((void*)p);
-        }
-    }
-    ((UIntVecOut*)&self->mElems)->erase((unsigned int*)self->mElems.mBegin, (unsigned int*)self->mElems.mEnd);
-    ((UIntVecOut*)&self->mThirds)->erase(self->mThirds.mBegin, self->mThirds.mEnd);
-    uint32_t b = 0;
-    ((vector_s0047_3e40<uint32_t, 4>*)&self->mThirds)->resize(third, b);
+    for (uint32_t i = 0, n = self->mElems.size<0>(); i < n; ++i)
+        delete self->mElems.mBegin[i];
+    self->mElems.clear<6>();
+    self->mThirds.clear<4>();
+    ((vector_s0047_3e40<uint32_t, 4>*)&self->mThirds)->resize(nThirds, 0);
+    ScratchSlots<6>();
 }
 
 // Declarations the functions below use (from s00508fd0.cpp).
-uint32_t* __cdecl MakePair(uint32_t* out, int base, uint32_t idx);
+extern "C" int __cdecl FUN_00509ec0(int out, int base, int idx);
 
 // ---------------------------------------------------------------------------
 
@@ -2569,16 +2799,29 @@ struct Range {
 // The two intrusive vectors the body touches: +0x58 is the id list (u32 per
 // entry), +0x30 and +0x124 are 8-byte {a,b} pair lists.
 struct IdVecU32 {
+    __forceinline void set(unsigned index, uint32_t value) {
+        unsigned unused[3];  // Three words reserved per inlined accessor at /Od.
+        (*this)[index] = value;
+    }
+    __forceinline uint32_t& operator[](unsigned index) {
+        unsigned unused[3];  // Three words reserved per inlined accessor at /Od.
+        return mBegin[index];
+    }
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
 };
 
-struct Obj { void Widen(int* value); };   // 0x005402c0
 struct PairFF;
 template <class T, int A> struct vector_s0047_3e40;
 template <> struct vector_s0047_3e40<PairFF, 4> { void push_back_fixed(const PairFF& value); };   // 0x00473f30
+struct SlotEntry { uint32_t key; int index; };
 struct PairVec8 {
+    __forceinline SlotEntry& operator[](unsigned index) {
+        unsigned unused[3];  // Three words reserved per inlined accessor at /Od.
+        return ((SlotEntry*)mBegin)[index];
+    }
+    __forceinline int size() const { return (SlotEntry*)mEnd - (SlotEntry*)mBegin; }
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
@@ -2596,11 +2839,11 @@ struct Table {
     char      pad3c[0x1c];   // +0x3c
     IdVecU32  mIds;          // +0x58  (per-index runtime id)
     char      pad64[0x1c];   // +0x64
-    uint32_t* mSlotOfIdx;    // +0x80  (idx -> slot map)
-    char      pad84[0xa0];   // +0x84
+    IdVecU32  mSlotOfIdx;    // +0x80  (idx -> slot map)
+    char      pad8c[0x98];   // +0x8c
     PairVec8  mPairs124;     // +0x124 (slot -> {key, idx} entries)
     char      pad130[0x88];  // +0x130
-    int*      mBaseTab;      // +0x1b8 (id -> base pair)
+    PairVec8  mBaseTab;      // +0x1b8 (id -> base pair)
 
     int Insert(int idx, uint32_t* key, int slot);
 };
@@ -2608,44 +2851,43 @@ struct Table {
 // @ 0x00509c80
 int Table::Insert(int idx, uint32_t* key, int slot)
 {
-    int* base = (int*)((char*)mBaseTab + (int)mIds.mBegin[idx] * 8);
-    uint32_t k = key[0];
+    SlotEntry tmp;
+    const uint32_t* pNode = &mIds[idx];
+    SlotEntry* base = &mBaseTab[*pNode];
+    SlotEntry value;
+    value.key = key[0];
+    value.index = idx;
     if (slot == -1) {
-        uint32_t tmp[2];
-        uint32_t* r = MakePair(tmp, (int)mIds.mBegin[idx] * 0xc + mIdBase, key[1]);
-        ((vector_s0047_3e40<PairFF, 4>*)&mPairs30)->push_back_fixed(*(const PairFF*)r);
-        ((Obj*)&mPairs124)->Widen((int*)&k);
-        slot = (int)(((char*)mPairs30.mEnd - (char*)mPairs30.mBegin) >> 3) - 1;
-        mSlotOfIdx[idx] = (uint32_t)slot;
+        const uint32_t* sourceId = &mIds[idx];
+        int source = (int)*sourceId * 12 + mIdBase;
+        ((vector_s0047_3e40<PairFF, 4>*)&mPairs30)->push_back_fixed(
+            *(const PairFF*)FUN_00509ec0((int)&tmp, source, (int)key[1]));
+        ((Obj*)&mPairs124)->Widen((int*)&value);
+        slot = mPairs30.size() - 1;
+        mSlotOfIdx.set(idx, (uint32_t)slot);
     } else {
-        mPairs124.mBegin[slot * 2] = k;
-        mPairs124.mBegin[slot * 2 + 1] = (uint32_t)idx;
+        mPairs124[slot] = value;
     }
-    base[0] = (int)key[0];
-    base[1] = slot;
-    ((Range*)key)->Expand((float*)((char*)mPairs30.mBegin + slot * 8));
+    base->key = key[0];
+    base->index = slot;
+    ((Range*)key)->Expand((float*)&mPairs30[slot]);
     return slot;
 }
 
+namespace RangeMath {
+template <class T> inline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> inline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+struct Point { float x, y; const float& operator[](int i) const { return (&x)[i]; } };
+}
+
+// Grows the range to take in the point `p`.
 // @ 0x00509da0
 void Range::Expand(float* p)
 {
-    float* lo = &lo0;
-    if (*p <= *lo && *lo != *p) lo = p;
-    lo0 = *lo;
-
-    float* hi = &hi0;
-    if (*hi <= *p && *p != *hi) hi = p;
-    hi0 = *hi;
-
-    float* lo2 = &lo1;
-    if (p[1] <= *lo2 && *lo2 != p[1]) lo2 = p + 1;
-    lo1 = *lo2;
-
-    float* hi2 = &hi1;
-    float v = p[1];
-    if (*hi2 <= v && v != *hi2) hi2 = p + 1;
-    hi1 = *hi2;
+    lo0 = RangeMath::Smaller(lo0, (*(const RangeMath::Point*)p)[0]);
+    hi0 = RangeMath::Larger(hi0, (*(const RangeMath::Point*)p)[0]);
+    lo1 = RangeMath::Smaller(lo1, (*(const RangeMath::Point*)p)[1]);
+    hi1 = RangeMath::Larger(hi1, (*(const RangeMath::Point*)p)[1]);
 }
 
 // @ 0x00509ec0
@@ -2707,127 +2949,266 @@ extern "C" void __fastcall SpanTrackerAdd_s0050bd10(char* self, char* item, floa
     if (span > *(float*)(self + 0x5c)) *(float*)(self + 0x5c) = span;
 }
 
-extern "C" void __fastcall Query_s0050bd90(void*, float);
-extern "C" void __fastcall RayWalk_s0050bd90(void*);
-extern "C" void __fastcall InterpA_s0050bd90(void*, void*, int);
-extern "C" void __fastcall InterpB_s0050bd90(void*, void*, int);
 
-// @ 0x0050bd90
-extern "C" void __fastcall TriangleQuery_s0050bd90(char* self, char* out)
-{
-    ((VectorU32*)*(void**)(self + 0x58))->empty();
-    if (*(unsigned int*)(self + 0x164))
-        Query_s0050bd90(*(void**)(self + 0x164), 3.402823466e+38f);
-    else
-        RayWalk_s0050bd90(self);
-    InterpA_s0050bd90(self, out, 0);
-    InterpB_s0050bd90(self, out, 0);
-}
-
-extern "C" void __fastcall BBoxWalk_s0050bff0(void*, void*);
-extern "C" void* __cdecl BBoxQuery_s0050bff0(void*, float, void*);
-
-// @ 0x0050bff0
-extern "C" void __fastcall BBoxQueryWrapper_s0050bff0(char* self, float* out)
-{
-    ((VectorU32*)*(void**)(self + 0x58))->empty();
-    void* p = BBoxQuery_s0050bff0(*(void**)(self + 0x164), 0.0f, self);
-    if (p) *out = (float)fabs((double)*(float*)p);
-    InterpA_s0050bd90(self, p, 0);
-    InterpB_s0050bd90(self, p, 0);
-}
 
 // Declarations the functions below use (from s0050bc80.cpp).
 // thiscall helpers: ecx carries the base pointer, stack args are callee-popped.
 struct BVHNode;
 struct Vector3_s00503c50;
-struct MeshBVH { void SearchNearest(const BVHNode* node, const Vector3_s00503c50* point); };   // 0x004fde90
+struct MeshBVH {
+    void SearchRay(const BVHNode* node, const Vector3_s00503c50* origin, const Vector3_s00503c50* direction, char twoSided);   // 0x004fe070
+    void SearchNearest(const BVHNode* node, const Vector3_s00503c50* point);   // 0x004fde90
+    float* BBoxInterp(float* out, int tri, float* outBox, uint32_t* count, int* out2);   // 0x0050c230
+    float* InterpA(float* out, int tri, float u, float v);   // 0x0050c490
+    float* InterpB(float* out, int tri, float u, float v);   // 0x0050c5a0
+    void FindNearestPoint(const float* pPoint, float* pDistance, int* pTriangle, float* pUV, float* pPosition, float* pNormal);   // 0x0050bff0
+};
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v);   // 0x0041de40
+struct cSPVector3;
+cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);   // 0x00436ce0
 struct BoundsVec3;
 struct BoundsBox { void Extend(const BoundsVec3& p); };   // 0x0041bd50
 
-float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
-float* __cdecl VecAdd_s0050c230(float* out, float* a, float* b);       // 0x0041dc10
 
-// @ 0x0050c230
-float* __fastcall BBoxInterp_s0050c230(char* self, int unused, float* out, int tri,
-                                       float* outBox, uint32_t* count, int* out2)
-{
-    *(float*)(self + 0x44) = 3.4028234663852886e+38f;
-    ((MeshBVH*)self)->SearchNearest(*(const BVHNode**)self, (const Vector3_s00503c50*)tri);
-    if (outBox != 0)
-        *outBox = *(float*)(self + 0x44);
-    if (count != 0)
-        *count = *(uint32_t*)(self + 0x48) / 3;
-    if (out2 != 0) {
-        out2[0] = *(int*)(self + 0x4c);
-        out2[1] = *(int*)(self + 0x50);
+#include "UTFSpore_Win32/MeshRaycast.h"
+bool IntersectRayTriangles(const float* positions, int stride, const unsigned int* indices, unsigned int count, const rw::math::fpu::Vector3Template<float, 0>& origin,
+                           const rw::math::fpu::Vector3Template<float, 0>& direction, bool twoSided, bool, unsigned int* pTriangle, float* pDistance,
+                           rw::math::fpu::Vector2Template<float, 0>* pCoordinates, rw::math::fpu::Vector3Template<float, 0>* pPosition);   // 0x004f7c00
+namespace TriangleQuery {
+typedef rw::math::fpu::Vector3Template<float, 0> VectorArgument;
+struct Offset { float x, y, z; };
+struct Coordinates {
+    float x, y;
+    Coordinates() {}
+    Coordinates(const Coordinates& o) { x = o.x; y = o.y; }
+};
+struct Hit {
+    uint32_t mTriangle;
+    Coordinates mCoordinates;
+    Hit(uint32_t triangle, const float (&coordinates)[2]) { mTriangle = triangle; mCoordinates.x = coordinates[0]; mCoordinates.y = coordinates[1]; }
+};
+template <class T> struct Array {
+    T* mpBegin;
+    T* mpEnd;
+    int mRest[3];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return *(mpBegin + i); }
+};
+struct Tree {
+    const BVHNode* mpRoot;
+    char mPad04[0x44 - 4];
+    float mDistance;               // +0x44
+    uint32_t mIndex;               // +0x48
+    Coordinates mCoordinates;      // +0x4c
+    bool Cast(const Vector3_s00503c50* pOrigin, const Vector3_s00503c50* pDirection, bool twoSided, float* pDistance, uint32_t* pTriangle, Coordinates* pCoordinates)
+    {
+        mDistance = 3.402823466e+38F;
+        ((MeshBVH*)this)->SearchRay(mpRoot, pOrigin, pDirection, twoSided);
+        if (mDistance < 3.402823466e+38F) {
+            if (pDistance)
+                *pDistance = mDistance;
+            if (pTriangle)
+                *pTriangle = mIndex / 3;
+            if (pCoordinates)
+                *pCoordinates = mCoordinates;
+            return true;
+        }
+        return false;
     }
-    int i = *(int*)(self + 0x48);
-    int* table = *(int**)(self + 0xc);
-    char* base = *(char**)(self + 8);
-    float w1 = *(float*)(self + 0x4c);
-    float w2 = *(float*)(self + 0x50);
-    float w0 = (1.0f - w1) - w2;
-    float t1[3], t2[3], t3[3], t4[3], t5[3];
-    float* r = (float*)VecAdd_s0050c230(t5,
-                     VecAdd_s0050c230(t4,
-                         Vector3_Scale(t3, &w0, (float*)(base + table[i + 0] * 0xc)),
-                         Vector3_Scale(t2, &w1, (float*)(base + table[i + 1] * 0xc))),
-                     Vector3_Scale(t1, &w2, (float*)(base + table[i + 2] * 0xc)));
-    out[0] = r[0];
-    out[1] = r[1];
-    out[2] = r[2];
-    return out;
+};
+struct Mesh {
+    char mPad00[8];
+    Array<Offset> mPositions;      // +0x08
+    char mPad1c[0x58 - 0x1c];
+    Array<uint32_t> mIndices;      // +0x58
+    char mPad6c[0x164 - 0x6c];
+    Tree* mpTree;                  // +0x164
+};
+typedef Offset (MeshBVH::*AtHit)(Hit);
+extern "C" const float gNoCoordinates[2];                                        // 0x015dcfe8
 }
 
+// @ 0x0050bd90
+bool MeshRaycast::Cast(const void* pOrigin, const void* pDirection, bool twoSided, unsigned int* pTriangle, float* pDistance, void* pCoordinates, void* pPosition, void* pNormal)
+{
+    using namespace TriangleQuery;
+    if (((VectorU32*)&((Mesh*)this)->mIndices)->empty())
+        return false;
+    Hit point(0xffffffff, gNoCoordinates);
+    bool result;
+    if (((Mesh*)this)->mpTree)
+        result = ((Mesh*)this)->mpTree->Cast((const Vector3_s00503c50*)pOrigin, (const Vector3_s00503c50*)pDirection, twoSided, pDistance, &point.mTriangle, &point.mCoordinates);
+    else {
+        uint32_t numTriangles = ((Mesh*)this)->mIndices.size() / 3;
+        result = IntersectRayTriangles((const float*)&((Mesh*)this)->mPositions[0], sizeof(Offset), &((Mesh*)this)->mIndices[0], numTriangles, *(const VectorArgument*)pOrigin,
+                                       *(const VectorArgument*)pDirection, twoSided, false, &point.mTriangle, pDistance,
+                                       (rw::math::fpu::Vector2Template<float, 0>*)&point.mCoordinates, 0);
+    }
+    if (result) {
+        if (pTriangle)
+            *pTriangle = point.mTriangle;
+        if (pCoordinates)
+            *(Coordinates*)pCoordinates = point.mCoordinates;
+        if (pPosition)
+            *(Offset*)pPosition = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpA))(point);
+        if (pNormal)
+            *(Offset*)pNormal = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpB))(point);
+        return true;
+    }
+    return false;
+}
+
+void FindClosestTriangle(const char* pVertices, int stride, const unsigned int* pIndices, unsigned int numTriangles,
+                         const rw::math::fpu::Vector3Template<float, 0>& point, float* pDistance, unsigned int* pTriangle,
+                         rw::math::fpu::Vector2Template<float, 0>* pUV, rw::math::fpu::Vector3Template<float, 0>* pNearest);   // 0x004f7e70
+
+// Finds the mesh's point nearest to pPoint, with the search tree if there is one, else by trying every triangle.
+// Each result is optional.
+// @ 0x0050bff0
+void MeshBVH::FindNearestPoint(const float* pPoint, float* pDistance, int* pTriangle, float* pUV, float* pPosition, float* pNormal)
+{
+    using namespace TriangleQuery;
+    Hit point(0xffffffff, gNoCoordinates);
+    if (((Mesh*)this)->mpTree) {
+        float distanceSquared;
+        {
+            float nearest[3];
+            ((MeshBVH*)((Mesh*)this)->mpTree)->BBoxInterp(nearest, (int)pPoint, &distanceSquared, &point.mTriangle, (int*)&point.mCoordinates);
+        }
+        ScratchSlots<20>();
+        if (pDistance)
+            *pDistance = sqrt(distanceSquared);
+    } else {
+        uint32_t numTriangles = ((Mesh*)this)->mIndices.size() / 3;
+        FindClosestTriangle((const char*)&((Mesh*)this)->mPositions[0], sizeof(Offset), &((Mesh*)this)->mIndices[0], numTriangles,
+                            *(const VectorArgument*)pPoint, pDistance, &point.mTriangle,
+                            (rw::math::fpu::Vector2Template<float, 0>*)&point.mCoordinates, 0);
+    }
+    if (pTriangle)
+        *pTriangle = point.mTriangle;
+    if (pUV)
+        *(Coordinates*)pUV = point.mCoordinates;
+    if (pPosition)
+        *(Offset*)pPosition = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpA))(point);
+    if (pNormal)
+        *(Offset*)pNormal = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpB))(point);
+}
+
+// @ 0x0050c230
+#pragma optimize("y", off)
+struct Pair_s0050c230 { int m0; int m1; };
+#pragma pack(push, 1)
+struct Fr0_0050c230 {
+    int v_l84;
+    int v_l80[3];
+    int v_l68[3];
+    int v_l56[3];
+    int v_l44[3];
+    int v_l32[3];
+    int v_l20;
+    float v_l16;
+    float v_l12;
+    float v_l8;
+};
+#pragma pack(pop)
+template<class T> __forceinline T Index_s0050c230(T v) { return v; }
+float* MeshBVH::BBoxInterp(float* out, int tri, float* outBox, uint32_t* count, int* out2)
+{
+    Fr0_0050c230 fb;
+    *(float*)((char*)(int)this + 68) = (float)(3.402823466e38f);
+    this->SearchNearest(*(const BVHNode**)this, (const Vector3_s00503c50*)tri);
+    if ((int)outBox != 0) {
+        *(float*)(char*)(int)outBox = *(float*)((char*)(int)this + 68);
+    }
+    if ((int)count != 0) {
+        *(int*)(char*)(int)count = (int)(unsigned int)((unsigned int)(int)*(int*)((char*)(int)this + 72) / (unsigned int)3);
+    }
+    if ((int)out2 != 0) {
+        *(Pair_s0050c230*)(int)out2 = *(Pair_s0050c230*)((int)this + 76);
+    }
+    fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 72);
+    fb.v_l16 = *(float*)((char*)(int)this + (Index_s0050c230(0) << 2) + 76);
+    fb.v_l12 = *(float*)((char*)(int)this + (Index_s0050c230(1) << 2) + 76);
+    fb.v_l8 = (float)((float)((float)(1.0f) - fb.v_l16) - fb.v_l12);
+    fb.v_l84 = (int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&fb.v_l80, (unsigned int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&fb.v_l68, (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&fb.v_l56, (unsigned int)(int)(int)&fb.v_l8, (unsigned int)(int)((int)((int)*(int*)((char*)(int)*(int*)((char*)(int)this + 12) + fb.v_l20 * 4) * 12) + (int)*(int*)((char*)(int)this + 8))), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&fb.v_l44, (unsigned int)(int)(int)&fb.v_l16, (unsigned int)(int)((int)((int)*(int*)((char*)(int)*(int*)((char*)(int)this + 12) + fb.v_l20 * 4 + 4) * 12) + (int)*(int*)((char*)(int)this + 8)))), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&fb.v_l32, (unsigned int)(int)(int)&fb.v_l12, (unsigned int)(int)((int)((int)*(int*)((char*)(int)*(int*)((char*)(int)this + 12) + fb.v_l20 * 4 + 8) * 12) + (int)*(int*)((char*)(int)this + 8))));
+    *(float*)(char*)(int)out = *(float*)(char*)fb.v_l84;
+    *(float*)((char*)(int)out + 4) = *(float*)((char*)fb.v_l84 + 4);
+    *(float*)((char*)(int)out + 8) = *(float*)((char*)fb.v_l84 + 8);
+    return out;
+}
+#pragma optimize("", on)
+
 // ---------------------------------------------------------------------------
+#pragma optimize("y", off)
+#pragma pack(push, 1)
+struct Fr0_0050c3b0 {
+    int v_l68;
+    int v_l64;
+    int dead0[12];
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_0050c3b0 {
+    int v_l72;
+};
+#pragma pack(pop)
+struct S3_s0050c3b0 { int m0; int m1; int m2; };
+template<class T> __forceinline T il2c_k_s0050c3b0(T v) { return v; }
 // @ 0x0050c3b0  (ensure normals)
 // ---------------------------------------------------------------------------
 int __fastcall EnsureNormals(char* self)
 {
-    if (((VectorU32*)(self + 8))->empty()) {
-        ((BoundingBox*)(self + 0x14c))->Reset();
-        return (int)(self + 0x14c);
+    Fr0_0050c3b0 fb;
+    Fr1_0050c3b0 fa;
+    if ((int)(unsigned char)((VectorU32*)((int)self + 8))->empty() != 0) {
+        ((BoundingBox*)((int)self + 332))->Reset();
+    } else {
+        fb.v_l68 = (int)(il2c_k_s0050c3b0(0) * 12 + *(int*)((char*)self + 8));
+        fb.v_l64 = (int)self + 332;
+        *(S3_s0050c3b0*)fb.v_l64 = *(S3_s0050c3b0*)fb.v_l68;
+        *(S3_s0050c3b0*)(fb.v_l64 + 12) = *(S3_s0050c3b0*)fb.v_l68;
+        fb.v_l12 = 1;
+        fa.v_l72 = (int)self + 8;
+        fb.v_l8 = (*(int*)((char*)fa.v_l72 + 4) - *(int*)(char*)fa.v_l72) / 12;
+        for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
+            ((BoundsBox*)((int)self + 332))->Extend(*(const BoundsVec3*)(fb.v_l12 * 12 + *(int*)((char*)self + 8)));
+        }
     }
-    float* p = *(float**)(self + 8);
-    float* dst = (float*)(self + 0x14c);
-    dst[0] = p[0];
-    dst[1] = p[1];
-    dst[2] = p[2];
-    dst[3] = p[0];
-    dst[4] = p[1];
-    dst[5] = p[2];
-    int n = (*(int*)(self + 0xc) - *(int*)(self + 8)) / 0xc;
-    uint32_t i = 1;
-    while (i < (uint32_t)n) {
-        ((BoundsBox*)(self + 0x14c))->Extend(*(const BoundsVec3*)((char*)*(void**)(self + 8) + i * 0xc));
-        ++i;
-    }
-    return (int)(self + 0x14c);
+    return (int)self + 332;
 }
+#pragma optimize("", on)
 
-float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
-float* __cdecl VecAdd_s0050c490(float* out, float* a, float* b);       // 0x0041dc10
 
 // @ 0x0050c490
-float* __fastcall InterpA_s0050c490(char* self, int unused, float* out, int tri, float u, float v)
+#pragma optimize("y", off)
+float* MeshBVH::InterpA(float* out, int tri, float u, float v)
 {
-    char* base = *(char**)(self + 8);
-    int* idx = (int*)(*(int*)(self + 0x58) + tri * 0xc);
-    float w1 = u;
-    float w2 = v;
-    float w0 = (1.0f - u) - v;
-    float t1[3], t2[3], t3[3], t4[3], t5[3];
-    float* r = (float*)VecAdd_s0050c490(t5,
-                     VecAdd_s0050c490(t4,
-                         Vector3_Scale(t3, &w0, (float*)(base + idx[0] * 0xc)),
-                         Vector3_Scale(t2, &w1, (float*)(base + idx[1] * 0xc))),
-                     Vector3_Scale(t1, &w2, (float*)(base + idx[2] * 0xc)));
-    out[0] = r[0];
-    out[1] = r[1];
-    out[2] = r[2];
+    int v_l36_c[3];
+    int v_l24;
+    int v_l20_q;
+    float v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    int v_l88_12;
+    int v_l84[3];
+    int v_l72_l[3];
+    int v_l60_f[3];
+    int v_l48[3];
+    int v_l92;
+    v_l20_q = (int)(int)*(int*)((char*)(int)this + 8);
+    v_l88_12 = (int)(int)*(int*)((char*)(int)this + 88);
+    v_l24 = v_l88_12 + (tri * 3 << 2);
+    v_l16_i = *(float*)((char*)(int)&u + (Index_s0050c230(0) << 2));
+    v_l12_40 = *(float*)((char*)(int)&u + (Index_s0050c230(1) << 2));
+    v_l8 = (float)((float)((float)(1.0f) - v_l16_i) - v_l12_40);
+    v_l92 = (int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&v_l84, (unsigned int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&v_l72_l, (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l60_f, (unsigned int)(int)(int)&v_l8, (unsigned int)(int)((int)((int)*(int*)(char*)v_l24 * 12) + v_l20_q)), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l48, (unsigned int)(int)(int)&v_l16_i, (unsigned int)(int)((int)((int)*(int*)((char*)v_l24 + 4) * 12) + v_l20_q))), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l36_c, (unsigned int)(int)(int)&v_l12_40, (unsigned int)(int)((int)((int)*(int*)((char*)v_l24 + 8) * 12) + v_l20_q)));
+    *(float*)(char*)(int)out = *(float*)(char*)v_l92;
+    *(float*)((char*)(int)out + 4) = *(float*)((char*)v_l92 + 4);
+    *(float*)((char*)(int)out + 8) = *(float*)((char*)v_l92 + 8);
     return out;
 }
+#pragma optimize("", on)
 
 // ---- verbatim byte-exact reconstructions (from match/slices) ----
 
@@ -2992,7 +3373,11 @@ struct pair {
     T1 first;
     T2 second;
     pair(const T1& x, const T2& y) : first(x), second(y) {}
+    template <typename U, typename V>
+    pair(const pair<U, V>& p) : first(p.first), second(p.second) {}
 };
+template <typename T1, typename T2>
+inline pair<T1, T2> make_pair(T1 a, T2 b) { return pair<T1, T2>(a, b); }
 
 struct prime_rehash_policy_s00506760 {
     float mfMaxLoadFactor;
@@ -3246,6 +3631,103 @@ fixed_hash_map::fixed_hash_map(const hash<uint32_t>& hashFunction, const equal_t
     set_max_load_factor(10000.f);
 }
 } // namespace eastl
+
+// ---- the owner of the texture set map ----
+int GetSetting8();                                               // 0x00401080
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }              // 0x0067dd60
+extern "C" const char* const kTextureSuffixes[3];                // 0x013f1870
+struct ModelMeshOwner { uint32_t pad[4]; MeshBVH* mpMesh; };   // +0x10
+inline MeshBVH* GetModelMesh()
+{
+    ModelMeshOwner* pOwner = (ModelMeshOwner*)GetSetting8();
+    MeshBVH* pRegistry = pOwner->mpMesh;
+    return pRegistry;
+}
+// type ID of a texture resource: flags 1, type and group byte
+inline uint32_t MakeResourceTypeID(uint32_t type, uint32_t group)
+{
+    struct { uint32_t mLow : 8; uint32_t mGroup : 8; uint32_t mType : 8; uint32_t mPad : 6; uint32_t mFlags : 2; } id;
+    *(uint32_t*)&id = 0;
+    id.mFlags = 1;
+    id.mType = type;
+    id.mGroup = group;
+    return *(uint32_t*)&id;
+}
+struct RenderCfg;
+struct RenderJobSink {   // SPGonzago/SPStarManager.cpp
+    void InitRenderJob(RenderCfg* cfg, uint32_t* pBones, uint32_t id, float* pos, float* color, uint32_t a6, uint32_t a7);   // 0x00512400
+};
+typedef eastl::pair<const uint32_t, TextureSetData> TextureSetPair;
+struct TextureSetMap : eastl::fixed_hash_map {
+    eastl::insert_return_type insert(const TextureSetPair& value) { return DoInsertValue(*(const eastl::value_type*)&value, eastl::true_type()); }
+};
+struct TextureSetOwner {
+    uint32_t pad0[2];
+    RenderJobSink* mpSink;                  // +8
+    uint32_t pad1[(0x3c - 0xc) / 4];
+    TextureSetMap mTextureSets;             // +0x3c
+
+    void AddTextures(const uint32_t* pKey, float* pPosition, float* pColor, uint32_t b, uint32_t c, int triangle);
+};
+
+// Adds a decal with a material's textures (one per suffix), loading them the first time its key is seen. Without a triangle
+// the one nearest to the position is used.
+// @ 0x00506760
+void TextureSetOwner::AddTextures(const uint32_t* pKey, float* pPosition, float* pColor, uint32_t b, uint32_t c, int triangle)
+{
+    MeshBVH* const pRegistry = GetModelMesh();
+    if (triangle == -1)
+        pRegistry->FindNearestPoint(pPosition, 0, &triangle, 0, 0, 0);
+    const uint32_t textureSetID = pKey[0];
+    eastl::insert_return_type inserted;
+    inserted = mTextureSets.insert(eastl::make_pair(textureSetID, TextureSetData()));
+    TextureSetData* const pTextures = &inserted.mpNode->mValue.second;
+    if (inserted.second == true) {
+        SP::cITextureManager* const pResourceManager = (SP::cITextureManager*)SP::TextureManager();
+        for (int i = 0; i < 3; i++) {
+            const uint32_t textureID = EA::Hash::FNV1_String8(kTextureSuffixes[i], textureSetID, 0);
+            const uint32_t nType = MakeResourceTypeID(0x6a, 0x21);
+            if (pResourceManager->HasTexture(textureID, nType))
+                pTextures->mTextures[i] = (AtomicRefCounted*)pResourceManager->GetTexture(textureID, nType, (SP::cITextureManager::tUseFlags)4);
+        }
+    }
+    mpSink->InitRenderJob((RenderCfg*)pKey, (uint32_t*)pTextures, triangle, pPosition, pColor, b, c);
+}
+
+#pragma optimize("y", off)
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f188c[];
+#pragma pack(push, 1)
+struct Fr0_005064a0 {
+    int dead0[5];
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline void il2c_d_FUN_00f47380_s005064a0(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
+// @ 0x005064a0  (destructor)
+void __fastcall cCreatureAbility_dtor(cCreatureAbility_s00505850* self)
+{
+    Fr0_005064a0 fb;
+    *(int*)&self->mVtbl = (int)g_013f188c;
+    Cleanup_005066d0_exact((cCreatureAbility_s00505850 *)self);
+    DestroyVertexBufferEntry((void *)((unsigned int)self->mHandle));
+    self->mHandle = 0;
+    self->mKey = 0;
+    fb.v_l12 = (int)self->mObj;
+    fb.v_l8 = fb.v_l12;
+    fb.v_l8 != 0 ? (((cPaintListEx_1d70*)fb.v_l8)->cPaintListEx_1d70::~cPaintListEx_1d70(), il2c_d_FUN_00f47380_s005064a0(fb.v_l8, 1), (int)(fb.v_l8)) : 0;
+    self->mObj = 0;
+    fb.v_l20 = (int)self->mObj2;
+    fb.v_l16 = fb.v_l20;
+    fb.v_l16 != 0 ? (((cPaintListEx_1d70*)fb.v_l16)->cPaintListEx_1d70::~cPaintListEx_1d70(), il2c_d_FUN_00f47380_s005064a0(fb.v_l16, 1), (int)(fb.v_l16)) : 0;
+    self->mObj2 = 0;
+    ((eastl::TextureCacheTable*)((int)self + 60))->clear();
+    *(int*)&self->mVtbl = (int)g_013ef094;
+}
+#pragma optimize("", on)
 
 
 // ---- more verbatim byte-exact reconstructions ----
@@ -3571,30 +4053,41 @@ void MPT_s00508fd0::Build()
 
 // ---- round-4 migration from match/slices (0x0050c5a0 .. 0x0050f070) ----
 
-float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
-float* __cdecl VecAdd_s0050c5a0(float* out, float* a, float* b);       // 0x0041dc10
 
 // @ 0x0050c5a0
-float* __fastcall InterpB(char* self, int unused, float* out, int tri, float u, float v)
+#pragma optimize("y", off)
+float* MeshBVH::InterpB(float* out, int tri, float u, float v)
 {
-    char* base = *(char**)(self + 0x1c);
-    int* idx = (int*)(*(int*)(self + 0x6c) + tri * 0xc);
-    float w1 = u;
-    float w2 = v;
-    float w0 = (1.0f - u) - v;
-    float t1[3], t2[3], t3[3], t4[3], t5[3];
-    float* r = (float*)VecAdd_s0050c5a0(t5,
-                     VecAdd_s0050c5a0(t4,
-                         Vector3_Scale(t3, &w0, (float*)(base + idx[0] * 0xc)),
-                         Vector3_Scale(t2, &w1, (float*)(base + idx[1] * 0xc))),
-                     Vector3_Scale(t1, &w2, (float*)(base + idx[2] * 0xc)));
-    float tmp[3];
-    tmp[0] = r[0];
-    tmp[1] = r[1];
-    tmp[2] = r[2];
-    Vector3_Normalize((cSPVector3 *)out, (const cSPVector3 *)tmp);
+    float v_l36_c;
+    float v_l32_p;
+    float v_l28_g;
+    int v_l24;
+    float v_l20_q;
+    int v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    int v_l84[3];
+    int v_l72_l[3];
+    int v_l60_f[3];
+    int v_l48[3];
+    int v_l96[3];
+    int v_l100;
+    int dead_0_22[6];
+    int v_l104;
+    v_l16_i = (int)(int)*(int*)((char*)(int)this + 28);
+    v_l100 = (int)(int)*(int*)((char*)(int)this + 108);
+    v_l24 = v_l100 + (tri * 3 << 2);
+    v_l20_q = *(float*)((char*)(int)&u + (Index_s0050c230(0) << 2));
+    v_l12_40 = *(float*)((char*)(int)&u + (Index_s0050c230(1) << 2));
+    v_l8 = (float)((float)((float)(1.0f) - v_l20_q) - v_l12_40);
+    v_l104 = (int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&v_l96, (unsigned int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&v_l84, (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l72_l, (unsigned int)(int)(int)&v_l8, (unsigned int)(int)((int)((int)*(int*)(char*)v_l24 * 12) + v_l16_i)), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l60_f, (unsigned int)(int)(int)&v_l20_q, (unsigned int)(int)((int)((int)*(int*)((char*)v_l24 + 4) * 12) + v_l16_i))), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l48, (unsigned int)(int)(int)&v_l12_40, (unsigned int)(int)((int)((int)*(int*)((char*)v_l24 + 8) * 12) + v_l16_i)));
+    v_l36_c = *(float*)(char*)v_l104;
+    v_l32_p = *(float*)((char*)v_l104 + 4);
+    v_l28_g = *(float*)((char*)v_l104 + 8);
+    ((void (__cdecl*)(...))&Vector3_Normalize)((unsigned int)(int)out, (unsigned int)(int)(int)&v_l36_c);
     return out;
 }
+#pragma optimize("", on)
 
 // @ 0x0050cfb0  (2-component subtract: out = a - b)
 float* __cdecl Sub2(float* out, float* a, float* b)
@@ -3664,6 +4157,92 @@ struct Vec8 {
     P2* erase(P2* position);
 };
 
+// @ 0x005098a0
+#pragma optimize("y", off)
+extern "C" unsigned char g_013f18d0[];
+struct RawVec8 { void dealloc(); };   // 0x0045daf0
+struct Span_s005098a0 { int f_0; int f_4; };
+struct Link_s005098a0 { int f_0; };
+template<class T> __forceinline T Value_s005098a0(T v) { return v; }
+void LookupTable::Rebuild()
+{
+    int v_l44_f;
+    bool v_l37_x;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int dead_0_15[3];
+    int v_l8;
+    int v_l52_w;
+    int v_l48;
+    char dead_5_b;
+    char dead_4;
+    char dead_3_46;
+    char dead_2_10;
+    char dead_1_33;
+    char n1;
+    int v_l60_n;
+    unsigned char v_l53;
+    int v_l84_x;
+    Link_s005098a0* v_l80_o;
+    int v_l76_b;
+    int v_l72_d;
+    unsigned char v_l68_u;
+    char dead_6;
+    int dead_8_39[3];
+    int v_l148_12;
+    Span_s005098a0* obj1;
+    int dead_7[14];
+    ((Obj*)&v_l28_g)->FUN_00540470((int)&n1);
+    v_l8 = 0;
+    for (; (v_l76_b = (int)this + 188, (unsigned int)v_l8 < (unsigned int)(int)((int)((int)*(int*)((char*)v_l76_b + 4) - (int)*(int*)(char*)v_l76_b) >> 2)); v_l8 = v_l8 + 1) {
+        v_l32_p = (*(int**)((char*)this + 188))[v_l8];
+        v_l36_c = v_l32_p;
+        ((ScriptQueueVec*)&v_l28_g)->erase((ParticleSelectEntry*)v_l28_g, (ParticleSelectEntry*)v_l24);
+        do {
+            v_l80_o = (Link_s005098a0*)((int)(*(int**)((char*)this + 88)) + (v_l36_c << 2));
+            v_l84_x = *((char*)(v_l36_c - (int)((unsigned int)v_l36_c / 3) * 3) + (int)g_013f18d0) + v_l36_c;
+            v_l37_x = (unsigned int)v_l80_o->f_0 < (unsigned int)(*(int**)((char*)this + 88))[v_l84_x];
+            v_l72_d = v_l36_c;
+            v_l68_u = v_l37_x;
+            ((Obj*)&v_l28_g)->Widen(&v_l72_d);
+            v_l36_c = (*(int**)((char*)this + 148))[v_l36_c];
+        } while (v_l36_c != v_l32_p);
+        while ((unsigned int)((v_l24 - v_l28_g) >> 3) >= 2) {
+            v_l44_f = *(int*)((char*)v_l28_g + (Value_s005098a0(0) << 3));
+            v_l48 = -1;
+            v_l53 = *(unsigned char*)((char*)v_l28_g + (Value_s005098a0(0) << 3) + 4);
+            v_l52_w = 1;
+            for (; (unsigned int)v_l52_w < (unsigned int)((v_l24 - v_l28_g) >> 3); ++v_l52_w) {
+                if (v_l53 != *(unsigned char*)((char*)v_l28_g + v_l52_w * 8 + 4)) {
+                    v_l48 = *(int*)((char*)v_l28_g + v_l52_w * 8);
+                    break;
+                }
+            }
+            if (v_l52_w == ((v_l24 - v_l28_g) >> 3)) {
+                break;
+            }
+            (*(int**)((char*)this + 148))[v_l44_f] = v_l48;
+            (*(int**)((char*)this + 148))[v_l48] = v_l44_f;
+            ((Vec8*)&v_l28_g)->erase((P2*)(v_l28_g + (v_l52_w << 3)));
+            ((Vec8*)&v_l28_g)->erase((P2*)((Value_s005098a0(0) << 3) + v_l28_g));
+        }
+        while (!((VectorU32*)&v_l28_g)->empty()) {
+            v_l60_n = *(int*)((char*)v_l24 - 8);
+            v_l24 -= 8;
+            (*(int**)((char*)this + 148))[v_l60_n] = v_l60_n;
+        }
+    }
+    obj1 = (Span_s005098a0*)(int**)((char*)this + 188);
+    ((UIntVecOut*)obj1)->erase((unsigned int*)obj1->f_0, (unsigned int*)obj1->f_4);
+    v_l148_12 = v_l28_g;
+    for (; (unsigned int)v_l148_12 < (unsigned int)v_l24; v_l148_12 += 8) {
+    }
+    ((RawVec8*)&v_l28_g)->dealloc();
+}
+#pragma optimize("", on)
+
 // @ 0x0050e200
 P2* Vec8::erase(P2* position)
 {
@@ -3697,33 +4276,49 @@ uint32_t HashWord(uint32_t x)
     return h;
 }
 
-struct HashEntry { uint32_t mInstance; uint32_t mType; uint32_t mMeta; };
-struct HashTable {
-    HashEntry* mp;
-    uint32_t FindSlot(uint32_t a, uint32_t b);
-};
 
+struct HashKey { uint32_t mInstance, mType; };
+inline bool SameWord(uint32_t a, uint32_t b) { return a == b; }
+struct HashSlot : HashEntry {
+    bool IsFree() const { return ((const uint8_t*)&mInstance)[3] == 0xff; }
+    bool Is(uint32_t instance, uint32_t type) const { return SameWord(mInstance, instance) && SameWord(mType, type); }
+};
+struct HashSlots {
+    HashSlot* mpBegin;
+    HashSlot& operator[](uint32_t i) { return mpBegin[i]; }
+};
+inline uint32_t HashOf(const HashKey& key, uint8_t group)
+{
+    uint32_t id;                   // never used, but it has its place in the frame
+    uint32_t typeID = key.mType;
+    uint32_t instance = key.mInstance;
+    uint32_t h = HashWord(instance);
+    return (h * 0x1000193) ^ group ^ typeID;
+}
+
+// The slot that holds the key (a, b), or the free one where it would go; -1 when the table is full.
 // @ 0x0050e850
 uint32_t HashTable::FindSlot(uint32_t a, uint32_t b)
 {
-    uint32_t h = HashWord(a) * 0x1000193u ^ b;
-    uint32_t n = h & 0x7fff;
-    if (((uint8_t*)&mp[n])[3] != 0xff) {
-        if (!(mp[n].mInstance == a && mp[n].mType == b)) {
-            const uint32_t step = (h >> 16 & 0x7fff) | 1;
-            uint32_t count = 1;
-            do {
-                n = (n + step) & 0x7fff;
-                ++count;
-                if (mp[n].mInstance == a && mp[n].mType == b)
-                    return n;
-                if (((uint8_t*)&mp[n])[3] == 0xff)
-                    return n;
-            } while (count < 0x8001);
-            n = 0xffffffff;
-        }
+    const uint32_t h = HashOf((const HashKey&)a, 0);
+    uint32_t slot = h & 0x7fff;
+    if ((*(HashSlots*)this)[slot].IsFree())
+        return slot;
+    if ((*(HashSlots*)this)[slot].Is(a, b))
+        return slot;
+    const uint32_t step = ((h >> 16) | (h << 16) | 1) & 0x7fff;
+    uint32_t probes = 1;
+    while (true) {
+        slot = (slot + step) & 0x7fff;
+        ++probes;
+        if ((*(HashSlots*)this)[slot].Is(a, b))
+            return slot;
+        if ((*(HashSlots*)this)[slot].IsFree())
+            return slot;
+        if (probes > 0x8000)
+            break;
     }
-    return n;
+    return 0xffffffff;
 }
 
 // ---- byte-exact lifted functions from match/slices (round-4 batch 2) ----

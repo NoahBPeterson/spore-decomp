@@ -1,10 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68870@@YA_NPAUcCell@@0PAUCellFilter@@@Z  00e68870  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68910@@YA_NPAUcCell@@0PAUCellFilter@@@Z  00e68910  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68cd0@@YA_NPAUcCell@@@Z  00e68cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e69580@@YAHPAUcCell@@@Z  00e69580  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e693f0@@YAHHPAHMM0@Z  00e693f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68b30@@YAXPAUcCell@@0PAUCellFilter@@@Z  00e68b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e69480@@YAMPAUcCell@@0D@Z  00e69480  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68990@@YAXPAUcCell@@PAMPAH22@Z  00e68990  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e686c0/s00e686c0.cpp  ?FUN_00e686c0@@YAXPAUcCell@@0PAM1@Z  00e686c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e686c0/s00e686c0.cpp  ?FUN_00e69000@@YAXPAUcCell@@PBXMPAH2PAM2H@Z  00e69000  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e686c0/s00e686c0.cpp  ?FUN_00e69190@@YAXPAUcCell@@MPAH111H@Z  00e69190  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68d20@@YA_NPAUcCell@@ABUVector3@@MPAHPAM@Z  00e68d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast

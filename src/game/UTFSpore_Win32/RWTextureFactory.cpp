@@ -24,11 +24,7 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     bool OpenByIdA(int, int*);  // 0x0087d0b0
 };
 Stream* __fastcall Stream_CtorB(Stream* self);  // 0x0087cf40
-struct Locked;  // RenderWare/rwgdrvrast.cpp
-struct Raster_s011e_ec00 {
-    Raster_s011e_ec00* Lock(unsigned int lockFlags, unsigned char level, Locked& locked);  // 0x011ef750
-    Raster_s011e_ec00* Unlock(Locked& locked);                                             // 0x011ef880
-};
+#include "rw/graphics/Raster.h"
 namespace mig_00927be0 {
 struct cSPMemPool_s00927be0 {
     void* LockedAligned(int, int, int, int, int, int, int, int);  // 0x00928a30
@@ -61,7 +57,7 @@ struct MemoryResource;
 class RasterReceiver {
 public:
     void D3D9ReleaseResources();                                                      // 0x011eff60
-    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);      // 0x011f0440
+    int FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level);      // 0x011f0440
     static RasterReceiver* Initialize(const MemoryResource&, unsigned short, unsigned short,
                                       unsigned char, int, unsigned int);              // 0x011efeb0
 };
@@ -71,7 +67,7 @@ struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
     void f98140();                 // 0x998140
     void f98f80(int* p);           // 0x998f80
-    void FUN_00998fc0(void* o);          // 0x998fc0
+    void Append(void* o);          // 0x998fc0
 };
 struct RWTexFactory {
     int GetSupportedTypes(unsigned* out, unsigned n);   // 0x998170
@@ -112,12 +108,12 @@ struct LightMemPool : mig_00927be0::cSPMemPool_s00927be0 {
     void Release(int);
 };
 extern "C" LightMemPool* g_memPool_16c8b44;
-struct RasterObj : Raster_s011e_ec00 {
+struct RasterObj : rw::graphics::Raster {
     void* Lock(int mode, int a, void* info)
     {
-        return Raster_s011e_ec00::Lock(mode, a, *(Locked*)info);
+        return rw::graphics::Raster::Lock(mode, a, *(rw::graphics::Raster::Locked*)info);
     }
-    void Unlock(void* info) { Raster_s011e_ec00::Unlock(*(Locked*)info); }
+    void Unlock(void* info) { rw::graphics::Raster::Unlock(*(rw::graphics::Raster::Locked*)info); }
     void Destroy() { ((rw::graphics::RasterReceiver*)this)->D3D9ReleaseResources(); }
 };
 struct PoolMgr { };         // 0x9276c0
@@ -201,22 +197,32 @@ bool EA::UTFWinTools::RWTextureFactory::CanConvert(unsigned int a, unsigned int 
     return id == (int)0xef7d16e1;
 }
 
+struct il2c_vc0_s00998200 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int);
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedExchange)
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x00998200
 int RWTexFactory::Release()
 {
-    char* t = (char*)this;
-    int old = (int)_InterlockedExchangeAdd((volatile long*)(t + 0xc), 0);
-    if (old == 1 && *(int*)(t + 4) != 0)
-        Fn00957c20(t, 0);
-    char* p = t + 8;
-    volatile long* rc = (volatile long*)(p + 4);
-    int n = (int)_InterlockedExchangeAdd(rc, -1) - 1;
-    if (n == 0) {
-        _InterlockedExchange(rc, 1);
-        if (p != 0)
-            (*(void(__thiscall**)(void*, int))((char*)*(void**)p + 8))(p, 1);
+    if ((int)_InterlockedExchangeAdd((long volatile*)(((int)((int)this + 12))), (long)(0)) == 1) {
+        if (*(int*)((char*)this + 4) != 0) {
+            Fn00957c20((void*)this, 0);
+        }
     }
-    return n;
+    int t1009 = (int)this + 8;
+    int t1010 = t1009 + 4;
+    int t1014 = (int)_InterlockedDecrement((long volatile*)(t1010));
+    if (t1014 == 0) {
+        _InterlockedExchange((long volatile*)(t1010), (long)(1));
+        if (t1009 != 0) {
+            ((il2c_vc0_s00998200*)t1009)->s2(1);
+        }
+    }
+    return t1014;
 }
 
 // @ 0x00998250
@@ -364,6 +370,62 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
     return false;
 }
 
+// 0x00997dc0 is UTFSpore_Win32/HitMaskFactory.obj: it stands here, beside the texture factory's ReadResource, because
+// retail compiled it without seeing the bodies of HitMask's functions, which HitMaskFactory.cpp holds.
+struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
+    void BuildFromMask(const int* dims, int stride, const unsigned char* data);     // 0x00957230
+    void BuildFromAlpha(const int* dims, int stride, const unsigned char* data);    // 0x00957300
+};
+struct HitMaskContainer {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual HitMask* GetInterface(unsigned int type);   // +0x0c
+    int mnRefCount;               // +0x04
+    TextureKey_009983d0 mKey;     // +0x08
+};
+struct HMFactory {
+    bool ReadResource(TextureRecord_009983d0* record, HitMaskContainer* container, void* a3, unsigned int a4);   // 0x00997dc0
+};
+
+// @ 0x00997dc0
+bool HMFactory::ReadResource(TextureRecord_009983d0* record, HitMaskContainer* container, void* a3, unsigned int a4)
+{
+    const unsigned int type = record->GetKey().mType - 0x2f7d0000;
+    if (container) {
+        HitMask* const mask = container->GetInterface(0xf074e1c8);
+        if (mask) {
+            TextureKey_009983d0 key = record->GetKey();
+            key.mType = a4;
+            container->mKey = key;
+            ImageReader_009983d0 image;
+            if (image.Open(record->GetStream())) {
+                int format;
+                if (image.ReadHeader(type, &format)) {
+                    ImgInfo* const info = image.GetImage(0);
+                    if (info) {
+                        int dims[2] = { info->w, info->h };
+                        const int stride = info->w * (info->bpp / 8);
+                        unsigned char* const pixels = (unsigned char*)operator new[](stride * info->h, "UTFWin/HitMaskImage", 0, 0, 0, 0);
+                        if (image.ReadA((int)info, (int)pixels, stride)) {
+                            if (info->bpp == 32)
+                                mask->BuildFromAlpha(dims, dims[0], pixels);
+                            else if (info->bpp == 8)
+                                mask->BuildFromMask(dims, dims[0], pixels);
+                        }
+                        operator delete[](pixels);
+                        image.FreeImage(info);
+                    }
+                    return true;
+                }
+                return false;
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
 // @ 0x00998530
 bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource * container, EA::ResourceMan::Record * stream, void * a3, unsigned int base)
 {
@@ -425,38 +487,85 @@ void* __fastcall FUN_009986e0(void* self)
     return a;
 }
 
-// @ 0x00998770
-static void __cdecl TexResourceCtor(char* a)
-{
-    *(void**)(a + 0) = (void*)g_141aa84;
-    *(void**)(a + 8) = (void*)g_13ebcdc;
-    _InterlockedExchange((volatile long*)(a + 0xc), 0);
-    *(unsigned*)(a + 0x10) = 0;
-    *(unsigned*)(a + 0x14) = 0;
-    *(unsigned*)(a + 0x18) = 0;
-    *(void**)(a + 0) = (void*)g_14469f0;
-    *(void**)(a + 8) = (void*)g_14469dc;
-    *(unsigned*)(a + 0x1c) = 0;
-    *(unsigned*)(a + 4) = 0;
-}
+struct il2c_vc0_s00998770 {
+    virtual void s0();
+};
+struct il2c_vc1_s00998770 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int, int, int);
+};
+struct il2c_vc2_s00998770 {
+    virtual void s0();
+    virtual void s1();
+};
 
+extern "C" unsigned char g_01446a20[];
+// @ 0x00998770
 bool RWTexFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 {
     char* self = (char*)this;
-    char* obj = (char*)operator new[](0x30, "UTFWin/RWTextureResource", 0, 0, 0, 0);
-    if (obj != 0)
-        TexResourceCtor(obj);
-    (*(void(__thiscall**)(char*))*(void**)obj)(obj);
-    if (param2 != 0) {
-        char ok = (*(char(__thiscall**)(char*, int, char*, void*, void*))((char*)*(void**)self + 0x24))(
-            self, param2, obj + 8, p4, p5);
-        if (!ok) {
-            (*(void(__thiscall**)(char*))((char*)*(void**)obj + 4))(obj);
-            return false;
+    int a4 = param2;
+    int a8 = (int)out;
+    int a12 = (int)p4;
+    int a16 = (int)p5;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1012;
+    int t1015;
+    int t1025;
+    int t1026;
+    int t1031;
+    bool t1037;
+    int t1040;
+    bool t1043;
+    t1003 = (int)((int)0);
+    t1005 = (int)((int)(self));
+    t1006 = (int)operator new[](48, (const char*)g_01446a20, t1003, (unsigned int)t1003, (const char*)t1003, t1003);
+    if (t1006 != t1003) {
+        *(volatile int*)((char*)(t1006)) = (int)((int)g_141aa84);
+        int* vp1 = (int*)((char*)(t1006) + 8);
+        *vp1 = (int)((int)g_13ebcdc);
+        t1009 = (int)((int)0);
+        _InterlockedExchange((long volatile*)(((int)(t1006 + (int)12))), (long)(t1009));
+        *(int*)((char*)(t1006) + 16) = (int)(t1003);
+        *(int*)((char*)(t1006) + 20) = (int)(t1003);
+        *(int*)((char*)(t1006) + 24) = (int)(t1003);
+        *(int*)((char*)(t1006)) = (int)((int)g_14469f0);
+        int* vp2 = (int*)((char*)(t1006) + 8);
+        *vp2 = (int)((int)g_14469dc);
+        *(int*)((char*)(t1006) + 28) = (int)(t1003);
+        *(int*)((char*)(t1006) + 4) = (int)(t1003);
+        t1012 = (int)(t1006);
+    } else {
+        t1012 = (int)((int)0);
+    }
+    t1015 = (int)(t1012);
+    ((il2c_vc0_s00998770*)(t1015))->s0();
+    if ((int)(a4) != t1003) {
+        t1025 = (int)(t1005);
+        int ab1 = (int)(t1012 + (int)8); int& ar1 = ab1;
+        t1026 = (int)((il2c_vc1_s00998770*)(t1025))->s9((int)((int)(a4)), (int)(ar1), (int)((int)(a12)), (int)((int)(a16)));
+        if ((unsigned char)(t1026) == (unsigned char)0) {
+            t1031 = (int)(t1012);
+            ((il2c_vc2_s00998770*)(t1031))->s1();
+            t1037 = false;
+            return t1037;
         }
     }
-    *out = obj + 8;
-    return true;
+    t1040 = (int)(t1012 + (int)8);
+    *(int*)((char*)((int)(a8))) = (int)(t1040);
+    t1043 = true;
+    return t1043;
 }
 
 // @ 0x00998820

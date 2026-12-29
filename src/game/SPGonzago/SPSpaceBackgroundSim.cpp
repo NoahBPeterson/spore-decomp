@@ -29,6 +29,11 @@
 #include "cSPQuaternion.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cTerrainEditor.h"
+#include "SPGonzago/EmpireCallees.h"
+#include "SP/cEmpireViews.h"
+#include "SP/cPlayerViews.h"
+#include "SP/SpeciesManagerTypes.h"
 extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
 namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); } }
 namespace SP { class cAchievementsController { public: void AutoTest(unsigned int, int); }; }  // 0x00676e90
@@ -149,8 +154,9 @@ static inline void AddRef2(int* p) {
 struct BioElemSort_010219b0 {
     unsigned int __thiscall SortBanners();                                          // 0x00b8de30
 };
-namespace n00bb3750 { struct StarMgr {
+namespace n00bb3750 { struct GameObj; struct cStarRecord; struct StarMgr {
     void __thiscall FindStar(int id, void** out);                          // 0x00bb3750
+    void FUN_00bb3750(GameObj* p, cStarRecord** out);                      // 0x00bb3750
 }; } using ::n00bb3750::StarMgr;
 namespace n00bb59b0 {
 struct cPlanetRecord_s00bb59b0;
@@ -437,24 +443,29 @@ bool __stdcall FUN_010210a0(SP::cIObjectDatabaseOStream& stream) {
     SP::cVarListSerializer ser(DAT_016dda8c, (SP::cDataSerializerGeneric*)gLivingUniverseSerializerList, 0x1a80d26);
     return ser.Serialize(stream);
 }
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
 
+struct C_008414c0_s010210e0 { int FUN_008414c0(); };
+#define STANDIN_SIM_PLANET_LOWLOD_00c82f00
+#include "SPGonzago/StandInCallees.h"
 // @ 0x010210e0
 void FUN_010210e0(void* planet) {
-    bool c = ((cPlanet_s00c7_0c00*)planet)->FUN_00c70c00();
-    if (c) {
-        void* x = FUN_008414c0();
-        ((void(__thiscall*)(void*))VTP(x)[0x20 / 4])(x);
+    if ((unsigned char)((int)((cPlanet_s00c7_0c00*)(int)planet)->FUN_00c70c00()) != (unsigned char)0) {
+        ((SP::cSimPlanetLowLOD_s00c8_29e0*)((int)((C_008414c0_s010210e0*)planet)->FUN_008414c0()))->FUN_00c82f00();
         return;
     }
-    void* p2 = E(planet)->FUN_00c71e70();
-    ((void(__thiscall*)(void*))VTP(p2)[0x20 / 4])(p2);
+    ((SP::cSimPlanetLowLOD_s00c8_29e0*)((int)((CPlanet*)planet)->FUN_00c71e70()))->FUN_00c82f00();
 }
 
+struct C_00c70f90_s01021110 { float FUN_00c70f90(unsigned int); };
 // @ 0x01021110
 int ComparePlanetsByDistance(void* a, void* b) {
-    float f1 = (float)(intptr_t)E(a)->FUN_00c70f90(2);
-    float f2 = (float)(intptr_t)E(b)->FUN_00c70f90(2);
-    return (f1 < f2) ? 1 : 0;
+    float v_l4 = (float)((float)((C_00c70f90_s01021110*)a)->FUN_00c70f90(2));
+    if (((float)((C_00c70f90_s01021110*)b)->FUN_00c70f90(2)) > v_l4) {
+        return 1;
+    }
+    return 0;
 }
 
 // Declarations the functions below use (from _at_01020000.cpp).
@@ -576,19 +587,128 @@ void FUN_010213b0(int param)
     }
 }
 
+struct il2c_vc0_s01021420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+};
+struct il2c_vc1_s01021420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+};
+struct il2c_vc2_s01021420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc3_s01021420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+};
+struct il2c_vc4_s01021420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc5_s01021420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
 // @ 0x01021420
 void FUN_01021420(int* begin, int* end, int (*cmp)(int, int)) {
-    if (begin == end) return;
-    for (int* it = begin + 1; it != end; ++it) {
-        int* v = (int*)*it;
-        AddRef2(v);
-        int* p = it;
-        while (p != begin && cmp((int)(intptr_t)v, p[-1]) != 0) {
-            RefAssign(*(int**)p, *(int**)&p[-1]);
-            --p;
+    if ((int)begin != (int)end) {
+        int t23 = (int)begin + 4;
+        if (t23 != (int)end) {
+            do {
+                int t1008 = *(int*)t23;
+                if (t1008 != 0) {
+                    ((il2c_vc0_s01021420*)t1008)->s47();
+                }
+                int t1015 = t23;
+                if (t23 != (int)begin) {
+                    for (;;) {
+                        int t1016 = *(int*)((char*)t1015 - 4);
+                        if ((int)((int (__cdecl*)(unsigned int, unsigned int))(int)cmp)(t1008, t1016) != 0) {
+                            int t1020 = *(int*)((char*)t1015 - 4);
+                            int t1021 = *(int*)t1015;
+                            if (t1020 != t1021) {
+                                if (t1020 != 0) {
+                                    ((il2c_vc1_s01021420*)t1020)->s47();
+                                }
+                                *(int*)t1015 = t1020;
+                                if (t1021 != 0) {
+                                    ((il2c_vc2_s01021420*)t1021)->s48();
+                                }
+                            }
+                            t1015 = t1015 + (-4);
+                            if (t1015 != (int)begin) {
+                                continue;
+                            }
+                        }
+                        break;
+                    }
+                }
+                int t1034 = *(int*)t1015;
+                if (t1008 != t1034) {
+                    if (t1008 != 0) {
+                        ((il2c_vc3_s01021420*)t1008)->s47();
+                    }
+                    *(int*)t1015 = t1008;
+                    if (t1034 != 0) {
+                        ((il2c_vc4_s01021420*)t1034)->s48();
+                    }
+                }
+                if (t1008 != 0) {
+                    ((il2c_vc5_s01021420*)t1008)->s48();
+                }
+                t23 = t23 + 4;
+            } while (t23 != (int)end);
         }
-        RefAssign(*(int**)p, v);
-        Release(v);
     }
 }
 
@@ -647,22 +767,35 @@ struct TerrainMgr_s00fbacb0 {
 typedef void* (__thiscall *VCall0_01021740)(void*);
 typedef void* (__thiscall *VCall1_01021740)(void*, void*);
 
+// By value, like the length: retail loads the three components into registers before the root.
+static __forceinline float VectorLength(cSPVector3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+static __forceinline cSPVector3 Normalized(cSPVector3 v)
+{
+    const float scale = 1.0f / VectorLength(v);
+    v.x *= scale; v.y *= scale; v.z *= scale;
+    return v;
+}
+// cSPTransform's default constructor, inlined here; the out-of-line one is 0x00409930.
+struct DefaultTransform : TransformData_01021740 {
+    DefaultTransform()
+    {
+        flags = 0;
+        count = 0;
+        pos.x = DAT_016dda90;
+        pos.y = DAT_016dda94;
+        pos.z = DAT_016dda98;
+        scale = 1.0f;
+        rot.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016ddb10);
+    }
+};
+
 // @ 0x01021740
 void FUN_01021740(int* param) {
     int* s = (int*)DAT_016dda8c;
     if (param != (int*)s[1] || s[4] != 0)
         return;
-    TransformData_01021740 t1;
-    // inline construction: default position, unit scale, identity rotation
-    t1.pos.x = DAT_016dda90;
-    t1.pos.y = DAT_016dda94;
-    t1.pos.z = DAT_016dda98;
-    t1.flags = 0;
-    t1.count = 0;
-    t1.scale = 1.0f;
-    t1.rot.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016ddb10);
-    void** vt = *(void***)param;
-    t1.pos = *(Vec3_01021740*)((VCall0_01021740)vt[0x2c / 4])(param);
+    DefaultTransform t1;
+    t1.pos = *(Vec3_01021740*)((VCall0_01021740)(*(void***)param)[0x2c / 4])(param);
     t1.flags |= 4;
     t1.count++;
     rw::math::fpu::QuaternionTemplate<float, 0>* q0 = (rw::math::fpu::QuaternionTemplate<float, 0>*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param);
@@ -675,12 +808,7 @@ void FUN_01021740(int* param) {
     void* mgr = ((void*)SP::EffectsRenderer());
     ((VCall1_01021740)(*(void***)mgr)[0xdc / 4])(mgr, &t1);
     ((PartTransform*)&t1)->Invert();
-    float px = t1.pos.x, py = t1.pos.y, pz = t1.pos.z;
-    float len = 1.0f / (float)sqrtf(px * px + py * py + pz * pz + g_13ec4b8);
-    Vec3_01021740 n;
-    n.x = px * len;
-    n.y = py * len;
-    n.z = pz * len;
+    cSPVector3 n = Normalized(*(const cSPVector3*)&t1.pos);
     void* pm = SP::PlanetModel();
     void* ter = *(void**)((char*)pm + 0x24);
     if (!ter)
@@ -744,21 +872,92 @@ void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
         *ActivePlanetSlot() = planet.mpObject;
 }
 
+struct il2c_vc0_s01021ab0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+};
+struct il2c_vc1_s01021ab0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc2_s01021ab0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc3_s01021ab0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+extern "C" int __cdecl FUN_00b3d2a0(...);
 // @ 0x01021ab0
 void BgSimMgr::RemovePlayerColony(void* record) {
-    int* local = 0;
-    ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)record, (n00bb59b0::cPlanet**)&local);
-    int** it = mBegin;
-    int** end = mEnd;
-    while (it != end && *it != local) ++it;
-    if (it == end) { Release(local); return; }
-    int* v = *it;
-    int* last = end[-1];
-    if (last != v) { RefAssign(*it, last); }
-    mEnd = mEnd - 1;
-    Release(*mEnd);
-    ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest(0xfd534550, 1);
-    Release(local);
+    int t1004 = (int)this;
+    int v_l4 = 0;
+    ((n00bb59b0::cStarManager*)((int)SP::StarManager()))->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0 *)record, (n00bb59b0::cPlanet **)((unsigned int)&v_l4));
+    int t1013 = *(int*)&mEnd;
+    int t1014 = *(int*)&mBegin;
+    int t1015 = v_l4;
+    for (; t1014 != t1013; t1014 = (int)(t1014 + 4)) {
+        if (*(int*)t1014 == t1015) {
+            break;
+        }
+    }
+    if (t1014 != *(int*)&mEnd) {
+        int t1017 = *(int*)t1014;
+        int t1019 = *(int*)((char*)t1013 - 4);
+        if (t1019 != t1017) {
+            if (t1019 != 0) {
+                ((il2c_vc0_s01021ab0*)t1019)->s47();
+            }
+            *(int*)t1014 = t1019;
+            if (t1017 != 0) {
+                ((il2c_vc1_s01021ab0*)t1017)->s48();
+            }
+        }
+        *(int*)&mEnd += (-4);
+        int t1032 = *(volatile int*)&mEnd;
+        int t1033 = *(int*)t1032;
+        if (t1033 != 0) {
+            ((il2c_vc2_s01021ab0*)t1033)->s48();
+        }
+        ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest((unsigned int)((-44874416)), 1);
+        t1015 = v_l4;
+    }
+    if (t1015 != 0) {
+        ((il2c_vc3_s01021ab0*)t1015)->s48();
+    }
 }
 
 // @ 0x01021bb0
@@ -949,113 +1148,305 @@ void cSPBackgroundSimManager::Read(SP::cIObjectDatabaseIStream& stream)
     serializer.Serialize(stream);
 }
 
+struct il2c_vc0_s01022150 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+};
+struct il2c_vc1_s01022150 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+extern "C" int __cdecl FUN_00b3d2a0(...);
+struct C_00bb59b0_s01022150 { void FUN_00bb59b0(unsigned int, unsigned int); };
 // @ 0x01022150
 void cSPBackgroundSimManager::ActivatePlanet(void* pPlanetKey)
 {
-    cDispatchObject* pPlanet = nullptr;
-    ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)pPlanetKey, (n00bb59b0::cPlanet**)&pPlanet);
-
-    void** ppSlot = mPlanets.mpBegin;
-    while (ppSlot != mPlanets.mpEnd && *ppSlot != pPlanet)
-        ++ppSlot;
-    if (ppSlot == mPlanets.mpEnd) {
-        if (mPlanets.mpEnd < mPlanets.mpCapacity) {
-            void** ppNew = mPlanets.mpEnd;
-            mPlanets.mpEnd = ppNew + 1;
-            if (ppNew != nullptr)
-                *ppNew = (void*)pPlanet;
+    int v_l4 = 0;
+    ((n00bb59b0::cStarManager*)((C_00bb59b0_s01022150*)((int)SP::StarManager())))->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0 *)pPlanetKey, (n00bb59b0::cPlanet **)((unsigned int)&v_l4));
+    int t1012 = *(int*)((char*)this + 36);
+    int t1013 = *(int*)((char*)this + 32);
+    int t1014 = (int)this + 32;
+    do {
+        for (; t1013 != t1012; t1013 = (int)(t1013 + 4)) {
+            if (*(int*)t1013 == v_l4) {
+                break;
+            }
         }
-        else {
-            ((V_00bab900*)&mPlanets)->f((IP_00bab900*)&pPlanet, *(IP_00bab900*)&pPlanet);
+        if (t1013 != *(int*)((char*)this + 36)) {
+            break;
         }
+        int t1016 = *(int*)((char*)t1014 + 4);
+        if ((unsigned int)t1016 < (unsigned int)*(int*)((char*)t1014 + 8)) {
+            *(int*)((char*)t1014 + 4) = (t1016 + 4);
+            if (t1016 != 0) {
+                *(int*)t1016 = v_l4;
+                if (v_l4 != 0) {
+                    ((il2c_vc0_s01022150*)v_l4)->s47();
+                }
+            }
+        } else {
+            ((V_00bab900*)t1014)->f((IP_00bab900 *)t1016, *(IP_00bab900 const*)((unsigned int)&v_l4));
+        }
+    } while (0);
+    *(unsigned char*)((char*)*(int*)((char*)(int)SP::AppModeSpace() + 392) + 72) = 0;
+    if (v_l4 != 0) {
+        ((il2c_vc1_s01022150*)v_l4)->s48();
     }
-    if (pPlanet != nullptr)
-        pPlanet->CallVoid(0xbc);
+}
 
-    cGameState* pGame = (cGameState*)SP::AppModeSpace();
-    pGame->mpFlags->mbFlag = 0;
-    if (pPlanet != nullptr)
-        pPlanet->CallVoid(0xc0);
+// ---- the callees of InitBackgroundSimulator that no canonical header declares
+struct PAggC_s00a1_6a90 { void SetMethod(int); };                 // 0x00a16a90, sets the star's empire
+struct ObjAE { void FUN_007eaef0(); };                            // 0x007eaef0
+namespace n00bb5d80 { struct cStarRecord; struct cStarManager { void FUN_00bb6700(cStarRecord* rec, int arg2); }; }  // 0x00bb6700
+extern "C" int __fastcall FUN_00bb1340(char* self, int edx_unused, int a4);  // 0x00bb1340
+struct S_004df400 { void* f(); };                                 // 0x004df400
+struct MC_s00bb_9b90 { void f_00bb9b90(const V3_&); };            // 0x00bb9b90
+struct ThiscallStub { void* FUN_00ac10a0(void* id); };            // 0x00ac10a0
+namespace ba5650 { struct PlanetObj { unsigned int AllocID(char); }; }  // 0x00ba6630
+namespace SP { extern "C" void* OnlineSystem() throw(...); }        // 0x0067de90
+namespace SP { cGameNounManager* NounManager(); }                 // 0x00b3d300
+namespace SP { void* __cdecl AnimalSpeciesManager(); }            // 0x00b3d450
+namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+enum { kBackgroundScenarioMode = 0x1654c10 };
+struct SimPlanet { void Func70860(); };                           // 0x00c70860
+
+// The simulator the background manager owns: its reference count lives in the interface at +0x08.
+struct IBackgroundSimulatorRef {
+    virtual void v00();
+    virtual void v04();
+    virtual void AddRef();                                         // +0x08
+    virtual void Release();                                        // +0x0c
+};
+struct BackgroundSimulator {
+    virtual void v00();
+    virtual void Start();                                          // +0x04
+    int mPad04;
+    IBackgroundSimulatorRef mRef;                                  // +0x08
+    void AddRef() { mRef.AddRef(); }
+    void Release() { mRef.Release(); }
+};
+struct SimPlanetList : cPlanetList {
+    void clear() { ((cSpatialVec*)this)->erase((cGameObject**)mpBegin, (cGameObject**)mpEnd); }
+};
+struct BackgroundSimState {
+    int                                   mnElapsedTime;           // +0x00
+    EA::AutoRefCount<cPlanetRefObj>       mActivePlanet;           // +0x04
+    EA::AutoRefCount<cRefCounted>         mActiveStar;             // +0x08
+    EA::AutoRefCount<BackgroundSimulator> mSimulator;              // +0x0c
+    int                                   mnState;                 // +0x10
+    int                                   mnUnused14;              // +0x14
+    int                                   mnEmpireID;              // +0x18
+    cRefCounted*                          mpRequest;               // +0x1c
+    SimPlanetList                         mPlanets;                // +0x20
+};
+static inline BackgroundSimState* SimState() { return (BackgroundSimState*)g_pBackgroundSim; }
+// 0x00bb1340 takes `this` in ecx and one stack argument; its owner declares it as a __fastcall with an unused edx
+struct IStarEmpireOwner { void* EmpireOf(void* pStar); };
+static __forceinline void* EmpireOfStar(void* pStar)
+{
+    union { int (__fastcall* mpFunction)(char*, int, int); void* (IStarEmpireOwner::*mpMethod)(void*); } call;
+    call.mpFunction = &FUN_00bb1340;
+    return (((IStarEmpireOwner*)SP::StarManager())->*call.mpMethod)(pStar);
 }
 
 // @ 0x010221f0
 void InitBackgroundSimulator(void* pStar)
 {
-    cDispatchObject* pSimulator = nullptr;
     void* pMemory = operator new[](0x100, "Simulator", 0, 0, 0, 0);
-    if (pMemory != nullptr)
-        pSimulator = (cDispatchObject*)pMemory;
-    if (pMemory != nullptr)
-        FUN_00d05010((cSPUILayoutManager_s00d04750*)pMemory);
-
-    cSPBackgroundSimManager* pManager = g_pBackgroundSim;
-    cDispatchObject* pOld = pManager->mpCommObject;
-    if (pSimulator != pOld) {
-        if (pSimulator != nullptr)
-            ((cDispatchObject*)((uint8_t*)pSimulator + 8))->CallVoid(0x08);
-        pManager->mpCommObject = pSimulator;
-        if (pOld != nullptr)
-            ((cDispatchObject*)((uint8_t*)pOld + 8))->CallVoid(0x0c);
-    }
-    pManager->mpCommObject->CallVoid(0x04);
+    SimState()->mSimulator = pMemory ? (BackgroundSimulator*)FUN_00d05010((cSPUILayoutManager_s00d04750*)pMemory) : 0;
+    SimState()->mSimulator->Start();
 
     if (!g_bBackgroundSimActive) {
-        if (pManager->mpStar != nullptr) {
-            cDispatchObject* pOldStar = pManager->mpStar;
-            pManager->mpStar = nullptr;
-            pOldStar->CallVoid(0x04);
-        }
-        pManager->mnElapsedTime = 0x3e8;
+        SimState()->mActiveStar = 0;
+        SimState()->mnElapsedTime = 1000;
     }
 
-    void* pWorld = ((cStarManager*)SP::StarManager())->GetActiveStar();
-    ((cDispatchObject*)pStar)->CallVoid(0x00);
-    if (pManager->mpSimulator != nullptr) {
-        cDispatchObject* pOldSim = pManager->mpSimulator;
-        pManager->mpSimulator = nullptr;
-        pOldSim->CallVoid(0x04);
+    ((PAggC_s00a1_6a90*)pStar)->SetMethod(((ba5650::PlanetObj*)SP::StarManager())->AllocID(1));
+    SimState()->mActivePlanet = 0;
+    SimState()->mPlanets.clear();
+    ((ObjAE*)SP::OnlineSystem())->FUN_007eaef0();
+
+    EA::AutoRefCount<cPlanetRefObj> planet;
+    ((n00bb5d80::cStarManager*)SP::StarManager())->FUN_00bb6700((n00bb5d80::cStarRecord*)pStar, (int)&planet);
+    void* pEmpire = EmpireOfStar(pStar);
+    SimState()->mnEmpireID = *(int*)((char*)pEmpire + 0x84);
+    ((cEmpire_s00c3_49e0*)pEmpire)->FUN_00c34e70((Obj_s00c3_49e0*)((PlanetWithRecord*)planet.mpObject)->mpRecord);
+    ((cEmpire*)pEmpire)->SetHomePlanet((cRewardTierOwner*)((PlanetWithRecord*)planet.mpObject)->mpRecord);
+    SimState()->mActivePlanet = planet;
+    ((StarMgr*)SP::StarManager())->FUN_00bb3750((n00bb3750::GameObj*)pStar, (n00bb3750::cStarRecord**)SimState()->mActiveStar.AsPPTypeParam());
+
+    if (SP::GetCurrentGameMode() != SP::kCellMode && SP::GetCurrentGameMode() != kBackgroundScenarioMode) {
+        ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c79fa0((cPlayerInner*)pStar);
+        ((MC_s00bb_9b90*)pStar)->f_00bb9b90(*(const V3_*)((S_004df400*)SP::GetSpeciesManagerInstance())->f());
+        if (!((n00bb9950::cStarRecord*)pStar)->GetCitizenSpecies())
+            ((MC_s00bb_9b90*)pStar)->f_00bb9b90(*(const V3_*)((char*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0xfc5a17bc) + 0x504));
+        ((SP::cEmpire_s00c3_2980*)pEmpire)->SetSpecies(((n00bb9950::cStarRecord*)pStar)->GetCitizenSpecies());
+        ((SimPlanet*)planet.mpObject)->Func70860();
+        if (SP::cSPEditorSpeciesManager* pManager = SP::GetSpeciesManagerInstance())
+            ((SP::cSPEditorSpeciesManager_s004d_f2d0*)pManager)->SetAvatarSpecies(*(const EA::ResourceMan::Key*)((S_004df400*)SP::GetSpeciesManagerInstance())->f());
     }
-    pManager->mpStar = (cDispatchObject*)pStar;
-    pManager->mnState = 1;
-    ((cSpatialVec*)&pManager->mPlanets)->erase((cGameObject**)pManager->mPlanets.mpBegin, (cGameObject**)pManager->mPlanets.mpEnd);
-    pManager->mnTimeRemaining = -1;
-    pManager->mnUnused14 = 0;
 }
 
+struct il2c_vc0_s01022460 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+};
+struct il2c_vc1_s01022460 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s01022460 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc3_s01022460 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc4_s01022460 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3();
+};
+
+extern "C" unsigned char g_016dda88[];
+extern "C" unsigned char g_016dda89[];
+extern "C" unsigned char g_016dda8c[];
 // @ 0x01022460
-void ShutdownBackgroundSimulator()
+int ShutdownBackgroundSimulator()
 {
-    cSPBackgroundSimManager* pManager = g_pBackgroundSim;
-    g_bBackgroundSimActive = 0;
-    g_bBackgroundSimStarted = 0;
-
-    if (pManager->mpSimulator != nullptr) {
-        cDispatchObject* pSimulator = pManager->mpSimulator;
-        pManager->mpSimulator = nullptr;
-        pSimulator->CallVoid(0xc0);
-    }
-    if (pManager->mpStar != nullptr) {
-        cDispatchObject* pStar = pManager->mpStar;
-        pManager->mpStar = nullptr;
-        pStar->CallVoid(0x04);
-    }
-    if (pManager->mpRequest != nullptr) {
-        cRefCounted* pRequest = pManager->mpRequest;
-        pManager->mpRequest = nullptr;
-        pRequest->Release();
-    }
-    ((cSpatialVec*)&pManager->mPlanets)->erase((cGameObject**)pManager->mPlanets.mpBegin, (cGameObject**)pManager->mPlanets.mpEnd);
-    pManager->mnTimeRemaining = -1;
-
-    cDispatchObject* pComm = pManager->mpCommObject;
-    if (pComm != nullptr) {
-        pComm->CallVoid(0x08);
-        cDispatchObject* pNew = pManager->mpCommObject;
-        if (pNew != nullptr) {
-            pManager->mpCommObject = nullptr;
-            ((cDispatchObject*)((uint8_t*)pNew + 8))->CallVoid(0x0c);
+    int t1000;
+    int t1002;
+    int t1003;
+    int t1009;
+    int t1010;
+    int t1016;
+    int t1017;
+    int t1023;
+    int t1026;
+    int t1024;
+    int t1025;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1038;
+    int t14;
+    t1000 = (int)((int)(*(int*)g_016dda8c));
+    t1002 = (int)((int)0);
+    *(unsigned char*)g_016dda88 = (unsigned char)((unsigned char)(t1002));
+    *(unsigned char*)g_016dda89 = (unsigned char)((unsigned char)(t1002));
+    t1003 = (int)(*(int*)((char*)(t1000) + 4));
+    if (t1003 != t1002) {
+        int r1003 = (int)(*(int*)((char*)(t1000) + 4));
+        *(int*)((char*)(t1000) + 4) = (int)(t1002);
+        if (r1003 != 0) {
+            ((il2c_vc0_s01022460*)(r1003))->s48();
         }
     }
+    t1009 = (int)((int)(*(int*)g_016dda8c));
+    t1010 = (int)(*(int*)((char*)(t1009) + 8));
+    if (t1010 != t1002) {
+        int r1010 = (int)(*(int*)((char*)(t1009) + 8));
+        *(int*)((char*)(t1009) + 8) = (int)(t1002);
+        if (r1010 != 0) {
+            ((il2c_vc1_s01022460*)(r1010))->s1();
+        }
+    }
+    t1016 = (int)((int)(*(int*)g_016dda8c));
+    t1017 = (int)(*(int*)((char*)(t1016) + 28));
+    if (t1017 != t1002) {
+        int r1017 = (int)(*(int*)((char*)(t1016) + 28));
+        *(int*)((char*)(t1016) + 28) = (int)(t1002);
+        if (r1017 != 0) {
+            ((il2c_vc2_s01022460*)(r1017))->s1();
+        }
+    }
+    t1023 = (int)((int)(*(int*)g_016dda8c));
+    t1026 = (int)(t1023 + (int)32);
+    t1024 = (int)(*(int*)((char*)(t1026) + 4));
+    t1025 = (int)(*(int*)((char*)(t1026)));
+    ((cSpatialVec*)t1026)->erase((cGameObject**)t1025, (cGameObject**)t1024);
+    t1030 = (int)((int)(*(int*)g_016dda8c));
+    *(int*)((char*)(t1030) + 24) = (int)((int)(-1));
+    t1031 = (int)((int)(*(int*)g_016dda8c));
+    t1032 = (int)(*(int*)((char*)(t1031) + 12));
+    if (t1032 != t1002) {
+        ((il2c_vc3_s01022460*)(t1032))->s2();
+        t1038 = (int)((int)(*(int*)g_016dda8c));
+        t1030 = (int)(*(int*)((char*)(t1038) + 12));
+        if (t1030 != t1002) {
+            *(int*)((char*)(t1038) + 12) = (int)(t1002);
+            t14 = (int)((il2c_vc4_s01022460*)((t1030 + (int)(8))))->s3();
+            return (int)(t14);
+        }
+    }
+
+    return (int)(t1030);
 }
 
 // @ 0x01022510

@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/RenderWare/rwgdrvbuildstate.cpp  ?D3D9SetShaderData@BuildState@graphics@rw@@QAEXIPBXIIHW4Behaviour@23@@Z  011f9cb0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwgdrvbuildstate.cpp  ?D3D9SetVertexDescriptor@BuildState@graphics@rw@@QAEXPBVVertexDescriptor@23@W4Behaviour@23@@Z  011f9e20  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwgdrvbuildstate.cpp  ?BuildStateInitialize@@YAPAUBuildState_s011f9b10@@PAUResourceMem@@II@Z  011f9eb0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

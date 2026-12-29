@@ -20,12 +20,16 @@ namespace SP { ::SP::cIApp * App(); }
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainMapSet.h"
 #include "SP/cPCATextureResource.h"
+#include "SP/cITextureManager.h"
+#include "SP/cImageData32.h"
+#include "SP/cTextureInstance.h"
 #include <math.h>
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cIPropertyManager.h"
+#include "SP/MathUtilities.h"
 namespace SP { unsigned int GetTerraformPlanetType(float); }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
@@ -128,37 +132,25 @@ struct TransformP_s00fbacb0 {
     float mx04, my08, mz0c, mOne10;                     // +0x04..+0x13
     float mMat[9];                                      // +0x14..+0x37
 };
-struct Quaternion_s00fbad70;
+// The caller in SPGonzago/SPSpaceBackgroundSim.cpp declares SetFromQuaternion with this name.
+struct Quaternion_s00fbad70 { float x, y, z, w; };
 struct TerrainMgr_s00fbacb0 {
     char pad00[0x34];
     Vec3 mPos34;                                        // +0x34
     float mBasis40[9];                                  // +0x40
     void SetPosition(const Vec3& p);                    // 0x00fbacb0
-    void SetFromQuaternion(const Vec3& dir, const Quaternion_s00fbad70& q);  // 0x00fbad70
+    void SetFromQuaternion(const Vec3& position, const Quaternion_s00fbad70& q);  // 0x00fbad70
 };
-
-// Stand-ins for 0x00fbad70 (SetFromQuaternion).  The transform laid out by the
-// quaternion setter puts the constant one at +0x14 and the matrix at +0x18,
-// unlike the +0x10/+0x14 layout used by SetPosition.
-struct Quaternion_s00fbad70 { float x, y, z, w; };
-struct Matrix33_s00fbad70 { float m[9]; };
-struct Transform_s00fbad70 {
-    uint16_t field00;                                   // +0x00
-    int16_t counter02;                                  // +0x02
-    float mx04, my08, mz0c;                             // +0x04..+0x0c
-    uint32_t pad10;                                     // +0x10
-    float mOne14;                                       // +0x14
-    Matrix33_s00fbad70 mMat;                            // +0x18..+0x3b
-};
-struct PartTransform { void Invert(); };       // 0x0040efa0
-void Matrix3FromQuaternion_s00fbad70(Matrix33_s00fbad70* out, const Vec3* axis,
-                                     const Quaternion_s00fbad70* q);  // 0x0059c190
 
 // The retail-offset stand-in shared by 0x00fbc130 / 0x00fbc770 / 0x00fbcc20 / 0x00fbcd80.
 struct Key_s00fbc130 { uint32_t mInstance, mType, mGroup; };
 extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, Key_s00fbc130*) throw(...);  // 0x006a1250
 void __cdecl TextureManager_00fbc130(Key_s00fbc130* out, Key_s00fbc130 key);  // 0x00fba2f0
-void __cdecl RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2);  // 0x0067ff30
+void FUN_0067ff30(float, float, float, float*, float*, float*);  // SPEngine/_at_00670000.cpp
+__forceinline void RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2)
+{
+    FUN_0067ff30(rgb.x, rgb.y, rgb.z, p0, p1, p2);
+}
 void __cdecl HSLToRGB_00fbc770(Vec3 hsl, Vec3* out);  // 0x0067fe30
 
 struct IRefObject_00fbc130 {
@@ -263,71 +255,87 @@ typedef char sizeof_check_cTerrainStateMgr_00fbc130[(sizeof(cTerrainStateMgr_00f
 // PlanetColor stand-in for the ramp/histogram functions (0x00fbb1a0 / 0x00fbbc00).
 void* __cdecl SpNew_00fbb1a0(unsigned int size, int align, int a3, const char* name,
                              int a5, int a6, int a7, int a8);  // 0x00f473d0
-float* __cdecl ScaleHSL_00fbb1a0(float* out, Vec3 c, float sS, float sL);  // 0x00fb8fc0
 void __cdecl BuildPaintTexture_00fbbc00(void* p1, void* p2, void* p3, void* p4,
                                         void* p5, void* p6, void* p7);   // 0x00fb8790
-struct Locked;
-struct Raster_s011e_ec00 {  // defined in RenderWare/rwgdrvrast.cpp
-    Raster_s011e_ec00* Lock(unsigned int level, unsigned char flags, Locked& locked);
-    Raster_s011e_ec00* Unlock(Locked& locked);
-};
-struct TexVtbl_00fbb1a0 {
-    __forceinline int Lock(int a, int b, void** out)             // 0x0011ef750
-    {
-        return (int)((Raster_s011e_ec00*)this)->Lock(a, (unsigned char)b, *(Locked*)out);
-    }
-    __forceinline void Unlock(void* h)                           // 0x0011ef880
-    {
-        ((Raster_s011e_ec00*)this)->Unlock(*(Locked*)h);
-    }
-};
-struct ColorRGB_00fbb1a0 {
+#include "rw/graphics/Raster.h"
+
+namespace s00fb84e0 {
+
+struct ColorRGB {
     float r, g, b;
-    ColorRGB_00fbb1a0() {}
-    ColorRGB_00fbb1a0(float rr, float gg, float bb) : r(rr), g(gg), b(bb) {}
-    ColorRGB_00fbb1a0(const ColorRGB_00fbb1a0& o) : r(o.r), g(o.g), b(o.b) {}
+    ColorRGB() {}
+    ColorRGB(float rr, float gg, float bb) : r(rr), g(gg), b(bb) {}
+    ColorRGB(const ColorRGB& o) : r(o.r), g(o.g), b(o.b) {}
+    ColorRGB& operator=(const ColorRGB& o) { r = o.r; g = o.g; b = o.b; return *this; }
 };
+ColorRGB ScaleHSL(ColorRGB c, float sS, float sL); // 0x00fb8fc0
+}
+struct HeightImage_00fbb1a0 { uint8_t pad00[0x10]; const uint16_t* mpHeights; };   // +0x10: 6 x 512 x 512 samples
+struct HeightMap_00fbb1a0 { uint8_t pad00[8]; HeightImage_00fbb1a0* mpImage; };     // +0x08
+struct TerrainSphere_00fbb1a0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual HeightMap_00fbb1a0* v0c();                          // +0x0c
+};
+struct RampColor_s00fbb7a0 {
+    float x, y, z;
+    RampColor_s00fbb7a0() {}
+    RampColor_s00fbb7a0(float a, float b, float c) : x(a), y(b), z(c) {}
+    RampColor_s00fbb7a0(const RampColor_s00fbb7a0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+template <class T>
+struct RampStops_s00fbb7a0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    unsigned mAllocator[2];
+    int size() const { return mpEnd - mpBegin; }
+    const T& operator[](int i) const { return mpBegin[i]; }
+};
+
 struct PlanetColor_s00fbb1a0 {
-    uint8_t pad00[8];
-    float f08;                                                  // +0x08
-    float f0c;                                                  // +0x0c
+    TerrainSphere_00fbb1a0* mpTerrainSphere;                    // +0x00
+    uint8_t pad04[4];
+    float mTerrainType;                                         // +0x08
+    float mDeadTerrainType;                                     // +0x0c
     float f10;                                                  // +0x10
     float f14;                                                  // +0x14
     uint8_t pad18[0x264 - 0x18];
     uint8_t b264;                                               // +0x264
     uint8_t pad265[0x268 - 0x265];
-    ColorRGB_00fbb1a0 stop0;                                    // +0x268
-    ColorRGB_00fbb1a0 stop1;                                    // +0x274
+    s00fb84e0::ColorRGB stop0;                                    // +0x268
+    s00fb84e0::ColorRGB stop1;                                    // +0x274
     uint8_t pad280[0x298 - 0x280];
-    float* mpTimes;                                             // +0x298
-    uint8_t pad29c[0x2ac - 0x29c];
-    void* mpVerts;                                              // +0x2ac
-    void* mpVertsEnd;                                           // +0x2b0
-    void* mpVertsCap;                                           // +0x2b4
-    uint8_t pad2b8[0x2c0 - 0x2b8];
+    RampStops_s00fbb7a0<float> mTimes;                           // +0x298
+    RampStops_s00fbb7a0<RampColor_s00fbb7a0> mColors;            // +0x2ac
     float f2c0;                                                 // +0x2c0
     uint8_t pad2c4[0x2d8 - 0x2c4];
     float f2d8;                                                 // +0x2d8
     uint8_t pad2dc[0x328 - 0x2dc];
-    void* mp328;                                                // +0x328
+    SP::cTextureInstance* mpAboveColorRamp;                     // +0x328
     uint8_t pad32c[0x330 - 0x32c];
-    void* mp330;                                                // +0x330
-    void* mp334;                                                // +0x334
-    void* mp338;                                                // +0x338
-    void* mp33c;                                                // +0x33c
-    void* mp340;                                                // +0x340
+    SP::cImageData32* mpAboveDeadColorRamp;                     // +0x330
+    SP::cImageData32* mpAboveLiveColorRamp;                     // +0x334
+    SP::cImageData32* mpAboveColorRampsIce;                     // +0x338
+    SP::cImageData32* mpAboveColorRampsLava;                    // +0x33c
+    SP::cImageData32* mpLatitudeControlRamp;                    // +0x340
     uint8_t pad344[0x50c - 0x344];
-    float mRamp[10][4];                                         // +0x50c
+    struct RampEntry {
+        float rgba[4];
+        float& operator[](int i) { return rgba[i]; }
+    } mRamp[10];                                         // +0x50c
+    uint8_t pad5ac[0x628 - 0x5ac];
     float mPct[101];                                            // +0x628
     uint8_t b7bc;                                               // +0x7bc
-    uint8_t pad7bd[0x940 - 0x7bd];
-    float mPrev[96];                                            // +0x940
-    float mGrid[96];                                            // +0xac0
+    uint8_t pad7bd[0x7c0 - 0x7bd];
+    float mBlockMin[6][4][4];                                         // +0x7c0 lowest height in each block
+    float mBlockMax[6][4][4];                                         // +0x940 highest height in each block
+    float mBlockLand[6][4][4];                                        // +0xac0 share of each block above the 80th percentile
 
     void BuildHeightHistogram();                                // 0x00fbb1a0
     bool ExportRampTexture();                                   // 0x00fbb8b0
     bool ExportRampTextureEx();                                 // 0x00fbbc00
-    void InitHistogramBuf(void* buf);                           // 0x00fbafa0
+    void CountHeights(unsigned int* counts);                    // 0x00fbafa0
+    const uint16_t* GetHeights() { return mpTerrainSphere->v0c()->mpImage->mpHeights; }
 };
 
 
@@ -533,8 +541,6 @@ struct cTerrainStateMgr_s00fbf570 {
     {
         ((cTerrainStateMgr_00fbc130*)this)->UpdateLightColors(t, flags != 0);
     }
-    void ComputeSunLight(Vec2* out, float altitude, int a);          // 0x00fb9610
-    float GetSunAngleFactor(float altitude);                         // 0x00fb9740
     __forceinline void UpdateWater();                                // 0x00fbdc60
     __forceinline void BuildSunLights(cLightBuffer_s00fbf570* out, int flags)  // 0x00fbc290
     {
@@ -575,6 +581,13 @@ struct TerrainTransform {
     float mfScale;
     Matrix3 mRotation;
 
+    struct NoOffsetTag {};
+    // Leaves mOffset unset, for a caller that sets the translation next.
+    TerrainTransform(NoOffsetTag) : mnFlags(0), mnTransformCount(0)
+    {
+        mfScale = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMatrix3Identity_16d6db0)));
+    }
     TerrainTransform() : mnFlags(0), mnTransformCount(0)
     {
         mOffset.x = kVector3Zero.x;
@@ -583,6 +596,10 @@ struct TerrainTransform {
         mfScale = 1.0f;
         ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMatrix3Identity_16d6db0)));
     }
+    // cSPTransform::SetTranslation / GetTranslation / SetRotation, inlined.
+    void SetTranslation(const Vec3& p) { mOffset = p; mnFlags |= cSPTransform::kHasTranslation; mnTransformCount++; }
+    const cSPVector3& GetTranslation() const { return *(const cSPVector3*)&mOffset; }
+    void SetRotation(const Matrix3& r) { mRotation = r; mnFlags |= cSPTransform::kHasRotation; mnTransformCount++; }
 };
 typedef char sizeof_check_TerrainTransform[(sizeof(TerrainTransform) == sizeof(cSPTransform)) ? 1 : -1];
 
@@ -762,13 +779,14 @@ struct ITerrainSphereRetail {
 
 // Retail EA::Variant float accessor (not declared in dev EA/Variant.h).
 
-IImageManager* GetImageSrc();  // 0x0067dd60
+__forceinline IImageManager* GetImageSrc() { return (IImageManager*)SP::TextureManager(); }  // 0x0067dd60
 IResMan* GetManager();         // 0x0067dcd0
 
 namespace SP {
 SP::cIPropertyManager* PropertyManager();                    // 0x0067de30
 extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                          // 0x0067de00
-float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
+extern "C" float __cdecl FUN_00fc2040(float, float);         // SPTerrain/SPTerrainTerraform.cpp
+__forceinline float CalculateTerraformScore(float a, float b) { return ::SP::FUN_00fc2040(a, b); }  // 0x00fc2040
 }  // namespace SP
 
 __forceinline unsigned char IsWorldFlagSet(int flag) { return FUN_00685520(flag); }                  // 0x00685520
@@ -949,7 +967,7 @@ namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
 struct sp_vector_allocator_s5690;
 template <class T, class A> class vector_s5690 {
 public:
-    void DoInsertValue(T* position, const T& value);
+    __declspec(noalias) void DoInsertValue(T* position, const T& value);  // noalias: keeps no pointer to the vector
 };
 } }
 typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> RampInsertVector;
@@ -995,17 +1013,27 @@ struct Vector3Vector {
     __declspec(noinline) Vector3Vector& AssignRampColors(const Vector3Vector& src);  // 0x00473500
 };
 
-// The ramp colours as the vector class retail returns by value here: copy constructor out of line,
-// destructor and push_back inline.
+// The ramp colours as the vector class retail returns by value here: the copy constructor is a call,
+// destructor and push_back are inline.
 RampPoint InverseTransformRampPoint(RampPoint p, float a, float b, bool transformed);            // 0x00fb90b0 (by-value signature)
 inline void* operator new(size_t, RampPoint* p) { return p; }
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);  // 0x0042dee0
+extern "C" RampPoint* UninitCopy12_00475ef0(RampPoint* first, RampPoint* last, RampPoint* dest) throw(...);  // 0x00475ef0
 struct RampVector {
     RampPoint* mpBegin;        // +0x00
     RampPoint* mpEnd;          // +0x04
     RampPoint* mpCapacity;     // +0x08
     uint32_t mAllocator[2];    // +0x0c
     RampVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    RampVector(const RampVector& src);                 // 0x00473460
+    // 0x00473460, a call in retail too.  With the body in view cl knows that copying leaves the source alone.
+    RampVector(const RampVector& src)
+    {
+        int n = src.size();
+        mpBegin = n ? (RampPoint*)EASTL_Allocate(mAllocator, n * sizeof(RampPoint), 4, 0) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+        mpEnd = UninitCopy12_00475ef0(src.mpBegin, src.mpEnd, mpBegin);
+    }
     ~RampVector()
     {
         if (mpBegin) {
@@ -1273,6 +1301,7 @@ struct cPlanetLike {
     void RebuildColorRamp();                                // 0x00fbee30
     void SetColorRampPoints(OwnedFloatVector values, OwnedVector3Vector points); // 0x00fbf1c0
     FloatVector* GetRampScalars(FloatVector* out);          // 0x00fbf3d0
+    RampVector& RampColors() { return (RampVector&)mStateParms.mOutputParms.mRampColors; }
     RampVector GetRampColors(bool transformed);             // 0x00fbf430
     void Reset(bool updateNow);                             // 0x00fc04b0
 
@@ -1288,7 +1317,9 @@ struct cPlanetLike {
     void ApplyTuning();                                     // 0x00fb8ae0
     float ComputeAmbient();                                 // 0x00fb88d0
     __declspec(noinline) Vec3* SampleTerrainRampColor(Vec3* out, float phase);   // 0x00fb8dd0
-    void BlendPhaseColorRow50c(Vec4* out);                  // 0x00fb9ad0
+    void BlendPhaseColorRow50c(float* out);                 // 0x00fb9ad0
+    float* ComputeSunLight(float* out, float altitude, int a);  // 0x00fb9610
+    double GetSunAngleFactor(float altitude);                   // 0x00fb9740
     __declspec(noinline) void BlendPhaseColorRow54c(Vec4* out);                  // 0x00fb9ca0
     void LookupAnimTintColor(int flag);                     // 0x00fb9500
 };
@@ -1457,45 +1488,32 @@ void TerrainMgr_s00fbacb0::SetPosition(const Vec3& p)
     ((Matrix33T_s00fbacb0*)&t)->BuildBasis((float*)&mBasis40);
 }
 
-// @ 0x00fbad70
-void TerrainMgr_s00fbacb0::SetFromQuaternion(const Vec3& dir, const Quaternion_s00fbad70& q)
+// Scales its own by-value copy: retail keeps the three components in registers.
+static __forceinline cSPVector3 Normalized_00fbad70(cSPVector3 v)
 {
-    Transform_s00fbad70 t;
-    t.field00 = 0;
-    t.counter02 = 0;
-    t.pad10 = 0;
-    t.mOne14 = DAT_01485720;
-    ((Matrix33T_s00fbacb0*)&t.mMat)->Assign(&kMatrix3Identity_16d6db0);
+    float inv = 1.0f / sqrtf(v.x*v.x + v.y*v.y + v.z*v.z);
+    v.x *= inv; v.y *= inv; v.z *= inv;
+    return v;
+}
 
-    t.field00 |= 4; ++t.counter02;
-    t.mx04 = dir.x; t.my08 = dir.y; t.mz0c = dir.z;
-    Matrix33_s00fbad70 qm;
-    Matrix3FromQuaternion_s00fbad70(&qm, (const Vec3*)&t.mx04, &q);
+// cSPTransform::Invert, under the name SPEditorBaker.cpp defines it by.
+struct PartTransform { void Invert(); };       // 0x0040efa0
 
-    t.field00 |= 2; ++t.counter02;
+// @ 0x00fbad70
+void TerrainMgr_s00fbacb0::SetFromQuaternion(const Vec3& position, const Quaternion_s00fbad70& q)
+{
+    TerrainTransform t((TerrainTransform::NoOffsetTag()));
+    t.SetTranslation(position);
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    t.SetRotation(*(const Matrix3*)SP::Matrix3FromQuaternion(&rotation,
+        *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q));
     ((PartTransform*)&t)->Invert();
 
-    float inv = 1.0f / sqrtf(t.mx04*t.mx04 + t.my08*t.my08 + t.mz0c*t.mz0c);
-    mPos34.x = t.mx04 * inv;
-    mPos34.y = t.my08 * inv;
-    mPos34.z = t.mz0c * inv;
+    mPos34 = Normalized_00fbad70(t.GetTranslation());
 
-    Transform_s00fbad70 t2;
-    t2.mx04 = kBaseSamplePointX;
-    t2.my08 = kBaseSamplePointY;
-    t2.mz0c = kBaseSamplePointZ;
-    t2.field00 = 0;
-    t2.counter02 = 0;
-    t2.pad10 = 0;
-    t2.mOne14 = DAT_01485720;
-    ((Matrix33T_s00fbacb0*)&t2.mMat)->Assign(&kMatrix3Identity_16d6db0);
-
-    float d2[3];
-    d2[0] = 0.0f; d2[1] = 0.0f; d2[2] = 1.0f;
-    ((Matrix33T_s00fbacb0*)&t2.mMat)->Build((const float*)&mPos34, d2);
-    ((Matrix33T_s00fbacb0*)&t2.mMat)->BuildBasis((float*)&mBasis40);
-
-    (void)qm;
+    TerrainTransform basis;
+    ((XForm2*)&basis)->SetB((int)&mPos34, (int)&Vec3Init(0.0f, 0.0f, 1.0f));
+    ((BasisM*)&basis)->Build(mBasis40);
 }
 
 // Declarations for the TerrainMgr selectors (from _at_00fba330.cpp).
@@ -1557,391 +1575,222 @@ void TerrainMgr::SetScaleB(int idx)
     }
 }
 
+static __forceinline float LowerOf(float a, float b) { return a < b ? a : b; }
+static __forceinline float HigherOf(float a, float b) { return a > b ? a : b; }
+
+// Histogram of the 16-bit height map (six 512x512 faces), and the height range of each 128x128 block.
+// @ 0x00fbafa0
+void PlanetColor_s00fbb1a0::CountHeights(unsigned int* counts)
+{
+    if (((unsigned int)counts & 15) == 0) {
+        __m128* p = (__m128*)counts;
+        for (int i = 0; i < 0x4000; ++i)
+            p[i] = _mm_setzero_ps();
+    } else {
+        for (int i = 0; i < 0x10000; ++i)
+            counts[i] = 0;
+    }
+
+    const uint16_t* block = GetHeights();
+    for (int face = 0; face < 6; ++face) {
+        for (int blockY = 0; blockY < 4; ++blockY) {
+            for (int blockX = 0; blockX < 4; ++blockX) {
+                mBlockMin[face][blockY][blockX] = 65535.0f;
+                mBlockMax[face][blockY][blockX] = 0.0f;
+                for (int y = 0; y < 128; ++y) {
+                    for (int x = 0; x < 128; ++x) {
+                        mBlockMin[face][blockY][blockX] = LowerOf((float)block[y * 512 + x], mBlockMin[face][blockY][blockX]);
+                        mBlockMax[face][blockY][blockX] = HigherOf((float)block[y * 512 + x], mBlockMax[face][blockY][blockX]);
+                        ++counts[block[y * 512 + x]];
+                    }
+                }
+                block += 128;
+            }
+            block += 512 * 127;
+        }
+    }
+}
+
 // @ 0x00fbb1a0
 void PlanetColor_s00fbb1a0::BuildHeightHistogram()
 {
-    unsigned int* buf = (unsigned int*)SpNew_00fbb1a0(0x40000, 0x10, 0, "Terrain/Histogram", 0, 0, 0, 0);
-    InitHistogramBuf(buf);
+    unsigned int* counts = (unsigned int*)SpNew_00fbb1a0(0x10000 * sizeof(unsigned int), 0x10, 0, "Terrain/Histogram", 0, 0, 0, 0);
+    CountHeights(counts);
 
-    this->f10 = 0.0f;
-    this->f14 = 1.0f;
+    f10 = 0.0f;
+    f14 = 1.0f;
 
-    float* pfVar8 = &this->mPct[1];
-    float* pfVar7 = &this->mPct[0];
-    int local14 = 0;
-    int* pi = (int*)((char*)buf + 8);
-    int i = 2;
-    unsigned int uVar12 = 0;
-    do {
-        int idx;
-        float fv, h, fi, lo;
-        idx = i - 2;
-        local14 += pi[-2];
-        fv = (float)(unsigned int)local14;
-        if (local14 < 0) fv = fv + 4294967296.0f;
-        fv = fv * 6.357829e-07f;
-        if (pi[-2] == 0 && fv == 0.0f) {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            this->f10 = h * 1.5259022e-05f;
-        } else if (pi[-2] == 0 && fv == 1.0f) {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            lo = this->f14;
-            if (h * 1.5259022e-05f < lo) lo = h * 1.5259022e-05f;
-            this->f14 = lo;
-        }
-        if (100 < uVar12) break;
-        fi = (float)(int)uVar12;
-        if ((int)uVar12 < 0) fi = fi + 4294967296.0f;
-        if (fi < fv * 100.0f) {
-            uVar12 = uVar12 + 1;
-            *pfVar8 = *pfVar7;
-            pfVar7 = pfVar7 + 1;
-            pfVar8 = pfVar8 + 1;
+    unsigned int total = 0;
+    unsigned int percent = 0;
+    for (unsigned int height = 0; height < 0x10000; ++height) {
+        total += counts[height];
+        const float fraction = total * (1.0f / (6 * 512 * 512));
+        if (counts[height] == 0 && fraction == 0.0f)
+            f10 = height * (1.0f / 65535.0f);
+        else if (counts[height] == 0 && fraction == 1.0f)
+            f14 = LowerOf(height * (1.0f / 65535.0f), f14);
+        if (percent > 100)
+            break;
+        if (fraction * 100.0f <= percent) {
+            mPct[percent] = height * (1.0f / 65535.0f);
         } else {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            *pfVar7 = h * 1.5259022e-05f;
+            mPct[percent + 1] = mPct[percent];
+            ++percent;
         }
+    }
 
-        idx = i - 1;
-        local14 += pi[-1];
-        fv = (float)(unsigned int)local14;
-        if (local14 < 0) fv = fv + 4294967296.0f;
-        fv = fv * 6.357829e-07f;
-        if (pi[-1] == 0 && fv == 0.0f) {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            this->f10 = h * 1.5259022e-05f;
-        } else if (pi[-1] == 0 && fv == 1.0f) {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            lo = this->f14;
-            if (h * 1.5259022e-05f < lo) lo = h * 1.5259022e-05f;
-            this->f14 = lo;
-        }
-        if (100 < uVar12) break;
-        fi = (float)(int)uVar12;
-        if ((int)uVar12 < 0) fi = fi + 4294967296.0f;
-        if (fi < fv * 100.0f) {
-            uVar12 = uVar12 + 1;
-            *pfVar8 = *pfVar7;
-            pfVar7 = pfVar7 + 1;
-            pfVar8 = pfVar8 + 1;
-        } else {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            *pfVar7 = h * 1.5259022e-05f;
-        }
-
-        idx = i;
-        local14 += pi[0];
-        fv = (float)(unsigned int)local14;
-        if (local14 < 0) fv = fv + 4294967296.0f;
-        fv = fv * 6.357829e-07f;
-        if (pi[0] == 0 && fv == 0.0f) {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            this->f10 = h * 1.5259022e-05f;
-        } else if (pi[0] == 0 && fv == 1.0f) {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            lo = this->f14;
-            if (h * 1.5259022e-05f < lo) lo = h * 1.5259022e-05f;
-            this->f14 = lo;
-        }
-        if (100 < uVar12) break;
-        fi = (float)(int)uVar12;
-        if ((int)uVar12 < 0) fi = fi + 4294967296.0f;
-        if (fi < fv * 100.0f) {
-            uVar12 = uVar12 + 1;
-            *pfVar8 = *pfVar7;
-            pfVar7 = pfVar7 + 1;
-            pfVar8 = pfVar8 + 1;
-        } else {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            *pfVar7 = h * 1.5259022e-05f;
-        }
-
-        idx = i + 1;
-        local14 += pi[1];
-        fv = (float)(unsigned int)local14;
-        if (local14 < 0) fv = fv + 4294967296.0f;
-        fv = fv * 6.357829e-07f;
-        if (pi[1] == 0 && fv == 0.0f) {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            this->f10 = h * 1.5259022e-05f;
-        } else if (pi[1] == 0 && fv == 1.0f) {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            lo = this->f14;
-            if (h * 1.5259022e-05f < lo) lo = h * 1.5259022e-05f;
-            this->f14 = lo;
-        }
-        if (100 < uVar12) break;
-        fi = (float)(int)uVar12;
-        if ((int)uVar12 < 0) fi = fi + 4294967296.0f;
-        if (fi < fv * 100.0f) {
-            uVar12 = uVar12 + 1;
-            *pfVar8 = *pfVar7;
-            pfVar7 = pfVar7 + 1;
-            pfVar8 = pfVar8 + 1;
-        } else {
-            h = (float)(unsigned int)idx;
-            if (idx < 0) h = h + 4294967296.0f;
-            *pfVar7 = h * 1.5259022e-05f;
-        }
-
-        i += 4;
-        pi += 4;
-    } while (i - 2 < 0x10000);
-
-    {
-        float thr = this->mPct[80];
-        int thrI = (int)(thr * 65535.0f);
-        void* r = ((void*(__thiscall*)(void*))*(void**)(*(char**)this + 0xc))(this);
-        unsigned short* local_10 = *(unsigned short**)((char*)(*(void**)((char*)r + 8)) + 0x10);
-        unsigned short thrU = (unsigned short)thrI;
-
-        float* pfDest = &this->mGrid[0];
-        int local_8 = 6;
-        do {
-            int iStack_c = 4;
-            do {
-                int local_14b = 4;
-                unsigned short* puVar13 = local_10;
-                do {
-                    local_10 = puVar13;
-                    *pfDest = 0.0f;
-                    if ((float)((int)(thr * 65535.0f) & 0xffff) < pfDest[-0x60]) {
-                        int iVar5 = 0x80;
-                        unsigned short* puRow = local_10;
-                        float acc = 0.0f;
-                        do {
-                            int cnt = 0x10;
-                            unsigned short* puCol = puRow;
-                            do {
-                                acc = (float)(thrU < puCol[0]) + acc;
-                                *pfDest = acc;
-                                acc = (float)(thrU < puCol[1]) + acc;
-                                *pfDest = acc;
-                                acc = (float)(thrU < puCol[2]) + acc;
-                                *pfDest = acc;
-                                acc = (float)(thrU < puCol[3]) + acc;
-                                *pfDest = acc;
-                                acc = (float)(thrU < puCol[4]) + acc;
-                                *pfDest = acc;
-                                acc = (float)(thrU < puCol[5]) + acc;
-                                *pfDest = acc;
-                                acc = (float)(thrU < puCol[6]) + acc;
-                                *pfDest = acc;
-                                unsigned short* puTail = puCol + 7;
-                                puCol = puCol + 8;
-                                acc = (float)(thrU < *puTail) + acc;
-                                *pfDest = acc;
-                                cnt = cnt - 1;
-                            } while (cnt != 0);
-                            puRow = puRow + 0x200;
-                            iVar5 = iVar5 - 1;
-                        } while (iVar5 != 0);
-                        *pfDest = acc * 6.1035156e-05f;
+    const uint16_t threshold = (uint16_t)SseTruncToInt(mPct[80] * 65535.0f);
+    const uint16_t* block = GetHeights();
+    for (int face = 0; face < 6; ++face) {
+        for (int blockY = 0; blockY < 4; ++blockY) {
+            for (int blockX = 0; blockX < 4; ++blockX) {
+                mBlockLand[face][blockY][blockX] = 0.0f;
+                if (mBlockMax[face][blockY][blockX] > threshold) {
+                        for (int y = 0; y < 128; ++y) {
+                        for (int x = 0; x < 128; ++x)
+                            mBlockLand[face][blockY][blockX] += (float)(threshold < block[y * 512 + x]);
                     }
-                    pfDest = pfDest + 1;
-                    local_14b = local_14b - 1;
-                    puVar13 = local_10 + 0x80;
-                } while (local_14b != 0);
-                local_10 = local_10 + 0xfe80;
-                iStack_c = iStack_c - 1;
-            } while (iStack_c != 0);
-            local_8 = local_8 - 1;
-        } while (local_8 != 0);
-        this->b7bc = 1;
-        operator delete[](buf);
+                    mBlockLand[face][blockY][blockX] *= 1.0f / (128 * 128);
+                }
+                block += 128;
+            }
+            block += 512 * 127;
+        }
     }
-}
-
-// Sample the piecewise-linear ramp built from `n` colour stops (12-byte
-// elements) at coordinate `t`.  Helper inlined into SampleRampValue.
-inline float* RampSample_s00fbb7a0(float* out, float t, int i, const float* times, void** ppVerts)
-{
-    const float* v = (const float*)*ppVerts;
-    if (i == 0) {
-        out[0] = v[0];
-        out[1] = v[1];
-        out[2] = v[2];
-        return out;
-    }
-    float t0 = times[i - 1];
-    float t1 = times[i];
-    const float* v0 = v + i * 3 - 3;
-    const float* v1 = v + i * 3;
-    float f = (t - t0) / (t1 - t0);
-    out[0] = v0[0] + (v1[0] - v0[0]) * f;
-    out[1] = v0[1] + (v1[1] - v0[1]) * f;
-    out[2] = v0[2] + (v1[2] - v0[2]) * f;
-    return out;
+    b7bc = 1;
+    operator delete[](counts);
 }
 
 // @ 0x00fbb7a0
-float* SampleRampValue_s00fbb7a0(float* out, float t, int n, void** ppVerts, float** ppTimes)
+RampColor_s00fbb7a0 SampleRampValue_s00fbb7a0(float t, int n, const RampStops_s00fbb7a0<RampColor_s00fbb7a0>& colors, const RampStops_s00fbb7a0<float>& times)
 {
-    if (n < 1) {
-        out[0] = kBaseSamplePointX;
-        out[1] = kBaseSamplePointY;
-        out[2] = kBaseSamplePointZ;
-        return out;
+    if (n > 0) {
+        for (int i = 0; i < n; ++i) {
+            if (times[i] > t) {
+                if (i == 0)
+                    return colors[0];
+                const float f = (t - times[i - 1]) / (times[i] - times[i - 1]);
+                const RampColor_s00fbb7a0 a = colors[i - 1];
+                const RampColor_s00fbb7a0 b = colors[i];
+                const RampColor_s00fbb7a0 d(b.x - a.x, b.y - a.y, b.z - a.z);
+                const RampColor_s00fbb7a0 offset(d.x * f, d.y * f, d.z * f);
+                return RampColor_s00fbb7a0(a.x + offset.x, a.y + offset.y, a.z + offset.z);
+            }
+        }
+        return colors[n - 1];
     }
-    int i = 0;
-    float* times = (float*)*ppTimes;
-    do {
-        if (t < times[i])
-            return RampSample_s00fbb7a0(out, t, i, times, ppVerts);
-        i++;
-    } while (i < n);
-    const float* last = (const float*)*ppVerts + n * 3 - 3;
-    out[0] = last[0];
-    out[1] = last[1];
-    out[2] = last[2];
-    return out;
+    return RampColor_s00fbb7a0(kBaseSamplePointX, kBaseSamplePointY, kBaseSamplePointZ);
 }
 
 // @ 0x00fbb8b0
 bool PlanetColor_s00fbb1a0::ExportRampTexture()
 {
-    mRamp[0][3] = 1.0f;
     mRamp[0][0] = stop0.r;
-    mRamp[4][3] = 1.0f;
     mRamp[0][1] = stop0.g;
     mRamp[0][2] = stop0.b;
+    mRamp[0][3] = 1.0f;
     mRamp[4][0] = stop1.r;
-    mRamp[1][0] = mRamp[0][0];
     mRamp[4][1] = stop1.g;
-    mRamp[1][1] = mRamp[0][1];
     mRamp[4][2] = stop1.b;
-    mRamp[1][2] = mRamp[0][2];
-    mRamp[2][0] = mRamp[0][0];
-    mRamp[1][3] = mRamp[0][3];
-    mRamp[2][1] = mRamp[0][1];
-    mRamp[2][2] = mRamp[0][2];
-    mRamp[3][0] = mRamp[0][0];
-    mRamp[2][3] = mRamp[0][3];
-    mRamp[3][1] = mRamp[0][1];
-    mRamp[3][2] = mRamp[0][2];
-    mRamp[5][0] = mRamp[4][0];
-    mRamp[3][3] = mRamp[0][3];
-    mRamp[5][1] = mRamp[4][1];
-    mRamp[5][2] = mRamp[4][2];
-    mRamp[6][0] = mRamp[4][0];
-    mRamp[5][3] = mRamp[4][3];
-    mRamp[6][1] = mRamp[4][1];
-    mRamp[6][2] = mRamp[4][2];
-    mRamp[7][0] = mRamp[4][0];
-    mRamp[6][3] = mRamp[4][3];
-    mRamp[7][1] = mRamp[4][1];
-    mRamp[7][2] = mRamp[4][2];
-    mRamp[7][3] = mRamp[4][3];
+    mRamp[4][3] = 1.0f;
+    mRamp[1] = mRamp[0];
+    mRamp[2] = mRamp[0];
+    mRamp[3] = mRamp[0];
+    mRamp[5] = mRamp[4];
+    mRamp[6] = mRamp[4];
+    mRamp[7] = mRamp[4];
 
-    float local[3];
-    ScaleHSL_00fbb1a0(local, Vec3Init(stop1.r, stop1.g, stop1.b), f2c0, f2d8);
-    void* dev = mp328;
-    mRamp[9][0] = local[0];
-    mRamp[9][1] = local[1];
-    mRamp[9][2] = local[2];
-    mRamp[9][3] = 1.0f;
-
-    if ((*(uint8_t*)((uint8_t*)dev + 4) & 1) == 0) {
-        void* g = SP::TextureManager();
-        ((void(__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, dev);
+    {
+        const s00fb84e0::ColorRGB color = s00fb84e0::ScaleHSL(stop1, f2c0, f2d8);
+        mRamp[9][0] = color.r;
+        mRamp[9][1] = color.g;
+        mRamp[9][2] = color.b;
+        mRamp[9][3] = 1.0f;
     }
 
-    void* handle = 0;
-    if (((TexVtbl_00fbb1a0*)*(void**)dev)->Lock(2, 0, &handle) == 0)
+    SP::cTextureInstance* colorRamp = mpAboveColorRamp;
+    if (!(colorRamp->mFlags & SP::cTextureInstance::kFlagLoaded))
+        ((SP::cITextureManager*)SP::TextureManager())->StallUntilLoaded(colorRamp);
+    rw::graphics::Raster* raster = colorRamp->mRaster;
+    rw::graphics::Raster::Locked locked;
+    if (!raster->Lock(2, 0, locked))
         return false;
 
-    uint32_t* tex = (uint32_t*)((char*)handle + 0x3fc02);
+    // Fill each 256-pixel row with one sample, starting with the bottom row.
+    uint8_t* tex = (uint8_t*)locked.pixelData + 255 * 256 * 4;
     const float f255 = 255.0f;
     int y = 0;
     do {
-        float tmp[3];
-        SampleRampValue_s00fbb7a0(tmp, (float)(uint32_t)y * 0.003921568859368563f,
-                                  (int)((char*)mpVertsEnd - (char*)mpVerts) / 12,
-                                  &mpVerts, &mpTimes);
-        float sb = tmp[2] * f255;
-        float sg = tmp[1] * f255;
-        float sr = tmp[0] * f255;
-        int x = 0x100;
-        do {
-            *((uint8_t*)tex - 2) = (uint8_t)(int)sb;
-            *((uint8_t*)tex - 1) = (uint8_t)(int)sg;
-            *((uint8_t*)tex)     = (uint8_t)(int)sr;
-            *((uint8_t*)tex + 1) = 0xff;
-            tex = (uint32_t*)((char*)tex + 4);
-            x--;
-        } while (x);
-        y++;
-        tex = (uint32_t*)((char*)tex - 0x400 - 0x100 * 4);
-    } while (y < 0x100);
+        RampColor_s00fbb7a0 tmp;
+        tmp = SampleRampValue_s00fbb7a0((float)y * 0.003921568859368563f,
+                                       mColors.size(), mColors, mTimes);
+        float sb = tmp.z * f255;
+        float sg = tmp.y * f255;
+        float sr = tmp.x * f255;
+        float sa = f255;
+        uint8_t* dst = tex;
+        for (int x = 0; x < 256; ++x) {
+            dst[0] = (uint8_t)SseTruncToInt(sb);
+            dst[1] = (uint8_t)SseTruncToInt(sg);
+            dst[2] = (uint8_t)SseTruncToInt(sr);
+            dst[3] = (uint8_t)SseTruncToInt(sa);
+            dst += 4;
+        }
+        ++y;
+        tex -= 256 * 4;
+    } while (y < 256);
 
-    ((TexVtbl_00fbb1a0*)*(void**)dev)->Unlock(&handle);
+    raster->Unlock(locked);
     return true;
 }
+
+enum { kScenarioMode = 0x1654c10 };  // game mode id
 
 // @ 0x00fbbc00
 bool PlanetColor_s00fbb1a0::ExportRampTextureEx()
 {
-    if (this->b264 != 0)
-        return this->ExportRampTexture();
+    if (b264)
+        return ExportRampTexture();
 
-    void* dev = this->mp328;
-    if ((*(uint8_t*)((uint8_t*)dev + 4) & 1) == 0) {
-        void* g = SP::TextureManager();
-        ((void(__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, dev);
-    }
+    SP::cTextureInstance* colorRamp = mpAboveColorRamp;
+    if (!(colorRamp->mFlags & SP::cTextureInstance::kFlagLoaded))
+        ((SP::cITextureManager*)SP::TextureManager())->StallUntilLoaded(colorRamp);
+    rw::graphics::Raster* raster = colorRamp->mRaster;
 
-    void* p338 = this->mp338;
-    void* p340 = this->mp340;
-    void* p330 = this->mp330;
-    void* p334 = this->mp334;
-    void* p33c = this->mp33c;
+    SP::cImageData32* deadRamp = mpAboveDeadColorRamp;
+    SP::cImageData32* liveRamp = mpAboveLiveColorRamp;
+    SP::cImageData32* lavaRamps = mpAboveColorRampsLava;
+    SP::cImageData32* iceRamps = mpAboveColorRampsIce;
+    SP::cImageData32* latitudeRamp = mpLatitudeControlRamp;
 
-    void* handle = 0;
-    if (((TexVtbl_00fbb1a0*)*(void**)dev)->Lock(3, 0, &handle) == 0)
+    rw::graphics::Raster::Locked locked;
+    if (!raster->Lock(3, 0, locked))
         return false;
 
-    void* v33c = *(void**)((char*)p33c + 0x28);
-    void* v330 = *(void**)((char*)p330 + 0x28);
-    float fa = this->f08 * 63.0f + 0.5f;
-    void* v334 = *(void**)((char*)p334 + 0x28);
-    void* v338 = *(void**)((char*)p338 + 0x28);
-    void* p340v = *(void**)((char*)p340 + 0x28);
+    void* pixels = locked.pixelData;
+    uint8_t* lavaData = lavaRamps->mData;
+    uint8_t* deadData = deadRamp->mData;
+    uint8_t* liveData = liveRamp->mData;
+    uint8_t* iceData = iceRamps->mData;
+    const uint8_t* latitudeData = latitudeRamp->mData;
 
-    int idxA = SseFloorToInt(fa);
-    void* app = SP::App();
-    unsigned int kind = ((unsigned int(__thiscall*)(void*))*(void**)(*(char**)app + 0x38))(app);
-    int idxB = idxA;
-    if (kind == 0x1654c10) {
-        float fb = this->f0c * 63.0f + 0.5f;
-        idxB = SseFloorToInt(fb);
+    // The ramps have 64 columns, one per terrain type; only the scenario mode has a dead terrain type of its own.
+    int column = SseFloorToInt(mTerrainType * 63.0f + 0.5f);
+    int deadColumn = column;
+    if ((uint32_t)SP::App_00fbc770()->GetActiveMode() == kScenarioMode)
+        deadColumn = SseFloorToInt(mDeadTerrainType * 63.0f + 0.5f);
+
+    for (int row = 0; row < 10; row++) {
+        int texel = (row == 0 || row == 4 || row == 9) ? deadColumn : column;
+        const uint8_t* bgra = latitudeData + row * 0x100 + texel * 4;
+        mRamp[row][0] = (float)bgra[2] * 0.003921568859368563f;
+        mRamp[row][1] = (float)bgra[1] * 0.003921568859368563f;
+        mRamp[row][2] = (float)bgra[0] * 0.003921568859368563f;
+        mRamp[row][3] = (float)bgra[3] * 0.003921568859368563f;
     }
 
-    const uint8_t* tex = (const uint8_t*)p340v;
-    const float inv255 = 0.003921568859368563f;
-
-    for (int s = 0; s < 10; s++) {
-        int idx = (s == 0 || s == 4 || s == 9) ? idxB : idxA;
-        const uint8_t* p = tex + s * 0x100 + idx * 4;
-        this->mRamp[s][0] = (float)p[2] * inv255;
-        this->mRamp[s][1] = (float)p[1] * inv255;
-        this->mRamp[s][2] = (float)p[0] * inv255;
-        this->mRamp[s][3] = (float)p[3] * inv255;
-    }
-
-    BuildPaintTexture_00fbbc00(handle, v33c, v330, v334,
-                               v338, (void*)idxA, (void*)idxB);
-    ((TexVtbl_00fbb1a0*)*(void**)dev)->Unlock(&handle);
+    BuildPaintTexture_00fbbc00(pixels, lavaData, deadData, liveData, iceData, (void*)column, (void*)deadColumn);
+    raster->Unlock(locked);
     return true;
 }
 
@@ -1965,7 +1814,6 @@ void cTerrainStateMgr_00fbc130::UpdateFromDefinition(SP::cPropertyList* def)
     if (GetPropertyAsKey_006a1250(def, 0x3b5ec4a, &key2))
         m080 = key2.mInstance;
 }
-extern "C" char g_1654c10;
 
 // @ 0x00fbc290
 void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
@@ -1991,7 +1839,7 @@ void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
 
     bool fromImage = false;
     if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10 || flag) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag) {
             uint8_t* data = img->mpData + (col * w + row) * 4;
             out[2] = (float)data[0] * 0.003921569f;
             out[1] = (float)data[1] * 0.003921569f;
@@ -2075,7 +1923,7 @@ void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
     float rgb0;
     bool fromImage = false;
     if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10 || flag) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag) {
             uint8_t* data = img->mpData + (col * w + row) * 4;
             mLightColor[0][2] = (float)data[0] * 0.003921569f;
             mLightColor[0][1] = (float)data[1] * 0.003921569f;
@@ -2282,7 +2130,7 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
     if (SP::TerrainEditor_s00fbf570()->IsActive())
         distance = 1000.0f;
 
-    if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10) {
+    if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode) {
         cImage32_s00fbf570* ramp = mpSkyRamp;
         int idx = SseFloorToInt((float)(ramp->mWidth - 1) * mLatitude);
         const uint8_t* px = ramp->mpData + idx * 4;
@@ -2335,8 +2183,8 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
     mOut34c = m0b4;
 
     Vec2 sun;
-    ComputeSunLight(&sun, altitude, lightArg);
-    float angleFactor = GetSunAngleFactor(GetAltitude_s00fbf570(&camPos));
+    ((cPlanetLike*)this)->ComputeSunLight((float*)&sun, altitude, lightArg);
+    float angleFactor = ((cPlanetLike*)this)->GetSunAngleFactor(GetAltitude_s00fbf570(&camPos));
     float dayFraction = 1.0f - mTimeOfDay;
     Vec3 skyColor = EvalColorCurve_s00fbf570(&mSkyColorCurve, dayFraction);
     float skyAmount = EvalCurve_s00fbf570(&mSkyAmountCurve, altitude);
@@ -2661,8 +2509,8 @@ void cPlanetLike::UpdateEffects()
 // @ 0x00fbddb0
 void cPlanetLike::SetTerraformValues(float a, float b, bool c)
 {
-    float ca = (a > 1.0f) ? 1.0f : ((a < 0.0f) ? 0.0f : a);
-    float cb = (b > 1.0f) ? 1.0f : ((b < 0.0f) ? 0.0f : b);
+    float ca = SseClamp01(a);
+    float cb = SseClamp01(b);
     float v = (1.0f - ca) - m624;
     if (fabsf(mStateParms.mPlanetaryParms.mTimeOfDay - v) > 0.001f) {
         mStateParms.mPlanetaryParms.mTimeOfDay = v;
@@ -3044,14 +2892,29 @@ static inline float* UninitCopy_00fbf3d0(float* first, float* last, float* dst)
 {
     return static_cast<float*>(memcpy(dst, first, static_cast<unsigned>(reinterpret_cast<char*>(last) - reinterpret_cast<char*>(first)))) + (last - first);
 }
+struct C_004aa350_s00fbf3d0 { void FUN_004aa350(unsigned int, unsigned int); };
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00fbf3d0
 FloatVector* cPlanetLike::GetRampScalars(FloatVector* out)
 {
-    FloatVector& src = mStateParms.mOutputParms.mRampScalars;
-    out->Resize(src.mpEnd - src.mpBegin, src.mAllocator);
-    float* last = *(float* volatile*)&src.mpEnd;
-    out->mpEnd = UninitCopy_00fbf3d0(src.mpBegin, last, out->mpBegin);
-    return out;
+    int t1004 = (int)this;
+    int t1005 = *(int*)((char*)t1004 + 668);
+    int t1006 = t1005 - *(int*)((char*)t1004 + 664);
+    t1005 = t1004 + 676;
+    int t1009 = t1006 >> 2;
+    t1006 = (int)out;
+    ((C_004aa350_s00fbf3d0*)(hs_bind(t1006)))->FUN_004aa350(t1009, t1005);
+    t1005 = *(int*)((char*)t1004 + 668);
+    t1009 = *(int*)((char*)t1004 + 664);
+    t1004 = *(int*)(char*)out;
+    t1006 = t1005 - t1009;
+    t1005 = (int)memcpy((void*)t1004, (const void*)t1009, t1006);
+    t1009 = t1006 >> 2;
+    t1004 = t1009 * 4;
+    t1006 = t1005 + t1004;
+    *(int*)((char*)out + 4) = t1006;
+    t1005 = (int)out;
+    return (FloatVector*)t1005;
 }
 
 // @ 0x00fbf430
@@ -3059,12 +2922,12 @@ RampVector cPlanetLike::GetRampColors(bool transformed)
 {
     if (transformed) {
         RampVector result;
-        for (int i = 0; i < (*(RampVector*)&mStateParms.mOutputParms.mRampColors).size(); ++i)
-            result.push_back(InverseTransformRampPoint((*(RampVector*)&mStateParms.mOutputParms.mRampColors)[i], mStateParms.mOutputParms.mRampWeights[5],
+        for (int i = 0; i < RampColors().size(); ++i)
+            result.push_back(InverseTransformRampPoint(RampColors()[i], mStateParms.mOutputParms.mRampWeights[5],
                                                        mStateParms.mOutputParms.mRampWeights[11], transformed));
         return result;
     }
-    return (*(RampVector*)&mStateParms.mOutputParms.mRampColors);
+    return RampColors();
 }
 
 // Slice-shaped stand-ins for 0x00fc03c0: the retail deep copy treats the 0x2ec block
@@ -3310,9 +3173,28 @@ void ResetTerrainGlobals()
 
     {
         RenderState renderState;
-        void** refs = &renderState.images[0].mpResource;  // 22 reference slots, images then refs
-        for (unsigned i = 0; i < 22; i++)
-            refs[i] = 0;
+        renderState.images[0].mpResource = 0;
+        renderState.images[1].mpResource = 0;
+        renderState.images[2].mpResource = 0;
+        renderState.images[3].mpResource = 0;
+        renderState.images[4].mpResource = 0;
+        renderState.images[5].mpResource = 0;
+        renderState.images[6].mpResource = 0;
+        renderState.images[7].mpResource = 0;
+        renderState.images[8].mpResource = 0;
+        renderState.images[9].mpResource = 0;
+        renderState.images[10].mpResource = 0;
+        renderState.images[11].mpResource = 0;
+        renderState.images[12].mpResource = 0;
+        renderState.images[13].mpResource = 0;
+        renderState.refs[0].mpObject = 0;
+        renderState.refs[1].mpObject = 0;
+        renderState.refs[2].mpObject = 0;
+        renderState.refs[3].mpObject = 0;
+        renderState.refs[4].mpObject = 0;
+        renderState.refs[5].mpObject = 0;
+        renderState.refs[6].mpObject = 0;
+        renderState.mpWaterPCA.mpObject = 0;
         gTerrainPreset = renderState;
         renderState.ReleaseImages();
     }
@@ -3385,7 +3267,7 @@ void cPlanetLike::RebuildColorRamp()
 {
     {
         Vec4 sample;
-        BlendPhaseColorRow50c(&sample);
+        BlendPhaseColorRow50c((float*)&sample);
         mStateParms.mOutputParms.mPtA.x = sample.x;
         mStateParms.mOutputParms.mPtA.y = sample.y;
         mStateParms.mOutputParms.mPtA.z = sample.z;
@@ -3482,3 +3364,57 @@ ImageRef g16d6a88;  // 0x016d6a88
 ImageRef g16d6a98;  // 0x016d6a98
 ImageRef g16d6a9c;  // 0x016d6a9c
 ImageRef g16d6aa4;  // 0x016d6aa4
+
+// Vector2Array::DoAssign copies the pairs as two words each.
+struct Pair_s00fbdf80 { int a, b; };
+template <typename T>
+struct PairIter_s00fbdf80 {
+    T* mIterator;
+    PairIter_s00fbdf80() {}
+    explicit PairIter_s00fbdf80(T* x) : mIterator(x) {}
+    T* base() const { return mIterator; }
+};
+struct FalseType_s00fbdf80 {};
+template <typename T> struct HasTrivialCopy_s00fbdf80 : public FalseType_s00fbdf80 {};
+typedef HasTrivialCopy_s00fbdf80<Pair_s00fbdf80> NotTrivial_s00fbdf80;
+struct P8;
+P8** Shift8Out(P8**, P8*, P8*, P8*);                                        // 0x00479c00
+typedef void (__cdecl* UninitCopy_s00fbdf80)(PairIter_s00fbdf80<Pair_s00fbdf80>*, PairIter_s00fbdf80<const Pair_s00fbdf80>, PairIter_s00fbdf80<const Pair_s00fbdf80>, PairIter_s00fbdf80<Pair_s00fbdf80>, NotTrivial_s00fbdf80);
+struct PairVector_s00fbdf80 {
+    Pair_s00fbdf80* FUN_00476340(unsigned n, const Pair_s00fbdf80* first, const Pair_s00fbdf80* last);   // 0x00476340
+};
+__forceinline Pair_s00fbdf80* CopyPairs_s00fbdf80(const Pair_s00fbdf80* first, const Pair_s00fbdf80* last, Pair_s00fbdf80* result) {
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+
+__forceinline Pair_s00fbdf80* UninitializedCopyPairs_s00fbdf80(const Pair_s00fbdf80* first, const Pair_s00fbdf80* last, Pair_s00fbdf80* result) {
+    PairIter_s00fbdf80<Pair_s00fbdf80> i;
+    ((UninitCopy_s00fbdf80)Shift8Out)(&i,
+        PairIter_s00fbdf80<const Pair_s00fbdf80>(first), PairIter_s00fbdf80<const Pair_s00fbdf80>(last),
+        PairIter_s00fbdf80<Pair_s00fbdf80>(result), NotTrivial_s00fbdf80());
+    return i.base();
+}
+
+// @ 0x00fbdf80
+__declspec(noinline) void Vector2Array::DoAssign(Vec2* first, Vec2* last, AssignTag)
+{
+    const Pair_s00fbdf80* src = (const Pair_s00fbdf80*)first;
+    const Pair_s00fbdf80* srcEnd = (const Pair_s00fbdf80*)last;
+    const unsigned n = (unsigned)(srcEnd - src);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        Vec2* const pNewData = (Vec2*)((PairVector_s00fbdf80*)this)->FUN_00476340(n, src, srcEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            ::operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        mpEnd = (Vec2*)CopyPairs_s00fbdf80(src, srcEnd, (Pair_s00fbdf80*)mpBegin);
+    } else {
+        const Pair_s00fbdf80* position = src + (mpEnd - mpBegin);
+        CopyPairs_s00fbdf80(src, position, (Pair_s00fbdf80*)mpBegin);
+        mpEnd = (Vec2*)UninitializedCopyPairs_s00fbdf80(position, srcEnd, (Pair_s00fbdf80*)mpEnd);
+    }
+}

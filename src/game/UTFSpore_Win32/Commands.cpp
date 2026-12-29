@@ -14,6 +14,8 @@
 #include "EA/ArgScript/cEnumSpec.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cOptionsSpec.h"
+#include "EA/ArgScript/cCommandStateT.h"
+#include "EA/ArgScript/cState.h"
 #include "EA/AutoRefCount.h"
 #include "cSPVector3.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
@@ -127,9 +129,11 @@ namespace EA { namespace Swarm { struct cEffectsParser_s535880 {
     }
 }; }} using ::EA::Swarm::cEffectsParser_s535880;
 
-struct cSPSkinPaintFloodDescription_s535880 {
-    virtual ~cSPSkinPaintFloodDescription_s535880();  // +0x00 vptr
+struct cRefCounted_s535500 {
+    virtual ~cRefCounted_s535500() {}                 // +0x00 vptr
     int mnRefCount;                                   // +0x04
+    cRefCounted_s535500() : mnRefCount(0) {}
+    cRefCounted_s535500(const cRefCounted_s535500&) : mnRefCount(0) {}
     int AddRef() { return mnRefCount++ + 1; }
     int Release()                                     // 0x00453540 (declined inline)
     {
@@ -141,38 +145,87 @@ struct cSPSkinPaintFloodDescription_s535880 {
         delete this;
         return 0;
     }
+};
+struct cDescriptionBase_s535500 : public cRefCounted_s535500 {
+    cDescriptionBase_s535500() {}
+};
+// cSPVector3 has no Set; retail's /Od frame shows it as an inline member (a slot for this).
+struct FloodColorView_s535500 : public cSPVector3 {
+    void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+
+struct cSPSkinPaintFloodDescription_s535880 : public cDescriptionBase_s535500 {
     nSPSkinner::cPaintVarEvalList mEvalList;          // +0x08
     bool mHairFaceCamera;                             // +0x44
     cSPVector3 mUserColorHSV;                         // +0x48
     int mUserColorIndex;                              // +0x54
     char mBlendModes[3];                              // +0x58
     cSPSkinPaintFloodDescription_s535880();
-    cSPSkinPaintFloodDescription_s535880(const cSPSkinPaintFloodDescription_s535880& x);
 };
 
 struct SPSkinString_s535880 {
-    char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
+    struct Allocator { void deallocate(void* p, unsigned int) { delete[] (char*)p; } };
+    char* mpBegin; char* mpEnd; char* mpCapacity; Allocator mAllocator;
+    SPSkinString_s535880() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
+    ~SPSkinString_s535880() { DeallocateSelf(); }
+    void AllocateSelf() { mpBegin = (char*)gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    void DeallocateSelf() {
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, mpCapacity - mpBegin);
+    }
+    void DoFree(char* p, unsigned int n) { if (p) mAllocator.deallocate(p, n); }
     const char* c_str() const { return mpBegin; }
     SPSkinString_s535880& assign(const char* pBegin, const char* pEnd);  // 0x00454cb0
     SPSkinString_s535880& assign(const char* p) { return assign(p, p + strlen(p)); }
 };
 
-struct cSPSkinPaintFloodEffectBlockCommand_s535880 {
-    void** vtbl;                                                       // +0x00
-    EA::ArgScript::cIParser_s535880* mParser;                          // +0x04
-    int mRefCount;                                                     // +0x08
-    void* mChildState;                                                 // +0x0c
-    unsigned int mCommands[8];                                         // +0x10
-    cEffectsParser_s535880* mState;                                    // +0x30
-    int mStateID;                                                      // +0x34
+// Block command hierarchy, so that the constructor and destructor get retail's vtable stores.
+struct cICommandList_s535500 { virtual ~cICommandList_s535500() {} };
+struct cBlockCommandBase_s535500 : public cICommandList_s535500 {
+    EA::ArgScript::cIParser_s535880* mParser;         // +0x04
+    int mRefCount;                                    // +0x08
+    void* mChildState;                                // +0x0c
+    unsigned int mCommands[8];                        // +0x10
+    cBlockCommandBase_s535500();                      // 0x0083cdd0
+    ~cBlockCommandBase_s535500();                     // 0x0083cd90
+};
+struct cBlockCommandT_s535500 : public EA::ArgScript::cCommandStateT<cEffectsParser_s535880, cBlockCommandBase_s535500> {
+    cBlockCommandT_s535500() {}
+};
+
+struct cSPSkinPaintFloodEffectBlockCommand_s535880 : public cBlockCommandT_s535500, public EA::ArgScript::cState {
+    enum { kStateID = 0x2c1642d };
     EA::AutoRefCount<cSPSkinPaintFloodDescription_s535880> mpDesc;     // +0x38
     SPSkinString_s535880 mName;                                        // +0x3c
     void* mpEvalList;                                                  // +0x4c
     int mCurrentModifier;                                              // +0x50
 
+    cSPSkinPaintFloodEffectBlockCommand_s535880();
     void ParseLine(const EA::ArgScript::cArguments& args);
     void OnEndBlock(bool cancelled);
 };
+
+// @ 0x00535500
+cSPSkinPaintFloodDescription_s535880::cSPSkinPaintFloodDescription_s535880()
+{
+    uint32_t unused0, unused1, unused2;  // three dead slots of retail's /Od frame
+    mHairFaceCamera = true;
+    static_cast<FloodColorView_s535500&>(mUserColorHSV).Set(0.0f, 0.0f, 1.0f);
+    mUserColorIndex = -1;
+    mBlendModes[0] = mBlendModes[1] = mBlendModes[2] = 0;
+}
+
+// @ 0x005357e0
+cSPSkinPaintFloodEffectBlockCommand_s535880::cSPSkinPaintFloodEffectBlockCommand_s535880()
+    : EA::ArgScript::cState(kStateID)
+{
+    uint32_t unused;
+}
+
+// Compiler-generated in this file: the description's implicit copy constructor and the block command's implicit
+// destructor.
+// @ 0x00535b30
+// @ 0x00535be0
 
 // @ 0x00535880
 void cSPSkinPaintFloodEffectBlockCommand_s535880::ParseLine(const EA::ArgScript::cArguments& args)

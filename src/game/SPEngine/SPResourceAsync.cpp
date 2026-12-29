@@ -4,14 +4,20 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/cAsyncResourceManager.h"
 #include "SP/cAsyncResourceRequest.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "EA/IO/SharedPointer.h"
+#include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/Thread/Mutex.h"
 #include <intrin.h>
 #include <string.h>
 #include "eastl/map.h"
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void* p) throw(...); } }  // UTFSpore_Win32/ZoneObject.cpp
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
@@ -42,7 +48,9 @@ struct Self {
 struct RBNode { RBNode* left; RBNode* right; char pad[0x1c - 8]; Releasable* mgr; };
 struct RBIterator {
     RBNode* mpNode;
+    RBIterator() {}
     RBIterator(RBNode* node) : mpNode(node) {}
+    RBIterator(const RBIterator& x) : mpNode(x.mpNode) {}
 };
 struct RBTree {
     RBNode* begin;
@@ -124,7 +132,6 @@ extern void*     __fastcall F_93bca0(void* self, int, void*, void*); // 0x93bca0
 extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int) throw(...);   // 0x9216a0
 extern void      __fastcall F_6ae700(void* self, int, void*, void*, void*, int); // 0x6ae700 hint insert
 extern void      __fastcall F_6ae770(void* self, int, void*, void*, int);        // 0x6ae770 lower bound
-extern void*     __fastcall F_8dc5e0(void* self, int);             // 0x8dc5e0 PFRecordRead::GetBuffer
 extern void*     __fastcall F_c7f560(void* self, int, void*, void*); // 0xc7f560 lower_bound
 extern void*     __fastcall F_6ae510(void* self, int, void*);      // 0x6ae510 Resource::Async ctor
 // ---- items of slice s006ae940 end
@@ -132,10 +139,22 @@ extern void*     __fastcall F_6ae510(void* self, int, void*);      // 0x6ae510 R
 // @ 0x006ae060
 void * SP::cAsyncResourceRequest::AsInterface(EA::COM::InterfaceId iid)
 {
-    if (iid == 0x3a11b3f || iid == 0xae9cb0fa || iid == 0xee3f516e ||
-        iid == 0x3a212ac)
-        return this;
-    return 0;
+    int t1002 = (int)this;
+    if ((int)iid <= 60889919) {
+        if ((int)iid == 60889919) {
+            return (void *)t1002;
+        }
+        if ((int)iid == (-1365462790)) {
+            return (void *)t1002;
+        }
+        if ((int)iid == (-297840274)) {
+            return (void *)t1002;
+        }
+    } else if ((int)iid == 60953260) {
+        return (void *)t1002;
+    }
+    t1002 = 0;
+    return (void *)t1002;
 }
 
 struct IObj {
@@ -220,6 +239,12 @@ Node_6ae210::~Node_6ae210()
         mpJob->Release();
 }
 
+// The same code as 0x00fc7e50 (cSPUILayeredObject::GetWindow), where the retail linker folded it.
+SP::cJob* SP::cAsyncResourceRequest::GetJob()
+{
+    return *(SP::cJob**)mFutureResource;
+}
+
 // @ 0x006ae280
 bool SP::cAsyncResourceRequest::IsComplete()
 {
@@ -257,6 +282,8 @@ struct AsyncRefCount_006ae2a0 {
 struct AsyncReq_006ae2a0 : AsyncReqBase_006ae2a0, AsyncRefCount_006ae2a0 {};
 struct SharedRef {
     AsyncReq_006ae2a0* mpObj;
+    SharedRef() : mpObj(0) {}
+    ~SharedRef() { if (mpObj) mpObj->Release(); }                      // 0x006855f0
     SharedRef& Assign(AsyncReq_006ae2a0* p);
 };
 // @ 0x006ae2a0
@@ -298,10 +325,6 @@ bool FUN_006ae2f0(char* p1, void* p2)
     }
 }
 
-// @ 0x006ae3f0
-void FUN_006ae3f0()
-{}
-
 // @ 0x006ae4c0
 bool Self::Get(void** out)
 {    SP::cJob* p = *(SP::cJob**)((char*)this + 0xc);
@@ -321,7 +344,7 @@ bool Self::Get(void** out)
 
 // Construction view of the async resource request (0x006ae510): the request base, then the atomic refcount base
 // (count zeroed by an interlocked exchange), each with an unwind state; the job ref member adds a reference.
-struct AsyncReqBase_6ae510 { virtual void v0() = 0; ~AsyncReqBase_6ae510() { (void)this; } };
+struct AsyncReqBase_6ae510 { virtual void AddRef() = 0; virtual void Release() = 0; ~AsyncReqBase_6ae510() { (void)this; } };
 struct AsyncRefCount_6ae510 {
     virtual void r0() = 0;
     volatile long mRefCount;                 // +0x08
@@ -335,7 +358,9 @@ struct AsyncJobRef_6ae510 {
 struct AsyncReqView_6ae510 : AsyncReqBase_6ae510, AsyncRefCount_6ae510 {
     AsyncJobRef_6ae510 mJob;                 // +0x0c
     AsyncReqView_6ae510(const AsyncJobRef_6ae510& job);
-    virtual void v0() = 0;
+    virtual void AddRef();
+    virtual void Release();
+    virtual void r0();
 };
 
 // @ 0x006ae510
@@ -424,10 +449,58 @@ ResKeyNode_6ae660* ResKeyPool_6ae660::AllocNode(const ResKeyValue_6ae660& value)
     return n;
 }
 
-// @ 0x006ae880
-struct AsyncMgr { void RequestComplete(void* req, void* arg); };
-void AsyncMgr::RequestComplete(void* req, void* arg)
-{}
+extern const unsigned int g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
+struct AsyncLock_6af150 {
+    EA::Thread::Mutex* mpMutex;
+    __forceinline AsyncLock_6af150(EA::Thread::Mutex* m) : mpMutex(m) { mpMutex->Lock(g_MutexLockArg_01409448); }
+    __forceinline ~AsyncLock_6af150() { mpMutex->Unlock(); }
+};
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
+struct RbTree_00a21dc0 { void* Find(void** out, void* key); };   // eastl rbtree find, defined in SPAudio/AudioSystem.cpp
+
+// @ 0x006ae3f0
+// Looks a request up by key under the manager's lock and hands out a new reference to it.
+struct RequestRef_s006ae3f0 { virtual void AddRef(); };
+bool __fastcall FUN_006ae3f0(char* self, int, void* key, RequestRef_s006ae3f0** ppRequest)
+{
+    AsyncLock_6af150 lock((EA::Thread::Mutex*)(self + 0x10));
+    ((RbTree_00a21dc0*)(self + 64))->Find(&key, key);   // the result comes back in the key's own slot
+    int node = (int)key;
+    int end = (int)self + 68;
+    if (node != end) {
+        RequestRef_s006ae3f0* request = *(RequestRef_s006ae3f0**)(node + 28);
+        *ppRequest = request;
+        request->AddRef();
+        return true;
+    }
+    return false;
+}
+
+
+// SP::cAsyncResourceManager::mMap: the pending requests by resource key.
+struct RequestMap : RBTree {
+    RBIterator Find(const EA::ResourceMan::Key& key)
+    {
+        RBNode* node;
+        ((RbTree_00a21dc0*)this)->Find((void**)&node, (void*)&key);
+        return node;
+    }
+    RBIterator End() { return (RBNode*)anchor; }
+    RBIterator Remove(RBIterator position) { return Erase(position); }
+};
+
+// @ 0x006ae880   a request has loaded: give the resource its key and cache it, then forget the request
+void SP::cAsyncResourceManager::RequestComplete(EA::ResourceMan::Key const& key, EA::ResourceMan::Resource* pResource)
+{
+    if (pResource) {
+        pResource->mKey = key;
+        SP::ResourceManager()->CacheResource(pResource, true);
+    }
+    AsyncLock_6af150 lock(&mMutex);
+    RBIterator it = ((RequestMap*)mMap)->Find(key);
+    if (it.mpNode != ((RequestMap*)mMap)->End().mpNode)
+        ((RequestMap*)mMap)->Remove(it);
+}
 
 // @ 0x006ae940
 void ShutdownAsyncResourceManager()
@@ -509,79 +582,95 @@ AsyncResourceManager::AsyncResourceManager()
 }
 
 inline void* operator new(unsigned int, void* p) { return p; }
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);     // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);       // 0x00f47410
 namespace EA { namespace IO {
 class MemoryStreamOps {
 public:
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
     MemoryStreamOps(void* pData, void* nSize, int unused);             // 0x0093c270
     void SetResize(int option, float value);                           // 0x0093bb40
+    int mData[8];
 };
 } }
 
-// 006aee60  build the memory stream for a finished async request
+inline void EA::Allocator::ZoneObject::operator delete(void* p, const char*, int, int, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
+struct AsyncStreamRef {
+    EA::IO::MemoryStreamOps* mpObject;
+    AsyncStreamRef& operator=(EA::IO::MemoryStreamOps* p)
+    {
+        if (p != mpObject) {
+            EA::IO::MemoryStreamOps* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    EA::IO::MemoryStreamOps* operator->() const { return mpObject; }
+};
+struct AsyncRecordStream {             // the stream of an opened record
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual unsigned GetType();            // +0x0c
+    virtual void v4();
+    virtual int GetState();                // +0x14
+    virtual void v6();
+    virtual unsigned GetSize();            // +0x1c
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual unsigned Read(void* pData, unsigned nSize);   // +0x30
+    AsyncReq_006ae2a0* mpSharedPointer;    // +0x04
+    AsyncReq_006ae2a0* GetShared() const { return mpSharedPointer; }
+};
+struct AsyncBlock { void* mUnk00[4]; void* mpData; void* GetData() const { return mpData; } };   // a SharedPointer seen as its data
+struct AsyncRecord {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual AsyncRecordStream* GetStream();   // +0x18
+};
+struct AsyncReadData {
+    int mUnk00[2];
+    AsyncRecord* mpRecord;             // +0x08
+    AsyncStreamRef mpStream;           // +0x0c
+    AsyncRecordStream* GetRecordStream() const { return mpRecord->GetStream(); }
+    void SetStream(EA::IO::MemoryStreamOps* p) { mpStream = p; }
+    void SetStreamOption(int option, float value) { mpStream->SetResize(option, value); }
+};
+struct AsyncReadRequest {
+    int mUnk00[4];
+    AsyncReadData* mpData;             // +0x10
+    bool OnRead(SP::cJob* pJob);
+};
+
+// Builds the memory stream for a finished asynchronous read: shares the record's memory when it has any, else reads
+// the record into a new block.
 // @ 0x006aee60
-char __fastcall FUN_006aee60(void* self, int, SP::cJob* job)
+bool AsyncReadRequest::OnRead(SP::cJob* pJob)
 {
-    SharedRef local;                                  // AutoRef<> the shared buffer object
-    local.mpObj = 0;
-    void* data  = *(void**)((char*)self + 0x10);
-    void* obj   = *(void**)((char*)data + 8);         // AsyncData::mpObject
-    obj = ((void*(__fastcall*)(void*, int))(*(void***)obj)[6])(obj, 0);   // object payload
-    void* arg = ((void*(__fastcall*)(void*, int))(*(void***)obj)[7])(obj, 0);
-    unsigned type = ((unsigned(__fastcall*)(void*, int))(*(void***)obj)[3])(obj, 0);
-    if (type == 0x347223d2u)
-        local.Assign((AsyncReq_006ae2a0*)*(void**)((char*)obj + 4));
-    if (local.mpObj == 0) {
-        type = ((unsigned(__fastcall*)(void*, int))(*(void***)obj)[3])(obj, 0);
-        if (type == 0x12e4a891u) {
-            void* b = F_8dc5e0((char*)obj - 0x20, 0);
-            local.Assign((AsyncReq_006ae2a0*)b);
-        }
-        if (local.mpObj == 0) {
-            if (((unsigned(__fastcall*)(void*, int))(*(void***)obj)[5])(obj, 0) == 0) {
-                void* mem = EA::Allocator::ZoneObject::operator new(0x18, "App/AsyncRequest/SharedPointer", 0, 0, 0, 0);
-                void* made = mem ? F_93bca0(mem, 0, arg, (void*)"App/AsyncRequest/SharedPointer") : 0;
-                local.Assign((AsyncReq_006ae2a0*)made);
-                if (arg != 0) {
-                    void* p = *(void**)((char*)local.mpObj + 0x10);
-                    if (((void*(__fastcall*)(void*, int, void*, void*))
-                             (*(void***)obj)[12])(obj, 0, p, arg) != arg)
-                        local.Assign(0);
-                }
-            }
+    SharedRef memory;
+    AsyncRecordStream* const pRecord = mpData->GetRecordStream();
+    const unsigned nSize = pRecord->GetSize();
+    if (pRecord->GetType() == 0x347223d2)
+        memory.Assign(pRecord->GetShared());
+    if (!memory.mpObj && pRecord->GetType() == 0x12e4a891)
+        memory.Assign((AsyncReq_006ae2a0*)static_cast<EA::ResourceMan::PFRecordRead&>(*(EA::IO::IStream*)pRecord).GetBuffer());
+    if (!memory.mpObj && pRecord->GetState() == 0) {
+        memory.Assign((AsyncReq_006ae2a0*)new ("App/AsyncRequest/SharedPointer", 0, 0, 0, 0) EA::IO::SharedPointer(nSize, "App/AsyncRequest/SharedPointer"));
+        if (nSize) {
+            const unsigned nRead = pRecord->Read(((AsyncBlock*)memory.mpObj)->GetData(), nSize);
+            if (nRead != nSize)
+                memory.Assign(0);
         }
     }
-    if (local.mpObj != 0) {
-        void* mem2 = operator new[](0x24, "App/AsyncRequest/MemoryStream", 0, 0, 0, 0);
-        void* s = mem2 ? new (mem2) EA::IO::MemoryStreamOps(local.mpObj, arg, (int)"App/SimpleAsync/StreamToMemory") : 0;
-        void* d = *(void**)((char*)self + 0x10);
-        void* old = *(void**)((char*)d + 0x0c);       // AsyncData::mpStream
-        if (s != old) {
-            if (s)
-                ((void(__fastcall*)(void*, int))(*(void***)s)[1])(s, 0);
-            *(void**)((char*)d + 0x0c) = s;
-            if (old)
-                ((void(__fastcall*)(void*, int))(*(void***)old)[2])(old, 0);
-        }
-        void* stream = *(void**)((char*)self + 0x10);
-        stream = *(void**)((char*)stream + 0x0c);
-        ((EA::IO::MemoryStreamOps*)stream)->SetResize(1, 0.0f);
-        stream = *(void**)((char*)self + 0x10);
-        stream = *(void**)((char*)stream + 0x0c);
-        ((EA::IO::MemoryStreamOps*)stream)->SetResize(4, 1.0f);
+    if (memory.mpObj) {
+        mpData->SetStream(new ("App/AsyncRequest/MemoryStream", 0, 0, 0, 0) EA::IO::MemoryStreamOps(memory.mpObj, (void*)nSize, (int)"App/SimpleAsync/StreamToMemory"));
+        mpData->SetStreamOption(1, 0.0f);
+        mpData->SetStreamOption(4, 1.0f);
     }
-    *(int*)((char*)job + 0x18) = 1;                   // cJob::mThreadAffinity
-    char r = job->Continuation(F_6aec50, self) ? 1 : 0;
-    if (local.mpObj) {
-        volatile long* rc = (volatile long*)((char*)local.mpObj + 8);
-        long n = _InterlockedExchangeAdd(rc, -1);
-        if (n == 1) {
-            _InterlockedExchange(rc, 1);
-            void* recv = (char*)local.mpObj + 4;
-            if (*(void**)recv)
-                (*(void(__fastcall**)(void*, int))(*(void***)recv))(recv, 1);
-        }
-    }
-    return r;
+    pJob->mThreadAffinity = 1;
+    return pJob->Continuation(F_6aec50, this);
 }
 
 // eastl map vocabulary for 0x006af080, with the signatures the original template instantiates.
@@ -717,32 +806,25 @@ void** AsyncMap_6af150::FindOrEmplace(AsyncKey* key)
 // 006af150  cAsyncResourceManager::AllocateRequest
 // The request as this function sees it: built by its constructor (0x006ae510) from the job reference, refcounted
 // through vtable slots 0/1. The lock and the temporary reference are scoped helpers (each an unwind state).
-struct AsyncRequest_6af150 {
-    AsyncRequest_6af150(void* jobRef);       // 0x006ae510
-    virtual void AddRef();
-    virtual void Release();
-    char mBody[0x10 - 4];
-};
+typedef AsyncReqView_6ae510 AsyncRequest_6af150;
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47380
-extern const unsigned int g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
-struct AsyncLock_6af150 {
-    EA::Thread::Mutex* mpMutex;
-    __forceinline AsyncLock_6af150(EA::Thread::Mutex* m) : mpMutex(m) { mpMutex->Lock(g_MutexLockArg_01409448); }
-    __forceinline ~AsyncLock_6af150() { mpMutex->Unlock(); }
-};
 struct AsyncRequestPtr_6af150 {
     AsyncRequest_6af150* mpObj;
     __forceinline AsyncRequestPtr_6af150(AsyncRequest_6af150* p) : mpObj(p) { if (mpObj) mpObj->AddRef(); }
     __forceinline ~AsyncRequestPtr_6af150() { if (mpObj) mpObj->Release(); }
 };
 
+struct AsyncManager_6af150 {                                 // SP::cAsyncResourceManager
+    char AllocateRequest(AsyncKey* key, void** out, const AsyncJobRef_6ae510& job);   // 0x006af150
+};
+
 // @ 0x006af150
-char __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* ctorArg)
+char AsyncManager_6af150::AllocateRequest(AsyncKey* key, void** out, const AsyncJobRef_6ae510& job)
 {
-    AsyncLock_6af150 lock((EA::Thread::Mutex*)((char*)self + 0x10));
-    AsyncRequestPtr_6af150 request(new("Resource/Async", 0, 0, 0, 0) AsyncRequest_6af150(ctorArg));
-    AsyncRequest_6af150*& slot = *(AsyncRequest_6af150**)((AsyncMap_6af150*)((char*)self + 0x40))->FindOrEmplace(key);
+    AsyncLock_6af150 lock((EA::Thread::Mutex*)((char*)this + 0x10));
+    AsyncRequestPtr_6af150 request(new("Resource/Async", 0, 0, 0, 0) AsyncRequest_6af150(job));
+    AsyncRequest_6af150*& slot = *(AsyncRequest_6af150**)((AsyncMap_6af150*)((char*)this + 0x40))->FindOrEmplace(key);
     AsyncRequest_6af150* p = request.mpObj;
     AsyncRequest_6af150* old = slot;
     if (p != old) {
@@ -759,9 +841,197 @@ char __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* c
     return 1;
 }
 
-// @ 0x006af260
-void FUN_006af260()
-{}
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }              // 0x0068f4d0
+extern "C" unsigned int GetAsyncMgrRaw() throw(...);                             // 0x0067de70
+void FUN_006af140(void* job, void* data);                                      // 0x006af140, runs the request on a worker
+extern void* vtbl_13f1ab0;
+extern void* vtbl_1409478;
+extern void* vtbl_1409474;
+extern void* vtbl_13effa8;
+extern void* vtbl_1409488;
+struct Counted_6af260 {                                                        // a database, a factory or a buffer
+    virtual void v0() = 0;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+    virtual void v3() = 0; virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
+};
+struct HeldRef_6af260 {
+    Counted_6af260* mp;
+    __forceinline void Assign(Counted_6af260* p)
+    {
+        Counted_6af260* const old = mp;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct ResourceStore_6af260 : Counted_6af260 {
+    virtual bool GetResource(void** request, void* a, Counted_6af260* record, void* b, unsigned int type, const EA::ResourceMan::Key* key) = 0;   // +0x20
+};
+struct Record_6af260 : Counted_6af260 {
+    virtual void Open() = 0;                                                   // +0x20
+};
+struct JobBuffer_6af260 {                                                      // a record read from memory
+    void* mpVtbl;
+    volatile long mRefCount;
+    HeldRef_6af260 mRecord;                                                 // +0x08
+    HeldRef_6af260 mStream;                                                 // +0x0c
+    __forceinline void SetRecord(Counted_6af260* p)
+    {
+        Counted_6af260* const old = mRecord.mp;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mRecord.mp = p;
+            if (old)
+                old->Release();
+        }
+    }
+    __forceinline void ClearStream()
+    {
+        Counted_6af260* const old = mStream.mp;
+        if (old) {
+            mStream.mp = 0;
+            old->Release();
+        }
+    }
+    __forceinline JobBuffer_6af260()
+    {
+        mpVtbl = &vtbl_13effa8;
+        volatile long* const count = &mRefCount;
+        _InterlockedExchange(count, 0);
+        mpVtbl = &vtbl_1409488;
+        mRecord.mp = 0;
+        mStream.mp = 0;
+    }
+};
+struct JobData_6af260 {
+    void* mpVtbl0;
+    void* mpVtbl4;
+    volatile long mRefCount;
+    HeldRef_6af260 mDatabase;                                               // +0x0c
+    JobBuffer_6af260* mpBuffer;                                                // +0x10
+    void* mpContext;                                                           // +0x14
+    struct { unsigned int mInstance, mType, mGroup; } mKey;                     // +0x18
+    bool mbShared;                                                             // +0x24
+    __forceinline JobData_6af260()
+    {
+        mpVtbl0 = &vtbl_13f1ab0;
+        mpVtbl4 = &vtbl_13ef094;
+        volatile long* const count = &mRefCount;
+        _InterlockedExchange(count, 0);
+        mpVtbl0 = &vtbl_1409478;
+        mpVtbl4 = &vtbl_1409474;
+        mDatabase.mp = 0;
+        mpBuffer = 0;
+        mKey.mInstance = 0; mKey.mType = 0; mKey.mGroup = 0;
+    }
+};
+struct Refcounted_6af260 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct JobDataRef_6af260 {
+    JobData_6af260* mp;
+    __forceinline JobDataRef_6af260(JobData_6af260* p) : mp(p) { if (mp) ((Refcounted_6af260*)mp)->AddRef(); }
+    __forceinline ~JobDataRef_6af260() { if (mp) ((Refcounted_6af260*)mp)->Release(); }
+};
+struct RequestRef_6af260 {
+    AsyncRequest_6af150* mp;
+    __forceinline RequestRef_6af260() : mp(0) {}
+    __forceinline ~RequestRef_6af260() { if (mp) ((Refcounted_6af260*)mp)->Release(); }
+    __forceinline void Assign(AsyncRequest_6af150* p)
+    {
+        AsyncRequest_6af150* const old = mp;
+        if (p != old) {
+            if (p)
+                ((Refcounted_6af260*)p)->AddRef();
+            mp = p;
+            if (old)
+                ((Refcounted_6af260*)old)->Release();
+        }
+    }
+    __forceinline AsyncRequest_6af150* Detach() { AsyncRequest_6af150* const p = mp; mp = 0; return p; }
+};
+struct JobRef_6af260 {
+    SP::cJob* mp;
+    __forceinline JobRef_6af260() : mp(0) {}
+    __forceinline JobRef_6af260(const JobRef_6af260& x) : mp(x.mp) { if (mp) mp->AddRef(); }
+    __forceinline ~JobRef_6af260() { if (mp) mp->Release(); }
+    __forceinline SP::cJob** Out()
+    {
+        if (mp) {
+            SP::cJob* const old = mp;
+            mp = 0;
+            old->Release();
+        }
+        return &mp;
+    }
+};
+struct JobManager_6af260 {                                                     // SP::cIJobManager
+    virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
+    virtual bool CreateJob(SP::cJob** job) = 0;                                // +0x10
+    virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
+    virtual void Pause() = 0;                                                  // +0x20
+    virtual void Continue() = 0;                                               // +0x24
+};
+struct JobPause_6af260 {
+    JobManager_6af260* mpManager;
+    __forceinline JobPause_6af260(JobManager_6af260* p) : mpManager(p) { mpManager->Pause(); }
+    __forceinline ~JobPause_6af260() { mpManager->Continue(); }
+};
 
-// @ 0x0120e110 __unwindfunclet$?FUN_006af150@@YIDPAXHPAUAsyncKey@@PAPAX0@Z$0
+__forceinline void SetJobCallback(SP::cJob* job, void (*callback)(void*, void*), void* data)
+{
+    job->mpCallback = (void (*)())callback;
+    job->mpCallbackData = data;
+}
+
+// @ 0x006af260
+// Starts reading a resource on a worker thread and hands out the request. A shared request is looked for first, and registered.
+bool __stdcall FUN_006af260(ResourceStore_6af260* database, void** out, void* a3, Record_6af260* record, void* context, const EA::ResourceMan::Key* key, bool shared)
+{
+    if (shared) {
+        const bool found = database->GetResource(out, a3, record, context, key->mType, key);
+        if (found)
+            return found;
+    }
+    JobPause_6af260 pause((JobManager_6af260*)SP::GetJobManager());
+    JobRef_6af260 job;
+    ((JobManager_6af260*)SP::GetJobManager())->CreateJob(job.Out());
+    JobDataRef_6af260 data(new ("App/AsyncRequest/JobData", 0, 0, 0, 0) JobData_6af260);
+    data.mp->mDatabase.Assign(database);
+    ((HeldRef_6af260&)data.mp->mpBuffer).Assign((Counted_6af260*)new (EA::Allocator::ZoneObject::operator new(sizeof(JobBuffer_6af260), "App/AsyncRequest/Buffer", 0, 0, 0, 0)) JobBuffer_6af260);
+    data.mp->mpBuffer->SetRecord(record);
+    data.mp->mpBuffer->ClearStream();
+    data.mp->mpContext = context;
+    data.mp->mKey.mInstance = key->mInstance;
+    data.mp->mKey.mType = key->mType;
+    data.mp->mKey.mGroup = key->mGroup;
+    data.mp->mbShared = shared;
+    job.mp->SetResult(data.mp);
+    job.mp->mThreadAffinity = 4;
+    SetJobCallback(job.mp, &FUN_006af140, data.mp);
+    {
+        RequestRef_6af260 request;
+        JobRef_6af260 reference(job);
+        if (shared)
+            ((AsyncManager_6af150*)GetAsyncMgrRaw())->AllocateRequest((AsyncKey*)key, (void**)&request.mp, (const AsyncJobRef_6ae510&)reference);
+        else
+            request.Assign(new ("Resource/Async", 0, 0, 0, 0) AsyncRequest_6af150((const AsyncJobRef_6ae510&)reference));
+        record->Open();
+        job.mp->Resume();
+        *out = request.Detach();
+    }
+    return true;
+}
+
+// @ 0x0120e110 __unwindfunclet$?AllocateRequest@AsyncManager_6af150@@QAEDPAUAsyncKey@@PAPAXABUAsyncJobRef_6ae510@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x006af150)
+
+// @ 0x0120e150 __unwindfunclet$?FUN_006af260@@YG_NPAUResourceStore_6af260@@PAPAXPAXPAURecord_6af260@@2PBVKey@ResourceMan@EA@@_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006af260)
+
+// @ 0x0120e0a0 __unwindfunclet$?OnRead@AsyncReadRequest@@QAE_NPAVcJob@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006aee60)

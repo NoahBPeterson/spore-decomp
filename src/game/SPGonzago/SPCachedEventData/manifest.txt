@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCachedEventData.cpp  ?RebuildPlayerColonyPlanetCache@cCachedEventData@@QAEXXZ  00fe6e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCachedEventData.cpp  ?HandleMessage@cCachedEventData@@QAE_NIPAX@Z  00fe6fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCachedEventData.cpp  ?Flush@cCachedEventData@@QAEXXZ  00fe7020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCachedEventData.cpp  ?Prime@cCachedEventData@@QAEXXZ  00fe7100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -8,3 +9,4 @@
 ../src/game/SPGonzago/SPCachedEventData.cpp  ??1cCachedEventData@@QAE@XZ  00fe6a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCachedEventData.cpp  ?RebuildInactivePlayersCache@cCachedEventData@@QAEXXZ  00fe6b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCachedEventData.cpp  ?InsertRange@cCachedEventData@@QAEXURbIter@@0@Z  00fe6ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCachedEventData.cpp  ?RebuildNearbyEmpireStarsCache@cCachedEventData@@QAEXXZ  00fe6bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,1 +1,0 @@
-00563090  -  stub: placeholder body (ours 7 bytes, retail 323 bytes); needs real source: an earlier, fuller draft is in match/slices/s005628d0/s005628d0.cpp (left behind by the migration); start from it. Was noted as complete: complete; equiv WEAK (222 valid, 18.7% cov); /Od frame differs

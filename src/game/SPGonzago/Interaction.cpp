@@ -11,7 +11,7 @@
 #include <new>
 #include "SP/SPUILayoutHelpers.h"
 #include <intrin.h>
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 void operator delete[](void*);  // 0x00f47380
@@ -40,6 +40,16 @@ struct SlotIter {
 };
 static const u32 kSlotEmpty = 0x3fffffff;
 int __cdecl SlotDistance(SlotIter first, SlotIter last);
+// The same iterator as a class with constructors: what the inlined begin()/end() of the searches below build.
+struct SlotSearchIter {
+  SlotVector* mpOwner;
+  u32 mIndex;
+  SlotSearchIter() {}
+  SlotSearchIter(SlotVector* pOwner, u32 i) : mpOwner(pOwner), mIndex(i) {}
+  bool operator!=(const SlotSearchIter& o) const { return (u32)mpOwner + mIndex != (u32)o.mpOwner + o.mIndex; }
+  SlotSearchIter& operator++() { ((SlotIter*)this)->increment(); return *this; }
+  void* operator*() const;
+};
 struct SlotVector {
   SlotBlock** mpBegin;   // +0x00
   SlotBlock** mpEnd;     // +0x04
@@ -64,10 +74,21 @@ struct SlotVector {
     it.mIndex = endIndex();
     return it;
   }
+  SlotSearchIter searchEnd() {
+    SlotSearchIter it;
+    it.mIndex = endIndex();
+    it.mpOwner = this;
+    return it;
+  }
+  SlotSearchIter searchBegin() {
+    if (mBeginIndex < kSlotEmpty) return SlotSearchIter(this, mBeginIndex);
+    return searchEnd();
+  }
   void destroyTargets(int freeMem);  // 0x00abec00
   void destroyAgents(int freeMem);  // 0x00abec70
   int size();  // 0x00abefd0
 };
+inline void* SlotSearchIter::operator*() const { return mpOwner->entry(mIndex)->mpData; }
 struct BlockAllocator {
 };
 struct cInteractionTarget {
@@ -129,15 +150,15 @@ struct AgentMap {
     AgentNode* node = mpRoot;
     AgentNode* candidate = sentinel();
     while (node) {
-      if (node->mpKey < key) {
-        node = node->mpLeft;
-      } else {
+      if (!(node->mpKey < key)) {
         candidate = node;
         node = node->mpRight;
+      } else {
+        node = node->mpLeft;
       }
     }
-    if (candidate != sentinel() && key < candidate->mpKey) candidate = sentinel();
-    return candidate;
+    if (candidate != sentinel() && !(key < candidate->mpKey)) return candidate;
+    return sentinel();
   }
   AgentNode** find(AgentNode** out, cInteractionAgent* const& key);
   void erase(cInteractionAgent** key);
@@ -152,8 +173,8 @@ struct AgentFilterRange {
   SlotIter mBegin;        // +0x00
   SlotIter mEnd;          // +0x08
   IsAgentActive_s00ab_e110 mPred;    // +0x10
-  AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred);
-  void advance();
+  __declspec(noinline) AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred);
+  AgentFilterRange& advance();
 };
 struct IsAgentActive {
   cInteraction* mpOwner;  // +0x00
@@ -165,7 +186,7 @@ struct cInteractionVtbl {
   void* mSlots[24];
 };
 typedef bool (__thiscall* AddTargetFn)(cInteraction_s00ab_e110*, cInteractionTarget*);
-typedef cInteractionTarget* (__thiscall* RemoveTargetFn)(cInteraction_s00ab_e110*, SlotIter*, SlotVector*, u32);
+typedef SlotIter* (__thiscall* RemoveTargetFn)(cInteraction_s00ab_e110*, SlotIter*, SlotSearchIter);
 struct cInteraction_s00ab_e110 {
   cInteractionVtbl* mpVtbl;   // +0x00
   void* mpRefCount;           // +0x04
@@ -205,14 +226,14 @@ struct cInteraction {
   SlotIter* RemoveTarget(SlotIter* out, SlotVector* vec, u32 index);
 };
 struct cInteractionTarget;
-extern "C" SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, SlotVector* b, u32 bi, void* value) throw(...);
+extern "C" SlotSearchIter __cdecl FUN_00ac03f0(SlotSearchIter first, SlotSearchIter last, cInteractionTarget* const& target) throw(...);
 // ---- items of slice s00abe110 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern BlockAllocator* g_pAllocator_16c8b44;
 
 // ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool  __cdecl FUN_00abece0(void* pVector, void* ppObject);       // 0x00abece0 slot vector contains
+bool __cdecl SlotVectorInsert(SlotVector* v, void* value);  // 0x00abece0 slot vector contains
 struct AgentFilterRange_s00ab_f0b0;
 const uint32_t kFreeSentinel   = 0x3fffffff;
 const uint32_t kInUseFlag      = 0x40000000;
@@ -259,15 +280,7 @@ public:
     uint32_t        mnLowWater;     // +0x18 smallest entry index in use
     uint32_t        mnFreeHead;     // +0x1c head of the free list
 
-    void Init()
-    {
-        mpDir = 0;
-        mpDirEnd = 0;
-        mpCapacity = 0;
-        mnAppendIndex = 0x7f;
-        mnLowWater = kFreeSentinel;
-        mnFreeHead = kFreeSentinel;
-    }
+    tSlotVector() : mpDir(0), mpDirEnd(0), mpCapacity(0), mnAppendIndex(0x7f), mnLowWater(kFreeSentinel), mnFreeHead(kFreeSentinel) {}
     uint32_t Size() const
     {
         return ((uint32_t)(mpDirEnd - mpDir) << 7) + mnAppendIndex - 0x7f;
@@ -333,7 +346,10 @@ struct AgentFilterRange_s00ab_f0b0 {
     void*         mpOwner;      // +0x10
     bool          mbOwnerFlag;  // +0x14
 
-    void Init(tSlotVector<cInteractionAgent_s00ab_f0b0>* pVector, const IsAgentActive_s00ab_f0b0* pFilter); // 0x00abf010
+    __forceinline void Init(tSlotVector<cInteractionAgent_s00ab_f0b0>* pVector, const IsAgentActive_s00ab_f0b0* pFilter)
+    {   // 0x00abf010, the range's constructor
+        ((AgentFilterRange*)this)->AgentFilterRange::AgentFilterRange((SlotVector*)pVector, (IsAgentActive_s00ab_e110*)pFilter);
+    }
     void Advance() {}                                                                 // 0x00abeb20
 };
 struct tAgentInterface {
@@ -426,7 +442,7 @@ public:
     void init(uint32_t nCount);         // 0x00ca09f0
     void destroy();                     // 0x00abf900
     void pop_back();                    // 0x00abf980
-    int32_t size() const
+    uint32_t size() const
     {
         return ((int32_t)(mpLastBlockSlot - mpFirstBlockSlot) - 1) * 64
              + (int32_t)(mpEnd - mpLastBlock)
@@ -501,7 +517,7 @@ struct tRBNode {
     tRBNode* mpNodeRight;   // +0x00
     tRBNode* mpNodeLeft;    // +0x04
     tRBNode* mpNodeParent;  // +0x08
-    uint32_t mColor;        // +0x0c
+    uint8_t  mColor;         // +0x0c
 };
 struct tPairNode : tRBNode {
     uint32_t mKey;          // +0x10
@@ -514,10 +530,12 @@ public:
     uint32_t mnSize;                    // +0x14
     uint8_t  mAllocator;                // +0x18
 
-    void Init()
+    tVarMap() : mAnchor(), mnSize(0)
     {
-        mAnchor.mpNodeLeft = 0;
-        mAnchor.mpNodeParent = 0;
+        reset();
+    }
+    void reset()
+    {
         mAnchor.mpNodeRight = &mAnchor;
         mAnchor.mpNodeLeft = &mAnchor;
         mAnchor.mpNodeParent = 0;
@@ -676,26 +694,39 @@ NOINLINE SlotIter SlotVector::begin()
   return it;
 }
 
-// @ 0x00abeb20
-void AgentFilterRange::advance()
+// iterator inequality; the two iterators are taken by value
+template<class Iterator>
+static inline bool SlotIterNotEqual(Iterator a, Iterator b)
 {
-  for (;;) {
-    mBegin.increment();
-    if ((u32)mEnd.mpOwner + mEnd.mIndex == (u32)mBegin.mpOwner + mBegin.mIndex) return;
-    cInteractionAgent* agent = (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData;
-    cInteraction_s00ab_e110* owner = mPred.mpOwner;
-    if (!owner) return;
-    if (mPred.mCheckMap) {
+  u32 sa = a.mIndex + (u32)a.mpOwner;
+  u32 sb = (u32)b.mpOwner + b.mIndex;
+  return sb != sa;
+}
+
+static inline bool IsActive(const IsAgentActive_s00ab_e110& pred, cInteractionAgent* agent)
+{
+  cInteraction_s00ab_e110* owner = pred.mpOwner;
+  if (owner) {
+    if (pred.mCheckMap) {
       AgentNode* node = owner->mAgentData.lower_bound(agent);
-      if (node == owner->mAgentData.sentinel()) return;
-      if (node->mData.mState == 0) return;
+      if (node == owner->mAgentData.sentinel()) return true;
+      if (node->mData.mState == 0) return true;
     }
     AgentNode* node = owner->mAgentData.lower_bound(agent);
-    if (node == owner->mAgentData.sentinel()) continue;
-    if (node->mData.mState != 0) continue;
-    if (node->mData.mSleepTimeout != 0) continue;
-    return;
+    if (node == owner->mAgentData.sentinel()) return false;
+    if (node->mData.mState != 0) return false;
+    if (node->mData.mSleepTimeout != 0) return false;
   }
+  return true;
+}
+
+// @ 0x00abeb20
+AgentFilterRange& AgentFilterRange::advance()
+{
+  while (SlotIterNotEqual(mBegin.increment(), mEnd) &&
+         !IsActive(mPred, (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData)) {
+  }
+  return *this;
 }
 
 // @ 0x00abec00
@@ -710,7 +741,7 @@ void SlotVector::destroyTargets(int freeMem)
       if (data) ((cInteractionTarget*)data)->t14();
     }
     if (mEndSlot == 0) {
-      ((::MemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
+      ((::LightMemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -732,7 +763,7 @@ void SlotVector::destroyAgents(int freeMem)
       if (data) ((cInteractionAgent*)data)->a5c();
     }
     if (mEndSlot == 0) {
-      ((::MemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
+      ((::LightMemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -745,12 +776,13 @@ void SlotVector::destroyAgents(int freeMem)
 // @ 0x00abece0
 bool __cdecl SlotVectorInsert(SlotVector* v, void* value)
 {
-  u32 end = v->endIndex();
-  u32 begin = v->mBeginIndex;
-  if (begin >= kSlotEmpty) begin = end;
-  SlotIter buf;
-  SlotIter* it = FUN_00ac03f0(&buf, v, begin, v, end, value);
-  return (u32)v + end != (u32)it->mpOwner + it->mIndex;
+  const SlotSearchIter last = v->searchEnd();
+  SlotSearchIter first;
+  if (v->mBeginIndex < kSlotEmpty)
+    first = SlotSearchIter(v, v->mBeginIndex);
+  else
+    first = last;
+  return SlotIterNotEqual(FUN_00ac03f0(first, last, *static_cast<cInteractionTarget**>(value)), last);
 }
 
 // @ 0x00abed40
@@ -759,11 +791,11 @@ void cInteraction_s00ab_e110::SetTarget(cInteractionTarget* target)
   if (mTargetList.mBeginIndex != kSlotEmpty) {
     SlotVector* const pVec = &mTargetList;
     do {
-      _ReadWriteBarrier();
-      u32 i = pVec->mBeginIndex;
-      if (i >= kSlotEmpty) i = pVec->endIndex();
-      SlotIter out;
-      ((RemoveTargetFn)mpVtbl->mSlots[20])(this, &out, pVec, i);
+      SlotSearchIter it;
+      if (pVec->mBeginIndex >= kSlotEmpty) it = pVec->searchEnd();
+      else it = SlotSearchIter(pVec, pVec->mBeginIndex);
+      SlotIter result;
+      ((RemoveTargetFn)mpVtbl->mSlots[20])(this, &result, it);
     } while (mTargetList.mBeginIndex != kSlotEmpty);
   }
   ((AddTargetFn)mpVtbl->mSlots[19])(this, target);
@@ -787,18 +819,10 @@ void cInteraction_s00ab_e110::RemoveAgent(AgentFilterRange range)
 // @ 0x00abee20
 bool cInteraction_s00ab_e110::HasAgent(cInteractionAgent* agent)
 {
-  SlotVector* v = &mAgentList;
-  u32 i = v->mBeginIndex;
-  if (i >= kSlotEmpty) i = v->endIndex();
-  SlotIter it;
-  it.mpOwner = v;
-  it.mIndex = i;
-  SlotIter last = v->end();
-  if ((u32)v + it.mIndex != (u32)v + last.mIndex) {
-    do {
-      if (v->entry(it.mIndex)->mpData == agent) return true;
-      it.increment();
-    } while ((u32)v + it.mIndex != (u32)v + last.mIndex);
+  const SlotSearchIter last = mAgentList.searchEnd();
+  SlotSearchIter it;
+  for (it = mAgentList.searchBegin(); last != it; ++it) {
+    if (*it == agent) return true;
   }
   return false;
 }
@@ -806,18 +830,10 @@ bool cInteraction_s00ab_e110::HasAgent(cInteractionAgent* agent)
 // @ 0x00abeeb0
 bool cInteraction_s00ab_e110::HasTarget(cInteractionTarget* target)
 {
-  SlotVector* v = &mTargetList;
-  u32 i = v->mBeginIndex;
-  if (i >= kSlotEmpty) i = v->endIndex();
-  SlotIter it;
-  it.mpOwner = v;
-  it.mIndex = i;
-  SlotIter last = v->end();
-  if ((u32)v + it.mIndex != (u32)v + last.mIndex) {
-    do {
-      if (v->entry(it.mIndex)->mpData == target) return true;
-      it.increment();
-    } while ((u32)v + it.mIndex != (u32)v + last.mIndex);
+  const SlotSearchIter last = mTargetList.searchEnd();
+  SlotSearchIter it;
+  for (it = mTargetList.searchBegin(); last != it; ++it) {
+    if (*it == target) return true;
   }
   return false;
 }
@@ -855,17 +871,24 @@ int SlotVector::size()
   return ((Distance3)SlotDistance)(first, last, tag);
 }
 
+static inline bool SlotIterDiffers(SlotIter a, SlotIter b)
+{
+  u32 sa = (u32)a.mpOwner + a.mIndex;
+  u32 sb = (u32)b.mpOwner + b.mIndex;
+  return sb != sa;
+}
+
 // @ 0x00abf010
 AgentFilterRange::AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred)
 {
-  mBegin.mIndex = v->mBeginIndex;
-  if (mBegin.mIndex >= kSlotEmpty) mBegin.mIndex = v->endIndex();
+  u32 i = v->mBeginIndex;
+  if (i >= kSlotEmpty) i = v->endIndex();
+  mBegin.mIndex = i;
   mBegin.mpOwner = v;
-  mEnd.mpOwner = v;
-  mEnd.mIndex = v->endIndex();
+  SlotIter* last = &mEnd;
+  *last = v->end();
   mPred = *pred;
-  _ReadWriteBarrier();
-  if ((u32)mEnd.mpOwner + mEnd.mIndex != (u32)mBegin.mpOwner + mBegin.mIndex) {
+  if (SlotIterDiffers(mBegin, mEnd)) {
     cInteractionAgent* agent = (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData;
     if (!mPred.evaluate(agent)) advance();
   }
@@ -911,13 +934,12 @@ cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
     tVarMap* pMap = &mVarMap;
     ((WorldMapStorage*)pMap)->DoNukeSubtree((eastl::rbtree_node_base*)pMap->mAnchor.mpNodeParent);
     struct EmptyTag {};
-    typedef void (tSlotVector<cInteractionAgent_s00ab_f0b0>::*DestroyAgentTagFn)(EmptyTag);
-    typedef void (tSlotVector<cInteractionTarget_s00ab_f0b0>::*DestroyTargetTagFn)(EmptyTag);
+    typedef void (SlotVector::*DestroyTagFn)(EmptyTag);
     EmptyTag tag;
-    (mAgents.*((DestroyAgentTagFn)&tSlotVector<cInteractionAgent_s00ab_f0b0>::Destroy))(tag);
+    (((SlotVector*)&mAgents)->*((DestroyTagFn)&SlotVector::destroyAgents))(tag);
     if (mAgents.mpDir != 0)
         operator delete[](mAgents.mpDir);
-    (mTargets.*((DestroyTargetTagFn)&tSlotVector<cInteractionTarget_s00ab_f0b0>::Destroy))(tag);
+    (((SlotVector*)&mTargets)->*((DestroyTagFn)&SlotVector::destroyTargets))(tag);
     if (mTargets.mpDir != 0)
         operator delete[](mTargets.mpDir);
 }
@@ -925,9 +947,11 @@ cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
 // @ 0x00abf210
 cInteractionAgent_s00ab_f0b0* cInteraction_s00ab_f0b0::GetAgent()
 {
-    return mAgents.mnLowWater != kFreeSentinel
-         ? mAgents.At(mAgents.mnLowWater)->mpPayload
-         : 0;
+    if (*(int*)((char*)this + 68) != 1073741823) {
+        int t1001 = *(volatile int*)((char*)this + 68);
+        return (cInteractionAgent_s00ab_f0b0*)*(int*)((char*)*(int*)((char*)*(int*)((char*)this + 44) + ((unsigned int)t1001 >> 7)*4) + (t1001 & 127)*8 + 4);
+    }
+    return (cInteractionAgent_s00ab_f0b0*)0;
 }
 
 // @ 0x00abf240
@@ -945,14 +969,8 @@ void cInteraction_s00ab_f0b0::AgentBackFromInterruption(cInteractionAgent_s00ab_
 }
 
 // @ 0x00abf320
-cInteraction_s00ab_f0b0::cInteraction_s00ab_f0b0()
+cInteraction_s00ab_f0b0::cInteraction_s00ab_f0b0() : mn68(0), mn6c(0), mn70(1)
 {
-    mTargets.Init();
-    mAgents.Init();
-    mVarMap.Init();
-    mn68 = 0;
-    mn6c = 0;
-    mn70 = 1;
 }
 
 // @ 0x00abf3c0 ?Insert@?$tSlotVector@UcInteractionTarget_s00ab_f0b0@@@@QAEIABQAUcInteractionTarget_s00ab_f0b0@@@Z
@@ -967,7 +985,7 @@ bool cInteraction_s00ab_f0b0::AddAgent(cInteractionAgent_s00ab_f0b0* pAgent)
     cInteractionAgent_s00ab_f0b0* __restrict p = pAgent;
     if (p != 0)
     {
-        if (!FUN_00abece0(&mAgents, &pAgent))
+        if (!SlotVectorInsert((SlotVector*)&mAgents, &pAgent))
         {
             pAgent = p;
             p->AddRef();
@@ -1156,24 +1174,15 @@ cInteraction* cInteractionAgent::GetPrimaryInteraction() const
 // @ 0x00abfac0
 void cInteractionStack::NotifyAll()
 {
-    cInteraction_s00ab_f0b0* pCurrent = 0;
+    EA::AutoRefCount<SP::cInteraction> pCurrent;
     while (mObjects.size() != 0)
     {
-        cInteraction_s00ab_f0b0* pObject = v20();
-        if (pObject != pCurrent)
-        {
-            if (pObject != 0)
-                pObject->v04();
-            cInteraction_s00ab_f0b0* pOld = pCurrent;
-            pCurrent = pObject;
-            if (pOld != 0)
-                pOld->v04();
-        }
+        pCurrent = reinterpret_cast<SP::cInteraction*>(v20());
+        cInteraction_s00ab_f0b0* pInteraction = reinterpret_cast<cInteraction_s00ab_f0b0*>(pCurrent.get());
         AgentFilterRange_s00ab_f0b0 range;
-        pCurrent->FindAgent(&range, (cInteractionAgent_s00ab_f0b0*)this);
-        if (range.mBegin != range.mEnd)
-            pCurrent->v44(range);
+        pInteraction->FindAgent(&range, (cInteractionAgent_s00ab_f0b0*)this);
+        uint32_t nEnd = (uint32_t)range.mEnd.mpVector + range.mEnd.mnIndex;
+        if ((uint32_t)range.mBegin.mpVector + range.mBegin.mnIndex != nEnd)
+            pInteraction->v44(range);
     }
-    if (pCurrent != 0)
-        pCurrent->v04();
 }

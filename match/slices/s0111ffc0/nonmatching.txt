@@ -1,1 +1,0 @@
-0111ffc0  676  MoppCompiler::buildNode: complete (all 7 MOPP-compiler callees, both recursions, size 0.96x); equiv FAIL 6.7% coverage (fake-arity on the external 0x0111f9e0 call) so equivalence is unproven; frame differs (compiler collapses several temp inits)

@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorDataSummarizer.cpp  ?ComputeVehicleModelScale@W1G2_55@SP@@YAMMMMM@Z  005565e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorDataSummarizer.cpp  ?GetResType@cVehicleModelSummarizer@SP@@QAEIH@Z  005567c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorDataSummarizer.cpp  ?ExtractParameters@cVehicleModelSummarizer@SP@@QAE_NABUResourceKey_s005567e0@@AAV?$vector_s005567e0@UDeclareParam@FunctionalMatch@SP@@Usp_vector_allocator_s005567e0@eastl@@@eastl@@@Z  005567e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorDataSummarizer.cpp  ?GetResType@cBuildingModelSummarizer@SP@@QAEIH@Z  00556e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

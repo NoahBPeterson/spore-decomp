@@ -1,16 +1,24 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AnyActive@SocialValues@@QAE_NXZ  00d9b010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SetDrainDelay@SocialValues@@QAEX_N@Z  00d9b040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillRight@SocialValues@@QAEXMM@Z  00d9b090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillRight@SocialValues@@QAEXMH@Z  00d9b090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b3a0@@YA_NPAUCreature@@@Z  00d9b3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b660@@YA_NPAUCreature@@@Z  00d9b660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b7f0@@YAPADPAD00@Z  00d9b7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9ba30@@YA_NPAUBehaviorMgr@@I@Z  00d9ba30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?CalculateGroupContribution@SOCIAL_RESPOND_memory_block@@QAEHPAVcSPCreatureBase@@@Z  00d9c020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Fd9ef40@@YAXPAH0UVector3@@@Z  00d9ef40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ??1cSocialBand_s00da_5900@@QAE@XZ  00d9f010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  _Fd9f660  00d9f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  _Fd9f6f0  00d9f6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?InsertValues@ElementVector@port_00d9fb20@@QAEXPAUElement@2@IABU32@@Z  00d9fb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da0680@@YAXPAH@Z  00da0680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da06f0@@YAXPAH@Z  00da06f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?resize@BigVec@@QAEXI@Z  00da1db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Init@cSocialBand_s00da_49f0@@QAEPAU1@XZ  00da4f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da55c0@@YAPAXPAUcSocialBandEntry@@00@Z  00da55c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Reserve@cSocialBandPool_s00da_49f0@@QAEXI@Z  00da5660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Insert@cSocialBandPool_s00da_49f0@@QAEXPAUcSocialBandEntry@@0@Z  00da5720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?CreateObject@cSocialBandPool_s00da_5900@@QAEIXZ  00da5a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?DoInsertEntry@cSocialBandPool_s00da_49f0@@QAEXXZ  00da58a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9ff00@X@@QAEXXZ  00d9ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -35,7 +43,7 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da0120@X@@QAEXPAH@Z  00da0120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AddCreature@SocialBand@@QAEXPAUCreature_s00da_1330@@@Z  00da1b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AddOther@SocialBand@@QAEXPAUCreature_s00da_1330@@@Z  00da1b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillLeft@SocialValues@@QAEXMM@Z  00d9b0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillLeft@SocialValues@@QAEXMH@Z  00d9b0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b2b0@@YA_NPBX0@Z  00d9b2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b2d0@@YA_NPAUBehaviorMgr@@PAH@Z  00d9b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b320@@YAMPAUCreature@@HHHHPAXPAD@Z  00d9b320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -51,3 +59,18 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Fd9f530@@YAPAHI@Z  00d9f530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da0070@X@@QAEXPAH@Z  00da0070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SOCIAL_BAND_REACT_Activate@@YA_NPAUcSPCreatureBase_s00d9_ec20@@NIIPAUbehavior_memory_block@nSPBehaviorTree@@1M@Z  00d9f1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Update@SocialValues@@QAEXMHPAUCreature@@0@Z  00d9ba60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SOCIAL_BAND_REACT_Tick@SP@@YA_NPAXNIIPAUbehavior_memory_block@nSPBehaviorTree@@1M@Z  00d9f2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da01a0@X@@QAEXXZ  00da01a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SOCIAL_PROPOSE_Deactivate@@YAXPAUProposer_s00d9f840@@NIIPAUSocialProposeState@@PAXM@Z  00d9f840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?RewardPlayer@SocialProposeBlock@@QAEHPAUCreature@@I@Z  00d9bc70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Assign@cSocialBand_s00da_49f0@@QAEPAU1@PBU1@@Z  00da5030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?CopyInit@cSocialBand_s00da_49f0@@QAEPAU1@PBU1@@Z  00da52e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9c100@SOCIAL_RESPOND_memory_block@@QAEMPAVcSPCreatureBase@@PAUcAbility@@@Z  00d9c100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FindPrimaryAgentForSocialBandGroup@@YAHPAUcSPCreatureBase_s00d9_ec20@@PAX@Z  00d9f130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Deactivate@SocialRespond@@QAEPAU1@XZ  00d9f7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da1c10@@YA_NPAUCreature_s00da_1330@@HHHHPAUReactResult@@@Z  00da1c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9fe20@@YAPAUGlyphLayoutInfo@Text@EA@@PAU123@0U123@P6A_NABU123@2@Z@Z  00d9fe20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?MoveToTarget@SOCIAL_RESPOND_memory_block@@SAIPAVcSPCreatureBase@@IPAH1@Z  00d9bee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?OnMessage@SocialBand@@QAE_NIPAUMsg@@@Z  00da1fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SOCIAL_RESPOND_Tick@@YA_NPAVcSPCreatureBase@@HHHHPAUSOCIAL_RESPOND_memory_block@@HM@Z  00d9c1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

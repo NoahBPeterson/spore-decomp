@@ -17,6 +17,12 @@ extern "C" char g_1473758[];
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cBakeInfo.h"
+#include "SP/cIEditorBaker.h"
+#include "SP/tBakePriorityClass.h"
+#include "SP/cMWModel.h"
+#include "SP/cPropertyList.h"
 #include "SP/cDataSerializerGeneric.h"
 #include "rw/math/fpu/VectorTemplates.h"
 
@@ -133,6 +139,13 @@ struct BBox {
     Point3 mx;
     BBox() {}
     BBox(float halfWidth, float height) : mn(-halfWidth, -halfWidth, 0.0f), mx(halfWidth, halfWidth, height) {}
+    __forceinline BBox& operator=(const BBox& o) { mx = o.mx; mn = o.mn; return *this; }
+    __forceinline BBox& operator*=(const float& s)
+    {
+        mn.x *= s; mn.y *= s; mn.z *= s;
+        mx.x *= s; mx.y *= s; mx.z *= s;
+        return *this;
+    }
 };
 struct Matrix3 { float m[9]; };
 struct Transform {
@@ -203,19 +216,19 @@ struct SpatialObjS_s00b308f0 {
     bool funcE30();
     void func78h(cSPVector3_s00c8_8e30* out);
     void GetCommunityName(cSPVector3_s00c8_8e30* out);
-    void SetLocalExtents(float* e, float scale);
+    void SetLocalExtents(const BBox& extents, float scale);
     bool func9C();
-    void func93F0(float* a, float* b);
+    void ScaleToFit(float* minSize, float* maxSize);        // 0x00c893f0
     SpatialObjS_s00b308f0();
     void LocalToWorldTransform(Transform* out);
     void SetModel(int a1, void* b);
+    bool LoadModel(SP::cIModelWorld* world);
     void funcA4h();
     bool func7Ch(char a4, float* out);
 };
 // ---- items of slice s00c88e30 end
 
 // ---- items of slice s00c89d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_016952a0, DAT_016952a4, DAT_016952a8;   // direction basis
 static const float DAT_01485720 = 1.0f;                               // 1.0f
 extern float DAT_01695248, DAT_0169524c, DAT_01695250;
 extern char g_empty13ec47c;   // 0x13ec47c  empty-string sentinel
@@ -238,6 +251,18 @@ inline EA::Swarm::cTransform::cTransform()
 inline void EA::Swarm::cTransform::SetScale(float scale)
 {
     mScale = scale;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetTranslation(const Vector3& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetRotation(const Matrix33& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
     ++mModificationCount;
 }
 struct EffectElem {
@@ -276,32 +301,19 @@ struct Spatial {
     EffectElem* vecCap;              // +0xc8
     int    padCc;
 
+    void MoveEffects(const EA::Swarm::cTransform& parent);  // 0x00c89d60
     void SetEffectScale(int id, float scale);         // 0x00c8a020
     void SetEffectUsesScale(int id, bool usesScale);  // 0x00c8a110
+    void SetEffectHeight(int id, float height);       // 0x00c8a200
     float* GetExtents() { return ((float* (__thiscall*)(Spatial*))vfn(this, 0x68))(this); }
 };
 static inline void* vfn(void* obj, unsigned off) { return ((void**)*(void***)obj)[off / 4]; }
-static inline Vector3 Rotate(const Matrix33* m, const Vector3& v) {
-    Vector3 r;
-    r.x = m->xAxis.x * v.x + m->yAxis.x * v.y + m->zAxis.x * v.z;
-    r.y = m->xAxis.y * v.x + m->yAxis.y * v.y + m->zAxis.y * v.z;
-    r.z = m->xAxis.z * v.x + m->yAxis.z * v.y + m->zAxis.z * v.z;
-    return r;
-}
-void  __fastcall FUN_0041cb40(Matrix33* self, int, const void* src);  // 0x41cb40 matrix ctor (only the goto function Finish path still calls it)
 struct StateObj { unsigned char FUN_00b33e10(unsigned int key); };   // 0x00b33e10
 namespace SP { rw::math::fpu::Matrix33Template<float,0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float,0>*, rw::math::fpu::QuaternionTemplate<float,0> const&); }
-void  __fastcall FUN_00b5f950(void* self, int, void* model);           // 0xb5f950 model attach
 struct SpatialBaseDtor {
 };
 struct EffectVecDtor {
 };
-static EffectElem* FindEffect(Spatial* s, int id)
-{
-    for (EffectElem* p = s->vecBegin; p != s->vecEnd; ++p)
-        if (p->id == id) return p;
-    return 0;
-}
 struct RefHolder {
     void**   mpObject;    // +0x00
     uint32_t mFlags;      // +0x04
@@ -311,31 +323,10 @@ struct RefHolder {
 typedef void (__thiscall* RefReleaseFn)(void* self, void* holder, unsigned char del);
 struct StrAssigner {
 };
-struct ModelDesc {                    // stack descriptor handed to the noun manager
-    u32  mTag;                        // +0x00  0x2ea8fb98
-    u16  mKind;                       // +0x04  4 = plain, 2 = ...
-    u16  mPad06;
-};
-struct EffectElementRef {
-    void**  mpObject;    // +0x00 finished object (size >= 0x170)
-    u32     mFlags;      // +0x04 bit 31 = owned
-};
 struct SimFlags {
     char pad[0x10c];
     u8   mFlag10c;                    // 0x10c
     u8   mFlag10d;                    // 0x10d
-};
-struct ModelHolder {                  // refcounted model instance
-    void** vt;                        // +0x00
-    u32    mFlags04;                  // +0x04
-    u16    mFlags08;                  // +0x08  dirty bits
-    u16    mVersion0a;                // +0x0a  write counter
-    float  mPos0c[3];                 // +0x0c
-    float  mf18;                      // +0x18
-    Matrix33 mMatrix1c;               // +0x1c
-    int32_t mRefCount40;              // +0x40
-    float  mf6c;                      // +0x6c
-    float  mf70;                      // +0x70
 };
 // ---- items of slice s00c89d60 end
 
@@ -426,41 +417,51 @@ bool SP::cSpatialObject::Write(SP::cIObjectDatabaseOStream& stream) const
 // @ 0x00c88e30
 bool SpatialObjS_s00b308f0::funcE30()
 {
+    struct Local {
+        static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        // The body of SegmentIntersectsSphere (0x00700c80), which retail inlines here.
+        static __forceinline bool SegmentHitsSphere(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& center, float radius)
+        {
+            cSPVector3 offset;
+            offset.x = p0.x - center.x;
+            offset.y = p0.y - center.y;
+            offset.z = p0.z - center.z;
+            cSPVector3 direction;
+            direction.x = p1.x - p0.x;
+            direction.y = p1.y - p0.y;
+            direction.z = p1.z - p0.z;
+            const float a = Dot(direction, direction);
+            float b = direction.x * offset.x;
+            b += direction.z * offset.z;
+            b += direction.y * offset.y;
+            float c = offset.x * offset.x;
+            c += offset.z * offset.z;
+            c += offset.y * offset.y;
+            c -= radius * radius;
+            const float discriminant = b * b - c * a;
+            if (!(discriminant < 0.0f)) {
+                const float root = sqrtf(discriminant);
+                if (!(root - b < 0.0f) && !(-b - root > a))
+                    return true;
+            }
+            return false;
+        }
+    };
     void* app = SP::App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
-    Vector3 camLoc;
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camLoc, 0, 0, 0);
-    Vector3* pos = (Vector3*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x2c))(this);
-    float px = pos->x;
-    float py = pos->y;
-    float pz = pos->z;
+    cSPVector3 camera;
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo(&camera, 0, 0, 0);
+    const cSPVector3 position(*(const cSPVector3*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x2c))(this));
     if ((g_init1695310 & 1) == 0) {
         g_init1695310 |= 1;
-        g_vec1695304 = g_vec1695248;
+        g_vec1695304.x = g_vec1695248.x;
+        g_vec1695304.y = g_vec1695248.y;
+        g_vec1695304.z = g_vec1695248.z;
     }
-    float fVar5 = sqrtf(px * px + (py * py + pz * pz)) - 10.0f;
-    float fVar6 = sqrtf(camLoc.x * camLoc.x + (camLoc.z * camLoc.z + camLoc.y * camLoc.y)) - 10.0f;
-    if (fVar5 < fVar6)
-        fVar6 = fVar5;
-    float dz = pz - camLoc.z;
-    float dy = py - camLoc.y;
-    float c2z = camLoc.z - g_vec1695304.z;
-    float c2y = camLoc.y - g_vec1695304.y;
-    float dx = px - camLoc.x;
-    float c2x = camLoc.x - g_vec1695304.x;
-    float dp = (dx * c2x + dz * c2z) + dy * c2y;
-    float dd = (dz * dz + dy * dy) + dx * dx;
-    float disc = dp * dp - (((c2x * c2x + c2z * c2z) + c2y * c2y) - fVar6 * fVar6) * dd;
-    if (0.0f > disc)
-        return false;
-    {
-        float root = sqrtf(disc);
-        if (0.0f > root - dp)
-            return false;
-        if (-dp - root > dd)
-            return false;
-        return true;
-    }
+    float objectRadius = sqrtf(Local::Dot(position, position)) - 10.0f;
+    float cameraRadius = sqrtf(Local::Dot(camera, camera)) - 10.0f;
+    float radius = objectRadius < cameraRadius ? objectRadius : cameraRadius;
+    return Local::SegmentHitsSphere(camera, position, *(const cSPVector3*)&g_vec1695304, radius);
 }
 
 // declarations used by func78h / GetCommunityName below (copied from slice s00c88e30)
@@ -476,7 +477,7 @@ struct cVec3 { float x, y, z; cVec3() {} };
 struct cQuat;
 namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(cVec3 const& v, cQuat const& q); } }  // 0x0059aed0
 namespace sp7a0 { struct Vec_s005ab7a0; }
-int IsValidDirection_s005ab7a0(sp7a0::Vec_s005ab7a0 const& v);   // 0x0059ab70
+int IsValidDirection(sp7a0::Vec_s005ab7a0 const& v);   // 0x0059ab70
 
 // @ 0x00c89020
 void SpatialObjS_s00b308f0::func78h(cSPVector3_s00c8_8e30* out)
@@ -484,7 +485,7 @@ void SpatialObjS_s00b308f0::func78h(cSPVector3_s00c8_8e30* out)
     void* owner = (void*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x30))(this);
     cSPVector3_s00c8_8e30 tmp = (const cSPVector3_s00c8_8e30&)mig59acb0::port59aed0::Rotate(
         *(const cVec3*)&g_vec1695294, *(const cQuat*)owner);
-    if ((unsigned char)IsValidDirection_s005ab7a0(*(sp7a0::Vec_s005ab7a0 const*)&tmp))
+    if ((unsigned char)IsValidDirection(*(sp7a0::Vec_s005ab7a0 const*)&tmp))
         *out = tmp;
     else
         *out = g_vec1695294;
@@ -496,75 +497,54 @@ void SpatialObjS_s00b308f0::GetCommunityName(cSPVector3_s00c8_8e30* out)
     void* owner = (void*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x30))(this);
     cSPVector3_s00c8_8e30 tmp = (const cSPVector3_s00c8_8e30&)mig59acb0::port59aed0::Rotate(
         *(const cVec3*)&g_vec16952a0, *(const cQuat*)owner);
-    if ((unsigned char)IsValidDirection_s005ab7a0(*(sp7a0::Vec_s005ab7a0 const*)&tmp))
+    if ((unsigned char)IsValidDirection(*(sp7a0::Vec_s005ab7a0 const*)&tmp))
         *out = tmp;
     else
         *out = g_vec16952a0;
 }
 
-// @ 0x00c89160
-void SpatialObjS_s00b308f0::SetLocalExtents(float* e, float scale)
-{
-    *(Vector3*)&mLocalExtents.mx = *(Vector3*)(e + 3);
-    *(Vector3*)&mLocalExtents.mn = *(Vector3*)(e + 0);
-    *(Vector3*)&mWorldExtents.mx = *(Vector3*)(e + 3);
-    *(Vector3*)&mWorldExtents.mn = *(Vector3*)(e + 0);
+// Vector arithmetic for the extents below.
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Plus(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Minus(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float LengthOf(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float HorizontalLengthOf(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y); }
+static __forceinline const float& LargerOf(const float& a, const float& b) { return a > b ? a : b; }
 
-    mWorldExtents.mn.x *= scale;
-    mWorldExtents.mn.y *= scale;
-    mWorldExtents.mn.z *= scale;
-    mWorldExtents.mx.x *= scale;
-    mWorldExtents.mx.y *= scale;
-    mWorldExtents.mx.z *= scale;
+// @ 0x00c89160
+void SpatialObjS_s00b308f0::SetLocalExtents(const BBox& extents, float scale)
+{
+    mLocalExtents = extents;
+    mWorldExtents = extents;
+    mWorldExtents *= scale;
     f64 = scale;
     f7c = scale;
 
-    _ReadWriteBarrier();
-    float cz = (mWorldExtents.mx.z + mWorldExtents.mn.z) * 0.5f;
-    _ReadWriteBarrier();
-    float cx = (mWorldExtents.mx.x + mWorldExtents.mn.x) * 0.5f;
-    _ReadWriteBarrier();
-    float cy = (mWorldExtents.mx.y + mWorldExtents.mn.y) * 0.5f;
-    _ReadWriteBarrier();
-    float hz = mWorldExtents.mx.z - cz;
-    _ReadWriteBarrier();
-    float hx = mWorldExtents.mx.x - cx;
-    _ReadWriteBarrier();
-    float hy = mWorldExtents.mx.y - cy;
-    _ReadWriteBarrier();
-    float nhx = mWorldExtents.mn.x - cx;
-    _ReadWriteBarrier();
-    float nhy = mWorldExtents.mn.y - cy;
-    _ReadWriteBarrier();
-    float nhz = mWorldExtents.mn.z - cz;
-    float lenA = (float)sqrt((double)hz * hz + (double)(hx * hx) + (double)(hy * hy));
-    float lenB = (float)sqrt((double)nhz * nhz + (double)(nhx * nhx) + (double)(nhy * nhy));
+    const cSPVector3 center = Scaled(Plus(mWorldExtents.mx, mWorldExtents.mn), 0.5f);
+    const cSPVector3 toMax = Minus(mWorldExtents.mx, center);
+    const cSPVector3 toMin = Minus(mWorldExtents.mn, center);
+    float maxLength = LengthOf(toMax);
+    float minLength = LengthOf(toMin);
 
-    void* m = mp9c;
-    if (m != 0 && mpA0 != 0) {
-        float v = ((float(__thiscall*)(void*, void*))(*(void***)mpA0)[0x5c / 4])(mpA0, m);
-        m5c = v * scale;
-    } else if (mFlags & 0x40) {
-        m5c = *(float*)((char*)m + 0x6c) * scale;
-    } else {
-        m5c = (lenB > lenA) ? lenB : lenA;
-    }
+    // the bounding radius: the loaded model's own, the model's cached one, or the farther corner
+    if (mp9c && mpA0)
+        m5c = ((SP::cIModelWorld*)mpA0)->StallGetBoundingRadius((SP::cMWModel*)mp9c) * scale;
+    else if (mFlags & 0x40)
+        m5c = ((SP::cMWModel*)mp9c)->mBoundingRadius * scale;
+    else
+        m5c = LargerOf(minLength, maxLength);
 
-    float lenC = (float)sqrt((double)(hx * hx) + (double)(hy * hy));
-    float lenD = (float)sqrt((double)(nhx * nhx) + (double)(nhy * nhy));
-    m60 = (lenD > lenC) ? lenD : lenC;
+    // the footprint radius, unless the model's properties give one
+    maxLength = HorizontalLengthOf(toMax);
+    minLength = HorizontalLengthOf(toMin);
+    m60 = LargerOf(minLength, maxLength);
 
-    if (m != 0) {
-        void* p = *(void**)((char*)m + 0x90);
-        if (p != 0) {
-            void** vt = *(void***)p;
-            void* prop = 0;
-            char ok = ((char(__thiscall*)(void*, unsigned int, void**))(vt[0x24 / 4]))(p, 0x0579ef6c, &prop);
-            if (ok && prop != 0 && *(unsigned short*)((char*)prop + 0x12) == 0xd) {
-                float* f = ((EA::Variant*)prop)->GetFloat();
-                m60 = *f;
-            }
-        }
+    const SP::cMWModel* model = (const SP::cMWModel*)mp9c;
+    if (model) {
+        const SP::cPropertyList* properties = model->mPropertyList;
+        const EA::Variant* footprint;
+        if (properties && properties->GetProperty(0x579ef6c, &footprint) && footprint->mTypeId == 0xd)
+            m60 = *footprint->GetFloat();
     }
 }
 
@@ -588,37 +568,42 @@ bool SpatialObjS_s00b308f0::func9C()
     return false;
 }
 
-// @ 0x00c893f0
-void SpatialObjS_s00b308f0::func93F0(float* A, float* B)
+static __forceinline const float& SmallerOf(const float& a, const float& b) { return a < b ? a : b; }
+static __forceinline cSPVector3 SizeOf(const BBox& box)
 {
-    float dx = mLocalExtents.mx.x - mLocalExtents.mn.x;
-    float dy = mLocalExtents.mx.y - mLocalExtents.mn.y;
-    float dz = mLocalExtents.mx.z - mLocalExtents.mn.z;
+    return cSPVector3(box.mx.x - box.mn.x, box.mx.y - box.mn.y, box.mx.z - box.mn.z);
+}
 
-    ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, 1.0f);
+// @ 0x00c893f0
+// Scales the object so that its size at scale 1 lies between `minSize` and `maxSize` (x, y, z).  Shrinking to the
+// maximum goes first; an object that is too small only grows when no side then passes the maximum.
+void SpatialObjS_s00b308f0::ScaleToFit(float* minSize, float* maxSize)
+{
+    SP::cSpatialObject* const object = (SP::cSpatialObject*)this;
+    const cSPVector3 size = SizeOf(mLocalExtents);
+    const cSPVector3 extent(size);
+    object->SetScale(1.0f);
 
-    float sLo = 1.0f;
-    float sHi = 1.0f;
-    if (dx > B[0]) { float t = B[0] / dx; if (t < sLo) sLo = t; }
-    if (A[0] > dx) { float t = A[0] / dx; if (t > sHi) sHi = t; }
-    if (dy > B[1]) { float t = B[1] / dy; if (t < sLo) sLo = t; }
-    if (A[1] > dy) { float t = A[1] / dy; if (t > sHi) sHi = t; }
-    if (dz > B[2]) { float t = B[2] / dz; if (t < sLo) sLo = t; }
-    if (A[2] > dz) { float t = A[2] / dz; if (t > sHi) sHi = t; }
+    float shrink = 1.0f;
+    float grow = 1.0f;
+    float shrinkBy, growBy;
+    if (size.x > maxSize[0]) { shrinkBy = maxSize[0] / size.x; shrink = SmallerOf(shrinkBy, shrink); }
+    if (minSize[0] > size.x) { growBy = minSize[0] / size.x; grow = LargerOf(growBy, grow); }
+    if (size.y > maxSize[1]) { shrinkBy = maxSize[1] / size.y; shrink = SmallerOf(shrinkBy, shrink); }
+    if (minSize[1] > size.y) { growBy = minSize[1] / size.y; grow = LargerOf(growBy, grow); }
+    if (size.z > maxSize[2]) { shrinkBy = maxSize[2] / size.z; shrink = SmallerOf(shrinkBy, shrink); }
+    if (minSize[2] > size.z) { growBy = minSize[2] / size.z; grow = LargerOf(growBy, grow); }
 
-    if (sLo != 1.0f) {
-        ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, sLo);
-        return;
-    }
-    if (sHi != 1.0f) {
+    if (shrink != 1.0f) {
+        object->SetScale(shrink);
+    } else if (grow != 1.0f) {
         for (int i = 0; i < 3; ++i) {
-            float d[3]; d[0] = dx; d[1] = dy; d[2] = dz;
-            if (d[i] * sHi > B[i]) {
-                sHi = 1.0f;
+            if (extent[i] * grow > maxSize[i]) {
+                grow = 1.0f;
                 break;
             }
         }
-        ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, sHi);
+        object->SetScale(grow);
     }
 }
 
@@ -698,155 +683,229 @@ void SpatialObjS_s00b308f0::SetModel(int a1, void* b)
             ((IUnk*)old)->Release();
     }
 }
+namespace SP { class cObstacleManager; }
+namespace SP { SP::cObstacleManager * ObstacleManager(); }
 
+struct il2c_vc0_s00c898f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc1_s00c898f0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00c898f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
+struct il2c_vc3_s00c898f0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00c898f0
 void SpatialObjS_s00b308f0::funcA4h()
 {
-    void* pMVar3 = mp9c;
-    if (pMVar3 == 0)
-        return;
-    ((Mgr*)SP::ObstacleManager())->Fn(*(S_00b76ef0*)&pMVar3);
-    pMVar3 = mp9c;
-    {
-        void* iface = *(void**)pMVar3;
-        ((void(__thiscall*)(void*, void*, int))(*(void***)iface)[0x16c / 4])(iface, pMVar3, 0);
-    }
-    pMVar3 = mp9c;
-    void* pOwner = *(void**)((char*)pMVar3 + 0x64);
-    if (pOwner != 0) {
-        *(void**)((char*)pMVar3 + 0x64) = 0;
-        ((IUnk*)pOwner)->Release();
-    }
-    pMVar3 = mp9c;
-    if (pMVar3 != 0) {
-        mp9c = 0;
-        int rc = *(int*)((char*)pMVar3 + 0x40);
-        if (rc > 1) {
-            *(int*)((char*)pMVar3 + 0x40) = rc - 1;
-        } else {
-            void* iface = *(void**)pMVar3;
-            unsigned char b = (unsigned char)(((((unsigned int)*(int*)((char*)pMVar3 + 4)) >> 31) & 1) ? 1 : 0);
-            ((void(__thiscall*)(void*, void*, unsigned int))(*(void***)iface)[0x170 / 4])(iface, pMVar3, b);
+    int t1002 = (int)this;
+    int t1003 = *(int*)&mp9c;
+    if (t1003 != 0) {
+        ((Mgr*)((int)SP::ObstacleManager()))->Fn(*(S_00b76ef0*)&t1003);
+        int t1011 = *(int*)&mp9c;
+        ((il2c_vc0_s00c898f0*)*(int*)t1011)->s91(t1011, 0);
+        int t1020 = (*(int*)&mp9c) + 100;
+        int t1019 = *(int*)t1020;
+        if (t1019 != 0) {
+            *(int*)t1020 = 0;
+            ((il2c_vc1_s00c898f0*)t1019)->s1();
         }
+        int t1026 = *(int*)&mp9c;
+        if (t1026 != 0) {
+            mp9c = 0;
+            int t1027 = *(int*)((char*)t1026 + 64);
+            if (t1027 > 1) {
+                *(int*)((char*)t1026 + 64) = (t1027 - 1);
+            } else {
+                unsigned char t1034 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1026 + 4) >> 31) & (unsigned char)1);
+                ((il2c_vc2_s00c898f0*)*(int*)t1026)->s92(t1026, (unsigned char)t1034);
+            }
+        }
+        int t1041 = *(int*)&mpA0;
+        if (t1041 != 0) {
+            mpA0 = 0;
+            ((il2c_vc3_s00c898f0*)t1041)->s1();
+        }
+        mFlags &= (-113);
     }
-    if (mpA0 != 0) {
-        void* p = mpA0;
-        mpA0 = 0;
-        ((IUnk*)p)->Release();
-    }
-    mFlags &= 0xffffff8f;
 }
 
-// @ 0x00c899a0
-bool SpatialObjS_s00b308f0::func7Ch(char a4, float* out)
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0)
 {
-    BBox box;
-    box.mn.x = -0.5f;
-    box.mn.y = -0.5f;
-    box.mn.z = 0.0f;
-    box.mx.x = 0.5f;
-    box.mx.y = 0.5f;
-    box.mx.z = 1.0f;
+    mTranslation.x = g_vec1695248.x;
+    mTranslation.y = g_vec1695248.y;
+    mTranslation.z = g_vec1695248.z;
+    mScale = DAT_01485720;
+    mRotation.Assign(reinterpret_cast<const Matrix33&>(g_mat16952ac));
+}
 
-    bool computed;
-    BBox* pB;
-    if ((mFlags & 0x10) != 0 && (mFlags & 0x20) == 0) {
-        computed = false;
-        pB = &box;
+// SP::cSpatialObject returns GetWorldExtents (slot 27) by value; here the original has the result written into the box
+// it already has, so this view of that one slot takes the address. The header does not have the result type of slot 30.
+struct SpatialExtentsView {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26();
+    virtual const BBox& GetWorldExtents(BBox* result);    // +0x6c
+    virtual void v28(); virtual void v29();
+    virtual float GetHeight();                            // +0x78, 0x00ffbfd0: z of the upper corner of the local extents
+};
+// The app's main viewer accessor: retail vtable slot 22 (the SP::cIApp header still has the dev build's slot 21).
+struct AppViewerView {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual SP::cViewer* MainViewer();                    // +0x58
+};
+
+inline void SetTo(cSPVector3& r, const cSPVector3& v) { r.x = v.x; r.y = v.y; r.z = v.z; }
+inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+inline Vector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3& ScaleBy(cSPVector3& v, float f) { v.x *= f; v.y *= f; v.z *= f; return v; }
+inline Vector3 UnitVector(cSPVector3 v)
+{
+    cSPVector3 unit(v);
+    const float inverse = 1.0f / sqrtf(LengthSquared(unit));
+    unit.x *= inverse;
+    unit.y *= inverse;
+    unit.z *= inverse;
+    return unit;
+}
+inline cSPVector3 CenterOf(const BBox& box)
+{
+    const Point3& low = box.mn;
+    const Point3& high = box.mx;
+    const cSPVector3 sum(low.x + high.x, low.y + high.y, low.z + high.z);
+    return cSPVector3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+}
+inline cSPVector3 TransformedPoint(const cSPVector3& p, const float* m)
+{
+    return cSPVector3(p.x * m[0] + (p.y * m[4] + p.z * m[8]) + m[12],
+                      p.x * m[1] + (p.y * m[5] + p.z * m[9]) + m[13],
+                      p.x * m[2] + (p.y * m[6] + p.z * m[10]) + m[14]);
+}
+
+// Where the object is on the screen (out[0], out[1]): the point 0.9 of its height above its position (`above`), or the
+// centre of its extents. False if that point is behind the camera or the object is hidden.
+// @ 0x00c899a0
+bool SpatialObjS_s00b308f0::func7Ch(char above, float* out)
+{
+    BBox box(0.5f, 1.0f);
+    const bool hasExtents = (mFlags & 0x10) == 0 || (mFlags & 0x20) != 0;
+    const BBox* extents = hasExtents ? (const BBox*)&((SP::cSpatialObject*)this)->GetLocalExtents() : &box;
+    const float height = extents->mx.z * 0.9f;
+    cSPVector3 pos = ((SP::cSpatialObject*)this)->GetPosition();
+    cSPVector3 point;
+    if (above) {
+        cSPVector3 up = UnitVector(pos);
+        ScaleBy(up, height);
+        SetTo(point, Sum(up, pos));
+    } else if (hasExtents) {
+        point = CenterOf(((SpatialExtentsView*)this)->GetWorldExtents(&box));
     } else {
-        computed = true;
-        pB = (BBox*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x68))(this);
-    }
-    float ext = pB->mx.z * 0.9f;
-    Vector3* pos = (Vector3*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x2c))(this);
-    float px = pos->x, py = pos->y, pz = pos->z;
-    Vector3 ctr;
-    if (a4 != 0) {
-        volatile float inv = 1.0f / sqrtf(px * px + (py * py + pz * pz));
-        volatile float m;
-        m = px * inv; m = m * ext; ctr.x = m + px;
-        m = py * inv; m = m * ext; ctr.y = m + py;
-        m = pz * inv; m = m * ext; ctr.z = m + pz;
-    } else if (computed) {
-        BBox* p = (BBox*)((void*(__thiscall*)(SpatialObjS_s00b308f0*, void*))VT(0x6c))(this, &box);
-        ctr.x = (p->mn.x + p->mx.x) * 0.5f;
-        ctr.y = (p->mx.y + p->mn.y) * 0.5f;
-        ctr.z = (p->mx.z + p->mn.z) * 0.5f;
-    } else {
-        Transform t;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_mat16952ac)));
-        t.pos = g_vec1695248;
-        t.flags = 0;
-        t.version = 0;
-        t.scale = 1.0f;
-        LocalToWorldTransform(&t);
-        ((::BoundingBox*)&box)->TransformBy((*(Transform const*)(&t)));
-        ctr.x = (box.mx.x + box.mn.x) * 0.5f;
-        ctr.y = (box.mx.y + box.mn.y) * 0.5f;
-        ctr.z = (box.mx.z + box.mn.z) * 0.5f;
+        cSPTransform transform;
+        LocalToWorldTransform((Transform*)&transform);
+        ((cSPBoundingBox*)&box)->Transform(transform);
+        point = CenterOf(box);
     }
 
-    void* app = SP::App();
-    void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
-    cSPVector3 v = ((SP::cViewer*)viewer)->ProjectPoint(*(cSPVector3*)&ctr);
-
-    const float* M = (const float*)((char*)viewer + 0x40);
-    float t1 = ((((M[8] * ctr.z) + (M[4] * ctr.y)) + (M[0] * ctr.x)) + M[0xc]) * g_vec1695294.x;
-    float t2 = ((((M[9] * ctr.z) + (M[5] * ctr.y)) + (M[1] * ctr.x)) + M[0xd]) * g_vec1695294.y;
-    float t3 = ((((M[10] * ctr.z) + (M[6] * ctr.y)) + (M[2] * ctr.x)) + M[0xe]) * g_vec1695294.z;
-    float d = (t3 + t2) + t1;
-    if (0.0f > d)
+    SP::cViewer* viewer = ((AppViewerView*)SP::App())->MainViewer();
+    const cSPVector3 screen = viewer->ProjectPoint(point);
+    const cSPVector3 inCamera = TransformedPoint(point, (const float*)&viewer->mWorldToCameraTransform);
+    if (DotProduct(inCamera, g_vec1695294) < 0.0f)
         return false;
     if (funcE30())
         return false;
     float area[4];
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)area);
-    out[0] = ((v.x + 1.0f) * area[2]) * 0.5f;
-    out[1] = ((1.0f - v.y) * area[3]) * 0.5f;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)area);
+    out[0] = ((screen.x + 1.0f) * area[2]) * 0.5f;
+    out[1] = ((1.0f - screen.y) * area[3]) * 0.5f;
     return true;
 }
 
-// @ 0x00c89d60
-extern "C" void __fastcall FUN_00c89d60(Spatial* s, int, const EA::Swarm::cTransform* parent) throw(...)
+static __forceinline cSPVector3 RotatedByParent(const Matrix33& m, const Vector3& v)
 {
-    if (s->vecBegin == s->vecEnd) return;
+    const float yz = m.yAxis.z;
+    const float zz = m.zAxis.z;
+    cSPVector3 r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + yz * v.y + zz * v.z;
+    return r;
+}
 
-    float scale = ((float (__thiscall*)(Spatial*))vfn(s, 0x78))(s);
-
-    EA::Swarm::cTransform xf;
-    xf.mRotation = parent->mRotation;
-    xf.mFlags |= 2;
-    xf.mModificationCount += 1;
-
-    for (EffectElem* p = s->vecBegin; p != s->vecEnd; ++p) {
-        EA::Swarm::cIVisualEffect* fx = p->p38;
-        if (fx == 0) continue;
-        if (p->b08 == 0) continue;
-
-        float t = p->f18 * scale;
-        Vector3 v;
-        v.x = p->f1c + DAT_016952a0 * t;
-        v.y = p->f20 + DAT_016952a4 * t;
-        v.z = p->f24 + DAT_016952a8 * t;
-        Vector3 r = Rotate(&parent->mRotation, v);
-        r.x += parent->mTranslation.x;
-        r.y += parent->mTranslation.y;
-        r.z += parent->mTranslation.z;
-
-        float blend = p->f14;
-        if (p->b10 != 0) blend *= s->mf60;
-        if (blend != 0.0f) {
-            fx->GetSourceTransform(&xf);
-            blend = xf.mScale;
-            xf.mModificationCount += 1;
+// Puts the effects where they belong while the object is at `parent`.
+// @ 0x00c89d60
+void Spatial::MoveEffects(const EA::Swarm::cTransform& parent)
+{
+    if (vecBegin == vecEnd)
+        return;
+    const float objectHeight = ((SpatialExtentsView*)this)->GetHeight();
+    EA::Swarm::cTransform current;
+    EA::Swarm::cTransform transform;
+    transform.SetRotation(parent.mRotation);
+    for (EffectElem *p = vecBegin, *end = vecEnd; p != end; ++p) {
+        if (p->p38 && p->b08) {
+            const cSPVector3 offset = Plus((const Vector3&)p->f1c, Scaled((const cSPVector3&)g_vec16952a0, p->f18 * objectHeight));
+            transform.SetTranslation(Plus(RotatedByParent(parent.mRotation, offset), parent.mTranslation));
+            float scale = p->f14;
+            if (p->b10)
+                scale = mf60 * scale;
+            if (scale != 1.0f) {
+                transform.mScale = scale;
+                ++transform.mModificationCount;
+            } else {
+                p->p38->GetSourceTransform(&current);
+                transform.SetScale(current.mScale);
+            }
+            p->p38->SetSourceTransform(transform);
         }
-
-        xf.mFlags |= 4;
-        xf.mTranslation.x = r.x;
-        xf.mTranslation.y = r.y;
-        xf.mTranslation.z = r.z;
-        xf.mScale = blend;
-        fx->SetSourceTransform(xf);
     }
 }
 
@@ -886,32 +945,56 @@ void Spatial::SetEffectUsesScale(int id, bool usesScale)
     }
 }
 
-// @ 0x00c8a200
-void __fastcall F8a200(Spatial* s, int, int id, float val)
+// The vector arithmetic of the effect offsets below. The helpers differ from Plus, Minus and Rotate only in the order
+// cl then emits the terms in.
+static __forceinline cSPVector3 SumByMember(const Vector3& a, const Vector3& b)
 {
-    EffectElem* p = FindEffect(s, id);
-    if (p == 0) return;
-    p->f18 = val;
-    EA::Swarm::cIVisualEffect* fx = p->p38;
-    if (fx == 0) return;
+    cSPVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline cSPVector3 ScaledCopy(const cSPVector3 v, const float s)
+{
+    cSPVector3 r(v);
+    r.x *= s;
+    r.y *= s;
+    r.z *= s;
+    return r;
+}
+static __forceinline cSPVector3 RotatedOffset(const Matrix33& m, const Vector3& v)
+{
+    const float zx = m.zAxis.x;
+    const float yz = m.yAxis.z;
+    const float zz = m.zAxis.z;
+    cSPVector3 r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + zx * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + yz * v.y + zz * v.z;
+    return r;
+}
 
-    float scale = ((float (__thiscall*)(Spatial*))vfn(s, 0x78))(s) * p->f18;
-    Vector3 v;
-    v.x = p->f1c + DAT_016952a0 * scale;
-    v.y = p->f20 + DAT_016952a4 * scale;
-    v.z = p->f24 + DAT_016952a8 * scale;
-
-    EA::Swarm::cTransform xf;
-    fx->GetSourceTransform(&xf);
-
-    Vector3 r = Rotate(&xf.mRotation, v);
-    float* pos = ((float* (__thiscall*)(Spatial*))vfn(s, 0x2c))(s);
-    xf.mTranslation.x = r.x + pos[0];
-    xf.mTranslation.y = r.y + pos[1];
-    xf.mTranslation.z = r.z + pos[2];
-    xf.mFlags |= 4;
-    xf.mModificationCount += 1;
-    fx->SetSourceTransform(xf);
+// Moves an effect to `height` (1 = the top of the object), added to the effect's own offset, turned by the effect's
+// rotation and put at the object's position.
+// @ 0x00c8a200
+void Spatial::SetEffectHeight(int id, float height)
+{
+    for (EffectElem* p = vecBegin; p != vecEnd; ++p) {
+        if (p->id == id) {
+            p->f18 = height;
+            if (p->p38) {
+                const float distance = ((SpatialExtentsView*)this)->GetHeight() * p->f18;
+                cSPVector3 offset = Plus((const Vector3&)p->f1c, ScaledCopy((const Vector3&)g_vec16952a0, distance));
+                EA::Swarm::cTransform xf;
+                p->p38->GetSourceTransform(&xf);
+                offset = RotatedOffset(xf.mRotation, offset);
+                xf.SetTranslation(SumByMember(((SP::cSpatialObject*)this)->GetPosition(), offset));
+                p->p38->SetSourceTransform(xf);
+            }
+            return;
+        }
+    }
 }
 
 // @ 0x00c8a420
@@ -938,19 +1021,9 @@ void __stdcall F8a480(StrAssigner* self)
     ((BasicString*)self)->assign(&g_empty13ec47c, &g_empty13ec47c);
 }
 
-inline cSPMatrix3::cSPMatrix3() {}
 inline cSPBoundingBox::cSPBoundingBox(const cSPBoundingBox& o)
     : mMin(o.mMin), mMax(o.mMax)
 {
-}
-inline cSPTransform::cSPTransform()
-    : mFlags(0), mModificationCount(0)
-{
-    mTranslation.x = g_vec1695248.x;
-    mTranslation.y = g_vec1695248.y;
-    mTranslation.z = g_vec1695248.z;
-    mScale = DAT_01485720;
-    mRotation.Assign(reinterpret_cast<const Matrix33&>(g_mat16952ac));
 }
 
 // @ 0x00c8a4a0
@@ -965,108 +1038,123 @@ cSPBoundingBox SP::cSpatialObject::GetWorldExtents() const
     return box;
 }
 
+// The object's virtual interface up to SetLocalExtents (slot 25), which takes the scale as well in retail.
+struct ScaledExtentsObject {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void SetLocalExtents(const cSPBoundingBox& extents, float scale);
+};
+
+// Bits of the model's flag word (eastl::bitset<32> in the class); retail has more of them than the enum in the header.
+enum {
+    kModelUnknown13 = 13,
+    kModelLoaded = 14,
+    kModelHasPropBoundingBox = 16,
+    kModelHasPropBoundingRadius = 17,
+};
+static __forceinline uint32_t& FlagWord(SP::cMWModel* model) { return *(uint32_t*)model->mFlags; }
+static __forceinline bool HasFlag(SP::cMWModel* model, int flag) { return (FlagWord(model) >> flag) & 1; }
+inline int SP::cMWObject::AddRef()
+{
+    return ++mRefCount;
+}
+inline int SP::cMWObject::Release()
+{
+    if (mRefCount > 1)
+        return --mRefCount;
+    mWorld->FinalRelease(this, HasFlag((SP::cMWModel*)this, kFlagGroup));
+    return 0;
+}
+
 // @ 0x00c8a550
-bool __fastcall LoadModel(Spatial* s, void*, void* model)
+bool SpatialObjS_s00b308f0::LoadModel(SP::cIModelWorld* world)
 {
     bool loaded = false;
-    if (model == 0) goto finish;
-    if (!((char (__thiscall*)(Spatial*))vfn(s, 0x90))(s)) goto finish;
+    if (world && ((SP::cSpatialObject*)this)->HasValidModelKey()) {
+        const uint32_t type = m94;
+        const uint32_t instance = m90;
+        const uint32_t group = m98;
+        EA::AutoRefCount<SP::cMWModel> model;
+        if (type == 0x24682294 || type == 0x2399be55 || type == 0x476a98c7) {
+            // An edited model: have it baked, the player's own first.
+            SP::cBakeInfo bake(0, 0x2ea8fb98, (SP::tBakePriorityClass)4);
+            if (((SP::cSpatialObject*)this)->GetIsPlayerOwned())
+                bake.mPriority = 2;
+            const bool useLowLOD = ((SimFlags*)SP::GameViewManager())->mFlag10c
+                && ((StateObj*)SP::GameViewManager())->FUN_00b33e10(m94);
+            if (useLowLOD)
+                bake.mFlags |= 0x100;
+            ((SP::cIEditorBaker*)GetSetting1())->BakeModel(*(const EA::ResourceMan::Key*)&m90, bake);
 
-    {
-        EffectElementRef holder;
-        holder.mpObject = 0;
-        u32 key = s->mNameSize_94;
-        if (key == 0x24682294 || key == 0x2399be55 || key == 0x476a98c7) {
-            // Known key: describe the spatial and ask the noun manager.
-            ModelDesc desc;
-            desc.mTag = 0x2ea8fb98;
-            desc.mKind = 4;
-            desc.mPad06 = 0;
-            if (((char (__thiscall*)(Spatial*))vfn(s, 0x58))(s)) desc.mKind = 2;
-
-            SimFlags* sim = (SimFlags*)SP::GameViewManager();
-            bool wantFlag = false;
-            if (sim->mFlag10c != 0 &&
-                ((StateObj*)sim)->FUN_00b33e10(s->mNameSize_94) != 0) {
-                desc.mKind |= 0x100;
-                wantFlag = true;
-            }
-            void* nouns = (void *)GetSetting1();
-            ((void (__thiscall*)(void*, void*, ModelDesc*))vfn(nouns, 0x4c))(
-                nouns, (void*)&s->mNameData_90, &desc);
-            holder.mpObject = (void**)((void* (__thiscall*)(void*, u32, u32, void*))vfn(model, 0x0c))(
-                model, wantFlag ? 0x20u : 0u, s->mNameCap_98, s->mNameData_90);
-            *(RefPtr*)&holder = (Counted_s0047_8930*)holder.mpObject;
-            if (holder.mpObject != 0 && wantFlag &&
-                ((SimFlags*)SP::GameViewManager())->mFlag10d != 0)
-                holder.mFlags |= 0x2000;
+            uint32_t createFlags = 0;
+            if (useLowLOD)
+                createFlags = 0x20;
+            model = world->CreateModel(m90, m98, createFlags);
+            if (model && useLowLOD && ((SimFlags*)SP::GameViewManager())->mFlag10d)
+                FlagWord(model) |= 1 << kModelUnknown13;
         } else {
-            // Unknown key: let the model build its own reference.
-            holder.mpObject = (void**)((void* (__thiscall*)(void*, u32, u32, void*))vfn(model, 0x0c))(
-                model, 0u, s->mNameCap_98, s->mNameData_90);
-            *(RefPtr*)&holder = (Counted_s0047_8930*)holder.mpObject;
+            model = world->CreateModel(instance, group, 0);
         }
-        if (holder.mpObject != 0) {
-        ModelHolder* h = (ModelHolder*)holder.mpObject;
 
-        ((void (__thiscall*)(Spatial*))vfn(s, 0xa4))(s);
-        FUN_00b5f950(&s->pa0, 0, model);
-        *(RefPtr*)&s->p9c = (Counted_s0047_8930*)h;
+        if (model) {
+            ((SP::cSpatialObject*)this)->UnloadModel();
+            *(EA::AutoRefCount<SP::cIModelWorld>*)&mpA0 = world;
+            *(EA::AutoRefCount<SP::cMWModel>*)&mp9c = model.mpObject;
 
-        if (s->mFlags50 & 8) {
-            ((void (__thiscall*)(void*, ModelHolder*))vfn(model, 0x58))(model, h);
-            float f = ((float (__thiscall*)(Spatial*))vfn(s, 0x34))(s);
-            ((void (__thiscall*)(Spatial*, ModelHolder*, float))vfn(s, 0x64))(s, h, f);
-        } else if (h->mFlags04 & 0x4000) {
-            ((void (__thiscall*)(void*, ModelHolder*))vfn(model, 0x58))(model, h);
-            float f = ((float (__thiscall*)(Spatial*))vfn(s, 0x34))(s);
-            ((void (__thiscall*)(Spatial*, ModelHolder*, float))vfn(s, 0x64))(s, h, f);
+            if (mFlags & 8) {
+                world->StallUntilLoaded(model);
+                ((ScaledExtentsObject*)this)->SetLocalExtents(model->mBoundingBox, ((SP::cSpatialObject*)this)->GetScale());
+            } else if (!HasFlag(model, kModelLoaded)) {
+                mFlags |= 0x10;
+                if (HasFlag(model, kModelHasPropBoundingRadius)) {
+                    mFlags |= 0x40;
+                    m60 = m5c = ((SP::cSpatialObject*)this)->GetScale() * model->mBoundingRadius;
+                }
+                if (HasFlag(model, kModelHasPropBoundingBox)) {
+                    ((ScaledExtentsObject*)this)->SetLocalExtents(model->mBoundingBox, ((SP::cSpatialObject*)this)->GetScale());
+                    mFlags = (mFlags & ~0x10) | 0x20;
+                }
+            } else {
+                ((ScaledExtentsObject*)this)->SetLocalExtents(model->mBoundingBox, ((SP::cSpatialObject*)this)->GetScale());
+            }
+
+            // Move the model to where the object is.
+            model->mTransform.SetTranslation(((SP::cSpatialObject*)this)->GetPosition());
+            Matrix33 rotation;
+            model->mTransform.SetRotation(*(const cSPMatrix3*)SP::Matrix3FromQuaternion(&rotation, ((SP::cSpatialObject*)this)->GetOrientation()));
+            model->mTransform.SetScale(f64);
+            loaded = true;
         } else {
-            s->mFlags50 |= 0x10;
-            if (h->mFlags04 & 0x20000) {
-                s->mFlags50 |= 0x40;
-                float f = ((float (__thiscall*)(Spatial*))vfn(s, 0x34))(s) * h->mf6c;
-                s->mf5c = f;
-                s->mf60 = f;
-            }
-            if (((u8*)&h->mFlags04)[2] & 1) {
-                float f = ((float (__thiscall*)(Spatial*))vfn(s, 0x34))(s);
-                ((void (__thiscall*)(Spatial*, ModelHolder*, float))vfn(s, 0x64))(s, h, f);
-            }
-        }
-
-        // Copy the live pose into the model.
-        float* p = ((float* (__thiscall*)(Spatial*))vfn(s, 0x2c))(s);
-        h->mPos0c[0] = p[0];
-        h->mPos0c[1] = p[1];
-        h->mPos0c[2] = p[2];
-        h->mFlags08 |= 4;
-        h->mVersion0a += 1;
-
-        void* src = ((void* (__thiscall*)(Spatial*))vfn(s, 0x30))(s);
-        Matrix33 tmp;
-        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float,0>*)(&tmp), (rw::math::fpu::QuaternionTemplate<float,0>const&)src);
-        h->mMatrix1c = tmp;
-        h->mFlags08 |= 2;
-        h->mVersion0a += 1;
-
-        h->mf18 = s->mf64;
-        h->mVersion0a += 1;
-        loaded = true;
-        }
-
-        if (holder.mpObject != 0) {
-            holder.mFlags |= 0x40000000;
-            if (holder.mpObject != 0) {
-                void** vt = *(void***)holder.mpObject;
-                ((void (__thiscall*)(void*, EffectElementRef*, u32))vt[0x170 / 4])(
-                    holder.mpObject, &holder, (holder.mFlags >> 31) & 1);
-            }
+            // No model for the key: show the placeholder.
+            model = world->CreateModel(0xcf571b4e, 0xd94352ed, 0);
+            *(EA::AutoRefCount<SP::cMWModel>*)&mp9c = model.mpObject;
+            *(EA::AutoRefCount<SP::cIModelWorld>*)&mpA0 = world;
         }
     }
-
-finish:
-    ((void (__thiscall*)(Spatial*, int))vfn(s, 0x8c))(s, 0);
+    ((SP::cSpatialObject*)this)->SetChanged(false);
     return loaded;
 }
 
@@ -1105,8 +1193,5 @@ char g_empty13ec47c = 0;  // 0x013ec47c
 float DAT_01695248 = 0.0f;  // 0x01695248
 float DAT_0169524c = 0.0f;  // 0x0169524c
 float DAT_01695250 = 0.0f;  // 0x01695250
-float DAT_016952a0 = 0.0f;  // 0x016952a0
-float DAT_016952a4 = 0.0f;  // 0x016952a4
-float DAT_016952a8 = 0.0f;  // 0x016952a8
 Matrix3 g_mat16952ac;  // 0x016952ac
 const Vector3 g_16952f4;  // 0x016952f4

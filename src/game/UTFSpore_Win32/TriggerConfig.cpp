@@ -29,7 +29,6 @@ extern "C" __declspec(dllimport) int  tolower(int c);
 extern "C" __declspec(dllimport) int  isprint(int c);
 extern "C" __declspec(dllimport) int  iswctype(int c, int type);
 extern "C" __declspec(dllimport) unsigned long strtoul(const char* s, char** end, int base);
-extern char g_1667a80[];
 typedef unsigned int uint;
 typedef unsigned char uint8;
 typedef signed char int8;
@@ -51,6 +50,14 @@ struct EaString {
     {
         reinterpret_cast<string_s0053_00d0*>(this)->push_back(c);
     }
+    const char* c_str() const { return mpBegin; }
+    __forceinline void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = '\0';
+            mpEnd = mpBegin;
+        }
+    }
 };
 struct TokenReader {
     char*     scanPos;      // 0x00
@@ -67,10 +74,44 @@ struct TokenReader {
     uint8 MatchCStr(const char* lit);            // 0x008d4e40
     void  MatchWhileHex(void* pred);             // 0x008d4ea0
     uint8 Advance();                             // 0x008d4ef0
+    bool  Skip(const char* text);                // 0x00894e30
+    void  SkipToEoL();                           // 0x008950b0
+    bool  SkipUntil(const char* text);           // 0x008951c0
+
+    __forceinline bool More() const { return scanPos < scanEnd; }
+    __forceinline char Read() { return More() ? *scanPos++ : 0; }
+    __forceinline bool SkipEoL()                 // "\r", "\r\n" and "\n" each count as one line end
+    {
+        if (More() && *scanPos == '\r') {
+            ++scanPos;
+            if (More() && *scanPos == '\n')
+                ++scanPos;
+            ++currentLine;
+            lineBegin = scanPos;
+            return true;
+        }
+        if (More() && *scanPos == '\n') {
+            ++scanPos;
+            ++currentLine;
+            lineBegin = scanPos;
+            return true;
+        }
+        return false;
+    }
+    template <class Predicate>
+    __forceinline bool Match(const Predicate&)
+    {
+        if (More() && Predicate::match(*scanPos)) {
+            matchText.push_back(*scanPos);
+            ++scanPos;
+            return true;
+        }
+        return false;
+    }
 };
 struct Record_008d4520;
 struct RecordVector_008d4520 {  // defined in UTFSpore_Win32/_at_008d0000.cpp
-    void DoInsertValue(Record_008d4520* pPosition, Record_008d4520 const& value);  // 0x008d4520
+    __declspec(noalias) void DoInsertValue(Record_008d4520* pPosition, Record_008d4520 const& value);  // 0x008d4520
 };
 struct Rect20Vec {
     int*   begin;   // 0x00
@@ -95,14 +136,21 @@ struct ByteRange {
 
     void make_lower();  // 0x008d4aa0
 };
-extern "C" uint FUN_00894e30(TokenReader* t, const char* s);    // 0x00894e30  Skip<char>
-extern "C" void FUN_008950b0(TokenReader* t);                   // 0x008950b0  SkipToEoL
-extern "C" uint FUN_008951c0(TokenReader* t, const char* s);    // 0x008951c0  SkipUntil<n>
-struct MatchExpression_s00895770;
+struct MatchExpression_s00895770 { MatchExpression_s00895770() {} };
+template <int Low, int High> struct Range_008d4ef0 : MatchExpression_s00895770 {
+    static bool match(int ch) { return ch >= Low && ch <= High; }
+};
+template <int Value> struct Character_008d4ef0 : MatchExpression_s00895770 {
+    static bool match(int ch) { return ch == Value; }
+};
+template <typename First, typename Second> struct Alternative_008d4ef0 : MatchExpression_s00895770 {
+    static bool match(int ch) { return First::match(ch) || Second::match(ch); }
+};
+typedef Range_008d4ef0<'0', '9'> Digit_008d4ef0;
+typedef Alternative_008d4ef0<Alternative_008d4ef0<Range_008d4ef0<'a', 'z'>, Range_008d4ef0<'A', 'Z'> >, Character_008d4ef0<'_'> > IdentStart_008d4ef0;
 struct TokenReader_s00895770 {  // defined in UTFSpore_Win32/eatextstylereader.cpp
     void MatchWhile(MatchExpression_s00895770 const& expression);  // 0x00895770
 };
-uint32 gStaticInitFlags;
 
 // @ 0x008d49b0: clear both growable runs back to their base pointers.
 struct Quad16;
@@ -248,137 +296,96 @@ void StrField::release()
         operator delete[](b);
 }
 
+extern "C" unsigned char g_013cc52c[];
 // @ 0x008d4c80
 uint8 TokenReader::SkipSpace(void* pred)
 {
-    (void)pred;
-    uint8 r = 0;
-    if (scanPos >= scanEnd)
-        return 0;
-    do {
-        int8 c = *scanPos;
-        if (iswctype(c, 8) == 0) return r;
-        if (c == '\n') return r;
-        if (c == '\r') return r;
-        scanPos++;
-        r = 1;
-    } while (scanPos < scanEnd);
-    return 1;
+    bool t1021;
+    int t1003 = (int)this;
+    bool t1005 = false;
+    if ((unsigned int)(((int)(*(int*)t1003))) < (unsigned int)*(int*)((char*)t1003 + 4)) {
+        int t1007 = (int)(*(int*)g_013cc52c);
+        for (;;) {
+            int t1010 = *(signed char*)((char*)(((int)(*(volatile int*)t1003))));
+            if ((int)((int (__cdecl*)(int, int))(t1007))(t1010, 8) != 0) {
+                if (t1010 != 10) {
+                    if (t1010 != 13) {
+                        *(int*)t1003 += 1;
+                        t1005 = true;
+                        if ((unsigned int)(((int)(*(volatile int*)t1003))) < (unsigned int)*(int*)((char*)t1003 + 4)) {
+                            continue;
+                        }
+                    }
+                }
+            }
+            break;
+        }
+    }
+    return (uint8)(t1005);
 }
 
 // @ 0x008d4ef0
 uint8 TokenReader::Advance()
 {
-    if ((gStaticInitFlags & 1) == 0) gStaticInitFlags |= 1;
-    if ((gStaticInitFlags & 2) == 0) gStaticInitFlags |= 2;
-    if ((gStaticInitFlags & 4) == 0) gStaticInitFlags |= 4;
+    static const IdentStart_008d4ef0 sIdentStart;
+    static const Digit_008d4ef0 sDigit;
+    static const Digit_008d4ef0 sDigits;
 
     mTokenLine = currentLine;
+    while (More()) {
+        MatchExpression_s00895770 space;
+        if (SkipSpace(&space))
+            continue;
 
-    for (;;) {
-        if (scanEnd <= scanPos)
-            return 0;
-        if (!SkipSpace(0))
-            break;
-    }
-
-    if (FUN_00894e30(this, "//")) {
-        FUN_008950b0(this);
-        mToken = 1;
-        return 1;
-    }
-    if (FUN_00894e30(this, "/*")) {
-        FUN_008951c0(this, "*/");
-        mToken = 1;
-        return 1;
-    }
-
-    {
-        char* p = scanPos;
-        char* e = scanEnd;
-        if (p < e) {
-            if (*p == '\r') {
-                p++;
-                scanPos = p;
-                if (p < e && *p == '\n') {
-                    p++;
-                    scanPos = p;
-                }
-                currentLine++;
-                lineBegin = scanPos;
-                mToken = 1;
-                return 1;
-            }
-            if (*p == '\n') {
-                p++;
-                currentLine++;
-                scanPos = p;
-                lineBegin = p;
-                mToken = 1;
-                return 1;
-            }
+        if (Skip("//")) {
+            SkipToEoL();
+            mToken = 1;
+            return true;
         }
-    }
-
-    if (matchText.mpBegin != matchText.mpEnd) {
-        *matchText.mpBegin = '\0';
-        matchText.mpEnd = matchText.mpBegin;
-    }
-
-    {
-        char* p = scanPos;
-        if (p < scanEnd) {
-            int  c = (int)*p;
-            uint u = (uint)c;
-            if (u - 0x61 < 0x1a || u - 0x41 < 0x1a || c == 0x5f) {
-                matchText.push_back(*p);
-                scanPos = scanPos + 1;
-                MatchWhileIdent(0);
-                for (char* q = matchText.mpBegin; q < matchText.mpEnd; q++)
-                    *q = (char)tolower((uint8)*q);
-                mToken = 2;
-                return 1;
-            }
+        if (Skip("/*")) {
+            SkipUntil("*/");
+            mToken = 1;
+            return true;
         }
-    }
+        if (SkipEoL()) {
+            mToken = 1;
+            return true;
+        }
 
-    if (MatchCStr("0x") || MatchCStr("0X")) {
-        if (matchText.mpBegin != matchText.mpEnd) {
-            *matchText.mpBegin = '\0';
-            matchText.mpEnd = matchText.mpBegin;
+        matchText.clear();
+        if (Match(sIdentStart)) {
+            MatchExpression_s00895770 identifier;
+            MatchWhileIdent(&identifier);
+            reinterpret_cast<ByteRange&>(matchText).make_lower();
+            mToken = 2;
+            return true;
         }
-        MatchWhileHex(0);
-        mTokenValue = (int)strtoul(matchText.mpBegin, 0, 16);
-        mToken = 3;
-        return 1;
-    }
+        if (MatchCStr("0x") || MatchCStr("0X")) {
+            matchText.clear();
+            MatchExpression_s00895770 hexDigits;
+            MatchWhileHex(&hexDigits);
+            mTokenValue = (int)strtoul(matchText.c_str(), 0, 16);
+            mToken = 3;
+            return true;
+        }
+        if (Match(sDigit)) {
+            reinterpret_cast<TokenReader_s00895770*>(this)->MatchWhile(sDigits);
+            mTokenValue = (int)strtoul(matchText.c_str(), 0, 10);
+            mToken = 3;
+            return true;
+        }
 
-    {
-        char* p = scanPos;
-        char* e = scanEnd;
-        int8  b = 0;
-        if (p < e) {
-            int8 c = *p;
-            if ((uint)((int)c - 0x30) < 10) {
-                matchText.push_back(*p);
-                scanPos = scanPos + 1;
-                reinterpret_cast<TokenReader_s00895770*>(this)->MatchWhile(*reinterpret_cast<const MatchExpression_s00895770*>(g_1667a80));
-                mTokenValue = (int)strtoul(matchText.mpBegin, 0, 10);
-                mToken = 3;
-                return 1;
-            }
-            b = *p;
-            scanPos = p + 1;
+        const char c = Read();
+        if (isprint((uint8)c)) {
+            matchText.push_back(c);
+            mToken = 4;
+            mTokenValue = c;
+            return true;
         }
-        if (isprint((uint8)b) == 0) {
-            mToken = 0xfffffc19;
-            return 0;
-        }
-        matchText.push_back((char)b);
-        mToken = 4;
-        mTokenValue = (int8)b;
-        return 1;
+        mToken = 0xfffffc19;
+        return false;
     }
+    return false;
 }
 
 // @ 0x008d4df0
@@ -434,44 +441,51 @@ void TokenReader::MatchWhileHex(void* pred)
     }
 }
 
-// @ 0x008d5180
-extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
+// The reader's one-character steps.
+static __forceinline bool SkipChar(TokenReader* t, char c)
 {
-    uint8 c;
+    if (t->scanPos < t->scanEnd && c == *t->scanPos) {
+        ++t->scanPos;
+        return true;
+    }
+    return false;
+}
+static __forceinline char ReadChar(TokenReader* t) { return t->scanPos < t->scanEnd ? *t->scanPos++ : 0; }
+static __forceinline bool MatchAnyChar(TokenReader* t)
+{
+    if (t->scanPos < t->scanEnd) {
+        t->matchText.push_back(*t->scanPos);
+        ++t->scanPos;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008d5180
+// Reads a quoted string up to its closing quote, and decodes the escapes.
+extern "C" bool FUN_008d5180(TokenReader* t, char quote)
+{
     for (;;) {
-        char* p = t->scanPos;
-        char* e = t->scanEnd;
-        if (e <= p) return 0;
-        if ((int8)*p == term) {
-            t->scanPos = p + 1;
-            return 1;
-        }
-        if (e <= p) return 0;
-        if (*p == '\\') {
-            t->scanPos = p + 1;
-            if (p + 1 < e) {
-                c = (uint8)p[1];
-                t->scanPos = p + 2;
-            } else {
-                c = 0;
-            }
+        if (SkipChar(t, quote))
+            return true;
+        if (SkipChar(t, '\\')) {
+            const char c = ReadChar(t);
             switch (c) {
-            case '0':  t->matchText.push_back(0);     break;
-            case 'b':  t->matchText.push_back(8);     break;
-            case 'f':  t->matchText.push_back(0xc);   break;
-            case 'n':  t->matchText.push_back(0xa);   break;
-            case 'r':  t->matchText.push_back(0xd);   break;
-            case 'v':  t->matchText.push_back(0xb);   break;
+            case 'b':  t->matchText.push_back('\b'); break;
+            case 'r':
+            case 't':  t->matchText.push_back('\r'); break;      // retail reads \t as a carriage return, too
+            case 'f':  t->matchText.push_back('\f'); break;
+            case 'n':  t->matchText.push_back('\n'); break;
+            case 'v':  t->matchText.push_back('\v'); break;
+            case '0':  t->matchText.push_back(0); break;
+            case '\\': t->matchText.push_back('\\'); break;
             default:
                 t->matchText.push_back('\\');
-                t->matchText.push_back((char)c);
+                t->matchText.push_back(c);
                 break;
             }
-        } else {
-            if (e <= p) return 0;
-            c = (uint8)*p;
-            t->matchText.push_back((char)c);
-            t->scanPos = t->scanPos + 1;
+        } else if (!MatchAnyChar(t)) {
+            return false;
         }
     }
 }
@@ -733,28 +747,36 @@ void EA::Input::TriggerMap::AddBinding(const Binding& b)
     mDirty = 1;
 }
 
+// One key with up to four modifier keys, and the vector of them in mCombos.
+struct TriggerCombo {
+    uint key;
+    uint keys[4];
+};
+struct TriggerComboVector {
+    TriggerCombo* mpBegin;
+    TriggerCombo* mpEnd;
+    TriggerCombo* mpCapacity;
+    void push_back(const TriggerCombo& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TriggerCombo(value);
+        else
+            reinterpret_cast<RecordVector_008d4520*>(this)->DoInsertValue(reinterpret_cast<Record_008d4520*>(mpEnd),
+                                                                          reinterpret_cast<const Record_008d4520&>(value));
+    }
+};
+
 // @ 0x008d4920
 void EA::Input::TriggerMap::AddCombo(uint key, const uint* src, uint cnt)
 {
     if (cnt >= 4)
         cnt = 4;
-    int rec[5];
-    rec[1] = 0; rec[2] = 0; rec[3] = 0; rec[4] = 0;
-    rec[0] = key;
+    TriggerCombo combo;
+    memset(combo.keys, 0, sizeof(combo.keys));
+    combo.key = key;
     for (uint i = 0; i < cnt; i++)
-        rec[1 + i] = src[i];
-
-    int* p = mCombos.end;
-    if (p < mCombos.cap) {
-        mCombos.end = p + 5;
-        if (p != 0) {
-            p[0] = rec[0]; p[1] = rec[1]; p[2] = rec[2];
-            p[3] = rec[3]; p[4] = rec[4];
-            return;
-        }
-    } else {
-        reinterpret_cast<RecordVector_008d4520*>(&mCombos)->DoInsertValue(reinterpret_cast<Record_008d4520*>(p), *reinterpret_cast<const Record_008d4520*>(rec));
-    }
+        combo.keys[i] = src[i];
+    reinterpret_cast<TriggerComboVector*>(&mCombos)->push_back(combo);
 }
 
 struct TriggerRange_008d4b90 {
@@ -1021,7 +1043,8 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
             bool bHaveKey = false;
             while (reader.mToken == TokenIdent) {
                 const char* name = reader.mMatchText.mpBegin;
-                KeyRange r = FindKeyDefs(gModifierNames, gModifierNames + 10, name);
+                EA::Input::KeyRange r;
+                FindKeyDefsRaw(r, gModifierNames, gModifierNames + 10, name);
                 if (r.first + 1 == r.second) {
                     uint v = r.first->value;
                     reader.Advance();
@@ -1143,4 +1166,3 @@ int ParseTriggerConfigText(TriggerMap* pTriggerMap, const char* pBegin, const ch
 }}  // namespace EA::Input
 
 // globals this file uses, with the values the game starts with
-char g_1667a80[132];  // 0x01667a80

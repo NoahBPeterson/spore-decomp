@@ -227,10 +227,10 @@ struct IRef4 {
 };
 struct cSPUILayout_s00ea_4610 {
 };
+struct IWnd;
 struct cWindowPulse : IRef4 {
+    void SetWindow(IWnd* window);                 // 0x00e9fe90
 };
-extern "C" void __fastcall FUN_00e9fe90(char* self, int edx_unused, int a4);  // 0x00e9fe90
-typedef void (__thiscall *SetWindowFn)(cWindowPulse* self, IWinNode* window);
 struct cCityMusicNoteEditor_s00ea_4610 {
 };
 struct GroupVec {
@@ -292,10 +292,13 @@ struct V3 {
 };
 struct Player_s00ea_4b40 {
 };
+namespace EA { namespace Trace { class ILogReporter; } template <class T> class AutoRefCount; }
+namespace eastl { struct sp_vector_allocator; }  // erase at 0x00e25bd0 is the merged instantiation in SPUIPosse.cpp
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterRefs;
 struct Pair {
     void* mpA; // +0x00
     void* mpB; // +0x04
-    void Both(void* a, void* b); // 0x00e25bd0
+    void Both(void* a, void* b) { ((LogReporterRefs*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)a, (EA::AutoRefCount<EA::Trace::ILogReporter>*)b); }  // 0x00e25bd0
 };
 struct C_00ea4b40_s00ea26f0 {
     char mPad[0xd8];
@@ -446,7 +449,7 @@ void cCityMusicEditor::UpdatePulseWindows()
 
     s32 pulseCount = (s32)((char*)mPulses.mpEnd - (char*)mPulses.mpBegin) >> 2;
     for (s32 i = 0; i != pulseCount; ++i)
-        ((SetWindowFn)&FUN_00e9fe90)(PulseAt(i), 0);
+        PulseAt(i)->SetWindow(0);
 
     RecursiveButtonSelect(((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5b9c400, 1)), 0);
 
@@ -456,7 +459,7 @@ void cCityMusicEditor::UpdatePulseWindows()
     wRhythm->v7c(1, rhythmVisible);
     if (rhythmCount > 0) {
         wRhythm->v7c(1, 1);
-        ((SetWindowFn)&FUN_00e9fe90)(PulseAt(0), wRhythm);
+        PulseAt(0)->SetWindow((IWnd*)wRhythm);
         if (mpRhythmImages) {
             ImageEntry entry = mpRhythmImages[rhythmCount - 1];
             ImageHandle image = 0;
@@ -479,7 +482,7 @@ void cCityMusicEditor::UpdatePulseWindows()
     bool instrumentsVisible = instrCount > 0;
     wInstruments->v7c(1, instrumentsVisible);
     if (instrCount > 0) {
-        ((SetWindowFn)&FUN_00e9fe90)(PulseAt(1), wInstruments);
+        PulseAt(1)->SetWindow((IWnd*)wInstruments);
         if (mpInstrumentImages) {
             ImageEntry entry = mpInstrumentImages[instrCount - 1];
             ImageHandle image = 0;
@@ -508,7 +511,7 @@ void cCityMusicEditor::UpdatePulseWindows()
             IWinNode* wGroup = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(id, 1));
             ++id;
             wGroup->v7c(1, 1);
-            ((SetWindowFn)&FUN_00e9fe90)(PulseAt((int)i + 2), wGroup);
+            PulseAt((int)i + 2)->SetWindow((IWnd*)wGroup);
             if (mpGroupImages) {
                 ImageEntry entry = mpGroupImages[value - 1];
                 ImageHandle image = 0;
@@ -759,7 +762,7 @@ struct PulseVec_s00ea_4cb0 {
     PulseRef_s00ea_4cb0* mpCap;                   // +0x08
     void insert(PulseRef_s00ea_4cb0* pos, unsigned int n, PulseRef_s00ea_4cb0* value)
         { ((PulseVec*)this)->insert(pos, n, value); }                                  // 0x00ea1220
-    void erase(PulseRef_s00ea_4cb0* first, PulseRef_s00ea_4cb0* last);                 // 0x00e25bd0
+    void erase(PulseRef_s00ea_4cb0* first, PulseRef_s00ea_4cb0* last) { ((LogReporterRefs*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)first, (EA::AutoRefCount<EA::Trace::ILogReporter>*)last); }  // 0x00e25bd0
 };
 
 

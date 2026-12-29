@@ -53,7 +53,18 @@ void __cdecl FUN_0092dc50(int, void*);
 void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line);
 void __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 void __cdecl DoInsertValue(char*, const char*, uint32_t); // 0x11e0744
-char* __cdecl SearchStr(const char*, const char*, const char*, const char*); // 0x609d50
+}
+
+// The copy of SPCookie.cpp that the linker merged with this one: SplitFirstToken needs to see that it changes nothing.
+// @ 0x00609d50
+inline __declspec(noinline) char* find_first_of_chars(char* first1, char* last1, const char* first2, const char* last2)
+{
+    for (; first1 != last1; ++first1) {
+        for (const char* p = first2; p != last2; ++p) {
+            if (*first1 == *p) return first1;
+        }
+    }
+    return last1;
 }
 
 extern char gEmptyString[];          // 0x1667bac
@@ -152,6 +163,14 @@ struct ArgStr : eastl::string8 {
     __forceinline void assignSub(const ArgStr& x, unsigned position, unsigned n) {
         assign(x.mpBegin + position, x.mpBegin + position + min_alt(n, x.size() - position));
     }
+    __forceinline void EraseFront(unsigned n) {
+        char* const first = mpBegin;
+        char* const last = first + min_alt(n, size());
+        if (first != last) {
+            memmove(first, last, (unsigned)(mpEnd - last) + 1);
+            mpEnd += first - last;
+        }
+    }
     __forceinline ArgStr& eraseRange(unsigned position, unsigned n) {
         const unsigned len = min_alt(n, size() - position);
         char* pBegin = mpBegin + position;
@@ -176,6 +195,15 @@ struct LocalStr : ArgStr {
         }
         mpEnd = mpBegin;
     }
+    __forceinline void AllocateEmpty(uint32_t n) {
+        if (n > 1) {
+            mpEnd = mpBegin = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpEnd = mpBegin = gEmptyString;
+            mpCapacity = gEmptyString + 1;
+        }
+    }
     __forceinline LocalStr(const eastl::string8* src) : ArgStr(NoInitTag()) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         const char* last = src->mpEnd;
@@ -194,6 +222,14 @@ struct LocalStr : ArgStr {
         char* dst = mpBegin;
         DoInsertValue(dst, first, (uint32_t)(last - first));
         mpEnd = dst + (last - first);
+        *mpEnd = 0;
+    }
+    __forceinline LocalStr(const eastl::string8& x, CopyTag) : ArgStr(NoInitTag()) {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        const char* const first = x.mpBegin;
+        const char* const last = x.mpEnd;
+        AllocateEmpty((uint32_t)(last - first) + 1);
+        mpEnd = UninitCopyChars(first, last, mpBegin);
         *mpEnd = 0;
     }
     __forceinline LocalStr(const char* p) : ArgStr(NoInitTag()) {
@@ -648,34 +684,88 @@ bool StrEqualI2(const char** p, const char* b)
     const char* first = *p;
     return _stricmp(first, b) == 0;
 }
+bool StrEqualI(char const *, char const *);
+bool StrNEqualI(char const *, char const *, unsigned int);
+bool StrEqualI2(char const **, char const *);
 
+extern "C" unsigned char g_013cc4d0[];
+extern "C" unsigned char g_014089dc[];
+extern "C" unsigned char g_014089f4[];
+extern "C" unsigned char g_014089fc[];
+extern "C" unsigned char g_01408a04[];
+extern "C" unsigned char g_01408a34[];
+extern "C" unsigned char g_01408a3c[];
+extern "C" unsigned char g_01408a5c[];
+extern "C" unsigned char g_01408a60[];
+extern "C" unsigned char g_01408e1c[];
+extern "C" unsigned char g_0141b2d8[];
+extern "C" unsigned char g_0141b2ec[];
+extern "C" unsigned char g_0141b2f4[];
+struct il2c_vr_s008387c0 { __forceinline int d4_s008387c0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s008387c0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x008387c0
 tArgType cArgumentSpec::ArgTypeFromName(const char* name) const
 {
-    unsigned int flags = 0;
-    unsigned int len = (unsigned int)strlen(name);
-    if (len > 2 && name[len - 2] == '[' && name[len - 1] == ']') {
-        flags = EA::ArgScript::kTypeVectorFlag;
-        len -= 2;
+    int t1155 = 0;
+    int t1010 = (int)strlen((const char*)(int)name);
+    if ((unsigned int)t1010 > 2) {
+        if (*(unsigned char*)((char*)t1010 + (int)name - 2) == 91) {
+            if (*(unsigned char*)((char*)t1010 + (int)name - 1) == 93) {
+                t1155 = 16384;
+                t1010 = t1010 - 2;
+            }
+        }
     }
-    if (_strnicmp(name, "bool", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeBool);
-    if (_strnicmp(name, "int", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeInt32);
-    if (_strnicmp(name, "float", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeReal32);
-    if (_strnicmp(name, "double", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeReal64);
-    if (_strnicmp(name, "string", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeString);
-    if (StrNEqualI(name, "cstr", len) || StrNEqualI(name, "cstring", len)) return (tArgType)(flags | EA::ArgScript::kTypeCString);
-    if (StrNEqualI(name, "vector2", len)) return (tArgType)(flags | EA::ArgScript::kTypeVector2);
-    if (StrNEqualI(name, "vector3", len)) return (tArgType)(flags | EA::ArgScript::kTypeVector3);
-    if (StrNEqualI(name, "vector4", len)) return (tArgType)(flags | EA::ArgScript::kTypeVector4);
-    if (StrEqualI(name, "colorRGB, typeLen")) return (tArgType)(flags | EA::ArgScript::kTypeColorRGB);
-    if (StrNEqualI(name, "colorRGBA", len)) return (tArgType)(flags | EA::ArgScript::kTypeColorRGBA);
-
-    const RetailEnumVec* enums = reinterpret_cast<const RetailEnumVec*>(&mEnumSpecs);
-    for (unsigned int i = 0; i < (unsigned int)(enums->mpEnd - enums->mpBegin); ++i) {
-        if (StrEqualI(enums->mpBegin[i].mName.c_str(), name))
-            return (tArgType)((i + EA::ArgScript::kTypeEnumBegin) | flags);
+    int t1011 = (int)(*(int*)g_013cc4d0);
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408a60, t1010) == 0) {
+        return (tArgType)((t1155 | 1));
     }
-    return EA::ArgScript::kTypeInvalid;
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408a5c, t1010) == 0) {
+        return (tArgType)((t1155 | 2));
+    }
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408a3c, t1010) == 0) {
+        return (tArgType)((t1155 | 3));
+    }
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408e1c, t1010) == 0) {
+        return (tArgType)((t1155 | 4));
+    }
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408a34, t1010) == 0) {
+        return (tArgType)((t1155 | 6));
+    }
+    if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_0141b2f4, (unsigned int)t1010) == 0) {
+        if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_0141b2ec, (unsigned int)t1010) == 0) {
+            if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_01408a04, (unsigned int)t1010) != 0) {
+                return (tArgType)((t1155 | 7));
+            }
+            if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_014089fc, (unsigned int)t1010) != 0) {
+                return (tArgType)((t1155 | 8));
+            }
+            if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_014089f4, (unsigned int)t1010) != 0) {
+                return (tArgType)((t1155 | 9));
+            }
+            if ((unsigned char)(int)StrEqualI((char const *)name, (char const *)g_0141b2d8) != 0) {
+                return (tArgType)((t1155 | 10));
+            }
+            if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_014089dc, (unsigned int)t1010) != 0) {
+                return (tArgType)((t1155 | 11));
+            }
+            int t1119 = ((il2c_vr_s008387c0*)((char*)this + 88))->d4_s008387c0();
+            int t1126 = 0;
+            if ((t1119 / 24) != 0) {
+                int t1128 = 0;
+                do {
+                    int t1130 = ((int)(*(int*)((char*)this + 88))) + t1128;
+                    if ((unsigned char)(int)StrEqualI2((char const **)t1130, (char const *)name) != 0) {
+                        return (tArgType)(((t1126 + 12) | t1155));
+                    }
+                    t1119 = (((il2c_vr_s008387c0*)((char*)this + 88))->d4_s008387c0()) / 24;
+                    t1126 = t1126 + 1;
+                    t1128 = t1128 + 24;
+                } while ((unsigned int)t1126 < t1119);
+            }
+            return (tArgType)(0);
+        }
+    }
+    return (tArgType)((t1155 | 5));
 }
 
 // @ 0x008389f0
@@ -697,7 +787,7 @@ int ArgStr::Find(const char* p, uint32_t pos)
     char* begin = mpBegin;
     char* end = mpEnd;
     if (pos < (uint32_t)(end - begin)) {
-        char* r = SearchStr(begin + pos, end, p, p + n);
+        char* r = find_first_of_chars(begin + pos, end, p, p + n);
         if (r != end) return (int)(r - begin);
     }
     return -1;
@@ -830,57 +920,27 @@ RetailEnumSpec* CopyBackwardEnumSpecs(RetailEnumSpec* first, RetailEnumSpec* las
     return dst;
 }
 
+// Cuts the first token off `line`: leading delimiters are dropped, the token is returned and `line` keeps the text after
+// the delimiter that ended it.
 // @ 0x00839090
-ArgStr* SplitFirstTokenRaw(ArgStr* out, ArgStr* path, const char* delims)
+ArgStr SplitFirstToken(ArgStr& line, const char* delims)
 {
-    uint32_t one = 0;
-    LocalStr temp(path);
+    LocalStr rest(line, CopyTag());
+    line.assign(gStrG, gStrG);
 
-    path->assign(gStrG, gStrG);
-    if (delims && strlen(delims) != 0) {
-        int pos = temp.Find(delims, 0);
-        if (pos == 0) {
-            one = 1;
-            do {
-                char* b = temp.mpBegin;
-                char* en = temp.mpEnd;
-                uint32_t sz = (uint32_t)(en - b);
-                const uint32_t& cnt = (sz < one) ? sz : one;
-                char* p = b + cnt;
-                if (b != p) {
-                    memmove(b, p, en - p + 1);
-                    temp.mpEnd += b - p;
-                }
-                b = temp.mpBegin;
-                en = temp.mpEnd;
-                const char* dl = delims + strlen(delims);
-                if (en - b == 0) {
-                    pos = -1;
-                } else {
-                    char* r = SearchStr(b, en, delims, dl);
-                    pos = (r == en) ? -1 : (int)(r - b);
-                }
-            } while (pos == 0);
+    if (delims != 0 && strlen(delims) != 0) {
+        uint32_t position = rest.Find(delims, 0);
+        while (position == 0) {
+            rest.EraseFront(1);
+            position = rest.Find(delims, 0);
         }
-        if (pos != -1) {
-            path->AssignSub(temp, pos + 1, (uint32_t)-1);
-            temp.AssignSub(temp, 0, pos);
-        }
-        out->CopyCtor(temp);
-        return out;
+        if (position == -1)
+            return ArgStr(static_cast<const eastl::string8&>(rest));
+        line.AssignSub(rest, position + 1, ArgStr::npos);
+        rest.AssignSub(rest, 0, position);
+        return ArgStr(static_cast<const eastl::string8&>(rest));
     }
-
-    out->mpBegin = 0;
-    out->mpEnd = 0;
-    out->mpCapacity = 0;
-    char* lb = temp.mpBegin;
-    char* le = temp.mpEnd;
-    out->RangeInitialize((uint32_t)(le - lb) + 1);
-    char* od = out->mpBegin;
-    DoInsertValue(od, lb, (uint32_t)(le - lb));
-    out->mpEnd = od + (le - lb);
-    *out->mpEnd = 0;
-    return out;
+    return ArgStr(rest, CopyTag());
 }
 
 // @ 0x008392b0
@@ -1482,16 +1542,14 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str)
         return EA::ArgScript::kArgNoError;
     }
     if (type >= EA::ArgScript::kTypeEnumBegin) {
-        RetailEnumVec* enums = reinterpret_cast<RetailEnumVec*>(&mEnumSpecs);
-        unsigned int n = (unsigned int)(enums->mpEnd - enums->mpBegin);
-        if ((unsigned int)(type - EA::ArgScript::kTypeEnumBegin) < n) {
-            RetailEnumSpec* es = &enums->mpBegin[type - EA::ArgScript::kTypeEnumBegin];
+        if ((unsigned int)(type - EA::ArgScript::kTypeEnumBegin) < GetRetailEnums(mEnumSpecs)->size()) {
             int val;
-            if (LookupName8(str, es->mEnumInfo, &val)) {
+            RetailEnumSpec& es = GetRetailEnumsMut(mEnumSpecs)->mpBegin[type - EA::ArgScript::kTypeEnumBegin];
+            if (LookupName8(str, es.mEnumInfo, &val)) {
                 *static_cast<int*>(ai.mLocation) = val;
                 return EA::ArgScript::kArgNoError;
             }
-            Sprintf(&mErrorString, "Unknown enum '%s' of type %s", str, es->mName.mpBegin);
+            Sprintf(&mErrorString, "Unknown enum '%s' of type %s", str, GetRetailEnumsMut(mEnumSpecs)->mpBegin[type - EA::ArgScript::kTypeEnumBegin].mName.mpBegin);
             return EA::ArgScript::kArgErrorBadEnum;
         }
     }
@@ -1580,30 +1638,30 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str, cIPa
 // @ 0x0083b580
 tArgError cArgumentSpec::ParseOptionArgs(const ArgInfoVec& args, const char**& curArg, const char** endArg, cIParser* parser)
 {
-    int nArgs = (int)(args.mpEnd - args.mpBegin);
-    int nUsed = 0;
-    bool bVector = false;
+    const uint32_t nArgs = args.size();
+    uint32_t nUsed = 0;
+    bool bRepeated = false;
     while (curArg < endArg) {
         if (nUsed >= nArgs) break;
-        const char* s = *curArg;
-        if (s[0] == '-' && isalpha((unsigned char)s[1])) break;
-        tArgError r;
-        if (nUsed == nArgs - 1 && (args.mpBegin[nUsed].mType & EA::ArgScript::kTypeRepeatLastFlag)) {
-            bVector = true;
-            r = parser ? ParseVectorArgument(args.mpBegin[nUsed], s, parser)
-                       : ParseVectorArgument(args.mpBegin[nUsed], s);
+        if ((*curArg)[0] == '-' && isalpha((unsigned char)(*curArg)[1])) break;
+        tArgError error;
+        if (nUsed == nArgs - 1 && (args[nUsed].mType & EA::ArgScript::kTypeRepeatLastFlag)) {
+            bRepeated = true;
+            error = parser ? ParseVectorArgument(args[nUsed], *curArg, parser)
+                           : ParseVectorArgument(args[nUsed], *curArg);
         } else {
-            r = parser ? ParseArgument(args.mpBegin[nUsed], s, parser)
-                       : ParseArgument(args.mpBegin[nUsed], s);
+            error = parser ? ParseArgument(args[nUsed], *curArg, parser) : ParseArgument(args[nUsed], *curArg);
             ++nUsed;
         }
-        if (r != EA::ArgScript::kArgNoError) return r;
+        if (error != EA::ArgScript::kArgNoError)
+            return error;
         ++curArg;
     }
-    if (!bVector && nUsed < nArgs && args.mpBegin[nUsed].mIsDependent) {
-        int i = nUsed;
-        while (i < nArgs && args.mpBegin[i].mIsDependent) ++i;
-        Sprintf(&mErrorString, "Not enough arguments: expecting at least %d more", i - nUsed);
+    if (!bRepeated && nUsed < nArgs && args[nUsed].mIsDependent) {
+        const uint32_t nFirst = nUsed;
+        while (nUsed < nArgs && args[nUsed].mIsDependent)
+            ++nUsed;
+        Sprintf(&mErrorString, "Not enough arguments: expecting at least %d more", nUsed - nFirst);
         return EA::ArgScript::kArgErrorNotEnoughArgs;
     }
     return EA::ArgScript::kArgNoError;
@@ -1612,26 +1670,29 @@ tArgError cArgumentSpec::ParseOptionArgs(const ArgInfoVec& args, const char**& c
 // @ 0x0083b6d0
 tArgError cArgumentSpec::ParseOption(const char**& curArg, const char** endArg, cIParser* parser)
 {
-    const char* name = *curArg + 1;
+    const char* const name = *curArg + 1;   // without its dash
     ++curArg;
     if (mRespectHelp) {
         if (_stricmp(name, "help") == 0 || _stricmp(name, "h") == 0)
             return EA::ArgScript::kArgHelpRequested;
     }
-    int count = (int)(mOptions.mpEnd - mOptions.mpBegin);
-    for (int i = 0; i < count; ++i) {
-        if (_stricmp(mOptions.mpBegin[i].mName.mpBegin, name) == 0) {
-            int flag = mOptions.mpBegin[i].mFlagToSet;
-            if (flag >= 0)
-                mFlags |= 1 << flag;
-            tArgError r = ParseOptionArgs(mOptions.mpBegin[i].mArguments, curArg, endArg, parser);
-            if (r != EA::ArgScript::kArgNoError) {
-                mErrorString.append(" in -", " in -" + 5);
-                const char* q = name;
-                while (*q) ++q;
-                mErrorString.append(name, q);
+
+    for (unsigned int i = 0; i < (unsigned int)(mOptions.mpEnd - mOptions.mpBegin); ++i) {
+        if (_stricmp(mOptions.mpBegin[i].mName.c_str(), name) == 0) {
+            cOptionsSpec& option = mOptions.mpBegin[i];
+            const int flag = option.mFlagToSet;
+            if (flag >= 0) {
+                const int bit = 1 << flag;
+                mFlags |= bit;
             }
-            return r;
+            const ArgInfoVec& args = option.mArguments;
+            const tArgError error = ParseOptionArgs(args, curArg, endArg, parser);
+            if (error != EA::ArgScript::kArgNoError) {
+                mErrorString.append(" in -", " in -" + strlen(" in -"));
+                const char* const nameEnd = name + strlen(name);
+                mErrorString.append(name, nameEnd);
+            }
+            return error;
         }
     }
     Sprintf(&mErrorString, "Unknown option '%s'", name);
@@ -1642,45 +1703,46 @@ tArgError cArgumentSpec::ParseOption(const char**& curArg, const char** endArg, 
 tArgError cArgumentSpec::Parse(int argc, const char** argv, cIParser* parser)
 {
     mErrorString.assign("no error", "");
-    const char* prog = argv[0];
     const char** end = argv + argc;
+    const char* name = *argv;
     mFlags = 0;
-    const char** cur = argv + 1;
-    int nDefaults = (int)(mDefaultArguments.mpEnd - mDefaultArguments.mpBegin);
-    int nUsed = 0;
-    while (cur < end) {
-        const char* s = *cur;
+    ++argv;
+    const uint32_t nDefaults = mDefaultArguments.size();
+    uint32_t nUsed = 0;
+    while (argv < end) {
+        const char* s = *argv;
         if (s[0] == '-' && isalpha((unsigned char)s[1])) {
-            tArgError r = ParseOption(cur, end, parser);
-            if (r != EA::ArgScript::kArgNoError) {
-                if (r == EA::ArgScript::kArgHelpRequested)
-                    CreateHelpString(prog, &mErrorString, EA::ArgScript::kHelpFull);
-                return r;
+            const tArgError error = ParseOption(argv, end, parser);
+            if (error != EA::ArgScript::kArgNoError) {
+                if (error == EA::ArgScript::kArgHelpRequested)
+                    CreateHelpString(name, &mErrorString, EA::ArgScript::kHelpFull);
+                return error;
             }
         } else {
             if (nUsed >= nDefaults) {
                 Sprintf(&mErrorString, "Too many default arguments (expecting at most %d)\n", nDefaults);
                 return EA::ArgScript::kArgErrorTooManyArgs;
             }
-            const cArgInfo& ai = mDefaultArguments.mpBegin[nUsed];
-            tArgError r;
-            if (nUsed == nDefaults - 1 && (ai.mType & EA::ArgScript::kTypeRepeatLastFlag)) {
-                r = parser ? ParseVectorArgument(ai, s, parser) : ParseVectorArgument(ai, s);
+            tArgError error;
+            if (nUsed + 1 == nDefaults && (mDefaultArguments[nUsed].mType & EA::ArgScript::kTypeRepeatLastFlag)) {
+                error = parser ? ParseVectorArgument(mDefaultArguments[nUsed], *argv, parser)
+                               : ParseVectorArgument(mDefaultArguments[nUsed], *argv);
+            } else if (parser) {
+                error = ParseArgument(mDefaultArguments[nUsed], *argv, parser);
+                ++nUsed;
             } else {
-                r = parser ? ParseArgument(ai, s, parser) : ParseArgument(ai, s);
+                error = ParseArgument(mDefaultArguments[nUsed], *argv);
                 ++nUsed;
             }
-            if (r != EA::ArgScript::kArgNoError)
-                return r;
-            ++cur;
+            if (error != EA::ArgScript::kArgNoError)
+                return error;
+            ++argv;
         }
     }
-    if (nUsed < nDefaults) {
-        const cArgInfo& ai = mDefaultArguments.mpBegin[nUsed];
-        if (ai.mIsDependent && (ai.mType & EA::ArgScript::kTypeRepeatLastFlag) == 0) {
-            mErrorString.assign("Not enough arguments");
-            return EA::ArgScript::kArgErrorNotEnoughArgs;
-        }
+    if (nUsed < nDefaults && mDefaultArguments[nUsed].mIsDependent
+        && !(mDefaultArguments[nUsed].mType & EA::ArgScript::kTypeRepeatLastFlag)) {
+        mErrorString.assign("Not enough arguments");
+        return EA::ArgScript::kArgErrorNotEnoughArgs;
     }
     return EA::ArgScript::kArgNoError;
 }
@@ -1867,3 +1929,6 @@ template EA::ArgScript::cArgInfo* eastl::uninitialized_copy_ptr<EA::ArgScript::c
 
 // @ 0x00839ef0
 template OptionsSpecCopy* eastl::uninitialized_copy_ptr<OptionsSpecCopy>(OptionsSpecCopy*, OptionsSpecCopy*, OptionsSpecCopy*);
+
+// @ 0x01217470 __unwindfunclet$?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ$0
+// Unwind cleanup for cArgumentSpec::ConstructSpec (0x0083bcd0).

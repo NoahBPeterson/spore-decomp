@@ -6,7 +6,5 @@
                and thiscall scheduling differ equiv: UNSUPPORTED (unresolved IdObj::m4).
                distance computation diverge equiv: UNSUPPORTED (0/1200 valid inputs).
                ecx and the string relocation rendering differs equiv: WEAK (75% coverage).
-00f21080  200  falloff callback loop: complete; SSE register allocation and the
                repeated min/max clamp schedule differ equiv: WEAK (26% coverage).
                argument setup differ equiv: UNSUPPORTED (0/1200 valid inputs).
-00f213f0  826  feedback-event marker builder: outer dispatch reconstructed only (record from Simulator+0x74, style from the event property, 0x3a2511e effects noun vs 0x018c88e4 ornament noun + transform); equivalence UNSUPPORTED (0/200 valid, fault(read)=183); the per-style transform writes, the two AutoRefCount assignments at noun+0x50/+0x54 and the remaining property blocks (0x93336c12, 0x4a0ca460) are not reconstructed.

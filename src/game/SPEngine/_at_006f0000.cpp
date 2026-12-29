@@ -1,3 +1,4 @@
+#include "SPEngine/FragmentTableStrings.h"
 #include "assign_vector.h"
 #include "vector_copy.h"
 // src/game/SPEngine/_at_006f0000.cpp -- migrated from slice(s) s006ff170, s006fd520, s006fc540, s006f9250, s006f8380, s006f7430, s006f6430, s006f54a0, s006f43e0, s006f3410 by tools/migrate/rewrite.py
@@ -20,6 +21,7 @@ extern "C" char  g_1619530;   // 0x1619530
 #include <math.h>
 #include <intrin.h>
 #include <new>
+#include "rw/graphics/CompiledState.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cFilterChain.h"
 #include <string.h>
@@ -267,7 +269,6 @@ struct cState {
     void* mp168;           // +0x168
 
     void F54a0(unsigned __int64 flags, int a3, int a4, int a5, int a6, int a7, int a8, short a9);
-    void Setup(EmbState* st, int n, Vec4f v);      // 0x006f4b90
     void W5f80(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
     void W6060(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
     void W60f0(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
@@ -463,6 +464,10 @@ public:
   bool Copy(cViewer_s006f_8380* src, bool a, bool b);  // va 007c50b0 0x007c50b0
   void ApplyFrustum(float a, float b);      // va 007c4ad0
 };
+struct Vec3 {  // the colour type of cFilterChain in SPGraphicsFilterChain.cpp, which calls SetupState
+  float x, y, z;
+  Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
 class cFilterChain {
 public:
   void*  vtbl0;                 // +0x000
@@ -526,6 +531,7 @@ public:
   void Op16(void* d, void* e, int a, int b, int c, int viewer, int p5);  // va 006f79a0
   void Op17(void* d, void* e, int a, int b, int c, int viewer, int p5);  // va 006f7f70
   void OpBig(int a0, int a1, int a, int b, int c, int a5, int a6, int viewer, int p5); // va 006f54a0
+  void SetupState(rw::graphics::EmbeddedState* state, int, Vec3 color, float alpha);  // va 006f4b90
   void RemoveAt(int idx);
   void ApplyFilters(FilterDesc78* d, uint16_t count, int* p4, int p5);
     public: void AddFilterChain(int, int*);  // 0x006f9250
@@ -829,32 +835,6 @@ struct VsTableRec {                 // 0x44 SP::cVertexFragmentInfo
     unsigned char mPad43;           // +0x43
 };
 extern VsTableRec g_fragTable[0x100];   // 0x1624710
-static void* AllocGraphics_s006f_f170(unsigned n) {
-    return operator new[](n, "Graphics", 0, 0, "allocator.h", 0xd1);
-}
-struct TempString {
-    char* mpBegin;                  // +0x00
-    char* mpEnd;                    // +0x04
-    void assignFill(unsigned n) {
-        if (n + 1 <= 1) {
-            mpBegin = (char*)(char*)gEmptyString16;
-            mpEnd   = (char*)g_1667bad;
-        } else {
-            mpBegin = (char*)AllocGraphics_s006f_f170(n + 1);
-            mpEnd   = mpBegin + n + 1;
-        }
-        memset(mpBegin, 0x20, n);
-        mpBegin[n] = 0;
-    }
-    ~TempString() {
-        if (mpEnd - mpBegin > 1 && mpBegin != 0)
-            ::operator delete[](mpBegin);
-    }
-};
-static void ReadIntoEStr(EA::IO::IStream* io, EStr& s, unsigned n) {
-    s.resize(n);
-    EA::IO::ReadBytes(io, s.mpBegin, n);
-}
 struct VertexCtx {
     void SubClip(float d);
     int  TestClip1(const float* a, const float* b);
@@ -1877,15 +1857,18 @@ cViewer* cRenderInstanceSet::Setup180(void* src)
 // @ 0x006f4020
 void cRenderInstanceSet::Tick154(int dt)
 {
-    float old = mF154;
-    float target = mF1a8;
-    if (old != target) {
-        mF154 = (target - old) * mF1ac + old;
-        mF1ac = fabsf((float)(unsigned int)dt * mF1b0 * 0.001f) + mF1ac;
-        if (mF1ac < 1.0f) return;
-        mF154 = target;
+    float t2, t1006, t1007, t1008, t1009;
+    if (!(mF154 == mF1a8)) {
+        float t1004 = mF1ac;
+        mF154 = (float)(((float)(((float)(((float)(mF1a8 - mF154)) * t1004)) + mF154)));
+        double t5 = (double)fabs((double)(((((float)(unsigned int)dt) * (float)mF1b0) * (float)(0.001f))));
+        mF1ac = (float)((t5 + (double)((float)t1004)));
+        if (!((t5 + (double)((float)t1004)) >= (double)1)) {
+            return;
+        }
+        mF154 = (float)mF1a8;
     }
-    mF1ac = 0.0f;
+    mF1ac = (float)(float)0;
 }
 
 // @ 0x006f40b0
@@ -2014,189 +1997,345 @@ void cGraphicsHash::Resize(unsigned int newSize)
     mBuckets = (void**)pNew;
 }
 
+extern "C" unsigned char g_016194f8[];
+extern "C" unsigned char g_016194fc[];
+extern "C" unsigned char g_01619500[];
+extern "C" unsigned char g_01619638[];
+struct il2c_vc0_s006f4a10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual int s20();
+};
+struct il2c_vc1_s006f4a10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7();
+};
+struct DistanceFade_s006f4a10 { void Update(float* point, float time, char enabled); };
 // @ 0x006f4a10
-void __fastcall FUN_006f4a10(char* self, float* point, int extra, char enabled)
+void DistanceFade_s006f4a10::Update(float* point, float a8, char enabled)
 {
-    if (enabled) {
-        CamVec pos;
-        float light[3];
-        Camera_FetchPositions(&pos, light);
-
-        float dx = pos.x - point[0];
-        float dy = pos.y - point[1];
-        float dz = pos.z - point[2];
-        float v = sqrtf(dx * dx + dy * dy + dz * dz) / *(float*)(self + 0x150);
-        *(float*)(self + 0x1a8) = v;
-        if (v > 1.0f)
-            *(float*)(self + 0x1a8) = DAT_01485720;
-        *(float*)(self + 0x1ac) = 0.0f;
-        *(float*)(self + 0x1b0) = *(float*)&extra;
+    int a4 = (int)point;
+    int a12 = enabled;
+    unsigned char t1001;
+    int t1004;
+    float t1005;
+    float t1006;
+    int t1008;
+    float t1009;
+    int t1011;
+    float t1012;
+    int t1013;
+    int t1017;
+    int t1018;
+    float t1019;
+    int t1021;
+    int t1022;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1033;
+    int t1035;
+    int t1040;
+    float t1051;
+    float t1053;
+    float t1055;
+    float t16;
+    float t17;
+    float t1058;
+    t1001 = (unsigned char)((unsigned char)(a12));
+    t1004 = (int)this;
+    if (t1001 != (unsigned char)0) {
+        float ob1[3];
+        int v_l36[9];
+        int v_l56[5];
+        *(unsigned short*)&v_l56[0] = (unsigned short)((unsigned short)(((int)((int)0))));
+        *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)((unsigned short)(((int)((int)0))));
+        (*(float*)&v_l56[1]) = (float)(((float)((float)(*(float*)g_016194f8))));
+        (*(float*)&v_l56[2]) = (float)(((float)((float)(*(float*)g_016194fc))));
+        (*(float*)&v_l56[3]) = (float)(((float)((float)(*(float*)g_01619500))));
+        (*(float*)&v_l56[4]) = (float)(((float)((float)(1.0f))));
+        t1013 = (int)((int)&v_l36);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)t1013)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_01619638);
+        t1017 = (int)((int)(*(int*)g_016194f8));
+        t1018 = (int)((int)(*(int*)g_016194fc));
+        t1019 = (float)((float)(1.0f));
+        t1021 = (int)((int)g_01619638);
+        t1022 = (int)((int)&v_l36);
+        memcpy((void*)(t1022), (const void*)(t1021), (unsigned int)((int)36));
+        t1026 = (int)((int)(*(int*)g_01619500));
+        *(int*)&v_l56[1] = (int)(t1017);
+        *(int*)&v_l56[2] = (int)(t1018);
+        t1027 = (int)((int)0);
+        t1028 = (int)((int)0);
+        (*(float*)&v_l56[4]) = (float)(t1019);
+        *(int*)&v_l56[3] = (int)(t1026);
+        *(unsigned short*)&v_l56[0] = (unsigned short)((unsigned short)(t1027));
+        *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)((unsigned short)(t1028));
+        t1029 = (int)SP::App();
+        t1033 = (int)(t1029);
+        t1035 = (int)((il2c_vc0_s006f4a10*)(t1033))->s20();
+        t1040 = (int)(t1035);
+        ((const SP::cViewer*)((int)((il2c_vc1_s006f4a10*)(t1040))->s7()))->GetTransform((cSPTransform*)&v_l56);
+        t1051 = (float)(((float)((*(float*)&v_l56[1]))) - (float)*(float*)((char*)((int)(a4))));
+        ob1[0] = (float)(t1051);
+        t1053 = (float)(((float)((*(float*)&v_l56[2]))) - (float)*(float*)((char*)((int)(a4)) + 4));
+        ob1[1] = (float)(t1053);
+        t1055 = (float)(((float)((*(float*)&v_l56[3]))) - (float)*(float*)((char*)((int)(a4)) + 8));
+        ob1[2] = (float)(t1055);
+        t16 = (float)sqrt((double)((((ob1[2] * ob1[2]) + (ob1[1] * ob1[1])) + (ob1[0] * ob1[0]))));
+        t17 = (float)(t16 / (float)*(float*)((char*)(t1004) + 336));
+        *(float*)((char*)(t1004) + 424) = (float)(t17);
+        if (t17 > (float)1) {
+            t1055 = (float)((float)(1.0f));
+            *(float*)((char*)(t1004) + 424) = (float)(t1055);
+        }
+        t1058 = (float)((float)0);
+        *(float*)((char*)(t1004) + 428) = (float)(t1058);
+        *(float*)((char*)(t1004) + 432) = (float)(((float)((float)(a8))));
     }
-    *(char*)(self + 0x1a4) = enabled;
+    *(unsigned char*)((char*)(t1004) + 420) = (unsigned char)(t1001);
+    return;
 }
+
+// The full-screen quad below: position, packed colour, texture coordinates.
+struct QuadUV { float u, v; QuadUV(float a, float b) : u(a), v(b) {} };
+struct QuadVertex { cSPVector3 mPosition; unsigned mColor; QuadUV mUV; };
+
+struct QuadColor { float r, g, b, a; QuadColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {} };
+static __forceinline unsigned PackColor(const QuadColor& c) { return ColorRGBAToU32(&c.r); }
+
+// What FUN_011f1120 returns: the current device, with the size of its render target.
+struct RenderTarget_006f4b90 { char pad00[0xc]; unsigned short mWidth, mHeight; };
+struct RenderDevice_006f4b90 { char pad00[0x40]; const RenderTarget_006f4b90* mTarget; };
+
+// Half-texel offsets for a render target of the given size.
+static __forceinline float QuadOffsetX(int width) { return (g_16077c4 * 2.0f) / (float)width; }
+static __forceinline float QuadOffsetY(int height) { return (g_16077c8 * 2.0f) / (float)height; }
+
+static __forceinline void SetDepthTest(bool on) { g_16fa38c |= 0x10000; if (on) gRS_Mode = 4; else gRS_Mode = 8; }
+static __forceinline void SetDepthWrite(unsigned v) { g_16fa38c |= 0x80; g_16f9218 = v; }
+static __forceinline void SetCullMode(unsigned v) { g_16fa38c |= 2; g_16f9200 = v; }
+static __forceinline void SetState9230(unsigned v) { g_16fa38c |= 0x2000; g_16f9230 = v; }
+static __forceinline void SetState922c(unsigned v) { g_16fa38c |= 0x1000; g_16f922c = v; }
 
 // @ 0x006f4b90
-void __fastcall FUN_006f4b90(char* self, void* state, unsigned a, float b, float c, float d, float e)
+// Dispatches a compiled state and draws one quad over the whole render target in the given colour (0..255 a component).
+void cFilterChain::SetupState(rw::graphics::EmbeddedState* state, int, Vec3 color, float alpha)
 {
-    unsigned save16f9230 = g_16f9230;
-    unsigned save16f922c = g_16f922c;
-    unsigned save16f9218 = *(unsigned*)&g_16f9218;
-    unsigned save16f9200 = g_16f9200;
-    bool prevNotFour = (*(unsigned*)&gRS_Mode != 4);
+    const unsigned saved922c = g_16f922c;
+    const unsigned saved9230 = g_16f9230;
+    const unsigned depthTest = gRS_Mode == 4;
+    const unsigned depthWrite = g_16f9218;
+    const unsigned cullMode = g_16f9200;
 
-    g_16fa38c |= 2;
     g_16f9200 = 3;
-    ((void (__thiscall*)(void*))0x11ee580)(state);      // rw::graphics::CompiledState::Dispatch
-    g_16fa38c |= 0x10080;
-    *(unsigned*)&gRS_Mode = 8;
-    *(unsigned*)&g_16f9218 = 0;
+    g_16fa38c |= 2;
+    static_cast<rw::graphics::CompiledState*>(state)->Dispatch();
+    SetDepthTest(false);
+    SetDepthWrite(0);
 
-    void* p1 = FUN_011f1120();
-    unsigned short w = *(unsigned short*)(*(int*)((char*)p1 + 0x40) + 0xc);
-    void* p2 = FUN_011f1120();
-    unsigned short h = *(unsigned short*)(*(int*)((char*)p2 + 0x40) + 0xe);
+    const int width = ((const RenderDevice_006f4b90*)FUN_011f1120())->mTarget->mWidth;
+    const int height = ((const RenderDevice_006f4b90*)FUN_011f1120())->mTarget->mHeight;
+    int stride;
+    QuadVertex* v;
+    if (FUN_006ddcc0(2, 4, &v, &stride)) {
+        v[0].mPosition = cSPVector3(-1.0f - QuadOffsetX(width), 0.0f, -1.0f - QuadOffsetY(height));
+        v[1].mPosition = cSPVector3(1.0f - QuadOffsetX(width), 0.0f, -1.0f - QuadOffsetY(height));
+        v[2].mPosition = cSPVector3(1.0f - QuadOffsetX(width), 0.0f, 1.0f - QuadOffsetY(height));
+        v[3].mPosition = cSPVector3(-1.0f - QuadOffsetX(width), 0.0f, 1.0f - QuadOffsetY(height));
+        v[0].mUV = QuadUV(0.0f, 1.0f);
+        v[1].mUV = QuadUV(1.0f, 1.0f);
+        v[2].mUV = QuadUV(1.0f, 0.0f);
+        v[3].mUV = QuadUV(0.0f, 0.0f);
 
-    float local14[4];
-    char ok = FUN_006ddcc0(2, 4, state, local14);
-    if (ok != 0) {
-        float fi = (float)w;
-        float saved = g_16077c8;
-        float m = g_16077c4;
-        float col[4];
-        struct Mat { unsigned d[0x60 / 4]; };
-        Mat* base = (Mat*)state;
-
-        *(float*)&base->d[0x00 / 4] = -1.0f - (m * g_1470f1c) / fi;
-        *(float*)&base->d[0x04 / 4] = 0.0f;
-        *(float*)&base->d[0x08 / 4] = -1.0f - (saved * g_1470f1c) / (float)h;
-        *(float*)&base->d[0x18 / 4] = 1.0f - (g_16077c4 * g_1470f1c) / fi;
-        *(float*)&base->d[0x1c / 4] = 0.0f;
-        *(float*)&base->d[0x20 / 4] = 1.0f - (g_16077c8 * g_1470f1c) / (float)h;
-        *(float*)&base->d[0x30 / 4] = -1.0f - (g_16077c4 * g_1470f1c) / fi;
-        *(float*)&base->d[0x34 / 4] = 0.0f;
-        *(float*)&base->d[0x38 / 4] = -1.0f - (g_16077c8 * g_1470f1c) / (float)h;
-        *(float*)&base->d[0x48 / 4] = 1.0f - (g_16077c4 * g_1470f1c) / fi;
-        *(float*)&base->d[0x4c / 4] = 0.0f;
-        *(float*)&base->d[0x50 / 4] = 1.0f - (g_16077c8 * g_1470f1c) / (float)h;
-
-        *(float*)&base->d[0x0c / 4] = 1.0f;
-        *(float*)&base->d[0x10 / 4] = 0.0f;
-        *(float*)&base->d[0x14 / 4] = 1.0f;
-        *(float*)&base->d[0x24 / 4] = 1.0f;
-        *(float*)&base->d[0x28 / 4] = 1.0f;
-        *(float*)&base->d[0x2c / 4] = 1.0f;
-        *(float*)&base->d[0x3c / 4] = 1.0f;
-        *(float*)&base->d[0x40 / 4] = 1.0f;
-        *(float*)&base->d[0x44 / 4] = 1.0f;
-        *(float*)&base->d[0x54 / 4] = 0.0f;
-        *(float*)&base->d[0x58 / 4] = 1.0f;
-        *(float*)&base->d[0x5c / 4] = 1.0f;
-
-        col[0] = b * kByteToUnitFloat;
-        col[1] = c * kByteToUnitFloat;
-        col[2] = d * kByteToUnitFloat;
-        col[3] = e * kByteToUnitFloat;
-        unsigned packed = ColorRGBAToU32(col);
-        base->d[0x00 / 4] = packed;   // placeholder overwritten below by rgba store
-        // The original writes the packed colour to 0x00,0x24,0x3c,0x54 of the state block.
-        base->d[0x00 / 4] = packed;
-        base->d[0x24 / 4] = packed;
-        base->d[0x3c / 4] = packed;
-        base->d[0x54 / 4] = packed;
-        (void)local14;
-        FUN_006ddd10(3, *(void**)(self + 0x224));
+        // Added to a zeroed array, not assigned: cl folds the additions late and then loads all four components first.
+        float sum[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        sum[0] += color.x;
+        sum[1] += color.y;
+        sum[2] += color.z;
+        sum[3] += alpha;
+        const float scale = 1.0f / 255.0f;
+        const unsigned packed = PackColor(QuadColor(sum[0] * scale, sum[1] * scale, sum[2] * scale, sum[3] * scale));
+        v[0].mColor = packed;
+        v[1].mColor = packed;
+        v[2].mColor = packed;
+        v[3].mColor = packed;
+        FUN_006ddd10(3, (void*)m224);
     }
 
-    g_16f9230 = save16f9230;
-    g_16f922c = save16f922c;
-    g_16fa38c |= 0x13082;
-    *(unsigned*)&gRS_Mode = (unsigned)prevNotFour * 4 + 4;
-    *(unsigned*)&g_16f9218 = save16f9218;
-    g_16f9200 = save16f9200;
+    SetState9230(saved9230);
+    SetState922c(saved922c);
+    SetDepthTest(depthTest != 0);
+    SetDepthWrite(depthWrite);
+    SetCullMode(cullMode);
 }
 
-// @ 0x006f5260
-void __fastcall FUN_006f5260(char* self, unsigned a2, int a3, unsigned a4, void** params)
+// The body is in UTFSpore_Win32/Animation.cpp; retail's linker folded the 12-byte instantiations, AnalysisInfo's
+// included, into the Vector3 one. The iterator classes stay incomplete: only the function's address is used.
+namespace Math { struct Vector3; }
+namespace eastl {
+struct false_type;
+template <typename T> class generic_iterator;
+template <typename T> generic_iterator<T> uninitialized_copy_impl(generic_iterator<const T> first, generic_iterator<const T> last,
+                                                                 generic_iterator<T> dest, false_type);  // 0x00951740
+}
+typedef VectorCopy::CopyIterator<AnalysisInfo> (__cdecl* ConstructAnalysisFn_s006f4f30)(
+    VectorCopy::CopyIterator<AnalysisInfo> first, VectorCopy::CopyIterator<AnalysisInfo> last,
+    VectorCopy::CopyIterator<AnalysisInfo> dest, VectorCopy::Tag);
+
+// @ 0x006f4f30
+AnalysisInfo* Vec0C::AllocCopy(unsigned n, AnalysisInfo* first, AnalysisInfo* last)
 {
-    void* raw = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-    void* viewer;
-    if (raw == 0)
-        viewer = 0;
-    else
-        viewer = ((void* (__thiscall*)(void*))0x7c3f70)(raw);   // cViewer::cViewer
+    AnalysisInfo* const p = n ? (AnalysisInfo*)operator new[](n * sizeof(AnalysisInfo), "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    ((ConstructAnalysisFn_s006f4f30)&eastl::uninitialized_copy_impl<Math::Vector3>)(
+        VectorCopy::CopyIterator<AnalysisInfo>(first), VectorCopy::CopyIterator<AnalysisInfo>(last),
+        VectorCopy::CopyIterator<AnalysisInfo>(p), VectorCopy::Tag());
+    return p;
+}
 
-    ((bool (__thiscall*)(void*, bool))0x7c4dd0)(viewer, false);  // cViewer::Init
-    ((bool (__thiscall*)(void*, void*, bool, bool))0x7c50b0)(viewer, *params, false, false); // Copy
+struct PairIter_00714bc0 {  // defined in SPEngine/_at_00710000.cpp
+    uint32_t* p;
+    PairIter_00714bc0() {}
+    PairIter_00714bc0(uint32_t* q) : p(q) {}
+};
+typedef PairIter_00714bc0 (__cdecl* CopyPairsFn_s006f4f90)(PairIter_00714bc0 first, PairIter_00714bc0 last, PairIter_00714bc0 dst, VectorCopy::Tag);
 
-    int local1c = -1;
-    unsigned local18 = 0xffffffff;
-    unsigned char kind = (unsigned char)a4;
+// @ 0x006f4f90
+Elem8* Vec8::AllocCopy(unsigned n, Elem8* first, Elem8* last)
+{
+    Elem8* const p = n ? (Elem8*)operator new[](n * sizeof(Elem8), "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    ((CopyPairsFn_s006f4f90)CopyPairs_00714bc0)(PairIter_00714bc0((uint32_t*)first), PairIter_00714bc0((uint32_t*)last), PairIter_00714bc0((uint32_t*)p), VectorCopy::Tag());
+    return p;
+}
 
-    if (kind == 1) {
-        void* mgr = SP::GraphicsSystem();
-        if (((char (__thiscall*)(void*))Vt(mgr)[0x38 / 4])(mgr) != 0) {
-            void* mgr2 = SP::GraphicsSystem();
-            void* raster;
-            ((void (__thiscall*)(void*, void*))Vt(mgr2)[0xdc / 4])(mgr2, &raster);
-            ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &raster, true);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+// The buffer queries of the graphics system this function makes, at retail's slots.
+class GraphicsBufferQueries {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual bool CurrentlyCapturingCubemap() const;                                    // +0x38
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38();
+    virtual void v39(); virtual void v40(); virtual void v41();
+    virtual void GetBufferRectID(int index, SP::cRenderTargetRectID& rect, bool sync);  // +0xa8
+    virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50();
+    virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void GetCurrentCubemapFaceRectID(SP::cRenderTargetRectID& rect);           // +0xdc
+};
+static inline GraphicsBufferQueries* BufferQueries() { return (GraphicsBufferQueries*)SP::GraphicsSystem(); }
+struct BufferNode { unsigned short first; int second; BufferNode* mpNext; };
+struct BufferIter {
+    BufferNode* mpNode; BufferNode** mpBucket;
+    BufferIter() {}
+    BufferIter(BufferNode* node, BufferNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    BufferIter(BufferNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    BufferIter(const BufferIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    bool operator!=(const BufferIter& o) const { return mpNode != o.mpNode; }
+};
+struct BufferMap {   // hash_map<unsigned short, int>: render buffer to its rect
+    int mUnused00;
+    BufferNode** mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    BufferNode* DoFindNode(BufferNode* node, unsigned short key) const
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->first)
+                return node;
+        return 0;
+    }
+    BufferIter find(const unsigned short& key);   // 0x00892970
+    BufferIter end() { return BufferIter(mpBucketArray + mnBucketCount); }
+};
+// The lookup of eastl::hash_map<uint16_t, int>, at 0x00892970 in retail; a template, so its body is visible to the callers.
+__declspec(noinline) BufferIter BufferMap::find(const unsigned short& key)
+{
+    const unsigned bucket = key % mnBucketCount;
+    BufferNode* const node = DoFindNode(mpBucketArray[bucket], key);
+    return node ? BufferIter(node, mpBucketArray + bucket) : BufferIter(mpBucketArray + mnBucketCount);
+}
+struct cScreenFilter {
+    float mStrength;
+    int mField04;
+    unsigned short mSlot;                      // +0x08: the default rect, 0xffff = none
+    BufferMap mHash;                           // +0x0c
+    char mStorage1c[0x4c - 0x1c];
+    SP::cRenderTargetRectID* mRects;           // +0x4c
+    void Apply(unsigned __int64 source, unsigned char dest, SP::cViewer** viewers);   // 0x006f5260
+};
+
+// @ 0x006f5260
+void cScreenFilter::Apply(unsigned __int64 source, unsigned char dest, SP::cViewer** viewers)
+{
+    SP::cViewer* viewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    viewer->Init(false);
+    viewer->Copy(*viewers, false, false);
+
+    SP::cRenderTargetRectID rect;
+    if (dest == 1) {
+        if (BufferQueries()->CurrentlyCapturingCubemap()) {
+            BufferQueries()->GetCurrentCubemapFaceRectID(rect);
+            viewer->SetRenderTarget(rect, true);
         }
-    } else if ((unsigned char)(kind - 2) < 4) {
-        void* mgr = SP::GraphicsSystem();
-        ((void (__thiscall*)(void*, int, void*, bool))Vt(mgr)[0xa8 / 4])(mgr, kind - 2, &local1c, true);
-        ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &local1c, true);
+    } else if ((unsigned char)(dest - 2) <= 3) {
+        BufferQueries()->GetBufferRectID(dest - 2, rect, true);
+        viewer->SetRenderTarget(rect, true);
     } else {
-        unsigned k = (unsigned)a4 & 0xff;
-        void* it = ((void* (__thiscall*)(void*, unsigned*))0x892970)(self + 0xc, &k);
-        unsigned nodeFirst = *(unsigned*)it;
-        unsigned bucketArr = *(unsigned*)(self + 4);
-        unsigned bucket = *(unsigned*)(self + 8);
-        if (nodeFirst != *(unsigned*)(bucketArr + bucket * 4)) {
-            unsigned row = *(unsigned*)(nodeFirst + 4);
-            int* arr = *(int**)(self + 0x4c);
-            ((void (__thiscall*)(void*, int*, bool))0x7c4be0)(viewer, arr + row * 2, true);
-        }
+        BufferIter it;
+        it = mHash.find(dest);
+        if (it != mHash.end())
+            viewer->SetRenderTarget(mRects[it.mpNode->second], true);
     }
-    ((void (__thiscall*)(void*, unsigned))0x7c3c50)(viewer, 7);   // cViewer::Clear
+    viewer->Clear(SP::cViewer::kClearAll);
 
-    local18 = 0xffffffff;
-    local1c = -1;
-    bool skipSecond = false;
-    if (a2 == 0 && a3 == 0) {
-        if (*(unsigned short*)(self + 8) == 0xffff)
-            skipSecond = true;
-        else
-            ((void (__thiscall*)(void*, int*, bool))0x7c4be0)(viewer, &local1c, true);
+    rect = SP::cRenderTargetRectID();
+    if (source == 0) {
+        if (mSlot != 0xffff)
+            rect = mRects[mSlot];
+    } else if (source - 2 <= 3) {
+        BufferQueries()->GetBufferRectID((unsigned short)source - 2, rect, true);
     } else {
-        if ((a3 - 1 + (unsigned)(a2 > 1) == 0) && (a2 - 2 < 4)) {
-            void* mgr = SP::GraphicsSystem();
-            ((void (__thiscall*)(void*, int, void*, bool))Vt(mgr)[0xa8 / 4])(mgr,
-                (int)((unsigned short)a2) - 2, &local1c, true);
-            skipSecond = true;
-        } else {
-            unsigned k = a2 & 0xffff;
-            void* it = ((void* (__thiscall*)(void*, unsigned*))0x892970)(self + 0xc, &k);
-            unsigned nodeFirst = *(unsigned*)it;
-            unsigned bucketArr = *(unsigned*)(self + 4);
-            unsigned bucket = *(unsigned*)(self + 8);
-            if (nodeFirst == *(unsigned*)(bucketArr + bucket * 4))
-                skipSecond = true;
-            else {
-                unsigned row = *(unsigned*)(nodeFirst + 4);
-                local1c = *(int*)(*(int*)(self + 0x4c) + row * 8);
-                local18 = *(unsigned*)(*(int*)(self + 0x4c) + 4 + row * 8);
-            }
-        }
+        BufferIter it;
+        it = mHash.find((unsigned short)source);
+        if (it != mHash.end())
+            rect = mRects[it.mpNode->second];
     }
-    (void)skipSecond;
-    if (local1c != -1) {
-        ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &local1c, true);
-        ((void (__thiscall*)(void*, unsigned))0x7c3c50)(viewer, 7);
+    if (rect.mPageID != -1) {
+        viewer->SetRenderTarget(rect, true);
+        viewer->Clear(SP::cViewer::kClearAll);
     }
-    ((void (__thiscall*)(void*))0x7c3ba0)(viewer);
-    if (viewer != 0) {
-        ((void (__thiscall*)(void*))0x7c4000)(viewer);
-        ::operator delete[](viewer);
-    }
+    viewer->Shutdown();
+    delete viewer;
 }
 
 // @ 0x006f5f80
@@ -2567,63 +2706,59 @@ void __cdecl FUN_006fd990(void* self)
     *(void**)((char*)self + 0x14) = (void*)&CommitGraphicsState;
 }
 
+#pragma function(memset)
+// Reads the 255 vertex shader fragments after the empty first one.
 // @ 0x006ff750
 void __cdecl FUN_006ff750(EA::IO::IStream* io)
 {
-    VsTableRec* rec = &g_fragTable[1];
-    for (; rec < &g_fragTable[0x100]; ++rec) {
-        EA::IO::ReadInt32(io, &rec->mField38, 1, 0);
-        EA::IO::ReadInt32(io, &rec->mField3C, 1, 0);
-        EA::IO::ReadBytes(io, &rec->mField41, 1);
-        EA::IO::ReadBytes(io, &rec->mField42, 1);
-        EA::IO::ReadBytes(io, &rec->mField40, 1);
-        EA::IO::ReadInt32(io, &rec->mField00, 1, 0);
+    using FragmentTable::String;
+    for (int i = 1; i < 256; ++i) {
+        VsTableRec& fragment = g_fragTable[i];
+        EA::IO::ReadInt32(io, &fragment.mField38, 1, 0);
+        EA::IO::ReadInt32(io, &fragment.mField3C, 1, 0);
+        EA::IO::ReadBytes(io, &fragment.mField41, 1);
+        EA::IO::ReadBytes(io, &fragment.mField42, 1);
+        EA::IO::ReadBytes(io, &fragment.mField40, 1);
+        EA::IO::ReadInt32(io, &fragment.mField00, 1, 0);
+        FragmentTable::ReadString(io, (String&)fragment.mName);
+        FragmentTable::ReadString(io, (String&)fragment.mUniform);
 
-        int32_t n1;
-        if (EA::IO::ReadInt32(io, &n1, 1, 0) != 0)
-            ReadIntoEStr(io, rec->mName, n1);
-        int32_t n2;
-        if (EA::IO::ReadInt32(io, &n2, 1, 0) != 0)
-            ReadIntoEStr(io, rec->mUniform, n2);
-
-        int32_t cnt;
-        EA::IO::ReadInt32(io, &cnt, 1, 0);
-        ((FragDeclVector*)&rec->mRegions)->resize(cnt);
-        if ((int)cnt > 0) {
-            unsigned k = cnt;
-            CFragDeclBase* e = rec->mRegions.mpBegin;
-            do {
-                int32_t ln;
-                if (EA::IO::ReadInt32(io, &ln, 1, 0) != 0)
-                    ReadIntoEStr(io, e->mName, ln);
-                EA::IO::ReadUint16(io, &e->mField10, 1, 0);
-                EA::IO::ReadUint16(io, &e->mField12, 1, 0);
-                EA::IO::ReadUint16(io, &e->mField14, 1, 0);
-                EA::IO::ReadUint16(io, &e->mField16, 1, 0);
-                EA::IO::ReadInt32(io, &e->mField18, 1, 0);
-                ++e;
-            } while (--k != 0);
+        int32_t size;
+        EA::IO::ReadInt32(io, &size, 1, 0);
+        ((FragDeclVector&)fragment.mRegions).resize(size);
+        const int count = size;
+        for (int j = 0; j < count; ++j) {
+            CFragDeclBase& region = fragment.mRegions.mpBegin[j];
+            FragmentTable::ReadString(io, (String&)region.mName);
+            EA::IO::ReadUint16(io, &region.mField10, 1, 0);
+            EA::IO::ReadUint16(io, &region.mField12, 1, 0);
+            EA::IO::ReadUint16(io, &region.mField14, 1, 0);
+            EA::IO::ReadUint16(io, &region.mField16, 1, 0);
+            EA::IO::ReadInt32(io, &region.mField18, 1, 0);
         }
 
-        if ((rec->mField00 & 2) != 0) {
-            int32_t hl;
-            EA::IO::ReadInt32(io, &hl, 1, 0);
-            TempString s;
-            s.assignFill(hl);
-            EA::IO::ReadBytes(io, s.mpBegin, (int)hl);
-        }
+        if (fragment.mField00 & 2)
+            FragmentTable::SkipString(io);
     }
 }
+#pragma intrinsic(memset)
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x006ffa80
 void VertexCtx::SubClip(float d)
 {
-    *(float*)((char*)this + 0x0c) -= d;
-    *(float*)((char*)this + 0x34) -= d;
-    *(float*)((char*)this + 0x5c) -= d;
-    *(float*)((char*)this + 0x84) -= d;
-    *(float*)((char*)this + 0xac) -= d;
-    *(float*)((char*)this + 0xd4) -= d;
+    *(float*)((char*)this + 12) = (float)(*(float*)((char*)this + 12) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 52) = (float)(*(float*)((char*)this + 52) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 92) = (float)(*(float*)((char*)this + 92) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 132) = (float)(*(float*)((char*)this + 132) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 172) = (float)(*(float*)((char*)this + 172) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 212) = (float)(*(float*)((char*)this + 212) - (float)d);
 }
 
 // globals this file uses, with the values the game starts with

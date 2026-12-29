@@ -32,6 +32,7 @@ typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/UTFWin/SerTypeInfo.h"
 #include "EA/XML/Token.h"
 #include "SP/cString.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "eastl/map.h"
 #include "eastl/set.h"
 #include "eastl/vector.h"
@@ -72,7 +73,8 @@ struct IHitMask : EA::COM::IUnknown32 {
 };
 namespace EA {
 namespace Allocator {
-struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+ public:
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
     void Reset(void*);  // 0x00928c40
 }; } }
@@ -152,10 +154,11 @@ struct U16Vec {
   U16Vec* Init(unsigned n, const void* alloc);
   __declspec(noalias) void InsertAt(void* pos, const void* value);  // @ 0x82c970 (thiscall)
 };
+struct RBTreeInsertResult { void* mpNode; RBTreeInsertResult(void* p) : mpNode(p) {} };
 struct RBTree {
   char pad0[0x14];
   int mCount;   // +0x14
-  void Insert(void* node, void* parent, void* where, int flag);
+  RBTreeInsertResult Insert(void* pNodeParent, const int* pValue, bool bForceToLeft);
 };
 extern "C" char DATA_141a380[];  // 0x0141a380
 extern "C" char DATA_141a134[];  // 0x0141a134
@@ -287,10 +290,10 @@ public:
     bool ParseValue(Value& value, const wchar_t* parentType, EA::XML::Token* t);        // 0x0082acb0
     uint16_t LookupDataType(const wchar_t* type);                                       // 0x0082afe0
     Value* NewArrayValue(int count);                                                    // 0x0082b060
-    void WriteUint8(uint8_t n);                                                         // 0x0082b880
-    void WriteUint16(uint16_t n);                                                       // 0x0082b8a0
-    void WriteUint32(uint32_t n);                                                       // 0x0082b8c0
-    void WriteUint64(uint64_t n);                                                       // 0x0082b8e0
+    bool WriteUint8(uint8_t n);                                                         // 0x0082b880
+    bool WriteUint16(uint16_t n);                                                       // 0x0082b8a0
+    bool WriteUint32(uint32_t n);                                                       // 0x0082b8c0
+    bool WriteUint64(uint64_t n);                                                       // 0x0082b8e0
     Prop* NewProp();                                                                    // 0x0082b920
     Object* NewObject();                                                                // 0x0082b970
     bool WriteValue(Value& v, uint16_t type);                                           // 0x0082b9c0
@@ -299,6 +302,7 @@ public:
     Prop* ParseProp(EA::XML::Token* tok);                                               // 0x0082d480
     Prop* ParseProps(EA::XML::Token* tok);                                              // 0x0082d7b0
     Object* ParseObject(EA::XML::Token* tok);                                           // 0x0082d910
+    bool ProcessTokens();                                                               // 0x0082dc00
 };
 cSPUISerializeHelper::Prop g_CommentProp;             // @ 0x164E8A8 (returned for <prop propid="Comment">)
 cSPUISerializeHelper::Prop g_EmptyProps;              // @ 0x164E8B8 (returned for an empty <struct>)
@@ -512,9 +516,10 @@ namespace port_0082afe0 {
 extern TypeNameEntry gTypeNameTable[];
 }
 
-namespace port_0082afe0 {
+using port_0082afe0::gTypeNameTable;
+
 // @ 0x0082afe0
-unsigned short __stdcall LookupTypeName(const wchar_t* key)
+uint16_t cSPUISerializeHelper::LookupDataType(const wchar_t* key)
 {
     int lo = 0;
     int hi = 0x16;
@@ -529,7 +534,6 @@ unsigned short __stdcall LookupTypeName(const wchar_t* key)
             lo = mid + 1;
     } while (lo < hi);
     return 0;
-}
 }
 
 // @ 0x0082b060
@@ -700,20 +704,20 @@ void* cSPUISerializationAllocator::Allocate(unsigned int size, unsigned int alig
 }
 
 // @ 0x0082b880
-void cSPUISerializeHelper::WriteUint8(uint8_t n)
-{ mStream->Write(&n, 1); }
+bool cSPUISerializeHelper::WriteUint8(uint8_t n)
+{ return mStream->Write(&n, 1); }
 
 // @ 0x0082b8a0
-void cSPUISerializeHelper::WriteUint16(uint16_t n)
-{ mStream->Write(&n, 2); }
+bool cSPUISerializeHelper::WriteUint16(uint16_t n)
+{ return mStream->Write(&n, 2); }
 
 // @ 0x0082b8c0
-void cSPUISerializeHelper::WriteUint32(uint32_t n)
-{ mStream->Write(&n, 4); }
+bool cSPUISerializeHelper::WriteUint32(uint32_t n)
+{ return mStream->Write(&n, 4); }
 
 // @ 0x0082b8e0
-void cSPUISerializeHelper::WriteUint64(uint64_t n)
-{ mStream->Write(&n, 8); }
+bool cSPUISerializeHelper::WriteUint64(uint64_t n)
+{ return mStream->Write(&n, 8); }
 
 // @ 0x0082b920
 cSPUISerializeHelper::Prop* cSPUISerializeHelper::NewProp()
@@ -913,10 +917,30 @@ U16Vec* U16Vec::Setup(unsigned n, const void*)
   return this;
 }
 
+namespace eastl { extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int insertionSide); }  // 0x009216a0
+
 // @ 0x0082c000
-void RBTree::Insert(void* node, void* parent, void* where, int flag)
+RBTreeInsertResult RBTree::Insert(void* pNodeParent, const int* pValue, bool bForceToLeft)
 {
-  (void)node; (void)parent; (void)where; (void)flag;
+    int side;
+    do {
+        if (!bForceToLeft) {
+            if (pNodeParent != (char*)this + 4) {
+                if ((unsigned int)*pValue >= *(unsigned int*)((char*)pNodeParent + 16)) {
+                    side = 1;
+                    break;
+                }
+            }
+        }
+        side = 0;
+    } while (0);
+    char* pNodeNew = (char*)operator new[](20, kAllocNameUI, 0, 0, kEastlAllocFile, 209);
+    int* pNewValue = (int*)(pNodeNew + 16);
+    if (pNewValue)
+        *pNewValue = *pValue;
+    eastl::RBTreeInsert_009216a0(pNodeNew, pNodeParent, (char*)this + 4, side);
+    ++mCount;
+    return RBTreeInsertResult(pNodeNew);
 }
 
 // @ 0x0082c190
@@ -932,9 +956,26 @@ RLEHitMask::RLEHitMask()
   m1c = 0;
 }
 
+extern "C" char DATA_13eb938[];  // 0x013eb938
+
 // @ 0x0082c1d0
-void RLEHitMaskDestroy(RLEHitMask* p)
-{ (void)p; }
+// The deleting destructor, as a free function: drops the run buffer, restores
+// the base vtables and frees the mask when the flag's low bit is set.
+extern "C" RLEHitMask* __fastcall RLEHitMaskDestroy(RLEHitMask* self, int /*dummy*/, int flag)
+{
+    int buf = self->m14;
+    if (buf != 0 && *(int*)(buf - 4) != 0)
+        operator delete[]((void*)buf);
+    if (flag & 1) {
+        self->mpVtbl04 = (char*)kRefCountBaseVtbl;
+        self->mpVtbl00 = DATA_13eb938;
+        operator delete[](self);
+    } else {
+        self->mpVtbl04 = (char*)kRefCountBaseVtbl;
+        self->mpVtbl00 = DATA_13eb938;
+    }
+    return self;
+}
 
 inline EA::Allocator::ZoneObject::~ZoneObject() {}
 inline EA::ResourceMan::Factory::~Factory() {}
@@ -991,19 +1032,79 @@ bool cSPUISerializeHelper::WriteProp(Prop* p)
     return true;
 }
 
+struct TexMgr { void Dtor(); };                 // SPEngine/SPGraphicsTextureManager.cpp, 0x00833a80
+struct ImageAux { ImageAux* Init(); };          // SPEngine/SPGraphicsTextureManager.cpp, 0x00833790
+struct FixedPtrVec { void Free(); };            // UTFSpore_Win32/Document.cpp, 0x008e2b20
+namespace EA { namespace Allocator { class LinearAllocator; void __fastcall Reset(LinearAllocator* self); } }  // 0x00928dc0
+extern "C" char g_014613b8[];                   // ISerializer vtable
+
 // @ 0x0082c550
-void SerializeHelperNuke()
+void __fastcall SerializeHelperNuke(cSPUIDeserializeHelper* self)
 {
+    ((TexMgr*)self->mImageBinder)->Dtor();
+    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4));
+    *(void**)&self->mTempAlloc = g_014613b8;
+    self->mStringLocalizer.SP::cString::~cString();
+    ((FixedPtrVec*)&self->mObjects)->Free();
+    EA::IO::IStream* pStream = *(EA::IO::IStream**)&self->mStream;
+    if (pStream)
+        pStream->Release();
+}
+
+static __forceinline void FreeArray_0082c5a0(void* pVector)
+{
+    int* p = *(int**)pVector;
+    if (p && p[-1] != 0)
+        operator delete[](p);
 }
 
 // @ 0x0082c5a0
-void SerializeHelperNuke2()
+void __fastcall SerializeHelperNuke2(cSPUISerializeHelper* self)
 {
+    ((WorldMapStorage*)&self->mObjectBindings)->~WorldMapStorage();
+    ((WorldMapStorage*)&self->mXMLIDToObject)->~WorldMapStorage();
+    ((WorldMapStorage*)&self->mHitmaskBindings)->~WorldMapStorage();
+    ((WorldMapStorage*)&self->mTextureBindings)->~WorldMapStorage();
+    ((WorldMapStorage*)&self->mImageBindings)->~WorldMapStorage();
+    FreeArray_0082c5a0(&self->mAllValues);
+    FreeArray_0082c5a0(&self->mAllObjects);
+    ((WorldMapStorage*)&self->mTopLevelObjects)->~WorldMapStorage();
+    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4));
+    *(void**)&self->mTempAlloc = g_014613b8;
+    _ReadWriteBarrier();
+    EA::IO::IStream* pStream = *(EA::IO::IStream**)&self->mStream;
+    if (pStream)
+        pStream->Release();
 }
 
+extern "C" char g_013ec47c[];                   // ""
+extern "C" char g_0141a320[];                   // cSPUISerializationAllocator vtable
+struct DeserializeObjects_0082c770 { void* mpBegin; void* mpEnd; void* mpCapacity; int mPad0c; void* mpPool; int mPad14; char mBuffer[512]; };
+struct IRefCounted_0082c770 { virtual void AddRef(); };
+
 // @ 0x0082c770
-void SerializeHelperWrite3()
+cSPUIDeserializeHelper* __fastcall SerializeHelperWrite3(cSPUIDeserializeHelper* self, int, EA::IO::IStream* pStream, SerCollection* pOutputCollection)
 {
+    *(EA::IO::IStream**)&self->mStream = pStream;
+    if (pStream)
+        pStream->AddRef();
+    self->mOutput = pOutputCollection;
+    DeserializeObjects_0082c770* pObjects = (DeserializeObjects_0082c770*)&self->mObjects;
+    void* pBuffer = pObjects->mBuffer;
+    pObjects->mpPool = pBuffer;
+    pObjects->mpEnd = pBuffer;
+    pObjects->mpBegin = pBuffer;
+    pObjects->mpCapacity = (char*)pBuffer + 512;
+    self->mErrorMsg = g_013ec47c;
+    self->mFormatVersion = 0;
+    self->mStringLocalizer.SP::cString::cString();
+    *(void**)&self->mTempAlloc = g_014613b8;
+    ((EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4))->EA::Allocator::StackAllocator::StackAllocator(0, 0xffffffff, 0, 0, 0);
+    char* pImageBinder = self->mImageBinder;
+    *(void**)&self->mTempAlloc = g_0141a320;
+    ((ImageAux*)pImageBinder)->Init();
+    ((IRefCounted_0082c770*)pImageBinder)->AddRef();
+    return self;
 }
 
 // @ 0x0082c810
@@ -1303,6 +1404,249 @@ cSPUISerializeHelper::Object* cSPUISerializeHelper::ParseObject(EA::XML::Token* 
     return 0;
 }
 
+// Folded copies of the rbtree members ProcessTokens calls; each has one address for all the element types.
+namespace eastl {
+struct true_type {};
+struct rbtree_iterator_u32 { rbtree_node<uint32_t>* mpNode; };
+struct pair_iterator_bool { rbtree_iterator_u32 first; bool second; };
+rbtree_node_base* RBTreeIncrement(const rbtree_node_base* pNode);                       // 0x00921580
+}
+struct Tree_0082c6e0 {                                                                  // set<Object*>
+    eastl::pair_iterator_bool DoInsertValue(const uint32_t& value, eastl::true_type);   // 0x0082c6e0
+};
+struct KeyAndIndex {                                                                    // pair<Key, int>
+    EA::ResourceMan::Key first;
+    int second;
+    KeyAndIndex(const EA::ResourceMan::Key& key, int index) : first(key), second(index) {}
+};
+// eastl::map<K, V>::operator[] on the maps above (two folded instantiations).
+struct RbNodeBase {
+    RbNodeBase* mpNodeRight;    // +0x00
+    RbNodeBase* mpNodeLeft;     // +0x04
+    RbNodeBase* mpNodeParent;   // +0x08
+    uint32_t mColor;            // +0x0c
+};
+template<class K, class V> struct RbNode : RbNodeBase {
+    K first;                    // +0x10
+    V second;                   // +0x14
+};
+template<class K, class V> struct RbPair {
+    K first; V second;
+    RbPair(const K& k, const V& v) : first(k), second(v) {}
+    struct InitializeKey {};
+    RbPair(const K& k, InitializeKey) : first(k) {}
+};
+struct RbIterBase {
+    RbNodeBase* mpNode;
+    RbIterBase() : mpNode(0) {}
+    RbIterBase(RbNodeBase* n) : mpNode(n) {}
+    RbIterBase(const RbIterBase& o) : mpNode(o.mpNode) {}
+    RbIterBase(const RbIterBase& o, int& mappedValue) : mpNode(o.mpNode) { mappedValue = 0; }
+};
+struct ForceTag {
+    bool mValue;
+    ForceTag(bool v) : mValue(v) {}
+};
+template<class K, class V, class D> struct RbTreeMap {
+    typedef RbNode<K, V> node_type;
+    typedef RbPair<K, V> value_type;
+    uint32_t mAllocator;        // +0x00
+    RbNodeBase mAnchor;         // +0x04 (header node; root is mAnchor.mpNodeParent)
+    uint32_t mnSize;            // +0x14
+    uint32_t mCompare;          // +0x18
+
+    RbIterBase lower_bound(const K& key)
+    {
+        node_type* pCurrent = static_cast<node_type*>(mAnchor.mpNodeParent);
+        node_type* pRangeEnd = static_cast<node_type*>(&mAnchor);
+        while (pCurrent) {
+            if (!(pCurrent->first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = static_cast<node_type*>(pCurrent->mpNodeLeft);
+            } else {
+                pCurrent = static_cast<node_type*>(pCurrent->mpNodeRight);
+            }
+        }
+        return RbIterBase(pRangeEnd);
+    }
+
+    RbIterBase end() { return RbIterBase(&mAnchor); }
+
+    RbIterBase insert(RbIterBase position, const value_type& value)
+    {
+        return static_cast<D*>(this)->DoInsertValue(position, value, ForceTag(false));
+    }
+
+    __forceinline V& operator[](const K& key)     // inlined into the Index wrappers below
+    {
+        RbIterBase itLower(lower_bound(key));
+        if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
+            itLower = insert(itLower, value_type(key, V()));
+        }
+        return static_cast<node_type*>(itLower.mpNode)->second;
+    }
+};
+struct SerObject;
+struct Slot16 {
+    uint32_t a, b, c, d;
+    Slot16() : a(0), b(0), c(0), d(0) {}
+};
+struct XmlIdMap : RbTreeMap<uint32_t, Slot16, XmlIdMap> {               // mXMLIDToObject
+    // eastl::rbtree::DoInsertValue (thiscall, hidden return slot, iterator by value)
+    RbIterBase DoInsertValue(RbIterBase position, const value_type& value, ForceTag bForceToLeft); // 0x0082CAC0
+    Slot16& Index(const uint32_t& key);                                                            // 0x0082DAE0
+};
+struct ObjectBindingMap : RbTreeMap<SerObject*, int, ObjectBindingMap> { // mObjectBindings
+    RbIterBase DoInsertValue(RbIterBase position, const value_type& value, ForceTag bForceToLeft); // 0x0082CB90
+    int& Index(SerObject* const& key);                                                             // 0x0082DB80
+};
+extern "C" bool DATA_1544db0;                                                           // 0x01544db0: hit masks go inline
+
+template <typename Tree>
+inline KeyAndIndex& Lookup(Tree& tree, cSPUISerializeHelper::Value* const& value)
+{ return (KeyAndIndex&)((XmlIdMap&)tree).Index((const uint32_t&)value); }
+template <typename Tree, typename K>
+inline int& LookupInt(Tree& tree, const K& key)
+{ return ((ObjectBindingMap&)tree).Index((SerObject* const&)key); }
+template <typename Iterator>
+inline void Advance(Iterator& it) { *(eastl::rbtree_node_base**)&it = eastl::RBTreeIncrement(it.mpNode); }
+
+inline bool Contains(eastl::set<cSPUISerializeHelper::Object*>& objects, cSPUISerializeHelper::Object* const& object)
+{
+    typedef eastl::rbtree_node<cSPUISerializeHelper::Object*> Node;
+    Node* current = static_cast<Node*>(objects.mAnchor.mpNodeParent);
+    Node* rangeEnd = static_cast<Node*>(&objects.mAnchor);
+    while (current) {
+        if (!(current->mValue < object)) {
+            rangeEnd = current;
+            current = static_cast<Node*>(current->mpNodeLeft);
+        } else {
+            current = static_cast<Node*>(current->mpNodeRight);
+        }
+    }
+    return rangeEnd != &objects.mAnchor && !(object < rangeEnd->mValue);
+}
+
+// @ 0x0082dae0
+__declspec(noinline) Slot16& XmlIdMap::Index(const uint32_t& key)
+{
+    RbIterBase itLower(lower_bound(key));
+    if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
+        itLower = insert(itLower, value_type(key, Slot16()));
+    }
+    return static_cast<node_type*>(itLower.mpNode)->second;
+}
+
+// @ 0x0082db80
+__declspec(noinline) int& ObjectBindingMap::Index(SerObject* const& key)
+{
+    RbIterBase itLower(lower_bound(key));
+    if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
+        value_type v(key, value_type::InitializeKey());
+        RbIterBase inserted = DoInsertValue(RbIterBase(itLower, v.second), v, ForceTag(false));
+        itLower.mpNode = inserted.mpNode;
+    }
+    return static_cast<node_type*>(itLower.mpNode)->second;
+}
+
+// Parses the <graph> element, numbers every image, texture, hit mask and object, and writes the binary stream.
+// @ 0x0082dc00
+bool cSPUISerializeHelper::ProcessTokens()
+{
+    EA::XML::Token* graph = mTokenList;
+    for (;; graph = graph->mpNext) {
+        if (!graph || graph->mToken == 0)
+            return false;
+        if (graph->mToken == 1 && wcscmp(graph->msTokenName, L"graph") == 0)
+            break;
+    }
+    for (EA::XML::Token* t = graph->mpNext; t && t->mToken != 0 && t->mnDepth > graph->mnDepth; t = t->mpNext) {
+        if (t->mToken == 1 && t->mnDepth == graph->mnDepth + 1 && wcscmp(t->msTokenName, L"object") == 0) {
+            Object* object = ParseObject(t);
+            if (!object)
+                return false;
+            ((Tree_0082c6e0&)mTopLevelObjects).DoInsertValue((const uint32_t&)object, eastl::true_type());
+        }
+    }
+
+    for (int i = 0, count = (int)(mAllValues.mpEnd - mAllValues.mpBegin); i < count; ++i) {
+        EA::ResourceMan::Key key(0, 0, 0);
+        Value* value = mAllValues.mpBegin[i];
+        if (value->texturekey && EA::ResourceMan::ReadKey(value->texturekey, key))
+            Lookup(mTextureBindings, value) = KeyAndIndex(key, 0);
+        else if (value->imagekey && EA::ResourceMan::ReadKey(value->imagekey, key))
+            Lookup(mImageBindings, value) = KeyAndIndex(key, 0);
+        else if (value->hitmaskkey && EA::ResourceMan::ReadKey(value->hitmaskkey, key))
+            Lookup(mHitmaskBindings, value) = KeyAndIndex(key, 0);
+    }
+
+    int index = 0;
+    int imageCount = 0, textureCount = 0, hitmaskCount = 0, objectCount = 0;
+    for (KeyBindingMap::iterator it = mImageBindings.begin(); it != mImageBindings.end(); Advance(it), ++imageCount, ++index)
+        it->second.second = index;
+    for (KeyBindingMap::iterator it = mTextureBindings.begin(); it != mTextureBindings.end(); Advance(it), ++textureCount, ++index)
+        it->second.second = index;
+    for (KeyBindingMap::iterator it = mHitmaskBindings.begin(); it != mHitmaskBindings.end(); Advance(it), ++hitmaskCount, ++index)
+        it->second.second = index;
+    for (Object** it = mAllObjects.mpBegin; it != mAllObjects.mpEnd; ++it, ++index) {
+        LookupInt(mObjectBindings, *it) = index;
+        const wchar_t* const xmlid = (*it)->xmlid;
+        if (xmlid) {
+            uint32_t xmlID = wcstoul(xmlid, 0, 0);
+            if (xmlID > 0)
+                (Object*&)LookupInt(mXMLIDToObject, xmlID) = *it;
+        }
+        ++objectCount;
+    }
+    if (index > 6000)
+        return false;
+
+    WriteUint32(0xe3fe3fb8);
+    WriteUint16(3);
+    WriteUint16((uint16_t)imageCount);
+    WriteUint16((uint16_t)textureCount);
+    WriteUint16((uint16_t)hitmaskCount);
+    WriteUint16((uint16_t)objectCount);
+    for (KeyBindingMap::iterator it = mImageBindings.begin(); it != mImageBindings.end(); Advance(it))
+        mStream->Write(&it->second.first, sizeof(EA::ResourceMan::Key));
+    for (KeyBindingMap::iterator it = mTextureBindings.begin(); it != mTextureBindings.end(); Advance(it))
+        mStream->Write(&it->second.first, sizeof(EA::ResourceMan::Key));
+    for (KeyBindingMap::iterator it = mHitmaskBindings.begin(); it != mHitmaskBindings.end(); Advance(it)) {
+        EA::ResourceMan::Key key = it->second.first;
+        if (DATA_1544db0) {
+            if (!WriteHitmaskInline(key))
+                return false;
+        } else {
+            WriteUint8(0);
+            mStream->Write(&key, sizeof(key));
+        }
+    }
+    for (Object** it = mAllObjects.mpBegin; it != mAllObjects.mpEnd; ++it)
+        WriteUint32(wcstoul((*it)->clsid, 0, 0));
+    for (Object** it = mAllObjects.mpBegin; it != mAllObjects.mpEnd; ++it) {
+        Object* object = *it;
+        int propCount = 0;
+        if (object->firstProp && object->firstProp->dataType != 0) {
+            for (Prop* p = object->firstProp; p; p = p->nextProp)
+                ++propCount;
+        }
+        uint16_t header = (uint16_t)propCount;
+        if (Contains(mTopLevelObjects, object))
+            header = (uint16_t)(propCount | 0x8000);
+        WriteUint16(0x5ff5);
+        const uint16_t objectIndex = (uint16_t)LookupInt(mObjectBindings, object);
+        mStream->Write(&objectIndex, sizeof(objectIndex));
+        WriteUint16(header);
+        if (propCount) {
+            for (Prop* p = object->firstProp; p; p = p->nextProp)
+                WriteProp(p);
+        }
+    }
+    WriteUint16(0x5ff5);
+    WriteUint16(0xffff);
+    return WriteUint32(0x1c01c047);
+}
+
 // globals this file uses, with the values the game starts with
 extern "C" char DATA_141a134[32] = { 19, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // 0x0141a134
 
@@ -1313,41 +1657,96 @@ __declspec(noinline) const wchar_t* cSPUISerializeHelper::FindAttr(EA::XML::Toke
   const unsigned short* const key = (const unsigned short*)attr;
   if (t->m4 != 1) return 0;
   for (int i = 0; i < t->mCount; ++i) {
-    if (CmpStr16(t->mEntries[i].mpName, key) == 0) return (const wchar_t*)t->mEntries[i].mValue;
+    if (wcscmp((const wchar_t*)t->mEntries[i].mpName, (const wchar_t*)key) == 0) return (const wchar_t*)t->mEntries[i].mValue;
   }
   return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0141a154[];
+struct il2c_m1_0082abd0 {
+    __forceinline int f_s0082abd0() {
+        int t1023;
+        int t1025;
+        t1023 = (int)(*(int*)((char*)((int)this) + 16));
+        t1025 = (int)(t1023 - (int)*(int*)((char*)((int)this) + 12));
+        return t1025;
+    }
+};
+struct il2c_m2_0082abd0 {
+    __forceinline void f_s0082abd0(int t1002) {
+        int t1008;
+        int t1009;
+        int t1010;
+        int t1012;
+        int t1013;
+        int t1015;
+        int t1018;
+        t1008 = (int)(*(int*)((char*)(t1002) + 20));
+        t1009 = (int)(*(int*)((char*)((int)this) + 16));
+        t1010 = (int)(*(int*)((char*)(t1002) + 12));
+        t1012 = (int)(t1008 + t1008);
+        t1013 = (int)(t1009 + t1012);
+        do {
+            if ((unsigned int)(t1013) > (unsigned int)*(int*)((char*)((int)this) + 8)) {
+                t1015 = (int)((EA::Allocator::LinearAllocator*)((int)this))->AllocateNewBlock((unsigned int)t1012);
+                if ((unsigned char)(t1015) == (unsigned char)0) {
+                    break;
+                }
+            }
+            t1018 = (int)(*(int*)((char*)((int)this) + 16));
+            memcpy((void*)((unsigned int)(t1018)), (const void*)((unsigned int)(t1010)), (unsigned int)((unsigned int)(t1012)));
+            *(int*)((char*)((int)this) + 16) += t1012;
+        } while (0);
+    }
+};
 // @ 0x0082abd0
 __declspec(noinline) const wchar_t* cSPUISerializeHelper::GetTokenText(EA::XML::Token* token)
 {
-  Alloc* const self = (Alloc*)this;
-  const Blk* b = (const Blk*)token;
-  if (!b->pNext || b->pNext->mTag != 4) return (const wchar_t*)b->mData;
-  // Access mAlloc through `this` (retail rebuilds &mAlloc after the loop and spills the
-  // incoming ecx to a home slot; cl keeps `this` in esi instead).
-  while (b) {
-    if (b->mTag != 4) break;
-    unsigned n = b->mCount * 2;
-    if (self->mAlloc.mCur + n <= self->mAlloc.mCap || ((EA::Allocator::LinearAllocator*)&self->mAlloc)->AllocateNewBlock(n)) {
-      memcpy((void*)self->mAlloc.mCur, b->mData, n);
-      self->mAlloc.mCur += n;
+    int t1002 = (int)token;
+    int t1003 = *(int*)t1002;
+    if (t1003 != 0) {
+        if (*(int*)((char*)t1003 + 4) == 4) {
+            for (;;) {
+                if (*(int*)((char*)t1002 + 4) == 4) {
+                    ((il2c_m2_0082abd0*)((int)((int)this + 16)))->f_s0082abd0(t1002);
+                    t1002 = *(int*)t1002;
+                    if (t1002 != 0) {
+                        continue;
+                    }
+                }
+                break;
+            }
+            int t1024 = (int)this + 16;
+            if ((((il2c_m1_0082abd0*)((int)((int)this + 16)))->f_s0082abd0()) == 0) {
+                return (const wchar_t*)(0);
+            }
+            do {
+                if ((unsigned int)(*(int*)((char*)t1024 + 16) + 2) > (unsigned int)*(int*)((char*)t1024 + 8)) {
+                    if ((unsigned char)((int)((EA::Allocator::LinearAllocator*)t1024)->AllocateNewBlock(2)) == (unsigned char)0) {
+                        break;
+                    }
+                }
+                int t1037 = *(int*)((char*)t1024 + 16);
+                *(unsigned short*)t1037 = (unsigned short)(unsigned short)((unsigned short)(*(unsigned short*)g_0141a154));
+                *(int*)((char*)t1024 + 16) += 2;
+            } while (0);
+            int t1039 = *(int*)((char*)t1024 + 16);
+            _ReadWriteBarrier();
+            int t1041 = *(int*)((char*)t1024 + 8);
+            int t1042 = *(int*)((char*)this + 28);
+            _ReadWriteBarrier();
+            int t1044 = (t1039 + 7) & (-8);
+            *(int*)((char*)t1024 + 16) = t1044;
+            if ((unsigned int)t1044 > t1041) {
+                *(int*)((char*)t1024 + 16) = t1041;
+            }
+            *(int*)((char*)t1024 + 12) = *(int*)((char*)t1024 + 16);
+            return (const wchar_t*)(t1042);
+        }
     }
-    b = b->pNext;
-  }
-  if (self->mAlloc.mCur != self->mAlloc.mBase) {
-    uint32_t old = self->mAlloc.mBase;
-    if (self->mAlloc.mCur + 2 <= self->mAlloc.mCap || ((EA::Allocator::LinearAllocator*)&self->mAlloc)->AllocateNewBlock(2)) {
-      *(unsigned short*)self->mAlloc.mCur = g_abWord;
-      self->mAlloc.mCur += 2;
-    }
-    unsigned aligned = (self->mAlloc.mCur + 7) & ~7u;
-    self->mAlloc.mCur = aligned;
-    if (aligned > self->mAlloc.mCap) self->mAlloc.mCur = self->mAlloc.mCap;
-    self->mAlloc.mBase = self->mAlloc.mCur;
-    return (const wchar_t*)old;
-  }
-  return 0;
+    return (const wchar_t*)(*(int*)((char*)t1002 + 12));
 }
 
 

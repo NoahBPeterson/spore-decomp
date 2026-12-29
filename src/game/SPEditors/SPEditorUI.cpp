@@ -28,6 +28,7 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "SP/cRenderer.h"
 #include "EA/Audio/IPrimitive.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cSPPaletteItemUIOneClickPaint.h"
 #include "SP/cStarManager.h"
 #include "SP/GonzagoSystems.h"
@@ -74,6 +75,7 @@ public:
 };
 class cAppModeEditorBase_s0057_3520 {  // defined in SPEditors/SPAppModeEditorBase.cpp
 public:
+    void SetActiveBlock(struct cEditorBlock* block, int handle);  // 0x00573c00
     bool IsOverLimit();  // 0x00573950
     void OnEnter();  // 0x00573fb0
 };
@@ -85,6 +87,8 @@ public:
 };
 class cAppModeEditorBase_s0058_9ce0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
 public:
+    void Redo();  // 0x0058a950
+    void Undo(char postMsg, char isRedo);  // 0x0058a5a0
     void LoadModel(int mode, int a, int b);  // 0x0058a350
 };
 class cAppModeEditorBase_s0058_cee0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -113,6 +117,9 @@ struct cGalaxyGameEntryImpl {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
     void UpdateLoginButton(char);  // 0x00de5040
     void FUN_00de52d0();  // 0x00de52d0
     void FUN_00de4c20(char);  // 0x00de4c20
+    void OnBrowserClosed();  // 0x00de4630
+    void ShowSaveDialog();   // 0x00de5260
+    void ShowPublish(char);  // 0x00de53d0
 };
 struct cEditor {  // defined in SPEditors/SPAppModeEditorBase.cpp
     bool IsLimitAllowed();  // 0x00573050
@@ -125,6 +132,7 @@ struct Cam {  // defined in SPEditors/_at_005a0000.cpp
 namespace SP {
 struct cAppModeEditorBase_s0057_18f0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void StopFade();  // 0x005724a0
+    void ShowTutorial();  // 0x00572260
 }; }
 namespace SP {
 struct cAppModeEditorBasePhoto {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -481,6 +489,7 @@ struct cEditorModel {
 };
 }
 namespace SP {
+class cEditorModel_s005d_cd80;
 class cAppModeEditorBase_s005d_bd20 {
 public:
 #define PH(n) virtual void ph##n();
@@ -493,7 +502,9 @@ public:
     uint32_t GetBrowserLayout();                  // 0x005723E0
     bool CanEditAssets();                         // 0x00573950
     void ExecuteCommand(bool bFlag, int arg);     // 0x005802F0
-    char pad04[0x358 - 4];
+    char pad04[0x98 - 4];
+    cEditorModel_s005d_cd80* mpEditorModel;       // +0x98
+    char pad9c[0x358 - 0x9c];
     cEditorPlayModeController* mpPlayModeController;   // +0x358
 };
 }
@@ -784,14 +795,6 @@ class cEditorModel_s005d_cd80 {
 };
 }
 namespace SP {
-class cAppModeEditorBase_s005d_cd80 {
- public:
-  bool IsPaintModeAvailable();            // 0xb1e4d0
-  char pad00[0x98];
-  cEditorModel_s005d_cd80* mpEditorModel;  // +0x98
-};
-}
-namespace SP {
 class cEditorHistory {  // FUN_005d60c0 target (global at 0x15eebec)
  public:
   void SetModelType(uint32_t type);
@@ -864,7 +867,7 @@ class cSPEditorUI_s0063_7f80 : public cSPUIAssetBrowserCallback_s005d_cd80, publ
   cSPUILayout_s005d_cd80 mLayout;                                  // +0x14
   cSPUILayout_s005d_cd80 mSharedLayout;                            // +0x2c
   cSPUILayout_s005d_cd80 mCameraControlsLayout;                    // +0x44
-  cAppModeEditorBase_s005d_cd80* mApp;                             // +0x5c
+  cAppModeEditorBase_s005d_bd20* mApp;                             // +0x5c
   int mUIEditorMode;                                    // +0x60
   IWindow_s005d_cd80* mWinLeftPanelFrame;                          // +0x64
   IWindow_s005d_cd80* mWinPartPaletteRoot;                         // +0x68
@@ -915,6 +918,7 @@ class cSPEditorUI_s0063_7f80 : public cSPUIAssetBrowserCallback_s005d_cd80, publ
   void UpdateUIBasedOnModelSaveability();  // 0x005dd7a0 (SP::cSPEditorUI::UpdateUIBasedOnModelSaveability)
   uint32_t GetWarning(bitset128 flags);
   void SetMode(int mode);  // 0x005dda30 (SP::cSPEditorUI::SetMode)
+  bool DoCommand(int cmd);  // 0x005dfd00 (SP::cSPEditorUI::DoCommand)
 };
 }
 // ---- items of slice s005dcd80 end
@@ -1197,7 +1201,7 @@ void KillSeti(int arg);  // 0x004a88d0
 struct EditorFrame {
     char pad[0xcc];
     int mcc;              // +0xcc
-    void FUN_005df8d0();
+    void DoNoSaveAndExit();
 };
 struct DialogTarget { };
 struct EditorFrame2 {
@@ -1320,7 +1324,8 @@ struct EUI {
     AppBase* app;                 // +0x5c
     char pad60[0x40];
     uint8_t ma0;                  // +0xa0
-    char pada1[0x13];
+    char pada1[7];
+    ResKeyFor579720 mDroppedKey;  // +0xa8
     char mb4[8];                  // +0xb4 callout target
     ResKeyFor579720 mkey;                   // +0xbc
     uint32_t mc8;                 // +0xc8
@@ -1340,8 +1345,9 @@ struct EUI {
     uint32_t mf8;                 // +0xf8
     uint32_t mfc;                 // +0xfc
 
-    void FUN_005dec10(uint32_t a);
-    void FUN_005def30(uint32_t param);
+    void OnFileDrop(const EA::ResourceMan::Key& key);
+    void DoFinalCommand(uint32_t a);
+    void DoDialogEnd(uint32_t param);
     void FUN_005df470(uint32_t cmd, int b);
     bool FUN_005df8f0(ResKeyFor579720 key);
     void FUN_005dca00(Bits128 k);
@@ -1400,7 +1406,6 @@ struct cTextDisplayHost {
     virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
     virtual cTextDisplay* GetTextDisplay();                               // 20
 };
-cTextDisplayHost* TextDisplayHost();                                     // 0x0067de40
 struct cAchievementsController {
     void AwardAchievement(uint32_t id);                                   // 0x00676710
 };
@@ -1505,40 +1510,82 @@ public:
 
     virtual bool DoMessage(uint32_t messageID, void* pMessage);          // overrides cEditorMessageHandler's
 
-    void OnBrowserClosed();                  // 0x00de4630
-    void ShowSaveDialog();                   // 0x00de5260
     void LoadModel(int id, int a);          // 0x00de86d0
     void LockUI(bool b);                     // 0x00de4bc0
     bool IsPaused();                         // 0x00de4c00
-    void ShowPublish(int a);                 // 0x00de53d0
     void PreparePublish();                   // 0x00de4b00
 };
 // ---- items of slice s00de8ad0 end
 
+extern "C" unsigned char g_015d8608[];
+extern "C" unsigned char g_015d860c[];
+extern "C" unsigned char g_015d86d8[];
+extern "C" unsigned char g_015d86e4[];
+extern "C" unsigned char g_015d86fc[];
+extern "C" unsigned char g_015d87bc[];
+extern "C" unsigned char g_015d884c[];
+extern "C" unsigned char g_015d8a40[];
+#pragma pack(push, 1)
+struct Fr0_004bd850 {
+    int v_l8;
+};
+#pragma pack(pop)
+struct il2c_bfs_8_8_s004bd850 { unsigned int pad : 8; unsigned int f : 8; };
+__forceinline void il2c_bf_8_8_s004bd850(void* p, unsigned int x) { ((il2c_bfs_8_8_s004bd850*)p)->f = x; }
+struct il2c_bfs_16_8_s004bd850 { unsigned int pad : 16; unsigned int f : 8; };
+__forceinline void il2c_bf_16_8_s004bd850(void* p, unsigned int x) { ((il2c_bfs_16_8_s004bd850*)p)->f = x; }
+template<class T> __forceinline T il2c_k_s004bd850(T v) { return v; }
+struct ResourceKey;
+bool GetCreatorType(ResourceKey const *);
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { EA::UTFWin::IWindowMgr * WindowManager(); }
+class cSPUILayoutManager;
+namespace SPUIHelpers { cSPUILayoutManager * GetLayoutManager(); }
+struct cBakeManager_s005d_60c0 { void Invalidate(wchar_t const *); };
 // @ 0x004bd850
 uint32_t FUN_004bd850(uint32_t key)
 {
-    switch (key) {
-    case 0x6fd7d545: {
-        PackedKeyUnion u;
-        u.raw = 0;
-        u.f.b4 = 1;
-        u.f.b2 = 0x60;
-        u.f.b1 = 0x60;
-        return u.raw;
+    Fr0_004bd850 fb;
+    switch ((unsigned int)((key))) {
+    case 1876415813:
+        L4bd916:;
+        fb.v_l8 = 0;
+        fb.v_l8 = fb.v_l8 & 1073741823 | 1073741824;
+        il2c_bf_16_8_s004bd850(&(fb.v_l8), 96);
+        il2c_bf_8_8_s004bd850(&(fb.v_l8), 96);
+        return (uint32_t)((fb.v_l8));
+    case -428015832:
+        L4bd96b:;
+        return (uint32_t)((*(int*)g_015d86fc));
+    case -235225003:
+        L4bd972:;
+        return (uint32_t)((*(int*)g_015d860c));
+    case 1023870682:
+        L4bd979:;
+        return (uint32_t)((*(int*)g_015d86d8));
+    case -1758077529:
+        L4bd980:;
+        return (uint32_t)((*(int*)g_015d86d8));
+    case 913559295:
+        L4bd987:;
+        return (uint32_t)((*(int*)g_015d884c));
+    case 845915332:
+        L4bd98e:;
+        return (uint32_t)((*(int*)g_015d860c));
+    case -1938853018:
+        L4bd995:;
+        return (uint32_t)((*(int*)g_015d8a40));
+    case -4465938:
+        L4bd99c:;
+        return (uint32_t)((*(int*)g_015d86e4));
+    case 1029983749:
+        L4bd9a3:;
+        return (uint32_t)((*(int*)g_015d87bc));
+    case 1190430197:
+        L4bd9aa:;
+        return (uint32_t)((*(int*)g_015d8608));
     }
-    case 0xe67cff28: return g_15d86fc;
-    case 0xf1fac055: return g_15d860c;
-    case 0x3d0706da: return g_15d86d8;
-    case 0x9735dda7: return g_15d86d8;
-    case 0x3673ceff: return g_15d884c;
-    case 0x326ba4c4: return g_15d860c;
-    case 0x8c6f7366: return g_15d8a40;
-    case 0xffbbdaee: return g_15d86e4;
-    case 0x3d644e05: return g_15d87bc;
-    case 0x46f485f5: return g_15d8608;
-    default: return key;
-    }
+    return (uint32_t)(key);
 }
 
 // @ 0x005dc190
@@ -1971,22 +2018,33 @@ void cSPEditorUI_s0063_7f80::SelectCurrentTypeInGrid()
 }
 }  // namespace SP
 
+struct il2c_vc0_s005dd250 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_01519928[];
+extern "C" unsigned char g_01519934[];
+extern "C" unsigned char g_015eebec[];
 // @ 0x005dd250
 namespace SP {
 void cSPEditorUI_s0063_7f80::ShowSaveDialog()
 {
-  cString str;
-  mCurrentCommand = 0x10a;
-  cEditorHistory* history = gEditorHistory;
-  history->SetModelType(mApp->mpEditorModel->GetModelType());
-  if (GetCreatorType((const ResourceKey *)&mApp->mpEditorModel->mKey)) {
-    mCurrentDialogID = kDialogSaveA.mID;
-    LoadModel(0, &kDialogSaveA);
-    ((SP::cSPEditorUI_s005d_cd80*)this)->UpdateSaveButtons();
-  } else {
-    mCurrentDialogID = kDialogSaveB.mID;
-    LoadModel(mDialogResultCallback, &kDialogSaveB);
-  }
+    int v_l20[5];
+    ((SP::cString*)&v_l20)->SP::cString::cString();
+    mCurrentCommand = 266;
+    int t1016 = (int)(*(int*)g_015eebec);
+    ((cBakeManager_s005d_60c0*)t1016)->Invalidate((wchar_t const *)((int)((il2c_vc0_s005dd250*)*(int*)((char*)(*(int*)&mApp) + 152))->s1()));
+    int t1022 = *(int*)((char*)(*(int*)&mApp) + 152) + 12;
+    if ((unsigned char)(int)GetCreatorType((ResourceKey const *)t1022) != 0) {
+        mCurrentDialogID = (int)(*(int*)g_01519928);
+        ((void(__cdecl*)(...))&FUN_00809db0)(0, g_01519928);
+        ((SP::cSPEditorUI_s005d_cd80*)this)->UpdateSaveButtons();
+        ((SP::cString*)&v_l20)->SP::cString::~cString();
+        return;
+    }
+    mCurrentDialogID = (int)(*(int*)g_01519934);
+    ((void(__cdecl*)(...))&FUN_00809db0)((unsigned int)((int)this + 180), g_01519934);
+    ((SP::cString*)&v_l20)->SP::cString::~cString();
 }
 }  // namespace SP
 
@@ -2133,15 +2191,19 @@ uint32_t cSPEditorUI_s0063_7f80::GetWarning(bitset128 flags)
 {
   bitset128 maskedA = gFlagsA & ~g_mec;
   bitset128 maskedB = *(const bitset128*)&SP::Editor::kDefaultValidationLevel & ~g_mec;
+  EA::ResourceMan::Key key(0, 0xb1b104, 0x490f6945);
   bool noA = !FUN_004f3d60(*(Bits128*)&flags, *(Bits128*)&maskedA);
   bool noB = !FUN_004f3d60(*(Bits128*)&flags, *(Bits128*)&maskedB);
-  uint32_t id;
-  if (noB)
-    id = noA ? 0xf207647f : 0x7b355311;
+  if (noB && noA)
+    key.mInstance = 0xf207647f;
+  else if (noB)
+    key.mInstance = 0x7b355311;
+  else if (noA)
+    key.mInstance = 0xb129f37e;
   else
-    id = noA ? 0xb129f37e : 0xa1520d7f;
-  if (((SP::cSPEditorUI_s005d_cd80*)this)->OnPaletteDrop(*(cRect16*)&flags, *(cRect16*)&((cAppModeEditorBase_s0057_9e20*)mApp)->GetDefaultMask(), EA::ResourceMan::Key(id, 0xb1b104, 0x490f6945)))
-    return id;
+    key.mInstance = 0xa1520d7f;
+  if (((SP::cSPEditorUI_s005d_cd80*)this)->OnPaletteDrop(*(cRect16*)&flags, *(cRect16*)&((cAppModeEditorBase_s0057_9e20*)mApp)->GetDefaultMask(), key))
+    return key.mInstance;
   return 0;
 }
 }  // namespace SP
@@ -2181,7 +2243,7 @@ void cSPEditorUI_s0063_7f80::SetMode(int mode)
       if (IWindow_s005d_cd80* w = FindWindowByID(0xb006ef6e))
         w->SetFlag(1, true);
       if (IWindow_s005d_cd80* w = FindWindowByID(0x1140129d))
-        w->SetFlag(1, mApp->IsPaintModeAvailable());
+        w->SetFlag(1, ((::AppMode*)mApp)->IsAvailable());
       break;
     }
   }
@@ -2287,7 +2349,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         float r[4];
         r[0] = area[0]; r[1] = area[1]; r[2] = area[2]; r[3] = area[3];
         mClick.p->SetArea(r);
-        mClick.p->SetSize((r[2] - r[0]) * 0.5f, (r[3] - r[1]) * 0.5f);
+        mClick.p->SetSize((r[2] - r[0]) * 2.0f, (r[3] - r[1]) * 2.0f);
         mClick.p->SetLayoutId(0x52dac0d);
         mClick.p->GetParent()->AddChild(mClick.p);
 
@@ -2455,27 +2517,180 @@ void EditorUI::EnableBasicEditorButtons(int a, char b)
     ((SP::cSPEditorUI_s005d_cd80*)this)->EnableUndoRedo(on);
 }
 
+struct il2c_vc0_s005de870 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65();
+    virtual void s66(int);
+};
+struct il2c_vc2_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65();
+    virtual void s66(int);
+};
+struct il2c_vc3_s005de870 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc5_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc6_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(int);
+};
+struct il2c_vc7_s005de870 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65();
+    virtual void s66(int);
+};
+struct il2c_vc9_s005de870 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc10_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc11_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc12_s005de870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(int);
+};
+struct il2c_vc13_s005de870 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x005de870
 bool EditorUI::Shutdown()
 {
-    if (mfe8) {
-        ((::cSPUIChoiceDialog*)mfe8)->Close();
-        if (mfe8) {
-            WinCtl* o = mfe8;
-            mfe8 = 0;
-            o->Release();
+    int t1003 = (int)this;
+    int t1004 = *(int*)&mfe8;
+    int t1005 = 0;
+    if (t1004 != t1005) {
+        ((cSPUIChoiceDialog*)t1004)->Close();
+        int t1009 = *(int*)&mfe8;
+        if (t1009 != t1005) {
+            *(int*)&mfe8 = t1005;
+            ((il2c_vc0_s005de870*)t1009)->s1();
         }
     }
     SP::WindowManager();
-    Widget* world = ((Widget*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa));
-    ((SP::cSPEditorUI_s0063_7f80*)this)->SetInputBlocked(1);
-    world->RemoveWinProc((char*)this + 4);
-    ((SP::cSPEditorUI_s005d_cd80*)this)->StopListeningToMessages();
-    mLayout.Shutdown();
-    mCamera.Shutdown();
-    mPalette.Shutdown();
-    DetachPair((Widget**)&mBlock, (Widget**)&mBlockProc);
-    DetachPair((Widget**)&mClick, (Widget**)&mClickProc);
+    int t1027 = ((int)((cSPUILayoutManager*)((int)SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(95787258));
+    ((SP::cSPEditorUI_s0063_7f80*)t1003)->SetInputBlocked(true);
+    int t1032 = t1003 + 4;
+    int& t1032_r = t1032;
+    ((il2c_vc1_s005de870*)t1027)->s66((int)t1032_r);
+    ((SP::cSPEditorUI_s005d_cd80*)t1003)->StopListeningToMessages();
+    ((cSPUILayout*)(t1003 + 20))->Shutdown(true);
+    ((cSPUILayout*)(t1003 + 44))->Shutdown(true);
+    ((cSPUILayout*)(t1003 + 68))->Shutdown(true);
+    int t1054 = *(int*)((char*)t1003 + 140);
+    if (t1054 != t1005) {
+        int t1056 = *(int*)((char*)t1003 + 144);
+        if (t1056 != t1005) {
+            ((il2c_vc2_s005de870*)t1054)->s66(t1056);
+            int t1062 = *(int*)((char*)t1003 + 144);
+            if (t1062 != t1005) {
+                *(int*)((char*)t1003 + 144) = t1005;
+                ((il2c_vc3_s005de870*)t1062)->s1();
+            }
+        }
+        if (((int)((il2c_vc4_s005de870*)*(int*)((char*)t1003 + 140))->s4()) != 0) {
+            ((il2c_vc6_s005de870*)((int)((il2c_vc5_s005de870*)*(int*)((char*)t1003 + 140))->s4()))->s55(*(int*)((char*)t1003 + 140));
+        }
+        int t1087 = *(int*)((char*)t1003 + 140);
+        if (t1087 != t1005) {
+            *(int*)((char*)t1003 + 140) = t1005;
+            ((il2c_vc7_s005de870*)t1087)->s1();
+        }
+    }
+    int t1093 = *(int*)((char*)t1003 + 120);
+    if (t1093 != t1005) {
+        int t1094 = *(int*)((char*)t1003 + 124);
+        if (t1094 != t1005) {
+            ((il2c_vc8_s005de870*)t1093)->s66(t1094);
+            int t1100 = *(int*)((char*)t1003 + 124);
+            if (t1100 != t1005) {
+                *(int*)((char*)t1003 + 124) = t1005;
+                ((il2c_vc9_s005de870*)t1100)->s1();
+            }
+        }
+        if (((int)((il2c_vc10_s005de870*)*(int*)((char*)t1003 + 120))->s4()) != 0) {
+            ((il2c_vc12_s005de870*)((int)((il2c_vc11_s005de870*)*(int*)((char*)t1003 + 120))->s4()))->s55(*(int*)((char*)t1003 + 120));
+        }
+        int t1125 = *(int*)((char*)t1003 + 120);
+        if (t1125 != t1005) {
+            *(int*)((char*)t1003 + 120) = t1005;
+            ((il2c_vc13_s005de870*)t1125)->s1();
+        }
+    }
     return true;
 }
 
@@ -2493,38 +2708,103 @@ void EditorUI::FUN_005de9e0()
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_013f925c[];
+extern "C" unsigned char g_013f92a0[];
+extern "C" unsigned char g_013f92b0[];
+extern "C" unsigned char g_013f92c0[];
+extern "C" unsigned char g_013f92dc[];
+extern "C" unsigned char g_014426a0[];
 // @ 0x005dea60
 EditorUI* EditorUI::Construct()
 {
-    vt4 = vtblB_14426a0;
-    vt8 = vtblB_13eb384;
-    vtc = vtblB_13ec458;
-    f10 = 0;
-    vt0 = vtblA_13f92dc;
-    vt4 = vtblA_13f92c0;
-    vt8 = vtblA_13f92b0;
-    vtc = vtblA_13f92a0;
-    mLayout.Ctor();
-    mCamera.Ctor();
-    mPalette.Ctor();
-    mApp = 0; f60 = 0; mBudget = 0; mComplexity = 0; mHighlight = 0; mCapture = 0; mGrid = 0;
-    mClick.p = 0; mClickProc.p = 0; f80 = 0; f84 = 0; mTooltip.p = 0; mBlock.p = 0; mBlockProc.p = 0;
-    mFade = 0; f9c = 0;
-    fa0 = 0; fa2 = 0; fa3 = (char)0xff; fa1 = 1;
-    fa8 = 0; fac = 0; fb0 = 0;
-    fb4 = vtblC_13f925c;
-    fbc = 0; fc0 = 0; fc4 = 0; fcc = 0;
-    fd0 = 1; fd1 = 1;
-    fd8 = 0; fdc = 0; fe0 = 0; fd4 = 0;
-    fe4 = 0; fe5 = 0; mfe8 = 0; fec = 0; ff0 = 0; ff4 = 0; ff8 = 0; ffc = 0;
-    f100 = 0; f101 = 0; f102 = 0; f103 = 1; f104 = 0; f105 = 0; f106 = 1;
-    f108 = 0; f10c = 0; f110 = 0; f114 = 0; f118 = 0; f11c = 0; f120 = 0; f124 = 0; f128 = 0;
-    fb8 = this;
-    return this;
+    int t1003 = (int)this;
+    *(int*)((char*)t1003 + 4) = (int)g_014426a0;
+    *(int*)((char*)t1003 + 8) = (int)g_013eb384;
+    char* op1 = (char*)t1003 + 12;
+    *(int*)op1 = (int)g_013ec458;
+    _ReadWriteBarrier();
+    int t1004 = 0;
+    *(int*)((char*)t1003 + 16) = t1004;
+    int t1005 = (int)(t1003 + 20); int& ax1 = t1005;
+    *(int*)t1003 = (int)g_013f92dc;
+    *(int*)((char*)t1003 + 4) = (int)g_013f92c0;
+    *(int*)((char*)t1003 + 8) = (int)g_013f92b0;
+    *(int*)((char*)t1003 + 12) = (int)g_013f92a0;
+    _ReadWriteBarrier();
+    ((cSPUILayout*)ax1)->cSPUILayout::cSPUILayout();
+    ((cSPUILayout*)(t1003 + 44))->cSPUILayout::cSPUILayout();
+    ((cSPUILayout*)(t1003 + 68))->cSPUILayout::cSPUILayout();
+    *(int*)((char*)t1003 + 92) = t1004;
+    *(int*)((char*)t1003 + 96) = t1004;
+    *(int*)((char*)t1003 + 100) = t1004;
+    *(int*)((char*)t1003 + 104) = t1004;
+    *(int*)((char*)t1003 + 108) = t1004;
+    *(int*)((char*)t1003 + 112) = t1004;
+    *(int*)((char*)t1003 + 116) = t1004;
+    *(int*)((char*)t1003 + 120) = t1004;
+    *(int*)((char*)t1003 + 124) = t1004;
+    *(int*)((char*)t1003 + 128) = t1004;
+    *(int*)((char*)t1003 + 132) = t1004;
+    *(int*)((char*)t1003 + 136) = t1004;
+    *(int*)((char*)t1003 + 140) = t1004;
+    *(int*)((char*)t1003 + 144) = t1004;
+    *(int*)((char*)t1003 + 152) = t1004;
+    *(int*)((char*)t1003 + 156) = t1004;
+    *(unsigned char*)((char*)t1003 + 160) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 162) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 163) = 255;
+    _ReadWriteBarrier();
+    unsigned char t1017 = 1;
+    *(unsigned char*)((char*)t1003 + 161) = (unsigned char)t1017;
+    *(int*)((char*)t1003 + 168) = t1004;
+    *(int*)((char*)t1003 + 172) = t1004;
+    *(int*)((char*)t1003 + 176) = t1004;
+    *(int*)((char*)t1003 + 180) = (int)g_013f925c;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1003 + 188) = t1004;
+    *(int*)((char*)t1003 + 192) = t1004;
+    *(int*)((char*)t1003 + 196) = t1004;
+    *(int*)((char*)t1003 + 204) = t1004;
+    *(unsigned char*)((char*)t1003 + 208) = (unsigned char)t1017;
+    *(unsigned char*)((char*)t1003 + 209) = (unsigned char)t1017;
+    *(int*)((char*)t1003 + 216) = t1004;
+    *(int*)((char*)t1003 + 220) = t1004;
+    *(int*)((char*)t1003 + 224) = t1004;
+    *(int*)((char*)t1003 + 212) = t1004;
+    *(unsigned char*)((char*)t1003 + 228) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 229) = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1003 + 232) = t1004;
+    *(unsigned char*)((char*)t1003 + 236) = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1003 + 240) = t1004;
+    *(unsigned char*)((char*)t1003 + 244) = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1003 + 248) = t1004;
+    *(int*)((char*)t1003 + 252) = t1004;
+    *(unsigned char*)((char*)t1003 + 256) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 257) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 258) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 259) = (unsigned char)t1017;
+    *(unsigned char*)((char*)t1003 + 260) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 261) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 262) = (unsigned char)t1017;
+    *(int*)((char*)t1003 + 264) = t1004;
+    *(unsigned char*)((char*)t1003 + 268) = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1003 + 272) = t1004;
+    *(unsigned char*)((char*)t1003 + 276) = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1003 + 280) = t1004;
+    *(int*)((char*)t1003 + 284) = t1004;
+    *(int*)((char*)t1003 + 288) = t1004;
+    *(int*)((char*)t1003 + 292) = t1004;
+    *(int*)((char*)t1003 + 296) = t1004;
+    *(int*)((char*)t1003 + 184) = t1003;
+    return (EditorUI*)t1003;
 }
 
 // @ 0x005dec10
-void EUI::FUN_005dec10(uint32_t a)
+void EUI::DoFinalCommand(uint32_t a)
 {
     switch (a) {
     case 0x100: {
@@ -2594,7 +2874,7 @@ bool HandlerSub::HandleMessage(uint32_t msg, int data)
                 FUN_00809db0(mac, &g1519958);
                 return false;
             }
-            ui->FUN_005dec10(mc4);
+            ui->DoFinalCommand(mc4);
             return false;
         }
         return false;
@@ -2611,7 +2891,7 @@ bool HandlerSub::HandleMessage(uint32_t msg, int data)
 }
 
 // @ 0x005def30
-void EUI::FUN_005def30(uint32_t param)
+void EUI::DoDialogEnd(uint32_t param)
 {
     AudioSys* au = GetSystemAT();
     uint32_t v = au ? au->GetValue() : 0;
@@ -2674,10 +2954,10 @@ void EUI::FUN_005def30(uint32_t param)
     case 0xe6c74f99:
     case 0xf46fbea9:
         if (param == 0x5107b1a)
-            FUN_005dec10(mcc);
+            DoFinalCommand(mcc);
         return;
     case 0x3cc9f2f3:
-        FUN_005dec10(mcc);
+        DoFinalCommand(mcc);
         return;
     case 0xa2509b6a:
         switch (param) {
@@ -2715,7 +2995,7 @@ void EUI::FUN_005def30(uint32_t param)
     case 0xbe186a9a:
         switch (param) {
         case 0x5107b17:
-            FUN_005dec10(mcc);
+            DoFinalCommand(mcc);
             break;
         case 0x5107b19:
             if (me4) {
@@ -2748,7 +3028,7 @@ void EUI::FUN_005def30(uint32_t param)
             flag = true;
         switch (param) {
         case 0x5107b17:
-            FUN_005dec10(mcc);
+            DoFinalCommand(mcc);
             break;
         case 0x5107b1a:
             if (me4) {
@@ -2777,7 +3057,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
     bool arm = cmd == 0x103 || cmd == 0x107;
     if (arm) {
         if (sv == 3 || sv == 4) {
-            FUN_005dec10(cmd);
+            DoFinalCommand(cmd);
             return;
         }
         mc8 = g1519970.a;
@@ -2786,22 +3066,22 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
     }
     switch (sv) {
     case 3:
-        FUN_005dec10(cmd);
+        DoFinalCommand(cmd);
         return;
     case 4: {
         bool ld = cmd == 0x101 || ((SP::cSPEditorUI_s005d_cd80*)this)->IsLoadDialog(cmd);
         if (ld) {
-            FUN_005dca00(saved);
+            ((SP::cSPEditorUI_s005d_cd80*)this)->OnPaletteClick(*(SP::cRect16*)&saved);
             mcc = 0;
             return;
         }
-        FUN_005dec10(cmd);
+        DoFinalCommand(cmd);
         return;
     }
     case 2: {
         bool ld = cmd == 0x101 || ((SP::cSPEditorUI_s005d_cd80*)this)->IsLoadDialog(cmd);
         if (ld) {
-            FUN_005dca00(saved);
+            ((SP::cSPEditorUI_s005d_cd80*)this)->OnPaletteClick(*(SP::cRect16*)&saved);
             mcc = 0;
             return;
         }
@@ -2885,7 +3165,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
 }
 
 // @ 0x005df8d0
-void EditorFrame::FUN_005df8d0()
+void EditorFrame::DoNoSaveAndExit()
 {
     mcc = 0x103;
     ((EUI*)this)->FUN_005df470(0x103, 1);
@@ -2946,7 +3226,7 @@ bool EUI::FUN_005df8f0(ResKeyFor579720 key)
 // @ 0x005dfb30
 void EditorFrame2::FUN_005dfb30(int a, int b)
 {
-    ((EUI*)mpTarget)->FUN_005def30(b);
+    ((EUI*)mpTarget)->DoDialogEnd(b);
 }
 
 // @ 0x005dfb40
@@ -2963,17 +3243,325 @@ void EditorUI2::DoSaveAndExit()
     ((EUI*)this)->FUN_005df470(0x102, 1);
 }
 
+// The editor app and the drop message as EUI::OnFileDrop sees them (cAppModeEditorBase.h has a map at 0x1cc).
+namespace {
+struct cEditorState_s005dfbb0 {
+    char pad0[0x10];
+    ResKeyFor579720 mKey;               // +0x10
+    char pad1c[0x74];
+    uint32_t mType;                     // +0x90
+};
+struct cEditorApp_s005dfbb0 {
+    char pad0[0x1cc];
+    cEditorState_s005dfbb0* mState;     // +0x1cc
+};
+struct PropertyFlags_s005dfbb0 { char pad0[0x118]; int mFlag118; };
+struct AppProperties_s005dfbb0 { char pad0[0x3c]; PropertyFlags_s005dfbb0* mpFlags; };
+}
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844
+struct __declspec(novtable) DropMessageBase_s005dfbb0 {
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
+    long mRefCount;                     // +0x04
+    void* mpData;                       // +0x08
+    char pad0c[0x24];
+    uint32_t mId;                       // +0x30
+    uint32_t pad34;
+    __forceinline DropMessageBase_s005dfbb0() : mId(0) {
+        *(void**)this = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mRefCount, 0);
+    }
+};
+struct __declspec(novtable) DropMessage_s005dfbb0 : DropMessageBase_s005dfbb0 {
+    uint32_t mFlags;                    // +0x38
+    uint32_t pad3c;
+    __forceinline DropMessage_s005dfbb0() : mFlags(0) { *(void**)this = vtbl_SlotMessage; }
+};
 // @ 0x005dfbb0
-void FUN_005dfbb0(void* self)
-{ (void)self; }
+void EUI::OnFileDrop(const EA::ResourceMan::Key& key)
+{
+    if (key.mInstance == 0) return;
+    AppProperties_s005dfbb0* props = (AppProperties_s005dfbb0*)SP::sAppProperties;
+    if (props->mpFlags->mFlag118 != 0 && ((cEditorApp_s005dfbb0*)app)->mState->mType == 0x517560a) {
+        DropMessage_s005dfbb0* msg = new ("Casual", 0, 0, 0, 0) DropMessage_s005dfbb0();
+        if (msg) msg->AddRef();
+        mDroppedKey = *(const ResKeyFor579720*)&key;
+        msg->mpData = &mDroppedKey;
+        SP::MessageServer()->MessagePost(0x4a34c11, (EA::Messaging::IMessageRC*)msg, 0, 0);
+        DropMessage_s005dfbb0* msg2 = new ("Casual", 0, 0, 0, 0) DropMessage_s005dfbb0();
+        ((cEditorApp_s005dfbb0*)app)->mState->mKey = mDroppedKey;
+        msg2->mpData = (void*)0x418a508;
+        SP::MessageServer()->MessagePost(0xe11332, (EA::Messaging::IMessageRC*)msg2, 0, 0);
+        msg->Release();
+        return;
+    }
+    FUN_005df8f0(*(const ResKeyFor579720*)&key);
+}
+
+#include "eastl/bitset.h"
+bool ShowSettingsWindow(int id);                                               // 0x006035d0
+void set895(uint8_t value);                                                    // 0x008098f0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);                   // 0x00809db0
+extern int g_dialogKey_01519a48;                                               // 0x01519a48
+
+namespace SP {
+static __forceinline bool IsNewUserEditor_005dfd00()
+{
+  return *(int*)(*(char**)((char*)sAppProperties + 0x3c) + 0x118) != 0;
+}
+static __forceinline bool MustAskFirst_005dfd00()
+{
+  return IsNewUserEditor_005dfd00() && ConfigManager()->GetOption(0x604a51a);
+}
+}  // namespace SP
 
 // @ 0x005dfd00
-void FUN_005dfd00(void* self, int cmd)
-{ (void)self; (void)cmd; }
+// Carries out one of the editor's commands. False when it is none of them.
+namespace SP {
+bool cSPEditorUI_s0063_7f80::DoCommand(int cmd)
+{
+  mButtonDepressed = true;
+  switch (cmd) {
+  case 0x100:
+    if (MustAskFirst_005dfd00()) {
+      mCurrentDialogID = 0x604fa6b;
+      FUN_00809db0(mDialogResultCallback, &g_dialogKey_01519a48);
+      return true;
+    }
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    ((cSPEditorUI_s005d_cd80*)this)->HandleRequestedPostSaveAction(0);
+    return true;
+  case 0x101:
+  case 0x107:
+    mCurrentCommand = cmd;
+    ((EUI*)this)->FUN_005df470(cmd, 1);
+    return true;
+  case 0x102:
+    mCurrentCommand = cmd;
+    ((EditorUI2*)this)->DoSaveAndExit();
+    return true;
+  case 0x103:
+    mCurrentCommand = cmd;
+    ((EditorFrame*)this)->DoNoSaveAndExit();
+    return true;
+  case 0x104:
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    ((EUI*)this)->FUN_005df470(mCurrentCommand, 1);
+    return true;
+  case 0x10a:
+    KillSeti(0xa03e74b2);
+    OnSaveRequested();
+    return true;
+  case 0x105:
+    if (MustAskFirst_005dfd00()) {
+      mCurrentDialogID = 0x604fab1;
+      FUN_00809db0(mDialogResultCallback, &g_dialogKey_01519a48);
+      return true;
+    }
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    cSPUIAssetBrowser_s005d_bd20::Launch(0xdb184acb, (cSPUIAssetBrowserCallback_s005d_bd20*)this, 0x54acb9f1);
+    return true;
+  case 0x106:
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    ShowSettingsWindow(0xdbdba1);
+    if (IsNewUserEditor_005dfd00())
+      set895(1);
+    return true;
+  case 0x10c:
+    MessageServer()->MessageSend(0xf40f8fe4, 0, 0);
+    return true;
+  case 0x108:
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    ((cAppModeEditorBase_s0057_18f0*)mApp)->ShowTutorial();
+    return true;
+  case 0x109:
+    mCurrentCommand = 0;
+    ((cSPEditorUI_s005d_cd80*)this)->OnPaletteClick((const cRect16&)((cAppModeEditorValidityView*)mApp)->GetModelValidity());
+    return true;
+  case 0x10d: {
+    KillSeti(0xa03e74b2);
+    IWindow_s005d_cd80* const palette = (IWindow_s005d_cd80*)EmitFindWindowByID((cSPEditorUI_s005d_cd80*)this, 0x47bc920);
+    if (palette) {
+      const bool painting = (palette->GetFlags() & 1) != 0;
+      SetPaintMode(!painting);
+    }
+    return true;
+  }
+  }
+  return false;
+}
+}  // namespace SP
+
+struct T005dd750 { T005dd750* FUN_005dd750(int value); };                       // 0x005dd750, a Variant from a bool
+void* SP_GetSaveArea(uint32_t key);                                            // 0x006b1f90
+extern "C" void SP_SaveResource(void* resource, uint32_t area, char flag) throw(...);   // 0x006b1d50
+struct VObj; extern "C" void* FUN_005ca960(VObj* window) throw(...);           // 0x005ca960, its IWinButton
+namespace EA { namespace UTFWin { class IWindowMgr; extern "C" IWindowMgr* GetManager_00957f30(); } }   // 0x00957f30
+namespace SP {
+class cPropertyList; extern cPropertyList* sAppPreferences;                    // 0x015fd91c
+class cAppModeEditorBase_s0057_bfb0 { public: bool ExportPaintTheme(bool showDialog); };   // 0x0057c590
+}
+struct EditorVariant_005e0000 {                                                // EA::Variant, left unset until it is given its value
+  uint32_t mData[4];
+  uint16_t mFlags, mTypeId;
+  ~EditorVariant_005e0000() { if (mFlags & EA::Variant::kfDestruct) ((EA::Variant*)this)->Destruct(false); }
+};
+#define PV8_005e0000(a) virtual void a##0() = 0; virtual void a##1() = 0; virtual void a##2() = 0; virtual void a##3() = 0; virtual void a##4() = 0; virtual void a##5() = 0; virtual void a##6() = 0; virtual void a##7() = 0;
+struct EditorWin_005e0000 {                                                    // EA::UTFWin::IWindow
+  PV8_005e0000(a)
+  virtual int GetCommandID() = 0;                                              // +0x20
+  virtual void v9() = 0;
+  virtual unsigned int GetFlags() = 0;                                         // +0x28
+  PV8_005e0000(b) PV8_005e0000(c)
+  virtual void c8() = 0; virtual void c9() = 0; virtual void ca() = 0; virtual void cb() = 0;
+  virtual void SetFlag(unsigned int flag, bool on) = 0;                        // +0x7c
+};
+struct EditorButton_005e0000 {                                                 // EA::UTFWinControls::IWinButton
+  PV8_005e0000(a) virtual void v8() = 0; virtual void v9() = 0;
+  virtual void SetButtonStateFlag(unsigned int flag, bool on) = 0;             // +0x28
+};
+struct EditorGrid_005e0000 {                                                   // EA::UTFWinControls::IWinGrid
+  PV8_005e0000(a) PV8_005e0000(b) PV8_005e0000(c) PV8_005e0000(d) PV8_005e0000(e) virtual void v40() = 0;
+  virtual bool GetSelection(int* column, int* row) = 0;                        // +0xa4
+  PV8_005e0000(f) PV8_005e0000(g) PV8_005e0000(h) PV8_005e0000(i) PV8_005e0000(j) PV8_005e0000(k) PV8_005e0000(l) PV8_005e0000(m)
+  virtual void n0() = 0; virtual void n1() = 0; virtual void n2() = 0; virtual void n3() = 0; virtual void n4() = 0; virtual void n5() = 0; virtual void n6() = 0;
+  virtual int GetCellValue(int column, int row) = 0;                           // +0x1c4
+};
+struct EditorManager_005e0000 { virtual void v0() = 0; virtual EditorWin_005e0000* GetMainWindow() = 0; };
+struct EditorMessage_005e0000 {
+  EditorWin_005e0000* mpSource;
+  int m04;
+  int mType;                                                                   // +0x08
+  int mID;                                                                     // +0x0c
+  int m10, m14;
+  EditorWin_005e0000* mpFocus;                                                 // +0x18
+};
+struct EditorPlayUI_005e0000 {
+  virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0; virtual void v4() = 0; virtual void v5() = 0;
+  virtual bool HandleUIMessage(void* window, const EditorMessage_005e0000* message) = 0;   // +0x18
+};
+struct EditorApp_005e0000 {                                                    // SP::cAppModeEditorBase
+  char mPad00[0x3c];
+  unsigned int mStateFlags;                                                    // +0x3c
+  char mPad40[0x7c - 0x40];
+  struct { char mPad00[0xc]; EditorPlayUI_005e0000* mpUI; } *mpPlayMode;        // +0x7c
+  char mPad80[0x98 - 0x80];
+  struct { char mPad00[0x58]; int mType; } *mpModel;                            // +0x98
+};
+struct EditorUIProc_005e0000 {                                                 // SP::cSPEditorUI from its window procedure at +4 on
+  virtual void v0();
+  char mPad04[0x10 - 4];
+  char mLayout[0x58 - 0x10];                                                   // +0x10
+  EditorApp_005e0000* mpApp;                                                   // +0x58
+  char mPad5c[0x70 - 0x5c];
+  EditorGrid_005e0000* mpTypes;                                                // +0x70
+  char mPad74[0x9d - 0x74];
+  bool mbEnabled;                                                              // +0x9d
+  bool mbInputBlocked;                                                         // +0x9e
+  char mPad9f[0x108 - 0x9f];
+  bool mbDialogDone;                                                           // +0x108
+  EA::AutoRefCount<cSPUILayout> mpModalLayout;                                                  // +0x10c
+  bool HandleUIMessage(void* window, const EditorMessage_005e0000* message);
+};
 
 // @ 0x005e0000
-void FUN_005e0000(void* self)
-{ (void)self; }
+// The editor's window messages: the creature types' grid, the buttons, and a click on the main window.
+bool EditorUIProc_005e0000::HandleUIMessage(void* window, const EditorMessage_005e0000* message)
+{
+  if (!((cSPUILayout*)mLayout)->IsVisible())
+    return false;
+  if (!mbEnabled)
+    return false;
+  if (mbInputBlocked)
+    return false;
+  if (message->mType == (int)0x9a1552d3) {
+    if (message->mID == 0x503517b0) {
+      int column;
+      int row;
+      if (mpTypes->GetSelection(&column, &row))
+        mpApp->mpModel->mType = mpTypes->GetCellValue(column, row);
+    }
+    return true;
+  } else if (message->mType == 0x287259f6) {
+    char* const editor = (char*)this - 4;
+    if (((SP::cSPEditorUI_s0063_7f80*)editor)->DoCommand(message->mpSource->GetCommandID()))
+      return true;
+    bool shown;
+    switch (message->mID) {
+    case (int)0xf006efa5:
+      KillSeti(0x677f1fb8);
+      ((SP::cAppModeEditorBase_s0058_9ce0*)mpApp)->Redo();
+      return true;
+    case (int)0xb006ef6e:
+      KillSeti(0xc355901a);
+      ((SP::cAppModeEditorBase_s0058_9ce0*)mpApp)->Undo(1, 1);
+      return true;
+    case (int)0xf019c2e7:
+      ((SP::cSPEditorUI_s0063_7f80*)editor)->SetMode(0);
+      return true;
+    case (int)0xf019c2f3:
+      ((SP::cSPEditorUI_s0063_7f80*)editor)->SetMode(1);
+      return true;
+    case 0x3f67720:
+    case 0x447b968:
+    case 0x447b980:
+    case 0x447c040:
+    case 0x447c4e8:
+    case 0x56be960:
+    case 0x5adbea8:
+      return mpApp->mpPlayMode->mpUI->HandleUIMessage(window, message);
+    case 0x47bc978:
+      KillSeti(0xa03e74b2);
+      ShowSettingsWindow(0xdbdba1);
+      return true;
+    case 0x864a768: {
+      SP::cPropertyList* const preferences = SP::sAppPreferences;
+      shown = true;
+      {
+        EditorVariant_005e0000 value;
+        ((T005dd750*)&value)->FUN_005dd750((int)&shown);
+        ((void (__thiscall***)(void*, unsigned int, const void*))preferences)[0][5](preferences, 0x87c4363, &value);
+      }
+      SP_SaveResource(preferences, (uint32_t)SP_GetSaveArea(0x11ac192), 0);
+      mbDialogDone = true;
+      if (mpApp)
+        ((SP::cAppModeEditorBase_s0057_bfb0*)mpApp)->ExportPaintTheme(false);
+      return false;
+    }
+    case 0x864a77d: {
+      EditorWin_005e0000* const check = (EditorWin_005e0000*)mpModalLayout->FindWindowByID(0x864a768, true);
+      if (check) {
+        EditorButton_005e0000* const button = (EditorButton_005e0000*)FUN_005ca960((VObj*)check);
+        const bool enabled = ((check->GetFlags() >> 1) & 1) != 0;
+        button->SetButtonStateFlag(1, !enabled);
+        check->SetFlag(2, !enabled);
+        check->SetFlag(0x10, enabled);
+      }
+      return false;
+    }
+    case 0x864a771:
+      mbDialogDone = true;
+      return false;
+    case 0x70218642:
+      ((SP::cSPEditorUI_s0063_7f80*)editor)->SetMode(2);
+      return true;
+    }
+  } else if (message->mType == 0x1c && message->mID == 1) {
+    if (message->mpFocus == ((EditorManager_005e0000*)EA::UTFWin::GetManager_00957f30())->GetMainWindow()) {
+      ((SP::cAppModeEditorBase_s0057_18f0*)mpApp)->StopFade();
+      if (mpApp->mStateFlags & 0x100)
+        ((SP::cAppModeEditorBase_s0057_3520*)mpApp)->SetActiveBlock(0, -1);
+    }
+  }
+  return false;
+}
 
 // @ 0x00de8ad0
 bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
@@ -2995,7 +3583,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x238de9c:
         mbSaveRequested = true;
-        ShowSaveDialog();
+        ((cGalaxyGameEntryImpl*)this)->ShowSaveDialog();
         break;
 
     case 0x44db12e:
@@ -3003,7 +3591,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         if (pMessage && mbLoginPending && !((cAssetBrowserState*)SP::AssetBrowser())->mbBusy) {
             ((cGalaxyGameEntryImpl*)this)->UpdateLoginButton(true);
             mbLoginPending = false;
-            OnBrowserClosed();
+            ((cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
             return false;
         }
         ((cGalaxyGameEntryImpl*)this)->UpdateLoginButton(pMessage != 0);
@@ -3015,7 +3603,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         mbHidden = false;
         if (mbBrowserPending) {
             mbBrowserPending = false;
-            OnBrowserClosed();
+            ((cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
         }
         IWindow* window = (EA::UTFWin::IWindow *)(mpGlobalUI->FindWindowByID((void *)0x10ed874));
         if (window)
@@ -3169,7 +3757,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         }
         cString text;
         ((SP::cString*)&text)->Load(0xd7f9d626, textID, L"*error message*");
-        TextDisplayHost()->GetTextDisplay()->ShowText(text.c_str(), 0);
+        ((cTextDisplayHost*)SP::StatusDisplay())->GetTextDisplay()->ShowText(text.c_str(), 0);
         mDialogState = 6;
         FUN_00809db0(&gCalloutTarget, &kCalloutError);
         return true;
@@ -3181,7 +3769,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         mbActivated = false;
         if (mbRefreshPending) {
             mbRefreshPending = false;
-            OnBrowserClosed();
+            ((cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
         }
         ((cGalaxyGameEntryImpl*)this)->FUN_00de52d0();
         break;
@@ -3204,7 +3792,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x625e26a:
         if (mpPendingDialog && mpPendingDialog->mbOpen)
-            ShowPublish(1);
+            ((cGalaxyGameEntryImpl*)this)->ShowPublish(1);
         break;
 
     case 0x6382db7:
@@ -3229,7 +3817,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
             cInsertResult res = mPendingMessages.insert(msg);
             (void)res;
             if (!gbSkipSave)
-                ShowSaveDialog();
+                ((cGalaxyGameEntryImpl*)this)->ShowSaveDialog();
             ((cGalaxyGameEntryImpl*)this)->FUN_00de4850();
         }
         break;

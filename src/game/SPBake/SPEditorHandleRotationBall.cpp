@@ -8,6 +8,10 @@
 #include "cSPVector3.h"
 #include "SP/cMWModel.h"
 #include "SP/cSPEditorHandleDeform.h"
+#include "SP/cSPEditorBlock.h"
+#include "SP/cIModelManager.h"
+#include "cSPBoundingBox.h"
+#include "cSPTransform.h"
 #include "rw/math/vpu/Vector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 struct cSPEditorBlock;
@@ -17,85 +21,86 @@ struct cSPEditorHandle {  // defined in SPBake/SPEditorHandle.cpp
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cMWModel;
 
-// ---- items of slice s00482670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct RotationBall {
-    void** vptr;               // +0x00
-    void** vptr2;              // +0x04
-    int    mUnk8;              // +0x08
-    void*  mPropList;          // +0x0c
-    void*  mBlock;             // +0x10
-    cMWModel* mModel;          // +0x14
-    cMWModel* mOverdrawModel;  // +0x18
-    char   pad1c[0x34];        // +0x1c .. +0x4f
-    Vector3 mOffset;           // +0x50
-    bool   mExists;            // +0x5c
-    bool   mIsHidden;          // +0x5d
-    char   pad5e[2];
-    float  mDistance;          // +0x60
+namespace SP {
+bool LineIntersectsBox(const rw::math::fpu::Vector3Template<float, 0>& start, const rw::math::fpu::Vector3Template<float, 0>& end,
+                       const cSPBoundingBox& bounds, float* t);   // 0x006989d0
+}
+extern "C" float VectorLength(const cSPVector3* v);                // 0x0040ae50
+struct Vec3_s00cb2770 : rw::math::fpu::Vector3Template<float, 0> {};   // result of the float scale below
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& a, const float& s); // 0x0041dca0
+cSPVector3 operator/(const cSPVector3& v, const float& s);         // 0x00453880
+extern const cSPMatrix3 g_015d53d8;
+extern const cSPVector3 g_015d5508;
 
-    RotationBall* Construct();
-    void Destroy();
-    void* AsInterface(uint32_t id);
-    void UpdateOffset();
-    void Init(void* o, void* block, float x, float y, float z, bool flag);
-    Vector3* GetTuningOffset(Vector3* out);
+// The box as the defined callees spell it: RetailEditorBlock::GetBBox (0x0044ae00) returns a BoundingBoxF and
+// BoundingBox::TransformBy (0x00409dd0) takes a Transform; both are cSPBoundingBox / cSPTransform in layout.
+struct BoundingBoxF : cSPBoundingBox {};
+struct RetailEditorBlock { BoundingBoxF GetBBox(int type, bool a, bool b); };
+struct Transform;
+struct BoundingBox { void TransformBy(const Transform& t); };
 
-    // base-class entry points (defined in other slices; masked relocations)
-    void BaseConstruct();                               // @ 0x0047d6a0
-    void BaseDestroy();                                 // @ 0x0047d870
-    void BallCleanup();                                 // @ 0x00483d10
-};
-struct Vec3 {
-    float x, y, z;
-    Vec3() {}
-    Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
-    Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
-    float& operator[](int i) { return (&x)[i]; }
-};
-struct Vec3R : Vec3 {};                 // cSPVector3R: result type of the out-of-line operators
-Vec3R operator-(const Vec3& a, const Vec3& b);              // 0x0041db10
-Vec3R operator+(const Vec3& a, const Vec3& b);              // 0x0041dc10
-Vec3R operator*(const Vec3& a, const float& s);             // 0x0041dca0
-// ---- items of slice s00482670 end
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 
 // @ 0x00483140
 void SP::cSPEditorHandleRotationBall::CalculateBallOffset()
 {
-    if (!this->mBlock)
-        return;
-    char bbox[0x28];
-    void GetBBox(void*, void*, int, int, int);      // @ 0x00480e90 region helper
-    GetBBox(this->mBlock, bbox, 2, 0, 0);
-    void TransformBBox(void*, void*);               // @ 0x00409930
-    TransformBBox(bbox, (void*)0x15d53d8);
-    float len = this->mOffset.x * this->mOffset.x + this->mOffset.y * this->mOffset.y + this->mOffset.z * this->mOffset.z;
-    (void)len;
-    this->mDistanceFromBoundingBox = 0.0f;
-    (void)bbox;
+    if (this->mBlock) {
+        BoundingBoxF chunk = reinterpret_cast<RetailEditorBlock*>(this->mBlock)->GetBBox(SP::cSPEditorBlock::kSPBBoxNone, false, false);
+        cSPTransform p15;
+        p15.SetRotation(g_015d53d8);
+        p15.SetTranslation(g_015d5508);
+        p15.SetScale(1.0f);
+        reinterpret_cast<BoundingBox*>(&chunk)->TransformBy(reinterpret_cast<const Transform&>(p15));
+        ScratchSlots<40>();
+        float length = VectorLength(&this->mOffset);
+        cSPVector3 v32 = static_cast<const rw::math::fpu::Vector3Template<float, 0>&>(this->mOffset / length);
+        float tmp = 100.0f;
+        cSPVector3 n25 = g_015d5508;
+        cSPVector3 u = static_cast<const rw::math::fpu::Vector3Template<float, 0>&>(
+            reinterpret_cast<const Vec3_s00cb2770&>(v32) * tmp);
+        float v4;
+        if (SP::LineIntersectsBox(u, n25, chunk, &v4))
+            this->mDistanceFromBoundingBox = length - (1.0f - v4) * tmp;
+        else
+            this->mDistanceFromBoundingBox = 0.0f;
+    }
+}
+
+// Bit set over the words of SP::cMWModel::mGroups, inlined in retail through a word accessor (eastl/bitset.h's set() is
+// neither forced inline nor built on one, so /Od /Ob1 calls it instead).
+__forceinline uint32_t& GroupWord(uint32_t* words, uint32_t i) { return words[i >> 5]; }
+__forceinline void SetGroupBit(uint32_t* words, uint32_t n, bool value)
+{
+    if (n < 64) {
+        if (value)
+            GroupWord(words, n) |= 1u << (n % 32);
+        else
+            GroupWord(words, n) &= ~(1u << (n % 32));
+    }
 }
 
 // @ 0x00483350
-void RotationBall::Init(void* o, void* block, float x, float y, float z, bool flag)
+void SP::cSPEditorHandleRotationBall::Init(SP::cIModelManager* o, SP::cSPEditorBlock* block, cSPVector3 offset, bool flag)
 {
-    ((cSPEditorHandle*)this)->Init((cSPEditorBlock*)block, flag, 0, 0);
-    this->mOffset.x = x;
-    this->mOffset.y = y;
-    this->mOffset.z = z;
-    ((SP::cSPEditorHandleRotationBall*)this)->CalculateBallOffset();
+    reinterpret_cast< ::cSPEditorHandle*>(this)->Init(reinterpret_cast< ::cSPEditorBlock*>(block), flag, 0, 0);
+    this->mOffset = offset;
+    this->CalculateBallOffset();
     this->mExists = true;
-    this->mIsHidden = false;
-    void* b = this->mBlock;
-    (void)b;
-    if (!flag) {
-        this->mExists = false;
-    } else if (this->mModel) {
-        void** vt = *(void***)o;
-        uint32_t id = ((uint32_t(__thiscall*)(void*, uint32_t, int))vt[0xa])(o, 0x31390733, 0);
-        if (id < 0x40) {
-            uint32_t* word = (uint32_t*)((char*)this->mModel + 0x44 + (id >> 5) * 4);
-            *word |= (1u << (id % 0x20));
+    this->mIsHiddenHandle = false;
+    SP::cIModelWorld* worldConv = this->mBlock->mModelWorld;
+    SP::cIModelWorld* world = worldConv;
+    (void)world;
+    if (flag) {
+        SP::cMWModel* modelConv = this->mModel;
+        if (modelConv) {
+            SP::cMWModel* mpModel = this->mModel;
+            uint32_t nID = o->GetModelGroup(0x31390733, 0);
+            uint32_t* groups = reinterpret_cast<uint32_t*>(mpModel->mGroups);
+            SetGroupBit(groups, nID, true);
         }
+    } else {
+        this->mExists = false;
     }
     if (!this->mExists)
-        ((void(__thiscall*)(RotationBall*))this->vptr[0x4c / 4])(this);
+        this->ShutDown();
 }

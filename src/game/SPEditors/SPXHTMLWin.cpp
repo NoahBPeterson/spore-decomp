@@ -401,12 +401,6 @@ struct DomElement : DomNode {
   const wchar_t* GetAttrValue(const wchar_t* name);  // 0x008e45b0
   DomElement* GetParent();                           // 0x00ff0420
 };
-inline unsigned int WStrLen(const wchar_t* s) {
-  const wchar_t* ps = s + 1;
-  do {
-  } while (*s++);
-  return (unsigned int)(s - ps);
-}
 namespace SP {
 namespace Pollen {
 using namespace EA;
@@ -686,7 +680,7 @@ extern "C" void HelpWFun(float* pX, float* pY) throw(...);  // 0x00804ed0
 }
 namespace SP {
 namespace Pollen {
-extern const float gPadX, gPadFlipX, gPadY, gPadFlipY;  // 0x015f6144, 0x015f6194, 0x015f6184, 0x015f6164
+extern const float gHoverOffsetRight, gHoverOffsetLeft, gHoverOffsetBottom, gHoverOffsetTop;  // 0x015f6144, 0x015f6194, 0x015f6184, 0x015f6164
 }
 }
 namespace SP {
@@ -730,8 +724,8 @@ extern const wchar_t* gValButton;      // 0x15212b4  L"button"
 extern const wchar_t* gValReset;       // 0x15212bc  L"reset"
 extern const wchar_t* gValText;        // 0x15212c4  L"text"
 static const float gTextMarginUnit = 4.0f;    // 0x14853e0
-extern const float kDelayShort; // 0x15f6154
-extern const float kDelayLong;  // 0x15f627c
+extern const float gHoverTimeout; // 0x15f6154
+extern const float gHoverTime;  // 0x15f627c
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;   // eastl::basic_string<wchar_t>
 };
@@ -1269,6 +1263,9 @@ DomElement* FindSubmitChild(DomElement* e)
   return static_cast<DomElement*>(0);
 }
 }}  // namespace SP::Pollen
+struct DomElement;
+namespace SP { namespace Pollen { DomElement * FindSubmitChild(DomElement *); } }
+namespace SP { namespace Pollen { DomElement * FindFormChild(DomElement *); } }
 
 // @ 0x00623610
 namespace SP { namespace Pollen {
@@ -1288,44 +1285,91 @@ DomElement* FindFormChild(DomElement* e)
 }
 }}  // namespace SP::Pollen
 
+struct il2c_vc0_s00623660 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00623660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62();
+    virtual int s63(int);
+};
+struct il2c_vc2_s00623660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct C_00ff0420_s00623660 { int FUN_00ff0420(); };
 // @ 0x00623660
 namespace SP { namespace Pollen {
 bool cXHTMLWin::SubmitForm()
 {
-  DomElement* form = 0;
-  XListNode* end = (XListNode*)&mFormList;
-  for (XListNode* n = mFormList.mpNext; n != end; n = n->mpNext) {
-    IControlHolder* h = n->mpElement->mpControl;
-    if (h) {
-      IWindow_s0062_2f20* w = h->GetWindow(0xeeee8218);
-      if (w && w->IsEnabled(0)) form = n->mpElement;
+    bool t1030;
+    int t14, t1037, t1033, t1034;
+    int v_l8[2];
+    int t1005 = *(int*)((char*)this + 43240);
+    int t1006 = (int)this + 43240;
+    int t1008 = 0;
+    int il2c_f1 = 0;
+    if (t1005 != t1006) {
+        do {
+            int t1010 = *(int*)((char*)(((int)(*(int*)((char*)t1005 + 8)))) + 68);
+            if (t1010 != 0) {
+                int t1013 = (int)((il2c_vc0_s00623660*)t1010)->s3((int)((-286359016)));
+                if (t1013 != 0) {
+                    if ((unsigned char)((int)((il2c_vc1_s00623660*)t1013)->s63(0)) != (unsigned char)0) {
+                        t1008 = *(int*)((char*)t1005 + 8);
+                    }
+                }
+            }
+            t1005 = *(int*)t1005;
+        } while (t1005 != t1006);
+        if (t1008 != 0) {
+            do {
+                if (*(int*)((char*)t1008 + 40) == 21) {
+                    t14 = t1008;
+                    t1037 = (int)SP::Pollen::FindSubmitChild((DomElement *)t14);
+                    il2c_f1 = 1;
+                    break;
+                }
+                t1008 = ((int)((C_00ff0420_s00623660*)t1008)->FUN_00ff0420());
+            } while (t1008 != 0);
+            if (il2c_f1 == 0) {
+                t1030 = false;
+                return t1030;
+            }
+        }
     }
-  }
-  DomElement* root;
-  if (form) {
-    DomElement* e = form;
-    for (;;) {
-      if (e->mTag == 0x15) break;
-      e = e->GetParent();
-      if (!e) return false;
+    if (il2c_f1 == 0) {
+        int t1032 = *(int*)&mpDocument;
+        if ((t1032 == 0 || (t1033 = (int)(*(int*)((char*)t1032 + 64)), t1033 == 0)) || (t1034 = (int)SP::Pollen::FindFormChild((DomElement *)t1033), t1034 == 0)) {
+            t1030 = false;
+            return t1030;
+        }
+        t14 = t1034;
+        t1037 = (int)SP::Pollen::FindSubmitChild((DomElement *)t14);
     }
-    root = e;
-  } else {
-    if (!mpDocument || !mpDocument->mpRoot) return false;
-    root = FindFormChild(mpDocument->mpRoot);
-    if (!root) return false;
-  }
-  DomElement* submit = FindSubmitChild(root);
-  if (!submit) return false;
-  struct Click {
-    DomElement* mpSource;
-    int mType;
-  };
-  Click click;
-  click.mpSource = submit;
-  click.mType = 2;
-  submit->DispatchEvent(&click, true);
-  return true;
+    if (t1037 == 0) {
+        t1030 = false;
+        return t1030;
+    }
+    int t1043 = t1037;
+    il2c_vc2_s00623660* __restrict rq1 = (il2c_vc2_s00623660*)t1037;
+    (v_l8[0]) = t1037;
+    (v_l8[1]) = 2;
+    rq1->s9((int)(((int)((int)&v_l8))), 1);
+    return true;
 }
 }}  // namespace SP::Pollen
 
@@ -1357,14 +1401,14 @@ void cSPHoverTitle::Layout()
   mpParent.mpObject->ToLocalCoordinates2(pos, &pos);
   const float* prc = mpParent.mpObject->GetRealArea();
   const float* rc = mpTitleWin.mpObject->GetArea();
-  if (((rc[2] - rc[0]) + gPadX) + pos.x > prc[2])
-    pos.x = pos.x - ((rc[2] - rc[0]) + gPadFlipX);
+  if (((rc[2] - rc[0]) + gHoverOffsetRight) + pos.x > prc[2])
+    pos.x = pos.x - ((rc[2] - rc[0]) + gHoverOffsetLeft);
   else
-    pos.x = gPadX + pos.x;
-  if (((rc[3] - rc[1]) + gPadY) + pos.y > prc[3])
-    pos.y = pos.y - ((rc[3] - rc[1]) + gPadFlipY);
+    pos.x = gHoverOffsetRight + pos.x;
+  if (((rc[3] - rc[1]) + gHoverOffsetBottom) + pos.y > prc[3])
+    pos.y = pos.y - ((rc[3] - rc[1]) + gHoverOffsetTop);
   else
-    pos.y = gPadY + pos.y;
+    pos.y = gHoverOffsetBottom + pos.y;
   mpTitleWin.mpObject->SetPosition(pos.x, pos.y);
   mpTitleWin.mpObject->SetFlag(1, true);
   mpTitleWin.mpObject->Invalidate();
@@ -1419,72 +1463,93 @@ cXHTMLWin::cXHTMLWin()
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+// eastl::intrusive_list<DomNode> as DomElement::mChildren holds it: the anchor comes first, so end() is the list itself.
+struct DomChildIterator {
+  DomNode* mpNode;
+  DomChildIterator(DomNode* node) : mpNode(node) {}
+  DomChildIterator& operator++() { mpNode = static_cast<DomNode*>(mpNode->mpNext); return *this; }
+  bool operator!=(const DomChildIterator& other) const { return mpNode != other.mpNode; }
+};
+struct DomChildList {
+  DomHook mAnchor;
+  DomChildIterator begin() { return DomChildIterator(static_cast<DomNode*>(mAnchor.mpNext)); }
+  DomChildIterator end() { return DomChildIterator(static_cast<DomNode*>(&mAnchor)); }
+};
+static inline DomChildList& ChildrenOf(DomElement* e) { return *(DomChildList*)&e->mChildren.mAnchor; }
+static inline int NodeType(DomNode* n) { return (int)((::cSPUILayeredObject*)n)->GetWindow(); }
+}}  // namespace SP::Pollen
+
+struct WideStr { void DeallocateSelf(); };  // 0x00933960, defined in UTFSpore_Win32/EAInifile.cpp
+// A local eastl::basic_string<wchar_t> that starts empty through AllocateSelf().
+struct LocalWideString {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  LocalWideString() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
+  ~LocalWideString() { ((WideStr*)this)->DeallocateSelf(); }
+  void AllocateSelf() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+};
+
+// Selects the popup menu item that stands for the given option value; other controls go to the base class.
 // @ 0x00623c90
 namespace SP { namespace Pollen {
 void cXHTMLWin::SetFormControlValue(DomElement* e, const wchar_t* value)
 {
-  IControlHolder* h = e->mpControl;
-  IWindow_s0062_2f20* menu = 0;
-  if (h) menu = (IWindow_s0062_2f20*)h->GetWindow(0x4c058d5);
-  if (!menu) {
-    WinXHTML::SetFormControlValue(e, value);
+  IControlHolder* const holder = e->mpControl;
+  IWindow_s0062_2f20* menu;
+  if (holder && (menu = (IWindow_s0062_2f20*)holder->GetWindow(0x4c058d5)) != 0) {
+    if (!value) return;
+    int selected = 0;
+    int index = 0;
+    if (wcslen(value) == 0) {
+      // no value: the option marked "selected", else the first one
+      selected = -1;
+      for (DomChildIterator it = ChildrenOf(e).begin(); it != ChildrenOf(e).end() && selected == -1; ++it) {
+        if (NodeType(it.mpNode) == 1) {
+          if (static_cast<DomElement*>(it.mpNode)->GetAttrValue(gAttrSelected)) selected = index;
+          index++;
+        }
+      }
+      if (selected == -1) selected = 0;
+    } else {
+      for (DomChildIterator it = ChildrenOf(e).begin(); it != ChildrenOf(e).end(); ++it) {
+        DomNode* const n = it.mpNode;
+        if (NodeType(n) == 1 && static_cast<DomElement*>(n)->mTag == 0x19) {
+          const wchar_t* const optionValue = static_cast<DomElement*>(n)->GetAttrValue(gAttrValue_s0062_2f20);
+          if (optionValue) {
+            if (_wcsicmp(optionValue, value) == 0) {
+              selected = index;
+              break;
+            }
+          } else {
+            LocalWideString text;
+            n->GetText((string16*)&text);
+            if (_wcsicmp(text.mpBegin, value) == 0) {
+              selected = index;
+              break;
+            }
+          }
+          index++;
+        }
+      }
+    }
+    IWindow_s0062_2f20* const list = (IWindow_s0062_2f20*)((char*)menu + 4);
+    for (IWindowChildIter it = list->GetChildrenBegin(); it.mpNode != list->GetChildrenEnd().mpNode;
+         it.mpNode = *(void**)it.mpNode) {
+      IWindow_s0062_2f20* const child = (IWindow_s0062_2f20*)((char*)it.mpNode + gWindowNodeOffset);
+      if (child) {
+        cSPUIPopupMenuWin* const item = (cSPUIPopupMenuWin*)child->Cast(0x4c058cf);
+        if (item && selected == (int)item->mItemIndex) {
+          ((::cSPUIPopupMenuWin*)menu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)item);
+          return;
+        }
+      }
+    }
     return;
   }
-  if (!value) return;
-  int sel = 0;
-  int counter = 0;
-  if (WStrLen(value) == 0) {
-    DomHook* anchor = &e->mChildren.mAnchor;
-    DomNode* n = static_cast<DomNode*>(anchor->mpNext);
-    sel = -1;
-    while (n != static_cast<DomNode*>(anchor)) {
-      if (sel != -1) break;
-      if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1) {
-        if (static_cast<DomElement*>(n)->GetAttrValue(gAttrSelected)) sel = counter;
-        counter++;
-      }
-      n = static_cast<DomNode*>(n->mpNext);
-    }
-    if (sel == -1) sel = 0;
-  } else {
-    DomHook* anchor = &e->mChildren.mAnchor;
-    DomNode* n = static_cast<DomNode*>(anchor->mpNext);
-    while (n != static_cast<DomNode*>(anchor)) {
-      if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1 && static_cast<DomElement*>(n)->mTag == 0x19) {
-        const wchar_t* v = static_cast<DomElement*>(n)->GetAttrValue(gAttrValue_s0062_2f20);
-        if (v) {
-          if (_wcsicmp(v, value) == 0) {
-            sel = counter;
-            break;
-          }
-        } else {
-          WStringLocal text;
-          n->GetText((string16*)&text);
-          if (_wcsicmp(text.mpBegin, value) == 0) {
-            sel = counter;
-            break;
-          }
-        }
-        counter++;
-      }
-      n = static_cast<DomNode*>(n->mpNext);
-    }
-  }
-  IWindow_s0062_2f20* list = (IWindow_s0062_2f20*)((char*)menu + 4);
-  IWindowChildIter it = list->GetChildrenBegin();
-  IWindowChildIter end = list->GetChildrenEnd();
-  while (it.mpNode != end.mpNode) {
-    IWindow_s0062_2f20* w = (IWindow_s0062_2f20*)((char*)it.mpNode + gWindowNodeOffset);
-    if (w) {
-      cSPUIPopupMenuWin* item = (cSPUIPopupMenuWin*)w->Cast(0x4c058cf);
-      if (item && (uint32_t)sel == item->mItemIndex) {
-        ((::cSPUIPopupMenuWin*)menu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)item);
-        return;
-      }
-    }
-    it.mpNode = *(void**)it.mpNode;
-    end = list->GetChildrenEnd();
-  }
+  WinXHTML::SetFormControlValue(e, value);
 }
 }}  // namespace SP::Pollen
 
@@ -1551,7 +1616,7 @@ bool cPopupTimer::OnMessage(void* unused, SMessage* m)
                 mNextTime = FLT_MAX;
             } else {
                 ((SP::Pollen::cSPHoverTitle*)this)->Layout();
-                mNextTime = SPUIHelpers::GetElapsedSeconds() + kDelayShort;
+                mNextTime = SPUIHelpers::GetElapsedSeconds() + gHoverTimeout;
             }
         }
         return false;
@@ -1564,7 +1629,7 @@ bool cPopupTimer::OnMessage(void* unused, SMessage* m)
                 if (mpWin->IsShown() & 1)
                     mpWin->SetFlag(1, 0);
                 mText = m->mpData;
-                mNextTime = SPUIHelpers::GetElapsedSeconds() + kDelayLong;
+                mNextTime = SPUIHelpers::GetElapsedSeconds() + gHoverTime;
             }
         } else if (mpWin) {
             mpWin->SetFlag(1, 0);

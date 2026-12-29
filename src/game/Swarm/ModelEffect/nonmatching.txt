@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00aa2840 616 complete; large codegen divergence (x87 sqrt/animation-sampling block layout differs, target 790 bytes); equiv FAIL 5/155 (spurious xmm3 clobber) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

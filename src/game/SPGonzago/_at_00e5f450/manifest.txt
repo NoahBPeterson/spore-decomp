@@ -1,0 +1,1 @@
+../src/game/SPGonzago/_at_00e5f450.cpp  ?sAttach@SP@@YAHHHHABUcSPTransform@@_N@Z  00e5f450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

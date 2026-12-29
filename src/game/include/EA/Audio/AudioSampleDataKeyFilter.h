@@ -16,10 +16,10 @@ namespace Audio {
 class AudioSampleDataKeyFilter : public EA::ResourceMan::KeyFilter /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 2 retail slots, 2 dev slots
-  virtual ~AudioSampleDataKeyFilter();                                   // slot 0, (no retail slot), dtor body dev only
+  virtual ~AudioSampleDataKeyFilter() {}                                // slot 0, (no retail slot), dtor body dev only
   virtual bool IsKeyIncluded(EA::ResourceMan::Key const &);              // slot 1, (no retail slot)
 
-  AudioSampleDataKeyFilter();                                            // dev only
+  AudioSampleDataKeyFilter() {}                                         // dev only
 
  public:  // data (retail offsets)
 };

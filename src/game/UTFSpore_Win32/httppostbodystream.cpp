@@ -8,6 +8,7 @@ extern "C" char g_13f3a68[];
 extern "C" char g_143f3d8[];
 extern "C" char g_143f3e0[];
 
+#include <new>
 #include "game/types.h"
 #include "EA/Internet/HTTPMultipartFormDataPostBodyStream.h"
 #include "EA/Internet/HTTPMultipartRelatedPostBodyStream.h"
@@ -299,6 +300,7 @@ class HTTPMultipartRelatedPostBodyStream_s0060_b730 : public IHTTPPostBodyStream
 // ---- items of slice s0060b730 end
 
 // ---- items of slice s00945ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct BasicString { BasicString* append(const char* first, const char* last); };  // 0x00455d60
 namespace eastl {
 } struct StrStub {
     char* mpBegin;
@@ -306,7 +308,7 @@ namespace eastl {
     char* mpCapacity;
     int   mAlloc;
     void assign(const char* first, const char* last);
-    void append(const char* first, const char* last);   // 0x00455d60
+    __forceinline void append(const char* first, const char* last) { ((BasicString*)this)->append(first, last); }
     void appendFixed(const char* first, const char* last);   // 0x0060a150 (fixed_string<char>::append)
     ~StrStub() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -514,7 +516,7 @@ struct StrStub_s0094_6dc0 {
     }
 
     void assign(const char* first, const char* last);     // 0x00454cb0
-    void append(const char* first, const char* last);     // 0x00455d60
+    __forceinline void append(const char* first, const char* last) { ((BasicString*)this)->append(first, last); }
     void RangeInitialize(unsigned n);                      // 0x00475ab0
     unsigned find(char c, unsigned pos) const;             // 0x00607580
 };
@@ -840,6 +842,29 @@ bool HTTPMultipartRelatedPostBodyStream_s0094_5ed0::SetPosition(int pos, int ori
 }
 }}  // namespace EA::Internet
 
+// The url-encoded body as its constructor needs it: retail's interface vtable is all pure and its constructor is
+// inlined, which the generated IHTTPPostBodyStream header does not express.
+struct PostBodyInterface_s00946c50 { virtual int AddRef() = 0; };
+struct FormBody_s00946c50 : PostBodyInterface_s00946c50, EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
+    long mnPosition;                                        // +0xc
+    int mnState;                                            // +0x10
+    eastl::basic_string<char, eastl::allocator> msData;     // +0x14
+    bool mbFinal;                                           // +0x24
+    FormBody_s00946c50();
+};
+
+// @ 0x00946c50
+FormBody_s00946c50::FormBody_s00946c50()
+{
+    mnPosition = 0;
+    mnState = 0;
+    _ReadWriteBarrier();
+    msData.mpBegin = gEmptyString;
+    msData.mpEnd = gEmptyString;
+    msData.mpCapacity = gEmptyString + 1;
+    mbFinal = false;
+}
+
 // @ 0x00946cc0
 bool EA::Internet::HTTPFormURLEncodedPostBodyStream::Finalize()
 { mbFinal = true; return true; }
@@ -1015,123 +1040,350 @@ bool EA::Internet::HTTPMultipartFormDataPostBodyStream::GetContentTypeString(eas
     out.append(boundary, boundary + n);
     return true;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct LayoutStreamRefOps;
+struct CSpuiLayout;
+struct LayoutStreamRefOps { LayoutStreamRefOps & assign(CSpuiLayout *); };
 
+struct il2c_vc0_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc1_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc2_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc3_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc4_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc5_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc6_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc7_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc8_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc9_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc10_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc11_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc12_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc13_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc14_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc15_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc16_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc17_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc18_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc19_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct il2c_vc20_s00947030 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc21_s00947030 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc22_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc23_s00947030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" unsigned char g_013fb618[];
+extern "C" unsigned char g_013fb644[];
+extern "C" unsigned char g_013fb724[];
+extern "C" unsigned char g_013fb740[];
+extern "C" unsigned char g_013fb750[];
+extern "C" unsigned char g_013fb754[];
+extern "C" unsigned char g_013fb764[];
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00947030
 bool HTTPMultipartFormDataPostBodyStream::AddFormData(const char* name, void* stream, const char* contentType, const char* fileName, const char* transferEncoding)
 {
-    if (mbFinal)
-        mnState = -1;
-    if (!name || !stream || !contentType)
-        mnState = -1;
-    else {
-        int sz = VCALL0(stream, 0x1c);
-        if (sz == -1 || sz == -2)
-            mnState = -1;
+    char* il2c_v0;
+    int t1011, t1012, t1028;
+    bool t1146;
+    int t1004 = (int)this;
+    if (mbFinal != 0) {
+        mnState = (int)((-1));
     }
-    if (mnState != 0)
-        return false;
-    {
-        unsigned pos = VCALL1(mpMemStream, 0x24, 0);
-        if (mLastDataType == 1) {
-            mnTextStart = pos;
-            mLastDataType = 0;
+    if ((int)name == 0 || !((int)stream != 0 && ((int)contentType != 0 && (t1011 = (int)stream, t1012 = (int)((il2c_vc0_s00947030*)t1011)->s7(), (t1012 != (-1) && t1012 != (-2)))))) {
+        mnState = (int)((-1));
+    }
+    if ((int)mnState != 0) {
+        t1146 = false;
+        return t1146;
+    }
+    int t1018 = (int)((il2c_vc1_s00947030*)(*(int*)&mpMemStream))->s9(0);
+    if ((int)mLastDataType == 1) {
+        mnTextStart = t1018;
+        mLastDataType = 0;
+    }
+    ((il2c_vc2_s00947030*)t1004)->s22((int)g_013fb644, (*(int*)&mpMemStream));
+    il2c_v0 = (char*)t1004 + 24;
+    ((il2c_vc3_s00947030*)(*(int*)&mpMemStream))->s14(*(int*)((char*)t1004 + 24), (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0));
+    ((il2c_vc4_s00947030*)t1004)->s22((int)g_013fb618, (*(int*)&mpMemStream));
+    ((il2c_vc5_s00947030*)t1004)->s22((int)name, (*(int*)&mpMemStream));
+    ((il2c_vc6_s00947030*)t1004)->s22((int)g_013fb764, (*(int*)&mpMemStream));
+    if ((int)fileName != 0) {
+        ((il2c_vc7_s00947030*)t1004)->s22((int)g_013fb754, (*(int*)&mpMemStream));
+        ((il2c_vc8_s00947030*)t1004)->s22((int)fileName, (*(int*)&mpMemStream));
+        ((il2c_vc9_s00947030*)t1004)->s22((int)g_013fb764, (*(int*)&mpMemStream));
+    }
+    ((il2c_vc10_s00947030*)t1004)->s22((int)g_013fb750, (*(int*)&mpMemStream));
+    ((il2c_vc11_s00947030*)t1004)->s22((int)g_013fb740, (*(int*)&mpMemStream));
+    ((il2c_vc12_s00947030*)t1004)->s22((int)contentType, (*(int*)&mpMemStream));
+    ((il2c_vc13_s00947030*)t1004)->s22((int)g_013fb750, (*(int*)&mpMemStream));
+    if ((int)transferEncoding != 0) {
+        ((il2c_vc14_s00947030*)t1004)->s22((int)g_013fb724, (*(int*)&mpMemStream));
+        ((il2c_vc15_s00947030*)t1004)->s22((int)transferEncoding, (*(int*)&mpMemStream));
+        ((il2c_vc16_s00947030*)t1004)->s22((int)g_013fb750, (*(int*)&mpMemStream));
+    }
+    ((il2c_vc17_s00947030*)t1004)->s22((int)g_013fb750, (*(int*)&mpMemStream));
+    if (((int)((il2c_vc18_s00947030*)(*(int*)&mpMemStream))->s5()) != 0) {
+        mnState = (int)((-1));
+        t1146 = false;
+        return t1146;
+    }
+    if ((unsigned char)((int)((il2c_vc19_s00947030*)t1004)->s24()) == (unsigned char)0) {
+        mnState = (int)((-1));
+        t1146 = false;
+        return t1146;
+    }
+    if ((int)stream != 0) {
+        ((il2c_vc20_s00947030*)stream)->s1();
+    }
+    int t1160 = t1004 + 12;
+    int t1164 = (int)operator new[](12, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    int t1165 = t1164 + 8;
+    if (t1165 != 0) {
+        *(int*)t1165 = (int)stream;
+        if ((int)stream != 0) {
+            ((il2c_vc21_s00947030*)stream)->s1();
         }
     }
-    VCALL2(this, 0x58, S_(0x13fb644), mpMemStream);
-    VCALL2(mpMemStream, 0x38, msBoundary.mpBegin,
-           (int)(msBoundary.mpEnd - msBoundary.mpBegin));
-    VCALL2(this, 0x58, S_(0x13fb618), mpMemStream);
-    VCALL2(this, 0x58, name, mpMemStream);
-    VCALL2(this, 0x58, S_(0x13fb764), mpMemStream);
-    if (fileName) {
-        VCALL2(this, 0x58, S_(0x13fb754), mpMemStream);
-        VCALL2(this, 0x58, fileName, mpMemStream);
-        VCALL2(this, 0x58, S_(0x13fb764), mpMemStream);
+    *(int*)t1164 = t1160;
+    *(int*)((char*)t1164 + 4) = *(int*)((char*)t1160 + 4);
+    int t1173 = *(int*)((char*)t1160 + 4);
+    *(int*)t1173 = t1164;
+    *(int*)((char*)t1160 + 4) = t1164;
+    if ((int)stream != 0) {
+        ((il2c_vc22_s00947030*)stream)->s2();
     }
-    VCALL2(this, 0x58, S_(0x13fb750), mpMemStream);
-    VCALL2(this, 0x58, S_(0x13fb740), mpMemStream);
-    VCALL2(this, 0x58, contentType, mpMemStream);
-    VCALL2(this, 0x58, S_(0x13fb750), mpMemStream);
-    if (transferEncoding) {
-        VCALL2(this, 0x58, S_(0x13fb724), mpMemStream);
-        VCALL2(this, 0x58, transferEncoding, mpMemStream);
-        VCALL2(this, 0x58, S_(0x13fb750), mpMemStream);
-    }
-    VCALL2(this, 0x58, S_(0x13fb750), mpMemStream);
-    if (VCALL0(mpMemStream, 0x14) != 0) {
-        mnState = -1;
-        return false;
-    }
-    if (!VCALLB0(this, 0x60)) {
-        mnState = -1;
-        return false;
-    }
-    if (stream)
-        VCALL0(stream, 4);
-    {
-        StreamNode_s0094_6dc0* node = (StreamNode_s0094_6dc0*)operator new(0xc, S_(0x13f2150), 0, 0,
-                                                    (int)S_(0x13ebb38), 0xd1);
-        void* p = (char*)node + 8;
-        if (p) {
-            node->mpStream = stream;
-            if (stream)
-                VCALL0(stream, 4);
-        }
-        node->mpNext = &mListAnchor;
-        node->mpPrev = mListAnchor.mpPrev;
-        mListAnchor.mpPrev->mpNext = node;
-        mListAnchor.mpPrev = node;
-    }
-    if (stream)
-        VCALL0(stream, 8);
-    mnSize += VCALL0(stream, 0x2c);
+    mnSize += ((int)((il2c_vc23_s00947030*)stream)->s11());
     mLastDataType = 1;
     return true;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc1_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc2_s00947270 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00947270 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc6_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc7_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" unsigned char g_0143f464[];
+namespace EA { namespace IO { class IStream_s0093_a9d0; class StreamChild { public: StreamChild(IStream_s0093_a9d0* pParent, unsigned int nPosition, unsigned int nSize); }; } }
+struct Placed_s00947270 {};
+inline void* operator new(size_t, void* p, Placed_s00947270) throw() { return p; }
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00947270
 bool HTTPMultipartFormDataPostBodyStream::CreateChildStream()
 {
-    if (mbFinal || !mpMemStream || mLastDataType != 0) {
-        mnState = -1;
-        return false;
-    }
-    {
-        void* mem = operator new(0x1c, S_(0x143f464), 0, 0, 0, 0);
-        void* child = 0;
-        if (mem) {
-            void* ms = mpMemStream;
-            unsigned pos = VCALL1(ms, 0x24, 0);
-            unsigned len = pos - mnTextStart;
-            ((StreamChild*)mem)->Construct(ms, mnTextStart, len);
-            child = mem;
-        }
-        AutoRefCountIStream tmp(child);
-        void* s = tmp.mpObject;
-        if (!s) {
-            mnState = -1;
-            return false;
-        }
-        VCALL2(s, 0x28, 0, 0);
-        VCALL0(s, 4);
-        {
-            StreamNode_s0094_6dc0* node = (StreamNode_s0094_6dc0*)operator new(0xc, S_(0x13f2150), 0, 0,
-                                                        (int)S_(0x13ebb38), 0xd1);
-            void* p = (char*)node + 8;
-            if (p) {
-                node->mpStream = s;
-                VCALL0(s, 4);
+    int t1020;
+    if (mbFinal == 0) {
+        if ((int)mpMemStream != 0) {
+            if ((int)mLastDataType == 0) {
+                int v_l4 = 0;
+                int t1006 = (int)operator new[](28, (char const *)g_0143f464, 0, 0, (char const *)0, 0);
+                if (t1006 != 0) {
+                    int t1010 = *(int*)&mpMemStream;
+                    int t1013 = mnTextStart;
+                    int t1018 = ((int)((il2c_vc0_s00947270*)t1010)->s9(0)) - t1013;
+                    t1020 = (int)new ((void*)t1006, Placed_s00947270()) EA::IO::StreamChild((EA::IO::IStream_s0093_a9d0*)t1010, t1013, t1018);
+                } else {
+                    t1020 = 0;
+                }
+                ((LayoutStreamRefOps*)&v_l4)->assign((CSpuiLayout *)t1020);
+                int t1027 = v_l4;
+                _ReadWriteBarrier();
+                if (t1027 != 0) {
+                    ((il2c_vc1_s00947270*)t1027)->s10(0, 0);
+                    ((il2c_vc2_s00947270*)t1027)->s1();
+                    int t1040 = (int)this + 12;
+                    int t1041 = (int)operator new[](12, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+                    int t1044 = t1041;
+                    int t1045 = t1044 + 8;
+                    if (t1045 != 0) {
+                        *(int*)t1045 = t1027;
+                        ((il2c_vc3_s00947270*)t1027)->s1();
+                    }
+                    *(int*)t1044 = t1040;
+                    *(int*)((char*)t1044 + 4) = *(int*)((char*)t1040 + 4);
+                    int t1053 = *(int*)((char*)t1040 + 4);
+                    *(int*)t1053 = t1044;
+                    *(int*)((char*)t1040 + 4) = t1044;
+                    ((il2c_vc4_s00947270*)t1027)->s2();
+                    mnSize += (((int)((il2c_vc5_s00947270*)(*(int*)&mpMemStream))->s9(0)) - (int)mnTextStart);
+                    mnTextStart = ((int)((il2c_vc6_s00947270*)(*(int*)&mpMemStream))->s9(0));
+                    ((il2c_vc7_s00947270*)t1027)->s2();
+                    return true;
+                }
             }
-            node->mpNext = &mListAnchor;
-            node->mpPrev = mListAnchor.mpPrev;
-            mListAnchor.mpPrev->mpNext = node;
-            mListAnchor.mpPrev = node;
         }
-        VCALL0(s, 8);
-        unsigned p1 = VCALL1(mpMemStream, 0x24, 0);
-        mnSize += p1 - mnTextStart;
-        mnTextStart = VCALL1(mpMemStream, 0x24, 0);
-        VCALL0(s, 8);
     }
-    return true;
+    mnState = (int)((-1));
+    return false;
 }
+
+// @ 0x00946ce0 is the compiler-written scalar deleting destructor (??_G) of the form-URL-encoded body stream.

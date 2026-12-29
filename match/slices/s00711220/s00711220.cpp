@@ -7,7 +7,6 @@
 void* __cdecl EastlNew(uint32_t n, const char* name, int flags, int dbg, const char* file, int line);  // 0xF473A0
 void  __cdecl EastlFree(void* p) throw();                                                                     // 0xF47380
 void* __cdecl AssignCopyRef(void* first, void* last, void* dst);                                        // 0x006F43E0
-void  __cdecl ReleaseObject(void* p);                                                                   // 0x00761170
 
 // ---------------------------------------------------------------------------------------------
 // vector<AutoRefCount<T>>::resize(uint32_t): inlined resize(n, value_type())
@@ -86,25 +85,6 @@ struct FixedClear {
     void clear();
 };
 
-// @ 0x00711380
-void FixedClear::clear()
-{
-    if (mFlag1c != 0) {
-        mFlag1c = 0;
-    } else {
-        for (int i = 0; i < (int)mCount; ++i) {
-            ReleaseObject(mItems[i]);
-            mItems[i] = 0;
-        }
-    }
-    VecBase* tail = &mTail;
-    void** first = tail->mpBegin;
-    void** last = tail->mpEnd;
-    void* pNewEnd = AssignCopyRef(last, last, first);
-    tail->DestroyRange((void**)pNewEnd, tail->mpEnd);
-    tail->mpEnd -= (int32_t)(last - first);
-    mCount = 0;
-}
 
 // ---------------------------------------------------------------------------------------------
 // SP::cMaterialManager::GetTexturesFromMaterial(material, outVec, filter)

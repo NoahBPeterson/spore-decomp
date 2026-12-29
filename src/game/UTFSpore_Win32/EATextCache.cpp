@@ -113,67 +113,78 @@ struct GlyphCache_s0088a490 {
     bool Remove(GlyphInfo_s0088a490* info);
 };
 
+struct il2c_vc0_s0088ab80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int);
+};
+struct il2c_bi_ii_s0088ab80 { int m0; int m1; __forceinline il2c_bi_ii_s0088ab80(int p0, int p1) { m0 = p0; m1 = p1; } il2c_bi_ii_s0088ab80(const il2c_bi_ii_s0088ab80&); };
+extern "C" unsigned char g_013cc2d8[];
+extern "C" unsigned char g_013cc2dc[];
+struct C_0088aa50_s0088ab80 { void FUN_0088aa50(unsigned int, il2c_bi_ii_s0088ab80); };
 // @ 0x0088ab80
 bool GlyphCache_s0088a490::Remove(GlyphInfo_s0088a490* info)
 {
-    void* cs = mCS;
-    EnterCriticalSection(cs);
-    OnRemove(info);
-
-    void** slot = mTable.mpBuckets;
-    int* node = (int*)*slot;
-    if (node == 0) {
-        do {
-            ++slot;
-            node = (int*)*slot;
-        } while (node == 0);
-    }
-    int* end = (int*)mTable.mpBuckets[mTable.mnBuckets];
-    while (node != end) {
-        if (node[2] == (int)info) {
-            int* cur = node;
-            node = (int*)node[7];
-            void** curSlot = slot;
-            if (node == 0) {
-                do {
-                    ++slot;
-                    node = (int*)*slot;
-                } while (node == 0);
-            }
-            HashIter_s0088a490 it;
-            it.mpNode = cur;
-            it.mpSlot = curSlot;
-            mTable.erase(it);
-        } else {
-            node = (int*)node[7];
-            if (node == 0) {
-                do {
-                    ++slot;
-                    node = (int*)*slot;
-                } while (node == 0);
-            }
+    int v_l8[2];
+    int t1035 = (int)this + 360;
+    ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2d8))((unsigned int)(t1035));
+    ((il2c_vc0_s0088ab80*)this)->s23((int)info);
+    int t1017 = *(int*)((char*)this + 16);
+    int t1018 = *(int*)t1017;
+    if (t1018 == 0) {
+        t1017 = t1017 + 4;
+        if (*(int*)t1017 == t1018) {
+            do {
+                t1017 = t1017 + 4;
+            } while (*(int*)t1017 == 0);
         }
-        end = (int*)mTable.mpBuckets[mTable.mnBuckets];
+        t1018 = *(int*)t1017;
     }
-
-    info->mTotal = 0;
-    info->mA = 0;
-    info->mB = 0;
-    if (info->mCount != 0) {
-        uint32_t* q = info->mOffsets;
-        uint32_t i = 0;
-        uint8_t n = info->mCount;
+    int t1021 = (int)this + 12;
+    int t1020 = *(int*)((char*)t1021 + 4);
+    if (t1018 != *(int*)((char*)t1020 + *(int*)((char*)t1021 + 8)*4)) {
         do {
-            info->mTotal += info->mValues[i];
-            *q = 0;
-            n = info->mCount;
-            ++i;
-            ++q;
-        } while (i < n);
+            if (*(int*)((char*)t1018 + 8) == (int)info) {
+                int t1022 = t1018;
+                t1018 = *(int*)((char*)t1018 + 28);
+                int t1023 = t1017;
+                if (t1018 == 0) {
+                    do {
+                        t1018 = *(int*)((char*)t1017 + 4);
+                        t1017 = t1017 + 4;
+                    } while (t1018 == 0);
+                }
+                ((C_0088aa50_s0088ab80*)t1021)->FUN_0088aa50((unsigned int)&v_l8, (il2c_bi_ii_s0088ab80(t1022, t1023)));
+            } else {
+                t1018 = *(int*)((char*)t1018 + 28);
+                if (t1018 == 0) {
+                    do {
+                        t1018 = *(int*)((char*)t1017 + 4);
+                        t1017 = t1017 + 4;
+                    } while (t1018 == 0);
+                }
+            }
+            t1020 = *(int*)((char*)t1021 + 4);
+        } while (t1018 != *(int*)((char*)t1020 + *(int*)((char*)t1021 + 8)*4));
     }
-    ++info->mRefs;
-
-    LeaveCriticalSection(cs);
+    int t1032 = 0;
+    *(int*)((char*)info + 336) = 0;
+    *(int*)((char*)info + 340) = 0;
+    *(int*)((char*)info + 344) = 0;
+    if (*(unsigned char*)((char*)info + 350) > (unsigned char)t1032) {
+        t1020 = (int)info + 80;
+        do {
+            *(int*)((char*)info + 336) += *(unsigned char*)((char*)t1032 + (int)info + 351);
+            *(int*)t1020 = 0;
+            t1032 = t1032 + 1;
+            t1020 = t1020 + 4;
+        } while ((unsigned int)t1032 < (unsigned int)*(unsigned char*)((char*)info + 350));
+    }
+    *(int*)((char*)info + 76) += 1;
+    ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2dc))((unsigned int)(t1035));
     return true;
 }
 
@@ -237,7 +248,7 @@ struct S88AE10 {
 // @ 0x0088ae10
 S88AE10* S88AE10::ctor(void* owner)
 {
-    *(void**)this = vtbl_01427eb0;                  // [0x00]
+    vt0 = vtbl_01427eb0;
     if (owner == 0)
         owner = (void*)FUN_008859d0();
     const float m1CValue = kOne;
@@ -250,6 +261,7 @@ S88AE10* S88AE10::ctor(void* owner)
     m10 = ::eastl::gpEmptyBucketArray;
     m18 = 0;
     m24 = 0;
+    _ReadWriteBarrier();
     char* e = (char*)this + 0x48;
     m40 = e;
     m34 = e;
@@ -268,10 +280,10 @@ S88AE10* S88AE10::ctor(void* owner)
     m6C = 0xc;
     m70 = 0x10;
     m74 = 0x10;
-    m78 = 0x14;
-    m7C = 0x14;
     m60 = 4;
     m64 = 8;
+    m78 = 0x14;
+    m7C = 0x14;
     m5C = 8;
     return this;
 }
@@ -515,9 +527,14 @@ struct TextureInfoArray {
     TextureInfo**  mpPoolBegin;            // +0x10
     TextureInfo*   mBuffer[3];             // +0x14
 
-    void DoInsertValue(TextureInfo** position, TextureInfo* const& value); // 0x00899480
+    // noalias: value refers to a local of the caller, which other calls do not change.
+    __declspec(noalias) void DoInsertValue(TextureInfo** position, TextureInfo* const& value); // 0x00899480
 
-    void push_back(TextureInfo* value)
+    TextureInfo** begin() { return mpBegin; }
+    TextureInfo** end() { return mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+
+    void push_back(TextureInfo* const& value)
     {
         if(mpEnd < mpCapacity)
             ::new((void*)mpEnd++) TextureInfo*(value);
@@ -538,7 +555,12 @@ public:
     virtual void v01() = 0; virtual void v02() = 0; virtual void v03() = 0; virtual void v04() = 0;
     virtual void v05() = 0; virtual void v06() = 0; virtual void v07() = 0;
     virtual unsigned CreateTexture(TextureInfo* pTextureInfo) = 0;      // slot 8 (+0x20)
-    virtual bool ClearTextureInternal(TextureInfo* pTextureInfo) = 0; // slot 9 (+0x24)
+    virtual bool DestroyTexture(TextureInfo* pTextureInfo) = 0;       // slot 9 (+0x24)
+    virtual void v10() = 0; virtual void v11() = 0; virtual void v12() = 0; virtual void v13() = 0;
+    virtual void v14() = 0; virtual void v15() = 0; virtual void v16() = 0; virtual void v17() = 0;
+    virtual void v18() = 0; virtual void v19() = 0; virtual void v20() = 0; virtual void v21() = 0;
+    virtual void v22() = 0;
+    virtual bool ClearTextureInternal(TextureInfo* pTextureInfo) = 0; // slot 23 (+0x5c)
 
     int Shutdown();                                                // 0x0088b000
     TextureInfo* AddTextureInfo(TextureInfo* pTextureInfo, bool bInitialized); // 0x0088b250
@@ -572,7 +594,7 @@ int RT::GlyphCache::Shutdown()
         for (unsigned i = 0; i < (unsigned)(mTextureInfoArray.mpEnd - mTextureInfoArray.mpBegin); ++i)
         {
             TextureInfo* pTextureInfo = mTextureInfoArray.mpBegin[i];
-            ClearTextureInternal(pTextureInfo);
+            DestroyTexture(pTextureInfo);
             pTextureInfo->Release();
         }
         TextureInfo** pEnd = mTextureInfoArray.mpEnd;
@@ -697,7 +719,7 @@ bool GlyphCache_0088b100::Add(unsigned keyId, unsigned short keyFlags, unsigned 
 }
 
 // ---------------------------------------------------------------------------
-// 0x0088b250: RT::GlyphCache::AddTextureInfo (nonmatching; retail layout,
+// 0x0088b250: RT::GlyphCache::AddTextureInfo (retail layout,
 // thread-safe build).  Uses the shared RT types above.
 // ---------------------------------------------------------------------------
 namespace RT {
@@ -708,6 +730,15 @@ namespace RT {
         AutoFutex(unsigned char* p) : mpFutex(p) { EnterCriticalSection(mpFutex); }
         ~AutoFutex() { LeaveCriticalSection(mpFutex); }
     };
+
+    // eastl::find
+    template <typename InputIterator, typename T>
+    inline InputIterator find(InputIterator first, InputIterator last, const T& value)
+    {
+        while((first != last) && !(*first == value))
+            ++first;
+        return first;
+    }
 }
 
 // @ 0x0088b250
@@ -716,12 +747,10 @@ RT::TextureInfo* RT::GlyphCache::AddTextureInfo(RT::TextureInfo* pTextureInfo, b
     AutoFutex autoMutex(mMutex);
 
     // If already present then just return OK.
-    TextureInfo** found = mTextureInfoArray.mpBegin;
-    for (; found != mTextureInfoArray.mpEnd && *found != pTextureInfo; ++found) {}
-    if (found != mTextureInfoArray.mpEnd)
+    if(find(mTextureInfoArray.begin(), mTextureInfoArray.end(), pTextureInfo) != mTextureInfoArray.end())
         return pTextureInfo;
 
-    if((unsigned)(mTextureInfoArray.mpEnd - mTextureInfoArray.mpBegin) < mnTextureInfoCountMax)
+    if(mTextureInfoArray.size() < mnTextureInfoCountMax)
     {
         if(pTextureInfo)
             pTextureInfo->AddRef();

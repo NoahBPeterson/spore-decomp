@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "Simulator/cSpatialObject.h"
 #include "SP/cDefaultAoEArea.h"
 #include "SP/cEffectInfo.h"
 #include "SP/cEmpire.h"
@@ -108,7 +109,6 @@ inline void* operator new(size_t nSize, const char* pName, int a, int b, int c, 
 {
     return operator new[](nSize, pName, a, b, (char const*)c, d);
 }
-uint32_t GetTrailEffectId();
 struct FlakData {
     uint8_t mPad[0x518];
     void* mpEffect;                 // 0x518
@@ -122,8 +122,10 @@ template <class R> inline R V0(void* o, int off) { return ((R (__thiscall *)(voi
 template <class R, class A> inline R V1(void* o, int off, A a) { return ((R (__thiscall *)(void*, A))(*(void***)o)[off / 4])(o, a); }
 template <class R, class A, class B> inline R V2(void* o, int off, A a, B b) { return ((R (__thiscall *)(void*, A, B))(*(void***)o)[off / 4])(o, a, b); }
 template <class R, class A, class B, class C> inline R V3(void* o, int off, A a, B b, C c) { return ((R (__thiscall *)(void*, A, B, C))(*(void***)o)[off / 4])(o, a, b, c); }
-void __cdecl EndBanMode(int on);                                     // 0x00dd1840 (ret 4)
-void __cdecl ToggleBanningContent(int on);                           // 0x00dd17f0 (ret 4)
+namespace SP { struct cUIBanningContent {
+    static void EndBanMode(bool on);                                 // 0x00dd1840
+    static void ToggleBanningContent(bool on);                       // 0x00dd17f0
+}; }
 struct TerrainCursor                                                 // the hovered terrain cursor
 {
 };
@@ -277,6 +279,16 @@ cDefaultBeamProjectileView::cDefaultBeamProjectileView()
     mFlag3d = 0;
 }
 
+// The attach flags travel as a class of one word, constructed as 0.
+struct EffectFlags { int mValue; EffectFlags() : mValue(0) {} };
+static __forceinline void StartEffect_s00cc28f0(Simulator::cSpatialObject* pObject, uint32_t nEffectId)
+{
+    typedef Simulator::SpatialEffect* (Simulator::cSpatialObject::*StartFn)(void*, EffectFlags, void*);
+    StartFn fn = (StartFn)&Simulator::cSpatialObject::CreateAndStartEffect;
+    (pObject->*fn)((void*)nEffectId, EffectFlags(), (void*)0);
+}
+struct cProjectileQuery_s00c9_c2b0 { int FUN_00c9c2b0(); };  // 0x00c9c2b0
+
 // @ 0x00cc28f0
 cSpatialObjectView* __stdcall MakeFlakProjectileView(void* pObject)
 {
@@ -292,8 +304,8 @@ cSpatialObjectView* __stdcall MakeFlakProjectileView(void* pObject)
         pData = nullptr;
 
     if (((FlakData*)pData)->mpEffect != nullptr) {
-        uint32_t nEffectId = GetTrailEffectId();
-        pView->mpEffect->CreateEffectRef(nEffectId, 0, 0);
+        uint32_t nEffectId = ((cProjectileQuery_s00c9_c2b0*)((FlakData*)pData)->mpEffect)->FUN_00c9c2b0();
+        StartEffect_s00cc28f0((Simulator::cSpatialObject*)pView->mpEffect, nEffectId);
     }
     pView->mpEffect->SetEffectScale(0, 2048.0f);
     return pView;
@@ -310,10 +322,10 @@ void cSPUITCCCursorStrategy::FUN_00cce5b0()
 {
     if (mMode == 1) {
         mMode = 0;
-        EndBanMode(1);
+        SP::cUIBanningContent::EndBanMode(true);
     } else {
         mMode = 1;
-        ToggleBanningContent(1);
+        SP::cUIBanningContent::ToggleBanningContent(true);
     }
 }
 
@@ -364,35 +376,64 @@ extern "C" u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c) thr
     } while (it != end);
     return 0;
 }
+namespace SP { class cGameCameraController; }
+namespace SP { SP::cGameCameraController * ActiveGameCamera(); }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00ccea10 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_gm1_s00ccea10 { void m(); };
+typedef void (il2c_gm1_s00ccea10::*il2c_gp1_s00ccea10)();
+struct il2c_vc2_s00ccea10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_gm3_s00ccea10 { int m(); };
+typedef int (il2c_gm3_s00ccea10::*il2c_gp3_s00ccea10)();
+struct il2c_vc4_s00ccea10 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_018c88e4[];
 // @ 0x00ccea10
 void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 {
-    if (((CameraCtl*)SP::ActiveGameCamera() != 0 && ((CameraCtl*)SP::ActiveGameCamera())->mMode390 != 0) || flag) {
-        mStop.mStart = 0;
-        mStop.mStop = 0;
-        mStop.mDelta = 0;
-        mStop.mPad = 0;
-        if (mpRefC0) {
-            TcRefObj* old = mpRefC0;
-            mpRefC0 = 0;
-            old->Release();
+    int t1004 = (int)SP::ActiveGameCamera();
+    if (!(t1004 == 0 || (t1004 = (int)SP::ActiveGameCamera(), *(unsigned char*)((char*)t1004 + 912) == 0)) || flag != 0) {
+        *(int*)((char*)this + 168) = 0;
+        *(int*)((char*)this + 172) = 0;
+        *(int*)((char*)this + 176) = 0;
+        *(int*)((char*)this + 180) = 0;
+        _ReadWriteBarrier();
+        int t1010 = *(int*)&mpRefC0;
+        if (t1010 == (0)) {
+            return;
         }
-    } else {
-        ((EA::Stopwatch*)&mStop)->Restart();
-        if (obj != 0) {
-            TcRefObj* old = mpRefC0;
-            if (obj != old) {
-                ((TcRefObj*)obj)->AddRef();
-                mpRefC0 = (TcRefObj*)obj;
-                if (old)
-                    old->Release();
+        mpRefC0 = 0;
+        _ReadWriteBarrier();
+        ((il2c_vc0_s00ccea10*)t1010)->s1();
+        return;
+    }
+    ((EA::Stopwatch*)(((int)((int)this + 168))))->Restart();
+    if ((int)obj != (0)) {
+        int t1024 = *(int*)&mpRefC0;
+        if ((int)obj != t1024) {
+            (((il2c_gm1_s00ccea10*)obj)->*(*(il2c_gp1_s00ccea10*)&(*(int*)((char*)(((int)(*(int*)(char*)obj)))))))();
+            *(int*)&mpRefC0 = (int)obj;
+            if (t1024 != (0)) {
+                ((il2c_vc2_s00ccea10*)t1024)->s1();
             }
-            if (V0<void*>(obj, 0x20) == (void*)0x18c88e4 && ((u32*)obj)[0x8a] == 0x356eb8a) {
-                old = mpRefC0;
-                if (old) {
+        }
+        t1004 = (int)(((il2c_gm3_s00ccea10*)obj)->*(*(il2c_gp3_s00ccea10*)&(*(int*)((char*)(((int)(*(int*)(char*)obj))) + 32))))();
+        if (t1004 == (int)g_018c88e4) {
+            if (*(int*)((char*)obj + 552) == 56028042) {
+                int t1043 = *(int*)&mpRefC0;
+                if (t1043 != (0)) {
                     mpRefC0 = 0;
-                    old->Release();
+                    _ReadWriteBarrier();
+                    t1004 = (int)((il2c_vc4_s00ccea10*)t1043)->s1();
                 }
             }
         }

@@ -1,1 +1,3 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/DatabasePackedFileUtil.cpp  ?CopyDatabaseRecords@ResourceMan@EA@@YAIPAVDatabase@12@0PAVKeyFilter@12@_N@Z  008dd430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileUtil.cpp  ?CopyDatabaseRecord@ResourceMan@EA@@YA_NPAVDatabase@12@0ABVKey@12@_N@Z  008dd250  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

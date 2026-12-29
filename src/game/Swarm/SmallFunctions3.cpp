@@ -51,8 +51,11 @@ extern "C" void __cdecl ClearElements(void* first, void* last) throw(...) {
     for (; f < l; ++f) { int* p = *(int**)(f->d + 0x40); if (p && p[-1]) operator delete[](p); }
 }
 
+// The 0x58-byte element the helpers below copy (defined in DistributeEffect.cpp).
+struct SwarmElem { char d[0x58]; SwarmElem(const SwarmElem&) throw(); SwarmElem* AssignFrom(const SwarmElem* src); };
+
 // @ 0x00a87340
-struct S00a87340 { char d[0x58]; S00a87340(const S00a87340&) throw(); };
+struct S00a87340 : SwarmElem {};
 struct R00a87340 { S00a87340* p; };
 struct I00a87340 { S00a87340* p; S00a87340& operator*() const { return *p; } I00a87340& operator++() { ++p; return *this; }
   bool operator!=(const I00a87340& o) const { return p != o.p; } };
@@ -63,7 +66,6 @@ R00a87340* FUN_00a87340(R00a87340* r, I00a87340 first, I00a87340 last, S00a87340
 }
 // Callers in _at_00a80000.cpp spell this helper VecDoAssign (C++ linkage, __cdecl),
 // with a void* or an empty tag as the trailing argument. Forward to the definition above.
-struct SwarmElem { char d[0x58]; };
 struct VecEmptyTag_a87920 {};
 void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, void* a, void* b) {
     I00a87340 first = { (S00a87340*)begin };
@@ -77,21 +79,21 @@ void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, void* a,
 }
 
 // @ 0x00a87470
-struct S_00a87470 { char d[0x58]; S_00a87470& operator=(const S_00a87470&); };
+struct S_00a87470 { char d[0x58]; S_00a87470& operator=(const S_00a87470& src) { ((SwarmElem*)this)->AssignFrom((const SwarmElem*)&src); return *this; } };
 extern "C" S_00a87470* FUN_00a87470(S_00a87470* first, S_00a87470* last, S_00a87470* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00a874b0
-struct S_00a874b0 { char d[0x58]; S_00a874b0& operator=(const S_00a874b0&); };
+struct S_00a874b0 { char d[0x58]; S_00a874b0& operator=(const S_00a874b0& src) { ((SwarmElem*)this)->AssignFrom((const SwarmElem*)&src); return *this; } };
 S_00a874b0* FUN_00a874b0(S_00a874b0* first, S_00a874b0* last, S_00a874b0* dest) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x00a87810
-struct S_00a87810 { char d[0x58]; void f(int); };
+struct S_00a87810 { char d[0x58]; void f(int src) { ((SwarmElem*)this)->AssignFrom((const SwarmElem*)src); } };
 void FUN_00a87810(S_00a87810* first, S_00a87810* last, int arg) {
     for (; first != last; ++first) first->f(arg);
 }

@@ -1,6 +1,9 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include "EA/Allocator/GlobalOperators.h"
 #include <string.h>
+#include "SP/cPlanet.h"
+#include "SP/cSPTimer.h"
+#include "SP/cStar.h"
 #include "SP/cSPUIEventLog.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cVarListSerializer.h"
@@ -20,11 +23,6 @@ struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
 struct RBTree {  // defined in SPGonzago/_at_00af0000.cpp
     Node* Clone(Node*, void*);  // 0x00af09a0
 };
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
-    void Restart();  // 0x00bc3130
-    bool IsRunning() const;  // 0x00feba90
-}; }
 namespace SP {
 struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     void* GetSpeciesProfile();  // 0x00bef950
@@ -2246,6 +2244,24 @@ void cSim_s00bb_9ad0::FUN_00bb9ad0(int a0) { field = a0; }
 struct cStarRecord_s00bb_9af0 { char pad[92]; unsigned m; bool TestFlag(unsigned mask); };
 bool cStarRecord_s00bb_9af0::TestFlag(unsigned mask) { return (m & mask) != 0; }
 
+// @ 0x00bb9b00
+namespace n00bb9950 {
+struct String16;
+struct cStarRecord {
+    unsigned char mPad00[0x5c];                                 // +0x00
+    unsigned int mFlags;                                        // +0x5c
+    String16* EnsureName();                                     // _at_00bb0000.cpp
+    void SetFlags(unsigned int mask, bool on);
+};
+void cStarRecord::SetFlags(unsigned int mask, bool on)
+{
+    if (on)
+        mFlags |= mask;
+    else
+        mFlags &= ~mask;
+}
+}
+
 // @ 0x00bb9b80
 #pragma pack(push, 1)
 struct MC_s00bb_9b80 { char pad[0x74]; int field; void* f_00bb9b80(); };
@@ -2425,15 +2441,12 @@ int* C_00bd81a0::Get() { return &field; }
 
 // @ 0x00bd81d0
 #pragma pack(push, 1)
-struct cCity_s00bd_81d0 { char pad[0x540]; int field; int GetVehicleSpecialty(); };
+struct cCity_s00bd_81d0 { char pad[0x2f0]; int mCityData; char pad2f4[0x540 - 0x2f4]; int field; int GetVehicleSpecialty(); void SetCityData(int a0); };
 #pragma pack(pop)
 int cCity_s00bd_81d0::GetVehicleSpecialty() { return field; }
 
 // @ 0x00bd81e0
-#pragma pack(push, 1)
-struct cCity_s00bd_81e0 { char pad[0x2f0]; int field; void SetCityData(int a0); };
-#pragma pack(pop)
-void cCity_s00bd_81e0::SetCityData(int a0) { field = a0; }
+void cCity_s00bd_81d0::SetCityData(int a0) { mCityData = a0; }
 
 // @ 0x00bd81f0
 struct Any;
@@ -2484,12 +2497,6 @@ cCityHall* cCity_s00bd_9b40::GetCityHall() { return field; }
 // @ 0x00bd9b60
 struct S_00bd9b60 { char pad[852]; struct E { char b[4]; } *mBegin; E *mEnd; int Count() const; };
 int S_00bd9b60::Count() const { return (int)(mEnd - mBegin); }
-
-// @ 0x00bd9bf0
-#pragma pack(push, 1)
-struct cCity_s00bd_9bf0 { char pad[0x590]; void* field; void* GetCivilization(); };
-#pragma pack(pop)
-void* cCity_s00bd_9bf0::GetCivilization() { return field; }
 
 // @ 0x00bd9e30
 #pragma pack(push, 1)
@@ -2645,6 +2652,10 @@ void cCombatant_s00bf_c460::SetDamageState(int a0) { field = a0; }
 struct CSlot38_s00bf_c470 { char pad[0x80]; bool field; void DoC470(bool a0); };
 #pragma pack(pop)
 void CSlot38_s00bf_c470::DoC470(bool a0) { field = a0; }
+
+// @ 0x00bfc480
+struct cCombatantData_s0b40 { char pad[0x80]; bool mIsStealthed; bool IsStealthed(); };
+bool cCombatantData_s0b40::IsStealthed() { return mIsStealthed; }
 
 // @ 0x00bfc5e0
 #pragma pack(push, 1)
@@ -2906,8 +2917,8 @@ bool SpaceGame_s00c3_7170::testA() { return field; }
 
 // @ 0x00c372b0
 struct M_00c372b0_00feba90 { void FUN_00feba90(); };
-struct SpaceGame { char pad[1976]; M_00c372b0_00feba90 m; void testB(); };
-void SpaceGame::testB() { ((SP::cSPTimer*)&m)->IsRunning(); }
+struct SpaceGame { char pad[1976]; M_00c372b0_00feba90 m; bool testB(); };
+bool SpaceGame::testB() { return ((SP::cSPTimer*)&m)->IsRunning(); }
 
 // @ 0x00c37480
 #pragma pack(push, 1)
@@ -3212,10 +3223,17 @@ P_00c70110& P_00c70110::assign(O_00c70110* q) {
   return *this;
 }
 
+// The retail planet keeps the name provider at +0x13c.
+struct cPlanet_s00c5_8920 {
+    char pad[316];
+    AvatarNameObj_s00ec_dba0* mpModel;
+};
+
 // @ 0x00c707e0
-struct M_00c707e0_00ecdba0 { };
-struct cPlanet_s00c5_8920 { char pad[316]; M_00c707e0_00ecdba0* p; void GetName(); };
-void cPlanet_s00c5_8920::GetName() { ((::AvatarNameObj_s00ec_dba0*)p)->GetName(); }
+const eastl::basic_string<wchar_t, eastl::allocator>& SP::cPlanet::GetName() const {
+    const cPlanet_s00c5_8920* planet = reinterpret_cast<const cPlanet_s00c5_8920*>(this);
+    return *reinterpret_cast<const eastl::basic_string<wchar_t, eastl::allocator>*>(planet->mpModel->GetName());
+}
 
 // @ 0x00c70c00
 #pragma pack(push, 1)
@@ -3402,15 +3420,13 @@ struct EditObj { char pad[72]; M_00c8b370_00989360* p; void Active(); };
 void EditObj::Active() { ((SP::cStarRecord*)p)->GetStarterWorldID(); }
 
 // @ 0x00c8b540
-namespace n00bb9950 { struct String16; struct cStarRecord { String16* EnsureName(); }; }   // _at_00bb0000.cpp
 struct M_00c8b540_00bb9de0 { __forceinline void FUN_00bb9de0() { ((n00bb9950::cStarRecord*)this)->EnsureName(); } };
 struct Obj48 { char pad[72]; M_00c8b540_00bb9de0* p; void GetName(); };
 void Obj48::GetName() { p->FUN_00bb9de0(); }
 
 // @ 0x00c8b550
-struct M_00c8b550_00801920 { __forceinline void FUN_00801920() { ((C_00801920*)this)->Get(); } };
-struct cStar_s00c8_5a30 { char pad[72]; M_00c8b550_00801920* p; void GetType(); };
-void cStar_s00c8_5a30::GetType() { p->FUN_00801920(); }
+struct M_00c8b550_00801920 { __forceinline int FUN_00801920() { return ((C_00801920*)this)->Get(); } };
+SP::eStarType SP::cStar::GetType() const { return (SP::eStarType)(*(M_00c8b550_00801920**)((char*)this + 0x48))->FUN_00801920(); }   // +0x48: the star record
 
 // @ 0x00c8e7c0
 struct FnC8E7C0_s00c8_e7c0 { char pad[0x554]; bool field; bool f(); };
@@ -4356,7 +4372,7 @@ int cGameModeState_s0104_bd80::Get17c() { return field; }
 
 // @ 0x0104bd90
 #pragma pack(push, 1)
-struct cSPSpaceToolData_s0104_bd90 { char pad[0x188]; int field; int GetProjectileMotion(); };
+struct cSPSpaceToolData_s0104_bd90 { char pad[0x188]; int field; char pad18c[0x1d0 - 0x18c]; float mDamageRadius; int GetProjectileMotion(); float GetDamageRadius(); };
 #pragma pack(pop)
 int cSPSpaceToolData_s0104_bd90::GetProjectileMotion() { return field; }
 
@@ -4373,10 +4389,7 @@ struct SpaceTool_s0104_bdc0 { char pad[0x1b8]; float field; float Get0b(); };
 float SpaceTool_s0104_bdc0::Get0b() { return field; }
 
 // @ 0x0104be40
-#pragma pack(push, 1)
-struct cSPSpaceToolData_s0104_be40 { char pad[0x1d0]; float field; float GetDamageRadius(); };
-#pragma pack(pop)
-float cSPSpaceToolData_s0104_be40::GetDamageRadius() { return field; }
+float cSPSpaceToolData_s0104_bd90::GetDamageRadius() { return mDamageRadius; }
 
 // @ 0x0104be50
 #pragma pack(push, 1)
@@ -4595,3 +4608,106 @@ unsigned int g_0167eb68;   // 0x0167eb68
 unsigned int g_0169d3cc;   // 0x0169d3cc
 char g_016a0810;   // 0x016a0810
 unsigned int g_016e394c;   // 0x016e394c
+
+// Forwarding functions: each passes its call on to another virtual function of the same object (or of a member).
+// VirtualSlots<N> stands for the first N entries of a vtable whose other functions are not needed here.
+namespace forwarding {
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N]); };
+template <> struct VirtualSlots<0> {};
+
+struct GameData4c : VirtualSlots<19>
+{
+    virtual void target();
+    void forward();
+};
+// @ 0x00b20050
+void GameData4c::forward() { return target(); }
+
+struct City88 : VirtualSlots<34>
+{
+    virtual void target();        // cCity::Initialize calls it last
+    void forward();
+};
+// @ 0x00c00490
+void City88::forward() { return target(); }
+
+struct SpatialObjectCc : VirtualSlots<51>
+{
+    virtual float target();        // slot 51 returns a float
+    float forward();
+};
+// @ 0x00c420e0
+float SpatialObjectCc::forward() { return target(); }
+
+struct CommunityEditorA4 : VirtualSlots<41>
+{
+    virtual int target();
+    int forward();
+};
+// @ 0x00c8e6f0
+int CommunityEditorA4::forward() { return target(); }
+
+struct PosseItem40 : VirtualSlots<16>
+{
+    virtual int target(int a);
+    int forward(int a);
+};
+// @ 0x00e21740
+int PosseItem40::forward(int a) { return target(a); }
+
+struct CinematicsCamera58 : VirtualSlots<22>
+{
+    virtual void target();
+    void forward();
+};
+// @ 0x00eb2f40
+void CinematicsCamera58::forward() { return target(); }
+
+struct Listener08Member : VirtualSlots<2> { virtual int target(int a); };
+struct Listener08
+{
+    int mOther[1];
+    Listener08Member mMember;                 // +0x4
+    int forward(int a);
+};
+// @ 0x00f258c0
+int Listener08::forward(int a) { return mMember.target(a); }
+
+struct Listener0cMember : VirtualSlots<3> { virtual int target(int a); };
+struct Listener0c
+{
+    int mOther[1];
+    Listener0cMember mMember;                 // +0x4
+    int forward(int a);
+};
+// @ 0x00f258d0
+int Listener0c::forward(int a) { return mMember.target(a); }
+
+struct Listener18Member : VirtualSlots<6> { virtual int target(int a); };
+struct Listener18
+{
+    int mOther[1];
+    Listener18Member mMember;                 // +0x4
+    int forward(int a);
+};
+// @ 0x00f258e0
+int Listener18::forward(int a) { return mMember.target(a); }
+
+struct Listener20Member : VirtualSlots<8> { virtual int target(int a); };
+struct Listener20
+{
+    int mOther[1];
+    Listener20Member mMember;                 // +0x4
+    int forward(int a);
+};
+// @ 0x00f258f0
+int Listener20::forward(int a) { return mMember.target(a); }
+
+struct SpaceTool4c : VirtualSlots<19>
+{
+    virtual int target(int a);
+    int forward(int a);
+};
+// @ 0x01052f80
+int SpaceTool4c::forward(int a) { return target(a); }
+}  // namespace forwarding

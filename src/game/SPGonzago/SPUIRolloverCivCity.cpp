@@ -11,6 +11,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUIPropertyLayout.h"
 #include "SP/cString.h"
 #include <math.h>
+#include "eastl/map.h"
 #include "EA/Variant.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cTerrainEditor.h"
@@ -38,9 +39,35 @@ namespace eastl { struct rbtree_node_base; }
 struct C_801280 {  // defined in Spui/SPUICursorAttachmentLayout.cpp
     void* Ctor();  // 0x00801280
 };
-struct CPL {  // defined in Spui/_at_00820000.cpp
-    void SetKey(wchar_t const*, int);  // 0x00827fc0
+template <class To, class From>
+static inline To as_ptr(From from) {
+    union { From f; To t; } u;
+    u.f = from;
+    return u.t;
+}
+namespace civroll { struct Variant_s00e2_b9d0; }
+struct CStringNode_s00e2_b680;
+struct CStringTree_s00e2_b680 {
+    void DoNukeSubtree(CStringNode_s00e2_b680* node);
 };
+struct CPL
+{
+    void*  mpVftable;      // +0x00
+    void*  mpVftable2;     // +0x04
+    char   pad008[0x3c];   // +0x08
+    bool   mFlag44;        // +0x44
+    char   pad045[0x33];   // +0x45..0x78
+    CPL();                                                      // 0x008286d0
+    ~CPL();                                                     // 0x00828670
+    bool   Init() { return ((::cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init(); }  // 0x00828250
+    void*  GetRootWindow();  // 0x00828100
+    void   SetKey(const wchar_t* key, int flags);               // 0x00827fc0 (ret 8)
+    void   SetRootWindowId(uint32_t id);                        // 0x00c87bc0 (ret 4)
+    bool   func24h();                                           // 0x00828be0
+};
+__declspec(noinline) void* CPL::GetRootWindow() {
+    return as_ptr<::cSPUIPropertyLayout*>(this)->GetRootWindow();
+}
 struct cEntryMap {  // defined in Spui/SPUIPropertyLayout.cpp
     bool Set(unsigned int, Variant_s0082_8c30 const*, unsigned int, IRef*);  // 0x00828c30
 };
@@ -67,26 +94,9 @@ class cSPUIPropertyLayout_s00e2_9c80;
 int CountRolloverRows(cSPUIPropertyLayout_s00e2_9c80*);  // 0x00e2a760
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cStarManager;
-template <class To, class From>
-static inline To as_ptr(From from) {
-    union { From f; To t; } u;
-    u.f = from;
-    return u.t;
-}
 
 // ---- items of slice s00e2cb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
-namespace SP {
-class cString_s00e2_cb00 {
-public:
-    cString_s00e2_cb00();                                   // 0x006b5060
-    cString_s00e2_cb00(const cString_s00e2_cb00& rhs);                 // 0x006b56f0
-    ~cString_s00e2_cb00();                                  // 0x006b5240
-    bool Load(uint32_t nTableId, uint32_t nKey, int32_t nFlags);  // 0x006b54b0
-
-    uint8_t m_pad000[0x14];
-};
-}
 namespace EA {
 namespace UTFWin {
 class IWindow_s00e2_cb00 {
@@ -150,10 +160,7 @@ virtual void Wd4();
 };
 }
 }
-class cSPUILayoutManager_s00e2_cb00 {
-public:
-};
-cSPUILayoutManager_s00e2_cb00* __cdecl SPUIHelpers_GetLayoutManager();  // 0x00805070
+namespace SPUIHelpers { ::cSPUILayoutManager* GetLayoutManager(); }  // 0x00805070
 class cSPUIPropertyLayout_s00e2_cb00 {
 public:
     bool Init();                                              // 0x00828250
@@ -218,16 +225,16 @@ public:
         void* m_pad008;                          // +0x08
         void* m_pad00c;                          // +0x0c
         uint32_t m_nKey;                         // +0x10
-        SP::cString_s00e2_cb00 m_cValue;                    // +0x14
+        SP::cString m_cValue;                    // +0x14
     };
 
     // the string slot for a key, inserted empty when the key is new
-    SP::cString_s00e2_cb00& operator[](const uint32_t& nKey);                // 0x00e2cb00
+    SP::cString& operator[](const uint32_t& nKey);                // 0x00e2cb00
     // the map's own operator[] over the eastl container at +0xc4
-    SP::cString_s00e2_cb00& GetString(uint32_t nKey);
+    SP::cString& GetString(uint32_t nKey);
 
     // insert a node below the hint
-    Node* Insert(Node* pHint, uint32_t nKey, const SP::cString_s00e2_cb00& cValue);  // 0x00e2c770
+    Node* Insert(Node* pHint, uint32_t nKey, const SP::cString& cValue);  // 0x00e2c770
 
     Node* m_pRoot;                               // +0x00
     Node m_stHeader;                             // +0x04
@@ -235,22 +242,22 @@ public:
 };
 class cStringVector {
 public:
-    SP::cString_s00e2_cb00& operator[](int32_t nIndex);     // 0x00e2ca70
+    SP::cString& operator[](int32_t nIndex);     // 0x00e2ca70
     void resize(int32_t nSize) { operator[](nSize); }
 
-    SP::cString_s00e2_cb00* m_pBegin;                       // +0x00
-    SP::cString_s00e2_cb00* m_pEnd;                         // +0x04
-    SP::cString_s00e2_cb00* m_pCapacity;                    // +0x08
+    SP::cString* m_pBegin;                       // +0x00
+    SP::cString* m_pEnd;                         // +0x04
+    SP::cString* m_pCapacity;                    // +0x08
 };
 class cSPUIRolloverCivRelationship : public cSPUIPropertyLayout_s00e2_cb00 {
 public:
     bool Init();                                 // 0x00e2cba0
 
     // cSPUIPropertyLayout occupies +0x00 .. +0x77
-    SP::cString_s00e2_cb00 mTooManyCitiesString;            // +0x78
-    SP::cString_s00e2_cb00 mTooCloseToUsString;             // +0x8c
-    SP::cString_s00e2_cb00 mNemesisString;                  // +0xa0
-    SP::cString_s00e2_cb00 mNemesisTitleString;             // +0xb4
+    SP::cString mTooManyCitiesString;            // +0x78
+    SP::cString mTooCloseToUsString;             // +0x8c
+    SP::cString mNemesisString;                  // +0xa0
+    SP::cString mNemesisTitleString;             // +0xb4
     cStringVector m_vPersonality;                // +0xc8
     cStringMap m_mRelationshipStrings;           // +0xdc
     int32_t m_nRelationshipCount;                // +0xf8
@@ -279,10 +286,6 @@ struct Variant {  // EA::Variant
     unsigned short mFlags;
     unsigned short mTypeId;
     void Set(int type, int kind, void* p, int size, int copy);   // 0x0093dd80
-};
-struct cString {
-    char d[0x14];
-    const wchar_t* GetText();   // 0x006b55c0
 };
 struct IWindow {
 virtual void v00();
@@ -396,8 +399,9 @@ struct RelMap {   // 28-byte scored-event map / comparator
     void CopyFrom(const RelMap* o);     // FUN_00d01a40
     float* Find(unsigned* key);         // FUN_00be0790
 };
+struct cScoreMap;
 void RelationshipAdjustHeap(uint32_t* first, int32_t hole, int32_t length,
-    int32_t top, uint32_t value, RelMap less); // 0x00e2d220
+    int32_t top, uint32_t value, cScoreMap less); // 0x00e2d220
 void SortEvents(unsigned* b, unsigned* e, RelMap cmp);        // FUN_00e2d5f0
 void SetNumberString(long long v, wchar_t* buf, int n);   // 0x00881ae0
 class cSPUIPropertyLayout_s00e2_d6a0 { public:
@@ -413,20 +417,23 @@ virtual void v18();
     char pad[0x74];
 };
 struct cSPUIRolloverCivRelationship_s00e2_d6a0 : public cSPUIPropertyLayout_s00e2_d6a0 { public:
-    cString mTooManyCities;       // +0x78
-    cString mTooClose;            // +0x8c
-    cString mNemesis;             // +0xa0
-    cString mTerrain;             // +0xb4
-    cString* mPersonality;        // +0xc8
+    SP::cString mTooManyCities;       // +0x78
+    SP::cString mTooClose;            // +0x8c
+    SP::cString mNemesis;             // +0xa0
+    SP::cString mTerrain;             // +0xb4
+    SP::cString* mPersonality;        // +0xc8
     char pad2[0x10];
     char mStringMap;              // +0xdc (map<uint, cString>)
     char pad3[0x1b];
     int mMaxRows;                 // +0xf8
 
-    cString* LookupString(unsigned* key);   // FUN_00e2cb00 on +0xdc
+    SP::cString* LookupString(unsigned* key);   // FUN_00e2cb00 on +0xdc
     void ShowRelationshipRollover(IWindow* anchor, int empireId, int anchorMode);  // 0x00e2d6a0 (cSPUIRolloverCivRelationship::ShowRelationshipRollover)
 };
-void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_d6a0* t, unsigned id, float v);   // 0x00e2c590
+namespace civroll {
+struct cSPUIRolloverCivRelationship_s00e2_b9d0;
+void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, uint32_t id, float value);   // 0x00e2c590
+}
 static const char kEastlFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static inline void MakeWStr(WStr& s, const wchar_t* p) {
@@ -454,7 +461,7 @@ static __forceinline void SendText(cSPUIRolloverCivRelationship_s00e2_d6a0* t, i
     ((cEntryMap*)t)->Set(row + 0x4d186b0, (Variant_s0082_8c30 const*)&v, 1, 0);
     if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) operator delete[](s.b);
-    SetValueTextForRollover(t, row + 0x4d18700, value);
+    civroll::SetValueTextForRollover((civroll::cSPUIRolloverCivRelationship_s00e2_b9d0*)t, row + 0x4d18700, value);
 }
 static __forceinline void AddRow(cSPUIRolloverCivRelationship_s00e2_d6a0* t, int row, const wchar_t* text, float value) {
     WStr s; s.b = s.e = s.cap = 0;
@@ -583,19 +590,8 @@ struct AutoRefCount {
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     void Reset() { if (mpObject) { SP::cPropertyList* p = mpObject; mpObject = 0; p->Release(); } }
 };
-struct cSPUILayoutManager_s00e2_9c80 {
-    IWindow_s00e2_9c80* GetWorldMainWindow();                                     // 0x810620
-};
-__declspec(noinline) IWindow_s00e2_9c80* cSPUILayoutManager_s00e2_9c80::GetWorldMainWindow() {
-    union { ::cSPUILayoutManager* mReal; void* mRaw; } u;
-    u.mRaw = this;
-    union { EA::UTFWin::IWindow* mWindow; WindowPtr mStandWindow; } v;
-    v.mWindow = u.mReal->GetWorldMainWindow(0x5b598f6);
-    return v.mStandWindow;
-}
 namespace SPUIHelpers {
-    cSPUILayoutManager_s00e2_9c80* __stdcall GetLayoutManager(uint32_t arg);      // 0x805070
-}
+    }
 struct RBNode {
     uint8_t  mPad00[0x1c];                                             // +0x00
     uint32_t mField1c;                                                 // +0x1c
@@ -683,6 +679,7 @@ public:
 struct cSPUIRolloverCivCityVehicle : cSPUIPropertyLayout_s00e2_9c80 {
     bool Init(uint32_t arg);                                           // 0x00e2a550
     void SetPurposeIcon(int purpose);                                  // 0x00e2b4f0
+    bool DoMessage(IWindow_s00e2_9c80* window, const struct WinMessage_s00e2b580& message);  // 0x00e2b580
 };
 struct cSPUICursorLayoutWidget : cSPUIPropertyLayout_s00e2_9c80 {
     void SetShown(bool shown);                                         // 0x00e2a600
@@ -730,80 +727,50 @@ struct cSPUIRolloverCivCityVehicleCtor {
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct cString_s00e2_b9d0   // SP::cString, 0x14 bytes
-{
-    uint32_t d[5];
-    cString_s00e2_b9d0();                                                                      // 0x006b5060
-    cString_s00e2_b9d0(const cString_s00e2_b9d0& rhs);                                        // 0x006b56f0
-    cString_s00e2_b9d0(uint32_t tableID, uint32_t instanceID, const wchar_t* defaultText);   // 0x006b5770 (ret 0xc)
-    ~cString_s00e2_b9d0();                                                                    // 0x006b5240
-    const wchar_t* GetText();                                                      // 0x006b55c0
-};
 namespace civroll {
 }
 namespace civroll {
-extern "C" cString_s00e2_b9d0* FUN_00e2a6f0(cString_s00e2_b9d0* a, cString_s00e2_b9d0* b, cString_s00e2_b9d0* c) throw(...);                                  // 0x00e2a6f0
+extern "C" SP::cString* FUN_00e2a6f0(SP::cString* a, SP::cString* b, SP::cString* c) throw(...);                                  // 0x00e2a6f0
 }
 namespace civroll {
-extern "C" void     FUN_00e2aad0(cString_s00e2_b9d0** out, cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* init, cString_s00e2_b9d0* extra) throw(...);  // 0x00e2aad0
+extern "C" void     FUN_00e2aad0(SP::cString** out, SP::cString* first, SP::cString* last, SP::cString* init, SP::cString* extra) throw(...);  // 0x00e2aad0
 }
 namespace civroll {
-extern "C" void     FUN_00e2aaa0(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* src) throw(...);                         // 0x00e2aaa0
+extern "C" void     FUN_00e2aaa0(SP::cString* first, SP::cString* last, SP::cString* src) throw(...);                         // 0x00e2aaa0
 }
 namespace civroll {
-void     F_e2ad70(cString_s00e2_b9d0* dst, uint32_t n, const cString_s00e2_b9d0* src);                        // 0x00e2ad70
+void     F_e2ad70(SP::cString* dst, uint32_t n, const SP::cString* src);                        // 0x00e2ad70
 }
 namespace civroll {
-cString_s00e2_b9d0* F_aed430(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst);                         // 0x00aed430
+SP::cString* F_aed430(SP::cString* first, SP::cString* last, SP::cString* dst);                         // 0x00aed430
 }
 namespace civroll {
-extern "C" cString_s00e2_b9d0* FUN_00aed510(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst) throw(...);                         // 0x00aed510
+extern "C" SP::cString* FUN_00aed510(SP::cString* first, SP::cString* last, SP::cString* dst) throw(...);                         // 0x00aed510
 }
 namespace civroll {
-extern "C" cString_s00e2_b9d0* FUN_00aed470(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst) throw(...);                         // 0x00aed470
+extern "C" SP::cString* FUN_00aed470(SP::cString* first, SP::cString* last, SP::cString* dst) throw(...);                         // 0x00aed470
 }
 namespace civroll {
 struct cStringVec
 {
-    cString_s00e2_b9d0* mpBegin;      // +0x00
-    cString_s00e2_b9d0* mpEnd;        // +0x04
-    cString_s00e2_b9d0* mpCapacity;   // +0x08
+    SP::cString* mpBegin;      // +0x00
+    SP::cString* mpEnd;        // +0x04
+    SP::cString* mpCapacity;   // +0x08
     ~cStringVec()
     {
-        cString_s00e2_b9d0* end = mpEnd;
-        for (cString_s00e2_b9d0* p = mpBegin; p < end; p = (cString_s00e2_b9d0*)((char*)p + 0x14))
-            p->~cString_s00e2_b9d0();
+        SP::cString* end = mpEnd;
+        for (SP::cString* p = mpBegin; p < end; p = (SP::cString*)((char*)p + 0x14))
+            p->~cString();
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
             operator delete[](mpBegin);
     }
-    cString_s00e2_b9d0* Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last);                    // 0x00e2c290
-    void     Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2_b9d0* value);  // 0x00e2c2f0
+    SP::cString* Erase(SP::cString* first, SP::cString* last);                    // 0x00e2c290
+    void     Insert(SP::cString* pos, uint32_t n, const SP::cString* value);  // 0x00e2c2f0
     void     Index(uint32_t i);                                       // 0x00e2ca70
 };
 }
 namespace civroll {
 struct Variant_s00e2_b9d0;
-}
-namespace civroll {
-struct CPL
-{
-    void*  mpVftable;      // +0x00
-    void*  mpVftable2;     // +0x04
-    char   pad008[0x3c];   // +0x08
-    bool   mFlag44;        // +0x44
-    char   pad045[0x33];   // +0x45..0x78
-    CPL();                                                      // 0x008286d0
-    ~CPL();                                                     // 0x00828670
-    bool   Init() { return ((::cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init(); }  // 0x00828250
-    void*  GetRootWindow();  // 0x00828100
-    void   SetKey(const wchar_t* key, uint32_t flags);          // 0x00827fc0 (ret 8)
-    void   SetRootWindowId(uint32_t id);                        // 0x00c87bc0 (ret 4)
-    bool   func24h();                                           // 0x00828be0
-    void   SetProp(uint32_t id, Variant_s00e2_b9d0* v, int a, int b);      // 0x00828c30 (ret 0x10)
-};
-__declspec(noinline) void* CPL::GetRootWindow() {
-    return as_ptr<::cSPUIPropertyLayout*>(this)->GetRootWindow();
-}
 }
 namespace civroll {
 struct cSPUIRolloverCivCityVehicle_s00e2_b9d0 : CPL
@@ -865,22 +832,22 @@ struct RBTree_s00e2_b9d0
     uint32_t  mnSize;      // +0x14
     uint32_t  mField18;    // +0x18
     uint32_t  mFieldF8;    // +0x1c
-    void DoNukeSubtree(void* node);                     // 0x00e2b680 (this = tree)
-    ~RBTree_s00e2_b9d0() { DoNukeSubtree(mpRoot); }
+    ~RBTree_s00e2_b9d0() { ((::CStringTree_s00e2_b680*)this)->DoNukeSubtree((::CStringNode_s00e2_b680*)mpRoot); }
 };
 }
 namespace civroll {
 struct cSPUIRolloverCivRelationship_s00e2_b9d0 : CPL
 {
-    cString_s00e2_b9d0      mString78;    // +0x78
-    cString_s00e2_b9d0      mString8c;    // +0x8c
-    cString_s00e2_b9d0      mStringA0;    // +0xa0
-    cString_s00e2_b9d0      mStringB4;    // +0xb4
+    SP::cString      mString78;    // +0x78
+    SP::cString      mString8c;    // +0x8c
+    SP::cString      mStringA0;    // +0xa0
+    SP::cString      mStringB4;    // +0xb4
     cStringVec   mVecC8;       // +0xc8
     char         padD4[8];     // +0xd4..0xdb
     RBTree_s00e2_b9d0       mMapDC;       // +0xdc
 
     cSPUIRolloverCivRelationship_s00e2_b9d0();
+    cSPUIRolloverCivRelationship_s00e2_b9d0* Construct();   // the constructor, written out
     ~cSPUIRolloverCivRelationship_s00e2_b9d0();
     void Shutdown();  // 0x00e2c9f0 (civroll::cSPUIRolloverCivRelationship::Shutdown)
 };
@@ -902,14 +869,6 @@ public:
     PV4                                                 // slots 56-59
     virtual IWindowEx* FindWindow(uint32_t id, int recurse);   // slot 60 (+0xf0)
 };
-}
-namespace civroll {
-struct cSPUILayoutManager
-{
-};
-}
-namespace civroll {
-cSPUILayoutManager* __cdecl SPUIHelpers_GetLayoutManager();   // 0x00805070
 }
 namespace civroll {
 struct WStr_s00e2_b9d0
@@ -959,8 +918,7 @@ bool cSPUIRolloverCivCityVehicle::Init(uint32_t arg)
     if (cSPUIPropertyLayout_s00e2_9c80::Init()) {
         IWindow_s00e2_9c80* root = ((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
         if (!root->GetParent()) {
-            cSPUILayoutManager_s00e2_9c80* manager = SPUIHelpers::GetLayoutManager(arg);
-            IWindow_s00e2_9c80* main = manager->GetWorldMainWindow();
+            IWindow_s00e2_9c80* main = (IWindow_s00e2_9c80*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(arg);
             main->AddChild(root);
         }
         return true;
@@ -1043,76 +1001,202 @@ int __cdecl CountRolloverRows(cSPUIPropertyLayout_s00e2_9c80* self)
     return i;
 }
 
+struct il2c_vc0_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc2_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc3_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc4_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc5_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc6_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual int s27(int);
+};
+struct il2c_vc7_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc8_s00e2a7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual int s27(int);
+};
 // @ 0x00e2a7b0
 void cSPUIRolloverCivCityHall::SetSpecialtyIcon(uint32_t icon)
 {
-    float area[4];
-
-    mLayout.FindWindowByID(0x2cf2f30, true)->SetVisible(1, false);
-    mLayout.FindWindowByID(0x2cf2f34, true)->SetVisible(1, false);
-    mLayout.FindWindowByID(0x2cf2f38, true)->SetVisible(1, false);
-
-    if (icon) {
-        IWindow_s00e2_9c80* iconWindow = mLayout.FindWindowByID(icon, true);
-        if (iconWindow) {
-            iconWindow->SetVisible(1, true);
-            IWindow_s00e2_9c80* image = mLayout.FindWindowByID(0x2cf2f44, true);
-            if (!image)
+    int t1047;
+    int v_l16[4];
+    int t1003 = (int)this + 12;
+    ((il2c_vc0_s00e2a7b0*)((int)((cSPUILayout*)t1003)->FindWindowByID(47132464, true)))->s31(1, 0);
+    ((il2c_vc1_s00e2a7b0*)((int)((cSPUILayout*)t1003)->FindWindowByID(47132468, true)))->s31(1, 0);
+    ((il2c_vc2_s00e2a7b0*)((int)((cSPUILayout*)t1003)->FindWindowByID(47132472, true)))->s31(1, 0);
+    if ((int)icon != 0) {
+        int t1036 = (int)((cSPUILayout*)t1003)->FindWindowByID((unsigned int)icon, true);
+        if (t1036 != 0) {
+            ((il2c_vc3_s00e2a7b0*)t1036)->s31(1, 1);
+            t1047 = (int)((cSPUILayout*)t1003)->FindWindowByID(47132484, true);
+            if (t1047 == 0) {
                 return;
-            const float* imageArea = image->GetArea();
-            area[0] = imageArea[0];
-            area[1] = imageArea[1];
-            area[2] = imageArea[2];
-            area[3] = imageArea[3];
-            const float* iconArea = iconWindow->GetArea();
-            area[0] = iconArea[2] + 3.0f;
-            image->SetAreaB(area);
+            }
+            int t1054 = (int)((il2c_vc4_s00e2a7b0*)t1047)->s14();
+            (*(float*)&v_l16[0]) = *(float*)t1054;
+            il2c_vc5_s00e2a7b0* __restrict rq1 = (il2c_vc5_s00e2a7b0*)t1036;
+            (*(float*)&v_l16[1]) = *(float*)((char*)t1054 + 4);
+            (*(float*)&v_l16[2]) = *(float*)((char*)t1054 + 8);
+            int t1063 = t1036;
+            (*(float*)&v_l16[3]) = *(float*)((char*)t1054 + 12);
+            int t1072 = t1047;
+            il2c_vc6_s00e2a7b0* __restrict rq2 = (il2c_vc6_s00e2a7b0*)t1047;
+            (*(float*)&v_l16[0]) = (float)(*(float*)((char*)((int)rq1->s14()) + 8) + (float)(3.0f));
+            rq2->s27(((int)&v_l16));
             return;
         }
     }
-
-    IWindow_s00e2_9c80* image = mLayout.FindWindowByID(0x2cf2f44, true);
-    if (!image)
-        return;
-    const float* imageArea = image->GetArea();
-    area[0] = imageArea[0];
-    area[1] = imageArea[1];
-    area[2] = imageArea[2];
-    area[3] = imageArea[3];
-    area[0] = 4.0f;
-    image->SetAreaB(area);
+    t1047 = (int)((cSPUILayout*)t1003)->FindWindowByID(47132484, true);
+    if (t1047 != 0) {
+        int t1085 = (int)((il2c_vc7_s00e2a7b0*)t1047)->s14();
+        (*(float*)&v_l16[0]) = *(float*)t1085;
+        (*(float*)&v_l16[1]) = *(float*)((char*)t1085 + 4);
+        (*(float*)&v_l16[2]) = *(float*)((char*)t1085 + 8);
+        il2c_vc8_s00e2a7b0* __restrict rq3 = (il2c_vc8_s00e2a7b0*)t1047;
+        (*(float*)&v_l16[3]) = *(float*)((char*)t1085 + 12);
+        int t1096 = t1047;
+        (*(float*)&v_l16[0]) = (float)(float)(4.0f);
+        t1047 = (int)rq3->s27(((int)&v_l16));
+    }
 }
 
+struct il2c_vc0_s00e2a920 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s00e2a920 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc2_s00e2a920 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc3_s00e2a920 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(int);
+};
+struct il2c_vc4_s00e2a920 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc5_s00e2a920 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24(int);
+};
+struct C_008105b0_s00e2a920 { int FUN_008105b0(unsigned int, unsigned int); };
 // @ 0x00e2a920
 void cSPUIRolloverCivCityHall::calculate_layout()
 {
-    float extend = gSPUIRowPad;
-
-    IWindow_s00e2_9c80* header = mLayout.FindWindowByID(0x4b1f8ae, true);
-    header->SetVisible(1, mFlagA6);
-    if (mFlagA6) {
-        const float* headerArea = header->GetAreaRaw();
-        extend = (headerArea[3] - headerArea[1]) + gSPUIRowPad + gSPUIRowPad;
+    int v_l32[4];
+    int v_l16[4];
+    int t1006 = (int)this + 12;
+    float v_l36 = (float)(float)(2.0f);
+    int t1008 = (int)((cSPUILayout*)((C_008105b0_s00e2a920*)t1006))->FindWindowByID(78772398, true);
+    ((il2c_vc0_s00e2a920*)t1008)->s31(1, mFlagA6);
+    if (mFlagA6 != 0) {
+        int t1022 = (int)((il2c_vc1_s00e2a920*)t1008)->s13();
+        float t1027 = (float)(2.0f);
+        v_l36 = (float)(((*(float*)((char*)t1022 + 12) - *(float*)((char*)t1022 + 4)) + t1027) + t1027);
     }
-
-    IWindow_s00e2_9c80* bar = mLayout.FindWindowByID(0x4b1f8bd, true);
-    const float* barArea = bar->GetAreaRaw();
-    float barRect[4];
-    barRect[0] = barArea[0];
-    barRect[1] = barArea[1];
-    barRect[2] = barArea[2];
-    barRect[3] = barArea[3];
-    barRect[1] = extend;
-    bar->SetAreaA(barRect);
-
-    IWindow_s00e2_9c80* root = ((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
-    const float* rootArea = root->GetArea();
-    float rootRect[4];
-    rootRect[0] = rootArea[0];
-    rootRect[1] = rootArea[1];
-    rootRect[2] = rootArea[2];
-    rootRect[3] = (extend + gSPUIRowHeight) + gSPUIRowPad + rootArea[1];
-    root->SetAreaA(rootRect);
+    int t1031 = (int)((cSPUILayout*)((C_008105b0_s00e2a920*)t1006))->FindWindowByID(78772413, true);
+    int t1038 = (int)((il2c_vc2_s00e2a920*)t1031)->s13();
+    (*(float*)&v_l32[0]) = *(float*)t1038;
+    (*(float*)&v_l32[1]) = *(float*)((char*)t1038 + 4);
+    (*(float*)&v_l32[2]) = *(float*)((char*)t1038 + 8);
+    (*(float*)&v_l32[3]) = *(float*)((char*)t1038 + 12);
+    (*(float*)&v_l32[1]) = (float)v_l36;
+    ((il2c_vc3_s00e2a920*)t1031)->s24(((int)&v_l32));
+    int t1054 = (int)((cSPUIPropertyLayout*)this)->GetRootWindow();
+    int t1061 = (int)((il2c_vc4_s00e2a920*)t1054)->s14();
+    (*(float*)&v_l16[0]) = *(float*)t1061;
+    float t1065 = *(float*)((char*)t1061 + 4);
+    (*(float*)&v_l16[1]) = (float)t1065;
+    (*(float*)&v_l16[2]) = *(float*)((char*)t1061 + 8);
+    (*(float*)&v_l16[3]) = (float)(((v_l36 + (float)(88.0f)) + (float)(2.0f)) + t1065);
+    ((il2c_vc5_s00e2a920*)t1054)->s24(((int)&v_l16));
 }
 
 // @ 0x00e2ab10
@@ -1142,7 +1226,7 @@ bool cSPUIRolloverCivCityHall::SetPrimaryPopulationGroupId(uint32_t id)
 }
 
 // helpers used by UpdatePlacement (slice s00e29c80)
-void* __cdecl GetActivePlanet();                                                // 0x01021260
+namespace SP { void* GetActivePlanet(); }                                       // 0x01021260
 struct cPlanetOwner_s00e2_abc0 {
     void** GetObject();                                                         // 0x00b8dad0
 };
@@ -1160,9 +1244,9 @@ void cSPUIRolloverCivCityHall::UpdatePlacement()
     IWindow_s00e2_9c80* window = mLayout.FindWindowByID(0x6830fd8, true);
     uint32_t colour = -1;
     uint32_t value = colour;
-    if (GetActivePlanet()) {
+    if (SP::GetActivePlanet()) {
         AutoRefCount props;
-        cPlanetOwner_s00e2_abc0* owner = ((cActivePlanet_s00e2_abc0*)GetActivePlanet())->mOwner;
+        cPlanetOwner_s00e2_abc0* owner = ((cActivePlanet_s00e2_abc0*)SP::GetActivePlanet())->mOwner;
         if (owner) {
             IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
             props.Reset();
@@ -1258,23 +1342,54 @@ void cSPUIRolloverCivCityVehicle::SetPurposeIcon(int purpose)
     }
 }
 
-// eastl rbtree node destruction (slice s00e2adb0)
-class cString_s00e2_b680
-{
-public:
-    ~cString_s00e2_b680();
-    char mData[0x10];
+// window message as the city-vehicle rollover reads it
+struct WinMessage_s00e2b580 {
+    void* source;           // +0x00
+    int   field_04;
+    int   eventType;        // +0x08
+    int   param;            // +0x0c
 };
+extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* r) throw(...);   // 0x00806d10
+
+// @ 0x00e2b580
+bool cSPUIRolloverCivCityVehicle::DoMessage(IWindow_s00e2_9c80* window, const WinMessage_s00e2b580& message)
+{
+    if (message.eventType == 0x11) {
+        if (((CursorNode_s00e2_b4f0*)window)->GetControlID() == 0x199a7de) {
+            IWindow_s00e2_9c80* found = mLayout.FindWindowByID(0x3058a88, true);
+            if (found != 0) {
+                CursorNode_s00e2_b4f0* cursorWindow = (CursorNode_s00e2_b4f0*)found;
+                float* vector = cursorWindow->GetVector();
+                float value[4];
+                value[0] = vector[0];
+                value[1] = vector[1];
+                value[2] = vector[2];
+                value[3] = vector[3];
+
+                void* begin;
+                void* end;
+                cursorWindow->GetBegin(&begin);
+                cursorWindow->GetEnd(&end);
+                while (begin != end) {
+                    void* cur = begin;
+                    begin = *(void**)cur;
+                    CursorNode_s00e2_b4f0* node = (CursorNode_s00e2_b4f0*)((uint8_t*)cur + g_cursorListOffset);
+                    node->SetSelected(1, node->GetControlID() == 0x338babf);
+                    Pollinator_00806d10((UIWindowInterface*)node, value);
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// eastl rbtree node destruction (slice s00e2adb0)
 struct CStringNode_s00e2_b680
 {
     CStringNode_s00e2_b680* mpLeft;     // +0x00
     CStringNode_s00e2_b680* mpRight;    // +0x04
     uint8_t      mPad08[0x0c];          // +0x08
-    cString_s00e2_b680 mValue;          // +0x14
-};
-struct CStringTree_s00e2_b680
-{
-    void DoNukeSubtree(CStringNode_s00e2_b680* node);
+    SP::cString mValue;          // +0x14
 };
 extern "C" void EASTL_allocator_deallocate(void* p);
 
@@ -1284,10 +1399,80 @@ void CStringTree_s00e2_b680::DoNukeSubtree(CStringNode_s00e2_b680* node)
     while (node != 0) {
         DoNukeSubtree(node->mpLeft);
         CStringNode_s00e2_b680* right = node->mpRight;
-        node->mValue.~cString_s00e2_b680();
+        node->mValue.~cString();
         EASTL_allocator_deallocate(node);
         node = right;
     }
+}
+
+// eastl rbtree node insertion (slice s00e2adb0)
+struct WorldNodeIter_s00e2b6c0 {
+    WorldNode_s00e2_adb0* mpNode;
+    WorldNodeIter_s00e2b6c0(WorldNode_s00e2_adb0* p) : mpNode(p) {}
+    WorldNodeIter_s00e2b6c0(const WorldNodeIter_s00e2b6c0& o) : mpNode(o.mpNode) {}
+};
+struct WorldTree_s00e2b6c0 {
+    uint32_t mField00;                      // +0x00
+    WorldNode_s00e2_adb0* mpLeft;           // +0x04
+    WorldNode_s00e2_adb0* mpRight;          // +0x08
+    WorldNode_s00e2_adb0* mpRoot;           // +0x0c
+    uint8_t  mColor;                        // +0x10
+    uint8_t  mPad11[3];
+    uint32_t mSize;                         // +0x14
+    WorldNodeIter_s00e2b6c0 InsertNode(WorldNode_s00e2_adb0* parent, const uint32_t* key, bool left);
+};
+extern "C" void __cdecl RBTreeInsert_009216a0(WorldNode_s00e2_adb0* node, WorldNode_s00e2_adb0* parent, WorldNode_s00e2_adb0* header, int side) throw(...);  // 0x009216a0
+
+// @ 0x00e2b6c0
+WorldNodeIter_s00e2b6c0 WorldTree_s00e2b6c0::InsertNode(WorldNode_s00e2_adb0* parent, const uint32_t* key, bool left)
+{
+    int side = (!left && parent != (WorldNode_s00e2_adb0*)&mpLeft && key[0] >= parent->mKey[0]) ? 1 : 0;
+
+    WorldNode_s00e2_adb0* node = (WorldNode_s00e2_adb0*)operator new[](0x24, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0xd1);
+    uint32_t* nv = node->mKey;
+    if (nv) {
+        nv[0] = key[0];
+        nv[1] = key[1];
+        nv[2] = key[2];
+        nv[3] = key[3];
+        nv[4] = key[4];
+    }
+    RBTreeInsert_009216a0(node, parent, (WorldNode_s00e2_adb0*)&mpLeft, side);
+    mSize++;
+    return WorldNodeIter_s00e2b6c0(node);
+}
+
+// eastl rbtree node creation (slice s00e2adb0); SPGonzago/_at_00d00000.cpp calls it by this name
+struct SmallNode_s00e2b7f0 {
+    SmallNode_s00e2b7f0* mpLeft;            // +0x00
+    SmallNode_s00e2b7f0* mpRight;           // +0x04
+    void*    mpValue;                       // +0x08
+    uint8_t  mByte0c;                       // +0x0c
+    uint8_t  mPad0d[3];
+    uint32_t mKey0;                         // +0x10
+    uint32_t mKey1;                         // +0x14
+};
+struct C_00e2b7f0_s00d01820 { int FUN_00e2b7f0(unsigned int source, unsigned int value); };
+
+// @ 0x00e2b7f0
+int C_00e2b7f0_s00d01820::FUN_00e2b7f0(unsigned int source, unsigned int value)
+{
+    SmallNode_s00e2b7f0* src = (SmallNode_s00e2b7f0*)source;
+    SmallNode_s00e2b7f0* node = (SmallNode_s00e2b7f0*)operator new[](0x18, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0xd1);
+    uint32_t* key = &node->mKey0;
+    if (key != 0) {
+        key[0] = src->mKey0;
+        key[1] = src->mKey1;
+    }
+    node->mpLeft = 0;
+    node->mpRight = 0;
+    node->mpValue = (void*)value;
+    node->mByte0c = src->mByte0c;
+    return (int)node;
 }
 
 // @ 0x00e2c1e0
@@ -1296,7 +1481,7 @@ bool cSPUIRolloverCivCityVehicle_s00e2_b9d0::Initialize()
 {
     if (Init())
     {
-        SetPurposeIcon(0x338babf);
+        ((::cSPUIRolloverCivCityVehicle*)this)->SetPurposeIcon(0x338babf);
         return true;
     }
     return false;
@@ -1305,16 +1490,16 @@ bool cSPUIRolloverCivCityVehicle_s00e2_b9d0::Initialize()
 
 // @ 0x00e2c290
 namespace civroll {
-cString_s00e2_b9d0* cStringVec::Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last)
+SP::cString* cStringVec::Erase(SP::cString* first, SP::cString* last)
 {
-    cString_s00e2_b9d0* oldEnd = mpEnd;
-    cString_s00e2_b9d0* newEnd = FUN_00e2a6f0(last, oldEnd, first);
-    cString_s00e2_b9d0* end = mpEnd;
-    cString_s00e2_b9d0* p = newEnd;
+    SP::cString* oldEnd = mpEnd;
+    SP::cString* newEnd = FUN_00e2a6f0(last, oldEnd, first);
+    SP::cString* end = mpEnd;
+    SP::cString* p = newEnd;
     while (p < end)
     {
-        p->~cString_s00e2_b9d0();
-        p = (cString_s00e2_b9d0*)((char*)p + 0x14);
+        p->~cString();
+        p = (SP::cString*)((char*)p + 0x14);
     }
     mpEnd -= last - first;
     return first;
@@ -1402,7 +1587,7 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
 
 // @ 0x00e2c2f0
 namespace civroll {
-void cStringVec::Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2_b9d0* value)
+void cStringVec::Insert(SP::cString* pos, uint32_t n, const SP::cString* value)
 {
     port_00e2c2f0::ElementVector* self = (port_00e2c2f0::ElementVector*)this;
     port_00e2c2f0::Element* position = (port_00e2c2f0::Element*)pos;
@@ -1434,7 +1619,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
     if (!child)
         return;
 
-    SetNumberString((long long)fabs((double)(value * 100.0f)), number, 0x40);
+    SetNumberString((long long)fabs((double)(value * 10.0f)), number, 0x40);
 
     WStr_s00e2_b9d0 text;
     text.mpBegin = 0;
@@ -1470,7 +1655,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
         var.mFlags = 0;
         var.mTypeId = 0;
         var.Set(0x13, 9, &text, 0x10, 1);
-        layout->SetProp(id, &var, 1, 0);
+        ((cEntryMap*)layout)->Set(id, (const Variant_s0082_8c30*)&var, 1, 0);
         if (var.mFlags & 4)
             ((EA::Variant*)&var)->Destruct(0);
     }
@@ -1524,26 +1709,57 @@ bool cSPUIRolloverFeedbackGrid::FUN_00e2c840(uint32_t key, int a, int b)
 }
 }  // namespace civroll
 
+extern "C" unsigned char g_0148174c[];
+extern "C" unsigned char g_0148175c[];
+extern "C" unsigned char g_01481784[];
 // @ 0x00e2c920
 namespace civroll {
-cSPUIRolloverCivRelationship_s00e2_b9d0::cSPUIRolloverCivRelationship_s00e2_b9d0()
+cSPUIRolloverCivRelationship_s00e2_b9d0* cSPUIRolloverCivRelationship_s00e2_b9d0::Construct()
 {
-    mpVftable = (void*)0x148175c;
-    mpVftable2 = (void*)0x148174c;
-    mVecC8.mpBegin = 0;
-    mVecC8.mpEnd = 0;
-    mVecC8.mpCapacity = 0;
-    mMapDC.mpAnchorEnd = 0;
-    mMapDC.mpRoot = 0;
-    mMapDC.mnColor = 0;
-    mMapDC.mpRoot = 0;
-    mMapDC.mbColor = 0;
-    mMapDC.mnSize = 0;
-    mMapDC.mpAnchor = &mMapDC.mpAnchor;
-    mMapDC.mpAnchorEnd = &mMapDC.mpAnchor;
-    mMapDC.mFieldF8 = 0;
-    SetKey(L"CivCommRollover", 0x40464100);
-    SetRootWindowId(0x4d18738);
+    int t1002;
+    int t1006;
+    int t1010;
+    int t1014;
+    int t1018;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1028;
+    int t1032;
+    t1002 = (int)((int)this);
+    ((CPL*)this)->CPL::CPL();
+    t1006 = (int)(t1002 + (int)120);
+    *(int*)((char*)(t1002)) = (int)((int)g_0148175c);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_0148174c);
+    ((SP::cString*)t1006)->SP::cString::cString();
+    t1010 = (int)(t1002 + (int)140);
+    ((SP::cString*)t1010)->SP::cString::cString();
+    t1014 = (int)(t1002 + (int)160);
+    ((SP::cString*)t1014)->SP::cString::cString();
+    t1018 = (int)(t1002 + (int)180);
+    ((SP::cString*)t1018)->SP::cString::cString();
+    t1022 = (int)((int)0);
+    *(int*)((char*)(t1002) + 200) = (int)(t1022);
+    *(int*)((char*)(t1002) + 204) = (int)(t1022);
+    *(int*)((char*)(t1002) + 208) = (int)(t1022);
+    *(volatile int*)((char*)(t1002) + 228) = (int)(t1022);
+    _ReadWriteBarrier();
+    t1023 = (int)(t1002 + (int)224);
+    *(int*)((char*)(t1023) + 8) = (int)(t1022);
+    *(int*)((char*)(t1023) + 12) = (int)(t1022);
+    *(int*)((char*)(t1002) + 232) = (int)(t1022);
+    *(unsigned char*)((char*)(t1002) + 236) = (unsigned char)((unsigned char)(t1022));
+    *(int*)((char*)(t1002) + 240) = (int)(t1022);
+    *(int*)((char*)(t1023)) = (int)(t1023);
+    *(int*)((char*)(t1002) + 228) = (int)(t1023);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1002) + 248) = (int)(t1022);
+    t1024 = (int)(t1002);
+    ((CPL*)t1024)->SetKey((const wchar_t*)g_01481784, 1078345984);
+    t1028 = (int)(t1002);
+    ((CPL*)t1028)->SetRootWindowId(80840504);
+    t1032 = (int)(t1002);
+    return (cSPUIRolloverCivRelationship_s00e2_b9d0*)t1032;
 }
 }  // namespace civroll
 
@@ -1553,11 +1769,11 @@ void cSPUIRolloverCivRelationship_s00e2_b9d0::Shutdown()
 {
     if (mFlag44)
     {
-        IWindowEx* world = (IWindowEx*)((::cSPUILayoutManager*)SPUIHelpers_GetLayoutManager())->GetWorldMainWindow(0x5b598f6);
+        IWindowEx* world = (IWindowEx*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f6);
         world->DisposeWindow(GetRootWindow());
     }
     RBTree_s00e2_b9d0* tree = &mMapDC;
-    tree->DoNukeSubtree(tree->mpRoot);
+    ((::CStringTree_s00e2_b680*)tree)->DoNukeSubtree((::CStringNode_s00e2_b680*)tree->mpRoot);
     tree->mpAnchor = &tree->mpAnchor;
     tree->mpAnchorEnd = &tree->mpAnchor;
     tree->mpRoot = 0;
@@ -1570,7 +1786,7 @@ void cSPUIRolloverCivRelationship_s00e2_b9d0::Shutdown()
 }  // namespace civroll
 
 // the original reloads the vector's end after constructing the temporary
-static inline const cString_s00e2_b9d0* Fenced(const cString_s00e2_b9d0& v) { _ReadWriteBarrier(); return &v; }
+static inline const SP::cString* Fenced(const SP::cString& v) { _ReadWriteBarrier(); return &v; }
 
 // @ 0x00e2ca70
 namespace civroll {
@@ -1578,70 +1794,207 @@ void cStringVec::Index(uint32_t i)
 {
     if (i > (uint32_t)((int)((char*)mpEnd - (char*)mpBegin) / 20))
     {
-        Insert(mpEnd, i - (uint32_t)((int)((char*)mpEnd - (char*)mpBegin) / 20), Fenced(cString_s00e2_b9d0()));
+        Insert(mpEnd, i - (uint32_t)((int)((char*)mpEnd - (char*)mpBegin) / 20), Fenced(SP::cString()));
     }
     else
     {
-        Erase((cString_s00e2_b9d0*)((char*)mpBegin + i * 20), mpEnd);
+        Erase((SP::cString*)((char*)mpBegin + i * 20), mpEnd);
     }
 }
 }  // namespace civroll
 
+struct il2c_bi_i_s00e2cb00 { int m0; __forceinline il2c_bi_i_s00e2cb00(int p0) { m0 = p0; } il2c_bi_i_s00e2cb00(const il2c_bi_i_s00e2cb00&); };
+struct C_00e2c770_s00e2cb00 { void FUN_00e2c770(unsigned int, il2c_bi_i_s00e2cb00, unsigned int, unsigned int); };
 // @ 0x00e2cb00
-SP::cString_s00e2_cb00& cStringMap::operator[](const uint32_t& nKey)
+SP::cString& cStringMap::operator[](const uint32_t& nKey)
 {
-    Node* pHeader = &m_stHeader;
-    Node* pNode = m_pRoot;
-    Node* pParent = pHeader;
-    while (pNode != nullptr) {
-        if (pNode->m_nKey < nKey)
-            pNode = pNode->m_pLeft;
-        else {
-            pParent = pNode;
-            pNode = pNode->m_pRight;
-        }
+    int hs_a4;
+    int t1010;
+    int v_l44[5];
+    int v_l24[6];
+    int t1001 = (int)((int)&nKey);
+    int t1006 = *(int*)((char*)this + 12);
+    int t1008 = ((int)((int)this + 4));
+    if (t1006 != 0) {
+        do {
+            if ((unsigned int)*(int*)((char*)t1006 + 16) >= (unsigned int)*(int*)t1001) {
+                t1008 = t1006;
+                t1006 = *(int*)((char*)t1006 + 4);
+            } else {
+                t1006 = *(int*)t1006;
+            }
+        } while (t1006 != 0);
     }
-    if (pParent == pHeader || nKey < pParent->m_nKey) {
-        SP::cString_s00e2_cb00 cEmpty;
-        Node* pInserted = Insert(pParent, nKey, cEmpty);
-        if (pInserted != nullptr)
-            pParent = pInserted;
+    if (t1008 == ((int)((int)this + 4)) || (t1010 = (int)(*(int*)t1001), (unsigned int)t1010 < (unsigned int)*(int*)((char*)t1008 + 16))) {
+        int t1012 = (int)(int)&((SP::cString*)&v_l44)->SP::cString::cString();
+        (*(int*)&v_l24) = *(int*)t1001;
+        ((SP::cString*)((int)&v_l24[1]))->SP::cString::cString(*(SP::cString const*)t1012);
+        *(unsigned char*)&(hs_a4) = 0;
+        int t1024 = (int)this;
+        ((C_00e2c770_s00e2cb00*)t1024)->FUN_00e2c770((unsigned int)&hs_a4, (il2c_bi_i_s00e2cb00(t1008)), (unsigned int)&v_l24, hs_a4);
+        t1008 = (int)hs_a4;
+        ((SP::cString*)((int)&v_l24[1]))->SP::cString::~cString();
+        ((SP::cString*)&v_l44)->SP::cString::~cString();
     }
-    return pParent->m_cValue;
+    return *(SP::cString*)((t1008 + 20));
 }
 
+struct il2cba_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2cba_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54(int);
+};
+
+extern "C" unsigned char g_01481658[];
+extern "C" unsigned char g_01481664[];
 // @ 0x00e2cba0
 bool cSPUIRolloverCivRelationship::Init()
 {
-    bool bLayoutReady = false;
-    if (cSPUIPropertyLayout_s00e2_cb00::Init()) {
-        EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
-        if (!pRootWindow->GetParentWindow()) {
-            cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager();
-            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)((cSPUILayoutManager*)pLayoutManager)->GetWorldMainWindow(0x05b598f6));
-            pWorldMainWindow->AddChildWindow(pRootWindow);
+    int t1005;
+    unsigned char v_l5;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1024;
+    int t1028;
+    int t1033;
+    int t1037;
+    int t1041;
+    int t1045;
+    int t1049;
+    int t1050;
+    int t1054;
+    int t1055;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1062;
+    int t1065;
+    int t1066;
+    int t1067;
+    int t1068;
+    int t1069;
+    int v_l4;
+    int t1070;
+    int t1078;
+    unsigned char t1083;
+    t1005 = (int)((int)this);
+    v_l5 = (unsigned char)((int)0);
+    t1006 = (int)((::cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init();
+    if ((unsigned char)(t1006) != (unsigned char)0) {
+        t1009 = (int)(t1005);
+        t1010 = (int)((::cSPUIPropertyLayout*)t1009)->GetRootWindow();
+        t1013 = (int)(t1010);
+        t1016 = (int)(t1013);
+        t1017 = (int)((il2cba_vc0*)(t1016))->s4();
+        if (t1017 == (int)0) {
+            t1024 = (int)((::cSPUILayoutManager*)(int)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(95787254);
+            t1028 = (int)(t1024);
+            ((il2cba_vc1*)(t1028))->s54((int)(t1013));
         }
-        bLayoutReady = true;
+        v_l5 = (unsigned char)((int)1);
     }
-
-    mTooManyCitiesString.Load(kStringTable, kTooManyCitiesKey, 0);
-    mTooCloseToUsString.Load(kStringTable, kTooCloseToUsKey, 0);
-    mNemesisString.Load(kStringTable, kNemesisKey, 0);
-    mNemesisTitleString.Load(kStringTable, kNemesisTitleKey, 0);
-
-    // the personality list always keeps its three entries
-    m_vPersonality.resize(3);
-    for (int32_t nPersonality = 0; nPersonality < 3; ++nPersonality)
-        m_vPersonality.m_pBegin[nPersonality].Load(kStringTable, kPersonalityKeys[nPersonality], 0);
-
-    cEventVector* pEvents = (cEventVector*)GetRelationshipEvents();
-    for (uint32_t* pEvent = pEvents->m_pBegin; pEvent != pEvents->m_pEnd; ++pEvent)
-        m_mRelationshipStrings.GetString(*pEvent).Load(kStringTable, *pEvent, 0);
-
-    int32_t nRows = CountRolloverRows((cSPUIPropertyLayout_s00e2_9c80*)this);
-    if (nRows == 0)
-        return bLayoutReady;
-    return bLayoutReady;
+    t1033 = (int)(t1005 + (int)120);
+    ((SP::cString*)t1033)->Load((unsigned int)(-1588663882), (unsigned int)((int)86435341), 0);
+    t1037 = (int)(t1005 + (int)140);
+    ((SP::cString*)t1037)->Load((unsigned int)(-1588663882), (unsigned int)((int)86435351), 0);
+    t1041 = (int)(t1005 + (int)160);
+    ((SP::cString*)t1041)->Load((unsigned int)(-1588663882), (unsigned int)((int)90586056), 0);
+    t1045 = (int)(t1005 + (int)180);
+    ((SP::cString*)t1045)->Load((unsigned int)(-1588663882), (unsigned int)((int)100769908), 0);
+    t1049 = (int)(t1005 + (int)200);
+    t1050 = (int)(t1049);
+    ((civroll::cStringVec*)t1050)->Index(3);
+    t1054 = (int)((int)0);
+    t1055 = (int)((int)g_01481658);
+    do {
+        t1056 = (int)(*(int*)((char*)(t1055)));
+        t1057 = (int)(*(int*)((char*)(t1049)));
+        t1058 = (int)(t1057 + t1054);
+        ((SP::cString*)t1058)->Load((unsigned int)(-1588663882), (unsigned int)(t1056), 0);
+        t1055 = (int)(t1055 + (int)4);
+        t1054 = (int)(t1054 + (int)20);
+    } while (t1055 < (int)g_01481664);
+    t1062 = (int)GetRelationshipEvents();
+    t1065 = (int)(t1062);
+    t1066 = (int)(*(int*)((char*)(t1065)));
+    if (t1066 != (int)*(int*)((char*)(t1065) + 4)) {
+        t1067 = (int)(t1005 + (int)220);
+        do {
+            t1068 = (int)(*(int*)((char*)(t1066)));
+            t1069 = (int)((int)&v_l4);
+            t1070 = (int)(t1067);
+            v_l4 = (int)(t1068);
+            (*(cStringMap*)t1070)[*(const uint32_t*)t1069].Load((unsigned int)(-1588663882), (unsigned int)(t1068), 0);
+            t1066 = (int)(t1066 + (int)4);
+        } while (t1066 != (int)*(int*)((char*)(t1065) + 4));
+    }
+    t1078 = CountRolloverRows((cSPUIPropertyLayout_s00e2_9c80*)t1005);
+    *(int*)((char*)(t1005) + 248) = (int)(t1078);
+    t1083 = (unsigned char)(v_l5);
+    return *(bool*)&t1083;
 }
 
 // @ 0x00e2cce0
@@ -1676,116 +2029,157 @@ cRelationshipValues& cRelationshipValues::Read(uint32_t nFrom, uint32_t nTo)
     return *this;
 }
 
-// @ 0x00e2cd70
-void RelationshipInsertionSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
-{
-    if (pFirst == pLast)
-        return;
+struct cFalseTag { char mDummy; cFalseTag() : mDummy(0) {} };
 
-    for (uint32_t* pCur = pFirst + 1; pCur != pLast; ++pCur) {
-        uint32_t nValue = *pCur;
-        uint32_t* pHole = pCur;
-        for (; pHole != pFirst; --pHole) {
-            uint32_t nPrev = pHole[-1];
-            if (!less(nValue, nPrev))
-                break;
-            *pHole = nPrev;
+// event id -> score, passed by value as the sort's comparator
+struct cScoreMap : eastl::map<uint32_t, float> {
+    cScoreMap(const cScoreMap& o) { ((RelMap*)this)->CopyFrom((const RelMap*)&o); }
+    __declspec(noinline) float& operator[](const uint32_t& nKey);   // 0x00be0790, visible: the sorts keep values across it
+    iterator DoInsertValue(iterator itPosition, const eastl::pair<uint32_t, float>& value, cFalseTag tag);   // 0x00de6a60
+    ~cScoreMap()
+    {
+        eastl::rbtree_node_base* n = mAnchor.mpNodeParent;
+        while (n) {
+            ((WorldMapStorage*)this)->DoNukeSubtree(n->mpNodeRight);
+            eastl::rbtree_node_base* pNext = n->mpNodeLeft;
+            operator delete[](n);
+            n = pNext;
         }
-        *pHole = nValue;
+    }
+};
+
+// eastl::map::operator[]: finds the event's score, or inserts it with a score of 0
+float& cScoreMap::operator[](const uint32_t& nKey)
+{
+    typedef eastl::rbtree_node<eastl::pair<const uint32_t, float> > Node;
+    eastl::rbtree_node_base* pLower = &mAnchor;
+    eastl::rbtree_node_base* pNode = mAnchor.mpNodeParent;
+    while (pNode) {
+        if (!(((Node*)pNode)->mValue.first < nKey)) {
+            pLower = pNode;
+            pNode = pNode->mpNodeLeft;
+        } else {
+            pNode = pNode->mpNodeRight;
+        }
+    }
+    if (pLower == &mAnchor || nKey < ((Node*)pLower)->mValue.first) {
+        eastl::pair<uint32_t, float> value;
+        value.first = nKey;
+        value.second = 0.0f;
+        pLower = DoInsertValue(iterator(pLower), value, cFalseTag()).mpNode;
+    }
+    return ((Node*)pLower)->mValue.second;
+}
+
+// the order of all the sorts below: the larger absolute score first
+static __forceinline bool ScoresHigher(cScoreMap& scores, uint32_t nLeft, uint32_t nRight)
+{
+    return fabsf(scores[nLeft]) > fabsf(scores[nRight]);
+}
+
+// @ 0x00e2cd70
+void RelationshipInsertionSort(uint32_t* pFirst, uint32_t* pLast, cScoreMap less)
+{
+    if (pFirst != pLast) {
+        for (uint32_t* pSorted = pFirst + 1; pSorted != pLast; ++pSorted) {
+            const uint32_t nValue = *pSorted;
+            uint32_t* pHole = pSorted;
+            for (; pHole != pFirst && ScoresHigher(less, nValue, pHole[-1]); --pHole)
+                *pHole = pHole[-1];
+            *pHole = nValue;
+        }
     }
 }
 
-// @ 0x00e2ce30
-void RelationshipInsertionSortTail(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
+// true when the first event's absolute score is the larger one
+static __forceinline bool HasGreaterScore(cScoreMap& scores, const uint32_t& nLeft, uint32_t nRight)
 {
-    for (uint32_t* pCur = pFirst; pCur != pLast; ++pCur) {
-        uint32_t nValue = *pCur;
-        uint32_t* pHole = pCur;
-        while (less(nValue, pHole[-1])) {
-            *pHole = pHole[-1];
-            --pHole;
-        }
-        *pHole = nValue;
+    return fabs(*((RelMap&)scores).Find((unsigned*)&nLeft)) > fabs(*((RelMap&)scores).Find(&nRight));
+}
+
+static __forceinline uint32_t* RelationshipShiftDown(uint32_t* pLast, uint32_t nValue, cScoreMap& less)
+{
+    uint32_t* pPrev = pLast - 1;
+    uint32_t nKey = nValue;
+    while (HasGreaterScore(less, nKey, *pPrev)) {
+        *pLast = *pPrev;
+        --pLast;
+        --pPrev;
+    }
+    return pLast;
+}
+
+// @ 0x00e2ce30
+void RelationshipInsertionSortTail(uint32_t* pFirst, uint32_t* pLast, cScoreMap less)
+{
+    for (; pFirst != pLast; ++pFirst) {
+        uint32_t nValue = *pFirst;
+        *RelationshipShiftDown(pFirst, nValue, less) = nValue;
     }
 }
 
 // @ 0x00e2ced0
-uint32_t* RelationshipMedianOfThree(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast)
+uint32_t* RelationshipMedianOfThree(uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast, RelMap lessMap)
 {
-    if (less(*pFirst, *pMiddle)) {
-        if (less(*pMiddle, *pLast))
+    cScoreMap& less = (cScoreMap&)lessMap;
+    if (ScoresHigher(less, *pFirst, *pMiddle)) {
+        if (ScoresHigher(less, *pMiddle, *pLast))
             return pMiddle;
-        if (less(*pFirst, *pLast))
+        else if (ScoresHigher(less, *pFirst, *pLast))
             return pLast;
+        else
+            return pFirst;
+    } else if (ScoresHigher(less, *pFirst, *pLast)) {
         return pFirst;
-    }
-    if (less(*pFirst, *pLast))
-        return pFirst;
-    if (less(*pMiddle, *pLast))
+    } else if (ScoresHigher(less, *pMiddle, *pLast)) {
         return pLast;
+    }
     return pMiddle;
 }
 
 // @ 0x00e2d0a0
-uint32_t* RelationshipPartition(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast, uint32_t nPivot)
+uint32_t* RelationshipPartition(uint32_t* pFirst, uint32_t* pLast, uint32_t nPivot, cScoreMap less)
 {
-    for (;;) {
-        while (less(*pFirst, nPivot))
+    for (;; ++pFirst) {
+        while (ScoresHigher(less, *pFirst, nPivot))
             ++pFirst;
         --pLast;
-        while (less(nPivot, *pLast))
+        while (ScoresHigher(less, nPivot, *pLast))
             --pLast;
-        if (pLast <= pFirst)
+        if (pFirst >= pLast)
             return pFirst;
-        uint32_t nSwap = *pFirst;
+        const uint32_t nSwap = *pFirst;
         *pFirst = *pLast;
         *pLast = nSwap;
-        ++pFirst;
     }
 }
 
 // @ 0x00e2d180
-void RelationshipPushHeap(cAbsValueLess& less, uint32_t* pFirst, int32_t nHole, uint32_t nValue)
+void RelationshipPushHeap(uint32_t* pFirst, int32_t nTop, int32_t nHole, uint32_t nValue, cScoreMap less)
 {
-    int32_t nParent = (nHole - 1) / 2;
-    while (nHole > 0 && less(pFirst[nParent], nValue)) {
+    for (int32_t nParent = (nHole - 1) >> 1; nHole > nTop && ScoresHigher(less, pFirst[nParent], nValue);
+         nParent = (nHole - 1) >> 1) {
         pFirst[nHole] = pFirst[nParent];
         nHole = nParent;
-        nParent = (nHole - 1) / 2;
     }
     pFirst[nHole] = nValue;
 }
 
 // @ 0x00e2d220
-void RelationshipAdjustHeap(cAbsValueLess& less, uint32_t* pFirst, int32_t nHole, int32_t nLength, uint32_t nValue)
+void RelationshipAdjustHeap(uint32_t* pFirst, int32_t nTop, int32_t nLength, int32_t nHole, uint32_t nValue, cScoreMap less)
 {
-    int32_t nChild = nHole * 2 + 2;
-    while (nChild < nLength) {
-        if (less(pFirst[nChild], pFirst[nChild - 1]))
+    int32_t nChild = 2 * nHole + 2;
+    for (; nChild < nLength; nChild = 2 * nChild + 2) {
+        if (ScoresHigher(less, pFirst[nChild], pFirst[nChild - 1]))
             --nChild;
         pFirst[nHole] = pFirst[nChild];
         nHole = nChild;
-        nChild = nChild * 2 + 2;
     }
     if (nChild == nLength) {
         pFirst[nHole] = pFirst[nChild - 1];
         nHole = nChild - 1;
     }
-    RelationshipPushHeap(less, pFirst, nHole, nValue);
-}
-
-// The remaining unmatched sort routines still use the earlier reference interface.
-void RelationshipMakeHeapReference(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
-{
-    int32_t nLength = (int32_t)(pLast - pFirst);
-    if (nLength < 2)
-        return;
-
-    int32_t nHole = (nLength - 2) / 2 + 1;
-    do {
-        --nHole;
-        RelationshipAdjustHeap(less, pFirst, nHole, nLength, pFirst[nHole]);
-    } while (nHole != 0);
+    RelationshipPushHeap(pFirst, nTop, nHole, nValue, less);
 }
 
 // @ 0x00e2d300
@@ -1796,7 +2190,7 @@ void RelationshipMakeHeap(uint32_t* pFirst, uint32_t* pLast, RelMap less)
         int32_t nHole = ((nLength - 2) >> 1) + 1;
         do {
             --nHole;
-            RelationshipAdjustHeap(pFirst, nHole, nLength, nHole, pFirst[nHole], less);
+            RelationshipAdjustHeap(pFirst, nHole, nLength, nHole, pFirst[nHole], (cScoreMap&)less);
         } while (nHole != 0);
     }
 }
@@ -1841,30 +2235,18 @@ void RelationshipSortHeap(uint32_t* pFirst, uint32_t* pLast, RelMap_00e2d360 les
     }
 }
 
-void RelationshipSortHeapLegacy(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
-{
-    int32_t nLength = (int32_t)(pLast - pFirst);
-    while (nLength > 1) {
-        --pLast;
-        uint32_t nValue = *pLast;
-        *pLast = *pFirst;
-        --nLength;
-        RelationshipAdjustHeap(less, pFirst, 0, nLength, nValue);
-    }
-}
-
 // @ 0x00e2d430
-void RelationshipPartialSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast)
+void RelationshipPartialSort(uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast, cScoreMap less)
 {
-    RelationshipMakeHeapReference(less, pFirst, pMiddle);
+    RelationshipMakeHeap(pFirst, pMiddle, (RelMap&)less);
     for (uint32_t* pCur = pMiddle; pCur < pLast; ++pCur) {
-        if (less(*pFirst, *pCur)) {
-            uint32_t nValue = *pCur;
+        if (ScoresHigher(less, *pCur, *pFirst)) {
+            const uint32_t nValue = *pCur;
             *pCur = *pFirst;
-            RelationshipAdjustHeap(less, pFirst, 0, (int32_t)(pMiddle - pFirst), nValue);
+            RelationshipAdjustHeap(pFirst, 0, (int32_t)(pMiddle - pFirst), 0, nValue, less);
         }
     }
-    RelationshipSortHeapLegacy(less, pFirst, pMiddle);
+    RelationshipSortHeap(pFirst, pMiddle, (RelMap_00e2d360&)less);
 }
 
 // @ 0x00e2d520
@@ -1890,26 +2272,25 @@ void SortEvents(uint32_t* pFirst, uint32_t* pLast, RelMap less)
     void RelationshipInsertionSort(uint32_t*, uint32_t*, RelMap); // 0x00e2cd70
     void RelationshipInsertionSortTail(uint32_t*, uint32_t*, RelMap); // 0x00e2ce30
 
-    if (pFirst == pLast)
-        return;
-
-    struct Depth {
-        static __forceinline int32_t Limit(int32_t length) {
-            int32_t depth = 0;
-            while (length) {
-                length >>= 1;
-                ++depth;
+    if (pFirst != pLast) {
+        struct Depth {
+            static int32_t Limit(int32_t length) {
+                int32_t depth = 0;
+                while (length) {
+                    length >>= 1;
+                    ++depth;
+                }
+                return depth * 2 - 2;
             }
-            return depth * 2 - 2;
+        };
+        RelationshipIntrosortLoop(pFirst, pLast, Depth::Limit(pLast - pFirst), less);
+        int32_t nLength = (int32_t)(pLast - pFirst);
+        if (nLength > 0x1c) {
+            RelationshipInsertionSort(pFirst, pFirst + 0x1c, less);
+            RelationshipInsertionSortTail(pFirst + 0x1c, pLast, less);
+        } else {
+            RelationshipInsertionSort(pFirst, pLast, less);
         }
-    };
-    RelationshipIntrosortLoop(pFirst, pLast, Depth::Limit(pLast - pFirst), less);
-    int32_t nLength = (int32_t)(pLast - pFirst);
-    if (nLength > 0x1c) {
-        RelationshipInsertionSort(pFirst, pFirst + 0x1c, less);
-        RelationshipInsertionSortTail(pFirst + 0x1c, pLast, less);
-    } else {
-        RelationshipInsertionSort(pFirst, pLast, less);
     }
 }
 
@@ -1976,28 +2357,28 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         if (mode == SP::kCivMode && otherCiv && otherCiv != playerCiv) {
             float f = RelationshipManager()->CalculateRelationshipPersonality(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mPersonality[((cCivilization*)playerCiv)->FUN_00bf0f40()].GetText(), f);
+                AddRow(this, rows, mPersonality[((cCivilization*)playerCiv)->FUN_00bf0f40()].c_str(), f);
                 rows++;
             }
             f = RelationshipManager()->Relation2(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mTooManyCities.GetText(), f);
+                AddRow(this, rows, mTooManyCities.c_str(), f);
                 rows++;
             }
             f = RelationshipManager()->CalculateRelationshipCityProximity(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mTooClose.GetText(), f);
+                AddRow(this, rows, mTooClose.c_str(), f);
                 rows++;
             }
             f = RelationshipManager()->Relation4(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mNemesis.GetText(), f);
+                AddRow(this, rows, mNemesis.c_str(), f);
                 rows++;
             }
         }
         if (pass == 0 && mode == SP::kSpaceMode && empireId != myEmpire) {
             if (rel < 0.0f && ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) {
-                AddRow(this, rows, mTerrain.GetText(), -rel);
+                AddRow(this, rows, mTerrain.c_str(), -rel);
                 rows++;
             }
         }
@@ -2008,7 +2389,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
                 if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
                     id = *it;
                     WStr s;
-                    MakeWStr(s, LookupString(&id)->GetText());
+                    MakeWStr(s, LookupString(&id)->c_str());
                     SendText(this, rows, s, f);
                     rows++;
                 }

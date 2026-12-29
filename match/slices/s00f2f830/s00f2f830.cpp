@@ -20,7 +20,7 @@ void  __stdcall pod_array_dtor(void*, unsigned);        // 0x00DFAAF0
 bool  __cdecl check_something(void*);                   // 0x00F278F0
 struct B3D8C0 { void __thiscall init(); };              // 0x00B3D8C0 (some ctor)
 float __cdecl SqrtF(float);                             // inlined sqrt (x87 fsqrt)
-float __cdecl AreaRect(float, float);                   // 0x00f301e0 (s00f2f830_fast.cpp)
+float __cdecl AreaRect(float, float);                   // 0x00f301e0 (src/game/SPGonzago/_at_00f30000.cpp)
 bool  __cdecl ReadInt32(void*, void*, int, int);        // 0x0093A780
 
 // --- data -------------------------------------------------------------------
@@ -209,108 +209,128 @@ bool Scenario::SerializeAll(void* stream)
     return ok != 0;
 }
 
-// @ 0x00f2fda0
-bool Scenario::LoadFrom(void* stream)
-{
-    char* self = (char*)this;
-    (*(void(__thiscall**)(void*, int))vfn(stream, 0x24))(stream, 0);
-    int tag = 0;
-    int ver = 0;
-    bool ok = ReadInt32(stream, &tag, 1, 1);
-    if (ok) ok = ReadInt32(stream, &ver, 1, 1);
-    if (tag != (int)0xb523d4f9 || ver < 3) return false;
-    RI(self, 0x2ca8) = ver;
-
-    ok = ok && (*(bool(__thiscall**)(void*, void*))vfn((char*)self + 0x18, 0x3c))(
-                    (char*)self + 0x18, stream);
-
-    unsigned u0;
-    unsigned count = 0;
-    ByteVecH bytes;
-    bytes.mpBegin = 0; bytes.mpEnd = 0; bytes.mpCapacity = 0;
-    bool ok2 = ok && ReadInt32(stream, &u0, 1, 1) && ReadInt32(stream, &count, 1, 1);
-
-    MemStreamH* ms = 0;
-    void* p = EA_Allocate(0x18, g_simName, 0, 0, 0, 0);
-    if (p) { ms = ((MemStreamH*)p)->Init(0, 0); if (ms) (*(void(__thiscall**)(void*))vfn(ms, 4))(ms); }
-
-    void* packed = 0;
-    void* dpf = EA_Trace_ZoneObject_new(0x388, g_simName, 0, 0, 0, 0);
-    if (dpf) {
-        packed = ((DbPackedFileH*)dpf)->ctor(0, 0);
-        if (packed) (*(void(__thiscall**)(void*))vfn((char*)packed + 4, 0))((char*)packed + 4);
+// --- types of 0x00f2fda0: the callees carry the names their own files define them with -----------------------------------
+void* operator new[](unsigned, const char*, int, unsigned, const char*, int);                                    // 0x00f473a0
+void  operator delete[](void*);                                                                                 // 0x00f47380
+namespace EA {
+namespace IO {
+class IStream;
+bool ReadInt32(IStream* pStream, int* pData, unsigned count, int endianSource);                                 // 0x0093a780
+class FixedMemoryStream { public: bool SetData(const void* pData, unsigned nSize); };                           // 0x0093b8e0
+}
+}
+class memorystream {                                                                                            // UTFSpore_Win32/EAStreamfixedmemory.cpp
+public:
+    virtual void v00(); virtual void AddRef(); virtual void Release();
+    memorystream* Init(char* pData, unsigned nSize);                                                             // 0x0093ba40
+};
+struct SourceDatabase_0069fa60;
+struct ObjectDatabase_0069fa60 {
+    static void* operator new(unsigned size, const char* name, int flags, int debugFlags, int file, int line)
+    {
+        return EA_Trace_ZoneObject_new(size, name, flags, debugFlags, file, line);
     }
+    unsigned mData[0x24 / 4];
+    ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database);                                                  // 0x0069fa60
+};
+namespace SP {
+template <class T> struct SPVector {
+    T* mpBegin; T* mpEnd; T* mpCapacity; unsigned mAllocator[2];
+    SPVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~SPVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __declspec(noalias) void resize(unsigned n);                                                                // 0x006b73e0
+};
+}
+struct C3_s0069_2ea0 { int FUN_00692ea0(); };                                                                   // 0x00692ea0
+struct Binder_00693900 { virtual ~Binder_00693900(); };                                                         // 0x00693900
+struct Reader_00692ec0 { void FUN_00692ec0(unsigned nVersion); };                                               // 0x00692ec0
+template <class T> struct Ref_00f2fda0 {
+    T* mpObject;
+    Ref_00f2fda0(T* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_00f2fda0() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct Stream_00f2fda0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual int GetPosition(int nType);                            // +0x24
+    virtual void v28(); virtual void v2c();
+    virtual unsigned Read(void* pData, unsigned nSize);            // +0x30
+};
+struct DatabaseRefPart_00f2fda0 { virtual void AddRef(); virtual void Release(); };
+struct DatabaseBase_00f2fda0 {
+    virtual void v00(); virtual bool Init(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual bool SetStream(memorystream* pStream);        // +0x50
+};
+struct PackedFile_00f2fda0 : DatabaseBase_00f2fda0, DatabaseRefPart_00f2fda0 {};
+struct ObjectDatabaseBase_00f2fda0 {
+    virtual void AddRef(); virtual void Release(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual bool LoadClassObjects(unsigned nVersion);              // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual bool Open(int nAccess, int nFlags);                    // +0x3c
+};
+struct ObjectDatabaseFile_00f2fda0 {
+    virtual void v00(); virtual bool Init(); virtual bool Shutdown(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual bool Close();
+};
+struct ObjectDatabase_00f2fda0 : ObjectDatabaseBase_00f2fda0, ObjectDatabaseFile_00f2fda0 {};
+struct ScenarioPart_00f2fda0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual bool Load(Stream_00f2fda0* pStream);                   // +0x3c
+};
+struct Reader_00f2fda0 {
+    void* mpVtbl; void* mpFile; void* mpStream;
+    Reader_00f2fda0(ObjectDatabase_00f2fda0* pDatabase) { ((VarListSerializer*)this)->ctorA(pDatabase, &g_1897c18, &g_1897c18, &g_1897c18); }
+    ~Reader_00f2fda0() { ((Binder_00693900*)this)->Binder_00693900::~Binder_00693900(); }
+};
+
+// @ 0x00f2fda0
+bool Scenario::LoadFrom(void* pInput)
+{
+    Stream_00f2fda0* const stream = (Stream_00f2fda0*)pInput;
+    stream->GetPosition(0);
+
+    int tag, version;
+    bool ok = EA::IO::ReadInt32((EA::IO::IStream*)stream, &tag, 1, 1) && EA::IO::ReadInt32((EA::IO::IStream*)stream, &version, 1, 1);
+    if (tag != (int)0xb523d4f9 || version < 3)
+        return false;
+    RI(this, 0x2ca8) = version;
+    ok = ok && ((ScenarioPart_00f2fda0*)((char*)this + 0x18))->Load(stream);
+
+    unsigned id;
+    unsigned count = 0;
+    SP::SPVector<unsigned char> bytes;
+    ok = ok && EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&id, 1, 1) && EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&count, 1, 1);
+
+    void* memory = operator new[](0x18, g_simName, 0, 0, 0, 0);
+    Ref_00f2fda0<memorystream> input(memory ? ((memorystream*)memory)->Init(0, 0) : 0);
+    memory = EA_Trace_ZoneObject_new(0x388, g_simName, 0, 0, 0, 0);
+    Ref_00f2fda0<PackedFile_00f2fda0> file(memory ? (PackedFile_00f2fda0*)((DbPackedFileH*)memory)->ctor(0, 0) : 0);
 
     bytes.resize(count);
-    void* buf = bytes.mpBegin;
-    bool ok3 = ok2
-        && (*(unsigned(__thiscall**)(void*, void*, unsigned))vfn(stream, 0x30))(stream, buf, count) == count
-        && ms->SetData(buf, count)
-        && (*(bool(__thiscall**)(void*, void*))vfn(packed, 0x50))(packed, ms)
-        && (*(bool(__thiscall**)(void*))vfn(packed, 4))(packed);
+    ok = ok && stream->Read(bytes.mpBegin, count) == count && ((EA::IO::FixedMemoryStream*)input.mpObject)->SetData(bytes.mpBegin, count)
+        && file->SetStream(input) && file->Init();
 
-    void* odb = 0;
-    void* po = EA_Trace_ZoneObject_new(0x24, g_simName, 0, 0, 0, 0);
-    if (po) { odb = ((ObjectDbH*)po)->ctor(packed); if (odb) (*(void(__thiscall**)(void*))vfn(odb, 0))(odb); }
-
-    if (ok3) {
-        void* sub = (char*)odb + 4;
-        if ((*(bool(__thiscall**)(void*))vfn(sub, 4))(sub) &&
-            (*(bool(__thiscall**)(void*, int, int))vfn(sub, 0x3c))(sub, 1, 0)) {
-            VarListSerializer ser;
-            ser.ctorA(odb, &g_1897c18, &g_1897c18, &g_1897c18);
-            ser.a(u0);
-            ser.b();
-            (*(void(__thiscall**)(void*, unsigned))vfn(odb, 0x20))(odb, u0);
-            bool result = SerializeAll(stream)
-                && (*(bool(__thiscall**)(void*))vfn(sub, 0x1c))(sub)
-                && (*(bool(__thiscall**)(void*))vfn(sub, 8))(sub);
-            ser.dtor();
-            (*(void(__thiscall**)(void*))vfn(odb, 4))(odb);
-            if (packed) (*(void(__thiscall**)(void*))vfn((char*)packed + 4, 4))((char*)packed + 4);
-            if (ms) (*(void(__thiscall**)(void*))vfn(ms, 8))(ms);
-            if (buf && ((int*)buf)[-1]) EA_Delete(buf);
-            return result;
-        }
-    }
-
-    if (odb) (*(void(__thiscall**)(void*))vfn(odb, 4))(odb);
-    if (packed) (*(void(__thiscall**)(void*))vfn((char*)packed + 4, 4))((char*)packed + 4);
-    if (ms) (*(void(__thiscall**)(void*))vfn(ms, 8))(ms);
-    if (buf && ((int*)buf)[-1]) EA_Delete(buf);
-    return false;
-}
-
-struct ScenarioObject {
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual Scenario* QueryInterface(unsigned id);
-};
-struct ScenarioInput {
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void* GetStream();
-};
-
-// @ 0x00f300d0
-bool __stdcall Scenario_TryLoad(ScenarioInput* input, ScenarioObject* object, void*, unsigned id)
-{
-    if (id != 0x191c3c61 && id != 0xe22261b7) {
-        if (object) {
-            Scenario* handler = object->QueryInterface(0xe742574a);
-            if (handler) return handler->LoadFrom(input->GetStream());
-        }
+    Ref_00f2fda0<ObjectDatabase_00f2fda0> database((ObjectDatabase_00f2fda0*)new (g_simName, 0, 0, 0, 0) ObjectDatabase_0069fa60((SourceDatabase_0069fa60*)file.mpObject));
+    ok = ok && database->Init() && database->Open(1, 0);
+    if (!ok)
         return false;
-    }
-    return false;
+
+    Reader_00f2fda0 reader(database);
+    ((Reader_00692ec0*)&reader)->FUN_00692ec0(id);
+    ((C3_s0069_2ea0*)&reader)->FUN_00692ea0();
+    database->LoadClassObjects(id);
+    return SerializeAll(reader.mpStream) && database->Close() && database->Shutdown();
 }
 
-// @ 0x00f301e0  -- AreaRect lives in s00f2f830_fast.cpp (needs /fp:fast).
+// @ 0x00f301e0  -- AreaRect lives in src/game/SPGonzago/_at_00f30000.cpp (needs /fp:fast).
 
 struct cCollisionInfo {
     unsigned collisionType;
@@ -331,39 +351,7 @@ struct PairBlock {
     PairRefStorage p1;
     cCollisionInfo payload;
     PairBlock(void* first, void* second, const cCollisionInfo& source);
-    void __thiscall dtor();
 };
-struct PairReference {
-    virtual void AddRef();
-    virtual void Release();
-};
-
-// @ 0x00f30210
-PairBlock::PairBlock(void* first, void* second, const cCollisionInfo& source)
-{
-    void* old = p0;
-    if (first != old) {
-        if (first) ((PairReference*)first)->AddRef();
-        p0 = first;
-        if (old) ((PairReference*)old)->Release();
-    }
-    old = p1;
-    if (second != old) {
-        if (second) ((PairReference*)second)->AddRef();
-        p1 = second;
-        if (old) ((PairReference*)old)->Release();
-    }
-    payload = source;
-}
-
-// @ 0x00f307e0
-void PairBlock::dtor(void)
-{
-    void* a = this->p1;
-    if (a) (*(void(__thiscall**)(void*))vfn(a, 4))(a);
-    void* b = this->p0;
-    if (b) (*(void(__thiscall**)(void*))vfn(b, 4))(b);
-}
 
 // --- helpers used by the 00f30290 / 00f305d0 touch-damage pair --------------
 void* __cdecl SP_normalized_safe(void* out, const float* a);   // 0x00449C20
@@ -460,38 +448,4 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
     ((CreatureInstanceH*)RI(anim, 0x17c))->HitBody((unsigned)store, nb, 0, false, g_1550ac4);
 }
 
-// @ 0x00f305d0
-void __cdecl Scenario_Impact(int* a, int* b, int, float* pa, float* dir,
-                             float scale, int, int, float* pb, float* n2, int)
-{
-    float a0 = n2[0], a1 = n2[1], a2 = n2[2];
-    float d0 = dir[0], d1 = dir[1], d2 = dir[2];
-
-    float ddx = pa[0] - pb[0], ddy = pa[1] - pb[1], ddz = pa[2] - pb[2];
-    if ((ddz * ddz + ddx * ddx) + ddy * ddy <= g_15b0120) return;
-
-    int* q0 = 0;
-    int e1 = (a == 0) ? 0 : (*(int(__thiscall**)(int*, unsigned))(*a + 0xc))(a, 0x398420d);
-    int e2 = (b == 0) ? 0 : (*(int(__thiscall**)(int*, unsigned))(*b + 0xc))(b, 0x398420d);
-    if (a != 0) q0 = (int*)(*(int(__thiscall**)(int*, void*))(*a + 0xc))(a, (void*)&g_13f94d4);
-    int* q1 = 0;
-    if (b != 0) q1 = (int*)(*(int(__thiscall**)(int*, void*))(*b + 0xc))(b, (void*)&g_13f94d4);
-
-    if (e1 != 0 && RB((void*)e1, 0xa5) == 0 && q1 != 0) {
-        float f = AreaRect((a0 * a0 + a1 * a1) + a2 * a2, scale);
-        if (f > 0.0f) {
-            float tmp[3];
-            void* out = SP_normalized_safe(tmp, dir);
-            (*(void(__thiscall**)(int*, float, int, int, void*, int*))vfn(q1, 0x18))(q1, f, 0, 8, out, q0);
-        }
-    }
-
-    if (e2 != 0 && RB((void*)e2, 0xa5) == 0 && g_15b00c4 < scale && q0 != 0) {
-        float f = AreaRect((d0 * d0 + d1 * d1) + d2 * d2, scale);
-        if (f > 0.0f) {
-            float tmp[3];
-            void* out = SP_normalized_safe(tmp, n2);
-            (*(void(__thiscall**)(int*, float, int, int, void*, int*))vfn(q0, 0x18))(q0, f, 0, 8, out, q1);
-        }
-    }
-}
+// 0x00f305d0 (ApplyCollisionDamage) lives in src/game/SPGonzago/_at_00f30000.cpp.

@@ -34,24 +34,7 @@ extern "C" void Interpolator_BlendDefault();                         // 0x011ff0
 extern int g_cMultiBlenderVTable[];                                  // 0x0153813c
 extern const float kSlerpAngle = 0.08726647f;                                      // 0x01538360 (5 degrees in radians)
 
-namespace {
-
-struct Pose {
-    float q[4];
-    float p[3];
-};
-
-struct PoseS {
-    float q[4];
-    float p[3];
-    float s[3];
-};
-
-struct InterpInit {
-    Interpolator* mpInterp;
-    int mUnused[3];
-};
-
+// not in the anonymous namespace: InterpolateKeyframes, which takes them, is called from another file
 struct KeyInfo {
     int compressed;
     int vecStride;
@@ -68,6 +51,24 @@ struct KeyFlags {
     float offX, scaleX;
     float offY, scaleY;
     float offZ, scaleZ;
+};
+
+namespace {
+
+struct Pose {
+    float q[4];
+    float p[3];
+};
+
+struct PoseS {
+    float q[4];
+    float p[3];
+    float s[3];
+};
+
+struct InterpInit {
+    Interpolator* mpInterp;
+    int mUnused[3];
 };
 
 union FormatWord {
@@ -437,46 +438,62 @@ void __cdecl SetIdentityNodes(void* dest, ControllerFormat* layout, unsigned cou
 namespace SP {
 
 // @ 0x0075aa30
+// Mixes the output pose of every node: first the blending animations by weight, then the additive ones on top.
 void cMultiBlender::BlendPoses() {
+    unsigned numNodes = m_numNodes;
     int first = mFirstBlend;
-    unsigned frames = m_numNodes;
-    float weight = 0.0f;
+    float startWeight = 0.0f;
 
-    if (first == mMaxAnims) {
-        memset((void*)m_outputPtr, 0, m_maxNodeSize * frames);
-    } else if (mTotalWeight >= 1.0f) {
-        weight = mWeights[first];
-        memcpy((void*)m_outputPtr, Interpolator_GetNode(GetInterpolator(first), 0, 0), m_maxNodeSize * frames);
-        ++first;
+    if (first != mMaxAnims) {
+        if (mTotalWeight >= 1.0f) {
+            startWeight = mWeights[mFirstBlend];
+            memcpy((void*)m_outputPtr, ((::cMultiBlender*)GetInterpolator(mFirstBlend))->FrameAt(0), m_maxNodeSize * numNodes);
+            ++first;
+        } else {
+            startWeight = 1.0f - mTotalWeight;
+            memset(OutputBuf(), 0, m_maxNodeSize * numNodes);
+        }
     } else {
-        weight = 1.0f - mTotalWeight;
-        memset((void*)m_outputPtr, 0, m_maxNodeSize * frames);
+        memset(OutputBuf(), 0, m_maxNodeSize * numNodes);
     }
 
-    float* dst = (float*)m_outputPtr;
-    for (unsigned f = 0; f < frames; ++f) {
-        int count = mNumAnims;
-        float total = weight;
-        for (int i = first; i < count; ++i) {
+    float* out = (float*)OutputBuf();
+    for (unsigned node = 0; node < numNodes; ++node) {
+        float total = startWeight;
+        for (int i = first, count = mNumAnims; i < count; ++i) {
             if (mBlending[i]) {
-                float w = mWeights[i];
-                total += w;
-                if (w > 0.0f) {
-                    float* src = (float*)Interpolator_GetNode(GetInterpolator(i), 0, (int)f);
-                    for (int c = 0; c < m_outputFormat.m_numReals; ++c)
-                        dst[c] = (src[c] - dst[c]) * (w / total) + dst[c];
+                float weight = mWeights[i];
+                total += weight;
+                if (weight > 0.0f) {
+                    int numReals = m_outputFormat.m_numReals;
+                    float* dst = out;
+                    const float* src = (const float*)InterpNode(i, node);
+                    if (numReals) {
+                        float t = weight / total;
+                        do {
+                            --numReals;
+                            *dst = (*src - *dst) * t + *dst;
+                            ++dst;
+                            ++src;
+                        } while (numReals);
+                    }
                 }
             }
         }
-        count = mNumAnims;
-        for (int i = mFirstAdd; i < count; ++i) {
+        for (int i = mFirstAdd, count = mNumAnims; i < count; ++i) {
             if (!mBlending[i]) {
-                float* src = (float*)Interpolator_GetNode(GetInterpolator(i), 0, (int)f);
-                for (int c = 0; c < m_outputFormat.m_numReals; ++c)
-                    dst[c] += src[c];
+                int numReals = m_outputFormat.m_numReals;
+                float* dst = out;
+                const float* src = (const float*)InterpNode(i, node);
+                while (numReals) {
+                    --numReals;
+                    *dst = *src + *dst;
+                    ++dst;
+                    ++src;
+                }
             }
         }
-        dst = (float*)((char*)dst + m_maxNodeSize);
+        out = (float*)((char*)out + m_maxNodeSize);
     }
 }
 
@@ -628,22 +645,32 @@ void cMultiBlender::ResetAll() {
         CallInterpolatorReset(GetInterpolator(i));
 }
 
+struct il2c_gm0_s0075b440 { void m(float); };
+typedef void (il2c_gm0_s0075b440::*il2c_gp0_s0075b440)(float);
 // @ 0x0075b440
 int cMultiBlender::AddTimeAll(float delta) {
-    int count = mNumAnims;
-    for (int i = 0; i < count; ++i) {
-        bool* anim = mAnimating + i;
-        if (*anim) {
-            Interpolator* interp = GetInterpolator(i);
-            float curTime = interp->m_currentTime;
-            float duration = interp->m_currentAnimPtr->m_duration;
-            if (!mLooping && duration <= curTime + delta) {
-                delta = duration - curTime;
-                *anim = false;
+    int t1003 = (int)this;
+    int t1004 = mNumAnims;
+    int t1006 = 0;
+    if ((int)mNumAnims > 0) {
+        do {
+            int t1008 = t1006 + (int)mAnimating;
+            if (*(unsigned char*)((char*)t1006 + (int)mAnimating) != 0) {
+                int t1011 = (int)mInterpolatorStride * t1006;
+                float t1012 = *(float*)((char*)mInterpolators + ((int)((int)mInterpolatorStride * t1006)) + 32);
+                float t1015 = *(float*)((char*)(((int)(*(int*)((char*)(((int)((int)mInterpolators + ((int)((int)mInterpolatorStride * t1006))))) + 28)))) + 32);
+                if (mLooping == 0) {
+                    if ((t1012 + delta) >= t1015) {
+                        *(float*)&delta = (t1015 - t1012);
+                        *(unsigned char*)t1008 = 0;
+                    }
+                }
+                int t1021 = ((int)((int)mInterpolatorStride * t1006)) + (int)mInterpolators;
+                (((il2c_gm0_s0075b440*)t1021)->*(*(il2c_gp0_s0075b440*)&(*(int*)((char*)(((int)(*(int*)((char*)t1021 + 4))))))))(delta);
+                m_bufferValid = 0;
             }
-            ((ControllerFloatFn)interp->m_vTable->m_AddTime)(interp, delta);
-            m_bufferValid = 0;
-        }
+            t1006 = t1006 + 1;
+        } while (t1006 < t1004);
     }
     return 1;
 }
@@ -1098,3 +1125,6 @@ void cMultiBlender::Update() {
 }
 
 } // namespace SP
+
+// @ 0x012129a0 __unwindfunclet$?GetResourceDescriptor@cMultiBlender@SP@@SA?AVResourceDescriptor@rw@@HUControllerFormat@oldanimation@4@HHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0075b190)

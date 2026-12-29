@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006ffe00  726  frustum builder Build (?Build@FrustumBuilder@SP@@QAEXPBX@Z): complete C++ body; residual 726 bytes are cl's stack-frame size/EH prologue layout and the resulting store schedule of the 24 copied float lanes (retail keeps a 0xb0 frame and reloads every lane late; ours uses 0x90 and forwards the copy buffer). Equiv PASS (311 valid inputs of 400; 89 discarded on unreadable pointers; 100.0% coverage, 176/176 insns).

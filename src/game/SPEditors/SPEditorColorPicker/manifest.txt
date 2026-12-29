@@ -1,7 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?FUN_005a41e0@Wrapper@@QAE_NXZ  005a41e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?FUN_005a4200@Wrapper@@QAEX_N@Z  005a4200  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetColor@cSPColorSwatch_s005a_4250@@QAEXABUcSPColorRGB_s005a_4250@SP@@@Z  005a45d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?CollapseExpansion@cSPColorSwatch_s005a_4250@@QAEXXZ  005a4630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?AddTooltip@cSPColorSwatch@SP@@QAEXI@Z  005a4680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetPaletteColor@cSPEditorColorPicker_s005a_4250@@QAEXABUcSPColorRGB_s005a_4250@SP@@@Z  005a4920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetDefault@cSPEditorColorPicker_s005a_4250@@QAEXXZ  005a4fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ??1cSPColorSwatch_s005a_4250@@UAE@XZ  005a5100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -14,3 +16,12 @@
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetExpansionArea@cSPColorSwatch_s005a_4250@@QAEX_N@Z  005a4990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?Init@cSPColorSwatch_s005a_51c0@@QAEXPAUcPropertyList_s005a_51c0@@UColorPOD@@MMMMPAVIWindow_s005a_51c0@UTFWin@EA@@PAVIUnknown32_s005a_51c0@COM@6@@Z  005a51c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetSelectedColor@cSPColorSwatch_s005a_4250@@QAEXXZ  005a4b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?DoMessage@cSPColorSwatch@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  005a5b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?GetExpansionColor@cSPColorSwatch_s005a_4250@@QAEAAUSwatchColor@@AAU2@U2@HH@Z  005a4250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?Cleanup@cSPColorSwatch_s005a_51c0@@QAEXXZ  005a5db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ??_GcX@@UAEPAXI@Z  005a5b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetArea@cSPColorSwatch_s005a_4250@@QAEXURectT_s005a_4250@EA@@_N@Z  005a4500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ??0cSPColorSwatch_s005a_4250@@QAE@XZ  005a5000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetArea@cSPEditorColorPicker_s005a_4250@@QAEXURectT_s005a_4250@EA@@@Z  005a4800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?GetSwatchArea@cSPEditorColorPicker_s005a_4250@@QAE?AVRectT_s005a_5ec0@EA@@HH@Z  005a4750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?Init@cSPEditorColorPicker@@QAE_NPAUIWindow_s005a_5ec0@@IHPBV?$sp_vector@UcSPColorRGB_s005a_5ec0@@@eastl@@@Z  005a5ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

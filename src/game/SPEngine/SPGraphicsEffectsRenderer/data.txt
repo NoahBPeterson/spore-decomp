@@ -1,0 +1,11 @@
+013ebb38 kEastlAllocFile
+013ef094 kRefCountBaseVtbl
+015d0838 g_defaultCameraRaster
+015ddc84 gStaticBufferDraw
+015fd918 SP::sAppProperties
+01618d10 g_pEffectsRendererSystem
+016f65a0 g_vertexDescriptor
+016f85a8 g_primitiveType
+016f9110 g_softStateUpdated
+016f923c gRS_Mode
+016f96a8 gColor

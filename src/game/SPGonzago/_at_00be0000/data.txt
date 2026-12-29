@@ -1,0 +1,2 @@
+01466190 SP::kWallInnerRadius
+01469148 SP::kWallOuterRadius

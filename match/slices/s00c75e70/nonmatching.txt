@@ -12,4 +12,3 @@
 # allocates the loop-carried pointers differently than the original build.  The per-row verdict is the
 # equivalence-gate result measured with default inputs (tools/difftest/equiv.py s00c75e70 <va>).
 #
-00c76800  359  cPlayer::GetPeacePriceForPlayer(cPlayer*): looks the enemy war record up (find at this+0x11f8, end at +0x11fc), then sums the five inlined IEconTuning peace-price factors - elapsed seconds (U64 -> float via the 0x7fffffff/0x80000000 fixup, times 0.001f), own star count, enemy star count (FUN_00c308d0), capture delta (+0x50 - +0x54) and the relationship value (0x00b3d2c0 + 0x00d00a10) - and scales the sum through StarManager(pEnemy) / FUN_00baf700 / FUN_010307a0(x,0x686e2a4,0x686e2a8), rounding every term with 0x011e0810.  Complete reconstruction (452 vs 430 bytes); the residue is the hoisting of the five EconomyTuning() reloads and the x87 rounding schedule.  equiv WEAK: 358/400 valid, 19.2% coverage.

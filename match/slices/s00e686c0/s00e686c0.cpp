@@ -18,31 +18,6 @@ struct Vector3 {
     Vector3(float a, float b, float c) : x(a), y(b), z(c) {}
 };
 
-// Retail computes the point distance for outDist in x87, in z/y/x square
-// order, and the radius threshold separately in SSE.
-static inline float PointDistX87(float pcx, float pcy, float pcz,
-                                 float ptx, float pty, float ptz, float rad)
-{
-    float d;
-    __asm {
-        fld dword ptr [pcz]
-        fsub dword ptr [ptz]
-        fmul st(0), st(0)
-        fld dword ptr [pcy]
-        fsub dword ptr [pty]
-        fmul st(0), st(0)
-        faddp st(1), st(0)
-        fld dword ptr [pcx]
-        fsub dword ptr [ptx]
-        fmul st(0), st(0)
-        faddp st(1), st(0)
-        fsqrt
-        fsub dword ptr [rad]
-        fstp dword ptr [d]
-    }
-    return d;
-}
-
 // ------------------------------------------------------------------ game objects
 struct LevelInfo {
     char pad0[0x1c];
@@ -69,8 +44,8 @@ struct CellRecord {
 struct CellInfo {
     int mCount;              // +0x00
     int mF04;                // +0x04
-    // CellRecord array at +0x08, stride 0x48
-    char  pad08[0x1214 - 0x08];
+    CellRecord mRecords[64];
+    char  pad1208[0x1214 - 0x1208];
     int   mF1214;            // +0x1214
     int   mF1218;            // +0x1218
     char  pad121c[0x124c - 0x121c];
@@ -120,7 +95,9 @@ struct cCell {
     char     mFlag17c;       // +0x17c
     char     pad17d[0x189 - 0x17d];
     char     mFlag189;       // +0x189
-    char     pad18a[0x2fc - 0x18a];
+    char     pad18a[0x248 - 0x18a];
+    int      mGfxID;         // +0x248
+    char     pad24c[0x2fc - 0x24c];
     int      mF2fc;          // +0x2fc
     char     mFlag300;       // +0x300
     char     mFlag301;       // +0x301
@@ -157,23 +134,6 @@ extern int g_1483c14[];                // 0x01483c14 level value table (stride 7
 extern int g_1483c34[];                // 0x01483c34 level threshold table (stride 7 dwords)
 extern int g_1483e60;                  // 0x01483e60 special (level 1000)
 
-// SP::sGetSourceLevel. Visible here: retail leaves the unused ecx argument unset.
-// @ 0x00e4ee60
-static __declspec(noinline) int __fastcall SP_sGetSourceLevel(int, int n)
-{
-    const int* r;
-    if (n == 1000) {
-        r = &g_1483e60;
-    } else {
-        int i = 0;
-        if (n >= 0) {
-            int* p = g_1483c34;
-            do { p += 7; ++i; } while (n >= *p);
-        }
-        r = &g_1483c14[i * 7];
-    }
-    return *r;
-}
 float FUN_00e837c0(int key, float f);                     // 0x00e837c0
 cCell* FUN_00e52910(cCell* c);                            // 0x00e52910 (out of line here)
 CellInfo* FUN_00e679e0(CellKey key);                      // 0x00e679e0
@@ -218,239 +178,109 @@ __forceinline cCell* PoolGet(int handle)
     return (cCell*)((const ObjectPool*)((char*)gspCellGame + 0x1c))->Get(handle);
 }
 
-// Same-TU body of 0xe52910 for 0xe69480: retail keeps gspCellGame in edi across these calls (it is reloaded only
-// after the call to 0xe679e0), so the callee has to be visible and stay out of line.
-__declspec(noinline) cCell* FUN_00e52910(cCell* c) { return (cCell*)GetLevelHandle(c); }
+bool FUN_00e68cd0(cCell* c);                              // 0x00e68cd0
 
-// @ 0x00e686c0
-void FUN_00e686c0(cCell* cell, cCell* other, float* outA, float* outB)
+// A vector whose copies keep the components apart; the point tests of 0x00e68d20 build all their results in it.
+struct PointVector {
+    float x, y, z;
+    PointVector() {}
+    PointVector(const PointVector& v) : x(v.x), y(v.y), z(v.z) {}
+    PointVector(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    PointVector(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+__forceinline float LengthSquared(const PointVector& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline float Length(const PointVector& v) { return (float)sqrt((double)LengthSquared(v)); }
+__forceinline PointVector Difference(const PointVector& a, const PointVector& b) { return PointVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline PointVector Scaled(const float& s, const PointVector& v) { return PointVector(s * v.x, s * v.y, s * v.z); }
+__forceinline PointVector Sum(const PointVector& a, const PointVector& b)
 {
-    int lv = cell->mLevel;
-    if (lv == -1) {
-        *outA = 1.0f;
-        *outB = 1.0f;
-        return;
-    }
-    float size = kLevelSize[lv] / kLevelSize[SP_sGetSourceLevel(0, gspCellGame->mpLevelInfo->mStage)];
-    float ratio = FUN_00e837c0(0xd2916ee5, size);
-    if (cell->mKeyA == 0) {
-        *outA = ratio * 3.0f;
-        *outB = ratio * 3.0f;
-        return;
-    }
-    if (*(int*)FUN_00e52910(other) == 0x1001) {
-        CellInfo* info = FUN_00e679e0(*(CellKey*)&cell->mKeyA);
-        *outA = info->mF124c * ratio;
-        *outB = info->mF124c * ratio;
-        return;
-    }
-    if (((const float*)FUN_00e52910(other))[2] != 0.0f)
-        *outA = ((const float*)FUN_00e52910(other))[2] * ratio;
-    else
-        *outA = ((const float*)FUN_00e52910(other))[1] * ratio;
-    if (((const float*)FUN_00e52910(other))[3] != 0.0f)
-        *outB = ((const float*)FUN_00e52910(other))[3] * ratio;
-    else
-        *outB = ((const float*)FUN_00e52910(other))[1] * ratio;
+    PointVector r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
 }
-
-// @ 0x00e68870
-bool FUN_00e68870(cCell* ref, cCell* cand, CellFilter* f)
+__forceinline PointVector Rotated(PointVector v, const float* m)
 {
-    if (cand->mFlag112 != 0)
-        return false;
-    if (FUN_00e57460(ref, cand))
-        return false;
-    if (FUN_00e573e0(ref, cand) < 2)
-        return false;
-    if (FUN_00e685f0(cand) && f->bA != 0)
-        return true;
-    if (FUN_00e685b0(cand) && f->b9 != 0)
-        return true;
-    if (cand->mKeyA != 0 && cand->mF15c > g_1485378 && f->bC != 0)
-        return true;
-    if (FUN_00e68630(cand) && f->bD != 0)
-        return true;
-    return false;
+    return PointVector(v.x * m[0] + v.y * m[3] + v.z * m[6], v.x * m[1] + v.y * m[4] + v.z * m[7], v.x * m[2] + v.y * m[5] + v.z * m[8]);
 }
-
-// @ 0x00e68910
-bool FUN_00e68910(cCell* ref, cCell* cand, CellFilter* f)
+__forceinline bool IsWithin(const PointVector& a, const PointVector& b, float distance)
 {
-    if (FUN_00e57460(ref, cand))
-        return false;
-    if (!FUN_00e68470(ref, cand))
-        return false;
-    int rel = FUN_00e573e0(ref, cand);
-    if (f->b8 != 0) {
-        if (rel != 0 && rel != 1) { /* fall through */ }
-        else return false;
-    }
-    if (rel == 0)
-        return false;
-    if (FUN_00e685f0(cand)) {
-        if (!FUN_00e685f0(ref) && f->bA != 0)
-            return false;
-    }
-    if (cand->mFlag189 == 0)
-        return true;
-    return false;
+    return LengthSquared(Difference(a, b)) < distance * distance;
 }
+inline const float& Max(const float& a, const float& b) { return a < b ? b : a; }
 
-// @ 0x00e68990
-void FUN_00e68990(cCell* ref, float* filt, int* outA, int* outB, int* outC)
-{
-    if (outC != 0)
-        *outC = 0;
-    int buf[0x200];
-    float r = *((filt[1] > filt[0]) ? (filt + 1) : filt);
-    const Vector3& pos = ref->mPosition;
-    int n = FUN_00e87260(ref->mEffectGroup, &pos, r, buf, 0x200, 0);
-    *outA = 0;
-    float bestA = filt[1] * filt[1];
-    *outB = 0;
-    float bestB = filt[0] * filt[0];
-    for (int i = 0; i < n; i++) {
-        int h = buf[i];
-        if (h == ref->mHandle)
-            continue;
-        ObjectPool& cells = gspCellGame->mCells;
-        cCell* obj = (cCell*)cells.Get(h);
-        float dx = pos.x - obj->mPosition.x;
-        float dy = pos.y - obj->mPosition.y;
-        float dz = pos.z - obj->mPosition.z;
-        float d = dx * dx;
-        d += dy * dy;
-        d += dz * dz;
-        if (FUN_00e68870(ref, obj, (CellFilter*)filt)) {
-            if (!(d > bestA)) {
-                bestA = d;
-                *outA = obj->mHandle;
-            }
-        } else if (FUN_00e68910(ref, obj, (CellFilter*)filt)) {
-            if (!(d > bestB)) {
-                bestB = d;
-                *outB = obj->mHandle;
-            }
-        } else if (outC != 0 && obj->mHandle != ref->mHandle) {
-            *outC = obj->mHandle;
-        }
-    }
-}
-
-// @ 0x00e68b30
-void FUN_00e68b30(cCell* a0, cCell* a1, CellFilter* out)
-{
-    FUN_00e686c0(a0, a1, &out->f0, &out->f4);
-    out->b9 = GetLevelHandle(a1)[0x8d];
-    out->bA = GetLevelHandle(a1)[0x8e];
-    out->bB = GetLevelHandle(a1)[0x91];
-    out->bD = GetLevelHandle(a1)[0x90];
-    out->bC = GetLevelHandle(a1)[0x8f];
-    out->b8 = GetLevelHandle(a1)[0x92];
-}
-
-// @ 0x00e68cd0
-bool FUN_00e68cd0(cCell* c)
-{
-    if (c->mKeyA == 0)
-        return false;
-    CellInfo* info = FUN_00e679e0(*(CellKey*)&c->mKeyA);
-    if (info->mF1260 == -1.0f)
-        return false;
-    return true;
-}
-
+// Whether a point lies within a distance of a cell: of one of its solid parts (outIdx is that part), or, without a
+// model, of its sphere (outIdx -1). outDist is the distance to that surface, 0 inside.
 // @ 0x00e68d20
-#pragma float_control(precise, off)
-bool FUN_00e68d20(cCell* c, const float* pt, float extra, int* outIdx, float* outDist)
+bool FUN_00e68d20(cCell* c, const Vector3& pt, float extra, int* outIdx, float* outDist)
 {
-    if (c->mKeyA == 0 || c->mKeyB == 0 || c->mKeyC == 0) {
-    }
-    if (c->mKeyA == 0 || *(int*)((char*)c + 0x248) == 0) {
-        *outIdx = -1;
-        float dx = c->mPosition.x - pt[0];
-        float dy = c->mPosition.y - pt[1];
-        float dz = c->mPosition.z - pt[2];
-        float d2 = dx * dx + dy * dy + dz * dz;
-        float d = (float)sqrt((double)d2) - c->mRadius;
-        float val = 0.0f;
-        if (d > 0.0f)
-            val = d;
-        *outDist = val;
-        float thr = c->mRadius + extra;
-        return d2 < thr * thr;
-    }
-    CellInfo* info = FUN_00e679e0(*(CellKey*)&c->mKeyA);
-    int n = info->mCount;
-    CellRecord* rec = (CellRecord*)((char*)info + 8);
-    for (int i = 0; i < n; i++, rec = (CellRecord*)((char*)rec + 0x48)) {
-        if (rec->mType != 0xc &&
-            !(rec->mType == 2 && c->mHandle != gspCellGame->midPlayerCell))
-            continue;
-        float vx = rec->mVec.x, vy = rec->mVec.y, vz = rec->mVec.z;
-        if (c->mFlags & 2) {
-            float nx = c->mOrient[0] * vx + c->mOrient[3] * vy + c->mOrient[6] * vz;
-            float ny = c->mOrient[1] * vx + c->mOrient[4] * vy + c->mOrient[7] * vz;
-            float nz = c->mOrient[2] * vx + c->mOrient[5] * vy + c->mOrient[8] * vz;
-            vx = nx; vy = ny; vz = nz;
+    if (c->mKeyA != 0 && c->mGfxID != 0) {
+        const CellInfo* info = FUN_00e679e0(*(CellKey*)&c->mKeyA);
+        const int count = info->mCount;
+        for (int i = 0; i < count; ++i) {
+            if (info->mRecords[i].mType == 0xc || (info->mRecords[i].mType == 2 && c->mHandle != gspCellGame->midPlayerCell)) {
+                PointVector offset(info->mRecords[i].mVec);
+                if (c->mFlags & 2) {
+                    const PointVector r = Rotated(offset, c->mOrient);
+                    offset.x = r.x;
+                    offset.y = r.y;
+                    offset.z = r.z;
+                }
+                const PointVector center = Sum(*(const PointVector*)&c->mPosition, Scaled(c->mRadius, offset));
+                const float radius = info->mRecords[i].mRadius * c->mRadius;
+                if (IsWithin(center, *(const PointVector*)&pt, radius + extra)) {
+                    *outIdx = i;
+                    *outDist = Max(0.0f, Length(Difference(center, *(const PointVector*)&pt)) - radius);
+                    return true;
+                }
+            }
         }
-        float cx = c->mRadius * vx + c->mPosition.x;
-        float cy = c->mRadius * vy + c->mPosition.y;
-        float cz = c->mRadius * vz + c->mPosition.z;
-        float recR = rec->mRadius * c->mRadius;
-        float thr = recR + extra;
-        float dx = cx - pt[0];
-        float dy = cy - pt[1];
-        float dz = cz - pt[2];
-        float d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 < thr * thr) {
-            *outIdx = i;
-            float d = (float)sqrt((double)d2) - recR;
-            float val = 0.0f;
-            if (d > 0.0f)
-                val = d;
-            *outDist = val;
-            return true;
-        }
+        return false;
     }
-    return false;
+    *outIdx = -1;
+    *outDist = Max(0.0f, Length(Difference(*(const PointVector*)&c->mPosition, *(const PointVector*)&pt)) - c->mRadius);
+    const PointVector difference = Difference(*(const PointVector*)&c->mPosition, *(const PointVector*)&pt);
+    const float reach = c->mRadius + extra;
+    return LengthSquared(difference) < reach * reach;
 }
-#pragma float_control(precise, on)
 
 // @ 0x00e69000
 void FUN_00e69000(cCell* ref, const void* pt, float extra, int* outHandle, int* outIdx,
                   float* outDist, int* exclude, int excludeCount)
 {
     int buf[0x200];
-    int n = FUN_00e87260(ref->mEffectGroup, (char*)ref + 0x4c, ref->mRadius + extra, buf, 0x200, 0);
+    int n = FUN_00e87260(ref->mEffectGroup, pt, ref->mRadius + extra, buf, 0x200, 0);
     *outDist = extra;
     *outHandle = 0;
     for (int i = 0; i < n; i++) {
         int h = buf[i];
         if (h == ref->mHandle)
             continue;
-        int j = 0;
-        for (; j < excludeCount; j++) {
-            if (exclude[j] == h)
+        bool excluded = false;
+        for (int j = 0; j < excludeCount; j++) {
+            if (exclude[j] == h) {
+                excluded = true;
                 break;
+            }
         }
-        if (j < excludeCount)
+        if (excluded)
             continue;
-        cCell* obj = PoolGet(h);
+        ObjectPool* cells = &gspCellGame->mCells;
+        cCell* obj = (cCell*)cells->Get(h);
         if (!FUN_00e52960())
             continue;
         if (obj->mFlag17c == 1)
             continue;
-        if (FUN_00e573e0(ref, obj) == 4 && obj->mType == FUN_00e4cce0(0x16))
+        if (FUN_00e573e0(ref, obj) == 4 && obj->mType != FUN_00e4cce0(0x16))
             continue;
         if (FUN_00e68cd0(obj))
             continue;
         int oi;
         float od;
-        if (!FUN_00e68d20(obj, (const float*)pt, extra, &oi, &od))
+        if (!FUN_00e68d20(obj, *(const Vector3*)pt, extra, &oi, &od))
             continue;
-        if (od < *outDist) {
+        if (*outDist > od) {
             *outHandle = buf[i];
             *outIdx = oi;
             *outDist = od;
@@ -458,96 +288,70 @@ void FUN_00e69000(cCell* ref, const void* pt, float extra, int* outHandle, int* 
     }
 }
 
+
+struct Position_e69190 {
+    float x, y, z;
+    __forceinline Position_e69190(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline Position_e69190(const Position_e69190& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Row_e69190 {
+    float x, y, z;
+    __forceinline Row_e69190() {}
+    __forceinline Row_e69190(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct Rotation_e69190 {
+    Row_e69190 xAxis, yAxis, zAxis;
+    __forceinline Rotation_e69190() {}
+    __forceinline Rotation_e69190(const float* p) { xAxis = Row_e69190(p[0], p[1], p[2]); yAxis = Row_e69190(p[3], p[4], p[5]); zAxis = Row_e69190(p[6], p[7], p[8]); }
+    __forceinline Rotation_e69190& operator=(const Rotation_e69190& r)
+    {
+        xAxis = r.xAxis;
+        yAxis = r.yAxis;
+        zAxis = r.zAxis;
+        return *this;
+    }
+};
+struct Transform_e69190 {                          // SP::cSPTransform
+    unsigned short mFlags;                         // +0x00
+    unsigned short mModificationCount;             // +0x02
+    Position_e69190 mTranslation;                  // +0x04
+    float mScale;                                  // +0x10
+    Rotation_e69190 mRotation;                     // +0x14
+    __forceinline Transform_e69190() : mFlags(0), mModificationCount(0), mTranslation(gCellWorldCenter), mScale(1.0f), mRotation(gCellTileOrient) {}
+};
+struct ShapeRecord_e69190 { int mType; char mPad04[0x44]; };
+struct ShapeList_e69190 {
+    int mnCount;
+    int mPad04;
+    ShapeRecord_e69190 mRecords[1];                // +0x08
+};
+
 // @ 0x00e69190
-void FUN_00e69190(cCell* cell, float param_2, int* outA, int* outB, int* outC,
-                  int* exclude, int excludeCount)
+// Finds the nearest cell to any of a cell's mouths, and which mouth and shape it is nearest to.
+void FUN_00e69190(cCell* cell, float range, int* outShape, int* outHandle, int* outIndex, int* exclude, int excludeCount)
 {
-    *outB = 0;
-    *outA = -1;
-    *outC = -1;
-    float best = param_2;
-    CellInfo* info = FUN_00e679e0(*(CellKey*)&cell->mKeyA);
-    int n = info->mCount;
-    CellRecord* rec = (CellRecord*)((char*)info + 8);
-    for (int i = 0; i < n; i++, rec = (CellRecord*)((char*)rec + 0x48)) {
-        if (rec->mType != 6)
+    *outHandle = 0;
+    *outShape = -1;
+    *outIndex = -1;
+    float best = range;
+    ShapeList_e69190* const shapes = (ShapeList_e69190*)FUN_00e679e0(*(CellKey*)&cell->mKeyA);
+    for (int i = 0; i < shapes->mnCount; ++i) {
+        if (shapes->mRecords[i].mType != 6)
             continue;
-        float msg[0x10];
-        msg[0] = 0.0f;
-        msg[1] = 0.0f;
-        msg[2] = gCellWorldCenter.x;
-        msg[3] = gCellWorldCenter.y;
-        msg[4] = gCellWorldCenter.z;
-        msg[5] = 1.0f;
-        for (int k = 0; k < 9; k++)
-            msg[6 + k] = gCellTileOrient[k];
-        Vector3 pos;
-        pos.x = gCellWorldCenter.x;
-        pos.y = gCellWorldCenter.y;
-        pos.z = gCellWorldCenter.z;
-        FUN_00e68000(cell, i, msg);
-        int outHandle = 0;
-        int outIdx;
-        float outDist;
-        FUN_00e69000(cell, &pos, param_2, &outHandle, &outIdx, &outDist, exclude, excludeCount);
-        if (outHandle != 0 && outDist <= best) {
-            *outA = i;
-            *outB = outHandle;
-            *outC = outIdx;
-            best = outDist;
+        Transform_e69190 transform;
+        FUN_00e68000(cell, i, (float*)&transform);
+        const Position_e69190 position = transform.mTranslation;
+        int handle;
+        int index;
+        float distance;
+        FUN_00e69000(cell, &position, range, &handle, &index, &distance, exclude, excludeCount);
+        if (handle && best >= distance) {
+            *outShape = i;
+            *outHandle = handle;
+            *outIndex = index;
+            best = distance;
         }
     }
 }
 
-// @ 0x00e693f0
-int FUN_00e693f0(int unused0, int* start, float unused2, float radius, int* out)
-{
-    *out = *start;
-    int i = 1;
-    do {
-        int h = out[i - 1];
-        const ObjectPool* pool = (const ObjectPool*)((char*)gspCellGame + 0x1c);
-        cCell* obj = (cCell*)pool->Get(h);
-        int outHandle = 0;
-        int outIdx;
-        float outDist = radius;
-        FUN_00e69000(obj, (char*)obj + 0x4c, radius, &outHandle, &outIdx, &outDist, out, i);
-        if (outHandle == 0)
-            return i;
-        out[i] = outHandle;
-        i++;
-    } while (i < 0x20);
-    return i;
-}
-
-// 0xe69480 is /fp:fast like the TU's flag; the `precise, on` that closes 0xe68d20's block above must not reach it
-// (its tail is fld size; fmul 60; fdivr [kLevelSize], with no rounded store).
-#pragma float_control(precise, off)
-// @ 0x00e69480
-float FUN_00e69480(cCell* cell, cCell* other, char flag)
-{
-    float result;
-    if (*(int*)GetLevelHandle(other) == 0x1001 || gspCellGame->midPlayerCell == cell->mHandle) {
-        CellInfo* info = FUN_00e679e0(*(CellKey*)&cell->mKeyA);
-        result = info->mF1268;
-    } else if (!flag || (result = *((float*)FUN_00e52910(other) + 0x16)) == 0.0f) {
-        result = *((float*)FUN_00e52910(other) + 0x15);
-    }
-    if (cell->mLevel == -1)
-        return result;
-    return (kLevelSize[cell->mLevel] / (gspCellGame->mF514c * 60.0f)) * result;
-}
 #pragma float_control(precise, on)
-
-// @ 0x00e69580
-int FUN_00e69580(cCell* c)
-{
-    if (c->mKeyA == 0)
-        return 0;
-    CellInfo* info = FUN_00e679e0(*(CellKey*)&c->mKeyA);
-    if (gspCellGame->midPlayerCell != c->mHandle)
-        return 1;
-    if (info->mF1218 <= 2)
-        return 1;
-    return (info->mF1218 > 4) + 2;
-}

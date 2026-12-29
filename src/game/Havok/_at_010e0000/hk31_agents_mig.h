@@ -275,10 +275,12 @@ template <typename AGENT>
 void hkSymmetricAgent<AGENT>::processCollision(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkProcessCollisionInput_s010e0000& input, hkProcessCollisionOutput& output)
 {
 	float toiTimeBefore = output.m_toiTime;
-	hkProcessCdPoint* firstNewPoint = output.m_firstFreeContactPoint;
+	hkProcessCdPoint* point = output.m_firstFreeContactPoint;
 	AGENT::processCollision(bodyB, bodyA, input, output);
-	for (hkProcessCdPoint* p = firstNewPoint; p < output.m_firstFreeContactPoint; ++p)
-		p->m_contact.setFlipped(p->m_contact);
+	while (point < output.m_firstFreeContactPoint) {
+		point->m_contact.setFlipped(point->m_contact);
+		++point;
+	}
 	if (toiTimeBefore != output.m_toiTime)       // fucompp: unordered counts as different
 	{
 		output.m_toiContact.m_separatingNormal.x = -output.m_toiContact.m_separatingNormal.x;

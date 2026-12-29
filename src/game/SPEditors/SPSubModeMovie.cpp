@@ -90,8 +90,92 @@ template <class T, class A> class basic_string_s0060_7800 { public: unsigned int
 class cPropertyList_s00dd_85c0;
 bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0*, unsigned int, bool&);  // 0x00407190
 struct cAtomicRefPtr { void* mpObject; ~cAtomicRefPtr(); };                     // 0x00576620
-struct TextureRefPtr;
-struct RefPtrVec { void DoInsertValue(TextureRefPtr*, const TextureRefPtr&); };  // 0x00425a80
+extern "C" long _InterlockedExchangeAdd(volatile long*, long);
+extern "C" long _InterlockedIncrement(volatile long*);
+extern "C" long _InterlockedDecrement(volatile long*);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
+namespace SP { class cTextureInstance; }
+// reference-counted object (atomic count at +8)
+struct AtomicRefCounted {
+    void* mpVtbl;
+    uint32_t mField4;
+    volatile long mnRefCount;                                   // +0x08
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release() {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1)
+            _InterlockedIncrement(&mnRefCount);
+        else
+            _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+
+// intrusive pointer to a texture instance
+struct TextureRefPtr {
+  SP::cTextureInstance* mp;
+  TextureRefPtr(SP::cTextureInstance* p) : mp(p) { if (mp) counted()->AddRef(); }
+  TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) counted()->AddRef(); }
+  ~TextureRefPtr() { if (mp) counted()->Release(); }
+  TextureRefPtr& operator=(const TextureRefPtr& x) {
+    if (x.mp != mp) {
+      AtomicRefCounted* const old = counted();
+      if (x.mp) x.counted()->AddRef();
+      mp = x.mp;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  AtomicRefCounted* counted() const { return reinterpret_cast<AtomicRefCounted*>(mp); }
+  static void* operator new(size_t, void* place) throw() { return place; }
+};
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
+namespace mig_s0042e860 {
+struct AtomicPtr_s0042e860;                   // the same intrusive pointer
+AtomicPtr_s0042e860* CopyAssignAtomicBackward(AtomicPtr_s0042e860* first, AtomicPtr_s0042e860* last, AtomicPtr_s0042e860* resultEnd);   // 0x0042eb20
+}
+
+struct RefPtrVec {
+  TextureRefPtr* mpBegin;
+  TextureRefPtr* mpEnd;
+  TextureRefPtr* mpCapacity;
+  uint32_t       mAllocator;
+  void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
+  void push_back(const TextureRefPtr& value) {
+    if (mpEnd < mpCapacity)
+      new (mpEnd++) TextureRefPtr(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+
+// 0x00425a80 (matched in SPBake/SPSkinnerPaintRender.cpp); its body is visible to push_back's callers.
+// This copy is not verified against retail.
+__declspec(noinline) inline void RefPtrVec::DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value) {
+  if (mpEnd != mpCapacity) {
+    const TextureRefPtr* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    new (mpEnd) TextureRefPtr(*(mpEnd - 1));
+    typedef mig_s0042e860::AtomicPtr_s0042e860 AtomicPtr;
+    mig_s0042e860::CopyAssignAtomicBackward(reinterpret_cast<AtomicPtr*>(position), reinterpret_cast<AtomicPtr*>(mpEnd - 1),
+                                            reinterpret_cast<AtomicPtr*>(mpEnd));
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const uint32_t nPrevSize = mpEnd - mpBegin;
+    const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    TextureRefPtr* const pNewData = nNewSize ? static_cast<TextureRefPtr*>(EASTL_Allocate(&mAllocator, nNewSize * sizeof(TextureRefPtr), 4, 0)) : 0;
+    TextureRefPtr* pNewEnd = (position - mpBegin) + static_cast<TextureRefPtr*>(memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin));
+    new (pNewEnd) TextureRefPtr(value);
+    ++pNewEnd;
+    pNewEnd = (mpEnd - position) + static_cast<TextureRefPtr*>(memcpy(pNewEnd, position, (char*)mpEnd - (char*)position));
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
 namespace SP { struct RefCountedAt8; struct PtrVec { RefCountedAt8** erase(RefCountedAt8**); }; }  // 0x00760c40
 namespace SPUIHelpers { bool BeginModal(EA::UTFWin::IWindow*, EA::UTFWin::IModalWindowCallback*, bool); }  // 0x008099a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -141,7 +225,7 @@ struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void ShowEditor();  // 0x00635380
     void SetTagField(unsigned int);  // 0x006353e0
     void SetPrompt(unsigned int);  // 0x00635310
-    void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
+    void EnableEditorButtons(unsigned int, unsigned int);  // 0x00635350
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -196,7 +280,7 @@ public:
     void SetEnabled(uint32_t id, bool enabled);                         // 0x00634EF0
     bool SendVideoURLInfoToServer();                                    // 0x00637C90
     void FUN_00634af0();                                                // 0x00634AF0
-    void FUN_00635350(bool v, int a);                                   // 0x00635350
+    void EnableEditorButtons(bool v, int a);                                   // 0x00635350
     void FUN_006353e0(bool v);                                          // 0x006353E0
     void FUN_00635380();                                                // 0x00635380
     public: void EnablePhotoViewerButton(bool);  // 0x00636320
@@ -386,7 +470,7 @@ struct cUIMessage { EA::UTFWin::IWindow* mpSource; uint32_t pad; uint32_t mType;
 struct cGlobalText { uint32_t pad0[6]; const wchar_t* mpTitle; const wchar_t* mpBody; uint32_t pad1[5]; const wchar_t* mpError; };
 static __forceinline cGlobalText* GlobalText() { return (cGlobalText*)SP::gTokenTranslator; }
 struct cSPPlayModeUI_s0063_ba50 {
-    void FUN_00635350(int a, int b);                // 0x00635350
+    void EnableEditorButtons(int a, int b);                // 0x00635350
     void FUN_006353e0(int a);                       // 0x006353e0
     void FUN_00635380();                            // 0x00635380
     void SetEnabled(uint32_t id, bool on);          // 0x00634EF0
@@ -1766,19 +1850,6 @@ struct RefB {
     void AddRef() { mpVtbl->AddRef(this); }
     void Release() { mpVtbl->Release(this); }
 };
-struct AtomicRefCounted {
-    void* mpVtbl;
-    uint32_t mField4;
-    volatile long mnRefCount;                                   // +0x08
-    void AddRef() { _InterlockedIncrement(&mnRefCount); }
-    void Release() {
-        _InterlockedDecrement(&mnRefCount);
-        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1)
-            _InterlockedIncrement(&mnRefCount);
-        else
-            _InterlockedExchangeAdd(&mnRefCount, 0);
-    }
-};
 struct IWindow_s00f0_4140;
 struct IWindowVtbl {
     void  (__thiscall* AddRef)(void*);                          // +0x00
@@ -2216,7 +2287,6 @@ class cSPGuardMgr : public VtblPart, public MovieHandler { public:
 // ---- items of slice s00f06d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static __forceinline unsigned char F_0063b890() { return GetYTPrompt(); }  // 0x0063b890
 extern unsigned char F_0063c0a0();              // 0x0063c0a0 IsLocaleEnglish
-static __forceinline void* F_00a206f0() { return GetSystemAT(); }  // 0x00a206f0
 namespace s00f04140_ns { int __cdecl FUN_00f04530(char); }
 static __forceinline void* F_00f04530(bool b) { return (void*)s00f04140_ns::FUN_00f04530(b); }  // 0x00f04530
 struct Msg;
@@ -2248,6 +2318,10 @@ struct WStr {                   // SP::WString, 16 bytes (eastl string + allocat
     void DeallocateSelf();                      // 0x00933960
     __forceinline void F_0057cb60(const WStr& src) { Wide()->assign(*(const eastl::string16*)&src); }           // 0x0057cb60  operator=
 };
+struct LocalWStr : WStr {       // a WStr local: starts empty, frees its buffer at the end of its scope
+    LocalWStr() { mBegin = ::gEmptyString16; mEnd = ::gEmptyString16; mCap = ::gEmptyString16 + 1; }
+    ~LocalWStr() { ((WideStr*)this)->DeallocateSelf(); }
+};
 struct CharStr {                // eastl::basic_string<char>, 12 bytes
     BasicString8* Str() { return (BasicString8*)this; }
     char* mBegin;
@@ -2258,13 +2332,6 @@ struct DateTime_s00f0_6d40 {               // 8 bytes on the original frame
     int mData[2];
     __forceinline void Set(int param) { ((EA::DateTime::DateTime*)this)->Set((EA::DateTime::TimeFrame)param); }  // 0x0092e3d0
     int  GetParameter(int param);               // 0x0092df80
-};
-struct CStringStub {            // SP::cString
-    char mData[0x14];
-    __forceinline void Ctor(unsigned int a, unsigned int b, const wchar_t* c) { Real()->SP::cString::cString(a, b, c); }  // 0x006b5770
-    __forceinline const wchar_t* GetText() { return Real()->c_str(); }                 // 0x006b55c0
-    __forceinline void Dtor() { Real()->SP::cString::~cString(); }                     // 0x006b5240
-    SP::cString* Real() { return (SP::cString*)this; }
 };
 struct TextSlots {              // pointed at by TextSlotStrings()
     char           m00[0x30];
@@ -2292,20 +2359,25 @@ struct AutoRef_s00f0_6d40 {                // wrapper around PhotoHandler::m_c4
 struct Layout_s00f0_6d40 {
     void* F_008105b0(int id, int flag);         // 0x008105b0
 };
+extern "C" char g_15ad48c[];    // message box shown with kDialogYouTubeSporeLoginCheck
+extern "C" char g_15ad498[];    // message box shown with kDialogYouTubeSporeRegisterCheck
+extern "C" char g_15ad4bc[];    // message box shown with both kDialogYouTubeWarnEnglish states
 struct Movie_s00f0_6d40 {                  // SP::cSPPlayModeSubModeMovie
-    char      m00[0x04];
-    char      m04[0x24];        // +0x04 callout-message-box context
-    int       m28;              // +0x28 dialog state
-    Layout_s00f0_6d40*   m2c;              // +0x2c UI layout
+    char      m00[0x28];
+    int       mDialogInProgress; // +0x28 SP::cSPPlayModeSubModeMovie::eMovieDialogType
+    cSPUILayout* mUI;           // +0x2c UI layout
     char      m30[0x0c];
-    uint32_t  m3c;              // +0x3c
-    uint32_t  m40;              // +0x40
+    uint32_t  mMovieWidth;      // +0x3c
+    uint32_t  mMovieHeight;     // +0x40
     char      m44[0x10];
-    WStr      m54;              // +0x54
-    WStr      m64;              // +0x64
-    int       m74;              // +0x74
-    bool      m78;              // +0x78
+    WStr      mMovieName;       // +0x54
+    WStr      mMoviePath;       // +0x64
+    int       mIndicatorTimer;  // +0x74
+    bool      mRecording;       // +0x78
     bool      m79;              // +0x79
+
+    SP::cSPGuardMgr* Real() { return (SP::cSPGuardMgr*)this; }
+    UI_s00f0_31a0* AsUI() { return (UI_s00f0_31a0*)this; }
 
     void F_00f065d0();                          // 0x00f065d0 ShowUploadProgressDialog
     void F_00f06660();                          // 0x00f06660 ShowSendVideoURLDialog
@@ -2511,7 +2583,7 @@ __declspec(noinline) bool cSPPlayModeSubModeMovie::FUN_0063b9a0()
 // @ 0x0063b9f0
 __declspec(noinline) void cSPPlayModeSubModeMovie::FUN_0063b9f0(bool v)
 {
-    mUI->FUN_00635350(v, 0);
+    mUI->EnableEditorButtons(v, 0);
     mUI->EnablePhotoViewerButton(v);
     mUI->FUN_006353e0(v);
     RealUI()->SetEnabled(0x3a8ede4, v);
@@ -2550,7 +2622,7 @@ void cConnectingDialog_s0063_ba50::HandleResults(bool b)
 // @ 0x0063bb90
 void cSPPlayModeSubModeMovie_s0063_ba50::Shutdown()
 {
-    ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(1, 0);
+    ((cSPPlayModeUI_s0063_4490*)mUI)->EnableEditorButtons(1, 0);
     ((cSPPlayModeUI*)mUI)->EnablePhotoViewerButton(1);
     ((cSPPlayModeUI_s0063_4490*)mUI)->SetTagField(1);
     ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, true);
@@ -2783,7 +2855,7 @@ void cSPPlayModeSubModeMovie_s0063_ba50::LoadYouTubeCredentials()
 // @ 0x0063c8f0
 void cSPPlayModeSubModeMovie_s0063_ba50::OnMovieRecorded()
 {
-    ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(0, 0);
+    ((cSPPlayModeUI_s0063_4490*)mUI)->EnableEditorButtons(0, 0);
     ((cSPPlayModeUI*)mUI)->EnablePhotoViewerButton(0);
     ((cSPPlayModeUI_s0063_4490*)mUI)->SetTagField(0);
     ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, false);
@@ -2971,30 +3043,49 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ConstructYouTubeVideoUploadXMLRequest(e
     xml->append_sprintf("%s", "</entry>\n");
 }
 
+// eastl::string16::find_last_of; pBegin returns the start of the text for the caller
+struct StringSearch_s0063_d170 {
+    static __forceinline const uint32_t& MinAlt(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+    static __forceinline uint32_t CharStrlen(const wchar_t* p)
+    {
+        const wchar_t* pCurrent = p;
+        while (*pCurrent)
+            ++pCurrent;
+        return (uint32_t)(pCurrent - p);
+    }
+    static __forceinline uint32_t FindLastOf(const eastl::string16_s0063_caf0* s, const wchar_t*& pBegin, const wchar_t* p, uint32_t position, uint32_t n)
+    {
+        pBegin = s->mpBegin;
+        const uint32_t length = (uint32_t)(s->mpEnd - pBegin);
+        if (length) {
+            const wchar_t* const pEnd = pBegin + MinAlt(length - 1, position) + 1;
+            const wchar_t* const pResult = ::FindLastOf(pEnd, pBegin, p, p + n);
+            if (pResult != pBegin)
+                return (uint32_t)((pResult - 1) - pBegin);
+        }
+        return (uint32_t)-1;
+    }
+    static __forceinline uint32_t FindLastOf(const eastl::string16_s0063_caf0* s, const wchar_t*& pBegin, const wchar_t* p, uint32_t position = (uint32_t)-1)
+    {
+        return FindLastOf(s, pBegin, p, position, CharStrlen(p));
+    }
+};
 // @ 0x0063d170
 bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063_caf0* in, eastl::string16_s0063_caf0* out)
 {
-    string16_s00d18860 str;
-    const wchar_t* e = kSlash;
-    while (*e) e += 1;
-    const wchar_t* dEnd = kSlash + (e - kSlash);
-    const wchar_t* b = in->mpBegin;
-    uint32_t len = (uint32_t)(in->mpEnd - b);
-    if (len) {
-        uint32_t npos = (uint32_t)-1;
-        uint32_t pos = len - 1;
-        const wchar_t* r = FindLastOf(b + MinRef(pos, npos) + 1, b, kSlash, dEnd);
-        if (r != b) {
-            int idx = (int)((r - 1) - b);
-            if (idx != -1) {
-                str = ((string16_s00d18860*)in)->substr(idx + 1, StrLenB16(b) - idx);
-                out->clear();
-                ((eastl::string16*)out)->sprintf(L"http://www.youtube.com/watch?v=%s", str);
-                return true;
-            }
-        }
+    bool result = true;
+    string16_s00d18860 videoID;
+    const wchar_t* text;
+    const uint32_t slash = StringSearch_s0063_d170::FindLastOf(in, text, kSlash);
+    if (slash != (uint32_t)-1)
+        videoID = ((string16_s00d18860*)in)->substr(slash + 1, wcslen(text) - slash);
+    else
+        result = false;
+    if (result) {
+        out->clear();
+        ((eastl::string16*)out)->sprintf(L"http://www.youtube.com/watch?v=%s", videoID);
     }
-    return false;
+    return result;
 }
 
 // @ 0x0063d2f0
@@ -3230,40 +3321,133 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ToggleRecordingIndicator(char b)
     if (mb22c1)
         ((cSPPlayModeSubModeMovie*)this)->FUN_0063b760();
 }
+void * SP_GetSaveArea(unsigned int);
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { EA::Messaging::Server * MessageServer(); }
+struct EaStr;
+void __stdcall BuildYtFeed(EaStr *);
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); } }
+void CreateConnectingDialog();
+namespace EA { namespace Process { bool OpenBrowser(wchar_t const *, bool); } }
 
+struct il2c_fr0_s0063d9e0 {
+    int v_l172[4];
+    int v_l156[4];
+    int v_l140[4];
+    int v_l124[4];
+    int v_l108[4];
+    int v_l92[4];
+    int v_l76[4];
+    int v_l60[7];
+    int v_l32[4];
+    int v_l16[4];
+};
+extern "C" void __cdecl FUN_011ac197(...);
+struct il2c_vc0_s0063d9e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual void s26(int, int);
+};
+struct il2c_vc1_s0063d9e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+extern "C" unsigned char g_013f5b98[];
+extern "C" unsigned char g_013ff3d0[];
+extern "C" unsigned char g_013ff3d8[];
+extern "C" unsigned char g_013ff3dc[];
+extern "C" unsigned char g_01524444[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+extern "C" unsigned char g_01667bae[];
+template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::sprintf(const wchar_t* fmt, ...);  // 0x0041e050
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" int __cdecl FUN_006b1f90(...);
+extern "C" int __cdecl FUN_0093c5a0(...);
+extern "C" void __cdecl FUN_00f47380(...);
+union YtXmlRequestFn_s0063d9e0 { void (cSPPlayModeSubModeMovie_s0063_caf0::*member)(eastl::string_s0063_caf0*); void (__stdcall* plain)(eastl::string_s0063_caf0*); };
 // @ 0x0063d9e0
 void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063d9e0()
 {
-    mDoVideoUpload = true;
-    mVideoUploadComplete = false;
-    mVideoUploadSuccess = false;
-
-    eastl::string16_s0063_d9e0 req;                       // constructed by 0x63d050, then reformatted
-    ((cSPPlayModeSubModeMovie_s0063_caf0*)this)->ConstructYouTubeVideoUploadXMLRequest((eastl::basic_string_s0063_caf0<char, eastl::allocator_s0063_caf0<char>>*)&req);
-
-    // Convert the current filename to UTF-16 and format it (e.g. "name.avi") into req.
-    eastl::string16_s0063_d9e0 fnW = EA::ConvertToString16_s0063_d9e0(mCurrFilename, -1);   // 0x93c5a0
-    req.Wide()->sprintf(L"%s.avi", fnW.c_str());                // 0x41e050
-
-    // Ask the save area for a suitable resource name/slot.
-    ISaveArea_s0063_d9e0* sa = (ISaveArea_s0063_d9e0*)SP_GetSaveArea(0x11ac197);                   // 0x6b1f90
-    eastl::string16_s0063_d9e0 extra;
-    sa->SetName(extra.mpBegin, 0, 2);                         // vtbl[0x68] (arg plumbing)
-
-    // Build the upload payload (five char strings + a 3-dword key + the XML request).
-    cEditorYouTubeVideoUploadMessage_s0063_d9e0 msg;
-    StrSprintf(msg.mUsername.Str(), "%s", mYTUsername.mpBegin);   // 0x472fe0
-    StrSprintf(msg.mClientID.Str(), "%s", mYTAuthToken.mpBegin);
-    StrSprintf(msg.mAuthenticationToken.Str(), "%s", (const char*)g_1524444);
-    StrSprintf(msg.mDeveloperKey.Str(), "%s", fnW.mpBegin);
-    StrSprintf(msg.mVideoFilename.Str(), "%s", mYTUsername.mpBegin);
-    StrSprintf(msg.mXMLRequest.Str(), "%s", req.mpBegin);
-
-    EA::Messaging::Server* ms = SP::MessageServer();                  // 0x67dcc0
-    ms->MessageSend(0x55e8bc8, &msg, 0);                      // vtbl[0x14]
-
-    msg.~cEditorYouTubeVideoUploadMessage_s0063_d9e0();                  // 0x63c750
-    (void)extra;
+    int t1007, t1008, t1013, t1015, t1024, t1088, t1095;
+    il2c_fr0_s0063d9e0 fr0;
+    t1007 = 0;
+    t1008 = (int)g_01667bac;
+    mDoVideoUpload = 1;
+    mVideoUploadComplete = (unsigned char)((unsigned char)t1007);
+    mVideoUploadSuccess = (unsigned char)((unsigned char)t1007);
+    (fr0.v_l140[0]) = t1008;
+    (fr0.v_l140[1]) = t1008;
+    (fr0.v_l140[2]) = (int)g_01667bad;
+    YtXmlRequestFn_s0063d9e0 xmlRequest; xmlRequest.member = &cSPPlayModeSubModeMovie_s0063_caf0::ConstructYouTubeVideoUploadXMLRequest;
+    xmlRequest.plain((eastl::string_s0063_caf0*)&fr0.v_l140);
+    t1013 = (int)this + 56;
+    (fr0.v_l172[0]) = t1007;
+    (fr0.v_l172[1]) = t1007;
+    (fr0.v_l172[2]) = t1007;
+    (fr0.v_l156[0]) = t1008;
+    (fr0.v_l156[1]) = t1008;
+    (fr0.v_l156[2]) = (int)g_01667bae;
+    (fr0.v_l172[3]) = t1013;
+    t1015 = (int)FUN_0093c5a0((unsigned int)((int)&fr0.v_l16), (unsigned int)t1013, (unsigned int)((-1)));
+    ((eastl::basic_string<wchar_t>*)&fr0.v_l156)->sprintf((const wchar_t*)g_013ff3dc, *(int*)t1015);
+    t1024 = (fr0.v_l16[0]);
+    if ((((fr0.v_l16[2]) - t1024) & (-2)) > 2) {
+        if (t1024 != t1007) {
+            operator delete[]((void *)t1024);
+        }
+    }
+    ((il2c_vc0_s0063d9e0*)(int)SP_GetSaveArea((unsigned int)((unsigned int)&FUN_011ac197)))->s26((fr0.v_l156[0]), ((int)&fr0.v_l172));
+    (fr0.v_l124[0]) = t1008;
+    (fr0.v_l124[1]) = t1008;
+    (fr0.v_l124[2]) = (int)g_01667bad;
+    (fr0.v_l108[0]) = t1008;
+    (fr0.v_l108[1]) = t1008;
+    (fr0.v_l108[2]) = (int)g_01667bad;
+    (fr0.v_l92[0]) = t1008;
+    (fr0.v_l92[1]) = t1008;
+    (fr0.v_l92[2]) = (int)g_01667bad;
+    (fr0.v_l76[0]) = t1008;
+    (fr0.v_l76[1]) = t1008;
+    (fr0.v_l76[2]) = (int)g_01667bad;
+    (fr0.v_l60[0]) = t1008;
+    (fr0.v_l60[1]) = t1008;
+    (fr0.v_l60[2]) = (int)g_01667bad;
+    (fr0.v_l60[4]) = t1007;
+    (fr0.v_l60[5]) = t1007;
+    (fr0.v_l60[6]) = t1007;
+    (fr0.v_l32[0]) = t1008;
+    (fr0.v_l32[1]) = t1008;
+    (fr0.v_l32[2]) = (int)g_01667bad;
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l124)), (const char*)(g_013f5b98), *(int*)((char*)this + 8956));
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l108)), (const char*)(g_013f5b98), g_013ff3d8);
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l92)), (const char*)(g_013f5b98), *(int*)((char*)this + 8940));
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l76)), (const char*)(g_013f5b98), (*(int*)g_01524444));
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l60)), (const char*)(g_013ff3d0), (fr0.v_l172[3]));
+    (fr0.v_l60[4]) = (fr0.v_l172[0]);
+    (fr0.v_l60[5]) = (fr0.v_l172[1]);
+    (fr0.v_l60[6]) = (fr0.v_l172[2]);
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l32)), (const char*)(g_013f5b98), (fr0.v_l140[0]));
+    ((il2c_vc1_s0063d9e0*)FUN_0067dcc0())->s5(90082248, ((int)&fr0.v_l124), t1007);
+    ((::cEditorYouTubeVideoUploadMessage*)&fr0.v_l124)->~cEditorYouTubeVideoUploadMessage();
+    t1088 = (fr0.v_l156[0]);
+    if ((((fr0.v_l156[2]) - t1088) & (-2)) > 2) {
+        if (t1088 != t1007) {
+            operator delete[]((void *)t1088);
+        }
+    }
+    t1095 = (fr0.v_l140[0]);
+    if (((fr0.v_l140[2]) - t1095) > 1) {
+        if (t1095 != t1007) {
+            operator delete[]((void *)t1095);
+        }
+    }
+    return;
 }
 
 // @ 0x0063dc40
@@ -3333,7 +3517,7 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063de20(int dt)
             eastl::string16_s0063_d9e0 name;
             name.Wide()->sprintf(L"%s.avi", EA::ConvertToString16_s0063_d9e0(mCurrFilename, -1).c_str());
             sa->SetName(name.c_str(), 0, 2);
-            ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(1, 0);
+            ((cSPPlayModeUI_s0063_4490*)mUI)->EnableEditorButtons(1, 0);
             ((cSPPlayModeUI*)mUI)->EnablePhotoViewerButton(true);
             ((cSPPlayModeUI_s0063_4490*)mUI)->SetTagField(1);
             ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, true);
@@ -3558,18 +3742,6 @@ void cGalaxyGameEntryUIStateMachine::FUN_00df5430(int mode)
     textWindow->SetText(text.c_str());
 }
 
-// @ 0x00df54f0
-long double cGalaxyGameEntryUIStateMachine::FUN_00df54f0(float offset)
-{
-    GalaxyView* view = (GalaxyView*)this;
-    if (view->m_count4c == 0)
-        return 0.0f;
-    const float count = (float)view->m_count4c;
-    const float value = (float)view->m_value50;
-    return ((long double)1.0 / (long double)count) *
-           ((long double)value + (long double)offset);
-}
-
 // @ 0x00df5540
 void cGalaxyGameEntryUIStateMachine::FUN_00df5540()
 {
@@ -3628,37 +3800,94 @@ void cGalaxyGameEntryUIStateMachine::FUN_00df5610(float t)
     ((Effect*)effect)->SetValue(value);
 }
 
+struct il2c_vc0_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc2_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc3_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc4_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+extern "C" unsigned char g_0147e8d0[];
+extern "C" unsigned char g_0147e8f8[];
+extern "C" unsigned char g_0147e96c[];
 // @ 0x00df5670
 void cDownloadDialog::FUN_00df5670(char b)
 {
-    m_paused = b;
-    if (b != 0) {
-        // one cString on every path through this branch -> fold all FindWindowByID calls
-        cString_s00df_5670 storage;
-        cSPUILayout_s00df_5670* lay = Layout();
-        IWinNode* w = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x5d2bdf8, 1);
-        w->v78(1, 1);
-        w->v78(2, 1);
-        IWinNode* w2 = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x5006000, 1);
-        if (w2) {
-            storage.Load(0xd7f9d626, 0x5ee1440, L"Download Paused (PLACEHOLDER)");
-            w2->v7c(storage.GetText());
+    int v_l20[5];
+    unsigned char t1000 = (unsigned char)((unsigned char)b);
+    m_paused = (unsigned char)t1000;
+    if (t1000 != 0) {
+        int t1005 = (int)this + 84;
+        int t1010 = (int)((cSPUILayout*)t1005)->FindWindowByID(97697272, true);
+        ((il2c_vc0_s00df5670*)t1010)->s31(1, 1);
+        ((il2c_vc1_s00df5670*)t1010)->s31(2, 1);
+        int t1027 = (int)((cSPUILayout*)t1005)->FindWindowByID(83910656, true);
+        if (t1027 != 0) {
+            ((SP::cString*)&v_l20)->SP::cString::cString();
+            ((SP::cString*)&v_l20)->Load((unsigned int)(-671492570), 99488832, (wchar_t const *)g_0147e96c);
+            ((il2c_vc2_s00df5670*)t1027)->s32((int)(((int)((SP::cString*)&v_l20)->c_str())));
+            ((SP::cString*)&v_l20)->SP::cString::~cString();
         }
-        IWinNode* w3 = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x5d66f78, 1);
-        if (w3) {
-            storage.Load(0xd7f9d626, 0x64bf9e1, L"Resume (PLACEHOLDER)");
-            w3->v7c(storage.GetText());
+        int t1056 = (int)((cSPUILayout*)t1005)->FindWindowByID(97939320, true);
+        if (t1056 == 0) {
+            return;
         }
+        ((SP::cString*)&v_l20)->SP::cString::cString();
+        ((SP::cString*)&v_l20)->Load((unsigned int)(-671492570), 105642465, (wchar_t const *)g_0147e8f8);
+        ((il2c_vc3_s00df5670*)t1056)->s32((int)(((int)((SP::cString*)&v_l20)->c_str())));
+        ((SP::cString*)&v_l20)->SP::cString::~cString();
         return;
     }
     ((SP::cGalaxyGameEntryUIStateMachine*)this)->FUN_00df5430(0);
-    {
-        cString_s00df_5670 storage;
-        IWinNode* w = (IWinNode*)((cSPUILayout*)Layout())->FindWindowByID(0x5d66f78, 1);
-        if (w) {
-            storage.Load(0xd7f9d626, 0x61f1d7f, L"Pause (PLACEHOLDER)");
-            w->v7c(storage.GetText());
-        }
+    int t1087 = (int)((cSPUILayout*)((int)this + 84))->FindWindowByID(97939320, true);
+    if (t1087 != 0) {
+        ((SP::cString*)&v_l20)->SP::cString::cString();
+        ((SP::cString*)&v_l20)->Load((unsigned int)(-671492570), 102702463, (wchar_t const *)g_0147e8d0);
+        ((il2c_vc4_s00df5670*)t1087)->s32((int)(((int)((SP::cString*)&v_l20)->c_str())));
+        ((SP::cString*)&v_l20)->SP::cString::~cString();
     }
 }
 
@@ -4218,71 +4447,147 @@ __declspec(noinline) void __stdcall BuildYtFeed(EaStr* out)
     ((eastl::basic_string_s005f_8fe0<char>*)out)->append_sprintf(g_13f5b98, "</entry>\n");
 }
 
+struct R_s00f05ee0 {
+    static void __cdecl FUN_011ac197(...);
+    static unsigned char g_013f5b98[];
+    static unsigned char g_013ff3d0[];
+    static unsigned char g_013ff3d8[];
+    static unsigned char g_013ff3dc[];
+    static unsigned char g_01667bac[];
+    static unsigned char g_01667bad[];
+    static unsigned char g_01667bae[];
+    static int __cdecl FUN_0067dcc0(...);
+    static int __cdecl FUN_006b1f90(...);
+    static void __stdcall FUN_00f05dc0(unsigned int);
+    static void __cdecl FUN_00f47380(...);
+};
+struct il2c_fr0_s00f05ee0 {
+    int v_l172[4];
+    int v_l156[4];
+    int v_l140[4];
+    int v_l124[4];
+    int v_l108[4];
+    int v_l92[4];
+    int v_l76[4];
+    int v_l60[7];
+    int v_l32[4];
+    int v_l16[4];
+};
+struct il2c_vc0_s00f05ee0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00f05ee0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual void s26(int, int);
+};
+struct il2c_vc2_s00f05ee0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+extern "C" unsigned char g_013fede8[];
+extern "C" int __cdecl FUN_0093c570(...);
 // @ 0x00f05ee0
 void SP::cSPGuardMgr::PostRecordingDone()
 {
-    mc3 = true;
-    mc4 = false;
-    mc2 = false;
-
-    // build the cEditorYouTubeVideoUploadMessage on the stack
-    char msg[0x98];
-    memset(msg, 0, sizeof(msg));
-    *((void**) (msg + 0x00)) = (void*) 0x1667bac;   // empty string16 x3 (username)
-    *((void**) (msg + 0x04)) = (void*) 0x1667bac;
-    *((void**) (msg + 0x08)) = (void*) 0x1667bae;
-    FUN_00f05dc0(msg);
-
-    wchar_t wbuf[0x104];
-    void* p54 = m54;
-    *((void**) (wbuf + 0x00)) = (void*) 0x1667bac;
-    *((void**) (wbuf + 0x02)) = (void*) 0x1667bac;
-    *((void**) (wbuf + 0x04)) = (void*) 0x1667bae;
-    ((eastl::string16*)wbuf)->sprintf(L"%s.avi", p54);
-
-    void* area = SP_GetSaveArea(0x11ac197);
-    void* obj;
-    if (area == 0)
-        obj = 0;
-    else
-        obj = ((FnRU2) VT((void*) ((char*) area + 4), 0xc))((char*) area + 4, 0x226a1de, 0);
-    char* xmlName = 0;
-    ((FnR2) VT(obj, 0x68))(obj, wbuf, (void*) &xmlName);
-
-    StrSprintf((BasicString8*)(msg + 0x10), "%s", m8c);
-    StrSprintf((BasicString8*)(msg + 0x20), "%s", (void*) 0x13ff3d8);
-    StrSprintf((BasicString8*)(msg + 0x30), "%s", m7c);
-    StrSprintf((BasicString8*)(msg + 0x40), "%s",
-             "AI39si7ypzxvEPSQoJdcrjAiy54bV93uKhoZcQt-96m9eEIFHZYgJwxiKefFgGSYX7r9jFanihf0DUEuKLlOKK3lrW8UF4bC5g");
-
-    char* s8 = (char*) ConvertToString8(msg + 0x88, xmlName, 0);
-    StrSprintf((BasicString8*)(msg + 0x50), "%s.avi", *((void**) s8));
-
-    {
-        void* b = *((void**) (msg + 0x68));
-        void* e = *((void**) (msg + 0x6c));
-        if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator delete[](b);
+    int t1007, t1008, t1009, t1019, t1025, t1056, t1065, t1070, t1071, t1072, t1073, t1074, t1078, t1083, t1084, t1088, t1092, t1093, t1094, t1095, t1099, t1100, t1101;
+    il2c_fr0_s00f05ee0 fr0;
+    t1007 = 0;
+    t1008 = (int)R_s00f05ee0::g_01667bac;
+    t1009 = (int)R_s00f05ee0::g_01667bad;
+    mc3 = (unsigned char)1;
+    mc4 = (unsigned char)((unsigned char)t1007);
+    mc2 = (unsigned char)((unsigned char)t1007);
+    (fr0.v_l140[0]) = t1008;
+    (fr0.v_l140[1]) = t1008;
+    (fr0.v_l140[2]) = t1009;
+    BuildYtFeed((EaStr *)((int)&fr0.v_l140));
+    (fr0.v_l172[0]) = t1007;
+    (fr0.v_l172[1]) = t1007;
+    (fr0.v_l172[2]) = t1007;
+    (fr0.v_l156[0]) = t1008;
+    (fr0.v_l156[1]) = t1008;
+    (fr0.v_l156[2]) = (int)((int)R_s00f05ee0::g_01667bae);
+    (fr0.v_l172[3]) = ((int)this + 84);
+    ((eastl::basic_string<wchar_t>*)&fr0.v_l156)->sprintf((const wchar_t*)R_s00f05ee0::g_013ff3dc, *(int*)&m54);
+    t1019 = (int)SP_GetSaveArea((unsigned int)((int)&R_s00f05ee0::FUN_011ac197));
+    if (t1019 != t1007) {
+        t1025 = (int)((il2c_vc0_s00f05ee0*)(t1019 + 4))->s3(36086238);
+    } else {
+        t1025 = 0;
     }
-    StrSprintf((BasicString8*)(msg + 0x60), "%s", *((void**) (msg + 0x68)));
-
-    void* msvr = (cMessageServer*)SP::MessageServer();
-    ((FnR3) VT(msvr, 0x14))(msvr, (void*) 0x55e8bc8, msg + 0x10, (void*) 0);
-
-    ((::cEditorYouTubeVideoUploadMessage*)msg)->::cEditorYouTubeVideoUploadMessage::~cEditorYouTubeVideoUploadMessage();   // 0x0063c750
-
-    {
-        void* b = *((void**) (msg + 0x28));
-        void* e = *((void**) (msg + 0x2c));
-        if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator delete[](b);
+    ((il2c_vc1_s00f05ee0*)t1025)->s26((fr0.v_l156[0]), ((int)&fr0.v_l172));
+    (fr0.v_l124[0]) = t1008;
+    (fr0.v_l124[1]) = t1008;
+    (fr0.v_l124[2]) = t1009;
+    (fr0.v_l108[0]) = t1008;
+    (fr0.v_l108[1]) = t1008;
+    (fr0.v_l108[2]) = t1009;
+    (fr0.v_l92[0]) = t1008;
+    (fr0.v_l92[1]) = t1008;
+    (fr0.v_l92[2]) = t1009;
+    (fr0.v_l76[0]) = t1008;
+    (fr0.v_l76[1]) = t1008;
+    (fr0.v_l76[2]) = t1009;
+    (fr0.v_l60[0]) = t1008;
+    (fr0.v_l60[1]) = t1008;
+    (fr0.v_l60[2]) = t1009;
+    (fr0.v_l60[4]) = t1007;
+    (fr0.v_l60[5]) = t1007;
+    (fr0.v_l60[6]) = t1007;
+    (fr0.v_l32[0]) = t1008;
+    (fr0.v_l32[1]) = t1008;
+    (fr0.v_l32[2]) = t1009;
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l124)), (const char*)(((int)R_s00f05ee0::g_013f5b98)), (*(int*)&m8c));
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l108)), (const char*)(((int)R_s00f05ee0::g_013f5b98)), ((int)R_s00f05ee0::g_013ff3d8));
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l92)), (const char*)(((int)R_s00f05ee0::g_013f5b98)), (*(int*)&m7c));
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l76)), (const char*)(((int)R_s00f05ee0::g_013f5b98)), g_013fede8);
+    t1056 = (int)FUN_0093c570((unsigned int)((int)&fr0.v_l16), (unsigned int)(fr0.v_l172[3]));
+    ::StrSprintf((::BasicString8*)(((int)&fr0.v_l60)), (const char*)(((int)R_s00f05ee0::g_013ff3d0)), *(int*)t1056);
+    t1065 = (fr0.v_l16[0]);
+    if (((fr0.v_l16[2]) - t1065) > 1) {
+        if (t1065 != t1007) {
+            operator delete[]((void *)t1065);
+        }
     }
-    {
-        void* b = *((void**) (wbuf + 0x0a));
-        void* e = *((void**) (wbuf + 0x0c));
-        if ((int) ((char*) e - (char*) b) > 1 && (char*) b != 0)
-            operator delete[](b);
+    t1070 = (fr0.v_l172[0]);
+    t1071 = (fr0.v_l172[1]);
+    t1072 = (fr0.v_l172[2]);
+    (fr0.v_l60[4]) = t1070;
+    t1073 = (fr0.v_l140[0]);
+    (fr0.v_l60[5]) = t1071;
+    t1074 = (int)&fr0.v_l32;
+    (fr0.v_l60[6]) = t1072;
+    ::StrSprintf((::BasicString8*)(t1074), (const char*)(((int)R_s00f05ee0::g_013f5b98)), t1073);
+    t1078 = (int)SP::MessageServer();
+    t1083 = (int)&fr0.v_l124;
+    t1084 = t1078;
+    ((il2c_vc2_s00f05ee0*)t1084)->s5(90082248, t1083, t1007);
+    t1088 = (int)&fr0.v_l124;
+    ((::cEditorYouTubeVideoUploadMessage*)t1088)->~cEditorYouTubeVideoUploadMessage();
+    t1092 = (fr0.v_l156[2]);
+    t1093 = (fr0.v_l156[0]);
+    t1094 = t1092 - t1093;
+    t1095 = t1094 & (-2);
+    if (t1095 > 2) {
+        if (t1093 != t1007) {
+            operator delete[]((void *)t1093);
+        }
     }
+    t1099 = (fr0.v_l140[2]);
+    t1100 = (fr0.v_l140[0]);
+    t1101 = t1099 - t1100;
+    if (t1101 > 1) {
+        if (t1100 != t1007) {
+            operator delete[]((void *)t1100);
+        }
+    }
+    return;
 }
 
 // @ 0x00f06150
@@ -4381,116 +4686,154 @@ bool SP::cSPGuardMgr::CheckRecordingPreconditions()
     return failed;
 }
 
+struct il2c_vc0_s00f063c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual int s22();
+};
+struct il2c_vc1_s00f063c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9();
+};
+struct il2c_vc2_s00f063c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+extern "C" unsigned char g_013ff35c[];
+extern "C" unsigned char g_013ff398[];
+extern "C" unsigned char g_015ad48c[];
+extern "C" unsigned char g_015ad498[];
+union GetYTPromptFn_s00f063c0 { bool (SP::cSPPlayModeSubModeMovie::*member)(); bool (__cdecl* plain)(); };
 // @ 0x00f063c0
 void MovieHandler::HandleMessage(u32 unused, u32 msgId)
 {
-    SP::cSPGuardMgr* o = static_cast<SP::cSPGuardMgr*>(this);
-    switch (o->mDialog) {
-    case 1:
-        if (msgId == 0x5107b17) {
-            ((UI_s00f0_31a0*)o)->f03de0();
-            EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
+    int t1002, t1004, t1063, t1088;
+    t1002 = (int)this;
+    int& t1002_r = t1002;
+    t1004 = *(int*)((char*)t1002_r + 36) - 1;
+    switch ((unsigned int)(t1004)) {
+      case 0:
+        switch ((unsigned int)((int)(msgId))) {
+          case 84966169:
+            t1088 = t1002_r + (-4);
+            ((s00f04140_ns::Simulator::cScenarioYouTube*)t1088)->FUN_00f044d0();
             return;
-        }
-        if (msgId == 0x5107b19) {
-            o->FUN_00f044d0();
+          default:
             return;
-        }
-        if (msgId == 0x5107b1a) {
-            void* am = SP::Pollen::AuthManager();
-            if (!((FnC0) VT(am, 0x58))(am)) {
-                o->mDialog = 8;
-                FUN_00809db0(this, (void const*)0x15ad498);
+          case 84966170:
+            if ((unsigned char)((int)((il2c_vc0_s00f063c0*)(int)SP::Pollen::AuthManager())->s22()) == (unsigned char)0) {
+                *(int*)((char*)t1002_r + 36) = 8;
+                ((int(__cdecl*)(...))&FUN_00809db0)((unsigned int)(((t1002_r + (-4)) != 0) ? (int)t1002_r : 0), g_015ad498);
                 return;
             }
-            am = SP::Pollen::AuthManager();
-            if (((FnC0) VT(am, 0x24))(am)) {
-                o->mDialog = 7;
-                FUN_00809db0(this, (void const*)0x15ad48c);
+            if ((unsigned char)((int)((il2c_vc1_s00f063c0*)(int)SP::Pollen::AuthManager())->s9()) != (unsigned char)0) {
+                *(int*)((char*)t1002_r + 36) = 7;
+                ((int(__cdecl*)(...))&FUN_00809db0)((unsigned int)(((t1002_r + (-4)) != 0) ? (int)t1002_r : 0), g_015ad48c);
                 return;
             }
-            if (!GetYTPrompt()) {
-                CreateConnectingDialog();
-                ((Movie*)o)->SendPublicAuth();
+            GetYTPromptFn_s00f063c0 prompt; prompt.member = &SP::cSPPlayModeSubModeMovie::GetYTPrompt;
+            if (prompt.plain()) {
+                t1063 = t1002_r + (-4);
+                ((UI_s00f0_31a0*)t1063)->f03e90();
                 return;
             }
-            ((UI_s00f0_31a0*)o)->f03e90();
+            CreateConnectingDialog();
+            ((Movie*)(t1002_r + (-4)))->SendPublicAuth();
+            return;
+          case 84966167:
+            ((UI_s00f0_31a0*)(t1002_r + (-4)))->f03de0();
+            EA::Process::OpenBrowser((wchar_t const *)g_013ff398, true);
             return;
         }
-        break;
-    case 2:
-        if (msgId == 0x5107b19) {
-            o->FUN_00f044d0();
+      case 1:
+        switch ((unsigned int)((int)(msgId))) {
+          case 84966169:
+            t1088 = t1002_r + (-4);
+            ((s00f04140_ns::Simulator::cScenarioYouTube*)t1088)->FUN_00f044d0();
+            return;
+          default:
+            return;
+          case 84966170:
+            t1063 = t1002_r + (-4);
+            ((UI_s00f0_31a0*)t1063)->f03e90();
             return;
         }
-        if (msgId == 0x5107b1a) {
-            ((UI_s00f0_31a0*)o)->f03e90();
-            return;
-        }
-        break;
-    case 3:
-        o->mDialog = 0;
+      case 2:
+        *(int*)((char*)t1002_r + 36) = 0;
         return;
-    case 4:
-    case 6:
-        o->FUN_00f044d0();
+      case 6:
+      case 7:
+        switch ((unsigned int)((int)(msgId))) {
+          case 84966169:
+            t1088 = t1002_r + (-4);
+            ((s00f04140_ns::Simulator::cScenarioYouTube*)t1088)->FUN_00f044d0();
+            return;
+          default:
+            return;
+          case 84966170:
+            ((il2c_vc2_s00f063c0*)(int)SP::Pollen::AuthManager())->s17();
+            return;
+        }
+      case 4:
+        switch ((unsigned int)((int)(msgId))) {
+          case 84966169:
+            t1088 = t1002_r + (-4);
+            ((s00f04140_ns::Simulator::cScenarioYouTube*)t1088)->FUN_00f044d0();
+            return;
+          default:
+            return;
+          case 84966170:
+            ((s00f04140_ns::Simulator::cScenarioYouTube*)(t1002_r + (-4)))->FUN_00f041a0();
+            return;
+        }
+      case 9:
+      case 10:
+        if ((int)msgId != (-15)) {
+            break;
+        }
+      case 3:
+      case 5:
+        t1088 = t1002_r + (-4);
+        ((s00f04140_ns::Simulator::cScenarioYouTube*)t1088)->FUN_00f044d0();
         return;
-    case 5:
-        if (msgId == 0x5107b19) {
-            o->FUN_00f044d0();
+      case 11:
+        switch ((unsigned int)((int)(msgId))) {
+          case 84966169:
+            t1063 = t1002_r + (-4);
+            ((UI_s00f0_31a0*)t1063)->f03e90();
+            return;
+          default:
+            return;
+          case 84966170:
+            ((UI_s00f0_31a0*)(t1002_r + (-4)))->f03e90();
+            EA::Process::OpenBrowser((wchar_t const *)g_013ff35c, true);
             return;
         }
-        if (msgId == 0x5107b1a) {
-            o->FUN_00f041a0();
+      case 12:
+        switch ((unsigned int)((int)(msgId))) {
+          default:
+            return;
+          case 84966170:
+            ((Movie*)(t1002_r + (-4)))->RefreshPanel();
+            EA::Process::OpenBrowser((wchar_t const *)g_013ff398, true);
+            return;
+          case 84966169:
+            ((Movie*)(t1002_r + (-4)))->RefreshPanel();
             return;
         }
-        break;
-    case 7:
-    case 8:
-        if (msgId == 0x5107b19) {
-            o->FUN_00f044d0();
-            return;
+      case 13:
+        if ((int)msgId == (-15)) {
+            ((UI_s00f0_31a0*)(t1002_r + (-4)))->f03fc0(1);
         }
-        if (msgId == 0x5107b1a) {
-            void* am = SP::Pollen::AuthManager();
-            ((FnU0) VT(am, 0x44))(am);
-            return;
-        }
-        break;
-    case 10:
-    case 0xb:
-        if (msgId == (u32) -0xf) {
-            o->FUN_00f044d0();
-            return;
-        }
-        break;
-    case 0xc:
-        if (msgId == 0x5107b19) {
-            ((UI_s00f0_31a0*)o)->f03e90();
-            return;
-        }
-        if (msgId == 0x5107b1a) {
-            ((UI_s00f0_31a0*)o)->f03e90();
-            EA::Process::OpenBrowser(L"http://www.youtube.com/signup", 1);
-            return;
-        }
-        break;
-    case 0xd:
-        if (msgId == 0x5107b19) {
-            ((Movie*)o)->RefreshPanel();
-            return;
-        }
-        if (msgId == 0x5107b1a) {
-            ((Movie*)o)->RefreshPanel();
-            EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
-            return;
-        }
-        break;
-    case 0xe:
-        if (msgId == (u32) -0xf)
-            ((UI_s00f0_31a0*)o)->f03fc0(1);
-        break;
     }
+    return;
 }
 
 // @ 0x00f065d0
@@ -4689,17 +5032,19 @@ struct RefPtrVec {
     void  Release(void* elem);
     __forceinline void  DoInsertValue(void* where, void* val) { ((::RefPtrVec*)this)->DoInsertValue((TextureRefPtr*)where, *(const TextureRefPtr*)val); }
     __forceinline void DestroyRange(void* a, void* b) { ((::VecBase*)this)->DestroyRange((void**)a, (void**)b); }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    void push_back(const TextureRefPtr& texture) { ((::RefPtrVec*)this)->push_back(texture); }
 };
 struct cDirectPropertyList_s00f0_6ce0 { char m[0x18]; void SetBoolProperty(); };
 class cSPPlayModeSubModeMovie_s00f0_6ce0 : public VtblPart, public MovieHandler { public:
     char   m08[8]; void* mServer; void* mHandlerObj; void* mMsgTable;
-    u32    mMsgCount; u32 m24; u32 mDialog; void* mUI; char m30[8]; void* m38; char m3c[0x18];
+    u32    mMsgCount; u32 m24; u32 mDialog; void* mUI; char m30[8]; EA::UTFWin::IWindow* m38; char m3c[0x18];
     void*  m54; char m58[0x1c]; u32 m74; bool m78; char m79[3]; void* m7c; char m80[0x0c];
     void*  m8c; char m90[0x0c]; void* m9c; char ma0[0x1c];
     bool mbc; bool mbd; bool mbe; bool mbf; bool mc0; bool mc1; bool mc2; bool mc3; bool mc4; char mc5[3];
     u32 mc8; char mcc[4]; RefPtrVec mVecA; char mdc[8]; RefPtrVec mVecB; char mf0[8]; bool mf8; bool mf9; char mfa[6];
     cDirectPropertyList_s00f0_6ce0 mPropList; long long mDeadline;
-    bool  BeginRecording(u8 flag);
+    bool  BeginRecording(bool flag);
     void  ClearIndicatorTextures();
     void  RegisterMessageHandlers();
     void  PostRecordingDone();
@@ -4713,41 +5058,28 @@ class cSPPlayModeSubModeMovie_s00f0_6ce0 : public VtblPart, public MovieHandler 
 };
 
 // @ 0x00f069a0
-bool cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(u8 flag)
+bool cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(bool flag)
 {
-    if (mf8 || (u32) (mVecA.mpEnd - mVecA.mpBegin) > 0x31)
-        return false;
-    void* ref = (void *)(FUN_00f04530(0));
-    if (ref)
-        (*((volatile int*) ((char*) ref + 8)))++;
-    if (mVecA.mpEnd < mVecA.mpCap) {
-        void** slot = mVecA.mpEnd;
-        mVecA.mpEnd = slot + 1;
-        if (slot != 0) {
-            *slot = ref;
-            if (ref)
-                (*((volatile int*) ((char*) ref + 8)))++;
+    const bool canRecord = !mf8 && mVecA.size() < 50;
+    if (canRecord) {
+        {
+            TextureRefPtr texture((SP::cTextureInstance*)FUN_00f04530(0));
+            mVecA.push_back(texture);
         }
-    } else {
-        mVecA.DoInsertValue(mVecA.mpEnd, &ref);
+        if (m38) {
+            EA::UTFWin::IWindow* window = m38->GetChild(0x78d57d8, true);
+            if (window)
+                window->SetFlag(2, false);
+        }
+        Obj4f00* ui = *(Obj4f00**)((char*)::gpGlobalUI + 0x14);
+        if (ui)
+            ui->Method(0);
+        SP::cGameTimeManager* time = SP::GameTimeManager();
+        time->IncPauseGate(0x4bf38a7);
+        mf8 = true;
+        mf9 = flag;
     }
-    if (ref) {
-        volatile int* rc = (volatile int*) ((char*) ref + 8);
-        --*rc;
-        if (*rc < 1)
-            ++*rc;
-    }
-    if (m38 != 0) {
-        void* w = ((FnR2) VT(m38, 0xf0))(m38, (void*) 0x78d57d8, (void*) 1);
-        if (w != 0)
-            ((FnWin2) VT(w, 0x7c))(w, 2, 0);
-    }
-    if (*(u32*) (0x16c7aa4 + 0x14) != 0)
-        FUN_00ed4f00(0);
-    SP::GameTimeManager()->IncPauseGate(0x4bf38a7);
-    mf8 = true;
-    mf9 = (flag != 0);
-    return true;
+    return canRecord;
 }
 
 // @ 0x00f06ac0
@@ -4871,155 +5203,131 @@ void cSPPlayModeSubModeMovie_s00f0_6ce0::RegisterMessageHandlers()
 // @ 0x00f06d40
 bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
 {
+    typedef SP::cSPPlayModeSubModeMovie Dialogs;
     (void)msgId;
     switch (msg->m08) {
-    case 0x287259f6:
+    case 0x287259f6:                                    // a button
         switch (msg->m0c) {
-        case 0x56be960:                                 // ShowSendVideoURLDialog
-            ((SP::cSPGuardMgr*)this)->ShowSendVideoURLDialog();
-            return true;
         case 0x5665f58: {                               // toggle a config value
-            void* cm = SP::ConfigManager();
-            bool on = ((int (__thiscall*)(void*, int))((*(void***)cm)[0x30 / 4]))(cm, 0x5664a8b) != 0;
-            void* cm2 = SP::ConfigManager();
-            ((void (__thiscall*)(void*, int, int))((*(void***)cm2)[0x2c / 4]))(cm2, 0x5664a8b, on ? 0 : 1);
+            bool on = SP::ConfigManager()->GetOption(0x5664a8b) != 0;
+            SP::ConfigManager()->SetOption(0x5664a8b, !on);
             return true;
         }
-        case 0x5652348:                                 // ShowUploadProgressDialog
-            ((SP::cSPGuardMgr*)this)->ShowUploadProgressDialog();
+        case 0x5652348:
+            Real()->ShowUploadProgressDialog();
+            return true;
+        case 0x56be960:
+            Real()->ShowSendVideoURLDialog();
             return true;
         case 0x5adbea8:
-            ((UI_s00f0_31a0*)this)->f03fc0(0);
+            AsUI()->f03fc0(0);
             F_00f044d0();
+            return true;
+        case 0x5b5bd80:
+            AsUI()->f03fa0();
+            mDialogInProgress = Dialogs::kDialogNone;
+            ((Movie*)this)->RefreshPanel();
             return true;
         case 0x5b5ef51: {                               // begin the YouTube auth flow
             RecordEvent2(0xe76c9b4f, GetRecorderState());
-            ((UI_s00f0_31a0*)this)->f03e20();
-            void* auth = SP::Pollen::AuthManager();
-            if (!((unsigned char (__thiscall*)(void*))((*(void***)auth)[0x58 / 4]))(auth)) {
-                m28 = 8;                                // YouTube login check
-                FUN_00809db0(m04, (const wchar_t*)0x15ad498);
+            AsUI()->f03e20();
+            IAuthManager* auth = (IAuthManager*)SP::Pollen::AuthManager();
+            if (!auth->v58()) {
+                mDialogInProgress = Dialogs::kDialogYouTubeSporeRegisterCheck;
+                FUN_00809db0(Real()->GetHandlerSub(), g_15ad498);
                 return true;
             }
-            if (((unsigned char (__thiscall*)(void*))((*(void***)auth)[0x24 / 4]))(auth)) {
-                m28 = 7;                                // YouTube register check
-                FUN_00809db0(m04, (const wchar_t*)0x15ad48c);
+            if (auth->v24()) {
+                mDialogInProgress = Dialogs::kDialogYouTubeSporeLoginCheck;
+                FUN_00809db0(Real()->GetHandlerSub(), g_15ad48c);
                 return true;
             }
             if (F_0063b890()) {
-                ((UI_s00f0_31a0*)this)->f03e90();
+                AsUI()->f03e90();
                 return true;
             }
             CreateConnectingDialog();
             ((Movie*)this)->SendPublicAuth();
             return true;
         }
-        case 0x5b5bd80:
-            ((UI_s00f0_31a0*)this)->f03fa0();
-            m28 = 0;
-            ((Movie*)this)->RefreshPanel();
-            return true;
         case 0x5b5ef52: {                               // reset the auth UI
-            void* at = F_00a206f0();
-            unsigned int v = 0;
-            if (at)
-                v = ((unsigned int (__thiscall*)(void*))((*(void***)at)[0x20 / 4]))(at);
-            RecordEvent2(0xe76c9b4f, v);
-            void* win = ((cSPUILayout*)m2c)->FindWindowByID(0x5b5ef50, 1);
-            ((void (__thiscall*)(void*, int, int))((*(void***)win)[0x7c / 4]))(win, 1, 0);
+            IAudioSystem* audio = GetSystemAT();
+            RecordEvent2(0xe76c9b4f, audio ? audio->v8() : 0);
+            mUI->FindWindowByID(0x5b5ef50, true)->SetFlag(1, false);
             F_00f044d0();
             return true;
         }
         case 0x5baefc8:                                 // open the signup page
             if (!F_0063c0a0()) {
-                ((UI_s00f0_31a0*)this)->f03fa0();
-                m28 = 0xc;                              // English signup warning
-                FUN_00809db0(m04, (const wchar_t*)0x15ad4bc);
-                return true;
+                AsUI()->f03fa0();
+                mDialogInProgress = Dialogs::kDialogYouTubeWarnEnglishSignup;
+                FUN_00809db0(Real()->GetHandlerSub(), g_15ad4bc);
+            } else {
+                EA::Process::OpenBrowser(L"http://www.youtube.com/signup", true);
             }
-            EA::Process::OpenBrowser((const wchar_t*)0x13ff35c, true);
             return true;
         case 0x5b5ef53:                                 // open the terms page
             RecordEvent2(0xe76c9b4f, GetRecorderState());
             if (F_0063c0a0()) {
-                EA::Process::OpenBrowser((const wchar_t*)0x13ff398, true);
-                return true;
+                EA::Process::OpenBrowser(L"http://youtube.com/t/terms", true);
+            } else {
+                AsUI()->f03e20();
+                mDialogInProgress = Dialogs::kDialogYouTubeWarnEnglishTOS;
+                FUN_00809db0(Real()->GetHandlerSub(), g_15ad4bc);
             }
-            ((UI_s00f0_31a0*)this)->f03e20();
-            m28 = 0xd;                                  // English TOS warning
-            FUN_00809db0(m04, (const wchar_t*)0x15ad4bc);
             return true;
         case 0x78d57d0:
-        case 0x78ec978: {
-            // ---- media capture / YouTube metadata ---------------------------
-            void* msys = (IMovieSystem_s0063_caf0*)SP::MovieSystem();
-            if (((unsigned char (__thiscall*)(void*))((*(void***)msys)[0x30 / 4]))(msys)) {
-                ((void (__thiscall*)(void*))((*(void***)msys)[0x38 / 4]))(msys);
+        case 0x78ec978: {                               // start or stop recording a movie
+            IMovieSystem_s0063_d9e0* movies = (IMovieSystem_s0063_d9e0*)SP::MovieSystem();
+            if (movies->IsRecording()) {
+                movies->StopRecording();
                 return true;
             }
 
-            WStr s1, s2, s3, s4, s5;
-            DateTime_s00f0_6d40 dt;
-            CStringStub cs;
+            LocalWStr year;
+            LocalWStr month;
+            LocalWStr day;
+            LocalWStr time;
+            LocalWStr prefix;
 
-            s1.mBegin = s1.mEnd = ::gEmptyString16; s1.mCap = ::gEmptyString16 + 1;
-            s2.mBegin = s2.mEnd = ::gEmptyString16; s2.mCap = ::gEmptyString16 + 1;
-            s3.mBegin = s3.mEnd = ::gEmptyString16; s3.mCap = ::gEmptyString16 + 1;
-            s4.mBegin = s4.mEnd = ::gEmptyString16; s4.mCap = ::gEmptyString16 + 1;
-            s5.mBegin = s5.mEnd = ::gEmptyString16; s5.mCap = ::gEmptyString16 + 1;
+            prefix.Wide()->sprintf(L"%s", L"Spore_");
+            DateStrings()->mPrefix = prefix.mBegin;
+            DateTime_s00f0_6d40 now;
+            now.Set(EA::DateTime::kTimeFrameLocal);
+            year.Wide()->sprintf(L"%04u", now.GetParameter(EA::DateTime::kParameterYear));
+            DateStrings()->mYear = year.mBegin;
+            month.Wide()->sprintf(L"%02u", now.GetParameter(EA::DateTime::kParameterMonth));
+            DateStrings()->mMonth = month.mBegin;
+            day.Wide()->sprintf(L"%02u", now.GetParameter(EA::DateTime::kParameterDayOfMonth));
+            DateStrings()->mDay = day.mBegin;
+            time.Wide()->sprintf(L"%02u-%02u-%02u", now.GetParameter(EA::DateTime::kParameterHour),
+                                 now.GetParameter(EA::DateTime::kParameterMinute),
+                                 now.GetParameter(EA::DateTime::kParameterSecond));
+            DateStrings()->mTime = time.mBegin;
 
-            s1.Wide()->sprintf((const wchar_t*)0x13f5c04, (const wchar_t*)0x13ff420);
-            TextSlotStrings()->m54 = s1.mBegin;
+            SP::cString title(0x7518573e, 0x5dbc9ee, 0);
+            mMovieName.append(title.c_str());
+            mMoviePath.append((const wchar_t*)((ISaveArea_s0063_d9e0*)SP_GetSaveArea(0x11ac197))->GetPath());
 
-            dt.Set(2);
-            s5.Wide()->sprintf((const wchar_t*)0x13f5bf8, dt.GetParameter(1));
-            TextSlotStrings()->m44 = s5.mBegin;
-            s4.Wide()->sprintf((const wchar_t*)0x13f5bec, dt.GetParameter(2));
-            TextSlotStrings()->m48 = s4.mBegin;
-            s3.Wide()->sprintf((const wchar_t*)0x13f5bec, dt.GetParameter(6));
-            TextSlotStrings()->m4c = s3.mBegin;
-            s2.Wide()->sprintf((const wchar_t*)0x13f5bcc,
-                       dt.GetParameter(0xa), dt.GetParameter(9), dt.GetParameter(8));
-            TextSlotStrings()->m50 = s2.mBegin;
-
-            cs.Ctor(0x7518573e, 0x5dbc9ee, 0);
-            m54.append(cs.GetText());
-            void* area = SP_GetSaveArea(0x11ac197);
-            const wchar_t* name =
-                (const wchar_t*)((unsigned int (__thiscall*)(void*))((*(void***)area)[0x28 / 4]))(area);
-            m64.append(name);
-
-            SP::GetPropertyAsUint32((const SP::cPropertyList *)((void*)SP::sAppProperties), 0x456f975, &m3c);
-            SP::GetPropertyAsUint32((const SP::cPropertyList *)((void*)SP::sAppProperties), 0x456f976, &m40);
-            ((void (__thiscall*)(void*, const wchar_t*, uint32_t*))((*(void***)msys)[0x2c / 4]))
-                (msys, m54.mBegin, &m3c);
-
-            m78 = true;
+            SP::GetPropertyAsUint32((const SP::cPropertyList*)SP::sAppProperties, 0x456f975, &mMovieWidth);
+            SP::GetPropertyAsUint32((const SP::cPropertyList*)SP::sAppProperties, 0x456f976, &mMovieHeight);
+            movies->StartRecording(mMovieName.mBegin, &mMovieWidth);
+            mRecording = true;
             m79 = false;
-            ((UI_s00f0_31a0*)this)->f03e40();
-            m74 = 0;
-            cs.Dtor();
-            ((WideStr*)&s1)->DeallocateSelf();
-            ((WideStr*)&s2)->DeallocateSelf();
-            ((WideStr*)&s3)->DeallocateSelf();
-            ((WideStr*)&s4)->DeallocateSelf();
-            ((WideStr*)&s5)->DeallocateSelf();
+            AsUI()->f03e40();
+            mIndicatorTimer = 0;
             return true;
         }
         case 0x78d57d8:
             F_00f069a0(0);                              // BeginRecording
             return true;
-        default:
-            break;
-        }
-        return false;
-    case 1:
-        if (msg->m10.i == 0xd && m28 == 3) {
-            ((SP::cSPGuardMgr*)this)->ShowUploadProgressDialog();
-            return true;
         }
         break;
-    default:
+    case 1:
+        if (msg->m10.i == 0xd && mDialogInProgress == Dialogs::kDialogYouTubeLogin) {
+            Real()->ShowUploadProgressDialog();
+            return true;
+        }
         break;
     }
     return false;

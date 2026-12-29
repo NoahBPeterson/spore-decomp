@@ -1,0 +1,254 @@
+{
+ "closed": {
+  "420": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "421": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "423": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "424": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "425": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "427": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "429": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "430": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "431": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "432": {
+   "who": "supercid87",
+   "when": "2026-11-17",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  },
+  "435": {
+   "who": "supercid87",
+   "when": "2026-11-18",
+   "model": "Claude Opus 5.5 (Claude Code), with small local "
+  }
+ },
+ "fixes": [
+  {
+   "from": 605,
+   "to": 435,
+   "why": "supercid87's pull request had these first (November 18, 2026). It was closed because generated matches on main covered them; #501 stopped counting those the next day, and #605 matched them again. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00572ca0 00572cb0 00572cc0 0060d200 00675390 0067aed0 006854d0 006e1060 006e1090 007d8050 007e1610 007e6460 008000d0 00800100 00800130 00800160 00800190 008001c0 008001f0 00800220 00800250 00800280 008002b0 008002e0 00800310 00800340 00800370 008003a0 008003d0 00800400 00800430 00800460 00800490 008004c0 008004f0 00800520 00800550 00800580 008005b0 008005e0 008008a0 00841100 00841110 00841120 00841180 008411e0 008411f0 00841850 00841860 00841870 008418e0 008418f0 00841950 00841960 00841970 00841980 00841990 008419a0 008419b0 008419c0 00841a20 00841a30 00841a40 00841ad0 00841b60 00841bd0 00841be0 00841c20 00842b40 00844850 009513a0 00956e20 00957840 00963e90 00963ee0 00964850 00967370 00967860 009680e0 00969b80 0096b350 0096bcc0 0096ee70 0096f110 0096f3b0 0096ffc0 00970ce0 0097d1f0 0097dac0 0097e590 0097e7c0 0097e890 0097ef60 00980200 00980620 00980750 00980ca0"
+  },
+  {
+   "from": 1244,
+   "to": 432,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00837f30"
+  },
+  {
+   "from": 1251,
+   "to": 424,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00f924e0"
+  },
+  {
+   "from": 1251,
+   "to": 430,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "007c3c10 00c0b370"
+  },
+  {
+   "from": 1255,
+   "to": 420,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00b18e00"
+  },
+  {
+   "from": 1255,
+   "to": 424,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00bfc380"
+  },
+  {
+   "from": 1255,
+   "to": 430,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00bfc470"
+  },
+  {
+   "from": 1255,
+   "to": 431,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00bf9770 00c71030"
+  },
+  {
+   "from": 1262,
+   "to": 420,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00572790 005994b0 0059ed00 005ca960 005dc6a0 005febd0 006723e0 007fe970 008055a0 00ac7880 00ac86d0 00ac86f0 00ac8710 00ac8730 00ac8960 00ad26d0 00ae3350 00ae3370 00ae3390 00ae33b0 00ae6740 00ae6760 00b18700 00b18720 00b1fc00 00b2a390"
+  },
+  {
+   "from": 1262,
+   "to": 421,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00b60a50 00b676c0 00b676e0 00b67700 00b67720 00b67740 00bcd430 00bd8460 00bfc6c0 00c032a0 00c0c340 00c0c380 00c22df0 00c37590 00c4bbe0 00c52220 00c52240 00c52260 00c5b430 00c9f060 00cce8f0 00cf1090 00cf7d20 00d724f0 00dc4c80 00deced0 00e19cf0 00e34ef0 00e34f10 00ec0250 00ed1d20 00eec0b0 00efc830 00f191e0 00f19200 00fd9e60 00fe7290 01030e40 01030e60"
+  },
+  {
+   "from": 1262,
+   "to": 423,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00572770 005767b0 005c2570 005e1fd0 00c41d00 010536c0"
+  },
+  {
+   "from": 1262,
+   "to": 424,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "005f22f0 00623090 007fe950 00972db0 00ad7360 00b199a0 00bd8420 00c0b970 00c0c320 00cb4630 00cca0c0 00d08ec0 00d08ee0 00d57750 00de46c0 00ed21d0 00ed21f0 00ed4f50 00f20240"
+  },
+  {
+   "from": 1262,
+   "to": 425,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00ff03c0"
+  },
+  {
+   "from": 1262,
+   "to": 429,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "0059ac50 0059aca0 005a2000 005ca900 005e1f90 005e5ee0 005f21c0 005f2260 005f2290 0062ff80 0063ece0 0077f010 007a4c80 007eaf20 00804820 0080d7c0 0080d7d0 00812d80 0084a340 0084a350 008f2810 0095fa40 00985db0"
+  },
+  {
+   "from": 1262,
+   "to": 430,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "009879d0 009896c0 00a110b0 00a16a30 00a16a90 00a63490 00a649f0 00b2fba0 00b33ce0 00b33cf0 00bb9ad0 00bd81e0 00bfc460 00bfc5e0 00bfe220 00c03170 00c0bf00 00c0c300 00c227a0 00c227d0 00c22860 00c3f9a0 00c4b240 00c5b360 00c5b390 00c6a070 00c6ffc0 00c74860 00c8e7d0 00c8ea30 00c9e870 00c9eae0 00c9ec40 00cb3ce0 00cb3d00 00cf7470 00e21950 00e31b20 00eacda0 00ed4890 00f67890 00f678b0 00fcc200 00fccdd0 00feba60 00feba80 00ff0380 00ff03b0 010ccbc0 0112c870"
+  },
+  {
+   "from": 1262,
+   "to": 431,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00661380 00a171c0 00bd9e40 00c35310 00c372b0 00c707e0 00c71150 00c713e0 00c71540 00c8b360 00c8b370 00c8b540 00c8b550 00e352b0"
+  },
+  {
+   "from": 1262,
+   "to": 432,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "0062cb10 00662a10 00664600 0067cb90 0067cc00 0067cc10 0067cc60 0067df00 0067df30 0067e090 009d0c80 00ad2670 00ad2730 00bd9b60 00bf01e0 00bf0c50 00c6ffa0 00cee370 00e09c80 00f04060 0112dad0"
+  },
+  {
+   "from": 1264,
+   "to": 424,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "0061eca0 006f3f00 00776450 00828010 009fef50 00c3e240 00c3e270 00c9ee70"
+  },
+  {
+   "from": 1264,
+   "to": 425,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "0061ecb0 0061fae0 00633890 008e2ae0 00997720 00fa9830 00ff0370 010171e0"
+  },
+  {
+   "from": 1264,
+   "to": 427,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00bbd160 00bfe7a0 00cb6ea0 00d0a610 00daed70 00fec0a0 00fec0c0 00fec0e0 00fec100 00fec120 00fec140 00fec160 00fec180 00fec1a0 00fec1c0 00fec1e0 00fec200 00fec220 00fec240 00fec260 00fec280 00fec2a0 00fec2c0 00fec2e0 00fec300 00fec320 00fec340 00fec360 00fec380 00fec3a0"
+  },
+  {
+   "from": 1264,
+   "to": 430,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00634af0 00634b00"
+  },
+  {
+   "from": 1264,
+   "to": 431,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00628960 008413e0 008413f0 00b0f6f0 00bef8c0 00bf9780 00bfeaf0 00c30b30 00c37260 00c449c0 00c70bf0 00c710b0 00c71110 00c71140 00c8b5a0 00c8b5b0 00cc9630 00cf7510 00cf8d60 00ed4b60 00f31e50"
+  },
+  {
+   "from": 1264,
+   "to": 432,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "0061df30 0067cba0 0067cbb0 0067cbc0 0067cbd0 0067cbf0 0067cc20 0067cc30 0067cc40 0067deb0 0067dec0 0067ded0 0067dee0 0067def0 0067df10 0067df20 0067df40 0067df60 0067df70 0067df80 0067df90 0067dfa0 0067dfb0 0067dfc0 0067dfd0 0067dfe0 0067e010 0067e020 0067e030 0067e040 0067e050 0067e060 0067e070 0067e080 0067e0a0 0067e0b0 0067e0c0 0067e0d0 006926e0 00c75630 00c75640 00c8e6b0 00c8e6c0 00c9d140 00c9d150 00cb41b0 00cb4340 00ddab00 00e31a10 00ef4470"
+  },
+  {
+   "from": 1264,
+   "to": 435,
+   "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
+   "vas": "00f27ec0"
+  }
+ ],
+ "rebased": {
+  "871": "0a405dd17faf031a1e98e8ced388223bf1607790",
+  "894": "606e3976f6c86d1a4e779e7472fe4409a1f7cccd",
+  "895": "9d0c9297fbef19b4266d1d45996d9d1d55eb6303",
+  "898": "57768701695a4eaf7d950170a91b63caec043979",
+  "902": "6c25ace600b435993785283d323723ac3fb40101",
+  "905": "37e0e69d50e1a424b3eafd50371272ffaecfbbcb",
+  "907": "16007eb4ac733ec32fe02d6937b7a64c3c2501d7",
+  "943": "60b98975e32584f9d49233fb76d0668fca96d119",
+  "952": "cb061d802a1cfba61cd650d1db0c9f320839b389",
+  "963": "ba1b79a0d8089ece9e902163bc422f1b117262f1",
+  "964": "60b0f53ee0ba832620434e6ead69fd1f44c348d1",
+  "968": "bcf32d1529791172d78e373cdf3e5c72dfaadbb5",
+  "1012": "9baec395573e782dbf58d00cb851031e31ffa10e",
+  "1025": "dcb20587e9eb751fd8d3b99fbcde93ed05ee5a9b",
+  "1043": "084ed149bbea038a050934ef4b9b066c31cc2031",
+  "1054": "d0dc608d143b0950dfb507f5276e66028b68c584",
+  "1057": "1b4bb2380c6e963bdc21121ebdc6015e5b1de28c",
+  "1061": "761cfdd31998bfeca19059603d8feacc7695c148",
+  "1067": "a86234a5d092ab2f2540890410dfc6dbda2a1fef",
+  "1122": "cc01a55203a1001f3d26d50c4b8d40cba89243a6",
+  "1318": "0e85b0ee880a29b905aa3db8a81f3289f4424ef5",
+  "1320": "97e9edaa09765a0bbc4732622e83e558967812bc",
+  "1331": "0f4e6deb3386b15d618e2b056cbcef946c233940",
+  "1332": "e1ad157c7d90bab55a5c8c775f3de3c4b70eb511",
+  "1342": "fb25323ae0e8284b5756332a188a71c25d5f0310",
+  "1350": "86e004cc806b1af96f8d8c0040540282d8f34057",
+  "1351": "8ee28795cd992b24921adbf03cd2ab55615e44e2",
+  "1352": "fcc93c88daa71430e24db6e1a9d52eee98738622",
+  "1353": "1da9af4a4be01526c63f95c1607c7d4e08aa8abe",
+  "1354": "a7835dfa9c39875a67efba45d0245ea8d9c1e1a6",
+  "1355": "68c678a164430e5363dc396fe27aa2b7b72afcc8",
+  "1356": "88fe4040ba077537e5aef99d884ca8068049ef7d",
+  "1357": "e9232295905d1000e0d79a898f10ff9e0334a1ee",
+  "1359": "8e58b5e039204ae00d7f6876116a5606d6065e26",
+  "1360": "6af378757041e41eb43f8c83327ac4c0759ddb92",
+  "1361": "dcc6f642bda4af32c8d26dc164df62e3891a232d",
+  "1362": "1a70e54e739402ca86710948ae0608d5c105e6b6",
+  "1369": "1716599afbc36b34e267325f2b8c453ce69a3a77",
+  "1374": "8f65c32dac006ef9b0df5b6d0c9a0752f6f5f1da",
+  "1375": "5d50f39540af5882b3b87390009591c081d40a71",
+  "1387": "3d87ee7f0abb7fcb876e10f1620fc2d20ad8637f",
+  "1418": "414215d57b2ab0c8a9124bf0360060799a376651",
+  "1423": "28cc432ede0b93ad16f833cc32674cd420c19398",
+  "1425": "a9a671af006c734af427a723727ac3b113898acd",
+  "1426": "8b7360e728a01b6a9b2a27ae669800d672ce8f04",
+  "1427": "57189bc03c17d8efe8fa21f4c69f4c6fb00532bd",
+  "1604": "bc442f61d209ffccd8c7358480d3bd8b98b5dec7"
+ }
+}

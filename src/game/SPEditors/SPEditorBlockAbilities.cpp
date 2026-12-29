@@ -1025,10 +1025,12 @@ template <class T> struct intrusive_ptr_s005a_1920 {
     intrusive_ptr_s005a_1920() : mpObject(0) {}
     ~intrusive_ptr_s005a_1920() { if (mpObject) mpObject->Release(); }
     intrusive_ptr_s005a_1920& operator=(T* p) {
-        if (p) p->AddRef();
-        T* old = mpObject;
-        mpObject = p;
-        if (old) old->Release();
+        if (p != mpObject) {
+            T* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
         return *this;
     }
     T* operator->() const { return mpObject; }
@@ -1102,14 +1104,19 @@ struct cSPEditorVerbIconArray8 {
         mBufferHeader = 0;
     }
     ~cSPEditorVerbIconArray8() {
-        for (cSPEditorVerbIconData_s005a_1920* p = mpBegin; p < mpEnd; ++p)
-            p->~cSPEditorVerbIconData_s005a_1920();
+        DestroyRange(begin(), end());
         if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    cSPEditorVerbIconData_s005a_1920& operator[](int i) { return mpBegin[i]; }
-    cSPEditorVerbIconData_s005a_1920& back() { return *(mpEnd - 1); }
+    static void DestroyRange(cSPEditorVerbIconData_s005a_1920* first, cSPEditorVerbIconData_s005a_1920* last) {
+        for (; first < last; ++first)
+            first->~cSPEditorVerbIconData_s005a_1920();
+    }
+    cSPEditorVerbIconData_s005a_1920* begin() { return mpBegin; }
+    cSPEditorVerbIconData_s005a_1920* end() { return mpEnd; }
+    unsigned size() { return (unsigned)(end() - begin()); }
+    cSPEditorVerbIconData_s005a_1920& operator[](unsigned i) { return *(begin() + i); }
+    cSPEditorVerbIconData_s005a_1920& back() { return *(end() - 1); }
     void pop_back() { --mpEnd; mpEnd->~cSPEditorVerbIconData_s005a_1920(); }
 };
 }
@@ -1125,7 +1132,10 @@ struct cSPUILayoutVector_s005a_1920 {   // eastl::vector<cSPUILayout, sp_vector_
     ::cSPUILayout* mpEnd;
     ::cSPUILayout* mpCapacity;
     ::cSPUILayout* erase(::cSPUILayout* first, ::cSPUILayout* last);   // 0x0059f4a0
-    ::cSPUILayout& operator[](int i) { return mpBegin[i]; }
+    ::cSPUILayout* begin() { return mpBegin; }
+    ::cSPUILayout* end() { return mpEnd; }
+    void clear() { erase(begin(), end()); }
+    ::cSPUILayout& operator[](unsigned i) { return mpBegin[i]; }
 };
 namespace SPUIHelpers {
 __forceinline char SetDrawableImage(IWindow_s005a_1920* w, Image* img, int index)          // 0x008068d0
@@ -1842,7 +1852,7 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
     if (mbCheckCategories && mbFilterByCategory) {
         for (int i = (int)abilities.size() - 1; i >= 0; --i) {
             cSPEditorVerbIconData_s005a_1920& a = abilities[i];
-            if (mVerbCategoryMap.find(a.mVerbIconCategory) == mVerbCategoryMap.end()) {
+            if (((IntRbTree*)&mVerbCategoryMap)->find(&a.mVerbIconCategory) == mVerbCategoryMap.end()) {
                 a = abilities.back();
                 abilities.pop_back();
             }
@@ -1860,10 +1870,10 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
 
     EA::ResourceMan::Key_s005a_1920* pKey = &mAbilityLayoutKey;
     pKey->instanceID = mCompactLayoutId;
-    float totalWidth = 0.0f;
     float xPos = 0.0f;
+    float totalWidth = 0.0f;
     cSPUILayoutVector_s005a_1920& lines = mAbilityLines;
-    lines.erase(lines.mpBegin, lines.mpEnd);
+    lines.clear();
     ((UILayoutVector*)&lines)->resize(count);
 
     for (unsigned i = 0; i < count; ++i) {
@@ -1877,15 +1887,18 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
         if (abilities[i].mpPropList->HasProperty(0x668b0a0)) {
             uint32_t imageID = 0;
             SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)(abilities[i].mpPropList), 0x668b0a0, &imageID);
-            img = SPUIHelpers::GetImageByID(imageID != 0 ? imageID : abilities[i].mVerbIconImageID);
+            if (imageID != 0)
+                img = SPUIHelpers::GetImageByID(imageID);
+            else
+                img = SPUIHelpers::GetImageByID(abilities[i].mVerbIconImageID);
         } else if (abilities[i].mVerbIconImageID != 0) {
             img = SPUIHelpers::GetImageByID(abilities[i].mVerbIconImageID);
         }
 
         intrusive_ptr_s005a_1920<IWindow_s005a_1920> iconWin = ((IWindow_s005a_1920*)lines[i].FindWindowByID(0x4c01bbe, true));
         if (img && iconWin) {
-            iconWin->SetFlag(1, true);
             intrusive_ptr_s005a_1920<IWindow_s005a_1920> iconLayoutWin;
+            iconWin->SetFlag(1, true);
             if (abilities[i].mVerbIconStaticLayout.instanceID != 0) {
                 ::cSPUILayout layout;
                 layout.Init((*(EA::ResourceMan::Key const*)(&abilities[i].mVerbIconStaticLayout)), true, 0x5b598fa);
@@ -1909,15 +1922,14 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
             } else {
                 SPUIHelpers::SetDrawableImage(iconWin, img, 0);
             }
-            string16 tip = abilities[i].GetName(false);
-            ((tSetTooltipText)SetTooltipText)(iconWin, tip.c_str(), -1, true);
+            ((tSetTooltipText)SetTooltipText)(iconWin, abilities[i].GetName(false).c_str(), -1, true);
         }
 
         IWindow_s005a_1920* levelWin = ((IWindow_s005a_1920*)lines[i].FindWindowByID(0x4c01bca, true));
         if (levelWin) {
             if (abilities[i].mVerbIconLevel > 0.0f && abilities[i].mPaletteItemRolloverShowLevel) {
                 string16 s;
-                s.sprintf(L"%d", (int)abilities[i].mVerbIconLevel);
+                s.sprintf(L"%d", (unsigned)abilities[i].mVerbIconLevel);
                 levelWin->SetCaption(s.c_str());
                 levelWin->Cast(0xf15f4bd)->SetNoWrap(false);
             } else {

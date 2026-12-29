@@ -18,11 +18,11 @@ namespace DOM {
 class EventListener : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 5 retail slots, 5 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual int AddRef() = 0;                                                  // slot 0, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual int Release() = 0;                                                 // slot 1, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
   // virtual ~EventListener();                                           // slot 2, inherited from EA::COM::IRefCount
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual void OnDOMEvent(EA::XHTML::DOM::Event *);                      // slot 4, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void * AsInterface(EA::COM::InterfaceId) = 0;                      // slot 3, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void OnDOMEvent(EA::XHTML::DOM::Event *) = 0;                      // slot 4, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
 
   EventListener() {}                                                     // dev only
 

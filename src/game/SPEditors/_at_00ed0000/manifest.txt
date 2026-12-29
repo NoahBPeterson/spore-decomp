@@ -16,9 +16,10 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  _FUN_00edac50  00edac50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  _FUN_00edac70  00edac70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edae50@InputStrategy@@QAEHIPAX@Z  00edae50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edaf10@@YIPAUSyncMeter@@PAU1@@Z  00edaf10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edb6c0@SyncMeter@@QAEXXZ  00edb6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edb730@SyncMeter@@QAEXXZ  00edb730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edb9b0@SyncMeter@@QAEXH@Z  00edb9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edb9b0@SyncMeter@@QAEX_N@Z  00edb9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  _do_copy_00edba80  00edba80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?dtor@cScenarioEditModeScriptActsBarUI@@QAEXXZ  00edbcb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edbd30@cScenarioEditModeScriptActsBarUI@@QAEXH@Z  00edbd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -52,6 +53,7 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00eda9a0@InputStrategy@@QAEXXZ  00eda9a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edab50@InputStrategy@@QAEXXZ  00edab50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edae80@InputStrategy@@QAEXXZ  00edae80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edbef0@@YI_NPADHHPAH@Z  00edbef0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00edbfc0@16  00edbfc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edcbc0@@YG_NHPAH@Z  00edcbc0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f@ObjCC90_s00edbfc0@@QAEXH@Z  00edcc90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -61,6 +63,7 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f@ObjCE20_s00edce20@@QAEXH@Z        00edce20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?handler@ObjCE70_s00edce70@@QAE_NHPAUMsgCE70_s00edce70@@@Z  00edce70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?IndexOfCounted@@YAHPAH0PAI@Z  00edcec0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f@ObjCF10_s00edcf10@@QAEPAXD@Z  00edcf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?IsButtonChecked@@YA_NPAH@Z  00edcf30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edcf60@@YAXPAHM@Z  00edcf60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edcfc0@@YAMPAH@Z           00edcfc0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
@@ -94,3 +97,28 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd020@@YAXPAHHPAUcString_s00edcfc0@@@Z  00edd020  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ??0Strategy_00edaa80@@QAE@XZ  00edaa80  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd8f0@@YGXPAVIWindow@UTFWin@EA@@@Z  00edd8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed4970@@YA_NPAVIWindow@UTFWin@EA@@ABVMessage@23@@Z  00ed4970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edfcc0@@YAXHHHH@Z  00edfcc0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edfd30@@YA_NPAD0@Z  00edfd30  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edfde0@@YIIPAUFlagHolder_s00edfde0@@@Z  00edfde0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ??0cHideOnMoveScreenPosition@@QAE@PAXP6AX0@Z0@Z  00edfe10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?GetScreenPosition@cHideOnMoveScreenPosition@@QAE_NPAM0@Z  00edfea0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edfec0@@YIXPAVcHideOnMoveScreenPosition@@@Z  00edfec0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  _FUN_00edc9e0  00edc9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?GetSlotIndex@@YAHPAVIWindow_s00ee_4390@@@Z  00edca60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?IsSlotID@@YAHI@Z  00edca90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FillIconResource@@YAXPAVKey@ResourceMan@EA@@H@Z  00edcac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?OnNameBlur@cScenarioEditModeBehaviorUI@@QAEXXZ  00edcb10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edcc80@ObjCC90_s00edbfc0@@QAEXXZ  00edcc80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edce00@@YA_NPAVIWindow@UTFWin@EA@@@Z  00edce00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed9b10@InputStrategy@@QAEXXZ  00ed9b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed9b40@InputStrategy@@QAEXPAX@Z  00ed9b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed9b80@InputStrategy@@QAEXXZ  00ed9b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed9bd0@InputStrategy@@QAEXXZ  00ed9bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed9ca0@InputStrategy@@QAEXXZ  00ed9ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd370@@YA_NPAHHH@Z  00edd370  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?ToggleTriggerConfig@InputStrategy@@QAEXPAUTriggerMsg14@@@Z  00ed9f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd440@C_s00edcfc0@@QAEXPAM0@Z  00edd440  /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?Initialize@cScenarioEditModeBehaviorUI@Simulator@@QAE_NPAVIWindow@UTFWin@EA@@@Z  00edec50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede110@@YA_NPAUBehaviorList@@PAUBehaviorEntry@@H@Z  00ede110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?Set@StateSync_s00ed9150@@QAEX_N@Z  00ed9990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

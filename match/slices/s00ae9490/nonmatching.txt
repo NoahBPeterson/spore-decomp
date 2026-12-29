@@ -10,12 +10,10 @@
                source range is not a mapped E12 array).
                fault on read before reaching the body).
                differ.  Equiv WEAK 26.8% coverage.
-00ae9f50 386  SpaceTool::OnShutdown0: complete (kept noinline).  Equiv WEAK 7.1% coverage
                (only the early-out paths are reachable with generated inputs).
                unresolved neighbour call FUN_00aea170 to the real original code, which then
                reads a pointer field of our separately-allocated test object (UC_ERR_READ_
                UNMAPPED at eip=00aea174).  The field order, delete guards, vtable releases
                and vtable restores match the original call sequence.
-00aea3d0 267  SpaceTool::CheckEntry: complete.  Equiv FAIL for the same harness reason:
                FUN_00aea1b0 (neighbouring hashtable find) executes the original body against
                our test object and faults at eip=00aea1b8.

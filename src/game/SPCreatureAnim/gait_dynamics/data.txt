@@ -1,2 +1,6 @@
 015514bc kEpsSq
 015514c0 kEpsK
+015514c4 kThicknessBias
+015514c8 kThicknessPerShear
+015514d4 kLenToTime1
+015514d8 kLenToTime0

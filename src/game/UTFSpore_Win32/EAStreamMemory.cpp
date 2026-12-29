@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/ZoneObject.h"
+#include <string.h>
 #include "game/types.h"
 #include "EA/IO/MemoryStream.h"
 #include "EA/Allocator/ICoreAllocator.h"
@@ -46,7 +47,6 @@ class SharedPointer_s0093_b9e0 { public:
     long      field_10;          // +10
     unsigned char field_14;      // +14
     SharedPointer_s0093_b9e0(void* pData, unsigned char freeData, void* alloc);
-    SharedPointer_s0093_b9e0* Init(void* pData, unsigned nSize);                        // 0x0093bca0
     SharedPointer_s0093_b9e0* InitWithAlloc(void* pData, void* alloc, unsigned nSize);  // 0x0093bcf0
     void* Destroy(unsigned char flags);                                      // 0x0093bd90
 };
@@ -186,17 +186,12 @@ SharedPointer_s0093_b9e0::SharedPointer_s0093_b9e0(void* pData, unsigned char fr
 }}  // namespace EA::IO
 
 // @ 0x0093bca0
-EA::IO::SharedPointer_s0093_b9e0* EA::IO::SharedPointer_s0093_b9e0::Init(void* pData, unsigned nSize)
+inline EA::Allocator::ZoneObject::ZoneObject() {}
+EA::IO::SharedPointer::SharedPointer(unsigned nSize, const char* pName)
 {
-    vtable = (void*)&(*(void**)g_vtblBackgroundLoading);
-    base2.vtable = (void*)&(*(void**)kRefCountBaseVtbl);
-    _InterlockedExchange(&base2.mnRefCount, 0);
-    vtable = (void*)&g_vtbl_bg;
-    base2.vtable = (void*)&g_vtbl_bg2;
-    mpAllocator = EA::Trace::GetDefaultAllocatorX();
-    field_10 = (long)((ICoreAllocator_s0093_b9e0*)mpAllocator)->Alloc(pData, nSize, 0);
-    field_14 = 1;
-    return this;
+    mpAllocator = (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
+    mpData = (unsigned char*)mpAllocator->Alloc(nSize, pName, 0);
+    mbFreeData = true;
 }
 
 // @ 0x0093bcf0
@@ -254,6 +249,11 @@ void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self)
     self->mpVtbl = (void*)&g_vtbl_gfar;
 }
 
+struct StreamAllocator_0093be30 {
+    virtual void v0();
+    virtual void v1();
+    virtual void* Alloc(size_type nSize, int flags, int unused);  // slot 2
+};
 // @ 0x0093be30
 bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type nSize, unsigned char copy, unsigned char freeData, void* alloc)
 {
@@ -265,15 +265,16 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type 
         } else {
             if (alloc == 0)
                 alloc = EA::Trace::GetDefaultAllocatorX();
-            void* data = pData;
-            if (copy == 0)
-                data = ((void*(__thiscall*)(void*, size_type, int, int))((void**)alloc)[2])(alloc, nSize, 0, 0);
+            void* data;
+            if (copy != 0)
+                data = pData;
+            else
+                data = ((StreamAllocator_0093be30*)alloc)->Alloc(nSize, 0, 0);
             if (data == 0)
                 break;
             SharedRelease(mpSharedPointer);
-            SharedPointer_s0093_b9e0* sp = (SharedPointer_s0093_b9e0*)EA::Allocator::ZoneObject::operator new(0x18, (EA::Allocator::ICoreAllocator*)alloc, (char const*)0);
-            if (sp != 0)
-                sp = new ((void*)sp) SharedPointer_s0093_b9e0(data, freeData, alloc);
+            void* mem = EA::Allocator::ZoneObject::operator new(0x18, (EA::Allocator::ICoreAllocator*)alloc, (char const*)0);
+            SharedPointer_s0093_b9e0* sp = mem ? new (mem) SharedPointer_s0093_b9e0(data, freeData, alloc) : 0;
             mpSharedPointer = sp;
             if (sp == 0)
                 break;
@@ -284,15 +285,12 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type 
         result = true;
         break;
     }
-    if (mpSharedPointer == 0) {
-        mnCapacity = 0;
-        mnPosition = 0;
-        mnSize = 0;
-    } else {
+    if (mpSharedPointer != 0)
         mnCapacity = nSize;
-        mnPosition = 0;
-        mnSize = nSize;
-    }
+    else
+        mnCapacity = 0;
+    mnSize = mnCapacity;
+    mnPosition = 0;
     return result;
 }
 
@@ -316,57 +314,101 @@ bool __thiscall EA::IO::MemoryStreamOps::Attach(void* pData, size_type nSize)
     mnPosition = 0;
     return p != 0;
 }
+extern "C" void* GetDefaultAllocatorX();
 
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s0093c000 {
+    __forceinline int il2c_release4_s0093c000() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s0093c000();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x0093c000
 bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Grow(size_type nSize)
 {
-    void* alloc;
-    if (mpSharedPointer != 0 && mpSharedPointer->mpAllocator != 0)
-        alloc = mpSharedPointer->mpAllocator;
-    else
-        alloc = EA::Trace::GetDefaultAllocatorX();
-    SharedPointer_s0093_b9e0* sp = 0;
-    if (nSize != 0) {
-        sp = (SharedPointer_s0093_b9e0*)EA::Allocator::ZoneObject::operator new(0x18, (EA::Allocator::ICoreAllocator*)alloc, (char const*)0);
-        if (sp == 0)
-            return false;
-        sp->InitWithAlloc((void*)nSize, alloc, 0);
-        if (sp == 0)
-            return false;
-        _InterlockedIncrement(&sp->base2.mnRefCount);
+    int t1006, t1010, t1014, t1015, t1018;
+    int t1004 = (int)this;
+    int t1005 = *(int*)&mpSharedPointer;
+    if (t1005 == 0 || (t1006 = (int)(*(int*)((char*)t1005 + 12)), t1006 == 0)) {
+        t1006 = (int)GetDefaultAllocatorX();
+        t1010 = t1006;
+    } else {
+        t1010 = t1006;
     }
-    if (mpSharedPointer != 0) {
-        if (sp != 0) {
-            size_type copy = mnCapacity;
-            if (nSize < mnCapacity)
-                copy = nSize;
-            memcpy((void*)sp->field_10, (void*)mpSharedPointer->field_10, copy);
+    if ((int)nSize != 0) {
+        int t1011 = (int)EA::Allocator::ZoneObject::operator new(24, (EA::Allocator::ICoreAllocator *)t1010, (char const *)0);
+        if (t1011 != 0 && (t1014 = t1011, t1015 = (int)((EA::IO::SharedPointer_s0093_b9e0*)t1014)->InitWithAlloc((void *)nSize, (void *)t1010, 0), t1018 = t1015, t1018 != 0)) {
+            _InterlockedIncrement((long volatile*)(((int)(t1018 + 8))));
+        } else {
+            return false;
         }
-        SharedReleaseNonNull(mpSharedPointer);
+    } else {
+        t1018 = 0;
     }
-    mpSharedPointer = sp;
-    mnCapacity = nSize;
+    int t1026 = *(int*)&mpSharedPointer;
+    if (t1026 != 0) {
+        if (t1018 != 0) {
+            int t1027 = mnCapacity;
+            if ((unsigned int)nSize < t1027) {
+                t1027 = (int)nSize;
+            }
+            memcpy((void*)((unsigned int)(((int)(*(int*)((char*)t1018 + 16))))), (const void*)((unsigned int)(((int)(*(int*)((char*)t1026 + 16))))), t1027);
+        }
+        ((il2c_vc0_s0093c000*)(((int)((int)mpSharedPointer + 4))))->il2c_release4_s0093c000();
+    }
+    *(int*)&mpSharedPointer = t1018;
+    mnCapacity = (int)nSize;
     return true;
 }
 
 // @ 0x0093c0c0
 bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetPosition(int distance, int type)
 {
-    size_type oldPos = mnPosition;
-    if (type == 0) {
-        mnPosition = distance;
-    } else if (type == 1) {
-        mnPosition = oldPos + distance;
-    } else if (type == 2) {
-        mnPosition = mnSize + distance;
+    int t1011;
+    int t1000 = (int)type;
+    int t1005 = mnPosition;
+    int t1007 = t1005;
+    switch ((unsigned int)(t1000)) {
+      case 2:
+        t1000 = mnSize;
+        t1011 = t1000 + (int)distance;
+        mnPosition = t1011;
+        break;
+      case 1:
+        t1000 = (int)distance;
+        mnPosition = (t1005 + t1000);
+        break;
+      case 0:
+        t1011 = (int)distance;
+        mnPosition = t1011;
     }
-    if (mnPosition > mnSize) {
-        if (!mbResizeEnabled) {
-            mnPosition = mnSize;
-            return false;
-        }
-        if (!Grow(mnPosition)) {
-            mnPosition = oldPos;
+    int t1014 = mnPosition;
+    t1005 = mnSize;
+    if ((unsigned int)t1014 > t1005) {
+        if (mbResizeEnabled != 0) {
+            t1011 = (int)this;
+            *(bool*)&t1014 = (bool)((EA::IO::MemoryStream_s0093_b9e0*)t1011)->Grow((unsigned int)t1014);
+            if ((unsigned char)t1014 == (unsigned char)0) {
+                mnPosition = t1007;
+                return (bool)((unsigned char)t1014);
+            }
+        } else {
+            mnPosition = t1005;
             return false;
         }
     }

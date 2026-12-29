@@ -487,6 +487,9 @@ void init_164b410()
     atexit((void (__cdecl*)())&f_013c0300);
 }
 
+// One element of g_keyVec. It has no constructor: the vector is filled with copies of one value-initialised element.
+struct KeyVecElement_012fdc00 { int mValue; };
+
 // @ 0x012fdc00
 void init_164e9f8()
 {
@@ -494,22 +497,24 @@ void init_164e9f8()
                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     g_keyVec.mpBegin = (int*)p;
     g_keyVec.mpCapacity = (int*)((char*)p + 0x40);
-    ((int*)p)[0] = 0;
-    g_keyVec.mpBegin[1] = 0;
-    g_keyVec.mpBegin[2] = 0;
-    g_keyVec.mpBegin[3] = 0;
-    g_keyVec.mpBegin[4] = 0;
-    g_keyVec.mpBegin[5] = 0;
-    g_keyVec.mpBegin[6] = 0;
-    g_keyVec.mpBegin[7] = 0;
-    g_keyVec.mpBegin[8] = 0;
-    g_keyVec.mpBegin[9] = 0;
-    g_keyVec.mpBegin[10] = 0;
-    g_keyVec.mpBegin[11] = 0;
-    g_keyVec.mpBegin[12] = 0;
-    g_keyVec.mpBegin[13] = 0;
-    g_keyVec.mpBegin[14] = 0;
-    g_keyVec.mpBegin[15] = 0;
+    const KeyVecElement_012fdc00 empty = KeyVecElement_012fdc00();
+    KeyVecElement_012fdc00*& elements = (KeyVecElement_012fdc00*&)g_keyVec.mpBegin;
+    elements[0] = empty;
+    elements[1] = empty;
+    elements[2] = empty;
+    elements[3] = empty;
+    elements[4] = empty;
+    elements[5] = empty;
+    elements[6] = empty;
+    elements[7] = empty;
+    elements[8] = empty;
+    elements[9] = empty;
+    elements[10] = empty;
+    elements[11] = empty;
+    elements[12] = empty;
+    elements[13] = empty;
+    elements[14] = empty;
+    elements[15] = empty;
     g_keyVec.mpEnd = g_keyVec.mpBegin + 16;
     atexit(&FUN_013c08c0);
 }

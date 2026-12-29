@@ -215,7 +215,6 @@ void replace(ForwardIterator first, ForwardIterator last, const T& old_value, co
             *first = new_value;
     }
 }
-template void replace<wchar_t*, wchar_t>(wchar_t*, wchar_t*, const wchar_t&, const wchar_t&);   // 0x0063eda0
 }
 
 // @ 0x0063ee30
@@ -373,15 +372,6 @@ struct cPhotoMsg : cMsgBaseA {
 // @ 0x0063f3e0 (scalar deleting destructor)
 // (generated from the class above)
 
-struct cEditorResBaseX { virtual ~cEditorResBaseX() {} };
-struct cEditorResBaseY { virtual ~cEditorResBaseY() {} };
-struct cEditorBinding : cEditorResBaseX, cEditorResBaseY {
-    uint32_t pad[6];
-    void* mpData;           // +0x20
-    cEditorBinding() : mpData(0) {}
-    virtual ~cEditorBinding() { if (mpData) operator delete(mpData); }
-};
-
 struct cIDGenerator {
     virtual void s0();
     virtual void Generate(uint32_t* out, uint32_t type, int a, int b, int c, int d);   // +4
@@ -478,6 +468,3 @@ void cSPPlayModeSubModePhoto::SavePhotoSimple()
     mUI->SetEditorUIGroupVisible(0x447c040, true);
     mUI->SetEditorUIGroupVisible(0x447c4e8, true);
 }
-
-// force the cEditorBinding vtable / deleting destructor out
-cEditorBinding* MakeBinding() { return new ("Editor", 0, 0, 0, 0) cEditorBinding(); }

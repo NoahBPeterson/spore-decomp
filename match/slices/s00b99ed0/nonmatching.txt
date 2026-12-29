@@ -1,2 +1,0 @@
-00b99ed0 1112 flags /O2 /MD /Gy /TP /arch:SSE : complete; register assignment (city/req ebp-edi swap, lazy ebx/edi pushes), frame 0xc larger, release-helper scheduling
-00b9a750  307  COMPLETE species-archetype lookup (/O2 /MD /Gy /TP /arch:SSE). 284 vs 376 bytes; keeps the species-manager queries, global 0x168890c map probe, fallback vector query and ObjectTemplateDB notify. Equiv UNSUPPORTED: 0/400 valid, fake key/archetype pointers fault.

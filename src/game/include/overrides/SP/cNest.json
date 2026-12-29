@@ -1,0 +1,20 @@
+{
+  "SP::cNest": {
+    "remove": [
+      "mNestUpgradeTimer"
+    ],
+    "insert": [
+      {
+        "name": "mRetailBaseGap",
+        "size": 80
+      },
+      {
+        "after": "mpHerd",
+        "name": "mpFootprint",
+        "size": 4,
+        "desc": "ptr"
+      }
+    ],
+    "evidence": "The retail constructor 0x00c6a870 builds cGameData at +0x0, cSpatialObject at +0x34 and cInteractionTarget at +0x108 (so cSpatialObject is 0xd4 bytes, 0x84 in the relaid header: the gap block stands for the difference), clears a byte at +0x120 and dwords at +0x124, +0x128 and +0x12c, and builds no timer. The destructor 0x00c6a970 releases +0x128. FUN_00d40cc0 is called with cHerd::mpNest (0x00d419ff: mov ecx,[ebx+0x160]) and copies the herd reference at +0x128. The footprint name is the one SPNest.cpp uses for +0x12c."
+  }
+}

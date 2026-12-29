@@ -6,12 +6,20 @@
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "cSPUILayout.h"
+#include "cSPVector3.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 extern "C" char g_13ec458[];
 extern "C" char vtbl_cEditorResource[];
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
+namespace SP { namespace Audio {
+struct cPlayerCityMusic_s00ea_d1a0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    bool LoadData(void*);  // 0x00eb0b70 (SP::Audio::cPlayerCityMusic::LoadData)
+}; } }
 struct cPlayerCityMusic_s00ea_cda0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetState(int);  // 0x00eacda0
 };
@@ -24,7 +32,6 @@ struct C_00ea4b40_s00ea26f0 {  // defined in SPGonzago/SPAudioCityMusicViewer.cp
     void FUN_00ea4b40();  // 0x00ea4b40
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-unsigned char __fastcall FUN_00eb0b70(void*, int, void*);  // 0x00eb0b70
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IWinProc;
 
@@ -65,7 +72,7 @@ struct Message {
     int      mField18;   // +0x18
 };
 struct cCityMusicLargeAssetView {
-    char DoMessage(int unused, Message* msg);                        // 0x00ea18c0 (ret 8)
+    bool DoMessage(int unused, Message* msg);                        // 0x00ea18c0 (ret 8)
 };
 // ---- items of slice s00ea0910 end
 
@@ -102,8 +109,13 @@ class cSPUILayout_s00ea_1900 : public cSPUILayout {
 public:
     void SetReloadCallback(void* pCallback, void* pOwner);  // 0x00810090 (cSPUILayout::SetReloadCallback)
 };
-class cSPAssetData : public IRefCounted {
+class AssetDataInterface {                  // SP::cISPAssetData's virtual interface (retail has a slot its header lacks)
 public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
     virtual void v14();
     virtual void v18();
     virtual void* GetMetadata();
@@ -115,16 +127,18 @@ public:
     virtual void v34();
     virtual void v38();
     virtual void v3c();
-    virtual IRefCounted* GetResourceKey(IRefCounted** ppOut, int a, int b, int c, int d);  // +0x40
+    virtual const EA::ResourceMan::Key& GetResourceKey();  // +0x40
+    EA::ResourceMan::Key mResourceKey;      // 0x04
 };
-struct Vec3_s00ea_1f90 { float mX, mY, mZ; };
+class cSPAssetData : public AssetDataInterface, public IRefCounted {  // reference counting interface at +0x10
+};
 class cPlayerCityMusic : public IRefCounted {
 public:
     virtual void v14();
     virtual void v18();
     virtual void v1c();
     virtual void v20();
-    virtual void SetPosition(Vec3_s00ea_1f90* pPos);  // +0x24
+    virtual void Start(const cSPVector3& position);  // +0x24
     void Play(bool bPlay);
     bool LoadData(void* pData);
     void PlayMelody(int a);
@@ -150,7 +164,7 @@ public:
 };
 class cCityMusicLargeAssetView_s00ea_1900 : public cSPUIWinProc_s00ea_1900 {
 public:
-    cCityMusicLargeAssetView_s00ea_1900();
+    cCityMusicLargeAssetView_s00ea_1900* Construct();          // 0x00ea1900
     ~cCityMusicLargeAssetView_s00ea_1900();
     void Hide();  // 0x00ea1b00 (cCityMusicLargeAssetView::Hide)
     void Update(int);
@@ -177,17 +191,11 @@ public:
 void* CenterWindowInRect(void* pLayout, void* pArea);
 extern "C" void SetWindowAreaToParent_00806bf0(IWindow* pWindow) throw(...);
 void ReloadCallback(cCityMusicLargeAssetView_s00ea_1900* pView, cSPUILayout_s00ea_1900* pLayout, bool bBind);
-class IResourceManager_s00ea_1f90 {
-public:
-    virtual void r00();
-    virtual void r04();
-    virtual void r08();
-    virtual bool Has(IRefCounted* pKey);  // +0x0c
-};
 void* GetResourceManager();
 bool IsMetadataValid(cSPAssetData* pData);
-struct cPlayerCityMusic_s00eb_0ea0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
-    cPlayerCityMusic_s00eb_0ea0();   // 0x00eb0ea0
+class cPlayerCityMusic_s00eb_0ea0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+public:
+    cPlayerCityMusic_s00eb_0ea0* Construct();   // 0x00eb0ea0
 };
 extern "C" char g_14426a0[];   // 0x014426a0
 extern "C" char g_1487214[];   // 0x01487214
@@ -197,68 +205,93 @@ void* GetResourceData(void* pObject);
 // ---- items of slice s00ea1900 end
 
 // @ 0x00ea18c0
-char cCityMusicLargeAssetView::DoMessage(int unused, Message* msg)
+bool cCityMusicLargeAssetView::DoMessage(int unused, Message* msg)
 {
-    if (msg->mType == 0x287259f6 && msg->mId == 0x74174c59) {
-        IMessageServer* server = (IMessageServer*)SP::MessageServer();
-        server->s14(0x14ac4938, 0, 0);
-        return 1;
-    } else {
-        return 0;
+    int matched = 0;
+    if (msg->mType == 0x287259f6) {
+        if (msg->mId == 0x74174c59) {
+            matched = 1;
+        }
     }
+    if (matched == 0) {
+        return false;
+    }
+    IMessageServer* server = (IMessageServer*)SP::MessageServer();
+    server->s14(0x14ac4938, 0, 0);
+    return true;
 }
 
-// @ 0x00ea1900
-cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
+// @ 0x00ea1900  the constructor, written out: retail stores the vtables itself
+// one polymorphic stand-in per vtable store the constructor makes
+#pragma pack(push, 1)
+struct Base0_s00ea1900 { virtual void f(); __forceinline Base0_s00ea1900() {} };
+struct Base1_s00ea1900 { virtual void f(); int m0; __forceinline Base1_s00ea1900(int v) { m0 = v; } };
+struct Base2_s00ea1900 { virtual void f(); __forceinline Base2_s00ea1900() {} };
+struct Base3_s00ea1900 { virtual void f(); __forceinline Base3_s00ea1900() {} };
+struct Base4_s00ea1900 { virtual void f(); __forceinline Base4_s00ea1900() {} };
+#pragma pack(pop)
+struct IAddRefAt0_s00ea1900 { virtual void AddRef(); virtual void Release(); };
+struct IAddRefAt1_s00ea1900 { virtual void v00(); virtual void AddRef(); virtual void Release(); };
+cCityMusicLargeAssetView_s00ea_1900* cCityMusicLargeAssetView_s00ea_1900::Construct()
 {
-    void** vt = (void**)this;
-    vt[1] = g_14426a0;
-    vt[2] = g_13ec458;
-    vt[3] = 0;
-    vt[0] = g_1487240;
-    vt[1] = g_1487224;
-    vt[2] = g_1487214;
-    mpLayout = nullptr;
-    mpMusic = nullptr;
-    mpWindow18 = nullptr;
-    mpWindow1c = nullptr;
-    mpWindow20 = nullptr;
-    mpWindow24 = nullptr;
-    mpWindow28 = nullptr;
-    mpWindow2c = nullptr;
-    mpAssetData = nullptr;
-    mIsVisible = 0;
-    mpViewer = nullptr;
-
-    cPlayerCityMusic* pMusic = nullptr;
-    void* pMemory = (void*)(intptr_t)operator new[](0x220, "Audio", 0, 0, 0, 0);
-    if (pMemory != nullptr)
-        pMusic = (cPlayerCityMusic*)::new (pMemory, 0) cPlayerCityMusic_s00eb_0ea0;
-
-    cPlayerCityMusic* pOldMusic = mpMusic;
-    if (pMusic != pOldMusic) {
-        if (pMusic != nullptr)
-            pMusic->AddRef();
-        mpMusic = pMusic;
-        if (pOldMusic != nullptr)
-            pOldMusic->Release();
+    int zero = 0;
+    int self = (int)this;
+    int& r = self;
+    ((Base0_s00ea1900*)((char*)r + 4))->Base0_s00ea1900::Base0_s00ea1900();
+    ((Base1_s00ea1900*)((char*)r + 8))->Base1_s00ea1900::Base1_s00ea1900(zero);
+    ((Base2_s00ea1900*)((char*)r + 0))->Base2_s00ea1900::Base2_s00ea1900();
+    ((Base3_s00ea1900*)((char*)r + 4))->Base3_s00ea1900::Base3_s00ea1900();
+    ((Base4_s00ea1900*)((char*)r + 8))->Base4_s00ea1900::Base4_s00ea1900();
+    *(int*)(r + 16) = zero;     // mpLayout
+    *(int*)(r + 20) = zero;     // mpParentWindow
+    *(int*)(r + 24) = zero;
+    *(int*)(r + 28) = zero;
+    *(int*)(r + 32) = zero;
+    *(int*)(r + 36) = zero;
+    *(int*)(r + 40) = zero;
+    *(int*)(r + 44) = zero;
+    *(int*)(r + 48) = zero;     // mpAssetData
+    *(unsigned char*)(r + 52) = (unsigned char)zero;
+    *(int*)(r + 56) = zero;     // mpMusic
+    *(int*)(r + 60) = zero;     // mpViewer
+    void* memory = (void*)operator new[](0x220, "Audio", zero, zero, (const char*)zero, zero);
+    int music;
+    if (memory != (void*)zero) {
+        music = (int)((cPlayerCityMusic_s00eb_0ea0*)memory)->Construct();
+    } else {
+        music = 0;
     }
-
-    cCityMusicViewer* pViewer = nullptr;
-    void* pViewerMemory = (void*)(intptr_t)operator new[](0x10c, "Audio", 0, 0, 0, 0);
-    if (pViewerMemory != nullptr)
-        pViewer = ::new (pViewerMemory, 0) cCityMusicViewer;
-
-    cCityMusicViewer* pOldViewer = mpViewer;
-    if (pViewer != pOldViewer) {
-        if (pViewer != nullptr)
-            pViewer->AddRef();
-        mpViewer = pViewer;
-        if (pOldViewer != nullptr)
-            pOldViewer->Release();
+    int oldMusic = *(int*)(r + 56);
+    if (music != oldMusic) {
+        if (music != zero) {
+            ((IAddRefAt0_s00ea1900*)music)->AddRef();
+        }
+        *(int*)(r + 56) = music;
+        if (oldMusic != zero) {
+            ((IAddRefAt0_s00ea1900*)oldMusic)->Release();
+        }
     }
-
-    ((Viewer*)mpViewer)->SetMusic((IFace*)mpMusic);
+    int viewerMemory = (int)operator new[](0x10c, "Audio", zero, zero, (const char*)zero, zero);
+    int viewer;
+    if (viewerMemory != zero) {
+        viewer = (int)::new ((void*)viewerMemory, 0) cCityMusicViewer;
+    } else {
+        viewer = 0;
+    }
+    int oldViewer = *(int*)(r + 60);
+    if (viewer != oldViewer) {
+        if (viewer != zero) {
+            ((IAddRefAt1_s00ea1900*)(viewer + 4))->AddRef();
+        }
+        *(int*)(r + 60) = viewer;
+        if (oldViewer != zero) {
+            ((IAddRefAt1_s00ea1900*)(oldViewer + 4))->Release();
+        }
+    }
+    int musicNow = *(int*)(r + 56);
+    int viewerNow = *(int*)(r + 60);
+    ((Viewer*)viewerNow)->SetMusic((IFace*)musicNow);
+    return (cCityMusicLargeAssetView_s00ea_1900*)r;
 }
 
 // ---- items of slice s00ea1a30 begin (lifted, byte-exact)
@@ -413,106 +446,298 @@ void cCityMusicLargeAssetView_s00ea_1900::ReleaseWindows()
     }
     mIsVisible = 0;
 }
+class cSPUILayout;
+struct Viewer_s00ea_4f00 { bool SetMusic(cSPUILayout *); };
 
+struct il2c_vc0_s00ea1c10 {
+    virtual void s0();
+};
+struct il2c_vc1_s00ea1c10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(int);
+};
+struct il2c_vc3_s00ea1c10 {
+    virtual void s0();
+};
+struct il2c_vc4_s00ea1c10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57();
+    virtual void s58(int);
+};
+struct il2c_vc6_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57();
+    virtual void s58(int);
+};
+struct il2c_vc7_s00ea1c10 {
+    virtual void s0();
+};
+struct il2c_vc8_s00ea1c10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc9_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct il2c_vc10_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct il2c_vc11_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc12_s00ea1c10 {
+    virtual void s0();
+};
+struct il2c_vc13_s00ea1c10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc14_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc15_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc16_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc17_s00ea1c10 {
+    virtual void s0();
+};
+struct il2c_vc18_s00ea1c10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc19_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc20_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc21_s00ea1c10 {
+    virtual void s0();
+};
+struct il2c_vc22_s00ea1c10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc23_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int);
+};
+struct il2c_vc24_s00ea1c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+extern "C" unsigned char g_013ffd4c[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00ea1c10
 void cCityMusicLargeAssetView_s00ea_1900::BindWindows()
 {
-    if (mIsVisible != 0)
-        return;
-
-    IWindow* pWindow = mpLayout->FindWindowByID(0xf3c6dc19u, 1);
-    IWindow* pOld = mpWindow18;
-    if (pWindow != pOld) {
-        if (pWindow != nullptr)
-            pWindow->AddRef();
-        mpWindow18 = pWindow;
-        if (pOld != nullptr)
-            pOld->Release();
+    int t1093, t1129;
+    int v_l16[4];
+    if (mIsVisible == 0) {
+        int t1006 = (int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID((unsigned int)(-205071335), true);
+        int t1009 = *(int*)&mpWindow18;
+        if (t1006 != t1009) {
+            if (t1006 != 0) {
+                ((il2c_vc0_s00ea1c10*)t1006)->s0();
+            }
+            *(int*)&mpWindow18 = t1006;
+            if (t1009 != 0) {
+                ((il2c_vc1_s00ea1c10*)t1009)->s1();
+            }
+        }
+        int t1023 = *(int*)&mpWindow18;
+        if (t1023 != 0) {
+            int t1025 = (int)this + 4;
+            ((il2c_vc2_s00ea1c10*)t1023)->s65((int)(hs_bind(t1025)));
+            SetWindowAreaToParent_00806bf0((IWindow*)(*(int*)&mpWindow18));
+        }
+        int t1035 = (int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(883700325, true);
+        int t1038 = *(int*)&mpWindow1c;
+        if (t1035 != t1038) {
+            if (t1035 != 0) {
+                ((il2c_vc3_s00ea1c10*)t1035)->s0();
+            }
+            *(int*)&mpWindow1c = t1035;
+            if (t1038 != 0) {
+                ((il2c_vc4_s00ea1c10*)t1038)->s1();
+            }
+        }
+        int t1052 = *(int*)&mpParentWindow;
+        if (t1052 != 0) {
+            if ((int)mpWindow18 != 0) {
+                int t1053 = *(int*)&mpWindow1c;
+                if (t1053 != 0) {
+                    ((il2c_vc5_s00ea1c10*)t1052)->s58(t1053);
+                    ((il2c_vc6_s00ea1c10*)(*(int*)&mpParentWindow))->s58((*(int*)&mpWindow18));
+                }
+            }
+        }
+        int t1067 = (int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(1406598697, true);
+        int t1070 = *(int*)&mpWindow20;
+        if (t1067 != t1070) {
+            if (t1067 != 0) {
+                ((il2c_vc7_s00ea1c10*)t1067)->s0();
+            }
+            *(int*)&mpWindow20 = t1067;
+            if (t1070 != 0) {
+                ((il2c_vc8_s00ea1c10*)t1070)->s1();
+            }
+        }
+        if ((int)mpWindow20 != 0) {
+            int t1084 = *(int*)&mpAssetData;
+            if (t1084 != 0) {
+                if (((int)((il2c_vc9_s00ea1c10*)t1084)->s3()) != 0) {
+                    t1093 = (int)((il2c_vc10_s00ea1c10*)(*(int*)&mpAssetData))->s3();
+                } else {
+                    t1093 = (int)g_013ffd4c;
+                }
+                ((il2c_vc11_s00ea1c10*)(*(int*)&mpWindow20))->s32(t1093);
+            }
+        }
+        int t1103 = (int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(1406598698, true);
+        int t1106 = *(int*)&mpWindow24;
+        if (t1103 != t1106) {
+            if (t1103 != 0) {
+                ((il2c_vc12_s00ea1c10*)t1103)->s0();
+            }
+            *(int*)&mpWindow24 = t1103;
+            if (t1106 != 0) {
+                ((il2c_vc13_s00ea1c10*)t1106)->s1();
+            }
+        }
+        if ((int)mpWindow24 != 0) {
+            int t1120 = *(int*)&mpAssetData;
+            if (t1120 != 0) {
+                if (((int)((il2c_vc14_s00ea1c10*)t1120)->s4()) != 0) {
+                    t1129 = (int)((il2c_vc15_s00ea1c10*)(*(int*)&mpAssetData))->s4();
+                } else {
+                    t1129 = (int)g_013ffd4c;
+                }
+                ((il2c_vc16_s00ea1c10*)(*(int*)&mpWindow24))->s32(t1129);
+            }
+        }
+        int t1139 = (int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID((unsigned int)(-1269390205), true);
+        int t1142 = *(int*)&mpWindow28;
+        if (t1139 != t1142) {
+            if (t1139 != 0) {
+                ((il2c_vc17_s00ea1c10*)t1139)->s0();
+            }
+            *(int*)&mpWindow28 = t1139;
+            if (t1142 != 0) {
+                ((il2c_vc18_s00ea1c10*)t1142)->s1();
+            }
+        }
+        int t1159 = (int)((il2c_vc19_s00ea1c10*)(*(int*)&mpAssetData))->s5();
+        int t1162 = *(int*)&mpWindow28;
+        if (t1162 != 0) {
+            if ((int)mpAssetData != 0) {
+                if (t1159 != 0) {
+                    ((il2c_vc20_s00ea1c10*)t1162)->s32(t1159);
+                }
+            }
+        }
+        int t1169 = (int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID((unsigned int)(-1269390214), true);
+        int t1172 = *(int*)&mpWindow2c;
+        if (t1169 != t1172) {
+            if (t1169 != 0) {
+                ((il2c_vc21_s00ea1c10*)t1169)->s0();
+            }
+            *(int*)&mpWindow2c = t1169;
+            if (t1172 != 0) {
+                ((il2c_vc22_s00ea1c10*)t1172)->s1();
+            }
+        }
+        if ((int)mpWindow2c != 0) {
+            int t1188 = *(int*)&mpAssetData;
+            if (t1188 != 0) {
+                (v_l16[0]) = (int)g_01667bac;
+                (v_l16[1]) = (int)g_01667bac;
+                (v_l16[2]) = (int)g_01667bae;
+                ((il2c_vc23_s00ea1c10*)t1188)->s8(((int)&v_l16));
+                ((il2c_vc24_s00ea1c10*)(*(int*)&mpWindow2c))->s32((v_l16[0]));
+                int t1204 = (v_l16[0]);
+                if ((((v_l16[2]) - t1204) & (-2)) > 2) {
+                    if (t1204 != 0) {
+                        operator delete[]((void *)t1204);
+                    }
+                }
+            }
+        }
+        ((Viewer_s00ea_4f00*)(*(int*)&mpViewer))->SetMusic((cSPUILayout *)(*(int*)&mpLayout));
+        mIsVisible = 1;
     }
-    if (mpWindow18 != nullptr) {
-        mpWindow18->GetParent();
-        SetWindowAreaToParent_00806bf0(mpWindow18);
-    }
-
-    pWindow = mpLayout->FindWindowByID(0x34ac3265u, 1);
-    pOld = mpWindow1c;
-    if (pWindow != pOld) {
-        if (pWindow != nullptr)
-            pWindow->AddRef();
-        mpWindow1c = pWindow;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-    if (mpAssetData != nullptr && mpWindow18 != nullptr && mpWindow1c != nullptr) {
-        mpAssetData->v14();
-        mpAssetData->v18();
-    }
-
-    pWindow = mpLayout->FindWindowByID(0x53d6fe29u, 1);
-    pOld = mpWindow20;
-    if (pWindow != pOld) {
-        if (pWindow != nullptr)
-            pWindow->AddRef();
-        mpWindow20 = pWindow;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-    if (mpWindow20 != nullptr && mpAssetData != nullptr) {
-        void* pName = mpAssetData->GetMetadata();
-        const wchar_t* pText = pName != nullptr ? kMissingText : kMissingText;
-        mpWindow20->SetText(pText);
-    }
-
-    pWindow = mpLayout->FindWindowByID(0x53d6fe2au, 1);
-    pOld = mpWindow24;
-    if (pWindow != pOld) {
-        if (pWindow != nullptr)
-            pWindow->AddRef();
-        mpWindow24 = pWindow;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-    if (mpWindow24 != nullptr && mpAssetData != nullptr) {
-        void* pName = mpAssetData->GetMetadata();
-        const wchar_t* pText = pName != nullptr ? kMissingText : kMissingText;
-        mpWindow24->SetText(pText);
-    }
-
-    pWindow = mpLayout->FindWindowByID(0xb456a483u, 1);
-    pOld = mpWindow28;
-    if (pWindow != pOld) {
-        if (pWindow != nullptr)
-            pWindow->AddRef();
-        mpWindow28 = pWindow;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-    void* pMetadata = nullptr;
-    if (mpAssetData != nullptr)
-        pMetadata = mpAssetData->GetMetadata();
-    if (mpWindow28 != nullptr && pMetadata != nullptr) {
-        mpWindow28->SetText(kMissingText);
-    }
-
-    pWindow = mpLayout->FindWindowByID(0xb456a47au, 1);
-    pOld = mpWindow2c;
-    if (pWindow != pOld) {
-        if (pWindow != nullptr)
-            pWindow->AddRef();
-        mpWindow2c = pWindow;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-    if (mpWindow2c != nullptr && mpAssetData != nullptr) {
-        void* pName = nullptr;
-        mpAssetData->GetName(&pName);
-        mpWindow2c->SetText(kMissingText);
-        if (pName != nullptr)
-            operator delete[](pName);
-    }
-
-    mpViewer->Init(mpLayout);
-    mShown35 = 1;
 }
 
 // @ 0x00ea1ee0
@@ -552,45 +777,33 @@ void ReloadCallback(cCityMusicLargeAssetView_s00ea_1900* pView, cSPUILayout_s00e
         pView->ReleaseWindows();
 }
 
+// What EA::AutoRefCount<T>'s assignment does, for the members this class still declares as plain pointers.
+template <class T> inline void AssignRef(T*& slot, T* pObject)
+{
+    if (pObject != slot) {
+        T* const pOld = slot;
+        if (pObject != nullptr)
+            pObject->AddRef();
+        slot = pObject;
+        if (pOld != nullptr)
+            pOld->Release();
+    }
+}
+
 // @ 0x00ea1f90
 bool cCityMusicLargeAssetView_s00ea_1900::Show(IWindow* pParent, cSPAssetData* pData, int unused2, int unused3, int unused4)
 {
     mShown35 = 1;
-
-    cSPAssetData* pOldData = mpAssetData;
-    if (pData != pOldData) {
-        if (pData != nullptr)
-            pData->AddRef();
-        mpAssetData = pData;
-        if (pOldData != nullptr)
-            pOldData->Release();
-    }
-
-    IWindow* pOldParent = mpParentWindow;
-    if (pParent != pOldParent) {
-        if (pParent != nullptr)
-            pParent->AddRef();
-        mpParentWindow = pParent;
-        if (pOldParent != nullptr)
-            pOldParent->Release();
-    }
+    AssignRef(mpAssetData, pData);
+    AssignRef(mpParentWindow, pParent);
 
     InitLayout();
 
-    IRefCounted* pKey = nullptr;
-    IResourceManager_s00ea_1f90* pManager = (IResourceManager_s00ea_1f90*)SP::ResourceManager();
-    if (pKey != nullptr) {
-        IRefCounted* pTemp = pKey;
-        pKey = nullptr;
-        pTemp->Release();
-    }
-    if (pManager->Has(pData->GetResourceKey(&pKey, 0, 0, 0, 0))) {
-        FUN_00eb0b70(mpMusic, 0, pKey);
+    EA::AutoRefCount<EA::ResourceMan::Resource> pRes;
+    if (SP::ResourceManager()->GetResource(pData->GetResourceKey(), pRes.AsPPTypeParam(), 0, 0, 0, 0)) {
+        ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)mpMusic)->LoadData(pRes.mpObject);
         ((cPlayerCityMusic_s00ea_cda0*)mpMusic)->SetState(0x7b1e9d20);
-        Vec3_s00ea_1f90 pos = { 0.0f, 0.0f, 0.0f };
-        mpMusic->SetPosition(&pos);
+        mpMusic->Start(cSPVector3(0.0f, 0.0f, 0.0f));
     }
-    if (pKey != nullptr)
-        pKey->Release();
     return true;
 }

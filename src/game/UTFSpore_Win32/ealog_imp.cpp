@@ -230,7 +230,12 @@ struct RBTreeMap {
     void     DoNukeSubtree(RBNode* node);
     RBNode** find(RBNode** out, const char** key);
     RBNode** erase(RBNode** outNext, RBNode* pos);
-    RBNode** DoInsertValueImpl(RBNode** out, RBNode* parent, const void* value, char hasParent);
+    struct NodeRef {
+        RBNode* mpNode;
+        NodeRef() {}
+        NodeRef(RBNode* node) : mpNode(node) {}
+    };
+    NodeRef DoInsertValueImpl(RBNode* parent, const void* value, char hasParent);
     void     DoInsertValue(RBNode** out, const void* value);
     InsertResult DoInsertValue(const void* value, InsertTag);
 };
@@ -550,7 +555,7 @@ TraceServer::~TraceServer()
 namespace EA { namespace Trace {
 ILogManager* GetLogManager()
 {
-    TraceServer* p = new ("Debug/EATrace/TraceServer", 0, 0, 0, 0) TraceServer;
+    TraceServer* p = new ("Debug/EATrace/LogManager", 0, 0, 0, 0) TraceServer;
     p->Init();
     return (ILogManager*)p->AsTracer();
 }
@@ -620,47 +625,60 @@ void EA::Trace::UpdateLogFilters()
     p->UpdateLogFilters();
 }
 
+namespace {
+// EA::Thread::AutoMutex: holds the mutex for the lifetime of the object.
+struct AutoMutex {
+    explicit AutoMutex(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(g_timeoutP); }
+    ~AutoMutex() { mMutex.Unlock(); }
+    EA::Thread::Mutex& mMutex;
+};
+}
+
 // @ 0x009234f0
 int EA::Trace::Server::TraceVaList(const EA::Trace::TraceHelper& sender, const char* fmt, char* ap)
 {
-    char buf[256];
-    if (fmt == 0) {
+    int heapResult = 0;
+    if (!fmt)
         return 0;
-    }
-    mMutex.Lock(g_timeoutP);
-    if (mbIsReporting) {
-        mMutex.Unlock();
+
+    AutoMutex lock(mMutex);
+    if (mbIsReporting)
         return 0;
-    }
-    unsigned r = 0;
-    int n = Vsnprintf8(buf, 0x100, fmt, ap);
-    buf[255] = 0;
-    if (n >= -1) {
-        if (n >= 0 && n < 0x100) {
-            r = Trace(sender, buf);
+
+    const int kStackBufferSize = 256;
+    char stackBuffer[kStackBufferSize];
+    int result;
+    const void* traced;   // non-null once the message went out, then result holds the answer
+    int length = Vsnprintf8(stackBuffer, kStackBufferSize, fmt, ap);
+    stackBuffer[kStackBufferSize - 1] = 0;
+    if (length >= -1) {
+        if (length >= 0 && length < kStackBufferSize) {
+            result = Trace(sender, stackBuffer);
+            traced = stackBuffer;
         } else {
-            if (n >= 0) {
-                int sz = mnHeapBufferSize;
-                if (sz <= n) {
-                    if (sz < n) {
-                        do {
-                            sz = mnHeapBufferSize * 2;
-                            mnHeapBufferSize = sz;
-                        } while (sz < n);
-                    }
-                    operator delete[](mpHeapBuffer);
-                    mpHeapBuffer = (char*)operator new[]((unsigned)mnHeapBufferSize, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0);
-                }
+            if (length >= 0 && mnHeapBufferSize <= length) {
+                while (mnHeapBufferSize < length)
+                    mnHeapBufferSize *= 2;
+                delete[] mpHeapBuffer;
+                mpHeapBuffer = new ("EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0) char[mnHeapBufferSize];
             }
-            n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, ap);
+            length = Vsnprintf8(mpHeapBuffer, mnHeapBufferSize, fmt, ap);
             mpHeapBuffer[mnHeapBufferSize - 1] = 0;
-            if (n >= -1) {
-                r = Trace(sender, mpHeapBuffer);
+            if (length >= -1) {
+                heapResult = Trace(sender, mpHeapBuffer);
+                result = heapResult;
+                traced = &lock.mMutex;
+            } else {
+                traced = 0;
             }
         }
+    } else {
+        heapResult = 0;   // the format call failed
+        traced = 0;
     }
-    mMutex.Unlock();
-    return r;
+    if (!traced)
+        return heapResult;
+    return result;
 }
 
 // @ 0x00923630
@@ -971,13 +989,20 @@ void* AppendSprintf(void* out, const char* fmt, ...)
 }
 
 // @ 0x00923de0
-EA::Trace::RBNode** EA::Trace::RBTreeMap::DoInsertValueImpl(EA::Trace::RBNode** out, EA::Trace::RBNode* parent, const void* value, char hasParent)
+EA::Trace::RBTreeMap::NodeRef EA::Trace::RBTreeMap::DoInsertValueImpl(EA::Trace::RBNode* parent, const void* value, char hasParent)
 {
     int color;
-    if (!hasParent && parent != (EA::Trace::RBNode*)&mAnchor && _stricmp(*(const char**)value, parent->mpKey) >= 0)
-        color = 1;
-    else
+    do {
+        if (!hasParent && parent != (EA::Trace::RBNode*)&mAnchor) {
+            const char* parentKey = parent->mpKey;
+            const char* key = *(const char**)value;
+            if (_stricmp(key, parentKey) >= 0) {
+                color = 1;
+                break;
+            }
+        }
         color = 0;
+    } while (0);
     EA::Trace::RBNode* node = (EA::Trace::RBNode*)mpAllocator->Alloc(0x18, 0, (unsigned int)mnFlags);
     const char** pKey = &node->mpKey;
     if (pKey) {
@@ -985,10 +1010,8 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::DoInsertValueImpl(EA::Trace::RBNode** 
         *(int*)(pKey + 1) = *(int*)((char*)value + 4);
     }
     RBTreeInsert_009216a0(node, parent, &mAnchor, color);
-    EA::Trace::RBNode** pOut = out;
     mnSize++;
-    *pOut = node;
-    return out;
+    return NodeRef(node);
 }
 
 // @ 0x00923e70
@@ -1077,15 +1100,20 @@ EA::Trace::InsertResult EA::Trace::RBTreeMap::DoInsertValue(const void* value, E
     }
     bool doInsert = true;
     EA::Trace::RBNode* out;
+    // the callee returns its node through a hidden first argument; called with that pointer spelled out
+    typedef RBNode** (EA::Trace::RBTreeMap::*InsertImpl)(RBNode** out, RBNode* parent, const void* value, char hasParent);
+    InsertImpl insert = reinterpret_cast<InsertImpl>(&RBTreeMap::DoInsertValueImpl);
     if (!atBegin) {
-        if (_stricmp(spot->mpKey, *(const char**)value) < 0)
-            DoInsertValueImpl(&out, parent, value, 0);
+        const char* key = *(const char**)value;
+        const char* spotKey = spot->mpKey;
+        if (_stricmp(spotKey, key) < 0)
+            (this->*insert)(&out, parent, value, 0);
         else {
             out = 0;
             doInsert = false;
         }
     } else {
-        DoInsertValueImpl(&out, spot, value, 0);
+        (this->*insert)(&out, spot, value, 0);
     }
     if (doInsert)
         return EA::Trace::InsertResult(out, true);
@@ -1283,43 +1311,62 @@ void EA::Trace::LogFilterGroupLevels::AddGroupLevel(char const * group, int leve
         mGlobalLevel = level;
     }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s009246c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_gm1_s009246c0 { void m(unsigned int); };
+typedef void (il2c_gm1_s009246c0::*il2c_gp1_s009246c0)(unsigned int);
+extern "C" unsigned char g_0143dd9c[];
+extern "C" unsigned char g_0143dec8[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
 // @ 0x009246c0
 EA::Trace::ILogFilter * EA::Trace::LogFilterGroupLevels::Clone()
 {
-    LogFilterGroupLevels* p = (LogFilterGroupLevels*)operator new[](0x3c, "EATrace/LogFilterGroupLevels/LogFilterGroupLevels", 0, 0, 0, 0);
-    if (p) {
-        *(void**)p = g_vtbl_LogFilterGroupLevels;
-        p->mnRefCount = 0;
-        p->mName.mpBegin = &(*(char*)&gEmptyString16);
-        p->mName.mpEnd = &(*(char*)&gEmptyString16);
-        p->mName.mpCapacity = &(*(char*)&gEmptyString16) + 1;
-        p->mGlobalLevel = 1;
-        ICoreAllocator* a = (ICoreAllocator*)GetDefaultAllocatorX();
-        EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&p->mGroupLevelMap;
-        eastl::rbtree_node_base* an = &tree->mAnchor;
-        an->mpNodeRight = 0;
-        an->mpNodeParent = 0;
-        an->mColor = 0;
-        tree->mpAllocator = a;
-        tree->mnFlags = 0;
-        an->mpNodeLeft = an;
-        an->mpNodeRight = an;
-        an->mpNodeParent = 0;
-        an->mColor = 0;
-        tree->mnSize = 0;
+    char v_l1;
+    int t1005 = 0;
+    int t1010 = (int)operator new[](60, (char const *)g_0143dec8, (int)t1005, (unsigned int)t1005, (char const *)t1005, (int)t1005);
+    if (t1010 != t1005) {
+        *(int*)t1010 = (int)g_0143dd9c;
+        *(int*)((char*)t1010 + 4) = t1005;
+        _ReadWriteBarrier();
+        char* op1 = (char*)t1010 + 8;
+        *(int*)op1 = (int)g_01667bac;
+        *(int*)(op1 + 4) = (int)g_01667bac;
+        *(int*)(op1 + 8) = (int)g_01667bad;
+        *(int*)((char*)t1010 + 24) = 1;
+        int t1012 = (int)GetDefaultAllocatorX();
+        int t1015 = t1010 + 32;
+        memset((void*)t1015, 0, 16);
+        *(int*)((char*)t1010 + 52) = t1012;
+        *(int*)((char*)t1010 + 56) = t1005;
+        *(int*)t1015 = t1015;
+        *(int*)((char*)t1010 + 36) = t1015;
+        *(int*)((char*)t1010 + 40) = t1005;
+        *(unsigned char*)((char*)t1010 + 44) = (unsigned char)((unsigned char)t1005);
+        *(int*)((char*)t1010 + 48) = t1005;
+    } else {
+        t1010 = 0;
     }
-    LogFilterGroupLevels* r = p ? p : 0;
-    r->SetName(GetName());
-    char nul = 0;
-    r->AddGroupLevel(&nul, mGlobalLevel);
-    EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
-    eastl::rbtree_node_base* n = tree->mAnchor.mpNodeLeft;
-    while (n != &tree->mAnchor) {
-        r->AddGroupLevel(((EA::Trace::RBNode*)n)->mpKey, ((EA::Trace::RBNode*)n)->mnValue);
-        n = (eastl::rbtree_node_base*)((void* (*)(void* node))&RBTreeIncrement)(n);
+    int t1021 = (int)(*(int*)t1010 + 24); int& ax1 = t1021;
+    (((il2c_gm1_s009246c0*)t1010)->*(*(il2c_gp1_s009246c0*)&(*(int*)ax1)))((unsigned int)(((int)((il2c_vc0_s009246c0*)this)->s7())));
+    *(unsigned char*)&(v_l1) = (unsigned char)((unsigned char)t1005);
+    ((EA::Trace::LogFilterGroupLevels*)t1010)->AddGroupLevel((char const *)((unsigned int)&v_l1), (int)mGlobalLevel);
+    int t1036 = *(int*)((char*)this + 36);
+    int t1037 = (int)this + 32;
+    if (t1036 != t1037) {
+        do {
+            ((EA::Trace::LogFilterGroupLevels*)t1010)->AddGroupLevel((char const *)((unsigned int)*(int*)((char*)t1036 + 16)), (int)((unsigned int)*(int*)((char*)t1036 + 20)));
+            t1036 = (int)::RBTreeIncrement((::RBNode*)t1036);
+        } while (t1036 != t1037);
     }
-    return r;
+    return (EA::Trace::ILogFilter *)(t1010);
 }
 
 // Workaround for shared header EA/Trace/IServer.h having unnamed slot_0..slot_14,
@@ -1545,8 +1592,9 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
             struct tm* tmv = _gmtime64(&secs);
             char buf[32];
             if (mnFlags & kFlagIncludeMs) {
-                size_t n = strftime(buf, 32, "%H:%M:%S", tmv);
-                sprintf(buf + n, ":%03I64d ", ms);
+                size_t n = strftime(buf, sizeof(buf), "%H:%M:%S", tmv);
+                char* fraction = buf + n;
+                sprintf(fraction, ":%03d ", ms);  // retail's format prints the low half of the 64-bit value
             } else {
                 strftime(buf, 32, "%H:%M:%S ", tmv);
             }

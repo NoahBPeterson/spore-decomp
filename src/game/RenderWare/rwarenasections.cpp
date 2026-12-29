@@ -4,6 +4,7 @@
 
 #include "types.h"
 #include <string.h>
+#include "rw/ResourceDescriptor.h"
 void rw_BaseResourceSetupTypeRegPtrs(int *);
 
 typedef unsigned char      uint8;
@@ -644,10 +645,13 @@ void rw::core::arena::ArenaSectionAtoms::SetAtomTableAndUnfixIt(void* table, rwA
 // ------------------------------------------------------------------ all sections
 // The size of the four sections and the manifest that lists them. The types section always holds 5
 // built-in types and the external arenas section 3 built-in arenas.
+inline rw::BaseResourceDescriptor::BaseResourceDescriptor(unsigned int nSize, unsigned int nAlignment) : m_size(nSize), m_alignment(nAlignment) {}
+inline rw::ResourceDescriptor::ResourceDescriptor(unsigned int nSize, unsigned int nAlignment) { m_baseResourceDescriptors[0] = rw::BaseResourceDescriptor(nSize, nAlignment); }
+
 // @ 0x011e4dd0
-ResourceDescriptor_s011e4a20 __cdecl rw_section_init_combined(uint32 typeCount, uint32, uint32 arenaCount)
+rw::ResourceDescriptor __cdecl rw_section_init_combined(uint32 typeCount, const uint32*, uint32 arenaCount, ArenaObject**)
 {
-    return ResourceDescriptor_s011e4a20(SubReferencesDescriptor().Size()
+    return rw::ResourceDescriptor(SubReferencesDescriptor().Size()
                                   + TypesDescriptor(typeCount + 5).Size()
                                   + ExternalArenasDescriptor(arenaCount + 3).Size()
                                   + ManifestDescriptor(4).Size()

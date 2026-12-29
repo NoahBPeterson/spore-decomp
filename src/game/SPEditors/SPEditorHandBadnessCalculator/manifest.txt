@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPEditorHandBadnessCalculator.cpp  ?CalculateBadness@cSPEditorHandBadnessCalculator@SP@@UAEMPAVcSPEditorLimbJoint_s005a_7d00@2@UcSPVector3@2@11@Z  005a85f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorHandBadnessCalculator.cpp  ?AsInterface@cSPEditorHandBadnessCalculator_s005a_8d20@SP@@QAEPAXI@Z  005a8e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

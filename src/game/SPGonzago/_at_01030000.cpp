@@ -338,7 +338,7 @@ struct Behavior {                               // large behaviour/editor subjec
     bool FUN_00abf640(int value);               // 0x00abf640
     void baseRemoveAgent(RemoveArgs args);      // 0x00abedb0
 
-    int  FUN_01033f50();
+    int  Action();
     void FUN_01034260(int deathType);
     void FUN_01034950(int mode, int unused);
     void FUN_01034b90(void* star);
@@ -514,38 +514,42 @@ struct cSpaceRenderLayer_s01035000 : ILayer_s01035000
 // @ 0x01030b70
 int EconomyTuning::ComputeAmount(float amount, float* out)
 {
-    int count = 0;
-    float* values = 0;
-    float factor = 0.0f;
-    SP::GetPropertyAsFloatArray(mProperties.mpObject, 0x5e90ecf, &count, &values);
-    if (count > 0) {
-        int index = f0102f820(amount);
-        int last = count - 1;
-        factor = values[(index < last) ? index : last];
-    }
-    Inventory* inventory = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
-    amount = inventory->mField540;
-    amount = inventory->mSub.GetValue() - amount;
-    GameNounManager* manager = (GameNounManager*)SP::NounManager();
-    NounVector* nouns = manager->GetGameDataVector(
-        (NounFilter)&CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(PropertyObject*))&FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
-    for (SpaceObject** object = nouns->mpBegin; object != nouns->mpEnd; ++object) {
-        SpaceObject* noun = *object;
-        if (noun->mType714 == 3) {
-            float value = noun->mField540;
-            amount = (noun->mSub.GetValue() - value) + amount;
+    struct Local {
+        // min that picks one of two references, as EASTL's does
+        static __forceinline const int& Min(const int& a, const int& b) { return b < a ? b : a; }
+        static __forceinline const float& Min(const float& a, const float& b) { return b < a ? b : a; }
+        // the space left: the sub-object's value (its vtable slot 0x58) less the amount already used
+        static __forceinline float SpaceLeft(InvSub& sub, float used)
+        {
+            return ((float (__thiscall*)(InvSub*))(*(void***)&sub)[0x58 / 4])(&sub) - used;
         }
+    };
+    // The first argument is really an empire: the callers pass one, and 0x0102f820 takes one.
+    SP::cEmpire* empire = *(SP::cEmpire**)&amount;
+    float price = 0.0f;
+    float* values = 0;
+    int count = 0;
+    SP::GetPropertyAsFloatArray(mProperties.mpObject, 0x5e90ecf, &count, &values);
+    if (count > 0)
+        price = values[Local::Min(count - 1, ((int (__cdecl*)(SP::cEmpire*))f0102f820)(empire))];
+    Inventory* inventory = (Inventory*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
+    float room = Local::SpaceLeft(inventory->mSub, inventory->mField540);
+    GameNounManager* manager = (GameNounManager*)SP::NounManager();
+    SPVector<SpaceObject*>& ships = *(SPVector<SpaceObject*>*)&manager->GetGameDataVector(
+        (NounFilter)&CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(PropertyObject*))&FUN_00ad48b0, FUN_00b1e500, 0x18ebadc)->mpBegin;
+    for (SpaceObject** it = ships.mpBegin; it != ships.mpEnd; ++it) {
+        SpaceObject* ship = *it;
+        if (ship->mType714 == 3)
+            room += Local::SpaceLeft(ship->mSub, ship->mField540);
     }
-    int result = RoundUp(amount * factor);
-    if (factor > g_zero) {
-        int empire = ((cEmpire_s00c3_0cb0*)SP::GetPlayerEmpire())->FUN_00c30cb0();
-        float limit = (float)((empire < result) ? empire : result) / factor;
-        amount = (amount > limit) ? limit : amount;
-        result = RoundUp(amount * factor);
+    int cost = SseCeilToInt(room * price);
+    if (price > g_zero) {
+        room = Local::Min(room, (float)Local::Min(cost, ((cEmpire_s00c3_0cb0*)SP::GetPlayerEmpire())->FUN_00c30cb0()) / price);
+        cost = SseCeilToInt(room * price);
     }
     if (out)
-        *out = amount;
-    return result;
+        *out = room;
+    return cost;
 }
 
 float gCachedSlotValues[42];

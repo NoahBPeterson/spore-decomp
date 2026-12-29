@@ -2,3 +2,7 @@
 016acf60 SP::debugKeyBuffer
 016ad060 gspAppDataGlobals
 015a5c20 gCatalogFileName
+013fc850 g_fmtPctS
+016ad068 g_zero2
+016ad174 g_zero9
+016ad070 g_def3v

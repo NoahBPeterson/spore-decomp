@@ -52,6 +52,7 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
 };
 namespace EA { namespace IO {
 struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    MemoryStreamOps(void*, void*, int);  // 0x0093c270
     void SetResize(int, float);  // 0x0093bb40
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -873,103 +874,10 @@ struct SFV {
 // ---- items of slice s0082cd30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
-struct RbNodeBase {
-    RbNodeBase* mpNodeRight;    // +0x00
-    RbNodeBase* mpNodeLeft;     // +0x04
-    RbNodeBase* mpNodeParent;   // +0x08
-    uint32_t mColor;            // +0x0c
-};
-template<class K, class V> struct RbNode : RbNodeBase {
-    K first;                    // +0x10
-    V second;                   // +0x14
-};
-template<class K, class V> struct RbPair {
-    K first; V second;
-    RbPair(const K& k, const V& v) : first(k), second(v) {}
-    struct InitializeKey {};
-    RbPair(const K& k, InitializeKey) : first(k) {}
-};
-struct RbIterBase {
-    RbNodeBase* mpNode;
-    RbIterBase() : mpNode(0) {}
-    RbIterBase(RbNodeBase* n) : mpNode(n) {}
-    RbIterBase(const RbIterBase& o) : mpNode(o.mpNode) {}
-    RbIterBase(const RbIterBase& o, int& mappedValue) : mpNode(o.mpNode) { mappedValue = 0; }
-};
-struct ForceTag {
-    bool mValue;
-    ForceTag(bool v) : mValue(v) {}
-};
-template<class K, class V, class D> struct RbTreeMap {
-    typedef RbNode<K, V> node_type;
-    typedef RbPair<K, V> value_type;
-    uint32_t mAllocator;        // +0x00
-    RbNodeBase mAnchor;         // +0x04 (header node; root is mAnchor.mpNodeParent)
-    uint32_t mnSize;            // +0x14
-    uint32_t mCompare;          // +0x18
-
-    RbIterBase lower_bound(const K& key)
-    {
-        node_type* pCurrent = static_cast<node_type*>(mAnchor.mpNodeParent);
-        node_type* pRangeEnd = static_cast<node_type*>(&mAnchor);
-        while (pCurrent) {
-            if (!(pCurrent->first < key)) {
-                pRangeEnd = pCurrent;
-                pCurrent = static_cast<node_type*>(pCurrent->mpNodeLeft);
-            } else {
-                pCurrent = static_cast<node_type*>(pCurrent->mpNodeRight);
-            }
-        }
-        return RbIterBase(pRangeEnd);
-    }
-
-    RbIterBase end() { return RbIterBase(&mAnchor); }
-
-    RbIterBase insert(RbIterBase position, const value_type& value)
-    {
-        return static_cast<D*>(this)->DoInsertValue(position, value, ForceTag(false));
-    }
-
-    __forceinline V& operator[](const K& key)     // inlined into the Index wrappers below
-    {
-        RbIterBase itLower(lower_bound(key));
-        if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
-            itLower = insert(itLower, value_type(key, V()));
-        }
-        return static_cast<node_type*>(itLower.mpNode)->second;
-    }
-};
-struct SerObject;
-struct Slot16 {
-    uint32_t a, b, c, d;
-    Slot16() : a(0), b(0), c(0), d(0) {}
-};
-struct XmlIdMap : RbTreeMap<uint32_t, Slot16, XmlIdMap> {               // mXMLIDToObject
-    // eastl::rbtree::DoInsertValue (thiscall, hidden return slot, iterator by value)
-    RbIterBase DoInsertValue(RbIterBase position, const value_type& value, ForceTag bForceToLeft); // 0x0082CAC0
-    Slot16& Index(const uint32_t& key);                                                            // 0x0082DAE0
-};
-struct ObjectBindingMap : RbTreeMap<SerObject*, int, ObjectBindingMap> { // mObjectBindings
-    RbIterBase DoInsertValue(RbIterBase position, const value_type& value, ForceTag bForceToLeft); // 0x0082CB90
-    int& Index(SerObject* const& key);                                                             // 0x0082DB80
-};
-struct Prop;
-struct SerObject {              // Pool12 record
-    const wchar_t* mpClassId;   // +0x00 "clsid"
-    const wchar_t* mpAttr2;     // +0x04
-    Prop* mpProps;              // +0x08
-};
-struct Prop {                   // Pool16 record
-    uint32_t mId;               // +0x00 "propid"
-    uint16_t mType;             // +0x04
-    uint16_t mCount;            // +0x06
-    Value* mpValues;            // +0x08
-    Prop* mpNext;               // +0x0c
-};
 // ---- items of slice s0082cd30 end
 
 // ---- items of slice s0082dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_d3d;            // 0x16f89d0
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;  // 0x16f89d0
 void* g_counter = 0;        // 0x16f6e78
 struct ImgHolder { int mDummy; void GetImageResource(void* r); };
 struct LayerWinProc {
@@ -992,15 +900,18 @@ struct Stream {
   virtual void s0();
   virtual void AddRef();
   virtual void Release();
-  Stream* Ctor(void*, void*, void*);          // 0x93c270
 };
 struct Q4 { int a, b, c, d; };
+namespace EA { namespace IO { class IStream; } namespace XML { struct Token; } }
+class cSPUISerializeHelper {  // defined in Spui/SPUISerialization.cpp
+public:
+  cSPUISerializeHelper(EA::IO::IStream* pStream, EA::XML::Token* tokenList);  // 0x0082c810
+  bool ProcessTokens();                                                       // 0x0082dc00
+};
 struct LayoutMgr {
   Q4 q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15;
   int extra;
-  void Ctor(void*, void*);                    // 0x82c810
   void Dtor();                                // 0x82c5a0
-  bool ProcessTokens();                       // 0x82dc00
 };
 typedef void (__stdcall *DrawProc)(void*, void*, int*, int);
 // ---- items of slice s0082dc00 end
@@ -1101,44 +1012,17 @@ void LinearAllocator::Next() {
   mB = f;
 }
 
-// @ 0x0082dae0
-Slot16& XmlIdMap::Index(const uint32_t& key)
-{
-    RbIterBase itLower(lower_bound(key));
-    if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
-        itLower = insert(itLower, value_type(key, Slot16()));
-    }
-    return static_cast<node_type*>(itLower.mpNode)->second;
-}
-
-// @ 0x0082db80
-int& ObjectBindingMap::Index(SerObject* const& key)
-{
-    RbIterBase itLower(lower_bound(key));
-    if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
-        value_type v(key, value_type::InitializeKey());
-        RbIterBase inserted = DoInsertValue(RbIterBase(itLower, v.second), v, ForceTag(false));
-        itLower.mpNode = inserted.mpNode;
-    }
-    return static_cast<node_type*>(itLower.mpNode)->second;
-}
-
-// @ 0x0082dc00
-void LayerWinProcInit()
-{
-}
-
 // @ 0x0082e1d0
 extern "C" bool __cdecl LayerProc1(char* p) throw(...)
 {
   if (*(void**)(p + 0x1c)) {
     void* m = operator new[](0x24, (char const*)kAllocNameUI, 0, 0, 0, 0);
-    Stream* s = m ? ((Stream*)m)->Ctor(0, 0, (void*)"UTF/MemoryStream") : 0;
+    Stream* s = (Stream*)new (m) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream");
     if (s) s->AddRef();
     ((EA::IO::MemoryStreamOps*)s)->SetResize(1, 1.0f);
     LayoutMgr mgr;
-    mgr.Ctor(s, *(void**)(p + 0x1c));
-    if (!mgr.ProcessTokens()) {
+    ((cSPUISerializeHelper*)&mgr)->cSPUISerializeHelper::cSPUISerializeHelper((EA::IO::IStream*)s, *(EA::XML::Token**)(p + 0x1c));
+    if (!((cSPUISerializeHelper*)&mgr)->ProcessTokens()) {
       mgr.Dtor();
       if (s) s->Release();
       return false;
@@ -1169,11 +1053,11 @@ void LayerProcDraw(void* a1, void* a2, int a3)
 {
   (void)a2;
   int* c = (int*)g_counter;
-  void** vt = *(void***)g_d3d;
+  void** vt = *(void***)g_d3dDevice;
   if (a3)
-    ((DrawProc)vt[0x178 / 4])(g_d3d, a1, c + 1, c[0] * 6);
+    ((DrawProc)vt[0x178 / 4])(g_d3dDevice, a1, c + 1, c[0] * 6);
   else
-    ((DrawProc)vt[0x1b4 / 4])(g_d3d, a1, c + 1, c[0] * 6);
+    ((DrawProc)vt[0x1b4 / 4])(g_d3dDevice, a1, c + 1, c[0] * 6);
 }
 
 // @ 0x0082e340

@@ -18,7 +18,9 @@ extern "C" char g_146c56c[];
 extern "C" char g_013f94d4[];            // 0x013f94d4
 
 #include "SP/GameNounManagerHelpers.h"
+#include "EA/Variant.h"
 #include "game/types.h"
+#include "SP/cIModelWorld.h"
 #include "sse_helpers.h"
 #include "SP/cGameData.h"
 #include "SP/DirtyState.h"
@@ -56,6 +58,8 @@ extern "C" char g_013f94d4[];            // 0x013f94d4
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cEditorModelParser.h"
+#include "SP/cInteractionAgent.h"
+#include "SP/cIModelWorld.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -212,6 +216,7 @@ public:
     void SetModelState(int nState, bool bForce);
     bool InitFromDefinition(void* pData, int a, uint flags);
     void Destroy(int bDelete);
+    void Destroy();
     void Shutdown();
     void AttachEffect(void* pEffect);
     void ClearEffectState();
@@ -252,6 +257,14 @@ struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
     void Release() { (**(void (__thiscall**)(void*))(*(void***)this + 1))(this); }
 };
+namespace RetailInteractableObject {
+class cInteractableObject {  // defined in SPGonzago/SPInteractableObject.cpp
+public:
+    void* AsInterface(unsigned int typeID);   // 0x00c3f850
+    bool Write(void* stream);                 // 0x00c3fb00
+};
+}
+struct Op_s00c3_f9a0 { void M3f9a0(int arg); };  // 0x00c3f9a0, defined in SPGonzago/SmallFunctions.cpp
 struct cSpatialObject_s00c4_04c0 {
     void* mVtbl_00;                                           // +0x34
     u8    pad_04[0x50 - 0x04];
@@ -271,14 +284,24 @@ struct cInteractableObject_s00c4_04c0 {
     u8    pad_30[4];
     cSpatialObject_s00c4_04c0 mSpatial;                                  // +0x34
 
-    bool InitFromDefinition(void* p, i32 a, u32 b);           // 0x00c3fc80 (ret 0xc)
-    void FUN_00c3f9a0(void* arg);                             // 0x00c3f9a0
-    void Destroy();                                           // 0x00c3fa70
+    __forceinline bool InitFromDefinition(void* p, i32 a, u32 b)   // 0x00c3fc80 (ret 0xc)
+    {
+        return ((::cInteractableObject*)this)->InitFromDefinition(p, a, b);
+    }
+    __forceinline void FUN_00c3f9a0(void* arg)                     // 0x00c3f9a0
+    {
+        ((Op_s00c3_f9a0*)this)->M3f9a0((int)arg);
+    }
+    __forceinline void Destroy()                                   // 0x00c3fa70
+    {
+        ((::cInteractableObject*)this)->Destroy();
+    }
 };
-struct cCombatant {
-    u8   mBytes_00[0xc8];
-    void Ctor_00bfd4e0();                                     // 0x00bfd4e0
-    void Dtor_00bfcd00();                                     // 0x00bfcd00
+struct cCombatant {                       // defined in SPGonzago/SPCombatant.cpp
+    void* mVt;
+    u8   mBytes_04[0xc4];
+    cCombatant();                                             // 0x00bfd4e0
+    ~cCombatant();                                            // 0x00bfcd00
 };
 struct OrnModel : OwnerHandle {
     u32           mFlags_04;                                  // +0x04
@@ -313,7 +336,7 @@ struct cInteractiveOrnament_s00c4_04c0 : cInteractableObject_s00c4_04c0 {
     u8    pad_aa[0xd0 - 0xaa];
     OrnModel* mpModel_d0;                                     // +0xd0
     u8    pad_d4[0x110 - 0xd4];
-    i32   mType_110;                                          // +0x110
+    SP::eInteractableObjectType mType;                        // +0x110
     u8    pad_114[0x130 - 0x114];
     void* mVtbl_130;                                          // +0x130
     RelObj* mpRef_134;                                        // +0x134
@@ -348,7 +371,7 @@ struct cInteractiveOrnament_s00c4_04c0 : cInteractableObject_s00c4_04c0 {
     void  Attach_00c40800(void* effect);
     void  SetLifetime_00c40830(f32 seconds, u8 keepModel);
     void  Update_00c408f0(i32 dt);
-    u32   InitFromDefinition_00c40ab0(void* def, i32 a, u32 b);
+    bool  InitFromDefinition_00c40ab0(void* def, i32 a, u32 b);
     void* Cast_00c40cd0(i32 typeID);
 };
 // ---- items of slice s00c404c0 end
@@ -394,6 +417,7 @@ struct cSpatial {
     void F_00c421b0(void* p);                     // 0x00c421b0
     void Shutdown();                              // 0x00c43f90
 };
+struct BigObj { BigObj* ctor(); };                // 0x00c43860, defined in SPGonzago/SPLocomotiveObject.cpp
 struct cGameData_s00c6_8280 {
     void* mVt0;                                   // +0x00
     void* mVt4;                                   // +0x04
@@ -406,23 +430,26 @@ struct cLocoBase {
     char  pad04[0xd4 - 0x04];
     void* mVtD4;                                  // +0xd4 (= obj +0x108)
     char  padD8[0x4d4 - 0xd8];
-    cLocoBase();                                  // 0x00c43860
-    ~cLocoBase();                                 // 0x00c432e0
-};
-struct cCombatant_s00c6_8280 {
-    void* mVt;
-    char  pad04[0xc8 - 0x04];
-    cCombatant_s00c6_8280();                                 // 0x00bfd4e0
-    ~cCombatant_s00c6_8280();                                // 0x00bfcd00
+    __forceinline cLocoBase() { ((BigObj*)this)->ctor(); }   // 0x00c43860
+    __forceinline ~cLocoBase()                               // 0x00c432e0
+    {
+        ((SP::cLocomotiveObject*)this)->SP::cLocomotiveObject::~cLocomotiveObject();
+    }
 };
 struct cSub5d0 {
     void* mVt;                                    // +0x00 (= obj +0x5d0)
-    cSub5d0();                                    // 0x00abfe50
-    ~cSub5d0();                                   // 0x00abfec0
+    __forceinline cSub5d0()                       // 0x00abfe50
+    {
+        ((SP::cInteractionAgent*)this)->SP::cInteractionAgent::cInteractionAgent();
+    }
+    __forceinline ~cSub5d0()                      // 0x00abfec0
+    {
+        ((SP::cInteractionAgent*)this)->SP::cInteractionAgent::~cInteractionAgent();
+    }
 };
 struct cMovableDestructibleOrnament : cGameData_s00c6_8280 {
     cLocoBase  mLoco;                             // +0x34
-    cCombatant_s00c6_8280 mCombatant;                        // +0x508
+    cCombatant mCombatant;                        // +0x508
     cSub5d0    mSub;                              // +0x5d0
     cMovableDestructibleOrnament();               // 0x00c68e30
     ~cMovableDestructibleOrnament();              // 0x00c68ed0
@@ -498,6 +525,16 @@ public:
 struct tRefPtr {                    // 4-byte element of the model vectors
     void* mpObject;                 // +0x00
 };
+namespace SP { class cMWModel_s005f_2780; }
+namespace EA { template <class T> class AutoRefCount_s005f_2780; }
+namespace eastl {
+template <class T> class vector_s005f_2780 {  // defined in SPEditors/SPSwatchStrategies.cpp
+public:
+    void DoDestroyValues(T* pBegin, T* pEnd);  // 0x005f3680
+};
+}
+typedef EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780> tModelRef_005f3680;
+typedef eastl::vector_s005f_2780<tModelRef_005f3680> tModelRefVector_005f3680;
 class tMWModelVector {              // eastl vector of AutoRefCount<cMWModel> (0x14 bytes on the record)
 public:
     tRefPtr* mpBegin;               // +0x00
@@ -512,7 +549,10 @@ public:
         if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
-    void DoDestroyValues(tRefPtr* pBegin, tRefPtr* pEnd);   // 0x005f3680
+    __forceinline void DoDestroyValues(tRefPtr* pBegin, tRefPtr* pEnd)   // 0x005f3680
+    {
+        ((tModelRefVector_005f3680*)this)->DoDestroyValues((tModelRef_005f3680*)pBegin, (tModelRef_005f3680*)pEnd);
+    }
 };
 class tUIntVector_s00c8_d800 {      // eastl vector of trivially destructible elements
 public:
@@ -541,13 +581,15 @@ public:
     cGameData_s00b1_81d0();                    // 0x00b18660
     virtual ~cGameData_s00b1_81d0();           // 0x00b184c0
     bool Write(cOutStream* pStream); // 0x00b18590
+    void DtorBody();                 // 0x00b184c0
     uint8_t mPad0c[0x28];           // +0x00c
 }; } using ::SP::cGameData_s00b1_81d0;
 class SpatialObjS_s00b308f0 {
 public:
     SpatialObjS_s00b308f0();                                   // 0x00c89630
     virtual ~SpatialObjS_s00b308f0();                          // 0x00c8a420
-    void SetLocalExtents(float fMin, float fMax);       // 0x00c89160
+    void SetLocalExtents(float* pExtents, float scale); // 0x00c89160
+    void funcA4h();                                     // 0x00c898f0
     uint8_t  mPad04[0x50];                              // +0x004
     int32_t  mn54;                                      // +0x054
     uint8_t  mPad58[0x38];                              // +0x058
@@ -585,7 +627,10 @@ public:
 class cVarListSerializer_s00c8_c9d0 {
 public:
     uint32_t mPad00[0x05];                                  // +0x00
-    void Construct(void* pOwner, void* pVarList, int32_t nLine); // 0x00692f90
+    __forceinline void Construct(void* pOwner, void* pVarList, int32_t nLine) // 0x00692f90
+    {
+        ((SP::cVarListSerializer*)this)->SP::cVarListSerializer::cVarListSerializer(pOwner, (SP::cDataSerializerGeneric*)pVarList, nLine);
+    }
 };
 struct tVarListFrame {
     uint32_t            mnValue;            // +0x000
@@ -604,36 +649,52 @@ public:
     int32_t        mn144;                       // +0x144
     bool           mb148;                       // +0x148
 };
-class cSpatialNode {
-public:
-    uint8_t  mPad00[0x04];          // +0x000
-    uint32_t mnFlags;               // +0x004
-    uint8_t  mPad08[0x70];          // +0x008
-    float    mf78;                  // +0x078
-    uint8_t  mPad7c[0x08];          // +0x07c
-    float    mf84;                  // +0x084
+struct cPoleVector {
+    float x, y, z;
+    cPoleVector() {}
+    cPoleVector(float px, float py, float pz) : x(px), y(py), z(pz) {}
 };
-class cSimObject {
+struct cPoleSegmentModel {          // SP::cMWModel
+    uint8_t  mPad00[0x04];          // +0x000
+    uint32_t mFlags;                // +0x004
+    uint8_t  mPad08[0x68];          // +0x008
+    cPoleVector mBoundsMin;         // +0x070
+    cPoleVector mBoundsMax;         // +0x07c
+    __forceinline bool Flag(int n) const { return ((mFlags >> n) & 1) != 0; }
+};
+struct cPoleSegmentModels {         // eastl::vector<EA::AutoRefCount<SP::cMWModel>>
+    cPoleSegmentModel** mpBegin;
+    cPoleSegmentModel** mpEnd;
+    __forceinline unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    __forceinline cPoleSegmentModel* operator[](unsigned int n) const { return mpBegin[n]; }
+};
+class cTotemPoleExtents {           // SP::cTotemPole from its cSpatialObject base on
 public:
     uint8_t      mPad00[0x38];      // +0x000
-    float        mf38;              // +0x038
-    float        mf3c;              // +0x03c
-    float        mf40;              // +0x040
-    float        mf44;              // +0x044
-    float        mf48;              // +0x048
-    float        mf4c;              // +0x04c
+    cPoleVector  mWorldMin;         // +0x038
+    cPoleVector  mWorldMax;         // +0x044
     uint8_t      mPad50[0x0c];      // +0x050
-    float        mf5c;              // +0x05c
+    float        mBoundingRadius;   // +0x05c
     uint8_t      mPad60[0x74];      // +0x060
-    cSpatialNode** mpChildBegin;    // +0x0d4
-    cSpatialNode** mpChildEnd;      // +0x0d8
+    cPoleSegmentModels mModels;     // +0x0d4
 
-    void SetLocalExtents(float fMin, float fMax);   // 0x00c89160
-    void FUN_00c8d460(float fA, float fB);          // 0x00c8d460
+    void SetLocalExtents(const cSPBoundingBox& extents, float scale);   // 0x00c8d460
 };
+static __forceinline cPoleVector PoleDifference(const cPoleVector& a, const cPoleVector& b) { return cPoleVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cPoleVector PoleSum(const cPoleVector& a, const cPoleVector& b) { return cPoleVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cPoleVector PoleScaled(const cPoleVector& a, float s) { return cPoleVector(a.x * s, a.y * s, a.z * s); }
+static __forceinline float PoleLength(const cPoleVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 void* __cdecl FUN_00951740(void** ppOut, tAnalysisInfo* pBegin, tAnalysisInfo* pEnd, tAnalysisInfo* pDst, tAnalysisInfo* pPos); // 0x00951740
 void* __cdecl FUN_00abced0(tAnalysisInfo* pDstEnd, tAnalysisInfo* pBegin, tAnalysisInfo* pEnd);   // 0x00abced0
 void  __cdecl FUN_00a177f0(tAnalysisInfo* pBegin, tAnalysisInfo* pEnd, const tAnalysisInfo* pValue); // 0x00a177f0
+__forceinline cGameData_s00c6_8280::cGameData_s00c6_8280()
+{
+    ((SP::cGameData_s00b1_81d0*)this)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
+}
+__forceinline cGameData_s00c6_8280::~cGameData_s00c6_8280()
+{
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
+}
 template <typename T>
 inline const T& tMax(const T& a, const T& b)
 {
@@ -659,6 +720,14 @@ union Vector3Ints {
     Vector3     mVector;
     int32_t     mInts[3];
 };
+struct cSPVector3;
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 {  // defined in SPBake/_at_004b0000.cpp
+    void DoInsertValue(T* pWhere, const T& value);  // 0x004b5ad0
+};
+} }
+namespace port_00c8d940 { struct V3; struct V12; }
 struct Vec0C {
     uint8_t* mBegin;                     // +0x00
     uint8_t* mEnd;                       // +0x04
@@ -666,7 +735,11 @@ struct Vec0C {
     uint8_t* erase(uint8_t* pFirst, uint8_t* pLast);     // 0x009e0480
     void  DoResize(unsigned int n);                      // 0x00c8d890
     void  GrowTo(uint8_t* pEnd, int n, const Vector3& rValue); // 0x00c8d940
-    void  DoInsertValue(uint8_t* pWhere, const Vector3& rValue); // 0x004b5ad0
+    __forceinline void DoInsertValue(uint8_t* pWhere, const Vector3& rValue) // 0x004b5ad0
+    {
+        typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> tVector;
+        ((tVector*)this)->DoInsertValue((cSPVector3*)pWhere, (const cSPVector3&)rValue);
+    }
     void  resize(unsigned int n, const Vector3& rValue);    // 0x00c8de50
 };
 struct U32Vec {
@@ -728,6 +801,35 @@ struct SpatialBody {
     uint8_t      pad000[0xd4];           // +0x000..+0xd3
     ModelList    mModels;                // +0xd4
 };
+#include "cSPVector3.h"
+struct SpUIntVector { void DoInsertValue(unsigned int* position, const unsigned int& value); };  // 0x004558a0, defined in UTFSpore_Win32/instantiate.cpp
+struct tSegmentVector {                  // eastl::vector<unsigned int>
+    uint32_t* mpBegin;                   // +0x00
+    uint32_t* mpEnd;                     // +0x04
+    uint32_t* mpCapacity;                // +0x08
+    uint32_t  mAllocator[2];             // +0x0c
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(value);
+        else
+            ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, (const unsigned int&)value);
+    }
+};
+struct tColorVector {                    // eastl::vector<cSPColorRGB>
+    cSPVector3* mpBegin;                 // +0x00
+    cSPVector3* mpEnd;                   // +0x04
+    cSPVector3* mpCapacity;              // +0x08
+    uint32_t    mAllocator[2];           // +0x0c
+    void push_back(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cSPVector3(value);
+        else
+            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(mpEnd, value);
+    }
+};
 struct TotemPole {
     uint32_t     pad00[0xd];             // +0x00..+0x33 (cGameData base)
     SpatialPrefix mSpatial;              // +0x34 (size 0xa0, ends at +0xd4)
@@ -735,13 +837,9 @@ struct TotemPole {
     uint32_t     padD8[0xc];             // +0xd8..+0x107
     ModelList    mModels;                // +0x108 (begin/end/cap)
     uint32_t     pad114[2];              // +0x114..+0x11b
-    uint32_t*    mSegmentsBegin;         // +0x11c
-    uint32_t*    mSegmentsEnd;           // +0x120
-    uint32_t*    mSegmentsCap;           // +0x124
-    uint32_t     pad128[2];              // +0x128..+0x12f
-    Vector3*        mColorsBegin;           // +0x130
-    Vector3*        mColorsEnd;             // +0x134
-    Vector3*        mColorsCap;             // +0x138
+    tSegmentVector mSegments;            // +0x11c
+    tColorVector   mColors;              // +0x130
+    void         AddSegment(unsigned int nMode, const Vector3& rColor); // 0x00c8dc10
     bool         PostDataLoadBase(unsigned int nID) const; // 0x00b183f0 (thiscall)
     bool         PostDataLoad(unsigned int nID);          // 0x00c8df10 (thiscall)
 };
@@ -787,47 +885,44 @@ virtual void v37();
 virtual void v38();
 virtual void v39();
 };
+struct Counted_s0047_8930;
+struct RefPtr {  // defined in SPGonzago/InteractionAgent.cpp
+    RefPtr& operator=(Counted_s0047_8930* pValue);  // 0x00478db0
+};
 struct MWModelSlot {                                // a counted-reference slot in TotemPole::mModels
     MWModel* mpModel;
-    MWModelSlot& Assign(MWModel* pModel);           // 0x00478db0 (thiscall, ret 4)
+    __forceinline MWModelSlot& Assign(MWModel* pModel)   // 0x00478db0 (thiscall, ret 4)
+    {
+        return (MWModelSlot&)(((RefPtr*)this)->operator=((Counted_s0047_8930*)pModel));
+    }
 };
 extern "C" void*   copy_refs_005f4e10(void* pFirst, void* pLast, void* pOut) throw(...); // 0x005f4e10 (eastl copy_impl::do_copy)
-extern const Vector3  kSPColorRed;   // 0x0157a9d0
+extern "C" const Vector3 kSPColorRed;   // 0x0157a9d0
 // ---- items of slice s00c8db30 end
 
-struct C_00c3f850_s00c40150 { int FUN_00c3f850(unsigned int); };  // 0x00c3f850
+struct C_00c3f850_s00c40150 {
+    __forceinline int FUN_00c3f850(unsigned int typeID)   // 0x00c3f850
+    {
+        return (int)((RetailInteractableObject::cInteractableObject*)this)->AsInterface(typeID);
+    }
+};
 
 // @ 0x00c40150
-extern "C" int __fastcall FUN_00c40150(char* self, int edx_unused, int a4)
+extern "C" int __fastcall FUN_00c40150(char* self, int edx_unused, int typeID)
 {
-    int t1000;
-    int t6;
-    int t1002;
-    int t1003;
-    int t1004;
-    int t1005;
-    t1000 = (int)((int)(a4));
-    if (t1000 != (int)g_013f94d4) {
-        if (t1000 != (int)60969241) {
-            if (t1000 != (int)137786407) {
-                *(int*)&(a4) = (int)(t1000);
-                t6 = (int)((C_00c3f850_s00c40150*)((int)(self)))->FUN_00c3f850((unsigned int)((int)(a4)));
-                return (int)(t6);
-            }
-            if ((int)(self) != (int)0) {
-                t1002 = (int)((int)(self) + (int)304);
-                return (int)(t1002);
-            }
+    if (typeID != (int)g_013f94d4) {
+        if (typeID != 60969241) {
+            if (typeID != 137786407)
+                return ((C_00c3f850_s00c40150*)self)->FUN_00c3f850(typeID);
+            if (self != 0)
+                return (int)(self + 304);
         } else {
-            t1003 = (int)((int)(self));
-            return (int)(t1003);
+            return (int)self;
         }
-    } else if ((int)(self) != (int)0) {
-        t1004 = (int)((int)(self) + (int)368);
-        return (int)(t1004);
+    } else if (self != 0) {
+        return (int)(self + 368);
     }
-    t1005 = (int)((int)0);
-    return (int)(t1005);
+    return 0;
 }
 
 // The ornament as retail lays it out: the five bases the constructor 0x00c404c0 builds, at 0x0, 0x34, 0x130 and 0x170.
@@ -918,6 +1013,7 @@ struct KeyVector {                  // eastl::vector<EA::ResourceMan::Key>
     Key* mpEnd;
     Key* mpCapacity;
     KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoInsertValue(Key* pWhere, const Key& value);  // 0x004e3e10, defined in SPGonzago/SPStarManager.cpp
     int size() const { return (int)(mpEnd - mpBegin); }
     const Key& operator[](int i) const { return mpBegin[i]; }
 };
@@ -947,11 +1043,9 @@ bool SP::cInteractiveOrnament::SetNextDestructedState()
     return advanced;
 }
 
-bool __cdecl WriteOrnamentType(EA::IO::IStream*, const uint32_t*, int, int); // 0x0093aa70
-
 static inline void WriteOrnamentType(EA::IO::IStream* stream, uint32_t type)
 {
-    WriteOrnamentType(stream, &type, 1, 0);
+    EA::IO::WriteUint32(stream, &type, 1, 0);
 }
 
 // @ 0x00c40270
@@ -960,7 +1054,7 @@ bool cInteractiveOrnament::Write(void* pData)
     SP::cIObjectDatabaseOStream* output = static_cast<SP::cIObjectDatabaseOStream*>(pData);
     WriteOrnamentType(output->GetRecord()->GetStream(), 0x3a25119);
 
-    bool good = cInteractableObject::Write(pData);
+    bool good = ((RetailInteractableObject::cInteractableObject*)this)->Write(pData);
     SP::cVarListSerializer serializer(this, sOrnamentFields, SP::cVarListSerializer::kSignature);
     if (good && serializer.Serialize(*output))
         return true;
@@ -981,10 +1075,10 @@ void cInteractiveOrnament_s00c4_04c0::Dtor_00c40720()
     mVtbl_04 = g_146cc8c;
     mSpatial.mVtbl_00 = g_146cbc8;
     mVtbl_130 = g_146cbb8;
-    *(void**)pCombat->mBytes_00 = g_146cb50;
+    pCombat->mVt = g_146cb50;
     if (mKeys_24c != 0 && ((u32*)mKeys_24c)[-1] != 0)
         operator delete[](mKeys_24c);
-    pCombat->Dtor_00bfcd00();
+    pCombat->~cCombatant();
     mVtbl_130 = g_146c56c;
     _ReadWriteBarrier();
     if (mpRef_168 != 0)
@@ -1088,26 +1182,27 @@ struct D_004548d0 {                                          // eastl vector of 
     Key_s00c40ab0* mBegin;
     Key_s00c40ab0* mEnd;
     Key_s00c40ab0* mCap;
-    void DoInsertKey(EA::ResourceMan::Key *pos, EA::ResourceMan::Key const &v);    // 0x004e3e10
+    __forceinline void DoInsertKey(EA::ResourceMan::Key *pos, EA::ResourceMan::Key const &v)    // 0x004e3e10
+    {
+        ((KeyVector*)this)->DoInsertValue(pos, v);
+    }
 };
+namespace SP { void FUN_006a0ae0(void* pProps, unsigned int hash, void* pCount, void* pData); }  // 0x006a0ae0
+extern "C" char g_015d1160[];
 struct PropList_s00c40ab0 {
-    bool  Has(i32 hash);
-    void* Find(i32 hash);
-    void  Reserve(i32 hash, i32* count, void** data);
-};
-struct Prop_s00c40ab0 {
-    i32 GetInt();
-    u8  GetBool();
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool  Has(i32 hash);        // +0x1c
+    virtual void v8(); virtual void v9();
+    virtual void* Find(i32 hash);       // +0x28
 };
 
 // @ 0x00c40ab0
-u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 a, u32 b)
+bool cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 a, u32 b)
 {
-    if (!cInteractableObject_s00c4_04c0::InitFromDefinition(def, a, b))
-        return 0;
+    if (cInteractableObject_s00c4_04c0::InitFromDefinition(def, 0, 0)) {
     PropList_s00c40ab0* props = *(PropList_s00c40ab0**)((u8*)def + 0xc);
-    if (!props->Has(0x3a39c47))
-        return 0;
+    if (props->Has(0x3a39c47)) {
     void* propObj = props->Find(0x3a39c47);
     uint16_t kind = *(uint16_t*)((u8*)propObj + 0x12);
     void* keyObj;
@@ -1117,49 +1212,50 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
         else
             keyObj = (kind != 0) ? propObj : 0;
     } else {
-        keyObj = (void*)0x15d1160;
+        keyObj = g_015d1160;
     }
     FUN_00c3f9a0(*(void**)keyObj);
 
-    switch (mType_110) {
-    case 1:
-    case 3:
+    switch (mType) {
+    case SP::kInteractableObjectFlower:
+    case SP::kInteractableObjectStick:
         mState_88 = 2;
         break;
-    case 2:
+    case SP::kInteractableObjectBone:
         mState_88 = 1;
         break;
-    case 6:
+    case SP::kInteractableObjectSeashell:
         mState_88 = 4;
         break;
     }
 
     if (props->Has(0x3cc94df)) {
-        i32 v = ((Prop_s00c40ab0*)props->Find(0x3cc94df))->GetInt();
+        i32 v = *((EA::Variant*)props->Find(0x3cc94df))->GetInt();
         mLifetime_240 = v * 1000;
-        if (mLifetime_240 <= 0)
-            mFlags_238 &= 0xfffffffd;
-        else
+        if (mLifetime_240 > 0)
             mFlags_238 |= 2;
+        else
+            mFlags_238 &= 0xfffffffd;
     }
     if (props->Has(0x3cc9447)) {
-        u8 v = ((Prop_s00c40ab0*)props->Find(0x3cc9447))->GetBool();
+        u8 v = *((EA::Variant*)props->Find(0x3cc9447))->GetBool();
         if (v == 0)
             mFlags_84 |= 0x200;
         else
             mFlags_84 &= 0xfffffdff;
     }
     if (props->Has(0x553ecca)) {
-        mByte_a3 = ((Prop_s00c40ab0*)props->Find(0x553ecca))->GetBool();
+        mByte_a3 = *((EA::Variant*)props->Find(0x553ecca))->GetBool();
     }
     if (props->Has((i32)0xe0361a31)) {
         i32 count = 0;
         void* data = 0;
-        props->Reserve((i32)0xe0361a31, &count, &data);
-        D_004548d0* vec = (D_004548d0*)&mKeys_24c;
+        SP::FUN_006a0ae0(props, 0xe0361a31, &count, &data);
         i32 i = 0;
+        if (count > 0) {
+        D_004548d0* vec = (D_004548d0*)&mKeys_24c;
         i32 off = 0;
-        while (i < count) {
+        do {
             Key_s00c40ab0* src = (Key_s00c40ab0*)(off + (u8*)data);
             Key_s00c40ab0* end = vec->mEnd;
             if (end < vec->mCap) {
@@ -1174,9 +1270,13 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
             }
             i++;
             off += 0xc;
+        } while (i < count);
         }
     }
-    return 1;
+    return true;
+    }
+    }
+    return false;
 }
 
 // @ 0x00c68e30
@@ -1243,33 +1343,26 @@ bool cTotemPole::Write(cOutStream* pStream)
     return false;
 }
 
+// Makes the box high enough for every segment of the pole.
 // @ 0x00c8d460
-void cSimObject::FUN_00c8d460(float fA, float fB)
+void cTotemPoleExtents::SetLocalExtents(const cSPBoundingBox& extents, float scale)
 {
-    SetLocalExtents(fA, fB);
+    ((SpatialObjS_s00b308f0*)this)->SetLocalExtents((float*)&extents, scale);
 
-    int32_t nCount = (int32_t)(mpChildEnd - mpChildBegin);
-    for (int32_t i = 0; i < nCount; ++i)
-    {
-        cSpatialNode* pNode = mpChildBegin[i];
-        if (pNode != 0)
-        {
-            uint32_t nFlags = pNode->mnFlags;
-            if (((nFlags >> 14) & 1) != 0 || ((nFlags >> 16) & 1) != 0)
-                mf4c = pNode->mf84 - pNode->mf78 + mf4c;
-        }
+    cPoleVector& top = mWorldMax;
+    const unsigned int nModels = mModels.size();
+    for (unsigned int i = 0; i < nModels; ++i) {
+        const cPoleSegmentModel* pModel = mModels[i];
+        if (pModel && (pModel->Flag(14) || pModel->Flag(16)))
+            top.z += pModel->mBoundsMax.z - pModel->mBoundsMin.z;
     }
 
-    float fMidX = (mf38 + mf44) * 0.5f;
-    float fMidY = (mf48 + mf3c) * 0.5f;
-    float fMidZ = (mf4c + mf40) * 0.5f;
-    float fAx = mf44 - fMidX;
-    float fAy = mf48 - fMidY;
-    float fAz = mf4c - fMidZ;
-    float fBx = mf38 - fMidX;
-    float fBy = mf3c - fMidY;
-    float fBz = mf40 - fMidZ;
-    mf5c = tMax(sqrtf(fAx * fAx + fAy * fAy + fAz * fAz), sqrtf(fBx * fBx + fBy * fBy + fBz * fBz));
+    cPoleVector center = PoleScaled(PoleSum(mWorldMin, mWorldMax), 0.5f);
+    cPoleVector toMax = PoleDifference(mWorldMax, center);
+    cPoleVector toMin = PoleDifference(mWorldMin, center);
+    float maxLength = PoleLength(toMax);
+    float minLength = PoleLength(toMin);
+    mBoundingRadius = tMax(maxLength, minLength);
 }
 
 // @ 0x00c8d6c0
@@ -1292,11 +1385,14 @@ extern "C" char kEastlAllocFile[];
 }
 
 namespace port_00c8d940 {
-void* __cdecl ea_allocate(unsigned size, const char* file, int a, int b, int tag, int line);
+static __forceinline void* ea_allocate(unsigned size, const char* name, int a, int b, int file, int line)
+{
+    return ::operator new[](size, name, a, b, (const char*)file, line);
+}
 }
 
 namespace port_00c8d940 {
-void  __cdecl sp_free(void* p);
+static __forceinline void sp_free(void* p) { ::operator delete[](p); }
 }
 
 namespace port_00c8d940 {
@@ -1345,7 +1441,7 @@ InsertIterV3 InsertUninitCopy(const InsertVec3* first, const InsertVec3* last, I
 }
 
 namespace port_00c8d940 {
-void InsertUninitFillN(InsertVec3* dest, unsigned n, const InsertVec3* value);
+static __forceinline void InsertUninitFillN(InsertVec3* dest, unsigned n, const InsertVec3* value) { ::CopyVec12(dest, n, value); }
 }
 
 namespace port_00c8d940 {
@@ -1357,7 +1453,10 @@ void InsertFill(InsertVec3* first, InsertVec3* last, const InsertVec3* value);
 }
 
 namespace port_00c8d940 {
-InsertVec3* InsertUninitMove(InsertVec3* first, InsertVec3* last, InsertVec3* dest);
+static __forceinline InsertVec3* InsertUninitMove(InsertVec3* first, InsertVec3* last, InsertVec3* dest)
+{
+    return (InsertVec3*)::CopyVec3Range((::Vec3*)first, (::Vec3*)last, (::Vec3*)dest);
+}
 }
 
 namespace port_00c8d940 {
@@ -1457,95 +1556,66 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
     pStream->v07();
 }
 
-// @ 0x00c8dc10
-void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const Vector3& rColor)
+static __forceinline cSPVector3 Difference(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline void UpdateBoundingRadius(SpatialPrefix& spatial)
 {
-    if (pSelf->mpModelFactory_d4 != 0) {
-        IRawIface* pFactory = (IRawIface*)pSelf->mpModelFactory_d4;
+    cSPVector3 center((spatial.mExtentsMin.x + spatial.mExtentsMax.x) * 0.5f,
+                      (spatial.mExtentsMin.y + spatial.mExtentsMax.y) * 0.5f,
+                      (spatial.mExtentsMin.z + spatial.mExtentsMax.z) * 0.5f);
+    cSPVector3 toMax(Difference(spatial.mExtentsMax, center));
+    cSPVector3 toMin(Difference(spatial.mExtentsMin, center));
+    float maxLength = Length(toMax);
+    float minLength = Length(toMin);
+    spatial.mBoundingRadius = tMax(maxLength, minLength);
+}
+static __forceinline void SetFlag(uint32_t& flags, uint32_t bit) { flags |= bit; }
+struct cGameNounRef {
+    virtual void AddRef();                                                             // +0x00
+    virtual void Release();                                                            // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void* GetNounObject();                                                     // +0x20
+};
+// @ 0x00c8dc10
+void TotemPole::AddSegment(unsigned int nMode, const Vector3& rColor)
+{
+    if (mpModelFactory_d4) {
+        SP::cIModelWorld* pWorld = (SP::cIModelWorld*)mpModelFactory_d4;
         MWModel* pModel = 0;
         switch (nMode) {
         case 0:
-            pModel = (MWModel*)((void*(__thiscall*)(void*, unsigned int, unsigned int, int))
-                                (*(void***)pFactory)[0x0c / 4])(pFactory, 0xa1001c58, 0xf37c24e6, 2);
+            pModel = (MWModel*)pWorld->CreateModel(0xa1001c58, 0xf37c24e6, 2);
             break;
         case 1:
-            pModel = (MWModel*)((void*(__thiscall*)(void*, unsigned int, unsigned int, int))
-                                (*(void***)pFactory)[0x0c / 4])(pFactory, 0xbcb8a199, 0xf37c24e6, 2);
+            pModel = (MWModel*)pWorld->CreateModel(0xbcb8a199, 0xf37c24e6, 2);
             break;
         }
-        {
-            if (pModel != 0) {
-                unsigned int nSeg = (unsigned int)(pSelf->mSegmentsEnd - pSelf->mSegmentsBegin);
-                ((MWModelSlot*)&pSelf->mModels.mBegin[nSeg])->Assign(pModel);
-                {
-                    MWModel* pOld = (MWModel*)pModel->mpOwner;
-                    if (pOld != (MWModel*)pSelf) {
-                        (*(void(__thiscall**)(void*))*(void***)pSelf)(pSelf);
-                        pModel->mpOwner = pSelf;
-                        if (pOld != 0) {
-                            ((void(__thiscall*)(void*))(*(void***)pOld)[1])(pOld);
-                        }
-                    }
-                }
-                pModel->mAttachment = (void*)((void*(__thiscall*)(void*))(*(void***)pSelf)[0x20 / 4])(pSelf);
-                pModel->mFlags |= 4;
-                pModel->mColor.x = rColor.x;
-                pModel->mColor.y = rColor.y;
-                pModel->mColor.z = rColor.z;
-                if ((pModel->mb06 & 1) != 0) {
-                    pSelf->mSpatial.mExtentsMax.z =
-                        (pModel->mCameraLOD - pModel->mBBoxMaxY) + pSelf->mSpatial.mExtentsMax.z;
-                    {
-                        float fMidX = (pSelf->mSpatial.mExtentsMin.x + pSelf->mSpatial.mExtentsMax.x) * DAT_01471064;
-                        float fMidY = (pSelf->mSpatial.mExtentsMin.y + pSelf->mSpatial.mExtentsMax.y) * DAT_01471064;
-                        float fMidZ = (pSelf->mSpatial.mExtentsMin.z + pSelf->mSpatial.mExtentsMax.z) * DAT_01471064;
-                        float fA = ((pSelf->mSpatial.mExtentsMax.y - fMidY) * (pSelf->mSpatial.mExtentsMax.y - fMidY))
-                                 + ((pSelf->mSpatial.mExtentsMax.z - fMidZ) * (pSelf->mSpatial.mExtentsMax.z - fMidZ))
-                                 + ((pSelf->mSpatial.mExtentsMax.x - fMidX) * (pSelf->mSpatial.mExtentsMax.x - fMidX));
-                        float fB = ((pSelf->mSpatial.mExtentsMin.y - fMidY) * (pSelf->mSpatial.mExtentsMin.y - fMidY))
-                                 + ((pSelf->mSpatial.mExtentsMin.z - fMidZ) * (pSelf->mSpatial.mExtentsMin.z - fMidZ))
-                                 + ((pSelf->mSpatial.mExtentsMin.x - fMidX) * (pSelf->mSpatial.mExtentsMin.x - fMidX));
-                        float fR = (float)sqrt((double)fA);
-                        float fL = (float)sqrt((double)fB);
-                        pSelf->mSpatial.mBoundingRadius = (fL <= fR) ? fR : fL;
-                    }
-                }
-                pSelf->mSpatial.mbFlag_74 = 1;
+        if (pModel) {
+            ((MWModelSlot*)&mModels.mBegin[mSegments.size()])->Assign(pModel);
+            cGameNounRef* pOldOwner = (cGameNounRef*)pModel->mpOwner;
+            if ((cGameNounRef*)this != pOldOwner) {
+                ((cGameNounRef*)this)->AddRef();
+                pModel->mpOwner = this;
+                if (pOldOwner)
+                    pOldOwner->Release();
             }
+            pModel->mAttachment = ((cGameNounRef*)this)->GetNounObject();
+            SetFlag(pModel->mFlags, 4);
+            pModel->mColor = rColor;
+            if (pModel->mb06 & 1) {
+                mSpatial.mExtentsMax.z = mSpatial.mExtentsMax.z + (pModel->mCameraLOD - pModel->mBBoxMaxY);
+                UpdateBoundingRadius(mSpatial);
+            }
+            mSpatial.mbFlag_74 = 1;
         }
     }
-    {
-        uint32_t* pEnd = pSelf->mSegmentsEnd;
-        if (pEnd < pSelf->mSegmentsCap) {
-            pSelf->mSegmentsEnd = pEnd + 1;
-            if (pEnd != 0) {
-                *pEnd = nMode;
-            }
-        } else {
-            U32Vec* pSegVec = (U32Vec*)&pSelf->mSegmentsBegin;
-            pSegVec->mBegin = pSelf->mSegmentsBegin;
-            pSegVec->mEnd = pSelf->mSegmentsEnd;
-            pSegVec->mCap = pSelf->mSegmentsCap;
-            pSegVec->DoInsertValue(pEnd, nMode);
-        }
-    }
-    {
-        Vector3* pEnd = pSelf->mColorsEnd;
-        if (pEnd < pSelf->mColorsCap) {
-            pSelf->mColorsEnd = pEnd + 1;
-            if (pEnd != 0) {
-                pEnd->x = rColor.x;
-                pEnd->y = rColor.y;
-                pEnd->z = rColor.z;
-            }
-        } else {
-            Vec0C* pColVec = (Vec0C*)&pSelf->mColorsBegin;
-            pColVec->mBegin = (uint8_t*)pSelf->mColorsBegin;
-            pColVec->mEnd = (uint8_t*)pSelf->mColorsEnd;
-            pColVec->mCap = (uint8_t*)pSelf->mColorsCap;
-            pColVec->DoInsertValue((uint8_t*)pEnd, rColor);
-        }
-    }
+    mSegments.push_back(nMode);
+    mColors.push_back((const cSPVector3&)rColor);
+}
+
+__forceinline void Vec0C::GrowTo(uint8_t* pEnd, int n, const Vector3& rValue)
+{
+    ((port_00c8d940::V12*)this)->insert_n((port_00c8d940::V3*)pEnd, n, (const port_00c8d940::V3&)rValue);
 }
 
 // @ 0x00c8de50
@@ -1562,8 +1632,12 @@ struct il2c_vc0_s00c8deb0 {
     virtual void s0();
     virtual void s1();
 };
-struct C_005f3680_s00c8d { void FUN_005f3680(unsigned int, unsigned int); };  // 0x005f3680
-extern "C" int __cdecl FUN_005f4e10(...);                                     // 0x005f4e10
+struct C_005f3680_s00c8d {
+    __forceinline void FUN_005f3680(unsigned int begin, unsigned int end)   // 0x005f3680
+    {
+        ((tModelRefVector_005f3680*)this)->DoDestroyValues((tModelRef_005f3680*)begin, (tModelRef_005f3680*)end);
+    }
+};
 
 // @ 0x00c8deb0
 extern "C" void __fastcall FUN_00c8deb0(char* self, int edx_unused)
@@ -1582,26 +1656,26 @@ extern "C" void __fastcall FUN_00c8deb0(char* self, int edx_unused)
     int t1021;
     int t1022;
     int t1031;
-    t1005 = (int)((int)(self));
-    t1006 = (int)(*(int*)((char*)(t1005) + 264));
-    t1007 = (int)(*(int*)((char*)(t1005) + 268));
-    t1008 = (int)(t1005 + (int)264);
-    t1009 = (int)FUN_005f4e10((unsigned int)(t1007), (unsigned int)(t1007), (unsigned int)(t1006));
-    t1012 = (int)(*(int*)((char*)(t1008) + 4));
+    t1005 = (int)self;
+    t1006 = *(int*)((char*)(t1005) + 264);
+    t1007 = *(int*)((char*)(t1005) + 268);
+    t1008 = t1005 + (int)264;
+    t1009 = (int)copy_refs_005f4e10((void*)(t1007), (void*)(t1007), (void*)(t1006));
+    t1012 = *(int*)((char*)(t1008) + 4);
     t1013 = (int)(t1008);
     ((C_005f3680_s00c8d*)(t1013))->FUN_005f3680((unsigned int)(t1009), (unsigned int)(t1012));
-    t1017 = (int)(t1007 - t1006);
-    t1018 = (int)(t1017 >> (int)2);
-    t1019 = (int)(-t1018);
-    t1020 = (int)(t1019 + t1019);
-    t1021 = (int)(t1020 + t1020);
+    t1017 = t1007 - t1006;
+    t1018 = t1017 >> (int)2;
+    t1019 = -t1018;
+    t1020 = t1019 + t1019;
+    t1021 = t1020 + t1020;
     *(int*)((char*)(t1008) + 4) += t1021;
-    t1022 = (int)(*(int*)((char*)(t1005) + 44));
-    if (t1022 != (int)0) {
-        *(int*)((char*)(t1005) + 44) = (int)((int)0);
+    t1022 = *(int*)((char*)(t1005) + 44);
+    if (t1022 != 0) {
+        *(int*)((char*)(t1005) + 44) = 0;
         ((il2c_vc0_s00c8deb0*)(t1022))->s1();
     }
-    t1031 = (int)(t1005 + (int)52);
+    t1031 = t1005 + (int)52;
     ((Simulator::cSpatialObject*)(t1031))->sub_b2e0();
     return;
 }
@@ -1611,8 +1685,8 @@ bool TotemPole::PostDataLoad(unsigned int nID)
 {
     bool bRet = PostDataLoadBase(nID);
     if (nID < 0x15000b) {
-        unsigned int nSeg = (unsigned int)(mSegmentsEnd - mSegmentsBegin);
-        ((Vec0C*)&mColorsBegin)->resize(nSeg, kSPColorRed);
+        unsigned int nSeg = mSegments.size();
+        ((Vec0C*)&mColors)->resize(nSeg, kSPColorRed);
     }
     return bRet;
 }
@@ -1647,7 +1721,9 @@ struct il2c_vc1_s00c8df60 {
     virtual void s0();
     virtual void s1();
 };
-struct C_00c898f0_s00c8df60 { void FUN_00c898f0(); };                 // 0x00c898f0
+struct C_00c898f0_s00c8df60 {
+    __forceinline void FUN_00c898f0() { ((SpatialObjS_s00b308f0*)this)->funcA4h(); }   // 0x00c898f0
+};
 
 // @ 0x00c8df60
 extern "C" void __fastcall FUN_00c8df60(char* self, int edx_unused)
@@ -1671,91 +1747,200 @@ extern "C" void __fastcall FUN_00c8df60(char* self, int edx_unused)
     int t1035;
     int t1036;
     int t1039;
-    t1004 = (int)((int)(self));
-    t1005 = (int)(*(int*)((char*)(t1004) + 216));
-    t1006 = (int)(*(int*)((char*)(t1004) + 212));
-    t1008 = (int)(t1004 + (int)212);
-    v_l4 = (int)(t1005);
+    t1004 = (int)self;
+    t1005 = *(int*)((char*)(t1004) + 216);
+    t1006 = *(int*)((char*)(t1004) + 212);
+    t1008 = t1004 + (int)212;
+    v_l4 = t1005;
     if (t1006 != t1005) {
         do {
-            t1009 = (int)(*(int*)((char*)(t1006)));
-            if (t1009 != (int)0) {
-                t1010 = (int)(*(int*)((char*)(t1009)));
-                ((il2c_vc0_s00c8df60*)(t1010))->s91((int)(t1009), (int)((int)0));
-                t1016 = (int)(*(int*)((char*)(t1009) + 100));
-                if (t1016 != (int)0) {
-                    *(int*)((char*)(t1009) + 100) = (int)((int)0);
+            t1009 = *(int*)((char*)(t1006));
+            if (t1009 != 0) {
+                t1010 = *(int*)((char*)(t1009));
+                ((il2c_vc0_s00c8df60*)(t1010))->s91(t1009, 0);
+                t1016 = *(int*)((char*)(t1009) + 100);
+                if (t1016 != 0) {
+                    *(int*)((char*)(t1009) + 100) = 0;
                     ((il2c_vc1_s00c8df60*)(t1016))->s1();
                 }
             }
-            t1006 = (int)(t1006 + (int)4);
+            t1006 = t1006 + (int)4;
         } while (t1006 != v_l4);
     }
-    t1022 = (int)(*(int*)((char*)(t1008)));
-    t1023 = (int)(*(int*)((char*)(t1008) + 4));
-    t1024 = (int)FUN_005f4e10((unsigned int)(t1023), (unsigned int)(t1023), (unsigned int)(t1022));
-    t1027 = (int)(*(int*)((char*)(t1008) + 4));
+    t1022 = *(int*)((char*)(t1008));
+    t1023 = *(int*)((char*)(t1008) + 4);
+    t1024 = (int)copy_refs_005f4e10((void*)(t1023), (void*)(t1023), (void*)(t1022));
+    t1027 = *(int*)((char*)(t1008) + 4);
     t1028 = (int)(t1008);
     ((C_005f3680_s00c8d*)(t1028))->FUN_005f3680((unsigned int)(t1024), (unsigned int)(t1027));
-    t1032 = (int)(t1023 - t1022);
-    t1033 = (int)(t1032 >> (int)2);
-    t1034 = (int)(-t1033);
-    t1035 = (int)(t1034 + t1034);
-    t1036 = (int)(t1035 + t1035);
+    t1032 = t1023 - t1022;
+    t1033 = t1032 >> (int)2;
+    t1034 = -t1033;
+    t1035 = t1034 + t1034;
+    t1036 = t1035 + t1035;
     *(int*)((char*)(t1008) + 4) += t1036;
-    t1039 = (int)(t1004);
+    t1039 = t1004;
     ((C_00c898f0_s00c8df60*)(t1039))->FUN_00c898f0();
     return;
 }
 
-// @ 0x00c8e000
-unsigned int __fastcall Spatial_LoadModel(Spatial* pSelf, int, void* pWorld)
+// ---- 0x00c8e000: the models of a totem pole, one per segment
+struct PoleModel;
+struct PoleData;
+struct ModelOwner { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec(); virtual void vf0(); virtual void vf4(); virtual void vf8(); virtual void vfc(); virtual void v100(); virtual void v104(); virtual void v108(); virtual void v10c(); virtual void v110(); virtual void v114(); virtual void v118(); virtual void v11c(); virtual void v120(); virtual void v124(); virtual void v128(); virtual void v12c(); virtual void v130(); virtual void v134(); virtual void v138(); virtual void v13c(); virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c(); virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c(); virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c(); virtual void DestroyModel(PoleModel* model, bool flag); };   // +0x170
+struct Counted { virtual int AddRef(); virtual int Release(); };
+struct ColorBits { uint32_t mBits[3]; };
+struct PoleModel {                       // SP::cMWModel
+    ModelOwner* mpWorld;                 // +0x00
+    uint32_t    mFlags;                  // +0x04
+    uint8_t     mPad08[0x38];
+    int         mRefCount;               // +0x40
+    uint8_t     mPad44[8];
+    ColorBits   mColor;                  // +0x4c
+    uint8_t     mPad58[8];
+    void*       mpUserData;              // +0x60
+    Counted*    mpOwner;                 // +0x64
+    uint8_t     mPad68[8];
+    float       mMin[3];                 // +0x70
+    float       mMax[3];                 // +0x7c
+    __forceinline bool Flag(int n) const { return ((mFlags >> n) & 1) != 0; }
+    __forceinline void AddRef() { ++mRefCount; }
+    __forceinline void Release()
+    {
+        if (mRefCount > 1)
+            --mRefCount;
+        else
+            mpWorld->DestroyModel(this, Flag(31));
+    }
+};
+struct ModelRef {
+    PoleModel* p;
+    __forceinline ModelRef& operator=(PoleModel* model)
+    {
+        if (model != p) {
+            PoleModel* const old = p;
+            if (model)
+                model->AddRef();
+            p = model;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+static __forceinline void Retain(Counted* object) { object->AddRef(); }
+struct ModelRefs { ModelRef* mpBegin; ModelRef* mpEnd; __forceinline bool empty() const { return mpBegin == mpEnd; } };
+template <class T> static __forceinline void AssignCounted(T*& slot, T* object)
 {
-    uint8_t bRet = pSelf->LoadModelBase(pWorld);
-    {
-        void* pOld = pSelf->mpModelWorld_a0;
-        if (pWorld != pOld) {
-            if (pWorld != 0) {
-                (*(void(__thiscall**)(void*))*(void***)pWorld)(pWorld);
+    T* const old = slot;
+    if (object != old) {
+        if (object)
+            object->AddRef();
+        slot = object;
+        if (old)
+            old->Release();
+    }
+}
+struct R00c6e0c0 { void resize_00c6e0c0(unsigned int n, const unsigned int& value); };   // 0x00c6e0c0
+struct CountedRef;
+template <class T, int N> struct RefCountVector { void resize(unsigned int n); };        // 0x00473270
+struct PoleModels {                      // the models by segment, not counted
+    PoleModel** mpBegin; PoleModel** mpEnd; PoleModel** mpCapacity; uint32_t mAllocator[2];
+    PoleModels(uint32_t n) : mpBegin(0), mpEnd(0), mpCapacity(0) { const unsigned int none = 0; ((R00c6e0c0*)this)->resize_00c6e0c0(n, none); }
+    ~PoleModels() { if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct PoleData {                        // the noun, 0x34 bytes
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void* GetUserData();         // +0x20
+    uint8_t mPad04[0x30];
+};
+struct Point {
+    float x, y, z;
+    Point() {}
+    Point(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct PoleSpatial {                     // its spatial part, at +0x34, 0xa0 bytes
+    virtual bool SetModelWorld(void* world);
+    uint8_t   mPad04[0x34];
+    Point     mMin;                      // +0x38
+    Point     mMax;                      // +0x44
+    uint8_t   mPad50[0xc];
+    float     mBoundingRadius;           // +0x5c
+    uint8_t   mPad60[0x14];
+    bool      mbHasBounds;               // +0x74
+    uint8_t   mPad75[0x2b];
+};
+struct cTotemPoleModels : PoleData, PoleSpatial {   // SP::cTotemPole
+    Counted*  mpWorld;                   // +0xd4
+    uint8_t   mPadD8[0x30];
+    ModelRef* mpModels;                  // +0x108
+    ModelRef* mpModelsEnd;               // +0x10c
+    uint8_t   mPad110[0xc];
+    int*      mpKinds;                   // +0x11c
+    int*      mpKindsEnd;                // +0x120
+    uint8_t   mPad124[0xc];
+    ColorBits* mpColors;                 // +0x130
+    uint8_t   mPad134[0x10];
+    uint32_t  mSegmentCount;             // +0x144
+    virtual bool SetModelWorld(void* world);
+};
+static __forceinline Point Between(const Point& a, const Point& b) { return Point(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length(const Point& v) { float s = v.x * v.x; s += v.z * v.z; s += v.y * v.y; return sqrtf(s); }
+static __forceinline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }   // eastl::max
+static __forceinline Point Sum(const Point& a, const Point& b) { return Point(b.x + a.x, a.y + b.y, a.z + b.z); }
+static __forceinline Point Scaled(const Point& a, float s) { return Point(a.x * s, a.y * s, a.z * s); }
+struct Bounds { Point mMin; Point mMax; Point Centre() const { return Scaled(Sum(mMin, mMax), DAT_01471064); } };
+// @ 0x00c8e000
+bool cTotemPoleModels::SetModelWorld(void* pWorld)
+{
+    bool loaded = ((Spatial*)((char*)this + 0x34))->LoadModelBase(pWorld);
+    AssignCounted(mpWorld, (Counted*)pWorld);
+    if (((ModelRefs&)mpModels).empty()) {
+        PoleModels models(mSegmentCount);
+        ((RefCountVector<CountedRef, 4>*)&mpModels)->resize(mSegmentCount);
+        for (uint32_t i = 0, count = (uint32_t)(mpKindsEnd - mpKinds); i < count; ++i) {
+            const ColorBits& color = mpColors[i];
+            PoleModel* model = 0;
+            if (mpWorld) {
+                switch (mpKinds[i]) {
+                case 0:
+                    model = (PoleModel*)((SP::cIModelWorld*)mpWorld)->CreateModel(0xa1001c58, 0xf37c24e6, 2);
+                    break;
+                case 1:
+                    model = (PoleModel*)((SP::cIModelWorld*)mpWorld)->CreateModel(0xbcb8a199, 0xf37c24e6, 2);
+                    break;
+                }
             }
-            pSelf->mpModelWorld_a0 = pWorld;
-            if (pOld != 0) {
-                ((void(__thiscall*)(void*))(*(void***)pOld)[1])(pOld);
+            if (model) {
+                mpModels[i] = model;
+                models.mpBegin[i] = model;
+                Counted* const oldOwner = model->mpOwner;
+                if ((Counted*)(PoleData*)this != oldOwner) {
+                    if ((Counted*)(PoleData*)this)
+                        ((PoleData*)this)->AddRef();
+                    model->mpOwner = (Counted*)(PoleData*)this;
+                    if (oldOwner)
+                        oldOwner->Release();
+                }
+                model->mpUserData = GetUserData();
+                SetFlag(model->mFlags, 4);
+                model->mColor = color;
+                if (model->Flag(14) || model->Flag(16))
+                    mMax.z += model->mMax[2] - model->mMin[2];
             }
         }
+
+        const Point centre = ((const Bounds&)mMin).Centre();
+        const Point toHigh = Between(mMax, centre);
+        const Point toLow = Between(mMin, centre);
+        const float highRadius = Length(toHigh);
+        const float lowRadius = Length(toLow);
+        mBoundingRadius = Larger(highRadius, lowRadius);
+        mbHasBounds = loaded = true;
     }
-    {
-        TotemPole* pOwner = (TotemPole*)((char*)pSelf - 0x34);
-        uint32_t nFlags = *(uint32_t*)((char*)pSelf - 0x30);
-        if ((nFlags >> 0xe & 1) == 0 && (nFlags >> 0x10 & 1) == 0) {
-            return bRet;
-        }
-    }
-    {
-        // iterate the segment table, creating a model per segment
-        TotemPole* pOwner = (TotemPole*)((char*)pSelf - 0x34);
-        uint32_t* pSegBegin = *(uint32_t**)((char*)pSelf + 0xb4);
-        uint32_t* pSegEnd = *(uint32_t**)((char*)pSelf + 0xb8);
-        uint32_t* pColorBegin = *(uint32_t**)((char*)pSelf + 0xcc);
-        (void)pOwner; (void)pSegBegin; (void)pSegEnd; (void)pColorBegin;
-    }
-    {
-        Vector3 vMid;
-        vMid.x = (pSelf->mExtentsMin.x + pSelf->mExtentsMax.x) * DAT_01471064;
-        vMid.y = (pSelf->mExtentsMin.y + pSelf->mExtentsMax.y) * DAT_01471064;
-        vMid.z = (pSelf->mExtentsMin.z + pSelf->mExtentsMax.z) * DAT_01471064;
-        float fMax = (pSelf->mExtentsMax.z - vMid.z) * (pSelf->mExtentsMax.z - vMid.z)
-                   + (pSelf->mExtentsMax.y - vMid.y) * (pSelf->mExtentsMax.y - vMid.y)
-                   + (pSelf->mExtentsMax.x - vMid.x) * (pSelf->mExtentsMax.x - vMid.x);
-        float fMin = (pSelf->mExtentsMin.z - vMid.z) * (pSelf->mExtentsMin.z - vMid.z)
-                   + (pSelf->mExtentsMin.y - vMid.y) * (pSelf->mExtentsMin.y - vMid.y)
-                   + (pSelf->mExtentsMin.x - vMid.x) * (pSelf->mExtentsMin.x - vMid.x);
-        float fR = (float)sqrt((double)fMax);
-        float fL = (float)sqrt((double)fMin);
-        pSelf->mBoundingRadius = (fL <= fR) ? fR : fL;
-        pSelf->mbFlag_74 = 1;
-    }
-    return 1;
+    return loaded;
 }
 
 namespace Simulator {
@@ -1781,7 +1966,7 @@ struct Attribute
 
 } // namespace Simulator
 
-extern Simulator::Attribute g_1573d38[6];   // 0x01573d38
+extern "C" Simulator::Attribute gHitSphereFields[];   // 0x01573d38
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);
 extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
@@ -1801,7 +1986,7 @@ void FUN_01339a30()
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
       a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x238;
-      g_1573d38[0] = a; }
+      gHitSphereFields[0] = a; }
     { Simulator::Attribute a;
       a.name = "mMinScreenSize"; a.id = 0x03e82d15;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
@@ -1809,7 +1994,7 @@ void FUN_01339a30()
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
       a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x23c;
-      g_1573d38[1] = a; }
+      gHitSphereFields[1] = a; }
     { Simulator::Attribute a;
       a.name = "mMaxScreenSize"; a.id = 0x03e82d16;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
@@ -1817,7 +2002,7 @@ void FUN_01339a30()
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
       a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x240;
-      g_1573d38[2] = a; }
+      gHitSphereFields[2] = a; }
     { Simulator::Attribute a;
       a.name = "mMinDistance"; a.id = 0x03e82d17;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
@@ -1825,7 +2010,7 @@ void FUN_01339a30()
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
       a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x244;
-      g_1573d38[3] = a; }
+      gHitSphereFields[3] = a; }
     { Simulator::Attribute a;
       a.name = "mMaxDistance"; a.id = 0x03e82d18;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
@@ -1833,7 +2018,7 @@ void FUN_01339a30()
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
       a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x248;
-      g_1573d38[4] = a; }
+      gHitSphereFields[4] = a; }
     { Simulator::Attribute a;
       a.name = "mpDelegate"; a.id = 0x03e82d19;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
@@ -1841,7 +2026,7 @@ void FUN_01339a30()
       a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)Simulator::Valid_00b6f550; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x24c;
-      g_1573d38[5] = a; }
+      gHitSphereFields[5] = a; }
 }
 
 // globals this file uses, with the values the game starts with

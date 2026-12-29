@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007e5c40  -  stub: placeholder body (ours 1 bytes, retail 332 bytes); needs real source. Was noted as complete: cAppStateManager::Update complete: actions erase, the two hashtable clears (FUN_00693230 0xb8 + FUN_0093dc70 0xd8) with their count resets, field7c=-1, the local cActions reset through operator= (0x7e34a0) and the state lookup replay into field8c; the SEH shape matches but retail's local cActions fr

@@ -1,9 +1,12 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa380@@YAPAVtSlot@cActionCircle_s00af_9aa0@SP@@PAV123@00@Z  00afa380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?ClearSlots@cActionCircle_s00af_ab70@SP@@QAEXXZ  00afafd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?erase@HashTable@@QAEHABI@Z  00afb130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?CopyAllocNode@@YGXPBUAllocNode@@@Z  00afb1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?ShuffleSlots@@YAXPAH0PAX@Z  00afb8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ??0cActionCircle@SP@@QAE@XZ  00afba10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ??1cActionCircle_s00af_ab70@SP@@QAE@XZ  00afbad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ??0cActionCircle@@QAE@XZ  00afbaf0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afbf40@@YAXPAH0UtFloat4@@@Z  00afbf40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindAndInsert@cSearchHost@@QAEPAHPBX@Z  00afc030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetRelative@cActionCircle_s00af_9aa0@SP@@QAEXPBUcSPVector3_s00af_9aa0@2@PBV?$QuaternionTemplate@M$0A@@fpu@math@rw@@M@Z  00af9d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -18,6 +21,7 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlotPtr@cActionCircle_s00af_ab70@SP@@QAEPAVtSlot@12@PBUcSPVector3_s00af_ab70@2@@Z  00afad70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?RemoveAgent@cActionCircle_s00af_ab70@SP@@QAEXPAVcGameData@2@@Z  00afae50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?RemoveSlotsByReservingId@cActionCircle_s00af_ab70@SP@@QAEXI@Z  00afb020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?InsertOne@cSlotVec@@QAEXPAVtSlot@@0@Z  00afc150  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?PushBack@cPtrVec@@QAEXPAPAX@Z  00afc470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  _FUN_00afc4b0  00afc4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  _FUN_00af9e20  00af9e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -39,3 +43,10 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  _SortSlotsByDistanceB  00afb340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  _HeapSiftDown_00afb8f0  00afb8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc2a0@@YAXPAH00UDistCmp@@@Z  00afc2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa510@@YA?AUcSPVector3@@ABU1@M@Z  00afa510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ??1Formation@SP@@QAE@XZ  00afbde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlotWeighted@cActionCircle_s00af_9aa0@SP@@QAEHPBUcSPVector3_s00af_9aa0@2@0M@Z  00afa7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlot@cActionCircle_s00af_9aa0@SP@@QAEHPBUcSPVector3_s00af_9aa0@2@@Z  00afa5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetFanSlots@cActionCircle_s00af_d1c0@SP@@QAEXMMH@Z  00afdc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetSpiralSlots@cActionCircle_s00af_d1c0@SP@@QAEXMH@Z  00afd1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetRingSlots@cActionCircle_s00af_d1c0@SP@@QAEXMMH@Z  00afd6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -81,7 +81,7 @@ typedef void*        (__thiscall *Fn530c80)(void* self, void* begin, void* end);
 void*    FUN_004fc100();                              // @ 0x4fc100
 void*    FUN_00530c80();                              // @ 0x530c80
 
-extern uint32_t gMxcsrBits;        // @ 0x15db058
+uint32_t gMxcsrBits;               // @ 0x15db058
 
 // default-refcounted object header used at context +0x90 / +0x94
 struct RefCounted_s005400a0 { void* vptr; int mRef; };
@@ -109,7 +109,7 @@ struct Obj {
     unsigned int FUN_00540820(int key);
 };
 
-extern unsigned char gPaintVarModNormal[];   // @ 0x15e2d08
+unsigned char gPaintVarModNormal[32];        // @ 0x15e2d08 (corner table)
 extern unsigned short gFe30TableA[];         // @ 0x15e2658
 extern unsigned char  gFe30TableB[];         // @ 0x15e2858
 extern unsigned char  gFe30TableC[];         // @ 0x15e28d0
@@ -308,26 +308,46 @@ void D_005407a0::FUN_005407a0(int a4)
     return;
 }
 
+// 12-byte open-addressing slot: the top byte of the key is 0xff while the slot is free
+struct HashSlot12 {
+    int mKey;
+    int mValue[2];
+};
+struct HashSlotMap12 {
+    HashSlot12* mpSlots;
+    bool IsFree(unsigned int idx) const {
+        const HashSlot12* slot = &mpSlots[idx];
+        return ((const unsigned char*)&slot->mKey)[3] == 0xff;
+    }
+    bool HasKey(unsigned int idx, int key) const {
+        const HashSlot12* slot = &mpSlots[idx];
+        return slot->mKey == key;
+    }
+};
+
 // @ 0x00540820
 unsigned int Obj::FUN_00540820(int key)
 {
-    int* map = (int*)this;
+    HashProbeScratch();
     unsigned int h = HashWord(key);
     unsigned int idx = h & 0x7fff;
-    if (*(char*)(idx * 0xc + *map + 3) != (char)-1
-        && *(int*)(idx * 0xc + *map) != key) {
-        unsigned int n = 1;
-        do {
-            idx = idx + (h >> 0x10 & 0x7fff | 1) & 0x7fff;
-            n = n + 1;
-            if (*(int*)(idx * 0xc + *map) == key)
-                return idx;
-            if (*(char*)(idx * 0xc + *map + 3) == (char)-1)
-                return idx;
-        } while (n < 0x8001);
-        idx = 0xffffffff;
+    if (((HashSlotMap12*)this)->IsFree(idx))
+        return idx;
+    if (((HashSlotMap12*)this)->HasKey(idx, key))
+        return idx;
+    unsigned int step = ((h >> 16 | h << 16) | 1) & 0x7fff;
+    unsigned int n = 1;
+    while (1) {
+        idx = (idx + step) & 0x7fff;
+        n = n + 1;
+        if (((HashSlotMap12*)this)->HasKey(idx, key))
+            return idx;
+        if (((HashSlotMap12*)this)->IsFree(idx))
+            return idx;
+        if (n > 0x8000)
+            break;
     }
-    return idx;
+    return 0xffffffff;
 }
 
 // ---------------------------------------------------------------- slice s005409d0
@@ -613,7 +633,7 @@ void KeyVector::FUN_00541030(int* pos, unsigned int n, int* value)
 struct LightMemPool {
     void Release(int a);
 };
-extern LightMemPool* g_pLocalLight;    // @ 0x16c8b44
+LightMemPool* g_pLocalLight;           // @ 0x16c8b44
 
 
 // @ 0x00541420
@@ -1170,6 +1190,7 @@ void AtomParserStream::StartLink(const wchar_t** attrs) {
 }  // namespace Feed
 }  // namespace SP
 }  // namespace s005419c0
+bool s005419c0::SP::Feed::AtomParserStream::sbDictSetup;     // @ 0x15e2d9c
 
 // ---------------------------------------------------------------- slice s00542980 (SP::Feed)
 // Further AtomParser element handlers; its independently shaped AtomEntry/AtomParser live in their own namespace.
@@ -2437,8 +2458,40 @@ struct AllocSub_s00546160 { void Ctor(void* tag); };  // 0x429360
 struct VSetSub_s00546160 { void Ctor(void* tag); };   // 0x540470
 struct Vec3Sub_s00546160 { void SetZero(); };         // 0x56dec0
 
+#pragma pack(push, 1)
+struct il2c_pi_4_int_8919c3cc { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
+#pragma pack(pop)
+struct EntryString_s00546c20 { int f_0; int f_4; int f_8; };
+struct EntrySet_s00546c20 { char mData[1]; };
+struct EntryRef_s00546c20 { il2c_pi_4_int_8919c3cc* f_0; };
 struct Obj42_s00546160 {
-    char mPad[0x200];
+    int f_0;
+    int f_4;
+    int f_8;
+    char pad_c[12];
+    EntryString_s00546c20 f_18;
+    char pad_24[36];
+    EntryString_s00546c20 f_48;
+    char pad_54[20];
+    EntryString_s00546c20 f_68;
+    char pad_74[4];
+    EntryString_s00546c20 f_78;
+    char pad_84[8];
+    EntrySet_s00546c20 f_8c;
+    char pad_8d[23];
+    EntryRef_s00546c20 f_a4;
+    EntryString_s00546c20 f_a8;
+    char pad_b4[4];
+    EntryString_s00546c20 f_b8;
+    char pad_c4[4];
+    int f_c8;
+    int f_cc;
+    EntryString_s00546c20 f_d0;
+    char pad_dc[4];
+    EntrySet_s00546c20 f_e0;
+    char pad_e1[47];
+    unsigned char f_110;
+    char mPad[0x200 - 0x111];
     int* FUN_00546630();
     void FUN_00546800();
     int  FUN_00546880(int pos);
@@ -2469,73 +2522,97 @@ void tIdVector_s00d0_3a40::push_back(const unsigned long& value)
         ((::s00547e90::IntVec_5481d0*)this)->DoInsertValue((int*)mpEnd, *(const int*)&value);
 }
 
-// @ 0x00546c20  SP::Feed::AtomEntry constructor (0x118-byte entry)
-// Byte-exact reproduction is blocked by MSVC 2008 /Od frame slot allocation (slots are
-// name-dependent: identical declaration order assigns different frame offsets for different
-// local names).  This is a faithful, complete transcription of the original store/call schedule.
+// @ 0x00546c20  SP::Feed::AtomEntry constructor (0x118-byte entry), built /Od: the local names set the frame layout.
 int* Obj42_s00546160::FUN_00546c20()
 {
-    int* p = (int*)this;
-
-    p[0] = 0; p[1] = 0; p[2] = 0;
-    p[0] = (int)gEmptyString16; p[1] = p[0]; p[2] = p[0] + 1;
-    p[4] = -1; p[5] = -1;
-
-    int* l10 = p + 6;
-    l10[0] = 0; l10[1] = 0; l10[2] = 0;
-    l10[0] = (int)gEmptyString16; l10[1] = l10[0]; l10[2] = l10[0] + 2;
-
-    p[10] = 0; p[0xb] = 0;
-    p[0xc] = -1; p[0xd] = 0x7fffffff;
-    p[0xe] = -1; p[0xf] = -1; p[0x10] = -1; p[0x11] = -1;
-
-    int* l14 = p + 0x12;
-    l14[0] = 0; l14[1] = 0; l14[2] = 0;
-    l14[0] = (int)gEmptyString16; l14[1] = l14[0]; l14[2] = l14[0] + 2;
-
-    p[0x16] = -1; p[0x17] = -1; p[0x18] = -1; p[0x19] = -1;
-
-    int* l18 = p + 0x1a;
-    l18[0] = 0; l18[1] = 0; l18[2] = 0;
-    l18[0] = (int)gEmptyString16; l18[1] = l18[0]; l18[2] = l18[0] + 2;
-
-    int* l1c = p + 0x1e;
-    l1c[0] = 0; l1c[1] = 0; l1c[2] = 0;
-    char tag9;
-    ((AllocSub_s00546160*)((char*)l1c + 0xc))->Ctor(&tag9);
-
-    int* l24 = p + 0x23;
-    char tag1d;
-    ((VSetSub_s00546160*)l24)->Ctor(&tag1d);
-
-    int* l2c = p + 0x29;
-    l2c[0] = 0;
-    if (l2c[0] != 0) {
-        int* t = (int*)l2c[0];
-        t[1] = t[1] + 1;
+    EntryString_s00546c20* v_l28_g;
+    EntryString_s00546c20* v_l24;
+    EntryString_s00546c20* v_l20_q;
+    EntryString_s00546c20* v_l16_i;
+    char v_l9_f;
+    int dead_0_15;
+    char n1;
+    char v_l57_2;
+    EntryString_s00546c20* v_l56_d;
+    EntryString_s00546c20* v_l52_i;
+    EntryString_s00546c20* v_l48_i;
+    EntryRef_s00546c20* v_l44;
+    il2c_pi_4_int_8919c3cc* v_l40_w;
+    this->f_0 = 0;
+    this->f_4 = 0;
+    this->f_8 = 0;
+    this->f_0 = (int)gEmptyString16;
+    this->f_4 = this->f_0;
+    this->f_8 = this->f_0 + 1;
+    *(__int64*)((char*)(int)this + 16) = 0xffffffffffffffffi64;
+    v_l16_i = &this->f_18;
+    v_l16_i->f_0 = 0;
+    v_l16_i->f_4 = 0;
+    v_l16_i->f_8 = 0;
+    v_l16_i->f_0 = (int)gEmptyString16;
+    v_l16_i->f_4 = v_l16_i->f_0;
+    v_l16_i->f_8 = v_l16_i->f_0 + 2;
+    *(__int64*)((char*)(int)this + 40) = 0x0i64;
+    *(__int64*)((char*)(int)this + 48) = 0x7fffffffffffffffi64;
+    *(__int64*)((char*)(int)this + 56) = 0xffffffffffffffffi64;
+    *(__int64*)((char*)(int)this + 64) = 0xffffffffffffffffi64;
+    v_l20_q = &this->f_48;
+    v_l20_q->f_0 = 0;
+    v_l20_q->f_4 = 0;
+    v_l20_q->f_8 = 0;
+    v_l20_q->f_0 = (int)gEmptyString16;
+    v_l20_q->f_4 = v_l20_q->f_0;
+    v_l20_q->f_8 = v_l20_q->f_0 + 2;
+    *(__int64*)((char*)(int)this + 88) = 0xffffffffffffffffi64;
+    *(__int64*)((char*)(int)this + 96) = 0xffffffffffffffffi64;
+    v_l24 = &this->f_68;
+    v_l24->f_0 = 0;
+    v_l24->f_4 = 0;
+    v_l24->f_8 = 0;
+    v_l24->f_0 = (int)gEmptyString16;
+    v_l24->f_4 = v_l24->f_0;
+    v_l24->f_8 = v_l24->f_0 + 2;
+    v_l28_g = &this->f_78;
+    v_l28_g->f_0 = 0;
+    v_l28_g->f_4 = 0;
+    v_l28_g->f_8 = 0;
+    ((AllocSub_s00546160*)((int)v_l28_g + 12))->Ctor(&v_l9_f);
+    EntrySet_s00546c20* obj1 = &this->f_8c;
+    ((VSetSub_s00546160*)obj1)->Ctor(&n1);
+    v_l44 = &this->f_a4;
+    v_l44->f_0 = 0;
+    if (v_l44->f_0 != 0) {
+        v_l40_w = v_l44->f_0;
+        v_l40_w->f();
     }
-
-    int* l30 = p + 0x2a;
-    l30[0] = 0; l30[1] = 0; l30[2] = 0;
-    l30[0] = (int)gEmptyString16; l30[1] = l30[0]; l30[2] = l30[0] + 1;
-
-    int* l34 = p + 0x2e;
-    l34[0] = 0; l34[1] = 0; l34[2] = 0;
-    l34[0] = (int)gEmptyString16; l34[1] = l34[0]; l34[2] = l34[0] + 1;
-
-    p[0x32] = 0; p[0x33] = 0;
-
-    int* l38 = p + 0x34;
-    l38[0] = 0; l38[1] = 0; l38[2] = 0;
-    l38[0] = (int)gEmptyString16; l38[1] = l38[0]; l38[2] = l38[0] + 2;
-
-    int* l3c = p + 0x38;
-    char tag39;
-    ((VSetSub_s00546160*)l3c)->Ctor(&tag39);
-
-    ((Vec3Sub_s00546160*)((char*)p + 0xf8))->SetZero();
-    *((char*)p + 0x110) = 0;
-    return p;
+    v_l48_i = &this->f_a8;
+    v_l48_i->f_0 = 0;
+    v_l48_i->f_4 = 0;
+    v_l48_i->f_8 = 0;
+    v_l48_i->f_0 = (int)gEmptyString16;
+    v_l48_i->f_4 = v_l48_i->f_0;
+    v_l48_i->f_8 = v_l48_i->f_0 + 1;
+    v_l52_i = &this->f_b8;
+    v_l52_i->f_0 = 0;
+    v_l52_i->f_4 = 0;
+    v_l52_i->f_8 = 0;
+    v_l52_i->f_0 = (int)gEmptyString16;
+    v_l52_i->f_4 = v_l52_i->f_0;
+    v_l52_i->f_8 = v_l52_i->f_0 + 1;
+    this->f_c8 = 0;
+    this->f_cc = 0;
+    v_l56_d = &this->f_d0;
+    v_l56_d->f_0 = 0;
+    v_l56_d->f_4 = 0;
+    v_l56_d->f_8 = 0;
+    v_l56_d->f_0 = (int)gEmptyString16;
+    v_l56_d->f_4 = v_l56_d->f_0;
+    v_l56_d->f_8 = v_l56_d->f_0 + 2;
+    EntrySet_s00546c20* v_l64 = &this->f_e0;
+    ((VSetSub_s00546160*)v_l64)->Ctor(&v_l57_2);
+    ((Vec3Sub_s00546160*)((int)this + 248))->SetZero();
+    this->f_110 = 0;
+    return (int*)this;
 }
 
 // ---------------------------------------------------------------- lifted byte-exact push_back bodies
@@ -3451,6 +3528,7 @@ void PairVec_54a920::DoInsertValue(Pair20_54a920* position, const Pair20_54a920&
     }
 }
 }  // namespace s0054a920
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
 
 // ---------------------------------------------------------------- slice s00548d90 (byte-exact 0x00549d20)
 namespace s00549d20 {
@@ -3499,21 +3577,34 @@ struct V {
     void* FUN_0054aba0(char* other);
 };
 
+#pragma optimize("y", off)
 // @ 0x0054aba0
 void* V::FUN_0054aba0(char* otherp)
 {
-    V* other = (V*)otherp;
-    int n = (int)(other->mpEnd - other->mpBegin) >> 4;
-    WStr* buf = (n == 0) ? 0 : (WStr*)EASTL_Allocate(&mAlloc, n << 4, 4, 0);
-    mpBegin = (char*)buf;
-    mpEnd = (char*)buf;
-    mpCapacity = (char*)buf + n * 0x10;
-    void* out;
-    unsigned char tag;
-    FUN_0054b510(&out, other->mpBegin, other->mpEnd, buf, tag);
-    mpEnd = (char*)out;
-    return this;
+    int v_l24;
+    int v_l20_q;
+    unsigned char v_l14_12;
+    char dead_0_15;
+    int v_l12_40;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int dead_1[4];
+    int v_l8 = (int)((int)(*(int*)((char*)otherp + 4) - *(int*)(char*)otherp) >> 4);
+    *(int*)&mpBegin = (int)(v_l8 != 0 ? (int)EASTL_Allocate((void *)((int)this + 12), (unsigned int)(v_l8 << 4), 4, 0) : 0);
+    *(int*)&mpEnd = *(int*)&mpBegin;
+    *(int*)&mpCapacity = (int)((v_l8 << 4) + *(int*)&mpBegin);
+    v_l56_b = (int)mpBegin;
+    v_l52 = *(int*)((char*)otherp + 4);
+    v_l48_y = *(int*)(char*)otherp;
+    v_l20_q = v_l56_b;
+    v_l24 = v_l52;
+    int v_l28 = v_l48_y;
+    ((void(__cdecl*)(...))&FUN_0054b510)((unsigned int)&v_l12_40, v_l28, v_l24, v_l20_q, v_l14_12);
+    *(int*)&mpEnd = v_l12_40;
+    return (void*)this;
 }
+#pragma optimize("", on)
 }  // namespace s0054aba0
 
 // ---------------------------------------------------------------- lifted 0x0054ac70 (byte-exact)

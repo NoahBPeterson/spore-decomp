@@ -146,21 +146,3 @@ int FUN_00e51ee0(int p1, float p2, int p3, int p4, int p5, int p6, int p7, int p
   *(uint8_t*)(o + 8) = 0;
   return h;
 }
-
-// @ 0x00e51ff0
-float __cdecl FUN_00e51ff0(int level) {
-  void* o = *(void**)((char*)gCellGame_16b3c04 + 0x5190);
-  int lv = *(int*)((char*)o + 0x1c);
-  int d = level - SP_sGetSourceLevel(o, lv);
-  if (d <= -2) return 1.0f;
-  if (d >= 5) return g32nd_140e964;
-  switch (d) {
-    case -1: return 1.0f;
-    case 0:  return gHalf_1471064;
-    case 1:  return gQuarter_13eb8a0;
-    case 2:  return gEighth_1486d94;
-    case 3:  return gSixteenth_13f115c;
-    case 4:  return g32nd_140e964;
-    default: return gHalf_1471064;
-  }
-}

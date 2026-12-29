@@ -1,1 +1,0 @@
-00cc8140 149 regalloc: 2026-12-20: 86 differing bytes left: retail caches end() in a register for the loop, ours reads it each pass. Earlier: cReservationGrid::ReserveRCoord: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest WEAK (196 valid, 100% cov); size 161 vs 166, key/mpEnd register allocation and local-frame layout differ

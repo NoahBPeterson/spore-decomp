@@ -4,7 +4,6 @@ slices/s00401b80/s00401b80.cpp  ??RFieldSetHash@@QBEIABUFieldSet@@@Z            
 slices/s00401b80/s00401b80.cpp  ??RFieldSetEqualTo@@QBE_NABUFieldSet@@0@Z               00401ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00401b80/s00401b80.cpp  ?IsOutsideReservedRange@@YA_NPBUPackedIdHolder@@@Z      00401d90  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00401b80/s00401b80.cpp  ??0ResourceKeyAbility@@QAE@XZ                           00401e40  /Od /Ob1 /MD /Gy /TP /arch:SSE
-slices/s00401b80/s00401b80.cpp  ??_GResourceKeyAbility@@UAEPAXI@Z                       00401ea0  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00401b80/s00401b80.cpp  ??1ResourceKeyAbility@@UAE@XZ                           00401ed0  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00401b80/s00401b80.cpp  ?SetValue@ResourceKeyAbility@@QAE_NABUResourceKeyValue@@@Z  00401ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00401b80/s00401b80.cpp  ??1ReferenceHolder@@QAE@XZ                              00401f20  /Od /Ob1 /MD /Gy /TP /arch:SSE

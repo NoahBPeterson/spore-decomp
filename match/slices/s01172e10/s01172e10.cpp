@@ -3,7 +3,6 @@
 //  0x01172e10  cPolySynth::Window(int band, float* out, const float* in)
 //  0x01173100  Clear8(float* p)
 //  0x01173130  ResampleFir(float* c, int n, const float* in, float* out)
-//  0x01173460  cSynthWindow::SetWindow(int type)
 //  0x01173730  OnePole(float* state, int n, const float* in, float* out)
 //  0x01173770  Interpolate(int n, const float* in, float* out, int* pos,
 //                         unsigned* frac, int stepLo, int stepHi)
@@ -109,89 +108,6 @@ void Clear8(float* p)
     p[5] = 0.0f;
     p[6] = 0.0f;
     p[7] = 0.0f;
-}
-
-// ---------------------------------------------------------------- 0x01173130
-// @ 0x01173130
-void ResampleFir(float* c, int n, const float* in, float* out)
-{
-    const float* src = in;
-    float* dst = out;
-    int i;
-    for (i = 0; i < n; i++) {
-        dst[i] = (c[7] + src[i]) * c[8] + (c[0] + c[6]) * c[9] + (c[5] + c[1]) * c[10] + (c[4] + c[2]) * c[11] + c[3] * c[12];
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = src[i];
-    }
-}
-
-// ---------------------------------------------------------------- 0x01173460
-struct cSynthWindow {
-    char pad000[0x20];
-    float mWin[5];    // 0x20: five window taps, mWin[4] doubles as the centre term
-    float mLow;       // 0x34
-    float mHigh;      // 0x38
-};
-
-void SetWindow(cSynthWindow* self, int type);
-
-extern const float g_PiOver4;                              // 0x014ce664
-struct WindowRef { cSynthWindow* p; };
-
-// @ 0x01173460
-void SetWindow(WindowRef ref, int type) { cSynthWindow* p = ref.p;
-    int i;
-    float ph, s;
-    if ((type == 3 || type == 4) && p->mLow > 0.8f) p->mLow = 0.8f;
-
-    switch (type) {
-    case 2:
-        p->mWin[4] = p->mHigh;
-        for (i = 1; i <= 4; i++) {
-            ph = (float)i * PI;
-            p->mWin[4 - i] = (float)(MixSinPoly(p->mHigh * ph) / ph);
-        }
-        break;
-    case 3:
-        p->mWin[4] = p->mLow;
-        for (i = 1; i <= 4; i++) {
-            ph = (float)i * PI;
-            p->mWin[4 - i] = (float)(MixSinPoly(p->mLow * ph) / ph);
-        }
-        break;
-    case 4:
-        p->mWin[4] = p->mHigh - p->mLow;
-        for (i = 1; i <= 4; i++) {
-            ph = (float)i * PI;
-            s = (float)(MixSinPoly((p->mHigh - p->mLow) * ph * 0.5f) / ph);
-            const float v = s * (float)MixCosPoly((p->mHigh + p->mLow) * ph * 0.5f);
-            p->mWin[4 - i] = v + v;
-        }
-        break;
-    }
-
-    float sum = 0.0f;
-    for (i = 0; i <= 4; i++) {
-        const float step = g_PiOver4;
-        if (type == 2 || type == 4) {
-            p->mWin[i] = (float)((0.54f - 0.46f * MixCosPoly((float)i * step)) * p->mWin[i]); sum += p->mWin[i];
-        }
-        else if (type == 3) {
-            const float v = -(p->mWin[i] * (0.54f - 0.46f * MixCosPoly((float)i * step)));
-            p->mWin[i] = v;
-            if ((i & 1) == 0) sum += v; else sum -= v;
-        }
-    }
-
-    if (type == 3) {
-        p->mWin[4] = p->mWin[4] + 1.0f;
-        sum = sum + 1.0f;
-    }
-
-    sum = sum * 2.0f - p->mWin[4];
-    if (sum < 0.0f) sum *= -1.0f;
-    for (i = 0; i <= 4; i++)
-        p->mWin[i] /= sum;
 }
 
 // ---------------------------------------------------------------- 0x01173730

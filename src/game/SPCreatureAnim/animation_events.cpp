@@ -12,11 +12,30 @@
 #include "SP/Accessor.h"
 #include "eastl/hash_map.h"   // eastl::pair, eastl::hash_node (used by the hashtable_iterator below)
 namespace SP { struct cTerrainSphereConfig; }
+struct cSPVector3;
+struct cSPQuaternion;
+extern "C" uint32_t FUN_009a4660(uint32_t mask, uint32_t bits) throw(...);   // 0x009a4660: the bits of a field, gathered at bit 0
+// A creature body's table of animation channels: a count, then twenty-byte entries that start with their key.
+struct S99c470 {
+    struct entry { uint32_t mKey; uint32_t mPad04; float mWeightedSum; uint32_t mPad0c; float mWeight; };
+    uint32_t mCount;                                               // +0x00
+    entry    mEntries[1];                                          // +0x04
+    uint32_t Find(uint32_t key);                                   // 0x0099c470
+};
+
+namespace nSPCreatureAnim {
+cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
+cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
+struct creature_static_data_s009b2340;
+struct context_target;
+unsigned long __cdecl EvaluateContextTargetQuery(unsigned long* pResult, unsigned long nMaxResults,
+    const creature_static_data_s009b2340& data, const context_target& target, unsigned long bMirror, bool bNoRecurse);  // 0x009b2340
+}
+typedef float* (*QuatRotateRaw)(float* out, const float* q, const float* v);
 namespace SP {
 struct cTerrainSphere {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTerrainSphereConfig* GetConfigPtr();  // 0x00a09f50
 }; }
-extern "C" void FUN_0099c310(float*, float const*, float const*) throw(...);  // 0x0099c310
 extern "C" void AudioSetEvent1(void*, float) throw(...);  // 0x009fbd50
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
@@ -124,8 +143,16 @@ struct RetailBodyInstanceData {
     uint8_t               pad038[0x04c - 0x038];
     float                 mAnimWeight;                             // +0x04c
     uint8_t               pad050[0x0a0 - 0x050];
-    uint32_t              mAnimTable[1];                           // +0x0a0
-    uint8_t               pad0a4[0x2bc - 0x0a4];
+    S99c470               mAnimTable;                              // +0x0a0
+    uint8_t               pad0b8[0x2bc - 0x0b8];
+};
+
+// The begin/end pair of the creature's body array
+struct RetailBodyList {
+    RetailBodyInstanceData* mpBegin;                               // +0x00
+    RetailBodyInstanceData* mpEnd;                                 // +0x04
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    RetailBodyInstanceData& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
 // Retail nSPCreatureAnim::dynamics_foot (0x108 bytes; differs from dev header layout)
@@ -183,7 +210,7 @@ struct RetailCreatureInstanceData {
     uint32_t                mEventDataCapacity;                    // +0x02bc
     uint8_t                 pad02c0[0x02d0 - 0x02c0];
     int                     mBrainLevel;                           // +0x02d0
-    char                    mIsAdult;                              // +0x02d4
+    bool                    mIsAdult;                              // +0x02d4
     bool                    mbSecondFootstep;                      // +0x02d5
     char                    mIsAvatar;                             // +0x02d6
     uint8_t                 pad02d7;
@@ -191,8 +218,7 @@ struct RetailCreatureInstanceData {
     int                     mCellSize;                             // +0x02dc
     char                    mCanPlayFootstep;                      // +0x02e0
     uint8_t                 pad02e1[0x02e4 - 0x02e1];
-    RetailBodyInstanceData* mpBodies;                              // +0x02e4
-    RetailBodyInstanceData* mpBodiesEnd;                           // +0x02e8
+    RetailBodyList          mBodies;                               // +0x02e4
     uint8_t                 pad02ec[0x15b8 - 0x02ec];
     RollList                mAnimData;                             // +0x15b8
     checkerlib::vector_4    mFootstepBasis;                        // +0x1660
@@ -200,40 +226,9 @@ struct RetailCreatureInstanceData {
     EvCallback*             mpEvCallback;                          // +0x1688
 };
 
-uint32_t GetEventDataAs32Bits(int flags, void* data, int kind, int mode, void* creature, uint32_t index,
+uint32_t GetEventDataAs32Bits(int flags, void* data, int kind, int mode, RetailCreatureInstanceData* creature, uint32_t index,
                               uint32_t defaultValue, int unused);  // 0x009a5860
 
-uint32_t BitMatch(uint32_t mask, uint32_t bits)
-{
-    uint32_t acc = 0, bit = 1;
-    while (mask != 0 && bits != 0) {
-        uint32_t next = (mask - 1) & mask;
-        mask = next ^ mask;
-        acc |= ((mask & bits) != 0) ? bit : 0u;
-        bits = bits & ~mask;
-        bit = bit * 2;
-        mask = next;
-    }
-    return acc;
-}
-
-uint32_t TableFind(uint32_t* table, uint32_t key)
-{
-    uint32_t n = *table;
-    uint32_t i = 0;
-    if (n != 0) {
-        uint32_t* p = table + 1;
-        do {
-            if (*p == key) return i;
-            ++i;
-            p += 5;
-        } while (i < n);
-    }
-    return 0xffffffffu;
-}
-
-uint32_t EvaluateContextTargetQuery(void* p1, uint32_t p2, int p3, uint32_t* p4, int p5, char p6);
-bool     CheckEventLocationType(uint32_t flags, int loc);
 extern "C" AudioIface*     GetSystemAT() throw(...);                                     // ::EA::Audio::GetSystemAT 0xa206f0
 
 static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
@@ -241,19 +236,17 @@ static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 }  // namespace nSPCreatureAnim
 
 namespace checkerlib {
-float* QuaternionVectorTransform(float* out, const float* q, const float* v);        // 0x0099c1a0
-float* matrix_to_quaternion(float* outQ, const float* m3x3);                          // 0x009a4f10
 }
 
 float* NormalizeVec3(float* out, const float* v, float* lenOut);   // 0x009a49d0
-float  LengthSqVec3(const float* v);                               // 0x009a49b0
+__declspec(noinline) float  LengthSqVec3(float* v);               // 0x009a49b0
 void   PerpPair(const float* dir, float* o1, float* o2);           // 0x009a4a70
-bool   EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float* mat,
-                         IVisualEffect** outEffect);               // 0x009fc050
+extern "C" bool EffectsSpawnThunk_009fc050(void* manager, uint32_t id, const float* pos, const float* mat,
+                                          IVisualEffect** outEffect) throw(...);  // 0x009fc050
 
 // @ 0x009a47e0
 namespace nSPCreatureAnim {
-bool CheckEventLocationType(unsigned long flags, creature_instance_data* creature)
+__declspec(noinline) bool CheckEventLocationType(unsigned long flags, creature_instance_data* creature)
 {
     const char* d = (const char*)creature;
     switch (flags & 0xc00000) {
@@ -480,16 +473,37 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
 {
     uint32_t handle = 0;
     AudioIface* iface = GetSystemAT();
-    if (iface == 0) return handle;
+    if (iface != 0) {
+        RetailBodyInstanceData* bone = (creature != 0 && boneIdx < creature->mBodies.size()) ? &creature->mBodies[boneIdx] : 0;
 
-    RetailBodyInstanceData* bone = 0;
-    if (creature != 0 && boneIdx < (uint32_t)(creature->mpBodiesEnd - creature->mpBodies))
-        bone = &creature->mpBodies[boneIdx];
-
-    if (name[0] == 'v' || flag6 != 0) {
-        if (creature != 0 && bone != 0 &&
-            ((bone->mpStaticData->mVoiceId != 0 || creature->mCellType != 0) &&
-             (creature->mBrainLevel < 5 || bone->mpStaticData->mVoiceAdultOnly != 0))) {
+        if (name[0] == 'v' || flag6 != 0) {
+            if (creature != 0 && bone != 0 &&
+                ((bone->mpStaticData->mVoiceId != 0 || creature->mCellType != 0) &&
+                 (creature->mBrainLevel < 5 || bone->mpStaticData->mVoiceAdultOnly != 0))) {
+                handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
+                iface->SetId(0x3475365);
+                iface->SetStr(0x347537e, name, 0);
+                iface->SetInt(0x3475385, handle);
+                iface->SetFloat(0x3475391, vec[0]);
+                iface->SetFloat(0x3475395, vec[1]);
+                iface->SetFloat(0x3475398, vec[2]);
+                iface->SetInt(0x3475381, 0);
+                iface->SetInt(0x39f9e01, bone->mpStaticData->mVoiceId);
+                iface->SetFloat(0x39f9e0f, bone->mpStaticData->mVoiceRadius * 2.0f);
+                iface->SetInt(0x39f9e08, creature->mBrainLevel);
+                iface->SetInt(0x44d63a2, creature->mIsAdult);
+                iface->SetInt(0x48def6d, creature->mbSecondFootstep);
+                if (creature->mCellType != 0 && creature->mCellSize != 0) {
+                    iface->SetInt(0x39fb001, creature->mCellType);
+                    iface->SetFloat(0x39fb000, (float)creature->mCellSize);
+                }
+                iface->Commit();
+                if (flag6 != 0) {
+                    if (SP::AudioSystem() != 0)
+                        ((AudioSystemObj*)SP::AudioSystem())->CommitId(handle);
+                }
+            }
+        } else if (!(name[0] == 'f' && name[1] == 'o' && name[2] == 'o' && name[3] == 't')) {
             handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
             iface->SetId(0x3475365);
             iface->SetStr(0x347537e, name, 0);
@@ -498,73 +512,61 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
             iface->SetFloat(0x3475395, vec[1]);
             iface->SetFloat(0x3475398, vec[2]);
             iface->SetInt(0x3475381, 0);
-            iface->SetInt(0x39f9e01, bone->mpStaticData->mVoiceId);
-            iface->SetFloat(0x39f9e0f, bone->mpStaticData->mVoiceRadius * 2.0f);
-            iface->SetInt(0x39f9e08, creature->mBrainLevel);
-            iface->SetInt(0x44d63a2, creature->mIsAdult);
-            iface->SetInt(0x48def6d, creature->mbSecondFootstep);
-            if (creature->mCellType != 0 && creature->mCellSize != 0) {
-                iface->SetInt(0x39fb001, creature->mCellType);
-                iface->SetFloat(0x39fb000, (float)creature->mCellSize);
-            }
             iface->Commit();
-            if (flag6 != 0) {
-                AudioSystemObj* as = (AudioSystemObj*)SP::AudioSystem();
-                if (as != 0) as->CommitId(handle);
+        } else if (creature != 0 && bone != 0 && creature->mCanPlayFootstep != 0) {
+            creature->mCanPlayFootstep = 0;
+            handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
+            float phase = volume;
+            if (phase < 0.0f)
+                phase = creature->mAnimData.mCyclePhase;
+            iface->SetId(0x3475365);
+            iface->SetStr(0x347537e, name, 0);
+            iface->SetInt(0x3475385, handle);
+            iface->SetFloat(0x3475391, vec[0]);
+            iface->SetFloat(0x3475395, vec[1]);
+            iface->SetFloat(0x3475398, vec[2]);
+            iface->SetInt(0x3475381, 0);
+            iface->SetInt(0x48def6d, creature->mbSecondFootstep);
+            iface->SetFloat(0x39fa0cf, phase);
+            iface->SetFloat(0x39fa0ca,
+                (bone->mpStaticData->mLimbLength * creature->mScale) /
+                (creature->mpStaticData->mRefLimbLength * creature->mScale));
+            iface->SetFloat(0x39fa0be,
+                fabsf(creature->mpStaticData->mHeight * creature->mScale));
+            {
+                const checkerlib::vector_3& footstepExtent = bone->mpStaticData->mFootstepExtent;
+                float scale = creature->mScale;
+                checkerlib::vector_3 extent;
+                extent.x = footstepExtent.x * scale;
+                extent.y = footstepExtent.y;
+                extent.z = footstepExtent.z;
+                float y = extent.y * scale;
+                float z = extent.z * scale;
+                float lengthSq = extent.x * extent.x;
+                lengthSq += y * y;
+                lengthSq += z * z;
+                float length = sqrtf(lengthSq);
+                iface->SetFloat(0x39fa0c4, length + length);
             }
+            {
+                int* p = ((int*)((SP::cTerrainSphere*)&creature->mAnimData)->GetConfigPtr());
+                iface->SetInt(0x39fa0b8, (p[1] - *p) / 0x108);
+            }
+            iface->SetInt(0x39fa0ab, bone->mpStaticData->mFootStepType);
+            iface->SetInt(0x39fa0b1, (bone->mpStaticData->mRestCenter.x < 0.0f) ? 1 : 0);
+            iface->SetInt(0x39fa376, 0);
+            iface->SetFloat(0x25df0108, 1.0f);
+            iface->SetFloat(0x71bc3009, 1.0f);
+            iface->SetFloat(0xa26a765f, 0.0f);
+            iface->Commit();
         }
-    } else if (!(name[0] == 'f' && name[1] == 'o' && name[2] == 'o' && name[3] == 't')) {
-        handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
-        iface->SetId(0x3475365);
-        iface->SetStr(0x347537e, name, 0);
-        iface->SetInt(0x3475385, handle);
-        iface->SetFloat(0x3475391, vec[0]);
-        iface->SetFloat(0x3475395, vec[1]);
-        iface->SetFloat(0x3475398, vec[2]);
-        iface->SetInt(0x3475381, 0);
-        iface->Commit();
-        return handle;
-    } else if (creature != 0 && bone != 0 && creature->mCanPlayFootstep != 0) {
-        float t = (volume < 0.0f) ? creature->mAnimData.mCyclePhase : volume;
-        creature->mCanPlayFootstep = 0;
-        handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
-        iface->SetId(0x3475365);
-        iface->SetStr(0x347537e, name, 0);
-        iface->SetInt(0x3475385, handle);
-        iface->SetFloat(0x3475391, vec[0]);
-        iface->SetFloat(0x3475395, vec[1]);
-        iface->SetFloat(0x3475398, vec[2]);
-        iface->SetInt(0x3475381, 0);
-        iface->SetInt(0x48def6d, creature->mbSecondFootstep);
-        iface->SetFloat(0x39fa0cf, t);
-        iface->SetFloat(0x39fa0ca,
-            (bone->mpStaticData->mLimbLength * creature->mScale) /
-            (creature->mpStaticData->mRefLimbLength * creature->mScale));
-        iface->SetFloat(0x39fa0be,
-            fabsf(creature->mpStaticData->mHeight * creature->mScale));
-        {
-            float x = bone->mpStaticData->mFootstepExtent.x * creature->mScale;
-            float y = bone->mpStaticData->mFootstepExtent.y * creature->mScale;
-            float z = bone->mpStaticData->mFootstepExtent.z * creature->mScale;
-            float len = sqrtf(z * z + (y * y + x * x));
-            iface->SetFloat(0x39fa0c4, len + len);
-        }
-        {
-            int* p = ((int*)((SP::cTerrainSphere*)&creature->mAnimData)->GetConfigPtr());
-            iface->SetInt(0x39fa0b8, (p[1] - *p) / 0x108);
-        }
-        iface->SetInt(0x39fa0ab, bone->mpStaticData->mFootStepType);
-        iface->SetInt(0x39fa0b1,
-            (bone->mpStaticData->mRestCenter.x <= 0.0f &&
-             bone->mpStaticData->mRestCenter.x != 0.0f) ? 1 : 0);
-        iface->SetInt(0x39fa376, 0);
-        iface->SetFloat(0x25df0108, 1.0f);
-        iface->SetFloat(0x71bc3009, 1.0f);
-        iface->SetFloat(0xa26a765f, 0.0f);
-        iface->Commit();
-        return handle;
     }
     return handle;
+}
+
+inline context_target::context_target(unsigned long typeAndFlags, unsigned long query)
+    : TypeAndFlags(typeAndFlags), Query(query), Reserved(0)
+{
 }
 }  // namespace nSPCreatureAnim
 
@@ -572,78 +574,82 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
 namespace nSPCreatureAnim {
 uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_t unused, uint32_t* owner, uint32_t targetId, int altTargetId, int* outLoc, int* outLoc2, uint8_t* outByte)
 {
-    uint32_t r;
-    uint32_t vec[4];
-    switch (flags & 0xf) {
+    creature_instance_data* const creature = reinterpret_cast<creature_instance_data*>(owner);
+    uint32_t count;
+    const uint32_t kind = flags & 0xf;
+    switch (kind) {
+    case 0:
+        count = 0;
+        break;
     case 1:
-        *outLoc = (int)owner;
-        /* fall through */
+        *outLoc = (int)creature;
+        count = 1;
+        break;
     case 9:
-        r = 1;
+        count = 1;
         break;
     case 2:
-        *outLoc = (int)owner;
+        *outLoc = (int)creature;
         *outLoc2 = targetId;
-        r = 1;
+        count = 1;
         break;
     case 3:
-        *outLoc = (int)owner;
-        r = (altTargetId != -1) ? 1u : 0u;
+        *outLoc = (int)creature;
         *outLoc2 = altTargetId;
+        count = altTargetId != -1;
         break;
-    case 4:
-        *outLoc = (int)owner;
-        vec[0] = contextPair[0];
-        vec[1] = contextPair[1];
+    case 4: {
+        *outLoc = (int)creature;
+        const context_target target(contextPair[0], contextPair[1]);
         *outByte = 1;
-        vec[2] = 0;
-        vec[3] = 0;
-        r = EvaluateContextTargetQuery(outLoc2, 0xff, *owner, vec, 0, 0);
+        const creature_static_data_s009b2340& data = *reinterpret_cast<const creature_static_data_s009b2340*>(*reinterpret_cast<uint32_t*>(creature));
+        count = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, data, target, 0, false);
         break;
+    }
     case 5:
     case 6:
     case 7:
-        if (owner[0x9d] != 2) {
-            r = ~(flags >> 0xe) & 1;
-            break;
-        }
-        {
-            int loc = owner[0xa5];
-            *outLoc = loc;
-            if (loc == 0) { r = 0; break; }
-            if ((flags & 0xf) == 7) { r = 1; break; }
-            vec[0] = owner[0xa6];
-            vec[1] = owner[0xa7];
-            vec[2] = owner[0xa8];
-            vec[3] = owner[0xa9];
-            if ((flags & 0xf) == 6) {
-                vec[0] = contextPair[0];
-                vec[1] = contextPair[1];
-                vec[2] = 0;
-                vec[3] = 0;
+        if (creature->TargetMode == creature_instance_data::TARGET_CREATURE) {
+            *outLoc = (int)creature->TargetCreature.mpObject;
+            if (*outLoc == 0) {
+                count = 0;
+            } else if (kind == 7) {
+                count = 1;
+            } else {
+                context_target target = creature->TargetContext;
+                if (kind == 6)
+                    target = context_target(contextPair[0], contextPair[1]);
+                *outByte = 1;
+                const creature_static_data_s009b2340& data = *reinterpret_cast<const creature_static_data_s009b2340*>(*reinterpret_cast<uint32_t*>(*outLoc));
+                count = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, data, target, 0, false);
             }
-            *outByte = 1;
-            r = EvaluateContextTargetQuery(outLoc2, 0xff, *(uint32_t*)*outLoc, vec, 0, 0);
+        } else {
+            count = ~(flags >> 14) & 1;
         }
         break;
     case 8:
-        if (owner[0x9d] != 2) { r = 1; break; }
-        {
-            int loc = owner[0xa5];
-            *outLoc = loc;
-            if ((flags & 0x4000) == 0 && loc != 0) {
-                *outByte = 1;
-                r = EvaluateContextTargetQuery(outLoc2, 0xff, *(uint32_t*)*outLoc, owner + 0xa6, 0, 0);
-                break;
+        if (creature->TargetMode == creature_instance_data::TARGET_CREATURE) {
+            if ((flags & 0x4000) == 0) {
+                *outLoc = (int)creature->TargetCreature.mpObject;
+                if (*outLoc != 0) {
+                    *outByte = 1;
+                    const creature_static_data_s009b2340& data = *reinterpret_cast<const creature_static_data_s009b2340*>(*reinterpret_cast<uint32_t*>(*outLoc));
+                    count = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, data, creature->TargetContext, 0, false);
+                } else {
+                    count = 0;
+                }
+            } else {
+                count = 0;
             }
-            r = 0;
+        } else {
+            count = 1;
         }
         break;
     default:
-        r = 0;
+        count = 0;
         break;
     }
-    return CheckEventLocationType(flags, *outLoc) ? r : 0;
+    return CheckEventLocationType(flags, reinterpret_cast<creature_instance_data*>(*outLoc)) ? count : 0;
 }
 }  // namespace nSPCreatureAnim
 
@@ -651,40 +657,37 @@ uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_
 namespace nSPCreatureAnim {
 uint32_t GetEventDataAs32Bits(int flags, void* data, int tableIdx, int asInt, RetailCreatureInstanceData* creature, uint32_t index, uint32_t defaultValue, int unused)
 {
-    uint32_t table[2] = { 0x300, 0xc0000 };
-    int kind = (int)BitMatch(table[tableIdx], (uint32_t)flags);
-    RetailBodyInstanceData* bone = 0;
-    if (creature != 0 && index < (uint32_t)(creature->mpBodiesEnd - creature->mpBodies))
-        bone = &creature->mpBodies[index];
+    const uint32_t masks[2] = { 0x300, 0xc0000 };
+    const int kind = (int)FUN_009a4660(masks[tableIdx], (uint32_t)flags);
+    RetailBodyInstanceData* pBody = creature && index < creature->mBodies.size() ? &creature->mBodies[index] : 0;
 
-    if (kind == 1) {
+    switch (kind) {
+    case 1:
         if (asInt == 0) {
-            union { float f; uint32_t u; } conv;
-            conv.f = (float)(*(int*)data);
-            return conv.u;
+            const float value = (float)*(const int*)data;
+            return *(const uint32_t*)&value;
         }
-        return *(uint32_t*)data;
-    }
-    if (kind == 2) {
-        if (asInt != 1) return *(uint32_t*)data;
-        float f = *(float*)data;
-        return (uint32_t)(int)f;
-    }
-    if (kind == 3) {
-        if (bone != 0 || (creature != 0 && (bone = creature->mpFallbackBone) != 0)) {
-            uint32_t* tbl = bone->mAnimTable;
-            uint32_t idx = TableFind(tbl, *(uint32_t*)data);
-            if (idx < tbl[0]) {
-                float v = *(float*)((char*)bone + 0xac + idx * 0x14) /
-                          (*(float*)((char*)bone + 0xb4 + idx * 0x14) + 1e-08f);
-                if (asInt == 0) {
-                    union { float f; uint32_t u; } conv;
-                    conv.f = v;
-                    return conv.u;
-                }
-                return (uint32_t)(int)v;
+        return *(const uint32_t*)data;
+    case 2:
+        if (asInt == 1)
+            return (uint32_t)(int)*(const float*)data;
+        return *(const uint32_t*)data;
+    case 3: {
+        RetailBodyInstanceData* pSource = pBody;
+        if (!pSource && creature)
+            pSource = creature->mpFallbackBone;
+        if (pSource) {
+            const uint32_t entry = pSource->mAnimTable.Find(*(const uint32_t*)data);
+            if (entry < pSource->mAnimTable.mCount) {
+                const S99c470::entry& channel = pSource->mAnimTable.mEntries[entry];
+                const float value = (float)(channel.mWeightedSum / (channel.mWeight + 1e-8));
+                if (asInt == 0)
+                    return *(const uint32_t*)&value;
+                return (uint32_t)(int)value;
             }
         }
+        break;
+    }
     }
     return defaultValue;
 }
@@ -695,7 +698,7 @@ namespace nSPCreatureAnim {
 float GetEventDataAsFloat(int flags, float* data, int kind, void* creature, uint32_t boneIdx, uint32_t defaultBits, int unused)
 {
     uint32_t arg6 = defaultBits;
-    uint32_t bits = GetEventDataAs32Bits(flags, data, kind, 0, creature, boneIdx, arg6, unused);
+    uint32_t bits = GetEventDataAs32Bits(flags, data, kind, 0, reinterpret_cast<RetailCreatureInstanceData*>(creature), boneIdx, arg6, unused);
     return *(float*)&bits;
 }
 }  // namespace nSPCreatureAnim
@@ -705,8 +708,8 @@ namespace nSPCreatureAnim {
 bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int scalarData, RetailCreatureInstanceData* owner, RetailCreatureInstanceData* cr, uint32_t boneIdx, float* pos, float* pos2, QuatRect* outQuat, float* outScalar, float* outVec, float* dirIn, float* dirIn2, int unused)
 {
     RetailBodyInstanceData* bone = 0;
-    if (cr != 0 && boneIdx < (uint32_t)(cr->mpBodiesEnd - cr->mpBodies))
-        bone = &cr->mpBodies[boneIdx];
+    if (cr != 0 && boneIdx < (uint32_t)(cr->mBodies.mpEnd - cr->mBodies.mpBegin))
+        bone = &cr->mBodies.mpBegin[boneIdx];
 
     EvCallback* cb = owner->mpEvCallback;
     float dirA[3];
@@ -770,13 +773,13 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             if (outQuat) *outQuat = *(QuatRect*)&cr->mQuatW;
         } else {
             if (pos) {
-                float* r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, &bone->mCenter.x);
+                float* r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &cr->mQuatW, &bone->mCenter.x);
                 pos[0] = cr->mPosition.x + r[0];
                 pos[1] = cr->mPosition.y + r[1];
                 pos[2] = cr->mPosition.z + r[2];
             }
             if (pos2) {
-                float* r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, &bone->mPrevCenter.x);
+                float* r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &cr->mQuatW, &bone->mPrevCenter.x);
                 pos2[0] = cr->mPrevPosition.x + r[0];
                 pos2[1] = cr->mPrevPosition.y + r[1];
                 pos2[2] = cr->mPrevPosition.z + r[2];
@@ -801,7 +804,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
         case 5: case 6: case 7: case 8:
             if (owner->mOwnerMode == 0) {
                 if (pos) {
-                    float* r = checkerlib::QuaternionVectorTransform(tq, &owner->mQuatW, owner->mOwnerPos);
+                    float* r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &owner->mQuatW, owner->mOwnerPos);
                     pos[0] = r[0] + owner->mPosition.x;
                     pos[1] = r[1] + owner->mPosition.y;
                     pos[2] = r[2] + owner->mPosition.z;
@@ -839,7 +842,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                     tmp[0] = ((m->mBoundsMax.x * s + f0) + f0) * 0.5f;
                     tmp[1] = ((m->mBoundsMax.y * s + f1) + f1) * 0.5f;
                     tmp[2] = ((m->mBoundsMax.z * s + f2) + f2) * 0.5f;
-                    r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, tmp);
+                    r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &cr->mQuatW, tmp);
                 } else {
                     RetailBodyStaticData* m = bone->mpStaticData;
                     tmp[0] = s * m->mPivotOffset.x;
@@ -847,7 +850,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                     tmp[2] = m->mPivotOffset.z * s;
                     float qb[4];
                     float* q = FUN_0099c0b0(qb, &cr->mQuatW, bone->mQuat);
-                    r = checkerlib::QuaternionVectorTransform(tq, q, tmp);
+                    r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, q, tmp);
                 }
                 pos[0] = r[0] + pos[0];
                 pos[1] = r[1] + pos[1];
@@ -882,7 +885,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                     tmp[0] = s * m->mBoundsMin.x + x;
                     tmp[1] = m->mBoundsMin.y * s + y;
                     tmp[2] = m->mBoundsMin.z * s + z;
-                    r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, tmp);
+                    r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &cr->mQuatW, tmp);
                 } else {
                     if (randomize) {
                         float s = cr->mScale;
@@ -893,7 +896,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                         outVec[0] = x; outVec[1] = y; outVec[2] = z;
                     }
                     tmp[0] = x; tmp[1] = y; tmp[2] = z;
-                    r = checkerlib::QuaternionVectorTransform(tq, bone->mQuat, tmp);
+                    r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, bone->mQuat, tmp);
                 }
                 pos[0] = r[0] + pos[0];
                 pos[1] = r[1] + pos[1];
@@ -907,7 +910,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             tmp[2] = m->mLocalJointR.z * s;
             float qb[4];
             float* q = FUN_0099c0b0(qb, &cr->mQuatW, bone->mQuat);
-            float* r = checkerlib::QuaternionVectorTransform(tq, q, tmp);
+            float* r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, q, tmp);
             pos[0] = r[0] + pos[0];
             pos[1] = r[1] + pos[1];
             pos[2] = r[2] + pos[2];
@@ -928,7 +931,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             tmp[1] = oy - cr->mPosition.y;
             tmp[2] = oz - cr->mPosition.z;
             float t[4];
-            FUN_0099c310(t, &cr->mQuatW, tmp);
+            reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotateInverse)(t, &cr->mQuatW, tmp);
             float q0 = cr->mQuatW;
             float q1 = cr->mQuatX;
             float q2 = cr->mQuatY;
@@ -988,7 +991,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
         } else if (k == 0x200) {
             o1[0] = o1[1] = o1[2] = 0.0f;
             o2[0] = o2[1] = o2[2] = 0.0f;
-            if (LengthSqVec3((const float*)dirIn2) >= 1e-06f) {
+            if (LengthSqVec3(dirIn2) >= 1e-06f) {
                 float* n = NormalizeVec3(tq, dirIn2, 0);
                 dirB[0] = n[0]; dirB[1] = n[1]; dirB[2] = n[2];
             } else {
@@ -1023,7 +1026,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             outQuat->x = 0.0f; outQuat->y = 0.0f; outQuat->z = 0.0f; outQuat->w = 1.0f;
         }
         if (haveMat) {
-            float* q = checkerlib::matrix_to_quaternion(tq, m);
+            float* q = reinterpret_cast<float* (*)(float*, const float*)>(&checkerlib_matrix_to_quaternion)(tq, m);
             *outQuat = *(QuatRect*)q;
         }
     }
@@ -1064,38 +1067,52 @@ template eastl::hashtable_iterator<eastl::pair<const unsigned short, EA::Text::P
 // @ 0x009a6a00
 void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* creature, nSPCreatureAnim::RetailBodyInstanceData* body, float volume)
 {
-    float transformed[3];
-    float* p = checkerlib::QuaternionVectorTransform(transformed, &creature->mQuatW, &body->mCenter.x);
+    checkerlib::vector_3 pos;
+    {
+        checkerlib::vector_3 transformed;
+        float* p = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(&transformed.x, &creature->mQuatW, &body->mCenter.x);
+        const checkerlib::vector_3& base = creature->mPosition;
+        const float z = p[2], y = p[1];
+        pos.x = p[0] + base.x;
+        pos.y = base.y + y;
+        pos.z = base.z + z;
+    }
 
-    float pos[3];
-    pos[0] = p[0] + creature->mPosition.x;
-    pos[1] = p[1] + creature->mPosition.y;
-    pos[2] = p[2] + creature->mPosition.z;
-
-    const float w = creature->mQuatW;
-    const float x = creature->mQuatX;
-    const float y = creature->mQuatY;
-    const float z = creature->mQuatZ;
+    const float* q = &creature->mQuatW;
+    const float x = q[0], y = q[1], z = q[2], w = q[3];
+    float zz = z;
+    const float yy = y * y;
+    const float xx = x * x;
+    zz *= z;
+    const float xy = x * y, xz = x * z, yz = y * z;
+    const float wx = w * x, wy = w * y, wz = w * z;
 
     float mat[9];
-    mat[0] = 1.0f - (x * x + y * y) * 2.0f;
-    mat[1] = (x * w - z * y) * 2.0f;
-    mat[2] = (z * x + y * w) * 2.0f;
-    mat[3] = (z * y + x * w) * 2.0f;
-    mat[4] = 1.0f - (w * w + y * y) * 2.0f;
-    mat[5] = (x * y - z * w) * 2.0f;
-    mat[6] = (y * w - z * x) * 2.0f;
-    mat[7] = (z * w + x * y) * 2.0f;
-    mat[8] = 1.0f - (w * w + x * x) * 2.0f;
-
-    const float scale = creature->mScale;
-    const float rx = body->mpStaticData->mFootstepExtent.x * scale;
-    const float ry = body->mpStaticData->mFootstepExtent.y * scale;
-    const float rz = body->mpStaticData->mFootstepExtent.z * scale;
-    const float maxDistance = 2.0f * (float)sqrt((double)(rx * rx + ry * ry + rz * rz));
+    mat[0] = 1.0f - (yy + zz) * 2.0f;
+    mat[1] = (xy - wz) * 2.0f;
+    mat[2] = (wy + xz) * 2.0f;
+    mat[3] = (wz + xy) * 2.0f;
+    mat[4] = 1.0f - (xx + zz) * 2.0f;
+    mat[5] = (yz - wx) * 2.0f;
+    mat[6] = (xz - wy) * 2.0f;
+    mat[7] = (wx + yz) * 2.0f;
+    mat[8] = 1.0f - (xx + yy) * 2.0f;
 
     IVisualEffect* effect = 0;
-    EffectsSpawnThunk(manager, 0x2d4adb36, pos, mat, &effect);
+    const checkerlib::vector_3& footstepExtent = body->mpStaticData->mFootstepExtent;
+    const float scale = creature->mScale;
+    checkerlib::vector_3 extent;
+    extent.x = footstepExtent.x * scale;
+    extent.y = footstepExtent.y;
+    extent.z = footstepExtent.z;
+    const float ey = extent.y * scale;
+    const float ez = extent.z * scale;
+    float lengthSq = extent.x * extent.x;
+    lengthSq += ey * ey;
+    lengthSq += ez * ez;
+    const float maxDistance = 2.0f * sqrtf(lengthSq);
+
+    EffectsSpawnThunk_009fc050(manager, 0x2d4adb36, &pos.x, mat, &effect);
     if (effect != 0)
         AudioSetEvent1(effect, maxDistance);
 
@@ -1105,12 +1122,12 @@ void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* cr
             effect = 0;
             old->Release();
         }
-        EffectsSpawnThunk(manager, 0xdcae75d5, pos, mat, &effect);
+        EffectsSpawnThunk_009fc050(manager, 0xdcae75d5, &pos.x, mat, &effect);
         if (effect != 0)
             AudioSetEvent1(effect, maxDistance);
     }
 
-    nSPCreatureAnim::PlaySound("foot_step", creature, body->mpStaticData->mFootSoundId, pos, 0, 0, volume);
+    nSPCreatureAnim::PlaySound("foot_step", creature, body->mpStaticData->mFootSoundId, &pos.x, 0, 0, volume);
 
     if (effect != 0)
         effect->Release();
@@ -1126,7 +1143,7 @@ extern "C" void UpdateFootsteps(void* manager, nSPCreatureAnim::RetailCreatureIn
     unsigned count = (unsigned)(events->mpEnd - events->mpBegin);
     for (unsigned i = 0; i < count; ++i) {
         nSPCreatureAnim::RetailDynamicsFoot* foot = &events->mpBegin[i];
-        nSPCreatureAnim::RetailBodyInstanceData* body = &creature->mpBodies[foot->mBodyIdx];
+        nSPCreatureAnim::RetailBodyInstanceData* body = &creature->mBodies.mpBegin[foot->mBodyIdx];
         if (foot->mEdgeTrigger && foot->mFootDown &&
             (body->mpStaticData->mFlags & 0x10) == 0 &&
             body->mAnimWeight == 1.0f &&

@@ -135,30 +135,6 @@ void EraseShapedGlyphs(LineLayout_s008a_1a10* pLineLayout, SP::CVectorEntry* pFi
                        SP::CVectorEntry* pLast);                      // 0x00d018d0
 }
 }
-namespace EA {
-namespace Text {
-struct CharVector {
-  uint16_t* mpBegin;      // +0x00
-  uint16_t* mpEnd;        // +0x04
-  uint16_t* mpCapacity;   // +0x08
-
-};
-}
-}
-namespace EA {
-namespace Text {
-struct ArabicLayout {
-  char mPad0000[0x444];
-  CharVector mAnalysisGlyphs;            // +0x444
-  char mPad0450[0x458 - 0x450];
-  SP::CVectorEntryArray mShapedGlyphs;   // +0x458
-
-  void AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, const uint16_t* pJointType,
-                                uint32_t nUnused2, const uint16_t* pCharCodes, uint32_t nCount,
-                                uint32_t nJointFlags, OTF* pOTF);   // 0x008a1c60
-};
-}
-}
 // ---- items of slice s008a1a10 end (FeatureLookup primitives follow below)
 
 // ---- items of slice s008a2a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -458,6 +434,11 @@ struct LookupPtrVector {
     // eastl::vector<OTFLookup*>::DoAssignFromIterator (0x008a1db0).  The third argument is the
     // iterator-category tag, passed by value.
     void AssignRange(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, uint32_t nContext);
+
+    LookupPtrVector& operator=(const LookupPtrVector& other);
+    OTFLookup** erase(OTFLookup** ppFirst, OTFLookup** ppLast);
+    void clear() { erase(mpBegin, mpEnd); }
+    void DoDestroyValues(OTFLookup** ppFirst, OTFLookup** ppLast);
 };
 }
 }
@@ -475,6 +456,19 @@ struct FeatureLookup {
 }
 namespace EA {
 namespace Text {
+struct FeatureLookupVector {
+    FeatureLookup* mpBegin;      // +0x00
+    FeatureLookup* mpEnd;        // +0x04
+    FeatureLookup* mpCapacity;   // +0x08
+    void* mpAllocName;           // +0x0c
+    FeatureLookup* mpPoolBegin;  // +0x10
+    char mBuffer[0x60 * 10];     // +0x14 inline pool
+
+    void DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a1c20
+    FeatureLookup* erase(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a26d0
+    void insert(FeatureLookup* pPosition, uint32_t nCount, const FeatureLookup& value); // 0x008a2720
+    void resize(uint32_t nSize);                                                // 0x008a2950
+};
 struct FeatureLookupArray {
     FeatureLookup* mpBegin;                 // +0x00
     FeatureLookup* mpEnd;                   // +0x04
@@ -497,27 +491,16 @@ struct FeatureLookupArray {
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     FeatureLookup& operator[](uint32_t i) { return mpBegin[i]; }
 
-    void resize(uint32_t n);                                    // 0x008a2950
-    void DoDestroyValues(FeatureLookup* begin, FeatureLookup* end); // 0x008a1c20
+    __forceinline void resize(uint32_t n)                       // 0x008a2950
+    { ((FeatureLookupVector*)this)->resize(n); }
+    __forceinline void DoDestroyValues(FeatureLookup* begin, FeatureLookup* end) // 0x008a1c20
+    { ((FeatureLookupVector*)this)->DoDestroyValues(begin, end); }
 };
 }
 }
 // ---- s008a1a10 stand-ins: eastl::vector<EA::Text::FeatureLookup> primitives ----
 namespace EA {
 namespace Text {
-struct FeatureLookupVector {
-    FeatureLookup* mpBegin;      // +0x00
-    FeatureLookup* mpEnd;        // +0x04
-    FeatureLookup* mpCapacity;   // +0x08
-    void* mpAllocName;           // +0x0c
-    FeatureLookup* mpPoolBegin;  // +0x10
-    char mBuffer[0x60 * 10];     // +0x14 inline pool
-
-    void DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a1c20
-    FeatureLookup* erase(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a26d0
-    void insert(FeatureLookup* pPosition, uint32_t nCount, const FeatureLookup& value); // 0x008a2720
-    void resize(uint32_t nSize);                                                // 0x008a2950
-};
 struct FeatureLookupRange {
     FeatureLookup* mpBegin;   // +0x00
     FeatureLookup* mpEnd;     // +0x04
@@ -633,9 +616,15 @@ struct OTFTagStruct {
 }
 namespace EA {
 namespace Text {
+struct OTFFeatureLookupVector;
 struct OTFGsubGpos {
-    void BuildFeatureLookup(const OTFTagStruct& script, const OTFTagStruct& language,
-                            FeatureLookupArray& array) const;    // 0x008a11c0
+    void BuildFeatureLookup(unsigned int* pScriptTag, unsigned int* pLangSysTag,
+                            OTFFeatureLookupVector* pVector);    // 0x008a11c0
+    __forceinline void BuildFeatureLookup(const OTFTagStruct& script, const OTFTagStruct& language,
+                                          FeatureLookupArray& array) const {
+        ((OTFGsubGpos*)this)->BuildFeatureLookup((unsigned int*)&script, (unsigned int*)&language,
+                                                 (OTFFeatureLookupVector*)&array);
+    }
 };
 }
 }
@@ -674,9 +663,9 @@ void AssignArabicCharProperties(const Char* pText, unsigned nTextLength,
 }
 namespace EA {
 namespace Text {
-void DoGlyphSubstitution(LineLayout_s008a_2a00& lineLayout, unsigned iGlyphBegin,
-                         const FeatureLookupArray& featureLookupArray,
-                         const OTF_s008a_2a00* pOTF);                          // 0x008a2120
+struct FeatureLookupRange;
+void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition,
+                                const FeatureLookupRange* pLookups, const OTF* pOTF);   // 0x008a2120
 }
 }
 namespace EA {
@@ -696,15 +685,9 @@ public:
                               
     Item_s008a_2a00* GetScheduleItemFromCharIndex(unsigned charIndex, bool lineRelative);             // 0x008982c0
     void ShapeGeneral(unsigned iCharBegin, unsigned iCharEnd);                             // 0x008a3430
-    void AppendArabicGlyphCluster(unsigned iCharBegin, unsigned charCount,
-                                  const Char* pCharCluster, unsigned charClusterSize,
-                                  const GlyphId* pGlyphCluster, unsigned glyphClusterSize,
-                                  int embeddingLevel, const OTF_s008a_2a00* pOTF);                     // 0x008a1c60
     void CompleteLineLayoutArrays(unsigned iCharBegin, unsigned iCharEnd,
                                   unsigned iGlyphBegin);                                   // 0x008a21e0
     void ShapeArabic(unsigned iCharBegin, unsigned iCharEnd);                             // 0x008a2b10
-    unsigned GetGeneralCharCluster(unsigned iCharBegin, unsigned iCharEnd,
-                                   Char* pCharCluster, unsigned& clusterSize);             // 0x008a2ee0
     void AppendGeneralGlyphCluster(unsigned iCharBegin, unsigned charCount,
                                    const Char* pCharCluster, unsigned charClusterSize,
                                    const GlyphId* pGlyphCluster, unsigned glyphClusterSize,
@@ -831,33 +814,44 @@ CInlineBuffer* DestroyInlineBuffers(CInlineBuffer* pFirst, CInlineBuffer* pLast,
 }
 }  // namespace SP
 
+template <>
+inline uint16_t* eastl::vector<uint16_t, EA::Allocator::EASTLCoreAllocator>::erase(uint16_t* first, uint16_t* last)
+{
+  uint16_t* destroyBegin = UninitializedCopyTrivial(last, mpEnd, first);
+  for (; destroyBegin != mpEnd; ++destroyBegin)
+    ;
+  mpEnd -= (last - first);
+  return first;
+}
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);   // 0x00d018d0, erase for 8-byte elements
+template <>
+inline EA::Text::GlyphInfo* eastl::vector<EA::Text::GlyphInfo, EA::Allocator::EASTLCoreAllocator>::erase(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last)
+{
+  return ((EA::Text::GlyphInfo* (__thiscall*)(void*, EA::Text::GlyphInfo*, EA::Text::GlyphInfo*))Fd018d0)(this, first, last);
+}
+
 // @ 0x008a1b70
 namespace EA { namespace Text {
 void SubstituteGlyphs2(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition, uint32_t nCount, uint16_t glyph)
 {
-  uint16_t* const pCodes = pLineLayout->mpCodes;
-  uint16_t* const pSrc = pCodes + nPosition + nCount;
-  uint16_t* const pDst = pCodes + nPosition + 1;
+  LineLayout& lineLayout = *(LineLayout*)pLineLayout;
 
-  memcpy(pDst, pSrc, (uint32_t)(pLineLayout->mpCodesEnd - pSrc) * sizeof(uint16_t));
-  pLineLayout->mpCodesEnd = pDst + (pLineLayout->mpCodesEnd - pSrc);
+  lineLayout.mGlyphArray.erase(lineLayout.mGlyphArray.begin() + nPosition + 1,
+                               lineLayout.mGlyphArray.begin() + nPosition + nCount);
+  lineLayout.mGlyphInfoArray.erase(lineLayout.mGlyphInfoArray.begin() + nPosition + 1,
+                                   lineLayout.mGlyphInfoArray.begin() + nPosition + nCount);
 
-  EraseShapedGlyphs(pLineLayout, pLineLayout->mShapedGlyphs.mpBegin + nPosition + 1,
-                    pLineLayout->mShapedGlyphs.mpBegin + nPosition + nCount);
-
-  pCodes[nPosition] = glyph;
-
-  SP::CVectorEntry* const pAttributes = pLineLayout->mShapedGlyphs.mpBegin + nPosition;
-  pAttributes->mFlags = (pAttributes->mFlags & 0xfffff9ff) | 0x100;
-  pAttributes->mFlags &= 0xffffff1f;
-  pAttributes->mFlags ^= (nCount << 12 ^ pAttributes->mFlags) & 0x3000;
-  pAttributes->mFlags |= 0x800;
+  lineLayout.mGlyphArray[nPosition] = glyph;
+  lineLayout.mGlyphInfoArray[nPosition].mClusterSize = 1;
+  lineLayout.mGlyphInfoArray[nPosition].mClusterPosition = 0;
+  lineLayout.mGlyphInfoArray[nPosition].mCharCount = nCount;
+  lineLayout.mGlyphInfoArray[nPosition].mClusterBreakable = 1;
 }
 }}  // namespace EA::Text
 
 // @ 0x008a1c20
 namespace EA { namespace Text {
-void FeatureLookupVector::DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast)
+__declspec(noinline) void FeatureLookupVector::DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast)
 {
   while (pFirst < pLast) {
     OTFLookup** const ppBegin = pFirst->mLookupPtrArray.mpBegin;
@@ -868,89 +862,108 @@ void FeatureLookupVector::DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* 
 }
 }}  // namespace EA::Text
 
-// @ 0x008a1c60
-namespace EA { namespace Text {
-void ArabicLayout::AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, const uint16_t* pJointType, uint32_t nUnused2, const uint16_t* pCharCodes, uint32_t nCount, uint32_t nJointFlags, OTF* pOTF)
+// The eastl::vector members of LineLayout: the header's vector is layout-only (no push_back), so this
+// stand-in overlays its head.
+template <typename T>
+struct GlyphVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+
+    T& back() { return *(mpEnd - 1); }
+    void DoInsertValue(T* position, const T& value);
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) T();
+        else
+            DoInsertValue(mpEnd, (const T&)T());
+    }
+};
+template <> inline void GlyphVector<uint16_t>::DoInsertValue(uint16_t* position, const uint16_t& value)
 {
-  const uint32_t nFormBits = (nForm & 3) << 12;
-  const uint32_t nCountBits = (nCount & 7) << 8;
-  const uint32_t nJointBits = (nJointFlags & 1) << 14;
-  const OTFClassDef* const pClassDef = &pOTF->mClassDef;
-
-  for (uint32_t i = 0; i < nCount; ++i) {
-    const uint16_t glyphCode = pCharCodes[i];
-
-    if (mAnalysisGlyphs.mpEnd < mAnalysisGlyphs.mpCapacity) {
-      uint16_t* const pNew = mAnalysisGlyphs.mpEnd;
-      mAnalysisGlyphs.mpEnd = pNew + 1;
-      if (pNew != 0)
-        *pNew = glyphCode;
-    } else {
-      ((CWordVector*)&mAnalysisGlyphs)->Insert(mAnalysisGlyphs.mpEnd, glyphCode);
-    }
-
-    SP::CVectorEntry* pAttribute;
-    if (mShapedGlyphs.mpEnd < mShapedGlyphs.mpCap) {
-      pAttribute = mShapedGlyphs.mpEnd;
-      mShapedGlyphs.mpEnd = pAttribute + 1;
-      if (pAttribute != 0) {
-        pAttribute->mFlags = 0;
-        pAttribute->mnPad04 = 0;
-        pAttribute->mnPad06 = 0;
-      }
-    } else {
-      SP::CVectorEntry empty;
-      empty.mFlags = 0;
-      empty.mnPad04 = 0;
-      empty.mnPad06 = 0;
-      mShapedGlyphs.Insert(mShapedGlyphs.mpEnd, empty);
-      pAttribute = mShapedGlyphs.mpEnd - 1;
-    }
-
-    uint32_t nFlags = pAttribute->mFlags & 0xfffff810;
-    nFlags |= nCountBits;
-    nFlags &= 0xffffc7ff;
-    nFlags |= nFormBits;
-    nFlags &= 0xffffbfff;
-    nFlags |= (i & 7) << 5;
-    nFlags |= nJointBits;
-    nFlags = ((uint32_t)(*pJointType != 0xfffc) << 4 ^ nFlags) & 0x10 ^ nFlags;
-    pAttribute->mFlags = nFlags;
-    pAttribute->mnGlyphClass = (uint8_t)pClassDef->GetGlyphClass(glyphCode);
-  }
+    ((CWordVector*)this)->Insert(position, value);
 }
-}}  // namespace EA::Text
+template <> inline void GlyphVector<EA::Text::GlyphInfo>::DoInsertValue(EA::Text::GlyphInfo* position, const EA::Text::GlyphInfo& value)
+{
+    ((SP::CVectorEntryArray*)this)->Insert((SP::CVectorEntry*)position, (const SP::CVectorEntry&)value);
+}
 
+// @ 0x008a1c60
+void EA::Text::Typesetter::AppendArabicGlyphCluster(unsigned iCharBegin, unsigned charCount,
+                                                    const wchar_t* pCharCluster, unsigned charClusterSize,
+                                                    const uint16_t* pGlyphCluster, unsigned glyphClusterSize,
+                                                    int embeddingLevel, const OTF* pOTF)
+{
+    (void)iCharBegin;
+    (void)charClusterSize;
+
+    for (unsigned g = 0; g < glyphClusterSize; ++g) {
+        const uint16_t glyphId = pGlyphCluster[g];
+
+        ((GlyphVector<uint16_t>&)mLineLayout.mGlyphArray).push_back(glyphId);
+
+        ((GlyphVector<GlyphInfo>&)mLineLayout.mGlyphInfoArray).push_back();
+        GlyphInfo& gi = ((GlyphVector<GlyphInfo>&)mLineLayout.mGlyphInfoArray).back();
+
+        gi.mGJC = (GlyphJustificationClass)0;
+        gi.mClusterPosition = g;
+        gi.mClusterSize = glyphClusterSize;
+        gi.mClusterBreakable = 0;
+        gi.mCharCount = charCount;
+        gi.mDirection = embeddingLevel;
+        gi.mbGlyphIsObject = *pCharCluster != 0xfffc;
+        gi.mOpenTypeLookupFlags = (unsigned char)pOTF->mClassDef.GetGlyphClass(glyphId);
+    }
+}
+
+extern "C" int __cdecl FUN_008a1f60(...);
+struct il2c_vr_s008a2120 { __forceinline int d4_s008a2120() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s008a2120() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x008a2120
 namespace EA { namespace Text {
-void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition,
+__declspec(noinline) void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition,
                                 const FeatureLookupRange* pLookups, const OTF* pOTF)
 {
-  uint32_t nCount = (uint32_t)(pLookups->mpEnd - pLookups->mpBegin);
-
-  if (nCount != 0) {
-    FeatureLookup* pLookup = pLookups->mpBegin;
-
-    do {
-      if (pLookup->mLookupPtrArray.mpBegin != pLookup->mLookupPtrArray.mpEnd) {
-        const uint32_t nLookups =
-            (uint32_t)(pLookup->mLookupPtrArray.mpEnd - pLookup->mLookupPtrArray.mpBegin);
-
-        for (uint32_t i = 0; i < nLookups; ++i) {
-          const OTFLookup* const pOtfLookup = pLookup->mLookupPtrArray.mpBegin[i];
-          uint32_t nCurrent = nPosition;
-
-          if (nCurrent < (uint32_t)(pLineLayout->mpCodesEnd - pLineLayout->mpCodes)) {
-            do {
-              nCurrent = DoGlyphSubstitution(*pLineLayout, nCurrent, *pLookup, *pOtfLookup, pOTF);
-            } while (nCurrent < (uint32_t)(pLineLayout->mpCodesEnd - pLineLayout->mpCodes));
-          }
-        }
-      }
-
-      ++pLookup;
-    } while (--nCount != 0);
-  }
+    int t1002;
+    int t1017;
+    int t1020;
+    int t1028;
+    int t1010 = (((il2c_vr_s008a2120*)(char*)pLookups)->d4_s008a2120()) / 96;
+    if (t1010 != 0) {
+        int t1013 = (int)pLineLayout;
+        int v_l12 = 0;
+        int v_l8 = t1010;
+        do {
+            int t1016 = *(int*)(char*)pLookups + v_l12;
+            t1010 = *(int*)((char*)t1016 + 8);
+            if (t1010 != *(int*)((char*)t1016 + 12)) {
+                int t1019 = 0;
+                t1010 = (((il2c_vr_s008a2120*)((char*)t1016 + 8))->d4_s008a2120()) >> 2;
+                int v_l4 = t1010;
+                if ((unsigned int)t1010 > 0) {
+                    do {
+                        t1010 = (int)nPosition;
+                        int t1023 = *(int*)((char*)*(int*)((char*)t1016 + 8) + t1019*4);
+                        if ((unsigned int)t1010 < (unsigned int)((((il2c_vr_s008a2120*)((char*)t1013 + 44))->d4_s008a2120()) >> 1)) {
+                            do {
+                                t1010 = (int)FUN_008a1f60(t1013, t1010, t1016, t1023, pOTF);
+                            } while ((unsigned int)t1010 < (unsigned int)((((il2c_vr_s008a2120*)((char*)t1013 + 44))->d4_s008a2120()) >> 1));
+                        }
+                        t1019 = t1019 + 1;
+                    } while ((unsigned int)t1019 < v_l4);
+                }
+            }
+            v_l12 = (int)(v_l12 + 96);
+            v_l8 = (int)(v_l8 - 1);
+        } while (v_l8 != 0);
+    }
 }
 }}  // namespace EA::Text
 
@@ -958,22 +971,32 @@ namespace EA { namespace Text {
 // The empty iterator tag that the range assign takes by value.
 struct ForwardTag { ForwardTag() {} };
 struct LookupPtrVectorView { void AssignRange(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, ForwardTag tag); };   // 0x008a1db0
-// eastl::vector<OTFLookup*>::operator=: clear(), then assign the other range.
-static inline void AssignLookupArray(LookupPtrVector& arr, const LookupPtrVector& other)
+
+// eastl::copy for trivially copyable elements: returns the end of the copied range.
+inline OTFLookup** CopyLookupPtrs(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, OTFLookup** ppDest)
 {
-  if (&arr != &other) {
-    OTFLookup** const pLast = arr.mpEnd;
-    OTFLookup** const pFirst = arr.mpBegin;
-    memcpy(pFirst, pLast, (char*)arr.mpEnd - (char*)pLast);
-    arr.mpEnd -= (pLast - pFirst);
-    ((LookupPtrVectorView&)arr).AssignRange(other.mpBegin, other.mpEnd, ForwardTag());
+  return (OTFLookup**)memcpy(ppDest, ppFirst, (size_t)((uintptr_t)ppLast - (uintptr_t)ppFirst)) + (ppLast - ppFirst);
+}
+// A pointer element has no destructor to run, so the loop is empty.
+inline void LookupPtrVector::DoDestroyValues(OTFLookup** ppFirst, OTFLookup** ppLast)
+{
+  for (; ppFirst < ppLast; ++ppFirst) {
   }
 }
-static inline void AssignFeatureLookup(FeatureLookup& dst, const FeatureLookup& src)
+inline OTFLookup** LookupPtrVector::erase(OTFLookup** ppFirst, OTFLookup** ppLast)
 {
-  dst.mFeatureTag = src.mFeatureTag;
-  dst.mGlyphFlags = src.mGlyphFlags;
-  AssignLookupArray(dst.mLookupPtrArray, src.mLookupPtrArray);
+  OTFLookup** const ppPosition = CopyLookupPtrs(ppLast, mpEnd, ppFirst);
+  DoDestroyValues(ppPosition, mpEnd);
+  mpEnd -= (ppLast - ppFirst);
+  return ppFirst;
+}
+inline LookupPtrVector& LookupPtrVector::operator=(const LookupPtrVector& other)
+{
+  if (this != &other) {
+    clear();
+    ((LookupPtrVectorView*)this)->AssignRange(other.mpBegin, other.mpEnd, ForwardTag());
+  }
+  return *this;
 }
 }}  // namespace EA::Text
 
@@ -984,7 +1007,7 @@ FeatureLookup* CopyFeatureLookups(const FeatureLookup* pFirst, const FeatureLook
                                   FeatureLookup* pDest)
 {
   for (; pFirst != pLast; ++pDest, ++pFirst)
-    AssignFeatureLookup(*pDest, *pFirst);
+    *pDest = *pFirst;
 
   return pDest;
 }
@@ -1070,7 +1093,7 @@ void FillFeatureLookups(FeatureLookup* pFirst, FeatureLookup* pLast,
                         const FeatureLookup* pValue)
 {
   for (; pFirst != pLast; ++pFirst)
-    AssignFeatureLookup(*pFirst, *pValue);
+    *pFirst = *pValue;
 }
 }}  // namespace EA::Text
 
@@ -1176,7 +1199,7 @@ void FeatureLookupVector::insert(FeatureLookup* pPosition, uint32_t nCount,
 
 // @ 0x008a2950
 namespace EA { namespace Text {
-void FeatureLookupVector::resize(uint32_t nSize)
+__declspec(noinline) void FeatureLookupVector::resize(uint32_t nSize)
 {
   const uint32_t nCurrent = (uint32_t)(mpEnd - mpBegin);
 
@@ -1253,7 +1276,7 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
             Char pCharCluster[32];
             unsigned charClusterSize = 0;
 
-            charCount = GetGeneralCharCluster(i, iCharEnd, pCharCluster, charClusterSize);
+            charCount = ((EA::Text::Typesetter*)this)->GetGeneralCharCluster(i, iCharEnd, pCharCluster, charClusterSize);
 
             for (unsigned c = 0, charsEaten = 0, glyphCount = 0, glyphCountPrev = 0;
                  c < charClusterSize; c += charsEaten) {
@@ -1266,9 +1289,9 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
                 charsEaten = pThisReal->GetGlyphsForChar(pCharCluster + c, charClusterSize - c, pInfoReal,
                                                          pGlyphIdArray + glyphCount, glyphCount, 0, 0);
 
-                AppendArabicGlyphCluster(iCharBegin, charCount, pCharCluster + c, charsEaten,
+                ((EA::Text::Typesetter*)this)->AppendArabicGlyphCluster(iCharBegin, charCount, pCharCluster + c, charsEaten,
                                          pGlyphIdArray + glyphCountPrev, glyphCount - glyphCountPrev,
-                                         pAnalysisInfo->mnBidiLevel, pOTF);
+                                         pAnalysisInfo->mnBidiLevel, (OTF*)pOTF);
 
                 glyphCountPrev = glyphCount;
             }
@@ -1279,7 +1302,8 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
         SetupArabicGsubLookup(featureLookupArray, pOTF);
         AssignArabicCharProperties(&mLineLayout.mCharArray[iCharBegin], iCharEnd - iCharBegin,
                                    &mLineLayout.mGlyphInfoArray[iGlyphBegin]);
-        DoGlyphSubstitution(mLineLayout, iGlyphBegin, featureLookupArray, pOTF);
+        DoGlyphSubstitutionsInLine((LineLayout_s008a_1a10*)&mLineLayout, iGlyphBegin,
+                                   (const FeatureLookupRange*)&featureLookupArray, (const OTF*)pOTF);
         CompleteLineLayoutArrays(iCharBegin, iCharEnd, iGlyphBegin);
         PlaceGeneralGlyphCluster(iCharBegin, iCharEnd - iCharBegin);
     } else {

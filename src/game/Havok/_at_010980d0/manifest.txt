@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_010980d0.cpp  ??_GhkBreakableConstraintData@@UAEPAXI@Z  010980d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

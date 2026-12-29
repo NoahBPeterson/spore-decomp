@@ -236,7 +236,7 @@ struct cSPEditorBlock {
     void UpdateAfterClone();                                       // 0x0044a070
 
     void A_00448fa0(Vector3 pos, bool updatePhysics);
-    void A49420(const Matrix3& m, bool flag);
+    void SetOrientationAndRefresh(const Matrix3& m, bool flag);
     cSPMatrix3_s0044_8fa0 A494b0(Vector3 dir);
     void FUN_00449ce0();
     void A49d40(cSPBoundingBox_s0044_8fa0* bbox);
@@ -1737,13 +1737,6 @@ float GetPropertyFloat(const cPropertyList* list, uint32_t key, float defaultVal
 // @ 0x0056e2d0
 template eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80>::basic_string_s0056_df80(const eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80>&)
 ;
-
-// @ 0x006237a0
-unsigned int SP::cPropertyList::GetModificationCount() const
-{
-  uint32_t parentCount = mParent.mpObject ? mParent.mpObject->GetModificationCount() : 0;
-  return mModificationCount + parentCount;
-}
 
 // @ 0x01313370
 namespace Simulator {

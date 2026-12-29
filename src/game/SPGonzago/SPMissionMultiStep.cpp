@@ -8,11 +8,14 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
 #include "SP/cSPMission.h"
+#include "SP/EastlStandIns.h"
 #include "SP/NoOp.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 #pragma warning(disable: 4100)
 #include <intrin.h>
+#include <new>
+#include <string.h>
 struct MissionWideString;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
@@ -21,7 +24,6 @@ void operator delete[](void*);  // 0x00f47380
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
     void SetState(unsigned int);  // 0x00c47cc0
-    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -90,8 +92,17 @@ struct SubMissionV {
     virtual void Finish();  // slot 87 (+0x15c)
 };
 #define SUBV(p) ((SubMissionV*)(p))
+struct cPropertySlots;
+struct cMissionPlanet {
+    u8    pad0[0x13c];
+    u32   mpModel;        // +0x13c
+};
 struct cMissionMultiStep {
-    u8    pad0[0x1f0];
+    u8    pad0[0x9c];
+    cMissionPlanet* mpActivePlanet;   // +0x09c
+    u8    padA0[0xe0];
+    cPropertySlots* mpPropertyList;   // +0x180
+    u8    pad184[0x6c];
     void* mSubBegin;      // +0x1f0
     void* mSubEnd;        // +0x1f4
     u8    pad1f8[0xc];
@@ -103,26 +114,27 @@ struct cMissionMultiStep {
     i32   SubCount() { return (i32)(((u8*)mSubEnd - (u8*)mSubBegin) >> 2); }
     void* SubAt(i32 i) { return ((void**)mSubBegin)[i]; }
     void* GetCurrSubMission();
+    bool  Init();         // 0x00c5a990
     void  FUN_00c59dc0();
     void  FUN_00c59e20();
-    void  FUN_00c59f00();
+    void  CompleteCurrentStep();
     void  FUN_00c59f60();
     void  FUN_00c59f90(u32 i, u32 v);
     u32   FUN_00c59fb0(u32 i);
     void  FUN_00c59fd0(u32 i, const void* p);
     i32   FUN_00c5a000();
     f32   FUN_00c5a050();
-    void  FUN_00c5a0b0();
+    void  Fulfill();
     u8    FUN_00c5a130();
     u8    FUN_00c5a520(u32 a);
-    void  FUN_00c59eb0();
+    void  AcceptCurrentStep();
     bool  GetTagString(int nTag, MissionWideString* pOut);  // 0x00c59e70
     void  FUN_00c5a4e0(int arg);
     void  FUN_00c5a180(u32 idx, void* out);
     void  FUN_00c5a260(void* out);
-    void  FUN_00c5a280(u32 idx, void* out);
+    void  GetUIMediumDescription(u32 idx, void* out);
     void  FUN_00c5a390(void* out);
-    void  FUN_00c5a3b0(u32 idx, void* out);
+    void  GetUILongDescription(u32 idx, void* out);
     void  FUN_00c5a4c0(void* out);
     u8    FUN_00c59b50();
     u8    FUN_00c59540(void* a, void* b);
@@ -201,7 +213,6 @@ public:
     bool GetStepKey(void* pKey);           // 0x00c5a610
     void OnAccept();                        // 0x00c5a790
     void DestroyStepLists();                // 0x00c5a7d0
-    bool Init();                            // 0x00c5a990
     void Shutdown();                        // 0x00c5ab80
     void GetUILongDescriptionSoFar(void* pString);   // 0x00c5ac60
     bool Write(void* pData);                // 0x00c5ae30
@@ -286,7 +297,7 @@ bool cMissionMultiStep::GetTagString(int nTag, MissionWideString* pOut)
 }
 
 // @ 0x00c59eb0
-void cMissionMultiStep::FUN_00c59eb0()
+void cMissionMultiStep::AcceptCurrentStep()
 {
     void* m = GetCurrSubMission();
     ((SP::cSPMission*)MOPS(m))->Accept();
@@ -294,7 +305,7 @@ void cMissionMultiStep::FUN_00c59eb0()
 }
 
 // @ 0x00c59f00
-void cMissionMultiStep::FUN_00c59f00()
+void cMissionMultiStep::CompleteCurrentStep()
 {
     MOPS(GetCurrSubMission())->FUN_00c485e0();
     if (mCurrSub == SubCount() - 1) {
@@ -365,7 +376,7 @@ f32 cMissionMultiStep::FUN_00c5a050()
 }
 
 // @ 0x00c5a0b0
-void cMissionMultiStep::FUN_00c5a0b0()
+void cMissionMultiStep::Fulfill()
 {
     NoOp();
     i32 n = SubCount();
@@ -415,13 +426,13 @@ void cMissionMultiStep::FUN_00c5a180(u32 idx, void* out)
             if (s >= 2) {
                 if (s > 3) {
                     if (s == 9) {
-                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                        ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                     }
                 } else {
                     if (!SUBV(m)->IsDone()) {
-                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                        ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                     } else {
-                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
+                        ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 5], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                     }
                 }
             }
@@ -436,7 +447,7 @@ void cMissionMultiStep::FUN_00c5a260(void* out)
 }
 
 // @ 0x00c5a280
-void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
+void cMissionMultiStep::GetUIMediumDescription(u32 idx, void* out)
 {
     u32 tbl[15];
     tbl[5] = 0x7e677e9e; tbl[6] = 0x7e677e9d; tbl[7] = 0x7e677e9c;
@@ -453,14 +464,14 @@ void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
                 if (s != 9) {
                     return;
                 }
-                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                 return;
             }
             if (!SUBV(m)->IsDone()) {
-                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
+                ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 5], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                 return;
             }
-            ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
+            ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 10], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
         }
     }
 }
@@ -468,11 +479,11 @@ void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
 // @ 0x00c5a390
 void cMissionMultiStep::FUN_00c5a390(void* out)
 {
-    FUN_00c5a280((u32)mCurrSub, out);
+    GetUIMediumDescription((u32)mCurrSub, out);
 }
 
 // @ 0x00c5a3b0
-void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
+void cMissionMultiStep::GetUILongDescription(u32 idx, void* out)
 {
     u32 tbl[15];
     tbl[5] = 0x9fc279b7; tbl[6] = 0x9fc279b4; tbl[7] = 0x9fc279b5;
@@ -489,14 +500,14 @@ void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
                 if (s != 9) {
                     return;
                 }
-                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                 return;
             }
             if (!SUBV(m)->IsDone()) {
-                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
+                ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 5], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                 return;
             }
-            ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
+            ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 10], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
         }
     }
 }
@@ -504,7 +515,7 @@ void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
 // @ 0x00c5a4c0
 void cMissionMultiStep::FUN_00c5a4c0(void* out)
 {
-    FUN_00c5a3b0((u32)mCurrSub, out);
+    GetUILongDescription((u32)mCurrSub, out);
 }
 
 // @ 0x00c5a4e0
@@ -612,100 +623,261 @@ void cMissionMultiStep_dtor::Destroy()
     ((SP::cSPMission*)this)->SP::cSPMission::~cSPMission();  // 0x00c47680
 }
 
-// @ 0x00c5a990
-bool cMissionMultiStep_s00c5_a580::Init()
+// The virtual functions Init calls, by their slot in the mission's vtable.
+template <int N> struct MissionSlots : MissionSlots<N - 1> { virtual void Slot(MissionSlots<N>*) {} };
+template <> struct MissionSlots<0> {};
+struct cMissionShutdownSlots : MissionSlots<17> { virtual void Shutdown() = 0; };                    // +0x044
+template <int N> struct MissionSlots2 : MissionSlots2<N - 1> { virtual void Slot(MissionSlots2<N>*) {} };
+template <> struct MissionSlots2<0> : cMissionShutdownSlots {};
+struct cMissionInitSlots : MissionSlots2<73> {
+    virtual void DataImportOnInit() = 0;                                                             // +0x16c
+    virtual void DataExportOnInit() = 0;                                                             // +0x170
+};
+template <int N> struct MissionSlots3 : MissionSlots3<N - 1> { virtual void Slot(MissionSlots3<N>*) {} };
+template <> struct MissionSlots3<0> : cMissionInitSlots {};
+struct cMultiStepSlots : MissionSlots3<12> { virtual bool ValidateSteps() = 0; };                    // +0x1a4
+
+// A property holding resource keys: an array of them, or a single one stored in place.
+struct cKeyProperty {
+    struct Key { uint32_t mInstanceID; uint32_t mTypeID; uint32_t mGroupID; };
+    const Key* mpValues;                  // +0x00
+    uint32_t mPad04;                      // +0x04
+    int      mCount;                      // +0x08
+    uint32_t mPad0c;                      // +0x0c
+    uint16_t mFlags;                      // +0x10
+    uint16_t mType;                       // +0x12
+    bool IsArray() const { return (mFlags & 0x30) != 0; }
+    int GetCount() const
+    {
+        if (IsArray())
+            return mCount;
+        if (mType != 0)
+            return 1;
+        return 0;
+    }
+    const Key* GetKeys() const { return IsArray() ? mpValues : (mType != 0 ? (const Key*)this : 0); }
+};
+struct cPropertySlots : MissionSlots<10> { virtual const cKeyProperty& GetProperty(uint32_t nId) = 0; };   // +0x28
+
+struct S96600 { __declspec(noalias) void fn(unsigned int*, unsigned int*); };                 // 0x00b96600, SPGonzago/_at_00b90000.cpp
+struct cMissionIDVector {
+    uint32_t* mpBegin;                    // +0x00
+    uint32_t* mpEnd;                      // +0x04
+    uint32_t* mpCapacity;                 // +0x08
+    uint32_t  mAllocator[2];              // +0x0c
+    cMissionIDVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cMissionIDVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* pSlot = mpEnd++;
+            if (pSlot)
+                *pSlot = value;
+        } else {
+            ((S96600*)this)->fn(mpEnd, (unsigned int*)&value);
+        }
+    }
+};
+
+class C_00fec590_s01012910 {  // SP::cSPMissionManager, SPGonzago/SPMissionManager.cpp
+public:
+    ::cSPMission* CreateMissionFromID(uint32_t nMissionID, uint32_t nPlanetModel, uint32_t nOwnerEmpire, uint32_t nParent);   // 0x00fec590
+};
+namespace SP { void* GetMissionManager(); }                                // 0x00feb9f0
+
+struct SubMission { virtual int AddRef() = 0; virtual int Release() = 0; };
+typedef EA::AutoRefCount<SubMission> cSubMissionRef;
+struct cSubMissionVector {
+    cSubMissionRef* mpBegin;              // +0x00
+    cSubMissionRef* mpEnd;                // +0x04
+    cSubMissionRef* mpCapacity;           // +0x08
+    void push_back(const cSubMissionRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSubMissionRef(value);
+        else
+            FUN_00aea5d0(mpEnd, value);
+    }
+    void FUN_00aea5d0(cSubMissionRef* pos, const cSubMissionRef& value);   // 0x00aea5d0 DoInsertValue
+};
+extern "C" cSubMissionRef* FUN_00ac97a0(cSubMissionRef* first, cSubMissionRef* last, cSubMissionRef* resultEnd) throw(...);  // 0x00ac97a0 copy_backward
+
+// The body, as in EASTL: with it in sight the compiler knows that the value's address does not escape.
+__declspec(noinline) void cSubMissionVector::FUN_00aea5d0(cSubMissionRef* pos, const cSubMissionRef& value)
 {
-    if (!cSPMission::Init())
+    if (mpEnd != mpCapacity) {
+        const cSubMissionRef* pValue = &value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) cSubMissionRef(*(mpEnd - 1));
+        FUN_00ac97a0(pos, mpEnd - 1, mpEnd);
+        *pos = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        cSubMissionRef* const pNewData = nNewSize ? (cSubMissionRef*)operator new[](nNewSize * sizeof(cSubMissionRef), "Simulator", 0, 0, 0, 0xd1) : 0;
+        cSubMissionRef* pNewEnd = (cSubMissionRef*)memcpy(pNewData, mpBegin, (char*)pos - (char*)mpBegin) + (pos - mpBegin);
+        ::new (pNewEnd) cSubMissionRef(value);
+        ++pNewEnd;
+        pNewEnd = (cSubMissionRef*)memcpy(pNewEnd, pos, (char*)mpEnd - (char*)pos) + (mpEnd - pos);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00c5a990
+bool cMissionMultiStep::Init()
+{
+    if (!((SP::cSPMission*)this)->SP::cSPMission::Init())
         return false;
-
-    OnEnterStep();
-    if (!OnValidateSteps())
+    ((cMultiStepSlots*)this)->DataImportOnInit();
+    if (!((cMultiStepSlots*)this)->ValidateSteps())
         return false;
-    OnResetSteps();
+    ((cMultiStepSlots*)this)->DataExportOnInit();
 
-    int nCount = 0;
-    void* pDefinition = nullptr;
-    GetPropertyAsKeyArray(this, 0x6d03cf70, &pDefinition);
-    int nStepCount = 0;
-    AddStepToSchedule(0x6d03cf70);
+    cMissionIDVector ids;
+    const cKeyProperty& property = mpPropertyList->GetProperty(0x6d03cf70);
+    int keyCount = property.GetCount();
+    if (keyCount > 0) {
+        const cKeyProperty::Key* pKeys = property.GetKeys();
+        for (int i = 0; i < keyCount; ++i)
+        {
+            int nId = pKeys[i].mInstanceID;
+            ids.push_back(nId);
+        }
+    }
 
-    for (int i = 0; i < nStepCount; ++i) {
-        uint32_t nMissionId = 0;
-        uint32_t nOwner = 0;
-        cSPMissionManager* pManager = GetMissionManager();
-        cSPMission* pMission = pManager->CreateMissionFromID(nMissionId, nOwner,
-                                                            GetOwnerEmpire(), this);
-        if (pMission == nullptr) {
-            ReleaseStepListContents();
+    C_00fec590_s01012910* pManager = (C_00fec590_s01012910*)SP::GetMissionManager();
+    int count = ids.size();
+    for (int i = 0; i < count; ++i) {
+        uint32_t nId = ids[i];
+        uint32_t nModel = mpActivePlanet->mpModel;
+        SubMission* pMission = (SubMission*)pManager->CreateMissionFromID(nId, nModel, (uint32_t)((SP::cSPMission*)this)->GetOwnerEmpire(), (uint32_t)this);
+        if (!pMission) {
+            ((cMultiStepSlots*)this)->Shutdown();
             return false;
         }
-        pMission->AddRef();
-        if (mpRewardEnd < mpRewardBegin + 1) {
-            *mpRewardEnd++ = pMission;
-            pMission->AddRef();
-        } else {
-            ResizeMissionList(mpRewardEnd, 1);
-        }
-        pMission->Release();
-        nCount = i + 1;
+        cSubMissionRef missionRef(pMission);
+        ((cSubMissionVector*)&mSubBegin)->push_back(missionRef);
     }
-    (void)nCount;
-
-    CreateMissionSteps(this);
-    mCurrentStepIndex = 0;
+    ((SP::cSPMission*)this)->PickRewards();
+    mCurrSub = 0;
     return true;
 }
 
-// @ 0x00c5ab80
-void cMissionMultiStep_s00c5_a580::Shutdown()
+namespace EA { namespace Trace { class ILogReporter; } }
+#include "SPGonzago/MissionShutdownCallees.h"
+namespace MultiStepParts {
+template <typename T>
+__forceinline T* CopyDown(T* first, T* last, T* result)
 {
-    int nCount = (int)(mpStepsEnd - mpStepsBegin);
-    for (int i = 0; i < nCount; ++i) {
-        uint32_t id = 0;
-        GetMissionManagerForMission(id);
-        MissionManagerRelease(mpStepsBegin[i]);
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+__forceinline uint32_t* CopyDown(uint32_t* first, uint32_t* last, uint32_t* result)
+{
+    return (uint32_t*)memcpy(result, first, (char*)last - (char*)first) + (last - first);
+}
+template <typename T>
+struct Vector {
+    T* mpBegin;                           // +0x00
+    T* mpEnd;                             // +0x04
+    T* mpCapacity;                        // +0x08
+    uint32_t mAllocator[2];               // +0x0c
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const position = CopyDown(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
     }
-
-    IRefCounted** pSrc = mpRewardBegin;
-    IRefCounted** pDst = mpRewardEnd;
-    int nRewards = (int)(pSrc - pDst);
-    while (pDst != pSrc) {
-        if (*pDst != nullptr)
-            (*pDst)->Release();
-        ++pDst;
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    static __forceinline void DestroyRange(T* first, T* last)
+    {
+        for (; first != last; ++first)
+            first->~T();
     }
-    mpRewardEnd = mpRewardBegin;
-
-    mpScheduleEnd = mpScheduleBegin;
-    MissionVectorErase(mpStepsBegin, mpStepsEnd);
-    mCurrentStepIndex = -1;
-    ShutdownMissionStepState();
-    (void)nRewards;
+};
+struct ScheduleEntry { uint32_t mWords[3]; };
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> StepVector;
+struct Fields {
+    uint8_t mUnknown000[0x1f0];
+    Vector<cSPMission_s00fe_d430*> mSteps;        // +0x1f0 (counted references)
+    int mCurrentStep;                             // +0x204
+    Vector<uint32_t> mRewards;                    // +0x208
+    Vector<ScheduleEntry> mSchedule;              // +0x21c
+};
 }
 
+// @ 0x00c5ab80
+// Takes the steps out of the mission manager and forgets them, their rewards and the schedule.
+void cMissionMultiStep_s00c5_a580::Shutdown()
+{
+    using namespace MultiStepParts;
+    Fields* const fields = (Fields*)this;
+    Vector<cSPMission_s00fe_d430*>& steps = fields->mSteps;
+    int numSteps = (int)(steps.mpEnd - steps.mpBegin);
+    for (int i = 0; i < numSteps; ++i) {
+        cSPMission_s00fe_d430* const step = steps.mpBegin[i];
+        ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->RemoveMission(step);
+    }
+
+    fields->mRewards.clear();
+    Vector<ScheduleEntry>& schedule = fields->mSchedule;
+    schedule.clear();
+    ((StepVector*)&steps)->erase((StepVector::iterator)steps.mpBegin, (StepVector::iterator)steps.mpEnd);
+    fields->mCurrentStep = -1;
+    ((cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
+}
+
+struct il2c_vc0_s00c5ac60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct il2c_bv16_s00c5ac60 { int d[4]; };
+extern "C" unsigned char g_0146f5d4[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x00c5ac60
 void cMissionMultiStep_s00c5_a580::GetUILongDescriptionSoFar(void* pString)
 {
-    if (!((SP::cSPMission*)this)->IsActive())
-        return;
-
-    void** pStr = (void**)pString;
-    if (pStr[0] != pStr[1]) {
-        *(uint16_t*)pStr[0] = 0;
-        pStr[1] = pStr[0];
-    }
-
-    if (mCurrentStepIndex >= 0) {
-        for (int i = 0; i <= mCurrentStepIndex; ++i) {
-            cMissionStep* pStep = mpStepsBegin[i];
-            int nState = pStep->GetStepState();
-            if (nState == 3 || nState == 9) {
-                wchar_t* pBuffer = nullptr;
-                wchar_t* pBufferEnd = nullptr;
-                AppendMissionString(pString, L"%s\n\n", pBuffer);
-                if (pBufferEnd - pBuffer > 2 && pBuffer != nullptr)
-                    operator_delete__(pBuffer);
-            }
+    int v_l16[4];
+    if ((unsigned char)((int)((SP::cSPMission*)(int)this)->IsActive()) != (unsigned char)0) {
+        int t1010 = *(int*)(char*)pString;
+        if (t1010 != *(int*)((char*)pString + 4)) {
+            *(unsigned short*)t1010 = (unsigned short)(0);
+            *(int*)((char*)pString + 4) = *(int*)(char*)pString;
+        }
+        int t1013 = 0;
+        if (*(int*)((char*)this + 516) >= t1013) {
+            do {
+                int t1019 = (int)((il2c_vc0_s00c5ac60*)*(int*)((char*)mCurrentStepIndex + t1013*4))->s24();
+                if (t1019 == 3 || t1019 == 9) {
+                    (v_l16[0]) = (int)g_01667bac;
+                    (v_l16[1]) = (int)g_01667bac;
+                    (v_l16[2]) = (int)g_01667bae;
+                    ((cMissionMultiStep*)this)->GetUILongDescription((unsigned int)t1013, (void *)((unsigned int)&v_l16));
+                    ((::SP::string*)pString)->sprintf((const char*)g_0146f5d4, (*(il2c_bv16_s00c5ac60*)&v_l16));
+                    int t1036 = (v_l16[0]);
+                    if ((((v_l16[2]) - t1036) & (-2)) > 2) {
+                        if (t1036 != 0) {
+                            operator delete[]((void *)t1036);
+                        }
+                    }
+                }
+                t1013 = t1013 + 1;
+            } while (t1013 <= *(int*)((char*)this + 516));
         }
     }
 }

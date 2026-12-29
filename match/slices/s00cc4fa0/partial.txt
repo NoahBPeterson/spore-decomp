@@ -1,1 +1,0 @@
-00cc5850  459  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) SP::ValidateHerdLocationsForTribe: 537-byte herd-sphere validation (IsTracking early out, herd radius, per-herd-set distance test, vertex vector rebuild, AddVertexObject + gWorldRBT insert); the cTribeModeStrategy herd-set stride, cVertexDesc constants and planet sphere projection call shapes are guessed.

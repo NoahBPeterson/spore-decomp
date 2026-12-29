@@ -4,18 +4,20 @@
 
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/Thread/Mutex.h"
+#include "EA/Thread/Semaphore.h"
 #include "EA/Thread/Thread.h"
 #include <new>
 #include <string.h>
-// No <intrin.h> or <emmintrin.h>: with either, cl no longer passes FUN_00fcf230's third argument in ebx.
+// No <intrin.h> or <emmintrin.h>: with either, cl no longer passes FUN_00fcf230's branch table in ebx.
 #include <math.h>
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 void ** CopyRefPtrRange(void **, void **, void **);
 struct BitState;
 int DecodeBit(BitState*, int);  // 0x00fcef00
 struct BitCache;
-unsigned int ReadCachedBits(BitCache*, int);  // 0x00fcf080
+static unsigned int ReadCachedBits(BitCache*, int);  // 0x00fcf080
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s00fc8450 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -107,7 +109,7 @@ extern "C" u32 g_bitMask_14923e8[];    // 0x14923e8
 // ---- items of slice s00fcf130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int DecodeBitProb(BitState* s) throw(...);        // 0x00fcef80  get bit
 // Smallest value each coefficient token stands for (the extra bits are added on top).
-extern const int kDctTokenBaseValue[11] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67 };
+extern const int kDctTokenBaseValue[12] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67, 0 };   // by token; the last is the end of a block
 // Coefficient context band of each scan position (position 0 is never looked up).
 extern const int kCoeffContextBand[65] = {
     -1, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2,
@@ -221,6 +223,7 @@ struct VideoRenderableManager {
     unsigned int GetFromDecoderList(unsigned int i);
     unsigned int RemoveFromDecoderList(unsigned int i);
 };
+struct RVRenderable { void ShutdownAll(); };          // videorenderablemanager.cpp's view of the queue
 namespace rw { namespace movie {
 struct ICoreAllocator_s00fc94f0 {
     virtual void  v0();
@@ -273,7 +276,7 @@ struct VideoRenderable_s00fc94f0 {
     void Reset();
 };
 struct VideoRenderableManager : ::VideoRenderableManager {
-    void ShutdownAll();
+    void ShutdownAll() { ((::RVRenderable*)this)->ShutdownAll(); }
     void AddToEmptyList(void* renderable);
     unsigned int GetEmptyListSize();
     void AddToFilledList(void* renderable);
@@ -286,7 +289,6 @@ struct VideoRenderableManager : ::VideoRenderableManager {
     VideoRenderable_s00fc94f0* GetFromDecoderList(unsigned int i) { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::GetFromDecoderList(i); }
     VideoRenderable_s00fc94f0* RemoveFromDecoderList(unsigned int i) { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::RemoveFromDecoderList(i); }
 };
-struct Semaphore_s00fc94f0 { int Post(int count); };
 struct Thread_s00fc94f0 : EA::Thread::Thread {};
 struct MovieDecoder_s00fc94f0 {
     ICoreAllocator_s00fc94f0* mAllocator;                    // +0x00
@@ -300,7 +302,7 @@ struct MovieDecoder_s00fc94f0 {
     void* mSubtitleStreamTapHandle;                // +0x20
     Thread_s00fc94f0* mVideoDecodeThread;                    // +0x24
     void* mVideoThreadData;                        // +0x28
-    Semaphore_s00fc94f0* mEmptyVideoRenderablesSemaphore;     // +0x2c
+    EA::Thread::Semaphore* mEmptyVideoRenderablesSemaphore;     // +0x2c
     void* mField30;                                // +0x30
     VideoRenderableManager* mRenderableQueue;      // +0x34
     unsigned int mNumVideoRenderables;                 // +0x38
@@ -664,7 +666,6 @@ struct StreamE {
 };
 
 struct DatabasePackedFile_s00fc7430 {
-  int GetAccessFlags();          // 0x00ff0420
   int FUN_006c0200();            // 0x006c0200
 };
 
@@ -822,7 +823,7 @@ void StreamB::FUN_00fc80b0()
 {
   if (mField08 < 0) {
     DatabasePackedFile_s00fc7430* file = (DatabasePackedFile_s00fc7430*)mpPackedFile;
-    mField08 = file->GetAccessFlags();
+    mField08 = ((const EA::ResourceMan::DatabasePackedFile*)file)->EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
     mField0c = file->FUN_006c0200();
   }
   AudioLock();
@@ -895,41 +896,41 @@ bool IsSCChunk(const char* data)
 }}  // namespace rw::movie
 
 // @ 0x00fc94f0
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 namespace rw { namespace movie {
 void MovieDecoder_s00fc94f0::UpdateRenderables(int frame, int* outFrame, void* a3)
 {
     if ((unsigned int)(mState - 1) > 1)
         return;
 
-    VideoRenderable_s00fc94f0* renderable;
-    if (mVideoDecoder == 0) {
-        *outFrame = 0;
-    } else {
-        renderable = 0;
+    if (mVideoDecoder != 0) {
+        VideoRenderable_s00fc94f0* decoded = 0;
         unsigned int used = mRenderableQueue->GetDecoderListSize();
-        unsigned int i = 0;
-        while (i < used) {
-            renderable = mRenderableQueue->GetFromDecoderList(i);
-            if (renderable->mDecodedFlag != 0) {
-                renderable = mRenderableQueue->RemoveFromDecoderList(i);
-                mVideoRenderableOperations->v6(renderable);
-                mRenderableQueue->AddToFilledList(renderable);
+        for (unsigned int i = 0; i < used; ) {
+            decoded = mRenderableQueue->GetFromDecoderList(i);
+            unsigned char isDecoded = decoded->mDecodedFlag;
+            _ReadWriteBarrier();
+            if (isDecoded) {
+                decoded = mRenderableQueue->RemoveFromDecoderList(i);
+                mVideoRenderableOperations->v6(decoded);
+                mRenderableQueue->AddToFilledList(decoded);
                 --used;
             } else {
                 ++i;
             }
         }
 
+        VideoRenderable_s00fc94f0* renderable = decoded;
         unsigned int filled = mRenderableQueue->GetFilledListSize();
         unsigned int count = 0;
-        int prev = 0;
+        int prev;
         bool havePrev = false;
-        for (unsigned int k = filled; k > 0; --k) {
+        unsigned int k;
+        for (k = filled, prev = 0; k > 0; --k) {
             renderable = mRenderableQueue->PeekFilledListIndex(k - 1);
-            if (havePrev) {
-                int frameNumber = prev;
-                renderable->mFrameNumber = frameNumber;
-            }
+            if (havePrev)
+                renderable->mFrameNumber = prev;
             if (renderable->mFilledFlag != 0) {
                 prev = renderable->mFrameNumber;
                 havePrev = true;
@@ -938,20 +939,26 @@ void MovieDecoder_s00fc94f0::UpdateRenderables(int frame, int* outFrame, void* a
             }
         }
 
-        if (filled > 0) {
-            while ((renderable = mRenderableQueue->PeekFilledList())->mFrameNumber < frame
-                   && ++count < filled) {
-                renderable = mRenderableQueue->PopFromFilledList();
-                if (renderable->mState == 0) {
-                    mRenderableQueue->AddToEmptyList(renderable);
+        if (count < filled) {
+            while (count < filled) {
+                renderable = mRenderableQueue->PeekFilledList();
+                if (renderable->mFrameNumber >= frame)
+                    break;
+                if (++count >= filled)
+                    break;
+                VideoRenderable_s00fc94f0* popped = mRenderableQueue->PopFromFilledList();
+                if (popped->mState == 0) {
+                    mRenderableQueue->AddToEmptyList(popped);
                     mEmptyVideoRenderablesSemaphore->Post(1);
                 } else {
-                    mRenderableQueue->AddToRendererList(renderable);
+                    mRenderableQueue->AddToRendererList(popped);
                 }
             }
             renderable->Reset();
         }
         *outFrame = (int)renderable;
+    } else {
+        *outFrame = 0;
     }
 
     if (mSubtitleDecoder != 0)
@@ -1251,36 +1258,42 @@ extern "C" int DecodeBitProb(BitState* s) throw(...)
     return bit;
 }
 
+// Refills the bit cache with the next four bytes, most significant first.
+static __forceinline void LoadCacheWord(BitCache* s)
+{
+    u32 word = s->p[0];
+    word = (word << 8) + s->p[1];
+    word = (word << 8) + s->p[2];
+    word = (word << 8) + s->p[3];
+    s->cache = word;
+    s->p += 4;
+}
+
+// The two bit readers are static, so cl passes the arguments in registers as retail does.
 // @ 0x00fcf080
-u32 ReadCachedBits(BitCache* s, int count)
+static __declspec(noinline) u32 ReadCachedBits(BitCache* s, int count)
 {
     s->cache &= g_bitMask_14923e8[s->count];
-    u32 cache = s->cache;
-    int shift = count - s->count;
     u32 out = 0;
+    int shift = count - s->count;
     if (shift > 0) {
-        out = cache << shift;
-        cache = ((u32)s->p[0] << 24) | ((u32)s->p[1] << 16) | ((u32)s->p[2] << 8) | s->p[3];
-        s->p = s->p + 4;
-        shift -= 0x20;
+        out |= s->cache << shift;
+        LoadCacheWord(s);
+        shift -= 32;
     }
     s->count = -shift;
-    return (cache >> (-shift)) | out;
+    out |= s->cache >> s->count;
+    return out;
 }
 
 // @ 0x00fcf0e0
-u32 ReadCachedBit(BitCache* s)
+static u32 ReadCachedBit(BitCache* s)
 {
     if (s->count != 0) {
         int n = --s->count;
         return (s->cache >> n) & 1;
     }
-    const u8* p = s->p;
-    u32 word = p[0];
-    word = (word << 8) + p[1];
-    word = (word << 8) + p[2];
-    s->cache = (word << 8) + p[3];
-    s->p = p + 4;
+    LoadCacheWord(s);
     s->count = 0x1f;
     return s->cache >> 31;
 }
@@ -1359,20 +1372,11 @@ struct HuffBranch {
     int      pad;
 };
 
-// Refills the bit cache with the next four bytes, most significant first.
-static __forceinline void LoadCacheWord(BitCache* r)
-{
-    r->cache = (((((r->p[0] << 8) + r->p[1]) << 8) + r->p[2]) << 8) + r->p[3];
-    r->p += 4;
-}
-
 // @ 0x00fcf230
 // Decodes one Huffman symbol: a 6-bit table lookup, then bit by bit down the branch table.
 // static, so cl passes the arguments in registers as retail does.
-static int FUN_00fcf230(int table, BitCache* r, int groups)
+static int FUN_00fcf230(BitCache* r, const HuffBranch* branches, const HuffEntry* entries)
 {
-    const HuffEntry* entries = (const HuffEntry*)table;
-    const HuffBranch* branches = (const HuffBranch*)groups;
     unsigned bits = r->count;
     unsigned peek = ((1u << bits) - 1) & r->cache;
     unsigned idx;
@@ -1411,126 +1415,117 @@ static int FUN_00fcf230(int table, BitCache* r, int groups)
     return node.value;
 }
 
+// The part of the decoder object that reading one block's coefficients needs. Planes: 0 = luma, 1 = chroma.
+struct CoeffDecoder {
+    u8         pad000[0x13c];
+    BitCache   bits;                   // +0x013c
+    u8         pad148[0x1e8 - 0x148];
+    u8         scanOrder[0x40];        // +0x01e8
+    u8         pad228[0x268 - 0x228];
+    u8         endOfScan[0x100];       // +0x0268  by the number of positions read, starting at one
+    HuffBranch dcTree[2][12];          // +0x0368  [plane]
+    u8         pad488[0x500 - 0x488];
+    HuffBranch acTree[3][2][6][12];    // +0x0500  [context][plane][band]
+    u8         pad1940[0x21b0 - 0x1940];
+    HuffBranch zeroRunTree[2][14];     // +0x21b0  [position >= 6]
+    u8         pad2300[0x2390 - 0x2300];
+    HuffEntry  dcTable[2][64];         // +0x2390
+    HuffEntry  acTable[3][2][6][64];   // +0x2490
+    HuffEntry  zeroRunTable[2][64];    // +0x3690
+    int        dcEmptyBlocks[2];       // +0x3790  blocks still to come without a DC value
+    int        acEmptyBlocks[2];       // +0x3798  blocks still to come without AC values
+};
+
+enum { kTokenZeroRun = 0, kTokenFour = 4, kTokenCategory5 = 9, kTokenEndOfBlock = 11 };
+
+// Reads for how many blocks in a row, this one included, an end-of-block token holds.
+static __forceinline int ReadEmptyBlockRun(BitCache* r)
+{
+    int run = ReadCachedBits(r, 2) + 1;
+    if (run == 3)
+        run += ReadCachedBits(r, 2);
+    else if (run == 4) {
+        if (ReadCachedBit(r))
+            run = ReadCachedBits(r, 6) + 11;
+        else
+            run += ReadCachedBits(r, 2) + 3;
+    }
+    return run;
+}
+
+// The number of extra magnitude bits of a token above kTokenFour.
+static __forceinline int ExtraBitCount(int token)
+{
+    int count = token - kTokenFour;
+    if (token > kTokenCategory5)
+        count = 11;
+    return count;
+}
+
 // @ 0x00fcf330
+// Reads the Huffman-coded coefficients of one block and returns the end-of-scan value for the position reached.
 byte FUN_00fcf330(int p, short* out, int ch)
 {
-    BitCache* r = (BitCache*)(p + 0x13c);
-    int* count = (int*)(p + 0x3790 + ch * 4);
-    int  n = *count;
-    byte ret;
-    int  k = 0;
+    CoeffDecoder* d = (CoeffDecoder*)p;
+    BitCache* r = &d->bits;
+    int i = 1;
+    int context;   // 0 after a zero, 1 after a one, 2 after anything larger
 
-    if (n > 0) {
-        *count = n - 1;
-        ret = 0;
+    if (d->dcEmptyBlocks[ch] > 0) {
+        d->dcEmptyBlocks[ch]--;
+        context = 0;
     }
     else {
-        int base = p + 0x2390 + ch * 0x80;
-        int tbl  = p + 0x368 + ch * 0x90;
-        int i = FUN_00fcf230(base, r, tbl);
-
-        if (i == 0xb)
-            return *(byte*)(p + 0x268);
-
-        if (i == 0) {
-            int x = ReadCachedBits(r, 2) + 1;
-            if (x == 3) {
-                *count = ReadCachedBits(r, 1) + 2;
-                ret = 0;
-            }
-            else {
-                if (x == 4 && ReadCachedBit(r) != 0) {
-                    *count = ReadCachedBits(r, 6) + 10;
-                }
-                else {
-                    if (x == 4)
-                        x = ReadCachedBits(r, 2) + 7;
-                    *count = x - 1;
-                }
-                ret = 0;
-            }
+        int token = FUN_00fcf230(r, d->dcTree[ch], d->dcTable[ch]);
+        int val = kDctTokenBaseValue[token];
+        if (token == kTokenEndOfBlock)
+            return d->endOfScan[i - 1];
+        if (token == kTokenZeroRun) {
+            d->dcEmptyBlocks[ch] = ReadEmptyBlockRun(r) - 1;
+            context = 0;
         }
         else {
-            unsigned val = (unsigned)kDctTokenBaseValue[i];
-            if (i > 4) {
-                int neb = (i > 9) ? 11 : i - 4;
-                val += (unsigned)ReadCachedBits(r, neb);
-            }
-            int sgn = ReadCachedBit(r);
-            *out = (short)((-sgn ^ (int)val) + sgn);
-            ret = (val > 1) ? 2 : 1;
-            k = ret;
+            if (token > kTokenFour)
+                val += ReadCachedBits(r, ExtraBitCount(token));
+            int sign = ReadCachedBit(r);
+            *out = (short)((-sign ^ val) + sign);
+            context = (val > 1) + 1;
         }
     }
 
-    {
-        int* count2 = (int*)(p + 0x3798 + ch * 4);
-        int  m = *count2;
-        if (m > 0) {
-            *count2 = m - 1;
-            return *(byte*)(p + 0x268);
-        }
+    if (d->acEmptyBlocks[ch] > 0) {
+        d->acEmptyBlocks[ch]--;
+        return d->endOfScan[i - 1];
     }
 
-    int i = 1;
-    for (;;) {
-        int row = kCoeffContextBand[i] + 6 * (ch + k * 2);
-        int v = FUN_00fcf230(p + 0x2490 + row * 0x80, r, p + 0x500 + row * 0x90);
-
-        if (v == 0xb) {
-            if (i != 1)
-                return *(byte*)(p + 0x267 + i);
-            int x = ReadCachedBits(r, 2) + 1;
-            if (x == 3)
-                x = ReadCachedBits(r, 2) + 3;
-            else if (x == 4) {
-                if (ReadCachedBit(r) != 0)
-                    x = ReadCachedBits(r, 6) + 0xb;
-                else
-                    x = ReadCachedBits(r, 2) + 7;
-            }
-            *(int*)(p + 0x3798 + ch * 4) = x - 1;
-            return *(byte*)(p + 0x267 + i);
-        }
-
-        if (v == 0) {
-            int g = (i >= 6) ? 1 : 0;
-            int j = FUN_00fcf230(p + 0x3690 + g * 0x80, r, p + 0x21b0 + g * 0xa8);
-            if (j < 8)
-                k += j;
+    do {
+        int band = kCoeffContextBand[i];
+        int token = FUN_00fcf230(r, d->acTree[context][ch][band], d->acTable[context][ch][band]);
+        int val = kDctTokenBaseValue[token];
+        if (token == kTokenZeroRun) {
+            int late = i >= 6;
+            unsigned run = FUN_00fcf230(r, d->zeroRunTree[late], d->zeroRunTable[late]);
+            if (run < 8)
+                i += run;
             else
-                k += ReadCachedBits(r, 6) + 8;
-            ret = 0;
+                i += ReadCachedBits(r, 6) + 8;
+            context = 0;
         }
         else {
-            unsigned val = (unsigned)kDctTokenBaseValue[v];
-            if (v > 4) {
-                int neb = (v > 9) ? 11 : v - 4;
-                val += (unsigned)ReadCachedBits(r, neb);
+            if (token == kTokenEndOfBlock) {
+                if (i == 1)
+                    d->acEmptyBlocks[ch] = ReadEmptyBlockRun(r) - 1;
+                break;
             }
-            unsigned bit;
-            if (r->count != 0) {
-                int nb = r->count - 1;
-                r->count = nb;
-                bit = (r->cache >> nb) & 1;
-            }
-            else {
-                const byte* q = r->p;
-                r->cache = ((unsigned)q[0] << 24) | ((unsigned)q[1] << 16) |
-                          ((unsigned)q[2] << 8) | (unsigned)q[3];
-                r->p = q + 4;
-                r->count = 0x1f;
-                bit = (unsigned)(q[0] >> 7);
-            }
-            out[*(byte*)(p + 0x1e8 + i)] = (short)((-(int)bit ^ (int)val) + (int)bit);
-            ret = (val > 1) ? 2 : 1;
+            if (token > kTokenFour)
+                val += ReadCachedBits(r, ExtraBitCount(token));
+            int sign = ReadCachedBit(r);
+            out[d->scanOrder[i]] = (short)((-sign ^ val) + sign);
+            context = (val > 1) + 1;
         }
-
         i++;
-        if (i >= 0x40)
-            break;
-    }
-    return *(byte*)(p + 0x267 + i);
+    } while (i < 0x40);
+    return d->endOfScan[i - 1];
 }
 
 // @ 0x00fcf600
@@ -1648,9 +1643,9 @@ void FUN_00fcf770(int p, short* out, int gr)
 void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
 {
     int idx = *(int*)(p + 0x1ac) * pos + ch;
-    int found = 0;
-    int flag = 1;
-    int diffs = 0;
+    int nearest = 0;
+    int nextNearest = 0;
+    int type = 1;
     int i;
 
     for (i = 0; i < 0xc; i++) {
@@ -1658,36 +1653,37 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
         if (kRefFrameForMode[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
             int t = *(int*)(*(int*)(p + 0x358) + j * 4);
             if (t != 0) {
-                flag = 2;
-                found = t;
+                nearest = t;
+                type = 2;
                 break;
             }
         }
     }
 
+    int nearestIndex = i;
+
     for (i = i + 1; i < 0xc; i++) {
         int j = *(int*)(p + 0x2e8 + i * 4) + idx;
         if (kRefFrameForMode[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
             int t = *(int*)(*(int*)(p + 0x358) + j * 4);
-            if (t != found) {
-                if (t != 0) {
-                    flag = 0;
-                    break;
-                }
+            if (t != nearest && t != 0) {
+                nextNearest = t;
+                type = 0;
+                break;
             }
         }
     }
 
-    if (sel != 1) {
-        *(int*)(p + 0x5c) = i;
-        *(int*)(p + 0x54) = i;
-        *(int*)(p + 0x58) = diffs;
+    if (sel == 1) {
+        *out = type;
+        *(int*)(p + 0x50) = nearestIndex;
+        *(int*)(p + 0x48) = nearest;
+        *(int*)(p + 0x4c) = nextNearest;
     }
     else {
-        *out = flag;
-        *(int*)(p + 0x50) = i;
-        *(int*)(p + 0x48) = i;
-        *(int*)(p + 0x4c) = diffs;
+        *(int*)(p + 0x5c) = nearestIndex;
+        *(int*)(p + 0x54) = nearest;
+        *(int*)(p + 0x58) = nextNearest;
     }
 }
 
@@ -1779,136 +1775,138 @@ void FUN_00fcfbb0(int p, int ch)
 }
 
 // @ 0x00fcfc70
-void FUN_00fcfc70(int p, int gr, int ch)
+void FUN_00fcfc70(int p, int, int, int block)
 {
-    int    off = gr * 0x80;
-    int    band;
-    byte   flags;
-    int    fmt;
+    int off = block * 0x80;
+    int   last;
 
-    if (*(int*)(p + 0x238c) == 0)
-        flags = FUN_00fd36c0(p, (short*)(*(int*)(p + 4) + off),
-                             *(int*)(p + 0x70) != 0,
-                             (byte*)*(int*)(p + 8), (byte*)*(int*)(p + 0xc));
+    if (*(int*)(p + 0x238c) != 0)
+        last = FUN_00fcf330(p, (short*)(*(int*)(p + 4) + off), *(int*)(p + 0x70) != 0);
     else
-        flags = FUN_00fcf330(p, (short*)(*(int*)(p + 4) + off),
-                             *(int*)(p + 0x70) != 0);
+        last = FUN_00fd36c0(p, (short*)(*(int*)(p + 4) + off), *(int*)(p + 0x70) != 0,
+                            *(byte**)(p + 8), *(byte**)(p + 0xc));
 
-    FUN_00fcf1b0((DcBlock*)p, gr, *(short**)(p + 0x10), *(DcNeighbour**)(p + 8),
+    FUN_00fcf1b0((DcBlock*)p, block, *(short**)(p + 0x10), *(DcNeighbour**)(p + 8),
                  *(DcNeighbour**)(p + 0xc));
 
-    *(int*)(*(int*)(p + 0xc) + 4) = *(int*)(p + 0x18 + gr * 4);
+    *(int*)(*(int*)(p + 0xc) + 4) = *(int*)(p + 0x18 + block * 4);
     *(int*)(*(int*)(p + 8) + 4) = *(int*)(*(int*)(p + 0xc) + 4);
     *(short*)(*(int*)(p + 0xc) + 0xa) = *(short*)(off + *(int*)(p + 4));
     *(short*)(*(int*)(p + 8) + 0xa) = *(short*)(*(int*)(p + 0xc) + 0xa);
     *(short*)(*(int*)(p + 0xc) + 8) = *(unsigned short*)(&kRefFrameForMode[*(int*)(p + 0x14)]);
     *(short*)(*(int*)(p + 8) + 8) = *(short*)(*(int*)(p + 0xc) + 8);
 
-    fmt = kPlaneForBlock[gr];
-    if (flags < 3 && *(short*)(*(int*)(p + 4) + 2 + off) == 0) {
+    if (last <= 2 && *(short*)(*(int*)(p + 4) + off + 2) == 0) {
         (*gIdctDcOnly)(*(int*)(p + 4) + off,
-                        *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
-                        *(int*)(p + 0x1cc));
-        *(short*)(off + *(int*)(p + 4)) = 0;
-        FUN_00fcfbb0(p, gr);
-        return;
+                       *(int*)(*(int*)(p + 0xf4) + 0x50 + kPlaneForBlock[block] * 4),
+                       *(int*)(p + 0x1cc));
+        *(short*)(*(int*)(p + 4) + off) = 0;
     }
-
-    if (flags < 0xb) {
-        int* d;
+    else if (last <= 10) {
         (*gIdctSparse)(*(int*)(p + 4) + off,
-                        *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
-                        *(int*)(p + 0x1cc));
-        d = (int*)(*(int*)(p + 4) + off);
-        d[0] = 0;
-        d[1] = 0;
-        d[2] = 0;
-        d[3] = 0;
-        d[4] = 0;
-        d[5] = 0;
-        d[8] = 0;
-        d[9] = 0;
-        d[12] = 0;
-        d[13] = 0;
-        *(short*)(d + 16) = 0;
-        FUN_00fcfbb0(p, gr);
-        return;
+                       *(int*)(*(int*)(p + 0xf4) + 0x50 + kPlaneForBlock[block] * 4),
+                       *(int*)(p + 0x1cc));
+        memset((void*)(*(int*)(p + 4) + off), 0, 16);
+        memset((void*)(*(int*)(p + 4) + off + 0x10), 0, 8);
+        memset((void*)(*(int*)(p + 4) + off + 0x20), 0, 8);
+        memset((void*)(*(int*)(p + 4) + off + 0x30), 0, 8);
+        *(short*)(*(int*)(p + 4) + off + 0x40) = 0;
     }
-
-    (*gIdctFull)(*(int*)(p + 4) + off,
-                    *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
-                    *(int*)(p + 0x1cc));
-    memset((void*)(*(int*)(p + 4) + off), 0, 0x80);
-    FUN_00fcfbb0(p, gr);
+    else {
+        (*gIdctFull)(*(int*)(p + 4) + off,
+                     *(int*)(*(int*)(p + 0xf4) + 0x50 + kPlaneForBlock[block] * 4),
+                     *(int*)(p + 0x1cc));
+        memset((void*)(*(int*)(p + 4) + off), 0, 0x80);
+    }
+    FUN_00fcfbb0(p, block);
 }
 
-// @ 0x00fcfe60
-void FUN_00fcfe60(Vp6Ctx* c, int x, int y)
+struct Vp6Vector { short x, y; };
+struct Vp6Macroblock {          // the same context, as the motion vector reader uses it
+    char pad00[0x14];
+    int mMode;                  // +0x14
+    int mBlockModes[6];         // +0x18
+    Vp6Vector mVectors[6];   // +0x30
+    Vp6Vector mNearest;      // +0x48
+    Vp6Vector mNear;         // +0x4c
+    Vp6Vector m50;
+    Vp6Vector mNearestGolden;    // +0x54
+    Vp6Vector mNearGolden;   // +0x58
+    char pad5c[0x1a0 - 0x5c];
+    int mLastMode;              // +0x1a0
+    char pad1a4[8];
+    int mColumns;               // +0x1ac
+    char pad1b0[0x350 - 0x1b0];
+    u8* mpModes;                // +0x350
+    int m354;
+    Vp6Vector* mpVectors;    // +0x358
+};
+
+// @ 0x00fcfe60  reads the mode of a macroblock and the motion vectors of its six blocks.
+void FUN_00fcfe60(Vp6Ctx* c, int row, int column)
 {
-    u32 local;
-    FUN_00fcf9a0((int)c, 0, (int)x, 1, (int*)&local);
-    u32 tok = FUN_00fcf660((int)c, (int)c->mTokens1a0, (int)local);
-    c->mTokens1a0 = tok;
-    ((u8*)(c->mCoeff350))[c->mStride1ac * x + y] = (u8)tok;
-    c->mLastToken = tok;
-
-    u16 v0 = 0, v1 = 0;
-    if (tok != 7) {
-        switch (tok) {
-        case 2:  FUN_00fcf770((int)c, (short*)&local, 2); v0 = (u16)local; v1 = (u16)(local >> 16); break;
-        case 3:  v0 = c->mEdge48[0]; v1 = c->mEdge48[1]; break;
-        case 4:  v0 = c->mEdge4c[0]; v1 = c->mEdge4c[1]; break;
-        case 6:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local); FUN_00fcf770((int)c, (short*)&local, 6);
-                 v0 = (u16)local; v1 = (u16)(local >> 16); break;
-        case 8:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local);
-                 v0 = c->mEdge54[0]; v1 = c->mEdge54[1]; break;
-        case 9:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local);
-                 v0 = c->mEdge58[0]; v1 = c->mEdge58[1]; break;
-        default: v0 = 0; v1 = 0; break;
+    Vp6Macroblock* const d = (Vp6Macroblock*)c;
+    union { int type; Vp6Vector v; };
+    FUN_00fcf9a0((int)c, row, column, 1, &type);
+    const int mode = FUN_00fcf660((int)c, d->mLastMode, type);
+    d->mLastMode = mode;
+    d->mpModes[d->mColumns * row + column] = (unsigned char)mode;
+    d->mMode = mode;
+    if (mode == 7) {
+        d->mBlockModes[0] = FUN_00fcf600((int)c);
+        d->mBlockModes[1] = FUN_00fcf600((int)c);
+        d->mBlockModes[2] = FUN_00fcf600((int)c);
+        d->mBlockModes[3] = FUN_00fcf600((int)c);
+        d->mBlockModes[4] = 7;
+        d->mBlockModes[5] = 7;
+        int sumX = 0, sumY = 0;
+        for (int i = 0; i < 4; ++i) {
+            const int blockMode = d->mBlockModes[i];
+            if (blockMode == 0) {
+                d->mVectors[i].x = 0;
+                d->mVectors[i].y = 0;
+            } else if (blockMode == 3) {
+                d->mVectors[i].x = d->mNearest.x;
+                d->mVectors[i].y = d->mNearest.y;
+                sumX += d->mNearest.x;
+                sumY += d->mNearest.y;
+            } else if (blockMode == 4) {
+                d->mVectors[i].x = d->mNear.x;
+                d->mVectors[i].y = d->mNear.y;
+                sumX += d->mNear.x;
+                sumY += d->mNear.y;
+            } else if (blockMode == 2) {
+                FUN_00fcf770((int)c, &v.x, 2);
+                d->mVectors[i].x = v.x;
+                d->mVectors[i].y = v.y;
+                sumX += v.x;
+                sumY += v.y;
+            }
         }
-        int slot = c->mStride1ac * x + y;
-        u16* rows = (u16*)c->mRows358;
-        rows[slot * 2 + 0] = v0;
-        rows[slot * 2 + 1] = v1;
+        const int x = (sumX + (sumX >= 0) + 1) >> 2, y = (sumY + (sumY >= 0) + 1) >> 2;
+        d->mpVectors[d->mColumns * row + column].x = d->mVectors[3].x;
+        d->mpVectors[d->mColumns * row + column].y = d->mVectors[3].y;
+        d->mVectors[4].x = x;
+        d->mVectors[4].y = y;
+        d->mVectors[5].x = x;
+        d->mVectors[5].y = y;
+    } else {
+        int x, y;
+        switch (mode) {
+        case 3: x = d->mNearest.x; y = d->mNearest.y; break;
+        case 4: x = d->mNear.x; y = d->mNear.y; break;
+        case 8: FUN_00fcf9a0((int)c, row, column, 2, &type); x = d->mNearestGolden.x; y = d->mNearestGolden.y; break;
+        case 9: FUN_00fcf9a0((int)c, row, column, 2, &type); x = d->mNearGolden.x; y = d->mNearGolden.y; break;
+        case 2: FUN_00fcf770((int)c, &v.x, 2); x = v.x; y = v.y; break;
+        case 6: FUN_00fcf9a0((int)c, row, column, 2, &type); FUN_00fcf770((int)c, &v.x, 6); x = v.x; y = v.y; break;
+        default: x = 0; y = 0; break;
+        }
+        d->mpVectors[d->mColumns * row + column].x = x;
+        d->mpVectors[d->mColumns * row + column].y = y;
         for (int i = 0; i < 6; ++i) {
-            c->mEdges30[i * 2 + 0] = v0;
-            c->mEdges30[i * 2 + 1] = v1;
-            ((u32*)&c->mEdges30[i * 2])[-0xd] = tok;
+            d->mVectors[i].x = x;
+            d->mVectors[i].y = y;
+            d->mBlockModes[i] = mode;
         }
-        return;
     }
-
-    c->mFiltA = FUN_00fcf600((int)c);
-    c->mFiltB = FUN_00fcf600((int)c);
-    c->mFiltC = FUN_00fcf600((int)c);
-    c->mFiltD = FUN_00fcf600((int)c);
-    c->mPredA = 7;
-    c->mPredB = 7;
-
-    int sumA = 0, sumB = 0;
-    for (int i = 0; i < 4; ++i) {
-        u32 f = (&c->mFiltA)[i];
-        u16 a = 0, b = 0;
-        if (f == 3) { a = c->mEdge48[0]; b = c->mEdge48[1]; sumA += (s16)a; sumB += (s16)b; }
-        else if (f == 4) { a = c->mEdge4c[0]; b = c->mEdge4c[1]; sumA += (s16)a; sumB += (s16)b; }
-        else if (f == 2) {
-            u32 l; FUN_00fcf770((int)c, (short*)&l, 2);
-            a = (u16)l; b = (u16)(l >> 16);
-            sumA += (s16)a; sumB += (s16)b;
-        }
-        c->mEdges30[i * 2 + 0] = a;
-        c->mEdges30[i * 2 + 1] = b;
-    }
-
-    int slot = c->mStride1ac * x + y;
-    u16* rows = (u16*)c->mRows358;
-    rows[slot * 2 + 0] = c->mEdge3c[0];
-    rows[slot * 2 + 1] = c->mEdge3c[1];
-
-    u16 r0 = (u16)(((sumA >> 31) + 1 + sumA) >> 2);
-    u16 r1 = (u16)(((sumB >> 31) + 1 + sumB) >> 2);
-    c->mEdge40[0] = r0;
-    c->mEdge40[1] = r1;
-    c->mEdge44[0] = r0;
-    c->mEdge44[1] = r1;
 }

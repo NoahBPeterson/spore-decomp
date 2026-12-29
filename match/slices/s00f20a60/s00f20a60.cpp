@@ -190,24 +190,10 @@ void __cdecl FUN_00f20b60(int* self) {
     }
 }
 
-// ===========================================================================
-// 0x00f20ba0 -- if object has noun type 0x3a25119 and sub==0xd, tail-call.
-// ===========================================================================
 struct Noun {
     char pad0[0x134];
     int  sub;                        // +0x134
 };
-
-void __cdecl FUN_00f20ba0(V0c* self, int arg2) {
-    if (self) {
-        Noun* n = (Noun*)self->q(0x3a25119);
-        if (n) {
-            int* p = (int*)((char*)n + 0x130);
-            if (p && p[1] && p[1] == 0xd)
-                sub_f20a20(p, arg2);
-        }
-    }
-}
 
 // ===========================================================================
 // 0x00f20be0 -- read a Property Vector3, else defaults.
@@ -252,11 +238,6 @@ void* __cdecl FUN_00f20be0(void* out, V24* prop, int key,
 void* __cdecl FUN_00f20c60(void* out, int* self, int key) {
     FUN_00f20be0(out, (V24*)self, key, 0, 0, 0);
     return out;
-}
-
-// 0x00f20c90
-int __cdecl FUN_00f20c90(int a, int b) {
-    return (int)sub_ac8fa0((void*)a, b, 0);
 }
 
 // ===========================================================================
@@ -379,7 +360,7 @@ void __cdecl FUN_00f20ef0(V4* self) {
 }
 
 // ===========================================================================
-// 0x00f20fe0 / 0x00f21040
+// 0x00f20fe0
 // ===========================================================================
 // @ 0x00f20fe0
 void __cdecl FUN_00f20fe0(void) {
@@ -392,16 +373,6 @@ void __cdecl FUN_00f20fe0(void) {
         g_pSimCtor = 0;
         ((SimCtx*)0)->b72080(0x14, 0x80);
     }
-}
-
-void __cdecl FUN_00f21040(void) {
-    ((SimCtx*)g_pSimCtor)->b720e0();
-    void* p = g_pSimCtor;
-    if (g_pSimCtor) {
-        ((SimCtx*)g_pSimCtor)->c2e4e0();
-        sub_iedel(p);
-    }
-    g_pSimCtor = 0;
 }
 
 // ===========================================================================

@@ -124,7 +124,7 @@ public:
     virtual void slot_4();
     virtual void slot_5();
     virtual void slot_6();
-    virtual void slot_7();
+    virtual bool EndEntry();                                    // slot 7, +0x1c
     virtual cStreamInterface* GetStreamInterface();             // slot 8, +0x20
 };
 class cStreamInterface {
@@ -140,11 +140,6 @@ public:
 struct cSerializerList {
     uint32_t mnVersion;                                         // 0x00
 };
-static __forceinline void RBTreeInsertNode(void* pNew, void* pParent, void* pAnchor, uint8_t bSide)
-{
-    RBTreeInsert_009216a0((eastl::rbtree_node_base*)pNew, (eastl::rbtree_node_base*)pParent,
-                          (eastl::rbtree_node_base*)pAnchor, (RBTreeSide)bSide);
-}
 static __forceinline void RBTreeEraseNode(void* pNode, void* pAnchor)
 {
     eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pAnchor);
@@ -198,7 +193,7 @@ public:
         mnSize = 0;
         mAnchor.mpNodeRight = &mAnchor;
     }
-    void InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent,
+    cRouteNode** InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent,
                     const cTradeRoutePair* pValue, uint8_t bSide);   // 0x010380f0
     cRouteNode** DoInsertValue(cRouteNode** ppOut, const cTradeRoutePair* pValue,
                                int nUnused);                    // 0x01038180
@@ -561,6 +556,80 @@ cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
     return 0;
 }
 
+// Writes a map from a pair of ids to an object that writes itself (an eastl::map) to an object
+// database stream. Names are inferred.
+namespace PairMapWriter {
+
+struct Stream;
+struct Record {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual Stream* GetStream();  // +0x18
+};
+struct DatabaseStream {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void EndRecord();     // +0x1c
+    virtual Record* GetRecord();  // +0x20
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;   // +0x00
+    NodeBase* mpNodeLeft;    // +0x04
+    NodeBase* mpNodeParent;  // +0x08
+    char mColor;             // +0x0c
+};
+struct Serializable {
+    virtual void Read(DatabaseStream* stream);   // +0x00
+    virtual void Write(DatabaseStream* stream);  // +0x04
+};
+struct Node : NodeBase {
+    unsigned mFirstId;    // +0x10
+    unsigned mSecondId;   // +0x14
+    Serializable mValue;  // +0x18
+};
+struct PairMap {
+    char mCompare;     // +0x00
+    NodeBase mAnchor;  // +0x04
+    unsigned mnSize;   // +0x14
+};
+
+// @ 0x01037fd0
+void WritePairMap(DatabaseStream* stream, PairMap* map)
+{
+    const unsigned count = map->mnSize;
+    Record* __restrict countRecord = stream->GetRecord();
+    unsigned value = count;
+    Stream* const countStream = countRecord->GetStream();
+    EA::IO::WriteUint32((EA::IO::IStream*)countStream, &value, 1, 0);
+
+    for (NodeBase* i = map->mAnchor.mpNodeLeft; i != &map->mAnchor; i = (NodeBase*)::RBTreeIncrement((::RBNode*)i)) {
+        Node* const node = static_cast<Node*>(i);
+        Record* __restrict firstRecord = stream->GetRecord();
+        value = node->mFirstId;
+        Stream* const firstStream = firstRecord->GetStream();
+        EA::IO::WriteUint32((EA::IO::IStream*)firstStream, &value, 1, 0);
+        Record* __restrict secondRecord = stream->GetRecord();
+        value = node->mSecondId;
+        Stream* const secondStream = secondRecord->GetStream();
+        EA::IO::WriteUint32((EA::IO::IStream*)secondStream, &value, 1, 0);
+        stream->EndRecord();
+        node->mValue.Write(stream);
+        stream->EndRecord();
+    }
+    stream->EndRecord();
+}
+
+}  // namespace PairMapWriter
+
 // @ 0x010380b0
 void cTradeRouteTree::erase(cRBNodeBase* pNode)
 {
@@ -574,27 +643,36 @@ void cTradeRouteTree::erase(cRBNodeBase* pNode)
 }
 
 // @ 0x010380f0
-__declspec(noinline) void cTradeRouteTree::InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent, const cTradeRoutePair* pValue, uint8_t bSide)
+__declspec(noinline) cRouteNode** cTradeRouteTree::InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent, const cTradeRoutePair* pValue, uint8_t bSide)
 {
-    uint8_t bLeft = 0;
-    if (bSide == 0 && pParent != &mAnchor) {
-        if (((cRouteNode*)pParent)->mnKeyA <= pValue->mnKeyA) {
-            if (((cRouteNode*)pParent)->mnKeyA < pValue->mnKeyA
-                || ((cRouteNode*)pParent)->mnKeyB <= pValue->mnKeyB)
-                bLeft = 1;
+    int bLeft;
+    do {
+        if (bSide == 0 && pParent != &mAnchor) {
+            uint32_t valueKey = pValue->mnKeyA;
+            uint32_t parentKey = ((cRouteNode*)pParent)->mnKeyA;
+            if (parentKey <= valueKey) {
+                if (parentKey < valueKey
+                    || pValue->mnKeyB >= ((cRouteNode*)pParent)->mnKeyB) {
+                    bLeft = 1;
+                    break;
+                }
+            }
         }
-    }
+        bLeft = 0;
+    } while (0);
 
     cRouteNode* pNode = (cRouteNode*)operator new[](sizeof(cRouteNode), "Simulator", 0, 0,
                                                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                                       0xd1);
-    cTradeRoutePair* pPair = pNode != 0 ? static_cast<cTradeRoutePair*>(pNode) : 0;
+    cTradeRoutePair* pPair = (cTradeRoutePair*)((char*)pNode + sizeof(cRBNodeBase));
     if (pPair != 0)
         new (pPair) cTradeRoutePair(*pValue);
 
-    RBTreeInsertNode(pNode, pParent, &mAnchor, bLeft);
+    RBTreeInsert_009216a0((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pParent,
+                          (eastl::rbtree_node_base*)&mAnchor, (RBTreeSide)bLeft);
     ++mnSize;
     *ppOut = pNode;
+    return ppOut;
 }
 
 // @ 0x01038180
@@ -639,12 +717,13 @@ __declspec(noinline) cRouteNode** cTradeRouteTree::DoInsertValue(cRouteNode** pp
     return ppOut;
 }
 
+extern "C" unsigned char g_01499a3c[];
 // @ 0x01038250
 void cSpaceTradeRouteManager::Destroy()
 {
-    mpVtable = (void*)0x1499a3c;
-    cRBNodeBase* pRoot = mRoutes.mAnchor.mpNodeParent;
-    mRoutes.erase(pRoot);
+    *(int*)&mpVtable = (int)g_01499a3c;
+    int t1002 = (int)this + 4;
+    ((cTradeRouteTree*)t1002)->erase((cRBNodeBase *)((unsigned int)*(int*)((char*)t1002 + 12)));
 }
 
 // @ 0x01038270
@@ -939,32 +1018,11 @@ struct cCommManager_s01038410 { void ShowCommEvent(uint32_t polID, cStarRecord_s
 
 extern const int kMerchantSchedule_s01038410[10];                                          // 0x14999e0
 
-struct cStreamInterface_s01038410 {
-    void* mpVtable;                                  // +0x00
-    void* GetRawStream()                             // vtable slot 0x18
-    {
-        return ((void* (__thiscall*)(cStreamInterface_s01038410*))((void**)mpVtable)[0x18 / 4])(this);
-    }
-};
-
-struct cStreamHandle_s01038410 {
-    void* mpVtable;                                  // +0x00
-    cStreamInterface_s01038410* GetStreamInterface()           // vtable slot 0x20
-    {
-        return ((cStreamInterface_s01038410* (__thiscall*)(cStreamHandle_s01038410*))((void**)mpVtable)[0x20 / 4])(this);
-    }
-    void EndEntry()                                  // vtable slot 0x1c
-    {
-        ((void (__thiscall*)(cStreamHandle_s01038410*))((void**)mpVtable)[0x1c / 4])(this);
-    }
-};
-
-
 // Reads one uint32 through the stream handle's interface (the per-field pattern).
-static __forceinline void ReadUint32FromStream(cStreamHandle_s01038410* pStream, uint32_t* pValue)
+static inline void ReadUint32FromStream(cStreamHandle* pStream, uint32_t* pValue)
 {
     void* pRaw = pStream->GetStreamInterface()->GetRawStream();
-    EA::IO::ReadInt32((EA::IO::IStream *)pRaw, (int32_t *)pValue, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)pValue, 1, 0);
 }
 
 struct cTradeRouteData_s01038410 {
@@ -1035,6 +1093,21 @@ struct InsertResult_s01038410 {
 struct TradeRouteNode_s01038410 : cRBNodeBase {
     TradeKey_s01038410 mKey;                   // +0x10
     cTradeRouteData_s01038410 mValue;          // +0x18
+
+    // Every field of the route but the vtable pointer.
+    void SetValue(const cTradeRouteData_s01038410& src)
+    {
+        mValue.mPoliticalID1 = src.mPoliticalID1;
+        mValue.mPoliticalID2 = src.mPoliticalID2;
+        mValue.mStarID1 = src.mStarID1;
+        mValue.mStarID2 = src.mStarID2;
+        mValue.mTradeRouteProgress = src.mTradeRouteProgress;
+        mValue.mInDetectableRange = src.mInDetectableRange;
+        mValue.mTimeSinceLastUFOMS = src.mTimeSinceLastUFOMS;
+        mValue.mTimeSinceLastSimMS = src.mTimeSinceLastSimMS;
+        mValue.mRouteLength = src.mRouteLength;
+        mValue.mLastMerchantVoyage = src.mLastMerchantVoyage;
+    }
 };
 
 struct TrueType_s01038410 {
@@ -1104,7 +1177,6 @@ struct TradeRouteMap_s01038410 {
 namespace SP { class cIObjectDatabaseOStream; class cIObjectDatabaseIStream; }
 
 struct cSpaceTradeRouteManager_s01038410 {
-    cSpaceTradeRouteManager_s01038410();
     virtual ~cSpaceTradeRouteManager_s01038410()
     {
     }
@@ -1419,13 +1491,21 @@ TradeRouteIter_s01038410 TradeRouteMap_s01038410::ReadSTLMapT(TradeRouteIter_s01
 }
 
 // @ 0x01039070
-cSpaceTradeRouteManager_s01038410::cSpaceTradeRouteManager_s01038410()
+SP::cSpaceTradeRouteManager::cSpaceTradeRouteManager()
 {
+    TradeRouteMap_s01038410* const routes = (TradeRouteMap_s01038410*)&mTradeRoutes;
+    routes->TradeRouteMap_s01038410::TradeRouteMap_s01038410();
     mLastStarID = 0;
 }
 
+// @ 0x010390a0 is the compiler-written scalar deleting destructor (??_G), which inlines this body.
+SP::cSpaceTradeRouteManager::~cSpaceTradeRouteManager()
+{
+    ((TradeRouteMap_s01038410*)&mTradeRoutes)->~TradeRouteMap_s01038410();
+}
+
 // @ 0x010390d0
-void __cdecl ReadTradeRouteMap(cStreamHandle_s01038410* pStream, TradeRouteMap_s01038410* pMap)
+bool __cdecl ReadTradeRouteMap(cStreamHandle* pStream, TradeRouteMap_s01038410* pMap)
 {
     pMap->Clear((TradeRouteNode_s01038410*)pMap->mAnchor.mpNodeParent);
     pMap->mAnchor.mpNodeRight = (cRBNodeBase*)&pMap->mAnchor;
@@ -1437,9 +1517,9 @@ void __cdecl ReadTradeRouteMap(cStreamHandle_s01038410* pStream, TradeRouteMap_s
     uint32_t count = 0;
     ReadUint32FromStream(pStream, &count);
     for (uint32_t i = 0; i < count; i++) {
+        TradeKey_s01038410 key = { 0, 0 };
         cTradeRouteData_s01038410 data;
         cTradeRouteData_s01038410* pData = &data;
-        TradeKey_s01038410 key = { 0, 0 };
         ReadUint32FromStream(pStream, &key.first);
         ReadUint32FromStream(pStream, &key.second);
         pStream->EndEntry();
@@ -1447,12 +1527,11 @@ void __cdecl ReadTradeRouteMap(cStreamHandle_s01038410* pStream, TradeRouteMap_s
         pStream->EndEntry();
 
         TradeRoutePair_s01038410 value(key, data);
-        InsertResult_s01038410 result;
-        pMap->DoInsertValue(&result, &value, 0);
+        const TradeRouteInsertResult_s01038410 result = ((TradeRouteInserter_s01038410*)pMap)->DoInsertValue(&value, TrueType_s01038410());
         if (!result.inserted)
-            result.node->mValue = data;
+            result.it.mpNode->SetValue(data);
     }
-    pStream->EndEntry();
+    return pStream->EndEntry();
 }
 // ---- items of slice s01038410 end
 
@@ -1549,13 +1628,13 @@ struct RouteMap_010393a0 {
             *(const TradeKey*)&key);
     }
 };
+// Retail calls 0x01037c30 as a member (ecx = this) with the position by value: declared only here, and
+// aliased for the link to the definition above.
+#pragma comment(linker, "/alternatename:?UpdateRouteLength@RouteManager_010393a0@@QAEXPAUcTradeRouteData_s0103_93a0@@UVec3_010393a0@@@Z=?TradeRoute_UpdateProximity@@YG_NPAVcTradeRouteData@@MMM@Z")
 struct RouteManager_010393a0 {
     void* mpVtable;
     RouteMap_010393a0 mRoutes;                    // +0x04
-    void UpdateRouteLength(cTradeRouteData_s0103_93a0* route, Vec3_010393a0 position)    // 0x01037c30
-    {
-        TradeRoute_UpdateProximity((cTradeRouteData*)route, position.x, position.y, position.z);
-    }
+    void UpdateRouteLength(cTradeRouteData_s0103_93a0* route, Vec3_010393a0 position);   // 0x01037c30
     bool HasRoute(uint32_t star1, uint32_t star2)
     {
         if (star1 > star2) {

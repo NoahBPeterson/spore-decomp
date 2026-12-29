@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a43d30  869  cSystem::Init complete (command-line switches, preference queries, message registration, cache/preferences creation, listener hook-up); remaining diff is the SEH frame shape, the x87/switch sequences and callee-saved allocation over the 0x620-byte frame. equiv UNSUPPORTED (import iswctype).
-00a445a0  872  cAudioSystem::InitCurve complete (all property keys, distance/curve evaluation, play-mode tail); remaining diff is the SEH/unwind frame and the x87 vs SSE mixture of the distance and ResponseCurve blocks. equiv UNSUPPORTED (fake-arity).

@@ -775,13 +775,21 @@ struct SimVecU {             // SP::SimpleVector<unsigned int> (0x004cd3c0 = res
     unsigned int* mpBegin;
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
-    void resize(unsigned int n);          // 0x004cd3c0
+    int mAllocator[2];
+    SimVecU() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __declspec(noalias) void resize(unsigned int n);          // 0x004cd3c0
     ~SimVecU() { if (mpBegin[-1] != 0) operator delete[](mpBegin); }
+};
+union OptionValue {          // the value an option is reported with; type 2 is an integer
+    char* mText;
+    int mInt;
+    float mFloat;
+    double mDouble;
 };
 struct AutomateRunner {
     char pad0[0xc];
     void (__cdecl* mLog2)(void*);                          // +0xc
-    void (__cdecl* mLog1)(char*, int, unsigned int*);      // +0x10
+    void (__cdecl* mLog1)(char*, int, OptionValue*);       // +0x10
     char pad1[0x18];
     HMODULE mModule;        // +0x2c
     void ListCommands();    // 007db1b0
@@ -800,28 +808,33 @@ struct CmdMsg {
     int a20;          // +0x20
     char pad[0x14];   // +0x24 .. +0x38
 };
+// The options that automated runs can list and set, by property id.
+static const unsigned int kOptionIds[9] = {
+    0x046170a6, 0x0461709e, 0x0461709f, 0x046170a0, 0x046170a3,
+    0x046170a7, 0x05c9482d, 0x4c0dd839, 0x7d8ed666};   // 0x014129d8
+static const unsigned int kNumOptions = 9;
+
+// @ 0x007db2a0
 void AutomateRunner::ListCommands2()
 {
     IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
-    if (!cm)
-        return;
-    SimVecU v;
-    v.mpBegin = 0; v.mpEnd = 0; v.mpCapacity = 0;
-    v.resize(9);
-    v.mpBegin[0] = 0x046170a6;
-    v.mpBegin[1] = 0x0461709e;
-    v.mpBegin[2] = 0x0461709f;
-    unsigned int n = (unsigned int)(((int)v.mpEnd - (int)v.mpBegin) >> 2);
-    for (unsigned int i = 0; i < n; ++i) {
-        char buf[32];
-        Sprintf8(buf, "%x", v.mpBegin[i]);
-        CmdMsg m = {};
-        m.mType = 2;
-        m.mText = buf;
-        m.a10 = 1;
-        m.a18 = 3;
-        m.a20 = 3;
-        mLog2(&m);
+    if (cm) {
+        SimVecU ids;
+        ids.resize(kNumOptions);
+        memcpy(ids.mpBegin, kOptionIds, kNumOptions);   // retail copies this many bytes, not this many ids
+        unsigned int n = (unsigned int)(ids.mpEnd - ids.mpBegin);
+        for (unsigned int i = 0; i < n; ++i) {
+            char name[32];
+            Sprintf8(name, "%x", ids.mpBegin[i]);
+            CmdMsg m;
+            memset(&m, 0, sizeof(m));
+            m.mType = 2;
+            m.mText = name;
+            m.a10 = 1;
+            m.a18 = 3;
+            m.a20 = 3;
+            mLog2(&m);
+        }
     }
 }
 struct CommandLine79 {
@@ -837,13 +850,63 @@ extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);           // 
 struct WideStr {                 // EA::string16-like object returned by 0x0092b1b0
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    const wchar_t& operator[](unsigned int i) const { return mpBegin[i]; }
 };
-struct PluginLoader {            // 0x007db0c0  (Loads a plugin DLL by name)
+extern "C" __declspec(dllimport) HMODULE __stdcall LoadLibraryA(const char* name);          // kernel32
+extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(HMODULE module, const char* name);
+struct PluginVersion {
+    int mMajor;
+    int mMinor;
+    int mCustom;
+    int mBuild;
+};
+struct PluginError {
+    int mCode;
+    int mReserved[3];
+};
+struct PluginFunctionTable {
+    unsigned int mStructSize;    // +0x0
+    void* mFunctions[10];        // +0x4
+};
+typedef PluginFunctionTable* (__cdecl* PluginInitFn)(const char* initString, int* pError, PluginVersion version);
+struct PluginLoader : PluginFunctionTable {            // 0x007db0c0  (Loads a plugin DLL by name)
+    HMODULE mModule;             // +0x2c
     bool Load(const char* name, char* afterSemi);
+    __forceinline void Unload()
+    {
+        if (mModule) {
+            FreeLibrary(mModule);
+            mModule = 0;
+            memset(this, 0, sizeof(PluginFunctionTable));
+        }
+    }
+};
+inline const unsigned int& SmallerSize(const unsigned int& a, const unsigned int& b) { return b < a ? b : a; }
+struct PluginCommand {           // OpenAutomate's command record
+    int mType;
+    const char* mBenchmarkName;
+};
+// The 8-bit form of a wide argument; ConvertToString8 constructs it.
+struct NarrowName {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    unsigned int mAllocator;
+    NarrowName(const WideStr& s)
+    {
+        EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)this,
+                             (const eastl::basic_string<wchar_t, eastl::allocator>&)s);
+    }
+    ~NarrowName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
 };
 struct CommandRunner {
     char pad0[4];
-    int (__cdecl* mReadCmd)(int*);   // +0x4
+    int (__cdecl* mReadCmd)(PluginCommand*);   // +0x4
     char pad2[0x24];
     HMODULE mModule;                 // +0x2c
     bool Run(const char* args, char* flagOut);
@@ -1010,33 +1073,56 @@ void* SerResp(void* stream, int* vec)
     }
     return stream;}
 
+struct il2c_vc0_s007d04b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc1_s007d04b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc2_s007d04b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
 // @ 0x007d04b0
 void* SerDlg(void* stream, int* vec)
 {
-    IStream* out = (IStream*)stream;
-    uint32_t n = (uint32_t)((vec[1] - vec[0]) / 0x68);
-    EA::IO::WriteUint32(out, &n, 1, 0);
-    if (n != 0) {
-        int off = 0;
+    int x4;
+    int v_l4;
+    int t1002 = (int)vec;
+    int t1015 = (*(int*)((char*)t1002 + 4) - *(int*)t1002) / 104;
+    int t1009 = (int)stream;
+    *(int*)&(vec) = t1015;
+    EA::IO::WriteUint32((EA::IO::IStream *)t1009, (unsigned int const *)((unsigned int)&vec), 1, 0);
+    if ((unsigned int)t1015 > 0) {
+        int t1020 = 0;
+        *(int*)&(x4) = t1015;
         do {
-            char* e = (char*)vec[0] + off;
-            uint8_t b = *(uint8_t*)e;
-            EA::IO::StreamWrite(out, &b, 1);
-            uint32_t v = *(uint32_t*)(e + 4);
-            EA::IO::WriteUint32(out, &v, 1, 0);
-            uint16_t h = *(uint16_t*)(e + 8);
-            EA::IO::WriteUint16(out, &h, 1, 0);
-            float f = *(float*)(e + 0x18);
-            EA::IO::WriteUint32(out, (const uint32_t*)&f, 1, 0);
-            ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0x1c, 0x24);
-            ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0xc, 0xc);
-            SerTree(stream, e + 0x4c);
-            ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0x40, 0xc);
-            off += 0x68;
-            n--;
-        } while (n != 0);
+            int t1024 = *(int*)t1002 + t1020;
+            *(unsigned char*)&(vec) = (unsigned char)(unsigned char)(*(unsigned char*)t1024);
+            EA::IO::StreamWrite((EA::IO::IStream *)t1009, (void const *)((unsigned int)&vec), 1);
+            *(int*)&(vec) = *(int*)((char*)t1024 + 4);
+            EA::IO::WriteUint32((EA::IO::IStream *)t1009, (unsigned int const *)((unsigned int)&vec), 1, 0);
+            *(int*)&(vec) = *(unsigned short*)((char*)t1024 + 8);
+            EA::IO::WriteUint16((EA::IO::IStream *)t1009, (unsigned short const *)((unsigned int)&vec), 1, 0);
+            *(float*)&(v_l4) = *(float*)((char*)t1024 + 24);
+            EA::IO::WriteUint32((EA::IO::IStream *)t1009, (unsigned int const *)((unsigned int)&v_l4), 1, 0);
+            ((il2c_vc0_s007d04b0*)t1009)->s14((t1024 + 28), 36);
+            ((il2c_vc1_s007d04b0*)t1009)->s14((t1024 + 12), 12);
+            SerTree((void *)t1009, (char *)(t1024 + 76));
+            ((il2c_vc2_s007d04b0*)t1009)->s14((t1024 + 64), 12);
+            t1020 = t1020 + 104;
+            *(int*)&(x4) = (int)((int)x4 - 1);
+        } while ((int)x4 != 0);
     }
-    return stream;
+    return (void*)t1009;
 }
 
 // @ 0x007d4540
@@ -1607,28 +1693,33 @@ void cAbilityCmd::SetIface(int, int, int)
     }
 }
 
+struct il2c_vc0_s007d7dc0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int, int, float, float);
+};
 // @ 0x007d7dc0
 void cAbilityCmd::Activate(int arg)
 {
-    if (mActive == 0 && mIface != 0) {
-        AbilityDesc* desc = (AbilityDesc*)mDesc;
-        mActive = 1;
-        float scale = *(float*)0x01488874;
-        if (desc->mKind == 4)
-            scale = *desc->mScale;
-        float pos[3];
-        pos[0] = desc->mPosition[0];
-        pos[1] = desc->mPosition[1];
-        pos[2] = desc->mPosition[2];
-        float p[3];
-        p[0] = mPosition.x;
-        p[1] = mPosition.y;
-        p[2] = mPosition.z;
-        float radius = *desc->mRadius;
-        void** vt = *(void***)mIface;
-        int r = ((int(__thiscall*)(void*, float*, float*, float, float))
-                 vt[0xc / 4])(mIface, p, pos, radius, scale);
-        mId = r;
+    int v_l24[3];
+    int v_l12[3];
+    if (mActive == 0) {
+        int t1003 = *(int*)&mIface;
+        if (t1003 != 0) {
+            int t1004 = *(int*)&mDesc;
+            mActive = 1;
+            float v_l28 = (float)(float)(0.1f);
+            if (*(unsigned char*)((char*)t1004 + 12) == 4) {
+                v_l28 = *(float*)*(int*)((char*)t1004 + 64);
+            }
+            int t1008 = *(int*)((char*)t1004 + 24);
+            (*(float*)&v_l24[0]) = *(float*)t1008;
+            (*(float*)&v_l24[1]) = *(float*)((char*)t1008 + 4);
+            (*(float*)&v_l24[2]) = *(float*)((char*)t1008 + 8);
+            (*(float*)&v_l12[0]) = *(float*)((char*)this + 24);
+            (*(float*)&v_l12[1]) = *(float*)((char*)this + 28);
+            (*(float*)&v_l12[2]) = *(float*)((char*)this + 32);
+            mId = ((int)((il2c_vc0_s007d7dc0*)t1003)->s3(((int)&v_l12), ((int)&v_l24), (float)(*(float*)*(int*)((char*)t1004 + 44)), (float)v_l28));
+        }
     }
 }
 
@@ -1645,25 +1736,32 @@ void cAbilityCmd::Deactivate(int)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f1fdc[];
+extern "C" unsigned char g_01412454[];
+extern "C" unsigned char g_01412458[];
 // @ 0x007d7ed0
 cAbilityCmd* AbilityCmdNew(void* arg)
 {
-    cAbilityCmd* p = (cAbilityCmd*)operator new[](0x28, "Swarm", 0, 0, 0, 0);
-    if (p != 0) {
-        p->mAbilityVtbl = (void**)0x013ef094;
-        p->mUnk08 = 0;
-        p->mBaseVtbl = (void**)0x01412458;
-        p->mAbilityVtbl = (void**)0x01412454;
-        p->mDesc = arg;
-        p->mIface = 0;
-        p->mActive = 0;
-        p->mPosition.x = 0.0f;
-        p->mPosition.y = 0.0f;
-        p->mPosition.z = 0.0f;
-        p->mId = -1;
-        return p;
+    int t1001 = (int)operator new[](40, (char const *)g_013f1fdc, 0, 0, (char const *)0, 0);
+    if (t1001 != 0) {
+        *(volatile int*)((char*)t1001 + 4) = (int)g_013ef094;
+        *(int*)((char*)t1001 + 8) = 0;
+        *(int*)t1001 = (int)g_01412458;
+        *(int*)((char*)t1001 + 4) = (int)g_01412454;
+        *(int*)((char*)t1001 + 12) = (int)arg;
+        *(int*)((char*)t1001 + 16) = 0;
+        *(unsigned char*)((char*)t1001 + 20) = 0;
+        *(float*)((char*)t1001 + 24) = (float)(float)0;
+        _ReadWriteBarrier();
+        *(float*)((char*)t1001 + 28) = (float)(float)0;
+        *(float*)((char*)t1001 + 32) = (float)(float)0;
+        *(int*)((char*)t1001 + 36) = (int)((-1));
+        return (cAbilityCmd*)t1001;
     }
-    return 0;
+    return (cAbilityCmd*)0;
 }
 
 cAbilityCmd* (*gAbilityCmdFactory)(void*);
@@ -1751,24 +1849,46 @@ void ManifestSource::Load()
     }
 }
 
+// Loads the OpenAutomate plugin DLL and copies its function table (interface version 0.2.0.6).
+// @ 0x007db0c0
+bool PluginLoader::Load(const char* name, char* afterSemi)
+{
+    Unload();
+    mModule = LoadLibraryA(name);
+    if (mModule) {
+        memset(this, 0, sizeof(PluginFunctionTable));
+        PluginVersion version = { 0, 2, 0, 6 };
+        PluginInitFn pInit = (PluginInitFn)GetProcAddress(mModule, "oaPluginInit");
+        if (pInit) {
+            PluginError error;
+            PluginFunctionTable* pTable = pInit(afterSemi, &error.mCode, version);
+            if (pTable && error.mCode == 0) {
+                memcpy(this, pTable, SmallerSize(sizeof(PluginFunctionTable), pTable->mStructSize));
+                return true;
+            }
+        }
+    }
+    Unload();
+    return false;
+}
+
 // @ 0x007db1b0
 void AutomateRunner::ListCommands()
 {
     IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
-    if (!cm)
-        return;
-    SimVecU v;
-    v.mpBegin = 0; v.mpEnd = 0; v.mpCapacity = 0;
-    v.resize(9);
-    v.mpBegin[0] = 0x046170a6;
-    v.mpBegin[1] = 0x0461709e;
-    v.mpBegin[2] = 0x0461709f;
-    unsigned int n = (unsigned int)(((int)v.mpEnd - (int)v.mpBegin) >> 2);
-    for (unsigned int i = 0; i < n; ++i) {
-        unsigned int id = cm->v12(v.mpBegin[i]);
-        char buf[36];
-        Sprintf8(buf, "%x", v.mpBegin[i]);
-        mLog1(buf, 2, &id);
+    if (cm) {
+        SimVecU ids;
+        ids.resize(kNumOptions);
+        memcpy(ids.mpBegin, kOptionIds, kNumOptions);   // bytes again, as in ListCommands2
+        unsigned int n = (unsigned int)(ids.mpEnd - ids.mpBegin);
+        for (unsigned int i = 0; i < n; ++i) {
+            unsigned int id = cm->v12(ids.mpBegin[i]);
+            char name[32];
+            Sprintf8(name, "%x", ids.mpBegin[i]);
+            OptionValue value;
+            value.mInt = id;
+            mLog1(name, 2, &value);
+        }
     }
 }
 
@@ -1777,48 +1897,42 @@ bool CommandRunner::Run(const char* args, char* flagOut)
 {
     CommandLine79* cmdLine = (CommandLine79*)args;   // the parameter carries the process command line
     *flagOut = 0;
-    int idx = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
-    if (idx == -1)
-        return false;
-    if (idx + 1 >= ((S_008d3ac0*)cmdLine)->Count())
-        return false;
-    *flagOut = 1;
-    WideStr* ws = (WideStr*)cmdLine->GetArg(idx + 1);
-    const wchar_t* wp = ws->mpBegin;
-    unsigned int wcount = (unsigned int)(ws->mpEnd - wp) >> 1;
-    int semi = -1;
-    for (unsigned int k = 0; k < wcount; ++k) {
-        if (wp[k] == L';') { semi = (int)k; break; }
-    }
-    Str s;
-    EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)&s, *(const eastl::basic_string<wchar_t, eastl::allocator>*)ws);
-    char buf[1024];
-    strcpy(buf, s.mpBegin);
-    char* rest = buf + (int)(s.mpEnd - s.mpBegin);
-    if (semi >= 0) {
-        buf[semi] = 0;
-        rest = buf + semi + 1;
-    }
-    if (((PluginLoader*)this)->Load(buf, rest)) {
+    int index = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
+    if (index != -1 && index + 1 < ((S_008d3ac0*)cmdLine)->Count()) {
+        *flagOut = 1;
+        const WideStr* arg = (const WideStr*)cmdLine->GetArg(index + 1);
+        int separator = -1;
+        for (unsigned int i = 0, n = arg->size(); i < n; ++i) {
+            if ((*arg)[i] == L';') {
+                separator = (int)i;
+                break;
+            }
+        }
+        NarrowName name(*arg);
+        char plugin[1024];
+        strcpy(plugin, name.mpBegin);
+        char* options = plugin + (name.mpEnd - name.mpBegin);
+        if (separator >= 0) {
+            plugin[separator] = 0;
+            options = &plugin[separator + 1];
+        }
+        if (!((PluginLoader*)this)->Load(plugin, options))
+            return false;
         *flagOut = 0;
-        int c = 0;
-        for (;;) {
-            c = 0;
-            c = ((int (__cdecl*)(int*))*(void**)((char*)this + 4))(&c);
-            switch (c) {
+        PluginCommand command;
+        int type;
+        do {
+            type = command.mType = mReadCmd(&command);
+            switch (type) {
             case 0: *flagOut = 1; break;
+            case 1: break;
             case 2: ((AutomateRunner*)this)->ListCommands2(); break;
             case 3: ((AutomateRunner*)this)->ListCommands(); break;
             case 4: ((ManifestSource2*)this)->Load(); break;
             }
-            if (*flagOut) break;
-            if (c == 1) break;
-        }
-        if (mModule) {
-            FreeLibrary(mModule);
-            mModule = 0;
-            memset(this, 0, 0x2c);
-        }
+        } while (!*flagOut && type != 1);
+        if (*flagOut)
+            ((PluginLoader*)this)->Unload();
         return true;
     }
     return false;
@@ -1854,51 +1968,72 @@ bool cPackInfoVec::Clear()
     return true;
 }
 
+struct KernelPlaneData { cSPVector3 normal; float offset; };
+struct KernelSphereData { cSPVector3 origin; float radius; };
+struct KernelCylinderData { cSPVector3 origin; cSPVector3 direction; float radius; };
+
+// A value within `variation` of `value`, on either side.
+inline float RandomAround(RandomLinearCongruential& random, const float& value, const float& variation)
+{
+    const double r = random.RandomDoubleUniform();
+    return (float)((r + r - 1.0) * variation + value);
+}
+__forceinline cSPVector3 RandomVector(RandomLinearCongruential& random, const cSPVector3& value, const cSPVector3& variation)
+{
+    cSPVector3 v;
+    v.x = RandomAround(random, value.x, variation.x);
+    v.y = RandomAround(random, value.y, variation.y);
+    v.z = RandomAround(random, value.z, variation.z);
+    return v;
+}
+inline float VectorLength(const cSPVector3& v) { return sqrtf(v.y * v.y + (v.x * v.x + v.z * v.z)); }
+inline cSPVector3 ScaledVector(const cSPVector3& v, float scale)
+{
+    Vector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+inline cSPVector3 NormalizedVector(const Vector3& v)
+{
+    const float length = VectorLength(v);
+    return ScaledVector(v, 1.0f / length);
+}
+
 // @ 0x007df780
 void* cSafeDynamicKernelStorage::CreateRandomKernel()
 {
-    EA::Random::RandomLinearCongruential_s007d_f780 rng;
-    ((EA::Random::RandomLinearCongruential*)&rng)->SetSeed(0xffffffffu);
-    int type = mKernelType;
-    if (type == 0) {
-        const float* a = (const float*)mKernelData;
-        const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
-        double r;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[2] + a[2]);
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-        out[0] = x * inv; out[1] = y * inv; out[2] = z * inv;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
-        return out;
+    RandomLinearCongruential random;
+    random.SetSeed(0xffffffffu);
+    switch (mKernelType) {
+    case 0: {
+        const KernelPlaneData* data = (const KernelPlaneData*)mKernelData;
+        const KernelPlaneData* variation = (const KernelPlaneData*)mKernelDataVariation;
+        KernelPlaneData* kernel = (KernelPlaneData*)operator new[](sizeof(KernelPlaneData), "App", 0, 0, 0, 0);
+        (Vector3&)kernel->normal = NormalizedVector(RandomVector(random, data->normal, variation->normal));
+        kernel->offset = RandomAround(random, data->offset, variation->offset);
+        return kernel;
     }
-    if (type == 1) {
-        const float* a = (const float*)mKernelData;
-        const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
-        double r;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
-        return out;
+    case 1: {
+        const KernelSphereData* data = (const KernelSphereData*)mKernelData;
+        const KernelSphereData* variation = (const KernelSphereData*)mKernelDataVariation;
+        KernelSphereData* kernel = (KernelSphereData*)operator new[](sizeof(KernelSphereData), "App", 0, 0, 0, 0);
+        (Vector3&)kernel->origin = RandomVector(random, data->origin, variation->origin);
+        kernel->radius = RandomAround(random, data->radius, variation->radius);
+        kernel->radius *= kernel->radius;  // stored squared
+        return kernel;
     }
-    if (type == 2) {
-        const float* a = (const float*)mKernelData;
-        const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
-        double r;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[3] + a[3]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[4] + a[4]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[5] + a[5]);
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-        out[3] = x * inv; out[4] = y * inv; out[5] = z * inv;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[6] + a[6]; out[6] = (float)(v * v);
-        return out;
+    case 2: {
+        const KernelCylinderData* data = (const KernelCylinderData*)mKernelData;
+        const KernelCylinderData* variation = (const KernelCylinderData*)mKernelDataVariation;
+        KernelCylinderData* kernel = (KernelCylinderData*)operator new[](sizeof(KernelCylinderData), "App", 0, 0, 0, 0);
+        (Vector3&)kernel->origin = RandomVector(random, data->origin, variation->origin);
+        (Vector3&)kernel->direction = NormalizedVector(RandomVector(random, data->direction, variation->direction));
+        kernel->radius = RandomAround(random, data->radius, variation->radius);
+        kernel->radius *= kernel->radius;  // stored squared
+        return kernel;
+    }
     }
     return 0;
 }

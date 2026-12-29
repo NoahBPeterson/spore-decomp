@@ -14,6 +14,8 @@
 #include "SP/cViewer.h"
 #include <new.h>
 #include <new>
+#include "EA/Audio/IConfiguration.h"
+#include "EA/Audio/ISystem.h"
 #include "EA/Audio/ResponseCurve.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
@@ -24,6 +26,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/EAString.h"
+#include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/ArgScript/cCommandBase.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -486,13 +492,21 @@ public:
     float x, y, z;                                       // +0x04 sampled position
 };
 cAmbienceLayer* __fastcall cAmbienceLayer_operatorNew(void* p);   // 0x00a35aa0
+struct AmbienceCell                                      // one cell of the ambience cube map
+{
+    int mColumn;                                         // +0x00
+    int mRow;                                            // +0x04
+    int mFace;                                           // +0x08
+};
 class cAmbienceLayerManager_s00e9_ed80
 {
 public:
     uint8_t  pad00[0x28];                                // +0x00
     int32_t  mnCubeMapSize;                              // +0x28
     SPVec4<uint8_t*> mCubeMapFaces;                      // +0x2c
-    uint8_t  pad38[0x54 - 0x38];                         // +0x38
+    uint8_t  pad38[0x40 - 0x38];                         // +0x38
+    SPVec4<AmbienceCell> mAmbientViewCells;              // +0x40
+    uint8_t  pad4c[0x54 - 0x4c];                         // +0x4c
     SPVec4<cAmbienceTag_s00e9_ed80*> mAmbientViewTags;              // +0x54
     uint8_t  pad60[0x68 - 0x60];                         // +0x60
     SPVec4<cAmbienceTag_s00e9_ed80*> mDynamicViewTags;              // +0x68 (end at 0x6c is the generation cursor)
@@ -527,24 +541,26 @@ public:
     bool  InsertTag(uint32_t key, float x, float y, float z, uint32_t id);              // @ 0x00e9f9c0
     bool  FUN_00e9faa0(const char* name);                                               // @ 0x00e9faa0
     void  ResetCubeMap();                                                               // @ 0x00e9fbc0
-    void  RemoveDynamicTags();                                                          // 0x00e9ea40
+    void  AddFaceToAmbienceView(int face);                                              // inlined in 0x00e9ea40
+    void  BuildCurrentAmbienceView();                                                   // @ 0x00e9ea40
     void  SamplePointsRebuild();                                                        // 0x00e9ed80
-};
-struct IEff
-{
-    virtual void* Get(uint32_t name, int zero);          // +0x8c (ret 8)
 };
 struct IObject
 {
-    virtual void Slot0();
-    virtual void v04();
+    virtual void AddRef();                               // +0x00
+    virtual void Release();                              // +0x04
     virtual void Slot8();
     virtual void SlotC();
-virtual void Slot10();
-virtual void Slot14();
-virtual void Slot18();
-virtual void Slot1c();
-    virtual float Test(void* p);                         // +0x20 (ret 4)
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual float Test(const RwVector3* p);              // +0x20 (ret 4)
+};
+struct IEff
+{
+    PV16 PV16 PV2 PV
+    virtual IObject* Get(uint32_t name, int zero);       // +0x8c (ret 8)
 };
 class cTerrainMapSet
 {
@@ -565,6 +581,7 @@ struct cTerrainSample
     uint8_t  pad44[4];                                   // +0x44
     float    mfRadius;                                   // +0x48
 };
+struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* p); };  // 0x00b7e3e0, defined in SPPlanetModel.cpp
 class cPlanetSurface
 {
 public:
@@ -577,12 +594,12 @@ virtual void v14();
 virtual void v18();
 virtual void v1c();
     virtual float Test(const RwVector3* p);             // +0x20 (ret 4)
-    bool FUN_00b7e3e0(const RwVector3* pSample);        // 0x00b7e3e0 (ret 4)
 };
 struct PlanetModelT
 {
     uint8_t  pad00[0x24];                                // +0x00
     cPlanetSurface* mpSurface;                           // +0x24
+    bool IsUnderWater(const RwVector3* pSample) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)pSample); }
 };
 struct SampleVec
 {
@@ -593,7 +610,12 @@ struct SampleVec
     uint32_t         mnGuard;                            // +0x14 (0 => inline buffer)
     cTerrainSample*  mBuffer[256];                       // +0x18
     SampleVec()
-        : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 256), mnGuard(0) {}
+    {
+        mnGuard = 0;
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 256;
+    }
     ~SampleVec()
     {
         if (mpBegin != 0 && ((uint32_t*)mpBegin)[-1] != 0)
@@ -657,7 +679,7 @@ struct Vector12 {
 };
 __forceinline Element12* DoAllocate(int n)
 {
-    return n ? (Element12*)operator new[](n * sizeof(Element12), "vector.cpp", 0,
+    return n ? (Element12*)operator new[](n * sizeof(Element12), "Simulator", 0,
                                          0, "Vector12", 209)
              : 0;
 }
@@ -868,7 +890,7 @@ struct cMessageSource_s00e9_da00 {
 };
 class cAmbienceMessageHandler_s00e9_da00 {
 public:
-    virtual bool HandleMessage(uint32_t msgId, void* msg);   // 0x00e9dfa0 (ret 8)
+    virtual bool HandleMessage(uint32_t msgId, void* msg) = 0;
 };
 struct cMessageServer_s00e9_da00 {
     PV4 PV4
@@ -883,13 +905,14 @@ public:
     virtual void Enable(bool enabled);                    // +0x10 (0x00e9da00)
     virtual void OnStartup();                             // +0x14
     virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
-    virtual bool ShowPosition(void* obj, float x, float y, float z, void* owner);  // +0x28
-    virtual bool SetTagValue(int value);                  // +0x2c
+    virtual bool InsertTag(uint32_t type, float x, float y, float z, uint32_t id);  // +0x28
+    virtual bool RemoveTag(uint32_t id);                  // +0x2c
 
     float GetAmbientSphereRadius();                       // 0x00e9da20
     void  SetSamplePosition(const Vector3* p);            // 0x00e9da50
     bool  StopLayerForMode(int mode);                     // 0x00e9dac0
     bool  Startup();                                      // 0x00e9df00
+    virtual bool HandleMessage(uint32_t msgId, void* msg);   // 0x00e9dfa0 (called with this at the handler, +4)
 
     uint32_t pad08[3];
     cMessageServer_s00e9_da00* mpMsgServer;               // +0x14
@@ -951,51 +974,25 @@ public:
     void Execute(cArguments_s00e9_de00* args);                // 0x00e9de00
 };
 
-#define VIRT4_s00e9_dfa0(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
-struct cPTypeParam_s00e9_dfa0;
-struct cAudioSystemBase_s00e9_dfa0 {
-    VIRT4_s00e9_dfa0(a) VIRT4_s00e9_dfa0(b) VIRT4_s00e9_dfa0(c) VIRT4_s00e9_dfa0(d) VIRT4_s00e9_dfa0(e)
-    virtual bool ResolveParam(void* source, cPTypeParam_s00e9_dfa0* param);   // +0x14
-};
-#undef VIRT4_s00e9_dfa0
-struct cAudioParamInterface_s00e9_dfa0 {
-    virtual void v00();
-    virtual void Release();                               // +0x04
-    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
-    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
-    virtual void v0a();
-    virtual bool GetSourceValue(void* handle, void* out);  // +0x2c
-    virtual void v0c(); virtual void v0d();
-    virtual bool GetMixValue(void* handle, void* out);     // +0x34
-};
-struct cAutoRefSlot_s00e9_dfa0 {
-    cAudioParamInterface_s00e9_dfa0* mpObject;             // +0x00
-    cPTypeParam_s00e9_dfa0* AsPPTypeParam(uint32_t typeId);  // 0x00a16f40 (ret 4)
-};
-struct cAudioParamPair_s00e9_dfa0 { void* mpFirst; void* mpSecond; void* mpThird; };
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };   // 0x00a16f40 (releases the held object, returns the slot)
 struct PlanetModel_s00b7_ec40 { bool GetIsPlanetLoaded(); };  // defined in SPGonzago/SmallFunctions.cpp
 struct cPlanetModel_s00e9_dfa0 {
     bool IsReady() { return ((PlanetModel_s00b7_ec40*)this)->GetIsPlanetLoaded(); }
     void DirectionToSurfacePosition(Vector3* out, const Vector3* dir);  // 0x00b815a0 (ret 8)
 };
-struct cAmbienceMessage_s00e9_dfa0 {                      // message payload
-    uint32_t pad00[4];
-    void*    mpSource;                             // +0x10
-    uint32_t pad14;
-    void*    mpOwner;                              // +0x18
-    uint32_t pad1c[5];
-    float    mfX;                                  // +0x30
-    uint32_t pad34;
-    float    mfY;                                  // +0x38
-    uint32_t pad3c;
-    float    mfZ;                                  // +0x40
-    uint32_t pad44[(0x88 - 0x44) / 4];
-    uint32_t mFlags;                               // +0x88
+struct cAmbienceMessage_s00e9_dfa0 {                      // EA::Audio::tMessage: 8-byte values and a set-bit per value
+    union Value { uint32_t mUint32; float mFloat; unsigned __int64 mUint64; };
+    uint32_t pad00[2];
+    Value    mValues[16];                          // +0x08
+    uint32_t mHasFlags;                            // +0x88
+    bool     Has(uint32_t i) const { return (mHasFlags >> i & 1) != 0; }
+    uint32_t GetUint32(uint32_t i) const { return mValues[i].mUint32; }
+    float    GetFloat(uint32_t i) const { return mValues[i].mFloat; }
 };
 extern const uint32_t kAmbienceMsgIds[14];   // 0x01487100
-extern void* g_015a8b70;                     // audio parameter source handle
-extern void* g_015a8b6c;                     // audio parameter expected id
-extern void* g_015a8b74;                     // audio parameter source handle 2
+uint32_t gPropId015a8b6c = 0x05174939;       // 0x015a8b6c  configuration type of an ambience tag
+uint32_t gPropId015a8b70 = 0x51997db2;       // 0x015a8b70  property: the type key of a configuration
+uint32_t gPropId015a8b74 = 0x326cb657;       // 0x015a8b74  property: the tag type of an ambience tag
 // ---- items moved from slice s00e9d300 end (messaging)
 
 // ---- items moved from slice s00e9e8f0 begin (eastl AutoRefCount vector insert)
@@ -1261,145 +1258,119 @@ void cAmbienceCheat_s00e9_de00::Execute(cArguments_s00e9_de00* args)
     if (a->HasArgument("disable"))
         ((cAudioSystem_s00e9_de00*)SP::AudioSystem())->GetAmbienceLayerManager()->Enable(false);
 }
+namespace SP { class cICheatManager; }
+namespace SP { SP::cICheatManager * CheatManager(); }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_gm0_s00e9df00 { void m(); };
+typedef void (il2c_gm0_s00e9df00::*il2c_gp0_s00e9df00)();
+struct il2c_vc1_s00e9df00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_0140a5a0[];
+extern "C" unsigned char g_014870d8[];
+extern "C" unsigned char g_01487100[];
 // @ 0x00e9df00
 bool cAmbienceLayerManager_s00e9_da00::Startup()
 {
-    OnStartup();
-
-    cAmbienceMessageHandler_s00e9_da00* target = static_cast<cAmbienceMessageHandler_s00e9_da00*>(this);
-    cMessageServer_s00e9_da00* server = (cMessageServer_s00e9_da00 *)EA::Messaging::GetServer();
-
-    mpMsgServer = server;
-    mpMsgTarget = target;
-    mpMsgIds = kAmbienceMsgIds;
-    mnMsgIdCount = 14;
-    mnMsgPriority = 0;
-
-    if (server != 0 && target != 0)
-    {
-        const uint32_t* pId = kAmbienceMsgIds;
-        const uint32_t* pEnd = kAmbienceMsgIds + 14;
-        while (pId != pEnd)
-        {
-            server->Subscribe(target, *pId);
-            ++pId;
+    char* il2c_r0;
+    (((il2c_gm0_s00e9df00*)this)->*(*(il2c_gp0_s00e9df00*)&(*(int*)((char*)*(int*)this + 20))))();
+    int t1010 = (int)this + 4;
+    int t1011 = (int)EA::Messaging::GetServer();
+    il2c_r0 = (char*)this + 20;
+    *(int*)il2c_r0 = t1011;
+    *(int*)(il2c_r0 + 4) = t1010;
+    *(int*)(il2c_r0 + 8) = (int)g_01487100;
+    *(int*)(il2c_r0 + 12) = 14;
+    *(int*)(il2c_r0 + 16) = 0;
+    if (*(int*)il2c_r0 != 0) {
+        if (*(int*)(il2c_r0 + 4) != 0) {
+            int t1015 = 0;
+            do {
+                ((il2c_vc1_s00e9df00*)t1011)->s9(t1010, *(int*)((char*)t1015 + (int)g_01487100));
+                t1015 = t1015 + 4;
+            } while ((unsigned int)t1015 < 56);
         }
     }
-
-    if (SP::CheatManager() != 0)
-    {
-        cAmbienceCheat_s00e9_de00* cheat = (cAmbienceCheat_s00e9_de00*)operator new[](0x10, "Audio", 0, 0, 0, 0);
-        if (cheat != 0)
-            new (cheat) cAmbienceCheat_s00e9_de00();
+    if ((int)SP::CheatManager() != 0) {
+        int t1029 = (int)operator new[](16, (char const *)g_0140a5a0, 0, 0, (char const *)0, 0);
+        if (t1029 != 0) {
+            ((EA::ArgScript::cCommandBase*)t1029)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)t1029 = (int)g_014870d8;
+        }
     }
     return false;
 }
 
 // @ 0x00e9dfa0
-bool cAmbienceMessageHandler_s00e9_da00::HandleMessage(uint32_t msgId, void* msg)
+bool cAmbienceLayerManager_s00e9_da00::HandleMessage(uint32_t msgId, void* msg)
 {
-    cAmbienceLayerManager_s00e9_da00* mgr = static_cast<cAmbienceLayerManager_s00e9_da00*>(this);
-    cAmbienceMessage_s00e9_dfa0* m = (cAmbienceMessage_s00e9_dfa0*)msg;
-
-    if (msgId < 0x279a67d)
+    switch (msgId)
     {
-        if (msgId != 0x279a67c)
+        case 0xff0ec1:
         {
-            if (msgId > 0x20c089c)
-            {
-                if (msgId != 0x279a5da)
-                    return false;
-                mgr->mEnableFlags &= ~4u;
+            const cAmbienceMessage_s00e9_dfa0* const pMessage = (const cAmbienceMessage_s00e9_dfa0*)msg;
+            uint32_t configurationId = 0;
+            if (pMessage->Has(1))
+                configurationId = pMessage->GetUint32(1);
+            if (configurationId == 0)
                 return false;
-            }
-            if (msgId == 0x20c089c)
-            {
-                cPlanetModel_s00e9_dfa0* planet = (cPlanetModel_s00e9_dfa0*)SP::PlanetModel();
-                if (planet == 0)
-                    return false;
-                if (!planet->IsReady())
-                    return false;
-                Vector3 dir;
-                dir.x = m->mfX;
-                dir.y = m->mfY;
-                dir.z = m->mfZ;
-                Vector3 out;
-                planet->DirectionToSurfacePosition(&out, &dir);
-                mgr->SetSamplePosition(&out);
+            EA::AutoRefCount<EA::Audio::IConfiguration> pConfiguration;
+            if (!((EA::Audio::ISystem*)GetSystemAT())->GetConfiguration(configurationId, (EA::Audio::IConfiguration**)((::AutoRefCount*)&pConfiguration)->AsPPTypeParam(), 0x21407ee))
                 return false;
-            }
-            if (msgId == 0xff0ec1)
-            {
-                if (((m->mFlags >> 1) & 1) == 0)
-                    return false;
-
-                void* source = m->mpSource;
-                if (source == 0)
-                    return false;
-
-                cAutoRefSlot_s00e9_dfa0 slot;
-                slot.mpObject = 0;
-                cPTypeParam_s00e9_dfa0* param = slot.AsPPTypeParam(0x21407ee);
-                if (!((cAudioSystemBase_s00e9_dfa0*)GetSystemAT())->ResolveParam(source, param))
-                {
-                    if (slot.mpObject != 0)
-                        slot.mpObject->Release();
-                    return false;
-                }
-
-                cAudioParamInterface_s00e9_dfa0* iface = slot.mpObject;
-                cAudioParamPair_s00e9_dfa0 pair;
-                pair.mpFirst = 0;
-                pair.mpSecond = 0;
-                pair.mpThird = 0;
-                if (!iface->GetMixValue(g_015a8b70, &pair))
-                {
-                    if (iface != 0)
-                        iface->Release();
-                    return false;
-                }
-                if (pair.mpFirst != g_015a8b6c)
-                {
-                    if (iface != 0)
-                        iface->Release();
-                    return false;
-                }
-
-                void* value = 0;
-                if (!iface->GetSourceValue(g_015a8b74, &value))
-                {
-                    if (iface != 0)
-                        iface->Release();
-                    return false;
-                }
-
-                bool shown = mgr->ShowPosition(value, m->mfX, m->mfY, m->mfZ, m->mpOwner);
-                if (iface != 0)
-                    iface->Release();
-                return shown;
-            }
-            if (msgId != 0xff0ed1)
+            EA::ResourceMan::Key type;
+            if (!pConfiguration->GetPropertyAsKey(gPropId015a8b70, &type))
                 return false;
-            return mgr->SetTagValue(((int*)msg)[2]);
+            if (type.mInstance != gPropId015a8b6c)
+                return false;
+            uint32_t tagType;
+            if (!pConfiguration->GetPropertyAsUint32(gPropId015a8b74, &tagType))
+                return false;
+            const float x = pMessage->GetFloat(5);
+            const float y = pMessage->GetFloat(6);
+            const float z = pMessage->GetFloat(7);
+            return InsertTag(pMessage->GetUint32(2), x, y, z, tagType);
         }
-        mgr->mEnableFlags |= 4u;
-        return false;
+        case 0xff0ed1:
+            return RemoveTag(((const cAmbienceMessage_s00e9_dfa0*)msg)->GetUint32(0));
+        case 0x20c089c:
+        {
+            cPlanetModel_s00e9_dfa0* const pPlanet = (cPlanetModel_s00e9_dfa0*)SP::PlanetModel();
+            if (pPlanet && pPlanet->IsReady())
+            {
+                const float* const pDirection = (const float*)msg;
+                Vector3 direction(pDirection[0], pDirection[1], pDirection[2]);
+                Vector3 position;
+                pPlanet->DirectionToSurfacePosition(&position, &direction);
+                SetSamplePosition(&position);
+            }
+            break;
+        }
+        case 0x60e4e46e:
+            switch (SP::GetCurrentGameMode())
+            {
+                case 0x1654c01:
+                case 0x1654c10:
+                    mfSampleRadius = 0.0f;
+                    break;
+                default:
+                    mfSampleRadius = ((const float*)msg)[2] / ((const float*)msg)[4];
+                    break;
+            }
+            break;
+        case 0x279a5da:
+            mEnableFlags &= ~4u;
+            break;
+        case 0x279a67c:
+        case 0x279a680:
+        case 0x281d424:
+            mEnableFlags |= 4u;
+            break;
     }
-
-    if (msgId == 0x279a680 || msgId == 0x281d424)
-    {
-        mgr->mEnableFlags |= 4u;
-        return false;
-    }
-    if (msgId != 0x60e4e46e)
-        return false;
-
-    uint32_t mode = SP::GetCurrentGameMode();
-    if (mode == 0x1654c01 || mode == 0x1654c10)
-        mgr->mfSampleRadius = 0.0f;
-    else
-        mgr->mfSampleRadius = ((float*)msg)[2] / ((float*)msg)[4];
     return false;
 }
 
@@ -1673,6 +1644,93 @@ __declspec(noinline) void RefVector_s00e9_e8f0::DoInsertValue(value_type_s00e9_e
     }
 }
 
+struct GaitFoot;                                         // 0x009e0480 is GaitVec<GaitFoot>::erase
+template <class T> struct GaitVec { T* erase(T* first, T* last); };
+namespace SP {
+struct cPlanetModel_s00b8_15a0__match {  // defined in SPGonzago/SPPlanetModel.cpp
+    cSPVector3* DirectionToSurfacePosition(cSPVector3*, const cSPVector3*) const;  // 0x00b815a0
+}; }
+// The component each pair of cube faces uses for its column, its row and the face itself.
+static const uint8_t kAmbienceFaceAxes[3][4] = { { 0, 1, 2 }, { 1, 2, 0 }, { 2, 0, 1 } };   // 0x01487084
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    return Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline float Length(const Vector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline float Distance(const Vector3& a, const Vector3& b)
+{
+    return Length(Difference(a, b));
+}
+// Unit direction of the point (u, v), each from -1 to 1, on a cube face.
+static __forceinline void CubeFaceToDirection(float* direction, int face, float u, float v)
+{
+    const uint8_t* const axes = kAmbienceFaceAxes[face >> 1];
+    const float scale = 1.0f / sqrtf(v * v + u * u + 1.0f);
+    const float depth = (face & 1) ? -scale : scale;
+    direction[axes[0]] = depth * u;
+    direction[axes[1]] = scale * v;
+    direction[axes[2]] = depth;
+}
+static __forceinline void AppendCell(SPVec4<AmbienceCell>& cells, const AmbienceCell& cell)
+{
+    if (cells.mpEnd < cells.mpCapacity) {
+        AmbienceCell* const slot = cells.mpEnd;
+        cells.mpEnd = slot + 1;
+        if (slot != 0)
+            *slot = cell;
+    } else {
+        ((Vector12*)&cells)->insert((Element12*)cells.mpEnd, (const Element12&)cell);
+    }
+}
+
+// Adds the cells of one cube face that lie inside the ambient sphere, and their tags inside it.
+__forceinline void cAmbienceLayerManager_s00e9_ed80::AddFaceToAmbienceView(int face)
+{
+    for (int row = 0; row < mnCubeMapSize; ++row) {
+        for (int column = 0; column < mnCubeMapSize; ++column) {
+            AmbienceCell cell;
+            cell.mColumn = column;
+            cell.mRow = row;
+            cell.mFace = face;
+
+            float direction[3];
+            const float cellSize = 1.0f / mnCubeMapSize;
+            const float u = (column + 0.5f) * cellSize * 2.0f - 1.0f;
+            const float v = (row + 0.5f) * cellSize * 2.0f - 1.0f;
+            CubeFaceToDirection(direction, face, u, v);
+
+            Vector3 position;
+            ((const SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(
+                (cSPVector3*)&position, (const cSPVector3*)direction);
+            if (Distance(position, mCentre) < mfMaxLayerDistance) {
+                AppendCell(mAmbientViewCells, cell);
+                const InnerVec* const tags = (const InnerVec*)mCubeMapFaces.mpBegin[
+                    (mnCubeMapSize * cell.mFace + cell.mRow) * mnCubeMapSize + cell.mColumn];
+                const int count = tags->mpEnd - tags->mpBegin;
+                for (int i = 0; i < count; ++i) {
+                    cAmbienceTag_s00e9_ed80* const tag = (cAmbienceTag_s00e9_ed80*)tags->mpBegin[i];
+                    if (Distance(*(const Vector3*)&tag->mPosition, mCentre) < mfMaxLayerDistance)
+                        mAmbientViewTags.push_back(tag);
+                }
+            }
+        }
+    }
+}
+
+// @ 0x00e9ea40
+// Collects the cube-map cells, and the tags in them, that lie inside the ambient sphere.
+void cAmbienceLayerManager_s00e9_ed80::BuildCurrentAmbienceView()
+{
+    ((GaitVec<GaitFoot>*)&mAmbientViewCells)->erase((GaitFoot*)mAmbientViewCells.mpBegin, (GaitFoot*)mAmbientViewCells.mpEnd);
+    if (!SP::PlanetModel())
+        return;
+    for (int face = 0; face < 6; ++face)
+        AddFaceToAmbienceView(face);
+}
+
 // @ 0x00e9ed00
 bool cAmbLayer::FUN_00e9ed00(cAmbienceTag* p)
 {
@@ -1733,75 +1791,68 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
     PlanetModelT* pModel = (PlanetModelT*)SP::PlanetModel();
     if (!pModel)
         return;
+
     cPlanetSurface* pSurface = ((PlanetModelT*)SP::PlanetModel())->mpSurface;
-    if (!pSurface)
+    if (pSurface)
     {
-        if (mItSamplePts == mItSamplePtsEnd)
-            mPhase = 2;
-        return;
+        EA::AutoRefCount<IObject> pObj(((IEff*)SP::EffectsManager())->Get(0x2c9c762, 0));
+        EA::AutoRefCount<IObject> pLayerProxy(((IEff*)SP::EffectsManager())->Get(0x1c8a626, 0));
+
+        SampleVec samples;
+        ((cObstacleManager*)SP::ObstacleManager())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
+        unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
+
+        for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)
+        {
+            LARGE_INTEGER_T now;
+            QueryPerformanceCounter(&now);
+            __int64 remaining = stopwatch.mDeadline.QuadPart - now.QuadPart;
+            if (remaining < 0)
+                break;
+
+            const RwVector3* pt = mItSamplePts;
+            if (pModel->IsUnderWater(pt))
+            {
+                InsertDynamicTag(&mDynamicViewTagsIterator, pt, 0x9e3c3dfa);
+            }
+            else
+            {
+                cTerrainMapSet* pMap = pSurface->GetMap();
+                float height = (pMap->mfBeachHeight + pMap->mfWaterHeight) * pMap->mfMaxHeight
+                             + pMap->mfRadius;
+                float terrainH = ((SP::cTerrainMapSet*)pSurface->GetMap())->GetHeightAt((*(cSPVector3 const*)(pt)));
+                if (terrainH < height)
+                    InsertDynamicTag(&mDynamicViewTagsIterator, pt, 0x9a1731dc);
+            }
+            for (unsigned i = 0; i < nSamples; ++i)
+            {
+                cTerrainSample* p = samples.mpBegin[i];
+                float dx = p->mfX - pt->x;
+                float dy = p->mfY - pt->y;
+                float dz = p->mfZ - pt->z;
+                if (dx * dx + dy * dy + dz * dz < p->mfRadius * p->mfRadius)
+                    InsertDynamicTag(&mDynamicViewTagsIterator, pt, 0x6d5c48c);
+            }
+            if (pObj != 0 && pObj->Test(pt) == 1.0f
+                && pLayerProxy != 0 && pLayerProxy->Test(pt) == 1.0f)
+                InsertDynamicTag(&mDynamicViewTagsIterator, pt, 0xfd3d2ed9);
+        }
+
+        InsertDynamicTag(&mDynamicViewTagsIterator, (const RwVector3*)&mCentre, 0x76822486);
     }
 
-    IObject* pObj = (IObject*)((IEff*)SP::EffectsManager())->Get(0x2c9c762, 0);
-    if (pObj)
-        pObj->Slot0();
-    cAmbienceLayer* pLayerProxy = (cAmbienceLayer*)((IEff*)SP::EffectsManager())->Get(0x1c8a626, 0);
-    if (pLayerProxy)
-        pLayerProxy->v00();
-
-    SampleVec samples;
-    ((cObstacleManager*)SP::ObstacleManager())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
-    unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
-
-    for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)
-    {
-        LARGE_INTEGER_T now;
-        QueryPerformanceCounter(&now);
-        __int64 remaining = stopwatch.mDeadline.QuadPart - now.QuadPart;
-        if (remaining < 0)
-            break;
-
-        if (pSurface->FUN_00b7e3e0(mItSamplePts))
-        {
-            InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0x9e3c3dfa);
-        }
-        else
-        {
-            cTerrainMapSet* pMap = pSurface->GetMap();
-            float height = (pMap->mfBeachHeight + pMap->mfWaterHeight) * pMap->mfMaxHeight
-                         + pMap->mfRadius;
-            float terrainH = ((SP::cTerrainMapSet*)pSurface->GetMap())->GetHeightAt((*(cSPVector3 const*)(mItSamplePts)));
-            if (terrainH < height)
-                InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0x9a1731dc);
-        }
-        for (unsigned i = 0; i < nSamples; ++i)
-        {
-            cTerrainSample* p = samples.mpBegin[i];
-            float dz = p->mfZ - mItSamplePts->z;
-            float dy = p->mfY - mItSamplePts->y;
-            float dx = p->mfX - mItSamplePts->x;
-            if (p->mfRadius * p->mfRadius > dz * dz + dy * dy + dx * dx)
-                InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0x6d5c48c);
-        }
-        if (pObj != 0 && pSurface->Test(mItSamplePts) == 1.0f
-            && pObj->Test(mItSamplePts) == 1.0f)
-            InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0xfd3d2ed9);
-    }
-
-    InsertDynamicTag(&mDynamicViewTagsIterator, (const RwVector3*)&mCentre, 0x76822486);
-    if (pLayerProxy)
-        pLayerProxy->v04();
-    if (pObj)
-        pObj->v04();
     if (mItSamplePts == mItSamplePtsEnd)
         mPhase = 2;
 }
 
+struct StopwatchStorage_s00e9_f770 { int mData[6]; };
+extern "C" RwVector3 g_16c6964;    // 0x016c6964: the centre of a planet that has none yet
 // @ 0x00e9f770
 void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
 {
     if (mStateFlags & 8)
         return;
-    if (mCentre.x != kZeroVector.x || mCentre.y != kZeroVector.y || mCentre.z != kZeroVector.z)
+    if (mCentre.x != g_16c6964.x || mCentre.y != g_16c6964.y || mCentre.z != g_16c6964.z)
     {
         if ((PlanetModelT*)SP::PlanetModel() == 0 || ((PlanetModelT*)SP::PlanetModel())->mpSurface == 0)
             mStateFlags |= 2;
@@ -1813,19 +1864,32 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
         else
             mStateFlags &= ~4u;
 
-        EAStopwatch stopwatch;
-        stopwatch.ctor(3, 0);
+        StopwatchStorage_s00e9_f770 stopwatch;
+        int i = 0;    // zero until the layer loop below
+        ((EAStopwatch*)&stopwatch)->ctor(3, i);
         ((EA::Stopwatch*)&stopwatch)->Restart();
 
-        if (mStateFlags == 0)
+        if (mStateFlags != (uint32_t)i)
         {
-            switch (mPhase)
+            mPhase = i;
+        }
+        else
+        {
+            switch ((unsigned int)(mPhase - i))
             {
+            case 2:
+                if (mbDirty != (uint8_t)i)
+                    BuildCurrentAmbienceView();
+                mPhase = i;
+                break;
+            case 1:
+                GenerateDynamicAmbienceTags();
+                break;
             case 0:
             {
                 float a = ((EA::Audio::ResponseCurve*)&mCurveSampleRadius)->GetOutputValue(mfSampleRadius);
                 float b = ((EA::Audio::ResponseCurve*)&mCurveDistanceBetween)->GetOutputValue(mfSampleRadius);
-                if (mbDirty != 0 || a != mfRingRadius || b != mfRingStep)
+                if (mbDirty != (uint8_t)i || a != mfRingRadius || b != mfRingStep)
                 {
                     mfRingRadius = a;
                     mfRingStep = b;
@@ -1835,34 +1899,30 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
                 }
                 break;
             }
-            case 1:
-                GenerateDynamicAmbienceTags();
-                break;
-            case 2:
-                if (mbDirty != 0)
-                    RemoveDynamicTags();
-                mPhase = 0;
-                break;
             }
         }
-        else
+        mModificationCount += 1;
+        const int* pEnd = (const int*)&mLayers.mpEnd;
+        int count = (*pEnd - (int)mLayers.mpBegin) >> 2;
+        if (count > i)
         {
-            mPhase = 0;
-        }
-        ++mModificationCount;
-        for (int i = 0; i < (int)(mLayers.mpEnd - mLayers.mpBegin); ++i)
-        {
+          do
+          {
             cAmbienceLayer* pLayer = mLayers.mpBegin[i];
             ((SP::Audio::cAmbienceLayer*)pLayer)->UpdatePrimitives(dt, mModificationCount);
             if (mPhase != 1)
             {
                 ((SP::Audio::cAmbienceLayer*)pLayer)->BeginUpdate();
-                if (mAmbientViewTags.mpBegin != mAmbientViewTags.mpEnd)
-                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)((IHandlerSlot)&mAmbientViewTags), dt);
-                if (mDynamicViewTags.mpBegin != mDynamicViewTags.mpEnd)
-                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)((IHandlerSlot)&mDynamicViewTags), dt);
+                SPVec4<cAmbienceTag_s00e9_ed80*>* ambient = &mAmbientViewTags;
+                if (ambient->mpBegin != ambient->mpEnd)
+                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)ambient, dt);
+                SPVec4<cAmbienceTag_s00e9_ed80*>* dynamic = &mDynamicViewTags;
+                if (dynamic->mpBegin != dynamic->mpEnd)
+                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)dynamic, dt);
                 ((SP::Audio::cAmbienceLayer*)pLayer)->EndUpdate();
             }
+          ++i;
+          } while (i < count);
         }
         ((EA::Stopwatch*)&stopwatch)->Stop();
         mbDirty = 0;
@@ -1892,6 +1952,24 @@ bool cAmbienceLayerManager_s00e9_ed80::InsertTag(uint32_t key, float x, float y,
     return ((cAmbLayer*)this)->FUN_00e9ed00((cAmbienceTag*)tag);
 }
 
+struct AmbienceLayerRef {
+    cAmbienceLayer* mpObject;
+    AmbienceLayerRef(cAmbienceLayer* p) : mpObject(p) { if (mpObject) mpObject->v08(); }
+    ~AmbienceLayerRef() { if (mpObject) mpObject->v0c(); }
+};
+struct AmbienceLayerVector : RefVector_s00e9_e8f0 {
+    void push_back(const value_type_s00e9_e8f0& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) value_type_s00e9_e8f0(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+// 0x00a355e0 takes its name on the stack and leaves edx alone: a one-member struct is not passed in a register.
+struct AmbienceLayerName { const char* mpName; };
+typedef void (__fastcall* SetAmbienceLayerName)(cAmbienceLayer* pLayer, AmbienceLayerName name);
+
 // @ 0x00e9faa0
 bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
 {
@@ -1899,40 +1977,18 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
     if (((cAmbienceLayerManager_s00e9_db10*)this)->FindLayerForMode(hash))
         return false;
 
-    cAmbienceLayer* pLayer = 0;
     void* pMem = operator new(0x298, "Audio", 0, 0, 0, 0);
-    if (pMem != 0)
-        pLayer = cAmbienceLayer_operatorNew(pMem);
-    if (pLayer != 0)
-        pLayer->v08();
-    FUN_00a355e0((char*)pLayer, 0, (int)name);
-    ((cAmbienceLayer_s00ed_4890*)pLayer)->FUN_00ed4890(hash);
-    if (!((SP::Audio::cAmbienceLayer*)pLayer)->Init())
-    {
-        if (pLayer != 0)
-            pLayer->v0c();
+    AmbienceLayerRef pLayer(pMem != 0 ? cAmbienceLayer_operatorNew(pMem) : 0);
+
+    AmbienceLayerName layerName = { name };
+    ((SetAmbienceLayerName)&FUN_00a355e0)(pLayer.mpObject, layerName);
+    ((cAmbienceLayer_s00ed_4890*)pLayer.mpObject)->FUN_00ed4890(hash);
+    if (!((SP::Audio::cAmbienceLayer*)pLayer.mpObject)->Init())
         return false;
-    }
-    if (mLayers.mpEnd < mLayers.mpCapacity)
-    {
-        cAmbienceLayer** slot = mLayers.mpEnd;
-        mLayers.mpEnd = slot + 1;
-        if (slot != 0)
-        {
-            *slot = pLayer;
-            if (pLayer != 0)
-                pLayer->v08();
-        }
-    }
-    else
-    {
-        ((RefVector_s00e9_e8f0*)&mLayers)->DoInsertValue((value_type_s00e9_e8f0*)mLayers.mpEnd, *(value_type_s00e9_e8f0*)&pLayer);
-    }
-    float distance = ((cAmbienceLayer_s00a3_4ed0*)pLayer)->FUN_00a34ed0();
+    ((AmbienceLayerVector*)&mLayers)->push_back(*(const value_type_s00e9_e8f0*)&pLayer);
+    float distance = ((cAmbienceLayer_s00a3_4ed0*)pLayer.mpObject)->FUN_00a34ed0();
     if (mfMaxLayerDistance < distance)
         mfMaxLayerDistance = distance;
-    if (pLayer != 0)
-        pLayer->v0c();
     return true;
 }
 
@@ -1960,29 +2016,57 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
     }
 }
 
+// The narrow copy of a configuration string; frees its buffer like eastl::string8 does.
+struct ConfigString8 : eastl::string8
+{
+    ~ConfigString8()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+
+// EA::Variant's array accessors, inlined in retail: a variant holds either an array or a single value in place.
+static inline bool VariantIsArray(const EA::Variant* pVariant)
+{
+    return (pVariant->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) != 0;
+}
+static inline int VariantCount(const EA::Variant* pVariant)
+{
+    if (VariantIsArray(pVariant))
+        return pVariant->mPointer.mElementCount;
+    return pVariant->mTypeId != EA::Variant::kTypeUndefined;
+}
+static inline int VariantHasValue(const EA::Variant* pVariant)
+{
+    if (VariantIsArray(pVariant))
+        return pVariant->mPointer.mElementCount;
+    if (pVariant->mTypeId != EA::Variant::kTypeUndefined)
+        return 1;
+    return 0;
+}
+static inline const eastl::string16* VariantStrings(const EA::Variant* pVariant)
+{
+    if (VariantIsArray(pVariant))
+        return (const eastl::string16*)pVariant->mPointer.mpData;
+    return pVariant->mTypeId != EA::Variant::kTypeUndefined ? (const eastl::string16*)pVariant : 0;
+}
+
 // @ 0x00e9fca0
 bool SP::Audio::cAmbienceLayerManager::SetupLayers()
 {
-    ::cAmbienceLayerManager* self = (::cAmbienceLayerManager*)this;
-    ((cAmbienceLayerManager_s00e9_db10*)self)->DestroyLayers();
-    AmbConfig c;
-    self->mpConfiguration->Slot1c(0xc49b97a3, (void**)&c);
-    bool dynamic = (c.mFlags & 0x30) != 0;
-    if (!dynamic) {
-        if (c.mCount == 0)
-            return true;
-    } else if (c.mpEnd == 0) {
-        return true;
-    }
-    void* iter = dynamic ? c.mpBegin : (void*)&c;
-    int count = dynamic ? (int)(uintptr_t)c.mpEnd : (c.mCount != 0 ? 1 : 0);
-    for (int i = 0; i < count; ++i) {
-        void* tmp = 0;
-        void* s = EA::ConvertToString8((eastl::string8*)&tmp, *(const eastl::string16*)iter);
-        ((cAmbienceLayerManager_s00e9_ed80*)self)->FUN_00e9faa0((char const*)(*(void**)s));
-        if (tmp)
-            operator delete[](tmp);
-        iter = (char*)iter + 0x10;
+    ((cAmbienceLayerManager_s00e9_db10*)this)->DestroyLayers();
+    EA::Variant* pLayers;
+    ((EA::Audio::IConfiguration*)((::cAmbienceLayerManager*)this)->mpConfiguration)->GetProperty(0xc49b97a3, &pLayers);
+    if (pLayers != 0 && VariantHasValue(pLayers))
+    {
+        const eastl::string16* pNames = VariantStrings(pLayers);
+        const int count = VariantCount(pLayers);
+        for (int i = 0; i < count; ++i)
+        {
+            ConfigString8 name;
+            ((cAmbienceLayerManager_s00e9_ed80*)this)->FUN_00e9faa0(EA::ConvertToString8(&name, pNames[i])->c_str());
+        }
     }
     return true;
 }

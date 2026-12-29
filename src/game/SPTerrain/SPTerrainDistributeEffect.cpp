@@ -22,7 +22,6 @@ extern const float g_one;                  // 0x01471064 (0.5f)
 extern const float g_two;                  // 0x01470f1c (2.0f)
 extern const float g_signMask;             // 0x013eb8b0
 extern const float g_inv32768;             // 0x0148f474
-extern const float kFXMaxFloat;            // 0x015b0cb0
 extern const float g_quarterPi;            // 0x015b0cc4
 extern const double g_two_d;               // 0x013f1298
 extern const float g_angleEpsilon;         // 0x013f11c8
@@ -86,6 +85,9 @@ template <class T> class AutoRefCount_s00f65070 { public:
         if (p != old) { if (p) p->AddRef(); mpObject = p; if (old) old->Release(); }
         return *this;
     }
+    void Reset(T* p) {
+        if (p != mpObject) { T* const previous = mpObject; if (p) p->AddRef(); mpObject = p; if (previous) previous->Release(); }
+    }
     ~AutoRefCount_s00f65070() { if (mpObject) mpObject->Release(); }
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
@@ -110,6 +112,11 @@ struct cResourceOverridesParam : public cUnknownBase_s00f64290 {
 };
 }}
 
+namespace EA { namespace Swarm { class cIEffectsManager; class cVisualEffect; struct cEffectParams; } }
+class cDistributeWorldExt_00a92d90 {   // defined in Swarm/EffectsWorld.cpp
+public:
+    EA::Swarm::cVisualEffect* Make(unsigned int a, int b, const EA::Swarm::cEffectParams* c);   // 0x00a71410
+};
 namespace SP {
 
 using EA::AutoRefCount_s00f65070;
@@ -144,8 +151,18 @@ struct cCell {                       // 0x18
     Vector3 mDirection;
 };
 
+// Index of a cell inside its level: the bits of x and y interleaved.
+static __forceinline int Swizzle(uint8_t x, uint8_t y)
+{
+    return ((g_swizzle[x >> 4] | (g_swizzle[y >> 4] << 1)) << 7 | g_swizzle[y & 0xf]) * 2 | g_swizzle[x & 0xf];
+}
+
 struct cHeightCell { unsigned short mMinHeight, mMaxHeight; };
 struct cHeightRanges {
+    cHeightCell& Cell(int level, int face, uint8_t x, uint8_t y) const
+    {
+        return ((cHeightCell*)mCellData)[Swizzle(x, y) + mFaceSize * face + mLevelOffsets[level]];
+    }
     int mFaceSize;
     int mLevelOffsets[5];
     void* mCellData;
@@ -178,11 +195,10 @@ struct cLevelInfo {                  // 0x28
 struct cTerrainDistributeDescription {   // 0xd4
     uint32_t mPad00[2];
     uint32_t mFlags;                     // +0x08
-    cLevelInfo* mLevelInfo;              // +0x0c (array of 5, stride 0x28)
+    cLevelInfo mLevelInfo[5];            // +0x0c (array of 5, stride 0x28)
 };
 
-struct cResourceID { uint32_t mLow, mHigh; };
-struct cResourceKey { uint32_t mLow, mSet, mHigh; };
+struct cResourceKey { uint32_t mInstance, mType, mGroup; };
 
 struct cTerrainDistributeInfo_s : IUnknown32_s {   // retail layout
     int mRefCount;
@@ -284,7 +300,11 @@ public:
     virtual bool SetUnknownParam(int, void*) = 0;
 };
 
-struct cWorld { cIVisualEffect_s* CreateVisualEffect(int, int, int); };
+struct cWorld {
+    cIVisualEffect_s* CreateVisualEffect(int a, int b, int c) {   // 0x00a71410
+        return (cIVisualEffect_s*)((cDistributeWorldExt_00a92d90*)this)->Make(a, b, (const EA::Swarm::cEffectParams*)c);
+    }
+};
 
 struct cSPTransformOps {
     void* Assign(const void* src) { *reinterpret_cast<cSPTransform*>(this) = *static_cast<const cSPTransform*>(src); return this; }
@@ -317,7 +337,7 @@ struct EffectParamsRetail {                       // 0xd8
 struct cActiveCellInfo {              // 0x58
     cTransform_s mSourceTransform;
     AutoRefCount_s00f65070<cIVisualEffect_s> mEffects[8];
-    cActiveCellInfo() {}
+    cActiveCellInfo() { for (int i = 0; i < 8; ++i) mEffects[i].mpObject = 0; }
     cActiveCellInfo(const cActiveCellInfo& src);
 };
 struct slot_vector_entry { uint32_t mSlotInfo; cActiveCellInfo mData; };
@@ -350,7 +370,9 @@ extern LightMemPool* g_pBindPool;        // 0x016c8b44
 struct cEffectsWorld {
     virtual int AddRef() = 0;
     virtual int Release() = 0;
-    cIVisualEffect_s* CreateVisualEffect(int, int, int);
+    cIVisualEffect_s* CreateVisualEffect(int a, int b, int c) {   // 0x00a71410
+        return (cIVisualEffect_s*)((cDistributeWorldExt_00a92d90*)this)->Make(a, b, (const EA::Swarm::cEffectParams*)c);
+    }
 };
 
 typedef void (__thiscall* TCopyCtor)(void* dst, const void* src);
@@ -372,6 +394,11 @@ class cDistGrid { public:
     void RefreshCell(cCell* cell, int level, int face, int x, int y, int z);
     __declspec(noinline) void UpdateTypesUp(int level, int face, int x0, int y0, int x1, int y1);
     void DeactivateCell(cCell* cell);
+    cIVisualEffect_s* CreateEffect(cDistributeWorldExt_00a92d90* world, const cCellEffectInfo& effectInfo) const
+    {
+        return (cIVisualEffect_s*)world->Make(effectInfo.mEffectIndex, mCollectionIndex, 0);   // 0x00a71410
+    }
+
     cDistGrid* UpdateTypes();
     void UpdateTypesWithDebugValues();
     void ActivateCell(cCell* cell, int level, float minHeight, float maxHeight, int face, unsigned x, unsigned y);
@@ -384,6 +411,10 @@ class cDistGrid { public:
         t = t << 7 | (unsigned)g_swizzle[b & 0xf];
         t = t * 2 | (unsigned)g_swizzle[a & 0xf];
         return (int)t + mLevelOffsets[level] + mFaceSize * face;
+    }
+    cCell& CellAt(int level, int face, uint8_t x, uint8_t y) const
+    {
+        return mCellData[Swizzle(x, y) + mFaceSize * face + mLevelOffsets[level]];
     }
     cCell* Cell(int level, int face, unsigned char a, unsigned char b) const
     {
@@ -413,9 +444,23 @@ class cDistGrid { public:
 
 class cEffectParamsHost;
 
+// Direction through the point (u, v) of a cube face; odd faces look along the negative axis.
+static __forceinline Vector3 CubeFaceDirection(int face, float u, float v)
+{
+    const uint8_t* const map = &g_faceMap[(face >> 1) * 4];
+    const float scale = 1.0f / sqrtf(u * u + v * v + 1.0f);
+    const float axis = (face & 1) ? -scale : scale;
+    Vector3 direction;
+    float* const c = &direction.x;
+    c[map[0]] = u * axis;
+    c[map[1]] = v * scale;
+    c[map[2]] = axis;
+    return direction;
+}
+
 class cTerrainDistributeEffect : public cComponentBase_s { public:
     cTerrainDistributeEffect(cTerrainDistributeDescription* desc, int collectionIndex);
-    void Init(cEffectParamsHost* host, int a, int b);
+    void Init(int a, cEffectParamsHost* host, int b);
     void SetTransforms(const void* src, const void* rigid);
     bool SetIntParams(int a, int b, int c);
     bool SetUnknownParam(int index, IUnknown32_s* p);
@@ -445,8 +490,14 @@ struct cTerrainDistributeEffect_s00f64270 {
 };
 
 // ---------------------------------------------------------------- misc external helpers
-struct cEffectsManager { int mVtbl; };
-cEffectsManager* __cdecl EffectsManager();
+struct cEffectsWorld;
+struct cEffectsManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual cEffectsWorld* GetWorld(uint32_t id);   // +0x54
+};
+EA::Swarm::cIEffectsManager* EffectsManager();   // 0x0067ddd0
 class cTerrainSphere { public:
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual void* GetTerrainMapSet() = 0;                    // +0x0c (slot 3)
@@ -455,8 +506,11 @@ class cTerrainSphere { public:
     virtual cTerrainDistributeInfo_s* GetDistributeInfo() = 0; // +0x28 (slot 10)
 };
 cTerrainSphere* __cdecl ActiveTerrainSphere();        // 0x00f48aa0
-class cResourceManager { public: virtual void m00(); virtual void* GetResource(const cResourceKey*, void**, int, int, int, int, int, int); };
 class cEffectResource { public: virtual int AddRef() = 0; virtual int Release() = 0; };
+class cResourceManager { public:
+    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c();
+    virtual void* GetResource(const cResourceKey*, cEffectResource**, int, int, int, int, int, int);
+};
 class cEffectParamsHost { public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -537,74 +591,28 @@ void cDistGrid::Init(cLevelInfo* level, int collectionIndex)
     mLevelInfo = level;
     mCollectionIndex = collectionIndex;
     mTypeMapModCount = 0;
+    (*(AutoRefCount_s00f65070<cEffectsWorld>*)&mWorld) = ((cEffectsManager*)EffectsManager())->GetWorld(0x3fbae24);
 
-    cRefCounted_s* mgr = (cRefCounted_s*)EffectsManager();
-    void* newWorld = (*(void*(__thiscall**)(void*, int))mgr->mVtbl)(mgr, 0x3fbae24);
-    void* oldWorld = mWorld;
-    if (newWorld != oldWorld) {
-        if (newWorld)
-            (*(void(__thiscall**)(void*))(*(int*)newWorld))(newWorld);
-        mWorld = newWorld;
-        if (oldWorld)
-            (*(void(__thiscall**)(void*))(*(int*)oldWorld + 4))(oldWorld);
-    }
-
-    cHeightRanges* ranges = ((cTerrainMapSetView_s*)mTerrainMapSet)->mpObject->mHeightRanges;
-
-    int face = 0;
-    do {
-        int* cellOff = mLevelOffsets;
-        int lvl = 0;
-        int* rangeOff = &ranges->mFaceSize;
-        do {
-            rangeOff = (int*)ranges->mLevelOffsets;
-            int n = 1 << lvl;
-            int i = 0;
-            if (n > 0) {
-                int rowBase = (face >> 1) * 4;
-                do {
-                    float fy = (((float)i + 0.5f) * (1.0f / (float)n)) * 2.0f - 1.0f;
-                    int j = 0;
-                    do {
-                        float fx = (((float)j + 0.5f) * (1.0f / (float)n)) * 2.0f - 1.0f;
-                        float inv = 1.0f / (float)sqrt((fx * fx + fy * fy) + 1.0f);
-
-                        unsigned t = ((unsigned)g_swizzle[((unsigned)i & 0xff) >> 4] * 2
-                                    | (unsigned)g_swizzle[(j & 0xff) >> 4]);
-                        t = t << 7 | (unsigned)g_swizzle[i & 0xf];
-                        t = t * 2 | (unsigned)g_swizzle[j & 0xf];
-                        cCell* cell = mCellData + (t + mFaceSize * face + *cellOff);
-
-                        float sign = (face & 1) ? -inv : inv;
-                        float vec[3];
-                        vec[g_faceMap[rowBase + 0]] = sign * fx;
-                        vec[g_faceMap[rowBase + 1]] = inv * fy;
-                        vec[g_faceMap[rowBase + 2]] = sign;
-                        cell->mDirection.x = vec[0];
-                        cell->mDirection.y = vec[1];
-                        cell->mDirection.z = vec[2];
-
-                        unsigned a = ((unsigned)g_swizzle[i >> 4] * 2
-                                    | (unsigned)g_swizzle[j >> 4]);
-                        a = a << 7 | (unsigned)g_swizzle[i & 0xf];
-                        a = a * 2 | (unsigned)g_swizzle[j & 0xf];
-                        cCell* src = (cCell*)ranges->mCellData + (a + ranges->mFaceSize * face + *rangeOff);
-                        cell->mMinHeight = src->mMinHeight;
-                        cell->mMaxHeight = src->mMaxHeight;
-                        cell->mTypeMask = 0x7fff;
-                        cell->mActiveSlot = -1;
-                        cell->mActiveChildren = 0;
-
-                        ++j;
-                    } while (j < n);
-                    ++i;
-                } while (i < n);
+    const cHeightRanges* ranges = ((cTerrainMapSet_s00f66050*)mTerrainMapSet)->mHeightRanges;
+    for (int face = 0; face < 6; ++face) {
+        for (int lod = 0; lod < 5; ++lod) {
+            const int size = 1 << lod;
+            for (int y = 0; y < size; ++y) {
+                for (int x = 0; x < size; ++x) {
+                    const float v = ((float)y + 0.5f) * (1.0f / (float)size) * 2.0f - 1.0f;
+                    const float u = ((float)x + 0.5f) * (1.0f / (float)size) * 2.0f - 1.0f;
+                    cCell& cell = CellAt(lod, face, (uint8_t)x, (uint8_t)y);
+                    cell.mDirection = CubeFaceDirection(face, u, v);
+                    const cHeightCell& heights = ranges->Cell(lod, face, (uint8_t)x, (uint8_t)y);
+                    cell.mMinHeight = heights.mMinHeight;
+                    cell.mMaxHeight = heights.mMaxHeight;
+                    cell.mTypeMask = 0x7fff;
+                    cell.mActiveSlot = -1;
+                    cell.mActiveChildren = 0;
+                }
             }
-            ++cellOff;
-            ++lvl;
-        } while (lvl < 5);
-        ++face;
-    } while (face < 6);
+        }
+    }
 }
 
 // ================================================================= 0x00f64180
@@ -882,74 +890,87 @@ uint32_t slot_deque::next(uint32_t i)
     }
 }
 
+struct il2c_vc0_s00f65360 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc1_s00f65360 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00f65360
 void cDistGrid::Stop()
 {
-    int n = (int)mActiveCellSlots.size();
-    for (int i = 0; i < n; i++) {
-        if ((uint32_t)i < mActiveCellSlots.size()) {
-            bool used = ((mActiveCellSlots.at(i)->mSlotInfo >> 31) & 1) != 0;
-            if (!used) {
-                for (int k = 0; k < 8; k++) {
-                    cIVisualEffect_s* p = mActiveCellSlots.at(i)->mData.mEffects[k].mpObject;
-                    if (p) {
-                        p->Stop(1);
-                        mActiveCellSlots.at(i)->mData.mEffects[k] = 0;
-                    }
+    int t1002 = (int)this;
+    int t1 = (((*(int*)((char*)t1002 + 56) - *(int*)((char*)t1002 + 52)) >> 2) * 128) + *(int*)((char*)t1002 + 72);
+    int t15 = t1 + (-127);
+    int t1011 = 0;
+    if (t15 > 0) {
+        do {
+            int t1013 = *(int*)((char*)t1002 + 52);
+            if ((unsigned int)t1011 < (unsigned int)(((((*(int*)((char*)t1002 + 56) - t1013) >> 2) * 128) + *(int*)((char*)t1002 + 72)) + (-127))) {
+                int t1022 = (t1011 & 127) * 92;
+                int t1024 = (unsigned int)t1011 >> 7;
+                int t1025 = t1024 + t1024;
+                int t1026 = t1025 + t1025;
+                unsigned char t5 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1022 + *(int*)((char*)t1026 + t1013)) >> 31) & (unsigned char)1);
+                if (t5 == 0) {
+                    int t1030 = t1022 + 60;
+                    int t14 = 8;
+                    do {
+                        int t1032 = *(int*)((char*)t1026 + *(int*)((char*)t1002 + 52));
+                        int t1033 = *(int*)((char*)t1030 + t1032);
+                        if (t1033 != 0) {
+                            ((il2c_vc0_s00f65360*)t1033)->s3(1);
+                            int t1042 = *(int*)((char*)t1026 + *(int*)((char*)t1002 + 52)) + t1030;
+                            int t1041 = *(volatile int*)t1042;
+                            if (t1041 != 0) {
+                                *(int*)t1042 = 0;
+                                ((il2c_vc1_s00f65360*)t1041)->s1();
+                            }
+                        }
+                        t1030 = t1030 + 4;
+                        t14 = t14 - 1;
+                    } while (t14 != 0);
                 }
             }
-        }
+            t1011 = t1011 + 1;
+        } while (t1011 < t15);
     }
 }
 
 // @ 0x00f65430
 void cDistGrid::RefreshCell(cCell* cell, int level, int face, int x, int y, int z)
 {
-    cLevelInfo* pLevel = mLevelInfo + level;
-    float minHeight = (float)cell->mMinHeight * mHeightRange16 + mHeightBase;
-    float maxHeight = (float)cell->mMaxHeight * mHeightRange16 + mHeightBase;
-    cActiveCellInfo& info = mActiveCellSlots.at(cell->mActiveSlot)->mData;
+    const cLevelInfo& levelInfo = mLevelInfo[level];
+    cActiveCellInfo& cellInfo = mActiveCellSlots.at(cell->mActiveSlot)->mData;
+    const float minHeight = (float)cell->mMinHeight * mHeightRange16 + mHeightBase;
+    const float maxHeight = (float)cell->mMaxHeight * mHeightRange16 + mHeightBase;
 
-    int count = (int)((pLevel->mEffectInfo.mpEnd - pLevel->mEffectInfo.mpBegin) >> 4);
-    if (count <= 0)
-        return;
+    const int count = (int)levelInfo.mEffectInfo.size();
+    for (int i = 0; i < count; ++i) {
+        const cCellEffectInfo& effectInfo = levelInfo.mEffectInfo.mpBegin[i];
+        AutoRefCount_s00f65070<cIVisualEffect_s>& effect = cellInfo.mEffects[i];
+        const bool active = effectInfo.mEffectIndex >= 0
+            && maxHeight > effectInfo.mMinHeight && effectInfo.mMaxHeight > minHeight
+            && (effectInfo.mDistributeType < 0 || (effectInfo.mDistributeType >= 9 && (cell->mTypeMask & 0x7fff) != 0) || (cell->mTypeMask & (1 << effectInfo.mDistributeType)) != 0);
 
-    cCellEffectInfo* pInfo = pLevel->mEffectInfo.mpBegin;
-    AutoRefCount_s00f65070<cIVisualEffect_s>* pSlot = info.mEffects;
-    for (int i = 0; i < count; i++, pInfo++, pSlot++) {
-        AutoRefCount_s00f65070<cIVisualEffect_s>& slot = *pSlot;
-        char type = pInfo->mDistributeType;
-        bool keep = true;
-        if (pInfo->mEffectIndex < 0)
-            keep = false;
-        else if (maxHeight <= pInfo->mMinHeight)
-            keep = false;
-        else if (pInfo->mMaxHeight <= minHeight)
-            keep = false;
-        else if (type >= 0) {
-            if (type < 9 || (cell->mTypeMask & 0x7fff) == 0) {
-                if ((cell->mTypeMask & (1 << type)) == 0)
-                    keep = false;
+        if (active && !effect) {
+            effect = CreateEffect((cDistributeWorldExt_00a92d90*)mWorld, effectInfo);
+            if (cellInfo.mEffects[i]) {
+                SetupEffect(effectInfo, effect, *cell, level, face, x, y);
+                effect->Start(0);
             }
-        }
-
-        if (keep) {
-            if (slot.mpObject != 0) {
-                if (z != 0) {
-                    slot->Stop(1);
-                    slot = 0;
-                    slot = ((cWorld*)mWorld)->CreateVisualEffect(pInfo->mEffectIndex, mCollectionIndex, 0);
-                }
-            } else {
-                slot = ((cWorld*)mWorld)->CreateVisualEffect(pInfo->mEffectIndex, mCollectionIndex, 0);
+        } else if (!active && effect) {
+            effect->Stop(1);
+            effect = 0;
+        } else if (z && effect) {
+            effect->Stop(1);
+            effect = 0;
+            effect.Reset(CreateEffect((cDistributeWorldExt_00a92d90*)mWorld, effectInfo));
+            if (cellInfo.mEffects[i]) {
+                SetupEffect(effectInfo, effect, *cell, level, face, x, y);
+                effect->Start(0);
             }
-            if (slot.mpObject != 0) {
-                SetupEffect(*pInfo, slot.mpObject, *cell, level, face, x, y);
-                slot->Start(0);
-            }
-        } else if (slot.mpObject != 0) {
-            slot->Stop(1);
-            slot = 0;
         }
     }
 }
@@ -957,69 +978,42 @@ void cDistGrid::RefreshCell(cCell* cell, int level, int face, int x, int y, int 
 // @ 0x00f65640
 void cDistGrid::UpdateTypesUp(int level, int face, int x0, int y0, int x1, int y1)
 {
-    int hx0 = x0 / 2;
-    int hy0 = y0 / 2;
-    int hx1 = x1 / 2;
-    int hy1 = y1 / 2;
-    if (hx0 == hx1)
+    x0 /= 2;
+    y0 /= 2;
+    x1 /= 2;
+    y1 /= 2;
+    if (x0 == x1 || y0 == y1)
         return;
 
-    int* pLevelOffset = &mLevelOffsets[level + 1];
-    for (;;) {
-        if (hy0 == hy1)
-            return;
-
-        cCell* pLevelCells = mCellData + (pLevelOffset[-1] + mFaceSize * face);
-        cCell* pNextCells = mCellData + (pLevelOffset[0] + mFaceSize * face);
-        int changed = 0;
-
-        if (hy0 < hy1) {
-            int y = hy0;
-            do {
-                int x = hx0;
-                if (x < hx1) {
-                    const uint8_t* high = &g_swizzle[y >> 4];
-                    const uint8_t* low = &g_swizzle[y & 0xf];
-                    do {
-                        unsigned idx = (((g_swizzle[(x & 0xff) >> 4] |
-                                          (unsigned)high[0] * 2) << 7 | low[0]) * 2 |
-                                        g_swizzle[x & 0xf]);
-                        cCell* pHigh = pNextCells + idx * 4;
-                        cCell* pCell = pLevelCells + idx;
-                        unsigned short m0 = pHigh[0].mTypeMask & 0x7fff;
-                        unsigned short m1 = pHigh[1].mTypeMask & 0x7fff;
-                        unsigned short m2 = pHigh[2].mTypeMask & 0x7fff;
-                        unsigned short m3 = pHigh[3].mTypeMask & 0x7fff;
-                        pHigh[0].mTypeMask = m0;
-                        pHigh[1].mTypeMask = m1;
-                        pHigh[2].mTypeMask = m2;
-                        pHigh[3].mTypeMask = m3;
-                        unsigned short mask = m0 | m1 | m2 | m3;
-                        if (pCell->mTypeMask != mask) {
-                            pCell->mTypeMask = mask;
-                            if (pCell->mActiveSlot >= 0)
-                                RefreshCell(pCell, level, face, x, y, 1);
-                            changed++;
-                        }
-                    } while (++x < hx1);
-                }
-            } while (++y < hy1);
-
-            if (changed != 0 && level > 0) {
-                hx0 /= 2;
-                level--;
-                pLevelOffset--;
-                hy0 /= 2;
-                hx1 /= 2;
-                hy1 /= 2;
-                if (hx0 != hx1)
-                    continue;
-                return;
+    cCell* pLevelCells = mCellData + (mLevelOffsets[level] + mFaceSize * face);
+    cCell* pNextCells = mCellData + (mLevelOffsets[level + 1] + mFaceSize * face);
+    int changed = 0;
+    for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            unsigned a = (uint8_t)x;
+            unsigned b = (uint8_t)y;
+            unsigned idx = (((g_swizzle[a >> 4] | (g_swizzle[b >> 4] << 1))
+                             << 7 | g_swizzle[b & 0xf]) * 2 | g_swizzle[a & 0xf]);
+            cCell* pCell = pLevelCells + idx;
+            cCell* pHigh = pNextCells + idx * 4;
+            int mask = pHigh[0].mTypeMask | pHigh[1].mTypeMask |
+                       pHigh[2].mTypeMask | pHigh[3].mTypeMask;
+            pHigh[0].mTypeMask &= 0x7fff;
+            pHigh[1].mTypeMask &= 0x7fff;
+            pHigh[2].mTypeMask &= 0x7fff;
+            pHigh[3].mTypeMask &= 0x7fff;
+            if (pCell->mTypeMask != mask) {
+                pCell->mTypeMask = (uint16_t)mask;
+                if (pCell->mActiveSlot >= 0)
+                    RefreshCell(pCell, level, face, x, y, 1);
+                changed++;
             }
         }
-        pLevelCells->mTypeMask &= 0x7fff;
-        return;
     }
+    if (changed && level > 0)
+        UpdateTypesUp(level - 1, face, x0, y0, x1, y1);
+    else
+        pLevelCells->mTypeMask &= 0x7fff;
 }
 
 // @ 0x00f658a0
@@ -1260,43 +1254,38 @@ cDistGrid::~cDistGrid()
 }
 
 // @ 0x00f662c0
-void cTerrainDistributeEffect::Init(cEffectParamsHost* host, int a, int b)
+void cTerrainDistributeEffect::Init(int a, cEffectParamsHost* host, int b)
 {
     mGlobalParams = host->GetGlobalParams();
 
     cTerrainSphere* sphere = ActiveTerrainSphere();
-    if (!sphere)
-        return;
-    if (!sphere->GetTerrainMapSet())
-        return;
-    if (!sphere->GetDistributeInfo())
+    if (!sphere || !sphere->GetTerrainMapSet() || !sphere->GetDistributeInfo())
         return;
 
-    cDistGrid* grid = new ("Terrain/DistGrid/cDistGrid", 0, 0, 0, 0) cDistGrid;
-    mDistGrid = grid;
+    mDistGrid = new ("Terrain/DistGrid/cDistGrid", 0, 0, 0, 0) cDistGrid;
 
-    grid->SetTerrainMapSet(sphere->GetTerrainMapSet());
-    grid->Init(mDesc->mLevelInfo, mCollectionIndex);
+    mDistGrid->SetTerrainMapSet(sphere->GetTerrainMapSet());
+    mDistGrid->Init(mDesc->mLevelInfo, mCollectionIndex);
     cTerrainDistributeInfo_s* info = sphere->GetDistributeInfo();
-    grid->SetDistributeInfo(info);
+    mDistGrid->SetDistributeInfo(info);
 
     cResourceManager* manager = reinterpret_cast<cResourceManager*>(SP::ResourceManager());
     cEffectResource* resource = 0;
     const cTerrainDistributeInfo_s::cTypeInfo* typeInfo = info->mTypeInfo;
     for (int row = 0; row < 9; row++, typeInfo++) {
         for (int i = 0; i < 5; i++) {
-            const cResourceID& id = *(const cResourceID*)&typeInfo->mResourceIDs[i];
-            if ((id.mLow & id.mHigh) == 0xffffffff)
-                continue;
-            cResourceKey key;
-            key.mLow = id.mLow;
-            key.mSet = (i < 2) ? 0x2f4e681c : 0x00e6bce5;
-            key.mHigh = id.mHigh;
-            if (resource) {
-                resource = 0;
-                resource->Release();
+            if (typeInfo->mResourceIDs[i] != 0xffffffffffffffffULL) {
+                cResourceKey key;
+                key.mInstance = typeInfo->mResourceIDs[i];
+                key.mGroup = typeInfo->mResourceIDs[i] >> 32;
+                key.mType = (i < 2) ? 0x00e6bce5 : 0x2f4e681c;
+                if (resource) {
+                    cEffectResource* old = resource;
+                    resource = 0;
+                    old->Release();
+                }
+                manager->GetResource(&key, &resource, 0, 0, 0, 0, 0, 0);
             }
-            manager->GetResource(&key, (void**)&resource, 0, 0, 0, 0, 0, 0);
         }
     }
 
@@ -1352,38 +1341,23 @@ uint32_t slot_deque::create(const cActiveCellInfo& value)
 void cDistGrid::ActivateCell(cCell* cell, int level, float minHeight, float maxHeight,
                              int face, unsigned x, unsigned y)
 {
-    cActiveCellInfo info;
-    cell->mActiveSlot = (short)mActiveCellSlots.create(info);
+    cell->mActiveSlot = (short)mActiveCellSlots.create(cActiveCellInfo());
 
-    cLevelInfo* pLevel = mLevelInfo + level;
-    int count = (int)(pLevel->mEffectInfo.mpEnd - pLevel->mEffectInfo.mpBegin);
-    if (count <= 0)
-        return;
-
-    AutoRefCount_s00f65070<cIVisualEffect_s>* pSlot = mActiveCellSlots.at(cell->mActiveSlot)->mData.mEffects;
-    cCellEffectInfo* pInfo = pLevel->mEffectInfo.mpBegin;
-    for (int i = 0; i < count; i++, pInfo++, pSlot++) {
-        char type = pInfo->mDistributeType;
-        if (pInfo->mEffectIndex < 0)
-            continue;
-        if (maxHeight < pInfo->mMinHeight)
-            continue;
-        if (pInfo->mMaxHeight < minHeight)
-            continue;
-        if (type >= 0) {
-            if (type < 9 || (cell->mTypeMask & 0x7fff) == 0) {
-                if ((cell->mTypeMask & (1 << type)) == 0)
-                    continue;
+    const cLevelInfo& levelInfo = mLevelInfo[level];
+    cActiveCellInfo& cellInfo = mActiveCellSlots.at(cell->mActiveSlot)->mData;
+    const int count = (int)levelInfo.mEffectInfo.size();
+    for (int i = 0; i < count; ++i) {
+        const cCellEffectInfo& effectInfo = levelInfo.mEffectInfo.mpBegin[i];
+        const bool active = effectInfo.mEffectIndex >= 0
+            && maxHeight >= effectInfo.mMinHeight && effectInfo.mMaxHeight >= minHeight
+            && (effectInfo.mDistributeType < 0 || (effectInfo.mDistributeType >= 9 && (cell->mTypeMask & 0x7fff) != 0) || (cell->mTypeMask & (1 << effectInfo.mDistributeType)) != 0);
+        if (active) {
+            AutoRefCount_s00f65070<cIVisualEffect_s>& effect = cellInfo.mEffects[i];
+            effect = CreateEffect((cDistributeWorldExt_00a92d90*)mWorld, effectInfo);
+            if (cellInfo.mEffects[i]) {
+                SetupEffect(effectInfo, effect, *cell, level, face, x, y);
+                effect->Start(0);
             }
-        }
-
-        AutoRefCount_s00f65070<cIVisualEffect_s>& slot = *pSlot;
-        cIVisualEffect_s* effect =
-            ((cEffectsWorld*)mWorld)->CreateVisualEffect(pInfo->mEffectIndex, mCollectionIndex, 0);
-        slot = effect;
-        if (slot.mpObject) {
-            SetupEffect(*pInfo, slot.mpObject, *cell, level, face, x, y);
-            slot.mpObject->Start(0);
         }
     }
 }
@@ -1536,7 +1510,6 @@ extern const Vec3_s00f6_60d0 g_16c95f8;
 extern const Matrix3_s0041_cb40 g_16c9674;
 extern const Vec3_s00f6_60d0 g_15b0cc8;
 extern const Vec3_s00f6_60d0 g_15b0cd4;
-extern const Vec3_s00f6_60d0 g_16c9638;
 extern const Matrix3_s0041_cb40 g_16c9614;
 extern const float g_1485720;
 struct Cell_s00f6_60d0 { char data[0x18]; };
@@ -1586,7 +1559,7 @@ DistCell* DistCell::Construct()
     ma0 = 0;
     ma4 = -1;
     mPairA8.Reset();
-    mVecAc = g_16c9638;
+    mVecAc = *(const Vec3_s00f6_60d0*)&ZERO;
     mb8 = g_1485720;
     mMatrixBc.Assign(g_16c9614);
     Cell_s00f6_60d0* fresh = new (g_148f4f4, 0, 0, 0, 0) Cell_s00f6_60d0[mCellCount * 6];

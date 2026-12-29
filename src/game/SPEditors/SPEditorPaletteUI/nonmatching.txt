@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005cb5a0 505 cSPPaletteUI::Init: frame/size close; push_back of AutoRefCount locals reloads from memory where original reuses the register, loop-local slot order differs [samecode DIFF (cSPUILayout::Init takes Key const& in the module where the slice's stub took a Key*); equiv UNSUPPORTED before and after (harness cannot synthesize a valid cSPUILayout)]

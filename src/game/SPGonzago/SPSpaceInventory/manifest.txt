@@ -24,6 +24,7 @@
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ?WriteItemList@@YA_NPAXPAURawPtrVec@@@Z  00c875f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ?SetPropList@cSpaceInventoryItem@@QAEXPAVcPropertyList@@@Z  00c877f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ?Duplicate@cSpaceInventoryItem@@UAEXPAPAV1@@Z  00c87880  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceInventory.cpp  ?CreateItem@port_00c878d0@@YAXPAPAVcSpaceInventoryItem@@I@Z  00c878d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ??0cSpaceInventory@@QAE@XZ  00c87b20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ??1cSpaceInventory@@UAE@XZ  00c87be0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ?RemoveItem@cSpaceInventory@@UAE_NPAVcSpaceInventoryItem@@@Z  00c87d80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -34,3 +35,7 @@
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ?func40h@cSpaceInventory@@QAE_NXZ  00c87cc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ?AddCargoSlots@cSpaceInventory@@UAEXH@Z  00c88310  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ??1cSpaceInventoryItem@@UAE@XZ  00c87770  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceInventory.cpp  ?Read@cSpaceInventoryItem@@UAE_NPAX@Z  00c879a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceInventory.cpp  ?AddItem@cSpaceInventory@@UAE_NPAVcSpaceInventoryItem@@0_N@Z  00c88060  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceInventory.cpp  ?TakeFromInventory@cSpaceInventory@@QAE_NIPAU?$AutoRefCount@VcSpaceInventoryItem@@@@H@Z  00c87df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceInventory.cpp  ?WriteEntryList@@YAPAXAAUcWriteStream_s00c87c00@@AAUcEntryList_s00c87c00@@@Z  00c87c00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

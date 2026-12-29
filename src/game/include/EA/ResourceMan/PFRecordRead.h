@@ -11,13 +11,14 @@
 #include "EA/ResourceMan/PFRecordInfo.h"
 #include "EA/Thread/AtomicInt.h"
 
+namespace EA { namespace IO { class SharedPointer; } }
 namespace EA { namespace ResourceMan { class Database; class DatabasePackedFile; class Key; } }
 
 namespace EA {
 namespace ResourceMan {
 
 // dev size 0x68 -> retail size 0x70 (override)
-// evidence: override applied: retail PFRecordRead is 0x70 (dev 0x68); the +8 is unexplained (leafsizes.py); placed at the end pending a byte-exact user
+// evidence: override applied: retail PFRecordRead is 0x70 (dev 0x68): a 0x200-byte read buffer and its file position precede the memory stream
 #pragma pack(push, 8)
 class PFRecordRead : public EA::ResourceMan::PFRecordBase /* +0x0 */, public EA::IO::IStream /* +0x20 */ {
  public:
@@ -53,17 +54,19 @@ class PFRecordRead : public EA::ResourceMan::PFRecordBase /* +0x0 */, public EA:
 
   PFRecordRead(EA::ResourceMan::PFRecordRead const &, EA::ResourceMan::Key const &, EA::ResourceMan::DatabasePackedFile *); // 0x008dcc80
   PFRecordRead(EA::ResourceMan::PFRecordInfo const &, EA::ResourceMan::Key const &, EA::ResourceMan::DatabasePackedFile *); // 0x008dcdc0
+  EA::IO::SharedPointer * GetBuffer();                                   // 0x008dc5e0
   void LoadOnDemand();                                                   // dev only, protected
   PFRecordRead(EA::ResourceMan::Key const &, EA::ResourceMan::DatabasePackedFile *); // dev only
 
  public:  // data (retail offsets)
-  EA::IO::MemoryStream mStreamMemory;                          // 0x024 relaid
-  EA::ResourceMan::PFRecordInfo mRecordInfo;                   // 0x048 relaid
-  unsigned int mnPosition;                                     // 0x058 relaid
-  unsigned int mnSize;                                         // 0x05c relaid
-  unsigned char mStreamFlags;                                  // 0x060 relaid
-  EA::Thread::AtomicInt<int> mnOpenCount;                      // 0x064 relaid
-  unsigned char mUnknown68[8];                                 // 0x068 relaid
+  void* mpReadBuffer;                                          // 0x024 relaid
+  unsigned int mnReadBufferPosition;                           // 0x028 relaid
+  EA::IO::MemoryStream mStreamMemory;                          // 0x02c relaid
+  EA::ResourceMan::PFRecordInfo mRecordInfo;                   // 0x050 relaid
+  unsigned int mnPosition;                                     // 0x060 relaid
+  unsigned int mnSize;                                         // 0x064 relaid
+  unsigned char mStreamFlags;                                  // 0x068 relaid
+  EA::Thread::AtomicInt<int> mnOpenCount;                      // 0x06c relaid
 };
 #pragma pack(pop)
 // sizeof(PFRecordRead) expected 0x70 (unverified)

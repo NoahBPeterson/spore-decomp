@@ -29,7 +29,6 @@ u32  __cdecl FUN_011f6980();
 void __cdecl FUN_011f6e80();
 void __cdecl FUN_011fcee0(void* buf, u32 flags);
 void __cdecl FUN_011fcde0(void* buf, u32 flags);
-void __cdecl FUN_012057f0();
 void FUN_011fb220(); void FUN_011fb1c0(); void FUN_011fb1f0(); void FUN_011fa370();
 void FUN_011fa310(); void FUN_011fa630(); void FUN_011fa4f0(); void FUN_011fa5a0();
 void FUN_011fa480(); void FUN_011fa6d0(); void FUN_011fa8c0(); void FUN_011fa8f0();
@@ -41,7 +40,6 @@ void FUN_011fc3d0(); void FUN_011fae40(); void FUN_011fcc70(); void FUN_011faea0
 void FUN_011faf00(); void FUN_011faf30(); void FUN_011faf60(); void FUN_011fc470();
 void FUN_011faf90(); void FUN_011fb030(); void FUN_011fb0f0(); void FUN_011fbce0();
 void FUN_011fbda0(); void FUN_011fbbf0(); void FUN_011fa410();
-void* __cdecl ArenaTypeRegGetType(int type);    // 0x11e22c0
 struct Obj2270 { int Method(int h); };           // 0x11e2270 (__thiscall)
 
 // matrix multiply/transpose helpers (D3DX); cdecl with pointer args
@@ -338,15 +336,6 @@ __declspec(noinline) Shader* __cdecl GetDefaultShader()
     }
     g_defaultShader.m_refCount++;
     return &g_defaultShader;
-}
-
-// ===========================================================================
-// @ 0x011f4e70
-void __cdecl RegisterArenaReadCallbacks()
-{
-    void* t = ArenaTypeRegGetType(0x20006);
-    *(void**)((char*)t + 0xc) = (void*)&FUN_012057f0;
-    *(u32*)((char*)t + 0x10) = 0;
 }
 
 // ===========================================================================

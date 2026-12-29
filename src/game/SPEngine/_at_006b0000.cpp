@@ -268,14 +268,119 @@ struct WString {                                                  // eastl::basi
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    const wchar_t* data() const { return mpBegin; }
+    int length() const { return (int)(mpEnd - mpBegin); }
 };
-namespace SP { template <class T> struct SPVector { void insert(T* pos, uint32_t n, const T& value); }; }
-struct WVector {                                                  // eastl::vector<wchar_t>
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void insert(wchar_t* pos, uint32_t n, const wchar_t& value) { ((SP::SPVector<uint16_t>*)this)->insert((uint16_t*)pos, n, (const uint16_t&)value); }   // 0x006b6f80
+namespace SP {
+// The vector of SPStringManager.cpp, which defines the out-of-line members.
+extern "C" char const kEastlAllocFile[];   // the path of EASTL/allocator.h
+template <class T> struct SPVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+
+    SPVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SPVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    static void Free(T* p) { operator delete[](p); }
+    void insert(T* pos, uint32_t n, const T& value);   // 0x006b6f80 for uint16_t
+    void erase(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+    }
+    __forceinline void resize(uint32_t n)
+    {
+        const uint32_t size = mpEnd - mpBegin;
+        const T zero = 0;
+        if (n > size)
+            insert(mpEnd, n - size, zero);
+        else
+            erase(mpBegin + n, mpEnd);
+    }
 };
+// 0x006b6f80, the body of SPStringManager.cpp. It is here as well because the compiler saw it when it built
+// LocaleStringToLower: it shows that the vector's address is not kept, so the members need not be read again after later calls.
+namespace port_6f80 {
+template <class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template <class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template <class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template <class T>
+static __forceinline void FillWords(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template <class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+template <class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[]((int)(nNewSize * sizeof(T)), "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            Vec::Free(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_6f80
+template <class T> __declspec(noinline) void SPVector<T>::insert(T* pos, uint32_t n, const T& value)
+{
+    port_6f80::InsertWords(this, pos, n, value);
+}
+}  // namespace SP
+static inline uint32_t CharStrlen(const wchar_t* text)
+{
+    const wchar_t* end = text;
+    while (*end)
+        ++end;
+    return (uint32_t)(end - text);
+}
 struct MatX {
     uint16_t flags;
     uint16_t count;
@@ -394,7 +499,6 @@ struct cTransform {
     Matrix3  rot;
     void PreRotate(Matrix3_s005b_5110 const&);  // 0x005b51b0
 };
-extern const float        DAT_016062b8_s006b_a2f0;                             // 0x16062b8
 extern const float        DAT_016062bc_s006b_a2f0;                             // 0x16062bc
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
 extern "C" const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
@@ -402,7 +506,12 @@ extern "C" void* __cdecl Matrix33FromAxisAngle(Matrix3*, int, float) throw(...);
 namespace SP {
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to);   // 0x0069b1c0
 }
-Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
+// A matrix seen as three rows, and the one-pointer handle the multiply takes by value (the handle is inferred from
+// how retail passes and reloads the pointer; its real name is unknown).
+struct MatrixRow { float x, y, z; MatrixRow() {} };
+struct MatrixRows { MatrixRow row[3]; MatrixRows() {} };
+struct MatrixHandle { const MatrixRows* mpMatrix; };
+MatrixRows& __cdecl FUN_006ba620(MatrixRows& dst, MatrixHandle other);   // 0x006ba620
 // The transform callee sits in another translation unit in the original build, so callers see only
 // its prototype: declared opaque here so the compiler keeps `this`/`other` in callee-saved registers.
 Matrix3* __cdecl FUN_006ba620_ext(Matrix3* dst, const float* other);
@@ -474,20 +583,6 @@ struct LogManager {
     LogReporterPtr m24;          // 0x24
     LogManager(void* p);
 };
-struct XFormMat {
-    uint8_t  mFlags;        // 0x00
-    uint8_t  mPad01[0x13];  // 0x01
-    Matrix3  mRot;          // 0x14
-};
-#define XFORM_APPLY(P, V)                                                             \
-    do {                                                                              \
-        if (((P)->mFlags & 2) != 0) {                                                 \
-            float fx = (V)[0], fy = (V)[1], fz = (V)[2];                              \
-            (V)[0] = (((P)->mRot.m[3] * fy + (P)->mRot.m[6] * fz) + (P)->mRot.m[0] * fx); \
-            (V)[1] = (((P)->mRot.m[1] * fx + (P)->mRot.m[4] * fy) + (P)->mRot.m[7] * fz); \
-            (V)[2] = (((P)->mRot.m[2] * fx + (P)->mRot.m[5] * fy) + (P)->mRot.m[8] * fz); \
-        }                                                                             \
-    } while (0)
 // ---- items of slice s006ba2f0 end
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -498,17 +593,61 @@ int   __cdecl Sprintf8(char* buf, const char* fmt, ...);                        
 namespace EA { eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_t count); }   // 0x0093c5a0
 namespace eastl {
 template <class It1, class It2> It1 search(It1 first1, It1 last1, It2 first2, It2 last2);   // 0x005e8ff0
-template <class T> class basic_string_s005f_7da0 { public: basic_string_s005f_7da0& replace(T* f1, T* l1, const T* f2, const T* l2); };   // 0x005f8400
+template <class T> class basic_string_s005f_7da0 { public: __declspec(noalias) basic_string_s005f_7da0& replace(T* f1, T* l1, const T* f2, const T* l2); };   // 0x005f8400
 }
+// eastl::basic_string<wchar_t> as FUN_006bb1c0 uses it.
 struct CWStr {
-    wchar16_s006b_b1c0* mpBegin;
-    wchar16_s006b_b1c0* mpEnd;
-    wchar16_s006b_b1c0* mpCapacity;
-    void replace(wchar16_s006b_b1c0* f1, wchar16_s006b_b1c0* l1, const wchar16_s006b_b1c0* f2, const wchar16_s006b_b1c0* l2) { ((eastl::basic_string_s005f_7da0<wchar_t>*)this)->replace(f1, l1, f2, l2); }
-    ~CWStr()
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+
+    __forceinline explicit CWStr(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & -2) > 2 && mpBegin) operator delete[](mpBegin);
+        ((cWString*)this)->RangeInitialize(text);
     }
+    __forceinline ~CWStr()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline uint32_t find(const wchar_t* text, uint32_t position, uint32_t n) const
+    {
+        if (((uint32_t)-1 - n) >= position && (position + n) <= (uint32_t)(mpEnd - mpBegin)) {
+            wchar_t* const found = eastl::search<wchar_t*, const wchar_t*>(mpBegin + position, mpEnd, text, text + n);
+            if (found != mpEnd || n == 0)
+                return (uint32_t)(found - mpBegin);
+        }
+        return (uint32_t)-1;
+    }
+    __forceinline uint32_t find(const wchar_t* text, uint32_t position = 0) const
+    {
+        return find(text, position, Length(text));
+    }
+    __forceinline CWStr& replace(uint32_t position, uint32_t n, const wchar_t* text)
+    {
+        const uint32_t length = Smaller(n, (uint32_t)(mpEnd - mpBegin) - position);
+        return (CWStr&)((eastl::basic_string_s005f_7da0<wchar_t>*)this)
+            ->replace(mpBegin + position, mpBegin + position + length, text, text + Length(text));
+    }
+    __forceinline void ReplaceAll(const wchar_t* text, uint32_t n, const wchar_t* replacement)
+    {
+        uint32_t position;
+        while ((position = find(text)) != (uint32_t)-1)
+            replace(position, n, replacement);
+    }
+    static __forceinline uint32_t Length(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return (uint32_t)(end - text);
+    }
+    static __forceinline const uint32_t& Smaller(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+};
+struct ResourceKeyWords {
+    unsigned mInstance, mType, mGroup;
+    __forceinline ResourceKeyWords() : mInstance(0), mType(0), mGroup(0) {}
 };
 namespace SP {
 struct string16 { wchar16_s006b_b1c0* mpBegin; wchar16_s006b_b1c0* mpEnd; wchar16_s006b_b1c0* mpCapacity; int mAllocator; };
@@ -768,35 +907,19 @@ int __cdecl FUN_006b8f00(const char* src, int* dst)
 }
 
 // @ 0x006b8f40
-void __cdecl FUN_006b8f40(void* str)
+// Lower-cases the string in place, by the rules of the user's locale.
+void __cdecl LocaleStringToLower(void* str)
 {
     WString& dst = *(WString*)str;
-    __try {
-        LCID locale = 0x400;
-        LCID local[2];
-        if (FindLocale_s0087da90(local, &DAT_015311fc)) locale = local[0];
+    SP::SPVector<uint16_t> buffer;
+    LCID locale = 0x400;                                          // LOCALE_USER_DEFAULT
+    LCID found[2];                                                // unset when the lookup fails; retail passes it on below all the same
+    if (FindLocale_s0087da90(found, &DAT_015311fc)) locale = found[0];
 
-        const wchar_t* src = dst.mpBegin;
-        int cchSrc = (int)(dst.mpEnd - dst.mpBegin);
-        int cchDest = LCMapStringW(locale, 0x100, src, cchSrc, 0, 0);
-
-        // A zero-length result still allocates one element: LCMapStringW reports
-        // failure as 0 and never as -1, so the original's cchDest + 1 == 0 guard
-        // branch (a degenerate copy) is unreachable.
-        WVector tmp = {0, 0, 0};
-        wchar_t zero = 0;
-        tmp.insert(tmp.mpBegin, (uint32_t)(cchDest + 1), zero);
-
-        LCMapStringW(locale, 0x100, src, cchSrc, tmp.mpBegin, cchDest);
-
-        wchar_t* end = tmp.mpBegin;
-        while (*end) ++end;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign(tmp.mpBegin, end);
-
-        if (tmp.mpBegin != 0 && *(int*)((char*)tmp.mpBegin - 4) != 0)
-            operator delete[](tmp.mpBegin);
-    } __except (1) {
-    }
+    const int length = LCMapStringW(locale, 0x100, dst.data(), dst.length(), 0, 0);
+    buffer.resize(length + 1);
+    LCMapStringW(found[0], 0x100, dst.data(), dst.length(), (wchar_t*)buffer.mpBegin, length);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign((wchar_t*)buffer.mpBegin, (wchar_t*)buffer.mpBegin + CharStrlen((wchar_t*)buffer.mpBegin));
 }
 
 // A cSPVector3 by value, with the operators the original inlines into the row rotations.
@@ -837,22 +960,35 @@ uint32_t BasisM::Save(void* io)
     if (f & 4) FUN_006980e0(io, &f4);
     return (uint32_t)io;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream *, unsigned short *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
 
+struct il2c_so3_s006b9230 { int m0; int m1; int m2; };
+extern "C" unsigned char g_016062b8[];
+extern "C" unsigned char g_016062bc[];
+extern "C" unsigned char g_016062c0[];
+extern "C" unsigned char g_016063f8[];
 // @ 0x006b9230
 uint32_t BasisM::Load(void* io)
 {
-    rot = DAT_016063f8_s006b_a2f0;
-    m10 = 1.0f;
-    f4 = DAT_016062b8;
-    f8 = DAT_016062bc;
-    mc = DAT_016062c0;
-    flags = 0;
-    count = 0;
-    EA::IO::ReadUint16(AsStream(io), &flags, 1, 0);
-    if (flags & 1) EA::IO::ReadInt32(AsStream(io), &m10Bits, 1, 0);
-    if (flags & 2) FUN_00698120(io, &rot);
-    if (flags & 4) FUN_00698140(io, &f4);
-    return (uint32_t)io;
+    int t1003 = (int)this;
+    memcpy((void*)(t1003 + 20), (const void*)(int)g_016063f8, 36);
+    *(float*)((char*)t1003 + 16) = 1.0f;
+    *(il2c_so3_s006b9230*)((char*)t1003 + 4) = *(il2c_so3_s006b9230*)g_016062b8;
+    *(unsigned short*)t1003 = (unsigned short)(0);
+    *(unsigned short*)((char*)t1003 + 2) = (unsigned short)(0);
+    EA::IO::ReadUint16((EA::IO::IStream *)io, (unsigned short *)t1003, 1, 0);
+    if ((unsigned char)(*(unsigned char*)t1003 & 1) != 0) {
+        EA::IO::ReadInt32((EA::IO::IStream *)io, (int *)(t1003 + 16), 1, 0);
+    }
+    if ((unsigned char)(*(unsigned char*)t1003 & 2) != 0) {
+        ((void(__cdecl*)(...))&FUN_00698120)(io, (unsigned int)(t1003 + 20));
+    }
+    if ((unsigned char)(*(unsigned char*)t1003 & 4) != 0) {
+        ((void(__cdecl*)(...))&FUN_00698140)(io, (unsigned int)(t1003 + 4));
+    }
+    return (uint32_t)(int)io;
 }
 
 typedef rw::math::fpu::Vector3Template<float, 0> AxisVector;
@@ -880,15 +1016,23 @@ void Basis3::SetFromMatrix(const Matrix44Rows& source)
     scale = (zLength + yLength + xLength) * 0.33333334f;
 }
 
+#include "cSPMatrix4.h"
+inline cSPVector3 Scaled(const cSPVector3& v, float s) { cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline void SetAxis(rw::math::fpu::Vector4Template<float, 0>& axis, const cSPVector3& v) { axis.x = v.x; axis.y = v.y; axis.z = v.z; }
+extern const float gOne_1485720;   // 1.0f
 // @ 0x006b9440
 void BasisM::Build(float* out)
 {
-    float s = m10;
-    out[0] = rot.m[0] * s; out[1] = rot.m[1] * s; out[2] = rot.m[2] * s;
-    out[4] = rot.m[3] * s; out[5] = rot.m[4] * s; out[6] = rot.m[5] * s;
-    out[8] = rot.m[6] * s; out[9] = rot.m[7] * s; out[10] = rot.m[8] * s;
-    out[12] = f4; out[13] = f8; out[14] = mc;
-    out[3] = 0.0f; out[7] = 0.0f; out[11] = 0.0f; out[15] = 1.0f;
+    const cSPTransform& self = *(const cSPTransform*)this;
+    cSPMatrix4& matrix = *(cSPMatrix4*)out;
+    SetAxis(matrix.xAxis, Scaled((const cSPVector3&)self.mRotation.xAxis, self.mScale));
+    SetAxis(matrix.yAxis, Scaled((const cSPVector3&)self.mRotation.yAxis, self.mScale));
+    SetAxis(matrix.zAxis, Scaled((const cSPVector3&)self.mRotation.zAxis, self.mScale));
+    (cSPVector3&)matrix.wAxis = self.mTranslation;
+    matrix.xAxis.w = 0.0f;
+    matrix.yAxis.w = 0.0f;
+    matrix.zAxis.w = 0.0f;
+    matrix.wAxis.w = gOne_1485720;
 }
 
 // @ 0x006b9510
@@ -967,49 +1111,41 @@ void __cdecl FUN_006b9dc0(const XformKernel* xf, int count, float* p, int stride
 // @ 0x006ba2f0
 void __cdecl FUN_006ba2f0(void* ctx, int count, char* data, int stride)
 {
-    XFormMat* p = (XFormMat*)ctx;
-    if (((p->mFlags >> 1) & 1) == 0) return;
+    const XformKernel* xf = (const XformKernel*)ctx;
+    if (!(Bit(xf->flags, 1) & 1)) return;
 
-    int done = 0;
-    if (count > 3)
-    {
-        unsigned int blocks = ((unsigned int)(count - 4) >> 2) + 1;
-        done = (int)(blocks * 4);
-        do
-        {
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            --blocks;
-        } while (blocks != 0);
-    }
-    if (done < count)
-    {
-        int remaining = count - done;
-        do
-        {
-            XFORM_APPLY(p, (float*)data); data += stride;
-        } while (--remaining != 0);
+    for (int i = 0; i < count; ++i) {
+        if (xf->flags & 2) {
+            float* point = (float*)data;
+            const float* matrix = xf->m;
+            float z = point[2], y = point[1], x = point[0];
+            MatrixRow result;
+            result.x = (matrix[3] * y + matrix[6] * z) + x * matrix[0];
+            result.y = matrix[1] * x + matrix[4] * y + matrix[7] * z;
+            result.z = matrix[2] * x + matrix[5] * y + matrix[8] * z;
+            point[0] = result.x;
+            point[1] = result.y;
+            point[2] = result.z;
+        }
+        data += stride;
     }
 }
 
 // @ 0x006ba620
-Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other)
+MatrixRows& __cdecl FUN_006ba620(MatrixRows& dst, MatrixHandle other)   // dst = dst * other
 {
-    float r[9];
-    r[0] = (dst->m[0] * other[0] + dst->m[1] * other[3]) + dst->m[2] * other[6];
-    r[1] = (dst->m[0] * other[1] + dst->m[1] * other[4]) + dst->m[2] * other[7];
-    r[2] = (dst->m[0] * other[2] + dst->m[1] * other[5]) + dst->m[2] * other[8];
-    r[3] = (dst->m[3] * other[0] + dst->m[4] * other[3]) + dst->m[5] * other[6];
-    r[4] = (dst->m[3] * other[1] + dst->m[4] * other[4]) + dst->m[5] * other[7];
-    r[5] = (dst->m[3] * other[2] + dst->m[4] * other[5]) + dst->m[5] * other[8];
-    r[6] = (dst->m[6] * other[0] + dst->m[7] * other[3]) + dst->m[8] * other[6];
-    r[7] = (dst->m[6] * other[1] + dst->m[7] * other[4]) + dst->m[8] * other[7];
-    r[8] = (dst->m[6] * other[2] + dst->m[7] * other[5]) + dst->m[8] * other[8];
-    float* d = dst->m;
-    const float* s = r;
-    for (int i = 0; i < 9; ++i) *d++ = *s++;
+    const MatrixRow& first = dst.row[0];
+    MatrixRows product;
+    product.row[0].x = first.x * other.mpMatrix->row[0].x + first.y * other.mpMatrix->row[1].x + first.z * other.mpMatrix->row[2].x;
+    product.row[0].y = first.x * other.mpMatrix->row[0].y + first.y * other.mpMatrix->row[1].y + first.z * other.mpMatrix->row[2].y;
+    product.row[0].z = first.x * other.mpMatrix->row[0].z + first.y * other.mpMatrix->row[1].z + first.z * other.mpMatrix->row[2].z;
+    product.row[1].x = dst.row[1].x * other.mpMatrix->row[0].x + dst.row[1].y * other.mpMatrix->row[1].x + dst.row[1].z * other.mpMatrix->row[2].x;
+    product.row[1].y = dst.row[1].x * other.mpMatrix->row[0].y + dst.row[1].y * other.mpMatrix->row[1].y + dst.row[1].z * other.mpMatrix->row[2].y;
+    product.row[1].z = dst.row[1].x * other.mpMatrix->row[0].z + dst.row[1].y * other.mpMatrix->row[1].z + dst.row[1].z * other.mpMatrix->row[2].z;
+    product.row[2].x = dst.row[2].x * other.mpMatrix->row[0].x + dst.row[2].y * other.mpMatrix->row[1].x + dst.row[2].z * other.mpMatrix->row[2].x;
+    product.row[2].y = dst.row[2].x * other.mpMatrix->row[0].y + dst.row[2].y * other.mpMatrix->row[1].y + dst.row[2].z * other.mpMatrix->row[2].y;
+    product.row[2].z = dst.row[2].x * other.mpMatrix->row[0].z + dst.row[2].y * other.mpMatrix->row[1].z + dst.row[2].z * other.mpMatrix->row[2].z;
+    dst = product;
     return dst;
 }
 
@@ -1070,7 +1206,7 @@ struct Transform_006ba940 {
     Vec3_006ba940 offset;
     float scale;
     Matrix3 rot;
-    Transform_006ba940() { flags = 0; count = 0; offset = (*(const Vec3_006ba940*)&DAT_016062b8_s006b_a2f0); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
+    Transform_006ba940() { flags = 0; count = 0; offset = (*(const Vec3_006ba940*)&DAT_016062b8); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
 };
 inline Vec3_006ba940 Rotate_006ba940(const Matrix3& mat, const Vec3_006ba940& v)
 {
@@ -1111,7 +1247,7 @@ struct Transform_006baa70 {
     Vec3_006baa70 offset;
     float scale;
     Matrix3 rot;
-    Transform_006baa70() { flags = 0; count = 0; offset = (*(const Vec3_006baa70*)&DAT_016062b8_s006b_a2f0); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
+    Transform_006baa70() { flags = 0; count = 0; offset = (*(const Vec3_006baa70*)&DAT_016062b8); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
 };
 inline Vec3_006baa70 Rotate_006baa70(const Matrix3& mat, const Vec3_006baa70& v)
 {
@@ -1211,72 +1347,97 @@ extern "C" void __cdecl FUN_006bae50(void) throw(...)
     p->SetFloatProperty(0x1d, 3.0f);
 }
 
+extern "C" unsigned char g_013cc6d8[];
+extern "C" unsigned char g_01409f7c[];
+extern "C" unsigned char g_01409f88[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+void __cdecl FUN_00f47380(...) throw();
+struct G1_006bb0b0 {
+    int v_l32[5];
+    __forceinline G1_006bb0b0() {
+        ((SP::cString*)((int)((int)&v_l32)))->SP::cString::cString();
+    }
+    __forceinline ~G1_006bb0b0() {
+        ((SP::cString*)((int)((int)&v_l32)))->SP::cString::~cString();
+    }
+};
+struct G0_006bb0b0 {
+    int v_l48[4];
+    __forceinline G0_006bb0b0() {
+        (*(int*)&v_l48[0]) = (int)((int)g_01667bac);
+        (*(int*)&v_l48[1]) = (int)((int)g_01667bac);
+        (*(int*)&v_l48[2]) = (int)((int)g_01667bae);
+    }
+    __forceinline ~G0_006bb0b0() {
+        int t1036;
+        int t1037;
+        int t1038;
+        int t1039;
+        t1036 = (int)((*(int*)&v_l48[2]));
+        t1037 = (int)((*(int*)&v_l48[0]));
+        t1038 = (int)(t1036 - t1037);
+        t1039 = (int)(t1038 & (int)(-2));
+        if (t1039 > (int)2) {
+            if (t1037 != (int)0) {
+                operator delete[]((void *)t1037);
+            }
+        }
+    }
+};
 // @ 0x006bb0b0
 void __cdecl FUN_006bb0b0(const wchar_t* msg, int line, int type)
 {
-    UINT uType = 0x52000;
-    if (type == 0) uType = 0x52040;
-    else if (type == 1) uType = 0x52030;
-    else if (type == 2) uType = 0x52010;
-    EStrW str;
-    EStrW_format(&str, L"%ls [%d]", msg, line);
-    MessageBoxW(0, str.mpBegin, L"Alert", uType);
+    int t1005 = 335872;
+    switch ((unsigned int)((int)(type))) {
+      case 2:
+        t1005 = 335888;
+        break;
+      case 1:
+        t1005 = 335920;
+        break;
+      case 0:
+        t1005 = 335936;
+    }
+    G0_006bb0b0 o0;
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&o0.v_l48)->sprintf((const wchar_t*)g_01409f88, msg, line);
+    int t1016 = (int)g_01409f7c;
+    {
+        G1_006bb0b0 o1;
+        bool t1021 = ((SP::cString*)&o1.v_l32)->Load((unsigned int)((-1932232315)), 131195930, 0);
+        if (t1021) {
+            t1016 = ((int)((SP::cString*)((int)((int)&o1.v_l32)))->c_str());
+        }
+        int t1028 = (o0.v_l48[0]);
+        ((void (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)g_013cc6d8))(0, t1028, t1016, t1005);
+    }
 }
 
+// Shows an application message: the localized text of its name, or the text it came with. The line breaks of that
+// text are written as ~br~ while it serves as the placeholder of the localized string.
 // @ 0x006bb1c0
-extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2, const char* name) throw(...)
+extern "C" void __cdecl FUN_006bb1c0(const char* text, unsigned line, unsigned type, const char* name) throw(...)
 {
-    char buf[128];
-    const char* pName = name;
-    if (name == 0) {
-        Sprintf8(buf, "AppConfig!0x%08x", id);
-        pName = buf;
-    } else if (strstr(name, "!") == 0) {
-        Sprintf8(buf, "AppConfig!%hs", name);
-        pName = buf;
+    char buffer[128];
+    if (!name) {
+        Sprintf8(buffer, "AppConfig!0x%08x", line);
+        name = buffer;
+    } else if (!strstr(name, "!")) {
+        Sprintf8(buffer, "AppConfig!%hs", name);
+        name = buffer;
     }
+    ResourceKeyWords key;
+    SPKeyFromName((ResKey*)&key, name, 0, 0);
 
-    unsigned key[3] = { 0, 0, 0 };
-    SPKeyFromName((ResKey *)key, pName, 0, 0);
+    CWStr message(((CWStr(__cdecl*)(const char*, size_t))EA::ConvertToString16)(text, (size_t)-1).mpBegin);
+    message.ReplaceAll(L"\\n", 2, L"~br~");
 
-    char conv[12];
-    void* r = EA::ConvertToString16((eastl::string16*)conv, src, 0xffffffff);
-    CWStr wstr;
-    ((cWString*)&wstr)->RangeInitialize(*(const wchar16_s006b_b1c0**)r);
-
-    // replace every L"\n" with L"~br~".
-    while (true) {
-        unsigned hayLen = (unsigned)(wstr.mpEnd - wstr.mpBegin);
-        unsigned nLen = 1;
-        if (hayLen < nLen) break;
-        wchar16_s006b_b1c0* m = eastl::search<wchar16_s006b_b1c0*, const wchar16_s006b_b1c0*>(wstr.mpBegin, wstr.mpEnd, L"\n", L"\n" + nLen);
-        if (m == wstr.mpEnd && nLen != 0) break;
-        long pos = (long)(m - wstr.mpBegin);
-        if (pos == -1) break;
-        unsigned remaining = hayLen - (unsigned)pos;
-        unsigned take = remaining < nLen ? remaining : nLen;
-        wstr.replace(wstr.mpBegin + pos, wstr.mpBegin + pos + take, L"~br~", L"~br~" + 4);
-    }
-
-    SP::cString str;
-    bool ok = str.Load(key[2], key[0], 0);
-    if (!ok) {
-        // fallback: replace every L"~br~" with L"\n".
-        while (true) {
-            unsigned hayLen = (unsigned)(wstr.mpEnd - wstr.mpBegin);
-            unsigned nLen = 4;
-            if (hayLen < nLen) break;
-            wchar16_s006b_b1c0* m = eastl::search<wchar16_s006b_b1c0*, const wchar16_s006b_b1c0*>(wstr.mpBegin, wstr.mpEnd, L"~br~", L"~br~" + nLen);
-            if (m == wstr.mpEnd && nLen != 0) break;
-            long pos = (long)(m - wstr.mpBegin);
-            if (pos == -1) break;
-            unsigned remaining = hayLen - (unsigned)pos;
-            unsigned take = remaining < nLen ? remaining : nLen;
-            wstr.replace(wstr.mpBegin + pos, wstr.mpBegin + pos + take, L"\n", L"\n" + 1);
-        }
-        FUN_006bb0b0(wstr.mpBegin, id, arg2);
+    SP::cString localized;
+    if (localized.Load(key.mGroup, key.mInstance, message.mpBegin)) {
+        FUN_006bb0b0(localized.c_str(), line, type);
     } else {
-        FUN_006bb0b0(str.c_str(), id, arg2);
+        message.ReplaceAll(L"~br~", 4, L"\\n");
+        FUN_006bb0b0(message.mpBegin, line, type);
     }
 }
 

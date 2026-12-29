@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/EAStreamNull.cpp  ?FUN_0093c420@@YGHHH@Z  0093c420  /O2 /MD /Gy /TP /Isrc/game/include

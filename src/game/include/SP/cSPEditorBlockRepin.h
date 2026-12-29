@@ -2,6 +2,7 @@
 #ifndef GAME_SP_CSPEDITORBLOCKREPIN_H
 #define GAME_SP_CSPEDITORBLOCKREPIN_H
 #include "game/types.h"
+#include "SP/cSPEditorModel.h"
 extern float g_zero;                 // 0x1485378
 struct Vector3T_s0049_fbd0 {
     float x, y, z;
@@ -74,11 +75,7 @@ struct cSPEditorBlock_s0049_fbd0 {
     void SetUserOrientation(cSPMatrix3_s0049_fbd0 m);               // @ 0x43ffa0
     float* GetBBox(float* out, int, int, int);   // @ 0x44ae00
 };
-struct cSPEditorModel_s0049_fbd0 {
-    cSPEditorBlock_s0049_fbd0* GetBlock(int i);             // @ 0x4accb0
-    int GetBlockCount();                         // @ 0x4accf0
-    bool UsingSymmetry();                           // @ 0x4adc40
-    float FUN_4adaa0();                          // @ 0x4adaa0
+struct cSPEditorModel_s0049_fbd0 : public SP::cSPEditorModel {
 };
 struct cSPEditorLimbStructure {
     char d[0x58];

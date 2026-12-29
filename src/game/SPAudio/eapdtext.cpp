@@ -11,6 +11,7 @@
 #include <string.h>
 #include "EA/Variant.h"
 #include <stdarg.h>
+void NoOp(void);   // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; }}}
 namespace EA { namespace Audio { namespace Eapd { void binbuf_add(EA::Audio::Eapd::t_binbuf *, int, EA::Audio::Eapd::t_atom const *); }}}
@@ -321,12 +322,12 @@ extern t_widgetbehavior text_widgetbehavior; // 0x01554364
 extern t_class* gpCanvasClass;               // 0x01675490
 t_class* gpTextClass = 0;                 // 0x016754f0
 t_class* gpGatomClass = 0;                // 0x016754f4
-extern char     gpObjTextPd[];              // 0x016753e8
+extern t_class* pd_objectmaker;             // 0x016753e8
 extern "C" void*    pd_newest;              // 0x016753f4
 t_class* gpTextInletClass = 0;            // 0x0167582c
 t_class* gpTextOutletClass = 0;           // 0x01675830
 extern t_symbol gSymbolSymbol;                    // 0x01675894
-extern t_symbol s_;                          // 0x0167589c
+extern t_symbol gEmptySymbol;                          // 0x0167589c
 extern "C" int      gOutletCount;  // 0x0167545c
 
 static t_symbol gGensymScratch;
@@ -366,7 +367,7 @@ static __forceinline float atom_getfloatarg(int which, int argc, t_atom* argv)  
 {
     return ::atom_getfloat_at(which, argc, reinterpret_cast< ::Atom*>(argv));
 }
-t_symret atom_getsymbolarg(int which, int argc, t_atom* argv);                // the same function, returning by value
+#define atom_getsymbolarg ((t_symret (*)(int, int, t_atom*))&atom_getsymbol_at)   // the same function, returning by value
 
 void      outlet_symbol(t_outlet* o, t_symbol s);                            // 0x00a49df0
 struct t_object;
@@ -423,9 +424,9 @@ int       text_ypix(t_text* x, t_glist* gl);                                 // 
 int       sys_fontwidth(int font);                                           // 0x00a4d2e0
 int       sys_fontheight(int font);                                          // 0x00a4d310
 int       sys_hostfontsize(int font);                                        // 0x00a4d2b0
-void      sys_gui(const char* fmt, ...);                                     // 0x00c2e4e0
-void      sys_queuegui(void* client, t_glist* glist, void* fn);              // 0x00c2e4e0
-void      sys_unqueuegui(void* x);
+#define sys_gui ((void (*)(const char* fmt, ...))&::NoOp)   // 0x00c2e4e0
+#define sys_queuegui ((void (*)(void*, t_glist*, void*))&::NoOp)   // 0x00c2e4e0
+#define sys_unqueuegui ((void (*)(void*))&::NoOp)   // 0x00c2e4e0
 void      gfxstub_deleteforkey(void* key);                                   // 0x00a4c170
 
 extern "C" void      clock_free(void* c) throw(...);                                               // 0x00a49260
@@ -520,7 +521,7 @@ static void canvas_objtext(t_glist* gl, int xpix, int ypix, int selected, t_binb
     pd_newest = 0;
     FUN_00a4a470(gl);
     EA::Audio::Eapd::canvas_getargs(&argc, (int*)&argv);
-    binbuf_eval(b, gpObjTextPd, argc, argv);
+    binbuf_eval(b, (char*)&pd_objectmaker, argc, argv);
     if (binbuf_getnatom(b)) {
         if (!pd_newest) {
             // couldn't create: the text is only fetched for a message that retail no longer prints
@@ -709,6 +710,49 @@ void clock_free_msg(t_message* x)
     clock_free(x->m_clock);
 }
 
+// @ 0x00a4fa40
+// Pure Data's canvas_msg: makes a message box, from saved arguments or at the mouse.
+extern t_class* spMessageClass;       // 0x016754fc
+extern t_class* spMessresponderClass; // 0x016754f8
+t_clock* clock_new(void* owner, void* fn); // 0x00a49080
+
+void canvas_msg(void* gl, t_symbol, int argc, t_atom* argv)
+{
+    t_message* x = static_cast<t_message*>(static_cast<t_text*>(EA::Audio::Eapd::pd_new(spMessageClass)));
+    if (!x)
+        return;
+
+    x->m_sender.mr_pd = spMessresponderClass;
+    x->m_sender.mr_outlet = outlet_new(x, s_float);
+    x->te_width = 0;
+    x->te_type = T_MESSAGE;
+    x->te_binbuf = binbuf_new();
+    x->m_glist = static_cast<t_glist*>(gl);
+    x->m_clock = clock_new(x, (void*)message_tick);
+    if (argc > 1) {
+        x->te_xpix = atom_getfloatarg(0, argc, argv);
+        x->te_ypix = atom_getfloatarg(1, argc, argv);
+        if (argc > 2)
+            EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, argc - 2, argv + 2);
+        glist_add(static_cast<t_glist*>(gl), x);
+    } else {
+        int xpix, ypix;
+        {
+            t_symbol tmp;
+            pd_vmess(asPd(static_cast<t_glist*>(gl)), *gensym(&tmp, "editmode"), "i", 1);
+        }
+        glist_noselect(static_cast<t_glist*>(gl));
+        EA::Audio::Eapd::canvas_getlastxy(static_cast<t_glist*>(gl), &xpix, &ypix);
+        x->te_xpix = xpix - 3;
+        x->te_ypix = ypix - 3;
+        glist_add(static_cast<t_glist*>(gl), x);
+        glist_noselect(static_cast<t_glist*>(gl));
+        glist_select(static_cast<t_glist*>(gl), x);
+        FUN_00a4c690(x, static_cast<t_glist*>(gl), 1);
+        canvas_startmotion(glist_getcanvas(static_cast<t_glist*>(gl)));
+    }
+}
+
 // @ 0x00a4fba0
 // static in Pure Data: only this file calls it, so the compiler passes the address of the result in esi
 static t_symret gatom_escapit(t_symbol s)
@@ -717,7 +761,7 @@ static t_symret gatom_escapit(t_symbol s)
     r.mHash = s.mHash;
     r.mpName = s.mpName;
     char buf[1000];
-    if (s.mHash == s_.mHash) {
+    if (s.mHash == gEmptySymbol.mHash) {
         r = gensym("-");
         return r;
     }
@@ -805,12 +849,12 @@ void gatom_bang(t_gatom* x)
             }
             --gOutletCount;
         }
-        if (s_.mHash != x->a_symto.mHash && x->a_symto.mHash != x->a_symfrom.mHash)
+        if (gEmptySymbol.mHash != x->a_symto.mHash && x->a_symto.mHash != x->a_symfrom.mHash)
             pd_send_float(x->a_expanded_to, x->a_atom.a_w.a_float);
     } else if (x->a_atom.a_type == A_SYMBOL) {
         if (x->te_outlet)
             outlet_symbol(x->te_outlet, x->a_atom.a_w.a_symbol);
-        if (s_.mHash != x->a_symto.mHash && x->a_symto.mHash != x->a_symfrom.mHash)
+        if (gEmptySymbol.mHash != x->a_symto.mHash && x->a_symto.mHash != x->a_symfrom.mHash)
             pd_send_symbol(x->a_expanded_to, x->a_atom.a_w.a_symbol);
     }
 }
@@ -981,13 +1025,13 @@ void gatom_param(t_gatom* x, t_symbol, int argc, t_atom* argv)
     FUN_00a4c6d0(x, x->a_glist, 0);
     // without a "receive" name the box gets an inlet, without a "send" name an outlet
     if (!*symfrom.mpName && *x->a_symfrom.mpName) {
-        inlet_new(x, x, s_, s_);
+        inlet_new(x, x, gEmptySymbol, gEmptySymbol);
     } else if (*symfrom.mpName && !*x->a_symfrom.mpName && x->te_inlet) {
         EA::Audio::Eapd::canvas_deletelinesforio(x->a_glist, x, x->te_inlet, 0);
         inlet_free(x->te_inlet);
     }
     if (!*symto.mpName && *x->a_symto.mpName) {
-        outlet_new(x, s_);
+        outlet_new(x, gEmptySymbol);
     } else if (*symto.mpName && !*x->a_symto.mpName && x->te_outlet) {
         EA::Audio::Eapd::canvas_deletelinesforio(x->a_glist, x, 0, x->te_outlet);
         outlet_free(x->te_outlet);
@@ -1036,9 +1080,9 @@ void canvas_atom(t_glist* gl, int type, t_symbol, int argc, t_atom* argv)
     x->a_draglo = 0;
     x->a_draghi = 0;
     x->a_wherelabel = 0;
-    x->a_label = s_;
-    x->a_symfrom = s_;
-    x->a_expanded_to = s_;
+    x->a_label = gEmptySymbol;
+    x->a_symfrom = gEmptySymbol;
+    x->a_expanded_to = gEmptySymbol;
     x->a_symto = x->a_expanded_to;
     if (type == A_FLOAT) {
         x->a_atom.a_w.a_float = 0;
@@ -1070,16 +1114,16 @@ void canvas_atom(t_glist* gl, int type, t_symbol, int argc, t_atom* argv)
             pd_bind(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
         x->a_symto = gatom_unescapit(atom_getsymbolarg(8, argc, argv));
         x->a_expanded_to = canvas_realizedollar(x->a_glist, x->a_symto);
-        if (x->a_symto.mHash == s_.mHash)
+        if (x->a_symto.mHash == gEmptySymbol.mHash)
             outlet_new(x, (x->a_atom.a_type == A_FLOAT ? EA::Audio::Eapd::s_float : gSymbolSymbol));
-        if (x->a_symfrom.mHash == s_.mHash)
-            inlet_new(x, x, s_, s_);
+        if (x->a_symfrom.mHash == gEmptySymbol.mHash)
+            inlet_new(x, x, gEmptySymbol, gEmptySymbol);
         glist_add(gl, x);
     } else {
         // from the menu
         int xpix, ypix;
         outlet_new(x, (x->a_atom.a_type == A_FLOAT ? EA::Audio::Eapd::s_float : gSymbolSymbol));
-        inlet_new(x, x, s_, s_);
+        inlet_new(x, x, gEmptySymbol, gEmptySymbol);
         pd_vmess(&gl->g_pd, gensym("editmode"), "i", 1);
         glist_noselect(gl);
         EA::Audio::Eapd::canvas_getlastxy(gl, &xpix, &ypix);
@@ -1166,27 +1210,33 @@ void text_activate(t_text* x, t_glist* glist, int state)
         rtext_activate(r, state);
 }
 
+struct il2c_bf2_s00a50c70 { unsigned f : 2; };
+extern "C" unsigned char g_01554364[];
+extern "C" unsigned char g_01675490[];
 // @ 0x00a50c70
 int text_shouldvis(t_text* x, t_glist* glist)
 {
-    unsigned f = *(unsigned*)((char*)glist + 0x78);
-    do {
-        if ((f & 1) != 0)
-            break;
-        if (x->g_pd == gpCanvasClass) {
-            if ((((int*)x)[0x1e] & 0x100) != 0)
-                break;
-        }
-        else {
-            if (x->g_pd->c_wb != &text_widgetbehavior)
-                break;
-        }
-        if ((char)f >= 0)
+    int t1001 = *(int*)((char*)glist + 120);
+    if ((unsigned char)((unsigned char)t1001 & 1) == 0) {
+        int t1003 = *(int*)(char*)x;
+        do {
+            if (t1003 != (int)(*(int*)g_01675490)) {
+                if (*(int*)((char*)t1003 + 60) != (int)g_01554364) {
+                    continue;
+                }
+            } else {
+                if ((*(int*)((char*)x + 120) & 256) != 0) {
+                    break;
+                }
+            }
+            if ((t1001 & 128) != 0) {
+                if (((il2c_bf2_s00a50c70*)((char*)x + 28))->f != 1) {
+                    break;
+                }
+            }
             return 0;
-        if (((unsigned char)((int*)x)[7] & 3) != 1)
-            break;
-        return 0;
-    } while (0);
+        } while (0);
+    }
     return 1;
 }
 

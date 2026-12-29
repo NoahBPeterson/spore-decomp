@@ -32,6 +32,7 @@
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?AllocA@Tree@@QAEPAURBNode@@PAUP550@@@Z  0069e550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?CloneTree@Tree@@QAEPAURBNode@@PAU2@0@Z  0069e6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?IndexID@Tree@@QAEPAXPBI@Z  0069eb60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?f@F_ec20@@QAE_NPAUStreamIO@@IPAI@Z  0069ec20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?AllocB@Tree@@QAEPAURBNode@@PAUP_ecc0@@@Z  0069ecc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?CopyB@Tree@@QAEPAURBNode@@PAU2@0@Z  0069edb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?Nuke@Tree@@QAEXPAURBNode@@@Z  0069ee60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -45,3 +46,12 @@
 ../src/game/SPEngine/SPObjectDatabase.cpp  ??0ObjectDatabase_0069fa60@@QAE@PAUSourceDatabase_0069fa60@@@Z  0069fa60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?ok@Cdf90@@QAE_NXZ  0069df90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$??0ObjectDatabase_0069fa60@@QAE@PAUSourceDatabase_0069fa60@@@Z$0  0120d5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?onGetSPSerializable@SerCOMSerializer@@QAE_NPAPAUISerObject@@II@Z  0069e9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?loadSingleObject@SerCOMSerializer@@QAE_NPAUISerObject@@II@Z  006a0360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?SaveClassObjects@SerICOMSerializer@@QAE_NXZ  0069fb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?WriteVariant@cObjectDatabaseOStream@SP@@UAE_NABUVariant@EA@@@Z  0069d9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?onSetSPSerializable@SerCOMSerializer@@QAE_NPAUISerObject@@II@Z  006a0110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?ReadVariant@cObjectDatabaseIStream@SP@@UAE_NAAUVariant@EA@@@Z  0069d540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$?bind@S_e260@@QAE_NPAUHeld@@HD@Z$0  0120d450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$?onGetSPSerializable@SerCOMSerializer@@QAE_NPAPAUISerObject@@II@Z$0  0120d490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$?create@S_e170@@QAEDPAXPAPAXH@Z$0  01217350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

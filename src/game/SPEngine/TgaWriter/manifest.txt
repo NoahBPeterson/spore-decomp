@@ -1,0 +1,8 @@
+../src/game/SPEngine/TgaWriter.cpp  ?IsType1Or9@@YAHH@Z  007c57e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/TgaWriter.cpp  ?IsType9to11@@YAHH@Z  007c5800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/TgaWriter.cpp  ?InitViewportDesc@@YAXPAUTgaHeader@@PBXGGE@Z  007c5a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/TgaWriter.cpp  ?WriteImageFile@@YAHPADPAX@Z  007c5f00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/TgaWriter.cpp  ?FindMatch@@YAEPBEGGGW4PacketKind@@@Z  007c5920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/TgaWriter.cpp  ?NextPixelsRepeat@@YA?AW4PacketKind@@PBEGGG@Z  007c5820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/TgaWriter.cpp  ?WriteScan@@YAHPAU_iobuf@@PBUTgaHeader@@PBE@Z  007c5a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/TgaWriter.cpp  ?WriteImage@@YAIPAU_iobuf@@PBUTgaHeader@@@Z  007c5b90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

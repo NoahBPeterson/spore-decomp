@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/_at_00be0000.cpp  ?RequestGatePosition@cCityWalls@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@HH@Z  00bec460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

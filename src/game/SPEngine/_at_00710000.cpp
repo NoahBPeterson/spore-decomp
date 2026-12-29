@@ -19,6 +19,8 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
 #include "cSPVector3.h"
+#include "cSPVector4.h"
+#include "SP/cMDPrimitive.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
@@ -37,8 +39,9 @@ void* DestroyRes28(void*, void*, char*);  // 0x00714c70
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00713e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl SPKeyFromName(void* out, const void* name, int a, int b); // 0x68D840
-void __fastcall FUN_711170(void* self);                 // 0x711170
+namespace EA { namespace ResourceMan { class Key; } }
+bool __cdecl SPKeyFromNameW(EA::ResourceMan::Key* out, const wchar_t* name, unsigned a, unsigned b); // 0x68D840
+struct VecSp { void push_back(); };                      // 0x711170
 typedef bool (__cdecl* TextureFilter)(void*);
 struct MaterialManager;
 struct MaterialManager {
@@ -134,7 +137,8 @@ struct TeardownVec {
     char  pad04[0x10];
     ~TeardownVec() { EastlFreeGuarded(mpBegin); }
 };
-struct AdapterElem14 { char data[0x14]; ~AdapterElem14(); };   // 0x4E1BF0
+struct C_004e1bf0 { void FUN_004e1bf0(); };
+struct AdapterElem14 { char data[0x14]; ~AdapterElem14() { ((C_004e1bf0*)this)->FUN_004e1bf0(); } };   // 0x4E1BF0
 struct AdapterTeardown {
     char pad0[8];
     TeardownVec m8;           // +0x08
@@ -158,8 +162,8 @@ struct PairTable {
 };
 struct MatrixTable {
     char pad0[0x10c];
-    void* mpData;                           // +0x10c
-    uint32_t* Set(uint32_t index, const uint32_t* mat);
+    cSPVector4* mpData;                     // +0x10c
+    void Set(uint32_t index, const float* mat);
 };
 struct Vec4 {
     uint32_t* mpBegin;                      // +0x00
@@ -180,7 +184,7 @@ struct TElem {
     void* m0; void* m4; void* m8;
     uint32_t mC; uint32_t m10;
     TElem() : m0(0), m4(0), m8(0) {}
-    ~TElem();
+    ~TElem() { ((C_004e1bf0*)this)->FUN_004e1bf0(); }
 };
 struct AdapterCtor {
     uint32_t m0;            // +0x00
@@ -199,13 +203,12 @@ struct AdapterCtor {
 typedef unsigned int  u32;
 typedef unsigned char u8;
 void* __cdecl ea_alloc(const char* tag, unsigned size, int a, int b, const char* file, int line);
-void* __cdecl move_ret(void* dst, const void* src, unsigned n);
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
 void* __cdecl mem_copy(void* dst, const void* src, unsigned n);
 void* __cdecl mem_move(void* dst, const void* src, unsigned n);
 typedef RecordCmp Cmp4;
 #include "eastl/sort.h"   // the same comparator, as the quick sort helpers spell it
 #include "SP/MeshDataFunctions.h"
-void __cdecl adjust_heap(int* first, int hole, int length, int top, int value, Cmp4 cmp);
 int* __cdecl median3(int* a, int* b, int* c, Cmp4 cmp);
 static inline void ea_del(void* p)
 {
@@ -229,11 +232,14 @@ struct Vec20 {
 void* __cdecl alloc4(int count, const void* first, const void* last);
 void* __cdecl copy4(const void* first, const void* last, void* dst);
 void* __cdecl uninit4(void* dst, const void* first, const void* last);
+// Empty iterator-category tag that insert_range takes by value. The user-written constructor keeps
+// cl from zeroing the temporary.
+struct cIterTag { cIterTag() {} };
 struct Vec4_s0071_4f20 {
     int* mpBegin; int* mpEnd; int* mpCapacity;
     Vec4_s0071_4f20& assign(const Vec4_s0071_4f20& x);
     void  insert(int* position, const int* value);
-    void  insert_range(int* position, const int* first, const int* last, int unused);
+    void  insert_range(int* position, const int* first, const int* last, cIterTag);
 };
 void* __cdecl uninit_copy48(const void* first, const void* last, void* dst);
 void  __cdecl fill48(void* dst, unsigned n, const void* value, void* arg);
@@ -260,9 +266,9 @@ struct Vec8 {
 // ---- items of slice s00716110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // real 8-byte aligned pair vector and its element type (defined in UTFSpore_Win32/instantiate.cpp)
 struct E8 { float a, b; E8(const E8& o) : a(o.a), b(o.b) {} E8& operator=(const E8& o) { a = o.a; b = o.b; return *this; } };
-void* EASTL_Allocate(void* alloc, unsigned bytes, unsigned align, unsigned flags);   // 0x0042dee0
+__declspec(noalias) void* EASTL_Allocate(void* alloc, unsigned bytes, unsigned align, unsigned flags);   // 0x0042dee0: keeps no address it gets
 extern "C" {
-E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...);            // 0x004763a0
+extern "C" E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...);  // 0x004763a0
 }
 template <int N> inline void ScratchSlots_00476000() { unsigned int slots[N]; }
 template<class T, int A> struct AlignedPairVector {
@@ -314,11 +320,23 @@ template<class T, int A> struct AlignedPairVector {
 };
 struct Vec2 : E8 { Vec2& operator=(const Vec2& o) { a = o.a; b = o.b; return *this; } };
 struct Vec3 { float x, y, z;  Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; } };
+static __forceinline Vec3 operator-(const Vec3& a, const Vec3& b)
+{
+    Vec3 d;
+    d.x = a.x - b.x;
+    d.y = a.y - b.y;
+    d.z = a.z - b.z;
+    return d;
+}
 struct Vec8_s0071_6110 { int a, b; };
+namespace SP { class cTextureInstance; }
+template <class T> class RefPtr;
+template <class T> class EastlVector { public: void reserve(unsigned int n); };   // 0x004e0880
 template<class T> struct EAVec {
     T* mpBegin; T* mpEnd; T* mpCapacity;
-    void reserve(int n);                       // masked (eastl::vector::reserve)
-    void DoInsertValue(T* pos, const T& v);   // masked (eastl::vector::DoInsertValue)
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void reserve(int n) { ((EastlVector<RefPtr<SP::cTextureInstance> >*)this)->reserve(n); }   // 0x004e0880
+    void DoInsertValue(T* pos, const T& v);   // the retail instances are named below
     void push_back(const T& v) {
         T* p = mpEnd;
         if (p < mpCapacity) {
@@ -330,6 +348,64 @@ template<class T> struct EAVec {
         }
     }
 };
+// eastl::vector<T>::DoInsertValue. The three instances that the mesh builder calls have their bodies here as well: with
+// them in view cl knows that they keep none of the addresses they get. This shared copy is condensed and not verified
+// against retail.
+template <class V, class T> static __forceinline void InsertVectorValue(V* self, T* position, const T& value)
+{
+    if (self->mpEnd != self->mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < self->mpEnd)
+            ++source;
+        *self->mpEnd = *(self->mpEnd - 1);
+        for (T* p = self->mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++self->mpEnd;
+    } else {
+        const unsigned size = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&self->mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = self->mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != self->mpEnd; ++p, ++end)
+            *end = *p;
+        if (self->mpBegin && ((unsigned*)self->mpBegin)[-1])
+            operator delete[](self->mpBegin);
+        self->mpBegin = data;
+        self->mpEnd = end;
+        self->mpCapacity = data + capacity;
+    }
+}
+struct SpUIntVector {
+    unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity; void* mAllocator;
+    // @ 0x004558a0  (a visible copy, not verified against retail; its row is with another file)
+    __declspec(noinline) void DoInsertValue(unsigned* position, const unsigned& value) { InsertVectorValue(this, position, value); }     // 0x004558a0
+};
+struct SPVecFloat_s004553b0 {
+    float* mpBegin; float* mpEnd; float* mpCapacity; void* mAllocator;
+    // @ 0x00455660  (a visible copy, not verified against retail; its row is with another file)
+    __declspec(noinline) void VectorPushBack3(float* position, const float& value) { InsertVectorValue(this, position, value); }     // 0x00455660
+};
+template<> __forceinline void EAVec<float>::DoInsertValue(float* pos, const float& v) { ((SPVecFloat_s004553b0*)this)->VectorPushBack3(pos, v); }
+template<> __forceinline void EAVec<u32>::DoInsertValue(u32* pos, const u32& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned*)pos, (const unsigned&)v); }
+class cSPVector3;
+namespace s004b5690 { namespace eastl {
+    struct sp_vector_allocator_s5690;
+    template <class T, class A> struct vector_s5690 {
+        T* mpBegin; T* mpEnd; T* mpCapacity; void* mAllocator;
+        // @ 0x004b5ad0  (a visible copy, not verified against retail; its row is with another file)
+        __declspec(noinline) void DoInsertValue(T* position, const T& value) { InsertVectorValue(this, position, value); }     // 0x004b5ad0
+    };
+} }
+template<> __forceinline void EAVec<Vec3>::DoInsertValue(Vec3* pos, const Vec3& v)          // 0x004b5ad0
+{
+    ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue((cSPVector3*)pos, *(const cSPVector3*)&v);
+}
+template<> __forceinline void EAVec<unsigned long>::DoInsertValue(unsigned long* pos, const unsigned long& v) { ((Vec4_s0071_4f20*)this)->insert((int*)pos, (const int*)&v); }   // 0x00715350
 template<class T> struct VecSlot { EAVec<T> v; char pad[8]; };  // 0x14 bytes
 struct Elem120 { EAVec<u32> u; char p0[8]; EAVec<float> f; char p1[8]; };
 struct Elem134 {
@@ -344,7 +420,7 @@ struct MeshBuilder {
     VecSlot<Vec3> v1c;               // +0x1c
     struct AlignedPairSlot { AlignedPairVector<E8,4> v; char unused[4]; };  // 0x14 bytes
     AlignedPairSlot v30[4];          // +0x30
-    VecSlot<u32>  v80[2];            // +0x80
+    VecSlot<unsigned long> v80[2];            // +0x80
     VecSlot<u32>  vA8;               // +0xa8
     VecSlot<u32>  vBC;               // +0xbc
     char padD0[0xf8 - 0xd0];         // +0xd0
@@ -371,7 +447,7 @@ struct MeshBuilder {
     void pushV30(const Vec2& v, int index);     // 0x716780
     void resizeV8(int n, const Vec3& v);        // 0x7168c0
     void resizeV1c(int n, const Vec3& v);       // 0x716930
-    void addPair120(int elemIdx, float value, int delta);        // 0x716e40
+    void addPair120(int elemIdx, int delta, float value);        // 0x716e40
     void addBulk120(int elemIdx, int n, const int* idx, const float* vals); // 0x716ed0
     void pushV188_2(u32 v, int index);   // 0x716bf0
     void pushV188_6(u32 v, int index);   // 0x716c30
@@ -412,26 +488,29 @@ static __forceinline u32 PackColor(const Vector4& c)
 // ---- items of slice s00716110 end
 
 // ---- items of slice s007173e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned char kEastlAllocFile;                              // 0x13ebb38
+extern "C" char const kEastlAllocFile[];                                  // 0x13ebb38
+struct FloatVec { FloatVec& operator=(const FloatVec& x); };   // 0x0050d4e0
+struct Vec20B { Vec20B& operator=(const Vec20B& src); uint32_t m[5]; };   // 0x00473500
 struct VecN {
     void* mpBegin; void* mpEnd; void* mpCapacity;
-    VecN& operator=(const VecN& o);   // masked (eastl::vector<T>::operator=)
-    void insert(void* pos, void* first, void* last, int tag); // masked range insert
+    VecN& operator=(const VecN& o) { return *(VecN*)&(*(FloatVec*)this = *(const FloatVec*)&o); }   // 0x0050d4e0
+    void insert(void* pos, void* first, void* last, int tag) { ((Vec8*)this)->insert_range((char*)pos, (char*)first, (char*)last, tag); } // 0x00715630
 };
 struct VecSlotN { VecN v; char pad[8]; };   // 0x14 bytes
 struct Elem28 { VecN v0; char p0[8]; VecN v14; char p1[8]; };
-struct Elem50 { VecN v0; char p0[8]; VecN v14; char p1[8];
-                VecN v28; char p2[8]; VecN v3c; char p3[8]; };
+struct Elem50 { VecN v0; char p0[8]; Vec20B v14;
+                VecN v28; char p2[8]; Vec20B v3c; };
 struct Elem30_717820 { char data[0x30]; };
 struct Vec30 {
     Elem30_717820* mpBegin; Elem30_717820* mpEnd; Elem30_717820* mpCapacity;
-    void  insert(Elem30_717820* pos, unsigned n, const void* value);   // masked (0x715470)
     void  resize(unsigned n, const void* value);
 };
+struct Vertex3D;
+Vertex3D* __cdecl CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest);   // 0x00720250
 struct Vec18 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     void  insert(char* pos, unsigned n, const void* value);   // masked (0x722580)
-    static void move(char* first, char* last, char* dest);    // masked (0x720250), cdecl: the original sets no ecx
+    static __forceinline void move(char* first, char* last, char* dest) { CopyVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)dest); }   // 0x00720250, cdecl
     void  resize(unsigned n);
 };
 struct Vec14x4 { char pad[0x30]; VecSlotN v; };   // v at +0x30
@@ -463,10 +542,17 @@ struct SelRec50 {                   // 0x50-byte group, two 0x28 sub-records
     char   pad30[0x0c]; // +0x30
     float* pos2;        // +0x3c xyz triples
 };
+struct Empty_s0042b9e0 {};
+namespace mig_s0042b9e0 {
+    struct IntVecF { void DoInsertFromIterator(unsigned int* pos, const unsigned int* first, const unsigned int* last, Empty_s0042b9e0); };
+}
 struct IntVecF {                      // eastl::vector<int>
     int* begin; int* end; int* cap;
-    void DoInsertFromIterator(int* pos, const int* first, const int* last, int tag);   // 0x0042b9e0
-    IntVecF& assign(const IntVecF& other);                                              // 0x0050d4e0
+    void DoInsertFromIterator(int* pos, const int* first, const int* last, int)        // 0x0042b9e0
+    {
+        ((mig_s0042b9e0::IntVecF*)this)->DoInsertFromIterator((unsigned int*)pos, (const unsigned int*)first, (const unsigned int*)last, Empty_s0042b9e0());
+    }
+    IntVecF& assign(const IntVecF& other) { return *(IntVecF*)&(*(FloatVec*)this = *(const FloatVec*)&other); }   // 0x0050d4e0
 };
 struct SelRecD0 {                   // 0xd0-byte usage record
     unsigned flags;     // +0x00 accumulated use bits
@@ -484,14 +570,12 @@ struct SelRecD0 {                   // 0xd0-byte usage record
     int*     view2Cap;  // +0xb0
     char     padB4[0x08];// +0xb4
     IntVecF  remap;     // +0xbc index remap
+    int      remapAllocator[2];
 };
-struct AttrEnt {                      // 0x14-byte attribute/range entry
-    int tag;     // +0x00 attribute channel (0..9)
-    int rec;     // +0x04 owner record index
-    int begin;   // +0x08 first index into the record remap
-    int end;     // +0x0c last index into the record remap
-    int inner;   // +0x10 inner index
-};
+inline SP::cMDPrimitive::cMDPrimitive()
+    : mPrimType(SP::kMDTriangleList), mSection(0), mStart(0), mEnd(0), mSubset(0)
+{
+}
 struct SelEditor {
     char       pad00[0x08];  // +0x00
     float*     sizeBegin;    // +0x08 vertex-size triples
@@ -503,8 +587,8 @@ struct SelEditor {
     SelRecD0*  recBegin;     // +0xd0
     SelRecD0*  recEnd;       // +0xd4
     char       padD8[0x0c];  // +0xd8
-    AttrEnt*   entBegin;     // +0xe4 attribute/range entries
-    AttrEnt*   entEnd;       // +0xe8
+    SP::cMDPrimitive* primBegin;  // +0xe4
+    SP::cMDPrimitive* primEnd;    // +0xe8
     char       padEC[0x0c];  // +0xec
     char*      keyBegin;     // +0xf8 8-byte inner keys
     char*      keyEnd;       // +0xfc
@@ -551,17 +635,8 @@ static void PushU32(IntVec* v, int value)
     v->end = p + cur + 1;
     v->cap = p + ncap;
 }
-struct Span5 {                        // 0x14-byte description span
-    int tag;     // +0x00
-    int rec;     // +0x04
-    int begin;   // +0x08
-    int end;     // +0x0c
-    int inner;   // +0x10
-};
-struct Span5Vec {
-    Span5* begin; Span5* end; Span5* cap;
-    void DoInsertValue(Span5* pos, const Span5& value);     // 0x00428900
-};
+struct Rec20;
+struct Rec20Vec { __declspec(noalias) void DoInsertValue(Rec20* position, const Rec20& value); };
 // 0x004aa350: SP::evector<SP::cSPEditorPart*>::evector(unsigned, unsigned const&) — declared here
 // with the definition's exact spelling so the decorated name resolves to the SPBake definition.
 namespace SP {
@@ -586,7 +661,7 @@ extern "C" void  FUN_00714960(void*, void*, void*);       // destroy a range
 // 0x00717b30: eastl::copy_backward<AppEditor> resolves to copy_backward_impl::do_copy<AppEditor> (definition at file end)
 struct VecN_s0071_8640 {
     void* mpBegin; void* mpEnd; void* mpCapacity;
-    VecN_s0071_8640& operator=(const VecN_s0071_8640& o);                                // masked
+    VecN_s0071_8640& operator=(const VecN_s0071_8640& o) { return *(VecN_s0071_8640*)&(*(FloatVec*)this = *(const FloatVec*)&o); }   // 0x0050d4e0
     void  insert(void* pos, const void* first, const void* last, int tag); // masked range insert
 };
 struct VecSlotN_s0071_8640 { VecN_s0071_8640 v; char pad[8]; };   // 0x14 bytes
@@ -609,7 +684,14 @@ struct MeshBuilder8 {
     void addIndicesSlot6(int count, const int* values, int index, int delta);
     void finish();
 };
-struct FwdTag_719170 { FwdTag_719170() {} };
+namespace mig_s0042cbf0 {
+    struct IdHandle;
+    struct HandleEntry;
+    struct fwd_tag { fwd_tag() {} };
+    struct FixedIdVector6 { void DoAssign(const IdHandle* first, const IdHandle* last, fwd_tag); };     // 0x0042cd50
+    struct FixedEntryVector3 { void DoAssign(const HandleEntry* first, const HandleEntry* last, fwd_tag); }; // 0x0042d020
+}
+typedef mig_s0042cbf0::fwd_tag FwdTag_719170;
 static inline u32* copy_impl_719170(u32* first, u32* last, u32* result) {
     for (; first != last; ++result, ++first)
         *result = *first;
@@ -632,7 +714,10 @@ struct FixedIdVector6
     }
     void clear() { erase(mpBegin, mpEnd); }
     FixedIdVector6* Assign(const FixedIdVector6& x);               // @ 0x00719170
-    void DoAssign(const u32* first, const u32* last, FwdTag_719170); // 0x0042cd50
+    void DoAssign(const u32* first, const u32* last, FwdTag_719170 tag)
+    {
+        ((mig_s0042cbf0::FixedIdVector6*)this)->DoAssign((const mig_s0042cbf0::IdHandle*)first, (const mig_s0042cbf0::IdHandle*)last, tag);
+    }   // 0x0042cd50
 };
 typedef void (__thiscall* FixedIdDoAssignFn)(void*, const u32*, const u32*, const void*);
 struct MeshVecD0
@@ -658,7 +743,6 @@ typedef void (__thiscall* CopyCtorFn)(void*, const void*);
 typedef void (__thiscall* TailFn)(void*, u8*, u8*);
 #define ELEM_D0 0xd0
 #define ELEM_50 0x50
-void* __cdecl xmemcpy(void* d, const void* s, size_t n);          // 0x011e0744
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct Vec2_s0071_8640 { float x, y; Vec2_s0071_8640() {} Vec2_s0071_8640(const Vec2_s0071_8640& o) : x(o.x), y(o.y) {}
   Vec2_s0071_8640& operator=(const Vec2_s0071_8640& o) { x = o.x; y = o.y; return *this; } };
@@ -666,6 +750,11 @@ struct Byte4 { u8 b[4]; Byte4() { b[0] = 0; b[1] = 0; b[2] = 0; b[3] = 0; } };
 struct Vertex6 { int a[4]; int b[2]; };
 Vec2_s0071_8640 gDefaultTexCoord;      // 0x0162a4e8
 extern u32  gUVMask;               // 0x015366b8 (bitset<11> mask)
+template<> void AlignedPairVector<E8, 4>::DoInsertValue(E8* position, const E8& value);   // 0x00476000
+struct PairIF;
+template <class T, int A> struct vector_s0047_3e40 { void reserve(unsigned int n); };
+struct Pair8;
+template <class T, int A> struct vector { vector& operator=(const vector& x); };
 template <class T, class D> struct SVecBase {
     T* mpBegin; T* mpEnd; T* mpCapacity;
     SVecBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
@@ -678,7 +767,7 @@ template <class T, class D> struct SVecBase {
     ~SVecBase() { if (mpBegin && ((u32*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     int size() const { return (int)(mpEnd - mpBegin); }
     void erase(T* first, T* last) {
-        xmemcpy(first, last, (char*)mpEnd - (char*)last);
+        memcpy(first, last, (char*)mpEnd - (char*)last);
         mpEnd = mpEnd - (last - first);
     }
     void clear() { erase(mpBegin, mpEnd); }
@@ -695,7 +784,7 @@ template <class T, class D> struct SVecBase {
 struct UIntVec : SVecBase<u32, UIntVec> {
     UIntVec() {}
     explicit UIntVec(u32 n) : SVecBase<u32, UIntVec>(n) {}
-    void DoInsertValue(u32* pos, const u32& v);                    // 0x004558a0
+    void DoInsertValue(u32* pos, const u32& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned*)pos, (const unsigned&)v); }   // 0x004558a0
 };
 struct IntVec_s0071_8640 : SVecBase<int, IntVec_s0071_8640> {
     IntVec_s0071_8640() {}
@@ -703,21 +792,29 @@ struct IntVec_s0071_8640 : SVecBase<int, IntVec_s0071_8640> {
     void insert(int* pos, u32 n, const int& v);                    // 0x004cea40
 };
 struct Vec2Vec : SVecBase<Vec2_s0071_8640, Vec2Vec> {
-    void reserve(u32 n);                                           // 0x00473e40
-    void DoInsertValue(Vec2_s0071_8640* pos, const Vec2_s0071_8640& v);                  // 0x00476000
-    void assign(const Vec2Vec& o);                                 // 0x00473b00
+    void reserve(u32 n) { ((vector_s0047_3e40<PairIF, 4>*)this)->reserve(n); }                  // 0x00473e40
+    void DoInsertValue(Vec2_s0071_8640* pos, const Vec2_s0071_8640& v)                          // 0x00476000
+    {
+        ((AlignedPairVector<E8, 4>*)this)->DoInsertValue((E8*)pos, *(const E8*)&v);
+    }
+    void assign(const Vec2Vec& o) { *(vector<Pair8, 4>*)this = *(const vector<Pair8, 4>*)&o; }  // 0x00473b00
 };
 struct Byte4Vec : SVecBase<Byte4, Byte4Vec> {
-    void reserve(u32 n);                                           // 0x00714cd0
-    void DoInsertValue(Byte4* pos, const Byte4& v);                // 0x00715350
-    void assign(const Byte4Vec& o);                                // 0x00715250
+    void reserve(u32 n) { ((Vec4*)this)->Reserve(n); }             // 0x00714cd0
+    void DoInsertValue(Byte4* pos, const Byte4& v) { ((Vec4_s0071_4f20*)this)->insert((int*)pos, (const int*)&v); }   // 0x00715350
+    void assign(const Byte4Vec& o) { ((Vec4_s0071_4f20*)this)->assign(*(const Vec4_s0071_4f20*)&o); }   // 0x00715250
 };
 template <class V> struct Slot { V v; u32 pad[2]; };
 struct VertexVec {
     Vertex6* mpBegin; Vertex6* mpEnd; Vertex6* mpCapacity;
     void resize(u32 n);                                            // 0x00717890 masked
 };
-void __cdecl SortVertexOrder(int* first, int* last, VertexVec* verts);   // 0x00717960
+static __forceinline void SortVertexOrder(int* first, int* last, VertexVec* verts)   // 0x00717960
+{
+    RecordCmp c;
+    c.mpBase = (const uint32_t**)verts;
+    eastl::sort<int, RecordCmp>(first, last, c);
+}
 struct Section {
     u32 flags; int count; char pad8[0x28];
     Slot<IntVec_s0071_8640> tex[4];    // +0x30
@@ -756,7 +853,7 @@ struct ElemD0
     void* mpAux;         // +0x0c  auxiliary pointer forwarded to the range helpers
     u8    pad10[0xd0 - 0x10];
     ElemD0(const ElemD0& other);   // 0x00716110
-    ~ElemD0();
+    ~ElemD0() { ((AdapterTeardown*)this)->~AdapterTeardown(); }   // 0x007146c0
 };
 // ---- items of slice s00718640 end
 
@@ -817,7 +914,7 @@ struct AutoRef_719890 {
         return *this;
     }
 };
-struct FwdTag_719890 { FwdTag_719890() {} };
+typedef mig_s0042cbf0::fwd_tag FwdTag_719890;
 static inline uint32_t* copy_impl_719890(uint32_t* first, uint32_t* last, uint32_t* result) {
     for (; first != last; ++result, ++first)
         *result = *first;
@@ -838,7 +935,10 @@ struct FixedIdVector6_s0071_9620 {
         return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
-    void DoAssign(const uint32_t* first, const uint32_t* last, FwdTag_719890); // 0x0042cd50
+    void DoAssign(const uint32_t* first, const uint32_t* last, FwdTag_719890 tag)
+    {
+        ((mig_s0042cbf0::FixedIdVector6*)this)->DoAssign((const mig_s0042cbf0::IdHandle*)first, (const mig_s0042cbf0::IdHandle*)last, tag);
+    }   // 0x0042cd50
     FixedIdVector6_s0071_9620& operator=(const FixedIdVector6_s0071_9620& x) {
         if (this != &x) {
             clear();
@@ -853,7 +953,10 @@ struct FixedEntryVector3 {
     void* mpCapacity;
     uint32_t mPad[15];
     void erase(void* first, void* last);                                 // 0x004772a0
-    void DoAssign(const void* first, const void* last, FwdTag_719890);   // 0x0042d020
+    void DoAssign(const void* first, const void* last, FwdTag_719890 tag)
+    {
+        ((mig_s0042cbf0::FixedEntryVector3*)this)->DoAssign((const mig_s0042cbf0::HandleEntry*)first, (const mig_s0042cbf0::HandleEntry*)last, tag);
+    }   // 0x0042d020
     FixedEntryVector3& operator=(const FixedEntryVector3& x) {
         if (this != &x) {
             erase(mpBegin, mpEnd);
@@ -942,16 +1045,11 @@ extern "C" const float   g_angleStep;   // 0x0162a8e0  (2*pi)
 struct IVt {
     void** mpVtbl;      // +0x0
 };
-typedef void (__thiscall* Fn0)(IVt*);
-typedef void (__thiscall* Fn1)(IVt*, int);
-typedef void (__thiscall* Fn2)(IVt*, int, int);
 typedef void (__thiscall* FnP)(IVt*, const cSPVector3&);
 typedef void (__thiscall* FnPi)(IVt*, const cSPVector3&, int);
-typedef void (__thiscall* FnPv)(IVt*, const void*);
 extern "C" const Vector3 g_axisX;      // 0x01536700
 extern "C" const Vector3 g_axisY;      // 0x0153670c
 extern "C" const Vector3 g_axisZ;      // 0x01536718
-typedef void (__thiscall* FnPvi)(IVt*, const void*, int);
 typedef void (__thiscall* FnVii)(IVt*, int, const int*, int);
 static const int s_boxQuads[6][4] = {
     { 1, 3, 7, 5 },
@@ -996,7 +1094,7 @@ struct Rend {
     virtual void v23() = 0;                         // +0x5C
     virtual void v24() = 0;                         // +0x60
     virtual void v25(int a, int b) = 0;             // +0x64
-    virtual void v26() = 0;                         // +0x68
+    virtual void v26(int a, const int* indices, int n) = 0; // +0x68
     virtual void v27() = 0;                         // +0x6C
     virtual void v28() = 0;                         // +0x70
     virtual void v29() = 0;                         // +0x74
@@ -1032,6 +1130,7 @@ void AdapterList::Remove(void* item)
     SmartPtr local(item);
     ((::W007a6ac0*)&mVec)->FUN_007a6ac0((*(P const*)(&local)));
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 struct RefCounted_007140e0 { int mVtbl; int mBase; volatile long mRef;
     void AddRef() { _InterlockedIncrement(&mRef); }
@@ -1039,33 +1138,60 @@ struct RefCounted_007140e0 { int mVtbl; int mBase; volatile long mRef;
     void Release() { _InterlockedDecrement(&mRef); if (Count() < 1) _InterlockedExchangeAdd(&mRef, 1); else Count(); }
 };
 struct Elements_007140e0 { int m00; int m04; char** mpBegin; char** mpEnd; };
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+#pragma intrinsic(_InterlockedExchangeAdd)
+struct il2c_vr_s007140e0 { __forceinline int d4_s007140e0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s007140e0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x007140e0
 __declspec(noinline) void __cdecl CollectTextures(void* obj, void* outVec, TextureFilter filter)
 {
-    Elements_007140e0* list = (Elements_007140e0*)obj;
-    int n = list->mpEnd - list->mpBegin;
-    int i = 0;
-    if (n > 0) {
+    int t1018;
+    int t1003 = ((il2c_vr_s007140e0*)((char*)obj + 8))->d4_s007140e0();
+    int t24 = t1003 >> 2;
+    t1003 = 0;
+    if (t24 > 0) {
         do {
-        char* element = list->mpBegin[i];
-        if (*(short*)(element + 4) == 0x20d) {
-            for (int j = 0; j < *(int*)(element + 0xc); ++j) {
-                RefCounted_007140e0* v = *(RefCounted_007140e0**)(element + 0x14 + j * 16);
-                if (v != 0 && (filter == 0 || filter(v))) {
-                    FUN_711170(outVec);
-                    RefCounted_007140e0** cur = *(RefCounted_007140e0***)((char*)outVec + 4) - 1;
-                    RefCounted_007140e0* old = *cur;
-                    if (v != old) {
-                        v->AddRef();
-                        *cur = v;
-                        if (old)
-                            old->Release();
-                    }
+            int t1011 = *(int*)((char*)obj + 8);
+            int t1012 = *(int*)((char*)t1011 + t1003*4);
+            t1011 = 525;
+            if (*(unsigned short*)((char*)t1012 + 4) == (unsigned short)t1011) {
+                t1011 = 0;
+                if (*(int*)((char*)t1012 + 12) > t1011) {
+                    int t1016 = t1012 + 20;
+                    do {
+                        int t1017 = *(int*)t1016;
+                        if (t1017 != 0) {
+                            if ((int)(filter) == 0 || (t1018 = (int)((int (__cdecl*)(unsigned int))((int)(filter)))((unsigned int)(t1017)), (unsigned char)(t1018) != 0)) {
+                                int t1021 = (int)outVec;
+                                ((VecSp*)t1021)->push_back();
+                                t1021 = *(int*)((char*)outVec + 4);
+                                int t1027 = t1021 - 4;
+                                t1021 = *(int*)t1027;
+                                if (t1017 != t1021) {
+                                    _InterlockedIncrement((long volatile*)(((int)(t1017 + 8))));
+                                    *(int*)t1027 = t1017;
+                                    if (t1021 != 0) {
+                                        t1017 = t1021 + 8;
+                                        _InterlockedDecrement((long volatile*)(t1017));
+                                        if (((int)_InterlockedExchangeAdd((long volatile*)(t1017), 0)) < 1) {
+                                            _InterlockedIncrement((long volatile*)(t1017));
+                                        } else {
+                                            _InterlockedExchangeAdd((long volatile*)(t1017), 0);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        t1011 = t1011 + 1;
+                        t1016 = t1016 + 16;
+                    } while (t1011 < *(int*)((char*)t1012 + 12));
                 }
             }
-        }
-        ++i;
-        } while (i < n);
+            t1003 = t1003 + 1;
+        } while (t1003 < t24);
     }
 }
 
@@ -1119,7 +1245,7 @@ void __cdecl CollectMaterials(uint32_t* ids, int n, void** out)
 void ResourceAdapter::SetName(const void* name)
 {
     uint32_t key[3] = { 0, 0, 0 };
-    SPKeyFromName(key, name, 0, 0);
+    SPKeyFromNameW((EA::ResourceMan::Key*)key, (const wchar_t*)name, 0, 0);
     mKey = key[0];
 }
 
@@ -1127,7 +1253,7 @@ void ResourceAdapter::SetName(const void* name)
 void ResourceAdapter::SetNameAndCall(const void* a, const void* name)
 {
     uint32_t key[3] = { 0, 0, 0 };
-    SPKeyFromName(key, name, 0, 0);
+    SPKeyFromNameW((EA::ResourceMan::Key*)key, (const wchar_t*)name, 0, 0);
     void* fn = (*(void***)this)[0x48 / 4];
     ((void(__thiscall*)(void*, const void*, uint32_t))fn)(this, a, key[0]);
 }
@@ -1143,19 +1269,110 @@ void ResourceAdapter::SetFlag(int value)
     *(int*)((char*)this + 0x154) = value;
 }
 
+struct il2c_gm0_s007143e0 { void m(unsigned int, unsigned int, unsigned int); };
+typedef void (il2c_gm0_s007143e0::*il2c_gp0_s007143e0)(unsigned int, unsigned int, unsigned int);
+struct il2c_vc1_s007143e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int, int, int);
+};
+struct il2c_vc2_s007143e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(int, int, int, int);
+};
+struct il2c_vc3_s007143e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(int, int, int, int);
+};
+struct il2c_vc4_s007143e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(int, int, int, int);
+};
+struct il2c_vc5_s007143e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(int, int, int, int);
+};
+struct il2c_vc6_s007143e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(int, int, int, int);
+};
+struct il2c_vc7_s007143e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(int, int, int, int);
+};
 // @ 0x007143e0
 void ResourceAdapter::Dispatch(uint8_t flags, uint32_t a, uint32_t b, uint32_t c)
 {
-    void** vt = *(void***)this;
-    if (flags & 1) ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t))vt[0x68 / 4])(this, a, b, c);
-    if (flags & 2) ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t))vt[0x6c / 4])(this, a, b, c);
-    if (flags & 4) ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))vt[0x70 / 4])(this, a, b, 0, c);
-    if (flags & 0xf8) {
-        if (flags & 8)  ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))vt[0x70 / 4])(this, a, b, 1, c);
-        if (flags & 0x10) ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))vt[0x70 / 4])(this, a, b, 2, c);
-        if (flags & 0x20) ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))vt[0x70 / 4])(this, a, b, 3, c);
-        if (flags & 0x40) ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))vt[0x74 / 4])(this, a, b, 0, c);
-        if (flags & 0x80) ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))vt[0x74 / 4])(this, a, b, 1, c);
+    int pa8 = a;
+    int pa16 = c;
+    int pa12 = b;
+    unsigned char t1001 = (unsigned char)((unsigned char)flags);
+    if ((unsigned char)(t1001 & 1) != 0) {
+        (((il2c_gm0_s007143e0*)this)->*(*(il2c_gp0_s007143e0*)&(*(int*)((char*)(((int)(*(int*)&pad0))) + 104))))(pa8, pa12, pa16);
+        t1001 = (unsigned char)((unsigned char)flags);
+    }
+    if ((unsigned char)(t1001 & 2) != 0) {
+        ((il2c_vc1_s007143e0*)this)->s27((int)pa8, (int)pa12, (int)pa16);
+        t1001 = (unsigned char)((unsigned char)flags);
+    }
+    if ((unsigned char)(t1001 & 4) != 0) {
+        ((il2c_vc2_s007143e0*)this)->s28((int)pa8, (int)pa12, 0, (int)pa16);
+        t1001 = (unsigned char)((unsigned char)flags);
+    }
+    if ((unsigned char)(t1001 & 248) != 0) {
+        if ((unsigned char)(t1001 & 8) != 0) {
+            ((il2c_vc3_s007143e0*)this)->s28((int)pa8, (int)pa12, 1, (int)pa16);
+            t1001 = (unsigned char)((unsigned char)flags);
+        }
+        if ((unsigned char)(t1001 & 16) != 0) {
+            ((il2c_vc4_s007143e0*)this)->s28((int)pa8, (int)pa12, 2, (int)pa16);
+            t1001 = (unsigned char)((unsigned char)flags);
+        }
+        if ((unsigned char)(t1001 & 32) != 0) {
+            ((il2c_vc5_s007143e0*)this)->s28((int)pa8, (int)pa12, 3, (int)pa16);
+            t1001 = (unsigned char)((unsigned char)flags);
+        }
+        if ((unsigned char)(t1001 & 64) != 0) {
+            ((il2c_vc6_s007143e0*)this)->s29((int)pa8, (int)pa12, 0, (int)pa16);
+            t1001 = (unsigned char)((unsigned char)flags);
+        }
+        if (((unsigned char)t1001 & 128) != 0) {
+            ((il2c_vc7_s007143e0*)this)->s29((int)pa8, (int)pa12, 1, (int)pa16);
+        }
     }
 }
 
@@ -1176,11 +1393,11 @@ __declspec(noinline) bool RecordCmp::less(uint32_t a, uint32_t b) const
     const uint32_t* pb = base + b * 6;
     for (int i = 0; i < 4; ++i) {
         if (pa[i] < pb[i]) return true;
-        if (pa[i] != pb[i]) return false;
+        if (pa[i] > pb[i]) return false;
     }
-    for (int i = 4; i < 6; ++i) {
-        if (pa[i] < pb[i]) return true;
-        if (pa[i] != pb[i]) return false;
+    for (int i = 0; i < 2; ++i) {
+        if (pa[i + 4] < pb[i + 4]) return true;
+        if (pa[i + 4] > pb[i + 4]) return false;
     }
     return false;
 }
@@ -1205,13 +1422,11 @@ void PairTable::Set(uint32_t key, uint32_t value)
 }
 
 // @ 0x007145b0
-uint32_t* MatrixTable::Set(uint32_t index, const uint32_t* mat)
+void MatrixTable::Set(uint32_t index, const float* mat)
 {
-    uint32_t* dst = (uint32_t*)((char*)mpData + index * 0x30);
-    dst[0] = mat[0]; dst[1] = mat[4]; dst[2] = mat[8];  dst[3] = mat[12];
-    dst[4] = mat[1]; dst[5] = mat[5]; dst[6] = mat[9];  dst[7] = mat[13];
-    dst[8] = mat[2]; dst[9] = mat[6]; dst[10] = mat[10]; dst[11] = mat[14];
-    return dst + 8;
+    mpData[index * 3 + 0] = cSPVector4(mat[0], mat[4], mat[8], mat[12]);
+    mpData[index * 3 + 1] = cSPVector4(mat[1], mat[5], mat[9], mat[13]);
+    mpData[index * 3 + 2] = cSPVector4(mat[2], mat[6], mat[10], mat[14]);
 }
 
 // @ 0x007146c0
@@ -1254,7 +1469,7 @@ template <> void eastl::insertion_sort_simple<int, RecordCmp>(int* first, int* l
     }}
 
 // @ 0x00714880
-uint32_t* __cdecl MinOfThree(uint32_t* a, uint32_t* b, uint32_t* c, RecordCmp compare)
+__declspec(noinline) uint32_t* __cdecl MinOfThree(uint32_t* a, uint32_t* b, uint32_t* c, RecordCmp compare)
 {
     if (compare.less(*a, *b)) {
         if (compare.less(*b, *c))
@@ -1309,28 +1524,36 @@ extern "C" int __cdecl FUN_00714910(int a4, int a8, int a12)
 }
 
 // @ 0x007149a0
-void __cdecl CopyFloats48(Float12* first, Float12* last, Float12* dst)
+Float12* __cdecl CopyFloats48(Float12* first, Float12* last, Float12* dst)
 {
-    for (; first != last; first += 1, dst += 1) {
-        if (dst != 0) {
-            float* d = dst->v;
-            const float* s = first->v;
-            d[0] = s[0];
-            float* d2 = d + 6;
-            const float* s2 = s + 6;
-            d2[-5] = s2[-5];
-            d2[-4] = s2[-4];
-            d2[-3] = s2[-3];
-            d2[-2] = s2[-2];
-            d2[-1] = s2[-1];
-            d2[0] = s2[0];
-            d2[1] = s2[1];
-            d2[2] = s2[2];
-            d2[3] = s2[3];
-            d2[4] = s2[4];
-            d2[5] = s2[5];
-        }
+    int& a4 = *(int*)&first;
+    int& a8 = *(int*)&last;
+    int& a12 = *(int*)&dst;
+    if (a4 != a8) {
+        int d = a12 + 24;
+        int s = a4 + 24;
+        do {
+            if (a12 != 0) {
+                *(float*)a12 = *(float*)a4;
+                *(float*)(d - 20) = *(float*)(s - 20);
+                *(float*)(d - 16) = *(float*)(s - 16);
+                *(float*)(d - 12) = *(float*)(s - 12);
+                *(float*)(d - 8) = *(float*)(s - 8);
+                *(float*)(d - 4) = *(float*)(s - 4);
+                *(float*)d = *(float*)s;
+                *(float*)(d + 4) = *(float*)(s + 4);
+                *(float*)(d + 8) = *(float*)(s + 8);
+                *(float*)(d + 12) = *(float*)(s + 12);
+                *(float*)(d + 16) = *(float*)(s + 16);
+                *(float*)(d + 20) = *(float*)(s + 20);
+            }
+            a4 = a4 + 48;
+            s = s + 48;
+            a12 = a12 + 48;
+            d = d + 48;
+        } while (a4 != a8);
     }
+    return (Float12*)a12;
 }
 
 // @ 0x00714a20
@@ -1401,7 +1624,7 @@ extern "C" PairIter_00714bc0 __cdecl CopyPairs_00714bc0(PairIter_00714bc0 first,
     return out;}
 
 // @ 0x00714c00
-void __cdecl HeapSiftDown(uint32_t* base, int root, int n, int hole, uint32_t value, RecordCmp compare)
+__declspec(noinline) void __cdecl HeapSiftDown(uint32_t* base, int root, int n, int hole, uint32_t value, RecordCmp compare)
 {
     int child = hole * 2 + 2;
     if (child < n) {
@@ -1433,7 +1656,7 @@ void* __cdecl DestroyRes28(void* first, void* last, char* out)
 }
 
 // @ 0x00714cd0
-void Vec4::Reserve(uint32_t n)
+__declspec(noinline) void Vec4::Reserve(uint32_t n)
 {
     if (n <= (uint32_t)((int)((char*)mpCap - (char*)mpBegin) >> 2))
         return;
@@ -1462,8 +1685,6 @@ AdapterCtor::AdapterCtor()
 }
 
 extern "C" unsigned char g_013eb8a4[];    // 0x013eb8a4
-extern "C" unsigned char g_013ebb38[];    // 0x013ebb38
-extern "C" int __cdecl FUN_00f473a0(...);  // 0x00f473a0
 // @ 0x00714ec0
 extern "C" int __stdcall FUN_00714ec0(int a4, int a8, int a12)
 {
@@ -1481,7 +1702,7 @@ extern "C" int __stdcall FUN_00714ec0(int a4, int a8, int a12)
     if (t1000 != (int)0) {
         t1001 = (int)(t1000 + t1000);
         t1002 = (int)(t1001 + t1001);
-        t1006 = (int)FUN_00f473a0((unsigned int)(t1002), (unsigned int)((int)g_013eb8a4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1006 = (int)operator new[]((unsigned int)(t1002), (const char*)g_013eb8a4, 0, 0, kEastlAllocFile, ((int)209));
     } else {
         t1006 = (int)((int)0);
     }
@@ -1516,7 +1737,7 @@ extern "C" void __stdcall f714f20(Elem40* first, Elem40* last) throw(...)
 }
 
 // @ 0x00714fa0
-int* __cdecl f714fa0(int* first, int* last, int pivot, Cmp4 cmp)
+__declspec(noinline) int* __cdecl f714fa0(int* first, int* last, int pivot, Cmp4 cmp)
 {
     for (;; ++first) {
         int cur;
@@ -1545,15 +1766,14 @@ int* __cdecl f715010(int* first0, int* last0, int* first1, int* last1, int* out,
         }
         ++out;
     }
-    out = (int*)((char*)move_ret(out, first0, (unsigned)((char*)last0 - (char*)first0)) + (last0 - first0) * 4);
-    out = (int*)((char*)move_ret(out, first1, (unsigned)((char*)last1 - (char*)first1)) + (last1 - first1) * 4);
+    out = (int*)((char*)memcpy(out, first0, (unsigned)((char*)last0 - (char*)first0)) + (last0 - first0) * 4);
+    out = (int*)((char*)memcpy(out, first1, (unsigned)((char*)last1 - (char*)first1)) + (last1 - first1) * 4);
     return out;
 }
 
-void __cdecl adjust_heap(int* first, int hole, int length, int top, int value, int cmp);
 void __cdecl f715090(int* first, int* last, Cmp4 cmp);
 // @ 0x00715090
-void __cdecl f715090(int* first, int* last, int cmp)
+void __cdecl f715090(int* first, int* last, Cmp4 cmp)
 {    int n = (int)(last - first);
     if (n < 2)
         return;
@@ -1561,7 +1781,7 @@ void __cdecl f715090(int* first, int* last, int cmp)
     do {
         --parent;
         int value = first[parent];
-        adjust_heap(first, parent, n, parent, value, cmp);
+        HeapSiftDown((uint32_t*)first, parent, n, parent, value, cmp);
     } while (parent != 0);}
 
 // @ 0x007150d0
@@ -1573,7 +1793,7 @@ void __cdecl f7150d0(int* first, int* last, Cmp4 cmp)
             const int temp = *(last - 1);
             *(last - 1) = *first;
             Cmp4 c; c.mpBase = base;
-            adjust_heap(first, 0, (int)(last - first) - 1, 0, temp, c);
+            HeapSiftDown((uint32_t*)first, 0, (int)(last - first) - 1, 0, temp, c);
             --last;
         } while ((last - first) > 1);
     }
@@ -1586,7 +1806,7 @@ Vec20& Vec20::assign(const Vec20& x)
 }
 
 // eastl::vector<int>::operator= helpers (addresses are retail relocations)
-int* __cdecl FUN_00bc4030(const int* first, const int* last, int* dst);   // 0x00bc4030
+unsigned int* __cdecl FUN_00bc4030(const unsigned int* first, const unsigned int* last, unsigned int* dst);   // 0x00bc4030
 int* __cdecl FUN_007eb060(int first, int last, int* dst);                 // 0x007eb060
 
 // @ 0x00715250
@@ -1600,58 +1820,100 @@ Vec4_s0071_4f20& Vec4_s0071_4f20::assign(const Vec4_s0071_4f20& x)
             mpBegin = pNewData;
             mpCapacity = mpBegin + n;
         } else if (n > (unsigned)(mpEnd - mpBegin)) {
-            FUN_00bc4030(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            FUN_00bc4030((const unsigned int*)x.mpBegin, (const unsigned int*)(x.mpBegin + (mpEnd - mpBegin)), (unsigned int*)mpBegin);
             FUN_007eb060((int)(x.mpBegin + (mpEnd - mpBegin)), (int)x.mpEnd, mpEnd);
         } else {
-            FUN_00bc4030(x.mpBegin, x.mpEnd, mpBegin);
+            FUN_00bc4030((const unsigned int*)x.mpBegin, (const unsigned int*)x.mpEnd, (unsigned int*)mpBegin);
         }
         mpEnd = mpBegin + n;
     }
     return *this;
 }
 
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_00715350 {
+    __forceinline void f_s00715350() {
+        int t1039;
+        t1039 = (int)(*(int*)((char*)this));
+        if (t1039 != (int)0) {
+            if ((int)*(int*)((char*)(t1039) - 4) != (int)0) {
+                operator delete[]((void *)t1039);
+            }
+        }
+    }
+};
 // @ 0x00715350
 void Vec4_s0071_4f20::insert(int* position, const int* value)
 {
-    if (mpEnd != mpCapacity) {
-        // Room available: shift [position, mpEnd) right by one slot in place.
-        int* v = (int*)value;
-        if (v >= position && v < mpEnd)
-            v = v + 1;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        int* w = mpEnd;
-        while (w - 1 != position) {
-            --w;
-            *w = w[-1];
+    int t28, t1026;
+    int t1004 = (int)this;
+    int t1005 = *(int*)((char*)t1004 + 4);
+    if (t1005 != *(int*)((char*)t1004 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)position) {
+            if ((unsigned int)value < t1005) {
+                t1008 = (int)value + 4;
+            }
         }
-        *position = *v;
-        ++mpEnd;
+        if (t1005 != 0) {
+            *(int*)t1005 = (int)(((int)(*(int*)((char*)t1005 - 4))));
+        }
+        int t1010 = *(int*)((char*)t1004 + 4);
+        int t1011 = t1010 + (-4);
+        if (t1011 != (int)position) {
+            do {
+                t1011 = t1011 - 4;
+                t1010 = t1010 - 4;
+                *(int*)t1010 = *(int*)t1011;
+            } while (t1011 != (int)position);
+        }
+        *(int*)(char*)position = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)t1004 + 4) += 4;
         return;
     }
-
-    // Full: allocate a buffer of twice the element count (or 1) and rebuild.
-    int n = (int)(mpEnd - mpBegin);
-    int need = n ? n * 2 : 1;
-    int* buf = need ? (int*)ea_new(need * 4) : 0;
-    int* w = buf;
-    for (int* p = mpBegin; p != position; ++p) {
-        if (w)
-            *w = *p;
-        ++w;
+    int t1020 = (t1005 - *(int*)t1004) >> 2;
+    if ((unsigned int)t1020 > 0) {
+        t28 = t1020 + t1020;
+    } else {
+        t28 = 1;
     }
-    if (w)
-        *w = *value;
-    ++w;
-    for (int* p = position; p != mpEnd; ++p) {
-        if (w)
-            *w = *p;
-        ++w;
+    if (t28 != 0) {
+        int t1022 = (t28 * 4);
+        int t1023 = (int)operator new[]((unsigned int)t1022, (char const *)(*(unsigned char(*)[1])&g_013eb8a4), 0, 0, (char const *)g_013ebb38, 209);
+        t1026 = t1023;
+    } else {
+        t1026 = 0;
     }
-    ea_del(mpBegin);
-    mpBegin = buf;
-    mpEnd = w;
-    mpCapacity = buf + need;
+    int t1027 = *(int*)t1004;
+    int t1029 = t1026;
+    if (t1027 != (int)position) {
+        do {
+            if (t1029 != 0) {
+                *(int*)t1029 = *(int*)t1027;
+            }
+            t1027 = t1027 + 4;
+            t1029 = t1029 + 4;
+        } while (t1027 != (int)position);
+    }
+    if (t1029 != 0) {
+        *(int*)t1029 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1033 = *(int*)((char*)t1004 + 4);
+    int t1034 = t1029 + 4;
+    if ((int)position != t1033) {
+        int t1037 = ((int)position + (t1034 - t1029)) + (-4);
+        do {
+            if (t1034 != 0) {
+                *(int*)t1034 = (int)(((int)(*(int*)t1037)));
+            }
+            t1037 = t1037 + 4;
+            t1034 = t1034 + 4;
+        } while (t1037 != t1033);
+    }
+    ((il2c_m1_00715350*)t1004)->f_s00715350();
+    *(int*)t1004 = t1026;
+    *(int*)((char*)t1004 + 4) = t1034;
+    *(int*)((char*)t1004 + 8) = (int)(((int)(t1026 + (t28 * 4))));
 }
 
 // slice-exact helper spellings for the 0x30-byte element vector (0x00715470)
@@ -1708,7 +1970,7 @@ void Vec48::insert(char* position, unsigned n, const void* value)
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
         T* pNewEnd = UninitializedCopyPtr48(self->mpBegin, pos, pNewData);
         UninitializedFillN48(pNewEnd, n, (const T*)value);
         pNewEnd = UninitializedCopyPtr48(pos, self->mpEnd, pNewEnd + n);
@@ -1724,8 +1986,16 @@ void Vec48::insert(char* position, unsigned n, const void* value)
 struct Elem8Iter_s15630 { Elem8_s15630* mIterator; Elem8Iter_s15630() : mIterator(0) {} };
 struct FalseType8_s15630 {};
 Elem8Iter_s15630 __cdecl UninitializedCopyImpl8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* dest, FalseType8_s15630);
-Elem8_s15630* __cdecl UninitializedCopyPtr8(Elem8_s15630* first, Elem8_s15630* last, Elem8_s15630* dest);
-Elem8_s15630* __cdecl CopyBackward8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* resultEnd);
+struct InsBE;
+InsBE* __cdecl InsBCopyBackward(InsBE* first, InsBE* last, InsBE* result);   // 0x0073fe50
+static __forceinline Elem8_s15630* UninitializedCopyPtr8(Elem8_s15630* first, Elem8_s15630* last, Elem8_s15630* dest)
+{
+    return (Elem8_s15630*)UninitCopy8Destruct((E8*)first, (E8*)last, (E8*)dest);
+}
+static __forceinline Elem8_s15630* CopyBackward8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* resultEnd)
+{
+    return (Elem8_s15630*)InsBCopyBackward((InsBE*)first, (InsBE*)last, (InsBE*)resultEnd);
+}
 Elem8_s15630* __cdecl Copy8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* dest);
 static __forceinline Elem8_s15630* UninitializedCopy8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* dest)
 {
@@ -1764,7 +2034,7 @@ void Vec8::insert_range(char* position, char* first, char* last, int)
             const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
             const unsigned nGrowSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
             const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-            T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+            T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
             T* pNewEnd = UninitializedCopyPtr8(mpBegin, pos, pNewData);
             pNewEnd = UninitializedCopy8(pFirst, pLast, pNewEnd);
             pNewEnd = UninitializedCopyPtr8(pos, mpEnd, pNewEnd);
@@ -1809,7 +2079,7 @@ static inline int* Copy15(const int* pFirst, const int* pLast, int* pDest)
 static unsigned GetNewCapacity15(unsigned n) { return n > 0 ? 2 * n : 1; }
 
 // @ 0x00715ec0
-void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* last, int)
+void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* last, cIterTag)
 {
     if (first != last) {
         const unsigned n = (unsigned)(last - first);
@@ -1834,7 +2104,7 @@ void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* l
             const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
             const unsigned nGrowSize = GetNewCapacity15(nOldSize);
             const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
-            int* const pNewData = nNewSize ? (int*)operator new[](nNewSize * 4, (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+            int* const pNewData = nNewSize ? (int*)operator new[](nNewSize * 4, (const char*)g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
             int* pNewEnd = UninitializedCopy15(mpBegin, position, pNewData);
             pNewEnd = UninitializedCopy15(first, last, pNewEnd);
             pNewEnd = UninitializedCopy15(position, mpEnd, pNewEnd);
@@ -1847,21 +2117,19 @@ void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* l
 }
 
 // the comparison object is one word, handed on by value
-int* __cdecl Median_00716080(int* first, int* middle, int* last, int compare);             // 0x00714880
-int* __cdecl Partition_00716080(int* first, int* last, int pivot, int compare);            // 0x00714fa0
-void __cdecl PartialSort_00716080(int* first, int* middle, int* last, int compare);       // 0x00715900
 // @ 0x00716080
 template <> void eastl::quick_sort_impl<int, RecordCmp>(int* first, int* last, int depth, RecordCmp cmp)
 {
     while (((int)(((char*)last - (char*)first) & 0xfffffffc) > 0x70) && (depth > 0)) {
-        const int c = *(const volatile int*)&cmp;
-        int* const cut = Partition_00716080(first, last, *Median_00716080(first, first + (((int)((char*)last - (char*)first) >> 2) / 2), last - 1, c), c);
+        Cmp4 c;
+        c.mpBase = (const uint32_t**)*(const volatile int*)&cmp;
+        int* const cut = f714fa0(first, last, *(int*)MinOfThree((uint32_t*)first, (uint32_t*)(first + (((int)((char*)last - (char*)first) >> 2) / 2)), (uint32_t*)(last - 1), c), c);
         --depth;
         eastl::quick_sort_impl(cut, last, depth, cmp);
         last = cut;
     }
     if (depth == 0)
-        PartialSort_00716080(first, last, last, *(const int*)&cmp);
+        f715900(first, last, last, cmp);
 }
 
 // ---- compiler-generated copy constructors moved from slice s00716110 ----
@@ -1871,24 +2139,6 @@ struct tMDUByte4_s00716110 { u32 mValue; };
 // 8-byte allocator carried inside every vector of this region
 struct spVectorAlloc { u32 mpName; u32 mExtra; };
 
-// inlined int-vector copy: the allocation helper stays an out-of-line call (0x004aa350)
-template<class T> struct spVecInl {
-    T*            mpBegin;
-    T*            mpEnd;
-    T*            mpCapacity;
-    spVectorAlloc mAlloc;
-    void DoAlloc(int n, const spVectorAlloc& a);   // 0x004aa350
-    spVecInl() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~spVecInl();
-    spVecInl(const spVecInl& x) {
-        int n = (int)(x.mpEnd - x.mpBegin);
-        DoAlloc(n, x.mAlloc);
-        int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
-        T* d = mpBegin;
-        mpEnd = (T*)memcpy(d, x.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-};
-
 // the cSPVector instantiation's copy ctor/dtor are out of line (0x00473460)
 template<class T> struct spVecExt {
     T*            mpBegin;
@@ -1897,24 +2147,6 @@ template<class T> struct spVecExt {
     spVectorAlloc mAlloc;
     spVecExt(const spVecExt& x);   // 0x00473460
     ~spVecExt();
-};
-
-// array of vector elements: its implicit copy ctor is the __eh_vector_copy_constructor_iterator_ run
-template<class T, int N> struct spVecExtArray {
-    spVecExt<T> mV[N];
-};
-
-// element of SP::cMeshBuilder::mSections
-struct cBuilderSection_s716110 {
-    u32                  mVertexFormat;
-    int                  mNumVertices;
-    spVecInl<int>        mPositionIndices;
-    spVecInl<int>        mNormalIndices;
-    spVecExtArray<cSPVector2_s00716110, 4> mTexCoordIndices;
-    spVecExtArray<tMDUByte4_s00716110, 2>  mColorIndices;
-    spVecInl<int>        mAttribIndices;
-    spVecInl<int>        mVertIndices;
-    cBuilderSection_s716110* CopyConstruct(const cBuilderSection_s716110& x);   // 0x00716110
 };
 
 template<class T> static __forceinline T* CopyTrivialRange(const T* first, const T* last, T* dest)
@@ -1936,6 +2168,19 @@ template<class T> struct spVecCopied {
     }
 };
 
+// element of SP::cMeshBuilder::mSections
+struct cBuilderSection_s716110 {
+    u32                  mVertexFormat;
+    int                  mNumVertices;
+    spVecCopied<int>        mPositionIndices;
+    spVecCopied<int>        mNormalIndices;
+    spVecExt<cSPVector2_s00716110> mTexCoordIndices[4];
+    spVecExt<tMDUByte4_s00716110>  mColorIndices[2];
+    spVecCopied<int>        mAttribIndices;
+    spVecCopied<int>        mVertIndices;
+    cBuilderSection_s716110* CopyConstruct(const cBuilderSection_s716110& x);   // 0x00716110: placement-news the implicit copy ctor
+};
+
 // element of SP::cMeshBuilder::mMorphTargets
 struct cMorphTarget_s7162b0 {
     spVecCopied<int>        mPositionIndices;
@@ -1945,46 +2190,11 @@ struct cMorphTarget_s7162b0 {
     cMorphTarget_s7162b0* CopyConstruct(const cMorphTarget_s7162b0& x);   // 0x007162b0
 };
 
-// @ 0x00716110
+// @ 0x00716110 ??0cBuilderSection_s716110@@QAE@ABU0@@Z
+// Retail's function is the implicit copy constructor; the tex-coord and colour vectors are plain member arrays.
 cBuilderSection_s716110* cBuilderSection_s716110::CopyConstruct(const cBuilderSection_s716110& x)
 {
-    mVertexFormat = x.mVertexFormat;
-    mNumVertices = x.mNumVertices;
-
-    {
-        const int n = (int)(x.mPositionIndices.mpEnd - x.mPositionIndices.mpBegin);
-        mPositionIndices.DoAlloc(n, x.mPositionIndices.mAlloc);
-        const int bytes = (int)((char*)x.mPositionIndices.mpEnd - (char*)x.mPositionIndices.mpBegin);
-        int* const d = mPositionIndices.mpBegin;
-        mPositionIndices.mpEnd = (int*)memcpy(d, x.mPositionIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-    {
-        const int n = (int)(x.mNormalIndices.mpEnd - x.mNormalIndices.mpBegin);
-        mNormalIndices.DoAlloc(n, x.mNormalIndices.mAlloc);
-        const int bytes = (int)((char*)x.mNormalIndices.mpEnd - (char*)x.mNormalIndices.mpBegin);
-        int* const d = mNormalIndices.mpBegin;
-        mNormalIndices.mpEnd = (int*)memcpy(d, x.mNormalIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-
-    new ((void*)&mTexCoordIndices) spVecExtArray<cSPVector2_s00716110, 4>(x.mTexCoordIndices);
-    new ((void*)&mColorIndices) spVecExtArray<tMDUByte4_s00716110, 2>(x.mColorIndices);
-
-    {
-        const int n = (int)(x.mAttribIndices.mpEnd - x.mAttribIndices.mpBegin);
-        mAttribIndices.DoAlloc(n, x.mAttribIndices.mAlloc);
-        const int bytes = (int)((char*)x.mAttribIndices.mpEnd - (char*)x.mAttribIndices.mpBegin);
-        int* const d = mAttribIndices.mpBegin;
-        mAttribIndices.mpEnd = (int*)memcpy(d, x.mAttribIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-    {
-        const int n = (int)(x.mVertIndices.mpEnd - x.mVertIndices.mpBegin);
-        mVertIndices.DoAlloc(n, x.mVertIndices.mAlloc);
-        const int bytes = (int)((char*)x.mVertIndices.mpEnd - (char*)x.mVertIndices.mpBegin);
-        int* const d = mVertIndices.mpBegin;
-        mVertIndices.mpEnd = (int*)memcpy(d, x.mVertIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-
-    return this;
+    return new (this) cBuilderSection_s716110(x);
 }
 // @ 0x007162b0
 cMorphTarget_s7162b0* cMorphTarget_s7162b0::CopyConstruct(const cMorphTarget_s7162b0& x) { return new (this) cMorphTarget_s7162b0(x); }
@@ -2005,8 +2215,12 @@ void MeshBuilder::pushV30(const Vec2& v, int index)
 // @ 0x007167c0
 void MeshBuilder::pushColor(const Vector4& c, int index)
 {
-    u32 packed = PackColor(c);
-    v80[index].v.push_back(packed);
+    union { BGRA col; unsigned long value; } packed;
+    packed.col.b = SseSaturate255ToByte(c.z);
+    packed.col.g = SseSaturate255ToByte(c.y);
+    packed.col.r = SseSaturate255ToByte(c.x);
+    packed.col.a = SseSaturate255ToByte(c.w);
+    v80[index].v.push_back(packed.value);
 }
 
 struct C_00473890 { int FUN_00473890(unsigned int); };
@@ -2109,41 +2323,42 @@ extern "C" int __fastcall FUN_00716930(char* self, int edx_unused, int a4, int a
 // @ 0x007169a0
 void MeshBuilder::addColors(int n, const Vector4* c, int index)
 {
-    EAVec<u32>& v = v80[index].v;
-    v.reserve((int)(v.mpEnd - v.mpBegin) + n);
+    EAVec<unsigned long>& v = v80[index].v;
+    ((Vec4*)&v)->Reserve((int)(v.mpEnd - v.mpBegin) + n);
     for (int i = 0; i < n; ++i, ++c) {
         BGRA col;
         col.b = SseSaturate255ToByteInPlace(c->z);
         col.g = SseSaturate255ToByteInPlace(c->y);
         col.r = SseSaturate255ToByteInPlace(c->x);
         col.a = SseSaturate255ToByteInPlace(c->w);
-        v.push_back(*(u32*)&col);
+        v.push_back(*(unsigned long*)&col);
     }
 }
 
 // @ 0x00716ad0
 void MeshBuilder::uniqueAdd(int key)
 {
+    EAVec<Vec8_s0071_6110>& entries = vF8;
     n158 = -1;
-    int n = (int)(vF8.mpEnd - vF8.mpBegin);
-    int idx = 0;
-    if (n > 0) {
-        int* p = (int*)vF8.mpBegin;
-        do {
-            if (*p == key) {
-                n158 = idx;
-                break;
-            }
-            ++idx;
-            p += 2;
-        } while (idx < n);
+
+    const int count = (int)(entries.mpEnd - entries.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        if (vF8.mpBegin[i].a == key) {
+            n158 = i;
+            break;
+        }
     }
+
     if (n158 < 0) {
-        n158 = (int)(vF8.mpEnd - vF8.mpBegin);
-        Vec8_s0071_6110 e;
-        e.a = key;
-        e.b = n14c;
-        vF8.push_back(e);
+        n158 = (int)(entries.mpEnd - entries.mpBegin);
+        Vec8_s0071_6110 entry = { key, n14c };
+        if (entries.mpEnd < entries.mpCapacity) {
+            Vec8_s0071_6110* __restrict slot = entries.mpEnd++;
+            if (slot)
+                *slot = entry;
+        } else {
+            entries.DoInsertValue(entries.mpEnd, entry);
+        }
     }
 }
 
@@ -2179,24 +2394,20 @@ void MeshBuilder::addMasked(u8 mask, u32 value)
 }
 
 // @ 0x00716e40
-void MeshBuilder::addPair120(int elemIdx, float value, int delta)
+void MeshBuilder::addPair120(int elemIdx, int delta, float value)
 {
-    Elem120& e = p120[elemIdx];
-    u32 index = (u32)(n168 + delta);
-    e.u.push_back(index);
-    e.f.push_back(value);
+    p120[elemIdx].u.push_back((u32)(n168 + delta));
+    p120[elemIdx].f.push_back(value);
 }
 
 // @ 0x00716ed0
 void MeshBuilder::addBulk120(int elemIdx, int n, const int* idx, const float* vals)
 {
-    Elem120& e = p120[elemIdx];
-    e.u.reserve((int)(e.u.mpEnd - e.u.mpBegin) + n);
-    e.f.reserve((int)(e.f.mpEnd - e.f.mpBegin) + n);
+    p120[elemIdx].u.reserve(p120[elemIdx].u.size() + n);
+    p120[elemIdx].f.reserve(p120[elemIdx].f.size() + n);
     for (int i = 0; i < n; ++i) {
-        u32 index = (u32)(n168 + idx[i]);
-        e.u.push_back(index);
-        e.f.push_back(vals[i]);
+        p120[elemIdx].u.push_back((u32)(n168 + idx[i]));
+        p120[elemIdx].f.push_back(vals[i]);
     }
 }
 
@@ -2204,15 +2415,11 @@ void MeshBuilder::addBulk120(int elemIdx, int n, const int* idx, const float* va
 void MeshBuilder::addDiff134_lo(int slot, int n, const Vec3* pts)
 {
     for (int i = 0; i < n; ++i) {
-        int index = n168 + i;
-        const Vec3& base = *(const Vec3*)((char*)v8.v.mpBegin + index * 0xc);
-        float dx = pts[i].x - base.x;
-        float dy = pts[i].y - base.y;
-        float dz = pts[i].z - base.z;
-        Elem134& e = p134[slot];
-        e.u0.push_back((u32)index);
-        Vec3 d; d.x = dx; d.y = dy; d.z = dz;
-        e.v14.push_back(d);
+        const int index = n168 + i;
+        Vec3 delta;
+        delta = pts[i] - v8.v.mpBegin[index];
+        p134[slot].u0.push_back((u32)index);
+        p134[slot].v14.push_back(delta);
     }
 }
 
@@ -2220,44 +2427,34 @@ void MeshBuilder::addDiff134_lo(int slot, int n, const Vec3* pts)
 void MeshBuilder::addDiff134_hi(int slot, int n, const Vec3* pts)
 {
     for (int i = 0; i < n; ++i) {
-        int index = n16c + i;
-        const Vec3& base = *(const Vec3*)((char*)v1c.v.mpBegin + index * 0xc);
-        float dx = pts[i].x - base.x;
-        float dy = pts[i].y - base.y;
-        float dz = pts[i].z - base.z;
-        Elem134& e = p134[slot];
-        e.u28.push_back((u32)index);
-        Vec3 d; d.x = dx; d.y = dy; d.z = dz;
-        e.v3c.push_back(d);
+        const int index = n16c + i;
+        Vec3 delta;
+        delta = pts[i] - v1c.v.mpBegin[index];
+        p134[slot].u28.push_back((u32)index);
+        p134[slot].v3c.push_back(delta);
     }
 }
 
 // @ 0x00717200
 void MeshBuilder::addDiff134_lo1(int slot, int index, const Vec3* pt)
 {
-    int idx = n168 + index;
-    const Vec3& base = *(const Vec3*)((char*)v8.v.mpBegin + idx * 0xc);
-    Vec3 d;
-    d.x = pt->x - base.x;
-    d.y = pt->y - base.y;
-    d.z = pt->z - base.z;
-    Elem134& e = p134[slot];
-    e.u0.push_back((u32)idx);
-    e.v14.push_back(d);
+    index += n168;
+    const u32 vertex = index;
+    Vec3 delta;
+    delta = *pt - v8.v.mpBegin[index];
+    p134[slot].u0.push_back(vertex);
+    p134[slot].v14.push_back(delta);
 }
 
 // @ 0x007172f0
 void MeshBuilder::addDiff134_hi1(int slot, int index, const Vec3* pt)
 {
-    int idx = n16c + index;
-    const Vec3& base = *(const Vec3*)((char*)v1c.v.mpBegin + idx * 0xc);
-    Vec3 d;
-    d.x = pt->x - base.x;
-    d.y = pt->y - base.y;
-    d.z = pt->z - base.z;
-    Elem134& e = p134[slot];
-    e.u28.push_back((u32)idx);
-    e.v3c.push_back(d);
+    index += n16c;
+    const u32 vertex = index;
+    Vec3 delta;
+    delta = *pt - v1c.v.mpBegin[index];
+    p134[slot].u28.push_back(vertex);
+    p134[slot].v3c.push_back(delta);
 }
 
 // @ 0x007173e0
@@ -2335,7 +2532,7 @@ void __fastcall FUN_007173e0(SelEditor* self)
 void Vec30::resize(unsigned n, const void* value)
 {
     if (n > (unsigned)(mpEnd - mpBegin))
-        insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
+        ((Vec48*)this)->insert((char*)mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
     else
         ((BoneVector*)this)->erase((Bone*)(mpBegin + n), (Bone*)mpEnd);
 }
@@ -2476,10 +2673,8 @@ struct IndexVector : IndexVectorBase {
 };
 
 // @ 0x00717bd0
-void __cdecl FUN_00717bd0(int* map, int* dstRaw)
+void __cdecl FUN_00717bd0(const IndexVector& order, IndexVector& values)
 {
-    const IndexVector& order = *(const IndexVector*)map;
-    IndexVector& values = *(IndexVector*)dstRaw;
     IndexVector remapped(order.size());
     for (unsigned i = 0; i < order.size(); ++i)
         remapped[i] = values[order[i]];
@@ -2487,141 +2682,203 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
 }
 
 // @ 0x00717cb0
-void AppEditor::insertRange(int count, char* first, int index)
+void AppEditor::insertRange(int count, char* first, volatile int index)
 {
     Vec14x4* e = (Vec14x4*)((char*)this + index * 0x14);
     e->v.v.insert(e->v.v.mpEnd, first, first + count * 8, index);
 }
 
+// The index lists of one usage record.
+struct IndexRecord_00717ce0 {
+    unsigned mnFlags;
+    int mnCount;                 // +0x04
+    int mPositions[5];           // +0x08
+    int mNormals[5];             // +0x1c
+    char mPad30[0x78];
+    int mMaterials[5];           // +0xa8
+    int mRemap[5];               // +0xbc
+    static __forceinline IndexVector& List(int* p) { return *(IndexVector*)p; }
+};
+struct GroupVector_00717ce0 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    GroupVector_00717ce0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~GroupVector_00717ce0() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void push_back(const int& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) int(value);
+        else
+            ((SpUIntVector*)this)->DoInsertValue((unsigned*)mpEnd, *(const unsigned*)&value);
+    }
+};
+struct FilledVector_00717ce0 : IndexVectorBase {
+    __forceinline FilledVector_00717ce0(unsigned n, const int& value) : IndexVectorBase(n)
+    {
+        FillIndices(mpBegin, n, value);
+        mpEnd = mpBegin + n;
+    }
+    int& operator[](int i) { return mpBegin[i]; }
+};
+static __forceinline bool IsEmpty_00717ce0(const IndexVector& v) { return v.mpBegin == v.mpEnd; }
+static __forceinline bool Differs_00717ce0(const IndexVector& v, int a, int b) { return v.mpBegin[a] != v.mpBegin[b]; }
+static __forceinline void SortBy_00717ce0(IndexVector& order, int* list)
+{
+    if (!IsEmpty_00717ce0(IndexRecord_00717ce0::List(list)))
+        FUN_00715e50(order.mpBegin, order.mpEnd, FUN_00921240(list));
+}
+static __forceinline void Remap_00717ce0(GroupVector_00717ce0& groups, int* list)
+{
+    if (!IsEmpty_00717ce0(IndexRecord_00717ce0::List(list)))
+        FUN_00717bd0(*(const IndexVector*)&groups, *(IndexVector*)list);
+}
+
 // @ 0x00717ce0
+// Merges the entries of each record whose indices are the same in every list.
 void __fastcall FUN_00717ce0(SelEditor* self)
 {
-    int recs = (int)(self->recEnd - self->recBegin);
-    for (int i = 0; i < recs; ++i) {
-        SelRecD0* r = self->recBegin + i;
-        int count = r->count;
-        int* order = (int*)gfxCountArray(count);
-        for (int k = 0; k < count; ++k)
-            order[k] = k;
-        IntVec ov = { order, order + count, order + count };
-        if (r->view2Begin != r->view2End)
-            FUN_00715e50(order, order + count, FUN_00921240((int*)&r->view2Begin));
-        if (r->view1Begin != r->view1End)
-            FUN_00715e50(order, order + count, FUN_00921240((int*)&r->view1Begin));
-        if (r->idxBegin != r->idxEnd)
-            FUN_00715e50(order, order + count, FUN_00921240((int*)&r->idxBegin));
-        int* gids = 0;
-        if (count != 0) {
-            gids = (int*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
-            for (int k = 0; k < count; ++k)
-                gids[k] = -1;
+    const int nRecords = (int)((IndexRecord_00717ce0*)self->recEnd - (IndexRecord_00717ce0*)self->recBegin);
+    for (int i = 0; i < nRecords; ++i) {
+        IndexRecord_00717ce0& record = ((IndexRecord_00717ce0*)self->recBegin)[i];
+        IndexVector order(record.mnCount);
+        const int nCount = order.size();
+        for (int j = 0; j < nCount; ++j)
+            order[j] = j;
+        SortBy_00717ce0(order, record.mMaterials);
+        SortBy_00717ce0(order, record.mNormals);
+        SortBy_00717ce0(order, record.mPositions);
+
+        GroupVector_00717ce0 groups;
+        FilledVector_00717ce0 groupOf(nCount, -1);
+        int last = order[0];
+        groups.push_back(last);
+        groupOf[last] = 0;
+        for (int j = 1; j < nCount; ++j) {
+            if (Differs_00717ce0(IndexRecord_00717ce0::List(record.mPositions), last, order[j])
+                || (!IsEmpty_00717ce0(IndexRecord_00717ce0::List(record.mNormals)) && Differs_00717ce0(IndexRecord_00717ce0::List(record.mNormals), last, order[j]))
+                || (!IsEmpty_00717ce0(IndexRecord_00717ce0::List(record.mMaterials)) && Differs_00717ce0(IndexRecord_00717ce0::List(record.mMaterials), last, order[j]))) {
+                groups.push_back(order[j]);
+                last = order[j];
+            }
+            groupOf[order[j]] = groups.size() - 1;
         }
-        IntVec groups = { 0, 0, 0 };
-        int cur = *ov.begin;
-        PushU32(&groups, cur);
-        gids[cur] = 0;
-        int remaining = count - 1;
-        if (remaining > 0) {
-            int* it = ov.begin;
-            do {
-                ++it;
-                int idx = *it;
-                if (r->idxBegin[cur] != r->idxBegin[idx] ||
-                    (r->view1Begin != r->view1End && r->view1Begin[cur] != r->view1Begin[idx]) ||
-                    (r->view2Begin != r->view2End && r->view2Begin[cur] != r->view2Begin[idx])) {
-                    PushU32(&groups, idx);
-                    idx = *it;
-                    cur = idx;
-                }
-                --remaining;
-                gids[idx] = (int)(groups.end - groups.begin) - 1;
-            } while (remaining != 0);
-        }
-        int nremap = (int)(r->remap.end - r->remap.begin);
-        for (int k = 0; k < nremap; ++k)
-            r->remap.begin[k] = gids[r->remap.begin[k]];
-        if (r->idxBegin != r->idxEnd)
-            FUN_00717bd0((int*)&groups, (int*)&r->idxBegin);
-        if (r->view1Begin != r->view1End)
-            FUN_00717bd0((int*)&groups, (int*)&r->view1Begin);
-        if (r->view2Begin != r->view2End)
-            FUN_00717bd0((int*)&groups, (int*)&r->view2Begin);
-        r->count = (int)(groups.end - groups.begin);
-        if (gids != 0 && ((int*)gids)[-1] != 0)
-            operator delete[](gids);
-        if (groups.begin != 0 && ((int*)groups.begin)[-1] != 0)
-            operator delete[](groups.begin);
-        if (order != 0 && ((int*)order)[-1] != 0)
-            operator delete[](order);
+        IndexVector& remap = IndexRecord_00717ce0::List(record.mRemap);
+        const int nRemap = remap.size();
+        for (int j = 0; j < nRemap; ++j)
+            remap[j] = groupOf[remap[j]];
+        Remap_00717ce0(groups, record.mPositions);
+        Remap_00717ce0(groups, record.mNormals);
+        Remap_00717ce0(groups, record.mMaterials);
+        record.mnCount = groups.size();
     }
+}
+
+// eastl::vector<SP::cMDPrimitive>
+struct PrimitiveVector_00718050 {
+    SP::cMDPrimitive* mpBegin;
+    SP::cMDPrimitive* mpEnd;
+    SP::cMDPrimitive* mpCapacity;
+    int mAllocator[2];
+    PrimitiveVector_00718050() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PrimitiveVector_00718050() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline void push_back(const SP::cMDPrimitive& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SP::cMDPrimitive(value);
+        else
+            ((Rec20Vec*)this)->DoInsertValue((Rec20*)mpEnd, (const Rec20&)value);
+    }
+};
+static __forceinline void AppendIndices_00718050(GroupVector_00717ce0& indices, const int* first, const int* last)
+{
+    Empty_s0042b9e0 category;
+    ((mig_s0042b9e0::IntVecF*)&indices)->DoInsertFromIterator((unsigned int*)indices.mpEnd, (const unsigned int*)first, (const unsigned int*)last, category);
 }
 
 // @ 0x00718050
+// Sorts the primitives of every section by type and subset; triangle lists of one subset become one primitive.
 void __fastcall FUN_00718050(SelEditor* self)
 {
-    IntVecF accum = { 0, 0, 0 };
-    Span5Vec spans = { 0, 0, 0 };
-    int recs = (int)(self->recEnd - self->recBegin);
-    for (int i = 0; i < recs; ++i) {
-        SelRecD0* r = self->recBegin + i;
-        accum.begin = 0;
-        accum.end = 0;
-        accum.cap = 0;
-        for (int tag = 0; tag < 10; ++tag) {
-            for (int j = 0; j < (int)((self->keyEnd - self->keyBegin) >> 3); ++j) {
-                int start = (int)(accum.end - accum.begin);
-                int nEnt = (int)((self->entEnd - self->entBegin) / 0x14);
-                for (int e = 0; e < nEnt; ++e) {
-                    AttrEnt* en = self->entBegin + e;
-                    if (en->rec != i || en->tag != tag || en->inner != j)
-                        continue;
-                    accum.DoInsertFromIterator(accum.end, r->remap.begin + en->begin * 4,
-                                               r->remap.begin + en->end * 4, recs);
-                    int end = (int)(accum.end - accum.begin);
-                    if (tag != 4 && start < end) {
-                        Span5 s = { tag, i, start, end, j };
-                        if (spans.end < spans.cap) {
-                            *spans.end = s;
-                            ++spans.end;
-                        } else {
-                            spans.DoInsertValue(spans.end, s);
+    PrimitiveVector_00718050 primitives;
+    for (int section = 0, numSections = (int)(self->recEnd - self->recBegin); section < numSections; ++section) {
+        GroupVector_00717ce0 indices;
+        SP::cMDPrimitive prim;
+        prim.mSection = section;
+        for (int type = 0; type < SP::kMaxMDPrimTypes; ++type) {
+            bool canMerge = type == SP::kMDTriangleList;
+            for (int subset = 0, numSubsets = (int)((self->keyEnd - self->keyBegin) >> 3); subset < numSubsets; ++subset) {
+                prim.mSubset = subset;
+                prim.mStart = indices.size();
+                for (int i = 0, n = (int)(self->primEnd - self->primBegin); i < n; ++i) {
+                    const int primSection = self->primBegin[i].mSection;
+                    if (primSection == section && self->primBegin[i].mPrimType == type && self->primBegin[i].mSubset == subset) {
+                        const int* remap = self->recBegin[section].remap.begin;
+                        const int end = self->primBegin[i].mEnd;
+                        const int start = self->primBegin[i].mStart;
+                        const int* last = remap + end;
+                        const int* first = remap + start;
+                        AppendIndices_00718050(indices, first, last);
+                        if (!canMerge && prim.mStart < indices.size()) {
+                            prim.mPrimType = (SP::tMDPrimType)type;
+                            prim.mEnd = indices.size();
+                            primitives.push_back(prim);
                         }
                     }
                 }
-                int end = (int)(accum.end - accum.begin);
-                if (tag == 4 && start < end) {
-                    Span5 s = { 4, i, start, end, j };
-                    if (spans.end < spans.cap) {
-                        *spans.end = s;
-                        ++spans.end;
-                    } else {
-                        spans.DoInsertValue(spans.end, s);
-                    }
+                if (canMerge && prim.mStart < indices.size()) {
+                    prim.mPrimType = (SP::tMDPrimType)type;
+                    prim.mEnd = indices.size();
+                    primitives.push_back(prim);
                 }
             }
         }
-        r->remap.assign(accum);
-        if (accum.begin != 0 && ((int*)accum.begin)[-1] != 0)
-            operator delete[](accum.begin);
+        (FloatVec&)self->recBegin[section].remap = (const FloatVec&)indices;
     }
-    Span5* first = spans.begin;
-    ((Vec20*)&self->entBegin)->assign(*(const Vec20*)&spans);
-    if (first != 0 && ((int*)first)[-1] != 0)
-        operator delete[](first);
+    ((Vec20*)&self->primBegin)->assign((const Vec20&)primitives);
 }
 
 // @ 0x00718370
-void* __fastcall FUN_00718370(int* self, int unused, int* src)
+struct S0_00718370 { char pad[4]; __forceinline S0_00718370(char* self, int a4) {
+        int t1006;
+        int t1007;
+        int t1016;
+        int t1017;
+        int t1018;
+        int t1024;
+        t1006 = (int)(*(int*)((char*)((int)(a4)) + 4));
+        t1007 = (int)(t1006 - (int)*(int*)((char*)((int)(a4))));
+        ((SP::evector<SP::cSPEditorPart*>*)self)->evector::evector((unsigned int)(t1007 >> 2), *(const uint32_t*)(a4 + 12));
+        t1016 = (int)(*(int*)((char*)((int)(a4))));
+        t1017 = (int)(*(int*)((char*)((int)(a4)) + 4));
+        t1018 = (int)(*(int*)((char*)((int)(self))));
+        t1024 = (int)(((int)memcpy((void*)((unsigned int)(t1018)), (const void*)((unsigned int)(t1016)), (unsigned int)((unsigned int)(((int)(t1017 - t1016)))))) + ((int)(((int)(((int)(t1017 - t1016)) >> (int)2)) * (int)4)));
+        *(int*)((char*)((int)(self)) + 4) = (int)(t1024);
+    } ~S0_00718370(); };
+struct FUN_00718370 { S0_00718370 m0; FUN_00718370(int a4); };
+
+FUN_00718370::FUN_00718370(int a4) : m0((char*)this, a4)
 {
-    int n0 = src[1] - src[0];
-    ::new ((void*)self) SP::evector<SP::cSPEditorPart*>((unsigned)(n0 >> 2), *(const uint32_t*)(src + 3));
-    int* end0 = (int*)memcpy((void*)self[0], (const void*)src[0], (unsigned)n0);
-    self[1] = (int)end0 + (n0 >> 2) * 4;
-    int n1 = src[6] - src[5];
-    ::new ((void*)(self + 5)) SP::evector<SP::cSPEditorPart*>((unsigned)(n1 >> 2), *(const uint32_t*)(src + 8));
-    int* end1 = (int*)memcpy((void*)self[5], (const void*)src[5], (unsigned)n1);
-    self[6] = (int)end1 + (n1 >> 2) * 4;
-    return self;
+    char* self = (char*)this;
+    int t1025;
+    int t1026;
+    int t1029;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1043;
+    t1025 = (int)(*(int*)((char*)((int)(a4)) + 24));
+    t1026 = (int)(t1025 - (int)*(int*)((char*)((int)(a4)) + 20));
+    t1029 = (int)((int)(self) + (int)20);
+    ((SP::evector<SP::cSPEditorPart*>*)t1029)->evector::evector((unsigned int)(t1026 >> 2), *(const uint32_t*)(a4 + 32));
+    t1034 = (int)(*(int*)((char*)((int)(a4)) + 24));
+    t1035 = (int)(*(int*)((char*)((int)(a4)) + 20));
+    t1036 = (int)(*(int*)((char*)(t1029)));
+    t1043 = (int)(((int)memcpy((void*)((unsigned int)(t1036)), (const void*)((unsigned int)(t1035)), (unsigned int)((unsigned int)(((int)(t1034 - t1035)))))) + ((int)(((int)(((int)(t1034 - t1035)) >> (int)2)) * (int)4)));
+    *(int*)((char*)(t1029) + 4) = (int)(t1043);
+    return;
 }
 
 // @ 0x00718520
@@ -2649,7 +2906,7 @@ Elem28* copyFwd28(Elem28* first, Elem28* last, Elem28* dst)
 }
 
 // @ 0x00718640
-extern "C" Elem28_s0071_8640* copyBack28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, Elem28_s0071_8640* dst) throw(...)
+extern "C" __declspec(noinline) Elem28_s0071_8640* copyBack28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, Elem28_s0071_8640* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -2832,7 +3089,7 @@ FixedIdVector6* FixedIdVector6::Assign(const FixedIdVector6& x)
 }
 
 // @ 0x00719200
-extern "C" void fill28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, const Elem28_s0071_8640* value) throw(...)
+extern "C" __declspec(noinline) void fill28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, const Elem28_s0071_8640* value) throw(...)
 {
     while (first != last) {
         first->v0 = value->v0;
@@ -2889,7 +3146,10 @@ __declspec(noinline) ElemD0Iter_s193e0 UninitializedCopyImplD0(const ElemD0* fir
 ElemD0* UninitializedMovePtrStartD0(ElemD0* first, ElemD0* last, ElemD0* dest);
 void UninitializedMovePtrCommitD0(ElemD0* first, ElemD0* last, ElemD0* dest);
 void UninitializedFillNImplD0(ElemD0* dest, unsigned n, const ElemD0* value, NotTrivialD0_s193e0);
-ElemD0* CopyBackwardD0(ElemD0* first, ElemD0* last, ElemD0* destEnd);
+static __forceinline ElemD0* CopyBackwardD0(ElemD0* first, ElemD0* last, ElemD0* destEnd)   // 0x00717b30
+{
+    return (ElemD0*)eastl::copy_backward_impl::do_copy<AppEditor>((AppEditor*)first, (AppEditor*)last, (AppEditor*)destEnd);
+}
 void FillD0(ElemD0* first, ElemD0* last, const ElemD0* value);
 static __forceinline ElemD0* UninitializedCopyD0(ElemD0* first, ElemD0* last, ElemD0* dest)
 {
@@ -2909,6 +3169,11 @@ static __forceinline ElemD0* UninitializedMovePtrD0(ElemD0* first, ElemD0* last,
     return pResult;
 }
 struct MeshVecD0Typed_s193e0 { ElemD0* mpBegin; ElemD0* mpEnd; ElemD0* mpCapacity; };
+
+__forceinline ElemD0::ElemD0(const ElemD0& other)
+{
+    ((cBuilderSection_s716110*)this)->CopyConstruct(*(const cBuilderSection_s716110*)&other);
+}
 
 // @ 0x007193e0
 void MeshVecD0::insert(u8* position, u32 n, const void* value)
@@ -2939,7 +3204,7 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtrD0(self->mpBegin, pos, pNewData);
         UninitializedFillND0(pNewEnd, n, &val);
         pNewEnd = UninitializedMovePtrD0(pos, self->mpEnd, pNewEnd + n);
@@ -2998,7 +3263,7 @@ void Vec50::insert(T50* position, uint32_t n, const T50& value)
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (nPrevSize * 2) : 1;
         const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        T50* const pNewData = nNewSize ? (T50*)operator new[](nNewSize * sizeof(T50), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+        T50* const pNewData = nNewSize ? (T50*)operator new[](nNewSize * sizeof(T50), (const char*)g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
         T50* pNewEnd = UninitializedMovePtr50(mpBegin, position, pNewData);
         UninitializedFillN50(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr50(position, mpEnd, pNewEnd + n);
@@ -3030,8 +3295,14 @@ static __forceinline T28* UninitializedCopy28(T28* first, T28* last, T28* dest)
 }
 T28* UninitializedMovePtrStart28(T28* first, T28* last, T28* dest);
 void UninitializedMovePtrCommit28(T28* first, T28* last, T28* dest);
-T28* CopyBackward28(T28* first, T28* last, T28* destEnd);
-void Fill28(T28* first, T28* last, const T28* value);
+static __forceinline T28* CopyBackward28(T28* first, T28* last, T28* destEnd)        // 0x00718640
+{
+    return (T28*)copyBack28((Elem28_s0071_8640*)first, (Elem28_s0071_8640*)last, (Elem28_s0071_8640*)destEnd);
+}
+static __forceinline void Fill28(T28* first, T28* last, const T28* value)             // 0x00719200
+{
+    fill28((Elem28_s0071_8640*)first, (Elem28_s0071_8640*)last, (const Elem28_s0071_8640*)value);
+}
 static __forceinline void UninitializedFillN28(T28* dest, unsigned n, const T28* value)
 {
     NotTrivial28_s19a00 tag;
@@ -3069,7 +3340,7 @@ static __forceinline void DoInsertValues28(V* self, T* position, unsigned n, con
         const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtr28(self->mpBegin, position, pNewData);
         UninitializedFillN28(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr28(position, self->mpEnd, pNewEnd + n);
@@ -3118,212 +3389,273 @@ void Vec28_s0071_9e10::resize(uint32_t n)
     }
 }
 
+struct il2c_vc0_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+struct il2c_vc1_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int);
+};
+struct il2c_vc2_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc3_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual void s7(int);
+};
+struct il2c_vc4_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int, int);
+};
+struct il2c_vc5_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc6_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(int, int);
+};
+struct il2c_vc7_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(int, int);
+};
+struct il2c_vc8_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(int, int);
+};
+struct il2c_vc9_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+};
+struct il2c_vc10_s0071c900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+};
 // @ 0x0071c900
 extern "C" void SimCmd_exec_c900(IVt* self) throw(...)
 {
-    ((Fn0)self->mpVtbl[3])(self);                          // +0xc
-    ((Fn1)self->mpVtbl[0x13])(self, 0);                    // +0x4c(0)
-    ((FnP)self->mpVtbl[6])(self, cSPVector3(0.0f, 0.0f, 0.0f));  // +0x18
-    ((FnP)self->mpVtbl[7])(self, cSPVector3(0.0f, 0.0f, 1.0f));  // +0x1c
-    ((FnPi)self->mpVtbl[8])(self, cSPVector3(0.0f, 0.0f, 0.0f), 0); // +0x20
-    ((Fn1)self->mpVtbl[0x14])(self, 4);                    // +0x50(4)
-    ((Fn2)self->mpVtbl[0x19])(self, 7, 0);                 // +0x64(7,0)
-    ((Fn2)self->mpVtbl[0x19])(self, 7, 0);
-    ((Fn2)self->mpVtbl[0x19])(self, 7, 0);
-    ((Fn0)self->mpVtbl[0x1f])(self);                       // +0x7c
-    ((Fn0)self->mpVtbl[4])(self);                          // tail +0x10
+    ((il2c_vc0_s0071c900*)self)->s3();
+    ((il2c_vc1_s0071c900*)self)->s19(0);
+    {
+        int v_l12[3];
+        *(float*)&v_l12[0] = (float)0;
+        (*(float*)&v_l12[1]) = (float)0;
+        (*(float*)&v_l12[2]) = (float)0;
+        ((il2c_vc2_s0071c900*)self)->s6((int)(((int)((int)&v_l12))));
+        *(float*)&v_l12[0] = (float)0;
+        (*(float*)&v_l12[1]) = (float)0;
+        (*(float*)&v_l12[2]) = 1.0f;
+        ((il2c_vc3_s0071c900*)self)->s7((int)(((int)((int)&v_l12))));
+        *(float*)&v_l12[0] = (float)0;
+        (*(float*)&v_l12[1]) = (float)0;
+        ((il2c_vc4_s0071c900*)self)->s8((int)(((int)((int)&v_l12))), 0);
+    }
+    ((il2c_vc5_s0071c900*)self)->s20(4);
+    ((il2c_vc6_s0071c900*)self)->s25(7, 0);
+    ((il2c_vc7_s0071c900*)self)->s25(7, 0);
+    ((il2c_vc8_s0071c900*)self)->s25(7, 0);
+    ((il2c_vc9_s0071c900*)self)->s31();
+    ((il2c_vc10_s0071c900*)self)->s4();
 }
 
+static __forceinline void AddPosition(Rend* mesh, const cSPVector3& position) { mesh->v6((Vector3*)&position); }
+static __forceinline void AddNormal(Rend* mesh, const Vector3& normal) { mesh->v7((Vector3*)&normal); }
+static __forceinline void AddTexCoord(Rend* mesh, float u, float v)
+{
+    rw::math::fpu::Vector2Template<float, 0> uv;
+    uv.x = u;
+    uv.y = v;
+    mesh->v8((Vector3*)&uv, 0);
+}
+static __forceinline cSPVector3 Negative(const Vector3& v) 
+{
+    const Vector3 negative = { -v.x, -v.y, -v.z };
+    return negative;
+}
+
+static __forceinline cSPVector3 Subtract(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+// The point of the unit sphere at the given azimuth and polar angle.
+static __forceinline cSPVector3 SphereNormal(float azimuth, float polar)
+{
+    return cSPVector3(cosf(azimuth) * sinf(polar), sinf(azimuth) * sinf(polar), cosf(polar));
+}
+static __forceinline cSPVector3 SpherePosition(float radius, float azimuth, float polar)
+{
+    return cSPVector3(cosf(azimuth) * sinf(polar) * radius, sinf(azimuth) * sinf(polar) * radius, cosf(polar) * radius);
+}
+// Builds a UV sphere: a grid of (segments / 2 + 1) rings with segments + 1 vertices each, then its quads. The quads at
+// the poles lose one corner and become triangles.
 // @ 0x0071c9e0
 extern "C" void __cdecl CreateDiscMesh(IVt* self, float radius, int segments) throw(...)
 {
-    ((Fn0)self->mpVtbl[3])(self);       // +0xc  begin mesh
-    ((Fn1)self->mpVtbl[0x13])(self, 0); // +0x4c  texture stage 0
+    Rend* const mesh = (Rend*)self;
+    mesh->v3();
+    mesh->v19(0);
 
-    int half = segments / 2;
-    if (half >= 0) {
-        float fSeg = (float)segments;
-        for (int ring = 0; ring <= half; ++ring) {
-            float v = (float)(ring * 2) / fSeg;
-            float polar = ((float)ring / fSeg) * g_angleStep;
-            float cosP = (float)cos(polar);
-            float sinP = (float)sin(polar);
-            for (int i = 0; i <= segments; ++i) {
-                float u = (float)i / fSeg;
-                float az = u * g_angleStep;
-                float cosA = (float)cos(az);
-                float sinA = (float)sin(az);
+    int row = 0;
+    const int half = segments / 2;
+    for (; row <= half; ++row) {
+        const float v = (float)(row * 2) / (float)segments;
+        const float polar = (float)row / (float)segments * g_angleStep;
+        for (int i = 0; i <= segments; ++i) {
+            const float u = (float)i / (float)segments;
+            const float azimuth = u * g_angleStep;
+            AddPosition(mesh, SpherePosition(radius, azimuth, polar));
+            AddNormal(mesh, SphereNormal(azimuth, polar));
+            AddTexCoord(mesh, u, v);
+        }
+    }
 
-                Vector3 p;
-                p.x = cosA * sinP * radius;
-                p.y = sinA * sinP * radius;
-                p.z = cosP * radius;
-                ((FnPv)self->mpVtbl[6])(self, &p);      // +0x18 position
-
-                Vector3 n;
-                n.x = cosA * sinP;
-                n.y = sinA * sinP;
-                n.z = cosP;
-                ((FnPv)self->mpVtbl[7])(self, &n);      // +0x1c normal
-
-                Vector3 uv;
-                uv.x = u;
-                uv.y = v;
-                uv.z = 0.0f;
-                ((FnPvi)self->mpVtbl[8])(self, &uv, 0);  // +0x20 texcoord
+    row = 0;
+    if (half > 0) {
+        const int columns = segments + 1;
+        for (; row < half; ++row) {
+            const int rowStart = row * columns;
+            const int nextRow = rowStart + columns;
+            for (int i = 0; i < segments; ++i) {
+                mesh->v20(9);
+                mesh->v25(7, rowStart + i);
+                mesh->v25(7, nextRow + i);
+                if (row < half - 1)
+                    mesh->v25(7, nextRow + i + 1);
+                if (row > 0)
+                    mesh->v25(7, rowStart + i + 1);
+                mesh->v31();
             }
         }
     }
-
-    for (int row = 0; row < half; ++row) {
-        int rowStart = row * (segments + 1);
-        int nextRow = rowStart + segments + 1;
-        for (int i = 0; i < segments; ++i) {
-            ((Fn1)self->mpVtbl[0x14])(self, 9);         // +0x50 primitive type
-            ((Fn2)self->mpVtbl[0x19])(self, 7, rowStart + i);
-            ((Fn2)self->mpVtbl[0x19])(self, 7, nextRow + i);
-            if (row < half - 1)
-                ((Fn2)self->mpVtbl[0x19])(self, 7, nextRow + i + 1);
-            if (row > 0)
-                ((Fn2)self->mpVtbl[0x19])(self, 7, rowStart + i + 1);
-            ((Fn0)self->mpVtbl[0x1f])(self);           // +0x7c end primitive
-        }
-    }
-
-    ((Fn0)self->mpVtbl[4])(self);       // +0x10 end mesh
+    mesh->v4();
 }
 
 // @ 0x0071cc20
 extern "C" void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)
 {
-    ((Fn0)self->mpVtbl[3])(self);
+    Rend* const mesh = (Rend*)self;
+    mesh->v3();
 
-    Vector3 p;
-    p = vmin;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmin.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p = vmax;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmin.x; p.y = vmax.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
+    mesh->v6((Vector3*)&vmin);
+    AddPosition(mesh, cSPVector3(vmax.x, vmin.y, vmin.z));
+    mesh->v6((Vector3*)&vmax);
+    AddPosition(mesh, cSPVector3(vmin.x, vmax.y, vmax.z));
 
-    // Normal points along the axis of the thinner dimension.
-    float dz = vmax.z - vmin.z;
-    float dy = vmax.y - vmin.y;
-    if (dz < 0.0f) dz = -dz;
-    if (dy < 0.0f) dy = -dy;
-    const Vector3* n = (dz <= dy) ? &g_axisZ : &g_axisY;
-    ((FnPv)self->mpVtbl[7])(self, n);
+    // The normal points along the axis of the thinner dimension.
+    const cSPVector3 size = Subtract(vmax, vmin);
+    if (fabsf(size.y) < fabsf(size.z))
+        AddNormal(mesh, g_axisY);
+    else
+        AddNormal(mesh, g_axisZ);
 
-    Vector3 uv;
-    uv.z = 0.0f;
-    uv.x = 0.0f; uv.y = 1.0f; ((FnPvi)self->mpVtbl[8])(self, &uv, 0);
-    uv.x = 1.0f; uv.y = 1.0f; ((FnPvi)self->mpVtbl[8])(self, &uv, 0);
-    uv.x = 1.0f; uv.y = 0.0f; ((FnPvi)self->mpVtbl[8])(self, &uv, 0);
-    uv.x = 0.0f; uv.y = 0.0f; ((FnPvi)self->mpVtbl[8])(self, &uv, 0);
+    AddTexCoord(mesh, 0.0f, 1.0f);
+    AddTexCoord(mesh, 1.0f, 1.0f);
+    AddTexCoord(mesh, 1.0f, 0.0f);
+    AddTexCoord(mesh, 0.0f, 0.0f);
 
-    ((Fn1)self->mpVtbl[0x13])(self, 0);         // +0x4c
-    ((Fn1)self->mpVtbl[0x14])(self, 9);         // +0x50
-    ((Fn1)self->mpVtbl[0x16])(self, 0);         // +0x58
-    ((Fn2)self->mpVtbl[0x19])(self, 5, 0);      // +0x64
-    ((Fn2)self->mpVtbl[0x19])(self, 5, 1);
-    ((Fn2)self->mpVtbl[0x19])(self, 5, 2);
-    ((Fn2)self->mpVtbl[0x19])(self, 5, 3);
-    ((Fn0)self->mpVtbl[0x1f])(self);            // +0x7c
-    ((Fn0)self->mpVtbl[4])(self);               // +0x10
+    mesh->v19(0);
+    mesh->v20(9);
+    mesh->v22(0);
+    mesh->v25(5, 0);
+    mesh->v25(5, 1);
+    mesh->v25(5, 2);
+    mesh->v25(5, 3);
+    mesh->v31();
+    mesh->v4();
 }
 
 // @ 0x0071cde0
 extern "C" void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)
 {
-    ((Fn0)self->mpVtbl[3])(self);
+    Rend* const mesh = (Rend*)self;
+    mesh->v3();
 
-    Vector3 p;
-    p.x = vmin.x; p.y = vmin.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmin.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmin.x; p.y = vmax.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmax.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmin.x; p.y = vmin.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmin.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmin.x; p.y = vmax.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmax.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
+    AddPosition(mesh, cSPVector3(vmin.x, vmin.y, vmin.z));
+    AddPosition(mesh, cSPVector3(vmax.x, vmin.y, vmin.z));
+    AddPosition(mesh, cSPVector3(vmin.x, vmax.y, vmin.z));
+    AddPosition(mesh, cSPVector3(vmax.x, vmax.y, vmin.z));
+    AddPosition(mesh, cSPVector3(vmin.x, vmin.y, vmax.z));
+    AddPosition(mesh, cSPVector3(vmax.x, vmin.y, vmax.z));
+    AddPosition(mesh, cSPVector3(vmin.x, vmax.y, vmax.z));
+    AddPosition(mesh, cSPVector3(vmax.x, vmax.y, vmax.z));
 
-    Vector3 n;
-    n.x = g_axisX.x; n.y = g_axisX.y; n.z = g_axisX.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = -g_axisX.x; n.y = -g_axisX.y; n.z = -g_axisX.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = g_axisY.x; n.y = g_axisY.y; n.z = g_axisY.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = -g_axisY.x; n.y = -g_axisY.y; n.z = -g_axisY.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = g_axisZ.x; n.y = g_axisZ.y; n.z = g_axisZ.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = -g_axisZ.x; n.y = -g_axisZ.y; n.z = -g_axisZ.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
+    AddNormal(mesh, g_axisX);
+    AddNormal(mesh, Negative(g_axisX));
+    AddNormal(mesh, g_axisY);
+    AddNormal(mesh, Negative(g_axisY));
+    AddNormal(mesh, g_axisZ);
+    AddNormal(mesh, Negative(g_axisZ));
 
-    ((Fn1)self->mpVtbl[0x13])(self, 0);         // +0x4c
-
-    for (int k = 0; k < 6; ++k) {
-        ((Fn1)self->mpVtbl[0x14])(self, 9);     // +0x50
-        ((Fn1)self->mpVtbl[0x16])(self, k);     // +0x58
-        ((FnVii)self->mpVtbl[0x1a])(self, 4, s_boxQuads[k], 0); // +0x68
-        ((Fn0)self->mpVtbl[0x1f])(self);        // +0x7c
+    mesh->v19(0);
+    for (int side = 0; side < 6; ++side) {
+        mesh->v20(9);
+        mesh->v22(side);
+        mesh->v26(4, s_boxQuads[side], 0);
+        mesh->v31();
     }
-
-    ((Fn0)self->mpVtbl[4])(self);               // +0x10
+    mesh->v4();
 }
 
+struct MeshVec3 : Vector3 {
+    MeshVec3() {}
+    MeshVec3(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static __forceinline cSPVector3 Scale(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x0071d2f0
-extern "C" const float DAT_01485720;   // 0x01485720 (1.0f)
-extern "C" const float k1488874;   // 0x01488874 (0.1f)
-extern const float g_13eb964;   // 0x013eb964 (-0.1f)
 void __cdecl CreateMesh_d2f0(IVt* self, float size)
 {
-    ((Fn0)self->mpVtbl[3])(self);
+    Rend* const mesh = (Rend*)self;
+    mesh->v3();
 
     // Twelve vertices of a three-part gizmo (one part per 4 vertices).
-    const float s_verts[36] = {
-        0.0f, 0.0f, k1488874,   DAT_01485720, 0.0f, 0.0f,
-        0.0f, k1488874, 0.0f,   0.0f, g_13eb964, 0.0f,
-        0.0f, 0.0f, k1488874,   0.0f, DAT_01485720, 0.0f,
-        k1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
-        0.0f, k1488874, 0.0f,   0.0f, 0.0f, DAT_01485720,
-        k1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
+    MeshVec3 vertices[12] = {
+        MeshVec3(0.0f, 0.0f, 0.1f), MeshVec3(1.0f, 0.0f, 0.0f), MeshVec3(0.0f, 0.1f, 0.0f), MeshVec3(0.0f, -0.1f, 0.0f),
+        MeshVec3(0.0f, 0.0f, 0.1f), MeshVec3(0.0f, 1.0f, 0.0f), MeshVec3(0.1f, 0.0f, 0.0f), MeshVec3(-0.1f, 0.0f, 0.0f),
+        MeshVec3(0.0f, 0.1f, 0.0f), MeshVec3(0.0f, 0.0f, 1.0f), MeshVec3(0.1f, 0.0f, 0.0f), MeshVec3(-0.1f, 0.0f, 0.0f),
     };
-
-    for (int k = 0; k < 12; ++k) {
-        Vector3 p;
-        p.x = s_verts[k * 3 + 0] * size;
-        p.y = s_verts[k * 3 + 1] * size;
-        p.z = s_verts[k * 3 + 2] * size;
-        ((FnPv)self->mpVtbl[6])(self, &p);      // +0x18
+    for (int i = 0; i < 12; ++i) {
+        cSPVector3 p = Scale(vertices[i], size);
+        mesh->v6(&p);
     }
 
-    static const int s_idx[9] = { 1, 0, 3, 1, 2, 0, 1, 3, 2 };
-
+    const int indices[9] = { 1, 0, 3, 1, 2, 0, 1, 3, 2 };
     for (int part = 0; part < 3; ++part) {
-        ((Fn1)self->mpVtbl[0x13])(self, part);  // +0x4c
-        int base = part * 4;
-        for (int k = 0; k < 3; ++k) {
-            ((Fn1)self->mpVtbl[0x14])(self, 9); // +0x50
-            ((Fn1)self->mpVtbl[0x15])(self, s_idx[k * 3 + 0] + base); // +0x54
-            ((Fn1)self->mpVtbl[0x15])(self, s_idx[k * 3 + 1] + base);
-            ((Fn1)self->mpVtbl[0x15])(self, s_idx[k * 3 + 2] + base);
-            ((Fn0)self->mpVtbl[0x1f])(self);    // +0x7c
+        mesh->v19(part);
+        for (u32 i = 0; i < 9; i += 3) {
+            mesh->v20(9);
+            mesh->v21(indices[i] + part * 4);
+            mesh->v21(indices[i + 1] + part * 4);
+            mesh->v21(indices[i + 2] + part * 4);
+            mesh->v31();
         }
     }
 
-    ((Fn0)self->mpVtbl[4])(self);               // +0x10
+    mesh->v4();
 }
 
 // @ 0x0071d550
@@ -3439,87 +3771,59 @@ extern "C" void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, in
     w->v4();
 }
 
+// One float in a class: retail keeps the sine and the cosine in memory and loads each before it multiplies. The class and
+// its name are inferred.
+struct FloatValue {
+    float mValue;
+    FloatValue(float value) : mValue(value) {}
+    operator float() const { return mValue; }
+};
+
 // @ 0x0071d960
 extern "C" void __cdecl EmitDisc(Rend* w, float a, float b, char flag, int count) throw(...)
 {
+    b = -b;
     w->v3();
     w->v19(0);
 
-    float nb = -b;
-    float nz = -(a / nb);
     float angle = 0.0f;
     int vert = 0;
-    if (count > 0) {
-        float invLast = (float)(count - 1);
-        float fcount = (float)count;
-        vert = count * count;
-        int rows = count;
-        do {
-            float cosA = (float)cos(angle);
-            float sinA = (float)sin(angle);
-            int col = 0;
-            do {
-                Vector3 p;
-                Vector3 n;
-                float colN = (float)col / invLast;
-                float X = colN * a;
-                p.x = cosA * X;
-                p.y = sinA * X;
-                p.z = colN * nb;
-                w->v6(&p);
-                n.x = cosA;
-                n.y = sinA;
-                n.z = nz;
-                w->v7(&n);
-                ++col;
-            } while (col < count);
-            angle = (g_discStep * 2.0f) / fcount + angle;
-        } while (--rows);
+    for (int row = 0; row < count; ++row) {
+        const FloatValue cosA = (float)cos(angle);
+        const FloatValue sinA = (float)sin(angle);
+        for (int col = 0; col < count; ++col) {
+            const float t = (float)col / (float)(count - 1);
+            const float radius = t * a;
+            cSPVector3 p(cosA * radius, sinA * radius, t * b);
+            w->v6(&p);
+            cSPVector3 n(cosA, sinA, -(a / b));
+            w->v7(&n);
+        }
+        angle += g_discStep * 2.0f / (float)count;
+        vert += count;
     }
 
     if (flag) {
-        Vector3 n;
-        n.x = 0.0f;
-        n.y = 0.0f;
-        n.z = -1.0f;
+        cSPVector3 n(0.0f, 0.0f, -1.0f);
         w->v7(&n);
         w->v20(9);
         w->v22(vert);
-        if (count > 0) {
-            int e = vert - 1;
-            int m = count;
-            do {
-                w->v21(e);
-                e -= count;
-            } while (--m);
-        }
+        for (int i = 0; i < count; ++i)
+            w->v21(count * count - 1 - i * count);
         w->v31();
     }
 
-    if (count > 0) {
-        int rowStart = 1;
-        int i = 0;
-        do {
-            int last = count - 1;
-            int aa = (i == last) ? 0 : (rowStart + last);
-            if (last > 0) {
-                int rb = aa;
-                int idx = rowStart;
-                int j = last;
-                do {
-                    w->v20(9);
-                    w->v25(3, idx - 1);
-                    w->v25(3, idx);
-                    w->v25(3, (aa - rowStart + 1) + idx);
-                    w->v25(3, rb);
-                    w->v31();
-                    ++idx;
-                    ++rb;
-                } while (--j);
-            }
-            ++i;
-            rowStart += count;
-        } while (i < count);
+    for (int i = 0; i < count; ++i) {
+        const int rowStart = i * count;
+        const int next = (i == count - 1) ? 0 : rowStart + count;
+        for (int j = 0; j < count - 1; ++j) {
+            w->v20(9);
+            w->v25(3, rowStart + j);
+            w->v25(3, rowStart + j + 1);
+            w->v25(3, next + j + 1);
+            w->v25(3, next + j);
+            w->v31();
+        }
     }
 
     w->v4();

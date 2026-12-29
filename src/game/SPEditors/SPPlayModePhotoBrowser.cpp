@@ -41,7 +41,6 @@ extern const wchar_t kEmptyString16[];
 extern wchar_t gEmptyString16[];
 namespace EA { namespace UTFWin { class IModalWindowCallback; }}
 struct EStr;
-struct Locked;
 struct Surface;
 bool CreateDirectoryPath(wchar_t const *);
 namespace SP { namespace Pollen { class IAuthManager; }}
@@ -56,7 +55,7 @@ struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10
 struct BasicString { __declspec(noalias) BasicString* assign(char const*, char const*); };   // 0x00454cb0
 struct BasicString8;
 BasicString8* StrSprintf(BasicString8*, char const*, ...);   // 0x00472fe0
-struct Raster_s011e_ec00 { Raster_s011e_ec00* Unlock(Locked&); };   // 0x011ef880
+#include "rw/graphics/Raster.h"
 struct UIImage { UIImage* Image(void*, int, int, float, float, float, float, int); };   // 0x009579f0
 struct C_00633890_00633560;
 void FUN_00633890(int, C_00633890_00633560*);   // 0x00633890 job callback
@@ -66,7 +65,7 @@ extern "C" void FUN_0087cef0() throw(...);   // 0x0087cef0
 extern "C" unsigned char SetWindowImage_00807bb0(void* w, const void* key, int flag) throw(...);   // 0x00807bb0
 struct cSPUITooltipWinProc_s0063_4490_b;
 struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
-    void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
+    __declspec(noalias) void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
 };
 struct cSPPlayModeUI_s0063_4490_b {  // defined in SPEditors/SPPlayModeUI.cpp
     void ShowToolTip(unsigned int, unsigned int, wchar_t const *, cSPUITooltipWinProc_s0063_4490_b *, float *);  // 0x00635040
@@ -272,7 +271,7 @@ extern void* gVt13fe528;    // 0x13fe528
 extern void* gVt13ec458;    // 0x13ec458
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* pos, void* root, char b) throw(...);
 extern void* gVt13eb394;          // 0x013eb394 base-vtable after teardown
-extern SP::cPlayModeTokenTranslator* gTokenTranslator;   // 0x015f7cf4
+namespace SP { class cStringTokenTranslator; extern cStringTokenTranslator* gTokenTranslator; }   // 0x015f7cf4
 #define EA_Free operator delete[]
 struct RefObj { virtual void s0(); virtual void s1(); virtual void s2(); };
 struct WStr {
@@ -610,7 +609,7 @@ void FUN_00632660();
 void FUN_006326f0();
 struct Surface {
     int Lock(int mode, int z, void** out);     // 0x011ef750
-    void Unlock(Locked &out) { ((Raster_s011e_ec00*)this)->Unlock(out); }   // 0x011ef880
+    void Unlock(rw::graphics::Raster::Locked &out) { ((rw::graphics::Raster*)this)->Unlock(out); }   // 0x011ef880
 };
 struct ImageRes {
     Surface* surface;
@@ -650,7 +649,7 @@ struct PhotoBrowser {
     cJob* IsPhotosWriting() { return (cJob*)((::cSPPlayModePhotoBrowser*)this)->IsPhotosWriting(); }   // 0x00630470
     void FUN_00634030() { ::FUN_00634030(this); }
     void UpdatePhotoCountText() { ((SP::cSPPlayModePhotoBrowser*)this)->UpdatePhotoCountText(); }   // 0x00630d10
-    void FUN_00633ea0();
+    void UpdateViewerImage();
 
     void RefreshAfterDelete();
     void NextPhoto();
@@ -824,9 +823,9 @@ void SP::cSPPlayModePhotoBrowser::ExitDeleteMode()
         mUI->SetUIGroupVisible(0x410cf00, true);
         mUI->SetUIGroupVisible(0x41a30c0, true);
         mUI->SetUIGroupVisible(0x4463e78, true);
-        mUI->SetEditorUIGroupVisible(0x447c040, true);
-        mUI->SetEditorUIGroupVisible(0x447c4e8, true);
-        mUI->SetEditorUIEnabled(0x3f67720, true);
+        ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, true);
+        ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, true);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x3f67720, true);
     }
     mUI->ToggleUIGroup(0x3a8ede4, false);
     mUI->ToggleUIGroup(0x3eab260, false);
@@ -845,9 +844,9 @@ void SP::cSPPlayModePhotoBrowser::ExitMoveMode()
         mUI->SetUIGroupVisible(0x41a30c0, true);
         mUI->SetUIGroupVisible(0x410cf00, true);
         mUI->SetUIGroupVisible(0x4463e78, true);
-        mUI->SetEditorUIGroupVisible(0x447c040, true);
-        mUI->SetEditorUIGroupVisible(0x447c4e8, true);
-        mUI->SetEditorUIEnabled(0x3f67720, true);
+        ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, true);
+        ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, true);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x3f67720, true);
     }
     mUI->ToggleUIGroup(0x3a8ede4, false);
     mUI->ToggleUIGroup(0x3eab260, false);
@@ -981,8 +980,8 @@ void cSPPlayModePhotoBrowser::UpdatePageButtons(int unused)
         uint32_t page = mCurrentFirstPhotoIndex / 5;
         mUI->SetEnabled(0x3f42804, page > 0);
         mUI->SetEnabled(0x3f42784, page < lastPage);
-        mUI->SetEditorUIEnabled(0x447b980, mCurrentSelectedPhotoIndex > 0);
-        mUI->SetEditorUIEnabled(0x447b968, mCurrentSelectedPhotoIndex < mPhotos.size() - 1);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x447b980, mCurrentSelectedPhotoIndex > 0);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x447b968, mCurrentSelectedPhotoIndex < mPhotos.size() - 1);
     }
 }
 
@@ -1039,27 +1038,59 @@ void* __fastcall FUN_00630750(void* self, short* /*unused edx arg*/, short* firs
   return self;
 }
 
+struct InsertedNode_s006307a0 { int m0; InsertedNode_s006307a0(int a0) : m0(a0) {} };
+struct RBInsert_s006307a0 { InsertedNode_s006307a0 DoInsertValue(int* pos, const unsigned* val, char flag); };
 // @ 0x006307a0
-void __fastcall FUN_006307a0(void* self, int, unsigned* val, int* pos, int* out, char flag)
+InsertedNode_s006307a0 RBInsert_s006307a0::DoInsertValue(int* pos, const unsigned* val, char flag)
 {
-  char* s = (char*)self;
-  char b;
-  if (flag == 0 && pos != (int*)(s + 4) && *val >= *(unsigned*)((char*)pos + 0x10))
-    b = 1;
-  else
-    b = 0;
-  char* node = (char*)operator new[](0x24, "Editor", 0, 0,
-                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-  if (node + 0x10 != 0) {
-    *(unsigned*)(node + 0x10) = val[0];
-    *(unsigned*)(node + 0x14) = val[1];
-    *(unsigned*)(node + 0x18) = val[2];
-    *(unsigned*)(node + 0x1c) = val[3];
-    *(unsigned*)(node + 0x20) = val[4];
-  }
-  RBTreeInsert_009216a0(node, pos, s + 4, b);
-  ++*(int*)(s + 0x14);
-  *out = (int)node;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1022;
+    int a8 = (int)pos;
+    int a12 = (int)val;
+    t1006 = (int)((int)(this));
+    do {
+        if ((unsigned char)(flag) == (unsigned char)0) {
+            t1008 = (int)(t1006 + (int)4);
+            if ((int)(a8) != t1008) {
+                t1009 = (int)(*(int*)((char*)((int)(a12))));
+                if ((unsigned int)(t1009) >= (unsigned int)*(int*)((char*)((int)(a8)) + 16)) {
+                    t1010 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1010 = (int)((int)0);
+    } while (0);
+    t1011 = (int)operator new[](36, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209);
+    t1014 = (int)(t1011);
+    t1015 = (int)(t1014 + (int)16);
+    if (t1015 != (int)0) {
+        t1016 = (int)(*(int*)((char*)((int)(a12))));
+        *(int*)((char*)(t1015)) = (int)(t1016);
+        t1017 = (int)(*(int*)((char*)((int)(a12)) + 4));
+        *(int*)((char*)(t1015) + 4) = (int)(t1017);
+        t1018 = (int)(*(int*)((char*)((int)(a12)) + 8));
+        *(int*)((char*)(t1015) + 8) = (int)(t1018);
+        t1019 = (int)(*(int*)((char*)((int)(a12)) + 12));
+        *(int*)((char*)(t1015) + 12) = (int)(t1019);
+        t1020 = (int)(*(int*)((char*)((int)(a12)) + 16));
+        *(int*)((char*)(t1015) + 16) = (int)(t1020);
+    }
+    t1022 = (int)(t1006 + (int)4);
+    ((void (__cdecl*)(int, int, int, int))&RBTreeInsert_009216a0)(t1014, a8, t1022, t1010);
+    *(int*)((char*)(t1006) + 20) += (int)1;
+    return InsertedNode_s006307a0(t1014);
 }
 
 // @ 0x006308d0 ??_GcPlayModePhoto@SP@@UAEPAXI@Z
@@ -1199,38 +1230,85 @@ void* __fastcall FUN_00630a50(void* self)
   ((PhotoBrowserLocal*)self)->Init();
   return self;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_00630b30 {
+    __forceinline void f_s00630b30() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x00630b30
 void __fastcall DoInsertValue(void* self, int, int* pos, int* val)
 {
-  int* v = (int*)self;
-  int* end = (int*)v[1];
-  if (end != (int*)v[2]) {
-    int* src = val;
-    if (val >= pos && val < end) src = val + 1;
-    if (end != 0) *end = end[-1];
-    unsigned n = (unsigned)((char*)(v[1] - 1) - (char*)pos);
-    memmove((char*)v[1] - ((int)n >> 2) * 4, pos, n);
-    *pos = *src;
-    v[1] += 1;
-    return;
-  }
-  int cap = (int)((char*)end - (char*)v[0]) >> 2;
-  if (cap == 0) cap = 1; else cap *= 2;
-  int* dst;
-  if (cap == 0) dst = 0;
-  else dst = (int*)operator new[](cap * 4, "Editor", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-  unsigned n1 = (unsigned)((char*)pos - (char*)v[0]);
-  memcpy(dst, (void*)v[0], n1);
-  int* p = (int*)((char*)dst + ((int)n1 >> 2) * 4);
-  if (p != 0) *p = *val;
-  int* oldEnd = (int*)v[1];
-  memcpy(p + 1, pos, (char*)oldEnd - (char*)pos);
-  if (v[0] != 0 && *(int*)((char*)v[0] - 4) != 0) EA_Free((void*)v[0]);
-  v[0] = (int)dst;
-  v[1] = (int)((char*)p + 4 + (((char*)oldEnd - (char*)pos) >> 2) * 4);
-  v[2] = (int)((char*)dst + cap * 4);
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)self;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)val;
+        if ((unsigned int)val >= (unsigned int)pos) {
+            if ((unsigned int)val < t1004) {
+                t1008 = (int)((int)val + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
+    }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)val)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_00630b30*)t1003)->f_s00630b30();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
 // @ 0x00630d10
@@ -1240,8 +1318,8 @@ void SP::cSPPlayModePhotoBrowser::UpdatePhotoCountText()
     EditorWindow* window = (EditorWindow*)mUI->FindEditorUIWindow(0x3f6c990);
     if (window) {
         countString.Load(0x7518573e, 0x4587552, L"*Photo Count*");
-        gTokenTranslator->photoCurrent = mCurrentSelectedPhotoIndex + 1;
-        gTokenTranslator->photoCount = mPhotos.size();
+        ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->photoCurrent = mCurrentSelectedPhotoIndex + 1;
+        ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->photoCount = mPhotos.size();
         window->SetCaption(countString.c_str());
     }
     window = (EditorWindow*)mUI->FindEditorUIWindow(0x4474410);
@@ -1262,11 +1340,11 @@ void SP::cSPPlayModePhotoBrowser::UpdatePhotoCountText()
         if (mPhotos.size() > 0) {
             const uint32_t lastPage = (mPhotos.size() - 1) / 5;
             const uint32_t page = mCurrentFirstPhotoIndex / 5;
-            gTokenTranslator->pageCurrent = page + 1;
-            gTokenTranslator->pageCount = lastPage + 1;
+            ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->pageCurrent = page + 1;
+            ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->pageCount = lastPage + 1;
         } else {
-            gTokenTranslator->pageCurrent = 1;
-            gTokenTranslator->pageCount = 1;
+            ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->pageCurrent = 1;
+            ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->pageCount = 1;
         }
         window->SetCaption(countString.c_str());
     }
@@ -1297,7 +1375,7 @@ void SP::cSPPlayModePhotoBrowser::ShowSendEmailWindow()
     window = (EditorWindow*)mUI->FindEditorUIWindow(0x3f67620);
     if (window) {
         window->SetFlag(1, true);
-        mUI->SetSendEmailDialogVisibility(true);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(true);
         BeginModal((EA::UTFWin::IWindow *)window, 0, 0);
         ((cUIHints*)((UIHints *)SP::HintManager()))->SetEnabled(0, 1);
     }
@@ -1331,19 +1409,19 @@ void SP::cSPPlayModePhotoBrowser::ShowSendEmailWindow()
 
     UpdatePhotoCountText();
 
-    mUI->SetEditorUIGroupVisible(0x447c4e8, true);
-    mUI->SetEditorUIGroupVisible(0x447c040, true);
-    mUI->SetEditorUIGroupVisible(0x447b968, true);
-    mUI->SetEditorUIGroupVisible(0x447b980, true);
-    mUI->SetEditorUIGroupVisible(0x3f6c990, true);
-    mUI->SetEditorUIGroupVisible(0x56be960, false);
-    mUI->SetEditorUIEnabled(0x56be960, false);
-    mUI->SetEditorUIGroupVisible(0x3f67720, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447b968, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447b980, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x3f6c990, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x56be960, false);
+    ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x56be960, false);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x3f67720, true);
     if (mPhotos.size() != 0)
-        mUI->SetEditorUIEnabled(0x3f67720, true);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x3f67720, true);
 
     SP::cString emailMessage(0x7518573e, 0x56bce10, 0);
-    mUI->SetEditorText(0x4581d90, (const eastl::basic_string<wchar_t, eastl::allocator>&)WStr6(emailMessage.c_str()));
+    ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorText(0x4581d90, (const wchar_t**)&(const WStr6&)WStr6(emailMessage.c_str()));
     ((IMessageServer*)SP::MessageServer())->MessageSend(0x52f180, 0x20, 0);
 }
 
@@ -1601,7 +1679,6 @@ void __fastcall FUN_00631dc0(void* self)
   s[1] += (int)beg - (int)end;
 }
 
-// @ 0x00631df0
 // 4-dword vector header; the grow helper at 0x5c8480 receives the +0x4 sub-object in ecx and
 // the old end plus the value slot on the stack (ret 8).
 struct PhotoVec {
@@ -1611,22 +1688,59 @@ struct PhotoVec {
   void* mCap;     // +0xc
 };
 
+struct RefA_s00631df0 { virtual void AddRef0(); virtual void s1(); };
+struct RefB_s00631df0 { virtual void s0(); virtual void s1(); virtual void s2(); };
+struct PushBack_s00631df0 {
+    __forceinline int f(int& x4, int t1001) {
+        int t1011;
+        int t1013;
+        int t1016;
+        int t1020;
+        int t1026;
+        t1011 = (int)(*(int*)((char*)this + 4));
+        do {
+            if ((unsigned int)(t1011) < (unsigned int)*(int*)((char*)this + 8)) {
+                t1013 = (int)(t1011 + (int)4);
+                *(int*)((char*)((int)this) + 4) = (int)(t1013);
+                if (t1011 != (int)0) {
+                    *(int*)((char*)(t1011)) = (int)(t1001);
+                    if (t1001 == (int)0) {
+                        break;
+                    }
+                    t1016 = (int)(t1001);
+                    ((RefA_s00631df0*)(t1016))->s1();
+                }
+            } else {
+                t1020 = (int)((int)&x4);
+                ((SpHandlerVec*)this)->f((SpRefSlot*)t1011, *(SpRefSlot const*)t1020);
+                t1001 = (int)((int)(x4));
+            }
+            if (t1001 != (int)0) {
+                t1026 = (int)(t1001);
+                ((RefB_s00631df0*)(t1026))->s2();
+            }
+        } while (0);
+        return t1001;
+    }
+};
+
+// @ 0x00631df0
 void __fastcall FUN_00631df0(void* self, void* /*edx_unused*/, void* p)
 {
-  PhotoVec* v = (PhotoVec*)self;
-  void* obj = p;
-  if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 4)))(obj);
-  if (v->mEnd < v->mCap) {
-    unsigned int* end = (unsigned int*)v->mEnd;
-    v->mEnd = end + 1;
-    if (end != 0) {
-      *end = (unsigned int)obj;
-      if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 4)))(obj);
+    int a4 = (int)p;
+    int x4;
+    int t1001;
+    int t1004;
+    int t1007;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    *(int*)&(x4) = (int)(t1001);
+    if (t1001 != (int)0) {
+        t1007 = (int)(t1001);
+        ((RefA_s00631df0*)(t1007))->s1();
     }
-  } else {
-    ((::SpHandlerVec*)&v->mBegin)->f((SpRefSlot*)(v->mEnd), (*(SpRefSlot const*)(&obj)));
-  }
-  if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 8)))(obj);
+    t1001 = ((PushBack_s00631df0*)((int)(t1004 + (int)4)))->f(x4, t1001);
+    return;
 }
 
 // @ 0x00631e50
@@ -1856,7 +1970,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::CopyPixelsToRaster(int idx, uint32_t a,
         } pixels;
         if (s->Lock(2, 0, (void**)&pixels)) {
             memcpy(pixels.data, v->e.mpBegin, v->e.bytes);
-            s->Unlock(*(Locked*)((void**)&pixels));
+            s->Unlock(*(rw::graphics::Raster::Locked*)((void**)&pixels));
         }
         uint8_t* last = v->e.mpEnd;
         uint8_t* first = v->e.mpBegin;
@@ -2091,20 +2205,17 @@ bool cSPPlayModePhotoBrowser_s0063_2780::LoadPhotoThumb(uint32_t idx)
             GetCreatureNameFromPhotoGUID(ph->photo_guid, &dirName);
             WStr6 fileName;
             ((eastl::basic_string<wchar_t>*)&fileName)->sprintf(L"CRE_%s-%08x_sml.jpg", dirName.mpBegin, ph->photo_guid);
-            uint32_t outA;
-            uint32_t outB;
-            uint32_t outC;
+            uint32_t outA = 0;
+            int outB = -1;
             WStr6 tmp;
-            bool ok = FUN_006312f0(&outA, &outB, &outC, tmp);
-            ((SaveArea*)SP_GetSaveArea(0x11ac196));
-            if (ok) {
-                if (CheckGuidAndType(tmp, outB, outC, fileName))
-                    ok = true;
-                else
-                    ok = false;
-            } else {
+            // Retail passes the name with the out-of-line copy constructor, not WStrByValue's inline one.
+            typedef bool (cSPPlayModePhotoBrowser_s0063_2780::*CheckName)(WStr6, uint32_t*, int*, WStr6*);
+            bool ok = (this->*reinterpret_cast<CheckName>(&cSPPlayModePhotoBrowser_s0063_2780::CheckFilenameFormat))(fileName, &outA, &outB, &tmp);
+            SP_GetSaveArea(0x11ac196);
+            if (ok && CheckGuidAndType(fileName, outA, outB, tmp))
+                ok = true;
+            else
                 ok = false;
-            }
             result = ok;
         }
     }
@@ -2354,78 +2465,100 @@ uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
     return count;
 }
 
+struct PhotoRef {                                            // EA::AutoRefCount<cPlayModePhoto>
+    cPlayModePhoto_s0063_2780* mpObject;
+    __forceinline PhotoRef(cPlayModePhoto_s0063_2780* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    __forceinline PhotoRef(const PhotoRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~PhotoRef() { if (mpObject) mpObject->Release(); }
+};
+struct PhotoRefs {                                           // eastl::vector of them
+    PhotoRef* mpBegin;
+    PhotoRef* mpEnd;
+    PhotoRef* mpCapacity;
+    __forceinline void push_back(const PhotoRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) PhotoRef(value);
+        else
+            ((SpHandlerVec*)this)->f((SpRefSlot*)mpEnd, (const SpRefSlot&)value);
+    }
+};
+struct PhotoInfo { uint32_t mType; uint32_t mRaster[3]; };   // the map's value
+
 // @ 0x006338a0
+// Lists the photos that are there, up to 99 of them.
 void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
 {
     FindValidPhotos();
-    cSPPlayModePhotoBrowser_s0063_2780* volatile owner = this;
-    RBNode* anchor = (RBNode*)&mPhotoTypeMap.mAnchor;
     uint32_t count = 0;
-    for (RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft; node != anchor; node = RBTreeIncrement(node)) {
-        if (count >= 0x63)
-            return;
-        cPlayModePhoto_s0063_2780* p;
-        void* mem = operator new[](0x3c, "Editor", 0, 0, 0, 0);
-        if (mem)
-            p = new (mem) cPlayModePhoto_s0063_2780();
-        else
-            p = 0;
-        p->photo_guid = node->key;
-        p->raster10 = node->value.key[0];
-        p->raster14 = node->value.key[1];
-        p->raster18 = node->value.key[2];
-        p->bIsSelected = 0;
-        p->writeJob.Reset();
-        p->loadJob.Reset();
-        p->bIsLoaded = 0;
-        p->AddRef();
-        cSPPlayModePhotoBrowser_s0063_2780* o = owner;
-        cPlayModePhoto_s0063_2780** end = (cPlayModePhoto_s0063_2780**)o->mPhotos.mpEnd;
-        PhotoPtrVec* v = (PhotoPtrVec*)&o->mPhotos;
-        if (end < v->mpCapacity) {
-            v->mpEnd = end + 1;
-            if (end) {
-                *end = p;
-                p->AddRef();
-            }
-        } else {
-            ((::SpHandlerVec*)v)->f((SpRefSlot*)(end), (*(SpRefSlot const*)(&p)));
-        }
-        if (p)
-            p->Release();
-        ++count;
+    for (RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft; node != (RBNode*)&mPhotoTypeMap.mAnchor; node = RBTreeIncrement(node), ++count) {
+        if (count >= 99)
+            break;
+        cPlayModePhoto_s0063_2780* const photo = new ("Editor", 0, 0, 0, 0) cPlayModePhoto_s0063_2780;
+        photo->photo_guid = node->key;
+        const PhotoInfo info = (const PhotoInfo&)node->value;
+        photo->raster10 = info.mRaster[0];
+        photo->raster14 = info.mRaster[1];
+        photo->raster18 = info.mRaster[2];
+        photo->bIsSelected = 0;
+        photo->writeJob.Reset();
+        photo->loadJob.Reset();
+        photo->bIsLoaded = 0;
+        const PhotoRef reference(photo);
+        ((PhotoRefs&)mPhotos).push_back(reference);
     }
 }
 
+struct il2c_vc0_s006339e0 {
+    virtual int s0();
+};
+struct il2c_vc1_s006339e0 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_013ec594[];
+extern "C" unsigned char g_013f6a90[];
+extern "C" unsigned char g_013fe354[];
+extern "C" unsigned char g_013fe4c4[];
 // @ 0x006339e0
 void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
 {
-    cSPPlayModePhotoBrowser_s0063_2780* self = (cSPPlayModePhotoBrowser_s0063_2780*)this;
-    mUI = ui;
-    mCurrentSelectedPhotoIndex = 0xffffffff;
-    self->mLoadJobCount = 0;
+    int v_l8[2];
+    int t1024;
+    int t1006 = 0;
+    *(int*)&mUI = (int)ui;
+    mCurrentSelectedPhotoIndex = (int)((-1));
+    *(int*)((char*)this + 80) = t1006;
     ((cSPPlayModePhotoBrowser_s0063_2780*)this)->ResetPhotoCounts();
-    float tooltipPos[2];
-    tooltipPos[0] = gTooltipX_01486110;
-    tooltipPos[1] = gTooltipY_013f6ad8;
-    AutoRef_s0063_2780<IRefCount>* slot = self->mTooltip;
-    for (int i = 0; i < 5; ++i) {
-        void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-        IRefCount* tip = 0;
-        if (mem)
-            tip = (IRefCount*)new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, L"***PLACEHOLDER***", tooltipPos, 0, (const wchar_t*)&vtbl_013fe4c4, 0);
-        IRefCount* old = slot->mpObject;
-        if (tip != old) {
-            if (tip)
-                tip->AddRef();
-            slot->mpObject = tip;
-            if (old)
-                old->Release();
+    (*(float*)&v_l8[0]) = (float)(float)(5.0f);
+    (*(float*)&v_l8[1]) = (float)(float)(-15.0f);
+    int t1013 = (int)this + 3728;
+    int t21 = 5;
+    do {
+        int t1017 = (int)AllocAligned(104, 4, (char const *)g_013ec594, (EA::Allocator::ICoreAllocator *)((unsigned int)(int)GetDefaultAllocator_009512c0()));
+        if (t1017 != t1006) {
+            int t1020 = (int)&v_l8;
+            int t1021 = t1017;
+            t1017 = (int)new ((void*)t1021) ::cSPUITooltipWinProc_s0063_4490_b((const wchar_t*)g_013f6a90, 58019436, (const wchar_t*)g_013fe354, (float*)t1020, (unsigned int)t1006, (const wchar_t*)g_013fe4c4, (unsigned int)t1006);
+            t1024 = t1017;
+        } else {
+            t1024 = 0;
         }
-        ((uint32_t*)slot)[7] = 0;   // retail walks one pointer (+0x1c)
-        ++slot;
-    }
-    self->mDeactivateCount = 0;
+        int t1025 = *(int*)t1013;
+        if (t1024 != t1025) {
+            if (t1024 != t1006) {
+                t1017 = (int)((il2c_vc0_s006339e0*)t1024)->s0();
+            }
+            *(int*)t1013 = t1024;
+            if (t1025 != t1006) {
+                t1017 = (int)((il2c_vc1_s006339e0*)t1025)->s1();
+            }
+        }
+        *(int*)((char*)t1013 + 28) = t1006;
+        t1013 = t1013 + 4;
+        t21 = t21 - 1;
+    } while (t21 != 0);
+    *(int*)((char*)this + 3752) = t1006;
 }
 
 template <typename T>
@@ -2627,7 +2760,7 @@ struct AutoRef_00633ea0 {
 };
 
 // @ 0x00633ea0
-void PhotoBrowser::FUN_00633ea0()
+void PhotoBrowser::UpdateViewerImage()
 {
     cSPPlayModePhotoBrowser_s0063_2780* b = (cSPPlayModePhotoBrowser_s0063_2780*)this;
     void* win = ((cSPPlayModeUI_s0063_4490*)b->mUI)->FindEditorUIWindow(0x3ffb8cc);
@@ -2666,7 +2799,7 @@ void __fastcall FUN_00633f90(void* self)
     ((cSPPlayModePhotoBrowser_s0063_2780*)s)->mPhotoCount = c;
     ((cSPPlayModePhotoBrowser_s0063_2780*)s)->ShowImageThumbnail();
     ((PhotoBrowser*)s)->UpdatePhotoCountText();
-    ((PhotoBrowser*)s)->FUN_00633ea0();
+    ((PhotoBrowser*)s)->UpdateViewerImage();
     void* m = FUN_0067dcc0();
     if (m != 0 && tag != 0) {
         ((TF3_s0063_3f90)(*(void**)(*(char**)m + 0x14)))(m, tag, 0, 0);
@@ -2802,11 +2935,11 @@ void PhotoBrowser::NextPhoto()
     ++mCurrentSelectedPhotoIndex;
     if (mCurrentSelectedPhotoIndex >= Size()) {
         mCurrentSelectedPhotoIndex = Size() - 1;
-        FUN_00633ea0();
+        UpdateViewerImage();
         UpdatePhotoCountText();
     } else {
         ((cSPPlayModePhotoBrowser*)this)->ReleaseAsyncHandle();
-        FUN_00633ea0();
+        UpdateViewerImage();
         UpdatePhotoCountText();
     }
 }
@@ -2819,6 +2952,6 @@ void PhotoBrowser::PrevPhoto()
         mCurrentSelectedPhotoIndex = i - 1;
         ((cSPPlayModePhotoBrowser*)this)->ReleaseAsyncHandle();
     }
-    FUN_00633ea0();
+    UpdateViewerImage();
     UpdatePhotoCountText();
 }

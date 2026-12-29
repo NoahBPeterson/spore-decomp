@@ -9,6 +9,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
 struct cIModelWorld;
 struct cMWModel;
 cMWModel * CloneMeshInstance(cMWModel *, cIModelWorld *, unsigned int *);
@@ -50,6 +51,12 @@ struct Mat9 {
     }
 };
 
+
+struct cSPVector3;
+struct cSPQuaternion;
+namespace nSPCreatureAnim { cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v); }   // 0x0099c1a0
+struct Counted_s0047_8930;
+struct RefPtr { RefPtr& operator=(Counted_s0047_8930* p); };   // 0x00478db0, SPGonzago/InteractionAgent.cpp
 
 struct Xf {
     Xf();                         // 0x00409930
@@ -236,6 +243,18 @@ struct ResKey {
     unsigned long a, b, c;
 };
 
+// The group word of a model key, split into its fields.
+union KeyGroupBits {
+    unsigned long raw;
+    struct {
+        unsigned long lo    : 16;
+        unsigned long kind  : 8;
+        unsigned long flags : 5;
+        unsigned long hi    : 3;
+    } f;
+};
+static inline KeyGroupBits GroupBitsOf(unsigned long group) { KeyGroupBits bits; bits.raw = group; return bits; }
+
 struct IModelManager {
     virtual void mp0(); virtual void mp1(); virtual void mp2(); virtual void mp3(); virtual void mp4();
     virtual void mp5(); virtual void mp6(); virtual void mp7(); virtual void mp8(); virtual void mp9();
@@ -265,7 +284,6 @@ struct sp_vector {
 
     void SetBodyCount(unsigned long n);                  // 0x009c8170
     void erase(T* first, T* last);                       // 0x009c6d20
-    void resize(T* end, unsigned long n, const T* v);    // 0x009c6d70
 };
 
 struct BoneVector {
@@ -286,7 +304,6 @@ struct MeshHandle {
     BoneVector mVec;      // +0x08
 
     void Clear();                                        // 0x009c6c30
-    void Assign(cMWModel* m);                            // 0x00478db0
 };
 
 struct BodyMeshVector {
@@ -313,8 +330,7 @@ struct creature_mesh_instance_data {
               ResKey* key, bool eye_lookat);           // 0x009c8050
     bool Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data, bool eye_lookat); // 0x009c8230
     void SetStateInWorld(int a, int b, void* world);   // 0x009c6440
-    void UpdateBodyShapes(InstBody* body, cMWModel* model, int sub); // 0x009c5cb0
-    void AttachBodyModel(InstBody* bi, cMWModel* m, int s);    // 0x009c5cb0?
+    __declspec(noinline) void UpdateBodyShapes(InstBody* body, cMWModel* model, int sub); // 0x009c5cb0
     void Update(bone* out, float r, float g, float b, float a, bool p7, bool p8, bool p9); // 0x009c6fc0
 };
 
@@ -327,10 +343,13 @@ void   SetBoneRange(void* first, const void* last, const void* src);            
 void   BoneDefaultCtor(void* self);                                              // 0x011e073e
 Mat9*  QuatMulMat(Mat9* out, const float* quat, const Mat9* m);                  // 0x0099c0b0
 Mat9*  ConvMat(Mat9* out, const Mat9* in);                                       // 0x009a46a0
-Vector3*  QuaternionVectorTrans(Vector3* out, const void* q, const Vector3* v);           // 0x0099c1a0
-Mat9*  MatCopyOut(Mat9* out, const Mat9* in);                                    // 0x009c6660
-Mat9*  Matrix3FromQuaternion(Mat9* out, const float* quat);                      // 0x0059c190
-void   EyeLookAtCallback(void*);                                                 // 0x009c5e90
+typedef Vector3* (*QuatRotateRaw)(Vector3* out, const void* q, const Vector3* v);
+float* Transpose3x3(float* dst, const float* src);                                // 0x009c6660
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+    const rw::math::fpu::QuaternionTemplate<float, 0>& quat);                      // 0x0059c190
+}
+void UpdateBodyShapes2(int, float* m, int, void* state);                         // 0x009c5e90
 void   GetBonePos(void* self, float* out, int, int);                             // 0x009cd580
 // The ground reference used by UpdateBodyShapes2 is the runtime-initialised world
 // up vector (0,0,1,0) at 0x0166c350 (set by 0x01302200 during startup).
@@ -691,33 +710,63 @@ void __stdcall ReleaseRange(body_mesh_data* first, body_mesh_data* last)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s009c6860 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
 // @ 0x009c6860
 body_mesh_data* CopyRangeOut(body_mesh_data* first, body_mesh_data* last, body_mesh_data* dest)
 {
-    if (first == last)
-        return dest;
-
-    do {
-        dest->local_origin[0] = first->local_origin[0];
-        dest->local_origin[1] = first->local_origin[1];
-        dest->local_origin[2] = first->local_origin[2];
-
-        cMWModel* src = first->model;
-        cMWModel* old = dest->model;
-        if (old != src) {
-            if (src != 0)
-                ++src->mnRefCount;
-            dest->model = src;
-            if (old != 0)
-                old->Release();
-        }
-        dest->modcount = first->modcount;
-
-        ++first;
-        ++dest;
-    } while (first != last);
-
-    return dest;
+    if ((*(int*)&first) != (int)last) {
+        do {
+            *(float*)((char*)((*(int*)&dest))) = (float)(*(float*)((char*)((*(int*)&first))));
+            *(float*)((char*)((*(int*)&dest)) + 4) = (float)(*(float*)((char*)((*(int*)&first)) + 4));
+            *(float*)((char*)((*(int*)&dest)) + 8) = (float)(*(float*)((char*)((*(int*)&first)) + 8));
+            int t1007 = *(int*)((char*)((*(int*)&first)) + 12);
+            _ReadWriteBarrier();
+            int t1008 = *(int*)((char*)((*(int*)&dest)) + 12);
+            if (t1007 != t1008) {
+                if (t1007 != 0) {
+                    *(int*)((char*)t1007 + 64) += 1;
+                }
+                *(int*)((char*)((*(int*)&dest)) + 12) = t1007;
+                if (t1008 != 0) {
+                    int t1009 = *(int*)((char*)t1008 + 64);
+                    if (t1009 > 1) {
+                        *(int*)((char*)t1008 + 64) = (t1009 - 1);
+                    } else {
+                        unsigned char t1015 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1008 + 4) >> 31) & (unsigned char)1);
+                        ((il2c_vc0_s009c6860*)*(int*)t1008)->s92(t1008, (unsigned char)t1015);
+                    }
+                }
+            }
+            *(int*)((char*)((*(int*)&dest)) + 16) = *(int*)((char*)((*(int*)&first)) + 16);
+            (*(int*)&first) = (int)((*(int*)&first) + 20);
+            (*(int*)&dest) = (int)((*(int*)&dest) + 20);
+        } while ((*(int*)&first) != (int)last);
+        return (body_mesh_data*)(*(int*)&dest);
+    }
+    return (body_mesh_data*)((int)((*(int*)&dest)));
 }
 
 // @ 0x009c68f0
@@ -746,30 +795,60 @@ body_mesh_data* CopyRangeBackward(body_mesh_data* first, body_mesh_data* last, b
     return dst;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s009c6970 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
 // @ 0x009c6970
 void FillRange(body_mesh_data* first, body_mesh_data* last, const body_mesh_data* src)
 {
-    if (first == last)
-        return;
-
-    do {
-        first->local_origin[0] = src->local_origin[0];
-        first->local_origin[1] = src->local_origin[1];
-        first->local_origin[2] = src->local_origin[2];
-
-        cMWModel* o = src->model;
-        cMWModel* old = first->model;
-        if (old != o) {
-            if (o != 0)
-                ++o->mnRefCount;
-            first->model = o;
-            if (old != 0)
-                old->Release();
-        }
-        first->modcount = src->modcount;
-
-        ++first;
-    } while (first != last);
+    if ((*(int*)&first) != (int)last) {
+        do {
+            *(float*)((char*)((*(int*)&first))) = (float)(*(float*)(char*)src);
+            *(float*)((char*)((*(int*)&first)) + 4) = (float)(*(float*)((char*)src + 4));
+            *(float*)((char*)((*(int*)&first)) + 8) = (float)(*(float*)((char*)src + 8));
+            int t1007 = *(int*)((char*)src + 12);
+            _ReadWriteBarrier();
+            int t1008 = *(int*)((char*)((*(int*)&first)) + 12);
+            if (t1007 != t1008) {
+                if (t1007 != 0) {
+                    *(int*)((char*)t1007 + 64) += 1;
+                }
+                *(int*)((char*)((*(int*)&first)) + 12) = t1007;
+                if (t1008 != 0) {
+                    int t1009 = *(int*)((char*)t1008 + 64);
+                    if (t1009 > 1) {
+                        *(int*)((char*)t1008 + 64) = (t1009 - 1);
+                    } else {
+                        unsigned char t1015 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1008 + 4) >> 31) & (unsigned char)1);
+                        ((il2c_vc0_s009c6970*)*(int*)t1008)->s92(t1008, (unsigned char)t1015);
+                    }
+                }
+            }
+            *(int*)((char*)((*(int*)&first)) + 16) = *(int*)((char*)src + 16);
+            (*(int*)&first) = (int)((*(int*)&first) + 20);
+        } while ((*(int*)&first) != (int)last);
+    }
 }
 
 // @ 0x009c69f0
@@ -987,7 +1066,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                 }
             }
             if (bNew && enable_auto_eye_lookat && model && creature)
-                world->SetCallback(model, EyeLookAtCallback, creature, -1, 0x36932030);
+                world->SetCallback(model, reinterpret_cast<void (*)(void*)>(&UpdateBodyShapes2), creature, -1, 0x36932030);
             mesh_lo.mCount = model->mModificationCount;
         }
 
@@ -1039,19 +1118,19 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                     lv.y = bm->local_origin[1] * s;
                     lv.z = bm->local_origin[2] * s;
                     Vector3 t1;
-                    Vector3* p1 = QuaternionVectorTrans(&t1, &bi->rot, &lv);
+                    Vector3* p1 = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(&t1, &bi->rot, &lv);
                     Vector3 w;
                     w.x = bi->pos[0] + p1->x;
                     w.y = bi->pos[1] + p1->y;
                     w.z = bi->pos[2] + p1->z;
                     Vector3 t2;
-                    Vector3* p2 = QuaternionVectorTrans(&t2, c->quat, &w);
+                    Vector3* p2 = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(&t2, c->quat, &w);
                     Vector3 pos;
                     pos.x = c->pos[0] + p2->x;
                     pos.y = p2->y + c->pos[1];
                     pos.z = p2->z + c->pos[2];
                     Mat9 tmpR;
-                    Mat9* rr = MatCopyOut(&tmpR, &r1);
+                    Mat9* rr = reinterpret_cast<Mat9*>(Transpose3x3(reinterpret_cast<float*>(&tmpR), reinterpret_cast<const float*>(&r1)));
                     *reinterpret_cast<Mat9*>(bmodel->rot) = *rr;
                     bmodel->xflags |= 2;
                     bmodel->xmod += 1;
@@ -1074,7 +1153,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                         if (low) bmodel->groups[bit >> 5] |= mask;
                         else bmodel->groups[bit >> 5] &= ~mask;
                     }
-                    AttachBodyModel(bi, bmodel, 0);
+                    UpdateBodyShapes(bi, bmodel, 0);
                 } else {
                     int sub = bs->sub;
                     if (sub > 0 && sub < nSub) {
@@ -1086,7 +1165,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                         float yy = ((cv3.m[5] * v2 + cv3.m[4] * v1) + cv3.m[3] * v0) + lp.y;
                         Xf xf;
                         Mat9 tmpR;
-                        Mat9* rr = MatCopyOut(&tmpR, &cv3);
+                        Mat9* rr = reinterpret_cast<Mat9*>(Transpose3x3(reinterpret_cast<float*>(&tmpR), reinterpret_cast<const float*>(&cv3)));
                         xf.scale = bs->scale;
                         *reinterpret_cast<Mat9*>(xf.rot) = *rr;
                         xf.t[0] = xx;
@@ -1096,7 +1175,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                         xf.mod += 3;
                         world->SetSubmeshXform(model, sub, &xf);
                         if (bNew)
-                            AttachBodyModel(bi, model, sub);
+                            UpdateBodyShapes(bi, model, sub);
                     }
                 }
             }
@@ -1106,7 +1185,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
 
         cMWModel* m = model;
         Mat9 qr;
-        Mat9* rot = Matrix3FromQuaternion(&qr, creature->quat);
+        Mat9* rot = reinterpret_cast<Mat9*>(SP::Matrix3FromQuaternion(reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>*>(&qr), reinterpret_cast<const rw::math::fpu::QuaternionTemplate<float, 0>&>(creature->quat)));
         *reinterpret_cast<Mat9*>(m->rot) = *rot;
         m->xflags |= 2;
         m->xmod += 1;
@@ -1205,34 +1284,28 @@ bool creature_mesh_instance_data::Bind(creature_instance_data* c, cIModelWorld* 
     (void)unused;
     Clear();
     creature = c;
-    if (world != w) {
-        if (w)
-            w->AddRef();
-        cIModelWorld* old = world;
-        world = w;
-        if (old)
-            old->Release();
-    }
+    reinterpret_cast<EA::AutoRefCount<cIModelWorld>&>(world) = w;
     ResKey local = *key;
-    if ((local.c & 0xff0000) == 0x620000)
+    if (GroupBitsOf(key->c).f.kind == 0x62)
         InvalidEditorModelKey(&local, 0);
     cIModelWorld* mgr = (cIModelWorld *)GetSetting1();
     struct ResDesc { unsigned long a; unsigned short b, c; } desc;
+    desc.a = 0x609b763;
     desc.b = 0;
     desc.c = 4;
-    desc.a = 0x609b763;
-    if (!mgr->AssignKeyModel(&local, &desc))
-        return false;
-    cMWModel* m = world->CreateModelGroup(reinterpret_cast<void*>(key->a), reinterpret_cast<void*>(key->c), 0);
-    mesh_lo.Assign(m);
-    if (mesh_lo.mObj) {
-        mesh_lo.mCount = mesh_lo.mObj->mModificationCount - 1;
-        mesh_lo.mObj->mpWorld->SetModelInWorld(mesh_lo.mObj, 0);
-        if ((key->c & 0xff0000) == 0x610000)
-            mesh_lo.mObj->flags |= 0x1000;
+    if (mgr->AssignKeyModel(&local, &desc)) {
+        reinterpret_cast<RefPtr*>(&mesh_lo)->operator=(reinterpret_cast<Counted_s0047_8930*>(
+            world->CreateModelGroup(reinterpret_cast<void*>(key->a), reinterpret_cast<void*>(key->c), 0)));
+        if (mesh_lo.mObj) {
+            mesh_lo.mCount = mesh_lo.mObj->mModificationCount - 1;
+            mesh_lo.mObj->mpWorld->SetModelInWorld(mesh_lo.mObj, 0);
+            if (GroupBitsOf(key->c).f.kind == 0x61)
+                mesh_lo.mObj->flags |= 0x1000;
+        }
+        enable_auto_eye_lookat = eye_lookat;
+        return mesh_lo.mObj != 0;
     }
-    enable_auto_eye_lookat = eye_lookat;
-    return mesh_lo.mObj != 0;
+    return false;
 }
 
 // @ 0x009c8170
@@ -1244,7 +1317,7 @@ void sp_vector<body_mesh_data>::SetBodyCount(unsigned long n)
         tmp.local_origin[1] = 0.0f;
         tmp.local_origin[0] = 0.0f;
         tmp.model = 0;
-        resize(mpEnd, n - size(), &tmp);
+        reinterpret_cast<BodyMeshVector*>(this)->insert_fill(mpEnd, n - size(), &tmp);
         return;
     }
     erase(mpBegin + n, mpEnd);
@@ -1291,7 +1364,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
     }
     cIModelWorld* mw = world;
     void* mid = data->modelId;
-    mesh_lo.Assign(CloneMeshInstance((cMWModel *)mid, mw, &mesh_lo.mCount));
+    reinterpret_cast<RefPtr*>(&mesh_lo)->operator=(reinterpret_cast<Counted_s0047_8930*>(CloneMeshInstance((cMWModel *)mid, mw, &mesh_lo.mCount)));
     unsigned* fl = &mesh_lo.mObj->flags;
     if (data->eyeLookat)
         *fl |= 0x1000;

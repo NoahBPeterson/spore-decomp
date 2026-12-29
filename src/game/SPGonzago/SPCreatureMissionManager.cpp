@@ -157,20 +157,27 @@ void* cSPCreatureMissionManager::AsInterface(unsigned id)
 // @ 0x00d37cd0
 const char* __stdcall FUN_00d37cd0(int) { return "C"; }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0147a938[];
+extern "C" unsigned char g_0147a948[];
+extern "C" unsigned char g_0147a96c[];
+extern "C" unsigned char g_0169e230[];
+struct C_00b70820_s00d37cf0 { void FUN_00b70820(); };
 // @ 0x00d37cf0
 cSPCreatureMissionManager* cSPCreatureMissionManager::Init()
 {
-    InitBase();
-
-    mpVtbl00 = (void*)0x147a96c;
-    mpVtbl08 = (void*)0x147a948;
-    mpVtbl10 = (void*)0x147a938;
-    mNestMission.mpObj = 0;
-    mNestFlag78 = 0;
-    mSpeciesMission.mpObj = 0;
-    g_CreatureMissionManager = (void*)this;
-
-    return this;
+    int t1002 = (int)this;
+    ((C_00b70820_s00d37cf0*)this)->FUN_00b70820();
+    *(int*)t1002 = (int)g_0147a96c;
+    *(int*)((char*)t1002 + 8) = (int)g_0147a948;
+    *(int*)((char*)t1002 + 16) = (int)g_0147a938;
+    *(int*)((char*)t1002 + 116) = 0;
+    *(unsigned char*)((char*)t1002 + 120) = (unsigned char)(0);
+    *(int*)((char*)t1002 + 124) = 0;
+    _ReadWriteBarrier();
+    *(int*)g_0169e230 = t1002;
+    return (cSPCreatureMissionManager*)t1002;
 }
 
 // @ 0x00d37d80
@@ -201,4 +208,15 @@ bool cSPCreatureMissionManager::Read(void* stream)
     if (ok && ser.Serialize(*static_cast<SP::cIObjectDatabaseIStream*>(stream)))
         return true;
     return false;
+}
+
+// 0x00d37d30: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+struct S_00804910 { int f(); };
+
+// @ 0x00d37d30
+extern "C" void __fastcall FUN_00d37d30(char* self, int edx_unused)
+{
+    ((S_00804910*)((int)(self)))->f();
+    return;
 }

@@ -948,7 +948,7 @@ fixed_hashtable_allocator::fixed_hashtable_allocator(const fixed_hashtable_alloc
 }
 
 void* allocate_memory(fixed_hashtable_allocator& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);  // 0x004E43C0
-void* allocate_memory(allocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);                  // 0x0042DEE0
+inline void* allocate_memory(allocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset) { return EASTL_Allocate(&a, n, alignment, alignmentOffset); }   // 0x0042DEE0
 
 template <class K, class V> struct pair {
     K first;
@@ -1456,6 +1456,7 @@ void CVec::DoInsertValue(Constraint_s0061_2270* position, const Constraint_s0061
 } // namespace mig_s004e2f20
 
 // ---- items of slice s004e12c0 begin (self-contained functional-match helpers)
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }
 namespace mig_s004e12c0 {
 
 struct PropertyHolder {
@@ -1696,7 +1697,7 @@ struct MapKeyLess {
 struct MapVectorBase {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
     inline MapVectorBase(const MapAllocator&) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~MapVectorBase();
+    inline ~MapVectorBase() { ((::mig_s00425240::ObjectVector*)this)->Free(); }   // 0x00425990
 };
 inline void DestroyRange_s004e12c0(uint32_t* first, uint32_t* last)
 {
@@ -1834,6 +1835,8 @@ struct value_type_s004e_3e10 {
     Key_s004e_3e10 first;
     KeyValue_s004e_3e10 second;
 };
+// The compiler-generated scalar deleting destructor (emitted through RbMap::DoNuke).
+// @ 0x004e49e0
 struct Node_s004e_3e10 : eastl::rbtree_node_base {
     value_type_s004e_3e10 mValue;
 };
@@ -2296,6 +2299,12 @@ void uninitialized_fill_n_s004e_3e10(InsertConstraint* first, size_t n, const In
 
 } // namespace mig_s004e3e10
 
+#pragma inline_depth(0)
+// Not inlined: makes cl emit the scalar deleting destructor ??_GInsertConstraint out of line.
+// @ 0x004e4310
+void DestroyInsertConstraint_s004e4310(InsertConstraint* p) { p->~InsertConstraint(); }
+#pragma inline_depth()
+
 // @ 0x004e5d00
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
 {
@@ -2474,69 +2483,178 @@ void NormalizePercents(PctItem* a, PctItem* b, PctItem* c)
     }
     }
 }
+int FUN_00458e00(int);
+struct PctItem;
+void NormalizePercents(PctItem *, PctItem *, PctItem *);
+void ScaleColorForKind(int, float, float, float, float *, float *, float *);
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 void ScaleColorForKind(int kind, float r, float g, float b, float* pR, float* pG, float* pB);  // moved to SPEditorStats.cpp
 
+#pragma optimize("y", off)
+struct il2c_vc0_s004e7610 {
+    enum { il2c_ecxfirst_s004e7610 = 1 };
+    virtual void s0();
+};
+struct il2c_w0_s004e7610 { il2c_vc0_s004e7610* p; __forceinline void c_s004e7610() { p->s0(); } };
+struct il2c_vc1_s004e7610 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s004e7610 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc3_s004e7610 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4(int);
+};
+struct il2c_vc4_s004e7610 {
+    enum { il2c_ecxfirst_s004e7610 = 1 };
+    virtual void s0();
+};
+struct il2c_w4_s004e7610 { il2c_vc4_s004e7610* p; __forceinline void c_s004e7610() { p->s0(); } };
+struct il2c_vc5_s004e7610 {
+    enum { il2c_ecxfirst_s004e7610 = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_w5_s004e7610 { il2c_vc5_s004e7610* p; __forceinline void c_s004e7610() { p->s1(); } };
+struct il2c_vc6_s004e7610 {
+    enum { il2c_ecxfirst_s004e7610 = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_w6_s004e7610 { il2c_vc6_s004e7610* p; __forceinline void c_s004e7610() { p->s1(); } };
+extern "C" unsigned char g_013eb430[];
+extern "C" int __cdecl FUN_00458e00(...);
+struct C_004b54b0_s004e7610 { void FUN_004b54b0(unsigned int); };
+struct C_005e5a70_s004e7610 { int FUN_005e5a70(); };
 // @ 0x004e7610
 extern "C" void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key) throw(...)
 {
-    int nCount = (entries->mEnd - entries->mBegin);
-    cSPEditorVerbIconData_s004e_6c60* a = 0;
-    cSPEditorVerbIconData_s004e_6c60* b = 0;
-    cSPEditorVerbIconData_s004e_6c60* c = 0;
-    uint32_t nMatch = SP::CapabilityManager::GetPropIDForAbility(key, 0);
-    for (int i = 0; i < nCount; ++i) {
-        AutoRefCount_s004e_6c60<IRefObj> prop(0);
-        const Entry8& entry = entries->mBegin[i];
-        uint32_t propID = SP::CapabilityManager::GetPropIDForAbility(entry.mID, 0);
-        IPropertyManager* pManager = (IPropertyManager*)SP::PropertyManager();
-        pManager->GetProperty(propID, 0x1b68db4, prop.GetAddress());
-        cSPEditorVerbIconData_s004e_6c60* pIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_6c60();
-        pIcon->SetIcon(prop.mpObject);
-        pIcon->mValue = entries->mBegin[i].mAmount;
-        if (pIcon->mClamp && pIcon->mValue > pIcon->mMax)
-            pIcon->mValue = pIcon->mMax;
-        if (pIcon->mKind == nMatch)
-            a = pIcon;
-        else if (pIcon->mKind == 0x34d6bd1e)
-            b = pIcon;
-        else if (pIcon->mKind == 0x5979cecb)
-            c = pIcon;
-        out->push_back(AutoRefCount_s004e_6c60<cSPEditorVerbIconData_s004e_6c60>(pIcon));
+    int v_l24;
+    float v_l20_q;
+    float v_l16_i;
+    float v_l36_i;
+    int v_l68_m;
+    int v_l64_o;
+    int v_l60_k;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l88_c;
+    int v_l84_c;
+    int dead_0_38[2];
+    int v_l72;
+    int v_l28 = (int)((int)((int)entries->mEnd - (int)entries->mBegin) >> 3);
+    int v_l12_40 = 0;
+    int v_l32 = 0;
+    int v_l8 = 0;
+    int v_l40 = (int)FUN_00458e00((int)key);
+    v_l44_e = 0;
+    for (; v_l44_e < v_l28; v_l44_e = v_l44_e + 1) {
+        v_l48_y = 0;
+        if (v_l48_y != 0) {
+            ((il2c_w0_s004e7610*)&v_l48_y)->c_s004e7610();
+        }
+        v_l68_m = (int)((int)entries->mBegin + (v_l44_e << 3));
+        v_l56_b = (int)SP::CapabilityManager::GetPropIDForAbility((unsigned int)((unsigned int)*(int*)(char*)v_l68_m), 0);
+        v_l84_c = (int)SP::PropertyManager();
+        if (v_l48_y != 0) {
+            v_l72 = v_l48_y;
+            v_l48_y = 0;
+            ((il2c_vc1_s004e7610*)v_l72)->s1();
+        }
+        ((il2c_vc2_s004e7610*)v_l84_c)->s11(v_l56_b, 28741044, (int)&v_l48_y);
+        v_l60_k = (int)operator new[](196, (char const *)g_013eb430, 0, 0, (char const *)0, 0);
+        if (v_l60_k != 0) {
+            v_l88_c = ((C_005e5a70_s004e7610*)v_l60_k)->FUN_005e5a70();
+        } else {
+            v_l88_c = 0;
+        }
+        v_l52 = v_l88_c;
+        ((il2c_vc3_s004e7610*)v_l52)->s4(v_l48_y);
+        *(float*)((char*)v_l52 + 24) = *(float*)((char*)entries->mBegin + v_l44_e * 8 + 4);
+        if ((int)*(unsigned char*)((char*)v_l52 + 77) != 0) {
+            if (*(float*)((char*)v_l52 + 24) > *(float*)((char*)v_l52 + 28)) {
+                *(float*)((char*)v_l52 + 24) = *(float*)((char*)v_l52 + 28);
+            }
+        }
+        if (*(int*)((char*)v_l52 + 36) == v_l40) {
+            v_l12_40 = v_l52;
+        } else {
+            if (*(int*)((char*)v_l52 + 36) == 886488350) {
+                v_l32 = v_l52;
+            } else {
+                if (*(int*)((char*)v_l52 + 36) == 1501155019) {
+                    v_l8 = v_l52;
+                }
+            }
+        }
+        v_l64_o = v_l52;
+        if (v_l64_o != 0) {
+            ((il2c_w4_s004e7610*)&v_l64_o)->c_s004e7610();
+        }
+        ((C_004b54b0_s004e7610*)out)->FUN_004b54b0((unsigned int)&v_l64_o);
+        if (v_l64_o != 0) {
+            ((il2c_w5_s004e7610*)&v_l64_o)->c_s004e7610();
+        }
+        if (v_l48_y != 0) {
+            ((il2c_w6_s004e7610*)&v_l48_y)->c_s004e7610();
+        }
     }
-    NormalizePercents((PctItem*)a, (PctItem*)b, (PctItem*)c);
-    int nKind = 0;
+    NormalizePercents((PctItem *)v_l12_40, (PctItem *)v_l32, (PctItem *)v_l8);
+    v_l24 = 0;
     switch (key) {
-    case 0xbc1041e6:    // Colony_Land
-    case 0x9ad7d4aa:    // Religious_Land
-    case 0xf670aa43:    // Economic_Land
-    case 0x7d433fad:    // Military_Land
-        nKind = 0;
+    case -1697131350:
+    case -1139785242:
+    case -160388541:
+    case 2101559213:
+        L4e78b2:;
+        v_l24 = 0;
         break;
-    case 0x8f963dcb:    // Military_Sea
-    case 0xc15695da:    // Colony_Sea
-    case 0x1f2a25b6:    // Religious_Sea
-    case 0x2a5147a9:    // Economic_Sea
-        nKind = 1;
+    case -1885979189:
+    case -1051290150:
+    case 522855862:
+    case 709969833:
+        L4e78bb:;
+        v_l24 = 1;
         break;
-    case 0x1a4e0708:    // Economic_Air
-    case 0x98e03c0d:    // UFO
-    case 0x441cd3e6:    // Military_Air
-    case 0x2090a11b:    // Colony_Air
-    case 0x449c040f:    // Religious_Air
-        nKind = 2;
-        break;
+    case -1730135027:
+    case 441321224:
+    case 546349339:
+    case 1142739942:
+    case 1151075343:
+        L4e78c4:;
+        v_l24 = 2;
     }
-    float fR = kZero;
-    float fG = kZero;
-    float fB = kZero;
-    ScaleColorForKind(nKind, a->mValue * 0.1f, b->mValue * 0.1f, c->mValue * 0.1f,
-                      &fR, &fG, &fB);
-    a->mValue = fR;
-    b->mValue = fG;
-    c->mValue = fB;
-    FillRefVec18((RefVec_s004e_7990*)out, key);
+    v_l20_q = (float)(0.0f);
+    v_l36_i = (float)(0.0f);
+    v_l16_i = (float)(0.0f);
+    ScaleColorForKind((int)v_l24, (float)(*(float*)((char*)v_l12_40 + 24) * (float)(0.1f)), (float)(*(float*)((char*)v_l32 + 24) * (float)(0.1f)), (float)(*(float*)((char*)v_l8 + 24) * (float)(0.1f)), (float *)((unsigned int)&v_l20_q), (float *)((unsigned int)&v_l36_i), (float *)((unsigned int)&v_l16_i));
+    *(float*)((char*)v_l12_40 + 24) = (float)v_l20_q;
+    *(float*)((char*)v_l32 + 24) = (float)v_l36_i;
+    *(float*)((char*)v_l8 + 24) = (float)v_l16_i;
+    FillRefVec18((RefVec_s004e_7990*)out, (unsigned int)key);
 }
+#pragma optimize("", on)
 
 struct il2c_vc0 {
     virtual void s0();

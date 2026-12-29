@@ -195,6 +195,7 @@ struct IntrusiveList {
   ListNode* mpFree;           // +0x18
 
   void Remove(IRef** object);
+  ListNode* DoCreateNode(IRef* const& value);
 };
 struct Manager {
   uint8_t mPad00[0x168];
@@ -1013,7 +1014,7 @@ struct FixedAllocatorBase_s0092_6410 {
 };
 
 // @ 0x00d652a0
-extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
+ListNode* IntrusiveList::DoCreateNode(IRef* const& value)
 {
     int t1002;
     int t1003;
@@ -1026,7 +1027,7 @@ extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
     int t1018;
     int t1019;
     int il2c_f1;
-    t1002 = (int)((int)(self) + (int)8);
+    t1002 = (int)((int)(this) + (int)8);
     il2c_f1 = 0;
     do {
         if (*(int*)((char*)(t1002) + 16) != 0) {
@@ -1046,7 +1047,7 @@ extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
     }
     t1008 = (int)(t1007 + 8);
     if (t1008 != 0) {
-        t1009 = a4;
+        t1009 = (int)&value;
         t1010 = *(int*)((char*)(t1009));
         *(int*)((char*)(t1008)) = t1010;
         if (t1010 != 0) {
@@ -1054,7 +1055,7 @@ extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
         }
     }
     t1016 = t1007;
-    return t1016;
+    return (ListNode*)t1016;
 }
 
 // @ 0x00d652f0
@@ -1068,36 +1069,104 @@ void FUN_00d652f0(IRef* object)
   if (object != 0)
     object->Release();}
 
-// @ 0x00d65330
-uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_t arg5, AimResult* out)
+// What FUN_00d65330 uses of a creature, its body (the spatial object at +0xc0) and its manager.
+struct AttackerPoint {
+    float x, y, z;
+    AttackerPoint() {}
+    AttackerPoint(float vx, float vy, float vz) : x(vx), y(vy), z(vz) {}
+    float LengthSquared() const { float sum = y * y; sum += z * z; sum += x * x; return sum; }
+};
+static inline AttackerPoint operator-(const AttackerPoint& a, const AttackerPoint& b) { return AttackerPoint(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct AttackerBody {
+    virtual void b00(); virtual void b04(); virtual void b08(); virtual void b0c();
+    virtual void b10(); virtual void b14(); virtual void b18(); virtual void b1c();
+    virtual void b20(); virtual void b24(); virtual void b28();
+    virtual const AttackerPoint* GetPosition();                    // +0x2c
+    virtual void b30(); virtual void b34(); virtual void b38(); virtual void b3c();
+    virtual void b40(); virtual void b44(); virtual void b48(); virtual void b4c();
+    virtual void b50(); virtual void b54(); virtual void b58(); virtual void b5c();
+    virtual void b60(); virtual void b64(); virtual void b68(); virtual void b6c();
+    virtual void b70(); virtual void b74(); virtual void b78(); virtual void b7c();
+    virtual void b80(); virtual void b84(); virtual void b88(); virtual void b8c();
+    virtual void b90(); virtual void b94(); virtual void b98(); virtual void b9c();
+    virtual void ba0(); virtual void ba4(); virtual void ba8(); virtual void bac();
+    virtual void bb0(); virtual void bb4(); virtual void bb8(); virtual void bbc();
+    virtual void bc0(); virtual void bc4(); virtual void bc8(); virtual void bcc();
+    virtual void bd0(); virtual void bd4(); virtual void bd8(); virtual void bdc();
+    virtual void be0(); virtual void be4(); virtual void be8(); virtual void bec();
+    virtual void bf0(); virtual void bf4();
+    virtual bool IsMoving();                                       // +0xf8
+};
+struct Attacker : IRef {
+    char         reserved04[0xc0 - 0x04];
+    AttackerBody mBody;                                            // +0xc0
+    char         reservedc4[0xf90 - 0xc4];
+    bool         mbMelee;                                          // +0xf90
+};
+static __forceinline void LinkBefore(ListNode* node, ListNode* next)
 {
-  void* ctx = SP::StarManager();
-  int* world = (int*)((uint8_t*)ctx + 0x164);
-  void* handle = BuildingTarget(world);
-  if (handle == 0)
-    return 0;
-
-  int* anchor = (int*)((uint8_t*)world + 0xc0);
-  out->mValid = 0;
-  int* pos = (int*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
-  *(int*)&out->mField04 = pos[0];
-  *(int*)&out->mField08 = pos[1];
-  *(int*)&out->mField0c = pos[2];
-
-  // the creature's spatial sub-object is embedded at +0xc0 (retail: lea ebp, [esi + 0xc0])
-  void* spatial = (uint8_t*)self + 0xc0;
-  char ok = (char)((FnI)(*(void***)spatial)[0xf8 / 4])(spatial);
-  if (ok == 0)
-    ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
-
-  ComputeBodyDistance((cSpatialObject*)anchor, (cSpatialObject*)spatial, 1);
-
-  float* a = (float*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
-  int* list = (int*)((uint8_t*)ctx + 0x168);
-  (void)list;
-  (void)a;
-  (void)arg2; (void)arg3; (void)arg4; (void)arg5;
-  return 0;
+    node->mpNext = next;
+    node->mpPrev = next->mpPrev;
+    next->mpPrev->mpNext = node;
+    next->mpPrev = node;
+}
+struct AttackerIterator {
+    ListNode* mpNode;
+    AttackerIterator(ListNode* node) : mpNode(node) {}
+    AttackerIterator(const AttackerIterator& x) : mpNode(x.mpNode) {}
+};
+static __forceinline AttackerIterator InsertBefore(IntrusiveList& list, AttackerIterator position, IRef* const& value)
+{
+    ListNode* const node = list.DoCreateNode(value);
+    LinkBefore(node, position.mpNode);
+    return AttackerIterator(node);
+}
+struct AttackerManager {
+    char         reserved00[0x164];
+    Attacker*    mpTarget;                                         // +0x164
+    IntrusiveList mAttackers;                                      // +0x168
+};
+struct AttackerAim {
+    bool          mbValid;                                         // +0x00
+    AttackerPoint mPosition;                                       // +0x04
+};
+// @ 0x00d65330
+// Adds the creature to the attackers of its manager's target: before the first one that is farther away when it may
+// jump the queue, else last. Reports where the target stands.
+bool FUN_00d65330(Attacker* attacker, int, int, unsigned int flags, int, AttackerAim* aim)
+{
+    Attacker* const creature = attacker;
+    AttackerManager* const manager = (AttackerManager*)((COps_s00c0_4590*)creature)->FUN_00c04590();
+    Attacker* const target = manager->mpTarget;
+    if (!BuildingTarget(target))
+        return false;
+    aim->mbValid = false;
+    aim->mPosition = *target->mBody.GetPosition();
+    if (!creature->mBody.IsMoving())
+        ((CreatureBase_s00c1_4350*)creature)->UpdateLocomotion(1);
+    ComputeBodyDistance((cSpatialObject*)&target->mBody, (cSpatialObject*)&creature->mBody, 1);
+    const AttackerPoint& goal = *target->mBody.GetPosition();
+    IntrusiveList& attackers = manager->mAttackers;
+    if (attackers.mHead.mpNext != &attackers.mHead) {
+        const float distance = (goal - *creature->mBody.GetPosition()).LengthSquared();
+        if (creature->mbMelee && (flags & 0x180000)) {
+            for (AttackerIterator it(attackers.mHead.mpNext); it.mpNode != &attackers.mHead; it.mpNode = it.mpNode->mpNext) {
+                Attacker* const other = (Attacker*)it.mpNode->mpObject;
+                if ((goal - *other->mBody.GetPosition()).LengthSquared() > distance) {
+                    IRef* ref = creature;
+                    creature->AddRef();
+                    InsertBefore(attackers, it, ref);
+                    creature->Release();
+                    return true;
+                }
+            }
+        }
+    }
+    IRef* ref = creature;
+    creature->AddRef();
+    InsertBefore(attackers, AttackerIterator(&attackers.mHead), ref);
+    creature->Release();
+    return true;
 }
 
 // ---- items of slice s00d6ca30 begin ----
@@ -1250,11 +1319,336 @@ bool FUN_00d6dcf0(cNode_s00d6dd30* node, cCreature_s00d6dd30* c)
 
 // ---- items of slice s00d6dc40 end ----
 
+struct View0_00d6f590 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33(int, int, int);
+};
+struct View1_00d6f590 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual int s23(int);
+};
+struct View2_00d6f590 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual int s52();
+};
+struct View3_00d6f590 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55(int);
+};
+
+namespace SP { void* SpeciesRelationshipManager(); }
+namespace Simulator { struct cCreatureBase { int TimerDelta(cCreatureBase* other); }; }   // SPGonzago/SPCreatureBase.cpp
+extern "C" char* __fastcall FUN_00c0bc00(void* self) throw(...);
+struct Goal { int Resolve(const void* key, void* a, void* b); };           // SPGonzago/_at_00ba0000.cpp
+extern "C" int g_0156c198;
+extern "C" unsigned char g_0169ed94[];
+extern "C" unsigned char g_0169ed98[];
+extern "C" unsigned char g_0169ed9c[];
 // @ 0x00d6f590
 namespace SP {
-void __fastcall FUN_00d6f590(cBehaviorActor* this_, int unused)
+bool __cdecl FUN_00d6f590(int creature, int a8, int a12, int a16, int a20, int result, int info)
 {
-    (void)this_;
+    int t1000;
+    int t1002;
+    int t1005;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1018;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1033;
+    int t1034;
+    int t1035;
+    int v_l120;
+    int t1038;
+    int t1043;
+    int t1048;
+    int t1049;
+    int t1052;
+    float t1054;
+    float t1055;
+    float t1058;
+    float t1059;
+    float t1060;
+    float t1061;
+    float t1062;
+    int t1064;
+    int v_l116[29];
+    float t1065;
+    int t1069;
+    int t1074;
+    bool t1080;
+    int il2c_f1;
+    t1000 = (int)((int)(info));
+    t1002 = (int)((int)0);
+    if (t1000 == t1002 || (t1005 = (int)(*(int*)((char*)(t1000) + 4)), t1005 == t1002)) {
+        t1007 = (int)SP::NounManager();
+        t1010 = (int)(t1007);
+        t1011 = (int)((SP::cGameNounManager*)t1010)->GetAvatar();
+        if (t1011 != t1002) {
+            t1005 = (int)(t1011 + (int)1448);
+        } else {
+            t1005 = (int)((int)0);
+        }
+    }
+    t1014 = (int)((int)(creature));
+    t1018 = (int)(t1014);
+    ((View0_00d6f590*)(t1018))->s33((int)(t1005), (int)(t1002), (int)(t1002));
+    do {
+        if (t1005 != t1002) {
+            t1024 = (int)(t1005);
+            t1025 = (int)((View1_00d6f590*)(t1024))->s23((int)((int)(-828414407)));
+            t1028 = (int)(t1025);
+            if (t1028 != t1002) {
+                t1029 = (int)(t1014);
+                t1030 = (int)((Simulator::cCreatureBase*)t1029)->TimerDelta((Simulator::cCreatureBase*)t1028);
+                if (t1030 >= (int)g_0156c198) {
+                    t1033 = (int)((int)1);
+                    break;
+                }
+            }
+        } else {
+            t1028 = (int)((int)0);
+        }
+        t1033 = (int)((int)0);
+    } while (0);
+    t1034 = (int)((int)(result));
+    *(unsigned char*)((char*)(t1034)) = (unsigned char)((unsigned char)(t1033));
+    t1035 = (int)SP::SpeciesRelationshipManager();
+    v_l120 = (int)(t1035);
+    il2c_f1 = 0;
+    do {
+        if (t1028 != t1002) {
+            if (t1035 != t1002) {
+                t1038 = (int)(t1014);
+                t1043 = (int)((Goal*)v_l120)->Resolve(FUN_00c0bc00((void*)t1038), (void*)t1014, (void*)t1028);
+                if (t1043 == (int)4 || t1043 == (int)6) {
+                    *(unsigned char*)((char*)(t1034)) = (unsigned char)((int)1);
+                    break;
+                }
+            }
+        }
+        if ((unsigned char)*(unsigned char*)((char*)(t1034)) == (unsigned char)(t1002)) {
+            il2c_f1 = 1;
+            break;
+        }
+    } while (0);
+    do {
+        if (il2c_f1 == 0) {
+            t1048 = (int)(t1014);
+            t1049 = (int)((View2_00d6f590*)(t1048))->s52();
+            if ((unsigned char)(t1049) != (unsigned char)0) {
+                t1052 = (int)((int)0);
+                break;
+            }
+        }
+        t1052 = (int)((int)1);
+    } while (0);
+    t1054 = (float)((float)0);
+    *(int*)((char*)(t1034) + 4) = (int)(t1052);
+    *(float*)((char*)(t1034) + 8) = (float)(t1054);
+    *(int*)((char*)(t1034) + 12) = (int)(t1002);
+    t1055 = (float)((float)(*(float*)g_0169ed94));
+    (*(float*)&v_l116[5]) = (float)(t1055);
+    t1058 = (float)((float)(*(float*)g_0169ed98));
+    (*(float*)&v_l116[6]) = (float)(t1058);
+    t1059 = (float)((float)(*(float*)g_0169ed9c));
+    (*(float*)&v_l116[7]) = (float)(t1059);
+    t1060 = (float)((float)(1.0f));
+    (*(float*)&v_l116[8]) = (float)(t1060);
+    t1061 = (float)((float)(2.0f));
+    (*(float*)&v_l116[24]) = (float)(t1061);
+    t1062 = (float)((float)(0.9f));
+    t1064 = (int)((int)&v_l116);
+    (*(float*)&v_l116[25]) = (float)(t1062);
+    t1065 = (float)((float)(3.402823466e38f));
+    (*(int*)&v_l116[0]) = (int)(t1002);
+    (*(int*)&v_l116[1]) = (int)(t1002);
+    (*(int*)&v_l116[2]) = (int)(t1002);
+    (*(int*)&v_l116[9]) = (int)(t1002);
+    (*(unsigned char*)&v_l116[19]) = (unsigned char)((unsigned char)(t1002));
+    (*(float*)&v_l116[20]) = (float)(t1054);
+    (*(float*)&v_l116[21]) = (float)(t1054);
+    (*(float*)&v_l116[22]) = (float)(t1054);
+    (*(int*)&v_l116[23]) = (int)(t1002);
+    (*(float*)&v_l116[26]) = (float)(t1065);
+    (*(float*)&v_l116[27]) = (float)(t1054);
+    (*(int*)&v_l116[28]) = (int)(t1002);
+    ((View3_00d6f590*)((t1014 + (int)(192))))->s55((int)(t1064));
+    t1069 = (int)((*(int*)&v_l116[0]));
+    if (t1069 != t1002) {
+        if ((int)*(int*)((char*)(t1069) - 4) != t1002) {
+            operator delete[]((void*)t1069);
+        }
+    }
+    t1074 = (int)(t1014);
+    ((SP::cSPCreatureBase*)t1074)->Hover(true);
+    t1080 = true;
+    return (bool)(t1080);
 }
 }  // namespace SP
 

@@ -9,13 +9,13 @@
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
 #include "EA/IO/StreamAdapter.h"
-#include <xmmintrin.h>
+#include <intrin.h>
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern char g_vsProfile[];   // 0x01539eb8 ("vs_x_x")
 
 // ---- items of slice s007776f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_psProfile[];   // 0x01539ec0 ("ps_x_x")
+char g_psProfile[] = "ps_x_x";   // 0x01539ec0
 // ---- items of slice s007776f0 end
 
 // @ 0x007776c0
@@ -46,30 +46,52 @@ char * PSProfileFromVersion(unsigned int version)
 }
 }  // namespace SP
 
+// The D3D9 shader object as these two forwarders call it: slot 4 is GetFunction(data, pSizeOfData).
+struct ShaderVtbl_s00777720 {
+    void* m_pad[4];
+    void (__stdcall* m_GetFunction)(void* self, void* data, int* pSize);   // +0x10
+};
+struct ShaderObject_s00777720 {
+    ShaderVtbl_s00777720* m_vtbl;
+};
+
 // @ 0x00777720
 extern "C" void FUN_00777720(int* a, int b, int c) throw(...)
-{ (void)a; (void)b; (void)c; }
+{
+    ((ShaderObject_s00777720*)a)->m_vtbl->m_GetFunction(a, (void*)c, &b);
+}
 
 // @ 0x00777740
 extern "C" int FUN_00777740(int* a) throw(...)
-{ (void)a; return 0; }
+{
+    ((ShaderObject_s00777720*)a)->m_vtbl->m_GetFunction(a, 0, (int*)&a);
+    return (int)a;
+}
+
+static __forceinline bool WriteValue(EA::IO::IStream* io, uint32_t value) { return EA::IO::WriteUint32(io, &value, 1, 0); }
 
 // @ 0x00777760
 namespace SP {
 bool cShaderBase::Write(EA::IO::IStream* io)
 {
-    uint32_t geomType = (uint32_t)m_geomType;
-    uint32_t flags = m_flags;
-    uint32_t elementTypes = m_elementTypes;
-    uint32_t maxVS = m_maxVSVersionSupported ? (uint32_t)m_maxVSVersionSupported | 0xfffe0000 : 0;
-    uint32_t maxPS = m_maxPSVersionSupported ? (uint32_t)m_maxPSVersionSupported | 0xffff0000 : 0;
-    uint32_t behavior = *(const uint32_t*)&mName;   // retail keeps the behaviour flags at 0x44 (the header's mBehaviorFlags is relaid)
-    EA::IO::WriteUint32(io, &flags, 1, 0);
-    EA::IO::WriteUint32(io, &geomType, 1, 0);
-    EA::IO::WriteUint32(io, &elementTypes, 1, 0);
-    EA::IO::WriteUint32(io, &maxVS, 1, 0);
-    EA::IO::WriteUint32(io, &maxPS, 1, 0);
-    EA::IO::WriteUint32(io, &behavior, 1, 0);
+    const uint32_t geomType = (uint32_t)m_geomType;
+    const uint32_t flags = m_flags;
+    const uint32_t elementTypes = m_elementTypes;
+    uint32_t maxVS;
+    if (m_maxVSVersionSupported > 0) {
+        const uint32_t version = m_maxVSVersionSupported | 0xfffe0000;
+        _ReadWriteBarrier();  // Finish encoding the version before saving it across the writes.
+        maxVS = version;
+    } else {
+        maxVS = 0;
+    }
+    const uint32_t maxPS = m_maxPSVersionSupported > 0 ? (uint32_t)m_maxPSVersionSupported | 0xffff0000 : 0;
+    WriteValue(io, flags);
+    WriteValue(io, geomType);
+    WriteValue(io, elementTypes);
+    WriteValue(io, maxVS);
+    WriteValue(io, maxPS);
+    WriteValue(io, *(const uint32_t*)&mName);   // retail keeps the behaviour flags at 0x44 (the header's mBehaviorFlags is relaid)
     return true;
 }
 }  // namespace SP

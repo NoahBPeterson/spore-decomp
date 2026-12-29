@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00992180  640  WatchGraph::OnRebuild: complete (Begin2D, background + grid rects via Batch2D b1/b14/b13, per-channel history walk with floor/scale/clip, End2D). 763 vs 761 bytes; the x87 floor/scale arithmetic and the two-phase draw sequence are ordered differently. equiv UNSUPPORTED: harness error PEFormatError (data at RVA can't be fetched) — function too large for the stub pool.

@@ -6,11 +6,20 @@
 #include <intrin.h>
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cHerd.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cIModelManager.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cSpatialObject.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cPlanetModel.h"
+#include "SP/MathHelpers.h"
+#include "EA/Random/RandomLinearCongruential.h"
 struct Vec3f;
 namespace SP { struct Vec3; }
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -55,6 +64,8 @@ struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
     void* Find(unsigned int, unsigned int);  // 0x00bc96a0
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
 };
+struct CCM { bool e0c0(int); };  // defined in SPGonzago/SPCreatureBase.cpp
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }  // _at_00ae0000.cpp
 struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
     void d1e0(int);  // 0x00c0d1e0
     void d240();  // 0x00c0d240
@@ -71,6 +82,7 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750
+    char WaitForAnimEventOrEnd(int, unsigned int*, int, int, int);  // 0x00c14ef0
 };
 struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
     cVObj* FUN_00c1d460(unsigned int, unsigned int);  // 0x00c1d460
@@ -96,24 +108,14 @@ typedef void  (__thiscall *VFn_v)(void*);
 typedef void* (__thiscall *VFn_p)(void*);
 typedef char  (__thiscall *VFn_c)(void*);
 typedef float (__thiscall *VFn_f)(void*);
-typedef void  (__thiscall *VFn_vi)(void*, int);
-typedef void* (__thiscall *VFn_pi)(void*, int);
 typedef void  (__thiscall *VFn_viii)(void*, int, int, int);
 typedef float (__thiscall *VFn_fi)(void*, int);
-typedef void* (__thiscall *VFn_pf)(void*, float*);
-typedef void* (__thiscall *VFn_pii)(void*, int, int);
 #define VSLOT(o, n) (((Vtbl*)*(void**)(o))->mSlots[(n) / 4])
 extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern "C" void*        __cdecl   DramaManagerInstance() throw(...);                         // 0xd51660
 struct Engine {
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID
-    void*  FUN_00c6cf10(void* pos, void* v, int z);  // 0xc6cf10 cHerd::AddEggInNest
-    void   FUN_00ae09b0(int key, void* target, int c);  // 0xae09b0 cTriggerMgr::PostAction
-    void   FUN_00bd0bcbc8(void* a, int b, int c);  // message-server slot 0x14
-    void   FUN_00b5f950(void* p, int ref);         // 0xb5f950
-};
-struct ActionTarget {
 };
 struct Container { uint32_t* mBegin; uint32_t* mEnd; };
 struct BehaviorStimuli {
@@ -191,11 +193,11 @@ struct Creature {
     // ---- thiscall methods (this == creature) --------------------------------
     char  FUN_00c123f0(int anim);                    // 0xc123f0 AnimationFinished
     char  FUN_00c12400(int anim);                    // 0xc12400 AnimationFinished
-    char  FUN_00c14ef0(int ev, void* out, int a, int b, int c);  // 0xc14ef0 WaitForAnimEventOrEnd
-    void  FUN_00c17350(int a, int b);                // 0xc17350
+    char  FUN_00c14ef0(int ev, void* out, int a, int b, int c) { return ((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(ev, (unsigned int*)out, a, b, c); }  // 0xc14ef0
+    void  Func_c17350(int a, int b);                 // 0xc17350
     void  FUN_00c1aed0(int a, int b);                // 0xc1aed0 SetStealthed
     void  FUN_00c1ad10(int a);                       // 0xc1ad10 SetSprinting
-    char  FUN_00c0e0c0(int a);                       // 0xc0e0c0
+    char  FUN_00c0e0c0(int a) { return ((::CCM*)this)->e0c0(a); }                       // 0xc0e0c0
 };
 struct Herd {
     uint8_t mPad0000[0x160];
@@ -209,7 +211,7 @@ void __cdecl FUN_00d6ca50(void* c, int p2, int p3, int p4, int p5, void* state, 
     (void)p2; (void)p3; (void)p4; (void)p5; (void)dt;
     Creature* cr = (Creature*)c;
     ((VFn_viii)VSLOT(c, 0x84))(c, 0, 0, 0);
-    cr->FUN_00c17350(0xac5595f7, 0);
+    cr->Func_c17350(0xac5595f7, 0);
     ((Stimuli*)&cr->mpBehaviorTree->mStimuli)->ClearAll(0x40, 0);
     if (cr->mDead == 0 && ((MatingCallState*)state)->mMode <= 1)
         ((CreatureBase*)cr)->PlayAnimation(0x4a0f550, 1, -1);
@@ -249,6 +251,8 @@ char __cdecl FUN_00d6cab0(void* c, int p2, int p3, int p4, int p5, void* state, 
     }
     return 1;
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
 
 // ---- items of slice s00d6ca30 (needed by FUN_00d6cb80) ----
 struct cAvatar_s00d6ca30 {
@@ -265,9 +269,14 @@ struct cCreatureAI_s00d6cb80 {
 // @ 0x00d6cb80
 float FUN_00d6cb80(cCreatureAI_s00d6cb80* c)
 {
-    cAvatar_s00d6ca30* a = (cAvatar_s00d6ca30*)SP::NounManager()->GetAvatar();
-    if (a && !a->mbBusy) { int b = c->Bit4(); return (float)b; }
-    return 0.0f;
+    char* __restrict rp_a4 = (char*)c;
+    int t1005 = (int)((SP::cGameNounManager*)(int)SP::NounManager())->GetAvatar();
+    if (t1005 != 0) {
+        if (*(unsigned char*)((char*)t1005 + 2910) == 0) {
+            return (float)(unsigned char)((unsigned char)((unsigned int)*(int*)(rp_a4 + 2904) >> 4) & (unsigned char)1);
+        }
+    }
+    return (float)((float)0);
 }
 
 // @ 0x00d6cbc0
@@ -292,7 +301,6 @@ struct il2c_vc0_s00d6cc00 {
     virtual void s30(); virtual void s31(); virtual void s32();
     virtual void s33(int, int, int);
 };
-struct C_00c17350 { int FUN_00c17350(unsigned int, unsigned int); };
 
 // @ 0x00d6cc00
 extern "C" void __cdecl FUN_00d6cc00(int a4)
@@ -304,7 +312,7 @@ extern "C" void __cdecl FUN_00d6cc00(int a4)
     t1004 = (int)(t1001);
     ((il2c_vc0_s00d6cc00*)(t1004))->s33((int)((int)0), (int)((int)0), (int)((int)0));
     t1008 = (int)(t1001);
-    ((C_00c17350*)(t1008))->FUN_00c17350((unsigned int)((int)(-1878663151)), (unsigned int)((int)0));
+    ((Creature*)(t1008))->Func_c17350((int)(-1878663151), 0);
     return;
 }
 
@@ -320,7 +328,7 @@ void __cdecl FUN_00d6cc30(void* c, int p2, int p3, int p4, int p5, void* state, 
     ((VFn_viii)VSLOT(c, 0x84))(c, 0, 0, 0);
     cr->mFlags.mBit4 = 0;
     ((Stimuli*)&cr->mpBehaviorTree->mStimuli)->ClearAll(8, 0);
-    cr->FUN_00c17350(0x9005e011, 0);
+    cr->Func_c17350(0x9005e011, 0);
     cr->mFlags.mBit6 = 0;
 }
 
@@ -340,7 +348,7 @@ void __cdecl FUN_00d6ccd0(void* c, int p2, int p3, int p4, int p5, void* state, 
 {
     (void)p2; (void)p3; (void)p4; (void)p5; (void)state; (void)dt;
     Creature* cr = (Creature*)c;
-    cr->FUN_00c17350(0x9005e011, 0);
+    cr->Func_c17350(0x9005e011, 0);
     ((VFn_viii)VSLOT(c, 0x84))(c, 0, 0, 0);
 }
 
@@ -399,174 +407,172 @@ char __cdecl FUN_00d6cdf0(void* c, int p2, int p3, int p4, int p5, void* state, 
     return ((Creature*)c)->FUN_00c123f0(0xf14faa57) == 0;
 }
 
-// @ 0x00d6ce10
-char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, int p7, float dt)
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* object);   // 0x00b5f950, shared by every T
+
+// The part of an egg at +0x34, its cSpatialObject.
+struct EggSpatial {
+    uint8_t  mHead[0x50];
+    uint32_t mFlags;                    // +0x50
+    void SetFlag(uint32_t flag) { mFlags |= flag; }
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)this; }
+};
+struct Egg {
+    uint8_t    mHead[0x34];
+    EggSpatial mSpatial;                // +0x34
+};
+struct EggRef {
+    Egg* mpEgg;
+    EA::AutoRefCount<EA::UTFWinControls::IWinText>& AsAnyRef() { return *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this; }
+    Egg* operator->() const { return mpEgg; }
+    operator Egg*() const { return mpEgg; }
+    SP::cSpatialObject* GetSpatial() const { return mpEgg ? mpEgg->mSpatial.AsSpatial() : 0; }
+};
+struct LayEggState {
+    int    mStep;                       // 0 walk to the nest, 1 lay, 2 step back
+    char   mLaid;
+    EggRef mEgg;                        // +0x08
+    int    mUnused0c;
+    int    mAnimation;                  // +0x10
+};
+struct EggEventTarget { uint8_t mData[0x30]; };   // built by CamInfo::initDefault
+
+static __forceinline SP::cSpatialObject& SpatialOf(Creature* creature) { return *(SP::cSpatialObject*)&creature->mLoco; }
+static __forceinline bool TestFlag(Creature* creature, int bit) { return (*(uint32_t*)&creature->mFlags >> bit) & 1; }
+template <class T> static __forceinline const T& Max(const T& a, const T& b) { return b > a ? b : a; }
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline Vector3f Sum(const Vector3f& a, const Vector3f& b)
 {
-    (void)p2; (void)p3; (void)p5; (void)dt;
-    Creature* cr = (Creature*)c;
-    BehaviorState* st = (BehaviorState*)state;
+    Vector3f r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
 
-    if (((cCreature_s00c0_2c70*)cr)->GetValue2c70() <= 0 && st->mFlag04 == 0)
-        return 0;
+// A creature that still has eggs to lay walks to its nest, lays one there and steps over it.
+// @ 0x00d6ce10
+bool LAY_EGG_Tick(void* creature, int, int, unsigned events, int, void* memory, int, float)
+{
+    Creature* const self = (Creature*)creature;
+    LayEggState* const state = (LayEggState*)memory;
+    if (((cCreature_s00c0_2c70*)self)->GetValue2c70() <= 0 && !state->mLaid)
+        return false;
 
-    Locomotive* loco = &cr->mLoco;
-
-    switch (st->mMode) {
+    switch (state->mStep) {
     case 0:
-        if (((CLocoObject*)loco)->IsNearGoal()) {
-            st->mMode = 1;
-            st->mAnim = ((CreatureBase*)cr)->PlayAnimation(0x5e3e754, 1, -1);
-            ((CreatureBase*)cr)->PlayAnimation(0x5e3e75b, 0, -1);
+        if (((CLocoObject*)&self->mLoco)->IsNearGoal()) {
+            state->mStep = 1;
+            state->mAnimation = ((CreatureBase*)self)->PlayAnimation(0x5e3e754, 1, -1);
+            ((CreatureBase*)self)->PlayAnimation(0x5e3e75b, 0, -1);
         }
         break;
-
     case 1:
-        if (st->mFlag04 != 0) {
-            if (cr->FUN_00c12400(st->mAnim) != 0) {
-                float speed = ((VFn_f)VSLOT(loco, 0x74))(loco) + 1.0f;
-                float dir[3];
-                ((VFn_pf)VSLOT(loco, 0x5c))(loco, dir);
-                float* cur = (float*)((VFn_p)VSLOT(loco, 0x2c))(loco);
-                float target[3];
-                target[0] = cur[0] + dir[0] * speed;
-                target[1] = cur[1] + dir[1] * speed;
-                target[2] = cur[2] + dir[2] * speed;
-                float facing[3];
-                ((VFn_pf)VSLOT(loco, 0x5c))(loco, facing);
-                ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(target), (Vec3f*)(facing), 0.5f, 1.0f);
-                void* eggSub = (char*)st->mEgg.mpObj + 0x34;
-                ((CCB_s00c0_ce80*)cr)->d1e0((int)((VFn_p)VSLOT(eggSub, 0x2c))(eggSub));
-                st->mAnim = ((CreatureBase*)cr)->PlayAnimation(0x5e3e75f, 0, -1);
-                st->mMode = 2;
-                return 1;
+        if (state->mLaid) {
+            if (self->FUN_00c12400(state->mAnimation)) {
+                const float distance = SpatialOf(self).SpatialSlot29() + 1.0f;   // the footprint radius
+                const cSPVector3 target = Sum(SpatialOf(self).GetPosition(), Scaled(SpatialOf(self).GetFacing(), distance));
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed(
+                    (void*)2, (Vec3f*)&target, (Vec3f*)&SpatialOf(self).GetFacing(), 0.5f, 1.0f);
+                ((CCB_s00c0_ce80*)self)->d1e0((int)&state->mEgg->mSpatial.AsSpatial()->GetPosition());
+                state->mAnimation = ((CreatureBase*)self)->PlayAnimation(0x5e3e75f, 0, -1);
+                state->mStep = 2;
             }
         } else {
-            float out[6];
-            char r = cr->FUN_00c14ef0(0x58113b7b, out, -1, 0, 1);
-            st->mFlag04 = r;
-            if (r != 0 || cr->FUN_00c12400(st->mAnim) != 0) {
-                int count;
-                short b9v = cr->mFlags.mBit9;
-                if (b9v) {
-                    count = 0;
-                } else {
-                    int n = ((cCreature_s00c0_2c70*)cr)->GetValue2c70() - 1;
-                    count = (n > 0) ? n : 0;
+            unsigned event;
+            state->mLaid = self->FUN_00c14ef0(0x58113b7b, &event, -1, 0, 1);
+            if (state->mLaid || self->FUN_00c12400(state->mAnimation)) {
+                if (TestFlag(self, 9))
+                    ((CreatureBase*)self)->FUN_00c02c20(0);
+                else
+                    ((CreatureBase*)self)->FUN_00c02c20(Max(0, ((cCreature_s00c0_2c70*)self)->GetValue2c70() - 1));
+                state->mEgg.AsAnyRef() = (EA::UTFWinControls::IWinText*)((SP::cHerd*)((COps_s00c0_4590*)self)->FUN_00c04590())->AddEggInNest(
+                    SpatialOf(self).GetPosition(), SpatialOf(self).GetOrientation(),
+                    TestFlag(self, 9), 6, 0);
+                EA::AutoRefCount<SP::cIModelWorld> world(SP::ModelManager()->GetModelWorld(0xeb9968));
+                state->mEgg->mSpatial.SetFlag(8);
+                state->mEgg->mSpatial.AsSpatial()->LoadModel(world);
+                ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)(Egg*)state->mEgg, 1);
+                SP::GonzagoPhysics()->DisableCreatureCollisions(state->mEgg.GetSpatial());
+                if (TestFlag(self, 9)) {
+                    EggEventTarget target;
+                    ((::Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(
+                        0x28930a2c, (int)((CamInfo*)&target)->initDefault(state->mEgg.GetSpatial()), 0);
+                    ((CActTarget_s00ad_7ad0*)&target)->Dtor();
+                    SP::MessageServer()->MessageSend(0x445f729, 0, 0);
                 }
-                ((CreatureBase*)cr)->FUN_00c02c20(count);
-
-                short flag9 = cr->mFlags.mBit9;
-                void* v = ((VFn_pii)VSLOT(loco, 0x30))(loco, flag9, 6);
-                st->mEgg = ((Engine*)((COps_s00c0_4590*)cr)->FUN_00c04590())->FUN_00c6cf10(
-                    (float*)((VFn_p)VSLOT(loco, 0x2c))(loco), v, 0);
-
-                void* mm = SP::ModelManager();
-                void* res = ((VFn_pi)VSLOT(mm, 0x1c))(mm, 0xeb9968);
-                if (res != 0)
-                    ((VFn_v)VSLOT(res, 0))(res);
-
-                ((StateNode*)st->mEgg.mpObj)->mFlags84 |= 8;
-                void* nodeSub = (char*)st->mEgg.mpObj + 0x34;
-                ((VFn_vi)VSLOT(nodeSub, 0xa0))(nodeSub, (int)res);
-                ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)st->mEgg.mpObj, 1);
-                void* sub34 = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
-                ((SP::cGonzagoPhysics*)SP::GonzagoPhysics())->DisableCreatureCollisions((SP::cSpatialObject*)sub34);
-
-                short b9b = cr->mFlags.mBit9;
-                if (b9b) {
-                    void* actSub = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
-                    ActionTarget target_;
-                    ActionTarget* pat = ((ActionTarget*)((CamInfo*)&target_)->initDefault(actSub));
-                    ((Engine*)SP::TribeRelationshipManager())->FUN_00ae09b0(0x28930a2c, pat, 0);
-                    ((CActTarget_s00ad_7ad0*)&target_)->Dtor();
-                    void* ms = SP::MessageServer();
-                    ((VFn_viii)VSLOT(ms, 0x14))(ms, 0x445f729, 0, 0);
+                if (events & 0x100000) {
+                    const cSPVector3 position = SpatialOf(self).GetPosition();
+                    const int recorder = GetRecorderState();
+                    Start3dSoundByName_00571f80(0xbd0bcbc8, recorder, position.x, position.y, position.z);
                 }
-
-                if ((p4 & 0x100000) != 0) {
-                    float* sp = (float*)((VFn_p)VSLOT(loco, 0x2c))(loco);
-                    int rec = GetRecorderState();
-                    Start3dSoundByName_00571f80(0xbd0bcbc8, rec, sp[0], sp[1], sp[2]);
-                }
-
-                if (res != 0)
-                    ((VFn_v)VSLOT(res, 4))(res);
             }
         }
         break;
-
     case 2:
-        if (cr->FUN_00c12400(st->mAnim) != 0)
-            return 0;
-        break;
-
-    default:
+        if (self->FUN_00c12400(state->mAnimation))
+            return false;
         break;
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00d6d1d0
 char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, int p7, float dt)
 {
-    (void)p2; (void)p3; (void)p5; (void)state; (void)dt;
-    Creature* cr = (Creature*)c;
-    short b4 = cr->mFlags.mBit4;
-    if (b4 == 0)
-        return 0;
-
-    Creature* avatar = (Creature*)SP::NounManager()->GetAvatar();
-    if (avatar->mDead != 0)
-        return 0;
-
-    Locomotive* avLoco = &avatar->mLoco;
+    (void)p2; (void)p3; (void)p5; (void)state; (void)p7; (void)dt;
+    int pos[3];
+    char* __restrict rp_c = (char*)c;
+    if ((unsigned char)((unsigned char)((unsigned int)*(int*)(rp_c + 2904) >> 4) & 1) == 0)
+        return false;
+    char* avatar = (char*)SP::NounManager()->GetAvatar();
+    if (*(unsigned char*)(avatar + 0xb5e) != 0)
+        return false;
+    void* avLoco = avatar + 0xc0;
     float* p = (float*)((VFn_p)VSLOT(avLoco, 0x2c))(avLoco);
-    float pos[3];
-    pos[0] = p[0];
-    pos[1] = p[1];
-    pos[2] = p[2];
+    *(float*)&pos[0] = p[0];
+    *(float*)&pos[1] = p[1];
+    *(float*)&pos[2] = p[2];
     float radius = kOffsetBase;
-
     if ((p4 & 0x4000) != 0) {
-        void* nearNoun = ((COps_s00c0_4590*)cr)->FUN_00c04590();
-        float* q = ((float*)((SP::cNearNoun*)nearNoun)->GetPosition());
+        float* q = (float*)((SP::cNearNoun*)((COps_s00c0_4590*)c)->FUN_00c04590())->GetPosition();
         float* p2f = (float*)((VFn_p)VSLOT(avLoco, 0x2c))(avLoco);
         float dx = p2f[0] - q[0];
         float dy = p2f[1] - q[1];
         float dz = p2f[2] - q[2];
-        if (dx * dx + dy * dy + dz * dz > DAT_01582f8c * DAT_01582f8c) {
-            pos[0] = q[0];
-            pos[1] = q[1];
-            pos[2] = q[2];
-            radius = DAT_01582f8c;
+        float limit = DAT_01582f8c;
+        if (dz * dz + dy * dy + dx * dx > DAT_01582f8c * DAT_01582f8c) {
+            pos[0] = *(int*)&q[0];
+            pos[1] = *(int*)&q[1];
+            pos[2] = *(int*)&q[2];
+            radius = limit;
         }
     }
-
-    Locomotive* loco = &cr->mLoco;
-    void* goal = ((Spatial*)loco)->GetContext();
-    bool doMove = (*(int*)((char*)goal + 0x5c) == 0);
-    if (!doMove) {
-        float dx = *(float*)((char*)goal + 0x14) - pos[0];
-        float dy = *(float*)((char*)goal + 0x18) - pos[1];
-        float dz = *(float*)((char*)goal + 0x1c) - pos[2];
-        if (dx * dx + dy * dy + dz * dz > radius * radius)
-            doMove = true;
-    }
-    if (doMove) {
-        ((CreatureBase_s00c1_4350*)cr)->UpdateLocomotion(0);
-        float s = ((VFn_f)VSLOT(loco, 0x70))(loco);
-        float s6 = s * 6.0f;
-        float s3 = ((VFn_fi)VSLOT(loco, 0x70))(loco, s6) * 3.0f;
-        ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(pos), s3, s6);
-    }
-
+    Locomotive* loco = (Locomotive*)((int)c + 192);
+    char* goal = (char*)((Spatial*)loco)->GetContext();
+    do {
+        if (*(int*)(goal + 0x5c) != 0) {
+            float dx = *(float*)(goal + 0x14) - *(float*)&pos[0];
+            float dy = *(float*)(goal + 0x18) - *(float*)&pos[1];
+            float dz = *(float*)(goal + 0x1c) - *(float*)&pos[2];
+            float r = radius;
+            if (!(dz * dz + dy * dy + dx * dx > r * r))
+                break;
+        }
+        ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
+        ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (Vec3f*)pos, ((VFn_f)VSLOT(loco, 0x70))(loco) * 3.0f,
+                                                             ((VFn_f)VSLOT(loco, 0x70))(loco) * 6.0f);
+    } while (0);
     if (((CLocoObject*)loco)->IsNearGoal()) {
-        if (((VFn_c)VSLOT(loco, 0x48))(loco)) {
-            if (cr->FUN_00c0e0c0(0x915f7deb) == 0)
-                ((CreatureBase*)cr)->PlayAnimation(0x915f7deb, 1, -1);
+        if ((unsigned char)((VFn_c)VSLOT(loco, 0x48))(loco) != 0) {
+            if (!((CCM*)c)->e0c0(0x915f7deb))
+                ((CreatureBase*)c)->PlayAnimation(0x915f7deb, 1, -1);
         }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00d6d3c0
@@ -657,5 +663,190 @@ void __cdecl FUN_00d6d530(void* c, int p2, int p3, int p4, int p5, void* state, 
         egg->Release();
 }
 
+// ---- the pair of creatures that mates (0x00d6d5c0)
+class cAnimState;
+int IsAnimRunning(cAnimState*);                                                               // 0x00d99550
+unsigned char PlayIdleAnimation(cSPCreatureBase*, unsigned int, unsigned int);                // 0x00d99570
+namespace SP { class cNest; }
+bool FUN_00d40cc0(SP::cNest*);                                                                // 0x00d40cc0
+void* PosseSim_Instance();                                                                    // 0x00d539d0
+int __fastcall GetNumPosseMembers(void*);                                                     // 0x00d52df0
+struct cTriggerMgr { int PostTrigger(int, int, int, unsigned int*, int, int); };              // 0x00ae0930
+namespace SP { class cCreatureModeStrategy_s00d3_c970 { public: void SignalCreatureEvent(unsigned int eventId); }; }   // 0x00d3cdc0
+namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy; }   // 0x0169e294
+extern "C" void* CreatureModeStrategy() throw(...);                                           // 0x00d38840
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }                     // 0x01601760
+namespace rw { namespace math { namespace fpu {
+unsigned char operator==(const Vector3Template<float, 0>&, const Vector3Template<float, 0>&); // 0x004232c0
+} } }
+extern Vector3f g_169ed64;                                                                    // 0x0169ed64  the zero vector
+struct cKillInfo {
+    Creature* mpCreature;               // +0x00
+    Creature* mpOther;                  // +0x04
+    int       mField08;                 // +0x08
+    int       mPad0c[3];
+    cKillInfo(Creature* creature, Creature* other) : mpCreature(creature), mpOther(other), mField08(0) {}
+};
+class cCreatureModeStrategy_s00d3_9360 { public: void OnCreatureEvent(unsigned int eventID, cKillInfo* info); };   // 0x00d39360
+struct MatePairState {
+    int    mStep;                       // 0 and 1 wait for the mate, 2 mate
+    int    mMatingStep;
+    bool   mDone;                       // +0x08
+    int    mAnimation;                  // +0x0c
+};
+static __forceinline Vector3f Difference(const Vector3f& a, const Vector3f& b)
+{
+    Vector3f r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3f Negated(const Vector3f& v)
+{
+    Vector3f r;
+    r.x = -v.x;
+    r.y = -v.y;
+    r.z = -v.z;
+    return r;
+}
+static __forceinline Vector3f Times(const Vector3f& v, const float& f)
+{
+    Vector3f r;
+    r.x = v.x * f;
+    r.y = v.y * f;
+    r.z = v.z * f;
+    return r;
+}
+static __forceinline void CopyTo(const Vector3f& v, cSPVector3& out)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// What the tick needs of the creature's bases: the slot that sets its target, and its cCombatant part.
+struct MateTargeting {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80();
+    virtual void SetTarget(void* combatant, int, int);                    // +0x84
+};
+struct MateHead { uint8_t mData[0x5a8]; };
+struct MateCombatant { void* mpVtable; };
+struct MateBases : MateHead, MateCombatant {};
+
+// The two creatures walk up to each other, face each other and mate.
+// @ 0x00d6d5c0
+bool MATE_LEAD_Tick(void* creature, int, int, unsigned, int, void* memory, int, float)
+{
+    MatePairState* const state = (MatePairState*)memory;
+    switch (state->mStep) {
+    case 2: {
+        Creature* const self = (Creature*)creature;
+        Creature* const mate = (Creature*)((Simulator_cCreatureBase*)self)->ApplyCombatTarget();
+        if (!mate)
+            return false;
+        switch (state->mMatingStep) {
+        case 0: {
+            SP::cPlanetModel* const planet = SP::PlanetModel();
+            const cSPVector3 matePosition = SpatialOf(mate).GetPosition();
+            cSPVector3 mateGoal = SpatialOf(mate).GetPosition();
+            cSPVector3 selfGoal = SpatialOf(self).GetPosition();
+            cSPVector3 direction;
+            SP::normalized_safe(&direction, &(const cSPVector3&)cSPVector3(Difference(selfGoal, matePosition)));
+            if (direction == g_169ed64)
+                CopyTo(Negated(SpatialOf(self).GetFacing()), direction);
+            mateGoal = planet->DirectionToSurfaceOrWaterPosition(Difference(matePosition, Times(direction, SpatialOf(mate).SpatialSlot29())));
+            selfGoal = planet->DirectionToSurfaceOrWaterPosition(Sum(matePosition, Times(direction, SpatialOf(self).SpatialSlot29())));
+            ((::cSPCreatureBase_s00c1_bad0*)mate)->MoveToPointAndFacingAtSpeed(
+                (void*)2, (Vec3f*)&mateGoal, (Vec3f*)&direction, 0.1f, SpatialOf(mate).SpatialSlot29());
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed(
+                (void*)2, (Vec3f*)&selfGoal, (Vec3f*)&(const cSPVector3&)cSPVector3(Negated(direction)), 0.1f, SpatialOf(self).SpatialSlot29());
+            state->mMatingStep = 1;
+            break;
+        }
+        case 1:
+            if (((CLocoObject*)&mate->mLoco)->IsNearGoal() && ((CLocoObject*)&self->mLoco)->IsNearGoal()) {
+                ((VFn_v)VSLOT(&self->mLoco, 0xec))(&self->mLoco);
+                ((VFn_v)VSLOT(&mate->mLoco, 0xec))(&mate->mLoco);
+                if (TestFlag(self, 9)) {
+                    Herd* const herd = (Herd*)GetDesiredAvatarHerd(1);
+                    if (herd && herd->mpMember)
+                        FUN_00d40cc0((SP::cNest*)herd->mpMember);
+                }
+                {
+                    EggEventTarget target;
+                    ((::Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(
+                        0x112aea10, (int)((CamInfo*)&target)->initDefault(&self->mLoco), 0);
+                    ((CActTarget_s00ad_7ad0*)&target)->Dtor();
+                }
+                ((::cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"CRG_LaidEgg", 1, 0, 0, 0, 0);
+                ((SP::cCreatureModeStrategy_s00d3_c970*)CreatureModeStrategy())->SignalCreatureEvent(0x335dd8bb);
+                switch (SP::sMathRandom.RandomUint32Uniform(4)) {
+                case 0:
+                    state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x31527640, -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)mate)->InterruptAnimation(0x31527641, -1, 0);
+                    break;
+                case 1:
+                    state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x4f39ea7, -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)mate)->InterruptAnimation(0x4f39ece, -1, 0);
+                    break;
+                case 2:
+                    state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x4f39ead, -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)mate)->InterruptAnimation(0x4f39ee6, -1, 0);
+                    break;
+                case 3:
+                    state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x4f39ebd, -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)mate)->InterruptAnimation(0x4f39eef, -1, 0);
+                    break;
+                }
+                ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0xd335362f, &cKillInfo(self, mate));
+                ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0xd335362f, &cKillInfo(mate, self));
+                *(uint32_t*)&self->mFlags |= 0x40;
+                state->mMatingStep = 2;
+            }
+            break;
+        case 2:
+            if (self->FUN_00c12400(state->mAnimation)) {
+                state->mDone = true;
+                ((CreatureBase*)self)->FUN_00c02c20(GetNumPosseMembers(PosseSim_Instance()) + 1);
+                ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0xd3353630, &cKillInfo(self, mate));
+                ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0xd3353630, &cKillInfo(mate, self));
+                return false;
+            }
+            break;
+        case 3:
+            if (self->FUN_00c123f0(0))
+                return false;
+            break;
+        }
+        break;
+    }
+    case 0:
+    case 1: {
+        Creature* const self = (Creature*)creature;
+        void* const stimulus = ((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(8, 0);
+        Creature* const mate = (Creature*)GetAnimalFromStimulus((cStimulusContext*)stimulus);
+        if (!stimulus || !mate)
+            return false;
+        if (state->mStep != 1 && ((unsigned char)IsAnimRunning((cAnimState*)stimulus)
+            || (PlayIdleAnimation((cSPCreatureBase*)mate, 8, 0) && mate->mpBehaviorTree->mKey != 0x91bffc22))) {
+            state->mStep = 1;
+        } else if (mate->mpBehaviorTree->mKey == 0x91bffc22) {
+            state->mStep = 2;
+            state->mMatingStep = 0;
+            ((MateTargeting*)self)->SetTarget(static_cast<MateCombatant*>((MateBases*)mate), 1, 0);
+        }
+        break;
+    }
+    }
+    return true;
+}
+
 // globals this file uses, with the values the game starts with
 float DAT_01582f8c = 15.0f;  // 0x01582f8c
+Vector3f g_169ed64;           // 0x0169ed64

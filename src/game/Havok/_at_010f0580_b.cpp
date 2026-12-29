@@ -114,7 +114,7 @@ struct hkStepInfo
 	float m_invDeltaTime;   // +0x0c
 };
 
-class hkWorld;
+class hkWorld_s00ae_f610;
 struct hkEntity;
 
 struct hkProcessCollisionInput
@@ -233,7 +233,7 @@ struct hkContactPointRemovedEvent
 
 enum hkStepResult { HK_STEP_RESULT_NONE = 0, HK_STEP_RESULT_SUCCESS = 1, HK_STEP_RESULT_QUIT = 2 };
 
-class hkWorld
+class hkWorld_s00ae_f610
 {
 public:
 	int m_00;             // +0x00
@@ -268,9 +268,9 @@ public:
 	virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
 	virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
 	virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-	virtual void toiEvent(hkWorld* world, hkContinuousSimulation_ToiEntry* event, int a3);   // +0x40
+	virtual void toiEvent(hkWorld_s00ae_f610* world, hkContinuousSimulation_ToiEntry* event, int a3);   // +0x40
 
-	hkStepResult handleAllToisTill(hkWorld* world, float till);   // 0x010f0830
+	hkStepResult handleAllToisTill(hkWorld_s00ae_f610* world, float till);   // 0x010f0830
 	void addToiEvent(hkProcessCollisionInput* input, hkAgentNnEntry* agent);   // 0x010f0b00
 	void FUN_010f0bb0(void** entities, int numEntities);                        // 0x010f0bb0
 
@@ -283,8 +283,6 @@ public:
 	int m_24;
 	int m_28;                              // +0x28
 };
-
-// @ 0x010f0580 hkLs_updateManifold
 
 // @ 0x010f0610 hkLs_sortSchemasOfFixedEntitiesFirst
 
@@ -334,7 +332,135 @@ extern "C" void hkLs_copyVelocitiesToAccumulators(void* resources, hkArray<hkEnt
 	}
 }
 
-// @ 0x010f0830 
+class hkRigidBody_s00ae_f610;
+struct hkWorldCallbackUtil { static void fireContactPointRemoved(hkWorld_s00ae_f610* world, hkContactPointRemovedEvent& event); };          // 0x0109f160
+struct hkEntityCallbackUtil { static void fireContactPointRemovedInternal(hkRigidBody_s00ae_f610* entity, hkContactPointRemovedEvent& event); };   // 0x0109e8e0
+
+// The time of impact event as the removal copies it: member by member.
+struct hkToiBody
+{
+	char m_pad00[8];
+	hkWorld_s00ae_f610* m_world;        // +0x08
+	char m_pad0c[0xa0 - 0x0c];
+	void* m_extendedListeners;          // +0xa0
+	char m_pada4[0xcc - 0xa4];
+	unsigned int m_uid;                 // +0xcc
+};
+struct hkToiVector4
+{
+	float x, y, z, w;
+	__forceinline hkToiVector4& operator=(const hkToiVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+};
+struct hkToiProperties
+{
+	int m_00, m_04, m_08;
+	__forceinline hkToiProperties& operator=(const hkToiProperties& p) { m_00 = p.m_00; m_04 = p.m_04; m_08 = p.m_08; return *this; }
+};
+__declspec(align(16)) struct hkToiContactPoint { hkToiVector4 m_position; hkToiVector4 m_separatingNormal; };
+struct hkToiEvent
+{
+	float m_time;                       // +0x00
+	hkToiBody* m_entities[2];           // +0x04
+	int m_separatingVelocity;           // +0x0c
+	hkToiProperties m_properties;       // +0x10
+	hkToiContactPoint m_contactPoint;   // +0x20
+	__forceinline hkToiEvent& operator=(const hkToiEvent& event)
+	{
+		m_time = event.m_time;
+		for (int i = 0; i != 2; ++i)
+			m_entities[i] = event.m_entities[i];
+		m_separatingVelocity = event.m_separatingVelocity;
+		m_properties = event.m_properties;
+		m_contactPoint = event.m_contactPoint;
+		return *this;
+	}
+};
+struct hkToiEventArray
+{
+	hkToiEvent* m_data;                 // +0x00
+	int m_size;                         // +0x04
+	__forceinline hkToiEvent& operator[](int i) { return m_data[i]; }
+	__forceinline void removeAt(int i) { m_size--; m_data[i] = m_data[m_size]; }
+};
+// the step info with the constructor that also computes 1 / delta
+struct hkToiStepInfo : public hkStepInfo
+{
+	__forceinline hkToiStepInfo(float startTime, float endTime)
+	{
+		m_startTime = startTime;
+		m_endTime = endTime;
+		m_deltaTime = endTime - startTime;
+		m_invDeltaTime = (m_deltaTime == 0.0f) ? 0.0f : 1.0f / m_deltaTime;
+	}
+};
+// the ids of an event's two entities; they decide between events at the same time
+struct hkToiEntityIds
+{
+	unsigned int m_a, m_b;
+	__forceinline hkToiEntityIds(const hkToiEvent& event) : m_a(event.m_entities[0]->m_uid), m_b(event.m_entities[1]->m_uid) {}
+	__forceinline bool operator<(const hkToiEntityIds& other) const { return m_a < other.m_a || (m_a == other.m_a && m_b < other.m_b); }
+};
+__forceinline hkToiEventArray& hkGetToiEvents(hkContinuousSimulation* simulation) { return (hkToiEventArray&)simulation->m_events; }
+
+// @ 0x010f0830
+hkStepResult hkContinuousSimulation::handleAllToisTill(hkWorld_s00ae_f610* world, float till)
+{
+	for (;;)
+	{
+		// the earliest event; of two at the same time the one with the smaller entity ids
+		float minTime = till;
+		int minIndex = -1;
+		for (int i = 0; i < hkGetToiEvents(this).m_size; i++)
+		{
+			if (minTime > hkGetToiEvents(this)[i].m_time)
+			{
+				minTime = hkGetToiEvents(this)[i].m_time;
+				minIndex = i;
+			}
+			else if (hkGetToiEvents(this)[i].m_time == minTime && minIndex != -1)
+			{
+				hkToiEntityIds ids(hkGetToiEvents(this)[i]);
+				hkToiEntityIds minIds(hkGetToiEvents(this)[minIndex]);
+				if (ids < minIds)
+				{
+					minTime = hkGetToiEvents(this)[i].m_time;
+					minIndex = i;
+				}
+			}
+		}
+		if (minIndex < 0)
+			return HK_STEP_RESULT_NONE;
+
+		hkToiEvent event = hkGetToiEvents(this)[minIndex];
+		hkGetToiEvents(this).removeAt(minIndex);
+
+		world->m_0c = event.m_time;
+		hkToiStepInfo stepInfo(event.m_time, world->m_18);
+		(hkStepInfo&)world->m_170 = stepInfo;
+		*(hkStepInfo*)((char*)world->m_78 + 0x10) = stepInfo;
+
+		world->m_8c++;
+		toiEvent(world, (hkContinuousSimulation_ToiEntry*)&event, m_08);
+
+		hkContactPointRemovedEvent removed;
+		removed.m_00 = 0xffff;
+		removed.m_04 = &event.m_properties;
+		removed.m_08 = event.m_entities[0];
+		removed.m_0c = event.m_entities[1];
+		removed.m_14 = event.m_properties.m_08;
+		hkWorldCallbackUtil::fireContactPointRemoved(event.m_entities[0]->m_world, removed);
+		if (event.m_entities[0]->m_extendedListeners)
+			hkEntityCallbackUtil::fireContactPointRemovedInternal((hkRigidBody_s00ae_f610*)event.m_entities[0], removed);
+		if (event.m_entities[1]->m_extendedListeners)
+			hkEntityCallbackUtil::fireContactPointRemovedInternal((hkRigidBody_s00ae_f610*)event.m_entities[1], removed);
+
+		if (--world->m_8c == 0 && world->m_88 != 0 && world->m_94 == 0)
+			world->executePendingOperations();
+		m_28++;
+		if (((int*)g_hkMemoryInstance)[1] == 1)
+			return HK_STEP_RESULT_QUIT;
+	}
+}
 
 // @ 0x010f0b00 hkContinuousSimulation::addToiEvent
 void hkContinuousSimulation::addToiEvent(hkProcessCollisionInput* input, hkAgentNnEntry* agent)
@@ -357,7 +483,55 @@ void hkContinuousSimulation::addToiEvent(hkProcessCollisionInput* input, hkAgent
 	event.m_18 = (int)agent->m_10;
 }
 
-// @ 0x010f0bb0 
+class Dummy;
+template<class KEY> class hkPointerMapBase {                        // defined in Havok/hkPointerMapBase.cpp
+public:
+	KEY* mTable;       // +0x00
+	int  mCount;       // +0x04
+	int  mMask;        // +0x08
+	hkPointerMapBase();                      // 0x0107de00
+	~hkPointerMapBase();                     // 0x0107de50
+	void insert(KEY key, KEY value);         // 0x0107de70
+	Dummy* findKey(KEY key) const;           // 0x0107def0
+	void FUN_0107e5b0(int numElements);      // 0x0107e5b0 (reserve)
+	__forceinline bool isValid(Dummy* it) const { return (int)it <= mMask; }
+};
+// Drops the time of impact events that involve one of the entities, after telling the listeners that the contact is gone.
+// @ 0x010f0bb0
+void hkContinuousSimulation::FUN_010f0bb0(void** entities, int numEntities)
+{
+	hkToiEventArray& events = (hkToiEventArray&)m_events;
+	if (events.m_size == 0)
+		return;
+
+	hkPointerMapBase<unsigned long> map;
+	map.FUN_0107e5b0(numEntities);
+	for (int i = 0; i < numEntities; i++)
+		map.insert((unsigned long)entities[i], 0);
+
+	for (int i = 0; i < events.m_size; i++)
+	{
+		hkToiEvent& event = events.m_data[i];
+		Dummy* const itA = map.findKey((unsigned long)event.m_entities[0]);
+		Dummy* const itB = map.findKey((unsigned long)event.m_entities[1]);
+		if (map.isValid(itA) || map.isValid(itB))
+		{
+			hkContactPointRemovedEvent removed;
+			removed.m_00 = 0xffff;
+			removed.m_04 = &event.m_properties;
+			removed.m_08 = event.m_entities[0];
+			removed.m_0c = event.m_entities[1];
+			removed.m_14 = event.m_properties.m_08;
+			hkWorldCallbackUtil::fireContactPointRemoved(event.m_entities[0]->m_world, removed);
+			if (event.m_entities[0]->m_extendedListeners)
+				hkEntityCallbackUtil::fireContactPointRemovedInternal((hkRigidBody_s00ae_f610*)event.m_entities[0], removed);
+			if (event.m_entities[1]->m_extendedListeners)
+				hkEntityCallbackUtil::fireContactPointRemovedInternal((hkRigidBody_s00ae_f610*)event.m_entities[1], removed);
+			events.removeAt(i);
+			i--;
+		}
+	}
+}
 
 struct hkSweptTransformUtil
 {

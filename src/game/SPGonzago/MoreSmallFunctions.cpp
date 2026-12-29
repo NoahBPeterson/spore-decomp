@@ -39,7 +39,7 @@ struct U521 { char a, b, c, d; };
 
 extern "C" void FUN_00acdff0();
 
-namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
+struct VObj; extern "C" bool FUN_00b1e500(VObj*, int);
 
 extern "C" void FUN_00bbf9b0();
 
@@ -178,7 +178,7 @@ struct Owner { int pad; Vec v; };
 
 struct Nd { Nd* l; Nd* r; };
 
-int* ExtI();
+#include "EA/Variant.h"
 
 struct Rec { char p[0x12]; unsigned short t; };
 
@@ -913,7 +913,7 @@ void RegVec::FUN_00ac8ec0() {
 }
 
 // @ 0x00ace2c0
-extern "C" int FUN_00ace2c0() throw(...) { return FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0, (void*)IsGameDataType, (void*)0x018c43e8u) + 4; }
+extern "C" int FUN_00ace2c0() throw(...) { return FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)0x018c43e8u) + 4; }
 
 // @ 0x00ad3da0
 int* __fastcall FUN_00ad3da0(M* IsOnSurface, int, const int& k) {
@@ -1014,405 +1014,406 @@ void HashTable::op0F6F0() { mInput.Reset(); }
 struct VariantLocal { short pad[8]; unsigned short a, b; VariantLocal &SetVec31(void const *); VariantLocal* FUN_00b19970(int x); };
 VariantLocal* VariantLocal::FUN_00b19970(int x) { a = 0; b = 0; SetVec31((const void *)x); return this; }
 
+struct Mission { void* FUN_00c61bb0(); void* FUN_00c61f20(); void* FUN_00c62370(); };
+
 // @ 0x00b1e550
 namespace SP { struct cCheatObject { cCheatObject(); char d[292]; }; }
-void* Create_cCheatObject() { return new("cCheatObject", 0, 0u, 0, 0) SP::cCheatObject; }
+void* Create_cCheatObject() { return new("Simulator/cCheatObject", 0, 0u, 0, 0) SP::cCheatObject; }
 
 // @ 0x00b1e580
 struct Object_s00c5_2fa0 { Object_s00c5_2fa0(); char d[616]; };
-void* Create_cMissionFetch() { return new("Object_s00c5_2fa0", 0, 0u, 0, 0) Object_s00c5_2fa0; }
+void* Create_cMissionFetch() { return new("Simulator/cMissionFetch", 0, 0u, 0, 0) Object_s00c5_2fa0; }
 
 // @ 0x00b1e5b0
 namespace SP { class cMissionMakeAlly { public: cMissionMakeAlly* Construct(); char d[504]; }; }
-void* Create_cMissionMakeAlly() { SP::cMissionMakeAlly* p = (SP::cMissionMakeAlly*)operator new(504, "T_00b1e5b0", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
+void* Create_cMissionMakeAlly() { SP::cMissionMakeAlly* p = (SP::cMissionMakeAlly*)operator new(504, "Simulator/cMissionMakeAlly", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
 
 // @ 0x00b1e5e0
-struct T_00b1e5e0 { T_00b1e5e0(); char d[552]; };
-void* Create_cRaidPlunderEvent() { return new("T_00b1e5e0", 0, 0u, 0, 0) T_00b1e5e0; }
+struct cRaidPlunderEvent* __fastcall FUN_00c5bc30(cRaidPlunderEvent*, void*);
+void* Create_cRaidPlunderEvent() { void* p = operator new(552, "Simulator/cRaidPlunderEvent", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))FUN_00c5bc30)(p) : 0; }
 
 // @ 0x00b1e610
-struct T_00b1e610 { T_00b1e610(); char d[592]; };
-void* Create_cRaidEvent() { return new("T_00b1e610", 0, 0u, 0, 0) T_00b1e610; }
+struct cRaidEvent* __fastcall FUN_00c5bd40(cRaidEvent*, void*);
+void* Create_cRaidEvent() { void* p = operator new(592, "Simulator/cRaidEvent", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))FUN_00c5bd40)(p) : 0; }
 
 // @ 0x00b1e640
-struct T_00b1e640 { T_00b1e640(); char d[504]; };
-void* Create_cMissionColonize() { return new("T_00b1e640", 0, 0u, 0, 0) T_00b1e640; }
+void* __fastcall FUN_00c4def0(void*, void*);
+void* Create_cMissionColonize() { void* p = operator new(504, "Simulator/cMissionColonize", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))FUN_00c4def0)(p) : 0; }
 
 // @ 0x00b1e670
-struct T_00b1e670 { T_00b1e670(); char d[568]; };
-void* Create_cMissionEradicate() { return new("T_00b1e670", 0, 0u, 0, 0) T_00b1e670; }
+struct cSPMissionEradicate_s00c4_ef00 { void* Init(); };
+void* Create_cMissionEradicate() { cSPMissionEradicate_s00c4_ef00* p = (cSPMissionEradicate_s00c4_ef00*)operator new(568, "Simulator/cMissionEradicate", 0, 0u, 0, 0); return p ? p->Init() : 0; }
 
 // @ 0x00b1e6a0
 namespace SP { class cSPMissionExplore { public: cSPMissionExplore* Construct(); char d[552]; }; }
-void* Create_cMissionExplore() { SP::cSPMissionExplore* p = (SP::cSPMissionExplore*)operator new(552, "T_00b1e6a0", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
+void* Create_cMissionExplore() { SP::cSPMissionExplore* p = (SP::cSPMissionExplore*)operator new(552, "Simulator/cMissionExplore", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
 
 // @ 0x00b1e6d0
-struct T_00b1e6d0 { T_00b1e6d0(); char d[512]; };
-void* Create_cMissionWar() { return new("T_00b1e6d0", 0, 0u, 0, 0) T_00b1e6d0; }
+void* __fastcall cMissionWar_ctor(void*, int);
+void* Create_cMissionWar() { void* p = operator new(512, "Simulator/cMissionWar", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))cMissionWar_ctor)(p) : 0; }
 
 // @ 0x00b1e700
 struct MissionScan { MissionScan(); char d[512]; };
-void* Create_cMissionScan() { return new("MissionScan", 0, 0u, 0, 0) MissionScan; }
+void* Create_cMissionScan() { return new("Simulator/cMissionScan", 0, 0u, 0, 0) MissionScan; }
 
 // @ 0x00b1e730
 namespace Simulator { struct cMissionTerraform { cMissionTerraform(); char d[504]; }; } using ::Simulator::cMissionTerraform;
-void* Create_cMissionTerraform() { return new("cMissionTerraform", 0, 0u, 0, 0) cMissionTerraform; }
+void* Create_cMissionTerraform() { return new("Simulator/cMissionTerraform", 0, 0u, 0, 0) cMissionTerraform; }
 
 // @ 0x00b1e760
-struct T_00b1e760 { T_00b1e760(); char d[512]; };
-void* Create_cMissionTrade() { return new("T_00b1e760", 0, 0u, 0, 0) T_00b1e760; }
+void* Create_cMissionTrade() { Mission* p = (Mission*)operator new(512, "Simulator/cMissionTrade", 0, 0u, 0, 0); return p ? p->FUN_00c61f20() : 0; }
 
 // @ 0x00b1e790
-struct T_00b1e790 { T_00b1e790(); char d[504]; };
-void* Create_cMissionTradeRoute() { return new("T_00b1e790", 0, 0u, 0, 0) T_00b1e790; }
+void* Create_cMissionTradeRoute() { Mission* p = (Mission*)operator new(504, "Simulator/cMissionTradeRoute", 0, 0u, 0, 0); return p ? p->FUN_00c62370() : 0; }
 
 // @ 0x00b1e7c0
-struct T_00b1e7c0 { T_00b1e7c0(); char d[592]; };
-void* Create_cMissionMultiDelivery() { return new("T_00b1e7c0", 0, 0u, 0, 0) T_00b1e7c0; }
+namespace SP { class cSPMissionMultiDelivery_s00c5_62b0; cSPMissionMultiDelivery_s00c5_62b0* __fastcall cMissionMultiDeliveryCtor(cSPMissionMultiDelivery_s00c5_62b0*, int); }
+void* Create_cMissionMultiDelivery() { void* p = operator new(592, "Simulator/cMissionMultiDelivery", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))SP::cMissionMultiDeliveryCtor)(p) : 0; }
 
 // @ 0x00b1e7f0
-struct T_00b1e7f0 { T_00b1e7f0(); char d[608]; };
-void* Create_cMissionBiosphere() { return new("T_00b1e7f0", 0, 0u, 0, 0) T_00b1e7f0; }
+class cSPMissionBiosphere_s00c4_cb90; namespace SP { cSPMissionBiosphere_s00c4_cb90* __fastcall cMissionBiosphere_ctor(cSPMissionBiosphere_s00c4_cb90*, int); }
+void* Create_cMissionBiosphere() { void* p = operator new(608, "Simulator/cMissionBiosphere", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))SP::cMissionBiosphere_ctor)(p) : 0; }
 
 // @ 0x00b1e870
-struct T_00b1e870 { T_00b1e870(); char d[560]; };
-void* Create_cMissionMultiStep() { return new("T_00b1e870", 0, 0u, 0, 0) T_00b1e870; }
+extern "C" int __fastcall FUN_00c5ad40(char*, int);
+void* Create_cMissionMultiStep() { void* p = operator new(560, "Simulator/cMissionMultiStep", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))FUN_00c5ad40)(p) : 0; }
 
 // @ 0x00b1e8a0
 struct T_00b1e8a0 { T_00b1e8a0(); char d[504]; };
-void* Create_cMissionBalance() { return new("T_00b1e8a0", 0, 0u, 0, 0) T_00b1e8a0; }
+void* Create_cMissionBalance() { return new("Simulator/cMissionBalance", 0, 0u, 0, 0) T_00b1e8a0; }
 
 // @ 0x00b1e8d0
 struct cMissionFindAliens { cMissionFindAliens(); char d[512]; };
-void* Create_cMissionFindAliens() { return new("cMissionFindAliens", 0, 0u, 0, 0) cMissionFindAliens; }
+void* Create_cMissionFindAliens() { return new("Simulator/cMissionFindAliens", 0, 0u, 0, 0) cMissionFindAliens; }
 
 // @ 0x00b1e900
 struct cSPMissionFlight101 { cSPMissionFlight101(); char d[600]; };
-void* Create_cMissionFlight101() { return new("cSPMissionFlight101", 0, 0u, 0, 0) cSPMissionFlight101; }
+void* Create_cMissionFlight101() { return new("Simulator/cMissionFlight101", 0, 0u, 0, 0) cSPMissionFlight101; }
 
 // @ 0x00b1e930
-struct T_00b1e930 { T_00b1e930(); char d[544]; };
-void* Create_cMissionUseTool() { return new("T_00b1e930", 0, 0u, 0, 0) T_00b1e930; }
+void* __fastcall cMissionUseTool_ctor(void*, int);
+void* Create_cMissionUseTool() { void* p = operator new(544, "Simulator/cMissionUseTool", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))cMissionUseTool_ctor)(p) : 0; }
 
 // @ 0x00b1e960
 struct MissionStory201 { MissionStory201(); char d[512]; };
-void* Create_cMissionStory201() { return new("MissionStory201", 0, 0u, 0, 0) MissionStory201; }
+void* Create_cMissionStory201() { return new("Simulator/cMissionStory201", 0, 0u, 0, 0) MissionStory201; }
 
 // @ 0x00b1e990
-struct T_00b1e990 { T_00b1e990(); char d[536]; };
-void* Create_cMissionChangeArchetype() { return new("T_00b1e990", 0, 0u, 0, 0) T_00b1e990; }
+void* __fastcall FUN_00c4dbf0(void*, void*);
+void* Create_cMissionChangeArchetype() { void* p = operator new(536, "Simulator/cMissionChangeArchetype", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))FUN_00c4dbf0)(p) : 0; }
 
 // @ 0x00b1e9c0
-struct T_00b1e9c0 { T_00b1e9c0(); char d[512]; };
-void* Create_cMissionTrackBadge() { return new("T_00b1e9c0", 0, 0u, 0, 0) T_00b1e9c0; }
+void* Create_cMissionTrackBadge() { Mission* p = (Mission*)operator new(512, "Simulator/cMissionTrackBadge", 0, 0u, 0, 0); return p ? p->FUN_00c61bb0() : 0; }
 
 // @ 0x00b1e9f0
 struct T_00b1e9f0 { T_00b1e9f0(); char d[504]; };
-void* Create_cMissionAdventure() { return new("T_00b1e9f0", 0, 0u, 0, 0) T_00b1e9f0; }
+void* Create_cMissionAdventure() { return new("Simulator/cMissionAdventure", 0, 0u, 0, 0) T_00b1e9f0; }
 
 // @ 0x00b1ea20
 struct T_00b1ea20 { T_00b1ea20(); char d[4824]; };
-void* Create_cPlayer() { return new("T_00b1ea20", 0, 0u, 0, 0) T_00b1ea20; }
+void* Create_cPlayer() { return new("Simulator/cPlayer", 0, 0u, 0, 0) T_00b1ea20; }
 
 // @ 0x00b1ea50
-struct T_00b1ea50 { T_00b1ea50(); char d[364]; };
-void* Create_cGameTerrainCursor() { return new("T_00b1ea50", 0, 0u, 0, 0) T_00b1ea50; }
+struct S_s00b2f870 { void* FUN_00b30240(); };
+void* Create_cGameTerrainCursor() { S_s00b2f870* p = (S_s00b2f870*)operator new(364, "Simulator/cGameTerrainCursor", 0, 0u, 0, 0); return p ? p->FUN_00b30240() : 0; }
 
 // @ 0x00b1ea80
 struct T_00b1ea80 { T_00b1ea80(); char d[888]; };
-void* Create_cBuildingCityHall() { return new("T_00b1ea80", 0, 0u, 0, 0) T_00b1ea80; }
+void* Create_cBuildingCityHall() { return new("Simulator/cBuildingCityHall", 0, 0u, 0, 0) T_00b1ea80; }
 
 // @ 0x00b1eab0
 struct cBuildingIndustry { cBuildingIndustry(); char d[832]; };
-void* Create_cBuildingIndustry() { return new("cBuildingIndustry", 0, 0u, 0, 0) cBuildingIndustry; }
+void* Create_cBuildingIndustry() { return new("Simulator/cBuildingIndustry", 0, 0u, 0, 0) cBuildingIndustry; }
 
 // @ 0x00b1eae0
 struct cBuildingHouse { cBuildingHouse(); char d[832]; };
-void* Create_cBuildingHouse() { return new("cBuildingHouse", 0, 0u, 0, 0) cBuildingHouse; }
+void* Create_cBuildingHouse() { return new("Simulator/cBuildingHouse", 0, 0u, 0, 0) cBuildingHouse; }
 
 // @ 0x00b1eb10
 struct cBuildingEntertainment { cBuildingEntertainment(); char d[832]; };
-void* Create_cBuildingEntertainment() { return new("cBuildingEntertainment", 0, 0u, 0, 0) cBuildingEntertainment; }
+void* Create_cBuildingEntertainment() { return new("Simulator/cBuildingEntertainment", 0, 0u, 0, 0) cBuildingEntertainment; }
 
 // @ 0x00b1eb40
 struct cBuildingScenario { cBuildingScenario(); char d[968]; };
-void* Create_cBuildingScenario() { return new("cBuildingScenario", 0, 0u, 0, 0) cBuildingScenario; }
+void* Create_cBuildingScenario() { return new("Simulator/cBuildingScenario", 0, 0u, 0, 0) cBuildingScenario; }
 
 // @ 0x00b1eb70
 struct T_00b1eb70 { T_00b1eb70(); char d[1744]; };
-void* Create_cTurret() { return new("T_00b1eb70", 0, 0u, 0, 0) T_00b1eb70; }
+void* Create_cTurret() { return new("Simulator/cTurret", 0, 0u, 0, 0) T_00b1eb70; }
 
 // @ 0x00b1ebd0
 struct T_00b1ebd0 { T_00b1ebd0(); char d[316]; };
-void* Create_cGameBundle() { return new("T_00b1ebd0", 0, 0u, 0, 0) T_00b1ebd0; }
+void* Create_cGameBundle() { return new("Simulator/cGameBundle", 0, 0u, 0, 0) T_00b1ebd0; }
 
 // @ 0x00b1ec00
 namespace Simulator { struct cCulturalTarget_s00bd_a190 { cCulturalTarget_s00bd_a190(); char d[536]; }; } using ::Simulator::cCulturalTarget_s00bd_a190;
-void* Create_cCulturalTarget() { return new("cCulturalTarget_s00bd_a190", 0, 0u, 0, 0) cCulturalTarget_s00bd_a190; }
+void* Create_cCulturalTarget() { return new("Simulator/cCulturalTarget", 0, 0u, 0, 0) cCulturalTarget_s00bd_a190; }
 
 // @ 0x00b1ec30
 struct T_00b1ec30 { T_00b1ec30(); char d[2072]; };
-void* Create_cCity() { return new("T_00b1ec30", 0, 0u, 0, 0) T_00b1ec30; }
+void* Create_cCity() { return new("Simulator/cCity", 0, 0u, 0, 0) T_00b1ec30; }
 
 // @ 0x00b1ec60
 class cGameBundleGroundContainer { public: cGameBundleGroundContainer* Ctor(); char d[96]; };
-void* Create_cGameBundleGroundContainer() { cGameBundleGroundContainer* p = (cGameBundleGroundContainer*)operator new(96, "T_00b1ec60", 0, 0u, 0, 0); return p ? p->Ctor() : 0; }
+void* Create_cGameBundleGroundContainer() { cGameBundleGroundContainer* p = (cGameBundleGroundContainer*)operator new(96, "Simulator/cGameBundleGroundContainer", 0, 0u, 0, 0); return p ? p->Ctor() : 0; }
 
 // @ 0x00b1ec90
 struct T_00b1ec90 { T_00b1ec90(); char d[3480]; };
-void* Create_cVehicle() { return new("T_00b1ec90", 0, 0u, 0, 0) T_00b1ec90; }
+void* Create_cVehicle() { return new("Simulator/cVehicle", 0, 0u, 0, 0) T_00b1ec90; }
 
 // @ 0x00b1ecc0
-struct T_00b1ecc0 { T_00b1ecc0(); char d[856]; };
-void* Create_cCityWalls() { return new("T_00b1ecc0", 0, 0u, 0, 0) T_00b1ecc0; }
+namespace SP { struct CityWalls { CityWalls* ctor(); }; }
+void* Create_cCityWalls() { SP::CityWalls* p = (SP::CityWalls*)operator new(856, "Simulator/cCityWalls", 0, 0u, 0, 0); return p ? p->ctor() : 0; }
 
 // @ 0x00b1ecf0
 struct T_00b1ecf0 { T_00b1ecf0(); char d[276]; };
-void* Create_cCityTerritory() { return new("T_00b1ecf0", 0, 0u, 0, 0) T_00b1ecf0; }
+void* Create_cCityTerritory() { return new("Simulator/cCityTerritory", 0, 0u, 0, 0) T_00b1ecf0; }
 
 // @ 0x00b1ed20
 struct SimCursorAttachment { SimCursorAttachment(); char d[264]; };
-void* Create_cPlaceholderColonyEditorCursorAttachment() { return new("SimCursorAttachment", 0, 0u, 0, 0) SimCursorAttachment; }
+void* Create_cPlaceholderColonyEditorCursorAttachment() { return new("Simulator/cPlaceholderColonyEditorCursorAttachment", 0, 0u, 0, 0) SimCursorAttachment; }
 
 // @ 0x00b1ed50
 struct cPlanetaryArtifact { cPlanetaryArtifact(); char d[1640]; };
-void* Create_cPlanetaryArtifact() { return new("cPlanetaryArtifact", 0, 0u, 0, 0) cPlanetaryArtifact; }
+void* Create_cPlanetaryArtifact() { return new("Simulator/cPlanetaryArtifact", 0, 0u, 0, 0) cPlanetaryArtifact; }
 
 // @ 0x00b1ed80
 struct T_00b1ed80 { T_00b1ed80(); char d[1624]; };
-void* Create_cToolObject() { return new("T_00b1ed80", 0, 0u, 0, 0) T_00b1ed80; }
+void* Create_cToolObject() { return new("Simulator/cToolObject", 0, 0u, 0, 0) T_00b1ed80; }
 
 // @ 0x00b1edb0
 struct cCivilization_s00bf_78d0 { cCivilization_s00bf_78d0(); char d[1240]; };
-void* Create_cCivilization() { return new("T_00b1edb0", 0, 0u, 0, 0) cCivilization_s00bf_78d0; }
+void* Create_cCivilization() { return new("Simulator/cCivilization", 0, 0u, 0, 0) cCivilization_s00bf_78d0; }
 
 // @ 0x00b1ede0
 struct T_00b1ede0 { T_00b1ede0(); char d[5792]; };
-void* Create_cCreatureAnimal() { return new("T_00b1ede0", 0, 0u, 0, 0) T_00b1ede0; }
+void* Create_cCreatureAnimal() { return new("Simulator/cCreatureAnimal", 0, 0u, 0, 0) T_00b1ede0; }
 
 // @ 0x00b1ee10
 class cCreatureCitizen { public: cCreatureCitizen* Construct(); char d[4152]; };
-void* Create_cCreatureCitizen() { cCreatureCitizen* p = (cCreatureCitizen*)operator new(4152, "T_00b1ee10", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
+void* Create_cCreatureCitizen() { cCreatureCitizen* p = (cCreatureCitizen*)operator new(4152, "Simulator/cCreatureCitizen", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
 
 // @ 0x00b1ee40
-struct T_00b1ee40 { T_00b1ee40(); char d[140]; };
-void* Create_cObstacle() { return new("T_00b1ee40", 0, 0u, 0, 0) T_00b1ee40; }
+extern "C" int __fastcall FUN_00b73a30(char*, int);
+void* Create_cObstacle() { void* p = operator new(140, "Simulator/cObstacle", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))FUN_00b73a30)(p) : 0; }
 
 // @ 0x00b1ee70
 struct GamePlantObject { GamePlantObject(); char d[1664]; };
-void* Create_cGamePlant() { return new("GamePlantObject", 0, 0u, 0, 0) GamePlantObject; }
+void* Create_cGamePlant() { return new("Simulator/cGamePlant", 0, 0u, 0, 0) GamePlantObject; }
 
 // @ 0x00b1eea0
-struct T_00b1eea0 { T_00b1eea0(); char d[368]; };
-void* Create_cFruit() { return new("T_00b1eea0", 0, 0u, 0, 0) T_00b1eea0; }
+struct Simulator_cFruit { Simulator_cFruit(); char d[368]; };
+void* Create_cFruit() { return new("Simulator/cFruit", 0, 0u, 0, 0) Simulator_cFruit; }
 
 // @ 0x00b1eed0
-struct T_00b1eed0 { T_00b1eed0(); char d[468]; };
-void* Create_cFruitGroup() { return new("T_00b1eed0", 0, 0u, 0, 0) T_00b1eed0; }
+struct cFruitGroup;
+void* __fastcall cFruitGroup_Ctor(cFruitGroup*);
+void* Create_cFruitGroup() { void* p = operator new(468, "Simulator/cFruitGroup", 0, 0u, 0, 0); return p ? cFruitGroup_Ctor((cFruitGroup*)p) : 0; }
 
 // @ 0x00b1ef00
 namespace SP { struct cNest_s00c6_a550 { cNest_s00c6_a550(); char d[304]; }; } using ::SP::cNest_s00c6_a550;
-void* Create_cNest() { return new("cNest_s00c6_a550", 0, 0u, 0, 0) cNest_s00c6_a550; }
+void* Create_cNest() { return new("Simulator/cNest", 0, 0u, 0, 0) cNest_s00c6_a550; }
 
 // @ 0x00b1ef30
 struct T_00b1ef30 { T_00b1ef30(); char d[544]; };
-void* Create_cHerd() { return new("T_00b1ef30", 0, 0u, 0, 0) T_00b1ef30; }
+void* Create_cHerd() { return new("Simulator/cHerd", 0, 0u, 0, 0) T_00b1ef30; }
 
 // @ 0x00b1ef60
 struct Object_s00c6_a270 { Object_s00c6_a270(); char d[552]; };
-void* Create_cEgg() { return new("Object_s00c6_a270", 0, 0u, 0, 0) Object_s00c6_a270; }
+void* Create_cEgg() { return new("Simulator/cEgg", 0, 0u, 0, 0) Object_s00c6_a270; }
 
 // @ 0x00b1ef90
-struct cInteractiveOrnament_s00c4_04c0 { cInteractiveOrnament_s00c4_04c0(); char d[608]; };
-void* Create_cInteractiveOrnament() { return new("cInteractiveOrnament_s00c4_04c0", 0, 0u, 0, 0) cInteractiveOrnament_s00c4_04c0; }
+namespace SP { struct cInteractiveOrnament { cInteractiveOrnament(); char d[608]; }; }
+void* Create_cInteractiveOrnament() { return new("Simulator/cInteractiveOrnament", 0, 0u, 0, 0) SP::cInteractiveOrnament; }
 
 // @ 0x00b1efc0
-struct T_00b1efc0 { T_00b1efc0(); char d[456]; };
-void* Create_cGameplayMarker() { return new("T_00b1efc0", 0, 0u, 0, 0) T_00b1efc0; }
+extern "C" int __fastcall FUN_00c3efb0(char*, int);
+void* Create_cGameplayMarker() { void* p = operator new(456, "Simulator/cGameplayMarker", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))FUN_00c3efb0)(p) : 0; }
 
 // @ 0x00b1eff0
-struct T_00b1eff0 { T_00b1eff0(); char d[568]; };
-void* Create_cOrnament() { return new("T_00b1eff0", 0, 0u, 0, 0) T_00b1eff0; }
+struct SimOrnament { SimOrnament(); char d[568]; };
+void* Create_cOrnament() { return new("Simulator/cOrnament", 0, 0u, 0, 0) SimOrnament; }
 
 // @ 0x00b1f020
 struct cAnimalTrap { cAnimalTrap* __fastcall Construct(); char d[280]; };
-void* Create_cAnimalTrap() { cAnimalTrap* p = (cAnimalTrap*)operator new(280, "T_00b1f020", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
+void* Create_cAnimalTrap() { cAnimalTrap* p = (cAnimalTrap*)operator new(280, "Simulator/cAnimalTrap", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
 
 // @ 0x00b1f050
 struct T_00b1f050 { T_00b1f050(); char d[332]; };
-void* Create_cTotemPole() { return new("T_00b1f050", 0, 0u, 0, 0) T_00b1f050; }
+void* Create_cTotemPole() { return new("Simulator/cTotemPole", 0, 0u, 0, 0) T_00b1f050; }
 
 // @ 0x00b1f080
 struct cTribeFoodMat { cTribeFoodMat(); char d[272]; };
-void* Create_cTribeFoodMat() { return new("cTribeFoodMat", 0, 0u, 0, 0) cTribeFoodMat; }
+void* Create_cTribeFoodMat() { return new("Simulator/cTribeFoodMat", 0, 0u, 0, 0) cTribeFoodMat; }
 
 // @ 0x00b1f0b0
 struct cRock { cRock(); char d[324]; };
-void* Create_cRock() { return new("T_00b1f0b0", 0, 0u, 0, 0) cRock; }
+void* Create_cRock() { return new("Simulator/cRock", 0, 0u, 0, 0) cRock; }
 
 // @ 0x00b1f0e0
-struct T_00b1f0e0 { T_00b1f0e0(); char d[656]; };
-void* Create_cCommodityNode() { return new("T_00b1f0e0", 0, 0u, 0, 0) T_00b1f0e0; }
+struct CommodityNode;
+CommodityNode* __fastcall FUN_00bff010(CommodityNode*);
+void* Create_cCommodityNode() { void* p = operator new(656, "Simulator/cCommodityNode", 0, 0u, 0, 0); return p ? FUN_00bff010((CommodityNode*)p) : 0; }
 
 // @ 0x00b1f110
 struct T_00b1f110 { T_00b1f110(); char d[1592]; };
-void* Create_cMovableDestructibleOrnament() { return new("T_00b1f110", 0, 0u, 0, 0) T_00b1f110; }
+void* Create_cMovableDestructibleOrnament() { return new("Simulator/cMovableDestructibleOrnament", 0, 0u, 0, 0) T_00b1f110; }
 
 // @ 0x00b1f140
 struct T_00b1f140 { T_00b1f140(); char d[592]; };
-void* Create_cSolarHitSphere() { return new("T_00b1f140", 0, 0u, 0, 0) T_00b1f140; }
+void* Create_cSolarHitSphere() { return new("Simulator/cSolarHitSphere", 0, 0u, 0, 0) T_00b1f140; }
 
 // @ 0x00b1f170
 struct T_00b1f170 { T_00b1f170(); char d[592]; };
-void* Create_cHitSphere() { return new("T_00b1f170", 0, 0u, 0, 0) T_00b1f170; }
+void* Create_cHitSphere() { return new("Simulator/cHitSphere", 0, 0u, 0, 0) T_00b1f170; }
 
 // @ 0x00b1f1a0
 struct T_00b1f1a0 { T_00b1f1a0(); char d[320]; };
-void* Create_cInterCityRoad() { return new("T_00b1f1a0", 0, 0u, 0, 0) T_00b1f1a0; }
+void* Create_cInterCityRoad() { return new("Simulator/cInterCityRoad", 0, 0u, 0, 0) T_00b1f1a0; }
 
 // @ 0x00b1f1d0
 struct T_00b1f1d0 { T_00b1f1d0(); char d[6624]; };
-void* Create_cTribe() { return new("T_00b1f1d0", 0, 0u, 0, 0) T_00b1f1d0; }
+void* Create_cTribe() { return new("Simulator/cTribe", 0, 0u, 0, 0) T_00b1f1d0; }
 
 // @ 0x00b1f200
 struct T_00b1f200 { T_00b1f200(); char d[592]; };
-void* Create_cTribeTool() { return new("T_00b1f200", 0, 0u, 0, 0) T_00b1f200; }
+void* Create_cTribeTool() { return new("Simulator/cTribeTool", 0, 0u, 0, 0) T_00b1f200; }
 
 // @ 0x00b1f230
-struct T_00b1f230 { T_00b1f230(); char d[1336]; };
-void* Create_cArtilleryProjectile() { return new("T_00b1f230", 0, 0u, 0, 0) T_00b1f230; }
+struct ArtilleryProjectile { ArtilleryProjectile* ctor(); };
+void* Create_cArtilleryProjectile() { ArtilleryProjectile* p = (ArtilleryProjectile*)operator new(1336, "Simulator/cArtilleryProjectile", 0, 0u, 0, 0); return p ? p->ctor() : 0; }
 
 // @ 0x00b1f260
-struct T_00b1f260 { T_00b1f260(); char d[1312]; };
-void* Create_cFlakProjectile() { return new("T_00b1f260", 0, 0u, 0, 0) T_00b1f260; }
+struct FlakProjectile { FlakProjectile* ctor(); };
+void* Create_cFlakProjectile() { FlakProjectile* p = (FlakProjectile*)operator new(1312, "Simulator/cFlakProjectile", 0, 0u, 0, 0); return p ? p->ctor() : 0; }
 
 // @ 0x00b1f290
 namespace Ctor_cbc930 { struct cBaseToolProjectile { cBaseToolProjectile(); char d[1520]; }; } using ::Ctor_cbc930::cBaseToolProjectile;
-void* Create_cDefaultToolProjectile() { return new("cBaseToolProjectile", 0, 0u, 0, 0) cBaseToolProjectile; }
+void* Create_cDefaultToolProjectile() { return new("Simulator/cDefaultToolProjectile", 0, 0u, 0, 0) cBaseToolProjectile; }
 
 // @ 0x00b1f2c0
-struct T_00b1f2c0 { T_00b1f2c0(); char d[1520]; };
-void* Create_cDeepSpaceProjectile() { return new("T_00b1f2c0", 0, 0u, 0, 0) T_00b1f2c0; }
+int __fastcall FUN_00cbcb70(int);
+void* Create_cDeepSpaceProjectile() { void* p = operator new(1520, "Simulator/cDeepSpaceProjectile", 0, 0u, 0, 0); return p ? (void*)FUN_00cbcb70((int)p) : 0; }
 
 // @ 0x00b1f2f0
 namespace Ctor_cb84f0 { struct cSpaceDefenseMissile { cSpaceDefenseMissile(); char d[1552]; }; } using ::Ctor_cb84f0::cSpaceDefenseMissile;
-void* Create_cSpaceDefenseMissile() { return new("cSpaceDefenseMissile", 0, 0u, 0, 0) cSpaceDefenseMissile; }
+void* Create_cSpaceDefenseMissile() { return new("Simulator/cSpaceDefenseMissile", 0, 0u, 0, 0) cSpaceDefenseMissile; }
 
 // @ 0x00b1f320
 struct T_00b1f320 { T_00b1f320(); char d[504]; };
-void* Create_cDefaultBeamProjectile() { return new("T_00b1f320", 0, 0u, 0, 0) T_00b1f320; }
+void* Create_cDefaultBeamProjectile() { return new("Simulator/cDefaultBeamProjectile", 0, 0u, 0, 0) T_00b1f320; }
 
 // @ 0x00b1f350
 struct T_00b1f350 { T_00b1f350(); char d[368]; };
-void* Create_cDefaultAoEArea() { return new("T_00b1f350", 0, 0u, 0, 0) T_00b1f350; }
+void* Create_cDefaultAoEArea() { return new("Simulator/cDefaultAoEArea", 0, 0u, 0, 0) T_00b1f350; }
 
 // @ 0x00b1f380
-struct T_00b1f380 { T_00b1f380(); char d[1416]; };
-void* Create_cCulturalProjectile() { return new("T_00b1f380", 0, 0u, 0, 0) T_00b1f380; }
+class cCulturalProjectile_s00cb_7e50 { public: void* FUN_00cb8dd0(); };
+void* Create_cCulturalProjectile() { cCulturalProjectile_s00cb_7e50* p = (cCulturalProjectile_s00cb_7e50*)operator new(1416, "Simulator/cCulturalProjectile", 0, 0u, 0, 0); return p ? p->FUN_00cb8dd0() : 0; }
 
 // @ 0x00b1f3b0
-struct T_00b1f3b0 { T_00b1f3b0(); char d[1368]; };
-void* Create_cResourceProjectile() { return new("T_00b1f3b0", 0, 0u, 0, 0) T_00b1f3b0; }
+class cResourceProjectile { public: void* FUN_00cb9010(); };
+void* Create_cResourceProjectile() { cResourceProjectile* p = (cResourceProjectile*)operator new(1368, "Simulator/cResourceProjectile", 0, 0u, 0, 0); return p ? p->FUN_00cb9010() : 0; }
 
 // @ 0x00b1f3e0
-struct T_00b1f3e0 { T_00b1f3e0(); char d[1316]; };
-void* Create_cICBM() { return new("T_00b1f3e0", 0, 0u, 0, 0) T_00b1f3e0; }
+class TObj { public: TObj* FUN_00cb94b0(); };
+void* Create_cICBM() { TObj* p = (TObj*)operator new(1316, "Simulator/cICBM", 0, 0u, 0, 0); return p ? p->FUN_00cb94b0() : 0; }
 
 // @ 0x00b1f410
-struct T_00b1f410 { T_00b1f410(); char d[280]; };
-void* Create_cSoundLoopObject() { return new("T_00b1f410", 0, 0u, 0, 0) T_00b1f410; }
+namespace SP { void* __fastcall cSoundLoopObjectCtor(void*, int); }
+void* Create_cSoundLoopObject() { void* p = operator new(280, "Simulator/cSoundLoopObject", 0, 0u, 0, 0); return p ? ((void* (__fastcall*)(void*))SP::cSoundLoopObjectCtor)(p) : 0; }
 
 // @ 0x00b1f440
 struct T_00b1f440 { T_00b1f440(); char d[308]; };
-void* Create_cRotationRing() { return new("T_00b1f440", 0, 0u, 0, 0) T_00b1f440; }
+void* Create_cRotationRing() { return new("Simulator/cRotationRing", 0, 0u, 0, 0) T_00b1f440; }
 
 // @ 0x00b1f470
 struct cRotationBall { cRotationBall* InitBall(); char d[300]; };
-void* Create_cRotationBall() { cRotationBall* p = (cRotationBall*)operator new(300, "T_00b1f470", 0, 0u, 0, 0); return p ? p->InitBall() : 0; }
+void* Create_cRotationBall() { cRotationBall* p = (cRotationBall*)operator new(300, "Simulator/cRotationBall", 0, 0u, 0, 0); return p ? p->InitBall() : 0; }
 
 // @ 0x00b1f4a0
 struct cMorphHandle { cMorphHandle(); char d[280]; };
-void* Create_cMorphHandle() { return new("cMorphHandle", 0, 0u, 0, 0) cMorphHandle; }
+void* Create_cMorphHandle() { return new("Simulator/cMorphHandle", 0, 0u, 0, 0) cMorphHandle; }
 
 // @ 0x00b1f4d0
 struct cTargetMorphHandle { cTargetMorphHandle(); char d[312]; };
-void* Create_cTargetMorphHandle() { return new("cTargetMorphHandle", 0, 0u, 0, 0) cTargetMorphHandle; }
+void* Create_cTargetMorphHandle() { return new("Simulator/cTargetMorphHandle", 0, 0u, 0, 0) cTargetMorphHandle; }
 
 // @ 0x00b1f500
 struct Object_s00c6_4bf0 { Object_s00c6_4bf0(); char d[384]; };
-void* Create_cArrowMorphHandle() { return new("Object_s00c6_4bf0", 0, 0u, 0, 0) Object_s00c6_4bf0; }
+void* Create_cArrowMorphHandle() { return new("Simulator/cArrowMorphHandle", 0, 0u, 0, 0) Object_s00c6_4bf0; }
 
 // @ 0x00b1f530
 struct cSimpleRotationRing { cSimpleRotationRing(); char d[472]; };
-void* Create_cSimpleRotationRing() { return new("cSimpleRotationRing", 0, 0u, 0, 0) cSimpleRotationRing; }
+void* Create_cSimpleRotationRing() { return new("Simulator/cSimpleRotationRing", 0, 0u, 0, 0) cSimpleRotationRing; }
 
 // @ 0x00b1f560
 struct cSimpleRotationBall { cSimpleRotationBall(); char d[440]; };
-void* Create_cSimpleRotationBall() { return new("cSimpleRotationBall", 0, 0u, 0, 0) cSimpleRotationBall; }
+void* Create_cSimpleRotationBall() { return new("Simulator/cSimpleRotationBall", 0, 0u, 0, 0) cSimpleRotationBall; }
 
 // @ 0x00b1f610
 struct cStar_s00ba_c7d0 { cStar_s00ba_c7d0(); char d[80]; };
-void* Create_cStar() { return new("cStar_s00ba_c7d0", 0, 0u, 0, 0) cStar_s00ba_c7d0; }
+void* Create_cStar() { return new("Simulator/cStar", 0, 0u, 0, 0) cStar_s00ba_c7d0; }
 
 // @ 0x00b1f670
 struct T_00b1f670 { T_00b1f670(); char d[8384]; };
-void* Create_cSimPlanetLowLOD() { return new("T_00b1f670", 0, 0u, 0, 0) T_00b1f670; }
+void* Create_cSimPlanetLowLOD() { return new("Simulator/cSimPlanetLowLOD", 0, 0u, 0, 0) T_00b1f670; }
 
 // @ 0x00b1f6a0
 struct Empire_00c34830 { Empire_00c34830(); char d[344]; };
-void* Create_cEmpire() { return new("Empire_00c34830", 0, 0u, 0, 0) Empire_00c34830; }
+void* Create_cEmpire() { return new("Simulator/cEmpire", 0, 0u, 0, 0) Empire_00c34830; }
 
 // @ 0x00b1f6d0
 struct cSpaceInventory { cSpaceInventory(); char d[76]; };
-void* Create_cSpaceInventory() { return new("cSpaceInventory", 0, 0u, 0, 0) cSpaceInventory; }
+void* Create_cSpaceInventory() { return new("Simulator/cSpaceInventory", 0, 0u, 0, 0) cSpaceInventory; }
 
 // @ 0x00b1f700
 struct cSpaceInventory_s00c8_7be0 { cSpaceInventory_s00c8_7be0* ctor(); char d[152]; };
-void* Create_cPlayerInventory() { cSpaceInventory_s00c8_7be0* p = (cSpaceInventory_s00c8_7be0*)operator new(152, "T_00b1f700", 0, 0u, 0, 0); return p ? p->ctor() : 0; }
+void* Create_cPlayerInventory() { cSpaceInventory_s00c8_7be0* p = (cSpaceInventory_s00c8_7be0*)operator new(152, "Simulator/cPlayerInventory", 0, 0u, 0, 0); return p ? p->ctor() : 0; }
 
 // @ 0x00b1f730
 struct T_00b1f730 { T_00b1f730(); char d[2072]; };
-void* Create_cGameDataUFO() { return new("T_00b1f730", 0, 0u, 0, 0) T_00b1f730; }
+void* Create_cGameDataUFO() { return new("Simulator/cGameDataUFO", 0, 0u, 0, 0) T_00b1f730; }
 
 // @ 0x00b1f760
 struct T_00b1f760 { T_00b1f760(); char d[608]; };
-void* Create_cTribeHut() { return new("T_00b1f760", 0, 0u, 0, 0) T_00b1f760; }
+void* Create_cTribeHut() { return new("Simulator/cTribeHut", 0, 0u, 0, 0) T_00b1f760; }
 
 // @ 0x00b1f7c0
 int* __fastcall cCreatureSpeciesMission_ctor(int*);
-void* Create_cCreatureSpeciesMission() { void* p = operator new(208, "T_00b1f7c0", 0, 0u, 0, 0); return p ? cCreatureSpeciesMission_ctor((int*)p) : 0; }
+void* Create_cCreatureSpeciesMission() { void* p = operator new(208, "Simulator/cCreatureSpeciesMission", 0, 0u, 0, 0); return p ? cCreatureSpeciesMission_ctor((int*)p) : 0; }
 
 // @ 0x00b1f7f0
 int* __fastcall FUN_00c2f340(int*);
-void* Create_cCreatureTutorialMission() { void* p = operator new(144, "T_00b1f7f0", 0, 0u, 0, 0); return p ? FUN_00c2f340((int*)p) : 0; }
+void* Create_cCreatureTutorialMission() { void* p = operator new(144, "Simulator/cCreatureTutorialMission", 0, 0u, 0, 0); return p ? FUN_00c2f340((int*)p) : 0; }
 
 // @ 0x00b1f820
 int* __fastcall FUN_00c2f470(int*);
-void* Create_cTribeToTribeMission() { void* p = operator new(152, "T_00b1f820", 0, 0u, 0, 0); return p ? FUN_00c2f470((int*)p) : 0; }
+void* Create_cTribeToTribeMission() { void* p = operator new(152, "Simulator/cTribeToTribeMission", 0, 0u, 0, 0); return p ? FUN_00c2f470((int*)p) : 0; }
 
 // @ 0x00b1f850
 int* __fastcall cFindMission_ctor(int*);
-void* Create_cFindMission() { void* p = operator new(136, "T_00b1f850", 0, 0u, 0, 0); return p ? cFindMission_ctor((int*)p) : 0; }
+void* Create_cFindMission() { void* p = operator new(136, "Simulator/cFindMission", 0, 0u, 0, 0); return p ? cFindMission_ctor((int*)p) : 0; }
 
 // @ 0x00b1f880
 struct cNanoDrone { cNanoDrone(); char d[472]; };
-void* Create_cNanoDrone() { return new("cNanoDrone", 0, 0u, 0, 0) cNanoDrone; }
+void* Create_cNanoDrone() { return new("Simulator/cNanoDrone", 0, 0u, 0, 0) cNanoDrone; }
 
 // @ 0x00b1f8b0
-struct XObjD { XObjD* Construct(); char d[428]; };
-void* Create_cPlaceableSound() { XObjD* p = (XObjD*)operator new(428, "T_00b1f8b0", 0, 0u, 0, 0); return p ? p->Construct() : 0; }
+namespace Simulator { struct cPlaceableSound { cPlaceableSound(); char d[428]; }; }
+void* Create_cPlaceableSound() { return new("Simulator/cPlaceableSound", 0, 0u, 0, 0) Simulator::cPlaceableSound; }
 
 // @ 0x00b1f8e0
 struct CPlaceableEffect { CPlaceableEffect(); char d[360]; };
-void* Create_cPlaceableEffect() { return new("T_00b1f8e0", 0, 0u, 0, 0) CPlaceableEffect; }
+void* Create_cPlaceableEffect() { return new("Simulator/cPlaceableEffect", 0, 0u, 0, 0) CPlaceableEffect; }
 
 // @ 0x00b23180
 struct T_00b23180 { T_00b23180(); char d[148]; };
-void* Create_cVehicleGroupOrder() { return new("T_00b23180", 0, 0u, 0, 0) T_00b23180; }
+void* Create_cVehicleGroupOrder() { return new("Simulator/cVehicleGroupOrder", 0, 0u, 0, 0) T_00b23180; }
 
 // @ 0x00b23740
 struct T_00b23740 { T_00b23740(); char d[196]; };
-void* Create_cMilitaryAttackCityOrder() { return new("T_00b23740", 0, 0u, 0, 0) T_00b23740; }
+void* Create_cMilitaryAttackCityOrder() { return new("Simulator/cMilitaryAttackCityOrder", 0, 0u, 0, 0) T_00b23740; }
 
 // @ 0x00b269b0
 extern int g_0167e064;
@@ -1458,12 +1459,12 @@ extern unsigned int g_0167eb58;
 extern "C" unsigned int FUN_00b3d500() throw(...) { return g_0167eb58; }
 
 // @ 0x00b4b040
-void __cdecl FUN_00b4a720(void*, void*, void*, int);
-extern "C" void FUN_00b4b040(void* a, void* b, void* c) throw(...) { FUN_00b4a720(a, b, c, 1); }
+struct Loco; void __cdecl FUN_00b4a720(Loco*, unsigned int, char, char);
+extern "C" void FUN_00b4b040(void* a, void* b, void* c) throw(...) { FUN_00b4a720((Loco*)a, (unsigned int)b, (char)c, 1); }
 
 // @ 0x00b5e020
-struct T_00b5e020 { T_00b5e020(); char d[112]; };
-extern "C" void* FUN_00b5e020() throw(...) { return new("T_00b5e020", 0, 0u, 0, 0) T_00b5e020; }
+struct cGonzagoMode { cGonzagoMode(); char d[112]; };
+extern "C" void* FUN_00b5e020() throw(...) { return new("Simulator", 0, 0u, 0, 0) cGonzagoMode; }
 
 // @ 0x00b6e230
 extern int g_01687980;
@@ -1479,8 +1480,9 @@ bool FUN_00b74a40(int p0, int p1) { FUN_00b73170(p0, p1); return true; }
 
 // @ 0x00b76ef0
 struct S_00b76ef0 { int b[1]; };
+namespace port_00b76620 { struct HashTable { unsigned int EraseKey(const unsigned int&); }; }
 struct Mgr { char pad[21736]; HT68 mTable; void Fn(S_00b76ef0); };
-void Mgr::Fn(S_00b76ef0 s) { mTable.eraseKey((unsigned int const*)&(s)); }
+void Mgr::Fn(S_00b76ef0 s) { ((port_00b76620::HashTable*)&mTable)->EraseKey((const unsigned int&)s); }
 
 // @ 0x00b7c770
 extern void* gPieMenuScreen;
@@ -1526,7 +1528,7 @@ inline T_00b962d0& T_00b962d0::operator=(const T_00b962d0& x) {
 // @ 0x00ba7280
 struct O_00ba7280 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };
 struct MC_s00ba_7280 { char pad[0x1a4]; O_00ba7280* IsOnSurface; int f_00ba7280(); };
-int MC_s00ba_7280::f_00ba7280() { int r = 10; O_00ba7280* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x079aaff5u, &p) && p->t == 9) r = *ExtI(); } return r; }
+int MC_s00ba_7280::f_00ba7280() { int r = 10; O_00ba7280* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x079aaff5u, &p) && p->t == 9) r = *((EA::Variant*)p)->GetInt(); } return r; }
 
 // @ 0x00ba84b0
 void FUN_00ba84b0(P3* first, P3* last, C3 comp) {
@@ -1553,7 +1555,7 @@ struct IP_00bab900 {
   IP_00bab900(const IP_00bab900& o) throw() : p(o.p) { if (p) p->v47(); }
   IP_00bab900& operator=(const IP_00bab900& o) throw() { RefObj3* q = o.p; RefObj3* old = p; if (q != old) { if (q) q->v47(); p = q; if (old) old->v48(); } return *this; }
 };
-IP_00bab900* __cdecl h1_00bab900(IP_00bab900*, IP_00bab900*, IP_00bab900*) throw();
+struct S_00ad8220; extern "C" S_00ad8220** FUN_00ad8220(S_00ad8220**, S_00ad8220**, S_00ad8220**) throw();
 struct V_00bab900 {
   IP_00bab900 *b, *e, *c;
   void f(IP_00bab900* pos, const IP_00bab900& v);
@@ -1565,7 +1567,7 @@ void V_00bab900::f(IP_00bab900* pos, const IP_00bab900& v) {
     const IP_00bab900* pv = &v;
     if (pv >= pos && pv < e) ++pv;
     if (e) ::new((void*)e) IP_00bab900(*(e - 1));
-    h1_00bab900(pos, e - 1, e);
+    FUN_00ad8220((S_00ad8220**)pos, (S_00ad8220**)(e - 1), (S_00ad8220**)e);
     *pos = *pv;
     ++e;
   } else {
@@ -1616,7 +1618,7 @@ void FUN_00bbf9b0(Owner* o, Src* s) {
 
 // @ 0x00bc36d0
 struct Object_00bc34c0 { Object_00bc34c0(void*); char d[952]; };
-void* FUN_00bc36d0(void* a) { return new("n", 0, 0u, 0, 0) Object_00bc34c0(a); }
+void* FUN_00bc36d0(void* a) { return new("App", 0, 0u, 0, 0) Object_00bc34c0(a); }
 
 // @ 0x00bebe40
 #pragma pack(push, 1)
@@ -1954,9 +1956,8 @@ extern int g_01694560;
 extern "C" void FUN_00c75a80(Attribute* p) throw(...) { *p->fn(p) = g_01694560; }
 
 // @ 0x00c77320
-struct S_00c77320 { int b[1]; };
-struct Sphere_s00d40cc0 { char pad[1688]; cHashTableB mTable; void FUN_00c77320(S_00c77320); };
-void Sphere_s00d40cc0::FUN_00c77320(S_00c77320 s) { mTable.Erase((unsigned int const*)&(s)); }
+struct Sphere_s00d40cc0 { char pad[1688]; cHashTableB mTable; void ClearFlag(unsigned int id); };
+void Sphere_s00d40cc0::ClearFlag(unsigned int id) { mTable.Erase(&id); }
 
 // @ 0x00c88b60
 extern "C" void __cdecl FUN_00c88610(int, int) throw(...);
@@ -2008,9 +2009,9 @@ struct Citizen { char pad[512]; SP::cSPTimer mTimer; void FUN_00c9d150(); };
 void Citizen::FUN_00c9d150() { mTimer.Stop(); }
 
 // @ 0x00c9e940
-void __cdecl CALLEE_00c9e940(void*, void*);
+extern "C" bool TerrainFlagForType(int, int);
 struct Creature_s00cb2770 { char pad[2844]; void* f; void IsOnSurface(void* a); };
-void Creature_s00cb2770::IsOnSurface(void* a) { CALLEE_00c9e940(f, a); }
+void Creature_s00cb2770::IsOnSurface(void* a) { TerrainFlagForType((int)f, (int)a); }
 
 // @ 0x00c9ebf0
 #pragma pack(push, 1)
@@ -2150,8 +2151,8 @@ extern unsigned int g_0169dca0;
 extern "C" void FUN_00d1bef0(unsigned int p0) throw(...) { g_0169dca0 = p0; }
 
 // @ 0x00d2a600
-struct T_00d2a600 { T_00d2a600(void*); char d[820]; };
-extern "C" void* FUN_00d2a600(void* a) throw(...) { return new("n", 0, 0u, 0, 0) T_00d2a600(a); }
+struct IRefObject; class cCreatureCamera_s00d2_8900 { public: cCreatureCamera_s00d2_8900(IRefObject*); char d[820]; };
+extern "C" void* FUN_00d2a600(void* a) throw(...) { return new("App", 0, 0u, 0, 0) cCreatureCamera_s00d2_8900((IRefObject*)a); }
 
 // @ 0x00d2bef0
 struct node_00d2bef0 { unsigned int pad[5]; node_00d2bef0* mpNext; };
@@ -2199,10 +2200,6 @@ extern "C" void FUN_00dc3250(Owner* o, Src* s) throw(...) {
     else { v->ins(v->e, &t); r = t; }
     if (r) r->Release();
 }
-
-// @ 0x00dd91a0
-extern unsigned char g_016a0b04;
-unsigned char FUN_00dd91a0() { return g_016a0b04; }
 
 // @ 0x00ddab00
 #include "cSPTransform.h"
@@ -2255,9 +2252,10 @@ float AtmosphereObj_s00e2_8a00::GetAtmosphereDensity() { return field; }
 
 // @ 0x00e2ad50
 #pragma pack(push, 1)
-struct cSPUIPropertyLayout_s00d0_e170 { char pad[0xa6]; bool field; void Ext(); void FUN_00e2ad50(bool a0); };
+class cSPUIRolloverCivCityHall { public: void calculate_layout(); };
+struct cSPUIPropertyLayout_s00d0_e170 { char pad[0xa6]; bool field; void FUN_00e2ad50(bool a0); };
 #pragma pack(pop)
-void cSPUIPropertyLayout_s00d0_e170::FUN_00e2ad50(bool a0) { field = a0; Ext(); }
+void cSPUIPropertyLayout_s00d0_e170::FUN_00e2ad50(bool a0) { field = a0; ((cSPUIRolloverCivCityHall*)this)->calculate_layout(); }
 
 // @ 0x00e31a10
 #include "cSPUILayout.h"
@@ -2293,7 +2291,7 @@ void __thiscall R00eb1460::resize_00eb1460(u32 n, const u32& v) {
 // @ 0x00eb7010
 struct CamOwner_00eb6a10;
 struct CameraController_00eb6a10 { CameraController_00eb6a10(CamOwner_00eb6a10*); char d[780]; };
-extern "C" void* FUN_00eb7010(CamOwner_00eb6a10* a) throw(...) { return new("n", 0, 0u, 0, 0) CameraController_00eb6a10(a); }
+extern "C" void* FUN_00eb7010(CamOwner_00eb6a10* a) throw(...) { return new("App", 0, 0u, 0, 0) CameraController_00eb6a10(a); }
 
 // @ 0x00f12680
 struct Fns { char pad[24]; SP::PaletteHolder* p; void f12680(int a0); };
@@ -2321,7 +2319,7 @@ float cUFOKinestheticsTuning_s00f1_9170::GetMaxNoseTilt() { return field; }
 
 // @ 0x00f25b80
 extern char g_015adbd0;
-extern "C" bool FUN_00f25b80(Obj* self, void* p) throw(...) { if (p) self->Reg(p, &g_015adbd0, L"n00f25b80"); return true; }
+extern "C" bool FUN_00f25b80(Obj* self, void* p) throw(...) { if (p) self->Reg(p, &g_015adbd0, L"cScenarioAsset"); return true; }
 
 // @ 0x00f268b0
 struct O00f268b0 { char b[0xa14]; O00f268b0(int, const void*, int); void IsOnSurface(int); };
@@ -2559,7 +2557,7 @@ extern "C" unsigned FUN_010212f0() throw(...) { return *(unsigned*)((char*)g_16d
 // @ 0x01029870
 struct O_01029870 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };
 struct cSPSpaceColonyTuning_s0102_9870 { char pad[0x8]; O_01029870* IsOnSurface; int GetRingSamplePointCount(); };
-int cSPSpaceColonyTuning_s0102_9870::GetRingSamplePointCount() { int r = 1; O_01029870* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x0243c001u, &p) && p->t == 9) r = *ExtI(); } return r; }
+int cSPSpaceColonyTuning_s0102_9870::GetRingSamplePointCount() { int r = 1; O_01029870* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x0243c001u, &p) && p->t == 9) r = *((EA::Variant*)p)->GetInt(); } return r; }
 
 // @ 0x01029b50
 struct CCombatTuning { unsigned int pad[2]; QObj* p;
@@ -2583,13 +2581,13 @@ unsigned int H_01029c80::f() {
 
 // @ 0x0102fbb0
 struct O_0102fbb0 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };
-struct C_0102fbb0 { char pad[0x8]; O_0102fbb0* IsOnSurface; int FUN_0102fbb0(); };
-int C_0102fbb0::FUN_0102fbb0() { int r = 1; O_0102fbb0* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x040534b0u, &p) && p->t == 9) r = *ExtI(); } return r; }
+struct C_0102fbb0 { char pad[0x8]; O_0102fbb0* IsOnSurface; int GetVehicleCost(); };
+int C_0102fbb0::GetVehicleCost() { int r = 1; O_0102fbb0* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x040534b0u, &p) && p->t == 9) r = *((EA::Variant*)p)->GetInt(); } return r; }
 
 // @ 0x0102fde0
 struct O_0102fde0 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };
 struct cSpaceEconomyTuning_s0102_ff00 { char pad[0x8]; O_0102fde0* IsOnSurface; int GetTradingMaxSpiceToBuy(); };
-int cSpaceEconomyTuning_s0102_ff00::GetTradingMaxSpiceToBuy() { int r = 50; O_0102fde0* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x050b6164u, &p) && p->t == 9) r = *ExtI(); } return r; }
+int cSpaceEconomyTuning_s0102_ff00::GetTradingMaxSpiceToBuy() { int r = 50; O_0102fde0* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x050b6164u, &p) && p->t == 9) r = *((EA::Variant*)p)->GetInt(); } return r; }
 
 // @ 0x0103dcc0
 class cSpaceInventoryItem_s0103_c3a0;
@@ -2748,7 +2746,6 @@ int g_016882ec;   // 0x016882ec
 unsigned int g_0169ba4c;   // 0x0169ba4c
 unsigned int g_0169d580;   // 0x0169d580
 unsigned int g_0169dca0;   // 0x0169dca0
-unsigned char g_016a0b04;   // 0x016a0b04
 int g_0168cb48 = 0;   // 0x0168cb48
 int g_0168cb4c = 0;   // 0x0168cb4c
 int g_01694560 = 0;   // 0x01694560

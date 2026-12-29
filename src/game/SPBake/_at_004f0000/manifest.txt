@@ -16,10 +16,13 @@
 ../src/game/SPBake/_at_004f0000.cpp  ?FUN_004f89a0@ForceGrid@@QAEXXZ  004f89a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?FUN_004f8d80@ForceGrid@@QAEXPBMPAM@Z  004f8d80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?Distance@SphereFields@@QAEMPBM@Z  004f8e20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?FUN_004f9250@ForceGrid@@QAE_NPBMPAM@Z  004f9250  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?GetBounds@ForceGrid@@QAE_NPAV?$Vector3Template@M$0A@@fpu@math@rw@@0@Z  004f95e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?GetVec38@ForceGrid@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@@Z  004f9660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?FractV@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PBV1234@0@Z  004fa470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?Fract@@YAMMPAM@Z  004fa520  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?MulMatVec@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PBM1@Z  004fbf20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Reset@FieldGrid@@QAEXD@Z  004fc320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?MulComponents@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PBV1234@1@Z  004fc510  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?push_back@IntVector@@QAEXABH@Z  004fc610  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?Determinant@@YAMPBM@Z  004fc680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -42,3 +45,25 @@
 ../src/game/SPBake/_at_004f0000.cpp  ?Reset@cSPModelGraph@@QAEXXZ  004feb50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?ComputeTree@cSPModelGraph@@QAEXXZ  004fec80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?InvertScaled@@YAPAV?$Matrix33Template@M$0A@@fpu@math@rw@@PAV1234@PAY02$$CBMPAM@Z  004fc990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?sort@@YAXPAVKey@ResourceMan@EA@@0@Z  004f6b70  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?DoAllocateNode@UIntMap@@QAEPAUNode@@ABUvalue_type@@@Z  004f7660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?sort_heap@@YAXPAVKey@ResourceMan@EA@@0@Z  004f79d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?promote_heap@@YAXPAVKey@ResourceMan@EA@@HHV123@@Z  004f7a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?DoNuke@UIntMap@@QAEXPAUNode@@@Z  004f7b50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ??_GNode@@QAEPAXI@Z  004f7ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Set@SphereFields@@QAEXHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MMH@Z  004f8270  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?SetRadius@SphereFields@@QAEXHM@Z  004f8300  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Copy@SphereFields@@QAEXHPBU1@H@Z  004f8370  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?FUN_004f8580@ForceGrid@@QAEXM@Z  004f8580  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Accumulate@SphereFields@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAMPAV2345@1@Z  004fb880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?SearchNearest@MeshBVH@@QAEXPBUBVHNode@@PBUVector3_s00503c50@@@Z  004fde90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?MarchToSurface@FieldGrid@@QAE_NMPAV?$Vector3Template@M$0A@@fpu@math@rw@@0PAV?$Matrix33Template@M$0A@@345@@Z  004fbcc0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?BuildExportJoints@cExportHelper_s004ff750@@QAEXXZ  004ff750  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?BuildExportJointsRecursive@cExportHelper_s004ff750@@QAEIII@Z  004ffc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?SearchRay@MeshBVH@@QAEXPBUBVHNode@@PBUVector3_s00503c50@@1D@Z  004fe070  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Accumulate@SphereFields@@QAEXPBMPAM1@Z  004f9360  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Bisect@RayField@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@PBV2345@1PAM@Z  004fc100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Build@cSPModelGraph@@QAEXPB_WPAU?$Vec@USrcNode@@$0A@@@PAU?$Vec@USrcLink@@$0A@@@PAU?$Vec@UcSPTransform_s004fe8c0@@$0A@@@HD@Z  004fe8c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?ComputeFrame@TransformDesc_s004fe510@@QAEXPBUVector3_s00503c50@@00HPAU2@1D@Z  004fe510  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Insert@ForceGrid@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@MMH@Z  004f8a40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?GetField@ForceGrid@@QAEPAUSphereFields@@PBM@Z  004f8f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -7,6 +7,8 @@
 #include "SP/EditorPropertyListTypes.h"
 #include "SP/GameMode.h"
 #include "SP/cTerrainMapSet.h"
+#include "SP/cITerrainSphere.h"
+#include "SP/cPlanetModel.h"
 #include "cSPVector3.h"
 struct cSPVector3;
 struct Vec3;
@@ -58,6 +60,18 @@ Vec3* __thiscall cPlanetModel::GetNormalAt(Vec3* a, Vec3 const* b) {
 }
 
 // @ 0x00b7e430
+float SP::cPlanetModel::GetWaterDepth(const cSPVector3& position, bool clamp) const {
+  SP::cTerrainMapSet* map = mpISphere->GetMapSet();
+  if (mpISphere && map) {
+    float height = map->GetHeightAt(position);
+    float depth = map->mWaterHeight * map->mMaxHeight + map->mRadius - height;
+    if (!clamp || depth > 0.0f)
+      return depth;
+  }
+  return 0.0f;
+}
+
+// Existing callers still use this signature for the same function.
 float __thiscall cPlanetModel::F7E430(void* p, char clamp) {
   SP::cTerrainMapSet* t = mpISphere->GetMap();
   if (mpISphere != 0 && t != 0) {
@@ -136,7 +150,81 @@ float __thiscall cPlanetModel::GetScale() {
 
 uint16_t FUN_00b7e680(float v);
 
-// @ 0x00b7e220  (cube-map face/tile walker)
+struct TileKey {
+  int x, y, z;                                   // z: cube face, +/- pairs of one axis
+  int X() const { return x; }
+  int Y() const { return y; }
+  int& operator[](int axis) { return (&x)[axis]; }
+};
+
+// The axes of a face pair (normal, then the neighbours across its x and y edges), indexed by (face / 2) * 4.
+extern const unsigned char g_cubeFaceAxes[];     // 0x014653b8
+
+// Steps a cube-map cell that left its face onto the neighbouring face, as often as needed; the
+// direction (dx, dy), when given, turns with it.
+// @ 0x00b7e220
+void __cdecl FUN_00b7e220(uint32_t size, TileKey* key, int* dx, int* dy)
+{
+  const int even = (key->z & 1) - 1;
+  const int odd = ~even;
+  const int sign = (odd & 2) - 1;
+  const int pair = key->z >> 1;
+  const int edgeX = pair >> 1;
+  int x, y, step;
+
+  if (key->X() < edgeX) {
+    (*key)[2] = g_cubeFaceAxes[pair * 4 + 1] * 2 + (even & 1);
+    x = key->X() + size;
+    y = key->Y();
+    key->x = y * sign + (even & size);
+    (*key)[1] = (odd & size) - x * sign;
+    if (dx) {
+      step = *dx;
+      *dx = *dy * sign;
+      *dy = -(step * sign);
+    }
+    FUN_00b7e220(size, key, dx, dy);
+  } else if (key->X() > (int)(size - edgeX)) {
+    (*key)[2] = g_cubeFaceAxes[pair * 4 + 1] * 2 + (odd & 1);
+    x = key->X() - size;
+    y = key->Y();
+    key->x = (odd & size) - y * sign;
+    (*key)[1] = x * sign + (even & size);
+    if (dx) {
+      step = *dx;
+      *dx = -(*dy * sign);
+      *dy = step * sign;
+    }
+    FUN_00b7e220(size, key, dx, dy);
+  } else {
+    const int edgeY = (pair + 1) >> 1;
+    if (key->Y() < edgeY) {
+      (*key)[2] = g_cubeFaceAxes[pair * 4 + 2] * 2 + 1;
+      x = key->X();
+      y = key->Y() + size;
+      key->x = y * sign + (even & size);
+      (*key)[1] = (odd & size) - x * sign;
+      if (dx) {
+        step = *dx;
+        *dx = *dy * sign;
+        *dy = -(step * sign);
+      }
+      FUN_00b7e220(size, key, dx, dy);
+    } else if (key->Y() > (int)(size - edgeY)) {
+      (*key)[2] = g_cubeFaceAxes[pair * 4 + 2] * 2;
+      x = key->X();
+      y = key->Y() - size;
+      key->x = y * sign + (even & size);
+      (*key)[1] = (odd & size) - x * sign;
+      if (dx) {
+        step = *dx;
+        *dx = *dy * sign;
+        *dy = -(step * sign);
+      }
+      FUN_00b7e220(size, key, dx, dy);
+    }
+  }
+}
 
 struct ListHead {
   ListNode* next;      // +0x00

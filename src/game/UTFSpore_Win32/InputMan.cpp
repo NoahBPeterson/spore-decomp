@@ -1,4 +1,4 @@
-// src/game/UTFSpore_Win32/InputMan.cpp -- migrated from slice(s) s008d1b30, s00958a70, s008d2590 by tools/migrate/rewrite.py
+// src/game/UTFSpore_Win32/InputMan.cpp -- migrated from slice(s) s008d1b30, s008d2590 by tools/migrate/rewrite.py
 // Object file: UTFSpore_Win32/InputMan.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -16,17 +16,14 @@ extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* h, const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetModuleHandleA(const char* name);
 extern "C" int __stdcall DirectInput8Create(void* hinst, unsigned version, const void* riid, void** out, void* outer); // 0x012094e0
-extern "C" char IID_IDirectInput8W[];   // 0x014f8f44  (dxguid)
+struct InterfaceId { unsigned long mData1; unsigned short mData2, mData3; unsigned char mData4[8]; };
+extern "C" extern const InterfaceId IID_IDirectInput8W = {   // 0x014f8f44  (dinput.h value)
+    0xbf798031, 0x483a, 0x4da2, { 0xaa, 0x99, 0x5d, 0x64, 0xed, 0x36, 0x97, 0x00 } };
 extern "C" char c_dfDIJoystick2[];      // 0x014f8e9c  (dinput8)
 #include <math.h>
 #include <string.h>
 #include "EA/Allocator/ICoreAllocator.h"
-#include "EA/Thread/Mutex.h"
-#include "EA/Text/Typesetter.h"
 #include <intrin.h>
-#include "EA/ResourceMan/DatabasePackedFile_v2.h"
-typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
-using EA::Text::Typesetter;
 
 // ---- items of slice s008d2590 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct POINT_ { int x, y; };
@@ -41,6 +38,7 @@ struct IDirectInput8W_ {
     virtual unsigned long __stdcall AddRef();
     virtual unsigned long __stdcall Release();
     virtual long __stdcall CreateDevice(const void* guid, void** dev, void* outer); // +0x0c
+    virtual long __stdcall EnumDevices(unsigned long type, void* cb, void* ctx, unsigned long flags); // +0x10
 };
 struct DIJOYSTATE_ {
     long lX, lY, lZ, lRx, lRy, lRz;
@@ -52,18 +50,18 @@ struct IDirectInputDevice8W_ {
     virtual long __stdcall QueryInterface(void*, void**);
     virtual unsigned long __stdcall AddRef();
     virtual unsigned long __stdcall Release();
-    virtual long __stdcall s3();
-    virtual long __stdcall s4();
-    virtual long __stdcall s5();
-    virtual long __stdcall s6();
+    virtual long __stdcall GetCapabilities(void* caps);
+    virtual long __stdcall EnumObjects(void* cb, void* ctx, unsigned long flags);
+    virtual long __stdcall GetProperty(const void* prop, void* header);
+    virtual long __stdcall SetProperty(const void* prop, const void* header);
     virtual long __stdcall Acquire();                                   // +0x1c
     virtual long __stdcall Unacquire();
     virtual long __stdcall GetDeviceState(unsigned long cb, void* data); // +0x24
-    virtual long __stdcall s10();
-    virtual long __stdcall s11();
-    virtual long __stdcall s12();
-    virtual long __stdcall s13();
-    virtual long __stdcall s14();
+    virtual long __stdcall GetDeviceData(unsigned long cb, void* data, unsigned long* count, unsigned long flags);
+    virtual long __stdcall SetDataFormat(const void* format);
+    virtual long __stdcall SetEventNotification(void* event);
+    virtual long __stdcall SetCooperativeLevel(void* hwnd, unsigned long flags);
+    virtual long __stdcall GetObjectInfo(void* info, unsigned long obj, unsigned long how);
     virtual long __stdcall s15();
     virtual long __stdcall s16();
     virtual long __stdcall s17();
@@ -221,229 +219,6 @@ class InputMan { public:
 }
 bool ApplyThresholds(float v, float noise, float bin, float* out, unsigned short* count, unsigned dt); // 0x8d1cf0
 // ---- items of slice s008d2590 end
-
-// ---- items of slice s00958a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13eb1bc, g_1440738;
-typedef uint8_t u8;
-typedef uint32_t u32;
-struct EAlloc { void* p; EAlloc(void* x) : p(x) {} };
-struct Node { Node* next; Node* prev; };
-struct Point2F {
-    float x, y;
-    Point2F() {}
-    Point2F(float a, float b) : x(a), y(b) {}
-    Point2F(const Point2F& o) : x(o.x), y(o.y) {}
-};
-struct Msg;
-struct IWin;
-struct ICb { virtual void c0(); virtual void Call(IWin* w, IWin* arg); };
-struct IHook {
-    virtual void h0();
-    virtual void Release();
-    virtual void h2();
-    virtual void Notify(int code, IWin* w, Msg* m);   // vtbl+0xc
-};
-struct IAlloc {
-    virtual void a0();
-    virtual void a1();
-    virtual void* Alloc(int sz, const char* name, u32 flags);   // vtbl+8
-    virtual void Free(void* p, int sz);               // vtbl+0xc
-};
-struct IRel { virtual void r0(); virtual void Release(); };   // vtbl+4
-struct IWin {
-    virtual void i00();
-    virtual void i01();
-    virtual void i02();
-    virtual void i03();
-    virtual IWin* vGetParent();
-    virtual void i05();
-    virtual void i06();
-    virtual void i07();
-    virtual void i08();
-    virtual void i09();
-    virtual void i0a();
-    virtual void i0b();
-    virtual void i0c();
-    virtual void i0d();
-    virtual void i0e();
-    virtual void i0f();
-    virtual void i10();
-    virtual void i11();
-    virtual void i12();
-    virtual void i13();
-    virtual void i14();
-    virtual void i15();
-    virtual void i16();
-    virtual void i17();
-    virtual void i18();
-    virtual void i19();
-    virtual void i1a();
-    virtual void i1b();
-    virtual void i1c();
-    virtual void i1d();
-    virtual void i1e();
-    virtual void vSetFlags(int a, int b);              // vtbl+0x7c (31)
-    virtual void i32(); virtual void i33(); virtual void i34(); virtual void i35();
-    virtual void i36(); virtual void i37(); virtual void i38(); virtual void i39();
-    virtual void i40(); virtual void i41(); virtual void i42(); virtual void i43();
-    virtual void i44(); virtual void i45(); virtual void i46();
-    virtual bool vHitLocal(Point2F p);                      // vtbl+0xbc (47)
-    virtual void i48();
-    virtual Point2F vToLocal(Point2F p);                         // vtbl+0xc4 (49)
-    virtual bool vHit(Point2F p, Point2F* out);                  // vtbl+0xc8 (50)
-    virtual void i51(); virtual void i52(); virtual void i53(); virtual void i54();
-    virtual void i55(); virtual void i56(); virtual void i57();
-    virtual void vSetOwner(IWin* w);                   // vtbl+0xe8 (58)
-    virtual void i59(); virtual void i60(); virtual void i61();
-    virtual bool vAccepts(IWin* w);                    // vtbl+0xf8 (62)
-};
-struct Base0 { virtual void b0(); virtual void Release(); };
-struct RetailWindow : Base0, IWin {
-    Node n8;            // +8 child-list link
-    u32  f10;
-    u32  f14;
-    Node n18;           // +0x18, prev(+0x1c) != 0 means linked
-    u32  f20, f24, f28;
-    u32  flags;         // +0x2c
-    u8   b30, b31, b32, b33;
-    u32  f34;
-    RetailWindow* parent;        // +0x38
-    Node children;      // +0x3c
-    u8   pad44[0x78 - 0x44];
-    u32  f78;
-};
-struct Msg { IWin* src; IWin* dst; u32 rest[5]; };
-struct Iter { Node* n; };
-struct MsgList {
-    Node    anchor;      // +0
-    IAlloc* alloc;       // +8
-    u32     allocFlags;  // +0xc
-    MsgList(const EAlloc& a) { alloc = (IAlloc*)a.p; allocFlags = 0; anchor.next = &anchor; anchor.prev = &anchor; }
-    ~MsgList() {
-        Node* p = anchor.next;
-        while (p != &anchor) { Node* n = p; p = p->next; alloc->Free(n, 0x24); }
-    }
-    // @ 0x958ca0
-    Iter __thiscall EraseRange(Iter first, Iter last);
-    // @ 0x9595e0
-    void __thiscall InsertRange(Node* where, Iter first, Iter last, int tag);
-};
-struct FocusList {
-    Node    anchor;      // +0
-    IAlloc* alloc;       // +8
-    u32     allocFlags;  // +0xc
-    FocusList(const EAlloc& a) { alloc = (IAlloc*)a.p; allocFlags = 0; anchor.next = &anchor; anchor.prev = &anchor; }
-    ~FocusList() {
-        Node* p = anchor.next;
-        while (p != &anchor) { Node* n = p; p = p->next; alloc->Free(n, 0x10); }
-    }
-};
-template <class T> struct Ref {
-    T* p;
-    Ref(T* x) : p(x) {}
-    ~Ref() { if (p) p->Release(); }
-    T* operator->() const { return p; }
-    operator T*() const { return p; }
-};
-struct ListHead { Node n; ListHead() { n.prev = &n; n.next = &n; } ~ListHead(); };      // dtor 0x620230
-struct RetailWindowMgr {
-    virtual ~RetailWindowMgr();
-    virtual void s01();
-    virtual void s02(int a, int b);
-    virtual void s03();
-    virtual void s04();
-    virtual void s05();
-    virtual void s06();
-    virtual void s07();
-    virtual void s08(int a);
-    virtual void s09();
-    virtual void s0a();
-    virtual void s0b();
-    virtual void s0c();
-    virtual void s0d();
-    virtual void s0e(int a);
-    virtual void s0f();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void SetFocus(int a, IWin* w);              // vtbl+0x4c (19)
-
-    // @ 0x958bb0
-    void __thiscall DestroyDisplayList(Node* head);
-    // @ 0x958a70
-    RetailWindow* __thiscall HitTest(RetailWindow* w, Point2F* pt, const Point2F& p3, Point2F* outLocal);
-    // @ 0x958b60
-    void __thiscall MarkTree(RetailWindow* w);
-    // @ 0x958c60
-    bool __thiscall IsFocusWindow(IWin* w);
-    // @ 0x958cf0
-    RetailWindowMgr();
-    // @ 0x958fa0
-    bool __thiscall SendModifiedMsg(IWin* w, IWin* src, Msg* m);
-    // @ 0x959050
-    IWin* __thiscall UpdateCursorWindow(Point2F* out, bool flag);
-    // @ 0x959230
-    IWin* __thiscall FindWindowAt(const Point2F* pt);
-    // @ 0x9592a0
-    void __thiscall LinkTickable(RetailWindow* w);
-    // @ 0x9592e0
-    bool __thiscall DispatchTree(Msg* m, bool flag);
-    // @ 0x9593d0
-    bool __thiscall DispatchUp(RetailWindow* w, Msg* m, bool flag);
-    // @ 0x9594b0
-    bool __thiscall PopFocus(IWin* w, IWin* arg);
-    // @ 0x959640
-    bool __thiscall SendMsgFull(IWin* src, IWin* win, Msg* m, bool a4, bool a5);
-
-    // @ 0x95b860
-    void __thiscall Shutdown();
-    // @ 0x95b310
-    void __thiscall UpdateVisuals();
-    // external (other slices)
-    void __thiscall UpdateRenderState(RetailWindow* w, int a, int b);              // 0x95a140
-    void __thiscall BuildDisplayList(Node* out, RetailWindow* w, void* tmp);       // 0x95a580
-    void __thiscall RenderWindow(RetailWindow* w, void* ctx);                      // 0x95a510
-    void __thiscall ComputeClip(void* out, RetailWindow* w);                       // 0x958150
-    void __thiscall ResetChildWindowCache();                              // 0x962be0
-    void __thiscall FlushMessageQueue();                                  // 0x95b290
-    bool __thiscall DispatchMsgToWindow(RetailWindow* w, Msg* m, int f);  // 0x9589f0 (not in slice)
-    void __thiscall F9587d0(RetailWindow* w);                               // 0x9587d0 (not in slice)
-
-    Ref<RetailWindow> mainWin;    // +4
-    ListHead lA;         // +8
-    ListHead lB;         // +0x10 (tickable windows)
-    ListHead lC;         // +0x18
-    Node*  tickIter;     // +0x20
-    u8     f24, f25, pad26[2];
-    Mutex  mxA;          // +0x28
-    u8     f58, f59, pad5a[2];
-    ListHead lD;         // +0x5c
-    ListHead lE;         // +0x64
-    u8     pad6c[4];
-    Mutex  mxB;          // +0x70
-    ListHead lF;         // +0xa0
-    float  fa8, fac, fb0, fb4;
-    Ref<IRel> fb8;       // +0xb8
-    float  mx, my;       // +0xbc,+0xc0
-    u32    fc4;
-    Ref<IHook> hook;     // +0xc8
-    u32    fcc, fd0;
-    MsgList q0, q1, q2, q3, q4;   // +0xd4
-    u32    f124;
-    Typesetter ts;       // +0x128
-    Mutex  mxC;          // +0x658
-    u32    f688;
-    u8     pad68c[0x6b4 - 0x68c];
-    RetailWindow*   f6b4;
-    u32    f6b8;
-    RetailWindow*   f6bc;
-    u8     pad_6c0[0x81c - 0x6c0];
-    FocusList focusList; // +0x81c
-    IWin*  cur;          // +0x82c
-    ICb*   curCb;        // +0x830
-    u8     f834;
-};
-// ---- items of slice s00958a70 end
 
 // ---- items of slice s008d1b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 short* StrIStrW(short* hay, short* needle);                        // 0x0092cc90, EACRT.cpp
@@ -637,32 +412,6 @@ bool __stdcall EnumDeviceCallback(void* instanceGuid, void* userData)
     return man->mnDIEnumCount < 4;
 }
 
-// The real DirectInput8 vtable orders (the IDirectInput8W_ / IDirectInputDevice8W_ stubs above are
-// not in slot order); Init uses these.
-struct DI8Real_s008d1df0 {
-    virtual long __stdcall QueryInterface(void*, void**);
-    virtual unsigned long __stdcall AddRef();
-    virtual unsigned long __stdcall Release();
-    virtual long __stdcall CreateDevice(const void* guid, void** dev, void* outer);        // +0x0c
-    virtual long __stdcall EnumDevices(unsigned type, void* cb, void* ctx, unsigned flags); // +0x10
-};
-struct DIDevice8Real_s008d1df0 {
-    virtual long __stdcall QueryInterface(void*, void**);
-    virtual unsigned long __stdcall AddRef();
-    virtual unsigned long __stdcall Release();
-    virtual long __stdcall GetCapabilities(void* caps);                                   // +0x0c
-    virtual long __stdcall EnumObjects(void*, void*, unsigned);                           // +0x10
-    virtual long __stdcall GetProperty(const void*, void*);                               // +0x14
-    virtual long __stdcall SetProperty(const void*, const void*);                         // +0x18
-    virtual long __stdcall Acquire();                                                     // +0x1c
-    virtual long __stdcall Unacquire();                                                   // +0x20
-    virtual long __stdcall GetDeviceState(unsigned long, void*);                          // +0x24
-    virtual long __stdcall GetDeviceData(unsigned long, void*, unsigned long*, unsigned long); // +0x28
-    virtual long __stdcall SetDataFormat(const void* fmt);                                // +0x2c
-    virtual long __stdcall SetEventNotification(void*);                                   // +0x30
-    virtual long __stdcall SetCooperativeLevel(void*, unsigned long);                     // +0x34
-    virtual long __stdcall GetObjectInfo(void* pdidoi, unsigned long obj, unsigned long how); // +0x38
-};
 struct DIDeviceCaps_s008d1df0 { unsigned long dwSize; unsigned long rest[10]; };          // DIDEVCAPS, 0x2c bytes
 struct DIObjectInstance_s008d1df0 { unsigned long dwSize; unsigned char body[0x23c]; };   // DIDEVICEOBJECTINSTANCEW, 0x240 bytes
 
@@ -698,50 +447,41 @@ bool EA::Input::InputMan::Init()
     mnDIEnumCount = 0;
     if (!bXInput) {
         void* hinst = GetModuleHandleA(0);
-        if (DirectInput8Create(hinst, 0x800, IID_IDirectInput8W, (void**)&mpDI, 0) >= 0 &&
-            ((DI8Real_s008d1df0*)mpDI)->EnumDevices(4, (void*)EnumDeviceCallback, this, 1) >= 0 &&
-            mnDIEnumCount != 0) {
+        if (DirectInput8Create(hinst, 0x800, &IID_IDirectInput8W, (void**)&mpDI, 0) >= 0 &&
+            mpDI->EnumDevices(4, (void*)EnumDeviceCallback, this, 1) >= 0) {
             for (unsigned i = 0; i < mnDIEnumCount; ++i) {
-                EA::Input::Controller* c = &mController[i];
-                c->mpDIController = mpDIEnumControllers[i];
-                DIDevice8Real_s008d1df0* dev = (DIDevice8Real_s008d1df0*)c->mpDIController;
-                dev->SetDataFormat(c_dfDIJoystick2);
-                if (dev->Acquire() >= 0)
-                    c->mbAvailable = true;
+                mController[i].mpDIController = mpDIEnumControllers[i];
+                mController[i].mpDIController->SetDataFormat(c_dfDIJoystick2);
+                if (mController[i].mpDIController->Acquire() >= 0)
+                    mController[i].mbAvailable = true;
                 DIDeviceCaps_s008d1df0 caps;
                 caps.dwSize = 0x2c;
-                dev->GetCapabilities(&caps);
-                c->mAxisMapping[0] = 0;
-                c->mAxisMapping[1] = 1;
-                c->mAxisMapping[2] = 3;
-                c->mAxisMapping[3] = 4;
+                mController[i].mpDIController->GetCapabilities(&caps);
+                mController[i].mAxisMapping[0] = 0;
+                mController[i].mAxisMapping[1] = 1;
+                mController[i].mAxisMapping[2] = 3;
+                mController[i].mAxisMapping[3] = 4;
                 DIObjectInstance_s008d1df0 oi;
-                memset(oi.body, 0, 0x23c);
                 oi.dwSize = 0x240;
-                if (dev->GetObjectInfo(&oi, 0xc, 1) < 0 || dev->GetObjectInfo(&oi, 0x10, 1) < 0) {
-                    if (dev->GetObjectInfo(&oi, 8, 1) < 0 || dev->GetObjectInfo(&oi, 0x14, 1) < 0) {
-                        if (dev->GetObjectInfo(&oi, 8, 1) >= 0 && dev->GetObjectInfo(&oi, 0x18, 1) >= 0) {
-                            c->mAxisMapping[2] = 6;
-                            c->mAxisMapping[3] = 2;
+                memset(oi.body, 0, 0x23c);
+                if (mController[i].mpDIController->GetObjectInfo(&oi, 0xc, 1) < 0 || mController[i].mpDIController->GetObjectInfo(&oi, 0x10, 1) < 0) {
+                    if (mController[i].mpDIController->GetObjectInfo(&oi, 8, 1) < 0 || mController[i].mpDIController->GetObjectInfo(&oi, 0x14, 1) < 0) {
+                        if (mController[i].mpDIController->GetObjectInfo(&oi, 8, 1) >= 0 && mController[i].mpDIController->GetObjectInfo(&oi, 0x18, 1) >= 0) {
+                            mController[i].mAxisMapping[2] = 6;
+                            mController[i].mAxisMapping[3] = 2;
                         }
                     } else {
-                        c->mAxisMapping[2] = 2;
-                        c->mAxisMapping[3] = 5;
+                        mController[i].mAxisMapping[2] = 2;
+                        mController[i].mAxisMapping[3] = 5;
                     }
                 }
             }
         }
     }
 
-    if (mnDIEnumCount < 4) {
-        unsigned i = mnDIEnumCount;
-        EA::Input::Controller* c = &mController[i];
-        do {
-            c->mbXInputDevice = g_bXInputInitialized;
-            c->mnXInputIndex = i - mnDIEnumCount;
-            i++;
-            c++;
-        } while (i < 4);
+    for (unsigned i = mnDIEnumCount; i < 4; ++i) {
+        mController[i].mbXInputDevice = g_bXInputInitialized;
+        mController[i].mnXInputIndex = i - mnDIEnumCount;
     }
     OnControllerAvailability((EA::Input::Controller*)&mKeyboard, mKeyboard.mbAvailable);
     OnControllerAvailability((EA::Input::Controller*)&mMouse, mMouse.mbAvailable);
@@ -792,37 +532,53 @@ void EA::Input::InputMan::SetConfig(int id, float v)
         return;
     }
 }
+short * StrIStrW(short *, short *);
 
 static inline bool NotNull(void* p) { return p != 0; }
 
+struct il2c_vc0_s008d21a0 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc1_s008d21a0 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc2_s008d21a0 {
+    virtual void s0();
+    virtual void s1(int);
+};
 // @ 0x008d21a0
 unsigned EA::Input::InputMan::EnumDevices(void* out, unsigned count)
 {
-    unsigned i = 0;
-    char* dst = (char*)out;
-    EA::Input::Controller* c = &mController[0];
-    for (int k = 0; k < 4; ++k) {
-        if (i < count) {
-            if (NotNull(out)) {
-                (*(void (__thiscall**)(void*, void*))((char*)*(void**)c + 4))(c, dst + i * 0x8c);
+    int t1006 = 0;
+    int t1007 = (int)out;
+    int t1008 = (int)this + 52;
+    int t14 = 4;
+    do {
+        if ((unsigned int)t1006 < count) {
+            if ((int)out != 0) {
+                ((il2c_vc0_s008d21a0*)t1008)->s1(t1007);
             }
-            i++;
+            t1006 = t1006 + 1;
+            t1007 = t1007 + 140;
         }
-        c++;
-    }
-    if (i < count) {
-        if (NotNull(out)) {
-            (*(void (__thiscall**)(void*, void*))((char*)*(void**)&mKeyboard + 4))(&mKeyboard, dst + i * 0x8c);
+        t1008 = t1008 + 192;
+        t14 = t14 - 1;
+    } while (t14 != 0);
+    if ((unsigned int)t1006 < count) {
+        if ((int)out != 0) {
+            ((il2c_vc1_s008d21a0*)(((int)this + 820)))->s1(((t1006 * 140) + (int)out));
         }
-        i++;
-        if (i < count) {
-            if (NotNull(out)) {
-                (*(void (__thiscall**)(void*, void*))((char*)*(void**)&mMouse + 4))(&mMouse, dst + i * 0x8c);
+        t1006 = t1006 + 1;
+        if ((unsigned int)t1006 < count) {
+            if ((int)out != 0) {
+                ((il2c_vc2_s008d21a0*)((int)this + 836))->s1(((t1006 * 140) + (int)out));
             }
-            i++;
+            t1006 = t1006 + 1;
         }
     }
-    return i;
+    return (unsigned)(t1006);
 }
 
 // @ 0x008d2250
@@ -887,44 +643,93 @@ void EA::Input::InputMan::FireEventCallback(void* p)
         ((void (__cdecl*)(void*, void*))mpEventCallback)(p, mpEventCallbackContext);
 }
 
+struct il2c_fr0_s008d2330 {
+    int v_l1676;
+    int v_l1672[143];
+    int v_l1100;
+    int v_l1096[9];
+    int v_l1060[265];
+};
+struct il2c_gm0_s008d2330 { int m(unsigned int, unsigned int); };
+typedef int (il2c_gm0_s008d2330::*il2c_gp0_s008d2330)(unsigned int, unsigned int);
+extern "C" unsigned char g_013cc4f0[];
+extern "C" unsigned char g_014357f0[];
+extern "C" unsigned char g_014357f8[];
+extern "C" unsigned char g_01435804[];
+extern "C" unsigned char g_01435828[];
 // @ 0x008d2330
 void EA::Input::InputMan_s008d_1b30::GetControllerDeviceInfo(unsigned idx, DeviceInfo* info)
 {
-    info->type = 1;
-    info->unused = 6;
-    info->index = idx;
-    wcscpy(info->name, L"Controller");
-    EA::Input::Controller_s008d_1b30* c = &mController[idx];
-    if (c->mbXInputDevice) {
-        wcscpy(info->name, L"XInput Controller");
-        info->unused = 3;
+    int t1010, t1018;
+    il2c_fr0_s008d2330 fr0;
+    int t1006 = (int)info + 12;
+    int t1007 = (int)g_01435828;
+    *(int*)(char*)info = 1;
+    *(int*)((char*)info + 4) = 6;
+    *(int*)((char*)info + 8) = (int)idx;
+    int t5001 = t1006;
+    do {
+        t1010 = *(unsigned short*)t1007;
+        *(unsigned short*)t5001 = (unsigned short)((unsigned short)t1010);
+        t1007 = t1007 + 2;
+        t5001 = t5001 + 2;
+    } while ((unsigned short)t1010 != 0);
+    int t1014 = ((int)idx * 192) + (int)this;
+    if (*(unsigned char*)((char*)((int)idx * 192) + (int)this + 216) != (unsigned char)t1010) {
+        int t1015 = (int)g_01435804;
+        int t5002 = t1006;
+        do {
+            t1018 = *(unsigned short*)t1015;
+            *(unsigned short*)t5002 = (unsigned short)((unsigned short)t1018);
+            t1015 = t1015 + 2;
+            t5002 = t5002 + 2;
+        } while ((unsigned short)t1018 != 0);
+        *(int*)((char*)info + 4) = 3;
         return;
     }
-    if (!c->mpDIController)
-        return;
-
-    unsigned char caps[0x448];
-    memset(caps, 0, 0x448);
-    *(unsigned*)(caps + 4) = 0x44c;
-    if (c->mpDIController->GetCapabilities(caps) < 0)
-        return;
-    wcsncpy(info->name, *(wchar_t**)(caps + 0x40), 0x40);
-    info->name[0x40 - 1] = 0;
-    if (StrIStrW((short*)info->name, (short*)L"xbox") && StrIStrW((short*)info->name, (short*)L"360")) {
-        wcscpy(info->name, L"XInput Controller");
-        info->unused = 3;
-        return;
+    if (*(int*)((char*)t1014 + 224) != 0) {
+        fr0.v_l1100 = 1100;
+        ((void(__cdecl*)(void*, int, unsigned int))&memset)((void*)((int)&fr0.v_l1096), 0, 1096);
+        int t1027 = *(int*)((char*)t1014 + 224);
+        int t1030 = (int)&fr0.v_l1100;
+        if ((int)(((il2c_gm0_s008d2330*)t1030)->*(*(il2c_gp0_s008d2330*)&(*(int*)((char*)*(int*)t1027 + 60))))(t1027, t1030) >= 0) {
+            ((void (__cdecl*)(...))(*(int*)g_013cc4f0))(t1006, ((int)&fr0.v_l1060), 64);
+            *(unsigned short*)((char*)info + 138) = (unsigned short)(0);
+            if ((int)StrIStrW((short *)t1006, (short *)g_014357f8) != 0) {
+                if ((int)StrIStrW((short *)t1006, (short *)g_014357f0) != 0) {
+                    *(int*)((char*)info + 4) = 3;
+                    return;
+                }
+            }
+            fr0.v_l1676 = 576;
+            memset((void*)((int)&fr0.v_l1672), 0, 572);
+            int t1049 = *(int*)((char*)t1014 + 224);
+            int t1050 = *(int*)t1049;
+            int t1051 = (int)&fr0.v_l1676;
+            int t1053 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)t1050 + 56)))(t1049, t1051, 12, 1);
+            if (t1053 >= 0) {
+                int t1056 = *(int*)((char*)t1014 + 224);
+                int t1057 = *(int*)t1056;
+                int t1058 = (int)&fr0.v_l1676;
+                int t1060 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)t1057 + 56)))(t1056, t1058, 16, 1);
+                if (t1060 >= 0) {
+                    return;
+                }
+            }
+            int t1063 = *(int*)((char*)t1014 + 224);
+            int t1064 = *(int*)t1063;
+            int t1065 = (int)&fr0.v_l1676;
+            int t1067 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)t1064 + 56)))(t1063, t1065, 8, 1);
+            if (t1067 >= 0) {
+                int t1070 = *(int*)((char*)t1014 + 224);
+                int t1073 = (int)&fr0.v_l1676;
+                int t1074 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)(((int)(*(int*)t1070))) + 56)))(t1070, t1073, 20, 1);
+                if (t1074 >= 0) {
+                    *(int*)((char*)info + 4) = 1;
+                }
+            }
+        }
     }
-    unsigned char fmt[0x23c];
-    memset(fmt, 0, 0x23c);
-    *(unsigned*)(fmt + 4) = 0x240;
-    if (c->mpDIController->SetDataFormat(fmt) < 0 ||
-        c->mpDIController->SetProperty(0, (void*)0x10) < 0) {
-        if (c->mpDIController->SetProperty(0, (void*)0x8) < 0 ||
-            c->mpDIController->SetProperty(0, (void*)0x14) < 0)
-            return;
-    }
-    info->unused = 1;
 }
 
 // @ 0x008d24e0
@@ -932,7 +737,7 @@ bool EA::Input::InputMan_s008d_1b30::UpdateControl(EA::Input::Controller_s008d_1
 {
     bool bResult = false;
     if (!bNormalized)
-        v = v * 3.0518e-05f - 1.0f;
+        v = v * (2.0f / 65535.0f) - 1.0f;
     float av = fabsf(v);
     if (av < mfNoiseThreshold)
         v = 0.0f;
@@ -1353,39 +1158,7 @@ bool EA::Input::Keyboard::IsKeyDown(unsigned vk, unsigned modifiers)
     return ::IsKeyDown(vk, 0x3ff);
 }
 
-// @ 0x00959050
-IWin* __thiscall RetailWindowMgr::UpdateCursorWindow(Point2F* out, bool flag)
-{
-    Point2F loc(g_1440738, g_1440738);
-    float q[4];
-    q[0] = g_13eb1bc; q[1] = mx; q[2] = my; q[3] = 0.0f;
-    RetailWindow* hit = HitTest(mainWin, (Point2F*)&q[1], Point2F(0.0f, 0.0f), &loc);
-    IWin* hw = hit;
-    if (cur == 0 || cur->vAccepts(hw)) {
-        SetFocus(1, hw);
-    } else {
-        SetFocus(1, cur);
-        loc = cur->vToLocal(Point2F(mx, my));
-    }
-    RetailWindow* f = f6b4;
-    if (f6bc) {
-        IWin* b = f6bc;
-        loc = b->vToLocal(Point2F(mx, my));
-    }
-    if (!f6bc && f && flag) {
-        IWin* par = f->parent;
-        if (par && (f->flags & 4))
-            par->vSetOwner(f);
-        SetFocus(0, f);
-    }
-    if (out) {
-        out->x = loc.x;
-        out->y = loc.y;
-    }
-    return f;
-}
-
-// globals this file uses, with the values the game starts with
+// globals other files use, with the values the game starts with
 float g_1440738 = -1000.0f;  // 0x01440738
 
 // Globals this file owns

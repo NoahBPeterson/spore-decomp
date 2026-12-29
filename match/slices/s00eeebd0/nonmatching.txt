@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00eef330  5  regalloc: (2026-12-20) more shapes tried, closest has 63 diff lines. Attempt in work/scratch/closer/1750 (eb85f0_eef330_body837.py). Earlier: real calls, a fixed-capacity vector with a 0x600 buffer, erase open-coded, push_back inlined. Left: retail copies the end pointer into edx and uses esi as scratch; store order of the vector's construction

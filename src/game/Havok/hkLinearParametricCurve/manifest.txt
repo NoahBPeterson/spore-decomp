@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/Havok/hkLinearParametricCurve.cpp  ?getEnd@hkLinearParametricCurve@@QAEMXZ  01095740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/hkLinearParametricCurve.cpp  ?getPointsToDraw@hkLinearParametricCurve@@QAEXPAX@Z  01095960  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkLinearParametricCurve.cpp  ?getBinormal@hkLinearParametricCurve@@UBEXMAAVhkVector4@@@Z  010957d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

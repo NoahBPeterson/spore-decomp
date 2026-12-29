@@ -1,2 +1,1 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
-00b5ba30   597  rebuild simulator container slots; complete source, if/else slot stores now match retail exactly; only the two 3-dword key zeroings differ (retail uses 3 fresh xors + absolute stores, ours reuses the ebx zero; 974 vs 984 bytes). [/O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-] [equiv: WEAK 91 valid (need 200), 58.9% coverage (need 60%)]

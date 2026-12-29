@@ -102,16 +102,16 @@ struct cEffectsParser {
 // Declare them identically here so the caller references the same decorated
 // names (the migrated slice spelled them as extern "C" free functions).
 struct HT_00a6e9e0 {  // defined in Swarm/SmallFunctions.cpp
-    struct node { const char* key; unsigned int pad[5]; node* mpNext; };
+    struct node { const char* key; unsigned int pad[3]; unsigned __int64 mValue; node* mpNext; };
     struct iterator { node* mpNode; node** mpBucket; };
     unsigned int pad0; node** mpBucketArray; unsigned int mnBucketCount;
-    iterator find(const char* const& k);                     // 0x00a6e9e0
+    __declspec(noalias) iterator find(const char* const& k);  // 0x00a6e9e0
 };
 struct T00a6ea80 {  // defined in Swarm/SmallFunctions.cpp
     void* FUN_00a6ea80(void* o, int a);                       // 0x00a6ea80
 };
 struct MapStrFind {  // defined in SPGonzago/SPGameNounManager.cpp
-    void Find(void** out, void* key);                        // 0x00b20930
+    __declspec(noalias) void Find(void** out, void* key);     // 0x00b20930
 };
 extern const char kTextureOpt[] = "texture";   // 0x1455d84 "texture"
 extern const char kDrawOpt[] = "draw";      // 0x1455e94 "draw"
@@ -157,12 +157,19 @@ class cEffectsParser_s535880 { public:
     void*     mpSaveColl;           // +0x8c
     char      _pad90[0x28];
     char      mEditors[0x13 * 0x20]; // +0xb8
-    char      mName[0x10];          // +0x3c4
+    char      _pad318[0xac];         // +0x318 .. +0x3c3
+    EString   mName;                 // +0x3c4
+    struct MissingNameSet {
+        int   mCompare;
+        void* mAnchor[6];
+    };
+    MissingNameSet mMissingNames[0x13]; // +0x3d4
 
     long long EffectsMapID(const char* s);                          // 00a6e600
     long long MapFindA(const char* s);                              // 00a6eaf0
     long long FindComponent(const char* s, int idx);                     // 00a6eb60
     long long MapFindC(const char* s, int idx);                          // 00a6ebd0
+    __forceinline unsigned __int64 LookupTextureRes(const char* s);
     void      ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t); // 00a6ed80 0x00a6ed80
     int       GetInheritedDescription(int a, int depth, void* c);             // 00a6f090
     int       GetInheritedB(int a, int depth, void* c);             // 00a6f0d0
@@ -182,8 +189,7 @@ struct DrawInfoTarget {
     char     _pad0e[2];
     float    mSortOffset;       // +0x10
     char     _pad14[4];
-    unsigned mResA;             // +0x18
-    unsigned mResB;             // +0x1c
+    unsigned __int64 mResourceID2; // +0x18
 };
 }
 }
@@ -197,6 +203,7 @@ struct HTInsertOut {
     u32   mnHash;                                        // +0x00
     void* mpNode;                                        // +0x04
 };
+struct HashValue; struct InsertResult; struct TrueType_s00a6_a810;
 struct HashTable {
     char    pad0[4];
     void**  mpBucketArray;                               // +0x04
@@ -222,7 +229,8 @@ struct HashTable {
         return it;
     }
     void*  insert_node(HTInsertOut* out, const EString_s00a6_f110__g7* key, u32 hash);  // 0xa6a810 ret 0xc
-    void** FindOrInsert(const EString_s00a6_f110__g7& key);             // @0xa6f930
+    InsertResult DoInsertValue(const HashValue& value, TrueType_s00a6_a810);   // 0x00a6a810
+    void** FindOrInsert(const EString_s00a6_f110__g7* key);             // @0xa6f930
 };
 struct HTPair {
     EString_s00a6_f110__g7 first;
@@ -325,66 +333,50 @@ struct cEffectsParser_s00a6_f110__g7 {
 };
 // ---- items of slice s00a6f110_g7 end
 
-// @ 0x00a6ed80
 namespace EA { namespace Swarm {
-void cEffectsParser_s535880::ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t)
+__forceinline unsigned __int64 cEffectsParser_s535880::LookupTextureRes(const char* s)
 {
-    void* self = this;
-    char* ebp = (char*)self;
-    if (t->mType == 0x0f) {
-        const char* const* oa = args->OptionArguments(kTextureOpt, 1);
-        if (oa != 0) {
-            char* name = (char*)oa[0];
-            char* e = name;
-            while (*e) ++e;
-            ((BasicString*)(ebp + 0x3c4))->assign(name, e);
-            MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)(ebp + 0x3c4));
-            char* ep = ebp + 0xb8;
-            void* local[3];
-            {
-                *(HT_00a6e9e0::iterator*)local = ((HT_00a6e9e0*)ep)->find(name);
-            }
-            if ((int)local[0] != *(int*)(*(int*)(ep + 4) + *(int*)(ep + 8) * 4)) {
-                t->mResA = ((unsigned*)local[0])[4];
-                t->mResB = ((unsigned*)local[0])[5];
-            } else {
-                void* save = *(void**)(ebp + 0x8c);
-                bool resolved = false;
-                if (save != 0) {
-                    char c = (*(char(__thiscall**)(void*, int, const char*, void*))(*((char**)save) + 8))(save, 0, name, local);
-                    if (c) {
-                        t->mResA = ((unsigned*)local)[0];
-                        t->mResB = ((unsigned*)local)[1];
-                        resolved = true;
-                    } else if (((*(unsigned*)(ebp + 0x10) >> 1) & 1) == 0) {
-                        void* it[2];
-                        char* d = ebp + 0x3d4;
-                        {
-                            ((MapStrFind*)d)->Find(it, d);
-                        }
-                        if ((int)it[0] == (int)(ebp + 0x3d8)) {
-                            ((T00a6ea80*)d)->FUN_00a6ea80(it, 0);
-                        }
-                    }
-                }
-                if (!resolved) {
-                    t->mResA = 0xffffffff;
-                    t->mResB = 0xffffffff;
-                }
+    const char* end = s + strlen(s);
+    ((BasicString*)&mName)->assign(s, end);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
+    HT_00a6e9e0* editors = (HT_00a6e9e0*)mEditors;
+    HT_00a6e9e0::iterator found = editors->find((const char* const&)mName.mpBegin);
+    if (found.mpNode != editors->mpBucketArray[editors->mnBucketCount])
+        return found.mpNode->mValue;
+    if (void* saved = mpSaveColl) {
+        unsigned __int64 key;
+        if ((*(bool(__thiscall**)(void*, int, const char*, void*))(*((char**)saved) + 8))(saved, 0, s, &key))
+            return key;
+        if (!(bool)((mFlags >> 1) & 1)) {
+            void* node;
+            ((MapStrFind*)&mMissingNames[0])->Find(&node, &mName);
+            if (node == mMissingNames[0].mAnchor) {
+                struct { void* node; bool ok; } ins;
+                ((T00a6ea80*)&mMissingNames[0])->FUN_00a6ea80(&ins, (int)&mName);
             }
         }
     }
+    union { unsigned __int64 id; struct { unsigned int lo, hi; } half; } none;
+    none.half.lo = 0xFFFFFFFFu;
+    none.half.hi = 0xFFFFFFFFu;
+    return none.id;
+}
+
+// @ 0x00a6ed80
+void cEffectsParser_s535880::ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t)
+{
+    int lc;
+    if (t->mType == 0x0f) {
+        const char* const* oa = args->OptionArguments(kTextureOpt, 1);
+        if (oa != 0)
+            t->mResourceID2 = LookupTextureRes(oa[0]);
+    }
     else {
-        int lc = 0;
         const char* const* oa = args->OptionArguments(kDrawOpt, &lc, 1, 2);
-        (void)lc;
         if (oa != 0) {
-            t->mType = (char)ParseEnum((char const*)oa[0], (int*)gDecalEnumTbl);
-            if (lc > 1) {
-                long long r = ((EA::Swarm::cEffectsParser*)this)->LookupRes(0, oa[1]);
-                t->mResA = (unsigned)r;
-                t->mResB = (unsigned)(r >> 32);
-            }
+            t->mType = (char)ParseEnum(oa[0], (int*)gDecalEnumTbl);
+            if (lc > 1)
+                t->mResourceID2 = (unsigned __int64)((EA::Swarm::cEffectsParser*)this)->LookupRes(0, oa[1]);
         }
     }
     {
@@ -610,18 +602,73 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     }
 }
 
-// @ 0x00a6f930
-void** HashTable::FindOrInsert(const EString_s00a6_f110__g7& key)
-{
-    iterator it = find((const char *const &)key);
-    if (it.mpNode != end().mpNode)
-        return (void**)((char*)it.mpNode + 0x10);
+struct HT_007e2ea0 {   // SPEngine/SPAppStateManager.cpp
+    struct iterator { void* mpNode; void* mpBucket; iterator(const iterator&); };
+    iterator find(const char* const& k);   // 0x007e2ea0
+};
+struct TaggedString8 { TaggedString8* InitRange(const char* const* range, const void** tag); };   // 0x006a3f40
+struct il2c_fr0_s00a6f930 {
+    int v_l32;
+    char pad0[8];
+    int v_l20[5];
+};
 
-    HTInsertOut out;
-    void* def = 0;
-    HTPair pair(key, def);
-    insert_node(&out, (const EString_s00a6_f110__g7*)&pair, 0);
-    return (void**)((char*)out.mpNode + 0x10);
+// @ 0x00a6f930
+void** HashTable::FindOrInsert(const EString_s00a6_f110__g7* key)
+{
+    int& a4 = *(int*)&key;
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1013;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1035;
+    il2c_fr0_s00a6f930 fr0;
+    t1002 = (int)((int)(a4));
+    t1003 = (int)((int)&fr0.v_l32);
+    t1005 = (int)this;
+    (((HT_007e2ea0*)this)->*reinterpret_cast<void (HT_007e2ea0::*)(int, int)>(&HT_007e2ea0::find))(t1003, t1002);
+    t1009 = (int)(*(int*)((char*)(t1005) + 8));
+    t1010 = (int)(*(int*)((char*)(t1005) + 4));
+    t1011 = (int)(fr0.v_l32);
+    if (t1011 != (int)*(int*)((char*)(t1010) + (t1009)*4)) {
+        t1013 = (int)(t1011 + (int)16);
+        return (void**)t1013;
+    }
+    t1015 = (int)((int)&a4);
+    t1016 = (int)((int)&fr0.v_l20);
+    *(int*)&(a4) = (int)((int)0);
+    t1017 = (int)((TaggedString8*)t1016)->InitRange((const char* const*)t1002, (const void**)t1015);
+    *(unsigned char*)&(a4) = (unsigned char)((int)0);
+    t1020 = (int)((int)(a4));
+    t1021 = (int)((int)&fr0.v_l32);
+    t1022 = (int)(t1005);
+    (((HashTable*)t1022)->*reinterpret_cast<void (HashTable::*)(int, int, int)>(&HashTable::DoInsertValue))(t1021, t1017, t1020);
+    t1026 = (int)((*(int*)&fr0.v_l20[2]));
+    t1027 = (int)((*(int*)&fr0.v_l20[0]));
+    t1028 = (int)(fr0.v_l32);
+    t1029 = (int)(t1026 - t1027);
+    t1030 = (int)(t1028 + (int)16);
+    if (t1029 > (int)1) {
+        if (t1027 != (int)0) {
+            operator delete[]((void*)t1027);
+        }
+    }
+    t1035 = (int)(t1030);
+    return (void**)t1035;
 }
 
 // @ 0x00a6f9c0
@@ -634,7 +681,7 @@ void DescInstaller::InstallA(const char* name, int index, int arg)
     HashTable::iterator it = table->find((const char *const &)mName);
     if (it.mpNode == table->mpBucketArray[table->mnBucketCount]) {
         void* value = mFactory->CreateDescription(index, arg);
-        *table->FindOrInsert(mName) = value;
+        *table->FindOrInsert(&mName) = value;
     }
 }
 
@@ -648,7 +695,7 @@ void DescInstaller::InstallB(const char* name, int index, int arg)
     HashTable::iterator it = table->find((const char *const &)mName);
     if (it.mpNode == table->mpBucketArray[table->mnBucketCount]) {
         int value = PV2<int>(mFactory, 0x24, index, arg);
-        *table->FindOrInsert(mName) = (void*)value;
+        *table->FindOrInsert(&mName) = (void*)value;
     }
 }
 

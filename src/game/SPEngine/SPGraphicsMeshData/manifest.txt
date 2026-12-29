@@ -1,8 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?func_dc90@Obj13@@QAE_NH@Z  0071dc90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  _FindStream_0071de40  0071de40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  _MatchingIndices  0071e230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?Obj13_e290@@YADPAX0@Z  0071e290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?Obj13_e320@@YADPAX0@Z  0071e320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  _WriteMesh  0071e390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FillInt@@YAXPAH0PBH@Z  0071e5e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FillNInt@@YAXPAHIPBH@Z  0071e7a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?GetFormatIndex@SP@@YAHPBUcMeshData@1@HH@Z  0071e040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -16,3 +18,7 @@
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?DoInsertValues@VecInt@@QAEXPAHIPBH@Z  0071e870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindMeshStreamIndex@@YAHPBUModel@@HHHH@Z  0071e090  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindMeshStreams@@YA_NPBUModel@@HHPBH11PAH@Z  0071e110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  _SelectStreams  0071ded0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?Seek@PrimCursor@@QAEHPAURefCounted@@H@Z  0071e600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindEltArrayIndex@SP@@YAHPBUcMeshData@1@W4tMDSemantic@1@HW4tMDDataType@1@W4tMDElementClass@1@@Z  0071ddc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?CopyRec20@@YAPAURec20@@PAU1@00@Z  0071e7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

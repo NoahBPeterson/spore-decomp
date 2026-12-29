@@ -132,7 +132,7 @@ cController* __cdecl FUN_00b3d340Controller();          // alias of FUN_00b3d340
 struct cWorldManager {
     virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
     virtual void w10(); virtual void w14(); virtual void w18();
-    virtual void RefreshScene();                        // +0x1c
+    virtual bool RefreshScene();                        // +0x1c
 };
 cWorldManager* __cdecl FUN_00b3d340World();              // 0x00b3d340
 
@@ -227,9 +227,9 @@ void __cdecl FUN_00e82c10(void* pAsset, int32_t a, int32_t b, int32_t c)
 // ---------------------------------------------------------------------------------------------
 // @ 0xe82c70 FUN_00e82c70
 // ---------------------------------------------------------------------------------------------
-void __cdecl FUN_00e82c70()
+bool __cdecl FUN_00e82c70()
 {
-    ((cWorldManager*)FUN_00b3d340())->RefreshScene();
+    return ((cWorldManager*)FUN_00b3d340())->RefreshScene();
 }
 
 // ---------------------------------------------------------------------------------------------

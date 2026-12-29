@@ -5,6 +5,7 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 #include <xmmintrin.h>
 #include "EA/Allocator/ICoreAllocator.h"
@@ -29,6 +30,7 @@
 #include "EA/UTFWin/Renderable2DBuilder.h"
 #include "EA/UTFWin/RenderableListChunk.h"
 #include "EA/UTFWin/Transform.h"
+#include "cSPVector3.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "eastl/list.h"
@@ -86,6 +88,7 @@ struct Point2F {
     Point2F() {}
     Point2F(float a, float b) : x(a), y(b) {}
     Point2F(const Point2F& o) : x(o.x), y(o.y) {}
+    Point2F& operator=(const Point2F& o) { x = o.x; y = o.y; return *this; }
 };
 
 class IWindowIface;
@@ -104,6 +107,8 @@ struct WindowMsg {
     IWindowIface* mDst;          // +0x04
     uint32_t mType;              // +0x08
     MsgArg mArgs[4];             // +0x0c
+    WindowMsg() {}
+    explicit WindowMsg(uint32_t t) : mType(t) {}
 };
 typedef char sizeof_check_WindowMsg[(sizeof(WindowMsg) == 0x1c) ? 1 : -1];
 
@@ -233,22 +238,58 @@ struct ChildListNode : public ListNode {};
 struct InvalidationListNode : public ListNode {};
 struct TickListNode : public ListNode {};
 struct RenderStateListNode : public ListNode {};
+// The four lists a window can be in; same layout as EA::UTFWin::WindowNode.
+struct WindowListNodes : public ChildListNode, public InvalidationListNode, public TickListNode, public RenderStateListNode {};
 
 struct WinProcNode : public ListNode {
     WinProcIface* mpProc;
     uint32_t mMask;
 };
 
+static inline rw::math::fpu::Vector4Template<float, 0> operator*(const rw::math::fpu::Vector4Template<float, 0>& v, float s) {
+    rw::math::fpu::Vector4Template<float, 0> r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    r.w = v.w * s;
+    return r;
+}
+
+static inline rw::math::fpu::Vector4Template<float, 0> operator+(const rw::math::fpu::Vector4Template<float, 0>& a, const rw::math::fpu::Vector4Template<float, 0>& b) {
+    rw::math::fpu::Vector4Template<float, 0> r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    r.w = a.w + b.w;
+    return r;
+}
+
+static inline rw::math::fpu::Vector4Template<float, 0>& operator-=(rw::math::fpu::Vector4Template<float, 0>& a, const rw::math::fpu::Vector4Template<float, 0>& b) {
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    a.w -= b.w;
+    return a;
+}
+
 struct TransformHelper : public EA::UTFWin::Transform {
+    inline void SetIdentity() { reinterpret_cast<Mat4*>(this)->SetIdentity(); }
+    inline void Translate(const cSPVector3& v) { reinterpret_cast<Mat4*>(this)->Translate(&v.x); }
+    inline void SetTranslationAndScale(const cSPVector3& t, const cSPVector3& s) { reinterpret_cast<Mat4*>(this)->SetScaleTranslate(&t.x, &s.x); }
+    inline void TransformPoint3(cSPVector3& out, const cSPVector3& v) { reinterpret_cast<CM*>(this)->TransformPoint3(&out.x, &v.x); }
+    inline void TransformPoint4(cSPVector3& out, const cSPVector3& v) { reinterpret_cast<CM*>(this)->TransformPoint4(&out.x, &v.x); }
+    inline void PostMultiply(const TransformHelper& o) { reinterpret_cast<CM*>(this)->Multiply(reinterpret_cast<const float*>(&o)); }
+    inline void PreTranslate2D(const cSPVector3& v) {
+        if (mType == EA::UTFWin::Transform::kTypeIdentity)
+            mType = EA::UTFWin::Transform::kTypeTranslationAndScale;
+        mTransform.wAxis -= mTransform.xAxis * v.x + mTransform.yAxis * v.y;
+    }
 };
 
 // Retail EA::UTFWin::Window layout (0x20c bytes; differs from dev PDB EA/UTFWin/Window.h at 0x1f8).
 class RetailWindow : public ISerializableIface,
                      public IWindowIface,
-                     public ChildListNode,
-                     public InvalidationListNode,
-                     public TickListNode,
-                     public RenderStateListNode {
+                     public WindowListNodes {
 public:
     using ISerializableIface::AddRef;
     using ISerializableIface::Release;
@@ -296,7 +337,7 @@ public:
         return static_cast<RetailWindow*>(static_cast<InvalidationListNode*>(n));
     }
     static inline RetailWindow* FromTick(ListNode* n) {
-        return static_cast<RetailWindow*>(static_cast<TickListNode*>(n));
+        return static_cast<RetailWindow*>((WindowListNodes*)((char*)n - offsetof(EA::UTFWin::WindowNode, mTickNode)));
     }
     static inline RetailWindow* FromRenderState(ListNode* n) {
         return static_cast<RetailWindow*>(static_cast<RenderStateListNode*>(n));
@@ -319,6 +360,19 @@ struct MsgListNode : public ListNode {
     WindowMsg mMsg;
 };
 typedef char sizeof_check_MsgListNode[(sizeof(MsgListNode) == 0x24) ? 1 : -1];
+
+// Moves [first, last) in front of pos, like eastl::ListNodeBase::splice.
+static void SpliceRange(ListNode* pos, ListNode* first, ListNode* last)
+{
+    ListNode* after = last->mpPrev;
+    after->mpNext = pos;
+    first->mpPrev->mpNext = last;
+    pos->mpPrev->mpNext = first;
+    ListNode* old = pos->mpPrev;
+    pos->mpPrev = last->mpPrev;
+    last->mpPrev = first->mpPrev;
+    first->mpPrev = old;
+}
 
 struct FalseTag_95a870 {};
 struct MsgIter_95a870 {   // eastl::ListIterator<WindowMsg>: user ctors, so built in place on the stack
@@ -351,8 +405,8 @@ struct MsgList {
         mAnchor.mpPrev = &mAnchor;
         InsertRange(&mAnchor, MakeIter(x.mAnchor.mpNext), MakeIter((ListNode*)&x.mAnchor), FalseTag_95a870());
     }
-    MsgList(const AllocWrapper& a)
-        : mAlloc(a.p), mAllocFlags(0) {
+    explicit MsgList(EA::Allocator::ICoreAllocator* pAllocator)
+        : mAnchor(), mAlloc(pAllocator), mAllocFlags(0) {
         mAnchor.mpNext = &mAnchor;
         mAnchor.mpPrev = &mAnchor;
     }
@@ -363,6 +417,35 @@ struct MsgList {
             p = p->mpNext;
             mAlloc->Free(n, sizeof(MsgListNode));
         }
+    }
+
+    bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    WindowMsg& back() { return static_cast<MsgListNode*>(mAnchor.mpPrev)->mMsg; }
+    void pop_back() {
+        ListNode* const n = mAnchor.mpPrev;
+        n->mpPrev->mpNext = n->mpNext;
+        n->mpNext->mpPrev = n->mpPrev;
+        mAlloc->Free(n, sizeof(MsgListNode));
+    }
+    void splice(ListNode* where, MsgList& x) {
+        if (!x.empty())
+            SpliceRange(where, x.mAnchor.mpNext, &x.mAnchor);
+    }
+    struct iterator {
+        ListNode* mpNode;
+        iterator(ListNode* n) : mpNode(n) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+        iterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+        iterator& operator--() { mpNode = mpNode->mpPrev; return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    iterator begin() { return iterator(mAnchor.mpNext); }
+    iterator end() { return iterator(&mAnchor); }
+    void splice(iterator where, MsgList&, iterator i) {
+        iterator iNext(i);
+        ++iNext;
+        if (where != i && where != iNext)
+            SpliceRange(where.mpNode, i.mpNode, iNext.mpNode);
     }
 
     ListIter __thiscall EraseRange(ListIter first, ListIter last);                              // 0x00958ca0
@@ -410,6 +493,14 @@ struct ModalWindowList {
     }
 
     void __thiscall InsertFront(const ModalWindowPair* value);                                  // 0x0095a820
+    bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    ModalWindowPair& front() { return static_cast<ModalWindowNode*>(mAnchor.mpNext)->mValue; }
+    void erase(ListNode* n) {
+        n->mpPrev->mpNext = n->mpNext;
+        n->mpNext->mpPrev = n->mpPrev;
+        mAlloc->Free(n, sizeof(ModalWindowNode));
+    }
+    void pop_front() { erase(mAnchor.mpNext); }
 };
 
 template <class T>
@@ -417,6 +508,20 @@ struct RefPtr {
     T* p;
     RefPtr(T* x) : p(x) {}
     ~RefPtr() { if (p) p->Release(); }
+    RefPtr& operator=(T* pObject)
+    {
+        if (pObject != p) {
+            T* const pTemp = p;
+            if (pObject)
+                pObject->AddRef();
+            p = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    // Hands the reference over to the caller.
+    T* Detach() { T* const pTemp = p; p = 0; return pTemp; }
     T* operator->() const { return p; }
     operator T*() const { return p; }
 };
@@ -448,18 +553,6 @@ struct RebuildInfoPair {
     int mDepth;
     int mLowestDepth;
 };
-
-static void SpliceRange(ListNode* pos, ListNode* first, ListNode* last)
-{
-    ListNode* after = last->mpPrev;
-    after->mpNext = pos;
-    first->mpPrev->mpNext = last;
-    pos->mpPrev->mpNext = first;
-    ListNode* old = pos->mpPrev;
-    pos->mpPrev = last->mpPrev;
-    last->mpPrev = first->mpPrev;
-    first->mpPrev = old;
-}
 
 static inline void PopFront(ListNode* a)
 {
@@ -648,7 +741,7 @@ public:
     void __thiscall Shutdown();                                                 // 0x0095b860
 
     // External methods on WindowMgr (outside this file).
-    IWin* __thiscall UpdateCursorWindow(Point2F* out, bool flag);       // 0x00959050
+    IWindowIface* __thiscall UpdateCursorWindow(Point2F* outLocal, bool activate);          // 0x00959050
     bool __thiscall SendMsgFull(IWindowIface* src, IWindowIface* win,
                                 WindowMsg* m, bool a4, bool a5);                // 0x00959640
     char __thiscall CallTargetWithMessage(RetailWindow* win, WindowMsg* msg,
@@ -674,8 +767,7 @@ public:
     float mInvHalfViewportW;                             // +0x0b0
     float mInvHalfViewportH;                             // +0x0b4
     RefPtr<CanvasCallbackIface> mpCanvasCallback;        // +0x0b8
-    float mLastCursorX;                                  // +0x0bc
-    float mLastCursorY;                                  // +0x0c0
+    Point2F mLastCursor;                                 // +0x0bc
     uint32_t mCurrentCursor;                             // +0x0c4
     RefPtr<MsgDebugHookIface> mpMessageHook;             // +0x0c8
     uint32_t mNextInstanceId;                            // +0x0cc
@@ -753,20 +845,65 @@ struct W : public RetailWindowMgr {
 // @ 0x00957dd0
 unsigned W::dd0(void* target)
 {
-    unsigned result = 0;
-    unsigned bit = 1;
-    InputContextEntry* p = &mContexts[1];
-    int n = 2;
+    int t1002 = 0;
+    int t1005 = (int)&*(int*)((char*)t1002 + 1);
+    int t1007 = (int)&*(int*)((char*)this + 1716);
+    int t1008 = (int)&*(int*)((char*)t1002 + 2);
     do {
-        for (int k = 0; k < 5; k++) {
-            RetailWindow* focusWin = p[k - 1].mpFocus;
-            IWindowIface* focusIface = focusWin;
-            if (focusIface == target) result |= bit;
-            bit += bit;
+        int t1009 = *(int*)((char*)t1007 - 40);
+        if (t1009 != 0) {
+            t1009 = t1009 + 4;
+        } else {
+            t1009 = 0;
         }
-        p += 5;
-    } while (--n);
-    return result;
+        if (t1009 == (int)target) {
+            t1002 = t1002 | t1005;
+        }
+        int t1011 = *(int*)t1007;
+        int t1012 = t1005 << 1;
+        if (t1011 != 0) {
+            t1011 = t1011 + 4;
+        } else {
+            t1011 = 0;
+        }
+        if (t1011 == (int)target) {
+            t1002 = t1002 | t1012;
+        }
+        int t1014 = *(int*)((char*)t1007 + 40);
+        t1012 = t1012 << 1;
+        if (t1014 != 0) {
+            t1014 = t1014 + 4;
+        } else {
+            t1014 = 0;
+        }
+        if (t1014 == (int)target) {
+            t1002 = t1002 | t1012;
+        }
+        int t1017 = *(int*)((char*)t1007 + 80);
+        int t1018 = t1012 << 1;
+        if (t1017 != 0) {
+            t1017 = t1017 + 4;
+        } else {
+            t1017 = 0;
+        }
+        if (t1017 == (int)target) {
+            t1002 = t1002 | t1018;
+        }
+        int t1020 = *(int*)((char*)t1007 + 120);
+        t1018 = t1018 << 1;
+        if (t1020 != 0) {
+            t1020 = t1020 + 4;
+        } else {
+            t1020 = 0;
+        }
+        if (t1020 == (int)target) {
+            t1002 = t1002 | t1018;
+        }
+        t1005 = t1018 << 1;
+        t1007 = t1007 + 200;
+        t1008 = (t1008 - 1);
+    } while (t1008 != 0);
+    return (unsigned)(t1002);
 }
 
 // @ 0x00957e70
@@ -889,55 +1026,75 @@ void RetailWindowMgr::InvalidateDisplayListOrdering()
     }
 }
 
+template <class T> static __forceinline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> static __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+
+static __forceinline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+static __forceinline void IntersectRect(EA::RectT<float>& clip, const EA::RectT<float>& box)
+{
+            if (!(box.mLeft >= clip.mRight) && !(clip.mLeft >= box.mRight) && !(box.mTop >= clip.mBottom) && !(clip.mTop >= box.mBottom)) {
+                clip.mLeft = clip.mLeft > box.mLeft ? clip.mLeft : box.mLeft;
+                clip.mTop = clip.mTop > box.mTop ? clip.mTop : box.mTop;
+                clip.mRight = box.mRight > clip.mRight ? clip.mRight : box.mRight;
+                clip.mBottom = box.mBottom > clip.mBottom ? clip.mBottom : box.mBottom;
+            } else {
+                clip.mLeft = clip.mRight = clip.mTop = clip.mBottom = 0.0f;
+            }
+}
+
+// The part of the screen a window may draw in: the area of every clipping window from it up to the root, each as the
+// bounding box of its transformed corners, intersected.
 // @ 0x00958150
 void RetailWindowMgr::ComputeClip(EA::RectT<float>* out, RetailWindow* win)
 {
-    float xmin = -10000.0f, ymin = -10000.0f, xmax = 10000.0f, ymax = 10000.0f;
-    for (; win != 0; win = win->mpWinParent) {
-        if ((win->mFlags & 0x400) != 0) {
-            float w = win->mArea.mRight - win->mArea.mLeft;
-            float h = win->mArea.mBottom - win->mArea.mTop;
-            float pxmin, pymin, pxmax, pymax;
-            if (w == 0.0f || h == 0.0f) {
-                pxmin = pymin = pxmax = pymax = 0.0f;
-            } else {
-                TransformHelper* xform = &win->mRenderXform;
-                if (xform->mType < EA::UTFWin::Transform::kTypeRigid4x3) {
-                    float pt0[4] = { 0, 0, 0, 0 }, out0[4];
-                    ((CM*)xform)->TransformPoint3(out0, pt0);
-                    float pt1[4] = { w, h, 0, 0 }, out1[4];
-                    ((CM*)xform)->TransformPoint3(out1, pt1);
-                    pxmin = out0[0] < out1[0] ? out0[0] : out1[0];
-                    pymin = out0[1] < out1[1] ? out0[1] : out1[1];
-                    pxmax = out0[0] > out1[0] ? out0[0] : out1[0];
-                    pymax = out0[1] > out1[1] ? out0[1] : out1[1];
+    EA::RectT<float> clip;
+    clip.mLeft = -10000.0f;
+    clip.mTop = -10000.0f;
+    clip.mRight = 10000.0f;
+    clip.mBottom = 10000.0f;
+    RetailWindow* window = win;
+    for (; window != 0; window = window->mpWinParent) {
+        if (window->mFlags & 0x400) {
+            float width = RectWidth(window->mArea);
+            float height = RectHeight(window->mArea);
+            EA::RectT<float> box;
+            if (width != 0.0f && height != 0.0f) {
+                TransformHelper& transform = window->mRenderXform;
+                if (transform.mType <= EA::UTFWin::Transform::kTypeTranslationAndScale) {
+                    cSPVector3 topLeft, bottomRight;
+                    transform.TransformPoint3(topLeft, cSPVector3(0.0f, 0.0f, 0.0f));
+                    transform.TransformPoint3(bottomRight, cSPVector3(width, height, 0.0f));
+                    box.mLeft = topLeft.x;
+                    box.mTop = topLeft.y;
+                    box.mRight = bottomRight.x;
+                    box.mBottom = bottomRight.y;
                 } else {
-                    float pt[4] = { 0, 0, 0, 0 }, c0[4], c1[4], c2[4], c3[4];
-                    ((CM*)xform)->TransformPoint4(c0, pt);
-                    pt[0] = w; pt[1] = h; pt[2] = 0; pt[3] = 0; ((CM*)xform)->TransformPoint4(c1, pt);
-                    pt[0] = w; pt[1] = 0; ((CM*)xform)->TransformPoint4(c2, pt);
-                    pt[0] = 0; pt[1] = h; ((CM*)xform)->TransformPoint4(c3, pt);
-                    pxmin = c0[0]; if (c1[0] < pxmin) pxmin = c1[0]; if (c2[0] < pxmin) pxmin = c2[0]; if (c3[0] < pxmin) pxmin = c3[0];
-                    pymin = c0[1]; if (c1[1] < pymin) pymin = c1[1]; if (c2[1] < pymin) pymin = c2[1]; if (c3[1] < pymin) pymin = c3[1];
-                    pxmax = c0[0]; if (c1[0] > pxmax) pxmax = c1[0]; if (c2[0] > pxmax) pxmax = c2[0]; if (c3[0] > pxmax) pxmax = c3[0];
-                    pymax = c0[1]; if (c1[1] > pymax) pymax = c1[1]; if (c2[1] > pymax) pymax = c2[1]; if (c3[1] > pymax) pymax = c3[1];
+                    cSPVector3 corner0, corner1, corner2, corner3;
+                    transform.TransformPoint4(corner0, cSPVector3(0.0f, 0.0f, 0.0f));
+                    transform.TransformPoint4(corner1, cSPVector3(width, height, 0.0f));
+                    transform.TransformPoint4(corner2, cSPVector3(width, 0.0f, 0.0f));
+                    transform.TransformPoint4(corner3, cSPVector3(0.0f, height, 0.0f));
+                    box.mLeft = Smaller(corner0.x, Smaller(corner1.x, Smaller(corner2.x, corner3.x)));
+                    box.mTop = Smaller(corner0.y, Smaller(corner1.y, Smaller(corner2.y, corner3.y)));
+                    box.mRight = Larger(corner0.x, Larger(corner1.x, Larger(corner2.x, corner3.x)));
+                    box.mBottom = Larger(corner0.y, Larger(corner1.y, Larger(corner2.y, corner3.y)));
                 }
-            }
-            if (xmax <= pxmin || pxmax <= xmin || ymax <= pymin || pymax <= ymin) {
-                xmin = 0; ymin = 0; xmax = 0; ymax = 0;
             } else {
-                if (xmin < pxmin) xmin = pxmin;
-                if (ymin < pymin) ymin = pymin;
-                if (pxmax < xmax) xmax = pxmax;
-                if (pymax < ymax) ymax = pymax;
+                box.mLeft = 0.0f;
+                box.mTop = 0.0f;
+                box.mRight = 0.0f;
+                box.mBottom = 0.0f;
             }
+            IntersectRect(clip, box);
         }
-        if ((win->mStateBits0 & 2) == 0) break;
+        if (!(window->mStateBits0 & 2))
+            break;
     }
-    out->mLeft = xmin;
-    out->mTop = ymin;
-    out->mRight = xmax;
-    out->mBottom = ymax;
+    out->mLeft = clip.mLeft;
+    out->mTop = clip.mTop;
+    out->mRight = clip.mRight;
+    out->mBottom = clip.mBottom;
 }
 
 // @ 0x00958500
@@ -1082,19 +1239,21 @@ void RetailWindowMgr::Plot(const EA::RectT<float>* clipRect)
     mDisplayLock.Unlock();
 }
 
+extern "C" unsigned char g_01440688[];
 // @ 0x00958780
 void RetailWindowMgr::PlotBarrier()
 {
-    mDisplayUpdateLock.Lock(g_mutexTimeout);
-    uint8_t pending = mbDisplayListPending;
-    if (pending == 0) {
-        mDisplayUpdateLock.Unlock();
+    int t1004 = (int)this + 40;
+    ((EA::Thread::Mutex*)t1004)->Lock(*(unsigned int const*)g_01440688);
+    if ((unsigned char)*(volatile unsigned char*)&mbDisplayListPending == 0) {
+        ((EA::Thread::Mutex*)t1004)->Unlock();
         return;
     }
-    mDisplayLock.Lock(g_mutexTimeout);
-    UpdateDisplayList();
-    mDisplayLock.Unlock();
-    mDisplayUpdateLock.Unlock();
+    int t1014 = (int)this + 112;
+    ((EA::Thread::Mutex*)t1014)->Lock(*(unsigned int const*)g_01440688);
+    ((RetailWindowMgr*)this)->UpdateDisplayList();
+    ((EA::Thread::Mutex*)t1014)->Unlock();
+    ((EA::Thread::Mutex*)t1004)->Unlock();
 }
 
 // @ 0x009587d0
@@ -1262,17 +1421,19 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
 char RetailWindowMgr::DispatchMsgToWindow(RetailWindow* win, WindowMsg* msg, int outbound)
 {
     uint32_t mask = GetMessageMask(msg->mType);
-    SendEventNode local;
-    local.mNextProc = win->mWinProcListHead.mpNext;
-    local.mpNext = mpSendChain;
-    local.mpWindow = win;
-    local.mbOutbound = static_cast<char>(outbound);
-    if (local.mpNext != 0 && local.mpNext->mpWindow == win && local.mpNext->mbOutbound == local.mbOutbound) {
-        local.mNextProc = local.mpNext->mNextProc;
+    int local[5];                  // a SendEventNode: next, -, window, window procedure, outbound flag
+    int next = (int)win->mWinProcListHead.mpNext;
+    int chain = *(int*)((char*)this + 1672);
+    local[3] = next;
+    local[0] = chain;
+    local[2] = (int)win;
+    *(unsigned char*)&local[4] = (unsigned char)outbound;
+    if (chain != 0 && *(int*)((char*)chain + 8) == (int)win && *(unsigned char*)((char*)chain + 16) == (unsigned char)outbound) {
+        local[3] = *(int*)((char*)chain + 12);
     }
-    mpSendChain = &local;
-    char handled = CallTargetWithMessage(win, msg, &local, local.mbOutbound, mask);
-    mpSendChain = local.mpNext;
+    *(int*)((char*)this + 1672) = (int)local;
+    char handled = CallTargetWithMessage(win, msg, (SendEventNode*)local, (char)outbound, mask);
+    *(int*)((char*)this + 1672) = local[0];
     return handled;
 }
 
@@ -1378,8 +1539,8 @@ RetailWindowMgr::RetailWindowMgr()
     : mpMainWindow(0), mTickIter(&mTickableWindows.mAnchor), mTickWindowRemoved(0),
       mbDisplayListOrderInvalidated(0), mDisplayUpdateLock(0, true), mbDisplayListPending(0),
       mbDisplayListPendingUpdate(0), mDisplayLock(0, true), mHalfViewportW(0.0f), mHalfViewportH(0.0f),
-      mInvHalfViewportW(0.0f), mInvHalfViewportH(0.0f), mpCanvasCallback(0), mLastCursorX(0.0f),
-      mLastCursorY(0.0f), mCurrentCursor(0), mpMessageHook(0), mNextInstanceId(1), mDebugFlags(0),
+      mInvHalfViewportW(0.0f), mInvHalfViewportH(0.0f), mpCanvasCallback(0), mLastCursor(0.0f, 0.0f),
+      mCurrentCursor(0), mpMessageHook(0), mNextInstanceId(1), mDebugFlags(0),
       mMessageFreeCount(InitMsgQueues()), mTypesetter(0), mMessageQueueLock(0, true), mpSendChain(0),
       mColorLocalized(InitModalQueue())
 {
@@ -1409,6 +1570,44 @@ bool RetailWindowMgr::SendModifiedMsg(IWindowIface* src, IWindowIface* w, Window
     if (self->mpMessageHook)
         self->mpMessageHook->Notify(r ? 4 : 5, 0, &msg);
     return r;
+}
+
+// The cursor position as HitTest gets it, between two values it does not read.
+struct CursorHitQuery {
+    float   mDepth;                                 // +0x00
+    Point2F mPoint;                                 // +0x04
+    float   mPad0C;                                 // +0x0c
+    CursorHitQuery(const Point2F& point) : mDepth(-1.0f), mPoint(point), mPad0C(0.0f) {}
+    Point2F* GetPoint() { return &mPoint; }
+};
+
+// @ 0x00959050
+IWindowIface* RetailWindowMgr::UpdateCursorWindow(Point2F* outLocal, bool activate)
+{
+    Point2F local(-1000.0f, -1000.0f);
+    RetailWindow* hit = HitTest(mpMainWindow, CursorHitQuery(mLastCursor).GetPoint(), Point2F(0.0f, 0.0f), &local);
+    if (mModalWindow.mpWindow) {
+        if (mModalWindow.mpWindow->IsChild(hit)) {
+            SetFocusSlot(1, hit);
+        } else {
+            SetFocusSlot(1, mModalWindow.mpWindow);
+            local = mModalWindow.mpWindow->ScreenToWindowPoint(mLastCursor);
+        }
+    } else {
+        SetFocusSlot(1, hit);
+    }
+    RetailWindow* focus = mContexts[1].mpFocus;
+    if (mContexts[1].mpCaptureTarget)
+        local = mContexts[1].mpCaptureTarget->ScreenToWindowPoint(mLastCursor);
+    if (!mContexts[1].mpCaptureTarget && focus && activate) {
+        IWindowIface* parent = focus->mpWinParent;
+        if (parent && (focus->mFlags & 4))
+            parent->ChildToFront(focus);
+        SetFocusSlot(0, focus);
+    }
+    if (outLocal)
+        *outLocal = local;
+    return focus;
 }
 
 // @ 0x00959230
@@ -1513,54 +1712,47 @@ bool RetailWindowMgr::DispatchUp(RetailWindow* w, WindowMsg* m, bool flag)
 // @ 0x009594b0
 bool RetailWindowMgr::PopFocus(IWindowIface* w, IWindowIface* arg)
 {
-    IWindowIface* oldCur;
-    ModalCallbackIface* oldCb;
-    if (w == 0)
-        return false;
-    if (mModalWindow.mpWindow == w) {
-        oldCur = mModalWindow.mpWindow;
-        oldCb = mModalWindow.mpCallback;
-        ListNode* head = &mModalWindowQueue.mAnchor;
-        if (head->mpNext != head) {
-            ModalWindowNode* node = static_cast<ModalWindowNode*>(head->mpNext);
-            mModalWindow.mpWindow = node->mValue.mpWindow;
-            mModalWindow.mpCallback = node->mValue.mpCallback;
-            if (mModalWindow.mpWindow->GetParent()) {
-                mModalWindow.mpWindow->SetFlag(0x40, 1);
-                mModalWindow.mpWindow->GetParent()->ChildToFront(mModalWindow.mpWindow);
-                SetFocusSlot(0, mModalWindow.mpWindow);
+    if (w) {
+        ModalWindowPair old;
+        if (mModalWindow.mpWindow == w) {
+            old = mModalWindow;
+            if (!mModalWindowQueue.empty()) {
+                mModalWindow = mModalWindowQueue.front();
+                if (mModalWindow.mpWindow->GetParent()) {
+                    mModalWindow.mpWindow->SetFlag(0x40, 1);
+                    mModalWindow.mpWindow->GetParent()->ChildToFront(mModalWindow.mpWindow);
+                    SetFocusSlot(0, mModalWindow.mpWindow);
+                }
+                mModalWindowQueue.pop_front();
+            } else {
+                mModalWindow.mpWindow = 0;
+                mModalWindow.mpCallback = 0;
             }
-            ListNode* first = head->mpNext;
-            first->mpPrev->mpNext = first->mpNext;
-            first->mpNext->mpPrev = first->mpPrev;
-            mModalWindowQueue.mAlloc->Free(first, sizeof(ModalWindowNode));
         } else {
-            mModalWindow.mpWindow = 0;
-            mModalWindow.mpCallback = 0;
+            ListNode* head = &mModalWindowQueue.mAnchor;
+            ListNode* node = head->mpNext;
+            for (;;) {
+                if (node == head)
+                    return false;
+                if (static_cast<ModalWindowNode*>(node)->mValue.mpWindow == w)
+                    break;
+                node = node->mpNext;
+            }
+            old = static_cast<ModalWindowNode*>(node)->mValue;
+            // eastl::list::erase(position): step past the node, then unlink the one before.
+            ListIter it = MakeIter(node->mpNext);
+            node = it.n->mpPrev;
+            node->mpPrev->mpNext = node->mpNext;
+            node->mpNext->mpPrev = node->mpPrev;
+            mModalWindowQueue.mAlloc->Free(node, sizeof(ModalWindowNode));
         }
-    } else {
-        ListNode* head = &mModalWindowQueue.mAnchor;
-        ListNode* node = head->mpNext;
-        if (node == head)
-            return false;
-        while (static_cast<ModalWindowNode*>(node)->mValue.mpWindow != w) {
-            node = node->mpNext;
-            if (node == head)
-                return false;
+        if (old.mpWindow) {
+            if (old.mpCallback)
+                old.mpCallback->OnEndModal(old.mpWindow, arg);
+            return true;
         }
-        ModalWindowNode* match = static_cast<ModalWindowNode*>(node);
-        oldCur = match->mValue.mpWindow;
-        oldCb = match->mValue.mpCallback;
-        node = node->mpNext->mpPrev;
-        node->mpPrev->mpNext = node->mpNext;
-        node->mpNext->mpPrev = node->mpPrev;
-        mModalWindowQueue.mAlloc->Free(node, sizeof(ModalWindowNode));
     }
-    if (oldCur == 0)
-        return false;
-    if (oldCb)
-        oldCb->OnEndModal(oldCur, arg);
-    return true;
+    return false;
 }
 
 // @ 0x009595e0
@@ -1617,10 +1809,10 @@ bool RetailWindowMgr::ProcessSystemMsg(WindowMsg* ev, char allowCoalesce)
         case 8:
         case 9: {
             Point2F cursor(ev->mArgs[0].f, ev->mArgs[1].f);
-            mLastCursorX = cursor.x;
-            mLastCursorY = cursor.y;
+            mLastCursor.x = cursor.x;
+            mLastCursor.y = cursor.y;
             Point2F localPos(-1000.0f, -1000.0f);
-            IWindowIface* target = reinterpret_cast<IWindowIface*>(UpdateCursorWindow(&localPos, ev->mType == 6));
+            IWindowIface* target = UpdateCursorWindow(&localPos, ev->mType == 6);
             if (target != 0) {
                 bool send = true;
                 if (allowCoalesce != 0) {
@@ -1946,78 +2138,60 @@ void RetailWindowMgr::SendNotifyMsg(RetailWindow* win, const WindowMsg* srcMsg)
 // @ 0x0095a140
 void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char forceShade)
 {
-    char xformDirty = 0;
-    char shadeDirty = 0;
     if ((win->mStateBits0 & 0x20) != 0) {
         win->mStateBits0 &= 0xdf;
-        ((Mat4*)&win->mLocalXform)->SetIdentity();
+        win->mLocalXform.SetIdentity();
         WindowMsg ev;
         ev.mType = 0x15;
         ev.mArgs[3].p = &win->mLocalXform;
         SendMsgFull(0, win, &ev, false, false);
         win->mInvLocalXform = win->mLocalXform;
         win->mInvLocalXform.Invert();
-        xformDirty = 1;
+        forceXform = 1;
     }
     if ((win->mStateBits0 & 0x40) != 0) {
         win->mStateBits0 &= 0xbf;
-        shadeDirty = 1;
+        forceShade = 1;
     }
-    if (xformDirty != 0) {
-        float cx = (win->mArea.mRight + win->mArea.mLeft) * 0.5f;
-        float cy = (win->mArea.mBottom + win->mArea.mTop) * 0.5f;
+    if (forceXform != 0) {
+        cSPVector3 center((win->mArea.mRight + win->mArea.mLeft) * 0.5f, (win->mArea.mBottom + win->mArea.mTop) * 0.5f, 0.0f);
         win->mRenderXform = win->mLocalXform;
-        float center[3] = { cx, cy, 0.0f };
-        ((Mat4*)&win->mRenderXform)->Translate(center);
-        RetailWindow* parent = win->mpWinParent;
-        if (parent != 0 && parent->mpRenderer == 0) {
-            ((CM*)&win->mRenderXform)->Multiply((float const*)&parent->mRenderXform);
+        win->mRenderXform.Translate(center);
+        if (win->mpWinParent != 0 && win->mpWinParent->mpRenderer == 0) {
+            win->mRenderXform.PostMultiply(win->mpWinParent->mRenderXform);
         }
-        if (win->mpWinParent == 0) {
-            float one[3] = { 1.0f, 1.0f, 1.0f };
-            float neg[3] = { -cx, -cy, -0.0f };
-            ((Mat4*)&win->mInvGlobalXform)->SetScaleTranslate(neg, one);
-        } else {
+        if (win->mpWinParent != 0) {
             win->mInvGlobalXform = win->mpWinParent->mInvGlobalXform;
-            float neg[3] = { -cx, -cy, -0.0f };
-            ((Mat4*)&win->mInvGlobalXform)->Translate(neg);
+            win->mInvGlobalXform.Translate(cSPVector3(-center.x, -center.y, -center.z));
+        } else {
+            win->mInvGlobalXform.SetTranslationAndScale(cSPVector3(-center.x, -center.y, -center.z), cSPVector3(1.0f, 1.0f, 1.0f));
         }
         if (win->mInvLocalXform.mType != EA::UTFWin::Transform::kTypeNonInvertible) {
-            ((CM*)&win->mInvGlobalXform)->Multiply((float const*)&win->mInvLocalXform);
+            win->mInvGlobalXform.PostMultiply(win->mInvLocalXform);
         }
-        float halfW = (win->mArea.mRight - win->mArea.mLeft) * 0.5f;
-        float halfH = (win->mArea.mBottom - win->mArea.mTop) * 0.5f;
-        float halfExtent[3] = { halfW, halfH, 0.0f };
-        ((Mat4*)&win->mInvGlobalXform)->Translate(halfExtent);
-        if (win->mRenderXform.mType == EA::UTFWin::Transform::kTypeIdentity)
-            win->mRenderXform.mType = EA::UTFWin::Transform::kTypeTranslationAndScale;
-        rw::math::fpu::Matrix44Template<float, 0>& m = win->mRenderXform.mTransform;
-        m.wAxis.y -= m.xAxis.y * halfW + m.yAxis.y * halfH;
-        m.wAxis.z -= m.xAxis.z * halfW + m.yAxis.z * halfH;
-        m.wAxis.x -= m.xAxis.x * halfW + m.yAxis.x * halfH;
-        m.wAxis.w -= m.xAxis.w * halfW + m.yAxis.w * halfH;
-        if (win->mpDLEnt != 0 && win->RenderStateListNode::mpPrev == 0 && mbDisplayListOrderInvalidated == 0) {
-            PushBack(&mRenderStateUpdateWindows.mAnchor, static_cast<RenderStateListNode*>(win));
+        cSPVector3 halfExtent((win->mArea.mRight - win->mArea.mLeft) * 0.5f, (win->mArea.mBottom - win->mArea.mTop) * 0.5f, 0.0f);
+        win->mInvGlobalXform.Translate(halfExtent);
+        win->mRenderXform.PreTranslate2D(halfExtent);
+        if (win->mpDLEnt != 0) {
+            InvalidateWindowCachedRenderState(win);
         }
     }
     if (forceShade != 0) {
         win->mGlobalShadeColor = win->mShadeColor;
-        RetailWindow* parent = win->mpWinParent;
-        if (parent != 0) {
-            win->mGlobalShadeColor = ModulateARGB32(win->mShadeColor, parent->mGlobalShadeColor);
+        if (win->mpWinParent != 0) {
+            win->mGlobalShadeColor = ModulateARGB32(win->mShadeColor, win->mpWinParent->mGlobalShadeColor);
         }
-        if (win->mpDLEnt != 0 && win->RenderStateListNode::mpPrev == 0 && mbDisplayListOrderInvalidated == 0) {
-            PushBack(&mRenderStateUpdateWindows.mAnchor, static_cast<RenderStateListNode*>(win));
+        if (win->mpDLEnt != 0) {
+            InvalidateWindowCachedRenderState(win);
         }
     }
-    bool anyDirty = (xformDirty != 0 || forceShade != 0);
+    bool anyDirty = (forceXform != 0 || forceShade != 0);
     if ((win->mStateBits0 & 0x80) != 0) {
         win->mStateBits0 &= 0x7f;
     } else if (!anyDirty) {
         return;
     }
-    ListNode* childHead = &win->mChildList;
-    for (ListNode* it = childHead->mpNext; it != childHead; it = it->mpNext) {
+    for (ListNode* it = win->mChildList.mpNext; it != &win->mChildList; it = it->mpNext) {
         UpdateRenderState(RetailWindow::FromChild(it), forceXform, forceShade);
     }
 }
@@ -2255,80 +2429,68 @@ void RetailWindowMgr::PostMsg(IWindowIface* src, IWindowIface* dst, const Window
 // @ 0x0095aa80
 void RetailWindowMgr::ProcessMessages()
 {
-    AllocWrapper allocA(GetDefaultAllocator_009512c0());
-    AllocWrapper allocB(GetDefaultAllocator_009512c0());
-    MsgList active(allocA);
-    MsgList recycled(allocB);
+    MsgList current(GetDefaultAllocator_009512c0());   // the message being handled
+    MsgList recycled(GetDefaultAllocator_009512c0());  // handled nodes, for mMessageQueueFree
+    int nRecycled = 0;
 
     mMessageQueueLock.Lock(g_mutexTimeout);
-    if (mMessageQueue.mAnchor.mpNext != &mMessageQueue.mAnchor)
-        SpliceRange(&mMessageQueueActive.mAnchor, mMessageQueue.mAnchor.mpNext, &mMessageQueue.mAnchor);
-    uint32_t count = mMessageFreeCount;
+    mMessageQueueActive.splice(&mMessageQueueActive.mAnchor, mMessageQueue);
+    uint32_t nFreeCount = mMessageFreeCount;
     mMessageQueueLock.Unlock();
 
-    SendEventNode* saved = mpSendChain;
+    SendEventNode* const pSendChain = mpSendChain;
     mpSendChain = 0;
 
-    if (mMessageQueueActive.mAnchor.mpNext != &mMessageQueueActive.mAnchor) {
-        int deferred = 0;
-        while (mMessageQueueActive.mAnchor.mpNext != &mMessageQueueActive.mAnchor) {
-            ListNode* first = mMessageQueueActive.mAnchor.mpNext;
-            ListNode* second = first->mpNext;
-            if (&active.mAnchor != first && &active.mAnchor != second)
-                SpliceRange(&active.mAnchor, first, second);
-            MsgListNode* cur = static_cast<MsgListNode*>(active.mAnchor.mpPrev);
-            WindowMsg* msg = &cur->mMsg;
-            if (mpMessageHook)
-                mpMessageHook->Notify(1, 0, msg);
-            bool ok;
-            if (msg->mDst == 0) {
-                ok = ProcessSystemMsg(msg, 1);
-            } else {
-                ok = DispatchMsgToWindow(static_cast<RetailWindow*>(msg->mDst), msg, 0);
-            }
-            if (mpMessageHook)
-                mpMessageHook->Notify(ok ? 4 : 5, 0, msg);
-            if (count < 0x10) {
-                ListNode* c2 = active.mAnchor.mpPrev;
-                SpliceRange(&recycled.mAnchor, c2, c2->mpNext);
-                deferred++;
-                count++;
-            } else {
-                ListNode* c2 = active.mAnchor.mpPrev;
-                c2->mpPrev->mpNext = c2->mpNext;
-                c2->mpNext->mpPrev = c2->mpPrev;
-                active.mAlloc->Free(c2, sizeof(MsgListNode));
-            }
+    while (!mMessageQueueActive.empty()) {
+        current.splice(current.end(), mMessageQueueActive, mMessageQueueActive.begin());
+        WindowMsg& msg = current.back();
+        if (mpMessageHook)
+            mpMessageHook->Notify(1, 0, &msg);
+
+        char bHandled;
+        if (msg.mDst)
+            bHandled = DispatchMsgToWindow(static_cast<RetailWindow*>(msg.mDst), &msg, 0);
+        else
+            bHandled = ProcessSystemMsg(&msg, 1);
+
+        if (mpMessageHook)
+            mpMessageHook->Notify(bHandled ? 4 : 5, 0, &msg);
+
+        if (nFreeCount + nRecycled < 16) {
+            recycled.splice(recycled.begin(), current, --current.end());
+            ++nRecycled;
+        } else {
+            current.pop_back();
         }
-        if (recycled.mAnchor.mpNext != &recycled.mAnchor) {
-            mMessageQueueLock.Lock(g_mutexTimeout);
-            SpliceRange(mMessageQueueFree.mAnchor.mpNext, recycled.mAnchor.mpNext, &recycled.mAnchor);
-            mMessageFreeCount += deferred;
-            mMessageQueueLock.Unlock();
-        }
+    }
+
+    if (!recycled.empty()) {
+        mMessageQueueLock.Lock(g_mutexTimeout);
+        mMessageQueueFree.splice(mMessageQueueFree.mAnchor.mpNext, recycled);
+        mMessageFreeCount += nRecycled;
+        mMessageQueueLock.Unlock();
     }
 
     for (int i = 0; i < 10; i++) {
-        if (mContexts[i].mPendingMsg.mType != 0) {
-            WindowMsg pending = mContexts[i].mPendingMsg;
-            mContexts[i].mPendingMsg.mType = 0;
-            ProcessSystemMsg(&pending, 0);
+        InputContextEntry& context = mContexts[i];
+        if (context.mPendingMsg.mType != 0) {
+            WindowMsg msg = context.mPendingMsg;
+            context.mPendingMsg.mType = 0;
+            ProcessSystemMsg(&msg, 0);
         }
     }
 
-    {
-        mTickIter = mTickableWindows.mAnchor.mpNext;
-        while (mTickIter != &mTickableWindows.mAnchor) {
-            IWindowIface* iw = RetailWindow::FromTick(mTickIter);
-            WindowMsg m;
-            m.mType = 0xc;
-            SendMsgFull(0, iw, &m, false, false);
-            if (mTickWindowRemoved) mTickWindowRemoved = 0;
-            else mTickIter = mTickIter->mpNext;
-        }
+    mTickIter = mTickableWindows.mAnchor.mpNext;
+    while (mTickIter != &mTickableWindows.mAnchor) {
+        RetailWindow* const pWindow = RetailWindow::FromTick(mTickIter);
+        SendMsgFull(0, pWindow, &WindowMsg(0xc), false, false);  // the tick message; a named local is filled in too early
+        if (mTickWindowRemoved)
+            mTickWindowRemoved = 0;
+        else
+            mTickIter = mTickIter->mpNext;
     }
 
-    mpSendChain = saved;
+    mpSendChain = pSendChain;
 }
 
 // @ 0x0095add0
@@ -2390,7 +2552,7 @@ void RetailWindowMgr::AttachWindow(RetailWindow* w)
 // @ 0x0095af00
 void EA::UTFWin::WindowMgr::UpdateWindowCachedTransforms(EA::UTFWin::Window& w)
 {
-    UpdateRenderState(w, 0, 0);
+    ((RetailWindowMgr*)this)->UpdateRenderState((RetailWindow*)&w, 0, 0);
 }
 
 // @ 0x0095af20
@@ -2431,77 +2593,88 @@ void MsgList::Swap(MsgList& other)
 // @ 0x0095b080
 bool RetailWindowMgr::SetMainWindow(IWindowIface* w, char release)
 {
-    RetailWindow* nw = static_cast<RetailWindow*>(w);
-    RetailWindow* old = mpMainWindow;
-    if (old == nw) return true;
+    bool bResult = true;
+    RetailWindow* const pWindow = static_cast<RetailWindow*>(w);
 
-    if (old != 0) {
-        for (int i = 0; i < 10; i++) {
-            mContexts[i].mpFocus = 0;
-            mContexts[i].mpHiddenFocus = 0;
-            mContexts[i].mpCaptureTarget = 0;
-            mContexts[i].mPendingMsg.mType = 0;
+    if (mpMainWindow.p != pWindow) {
+        if (mpMainWindow.p) {
+            for (int i = 0; i < 10; i++) {
+                InputContextEntry& context = mContexts[i];
+                context.mpFocus = 0;
+                context.mpHiddenFocus = 0;
+                context.mpCaptureTarget = 0;
+                context.mPendingMsg.mType = 0;
+            }
+            DetachWindow(mpMainWindow.p);
+
+            RefPtr<RetailWindow> pOldWindow(mpMainWindow.Detach());
+            if (release)
+                pOldWindow->Shutdown();
         }
-        DetachWindow(old);
-        old = mpMainWindow;
-        mpMainWindow.p = 0;
-        if (release)
-            old->Shutdown();
-        if (old)
-            old->ISerializableIface::Release();
-    }
 
-    RetailWindow* old2 = mpMainWindow;
-    if (nw != old2) {
-        if (nw)
-            nw->ISerializableIface::AddRef();
-        mpMainWindow.p = nw;
-        if (old2)
-            old2->ISerializableIface::Release();
-    }
+        mpMainWindow = pWindow;
 
-    if (nw != 0) {
-        AttachWindow(nw);
-        if (!nw->Init()) {
-            DetachWindow(nw);
-            return false;
+        if (pWindow) {
+            AttachWindow(pWindow);
+            if (pWindow->Init()) {
+                EA::RectT<float> area;
+                area.mLeft = 0.0f;
+                area.mTop = 0.0f;
+                area.mRight = mHalfViewportW * g_01470f1c;
+                area.mBottom = mHalfViewportH * g_01470f1c;
+                pWindow->SetArea(area);
+                for (int i = 0; i < 10; i++)
+                    SetFocusSlot(i, pWindow);
+            } else {
+                DetachWindow(pWindow);
+                bResult = false;
+            }
         }
-        IWindowIface* iw = nw;
-        EA::RectT<float> area;
-        area.mLeft = 0.0f;
-        area.mTop = 0.0f;
-        area.mRight = mHalfViewportW * g_01470f1c;
-        area.mBottom = mHalfViewportH * g_01470f1c;
-        iw->SetArea(area);
-        for (int i = 0; i < 10; i++)
-            SetFocusSlot(i, iw);
     }
-    return true;
+    return bResult;
 }
 
+extern "C" void __cdecl FUN_0074d2e9(...);
+struct il2c_vc0_s0095b290 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc1_s0095b290 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int, int);
+};
+extern "C" unsigned char g_01440688[];
+struct C_009221b0_s0095b290 { void FUN_009221b0(unsigned int); };
+struct C_00922270_s0095b290 { int FUN_00922270(); };
 // @ 0x0095b290
 void RetailWindowMgr::FlushMessageQueue()
 {
-    mMessageQueueLock.Lock(g_mutexTimeout);
-    mMessageQueueActive.Swap(mMessageQueue);
-    mMessageQueueLock.Unlock();
-
-    ListNode* n = mMessageQueueActive.mAnchor.mpNext;
-    while (n != &mMessageQueueActive.mAnchor) {
-        MsgListNode* msgNode = static_cast<MsgListNode*>(n);
-        if (msgNode->mMsg.mType == 0x74d2e9 && msgNode->mMsg.mArgs[1].p != 0) {
-            static_cast<EA::COM::IRefCount*>(msgNode->mMsg.mArgs[1].p)->Release();
-        }
-        n = n->mpNext;
+    int t1005 = (int)this + 1624;
+    ((EA::Thread::Mutex*)((C_009221b0_s0095b290*)t1005))->Lock(*(unsigned int const*)g_01440688);
+    int t1010 = (int)this + 228;
+    ((MsgList*)t1010)->Swap(*(MsgList*)((int)this + 212));
+    ((EA::Thread::Mutex*)((C_00922270_s0095b290*)t1005))->Unlock();
+    int t1020 = *(int*)t1010;
+    if (t1020 != t1010) {
+        do {
+            if (*(int*)((char*)t1020 + 16) == ((int)&FUN_0074d2e9)) {
+                if (*(int*)((char*)t1020 + 24) != 0) {
+                    ((il2c_vc0_s0095b290*)*(volatile int*)((char*)t1020 + 24))->s1();
+                }
+            }
+            t1020 = *(int*)t1020;
+        } while (t1020 != t1010);
     }
-    n = mMessageQueueActive.mAnchor.mpNext;
-    while (n != &mMessageQueueActive.mAnchor) {
-        ListNode* nx = n->mpNext;
-        mMessageQueueActive.mAlloc->Free(n, sizeof(MsgListNode));
-        n = nx;
+    int t1027 = *(int*)t1010;
+    if (t1027 != t1010) {
+        do {
+            int t1030 = t1027;
+            t1027 = *(int*)t1027;
+            ((il2c_vc1_s0095b290*)*(int*)((char*)t1010 + 8))->s3(t1030, 36);
+        } while (t1027 != t1010);
     }
-    mMessageQueueActive.mAnchor.mpPrev = &mMessageQueueActive.mAnchor;
-    mMessageQueueActive.mAnchor.mpNext = &mMessageQueueActive.mAnchor;
+    *(int*)t1010 = t1010;
+    *(int*)((char*)t1010 + 4) = t1010;
 }
 
 static inline void PopFront_b310(ListNode* a)

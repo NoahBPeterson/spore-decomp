@@ -3,11 +3,7 @@
 //   01078820  panel set-up: swap the layout ref, seed the keys, subscribe to messages
 //   010788d0  per-frame tick: animate the window position between two layout cells,
 //             then walk the layout list updating each entry's interactable children
-//   01078b80  move the window to (x,z) either instantly or with the stopwatch running
 //   01078bf0  std::list<...>::_Insert node-unlink helper (out-of-line)
-//   01078d30  std::vector<...>::_Fill / assign helper (0xc-byte entries)
-//   01078ec0  snap the window position to the nearest cell edge (two axes)
-//   01078fa0  clamp the window position for the "wrapping" layout mode
 //   01079040  select the cell that page `n` should scroll to
 //
 // The class is the same 0x01078120 panel; its members are laid out here from the
@@ -264,8 +260,6 @@ public:
     char FUN_01078820(void* layout, uint32_t unused2, uint32_t unused3, uint32_t a3);   // 0x01078820
     void FUN_010788d0();                                             // 0x010788d0
     void FUN_01078b80(float x, float z);                             // 0x01078b80
-    void FUN_01078ec0();                                             // 0x01078ec0
-    void FUN_01078fa0();                                             // 0x01078fa0
     void FUN_01079040(unsigned page);                                // 0x01079040
 };
 
@@ -274,7 +268,6 @@ void* __cdecl GetPlayerInventory(void* game);                        // 0x00a1ad
 void* __cdecl FUN_00ff3fb0(void* obj);                               // 0x00ff3fb0
 long long __cdecl FUN_01050a60();                                    // 0x01050a60
 
-void __cdecl FUN_01078d30(LayoutEntry* first, LayoutEntry* last, const LayoutEntry* value);  // 0x01078d30
 
 extern "C" float _HK_REAL_ZERO;                                      // 0x01485378
 extern "C" float _HK_REAL_ONE;                                       // 0x01485720
@@ -307,63 +300,6 @@ char PropPanelAnim::FUN_01078820(void* layout, uint32_t, uint32_t, uint32_t a3)
             ((IMessageServer*)mConnector.mpServer)->AddHandler(mConnector.mpHandler, (uint32_t)0xf62def);
     }
     return ok;
-}
-
-// =================================================================== @ 0x01078b80
-// Move the window to (x, z).  If the animation duration is <= 0 set it directly,
-// otherwise (re)start the interpolation stopwatch and refresh the layout.
-void PropPanelAnim::FUN_01078b80(float x, float z)
-{
-    mTargetX = x;
-    mTargetZ = z;
-    if (mf84 <= 0.0f) {
-        mpWindow->SetPosition(x, z);
-        FUN_01077e20();
-        return;
-    }
-    mStopwatch.Restart();
-    FUN_01077e20();
-}
-
-// =================================================================== @ 0x01078ec0
-// Snap the window to the nearer cell boundary: horizontal in mode 0x120ad1fb,
-// vertical otherwise.  Picks the larger of the two candidate distances.
-void PropPanelAnim::FUN_01078ec0()
-{
-    const Rectangle& r = mpWindow->GetRealArea();
-    float x1 = r.x1, y1 = r.y1, x2 = r.x2, y2 = r.y2;
-    if (mMode80 == 0x120ad1fb) {
-        float a = mStepZ - (y2 - y1);
-        float b = mTargetZ - mStepZ;
-        const float* p;
-        if (a > b) p = &a; else p = &b;
-        FUN_01078b80(mTargetX, *p);
-    } else {
-        float a = mStepX - (x2 - x1);
-        float b = mTargetX - mStepX;
-        const float* p;
-        if (a > b) p = &a; else p = &b;
-        FUN_01078b80(*p, mTargetZ);
-    }
-}
-
-// =================================================================== @ 0x01078fa0
-// Clamp the window position to the layout bounds in the perpendicular axis.
-void PropPanelAnim::FUN_01078fa0()
-{
-    if (mMode80 == 0x120ad1fb) {
-        float zero = 0.0f;
-        float sum = mTargetZ + mStepZ;
-        const float* p;
-        if (sum > zero) p = &zero; else p = &sum;
-        FUN_01078b80(mTargetX, *p);
-        return;
-    }
-    float zero = 0.0f;
-    float sum = mTargetX + mStepX;
-    const float* p;
-    if (sum > zero) p = &zero; else p = &sum;
-    FUN_01078b80(*p, mTargetZ);
 }
 
 // =================================================================== @ 0x01079040
@@ -413,24 +349,6 @@ int* List::FUN_01078bf0(int* out, ListNode* head, ListNode** where)
     operator_delete(head);
     mCount = mCount - 1;
     return out;
-}
-
-// =================================================================== @ 0x01078d30
-// std::vector<LayoutEntry>::_Fill / assign helper: overwrite [first,last) with
-// `value`, AddRef/Release on the entry reference.
-void __cdecl FUN_01078d30(LayoutEntry* first, LayoutEntry* last, const LayoutEntry* value)
-{
-    for (; first != last; first++) {
-        RefObj* nv = value->mp;
-        RefObj* ov = first->mp;
-        if (nv != ov) {
-            if (nv) ((RefObj*)nv)->AddRef();
-            first->mp = nv;
-            if (ov) ((RefObj*)ov)->Release();
-        }
-        first->mf4 = value->mf4;
-        first->mb8 = value->mb8;
-    }
 }
 
 // =================================================================== @ 0x010788d0

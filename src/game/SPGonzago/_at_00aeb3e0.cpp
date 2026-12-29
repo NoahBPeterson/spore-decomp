@@ -66,7 +66,6 @@ struct HashTable {
     RehashPolicy mPolicy;       // +0x10
     void FUN_00aeb030(void* buckets, u32 count);   // 0x00aeb030 destroy_hash_buckets
     void Rebucket(u32 newBucketCount);             // 0x00de1270
-    void* Insert(HashInsertResult* __restrict out, const u32* key, u32 unused);  // 0x00aeb960
 };
 
 struct SpaceTool {

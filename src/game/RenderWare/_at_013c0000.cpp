@@ -70,8 +70,9 @@ struct HT2 {
     unsigned mCount;   // +8
     unsigned mFieldC;  // +0xc
 };
+struct BehaviorPairVector { void Clear(); };
 struct Obj_013c0320 {
-    void Clear();
+    void Clear() { reinterpret_cast<BehaviorPairVector*>(this)->Clear(); }
 };
 struct HTb { void* mBegin; unsigned mEnd; void DoFreeNodes(void*, void*); };
 
@@ -101,8 +102,8 @@ struct ListOwner { int mPad; ListNode mList; };
 extern unsigned char g_16029c0;
 extern char g_16029b0[];
 extern char g_162a386[];
-extern char gEmptyString[];   // 0x01667bac, EASTL empty string
-char* g_1540de8[3] = { gEmptyString, gEmptyString, gEmptyString + 1 };   // begin, end, capacity
+extern wchar_t gEmptyString16[];   // 0x01667bac, EASTL empty string
+char* g_1540de8[3] = { (char*)gEmptyString16, (char*)gEmptyString16, (char*)gEmptyString16 + 1 };   // begin, end, capacity
 extern int g_1687104, g_16870fc;
 STATIC_FIXED(StaticFixedVector, g_154744c, 0x3c);
 STATIC_FIXED(StaticFixedString, g_15671b0, 0x20);
@@ -945,13 +946,14 @@ void f_013ca6f0() {
 }
 
 // ---- declarations for 0x013ca7f0 .. 0x013cb960 ----
-extern void __cdecl cdecl_f11eaa80();
-extern void __cdecl cdecl_f11eaad0();
+void UnregisterHooksA();   // 0x011eaa80
+void UnregisterHooksB();   // 0x011eaad0
 unsigned long g_016e42a0[5]; // TLS slots; one-past end is 0x016e42b4
 int g_16e42b8;
 extern int g_16f2974;
 extern int g_16f2978;
-int* g_16f4998;
+struct RwHashMap;
+RwHashMap* g_16f4998;
 char g_16f4e18[128];
 extern char g_16f4e98[];
 struct S8 { int a; unsigned char b; char pad[3]; };
@@ -1059,7 +1061,7 @@ void f_013cb300() {
     int n = g_16f2974;
     --n;
     g_16f2974 = n;
-    if (n == 0) cdecl_f11eaa80();
+    if (n == 0) UnregisterHooksA();
 }
 
 // @ 0x013CB320
@@ -1067,27 +1069,37 @@ void f_013cb320() {
     int n = g_16f2978;
     --n;
     g_16f2978 = n;
-    if (n == 0) cdecl_f11eaad0();
+    if (n == 0) UnregisterHooksB();
+}
+
+// One slot of the arena id map (rwarena.cpp has the rest of the class); mnKey is 0xffffffff in an empty one.
+struct AtomTableEntry { unsigned int mnKey; unsigned int mnValue; };
+
+// The arena id map (the dictionary of rwarena.cpp's ArenaManager).
+struct RwHashMap {
+    AtomTableEntry* mpEntries;   // +0x00
+    unsigned int mnCount;    // +0x04
+    unsigned int mnUsed;     // +0x08
+
+    __forceinline void Clear() {
+        AtomTableEntry* first = mpEntries;
+        AtomTableEntry* last = mpEntries + mnCount;
+        const AtomTableEntry empty = { 0xffffffffu, 0 };
+        for (; first < last; ++first)
+            *first = empty;
+        mnUsed = 0;
+    }
+};
+
+__forceinline void ClearIdMap(RwHashMap* map) {
+    if (map)
+        map->Clear();
 }
 
 // @ 0x013CB370
-// Clears a global dynamic array: stores -1 and 0 in its first two slots, memmoves the
-// remaining (count*2 - 2) dwords down by two, then zeroes the table's live count.
+// Static cleanup of the arena manager's data: empties the arena id map.
 void f_013cb370() {
-    int* p = g_16f4998;
-    if (p) {
-        int* d = (int*)p[0];
-        int n = p[1];
-        if (d < d + n * 2) {
-            int* end = d + n * 2;
-            d[0] = -1;
-            d[1] = 0;
-            unsigned cnt = (unsigned)((char*)end - (char*)d - 1) >> 2 & 0x3ffffffe;
-            int* q = d + 2;
-            while (cnt--) *q++ = *d++;
-        }
-        p[2] = 0;
-    }
+    ClearIdMap(g_16f4998);
 }
 
 // @ 0x013CB3B0
@@ -1214,3 +1226,13 @@ int g_16c89c4;   // 0x016c89c4
 int g_16c89c8;   // 0x016c89c8
 int g_16c9f54;   // 0x016c9f54
 int g_16c9f5c;   // 0x016c9f5c
+
+// The static arena object whose destructor this is; Release (0x011e2080) ignores the pointer in ECX.
+extern "C" char g_0171e6e5;
+extern "C" void __cdecl FUN_011e2080();
+
+// @ 0x013cbf20
+void FUN_013cbf20()
+{
+    ((void (__fastcall*)(void*))FUN_011e2080)(&g_0171e6e5);
+}

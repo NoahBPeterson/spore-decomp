@@ -1,10 +1,12 @@
 # source  symbol  va  flags
+../src/game/Swarm/Maps.cpp  ?Eval@MapInfo@@QAEMPAM@Z  00a77100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?SetColor@MapInfo@@QAEXHPBUVec4@Swarm@EA@@@Z  00a752d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?SetPoint@MapInfo@@QAEXHII@Z  00a75340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?Init11@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPBMHHEPAUIcOwner_s00a7_5dd0@23@E@Z  00a76070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?Init9@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPBMHHEPAUIcOwner_s00a7_5dd0@23@E@Z  00a76420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?Init12@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPBMHHEPAUIcOwner_s00a7_5dd0@23@@Z  00a769b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?Init13@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPBMHHEPAUIcOwner_s00a7_5dd0@23@@Z  00a76b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?Set@MapInfo@@QAEXHPAMPAUIPxSource@@@Z  00a77b70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ??0MapInfoBase@@QAE@XZ  00a77e00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?ReadMapDescription@@YAXPAVIStream@IO@EA@@HPAUMapDescription@@@Z  00a77e20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ??0MapInfoD0@@QAE@XZ  00a77ef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -43,3 +45,15 @@
 ../src/game/Swarm/Maps.cpp  ?GetRect@MapInfo@@QAEXPAM@Z  00a76fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?SampleBilinear@cMapInfo@Swarm@EA@@QAEMPBM@Z  00a75960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?SampleBit@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEMPBM@Z  00a764c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?InvLengthSqScale@@YGPAMPAMPBM@Z  00a77cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ??_GMapInfoMid@@UAEPAXI@Z  00a77f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?SampleAlpha@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEMPBM@Z  00a76110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?SampleColorClamp@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPAMPBM@Z  00a75dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?SampleColor@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPAMPBM@Z  00a76240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?Add@@YAXPAUMapDescription@@PAUIContext@@@Z  00a781f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ??0MapInfo@@QAE@XZ  00a76cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?EvalVec4@MapInfo@@QAEPAMPAMH@Z  00a775a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?EvalVec4b@MapInfo@@QAEPAMPAMH@Z  00a77830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?EvalVec3@MapInfo@@QAEPAMPAMH@Z  00a77250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?ClassifyOrientation@Swarm@EA@@YAXPBMPAHPAM2@Z  00a75560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?SampleNormal@cMapInfo_s00a7_5dd0@Swarm@EA@@QAE?AUcSPVector3@@PBM@Z  00a765f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

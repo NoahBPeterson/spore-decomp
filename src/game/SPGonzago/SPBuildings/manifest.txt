@@ -6,6 +6,7 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?bcc5e0@cSpatialObject@@QAEXHM@Z  00bcc5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bcc640@cSpatialObject@@QAEMXZ  00bcc640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bcc6e0@cSpatialObject@@QAEXD@Z  00bcc6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?bcc760@cTribeTool@@QAEXH@Z  00bcc760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bcc7e0@cTribeTool@@QAEXH@Z  00bcc7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bcc800@cTribeTool@@QAEHXZ  00bcc800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bcc820@cTribeTool@@QAEHXZ  00bcc820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -20,7 +21,7 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?Read4@cVehicle@@QAE_NPAX@Z  00bccd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bccdc0@cSpatialObject@@QAEDXZ  00bccdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?GetProp@cVehicle@@QAEPAXH@Z  00bcce20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBuildings.cpp  ?bccf20@cVehicle@@QAEXXZ  00bccf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?bccf20@cVehicle@@QAEPAXXZ  00bccf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?Write5@cVehicle@@QAE_NPAX@Z  00bccf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?WriteAsText@cSerializableNoun@@QAEXPAX@Z  00bcd030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bcd130@cVehicle@@QAEXH@Z  00bcd130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -30,20 +31,25 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?SetFloat@cCommunityT@@QAEXM@Z  00bcd3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcd450@@YA_NIPAI@Z  00bcd450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcd480_@@YAMHMM@Z  00bcd480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?SetFlag@cOwnerT@@QAEXD@Z  00bcd550  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?SetOwnerCity2@cOwnerT@@QAEXPAX@Z  00bcd5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?RemoveOwner@cOwnerT@@QAEXXZ  00bcd5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?GetOwnerCivilization@cOwnerT@@QAEPAXXZ  00bcd630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcd970@@YA_NPAXM0@Z  00bcd970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?func7Ch@cOwnerT@@QAE_NPAX@Z  00bcda00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?GetLookTarget@Creature_s00bcdd00@port_00bcdd00@@QAEXPAUVec3_s00bcdd00@2@PAM@Z  00bcdd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?RemoveOwnerFull@cOwnerT@@QAEXXZ  00bcddc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcde40@@YAMI@Z  00bcde40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcde70@@YAMI@Z  00bcde70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcdea0@@YAMI@Z  00bcdea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ??1cTurret@@QAE@XZ  00bce0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce1e0@cBuilding@@QAEXXZ  00bce1e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?GetHomeTerrainScore@@YAXPAX@Z  00bce400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?IsFacing@Behavior_s00bce4d0@port_00bce4d0@@QAEHPAUTarget_s00bce4d0@2@@Z  00bce4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce5d0@cBuilding@@QAEHXZ  00bce5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce5f0@cSpatialObject_s00bc_e1e0@@QAE_NI@Z  00bce5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce660@cBuilding@@QAEXPAX@Z  00bce660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?Read@cTurret_s00bc_e740@@QAE_NPAX@Z  00bce740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce8b0@cCommunity@@QAEXI@Z  00bce8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?SetOwnerCity1@cBuilding@@QAEXPAX@Z  00bce8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce970@cBuilding@@QAEXXZ  00bce970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -84,3 +90,11 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?FindPeerA@cCommunity_s00bd_2840@@QAEEPAV1@@Z  00bd3280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FindPeerB@cCommunity_s00bd_2840@@QAEEPAV1@@Z  00bd3550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?GetTransformedPosition@UFOSlice_s00bd0390@port_00bd0390@@QAEPAUVec3_s00bd0390@2@PAU32@@Z  00bd0390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?FireAtTarget@cGameData_s00bd0140@port_00bd0140@@QAEXPAUIGameDataView_s00bd0140@2@@Z  00bd0140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?Hit@Combatant_s00bd0510@port_00bd0510@@QAEXMHHIPAUHitSource_s00bd0510@2@@Z  00bd0510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ??0cBuildingBase@@QAE@XZ  00bd1820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcf530@cBuilding_s00bcf530@port_00bcf530@@QAEXPAX@Z  00bcf530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?RefreshModelKeys@cOwnerT@@QAEXXZ  00bcda90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bd5ea0@@YIEPAVcCheatObject@SP@@@Z  00bd5ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?PossiblyEjectCitizensFromBuilding@cOwnerT@@QAEX_NH@Z  00bcd690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?PopStarRecord@@YIIPAUStarRecordDequeOwner_s00bd1080@@@Z  00bd1080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

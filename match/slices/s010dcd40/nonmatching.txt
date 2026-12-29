@@ -1,8 +1,4 @@
 010dce40 223 havok-equivalent
 010dd300 77 havok-equivalent
 010dd380 57 havok-equivalent
-010dd640 232 havok-equivalent
-010dd7b0 399 havok-equivalent
-010dda70 224 havok-equivalent
-010ddc30 236 havok-equivalent
 010dd180 54 havok-equivalent

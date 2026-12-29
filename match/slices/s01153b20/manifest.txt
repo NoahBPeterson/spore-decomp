@@ -1,16 +1,1 @@
-slices/s01153b20/s01153b20.cpp  ?FUN_01153c20@@YAIHH@Z  01153c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_01154030@@YAIHH@Z  01154030  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_01154730@ThreadObj@@QAEXH@Z  01154730  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_011547b0@ThreadObj@@QAEXXZ  011547b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_011547e0@ThreadObj@@QAEXXZ  011547e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_011548c0@@YAIH@Z  011548c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_011546f0@@YIPAHH@Z  011546f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_011548d0@ThreadObj@@QAEXXZ  011548d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s01153b20/s01153b20.cpp  ?FUN_011544d0@@YIXH@Z  011544d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_01154770@ThreadObj@@QAEXH@Z  01154770  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?HandleBufferStatusUnavailable@Mixer@core@audio@rw@@QAEIHHH@Z  01154920  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_01154800@ThreadObj@@QAEXXZ  01154800  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_01153dc0@Pan3D@@QAEXM@Z  01153dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_011540f0@@YAIHH@Z  011540f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_01154580@@YAIHH@Z  01154580  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_01153e60@@YAIHH@Z  01153e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+

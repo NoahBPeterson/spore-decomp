@@ -11,11 +11,8 @@
 // ---------------------------------------------------------------------------
 // s0115ffe0: FFT / FIR / Butterworth coefficient helpers
 // ---------------------------------------------------------------------------
-extern float  g_15c412c[];                                                          // 0x015c412c  T1 table
-extern float  g_15c3f4c[];                                                          // 0x015c3f4c  T2[-1] base
-extern void*  __cdecl operator_new_arr(void* dst, int zero, int size);                // 0x011e073e
 extern void   __cdecl FUN_011342c0(void* dst, void* src, float start, int count);     // 0x011342c0
-extern void   __cdecl FUN_01134260(void* dst, void* src, float gain, int count);      // 0x01134260
+extern void   __cdecl FUN_01134260(float* dst, float* src, float gain, uint32_t count); // 0x01134260
 extern double __cdecl FUN_011e08f0(double base, double exp);                          // 0x011e08f0  x87 pow
 
 struct Fir64Obj
@@ -34,6 +31,9 @@ struct ButterworthObj
     void FUN_01160790(void* ctx, void* coeffs);                 // 0x01160790
     void FUN_01160910(float cutoff, int order, float sr, int type); // 0x01160910
     void FUN_01160dc0(void);                                    // 0x01160dc0
+
+    float mB[5];                                                // +0x00
+    float mA[5];                                                // +0x14
 };
 
 // ---------------------------------------------------------------------------
@@ -322,9 +322,8 @@ static inline void CopyCell(WeightMap& m, int dstIdx, int srcIdx, char twoMateri
 // s01165820: subband-decoder granule helpers
 // ---------------------------------------------------------------------------
 extern "C" const uint8_t g_reorderWidths[];      // 0x014d75c8  ten short-band widths per sfreq
-extern "C" const float   g_antialiasCs[];        // 0x014d7330  cs[8]
-extern "C" const float   g_antialiasCa[];        // 0x014d7350  ca[8] (negative)
-extern "C" const float   g_antialiasCaPos_14cba4c[];     // 0x014cba4c  the same ca, negated, in reverse order
+extern "C" const float   g_antialiasCs[8] = { 0.8574929f, 0.881742f, 0.94962865f, 0.9833146f, 0.9955178f, 0.9991606f, 0.9998992f, 0.99999315f };  // 0x014d7330
+extern "C" const float   g_antialiasCa[8] = { -0.51449573f, -0.47173196f, -0.31337744f, -0.1819132f, -0.09457419f, -0.040965583f, -0.014198569f, -0.0036999746f };  // 0x014d7350
 
 struct SubbandEntry {                            // 0x18 bytes, mEntries[ch + 2*gr]
     uint16_t w00;
@@ -551,7 +550,7 @@ void __cdecl FUN_01160300(float* dst, float* src, float start, float delta, int 
         dst += 0x40;
         src += 0x40;
     }
-    FUN_01134260(dst, src, start, count);
+    FUN_01134260((float*)dst, (float*)src, start, count);
 }
 
 // @ 0x011604d0
@@ -568,7 +567,7 @@ void BiquadObj::SetCoefficients(float* coeffs, int n)
 // @ 0x01160540
 void Fir64Obj::FUN_01160540(void)
 {
-    operator_new_arr((char*)this + *(uint16_t*)this, 0,
+    memset((char*)this + *(uint16_t*)this, 0,
                      *(uint8_t*)((char*)this + 6) * *(uint16_t*)((char*)this + 2));
 }
 
@@ -656,56 +655,55 @@ void ButterworthObj::FUN_01160790(void* ctx, void* coeffs)
     *(void**)((uint8_t*)ctx + 0x3000c) = tmp;
 }
 
+extern "C" float g_15c3f60[4][5];                                                  // 0x015c3f60  binomial rows by order
+extern "C" float g_15c3fb0[4][5][5];                                               // 0x015c3fb0  expansion of each power, by order
+extern "C" float g_15c4140[4][5];                                                  // 0x015c4140  numerators by order
+#pragma intrinsic(memset)
+// A Butterworth filter's coefficients: the bilinear transform of the prototype of this order (type 0 low-pass, 1 high-pass).
 // @ 0x01160910
 void ButterworthObj::FUN_01160910(float cutoff, int order, float sr, int type)
 {
-    float* self = (float*)this;
-    float  f[5];
-
-    for (int j = 0; j < 10; j++) self[j] = 0.0f;
-    f[0] = 1.0f; f[1] = 0.0f; f[2] = 0.0f; f[3] = 0.0f; f[4] = 0.0f;
+    memset(this, 0, sizeof(*this));
+    float f[5] = { 0.0f };
+    f[0] = 1.0f;
 
     if (type == 0)
-        f[1] = 1.0f / tanf(cutoff * 6.2831855f / sr * 0.5f);
+        f[1] = 1.0f / tanf(((cutoff * 6.2831855f) / sr) * 0.5f);
     else if (type == 1)
-        f[1] = tanf(cutoff * 6.2831855f / sr * 0.5f);
+        f[1] = tanf(((cutoff * 6.2831855f) / sr) * 0.5f);
+    f[2] = (float)pow((double)f[1], 2.0);
+    f[3] = (float)pow((double)f[1], 3.0);
+    f[4] = (float)pow((double)f[1], 4.0);
 
-    f[2] = (float)FUN_011e08f0(f[1], 2.0);
-    f[3] = (float)FUN_011e08f0(f[1], 3.0);
-    f[4] = (float)FUN_011e08f0(f[1], 4.0);
-
-    for (int m = 0; m <= order; m++)
-    {
-        float sgn = (type == 0 || (m & 1) == 0) ? 1.0f : -1.0f;
-        self[m] = g_15c412c[order * 5 + m] * sgn;
-
-        float acc = 0.0f;
-        for (int k = 0; k <= order; k++)
-            acc += f[k] * g_15c3f4c[order * 25 + 5 * m + k]
-                       * g_15c3f4c[order * 5 + k] * sgn;
-        self[5 + m] = acc;
+    for (unsigned m = 0; m <= order; m++) {
+        const float sgn = (type == 0 || (m & 1) == 0) ? 1.0f : -1.0f;
+        mB[m] = g_15c4140[order - 1][m] * sgn;
+        mA[m] = 0.0f;
+        for (unsigned k = 0; k <= order; k++)
+            mA[m] += ((f[k] * g_15c3fb0[order - 1][m][k]) * g_15c3f60[order - 1][k]) * sgn;
     }
 
-    float inv = 1.0f / self[5];
-    for (int j = 0; j <= order; j++)
-    {
-        self[j]     *= inv;
-        self[5 + j] *= inv;
+    float inv = 1.0f / mA[0];
+    for (int j = order; j >= 0; j--) {
+        mB[j] *= inv;
+        mA[j] *= inv;
     }
 
     float g = 0.0f;
     float h = 0.0f;
-    for (int j = 0; j <= order; j++)
-    {
-        float sgn = (type == 0 || (j & 1) == 0) ? 1.0f : -1.0f;
-        g += sgn * self[5 + j];
-        h += sgn * self[j];
+    for (unsigned j = 0; j <= order; j++) {
+        const float sgn = (type == 0 || (j & 1) == 0) ? 1.0f : -1.0f;
+        g += mA[j] * sgn;
+        h += mB[j] * sgn;
     }
 
     float ratio = g / h;
-    for (int j = 0; j <= order; j++)
-        self[j] *= ratio;
+    for (unsigned j = 0; j <= order; j++) {
+        float& value = mB[j];
+        value *= ratio;
+    }
 }
+#pragma function(memset)
 
 
 // @ 0x01160e00
@@ -1061,8 +1059,9 @@ extern "C" void MixBlockLinear(int n, float scale, float* coef, float* a, float*
 extern "C" void MixBlockCross(int n, float g0, float g1, float* acc,
                               float* e, float* f, float* g, float* out, float* out2)
 {
+    const float one = 1.0f;
     for (int i = 0; i < n; ++i) {
-        out[i] = (1.0f - g[i]) * g0 * e[i] + g[i] * g1 * f[i] + acc[i];
+        out[i] = g0 * (one - g[i]) * *(e + i) + g[i] * f[i] * g1 + acc[i];
         out2[i] = (1.0f - g[i]) * e[i] + g[i] * f[i];
     }
 }
@@ -1432,42 +1431,101 @@ void TerrainBrush::FillWeightMap(int tileIndex, float* dst)
     }
 }
 
+// Puts the lines of short blocks back in frequency order, the three windows side by side (ISO 11172-3 reorder).
 // @ 0x01165820
 void CSubbandDecoder::Reorder(int gr, int ch, float* src, float* dst)
 {
+    const float* in = src;
+    float* output = dst;
     SubbandEntry* entry = &mEntries[ch + 2 * gr];
-    if (!(entry->windowSwitchingFlag && entry->blockType == 2))
+    if (!entry->windowSwitchingFlag || entry->blockType != 2)
         return;
-
     if (entry->mixedBlockFlag) {
-        for (int i = 0; i < 36; i++)
-            dst[i] = src[i];
-
-        const uint8_t* sfb = g_sfBandIndex_14d6fd0[samplingFrequency].cols;
-        for (int b = 3; b < 13; b++) {
-            int start = sfb[b];
-            int width = sfb[b + 1] - start;
-            int base = 3 * start;
-            for (int j = 0; j < width; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[base + 3 * j + win] = src[base + win * width + j];
+        int sfb;
+        int start;
+        int lines;
+        int index;
+        int srcLine;
+        unsigned count;
+        unsigned out;
+        unsigned from;
+        unsigned to;
+        for (index = 0; index < 36; index++)
+            dst[index] = src[index];
+        for (sfb = 3, start = g_sfBandIndex_14d6fd0[samplingFrequency].cols[3], lines = g_sfBandIndex_14d6fd0[samplingFrequency].cols[4] - start; sfb < 13;
+             sfb++, start = g_sfBandIndex_14d6fd0[samplingFrequency].cols[sfb], lines = g_sfBandIndex_14d6fd0[samplingFrequency].cols[sfb + 1] - start) {
+            srcLine = start * 3;
+            for (count = 0, out = 0; count < lines; count++, out += 3) {
+                from = srcLine + count;
+                to = srcLine + out;
+                output[to] = in[from];
+                from += lines;
+                to++;
+                output[to] = in[from];
+                from += lines;
+                to++;
+                output[to] = in[from];
+            }
         }
     } else {
-        for (int b = 0; b < 3; b++)
-            for (int j = 0; j < 4; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[12 * b + 3 * j + win] = src[12 * b + 4 * win + j];
-
-        int base = 36;
+        int sfb;
+        int lines;
+        int freq;
+        int srcLine;
+        int dstLine;
         const uint8_t* widths = g_reorderWidths + samplingFrequency * 10;
-        for (int s = 0; s < 10; s++) {
-            int width = widths[s];
-            if (width <= 0)
-                continue;
-            for (int j = 0; j < width; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[base + 3 * j + win] = src[base + win * width + j];
-            base += 3 * width;
+        dst[0] = src[0];
+        dst[1] = src[4];
+        dst[2] = src[8];
+        dst[3] = src[1];
+        dst[4] = src[5];
+        dst[5] = src[9];
+        dst[6] = src[2];
+        dst[7] = src[6];
+        dst[8] = src[10];
+        dst[9] = src[3];
+        dst[10] = src[7];
+        dst[11] = src[11];
+        dst[12] = src[12];
+        dst[13] = src[16];
+        dst[14] = src[20];
+        dst[15] = src[13];
+        dst[16] = src[17];
+        dst[17] = src[21];
+        dst[18] = src[14];
+        dst[19] = src[18];
+        dst[20] = src[22];
+        dst[21] = src[15];
+        dst[22] = src[19];
+        dst[23] = src[23];
+        dst[24] = src[24];
+        dst[25] = src[28];
+        dst[26] = src[32];
+        dst[27] = src[25];
+        dst[28] = src[29];
+        dst[29] = src[33];
+        dst[30] = src[26];
+        dst[31] = src[30];
+        dst[32] = src[34];
+        dst[33] = src[27];
+        dst[34] = src[31];
+        dst[35] = src[35];
+        for (sfb = 0, srcLine = 36, dstLine = 36; sfb < 10; sfb++) {
+            lines = widths[sfb];
+            const int twice = lines * 2;
+            for (freq = 0; freq < lines; freq += 2) {
+                const float* a = src + srcLine;
+                float* b = dst + dstLine;
+                b[0] = a[0];
+                b[1] = a[lines];
+                b[2] = a[twice];
+                b[3] = a[1];
+                b[4] = a[lines + 1];
+                b[5] = a[twice + 1];
+                srcLine += 2;
+                dstLine += 6;
+            }
+            srcLine += twice;
         }
     }
 }
@@ -1475,26 +1533,24 @@ void CSubbandDecoder::Reorder(int gr, int ch, float* src, float* dst)
 // @ 0x01165d00
 void CSubbandDecoder::Antialias(int gr, int ch, float* xr)
 {
-    SubbandEntry* entry = &mEntries[ch + 2 * gr];
+    SubbandEntry* gi = &mEntries[ch + 2 * gr];
+
+    if (gi->windowSwitchingFlag && gi->blockType == 2 && !gi->mixedBlockFlag)
+        return;
+
     float* end;
+    if (gi->windowSwitchingFlag && gi->mixedBlockFlag && gi->blockType == 2)
+        end = xr + 18;
+    else
+        end = xr + 558;
 
-    if (entry->windowSwitchingFlag) {
-        if (entry->blockType == 2 && entry->mixedBlockFlag == 0)
-            return;
-        if (entry->windowSwitchingFlag && entry->mixedBlockFlag && entry->blockType == 2)
-            end = xr + 0x12;
-        else
-            end = xr + 0x22e;
-    } else {
-        end = xr + 0x22e;
-    }
-
-    for (float* p = xr + 0x12; p <= end; p += 0x12) {
+    for (float* p = xr; p < end; p += 18) {
         for (int ss = 0; ss < 8; ss++) {
-            float u = p[-1 - ss];
-            float v = p[ss];
-            p[-1 - ss] = u * g_antialiasCs[ss] - v * g_antialiasCa[ss];
-            p[ss]      = v * g_antialiasCs[ss] - u * g_antialiasCaPos_14cba4c[7 - ss];
+            float* u = p + 17 - ss;
+            float* __restrict d = p + 18 + ss;
+            float bu = *u;
+            *u = *u * g_antialiasCs[ss] - *d * g_antialiasCa[ss];
+            *d = *d * g_antialiasCs[ss] + bu * g_antialiasCa[ss];
         }
     }
 }

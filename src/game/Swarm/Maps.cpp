@@ -16,6 +16,8 @@ extern const uint32_t kBlankMapPixels[5] = {0, 0, 0, 0, 0};
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+#include "cSPVector4.h"
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
@@ -53,7 +55,8 @@ struct MapInfoMid : IRefObj, B4 {    // 0x40 bytes
     MapInfoMid() { mB1c = false; mI20 = 0; mI24 = 0; mF28 = 1.0f; mF2c = 1.0f; mI30 = 0;
                    mOwnsItem = false; mpItem = 0; mB3c = false; }
     virtual void Apply() = 0;
-    // @ 0x00a77f50  (deleting dtor of MapInfoMid)
+    // @ 0x00a77f50
+    // (deleting dtor of MapInfoMid)
     virtual ~MapInfoMid() { if (mpItem && mOwnsItem) mpItem->v7(mI30); }
 };
 struct MapInfoD2 : MapInfoMid {  // 0x44 bytes
@@ -81,11 +84,21 @@ struct MapInfoD0 : MapInfoMid {  // 0x50 bytes; used for kinds 2/3
     uint32_t x[4];
     MapInfoD0();                                         // 0x00a77ef0
     virtual void Apply(); };
+struct MapFlags {                // the 10 option bits of a map description
+    uint32_t mWord;
+    bool test(unsigned bit) const {
+        const uint32_t mask = 1u << bit;
+        bool set = false;
+        if (bit < 10)
+            set = (mWord & mask) != 0;
+        return set;
+    }
+};
 struct MapDescription {
     virtual void d0();
     uint32_t mField4;          // +4
     uint32_t mA8, mAC;         // +8, +0xc  (read as one 64-bit id)
-    uint32_t mFlags;           // +0x10
+    MapFlags mFlags;           // +0x10
     uint32_t mKind;            // +0x14
     int      mI18, mI1c;       // +0x18, +0x1c
     float    mV20[4];          // +0x20 (16 bytes read raw)
@@ -135,7 +148,16 @@ virtual void c33();
 };
 struct RefHolder {
     IRefObj* p;
-    RefHolder& operator=(IRefObj* o);   // 0x00b5f950 (out of line)
+    // 0x00b5f950, out of line in retail; its body has to be visible for callers to keep p in a register.
+    __declspec(noinline) RefHolder& operator=(IRefObj* o) {
+        if (o != p) {
+            IRefObj* const old = p;
+            if (o) o->AddRef();
+            p = o;
+            if (old) old->Release();
+        }
+        return *this;
+    }
     ~RefHolder() { if (p) p->Release(); }
 };
 static inline bool BitAt(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
@@ -201,7 +223,6 @@ struct cMapInfo {
     void   NormalizeRound();                                 // 0x00a75270
 
     Vec4   UnpackColor(int packed, uint32_t a);              // 0x00a754f0
-    int    ClassifyOrientation(const float* n, int* out);    // 0x00a75560
 
     void   SetVec3(float* out, uint32_t a);                  // 0x00a756a0 (stdcall)
     float* MulScale(float* out, float* s);                   // 0x00a756d0
@@ -264,7 +285,7 @@ struct cMapInfo_s00a7_5dd0 {
     void   SampleColor(float* out, const float* p);             // 0x00a76240
     void   Init9(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6);  // 0x00a76420
     float  SampleBit(const float* p);                           // 0x00a764c0
-    void   SampleNormal(float* out, const float* p);            // 0x00a765f0
+    cSPVector3 SampleNormal(const float* p);                    // 0x00a765f0
     float* SampleTangent(float* out, uint32_t a);               // 0x00a76970
     void   SampleScalar4(float* out, uint32_t a);               // 0x00a76990
     void   Init12(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner); // 0x00a769b0
@@ -292,10 +313,10 @@ struct IValue {
     virtual void  v14();
     virtual bool  Test(float* p);                             // +0x18
     virtual bool  Empty();                                    // +0x1c
-    virtual float Scale(float x);                             // +0x20
-    virtual float* EvalVec3(float* out, int id);              // +0x24
-    virtual float* EvalVec4(float* out, int id);              // +0x28
-    virtual float* EvalVec4b(float* out, int id);             // +0x2c
+    virtual float Scale(float* p);                            // +0x20
+    virtual cSPVector3 EvalVec3(int id);                      // +0x24
+    virtual cSPVector3 EvalVec4(int id);                      // +0x28
+    virtual cSPVector4 EvalVec4b(int id);                     // +0x2c
 };
 struct IPxSource : IRefObj {
     virtual void v08();
@@ -309,11 +330,13 @@ struct IPxSource : IRefObj {
     virtual void v28();
     virtual IValue* Fetch(uint32_t a, uint32_t b);   // slot 0x2c
 };
-struct SwarmRef : IRefObj {
+// The constructor stores both vtables and clears the count itself, in its own order.
+struct __declspec(novtable) SwarmRef {
+    virtual void AddRef();
+    virtual void Release();
     int      mRefCount;     // +0x04
-    SwarmRef() { mRefCount = 0; }
 };
-struct MapInfo : SwarmRef {
+struct __declspec(novtable) MapInfo : SwarmRef {
     uint32_t m08;                       // +0x08
     uint32_t m0c;                       // +0x0c
     uint32_t m10;                       // +0x10  nesting counter (AddRef/Release)
@@ -343,7 +366,7 @@ struct MapInfo : SwarmRef {
     void GetRect(float* out);                                         // 0x00a76fb0
     bool ContainsPoint(float* p);                                     // 0x00a77020
     bool IsEmpty();                                                   // 0x00a770a0
-    float Eval(float x);                                              // 0x00a77100
+    float Eval(float* p);                                             // 0x00a77100
     float* EvalVec3(float* out, int id);                              // 0x00a77250
     float* EvalVec4(float* out, int id);                              // 0x00a775a0
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
@@ -412,47 +435,39 @@ extern "C" void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b) throw(...)
 }
 }}
 
-// Declarations the functions below use (from _at_00a70000.cpp).
-extern const float DAT_01471064;
-
-extern const float DAT_01485378;
-
-extern const float DAT_01485720;
-
 namespace EA {
 namespace Swarm {
 // @ 0x00a75560
-int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv)
+// Finds which face of a cube map a direction hits, and where on that face, both coordinates in [0, 1].
+void __cdecl ClassifyOrientation(const float* direction, int* face, float* faceU, float* faceV)
 {
-    float ax = n[0], ay = n[1], az = n[2];
-    float aax = ax < 0 ? -ax : ax;
-    float aay = ay < 0 ? -ay : ay;
-    float aaz = az < 0 ? -az : az;
+    float absX = fabsf(direction[0]);
+    float absY = fabsf(direction[1]);
+    float absZ = fabsf(direction[2]);
     float u, v;
-    int cls;
-    if (aaz >= aax && aaz >= aay) {
-        u = -(ax / az);
-        v = ay / aaz;
-        cls = (az < DAT_01485378) ? 2 : 0;
-        *out = cls;
-    } else if (aay >= aax) {
-        u = ax / aay;
-        v = az / ay;
-        cls = (ay < DAT_01485378) ? 1 : 3;
-        *out = cls;
+    int axis;
+    if (absZ >= absX && absZ >= absY) {
+        axis = 2;
+        u = -(direction[0] / direction[axis]);
+        v = direction[1] / absZ;
+        *face = (direction[axis] >= 0.0f) ? 0 : 2;
+    } else if (absY >= absX) {
+        axis = 1;
+        u = direction[0] / absY;
+        v = direction[2] / direction[axis];
+        *face = (direction[axis] >= 0.0f) ? 3 : 1;
     } else {
-        u = az / aax;
-        v = ay / ax;
-        cls = (ax < DAT_01485378) ? 5 : 4;
-        *out = cls;
-        if (cls == 4) {
+        axis = 0;
+        u = direction[2] / absX;
+        v = direction[1] / direction[axis];
+        *face = (direction[axis] >= 0.0f) ? 4 : 5;
+        if (*face == 4) {
             u = -u;
             v = -v;
         }
     }
-    *pu = (u + DAT_01485720) * DAT_01471064;
-    *pv = (v + DAT_01485720) * DAT_01471064;
-    return cls;
+    *faceU = (u + 1.0f) * 0.5f;
+    *faceV = (v + 1.0f) * 0.5f;
 }
 }}
 
@@ -708,13 +723,11 @@ void cMapInfo::NormalizeVec(float* out, uint32_t a)
 // Declarations the functions below use (from _at_00a70000.cpp).
 namespace EA {
 namespace Swarm {
-static __forceinline float Clamp01(float v)
-{
-    __m128 x = _mm_set_ss(v);
-    x = _mm_max_ss(x, _mm_setzero_ps());
-    x = _mm_min_ss(x, _mm_set_ss(1.0f));
-    return _mm_cvtss_f32(x);
-}
+static inline Vec4 MakeVec4(float x, float y, float z, float w) { Vec4 r = { x, y, z, w }; return r; }
+static inline Vec4 operator-(const Vec4& a, const Vec4& b) { return MakeVec4(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+static inline Vec4 operator+(const Vec4& a, const Vec4& b) { return MakeVec4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+static inline Vec4 operator*(const Vec4& a, float t) { return MakeVec4(a.x * t, a.y * t, a.z * t, a.w * t); }
+static inline Vec4 LerpColor(const Vec4& a, const Vec4& b, float t) { return a + (b - a) * t; }
 }}
 
 extern float g_SinFreq;
@@ -735,22 +748,26 @@ void cMapInfo_s00a7_5dd0::SampleColorClamp(float* out, const float* p)
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
     cMapInfo* map = (cMapInfo*)this;
-    Vec4 va = map->UnpackColor(cx, cy);
-    Vec4 vb = map->UnpackColor(cx, cy + 1);
-    float* a = &va.x;
-    float* b = &vb.x;
-    for (int i = 0; i < 4; ++i)
-        b[i] = (b[i] - a[i]) * fx + a[i];
 
-    Vec4 vc = map->UnpackColor(cx + 1, cy);
-    Vec4 vd = map->UnpackColor(cx + 1, cy + 1);
-    float* c = &vc.x;
-    float* d = &vd.x;
-    for (int i = 0; i < 4; ++i)
-        out[i] = ((((d[i] - c[i]) * fx + c[i]) - b[i]) * fy + b[i]) * (1.0f / 254.0f);
-
-    for (int i = 0; i < 3; ++i)
-        out[i] = Clamp01(out[i]);
+    Vec4 top, bot;
+    {
+        Vec4 a = map->UnpackColor(cx, cy);
+        Vec4 b = map->UnpackColor(cx, cy + 1);
+        top = LerpColor(a, b, fx);
+    }
+    {
+        Vec4 a = map->UnpackColor(cx + 1, cy);
+        Vec4 b = map->UnpackColor(cx + 1, cy + 1);
+        bot = LerpColor(a, b, fx);
+    }
+    Vec4 color = LerpColor(top, bot, fy);
+    out[0] = color.x * (1.0f / 254.0f);
+    out[1] = color.y * (1.0f / 254.0f);
+    out[2] = color.z * (1.0f / 254.0f);
+    out[3] = color.w * (1.0f / 254.0f);
+    out[0] = SseClamp(out[0], 0.0f, 1.0f);
+    out[1] = SseClamp(out[1], 0.0f, 1.0f);
+    out[2] = SseClamp(out[2], 0.0f, 1.0f);
 }
 }}
 
@@ -788,6 +805,13 @@ extern float g_HalfPi;
 
 namespace EA {
 namespace Swarm {
+// The map is one 32-bit pixel per texel, alpha in the top byte.
+struct MapPixel { uint8_t b, g, r, a; };
+static inline float GetMapAlpha(const cMapInfo_s00a7_5dd0& map, int x, int y)
+{
+    return ((const MapPixel*)map.mpPixels40)[(int)map.m20 * y + x].a;
+}
+
 // @ 0x00a76110
 float cMapInfo_s00a7_5dd0::SampleAlpha(const float* p)
 {
@@ -795,19 +819,9 @@ float cMapInfo_s00a7_5dd0::SampleAlpha(const float* p)
     float fx, fy;
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
-    int stride = (int)m20;
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int i0 = stride * cx + cy;
-    int i1 = stride * (cx + 1) + cy;
-
-    float A = (float)q[i0 * 4 + 3];
-    float B = (float)q[i1 * 4 + 3];
-    float C = (float)q[i0 * 4 + 7];
-    float D = (float)q[i1 * 4 + 7];
-
-    float R = (B - A) * fx + A;
-    float S = (D - C) * fx + C;
-    return ((R - S) * fy + R) * (1.0f / 255.0f);
+    float top = Lerp_a75960(GetMapAlpha(*this, cx, cy), GetMapAlpha(*this, cx, cy + 1), fx);
+    float bot = Lerp_a75960(GetMapAlpha(*this, cx + 1, cy), GetMapAlpha(*this, cx + 1, cy + 1), fx);
+    return Lerp_a75960(top, bot, fy) * (1.0f / 255.0f);
 }
 }}
 
@@ -852,19 +866,23 @@ void cMapInfo_s00a7_5dd0::SampleColor(float* out, const float* p)
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
     cMapInfo* map = (cMapInfo*)this;
-    Vec4 va = map->UnpackColor(cx, cy);
-    Vec4 vb = map->UnpackColor(cx, cy + 1);
-    float* a = &va.x;
-    float* b = &vb.x;
-    for (int i = 0; i < 4; ++i)
-        b[i] = (b[i] - a[i]) * fx + a[i];
 
-    Vec4 vc = map->UnpackColor(cx + 1, cy);
-    Vec4 vd = map->UnpackColor(cx + 1, cy + 1);
-    float* c = &vc.x;
-    float* d = &vd.x;
-    for (int i = 0; i < 4; ++i)
-        out[i] = ((((d[i] - c[i]) * fx + c[i]) - b[i]) * fy + b[i]) * (1.0f / 255.0f);
+    Vec4 top, bot;
+    {
+        Vec4 a = map->UnpackColor(cx, cy);
+        Vec4 b = map->UnpackColor(cx, cy + 1);
+        top = LerpColor(a, b, fx);
+    }
+    {
+        Vec4 a = map->UnpackColor(cx + 1, cy);
+        Vec4 b = map->UnpackColor(cx + 1, cy + 1);
+        bot = LerpColor(a, b, fx);
+    }
+    Vec4 color = LerpColor(top, bot, fy);
+    out[0] = color.x * (1.0f / 255.0f);
+    out[1] = color.y * (1.0f / 255.0f);
+    out[2] = color.z * (1.0f / 255.0f);
+    out[3] = color.w * (1.0f / 255.0f);
 }
 }}
 
@@ -931,58 +949,57 @@ extern float g_HalfPi;
 
 namespace EA {
 namespace Swarm {
+// the smaller and the larger of two texel coordinates
+static inline const int& MinInt(const int& a, const int& b) { return a < b ? a : b; }
+static inline const int& MaxInt(const int& a, const int& b) { return a > b ? a : b; }
+static inline float Length_a765f0(const cSPVector3& v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+static inline void Normalize_a765f0(cSPVector3& v)
+{
+    const float inv = 1.0f / Length_a765f0(v);
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+}
 // @ 0x00a765f0
-void cMapInfo_s00a7_5dd0::SampleNormal(float* out, const float* p)
+cSPVector3 cMapInfo_s00a7_5dd0::SampleNormal(const float* p)
 {
     int cx, cy;
     float fx, fy;
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int stride = m44;
+    const int x0 = MaxInt(cx - 1, 0);
+    const int x1 = MinInt(cx + 1, m20 - 1);
+    const int x2 = MinInt(cx + 2, m20 - 1);
+    const int above = cy - 1;
+    const int y0 = MaxInt(above, 0);
+    const int y1 = MinInt(cy + 1, m24 - 1);
+    const int y2 = MinInt(cy + 2, m24 - 1);
+    const int y = cy;
+    const int x = cx;
 
-    int cols = (int)m20;
-    int rows = (int)m24;
-    int c0 = cx - 1; if (c0 < 0) c0 = 0;
-    int c1 = cx + 1; if (c1 >= cols - 1) c1 = cols - 1;
-    int c2 = cx + 2; if (c2 >= cols - 1) c2 = cols - 1;
-    int r0 = cy - 1; if (r0 < 0) r0 = 0;
-    int r1 = cy + 1; if (r1 >= rows - 1) r1 = rows - 1;
-    int r2 = cy + 2; if (r2 >= rows - 1) r2 = rows - 1;
+    const float s11 = GetMapBit(*this, x, y);
+    const float s12 = GetMapBit(*this, x, y1);
+    const float s10 = GetMapBit(*this, x, y0);
+    const float s13 = GetMapBit(*this, x, y2);
+    const float dy0 = Lerp_a75960(s12 - s10, s13 - s11, fy);
 
-#define BIT(col, row) ((float)((q[(row) * stride + ((col) >> 3)] >> ((col) & 7)) & 1))
+    const float s21 = GetMapBit(*this, x1, y);
+    const float s22 = GetMapBit(*this, x1, y1);
+    const float s20 = GetMapBit(*this, x1, y0);
+    const float s23 = GetMapBit(*this, x1, y2);
+    const float dy1 = Lerp_a75960(s22 - s20, s23 - s21, fy);
 
-    float A  = BIT(cx, cy);
-    float B  = BIT(cx, r1);
-    float C  = BIT(cx, r0);
-    float L  = BIT(cx, r2);
-    float D  = BIT(c1, cy);
-    float E  = BIT(c1, r1);
-    float F  = BIT(c1, r0);
-    float J2 = BIT(c1, r2);
-    float G  = BIT(c0, cy);
-    float H  = BIT(c0, r1);
-    float I  = BIT(c2, cy);
-    float P  = BIT(c2, r1);
+    const float s01 = GetMapBit(*this, x0, y);
+    const float s31 = GetMapBit(*this, x2, y);
+    const float dx0 = Lerp_a75960(s21 - s01, s31 - s11, fx);
 
-    float t1 = B - C;
-    float t2 = ((L - A) - t1) * fy + t1;
-    float t3 = E - F;
-    float t4 = ((I - A) - (D - G)) * fx + (D - G);
-    float t5 = E - H;
+    const float s02 = GetMapBit(*this, x0, y1);
+    const float s32 = GetMapBit(*this, x2, y1);
+    const float dx1 = Lerp_a75960(s22 - s02, s32 - s12, fx);
 
-    float nx = (((((P - B) - t5) * fx + t5) - t4) * fy + t4) * mScaleX * -0.5f;
-    float ny = (((((J2 - D) - t3) * fy + t3) - t2) * fx + t2) * mScaleY * -0.5f;
-
-    out[0] = nx;
-    out[1] = ny;
-    out[2] = 1.0f;
-
-    float len = 1.0f / sqrtf(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
-    out[2] = len;
-    out[0] = nx * len;
-    out[1] = ny * len;
-#undef BIT
+    cSPVector3 normal(Lerp_a75960(dx0, dx1, fy) * mScaleX * -0.5f, Lerp_a75960(dy0, dy1, fx) * mScaleY * -0.5f, 1.0f);
+    Normalize_a765f0(normal);
+    return normal;
 }
 }}
 
@@ -1099,7 +1116,6 @@ float* cMapInfo_s00a7_5dd0::SampleVec3(float* out, uint32_t a)
 }
 }}
 
-// @ 0x00a76cf0
 extern "C" char g_1457620[];    // 0x01457620 Swarm::MapInfo vtable
 extern "C" char g_145761c[];    // 0x0145761c Swarm::MapInfo second vtable pointer
 
@@ -1131,15 +1147,16 @@ float cMapInfo_s00a7_5dd0::SampleByteOriented(const float* p)
 }
 }}
 
+// @ 0x00a76cf0
 __declspec(noinline) MapInfo::MapInfo()
 {
     *(void* volatile*)((char*)this + 4) = ((char*)kRefCountBaseVtbl);   // GmeRefCount base subobject
-    m08 = 0;
+    *(volatile uint32_t*)&m08 = 0;
     *(void* volatile*)this = g_1457620;
     *(void* volatile*)((char*)this + 4) = g_145761c;
     m0c = 0;
     m10 = 0;
-    m14 = 1;
+    *(volatile uint32_t*)&m14 = 1;
     m28 = 0xffffffff;
     m2c = 0xffffffff;
     m30 = 0xffffffff;
@@ -1157,11 +1174,13 @@ __declspec(noinline) MapInfo::MapInfo()
     m60 = g_1676da0;
     m64 = g_1676da4;
     m68 = g_1676da8;
-    m6c = g_1676dac;
+    float last = g_1676dac;
     mp70 = 0;
     mp74 = 0;
     mp78 = 0;
-    mp7c = 0;}
+    m6c = last;
+    mp7c = 0;
+}
 
 // Declarations the functions below use (from _at_00a70000.cpp).
 namespace EA {
@@ -1234,11 +1253,11 @@ extern "C" extern float g_1676d80;
 
 extern "C" extern float g_1676d84;
 
-extern "C" extern const float kPathTwo;
+extern const float kPathTwo;
 
 extern "C" void  Normalize3(float* out, const float* v) throw(...);
 
-extern "C" void  MaxVector3(float* out, const float* a, const float* b) throw(...);
+extern "C" __declspec(noalias) void MaxVector3(float* out, const float* a, const float* b) throw(...);
 
 extern const float kRadScale;
 
@@ -1381,234 +1400,244 @@ bool MapInfo::IsEmpty()
         && ((v = mp74) == 0 || v->Empty())
         && ((v = mp78) == 0 || v->Empty());}
 
+inline const float& Min_00a77100(const float& a, const float& b) { return a > b ? b : a; }
+inline const float& Max_00a77100(const float& a, const float& b) { return b > a ? b : a; }
+
 // @ 0x00a77100
-float MapInfo::Eval(float x)
+float MapInfo::Eval(float* p)
 {
     float a, b, c;
-    if (mp70) a = (float)mp70->Scale(x);
-    else       a = m40;
-    if (mp74) b = (float)mp74->Scale(x);
-    else       b = m50;
-    if (mp78) c = (float)mp78->Scale(x);
-    else       c = m60;
+    if (IValue* v = mp70) a = v->Scale(p); else a = m40;
+    if (IValue* v = mp74) b = v->Scale(p); else b = m50;
+    if (IValue* v = mp78) c = v->Scale(p); else c = m60;
 
     switch (m14) {
     case 0: return a;
-    case 1: return b + a;
-    case 2: return b * a;
+    case 1: return a + b;
+    case 2: return a * b;
     case 3: return a - b;
-    case 4: return a > b ? b : a;
-    case 5: return b > a ? b : a;
-    case 6: return c + b * a;
-    default: return 0.0f;
+    case 4: return Min_00a77100(a, b);
+    case 5: return Max_00a77100(a, b);
+    case 6: return a * b + c;
     }
+    return 0.0f;
+}
+
+// One direction input of an operation map: the value of the connected map, or the constant when none is connected.
+static inline cSPVector3 EvalDirectionInput(IValue* map, int id, const cSPVector3& constant)
+{
+    cSPVector3 value;
+    if (map)
+        value = map->EvalVec3(id);
+    else
+        value = constant;
+    return value;
 }
 
 // @ 0x00a77250
 float* MapInfo::EvalVec3(float* out, int id)
 {
-    int a[3], b[3], c[3];
-    if (mp70) {
-        int* r = (int*)mp70->EvalVec3((float*)a, id);
-        a[0] = r[0]; a[1] = r[1]; a[2] = r[2];
-    } else if (m14 == 6 || m14 == 2) {
-        float x = m40;
-        ((float*)a)[0] = x;
-        ((float*)a)[1] = x;
-        ((float*)a)[2] = 1.0f;
-    } else {
-        ((float*)a)[0] = m40; ((float*)a)[1] = m44; ((float*)a)[2] = m48;
-    }
-    if (mp74) {
-        int* r = (int*)mp74->EvalVec3((float*)b, id);
-        b[0] = r[0]; b[1] = r[1]; b[2] = r[2];
-    } else if (m14 == 6 || m14 == 2) {
-        float x = m50;
-        ((float*)b)[0] = x;
-        ((float*)b)[1] = x;
-        ((float*)b)[2] = 1.0f;
-    } else {
-        ((float*)b)[0] = m50; ((float*)b)[1] = m54; ((float*)b)[2] = m58;
-    }
-    if (mp78) {
-        int* r = (int*)mp78->EvalVec3((float*)c, id);
-        c[0] = r[0]; c[1] = r[1]; c[2] = r[2];
-    } else {
-        ((float*)c)[0] = m60; ((float*)c)[1] = m64; ((float*)c)[2] = m68;
-    }
-    float* fa = (float*)a; float* fb = (float*)b; float* fc = (float*)c;
+    cSPVector3 a;
+    if (IValue* map = mp70)
+        a = map->EvalVec3(id);
+    else if (m14 == 6 || m14 == 2)
+        a = cSPVector3(m40, m40, 1.0f);  // a product scales the plane only
+    else
+        a = (const cSPVector3&)m40;
+    cSPVector3 b;
+    if (IValue* map = mp74)
+        b = map->EvalVec3(id);
+    else if (m14 == 6 || m14 == 2)
+        b = cSPVector3(m50, m50, 1.0f);
+    else
+        b = (const cSPVector3&)m50;
+    const cSPVector3 c(EvalDirectionInput(mp78, id, (const cSPVector3&)m60));
     switch (m14) {
     case 0:
-        out[0] = fa[0]; out[1] = fa[1]; out[2] = fa[2];
-        break;
+        out[0] = a.x;
+        out[1] = a.y;
+        out[2] = a.z;
+        return out;
     case 1: {
-        float t[3];
-        t[0] = fb[0] + fa[0]; t[1] = fb[1] + fa[1]; t[2] = fb[2] + fa[2];
-        Normalize3(out, t);
-        break; }
-    case 2: {
-        float t[3];
-        t[0] = fb[0] * fa[0]; t[1] = fb[1] * fa[1]; t[2] = fb[2] * fa[2];
-        Normalize3(out, t);
-        break; }
-    case 3: {
-        float t[3];
-        t[0] = fa[0] - fb[0]; t[1] = fa[1] - fb[1]; t[2] = fa[2] - fb[2];
-        Normalize3(out, t);
-        break; }
-    case 4:
-        EA::Swarm::cMapInfo_SortRect2(out, fb, fa);
-        break;
-    case 5:
-        MaxVector3(out, fb, fa);
-        break;
-    case 6: {
-        float t[3];
-        t[0] = fb[0] * fa[0] + fc[0];
-        t[1] = fc[1] + fb[1] * fa[1];
-        t[2] = fc[2] + fb[2] * fa[2];
-        Normalize3(out, t);
-        break; }
-    default:
-        out[0] = g_1676d7c;
-        out[1] = g_1676d80;
-        out[2] = g_1676d84;
-        break;
+        const cSPVector3 sum(b.x + a.x, b.y + a.y, b.z + a.z);
+        Normalize3(out, &sum.x);
+        return out;
     }
+    case 2: {
+        const cSPVector3 product(b.x * a.x, b.y * a.y, b.z * a.z);
+        Normalize3(out, &product.x);
+        return out;
+    }
+    case 3: {
+        const cSPVector3 difference(a.x - b.x, a.y - b.y, a.z - b.z);
+        Normalize3(out, &difference.x);
+        return out;
+    }
+    case 4:
+        EA::Swarm::cMapInfo_SortRect2(out, &a.x, &b.x);
+        return out;
+    case 5:
+        MaxVector3(out, &a.x, &b.x);
+        return out;
+    case 6: {
+        const cSPVector3 product(b.x * a.x, b.y * a.y, b.z * a.z);
+        const cSPVector3 sum(c.x + product.x, product.y + c.y, product.z + c.z);
+        Normalize3(out, &sum.x);
+        return out;
+    }
+    }
+    out[0] = g_1676d7c;
+    out[1] = g_1676d80;
+    out[2] = g_1676d84;
     return out;
+}
+
+// One input of an operation map: the value of the connected map, or the constant when none is connected.
+static inline cSPVector3 EvalVectorInput(IValue* map, int id, const cSPVector3& constant)
+{
+    cSPVector3 value;
+    if (map)
+        value = map->EvalVec4(id);
+    else
+        value = constant;
+    return value;
 }
 
 // @ 0x00a775a0
 float* MapInfo::EvalVec4(float* out, int id)
 {
-    float a[3], b[3], c[3];
-    if (mp70) {
-        float tmp[3];
-        float* r = (float*)mp70->EvalVec4(tmp, id);
-        a[0] = r[0]; a[1] = r[1]; a[2] = r[2];
-    } else {
-        a[0] = m40; a[1] = m44; a[2] = m48;
-    }
-    if (mp74) {
-        float tmp[3];
-        float* r = (float*)mp74->EvalVec4(tmp, id);
-        b[0] = r[0]; b[1] = r[1]; b[2] = r[2];
-    } else {
-        b[0] = m50; b[1] = m54; b[2] = m58;
-    }
-    if (mp78) {
-        float tmp[3];
-        float* r = (float*)mp78->EvalVec4(tmp, id);
-        c[0] = r[0]; c[1] = r[1]; c[2] = r[2];
-    } else {
-        c[0] = m60; c[1] = m64; c[2] = m68;
-    }
+    const cSPVector3 a(EvalVectorInput(mp70, id, (const cSPVector3&)m40));
+    const cSPVector3 b(EvalVectorInput(mp74, id, (const cSPVector3&)m50));
+    const cSPVector3 c(EvalVectorInput(mp78, id, (const cSPVector3&)m60));
     switch (m14) {
     case 0:
-        out[0] = a[0]; out[1] = a[1]; out[2] = a[2];
-        break;
+        out[0] = a.x;
+        out[1] = a.y;
+        out[2] = a.z;
+        return out;
     case 1:
-        out[0] = b[0] + a[0]; out[1] = b[1] + a[1]; out[2] = b[2] + a[2];
-        break;
+        out[0] = b.x + a.x;
+        out[1] = b.y + a.y;
+        out[2] = b.z + a.z;
+        return out;
     case 2:
-        out[0] = b[0] * a[0]; out[1] = b[1] * a[1]; out[2] = b[2] * a[2];
-        break;
+        out[0] = b.x * a.x;
+        out[1] = b.y * a.y;
+        out[2] = b.z * a.z;
+        return out;
     case 3:
-        out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2];
-        break;
+        out[0] = a.x - b.x;
+        out[1] = a.y - b.y;
+        out[2] = a.z - b.z;
+        return out;
     case 4:
-        EA::Swarm::cMapInfo_SortRect2(out, b, a);
-        break;
+        EA::Swarm::cMapInfo_SortRect2(out, &a.x, &b.x);
+        return out;
     case 5:
-        MaxVector3(out, b, a);
-        break;
-    case 6:
-        out[0] = b[0] * a[0] + c[0];
-        out[1] = c[1] + b[1] * a[1];
-        out[2] = c[2] + b[2] * a[2];
-        break;
-    default:
-        out[0] = g_1676d7c;
-        out[1] = g_1676d80;
-        out[2] = g_1676d84;
-        break;
+        MaxVector3(out, &a.x, &b.x);
+        return out;
+    case 6: {
+        const cSPVector3 product(b.x * a.x, b.y * a.y, b.z * a.z);
+        out[0] = c.x + product.x;
+        out[1] = product.y + c.y;
+        out[2] = product.z + c.z;
+        return out;
     }
+    }
+    out[0] = g_1676d7c;
+    out[1] = g_1676d80;
+    out[2] = g_1676d84;
     return out;
+}
+
+// The same for a four-component input.
+static inline cSPVector4 EvalColorInput(IValue* map, int id, const cSPVector4& constant)
+{
+    cSPVector4 value;
+    if (map)
+        value = map->EvalVec4b(id);
+    else
+        value = constant;
+    return value;
 }
 
 // @ 0x00a77830
 float* MapInfo::EvalVec4b(float* out, int id)
 {
-    float a[4], b[4], c[4];
-    if (mp70) {
-        float tmp[4];
-        float* r = (float*)mp70->EvalVec4b(tmp, id);
-        a[0] = r[0]; a[1] = r[1]; a[2] = r[2]; a[3] = r[3];
-    } else {
-        a[0] = m40; a[1] = m44; a[2] = m48; a[3] = m4c;
-    }
-    if (mp74) {
-        float tmp[4];
-        float* r = (float*)mp74->EvalVec4b(tmp, id);
-        b[0] = r[0]; b[1] = r[1]; b[2] = r[2]; b[3] = r[3];
-    } else {
-        b[0] = m50; b[1] = m54; b[2] = m58; b[3] = m5c;
-    }
-    if (mp78) {
-        float tmp[4];
-        float* r = (float*)mp78->EvalVec4b(tmp, id);
-        c[0] = r[0]; c[1] = r[1]; c[2] = r[2]; c[3] = r[3];
-    } else {
-        c[0] = m60; c[1] = m64; c[2] = m68; c[3] = m6c;
-    }
+    const cSPVector4 a(EvalColorInput(mp70, id, (const cSPVector4&)m40));
+    const cSPVector4 b(EvalColorInput(mp74, id, (const cSPVector4&)m50));
+    const cSPVector4 c(EvalColorInput(mp78, id, (const cSPVector4&)m60));
     switch (m14) {
     case 0:
-        out[0] = a[0]; out[1] = a[1]; out[2] = a[2]; out[3] = a[3];
-        break;
+        out[0] = a.x;
+        out[1] = a.y;
+        out[2] = a.z;
+        out[3] = a.w;
+        return out;
     case 1:
-        out[0] = b[0] + a[0]; out[1] = b[1] + a[1]; out[2] = b[2] + a[2]; out[3] = b[3] + a[3];
-        break;
+        out[0] = b.x + a.x;
+        out[1] = b.y + a.y;
+        out[2] = b.z + a.z;
+        out[3] = b.w + a.w;
+        return out;
     case 2:
-        out[0] = b[0] * a[0]; out[1] = b[1] * a[1]; out[2] = b[2] * a[2]; out[3] = b[3] * a[3];
-        break;
+        out[0] = b.x * a.x;
+        out[1] = b.y * a.y;
+        out[2] = b.z * a.z;
+        out[3] = b.w * a.w;
+        return out;
     case 3:
-        out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; out[3] = a[3] - b[3];
-        break;
+        out[0] = a.x - b.x;
+        out[1] = a.y - b.y;
+        out[2] = a.z - b.z;
+        out[3] = a.w - b.w;
+        return out;
     case 4:
-        EA::Swarm::cMapInfo_SortRect3(out, b, a);
-        break;
+        EA::Swarm::cMapInfo_SortRect3(out, &a.x, &b.x);
+        return out;
     case 5:
-        EA::Swarm::cMapInfo_SortRect3R(out, b, a);
-        break;
-    case 6:
-        out[0] = b[0] * a[0] + c[0];
-        out[1] = c[1] + b[1] * a[1];
-        out[2] = c[2] + b[2] * a[2];
-        out[3] = c[3] + b[3] * a[3];
-        break;
-    default:
-        out[0] = g_1676da0;
-        out[1] = g_1676da4;
-        out[2] = g_1676da8;
-        out[3] = g_1676dac;
-        break;
+        EA::Swarm::cMapInfo_SortRect3R(out, &a.x, &b.x);
+        return out;
+    case 6: {
+        const cSPVector4 product(b.x * a.x, b.y * a.y, b.z * a.z, b.w * a.w);
+        out[0] = c.x + product.x;
+        out[1] = product.y + c.y;
+        out[2] = product.z + c.z;
+        out[3] = product.w + c.w;
+        return out;
     }
+    }
+    out[0] = g_1676da0;
+    out[1] = g_1676da4;
+    out[2] = g_1676da8;
+    out[3] = g_1676dac;
     return out;
 }
 
+struct il2c_vc0_s00a77b70 {
+    virtual void s0();
+};
+struct il2c_vc1_s00a77b70 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00a77b70
 __declspec(noinline) void MapInfo::Set(int kind, float* rect, IPxSource* src)
 {
-    m14 = kind;
-    m18 = rect[0];
-    m1c = rect[1];
-    m20 = rect[2];
-    m24 = rect[3];
-    IPxSource* pOld = mp7c;
-    if (src != pOld) {
-        if (src) src->AddRef();
-        mp7c = src;
-        if (pOld) pOld->Release();
+    m14 = (int)kind;
+    m18 = (float)(*(float*)(char*)rect);
+    m1c = (float)(*(float*)((char*)rect + 4));
+    m20 = (float)(*(float*)((char*)rect + 8));
+    m24 = (float)(*(float*)((char*)rect + 12));
+    int* lq1 = (int*)((char*)this + 124);
+    int t1008 = *lq1;
+    if ((int)src != t1008) {
+        if ((int)src != 0) {
+            ((il2c_vc0_s00a77b70*)src)->s0();
+        }
+        *(int*)&mp7c = (int)src;
+        if (t1008 != 0) {
+            ((il2c_vc1_s00a77b70*)t1008)->s1();
+        }
     }
 }
 
@@ -1639,10 +1668,11 @@ float __stdcall WaveSum(const float* v)
 // @ 0x00a77cc0
 float* __stdcall InvLengthSqScale(float* out, const float* v)
 {
+    const float* __restrict src = v;
     float s = 1.0f / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-    out[0] = v[0] * s;
-    out[1] = v[1] * s;
-    out[2] = v[2] * s;
+    out[0] = src[0] * s;
+    out[1] = src[1] * s;
+    out[2] = src[2] * s;
     return out;
 }
 
@@ -1679,7 +1709,7 @@ void ReadMapDescription(IStream* s, int unused, MapDescription* d)
     EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)&d->mA8, 1, 0);
     int32_t v;
     EA::IO::ReadInt32(s, &v, 1, 0);
-    d->mFlags = v & 0x3ff;
+    d->mFlags.mWord = v & 0x3ff;
     uint8_t b;
     EA::IO::ReadBytes(s, &b, 1);
     d->mKind = b;
@@ -1729,12 +1759,12 @@ void Add(MapDescription* d, IContext* ctx)
     case 3:
         if (d->mType30 != 4) {
             MapInfoD0* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD0();
-            uint32_t f = d->mFlags;
+            uint32_t f = d->mFlags.mWord;
             ((EA::Swarm::cMapInfo*)o)->InitB(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner*)sink, d->mType30, BitAt(f, 1));
             result = o;
         } else {
             MapInfoD2* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD2();
-            uint32_t f = d->mFlags;
+            uint32_t f = d->mFlags.mWord;
             ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init11(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
             result = o;
         }
@@ -1742,19 +1772,19 @@ void Add(MapDescription* d, IContext* ctx)
     case 4:
     case 5: {
         MapInfoD6* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD6();
-        uint32_t f = d->mFlags;
+        uint32_t f = d->mFlags.mWord;
         ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init11(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
         result = o;
         break; }
     case 2: {
         MapInfoD0* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD0();
-        uint32_t f = d->mFlags;
+        uint32_t f = d->mFlags.mWord;
         ((EA::Swarm::cMapInfo*)o)->InitA(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner*)sink, BitAt(f, 1));
         result = o;
         break; }
     case 1: {
         MapInfoD3* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD3();
-        uint32_t f = d->mFlags;
+        uint32_t f = d->mFlags.mWord;
         ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init9(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
         result = o;
         break; }
@@ -1762,24 +1792,23 @@ void Add(MapDescription* d, IContext* ctx)
         MapInfo* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfo();
         o->Set(d->mFlag31, d->mV20, (IPxSource*)sink);
         for (int i = 0; i < 4; ++i) {
-            uint32_t m = 1u << i;
-            if ((unsigned)(i + 2) < 10 && (d->mFlags & _rotl(m, 2)) != 0)
+            if (d->mFlags.test(i + 2))
                 o->SetPoint(i, d->mPairs[i * 2], d->mPairs[i * 2 + 1]);
-            else if ((unsigned)(i + 6) < 10 && (d->mFlags & _rotl(m, 6)) != 0)
+            else if (d->mFlags.test(i + 6))
                 o->SetColor(i, (const EA::Swarm::Vec4*)&d->mVecs[i * 4]);
         }
         if (!o) return;
         o->AddRef();
-        result.p = o;
+        result.p = reinterpret_cast<IRefObj*>(o);
         break; }
     case 7: {
         MapInfoD4* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD4();
-        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init12(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
+        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init12(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags.mWord, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
         result = o;
         break; }
     case 8: {
         MapInfoD5* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD5();
-        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init13(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
+        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init13(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags.mWord, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
         result = o;
         break; }
 

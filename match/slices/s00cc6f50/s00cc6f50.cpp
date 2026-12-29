@@ -105,7 +105,6 @@ struct cNpcTribeController {
     SpVec<u32>      mResourceObjects;       // +0xd0
 
     const wchar* GetStatString(int type);   // 0x00cc6f50
-    void RebuildResourceObjects(int unused);  // 0x00cc6fc0 (ret 4: one argument it ignores)
 };
 
 // the "Num Tribes: %d" game-data vector
@@ -129,55 +128,6 @@ struct cSPEditorSpeciesManager {
 cSPEditorSpeciesManager* SpeciesManager();              // 0x00401090
 
 // SPVector<u32>::DoInsertKey4 is a member of SpVec (declared in the template).
-
-// ===========================================================================
-// @ 0x00cc6f50
-// ===========================================================================
-const wchar* cNpcTribeController::GetStatString(int type)
-{
-    if (type == 2)
-        return L"NPCTribe Controller";
-    if (type == 0)
-    {
-        struct TribeRange
-        {
-            u32* mpBegin;
-            u32* mpEnd;
-
-            int size() const { return (int)(mpEnd - mpBegin); }
-
-            static const TribeRange& Get(cGameNounManager* pManager)
-            {
-                extern cGameDataVector* FUN_00cd7d10();
-                extern void FUN_00d3d420(cGameDataVector*);
-                extern void FUN_00accbb0(cGameDataVector*, void*);
-                extern bool FUN_00b1e500(void*, u32);
-
-                const cGameDataVector* pVector = pManager->GetGameDataVector(
-                    (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00accbb0,
-                    (void*)FUN_00b1e500, (const char*)0x018c6d19);
-                return *reinterpret_cast<const TribeRange*>(&pVector->mpBegin);
-            }
-        };
-
-        const TribeRange& tribes = TribeRange::Get(NounManager());
-        mStatusString.sprintf(L"Num Tribes: %d", tribes.size());
-    }
-    return mStatusString.mpBegin;
-}
-
-// ===========================================================================
-// @ 0x00cc6fc0
-// ===========================================================================
-void cNpcTribeController::RebuildResourceObjects(int)
-{
-    cSPEditorSpeciesManager* pManager = SpeciesManager();
-    mResourceObjects.clear();
-    const u32 n = mHerdPoints.size();
-    for (u32 i = 0; i < n; ++i)
-        mResourceObjects.push_back((u32)pManager->GetProfile(mHerdPoints[i]));
-    ValidateAllTribes();
-}
 
 // ---------------------------------------------------------------------------
 // SP::cReservationGrid -- retail layout (map at grid+0x8, map at grid+0x984)

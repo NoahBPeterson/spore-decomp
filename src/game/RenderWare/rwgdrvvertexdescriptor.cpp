@@ -516,86 +516,62 @@ void* VD::FUN_011f3160(void* dst)
 
 // ===================================================================================
 //  FUN_011f3220 @ 0x011f3220 -- rw::graphics::VertexDescriptor::Unlock (ECX = descriptor)
+static __forceinline u8 DeclTypeSize(u8 type)
+{
+  switch (type) {
+    case 0: case 4: case 5: case 6: case 8: case 9: case 0xb: case 0xd: case 0xe: case 0xf: return 4;
+    case 1: case 7: case 10: case 0xc: case 0x10: return 8;
+    case 2: return 0xc;
+    case 3: return 0x10;
+    default: return 0;
+  }
+}
+struct ElementTypeInfo { u8 usage; u8 usageIndex; u16 pad; u32 mask; };
+
 // @ 0x011f3220
 // ===================================================================================
 int __fastcall FUN_011f3220(int desc)
 {
-  u8* p = (u8*)desc;
+  VertexDescriptor_s011f21a0* d = (VertexDescriptor_s011f21a0*)desc;
 
-  if ((p[0xe] & 1) != 0)
-    p[0xe] &= 0xfe;
+  if (d->mPad0e & 1)
+    d->mPad0e &= ~1;
 
-  if ((p[0xe] & 2) != 0) {
-    u8 local[16];
-    for (int i = 0; i < 16; ++i)
-      local[i] = 0;
+  if (d->mPad0e & 2) {
+    u8 strides[16];
+    for (int s = 0; s < 16; ++s)
+      strides[s] = 0;
+    if (d->mpD3DDecl != 0)
+      VertexDescriptor_s011f21a0::Destroy(d);
+    d->mHash = 0;
+    *(u32*)d->mPad14 = 0;
 
-    u32 count = 0;
-    if (*(int*)(p + 8) != 0)
-      VertexDescriptor_s011f21a0::Destroy((VertexDescriptor_s011f21a0*)p);
-    *(u32*)(p + 0x10) = 0;
-    *(u32*)(p + 0x14) = 0;
+    for (u32 i = 0; i < d->mu16Count; ++i) {
+      VDElement& e = d->mElements[i];
+      u32 type = e.mBits;
+      if (e.mType == 0xff)
+        e.mType = (u8)rwg_D3D9FindBestDeclType(type);
+      if (e.mUsage == 0xff)
+        e.mUsage = ((const ElementTypeInfo*)DAT_014f73b8)[type].usage;
+      if (e.mUsageIndex == 0xff)
+        e.mUsageIndex = ((const ElementTypeInfo*)DAT_014f73b8)[type].usageIndex;
 
-    if (*(u16*)(p + 0xc) != 0) {
-      u8* pc = p + 0x1c;
-      do {
-        int iVar4 = *(int*)(pc + 4);
-        if (pc[0] == 0xff)
-          pc[0] = (u8)rw::graphics::rwg_D3D9FindBestDeclType((u32)iVar4);
-        if (pc[2] == 0xff)
-          pc[2] = ((char*)DAT_014f73b8)[iVar4 * 8];
-        if (pc[3] == 0xff)
-          pc[3] = ((char*)DAT_014f73b8)[iVar4 * 8 + 1];
+      if (e.mOffset == 0xffff) {
+        e.mOffset = strides[(u8)e.mStream];
+        strides[(u8)e.mStream] += DeclTypeSize(e.mType);
+      } else {
+        u8 end = (u8)e.mOffset + DeclTypeSize(e.mType);
+        if (strides[(u8)e.mStream] < end)
+          strides[(u8)e.mStream] = end;
+      }
 
-        if (*(u16*)(pc - 2) == 0xffff) {
-          u8 idx = pc[-4];
-          u8* slot = &local[idx];
-          *(u16*)(pc - 2) = local[idx];
-          switch (pc[0]) {
-            case 0: case 4: case 5: case 6: case 8: case 9: case 0xb: case 0xd:
-            case 0xe: case 0xf: *slot += 4;  break;
-            case 1: case 7: case 10: case 0xc: case 0x10: *slot += 8;  break;
-            case 2: *slot += 0xc; break;
-            case 3: *slot += 0x10; break;
-            default: break;
-          }
-        } else {
-          char cVar2;
-          switch (pc[0]) {
-            case 0: case 4: case 5: case 6: case 8: case 9: case 0xb: case 0xd:
-            case 0xe: case 0xf: cVar2 = 0x04; break;
-            case 1: case 7: case 10: case 0xc: case 0x10: cVar2 = 0x08; break;
-            case 2: cVar2 = 0x0c; break;
-            case 3: cVar2 = 0x10; break;
-            default: cVar2 = 0x00; break;
-          }
-          u8 idx = pc[-4];
-          if (local[idx] < (u8)(pc[-2] + cVar2))
-            local[idx] = (u8)(pc[-2] + cVar2);
-        }
-
-        *(u32*)(p + 0x10) |= *(u32*)((char*)DAT_014f73b8 + iVar4 * 8 + 4);
-        u32 uVar3 = VertexDescriptor_s011f21a0::ElementHashFunction(pc[2], pc[3]);
-        *(u32*)(p + 0x14) |= uVar3;
-        ++count;
-        pc += 0xc;
-      } while (count < *(u16*)(p + 0xc));
+      d->mHash |= ((const ElementTypeInfo*)DAT_014f73b8)[type].mask;
+      *(u32*)d->mPad14 |= VertexDescriptor_s011f21a0::ElementHashFunction(e.mUsage, e.mUsageIndex);
     }
 
-    u32 nb = (u32)*(u16*)(p + 0xc);
-    char cVar2;
-    switch (p[0x10 + nb * 0xc]) {
-      case 0: case 4: case 5: case 6: case 8: case 9: case 0xb: case 0xd:
-      case 0xe: case 0xf: cVar2 = 0x04; break;
-      case 1: case 7: case 10: case 0xc: case 0x10: cVar2 = 0x08; break;
-      case 2: cVar2 = 0x0c; break;
-      case 3: cVar2 = 0x10; break;
-      default: cVar2 = 0x00; break;
-    }
-    p[0xf] = p[nb * 0xc + 0xe] + cVar2;
-    p[0xe] &= 0xfd;
-    int iVar4b = VertexDescriptor_s011f21a0::Create((VertexDescriptor_s011f21a0*)p);
-    if (iVar4b == 0)
+    d->mbFlags = (u8)d->mElements[d->mu16Count - 1].mOffset + DeclTypeSize(d->mElements[d->mu16Count - 1].mType);
+    d->mPad0e &= ~2;
+    if (!VertexDescriptor_s011f21a0::Create(d))
       return 0;
   }
   return desc;

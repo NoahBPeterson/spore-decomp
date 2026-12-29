@@ -97,7 +97,10 @@ int* WStrErase::Fn8e3a70(uint32 pos, uint32 count)
     return pThis;
 }
 
-struct string16_s00d18860 { void appendCStr(const wchar_t*); };      // SPEditors/MoreSmallFunctions.cpp
+struct string16_s00d18860 {
+    void appendCStr(const wchar_t*);    // 0x005d6fc0, SPEditors/MoreSmallFunctions.cpp
+    void f(unsigned short ch);          // 0x008e3f10, UTFSpore_Win32/MoreSmallFunctions.cpp
+};
 struct URLString_s0067_8ff0 { void assignCStr(const wchar_t*); };    // SPEditors/MoreSmallFunctions.cpp
 struct string16 { int FindFrom(unsigned short, unsigned int); };     // Spui/SPUIXHTMLTools.cpp
 // A string as retail's URL helpers see it: begin and end pointers, with the out-of-line members at their addresses.
@@ -106,9 +109,15 @@ namespace eastl { struct URLString {
     wchar16* mpEnd;
     void* assign(wchar16* first, wchar16* last);    // 0x00678ee0
     void assignCStr(const wchar16* text) { ((URLString_s0067_8ff0*)this)->assignCStr((const wchar_t*)text); }
+    void append(const wchar16* first, const wchar16* last) { ((::Str16*)this)->f((const wchar_t*)first, (const wchar_t*)last); }
+    int length() const { return (int)(mpEnd - mpBegin); }
     int find(unsigned short ch, unsigned int from) { return ((::string16*)this)->FindFrom(ch, from); }
     void appendCStr(const wchar16* text) { ((string16_s00d18860*)this)->appendCStr((const wchar_t*)text); }
-    void appendChar(unsigned short ch);                   // 0x008e3f10
+    void appendChar(wchar16 ch)
+    {
+        const wchar16& value = ch;
+        ((string16_s00d18860*)this)->f(value);
+    }
 }; } using ::eastl::URLString;
 extern "C" const wchar16 g_1436e9c[];               // 0x01436e9c L"file:"
 extern "C" const wchar16 g_1436e88[];               // 0x01436e88 L"localhost"
@@ -162,7 +171,7 @@ bool Fn8e3b90(wchar16* url, int* outStr)
     return false;
 }
 
-extern "C" const wchar16 g_1409f64[];               // 0x01409f64 L"."
+extern "C" const wchar16 g_1409f64[];               // 0x01409f64 L"../"
 extern "C" const wchar16 g_1436ea8[];               // 0x01436ea8 L".."
 
 static __forceinline wchar16* WEnd16(wchar16* text)
@@ -174,6 +183,7 @@ static __forceinline wchar16* WEnd16(wchar16* text)
 }
 
 // @ 0x008e3fa0
+// EA::XHTML::DOM::ResolveRelativeURL: writes rel, resolved against base, to out.
 extern "C" void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel) throw(...)
 {
     URLString* result = (URLString*)out;
@@ -188,110 +198,104 @@ extern "C" void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel) throw(...)
         return out;
     }
 
-    if (rel[0] == 0x23) {
+    if (rel[0] == '#') {
+        // Only a fragment: the base with its own fragment replaced.
         result->assign(base, WEnd16(base));
-        ((WStrErase*)result)->Fn8e3a70((uint32)result->find(0x23, 0), 0xffffffffu);
-        ((::Str16*)result)->f((wchar_t const*)rel, (wchar_t const*)(WEnd16(rel)));
+        ((WStrErase*)result)->Fn8e3a70((uint32)result->find('#', 0), 0xffffffffu);
+        result->append(rel, WEnd16(rel));
         return out;
     }
 
     if (Fn8e38b0(rel) != 0) {
+        // rel has a scheme of its own, so it is absolute.
         result->assignCStr(rel);
         return out;
     }
 
-    wchar16* p = base;
-    int scheme = (int)(size_t)Fn8e38b0(base);
-    if (scheme != 0) {
-        p = (wchar16*)((char*)(size_t)scheme + 2);
-        result->assign(base, p);
+    wchar16* schemeEnd = (wchar16*)(size_t)Fn8e38b0(base);
+    if (schemeEnd != 0) {
+        ++schemeEnd;
+        result->append(base, schemeEnd);
+        base = schemeEnd;
     }
 
-    if (rel[0] != 0x2f || rel[1] != 0x2f) {
-        wchar16* q = p;
-        if (p[0] == 0x2f && p[1] == 0x2f) {
-            q = Fn8e3900(p + 2);
-            result->assign(p, q);
-        }
-        if (rel[0] != 0x2f) {
-            wchar16* dirEnd = Fn8e3960(q);
-            wchar16* segEnd = Fn8e3960(rel);
-            ((::Str16*)result)->f((wchar_t const*)q, (wchar_t const*)dirEnd);
-            if (rel < segEnd) {
-                Fn8e3a10((int*)result, (int)(dirEnd - base));
-                wchar16* c0 = rel;
-                wchar16* c1 = rel + 1;
-                wchar16* c2 = rel + 2;
-                do {
-                    if (*c0 != 0x2e) {
-                        result->appendChar(*c0);
-                        ++c0; ++c1; ++c2;
-                        continue;
-                    }
-                    if (*c1 == 0x2f) {
-                        c0 += 2; c1 += 2; c2 += 2;
-                        continue;
-                    }
-                    if (c1 == segEnd) {
-                        ++c0; ++c1; ++c2;
-                        continue;
-                    }
-                    if (*c1 != 0x2e) {
-                        result->appendChar(*c0);
-                        ++c0; ++c1; ++c2;
-                        continue;
-                    }
-                    if (*c2 == 0x2f) {
-                        c0 += 3; c1 += 3; c2 += 3;
-                        if (Fn8e3a10((int*)result, (int)(dirEnd - base)) == 0)
-                            result->appendCStr(g_1409f64);
-                    } else {
-                        if (c2 != segEnd) {
-                            result->appendChar(*c0);
-                            ++c0; ++c1; ++c2;
-                            continue;
-                        }
-                        c0 += 2; c1 += 2; c2 += 2;
-                        if (Fn8e3a10((int*)result, (int)(dirEnd - base)) == 0)
-                            result->appendCStr(g_1436ea8);
-                    }
-                } while (c0 < segEnd);
-            } else if (rel[0] != 0x3b) {
-                wchar16* s = dirEnd;
-                if (rel[0] != 0x3b) {
-                    if (s[0] == 0x3b) {
-                        int w = iswctype(0x3b, 0x157);
-                        while (w != 0 && s[0] != 0x3f && s[0] != 0x23) {
-                            result->appendChar(s[0]);
-                            ++s;
-                            w = iswctype(s[0], 0x157);
-                        }
-                    }
-                    if (rel[0] != 0x3f) {
-                        if (s[0] == 0x3f) {
-                            int w = iswctype(0x3f, 0x157);
-                            while (w != 0 && s[0] != 0x23) {
-                                result->appendChar(s[0]);
-                                ++s;
-                                w = iswctype(s[0], 0x157);
-                            }
-                        }
-                        if (rel[0] != 0x23) {
-                            if (s[0] == 0x23) {
-                                int w = iswctype(0x23, 0x157);
-                                while (w != 0) {
-                                    result->appendChar(s[0]);
-                                    ++s;
-                                    w = iswctype(s[0], 0x157);
-                                }
-                            }
-                            return out;
-                        }
-                    }
-                }
+    if (rel[0] == '/' && rel[1] == '/') {
+        result->appendCStr(rel);
+        return out;
+    }
+
+    if (base[0] == '/' && base[1] == '/') {
+        wchar16* authority = base;
+        base = Fn8e3900(base + 2);
+        result->append(authority, base);
+    }
+
+    if (rel[0] == '/') {
+        result->appendCStr(rel);
+        return out;
+    }
+
+    wchar16* basePathEnd = Fn8e3960(base);
+    wchar16* relPathEnd = Fn8e3960(rel);
+    int rootLength = result->length();
+    result->append(base, basePathEnd);
+    base = basePathEnd;
+
+    if (rel < relPathEnd) {
+        // Drop the base's file name, then resolve the "." and ".." segments of rel's path.
+        Fn8e3a10((int*)result, rootLength);
+        while (rel < relPathEnd) {
+            if (rel[0] == '.' && rel[1] == '/') {
+                rel += 2;
+            } else if (rel[0] == '.' && rel + 1 == relPathEnd) {
+                ++rel;
+            } else if (rel[0] == '.' && rel[1] == '.' && rel[2] == '/') {
+                rel += 3;
+                if (!Fn8e3a10((int*)result, rootLength))
+                    result->appendCStr(g_1409f64);
+            } else if (rel[0] == '.' && rel[1] == '.' && rel + 2 == relPathEnd) {
+                rel += 2;
+                if (!Fn8e3a10((int*)result, rootLength))
+                    result->appendCStr(g_1436ea8);
+            } else {
+                result->appendChar(rel[0]);
+                ++rel;
             }
         }
+        result->appendCStr(rel);
+        return out;
     }
-    result->appendCStr(rel);
+
+    // rel has no path: keep each part of the base (parameters, query, fragment) that comes before rel's first one.
+    if (rel[0] == ';') {
+        result->appendCStr(rel);
+        return out;
+    }
+    if (base[0] == ';') {
+        while (iswctype(base[0], 0x157) && base[0] != '?' && base[0] != '#') {
+            result->appendChar(base[0]);
+            ++base;
+        }
+    }
+    if (rel[0] == '?') {
+        result->appendCStr(rel);
+        return out;
+    }
+    if (base[0] == '?') {
+        while (iswctype(base[0], 0x157) && base[0] != '#') {
+            result->appendChar(base[0]);
+            ++base;
+        }
+    }
+    if (rel[0] == '#') {
+        result->appendCStr(rel);
+        return out;
+    }
+    if (base[0] == '#') {
+        while (iswctype(base[0], 0x157)) {
+            result->appendChar(base[0]);
+            ++base;
+        }
+    }
     return out;
 }

@@ -80,10 +80,16 @@ inline void advance(Key12*& i, int n) { i += n; }
 Key12* __cdecl lower_bound(Key12* first, Key12* last, const Key12& value);
 
 // @ 0x00571cc0  e^x
-float __cdecl Exp(float x);
+float __cdecl Exp(float x)
+{
+    return exp(x);
+}
 
 // @ 0x00571ce0  (/fp:fast)
-float __cdecl Fabs(float x);
+float __cdecl Fabs(float x)
+{
+    return fabsf(x);
+}
 
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x932e80
 

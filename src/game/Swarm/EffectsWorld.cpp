@@ -195,8 +195,8 @@ static inline bool BitTest(unsigned int w, int n) { return ((w >> n) & 1) != 0; 
 static inline void BitSet(unsigned int& w, int n, bool v) { if (v) w |= (1u << n); else w &= ~(1u << n); }
 
 struct ComponentRecVectorOps : public eastl::vector<cVisualEffect::cComponentRec, eastl::sp_vector_allocator> {
-    void Insert(cVisualEffect::cComponentRec* pos, const cVisualEffect::cComponentRec* value); // 0x00a717d0
     void DestroyRange(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last); // 0x00a70980
+    void Insert(cVisualEffect::cComponentRec* pos, const cVisualEffect::cComponentRec* value); // 0x00a717d0
 };
 
 
@@ -276,6 +276,8 @@ class VisualEffectRetail {
 public:
     void SetDescription(const cVisualEffectDescription* desc);                  // 0x00a82370
     void UpdateDescription(const cVisualEffectDescription* desc);               // 0x00a823e0
+public:
+    bool CheckIfStopped();
 };
 struct VisualEffectStorage {
     VisualEffectStorage* Construct();                                           // 0x00a83c00
@@ -290,6 +292,12 @@ struct EffectDescTable {
     NamePair* mpNamePairs;                                                      // +0x88
 };
 
+namespace EA { namespace Swarm {
+struct cEffectsManagerView {                                // defined in Swarm/EffectsManager.cpp
+    unsigned int ResolveName(int type, int name);                               // 0x00a6d7b0
+};
+}}
+
 struct cEffectsManagerView {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -299,7 +307,6 @@ struct cEffectsManagerView {
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     virtual void* Resolve(int type, int name, int page);                        // +0x70
-    unsigned int ResolveName(int type, int name);                               // 0x00a6d7b0
     char mPad04[0x2c - 0x04];
     EffectDescTable** mpTables;                                                 // +0x2c
     char mPad30[0x4c - 0x30];
@@ -382,8 +389,7 @@ struct cDistributeWorldExt_00a92d90 : public IWorldVtbl, public GmeRefCount {
 
     void StopStopped();                                                         // 0x00a70330
     void ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode); // 0x00a70370
-    static void __stdcall UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
-    void UpdateComponentLODsCall(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
+    __declspec(noinline) void UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
     cDistributeWorldExt_00a92d90(unsigned flags, const void* params);                          // 0x00a70780
     ~cDistributeWorldExt_00a92d90();                                                           // 0x00a70870
     bool Teardown();                                                            // 0x00a709e0
@@ -537,29 +543,47 @@ void cDistributeWorldExt_00a92d90::StopStopped()
     }
     mUpdating = false;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x00a70370
 void cDistributeWorldExt_00a92d90::ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode)
 {
-    int count = mActive.mpEnd - mActive.mpBegin;
-    unsigned i = 0;
-    if (count != 0) {
+    int t1007 = (*(int*)((char*)this + 92) - *(int*)((char*)this + 88)) >> 2;
+    int t1008 = 0;
+    if ((unsigned int)t1007 > 0) {
         do {
-            int id = mActive.mpBegin[i];
-            cVisualEffect* ve = mVE.mpBegin[id];
-            if (!(mode < 2 && ((ve->mFlags >> 5) & 1)) &&
-                !(mode < 1 && ((ve->mFlags >> 6) & 1)) &&
-                !(mode < 2 && !((ve->mFlags >> 9) & 1))) {
-                if (ve->mDescID >= 0)
-                    fn(ve, user);
-            }
-            ++i;
-        } while (i < static_cast<unsigned>(count));
+            int t1012 = *(int*)((char*)*(int*)((char*)this + 88) + t1008*4);
+            do {
+                if ((int)mode < 2) {
+                    int t1016 = (unsigned int)*(int*)((char*)*(int*)((char*)*(int*)((char*)this + 48) + t1012*4) + 44) >> 5;
+                    if ((unsigned char)((unsigned char)t1016 & 1) != 0) {
+                        break;
+                    }
+                }
+                if ((int)mode < 1) {
+                    int t1020 = (unsigned int)*(int*)((char*)*(int*)((char*)*(int*)((char*)this + 48) + t1012*4) + 44) >> 6;
+                    if ((unsigned char)((unsigned char)t1020 & 1) != 0) {
+                        break;
+                    }
+                }
+                if ((int)mode < 2) {
+                    int t1024 = (unsigned int)*(int*)((char*)*(int*)((char*)*(int*)((char*)this + 48) + t1012*4) + 44) >> 9;
+                    if ((unsigned char)((unsigned char)t1024 & 1) == 0) {
+                        break;
+                    }
+                }
+                int t1026 = *(int*)((char*)*(int*)((char*)this + 48) + t1012*4);
+                if (*(int*)((char*)t1026 + 32) >= 0) {
+                    ((void (__cdecl*)(unsigned int, unsigned int))(int)fn)((unsigned int)t1026, (unsigned int)user);
+                }
+            } while (0);
+            t1008 = t1008 + 1;
+        } while ((unsigned int)t1008 < t1007);
     }
 }
 
 // @ 0x00a70400
-void __stdcall cDistributeWorldExt_00a92d90::UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index)
+void cDistributeWorldExt_00a92d90::UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index)
 {
     cVisualEffectDescription::cLODScales* const p = self->mLODScales.mpBegin;
     if (p == self->mLODScales.mpEnd)
@@ -780,29 +804,52 @@ bool cDistributeWorldExt_00a92d90::Teardown()
     return true;
 }
 
+struct il2c_vc0_s00a70a40 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00a70a40
 void cDistributeWorldExt_00a92d90::DeactivateUnusedVisualEffects()
 {
-    int* src = mActive.mpBegin;
-    int* dst = src;
+    int t1004 = (int)this;
+    int t1005 = *(int*)((char*)t1004 + 88);
+    int t1007 = *(int*)((char*)t1004 + 88);
     m90 = 0;
-    mUpdating = true;
-    if (src != mActive.mpEnd) {
+    mUpdating = (unsigned char)(1);
+    if (t1007 != *(int*)((char*)t1004 + 92)) {
         do {
-            int id = *src;
-            if (mVE.mpBegin[id]->CheckIfStopped() && mVE.mpBegin[id]->mRefCount == 1) {
-                mVE.mpBegin[id]->Shutdown();
-                mNew.Add(*src);
-            } else {
-                m90 = m90 + 1;
-                *dst = *src;
-                ++dst;
-            }
-            ++src;
-        } while (src != mActive.mpEnd);
+            int t1012 = (int)((VisualEffectRetail*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1004 + 48)))) + (((int)(*(int*)t1007)))*4)))))->CheckIfStopped();
+            do {
+                if ((unsigned char)t1012 != (unsigned char)0) {
+                    int t1017 = *(int*)((char*)(((int)(*(int*)((char*)t1004 + 48)))) + (((int)(*(int*)t1007)))*4);
+                    if (*(int*)((char*)t1017 + 16) == 1) {
+                        ((il2c_vc0_s00a70a40*)((t1017 + 4)))->s1();
+                        int t1024 = *(int*)((char*)t1004 + 112);
+                        int t1025 = t1004 + 108;
+                        if ((unsigned int)t1024 < (unsigned int)*(int*)((char*)t1025 + 8)) {
+                            *(int*)((char*)t1025 + 4) = (int)(((int)(t1024 + 4)));
+                            if (t1024 == 0) {
+                                break;
+                            }
+                            *(int*)t1024 = (int)(((int)(*(int*)t1007)));
+                            break;
+                        }
+                        ((SpUIntVector*)t1025)->DoInsertValue((unsigned int *)t1024, *(unsigned int const*)t1007);
+                        break;
+                    }
+                }
+                m90 += 1;
+                *(int*)t1005 = (int)(((int)(*(int*)t1007)));
+                t1005 = t1005 + 4;
+            } while (0);
+            t1007 = t1007 + 4;
+        } while (t1007 != *(int*)((char*)t1004 + 92));
     }
-    mActive.EraseAdd(dst, mActive.mpEnd);
-    mUpdating = false;
+    int t1032 = *(int*)((char*)t1004 + 92);
+    memcpy((void*)t1005, (const void*)t1032, (unsigned int)(*(int*)((char*)t1004 + 92) - t1032));
+    int t1040 = -((t1032 - t1005) >> 2);
+    int t1041 = t1040 + t1040;
+    *(int*)((char*)t1004 + 92) += (t1041 + t1041);
+    mUpdating = 0;
 }
 
 // @ 0x00a70af0
@@ -908,29 +955,34 @@ cEffectParams* cEffectParamsOps::Clone(const cEffectParams* src)
     return this;
 }
 
+struct il2c_vc0_s00a70ec0 {
+    virtual void s0(int, int, int);
+};
+extern "C" unsigned char g_01456024[];
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00a70ec0
 void* cDistributeWorldExt_00a92d90::CreateInternalEffect(unsigned a, unsigned b, const void* params)
 {
-    int index = mManager->ResolveName(a, b);
-    if (index < 0)
-        return 0;
-    cVisualEffect* ve = NewVisualEffect();
-    ve->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
-    ve->mFlags |= 0x40;
-    if (params != 0) {
-        cEffectParamsOps* mem = static_cast<cEffectParamsOps*>(operator new[](sizeof(cEffectParams), "Swarm/EffectParams", 0, 0, 0, 0));
-        cEffectParams* copy = 0;
-        if (mem != 0)
-            copy = mem->Clone(static_cast<const cEffectParams*>(params));
-        ve->mParams = copy;
+    int t1033;
+    int t1010 = ((int)((EA::Swarm::cEffectsManagerView*)mManager)->ResolveName((int)a, (int)b));
+    if (t1010 < 0) {
+        return (void*)0;
     }
-    ve->mDescID = index;
-    {
-        int idx = index;
-        EffectDescTable* desc = mManager->mpTables[idx >> 24];
-        reinterpret_cast<VisualEffectRetail*>(ve)->SetDescription(&desc->mpRecords[idx & 0xffffff]);
+    int t1020 = ((int)((cDistributeWorldExt_00a92d90*)this)->NewVisualEffect());
+    ((il2c_vc0_s00a70ec0*)((t1020 + 4)))->s0((int)this, (int)mManager, 0);
+    *(int*)((char*)t1020 + 44) |= 64;
+    if ((int)params != 0) {
+        int t1029 = (int)operator new[](216, (char const *)g_01456024, 0, 0, (char const *)0, 0);
+        if (t1029 != 0) {
+            t1033 = (int)((cEffectParamsOps*)t1029)->Clone((EA::Swarm::cEffectParams const *)params);
+        } else {
+            t1033 = 0;
+        }
+        *(int*)((char*)t1020 + 380) = t1033;
     }
-    return ve;
+    *(int*)((char*)t1020 + 32) = t1010;
+    ((VisualEffectRetail*)t1020)->SetDescription((EA::Swarm::cVisualEffectDescription const *)(((int)(((int)(((int)(t1010 & 16777215)) * 88)) + *(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)mManager + 44)))) + (((int)(t1010 >> 24)))*4)))) + 52)))));
+    return (void*)t1020;
 }
 
 // @ 0x00a70f70
@@ -951,61 +1003,47 @@ cVisualEffect::cComponentRec& cVisualEffect::cComponentRec::operator=(const cVis
     return *this;
 }
 
+static __forceinline bool TestFlag(unsigned int flags, int bit)
+{
+    return static_cast<unsigned char>((flags >> bit) & 1) != 0;
+}
+
 // @ 0x00a70fd0
 void cDistributeWorldExt_00a92d90::CreateComponentFromDescription(cVisualEffectDescription::cDescriptionRec* desc, cVisualEffect::cComponentRec* slot, cIComponent** out, cEffectParams* params, unsigned int name)
 {
-    const int type = desc->mCmptType;
-    const int page = static_cast<int>(name) >> 24;
-    if (type == 0) {
+    if (desc->mCmptType == 0) {
         cVisualEffect* const effect = NewVisualEffect();
-        cIComponent* const comp = static_cast<cIComponent*>(effect);
-        comp->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), params);
-        const unsigned int id = static_cast<unsigned int>(desc->mDescIndex);
-        if (static_cast<int>(id) >= 0) {
-            if ((id & 0xff000000) == 0x7f000000) {
-                NamePair* const pairs = mManager->mpTables[page]->mpNamePairs;
-                effect->mDescID = mManager->ResolveName(pairs[id & 0xffffff].mFirst,
-                                                        pairs[id & 0xffffff].mSecond);
+        effect->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), params);
+        if (desc->mDescIndex >= 0) {
+            if ((desc->mDescIndex & 0xff000000) == 0x7f000000) {
+                const NamePair pair = mManager->mpTables[static_cast<int>(name) >> 24]->mpNamePairs[desc->mDescIndex & 0xffffff];
+                effect->mDescID = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(pair.mFirst, pair.mSecond);
             } else {
-                effect->mDescID = static_cast<int>((name & 0xff000000) | id);
+                effect->mDescID = static_cast<int>((name & 0xff000000) | desc->mDescIndex);
             }
             const int resolved = effect->mDescID;
             reinterpret_cast<VisualEffectRetail*>(effect)->SetDescription(&mManager->mpTables[resolved >> 24]->mpRecords[resolved & 0xffffff]);
         }
         effect->mFlags |= 0x20;
-
-        cIComponent* const old = slot->mComponent;
-        if (comp != old) {
-            if (comp) comp->AddRef();
-            slot->mComponent.mpObject = comp;
-            if (old) old->Release();
-        }
+        slot->mComponent = effect;
     } else {
-        if (gEffectTypes[type].mpFactory != 0) {
-            void* const resolved = mManager->Resolve(type, desc->mDescIndex, page);
-            cIComponent* const created = gEffectTypes[type].mpFactory(resolved, page);
-            cIComponent* const old = slot->mComponent;
-            if (created != old) {
-                if (created) created->AddRef();
-                slot->mComponent.mpObject = created;
-                if (old) old->Release();
-            }
+        const int collection = static_cast<int>(name) >> 24;
+        if (gEffectTypes[desc->mCmptType].mpFactory != 0) {
+            void* const resolved = mManager->Resolve(desc->mCmptType, desc->mDescIndex, collection);
+            slot->mComponent = gEffectTypes[desc->mCmptType].mpFactory(resolved, collection);
         }
         if (slot->mComponent != 0) {
             slot->mComponent->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), params);
-            if ((desc->mFlags[0] & (1 << cVisualEffectDescription::kDRChainComponent)) != 0) {
+            if (TestFlag(*reinterpret_cast<const uint32_t*>(desc->mFlags), cVisualEffectDescription::kDRChainComponent)) {
                 if (*out != 0)
                     (*out)->SetChainEffect(slot->mComponent);
-                if ((desc->mFlags[0] & (1 << cVisualEffectDescription::kDREndChainComponent)) != 0) {
+                if (TestFlag(*reinterpret_cast<const uint32_t*>(desc->mFlags), cVisualEffectDescription::kDREndChainComponent))
                     *out = 0;
-                    memcpy(slot->mFlags, desc->mFlags, sizeof(slot->mFlags));
-                    return;
-                }
-                *out = slot->mComponent;
-                memcpy(slot->mFlags, desc->mFlags, sizeof(slot->mFlags));
-                return;
+                else
+                    *out = slot->mComponent;
+            } else {
+                *out = 0;
             }
-            *out = 0;
         }
     }
     memcpy(slot->mFlags, desc->mFlags, sizeof(slot->mFlags));
@@ -1086,7 +1124,7 @@ bool cDistributeWorldExt_00a92d90::CreateEffectForDescription(int type, int name
 {
     if (out == 0 || mState == 5)
         return false;
-    const int resolved = mManager->ResolveName(type, name);
+    const int resolved = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(type, name);
     if (resolved < 0)
         return false;
     cVisualEffect* const effect = NewVisualEffect();
@@ -1112,7 +1150,7 @@ cVisualEffect* cDistributeWorldExt_00a92d90::Make(unsigned int name, int page, c
     if ((name & 0xff000000) == 0x7f000000) {
         NamePair* const pairs = mManager->mpTables[page]->mpNamePairs;
         const NamePair np = pairs[name & 0xffffff];
-        name = mManager->ResolveName(np.mFirst, np.mSecond);
+        name = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(np.mFirst, np.mSecond);
         if ((int)name < 0)
             return 0;
     } else {
@@ -1206,45 +1244,68 @@ void cDistributeWorldExt_00a92d90::GetActiveEffectInfo(EffectInfoVector* out, co
     name.Destroy();
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00a717d0 {
+    __forceinline void f_s00a717d0() {
+        int t1064;
+        t1064 = (int)(*(int*)((char*)this));
+        if (t1064 != (int)0) {
+            if ((int)*(int*)((char*)(t1064) - 4) != (int)0) {
+                operator delete[]((void *)t1064);
+            }
+        }
+    }
+};
 // @ 0x00a717d0
 void ComponentRecVectorOps::Insert(cVisualEffect::cComponentRec* pos, const cVisualEffect::cComponentRec* value)
 {
-    if (mpEnd != mpCapacity) {
-        if (pos <= value && value < mpEnd)
-            ++value;
-        if (mpEnd)
-            ::new(mpEnd) cVisualEffect::cComponentRec(*(mpEnd - 1));
-        CopyTransformBackward(pos, mpEnd - 1, mpEnd);
-        *pos = *value;
-        ++mpEnd;
+    int t1069, t1070;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 92;
+            }
+        }
+        if (t1004 != 0) {
+            ((cVisualEffect::cComponentRec*)t1004)->cVisualEffect::cComponentRec::cComponentRec(*(const cVisualEffect::cComponentRec*)(t1004 + (-92)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        CopyTransformBackward((EA::Swarm::cVisualEffect::cComponentRec *)pos, (EA::Swarm::cVisualEffect::cComponentRec *)(t1013 + (-92)), (EA::Swarm::cVisualEffect::cComponentRec *)t1013);
+        *pos = *(const cVisualEffect::cComponentRec*)t1008;
+        *(int*)((char*)t1003 + 4) += 92;
         return;
     }
-
-    int n = mpEnd - mpBegin;
-    cVisualEffect::cComponentRec* mem = 0;
-    if (n == 0) {
-        n = 1;
+    int t1033 = (t1004 - *(int*)t1003) / 92;
+    if (t1033 != 0) {
+        t1069 = t1033 + t1033;
     } else {
-        n *= 2;
+        t1069 = 1;
     }
-    if (n != 0) {
-        mem = static_cast<cVisualEffect::cComponentRec*>(
-            ::operator new(n * sizeof(cVisualEffect::cComponentRec), "EASTL", 0, 0,
-                           "EASTL/allocator.h", 0xd1));
+    if (t1069 != 0) {
+        int t1035 = t1069 * 92;
+        t1070 = (int)operator new[]((unsigned int)t1035, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1070 = 0;
     }
-    cVisualEffect::cComponentRec* const oldBegin = mpBegin;
-    cVisualEffect::cComponentRec* const first = eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>(oldBegin, pos, mem);
-    CopyRange(oldBegin, pos, mem);
-    if (first)
-        ::new(first) cVisualEffect::cComponentRec(*value);
-    cVisualEffect::cComponentRec* const oldEnd = mpEnd;
-    cVisualEffect::cComponentRec* const newEnd = eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>(pos, oldEnd, first + 1);
-    CopyRange(pos, oldEnd, first + 1);
-    if (oldBegin && *(reinterpret_cast<int*>(oldBegin) - 1) != 0)
-        ::operator delete(oldBegin);
-    mpBegin = mem;
-    mpEnd = newEnd;
-    mpCapacity = mem + n;
+    int t1042 = *(int*)t1003;
+    int t1043 = ((int(__cdecl*)(...))&eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>)(t1042, pos, t1070);
+    CopyRange((EA::Swarm::cVisualEffect::cComponentRec *)t1042, (EA::Swarm::cVisualEffect::cComponentRec *)pos, (EA::Swarm::cVisualEffect::cComponentRec *)t1070);
+    if (t1043 != 0) {
+        ((cVisualEffect::cComponentRec*)t1043)->cVisualEffect::cComponentRec::cComponentRec(*value);
+    }
+    int t1057 = t1043 + 92;
+    int t1056 = *(int*)((char*)t1003 + 4);
+    int t1072 = ((int(__cdecl*)(...))&eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>)(pos, t1056, t1057);
+    CopyRange((EA::Swarm::cVisualEffect::cComponentRec *)pos, (EA::Swarm::cVisualEffect::cComponentRec *)t1056, (EA::Swarm::cVisualEffect::cComponentRec *)t1057);
+    ((il2c_m1_00a717d0*)t1003)->f_s00a717d0();
+    *(int*)t1003 = t1070;
+    *(int*)((char*)t1003 + 4) = t1072;
+    *(int*)((char*)t1003 + 8) = ((t1069 * 92) + t1070);
 }
 
 // @ 0x00a71910
@@ -1253,8 +1314,10 @@ void cDistributeWorldExt_00a92d90::ReleaseEffectInfo(cVisualEffect* effect)
     ComponentRecVectorOps* const vec = static_cast<ComponentRecVectorOps*>(&effect->mComponentRecs);
     int count = vec->mpEnd - vec->mpBegin;
     if (count != 0) {
-        cVisualEffect::cComponentRec* t = vec->mpBegin;
+        int offset = 0;
+        int left = count;
         do {
+            cVisualEffect::cComponentRec* const t = (cVisualEffect::cComponentRec*)((int)vec->mpBegin + offset);
             t->mComponent->Stop(cIVisualEffect::kHardTransition);
             t->mComponent->Shutdown();
             if (t->mComponent) {
@@ -1262,13 +1325,13 @@ void cDistributeWorldExt_00a92d90::ReleaseEffectInfo(cVisualEffect* effect)
                 t->mComponent.mpObject = 0;
                 old->Release();
             }
-            ++t;
-        } while (--count != 0);
+            offset += sizeof(cVisualEffect::cComponentRec);
+        } while (--left != 0);
     }
     cVisualEffect::cComponentRec* const begin = vec->mpBegin;
     cVisualEffect::cComponentRec* const end = vec->mpEnd;
     cVisualEffect::cComponentRec* const dst = CopyTransformRange(end, end, begin);
-    vec->DestroyRange(dst, end);
+    vec->DestroyRange(dst, vec->mpEnd);
     vec->mpEnd -= (end - begin);
 }
 
@@ -1329,7 +1392,7 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                         keep = false;
                     }
                 } else if (lod != effect->mCurrentLOD) {
-                    UpdateComponentLODsCall(def, rec, lod);
+                    UpdateComponentLODs(def, rec, lod);
                 }
 
                 if (keep) {
@@ -1396,7 +1459,7 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                         CreateComponentFromDescription(def, &rec, &chainTarget, effect->mParams, effect->mDescID);
                         cIComponent* __restrict component = rec.mComponent;
                         if (component != 0) {
-                            UpdateComponentLODsCall(def, &rec, lod);
+                            UpdateComponentLODs(def, &rec, lod);
                             AssignXform(rec.mLocalXform, def->mLocalXform);
                             component = rec.mComponent;
                             rec.mTimeScale = def->mTimeScale;
@@ -1458,7 +1521,7 @@ void cDistributeWorldExt_00a92d90::ResetVisualEffectDescription(cVisualEffect* e
     int b = static_cast<int>(id >> 32);
     effect->mDescID = -1;
     if (id != static_cast<unsigned __int64>(-1))
-        effect->mDescID = mManager->ResolveName(a, b);
+        effect->mDescID = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(a, b);
 
     if (effect->mDescID >= 0) {
         int handle = effect->mDescID;
@@ -1539,13 +1602,28 @@ void cDistributeWorldExt_00a92d90::SetState(int state)
     mState = state;
 }
 
+// Packs a colour as 0xAARRGGBB, each channel clamped to [0, 1] and scaled to a byte.
+static __forceinline unsigned int PackColorRGBA(float r, float g, float b, float a)
+{
+    unsigned char red = SseSaturate255ToByte(r);
+    unsigned char green = SseSaturate255ToByte(g);
+    unsigned char blue = SseSaturate255ToByte(b);
+    unsigned char alpha = SseSaturate255ToByteInPlace(a);
+    return (((((alpha << 8) | red) << 8) | green) << 8) | blue;
+}
+
+extern "C" unsigned int g_1676bfc;
+extern "C" unsigned int g_1676c00;
+extern "C" unsigned int g_1676c04;
+extern "C" unsigned int g_1676c08;
+
 // @ 0x01308d20
 void init_1676bfc()
 {
-    *(int*)0x1676bfc = (int)0xffffff00;
-    *(int*)0x1676c00 = (int)0xffff00ff;
-    *(int*)0x1676c04 = (int)0xff0000ff;
-    *(int*)0x1676c08 = (int)0xff000000;
+    g_1676bfc = PackColorRGBA(1.0f, 1.0f, 0.0f, 1.0f);
+    g_1676c00 = PackColorRGBA(1.0f, 0.0f, 1.0f, 1.0f);
+    g_1676c04 = PackColorRGBA(0.0f, 0.0f, 1.0f, 1.0f);
+    g_1676c08 = PackColorRGBA(0.0f, 0.0f, 0.0f, 1.0f);
 }
 
 // @ 0x00a70d60

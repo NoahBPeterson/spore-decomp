@@ -89,6 +89,7 @@ extern const unsigned kMaxEntries = 14;  // 0x01459c68
 extern const wchar_t gTreeClumpName[] = L"cTreeClumpData";  // 0x0145c4b0
 namespace SP { extern const float kHalfDegree = 0.008726646f; }  // 0x0145cff0
 extern const float kFloatMax = 3.402823466e+38f;  // 0x014612d8
+extern const float g_1499dac = 3.402823466e+38f;  // 0x01499dac
 extern "C" const float g_146138c = -200.0f;  // 0x0146138c
 extern const float kNeg200 = -200.0f;  // 0x0146138c
 extern "C" const float DAT_01464988 = 0.27f;  // 0x01464988
@@ -150,6 +151,7 @@ extern const wchar_t g_147a7d4[] = L"cursor-target";  // 0x0147a7d4
 extern const wchar_t kTokenError[] = L"*TOKEN ERROR*";  // 0x0147ae78
 extern const float kF_147b4bc = 37.5f;  // 0x0147b4bc
 namespace SP { extern const float kFlSix = 6.0f; }  // 0x0147b9f0
+extern const float kFleeStepDistance = 15.0f;  // 0x0147bbdc
 extern const float g_kApproachRadius = 0.2f;  // 0x0147c020
 extern const float gInitialBestSq = 3.402823466e+38f;  // 0x0147c030
 extern const float gkFoodSearchMinRadius = 1.5258789e-05f;  // 0x0147c034
@@ -280,7 +282,7 @@ extern const float kRingWeightC = -1.0f;  // 0x0159d5e4
 extern const float kRingWeightB = -1.0f;  // 0x0159d5ec
 extern const float kRingField6b4 = 3.5f;  // 0x0159d618
 extern const float kRingField6b8 = 2.5f;  // 0x0159d61c
-extern const float kfZoomDuration = 7.0f;  // 0x015a2df4
+float kfZoomDuration = 7.0f;  // 0x015a2df4
 extern const float kEmitterDivisor = 8.0f;  // 0x015a8aac
 extern const float kDist100 = 100.0f;  // 0x015b6888
 extern const float kDist1000 = 1000.0f;  // 0x015b688c
@@ -371,10 +373,10 @@ extern const float g_f169f408 = 0.0f;  // 0x0169f408
 extern const int k43a0_tool = 0;  // 0x0169f754
 extern const float k3c20_scale = 0.0f;  // 0x0169fa08
 extern const float k3940_basis[9] = { 0 };  // 0x0169fa0c
-extern const float DAT_016a0e98 = 0.0f;  // 0x016a0e98
-extern const float DAT_016a0ea8 = 0.0f;  // 0x016a0ea8
-extern const float DAT_016a0eb8 = 0.0f;  // 0x016a0eb8
-extern const float DAT_016a0ec8 = 0.0f;  // 0x016a0ec8
+extern const float gSavedGameLeftMargin = 0.0f;  // 0x016a0e98
+extern const float gSavedGameRightMargin = 0.0f;  // 0x016a0ea8
+extern const float gSavedGameTopMargin = 0.0f;  // 0x016a0eb8
+extern const float gSavedGameBottomMargin = 0.0f;  // 0x016a0ec8
 extern const float g_mat10 = 0.0f;  // 0x016a1678
 extern const float g_mat20 = 0.0f;  // 0x016a167c
 extern const float g_mat01 = 0.0f;  // 0x016a1680
@@ -688,6 +690,8 @@ extern const float g_1465e90 = 20.0f;  // 0x01465e90
 extern const float g_1465eb8 = 3.402823466e+38f;  // 0x01465eb8
 #include "rw/math/fpu/VectorTemplates.h"
 extern const rw::math::fpu::Vector3Template<float, 0> kZAxis = { 0.0f, 0.0f, 1.0f };  // 0x015b64d0
+extern const rw::math::fpu::Vector3Template<float, 0> kUpAxisY = { 0.0f, 1.0f, 0.0f };  // 0x015b4028
+extern const rw::math::fpu::Vector3Template<float, 0> kUpAxisZ = { 0.0f, 0.0f, 1.0f };  // 0x015b4034
 extern const float kUFOOrbitRadiusScale = 15.0f;  // 0x015b6874
 extern const float kUFOEscortDistance = 0.15f;  // 0x015b6878
 extern const float kUFOOrbitWobble = 0.2f;  // 0x015b687c
@@ -712,3 +716,47 @@ namespace port_00b196a0 { extern const float gfZero = 0.0f; }  // 0x01485378
 extern const float kTwo = 2.0f;  // 0x01470f1c
 extern const float kSPSmallFloat = 1.5258789e-05f;  // 0x014749ac
 extern const float kDirectionEpsilon = 1.52587890625e-05f;  // 0x014851ec
+namespace SP { extern const float kWallInnerRadius = 29.0f; }  // 0x01466190
+namespace SP { extern const float kWallOuterRadius = 37.0f; }  // 0x01469148
+extern const float g_0145c12c = 2000.0f;  // 0x0145c12c
+extern "C" const float g_1464940 = 1.0000001111620804e-06f;  // 0x01464940
+extern const float kEight_s3110 = 8.0f;  // 0x013eeda0
+extern const float kSixteen_s3110 = 16.0f;  // 0x01459e24
+extern const float kTen_s3110 = 10.0f;  // 0x01459e28
+extern const float kInv255_s3110 = 0.003921569f;  // 0x013eecd4
+extern const float kOneOver128_s3110 = 0.0078125f;  // 0x01459e14
+extern const float kf_1459e18 = 7.04f;  // 0x01459e18
+extern "C" const float g_1459fbc = 1.5258789e-05f;  // 0x01459fbc
+extern const signed char gDirX[4] = { -1, 0, 1, 0 };  // 0x01465420 grid neighbour x steps
+extern const signed char gDirY[4] = { 0, -1, 0, 1 };  // 0x01465424 grid neighbour y steps
+extern const float kTwoToMinus16 = 1.0f / 65536.0f;  // 0x01475160
+extern const float kWeaponPi = 3.1415927f;  // 0x0157d364
+extern const float g_0157e900_cbf = 1.6f;  // 0x0157e900
+extern const float g_0157e904_cbf = 128.0f;  // 0x0157e904
+extern "C" const float g_157eba0 = 1.5707964f;  // 0x0157eba0
+extern const float g_combatLen = 3.0f;  // 0x0143ee00
+extern const int kAdventureWeaponByLocomotionTable[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };  // 0x01474934
+extern "C" const int kWeaponByLocomotionTable[12] = { 9, 10, 11, 12, 8, 1, 2, 0, 7, 5, 6, 4 };  // 0x01474968
+#include "rw/math/fpu/VectorTemplates.h"
+extern const rw::math::fpu::Vector3Template<float, 0> kFXZero3 = { 0.0f, 0.0f, 0.0f };  // 0x0169a0e8
+extern const rw::math::fpu::Matrix33Template<float, 0> kFXIdentity3 = { { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };  // 0x0169a0c4
+extern const float kf13ebc5c = 25.0f;  // 0x013ebc5c
+
+// SPCommunityEditor.cpp: the messages the community editor listens for, and its first-time hint keys.
+extern const unsigned int kCommunityEditorMessageIDs[26] = {  // 0x01479158
+    0x71d4dfc3, 0x71d4dfc4, 0x71d4dfc5, 0x71d4dfc6, 0x71d4dfc7, 0x062ec2a6,
+    0x31ed82c3, 0x71d4dfca, 0x71d4dfcb, 0x71d4dfcc, 0x332a303a, 0x332a303b,
+    0x0609ea30, 0x71d4dfcd, 0x71d4dfce, 0xb2e18705, 0x133b269e, 0x53850bae,
+    0x044ef2b8, 0x05132389, 0x04a314e6, 0x0522f9cd, 0x0522f9ce, 0x063bdfbe,
+    0x063c0504, 0x063c0580,
+};
+#include "EA/ResourceMan/Key.h"
+namespace SP {
+extern const EA::ResourceMan::Key kVehicleHintKey(0x79c8e7f1, 0x00b1b104, 0x3629f036);   // 0x01582544
+extern const EA::ResourceMan::Key kBuildingHintKey(0x0dc02843, 0x00b1b104, 0x3629f036);  // 0x01582574
+}
+extern const float kCityPi = 3.1415927f;  // 0x0156e15c
+extern const double kCameraPitchScale = 0.35;  // 0x014688e0
+extern "C" extern const float g_15664a8 = 1.175494351e-38f;  // 0x015664a8 smallest normal float (timer sentinel)
+extern "C" extern const float g_147af20 = 3.402823466e+38f;  // 0x0147af20
+extern const float kNewElementScale = 5.0f;  // 0x0147d24c

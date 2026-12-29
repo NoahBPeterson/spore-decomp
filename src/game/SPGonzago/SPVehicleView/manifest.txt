@@ -7,3 +7,6 @@
 ../src/game/SPGonzago/SPVehicleView.cpp  ??1cVehicleView_s00e9_4b60@@UAE@XZ  00e94c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleView.cpp  ?AttachEffect@cEffectToggle@SP@@QAEXPAVcEmitter@2@PAVcEffectTarget@2@H@Z  00e94ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleView.cpp  ?Update@cEffectToggle@SP@@QAEXHMMPAVcEmitter@2@PAVcEffectTarget@2@@Z  00e94a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleView.cpp  ?FUN_00e94d10@cVehicleView_s00e9_4b60@@QAEPAXPAX@Z  00e94d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleView.cpp  ?SpawnCargoEffect@cVehicleView_s00e9_4b60@@QAEXPAX@Z  00e94e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleView.cpp  ?ConnectBalloonString@cVehicleView_s00e9_4b60@@QAEXPAVcVehicle@SP@@PAVcIVisualEffect@Swarm@EA@@@Z  00e953a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

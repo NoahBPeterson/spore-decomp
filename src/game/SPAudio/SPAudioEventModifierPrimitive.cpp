@@ -5,6 +5,8 @@
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include "EA/Audio/Command.h"
 #include "EA/Audio/IConfiguration.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "EA/Hash/HashString.h"
 #include <string.h>
 
 // The audio tuning resource a primitive reads its values from: name hash and the fixed type/group shared
@@ -152,25 +154,78 @@ struct RefCountBase {
 };
 }
 }
+// The vtable of this view is emitted with its constructor, and with it the implicit scalar deleting destructor.
+// @ 0x00a3a5b0
 namespace SP {
 namespace Audio {
 struct cEventModifierPrimitive_s00a3_9ce0 : RefCountBase, IEventModifier {
     ResourceKey mKey;               // +8
     AutoRefConfig mConfiguration;   // +0x14
 
-    cEventModifierPrimitive_s00a3_9ce0(const char* name)
-        : mKey(FNV1_String8(name, 0x811c9dc5, 1), kEventModifierType, kEventModifierGroup), mConfiguration() {}
-    virtual bool Init();                                    // 0xa3a4b0
-    virtual void pad2();
-    virtual void ModifyEvent(Command_s00a3_9ce0* cmd, int a, char* dst, int capacity);
+    cEventModifierPrimitive_s00a3_9ce0(const char* name);   // 0xa3a530
     virtual bool ReadTuningValues(const ResourceKey* key);  // 0xa3a610
-    virtual int AddRef();
-    virtual int Release();
     __declspec(noinline) void Append(char* dst, int capacity, char* str, bool sep);   // 0xa3a4c0
 };
 }
 }
 // ---- local stand-ins end ----
+
+struct StringC { void* ctor(void* a); };                         // 0x00b20b90, defined in SPGameNounManager.cpp
+struct cDescNode;
+struct cDescTree { void Free(cDescNode* pNode); };               // 0x00e4b990, defined in SPAppData.cpp
+void operator delete(void* p) throw();                           // 0x00f47380
+namespace SP { namespace Audio {
+struct StrPair {
+    uint32_t first;
+    uint32_t second[4];                                           // eastl::string
+    __forceinline StrPair(const StrPair& other) { ((StringC*)this)->ctor((void*)&other); }
+};
+struct StrNode : EA::RbNode {                                     // mKey at +0x10 is the pair's first
+    uint32_t mValue[4];
+};
+struct StrMap : EA::RbTreeData {
+    ~StrMap() { ((cDescTree*)this)->Free((cDescNode*)mAnchor.mpParent); }
+    StrNode* DoCreateNode(const StrPair& value);                  // 0x00a3a6d0
+};
+struct SoundHashTable {
+    int mAlloc;
+    void** mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned mnNextResize;
+    void DoFreeNodes(void** buckets, unsigned count) throw();     // 0x00a39c20
+    ~SoundHashTable()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    static void DoFreeBuckets(void** buckets, unsigned n)
+    {
+        if (n > 1) operator delete(buckets);
+    }
+};
+class __declspec(novtable) cEventModifierPrimitiveAlias : public cEventModifierPrimitive_s00a3_9ce0 {
+public:
+    StrMap mMap;                                                  // +0x18
+    virtual ~cEventModifierPrimitiveAlias();
+};
+class __declspec(novtable) cEventModifierPrimitiveMouthType : public cEventModifierPrimitive_s00a3_9ce0 {
+public:
+    SoundHashTable mTable;                                        // +0x18
+    virtual ~cEventModifierPrimitiveMouthType();
+};
+}}
+inline void* operator new(unsigned int, void* p) { return p; }
+inline void operator delete(void*, void*) {}
+
+// @ 0x00a39ff0
+SP::Audio::cEventModifierPrimitiveAlias::~cEventModifierPrimitiveAlias() {}
+
+// @ 0x00a3a0e0
+SP::Audio::cEventModifierPrimitiveMouthType::~cEventModifierPrimitiveMouthType() {}
 
 // @ 0x00a3a4b0
 bool SP::Audio::cEventModifierPrimitive::Init()
@@ -192,6 +247,13 @@ void cEventModifierPrimitive_s00a3_9ce0::Append(char* dst, int capacity, char* s
 }
 }}  // namespace SP::Audio
 
+// The canonical class is not used here: its virtuals would be referenced under names this file defines on the view.
+// @ 0x00a3a530
+SP::Audio::cEventModifierPrimitive_s00a3_9ce0::cEventModifierPrimitive_s00a3_9ce0(const char* name)
+    : mKey(EA::Hash::FNV1_String8(name, 0x811c9dc5, 1), kEventModifierType, kEventModifierGroup), mConfiguration()
+{
+}
+
 // @ 0x00a3a610
 namespace SP { namespace Audio {
 bool cEventModifierPrimitive_s00a3_9ce0::ReadTuningValues(const ResourceKey* key)
@@ -205,3 +267,12 @@ bool cEventModifierPrimitive_s00a3_9ce0::ReadTuningValues(const ResourceKey* key
     return false;
 }
 }}  // namespace SP::Audio
+
+// @ 0x00a3a6d0
+SP::Audio::StrNode* SP::Audio::StrMap::DoCreateNode(const StrPair& value)
+{
+    StrNode* p = (StrNode*)operator new[](0x24, "EASTL", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    new (&p->mKey) StrPair(value);
+    return p;
+}

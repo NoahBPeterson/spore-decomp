@@ -1,10 +1,12 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?Init@cSmoothCameraController@@UAE_NPAVcICameraManager@SP@@@Z  007db920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?HandleMessage@cSmoothCameraController@@QAE_NHPAX@Z  007db950  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?OnKeyDown@cSmoothCameraController@@UAE_NII@Z  007dbc30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetFocus@cSmoothCameraController@@UAEX_N@Z  007dbcb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetZoomDuration@cSmoothCameraController@@UAEXI@Z  007dbd90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?GetSavedCamera@cSmoothCameraController@@UAEAAUtSavedCameraPosition@SP@@XZ  007dbdd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetSavedCamera@cSmoothCameraController@@UAEXABUtSavedCameraPosition@SP@@@Z  007dbdf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetCurrentDiscreteOrientation@cSmoothCameraController@@UAEXH@Z  007dc140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetEdgeConstraints@cSmoothCameraController@@UAEXMMMM@Z  007df330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ??0cSmoothCameraController@@QAE@PAUcPropertyList@@@Z  007df450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetZoomLevels@cSmoothCameraController@@UAEXABUFloatVec@@0@Z  007df6a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -23,3 +25,8 @@
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetCurrentZoomLevel@cSmoothCameraController@@UAEXH@Z  007dbfe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?Zoom@cSmoothCameraController@@UBEMXZ  007dc1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?OnUpdateTargetSet@cSmoothCameraController@@UAEXXZ  007dca30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?StopMotion@cSmoothCameraController@@UAEXXZ  007dbe50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SaveCameraPosition@cSmoothCameraController@@UAEXH@Z  007dbea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?ViewerOrientationFromPositionAndLookAt@cSmoothCameraController@@UBEXABUcSPVector3@@0ABUMatrix3@@PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@@Z  007dc7b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  _FUN_007dcb00  007dcb00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?ViewerPositionAndOrientationFromDistanceAlongCurve@cSmoothCameraController@@UBEXPAUcSPVector3@@PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@M_N@Z  007dcc30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -62,9 +62,20 @@ private:
     int   m_remap[16];
     unsigned char m_transparent;
 };
+// The best pair of end points for one 8-bit value of a channel, and how far off it is.
+struct EndPointPair
+{
+    unsigned char mStart;
+    unsigned char mEnd;
+    unsigned char mError;
+};
+struct ColorLookup
+{
+    EndPointPair mFits[4];               // one for each index into the block's palette
+};
 struct ColorRows
 {
-    unsigned char* mpRows[3];        // +0x00 red/green/blue byte rows
+    ColorLookup const* mpRows[3];    // +0x00 red/green/blue tables, by the channel's value
 };
 class AxisFit
 {
@@ -72,9 +83,7 @@ public:
     void Select(int count, ColorRows const* rows);   // 0x008A5700
 private:
     int   m_pad0[3];                 // +0x00
-    unsigned char m_axis0;           // +0x0c
-    unsigned char m_axis1;           // +0x0d
-    unsigned char m_axis2;           // +0x0e
+    unsigned char m_color[3];        // +0x0c
     unsigned char m_pad0f;
     Vec3_s008a_5700  m_color0;                  // +0x10
     Vec3_s008a_5700  m_color1;                  // +0x1c
@@ -296,27 +305,30 @@ extern "C" void WeightedCovariance(float* cov, int n, const Vector3* pts, const 
     }
 }
 
+static inline Vec3_s008a_5700 EndPoint(int r, int g, int b)
+{
+    return Vec3_s008a_5700(r * (1.0f / 31.0f), g * (1.0f / 63.0f), b * (1.0f / 31.0f));
+}
+
+// Finds the end points that come closest to a block of a single color, as the squish library does it.
 // @ 0x008a5700
 void AxisFit::Select(int count, ColorRows const* rows)
 {
     m_error = 0x7fffffff;
-    if (count <= 0)
-        return;
-
-    for (int i = 0; i < count; ++i) {
-        unsigned char* p0 = rows->mpRows[0] + (i + m_axis0 * 4) * 3;
-        unsigned char* p1 = rows->mpRows[1] + (i + m_axis1 * 4) * 3;
-        unsigned char* p2 = rows->mpRows[2] + (i + m_axis2 * 4) * 3;
-
-        int error = p0[2] * p0[2] + p1[2] * p1[2] + p2[2] * p2[2];
+    for (int index = 0; index < count; ++index) {
+        EndPointPair const* fits[3];
+        int error = 0;
+        for (int channel = 0; channel < 3; ++channel) {
+            ColorLookup const* lookup = rows->mpRows[channel];
+            int target = m_color[channel];
+            fits[channel] = lookup[target].mFits + index;
+            int diff = fits[channel]->mError;
+            error += diff * diff;
+        }
         if (error < m_error) {
-            m_color0 = Vec3_s008a_5700((float)p0[0] * 0.032258064f,
-                            (float)p1[0] * 0.015873017f,
-                            (float)p2[0] * 0.032258064f);
-            m_color1 = Vec3_s008a_5700((float)p0[1] * 0.032258064f,
-                            (float)p1[1] * 0.015873017f,
-                            (float)p2[1] * 0.032258064f);
-            m_index = (unsigned char)i;
+            m_color0 = EndPoint(fits[0]->mStart, fits[1]->mStart, fits[2]->mStart);
+            m_color1 = EndPoint(fits[0]->mEnd, fits[1]->mEnd, fits[2]->mEnd);
+            m_index = (unsigned char)index;
             m_error = error;
         }
     }
@@ -471,7 +483,6 @@ struct ColorFit_s008a7400 {          // size 0x2b4 used
     char pad264[0xc];
     float bestWidth;                 // +0x270 smallest distance found so far
     int   order[16];                 // +0x274 class-table scratch (sorted order)
-    float Fit(float* a, float* b);   // 0x008a6430
     void  FitGlyph(void* target);
 };
 // ---- items of slice s008a7400 (stand-ins) end
@@ -519,7 +530,7 @@ void ColorFit_s008a7400::FitGlyph(void* target)
                     classBuf[k] = 1;
                     weightA[k] = 0.0f;
                 }
-                float dist = Fit(curA, curB);
+                float dist = ((ColorFit*)this)->Fit((Vec3_s008a_6430*)curA, (Vec3_s008a_6430*)curB);
                 if (dist < best) {
                     bestA[0] = curA[0];
                     bestA[1] = curA[1];

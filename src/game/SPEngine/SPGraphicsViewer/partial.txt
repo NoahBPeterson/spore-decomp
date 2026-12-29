@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-007c3de0  0  skeleton: 396-byte SSE 4x4 matrix inverse; SIMD shufps/mulps sequence omitted; Earlier, fuller draft: match/slices/s007c3ba0/s007c3ba0.cpp (left behind by the migration); start from it.
-007c43e0  0  skeleton: 248-byte matrix multiply/transpose helper; omitted; Earlier, fuller draft: match/slices/s007c3ba0/s007c3ba0.cpp (left behind by the migration); start from it.
+007c3de0  -  regalloc: complete (transposed rotation, translation rotated back and negated), 393 vs 396 bytes; retail keeps the old row in xmm1 and builds the new one in xmm0, ours the reverse, and retail copies the zero vector once more.

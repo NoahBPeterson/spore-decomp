@@ -78,43 +78,6 @@ void* D960::Del(unsigned flags) {
     return this;
 }
 
-extern float HK_REAL_MAX;
-
-struct hkInplaceArray8 {
-    void* m_data;                             // +0x00
-    int m_size;                               // +0x04
-    int m_capAndFlags;                        // +0x08
-    char pad0c[4];
-    char m_storage[8 * 0x30];                 // +0x10
-    __forceinline void init(int n) {
-        m_data = m_storage;
-        m_size = 0;
-        m_capAndFlags = n | 0x80000000;
-        int i = n;
-        char* p = m_storage;
-        while (--i >= 0)
-            p += 0x30;
-    }
-};
-
-struct D95fe0 {
-    void* m_vptr;                             // +0x00
-    float m_earlyOutDistance;                 // +0x04
-    char pad08[8];
-    hkInplaceArray8 m_points;                 // +0x10
-    void* Ctor();
-};
-// @ 0x00495fe0
-void* D95fe0::Ctor() {
-    m_vptr = &g_vtbl_13ef534;
-    m_earlyOutDistance = HK_REAL_MAX;
-    m_vptr = &g_vtbl_13ef55c;
-    m_points.init(8);
-    m_points.m_size = 0;
-    m_earlyOutDistance = HK_REAL_MAX;
-    return this;
-}
-
 // @ 0x00496140
 struct D961 {
     char pad[0x4c];

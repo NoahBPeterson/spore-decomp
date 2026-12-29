@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPTerrain/_at_00a17b00.cpp  ?DoAssignFromIterator@PointVector_s00a17b00@@QAEXPBUPoint_s00a17b00@@0H@Z  00a17b00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

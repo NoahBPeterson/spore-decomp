@@ -15,6 +15,7 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerRebind@@YAHPAX0@Z  011fd900  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerSize@@YIIPAX@Z  011fdfc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Init@cMultiBlender@@QAEHIUKeyShape@@I@Z  011fdc70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?BuildKeys@cMultiBlender@@QAEHI@Z  011fe100  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Advance2@cMultiBlender@@QAEHM@Z  011fe180  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?BuildRemap@cMultiBlender@@QAEHHPAI@Z  011fd990  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?GetInvDuration@Interpolator_s011fe2c0@oldanimation@rw@@QAEMXZ  011fe510  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -34,4 +35,6 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?Rebase3FromBase@@YAHPAURel3@@PAUArenaCtx@@@Z  012008d0  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?FixupToIds@@YAPAUWorldCtx@@PAUFixup4@@PAU1@@Z  01200960  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Unbase3@@YAPAUBase20Ctx@@PAURel3@@PAU1@@Z  01200890  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?AdvanceBack@Interpolator_s011f_e2c0@oldanimation@rw@@QAEHM@Z  011fe2c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?AdvanceBack@Interpolator_s011fe2c0@oldanimation@rw@@QAEHM@Z  011fe2c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Alloc@cMultiBlender@@QAEHIIIUKeyShape@@I@Z  011fda60  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?GetResourceDescriptor@Interpolator_s011fe2c0@oldanimation@rw@@SA?AUMemoryDescriptor@23@IUBlendCounts@23@H@Z  011fe550  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

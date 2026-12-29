@@ -14,6 +14,7 @@
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?assignPair@WString@@QAEXPAPAX@Z  00667c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00668000@FeedItem@@QAEXPB_W@Z  00668000  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00668be0@FeedItem@@QAE_NPA_W@Z  00668be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?init@Obj9360@@QAEPAU1@HPAUVec@@@Z  00669360  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00669410@@YIXPAUFeedItem@@@Z  00669410  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_006693c0@FeedItem@@QAEHXZ  006693c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00667b00@FeedItem@@QAEXXZ  00667b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -28,3 +29,8 @@
 ../src/game/SPEditors/SPUIFeedListItem.cpp  _FindIndex0066a5c0  0066a5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?Set@FillBuf@@QAEPAU1@EH@Z  0066a5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ??0WidA@@QAE@PAUIRef2@@@Z  00666a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00669c90@FeedItemHandler@@QAE_NHPAI@Z  00669c90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00667c80@FeedItem@@QAE_NPAVIWindow@UTFWin@EA@@PBVMessage@34@@Z  00667c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?GetColorProperty@@YA?AUil2c_R_s00666b20@@PAXIUcSPColorRGBA@@@Z  00666b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?Action@CB@@QAE_NPAH@Z  00666bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00668c80@@YAXPAUVec@@I@Z  00668c80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

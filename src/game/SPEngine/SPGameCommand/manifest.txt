@@ -1,10 +1,12 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGameCommand.cpp  ?CompareParameterString@cCommandParameterSet@SP@@UAE_NIPBV?$basic_string@_WVallocator@eastl@@@eastl@@_N@Z  0068ad90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ValidateParameter@cCommandParameterSet@SP@@UAE_NII@Z  006895f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?RegisterCommands@CommandServer@@QAE_NPAUCmdEntry@@H@Z  006896a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?UnregisterCommands@CommandServer@@QAE_NPAIH@Z  006896f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?Shutdown@cStringCommandGenerator@SP@@UAE_NXZ  00689730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?Shutdown@DispShutdown@@QAE_NXZ  00689920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?Teardown@DispTeardown@@QAE_NXZ  00689980  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?SetCommandDispatcher@cCommandServer@SP@@UAE_NPAVcICommandDispatcher@2@@Z  00689b00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommand@cCommandServer@SP@@UAEHIPAVcICommandParameterSet@2@0@Z  00689b40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommand@cCommandServer@SP@@UAEHPBV?$basic_string@_WVallocator@eastl@@@eastl@@PAVcICommandParameterSet@2@@Z  00689b60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ??AParamSet@@QAEPAXI@Z  00689be0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -13,11 +15,15 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ?GetFirstParameterID@cCommandParameterSet@SP@@UBEIXZ  00689d00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?GetNextParameterID@CommandParamSet@@QAEII@Z  00689fc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ??1CommandInfo@@QAE@XZ  0068a000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?FindCommand@CommandServer@port_0068a040@@QAEHPB_W@Z  0068a040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  _FUN_0068a2e0  0068a2e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?GetCommandInfo@CommandServerView@@QAE_NIPAUWString_s00849f70@@0@Z  0068a3f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?GetCommandIDFromCommandString@cCommandServer@SP@@UBEIPBV?$basic_string@_WVallocator@eastl@@@eastl@@I@Z  0068a9e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?UnregisterGenerator@CommandServer@port_0068abb0@@QAE_NPAUObject@2@@Z  0068abb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?SetParameterCount@StringCmdGenerator@@QAE_NPAUWString_s00849f70@@PAIPAPAUCommandParamSet@@@Z  0068b000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?EnumerateCommands@CommandServerImpl@@QAEXAAUUintVec@@@Z  0068b900  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?DestroyNodes@CmdMap@CommandServerImpl@@QAEXPAURbNode@@@Z  0068b9d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?UnregisterCommand@CommandServerImpl@@QAE_NI@Z  0068bec0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?SetParameter@CommandParamSetData@@QAEXII@Z  0068c020  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?RegisterCommandParameterInfo@cCommandServer@SP@@UAE_NIPB_W@Z  0068a970  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?Walk@ParamWalker@@QAE_NPADIPAX@Z  00689dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -47,3 +53,9 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ?GetPos@VarMap@@QAEPAUVariantView@@PAI@Z  0068bf20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?RegisterGenerator@CommandServer@port_0068abb0@@QAE_NPAUObject@2@@Z  0068aae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommand@CMessageCommandDispatcher_s6899d0@@UAEHIPAUParamSetObj_s6899d0@@0@Z  006899d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?RegisterCommand@CommandServerImpl@@QAE_NIPB_WPAX@Z  0068bda0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  __unwindfunclet$?ConvertCommandToString@StringCmdGeneratorData@@QAE_NHPAUIParamSet@@PAUWString_s00849f70@@@Z$0  0120ca80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  __unwindfunclet$?RegisterGenerator@CommandServer@port_0068abb0@@QAE_NPAUObject@2@@Z$0  012142b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?DoNukeSubtree@VMap@@QAEXPAUVMapNode@@@Z  0068a0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommandFormatted@CommandServerView@@QAAHPB_WZZ  0068ac60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?ConvertCommandOutputToString@StringCmdGeneratorData@@QAE_NPAUIParamSet@@PAUWString_s00849f70@@@Z  0068b370  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

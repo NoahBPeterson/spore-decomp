@@ -221,7 +221,7 @@ const wchar_t* GetDir4a214a() {
 }
 
 // @ 0x00688cf0
-const wchar_t* GetDir4a2150() {
+const wchar_t* GetBasePath() {
   unsigned key = 0xa02150;
   return g_dirMap.OpBr(&key)->mpBegin;
 }

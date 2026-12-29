@@ -7,6 +7,7 @@
 #include "rw/audio/core/System.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Thread/Mutex.h"
+#include "EA/Audio/System.h"
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 namespace s0112be40 { unsigned int audio_cmd_releaseVoices(void *); }
 namespace EA { namespace Thread { struct MutexParameters; } }
@@ -33,7 +34,7 @@ inline void* operator new(size_t, void* p) { return p; }
 struct SystemInfoBuf { u32 a[9]; };
 struct MutexParameters
 {
-    u8  pad[0x10];
+    u8  pad[0x11];             // bool + char[16], as EA::Thread::MutexParameters
     MutexParameters* ctor(int a, int b);   // @ 0x921e00
 };
 struct Mutex
@@ -44,7 +45,7 @@ struct Mutex
     Mutex(void* p, int recursive);         // @ 0x9222a0
 
     __forceinline void Lock(u32 id) { ((EA::Thread::Mutex*)this)->Lock(*(const unsigned int*)id); }
-    void   Unlock();                       // @ 0x922270
+    __forceinline void Unlock() { ((EA::Thread::Mutex*)this)->Unlock(); }   // @ 0x922270
     void   dtor();                         // @ 0x922130
 };
 struct Voice
@@ -211,7 +212,7 @@ struct AttributeSet
 struct AllocNode
 {
     System* mpSystem;          // +0x10
-    void freeSelf();           // @ 0x112cdf0
+    __declspec(noinline) void freeSelf();           // @ 0x112cdf0
 };
 struct AVoiceNode
 {
@@ -327,58 +328,110 @@ __declspec(noinline) void rw::audio::core::System::Free(void * ptr, EA::Allocato
         a = mpAllocator;
     a->Free(ptr, 0);
 }
+namespace s0112be40 { unsigned int audio_cmd_releaseVoices(void *); }
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); } }
+void __fastcall FUN_01133ea0(int);
 
+struct il2c_gm0_s0112c880 { void m(); };
+typedef void (il2c_gm0_s0112c880::*il2c_gp0_s0112c880)();
+struct il2c_gm1_s0112c880 { void m(); };
+typedef void (il2c_gm1_s0112c880::*il2c_gp1_s0112c880)();
+struct il2c_vc2_s0112c880 {
+    virtual void s0();
+};
+struct il2c_vc3_s0112c880 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+struct il2c_vc4_s0112c880 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+struct il2c_vc5_s0112c880 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int, int);
+};
+extern "C" unsigned char g_014a7c44[];
+extern "C" unsigned char g_016e61a8[];
+void NoOp();
+extern "C" void __fastcall FUN_0112da60(char* self, int edx_unused);
 // @ 0x0112c880
 void System::shutdown()
 {
-    Lock();
-    {
-        u8* slot = (u8*)mpCmdBuffer + m_b4;
-        m_b4 += 8;
-        *(void**)slot = (void*)&s0112be40::audio_cmd_releaseVoices;
-        *(void**)(slot + 4) = this;
+    if ((*(int*)&mpLockFn) == 0) {
+        ((EA::Thread::Mutex*)(*(int*)&mpMutexB))->Lock(*(unsigned int const*)g_014a7c44);
+    } else {
+        (((il2c_gm0_s0112c880*)this)->*(*(il2c_gp0_s0112c880*)&(mpLockFn)))();
     }
-    Unlock();
-
-    mpMutexA->Lock(0x14a7c44);
-    while (m_b4 != 0 || (int)m_e4 > 0)
-    {
-        pump();
-        int one = 1;
-        EA::Thread::ThreadSleep(*(const unsigned int*)&one);
+    int t1015 = (*(int*)&mpCmdBuffer) + m_b4;
+    int t1016 = m_b4 + 8;
+    m_b4 = t1016;
+    *(int*)t1015 = (int)((int)&s0112be40::audio_cmd_releaseVoices);
+    *(int*)((char*)t1015 + 4) = (int)this;
+    if ((*(int*)&mpUnlockFn) == 0) {
+        ((EA::Thread::Mutex*)(*(int*)&mpMutexB))->Unlock();
+    } else {
+        (((il2c_gm1_s0112c880*)t1016)->*(*(il2c_gp1_s0112c880*)&(mpUnlockFn)))();
     }
-    mpMutexA->Unlock();
-
-    Lock();
-
-    if (m_a28 != 0)
-        ((AllocNode*)m_a28)->freeSelf();
-    if (m_a2c != 0)
-        ((AVoiceNode*)m_a2c)->dtorA();
-    if (m_a30 != 0)
-        ((AVoiceNode*)m_a30)->dtorA();
-    if (m_a34 != 0)
-        (*(void (__fastcall**)(void*))*(void**)m_a34)((void*)m_a34);
-
-    timer()->Release();
-    Unlock();
-
-    if (mpCmdBuffer != 0)
-        mpAllocator->Free(mpCmdBuffer, 0);
-    if (mpVoiceNodes != 0)
-        mpAllocator->Free(mpVoiceNodes, 0);
-
-    {
-        TimerManager* t = (TimerManager*)((char*)this + 0x98);
-        for (int i = 1; i >= 0; --i)
-        {
-            t = (TimerManager*)((char*)t - 0x1c);
-            t->dtor();
-        }
+    ((EA::Thread::Mutex*)(*(int*)&mpMutexA))->Lock(*(unsigned int const*)g_014a7c44);
+    while ((int)m_b4 != 0 || (int)*(volatile int*)&m_e4 > 0) {
+        ((System*)this)->pump();
+        int v_l4 = 1;
+        EA::Thread::ThreadSleep(*(unsigned int const*)((unsigned int)&v_l4));
     }
+    ((EA::Thread::Mutex*)(*(int*)&mpMutexA))->Unlock();
+    int t1042 = *(int*)&mpLockFn;
+    if (t1042 == 0) {
+        ((EA::Thread::Mutex*)(*(int*)&mpMutexB))->Lock(*(unsigned int const*)g_014a7c44);
+    } else {
+        ((void (__cdecl*)(void))(t1042))();
+    }
+    int t1050 = *(int*)&m_a28;
+    if (t1050 != 0) {
+        ((AllocNode*)t1050)->freeSelf();
+    }
+    int t1054 = *(int*)&m_a2c;
+    if (t1054 != 0) {
+        FUN_01133ea0((int)t1054);
+    }
+    int t1058 = *(int*)&m_a30;
+    if (t1058 != 0) {
+        FUN_01133ea0((int)t1058);
+    }
+    int t1062 = *(int*)&m_a34;
+    if (t1062 != 0) {
+        ((il2c_vc2_s0112c880*)t1062)->s0();
+    }
+    ((void (__thiscall*)(void*))(void*)&FUN_0112da60)((void*)((int)this + 96));
+    int t1072 = *(int*)&mpUnlockFn;
+    if (t1072 == 0) {
+        ((EA::Thread::Mutex*)(*(int*)&mpMutexB))->Unlock();
+    } else {
+        ((void (__cdecl*)(void))(t1072))();
+    }
+    int t1080 = *(int*)&mpCmdBuffer;
+    if (t1080 != 0) {
+        ((il2c_vc3_s0112c880*)(*(int*)&mpAllocator))->s3(t1080, 0);
+    }
+    int t1087 = *(int*)&mpVoiceNodes;
+    if (t1087 != 0) {
+        ((il2c_vc4_s0112c880*)(*(int*)&mpAllocator))->s3(t1087, 0);
+    }
+    int t1094 = (int)this + 152;
+    int t1095 = 1;
+    do {
+        t1094 = t1094 - 28;
+        ((void (__thiscall*)(void*))&NoOp)((void*)t1094);
+        t1095 = t1095 - 1;
+    } while (t1095 >= 0);
+    ((il2c_vc5_s0112c880*)(*(int*)&mpAllocator))->s3((int)this, 0);
+    *(int*)g_016e61a8 = 0;
+}
 
-    mpAllocator->Free(this, 0);
-    rw::audio::core::gSystem = 0;
+// Rounds a pointer up to the next multiple of 8 (the objects below share the block System is allocated in).
+static __forceinline u8* AlignUp8(u8* p)
+{
+    return (u8*)(((u32)p + 7) & ~7u);
 }
 
 // @ 0x0112c9e0
@@ -388,58 +441,82 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
     params.ctor(1, 0);
 
     System* s = (System*)alloc->Alloc(0x16c, (u32)"rw::audio::core::System", 1, 0x10, 0);
-    if (s == 0)
-        return 0;
-
-    s = s->ctor0();
-
-    u8* p = (u8*)(((u32)s + 0x107) & ~7u);
-    s->mpCmdBuffer = 0;
-    s->mpVoiceNodes = 0;
-    s->m_c4 = 1.0f;
-    rw::audio::core::gSystem = (rw::audio::core::System*)s;
-    s->mpAllocator = alloc;
-    s->m_a18 = 0;
-    s->m_a1c = 0;
-    s->mpMutexB = (Mutex*)p;
-    s->mpMutexB = new (p) Mutex(0, 1);
-
-    p = (u8*)(((u32)(p + 0x37)) & ~7u);
-    s->mpMutexA = (Mutex*)p;
-    s->mpMutexA = new (p) Mutex(0, 1);
-
-    s->mp_a50 = (void*)(((u32)(p + 0x37)) & ~7u);
-    s->mp_a54 = (void*)((((u32)s->mp_a50) + 0xb) & ~7u);
-
-    ((EA::Thread::Mutex_s0092_15c0*)s->mpMutexB)->Init((EA::Thread::MutexParameters const*)&params);
-    ((EA::Thread::Mutex_s0092_15c0*)s->mpMutexA)->Init((EA::Thread::MutexParameters const*)&params);
-
-    *(u32*)((char*)s + 0xf7) = 0x1010101;
-    *(u16*)((char*)s + 0xfb) = 0x101;
-    *(double*)((char*)s + 8) = 0.0;
-    s->m_c0 = 0.0f;
-    s->m_e4 = 0;
-    s->m_a24 = 0;
-    s->m_a28 = 0;
-    s->m_c8 = 90.0f;
-    s->m_cc = 0;
-    s->m_d0 = 0;
-    s->m_d4 = 0;
-    s->m_d8 = 0;
-    s->m_dc = 0;
-
-    s->mpVoiceNodes = alloc->Alloc(8, (u32)"rw::audio::core::System::mpVoiceListNodes", 1, 0x10, 0);
-    if (s->mpVoiceNodes != 0)
+    if (s != 0)
     {
-        s->m_f0 = 0;
-        s->m_b0 = cmdBufBytes;
-        s->m_f2 = 0;
-        s->m_e0 = 1;
-        s->m_b8 = 0;
-        s->m_b4 = 0;
+        s = s->ctor0();
 
-        s->mpCmdBuffer = alloc->Alloc(cmdBufBytes, (u32)"rw::audio::core::CommandBuffer", 1, 4, 0);
-        if (s->mpCmdBuffer != 0)
+        u8* p = AlignUp8((u8*)s + 0x100);
+        s->mpCmdBuffer = 0;
+        s->mpVoiceNodes = 0;
+        s->m_c4 = 1.0f;
+        rw::audio::core::gSystem = (rw::audio::core::System*)s;
+        s->mpAllocator = alloc;
+        s->m_a18 = 0;
+        s->m_a1c = 0;
+        Mutex** ppMutex = &s->mpMutexB;
+        *ppMutex = (Mutex*)p;
+        s->mpMutexB = new (s->mpMutexB) Mutex(0, 1);
+
+        p = AlignUp8(p + sizeof(Mutex));
+        ppMutex = &s->mpMutexA;
+        *ppMutex = (Mutex*)p;
+        s->mpMutexA = new (s->mpMutexA) Mutex(0, 1);
+
+
+        p = AlignUp8(p + sizeof(Mutex));
+        void** ppThreadId = &s->mp_a50;
+        *ppThreadId++ = p;
+        *ppThreadId = AlignUp8(p + sizeof(u32));
+
+        ((EA::Thread::Mutex_s0092_15c0*)s->mpMutexB)->Init((EA::Thread::MutexParameters const*)&params);
+        ((EA::Thread::Mutex_s0092_15c0*)s->mpMutexA)->Init((EA::Thread::MutexParameters const*)&params);
+
+        memset(s->m_f7, 1, sizeof(s->m_f7));
+        *(double*)((char*)s + 8) = 0.0;
+        s->m_c0 = 0.0f;
+        s->m_e4 = 0;
+        s->m_a24 = 0;
+        s->m_a28 = 0;
+        s->m_c8 = 90.0f;
+        s->m_cc = 0;
+        s->m_d0 = 0;
+        s->m_d4 = 0;
+        s->m_d8 = 0;
+        s->m_dc = 0;
+
+        s->mpVoiceNodes = alloc->Alloc(8, (u32)"rw::audio::core::System::mpVoiceListNodes", 1, 0x10, 0);
+        bool initialised = false;
+        if (s->mpVoiceNodes != 0)
+        {
+            s->m_f0 = 0;
+            s->m_b0 = cmdBufBytes;
+            s->m_f2 = 0;
+            s->m_e0 = 1;
+            s->m_b8 = 0;
+            s->m_b4 = 0;
+
+            s->mpCmdBuffer = alloc->Alloc(cmdBufBytes, (u32)"rw::audio::core::CommandBuffer", 1, 4, 0);
+            if (s->mpCmdBuffer != 0)
+                initialised = true;
+        }
+        if (!initialised)
+        {
+            if (s->mpCmdBuffer != 0)
+                s->mpAllocator->Free(s->mpCmdBuffer, 0);
+            if (s->mpVoiceNodes != 0)
+                s->mpAllocator->Free(s->mpVoiceNodes, 0);
+
+            {
+                TimerManager* t = (TimerManager*)((char*)s + 0x98);
+                for (int i = 1; i >= 0; --i)
+                {
+                    t = (TimerManager*)((char*)t - 0x1c);
+                    t->dtor();
+                }
+            }
+            s->mpAllocator->Free(s, 0);
+        }
+        else
         {
             s->m_a2c = 0;
             s->m_a30 = 0;
@@ -459,21 +536,6 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
             return s;
         }
     }
-
-    if (s->mpCmdBuffer != 0)
-        s->mpAllocator->Free(s->mpCmdBuffer, 0);
-    if (s->mpVoiceNodes != 0)
-        s->mpAllocator->Free(s->mpVoiceNodes, 0);
-
-    {
-        TimerManager* t = (TimerManager*)((char*)s + 0x98);
-        for (int i = 1; i >= 0; --i)
-        {
-            t = (TimerManager*)((char*)t - 0x1c);
-            t->dtor();
-        }
-    }
-    s->mpAllocator->Free(s, 0);
     return 0;
 }
 

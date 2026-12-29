@@ -9,7 +9,7 @@
 #include <string.h>
 #include <xmmintrin.h>
 #include <intrin.h>
-extern "C" struct Player_0113f780** gPlayers_0113f5c0;
+extern "C" int* g_16e7fcc[];   // 0x016e7fcc player table (cmn/_at_01130000.cpp)
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 int ReadBigEndian(unsigned char const *, int);
 struct Row;
@@ -49,17 +49,29 @@ struct MpegListNode {
 }
 // ---- items of slice s01159630 end
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+namespace rw { namespace audio { namespace core { struct MpegListNode; } } }
+namespace rw { namespace audio { namespace core { void MpegList_Insert(void **, rw::audio::core::MpegListNode *); } } }
+int F_0113f720(int);
+void GrowScratch(void **, int *, int, int);
+extern "C" unsigned char g_014ce834[];
+extern "C" unsigned char g_016e61a8[];
+extern "C" unsigned char g_016e8174[];
 // @ 0x01156b40
 extern "C" void MIX_filteradd(int voice, int unused, int* desc)
 {
-    char* v = (char*)g_mixvoices + voice * 0x5c;
-    char* st = (char*)((rw::audio::core::System*)rw::audio::core::gSystem)->Alloc(desc[1], g_strUserFilter, 0x10, 0);
-    ((void (__cdecl*)(void*, int, int))desc[3])(st, desc[0], unused);
-    *(u16*)(st + 0x18) = *(u16*)((char*)desc + 8);
-    *(u32*)st = desc[4];
-    *(u32*)(st + 4) = desc[5];
-    st[0x1a] = 0;
-    rw::audio::core::MpegList_Insert((void**)(v + 0x40), (rw::audio::core::MpegListNode*)st);
+    int t1008 = ((int)voice * 92) + (int)(*(int*)g_016e8174);
+    int hs_v1 = *(int*)((char*)desc + 4);
+    int t1009 = (int)((rw::audio::core::System*)(((int)((int)(*(int*)g_016e61a8)))))->Alloc((unsigned int)hs_v1, (char const *)g_014ce834, 16, (EA::Allocator::ICoreAllocator *)0);
+    int t1014 = t1009;
+    ((void (__cdecl*)(int, int, int))(((int)(*(int*)((char*)desc + 12)))))(t1014, (int)(((int)(*(int*)(char*)desc))), (int)unused);
+    *(unsigned short*)((char*)t1014 + 24) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)desc + 8))));
+    *(int*)t1014 = (int)(((int)(*(int*)((char*)desc + 16))));
+    *(int*)((char*)t1014 + 4) = (int)(((int)(*(int*)((char*)desc + 20))));
+    *(unsigned char*)((char*)t1014 + 26) = 0;
+    rw::audio::core::MpegList_Insert((void **)(t1008 + 64), (rw::audio::core::MpegListNode *)t1014);
+    _ReadWriteBarrier();
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
@@ -78,12 +90,12 @@ extern "C" int FUN_01156bb0(int* s)
 {
     while (*(u8*)*s == 0xfc)
         *s = *s + 1;
-    int v = *(u8*)*s;
+    const int v = *(u8*)*s;
     s[1] = (int)v;
-    if (v == 0xff)
+    if (s[1] == 0xff)
         return 0;
     *s = *s + 1;
-    if (v != 0xfd && v != 0xfe) {
+    if (s[1] != 0xfd && s[1] != 0xfe) {
         u32 w = *(u8*)*s;
         s[4] = (int)w;
         if (w == 0xff) {
@@ -116,50 +128,73 @@ extern "C" void FUN_01156c40(void* self, int a, u8* b, char* c, int* d)
     SNDMEMI_alloc(d, 0x1c);
     F_0113fca0(v);
 
-    int hdr[0x33];
-    hdr[0] = a + 8;
-    hdr[4] = 1;
-    hdr[8] = 0xbb80;
-    hdr[9] = 0;
-    hdr[0x30] = 10;
-    u8* packet = (u8*)hdr;
+    struct {
+        int cursor;
+        int tag;
+        int value;
+        int payload;
+        int size;
+    } hdr;
+    // Value and payload of every tag seen: common tags 0..0x2a, platform tags 0x80..0xad. Only values is read back.
+    int commonValues[0x2b];
+    int commonPayloads[0x2b];
+    int values[0x2e];
+    int payloads[0x2e];
+    hdr.cursor = a + 8;
+    values[2] = 1;
+    values[4] = 0xbb80;
+    values[5] = 0;
+    values[0x20] = 10;
 
-    if (FUN_01156bb0(hdr) != 0) {
-        int* q = (int*)(v + 0x54);
-        for (;;) {
-            int t = hdr[3];
-            if (t < 0x2b) {
-                if (t == 0x14) {
-                    q[-4] = hdr[5];
-                    q[0] = hdr[6];
-                    q += 1;
-                }
-            } else if ((u32)(t - 0x80) < 0x2e) {
-                hdr[4 + (t - 0x80)] = hdr[5];
+    int n = 0;
+    while (FUN_01156bb0(&hdr.cursor) != 0) {
+        const int t = hdr.tag;
+        if (t < 0x2b) {
+            commonValues[t] = hdr.value;
+            commonPayloads[t] = hdr.payload;
+            if (t == 0x14) {
+                ((int*)(v + 0x44))[n] = hdr.payload;
+                ((int*)(v + 0x54))[n] = hdr.size;
+                n++;
+            }
+        } else {
+            const u32 index = t - 0x80;
+            if (index <= 0x2d) {
+                values[index] = hdr.value;
+                payloads[index] = hdr.payload;
             } else if (t == 0xfe) {
                 break;
             }
-            if (FUN_01156bb0(hdr) == 0)
-                break;
         }
     }
-    b[2] = (u8)hdr[4];
-    b[3] = (u8)hdr[0x30];
-    *(u16*)b = (u16)hdr[8];
-    *d = hdr[9];
+    b[2] = (u8)values[2];
+    b[3] = (u8)values[0x20];
+    *(u16*)b = (u16)values[4];
+    *d = values[5];
     v[6] = 2;
-    if (b[2] != 0) {
-        u16* dst = (u16*)(v + 8);
-        int i = 0;
-        do {
-            *dst = g_bandTable[i + (u32)b[2] * 6];
-            i += 1;
-            dst += 1;
-        } while (i < (int)(u32)b[2]);
-    }
+    for (int i = 0; i < b[2]; i++)
+        ((u16*)(v + 8))[i] = g_bandTable[b[2] * 6 + i];
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
+// Layer III side information of one granule of one channel (field names from ISO 11172-3).
+struct BandEntry_s01156960 {
+    u16  mPart23Length;       // +0x00
+    u16  mBigValues;          // +0x02
+    u16  mScalefacCompress;   // +0x04
+    u8   mGlobalGain;         // +0x06
+    u8   mWindowSwitching;    // +0x07
+    u8   mBlockType;          // +0x08
+    u8   mMixedBlock;         // +0x09
+    u8   mRegion0Count;       // +0x0a
+    u8   mRegion1Count;       // +0x0b
+    u8   mTableSelect[3];     // +0x0c
+    u8   mCount1Table;        // +0x0f
+    u8   mSubblockGain[3];    // +0x10
+    u8   mPreflag;            // +0x13
+    u32  mScalefacScale;      // +0x14
+};
+
 class Codec {
 public:
     u8   m00[0x24];
@@ -173,15 +208,15 @@ public:
     u8   mBands;             // +0x48
     u8   m49[0x54 - 0x49];
     void* mpFlags;           // +0x54
+    BandEntry_s01156960 mEntries[2][2];  // +0x58 [channel][granule]
 
     void Refill(int n)
     {
         while (mCnt < n) {
             u8 b = *mRead;
-            u32 term = (u32)b << (0x18 - mCnt);
-            mBits |= term;
-            mCnt = mCnt + 8;
+            mBits |= (u32)b << (0x18 - mCnt);
             mRead = mRead + 1;
+            mCnt = mCnt + 8;
         }
     }
     void AlignBits();
@@ -189,7 +224,7 @@ public:
     int  FUN_01156d70(int a, int b, int c);
     int  FUN_01156df0(int out, int n);
     int  FUN_01157430();
-    bool FUN_01157460(int x);
+    bool FUN_01157460(int granule);
     int  FUN_01163dc0();
 };
 
@@ -243,7 +278,7 @@ u32 Codec::ReadBits(int n)
 // Declarations the functions below use (from _at_01150000.cpp).
 extern "C" char g_14ce868[];
 
-extern "C" void (*g_pFreeFn)(void*);
+extern "C" void (*g_free_016f16f4)(void*);
 
 // @ 0x01157430
 int Codec::FUN_01157430()
@@ -251,131 +286,103 @@ int Codec::FUN_01157430()
     void* p = *(void**)((char*)this + 0x1b8);
     *(void**)this = (void*)g_14ce868;
     if (p != 0)
-        g_pFreeFn(p);
+        g_free_016f16f4(p);
     return FUN_01163dc0();
 }
 
-// Declarations the functions below use (from _at_01150000.cpp).
-struct BandEntry_s01156960 {
-    u16  sf;
-    u16  u02;
-    u16  u04;
-    u8   b06; u8 b07; u8 b08; u8 b09; u8 b0a; u8 b0b; u8 b0c; u8 b0d;
-    u8   b0e; u8 b0f; u8 b10; u8 b11; u8 b12; u8 b13;
-    u32  u14;
-};
-
 // @ 0x01157460
-bool Codec::FUN_01157460(int x)
+bool Codec::FUN_01157460(int granule)
 {
-    char* base = (char*)this;
     if (mField3b == 0) {
-        if (x == 1) {
+        if (granule == 1) {
             AlignBits();
-            unsigned int i = 0;
-            if (mBands > 0) {
-                do {
-                    unsigned char* e = (unsigned char*)mpFlags + 4 + i * 4;
-                    e[0] = (u8)(mBits >> 0x1f);
-                    e[1] = (u8)(mBits >> 0x1e) & 1;
-                    e[2] = (u8)(mBits >> 0x1d) & 1;
-                    e[3] = (u8)(mBits >> 0x1c) & 1;
-                    i += 1;
-                    mBits = mBits << 4;
-                    mCnt += -4;
-                } while (i < (int)(u32)mBands);
+            for (int i = 0; i < mBands; i++) {
+                u8* flags = (u8*)mpFlags + 4 + i * 4;
+                flags[0] = (u8)(mBits >> 0x1f);
+                flags[1] = (u8)((mBits >> 0x1e) & 1);
+                flags[2] = (u8)((mBits >> 0x1d) & 1);
+                flags[3] = (u8)((mBits >> 0x1c) & 1);
+                mBits <<= 4;
+                mCnt -= 4;
             }
         }
-        if (mBands == 0)
-            return true;
-        BandEntry_s01156960* e = (BandEntry_s01156960*)(base + 0x58 + x * 0x18);
-        unsigned char bands = mBands;
-        int bi = 0;
-        do {
-            e->sf = (u16)ReadBits(0xc);
+        for (int i = 0; i < mBands; i++) {
+            BandEntry_s01156960* entry = &mEntries[i][granule];
+            entry->mPart23Length = (u16)ReadBits(0xc);
             Refill(0x18);
-            u32 bits = mBits;
-            e->u02 = (u16)(bits >> 0x17);
-            e->b06 = (u8)(bits >> 0xf);
-            e->u04 = (u16)((bits >> 0xb) & 0xf);
-            bits = mBits << 0x16;
-            e->b07 = (u8)(bits >> 10) & 1;
+            entry->mBigValues = (u16)(mBits >> 0x17);
+            entry->mGlobalGain = (u8)(mBits >> 0xf);
+            entry->mScalefacCompress = (u16)((mBits >> 0xb) & 0xf);
+            entry->mWindowSwitching = (u8)((mBits >> 10) & 1);
+            mBits <<= 0x16;
+            mCnt -= 0x16;
             Refill(0x18);
-            mBits = bits;
-            if (e->b07 != 0) {
-                e->b08 = (u8)(mBits >> 0x1e);
-                e->b09 = (u8)(mBits >> 0x1d) & 1;
-                e->b0c = *(u8*)(base + 0x33) & 0x1f;
-                e->b0d = (u8)(mBits >> 0x13) & 0x1f;
-                e->b10 = *(u8*)(base + 0x32) & 7;
-                e->b11 = (u8)(mBits >> 0xd) & 7;
-                e->b12 = (u8)(mBits >> 10) & 7;
-                if (e->b08 == 0)
-                    return 0;
-                if (e->b08 == 2 && e->b09 == 0) {
-                    e->b0b = 0x14 - (e->b0a = 8);
+            if (entry->mWindowSwitching != 0) {
+                entry->mBlockType = (u8)(mBits >> 0x1e);
+                entry->mMixedBlock = (u8)((mBits >> 0x1d) & 1);
+                entry->mTableSelect[0] = (u8)((mBits >> 0x18) & 0x1f);
+                entry->mTableSelect[1] = (u8)((mBits >> 0x13) & 0x1f);
+                entry->mSubblockGain[0] = (u8)((mBits >> 0x10) & 7);
+                entry->mSubblockGain[1] = (u8)((mBits >> 0xd) & 7);
+                entry->mSubblockGain[2] = (u8)((mBits >> 10) & 7);
+                if (entry->mBlockType == 0)
+                    return false;
+                if (entry->mBlockType == 2 && entry->mMixedBlock == 0)
+                    entry->mRegion0Count = 8;
+                else
+                    entry->mRegion0Count = 7;
+                entry->mRegion1Count = 20 - entry->mRegion0Count;
+            } else {
+                entry->mTableSelect[0] = (u8)(mBits >> 0x1b);
+                entry->mTableSelect[1] = (u8)((mBits >> 0x16) & 0x1f);
+                entry->mTableSelect[2] = (u8)((mBits >> 0x11) & 0x1f);
+                entry->mRegion0Count = (u8)((mBits >> 0xd) & 0xf);
+                entry->mRegion1Count = (u8)((mBits >> 10) & 7);
+                entry->mBlockType = 0;
+            }
+            entry->mPreflag = (u8)((mBits >> 9) & 1);
+            entry->mScalefacScale = (mBits >> 8) & 1;
+            entry->mCount1Table = (u8)((mBits >> 7) & 1);
+            mBits <<= 0x19;
+            mCnt -= 0x19;
+        }
+    } else {
+        for (int i = 0; i < mBands; i++) {
+            BandEntry_s01156960* entry = &mEntries[i][0];
+            entry->mPart23Length = (u16)ReadBits(0xc);
+            entry->mBigValues = (u16)ReadBits(9);
+            entry->mGlobalGain = (u8)ReadBits(8);
+            entry->mScalefacCompress = (u16)ReadBits(9);
+            entry->mWindowSwitching = (u8)ReadBits(1);
+            if (entry->mWindowSwitching != 0) {
+                entry->mBlockType = (u8)ReadBits(2);
+                entry->mMixedBlock = (u8)ReadBits(1);
+                entry->mTableSelect[0] = (u8)ReadBits(5);
+                entry->mTableSelect[1] = (u8)ReadBits(5);
+                entry->mSubblockGain[0] = (u8)ReadBits(3);
+                entry->mSubblockGain[1] = (u8)ReadBits(3);
+                entry->mSubblockGain[2] = (u8)ReadBits(3);
+                if (entry->mBlockType == 0)
+                    return false;
+                if (entry->mBlockType == 2 && entry->mMixedBlock == 0) {
+                    entry->mRegion0Count = 8;
                 } else {
-                    e->b0b = 0x14 - (e->b0a = 7);
+                    entry->mRegion0Count = 7;
+                    entry->mRegion1Count = 0xd;
                 }
             } else {
-                e->b0c = (u8)(mBits >> 0x1b);
-                e->b0d = (u8)(mBits >> 0x16) & 0x1f;
-                e->b0e = (u8)(mBits >> 0x11) & 0x1f;
-                e->b0a = (u8)(mBits >> 0xd) & 0xf;
-                e->b0b = (u8)(mBits >> 10) & 7;
-                e->b08 = 0;
+                entry->mTableSelect[0] = (u8)ReadBits(5);
+                entry->mTableSelect[1] = (u8)ReadBits(5);
+                entry->mTableSelect[2] = (u8)ReadBits(5);
+                entry->mRegion0Count = (u8)ReadBits(4);
+                entry->mRegion1Count = (u8)ReadBits(3);
+                entry->mBlockType = 0;
             }
-            e->b13 = (u8)(mBits >> 9) & 1;
-            e->u14 = (mBits >> 8) & 1;
-            e->b0f = (u8)(mBits >> 7) & 1;
-            bi += 1;
-            mBits = mBits << 0x19;
-            mCnt += -0x19;
-            e = (BandEntry_s01156960*)((char*)e + 0x30);
-        } while (bi < bands);
-        return 1;
+            entry->mScalefacScale = ReadBits(1);
+            entry->mCount1Table = (u8)ReadBits(1);
+        }
     }
-    if (mBands != 0) {
-        int bands = mBands;
-        int i = 0;
-        char* p = base + 0x5e;
-        do {
-            *(u16*)(p - 6) = (u16)ReadBits(0xc);
-            *(u16*)(p - 4) = (u16)ReadBits(9);
-            *p = (u8)ReadBits(8);
-            *(u16*)(p - 2) = (u16)ReadBits(9);
-            p[1] = (u8)ReadBits(1);
-            if (p[1] != 0) {
-                p[2] = (u8)ReadBits(2);
-                p[3] = (u8)ReadBits(1);
-                p[6] = (u8)ReadBits(5);
-                p[7] = (u8)ReadBits(5);
-                p[0xa] = (u8)ReadBits(3);
-                p[0xb] = (u8)ReadBits(3);
-                p[0xc] = (u8)ReadBits(3);
-                if (p[2] == 0)
-                    return 0;
-                if (p[2] == 2 && p[3] == 0) {
-                    p[4] = 8;
-                } else {
-                    p[4] = 7;
-                    p[5] = 0xd;
-                }
-            } else {
-                p[6] = (u8)ReadBits(5);
-                p[7] = (u8)ReadBits(5);
-                p[8] = (u8)ReadBits(5);
-                p[4] = (u8)ReadBits(4);
-                p[5] = (u8)ReadBits(3);
-                p[2] = 0;
-            }
-            *(u32*)(p + 0xe) = ReadBits(1);
-            p[9] = (u8)ReadBits(1);
-            i += 1;
-            p += 0x30;
-        } while (i < (int)(u32)mBands);
-    }
-    return 1;
+    return true;
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
@@ -471,80 +478,74 @@ __forceinline void BitDecoder_s011577d0::Refill()
 // @ 0x01157de0  BitDecoder::FUN_01157de0 -- 45 coefficient bytes of one block -> byte buffer
 void BitDecoder_s011577d0::FUN_01157de0(int block, int sub, uint8_t* out)
 {
-    BlockEntry_s011577d0* e = &mEntries[sub + block * 2];
-    uint32_t type = e->type0;
-    int mode = 0;
-    int groupMode = 0;
-    uint32_t bits[4];
-
-    if (e->kind == 2) {
-        if (e->mode == 0)
-            groupMode = 1;
+    unsigned int modeExt = m44;
+    unsigned int widths[4];   // bit width of each of the four sections
+    int groupSet;
+    BlockEntry_s011577d0* g = &mEntries[sub + block * 2];
+    unsigned int compress = g->type;
+    int layout = 0;
+    if (g->kind == 2) {
+        if (g->mode == 0)
+            groupSet = 1;
+        else if (g->mode == 1)
+            groupSet = 2;
         else
-            groupMode = ((e->mode != 1) - 1) & 2;
+            groupSet = 0;
+    } else {
+        groupSet = 0;
     }
-    if (!((m44 == 1 || m44 == 3) && block == 1)) {
-        if (type < 400) {
-            uint32_t q = type >> 4;
-            bits[0] = q / 5;
-            bits[1] = q % 5;
-            e->b13 = 0;
-            bits[2] = (type >> 2) & 3;
-            bits[3] = type & 3;
-            mode = 0;
-        } else if (type < 500) {
-            uint32_t t = (type - 400) >> 2;
-            bits[0] = t / 5;
-            bits[1] = t % 5;
-            e->b13 = 0;
-            bits[2] = type & 3;
-            mode = 1;
-            bits[3] = 0;
-        } else if (type < 512) {
-            uint32_t t = type - 500;
-            bits[0] = t / 3;
-            bits[1] = t % 3;
-            bits[2] = 0;
-            e->b13 = 1;
-            mode = 2;
-            bits[3] = 0;
+    if ((modeExt != 1 && modeExt != 3) || block != 1) {
+        if (compress < 400) {
+            unsigned int n = compress >> 4;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->b13 = 0;
+            widths[2] = (compress >> 2) & 3; widths[3] = compress & 3;
+            layout = 0;
+        } else if (compress < 500) {
+            unsigned int n = (compress - 400) >> 2;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->b13 = 0;
+            layout = 1;
+            widths[2] = compress & 3; widths[3] = 0;
+        } else if (compress < 0x200) {
+            unsigned int n = compress - 500;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; g->b13 = 1; layout = 2; widths[3] = 0;
         }
     }
-    if ((m44 == 1 || m44 == 3) && block == 1) {
-        uint32_t h = type >> 1;
-        if (h < 255) {
-            if (h < 180) {
-                bits[0] = h / 0x24;
-                uint32_t r = h % 0x24;
-                bits[1] = r / 6;
-                bits[2] = r % 6;
-                mode = 3;
-            } else if (h < 244) {
-                bits[0] = ((h + 0xc) >> 4) & 3;
-                bits[1] = ((h - 4) >> 2) & 3;
-                bits[2] = h & 3;
-                mode = 4;
-            } else {
-                bits[0] = (h - 0xf4) / 3;
-                bits[1] = (h - 0xf4) % 3;
-                bits[2] = 0;
-                mode = 5;
-            }
-            bits[3] = 0;
-            e->b13 = 0;
+    // intensity stereo: the second channel has its own ranges
+    if ((modeExt == 1 || modeExt == 3) && block == 1) {
+        unsigned int half = compress >> 1;
+        if (half < 180) {
+            unsigned int d = 6;
+            widths[0] = half / 36; widths[1] = (half % 36) / d; widths[2] = (half % 36) % d;
+            widths[3] = 0; g->b13 = 0; layout = 3;
+        } else if (half < 244) {
+            widths[0] = ((half + 0xc) >> 4) & 3;
+            widths[1] = ((half - 4) >> 2) & 3;
+            widths[2] = half & 3; widths[3] = 0; g->b13 = 0; layout = 4;
+        } else if (half < 255) {
+            unsigned int n = half - 244;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; widths[3] = 0; g->b13 = 0; layout = 5;
         }
     }
     memset(out, 0, 0x2d);
-    const uint8_t* cover = &gCover[(groupMode + mode * 3) * 4];
-    uint32_t n = 0;
-    for (uint32_t i = 0; i < 4; i++)
-        for (uint32_t k = 0; k < cover[i]; k++) {
-            uint32_t v = bits[i];
+    const uint8_t (*groups)[3][4] = (const uint8_t (*)[3][4])gCover;
+    int pos = 0;
+    for (unsigned int sec = 0; sec < 4; sec++) {
+        for (unsigned int k = 0; k < groups[layout][groupSet][sec]; k++) {
+            unsigned int v = widths[sec];
             if (v != 0)
                 v = ReadBits((int)v);
-            out[n] = (uint8_t)v;
-            n++;
+            out[pos] = (uint8_t)v;
+            pos++;
         }
+    }
 }
 
 // @ 0x01158000  BitDecoder::FUN_01158000 -- spread the 45 bytes over one 0x7c-byte coefficient block
@@ -753,7 +754,7 @@ int BitDecoder_s011577d0::FUN_011585c0(uint32_t flags)
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-extern void* (*g_pfnAlloc)(uint32_t);
+extern "C" void* (*g_alloc_016f16ec)(uint32_t);
 
 struct IDecoderVtbl_s011577d0 {       // the vtable used by FUN_01158670
     virtual void v0();
@@ -778,7 +779,7 @@ int BitDecoder_s011577d0::FUN_01158670(const uint8_t* data, int unused)
     if (mp1b8 == 0) {
         uint32_t n = m48 * 0x900;
         mC = n;
-        mp1b8 = g_pfnAlloc(n);
+        mp1b8 = g_alloc_016f16ec(n);
     }
     m38 = 1;
     m39 = 1;
@@ -1041,7 +1042,7 @@ void* cMixRamp::FUN_01158ad0(u8 flags)
     void* p = *(void**)((char*)this + 0x1b8);
     vftable = (void*)g_14ce868;
     if (p != 0)
-        g_pFreeFn(p);
+        g_free_016f16f4(p);
     this->~cMixRamp();
     if (flags & 1)
         operator delete(this);
@@ -1078,22 +1079,22 @@ void GrowScratch(void** dst, int* count, int needed, int stride)
 // Declarations the functions below use (from _at_01150000.cpp).
 extern "C" int  FUN_01141150(int h);
 
-extern "C" u8  DAT_016e7bfe;
+extern u8 g_numStreams;
 
 
 // @ 0x01158b90
 int FindStream(int h)
 {
     int i = 0;
-    if (DAT_016e7bfe > 0) {
+    if (g_numStreams > 0) {
         do {
-            void* e = ((void**)&gPlayers_0113f5c0)[i];
+            void* e = ((void**)g_16e7fcc)[i];
             if (e != 0) {
                 if (FUN_01141150(*(int*)e) == h)
                     return i;
             }
             ++i;
-        } while (i < (int)DAT_016e7bfe);
+        } while (i < (int)g_numStreams);
     }
     return -1;
 }
@@ -1120,130 +1121,6 @@ void WidenI16(u32 n, const i16* in, float* out)
 {
     for (u32 i = 0; i < n; i++)
         out[i] = (float)in[i];
-}
-
-// @ 0x01158d80
-void Reconstruct(u32 a, int offset, const float* win, float* out, int n)
-{
-    const float* src = (const float*)a;
-    float d, s;
-    if (offset < 1) {
-        d = 0.0f;
-        s = 1.0f;
-        offset = -offset;
-    } else {
-        s = -1.0f;
-        d = 1.0f;
-    }
-    s = s / (float)n;
-
-    int i = offset;
-    if (offset < n) {
-        if (3 < n - offset) {
-            float* o = out + 1;
-            int cnt = ((n - offset) - 4u >> 2) + 1;
-            i = offset + cnt * 4;
-            const float* w2 = src + 2 + offset;
-            const float* w = src + 3;
-            do {
-                o[-1] = (1.0f - d) * w[-3] + w2[-2] * d;
-                d += s;
-                *o = (1.0f - d) * *(float*)((char*)o + ((char*)src - (char*)out)) + w2[-1] * d;
-                d += s;
-                o[1] = (1.0f - d) * w[-1] + *w2 * d;
-                d += s;
-                o[2] = (1.0f - d) * *w + w2[1] * d;
-                w2 += 4;
-                o += 4;
-                w += 4;
-                d += s;
-            } while (--cnt);
-        }
-        if (i < n) {
-            float* o = out + (i - offset);
-            do {
-                *o = (1.0f - d) * *(float*)((char*)o + ((char*)src - (char*)out)) + src[i] * d;
-                ++i;
-                ++o;
-                d += s;
-            } while (i < n);
-        }
-    }
-
-    int j = 0;
-    if (3 < offset) {
-        const float* w2 = win + 2;
-        const float* w = src + 3 + (n - offset);
-        float* o = out + 1 + (n - offset);
-        int cnt = ((offset - 4u) >> 2) + 1;
-        j = cnt * 4;
-        do {
-            o[-1] = (1.0f - d) * w[-3] + w2[-2] * d;
-            d += s;
-            *o = (1.0f - d) * *(float*)((char*)o + ((char*)src - (char*)out)) + w2[-1] * d;
-            d += s;
-            o[1] = (1.0f - d) * w[-1] + *w2 * d;
-            d += s;
-            o[2] = (1.0f - d) * *w + w2[1] * d;
-            w2 += 4;
-            o += 4;
-            w += 4;
-            d += s;
-        } while (--cnt);
-    }
-    if (j < offset) {
-        float* o = out + ((j - offset) + n);
-        do {
-            *o = (1.0f - d) * *(float*)((char*)o + ((char*)src - (char*)out)) + win[j] * d;
-            ++j;
-            ++o;
-            d += s;
-        } while (j < offset);
-    }
-}
-
-// @ 0x01159030
-void FlushScratch2(cMixRamp* self, int count, int* out)
-{
-    void* pvVar2;
-    void* _Src;
-    if (self->mBitCount < 1) {
-        _Src  = (void*)*out;
-        pvVar2 = (void*)((char*)*out + self->mBlockSize * 4);
-    } else {
-        pvVar2 = (void*)*out;
-        _Src  = (void*)((char*)self + 0x40);
-    }
-
-    if (count == 0) {
-        memcpy((char*)self + 0x838, _Src, self->mBlockSize * 4);
-        self->mBitsLeft -= self->mBlockSize;
-        self->mField38 = self->mBlockSize;
-        *out = (int)pvVar2;
-        self->mBitCount = 0;
-        self->mField3c = 0;
-        return;
-    }
-    if (count > 0) {
-        memcpy((char*)self + 0x838, _Src, count * 4);
-        Reconstruct((u32)pvVar2, count, (const float*)((char*)self + 0x838 + count * 4),
-                    (float*)_Src, self->mBlockSize);
-        self->mBitsLeft -= self->mBlockSize;
-        self->mField38 = self->mBlockSize + count;
-        *out = (int)pvVar2;
-        self->mBitCount = 0;
-        self->mField3c = 0;
-        return;
-    }
-    Reconstruct((u32)pvVar2, self->mBlockSize, (const float*)((char*)self + 0x838),
-                (float*)_Src, self->mBlockSize);
-    memcpy((char*)self + 0x838 + self->mBlockSize * 4,
-           (const char*)pvVar2 + count * -4, (self->mBlockSize + count) * 4);
-    self->mBitsLeft -= self->mBlockSize * 2;
-    self->mField38 = self->mBlockSize * 2 + count;
-    *out = (int)((char*)pvVar2 + self->mBlockSize * 4);
-    self->mBitCount = 0;
-    self->mField3c = 0;
 }
 
 // Retail takes the decoder as its first stack argument (cdecl), not in ecx.
@@ -1342,103 +1219,6 @@ int __cdecl cMixRamp::FUN_01159130(cMixRamp* self, int param_2)
     return 0;
 }
 
-// Retail takes the decoder as its first stack argument (cdecl), not in ecx.
-// @ 0x011592c0
-int __cdecl cMixRamp::FUN_011592c0(cMixRamp* self, int param_2, const void* param_3, void* param_4)
-{
-    int take = self->mField38;
-    if (param_2 <= self->mField38)
-        take = param_2;
-    memcpy(param_4, (char*)self + 0x838 + self->mField3c * 4, take * 4);
-    param_4 = (char*)param_4 + take * 4;
-    self->mField3c += take;
-    self->mField38 -= take;
-    int iVar4 = param_2 - take;
-    if (iVar4 == 0)
-        return take;
-
-    int param_1 = 0;
-    int total = take;
-    if (0 < iVar4) {
-        do {
-            int iVar3 = self->mBlockSize;
-            if (self->mBitsLeft < iVar3)
-                break;
-            if (self->mBitsLeft < iVar3 * 2) {
-                param_1 = 0;
-            } else {
-                u8* pbVar5 = (u8*)self->mpQuantTable;
-                float fVar9 = self->mScaleA;
-                float fVar8 = self->mScaleB;
-                param_1 = iVar3 / 2 + (int)*pbVar5;
-                float fVar7 = (float)iVar3;
-                bool bSkipInc = false;
-                if (1.0f <= fVar9) {
-                    float fVar6 = (fVar8 + fVar7) - fVar7 * fVar9;
-                    fVar8 = ((float)(param_1 + iVar3) + fVar8) - fVar7 * fVar9;
-                    fVar9 = fVar6;
-                    if (fVar6 < 0.0f)
-                        fVar9 = -fVar6;
-                    fVar7 = fVar8;
-                    if (fVar8 < 0.0f)
-                        fVar7 = -fVar8;
-                    if (fVar7 <= fVar9) {
-                        self->mScaleB = fVar8;
-                    } else {
-                        self->mScaleB = fVar6;
-                        param_1 = 0;
-                    }
-                } else {
-                    float fVar6 = (fVar8 + fVar7) - fVar7 * fVar9;
-                    fVar8 = ((float)(iVar3 * 2 - param_1) + fVar8) - (fVar7 * fVar9) * 2.0f;
-                    fVar9 = fVar6;
-                    if (fVar6 < 0.0f)
-                        fVar9 = -fVar6;
-                    fVar7 = fVar8;
-                    if (fVar8 < 0.0f)
-                        fVar7 = -fVar8;
-                    if (fVar9 < fVar7) {
-                        self->mScaleB = fVar6;
-                        param_1 = 0;
-                    } else {
-                        pbVar5 += 2;
-                        param_1 = -param_1;
-                        self->mScaleB = fVar8;
-                        bSkipInc = true;
-                    }
-                }
-                if (!bSkipInc)
-                    ++pbVar5;
-                self->mpQuantTable = pbVar5;
-            }
-            FlushScratch2(self, param_1, (int*)&param_3);
-            int iVar3b = self->mField38;
-            if (iVar4 <= self->mField38)
-                iVar3b = iVar4;
-            memcpy(param_4, (char*)self + 0x838 + self->mField3c * 4, iVar3b * 4);
-            self->mField3c += iVar3b;
-            self->mField38 -= iVar3b;
-            total += iVar3b;
-            param_4 = (char*)param_4 + iVar3b * 4;
-            iVar4 -= iVar3b;
-        } while (0 < iVar4);
-        const void* pvVar2 = param_3;
-        if (0 < param_1) {
-            memcpy((char*)self + 0x40, param_3, self->mBlockSize * 4);
-            self->mBitCount = self->mBlockSize;
-            pvVar2 = (const char*)pvVar2 + self->mBlockSize * 4;
-        }
-        if (0 < iVar4) {
-            if (self->mBitsLeft < iVar4)
-                iVar4 = self->mBitsLeft;
-            memcpy(param_4, pvVar2, iVar4 * 4);
-            self->mBitsLeft -= iVar4;
-            total += iVar4;
-        }
-    }
-    return total;
-}
-
 // Declarations the functions below use (from _at_01150000.cpp).
 extern "C" const float kInv4096;
 
@@ -1453,31 +1233,45 @@ int  F_0113f720(int mode);
 
 // Retail takes the decoder as its first stack argument (cdecl) and calls slot 0 of the object at +8 with that
 // object as the first stack argument (cdecl), not as `this`.
+extern "C" void SNDMEMI_alloc(void* dst, int size) throw(...);
 // @ 0x01159500
 int __cdecl cMixRamp::FUN_01159500(cMixRamp* self, int n, void* a, void* b)
 {
-    if (self->mBitsLeft == 0)
-        return (*self->mpSource->vtbl[0])(self->mpSource, 0xc8, b, a, (int)self->mFlag1a);
-    int u = FUN_01159130(self, n);
-    if (self->mAllocMode >= 0) {
-        if (F_0113f720(self->mAllocMode) < u)
+    int t1042;
+    int t34 = (int)a;
+    if (*(int*)((char*)self + 48) == 0) {
+        int t1006 = *(int*)((char*)self + 8);
+        return (int)(((int)((int (__cdecl*)(int, int, int, int, int))(((int)(*(int*)t1006))))(t1006, 200, (int)b, t34, (int)(((int)(*(unsigned char*)((char*)self + 26)))))));
+    }
+    int t1018 = ((int)((int(__cdecl*)(...))&FUN_01159130)(self, n));
+    int t1019 = *(int*)((char*)self + 32);
+    if (t1019 >= 0) {
+        if (t1018 > ((int)F_0113f720((int)t1019))) {
             return 0;
-    }
-    if (u > 0) {
-        if ((u * 4) != self->mAllocCap && self->mAllocCap <= u * 4) {
-            int need = (u & 0xffffffc0) + 0x40;
-            if (self->mAllocSize < need)
-                GrowScratch((void**)&self->mpAlloc, &self->mAllocSize, need, 4);
-            a = (char*)self->mpAlloc + 8;
         }
-        int r = (*self->mpSource->vtbl[0])(self->mpSource, u, b, a, (int)self->mFlag1a);
-        if (r < 1)
-            return r;
     }
-    int got = FUN_011592c0(self, n, a, b);
-    if (got < n)
-        SNDMEMI_alloc((char*)b + got * 4, (n - got) * 4);
-    return n;
+    if (t1018 > 0) {
+        if (((int)(((int)(t1018 * 4)))) > *(int*)((char*)self + 6192)) {
+            int t1032 = ((int)(t1018 & (-64))) + 64;
+            if (*(int*)((char*)self + 6188) < t1032) {
+                GrowScratch((void **)(((int)((int)self + 6184))), (int *)((int)self + 6188), (int)t1032, 4);
+            }
+            t34 = ((int)(*(int*)((char*)self + 6184))) + 8;
+        }
+        int t1040 = *(int*)((char*)self + 8);
+        t1042 = (int)((int (__cdecl*)(int, int, int, int, int))(((int)(*(int*)t1040))))(t1040, t1018, (int)b, t34, (int)(((int)(*(unsigned char*)((char*)self + 26)))));
+        if (t1042 <= 0) {
+            return t1042;
+        }
+    }
+    int t1046 = (int)((int(__cdecl*)(...))&FUN_011592c0)(self, n, t34, b);
+    if (t1046 < (int)n) {
+        int t1050 = (int)n - t1046;
+        int t1051 = t1050 + t1050;
+        SNDMEMI_alloc((void*)((int)b + (t1046 * 4)), t1051 + t1051);
+    }
+    t1042 = (int)n;
+    return t1042;
 }
 
 // @ 0x011595f0

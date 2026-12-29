@@ -1,2 +1,1 @@
 00f6e120  2176  complete cube-face split of ribbon-brush polys (clip, project, bounds, push_back, render, vector dtors); stack frame 0x10 smaller, locals laid out differently; equiv WEAK (equiv 816 valid inputs, 21.6% coverage)
-00f6df40  474  not attempted: 0x4c frame with two 0x10-byte arg structs passed to 00f6c600 plus a table-driven (0x148f5fc) face-corner vector built by indexed component stores; needs cl to keep 19 distinct stack floats in the exact retail order, so the reconstruction is not byte-reachable within budget

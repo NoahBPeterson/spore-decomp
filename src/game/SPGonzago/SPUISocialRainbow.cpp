@@ -143,6 +143,8 @@ class cSPUIAnimator_s007f8c20 {
     float  mLastUpdateTime;                                      // +0x14
     int    mPad;                                                 // +0x18 (aligns the 0x1c retail size)
 };
+inline void* operator new(size_t, void* p) throw() { return p; }
+inline void  operator delete(void*, void*) throw() {}
 struct cRound {
     float mArcTo;          // +0x00
     float mNumSegments;    // +0x04
@@ -155,6 +157,15 @@ class cRoundVector {
     void DoInsertValue(cRound* position, const cRound& value);   // 0x00e33850
     uint size() const { return (uint)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
+    cRound& back() { return *(mpEnd - 1); }
+    void push_back(const cRound& value)
+    {
+        if (mpEnd < mpCapacity) {
+            void* const pSlot = mpEnd++;
+            new (pSlot) cRound(value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
 
     cRound* mpBegin;                 // +0x00
     cRound* mpEnd;                   // +0x04
@@ -188,7 +199,6 @@ class cSPUISocialRainbow : public IWinProc, public IViewBehavior, public IViewBe
         kStatePartial = 3,
     };
 
-    void F0e31670();                                           // 0x00e31670
     void SetCurrent(int i, float t);                           // 0x00e319d0
     double Ratio(int i);                                       // 0x00e31a30
     bool HasAnim(int i, char flag);                            // 0x00e31aa0
@@ -240,7 +250,7 @@ class cSPUISocialRainbow_s00e3_3270 : public cSPUISocialRainbow {
     void Reset();                                              // 0x00e33ce0
     bool ReleaseResources();                                   // 0x00e33a00
     void StartFill(int nSide, int nSegments, float fMinRate, float fRate,
-                   float fFraction, uint color, void* pParam); // 0x00e33ab0
+                   float fFraction, uint color, void* bDeferred); // 0x00e33ab0
 };
 enum { kAnimSideDrain = 0x567c0c2, kAnimSideFill = 0x567c0de };  // cSPUIAnimator animation types, plus the side
 
@@ -266,8 +276,6 @@ class RenderCtx {
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
-inline void* operator new(size_t, void* p) throw() { return p; }
-inline void  operator delete(void*, void*) throw() {}
 extern "C" void       __cdecl EndRender(RenderCtx* pCtx, void* pRenderable) throw(...);                 // 0x00828ef0
 inline EA::Drawing::Vertex2D::Vertex2D(float x_, float y_, unsigned int c_, float u_, float v_)
     : x(x_), y(y_), c(c_), u(u_), v(v_) {}
@@ -371,8 +379,7 @@ struct cSPUISocialRainbow_s00e3_2580 {
 
     void FUN_00e32c80();
     u8   FUN_00e32de0();
-    void FUN_00e32f00();
-    cSPUISocialRainbow_s00e3_2580* FUN_00e330c0();
+    void set_full();
 };
 struct cB20Arg {
     u8  pad0[0x1c];
@@ -380,10 +387,10 @@ struct cB20Arg {
     s32 m20;    // +0x20
 };
 extern const float kFourHundred;   // 0x013f0e84
-extern f32 g15a5794;
+static f32 g15a5794 = 1.57079637f;    // 0x015a5794
 extern const float kf1477fc0;      // 0x01477fc0
 extern const float g_13ec4d0;      // 0x013ec4d0
-extern f32 g15a5790;
+static f32 g15a5790 = 0.785398185f;   // 0x015a5790
 extern f32 g13eb1bc;
 // ---- items of slice s00e32580 end
 
@@ -413,10 +420,103 @@ void* sGetWindowImage(void* window)
     return 0;
 }
 
-// @ 0x00e31670
-void cSPUISocialRainbow::F0e31670(void)
+// The card view (src/game/SPGonzago/_at_00e30000.cpp has the rest of it), as its loading sees it.
+struct CardViewRef {                                              // EA::AutoRefCount of a window or a window's part
+    IWindow* mpObject;
+    __forceinline void Set(IWindow* object)
+    {
+        IWindow* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct CardViewLayoutRef {                                        // EA::AutoRefCount<cSPUILayout>
+    cSPUILayout* mpObject;
+    __forceinline void Set(cSPUILayout* layout)
+    {
+        cSPUILayout* const old = mpObject;
+        if (layout != old) {
+            if (layout)
+                layout->AddRef();
+            mpObject = layout;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct CardViewArea {
+    float mLeft, mTop, mRight, mBottom;
+    __forceinline CardViewArea& operator=(const CardViewArea& area)
+    {
+        mLeft = area.mLeft;
+        mTop = area.mTop;
+        mRight = area.mRight;
+        mBottom = area.mBottom;
+        return *this;
+    }
+};
+struct CardView {
+    void*             mVtables[3];
+    CardViewLayoutRef mpLayout;                                   // +0x0c
+    char              mPad10[0x6c - 0x10];
+    CardViewArea      mArea;                                      // +0x6c
+    char              mPad7c[4];
+    CardViewRef       mWindows[7];                                // +0x80
+    CardViewRef       mpFirstText;                                // +0x9c
+    CardViewRef       mpSecondText;                               // +0xa0
+    CardViewRef       mpLastWindow;                               // +0xa4
+
+    __forceinline IWindow* Find(uint id) { return mpLayout.mpObject->FindWindowByID(id, true); }
+    __forceinline IWindow* FindText(uint id)
+    {
+        IWindow* const window = Find(id);
+        return window ? (IWindow*)((void* (__thiscall*)(void*, u32))VT(window)[0x0c / 4])(window, 0x105a93d) : 0;
+    }
+    void hide();                                                  // 0x00e31550
+    void Load();
+};
+
+static __forceinline void CoverMainWindow(IWindow* window)
 {
-    /* large frame update; not reconstructed */
+    CardViewArea screen;
+    typedef void (__thiscall* Setter)(IWindow*, const void*);
+    Setter& set = *(Setter*)(*(char**)window + 0x6c);
+    set(window, SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&screen));
+}
+
+// @ 0x00e31670
+// Loads the card's layout the first time, finds its windows and hides them.
+void CardView::Load()
+{
+    if (!mpLayout.mpObject) {
+        mpLayout.Set(new ("Simulator", 0, 0, 0, 0) cSPUILayout);
+        mpLayout.mpObject->Init(EA::ResourceMan::Key(0xeb1b600f, 0x510a95b, 0x40464100), true, 0x3f608b3e);
+    }
+    mWindows[0].Set(Find(0x95481abb));
+    mWindows[1].Set(Find(0x75481ad7));
+    mWindows[2].Set(Find(0xb5481ae1));
+    mWindows[3].Set(Find(0xb5481aea));
+    mWindows[4].Set(Find(0x55481af3));
+    mWindows[5].Set(Find(0xb5481b0b));
+    mWindows[6].Set(Find(0xd5481b15));
+    mpFirstText.Set(FindText(0xb5481b68));
+    mpSecondText.Set(FindText(0xd5481b5f));
+    mpLastWindow.Set(Find(0xd5481b72));
+
+    const CardViewArea& area = *(const CardViewArea*)&mWindows[5].mpObject->GetPhysicalArea();
+    CardViewArea* __restrict const to = &mArea;
+    to->mLeft = area.mLeft;
+    to->mTop = area.mTop;
+    to->mRight = area.mRight;
+    to->mBottom = area.mBottom;
+    CoverMainWindow(mWindows[0].mpObject);
+    mWindows[0].mpObject->InvalidateLayout();
+    hide();
 }
 
 // @ 0x00e319d0
@@ -1032,7 +1132,7 @@ u8 cSPUISocialRainbow_s00e3_2580::FUN_00e32de0()
 }
 
 // @ 0x00e32f00
-void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
+void cSPUISocialRainbow_s00e3_2580::set_full()
 {
     if (m26 != 0)
         return;
@@ -1082,280 +1182,291 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
     m26 = 1;
 }
 
+// The rainbow with its member and base classes as the constructor needs them. cSPUISocialRainbow above cannot stand in: it has
+// three vtable pointers where the constructor stores two and then clears mnRefCount (+0x08).
+struct __declspec(novtable) SocialRainbowView { virtual void v0(); };
+struct SocialRainbowWinProc { virtual void v0(); };
+struct SocialRainbowBase : public SocialRainbowView, public SocialRainbowWinProc {
+    int mnRefCount;                            // +0x08
+    SocialRainbowBase() : mnRefCount(0) {}
+};
+struct SocialRainbowVec2 {
+    float x, y;
+    SocialRainbowVec2(float fx, float fy) : x(fx), y(fy) {}
+};
+template <class T> struct SocialRainbowPtr {  // intrusive pointer
+    T* mpObject;
+    SocialRainbowPtr() { mpObject = 0; }
+};
+struct SocialRainbowRounds {                  // eastl::fixed_vector<cRound, 6>
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mpAllocator;
+    char* mpPoolBegin;
+    int   mUnknown14;                            // never written by the constructor
+    char  mBuffer[0x78];
+    SocialRainbowRounds() { mpPoolBegin = mBuffer; mpEnd = mpPoolBegin; mpBegin = mpPoolBegin; mpCapacity = mpBegin + sizeof(mBuffer); }
+};
+struct SocialRainbowSide {
+    SocialRainbowRounds mRounds;              // +0x00
+    float mArcSizeFrom, mArcSize, mArcSizeTarget;  // +0x90
+    bool  mbStopBarAnimation, mbBarDone;         // +0x9c
+    SocialRainbowPtr<void> mpDraw;            // +0xa0
+    __forceinline SocialRainbowSide() : mArcSizeFrom(0.0f), mArcSize(0.0f), mArcSizeTarget(0.0f), mbStopBarAnimation(false), mbBarDone(false) {}
+};
+struct SocialRainbowPoints {                  // eastl::vector<Vec2f>
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* mpAllocator;
+    SocialRainbowPoints() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Rainbow_00e330c0 : public SocialRainbowBase {
+    cSPUILayout mLayout;                         // +0x0c
+    bool  mbRebuild, mbInitialized, mbFull;      // +0x24
+    SocialRainbowVec2 mScreenPos;             // +0x28
+    SocialRainbowVec2 mArcCenter;             // +0x30
+    float mArcRadius;                            // +0x38
+    float mArcAngleFrom;                         // +0x3c
+    float mArcAngleTo;                           // +0x40
+    int   mSegmentCount;                         // +0x44
+    cSPUIAnimator mAnimator;                     // +0x48
+    char  mPadAnimator[0x24 - sizeof(cSPUIAnimator)];
+    SocialRainbowPtr<void> mpImageRightBarEndNotch;  // +0x6c
+    SocialRainbowPtr<void> mpImageLeftBarEndNotch;   // +0x70
+    SocialRainbowPtr<void> mpImageBarNotch;          // +0x74
+    SocialRainbowPtr<void> mpImageBar;               // +0x78
+    SocialRainbowPtr<void> mpImageBarBackground;     // +0x7c
+    SocialRainbowPtr<void> mpImageBarHighlight;      // +0x80
+    SocialRainbowPtr<void> mpDebugPointsRenderable;  // +0x84
+    SocialRainbowPoints mDebugPoints;         // +0x88
+    int   mPad98;                                // +0x98
+    int   mState;                                // +0x9c, not set here
+    int   mStateFlagsFull;                       // +0xa0
+    SocialRainbowSide mSideInfos[2];          // +0xa4
+    SocialRainbowPtr<void> mpArcRenderable;          // +0x1ec
+    SocialRainbowPtr<void> mpFullBarRenderable;      // +0x1f0
+    SocialRainbowPtr<void> mpSegmentsRenderable;     // +0x1f4
+    SocialRainbowPtr<void> mpRelationshipIcon;       // +0x1f8
+    SocialRainbowPtr<void> mpStarburst;              // +0x1fc
+    virtual void v0();
+    Rainbow_00e330c0();
+};
+
 // @ 0x00e330c0
-cSPUISocialRainbow_s00e3_2580* cSPUISocialRainbow_s00e3_2580::FUN_00e330c0()
+Rainbow_00e330c0::Rainbow_00e330c0() :
+    mbRebuild(true), mbInitialized(false), mbFull(false),
+    mScreenPos(400.0f, 300.0f),
+    mArcCenter(mScreenPos.x, mScreenPos.y + mArcRadius),   // retail reads mArcRadius before it is set
+    mArcRadius(100.0f), mArcAngleFrom(g15a5790), mArcAngleTo(g15a5794 + g15a5790),
+    mSegmentCount(0), mStateFlagsFull(0)
 {
-    *(volatile void**)&mVtbl2 = (void*)0x13fa72c;
-    m08 = 0;
-    *(volatile void**)&mVtbl = (void*)0x14819b0;
-    *(volatile void**)&mVtbl2 = (void*)0x1481994;
-    ((cSPUILayout*)&mLayout)->cSPUILayout::cSPUILayout();
-
-    m24 = 1;
-    m25 = 0;
-    m26 = 0;
-    m28 = kFourHundred;
-    m2c = kf1477fc0;
-    *(volatile f32*)&m30 = *(volatile f32*)&m28;
-    m34 = kf1477fc0 + m38;
-    m38 = g_13ec4d0;
-    m3c = g15a5790;
-    m40 = g15a5794 + g15a5790;
-    m44 = 0;
-
-    ((cSPUIAnimator*)&mAnimator)->cSPUIAnimator::cSPUIAnimator();
-
-    m6c = 0;
-    m70 = 0;
-    m74 = 0;
-    m78 = 0;
-    m7c = 0;
-    m80 = 0;
-    m84 = 0;
-    m88 = 0;
-    m8c = 0;
-    m90 = 0;
-    mA0 = 0;
-    _ReadWriteBarrier();
-
-    mSide0.mBase = mSide0.mBuf;
-    mSide0.mEnd = mSide0.mBuf;
-    mSide0.mBegin = mSide0.mBuf;
-    *(volatile f32*)&mSide0.m90 = 0.0f;
-    *(volatile f32*)&mSide0.m94 = 0.0f;
-    *(volatile f32*)&mSide0.m98 = 0.0f;
-    mSide0.m9c = 0;
-    mSide0.m9d = 0;
-    mSide0.mCap = mSide0.mBuf + 0x78;
-    mSide0.mObj = 0;
-
-    mSide1.mBase = mSide1.mBuf;
-    mSide1.mEnd = mSide1.mBuf;
-    mSide1.mBegin = mSide1.mBuf;
-    *(volatile f32*)&mSide1.m90 = 0.0f;
-    *(volatile f32*)&mSide1.m94 = 0.0f;
-    *(volatile f32*)&mSide1.m98 = 0.0f;
-    mSide1.m9c = 0;
-    mSide1.m9d = 0;
-    mSide1.mCap = mSide1.mBuf + 0x78;
-    mSide1.mObj = 0;
-
-    m1ec = 0;
-    m1f0 = 0;
-    m1f4 = 0;
-    m1f8 = 0;
-    m1fc = 0;
-    _ReadWriteBarrier();
-
-    ((void (__thiscall*)(void*))VT(&mLayout)[1])(&mLayout);
-
-    return this;
+    mLayout.AddRef();
 }
+
+// A held renderable, as eastl's intrusive pointers and EA's AutoRefCount treat it.
+template <class T> static __forceinline void DropRenderable(T*& slot) { if (slot) { T* const old = slot; slot = 0; old->Release(); } }
+template <class T> static __forceinline cWrap** ReceiveRenderable(T*& slot) { DropRenderable(slot); return (cWrap**)&slot; }
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };   // 0x00a16f40 (releases the held object, returns the slot)
+static __forceinline void* BeginBatch(RenderCtx* context, IWindow* window, cWrap** slot) { return BeginRender((EA::UTFWin::RenderContext*)context, (IProv*)window, slot); }
 
 // @ 0x00e33270
+// Moves the bars on every update and draws the rainbow: its background, the two bars, or the full bar, and the notches.
 bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRaw)
 {
-    Message* pMessage = (Message*)pMessageRaw;
-
-    if (pMessage->mMessageID == 0x0c) {                    // kMsgUpdate
-        mAnimator.Update();
-
-        bool bFull = mSideInfos[1].mArcSize + mSideInfos[0].mArcSize
-                         >= mArcAngleTo - mArcAngleFrom
-                  && mSideInfos[1].mRounds.mpBegin != mSideInfos[1].mRounds.mpEnd
-                  && mSideInfos[0].mRounds.mpBegin != mSideInfos[0].mRounds.mpEnd;
-
-        if (!mbFull) {
-            if (bFull)
-                ((cSPUISocialRainbow_s00e3_2580*)this)->FUN_00e32f00();
-            if (!mbFull) {
-                for (int nSide = 0; nSide < 2; ++nSide) {
-                    if (mSideInfos[nSide].mbStopBarAnimation) {
-                        mSideInfos[nSide].mbStopBarAnimation = false;
-                        Stop(nSide);
-                    }
-                }
-            }
-        }
-        if (mSideInfos[1].mbBarDone && mSideInfos[1].mArcSize == mSideInfos[1].mArcSizeTarget)
-            mSideInfos[1].mbBarDone = false;
-        if (mSideInfos[0].mbBarDone && mSideInfos[0].mArcSize == mSideInfos[0].mArcSizeTarget)
-            mSideInfos[0].mbBarDone = false;
-
-        if (mbRebuild) {
-            IWindow* pBar = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562bd40, true);
-            pBar->Invalidate();
-        }
-    } else if (pMessage->mMessageID == 0x0d) {              // kMsgRender
-        if (pWindow->GetId() != 0x562bd40)
+    switch (((const Message*)pMessageRaw)->mMessageID) {
+    case 0x0d: {   // kMsgRender
+        // volatile: the window is read from its argument here, and again where the drawing starts, as in the original
+        if (((IWindow* const volatile&)pWindow)->GetId() != 0x562bd40)
             return false;
-
-        RenderCtx* pCtx = pMessage->mpRenderContext;
+        RenderCtx* const context = ((const Message*)pMessageRaw)->mpRenderContext;
 
         if (!mpArcRenderable) {
-            mpArcRenderable = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
-            sBltTileCircular(*(EA::UTFWin::Draw2D*)mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                         mArcAngleFrom, mArcAngleTo, mpImageBarBackground, 0.1f);
-            EndRender(pCtx, mpArcRenderable);
+            void* const batch = BeginBatch(context, pWindow, ReceiveRenderable(mpArcRenderable));
+            sBltTileCircular(*(EA::UTFWin::Draw2D*)batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, mArcAngleFrom, mArcAngleTo,
+                             mpImageBarBackground, 0.1f);
+            EndRender(context, mpArcRenderable);
         }
-        pCtx->AddRenderable(mpArcRenderable);
+        context->AddRenderable(mpArcRenderable);
 
-        if (mbFull) {
-            if (!mpFullBarRenderable) {
-                IRenderable* pBatch =
-                    (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
-                sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                             mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
-                sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                             mArcAngleFrom, mArcAngleTo, mpImageBar, 0.1f);
-                EndRender(pCtx, mpFullBarRenderable);
-            }
-            pCtx->AddRenderable(mpFullBarRenderable);
-            return true;
-        }
-
-        ArcSegment segments[2];
-        segments[0].mSide = 1;
-        segments[0].mAngleEnd = mArcAngleTo;
-        segments[0].mAngleStart = mArcAngleTo - mSideInfos[1].mArcSize;
-        segments[0].mpImage = mpImageLeftBarEndNotch;
-        segments[1].mSide = 0;
-        segments[1].mAngleEnd = mArcAngleFrom;
-        segments[1].mAngleStart = mArcAngleFrom + mSideInfos[0].mArcSize;
-        segments[1].mpImage = mpImageRightBarEndNotch;
-
-        for (int nSegment = 0; nSegment < 2; ++nSegment) {
-            ArcSegment& segment = segments[nSegment];
-            cSideInfo& side = mSideInfos[segment.mSide];
-            bool bArcChanged = side.mArcSize != side.mArcSizeTarget;
-            if (side.mRounds.mpBegin != side.mRounds.mpEnd) {
-                if (!bArcChanged || side.mpDraw == 0) {
-                    if (side.mpDraw) {
-                        IViewEffect* pOld = side.mpDraw;
-                        side.mpDraw = 0;
-                        pOld->Release();
+        if (!mbFull) {
+            ArcSegment segments[2] = {
+                { 1, mArcAngleTo, mArcAngleTo - mSideInfos[1].mArcSize, mpImageLeftBarEndNotch },
+                { 0, mArcAngleFrom, mArcAngleFrom + mSideInfos[0].mArcSize, mpImageRightBarEndNotch },
+            };
+            for (int i = 0; i < 2; ++i) {
+                const ArcSegment& segment = segments[i];
+                const bool finished = mSideInfos[segment.mSide].mArcSize == mSideInfos[segment.mSide].mArcSizeTarget;
+                if (mSideInfos[segment.mSide].mRounds.mpBegin != mSideInfos[segment.mSide].mRounds.mpEnd) {
+                    if (!finished || !mSideInfos[segment.mSide].mpDraw) {
+                        DropRenderable(mSideInfos[segment.mSide].mpDraw);
+                        void* const batch = finished ? BeginBatch(context, pWindow, ReceiveRenderable(mSideInfos[segment.mSide].mpDraw)) : context->Begin2D(0);
+                        const float edge = segment.mAngleStart;
+                        sBltTileCircular(*(EA::UTFWin::Draw2D*)batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, segment.mAngleEnd, edge,
+                                         mpImageBar, 0.1f);
+                        FUN_00e32b20(batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, edge, segment.mpImage);
+                        EndRender(context, mSideInfos[segment.mSide].mpDraw);
                     }
-                    void* pBatch;
-                    if (bArcChanged) {
-                        pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
-                    } else {
-                        pBatch = pCtx->Begin2D(0);
-                    }
-                    sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                                 segment.mAngleEnd, segment.mAngleStart, mpImageBar,
-                                 0.1f);
-                    FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                                 segment.mAngleStart, segment.mpImage);
-                    EndRender(pCtx, side.mpDraw);
+                    if (mSideInfos[segment.mSide].mpDraw)
+                        context->AddRenderable((IRenderable*)mSideInfos[segment.mSide].mpDraw);
                 }
-                if (side.mpDraw)
-                    pCtx->AddRenderable((IRenderable*)side.mpDraw);
             }
+
+            if ((uint)mSegmentCount > 0) {
+                void* const batch = BeginBatch(context, pWindow, ReceiveRenderable(mpSegmentsRenderable));
+                const uint numNotches = mSegmentCount * 2 + 1;
+                float first = mArcAngleFrom;
+                if (first > mArcAngleTo)
+                    first = mArcAngleTo;
+                const float step = (mArcAngleTo - mArcAngleFrom) / (float)(numNotches - 1);
+                float i;
+                for (i = 0.0f; i < (float)(numNotches - 1); i += 1.0f)
+                    FUN_00e32b20(batch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000, i * step + first, mpImageBarNotch);
+                FUN_00e32b20(batch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000, i * step + first - 0.01f, mpImageBarNotch);
+                EndRender(context, mpSegmentsRenderable);
+            }
+            context->AddRenderable(mpSegmentsRenderable);
+        } else {
+            if (!mpFullBarRenderable) {
+                void* const batch = BeginBatch(context, pWindow, (cWrap**)((AutoRefCount*)&mpFullBarRenderable)->AsPPTypeParam());
+                sBltTileCircular(*(EA::UTFWin::Draw2D*)batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, mArcAngleFrom, mArcAngleTo,
+                                 mpImageBarHighlight, 0.1f);
+                sBltTileCircular(*(EA::UTFWin::Draw2D*)batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, mArcAngleFrom, mArcAngleTo,
+                                 mpImageBar, 0.1f);
+                EndRender(context, mpFullBarRenderable);
+            }
+            context->AddRenderable(mpFullBarRenderable);
         }
-
-        if ((uint)mSegmentCount > 0) {
-            if (mpSegmentsRenderable) {
-                IRenderable* pOld = mpSegmentsRenderable;
-                mpSegmentsRenderable = 0;
-                pOld->Release();
-            }
-            void* pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
-
-            float fLow = mArcAngleFrom < mArcAngleTo ? mArcAngleFrom : mArcAngleTo;
-            float fCount = (float)(mSegmentCount * 2);
-            float fStep = (mArcAngleTo - mArcAngleFrom) / fCount;
-
-            float fNext = 0.0f;
-            if (0.0f < fCount) {
-                do {
-                    FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000,
-                                 0x8f000000, fNext * fStep + fLow, mpImageBarNotch);
-                    fNext = fNext + 1.0f;
-                } while (fNext < fCount);
-            }
-            FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000,
-                         (fNext * fStep + fLow) - 0.01f, mpImageBarNotch);
-            EndRender(pCtx, mpSegmentsRenderable);
-        }
-        pCtx->AddRenderable(mpSegmentsRenderable);
         return true;
     }
-    // IWinProc::DoMessage (0x00950ef0): the base message handler.
-    return IWinProc::DoMessage(pWindow, pMessageRaw);
+    case 0x0c: {   // kMsgUpdate
+        mAnimator.Update();
+        const bool full = mSideInfos[1].mArcSize + mSideInfos[0].mArcSize >= mArcAngleTo - mArcAngleFrom
+                          && mSideInfos[1].mRounds.mpBegin != mSideInfos[1].mRounds.mpEnd
+                          && mSideInfos[0].mRounds.mpBegin != mSideInfos[0].mRounds.mpEnd;
+        if (!mbFull) {
+            if (full)
+                ((cSPUISocialRainbow_s00e3_2580*)this)->set_full();
+            if (!mbFull) {
+                for (int side = 0; side < 2; ++side) {
+                    if (mSideInfos[side].mbStopBarAnimation) {
+                        mSideInfos[side].mbStopBarAnimation = false;
+                        Stop(side);
+                    }
+                }
+            }
+        }
+        if (mSideInfos[0].mbBarDone && mSideInfos[0].mArcSize == mSideInfos[0].mArcSizeTarget)
+            mSideInfos[0].mbBarDone = false;
+        if (mSideInfos[1].mbBarDone && mSideInfos[1].mArcSize == mSideInfos[1].mArcSizeTarget)
+            mSideInfos[1].mbBarDone = false;
+        if (mbRebuild)
+            ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x562bd40, true))->Invalidate();
+        break;
+    }
+    }
+    return IWinProc::DoMessage(pWindow, pMessageRaw);   // 0x00950ef0
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00e33850 {
+    __forceinline void f_s00e33850() {
+        int t1061;
+        t1061 = (int)(*(int*)((char*)this));
+        if (t1061 != (int)0) {
+            if (t1061 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1061);
+            }
+        }
+    }
+};
 // @ 0x00e33850
 void cRoundVector::DoInsertValue(cRound* position, const cRound& value)
 {
-    if (mpEnd != mpCapacity) {
-        const cRound* pValue = &value;
-        if (pValue >= position && pValue < mpEnd)
-            ++pValue;
-        cRound* pLast = mpEnd;
-        if (pLast) {
-            const cRound* pPrev = pLast - 1;
-            pLast->mArcTo = pPrev->mArcTo;
-            pLast->mNumSegments = pPrev->mNumSegments;
-            pLast->mColor = pPrev->mColor;
-            pLast->mRate = pPrev->mRate;
-            pLast->mMinRate = pPrev->mMinRate;
-        }
-        FUN_00c50ad0(position, pLast - 1, pLast);
-        position->mArcTo = pValue->mArcTo;
-        position->mNumSegments = pValue->mNumSegments;
-        position->mColor = pValue->mColor;
-        position->mRate = pValue->mRate;
-        position->mMinRate = pValue->mMinRate;
-        ++mpEnd;
-    } else {
-        int nSize = (int)(mpEnd - mpBegin);
-        int nNewCapacity;
-        cRound* pNewData;
-        if (nSize == 0)
-            nNewCapacity = 1;
-        else
-            nNewCapacity = nSize * 2;
-        if (nNewCapacity == 0)
-            pNewData = 0;
-        else
-            pNewData = (cRound*)operator new(nNewCapacity * sizeof(cRound), gSimulatorName, 0, 0,
-                                             kEastlAllocFile, 0xd1);
-        {
-            cRound* pSlot = (cRound*)uninitialized_copy_Rec20((Rec20 const*)mpBegin, (Rec20 const*)position, (Rec20*)pNewData);
-            if (pSlot) {
-                pSlot->mArcTo = value.mArcTo;
-                pSlot->mNumSegments = value.mNumSegments;
-                pSlot->mColor = value.mColor;
-                pSlot->mRate = value.mRate;
-                pSlot->mMinRate = value.mMinRate;
+    int t1036, t1043;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 20);
             }
-            cRound* pNewEnd = (cRound*)uninitialized_copy_Rec20((Rec20 const*)position, (Rec20 const*)mpEnd, (Rec20*)(pSlot + 1));
-            if (mpBegin && mpBegin != mpInlineStorage)
-                operator delete[](mpBegin);
-            mpBegin = pNewData;
-            mpEnd = pNewEnd;
-            mpCapacity = pNewData + nNewCapacity;
         }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 20;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00c50ad0)(position, (unsigned int)(t1013 + (-20)), t1013);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)position + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)position + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)position + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)position + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)t1003 + 4) += 20;
+        return;
     }
+    int t1035 = (t1004 - *(int*)t1003) / 20;
+    if (t1035 != 0) {
+        t1036 = t1035 + t1035;
+    } else {
+        t1036 = 1;
+    }
+    if (t1036 != 0) {
+        int t1037 = t1036 + (t1036 * 4);
+        int t1038 = t1037 + t1037;
+        int t1039 = t1038 + t1038;
+        t1043 = (int)operator new[]((unsigned int)t1039, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1043 = 0;
+    }
+    int t1045 = *(int*)t1003;
+    int t1046 = (int)uninitialized_copy_Rec20((Rec20 const*)t1045, (Rec20 const*)position, (Rec20*)t1043);
+    if (t1046 != 0) {
+        *(int*)t1046 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1046 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+        *(int*)((char*)t1046 + 8) = (int)(((int)(*(int*)((char*)&value + 8))));
+        *(int*)((char*)t1046 + 12) = (int)(((int)(*(int*)((char*)&value + 12))));
+        *(int*)((char*)t1046 + 16) = *(int*)((char*)&value + 16);
+    }
+    int t1055 = *(int*)((char*)t1003 + 4);
+    int t1060 = (int)uninitialized_copy_Rec20((Rec20 const*)position, (Rec20 const*)t1055, (Rec20*)(t1046 + 20));
+    ((il2c_m1_00e33850*)t1003)->f_s00e33850();
+    *(int*)t1003 = t1043;
+    *(int*)((char*)t1003 + 4) = t1060;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1043 + (((int)(t1036 + (t1036 * 4))) * 4))));
 }
 
+struct il2c_vc0_s00e33990 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00e33990
 void cSideInfo::Clear()
 {
-    cRound* pBegin = mRounds.mpBegin;
-    cRound* pEnd = mRounds.mpEnd;
-    copy_Rec20(pBegin, pEnd, pEnd);
-    // equivalent to "mpEnd = mpBegin"; the retail build updates the end pointer by the signed
-    // byte count -((pEnd - pBegin) / sizeof(cRound)) * sizeof(cRound).
-    int nBytes = (int)(pEnd - pBegin) / -(int)sizeof(cRound) * (int)sizeof(cRound);
-    mRounds.mpEnd = (cRound*)((char*)pEnd + nBytes);
-    mArcSize = 0.0f;
-    mArcSizeTarget = 0.0f;
-    mbStopBarAnimation = false;
-    if (mpDraw) {
-        IViewEffect* pOld = mpDraw;
-        mpDraw = 0;
-        pOld->Release();
+    int t1004 = *(int*)this;
+    int t1006 = *(int*)((char*)this + 4);
+    copy_Rec20((const cRound*)t1006, (const cRound*)t1006, (cRound*)t1004);
+    int t1019 = (t1006 - t1004) / (-20);
+    int t1020 = t1019 + (t1019 * 4);
+    int t1021 = t1020 + t1020;
+    *(int*)((char*)this + 4) += (t1021 + t1021);
+    mArcSize = (float)(float)0;
+    mArcSizeTarget = (float)(float)0;
+    mbStopBarAnimation = (unsigned char)(0);
+    int* lq1 = (int*)((char*)this + 160);
+    int t1024 = *lq1;
+    if (t1024 != 0) {
+        *(int*)&mpDraw = 0;
+        ((il2c_vc0_s00e33990*)t1024)->s1();
+        return;
     }
 }
 
@@ -1394,57 +1505,45 @@ bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
     return true;
 }
 
+static const float kMinFill = 0.01f;   // the least rate and share of the arc a round can have
+
 // @ 0x00e33ab0
-void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fMinRate, float fRate, float fFraction, uint color, void* pParam)
+// Starts a new round on one side: the bar grows by fFraction of the arc in nSegments segments of the given color.
+void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fMinRate, float fRate, float fFraction, uint color, void* bDeferred)
 {
     mbRebuild = true;
     Stop(nSide);
 
-    cSideInfo& side = mSideInfos[nSide];
-    float fRoundFrom = 0.0f;
-    float fRoundTo = 0.0f;
-    int nRounds = (int)(side.mRounds.mpEnd - side.mRounds.mpBegin) - 1;
-    get_round_bounds(nSide, nRounds, &fRoundFrom, &fRoundTo);
+    cSideInfo& info = mSideInfos[nSide];
+    float fRoundFrom, fRoundTo;
+    get_round_bounds(nSide, (int)info.mRounds.size() - 1, &fRoundFrom, &fRoundTo);
 
-    cRound round;
-    round.mArcTo = 0.0f;
-    round.mNumSegments = 0.0f;
-    round.mColor = 0;
-    round.mRate = 0.0f;
-    round.mMinRate = 0.0f;
-    if (side.mRounds.mpEnd < side.mRounds.mpCapacity)
-        *side.mRounds.mpEnd++ = round;
+    info.mRounds.push_back(cRound());
+    cRound& round = info.mRounds.back();
+    round.mColor = color;
+    round.mNumSegments = (float)nSegments;
+    round.mMinRate = SseMax(fMinRate, kMinFill);
+    round.mRate = fRate;
+
+    const float fBounded = SseClamp(fFraction, kMinFill, 1.0f);
+    const float fSize = (mArcAngleTo - mArcAngleFrom) * fBounded;
+    float fArcTo;
+    if (nSide == 1)
+        fArcTo = SseClamp(fRoundTo - fSize, mArcAngleFrom, mArcAngleTo);
     else
-        side.mRounds.DoInsertValue(side.mRounds.mpEnd, round);
-
-    cRound& newRound = side.mRounds.mpEnd[-1];
-    newRound.mNumSegments = (float)nSegments;
-    newRound.mColor = color;
-    newRound.mMinRate = fMinRate > 0.01f ? fMinRate : 0.01f;
-    newRound.mRate = fRate;
-
-    float fBounded = fFraction > 0.01f ? fFraction : 0.01f;
-    if (fBounded > 1.0f)
-        fBounded = 1.0f;
-    float fAmount = (mArcAngleTo - mArcAngleFrom) * fBounded;
-
-    float fPos = nSide == 1 ? fRoundTo - fAmount : fRoundTo + fAmount;
-    if (fPos < mArcAngleFrom)
-        fPos = mArcAngleFrom;
-    else if (fPos > mArcAngleTo)
-        fPos = mArcAngleTo;
-    newRound.mArcTo = fPos;
+        fArcTo = SseClamp(fRoundTo + fSize, mArcAngleFrom, mArcAngleTo);
+    round.mArcTo = fArcTo;
 
     IWindow* pBarWindow = 0;
     if (nSide == 1)
-        pBarWindow = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c170, true);
+        pBarWindow = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c170, nSide != 0);
     else if (nSide == 0)
         pBarWindow = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c1b8, true);
-    if (!pBarWindow->GetFlags())
+    if (!(pBarWindow->GetFlags() & 1))
         pBarWindow->SetFlag(1, true);
 
-    side.mArcSizeTarget = side.mArcSize + fAmount;
-    add_bar_animation(nSide, true, pParam != 0);
+    info.mArcSizeTarget = info.mArcSize + fSize;
+    add_bar_animation(nSide, true, *(const bool*)&bDeferred);   // the parameter holds a bool: its caller passes 1
 }
 
 // @ 0x00e33ce0

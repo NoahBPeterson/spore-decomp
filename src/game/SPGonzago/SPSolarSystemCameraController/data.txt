@@ -3,6 +3,7 @@
 015b6d98 gWheelSmoothDecayEnabled
 015b6d9c gWheelDecayDelay
 015b6da4 gWheelSampleMaxAge
+015b6ddc kDefaultEyeDirection
 016dd36c gGalaxyZoomStepCount
 016dd370 gGalaxyZoomSteps
 016dd374 gGalaxyMaxZoomDistance

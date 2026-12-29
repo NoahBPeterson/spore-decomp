@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00acda30  900  approximate; deserialize vector of 0x68-stride records; record body omitted; difftest FAIL

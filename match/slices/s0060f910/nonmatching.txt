@@ -1,2 +1,1 @@
-006103d0  112  SP::cPollinator::GetAssetFeed candidate (137 B): behaviorally complete; register allocation and the inlined deque fast path differ. equiv WEAK (360 valid, 38.9% cov, no mismatch).
 006105d0  208  SP::cPollinator::UpdateMyFeed (273 B): full 4-arg body reconstructed (two cString::Format calls + two feed-assembler traversals + deque push). equiv WEAK (352 valid, 5.7% cov, no mismatch).

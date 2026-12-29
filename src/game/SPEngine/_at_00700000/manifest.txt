@@ -4,7 +4,7 @@
 ../src/game/SPEngine/_at_00700000.cpp  ?PushBack@Vec4b@@QAEXPBH@Z  00700640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??1cCellListObj@@QAE@XZ  00700a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??0SpCellRecord@@QAE@ABU0@@Z  00700290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00700000.cpp  ??0CellArrayT_s007003a0@@QAE@PBUSpCellRecord@@I@Z  007003a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0CellArray@@QAE@PBUSpCellRecord@@I@Z  007003a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?Get@PropStub@@QAEXPAH00@Z  007043b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?PropDtor@@YIXPAX@Z  007043d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?Image_Write@@YA_NPAXPAUImageData@@I@Z  00704500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -12,12 +12,23 @@
 ../src/game/SPEngine/_at_00700000.cpp  ?Image_WriteV1@@YA_NPAXPAUImageData@@@Z  00704620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?Image_WriteV2@@YA_NPAXPAUImageData@@@Z  00704670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?Image_WriteV0@@YA_NPAXPAUImageData@@@Z  007046c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00700000.cpp  ?FUN_007046e0@@YAXPAX0@Z  007046e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00700000.cpp  ?FUN_00704700@@YAXPAX0@Z  00704700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ?Image_WriteV3@@YA_NPAXPAUImageData@@@Z  007046e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ?Image_WriteV4@@YA_NPAXPAUImageData@@@Z  00704700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?FUN_00704730@@YG_NPAUIVt@@PAHHH@Z  00704730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?FUN_00704830@@YGHPAHI@Z  00704830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?FUN_00704890@@YG_NHH@Z  00704890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??4Ctx30@@QAEAAU0@ABU0@@Z  00705030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?F@W4f60@@QAE_NPAUIVt@@PAPAXHH@Z  00704f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?Clear@cCellList@@QAEXXZ  007006d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00700000.cpp  ?Construct@cCellList@@QAEPAU1@XZ  007004d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0cCellList@@QAE@XZ  007004d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0RDer@@QAE@XZ  00704d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerA@@QAE@XZ  00704b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerB@@QAE@XZ  00704b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerC@@QAE@XZ  00704bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerD@@QAE@XZ  00704c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerE@@QAE@XZ  00704c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerF@@QAE@XZ  00704cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerG@@QAE@XZ  00704d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ?Image_Read@@YA_NPAXPAUImageData@@@Z  00704400  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ?CreateAsset@W4f60@@QAE_NPAPAXHH@Z  00704dc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ?FUN_00704950@@YG_NPAUImageResource@@PAUIImageRecord@@HH@Z  00704950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

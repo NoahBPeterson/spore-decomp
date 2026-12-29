@@ -22,5 +22,4 @@
 
 
 
-009e4120 44 Entry::Entry(const Entry&): complete; key = o.key then Inner copy-ctor (items/gaits cleared, Assign, AssignItems, AssignGaits). Differences: this/zero live in ebx/edi instead of edi/ebp (the original's `mov edi,ecx; xor ebp,ebp`), the six zero stores are ordered 0x14..0x0c/0x28..0x20 instead of 0x0c..0x14/0x20..0x28, and ecx is reloaded before AssignItems (same-TU issue), 81 vs 79 B. difftest verdict WEAK (146/400 valid inputs, 100% coverage, no mismatch).
 

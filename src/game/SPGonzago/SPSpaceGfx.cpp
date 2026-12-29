@@ -3,8 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "SP/cMWModel.h"
 #include "SP/cViewer.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWPickInfo.h"
+#include "SP/cPlanet.h"
+#include "EA/COM/IUnknown32.h"
 #include "SP/cCivData.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "EA/AutoRefCount.h"
@@ -68,15 +73,12 @@ struct RBNode;
 using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
-static const float kColorScale = 255.0f;       // 0x013eecd4  1/255
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
 static const float kThresh144 = 144.0f;     // 0x014998fc  144.0f
 static const float kThresh500 = 500.0f;     // 0x01465544  500.0f
-extern const float kPickA;  // 0x016df344
-extern const float kPickB;  // 0x016df348
-extern const float kPickC;  // 0x016df34c
+extern const cSPVector3 kZeroVector;  // 0x016df344
 static const float kViewAngle = 50.0f;                         // 0x014998d4
 
 // ---- items of slice s01036830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -171,13 +173,7 @@ public:
     virtual ~cSPSpaceGfx();                            // 0x01037030
 
     void SetEffectEnabled(char enable);                // 0x01036830
-    void UpdateSpaceColor(float x, float y, float z);
-    struct ColorPos {
-        float x, y, z;
-        ColorPos(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-        ColorPos(const ColorPos& v) : x(v.x), y(v.y), z(v.z) {}
-    };
-    void FUN_01036940(ColorPos position);  // 0x01036940
+    void UpdateSpaceColor(cSPVector3 position);        // 0x01036940
     void SetEffectTransform(const Vector3& position);           // 0x01036d30
     void ShutdownForGame();                            // 0x010372b0
     void AllianceGraphCreate();                        // 0x01037700
@@ -240,34 +236,30 @@ extern "C" Vector3* FUN_00c8b360(void* p);                 // 0x00c8b360  return
 namespace SP { float sCalcTiltAlpha(); }                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
-void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
-int   FUN_00c6ff90(void* p);                           // 0x00c6ff90
+struct IBodyComponent_s00c6_ff90 { int GetState(); };   // 0x00c6ff90  SP::cPlanet::GetPlanetVisibility
 extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
 // 0x014998fc  144.0f
 // 0x01465544  500.0f
-extern const float kPickA;  // 0x016df344
-extern const float kPickB;  // 0x016df348
-extern const float kPickC;  // 0x016df34c
-struct ResourceManKey {
-    uint32_t mId;        // +0x00
-    uint32_t mType;      // +0x04
-    uint32_t mOwner;     // +0x08
-};
 struct ResourceManager {
 virtual void _v00();
 virtual void _v04();
 virtual void _v08();
-    virtual bool Find(ResourceManKey* pKey, void** ppOut,
+    virtual bool Find(EA::ResourceMan::Key* pKey, void** ppOut,
                       uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // +0x0c
 };
-struct ColorResource {
-    uint8_t pad00[0x1c];
+struct cSpaceColorMap {  // raster resource
+    struct Pixel { uint8_t mBlue, mGreen, mRed, mAlpha; };
+
+    virtual int AddRef();
+    virtual int Release();
+    uint8_t pad04[0x1c - 4];
     int   mWidth;        // +0x1c
     int   mHeight;       // +0x20
-    uint8_t* mpData;     // +0x28
+    int   mFormat;       // +0x24
+    const Pixel* mpPixels;  // +0x28
 };
 struct cEffectByName {                                  // slots 0x10 / 0x18 / 0x40
     virtual void _v00();
@@ -383,46 +375,11 @@ virtual void _v00();
 virtual void _v04();
     virtual void Switch(int a, int b, void** ppOut);    // +0x08
 };
-struct cFound {
-virtual void _v00();
-virtual void _v04();
-virtual void _v08();
-    virtual void* FindName(uint32_t name);             // +0x0c
-};
-struct cSearchElem {
-    uint8_t pad00[0x64];
-    cFound* mp64;                                      // +0x64
-};
-struct cSearchSource {                                 // FUN_00b3d240 result
-virtual void _v00();
-virtual void _v04();
-virtual void _v08();
-virtual void _v0c();
-virtual void _v10();
-virtual void _v14();
-virtual void _v18();
-virtual void _v1c();
-virtual void _v20();
-virtual void _v24();
-virtual void _v28();
-virtual void _v2c();
-    virtual void _v30();
-    virtual void Collect(cSearchElem*** ppBegin, cSearchElem*** ppEnd, int a, int b); // +0x34
-    virtual void GetProbe(Vector3* pOut, int a, Vector3 in); // +0x38
-virtual void _v3c();
-virtual void _v40();
-virtual void _v44();
-virtual void _v48();
-virtual void _v4c();
-virtual void _v50();
-virtual void _v54();
-virtual void _v58();
-virtual void _v5c();
-virtual void _v60();
-virtual void _v64();
-virtual void _v68();
-    virtual void _v6c();
-    virtual cSearchSource* GetInner();                 // +0x70
+struct cGameView {                                     // SP::cGameViewManager
+    PV8 PV4 PV2                                        // +0x00 .. +0x34
+    virtual cSPVector3 GetCursorHitPosition(int flags, cSPVector3 defaultPosition);   // +0x38
+    PV8 PV4 PV                                         // +0x3c .. +0x6c
+    virtual SP::cIModelWorld* GetModelWorld();         // +0x70
 };
 struct RBNode {
     RBNode*  mpLeft;      // +0x00
@@ -686,7 +643,7 @@ struct Behavior {                               // large behaviour/editor subjec
     bool FUN_00abf640(int value);               // 0x00abf640
     void baseRemoveAgent(RemoveArgs args);      // 0x00abedb0
 
-    int  FUN_01033f50();
+    int  Action();
     void FUN_01034260(int deathType);
     void FUN_01034950(int mode, int unused);
     void FUN_01034b90(void* star);
@@ -1245,7 +1202,8 @@ struct AppRoot_s01035900 { virtual void a00(); virtual void a04(); virtual void 
 struct WorldObj_s01035900 { virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
                             virtual void w10(); virtual void w14(); virtual void w18(); virtual void w1c();
                             virtual void w20(); virtual void w24(); virtual void w28(); virtual void w2c();
-                            virtual void* GetSub(); };                                 // +0x38
+                            virtual void* GetSub(); virtual void w34();                // +0x30
+                            virtual void* GetSubObject(); };                           // +0x38
 template <class T>
 struct AutoRefCount_s01035900 {
     T* mpObject;
@@ -1313,6 +1271,7 @@ extern Matrix3_s01035000 gIdentityMatrix_s01035000;
 
 extern const float kCameraFarPlane_s01035000;
 
+namespace mig5a9d40 { struct cXform { void Init(); }; }
 struct Transform_s01035000
 {
     uint16_t mnFlags;
@@ -1321,7 +1280,7 @@ struct Transform_s01035000
     float    mfScale;
     Matrix3_s01035000 mRotation;
     Transform_s01035000();                                        // 0x00409930 (out of line)
-    void SetIdentity();                                                 // 0x005aa530
+    void SetIdentity() { ((mig5a9d40::cXform*)this)->Init(); }          // 0x005aa530
     explicit Transform_s01035000(int)
         : mnFlags(0), mnCount(0), mfScale(1.0f), mRotation(gIdentityMatrix_s01035000)
     {
@@ -1610,7 +1569,7 @@ struct SimPlanet {
     void* GetNameRow(bool a) const;                              // 0x00c707f0 (ret 4)
     int GetPlanetType() const;                                   // 0x00c70880
 };
-extern float  s_fConst90;                                                   // 0x13ec4d8
+extern float  gHeight;                                                      // 0x13ec4d8  90.0f
 extern float  s_fDegToRad;                                                  // 0x14998dc
 extern void*  s_pTreeRoot;                                                  // 0x15b7840
 extern void*  s_pTreeRoot2;                                                 // 0x15b7844
@@ -1760,54 +1719,41 @@ void cSPSpaceGfx::FUN_01036590(void* arg)
     ((ActiveObj_s01035900*)mpSolarEffectsWorld)->SetActive(0);
 }
 
+// Reads the float property id into value.  False (value untouched) when it is missing or not a float.
+__forceinline bool ReadTiltFloat(Prop_s01035900* properties, uint32_t id, float& value)
+{
+    EA::Variant* property;
+    if (properties && properties->GetProp(id, &property) && property->mTypeId == 0xd) {
+        value = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
 // @ 0x01036610
 __declspec(noinline) float SP::sCalcTiltAlpha()
 {
-    AppRoot_s01035900* app = ((AppRoot_s01035900 *)SP::App());
-    void* w = app->GetWorld();
-    void* sub = ((void*(*)()) ((void**)*(void**)w)[0x38 / 4])();
-    if (sub == 0)
-        return 1.0f;
-    int obj = ((int(*)(void*, int))((void**)*(void**)sub)[0xc / 4])(sub, 0x303154cc);
-    if (obj == 0)
-        return 1.0f;
+    void* const world = ((AppRoot_s01035900*)SP::App())->GetWorld();
+    void* const sub = ((WorldObj_s01035900*)world)->GetSubObject();
+    int const camera = sub ? ((int(__thiscall*)(void*, int))((void**)*(void**)sub)[0xc / 4])(sub, 0x303154cc) : 0;
+    if (camera == 0) return 1.0f;
 
-    Prop_s01035900* prop = 0;
-    SP::cIPropertyManager* pm = SP::PropertyManager();
-    if (prop != 0) {
-        prop = 0;
-        prop->Release();
+    EA::AutoRefCount<Prop_s01035900> properties;
+    SP::cIPropertyManager* const manager = SP::PropertyManager();
+    manager->GetPropertyList(0x521d0174, 0x2ae0c7e, (SP::cPropertyList**)properties.AsPPTypeParam());
+    if (properties != 0) {
+        // Retail leaves these unset when a property is missing: it reads their stack slots all the same.
+        float minTilt;
+        float maxTilt;
+        float maxAlpha;
+        ReadTiltFloat(properties, 0x195a040, minTilt);
+        ReadTiltFloat(properties, 0x195a041, maxTilt);
+        minTilt = (gHeight - minTilt) * s_fDegToRad;
+        maxTilt = (gHeight - maxTilt) * s_fDegToRad;
+        ReadTiltFloat(properties, 0x195a042, maxAlpha);
+        const float alpha = (*(float*)(camera + 0x70) - minTilt) * maxAlpha / (maxTilt - minTilt);
+        return SseClamp(alpha, 0.0f, maxAlpha);
     }
-    pm->GetPropertyList(0x521d0174, 0x2ae0c7e, (SP::cPropertyList **)((void**)&prop));
-    if (prop == 0)
-        return 1.0f;
-
-    float a = 0.0f, b = 0.0f, c = 1.0f;
-    void* out;
-    if (prop->GetProp(0x195a040, &out) && out != 0)
-        a = *((EA::Variant*)out)->GetFloat();
-
-    if (prop->GetProp(0x195a041, &out) && out != 0)
-        b = *((EA::Variant*)out)->GetFloat();
-
-    a = (s_fConst90 - a) * s_fDegToRad;
-    b = (s_fConst90 - b) * s_fDegToRad;
-
-    if (prop->GetProp(0x195a042, &out) && out != 0)
-        c = *((EA::Variant*)out)->GetFloat();
-
-    float t = (*(float*)(obj + 0x70) - a) * c;
-    t = t / (b - a);
-    float zero = 0.0f;
-    if (t < zero)
-        t = zero;
-    if (c < t)
-        t = c;
-
-    if (prop != 0)
-        prop->Release();
-
-    return t;
+    return 1.0f;
 }
 
 // @ 0x01036830
@@ -1844,48 +1790,34 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
 }
 
 // @ 0x01036940
-void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
+// Takes the background tint for a position in the galaxy from the space color map (a 2000 by 2000 unit square around the
+// origin) and hands it to the running planet effect.
+void cSPSpaceGfx::UpdateSpaceColor(cSPVector3 position)
 {
-    if (mpPlanetBackgroundDustEffect == 0 && mpMeaningOfLifeEffect == 0)
-        return;
+    if (mpPlanetBackgroundDustEffect != 0 || mpMeaningOfLifeEffect != 0) {
+        EA::ResourceMan::Key key(0xafa8deb9, 0x3e421ed, 0);
+        EA::AutoRefCount<cSpaceColorMap> map;
+        if (((ResourceManager*)SP::ResourceManager())->Find(&key, (void**)map.AsPPTypeParam(), 0, 0, 0, 0)) {
+            mPrevColor = mSpaceColor;
 
-    ResourceManKey key;
-    key.mId = 0xafa8deb9;
-    key.mType = 0x3e421ed;
-    key.mOwner = 0;
-    void* pRes = 0;
-    ResourceManager* pMgr = (ResourceManager*)SP::ResourceManager();
-    if (pRes != 0) {
-        pRes = 0;
-        ((EA::Swarm::cIVisualEffect_s0103_6830*)0)->Release();
+            int width = map->mWidth;
+            int height = map->mHeight;
+            const cSpaceColorMap::Pixel* pixels = map->mpPixels;
+            int column = SseRoundToInt((position.x + 1000.0f) * width / 2000.0f);
+            int row = SseRoundToInt((position.y + 1000.0f) * height / 2000.0f);
+            const cSpaceColorMap::Pixel* line = pixels + row * width;
+            Vector3 tint;
+            tint.x = line[column].mRed / 255.0f;
+            tint.y = line[column].mGreen / 255.0f;
+            tint.z = line[column].mBlue / 255.0f;
+            mSpaceColor = tint;
+            Vector3& color = mSpaceColor;
+            mn128 = 0;
+
+            if (mpMeaningOfLifeEffect != 0 && ((cIVisualEffectBig*)mpMeaningOfLifeEffect)->_v10b())
+                ((cIVisualEffectBig*)mpMeaningOfLifeEffect)->Apply(5, &color, 3);
+        }
     }
-    if (!pMgr->Find(&key, &pRes, 0, 0, 0, 0)) {
-        if (pRes != 0)
-            ((EA::Swarm::cIVisualEffect_s0103_6830*)pRes)->Release();
-        return;
-    }
-
-    ColorResource* pColor = (ColorResource*)pRes;
-    mPrevColor = mSpaceColor;
-
-    int width  = pColor->mWidth;      // +0x1c
-    int height = pColor->mHeight;     // +0x20
-    uint8_t* pData = pColor->mpData;  // +0x28
-    int xi = (int)((x + 1000.0f) * (float)width  * 0.0005f);
-    int yi = (int)((z + 1000.0f) * (float)height * 0.0005f);
-    uint8_t* pPixel = pData + (yi * width + xi) * 4;
-    mSpaceColor.x = (float)pPixel[2] * kColorScale;
-    mSpaceColor.y = (float)pPixel[1] * kColorScale;
-    mSpaceColor.z = (float)pPixel[0] * kColorScale;
-    mn128 = 0;
-
-    if (mpMeaningOfLifeEffect != 0) {
-        if (((cIVisualEffectBig*)mpMeaningOfLifeEffect)->_v10b())
-            ((cIVisualEffectBig*)mpMeaningOfLifeEffect)->Apply(5, &mSpaceColor, 3);
-    }
-
-    if (pRes != 0)
-        ((EA::Swarm::cIVisualEffect_s0103_6830*)pRes)->Release();
 }
 
 inline EA::Swarm::cTransform::cTransform()
@@ -1963,7 +1895,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vector3& position)
 
     if (!pEffect->_v10b()) {
         ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v08start(0);
-        FUN_01036940(position);
+        UpdateSpaceColor(position);
     }
 
     Transform xform;
@@ -1981,53 +1913,36 @@ void cSPSpaceGfx::SetEffectTransform(const Vector3& position)
     ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v14SetTransform(&xform);
 }
 
+// the models a line crosses: eastl::fixed_vector<SP::cMWModel*, 16>
+struct ModelsOnLine : public eastl::fixed_vector<SP::cMWModel*, 16, true> {
+    ModelsOnLine() { mpBegin = mpEnd = (SP::cMWModel**)(mpPoolBegin = mBuffer); mpCapacity = mBuffer + 16; }
+    ~ModelsOnLine() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+};
+static inline SP::cPlanet* GetModelPlanet(SP::cMWModel* pModel)
+{
+    EA::COM::IUnknown32*& attachment = (EA::COM::IUnknown32*&)pModel->mAttachment;
+    return attachment ? (SP::cPlanet*)attachment->AsInterface((EA::COM::InterfaceId)0x3275872) : 0;
+}
+
+// The planet model under the cursor in the Ptolemaic (solar system) view.
 // @ 0x01036e20
 extern "C" int FUN_01036e20() throw(...)
 {
-    cSearchSource* pSource = (cSearchSource*)SP::GameViewManager();
-    Vector3 probe;
-    probe.x = kPickA;
-    probe.y = kPickB;
-    probe.z = kPickC;
-    pSource->GetProbe(&probe, 0, probe);               // slot 0x38
+    cSPVector3 hit = ((cGameView*)SP::GameViewManager())->GetCursorHitPosition(0, kZeroVector);
+    if (hit.x == kZeroVector.x && hit.y == kZeroVector.y && hit.z == kZeroVector.z) {
+        cSPVector3 nearPoint, farPoint;
+        ((SP::cViewer*)&g_15b7844)->GetWorldLineFromCursor(&nearPoint, &farPoint);
 
-    if (probe.x != kPickA || probe.y != kPickB || probe.z != kPickC)
-        return 0;
-
-    uint8_t scratch1[64];
-    uint8_t scratch2[32];
-    FUN_007c46f0(scratch2, scratch1);
-
-    cSearchSource* pSource2 = (cSearchSource*)SP::GameViewManager();
-    cSearchSource* pInner = pSource2->GetInner();
-
-    cSearchElem** pBegin = 0;
-    cSearchElem** pEnd = 0;
-    cSearchElem** pCap = 0;
-    uint8_t flags[8];
-    flags[0] = 0;
-    flags[1] = 1;
-    pInner->Collect(&pBegin, &pEnd, 0, 0);
-
-    cSearchElem** pIt = pBegin;
-    if (pBegin != pEnd) {
-        do {
-            cSearchElem* pElem = *pIt;
-            cFound* pFound = pElem->mp64;
-            if (pFound != 0) {
-                void* pObj = pFound->FindName(0x3275872);
-                if (pObj != 0 && FUN_00c6ff90(pObj) == 2) {
-                    if (pBegin != 0 && pBegin != pCap)
-                        operator delete[](pBegin);
-                    return (int)pObj;
-                }
-            }
-            ++pIt;
-        } while (pIt != pEnd);
+        SP::cIModelWorld* pWorld = ((cGameView*)SP::GameViewManager())->GetModelWorld();
+        ModelsOnLine models;
+        pWorld->FindModelsAlongLine(nearPoint, farPoint, &models,
+            SP::cMWPickInfo(SP::cMWPickInfo::kLevelBoundingSphere, SP::cMWPickInfo::kFlagModelDependent), 0.0f);
+        for (SP::cMWModel** it = models.mpBegin; it != models.mpEnd; ++it) {
+            SP::cPlanet* pPlanet = GetModelPlanet(*it);
+            if (pPlanet && ((IBodyComponent_s00c6_ff90*)pPlanet)->GetState() == 2)
+                return (int)pPlanet;
+        }
     }
-
-    if (pBegin != 0 && pBegin != pCap)
-        operator delete[](pBegin);
     return 0;
 }
 
@@ -2124,171 +2039,464 @@ cSPSpaceGfx::~cSPSpaceGfx()
     if (mpGalaxyCrossfadeEffect != 0) ((cEffectByName*)mpGalaxyCrossfadeEffect)->_v04release();
     ((cGonzagoSubsystem*)this)->~cGonzagoSubsystem();
 }
+namespace SP { class cIApp; }
+namespace SP { SP::cIApp * App(); }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace SP { class cSPSpaceGfx; }
+namespace SP { SP::cSPSpaceGfx * SpaceGfx(); }
 
+struct il2c_vc0_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc2_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc4_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc6_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc8_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc9_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc10_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc11_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc12_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc13_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc14_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc15_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc16_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc17_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc18_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc19_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc20_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc21_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc22_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc23_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc24_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc25_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc26_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc27_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc28_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc29_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc30_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc31_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc32_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc33_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc34_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc35_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc36_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc37_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc38_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc39_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc40_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc41_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+};
+struct il2c_vc42_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc43_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+};
+struct il2c_vc44_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc45_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+};
+struct il2c_vc46_s010372b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc47_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc48_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual int s20();
+};
+struct il2c_vc49_s010372b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+extern "C" unsigned char g_015b7844[];
+extern "C" unsigned char g_015b79b8[];
+extern "C" unsigned char g_015b7b2c[];
+extern "C" unsigned char g_017f40c7[];
+extern "C" unsigned char g_017f40c8[];
+extern "C" unsigned char g_017f40c9[];
 // @ 0x010372b0
 void cSPSpaceGfx::ShutdownForGame()
 {
-    if (!mb100)
+    int t1004, t1005, t1011, t1017, t1023, t1029, t1035, t1041, t1047, t1053, t1059, t1065, t1071, t1077, t1083, t1089, t1095, t1101, t1107, t1113, t1119, t1125, t1131, t1137, t1188, t1203, t1218, t1233, t1248, t1263, t1269, t1275, t1281, t1287, t1293, t1299, t1310, t1309, t1315, t1330, t1335, t1350;
+    t1004 = 0;
+    if ((unsigned char)mb100 != (unsigned char)t1004) {
+        mb100 = (unsigned char)((unsigned char)t1004);
+        int* lq1 = (int*)((char*)this + 316);
+        t1005 = *lq1;
+        if (t1005 != t1004) {
+            *(int*)&mp13c = t1004;
+            ((il2c_vc0_s010372b0*)t1005)->s1();
+        }
+        t1011 = *(int*)&mpSolarClouds;
+        if (t1011 != t1004) {
+            ((il2c_vc1_s010372b0*)t1011)->s3(1);
+        }
+        t1017 = *(int*)&mpSolarClouds;
+        if (t1017 != t1004) {
+            *(int*)&mpSolarClouds = t1004;
+            ((il2c_vc2_s010372b0*)t1017)->s1();
+        }
+        t1023 = *(int*)&mpGalaxyCrossfadeEffect;
+        if (t1023 != t1004) {
+            ((il2c_vc3_s010372b0*)t1023)->s3(1);
+        }
+        t1029 = *(int*)&mpGalaxyCrossfadeEffect;
+        if (t1029 != t1004) {
+            *(int*)&mpGalaxyCrossfadeEffect = t1004;
+            ((il2c_vc4_s010372b0*)t1029)->s1();
+        }
+        t1035 = *(int*)&mpGalaxyEffect;
+        if (t1035 != t1004) {
+            ((il2c_vc5_s010372b0*)t1035)->s3(1);
+        }
+        t1041 = *(int*)&mpGalaxyEffect;
+        if (t1041 != t1004) {
+            *(int*)&mpGalaxyEffect = t1004;
+            ((il2c_vc6_s010372b0*)t1041)->s1();
+        }
+        t1047 = *(int*)&mpGalaxyAmbienceEffect;
+        if (t1047 != t1004) {
+            ((il2c_vc7_s010372b0*)t1047)->s3(1);
+        }
+        t1053 = *(int*)&mpGalaxyAmbienceEffect;
+        if (t1053 != t1004) {
+            *(int*)&mpGalaxyAmbienceEffect = t1004;
+            ((il2c_vc8_s010372b0*)t1053)->s1();
+        }
+        t1059 = *(int*)&mpPlanetBackgroundEffect;
+        if (t1059 != t1004) {
+            ((il2c_vc9_s010372b0*)t1059)->s3(1);
+        }
+        t1065 = *(int*)&mpPlanetBackgroundEffect;
+        if (t1065 != t1004) {
+            *(int*)&mpPlanetBackgroundEffect = t1004;
+            ((il2c_vc10_s010372b0*)t1065)->s1();
+        }
+        t1071 = *(int*)&mpPlanetBackgroundDustEffect;
+        if (t1071 != t1004) {
+            ((il2c_vc11_s010372b0*)t1071)->s3(1);
+        }
+        t1077 = *(int*)&mpPlanetBackgroundDustEffect;
+        if (t1077 != t1004) {
+            *(int*)&mpPlanetBackgroundDustEffect = t1004;
+            ((il2c_vc12_s010372b0*)t1077)->s1();
+        }
+        t1083 = *(int*)&mpRingEffect;
+        if (t1083 != t1004) {
+            ((il2c_vc13_s010372b0*)t1083)->s3(1);
+        }
+        t1089 = *(int*)&mpRingEffect;
+        if (t1089 != t1004) {
+            *(int*)&mpRingEffect = t1004;
+            ((il2c_vc14_s010372b0*)t1089)->s1();
+        }
+        t1095 = *(int*)&mpSolarComets;
+        if (t1095 != t1004) {
+            ((il2c_vc15_s010372b0*)t1095)->s3(1);
+        }
+        t1101 = *(int*)&mpSolarComets;
+        if (t1101 != t1004) {
+            *(int*)&mpSolarComets = t1004;
+            ((il2c_vc16_s010372b0*)t1101)->s1();
+        }
+        t1107 = *(int*)&mpMeaningOfLifeEffect;
+        if (t1107 != t1004) {
+            ((il2c_vc17_s010372b0*)t1107)->s3(1);
+        }
+        t1113 = *(int*)&mpMeaningOfLifeEffect;
+        if (t1113 != t1004) {
+            *(int*)&mpMeaningOfLifeEffect = t1004;
+            ((il2c_vc18_s010372b0*)t1113)->s1();
+        }
+        t1119 = *(int*)&mpTravelLineEffect;
+        if (t1119 != t1004) {
+            ((il2c_vc19_s010372b0*)t1119)->s3(1);
+        }
+        t1125 = *(int*)&mpTravelLineEffect;
+        if (t1125 != t1004) {
+            *(int*)&mpTravelLineEffect = t1004;
+            ((il2c_vc20_s010372b0*)t1125)->s1();
+        }
+        t1131 = *(int*)&mpSporepediaPlotPathEffect;
+        *(int*)&mpTravelLineStar = t1004;
+        if (t1131 != t1004) {
+            ((il2c_vc21_s010372b0*)t1131)->s3(1);
+        }
+        t1137 = *(int*)&mpSporepediaPlotPathEffect;
+        if (t1137 != t1004) {
+            *(int*)&mpSporepediaPlotPathEffect = t1004;
+            ((il2c_vc22_s010372b0*)t1137)->s1();
+        }
+        ((il2c_vc23_s010372b0*)(*(int*)&mpGalaxyEffectsWorld))->s3(2);
+        ((il2c_vc24_s010372b0*)(*(int*)&mpPtolemaicEffectsWorld))->s3(2);
+        ((il2c_vc25_s010372b0*)(*(int*)&mpTrailEffectsWorld))->s3(2);
+        ((il2c_vc26_s010372b0*)(*(int*)&mpPtolemaicEffectsRenderer))->s3(2);
+        ((il2c_vc27_s010372b0*)(*(int*)&mpSolarBackgroundRenderer))->s3(2);
+        ((il2c_vc28_s010372b0*)(*(int*)&mpMoneyEffectPlanet))->s3(2);
+        ((il2c_vc29_s010372b0*)(int)SP::EffectsManager())->s20((int)g_017f40c9);
+        t1188 = *(int*)&mpGalaxyEffectsWorld;
+        if (t1188 != t1004) {
+            *(int*)&mpGalaxyEffectsWorld = t1004;
+            ((il2c_vc30_s010372b0*)t1188)->s1();
+        }
+        ((il2c_vc31_s010372b0*)(int)SP::EffectsManager())->s20((int)g_017f40c7);
+        t1203 = *(int*)&mpTrailEffectsWorld;
+        if (t1203 != t1004) {
+            *(int*)&mpTrailEffectsWorld = t1004;
+            ((il2c_vc32_s010372b0*)t1203)->s1();
+        }
+        ((il2c_vc33_s010372b0*)(int)SP::EffectsManager())->s20((int)g_017f40c8);
+        t1218 = *(int*)&mpPtolemaicEffectsWorld;
+        if (t1218 != t1004) {
+            *(int*)&mpPtolemaicEffectsWorld = t1004;
+            ((il2c_vc34_s010372b0*)t1218)->s1();
+        }
+        ((il2c_vc35_s010372b0*)(int)SP::EffectsManager())->s20(40865739);
+        t1233 = *(int*)&mpPtolemaicEffectsRenderer;
+        if (t1233 != t1004) {
+            *(int*)&mpPtolemaicEffectsRenderer = t1004;
+            ((il2c_vc36_s010372b0*)t1233)->s1();
+        }
+        ((il2c_vc37_s010372b0*)(int)SP::EffectsManager())->s20(42263673);
+        t1248 = *(int*)&mpSolarBackgroundRenderer;
+        if (t1248 != t1004) {
+            *(int*)&mpSolarBackgroundRenderer = t1004;
+            ((il2c_vc38_s010372b0*)t1248)->s1();
+        }
+        ((il2c_vc39_s010372b0*)(int)SP::EffectsManager())->s20(108152806);
+        t1263 = *(int*)&mpMoneyEffectPlanet;
+        if (t1263 != t1004) {
+            *(int*)&mpMoneyEffectPlanet = t1004;
+            ((il2c_vc40_s010372b0*)t1263)->s1();
+        }
+        t1269 = *(int*)&mpSolarBackgroundEffectsWorld;
+        if (t1269 != t1004) {
+            ((il2c_vc41_s010372b0*)t1269)->s31();
+            t1275 = *(int*)&mpSolarBackgroundEffectsWorld;
+            if (t1275 != t1004) {
+                *(int*)&mpSolarBackgroundEffectsWorld = t1004;
+                ((il2c_vc42_s010372b0*)t1275)->s1();
+            }
+        }
+        t1281 = *(int*)&mpEffectA8;
+        if (t1281 != t1004) {
+            ((il2c_vc43_s010372b0*)t1281)->s31();
+            t1287 = *(int*)&mpEffectA8;
+            if (t1287 != t1004) {
+                *(int*)&mpEffectA8 = t1004;
+                ((il2c_vc44_s010372b0*)t1287)->s1();
+            }
+        }
+        t1293 = *(int*)&mpMoneyEffectUFO;
+        if (t1293 != t1004) {
+            ((il2c_vc45_s010372b0*)t1293)->s31();
+            t1299 = *(int*)&mpMoneyEffectUFO;
+            if (t1299 != t1004) {
+                *(int*)&mpMoneyEffectUFO = t1004;
+                ((il2c_vc46_s010372b0*)t1299)->s1();
+            }
+        }
+        t1310 = (int)SP::SpaceGfx() + 60;
+        t1309 = *(int*)((char*)t1310 + 8);
+        if (t1309 != ((int)SP::SpaceGfx() + 64)) {
+            do {
+                t1315 = *(int*)((char*)t1309 + 20);
+                ((il2c_vc47_s010372b0*)*(int*)t1315)->s91(t1315, t1004);
+                t1309 = (int)RBTreeIncrement((RBNode *)t1309);
+            } while (t1309 != ((int)SP::SpaceGfx() + 64));
+        }
+        t1330 = (int)this + 60;
+        ((ColonyMap*)t1330)->DoNukeSubtree((RBNode *)((unsigned int)*(int*)((char*)t1330 + 12)));
+        t1335 = t1330 + 4;
+        *(int*)t1335 = t1335;
+        *(int*)((char*)t1330 + 8) = t1335;
+        *(int*)((char*)t1330 + 12) = t1004;
+        *(unsigned char*)((char*)t1330 + 16) = (unsigned char)((unsigned char)t1004);
+        *(int*)((char*)t1330 + 20) = t1004;
+        if ((int)SP::App() != 0) {
+            t1350 = ((int)((il2c_vc48_s010372b0*)(int)SP::App())->s20());
+            ((SP::cViewer*)((int)((il2c_vc49_s010372b0*)t1350)->s7()))->SetViewAngle((float)((float)(50.0f)));
+        }
+        ((SP::cViewer*)(int)g_015b7844)->Shutdown();
+        ((SP::cViewer*)(int)g_015b79b8)->Shutdown();
+        ((SP::cViewer*)(int)g_015b7b2c)->Shutdown();
         return;
-    mb100 = false;
-
-    if (mp13c != 0) {
-        void* p = mp13c;
-        mp13c = 0;
-        ((cEffectByName*)p)->_v04release();
     }
-    if (mpSolarClouds != 0)
-        ((cEffectFull*)mpSolarClouds)->_v0cStop(1);
-    if (mpSolarClouds != 0) {
-        void* p = mpSolarClouds;
-        mpSolarClouds = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpGalaxyCrossfadeEffect != 0)
-        ((cEffectFull*)mpGalaxyCrossfadeEffect)->_v0cStop(1);
-    if (mpGalaxyCrossfadeEffect != 0) {
-        void* p = mpGalaxyCrossfadeEffect;
-        mpGalaxyCrossfadeEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpGalaxyEffect != 0)
-        ((cEffectFull*)mpGalaxyEffect)->_v0cStop(1);
-    if (mpGalaxyEffect != 0) {
-        void* p = mpGalaxyEffect;
-        mpGalaxyEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpGalaxyAmbienceEffect != 0)
-        ((cEffectFull*)mpGalaxyAmbienceEffect)->_v0cStop(1);
-    if (mpGalaxyAmbienceEffect != 0) {
-        void* p = mpGalaxyAmbienceEffect;
-        mpGalaxyAmbienceEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpPlanetBackgroundEffect != 0)
-        ((cEffectFull*)mpPlanetBackgroundEffect)->_v0cStop(1);
-    if (mpPlanetBackgroundEffect != 0) {
-        void* p = mpPlanetBackgroundEffect;
-        mpPlanetBackgroundEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpPlanetBackgroundDustEffect != 0)
-        ((cEffectFull*)mpPlanetBackgroundDustEffect)->_v0cStop(1);
-    if (mpPlanetBackgroundDustEffect != 0) {
-        void* p = mpPlanetBackgroundDustEffect;
-        mpPlanetBackgroundDustEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpRingEffect != 0)
-        ((cEffectFull*)mpRingEffect)->_v0cStop(1);
-    if (mpRingEffect != 0) {
-        void* p = mpRingEffect;
-        mpRingEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpSolarComets != 0)
-        ((cEffectFull*)mpSolarComets)->_v0cStop(1);
-    if (mpSolarComets != 0) {
-        void* p = mpSolarComets;
-        mpSolarComets = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpMeaningOfLifeEffect != 0)
-        ((cEffectFull*)mpMeaningOfLifeEffect)->_v0cStop(1);
-    if (mpMeaningOfLifeEffect != 0) {
-        void* p = mpMeaningOfLifeEffect;
-        mpMeaningOfLifeEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    if (mpTravelLineEffect != 0)
-        ((cEffectFull*)mpTravelLineEffect)->_v0cStop(1);
-    if (mpTravelLineEffect != 0) {
-        void* p = mpTravelLineEffect;
-        mpTravelLineEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-    mpTravelLineStar = 0;
-    if (mpSporepediaPlotPathEffect != 0)
-        ((cEffectFull*)mpSporepediaPlotPathEffect)->_v0cStop(1);
-    if (mpSporepediaPlotPathEffect != 0) {
-        void* p = mpSporepediaPlotPathEffect;
-        mpSporepediaPlotPathEffect = 0;
-        ((cEffectByName*)p)->_v04release();
-    }
-
-    ((cEffectFull*)mpGalaxyEffectsWorld)->_v0cStop(2);
-    ((cEffectFull*)mpPtolemaicEffectsWorld)->_v0cStop(2);
-    ((cEffectFull*)mpTrailEffectsWorld)->_v0cStop(2);
-    ((cEffectFull*)mpPtolemaicEffectsRenderer)->_v0cStop(2);
-    ((cEffectFull*)mpSolarBackgroundRenderer)->_v0cStop(2);
-    ((cEffectFull*)mpMoneyEffectPlanet)->_v0cStop(2);
-
-    SP::EffectsManager()->RemoveWorld(0x17f40c9);
-    if (mpGalaxyEffectsWorld != 0) { void* p = mpGalaxyEffectsWorld; mpGalaxyEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->RemoveWorld(0x17f40c7);
-    if (mpTrailEffectsWorld != 0) { void* p = mpTrailEffectsWorld; mpTrailEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->RemoveWorld(0x17f40c8);
-    if (mpPtolemaicEffectsWorld != 0) { void* p = mpPtolemaicEffectsWorld; mpPtolemaicEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->RemoveWorld(0x26f8fcb);
-    if (mpPtolemaicEffectsRenderer != 0) { void* p = mpPtolemaicEffectsRenderer; mpPtolemaicEffectsRenderer = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->RemoveWorld(0x284e479);
-    if (mpSolarBackgroundRenderer != 0) { void* p = mpSolarBackgroundRenderer; mpSolarBackgroundRenderer = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->RemoveWorld(0x67247e6);
-    if (mpMoneyEffectPlanet != 0) { void* p = mpMoneyEffectPlanet; mpMoneyEffectPlanet = 0; ((cEffectByName*)p)->_v04release(); }
-
-    if (mpSolarBackgroundEffectsWorld != 0) {
-        ((cEffectFull*)mpSolarBackgroundEffectsWorld)->_v7c();
-        if (mpSolarBackgroundEffectsWorld != 0) {
-            void* p = mpSolarBackgroundEffectsWorld;
-            mpSolarBackgroundEffectsWorld = 0;
-            ((cEffectByName*)p)->_v04release();
-        }
-    }
-    if (mpGalaxyEffectsWorld != 0) {
-        ((cEffectFull*)mpGalaxyEffectsWorld)->_v7c();
-        if (mpGalaxyEffectsWorld != 0) {
-            void* p = mpGalaxyEffectsWorld;
-            mpGalaxyEffectsWorld = 0;
-            ((cEffectByName*)p)->_v04release();
-        }
-    }
-    if (mpMoneyEffectUFO != 0) {
-        ((cEffectFull*)mpMoneyEffectUFO)->_v7c();
-        if (mpMoneyEffectUFO != 0) {
-            void* p = mpMoneyEffectUFO;
-            mpMoneyEffectUFO = 0;
-            ((cEffectByName*)p)->_v04release();
-        }
-    }
-
-    {
-        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
-        RBNode* pNode = (RBNode*)pGfx->mColonyModelMap.mpBegin;
-        while (pNode != (RBNode*)&pGfx->mColonyModelMap.mpHead) {
-            ((cEffectFull*)pNode->mpValue)->_v16c(0);
-            pNode = (RBNode*)RBTreeIncrement(pNode);
-        }
-    }
-
-    {
-        mColonyModelMap.DoNukeSubtree((RBNode*)mColonyModelMap.mpRoot);
-        void* pHead = (void*)&mColonyModelMap.mpHead;
-        mColonyModelMap.mpRoot = 0;
-        mColonyModelMap.mb10 = 0;
-        mColonyModelMap.mp14 = 0;
-        mColonyModelMap.mpBegin = pHead;
-        mColonyModelMap.mpHead = pHead;
-    }
-
-    if ((AppT*)SP::App() != 0) {
-        cApp* pApp = (cApp*)SP::App();
-        cSubSys* pSub = (cSubSys*)pApp->GetSubSystem();
-        ((cViewer*)pSub->GetViewer())->SetViewAngle(kViewAngle);
-    }
-
-    ((SP::cViewer*)&g_15b7844)->Shutdown();
-    ((SP::cViewer*)&g_15b79b8)->Shutdown();
-    ((SP::cViewer*)&g_15b7b2c)->Shutdown();
+    return;
 }
 
 struct ColonyModelRef;
@@ -2464,66 +2672,69 @@ extern "C" void __fastcall FUN_010377f0(char* self, int edx_unused, int a4)
     return;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01499900[];
+extern "C" unsigned char g_01499908[];
 // @ 0x010378f0
 cSPSpaceGfx_s0103_77f0::cSPSpaceGfx_s0103_77f0()
 {
-    ((cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem();
-
-    mpVtable = (void*)g_1499908;
-    mpVtable2 = (void*)g_1499900;
-
-    mUnk1c = 0;
-    mUnk20 = 0;
-    mUnk24 = 0;
-    mUnk28 = 0;
-    mUnk2c = 0;
-    mUnk30 = 0;
-    mUnk34 = 0;
-    mUnk38 = 0;
-
-    mUnk40.mp4 = 0;
-    mUnk40.mp8 = 0;
-    *(uint32_t*)&mUnk40.mpc = 0;
-    mUnk40.mp0 = &mUnk40;
-    mUnk40.mp4 = &mUnk40;
-    mUnk40.mp8 = 0;
-    mUnk40.mpc = 0;
-
-    mUnk50 = 0;
-    mUnk58 = 0;
-    mUnk59 = 0;
-    mUnk5c = 1;
-    mUnk60 = 0;
-    mUnk64 = 0;
-    mUnk68 = 0;
-    mUnk6c = 0;
-    mUnk70 = 0;
-    mUnk74 = 0;
-    mUnk78 = 0;
-    mUnk7c = 0;
-    mUnk80 = 0;
-    mUnk84 = 0;
-    mUnk88 = 0;
-    mUnk8c = 0;
-    mUnk90 = 0;
-    mUnk94 = 0;
-    mUnk98 = 0;
-    mUnk9c = 0;
-    mUnkA0 = 0;
-    mUnkA4 = 0;
-    mUnkA8 = 0;
-    mUnkAc = 0;
-    mUnkB0 = 0;
-    mUnkB4 = 0;
-    mUnkB8 = 0;
-    mUnkBC = 0;
-    mUnkC0 = 0;
-    mUnkC4 = 0;
-
-    ((TimerOwner*)&mTimer)->Ctor();
-
-    mUnk100 = 0;
-    mUnk13c = 0;
+    int t1003 = (int)this;
+    ((::cGonzagoSubsystem*)this)->::cGonzagoSubsystem::cGonzagoSubsystem();
+    *(int*)t1003 = (int)g_01499908;
+    *(int*)((char*)t1003 + 4) = (int)g_01499900;
+    _ReadWriteBarrier();
+    int t1007 = 0;
+    *(int*)((char*)t1003 + 28) = t1007;
+    *(int*)((char*)t1003 + 32) = t1007;
+    *(int*)((char*)t1003 + 36) = t1007;
+    *(int*)((char*)t1003 + 40) = t1007;
+    *(int*)((char*)t1003 + 44) = t1007;
+    *(int*)((char*)t1003 + 48) = t1007;
+    *(int*)((char*)t1003 + 52) = t1007;
+    *(int*)((char*)t1003 + 56) = t1007;
+    _ReadWriteBarrier();
+    int t1008 = t1003 + 64;
+    memset((void*)t1008, 0, 16);
+    *(int*)t1008 = t1008;
+    *(int*)((char*)t1003 + 68) = t1008;
+    *(int*)((char*)t1003 + 72) = t1007;
+    *(unsigned char*)((char*)t1003 + 76) = (unsigned char)((unsigned char)t1007);
+    *(int*)((char*)t1003 + 80) = t1007;
+    *(unsigned char*)((char*)t1003 + 88) = (unsigned char)((unsigned char)t1007);
+    *(unsigned char*)((char*)t1003 + 89) = (unsigned char)((unsigned char)t1007);
+    *(int*)((char*)t1003 + 92) = 1;
+    *(int*)((char*)t1003 + 96) = t1007;
+    *(int*)((char*)t1003 + 100) = t1007;
+    *(int*)((char*)t1003 + 104) = t1007;
+    *(int*)((char*)t1003 + 108) = t1007;
+    *(int*)((char*)t1003 + 112) = t1007;
+    *(int*)((char*)t1003 + 116) = t1007;
+    *(int*)((char*)t1003 + 120) = t1007;
+    *(int*)((char*)t1003 + 124) = t1007;
+    *(int*)((char*)t1003 + 128) = t1007;
+    *(int*)((char*)t1003 + 132) = t1007;
+    *(int*)((char*)t1003 + 136) = t1007;
+    *(int*)((char*)t1003 + 140) = t1007;
+    *(int*)((char*)t1003 + 144) = t1007;
+    *(int*)((char*)t1003 + 148) = t1007;
+    *(int*)((char*)t1003 + 152) = t1007;
+    *(int*)((char*)t1003 + 156) = t1007;
+    *(int*)((char*)t1003 + 160) = t1007;
+    *(int*)((char*)t1003 + 164) = t1007;
+    *(int*)((char*)t1003 + 168) = t1007;
+    *(int*)((char*)t1003 + 172) = t1007;
+    *(int*)((char*)t1003 + 176) = t1007;
+    *(int*)((char*)t1003 + 180) = t1007;
+    *(int*)((char*)t1003 + 184) = t1007;
+    *(int*)((char*)t1003 + 188) = t1007;
+    *(int*)((char*)t1003 + 192) = t1007;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1003 + 196) = t1007;
+    ((TimerOwner*)(t1003 + 200))->Ctor();
+    *(unsigned char*)((char*)t1003 + 256) = (unsigned char)((unsigned char)t1007);
+    *(int*)((char*)t1003 + 316) = t1007;
+    int t1014 = t1003;
 }
 
 // Globals this file owns

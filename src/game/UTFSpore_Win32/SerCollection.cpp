@@ -172,12 +172,12 @@ struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
     void f98140();                 // 0x998140
     void f98f80(int* p);           // 0x998f80
-    void FUN_00998fc0(void* o);          // 0x998fc0
+    void Append(void* o);          // 0x998fc0
 };
 // ---- items of slice s00997f50 end
 
 // @ 0x00998fc0
-void Misc34::FUN_00998fc0(void* o)
+void Misc34::Append(void* o)
 {    struct Vec {
         void** b; void** e; void** c;
         void push(void* obj, void** orig) {
@@ -260,64 +260,78 @@ void SerCollection_s0099_9110::Shutdown()
   mExports.clear();
 }
 
+struct DbStream_s00999250 { virtual void v0(); virtual void v1(); virtual void Release(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* GetReader(); virtual void v7(); virtual void v8(); virtual void Close(); };
+struct ISource_s00999250 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual char Open(Key* key, DbStream_s00999250** out, int a, int b, int c, int d); };
+struct IManager_s00999250 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual ISource_s00999250* GetDatabase(Key* key); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void GetName(Key* key, eastl::string16* out); };
+struct IService_s00999250 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual ISvcAutoUpdate* Create(uint id); virtual void v5(); virtual int Load(void* reader, wchar_t* name, void* owner, uint flags); };
 // @ 0x00999250
 bool SerCollection_s0099_9110::Reload()
 {
   if (mService != 0) {
-    SpVec vec;
-    vec.b = 0; vec.e = 0; vec.c = 0;
-    ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec)));
-    void* mgr = EA::ResourceMan::GetManager();
+    struct { SpVec list; int pad; } vec;          // retail reserves 20 bytes for it
+    DbStream_s00999250* stream;
+    struct { eastl::string16 value; } str;
+    vec.list.b = 0; vec.list.e = 0; vec.list.c = 0;
+    ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec.list)));
+    IManager_s00999250* mgr = (IManager_s00999250*)EA::ResourceMan::GetManager();
     if (mgr == 0)
       mService->Callback(0x4fbd0001);
-    void* src = VF(mgr, 0x58, void*(__thiscall*)(void*, Key*))(mgr, &mKey);
-    if (src == 0) {
-      mService->Callback(0x4fbd0002);
-    } else {
-      void* stream = 0;
-      char ok = VF(src, 0x34, char(__thiscall*)(void*, Key*, void**, int, int, int, int))(src, &mKey, &stream, 1, 6, 1, 0);
-      if (ok == 0) {
-        mService->Callback(0x4fbd0003);
-      } else {
-        void* reader = VF(stream, 0x18, void*(__thiscall*)(void*))(stream);
-        if (reader == 0) {
-          mService->Callback(0x4fbd0004);
-          VF(stream, 0x24, void(__thiscall*)(void*))(stream);
-        } else {
-          eastl::string16 str;
-          str.mpBegin = gEmptyString16;
-          str.mpEnd = gEmptyString16;
-          str.mpCapacity = gEmptyString16 + 1;
-          VF(mgr, 0x7c, void(__thiscall*)(void*, Key*, eastl::string16*))(mgr, &mKey, &str);
-          if (str.mpBegin != str.mpEnd)
-            mName.assign(str);
-          int r = VF(mService, 0x18, int(__thiscall*)(void*, void*, wchar_t*, void*, uint))(mService, reader, mName.mpBegin, this, mSerFlags);
+    ISource_s00999250* src = mgr->GetDatabase(&mKey);
+    if (src != 0) {
+      ISource_s00999250* __restrict source = src;
+      stream = 0;
+      char ok = source->Open(&mKey, &stream, 1, 6, 1, 0);
+      if (ok != 0) {
+        void* reader = stream->GetReader();
+        if (reader != 0) {
+          IManager_s00999250* __restrict manager = mgr;
+          str.value.mpBegin = gEmptyString16;
+          str.value.mpEnd = gEmptyString16;
+          str.value.mpCapacity = gEmptyString16 + 1;
+          manager->GetName(&mKey, &str.value);
+          if (str.value.mpBegin != str.value.mpEnd)
+            mName.assign(str.value);
+          wchar_t* name = mName.mpBegin;
+          int r = ((IService_s00999250*)mService)->Load(reader, name, this, mSerFlags);
           if (r == 0) {
-            VF(stream, 0x24, void(__thiscall*)(void*))(stream);
-            ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec)));
+            stream->Close();
+            ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec.list)));
             FUN_00999050((char*)this);
-            ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec)));
+            ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec.list)));
             OnReload();
             if (mSerFlags & 1) {
-              mAutoUpdate = VF(mService, 0x10, ISvcAutoUpdate*(__thiscall*)(void*, uint))(mService, 0x2fbf2058);
+              mAutoUpdate = ((IService_s00999250*)mService)->Create(0x2fbf2058);
               if (mAutoUpdate != 0)
                 mAutoUpdate->Register(&mKey, this);
             }
-            ((WideStr*)&str)->DeallocateSelf();
+            ((WideStr*)&str.value)->DeallocateSelf();
             if (stream != 0)
-              VF(stream, 8, void(__thiscall*)(void*))(stream);
-            FreeArrayBlock((void**)&vec);
+              stream->Release();
+            FreeArrayBlock((void**)&vec.list);
             return true;
           }
-          ((WideStr*)&str)->DeallocateSelf();
-          VF(stream, 0x24, void(__thiscall*)(void*))(stream);
+          ((WideStr*)&str.value)->DeallocateSelf();
+          stream->Close();
+        } else {
+          mService->Callback(0x4fbd0004);
+          stream->Close();
         }
-        if (stream != 0)
-          VF(stream, 8, void(__thiscall*)(void*))(stream);
+      } else {
+        mService->Callback(0x4fbd0003);
       }
+      if (stream != 0)
+        stream->Release();
+    } else {
+      mService->Callback(0x4fbd0002);
     }
-    if (vec.b != 0 && ((int*)vec.b)[-1] != 0)
-      operator delete[](vec.b);
+    if (vec.list.b != 0 && ((int*)vec.list.b)[-1] != 0)
+      operator delete[](vec.list.b);
   }
   return false;
+}
+
+// @ 0x00998fa0
+void EA::UTFWinTools::SerCollection::ResourceChanged()
+{
+    Reload();
 }

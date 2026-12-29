@@ -1,7 +1,14 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPStarmap.cpp  ?clear@StarDeque@@QAEXXZ  00996460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?IsSlotSet@cStarMap_s0104_4360@SP@@QAE_NH@Z  010449e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?UpdateMiniCaptureBar@SP@@YG_NPAUcMiniCaptureHost@1@M@Z  01044b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?UpdateDesiredCamera@cStarMap_s0104_4360@SP@@QAEXXZ  01044b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?Init@cStarMap_s0104_4360@SP@@QAEXXZ  01044c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FindNode@cStarMap_s0104_4360@SP@@QAEPAIH@Z  01044d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?SyncEntryFlags@cStarMap_s0104_4360@SP@@QAEXD@Z  01044df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FindValue@cStarMap_s0104_4360@SP@@QAEIIH@Z  01045120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FUN_010453f0@@YAXPAVSeqReader@@PAU?$Deque64@PAVcStarRecord@@@@@Z  010453f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?RemoveVisual@cStarMap@@QAEXIII_N@Z  01045ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?Helper47300@CStarMap@@QAEXI@Z  01047300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FUN_01048e00@cStarMap_s01048e00@@QAEXPAVcStarRecord@@@Z  01048e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?Notify@cStarMap_s0104_4360@SP@@QAEXHD@Z  01044a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -11,7 +18,7 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ?ForEachFlagEntry@SP@@YA_NPAXPBUcFlagGrid@1@@Z  01044f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?AllocSharedRef@SP@@YGPAUSharedRefBlock@1@PBUSharedRefSrc@1@@Z  010450b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FindEntryByLongId@cStarMap_s0104_4360@SP@@QAEIIII@Z  01045190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPStarmap.cpp  ?DoInsertValueImpl@RBTree@@QAE?AUiterator@1@PBI_N@Z  01045490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?DoInsertValueImpl@RBTree@@QAE?AUiterator@1@PBIUInsertTag@@@Z  01045490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?CreateStarRecordVisual@cStarMap@@QAEPAVVEffect@@PAVcStarRecord@@HH@Z  010458f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?ResetTravelTrail@cStarMap@@QAEXXZ  01045c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperRemove@cStarMap@@QAEXH@Z  01045c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -29,3 +36,16 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ??$WriteContents@U?$List@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@U?$Record@$03@ContainerWriter@@@0@@Z  010455e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?BuildVisual@cStarMap@@QAEXPAUVisualCtx@@PAX@Z  01045200  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?SerializeFlagGrid@SP@@YA_NPAUFlagGridWriter@1@PBUFlagGridDeque@1@@Z  01044e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelper@cStarMap_s0104_88e0@SP@@QAEXHH@Z  01048b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ??0cPropView@@QAE@XZ  01046e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperHome@cStarMap_s0104_88e0@SP@@QAEXI@Z  010488e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperVisited@cStarMap@@QAEXI@Z  01045f90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?Pump_01046160@cPropView@@QAEXI@Z  01046160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelpMiniCaptureBars@cStarMap@@QAEXXZ  01047000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperRelationships@cStarMap@@QAEXH@Z  01047440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?CreateVisual@cStarMap@@QAEPAVVEffect@@PAVcStarRecord@@HHH_N1@Z  01045740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?CreatePlanetRecordVisual@cStarMap@@QAEPAVVEffect@@PAVcStarRecord@@HH_N1@Z  01045910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FUN_01048f00@cStarMap@@QAEXXZ  01048f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FUN_01048d10@cStarMap@@QAEXXZ  01048d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperTravelTrail@cStarMap@@QAEXH@Z  01045c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?Pump_010468f0@cPropView@@QAEXI@Z  010468f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00de9600  374  cEditorMessageTarget::OnEditorMessageReceived: front half reconstructed (message reader, attachment read, editor-node creation/attachment/value, three 12-byte payload copies into +38/+54/+70, release); the localized-string/manager calls and the node vtable setup are reduced to opaque helpers, so only 235 of the original 416 bytes are present; equiv UNSUPPORTED (0/400 valid, fake-arity 398). Flags /O2 /MD /Gy /TP.

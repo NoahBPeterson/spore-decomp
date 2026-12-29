@@ -1,1 +1,0 @@
-00aefa40 150 regalloc: cHavokLocomotiveCollisionListener::RemoveContact: cl15 rotates the search loop (reads m_size before the array load) and emits `sub eax,1` + store where retail does `add dword ptr [ecx+4],-1` and reads the count back, plus i/p/count/id land in different registers. Tried: predecrement/inline forms, count read after the decrement, pointer loops.

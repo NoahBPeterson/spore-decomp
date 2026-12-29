@@ -13,3 +13,4 @@
 ../src/game/UTFSpore_Win32/xmlparse.cpp  ?XmlFlushTailA@@YAHPAD@Z  00903610  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlparse.cpp  ?XmlFlushTailB@@YAHPAD@Z  00903660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlparse.cpp  ?XmlSetParsingState@@YAHPADD@Z  00903550  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlparse.cpp  ?FreeNodeList@@YAXPAUListNode@@PAUFreeOwner@@@Z  009032b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

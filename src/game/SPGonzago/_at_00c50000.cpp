@@ -77,7 +77,6 @@ struct TwoArrayOwner {  // defined in SPGonzago/_at_00ba0000.cpp
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
     void TriggerUIUpdate();  // 0x00c47d80
-    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 namespace SP {
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
@@ -710,11 +709,11 @@ struct Mission {
   void  FUN_00c5ee40();           // 0x00c5ee40
   void  FUN_00c5eed0(int arg);    // 0x00c5eed0
   void  FUN_00c5efb0(int arg);    // 0x00c5efb0
-  int   FUN_00c5f090();           // 0x00c5f090
-  int   FUN_00c5f0f0(int a, int b);// 0x00c5f0f0
+  int   GetConversationGroupID();           // 0x00c5f090
+  int   GetDynamicResponseID(int a, int b);// 0x00c5f0f0
   int   FUN_00c5f150();           // 0x00c5f150
   void  FUN_00c5f250();           // 0x00c5f250
-  void  FUN_00c5f280();           // 0x00c5f280
+  void  ReturnForRewards();           // 0x00c5f280
   void  FUN_00c5f2c0();           // 0x00c5f2c0
   void  FUN_00c5f360();           // 0x00c5f360
   int   FUN_00c5f3d0();           // 0x00c5f3d0
@@ -758,7 +757,7 @@ namespace SP {
 void cSPMissionHappinessEvent_s00c5_62b0::OnCompleteMission()
 {
     WString text;
-    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x25594ea8), (int)(&text));
+    ((SP::cSPMission*)this)->GetText(0x25594ea8, (eastl::basic_string<wchar_t, eastl::allocator>*)&text);
     uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
     ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eventID, text.mpBegin);
 
@@ -1015,66 +1014,90 @@ void cMissionPlanetConditional::RefreshTargetPlanetConditional()
     ((cSPMission_s00c4_5860*)this)->OnFail();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0146f690[];
+extern "C" unsigned char g_0146f6a0[];
+extern "C" unsigned char g_0146f6b0[];
+struct C_00c48e90_s00c5bc30 { void FUN_00c48e90(); };
 // @ 0x00c5bc30
 cRaidPlunderEvent* __fastcall FUN_00c5bc30(cRaidPlunderEvent* self, void* dummy)
 {
-  (void)dummy;
-  self->InitGeneric();
-  self->vtbl000 = 0x0146f6b0;
-  self->vtbl004 = 0x0146f6a0;
-  self->vtbl034 = 0x0146f690;
-  self->f1f0 = 0;
-  self->f1f4 = 0;
-  self->f1f8 = 0;
-  self->b1fc = 0;
-  self->f200 = 0;
-  self->f204 = 0;
-  self->f208 = 0;
-  self->f20c = 0.0f;
-  self->f210 = 0.0f;
-  self->f214 = 0;
-  self->f218 = 0;
-  self->f21c = 0;
-  return self;
+    int t1002 = (int)self;
+    ((C_00c48e90_s00c5bc30*)self)->FUN_00c48e90();
+    int t1008 = 0;
+    *(int*)t1002 = (int)g_0146f6b0;
+    int* vp1 = (int*)((char*)t1002 + 4);
+    *vp1 = (int)g_0146f6a0;
+    int* vp2 = (int*)((char*)t1002 + 52);
+    *vp2 = (int)g_0146f690;
+    *(int*)((char*)t1002 + 496) = t1008;
+    *(int*)((char*)t1002 + 500) = t1008;
+    *(int*)((char*)t1002 + 504) = t1008;
+    *(unsigned char*)((char*)t1002 + 508) = (unsigned char)((unsigned char)t1008);
+    *(int*)((char*)t1002 + 512) = t1008;
+    *(int*)((char*)t1002 + 516) = t1008;
+    *(int*)((char*)t1002 + 520) = t1008;
+    *(float*)((char*)t1002 + 524) = (float)(float)0;
+    *(float*)((char*)t1002 + 528) = (float)(float)0;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 532) = t1008;
+    *(int*)((char*)t1002 + 536) = t1008;
+    *(int*)((char*)t1002 + 540) = t1008;
+    return (cRaidPlunderEvent*)t1002;
 }
 
+struct il2c_vc0_s00c5bd40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int, int);
+};
+extern "C" unsigned char g_0146f878[];
+extern "C" unsigned char g_0146f888[];
+extern "C" unsigned char g_0146f898[];
+extern "C" unsigned char g_01622184[];
+extern "C" unsigned char g_01691fc8[];
+extern "C" unsigned char g_01691fcc[];
+extern "C" unsigned char g_01691fd0[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00c48e90_s00c5bd40 { void FUN_00c48e90(); };
 // @ 0x00c5bd40
 cRaidEvent* __fastcall FUN_00c5bd40(cRaidEvent* self, void* dummy)
 {
-  (void)dummy;
-  self->InitGeneric();
-  self->vtbl000 = (u32)g_146f898;
-  self->vtbl004 = (u32)g_146f888;
-  self->vtbl034 = (u32)g_146f878;
-  self->p1f0 = 0;
-  self->f1f4 = 0;
-  self->f1f8 = 0;
-  self->f1fc = 0;
-  self->f200 = 0;
-  self->f204 = 0;
-  self->f208 = 0;
-  self->f20c = 0.0f;
-  self->f210 = 0.0f;
-  self->b214 = 0;
-  self->f218 = 0;
-  self->b21c = 0;
-  self->b21d = 0;
-  self->f220 = 0;
-  {
-    void* sub = &self->vtbl034;
-    self->b215 = 1;
-    self->b21e = 1;
-    self->v224.x = g_elemPosX;
-    self->v224.y = g_elemPosY;
-    self->v224.z = g_elemPosZ;
-    self->f230 = 0xffffffff;
-    self->b234 = 0;
-    self->f238 = 0;
-    self->f23c = 0;
-    self->f240 = 0;
-    ((cMsgServerVt*)SP::MessageServer())->Notify(sub, (void*)0x01622184);
-  }
-  return self;
+    int t1003 = (int)self;
+    ((C_00c48e90_s00c5bd40*)self)->FUN_00c48e90();
+    int t1009 = 0;
+    *(int*)t1003 = (int)g_0146f898;
+    *(int*)((char*)t1003 + 4) = (int)g_0146f888;
+    *(int*)((char*)t1003 + 52) = (int)g_0146f878;
+    *(int*)((char*)t1003 + 496) = t1009;
+    *(int*)((char*)t1003 + 500) = t1009;
+    *(int*)((char*)t1003 + 504) = t1009;
+    *(int*)((char*)t1003 + 508) = t1009;
+    *(int*)((char*)t1003 + 512) = t1009;
+    *(int*)((char*)t1003 + 516) = t1009;
+    *(int*)((char*)t1003 + 520) = t1009;
+    *(float*)((char*)t1003 + 524) = (float)(float)0;
+    *(float*)((char*)t1003 + 528) = (float)(float)0;
+    *(unsigned char*)((char*)t1003 + 532) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1003 + 536) = t1009;
+    *(unsigned char*)((char*)t1003 + 540) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1003 + 541) = (unsigned char)((unsigned char)t1009);
+    char* op1 = (char*)t1003 + 544;
+    *(int*)op1 = t1009;
+    unsigned char t1011 = 1;
+    *(unsigned char*)((char*)t1003 + 533) = (unsigned char)t1011;
+    *(unsigned char*)((char*)t1003 + 542) = (unsigned char)t1011;
+    *(float*)((char*)t1003 + 548) = (float)(float)(*(float*)g_01691fc8);
+    *(float*)((char*)t1003 + 552) = (float)(float)(*(float*)g_01691fcc);
+    *(float*)((char*)t1003 + 556) = (float)(float)(*(float*)g_01691fd0);
+    *(int*)((char*)t1003 + 560) = (int)((-1));
+    *(unsigned char*)((char*)t1003 + 564) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1003 + 568) = t1009;
+    *(int*)((char*)t1003 + 572) = t1009;
+    *(int*)((char*)t1003 + 576) = t1009;
+    ((il2c_vc0_s00c5bd40*)FUN_0067dcc0())->s8((t1003 + 52), (int)g_01622184);
+    return (cRaidEvent*)t1003;
 }
 
 // @ 0x00c5e740
@@ -1098,13 +1121,17 @@ struct cPlanetClass_s00c5e8b0 {
     struct cPlanetData_s00c5e8b0* mpData;                                // +0x13c
     void* __thiscall IsValidTarget();                                    // 0x008414c0
 };
+struct cSpeciesList_s00c5e8b0 {                                          // eastl::vector
+    cSpeciesEntry_s00c5e8b0* mpBegin;
+    cSpeciesEntry_s00c5e8b0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cSpeciesEntry_s00c5e8b0& operator[](int i) { return mpBegin[i]; }
+};
 struct cPlanetData_s00c5e8b0 {
     char pad0[0xbc];
-    cSpeciesEntry_s00c5e8b0* mpBegin2;                                   // +0xbc
-    cSpeciesEntry_s00c5e8b0* mpEnd2;                                     // +0xc0
+    cSpeciesList_s00c5e8b0 mPlants;                                      // +0xbc
     char pad2[0xd0 - 0xc4];
-    cSpeciesEntry_s00c5e8b0* mpBegin1;                                   // +0xd0
-    cSpeciesEntry_s00c5e8b0* mpEnd1;                                     // +0xd4
+    cSpeciesList_s00c5e8b0 mAnimals;                                     // +0xd0
 };
 struct cSPMissionFlight101 { void __thiscall ValidateHerds(); };     // 0x00c55ca0
 struct cMissionChild_s00c5e8b0 {
@@ -1118,7 +1145,7 @@ struct cSPMissionBase_s00c5e8b0 {
     virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d(); virtual void v0e();
     virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
     virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
-    virtual void v19();
+    virtual void v19(); virtual void v1a();
     virtual void OnCompleted();                                          // +0x6c
 
     int  __thiscall BaseUpdate(int arg);                                 // 0x00c478b0 ret 4
@@ -1130,40 +1157,37 @@ struct cSPMissionBase_s00c5e8b0 {
     char pad180[0x1f0 - 0x180];
     int  mState;                                                         // +0x1f0
     int  Update(int arg);                                                // 0x00c5e8b0
+    __forceinline cPlanetClass_s00c5e8b0* TargetPlanet() { return (cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet(); }
 };
 // ---- items of slice s00c5e8b0 end
 
-// @ 0x00c5e8b0 ?Update@cSPMissionBase@@QAEHH@Z
+// @ 0x00c5e8b0
+// Completes the mission once every species of its planet has been scanned.
 int cSPMissionBase_s00c5e8b0::Update(int arg)
 {
-    int r = BaseUpdate(arg);
-    if (r != 3)
-        return r;
-    if (mState != 0)
-        return r;
-    if (!((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet())->IsValidTarget())
-        return r;
-    bool a = true;
-    bool b = true;
-    cPlanetData_s00c5e8b0* pd = ((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet())->mpData;
-    int n1 = (int)(pd->mpEnd1 - pd->mpBegin1);
-    for (int i = 0; i < n1; ++i) {
-        if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(pd->mpBegin1 + i)) {
-            a = false;
-            break;
-        }
-    }
-    int n2 = (int)(pd->mpEnd2 - pd->mpBegin2);
-    if (a) {
-        for (int i = 0; i < n2; ++i) {
-            if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(pd->mpBegin2 + i)) {
-                b = false;
+    const int result = BaseUpdate(arg);
+    if (result == 3 && mState == 0 && ((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet())->IsValidTarget()) {
+        bool allAnimals = true;
+        bool allPlants = true;
+        cPlanetClass_s00c5e8b0* const planet = ((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet());
+        cPlanetData_s00c5e8b0* const data = planet->mpData;
+        const int animals = data->mAnimals.size();
+        for (int i = 0; i < animals; ++i) {
+            if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(&data->mAnimals[i])) {
+                allAnimals = false;
                 break;
             }
         }
-    }
-    if ((n1 != 0 || n2 != 0) && a && b) {
-        if (mState != 1) {
+        const int plants = data->mPlants.size();
+        if (allAnimals) {
+            for (int i = 0; i < plants; ++i) {
+                if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(&data->mPlants[i])) {
+                    allPlants = false;
+                    break;
+                }
+            }
+        }
+        if ((animals != 0 || plants != 0) && allAnimals && allPlants && mState != 1) {
             OnCompleted();
             if (mState != 1) {
                 mState = 1;
@@ -1172,55 +1196,106 @@ int cSPMissionBase_s00c5e8b0::Update(int arg)
             ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
             ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
         }
-    }
-    if (mType == (int)0x89238409) {
-        cMissionChild_s00c5e8b0* c = mpChild;
-        if (c) {
-            cSPMissionFlight101* f = (cSPMissionFlight101*)c->Query(0x422227d);
-            if (f)
-                f->ValidateHerds();
+        if (mType == (int)0x89238409) {
+            cMissionChild_s00c5e8b0* const child = mpChild;
+            cSPMissionFlight101* const flight = child ? (cSPMissionFlight101*)child->Query(0x422227d) : 0;
+            if (flight)
+                flight->ValidateHerds();
         }
     }
-    return r;
+    return result;
 }
 
+struct il2c_vc0_s00c5ea60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73();
+    virtual int s74();
+};
+struct il2c_vc1_s00c5ea60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91(); virtual void s92();
+};
+struct C_00c47e20_s00c5ea60 { int FUN_00c47e20(unsigned int); };
+struct C_00c4ad50_s00c5ea60 { int FUN_00c4ad50(); };
 // @ 0x00c5ea60
 char Mission::FUN_00c5ea60()
 {
-  if (!Init())
-    return 0;
-
-  SP::cSPMission* const base = (SP::cSPMission*)this;
-  int t = base->ReadTargetPlanetType();
-  void* rec = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(t);
-  if (rec != 0)
-    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
-
-  uint8_t bit = (uint8_t)(*(volatile uint32_t*)&mField130 >> 3);
-  if ((bit & 1) != 0 && (uint32_t)mField078 == 0x89238409u) {
-    void* p = (void*)((char*)this + 0x170);
-    base->GetAnimalSpeciesFromType(base->ReadTargetAnimalSpeciesType(), (*(EA::ResourceMan::Key*)(p)));
-    ((PlanetCls*)base->GetTargetPlanet())->FUN_00c74690(p, 0, 0);
-  }
-
-  if (base->GetTargetPlanet() == 0) {
-    PlanetFilter filter;
-    ((HashTableCtl*)&filter)->Reset();
-    filter.mField0 = 0x38;
-    void* picked = PickPlanet(&filter);
-    if (picked == 0) {
-      ((TwoArrayOwner*)&filter)->Free();
-      return 0;
+    int t1049;
+    bool t1056;
+    int t1002 = (int)this;
+    do {
+        int v_l72[18];
+        int il2c_f1 = 0;
+        if ((unsigned char)((int)((C_00c4ad50_s00c5ea60*)(int)this)->FUN_00c4ad50()) != (unsigned char)0) {
+            int t1011 = (int)((SP::cSPMission_s00c4_6ab0*)t1002)->GetPlanetRecordFromTargetType((unsigned int)((int)((SP::cSPMission*)t1002)->ReadTargetPlanetType()));
+            if (t1011 != 0) {
+                ((SP::cSPMission_s00c4_6ab0*)t1002)->FUN_00c47180((unsigned int)t1011);
+            }
+            if ((unsigned char)((unsigned char)((unsigned int)mField130 >> 3) & (unsigned char)1) != (unsigned char)0) {
+                if ((int)mField078 == (-1994161143)) {
+                    int t1021 = t1002 + 368;
+                    ((SP::cSPMission*)t1002)->GetAnimalSpeciesFromType((unsigned int)((int)((SP::cSPMission*)t1002)->ReadTargetAnimalSpeciesType()), *(EA::ResourceMan::Key*)t1021);
+                    int t1030 = t1002;
+                    ((PlanetCls*)((int)((SP::cSPMission*)t1030)->GetTargetPlanet()))->FUN_00c74690((void *)t1021, (char)0, (char)0);
+                }
+            }
+            if (((int)((SP::cSPMission*)t1002)->GetTargetPlanet()) != 0) {
+                break;
+            }
+            ((HashTableCtl*)&v_l72)->Reset();
+            (v_l72[0]) = 56;
+            t1049 = (int)((C_00c47e20_s00c5ea60*)t1002)->FUN_00c47e20((unsigned int)&v_l72);
+            if (t1049 != 0) {
+                il2c_f1 = 1;
+            }
+            if (il2c_f1 == 0) {
+                ((TwoArrayOwner*)&v_l72)->Free();
+            }
+        }
+        if (il2c_f1 == 0) {
+            t1056 = false;
+            return (char)((bool)t1056);
+        }
+        ((SP::cSPMission_s00c4_6ab0*)t1002)->FUN_00c47180((unsigned int)t1049);
+        ((TwoArrayOwner*)&v_l72)->Free();
+    } while (0);
+    if ((unsigned char)((int)((il2c_vc0_s00c5ea60*)t1002)->s74()) == (unsigned char)0) {
+        t1056 = false;
+        return (char)((bool)t1056);
     }
-    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(picked));
-    ((TwoArrayOwner*)&filter)->Free();
-  }
-
-  if (((FnC0)mpVtable->p[0x128 / 4])(this) == '\0')
-    return 0;
-  base->PickRewards();
-  ((FnVoid)mpVtable->p[0x170 / 4])(this);
-  return 1;
+    ((SP::cSPMission*)t1002)->PickRewards();
+    ((il2c_vc1_s00c5ea60*)t1002)->s92();
+    return true;
 }
 
 // globals this file uses, with the values the game starts with

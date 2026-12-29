@@ -1,5 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00c62ff0  383  war-target score: complete base score, empire filter, relationship gate, weaponry gate, city count and flag/home-planet result; named MissionWar fields. difftest WEAK (165 valid, 14.2% coverage; empire/relationship helpers opaque)
-00c631f0  297  cSPMissionWar::Update: complete update result checks, active/target match, flag city-turret scan, ReturnForRewards and non-flag home-planet test. difftest WEAK (242 valid, 14.4% coverage; fake-arity helpers)
-00c635c0  374  GetNumCities: complete both branches (noun-manager city filter and target-planet turret filter), including empty-vector -1 and exact helper call order. difftest WEAK (159 valid, 28.6% coverage; city/noun helpers opaque)
 00c637b0  533  event handler: complete 0x2489766/0x248975f/0x2489760/0x3337cbb paths, progress cache, city-destroyed/failure/reward calls and base HandleMessage. difftest WEAK (395 valid, 27.6% coverage; event helpers opaque)

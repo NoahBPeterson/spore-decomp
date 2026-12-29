@@ -4,6 +4,8 @@
 #include <xmmintrin.h>
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
+#include "EA/Messaging/Server.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 struct ISphereHost;
@@ -22,14 +24,9 @@ class cPlanetModel {
   float GetWaterHeight();         // 0xb7e390
 };
 cPlanetModel* __cdecl PlanetModel();  // 0xb3d350
-int __cdecl WrapCubeFace(int size, uint32_t* face, uint32_t* x, uint32_t* y, int a, int b);  // 0x684ca0
-struct cMessageServer {
-  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-  virtual void Register(void* handler, uint32_t id);  // vtable +0x20
-};
-cMessageServer* __cdecl MessageServer();  // 0x67dcc0
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
 }  // namespace SP
+int __cdecl SP_WrapCubeFace(int n, uint32_t* face, uint32_t* x, int* y, int* u, int* v);  // 0x00684ca0
 
 struct SphereInfo {
   uint32_t pad[13];
@@ -77,10 +74,71 @@ static __forceinline int CubeCell(const float* p, int* pu, int* pv) {
   return face;
 }
 
-// @ 0x00ac12f0   the 8 neighbors of a packed cell word (face<<17 | y<<8 | x), wrapping across faces
-int __cdecl FUN_00ac12f0(uint32_t cell, uint32_t* out);
+extern int g_NeighborFaceChanges;   // 0x0167a2c8
+
+// A packed terrain cell word.
+struct CellWord {
+  uint32_t x : 8;
+  uint32_t y : 8;
+  uint32_t taken : 1;
+  uint32_t face : 15;
+};
+struct CellPos { int x, y, face; };
+
+// @ 0x00ac12f0   the 8 neighbors of a packed cell word, wrapping across faces; returns how many exist
+int __cdecl FUN_00ac12f0(CellWord cell, uint32_t* out)
+{
+  if (cell.y - 1u < 0x7eu && cell.x - 1u < 0x7eu) {
+    // inside the face: no wrapping needed
+    cell.taken = 0;
+    const uint32_t word = (uint32_t&)cell;
+    const uint32_t left = word - 1;
+    const uint32_t down = word - 0x100;
+    const uint32_t right = word + 1;
+    out[0] = left;
+    out[1] = down;
+    out[2] = right;
+    out[3] = word + 0x100;
+    out[4] = left - 0x100;
+    out[5] = down + 1;
+    out[6] = right + 0x100;
+    out[7] = left + 0x100;
+    return 8;
+  }
+  CellWord neighbor;   // retail never sets its `taken` bit on this path
+  int count = 0;
+  const int kOffsets[8][2] = { {-1, 0}, {0, -1}, {1, 0}, {0, 1}, {-1, -1}, {1, -1}, {1, 1}, {-1, 1} };
+  for (int i = 0; i < 8; ++i) {
+    CellPos p;
+    p.x = p.y = p.face = 0;   // dead stores, but they set the order cl evaluates x | y in
+    p.x = cell.x + kOffsets[i][0];
+    p.y = cell.y + kOffsets[i][1];
+    p.face = cell.face;
+    int wraps = 0;
+    if ((p.x | p.y) & ~0x7f)
+      wraps = SP_WrapCubeFace(0x80, (uint32_t*)&p.face, (uint32_t*)&p.x, &p.y, 0, 0);
+    if (wraps < 2) {
+      ++count;
+      if (p.face != cell.face)
+        ++g_NeighborFaceChanges;
+      neighbor.x = p.x;
+      neighbor.y = p.y;
+      neighbor.face = p.face;
+      out[i] = (uint32_t&)neighbor;
+    } else {
+      out[i] = 0xe0000;   // past a cube corner: no such cell
+    }
+  }
+  return count;
+}
 
 // @ 0x00ac1490   fill n 16-byte blocks with one float (non-temporal stores)
+void __cdecl FUN_00ac1490(float* first, float value, int n) {
+  float* last = first + n;
+  __m128 v = _mm_set1_ps(value);
+  for (; first != last; first += 4) _mm_stream_ps(first, v);
+  _mm_sfence();
+}
 
 // @ 0x00ac14d0
 extern void* vtbl_01459e50[];
@@ -95,7 +153,9 @@ VtblObj::VtblObj() {
 }
 
 // @ 0x00ac14e0   register this-4 (the primary base) with the message server
-void __fastcall FUN_00ac14e0(char* self);
+void __fastcall FUN_00ac14e0(char* self) {
+  SP::MessageServer()->AddHandler(reinterpret_cast<EA::Messaging::IHandlerRC*>(self - 4), 0x1a0219e);
+}
 
 // @ 0x00ac1510   unit direction on a cube face for cell (x, y): writes 3 floats
 #pragma optimize("", off)
@@ -129,11 +189,6 @@ bool __cdecl FUN_00ac1610(const float* a, const float* b, int unused, float dist
 
 #pragma optimize("", on)
 
-// @ 0x00ac1dc0   0 if direction b lies in the same cell as packed cell word a, else 1
-#pragma optimize("", off)
-
-#pragma optimize("", on)
-
 // @ 0x00ac1ff0   0x3c-byte record (a point/plane record: mostly floats)
 struct Waypoint {
   float f0, f1, f2, f3;
@@ -161,9 +216,91 @@ Waypoint::Waypoint(const Waypoint& o) {
   b = o.b;
 }
 
+struct Direction_00ac1dc0 { float x, y, z; };
+// Texel coordinates on a cube face, clamped at the face edge.
+struct CubeTexel_00ac1dc0 { int x, y, face; };
+static __forceinline CubeTexel_00ac1dc0 DirectionToCubeTexel(const Direction_00ac1dc0& dir, int size, float half)
+{
+  const float ax = fabsf(dir.x);
+  const float ay = fabsf(dir.y);
+  const float az = fabsf(dir.z);
+  CubeTexel_00ac1dc0 texel;
+  if (az >= ax && az >= ay) {
+    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+    texel.face = (dir.z >= 0.0f) ? 0 : 1;
+  } else if (ay >= ax) {
+    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+    texel.face = (dir.y >= 0.0f) ? 4 : 5;
+  } else {
+    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+    texel.face = (dir.x >= 0.0f) ? 2 : 3;
+  }
+  if (texel.x == size) texel.x = size - 1;
+  if (texel.y == size) texel.y = size - 1;
+  return texel;
+}
+
+// @ 0x00ac1dc0   0 if direction b lies in the same cell as packed cell word a, else 1
+float __cdecl FUN_00ac1dc0(CellWord cell, const Direction_00ac1dc0* direction)
+{
+  SP::cPlanetModel* const model = SP::PlanetModel();
+  const uint32_t* const cells = model->mpCubeCells;
+  const uint32_t current = cells[(cell.face * 128 + cell.y) * 128 + cell.x];
+  const CubeTexel_00ac1dc0 texel = DirectionToCubeTexel(*direction, 128, 64.0f);
+  const uint32_t other = cells[(texel.face * 128 + texel.y) * 128 + texel.x];
+  if (((current ^ other) & 0x3ff0000) == 0)
+    return 0.0f;
+  return 1.0f;
+}
+
 struct HeapEnt { uint32_t key, val; };
 
 // @ 0x00ac2130   uninitialized_copy of 0x3c-byte records
 
-// @ 0x00ac2200   penalty for a direction being outside [lo, hi] of the distance to a cell center
+#include "cSPVector3.h"
+void __cdecl FUN_00ac1510(uint32_t face, int x, int y, float* out);   // 0x00ac1510, SPGonzago/_at_00ac0000.cpp
+struct PenaltyTerrain {
+  char mPad00[0x34];
+  float mOuterRadius, mInnerRadius;         // +0x34, +0x38: only their difference is used
+};
+struct PenaltySphereHost {
+  virtual void v00(); virtual void v04(); virtual void v08();
+  virtual PenaltyTerrain* GetTerrain();     // +0x0c
+};
+// A packed terrain cell word, as CellWord above.
+struct PenaltyCell { uint32_t mWord; };
+static __forceinline Vector3 PenaltyTimes(const Vector3& a, float s)
+{
+  Vector3 r;
+  r.x = a.x * s;
+  r.y = a.y * s;
+  r.z = a.z * s;
+  return r;
+}
+static __forceinline float PenaltyLength(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 PenaltyMinus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 PenaltyUnit(const cSPVector3& v)
+{
+  const float scale = 1.0f / PenaltyLength(v);
+  return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+
+// Twice the amount by which the distance between a direction and a terrain cell's center lies outside [lo, hi].
+// @ 0x00ac2200
+float __cdecl FUN_00ac2200(PenaltyCell cell, const cSPVector3* direction, float lo, float hi)
+{
+  SP::cPlanetModel* planet = SP::PlanetModel();
+  PenaltyTerrain* terrain = ((PenaltySphereHost*)planet->mpISphere)->GetTerrain();
+  cSPVector3 center;
+  FUN_00ac1510(cell.mWord >> 17, (int)(cell.mWord & 0xff), (int)(cell.mWord >> 8 & 0xff), &center.x);
+  float distance = PenaltyLength(PenaltyMinus(PenaltyUnit(*direction), center)) * (terrain->mOuterRadius - terrain->mInnerRadius);
+  if (distance < lo)
+    return (lo - distance) * 2.0f;
+  if (distance > hi)
+    return (distance - hi) * 2.0f;
+  return 0.0f;
+}
 

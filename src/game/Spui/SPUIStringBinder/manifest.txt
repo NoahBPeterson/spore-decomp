@@ -1,7 +1,17 @@
 # source  symbol  va  flags
 ../src/game/Spui/SPUIStringBinder.cpp  ?f@C_802870@@QAEII@Z  00802870  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIStringBinder.cpp  ?FUN_00803710@@YAHHHPAUDragDropCaptureWin@@@Z  00803710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Ctor@C_803020@@QAEPAU1@XZ  00803020  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?FUN_00803710@@YA_NHHPAUDragDropCaptureWin@@@Z  00803710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStringBinder.cpp  ?f_803730@@YAXPAX0@Z  00803730  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIStringBinder.cpp  ?f_803750@@YAXPAX0@Z  00803750  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIStringBinder.cpp  @FUN_00803b70@12  00803b70  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ??4DragCallback@@QAEAAU0@ABU0@@Z  00803b70  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIStringBinder.cpp  ?Transition@DragDropCaptureWin@@QAEXHPAUDragCallback@@@Z  00803790  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?OnEvent@DragDropCaptureWin@@QAE_NPAXPBUDragMessage@@@Z  008042f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Dispose@DragDropCaptureWin@@QAEX_N@Z  00803bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Sub8038d0@DragDropCaptureWin@@QAEXH@Z  008038d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Sub8040e0@DragDropCaptureWin@@QAE_NABUDragCallback@@PAX@Z  008040e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?UpdateTarget@DragDropCaptureWin@@QAEXXZ  00803e60  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Setup@DragCallback@@QAE_NXZ  00803b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?ScalarDeletingDtor@DragDropCaptureWin@@QAEPAXD@Z  008044a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?GetDragDropCaptureWin@@YAPAUDragDropCaptureWin@@XZ  00804500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Sub8045a0@DragDropCaptureWin@@QAE_NPAX0@Z  008045a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

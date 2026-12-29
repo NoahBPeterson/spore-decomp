@@ -10,6 +10,7 @@
 #include "SP/cDirectPropertyList.h"
 #include <wchar.h>
 #include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Record.h"
 
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -17,10 +18,11 @@
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "atomic_helpers.h"
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace eastl { struct rbtree_node_base; }
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    void* FindLower(void**, unsigned int*);  // 0x00a05730
+    __declspec(noalias) void* FindLower(void**, unsigned int*);  // 0x00a05730
 };
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
@@ -33,6 +35,9 @@ using SP::cDirectPropertyList;
 using SP::cJob;
 
 #pragma intrinsic(_ReadWriteBarrier)
+extern "C" void* __cdecl memset(void*, int, unsigned int);
+#pragma intrinsic(memset)
+extern "C" char g_14095cc[];         // vtable (first base)
 
 // Retail callees and globals
 extern void   gJobFunc(void);                                            // 0x006b0890
@@ -67,35 +72,55 @@ bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int en
 bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32_t count, int endian); // 0x0093ab10
 }}  // namespace EA::IO
 namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int option, float value); }; } }   // 0x0093bb40
-struct MemoryStream_s0093_ba70 { int GetData(); };               // 0x0093ba70
 
 unsigned __int64 __fastcall AtomicExchange64(volatile unsigned __int64* p, unsigned __int64 v) throw();   // 0x0068c1b0
 
+// The head of a lock-free list: a node pointer in the low half, a change counter in the high half.
+struct LockFreeNode;
 struct AtomicPair {
     int lo;
     int hi;
-    __forceinline void Init(int a, int b) { AtomicExchange64((volatile unsigned __int64*)this, ((unsigned __int64)(unsigned)b << 32) | (unsigned)a); }
-    __int64 Read() { return AtomicRead64((volatile unsigned __int64*)this); }
-    __declspec(noinline) __int64 SwapHead(int node, __int64 expected); // 0x006afc40
+
+    AtomicPair() {}
+    AtomicPair(LockFreeNode* node, unsigned int counter) { AtomicExchange64((volatile unsigned __int64*)this, ((unsigned __int64)counter << 32) | (unsigned int)node); }
+    unsigned __int64 Read() const { return AtomicRead64((volatile unsigned __int64*)this); }
+    LockFreeNode* Node() const { return (LockFreeNode*)AtomicRead64((volatile unsigned __int64*)this); }
+    bool CompareAndSwap(LockFreeNode* node, AtomicPair old);   // 0x006afc40
+};
+
+// One queued change to the cache: what to do, for which resource, with what value.
+struct CacheChange {
+    int mOp;
+    EA::ResourceMan::Key mKey;
+    int mValue;
 };
 
 struct LockFreeNode {
-    int mData[5];       // +0x00..+0x10
+    CacheChange mChange; // +0x00..+0x10
     uint32_t mPad14;    // +0x14
     AtomicPair mNext;   // +0x18..+0x1f
+
+    LockFreeNode() : mChange(), mNext(0, 0) {}
+    LockFreeNode(const CacheChange& change) : mChange(change), mNext(0, 0) {}
+
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line)
+    {
+        return ::operator new[](n, pName, flags, debugFlags, pFile, line);   // 0x00f473a0
+    }
+    static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 struct LockFreeQueue {
     AtomicPair mFreeList; // +0x00
     AtomicPair mHead;     // +0x08
     AtomicPair mTail;     // +0x10
-    void* Init();                                      // 0x006b0900
     void Update(struct CacheEvent* ev);                // 0x006b09b0
-    void PushFree(__int64 x);                          // 0x006afd10
+    void PushFree(AtomicPair node);                    // 0x006afd10
     void ClearFreeList();                              // 0x006afcb0
     __declspec(noinline) void Drain() throw();         // 0x006b02b0
     bool Pop(void* out);                               // 0x006b0300
-    AtomicPair* AllocNode(AtomicPair* out, void* src); // 0x006b0720
+    AtomicPair AllocNode(const void* change);          // 0x006b0720
+    LockFreeNode* MakeNode(const CacheChange* change); // 0x006b0530
 };
 
 struct Key20 { uint32_t mode, a, b, c, value; };
@@ -153,6 +178,18 @@ struct AreaListNode {
     AreaListNode* mpNext;  // +0x00
     AreaListNode* mpPrev;  // +0x04
     AreaRec*      mpValue; // +0x08
+
+    // eastl::ListNodeBase::splice: moves [first, last) in front of this node
+    void SpliceRange(AreaListNode* first, AreaListNode* last)
+    {
+        last->mpPrev->mpNext = this;
+        first->mpPrev->mpNext = last;
+        mpPrev->mpNext = first;
+        AreaListNode* temp = mpPrev;
+        mpPrev = last->mpPrev;
+        last->mpPrev = first->mpPrev;
+        first->mpPrev = temp;
+    }
 };
 
 struct AreaMapNode {
@@ -168,18 +205,53 @@ struct AreaMap {
     uint32_t m0c;
     uint32_t m10;
     uint32_t size;
+    inline AreaMapNode* End() { return (AreaMapNode*)&head; }
+    inline void EraseNode(AreaMapNode* node)
+    {
+        --size;
+        RBTreeIncrement((RBNode*)node);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&head);
+        operator delete[](node);
+    }
 };
 
 struct CacheEvent {
     uint32_t op;    // +0x00
-    uint32_t lo;    // +0x04
-    uint32_t m08;   // +0x08
-    uint32_t hi;    // +0x0c
+    Key      key;   // +0x04
     uint32_t extra; // +0x10
+    CacheEvent() {}
+    CacheEvent(const Key& changed) : key(changed) {}
+    CacheEvent(uint32_t what, const Key& changed, uint32_t value) : op(what), key(changed), extra(value) {}
 };
 
 struct OwnerRef { virtual void AddRef(); virtual void Release(); };
 struct OwnerObj { uint32_t pad0; OwnerRef ref; };
+
+// eastl::list<AreaRec*>::iterator: retail passes it by value to Touch and ReleaseArea.
+struct AreaIterator {
+    AreaListNode* mpNode;
+    AreaIterator(AreaListNode* node) : mpNode(node) {}
+    AreaIterator(const AreaIterator& other) : mpNode(other.mpNode) {}
+    AreaIterator() {}
+    AreaRec* operator*() const { return mpNode->mpValue; }
+    bool operator==(const AreaIterator& other) const { return mpNode == other.mpNode; }
+    bool operator!=(const AreaIterator& other) const { return mpNode != other.mpNode; }
+};
+
+// The save area of a resource: the area byte (bits 16-23) of a group whose top two bits are 01, else none.
+inline uint32_t AreaGroup(uint32_t group)
+{
+    if ((group & 0xc0000000u) == 0x40000000u)
+        return (group & 0xff0000u) | 0x40000000u;
+    return 0;
+}
+
+// Key of an area in the cache's map: the area group above the instance id
+inline uint64_t MakeAreaKey(const EA::ResourceMan::Key& key)
+{
+    uint64_t instance = key.mInstance;
+    return ((uint64_t)AreaGroup(key.mGroup) << 32) | instance;
+}
 
 struct ResourceCache {
     uint32_t vt0;         // +0x00
@@ -201,20 +273,31 @@ struct ResourceCache {
     uint32_t m5c;         // +0x5c
     LockFreeQueue sub;    // +0x60
 
-    ResourceCache(int a, int b);                            // 0x006b0c00
     void  A(Key* e, int v);                                 // 0x006b0ce0
     void  B(Key* e);                                        // 0x006b0d20
     void  C(Key* e);                                        // 0x006b0d60
-    __declspec(noinline) void** InsertKey(void** out, uint32_t lo, uint32_t hi); // 0x006b0da0
-    void  Clear();                                          // 0x006b0e40
-    void  Load();                                           // 0x006b14f0
+    __declspec(noinline) AreaIterator* InsertKey(AreaIterator* out, uint64_t areaKey); // 0x006b0da0
+    AreaIterator end() { return &list; }
+    AreaIterator FindArea(uint64_t areaKey)
+    {
+        AreaMapNode* node;
+        ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&areaKey);
+        AreaIterator it;
+        if (node == map.End())
+            it = end();
+        else
+            it = (AreaListNode*)node->mpValue;
+        return it;
+    }
+    __declspec(noinline) void ClearAreas();                 // 0x006b0e40
+    __declspec(noinline) void Load();                       // 0x006b14f0
     void  Refresh();                                        // 0x006b15b0
     void  Init();                                           // 0x006b17a0
     void  Shutdown();                                       // 0x006b1860
-    __declspec(noinline) void  Touch(AreaListNode* it);                          // 0x006afe40
+    __declspec(noinline) void  Touch(AreaIterator item);                           // 0x006afe40
     void  StartJob();                                       // 0x006afdd0
     void  Notify(CacheEvent* ev);                           // 0x006b18c0
-    void  ReleaseArea(AreaListNode* it);                    // 0x006b19e0
+    void  ReleaseArea(AreaIterator position);                // 0x006b19e0
     void  Update();                                         // 0x006b1b80
     void  AppendToStream(void* stream);                     // 0x006af720
     void  FlushStream();                                    // 0x006afe80
@@ -284,7 +367,7 @@ struct CacheKeyMap {
     char  mHead; // +0x04
     char  mPad[0x0f];
     int   mSize; // +0x14
-    void* Insert(void** out, char* pos, unsigned* key, char flag);
+    void Insert(void** out, char* pos, unsigned* key, char flag);
 };
 
 void __fastcall FlushStreamGlobal(); // 0x006afe80
@@ -344,45 +427,46 @@ void CacheEntrySerializer::serialize(void* stream)
     }
 }
 
+// By-value form of EA::IO::WriteUint32: the value goes to the stream through a temporary.
+static __forceinline bool WriteUint32Value(IStream* pStream, uint32_t value)
+{
+    return EA::IO::WriteUint32(pStream, &value, 1, 0);
+}
+
 // @ 0x006af720
 void ResourceCache::AppendToStream(void* s)
 {
     IStream* st = (IStream*)s;
-    int hdr = 0;
-    int size = 0;
     st->SetPosition(0, EA::IO::kPositionTypeBegin);
-    unsigned total = st->GetSize();
-    if (total >= 8 && (total & 3) == 0 &&
-        EA::IO::ReadInt32(st, &hdr, 1, 0) && hdr == 0x4c525531 &&
-        EA::IO::ReadInt32(st, &size, 1, 0) &&
-        size >= 8 && (unsigned)(size + 4) <= total && (size & 3) == 0) {
-        // header looks valid: keep `size`
-    } else {
+    uint32_t total = st->GetSize();
+    int hdr;
+    uint32_t size;
+    if (total < 8 || (total & 3) != 0 ||
+        !EA::IO::ReadInt32(st, &hdr, 1, 0) || hdr != 0x4c525531 ||
+        !EA::IO::ReadInt32(st, (int*)&size, 1, 0) ||
+        size < 8 || size + 4 > total || (size & 3) != 0) {
         st->SetPosition(0, EA::IO::kPositionTypeBegin);
-        int magic = 0x4c525531;
-        EA::IO::WriteUint32(st, (const uint32_t*)&magic, 1, 0);
-        int zero = 0;
-        EA::IO::WriteUint32(st, (const uint32_t*)&zero, 1, 0);
+        WriteUint32Value(st, 0x4c525531);
+        WriteUint32Value(st, 0);
         size = 0;
     }
 
-    IStream* mstream = (IStream*)stream;
-    int msize = mstream->GetSize();
-    int pos = 8;
-    if (size != 0 && (unsigned)(msize + 0xc) > (unsigned)size) {
+    uint32_t msize = ((IStream*)stream)->GetSize();
+    uint32_t pos = 8;
+    if (size != 0 && msize + 0xc > size) {
         st->SetPosition(size, EA::IO::kPositionTypeBegin);
-        int extra = 0;
-        if (EA::IO::ReadInt32(st, &extra, 1, 0) && (extra & 3) == 0 &&
-            (unsigned)(extra + size) <= total)
+        uint32_t extra;
+        EA::IO::ReadInt32(st, (int*)&extra, 1, 0);
+        if ((extra & 3) == 0 && extra + size <= total)
             pos = extra + size + 4;
     }
     st->SetPosition(pos, EA::IO::kPositionTypeBegin);
-    EA::IO::WriteUint32(st, (const uint32_t*)&msize, 1, 0);
-    void* data = (void*)((MemoryStream_s0093_ba70*)stream)->GetData();
-    st->Write(data, msize);
+    WriteUint32Value(st, msize);
+    // Written through the parameter itself, not `st`: with `st` the compiler allocates registers differently.
+    ((IStream*)s)->Write((void*)((::EA::IO::MemoryStream*)stream)->GetData(), msize);
     st->Flush();
     st->SetPosition(4, EA::IO::kPositionTypeBegin);
-    EA::IO::WriteUint32(st, (const uint32_t*)&pos, 1, 0);
+    WriteUint32Value(st, pos);
 }
 
 struct IResCacheRel { virtual void Slot0(); virtual void Release1(); virtual void Release2(); };
@@ -468,17 +552,30 @@ CacheRecordProxyEx::~CacheRecordProxyEx()
 {
 }
 
+struct il2c_vc0_s006afa90 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
 // @ 0x006afa90
 void* CacheQueryIface::Query(int iid)
 {
-    if (iid != 0x498d9c1) {
-        if (iid == 0xee3f516e && (char*)this - 4 != 0 && this != 0)
-            return this;
-        int* x = *(int**)((char*)this + 8);
-        void** p = (void**)((char*)x + 4);
-        return ((void*(__thiscall*)(void*, int))(*(void***)p)[3])(p, iid);
+    int t1003;
+    if ((int)iid != 77126081) {
+        do {
+            if ((int)iid == (-297840274)) {
+                if (((int)this + (-4)) != 0) {
+                    t1003 = (int)this;
+                    if ((int)this != 0) {
+                        break;
+                    }
+                }
+            }
+            return (void*)((int)((il2c_vc0_s006afa90*)(*(int*)((char*)this + 8) + 4))->s3((int)iid));
+        } while (0);
+    } else {
+        t1003 = (int)this + (-4);
     }
-    return (char*)this - 4;
+    return (void*)t1003;
 }
 
 // @ 0x006afae0
@@ -523,15 +620,11 @@ char CacheKeyCheck::HasKey(int* p)
 }
 
 // @ 0x006afc40
-__int64 AtomicPair::SwapHead(int node, __int64 expected)
+inline bool AtomicPair::CompareAndSwap(LockFreeNode* node, AtomicPair old)
 {
-    __int64* head = (__int64*)this;
-    unsigned lo = (unsigned)node;
-    unsigned hi = (unsigned)((unsigned __int64)expected >> 32);
-    hi = (hi | (unsigned)(node >> 31)) + 1;
-    __int64 nv = ((__int64)hi << 32) | lo;
-    __int64 old = _InterlockedCompareExchange64((volatile __int64*)head, nv, expected);
-    return (old & 0xFFFFFFFF00000000LL) | (unsigned __int64)(old == expected);
+    const unsigned __int64 expected = old.Read();
+    const unsigned __int64 desired = ((expected & 0xffffffff00000000ui64) | (__int64)(int)node) + 0x100000000ui64;
+    return AtomicSetIfEqual64((volatile unsigned __int64*)this, desired, expected);
 }
 
 // @ 0x006afcb0
@@ -547,28 +640,13 @@ void LockFreeQueue::ClearFreeList()
 }
 
 // @ 0x006afd10
-void LockFreeQueue::PushFree(__int64 x)
+void LockFreeQueue::PushFree(AtomicPair node)
 {
-    LockFreeNode* node = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&x);
-    // The original copies two *uninitialised* stack dwords into the new node
-    // (cl left those field stores as bare stack loads).  Under the test harness
-    // that stack fill is 0xCCCCCCCC, so reproduce exactly that value.
-    node->mData[0] = (int)0xcccccccc;
-    node->mData[1] = 0;
-    node->mData[2] = 0;
-    node->mData[3] = 0;
-    node->mData[4] = (int)0xcccccccc;
+    node.Node()->mChange = CacheChange();
     for (;;) {
-        __int64 head = *(__int64*)&mFreeList;
-        LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&x);
-        n->mNext.lo = (int)head;
-        n->mNext.hi = (int)((unsigned __int64)head >> 32);
-        int nd = (int)AtomicRead64((volatile unsigned __int64*)&x);
-        __int64 hcopy = head;
-        __int64 expected = AtomicRead64((volatile unsigned __int64*)&hcopy);
-        unsigned hi = ((unsigned)((unsigned __int64)expected >> 32) | (nd >> 31)) + 1;
-        __int64 nv = ((__int64)hi << 32) | (unsigned)nd;
-        if (_InterlockedCompareExchange64((volatile __int64*)&mFreeList, nv, expected) == expected)
+        AtomicPair old = mFreeList;
+        node.Node()->mNext = old;
+        if (mFreeList.CompareAndSwap(node.Node(), old))
             break;
     }
 }
@@ -588,32 +666,19 @@ void ResourceCache::StartJob()
     }
 }
 
-struct AreaIterator {
-    AreaListNode* mpNode;
-    AreaIterator(AreaListNode* node) : mpNode(node) {}
-    AreaIterator(const AreaIterator& other) : mpNode(other.mpNode) {}
-};
-
+// eastl::list::splice(position, list, item): the iterators are by value
 static inline void SpliceArea(AreaIterator position, AreaIterator item)
 {
-    AreaListNode* node = item.mpNode;
-    AreaListNode* first = node->mpNext;
-    AreaListNode* head = position.mpNode;
-    if (head != node && head != first) {
-        first->mpPrev->mpNext = head;
-        node->mpPrev->mpNext = first;
-        head->mpPrev->mpNext = node;
-        AreaListNode* t = head->mpPrev;
-        head->mpPrev = first->mpPrev;
-        first->mpPrev = node->mpPrev;
-        node->mpPrev = t;
-    }
+    AreaIterator next(item);
+    next.mpNode = next.mpNode->mpNext;
+    if (position.mpNode != item.mpNode && position.mpNode != next.mpNode)
+        position.mpNode->SpliceRange(item.mpNode, next.mpNode);
 }
 
 // @ 0x006afe40
-void ResourceCache::Touch(AreaListNode* node)
+void ResourceCache::Touch(AreaIterator item)
 {
-    SpliceArea(&list, node);
+    SpliceArea(&list, item);
     mb15 = 1;
 }
 
@@ -810,7 +875,7 @@ void LockFreeQueue::Drain() throw()
 {
     AtomicPair* p = &mHead;
     while ((int)AtomicRead64((volatile unsigned __int64*)p) != 0) {
-        __int64 val = *(__int64*)p;
+        AtomicPair val = *p;
         LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)p);
         p->lo = n->mNext.lo;
         p->hi = n->mNext.hi;
@@ -822,85 +887,94 @@ void LockFreeQueue::Drain() throw()
 // @ 0x006b0300
 bool LockFreeQueue::Pop(void* out)
 {
-    AtomicPair hc;
-    hc.Init(0, 0);
+    AtomicPair head(0, 0);
     for (;;) {
-        AtomicPair nc, c30, exp;
-        __int64 r2;
-        do {
-            hc = mHead;
-            c30 = mTail;
-            LockFreeNode* n = (LockFreeNode*)(int)hc.Read();
-            nc = n->mNext;
-            r2 = mHead.Read();
-        } while (hc.Read() != r2);
-        if ((int)hc.Read() == (int)c30.Read()) {
-            if ((int)nc.Read() == 0)
-                return false;
-            mTail.SwapHead((int)nc.Read(), ((__int64)c30.hi << 32) | (unsigned)c30.lo);
-            continue;
-        }
-        LockFreeNode* src = (LockFreeNode*)(int)nc.Read();
-        for (int i = 0; i < 5; ++i)
-            ((int*)out)[i] = src->mData[i];
-        __int64 nl = nc.Read();
-        exp = hc;
-        __int64 e = exp.Read();
-        unsigned hi = ((unsigned)((unsigned __int64)e >> 32) | ((int)nl >> 31)) + 1;
-        __int64 nv = ((__int64)hi << 32) | (unsigned)(int)nl;
-        if (_InterlockedCompareExchange64((volatile __int64*)&mHead, nv, e) == e) {
-            PushFree((((__int64)hc.hi) << 32) | (unsigned)hc.lo);
-            return true;
+        head = mHead;
+        AtomicPair tail = mTail;
+        AtomicPair next = head.Node()->mNext;
+        _ReadWriteBarrier();   // next belongs to head only if head is still first
+        if (mHead.Read() == head.Read()) {
+            if (head.Node() == tail.Node()) {
+                if (next.Node() == 0)
+                    return false;
+                mTail.CompareAndSwap(next.Node(), tail);
+            } else {
+                *(CacheChange*)out = next.Node()->mChange;
+                if (mHead.CompareAndSwap(next.Node(), head)) {
+                    PushFree(head);
+                    return true;
+                }
+            }
         }
     }
 }
 
 // @ 0x006b04a0
-void* CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
+void CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
 {
-    int side;
-    if (flag == 0 && pos != &mHead && key[1] >= *(unsigned*)(pos + 0x14) &&
-        (key[1] != *(unsigned*)(pos + 0x14) || key[0] >= *(unsigned*)(pos + 0x10)))
-        side = 1;
-    else
-        side = 0;
-    char* node = (char*)operator new[](0x20, "App", 0, 0, kEastlAllocFile, 0xd1);
-    unsigned* dst = (unsigned*)(node + 0x10);
-    if (dst != 0) {
-        dst[0] = key[0];
-        dst[1] = key[1];
-        dst[2] = key[2];
+    char* self = (char*)this;
+    int a4 = (int)out;
+    int a8 = (int)pos;
+    int a12 = (int)key;
+    int a16 = flag;
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1025;
+    char* __restrict rp_self = (char*)(self);
+    char* __restrict rp_a4 = (char*)(a4);
+    char* __restrict rp_a8 = (char*)(a8);
+    t1002 = (int)((int)(a8));
+    t1006 = (int)((int)(self));
+    do {
+        if ((unsigned char)(a16) == (unsigned char)0) {
+            t1007 = (int)(t1006 + (int)4);
+            if (t1002 != t1007) {
+                t1008 = (int)((int)(a12));
+                if ((unsigned __int64)*(__int64*)((char*)(t1008)) >= (unsigned __int64)*(__int64*)(rp_a8 + 16)) {
+                    t1011 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1011 = (int)((int)0);
+    } while (0);
+    t1012 = (int)operator new[](32, "App", 0, 0, kEastlAllocFile, 209);
+    t1015 = (int)(t1012);
+    t1016 = (int)(t1015 + (int)16);
+    if (t1016 != (int)0) {
+        t1017 = (int)((int)(a12));
+        t1018 = (int)(*(int*)((char*)(t1017)));
+        *(int*)((char*)(t1016)) = (int)(t1018);
+        t1019 = (int)(*(int*)((char*)(t1017) + 4));
+        *(int*)((char*)(t1016) + 4) = (int)(t1019);
+        t1020 = (int)(*(int*)((char*)(t1017) + 8));
+        *(int*)((char*)(t1016) + 8) = (int)(t1020);
     }
-    RBTreeInsert_009216a0(node, pos, &mHead, side);
-    ++mSize;
-    *out = node;
-    return out;
+    t1021 = (int)(t1006 + (int)4);
+    RBTreeInsert_009216a0((void*)t1015, (void*)t1002, (void*)t1021, t1011);
+    t1025 = (int)((int)(a4));
+    *(int*)(rp_self + 20) += (int)1;
+    *(int*)(rp_a4) = (int)(t1015);
+    return;
 }
 
 // @ 0x006b0530
-void* __stdcall FUN_006b0530(void* src)
+LockFreeNode* LockFreeQueue::MakeNode(const CacheChange* change)
 {
-    LockFreeNode* p = (LockFreeNode*)operator new[](0x20, "App", 0, 0, 0, 0);
-    if (src != 0) {
-        if (p == 0)
-            return 0;
-        p->mData[0] = ((int*)src)[0];
-        p->mData[1] = ((int*)src)[1];
-        p->mData[2] = ((int*)src)[2];
-        p->mData[3] = ((int*)src)[3];
-        p->mData[4] = ((int*)src)[4];
-        p->mNext.Init(0, 0);
-        return p;
-    }
-    if (p == 0)
-        return 0;
-    p->mData[0] = 0;
-    p->mData[4] = 0;
-    p->mData[1] = 0;
-    p->mData[2] = 0;
-    p->mData[3] = 0;
-    p->mNext.Init(0, 0);
-    return p;
+    if (change)
+        return new("App", 0, 0, 0, 0) LockFreeNode(*change);
+    return new("App", 0, 0, 0, 0) LockFreeNode();
 }
 
 // @ 0x006b05d0
@@ -911,38 +985,23 @@ bool __stdcall FUN_006b05d0(void* self)
 }
 
 // @ 0x006b0720
-AtomicPair* LockFreeQueue::AllocNode(AtomicPair* out, void* src)
+AtomicPair LockFreeQueue::AllocNode(const void* change)
 {
-    __int64 lhead = *(__int64*)&mFreeList;
-    __int64 head = AtomicRead64((volatile unsigned __int64*)&lhead);
-    while ((int)head != 0) {
-        LockFreeNode* h2 = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
-        __int64 lnext = *(__int64*)&h2->mNext;
-        __int64 next = AtomicRead64((volatile unsigned __int64*)&lnext);
-        __int64 lh = lhead;
-        __int64 expected = AtomicRead64((volatile unsigned __int64*)&lh);
-        unsigned hi = ((unsigned)((unsigned __int64)expected >> 32) | ((int)next >> 31)) + 1;
-        __int64 nv = ((__int64)hi << 32) | (unsigned)(int)next;
-        if (_InterlockedCompareExchange64((volatile __int64*)&mFreeList, nv, expected) == expected) {
-            AtomicPair scratch;
-            scratch.Init(0, 0);
-            LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
-            n->mNext = scratch;
-            if (src) {
-                LockFreeNode* d = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
-                for (int i = 0; i < 5; ++i)
-                    d->mData[i] = ((int*)src)[i];
-            }
-            out->lo = (int)lhead;
-            out->hi = (int)((unsigned __int64)lhead >> 32);
-            return out;
+    AtomicPair head;
+    for (;;) {
+        head = mFreeList;
+        if (!head.Node())
+            break;
+        AtomicPair next = head.Node()->mNext;
+        if (mFreeList.CompareAndSwap(next.Node(), head)) {
+            const AtomicPair empty(0, 0);
+            head.Node()->mNext = empty;
+            if (change)
+                head.Node()->mChange = *(const CacheChange*)change;
+            return head;
         }
-        lhead = *(__int64*)&mFreeList;
-        head = AtomicRead64((volatile unsigned __int64*)&lhead);
     }
-    void* node = FUN_006b0530(src);
-    out->Init((int)node, 0);
-    return out;
+    return AtomicPair(MakeNode((const CacheChange*)change), 0);
 }
 
 // @ 0x006b08a0
@@ -1024,13 +1083,35 @@ Queue_006b0900::Queue_006b0900()
     }
 }
 
+// @ 0x006b09b0
+void LockFreeQueue::Update(CacheEvent* change)
+{
+    AtomicPair node = AllocNode(change);
+    {
+        const AtomicPair empty(0, 0);
+        node.Node()->mNext = empty;
+    }
+    AtomicPair tail(0, 0);
+    for (;;) {
+        tail = mTail;
+        AtomicPair next = tail.Node()->mNext;
+        _ReadWriteBarrier();   // next belongs to tail only if tail is still last
+        if (mTail.Read() == tail.Read()) {
+            if (next.Node() == 0) {
+                if (tail.Node()->mNext.CompareAndSwap(node.Node(), next))
+                    break;
+            } else {
+                mTail.CompareAndSwap(next.Node(), tail);
+            }
+        }
+    }
+    mTail.CompareAndSwap(node.Node(), tail);
+}
+
 // @ 0x006b0ce0
 void ResourceCache::A(Key* e, int v)
 {
-    CacheEvent t;
-    t.lo = e->mInstance;
-    t.m08 = e->mType;
-    t.hi = e->mGroup;
+    CacheEvent t(*e);
     t.op = 1;
     t.extra = v;
     sub.Update(&t);
@@ -1039,24 +1120,14 @@ void ResourceCache::A(Key* e, int v)
 // @ 0x006b0d20
 void ResourceCache::B(Key* e)
 {
-    CacheEvent t;
-    t.op = 0;
-    t.lo = e->mInstance;
-    t.m08 = e->mType;
-    t.hi = e->mGroup;
-    t.extra = 0;
+    CacheEvent t(0, *e, 0);
     sub.Update(&t);
 }
 
 // @ 0x006b0d60
 void ResourceCache::C(Key* e)
 {
-    CacheEvent t;
-    t.op = 2;
-    t.lo = e->mInstance;
-    t.m08 = e->mType;
-    t.hi = e->mGroup;
-    t.extra = 0;
+    CacheEvent t(2, *e, 0);
     sub.Update(&t);
 }
 
@@ -1156,9 +1227,171 @@ __int64 CacheArea::Flush(Sink* pSink)
 }
 }  // namespace port_006b1000
 
+// An area's entries as the removal reads them: the running total, then a vector of (key, size).
+struct AreaEntry_s006b0b80 {
+  uint32_t mnInstance, mnType, mnGroup, mnSize;
+};
+struct AreaEntries_s006b0b80 {
+  uint32_t m00, m04;
+  uint64_t mnTotal;               // +0x08
+  AreaEntry_s006b0b80* mpBegin;   // +0x10
+  AreaEntry_s006b0b80* mpEnd;     // +0x14
+};
+
+// @ 0x006b0b80  drop the entry for a key, returning the change in size
+uint64_t AreaRec::AddFromStream(int* ev)
+{
+  const Key& k = *(const Key*)ev;
+  AreaEntries_s006b0b80* self = (AreaEntries_s006b0b80*)this;
+  AreaEntry_s006b0b80* end = self->mpEnd;
+  AreaEntry_s006b0b80* it = self->mpBegin;
+  if (it != end) {
+    do {
+      if (it->mnInstance == k.mInstance && it->mnType == k.mType && it->mnGroup == k.mGroup) {
+        uint32_t size = it->mnSize;
+        _ReadWriteBarrier();
+        AreaEntry_s006b0b80* last = self->mpEnd;
+        uint64_t result = (uint64_t)(-(int64_t)size);
+        ++it;
+        if (it < last) {
+          AreaEntry_s006b0b80* p = it - 1;
+          do { *p = *it; ++p; ++it; } while (it != last);
+        }
+        self->mpEnd = self->mpEnd - 1;
+        return result;
+      }
+      ++it;
+    } while (it != end);
+  }
+  return 0;
+}
+
 uint64_t AreaRec::SizeTaken(void* owner)
 {
     return ((port_006b1000::CacheArea*)this)->Flush((port_006b1000::Sink*)owner);
+}
+
+// @ 0x006b0e40
+void ResourceCache::ClearAreas()
+{
+  AreaMap* areas = &map;
+  ((WorldMapStorage*)areas)->DoNukeSubtree((eastl::rbtree_node_base*)areas->m0c);
+  areas->m08 = (uint32_t)&areas->head;
+  areas->m0c = 0;
+  *(uint8_t*)&areas->m10 = 0;
+  areas->size = 0;
+  areas->head = (uint32_t)&areas->head;
+  AreaListNode* anchor = &list;
+  while (anchor->mpNext != anchor) {
+    AreaRec* area = (*(AreaListNode* volatile*)&anchor->mpNext)->mpValue;
+    if (area != 0) {
+      FreeOwned(area->mpBuf);
+      operator delete[](area);
+    }
+    AreaListNode* node = anchor->mpNext;
+    node->mpPrev->mpNext = node->mpNext;
+    node->mpNext->mpPrev = node->mpPrev;
+    operator delete[](node);
+  }
+  m40 = 0;
+  mb15 = 1;
+}
+
+// The lifted record reader (0x006b13b0) is a __fastcall function; this calls it as the member it was.
+struct ReadStreamCall_s006b14f0 {
+  union {
+    bool (__fastcall* mpFunction)(char*, int, int);
+    bool (ResourceCache::* mpMember)(EA::IO::IStream*);
+  };
+};
+extern "C" bool __fastcall FUN_006b13b0(char* self, int edx_unused, int a4);
+
+struct AutoRecord_s006b14f0 {
+  EA::ResourceMan::Record* mpRecord;
+  AutoRecord_s006b14f0() : mpRecord(0) {}
+  ~AutoRecord_s006b14f0() { if (mpRecord != 0) mpRecord->Release(); }
+};
+
+// @ 0x006b14f0
+void ResourceCache::Load()
+{
+  ClearAreas();
+  AutoRecord_s006b14f0 record;
+  Key key(0x2e5a9763, 0x2e5a9763, 0);
+  if (((EA::ResourceMan::Database*)m0c)->OpenRecord(key, &record.mpRecord, 1, 3, 1, 0)) {
+    ReadStreamCall_s006b14f0 read;
+    read.mpFunction = FUN_006b13b0;
+    if (!(this->*read.mpMember)(record.mpRecord->GetStream())) {
+      ClearAreas();
+    }
+    record.mpRecord->RecordClose();
+  }
+}
+
+void EAFreeNothrow(void* p) throw(); // 0x00f47380
+
+// The save area of a group, without the group's second byte.
+inline uint32_t AreaGroupMasked(uint32_t group)
+{
+  if ((group & 0xc0000000u) == 0x40000000u)
+    return (AreaGroup(group)) & 0xffff00ffu;
+  return 0;
+}
+
+// The keys of a database (eastl::vector<Key, sp_vector_allocator>: the block's header word tells whether it is owned).
+struct KeyList_s006b15b0 {
+  Key* mpBegin;
+  Key* mpEnd;
+  Key* mpCapacity;
+  uint32_t mAllocator[2];
+  KeyList_s006b15b0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~KeyList_s006b15b0()
+  {
+    if (mpBegin != 0 && ((EaHeader*)mpBegin)[-1].mRefCount != 0)
+      EAFreeNothrow(mpBegin);
+  }
+};
+
+inline AreaEntry_s006b0b80* FindEntry(AreaRec* area, const Key& key)
+{
+  AreaEntries_s006b0b80* entries = (AreaEntries_s006b0b80*)area;
+  AreaEntry_s006b0b80* end = entries->mpEnd;
+  AreaEntry_s006b0b80* it = entries->mpBegin;
+  for (; it != end; ++it)
+    if (it->mnInstance == key.mInstance && it->mnType == key.mType && it->mnGroup == key.mGroup)
+      break;
+  return it;
+}
+
+// @ 0x006b15b0
+// Adds the records of the database that no area lists yet.
+void ResourceCache::Refresh()
+{
+  KeyList_s006b15b0 keys;
+  ((EA::ResourceMan::Database*)m0c)->GetKeyList((eastl::vector<Key, eastl::sp_vector_allocator>*)&keys, 0);
+  for (Key *it = keys.mpBegin, *last = keys.mpEnd; it != last; ++it) {
+    const Key& key = *it;
+    if (key.mType == 0x2e5a9763)
+      continue;
+    uint64_t instance = key.mInstance;
+    uint64_t areaKey = AreaGroupMasked(key.mGroup);
+    areaKey = (areaKey << 32) | instance;
+    AreaIterator position = FindArea(areaKey);
+    if (position == end()) {
+      AreaIterator added;
+      position = *InsertKey(&added, areaKey);
+    }
+    AreaRec* area = position != end() ? *position : 0;
+    if (FindEntry(area, key) == ((AreaEntries_s006b0b80*)area)->mpEnd) {
+      AutoRecord_s006b14f0 record;
+      if (((EA::ResourceMan::Database*)m0c)->OpenRecord(key, &record.mpRecord, 1, 6, 1, 0)) {
+        m40 += area->AddFromEvent((int*)&key, record.mpRecord->GetStream()->GetSize());
+        record.mpRecord->RecordClose();
+        SpliceArea(&list, position);
+        mb15 = 1;
+      }
+    }
+  }
 }
 
 // @ 0x006b17a0
@@ -1200,7 +1433,7 @@ void ResourceCache::Shutdown()
     StartJob();
     FlushStream();
   }
-  Clear();
+  ClearAreas();
   RefObj* s = stream;
   if (s != 0) {
     stream = 0;
@@ -1211,76 +1444,70 @@ void ResourceCache::Shutdown()
 // @ 0x006b18c0
 void ResourceCache::Notify(CacheEvent* ev)
 {
-  uint32_t* p = (uint32_t*)ev + 1;
-  Key8 key;
-  key.lo = p[0];
-  key.hi = (p[2] & 0xc0000000u) == 0x40000000u ? (p[2] & 0xc0ff0000u) : 0;
-  AreaMapNode* node;
-  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
-  AreaListNode* it = &list;
-  if (node != (AreaMapNode*)&map.head) {
-    it = (AreaListNode*)node->mpValue;
-  }
-  if (ev->op == 0) {
-    if (it != &list) {
+  const Key& key = ev->key;
+  uint64_t areaKey = MakeAreaKey(key);
+  AreaIterator it = FindArea(areaKey);
+  switch (ev->op) {
+  case 0:
+    if (it != end())
       Touch(it);
-    }
-    return;
-  }
-  if (ev->op == 1) {
-    if (it == &list) {
-      AreaListNode* added;
-      it = *(AreaListNode**)InsertKey((void**)&added, key.lo, key.hi);
+    break;
+  case 1: {
+    if (it != end()) {
+      Touch(it);
     } else {
-      Touch(it);
+      AreaIterator added;
+      it = *InsertKey(&added, areaKey);
     }
-    AreaRec* area = it == &list ? 0 : it->mpValue;
-    m40 += area->AddFromEvent((int*)p, ev->extra);
-    return;
+    AreaRec* area = it != end() ? *it : 0;
+    m40 += area->AddFromEvent((int*)&key, ev->extra);
+    break;
   }
-  if (ev->op == 2 && it != &list) {
-    m40 += it->mpValue->AddFromStream((int*)p);
+  case 2:
+    if (it != end())
+      m40 += (*it)->AddFromStream((int*)&key);
+    break;
   }
 }
 
-// @ 0x006b19e0
-void ResourceCache::ReleaseArea(AreaListNode* it)
+// eastl::list::erase(position): the iterator is passed by value
+static inline void EraseArea(AreaIterator position)
 {
-  AreaRec* area;
-  if (it == &list) {
-    area = 0;
-  } else {
-    area = it->mpValue;
-  }
-  Key8 key;
-  key.hi = area->m04;
-  key.lo = area->m00;
-  m40 -= area->SizeTaken(m0c);
-  AreaMapNode* node;
-  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
-  if (node != (AreaMapNode*)&map.head) {
-    --map.size;
-    RBTreeIncrement((RBNode*)node);
-    eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&map.head);
-    operator delete[](node);
-  }
-  AreaListNode* p = it->mpNext->mpPrev;
+  position.mpNode = position.mpNode->mpNext;
+  AreaListNode* p = position.mpNode->mpPrev;
   p->mpPrev->mpNext = p->mpNext;
   p->mpNext->mpPrev = p->mpPrev;
   operator delete[](p);
+}
+
+// @ 0x006b19e0
+void ResourceCache::ReleaseArea(AreaIterator position)
+{
+  AreaRec* area = (position.mpNode != &list) ? position.mpNode->mpValue : 0;
+  Key8 key;
+  key.lo = area->m00;
+  key.hi = area->m04;
+  m40 -= area->SizeTaken(m0c);
+  AreaMapNode* node;
+  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
+  if (node != map.End()) {
+    map.EraseNode(node);
+  }
+  EraseArea(position);
   FreeOwned(area->mpBuf);
   operator delete[](area);
   mb15 = 1;
 }
 
-// Destruction view of ResourceCache (0x006b1ab0)
+// Destruction view of ResourceCache (0x006b1ab0); the constructors serve the construction view (0x006b0c00)
 struct CacheMgrBaseA { virtual void a0() = 0; ~CacheMgrBaseA() {} };
 struct CacheMgrBaseB { virtual void b0() = 0; ~CacheMgrBaseB() {} uint32_t m08; };
-struct CacheMgrOwner { OwnerObj* p; ~CacheMgrOwner() { if (p) p->ref.Release(); } };
+struct CacheMgrOwner { OwnerObj* p; CacheMgrOwner(OwnerObj* a) : p(a) { if (a) a->ref.AddRef(); } ~CacheMgrOwner() { if (p) p->ref.Release(); } };
 struct CacheMgrMap : AreaMap { ~CacheMgrMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)m0c); } };
 void EAFreeNothrow(void* p) throw(); // 0x00f47380
 struct CacheMgrList {
   AreaListNode anchor;
+  CacheMgrList() { anchor.mpNext = &anchor; anchor.mpPrev = &anchor; }
   ~CacheMgrList()
   {
     AreaListNode* it = anchor.mpNext;
@@ -1291,9 +1518,9 @@ struct CacheMgrList {
     }
   }
 };
-struct CacheMgrStream { IStream* p; ~CacheMgrStream() { if (p) p->Release(); } };
+struct CacheMgrStream { IStream* p; CacheMgrStream() : p(0) {} ~CacheMgrStream() { if (p) p->Release(); } };
 struct CacheMgrJobOps { }; // 0x00690120
-struct CacheMgrJob { CacheMgrJobOps* p; ~CacheMgrJob() { if (p) ((SP::cJob*)p)->Release(); } };
+struct CacheMgrJob { CacheMgrJobOps* p; CacheMgrJob() : p(0) {} ~CacheMgrJob() { if (p) ((SP::cJob*)p)->Release(); } };
 struct CacheMgrSub { uint32_t d[4]; ~CacheMgrSub() throw() { ((LockFreeQueue*)this)->Drain(); } };
 struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
   CacheMgrOwner   mOwner;   // +0x0c
@@ -1312,6 +1539,78 @@ struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
   ~ResourceCacheDtor();
 };
 
+// Construction view of ResourceCache: two bases with a vtable each, then the members in order.
+struct CacheCtorBaseA_s006b0c00 {
+  uint32_t vt0;
+  CacheCtorBaseA_s006b0c00() { vt0 = (uint32_t)g_14095cc; }
+  ~CacheCtorBaseA_s006b0c00() { vt0 = (uint32_t)g_14095cc; }
+};
+struct CacheCtorBaseB_s006b0c00 {
+  uint32_t vt1;
+  long mnRefCount;
+  CacheCtorBaseB_s006b0c00() { vt1 = (uint32_t)&vtbl_RefObjBase; long* p = &mnRefCount; _InterlockedExchange(p, 0); }
+  ~CacheCtorBaseB_s006b0c00() { vt1 = (uint32_t)&vtbl_RefObjBase; }
+};
+// The map's anchor node is zeroed as a block before it is linked to itself.
+struct MapAnchor_s006b0c00 {
+  void* right; void* left; void* parent; uint32_t color;
+  MapAnchor_s006b0c00() { memset(&left, 0, 12); }
+};
+struct Map_s006b0c00 {
+  uint8_t compare;              // +0x00
+  MapAnchor_s006b0c00 anchor;   // +0x04
+  uint32_t size;                // +0x14
+  uint32_t allocator;           // +0x18
+  Map_s006b0c00()
+  {
+    anchor.right = &anchor;
+    anchor.left = &anchor;
+    anchor.parent = 0;
+    *(uint8_t*)&anchor.color = 0;
+    size = 0;
+  }
+  ~Map_s006b0c00() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)anchor.parent); }
+};
+struct ResourceCache_s006b0c00 : CacheCtorBaseA_s006b0c00, CacheCtorBaseB_s006b0c00 {
+  CacheMgrOwner   mOwner;   // +0x0c
+  uint32_t m10;             // +0x10
+  uint8_t  mb14, mb15;      // +0x14
+  Map_s006b0c00   map;      // +0x18
+  CacheMgrList    list;     // +0x34
+  uint64_t m40, mLimit;     // +0x40
+  uint32_t m50;             // +0x50
+  CacheMgrStream  stream;   // +0x54
+  CacheMgrJob     job;      // +0x58
+  uint32_t m5c;             // +0x5c
+  Queue_006b0900  sub;      // +0x60
+  __declspec(noinline) ResourceCache_s006b0c00(int a, int b);
+  static OwnerObj* SetVtables(ResourceCache_s006b0c00* c, int a)
+  {
+    c->vt0 = (uint32_t)&vtbl_CacheMgrA;
+    c->vt1 = (uint32_t)&vtbl_CacheMgrB;
+    return (OwnerObj*)a;
+  }
+  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line)
+  {
+    return ::operator new[](n, pName, flags, debugFlags, pFile, line);   // 0x00f473a0
+  }
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
+};
+
+// @ 0x006b0c00
+ResourceCache_s006b0c00::ResourceCache_s006b0c00(int a, int b)
+  : mOwner(SetVtables(this, a)), m10(b), mb14(0), mb15(0), m40(0), mLimit(0), m50(9000)
+{
+}
+
+struct IRef6;
+
+// @ 0x006b0ed0
+IRef6* LRUCacheCreate(void* db, uint32_t arg)
+{
+  return (IRef6*)new ("App/LRUCache", 0, 0, 0, 0) ResourceCache_s006b0c00((int)db, arg);
+}
+
 // @ 0x006b1ab0
 ResourceCacheDtor::~ResourceCacheDtor()
 {
@@ -1329,32 +1628,25 @@ struct TraceScope {
 void ResourceCache::Update()
 {
   CacheEvent ev;
-  ev.lo = 0;
-  ev.m08 = 0;
-  ev.hi = 0;
   if (sub.Pop(&ev)) {
     do {
       Notify(&ev);
     } while (sub.Pop(&ev));
   }
   int limit = ((SP::cDirectPropertyList*)SP::sAppProperties)->GetIntProperty(m10);
-  mLimit = __allmul(limit, limit >> 31, 0x100000, 0);
-  if (mLimit != 0) {
-    do {
-      if (m40 <= mLimit) {
+  mLimit = (long long)limit * 0x100000;
+  while (mLimit != 0 && m40 > mLimit) {
+    if (list.mpNext == &list) {
+      m40 = 0;
+    } else {
+      AreaListNode* it = list.mpNext;
+      void* owner = m0c;
+      if (it->mpValue->CanRelease(owner)) {
+        Touch(AreaIterator(it));
         break;
       }
-      if (list.mpNext == &list) {
-        m40 = 0;
-      } else {
-        AreaListNode* it = list.mpNext;
-        if (it->mpValue->CanRelease(m0c)) {
-          Touch(it);
-          break;
-        }
-        ReleaseArea(it);
-      }
-    } while (mLimit != 0);
+      ReleaseArea(AreaIterator(it));
+    }
   }
   TraceScope guard;
   {
@@ -1383,11 +1675,254 @@ void ResourceCache::Update()
           SP::cJob* nj = job;
           nj->mpCallback = &gJobFunc;
           nj->mpCallbackData = this;
-          job->mThreadAffinity = 4;
+          nj = job;
+          nj->mThreadAffinity = 4;
           job->Resume();
           mb15 = 0;
         }
       }
     }
   }
+}
+
+// @ 0x0120e230 __unwindfunclet$?Open@CacheDatabaseAdapter@@QAE_NHPAPAURecordAdapter@@HHHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006b0130)
+
+// 0x006b0f40: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+struct C_007efb70 { void FUN_007efb70(unsigned int, unsigned int); };
+
+// @ 0x006b0f40
+extern "C" __int64 __fastcall FUN_006b0f40(char* self, int edx_unused, int a4, int a8)
+{
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1017;
+    int v_l16[4];
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1024;
+    __int64 t1;
+    int t1036;
+    __int64 t12;
+    __int64 t13;
+    __int64 t15;
+    __int64 t14;
+    t1006 = (int)((int)(self)); int& t1006_r = t1006;
+    t1007 = (int)(*(int*)((char*)(t1006_r) + 16));
+    t1009 = (int)(t1006_r + (int)16);
+    if (t1007 != ((int)((int)(*(int*)((char*)(t1006_r) + 20))))) {
+        t1010 = (int)(*(int*)((char*)((int)(a4))));
+        do {
+            if (!((int)*(int*)((char*)(t1007)) == t1010 && (t1011 = (int)(*(int*)((char*)(t1007) + 4)), (t1011 == (int)*(int*)((char*)((int)(a4)) + 4) && (t1012 = (int)(*(int*)((char*)(t1007) + 8)), t1012 == (int)*(int*)((char*)((int)(a4)) + 8)))))) {
+                t1007 = (int)(t1007 + (int)16);
+            } else {
+                t1020 = (int)(*(int*)((char*)(t1007) + 12));
+                t1024 = (int)((int)(a8));
+                t1 = (__int64)((__int64)((unsigned int)(t1024)) - (__int64)((unsigned int)(t1020)));
+                *(int*)((char*)(t1007) + 12) = (int)((int)(a8));
+                *(__int64*)((char*)(t1006_r) + 8) += t1;
+                return (__int64)(t1);
+            }
+        } while (t1007 != ((int)((int)(*(int*)((char*)(t1006_r) + 20)))));
+    }
+    t1013 = (int)(*(int*)((char*)((int)(a4))));
+    t1014 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    t1015 = (int)(*(int*)((char*)((int)(a4)) + 8));
+    (*(int*)&v_l16[3]) = (int)((int)(a8));
+    t1017 = (int)(*(int*)((char*)(t1009) + 4));
+    (*(int*)&v_l16[0]) = (int)(t1013);
+    (*(int*)&v_l16[1]) = (int)(t1014);
+    (*(int*)&v_l16[2]) = (int)(t1015);
+    if ((unsigned int)(t1017) < (unsigned int)*(int*)((char*)(t1009) + 8)) {
+        t1018 = (int)(t1017 + (int)16);
+        *(int*)((char*)(t1009) + 4) = (int)(t1018);
+        if (t1017 != (int)0) {
+            t1019 = (int)((*(int*)&v_l16[3]));
+            *(int*)((char*)(t1017)) = (int)(t1013);
+            *(int*)((char*)(t1017) + 4) = (int)(t1014);
+            *(int*)((char*)(t1017) + 8) = (int)(t1015);
+            *(int*)((char*)(t1017) + 12) = (int)(t1019);
+        }
+    } else {
+        ((C_007efb70*)(t1009))->FUN_007efb70((unsigned int)(t1017), (unsigned int)(((int)((int)&v_l16))));
+    }
+    t1036 = (int)((int)0);
+    *(__int64*)((char*)(t1006_r) + 8) += (__int64)((unsigned int)(a8));
+    t12 = (__int64)((unsigned int)(t1036));
+    t13 = (__int64)(t12 << (int)32);
+    t15 = (__int64)((unsigned int)(a8));
+    t14 = (__int64)(t13 | t15);
+    return (__int64)(t14);
+}
+
+// 0x006b13b0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream *, unsigned __int64 *, unsigned int, int); } }
+struct il2c_fr0 {
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16[2];
+    int v_l8[2];
+};
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual int s10(int, int);
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+
+struct C_006b0da0 { void FUN_006b0da0(unsigned int, unsigned int, unsigned int); };
+struct C_006b1200 { int FUN_006b1200(unsigned int, unsigned int, unsigned int); };
+
+// @ 0x006b13b0
+extern "C" bool __fastcall FUN_006b13b0(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1015;
+    int t1016;
+    int t1019;
+    int t1020;
+    int t1023;
+    int t1024;
+    int t1027;
+    int t1028;
+    int t1033;
+    int t1034;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1050;
+    int t1051;
+    int t1052;
+    int t1053;
+    int t1054;
+    int t1055;
+    bool t1061;
+    bool t1064;
+    il2c_fr0 fr0;
+    t1001 = (int)((int)(a4));
+    t1003 = (int)((int)&fr0.v_l28);
+    t1005 = (int)((int)(self));
+    t1006 = (int)((int)::EA::IO::ReadInt32((EA::IO::IStream *)(t1001), (int *)(t1003), (unsigned int)((int)1), (int)((int)0)));
+    if ((unsigned char)(t1006) != (unsigned char)0) {
+        if (fr0.v_l28 == (int)1280464177) {
+            t1009 = (int)((int)&fr0.v_l24);
+            t1010 = (int)((int)::EA::IO::ReadInt32((EA::IO::IStream *)(t1001), (int *)(t1009), (unsigned int)((int)1), (int)((int)0)));
+            if ((unsigned char)(t1010) != (unsigned char)0) {
+                t1015 = (int)(t1001);
+                t1016 = (int)((il2c_vc0*)(t1015))->s7();
+                t1019 = (int)(fr0.v_l24);
+                t1020 = (int)(t1019 + (int)4);
+                if ((unsigned int)(t1016) >= (unsigned int)(t1020)) {
+                    t1023 = (int)(t1001);
+                    t1024 = (int)((il2c_vc1*)(t1023))->s10((int)(t1019), (int)((int)0));
+                    if ((unsigned char)(t1024) != (unsigned char)0) {
+                        t1027 = (int)((int)&a4);
+                        t1028 = (int)((int)::EA::IO::ReadInt32((EA::IO::IStream *)(t1001), (int *)(t1027), (unsigned int)((int)1), (int)((int)0)));
+                        if ((unsigned char)(t1028) != (unsigned char)0) {
+                            t1033 = (int)(t1001);
+                            t1034 = (int)((il2c_vc2*)(t1033))->s11();
+                            t1037 = (int)((int)(a4));
+                            if ((unsigned int)(t1034) >= (unsigned int)(t1037)) {
+                                if (t1037 != (int)0) {
+                                    do {
+                                        if ((unsigned int)(t1037) < (unsigned int)8) {
+                                            t1064 = false;
+                                            return (bool)(t1064);
+                                        }
+                                        t1038 = (int)(t1037 - (int)8);
+                                        *(int*)&(a4) = (int)(t1038);
+                                        t1039 = (int)((int)&fr0.v_l16);
+                                        t1040 = (int)((int)::EA::IO::ReadUint64((EA::IO::IStream *)(t1001), (unsigned __int64 *)(t1039), (unsigned int)((int)1), (int)((int)0)));
+                                        if ((unsigned char)(t1040) == (unsigned char)0) {
+                                            t1064 = false;
+                                            return (bool)(t1064);
+                                        }
+                                        t1043 = (int)((*(int*)&fr0.v_l16[1]));
+                                        t1044 = (int)((*(int*)&fr0.v_l16[0]));
+                                        t1045 = (int)((int)&fr0.v_l20);
+                                        t1046 = (int)(t1005);
+                                        ((C_006b0da0*)(t1046))->FUN_006b0da0((unsigned int)(t1045), (unsigned int)(t1044), (unsigned int)(t1043));
+                                        t1050 = (int)(fr0.v_l20);
+                                        t1051 = (int)(t1005 + (int)52);
+                                        if (t1050 != t1051) {
+                                            t1052 = (int)(*(int*)((char*)(t1050) + 8));
+                                        } else {
+                                            t1052 = (int)((int)0);
+                                        }
+                                        t1053 = (int)((int)&fr0.v_l8);
+                                        t1054 = (int)((int)&a4);
+                                        t1055 = (int)((C_006b1200*)(t1052))->FUN_006b1200((unsigned int)(t1001), (unsigned int)(t1054), (unsigned int)(t1053));
+                                        if ((unsigned char)(t1055) == (unsigned char)0) {
+                                            t1064 = false;
+                                            return (bool)(t1064);
+                                        }
+                                        *(__int64*)((char*)(t1005) + 64) += (*(__int64*)&fr0.v_l8);
+                                        t1037 = (int)((int)(a4));
+                                    } while (t1037 != (int)0);
+                                }
+                                t1061 = true;
+                                return (bool)(t1061);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    t1064 = false;
+    return (bool)(t1064);
 }

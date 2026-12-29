@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0081a790  -  stub: placeholder body (ours 3 bytes, retail 419 bytes); needs real source. Was noted as complete: cSPUIPieMenu::get_unused_item: deque growth (PieItemFull ctor 0x818820 / copy-ctor 0x818650 / dtor 0x819880, ItemVec::DoInsertValue 0x81a510, cSPUIPieMenuItem::Init 0x8198f0) + unused-slot scan; chk diff 397 (size 433 vs 419); equiv WEAK 316/400 valid (44.1% cov, need 60%)

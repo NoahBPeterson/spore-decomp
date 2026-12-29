@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
+#include "EA/IO/IStream.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
@@ -134,7 +135,8 @@ struct WFixed {
 struct VecBuf {
     int* b; int* e; int* c;
     uint32_t padc, pad10;                    // allocator (0x14-byte object)
-    int* Init(uint32_t n, void* tag);
+    __declspec(noinline) int* Init(uint32_t n, void* tag);
+    VecBuf(uint32_t n, void* tag) { Init(n, tag); }
     ~VecBuf() { if (b && b[-1]) EASTL_dealloc(b); }
 };
 void __cdecl SHA1(const void* data, int len, void* md);                            // 0x0117b180
@@ -311,7 +313,16 @@ bool ReadPropRecords(void* src, int dflt) {
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void* p) throw(...); } }  // UTFSpore_Win32/ZoneObject.cpp
 struct IRefSub { virtual void AddRef(); virtual void Release(); };
 struct DPFile {
-    void* vtbl;          // +0
+    virtual void v0();
+    virtual bool Init();                                   // +0x04
+    virtual bool Shutdown();                               // +0x08
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual bool Open(int access, int disposition, int a3);   // +0x18
+    virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void SetLocation(const wchar_t* pPath);        // +0x2c
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void SetStream(void* pStream);                 // +0x50
     IRefSub sub;         // +4
     char pad08[0x388 - 8];
     DPFile(const wchar_t* path, void* alloc);                                   // 0x008d9f80
@@ -328,7 +339,7 @@ struct RefGuard {
     ~RefGuard();
 };
 struct WPath {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; int mAllocator;
     WPath(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
     ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
     WPath& operator+=(const wchar_t* s) {
@@ -339,26 +350,27 @@ struct WPath {
         return *this;
     }
 };
+extern "C" wchar_t g_emptyW[];   // 0x01667bac (shared 1-wchar empty buffer)
 struct WEmpty {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
-    WEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; int mAllocator;
+    WEmpty() : mpBegin(g_emptyW), mpEnd(g_emptyW), mpCap(g_emptyW + 1) {}
     ~WEmpty() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 void __cdecl SPNameFromKeyW(const ResKey* key, void* outStr, const wchar_t* sfx);   // 0x0068d0d0
 bool ReadPropRecords(void* src, int dflt);   // 0x006866f0
-inline RefGuard::RefGuard(DPFile* q) : p(q) { p->sub.AddRef(); }
-inline RefGuard::~RefGuard() { p->sub.Release(); }
+inline RefGuard::RefGuard(DPFile* q) : p(q) { if (p) p->sub.AddRef(); }
+inline RefGuard::~RefGuard() { if (p) p->sub.Release(); }
 // ---- items of slice s006860e0 end
 
 // ---- items of slice s006870a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char __cdecl FUN_00685710(const wchar_t*, void*);       // 0x0685710
+bool FUN_00685710(int root, void** context);             // 0x0685710
 extern "C" int g_count = -1;                    // 0x0152b348
 extern "C" char* g_array;                   // 0x015fea00
 extern "C" char* g_arrayEnd = 0;                // 0x015fea04
-extern "C" void  FUN_00685770(void*, const wchar_t*, int);         // 0x00685770
+struct IDatabaseOwner_s0068_4ee0;
+bool FUN_00685770(IDatabaseOwner_s0068_4ee0* owner, const wchar_t* path, int flag);   // 0x00685770
 extern "C" wchar_t g_emptyW[];   // 0x01667bac (shared 1-wchar empty buffer)
 typedef char (__cdecl *PkgFilter)(const wchar_t*, void*);
-extern "C" int  __cdecl RegisterPackages(void*, const void*, PkgFilter, void*, int); // 0x06872f0
 struct Elem28 {
     uint8_t flag;
     uint8_t pad[3];
@@ -601,66 +613,88 @@ extern "C" int OpenRecordAsStream(int arg, int* pOut)
 // @ 0x00686520
 __declspec(noinline) unsigned char DecodeRecord(void* rd, uint32_t key, uint32_t size, uint8_t flag)
 {
-    uint32_t b0, b1, ver, zero, n0, n1;
-    if (EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&ver, 1, 0) && EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&zero, 1, 0) && zero == 0) {
-        flag = 0;
-        EA::IO::ReadUint16((EA::IO::IStream*)rd, (unsigned short*)&b0, 1, 0);
-        EA::IO::ReadUint16((EA::IO::IStream*)rd, (unsigned short*)&b1, 1, 0);
-        EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&n0, 1, 0);
-        EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&n1, 1, 0);
+    EA::IO::IStream* stream = (EA::IO::IStream*)rd;
+    uint16_t b0, b1;
+    int ver, zero;
+    uint32_t n0, n1;
+    unsigned char result = flag;
+    if (EA::IO::ReadInt32(stream, &ver, 1, 0) && EA::IO::ReadInt32(stream, &zero, 1, 0) && zero == 0) {
+        result = 0;
+        EA::IO::ReadUint16(stream, &b0, 1, 0);
+        EA::IO::ReadUint16(stream, &b1, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&n0, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&n1, 1, 0);
         uint32_t sz = n0 * n1;
         if (sz == size) {
-            VecBuf data;
-            data.Init(sz, &flag);
-            if (((int (__thiscall*)(void*, void*, int))VT(rd)[0x30 / 4])(rd, data.b, (int)sz) == (int)sz) {
-                int m = -((int (__thiscall*)(void*, int))VT(rd)[0x24 / 4])(rd, 2);
+            VecBuf data(sz, &flag);
+            if (stream->Read(data.b, sz) == (int)sz) {
+                int m = -stream->GetPosition((EA::IO::PositionType)2);
                 {
-                    VecBuf sig;
-                    sig.Init((uint32_t)m, &flag);
-                    ((int (__thiscall*)(void*, void*, int))VT(rd)[0x30 / 4])(rd, sig.b, m);
+                    VecBuf sig((uint32_t)m, &flag);
+                    stream->Read(sig.b, m);
                     unsigned char digest[20];
                     SHA1(sig.b, m, digest);
                     RSAKey* rsa = (RSAKey*)FUN_01179f50();
                     rsa->n = BN_bin2bn((const void*)key, (int)size, 0);
                     BN_dec2bn(&rsa->e, "65537");
                     if (RSA_verify(0x40, digest, 0x14, data.b, sz, rsa) != 0)
-                        flag = 1;
+                        result = 1;
                 }
             }
         }
     }
-    ((void (__thiscall*)(void*, int, int))VT(rd)[0x28 / 4])(rd, 0, 0);
-    return flag;
+    stream->SetPosition(0, (EA::IO::PositionType)0);
+    return result;
 }
 
 // @ 0x006866f0
 static inline void* RecStream(void* r)
 { return ((void* (__thiscall*)(void*))VT(r)[0x18 / 4])(r); }
 
+struct PackageRecord {                    // an opened record
+    virtual void v0(); virtual void v1();
+    virtual void Release();               // +0x08
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void* GetStream();            // +0x18
+};
+struct PackageRecordRef {
+    PackageRecord* p;
+    PackageRecordRef() : p(0) {}
+    ~PackageRecordRef() { if (p) p->Release(); }   // 0x0069d350
+};
+struct PackageSource {                    // the database the record is read from
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual const wchar_t* GetLocation(); // +0x28
+    virtual void v11(); virtual void v12();
+    virtual bool OpenRecord(const ResKey* key, PackageRecord** ppRecord, int a3, int a4, int a5, int a6);   // +0x34
+};
+
 // @ 0x00686d90
 bool OpenPackageRecord(const ResKey* key, void* src, DPFile** pOut, int dflt, bool process)
 {
-    RecPtr rec;
-    if (SrcOpen(src, (void*)key, &rec.p)) {
-    DPFile* dpf = new ("App/DatabasePackedFile", 0, 0, 0, 0) DPFile(0, 0);
-    if (dpf)
-        dpf->sub.AddRef();
-    RefGuard guard(dpf);
-    *pOut = dpf;
-    bool result = ((bool (__thiscall*)(void*))VT(dpf)[1])(dpf);
-    WPath path(((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src));
+    PackageRecordRef rec;
+    if (((PackageSource*)src)->OpenRecord(key, &rec.p, 1, 6, 1, 0)) {
+    DPFile* const file = new ("App/DatabasePackedFile", 0, 0, 0, 0) DPFile(0, 0);
+    RefGuard guard(file);
+    file->sub.AddRef();
+    *pOut = file;
+    bool result = file->Init();
+    WPath path(((PackageSource*)src)->GetLocation());
     WEmpty name;
     SPNameFromKeyW(key, &name, 0);
     path += kSlash;
-    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)((unsigned short const*)name.mpBegin), (unsigned short const*)((unsigned short const*)name.mpEnd));
-    ((void (__thiscall*)(void*, const wchar_t*))VT(dpf)[0x2c / 4])(dpf, path.mpBegin);
-    ((void (__thiscall*)(void*, void*))VT(dpf)[0x50 / 4])(dpf, RecStream(rec.p));
-    if (((bool (__thiscall*)(void*, int, int, int))VT(dpf)[0x18 / 4])(dpf, 1, 3, 0)) {
-        if (process)
-            ReadPropRecords(dpf, dflt);
+    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)name.mpBegin, (unsigned short const*)name.mpEnd);
+    file->SetLocation(path.mpBegin);
+    file->SetStream(rec.p->GetStream());
+    if (file->Open(1, 3, 0)) {
+        if (process) {
+            ReadPropRecords(file, dflt);
+            return result;
+        }
     } else {
         result = false;
-        ((void (__thiscall*)(void*))VT(dpf)[2])(dpf);
+        file->Shutdown();
     }
     return result;
     }
@@ -882,7 +916,7 @@ extern "C" bool RegisterPackagesDef(void* mgr, const wchar_t* base, PkgFilter cb
 // @ 0x00687590
 extern "C" void Thunk_687590(void* a, void* b, int c)
 {
-    RegisterPackages(a, b, 0, 0, c);
+    RegisterPackagesDef(a, (const wchar_t*)b, 0, 0, c);
 }
 
 // @ 0x006875b0
@@ -897,7 +931,7 @@ extern "C" void IteratePackages(void* param)
                 case 1: flag = 1; break;
                 case 2: flag = 100; break;
                 }
-                RegisterPackages(param, *(void* volatile*)(e + 8), 0, 0, flag);
+                RegisterPackagesDef(param, *(const wchar_t* volatile*)(e + 8), 0, 0, flag);
             }
             ++i;
         } while (i <= g_count);
@@ -989,12 +1023,18 @@ struct DatabaseBase_00687610 {
     virtual void Slot5();
     virtual bool Open(int access, int sharing, int flags);   // +0x18
 };
-struct DirectoryFiles_00687610 : DatabaseBase_00687610, DatabaseCount_00687610 {
+namespace EA { namespace ResourceMan {
+class DatabaseDirectoryFiles : public DatabaseBase_00687610, public DatabaseCount_00687610 {   // defined in UTFSpore_Win32/DatabaseDirectoryFiles.cpp
+public:
     int mData[0x58];
-    DirectoryFiles_00687610(const wchar_t* directory, int flags);   // 0x008d7400
-    static void* operator new(size_t, const char*, int, int, int, int);         // 0x00926020
-    static void operator delete(void*, const char*, int, int, int, int);       // 0x00926060
+    DatabaseDirectoryFiles(const wchar_t* location, EA::Allocator::ICoreAllocator* allocator);   // 0x008d7400
+    static void* operator new(size_t size, const char* name, int flags, int debugFlags, int file, int line)   // 0x00926020
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, (const char*)file, line);
+    }
+    static void operator delete(void* p, const char*, int, int, int, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
 };
+}}
 struct ResourceManager_00687610 {
     virtual void Slot0();
     virtual void Slot1();
@@ -1059,17 +1099,17 @@ extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char fla
         preloadLevel = level + 1;
         priority = level + 2;
     }
-    RegisterPackages(manager, base, &FUN_00685710, &context, level);
+    RegisterPackagesDef(manager, base, (PkgFilter)&FUN_00685710, &context, level);
 
     TextW_00687610 path(base);
     path.append(L"Preload.package");
-    FUN_00685770(manager, path.c_str(), preloadLevel);
+    FUN_00685770((IDatabaseOwner_s0068_4ee0*)manager, path.c_str(), preloadLevel);
 
     SP::sAppProperties->BoolProp(0xce1c9372);
     const wchar_t* const directory = SP::GetDirFromID(0xa0214f);
     const int directoryPriority = priority + 100;
     if (EA::IO::Directory::Exists(directory)) {
-        Ref_00687610<DirectoryFiles_00687610> files(new ("App", 0, 0, 0, 0) DirectoryFiles_00687610(directory, 0));
+        Ref_00687610<EA::ResourceMan::DatabaseDirectoryFiles> files(new ("App", 0, 0, 0, 0) EA::ResourceMan::DatabaseDirectoryFiles(directory, 0));
         files->Initialise();
         if (files->Open(1, 6, 0)) {
             manager->AddExtension(0xb1b104, L"prop");
@@ -1084,7 +1124,19 @@ extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char fla
 
 // Declarations the functions below use (from _at_00680000.cpp).
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    void push_back(const unsigned& value)
+    {
+        if (mpEnd < mpCapacity) {
+            unsigned* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
 };
 
 struct VecU32G { uint32_t* b; uint32_t* e; uint32_t* c;
@@ -1115,24 +1167,29 @@ extern "C" void Thunk_687a00(int n, uint32_t* base)
     ((VecU32G*)0x0152b5a0)->InsertRange(base, base + n, base);
 }
 
+// One entry of g_array, which is the mpBegin of an eastl::vector.
+struct PackageName {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct PackageEntry {
+    bool mUsed;             // +0x00
+    uint32_t mId;           // +0x04
+    char pad08[0x10];
+    PackageName mName;      // +0x18
+};
+static inline PackageEntry& PackageEntryAt(int i) { return ((PackageEntry*)g_array)[i]; }
+
 // @ 0x00687a20
-extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
+extern "C" void Iterate2(VecWStr* names, VecU32* ids)
 {
-    uint32_t off = 0;
     for (int i = 0; i <= g_count; ++i) {
-        char* e = g_array + off;
-        uint32_t* p = v1->e;
-        if (e[0] != 0 && *(int*)(e + 4) != 0 &&
-            *(int*)(e + 0x18) != *(int*)(e + 0x1c)) {
-            v0->push_back(e + 0x18);
-            if (p < v1->c) {
-                v1->e = p + 1;
-                if (p) *p = *(uint32_t*)(e + 4);
-            } else {
-                ((SpUIntVector*)v1)->DoInsertValue(p, *(const uint32_t*)(e + 4));
-            }
+        const PackageEntry& entry = PackageEntryAt(i);
+        if (entry.mUsed && entry.mId && !entry.mName.empty()) {
+            names->push_back(&entry.mName);
+            const uint32_t id = PackageEntryAt(i).mId;
+            ((SpUIntVector*)ids)->push_back(id);
         }
-        off += 0x28;
     }
 }
 
@@ -1168,3 +1225,6 @@ extern "C" int g_15fe7b8 = 0;  // 0x015fe7b8
 
 // @ 0x0120c690 __unwindfunclet$_SetupResources$0
 // (the unwind funclet the compiler emits for the function at 0x00687610)
+
+// @ 0x0120c5d0 __unwindfunclet$?OpenPackageRecord@@YA_NPBUResKey@@PAXPAPAUDPFile@@H_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00686d90)

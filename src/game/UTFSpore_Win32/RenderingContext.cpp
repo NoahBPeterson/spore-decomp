@@ -438,63 +438,72 @@ struct F2_008eeac0 { float c, d; };
 }
 }
 template <typename T> inline const T& tmin_s008e_dc30(const T& a, const T& b) { return (a < b) ? a : b; }
+namespace ns0089d3b0 { struct Typesetter_lift { Typesetter_lift(void *); }; }
 // ---- items of slice s008edc30 end
 
 // @ 0x008ee810
 EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(void* scroll, const float* screenRect, const float* marginRect)
 {
-    mpScroll00 = (EA::XHTML::Layout::ScrollInfo*)scroll;
-    ((EA::XHTML::Layout::ScrollBaseInit*)((char*)this + 4))->Construct(0);
-    mY534 = screenRect[0];
-    mX538 = screenRect[1];
-    mY53c = screenRect[2];
-    mVal540 = screenRect[3];
-    mX544 = marginRect[0];
-    mY548 = marginRect[1];
-    mW54c = marginRect[2];
-    mH550 = marginRect[3];
-    _ReadWriteBarrier();
-    mMarginX554 = 0.0f;
-    mMarginY558 = 0.0f;
-    mExtra55c = 0.0f;
-    mMax564 = 0;
-    mVal568 = 0;
-    mpFloatHead56c = 0;
-    mPad570 = 0;
-    mpInline574 = 0;
-    mCount560 = -1;
+    int t1004 = (int)this;
+    *(int*)t1004 = (int)scroll;
+    ((ns0089d3b0::Typesetter_lift*)(((int)(t1004 + 4))))->ns0089d3b0::Typesetter_lift::Typesetter_lift((void *)0);
+    *(float*)((char*)t1004 + 1332) = (float)(*(float*)(char*)screenRect);
+    *(float*)((char*)t1004 + 1336) = (float)(*(float*)((char*)screenRect + 4));
+    *(float*)((char*)t1004 + 1340) = (float)(*(float*)((char*)screenRect + 8));
+    *(float*)((char*)t1004 + 1344) = (float)(*(float*)((char*)screenRect + 12));
+    *(float*)((char*)t1004 + 1348) = (float)(*(float*)(char*)marginRect);
+    *(float*)((char*)t1004 + 1352) = (float)(*(float*)((char*)marginRect + 4));
+    *(float*)((char*)t1004 + 1356) = (float)(*(float*)((char*)marginRect + 8));
+    int t1014 = t1004;
+    *(float*)((char*)t1004 + 1360) = (float)(*(float*)((char*)marginRect + 12));
+    char* op1 = (char*)t1004 + 1380;
+    *(int*)op1 = 0;
+    *(int*)((char*)t1004 + 1384) = 0;
+    *(int*)((char*)t1004 + 1388) = 0;
+    *(int*)((char*)t1004 + 1392) = 0;
+    *(int*)((char*)t1004 + 1396) = 0;
+    *(float*)((char*)t1004 + 1364) = (float)(float)0;
+    *(float*)((char*)t1004 + 1368) = (float)(float)0;
+    *(float*)((char*)t1004 + 1372) = (float)(float)0;
+    *(int*)((char*)t1004 + 1376) = (int)((-1));
 }
 
 // Byte-exact lifted version: match/slices/s008ee8c0/s008ee8c0.cpp
+struct C_0089d820_s008ee8c0 { void FUN_0089d820(unsigned int); };
 // @ 0x008ee8c0
 EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(const EA::XHTML::Layout::RenderingContext_s008e_dc30& src)
 {
-    mpScroll00 = src.mpScroll00;
-    ((EA::XHTML::Layout::ScrollBaseInit*)((char*)this + 4))->Construct(0);
-    mY534 = src.mY534;
-    mX538 = src.mX538;
-    mY53c = src.mY53c;
-    mVal540 = src.mVal540;
-    mX544 = src.mX544;
-    mY548 = src.mY548;
-    mW54c = src.mW54c;
-    mH550 = src.mH550;
-    mMax564 = 0;
-    mVal568 = 0;
-    mpFloatHead56c = 0;
-    mPad570 = 0;
-    mpInline574 = 0;
-    mMarginX554 = 0.0f;
-    mMarginY558 = 0.0f;
-    mExtra55c = 0.0f;
-    mCount560 = -1;
+    int t1003 = (int)((int)&src);
+    int t1006 = (int)this;
+    int& t1006_r = t1006;
+    *(int*)t1006_r = *(int*)t1003;
+    ((ns0089d3b0::Typesetter_lift*)((C_0089d820_s008ee8c0*)(t1006_r + 4)))->ns0089d3b0::Typesetter_lift::Typesetter_lift((void *)0);
+    *(float*)((char*)t1006_r + 1332) = (float)(*(float*)((char*)t1003 + 1332));
+    int t1014 = t1006_r;
+    *(float*)((char*)t1006_r + 1336) = (float)(*(float*)((char*)t1003 + 1336));
+    *(float*)((char*)t1006_r + 1340) = (float)(*(float*)((char*)t1003 + 1340));
+    *(float*)((char*)t1006_r + 1344) = (float)(*(float*)((char*)t1003 + 1344));
+    *(float*)((char*)t1006_r + 1348) = (float)(*(float*)((char*)t1003 + 1348));
+    *(float*)((char*)t1006_r + 1352) = (float)(*(float*)((char*)t1003 + 1352));
+    *(float*)((char*)t1006_r + 1356) = (float)(*(float*)((char*)t1003 + 1356));
+    *(float*)((char*)t1006_r + 1360) = (float)(*(float*)((char*)t1003 + 1360));
+    *(int*)((char*)t1006_r + 1380) = 0;
+    *(int*)((char*)t1006_r + 1384) = 0;
+    *(int*)((char*)t1006_r + 1388) = 0;
+    *(int*)((char*)t1006_r + 1392) = 0;
+    *(int*)((char*)t1006_r + 1396) = 0;
+    *(float*)((char*)t1006_r + 1364) = (float)(float)0;
+    *(float*)((char*)t1006_r + 1368) = (float)(float)0;
+    *(float*)((char*)t1006_r + 1372) = (float)(float)0;
+    *(int*)((char*)t1006_r + 1376) = (int)((-1));
 }
 
 // @ 0x008ee990
 void EA::XHTML::Layout::RenderingContext_s008e_dc30::Place(void* item, int style)
 {
+    const unsigned int length = *(unsigned int*)((char*)item + 0x1c);
     unsigned int a, b;
-    if (((EA::XHTML::Layout::LayoutItem*)item)->IntersectSelection(&a, &b, *(unsigned int*)((char*)item + 0x1c))) {
+    if (((EA::XHTML::Layout::LayoutItem*)item)->IntersectSelection(&a, &b, length)) {
         int size = ((SP::cSPEditorBlock*)((char*)this + 4))->GetBlockComplexity();
         unsigned int e = a + (unsigned int)size;
         mCount560 = tmin_s008e_dc30(e, mCount560);
@@ -584,22 +593,33 @@ void EA::XHTML::Layout::RenderingContext::DrawQuadSet2(const float* p1, void* v1
     mpDC->DrawQuadSet(&r[6], v1, &r[4], v2, &r[2], v3, &r[0], v4);
 }
 
+struct il2c_vc0_s008eec80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int, int);
+};
 // @ 0x008eec80
 void EA::XHTML::Layout::RenderingContext::DrawImage2(float x, float y, float w, float h, void* tex)
 {
-    if (tex == 0)
-        return;
-    float uv[4];
-    float rc[4];
-    rc[0] = x + mfOffsetX;
-    rc[1] = y + mfOffsetY;
-    uv[0] = 0.0f;
-    uv[1] = 0.0f;
-    uv[2] = 1.0f;
-    uv[3] = 1.0f;
-    rc[2] = rc[0] + w;
-    rc[3] = rc[1] + h;
-    mpDC->DrawImage(rc, tex, uv);
+    int v_l32[4];
+    int v_l16[4];
+    if ((int)tex != 0) {
+        float t1006 = mfOffsetX + (float)x;
+        float t1007 = mfOffsetY + (float)y;
+        (*(float*)&v_l32[0]) = (float)(float)0;
+        (*(float*)&v_l32[1]) = (float)(float)0;
+        float t1010 = (float)(1.0f);
+        (*(float*)&v_l16[0]) = (float)t1006;
+        (*(float*)&v_l16[1]) = (float)t1007;
+        (*(float*)&v_l32[2]) = (float)t1010;
+        (*(float*)&v_l32[3]) = (float)t1010;
+        (*(float*)&v_l16[2]) = (float)(t1006 + (float)w);
+        (*(float*)&v_l16[3]) = (float)(t1007 + (float)h);
+        ((il2c_vc0_s008eec80*)(*(int*)&mpDC))->s22(((int)&v_l16), (int)tex, ((int)&v_l32));
+    }
 }
 
 struct RectTreeInit_008eed10 {

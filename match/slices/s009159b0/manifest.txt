@@ -11,9 +11,5 @@ slices/s009159b0/s009159b0.cpp  initUpdatePosition  009160a0
 slices/s009159b0/s009159b0.cpp  toAscii  009160b0
 slices/s009159b0/s009159b0.cpp  isSpace  00916100
 slices/s009159b0/s009159b0.cpp  parsePseudoAttribute  00916140
-slices/s009159b0/s009159b0.cpp  doParseXmlDecl  00916460
 slices/s009159b0/s009159b0.cpp  XmlUtf8Encode  00916700
 slices/s009159b0/s009159b0.cpp  XmlUtf16Encode  009167c0
-slices/s009159b0/s009159b0.cpp  unknown_isName  00916830
-slices/s009159b0/s009159b0.cpp  unknown_isNmstrt  00916890
-slices/s009159b0/s009159b0.cpp  unknown_isInvalid  009168f0

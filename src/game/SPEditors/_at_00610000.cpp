@@ -20,6 +20,7 @@
 #include "SP/cPropertyList.h"
 #include "EA/Messaging/Server.h"
 #include "EA/IO/FileUtil.h"
+#include "EA/IO/FileStream.h"
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
@@ -79,7 +80,7 @@ struct GuardedFlag {
 }
 namespace SP {
 namespace Pollen {
-void PollenNotifyHelper(void* self);
+void __fastcall PollenNotifyHelper(void* self);
 }
 }
 // ---- items of slice s0061d240 end
@@ -290,8 +291,19 @@ namespace Pollen {
 struct AutoPollenRef {
   IPollenObject* mpObject;
   AutoPollenRef() {}
-  AutoPollenRef(IPollenObject* p);          // 0x0061df40
-  void SetFromField(IPollenObject*& p);     // 0x005725d0
+  __declspec(noinline) AutoPollenRef(IPollenObject* p) : mpObject(p) {                       // 0x0061df40
+    if (p) p->AddRef();
+  }
+  __declspec(noinline) AutoPollenRef(const AutoPollenRef& x) : mpObject(x.mpObject) {        // 0x005725d0
+    if (mpObject) mpObject->AddRef();
+  }
+  __forceinline void Clear() {
+    IPollenObject* const p = mpObject;
+    if (p) {
+      mpObject = 0;
+      p->Release();
+    }
+  }
   ~AutoPollenRef() {
     if (mpObject) mpObject->Release();
   }
@@ -726,12 +738,16 @@ struct PollTimerBase {
 }
 namespace SP {
 namespace Pollen {
+struct PollCallback {          // function and three zeroed words
+  void* mpFn; int a, b, c;
+  PollCallback() {}
+  PollCallback(void* fn) : mpFn(fn), a(0), b(0), c(0) {}
+};
 class cPollinatorPoller : public PollTimerBase {
  public:
   bool Init();  // 0x0061fbd0
   void* mpSelf;       // +0x24
-  void* mpCallback;   // +0x28
-  uint32_t mUnk2c, mUnk30, mUnk34;
+  PollCallback mCallback;  // +0x28
   uint32_t mHandler[(0x6c - 0x38) / 4];  // +0x38: IHandler subobject
   uint32_t mnTimeoutSecs;                 // +0x6c
   uint32_t mBuffer[4];                    // +0x70
@@ -1593,54 +1609,74 @@ const char* FindLastNotOf(const char* last1, const char* first1, const char* fir
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061dfe0
 namespace SP { namespace Pollen {
-void PollenNotifyHelper(void* self)
+struct Releasable_0061dfe0 { virtual void v0(); virtual void v1(); virtual void Release(); };
+
+// @ 0x0061dfe0
+void __fastcall PollenNotifyHelper(void* self)
 {
-  (void)self;
+    char* const pThis = (char*)self;
+    void* pHandler = pThis ? pThis + 56 : 0;
+    SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler*)pHandler, 101427012, -9999);
+    Releasable_0061dfe0* pFirst = *(Releasable_0061dfe0**)(pThis + 60);
+    if (pFirst) {
+        *(int*)(pThis + 60) = 0;
+        pFirst->Release();
+    }
+    Releasable_0061dfe0* pSecond = *(Releasable_0061dfe0**)(pThis + 64);
+    if (pSecond) {
+        *(int*)(pThis + 64) = 0;
+        pSecond->Release();
+    }
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061e040
 namespace SP { namespace Pollen {
-struct PollenDirIter {            // EA::IO::DirectoryIterator state, 0x678 bytes
+struct PollenDirIter {            // EntryFindData, 0x678 bytes
   wchar_t mBasePath[0x104];       // +0x000
   uint8_t mIsDirectory;           // +0x208
-  uint8_t pad209[5];
-  wchar_t mName[0x104];           // +0x20e
-  char pad416[0x678 - 0x416];
+  uint8_t mOwned;
+  wchar_t mName[0x104];           // +0x20a
+  char pad412[0x678 - 0x412];
 };
-extern const wchar_t* g_1520738;                                                              // 0x01520738  file mask
+struct FileTimeWords { unsigned int mLow, mHigh; };
+static __forceinline bool IsSet(const int64_t& time)   // each half on its own, as for a FILETIME
+{
+  const FileTimeWords& words = (const FileTimeWords&)time;
+  return words.mLow || words.mHigh;
+}
+static const wchar_t* sEventFileMask = L"SP*.evt";                                           // 0x01520738
 extern const wchar_t g_13eb9cc[] = L"%ls%ls";                                                             // 0x013eb9cc  L"%ls%ls"
 extern "C" int __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...) throw(...);                          // 0x009399c0
 
-bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
+}}  // namespace SP::Pollen
+
+// @ 0x0061e040
+bool SP::Pollen::PaintSystem::F_61e040(wchar_t* pOut, int mode)
 {
   PollenDirIter iter;
   wchar_t path[0x104];
   int64_t best = 0;
   memset(&iter, 0, sizeof(iter));
   pOut[0] = 0;
-  if (EntryFindFirst(m70a, g_1520738, (EntryFindData *)&iter, 0)) {
+  const wchar_t* const directory = m70a;
+  if (EntryFindFirst(directory, sEventFileMask, (EntryFindData *)&iter, false)) {
     do {
       if (!iter.mIsDirectory) {
         Sprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
         const int64_t t = EA::IO::File::GetTime(path, EA::IO::kFileTimeTypeCreation);
-        if (t != 0) {
-          if (best == 0 || (mode == 1 ? t < best : (mode == 0 && t > best))) {
+        if (IsSet(t)) {
+          if (!IsSet(best) || (mode == 1 ? t < best : (mode == 0 && t > best))) {
             best = t;
-            const wchar_t* s = path;
-            wchar_t* d = pOut;
-            while ((*d++ = *s++) != 0) {}
+            wcscpy(pOut, path);
           }
         }
       }
     } while (EntryFindNext((EntryFindData *)&iter, 0));
     EntryFindFinish((EntryFindData*)&iter);
   }
-  return wcslen(pOut) != 0;
+  return wcslen(pOut) > 0;
 }
-}}  // namespace SP::Pollen
 
 // @ 0x0061e180
 namespace SP { namespace Pollen {
@@ -1663,13 +1699,19 @@ struct PollenEvent {                 // two-interface event object: refcounted, 
   IPollenObject* mpTo;               // +0x10
 };
 struct PollenRefObject { virtual void v0(); virtual void AddRef(); };
+extern "C" char g_013eb918[];        // base interface vftables
+extern "C" char g_013ef094[];
+extern "C" char g_013eb918[];        // base interface vftables
+extern "C" char g_013ef094[];
 extern "C" char g_13fca98[];         // 0x013fca98  PollenEvent vftable
 extern "C" char g_13fca94[];         // 0x013fca94  PollenEvent refcount vftable
 
 IPollenObject* IPollenObject::InitEvent(IPollenObject* a, IPollenObject* b)
 {
   PollenEvent* ev = (PollenEvent*)this;
-  _InterlockedExchange(&ev->mRefCount, 0);
+  ev->mpVtblA = g_013eb918;
+    ev->mpVtblB = g_013ef094;
+    _InterlockedExchange(&ev->mRefCount, 0);
   ev->mpVtblA = g_13fca98;
   ev->mpVtblB = g_13fca94;
   ev->mpFrom = a;
@@ -1891,20 +1933,10 @@ bool PaintSystem::Helper886(FileArg* arg)
         if (wcscmp(next, cur) == 0) {
           if (m3c->v4c(3, 3, 1, 0) && m3c->v28(0, 2) &&
               m40->v38(PTR_s_events_0152072c, DAT_015f5888)) {
-            AutoPollenRef parser;
-            parser.SetFromField(m40);
-            AutoPollenRef stream;
-            stream.SetFromField(m3c);
-            if (m3c) {
-              IPollenObject* const p = m3c;
-              m3c = 0;
-              p->Release();
-            }
-            if (m40) {
-              IPollenObject* const p = m40;
-              m40 = 0;
-              p->Release();
-            }
+            AutoPollenRef parser(reinterpret_cast<const AutoPollenRef&>(m40));
+            AutoPollenRef stream(reinterpret_cast<const AutoPollenRef&>(m3c));
+            reinterpret_cast<AutoPollenRef&>(m3c).Clear();
+            reinterpret_cast<AutoPollenRef&>(m40).Clear();
             if (parser->v28(0, 0)) {
               void* const mem = operator new(0x14, "Pollinator", 0, 0, 0, 0);
               IPollenObject* ev = mem ? ((IPollenObject*)mem)->InitEvent(parser, stream) : 0;
@@ -1916,15 +1948,13 @@ bool PaintSystem::Helper886(FileArg* arg)
           }
         } else if (!m69) {
           void* const memStream = operator new(0x22c, "Pollinator", 0, 0, 0, 0);
-          IPollenObject* stream = memStream ? ((IPollenObject*)memStream)->InitStream(cur) : 0;
-          AutoPollenRef refStream((IPollenObject*)stream);
+          AutoPollenRef refStream(memStream ? ((IPollenObject*)memStream)->InitStream(cur) : 0);
           void* const memParser = operator new(0xb0, "Pollinator", 0, 0, 0, 0);
-          IPollenObject* parser =
-              memParser ? ((IPollenObject*)memParser)->InitPollen((IPollenObject*)refStream) : 0;
-          AutoPollenRef refParser((IPollenObject*)parser);
+          AutoPollenRef refParser(
+              memParser ? ((IPollenObject*)memParser)->InitPollen((IPollenObject*)refStream) : 0);
           String8Tmp tmp;
           ConvertToString8(&tmp, cur);
-          if (parser->v3c((const char*)&tmp) && stream->v4c(1, 3, 1, 0)) {
+          if (refParser->v3c((const char*)&tmp) && refStream->v4c(1, 3, 1, 0)) {
             void* const mem = operator new(0x14, "Pollinator", 0, 0, 0, 0);
             IPollenObject* ev = mem ? ((IPollenObject*)mem)->InitEvent((IPollenObject*)refParser,
                                                                       (IPollenObject*)refStream)
@@ -1937,6 +1967,8 @@ bool PaintSystem::Helper886(FileArg* arg)
         }
       }
     }
+    reinterpret_cast<AutoPollenRef&>(m3c).Clear();
+    reinterpret_cast<AutoPollenRef&>(m40).Clear();
   }
   void* const cs = mCS;
   EnterCriticalSection(cs);
@@ -2180,163 +2212,267 @@ void cFeedManager::OnPoll(void* pFeed)
   LeaveCriticalSection((char*)this + 0x48);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19(int, int, int, int);
+};
+struct il2c_vc2_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
+struct il2c_vc3_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc4_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc5_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+};
+struct il2c_vc6_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc7_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc8_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc9_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+};
+struct il2c_vc10_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc11_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_0152072c[];
+extern "C" unsigned char g_015f5888[];
 // @ 0x0061f530
 bool cFeedManager::Pump(void* pA)
 {
-  void* sub = *(void**)((char*)pA + 8);
-  if (sub == 0) return false;
-  void* data = ((void*(__thiscall*)(void*, uint32_t))Vt(sub)[3])(sub, 0x5f8fd2c);
-  if (data == 0) return false;
-
-  if (mpStream == 0) {
-    HeaderHandler();
-  } else {
-    if (((FBool_VIIII)Vt(mpStream)[19])(mpStream, 2, 3, 1, 0)) {
-      bool b = ((FBool_VII)Vt(mpStream)[10])(mpStream, 0, 2);
-      void* stream = mpStream;
-      if (!b) {
-        if (stream) { mpStream = 0; RefRelease(stream); }
-        if (mpOut)   { void* p = mpOut; mpOut = 0; RefRelease(p); }
-      } else {
-        uint32_t extra = (*(uint8_t*)((char*)data + 0x30) & 0x30)
-                             ? *(uint32_t*)((char*)data + 0x24) : 0x10u;
-        int size = ((FInt_V)Vt(stream)[7])(stream);   // +0x1c
-        if ((uint32_t)(size + extra + 0x60) > mLimit) {
-          ((FBool_VPV)Vt(mpOut)[14])(mpOut, "<events>", 0);  // +0x38
-          ((FInt_V)Vt(mpStream)[6])(mpStream);               // +0x18
-          HeaderHandler();
+    int t1030;
+    int t1032, t1080;
+    int t1006 = *(int*)((char*)pA + 8);
+    int t1007 = 0;
+    if (t1006 != t1007) {
+        int t1010 = (int)((il2c_vc0_s0061f530*)t1006)->s3(100203820);
+        if (t1010 != t1007) {
+            int t1014 = *(int*)&mpStream;
+            if (t1014 == t1007) {
+                ((SP::Pollen::HeaderHandler_s0061_e250*)this)->Invoke();
+            } else {
+                if ((unsigned char)(((int)((il2c_vc1_s0061f530*)t1014)->s19(2, 3, 1, t1007))) != 0) {
+                    if ((unsigned char)(((int)((il2c_vc2_s0061f530*)(*(int*)&mpStream))->s10(t1007, 2))) != 0) {
+                        t1030 = *(int*)&mpStream;
+                        if ((unsigned char)(*(unsigned char*)((char*)t1010 + 48) & 48) != 0) {
+                            t1032 = *(int*)((char*)t1010 + 36);
+                        } else {
+                            t1032 = 16;
+                        }
+                        _ReadWriteBarrier();
+                        if ((unsigned int)((((int)((il2c_vc3_s0061f530*)t1030)->s7()) + t1032) + 96) > mLimit) {
+                            ((il2c_vc4_s0061f530*)(*(int*)&mpOut))->s14((int)(*(int*)g_0152072c), (unsigned short)(*(unsigned short*)g_015f5888));
+                            ((il2c_vc5_s0061f530*)(*(int*)&mpStream))->s6();
+                            ((SP::Pollen::HeaderHandler_s0061_e250*)this)->Invoke();
+                        }
+                    } else {
+                        t1030 = *(int*)&mpStream;
+                        if (t1030 != t1007) {
+                            *(int*)&mpStream = t1007;
+                            ((il2c_vc6_s0061f530*)t1030)->s2();
+                        }
+                        int t1063 = *(int*)&mpOut;
+                        if (t1063 != t1007) {
+                            *(int*)&mpOut = t1007;
+                            ((il2c_vc7_s0061f530*)t1063)->s2();
+                        }
+                    }
+                }
+            }
+            if ((int)mpStream != t1007) {
+                int t1069 = *(int*)&mpOut;
+                if (t1069 != t1007) {
+                    if (((int)((il2c_vc8_s0061f530*)t1069)->s5()) == 0) {
+                        int t1075 = *(int*)&mpOut;
+                        if ((unsigned char)(((int)((cEventDisplay*)t1010)->Show((IEventSink *)t1075))) != 0) {
+                            t1080 = *(int*)&mpStream;
+                            ((il2c_vc9_s0061f530*)t1080)->s6();
+                            return true;
+                        }
+                        t1080 = *(int*)&mpStream;
+                        if (t1080 != t1007) {
+                            *(int*)&mpStream = t1007;
+                            ((il2c_vc10_s0061f530*)t1080)->s2();
+                        }
+                        int t1095 = *(int*)&mpOut;
+                        if (t1095 != t1007) {
+                            *(int*)&mpOut = t1007;
+                            ((il2c_vc11_s0061f530*)t1095)->s2();
+                        }
+                    }
+                }
+            }
         }
-      }
     }
-  }
-  if (mpStream != 0 && mpOut != 0) {
-    if (((FInt_V)Vt(mpOut)[5])(mpOut) == 0) {   // +0x14
-      if (((cEventDisplay*)data)->Show((IEventSink*)mpOut)) {
-        ((FInt_V)Vt(mpStream)[6])(mpStream);    // +0x18
-        return true;
-      }
-      { void* p = mpStream; if (p) { mpStream = 0; RefRelease(p); } }
-      { void* p = mpOut;    if (p) { mpOut = 0;    RefRelease(p); } }
-    }
-  }
-  return false;
+    return false;
 }
 
+namespace EA { namespace IO {
+class IStream_s0060_9790;
+} }
+namespace SP { namespace Pollen {
+class cEncryptedStream { public: cEncryptedStream(EA::IO::IStream_s0060_9790* stream); private: char mData[0xb0]; };   // 0x00609790
+} }
+struct FeedStream {                                        // EA::IO::IStream, with the encrypted stream's SetKey
+    virtual void Slot00();
+    virtual int AddRef();                                  // +0x04
+    virtual int Release();                                 // +0x08
+    virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual bool Close();                                  // +0x18
+    virtual void Slot1c();
+    virtual bool SetSize(uint32_t size);                   // +0x20
+    virtual void Slot24();
+    virtual bool SetPosition(int position, int origin);    // +0x28
+    virtual void Slot2c();
+    virtual uint32_t Read(void* buffer, uint32_t size);    // +0x30
+    virtual void Slot34(); virtual void Slot38();
+    virtual bool SetKey(const void* key);                  // +0x3c
+    virtual void Slot40(); virtual void Slot44(); virtual void Slot48();
+    virtual bool Open(int access, int creation, int share, int usage);   // +0x4c
+};
+struct FeedStreamRef {                                     // EA::AutoRefCount
+    FeedStream* mpObject;
+    FeedStreamRef& operator=(FeedStream* pNew)
+    {
+        FeedStream* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    void Reset()
+    {
+        if (mpObject) {
+            FeedStream* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+    }
+    FeedStream* operator->() const { return mpObject; }
+};
+struct FeedString : SP::Pollen::String8 {                  // eastl::string with its constructor inline
+    static __forceinline char* CopyChars(const char* first, const char* last, char* dest)
+    {
+        memcpy(dest, first, (size_t)(last - first));
+        return dest + (last - first);
+    }
+    __forceinline void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "Editor", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        AllocateSelf((uint32_t)(last - first) + 1);
+        mpEnd = CopyChars(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline FeedString(const char* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p, p + strlen(p)); }
+    ~FeedString()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+
+// Opens the newest stored feed.  A file cut off in the middle of an event is shortened to its last whole event first.
 // @ 0x0061f670
 bool cFeedManager::Load(void* arg)
 {
-  char path[0x214];   // wide-path scratch (local_608 + guards)
-  if (!((SP::Pollen::PaintSystem*)this)->F_61e040((wchar_t*)path, 0)) return true;
+    wchar_t path[260];
+    if (((SP::Pollen::PaintSystem*)this)->F_61e040(path, 0)) {
+        FeedStreamRef& file = (FeedStreamRef&)mpStream;
+        FeedStreamRef& decoded = (FeedStreamRef&)mpOut;
+        file = (FeedStream*)new ("Pollinator", 0, 0, 0, 0) EA::IO::FileStream(path);
+        decoded = (FeedStream*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::cEncryptedStream((EA::IO::IStream_s0060_9790*)file.mpObject);
 
-  void* fs = operator new[](0x22c, "Pollinator", 0, 0, 0, 0);
-  if (fs) fs = ((FileStreamCtor*)fs)->Ctor(path);
-  void* old = mpStream;
-  if (fs != old) {
-    if (fs) ((FRef_V)Vt(fs)[1])(fs);
-    mpStream = fs;
-    if (old) RefRelease(old);
-  }
+        char key[16];
+        uint32_t end = 0;                                  // just past the last whole event
+        SP::Pollen::ConvertToString8(key, path);
+        if (decoded->SetKey(key) && file->Open(3, 3, 1, 0)) {
+            uint32_t offset = 0;
+            uint16_t matched = 0;
+            FeedString marker(g_pEventClose);
+            marker.TrimLeft();
+            marker.TrimRight();
 
-  void* es = operator new[](0xb0, "Pollinator", 0, 0, 0, 0);
-  if (es) es = ((EncryptedStreamCtor*)es)->Ctor(mpStream);
-  old = mpOut;
-  if (es != old) {
-    if (es) ((FRef_V)Vt(es)[1])(es);
-    mpOut = es;
-    if (old) RefRelease(old);
-  }
-
-  // Decoded stream name: wide-path -> char buffer.
-  char name[0x1c];
-  SP::Pollen::ConvertToString8(name, (const wchar_t*)path);
-  bool ok = (*(bool(__thiscall*)(void*, void*))Vt(mpOut)[15])(mpOut, name);  // +0x3c
-  if (ok)
-    ok = ((FBool_VIIII)Vt(mpStream)[19])(mpStream, 3, 3, 1, 0);              // +0x4c
-
-  if (ok) {
-    // Build the "</event>" marker string as an eastl string (global, else heap).
-    const char* pat = g_pEventClose;   // "<event>" pattern (masked global 0x152070c)
-    uint32_t patLen = 0;
-    { const char* p = pat; while (*p) ++p; patLen = (uint32_t)(p - pat); }
-
-    char* strBeg = (char*)0x1667bac;   // eastl::gEmptyString16 (masked)
-    char* strCap;
-    uint32_t allocLen = patLen + 1;
-    if (allocLen > 1) {
-      strBeg = (char*)operator new[](allocLen, "Editor", 0, 0,
-                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                  0xd1);
-      strCap = strBeg + allocLen;
-    } else {
-      strCap = strBeg + 1;
-    }
-    for (uint32_t i = 0; i < patLen; ++i) strBeg[i] = pat[i];
-    strBeg[patLen] = 0;
-    SP::Pollen::String8 marker;
-    marker.mpBegin = strBeg; marker.mpEnd = strBeg + patLen; marker.mpCapacity = strCap; marker.mAllocator = 0;
-    marker.TrimLeft();
-    marker.TrimRight();
-    strBeg = marker.mpBegin;
-
-    // Scan the stream for the marker.  `match` is the running match offset into
-    // the marker; `lastMatch` records the byte offset one past the match.
-    char readbuf[0x400];
-    int found = 0;
-    uint32_t match = 0;
-    int consumed = 0;
-    bool failed = false;
-    uint32_t got = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);   // +0x30
-    if (got != 0) {
-      do {
-        uint32_t i = 0;
-        do {
-          uint16_t m = (uint16_t)match;
-          ++match;
-          if (strBeg[m] == readbuf[i]) {
-            if ((uint16_t)match == (uint16_t)(marker.mpEnd - strBeg)) {  // == the trimmed marker length
-              found = (int)(i + 1) + consumed;
-              match = 0;
+            char buffer[0x400];
+            uint32_t n;
+            while ((n = decoded->Read(buffer, sizeof(buffer))) > 0) {
+                for (uint16_t i = 0; i < n; ++i) {
+                    if (marker.mpBegin[matched++] != buffer[i]) {
+                        matched = 0;
+                    } else if (matched == marker.size()) {
+                        end = offset + i + 1;
+                        matched = 0;
+                    }
+                }
+                offset += n;
             }
-          } else {
-            match = 0;
-          }
-          ++i;
-        } while (i < got);
-        consumed += got;
-        got = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);
-      } while (got != 0);
-
-      if (found != 0) {
-        ok = ((FBool_VI)Vt(mpStream)[8])(mpStream, found);     // +0x20
-        if (ok) {
-          ok = ((FBool_VII)Vt(mpOut)[10])(mpOut, 0, 0);         // +0x28
-          if (ok) {
-            for (;;) {
-              if (((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400) == 0) break;
+            if (end == 0) {
+                decoded->Close();
+                EA::IO::File::Remove(path);
+                file.Reset();
+                decoded.Reset();
+                return true;
             }
-            ((FInt_V)Vt(mpStream)[6])(mpStream);                // +0x18
-            operator delete[](strBeg);                                    // (eastl string dtor)
-            return true;
-          }
+            if (file->SetSize(end) && decoded->SetPosition(0, 0)) {
+                while ((n = decoded->Read(buffer, sizeof(buffer))) > 0) {
+                }
+                if (n == 0) {
+                    file->Close();
+                    return true;
+                }
+            }
+            decoded->Close();
+            EA::IO::File::Remove(path);
         }
-        ((FInt_V)Vt(mpOut)[6])(mpOut);                          // +0x18
-        EA::IO::File::Remove((wchar_t const*)name);
-        if (strCap - strBeg > 1 && strBeg != 0) operator delete[](strBeg);
-        failed = true;
-      }
+        file.Reset();
+        decoded.Reset();
+        return false;
     }
-    if (!failed) {
-      ((FInt_V)Vt(mpOut)[6])(mpOut);                            // +0x18
-      EA::IO::File::Remove((wchar_t const*)name);
-      if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
-      if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
-      if (strCap - strBeg > 1 && strBeg != 0) operator delete[](strBeg);
-      return true;
-    }
-  }
-  if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
-  if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
-  return false;
+    return true;
 }
 
 // @ 0x0061f9f0
@@ -2418,12 +2554,9 @@ bool cFeedManager::Dispatch2(uint32_t, void*)
 namespace SP { namespace Pollen {
 bool cPollinatorPoller::Init()
 {
-  mpCallback = (void*)PollerCallback;
-  mUnk2c = 0;
-  mUnk30 = 0;
-  mUnk34 = 0;
+  mCallback = PollCallback((void*)PollerCallback);
   mpSelf = this;
-  SetCallback((void*)0x00ed1cf0, this, 0);
+  SetCallback((void*)&FUN_00ed1cf0, this, 0);
   AutoRefCount_s0061_fbd0<SP::cPropertyList> props;
   PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, &props.AsOutParam());
   if (props.mpObject) {
@@ -2443,8 +2576,7 @@ bool cPollinatorPoller::Init()
     MessageServer()->AddHandler(h, 0x685f4af);
     WorkItemRef item;
     if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
-      item.mp->mpFunc = (void*)WorkFn_61fad0;
-      item.mp->mpContext = this;
+      item.mp->SetCallback((void*)WorkFn_61fad0, this);
       item.mp->mPriority = 4;
       FUN_006b47a0((::cJob*)item.mp);
       ((SP::cJob*)item.mp)->Resume();

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007a9280  303  complete: cTextRenderer::CreateGlyphCacheTexture - sets [p+0x44]=3, FNV1_String8("GlyphCache") + id-generator seed, virtual CreateTexture (vslot 0x3c) with 8 args, AutoRefCount AddRef, vector push_back at +0x190 (inline fast path / DoInsertValue 0x425a80 slow path), release, then vt[0x34] release-notify; only register assignment (this in ebx vs ebp) and the `inc [0x1634c78]` / push_back store order differ (203 diff bytes) [flags /GS-]

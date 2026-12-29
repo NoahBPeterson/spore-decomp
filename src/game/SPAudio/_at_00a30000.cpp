@@ -10,8 +10,10 @@ extern "C" char kMapDescriptionVtable[];
 #include <intrin.h>
 #include "game/types.h"
 #include <string.h>
+#include "SP/SPUILayoutHelpers.h"
 #include <math.h>
 #include "EA/Audio/IPrimitive.h"
+#include "EA/Audio/Eapd/t_symbol.h"
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/Audio/Sound.h"
 #include "SP/Audio/cEAPDVoiceManager.h"
@@ -759,7 +761,7 @@ struct Mixer {
     int*  m34;           // +0x34
     char  pad38[4];
     int*  m3c;           // +0x3c
-    void  Command(int a, int b, int count, int* entries);  // 0x00a3cef0
+    void  Command(Eapd::t_symbol selector, int count, int* entries);  // 0x00a3cef0
     int   FindByIndex(int key);                        // 0x00a3d430
     int   FindByName(int key);                         // 0x00a3d480
 };
@@ -1092,7 +1094,7 @@ PRespX_s00a3_6d60::PRespX_s00a3_6d60(int arg)
     ((EA::Audio::ResponseCurve*)&mCurve)->SetResponseCurveData((const float*)g_prX_data, 2);
 }
 
-// SetSoundGain @ 0x00a37240
+// @ 0x00a37240
 void SetSoundGain(void* handle, float gain)
 {
     AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
@@ -1208,7 +1210,6 @@ void SoundEffect::ApplyEffect(float dt, int, void* ctx)
     }
 }
 
-// @ 0x00a376f0
 struct Matrix3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8; };
 struct cTransform_s00a3_76f0 {                        // 0x38 bytes
     u16    w0;                                        // +0x00
@@ -1220,24 +1221,59 @@ struct cTransform_s00a3_76f0 {                        // 0x38 bytes
     Matrix3 mat;                                      // +0x14
 };
 
+// @ 0x00a376f0
 void SoundEffect::SetLocation(void* t, void* loc)
 {
-    u8* src = (u8*)loc;
-    cTransform_s00a3_76f0 m;
-    m.w0  = *(u16*)(src + 0);
-    m.x   = *(float*)(src + 4);
-    m.y   = *(float*)(src + 8);
-    m.z   = *(float*)(src + 0xc);
-    m.w10 = *(float*)(src + 0x10);
-    m.w2  = *(u16*)(src + 2);
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&m.mat)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)(src + 0x14));
-    ((EA::Swarm::cTransform*)&m)->PreTransformBy(*(const EA::Swarm::cTransform*)t);
-    if (m.x != m10 || m.y != m14 || m.z != m18)
-        b1d = true;
-    m10 = m.x;
-    m14 = m.y;
-    m18 = m.z;
-    b1c = true;
+    char* self = (char*)this;
+    int a4 = (int)t;
+    int a8 = (int)loc;
+    int v_l56[5];
+    float t1001;
+    unsigned short t1002;
+    float t1003;
+    float t1004;
+    int t1007;
+    unsigned short t1008;
+    float t1009;
+    int t1010;
+    int t1011;
+    int v_l36[9];
+    int t1016;
+    float t1020;
+    unsigned char t1022;
+    float t1023;
+    float t1025;
+    int t1028;
+    int t1029;
+    t1001 = (float)(*(float*)((char*)((int)(a8)) + 4));
+    t1002 = (unsigned short)(*(unsigned short*)((char*)((int)(a8)) + 2));
+    (*(float*)&v_l56[1]) = (float)(t1001);
+    t1003 = (float)(*(float*)((char*)((int)(a8)) + 8));
+    (*(float*)&v_l56[2]) = (float)(t1003);
+    t1004 = (float)(*(float*)((char*)((int)(a8)) + 12));
+    t1007 = (int)((int)(self));
+    t1008 = (unsigned short)(*(unsigned short*)((char*)((int)(a8))));
+    (*(float*)&v_l56[3]) = (float)(t1004);
+    t1009 = (float)(*(float*)((char*)((int)(a8)) + 16));
+    t1010 = (int)((int)(a8) + (int)20);
+    *(unsigned short*)&v_l56[0] = (unsigned short)(t1008);
+    t1011 = (int)((int)&v_l36);
+    *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)(t1002);
+    (*(float*)&v_l56[4]) = (float)(t1009);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)t1011)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)t1010);
+    t1016 = (int)((int)&v_l56);
+    ((EA::Swarm::cTransform*)t1016)->PreTransformBy(*(const EA::Swarm::cTransform*)a4);
+    t1022 = (unsigned char)((int)1);
+    if (((float)((*(float*)&v_l56[1]))) != (float)*(float*)((char*)(t1007) + 16) || (t1023 = (float)((*(float*)&v_l56[2])), !(!(t1023 != (float)*(float*)((char*)(t1007) + 20)) && (t1025 = (float)((*(float*)&v_l56[3])), t1025 == (float)*(float*)((char*)(t1007) + 24))))) {
+        *(unsigned char*)((char*)(t1007) + 29) = (unsigned char)(t1022);
+    }
+    t1028 = (int)((*(int*)&v_l56[2]));
+    *(int*)((char*)(t1007) + 16) = (int)(((int)((*(int*)&v_l56[1]))));
+    t1029 = (int)((*(int*)&v_l56[3]));
+    *(int*)((char*)(t1007) + 20) = (int)(t1028);
+    *(int*)((char*)(t1007) + 24) = (int)(t1029);
+    *(unsigned char*)((char*)(t1007) + 28) = (unsigned char)(t1022);
+    return;
 }
 
 // @ 0x00a37b10
@@ -1324,7 +1360,6 @@ struct StrHashTable_s00a3_af80 {
     StrIter_s00a3_af80 end() { return StrIter_s00a3_af80(mpBucketArray + mnBucketCount); }
     eastl::pair<StrIter_s00a3_af80, bool> DoInsertValue(const StrPair_s00a3_af80& value, true_type_s00a3_af80); // 0x00a3b580
     eastl::pair<StrIter_s00a3_af80, bool> insert(const StrPair_s00a3_af80& value) { return DoInsertValue(value, true_type_s00a3_af80()); }
-    String8_s00a3_af80& OperatorIndex(const uint32& key);
 };
 
 struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0
@@ -1416,7 +1451,7 @@ struct Map {
         return DoInsertValue(value, InsertTag(false));
     }
     void DoRehash(unsigned nNewCount);
-    String& operator[](const unsigned& key);
+    __declspec(noalias) String& operator[](const unsigned& key);
 };
 __declspec(noinline) Iterator Map::find(const unsigned& key)
 {
@@ -1498,20 +1533,57 @@ struct RBKeyNode_s00a3_af80 {
 };
 struct RBNode;
 extern RBNode* RBTreeIncrement(RBNode* pNode);   // 0x00921580
-struct KeyTree_s00a3_af80 {
+// eastl::set<uint32>; its nodes are freed one subtree at a time by 0x009a9600.
+struct KeyTreeAnchor_s00a3_af80 {
     RBKeyNode_s00a3_af80* mpRight;
     RBKeyNode_s00a3_af80* mpLeft;
     RBKeyNode_s00a3_af80* mpParent;
-    unsigned char mColor;
-    unsigned mSize;
-    KeyTree_s00a3_af80() {
-        mpRight = (RBKeyNode_s00a3_af80*)this;
-        mpLeft = (RBKeyNode_s00a3_af80*)this;
-        mpParent = 0;
-        mColor = 0;
+    char                  mColor;
+};
+struct KeyTree_s00a3_af80 {
+    int                      mCompare;               // +0x00
+    KeyTreeAnchor_s00a3_af80 mAnchor;                // +0x04
+    unsigned                 mSize;                  // +0x14
+    int                      mAllocator;             // +0x18
+
+    __forceinline KeyTree_s00a3_af80() : mAnchor()
+    {
+        mAnchor.mpRight = end();
+        mAnchor.mpLeft = end();
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
         mSize = 0;
     }
-    void DoNukeSubtree(RBKeyNode_s00a3_af80* pNode);   // 0x009a9600
+    __forceinline ~KeyTree_s00a3_af80()
+    {
+        for (RBKeyNode_s00a3_af80* pNode = mAnchor.mpParent; pNode; ) {
+            ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)pNode->mpRight);
+            RBKeyNode_s00a3_af80* const pLeft = pNode->mpLeft;
+            operator delete[](pNode);
+            pNode = pLeft;
+        }
+    }
+    __forceinline RBKeyNode_s00a3_af80* begin() { return mAnchor.mpLeft; }
+    __forceinline RBKeyNode_s00a3_af80* end() { return (RBKeyNode_s00a3_af80*)&mAnchor; }
+};
+struct ConfigurationRef_s00a3_af80 {
+    EA::Audio::IConfiguration_s00a3_af80* mpObject;
+
+    __forceinline ConfigurationRef_s00a3_af80() : mpObject(0) {}
+    __forceinline ~ConfigurationRef_s00a3_af80()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    __forceinline EA::Audio::IConfiguration_s00a3_af80** Receive()
+    {
+        if (mpObject) {
+            EA::Audio::IConfiguration_s00a3_af80* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
 };
 
 namespace SP { namespace Audio {
@@ -1549,7 +1621,7 @@ struct RebuildParam_s00a3_af80 : RebuildParamBase_s00a3_af80 {
 // ---- end items of slice s00a3af80 stand-ins
 
 // @ 0x00a3b640
-port_00a3b640::String& port_00a3b640::Map::operator[](const unsigned& key)
+__declspec(noalias) port_00a3b640::String& port_00a3b640::Map::operator[](const unsigned& key)
 {
     const Iterator it = find(key);
     if (it.mpNode != end().mpNode)
@@ -1557,34 +1629,30 @@ port_00a3b640::String& port_00a3b640::Map::operator[](const unsigned& key)
     return insert(Pair(key, String())).first->second;
 }
 
+static __forceinline void AssignText(port_00a3b640::String& target, const char* pText)
+{
+    ((BasicString*)&target)->assign(pText, pText + strlen(pText));
+}
+
+// Reads the names of a configuration's mouth types into the table.
 // @ 0x00a3b720
 namespace SP { namespace Audio {
-void cEventModifierPrimitiveMouthType_s00a3_af80::Rebuild(uint32 nInstance, int nMode) {
-    (void)nMode;
-    EA::Audio::IConfiguration_s00a3_af80* pConfiguration = 0;
-    EA::Audio::AudioSystem_s00a3_af80* pSystem = (EA::Audio::AudioSystem_s00a3_af80*)EA::Audio::GetSystemAT();
-    pSystem->GetConfiguration(nInstance, &pConfiguration, g_layoutManager);
-    if (pConfiguration) {
+void cEventModifierPrimitiveMouthType_s00a3_af80::Rebuild(uint32 nInstance, int /*nMode*/)
+{
+    ConfigurationRef_s00a3_af80 configuration;
+    ((EA::Audio::AudioSystem_s00a3_af80*)EA::Audio::GetSystemAT())
+        ->GetConfiguration(nInstance, configuration.Receive(), g_layoutManager);
+    if (configuration.mpObject) {
         KeyTree_s00a3_af80 keys;
-        pConfiguration->GetKeys(&keys, 1);
-        RBKeyNode_s00a3_af80* const pEnd = (RBKeyNode_s00a3_af80*)&keys;
-        for (RBKeyNode_s00a3_af80* pNode = keys.mpLeft; pNode != pEnd; pNode = (RBKeyNode_s00a3_af80*)RBTreeIncrement((RBNode*)pNode)) {
-            uint32 nKey = pNode->mKey;
-            char* pName = pConfiguration->GetDisplayName(nKey);
-            if (pName) {
-                char* pNameEnd = pName;
-                while (*pNameEnd) ++pNameEnd;
-                ((BasicString*)&mTable.OperatorIndex(nKey))->assign(pName, pNameEnd);
-            }
-        }
-        for (RBKeyNode_s00a3_af80* pNode = keys.mpParent; pNode; ) {
-            keys.DoNukeSubtree(pNode->mpRight);
-            RBKeyNode_s00a3_af80* pNext = pNode->mpLeft;
-            operator delete(pNode);
-            pNode = pNext;
+        configuration.mpObject->GetKeys(&keys, 1);
+        for (RBKeyNode_s00a3_af80* pNode = keys.begin(); pNode != keys.end();
+             pNode = (RBKeyNode_s00a3_af80*)RBTreeIncrement((RBNode*)pNode)) {
+            const uint32 nKey = pNode->mKey;
+            const char* const pName = configuration.mpObject->GetDisplayName(nKey);
+            if (pName)
+                AssignText(((port_00a3b640::Map&)mTable)[nKey], pName);
         }
     }
-    if (pConfiguration) pConfiguration->Release();
 }
 }}
 
@@ -1879,38 +1947,136 @@ void FUN_00a3ced0(int self, int a, int b)
     (*(void(__thiscall**)(void*, int, int, int))(VT(obj) + 0x14))((void*)obj, a, b, *(int*)(self + 0x28) + 4);
 }
 
-// @ 0x00a3cef0
-void EA::Audio::Mixer::Command(int a, int b, int count, int* entries)
+// types for 0x00a3cef0
+void FUN_00a170d0(void* p, unsigned int size);           // 0x00a170d0 the matching operator delete
+struct MixerProperty
 {
-    if (count <= 0) return;
-    for (int i = 0; i < count; i++, entries += 3) {
-        int type = entries[0];
-        if (type == 1) {
-            int key = a;
-            EA::Audio::SysObj* sys = EA::Audio::GetSystemAT();
-            EA::Audio::MixerObj* mo;
-            if (sys->Slot62(a) == 0) {
-                sys = EA::Audio::GetSystemAT();
-                mo = sys->Slot93(m4);
-                if (mo) mo->Slot3(a, entries[1], 1);
+    virtual void AddRef();                               // +0x00
+    virtual void Release();                              // +0x04
+    MixerProperty(EA::Audio::Mixer* owner);              // 0x00a17100
+    void SetKey(int key) { ((RetailFxPrimitive_s00fc_cdd0*)this)->SetKey(key); }
+    void FUN_00a16fd0(float value);                      // 0x00a16fd0 set the value
+    static void* operator new(size_t size) { return FUN_00a17090(size); }
+    static void operator delete(void* p, size_t size) { FUN_00a170d0(p, size); }
+    char pad04[0x1c - 0x04];
+};
+struct MixerPropertyRef
+{
+    MixerProperty* p;
+    MixerPropertyRef() : p(0) {}
+    MixerPropertyRef(const MixerPropertyRef& o) : p(o.p) { if (p) p->AddRef(); }
+    ~MixerPropertyRef() { if (p) p->Release(); }
+    MixerPropertyRef& operator=(MixerProperty* next)
+    {
+        if (next != p) {
+            MixerProperty* old = p;
+            if (next) next->AddRef();
+            p = next;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    MixerProperty* operator->() const { return p; }
+};
+struct MixerPropertyPair
+{
+    int key;
+    MixerPropertyRef value;
+    MixerPropertyPair(int k, const MixerPropertyRef& v) : key(k), value(v) {}
+};
+struct MixerPropertyNode
+{
+    int key;
+    MixerProperty* value;
+    MixerPropertyNode* next;
+};
+struct MixerPropertyIter
+{
+    MixerPropertyNode* node;
+    MixerPropertyNode** bucket;
+    MixerPropertyIter() {}
+    explicit MixerPropertyIter(MixerPropertyNode** b) : node(*b), bucket(b) {}
+    MixerPropertyIter(const MixerPropertyIter& o) : node(o.node), bucket(o.bucket) {}
+    bool operator!=(const MixerPropertyIter& o) const { return node != o.node; }
+};
+struct MixerPropertyInsert { MixerPropertyIter it; bool inserted; };
+struct MixerFalseTag {};
+struct MixerPropertyMap
+{
+    int mUnused;
+    MixerPropertyNode** mpBuckets;
+    unsigned mBucketCount;
+    MixerPropertyIter end() const { return MixerPropertyIter(mpBuckets + mBucketCount); }
+    // eastl::hashtable::find; compiled here so that cl sees it leaves the key alone, as in retail
+    __declspec(noinline) MixerPropertyIter find(const int& key) const   // 0x00645ed0
+    {
+        MixerPropertyNode** const bucket = mpBuckets + (unsigned)key % mBucketCount;
+        MixerPropertyNode* node = *bucket;
+        while (node && node->key != key)
+            node = node->next;
+        MixerPropertyIter it;
+        if (node) { it.node = node; it.bucket = bucket; }
+        else { it.node = mpBuckets[mBucketCount]; it.bucket = mpBuckets + mBucketCount; }
+        return it;
+    }
+    __forceinline void insert(const MixerPropertyPair& pair) { DoInsertValue(pair, MixerFalseTag()); }
+    MixerPropertyInsert DoInsertValue(const MixerPropertyPair& pair, MixerFalseTag tag);   // 0x00a136f0
+};
+struct MixerTarget
+{
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02();
+    virtual void SetProperty(int id, float value, bool flag);          // +0x0c
+    virtual void Slot04(); virtual void Slot05();
+    virtual void ConnectPrimitive(int id, MixerProperty* property);    // +0x18
+};
+struct MixerListener
+{
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02();
+    virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+    virtual void OnSymbol(int target, EA::Audio::Eapd::t_symbol selector, EA::Audio::Eapd::t_symbol value);   // +0x18
+};
+struct MixerCommandAtom
+{
+    int type;
+    union { float number; EA::Audio::Eapd::t_symbol symbol; };
+};
+// @ 0x00a3cef0
+void EA::Audio::Mixer::Command(Eapd::t_symbol selector, int count, int* entries)
+{
+    for (int i = 0; i < count; ++i) {
+        const MixerCommandAtom* const atom = (const MixerCommandAtom*)entries;
+        entries += 3;
+        switch (atom->type) {
+        case 1: {
+            const int id = selector.mHash;
+            const float value = atom->number;
+            const int found = GetSystemAT()->Slot62(id);
+            if (found == 0) {
+                MixerTarget* const target = (MixerTarget*)GetSystemAT()->Slot93(m4);
+                if (target != 0)
+                    target->SetProperty(id, value, true);
             } else {
-                if (eastl_hashtable_find((void*)((char*)this + 0xc), &key)) {
-                    int obj = (int)FUN_00a17090(0x1c);
-                    if (obj) obj = FUN_00a17100((int)this);
-                    if (obj) {
-                        (*(void(__thiscall**)(int))VT(obj))(obj);
-                    }
-                    ((RetailFxPrimitive_s00fc_cdd0*)obj)->SetKey(a);
-                    FUN_00a16fd0(key);
-                    (*(void(__thiscall**)(int, int))(VT(obj) + 4))(obj, 0);
-                    sys = EA::Audio::GetSystemAT();
-                    mo = sys->Slot93(m4);
-                    if (mo) mo->Slot6(a);
+                MixerPropertyRef property;
+                MixerPropertyMap& map = *(MixerPropertyMap*)&mC;
+                const MixerPropertyIter it = map.find(id);
+                if (it != map.end()) {
+                    property = it.node->value;
+                    property->FUN_00a16fd0(value);
+                } else {
+                    property = new MixerProperty(this);
+                    property->SetKey(id);
+                    property->FUN_00a16fd0(value);
+                    map.insert(MixerPropertyPair(id, property));
+                    MixerTarget* const target = (MixerTarget*)GetSystemAT()->Slot93(m4);
+                    if (target != 0)
+                        target->ConnectPrimitive(id, property.p);
                 }
             }
-        } else if (type == 2) {
-            int obj = m8;
-            (*(void(__thiscall**)(int, int, int, int))(VT(obj) + 0x18))(obj, entries[1], entries[2], 0);
+            break;
+        }
+        case 2:
+            ((MixerListener*)m8)->OnSymbol(m4, selector, atom->symbol);
+            break;
         }
     }
 }
@@ -1918,7 +2084,7 @@ void EA::Audio::Mixer::Command(int a, int b, int count, int* entries)
 // @ 0x00a3d120
 void FUN_00a3d120(int a1, int a2, int a3, int a4, int a5)
 {
-    ((EA::Audio::Mixer*)*(int*)(a1 + 0x28))->Command(a2, a3, a4, (int*)a5);
+    ((EA::Audio::Mixer*)*(int*)(a1 + 0x28))->Command(*(EA::Audio::Eapd::t_symbol*)&a2, a4, (int*)a5);
 }
 
 struct Mixee_00a3d2a0 {
@@ -1932,6 +2098,8 @@ struct Mixee_00a3d2a0 {
 };
 struct MixeeNode { unsigned int mKey; Mixee_00a3d2a0* mpMixee; MixeeNode* mpNext; };
 // The mixer's table: a hash map with its nodes and buckets in the object. Its destructor is inlined.
+struct PHNode;
+struct PHTable { void FreeBuckets(PHNode** buckets, unsigned int count); };   // 0x00a24480
 struct MixeeTable {
     typedef FixedHash::Allocator<50, 12> Nodes;
     struct iterator {
@@ -1999,10 +2167,9 @@ struct MixeeTable {
     iterator end() { return iterator(mpBucketArray + mnBucketCount); }
     void clear()
     {
-        FreeNodes(mpBucketArray, mnBucketCount);
+        ((PHTable*)this)->FreeBuckets((PHNode**)mpBucketArray, mnBucketCount);
         mnElementCount = 0;
     }
-    void FreeNodes(MixeeNode** buckets, unsigned int count);   // 0x00a24480
     void FreeBuckets(MixeeNode** buckets, unsigned int count)
     {
         if (count > 1 && (void*)buckets != mAllocator.mpBucketBuffer) {
@@ -2236,6 +2403,16 @@ Track* TrackList::FindByName(void* key)
     return p;
 }
 
+// sends a float to every connection of an outlet, with the recursion guard
+__forceinline void SendFloat(EA::Audio::Eapd::_outlet* o, float f)
+{
+    if (++gOutletRecursionDepth < 1000)
+        for (int* p = *(int**)((char*)o + 8); p; p = (int*)*p)
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)p[1], f);
+    --gOutletRecursionDepth;
+}
+__forceinline int AtomCount(const tAtomVec& v) { return (int)((char*)v.mpEnd - (char*)v.mpBegin) / 0xc; }
+
 // @ 0x00a3f090
 void trixie_read(int self, int sym, int b, int argc, int* argv)
 {
@@ -2277,41 +2454,16 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         tItem* itemEnd = (tItem*)begin->mItems.mpEnd;
         for (; item != itemEnd; item += 1) {
             EA::Audio::Eapd::outlet_list((void*)*(int*)(self + 0x2c), DAT_0166ef2c, DAT_0166ef30,
-                                         (int)((char*)item->v.mpEnd - (char*)item->v.mpBegin) / 0xc,
+                                         AtomCount(item->v),
                                          item->v.mpBegin);
         }
         EA::Audio::Eapd::outlet_bang((void*)*(int*)(self + 0x30));
         return;
     }
     if (argv[4] == s_shuffler) {
-        u32 n = (u32)((int)((char*)tr->mShufflers.mpEnd - (char*)tr->mShufflers.mpBegin) / 0x24);
-        float f = (float)n;
-        int g = 1 + gOutletRecursionDepth;
-        gOutletRecursionDepth = g;
-        if (g < 1000) {
-            int* p = *(int**)(*(int*)(self + 0x2c) + 8);
-            while (p) {
-                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)p[1], f);
-                p = (int*)*p;
-            }
-        }
-        gOutletRecursionDepth = gOutletRecursionDepth - 1;
-        return;
-    }
-    if (argv[4] != s_rythm) return;
-    {
-        u32 n = (u32)((int)((char*)tr->mRythms.mpEnd - (char*)tr->mRythms.mpBegin) / 0x24);
-        float f = (float)n;
-        int g = 1 + gOutletRecursionDepth;
-        gOutletRecursionDepth = g;
-        if (g < 1000) {
-            int* p = *(int**)(*(int*)(self + 0x2c) + 8);
-            while (p) {
-                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)p[1], f);
-                p = (int*)*p;
-            }
-        }
-        gOutletRecursionDepth = gOutletRecursionDepth - 1;
+        SendFloat((EA::Audio::Eapd::_outlet*)*(int*)(self + 0x2c), (float)(u32)((int)((char*)tr->mShufflers.mpEnd - (char*)tr->mShufflers.mpBegin) / 0x24));
+    } else if (argv[4] == s_rythm) {
+        SendFloat((EA::Audio::Eapd::_outlet*)*(int*)(self + 0x2c), (float)(u32)((int)((char*)tr->mRythms.mpEnd - (char*)tr->mRythms.mpBegin) / 0x24));
     }
 }
 
@@ -2328,3 +2480,51 @@ int DAT_0167646c = 0;  // 0x0167646c
 
 // Globals this file owns
 int spMixerClass;   // 0x0166eea0
+
+// @ 0x01219b00 __unwindfunclet$?Command@Mixer@Audio@EA@@QAEXUt_symbol@Eapd@23@HPAH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a3cef0)
+
+// EASTL vector<V3>::DoRealloc: allocate, then uninitialized_copy (the callee is another copy of the same shape).
+extern "C" char g_13f2150[];   // allocator name string
+struct V3_00a3d520 { float x, y, z; };
+
+namespace eastl_00a3d520 {
+
+struct false_type_00a3d520 {};
+template <typename T> struct has_trivial_copy_00a3d520 : public false_type_00a3d520 {};
+
+// a view: eastl::generic_iterator (eastl/memory.h) has no constructor from a pointer and a user copy constructor
+template <typename T>
+struct It_s00a3d520 {
+  T* mIterator;
+  explicit It_s00a3d520(T* x) : mIterator(x) {}
+  It_s00a3d520& operator++() { ++mIterator; return *this; }
+  T& operator*() const { return *mIterator; }
+  T* base() const { return mIterator; }
+};
+
+// the family's uninitialized_copy_impl (defined elsewhere): sret-returning
+It_s00a3d520<V3_00a3d520> uninit_copy_impl_898b80(
+    It_s00a3d520<const V3_00a3d520> first,
+    It_s00a3d520<const V3_00a3d520> last,
+    It_s00a3d520<V3_00a3d520> dest,
+    has_trivial_copy_00a3d520<V3_00a3d520>);            // 0x898b80
+
+inline V3_00a3d520* uninitialized_copy_ptr_00a3d520(const V3_00a3d520* first, const V3_00a3d520* last, V3_00a3d520* result) {
+  const It_s00a3d520<V3_00a3d520> i(uninit_copy_impl_898b80(
+      It_s00a3d520<const V3_00a3d520>(first),
+      It_s00a3d520<const V3_00a3d520>(last),
+      It_s00a3d520<V3_00a3d520>(result),
+      has_trivial_copy_00a3d520<V3_00a3d520>()));
+  return i.base();
+}
+
+}  // namespace eastl_00a3d520
+
+// @ 0x00a3d520
+__declspec(noinline) V3_00a3d520* __stdcall DoRealloc_00a3d520(unsigned n, const V3_00a3d520* first, const V3_00a3d520* last) {
+  V3_00a3d520* const p = n ? (V3_00a3d520*)operator new[](n * sizeof(V3_00a3d520), g_13f2150, 0, 0,
+                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+  eastl_00a3d520::uninitialized_copy_ptr_00a3d520(first, last, p);
+  return p;
+}

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/RenderWare/_at_011ffa40.cpp  ?FUN_011ffa40@@YAPAXPAX@Z  011ffa40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

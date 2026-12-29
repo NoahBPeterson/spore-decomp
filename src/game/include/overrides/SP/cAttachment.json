@@ -1,0 +1,8 @@
+{
+  "SP::cAttachment": {
+    "insert": [
+      { "after": "idParent", "name": "mRetailIndex", "desc": "prim:int", "size": 4 }
+    ],
+    "evidence": "sAttach 0x00e5f450 is byte-exact: it stores its first argument at +0x04, an index at +0x08 and the attached cell's handle at +0x0c, assigns the transform at +0x10 and stores the permanent flag at +0x48; the pool writes the record's own handle at +0x00. The dev build has no word between idParent and idChild."
+  }
+}

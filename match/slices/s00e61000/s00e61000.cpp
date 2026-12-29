@@ -15,19 +15,13 @@ extern float  g_1485548;
 extern float  g_15a7c28;
 extern float  g_15a7c2c;
 extern float  g_15a7c30;
-extern float  g_16b3c54;
-extern float  g_16b3c58;
-extern float  g_16b3c5c;
 extern float  g_16b3c28;
 extern float  g_16b3c2c;
 extern float  g_16b3c30;
 extern float  g_14851ec;
 extern float  g_13eb8b0;
 extern char   g_15a7c40[];
-extern char   g_16b3c60[];
 extern char   g_16b3dac[];
-extern char   g_1667bac[];
-extern char   g_1667bae[];
 extern int    g_16b4430;
 extern int    g_16b442c;
 
@@ -53,10 +47,8 @@ void  __cdecl f82ce0(void*);                                              // 0x0
 void  __cdecl f91ff50(void*);                                             // 0x0091ff50
 void  __cdecl f4fcd0(void*);                                              // 0x00e4fcd0
 void* __cdecl memset_stub(void*, int, unsigned);                          // 0x011e073e
-void  __cdecl f_00e84150(int, int, void*);                                    // 0x00e84150
 void* __cdecl f5cae0(void);                                               // 0x00e5cae0
 void* __cdecl f453b20(void*, const void*, float);                         // 0x00453b20
-void  __fastcall f697960(void*);                                          // 0x00697960
 void  __fastcall f6b5060(void*);                                          // 0x006b5060
 void  __fastcall f6b5240(void*);                                          // 0x006b5240
 void  __fastcall fC2e4e0(void*);                                          // 0x00c2e4e0
@@ -97,17 +89,6 @@ struct cSPTransform {
         mScale = g_1485720;
         mRotation = *(const Matrix33*)g_16b3dac;
     }
-    // the same defaults from another copy of the zero vector and identity matrix (0x00e61050 reads 0x016b3c54..60)
-    cSPTransform(const float& x, const float& y, const float& z, const char* rotation)
-    {
-        mFlags = 0;
-        mModificationCount = 0;
-        mTranslation[0] = x;
-        mTranslation[1] = y;
-        mTranslation[2] = z;
-        mScale = g_1485720;
-        mRotation = *(const Matrix33*)rotation;
-    }
     cSPTransform(const cSPTransform& o)
     {
         mFlags = o.mFlags;
@@ -145,40 +126,6 @@ struct CellXform {
     RefPtr       mPtr;      // +0x70
 };
 CellXform* CopyCellFwd(CellXform* first, CellXform* last, CellXform* result);
-CellXform* CopyCellBwd(CellXform* first, CellXform* last, CellXform* result);
-
-// 0x48-byte small record with a rotation
-struct SmallRec {
-    char    f00;            // +0x00
-    int     f04;            // +0x04
-    float   f08;            // +0x08
-    float   f0c;            // +0x0c
-    float   f10;            // +0x10
-    Matrix33 rot;           // +0x14
-    float   f38;            // +0x38
-    float   f3c;            // +0x3c
-    float   f40;            // +0x40
-    float   f44;            // +0x44
-    SmallRec(const SmallRec&);
-};
-SmallRec::SmallRec(const SmallRec& o)
-{
-    f00 = o.f00;
-    f04 = o.f04;
-    f08 = o.f08;
-    f0c = o.f0c;
-    f10 = o.f10;
-    rot = o.rot;
-    f38 = o.f38;
-    f3c = o.f3c;
-    f40 = o.f40;
-    f44 = o.f44;
-}
-
-struct CollPair {
-    int  first;
-    char second[0x28];
-};
 
 // ---------------------------------------------------------------- cell globals
 struct CellObj5190;
@@ -196,17 +143,6 @@ struct VObj {
     virtual void v9();
     virtual void v10();
     virtual void v11(void*, int);       // +0x2c
-};
-struct IRegistrar {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void Register(void*, void*, const char*);   // +0x20
 };
 struct Sub10 { char pad[0xc]; };
 struct CellObj5190 {
@@ -251,7 +187,6 @@ struct Vec3 { float x, y, z; };
 extern cCellGame*   gspCellGame;     // 0x016b3c04
 extern cCellGfx*    gspCellGfx;      // 0x016b3c08
 extern SP::cCellUI* g_16b3c0c;       // 0x016b3c0c
-extern char         g_016b3c00;      // 0x016b3c00
 
 void FUN_00e611b0(void);
 void FUN_00e61b90(int, int, int, int);
@@ -286,34 +221,11 @@ bool FUN_00e61320(int param)
     return true;
 }
 
-// ================================================================ 0x00e61510
-void FUN_00e61510(int* param)
-{
-    VObj** slot = (VObj**)&gspCellGame->field_5190;
-    VObj* old = *slot;
-    g_016b3c00 = 1;
-    if (old != 0) {
-        *slot = 0;
-        old->v1();
-    }
-    ((VObj*)param)->v11(slot, 0);
-}
-
-// ================================================================ 0x00e616c0  RegisterAppMode_cCellMode
 void* operator new(unsigned, const char*, int, int, const char*, int);
 struct B1 { virtual void b1(); };
 struct B2 { virtual void b2(); };
-struct AppModeC : B1, B2 {
-    virtual void d();
-    int x;
-};
-void RegisterAppMode_cCellMode(IRegistrar* self)
-{
-    AppModeC* m = new ("App", 0, 0, 0, 0) AppModeC();
-    self->Register(m, (void*)0x1654c00, "Game_Cell");
-}
 
-// ================================================================ 0x00e618c0
+// Kept without a marker (now in src/game/SPGonzago/SPCellGame.cpp): it makes the compiler emit 0x00e61000.
 CellXform* CopyCellFwd(CellXform* first, CellXform* last, CellXform* result)
 {
     while (first != last) {
@@ -324,51 +236,13 @@ CellXform* CopyCellFwd(CellXform* first, CellXform* last, CellXform* result)
     return result;
 }
 
-// ================================================================ 0x00e61930
-CellXform* CopyCellBwd(CellXform* first, CellXform* last, CellXform* result)
-{
-    while (last != first) {
-        --last;
-        --result;
-        *result = *last;
-    }
-    return result;
-}
-
 // ================================================================ force-emission helpers
 // (these exist only so the compiler emits the implicit special members under test)
 __declspec(noinline) CellXform* ForceCopyCellXform(const CellXform& x)
 {
     return new CellXform(x);
 }
-__declspec(noinline) CellXform* ForceNewCellXform()
-{
-    return new CellXform();
-}
-#pragma auto_inline(off)
-__declspec(noinline) SmallRec* ForceCopySmall(const SmallRec& x)
-{
-    return new SmallRec(x);
-}
-#pragma auto_inline(on)
 
-CollPair* lower_bound(CollPair* first, CollPair* last, const int* value)
-{
-    int n = (int)((last - first));
-    while (n > 0) {
-        int i = n >> 1;
-        CollPair* p = first + i;
-        if (p->first < *value) {
-            first = p + 1;
-            n -= i + 1;
-        } else {
-            n = i;
-        }
-    }
-    return first;
-}
-
-// ================================================================ 0x00e61050
 struct IEffect {
     virtual int AddRef();       // +0x00
     virtual int Release();      // +0x04
@@ -379,27 +253,10 @@ struct IEffect {
     virtual int v6(void*);      // +0x18
 };
 
-void FUN_00e61050(int p1, IEffect** p2, int p3, int p4, int p5, char flag)
-{
-    if (flag) {
-        if (*p2 == 0) {
-            int h = FNVHash("cell_hostileNPC_growl", 0x811c9dc5, 1);
-            CreateEffectSafe(p1, h, 0, (int)p2);
-            (*p2)->v2(0);
-        }
-        cSPTransform x(g_16b3c54, g_16b3c58, g_16b3c5c, g_16b3c60);
-        f_00e84150(p4, p5, &x);
-        (*p2)->v6(&x);
-        return;
-    }
-    if (*p2 != 0) {
-        (*p2)->v3(0);
-        (*p2)->Release();
-        *p2 = 0;
-    }
-}
-
 // ================================================================ 0x00e611b0
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+static inline void sSetVector(Vector3& target, const Vector3& source) { target = source; }
+
 // @ 0x00e611b0
 void FUN_00e611b0(void)
 {
@@ -415,7 +272,8 @@ void FUN_00e611b0(void)
         FUN_00e82130(&retainedHandle);
         return;
     }
-    char* player = static_cast<char*>(gspCellGame->mCells.Get(gspCellGame->field_411c));
+    cObjectPool* cells = &gspCellGame->mCells;
+    char* player = static_cast<char*>(cells->Get(gspCellGame->field_411c));
     if (player != 0) {
         cSPVector3 position(*(float*)(player + 0x4c),
                             *(float*)(player + 0x50),
@@ -424,11 +282,11 @@ void FUN_00e611b0(void)
         position.x = RandomRange(-1.0f, 1.0f) * range + position.x;
         position.y = RandomRange(-1.0f, 1.0f) * range + position.y;
         SP::sCellSetPosition(player, &position);
-        const cSPVector3 cameraPosition(position);
-        g_16b3c0c->mCameraLookatPosition = cameraPosition;
-        g_16b3c0c->posFollow1 = cameraPosition;
-        g_16b3c0c->posFollow2 = cameraPosition;
-        gspCellGame->field_5190->field_e4 = gspCellGame->field_5190->field_e4 - powers->teleportCost;
+        const Vector3 cameraPosition = position;  // the camera jumps with the player, without following
+        sSetVector(g_16b3c0c->mCameraLookatPosition, cameraPosition);
+        sSetVector(g_16b3c0c->posFollow1, cameraPosition);
+        sSetVector(g_16b3c0c->posFollow2, cameraPosition);
+        gspCellGame->field_5190->field_e4 -= powers->teleportCost;
     }
     FUN_00e82130(&retainedHandle);
 }
@@ -548,69 +406,6 @@ CellAbility* FUN_00e61630()
     return a;
 }
 
-// ================================================================ 0x00e61aa0 / 0x00e61b00
-struct Obj9c { void Init(); void Destroy(); };
-struct CStrObj { void Init(); void Destroy(); };
-
-struct BigMode {
-    char        pad0[0x90];
-    int         h90;        // +0x90
-    int         h94;        // +0x94
-    int         h98;        // +0x98
-    char        o9c[0x910 - 0x9c];
-    const void* s910;       // +0x910
-    const void* s914;       // +0x914
-    const void* s918;       // +0x918
-    int         pad91c;     // +0x91c
-    char        str920[0x1c];
-    BigMode();
-    ~BigMode();
-};
-
-// @ 0x00e61aa0
-BigMode::BigMode()
-{
-    f697960(this);
-    h90 = 0;
-    h94 = 0;
-    _ReadWriteBarrier();
-    h98 = 0;
-    ((Obj9c*)o9c)->Init();
-    s910 = g_1667bac;
-    s914 = g_1667bac;
-    s918 = g_1667bae;
-    ((CStrObj*)str920)->Init();
-}
-
-// @ 0x00e61b00
-BigMode::~BigMode()
-{
-    ((CStrObj*)str920)->Destroy();
-    int a = *(int*)((char*)this + 0x910);
-    unsigned int c = (*(int*)((char*)this + 0x918) - a) & 0xfffffffeu;
-    if ((int)c > 2 && a != 0)
-        EA_Free((void*)a);
-    ((Obj9c*)o9c)->Destroy();
-    IEffect* e98 = *(IEffect**)((char*)this + 0x98);
-    if (e98 != 0)
-        e98->Release();
-    {
-        char* rc = *(char**)((char*)this + 0x94);
-        if (rc != 0) {
-            int n = *(int*)(rc + 4);
-            *(int*)(rc + 4) = n - 1;
-            if (n - 1 == 0) {
-                *(int*)(rc + 4) = 1;
-                _ReadWriteBarrier();
-                (*(void(__thiscall**)(char*, int))(*(void***)rc))(rc, 1);
-            }
-        }
-    }
-    char* p90 = *(char**)((char*)this + 0x90);
-    if (p90 != 0)
-        ((void(__thiscall*)(char*))(*(void***)p90)[2])(p90);
-}
-
 // ================================================================ 0x00e61b90
 void FUN_00e61b90(int obj, int p2, int flag, int facing)
 {
@@ -683,93 +478,3 @@ void FUN_00e61d90(int self, char* arg1, int idx)
     f82130(h2);
     f82130(h1);
 }
-
-
-
-inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as eastl declares it
-#include "../../../src/game/include/eastl/memory.h"
-
-// @ 0x00e61880
-template CellXform* eastl::uninitialized_copy_ptr<CellXform>(CellXform*, CellXform*, CellXform*);
-
-// ---------------------------------------------------------------------------
-// 0x00e61550: the same code as 0x00e61550, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_00e61550 {
-typedef unsigned int size_t;
-extern "C" void* __cdecl memset(void*, int, size_t);
-#pragma function(memset)
-void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
-void __cdecl operator delete(void* p, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
-struct Key {
-    int mnInstance, mnType, mnGroup;
-    Key(int a, int b, int c) : mnInstance(a), mnType(b), mnGroup(c) {}
-    Key() : mnInstance(0), mnType(0), mnGroup(0) {}
-};
-struct Time;
-struct Name;
-void __cdecl GetTime(int* pTime);                                   // 0x0091ff50
-void __cdecl ResetName(int* pName);                                 // 0x00e4fcd0
-struct CellGame {
-    char mPad[0x51da];
-    bool mbData51da;
-};
-extern CellGame* gpCellGame;                                        // 0x016b3c04
-struct Object {
-    virtual void Slot00() = 0;
-};
-struct RefCounted {
-    virtual void Slot00();
-    int mnRefCount;
-    RefCounted() : mnRefCount(0) {}
-};
-struct CellAbility : Object, RefCounted {
-    virtual void Slot00();
-    int  mnData0c;
-    Key  mKey;                          // +0x10
-    int  mnData1c, mnData20, mnData24, mnData28, mnData2c, mnData30;
-    int  mName[13];                     // +0x34
-    bool mbData68, mbData69;
-    int  mnData6c, mnData70, mnData74;
-    int  mTime;                         // +0x78
-    int  mnData7c;
-    int  mData80[24];                   // +0x80
-    bool mbDatae0, mbDatae1, mbDatae2;
-    int  mnDatae4;
-    bool mbDatae8, mbDatae9;
-    __forceinline void Reset()
-    {
-        mKey = Key(0, 0, 0);
-        mbData68 = false;
-        mnData1c = 0;
-        mnData20 = 0;
-        mnData24 = 0;
-        mnData28 = 0;
-        mbData69 = false;
-        mnData70 = 0;
-        mnData6c = 0;
-        mnDatae4 = 0;
-        mbDatae8 = false;
-        mnData74 = 0;
-        mnData7c = 1;
-        mbDatae0 = false;
-        mbDatae1 = false;
-        mbDatae2 = true;
-        mnData30 = 10;
-        mnData2c = 0;
-        GetTime(&mTime);
-        ResetName(mName);
-        memset(mData80, 0, sizeof(mData80));
-        gpCellGame->mbData51da = false;
-        mbDatae9 = false;
-    }
-};
-
-// @ 0x00e61550
-CellAbility* __cdecl CreateCellAbility()
-{
-    CellAbility* const p = new("Simulator", 0, 0, 0, 0) CellAbility;
-    p->Reset();
-    return p;
-}
-}  // namespace port_00e61550

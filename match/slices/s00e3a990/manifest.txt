@@ -2,5 +2,3 @@
 slices/s00e3a990/s00e3a990.cpp  ?UpdateState@cSPUITimeline@@QAEXXZ  00e3afb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e3a990/s00e3a990.cpp  ?ShowNextPlayItem@cSPUITimeline@@QAE_NXZ  00e3b0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e3a990/s00e3a990.cpp  ?RestorePlayback@cSPUITimeline@@QAEXXZ  00e3b180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00e3a990/s00e3a990.cpp  ?FindTrackAt@Timeline@port_00e3a990@@QAEPAUWindow@2@MPAM@Z  00e3a990  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e3a990/s00e3a990.cpp  ?FindMarkerAt@Timeline@port_00e3aac0@@QAEPAUWindow@2@MPAM@Z  00e3aac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

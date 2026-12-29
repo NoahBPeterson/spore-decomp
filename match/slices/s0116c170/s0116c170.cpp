@@ -1,14 +1,12 @@
 // Slice s0116c170: rw::audio::core::HELPER_CMpegLayer3Base (MPEG-1/2 Layer III helper).
 // Object file: the RW4 audio core (0x0116c170 .. 0x0116c750).
 //
-// 0x0116c170  interface initialiser (unlisted in the index; builds a reader interface)
 // 0x0116c1a0  HELPER_CMpegLayer3Base::SToPowerOf4over3  x^(4/3) table interpolation
-// 0x0116c330  HELPER_CMpegLayer3Base::HELPER_CMpegLayer3Base
 // 0x0116c390  HELPER_CMpegLayer3Base::~HELPER_CMpegLayer3Base
 // 0x0116c3c0  HELPER_CMpegLayer3Base::Dequantize         scalefactor dequantisation
 // 0x0116c600  III_ms_stereo                               mid/side stereo (custom-register helper)
 //
-// Layout confirmed against the 0x0116c330 ctor and 0x0116c3c0 accesses.
+// Layout confirmed against the 0x0116c330 ctor (in src/game) and 0x0116c3c0 accesses.
 // The object was built by VC .NET 2003 (cl 13.10) with /GL + /LTCG, so it is equivalence-only:
 // the byte-exact rows below use the VC9 toolchain (closest codegen), while 0x0116c1a0 is
 // checked with /vc71 (VC .NET 2003), the toolchain this code was actually built with.
@@ -40,17 +38,6 @@ extern "C" float*      g_pScaleValueTable_15c4620;  // 0x015c4620 holds the tabl
 extern "C" float       g_float_1485720;             // 0x01485720 = 1.0f
 extern "C" float       g_float_13ef584;             // 0x013ef584 = 0.70710677f
 
-// x^(4/3) piecewise-polynomial coefficient quads (4 floats each, stride 0x10).
-extern "C" float g_coef0_14da460[4];
-extern "C" float g_coef1_14da470[4];
-extern "C" float g_coef2_14da480[4];
-extern "C" float g_coef3_14da490[4];
-extern "C" float g_coef4_14da4a0[4];
-extern "C" float g_coef5_14da4b0[4];
-extern "C" float g_coef6_14da4c0[4];
-extern "C" float g_coef7_14da4d0[4];
-extern "C" float g_coef8_14da4e0[4];
-
 // ------------------------------------------------------------------ System
 // rw::audio::core::System owns the allocator the Layer III helper frees through.
 class CSystem_s0116c170 {
@@ -61,12 +48,6 @@ extern CSystem_s0116c170* g_pSystem_16e61a8;    // 0x016e61a8
 
 // 0x01148da0  rw::audio::core::ScaleSamples(float* dst, float scale, int count)
 extern "C" void ScaleSamples_1148da0(float* dst, float scale, int count);
-
-// ------------------------------------------------------------------ reader interface
-// 0x0116c0f0 / 0x0116bda0 are the two entry points the initialiser installs; both are
-// unlisted leaves, so they are only referenced by address here.
-extern "C" int  readerRead_116c0f0(int* self, int size, void* dst);   // 0x0116c0f0
-extern "C" int  readerPos_116bda0(int* self);                        // 0x0116bda0
 
 // ------------------------------------------------------------------ granule / scalefac
 // III_gr_info: 0x18 bytes, the per-granule side information this code reads.
@@ -104,7 +85,6 @@ protected:
 
 class HELPER_CMpegLayer3Base_s0116c170 : public HELPER_CMpegBase_s0116c170 {
 public:
-    HELPER_CMpegLayer3Base_s0116c170();
     __declspec(nothrow) ~HELPER_CMpegLayer3Base_s0116c170();
 
     void SToPowerOf4over3(u32 count, short* in, float* out);    // 0x0116c1a0
@@ -116,101 +96,6 @@ public:
     III_scalefac_s0116c170 scalefac[2];         // +0xd0   indexed [gr]
     float* mpPrevBlockX4;                       // +0x1c8
 };
-
-// ------------------------------------------------------------------ 0x0116c3c0
-// Requantises one granule: the long blocks walk the Layer III long scale-factor bands,
-// the short blocks (block_type 2, optionally mixed) walk the three short bands, and
-// each band whose requantisation factor is not exactly 1.0 is scaled in place.
-// @ 0x0116c3c0
-void HELPER_CMpegLayer3Base_s0116c170::Dequantize(int gr, int ch, float* out)
-{
-    III_gr_info_s0116c170*  gi  = &gr_info[ch + 2 * gr];
-    III_scalefac_s0116c170* scf = &scalefac[gr];
-    short* sfbTable = (short*)&sfBandIndexLSF_14da570[samplingFrequency];
-
-    int n;
-    if (!gi->windowSwitchingFlag || gi->blockType != 2)
-        n = 0x16;
-    else if (gi->mixedBlockFlag)
-        n = (samplingFrequency < 3) ? 6 : 8;
-    else
-        n = 0;
-
-    int i;
-    for (i = 0; i < n; i++) {
-        int width = sfbTable[i + 1] - sfbTable[i];
-        int gain = scf->l[i];
-        if (gi->preFlag)
-            gain += pretabTable_14da040[i];
-        float value = g_pScaleValueTable_15c4620[(gain << gi->scaleFacScale) * 2];
-        if (value != g_float_1485720)
-            ScaleSamples_1148da0(out + sfbTable[i], value, width);
-    }
-
-    if (n == 0x16)
-        n = 0xd;
-    else if (n != 0)
-        n = 3;
-    int sfb = n;
-    for (; sfb < 0xd; sfb++) {
-        const u8* sb = (const u8*)sfbTable + 0x2e + sfb;
-        int start = sb[0];
-        int off = start * 3;
-        int width = sb[1] - start;
-        float v;
-
-        v = g_pScaleValueTable_15c4620[((scf->s[0][sfb] << gi->scaleFacScale) + gi->subBlockGain[0] * 4) * 2];
-        if (v != g_float_1485720)
-            ScaleSamples_1148da0(out + off, v, width);
-        off += width;
-
-        v = g_pScaleValueTable_15c4620[((scf->s[1][sfb] << gi->scaleFacScale) + gi->subBlockGain[1] * 4) * 2];
-        if (v != g_float_1485720)
-            ScaleSamples_1148da0(out + off, v, width);
-
-        v = g_pScaleValueTable_15c4620[((scf->s[2][sfb] << gi->scaleFacScale) + gi->subBlockGain[2] * 4) * 2];
-        if (v != g_float_1485720)
-            ScaleSamples_1148da0(out + (width + off), v, width);
-    }
-}
-
-// ------------------------------------------------------------------ 0x0116c170
-// @ 0x0116c170
-// Builds a reader interface in `out` from a source descriptor `src`: the interface
-// gets the two entry points (read, tell) and inherits the source's stream fields.
-void InitReaderInterface_s0116c170(int* out, int* src)
-{
-    out[0] = (int)&readerRead_116c0f0;
-    out[7] = src[0];
-    out[8] = 0;
-    out[9] = src[3];
-    src[9] = (int)&readerPos_116bda0;
-    out[1] = 0;
-}
-
-// ------------------------------------------------------------------ 0x0116c330
-// @ 0x0116c330
-HELPER_CMpegLayer3Base_s0116c170::HELPER_CMpegLayer3Base_s0116c170()
-{
-    mpPrevBlockX4 = 0;
-    sToPowerOf4over3Coefficients[0] = g_coef0_14da460;
-    sToPowerOf4over3Coefficients[1] = g_coef1_14da470;
-    sToPowerOf4over3Coefficients[2] = g_coef2_14da480;
-    sToPowerOf4over3Coefficients[3] = g_coef3_14da490;
-    sToPowerOf4over3Coefficients[4] = g_coef4_14da4a0;
-    sToPowerOf4over3Coefficients[5] = g_coef5_14da4b0;
-    sToPowerOf4over3Coefficients[6] = g_coef6_14da4c0;
-    sToPowerOf4over3Coefficients[7] = g_coef7_14da4d0;
-    sToPowerOf4over3Coefficients[8] = g_coef8_14da4e0;
-}
-
-// ------------------------------------------------------------------ 0x0116c390
-// @ 0x0116c390
-__declspec(nothrow) HELPER_CMpegLayer3Base_s0116c170::~HELPER_CMpegLayer3Base_s0116c170()
-{
-    if (mpPrevBlockX4)
-        g_pSystem_16e61a8->Free(mpPrevBlockX4, 0);
-}
 
 // ------------------------------------------------------------------ 0x0116c1a0
 // Table index for one sample: the original computes `13 - bsr(v)` and clamps it to 8

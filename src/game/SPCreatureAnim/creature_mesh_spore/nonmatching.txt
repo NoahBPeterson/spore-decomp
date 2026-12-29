@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 009c5e90  845  complete  pose-offset lean rotation (4 cdecl stack args); 1444 vs 1730 bytes, x87 vs SSE scheduling of the rotation build differs, but the up-vector is now read from its real address (0x0166c350) and the |n|^2 branch reproduces comiss/jb unordered semantics, so equivalence passes over 2000 inputs [equiv: PASS] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009c6fc0 3029 complete behavioral source (all paths/calls); compiles to 3305 bytes (3566 with /fp:fast) vs 4140 original; x87/SSE float mix and deform-loop duplication not reproduced. flags /O2 /MD /Gy /EHsc /TP /arch:SSE
-009c8050 229 Bind: cl scheduling of the refcount/AssignKeyModel path differs; difftest WEAK (216 valid, 55.3% cov) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

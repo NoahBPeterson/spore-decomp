@@ -13,6 +13,16 @@ extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
+#include "SP/cSPPlayMode_Creature.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+class cAnimatingCreature_s0063_7f80;
+struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10, defined in SPEditors/SmallFunctions.cpp
+struct cVec3 { float x, y, z; };
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
+namespace rw { namespace math { namespace fpu { template <class T, int N> struct Vector3Template; } } }
+float SignedAngleNormalized(const rw::math::fpu::Vector3Template<float, 0>* a, const rw::math::fpu::Vector3Template<float, 0>* b, const rw::math::fpu::Vector3Template<float, 0>* axis);   // 0x0069b760
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct SpRefSlot;
 struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
     void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
@@ -33,8 +43,6 @@ cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
-Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);      // 0x59aed0
-float __cdecl SignedDot(const Vec3* a, const Vec3* b, const Vec3* axis);  // 0x69b760
 extern const Vec3 kUp;    // 0x15f70e8
 extern const Vec3 kFwd;   // 0x15f7164
 extern const float kZeroA; // 0x1485378
@@ -83,7 +91,8 @@ struct PlayMode {
   char pad[0x7c];
   struct { ARC<PlayModeCreature>* mpBegin; ARC<PlayModeCreature>* mpEnd; } mCreatures;
   void StopWalk(AnimCreature* c, unsigned id);  // 0x62a1a0
-  void FUN_00628960(AnimCreature* c, unsigned id);  // 0x00628960
+  void FUN_00628960(cAnimatingCreature_s0063_7f80* c, unsigned id);  // 0x00628960
+  __forceinline void FUN_00628960(AnimCreature* c, unsigned id) { FUN_00628960((cAnimatingCreature_s0063_7f80*)c, id); }
 };
 struct CasualPath {
 };
@@ -108,12 +117,15 @@ struct PlayModeCreature : RefCountObj {
   ARC<PathT> mPathInWaiting;     // +0x38
   PathVec mPathList;             // +0x3c
 
-  PathT* NewPath(const Vec3* pos, float speed, char type, float reached);  // 0x62cb20
+  __forceinline PathT* NewPath(const Vec3* pos, float speed, char type, float reached) {   // 0x62cb20
+    return (PathT*)((SP::cSPPlayMode_Creature*)this)->CreatePathNode(*(cSPVector3*)pos, speed, type, reached);
+  }
   bool AtFirstTarget(const Vec3* p);                                      // 0x62cbc0
   void BlockOthers();                                                      // 0x62ca80
   void AddPathTarget(PathT* p, bool replace);                              // 0x62ce00
 
   bool MoveTo(int unused, int unused2, bool go, bool follow);  // @ 0x0062d0f0
+  void UpdateMovement(unsigned int milliseconds);              // @ 0x0062cef0
 };
 static inline bool Empty(const PathVec& v) { return ((((char*)v.mpEnd - (char*)v.mpBegin) >> 2) == 0); }
 static __forceinline void ClearList(PathVec& v) {
@@ -205,7 +217,7 @@ class cSPCasual_Path : public RefCountVTemplate {
   void RemoveFromOpenList(PathNode* node);
   PathNode* GetBestOpenNode();
   void BlockCircle(float x, float y, float radius, bool blocked);
-  bool GetNextPathPoint(Vec2* out);
+  bool GetNextPathPoint(SP::Audio::cCityMusicNoteEditor::Vec2* out);
   void ExpandNode(PathNode* node);
   bool FindPath(float sx, float sy, float gx, float gy);
 };
@@ -243,15 +255,14 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
     }
   };
   ((Simulator::cAnimatedData*)c->mData)->SetTargetAngle(
-      -SignedDot((const Vec3*)&DirHelper::Make(p, pos, c),
-                 (const Vec3*)&cSPVector3(fx, fy, fz),
-                 &kUp),
+      -SignedAngleNormalized((const RwVector3*)&DirHelper::Make(p, pos, c),
+                 (const RwVector3*)&cSPVector3(fx, fy, fz),
+                 (const RwVector3*)&kUp),
       0);
 }
 
 extern void* gVt13fe1bc;    // 0x13fe1bc
 extern void* gVt13ec458;    // 0x13ec458
-extern void __fastcall VecDtorFn(void*);
 void operator delete[](void*);  // 0x00f47380
 
 struct Vec_0062cd30 {
@@ -334,7 +345,7 @@ struct Obj_s0062_cdb0 {
 void* Obj_s0062_cdb0::FUN_0062cdb0(unsigned flag)
 {
   mpVtable = (void*)&gVt13fe1bc;
-  VecDtorFn((char*)this + 0x3c);
+  ((cVectorBase*)((char*)this + 0x3c))->DtorSharedLibVec();
   if (mp38 != 0)
     mp38->Release();
   if (mp18 != 0)
@@ -344,96 +355,131 @@ void* Obj_s0062_cdb0::FUN_0062cdb0(unsigned flag)
     operator delete[](this);
   return this;
 }
+void __fastcall ClearPathList(void *);
 
+struct il2c_vc0_s0062ce00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int, int, int);
+};
+struct il2c_vc1_s0062ce00 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s0062ce00 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0062ce00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct PathThunk_s0062ce00 {};
 // @ 0x0062ce00
 void PlayModeCreature::AddPathTarget(PathT* p, bool replace)
 {
-  if (replace) ClearPathList(this);
-  if (Empty(mPathList)) {
-    unsigned id;
-    void* vt = *(void**)mAnimCreature;
-    typedef void (__thiscall* PartIdFn)(void*, unsigned*, int, int, int);
-    ((PartIdFn)(*(void**)((char*)vt + 0x58)))(mAnimCreature, &id, 0, 0, 0);
-    if (id == kPathIdA || id == kPathIdB) {
-      FUN_0062cc20(this, 0, &p->mTarget, 0);
+    int t1021;
+    union { void (__fastcall* mFree)(void*, int, const Vec3*, int); void (PathThunk_s0062ce00::*mMember)(const Vec3*, int); } path;
+    path.mFree = &FUN_0062cc20;
+    if ((unsigned char)((*(int*)&replace)) != 0) {
+        ClearPathList((void *)this);
+    }
+    int t1011 = (int)this + 60;
+    if (((*(int*)((char*)this + 64) - *(int*)((char*)this + 60)) & (-4)) == 0) {
+        ((il2c_vc0_s0062ce00*)(*(int*)&mAnimCreature))->s22(((int)&(*(int*)&replace)), 0, 0, 0);
+        int t1020 = (int)((*(int*)&replace));
+        do {
+            if (t1020 != 72529460) {
+                if (t1020 != 72529482) {
+                    t1021 = (*(int*)&p) + 8;
+                    (((PathThunk_s0062ce00*)this)->*path.mMember)((const Vec3*)t1021, 0);
+                    ((PlayMode*)(*(int*)&mPlayMode))->FUN_00628960((cAnimatingCreature_s0063_7f80 *)(*(int*)&mAnimCreature), (unsigned int)mCreatureID);
+                    break;
+                }
+            }
+            t1021 = (*(int*)&p) + 8;
+            (((PathThunk_s0062ce00*)this)->*path.mMember)((const Vec3*)t1021, 0);
+        } while (0);
+        int t1036 = *(int*)&mData;
+        *(int*)t1021 = *(int*)((char*)t1036 + 44);
+        *(int*)((char*)t1021 + 4) = *(int*)((char*)t1036 + 48);
+        *(int*)((char*)t1021 + 8) = *(int*)((char*)t1036 + 52);
+    }
+    *(int*)&((*(int*)&replace)) = (int)((*(int*)&p));
+    if ((*(int*)&p) != 0) {
+        ((il2c_vc1_s0062ce00*)(*(int*)&p))->s1();
+    }
+    int t1047 = *(int*)((char*)t1011 + 4);
+    if ((unsigned int)t1047 < (unsigned int)*(int*)((char*)t1011 + 8)) {
+        *(int*)((char*)t1011 + 4) = (t1047 + 4);
+        if (t1047 != 0) {
+            *(int*)t1047 = (int)((*(int*)&p));
+            if ((*(int*)&p) == 0) {
+                return;
+            }
+            ((il2c_vc2_s0062ce00*)(*(int*)&p))->s1();
+        }
     } else {
-      FUN_0062cc20(this, 0, &p->mTarget, 0);
-      mPlayMode->FUN_00628960(mAnimCreature, mCreatureID);
+        ((SpHandlerVec*)t1011)->f((SpRefSlot *)t1047, *(SpRefSlot const*)((int)&(*(int*)&replace)));
+        (*(int*)&p) = (int)((int)((*(int*)&replace)));
     }
-    int* dst = (int*)&p->mTarget;
-    const int* src = (const int*)&mData->mTargetPosition;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-  }
-  ARC<PathT> tmp;
-  tmp.p = p;
-  if (p != 0) p->AddRef();
-  if (mPathList.mpEnd < mPathList.mpCap) {
-    ARC<PathT>* slot = mPathList.mpEnd;
-    mPathList.mpEnd = slot + 1;
-    if (slot != 0) {
-      slot->p = p;
-      if (p != 0) p->AddRef();
+    if ((*(int*)&p) != 0) {
+        ((il2c_vc3_s0062ce00*)(*(int*)&p))->s2();
     }
-  } else {
-    ((::SpHandlerVec*)&mPathList)->f((SpRefSlot*)(mPathList.mpEnd), (*(SpRefSlot const*)(&tmp)));
-  }
-  if (tmp.p != 0) tmp.p->Release();
 }
 
-// @ 0x0062cef0
-void __fastcall FUN_0062cef0(void* self, int unused, unsigned int dtMs)
+typedef void (__thiscall* UpdateTarget)(PlayModeCreature* self, const Vec3* target, int teleport);   // 0x0062cc20
+static __forceinline bool Reached(const AnimCreature* creature, const PathT* path)
 {
-  PlayModeCreature* c = (PlayModeCreature*)self;
-  if (!c->mAnimCreature) return;
-  float dt = dtMs * 0.001f;
-  if (c->mWaitAfter > 0.0f) {
-    c->mWaitAfter -= dt;
-    if (c->mWaitAfter < 0.0f) c->mWaitAfter = 0.0f;
+  const float x = creature->mPosition.x - path->mTarget.x;
+  const float y = creature->mPosition.y - path->mTarget.y;
+  const float z = creature->mPosition.z - path->mTarget.z;
+  return path->mReached >= sqrtf(x * x + y * y + z * z);
+}
+static __forceinline unsigned int PathCount(const PathVec& list) { return (unsigned int)(list.mpEnd - list.mpBegin); }
+static __forceinline void PopFront(PathVec& list) { ((App::TranslatorVector*)&list)->erase((App::intrusive_ptr*)list.mpBegin); }
+static __forceinline Vec3 TargetOf(const AnimData* data) { return data->mTargetPosition; }
+// @ 0x0062cef0
+void PlayModeCreature::UpdateMovement(unsigned int milliseconds)
+{
+  AnimCreature* const creature = mAnimCreature;
+  if (!creature)
+    return;
+  const float seconds = milliseconds * 0.001f;
+  if (mWaitAfter > 0.0f) {
+    mWaitAfter -= seconds;
+    if (mWaitAfter < 0.0f)
+      mWaitAfter = 0.0f;
   }
-  if (Empty(c->mPathList)) {
-    PathT* w = c->mPathInWaiting.p;
-    if (!w) return;
-    c->mPathWaitTime -= dt;
-    if (c->mPathWaitTime > 0.0f) return;
-    w->mReached = (float)w->mCount * 0.3f + w->mReached + 0.6f;
-    float ax = c->mAnimCreature->mPosition.x;
-    float ay = c->mAnimCreature->mPosition.y;
-    float az = c->mAnimCreature->mPosition.z;
-    float dx = ax - w->mTarget.x;
-    float dy = ay - w->mTarget.y;
-    float dz = az - w->mTarget.z;
-    if (w->mReached < sqrtf(dx * dx + dy * dy + dz * dz)) {
-      w->mCount = w->mCount + 1;
-      c->AddPathTarget(c->mPathInWaiting.p, 0);
-      c->mPathWaitTime = 0.5f;
-      return;
+  if (!Empty(mPathList)) {
+    if (Reached(creature, mPathList.mpBegin[0].p)) {
+      if (PathCount(mPathList) > 1) {
+        ((UpdateTarget)&FUN_0062cc20)(this, &mPathList.mpBegin[1].p->mTarget, 0);
+        mPathList.mpBegin[1].p->mTarget = TargetOf(mData);
+      } else {
+        if (mPathList.mpBegin[0].p->mType == 1)
+          mWaitAfter = 2.0f;
+        mPlayMode->StopWalk(creature, mCreatureID);
+        mPathInWaiting.Reset();
+      }
+      PopFront(mPathList);
     }
-    if (w->mType == 1) c->mWaitAfter = 2.0f;
-    c->mPlayMode->StopWalk(c->mAnimCreature, c->mCreatureID);
-    c->mPathInWaiting.Reset();
-    return;
+  } else if (mPathInWaiting.p) {
+    mPathWaitTime -= seconds;
+    if (mPathWaitTime <= 0.0f) {
+      mPathInWaiting.p->mReached += mPathInWaiting.p->mCount * 0.3f + 0.6f;
+      if (Reached(mAnimCreature, mPathInWaiting.p)) {
+        if (mPathInWaiting.p->mType == 1)
+          mWaitAfter = 2.0f;
+        mPlayMode->StopWalk(mAnimCreature, mCreatureID);
+        mPathInWaiting.Reset();
+      } else {
+        ++mPathInWaiting.p->mCount;
+        AddPathTarget(mPathInWaiting.p, false);
+        mPathWaitTime = 0.5f;
+      }
+    }
   }
-  PathT* first = c->mPathList.mpBegin[0].p;
-  float ax = c->mAnimCreature->mPosition.x;
-  float ay = c->mAnimCreature->mPosition.y;
-  float az = c->mAnimCreature->mPosition.z;
-  float dx = ax - first->mTarget.x;
-  float dy = ay - first->mTarget.y;
-  float dz = az - first->mTarget.z;
-  if (first->mReached < sqrtf(dx * dx + dy * dy + dz * dz)) return;
-  unsigned count = (unsigned)(c->mPathList.mpEnd - c->mPathList.mpBegin);
-  if (count > 1) {
-    FUN_0062cc20(c, 0, &c->mPathList.mpBegin[1].p->mTarget, 0);
-    c->mPathList.mpBegin[1].p->mTarget = c->mData->mTargetPosition;
-    ((App::TranslatorVector*)&c->mPathList)->erase((App::intrusive_ptr*)c->mPathList.mpBegin);
-    return;
-  }
-  if (first->mType == 1) c->mWaitAfter = 2.0f;
-  c->mPlayMode->StopWalk(c->mAnimCreature, c->mCreatureID);
-  c->mPathInWaiting.Reset();
-  ((App::TranslatorVector*)&c->mPathList)->erase((App::intrusive_ptr*)c->mPathList.mpBegin);
 }
 
 // @ 0x0062d0f0
@@ -474,9 +520,9 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     v18.z = 0.0f;
     v18 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v18);
     v30 = kFwd;
-    v30 = *RotateByQuat(&tmp, &v30, &other->mAnimCreature->mRotation);
+    (cVec3&)v30 = mig59acb0::port59aed0::Rotate((const cVec3&)v30, (const cQuat&)other->mAnimCreature->mRotation);
     v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&tmp, (cSPVector3 const*)&v30);
-    float dot = SignedDot(&v30, &v18, &kUp);
+    float dot = SignedAngleNormalized((const RwVector3*)&v30, (const RwVector3*)&v18, (const RwVector3*)&kUp);
     float rad = other->mCollisionRadius + mCollisionRadius;
     float ox = v24.x * rad, oy = v24.y * rad, oz = v24.z * rad;
     float nx, ny, nz;
@@ -532,7 +578,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     bool done;
     do {
       Vec3 pt;
-      done = ((cSPCasual_Path*)mPath)->GetNextPathPoint((Vec2*)&pt);
+      done = ((cSPCasual_Path*)mPath)->GetNextPathPoint((SP::Audio::cCityMusicNoteEditor::Vec2*)&pt);
       float px = pt.x, py = pt.y;
       if (px != cur.x || py != cur.y || cur.z != 0.0f) {
         PathT* o = new ("Casual", 0, 0, 0, 0) PathT();

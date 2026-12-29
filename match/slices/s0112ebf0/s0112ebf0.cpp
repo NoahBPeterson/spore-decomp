@@ -110,139 +110,68 @@ void  SNDPKTPLAY_submit(int a, void* b);           // external
 // The external sample data table 0x014cafd2 (channel order remap).
 extern const unsigned char g_channelOrder[]; // 0x014cafd2
 
-// @ 0x0112ebf0 -- WAVE decode-buffer/timer setup (called from the player init).
-void FUN_0112ebf0(char* p)
-{
-    u32 uVar4 = (u32)FUN_0113f1c0(0xc);
-    u8* puVar1 = (u8*)(p + 0x18);
-    FUN_01132fe0(puVar1);
-    FUN_0113fca0((char*)p + 0x28);
-
-    int buf = (int)g_pAudioSystem->Alloc(0x4000, "Wave Player decode buffers", 0x10, 0);
-    *(int*)(p + 200) = buf;
-    *(int*)(p + 0xcc) = buf + 0x1000;
-    *(int*)(p + 200) = buf;
-    *(int*)(p + 0xe8) = 0;
-    *(int*)(p + 0xd8) = 0;
-    *(int*)(p + 0xec) = 0;
-    *(int*)(p + 0xdc) = 0;
-    *(int*)(p + 0xd0) = buf + 0x2000;
-    *(int*)(p + 0xf0) = 0;
-    *(int*)(p + 0xe0) = 0;
-    *(int*)(p + 0xd4) = buf + 0x3000;
-    *(int*)(p + 0xf4) = 0;
-    *(int*)(p + 0xe4) = 0;
-
-    uVar4 = FUN_0113f1d0((void*)&FUN_0112eb70, 0, (int)p, (int)(p + 0xf8), uVar4);
-    *(int*)(p + 0xa0) = (int)uVar4;
-    *(u8*)(p + 0x8f) = 8;
-    *(u16*)(p + 0x8c) = *(u16*)(p + 0xbc);
-    *(u8*)(p + 0x2d) = 0x7f;
-    *(short*)(p + 0xc2) = (short)(*(short*)(p + 0xc2) / *(short*)(p + 0xc0));
-    *(u8*)(p + 0x8e) = *(u8*)(p + 0xc0);
-
-    // Retail converts every one of these floats with `cvtss2si` (round to nearest), never
-    // the truncating `cvttss2si` a plain (int) cast emits, so six negative values came out
-    // one step low with the cast.
-    *(char*)puVar1 = (char)RoundToInt(**(f32**)(p + 0x14) * 127.0f);
-    *(short*)(p + 0x20) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 4) * 4096.0f);
-    *(char*)(p + 0x1b) = (char)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 8) * 127.0f);
-    *(short*)(p + 0x24) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 0x10));
-    *(short*)(p + 0x26) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 0x14));
-    *(char*)(p + 0x1c) = (char)RoundToInt(**(f32**)(*(int*)(p + 0x14) + 0xc) * 127.0f);
-
-    // Retail re-reads the channel count from +0x8e on every iteration (`movzbl 0x8e(%esi),%edx`
-    // at the bottom of the loop) while the address of the 6*count table row is hoisted once, so a
-    // count that the destination array overlaps terminates the loop early. Taking a local copy ran
-    // a full count and wrote over +0xa0 (the decoder id) with channel data.
-    const u8* channelRow = g_channelOrder + (u32)*(u8*)(p + 0x8e) * 6;
-    for (int i = 0; i < (int)*(u8*)(p + 0x8e); ++i)
-        *(short*)(p + 0x30 + i * 2) = (u16)(channelRow[i] << 8);
-
-    uVar4 = FUN_0113f250(*(u32*)(p + 0xa0), (void*)(p + 0x8c), (void*)(p + 0x28), puVar1);
-    *(int*)(p + 0xa4) = (int)uVar4;
-
-    if (*(int*)(p + 0xc) == 1)
-        FUN_0113fba0(uVar4, 0);
-
-    // Switch on the decoder kind. Only the arms that picked a decoder store it into +0xac
-    // (0x112ee59 `mov %eax,0xac(%esi)`); kind 1 and any other value keep whatever the caller left there.
-    short sVar3 = *(short*)(p + 0xc2);
-    if (sVar3 == 2)
-    {
-        int iVar5 = FUN_011402c0(0x18);
-        uVar4 = iVar5 == 0 ? 0 : (u32)((Decoder*)iVar5)->FUN_0113fb00();
-        *(int*)(p + 0xac) = (int)uVar4;
-    }
-    else if (sVar3 == 3)
-    {
-        int iVar5 = FUN_011402c0(0x18);
-        uVar4 = iVar5 == 0 ? 0 : (u32)((Decoder*)iVar5)->FUN_0113fa50();
-        *(int*)(p + 0xac) = (int)uVar4;
-    }
-    ((Decoder*)*(int*)(p + 0xac))->v2((void*)(p + 0xc0));
-    {
-        u32 uVar7 = *(u32*)(p + 0xa8);
-        int iVar5 = 0, iVar8 = 0;
-        do
-        {
-            if ((u32)(*(int*)(p + 0x98) - iVar8) <= uVar7) return;
-            FUN_0112eab0((int)p);
-            uVar7 = *(u32*)(p + 0xa8);
-            *(int*)(p + 0x9c) += uVar7;
-            ++iVar5;
-            iVar8 += uVar7;
-        } while (iVar5 < 4);
-    }
-    return;
-}
-
+extern "C" int SNDPKTPLAY_submit_0113f5c0(int index, int src) throw(...);
+struct WaveBufferPlayer {
+    int mPosition;
+    unsigned mBytesDone;
+    unsigned mSamplesDone;
+    int mState;
+    int mStarted;
+    int mFormat;
+    char mStreamData[120];
+    unsigned mSamplesLeft;
+    int mStream;
+    int mTotalBytes;
+    int mBytesUsed;
+    int mHandle;
+    int mStartHandle;
+    unsigned mChunkSize;
+    SndPlayer* mpDecoder;
+    int mSingleMode;
+    int mExtra;
+    unsigned mSampleCount;
+    unsigned mFrameRate;
+    short mBlockAlign;
+    short mCodecType;
+    int mPending;
+    unsigned mChanBuf[4];
+};
 // @ 0x0112eeb0 -- WAVE packet submit (gain table + sound player).
 void FUN_0112eeb0(int id, int* d)
 {
-    int i = 0;
-    int* q = d + 0x32;
-    while (i < 4)
-    {
-        if (id == *q) break;
-        ++i;
-        ++q;
-    }
-    d[0x31] -= 1;
-    if (*d < d[0x26] && (u32)d[0x24] != 0)
-    {
-        u32 uVar7 = (u32)d[0x2a];
-        unsigned ch = *(u16*)((char*)d + 0xc2);
-        if ((short)ch < 2) uVar7 = uVar7 >> 1;
-        if (uVar7 > (u32)d[0x24]) uVar7 = (u32)d[0x24];
-        int n = (short)d[0x30];
-        unsigned blocks = uVar7 / (u32)(n * (int)(short)ch);
-
-        SndPlayer* player = (SndPlayer*)d[0x2b];
-        player->SubmitPacket(d[0x27], uVar7, blocks);
-
-        int base = d[0x32 + i];
-        unsigned vals[8];
-        SndPacket pkt;
-        int step = n ? (0x4000 / (n * 4)) : 0;
-        for (int k = 0; k < n; ++k)
-        {
-            vals[k] = (unsigned)base;
-            pkt.data[k] = (unsigned)base;
-            base += step;
+    WaveBufferPlayer* const self = (WaveBufferPlayer*)d;
+    int slot = 0;
+    for (; slot < 4; ++slot)
+        if ((unsigned)id == self->mChanBuf[slot])
+            break;
+    --self->mPending;
+    if (self->mPosition < self->mTotalBytes && (unsigned)self->mSamplesLeft > 0) {
+        unsigned count = self->mChunkSize;
+        if (self->mCodecType <= 1)
+            count >>= 1;
+        if (count > (unsigned)self->mSamplesLeft)
+            count = self->mSamplesLeft;
+        const unsigned frames = count / (unsigned)(self->mBlockAlign * self->mCodecType);
+        unsigned outputs[6];
+        SndPacket packet;
+        self->mpDecoder->SubmitPacket(self->mBytesUsed, count, frames);
+        char* const data = (char*)self->mChanBuf[slot];
+        for (int i = 0; i < self->mBlockAlign; ++i) {
+            char* const out = data + i * (0x4000 / (self->mBlockAlign * 4));
+            outputs[i] = (unsigned)out;
+            packet.data[i] = (unsigned)out;
         }
-        player->SubmitOffsets(vals, blocks);
-        pkt.count = blocks | 0x80000000u;
-        SNDPKTPLAY_submit(d[0x28], &pkt);
-        d[1] += uVar7;
-        d[2] += blocks;
-        *d += uVar7;
-        d[0x27] += uVar7;
-        d[0x31] += 1;
-        d[0x24] -= uVar7;
-        return;
-    }
-    if (d[0x31] == 0 && d[0x24] == 0) d[3] = 3;
+        self->mpDecoder->SubmitOffsets(outputs, frames);
+        packet.count = frames | 0x80000000u;
+        SNDPKTPLAY_submit_0113f5c0(self->mHandle, (int)&packet);
+        self->mBytesDone += count;
+        self->mSamplesDone += frames;
+        self->mPosition += count;
+        self->mBytesUsed += count;
+        ++self->mPending;
+        self->mSamplesLeft -= count;
+    } else if (self->mPending == 0 && (unsigned)self->mSamplesLeft <= 0)
+        self->mState = 3;
 }
 
 // 0x0112f080: not byte-exact; the byte-exact version is the lifted one in match/slices/s0112f080/s0112f080.cpp -- set a plug-in parameter from a scaled float table entry.
@@ -250,23 +179,6 @@ int FUN_0112f080(int p, int index, int obj)
 {
     FUN_0113fdd0(*(u32*)(obj + 0xa4), index,
                  RoundToInt(*(f32*)(*(int*)(p + 0xc) + index * 4) * 127.0f));
-    return 0;
-}
-
-// @ 0x0112f0c0 -- start playback (state 1).
-int FUN_0112f0c0(int p)
-{
-    FUN_0113fba0(*(u32*)(p + 0xa4), 0);
-    *(int*)(p + 0xc) = 1;
-    return 0;
-}
-
-// @ 0x0112f0f0 -- stop playback (state 0) with the current gain.
-int FUN_0112f0f0(int p, int obj)
-{
-    int gain = SseRoundToInt(*(f32*)(p + 4) * 4096.0f);
-    FUN_0113fba0(*(u32*)(obj + 0xa4), gain);
-    *(int*)(obj + 0xc) = 0;
     return 0;
 }
 
@@ -326,33 +238,6 @@ int FUN_0112f230(float* p, int obj)
     return 0;
 }
 
-// The WAVE player's state, as far as the progress query reads it.
-struct WavePlayerProgress
-{
-    u8  pad00[0xc];
-    int mState;           // +0x0c
-    int mStarted;         // +0x10
-    u8  pad14[0xa4];
-    u32 mSamplesPlayed;   // +0xb8
-    u32 mSampleRate;      // +0xbc
-};
-
-// @ 0x0112f2d0 -- playback progress (looped samples / total), or -1.
-int FUN_0112f2d0(WavePlayerProgress* self, float* out)
-{
-    if (self->mStarted == 1 && self->mState != 0 && self->mState != 1) {
-        *out = -1.0f;
-        return 0;
-    }
-    unsigned v = self->mSamplesPlayed;
-    if (v != 0) {
-        *out = (float)v / self->mSampleRate;
-        return 0;
-    }
-    *out = -1.0f;
-    return 0;
-}
-
 // @ 0x0112f340 -- request up to param_2 samples (buffer fill protocol).
 int FUN_0112f340(int a1, u32 param_2, int a3, int p, u32* out)
 {
@@ -379,51 +264,66 @@ int FUN_0112f340(int a1, u32 param_2, int a3, int p, u32* out)
     return 0;
 }
 
+// A chunk field copied out byte by byte.
+template <class T> union FieldBytes { T value; unsigned char bytes[8]; };
+template <class T, class U> __forceinline void CopyField(T& to, const FieldBytes<U>& from)
+{
+    for (int i = 0; i < sizeof(T); ++i) ((unsigned char*)&to)[i] = from.bytes[i];
+}
+struct WavePlayer {
+    int m00, m04, m08, m0c, m10, m14;
+    u8 pad18[0x78];
+    u32 mDataSize;      // +0x90
+    int m94;
+    int mSize;          // +0x98
+    int mpData;         // +0x9c
+    int ma0, ma4, ma8, mac, mb0, mb4;
+    u32 mSampleCount;   // +0xb8
+    int mSampleRate;    // +0xbc
+    short mChannels;    // +0xc0
+    short mBytesPerSample;  // +0xc2, first the bits
+    int mc4;
+};
+
 // @ 0x0112f3c0 -- initialise a WAVE player from an in-memory file image.
 int* FUN_0112f3c0(int a1, int fileImage, int size, int a4, int a5, int* outOffset,
                   int a7, int* p)
 {
-    p[5] = a1;
-    *(u16*)(p + 0x30) = 0;
-    p[0] = 0; p[1] = 0; p[2] = 0;
-    p[0x27] = fileImage;
-    p[0x26] = size;
-    p[3] = 0;
-    p[0x2e] = 0;
-    p[0x2f] = 0;
-    *(u16*)((char*)p + 0xc2) = 0;
-    p[0x31] = 0;
-    p[0x2d] = 0;
-    p[0x25] = a5;
-    p[0x2a] = 0;
-
-    int iVar4 = FUN_01140110(fileImage, 0x666d7420, size);
-    u16 uVar1 = *(u16*)(iVar4 + 10);
-    u32 uVar3 = *(u32*)(iVar4 + 0xc);
-    u16 uVar2 = *(u16*)(iVar4 + 0x14);
-    *(u8*)((char*)p + 0xc1) = (u8)(uVar1 >> 8);
-    *(char*)(p + 0x30) = (char)uVar1;
-    *(char*)(p + 0x2f) = (char)uVar3;
-    *(u8*)((char*)p + 0xbd) = (u8)(uVar3 >> 8);
-    *(u8*)((char*)p + 0xbe) = (u8)(uVar3 >> 0x10);
-    *(u8*)((char*)p + 0xbf) = (u8)(uVar3 >> 0x18);
-    *(u8*)((char*)p + 0xc2) = (u8)uVar2;
-    *(u8*)((char*)p + 0xc3) = (u8)(uVar2 >> 8);
-    *(short*)((char*)p + 0xc2) = (short)(*(short*)((char*)p + 0xc2) / *(short*)(p + 0x30));
-
-    iVar4 = FUN_01140110(fileImage, 0x64617461, size);
-    uVar3 = *(u32*)(iVar4 + 4);
-    *(char*)(p + 0x24) = (char)uVar3;
-    *(u8*)((char*)p + 0x91) = (u8)(uVar3 >> 8);
-    *(u8*)((char*)p + 0x92) = (u8)(uVar3 >> 0x10);
-    *(u8*)((char*)p + 0x93) = (u8)(uVar3 >> 0x18);
-    p[0x2e] = (int)((u32)p[0x24] /
-                    (u32)((int)*(short*)((char*)p + 0xc2) * (int)*(short*)(p + 0x30)));
-    p[0x27] = iVar4 + 8;
-    *outOffset = (iVar4 + 8) - fileImage;
-    p[4] = 1;
-    p[0x2c] = 1;
-    p[0x2a] = (int)*(short*)((char*)p + 0xc2) << 0xb;
+    WavePlayer* const player = (WavePlayer*)p;
+    player->m14 = a1;
+    player->mChannels = 0;
+    player->m00 = 0; player->m04 = 0; player->m08 = 0;
+    player->mpData = fileImage;
+    player->mSize = size;
+    player->m0c = 0;
+    player->mSampleCount = 0;
+    player->mSampleRate = 0;
+    player->mBytesPerSample = 0;
+    player->mc4 = 0;
+    player->mb4 = 0;
+    player->m94 = a5;
+    player->ma8 = 0;
+    const int format = FUN_01140110(fileImage, 0x666d7420, size);
+    FieldBytes<u16> channels, bits;
+    FieldBytes<u32> rate;
+    channels.value = *(u16*)(format + 10);
+    rate.value = *(u32*)(format + 0xc);
+    bits.value = *(u16*)(format + 0x14);
+    CopyField(player->mChannels, channels);
+    CopyField(player->mSampleRate, rate);
+    CopyField(player->mBytesPerSample, bits);
+    player->mBytesPerSample = player->mBytesPerSample / player->mChannels;
+    const int data = FUN_01140110(fileImage, 0x64617461, size);
+    FieldBytes<u32> length;
+    length.value = *(u32*)(data + 4);
+    CopyField(player->mDataSize, length);
+    const short* const shape = &player->mChannels;  // channels, bytes per sample
+    player->mSampleCount = player->mDataSize / (u32)(shape[0] * shape[1]);
+    player->mpData = data + 8;
+    *outOffset = player->mpData - fileImage;
+    player->ma8 = player->mBytesPerSample << 11;
+    player->m10 = 1;
+    player->mb0 = 1;
     return p;
 }
 
@@ -553,34 +453,6 @@ char* FUN_0112f550(int cfg, int fileImage, int size)
         }
     }
     return p;
-}
-
-void FUN_01133450();   // 0x01133450
-void FUN_01133460();   // 0x01133460
-// @ 0x0112fa50 -- decode one queued WAVE buffer and submit it to the packet player.
-void FUN_0112fa50(int* p, int a, u32 b, int c, u8 d)
-{
-    SndPacket pkt;
-    unsigned offsets[6];
-    pkt.start = d;
-    const u32 blocks = b / (u32)(*(short*)((char*)p + 0xba) * *(short*)(p + 0x2e));
-    ((SndPlayer*)p[0x2b])->SubmitPacket(a, b, blocks);
-
-    for (int i = 0; i < *(short*)(p + 0x2e); ++i)
-    {
-        const unsigned at = p[0x32 + c] + i * (0x4000 / (*(short*)(p + 0x2e) * 4));
-        offsets[i] = at;
-        pkt.data[i] = at;
-    }
-    ((SndPlayer*)p[0x2b])->SubmitOffsets(offsets, blocks);
-    pkt.blocks = blocks;
-    FUN_01133450();
-    SNDPKTPLAY_submit(p[0x29], &pkt);
-    FUN_01133460();
-    p[0x3a + c] = 1;
-    p[2] += blocks;
-    p[0x2f] += 1;
-    *p += b;
 }
 
 // @ 0x0112fb50 -- WAVE chunk pump.

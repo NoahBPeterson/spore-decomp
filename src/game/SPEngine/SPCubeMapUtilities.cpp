@@ -5,12 +5,8 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 
-// unnamed retail callees and globals (address in the comment)
-extern char g_1402d55[];
-
-// ---- items of slice s00683f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_1402d55[];
-// ---- items of slice s00683f80 end
+// The axes of a face pair (normal, then the neighbours across its x and y edges), indexed by face / 2.
+extern const unsigned char kCubeFaceAxes[3][4];  // 0x01402d54
 
 // @ 0x00684bf0
 int* __cdecl CoordToIndex(int* out, int n, float* c)
@@ -41,64 +37,79 @@ int __cdecl FUN_00684c50_00(float* out, int n, int* c)
     return (int)out;
 }
 
+// Wraps a cell that left its cube face onto the neighbouring face, with the direction (u, v) turned the same way.
+// Returns how many edges were crossed.
 // @ 0x00684ca0
-int __cdecl SP_WrapCubeFace(int n, uint32_t* face, uint32_t* x, int* y, int* u, int* v)
+int __cdecl SP_WrapCubeFace(int size, uint32_t* face, uint32_t* x, int* y, int* u, int* v)
 {
-    uint32_t xv = *x;
-    uint32_t fc = *face;
-    uint32_t p = fc & 1;
-    uint32_t q = p ^ 1;
-    int s = p * -2 + 1;
-    int ns = -s;
-    if ((int)xv < 0) {
-        *x = xv + n;
-        uint32_t nm1 = n - 1;
-        *x = *y * ns + nm1 * q;
-        *y = nm1 * p + (xv + n) * s;
-        *face = q + (uint32_t)(uint8_t)g_1402d55[((int)*face >> 1) * 4] * 2;
+    int sign = 1;
+    const int odd = *face & 1;
+    const int even = odd ^ 1;
+    sign -= odd * 2;
+    const int neg = -sign;
+
+    int last;
+    int old, oldY, oldU;
+    if ((int)*x < 0) {
+        *x += size;
+        old = *x;
+        oldY = *y;
+        last = size - 1;
+        *x = oldY * neg + last * even;
+        *y = last * odd + old * sign;
+        *face = kCubeFaceAxes[(int)*face >> 1][1] * 2 + even;
         if (u) {
-            int t = *u;
-            *u = *v * ns;
-            *v = t * s;
+            oldU = *u;
+            *u = *v * neg;
+            *v = oldU * sign;
         }
-        if ((*x & ~nm1) == 0)
+        if ((*x & ~last) == 0)
             return 1;
-    } else if ((int)xv < n) {
-        int yv = *y;
-        if (yv < 0) {
-            *y = yv + n;
-            uint32_t xc = *x;
-            *x = (yv + n) * ns + (n - 1) * q;
-            *y = (n - 1) * p + xc * s;
-            *face = (uint32_t)(uint8_t)g_1402d55[1 + ((int)*face >> 1) * 4] * 2 + 1;
-        } else if (yv < n) {
-            return 0;
-        } else {
-            *y = yv - n;
-            uint32_t xc = *x;
-            *x = (yv - n) * ns + (n - 1) * q;
-            *y = (n - 1) * p + xc * s;
-            *face = (uint32_t)(uint8_t)g_1402d55[1 + ((int)*face >> 1) * 4] * 2;
+        return SP_WrapCubeFace(size, face, x, y, u, v) + 1;
+    } else if ((int)*x >= size) {
+        *x -= size;
+        old = *x;
+        oldY = *y;
+        last = size - 1;
+        *x = oldY * sign + last * odd;
+        *y = last * even + old * neg;
+        *face = kCubeFaceAxes[(int)*face >> 1][1] * 2 + odd;
+        if (u) {
+            oldU = *u;
+            *u = *v * sign;
+            *v = oldU * neg;
         }
-        if (!u)
+        if ((*x & ~last) == 0)
             return 1;
-        int t = *u;
-        *u = *v * ns;
-        *v = t * s;
+        return SP_WrapCubeFace(size, face, x, y, u, v) + 1;
+    } else if (*y < 0) {
+        *y += size;
+        int oldX = *x;
+        oldY = *y;
+        last = size - 1;
+        *x = oldY * neg + last * even;
+        *y = last * odd + oldX * sign;
+        *face = kCubeFaceAxes[(int)*face >> 1][2] * 2 + 1;
+        if (u) {
+            oldU = *u;
+            *u = *v * neg;
+            *v = oldU * sign;
+        }
         return 1;
-    } else {
-        *x = xv - n;
-        uint32_t nm1 = n - 1;
-        *x = *y * s + nm1 * p;
-        *y = nm1 * q + (xv - n) * ns;
-        *face = p + (uint32_t)(uint8_t)g_1402d55[((int)*face >> 1) * 4] * 2;
+    } else if (*y >= size) {
+        *y -= size;
+        old = *x;
+        oldY = *y;
+        last = size - 1;
+        *x = oldY * neg + last * even;
+        *y = last * odd + old * sign;
+        *face = kCubeFaceAxes[(int)*face >> 1][2] * 2;
         if (u) {
-            int t = *u;
-            *u = *v * s;
-            *v = t * ns;
+            oldU = *u;
+            *u = *v * neg;
+            *v = oldU * sign;
         }
-        if ((*x & ~nm1) == 0)
-            return 1;
+        return 1;
     }
-    return SP_WrapCubeFace(n, face, x, y, u, v) + 1;
+    return 0;
 }

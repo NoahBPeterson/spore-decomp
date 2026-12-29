@@ -32,10 +32,19 @@ struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
+struct FloatBox_008eeb30 {  // defined in UTFSpore_Win32/RenderingContext.cpp
+    float l, t, r, b;
+    FloatBox_008eeb30(const FloatBox_008eeb30& x);
+};
 namespace EA { namespace XHTML { namespace Layout {
-struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+class RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+public:
+    uint32_t mWords[0x578 / 4];
+    RenderingContext_s008e_dc30(const RenderingContext_s008e_dc30& src);  // 0x008ee8c0
+    ~RenderingContext_s008e_dc30() { ((EA::Text::Typesetter*)&mWords[1])->EA::Text::Typesetter::~Typesetter(); }
     void SubStyleGet(EA::XHTML::Layout::Vec2*);  // 0x008ee770
     void ScrollViewport(float, float, float, float);  // 0x008ee7b0
+    void ScrollRect(FloatBox_008eeb30);  // 0x008eeb30
     void SubStyleSetValue(EA::XHTML::Layout::Vec2 const*);  // 0x008ee740
 }; } } }
 struct TextStyle_s008f_c670 {  // defined in UTFSpore_Win32/Form.cpp
@@ -45,7 +54,11 @@ namespace EA { namespace XHTML { namespace Style { class Rule; } } }
 namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
 namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, ::EA::XHTML::Style::Rule**, unsigned int, ::EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
 double iat_floor(double);  // 0x011e0906
-extern "C" long __cdecl _wtol(const wchar_t* s);  // CRT wide-string to long
+struct DecalCell;
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    __declspec(noalias) void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
+extern "C" __declspec(dllimport) long __cdecl _wtol(const wchar_t* s);  // CRT wide-string to long
 void operator delete[](void* p);  // 0x00f47380 (defined in SPGonzago/MemoryMan.cpp)
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -387,8 +400,7 @@ public:
     void AddLineBreak(Block* pItem, const EA::RectT<float>& rect, void* pStyle);            // 0x008efa90
 
     // The retail rendering view of this object (the dev build split it into two names).
-    bool TestRect(float x0, float y0, float x1, float y1);                           // 0x008eeac0
-    void ScrollRect(RectSlice_s008e8310<float> rect);                                // 0x008eeb30
+    bool TestRect(RectSlice_s008e8310<float> rect);                                  // 0x008eeac0
     void SetScrollColor(unsigned int color);                                         // 0x008ee7a0
     __forceinline void BeginContent() { reinterpret_cast<RenderingContext*>(this)->BeginContent(); }
     __forceinline void PlaceFloat(Item* pItem)
@@ -725,14 +737,32 @@ public:
     RectSlice_s008e8310<float> mRect30;             // +0x30
 };
 
-// Non-template view of an eastl::vector header, used for the one-value insert path.
-struct VectorOps_s008f1700 {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    uint32_t mAllocator[2];
-    void DoInsertValue(void** pos, void* const& value);  // 0x00a80dd0
+// eastl::vector of pointers: the header's vector is layout-only (no push_back / clear), so this stand-in overlays its
+// head.  Retail folded the pointer vectors' DoInsertValue into one function.
+template <typename T>
+struct PointerVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) T(value);
+        else
+            ((DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&value);
+    }
+    void erase(T* first, T* last)
+    {
+        memcpy(first, last, (const char*)(const void*)mpEnd - (const char*)(const void*)last);
+        mpEnd += -(last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
 };
+
+// eastl::max
+template <typename T>
+inline const T& eastl_max(const T& a, const T& b) { return (a < b) ? b : a; }
 
 }  // namespace Layout
 }  // namespace XHTML
@@ -953,33 +983,60 @@ void PickResult::Set(DOM::Element* pNode, uint32_t arg2, void* arg3, EA::Point2D
 }
 }}}  // namespace EA::XHTML::Layout
 
+struct il2c_vc0_s008e6a20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_bi_ffff_s008e6a20 { float m0; float m1; float m2; float m3; __forceinline il2c_bi_ffff_s008e6a20(const float& p0, const float& p1, const float& p2, const float& p3) { m0 = p0; m1 = p1; m2 = p2; m3 = p3; } il2c_bi_ffff_s008e6a20(const il2c_bi_ffff_s008e6a20&); };
+struct il2c_vc2_s008e6a20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct C_008eab50_s008e6a20 { void FUN_008eab50(unsigned int); };
+struct C_008ee7a0_s008e6a20 { int FUN_008ee7a0(unsigned int); };
+union SetRect_s008e6a20 {
+    void (EA::XHTML::Layout::RenderingContext::*real)(EA::XHTML::Layout::FloatRectArg);
+    void (EA::XHTML::Layout::RenderingContext::*raw)(il2c_bi_ffff_s008e6a20);
+};
 // @ 0x008e6a20
 namespace EA { namespace XHTML { namespace Layout {
 void Block::DrawContent(RenderingContext& ctx)
 {
-    if (mpElement != 0) {
-        if (mpElement->IsReplaced()) {
-            void* pControl = Fn8e42d0(mpElement);
-            ctx.SetContextRectRelative(mContentRect);
-            ctx.SetColor(-1);
-            if (pControl == 0)
+    int a4 = (int)&ctx;
+    int t1023;
+    int v_l8[2];
+    int t1003 = (int)this;
+    if ((int)mpElement != 0) {
+        if ((unsigned char)((int)((il2c_vc0_s008e6a20*)(*(volatile int*)&mpElement))->s5()) != (unsigned char)0) {
+            int t1016 = ((int)Fn8e42d0((void*)((*(int*)&mpElement))));
+            int t1018 = (int)a4;
+            { SetRect_s008e6a20 u; u.real = &EA::XHTML::Layout::RenderingContext::SetContextRectRelative; (((EA::XHTML::Layout::RenderingContext*)t1018)->*u.raw)(il2c_bi_ffff_s008e6a20(*(float*)((char*)t1003 + 148), *(float*)((char*)t1003 + 152), *(float*)((char*)t1003 + 156), *(float*)((char*)t1003 + 160))); }
+            t1023 = (int)((C_008ee7a0_s008e6a20*)a4)->FUN_008ee7a0((unsigned int)((-1)));
+            if (t1016 == 0) {
                 return;
-            ctx.DrawImage2(0.0f, 0.0f, mContentRect.mRight - mContentRect.mLeft,
-                          mContentRect.mBottom - mContentRect.mTop, pControl);
+            }
+            float t1026 = *(float*)((char*)t1003 + 160);
+            float t1028 = *(float*)((char*)t1003 + 156);
+            int t1030 = (int)a4;
+            ((EA::XHTML::Layout::RenderingContext*)t1030)->DrawImage2((float)0, (float)0, ((float)(t1028 - *(float*)((char*)t1003 + 148))), ((float)(t1026 - *(float*)((char*)t1003 + 152))), (void *)t1016);
             return;
         }
-        if (mpElement->IsHidden())
-            return;
+        if ((int)mpElement != 0) {
+            t1023 = (int)((il2c_vc2_s008e6a20*)(*(volatile int*)&mpElement))->s6();
+            if ((unsigned char)t1023 != (unsigned char)0) {
+                return;
+            }
+        }
     }
-
-    Style::ParagraphStyle saved;
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleGet((EA::XHTML::Layout::Vec2*)&saved);
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue((EA::XHTML::Layout::Vec2 const*)&(mParaStyle));
-    ctx.SetContextRectRelative(mContentRect);
-    ctx.mYPos = 0.0f;
-    ContainerItem::Render(ctx);
-    ctx.Reset();
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue((EA::XHTML::Layout::Vec2 const*)&(saved));
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleGet((EA::XHTML::Layout::Vec2 *)((unsigned int)&v_l8));
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleSetValue((const EA::XHTML::Layout::Vec2*)(t1003 + 72));
+    int t1054 = (int)a4;
+    { SetRect_s008e6a20 u; u.real = &EA::XHTML::Layout::RenderingContext::SetContextRectRelative; (((EA::XHTML::Layout::RenderingContext*)t1054)->*u.raw)(il2c_bi_ffff_s008e6a20(*(float*)((char*)t1003 + 148), *(float*)((char*)t1003 + 152), *(float*)((char*)t1003 + 156), *(float*)((char*)t1003 + 160))); }
+    *(float*)((char*)a4 + 1372) = (float)0;
+    ((C_008eab50_s008e6a20*)t1003)->FUN_008eab50(a4);
+    ((EA::XHTML::Layout::RenderingContext*)a4)->Reset();
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleSetValue((const EA::XHTML::Layout::Vec2*)&v_l8);
 }
 }}}  // namespace EA::XHTML::Layout
 
@@ -1004,11 +1061,13 @@ Block::Block(Page* pPage, DOM::Element* pElement, int nType)
 }
 }}}  // namespace EA::XHTML::Layout
 
+// Retail has one body behind this copy and EA::RectT<float>::operator=.
+__declspec(noinline) FloatBox_008eeb30::FloatBox_008eeb30(const FloatBox_008eeb30& x) : l(x.l), t(x.t), r(x.r), b(x.b) {}
+
 // @ 0x008e8080
 namespace EA { namespace XHTML { namespace Layout {
 // The rendering view calls Scroll through vtable slot +0x38; the layout Item view
 // declares it as a plain method, so use a vtable-shaped view for that one call.
-// RectSlice's user copy ctor builds the by-value argument the way retail does.
 struct ScrollView_s008e8080 {
     virtual void v00() = 0;
     virtual void v04() = 0;
@@ -1024,11 +1083,10 @@ struct ScrollView_s008e8080 {
     virtual void v2c() = 0;
     virtual void v30() = 0;
     virtual void v34() = 0;
-    virtual void Scroll(RectSlice_s008e8310<float> rect) = 0;
+    virtual void Scroll(float x0, float y0, float x1, float y1) = 0;
 };
 void Block::Render(EA::XHTML::Layout::StackingContext& rc)
 {
-    Item* pContextRoot = reinterpret_cast<Item*>(rc.mOwner);
     RenderingContext& dc = reinterpret_cast<RenderingContext&>(rc);
 
     do {
@@ -1039,13 +1097,13 @@ void Block::Render(EA::XHTML::Layout::StackingContext& rc)
                     break;
             }
             reinterpret_cast<Item*>(rc.mOwner)->v04(mBgColor);
-            reinterpret_cast<ScrollView_s008e8080*>(pContextRoot)->Scroll(rc.mBoundsRect);
+            reinterpret_cast<ScrollView_s008e8080*>(rc.mOwner)->Scroll(rc.mBoundsRect.mLeft, rc.mBoundsRect.mTop, rc.mBoundsRect.mRight, rc.mBoundsRect.mBottom);
             break;
         }
 
-        if (!rc.TestRect(mPickRect.mLeft, mPickRect.mTop, mPickRect.mRight, mPickRect.mBottom))
+        if (!rc.TestRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mPickRect)))
             return;
-        if (!rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom))
+        if (!rc.TestRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mBorderRect)))
             break;
         if (mpElement == 0)
             break;
@@ -1056,46 +1114,44 @@ void Block::Render(EA::XHTML::Layout::StackingContext& rc)
                                reinterpret_cast<const EA::RectT<float>&>(rc.mBoundsRect), mBorderRect);
         else if ((mBgColor & 0xff000000u) != 0) {
             rc.SetScrollColor(mBgColor);
-            rc.ScrollRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mBorderRect));
+            reinterpret_cast<RenderingContext_s008e_dc30&>(rc).ScrollRect(reinterpret_cast<FloatBox_008eeb30&>(mBorderRect));
         }
     } while (0);
 
     if (mpBorder != 0 &&
-        rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom))
+        rc.TestRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mBorderRect)))
         mpBorder->Draw(dc, &mBorderRect, 0);
 
     switch (mPlacement) {
-    case 1: {
-        EA::XHTML::Layout::StackingContext tmp(rc);
-        RenderContent(&tmp);
-        PickBox box;
-        GetPickBox(reinterpret_cast<EA::XHTML::Layout::PickBox*>(&box));
-        rc.SetSubStyle(this, &box);
-        break;
-    }
-    case 2:
-    case 3: {
-        RectSlice_s008e8310<float> saved(rc.mContextRect);
-        rc.FlushAllLines();
-        RenderContent(&rc);
-        dc.SetContextRect(saved);
-        return;
-    }
     case 4: {
         rc.BeginContent();
-        EA::XHTML::Layout::StackingContext tmp(rc);
-        RenderContent(&tmp);
+        RenderingContext_s008e_dc30 tmp(reinterpret_cast<const RenderingContext_s008e_dc30&>(dc));
+        RenderContent(reinterpret_cast<RenderingContext*>(&tmp));
         rc.PlaceFloat(this);
         break;
     }
     case 5: {
         rc.BeginContent();
-        EA::XHTML::Layout::StackingContext tmp(rc);
-        RenderContent(&tmp);
+        RenderingContext_s008e_dc30 tmp(reinterpret_cast<const RenderingContext_s008e_dc30&>(dc));
+        RenderContent(reinterpret_cast<RenderingContext*>(&tmp));
         break;
     }
-    default:
-        return;
+    case 2:
+    case 3: {
+        RectSlice_s008e8310<float> saved(rc.mContextRect);
+        dc.Reset();
+        RenderContent(&rc);
+        dc.SetContextRect(saved);
+        break;
+    }
+    case 1: {
+        RenderingContext_s008e_dc30 tmp(reinterpret_cast<const RenderingContext_s008e_dc30&>(dc));
+        RenderContent(reinterpret_cast<RenderingContext*>(&tmp));
+        PickBox box;
+        GetPickBox(&box);
+        rc.SetSubStyle(this, &box);
+        break;
+    }
     }
 }
 }}}  // namespace EA::XHTML::Layout
@@ -1157,7 +1213,7 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
 {
     Style::StyleState style(&parentStyle);
     Style::ParagraphStyle ps;
-    EA::RectT<float> pick;
+    PickBox pick;
     EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, &style);
 
     if (style.mDisplay == 0)
@@ -1220,13 +1276,14 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
         case 1:
             mVerticalOffset = f * -0.5f;
             break;
-        case 3:
-            f -= mBorderRect.mBottom - mBorderRect.mTop;
-        case 2:
-            mVerticalOffset = f * 0.5f;
-            break;
         case 8:
             mVerticalOffset = style.mVerticalAlignLength.ToPixels(mBorderRect.mBottom - mBorderRect.mTop, style.mFontMetrics);
+            break;
+        case 3:
+            f -= mBorderRect.mBottom - mBorderRect.mTop;
+            // fall through
+        case 2:
+            mVerticalOffset = f * 0.5f;
             break;
         default:
             break;
@@ -1234,14 +1291,12 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
 
         Layout(context, style);
 
-        void* textStyle = mpPage->GetTextStyle((EA::XHTML::Style::StyleState &)((EA::XHTML::Style::StyleState &)((EA::XHTML::Style::StyleState &)style)));
-        GetPickBox(reinterpret_cast<EA::XHTML::Layout::PickBox*>(&pick));
-        sc.AddLineBreak(this, pick, textStyle);
-        return;
+        void* textStyle = mpPage->GetTextStyle(style);
+        GetPickBox(&pick);
+        sc.AddLineBreak(this, reinterpret_cast<EA::RectT<float>&>(pick), textStyle);
+        break;
     }
 
-    default:
-        return;
     }
 }
 }}}  // namespace EA::XHTML::Layout
@@ -1801,13 +1856,19 @@ void EA::XHTML::Layout::RenderingContext_s008e_ebb0::AddTextRun(const wchar_t* s
     mfSelectionStart = 0.0f;
 }
 
+// The typesetter call below (0x0089b250) takes four arguments here, not the none of its declaration.
+extern "C" int __fastcall FUN_0089b250(char* self, int edx_unused, int a4, int a8, int a12, int a16);  // 0x0089b250
+
 // @ 0x008efa90
 void EA::XHTML::Layout::StackingContext::AddLineBreak(Block* pItem, const EA::RectT<float>& rect, void* pStyle)
 {
-    (void)pItem;
-    (void)rect;
     mTypesetter.AddStyleChange(static_cast<const EA::Text::TextStyle*>(pStyle));
-    mTypesetter.AddLineBreak();
+    union {
+        int (__fastcall* mpFree)(char*, int, int, int, int, int);
+        void (EA::Text::Typesetter::*mpMember)(const void*, const void*, int, int);
+    } addObject;
+    addObject.mpFree = &FUN_0089b250;
+    (static_cast<EA::Text::Typesetter&>(mTypesetter).*addObject.mpMember)(pItem, &rect, 0, 0);
     mbAtLineBreak = 0;
     mPendingCollapse = 0.0f;
 }
@@ -2013,60 +2074,64 @@ float StackingContext::ClampWidth(float w)
     return *(const volatile float*)pf;
 }
 
+static inline float RectWidth(const EA::RectT<float>& rect) { return rect.mRight - rect.mLeft; }
+
 // @ 0x008f0280
+// Places the float beside the ones already there: drops the floats that end above the current line, takes the
+// free width next to the last float of the same side and the floats of the other side, and moves down if it is too small.
 void EA::XHTML::Layout::StackingContext::RegisterFloat(Block* pFloat)
 {
-    int kind = pFloat->mFloat;
-    float cur = mYPos;
-    float lo = cur;
-    float hi = cur;
-    float zero = 0.0f;
-    float width = mContextRect.mRight - mContextRect.mLeft;
-    Block* p;
-    Block* match = 0;
-    float best = hi;
+    const int side = pFloat->mFloat;
+    // the free area: it starts at top, or at bottom when the float does not fit beside the others
+    struct { float left, top, bottom, right; } area;
+    area.top = mYPos;
+    area.bottom = mYPos;
+    area.left = 0.0f;
+    area.right = mContextRect.mRight - mContextRect.mLeft;
 
-    for (p = mpFloatsHead; p != 0; p = p->mpNextFloat) {
-        if (p->mFloat == kind) {
-            best = (p->mOuterRect.mBottom <= best) ? best : p->mOuterRect.mBottom;
-            hi = best;
-            match = p;
-        }
-    }
-    if (match != 0) {
-        lo = (match->mOuterRect.mTop <= cur) ? cur : match->mOuterRect.mTop;
-        cur = lo;
-        if (kind == 1)
-            zero = match->mOuterRect.mRight;
+    Block** pp = &mpFloatsHead;
+    while (*pp) {
+        if (mYPos >= (*pp)->mOuterRect.mBottom)
+            *pp = (*pp)->mpNextFloat;
         else
-            width = match->mOuterRect.mLeft;
+            pp = &(*pp)->mpNextFloat;
     }
-    for (p = mpFloatsHead; p != 0; p = p->mpNextFloat) {
-        if (p->mFloat != kind && lo < p->mOuterRect.mBottom) {
-            if (kind == 2) {
-                zero = (p->mOuterRect.mRight <= zero) ? zero : p->mOuterRect.mRight;
-            } else {
-                width = (width < p->mOuterRect.mLeft || width == p->mOuterRect.mLeft) ? width : p->mOuterRect.mLeft;
-            }
+
+    Block* last = 0;
+    for (Block* p = mpFloatsHead; p; p = p->mpNextFloat) {
+        if (p->mFloat == side) {
+            last = p;
+            area.bottom = Larger_008f01b0(p->mOuterRect.mBottom, area.bottom);
         }
     }
-    {
-        float b = lo;
-        if (kind == 1) {
-            float c = zero;
-            if (width - zero < pFloat->mOuterRect.mRight - pFloat->mOuterRect.mLeft) {
-                c = 0.0f;
-                b = hi;
-            }
-            pFloat->MoveTo(c, b);
-        } else {
-            if (width - zero < pFloat->mOuterRect.mRight - pFloat->mOuterRect.mLeft) {
-                width = mContextRect.mRight - mContextRect.mLeft;
-                b = hi;
-            }
-            pFloat->MoveTo(width - (pFloat->mOuterRect.mRight - pFloat->mOuterRect.mLeft), b);
+    if (last) {
+        area.top = Larger_008f01b0(last->mOuterRect.mTop, area.top);
+        if (side == 1)
+            area.left = last->mOuterRect.mRight;
+        else
+            area.right = last->mOuterRect.mLeft;
+    }
+    for (Block* p = mpFloatsHead; p; p = p->mpNextFloat) {
+        if (p->mFloat != side && p->mOuterRect.mBottom > area.top) {
+            if (side == 2)
+                area.left = Larger_008f01b0(p->mOuterRect.mRight, area.left);
+            else
+                area.right = Smaller_008f01b0(area.right, p->mOuterRect.mLeft);
         }
     }
+
+    if (side == 1) {
+        if (area.right - area.left >= RectWidth(pFloat->mOuterRect))
+            pFloat->MoveTo(area.left, area.top);
+        else
+            pFloat->MoveTo(0.0f, area.bottom);
+    } else {
+        if (area.right - area.left >= RectWidth(pFloat->mOuterRect))
+            pFloat->MoveTo(area.right - RectWidth(pFloat->mOuterRect), area.top);
+        else
+            pFloat->MoveTo((mContextRect.mRight - mContextRect.mLeft) - RectWidth(pFloat->mOuterRect), area.bottom);
+    }
+
     pFloat->mpNextFloat = 0;
     if (mpFloatsHead == 0)
         mpFloatsHead = pFloat;
@@ -2522,63 +2587,48 @@ void TableRow::Dispose()
 // @ 0x008f1700
 void TableRow::Build(Table* pTable)
 {
-    if (pTable->mRows.mpEnd < pTable->mRows.mpCapacity) {
-        TableRow** slot = pTable->mRows.mpEnd;
-        pTable->mRows.mpEnd = slot + 1;
-        if (slot)
-            *slot = this;
-    } else {
-        void* pv = this;
-        reinterpret_cast<VectorOps_s008f1700*>(&pTable->mRows)->DoInsertValue(
-            reinterpret_cast<void**>(pTable->mRows.mpEnd), pv);
-    }
+    ((PointerVector<TableRow*>&)pTable->mRows).push_back(this);
+    ((PointerVector<TableCell*>&)mCells).clear();
 
-    memcpy(mCells.mpBegin, mCells.mpEnd, 0);
-    mCells.mpEnd -= (mCells.mpEnd - mCells.mpBegin);
+    for (Item* pItem = ItemFromNode(mChildItems.mAnchor.mpNext);
+         pItem != ItemFromNode(&mChildItems.mAnchor);
+         pItem = ItemFromNode(pItem->mpNext)) {
+        if (pItem->mItemType != 7)
+            continue;
 
-    Item* pEnd = reinterpret_cast<Item*>(reinterpret_cast<char*>(&mChildItems) - 4);
-    Item* pItem = mChildItems.mAnchor.mpNext
-        ? reinterpret_cast<Item*>(reinterpret_cast<char*>(mChildItems.mAnchor.mpNext) - 4) : 0;
-    while (pItem != pEnd) {
-        if (pItem->mItemType == 7) {
-            TableCell* pCell = static_cast<TableCell*>(pItem);
-            EA::XHTML::DOM::Element* pElement = pCell->mpElement;
-            if (pElement != 0) {
-                const wchar_t* pAttr = pElement->GetAttrValue(L"colspan");
-                if (pAttr != 0) {
-                    int span = static_cast<int>(_wtol(pAttr));
-                    pCell->mColSpan = span < 1 ? 1 : span;
-                }
-                pAttr = pElement->GetAttrValue(L"rowspan");
-                if (pAttr != 0) {
-                    int span = static_cast<int>(_wtol(pAttr));
-                    pCell->mRowSpan = span < 1 ? 1 : span;
-                }
-            }
-            if (mCells.mpEnd < mCells.mpCapacity) {
-                TableCell** slot = mCells.mpEnd;
-                mCells.mpEnd = slot + 1;
-                if (slot)
-                    *slot = pCell;
-            } else {
-                void* pv = pCell;
-                reinterpret_cast<VectorOps_s008f1700*>(&mCells)->DoInsertValue(
-                    reinterpret_cast<void**>(mCells.mpEnd), pv);
-            }
+        TableCell* pCell = static_cast<TableCell*>(pItem);
+        TableCell& cell = *pCell;
+        if (cell.mpElement) {
+            const wchar_t* pValue = cell.mpElement->GetAttrValue(L"colspan");
+            if (pValue)
+                cell.mColSpan = eastl_max<int>(_wtol(pValue), 1);
+            pValue = cell.mpElement->GetAttrValue(L"rowspan");
+            if (pValue)
+                cell.mRowSpan = eastl_max<int>(_wtol(pValue), 1);
         }
-        void* pNext = pItem->mpNext;
-        pItem = pNext ? reinterpret_cast<Item*>(reinterpret_cast<char*>(pNext) - 4) : 0;
+        ((PointerVector<TableCell*>&)mCells).push_back(pCell);
     }
 }
 
 // @ 0x008f1850
 void Table::Dispose()
 {
-    EA::XHTML::Layout::copy_Rec20(mCols.mpEnd, mCols.mpEnd, mCols.mpBegin);
-    mCols.mpEnd -= (mCols.mpEnd - mCols.mpBegin);
-    memcpy(mRows.mpBegin, mRows.mpEnd, 0);
-    mRows.mpEnd -= (mRows.mpEnd - mRows.mpBegin);
-    Item::Dispose();
+    char* il2c_e0;
+    int t1004 = *(int*)((char*)this + 216);
+    int t1006 = *(int*)((char*)this + 220);
+    copy_Rec20((TableColumn*)t1006, (TableColumn*)t1006, (TableColumn*)t1004);
+    int t1017 = (t1006 - t1004) / (-20);
+    int t1018 = t1017 + (t1017 * 4);
+    int t1019 = t1018 + t1018;
+    *(int*)((char*)this + 220) += (t1019 + t1019);
+    il2c_e0 = (char*)this + 236;
+    int t1021 = *(int*)(il2c_e0 + 4);
+    int t1022 = *(int*)il2c_e0;
+    memcpy((void*)t1022, (const void*)t1021, (unsigned int)(*(int*)((char*)this + 240) - t1021));
+    int t1030 = -((t1021 - t1022) >> 2);
+    int t1031 = t1030 + t1030;
+    *(int*)((char*)this + 240) += (t1031 + t1031);
+    ((EA::XHTML::Layout::Item*)this)->Dispose();
 }
 
 // @ 0x008f18c0
@@ -2599,6 +2649,131 @@ void TableColumnVector::resize(uint32_t n)
     TableColumn* newEnd = mpBegin + n;
     EA::XHTML::Layout::copy_Rec20(end, end, newEnd);
     mpEnd -= (end - newEnd);
+}
+
+namespace EA { namespace XHTML { namespace Layout {
+// The items of a container; the end is the item of the list's anchor.
+struct ChildIter {
+    Item* mpItem;
+    explicit ChildIter(Item* p) : mpItem(p) {}
+    ChildIter(const ChildIter& o) : mpItem(o.mpItem) {}
+    Item* operator->() const { return mpItem; }
+    Item* operator*() const { return mpItem; }
+    bool operator!=(const ChildIter& o) const { return mpItem != o.mpItem; }
+    ChildIter& operator++() { mpItem = static_cast<Item*>(mpItem->mpNext); return *this; }
+};
+struct Children {
+    eastl::intrusive_list_node mAnchor;
+    ChildIter begin() { return ChildIter(static_cast<Item*>(mAnchor.mpNext)); }
+    ChildIter end() { return ChildIter(static_cast<Item*>(&mAnchor)); }
+};
+// A thead, tbody or tfoot: its rows go into the table.
+struct RowGroup : ContainerItem {
+    __forceinline void Build(Table* pTable)
+    {
+        for (ChildIter it = ((Children&)mChildItems).begin(); it != ((Children&)mChildItems).end(); ++it) {
+            if (it->mItemType == 8)
+                static_cast<TableRow*>(*it)->Build(pTable);
+        }
+    }
+};
+// eastl::vector<TableColumn>::erase, with the copy and the loop over the leftover elements written out.
+struct ColumnVector {
+    TableColumn* mpBegin;
+    TableColumn* mpEnd;
+
+    static __forceinline TableColumn* Copy(TableColumn* first, TableColumn* last, TableColumn* to)
+    {
+        for (; first != last; ++to, ++first)
+            *to = *first;
+        return to;
+    }
+    __forceinline TableColumn* erase(TableColumn* first, TableColumn* last)
+    {
+        TableColumn* position = Copy(last, mpEnd, first);
+        for (; position < mpEnd; ++position)
+            position->~TableColumn();
+        mpEnd -= last - first;
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+// The cells that span down into later rows, with the allocator's two words behind the vector's head.
+struct SpanningCells : public PointerVector<TableCell*> {
+    uint32_t mAllocator[2];
+
+    SpanningCells() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~SpanningCells()
+    {
+        for (TableCell** it = mpBegin; it != mpEnd; ++it) {}  // eastl destroys the elements: nothing to do for pointers
+        if (IsHeapAllocated(mpBegin))
+            operator delete[](mpBegin);
+    }
+    TableCell** erase(TableCell** position)
+    {
+        TableCell** const next = position + 1;
+        if (next < mpEnd)
+            memcpy(position, next, (char*)mpEnd - (char*)next);
+        --mpEnd;
+        return position;
+    }
+};
+} } }
+
+// Collects the rows, also those of row groups, and gives every cell its row and column, past the cells that still span
+// down from earlier rows.
+// @ 0x008f1960
+void Table::Build()
+{
+    using namespace EA::XHTML::Layout;
+    ((PointerVector<TableRow*>&)mRows).clear();
+    for (ChildIter it = ((Children&)mChildItems).begin(); it != ((Children&)mChildItems).end(); ++it) {
+        if (it->mItemType == 8)
+            static_cast<TableRow*>(*it)->Build(this);
+        else if (it->mItemType == 9)
+            static_cast<RowGroup*>(*it)->Build(this);
+    }
+
+    mColCount = 0;
+    mColIndex = 0;
+    mRowIndex = 0;
+    SpanningCells spanning;
+    ((ColumnVector&)mCols).clear();
+
+    for (TableRow** row = mRows.mpBegin; row != mRows.mpEnd; ++row) {
+        for (TableCell** cellIt = (*row)->mCells.mpBegin; cellIt != (*row)->mCells.mpEnd; ++cellIt) {
+            TableCell* pCell = *cellIt;
+            bool bMoved;
+            do {
+                bMoved = false;
+                for (TableCell** span = spanning.mpBegin; span != spanning.mpEnd; ++span) {
+                    TableCell* const pSpan = *span;
+                    if (mColIndex < pSpan->mColSpan + pSpan->mColPos && mColIndex + pCell->mColSpan > pSpan->mColPos) {
+                        mColIndex = pSpan->mColSpan + pSpan->mColPos;
+                        bMoved = true;
+                    }
+                }
+            } while (bMoved);
+
+            pCell->mColPos = mColIndex;
+            pCell->mRowPos = mRowIndex;
+            mColIndex += pCell->mColSpan;
+            if (mColCount < mColIndex) {
+                mColCount = mColIndex;
+                mCols.resize(mColCount);
+            }
+            if (pCell->mRowSpan > 1)
+                spanning.push_back(pCell);
+        }
+        ++mRowIndex;
+        mColIndex = 0;
+        for (TableCell** span = spanning.mpBegin; span != spanning.mpEnd;) {
+            if ((*span)->mRowPos + (*span)->mRowSpan < mRowIndex)
+                span = spanning.erase(span);
+            else
+                ++span;
+        }
+    }
 }
 
 #pragma function(floor)

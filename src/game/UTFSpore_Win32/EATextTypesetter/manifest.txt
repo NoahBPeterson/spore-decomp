@@ -10,7 +10,7 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?UShortVec_assign@@YIAAU?$cvec@G@Text@EA@@PAU123@HABU123@@Z  0089bc80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Validate@FloatRange_s008975c0@@QAEMXZ  008975c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?SetGlyphLayoutInfo@Typesetter@Text@EA@@QAEXAAUGlyphLayoutInfo@23@MABUGlyphMetrics@23@@Z  00897830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_00897ae0@24  00897ae0  /O2 /MD /Gy /EHsc /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphRangeFromCharRange@LineLayout@Text@EA@@QBEXIIAAI0@Z  00897ae0  /O2 /MD /Gy /EHsc /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?OffsetSegment@LineLayout@Text@EA@@QAEXMMII@Z  00897b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Sample@Wrapper_s00898090@@QAEMHHH@Z  00898090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  _FUN_00898580  00898580  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -37,6 +37,7 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoCreateNode@RBTree_s00898f30@ns00898f30@@QAEPAURBNode_s00898f30@2@PBURBValue_s00898f30@2@@Z  00898f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?assign@AnalysisInfoVector_s00898fc0@ns00898fc0@@QAEAAU12@ABU12@@Z  00898fc0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??4cRecordVector8_s00899110@ns00899110@@QAEAAU01@ABU01@@Z  00899110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??4GlyphLayoutVector_s008991f0@ns008991f0@@QAEAAU01@ABU01@@Z  008991f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValue@LineRangeVector_s008992d0@@QAEXPAULineRange_s008992d0@@ABU2@@Z  008992d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValue@TypesetterItemVector_s00899590@@QAEXPAUTypesetterItem_s00899590@@ABU2@@Z  00899590  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?set_capacity@WString_s008997f0_g8@ns008997f0_g8_moved@@QAEXI@Z  008997f0  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
@@ -64,3 +65,25 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Store@ValueFlagPair@@QAEPAU1@PAX@Z  00897600  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Set@TripleFloat@@QAEXMMM@Z  00897640  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoAllocateAndCopy@?$cvec@UAnalysisInfo@Text@EA@@@Text@EA@@QAEPAUAnalysisInfo@23@IPBU423@0@Z  00898d70  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Assign@ValueFlagPair@@QAEXPAX@Z  00897620  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??0Typesetter_lift@ns0089d3b0@@QAE@PAX@Z  0089d820  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Justify@Typesetter@Text@EA@@QAEXXZ  0089b900  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include /fp:fast
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AddChar@Typesetter@Text@EA@@QAEX_WPBUTextStyle@23@_N@Z  0089b380  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?UpdateFontSelection@Typesetter@Text@EA@@QAEXII@Z  00898630  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_00898bd0@12  00898bd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_00899480@16  00899480  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_008996d0@16  008996d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Reset@Typesetter@Text@EA@@QAEX_N@Z  0089cdf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?insert@SpanList@@SAXPAUSpan@Text@EA@@PAU1@@Z  0089aed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AdjustPositioning@Typesetter@Text@EA@@QAEXXZ  0089c950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AdjustWhitespaceEmbedding@Typesetter@Text@EA@@QAEXXZ  0089b7e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetTextPositionFromDisplayPosition@LineLayout@Text@EA@@QBEIMM_NW4PickType@23@AAW4GlyphSide@23@W4Direction@23@@Z  00897e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphSelection@LineLayoutExt@Text@EA@@QAEIIIPAURectSet@23@@Z  0089c110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphDecoration@LineLayoutExt@Text@EA@@QAEIHIIPAURectSet@23@@Z  0089c2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ReorderBidiRunInfoArray@Typesetter@Text@EA@@QAEXAAV?$fixed_vector@URunInfo@Typesetter@Text@EA@@$03$00Vallocator@eastl@@@eastl@@@Z  0089d3b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?OrderGlyphs@Typesetter@Text@EA@@QAEXXZ  0089d610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ShapeText@Typesetter@Text@EA@@QAEXXZ  0089b520  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetScheduleLocationFromCharIndex@Typesetter@Text@EA@@QBEXIAAUScheduleLocation@123@_N@Z  00898230  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?SubstituteEllipsis@Typesetter@Text@EA@@QAEXXZ  0089cf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?UpdateLineState@Typesetter@Text@EA@@QAEXXZ  00898820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ReverseGlyphs@Typesetter@Text@EA@@QAEXPAUGlyphLayoutInfo@23@0MM@Z  008978b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

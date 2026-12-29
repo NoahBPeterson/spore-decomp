@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14a3c54[];
 extern "C" char g_14a43a4[];
+extern "C" char g_14a3bfc[];    // hkTriangleShape vtable    0x014a3bfc
 // s010c54b0 / s010c6490: vtables, monitors and memory singletons
 extern "C" char kRefCountBaseVtbl[];
 extern "C" char g_14a4360[];
@@ -28,6 +29,7 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 #endif
 #include <string.h>
 #include <math.h>
+#include "hkFpuVector4.h"
 #include <new>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
@@ -163,10 +165,22 @@ public:
     operator bool() const { return m_bool != 0; }
     char m_bool;
 };
-class __declspec(align(16)) hkVector4_s010c_3860 { public: float x, y, z, w; };
+class hkTransform_s010c_3860;
+struct HkTransform;
+class __declspec(align(16)) hkVector4_s010c_3860
+{ public:
+    __forceinline void setInterpolate4(const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, const float& t);
+    __forceinline void setTransformedPos(const HkTransform& t, const hkVector4_s010c_3860& v);    // calls 0x01081360
+    __forceinline void setRotatedDir(const HkTransform& t, const hkVector4_s010c_3860& v);        // calls 0x010814a0
+    __forceinline void _setTransformedPos(const HkTransform& t, const hkVector4_s010c_3860& v);
+    __forceinline void _setRotatedDir(const HkTransform& t, const hkVector4_s010c_3860& v);
+    __forceinline void _setRotatedDir2(const HkTransform& t, const hkVector4_s010c_3860& v);
+    float x, y, z, w;
+};
 class __declspec(align(16)) hkSphere { public: float x, y, z, w; };
 struct hkShapeRayCastInput_s010c_3860
 {
+    hkShapeRayCastInput_s010c_3860() : m_filterInfo(0), m_rayShapeCollectionFilter(0) {}
     hkVector4_s010c_3860 m_from;                   // +0
     hkVector4_s010c_3860 m_to;                     // +0x10
     uint32_t m_filterInfo;              // +0x20
@@ -174,7 +188,8 @@ struct hkShapeRayCastInput_s010c_3860
 };
 struct hkShapeRayCastOutput_s010c_3860
 {
-    float m_normal[4];                  // +0
+    hkShapeRayCastOutput_s010c_3860() {}
+    hkVector4_s010c_3860 m_normal;      // +0
     uint32_t m_shapeKey;                // +0x10
     float m_hitFraction;                // +0x14
 };
@@ -183,7 +198,6 @@ class hkAabb_s010c_3860
     hkVector4_s010c_3860 m_min;
     hkVector4_s010c_3860 m_max;
 };
-class hkTransform_s010c_3860;
 class hkVector4_s00b6_5b10;
 class hkTransform_s00b6_5b10;
 class hkRotation_s010a6b50;
@@ -193,8 +207,57 @@ class hkVector4_s00b6_5b10 { public:
 };
 class hkTransform_s00b6_5b10 { public:
     void setInverse(const hkTransform_s00b6_5b10& t);                                          // 0x01080e70
+    void setMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);             // 0x01080ef0
     void setMulInverseMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);   // 0x010810f0
 };
+struct HkTransform
+{
+    hkVector4_s010c_3860 m_col0, m_col1, m_col2;   // the rotation, column by column
+    hkVector4_s010c_3860 m_translation;            // +0x30
+    __forceinline void setMulInverseMul(const HkTransform& a, const HkTransform& b) { ((hkTransform_s00b6_5b10*)this)->setMulInverseMul((const hkTransform_s00b6_5b10&)a, (const hkTransform_s00b6_5b10&)b); }
+};
+__forceinline void hkVector4_s010c_3860::setTransformedPos(const HkTransform& t, const hkVector4_s010c_3860& v) { ((hkVector4_s00b6_5b10*)this)->setTransformedPos((const hkTransform_s00b6_5b10&)t, (const hkVector4_s00b6_5b10&)v); }
+__forceinline void hkVector4_s010c_3860::setRotatedDir(const HkTransform& t, const hkVector4_s010c_3860& v) { ((hkVector4_s00b6_5b10*)this)->setRotatedDir((const hkRotation_s010a6b50&)t, (const hkVector4_s00b6_5b10&)v); }
+__forceinline void hkVector4_s010c_3860::setInterpolate4(const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, const float& t)
+{
+    const float s = 1.0f - t;
+    x = s * a.x + t * b.x;
+    y = s * a.y + t * b.y;
+    z = s * a.z + t * b.z;
+    w = s * a.w + t * b.w;
+}
+// the inlined setTransformedPos / setRotatedDir (the out-of-line ones are 0x01081360 and 0x010814a0)
+__forceinline void hkVector4_s010c_3860::_setTransformedPos(const HkTransform& t, const hkVector4_s010c_3860& v)
+{
+    const float vx = (&v.x)[0], vy = (&v.x)[1], vz = (&v.x)[2];
+    const hkVector4_s010c_3860& c0 = t.m_col0;
+    const hkVector4_s010c_3860& c1 = t.m_col1;
+    const hkVector4_s010c_3860& c2 = t.m_col2;
+    x = c0.x * vx + c1.x * vy + c2.x * vz + t.m_translation.x;
+    y = c0.y * vx + c1.y * vy + c2.y * vz + t.m_translation.y;
+    z = c0.z * vx + c1.z * vy + c2.z * vz + t.m_translation.z;
+    w = 0.0f;
+}
+__forceinline void hkVector4_s010c_3860::_setRotatedDir(const HkTransform& t, const hkVector4_s010c_3860& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    x = vx * t.m_col0.x + vy * t.m_col1.x + vz * t.m_col2.x;
+    y = vx * t.m_col0.y + vy * t.m_col1.y + vz * t.m_col2.y;
+    z = vx * t.m_col0.z + vy * t.m_col1.z + vz * t.m_col2.z;
+    w = 0.0f;
+}
+// the same rotation with its terms in the order hkMultiRayConvexAgent::staticGetClosestPoints has them
+__forceinline void hkVector4_s010c_3860::_setRotatedDir2(const HkTransform& t, const hkVector4_s010c_3860& v)
+{
+    const float vx = (&v.x)[0], vy = (&v.x)[1], vz = (&v.x)[2];
+    const hkVector4_s010c_3860& c0 = t.m_col0;
+    const hkVector4_s010c_3860& c1 = t.m_col1;
+    const hkVector4_s010c_3860& c2 = t.m_col2;
+    x = c1.x * vy + c2.x * vz + c0.x * vx;
+    y = c1.y * vy + c2.y * vz + c0.y * vx;
+    z = c1.z * vy + c2.z * vz + c0.z * vx;
+    w = 0.0f;
+}
 static __forceinline void hkVector4__setTransformedPos(hkVector4_s010c_3860* self, const hkTransform_s010c_3860* t, const hkVector4_s010c_3860* v)
 {
     ((hkVector4_s00b6_5b10*)self)->setTransformedPos(*(const hkTransform_s00b6_5b10*)t, *(const hkVector4_s00b6_5b10*)v);
@@ -285,26 +348,33 @@ extern "C" const char    g_hkTimerEndTag1[];              // 0x0149cc34 (timer e
 static const char hkTtrcTriangle[] = "TriangleShp";          // 0x014a3c30 ("TtrcTriangle")
 #pragma pack(push, 4)
 struct hkMonitorRecord { const char* m_name; uint32_t m_time; uint32_t m_pad; };
-static void hkTimerBegin(const char* name)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+static __forceinline void hkTimerCommand_s010c_44d0(const char* name)
 {
     void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (cur < end) {
-        hkMonitorRecord* r = (hkMonitorRecord*)cur;
-        r->m_name = name;
-        { volatile uint32_t ticks = HK_READ_TICKS(); r->m_time = ticks; }
-        TlsSetValue(g_hkMonitorStreamCurrentTls, r + 1);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
+    {
+        hkMonitorRecord* record = (hkMonitorRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        record->m_name = name;
+        volatile unsigned int ticks = HK_READ_TICKS();
+        record->m_time = ticks;
+        TlsSetValue(g_hkMonitorStreamCurrentTls, record + 1);
     }
 }
-static void hkTimerEndStamp()
+// The same for a second way out of a function. The barrier stands for the original's inline assembly around rdtsc: cl
+// does not merge the store before it when it joins this path with the end of the function.
+static __forceinline void hkTimerCommandEarly_s010c_44d0(const char* name)
 {
     void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (cur < end) {
-        hkMonitorRecord* r = (hkMonitorRecord*)cur;
-        r->m_name = g_hkTimerEndTag1;
-        { volatile uint32_t ticks = HK_READ_TICKS(); r->m_time = ticks; }
-        TlsSetValue(g_hkMonitorStreamCurrentTls, r + 1);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
+    {
+        hkMonitorRecord* record = (hkMonitorRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        record->m_name = name;
+        volatile unsigned int ticks = HK_READ_TICKS();
+        _ReadWriteBarrier();
+        record->m_time = ticks;
+        TlsSetValue(g_hkMonitorStreamCurrentTls, record + 1);
     }
 }
 class hkReferencedObject_s010c_44d0 {
@@ -351,7 +421,7 @@ struct hkShapeRayCastInput_s010c_44d0 {
     void*     m_filter;        // +0x24
 };
 struct hkShapeRayCastOutput_s010c_44d0 {
-    float     m_normal[4];     // +0x00
+    hkVector4_s010c_44d0 m_normal;   // +0x00
     uint32_t    m_shapeKey;      // +0x10
     float     m_hitFraction;   // +0x14
 };
@@ -379,7 +449,7 @@ class hkHeightFieldShape : public hkShape_s010c_44d0 {
 public:
     // slot +0x24 of a heightfield is getHeight(x, z)
     virtual float getHeight(int x, int z) const;
-    virtual const hkShape_s010c_44d0* getChildShape(uint32_t k, char (&buf)[512]) const;            // +0x28
+    virtual hkBool_s010c_44d0 getTriangleFlip() const;                                             // +0x28
 };
 class hkSampledHeightFieldShape : public hkHeightFieldShape {
 public:
@@ -437,7 +507,6 @@ public:
 
 // ---- items of slice s010caa30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkThreadMemoryTls;                        // 0x016e4174
-struct hkConvexPieceShape { hkConvexPieceShape(float radius); };                  // ctor 0x010eb440
 typedef unsigned char  hkUint8;
 typedef unsigned short hkUint16;
 typedef unsigned int   hkUint32;
@@ -452,14 +521,29 @@ class hkShapeCollection_s010c_aa30_s010c_aa30 : public hkShape_s010c_aa30 { publ
     hkUint8 m_disableWelding;     // +0xc
     hkUint8 m_pad0d[3];
 };
-class hkVector4_s010c_aa30 { public: float x, y, z, w; };
+class hkVector4_s010c_aa30 { public:
+    float x, y, z, w;
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
+};
 struct hkConvexShapeVtbl;
 class hkConvexShape : public hkShape_s010c_aa30 { public:
     hkConvexShapeVtbl* vtbl() const { return (hkConvexShapeVtbl*)(*(void**)this); }
 };
 class hkTransform_s010c_aa30 { public:                                             // size 0x40
-    float m_col[16];              // +0x00  (4 columns of hkVector4)
+    union
+    {
+        float m_col[16];                       // +0x00  (4 columns of hkVector4)
+        hkVector4_s010c_aa30 m_columns[4];     // the rotation and the translation
+    };
 };
+class hkStatisticsCollector_s010ca580;
+class hkTransform_s010c_aa30;
+class hkAabb_s010c_aa30;
+struct hkShapeRayCastInput_s010ca580;
+struct hkShapeRayCastOutput_s010ca580;
+struct hkVector4_s010ca580;
+struct hkCdVertex_s010ca580;
 struct hkConvexTransformShape : public hkConvexShape {           // size 0x60
     hkUint32       m_pad0c;       // +0xc
     hkConvexShape* m_childShape;  // +0x10
@@ -470,6 +554,11 @@ struct hkConvexTransformShape : public hkConvexShape {           // size 0x60
     void convertVertexIdsToVertices(const void* ids, int num, hkVector4_s010c_aa30* out);  // 0x010caa30
     void getFirstVertex(hkVector4_s010c_aa30& out);                                        // 0x010cadb0
     int  getCollisionSpheres(void* out);                                        // 0x010cae40
+    void  calcStatistics(hkStatisticsCollector_s010ca580* c) const;             // 0x010ca580
+    void* scalarDeletingDtor(unsigned int flags);                               // 0x010ca5c0
+    void  getAabb(const hkTransform_s010c_aa30& t, float tol, hkAabb_s010c_aa30& out) const;   // 0x010ca630
+    hkBool_s010c_aa30 castRay(const hkShapeRayCastInput_s010ca580& in, hkShapeRayCastOutput_s010ca580& out) const;  // 0x010ca760
+    void  getSupportingVertex(const hkVector4_s010ca580& dir, hkCdVertex_s010ca580& out) const;  // 0x010ca940
 };
 template<class T> class hkArray { public:
     T*  m_data;                   // +0x0
@@ -477,6 +566,7 @@ template<class T> class hkArray { public:
     int m_capacityAndFlags;       // +0x8
 
     int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+    __forceinline T& operator[](int i) { return m_data[i]; }
     void pushBack(const T& t)
     {
         if (m_size == getCapacity())
@@ -494,6 +584,15 @@ struct hkConvexPieceStreamData : public hkReferencedObject_s010c_aa30 {     // s
 class hkAabb_s010c_aa30 { public:                                                  // size 0x20
     hkVector4_s010c_aa30 m_min;              // +0x0
     hkVector4_s010c_aa30 m_max;              // +0x10
+};
+struct hkConvexPieceShape : public hkConvexShape {          // size 0x24; its methods are in _at_010e0000.cpp
+    hkConvexPieceShape(float radius);                       // 0x010eb440
+    float m_radius;                                         // +0xc
+    const hkVector4_s010c_aa30* m_vertices;                 // +0x10
+    int m_numVertices;                                      // +0x14
+    const hkShapeCollection_s010c_aa30_s010c_aa30* m_collection;   // +0x18
+    const hkUint32* m_keys;                                 // +0x1c
+    int m_numKeys;                                          // +0x20
 };
 struct hkConvexPieceMeshShape : public hkShapeCollection_s010c_aa30_s010c_aa30 {       // size 0x1c
     hkConvexPieceStreamData* m_convexPieceStream;   // +0x10
@@ -663,7 +762,8 @@ static __forceinline void FUN_010e4d50(int a, int b, int c, void* collector)
     migBvTreeStaticGetClosestPoints(*(const hkCdBody_s010e0000*)a, *(const hkCdBody_s010e0000*)b, *(const hkCollisionInput_s010e0000*)c,
                                     *(hkCdPointCollector_s010e0000*)collector);
 }
-extern "C" void FUN_01103bc0(void* p);                                    // hkAgent1nMachine::Create
+struct hkAgent1nTrack;
+void hkAgent1nMachine_Create(hkAgent1nTrack& track) throw();   // 0x01103bc0
 struct HkMemory {
     virtual void v0();
     virtual void v1();
@@ -676,35 +776,6 @@ struct HkMemory {
 struct HkThreadMemory {
 };
 #define THREADMEM(p) ((HkThreadMemory*)(p))
-struct ContactMgr {
-    virtual void v0();
-    virtual void v1();
-    virtual unsigned short makeContact(int* a, int* b, int* in, void* pt); // vtbl +8
-    virtual void v2();
-    virtual void release(int id);                                       // vtbl +0x10
-};
-struct RayShape {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual char castRay(char* hit, float* p0, float* nrm);             // vtbl +0x14
-};
-struct PointCollector {
-    virtual void v0();
-    virtual char addPoint(void* pt);                                    // vtbl +4
-};
-struct HkTransform {
-    float m[16];
-    __forceinline void setMulInverseMul(const HkTransform& a, const HkTransform& b) { ((hkTransform_s00b6_5b10*)this)->setMulInverseMul(*(const hkTransform_s00b6_5b10*)&a, *(const hkTransform_s00b6_5b10*)&b); }   // 0x010810f0
-};
-struct CdPoint {
-    float pos[4];     // +0x00
-    float nrm[3];     // +0x10
-    float dist;       // +0x1c
-    int   pad[4];     // +0x20 .. +0x2f
-};
 struct HkArray {
     void* begin;      // +0x00
     int   count;      // +0x04
@@ -733,15 +804,6 @@ struct BvStreamAgent {
     int          arrCap;     // +0x38
 };
 #define BV_ARR(p) (*(HkArray*)((char*)(p) + 0x30))
-struct V4 {
-    float v[4];
-    __forceinline void setTransformedPos(const HkTransform& tr, const V4& pos) { ((hkVector4_s00b6_5b10*)this)->setTransformedPos(*(const hkTransform_s00b6_5b10*)&tr, *(const hkVector4_s00b6_5b10*)&pos); }   // 0x01081360
-    __forceinline void setRotatedDir(const HkTransform& tr, const V4& dir) { ((hkVector4_s00b6_5b10*)this)->setRotatedDir(*(const hkRotation_s010a6b50*)&tr, *(const hkVector4_s00b6_5b10*)&dir); }       // 0x010814a0
-};
-struct ContactPoint {
-    V4 p;   // +0x00
-    V4 n;   // +0x10
-};
 extern const char g_hkTagMultiRayCvx[] = "TtmultiRay-cvx";   // 0x014a4478 "TtmultiRay-cvx"
 static __forceinline void monMark(const char* tag)
 {
@@ -753,64 +815,6 @@ static __forceinline void monMark(const char* tag)
         { volatile uint32_t ticks = HK_READ_TICKS(); p[1] = ticks; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 3);
     }
-}
-static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, int* collector)
-{
-    int* shapeA = (int*)*bodyA;
-    RayShape* shapeB = (RayShape*)*bodyB;
-    HkTransform t;
-    int n;
-    float* ray;
-    int i;
-
-    monMark(g_hkTagMultiRayCvx);   // "TtmultiRay-cvx"
-    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
-
-    n = shapeA[4];
-    ray = (float*)shapeA[3];
-    for (i = 0; i < n; i++) {
-        __declspec(align(16)) float p0[4], p1[4], nrm[4];
-        char hit;
-
-        p0[0] = t.m[0] * ray[0] + (t.m[4] * ray[1] + t.m[8] * ray[2]) + t.m[12];
-        p0[1] = t.m[1] * ray[0] + (t.m[5] * ray[1] + t.m[9] * ray[2]) + t.m[13];
-        p0[2] = t.m[2] * ray[0] + (t.m[6] * ray[1] + t.m[10] * ray[2]) + t.m[14];
-        p0[3] = 0.0f;
-
-        p1[0] = t.m[0] * ray[4] + (t.m[4] * ray[5] + t.m[8] * ray[6]) + t.m[12];
-        p1[1] = t.m[1] * ray[4] + (t.m[5] * ray[5] + t.m[9] * ray[6]) + t.m[13];
-        p1[2] = t.m[2] * ray[4] + (t.m[6] * ray[5] + t.m[10] * ray[6]) + t.m[14];
-        p1[3] = 0.0f;
-
-        shapeB->castRay(&hit, p0, nrm);
-        if (hit) {
-            float* T = (float*)bodyB[2];
-            CdPoint pt;
-            float f;
-            int j;
-
-            f = 1.0f - 1.0f;
-            pt.pos[0] = (p1[0] * 1.0f + p0[0] * f) * T[0]
-                      + ((p1[1] * 1.0f + p0[1] * f) * T[4]
-                      +  (p1[2] * 1.0f + p0[2] * f) * T[8]) + T[12];
-            pt.pos[1] = (p1[0] * 1.0f + p0[0] * f) * T[1]
-                      + ((p1[1] * 1.0f + p0[1] * f) * T[5]
-                      +  (p1[2] * 1.0f + p0[2] * f) * T[9]) + T[13];
-            pt.pos[2] = (p1[0] * 1.0f + p0[0] * f) * T[2]
-                      + ((p1[1] * 1.0f + p0[1] * f) * T[6]
-                      +  (p1[2] * 1.0f + p0[2] * f) * T[10]) + T[14];
-            pt.pos[3] = 0.0f;
-            pt.nrm[0] = nrm[0] * T[0] + (nrm[1] * T[4] + nrm[2] * T[8]);
-            pt.nrm[1] = nrm[0] * T[1] + (nrm[1] * T[5] + nrm[2] * T[9]);
-            pt.nrm[2] = nrm[0] * T[2] + (nrm[1] * T[6] + nrm[2] * T[10]);
-            pt.dist = (1.0f - 1.0f) * ray[3] + *(float*)((char*)shapeA + 0x18);
-            for (j = 0; j < 4; j++)
-                pt.pad[j] = 0;
-            ((PointCollector*)collector)->addPoint(&pt);
-        }
-        ray += 8;
-    }
-    monMark(hkMonitorTimerEndTag);
 }
 // ---- items of slice s010cea90 end
 
@@ -1344,78 +1348,91 @@ struct hkAabbUtil_s010c0f80
                          float, hkAabb_s010c0f80&);                                                    // 0x010c16b0
 };
 
+static __forceinline void setNeg4_s010c0f80(hkVector4_s010c0f80& out, const hkVector4_s010c0f80& a)
+{
+    out.x = -a.x; out.y = -a.y; out.z = -a.z; out.w = -a.w;
+}
+// One bit per component for which a <= b holds: 8 for x, 4 for y, 2 for z. w is dropped.
+static __forceinline int hkLessEqualMask_s010c0af0(const hkVector4_s010c0f80& a, const hkVector4_s010c0f80& b)
+{
+    const bool x = a.x <= b.x;
+    const bool y = a.y <= b.y;
+    const bool z = a.z <= b.z;
+    const bool w = a.w <= b.w;
+    return ((z * 2) | (y * 4) | (x * -8) | w) & 0xe;
+}
+static __forceinline void hkSetZero_s010c0af0(hkVector4_s010c0f80& out) { out.x = out.y = out.z = out.w = 0.0f; }
+
 // @ 0x010c0af0
+// Clips the ray against the three slabs of the box grown by the radius: first the plus sides, then the minus sides.
 hkBool_s010c0f80 hkBoxShape_s010c0f80::castRay(const hkShapeRayCastInput_s010c0f80& in, hkShapeRayCastOutput_s010c0f80& out) const
 {
-    hkTimerCommand_s010c_3860(hkMonitorTimerTtrcBox);
-    const float radius = m_radius;
-    const float plusX = radius + m_halfExtents.x;
-    const float plusY = radius + m_halfExtents.y;
-    const float plusZ = radius + m_halfExtents.z;
-    const float plusW = radius + m_halfExtents.w;
-    const float minusX = -plusX;
-    const float minusY = -plusY;
-    const float minusZ = -plusZ;
-    const float minusW = -plusW;
-    unsigned int fromPlus = ((plusX <= in.m_from.x) ? 8u : 0u) | ((plusY <= in.m_from.y) ? 4u : 0u) |
-        ((plusZ <= in.m_from.z) ? 2u : 0u) | ((plusW <= in.m_from.w) ? 1u : 0u);
-    unsigned int fromMinus = ((in.m_from.x <= minusX) ? 8u : 0u) | ((in.m_from.y <= minusY) ? 4u : 0u) |
-        ((in.m_from.z <= minusZ) ? 2u : 0u) | ((in.m_from.w <= minusW) ? 1u : 0u);
-    unsigned int toPlus = ((plusX <= in.m_to.x) ? 8u : 0u) | ((plusY <= in.m_to.y) ? 4u : 0u) |
-        ((plusZ <= in.m_to.z) ? 2u : 0u) | ((plusW <= in.m_to.w) ? 1u : 0u);
-    unsigned int toMinus = ((in.m_to.x <= minusX) ? 8u : 0u) | ((in.m_to.y <= minusY) ? 4u : 0u) |
-        ((in.m_to.z <= minusZ) ? 2u : 0u) | ((in.m_to.w <= minusW) ? 1u : 0u);
-    fromPlus &= 0xe; fromMinus &= 0xe; toPlus &= 0xe; toMinus &= 0xe;
-    if ((fromPlus & toPlus) != 0 || (fromMinus & toMinus) != 0 || (fromPlus | fromMinus) == 0) {
-        hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-        return hkBool_s010c0f80(false);
+    hkTimerCommand_s010c_44d0(hkMonitorTimerTtrcBox);
+    hkVector4_s010c0f80 minus;
+    int fromPlus, fromMinus, toPlus, toMinus;
+    {
+        const float radius = m_radius;
+        hkVector4_s010c0f80 plus;
+        plus.x = radius + m_halfExtents.x;
+        plus.y = radius + m_halfExtents.y;
+        plus.z = radius + m_halfExtents.z;
+        plus.w = radius + m_halfExtents.w;
+        setNeg4_s010c0f80(minus, plus);
+        fromPlus = hkLessEqualMask_s010c0af0(plus, in.m_from);
+        fromMinus = hkLessEqualMask_s010c0af0(in.m_from, minus);
+        toPlus = hkLessEqualMask_s010c0af0(plus, in.m_to);
+        toMinus = hkLessEqualMask_s010c0af0(in.m_to, minus);
     }
-    const float from[4] = { in.m_from.x, in.m_from.y, in.m_from.z, in.m_from.w };
-    const float to[4] = { in.m_to.x, in.m_to.y, in.m_to.z, in.m_to.w };
-    const float minus[4] = { minusX, minusY, minusZ, minusW };
-    static const unsigned int axisBit[3] = { 8, 4, 2 };
-    float best1 = 0.0f;
-    float best2 = out.m_hitFraction;
-    hkVector4_s010c0f80 normal;
-    normal.setZero();
-    unsigned int mask = (toPlus | fromPlus) & 0xe;
-    unsigned int fromBits = fromPlus;
-    float C = 1.0f;
-    int pass = 1;
-    do {
-        int axis = 2;
-        do {
-            const unsigned int bit = axisBit[axis];
-            if ((mask & bit) != 0) {
-                const float q = minus[axis];
-                const float num = C * from[axis] + q;
-                const float t = num / (num - (C * to[axis] + q));
-                if ((fromBits & bit) != 0) {
-                    if (t >= best1) {
-                        best1 = t;
-                        normal.setZero();
-                        normal[axis] = C;
+    if (!(fromPlus & toPlus) && !(fromMinus & toMinus) && (fromPlus | fromMinus))
+    {
+        hkVector4_s010c0f80 normal;
+        float sign = 1.0f;
+        const int axisBits[3] = { 8, 4, 2 };
+        int outside = toPlus | fromPlus;
+        int fromOutside = fromPlus;
+        float enter = 0.0f;
+        float leave = out.m_hitFraction;
+        for (int side = 1; side >= 0; side--)
+        {
+            for (int axis = 2; axis >= 0; axis--)
+            {
+                const int axisBit = axisBits[axis];
+                if (outside & axisBit)
+                {
+                    const float plane = minus[axis];
+                    const float fromDistance = sign * in.m_from[axis] + plane;
+                    const float toDistance = sign * in.m_to[axis] + plane;
+                    const float fraction = fromDistance / (fromDistance - toDistance);
+                    if (fromOutside & axisBit)
+                    {
+                        if (fraction >= enter)
+                        {
+                            enter = fraction;
+                            hkSetZero_s010c0af0(normal);
+                            normal[axis] = sign;
+                        }
                     }
-                } else if (t <= best2) {
-                    best2 = t;
-                }
-                if (best2 < best1) {
-                    hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-                    return hkBool_s010c0f80(false);
+                    else if (!(leave < fraction))
+                        leave = fraction;
+                    if (leave < enter)
+                    {
+                        hkTimerCommandEarly_s010c_44d0(hkMonitorTimerEndTag);
+                        return false;
+                    }
                 }
             }
-            axis--;
-        } while (axis >= 0);
-        C = -1.0f;
-        mask = (toMinus | fromMinus) & 0xe;
-        fromBits = fromMinus;
-        pass--;
-    } while (pass >= 0);
-    out.m_normal = normal;
-    out.m_shapeKey = -1;
-    out.m_hitFraction = best1;
-    hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-    return hkBool_s010c0f80(true);
+            sign = -1.0f;
+            fromOutside = fromMinus;
+            outside = toMinus | fromMinus;
+        }
+        hkFpu::copy4(out.m_normal, normal);
+        out.m_hitFraction = enter;
+        out.m_shapeKey = -1;
+        hkTimerCommand_s010c_44d0(hkMonitorTimerEndTag);
+        return true;
+    }
+    hkTimerCommand_s010c_44d0(hkMonitorTimerEndTag);
+    return false;
 }
 
 // @ 0x010c0f80
@@ -1490,121 +1507,211 @@ const hkSphere_s010c0f80* hkConvexVerticesShape_s010c0f80::getCollisionSpheres(h
     return buffer;
 }
 
+static __forceinline void setMul4_s010c0f80(hkVector4_s010c0f80& out, float r, const hkVector4_s010c0f80& a)
+{
+    out.x = r * a.x; out.y = r * a.y; out.z = r * a.z; out.w = r * a.w;
+}
+static __forceinline void setAdd4_s010c0f80(hkVector4_s010c0f80& out, const hkVector4_s010c0f80& a, const hkVector4_s010c0f80& b)
+{
+    out.x = a.x + b.x; out.y = a.y + b.y; out.z = a.z + b.z; out.w = a.w + b.w;
+}
+static __forceinline void add4_s010c0f80(hkVector4_s010c0f80& v, const hkVector4_s010c0f80& a)
+{
+    v.x += a.x; v.y += a.y; v.z += a.z; v.w += a.w;
+}
+static __forceinline void hkSetAll_s010c1250(hkVector4_s010c0f80& out, const float& value)
+{
+    out.x = value; out.y = value; out.z = value; out.w = value;
+}
+// One bit per component for which a < b holds: 8 for x, 4 for y, 2 for z, 1 for w.
+static __forceinline int hkLessMask_s010c1250(const hkVector4_s010c0f80& a, const hkVector4_s010c0f80& b)
+{
+    const bool x = a.x < b.x, y = a.y < b.y, z = a.z < b.z, w = a.w < b.w;
+    return (x * 8) | (y * 4) | (z * 2) | w;
+}
+
 // @ 0x010c1250
+// Projects four vertices at a time on dir and keeps the vertex that is furthest along it.
 void hkConvexVerticesShape_s010c0f80::getSupportingVertex(const hkVector4_s010c0f80& dir, hkCdVertex_s010c0f80& out) const
 {
-    const FourVectors_s010c0f80* verts = m_rotatedVertices.m_data;
+    hkVector4_s010c0f80 maximum;
+    hkSetAll_s010c1250(maximum, -HK_REAL_MAX_s010c0f80);
+    int best = 0;
+    const FourVectors_s010c0f80* four = m_rotatedVertices.m_data;
     const int numVertices = m_rotatedVertices.m_size * 4;
-    unsigned int bestIndex = 0;
-    if (numVertices > 0) {
-        const float dx = dir.x;
-        const float dy = dir.y;
-        const float dz = dir.z;
-        float max0 = -HK_REAL_MAX_s010c0f80;
-        float max1 = -HK_REAL_MAX_s010c0f80;
-        float max2 = -HK_REAL_MAX_s010c0f80;
-        float max3 = -HK_REAL_MAX_s010c0f80;
-        unsigned int idx = 3;
-        const FourVectors_s010c0f80* v = verts;
-        do {
-            const float d0 = dz * v->m_z.x + (dy * v->m_y.x + dx * v->m_x.x);
-            const float d1 = dz * v->m_z.y + (dy * v->m_y.y + dx * v->m_x.y);
-            const float d2 = dz * v->m_z.z + (dy * v->m_y.z + dx * v->m_x.z);
-            const float d3 = dz * v->m_z.w + (dy * v->m_y.w + dx * v->m_x.w);
-            const unsigned int mask = ((max3 < d3) ? 1u : 0u) | ((max2 < d2) ? 2u : 0u) |
-                ((max1 < d1) ? 4u : 0u) | ((max0 < d0) ? 8u : 0u);
-            if (mask != 0) {
-                float best;
-                unsigned int bestIdx;
-                switch (mask) {
-                case 1: best = d3; bestIdx = idx; break;
-                case 2: best = d2; bestIdx = idx - 1; break;
-                case 4: best = d1; bestIdx = idx - 2; break;
-                case 8: best = d0; bestIdx = idx - 3; break;
-                case 7:
-                    if (d2 < d1) { if (d3 < d1) { best = d1; bestIdx = idx - 2; } else { best = d3; bestIdx = idx; } }
-                    else { if (d2 <= d3) { best = d3; bestIdx = idx; } else { best = d2; bestIdx = idx - 1; } }
-                    break;
-                case 0xb:
-                    if (d2 < d0) { if (d0 <= d3) { best = d3; bestIdx = idx; } else { best = d0; bestIdx = idx - 3; } }
-                    else { if (d2 <= d3) { best = d3; bestIdx = idx; } else { best = d2; bestIdx = idx - 1; } }
-                    break;
-                default:
-                    if (d0 <= d1) {
-                        if (d2 < d1) { if (d3 < d1) { best = d1; bestIdx = idx - 2; } else { best = d3; bestIdx = idx; } }
-                        else { if (d2 <= d3) { best = d3; bestIdx = idx; } else { best = d2; bestIdx = idx - 1; } }
-                    } else {
-                        if (d2 < d0) { if (d0 <= d3) { best = d3; bestIdx = idx; } else { best = d0; bestIdx = idx - 3; } }
-                        else { if (d2 <= d3) { best = d3; bestIdx = idx; } else { best = d2; bestIdx = idx - 1; } }
+    for (int i = 0; i < numVertices; four++, i += 4)
+    {
+        hkVector4_s010c0f80 dots, alongX, alongY, alongZ;
+        setMul4_s010c0f80(alongX, dir.x, four->m_x);
+        setMul4_s010c0f80(alongY, dir.y, four->m_y);
+        setAdd4_s010c0f80(dots, alongX, alongY);
+        setMul4_s010c0f80(alongZ, dir.z, four->m_z);
+        add4_s010c0f80(dots, alongZ);
+        const int larger = hkLessMask_s010c1250(maximum, dots);
+        if (larger)
+        {
+            float value;
+            switch (larger)   // the lanes that beat the maximum so far; with one of them there is nothing to compare
+            {
+            default:
+                if (dots.x > dots.y)
+                {
+            case 0xb:
+                    if (dots.x > dots.z)
+                    {
+                        if (dots.x > dots.w)
+                        {
+                            value = dots.x;
+                            best = i;
+                        }
+                        else
+                        {
+                            value = dots.w;
+                            best = i + 3;
+                        }
                     }
-                    break;
+                    else
+                    {
+                        if (dots.z > dots.w)
+                        {
+                            value = dots.z;
+                            best = i + 2;
+                        }
+                        else
+                        {
+                            value = dots.w;
+                            best = i + 3;
+                        }
+                    }
                 }
-                bestIndex = bestIdx;
-                max0 = best; max1 = best; max2 = best; max3 = best;
+                else
+                {
+            case 7:
+                    if (dots.y > dots.z)
+                    {
+                        if (dots.y > dots.w)
+                        {
+                            value = dots.y;
+                            best = i + 1;
+                        }
+                        else
+                        {
+                            value = dots.w;
+                            best = i + 3;
+                        }
+                    }
+                    else
+                    {
+                        if (dots.z > dots.w)
+                        {
+                            value = dots.z;
+                            best = i + 2;
+                        }
+                        else
+                        {
+                            value = dots.w;
+                            best = i + 3;
+                        }
+                    }
+                }
+                break;
+            case 0:
+            case 8:
+                value = dots.x;
+                best = i;
+                break;
+            case 4:
+                value = dots.y;
+                best = i + 1;
+                break;
+            case 2:
+                value = dots.z;
+                best = i + 2;
+                break;
+            case 1:
+                value = dots.w;
+                best = i + 3;
+                break;
             }
-            v++;
-            idx += 4;
-        } while ((int)(idx + 1) < numVertices);
+            hkSetAll_s010c1250(maximum, value);
+        }
     }
-    const FourVectors_s010c0f80* elem = verts + (bestIndex >> 2);
-    const int lane = bestIndex & 3;
-    out.x = elem->m_x[lane];
-    out.y = elem->m_y[lane];
-    out.z = elem->m_z[lane];
-    hkSetRaw_s010c0f80(out.w, bestIndex | 0x3f000000);
+    const FourVectors_s010c0f80& block = m_rotatedVertices[best >> 2];
+    const int lane = best & 3;
+    out[0] = block.m_x[lane];
+    out[1] = block.m_y[lane];
+    out[2] = block.m_z[lane];
+    hkSetRaw_s010c0f80(out.w, best | 0x3f000000);
 }
 
 // @ 0x010c1520
+// The vertices are stored in blocks of four; an id is the index of a vertex, which also goes into w (24 bits).
 void hkConvexVerticesShape_s010c0f80::convertVertexIdsToVertices(const unsigned short* ids, int numIds, hkCdVertex_s010c0f80* out) const
 {
-    const FourVectors_s010c0f80* verts = m_rotatedVertices.m_data;
-    int remainder = numIds - 1;
-    if (numIds >= 4) {
-        int groups = (unsigned int)numIds >> 2;
-        remainder = (numIds - 1) + groups * -4;
-        do {
-            for (int lane = 0; lane < 4; lane++) {
-                const int id = ids[lane];
-                const float* f = (const float*)(verts + (id >> 2));
-                out->x = f[id & 3];
-                out->y = f[(id & 3) + 4];
-                out->z = f[(id & 3) + 8];
-                hkSetRaw_s010c0f80(out->w, id | 0x3f000000);
-                out++;
-            }
-            ids += 4;
-            groups--;
-        } while (groups != 0);
-    }
-    for (int i = 0; i <= remainder; i++) {
-        const int id = ids[i];
-        const float* f = (const float*)(verts + (id >> 2));
-        out->x = f[id & 3];
-        out->y = f[(id & 3) + 4];
-        out->z = f[(id & 3) + 8];
-        hkSetRaw_s010c0f80(out->w, id | 0x3f000000);
+    for (int i = numIds - 1; i >= 0; i--) {
+        const int id = ids[0];
+        hkCdVertex_s010c0f80& vertex = *out;
+        const FourVectors_s010c0f80& block = m_rotatedVertices[id >> 2];
+        const int lane = id & 3;
+        vertex[0] = block.m_x[lane];
+        vertex[1] = block.m_y[lane];
+        vertex[2] = block.m_z[lane];
+        hkSetRaw_s010c0f80(vertex.w, id | 0x3f000000);
+        ids++;
         out++;
     }
 }
 
+static __forceinline void setAbs4_s010c0f80(hkVector4_s010c0f80& v)
+{
+    v.x = fabsf(v.x); v.y = fabsf(v.y); v.z = fabsf(v.z); v.w = fabsf(v.w);
+}
+static __forceinline void addAll4_s010c0f80(hkVector4_s010c0f80& v, float r)
+{
+    v.x = v.x + r; v.y = v.y + r; v.z = v.z + r; v.w = v.w + r;
+}
+static __forceinline void setTransformedPos_s010c0f80(hkVector4_s010c0f80& out, const hkTransform_s010c0f80& t, const hkVector4_s010c0f80& p)
+{
+    const float px = p.x, py = p.y, pz = p.z;
+    const hkVector4_s010c0f80* const r = t.m_rotation;
+    out.x = r[0].x * px + r[1].x * py + r[2].x * pz + t.m_translation.x;
+    out.y = r[0].y * px + r[1].y * py + r[2].y * pz + t.m_translation.y;
+    out.z = r[0].z * px + r[1].z * py + r[2].z * pz + t.m_translation.z;
+    out.w = 0.0f;
+}
+static __forceinline void copy4_s010c0f80(hkVector4_s010c0f80& out, const hkVector4_s010c0f80& a)
+{
+    out.x = a.x; out.y = a.y; out.z = a.z; out.w = a.w;
+}
 // @ 0x010c16b0
+// The world box of a rotated box: the half extents along each column of the rotation add up to the world half extents.
 void hkAabbUtil_s010c0f80::calcAabb(const hkTransform_s010c0f80& transform, const hkVector4_s010c0f80& halfExtents,
     const hkVector4_s010c0f80& center, float extraRadius, hkAabb_s010c0f80& out)
 {
-    const float* m = (const float*)&transform;
-    const float hx = halfExtents.x, hy = halfExtents.y, hz = halfExtents.z;
-    const float cx = center.x, cy = center.y, cz = center.z;
-    float e[4];
-    e[0] = (fabs(hy * m[4]) + fabs(hx * m[0])) + (fabs(hz * m[8]) + extraRadius);
-    e[1] = (fabs(hy * m[5]) + fabs(hx * m[1])) + (fabs(hz * m[9]) + extraRadius);
-    e[2] = (fabs(hy * m[6]) + fabs(hx * m[2])) + (fabs(hz * m[10]) + extraRadius);
-    e[3] = (fabs(hy * m[7]) + fabs(hx * m[3])) + (fabs(hz * m[11]) + extraRadius);
-    float cw[3];
-    cw[0] = ((m[8] * cz + m[4] * cy) + m[0] * cx) + m[12];
-    cw[1] = ((m[9] * cz + m[5] * cy) + m[1] * cx) + m[13];
-    cw[2] = ((m[10] * cz + m[6] * cy) + m[2] * cx) + m[14];
-    out.m_min.x = cw[0] - e[0]; out.m_min.y = cw[1] - e[1]; out.m_min.z = cw[2] - e[2]; out.m_min.w = -e[3];
-    out.m_max.x = cw[0] + e[0]; out.m_max.y = cw[1] + e[1]; out.m_max.z = cw[2] + e[2]; out.m_max.w = e[3];
+    const float extentX = halfExtents.x, extentY = halfExtents.y, extentZ = halfExtents.z;
+    hkVector4_s010c0f80 alongX, alongY, alongZ;
+    setMul4_s010c0f80(alongX, extentX, transform.m_rotation[0]);
+    setMul4_s010c0f80(alongY, extentY, transform.m_rotation[1]);
+    setMul4_s010c0f80(alongZ, extentZ, transform.m_rotation[2]);
+    setAbs4_s010c0f80(alongX);
+    setAbs4_s010c0f80(alongY);
+    setAbs4_s010c0f80(alongZ);
+    addAll4_s010c0f80(alongZ, extraRadius);
+    hkVector4_s010c0f80 maximum;
+    setAdd4_s010c0f80(maximum, alongY, alongX);
+    const hkVector4_s010c0f80& alongZRef = alongZ;
+    add4_s010c0f80(maximum, alongZRef);
+    hkVector4_s010c0f80 minimum;
+    setNeg4_s010c0f80(minimum, maximum);
+    hkVector4_s010c0f80 worldCenter;
+    hkVector4_s010c0f80& worldCenterRef = worldCenter;
+    setTransformedPos_s010c0f80(worldCenterRef, transform, center);
+    add4_s010c0f80(maximum, worldCenter);
+    setAdd4_s010c0f80(minimum, minimum, worldCenter);
+    hkVector4_s010c0f80& outMax = out.m_max;
+    hkVector4_s010c0f80& outMin = out.m_min;
+    copy4_s010c0f80(outMax, maximum);
+    copy4_s010c0f80(outMin, minimum);
 }
 
 static inline void setVertex_s010c0f80(hkVector4_s010c0f80& v, const float& x, float y, float z) { v.x = x; v.y = y; v.z = z; v.w = 0.0f; }
@@ -1706,12 +1813,14 @@ class __declspec(novtable) hkReferencedObject_s010c19a0
     short m_memSizeAndFlags;   // +4
     short m_referenceCount;    // +6
 };
+struct hkShapeRayCastInput_s010c19a0 { hkVector4_s010c19a0 m_from; hkVector4_s010c19a0 m_to; };
+struct hkShapeRayCastOut_s010c19a0 { hkVector4_s010c19a0 m_vec; hkUint32 m_material; float m_fraction; };
 class __declspec(novtable) hkShape_s010c19a0 : public hkReferencedObject_s010c19a0 { public:
     int m_userData;              // +8
     virtual int getType() const;
     virtual void getAabb(const hkTransform_s010c19a0& t, float tol, hkAabb_s010c19a0& out) const;
     virtual float getMaximumProjection(const hkVector4_s010c19a0& dir) const;
-    virtual void castRay(const void* input, void* output) const;
+    virtual hkBool_s010c0060 castRay(const hkShapeRayCastInput_s010c19a0& input, hkShapeRayCastOut_s010c19a0& output) const;
 };
 class __declspec(novtable) hkSphereRepShape_s010c19a0 : public hkShape_s010c19a0 { public:};
 class __declspec(novtable) hkConvexShape_s010c19a0 : public hkSphereRepShape_s010c19a0 { public: float m_radius; };  // +0xc
@@ -1729,7 +1838,7 @@ class __declspec(novtable) hkConvexVerticesShape_s010c19a0 : public hkConvexShap
     hkConvexVerticesShape_s010c19a0* f1fe0(const void* a, int numVertices, int stride,
                                            const hkArray_s010c19a0<hkVector4_s010c19a0>* src, float radius);
     void getAabb(const hkTransform_s010c19a0& t, float tol, hkAabb_s010c19a0& out) const;
-    void castRay(unsigned char* hitOut, const void* input, void* output) const;
+    hkBool_s010c0060 castRay(const hkShapeRayCastInput_s010c19a0& input, hkShapeRayCastOut_s010c19a0& output) const;
     void calcStatistics(hkStatisticsCollector_s010c19a0* c) const;
     ~hkConvexVerticesShape_s010c19a0();
 };
@@ -1803,87 +1912,80 @@ void hkConvexVerticesShape_s010c19a0::getAabb(const hkTransform_s010c19a0& t, fl
     hkAabbUtil_s010c19a0::calcAabb(t, m_aabbHalfExtents, m_aabbCenter, tol + m_radius, out);
 }
 
-// shape ray cast output: point/normal (0x00), material (0x10), fraction (0x14)
-struct hkShapeRayCastOut_s010c19a0 { hkVector4_s010c19a0 m_vec; hkUint32 m_material; float m_fraction; };
-
-// hkMonitorStream timer split (12-byte entry: name, time; the third dword is left untouched)
-struct hkTimerEntry_s010c19a0 { const char* m_name; hkUint32 m_time; hkUint32 m_pad; };
-static inline void hkTimerSplit_s010c19a0(const char* name)
+// The signed distances of the two ray ends from a plane; the order of the terms is what cl keeps on the x87 stack.
+static __forceinline float Lane_s010c19a0(const hkVector4_s010c19a0& v, int i) { return (&v.x)[i]; }
+static __forceinline float DistanceOfStart_s010c19a0(const hkVector4_s010c19a0& plane, const hkVector4_s010c19a0& from)
 {
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if ((unsigned)cur < (unsigned)end)
-    {
-        hkTimerEntry_s010c19a0* p = (hkTimerEntry_s010c19a0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-        p->m_name = name;
-        { volatile uint32_t ticks = HK_READ_TICKS(); p->m_time = ticks; }
-        TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
-    }
+    float distance = plane.y * Lane_s010c19a0(from, 1);
+    distance += plane.x * Lane_s010c19a0(from, 0);
+    distance += Lane_s010c19a0(plane, 2) * Lane_s010c19a0(from, 2);
+    distance += plane.w;
+    return distance;
+}
+static __forceinline float DistanceOfEnd_s010c19a0(const hkVector4_s010c19a0& plane, const hkVector4_s010c19a0& to)
+{
+    float distance = plane.z * to.z;
+    distance += plane.y * to.y;
+    distance += plane.x * to.x;
+    distance += plane.w;
+    return distance;
 }
 
 // @ 0x010c1c90  hkConvexVerticesShape::castRay
-void hkConvexVerticesShape_s010c19a0::castRay(unsigned char* hitOut, const void* input_, void* output_) const
+// Clips the ray against every plane: the last entry before the first exit is the hit.
+hkBool_s010c0060 hkConvexVerticesShape_s010c19a0::castRay(const hkShapeRayCastInput_s010c19a0& input, hkShapeRayCastOut_s010c19a0& output) const
 {
-    hkTimerSplit_s010c19a0(g_14a27e0);      // "TtrcConvexVert"
-    const hkVector4_s010c19a0& origin = *(const hkVector4_s010c19a0*)input_;
-    const hkVector4_s010c19a0& dir = *((const hkVector4_s010c19a0*)input_ + 1);
-    hkShapeRayCastOut_s010c19a0* out = (hkShapeRayCastOut_s010c19a0*)output_;
-    float exitFrac = out->m_fraction;          // far bound: the caller's fraction, never written back
-    float entryFrac = -1.0f;                   // near bound
-    float px = 0.0f, py = 0.0f, pz = 0.0f, pw = 0.0f;
-    int i = m_planeEquations.m_size - 1;
-    const hkVector4_s010c19a0* planes = m_planeEquations.m_data;
-    for (; i >= 0; --i)
+    hkTimerCommand_s010c_44d0(g_14a27e0);      // "TtrcConvexVert"
+    float entry = -1.0f;
+    float exit = output.m_fraction;
+    hkVector4_s010c19a0 normal;
+    for (int i = m_planeEquations.m_size - 1; i >= 0; i--)
     {
-        const hkVector4_s010c19a0& pl = planes[i];
-        float d0 = pl.x * origin.x + pl.y * origin.y;
-        d0 = d0 + pl.z * origin.z;
-        d0 = d0 + pl.w;
-        float d1 = pl.x * dir.x + pl.y * dir.y;
-        d1 = d1 + pl.z * dir.z;
-        d1 = d1 + pl.w;
-        if (!(d0 >= 0.0f))
+        const hkVector4_s010c19a0& from = input.m_from;
+        const hkVector4_s010c19a0& to = input.m_to;
+        const hkVector4_s010c19a0& plane = m_planeEquations.m_data[i];
+        const float start = DistanceOfStart_s010c19a0(plane, from);
+        const float end = DistanceOfEnd_s010c19a0(plane, to);
+        if (start >= 0.0f)
         {
-            if (!(d1 >= 0.0f))
+            if (end >= 0.0f)
             {
-                continue;
+                hkTimerCommandEarly_s010c_44d0(hkMonitorTimerEndTag);   // the whole ray is outside
+                return false;
             }
-            float f = d0 / (d0 - d1);
-            if (!(exitFrac < f)) exitFrac = f;
+            const float fraction = start / (start - end);
+            if (entry <= fraction)
+            {
+                entry = fraction;
+                normal.set(plane);
+            }
+        }
+        else if (end >= 0.0f)
+        {
+            const float fraction = start / (start - end);
+            if (!(exit < fraction))
+                exit = fraction;
         }
         else
         {
-            if (d1 >= 0.0f)
-            {
-                hkTimerSplit_s010c19a0(hkMonitorTimerEndTag);   // "Et"
-                *hitOut = 0;
-                return;
-            }
-            float f = d0 / (d0 - d1);
-            if (entryFrac < f)
-            {
-                entryFrac = f;
-                px = pl.x; py = pl.y; pz = pl.z; pw = pl.w;
-            }
+            continue;
         }
-        if (!(exitFrac >= entryFrac))
+        if (exit < entry)
         {
-            hkTimerSplit_s010c19a0(hkMonitorTimerEndTag);
-            *hitOut = 0;
-            return;
+            hkTimerCommandEarly_s010c_44d0(hkMonitorTimerEndTag);
+            return false;
         }
     }
-    if (!(entryFrac < 0.0f))
+    if (entry < 0.0f)
     {
-        out->m_vec.x = px; out->m_vec.y = py; out->m_vec.z = pz; out->m_vec.w = pw;
-        out->m_material = 0xffffffff;
-        out->m_fraction = entryFrac;
-        hkTimerSplit_s010c19a0(hkMonitorTimerEndTag);
-        *hitOut = 1;
-        return;
+        hkTimerCommand_s010c_44d0(hkMonitorTimerEndTag);
+        return false;
     }
-    hkTimerSplit_s010c19a0(hkMonitorTimerEndTag);
-    *hitOut = 0;
+    output.m_vec.set(normal);
+    output.m_fraction = entry;
+    output.m_material = 0xffffffff;
+    hkTimerCommand_s010c_44d0(hkMonitorTimerEndTag);
+    return true;
 }
 
 // @ 0x010c1f40  hkConvexVerticesShape::calcStatistics
@@ -2150,86 +2252,259 @@ hkSphereShape_s010c3770::hkSphereShape_s010c3770(float radius) : hkShape_s010c37
 {
 }
 
+static __forceinline void setInterpolate4_s010c3880(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, float t)
+{
+    const float s = 1.0f - t;
+    self.x = s * a.x + t * b.x;
+    self.y = s * a.y + t * b.y;
+    self.z = s * a.z + t * b.z;
+    self.w = s * a.w + t * b.w;
+}
+
 // @ 0x010c3880
+// Solves |from + t * dir| = radius for the smaller t. A start far away (more than ten radii) is first moved to the
+// point of the ray closest to the centre, so that the discriminant keeps its precision.
 hkBool_s010c_3860 hkSphereShape_s010c_3860::castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const
 {
     hkTimerCommand_s010c_3860(hkTtrcSphere);
 
-    const hkVector4_s010c_3860& from = input.m_from;
-    const hkVector4_s010c_3860& to   = input.m_to;
-
     const float radius2 = m_radius * m_radius;
-
-    const float dx = to.x - from.x;
-    const float dy = to.y - from.y;
-    const float dz = to.z - from.z;
-    const float dot = dz * from.z + (dy * from.y + dx * from.x);
-
-    if (dot < 0.0f)
+    hkVector4_s010c_3860 dir;
+    hkFpu::setSub4(dir, input.m_to, input.m_from);
+    float projected = hkFpu::dot3(dir, input.m_from);
+    float offset;                  // how far the start was moved, times length2
+    hkVector4_s010c_3860 start;
+    do
     {
-        const float len2 = dx * dx + (dy * dy + dz * dz);
-        float px, py, pz, vs, vo;
-        if (dot * dot <= (len2 * radius2) * 100.0f)
+        if (projected >= 0.0f) break;   // moving away from the sphere
+
+        const float length2 = hkFpu::dot3(dir, dir);
+        if (projected * projected > length2 * radius2 * 100.0f)
         {
-            px = from.x; py = from.y; pz = from.z;
-            vs = dot;
-            vo = 0.0f;
+            if (length2 < radius2) break;
+            offset = -projected;
+            const float t = offset / length2;
+            setInterpolate4_s010c3880(start, input.m_from, input.m_to, t);
+            projected = 0.0f;
         }
         else
         {
-            if (len2 < radius2)
-            {
-                hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-                return false;
-            }
-            vs = 0.0f;
-            vo = -dot;
-            const float t = vo / len2;
-            const float s = 1.0f - t;
-            px = t * to.x + s * from.x;
-            py = s * from.y + t * to.y;
-            pz = s * from.z + t * to.z;
+            offset = 0.0f;
+            hkFpu::copy4(start, input.m_from);
         }
-        const float c = (vs * vs) - ((px * px + (py * py + pz * pz)) - radius2) * len2;
-        if (c < 0.0f)
-        {
-            hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-            return false;
-        }
-        float hit = (-vs - sqrtf(c)) + vo;
-        if (!(len2 * output.m_hitFraction < hit) || !(hit >= 0.0f))
-        {
-            hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-            return false;
-        }
-        hit = hit / len2;
-        output.m_hitFraction = hit;
-        const float s = 1.0f - hit;
-        output.m_normal[0] = s * from.x + hit * to.x;
-        output.m_normal[1] = s * from.y + hit * to.y;
-        output.m_normal[2] = s * from.z + hit * to.z;
-        output.m_normal[3] = s * from.w + hit * to.w;
-        const float invR = 1.0f / m_radius;
+
+        const float discriminant = projected * projected - (hkFpu::dot3(start, start) - radius2) * length2;
+        if (discriminant <= 0.0f) break;
+
+        float distance = -projected - (float)sqrt(discriminant);
+        distance += offset;
+        if (length2 * output.m_hitFraction <= distance) break;
+        if (distance < 0.0f) break;
+
+        const float hitFraction = distance / length2;
+        output.m_hitFraction = hitFraction;
+        setInterpolate4_s010c3880(output.m_normal, input.m_from, input.m_to, hitFraction);
+        const float inverseRadius = 1.0f / m_radius;
         output.m_shapeKey = 0xffffffff;
-        output.m_normal[0] = invR * output.m_normal[0];
-        output.m_normal[1] = invR * output.m_normal[1];
-        output.m_normal[2] = invR * output.m_normal[2];
-        output.m_normal[3] = invR * output.m_normal[3];
+        hkFpu::mul4(output.m_normal, inverseRadius);
         hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
         return true;
-    }
+    } while (0);
 
     hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
     return false;
 }
+extern const char hkTtrcMultiSphere[] = "TtrcMultiSpher";          // 0x014a3ed8
 
+// A group of up to eight spheres in one shape; w is a sphere's radius.
+struct hkMultiSphereShape_s010c_3860
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual hkBool_s010c_3860 castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const;
+    uint32_t m_flags;                        // +0x04
+    uint32_t m_userData;                     // +0x08
+};
+struct hkMultiSphereShapeData_s010c_3860 : hkMultiSphereShape_s010c_3860
+{
+    virtual hkBool_s010c_3860 castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const;
+    void getAabb(const HkTransform& t, float tolerance, hkAabb_s010c_3860& aabb) const;
+    int m_numSpheres;                        // +0x0c
+    hkVector4_s010c_3860 m_spheres[1];       // +0x10
+};
+
+static __forceinline void subtract4_s010c76a0(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    self.x -= a.x;
+    self.y -= a.y;
+    self.z -= a.z;
+    self.w -= a.w;
+}
+static __forceinline float& component_s010c76a0(hkVector4_s010c_3860& v, int i) { return (&v.x)[i]; }
+static __forceinline void mul4_s010c76a0(hkVector4_s010c_3860& self, float s)
+{
+    component_s010c76a0(self, 0) *= s;
+    component_s010c76a0(self, 1) *= s;
+    component_s010c76a0(self, 2) *= s;
+    component_s010c76a0(self, 3) *= s;
+}
+
+// The closest hit of the ray on any of the spheres: |from + t * dir| = radius for each, around its own centre.
+// @ 0x010c76a0
+hkBool_s010c_3860 hkMultiSphereShapeData_s010c_3860::castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const
+{
+    hkTimerCommand_s010c_3860(hkTtrcMultiSphere);
+
+    hkBool_s010c_3860 hit = false;
+    for (int i = 0; i < m_numSpheres; ++i)
+    {
+        hkVector4_s010c_3860 from;
+        hkVector4_s010c_3860 to = input.m_to;
+        subtract4_s010c76a0(to, m_spheres[i]);
+        from = input.m_from;
+        subtract4_s010c76a0(from, m_spheres[i]);
+        hkVector4_s010c_3860 dir;
+        hkFpu::setSub4(dir, to, from);
+
+        float projected = 2.0f * hkFpu::dot3(from, dir);
+        if (projected >= 0.0f) continue;     // moving away from the sphere
+        const float length2 = hkFpu::dot3(dir, dir);
+        const float outside = hkFpu::dot3(from, from) - m_spheres[i].w * m_spheres[i].w;
+        const float discriminant = projected * projected - outside * length2 * 4.0f;
+        if (discriminant <= 0.0f) continue;
+        float distance = (-projected - (float)sqrt(discriminant)) / 2.0f;
+        if (distance >= length2) continue;
+        if (distance < 0.0f) continue;
+
+        const float hitFraction = distance / length2;
+        if (hitFraction < output.m_hitFraction)
+        {
+            output.m_hitFraction = hitFraction;
+            hit = true;
+            setInterpolate4_s010c3880(output.m_normal, from, to, hitFraction);
+            const float inverseRadius = 1.0f / m_spheres[i].w;
+            output.m_shapeKey = i;
+            mul4_s010c76a0(output.m_normal, inverseRadius);
+        }
+    }
+
+    hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
+    return hit;
+}
+// ---- the boxes around a group of spheres and around a group of rays
+static __forceinline const float& component_s010c76a0(const hkVector4_s010c_3860& v, int i) { return (&v.x)[i]; }
+static __forceinline void setAll_s010c7100(hkVector4_s010c_3860& self, float s) { self.x = s; self.y = s; self.z = s; self.w = s; }
+static __forceinline void setMin4_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    if (!(self.x < a.x)) self.x = a.x;
+    if (!(self.y < a.y)) self.y = a.y;
+    if (!(self.z < a.z)) self.z = a.z;
+    if (!(self.w < a.w)) self.w = a.w;
+}
+static __forceinline void setMax4_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    if (!(self.x > a.x)) self.x = a.x;
+    if (!(self.y > a.y)) self.y = a.y;
+    if (!(self.z > a.z)) self.z = a.z;
+    if (!(self.w > a.w)) self.w = a.w;
+}
+static __forceinline void copy3_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    component_s010c76a0(self, 0) = component_s010c76a0(a, 0);
+    component_s010c76a0(self, 1) = component_s010c76a0(a, 1);
+    component_s010c76a0(self, 2) = component_s010c76a0(a, 2);
+}
+// Moves count points by a transform; the transform is copied first, so in and out may not alias it.
+static __forceinline void transformPoints_s010c7100(const HkTransform& transform, const hkVector4_s010c_3860* in, int count, hkVector4_s010c_3860* out)
+{
+    HkTransform t;
+    copy3_s010c7100(t.m_col0, transform.m_col0);
+    copy3_s010c7100(t.m_col1, transform.m_col1);
+    copy3_s010c7100(t.m_col2, transform.m_col2);
+    copy3_s010c7100(t.m_translation, transform.m_translation);
+    for (int i = 0; i < count; i++)
+    {
+        const hkVector4_s010c_3860& s = in[i];
+        hkVector4_s010c_3860& d = out[i];
+        float x = s.x;
+        float y = s.y;
+        float z = s.z;
+        component_s010c76a0(d, 0) = t.m_col0.x * x + t.m_col1.x * y + t.m_col2.x * z + t.m_translation.x;
+        component_s010c76a0(d, 1) = t.m_col0.y * x + t.m_col1.y * y + t.m_col2.y * z + t.m_translation.y;
+        component_s010c76a0(d, 2) = t.m_col0.z * x + t.m_col1.z * y + t.m_col2.z * z + t.m_translation.z;
+        component_s010c76a0(d, 3) = 0.0f;
+    }
+}
+#define HK_REAL_MAX_s010c7100 3.402820018375656e+38f
+
+// @ 0x010c7100
+void hkMultiSphereShapeData_s010c_3860::getAabb(const HkTransform& t, float tolerance, hkAabb_s010c_3860& aabb) const
+{
+    hkVector4_s010c_3860 centres[8];
+    transformPoints_s010c7100(t, m_spheres, m_numSpheres, centres);
+
+    hkVector4_s010c_3860 lowest, highest;
+    setAll_s010c7100(lowest, HK_REAL_MAX_s010c7100);
+    setAll_s010c7100(highest, -HK_REAL_MAX_s010c7100);
+    for (int i = 0; i < m_numSpheres; i++)
+    {
+        const float radius = m_spheres[i].w;
+        const hkVector4_s010c_3860& centre = centres[i];
+        hkVector4_s010c_3860 low;
+        low.x = centre.x - radius;
+        low.y = centre.y - radius;
+        low.z = centre.z - radius;
+        low.w = centre.w - radius;
+        hkVector4_s010c_3860 high;
+        high.x = centre.x + radius;
+        high.y = centre.y + radius;
+        high.z = centre.z + radius;
+        high.w = centre.w + radius;
+        setMin4_s010c7100(lowest, low);
+        setMax4_s010c7100(highest, high);
+    }
+
+    hkVector4_s010c_3860 margin;
+    setAll_s010c7100(margin, tolerance);
+    aabb.m_min.x = lowest.x - margin.x;
+    aabb.m_min.y = lowest.y - margin.y;
+    aabb.m_min.z = lowest.z - margin.z;
+    aabb.m_min.w = lowest.w - margin.w;
+    aabb.m_max.x = highest.x + margin.x;
+    aabb.m_max.y = highest.y + margin.y;
+    aabb.m_max.z = highest.z + margin.z;
+    aabb.m_max.w = highest.w + margin.w;
+}
+namespace mig_s010fc700 { struct hkAgentNnTrack_s010fc700; }
+namespace mig_s010fc700 { class hkStatisticsCollector; }
+namespace mig_s010fc700 { void hkAgentNnMachine_CalcStatistics(mig_s010fc700::hkAgentNnTrack_s010fc700 const *, mig_s010fc700::hkStatisticsCollector *); }
+
+class hkGroupFilter_010c3df0
+{
+public:
+    __declspec(noinline) hkBool_s010c_3860 isCollisionEnabled(uint32_t infoA, uint32_t infoB) const;   // 0x010c3b80
+
+    unsigned char m_pad00[0x1c];
+    uint32_t m_groupBits[32];                                 // +0x1c
+};
+
+struct il2c_vc0_s010c3bf0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int);
+};
+struct Filter_s010c3bf0 {};
 // @ 0x010c3bf0
 hkBool_s010c_3860* hkGroupFilter::testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key)
 {
-    typedef uint32_t (__stdcall *FilterInfoFn)(uint32_t);
-    uint32_t fi = ((FilterInfoFn)(*(void***)collection)[0x2c / 4])(key);
-    ((hkGroupFilterBase*)((char*)this - 0x10))->testEnabled(out, *(uint32_t*)((char*)body + 0x20), fi);
-    return out;
+    int t1007 = (int)((il2c_vc0_s010c3bf0*)collection)->s11((int)key);
+    union { hkBool_s010c_3860 (hkGroupFilter_010c3df0::*f)(uint32_t, uint32_t) const; void (Filter_s010c3bf0::*m)(void*, int, int); } u = { &hkGroupFilter_010c3df0::isCollisionEnabled };
+    (((Filter_s010c3bf0*)((int)this + (-16)))->*u.m)(out, *(int*)((char*)body + 32), t1007);
+    return (hkBool_s010c_3860*)out;
 }
 
 // the parts of the Havok shape, body and filter classes this function reads
@@ -2260,11 +2535,22 @@ struct hkCdBodyView_010c3df0
     uint32_t m_pad10[3];
     uint32_t m_filterInfo;                                    // +0x1c (root bodies only)
 };
-class hkGroupFilter_010c3df0
+
+// @ 0x010c3b80
+hkBool_s010c_3860 hkGroupFilter_010c3df0::isCollisionEnabled(uint32_t infoA, uint32_t infoB) const
 {
-public:
-    hkBool_s010c_3860 isCollisionEnabled(uint32_t infoA, uint32_t infoB) const;   // 0x010c3b80
-};
+    if ((((infoA ^ infoB) & 0xffff0000u) != 0) || ((infoA & 0xffff0000u) == 0))
+    {
+        uint32_t bit = 1u << (infoB & 0x1f);
+        uint32_t word = m_groupBits[infoA & 0x1f];
+        return hkBool_s010c_3860((word & bit) != 0);
+    }
+    if ((((infoB >> 5) ^ infoA) & 0x3e0u) == 0)
+        return hkBool_s010c_3860(false);
+    if ((((infoA >> 5) ^ infoB) & 0x3e0u) == 0)
+        return hkBool_s010c_3860(false);
+    return hkBool_s010c_3860(true);
+}
 static __forceinline uint32_t hkRootFilterInfo_010c3df0(const hkCdBodyView_010c3df0* body)
 {
     while (body->m_parent)
@@ -2356,37 +2642,31 @@ void hkVertexBlock::expandIndices(const uint16_t* idx, unsigned count, hkPackedV
     }
 }
 
+static __forceinline void setMin4_s010c3860(hkVector4_s010c_3860& out, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b)
+{
+    out.x = a.x < b.x ? a.x : b.x; out.y = a.y < b.y ? a.y : b.y; out.z = a.z < b.z ? a.z : b.z; out.w = a.w < b.w ? a.w : b.w;
+}
+static __forceinline void setMax4_s010c3860(hkVector4_s010c_3860& out, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b)
+{
+    out.x = a.x > b.x ? a.x : b.x; out.y = a.y > b.y ? a.y : b.y; out.z = a.z > b.z ? a.z : b.z; out.w = a.w > b.w ? a.w : b.w;
+}
+
 // @ 0x010c4140
 void hkTriangleShape::getAabb(const hkTransform_s010c_3860& t, float tolerance, hkAabb_s010c_3860& aabb) const
 {
-    const float tol = tolerance + m_radius;
-
+    const float radius = tolerance + m_radius;
     hkVector4_s010c_3860 a, b, c;
     hkVector4__setTransformedPos(&a, &t, &m_vertexA);
     hkVector4__setTransformedPos(&b, &t, &m_vertexB);
     hkVector4__setTransformedPos(&c, &t, &m_vertexC);
 
-    aabb.m_min.x = (c.x <= b.x) ? c.x : b.x;    // fold A/B later
-    aabb.m_min.y = (c.y <= b.y) ? c.y : b.y;
-    aabb.m_min.z = (c.z <= b.z) ? c.z : b.z;
-    aabb.m_min.w = (c.w <= b.w) ? c.w : b.w;
-    aabb.m_max.x = (c.x > b.x) ? c.x : b.x;
-    aabb.m_max.y = (c.y > b.y) ? c.y : b.y;
-    aabb.m_max.z = (c.z > b.z) ? c.z : b.z;
-    aabb.m_max.w = (c.w > b.w) ? c.w : b.w;
+    setMin4_s010c3860(aabb.m_min, a, b);
+    setMax4_s010c3860(aabb.m_max, a, b);
+    setMin4_s010c3860(aabb.m_min, aabb.m_min, c);
+    setMax4_s010c3860(aabb.m_max, aabb.m_max, c);
 
-    // fold in A
-    if (a.x <= aabb.m_min.x) aabb.m_min.x = a.x;
-    if (a.y <= aabb.m_min.y) aabb.m_min.y = a.y;
-    if (a.z <= aabb.m_min.z) aabb.m_min.z = a.z;
-    if (a.w <= aabb.m_min.w) aabb.m_min.w = a.w;
-    if (a.x > aabb.m_max.x) aabb.m_max.x = a.x;
-    if (a.y > aabb.m_max.y) aabb.m_max.y = a.y;
-    if (a.z > aabb.m_max.z) aabb.m_max.z = a.z;
-    if (a.w > aabb.m_max.w) aabb.m_max.w = a.w;
-
-    aabb.m_min.x -= tol; aabb.m_min.y -= tol; aabb.m_min.z -= tol; aabb.m_min.w -= tol;
-    aabb.m_max.x += tol; aabb.m_max.y += tol; aabb.m_max.z += tol; aabb.m_max.w += tol;
+    aabb.m_min.x -= radius; aabb.m_min.y -= radius; aabb.m_min.z -= radius; aabb.m_min.w -= radius;
+    aabb.m_max.x += radius; aabb.m_max.y += radius; aabb.m_max.z += radius; aabb.m_max.w += radius;
 }
 
 static __forceinline void hkDots(hkVector4_s010c_3860& dots, const hkVector4_s010c_3860& d, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, const hkVector4_s010c_3860& c)
@@ -2423,77 +2703,116 @@ void hkTriangleShape::getSupportingVertex(const hkVector4_s010c_3860& dir, void*
     *(unsigned int*)(out + 3) = sel | 0x3f000000;
 }
 
-// @ 0x010c44d0
-hkBool_s010c_44d0 hkTriangleShape_s010c_44d0::castRay(const hkShapeRayCastInput_s010c_44d0& in, hkShapeRayCastOutput_s010c_44d0& out) const
+// normal = a x b, the products named so that cl keeps the three components on the x87 stack
+static __forceinline void hkCross_s010c44d0(hkVector4_s010c_44d0& out, const hkVector4_s010c_44d0& a, const hkVector4_s010c_44d0& b)
 {
-    hkTimerBegin(hkTtrcTriangle);
+    const float x = a.y * b.z - a.z * b.y, y = a.z * b.x - a.x * b.z, z = a.x * b.y - a.y * b.x;
+    out.x = x;
+    out.y = y;
+    out.z = z;
+    out.w = a.w * b.w - b.w * a.w;
+}
 
-    const float Ax = m_vertexA.x, Ay = m_vertexA.y, Az = m_vertexA.z;
+// The two dot products differ only in the order in which cl adds the components.
+static __forceinline float hkDotXZY_s010c44d0(const hkVector4_s010c_44d0& a, const hkVector4_s010c_44d0& b)
+{
+    float dot = a.x * b.x;
+    dot += a.z * b.z;
+    dot += a.y * b.y;
+    return dot;
+}
 
-    // edge vectors
-    float e0x = m_vertexB.x - Ax;
-    float e0y = m_vertexB.y - Ay;
-    float e0z = m_vertexB.z - Az;
-    float e1x = m_vertexC.x - Ax;
-    float e1y = m_vertexC.y - Ay;
-    float e1z = m_vertexC.z - Az;
+static __forceinline float hkDotZYX_s010c44d0(const hkVector4_s010c_44d0& a, const hkVector4_s010c_44d0& b)
+{
+    float dot = a.z * b.z;
+    dot += a.y * b.y;
+    dot += a.x * b.x;
+    return dot;
+}
 
-    // normal = -(e0 x e1)
-    float nx = e1z * e0y - e1y * e0z;
-    float ny = e0z * e1x - e1z * e0x;
-    float nz = e1y * e0x - e0y * e1x;
+static __forceinline void hkInterpolate4_s010c44d0(hkVector4_s010c_44d0& out, const hkVector4_s010c_44d0& a, const hkVector4_s010c_44d0& b, float t)
+{
+    const float s = 1.0f - t;
+    out.x = s * a.x + t * b.x;
+    out.y = s * a.y + t * b.y;
+    out.z = s * a.z + t * b.z;
+    out.w = s * a.w + t * b.w;
+}
 
-    float d  = nx * Ax + (ny * Ay + nz * Az);
+static __forceinline float hkInverseLength_s010c44d0(float lengthSquared)
+{
+    return lengthSquared != 0.0f ? 1.0f / (float)sqrt(lengthSquared) : 0.0f;
+}
 
-    float fFrom = (ny * in.m_from.y + (nz * in.m_from.z + nx * in.m_from.x)) - d;
-    float fTo   = (nx * in.m_to.x   + (ny * in.m_to.y   + nz * in.m_to.z))   - d;
+// (a x b) . normal: positive when the origin is on the inner side of the edge a, b
+static __forceinline float hkEdgeSide_s010c44d0(const hkVector4_s010c_44d0& a, const hkVector4_s010c_44d0& b, const hkVector4_s010c_44d0& normal)
+{
+    hkVector4_s010c_44d0 cross;
+    hkCross_s010c44d0(cross, a, b);
+    return hkDotXZY_s010c44d0(cross, normal);
+}
 
-    if ((fTo * fFrom < 0.0f) || (fFrom == 0.0f && fTo != 0.0f)) {
-        float t = fFrom / (fFrom - fTo);
-        if (t < out.m_hitFraction) {
-            float eps = (ny * ny + (nz * nz + nx * nx)) * -0.0001f;
-            float om  = 1.0f - t;
-            float px  = t * in.m_to.x + om * in.m_from.x;
-            float py  = om * in.m_from.y + t * in.m_to.y;
-            float pz  = om * in.m_from.z + t * in.m_to.z;
+// @ 0x010c44d0
+// Intersects the ray with the triangle's plane, then tests the point against the three edges.
+hkBool_s010c_44d0 hkTriangleShape_s010c_44d0::castRay(const hkShapeRayCastInput_s010c_44d0& input, hkShapeRayCastOutput_s010c_44d0& output) const
+{
+    hkTimerCommand_s010c_44d0(hkTtrcTriangle);
 
-            float ax = Ax - px, ay = Ay - py, az = Az - pz;
-            float bx = m_vertexB.x - px, by = m_vertexB.y - py, bz = m_vertexB.z - pz;
+    hkVector4_s010c_44d0 normal;
+    {
+        hkVector4_s010c_44d0 edgeAB, edgeAC;
+        hkFpu::setSub4(edgeAB, m_vertexB, m_vertexA);
+        hkFpu::setSub4(edgeAC, m_vertexC, m_vertexA);
+        hkCross_s010c44d0(normal, edgeAB, edgeAC);
+    }
+    const float planeDistance = hkDotZYX_s010c44d0(normal, m_vertexA);
+    const float fromDistance = hkDotXZY_s010c44d0(normal, input.m_from) - planeDistance;
+    const float toDistance = hkDotZYX_s010c44d0(normal, input.m_to) - planeDistance;
+    if (fromDistance * toDistance >= 0.0f)
+    {
+        if (fromDistance != 0.0f || toDistance == 0.0f)
+        {
+            hkTimerCommandEarly_s010c_44d0(g_hkTimerEndTag1);   // both ends on one side
+            return false;
+        }
+    }
 
-            if (eps <= (az * bx - bz * ax) * ny +
-                       ((by * ax - ay * bx) * nz +
-                        (bz * ay - by * az) * nx)) {
-                float cx = m_vertexC.x - px, cy = m_vertexC.y - py, cz = m_vertexC.z - pz;
-                if ((eps <= (bz * cx - cz * bx) * ny +
-                            ((cy * bx - by * cx) * nz +
-                             (cz * by - cy * bz) * nx)) &&
-                    (eps <= (cz * ax - az * cx) * ny +
-                            ((ay * cx - cy * ax) * nz +
-                             (cy * az - cz * ay) * nx))) {
-                    out.m_hitFraction = t;
-                    out.m_normal[3]   = 0.0f;
-                    if (fFrom <= 0.0f) {
-                        out.m_normal[0] = -nx; out.m_normal[1] = -ny; out.m_normal[2] = -nz;
-                    } else {
-                        out.m_normal[0] =  nx; out.m_normal[1] =  ny; out.m_normal[2] =  nz;
-                    }
-                    float len2 = out.m_normal[2] * out.m_normal[2] +
-                                 (out.m_normal[1] * out.m_normal[1] +
-                                  out.m_normal[0] * out.m_normal[0]);
-                    float inv = (len2 == 0.0f) ? 0.0f : 1.0f / (float)sqrt(len2);
-                    out.m_shapeKey   = 0xffc00000u;     // original stores -NAN here
-                    out.m_normal[0]  = inv * out.m_normal[0];
-                    out.m_normal[1]  = inv * out.m_normal[1];
-                    out.m_normal[2]  = inv * out.m_normal[2];
-                    out.m_normal[3]  = inv * 0.0f;
-                    hkTimerEndStamp();
-                    return hkBool_s010c_44d0(true);
+    const float hitFraction = fromDistance / (fromDistance - toDistance);
+    if (hitFraction < output.m_hitFraction)
+    {
+        const float tolerance = hkDotXZY_s010c44d0(normal, normal) * -0.0001f;
+        hkVector4_s010c_44d0 hit;
+        hkInterpolate4_s010c44d0(hit, input.m_from, input.m_to, hitFraction);
+        hkVector4_s010c_44d0 a, b, c;   // the vertices relative to the hit
+        hkFpu::setSub4(a, m_vertexA, hit);
+        hkFpu::setSub4(b, m_vertexB, hit);
+        if (hkEdgeSide_s010c44d0(a, b, normal) >= tolerance)
+        {
+            hkFpu::setSub4(c, m_vertexC, hit);
+            if (hkEdgeSide_s010c44d0(b, c, normal) >= tolerance && hkEdgeSide_s010c44d0(c, a, normal) >= tolerance)
+            {
+                output.m_hitFraction = hitFraction;
+                if (fromDistance > 0.0f)
+                {
+                    hkFpu::copy4(output.m_normal, normal);
                 }
+                else
+                {
+                    output.m_normal.x = -normal.x;
+                    output.m_normal.y = -normal.y;
+                    output.m_normal.z = -normal.z;
+                    output.m_normal.w = -normal.w;
+                }
+                const float inverseLength = hkInverseLength_s010c44d0(hkFpu::lengthSquared3(output.m_normal));
+                output.m_shapeKey = 0xffffffff;
+                hkFpu::mul4(output.m_normal, inverseLength);
+                hkTimerCommand_s010c_44d0(g_hkTimerEndTag1);
+                return true;
             }
         }
     }
-    hkTimerEndStamp();
-    return hkBool_s010c_44d0(false);
+    hkTimerCommand_s010c_44d0(g_hkTimerEndTag1);
+    return false;
 }
 
 // hkShapeCollection::hkShapeCollection @0x010e7fd0 (__thiscall): the base ctor the original calls first
@@ -2510,83 +2829,115 @@ void hkTriangleShapeCtor(hkTriangleShape_s010c_44d0* self)
     }
 }
 
+// The vertex (x, height, z) of the height field in shape space.
+static __forceinline void SetScaledVertex_s010c44d0(hkVector4_s010c_44d0& vertex, float x, float height, float z, const hkVector4_s010c_44d0& scale)
+{
+    vertex.x = x; vertex.y = height; vertex.z = z; vertex.w = 0.0f;
+    vertex.x *= scale.x; vertex.y *= scale.y; vertex.z *= scale.z; vertex.w *= scale.w;
+}
+static __forceinline void SetVertices_s010c44d0(hkTriangleShape_s010c_44d0* triangle, const hkVector4_s010c_44d0& a, const hkVector4_s010c_44d0& b, const hkVector4_s010c_44d0& c)
+{
+    hkFpu::copy4(triangle->m_vertexA, a);
+    hkFpu::copy4(triangle->m_vertexB, b);
+    hkFpu::copy4(triangle->m_vertexC, c);
+}
+// The triangle shape is built in the caller's buffer.
+struct hkTriangleShapeInit_s010c44d0
+{
+    const void* m_vftable;
+    uint16_t m_memSizeAndFlags;
+    uint16_t m_referenceCount;
+    uint32_t m_userData;
+    float m_radius;
+    __forceinline explicit hkTriangleShapeInit_s010c44d0(float radius)
+    {
+        m_referenceCount = 1;
+        m_userData = 0;
+        m_radius = radius;
+        m_vftable = g_14a3bfc;
+    }
+};
+
 // @ 0x010c4a40
 const hkShape_s010c_44d0* hkTriSampledHeightFieldCollection::getChildShape(uint32_t key, char (&buf)[512]) const
 {
-    uint32_t xIdx = (key >> 1) & 0x7fff;
-    uint32_t zIdx = key >> 16;
+    const int x = (key >> 1) & 0x7fff;
+    const int z = key >> 16;
+    hkTriangleShape_s010c_44d0* triangle = (hkTriangleShape_s010c_44d0*)new (buf) hkTriangleShapeInit_s010c44d0(m_radius);
 
-    hkTriangleShape_s010c_44d0* tri = 0;
-    if (&buf[0] != 0) {
-        hkTriangleShape_s010c_44d0* t = (hkTriangleShape_s010c_44d0*)&buf[0];
-        t->m_memSizeAndFlags = 1;                              // word at +6
-        t->m_radius          = m_radius;                       // dword at +0x0c
-        t->m_userData        = 0;                              // dword at +0x08
-        *(void**)t           = (void*)0x014a3bfc;              // hkTriangleShape vtable
-        tri = t;
+    const hkVector4_s010c_44d0& scale = m_heightfield->m_intToFloatScale;
+    hkVector4_s010c_44d0 p00, p01, p10, p11;
+    SetScaledVertex_s010c44d0(p00, (float)x, m_heightfield->getHeight(x, z), (float)z, scale);
+    SetScaledVertex_s010c44d0(p01, (float)x, m_heightfield->getHeight(x, z + 1), (float)z + 1.0f, scale);
+    SetScaledVertex_s010c44d0(p10, (float)x + 1.0f, m_heightfield->getHeight(x + 1, z), (float)z, scale);
+    SetScaledVertex_s010c44d0(p11, (float)x + 1.0f, m_heightfield->getHeight(x + 1, z + 1), (float)z + 1.0f, scale);
+
+    if (m_heightfield->getTriangleFlip())
+    {
+        if ((key & 1) == 0)
+            SetVertices_s010c44d0(triangle, p00, p01, p11);
+        else
+            SetVertices_s010c44d0(triangle, p00, p11, p10);
     }
-
-    const hkSampledHeightFieldShape* hf = m_heightfield;
-
-    float h00 = hf->getHeight((int)xIdx,     (int)zIdx);
-    float h10 = hf->getHeight((int)xIdx + 1, (int)zIdx);
-    float h01 = hf->getHeight((int)xIdx,     (int)zIdx + 1);
-    float h11 = hf->getHeight((int)xIdx + 1, (int)zIdx + 1);
-
-    float sx = hf->m_intToFloatScale.x, sy = hf->m_intToFloatScale.y,
-          sz = hf->m_intToFloatScale.z;
-
-    float x0 = (float)(int)xIdx       * sx;
-    float x1 = (float)((int)xIdx + 1) * sx;
-    float z0 = (float)(int)zIdx       * sz;
-    float z1 = (float)((int)zIdx + 1) * sz;
-    float y00 = h00 * sy, y10 = h10 * sy, y01 = h01 * sy, y11 = h11 * sy;
-
-    if ((key & 1) == 0) {
-        tri->m_vertexA.x = x1; tri->m_vertexA.y = y10; tri->m_vertexA.z = z0;
-        tri->m_vertexA.w = 0.0f;
-        tri->m_vertexB.x = x0; tri->m_vertexB.y = y01; tri->m_vertexB.z = z1;
-        tri->m_vertexB.w = 0.0f;
-        tri->m_vertexC.x = x1; tri->m_vertexC.y = y11; tri->m_vertexC.z = z1;
-        tri->m_vertexC.w = 0.0f;
-    } else {
-        tri->m_vertexA.x = x0; tri->m_vertexA.y = y00; tri->m_vertexA.z = z0;
-        tri->m_vertexA.w = 0.0f;
-        tri->m_vertexB.x = x0; tri->m_vertexB.y = y01; tri->m_vertexB.z = z1;
-        tri->m_vertexB.w = 0.0f;
-        tri->m_vertexC.x = x1; tri->m_vertexC.y = y10; tri->m_vertexC.z = z0;
-        tri->m_vertexC.w = 0.0f;
+    else
+    {
+        if ((key & 1) == 0)
+            SetVertices_s010c44d0(triangle, p00, p01, p10);
+        else
+            SetVertices_s010c44d0(triangle, p11, p10, p01);
     }
-    return tri;
+    return triangle;
 }
 
+// hkTriSampledHeightFieldBvTreeShape::castRay and castRayWithCollector: both hand on to the height field's own ray
+// cast (vtable slots 5 and 6). castRay's result is written through the first argument, the second function
+// passes its arguments on unread.
+struct hkHeightFieldRays_s010c4d90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void castRay(int result, int in, int out);
+    virtual void castRayWithCollector();
+};
+struct hkHeightFieldBvTreeView_s010c4d90 {
+    char mPad[0xc];
+    char* m_shapeCollection;     // +0xc
+    int castRay(int result, int in, int out);
+    void castRayWithCollector();
+};
 // @ 0x010c4d90
-hkBool_s010c_44d0 hkTriSampledHeightFieldBvTreeShape::castRay(const hkShapeRayCastInput_s010c_44d0& in, hkShapeRayCastOutput_s010c_44d0& out) const
+int hkHeightFieldBvTreeView_s010c4d90::castRay(int result, int in, int out)
 {
-    hkTriSampledHeightFieldCollection* coll =
-        (hkTriSampledHeightFieldCollection*)m_shapeCollection;
-    return coll->m_heightfield->castRay(in, out);
+    hkHeightFieldRays_s010c4d90* heightfield = *(hkHeightFieldRays_s010c4d90**)(m_shapeCollection + 16);
+    heightfield->castRay(result, in, out);
+    return result;
 }
 
 // @ 0x010c4dc0
-void hkTriSampledHeightFieldBvTreeShape::castRayWithCollector(const hkShapeRayCastInput_s010c_44d0& in, const void* body, void* collector) const
+void hkHeightFieldBvTreeView_s010c4d90::castRayWithCollector()
 {
-    hkTriSampledHeightFieldCollection* coll =
-        (hkTriSampledHeightFieldCollection*)m_shapeCollection;
-    void** vtbl = *(void***)coll->m_heightfield;
-    ((void(*)(const hkShapeRayCastInput_s010c_44d0&, const void*, void*))vtbl[6])(in, body, collector);
+    char* collection = m_shapeCollection;
+    hkHeightFieldRays_s010c4d90* heightfield = *(hkHeightFieldRays_s010c4d90**)(collection + 16);
+    heightfield->castRayWithCollector();
 }
 
+struct il2c_vc0_s010c4dd0 {
+    virtual ~il2c_vc0_s010c4dd0();
+};
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014a3ca4[];
 // @ 0x010c4dd0
 hkTriSampledHeightFieldBvTreeShape::~hkTriSampledHeightFieldBvTreeShape()
 {
-    // the original stores the hkReferencedObject vtable, releases the shape collection through
-    // hkReferencedObject::removeReference (0x010e0a90) and stores the same vtable value again.
-    // (Kept in this order so a reader can follow retail; cl folds the repeat store.)
-    hkShapeCollection_s010c_44d0* coll = m_shapeCollection;
-    *(void**)this = (void*)0x014a3c78;   // hkReferencedObject vtable (relocated in the original image)
-    hkReferencedObjectRemoveReference_s010c_44d0((hkReferencedObject_s010c_44d0*)coll);
-    *(void**)this = (void*)0x014a3c78;   // retail stores the base vtable again after the release
+    int t1005;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 12);
+    *(int*)t1002 = (int)g_014a3ca4;
+    if (*(unsigned short*)((char*)t1003 + 4) != 0) {
+        *(unsigned short*)((char*)t1003 + 6) -= 1;
+        if (*(unsigned short*)((char*)t1003 + 6) == 0) {
+            delete (il2c_vc0_s010c4dd0*)t1003; t1005 = t1003;
+        }
+    }
+    *(int*)t1002 = (int)g_013ef094;
 }
 
 // @ 0x010c4e20
@@ -2731,27 +3082,6 @@ void hkTriSampledHeightFieldBvTreeShape::calcStatistics(hkStatisticsCollector_s0
 }
 #pragma pack(pop)
 
-// @ 0x010caa30
-void hkConvexTransformShape::convertVertexIdsToVertices(const void* p1, int numIds, hkVector4_s010c_aa30* out)
-{
-    ((hkConvexShapeVtbl*)(*(void**)m_childShape))
-        ->convertVertexIdsToVertices(p1, numIds, out);
-
-    const float* m = m_transform.m_col;
-    float m00 = m[0], m01 = m[1], m02 = m[2];
-    float m10 = m[4], m11 = m[5], m12 = m[6];
-    float m20 = m[8], m21 = m[9], m22 = m[10];
-    float tx  = m[12], ty = m[13], tz = m[14];
-
-    hkVector4_s010c_aa30* v = out;
-    for (int i = 0; i < numIds; ++i) {
-        float x = v[i].x, y = v[i].y, z = v[i].z;
-        v[i].x = m00 * x + m10 * y + m20 * z + tx;
-        v[i].y = m01 * x + m11 * y + m21 * z + ty;
-        v[i].z = m02 * x + m12 * y + m22 * z + tz;
-    }
-}
-
 // the child shape's virtual table as far as getFirstVertex
 struct hkConvexShapeSlots
 {
@@ -2765,9 +3095,46 @@ struct hkConvexShapeSlots
     virtual void slot7();
     virtual void slot8();
     virtual void slot9();
-    virtual void slot10();
+    virtual void convertVertexIdsToVertices(const void* ids, int num, hkVector4_s010c_aa30* out) const;   // +0x28
     virtual void getFirstVertex(hkVector4_s010c_aa30& out);   // +0x2c
 };
+
+// one column of a local copy of a transform; the class itself is aligned, as in retail
+struct __declspec(align(16)) hkTransformColumn_s010caa30 : public hkVector4_s010c_aa30 {};
+
+// The x, y and z of transform * v.
+static __forceinline void hkTransformPoint_s010caa30(hkVector4_s010c_aa30& r, const hkTransformColumn_s010caa30* transform,
+                                                     const hkVector4_s010c_aa30& v)
+{
+    const float vx = v(0), vy = v(1), vz = v(2);
+    r(0) = transform[0](0) * vx + transform[1](0) * vy + transform[2](0) * vz + transform[3](0);
+    r(1) = transform[0](1) * vx + transform[1](1) * vy + transform[2](1) * vz + transform[3](1);
+    r(2) = transform[0](2) * vx + transform[1](2) * vy + transform[2](2) * vz + transform[3](2);
+}
+
+static __forceinline void hkTransformPoints_s010caa30(const hkVector4_s010c_aa30* columns, const hkVector4_s010c_aa30* in,
+                                                      int num, hkVector4_s010c_aa30* out)
+{
+    hkTransformColumn_s010caa30 transform[4];
+    hkFpu::copy4<hkVector4_s010c_aa30>(transform[0], columns[0]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(transform[1], columns[1]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(transform[2], columns[2]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(transform[3], columns[3]);
+    for (int i = 0; i < num; i++)
+    {
+        hkVector4_s010c_aa30 r;
+        hkTransformPoint_s010caa30(r, transform, in[i]);
+        r(3) = in[i](3);
+        hkFpu::copy4(out[i], r);
+    }
+}
+
+// @ 0x010caa30
+void hkConvexTransformShape::convertVertexIdsToVertices(const void* ids, int num, hkVector4_s010c_aa30* out)
+{
+    ((hkConvexShapeSlots*)m_childShape)->convertVertexIdsToVertices(ids, num, out);
+    hkTransformPoints_s010caa30(m_transform.m_columns, out, num, out);
+}
 
 // @ 0x010cadb0
 void hkConvexTransformShape::getFirstVertex(hkVector4_s010c_aa30& out)
@@ -2788,104 +3155,100 @@ void hkConvexTransformShape::getFirstVertex(hkVector4_s010c_aa30& out)
 struct hkSphereRepProbe {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6();
-    virtual void getNumCollisionSpheres(int* num);       // +0x1c
-    virtual const float* getCollisionSpheres(void* buf); // +0x20
+    virtual void getCollisionSpheresInfo(hkCollisionSpheresInfo_s010c0060& info) const;                            // +0x1c
+    virtual const hkVector4_s010c_aa30* getCollisionSpheres(hkVector4_s010c_aa30* sphereBuffer) const;   // +0x20
 };
-struct hkSphereXYZW { float x, y, z, w; };
-#define HK_XFORM_SPHERE(S, D)                                                      \
-    do {                                                                           \
-        hkSphereXYZW sp_ = (S);                                                    \
-        float rx_ = c2x * sp_.z + c1x * sp_.y + c0x * sp_.x + tx;                  \
-        float ry_ = c2y * sp_.z + c1y * sp_.y + c0y * sp_.x + ty;                  \
-        float rz_ = c2z * sp_.z + c1z * sp_.y + c0z * sp_.x + tz;                  \
-        (D).x = rx_; (D).y = ry_; (D).z = rz_; (D).w = sp_.w;                      \
-    } while (0)
-int hkConvexTransformShape::getCollisionSpheres(void* p1)
+// hkVector4Util::transformPoints; w (the radius of a sphere) is copied.
+static __forceinline void hkTransformPoints_s010cae40(const hkVector4_s010c_aa30* columns, const hkVector4_s010c_aa30* in,
+                                                      int num, hkVector4_s010c_aa30* out)
 {
-    hkSphereRepProbe* child = reinterpret_cast<hkSphereRepProbe*>(m_childShape);
-    const hkSphereXYZW* src = reinterpret_cast<const hkSphereXYZW*>(child->getCollisionSpheres(p1));
-    int num;
-    child->getNumCollisionSpheres(&num);
-    float c0x = m_transform.m_col[0],  c0y = m_transform.m_col[1],  c0z = m_transform.m_col[2];
-    float c1x = m_transform.m_col[4],  c1y = m_transform.m_col[5],  c1z = m_transform.m_col[6];
-    float c2x = m_transform.m_col[8],  c2y = m_transform.m_col[9],  c2z = m_transform.m_col[10];
-    float tx  = m_transform.m_col[12], ty  = m_transform.m_col[13], tz  = m_transform.m_col[14];
-    hkSphereXYZW* dst = reinterpret_cast<hkSphereXYZW*>(p1);
-    int i = 0;
-    for (; i <= num - 4; i += 4) {
-        HK_XFORM_SPHERE(src[i],     dst[i]);
-        HK_XFORM_SPHERE(src[i + 1], dst[i + 1]);
-        HK_XFORM_SPHERE(src[i + 2], dst[i + 2]);
-        HK_XFORM_SPHERE(src[i + 3], dst[i + 3]);
+    hkTransformColumn_s010caa30 transform[4];
+    hkFpu::copy4<hkVector4_s010c_aa30>(transform[0], columns[0]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(transform[1], columns[1]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(transform[2], columns[2]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(transform[3], columns[3]);
+    for (int i = 0; i < num; i++)
+    {
+        const hkVector4_s010c_aa30& v = in[i];
+        const float w = in[i](3);   // named here, the loop's address registers come out as in retail
+        const float vx = v(0), vy = v(1), vz = v(2);
+        hkVector4_s010c_aa30 r;
+        r(0) = transform[0](0) * vx + transform[1](0) * vy + transform[2](0) * vz + transform[3](0);
+        r(1) = transform[0](1) * vx + transform[1](1) * vy + transform[2](1) * vz + transform[3](1);
+        r(2) = transform[0](2) * vx + transform[1](2) * vy + transform[2](2) * vz + transform[3](2);
+        r(3) = in[i](3);
+        hkFpu::copy4(out[i], r);
     }
-    for (; i < num; ++i)
-        HK_XFORM_SPHERE(src[i], dst[i]);
-    return (int)p1;
 }
-#undef HK_XFORM_SPHERE
+
+int hkConvexTransformShape::getCollisionSpheres(void* sphereBuffer)
+{
+    hkVector4_s010c_aa30* out = (hkVector4_s010c_aa30*)sphereBuffer;
+    const hkVector4_s010c_aa30* in = reinterpret_cast<hkSphereRepProbe*>(m_childShape)->getCollisionSpheres(out);
+    hkCollisionSpheresInfo_s010c0060 info;
+    reinterpret_cast<hkSphereRepProbe*>(m_childShape)->getCollisionSpheresInfo(info);
+    int num = info.m_numSpheres;
+    hkTransformPoints_s010cae40(m_transform.m_columns, in, num, out);
+    return (int)sphereBuffer;
+}
+
+static __forceinline void hkCopyVertex_s010cb250(hkVector4_s010c_aa30& out, const hkVector4_s010c_44d0& in)
+{
+    out.x = in.x; out.y = in.y; out.z = in.z; out.w = in.w;
+}
 
 // @ 0x010cb250
+// Builds the convex piece in the caller's buffer, its vertices behind it.  A piece in the stream is: the number of its
+// triangles, their keys, then one bit per triangle vertex (31 to a word) that tells whether the vertex is a new one.
+// The keys behind the last piece are single triangles.
 void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
 {
-    hkConvexShape* child = (hkConvexShape*)storage;
-    void* shape = (child == 0) ? 0 : (void*)new ((void*)child) hkConvexPieceShape(m_radius);
-    *(float*)((char*)shape + 0x18) = m_radius;
+    hkConvexPieceShape* shape = new (storage) hkConvexPieceShape(m_radius);
+    shape->m_collection = m_displayMesh;
+    hkVector4_s010c_aa30* vertices =
+        (hkVector4_s010c_aa30*)(((unsigned int)storage + sizeof(hkConvexPieceShape) + 15) & ~15);
 
-    hkConvexPieceStreamData* s = m_convexPieceStream;
-    hkVector4_s010c_aa30* verts = (hkVector4_s010c_aa30*)(((uintptr_t)storage + 0x33) & ~(uintptr_t)0xf);
-
-    if (key < (hkUint32)s->m_convexPieceOffsets.m_size) {
-        void* iVar3 = ((void**)s->m_convexPieceStream.m_data)[key];
-        int   iVar4 = ((int*)s->m_convexPieceOffsets.m_data)[(int)iVar3];
-        int*  piVar1 = &((int*)s->m_convexPieceOffsets.m_data)[(int)iVar3];
-        *(void**)((char*)shape + 0x1c) = piVar1 + 1;
-        *(int*)((char*)shape + 0x20) = iVar4;
-        *(void**)((char*)shape + 0x10) = verts;
-        *(int*)((char*)shape + 0x14) = 0;
-        if (0 < iVar4) {
-            hkUint32 local_224 = 2;
-            int local_21c = 0;
-            do {
-                int idx = ((int*)(*(void**)((char*)shape + 0x1c)))[local_21c];
-                hkShape_s010c_aa30* childShape = m_displayMesh;
-                hkShapeVtbl* v = (hkShapeVtbl*)(*(void**)childShape);
-                void* info = v->getChildShape((hkUint32)idx);
-                if ((piVar1[piVar1[0] + (local_224 - 2) / 0x1f + 1] &
-                     (1u << ((local_224 - 2) % 0x1f))) != 0) {
-                    verts[0] = *(hkVector4_s010c_aa30*)((char*)info + 0x10);
-                    verts += 1;
-                    ++*(int*)((char*)shape + 0x14);
+    __declspec(align(16)) char buffer[512];
+    if (key < (hkUint32)m_convexPieceStream->m_convexPieceOffsets.m_size)
+    {
+        const hkConvexPieceStreamData* stream = m_convexPieceStream;
+        const hkUint32 offset = stream->m_convexPieceOffsets.m_data[key];
+        const hkUint32* piece = &stream->m_convexPieceStream.m_data[offset];
+        shape->m_numKeys = stream->m_convexPieceStream.m_data[offset];
+        shape->m_keys = &piece[1];
+        shape->m_vertices = vertices;
+        shape->m_numVertices = 0;
+        int firstBit = 0;
+        for (int i = 0; i < shape->m_numKeys; i++, firstBit += 3)
+        {
+            const hkUint32 triangleKey = shape->m_keys[i];
+            const hkShapeCollection_s010c_44d0* displayMesh = reinterpret_cast<const hkShapeCollection_s010c_44d0*>(m_displayMesh);
+            const hkTriangleShape_s010c_44d0* triangle =
+                static_cast<const hkTriangleShape_s010c_44d0*>(displayMesh->getChildShape(triangleKey, buffer));
+            for (int j = 0; j < 3; j++)
+            {
+                const hkUint32 bit = firstBit + j;
+                if (piece[piece[0] + bit / 31 + 1] & (1 << (bit % 31)))
+                {
+                    hkCopyVertex_s010cb250(*vertices, (&triangle->m_vertexA)[j]);
+                    vertices++;
+                    shape->m_numVertices++;
                 }
-                if ((piVar1[piVar1[0] + (local_224 - 1) / 0x1f + 1] &
-                     (1u << ((local_224 - 1) % 0x1f))) != 0) {
-                    verts[0] = *(hkVector4_s010c_aa30*)((char*)info + 0x20);
-                    verts += 1;
-                    ++*(int*)((char*)shape + 0x14);
-                }
-                if ((piVar1[piVar1[0] + local_224 / 0x1f + 1] &
-                     (1u << (local_224 % 0x1f))) != 0) {
-                    verts[0] = *(hkVector4_s010c_aa30*)((char*)info + 0x30);
-                    verts += 1;
-                    ++*(int*)((char*)shape + 0x14);
-                }
-                ++local_21c;
-                local_224 += 3;
-            } while (local_21c < *(int*)((char*)shape + 0x20));
-            return shape;
+            }
         }
-    } else {
-        *(int*)((char*)shape + 0x20) = 1;
-        void* puVar2 = (void*)((char*)s->m_convexPieceSingleTriangles.m_data +
-                               (key - (hkUint32)s->m_convexPieceOffsets.m_size) * 4);
-        *(void**)((char*)shape + 0x1c) = puVar2;
-        *(void**)((char*)shape + 0x10) = verts;
-        *(int*)((char*)shape + 0x14) = 3;
-        hkShape_s010c_aa30* childShape = m_displayMesh;
-        hkShapeVtbl* v = (hkShapeVtbl*)(*(void**)childShape);
-        void* info = v->getChildShape(*(hkUint32*)puVar2);
-        verts[0] = *(hkVector4_s010c_aa30*)((char*)info + 0x10);
-        verts[1] = *(hkVector4_s010c_aa30*)((char*)info + 0x20);
-        verts[2] = *(hkVector4_s010c_aa30*)((char*)info + 0x30);
+    }
+    else
+    {
+        shape->m_numKeys = 1;
+        shape->m_keys = &m_convexPieceStream->m_convexPieceSingleTriangles.m_data[key - m_convexPieceStream->m_convexPieceOffsets.m_size];
+        shape->m_vertices = vertices;
+        shape->m_numVertices = 3;
+        const hkUint32 triangleKey = shape->m_keys[0];
+        const hkShapeCollection_s010c_44d0* displayMesh = reinterpret_cast<const hkShapeCollection_s010c_44d0*>(m_displayMesh);
+        const hkTriangleShape_s010c_44d0* triangle =
+            static_cast<const hkTriangleShape_s010c_44d0*>(displayMesh->getChildShape(triangleKey, buffer));
+        for (int j = 0; j < 3; j++)
+            hkCopyVertex_s010cb250(vertices[j], (&triangle->m_vertexA)[j]);
     }
     return shape;
 }
@@ -2899,12 +3262,11 @@ hkUint32 hkConvexPieceMeshShape::getCollisionFilterInfo(hkUint32 key)
         int i = ((int*)s->m_convexPieceOffsets.m_data)[key];
         info = ((hkUint32*)s->m_convexPieceStream.m_data)[i + 1];
     } else {
-        int i = (int)key - s->m_convexPieceOffsets.m_size;
-        info = ((hkUint32*)s->m_convexPieceSingleTriangles.m_data)[i];
+        hkConvexPieceStreamData* t = *(hkConvexPieceStreamData* volatile*)&m_convexPieceStream;
+        int i = (int)key - t->m_convexPieceOffsets.m_size;
+        info = ((hkUint32*)t->m_convexPieceSingleTriangles.m_data)[i];
     }
-    hkShapeCollection_s010c_aa30_s010c_aa30* display = m_displayMesh;
-    hkShapeVtbl* v = (hkShapeVtbl*)(*(void**)display);
-    return v->getCollisionFilterInfo(info);
+    return ((hkShapeVtbl*)m_displayMesh)->getCollisionFilterInfo(info);
 }
 
 // The virtual functions of a shape collection that its bounding box needs.
@@ -2998,6 +3360,7 @@ class hkBool_s010cbaa0 {
 public:
     hkBool_s010cbaa0() {}
     hkBool_s010cbaa0(bool b) : m_bool(b ? 1 : 0) {}
+    hkBool_s010cbaa0& operator=(bool b) { m_bool = b; return *this; }
     operator bool() const { return m_bool != 0; }
     char m_bool;
 };
@@ -3230,54 +3593,42 @@ struct hkPointerMapBaseU64_s010cc560
     void remove(int iterator);                                 // 0x0107e2d0
     unsigned __int64* valueAt(int iterator) const { return &m_elem[m_hashMod + 1 + iterator]; }
 };
-// The 64-bit key of a handle pair is (smaller pointer) | (larger pointer << 32).
-static inline unsigned __int64 hkMakePairKey_s010cc560(const void* lo, const void* hi)
+static __forceinline void hkSortPair_s010cc560(hkBroadPhaseHandlePair_s010cbaa0& pair)
 {
-    return (unsigned __int64)(unsigned int)(uintptr_t)lo | ((unsigned __int64)(unsigned int)(uintptr_t)hi << 32);
-}
-static void hkArraySetSize_s010cc560(hkArray<hkBroadPhaseHandlePair_s010cbaa0>& a, int n)
-{
-    int cap = a.m_capacityAndFlags & 0x3fffffff;
-    if (cap < n)
+    if ((uintptr_t)pair.m_a > (uintptr_t)pair.m_b)
     {
-        int want = cap * 2;
-        if (want <= n) want = n;
-        hkArrayUtil_s0107::_reserveExactly(&a, want, 8);
+        hkBroadPhaseHandle_s010cbaa0* a = pair.m_a;
+        pair.m_a = pair.m_b;
+        pair.m_b = a;
     }
-    a.m_size = n;
 }
+// hkArray::removeAt: the last element takes the place of the removed one
+static __forceinline void hkArrayRemoveAt_s010cc560(hkArray<hkBroadPhaseHandlePair_s010cbaa0>& array, int index)
+{
+    array.m_size--;
+    array.m_data[index] = array.m_data[array.m_size];
+}
+static __forceinline int hkMin2_s010cc560(int a, int b) { return a < b ? a : b; }
 
 // @ 0x010cc560  (cdecl; removes pairs that appear in both arrays, in either order)
 void hkTypedBroadPhaseDispatcher_d0b0::removeDuplicates(hkArray<hkBroadPhaseHandlePair_s010cbaa0>& newPairs,
                                                            hkArray<hkBroadPhaseHandlePair_s010cbaa0>& delPairs)
 {
-    int minSize = delPairs.m_size;
-    if (newPairs.m_size < delPairs.m_size)
-        minSize = newPairs.m_size;
-
-    if (minSize < 32)
+    if (hkMin2_s010cc560(newPairs.m_size, delPairs.m_size) < 32)
     {
         // small case: quadratic search
-        for (int j = 0; j < delPairs.m_size; ++j)
+        for (int j = 0; j < delPairs.m_size; j++)
         {
-            for (int i = 0; i < newPairs.m_size; ++i)
+            for (int i = 0; i < newPairs.m_size; i++)
             {
-                // Read the pair under test inside the inner loop: cl hoists it into the inner
-                // preheader, i.e. after the newPairs.m_size bound test, exactly as the original
-                // does. Reading it before the loop dereferences delPairs.m_data[j] even when
-                // newPairs is empty (the original never touches it then).
-                const hkBroadPhaseHandlePair_s010cbaa0* del = &delPairs.m_data[j];
-                const void* delA = del->m_a;
-                const hkBroadPhaseHandlePair_s010cbaa0& np = newPairs.m_data[i];
-                if ((np.m_a == delA && np.m_b == del->m_b) || (np.m_b == delA && np.m_a == del->m_b))
+                const hkBroadPhaseHandlePair_s010cbaa0* deleted = &delPairs.m_data[j];
+                const hkBroadPhaseHandle_s010cbaa0* deletedA = delPairs.m_data[j].m_a;
+                const hkBroadPhaseHandlePair_s010cbaa0& added = newPairs.m_data[i];
+                if ((added.m_a == deletedA && added.m_b == deleted->m_b) || (added.m_b == deletedA && added.m_a == deleted->m_b))
                 {
-                    int last = newPairs.m_size - 1;
-                    newPairs.m_size = last;
-                    newPairs.m_data[i] = newPairs.m_data[last];
-                    int dlast = delPairs.m_size - 1;
-                    delPairs.m_size = dlast;
-                    delPairs.m_data[j] = delPairs.m_data[dlast];
-                    --j;
+                    hkArrayRemoveAt_s010cc560(newPairs, i);
+                    hkArrayRemoveAt_s010cc560(delPairs, j);
+                    j--;
                     break;
                 }
             }
@@ -3285,70 +3636,82 @@ void hkTypedBroadPhaseDispatcher_d0b0::removeDuplicates(hkArray<hkBroadPhaseHand
         return;
     }
 
-    // large case: hash the new pairs by their (ordered) pointer pair; value = (index << 8) | count
+    // large case: hash the new pairs, smaller pointer first; value = (index << 8) | count
+    unsigned __int64* mapValue;   // one variable for both loops, with a reference to it: cl then adds to the count in memory
     hkPointerMapBaseU64_s010cc560 map;
     map.reserve(newPairs.m_size);
-    for (int i = 0; i < newPairs.m_size; ++i)
+    for (int i = 0; i < newPairs.m_size; i++)
     {
-        uintptr_t lo = (uintptr_t)newPairs.m_data[i].m_a;
-        uintptr_t hi = (uintptr_t)newPairs.m_data[i].m_b;
-        if (lo > hi) { uintptr_t t = lo; lo = hi; hi = t; }
-        unsigned __int64 key = hkMakePairKey_s010cc560((const void*)lo, (const void*)hi);
-        int it = map.findKey(key);
+        hkBroadPhaseHandlePair_s010cbaa0 pair = newPairs.m_data[i];
+        hkSortPair_s010cc560(pair);
+        const unsigned __int64 key = *(unsigned __int64*)&pair;
+        const int it = map.findKey(key);
         if (it <= map.m_hashMod)
         {
-            *map.valueAt(it) += 1;
+            mapValue = map.valueAt(it);
+            *mapValue += 1;
             newPairs.m_data[i].m_a = 0;
         }
         else
         {
-            map.insert(key, (unsigned __int64)(__int64)(int)((i << 8) | 1));
+            map.insert(key, (unsigned __int64)(__int64)((i << 8) | 1));
         }
     }
-    for (int j = 0; j < delPairs.m_size; ++j)
     {
-        uintptr_t lo = (uintptr_t)delPairs.m_data[j].m_a;
-        uintptr_t hi = (uintptr_t)delPairs.m_data[j].m_b;
-        if (lo > hi) { uintptr_t t = lo; lo = hi; hi = t; }
-        int it = map.findKey(hkMakePairKey_s010cc560((const void*)lo, (const void*)hi));
-        if (it <= map.m_hashMod)
+        for (int j = 0; j < delPairs.m_size; j++)
         {
-            unsigned __int64* valuePtr = map.valueAt(it);
-            unsigned __int64 value = *valuePtr;
-            if ((unsigned int)(value & 0xff) > 1)
+            hkBroadPhaseHandlePair_s010cbaa0 pair = delPairs.m_data[j];
+            hkSortPair_s010cc560(pair);
+            const unsigned __int64 key = *(unsigned __int64*)&pair;
+            const int it = map.findKey(key);
+            if (it <= map.m_hashMod)
             {
-                *valuePtr = value - 1;
+                const unsigned __int64 indexAndCount = *map.valueAt(it);
+                mapValue = map.valueAt(it);
+                unsigned __int64*& value = mapValue;
+                if (int(indexAndCount & 0xff) > 1)
+                {
+                    *value = indexAndCount - 1;
+                }
+                else
+                {
+                    map.remove(it);
+                    newPairs.m_data[(unsigned int)indexAndCount >> 8].m_a = 0;
+                }
+                hkArrayRemoveAt_s010cc560(delPairs, j);
+                j--;
             }
-            else
-            {
-                map.remove(it);
-                newPairs.m_data[(unsigned int)value >> 8].m_a = 0;
-            }
-            int last = delPairs.m_size - 1;
-            delPairs.m_size = last;
-            delPairs.m_data[j] = delPairs.m_data[last];
-            --j;
         }
     }
+
     // compact the surviving new pairs
-    int n = 0;
-    for (int i = 0; i < newPairs.m_size; ++i)
+    int numPairs = 0;
     {
-        if (newPairs.m_data[i].m_a != 0)
+        for (int i = 0; i < newPairs.m_size; i++)
         {
-            newPairs.m_data[n].m_a = newPairs.m_data[i].m_a;
-            newPairs.m_data[n].m_b = newPairs.m_data[i].m_b;
-            ++n;
+            if (newPairs.m_data[i].m_a != 0)
+                newPairs.m_data[numPairs++] = newPairs.m_data[i];
         }
     }
-    hkArraySetSize_s010cc560(newPairs, n);
+    const int capacity = newPairs.m_capacityAndFlags & 0x3fffffff;
+    if (capacity < numPairs)
+    {
+        int wanted = capacity * 2;
+        if (numPairs >= wanted) wanted = numPairs;
+        hkArrayUtil_s0107::_reserveExactly(&newPairs, wanted, sizeof(hkBroadPhaseHandlePair_s010cbaa0));
+    }
+    newPairs.m_size = numPairs;
 }
 
 // ---- s010cbaa0: hkBvShape, MOPP buildCode, ray-hit collectors, hkWorldRayCaster, broad phase dispatcher,
 // ---- hkWorldLinearCaster, hkNullAgent3 (moved from s010cbaa0) ----
 typedef double hkX87Real_s010cbaa0;      // a value the x87 keeps on its stack without storing it
 typedef unsigned __int64 hkUint64_s010cbaa0;
-struct __declspec(align(16)) hkVector4_s010cbaa0 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4_s010cbaa0
+{
+    float x, y, z, w;
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+};
 class hkAabb_s010cbaa0 { public: hkVector4_s010cbaa0 m_min; hkVector4_s010cbaa0 m_max; };
 class hkTransform_s010cbaa0 { public: hkVector4_s010cbaa0 m_rot[3]; hkVector4_s010cbaa0 m_trans; };
 
@@ -3505,15 +3868,15 @@ hkVector4_s010cbaa0 hkMoppFitToleranceRequirements_s00b63eb0::getAbsoluteFitTole
 
 // @ 0x010cbf00
 hkMoppFitToleranceRequirements_s00b63eb0::hkMoppFitToleranceRequirements_s00b63eb0()
-    : m_useShapeKeys(true), m_enablePrimitiveSplitting(true)
 {
     m_absoluteFitToleranceOfTriangles = 0.3f;                 // 0x3e99999a
     m_relativeFitToleranceOfInternalNodes = 0.4f;             // 0x3ecccccd
     m_absoluteFitToleranceOfInternalNodes = 0.1f;             // 0x3dcccccd
-    m_absoluteFitToleranceOfAxisAlignedTriangles.x = 0.05f;   // 0x3d4ccccd
-    m_absoluteFitToleranceOfAxisAlignedTriangles.y = 0.05f;
-    m_absoluteFitToleranceOfAxisAlignedTriangles.z = 0.05f;
-    m_absoluteFitToleranceOfAxisAlignedTriangles.w = 0.0f;
+    for (int i = 0; i < 3; i++)
+        m_absoluteFitToleranceOfAxisAlignedTriangles(i) = 0.05f;    // 0x3d4ccccd
+    m_absoluteFitToleranceOfAxisAlignedTriangles(3) = 0;
+    m_useShapeKeys = true;
+    m_enablePrimitiveSplitting = true;
 }
 
 // The MOPP compiler objects used by buildCode live in code outside this slice (0x01103xxx). Their roles are
@@ -3746,40 +4109,38 @@ public:
     hkShapeRayCastInput_s010cbaa0 m_shapeInput;                // +0x20 (16-byte aligned through hkVector4)
 };
 
+// Turn the world space direction (x, y, z) into the body's space; w becomes 0.
+static __forceinline void hkRotateInverse_s010cc190(hkVector4_s010cbaa0& out, const hkTransform_s010cbaa0& t, float x, float y, float z)
+{
+    out.x = x * t.m_rot[0].x + y * t.m_rot[0].y + z * t.m_rot[0].z;
+    out.y = x * t.m_rot[1].x + y * t.m_rot[1].y + z * t.m_rot[1].z;
+    out.z = x * t.m_rot[2].x + y * t.m_rot[2].y + z * t.m_rot[2].z;
+    out(3) = 0;
+}
+
 // @ 0x010cc190
 float hkWorldRayCaster_s010cbaa0::addBroadPhaseHandle(const hkBroadPhaseHandle_s010cbaa0* broadPhaseHandle, int castIndex)
 {
     const hkTypedBroadPhaseHandle_s010cbaa0* handle = (const hkTypedBroadPhaseHandle_s010cbaa0*)broadPhaseHandle;
     const hkCollidable_s010cbaa0* collidable = (const hkCollidable_s010cbaa0*)((const char*)handle + handle->m_ownerOffset);
-    hkRayHitCollector_s010cc160* collector = (hkRayHitCollector_s010cc160*)((char*)m_collectorBase + (size_t)(m_collectorStriding * castIndex));
     const hkShape_s010cbaa0* shape = collidable->m_shape;
-    if (shape != 0)
+    hkRayHitCollector_s010cc160* collector = (hkRayHitCollector_s010cc160*)((char*)m_collectorBase + m_collectorStriding * castIndex);
+    if (shape)
     {
-        const hkWorldRayCastInput_s010cbaa0* in = &m_input[castIndex];
-        if (m_filter->isCollisionEnabled(*in, *collidable))
+        const hkWorldRayCastInput_s010cbaa0& in = m_input[castIndex];
+        if (m_filter->isCollisionEnabled(in, *collidable))
         {
-            const hkTransform_s010cbaa0* t = (const hkTransform_s010cbaa0*)collidable->m_motion;
-            const hkWorldRayCastInput_s010cbaa0* in0 = m_input;    // the ray origin always comes from element 0 (single point)
-            // X87-PRECISION: dx/dy/dz and every product/partial sum stay on the x87 stack; only the final sum is stored.
+            const hkTransform_s010cbaa0& t = *(const hkTransform_s010cbaa0*)collidable->m_motion;
             {
-                hkX87Real_s010cbaa0 dx = (hkX87Real_s010cbaa0)in0->m_from.x - t->m_trans.x;
-                hkX87Real_s010cbaa0 dy = (hkX87Real_s010cbaa0)in0->m_from.y - t->m_trans.y;
-                hkX87Real_s010cbaa0 dz = (hkX87Real_s010cbaa0)in0->m_from.z - t->m_trans.z;
-                m_shapeInput.m_from.x = (float)((dx * t->m_rot[0].x + dz * t->m_rot[0].z) + dy * t->m_rot[0].y);
-                m_shapeInput.m_from.y = (float)((dx * t->m_rot[1].x + dz * t->m_rot[1].z) + dy * t->m_rot[1].y);
-                m_shapeInput.m_from.z = (float)((dx * t->m_rot[2].x + dz * t->m_rot[2].z) + dy * t->m_rot[2].y);
-                m_shapeInput.m_from.w = 0.0f;
+                const hkVector4_s010cbaa0& from = m_input->m_from;    // the ray origin always comes from element 0 (single point)
+                float dx = from.x - t.m_trans.x, dy = from.y - t.m_trans.y, dz = from.z - t.m_trans.z;
+                hkRotateInverse_s010cc190(m_shapeInput.m_from, t, dx, dy, dz);
             }
             {
-                hkX87Real_s010cbaa0 dx = (hkX87Real_s010cbaa0)in->m_to.x - t->m_trans.x;
-                hkX87Real_s010cbaa0 dy = (hkX87Real_s010cbaa0)in->m_to.y - t->m_trans.y;
-                hkX87Real_s010cbaa0 dz = (hkX87Real_s010cbaa0)in->m_to.z - t->m_trans.z;
-                m_shapeInput.m_to.x = (float)((dx * t->m_rot[0].x + dz * t->m_rot[0].z) + dy * t->m_rot[0].y);
-                m_shapeInput.m_to.y = (float)((dx * t->m_rot[1].x + dz * t->m_rot[1].z) + dy * t->m_rot[1].y);
-                m_shapeInput.m_to.z = (float)((dx * t->m_rot[2].x + dz * t->m_rot[2].z) + dy * t->m_rot[2].y);
-                m_shapeInput.m_to.w = 0.0f;
+                float dx = in.m_to.x - t.m_trans.x, dy = in.m_to.y - t.m_trans.y, dz = in.m_to.z - t.m_trans.z;
+                hkRotateInverse_s010cc190(m_shapeInput.m_to, t, dx, dy, dz);
             }
-            m_shapeInput.m_filterInfo = in->m_filterInfo;
+            m_shapeInput.m_filterInfo = in.m_filterInfo;
             shape->castRayWithCollector(m_shapeInput, *collidable, *collector);
         }
     }
@@ -4370,7 +4731,6 @@ void hkCollisionDispatcher_s010cca60::initCollisionQualityInfo(InitCollisionQual
 
     q1.m_maxContraintViolation = HK_REAL_MAX_s010cca60;
     q1.m_useContinuousPhysics = 0;
-    q1.m_toiAccuracy = (float)fabs(-5.000000174710194e18);
     q1.m_constraintPriority = info.m_defaultConstraintPriority;
     q1.m_minSeparation = -5.000000100204387e19f;
     q1.m_minExtraSeparation = -5.000000100204387e19f;
@@ -4379,6 +4739,7 @@ void hkCollisionDispatcher_s010cca60::initCollisionQualityInfo(InitCollisionQual
     q1.m_minSafeDeltaTime = 1.0f;
     q1.m_minAbsoluteSafeDeltaTime = 1.0f;
     q1.m_minToiDeltaTime = 1.0f;
+    q1.m_toiAccuracy = (float)fabs(q1.m_minSeparation * 0.1f);
 
     hkCollisionQualityInfo_s010cca60& q5 = m_collisionQualityInfo[5];
     q5 = q1;
@@ -4404,22 +4765,22 @@ void hkCollisionDispatcher_s010cca60::initCollisionQualityInfo(InitCollisionQual
         q2.m_minToiDeltaTime = (-0.19999998807907104f / info.m_maxLinearVelocity) * -2.0f;
         q2.m_constraintPriority = info.m_toiConstraintPriority;
         q2.m_useContinuousPhysics = 1;
+    }
 
-        if (info.m_wantContinuousCollisionDetection)
-        {
-            hkCollisionQualityInfo_s010cca60& q3 = m_collisionQualityInfo[3];
-            q3.m_minSeparation = -0.5f;
-            q3.m_minExtraSeparation = -0.16666667f;
-            q3.m_toiSeparation = -0.25f;
-            q3.m_toiExtraSeparation = -0.11666667f;
-            q3.m_toiAccuracy = 0.035f;
-            q3.m_maxContraintViolation = 0.16666667f;
-            q3.m_minSafeDeltaTime = 5.0f / info.m_maxLinearVelocity;
-            q3.m_minAbsoluteSafeDeltaTime = 0.005f / info.m_maxLinearVelocity;
-            q3.m_minToiDeltaTime = (-0.16666667f / info.m_maxLinearVelocity) * -1.0f;
-            q3.m_constraintPriority = info.m_toiHigherConstraintPriority;
-            q3.m_useContinuousPhysics = 1;
-        }
+    if (info.m_wantContinuousCollisionDetection)
+    {
+        hkCollisionQualityInfo_s010cca60& q3 = m_collisionQualityInfo[3];
+        q3.m_minSeparation = -0.5f;
+        q3.m_minExtraSeparation = -0.16666667f;
+        q3.m_toiSeparation = -0.25f;
+        q3.m_toiExtraSeparation = -0.11666667f;
+        q3.m_toiAccuracy = 0.035f;
+        q3.m_maxContraintViolation = 0.16666667f;
+        q3.m_minSafeDeltaTime = 5.0f / info.m_maxLinearVelocity;
+        q3.m_minAbsoluteSafeDeltaTime = 0.005f / info.m_maxLinearVelocity;
+        q3.m_minToiDeltaTime = (-0.16666667f / info.m_maxLinearVelocity) * -1.0f;
+        q3.m_constraintPriority = info.m_toiHigherConstraintPriority;
+        q3.m_useContinuousPhysics = 1;
     }
 
     m_collisionQualityInfo[4].m_keepContact = info.m_collisionTolerance;
@@ -4440,7 +4801,9 @@ void hkCollisionDispatcher_s010cca60::initCollisionQualityInfo(InitCollisionQual
         q4.m_useContinuousPhysics = 1;
     }
 
-    memset(m_collisionQualityTable, 1, 64);
+    for (int i = 0; i < 8; i++)
+        for (int j = 0; j < 8; j++)
+            m_collisionQualityTable[i][j] = 1;
     m_collisionQualityTable[1][3] = 1;
     m_collisionQualityTable[1][1] = 0;
     m_collisionQualityTable[1][2] = 0;
@@ -4660,18 +5023,41 @@ void* hkBvTreeStreamAgent::scalarDeletingDtor(unsigned int flags)
     return (void*)this;
 }
 
+struct il2c_vc0_s010cdcd0 {
+    virtual void s0();
+    virtual void s1(int, int, int);
+};
+struct il2c_vc1_s010cdcd0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+extern "C" unsigned char g_014a43bc[];
+extern "C" unsigned char g_014a43c8[];
+struct il2c_m1_010cdcd0 {
+    __forceinline void f_s010cdcd0(int a4) {
+        int t1010;
+        int t1014;
+        int t1015;
+        int t1017;
+        int t1018;
+        int t6;
+        t1010 = (int)(*(int*)((char*)((int)this) + 8));
+        t6 = (int)(t1010 & (int)(-2147483648));
+        if (t6 == (int)0) {
+            t1014 = (int)(t1010 & (int)1073741823);
+            t1015 = (int)(t1014 * (int)4);
+            t1017 = (int)(((int)(*(int*)((char*)((int)this) + 4))) * (int)4);
+            t1018 = (int)((int)(a4));
+            ((il2c_vc1_s010cdcd0*)(t1018))->s2((int)((int)g_014a43bc), (int)((int)8), (int)(((int)(*(int*)((char*)((int)this))))), (int)(t1017), (int)(t1015));
+        }
+        mig_s010fc700::hkAgentNnMachine_CalcStatistics((mig_s010fc700::hkAgentNnTrack_s010fc700 const *)this, (mig_s010fc700::hkStatisticsCollector *)a4);
+    }
+};
 // @ 0x010cdcd0
 void hkBvTreeStreamAgent::calcStatistics(hkStatisticsCollector_s010c_da80* c) const
 {
-    c->addObjectStat("BvTreeAgt3", 8, (void*)this);
-
-    // A negative m_capacityAndFlags means the sector storage is not owned by this agent (the
-    // top flag bit is set), in which case it is not reported.
-    if ((m_sectors.m_capacityAndFlags & 0x80000000) == 0)
-        c->addBufferStat("SectorPtrs", 8, m_sectors.m_data,
-                         m_sectors.m_size * 4, m_sectors.getCapacity() * 4);
-
-    mig_s010fc700::hkAgentNnMachine_CalcStatistics((const mig_s010fc700::hkAgentNnTrack_s010fc700 *)((char*)this + 0x30), (mig_s010fc700::hkStatisticsCollector *)c);
+    ((il2c_vc0_s010cdcd0*)c)->s1((int)g_014a43c8, 8, (int)this);
+    ((il2c_m1_010cdcd0*)((int)((int)this + 48)))->f_s010cdcd0((int)c);
 }
 
 // ---- s010cdd30: hkBvTreeStreamAgent::processCollision (moved from s010cdd30; Havok 3.1.0, profiler list "LtBvTree3" / "QueryTree" / "StNarrow")
@@ -5105,20 +5491,48 @@ void hkBvTreeStreamAgent_s010cdd30::processCollision(const hkCdBody_s010cbaa0& b
         ((hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls))->deallocateChunk(hitList.m_data, (hitList.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkShapeKey_s010cdd30), 0x14);
 }
 
+struct il2c_vc0_s010cea90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014a43f8[];
+extern "C" unsigned char g_016e4174[];
+extern "C" unsigned char g_016e4178[];
+struct il2c_m1_010cea90 {
+    __forceinline void f_s010cea90(int t1002) {
+        int t1003;
+        int t1004;
+        int t1005;
+        int t1010;
+        int t1011;
+        int t1012;
+        int t2;
+        t1003 = (int)(*(int*)((char*)this));
+        t2 = (int)(t1003 & (int)(-2147483648));
+        if (t2 == (int)0) {
+            t1004 = (int)((int)(*(int*)g_016e4174));
+            t1005 = (int)((int (__stdcall*)(unsigned int))(*(int*)g_013cc2bc))((unsigned int)(t1004));
+            t1010 = (int)(((int)(*(int*)((char*)this))) & (int)1073741823);
+            t1011 = (int)(t1010 * (int)4);
+            t1012 = (int)(t1005);
+            ((hkThreadMemory*)(t1012))->deallocateChunk((void *)(((int)(*(int*)((char*)(t1002) + 48)))), (int)t1011, 20);
+        }
+    }
+};
 // @ 0x010cea90
 void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
 {
-    int cap = self->arrCap;
-    self->vtbl = (void*)0x14a43f8;
-    if (((unsigned)cap >> 31) == 0)
-    {
-        void* tm = TlsGetValue(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)THREADMEM(tm))->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
+    int t1002 = (int)self;
+    *(int*)t1002 = (int)g_014a43f8;
+    il2c_m1_010cea90* mp1 = (il2c_m1_010cea90*)(t1002 + 56);
+    mp1->f_s010cea90(t1002);
+    *(int*)t1002 = (int)g_013ef094;
+    if ((unsigned char)((unsigned char)flags & 1) != 0) {
+        ((il2c_vc0_s010cea90*)(((int)((int)(*(int*)g_016e4178)))))->s5(t1002, (int)(((int)(*(unsigned short*)((char*)t1002 + 4)))), 28);
     }
-    self->vtbl = (void*)0x13ef094;
-    if (flags & 1)
-        HKMEM->release(self, *(unsigned short*)((char*)self + 4), 0x1c);
-    return self;
+    return (void*)t1002;
 }
 
 struct hkVec4_s010c_eaf0 {
@@ -5174,7 +5588,7 @@ hkBvTreeStreamAgent_s010c_eaf0::hkBvTreeStreamAgent_s010c_eaf0(int a, int b, int
     m_dispatcher = *c;
     m_min.setZero4();
     m_max.setZero4();
-    FUN_01103bc0(&m_sectors);
+    hkAgent1nMachine_Create(*(hkAgent1nTrack*)&m_sectors);
 }
 
 // The 0x010ceb50 factory is compiled with VC7.1 in _at_010c0000_bvtree_factory.cpp.
@@ -5345,131 +5759,11 @@ void __fastcall FUN_010cf090(MRayAgent* self, int)
     delete (RayAgentVirtual*)self;
 }
 
-// @ 0x010cf0d0
-void __fastcall FUN_010cf0d0(int, int, int* bodyA, int* bodyB, int* input, int* collector)
-{
-    mrClosestPoints(bodyA, bodyB, input, collector);
-}
-
-// @ 0x010cf470
-void __cdecl FUN_010cf470(int* bodyA, int* bodyB, int* input, int* collector)
-{
-    mrClosestPoints(bodyA, bodyB, input, collector);
-}
-
-// @ 0x010cf850
-MRayAgent* MRayAgentInit::construct(int* a, int b, int c, int d)
-{
-    int n;
-    int i;
-
-    MRayAgent* self = (MRayAgent*)this;
-    HkArray* map = &self->mapArray;
-    self->mgr = d;
-    self->flags = 1;
-    self->vtbl = (void*)0x14a4488;
-    map->begin = (char*)self + 0x18;
-    map->count = 0;
-    map->cap = 0x80000004;
-
-    {
-        volatile int cap = map->cap;
-        n = *(int*)(*a + 0x10);
-        if ((cap & 0x3fffffff) < n) {
-            int m = (cap & 0x3fffffff) * 2;
-            if (m <= n)
-                m = n;
-            hkArrayUtil_s0107::_reserveExactly(map, m, 2);
-        }
-    }
-    map->count = n;
-    for (i = 0; i < n; i++)
-        MRAY_MAP(self)[i] = -1;
-    return self;
-}
-
-// @ 0x010cf8d0
-void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* input, int** out)
-{
-    int* shapeA = (int*)*bodyA;
-    RayShape* shapeB = (RayShape*)*bodyB;
-    HkTransform t;
-    int n;
-    float* ray;
-    int i;
-
-    monMark(g_hkTagMultiRayCvx);
-    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
-
-    n = shapeA[4];
-    ray = (float*)shapeA[3];
-    for (i = 0; i < n; i++) {
-        __declspec(align(16)) float p0[4], p1[4], nrm[4];
-        char hit;
-
-        p0[0] = t.m[0] * ray[0] + (t.m[4] * ray[1] + t.m[8] * ray[2]) + t.m[12];
-        p0[1] = t.m[1] * ray[0] + (t.m[5] * ray[1] + t.m[9] * ray[2]) + t.m[13];
-        p0[2] = t.m[2] * ray[0] + (t.m[6] * ray[1] + t.m[10] * ray[2]) + t.m[14];
-        p0[3] = 0.0f;
-
-        p1[0] = t.m[0] * ray[4] + (t.m[4] * ray[5] + t.m[8] * ray[6]) + t.m[12];
-        p1[1] = t.m[1] * ray[4] + (t.m[5] * ray[5] + t.m[9] * ray[6]) + t.m[13];
-        p1[2] = t.m[2] * ray[4] + (t.m[6] * ray[5] + t.m[10] * ray[6]) + t.m[14];
-        p1[3] = 0.0f;
-
-        shapeB->castRay(&hit, p0, nrm);
-        if (!hit) {
-            int id = MRAY_MAP(self)[i];
-            if (id != -1) {
-                ((ContactMgr*)self->mgr)->release(id);
-                MRAY_MAP(self)[i] = -1;
-            }
-        } else {
-            ContactPoint* pt = (ContactPoint*)*out;
-            float f = 1.0f - 1.0f;
-            int id;
-
-            pt->p.v[0] = p1[0] * 1.0f + p0[0] * f;
-            pt->p.v[1] = p1[1] * 1.0f + p0[1] * f;
-            pt->p.v[2] = p1[2] * 1.0f + p0[2] * f;
-            pt->p.v[3] = p1[3] * 1.0f + p0[3] * f;
-            pt->p.setTransformedPos(*(const HkTransform*)bodyB[2], pt->p);
-            pt->n.setRotatedDir(*(const HkTransform*)bodyB[2], *(const V4*)nrm);
-            pt->n.v[3] = (1.0f - 1.0f) * ray[3] + *(float*)((char*)shapeA + 0x18);
-
-            id = MRAY_MAP(self)[i];
-            if (id == -1) {
-                id = ((ContactMgr*)self->mgr)->makeContact(bodyA, bodyB, input, pt);
-                MRAY_MAP(self)[i] = id;
-            }
-            if (MRAY_MAP(self)[i] != -1) {
-                *out = (int*)((char*)*out + 0x30);
-                *(short*)((char*)pt + 0x20) = MRAY_MAP(self)[i];
-            }
-        }
-        ray += 8;
-    }
-    monMark(hkMonitorTimerEndTag);
-}
-
-// @ 0x010cfc70
-void* createMultiRayConvexAgent(int a, int b, int c, int d)
-{
-    // the original tests EAX (the allocation result) here, not this; it allocates through
-    // [HKMEM]->v10(0x20, 0x1c) and hands the block straight to FUN_010cf850
-    MRayAgent* p = (MRayAgent*)((HkMemory*)hkMemory::s_instance)->alloc(0x20, 0x1c);
-    p->tag4 = 0x20;
-    return ((MRayAgentInit*)p)->construct((int*)a, b, c, d);
-}
-
-// ---- items of slice s010cfcf0 begin (Havok symmetric-agent wrappers, /vc71) ----
-extern "C" char g_14a44bc[];   // 0x014a44bc vtable installed by the agent factory
-
 typedef unsigned short hkContactPointId_s010cfcf0;
-class __declspec(align(16)) hkVector4_s010cfcf0 { public: float x, y, z, w; };
+typedef hkVector4_s010c_3860 hkVector4_s010cfcf0;
 // stand-ins for the header classes hkCdBody / hkCollisionInput / hkProcessCollisionInput:
-// only references to these are formed here, so their real layouts are not read.
-class hkCdBody_s010cfcf0 { public: void* m_shape; unsigned m_shapeKey; void* m_motion; void* m_parent; };
+// only references to the two inputs are formed here, so their real layouts are not read.
+class hkCdBody_s010cfcf0 { public: void* m_shape; unsigned m_shapeKey; const HkTransform* m_motion; void* m_parent; };
 struct hkCollisionInput_s010cfcf0 { int m_pad[2]; float m_tolerance; };
 struct hkProcessCollisionInput_s010cfcf0 : hkCollisionInput_s010cfcf0 { };
 
@@ -5481,6 +5775,27 @@ public:
     void setFlipped(const hkContactPoint_s010cfcf0& other);   // 0x010cecf0
 };
 struct hkProcessCdPoint_s010cfcf0 { hkContactPoint_s010cfcf0 m_contact; hkContactPointId_s010cfcf0 m_id; char m_pad[14]; };  // 0x30
+struct hkCdPoint_s010cfcf0
+{
+    hkCdPoint_s010cfcf0(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB) : m_bodyA(&bodyA), m_bodyB(&bodyB) {}
+    hkContactPoint_s010cfcf0  m_contact;    // +0x00
+    const hkCdBody_s010cfcf0* m_bodyA;      // +0x20
+    const hkCdBody_s010cfcf0* m_bodyB;      // +0x24
+};
+struct PointCollector
+{
+    virtual void v0();
+    virtual void addCdPoint(const hkCdPoint_s010cfcf0& point);   // +0x04
+};
+struct hkMultiRayShape_s010cfcf0
+{
+    struct Ray { hkVector4_s010cfcf0 m_start, m_end; };
+    char       m_base[0xc];                 // hkShape
+    const Ray* m_rays;                      // +0x0c
+    int        m_numRays;                   // +0x10
+    int        m_raysCapacity;              // +0x14
+    float      m_rayPenetrationDistance;    // +0x18
+};
 struct hkProcessCollisionOutput_s010cfcf0
 {
     hkProcessCdPoint_s010cfcf0* m_firstFreeContactPoint;      // +0x00
@@ -5510,6 +5825,8 @@ struct hkMultiRayConvexAgentBase_s010cfcf0
 {
     void getClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
                           const hkCollisionInput_s010cfcf0& input, void* collector);   // 0x010cf0d0
+    static void staticGetClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                       const hkCollisionInput_s010cfcf0& input, void* collector);   // 0x010cf470
     void linearCast(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
                     const hkCdPoint3_s010cfcf0& point, void* collector,
                     void* childCollector);                                            // 0x010ec0a0
@@ -5525,7 +5842,191 @@ public:
     virtual void processCollision(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
                                   const hkProcessCollisionInput_s010cfcf0& input,
                                   hkProcessCollisionOutput_s010cfcf0& output);   // 0x010cf8d0
+    enum { INVALID_CONTACT_POINT = 0xffff };
+    uint16_t m_memSize;                              // +0x04
+    uint16_t m_referenceCount;                       // +0x06
+    hkContactMgr_s010cfcf0* m_contactMgr;            // +0x08
+    hkArray<hkContactPointId_s010cfcf0> m_contactPointIds;   // +0x0c, one id per ray
 };
+
+// @ 0x010cf0d0
+void hkMultiRayConvexAgentBase_s010cfcf0::getClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                                            const hkCollisionInput_s010cfcf0& input, void* collector)
+{
+    monMark(g_hkTagMultiRayCvx);
+    const hkMultiRayShape_s010cfcf0* rayShape = static_cast<const hkMultiRayShape_s010cfcf0*>(bodyA.m_shape);
+    const hkShape_s010c_3860* shapeB = static_cast<const hkShape_s010c_3860*>(bodyB.m_shape);
+    HkTransform bToA;
+    bToA.setMulInverseMul(*bodyB.m_motion, *bodyA.m_motion);
+
+    const hkMultiRayShape_s010cfcf0::Ray* ray = rayShape->m_rays;
+    const int numRays = rayShape->m_numRays;
+    hkCdPoint_s010cfcf0 point(bodyA, bodyB);
+    hkShapeRayCastInput_s010c_3860 rayInput;
+    for (int i = 0; i < numRays; i++, ray++)
+    {
+        const hkVector4_s010cfcf0& start = ray->m_start;
+        rayInput.m_from._setTransformedPos(bToA, start);
+        const hkVector4_s010cfcf0& end = ray->m_end;
+        rayInput.m_to._setTransformedPos(bToA, end);
+        hkShapeRayCastOutput_s010c_3860 output;
+        output.m_hitFraction = 1.0f;
+        const hkBool_s010c_3860 hit = shapeB->castRay(rayInput, output);
+        if (hit)
+        {
+            hkVector4_s010cfcf0 hitPoint;
+            const float fraction = output.m_hitFraction;
+            hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, fraction);
+            const HkTransform* const motionB = bodyB.m_motion;
+            const HkTransform& transformB = *motionB;
+            hkVector4_s010cfcf0& position = point.m_contact.m_position;
+            position._setTransformedPos(transformB, hitPoint);
+            point.m_contact.m_separatingNormal._setRotatedDir(transformB, output.m_normal);
+            point.m_contact.m_separatingNormal.w = (output.m_hitFraction - 1.0f) * ray->m_start.w + rayShape->m_rayPenetrationDistance;
+            static_cast<PointCollector*>(collector)->addCdPoint(point);
+        }
+    }
+    monMark(hkMonitorTimerEndTag);
+}
+
+// @ 0x010cf470
+void hkMultiRayConvexAgentBase_s010cfcf0::staticGetClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                                                  const hkCollisionInput_s010cfcf0& input, void* collector)
+{
+    monMark(g_hkTagMultiRayCvx);
+    const hkMultiRayShape_s010cfcf0* rayShape = static_cast<const hkMultiRayShape_s010cfcf0*>(bodyA.m_shape);
+    const hkShape_s010c_3860* shapeB = static_cast<const hkShape_s010c_3860*>(bodyB.m_shape);
+    HkTransform bToA;
+    bToA.setMulInverseMul(*bodyB.m_motion, *bodyA.m_motion);
+
+    const hkMultiRayShape_s010cfcf0::Ray* ray = rayShape->m_rays;
+    const int numRays = rayShape->m_numRays;
+    hkCdPoint_s010cfcf0 point(bodyA, bodyB);
+    hkShapeRayCastInput_s010c_3860 rayInput;
+    for (int i = 0; i < numRays; i++, ray++)
+    {
+        const hkVector4_s010cfcf0& start = ray->m_start;
+        rayInput.m_from._setTransformedPos(bToA, start);
+        rayInput.m_to._setTransformedPos(bToA, ray->m_end);
+        hkShapeRayCastOutput_s010c_3860 output;
+        output.m_hitFraction = 1.0f;
+        const hkBool_s010c_3860 hit = shapeB->castRay(rayInput, output);
+        if (hit)
+        {
+            hkVector4_s010cfcf0 hitPoint;
+            hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, output.m_hitFraction);
+            const HkTransform* const motionB = bodyB.m_motion;
+            const HkTransform& transformB = *motionB;
+            hkVector4_s010cfcf0& position = point.m_contact.m_position;
+            position._setTransformedPos(transformB, hitPoint);
+            const hkVector4_s010cfcf0& localNormal = output.m_normal;
+            point.m_contact.m_separatingNormal._setRotatedDir2(transformB, localNormal);
+            const float distance = (output.m_hitFraction - 1.0f) * ray->m_start.w + rayShape->m_rayPenetrationDistance;
+            point.m_contact.m_separatingNormal.w = distance;
+            PointCollector& pointCollector = *static_cast<PointCollector*>(collector);
+            pointCollector.addCdPoint(point);
+        }
+    }
+    monMark(hkMonitorTimerEndTag);
+}
+
+extern "C" unsigned char g_014a4488[];
+// @ 0x010cf850
+MRayAgent* MRayAgentInit::construct(int* a, int b, int c, int d)
+{
+    int t1004 = (int)this;
+    *(int*)((char*)t1004 + 8) = (int)d;
+    int t1006 = t1004 + 12;
+    int& t1006_r = t1006;
+    *(unsigned short*)((char*)t1004 + 6) = 1;
+    *(int*)t1004 = (int)g_014a4488;
+    *(int*)t1006_r = (t1006_r + 12);
+    *(int*)((char*)t1006_r + 4) = 0;
+    *(int*)((char*)t1006_r + 8) = (int)((-2147483644));
+    int t1010 = *(int*)((char*)*(int*)(char*)a + 16);
+    int t1012 = *(volatile int*)((char*)t1006_r + 8) & 1073741823;
+    if (t1012 < t1010) {
+        int t1013 = t1012 + t1012;
+        if (t1010 >= t1013) {
+            t1013 = t1010;
+        }
+        hkArrayUtil_s0107::_reserveExactly((void *)t1006_r, (int)t1013, 2);
+    }
+    int t1017 = 0;
+    *(int*)((char*)t1006_r + 4) = t1010;
+    if (t1010 > 0) {
+        do {
+            *(unsigned short*)((char*)*(int*)t1006_r + t1017*2) = 65535;
+            t1017 = t1017 + 1;
+        } while (t1017 < t1010);
+    }
+    return (MRayAgent*)t1004;
+}
+
+// @ 0x010cf8d0
+void hkMultiRayConvexAgent_s010cfcf0::processCollision(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                                       const hkProcessCollisionInput_s010cfcf0& input,
+                                                       hkProcessCollisionOutput_s010cfcf0& result)
+{
+    monMark(g_hkTagMultiRayCvx);
+    const hkMultiRayShape_s010cfcf0* rayShape = static_cast<const hkMultiRayShape_s010cfcf0*>(bodyA.m_shape);
+    const hkShape_s010c_3860* shapeB = static_cast<const hkShape_s010c_3860*>(bodyB.m_shape);
+    HkTransform bToA;
+    bToA.setMulInverseMul(*bodyB.m_motion, *bodyA.m_motion);
+
+    const int numRays = rayShape->m_numRays;
+    hkShapeRayCastInput_s010c_3860 rayInput;
+    const hkMultiRayShape_s010cfcf0::Ray* ray = rayShape->m_rays;
+    for (int i = 0; i < numRays; ++ray, ++i)
+    {
+        rayInput.m_from._setTransformedPos(bToA, ray->m_start);
+        rayInput.m_to._setTransformedPos(bToA, ray->m_end);
+        hkShapeRayCastOutput_s010c_3860 output;
+        output.m_hitFraction = 1.0f;
+        const hkBool_s010c_3860 hit = shapeB->castRay(rayInput, output);
+        if (!hit)
+        {
+            const hkContactPointId_s010cfcf0 id = m_contactPointIds[i];
+            if (id != INVALID_CONTACT_POINT)
+            {
+                m_contactMgr->removeContactPoint(id);
+                m_contactPointIds[i] = INVALID_CONTACT_POINT;
+            }
+        }
+        else
+        {
+            hkProcessCdPoint_s010cfcf0& point = *result.m_firstFreeContactPoint;
+            hkVector4_s010cfcf0 hitPoint;
+            hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, output.m_hitFraction);
+            point.m_contact.m_position.setTransformedPos(*bodyB.m_motion, hitPoint);
+            point.m_contact.m_separatingNormal.setRotatedDir(*bodyB.m_motion, output.m_normal);
+            point.m_contact.m_separatingNormal.w = (output.m_hitFraction - 1.0f) * ray->m_start.w + rayShape->m_rayPenetrationDistance;
+
+            if (m_contactPointIds[i] == INVALID_CONTACT_POINT)
+                m_contactPointIds[i] = m_contactMgr->addContactPoint(bodyA, bodyB, input, point);
+            if (m_contactPointIds[i] != INVALID_CONTACT_POINT)
+            {
+                result.m_firstFreeContactPoint++;
+                point.m_id = m_contactPointIds[i];
+            }
+        }
+    }
+    monMark(hkMonitorTimerEndTag);
+}
+
+// @ 0x010cfc70
+void* createMultiRayConvexAgent(int a, int b, int c, int d)
+{
+    // the original tests EAX (the allocation result) here, not this; it allocates through
+    // [HKMEM]->v10(0x20, 0x1c) and hands the block straight to FUN_010cf850
+    MRayAgent* p = (MRayAgent*)((HkMemory*)hkMemory::s_instance)->alloc(0x20, 0x1c);
+    p->tag4 = 0x20;
+    return ((MRayAgentInit*)p)->construct((int*)a, b, c, d);
+}
+
+// ---- items of slice s010cfcf0 begin (Havok symmetric-agent wrappers, /vc71) ----
+extern "C" char g_14a44bc[];   // 0x014a44bc vtable installed by the agent factory
+
 struct hkAgentWrapper
 {
     void  FUN_010cfcf0(void* a1, void* a2, void* a3, void* a4);
@@ -6244,7 +6745,7 @@ typedef unsigned char  hkUchar;
 class hkFinishLoadedObjectFlag_s010c54b0 { public: int m_finishing; };
 
 // monitor stream (TLS): the timer stamps the Havok monitor buffer around ray casts
-extern const char hkMonitorTimerTtrcTransform[];         // 0x014a3d30
+extern const char hkMonitorTimerTtrcTransform[] = "TtrcTransform";         // 0x014a3d30
 struct hkMonitorTimer_s010c54b0
 {
     void enter()
@@ -6299,9 +6800,11 @@ enum
     HK_MEMORY_CLASS_SHAPE_s010c54b0 = 0x24
 };
 
-class hkVector4_s010c54b0
+class __declspec(align(16)) hkVector4_s010c54b0
 { public:
     float x, y, z, w;
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
     void setRotatedDir(const class hkRotation_s010c54b0& r, const hkVector4_s010c54b0& d);   // 0x010814a0
 };
 
@@ -6314,6 +6817,7 @@ class hkTransform_s010c54b0
 { public:
     float m[16];           // 3x4 rotation at +0x00, translation at +0x30
     void setMul(const hkTransform_s010c54b0& a, const hkTransform_s010c54b0& b);  // 0x01080ef0
+    __forceinline const hkVector4_s010c54b0& column(int i) const { return ((const hkVector4_s010c54b0*)m)[i]; }
 };
 
 class hkAabb_s010c54b0
@@ -6445,122 +6949,136 @@ void hkTransformShape_s010c54b0::getAabb(const hkTransform_s010c54b0& transform,
     m_shape->getAabb(local, radius, aabb);
 }
 
+// Rotate a direction by the inverse of the transform; w becomes 0.
+static __forceinline void hkRotateInverse_s010c5560(hkVector4_s010c54b0& out, const hkTransform_s010c54b0& t, const hkVector4_s010c54b0& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out.x = vx * t.column(0).x + vy * t.column(0).y + vz * t.column(0).z;
+    out.y = vx * t.column(1).x + vy * t.column(1).y + vz * t.column(1).z;
+    out.z = vx * t.column(2).x + vy * t.column(2).y + vz * t.column(2).z;
+    out.w = 0;
+}
+
+// Transform a position; w is left alone.
+static __forceinline void hkTransformPosition_s010c5560(hkVector4_s010c54b0& out, const hkTransform_s010c54b0& t, const hkVector4_s010c54b0& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out(0) = vx * t.column(0)(0) + vy * t.column(1)(0) + vz * t.column(2)(0) + t.column(3)(0);
+    out(1) = vx * t.column(0)(1) + vy * t.column(1)(1) + vz * t.column(2)(1) + t.column(3)(1);
+    out(2) = vx * t.column(0)(2) + vy * t.column(1)(2) + vz * t.column(2)(2) + t.column(3)(2);
+}
+
+static __forceinline void hkSetMul4_s010c5560(hkVector4_s010c54b0& out, float scale, const hkVector4_s010c54b0& v)
+{
+    const float x = scale * v.x, y = scale * v.y, z = scale * v.z, w = scale * v.w;
+    out.x = x;
+    out.y = y;
+    out.z = z;
+    out.w = w;
+}
+
+static __forceinline float hkDot3_s010c5560(const hkVector4_s010c54b0& a, const hkVector4_s010c54b0& b)
+{
+    return b.z * a.z + b.x * a.x + b.y * a.y;
+}
+
 // @ 0x010c5560
 float hkTransformShape_s010c54b0::getMaximumProjection(const hkVector4_s010c54b0& dir) const
 {
-    const float* m = m_transform.m;
-    float t;
-    __declspec(align(16)) hkVector4_s010c54b0 d;
-    {
-        const float vx = dir.x, vy = dir.y, vz = dir.z;
-        t = vz * m[2];
-        t += vy * m[1];
-        t += vx * m[0];
-        d.x = t;
-        t = vz * m[6];
-        t += vy * m[5];
-        t += vx * m[4];
-        d.y = t;
-        t = vz * m[10];
-        t += vy * m[9];
-        t += vx * m[8];
-        d.z = t;
-        d.w = 0.0f;
-    }
-    const float proj = m_shape->getMaximumProjection(d);
-    // y and z are read through volatile so that each is loaded before it is scaled, like x.
-    const float x = d.x * proj;
-    const float y = *(const volatile float*)&d.y * proj;
-    const float z = *(const volatile float*)&d.z * proj;
-    __declspec(align(16)) hkVector4_s010c54b0 sp;
-    t = z * m[8];
-    t += y * m[4];
-    t += x * m[0];
-    sp.x = t + m[12];
-    t = z * m[9];
-    t += y * m[5];
-    t += x * m[1];
-    sp.y = t + m[13];
-    t = z * m[10];
-    t += y * m[6];
-    t += x * m[2];
-    sp.z = t + m[14];
-    return (sp.z * dir.z + sp.x * dir.x) + sp.y * dir.y;
+    hkVector4_s010c54b0 localDir;
+    hkRotateInverse_s010c5560(localDir, m_transform, dir);
+    const float projection = m_shape->getMaximumProjection(localDir);
+    hkVector4_s010c54b0 localPoint;
+    hkSetMul4_s010c5560(localPoint, projection, localDir);
+    hkVector4_s010c54b0 point;
+    hkTransformPosition_s010c5560(point, m_transform, localPoint);
+    return hkDot3_s010c5560(point, dir);
 }
+
+// One monitor-stream record: tag and tick count, if the stream still has room.
+struct hkMonitorCommand_s010c54b0 { const char* m_tag; uint32_t m_time; uint32_t m_pad; };
+static __forceinline void hkMonitorWrite_s010c54b0(const char* tag)
+{
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        hkMonitorCommand_s010c54b0* command = (hkMonitorCommand_s010c54b0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        command->m_tag = tag;
+        { volatile uint32_t ticks = HK_READ_TICKS(); command->m_time = ticks; }
+        TlsSetValue(g_hkMonitorStreamCurrentTls, command + 1);
+    }
+}
+
+// The local ray is 16-byte aligned, which is why retail aligns the frame.
+class __declspec(align(16)) hkAlignedVector4_s010c54b0 : public hkVector4_s010c54b0
+{ public:
+    __forceinline void setTransformedInversePos(const hkTransform_s010c54b0& t, const hkVector4_s010c54b0& v)
+    {
+        float dx = v.x - t.m[12];
+        float dy = v.y - t.m[13];
+        float dz = v.z - t.m[14];
+        const hkVector4_s010c54b0* columns = (const hkVector4_s010c54b0*)t.m;
+        const hkVector4_s010c54b0& c0 = columns[0];
+        const hkVector4_s010c54b0& c1 = columns[1];
+        const hkVector4_s010c54b0& c2 = columns[2];
+        x = dx * c0.x + dy * c0.y + dz * c0.z;
+        y = dx * c1.x + dy * c1.y + dz * c1.z;
+        z = dx * c2.x + dy * c2.y + dz * c2.z;
+        w = 0.0f;
+    }
+};
+struct hkAlignedRayCastInput_s010c54b0
+{
+    hkAlignedVector4_s010c54b0 m_from;
+    hkAlignedVector4_s010c54b0 m_to;
+    hkAlignedVector4_s010c54b0 m_extra;
+};
 
 // @ 0x010c5650
 hkBool_s010c54b0 hkTransformShape_s010c54b0::castRay(const hkShapeRayCastInput_s010c54b0& in, hkShapeRayCastOutput_s010c54b0& out) const
 {
-    hkMonitorTimer_s010c54b0 timer;
-    timer.enter();
+    hkMonitorWrite_s010c54b0(hkMonitorTimerTtrcTransform);
 
-    hkShapeRayCastInput_s010c54b0 local = in;
-    local.m_from.w = 0.0f;
-    local.m_to.w = 0.0f;
-    local.m_extra.x = 0.0f;
+    hkAlignedRayCastInput_s010c54b0 local = (const hkAlignedRayCastInput_s010c54b0&)in;
+    local.m_from.setTransformedInversePos(m_transform, in.m_from);
+    local.m_to.setTransformedInversePos(m_transform, in.m_to);
 
-    float dx = in.m_from.x - m_transform.m[12];
-    float dy = in.m_from.y - m_transform.m[13];
-    float dz = in.m_from.z - m_transform.m[14];
-    local.m_from.x = dx * m_transform.m[0] + (dy * m_transform.m[1] + dz * m_transform.m[2]);
-    local.m_from.y = dx * m_transform.m[4] + (dy * m_transform.m[5] + dz * m_transform.m[6]);
-    local.m_from.z = dx * m_transform.m[8] + (dy * m_transform.m[9] + dz * m_transform.m[10]);
-
-    dx = in.m_to.x - m_transform.m[12];
-    dy = in.m_to.y - m_transform.m[13];
-    dz = in.m_to.z - m_transform.m[14];
-    local.m_to.x = dx * m_transform.m[0] + (dy * m_transform.m[1] + dz * m_transform.m[2]);
-    local.m_to.y = dx * m_transform.m[4] + (dy * m_transform.m[5] + dz * m_transform.m[6]);
-    local.m_to.z = dx * m_transform.m[8] + (dy * m_transform.m[9] + dz * m_transform.m[10]);
-
-    hkBool_s010c54b0 hit = m_shape->castRay(local, out);
+    // Retail gives the returned byte a dword stack slot of its own.
+    __declspec(align(4)) hkBool_s010c54b0 hit = m_shape->castRay((const hkShapeRayCastInput_s010c54b0&)local, out);
     if (hit.m_bool != 0) {
-        hkVector4_s010c54b0 v = out.m_normal;
-        out.m_normal.setRotatedDir(*(const hkRotation_s010c54b0*)&m_transform, v);
+        hkVector4_s010c54b0 normal = out.m_normal;
+        out.m_normal.setRotatedDir((const hkRotation_s010c54b0&)m_transform, normal);
     }
 
-    timer.leave();
+    hkMonitorWrite_s010c54b0((const char*)g_hkTimerEndTag1);
     return hit;
 }
+
+// The body of the child of a transform shape: it takes its parent and the composed transform, then the child shape and key.
+class hkTransformedChildBody_s010c54b0 : public hkCdBody_s010c54b0
+{ public:
+    hkTransformedChildBody_s010c54b0(const hkCdBody_s010c54b0* parent, const hkTransform_s010c54b0* transform) { m_parent = parent; m_transform = transform; }
+    const hkCdBody_s010c54b0* getParent() const { return m_parent; }
+    void setShape(const hkShape_s010c54b0* shape, unsigned int key) { m_shapeKey = key; m_shape = shape; }
+};
 
 // @ 0x010c5830
 void hkTransformShape_s010c54b0::castRayWithCollector(const hkShapeRayCastInput_s010c54b0& in, const hkCdBody_s010c54b0& body,
                                                       hkRayHitCollector_s010c54b0& collector) const
 {
-    hkMonitorTimer_s010c54b0 timer;
-    timer.enter();
+    hkMonitorWrite_s010c54b0(hkMonitorTimerTtrcTransform);
 
-    hkShapeRayCastInput_s010c54b0 local = in;
-    local.m_from.w = 0.0f;
-    local.m_to.w = 0.0f;
-    local.m_extra.x = 0.0f;
-
-    float dx = in.m_from.x - m_transform.m[12];
-    float dy = in.m_from.y - m_transform.m[13];
-    float dz = in.m_from.z - m_transform.m[14];
-    local.m_from.x = dx * m_transform.m[0] + (dy * m_transform.m[1] + dz * m_transform.m[2]);
-    local.m_from.y = dx * m_transform.m[4] + (dy * m_transform.m[5] + dz * m_transform.m[6]);
-    local.m_from.z = dx * m_transform.m[8] + (dy * m_transform.m[9] + dz * m_transform.m[10]);
-
-    dx = in.m_to.x - m_transform.m[12];
-    dy = in.m_to.y - m_transform.m[13];
-    dz = in.m_to.z - m_transform.m[14];
-    local.m_to.x = dx * m_transform.m[0] + (dy * m_transform.m[1] + dz * m_transform.m[2]);
-    local.m_to.y = dx * m_transform.m[4] + (dy * m_transform.m[5] + dz * m_transform.m[6]);
-    local.m_to.z = dx * m_transform.m[8] + (dy * m_transform.m[9] + dz * m_transform.m[10]);
+    hkAlignedRayCastInput_s010c54b0 local = (const hkAlignedRayCastInput_s010c54b0&)in;
+    local.m_from.setTransformedInversePos(m_transform, in.m_from);
+    local.m_to.setTransformedInversePos(m_transform, in.m_to);
 
     hkTransform_s010c54b0 world;
     world.setMul(*body.m_transform, m_transform);
 
-    hkCdBody_s010c54b0 sub;
-    sub.m_shape = m_shape;
-    sub.m_shapeKey = body.m_shapeKey;
-    sub.m_transform = &world;
-    sub.m_parent = &body;
+    hkTransformedChildBody_s010c54b0 childBody(&body, &world);
+    childBody.setShape(m_shape, childBody.getParent()->m_shapeKey);
+    m_shape->castRayWithCollector((const hkShapeRayCastInput_s010c54b0&)local, childBody, collector);
 
-    m_shape->castRayWithCollector(local, sub, collector);
-
-    timer.leave();
+    hkMonitorWrite_s010c54b0((const char*)g_hkTimerEndTag1);
 }
 
 struct hkStorageSampledHeightFieldShape_s010c54b0 : hkShape_s010c54b0
@@ -6570,18 +7088,9 @@ struct hkStorageSampledHeightFieldShape_s010c54b0 : hkShape_s010c54b0
     hkUint32 m_pad14;         // +0x14
     hkUint32 m_pad18;         // +0x18
     hkUint32 m_pad1c;         // +0x1c
-    hkUint32 m_pad20;         // +0x20
-    float    m_sy2;           // +0x24
-    hkUint32 m_pad28;         // +0x28
-    hkUint32 m_pad2c;         // +0x2c
-    float    m_sx;            // +0x30
-    float    m_sy;            // +0x34
-    float    m_sz;            // +0x38
-    float    m_sw;            // +0x3c
-    float    m_ox;            // +0x40
-    hkUint32 m_pad44;         // +0x44
-    float    m_oz;            // +0x48
-    hkUint32 m_pad4c;         // +0x4c
+    hkVector4_s010c54b0 m_intToFloatScale;              // +0x20
+    hkVector4_s010c54b0 m_floatToIntScale;              // +0x30
+    hkVector4_s010c54b0 m_floatToIntOffset;             // +0x40
     hkUint32 m_pad50;         // +0x50
     hkUint32 m_pad54;         // +0x54
     hkUint32 m_pad58;         // +0x58
@@ -6593,6 +7102,8 @@ struct hkStorageSampledHeightFieldShape_s010c54b0 : hkShape_s010c54b0
 
     hkBool_s010c54b0 getTriangleFlip() const;                                    // 0x010c59f0
     float getHeightAt(int x, int z) const;                                       // 0x010c5a00
+    float height(int x, int z) const { return m_heights[z * m_widthX + x]; }
+    void getHeightAndNormalAt(int x, int z, float subX, const float& subZ, hkVector4_s010c54b0& normal, double& height) const;
     void collideSpheres(const struct hkHeightFieldCollideSpheresInput_s010c54b0& in, hkVector4_s010c54b0* out) const;  // 0x010c5a20
 };
 
@@ -6614,86 +7125,116 @@ struct hkHeightFieldCollideSpheresInput_s010c54b0
     int m_numSpheres;                       // +4
 };
 
+static __forceinline void hkMulComponents_s010c5a20(hkVector4_s010c54b0& out, const hkVector4_s010c54b0& a, const hkVector4_s010c54b0& b)
+{
+    out.x = a.x * b.x; out.y = a.y * b.y; out.z = a.z * b.z; out.w = a.w * b.w;
+}
+// Each cell is two triangles. The normal is not scaled or normalized yet, and its y stays as the caller set it.
+__forceinline void hkStorageSampledHeightFieldShape_s010c54b0::getHeightAndNormalAt(int x, int z, float subX, const float& subZ,
+                                                                                    hkVector4_s010c54b0& normal, double& height) const
+{
+    if (m_triangleFlip)
+    {
+        const float h00 = this->height(x, z);
+        const float h11 = this->height(x + 1, z + 1);
+        if (subX > subZ)
+        {
+            const float h10 = this->height(x + 1, z);
+            const float slopeX = h10 - h00;
+            const float slopeZ = h11 - h10;
+            height = h00 + (slopeX * subX + slopeZ * subZ);
+            normal(0) = -slopeX;
+            normal(2) = -slopeZ;
+        }
+        else
+        {
+            const float h01 = this->height(x, z + 1);
+            const float slopeX = h11 - h01;
+            const float slopeZ = h01 - h00;
+            height = h00 + (slopeX * subX + slopeZ * subZ);
+            normal(0) = -slopeX;
+            normal(2) = -slopeZ;
+        }
+    }
+    else
+    {
+        const float h10 = this->height(x + 1, z);
+        const float h01 = this->height(x, z + 1);
+        if (subX + subZ > 1.0f)
+        {
+            const float h11 = this->height(x + 1, z + 1);
+            const float slopeX = h11 - h01;
+            const float slopeZ = h11 - h10;
+            height = h10 + ((subX - 1.0f) * slopeX + slopeZ * subZ);
+            normal(0) = -slopeX;
+            normal(2) = -slopeZ;
+        }
+        else
+        {
+            const float h00 = this->height(x, z);
+            const float slopeX = h10 - h00;
+            const float slopeZ = h01 - h00;
+            height = h00 + (slopeX * subX + slopeZ * subZ);
+            normal(0) = -slopeX;
+            normal(2) = -slopeZ;
+        }
+    }
+}
+
 // @ 0x010c5a20
+// For each sphere: the normal of the triangle below its centre, and the distance to it in w.
 void hkStorageSampledHeightFieldShape_s010c54b0::collideSpheres(const hkHeightFieldCollideSpheresInput_s010c54b0& in,
                                                                 hkVector4_s010c54b0* out) const
 {
-    const hkVector4_s010c54b0* s = in.m_spheres;
-    int count = in.m_numSpheres;
-    if (count > 0) {
-        do {
-            out->x = 0.0f;
-            out->y = 1.0f;
-            out->z = 0.0f;
-            out->w = 3.40282e+38f;
+    struct GridBits { hkUint32 x, y, z, w; };
+    const hkVector4_s010c54b0& scale = m_floatToIntScale;
+    const hkVector4_s010c54b0& offset = m_floatToIntOffset;
+    const hkVector4_s010c54b0* sphere = in.m_spheres;
+    float* components = &out->x;
+    for (int i = in.m_numSpheres - 1; i >= 0; i--)
+    {
+        hkVector4_s010c54b0& normal = *(hkVector4_s010c54b0*)components;
+        normal.x = 0.0f;
+        normal.y = 1.0f;
+        normal.z = 0.0f;
+        normal.w = 3.40282e+38f;
 
-            float sy = m_sy;
-            float cy = s->y;
-            unsigned int cx = (unsigned int)((s->x + m_ox) * m_sx + 196608.0f) >> 6 & 0xffff;
-            unsigned int cz = (unsigned int)((m_oz + s->z) * m_sz + 196608.0f) >> 6 & 0xffff;
-
-            if ((int)cx < m_widthX - 1 && (int)cz < m_widthZ - 1) {
-                float fx = s->x * m_sx - (float)cx;
-                float fz = m_sz * s->z - (float)cz;
-                float h;
-                float e1, e2;
-                const float* c00;
-                const float* c10;
-                if (m_triangleFlip == 0) {
-                    c00 = m_heights + (m_widthX * cz + cx);
-                    float h00y = c00[1];
-                    c10 = m_heights + ((cz + 1) * m_widthX + cx);
-                    float h10x = *c10;
-                    if (fz + fx <= 1.0f) {
-                        h = *c00;
-                        e1 = h00y - h;
-                        e2 = h10x - h;
-                    } else {
-                        float h11y = c10[1];
-                        e1 = h11y - h10x;
-                        e2 = h11y - h00y;
-                        h = (e2 * fz + (fx - 1.0f) * e1) + h00y;
-                    }
-                } else {
-                    c00 = m_heights + (m_widthX * cz + cx);
-                    h = *c00;
-                    c10 = m_heights + ((cz + 1) * m_widthX + cx);
-                    float h11y = c10[1];
-                    if (fx <= fz) {
-                        float h10x = *c10;
-                        e1 = h11y - h10x;
-                        e2 = h10x - h;
-                    } else {
-                        float h00y = c00[1];
-                        e1 = h00y - h;
-                        e2 = h11y - h00y;
-                    }
-                    h = (e1 * fx + e2 * fz) + h;
-                }
-
-                out->x = -e1;
-                out->z = -e2;
-                out->x = m_sx * out->x;
-                out->y = m_sy * out->y;
-                out->z = m_sz * out->z;
-                out->w = m_sw * out->w;
-
-                float len2 = out->z * out->z + (out->y * out->y + out->x * out->x);
-                float inv;
-                if (len2 == 0.0f)
-                    inv = 0.0f;
-                else
-                    inv = 1.0f / (float)sqrt(len2);
-                out->x = inv * out->x;
-                out->y = inv * out->y;
-                out->z = inv * out->z;
-                out->w = inv * out->w;
-                out->w = (sy * cy - h) * m_sy2 - s->w;
+        hkVector4_s010c54b0 cell, scaled;
+        hkMulComponents_s010c5a20(scaled, *sphere, scale);
+        {
+            // adding 3 * 2^16 leaves the integer part in bits 6 to 21 of the float
+            hkVector4_s010c54b0 grid;
+            {
+                const float gridX = sphere->x + offset.x;
+                const float gridY = sphere->y + offset.y;
+                const float gridZ = sphere->z + offset.z;
+                const float gridW = sphere->w + offset.w;
+                grid.x = gridX; grid.y = gridY; grid.z = gridZ; grid.w = gridW;
             }
-            out++;
-            s++;
-            count--;
-        } while (count != 0);
+            grid.x *= scale.x; grid.y *= scale.y; grid.z *= scale.z; grid.w *= scale.w;
+            grid.x += 196608.0f; grid.y += 196608.0f; grid.z += 196608.0f; grid.w += 196608.0f;
+            (GridBits&)cell = (GridBits&)grid;
+        }
+        const int x = (hkUint16)((hkUint32&)cell.x >> 6);
+        const int z = (hkUint16)((hkUint32&)cell.z >> 6);
+        if (x < m_widthX - 1 && z < m_widthZ - 1)
+        {
+            const float subX = scaled.x - x;
+            const float subZ = scaled.z - z;
+            double height;
+            getHeightAndNormalAt(x, z, subX, subZ, normal, height);
+
+            hkMulComponents_s010c5a20(normal, m_floatToIntScale, normal);
+            const float lengthSquared = normal(0) * normal(0) + normal(1) * normal(1) + normal(2) * normal(2);
+            const float inverse = lengthSquared != 0.0f ? 1.0f / (float)sqrt(lengthSquared) : 0.0f;
+            normal(0) = inverse * normal(0);
+            normal(1) = inverse * normal(1);
+            normal(2) = inverse * normal(2);
+            normal(3) = inverse * normal(3);
+            normal(3) = (scaled.y - height) * m_intToFloatScale.y - sphere->w;
+        }
+        components += 4;
+        sphere++;
     }
 }
 
@@ -6793,33 +7334,45 @@ hkSubpartBuilder_s010c54b0::~hkSubpartBuilder_s010c54b0()
     *(void**)this = (void*)kRefCountBaseVtbl;
 }
 
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_016e4174[];
 // @ 0x010c5de0
 hkStorageMeshSubpartStorage_s010c54b0::~hkStorageMeshSubpartStorage_s010c54b0()
 {
-    if (!(m_materialIndices16.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_materialIndices16.m_data,
-                                                                 (m_materialIndices16.m_capacityAndFlags & 0x3fffffff) << 1,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_materials.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_materials.m_data,
-                                                                 (m_materials.m_capacityAndFlags & 0x3fffffff) << 2,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_materialIndices8.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_materialIndices8.m_data,
-                                                                 (int)(m_materialIndices8.m_capacityAndFlags & 0x3fffffff),
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_indices32.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_indices32.m_data,
-                                                                 (m_indices32.m_capacityAndFlags & 0x3fffffff) << 2,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_indices16.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_indices16.m_data,
-                                                                 (m_indices16.m_capacityAndFlags & 0x3fffffff) << 1,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_vertices.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_vertices.m_data,
-                                                                 (m_vertices.m_capacityAndFlags & 0x3fffffff) << 2,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
+    int t1003, t1005, t1007, t1009, t1015, t1021, t1027, t1033, t1038, t1044, t1050, t1056, t1062, t1075;
+    t1003 = (int)this;
+    t1005 = (-2147483648);
+    t1007 = (int)(*(int*)g_013cc2bc);
+    if ((t1005 & *(int*)((char*)t1003 + 68)) == 0) {
+        t1009 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1015 = (*(int*)((char*)t1003 + 68) & 1073741823) * 2;
+        ((hkThreadMemory*)t1009)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 60)), (int)t1015, 20);
+    }
+    if ((*(int*)((char*)t1003 + 56) & t1005) == 0) {
+        t1021 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1027 = (*(int*)((char*)t1003 + 56) & 1073741823) * 4;
+        ((hkThreadMemory*)t1021)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 48)), (int)t1027, 20);
+    }
+    if ((*(int*)((char*)t1003 + 44) & t1005) == 0) {
+        t1033 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1038 = *(int*)((char*)t1003 + 44) & 1073741823;
+        ((hkThreadMemory*)t1033)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 36)), (int)t1038, 20);
+    }
+    if ((*(int*)((char*)t1003 + 32) & t1005) == 0) {
+        t1044 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1050 = (*(int*)((char*)t1003 + 32) & 1073741823) * 4;
+        ((hkThreadMemory*)t1044)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 24)), (int)t1050, 20);
+    }
+    if ((*(int*)((char*)t1003 + 20) & t1005) == 0) {
+        t1056 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1062 = (*(int*)((char*)t1003 + 20) & 1073741823) * 2;
+        ((hkThreadMemory*)t1056)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 12)), (int)t1062, 20);
+    }
+    if ((*(int*)((char*)t1003 + 8) & t1005) == 0) {
+        t1075 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        ((hkThreadMemory*)t1075)->deallocateChunk((void *)((unsigned int)*(int*)t1003), (int)((*(int*)((char*)t1003 + 8) & 1073741823) * 4), 20);
+    }
+    return;
 }
 
 // @ 0x010c5ee0
@@ -7115,7 +7668,6 @@ void* hkStorageMeshShape_finishThunk(void* p)
 }
 
 // ---- items of slice s010c6490 (moved from match/slices/s010c6490) ----
-extern "C" char g_14a3bfc[];    // hkTriangleShape vtable    0x014a3bfc
 
 // ---- Havok shapes ----
 struct __declspec(align(16)) hkVector4_s010c6490 { public: float x, y, z, w;
@@ -7329,19 +7881,52 @@ hkUint32 hkSimpleMeshShape_s010c6490::getNextKey(hkUint32 key) const
     return k;
 }
 
+struct il2c_vc0_s010c67d0 {
+    virtual void s0();
+    virtual void s1(int, int, int);
+};
+struct il2c_vc1_s010c67d0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc2_s010c67d0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc3_s010c67d0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc4_s010c67d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_014a3dec[];
+extern "C" unsigned char g_014a3df8[];
+extern "C" unsigned char g_014a3e04[];
+extern "C" unsigned char g_014a3e10[];
 // @ 0x010c67d0
 void hkSimpleMeshShape_s010c6490::calcStatistics(hkStatisticsCollector_s010c6490* c) const
 {
-    c->beginObject("StorageMesh", 1, this);
-    if (m_vertices.m_capacityAndFlags >= 0)
-        c->addArray("Vertices", 1, m_vertices.m_data, m_vertices.m_size << 4, (m_vertices.m_capacityAndFlags & 0x3fffffff) << 4);
-    if (m_triangles.m_capacityAndFlags >= 0)
-        c->addArray("Triangles", 1, m_triangles.m_data, m_triangles.m_size * 0xc,
-                    (m_triangles.m_capacityAndFlags & 0x3fffffff) * 0xc);
-    if (m_materialIndices.m_capacityAndFlags >= 0)
-        c->addArray("MaterialIds", 1, m_materialIndices.m_data, m_materialIndices.m_size,
-                    m_materialIndices.m_capacityAndFlags & 0x3fffffff);
-    c->endObject();
+    int t1005 = (int)this;
+    ((il2c_vc0_s010c67d0*)c)->s1((int)g_014a3e10, 1, t1005);
+    int t1010 = *(int*)((char*)t1005 + 24);
+    if ((t1010 & (-2147483648)) == 0) {
+        int t1016 = ((int)(*(int*)((char*)t1005 + 20))) * 16;
+        ((il2c_vc1_s010c67d0*)c)->s2((int)g_014a3e04, 1, (int)(((int)(*(int*)((char*)t1005 + 16)))), t1016, ((t1010 & 1073741823) * 16));
+    }
+    int t1021 = *(int*)((char*)t1005 + 36);
+    if ((t1021 & (-2147483648)) == 0) {
+        int t1026 = *(int*)((char*)t1005 + 32);
+        ((il2c_vc2_s010c67d0*)c)->s2((int)g_014a3df8, 1, (int)(((int)(*(int*)((char*)t1005 + 28)))), (t1026 * 12), ((t1021 & 1073741823) * 12));
+    }
+    int t1034 = *(int*)((char*)t1005 + 48);
+    if ((t1034 & (-2147483648)) == 0) {
+        int t1037 = t1034 & 1073741823;
+        ((il2c_vc3_s010c67d0*)c)->s2((int)g_014a3dec, 1, (int)(((int)(*(int*)((char*)t1005 + 40)))), (int)(((int)(*(int*)((char*)t1005 + 44)))), t1037);
+    }
+    ((il2c_vc4_s010c67d0*)c)->s6();
 }
 
 // ---- remaining items of slice s010c6490 (moved from match/slices/s010c6490) ----
@@ -7634,31 +8219,38 @@ static __forceinline void hkMonitorStreamAddTimer_s010c6490(const void* tag)
     }
 }
 
+static __forceinline bool IsSegmentPointInside_s010c6490(const hkPlaneShape_s010c6490& shape, const hkShapeRayCastInput_s010c6490& in, float t)
+{
+    hkVector4_s010c6490 position;
+    SetInterpolate_s010c6490(position, in.m_from, in.m_to, t);
+    SetSub_s010c6490(position, position, shape.m_aabbMin);
+    SetAbs_s010c6490(position, position);
+    return (LessEqualMask_s010c6490(position, shape.m_aabbExt) & 0xe) == 0xe;
+}
+
 // @ 0x010c6d90
 hkBool_s010c6490 hkPlaneShape_s010c6490::castRay(const hkShapeRayCastInput_s010c6490& in, hkShapeRayCastOutput_s010c6490& out) const
 {
     hkMonitorStreamAddTimer_s010c6490("TtrcPlane");
-    float f0 = m_plane.x * in.m_from.x + (m_plane.y * in.m_from.y + m_plane.z * in.m_from.z) + m_plane.w;
-    float f1 = m_plane.x * in.m_to.x + (m_plane.y * in.m_to.y + m_plane.z * in.m_to.z) + m_plane.w;
-    if (0.0f <= f0 && f1 < 0.0f) {
-        float t = f0 / (f0 - f1);
-        float t1 = 1.0f - t;
-        float px = t1 * in.m_from.x + t * in.m_to.x;
-        float py = t1 * in.m_from.y + t * in.m_to.y;
-        float pz = t1 * in.m_from.z + t * in.m_to.z;
-        float ax = px - m_aabbMin.x; if (ax < 0) ax = -ax;
-        float ay = py - m_aabbMin.y; if (ay < 0) ay = -ay;
-        float az = pz - m_aabbMin.z; if (az < 0) az = -az;
-        if ((((az < m_aabbExt.z) << 1) | ((ay < m_aabbExt.y) << 2) | ((ax < m_aabbExt.x) * -8) & 0xe) == 0xe) {
-            out.m_hitFraction = t;
-            out.m_normal = m_plane;
-            out.m_shapeKey = 0xffffffff;
-            hkMonitorStreamAddTimer_s010c6490(g_hkTimerEndTag1);
-            return 1;
-        }
-    }
+    do
+    {
+        const float start = StartDistance_s010c6490(in.m_from, m_plane);
+        if (start < 0.0f)
+            break;   // starts behind the plane
+        const float end = PlaneDistanceOf_s010c6490(in.m_to, m_plane);
+        if (end >= 0.0f)
+            break;   // never reaches it
+        const float fraction = start / (start - end);
+        if (!IsSegmentPointInside_s010c6490(*this, in, fraction))
+            break;
+        out.m_hitFraction = fraction;
+        CopyVector_s010c6490(out.m_normal, m_plane);
+        out.m_shapeKey = 0xffffffff;
+        hkMonitorStreamAddTimer_s010c6490(g_hkTimerEndTag1);
+        return true;
+    } while (false);
     hkMonitorStreamAddTimer_s010c6490(g_hkTimerEndTag1);
-    return 0;
+    return false;
 }
 
 // @ 0x010c70a0
@@ -8008,6 +8600,22 @@ class hkMeshShape_s010c8130 : public hkShape_s010c8130 { public:
     const hkMeshMaterial_s010c8130* getMeshMaterial(uint32_t key) const;
 };
 
+static __forceinline void SetVector4_s010c8130(hkVector4_s010c8130& out, float x, float y, float z)
+{
+    out.m_x = x;
+    out.m_y = y;
+    out.m_z = z;
+    out.m_w = 0.0f;
+}
+
+static __forceinline void CopyVector4_s010c8130(hkVector4_s010c8130& out, const hkVector4_s010c8130& v)
+{
+    out.m_x = v.m_x;
+    out.m_y = v.m_y;
+    out.m_z = v.m_z;
+    out.m_w = v.m_w;
+}
+
 // @ 0x010c8560
 uint32_t hkMeshShape_s010c8130::getFirstKey() const
 {
@@ -8063,49 +8671,35 @@ uint32_t hkMeshShape_s010c8130::getNextKey(uint32_t oldKey) const
 // @ 0x010c8700 (hkMeshShape_s010c8130::getChildShape, slot 10)
 const hkShape_s010c8130* hkMeshShape_s010c8130::getChildShape(uint32_t key, char (&buffer)[512]) const
 {
-    const hkMeshShape_s010c8130* self = this;
-    uint32_t bits = (uint32_t)self->m_numBitsForSubpartIndex;
-    const hkMeshShapeSubpart_s010c8130& sp = self->m_subparts.m_data[key >> ((0x20 - bits) & 0x1f)];
-    const uint8_t* idx = (const uint8_t*)sp.m_indexBase + sp.m_indexStriding * ((0xffffffffu >> (bits & 0x1f)) & key);
-    const uint8_t* vbase = (const uint8_t*)sp.m_vertexBase;
-    int32_t stride = sp.m_vertexStriding;
-
-    uint32_t i0, i1, i2;
-    if (sp.m_stridingType == 1) {
-        i0 = ((const uint16_t*)idx)[0];
-        i1 = ((const uint16_t*)idx)[1];
-        i2 = ((const uint16_t*)idx)[2];
+    const int triangleIndex = key & (~0U >> m_numBitsForSubpartIndex);
+    const hkMeshShapeSubpart_s010c8130& part = m_subparts.m_data[key >> (32 - m_numBitsForSubpartIndex)];
+    const float* vertex0;
+    const float* vertex1;
+    const float* vertex2;
+    if (part.m_stridingType == 1) {
+        const uint16_t* indices = (const uint16_t*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
+        vertex0 = (const float*)((const char*)part.m_vertexBase + indices[0] * part.m_vertexStriding);
+        vertex1 = (const float*)((const char*)part.m_vertexBase + indices[1] * part.m_vertexStriding);
+        vertex2 = (const float*)((const char*)part.m_vertexBase + indices[2] * part.m_vertexStriding);
     } else {
-        i0 = ((const uint32_t*)idx)[0];
-        i1 = ((const uint32_t*)idx)[1];
-        i2 = ((const uint32_t*)idx)[2];
+        const uint32_t* indices = (const uint32_t*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
+        vertex0 = (const float*)((const char*)part.m_vertexBase + indices[0] * part.m_vertexStriding);
+        vertex1 = (const float*)((const char*)part.m_vertexBase + indices[1] * part.m_vertexStriding);
+        vertex2 = (const float*)((const char*)part.m_vertexBase + indices[2] * part.m_vertexStriding);
     }
-    const float* v0 = (const float*)(vbase + i0 * stride);
-    const float* v1 = (const float*)(vbase + i1 * stride);
-    const float* v2 = (const float*)(vbase + i2 * stride);
-    float sx = self->m_scaling.m_x, sy = self->m_scaling.m_y, sz = self->m_scaling.m_z;
 
-    hkTriangleShape_s010c8130* tri = (hkTriangleShape_s010c8130*)buffer;
-    if (tri) {
-        // hkTriangleShape_s010c8130(radius): only the refcount, userdata, radius and vptr are written
-        new (tri) hkTriangleShape_s010c8130;
-        tri->m_referenceCount = 1;
-        tri->m_userData = 0;
-        tri->m_radius = self->m_radius;
-    }
-    tri->m_vertices[0].m_z = v0[2] * sz;
-    tri->m_vertices[0].m_x = v0[0] * sx;
-    tri->m_vertices[0].m_y = v0[1] * sy;
-    tri->m_vertices[0].m_w = 0.0f;
-    tri->m_vertices[1].m_x = sx * v1[0];
-    tri->m_vertices[1].m_y = v1[1] * sy;
-    tri->m_vertices[1].m_z = v1[2] * sz;
-    tri->m_vertices[1].m_w = 0.0f;
-    tri->m_vertices[2].m_x = sx * v2[0];
-    tri->m_vertices[2].m_y = v2[1] * sy;
-    tri->m_vertices[2].m_z = v2[2] * sz;
-    tri->m_vertices[2].m_w = 0.0f;
-    return tri;
+    __declspec(align(16)) hkVector4_s010c8130 a;
+    SetVector4_s010c8130(a, vertex0[0] * m_scaling.m_x, vertex0[1] * m_scaling.m_y, vertex0[2] * m_scaling.m_z);
+    __declspec(align(16)) hkVector4_s010c8130 b;
+    SetVector4_s010c8130(b, vertex1[0] * m_scaling.m_x, vertex1[1] * m_scaling.m_y, vertex1[2] * m_scaling.m_z);
+    __declspec(align(16)) hkVector4_s010c8130 c;
+    SetVector4_s010c8130(c, vertex2[0] * m_scaling.m_x, vertex2[1] * m_scaling.m_y, vertex2[2] * m_scaling.m_z);
+
+    hkTriangleShape_s010c8130* shape = new (buffer) hkTriangleShape_s010c8130(m_radius);
+    CopyVector4_s010c8130(shape->m_vertices[0], a);
+    CopyVector4_s010c8130(shape->m_vertices[1], b);
+    CopyVector4_s010c8130(shape->m_vertices[2], c);
+    return shape;
 }
 
 // @ 0x010c8840
@@ -8119,7 +8713,7 @@ uint32_t hkMeshShape_s010c8130::getCollisionFilterInfo(uint32_t key) const
 
 // Local helper compiled with a register convention (ecx = vertex, eax = scaling, esi = aabb).
 // @ 0x010c8860
-static void hkMeshShape_includeVertex(const hkTransform_s010c8130& t, const float* vertex, const hkVector4_s010c8130* scaling, hkAabb_s010c8130* aabb)
+static void hkMeshShape_includeVertex(const hkTransform_s010c8130& t, const float* vertex, hkAabb_s010c8130* aabb, const hkVector4_s010c8130* scaling)
 {
     __declspec(align(16)) hkVector4_s010c8130 scaled;
     scaled.m_x = vertex[0] * scaling->m_x;
@@ -8138,50 +8732,46 @@ static void hkMeshShape_includeVertex(const hkTransform_s010c8130& t, const floa
     aabb->m_max.m_w = (aabb->m_max.m_w > p.m_w) ? aabb->m_max.m_w : p.m_w;
 }
 
-union hkFloatBits_s010c8130 { uint32_t u; float f; };
-
 // @ 0x010c8980
 void hkMeshShape_s010c8130::getAabb(const hkTransform_s010c8130& localToWorld, float tolerance, hkAabb_s010c8130& out) const
 {
-    const hkMeshShape_s010c8130* self = this;
-    hkFloatBits_s010c8130 big, small_;
-    big.u = 0x7f7fffeeu;           // 3.40282e+38 (HK_REAL_MAX, not FLT_MAX)
-    small_.u = 0xff7fffeeu;        // -3.40282e+38
-    out.m_min.m_x = big.f; out.m_min.m_y = big.f; out.m_min.m_z = big.f; out.m_min.m_w = 0.0f;
-    out.m_max.m_x = small_.f; out.m_max.m_y = small_.f; out.m_max.m_z = small_.f; out.m_max.m_w = 0.0f;
+    // 3.40282e+38 is HK_REAL_MAX, not FLT_MAX
+    SetVector4_s010c8130(out.m_min, 3.40282e+38f, 3.40282e+38f, 3.40282e+38f);
+    SetVector4_s010c8130(out.m_max, -3.40282e+38f, -3.40282e+38f, -3.40282e+38f);
 
-    for (int s = 0; s < self->m_subparts.m_size; ++s) {
-        const hkMeshShapeSubpart_s010c8130* sp = (const hkMeshShapeSubpart_s010c8130*)((const uint8_t*)self->m_subparts.m_data + s * 0x30);
-        for (int t = 0; t < sp->m_numTriangles; ++t) {
-            const uint8_t* idx = (const uint8_t*)sp->m_indexBase + sp->m_indexStriding * t;
-            uint32_t i0, i1, i2;
-            if (sp->m_stridingType == 1) {
-                i0 = ((const uint16_t*)idx)[0];
-                i1 = ((const uint16_t*)idx)[1];
-                i2 = ((const uint16_t*)idx)[2];
+    for (int s = 0; s < m_subparts.m_size; ++s) {
+        const hkMeshShapeSubpart_s010c8130& part = m_subparts.m_data[s];
+        for (int t = 0; t < part.m_numTriangles; ++t) {
+            const float* vertex0;
+            const float* vertex1;
+            const float* vertex2;
+            if (part.m_stridingType == 1) {
+                const uint16_t* indices = (const uint16_t*)((const char*)part.m_indexBase + part.m_indexStriding * t);
+                vertex0 = (const float*)((const char*)part.m_vertexBase + indices[0] * part.m_vertexStriding);
+                vertex1 = (const float*)((const char*)part.m_vertexBase + indices[1] * part.m_vertexStriding);
+                vertex2 = (const float*)((const char*)part.m_vertexBase + indices[2] * part.m_vertexStriding);
             } else {
-                i0 = ((const uint32_t*)idx)[0];
-                i1 = ((const uint32_t*)idx)[1];
-                i2 = ((const uint32_t*)idx)[2];
+                const uint32_t* indices = (const uint32_t*)((const char*)part.m_indexBase + part.m_indexStriding * t);
+                vertex0 = (const float*)((const char*)part.m_vertexBase + indices[0] * part.m_vertexStriding);
+                vertex1 = (const float*)((const char*)part.m_vertexBase + indices[1] * part.m_vertexStriding);
+                vertex2 = (const float*)((const char*)part.m_vertexBase + indices[2] * part.m_vertexStriding);
             }
-            const uint8_t* vb = (const uint8_t*)sp->m_vertexBase;
-            int32_t stride = sp->m_vertexStriding;
-            hkMeshShape_includeVertex(localToWorld, (const float*)(vb + i0 * stride), &self->m_scaling, &out);
-            hkMeshShape_includeVertex(localToWorld, (const float*)(vb + i1 * stride), &self->m_scaling, &out);
-            hkMeshShape_includeVertex(localToWorld, (const float*)(vb + i2 * stride), &self->m_scaling, &out);
+            hkMeshShape_includeVertex(localToWorld, vertex0, &out, &m_scaling);
+            hkMeshShape_includeVertex(localToWorld, vertex1, &out, &m_scaling);
+            hkMeshShape_includeVertex(localToWorld, vertex2, &out, &m_scaling);
         }
     }
 
-    // X87-PRECISION: t = tolerance + radius stays unrounded in st(0) for all eight updates.
-    double t = (double)tolerance + (double)self->m_radius;
-    out.m_min.m_x = (float)((double)out.m_min.m_x - t);
-    out.m_min.m_y = (float)((double)out.m_min.m_y - t);
-    out.m_min.m_z = (float)((double)out.m_min.m_z - t);
-    out.m_min.m_w = (float)((double)out.m_min.m_w - t);
-    out.m_max.m_x = (float)(t + (double)out.m_max.m_x);
-    out.m_max.m_y = (float)(t + (double)out.m_max.m_y);
-    out.m_max.m_z = (float)(t + (double)out.m_max.m_z);
-    out.m_max.m_w = (float)(t + (double)out.m_max.m_w);
+    __declspec(align(16)) hkVector4_s010c8130 margin;
+    margin.m_x = margin.m_y = margin.m_z = margin.m_w = tolerance + m_radius;
+    out.m_min.m_x -= margin.m_x;
+    out.m_min.m_y -= margin.m_y;
+    out.m_min.m_z -= margin.m_z;
+    out.m_min.m_w -= margin.m_w;
+    out.m_max.m_x += margin.m_x;
+    out.m_max.m_y += margin.m_y;
+    out.m_max.m_z += margin.m_z;
+    out.m_max.m_w += margin.m_w;
 }
 
 // @ 0x010c8b00
@@ -8210,15 +8800,23 @@ void hkMeshShape_s010c8130::calcStatistics(hkStatisticsCollector_s010c8130* c) c
     c->endObject();
 }
 
+extern "C" unsigned char g_014a3fe4[];
 // @ 0x010c8bc0  hkMeshShape_s010c8130(hkFinishLoadedObjectFlag_s010c8130): vptr 0x014a3fe4
 hkMeshShape_s010c8130::hkMeshShape_s010c8130(hkFinishLoadedObjectFlag_s010c8130 finishLoadedFlag)
-    : hkShape_s010c8130(hkFinishLoadedShapeTag_s010c8130())
 {
-    if (finishLoadedFlag.m_finishing != 0) {
-        // upgrade serialized subparts: material index stride type 0 (invalid) becomes 1
-        for (int i = 0; i < m_subparts.m_size; ++i) {
-            if (m_subparts.m_data[i].m_materialIndexStridingType == 0)
-                m_subparts.m_data[i].m_materialIndexStridingType = 1;
+    *(unsigned short*)((char*)this + 6) = 1;
+    *(int*)(char*)this = (int)g_014a3fe4;
+    if ((*(int*)&finishLoadedFlag) != 0) {
+        int t1005 = 0;
+        if (*(int*)((char*)this + 40) > 0) {
+            int t1006 = 0;
+            do {
+                if (*(unsigned char*)((char*)t1006 + *(int*)((char*)this + 36) + 17) == 0) {
+                    *(unsigned char*)(char*)(t1006 + *(int*)((char*)this + 36) + 17) = 1;
+                }
+                t1005 = t1005 + 1;
+                t1006 = t1006 + 48;
+            } while (t1005 < *(int*)((char*)this + 40));
         }
     }
 }
@@ -8352,17 +8950,14 @@ void hkCylinderShape_s010c8130::calcStatistics(hkStatisticsCollector_s010c8130* 
 // returns 1.0 if nothing rounded up before x reached 1.1.
 float hkFpuRoundingProbe()
 {
-    volatile float x = 0.0f;
-    for (;;) {
-        // fld x; fistp: rounds under the current FPU rounding mode, which is the point of the probe
-        if (X87RoundToInt64(x) != 0) return x;
-        // X87-PRECISION: fst stores the rounded float, but fcomp compares the unrounded
-        // extended sum x + 0.01f against 1.1f (consts @ 0x013eb960, 0x013ef54c).
-        float sum = x + 0.01f;
-        x = sum;
-        if (!(sum < 1.1f)) break;
-    }
-    return 1.0f;                                   // const @ 0x01485720
+    float x = 0.0f;
+    do {
+        // rounds under the current FPU rounding mode, which is the point of the probe (retail: fld; fistp dword)
+        if ((int)X87RoundToInt64(x) != 0)
+            return x;
+        x += 0.01f;
+    } while (x < 1.1f);
+    return 1.0f;
 }
 
 
@@ -8634,3 +9229,169 @@ hkBool_s010c_aa30 hkCollisionFilterList::isCollisionEnabled4(const hkWorldRayCas
 extern "C" const char hkMonitorTimerTtrcBox[] = "TtrcBox";   // 0x014a27c4
 extern "C" char g_14a27e0[] = "TtrcConvexVert";   // 0x014a27e0
 extern "C" float g_15ba31c = 1e-07f;   // 0x015ba31c
+
+// ---- hkConvexTransformShape (vtable 0x014a4134) ----
+extern "C" char g_14a4134[];
+extern "C" char g_13ef094[];
+
+// hkStatisticsCollector vtable slots used by calcStatistics.
+class hkStatisticsCollector_s010ca580 {
+public:
+    virtual void s0();
+    virtual void beginObject(const char* name, int mode, const void* obj);        // +0x04
+    virtual void s2();
+    virtual void addReferencedObject(const char* name, int mode, const void* o);  // +0x0c
+    virtual void s4();
+    virtual void s5();
+    virtual void endObject();                                                     // +0x18
+};
+class hkRefObj_s010ca580 {                          // hkReferencedObject
+public:
+    virtual void* dtor(unsigned int flags);         // +0x00
+    unsigned short m_memSizeAndFlags;               // +0x04
+    unsigned short m_referenceCount;                // +0x06
+};
+struct hkVector4Mem_s010ca580 { float x, y, z, w; };              // unaligned storage
+struct __declspec(align(16)) hkVector4_s010ca580 : public hkVector4Mem_s010ca580 {};
+struct hkCdVertex_s010ca580 { float x, y, z, w; };                // w carries the vertex id
+struct hkShapeRayCastInput_s010ca580 { hkVector4Mem_s010ca580 m_from; hkVector4Mem_s010ca580 m_to; };
+struct hkShapeRayCastOutput_s010ca580 {
+    hkVector4Mem_s010ca580 m_normal;                // +0x00
+    uint32_t m_shapeKey;                            // +0x10
+    float m_hitFraction;                            // +0x14
+};
+// The aligned 0x30-byte ray-cast input that castRay copies and hands to the child.
+struct hkShapeRayCastInputAligned_s010ca580 {
+    hkVector4_s010ca580 m_from;                     // +0x00
+    hkVector4_s010ca580 m_to;                       // +0x10
+    hkVector4_s010ca580 m_extra;                    // +0x20
+};
+// hkShape vtable slots reached through the child shape.
+struct hkShapeChildVtbl_s010ca580 {
+    virtual void  d0();                                                          // +0x00
+    virtual void  d1();                                                          // +0x04
+    virtual void  d2();                                                          // +0x08
+    virtual void  getAabb(const hkTransform_s010c_aa30& t, float tol, hkAabb_s010c_aa30& out);   // +0x0c
+    virtual float getMaximumProjection(const hkVector4_s010ca580& dir) const;    // +0x10
+    virtual hkBool_s010c_aa30 castRay(const hkShapeRayCastInputAligned_s010ca580& in, hkShapeRayCastOutput_s010ca580& out) const;  // +0x14
+    virtual void  d3();                                                          // +0x18
+    virtual void  d4();                                                          // +0x1c
+    virtual void  d5();                                                          // +0x20
+    virtual void  getSupportingVertex(const hkVector4_s010ca580& dir, hkCdVertex_s010ca580& out) const;  // +0x24
+};
+struct hkMemoryVtbl_s010ca580 {
+    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4();
+    virtual void deallocate(void* p, unsigned int size, unsigned int align);     // +0x14
+};
+
+// Transform helpers. Retail evaluates the x87 sums in z, y, x order with the products grouped
+// left-associatively, so the parentheses below reproduce its arithmetic order.
+static __forceinline hkVector4_s010ca580& convexRotateInverse_s010ca580(hkVector4_s010ca580& out, const float* m, const hkVector4_s010ca580& v)
+{
+    float vx = v.x, vy = v.y, vz = v.z;
+    out.x = (vz * m[2] + vy * m[1]) + vx * m[0];
+    out.y = (vz * m[6] + vy * m[5]) + vx * m[4];
+    out.z = (vz * m[10] + vy * m[9]) + vx * m[8];
+    out.w = 0.0f;
+    return out;
+}
+
+static __forceinline void convexInversePosition_s010ca580(hkVector4_s010ca580& out, const float* m, const hkVector4Mem_s010ca580& v)
+{
+    float dx = v.x - m[12];
+    float dy = v.y - m[13];
+    float dz = v.z - m[14];
+    const hkVector4Mem_s010ca580* columns = (const hkVector4Mem_s010ca580*)m;
+    const hkVector4Mem_s010ca580& c0 = columns[0];
+    const hkVector4Mem_s010ca580& c1 = columns[1];
+    const hkVector4Mem_s010ca580& c2 = columns[2];
+    out.x = dx * c0.x + dy * c0.y + dz * c0.z;
+    out.y = dx * c1.x + dy * c1.y + dz * c1.z;
+    out.z = dx * c2.x + dy * c2.y + dz * c2.z;
+    out.w = 0.0f;
+}
+
+// @ 0x010ca580
+void hkConvexTransformShape::calcStatistics(hkStatisticsCollector_s010ca580* c) const
+{
+    c->beginObject("CvxTransform", 1, this);
+    c->addReferencedObject("Child", 1, m_childShape);
+    c->endObject();
+}
+
+// @ 0x010ca5c0
+void* hkConvexTransformShape::scalarDeletingDtor(unsigned int flags)
+{
+    hkRefObj_s010ca580* child = (hkRefObj_s010ca580*)m_childShape;
+    *(void**)this = (void*)g_14a4134;
+    if (child->m_memSizeAndFlags != 0) {
+        if (--child->m_referenceCount == 0)
+            child->dtor(1);
+    }
+    *(void**)this = (void*)g_13ef094;
+    if ((flags & 1) != 0) {
+        hkMemoryVtbl_s010ca580* mem = *(hkMemoryVtbl_s010ca580**)&hkMemory::s_instance;
+        mem->deallocate(this, m_memSizeAndFlags, 0x24);
+    }
+    return this;
+}
+
+// @ 0x010ca630
+void hkConvexTransformShape::getAabb(const hkTransform_s010c_aa30& t, float tol, hkAabb_s010c_aa30& out) const
+{
+    __declspec(align(16)) hkTransform_s010c_aa30 local;
+    ((hkTransform_s00b6_5b10*)&local)->setMul(*(const hkTransform_s00b6_5b10*)&t, *(const hkTransform_s00b6_5b10*)&m_transform);
+    ((hkShapeChildVtbl_s010ca580*)m_childShape)->getAabb(local, tol, out);
+}
+
+// @ 0x010ca760
+hkBool_s010c_aa30 hkConvexTransformShape::castRay(const hkShapeRayCastInput_s010ca580& in, hkShapeRayCastOutput_s010ca580& out) const
+{
+    HK_TIMER_COMMAND_s010cbaa0("TtrcConvTransl");
+
+    hkShapeRayCastInputAligned_s010ca580 local = *(const hkShapeRayCastInputAligned_s010ca580*)&in;
+    const float* m = m_transform.m_col;
+
+    convexInversePosition_s010ca580(local.m_from, m, in.m_from);
+    convexInversePosition_s010ca580(local.m_to, m, in.m_to);
+
+    // Retail gives the returned byte a dword stack slot of its own.
+    __declspec(align(4)) hkBool_s010c_aa30 hit = ((hkShapeChildVtbl_s010ca580*)m_childShape)->castRay(local, out);
+    if (hit.m_bool != 0) {
+        hkVector4Mem_s010ca580 v = out.m_normal;
+        ((hkVector4_s00b6_5b10*)&out.m_normal)->setRotatedDir(*(const hkRotation_s010a6b50*)&m_transform, *(const hkVector4_s00b6_5b10*)&v);
+    }
+
+    HK_TIMER_COMMAND_s010cbaa0(hkMonitorTimerEndTag);
+    return hit;
+}
+
+// @ 0x010ca940
+void hkConvexTransformShape::getSupportingVertex(const hkVector4_s010ca580& dir, hkCdVertex_s010ca580& out) const
+{
+    const float* m = m_transform.m_col;
+
+    hkCdVertex_s010ca580 v;
+    hkVector4_s010ca580 local;
+    ((hkShapeChildVtbl_s010ca580*)m_childShape)->getSupportingVertex(convexRotateInverse_s010ca580(local, m, dir), v);
+
+    // The child's vertex id travels in w as an integer. The volatile accesses keep the original order: the id is
+    // read before the transform, and w is zeroed with the position before the id goes in.
+    const int id = *(const volatile int*)&v.w;
+    hkVector4_s010ca580& o = *(hkVector4_s010ca580*)&out;
+    float t;
+    t = v.z * m[8];
+    t += v.y * m[4];
+    t += v.x * m[0];
+    o.x = t + m[12];
+    t = v.z * m[9];
+    t += v.y * m[5];
+    t += v.x * m[1];
+    o.y = t + m[13];
+    t = v.z * m[10];
+    t += v.y * m[6];
+    t += v.x * m[2];
+    *(volatile float*)&o.z = t + m[14];
+    *(volatile float*)&o.w = 0.0f;
+    *(volatile int*)&out.w = id;
+}

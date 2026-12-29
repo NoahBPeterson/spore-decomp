@@ -15,74 +15,12 @@ namespace audio
 namespace core
 {
 
-// ---------------------------------------------------------------------------
-// 0x0114c2e0 -- format-0 variable-length integer decoder.  The prefix nibble of
-// the first byte selects the byte count (1..5); the payload carries the value
-// and, in the signed form, the sign in its low bit (value = -1 - magnitude).
-// ---------------------------------------------------------------------------
+// 0x0114c2e0 is in _at_0114c2e0.cpp: retail compiled the reader below without seeing its body.
 class Unpack0
 {
 public:
     static int UnpackInt32(const unsigned char* pSrc, unsigned int* pDst);
 };
-
-// @ 0x0114c2e0
-int Unpack0::UnpackInt32(const unsigned char* pSrc, unsigned int* pDst)
-{
-    int v0 = pSrc[0];
-    int magnitude;
-    int sign;
-    int count;
-
-    if (v0 < 0xc0)
-    {
-        magnitude = pSrc[0] >> 1;
-        sign = v0 & 1;
-        count = 1;
-    }
-    else if (v0 < 0xf0)
-    {
-        int v1 = pSrc[1];
-        magnitude = ((((v0 << 8) | v1) >> 1) & 0xffff9fff) + 0x60;
-        sign = v1 & 1;
-        count = 2;
-    }
-    else if (v0 < 0xfc)
-    {
-        int v1 = pSrc[1];
-        int v2 = pSrc[2];
-        magnitude = ((((v0 << 8) | v1) << 8) | v2) & 0xff0fffff;
-        magnitude >>= 1;
-        magnitude += 0x1860;
-        sign = v2 & 1;
-        count = 3;
-    }
-    else if (v0 < 0xff)
-    {
-        int v1 = pSrc[1];
-        int v2 = pSrc[2];
-        int v3 = pSrc[3];
-        magnitude = ((((((v0 << 8) | v1) << 8) | v2) << 8) | v3) & 0x3ffffff;
-        magnitude >>= 1;
-        magnitude += 0x61860;
-        sign = v3 & 1;
-        count = 4;
-    }
-    else
-    {
-        magnitude = (((((pSrc[1] << 8) | pSrc[2]) << 8) | pSrc[3]) << 8) | pSrc[4];
-        sign = 0;
-        count = 5;
-    }
-
-    if (sign != 0)
-    {
-        *pDst = -1 - magnitude;
-        return count;
-    }
-    *pDst = magnitude;
-    return count;
-}
 
 // ---------------------------------------------------------------------------
 // 0x0114c3e0 -- run-length reader over the packed table: a count (signed, so a
@@ -97,8 +35,7 @@ struct BitStreamReader
     /* 0x0c */ uint8_t mbValid;
     /* 0x0d */ uint8_t mPad0d[3];
 
-    explicit BitStreamReader(const unsigned char** ppData)
-        : mppData(ppData), mValue(0), mRemaining(0), mbValid(0) {}
+    BitStreamReader() : mValue(0), mRemaining(0), mbValid(0) {}
 
     int Next();
 };
@@ -106,41 +43,37 @@ struct BitStreamReader
 // @ 0x0114c3e0
 int BitStreamReader::Next()
 {
-    int value;
-    if (mRemaining <= 0)
-    {
-        {
-            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
-            _ReadWriteBarrier();
-            *mppData += used;
+    int v_l4;
+    int t1002 = (int)this;
+    int il2c_f1 = 0;
+    do {
+        if ((int)mRemaining <= 0) {
+            int t1006 = (int)((int (__cdecl*)(...))&Unpack0::UnpackInt32)((unsigned int)(*(int*)(char*)mppData), (unsigned int)(int)&v_l4);
+            *(int*)(char*)mppData += t1006;
+            mRemaining = (int)(((int)(v_l4 + 1)));
+            mbValid = 1;
+            if (v_l4 < 0) {
+                mbValid = 0;
+                mRemaining = (int)(((int)((1) - v_l4)));
+            }
+            if (mbValid == 0) {
+                break;
+            }
+            int t1017 = (int)((int (__cdecl*)(...))&Unpack0::UnpackInt32)((unsigned int)(*(int*)(char*)mppData), (unsigned int)(int)&v_l4);
+            *(int*)(char*)mppData += t1017;
+            mValue += (int)v_l4;
         }
-        mRemaining = value + 1;
-        mbValid = 1;
-        if (value < 0)
-        {
-            mbValid = 0;
-            mRemaining = 1 - value;
+        if (mbValid != 0) {
+            il2c_f1 = 1;
+            break;
         }
-        if (mbValid != 0)
-        {
-            {
-            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
-            _ReadWriteBarrier();
-            *mppData += used;
-        }
-            mValue += value;
-        }
+    } while (0);
+    if (il2c_f1 == 0) {
+        int t1025 = (int)((int (__cdecl*)(...))&Unpack0::UnpackInt32)((unsigned int)(*(int*)(char*)mppData), (unsigned int)(int)&v_l4);
+        *(int*)(char*)mppData += t1025;
+        mValue += (int)v_l4;
     }
-    if (mbValid == 0)
-    {
-        {
-            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
-            _ReadWriteBarrier();
-            *mppData += used;
-        }
-        mValue += value;
-    }
-    --mRemaining;
+    mRemaining -= 1;
     return mValue;
 }
 
@@ -164,53 +97,83 @@ struct SampleRegions
     bool ScanPacked(const unsigned char* pData, unsigned int length);
 };
 
+// One entry of the packed table.
+struct PackedRegion
+{
+    int mStep;
+    int mOffset;
+    int mLength;
+    int mLast;
+};
+
+// The table's four interleaved columns, all read through one cursor.
+struct PackedRegionReader
+{
+    const unsigned char* mpData;
+    BitStreamReader mStep;
+    BitStreamReader mOffset;
+    BitStreamReader mLength;
+    BitStreamReader mLast;
+
+    explicit PackedRegionReader(const unsigned char* pData) : mpData(pData)
+    {
+        mStep.mppData = &mpData;
+        mOffset.mppData = &mpData;
+        mLength.mppData = &mpData;
+        mLast.mppData = &mpData;
+    }
+
+    void Next(PackedRegion& region)
+    {
+        region.mStep = mStep.Next();
+        region.mOffset = mOffset.Next();
+        region.mLength = mLength.Next();
+        region.mLast = mLast.Next();
+    }
+};
+
 // 0x0114c470 -- scan a packed (variable-length encoded) region table.
 // @ 0x0114c470
 bool SampleRegions::ScanPacked(const unsigned char* pData, unsigned int length)
 {
-    const unsigned char* pCur = pData;
-    int target = (int)(length - mBlockSize);
-    if (target <= 0)
-        target = 0;
+    const int limit = (int)length - mBlockSize;
+    const int target = limit > 0 ? limit : 0;
 
-    BitStreamReader r0(&pCur), r1(&pCur), r2(&pCur), r3(&pCur);
-    int step = r0.Next();
-    int offset = r1.Next();
-    int len = r2.Next();
-    int last = r3.Next();
+    PackedRegionReader reader(pData);
+    PackedRegion region;
+    reader.Next(region);
     int base = mStart;
     int pos = 0;
-    int accBase = 0;
     int accOffset = 0;
+    int accBase = 0;
 
-    while (len >= 0)
+    bool result = true;
+    while (region.mLength >= 0)
     {
-        if ((pos <= target && target < pos + len) || last == 1)
+        if ((pos <= target && target < pos + region.mLength) || region.mLast == 1)
         {
-            if (offset == 0)
-                mStart = 0;
-            else
+            if (region.mOffset != 0)
                 mStart = accBase + base;
-            int count = (int)(length - pos);
+            else
+                mStart = 0;
             mBlockPos = pos;
-            if (mBlockSize < count)
-                count = mBlockSize;
-            mTail = (int)(length - count) - pos;
-            mCount = count;
+            const int remaining = (int)length - pos;
+            mCount = remaining < mBlockSize ? remaining : mBlockSize;
+            mTail = (int)length - mCount - pos;
             mOffset = accOffset;
-            mbLast = (last == 1);
+            mbLast = (region.mLast == 1);
         }
-        pos += len;
+        pos += region.mLength;
         if ((int)length < pos)
-            return false;
-        accBase += offset;
-        accOffset += step;
-        step = r0.Next();
-        offset = r1.Next();
-        len = r2.Next();
-        last = r3.Next();
+        {
+            result = false;
+            break;
+        }
+        accOffset += region.mStep;
+        accBase += region.mOffset;
+        reader.Next(region);
     }
-    return true;
+    return result;
 }
 
 } // namespace core

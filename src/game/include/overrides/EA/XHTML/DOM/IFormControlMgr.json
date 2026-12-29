@@ -10,8 +10,58 @@
         "decl": "IFormControlMgr()",
         "replace": "IFormControlMgr() {}",
         "evidence": "retail EA::UTFWinExtras::WinXHTML::WinXHTML (0x00993c10, verified c2force EQUIV) stores the vtable at +0x20c inline with no separate IFormControlMgr constructor call"
+      },
+      {
+        "decl": "virtual int AddRef()",
+        "replace": "virtual int AddRef() = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual int Release()",
+        "replace": "virtual int Release() = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void * AsInterface(EA::COM::InterfaceId)",
+        "replace": "virtual void * AsInterface(EA::COM::InterfaceId) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void CreateFormControl(EA::XHTML::DOM::FormControl *)",
+        "replace": "virtual void CreateFormControl(EA::XHTML::DOM::FormControl *) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void DestroyFormControl(EA::XHTML::DOM::FormControl *)",
+        "replace": "virtual void DestroyFormControl(EA::XHTML::DOM::FormControl *) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void GetFormControlValue(EA::XHTML::DOM::FormControl *, eastl::basic_string<wchar_t, eastl::allocator> &)",
+        "replace": "virtual void GetFormControlValue(EA::XHTML::DOM::FormControl *, eastl::basic_string<wchar_t, eastl::allocator> &) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void SetFormControlValue(EA::XHTML::DOM::FormControl *, wchar_t const *)",
+        "replace": "virtual void SetFormControlValue(EA::XHTML::DOM::FormControl *, wchar_t const *) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void SetFormControlStyle(EA::XHTML::DOM::FormControl *, EA::XHTML::Style::StyleState &)",
+        "replace": "virtual void SetFormControlStyle(EA::XHTML::DOM::FormControl *, EA::XHTML::Style::StyleState &) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void slot_9_GetFormControlSize()",
+        "replace": "virtual void slot_9_GetFormControlSize() = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
+      },
+      {
+        "decl": "virtual void SetFormControlArea(EA::XHTML::DOM::FormControl *, EA::RectT<float> const &)",
+        "replace": "virtual void SetFormControlArea(EA::XHTML::DOM::FormControl *, EA::RectT<float> const &) = 0",
+        "evidence": "the slot is pure in the dev interface and no class but EA::UTFWinExtras::WinXHTML, which overrides it, derives from or creates this interface; nothing defines it, so a non-pure declaration leaves the interface vtable naming a function that does not exist"
       }
     ],
-    "evidence": "declaration overrides only: trivial inline constructor and inherited virtual destructor from EA::COM::IRefCount"
+    "evidence": "declaration overrides only: trivial inline constructor and inherited virtual destructor from EA::COM::IRefCount; pure interface slots"
   }
 }

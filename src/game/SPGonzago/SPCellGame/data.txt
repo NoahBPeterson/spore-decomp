@@ -4,6 +4,9 @@
 015a7c40 gCellAxisZ
 015a7c4c gCellDefaultTransform
 015a7c4c kQuatIdentity
+015a7c50 gBasis_15a7c50_s00e7_94f0
+015a7c54 gBasis_15a7c54_s00e7_94f0
+015a7c58 gBasis_15a7c58_s00e7_94f0
 016b3c04 gCellGame
 016b3c08 gspCellGfx
 016b3c0c gCellUI
@@ -19,6 +22,7 @@
 016b4494 sHashInitFlags
 015a7c34 gCellAxisY
 015a7c1c kQuarterPi
+015a7c20 kHalfPi
 016b4434 gCellNegAxisY
 016b4440 gCellNegAxisYSet
 015a7c24 gAngleUnit
@@ -29,3 +33,11 @@
 01470f1c SP::kFlTwo
 01488874 SP::kEffectFade
 01471064 gk_1471064
+015a7d48 g_cellGame_sAttributes
+015a7e38 Simulator::cCellSerialiazibleData_sAttributes
+015a8448 Simulator::g_cellCollisionSounds
+016b3de8 g_nestMissions
+015a8434 gEggkidArchetype
+014851e8 gFMax
+015fd918 SP::sAppProperties
+016b3ca0 gCellGameBackgroundExtents

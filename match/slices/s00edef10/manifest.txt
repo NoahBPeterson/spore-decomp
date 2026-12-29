@@ -1,18 +1,6 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s00edef10/s00edef10.cpp  ?F070@Ed@@QAEHH@Z          00edf070  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s00edef10/s00edef10.cpp  ?f00edf240@@YIXPAH@Z       00edf240  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?f00edfcc0@@YAXHHHH@Z      00edfcc0  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?f00edfd30@@YA_NPAD0@Z     00edfd30  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s00edef10/s00edef10.cpp  ?f00edfd70@@YA_NHIHPAI@Z   00edfd70  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s00edef10/s00edef10.cpp  ?f00edfda0@@YA_NPAH0@Z     00edfda0  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?FEA0@Ed@@QAE_NPAM0@Z      00edfea0  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?f00edfec0@@YIXH@Z         00edfec0  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?f00edfde0@@YIIH@Z  00edfde0  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?FBF0@Ed@@QAEXPAH@Z  00edfbf0  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?f00edf370@@YA_NHPAHH@Z  00edf370  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?FE10@Ed@@QAEPAXPAHHH@Z  00edfe10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00edef10/s00edef10.cpp  ?F4C0@Ed@@QAEXXZ  00edf4c0  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?f00edf830@@YAXPAXM_N1H0@Z  00edf830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00edef10/s00edef10.cpp  ?FB30@Host@@QAEXHHDH@Z  00edfb30  /O2 /MD /Gy /EHsc /TP /fp:fast /GS-
-slices/s00edef10/s00edef10.cpp  ?f00edf2c0@@YAXHHH@Z  00edf2c0  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00edef10/s00edef10.cpp  ?f00edf3c0@@YAXHHD@Z  00edf3c0  /O2 /MD /Gy /EHsc /TP /fp:fast
+slices/s00edef10/s00edef10.cpp  ?F090@Ed@@QAEXH@Z  00edf090  /O2 /MD /Gy /EHsc /TP /fp:fast
+slices/s00edef10/s00edef10.cpp  ?FEF10@Ed@@QAEXXZ  00edef10  /O2 /MD /Gy /EHsc /TP /fp:fast

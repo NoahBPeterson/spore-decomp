@@ -33,17 +33,52 @@ struct BidiRecord
 }
 namespace EA {
 namespace Text {
-extern const uint32_t gWeakStateActionTable[200] = { 3, 2, 1, 8, 8, 0, 0, 3, 3, 3, 4, 2, 1, 9, 10, 0, 1, 4, 4, 6, 5, 2, 1, 11, 12, 0, 2, 5, 5, 7, 3, 2, 1, 8, 8, 0, 3, 3, 3, 3, 4, 2, 1, 9, 10, 0, 4, 4, 4, 6, 5, 2, 1, 11, 12, 0, 5, 5, 5, 7, 4, 2, 1, 9, 10, 0, 6, 4, 4, 6, 5, 2, 1, 11, 12, 0, 7, 5, 5, 7, 3, 2, 1, 8, 8, 0, 8, 13, 3, 3, 4, 2, 1, 9, 10, 0, 9, 14, 4, 6, 4, 2, 1, 9, 10, 0, 10, 15, 15, 18, 5, 2, 1, 11, 12, 0, 11, 16, 5, 7, 5, 2, 1, 11, 12, 0, 12, 17, 17, 19, 3, 2, 1, 8, 8, 0, 3, 3, 3, 3, 4, 2, 1, 9, 10, 0, 4, 4, 4, 6, 4, 2, 1, 9, 10, 0, 4, 4, 4, 6, 5, 2, 1, 11, 12, 0, 5, 5, 5, 7, 5, 2, 1, 11, 12, 0, 5, 5, 5, 7, 4, 2, 1, 9, 10, 0, 18, 4, 4, 18, 5, 2, 1, 11, 12, 0, 19, 5, 5, 19 };   // 0x0142f670
-}
-}
-namespace EA {
-namespace Text {
-extern const uint32_t gWeakStateTable[1] = { 255 };         // 0x0142f990
-}
-}
-namespace EA {
-namespace Text {
-extern const uint32_t gWeakFinalActionTable[199] = { 255, 255, 255, 243, 242, 242, 240, 240, 240, 255, 255, 255, 255, 244, 242, 242, 240, 240, 511, 255, 255, 255, 255, 241, 242, 241, 240, 240, 511, 255, 255, 255, 255, 243, 242, 240, 240, 240, 240, 255, 255, 255, 255, 244, 242, 240, 240, 240, 511, 255, 255, 255, 255, 241, 242, 240, 240, 240, 511, 15, 15, 15, 15, 68, 2, 511, 0, 0, 511, 15, 15, 15, 15, 17, 2, 511, 0, 0, 511, 255, 255, 255, 255, 243, 242, 243, 511, 240, 240, 255, 255, 255, 255, 244, 242, 243, 511, 240, 511, 255, 255, 255, 255, 244, 242, 244, 511, 511, 244, 255, 255, 255, 255, 241, 242, 243, 511, 240, 511, 255, 255, 255, 255, 241, 242, 241, 511, 511, 241, 15, 15, 15, 63, 51, 2, 0, 0, 0, 0, 15, 15, 15, 63, 4, 2, 0, 0, 0, 271, 15, 15, 15, 15, 68, 2, 0, 0, 0, 271, 15, 15, 15, 63, 1, 2, 0, 0, 0, 271, 15, 15, 15, 15, 17, 2, 0, 0, 0, 271, 255, 255, 255, 255, 244, 242, 244, 240, 240, 244, 255, 255, 255, 255, 241, 242, 241, 240, 240, 241 };   // 0x0142f994
+extern const int gWeakStateTable[20][10] =      // 0x0142f670, next state by state and class
+{
+    { 3, 2, 1, 8, 8, 0, 0, 3, 3, 3 },
+    { 4, 2, 1, 9, 10, 0, 1, 4, 4, 6 },
+    { 5, 2, 1, 11, 12, 0, 2, 5, 5, 7 },
+    { 3, 2, 1, 8, 8, 0, 3, 3, 3, 3 },
+    { 4, 2, 1, 9, 10, 0, 4, 4, 4, 6 },
+    { 5, 2, 1, 11, 12, 0, 5, 5, 5, 7 },
+    { 4, 2, 1, 9, 10, 0, 6, 4, 4, 6 },
+    { 5, 2, 1, 11, 12, 0, 7, 5, 5, 7 },
+    { 3, 2, 1, 8, 8, 0, 8, 13, 3, 3 },
+    { 4, 2, 1, 9, 10, 0, 9, 14, 4, 6 },
+    { 4, 2, 1, 9, 10, 0, 10, 15, 15, 18 },
+    { 5, 2, 1, 11, 12, 0, 11, 16, 5, 7 },
+    { 5, 2, 1, 11, 12, 0, 12, 17, 17, 19 },
+    { 3, 2, 1, 8, 8, 0, 3, 3, 3, 3 },
+    { 4, 2, 1, 9, 10, 0, 4, 4, 4, 6 },
+    { 4, 2, 1, 9, 10, 0, 4, 4, 4, 6 },
+    { 5, 2, 1, 11, 12, 0, 5, 5, 5, 7 },
+    { 5, 2, 1, 11, 12, 0, 5, 5, 5, 7 },
+    { 4, 2, 1, 9, 10, 0, 18, 4, 4, 18 },
+    { 5, 2, 1, 11, 12, 0, 19, 5, 5, 19 },
+};
+extern const int gWeakActionTable[20][10] =     // 0x0142f990, action by state and class: 0x100, deferred class, new class
+{
+    { 0xff, 0xff, 0xff, 0xff, 0xf3, 0xf2, 0xf2, 0xf0, 0xf0, 0xf0 },
+    { 0xff, 0xff, 0xff, 0xff, 0xf4, 0xf2, 0xf2, 0xf0, 0xf0, 0x1ff },
+    { 0xff, 0xff, 0xff, 0xff, 0xf1, 0xf2, 0xf1, 0xf0, 0xf0, 0x1ff },
+    { 0xff, 0xff, 0xff, 0xff, 0xf3, 0xf2, 0xf0, 0xf0, 0xf0, 0xf0 },
+    { 0xff, 0xff, 0xff, 0xff, 0xf4, 0xf2, 0xf0, 0xf0, 0xf0, 0x1ff },
+    { 0xff, 0xff, 0xff, 0xff, 0xf1, 0xf2, 0xf0, 0xf0, 0xf0, 0x1ff },
+    { 0xf, 0xf, 0xf, 0xf, 0x44, 0x2, 0x1ff, 0x0, 0x0, 0x1ff },
+    { 0xf, 0xf, 0xf, 0xf, 0x11, 0x2, 0x1ff, 0x0, 0x0, 0x1ff },
+    { 0xff, 0xff, 0xff, 0xff, 0xf3, 0xf2, 0xf3, 0x1ff, 0xf0, 0xf0 },
+    { 0xff, 0xff, 0xff, 0xff, 0xf4, 0xf2, 0xf3, 0x1ff, 0xf0, 0x1ff },
+    { 0xff, 0xff, 0xff, 0xff, 0xf4, 0xf2, 0xf4, 0x1ff, 0x1ff, 0xf4 },
+    { 0xff, 0xff, 0xff, 0xff, 0xf1, 0xf2, 0xf3, 0x1ff, 0xf0, 0x1ff },
+    { 0xff, 0xff, 0xff, 0xff, 0xf1, 0xf2, 0xf1, 0x1ff, 0x1ff, 0xf1 },
+    { 0xf, 0xf, 0xf, 0x3f, 0x33, 0x2, 0x0, 0x0, 0x0, 0x0 },
+    { 0xf, 0xf, 0xf, 0x3f, 0x4, 0x2, 0x0, 0x0, 0x0, 0x10f },
+    { 0xf, 0xf, 0xf, 0xf, 0x44, 0x2, 0x0, 0x0, 0x0, 0x10f },
+    { 0xf, 0xf, 0xf, 0x3f, 0x1, 0x2, 0x0, 0x0, 0x0, 0x10f },
+    { 0xf, 0xf, 0xf, 0xf, 0x11, 0x2, 0x0, 0x0, 0x0, 0x10f },
+    { 0xff, 0xff, 0xff, 0xff, 0xf4, 0xf2, 0xf4, 0xf0, 0xf0, 0xf4 },
+    { 0xff, 0xff, 0xff, 0xff, 0xf1, 0xf2, 0xf1, 0xf0, 0xf0, 0xf1 },
+};
 }
 }
 namespace EA {
@@ -142,121 +177,6 @@ uint32_t BidiResolveExplicitImpl(uint32_t level, BidiRecord* pRecords, uint32_t 
 }
 }}  // namespace EA::Text
 
-// @ 0x0089e8e0
-namespace EA { namespace Text {
-void BidiResolveWeak(uint32_t level, BidiRecord* pRecords, uint32_t count)
-{
-    int      state    = 2 - (int)((level & 1) != 0);
-    int      runLen   = 0;
-    uint32_t curLevel = 0;
-    uint32_t i        = 0;
-    uint32_t uLevel   = level;
-
-    if (count != 0)
-    {
-        uint32_t* pLevel = &pRecords[0].mLevel;
-        do
-        {
-            uint32_t w         = *pLevel;
-            uint32_t prevLevel = uLevel;
-            bool     runState  = true;
-
-            if ((w & 0xf80) == 0x500)
-            {
-                w = (uint32_t)(uLevel << 12 ^ w) & 0xf000 ^ w;
-                *pLevel = w;
-                runState = false;
-
-                if (runLen + 1 == (int)count && uLevel != level)
-                {
-                    uint32_t t = uLevel & 0x80000001;
-                    if ((int)t < 0)
-                        t = (t - 1 | 0xfffffffe) + 1;
-                    *pLevel = (uint32_t)(((t + 1) * 0x80) ^ w) & 0xf80 ^ w;
-                    state   = (((int)(*pLevel << 20)) >> 27) + state * 10;
-                    runState = true;
-                }
-                else
-                {
-                    bool resolved = false;
-                    if (runLen + 1 < (int)count)
-                    {
-                        prevLevel = (uint32_t)((int)(pLevel[3] << 0x10) >> 0x1c);
-                        if (uLevel != prevLevel && (pLevel[3] & 0xf80) != 0x500)
-                        {
-                            uint32_t hi = prevLevel;
-                            if ((int)prevLevel < (int)uLevel)
-                                hi = uLevel;
-                            uint32_t t = hi & 0x80000001;
-                            if ((int)t < 0)
-                                t = (t - 1 | 0xfffffffe) + 1;
-                            *pLevel = (uint32_t)(((t + 1) & 0x1f) << 7)
-                                    | (uint32_t)((hi & 0xf) << 12) | (w & 0xffff007f);
-                            resolved = true;
-                        }
-                    }
-                    if (!resolved && curLevel != 0)
-                        ++curLevel;
-                }
-            }
-            else
-            {
-                state = (int)((*pLevel << 0x14) >> 0x1b) + state * 10;
-            }
-
-            if (runState)
-            {
-                uint32_t action = gWeakStateActionTable[state];
-                uint32_t act    = (uint32_t)((int)action >> 4) & 0xf;
-                if (act != 0xf)
-                {
-                    uint32_t* p    = (uint32_t*)((char*)pRecords + (i - curLevel) * 0xc);
-                    uint32_t* pEnd = (uint32_t*)((char*)p + curLevel * 0xc);
-                    if (p != pEnd)
-                    {
-                        do
-                        {
-                            p[2] = p[2] & 0xfffff07f | act << 7;
-                            p    = (uint32_t*)((char*)p + 0xc);
-                        } while (p != pEnd);
-                    }
-                    curLevel = 0;
-                }
-                if ((action & 0xf) != 0xf)
-                    *pLevel = *pLevel ^ ((action & 0xf) << 7 ^ *pLevel) & 0xf80;
-                if ((action & 0x100) != 0)
-                    ++curLevel;
-                state  = (int)gWeakStateTable[state];
-                uLevel = prevLevel;
-            }
-
-            ++i;
-            pLevel += 3;
-        } while (i < count);
-    }
-
-    {
-        uint32_t t = uLevel & 0x80000001;
-        if ((int)t < 0)
-            t = (t - 1 | 0xfffffffe) + 1;
-        uint32_t act = (uint32_t)((int)gWeakFinalActionTable[t + state * 10] >> 4) & 0xf;
-        if (act != 0xf)
-        {
-            uint32_t* p    = (uint32_t*)((char*)pRecords + (i - curLevel) * 0xc);
-            uint32_t* pEnd = (uint32_t*)((char*)p + curLevel * 0xc);
-            if (p != pEnd)
-            {
-                do
-                {
-                    p[2] = p[2] & 0xfffff07f | act << 7;
-                    p    = (uint32_t*)((char*)p + 0xc);
-                } while (p != pEnd);
-            }
-        }
-    }
-}
-}}  // namespace EA::Text
-
 // The neutral pass of the Unicode bidirectional algorithm (UAX #9), as in the Unicode reference implementation.
 namespace EA { namespace Text {
 struct BidiRecordBits
@@ -308,6 +228,75 @@ static __forceinline void SetDeferredRun(BidiRecordBits* pRecords, int runLength
         p->mClass = cls;
 }
 }}
+
+// The weak pass, also as in the Unicode reference implementation.
+namespace EA { namespace Text {
+enum { kWeakNoChange = 0xf };           // XX: leaves the class alone
+
+static __forceinline int GetDeferredType(int action) { return (action >> 4) & 0xf; }
+static __forceinline int GetResolvedType(int action) { return action & 0xf; }
+}}
+
+// @ 0x0089e8e0
+namespace EA { namespace Text {
+void BidiResolveWeak(uint32_t baseLevel, BidiRecord* pBidiRecords, uint32_t count)
+{
+    BidiRecordBits* const pRecords = (BidiRecordBits*)pBidiRecords;
+    int      level     = (int)baseLevel;
+    int      state     = (level & 1) ? 1 : 2;
+    int      runLength = 0;
+    uint32_t i         = 0;
+
+    for (; i < count; ++i)
+    {
+        if (pRecords[i].mClass == kBidiBoundary)
+        {
+            pRecords[i].mLevel = level;
+            if (i + 1 == count && level != baseLevel)
+            {
+                pRecords[i].mClass = EmbeddingDirection(level);
+            }
+            else if (i + 1 < count && level != pRecords[i + 1].mLevel && pRecords[i + 1].mClass != kBidiBoundary)
+            {
+                // the last boundary neutral before a level change stands for the end of the run
+                int newLevel = pRecords[i + 1].mLevel;
+                if (level > newLevel)
+                    newLevel = level;
+                pRecords[i].mClass = EmbeddingDirection(newLevel);
+                pRecords[i].mLevel = newLevel;
+                level = pRecords[i + 1].mLevel;
+            }
+            else
+            {
+                if (runLength)
+                    ++runLength;
+                continue;
+            }
+        }
+
+        const int cls    = pRecords[i].mClass;
+        const int action = gWeakActionTable[state][cls];
+        const int clsRun = GetDeferredType(action);
+        if (clsRun != kWeakNoChange)
+        {
+            SetDeferredRun(pRecords, runLength, i, clsRun);
+            runLength = 0;
+        }
+
+        const int clsNew = GetResolvedType(action);
+        if (clsNew != kWeakNoChange)
+            pRecords[i].mClass = clsNew;
+        if (action & kActionIncrement)
+            ++runLength;
+
+        state = gWeakStateTable[state][cls];
+    }
+
+    const int clsRun = GetDeferredType(gWeakActionTable[state][EmbeddingDirection(level)]);
+    if (clsRun != kWeakNoChange)
+        SetDeferredRun(pRecords, runLength, i, clsRun);
+}
+}}  // namespace EA::Text
 
 // @ 0x0089eb00
 namespace EA { namespace Text {

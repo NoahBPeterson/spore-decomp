@@ -16,3 +16,5 @@
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?ProcessRequest@HttpHandler2@@QAE_NPAUResourceRequest@@_N@Z  008fdd10  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?RemoveJobFor@HttpHandler2@@QAE_NPAUResourceRequest@@@Z  008fdc00  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?CheckInit@HttpHandler2@@QAE_NXZ  008fdb70  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?CalculateCacheTimeout@HttpHandler2@@QAEJPAUHeaderSet@@@Z  008fd790  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?HandleMessage@IMsgSub@@QAE_NIPAUJobMsg@@@Z  008fe0c0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

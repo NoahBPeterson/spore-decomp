@@ -16,15 +16,18 @@
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01168730@Snd@@YAXPAUResampler@1@H@Z  01168730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01168960@Snd@@YAXPAUResampler@1@EH@Z  01168960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?ResolveSource@cHeightCodec@@QAEHXZ  01168330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01167190@@YAXPAMPBM0@Z  01167190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  _FUN_01167cf0  01167cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ??_GcHeightBlock@@UAEPAXI@Z  011680b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ??_GcHeightCodec@@UAEPAXI@Z  01168420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Close_116b6a0@@YAXPAUReader@@@Z  0116b6a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Pull_116b740@@YAHPAUReader@@HHPAH@Z  0116b740  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Close_116b7a0@@YAXPAUReader@@@Z  0116b7a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Pull_116b880@@YAHPAUReader@@HHPAH@Z  0116b880  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116b920@@YAXPAUReader@@PAUPatch@@@Z  0116b920  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Close_116bb00@@YAXPAUReader@@@Z  0116bb00  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116bb20@@YAXPAUReader@@PAUPatch@@@Z  0116bb20  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116bdb0@@YAXPAUReader@@PAUPatch@@@Z  0116bdb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Pull_116be60@@YAHPAUReader@@HHPAH@Z  0116be60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116bed0@@YAXPAUReader@@PAUPatch@@@Z  0116bed0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116c010@@YAXPAUReader@@PAUPatch@@@Z  0116c010  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116c0c0@@YAXPAUReader@@PAUPatch@@@Z  0116c0c0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -36,3 +39,17 @@
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Pull_116c060@@YAHPAUReader@@HHPAH@Z  0116c060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116b7c0@@YAXPAUReader@@PAUPatch@@@Z  0116b7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Pull_116bba0@@YAHPAUReader@@HHPAH@Z  0116bba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ??1HELPER_CMpegLayer3Base@core@audio@rw@@QAE@XZ  0116c390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Dequantize@HELPER_CMpegLayer3Base@core@audio@rw@@QAEXHHPAM@Z  0116c3c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?ScalarDeletingDtor@CMpegLayer3_s011700e0@@QAEPAXE@Z  011700e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01170500@CMpegBase@@QAEXXZ  01170500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01170510@CMpegBase@@QAEHXZ  01170510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01170540@CMpegBase@@QAEXXZ  01170540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?ScalarDeletingDtor2@CMpegBase@@QAEPAXE@Z  01170570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116c170@@YAXPAUReader@@PAUPatch@@@Z  0116c170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ??0HELPER_CMpegLayer3Base_s0116c330@@QAE@XZ  0116c330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Imdct36X4@CMpegLayer3Base@core@audio@rw@@QAEXHHPAM@Z  011467f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Antialias@HELPER_CMpegLayer3Base_s0116dd70@@QAEXHHPAM@Z  0116e250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Hybrid@cMpegHybridDecoder@core@audio@rw@@QAEXHHPAM@Z  0116fc20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Decode@cHeightCodec@@QAEHI@Z  01168190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reorder@HELPER_CMpegLayer3Base_s0116dd70@@QAEXHHPAM0@Z  0116dd70  /O2 /MD /Gy /TP /Isrc/game/include

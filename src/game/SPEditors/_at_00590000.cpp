@@ -44,6 +44,14 @@ inline uint32_t HashOf(uint64_t k) { return (uint32_t)k; }
 
 // ---------------------------------------------------------------------------------------------
 // EASTL stand-ins of slice s00593840
+struct PoolRehashPolicy {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+    int GetBucketCount(int nElementCount);   // 0x009213C0
+    void GetRehashRequired(unsigned char* out, int buckets, int elements, int adding);   // 0x00921440
+};
+#include "item_hash_table.h"
 namespace eastl {
 
 class allocator_s0059_3840 { public:
@@ -133,136 +141,10 @@ void list_s0059_3840<T>::remove(const T& value)
     }
 }
 
-template <typename T, typename Node>
-struct hashtable_iterator {
-    Node*  mpNode;
-    Node** mpBucket;
-    hashtable_iterator() {}
-    hashtable_iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
-    explicit hashtable_iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
-    void increment()
-    {
-        mpNode = mpNode->mpNext;
-        while (mpNode == 0)
-            mpNode = *++mpBucket;
-    }
-    void increment_bucket()
-    {
-        ++mpBucket;
-        while (*mpBucket == 0)
-            ++mpBucket;
-        mpNode = *mpBucket;
-    }
-    hashtable_iterator& operator++() { increment(); return *this; }
-    bool operator!=(const hashtable_iterator& x) const { return mpNode != x.mpNode; }
-    bool operator==(const hashtable_iterator& x) const { return mpNode == x.mpNode; }
-    T* operator->() const { return &mpNode->mValue; }
-};
-
-struct true_type {};
-
-struct prime_rehash_policy_s0059_3840 {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    uint32_t mnNextResize;
-    struct RehashResult { bool first; uint32_t second; };
-    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);  // 0x00921440
-};
-
-class fixed_hashtable_allocator { public:
-    struct Link { Link* mpNext; };
-    Link* mpHead;              // +0x00
-    Link* mpNext;              // +0x04
-    void* mpPoolBegin;         // +0x08
-    void* mpCapacity;          // +0x0c
-    size_t mnNodeSize;         // +0x10
-    void* mpBucketBuffer;      // +0x14
-    void* allocate(size_t)
-    {
-        Link* pLink = mpHead;
-        if (pLink)
-            mpHead = pLink->mpNext;
-        else {
-            size_t nSize = mnNodeSize;
-            pLink = (Link*)operator new[](nSize, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
-        }
-        return pLink;
-    }
-    void deallocate(void* p)
-    {
-        if (p != mpBucketBuffer) {
-            if ((p >= mpPoolBegin) && (p < mpCapacity)) {
-                ((Link*)p)->mpNext = mpHead;
-                mpHead = (Link*)p;
-            } else
-                operator delete[](p);
-        }
-    }
-};
-
 template <typename K, typename V>
 struct pair {
     K first;
     V second;
-};
-
-template <typename Value>
-struct hash_node_s0059_3840 {
-    Value mValue;
-    hash_node_s0059_3840* mpNext;
-};
-
-template <typename Value, typename Allocator, typename HashCode = uint32_t>
-class hashtable_s0059_3840 {
-public:
-    typedef hash_node_s0059_3840<Value> node_type;
-    typedef hashtable_iterator<Value, node_type> iterator;
-    struct insert_return_type { iterator first; bool second; insert_return_type() {} insert_return_type(const iterator& i, bool b) : first(i), second(b) {} insert_return_type(node_type* pNode, node_type** pBucket, bool b) : first(pNode, pBucket), second(b) {} };
-
-    uint32_t            mHashCodeBase;     // +0x00 (empty functor bases)
-    node_type**         mpBucketArray;     // +0x04
-    uint32_t            mnBucketCount;     // +0x08
-    uint32_t            mnElementCount;    // +0x0c
-    prime_rehash_policy_s0059_3840 mRehashPolicy;     // +0x10
-    Allocator           mAllocator;        // +0x1c
-
-    static uint32_t hash_of(const Value& v) { return HashOf(v.first); }
-
-    iterator begin()
-    {
-        iterator i(mpBucketArray);
-        if (!i.mpNode)
-            i.increment_bucket();
-        return i;
-    }
-    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
-
-    template <typename Key>
-    __declspec(noinline) iterator find(const Key& k)
-    {
-        const uint32_t n = HashOf(k) % mnBucketCount;
-        node_type* const pNode = DoFindNode(mpBucketArray[n], k);
-        return pNode ? iterator(pNode, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
-    }
-    template <typename Key>
-    node_type* DoFindNode(node_type* pNode, const Key& k)
-    {
-        for (; pNode; pNode = pNode->mpNext) {
-            if (k == pNode->mValue.first)
-                return pNode;
-        }
-        return 0;
-    }
-
-    node_type** DoAllocateBuckets(uint32_t n);
-    void DoFreeBuckets(node_type** pBucketArray, uint32_t n)
-    {
-        if (n > 1)
-            mAllocator.deallocate(pBucketArray);
-    }
-    void DoRehash(uint32_t nNewBucketCount);
-    node_type* DoAllocateNode(const Value& value);
-    insert_return_type DoInsertValue(const Value& value, true_type);
 };
 
 template <typename Value, typename Allocator, typename HashCode>
@@ -368,8 +250,11 @@ inline void iter_swap(T* a, T* b)
     *b = temp;
 }
 
+// The classes of the iterator tags only matter for their size: the tag is an empty argument.
+struct reverse_tag_base {};
+struct reverse_tag : reverse_tag_base {};
 template <typename T>
-void reverse_impl(T* first, T* last)
+void reverse_impl(T* first, T* last, reverse_tag)
 {
     for (; first < --last; ++first)
         eastl::iter_swap(first, last);
@@ -534,7 +419,12 @@ struct prime_rehash_policy_s0059_5320 {
     float mfGrowthFactor;
     uint32_t mnNextResize;
     struct RehashResult { bool first; uint32_t second; };
-    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);  // 0x00921440
+    __forceinline RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd)  // 0x00921440
+    {
+        RehashResult result;
+        ((PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)&result, nBucketCount, nElementCount, nElementAdd);
+        return result;
+    }
 };
 
 template <typename Value>
@@ -787,10 +677,8 @@ typedef eastl::hashtable_s0059_5320<eastl::pair<uint64_t, bool>, eastl::fixed_ha
 typedef eastl::hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, eastl::allocator_s0059_5320> ItemCountMap;
 namespace eastl {
 template <>
-__forceinline void hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, allocator_s0059_5320, uint32_t>::DoFreeNodes(node_type** pBucketArray, uint32_t n)
-{
-    ((::C_005941f0*)this)->FUN_005941f0((::node_005941f0**)pBucketArray, n);
-}
+void hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, allocator_s0059_5320, uint32_t>::DoFreeNodes(
+    node_type** pBucketArray, uint32_t n);  // 0x007611f0, non-fixed allocator
 template <>
 __forceinline void hashtable_s0059_5320<pair<uint64_t, bool>, fixed_hashtable_allocator_s0059_5320, uint32_t>::DoFreeNodes(node_type** pBucketArray, uint32_t n)
 {
@@ -1013,7 +901,7 @@ void ReadItemList(ISerializer_s0059_3840* s, eastl::list_s0059_3840<ItemId>& ite
 }
 
 // @ 0x00595000 ??$reverse_impl@
-template void eastl::reverse_impl<ItemId>(ItemId*, ItemId*);
+template void eastl::reverse_impl<ItemId>(ItemId*, ItemId*, eastl::reverse_tag);
 
 // @ 0x005950c0
 bool cCollectableItems::IsItemVisible(uint64_t id)
@@ -1063,8 +951,7 @@ bool cCollectableItems::FindBestItem(uint64_t* out)
     for (cItemSetNode* node = mItemSetAnchor.mpNodeLeft; node != (cItemSetNode*)&mItemSetAnchor; node = RBTreeIncrement(node)) {
         ItemVector& items = node->mValue;
         if (IsItemUnlocked(items.mpEnd[-1])) {
-            const int count = (int)(items.mpEnd - items.mpBegin);
-            for (int i = 0; i < count; ++i) {
+            for (int i = 0, count = (int)(items.mpEnd - items.mpBegin); i < count; ++i) {
                 uint64_t id = items.mpBegin[i];
                 ItemLevelMap::iterator it = mItemLevels.find(id);
                 if (it != mItemLevels.end()) {
@@ -1100,6 +987,8 @@ template <> __forceinline void ValueType<unsigned __int64>::ToString(String8* te
 {
     FormatUInt64(*(eastl::basic_string<char, eastl::allocator>*)text, (void*)value);
 }
+template <> bool ValueType<int>::sbWritesType = false;               // 0x015d8b4e
+template <> bool ValueType<bool>::sbWritesType = false;              // 0x015d8b53
 template <> bool ValueType<unsigned char>::sbWritesType = false;     // 0x015d8b4f
 template <> bool ValueType<unsigned __int64>::sbWritesType = false;  // 0x015d8b52
 }
@@ -1161,6 +1050,14 @@ public:
     AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    T** AsPPTypeParam() {
+        if (mpObject) {
+            T* old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
 };
@@ -1178,12 +1075,7 @@ struct fixed_pool_base {
         ((::FixedPool*)this)->init((unsigned char*)pMemory, memorySize, nodeSize, alignment, alignmentOffset);
     }
 };
-} struct PoolRehashPolicy {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    uint32_t mnNextResize;
-    int GetBucketCount(int nElementCount);   // 0x009213C0
-}; namespace SP { using ::PoolRehashPolicy;
+} namespace SP { using ::PoolRehashPolicy;
 
 template <int kNodeSize, int kNodeCount, int kBucketCount, int kPoolOffset>
 struct fixed_hash_map_storage {
@@ -1233,6 +1125,56 @@ template struct fixed_hash_map_storage<0x30, 0x100, 0x101, 0x43c>;
 template struct fixed_hash_map_storage<0x18, 0x100, 0x101, 0x43c>;
 // @ 0x00595f20 ??0?$fixed_hash_map_storage@$0BI@$0EA@$0EB@$0BDM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0x18, 0x40, 0x41, 0x13c>;
+}  // namespace SP
+
+// Lookup and insert of the cCollectableItems item flag map (hash_map<uint64_t, bool>).
+struct HKey { uint32_t a, b; };
+struct HNode_s00595ff0 {
+    HKey key;
+    bool value;                 // +0x08
+};
+struct HIter {
+    HNode_s00595ff0* node;
+    void** bucket;
+    HIter() {}
+    HIter(const HIter& o) { node = o.node; bucket = o.bucket; }
+};
+struct HashMapBase {
+    uint32_t pad0;
+    HNode_s00595ff0** mBuckets;   // +0x04
+    uint32_t mBucketCount;        // +0x08
+    HIter find(const HKey& k);    // 0x00a7bf40, defined in Swarm/_at_00a70000.cpp
+};
+struct FlagPair_s00595ff0 {
+    HKey key;
+    int value;
+    int pad;
+};
+struct InsertTag_s00595ff0 {};
+struct InsertResult_s00595ff0 {
+    HIter first;
+    bool second;
+    InsertResult_s00595ff0() {}
+};
+struct C_00594d50 : HashMapBase {
+    // Returns pair<iterator, bool>; written with the hidden return pointer as a parameter so it can reuse
+    // the slot find() filled, as retail does.
+    void FUN_00594d50(InsertResult_s00595ff0* out, const FlagPair_s00595ff0& value, InsertTag_s00595ff0 tag);   // 0x00594d50
+};
+
+// @ 0x00595ff0
+extern "C" bool* __fastcall FUN_00595ff0(C_00594d50* self, int edx_unused, const HKey* key)
+{
+    InsertResult_s00595ff0 result;
+    new (&result.first) HIter(self->find(*key));
+    if (result.first.node == self->mBuckets[self->mBucketCount]) {
+        FlagPair_s00595ff0 value = { *key, 0, 0 };
+        self->FUN_00594d50(&result, value, InsertTag_s00595ff0());
+    }
+    return &result.first.node->value;
+}
+
+namespace SP {
 // @ 0x00596060 ??0?$fixed_hash_map_storage@$0M@$07$08$0FM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0xc, 8, 9, 0x5c>;
 // @ 0x005961e0 ??0?$fixed_hash_map_storage@$0BI@$03$04$0EM@@SP@@QAE@II@Z
@@ -1251,20 +1193,30 @@ void cItemFlagMapHolder::Destroy()
     mMap.reset_buckets();
 }
 
-struct cItemRow { uint64_t mItemId; uint32_t mParentIndex; uint32_t pad; char data[0x1d8 - 0x10]; };
+struct cItemRow {
+    uint32_t mGroupId;
+    uint32_t mItemId;
+    uint32_t pad;
+    uint32_t mParentIndex;
+    char data[0x1d8 - 0x10];
+};
 class cItemTable {
 public:
     virtual int AddRef();
     virtual int Release();
     char pad_4[0x98 - 4];
-    cItemRow* mRowsBegin;   // +0x98
-    cItemRow* mRowsEnd;     // +0x9c
+    struct RowList {
+        cItemRow* mpBegin;
+        cItemRow* mpEnd;
+        uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+        const cItemRow& operator[](uint32_t i) const { return mpBegin[i]; }
+    } mRows;  // +0x98
 };
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 class cResourceManager {
 public:
     virtual void _v0(); virtual void _v1(); virtual void _v2();
-    virtual bool GetResource(const ResourceKey& key, EA::AutoRefCount<cItemTable>* pResource, int, int, int, int);
+    virtual bool GetResource(const ResourceKey& key, cItemTable** pResource, int, int, int, int);
 };
 
 class cCollectableItems_s0059_5320 {
@@ -1284,14 +1236,15 @@ void cCollectableItems_s0059_5320::RebuildItemLevels(const ResourceKey& key)
     levels.mnElementCount = 0;
 
     EA::AutoRefCount<cItemTable> table;
-    if (((SP::cResourceManager*)::SP::ResourceManager())->GetResource(key, &table, 0, 0, 0, 0)) {
+    SP::cResourceManager* resources = (SP::cResourceManager*)::SP::ResourceManager();
+    if (resources->GetResource(key, table.AsPPTypeParam(), 0, 0, 0, 0)) {
         EA::AutoRefCount<cItemTable> rows(table);
-        const uint32_t count = (uint32_t)(rows->mRowsEnd - rows->mRowsBegin);
-        for (uint32_t i = 0; i < count; ++i) {
-            const cItemRow& row = rows->mRowsBegin[i];
-            const uint64_t id = row.mItemId;
+        for (uint32_t i = 0, count = rows->mRows.size(); i < count; ++i) {
+            const cItemRow& row = rows->mRows[i];
+            const uint64_t id = ((uint64_t)row.mGroupId << 32) | row.mItemId;
             if (mStaticItemInfos.find(id) != mStaticItemInfos.end()) {
-                if (row.mParentIndex >= count || rows->mRowsBegin[row.mParentIndex].mItemId != row.mItemId || i < row.mParentIndex) {
+                if (row.mParentIndex >= count || row.mItemId != rows->mRows[row.mParentIndex].mItemId ||
+                    i < row.mParentIndex) {
                     ItemCountMap::iterator it = levels.find(id);
                     if (it != levels.end())
                         ++it->second;
@@ -1315,6 +1268,8 @@ template void eastl::fixed_vector_base<uint64_t>::clear();
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 template <typename T, int N> struct vector_s0047_3e40 { void resize(unsigned int n, const T& value); };
 extern "C" void FUN_0048c790(int, int, int) throw(...);
+struct cRefCounted;
+struct RefPtrVec { __declspec(noalias) void DoInsertValue(cRefCounted** position, cRefCounted** value); };   // 0x00454EE0
 namespace mig59e360 {
 
 struct ResourceKey59e360 { uint32_t instanceID, typeID, groupID; };
@@ -1358,6 +1313,14 @@ public:
             DoInsertValue(mpEnd, value);
     }
 };
+class cSPEditorBlock59e360;
+template <>
+__forceinline SP::EA::AutoRefCount<cSPEditorBlock59e360>* vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> >::DoInsertValue(
+    SP::EA::AutoRefCount<cSPEditorBlock59e360>* position, const SP::EA::AutoRefCount<cSPEditorBlock59e360>& value)
+{
+    ((RefPtrVec*)this)->DoInsertValue((cRefCounted**)position, (cRefCounted**)&value);
+    return position;
+}
 template <>
 __forceinline void vector59e360<int>::resize(unsigned int n, const int& value)
 {
@@ -1502,7 +1465,8 @@ bool cSPEditorAppEconomy59e360::CanAffordBlock(cSPEditorBlock59e360* block)
 // @ 0x0059e8d0
 bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
 {
-    if (!CanAfford(0, CountPileWeight((cSPEditorBlock_s0049_0a70 *)block, 2)))
+    int cost = CountPileWeight((cSPEditorBlock_s0049_0a70 *)block, 2);
+    if (!CanAfford(0, cost))
         return false;
 
     vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> > blocks;
@@ -1533,7 +1497,9 @@ bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
         return false;
     if (limited && !CanAfford(4, CeilToInt(complexity)))
         return false;
-    return CanAfford(5, numBlocks);
+    if (!CanAfford(5, numBlocks))
+        return false;
+    return true;
 }
 
 // @ 0x0059eb40
@@ -1671,6 +1637,8 @@ struct CPL {
     void SetFlag(bool value);
     virtual bool func24h();
 };
+class cSPUILayoutManager;
+namespace SPUIHelpers { cSPUILayoutManager * GetLayoutManager(); }
 struct cSPUIPropertyLayout_s0082_8010 { void SetAutoUpdateInterval(float seconds); };
 
 namespace mig599040 {
@@ -1713,45 +1681,107 @@ void cSpaceInventory599040::FUN_00599460()
     ((CPL*)this)->CPL::func24h();
 }
 
+struct il2c_vc0_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53();
+    virtual void s54(int);
+};
+struct il2c_vc2_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc4_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc5_s005995d0 {
+    virtual void s0();
+};
+struct il2c_vc6_s005995d0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00810620_s005995d0 { int FUN_00810620(unsigned int); };
+struct C_00828250_s005995d0 { bool FUN_00828250(); };
 // @ 0x005995d0
 bool cSpaceInventory599040::FUN_005995d0()
 {
-    bool ok = FUN_00828250();
-    if (!ok)
-        return false;
-
-    void* root = mLayout.FindWindowByID(0, 1);
-    if (root) {
-        ((CPL*)this)->SetFlag(false);
-        if (mpA8) {
-            void** vt = *(void***)mpA8;
-            ((void(__thiscall*)(void*, int, int))vt[0x7c / 4])(mpA8, 1, 0);
+    int t1029;
+    int t1003 = (int)this;
+    bool t1007 = ((C_00828250_s005995d0*)this)->FUN_00828250();
+    if (t1007 != 0) {
+        int t1010 = t1003 + 12;
+        int t1012 = (int)((cSPUILayout*)t1010)->FindWindowByID(0, true);
+        if (t1012 != 0) {
+            ((CPL*)t1003)->SetFlag(false);
+            int t1020 = *(int*)&mpA8;
+            if (t1020 != 0) {
+                ((il2c_vc0_s005995d0*)t1020)->s31(1, 0);
+            }
+            ((il2c_vc1_s005995d0*)((int)((C_00810620_s005995d0*)(((int)SPUIHelpers::GetLayoutManager())))->FUN_00810620(95787254)))->s54(t1012);
+            int t1042 = (int)((il2c_vc2_s005995d0*)t1012)->s14();
+            *(float*)((char*)t1003 + 120) = (float)(*(float*)t1042);
+            *(float*)((char*)t1003 + 124) = (float)(*(float*)((char*)t1042 + 4));
+            *(float*)((char*)t1003 + 128) = (float)(*(float*)((char*)t1042 + 8));
+            *(float*)((char*)t1003 + 132) = (float)(*(float*)((char*)t1042 + 12));
+            int t1046 = (int)((cSPUILayout*)t1010)->FindWindowByID(53595150, true);
+            if (t1046 != 0) {
+                int t1052 = (int)((il2c_vc3_s005995d0*)t1046)->s14();
+                *(float*)((char*)t1003 + 136) = (float)(*(float*)t1052);
+                *(float*)((char*)t1003 + 140) = (float)(*(float*)((char*)t1052 + 4));
+                *(float*)((char*)t1003 + 144) = (float)(*(float*)((char*)t1052 + 8));
+                *(float*)((char*)t1003 + 148) = (float)(*(float*)((char*)t1052 + 12));
+            }
+            int t1056 = (int)((cSPUILayout*)t1010)->FindWindowByID(53595151, true);
+            if (t1056 != 0) {
+                int t1062 = (int)((il2c_vc4_s005995d0*)t1056)->s14();
+                *(float*)((char*)t1003 + 152) = (float)(*(float*)t1062);
+                *(float*)((char*)t1003 + 156) = (float)(*(float*)((char*)t1062 + 4));
+                *(float*)((char*)t1003 + 160) = (float)(*(float*)((char*)t1062 + 8));
+                *(float*)((char*)t1003 + 164) = (float)(*(float*)((char*)t1062 + 12));
+            }
         }
-        cSPUILayoutManager599040* manager = (cSPUILayoutManager599040*)SPUIHelpers::GetLayoutManager();
-        void* world = manager->GetWorldMainWindow(0x5b598f6);
-        ((void(__thiscall*)(void*, void*))(*(void***)world)[0xd8 / 4])(world, root);
-
-        mArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)root)[0x38 / 4])(root));
-
-        void* titleWindow = mLayout.FindWindowByID(0x331cc0e, 1);
-        if (titleWindow)
-            mTitleArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)titleWindow)[0x38 / 4])(titleWindow));
-
-        void* descWindow = mLayout.FindWindowByID(0x331cc0f, 1);
-        if (descWindow)
-            mDescriptionArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)descWindow)[0x38 / 4])(descWindow));
+        int t1066 = (int)((cSPUILayout*)t1010)->FindWindowByID(109106496, true);
+        int t1069 = *(int*)&mpA8;
+        if (t1066 != t1069) {
+            if (t1066 != 0) {
+                ((il2c_vc5_s005995d0*)t1066)->s0();
+            }
+            *(int*)&mpA8 = t1066;
+            if (t1069 != 0) {
+                ((il2c_vc6_s005995d0*)t1069)->s1();
+            }
+        }
     }
-
-    void* window = mLayout.FindWindowByID(0x680d540, 1);
-    void* old = mpA8;
-    if (window != old) {
-        if (window)
-            ((void(__thiscall*)(void*))(*(void***)window)[0])(window);
-        mpA8 = window;
-        if (old)
-            ((void(__thiscall*)(void*))(*(void***)old)[1])(old);
-    }
-    return ok;
+    return t1007;
 }
 
 class IWindow599040 { public: void* unused; };
@@ -1820,22 +1850,16 @@ bool RefPair59d300::Equals(const RefPair59d300& o) const
 // @ 0x005966e0
 // @ 0x005968b0
 // @ 0x00596900
-// @ 0x00596a30
-// @ 0x00596b70
-// @ 0x00596be0
 // @ 0x00596e40
-// @ 0x00596e60
 // @ 0x00596fc0
 // @ 0x00597060
 // @ 0x005970d0
 // @ 0x00597230
 // @ 0x00597290
 // @ 0x005973a0
-// @ 0x00597410
 // @ 0x00597650
-// @ 0x005976d0
 // @ 0x00597910
-// @ 0x00597a20
+// 0x00597a20
 // @ 0x00597b80
 // @ 0x00597e00
 

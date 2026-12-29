@@ -270,14 +270,6 @@ cSPSkinPaintClearEffect::cSPSkinPaintClearEffect(cSPSkinPaintClearDescription* d
 {
 }
 
-// Creates the effect of a description. The name is inferred.
-// @ 0x0052e560
-cSPSkinPaintClearEffect* CreateClearEffect(cSPSkinPaintClearDescription* desc)
-{
-    ScratchSlots<1>();
-    return new ("Swarm", 0, 0, 0, 0) cSPSkinPaintClearEffect(desc);
-}
-
 // @ 0x0052e620 ?SetParams@cSPSkinPaintClearEffect
 void cSPSkinPaintClearEffect::SetParams(void* a, void* b, void* c) {}
 // @ 0x0052e630 ?Bind@cSPSkinPaintClearEffect
@@ -354,7 +346,7 @@ struct cSPSkinPaintDistributeDescription : EA::Swarm::cDescription {   // 0x54
     virtual void Dummy();
 };
 
-// @ 0x0052ea60 ??0cSPSkinPaintDistributeDescription
+// (0x0052ea60 lives in src/game; the body stays here for the callers below)
 inline cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription()
 {
 }
@@ -370,14 +362,6 @@ void DestroyDistributeDescription(cSPSkinPaintDistributeDescription* d)
 
 void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistributeDescription* d);   // 0x005300d0
 void WriteDistributeDescription(IStream* stream, cSPSkinPaintDistributeDescription* d);              // 0x00530310
-
-// @ 0x0052e9d0 ?ReadDistributeDescriptionCommand
-cSPSkinPaintDistributeDescription* ReadDistributeDescriptionCommand(IStream* stream, int version)
-{
-    cSPSkinPaintDistributeDescription* const p = new ("Swarm", 0, 0, 0, 0) cSPSkinPaintDistributeDescription();
-    ReadDistributeDescription(stream, version, p);
-    return p;
-}
 
 // @ 0x0052ec20 ?WriteDistributeDescriptionCommand
 void WriteDistributeDescriptionCommand(cSPSkinPaintDistributeDescription* d, IStream* stream)
@@ -509,30 +493,6 @@ struct cSPSkinPaintDistributeRegionCommand : EA::ArgScript::cCommandT<cSPSkinPai
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
 }  // namespace
-
-extern const char* kDistributeParticleKeyword;      // "particle"
-extern const char* kDistributeParticlesKeyword;     // "particleSelect"
-extern const char* kDistributeSpacingKeyword;       // "spacing"
-extern const char* kDistributeLimitKeyword;         // "limit"
-extern const char* kDistributeRegionKeyword;        // "region"
-
-// @ 0x0052ec40 ?OnRegister@cSPSkinPaintDistributeEffectCommand@
-void cSPSkinPaintDistributeEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
-{
-    mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
-    cBlockCommandBase::OnRegister(parser, state);
-    SetChildState(this);
-    AddCommand(kDistributeParticleKeyword,
-               new ("ArgScript/SPSkinPaintDistributeParticle", 0, 0, 0, 0) cSPSkinPaintDistributeParticleCommand());
-    AddCommand(kDistributeParticlesKeyword,
-               new ("ArgScript/SPSkinPaintDistributeParticles", 0, 0, 0, 0) cSPSkinPaintDistributeParticlesCommand());
-    AddCommand(kDistributeSpacingKeyword,
-               new ("ArgScript/SPSkinPaintDistributeSpacing", 0, 0, 0, 0) cSPSkinPaintDistributeSpacingCommand());
-    AddCommand(kDistributeLimitKeyword,
-               new ("ArgScript/SPSkinPaintDistributeLimit", 0, 0, 0, 0) cSPSkinPaintDistributeLimitCommand());
-    AddCommand(kDistributeRegionKeyword,
-               new ("ArgScript/SPSkinPaintDistributeRegion", 0, 0, 0, 0) cSPSkinPaintDistributeRegionCommand());
-}
 
 // @ 0x0052ef40 ?Execute@cSPSkinPaintDistributeParticleCommand@
 void cSPSkinPaintDistributeParticleCommand::Execute(EA::ArgScript::cArguments& args)

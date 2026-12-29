@@ -11,6 +11,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/cBoundingBox.h"
 #include "EA/Swarm/cDecal.h"
+#include "cSPTransform.h"
 #include "EA/Swarm/cIRenderer.h"
 #include "EA/Swarm/cITextureParticleRenderer.h"
 #include "EA/Swarm/tDecalType.h"
@@ -75,10 +76,11 @@ extern void* gVtblSurfaceDecalsEx2;     // 0x01457d60
 
 extern Matrix33 gIdentity33;         // 0x01677818
 
+namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }
 struct IntrusiveList {
   IntrusiveList* mNext;  // +0x00
   IntrusiveList* mPrev;  // +0x04
-  ~IntrusiveList();      // 0x00620230
+  ~IntrusiveList() { ((eastl::StoredList_00a66170*)this)->~StoredList_00a66170(); }   // 0x00620230
 };
 
 struct VertexLayout {
@@ -200,6 +202,17 @@ struct HashIterator {
   HashNode** mBucket;                  // +0x04
 };
 
+struct HKey { uint32_t a, b; };
+struct HIter {
+  void* node;
+  void** bucket;
+  HIter() {}
+  HIter(const HIter& o) { node = o.node; bucket = o.bucket; }
+};
+struct HashMapBase {
+  HIter find(const HKey& k);  // 0x00a7bf40
+};
+
 struct HashTable {
   uint32_t mUnused;                    // +0x00
   HashNode** mBuckets;                 // +0x04
@@ -214,7 +227,6 @@ struct HashTable {
   HashNode* DoFindNode(HashNode* node, const uint32_t* key);
   HashNode* DoAllocateNode(const uint32_t* key);
   SurfaceDecalQuadSet** MapInsert(const EA::Swarm::cIRenderer::cDrawInfo& info); // 0x00a810a0
-  HashIterator* MapFind(HashIterator* out, const EA::Swarm::cIRenderer::cDrawInfo& info); // 0x00a7bf40
 };
 
 inline HashNode* HashTable::DoFindNode(HashNode* node, const uint32_t* key) {
@@ -609,28 +621,88 @@ InsertResult* HashTable::Insert(InsertResult* out, const uint32_t* key,
   out->mFlag = 0;
   return out;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00a80d10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00a80d10 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_01457d60[];
+extern "C" unsigned char g_01457d64[];
+struct C_007611f0_s00a80d10 { void FUN_007611f0(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1012;
+        int t1013;
+        int t1019;
+        t1012 = (int)(*(int*)((char*)this + 8));
+        t1013 = (int)(*(int*)((char*)this + 4));
+        ((C_007611f0_s00a80d10*)((int)this))->FUN_007611f0((unsigned int)(t1013), (unsigned int)(t1012));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
+            t1019 = (int)(*(int*)((char*)((int)this) + 4));
+            operator delete[]((void *)t1019);
+        }
+    }
+};
+struct il2c_m2_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1023;
+        t1023 = (int)(*(int*)((char*)this));
+        if (t1023 != (int)0) {
+            if ((int)*(int*)((char*)(t1023) - 4) != (int)0) {
+                operator delete[]((void *)t1023);
+            }
+        }
+    }
+};
+struct il2c_m3_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1027;
+        t1027 = (int)(*(int*)((char*)this));
+        if (t1027 != (int)0) {
+            if ((int)*(int*)((char*)(t1027) - 4) != (int)0) {
+                operator delete[]((void *)t1027);
+            }
+        }
+    }
+};
+struct il2c_m4_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1031;
+        t1031 = (int)(*(int*)((char*)this));
+        if (t1031 != (int)0) {
+            ((il2c_vc0_s00a80d10*)(t1031))->s1();
+        }
+    }
+};
+struct il2c_m5_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1037;
+        t1037 = (int)(*(int*)((char*)this));
+        if (t1037 != (int)0) {
+            ((il2c_vc1_s00a80d10*)(t1037))->s0();
+        }
+    }
+};
 // @ 0x00a80d10
 void cSurfaceDecalManager::Destroy()
 {
-  mVtbl0 = &gVtblSurfaceDecalsEx;
-  mVtbl4 = &gVtblSurfaceDecalsEx2;
-  mDecals.~IntrusiveList();
-  mQuadSets.~IntrusiveList();
-
-  mHash.DoFreeNodes(mHash.mBuckets, mHash.mBucketCount);
-  mHash.mElementCount = 0;
-  if (mHash.mBucketCount > 1)
-    operator delete[](mHash.mBuckets);
-
-  FreeArray(mArray70);
-  FreeArray(mArray58);
-
-  if (mRenderer != 0)
-    mRenderer->Release();
-  if (mSurface != 0)
-    mSurface->Release();
-  mVtbl4 = &(*(void**)kRefCountBaseVtbl);
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_01457d64;
+    *(int*)((char*)t1002 + 4) = (int)g_01457d60;
+    ((eastl::StoredList_00a66170*)(t1002 + 172))->~StoredList_00a66170();
+    ((eastl::StoredList_00a66170*)(t1002 + 164))->~StoredList_00a66170();
+    ((il2c_m1_00a80d10*)((int)(t1002 + 132)))->f_s00a80d10();
+    ((il2c_m2_00a80d10*)((int)(t1002 + 112)))->f_s00a80d10();
+    ((il2c_m3_00a80d10*)((int)(t1002 + 88)))->f_s00a80d10();
+    ((il2c_m4_00a80d10*)((int)(t1002 + 20)))->f_s00a80d10();
+    ((il2c_m5_00a80d10*)((int)(t1002 + 16)))->f_s00a80d10();
+    *(int*)((char*)t1002 + 4) = (int)g_013ef094;
 }
 
 static inline DecalCell** CopyDecalPtrs(DecalCell** first, DecalCell** last, DecalCell** dst)
@@ -644,37 +716,82 @@ static inline void CopyBackwardDecalPtrs(DecalCell** first, DecalCell** last, De
   memmove(dst - (last - first), first, (const char*)last - (const char*)first);
 }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00a80dd0 {
+    __forceinline void f_s00a80dd0() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x00a80dd0
 void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
 {
-  if (mEnd != mCap) {
-    DecalCell** v = value;
-    if (v >= pos && v < mEnd)
-      ++v;
-    if (mEnd != 0)
-      *mEnd = mEnd[-1];
-    CopyBackwardDecalPtrs(pos, mEnd - 1, mEnd);
-    *pos = *v;
-    ++mEnd;
-    return;
-  }
-
-  size_t oldSize = (size_t)(mEnd - mBegin);
-  size_t n = (oldSize > 0) ? (2 * oldSize) : 1;
-  DecalCell** newBuf = n
-      ? static_cast<DecalCell**>(operator new[](
-            n * sizeof(DecalCell*), "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1))
-      : 0;
-  DecalCell** insertPos = CopyDecalPtrs(mBegin, pos, newBuf);
-  if (insertPos != 0)
-    *insertPos = *value;
-  DecalCell** newEnd = CopyDecalPtrs(pos, mEnd, insertPos + 1);
-  FreeArray(mBegin);
-  mBegin = newBuf;
-  mEnd = newEnd;
-  mCap = newBuf + n;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)((int)value + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
+    }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_00a80dd0*)t1003)->f_s00a80dd0();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
 struct IDecalManager_00a80ee0 {
@@ -862,10 +979,9 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
   }
 
   HashTable* table = &mHash;
-  HashIterator it;
-  table->MapFind(&it, info);
+  HIter it = ((HashMapBase*)table)->find(*(const HKey*)&info);
 
-  if (it.mNode == table->mBuckets[table->mBucketCount]) {
+  if (it.node == table->mBuckets[table->mBucketCount]) {
     // not found: create the quad set and register it
     void* quadMem = operator new[](sizeof(SurfaceDecalQuadSet), kSurfaceDecalsTag, 0, 0, 0, 0);
     SurfaceDecalQuadSet* quadSet = quadMem ? static_cast<SurfaceDecalQuadSet*>(quadMem)->BaseCtor() : 0;
@@ -880,7 +996,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
     *slot = quadSet;
     cell->mState = quadSet;
   } else {
-    cell->mState = it.mNode->mValue;
+    cell->mState = ((HashNode*)it.node)->mValue;
   }
 
   // notify the renderer if the surface quad has not been created yet
@@ -888,11 +1004,9 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
   if (rend != 0 && cell->mState->mRenderIndex < 0) {
     if (rend->CreateSet(cell->mState, info, &cell->mState->mRenderIndex)) {
       mRenderer->SetVisible(cell->mState->mRenderIndex, 1);
-      mRenderer->SetBounds(
-          cell->mState->mRenderIndex,
-          &EA::Swarm::cBoundingBox(kFloatZero, kFloatZero, kFloatZero,
-                                   DAT_01485720, DAT_01485720, DAT_01485720),
-          0.0f);
+      ISurfaceRenderer* renderer = mRenderer;
+      EA::Swarm::cBoundingBox bounds(kFloatZero, kFloatZero, kFloatZero, DAT_01485720, DAT_01485720, DAT_01485720);
+      renderer->SetBounds(cell->mState->mRenderIndex, &bounds, 0.0f);
       mRenderer->GetVertexLayout(0, &cell->mState->mLayout);
     }
   }
@@ -910,7 +1024,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
     }
   }
 
-  cell->mDecal.mTransform = xform;
+  *(cSPTransform*)&cell->mDecal.mTransform = *(const cSPTransform*)&xform;
   cell->mDecal.mTurns = scale;
   cell->mLastModCount = 0xffff;
   cell->mSurfaceOffset = info.mSortOffset;

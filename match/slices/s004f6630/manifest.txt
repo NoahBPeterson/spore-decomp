@@ -3,7 +3,6 @@ slices/s004f6630/s004f6630.cpp  ?reserve@Elem16Vector@@QAEXI@Z  004f6630  /Od /O
 slices/s004f6630/s004f6630.cpp  ??AUIntMap@@QAEAAUElem16Vector@@ABI@Z  004f6720  /Od /Ob1 /MD /Gy /TP
 slices/s004f6630/s004f6630.cpp  ?unique@@YAPAVKey@ResourceMan@EA@@PAV123@0@Z  004f6830  /Od /Ob1 /MD /Gy /TP
 slices/s004f6630/s004f6630.cpp  ?find@string16@@QBEI_WI@Z  004f6ab0  /Od /Ob1 /MD /Gy /TP
-slices/s004f6630/s004f6630.cpp  ?sort@@YAXPAVKey@ResourceMan@EA@@0@Z  004f6b70  /Od /Ob1 /MD /Gy /TP
 slices/s004f6630/s004f6630.cpp  ?adjacent_find@@YAPAVKey@ResourceMan@EA@@PAV123@0@Z  004f6c30  /Od /Ob1 /MD /Gy /TP
 slices/s004f6630/s004f6630.cpp  ??0Elem16Vector@@QAE@ABU0@@Z  004f6cc0  /Od /Ob1 /MD /Gy /TP
 slices/s004f6630/s004f6630.cpp  ?DoInsertValue@UIntMap@@QAE?AUMapIterator@@U2@ABUvalue_type@@Utrue_type@@@Z  004f6d60  /Od /Ob1 /MD /Gy /TP

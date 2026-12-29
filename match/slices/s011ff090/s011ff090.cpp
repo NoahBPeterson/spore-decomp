@@ -1,6 +1,7 @@
 // Slice s011ff090 -- RenderWare 4 core, VC .NET 2003 (cl 13.10) /GL+/LTCG.
 // 0x011ff090-0x0120000b: keyframe-array interpolation / quaternion-slerp kernels of the
-// rw animation format-blend code, plus the small registration / format-stride helpers.
+// rw animation format-blend code, plus the registered-state lookup (the registration
+// and format-stride helpers are in src/game/RenderWare/_at_011f0000.cpp).
 //
 // POLICY (symbols/renderware4_core.txt): RenderWare 4 core is equivalence-only -- the
 // functions that make calls cannot reproduce the original single-object bytes, because the
@@ -77,15 +78,6 @@ static __forceinline float divss(float x, float y)
 // 0x0171e268: array of registered state pointers, 0x0171e2a8: its count.
 extern void* g_stateTable_171e268[16];   // 0x0171e268
 extern int   g_stateCount_171e2a8;       // 0x0171e2a8
-
-// ---- format descriptor (the stride/compression table the helpers read) ----------------
-struct FormatDesc {
-    u32 mFlag_0;      // +0x00
-    u32 mStride1_4;   // +0x04
-    u32 mStride2_8;   // +0x08
-    u32 mStride3_c;   // +0x0c
-    u32 mStride4_10;  // +0x10
-};
 
 // ======================================================================================
 // 0x011ff090: 2D format blend.  The low byte of countA/countC is the number of quaternion
@@ -295,25 +287,99 @@ static void SlerpQuat4(float* r, const float* aIn, const float* bIn, float t, fl
 // 0x011ff680: blend an array of quaternions (low byte of count) then lerp the scalar tail
 // (high byte of count).  dst=arg0, a=arg1, b=arg2, count=arg3, t=arg4 (float).
 // ======================================================================================
-// @ 0x011ff680
-void BlendQuatArray2(float* dst, const float* a, const float* b, u32 count, float t)
+struct BlendCounts
 {
-    u32 n = count & 0xff;
-    if (n != 0) {
-        float cb = fcos32(g_cosBound_171e248);
-        do {
-            SlerpQuat4(dst, a, b, t, cb);
-            dst += 4; a += 4; b += 4;
-        } while (--n);
-    }
+    u8 m_quats;     // +0x00
+    u8 m_floats;    // +0x01
+    u8 m_pad[2];    // +0x02
+};
+
+// Scalar and lane helpers for four floats held in one SSE register (every lane carries the same value for scalars).
+union Access { __m128 v; float f[4]; };
+static __forceinline float Lane0(__m128 v) { Access a; a.v = v; return a.f[0]; }
+static __forceinline __m128 Splat(float f) { return _mm_set_ps1(f); }
+#define LANE(v, i) _mm_shuffle_ps((v), (v), (i) * 0x55)
+static __forceinline __m128 Sin4(const __m128& v) { return Splat((float)sin((double)Lane0(v))); }
+static __forceinline __m128 Cos4(const __m128& v) { return Splat((float)cos((double)Lane0(v))); }
+static __forceinline __m128 ACos4(const __m128& v) { return Splat((float)acos((double)Lane0(v))); }
+static __forceinline bool Greater(const __m128& a, const __m128& b) { return Lane0(a) > Lane0(b); }
+static __forceinline __m128 Dot4(const __m128& a, const __m128& b)
+{
+    return _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(LANE(a, 0), LANE(b, 0)), _mm_mul_ps(LANE(a, 1), LANE(b, 1))),
+                                 _mm_mul_ps(LANE(a, 2), LANE(b, 2))), _mm_mul_ps(LANE(a, 3), LANE(b, 3)));
+}
+// v / |v|: rsqrt estimate with two Newton-Raphson steps
+static __forceinline __m128 Normalize4(__m128 v)
+{
+    __m128 sq = _mm_mul_ps(v, v);
+    __m128 s = _mm_add_ps(sq, _mm_shuffle_ps(sq, sq, 0x0e));
+    s = _mm_add_ps(s, _mm_shuffle_ps(s, s, 0x01));
+    s = _mm_shuffle_ps(s, s, 0x00);
+    const __m128 one = Splat(1.0f);
+    const __m128 half = Splat(0.5f);
+    __m128 r = _mm_rsqrt_ps(s);
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    return _mm_mul_ps(v, r);
+}
+// Shortest-path slerp; a normalised lerp when the quaternions are closer than the limit.
+static __forceinline void Slerp4(__m128& result, const __m128& qa, const __m128& q1, const __m128& t, const __m128& cosLimit)
+{
+    __m128 q0 = qa;
+    __m128 dot = Dot4(q0, q1);
+    if (Greater(Splat(0.0f), dot))
     {
-        u32 m = (count >> 8) & 0xff;
-        if (m != 0) {
-            do {
-                *dst = (*b - *a) * t + *a;
-                ++a; ++b; ++dst;
-            } while (--m);
+        q0 = _mm_mul_ps(q0, Splat(-1.0f));
+        dot = _mm_sub_ps(_mm_setzero_ps(), dot);
+    }
+    if (Greater(dot, cosLimit))
+    {
+        __m128 d;
+        if (Greater(Dot4(q0, q1), Splat(0.0f)))
+            d = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(q1, q0), t), q0);
+        else
+            d = _mm_add_ps(_mm_mul_ps(_mm_add_ps(q1, q0), _mm_sub_ps(_mm_setzero_ps(), t)), q0);
+        result = Normalize4(d);
+        return;
+    }
+    const __m128 angle = ACos4(dot);
+    const __m128& p0 = _mm_mul_ps(q0, _mm_div_ps(Sin4(_mm_mul_ps(_mm_sub_ps(Splat(1.0f), t), angle)), Sin4(angle)));
+    const __m128& p1 = _mm_mul_ps(q1, _mm_div_ps(Sin4(_mm_mul_ps(t, angle)), Sin4(angle)));
+    result = _mm_add_ps(p0, p1);
+}
+
+// @ 0x011ff680
+void BlendQuatArray2(float* dst, const float* a, const float* b, BlendCounts counts, float t)
+{
+    __m128* qo = (__m128*)dst;
+    const __m128* qa = (const __m128*)a;
+    const __m128* qb = (const __m128*)b;
+    const u32 quats = counts.m_quats;
+    if (quats != 0)
+    {
+        const __m128 tv = Splat(t);
+        const __m128 cosLimit = Cos4(Splat(g_cosBound_171e248));
+        for (u32 i = quats; i != 0; --i)
+        {
+            __m128 q;
+            Slerp4(q, *qa, *qb, tv, cosLimit);
+            *qo = q;
+            ++qo;
+            ++qa;
+            ++qb;
         }
+    }
+    const float* from = (const float*)qa;
+    const float* to = (const float*)qb;
+    float* out = (float*)qo;
+    u32 floats = counts.m_floats;
+    while (floats != 0)
+    {
+        *out = (*to - *from) * t + *from;
+        ++out;
+        ++from;
+        ++to;
+        --floats;
     }
 }
 
@@ -324,230 +390,50 @@ void BlendQuatArray2(float* dst, const float* a, const float* b, u32 count, floa
 // When *arg4 != 0 the function returns immediately.  Otherwise it advances past the count
 // byte of arg5 (desc) and blends low-byte quaternions + high-byte scalars into arg0.
 // ======================================================================================
-// @ 0x011ffb60
-void BlendKeyframeQuatArray(float* dst, void** frames, int off, float time, const int* flagPtr,
-                            const u32* desc)
+// Key format of a track: what one key holds.
+struct BlendFormat
 {
-    const float* a = (const float*)frames[0];
-    const float* b = (const float*)frames[1];
-    float t = (time - *(const float*)((const char*)a + off)) /
-              (*(const float*)((const char*)b + off) - *(const float*)((const char*)a + off));
-    u32 packed = desc[2];
-
-    if (*flagPtr == 0) {
-        u32 n = packed & 0xff;
-        if (n != 0) {
-            float cb = fcos32(g_cosBound_171e2ec);
-            do {
-                SlerpQuat4(dst, a, b, t, cb);
-                dst += 4; a += 4; b += 4;
-            } while (--n);
-        }
-        packed = (packed >> 8) & 0xff;
-        if (packed != 0) {
-            do {
-                *dst = (*b - *a) * t + *a;
-                ++a; ++b; ++dst;
-            } while (--packed);
-        }
-    }
-}
-
-// ======================================================================================
-// 0x011ff9f0: register a state object pointer in the global table if not already present.
-// Returns true when it was appended, false when the pointer is already registered or the
-// table is full.
-// ======================================================================================
-// @ 0x011ff9f0
-int RegisterState(void* p)
-{
-    int count = g_stateCount_171e2a8;
-    if (count < 16) {
-        int i;
-        for (i = 0; i < count; ++i) {
-            if (*(int*)g_stateTable_171e268[i] == *(int*)p) return 0;
-        }
-        g_stateTable_171e268[count] = p;
-        g_stateCount_171e2a8 = count + 1;
-        return 1;
-    }
-    return 0;
-}
-
-// ======================================================================================
-// 0x011ffa40: find the registered state object whose first dword equals id.  Returns the
-// pointer or 0.
-// ======================================================================================
-// @ 0x011ffa40
-void* FindState(int id)
-{
-    int count = g_stateCount_171e2a8;
-    int i;
-    for (i = 0; i < count; ++i) {
-        if (*(int*)g_stateTable_171e268[i] == id) return g_stateTable_171e268[i];
-    }
-    return 0;
-}
-
-// ======================================================================================
-// 0x011ffa70: element size = (format >> 8 & 0xff) * 8, but only while the descriptor's
-// second stride field is below 4.
-// ======================================================================================
-// @ 0x011ffa70
-u32 FormatSize8(u32 fmt, const FormatDesc* d)
-{
-    u32 r = 0;
-    if (d->mStride1_4 < 4) r = ((fmt >> 8) & 0xff) * 8;
-    return r;
-}
-
-// ======================================================================================
-// 0x011ffa90: call the two per-element decompression callbacks over a run of elements.
-// The low byte of sel drives the callback at desc+0x28 with stride desc+8; the high byte
-// drives desc+0x2c with stride desc+4.  (arg1 is the base pointer, arg3 the descriptor.)
-// ======================================================================================
-struct FormatCallbacks {
-    u32 mField_0;     // +0x00
-    u32 mStride1_4;   // +0x04
-    u32 mStride2_8;   // +0x08
-    u32 mStride3_c;   // +0x0c
-    u32 mStride4_10;  // +0x10
-    u32 pad_14[5];    // +0x14 .. +0x24
-    void (__cdecl* mpDecode0_28)(void*);   // +0x28
-    void (__cdecl* mpDecode1_2c)(void*);   // +0x2c
+    u32 m_pad[2];           // +0x00
+    BlendCounts m_counts;   // +0x08
 };
 
-// @ 0x011ffa90
-void DecodeRun(void* base, u32 sel, FormatCallbacks* d)
+// Time stamp stored inside a key frame at the format's time offset.
+static __forceinline float KeyTime(const void* key, int off) { return *(const float*)((const char*)key + off); }
+// @ 0x011ffb60
+void BlendKeyframeQuatArray(float* dst, void** frames, int off, float time, const int* flagPtr,
+                            const BlendFormat* desc)
 {
-    for (u32 i = (u8)sel; i != 0; --i) {
-        d->mpDecode0_28(base);
-        base = (char*)base + d->mStride2_8;
+    const BlendCounts counts = desc->m_counts;
+    const float t = (time - KeyTime(frames[0], off))
+                    / (KeyTime(frames[1], off) - KeyTime(frames[0], off));
+    const float* a = (const float*)frames[0];
+    const float* b = (const float*)frames[1];
+    if (*flagPtr == 0)
+    {
+        const u32 quats = counts.m_quats;
+        if (quats != 0)
+        {
+            const __m128 tv = Splat(t);
+            const __m128 cosLimit = Cos4(Splat(g_cosBound_171e2ec));
+            for (u32 i = quats; i != 0; --i)
+            {
+                __m128 q;
+                Slerp4(q, *(const __m128*)a, *(const __m128*)b, tv, cosLimit);
+                *(__m128*)dst = q;
+                a += 4;
+                b += 4;
+                dst += 4;
+            }
+        }
+        u32 floats = counts.m_floats;
+        while (floats != 0)
+        {
+            *dst = (*b - *a) * t + *a;
+            ++a;
+            ++b;
+            ++dst;
+            --floats;
+        }
     }
-    for (u32 j = ((sel & 0xff00) >> 8); j != 0; --j) {
-        d->mpDecode1_2c(base);
-        base = (char*)base + d->mStride1_4;
-    }
-}
-
-// ======================================================================================
-// 0x011ffae0: largest relevant stride of the descriptor, selected by the low/high byte of
-// the selector.
-// ======================================================================================
-// @ 0x011ffae0
-u32 SelectMaxStride(u32 sel, u32 /*unused*/, const FormatDesc* d)
-{
-    u32 r = 0;
-    union { u32 value; u8 counts[4]; } selected;
-    selected.value = sel;
-    if (selected.counts[1] != 0) r = d->mStride1_4;
-    if ((sel & 0xff) != 0) {
-        if (r <= d->mStride2_8) r = d->mStride2_8;
-    }
-    return r;
-}
-
-// ======================================================================================
-// 0x011ffb00: element size for a two-dimensional count, aligned up to the chosen stride
-// (plus the header size 4 or 0xc selected by bit 0 of flags).
-// ======================================================================================
-// @ 0x011ffb00
-u32 FormatSizeAligned(u32 sel, u32 flags, const FormatDesc* d)
-{
-    u32 align = 0;
-    if ((sel & 0xff00) != 0) align = d->mStride1_4;
-    if ((sel & 0xff) != 0) {
-        if (align <= d->mStride2_8) align = d->mStride2_8;
-    }
-    u32 size = (sel >> 8 & 0xff) * d->mStride1_4 + (sel & 0xff) * d->mStride2_8;
-    if (flags & 1) {
-        size += 0xc;
-        return (align + size - 1) & ~(align - 1);
-    }
-    size += 4;
-    return (align + size - 1) & ~(align - 1);
-}
-
-// ======================================================================================
-// 0x011fff10: element size = (format >> 8 & 0xff) * 0x18, only while the descriptor's
-// second stride field is below 4.
-// ======================================================================================
-// @ 0x011fff10
-u32 FormatSize24(u32 fmt, const FormatDesc* d)
-{
-    u32 r = 0;
-    if (d->mStride1_4 < 4) r = ((fmt >> 8) & 0xff) * 0x18;
-    return r;
-}
-
-// ======================================================================================
-// 0x011fff30: run the per-element callbacks once for the first axis and three times for the
-// second axis of the descriptor.
-// ======================================================================================
-// @ 0x011fff30
-void DecodeRun3(void* base, u32 sel, FormatCallbacks* d)
-{
-    void* p = base;
-    if ((sel & 0xff) != 0) {
-        d->mpDecode0_28(p);
-        p = (char*)p + d->mStride2_8;
-    }
-    union { u32 whole; u8 byte[4]; } sb;
-    sb.whole = sel;
-    if (sb.byte[1] != 0) {   // second selector byte
-        d->mpDecode1_2c(p);
-        p = (char*)p + d->mStride1_4;
-        d->mpDecode1_2c(p);
-        d->mpDecode1_2c((char*)p + d->mStride1_4);
-    }
-}
-
-// ======================================================================================
-// 0x011fff80: largest relevant stride, with the header size 0x10 substituted when the
-// descriptor's first field is non-null.
-// ======================================================================================
-// @ 0x011fff80
-u32 SelectMaxStride16(u32 sel, u32 /*unused*/, const FormatDesc* d)
-{
-    u32 r = 0;
-    if ((u8)((u16)sel >> 8) != 0) {
-        r = 0x10;
-        if (d->mFlag_0 != 0) r = d->mStride3_c;
-    }
-    if ((sel & 0xff) != 0) {
-        if (r <= d->mStride4_10) r = d->mStride4_10;
-    }
-    return r;
-}
-
-// ======================================================================================
-// 0x011fffb0: element size for the 3-wide second axis, aligned up like 0x011ffb00.
-// ======================================================================================
-// @ 0x011fffb0
-u32 FormatSizeAligned3(u32 sel, u32 flags, const FormatDesc* d)
-{
-    const u16 word = (u16)sel;
-    const u8 low = (u8)word;
-    const u8 high = (u8)(word >> 8);
-    u32 align = 0;
-    if (high != 0) {
-        align = 0x10;
-        if (d->mFlag_0 != 0)
-            align = d->mStride3_c;
-    }
-    if (low != 0) {
-        if (align <= d->mStride4_10)
-            align = d->mStride4_10;
-    }
-    u32 size = low * d->mStride2_8 + high * d->mStride1_4 * 3;
-    if (flags & 1)
-        size += 0xc;
-    else
-        size += 4;
-    if (align > 1) {
-        const u32 mask = align - 1;
-        size = (size + mask) & ~mask;
-    }
-    return size;
 }
 

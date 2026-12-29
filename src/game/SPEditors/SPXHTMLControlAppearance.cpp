@@ -35,7 +35,11 @@ struct ControlDrawable {
 };
 struct DESC1 { uint32_t hash; uint32_t kind;  int* owner; };
 struct DESC2 { uint32_t hash; uint32_t magic; int* owner; };
-struct cXHTMLControlAppearance {
+// The base's inline destructor is what puts the base vtable back at the end of the destructor.
+struct IXHTMLControlAppearance {
+  virtual ~IXHTMLControlAppearance() {}
+};
+struct cXHTMLControlAppearance : IXHTMLControlAppearance {
   virtual void v0();          // +0x00
   uint32_t mPad4;             // +0x04
   ControlDrawable* mpBegin;   // +0x08
@@ -265,15 +269,13 @@ cXHTMLControlAppearance::cXHTMLControlAppearance()
   mpBegin = 0; mpEnd = 0; mpCap = 0; mpScroll1 = 0; mpScroll2 = 0;
 }
 
-// @ 0x00621f00
+// @ 0x00621f00 is the compiler-written scalar deleting destructor (??_G), which inlines this body.
 cXHTMLControlAppearance::~cXHTMLControlAppearance()
 {
-  *(const uint32_t**)this = (const uint32_t*)g_13fd3fc;   // own vtable
   _ReadWriteBarrier();                                     // retail stores the vptr before loading +0x20
   if (mpScroll2) ((void(__thiscall*)(Drawable*))Vt(mpScroll2)[1])(mpScroll2);
   if (mpScroll1) ((void(__thiscall*)(Drawable*))Vt(mpScroll1)[1])(mpScroll1);
   ControlDrawableVecDtor((char*)this + 8);
-  *(const uint32_t**)this = (const uint32_t*)g_13ec458;   // base vtable (inlined base dtor)
 }
 
 // @ 0x00621f50

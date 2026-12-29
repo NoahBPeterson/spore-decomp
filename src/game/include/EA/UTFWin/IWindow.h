@@ -28,7 +28,7 @@ namespace UTFWin {
 // ScreenToWindow overloads are laid out in reverse declaration order (slot 49 returns the point, slot 50 takes an out
 // parameter), as Window.h's slot numbers and addresses 0x00960180 / 0x00961150 record.
 #pragma pack(push, 4)
-class IWindow : public EA::COM::IUnknown32 /* +0x0 */ {
+class __declspec(novtable) IWindow : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
   // slots 0..3 (AddRef, Release, ~IWindow, AsInterface) are IUnknown32's
   virtual EA::UTFWin::IWindow * GetParent();                             // slot 4, +0x10

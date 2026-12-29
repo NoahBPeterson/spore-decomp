@@ -72,6 +72,7 @@ extern const float kBaseSamplePointX = 0.0f;  // 0x016d6710
 extern const float kBaseSamplePointY = 0.0f;  // 0x016d6714
 extern const float kBaseSamplePointZ = 0.0f;  // 0x016d6718
 extern "C" { unsigned int gCubeFaceClipPlanes[81]; }  // 0x016d6fa8
+extern "C" const unsigned char T_148f5fc[12] = { 0, 1, 2, 0, 1, 2, 0, 0, 2, 0, 1, 0 };  // 0x0148f5fc
 extern "C" const unsigned char T_148f608[12] = { 0, 1, 2, 0, 2, 0, 1, 0, 1, 2, 0, 0 };  // 0x0148f608
 extern "C" { unsigned int sPhysicsUpdate[4]; }  // 0x015b0ebc
 extern "C" const unsigned char g_swizzle[16] = { 0, 1, 4, 5, 16, 17, 20, 21, 64, 65, 68, 69, 80, 81, 84, 85 };  // 0x01491464
@@ -112,3 +113,10 @@ extern const float kEighth = 0.125f;  // 0x01486d94
 extern const float kNegEighth = -0.125f;  // 0x01490898
 extern const float kPermEpsilon = 2e-6f;  // 0x014908cc
 extern const float kHeightStepScale = 0.002f;  // 0x013ffd60
+extern const float g_kBallisticHeight = 700.0f;  // 0x0142eae0
+extern const float g_kKeyboardSpeed = 10.0f;  // 0x0145ccf8
+extern const float g_kRadToDeg = 57.29578f;  // 0x0145cd00
+extern const float g_kYawToDeg = 5.729578f;  // 0x0145cd6c
+extern const float g_kMaxInterpTime = 6.0f;  // 0x0147b9f0
+extern const float g_kKeyboardAccelTime = 0.7f;  // 0x01485ac0
+extern const float g145c3ec = 0.007843138f;  // 0x0145c3ec

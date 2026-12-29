@@ -1,9 +1,11 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPResource.cpp  ?FUN_006ac0d0@@YAHPAUCacheHolder@@@Z  006ac0d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  _FUN_006ac440  006ac440  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006abee0@@YI_NPAD@Z  006abee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ac470@@YIXH@Z  006ac470  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??1RegList@@UAE@XZ  006ac6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??0RegList@@QAE@XZ  006ac770  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?ClearAll@Registry@port_006ac7d0@@QAE_NXZ  006ac7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  _FUN_006ad010  006ad010  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  _FUN_006ad030  006ad030  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  _FUN_006ad050  006ad050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -38,3 +40,12 @@
 ../src/game/SPEngine/SPResource.cpp  ?OnRegister@@YAX_NPAUIObj@@@Z  006ac630  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?WriteLock@cTicketSpinLock@@QAEXXZ  006abfa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?Enumerate@Registry@@QAEHPAXPAUIFilter@@@Z  006ac8d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?FlushUnused@Registry@@QAEXPAUIFilter@@@Z  006ad5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?Register@Registry@@QAE_NPAX0@Z  006acc60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  __unwindfunclet$?Register@Registry@@QAE_NPAX0@Z$0  0120df00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?Unregister@Registry@@QAE_NPAX0@Z  006ace70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  __unwindfunclet$?Enumerate@Registry@@QAEHPAXPAUIFilter@@@Z$0  0120dee0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?FreeNodes@RegTableOwner@@QAEXPAPAXI@Z  006ac5d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  _FUN_006ac0a0  006ac0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ??0PoolHolder_s006ac140@@QAE@H@Z  006ac140  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?Add@RegList@@UAEXPAUcResourceBase@@@Z  006ad410  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

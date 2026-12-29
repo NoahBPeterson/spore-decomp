@@ -1,4 +1,11 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Init@Spring3@SP@@QAEXXZ  00eb2eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?SetZ@CTerrainCam@@QAEXM@Z  00eb30a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?SetQuad@CTerrainCam@@QAEXIIII@Z  00eb30d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?SetTri@CTerrainCam@@QAEXIII@Z  00eb3160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?ZeroVectors@CTerrainCam@@QAEXXZ  00eb3190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?SetTime@CTerrainCam@@QAEXM@Z  00eb31d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?DistSq@@YGMUVec3f@@0@Z  00eb3220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?DoInsertValueImpl@AutoRefSet@@QAE?AUrbtree_iterator_s00eb5480@@PAURbNodeBase@@PBUIntrusiveObjPtr@@_N@Z  00eb5b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?Set@cQuaternionBlend@@QAEXPAXM_N@Z  00eb6350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ??1cGameCinematicsCameraController@@QAE@XZ  00eb6490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -40,8 +47,35 @@
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebd340@cPlanetHelper68_s00ff9800@@QAEXXZ  00ebd340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebebc0@@YAHXZ  00ebebc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebecc0@@YAXPAMH@Z  00ebecc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebf160@@YAXXZ  00ebf160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?swap@EastlIntVector@@QAEXAAU1@@Z  00ebf480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebf530@@YAXPAUBadge_ebf530@@0@Z  00ebf530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?cull@WpCuller@@QAEXUWpObjArg_s00ebbfb0@@@Z  00ebbfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ??0WpRegistryObj@@QAE@XZ  00ebc120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebed50@@YAXPAXH@Z  00ebed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebed50@@YAXPAX_N@Z  00ebed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?camera_project@@YAPAUVec3_s00b82470@@PAU1@PBU1@@Z  00ebab30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FillList@Obj@@QAIXXZ  00eb89d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eba340@@YA_NPBUVector3_s00eb6490@@0PAU1@@Z  00eba340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?advance_radial@@YA?AUcSPVector3@@PAXABU1@M@Z  00eba860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Update@cGameCinematicsCameraController@@QAEXXZ  00eb6760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebf290@@YAXHPAH@Z  00ebf290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Update@Obj@@QAIXXZ  00eb85f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?UpdateView@cGameCinematicsCameraController@@QAEXIPAVcViewer@SP@@@Z  00eb6c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb3250@ScalarState@@QAEXIM_N@Z  00eb3250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb3340@AngleState@@QAEXIM_N@Z  00eb3340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?InitProps@CTerrainCam_s00eb39f0@@QAEXXZ  00eb39f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?ClearItems@cGameCinematicsCameraController@@QAEXXZ  00eb66c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb4040@@YI_NPAX@Z  00eb4040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Viewer_Init@@YIPAXPAUViewerLayout@@@Z  00eb82c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb4130@@YIXPAX@Z  00eb4130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eba290@@YA_NPBUVec3_s00b82470@@_N10PAU1@@Z  00eba290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?track_camera_ray@@YAXPAUTracked@@@Z  00ebb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?follow_steering@@YAXPAUTracked@@@Z  00ebb2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?grow@EntryVec@@QAEXII@Z  00ebc1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Reload@Obj@@QAIXXZ  00eb8700  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?insert@WpTree@@QAE?AUWpIterator@@HPAID@Z  00ebbd70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebee10@@YAPAMPAMPAH@Z  00ebee10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?HandleMessage@Obj@@QAE_NPAX0@Z  00eb8c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebb4c0@@YAXPAIHH@Z  00ebb4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebbb40@@YAXPAM@Z  00ebbb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?BuildTrack@cGameCinematicsCameraController@@QAEXPAUVector3_s00eb6490@@HU2@@Z  00eb7040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

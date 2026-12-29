@@ -108,3 +108,8 @@ extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused)
     t1056 = (int)(t1015);
     return (int)(t1056);
 }
+
+// ---- definitions elsewhere in src/game that the stand-ins above forward to
+struct StackWord { int value; };   // one stack argument of a __fastcall symbol called as a member
+extern "C" void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);
+__forceinline void C_00aea5d0::FUN_00aea5d0(unsigned int a, unsigned int b) { StackWord x = { (int)a }, y = { (int)b }; ((void (__fastcall*)(void*, StackWord, StackWord))&::FUN_00aea5d0)(this, x, y); }

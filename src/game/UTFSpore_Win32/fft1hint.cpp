@@ -183,10 +183,9 @@ extern "C" void* tsi_AllocMem(void* mem, unsigned size);          // 0x008d1260
 struct tsiMemObject;
 struct GlyphClass;
 extern "C" void  tsi_DeAllocMem(tsiMemObject* mem, void* p);        // 0x008d1440
-extern "C" void  DoVStrokes(FFT1HintClass* h, int first, int count, short* hint_array,
-                            int* hint_pix, int flag);               // 0x008a8180
+static void DoVStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb);
 void FlipContourDirection(GlyphClass* g, short dir);                // 0x008a77b0
-void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb);
+static void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb);
 static void InterpolateAxis(FFT1HintClass* h, int start, short* markers, short* nInt, hints_t* hints,
                             const short* src, int* dst, int plainScale)
 {
@@ -523,10 +522,10 @@ static __forceinline void SortStemPairs(hints_t* hs)
 // @ 0x008a77b0
 void FlipContourDirection(GlyphClass* g, short dir)
 {
-    short* p0;
-    short* p1;
-    int*   q0;
-    int*   q1;
+    short* p0 = 0;
+    short* p1 = 0;
+    int*   q0 = 0;
+    int*   q1 = 0;
     if (dir == 0) {
         p0 = g->oox;
         p1 = g->ooy;
@@ -537,29 +536,29 @@ void FlipContourDirection(GlyphClass* g, short dir)
     for (short i = 0; i < g->contourCount; i++) {
         short sp = g->sp[i];
         short ep = g->ep[i];
-        short n = (short)((unsigned short)((ep - sp) / 2));
-        short j = sp + 1;
+        short n = (short)((ep - sp) / 2);
+        sp++;
         if (dir == 0) {
-            while (n--) {
-                short t0 = p0[j];
-                short t1 = p1[j];
-                p0[j] = p0[ep];
-                p1[j] = p1[ep];
-                p0[ep] = t0;
-                p1[ep] = t1;
-                j++;
-                ep--;
+            for (short k = 0; k < n; k++) {
+                short a = sp + k;
+                short b = ep - k;
+                short t0 = p0[a];
+                short t1 = p1[a];
+                p0[a] = p0[b];
+                p1[a] = p1[b];
+                p0[b] = t0;
+                p1[b] = t1;
             }
         } else {
-            while (n--) {
-                int t0 = q0[j];
-                int t1 = q1[j];
-                q0[j] = q0[ep];
-                q1[j] = q1[ep];
-                q0[ep] = t0;
-                q1[ep] = t1;
-                j++;
-                ep--;
+            for (short k = 0; k < n; k++) {
+                short a = sp + k;
+                short b = ep - k;
+                int t0 = q0[a];
+                int t1 = q1[a];
+                q0[a] = q0[b];
+                q1[a] = q1[b];
+                q0[b] = t0;
+                q1[b] = t1;
             }
         }
     }
@@ -709,116 +708,217 @@ int* SetupStemWeights(FFT1HintClass* h, int scale, int* src, int count, int refW
 // @ 0x008a7e30
 void SetInterpolation(FFT1HintClass* h)
 {
-    // PARTIAL: per-hint-set interpolation table builder (two passes over x_hints/y_hints).
-    (void)h;
+    // For every hint set and both axes: turn the hinted coordinates into a table of
+    // segments (IntOrus / mult / offset), pixel = orus * mult + offset.
+    int scale = h->xScale;
+    int pos = h->xpos;
+    for (int set = 0; set < h->numHintSets; set++) {
+        // the hints from numSorted on come from the extra strokes and edges, out of order
+        short numSorted = h->x_hints[set].num_hints - h->x_strokes[set].num_hints - h->x_edges[set].numEdges;
+        const hints_t* hints = &h->x_hints[set];
+        short* orus = hints->IntOrus;
+        short numHints = h->x_hints[set].num_hints;
+        const short* hintOrus = hints->hint_array;
+        const int* hintPix = hints->hint_pix;
+        int isY = 0;
+        int* mult = hints->mult_ptr;
+        int* offset = hints->offset_ptr;
+        unsigned short count;
+        for (;;) {
+            if (numHints == 0) {
+                mult[0] = scale;
+                offset[0] = pos;
+                count = 0;
+            } else {
+                unsigned char needSort = numHints > numSorted;
+                short lastOrus;
+                int lastPix;
+                if (needSort) {
+                    // insertion sort of the indices; orus[] holds them until it is overwritten below
+                    for (int i = 0; i < numSorted; i++)
+                        orus[i] = (short)i;
+                    for (int i = numSorted; i < numHints; i++) {
+                        short v = hintOrus[i];
+                        int j;
+                        for (j = i; j > 0 && v < hintOrus[orus[j - 1]]; j--)
+                            orus[j] = orus[j - 1];
+                        orus[j] = (short)i;
+                    }
+                    int first = orus[0];
+                    lastOrus = orus[0] = hintOrus[first];
+                    lastPix = hintPix[first];
+                } else {
+                    lastOrus = orus[0] = hintOrus[0];
+                    lastPix = hintPix[0];
+                }
+                mult[0] = scale;
+                offset[0] = lastPix - util_FixMul(lastOrus, scale);
+                int k = 1;
+                for (int i = 1; i < numHints; i++) {
+                    int idx = needSort ? orus[i] : i;
+                    short delta = (short)(hintOrus[idx] - lastOrus);
+                    if (delta > 0) {
+                        orus[k] = hintOrus[idx];
+                        lastOrus = orus[k];
+                        mult[k] = util_FixDiv(hintPix[idx] - lastPix, delta);
+                        lastPix = hintPix[idx];
+                        offset[k] = lastPix - util_FixMul(lastOrus, mult[k]);
+                        if (mult[k] == mult[k - 1] && offset[k] == offset[k - 1])
+                            orus[k - 1] = lastOrus;  // same line: extend the previous segment
+                        else
+                            k++;
+                    }
+                }
+                mult[k] = scale;
+                offset[k] = lastPix - util_FixMul(lastOrus, scale);
+                if (mult[k] == mult[k - 1] && offset[k] == offset[k - 1])
+                    count = k - 1;
+                else
+                    count = k;
+            }
+            if (isY != 0)
+                break;
+
+            h->nxIntOrus_ptr[set] = count;
+            isY = 1;
+            scale = h->yScale;
+            pos = h->ypos;
+            numSorted = h->y_hints[set].num_hints - h->y_strokes[set].num_hints - h->y_edges[set].numEdges;
+            hints = &h->y_hints[set];
+            orus = hints->IntOrus;
+            numHints = h->y_hints[set].num_hints;
+            hintOrus = hints->hint_array;
+            hintPix = hints->hint_pix;
+            mult = hints->mult_ptr;
+            offset = hints->offset_ptr;
+        }
+        h->nyIntOrus_ptr[set] = count;
+        scale = h->xScale;  // pos keeps ypos for the next set, as in retail
+    }
 }
 
 // @ 0x008a8180
-void DoVStrokes(void)
+static __declspec(noinline) void DoVStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb)
 {
-    // PARTIAL: vertical-stroke fitting inner loop; the original takes its first value and
-    // its hint-class pointer in registers (EAX/EDI), a non-C register ABI.
-}
-
-// @ 0x008a8280
-void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb)
-{
-    int  zone = 0;                   // bottom-zone cursor
-    int  edgeLo = 0;                 // fitted bottom edge (snapped to a blue zone)
-    int  edgeHi = 0;                 // fitted top edge
-    int  numZones = h->numBlueValues >> 1;
-    int  topZone;
-    int  nBottom;
-    if (numZones > 0) { nBottom = 1; topZone = 1; }
-    else              { numZones = 0; nBottom = 0; topZone = 0; }
-
     for (int i = first; i < count; i += 2) {
         short lo = hint_array[i];
         short hi = hint_array[i + 1];
-        int   hit = 0;               // bit0: bottom edge in zone, bit1: top edge in zone
-        int   width;
+        int w = util_FixMul(hi - lo, h->xScale);
+        for (int k = 0; k < h->numSnapVZones; k++) {
+            if (w < h->pSnapV[k].minPix) break;
+            if (w <= h->pSnapV[k].maxPix) { w = h->pSnapV[k].refPix; break; }
+        }
+        int width = h->onepix;
+        if (w >= width)
+            width = (h->pixrnd + w) & h->pixfix;
 
+        short mid;
+        int   off;
+        if (nb >= 0) {
+            mid = (short)((lo - hint_array[nb + 1] - hint_array[nb] + hi) >> 1);
+            off = (hint_pix[nb + 1] - width + hint_pix[nb]) >> 1;
+        } else {
+            mid = (short)((lo + hi + 1) >> 1);
+            off = -width >> 1;
+        }
+        int left = util_FixMul(mid, h->xScale) + h->pixrnd;
+        left = (left + off) & h->pixfix;
+        hint_pix[i] = left;
+        hint_pix[i + 1] = left + width;
+    }
+}
+
+// Fits the stems of a glyph's vertical direction to whole pixels: edges that lie in one of the font's alignment zones
+// snap to that zone, the others keep the stem's middle where it was, relative to a stem done before when there is one.
+// @ 0x008a8280  (register args: edi = h, ecx = first)
+static __declspec(noinline) void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb)
+{
+    int edgeLo = 0;                  // fitted lower edge
+    int edgeHi = 0;                  // fitted upper edge
+    int zone = 0;
+    int half = h->numBlueValues >> 1;
+    int nBottom, numZones, topZone;
+    if (half <= 0) {
+        nBottom = 0;
+        numZones = 0;
+        topZone = 0;
+    } else {
+        nBottom = 1;
+        numZones = half;
+        topZone = 1;
+    }
+    for (int i = first; i < count; i += 2) {
+        short lo = hint_array[i];
+        short hi = hint_array[i + 1];
+        int hit = 0;                 // bit 0: the lower edge is in a zone, bit 1: the upper one
+        int width;
         if (zone < nBottom) {
             int p = util_FixMul(lo, h->yScale);
-            const blueZone_tag* z = &h->pBlueZones[zone];
-            do {
-                if (p <= z->maxPix) {
-                    if (zone < nBottom && h->pBlueZones[zone].minPix <= p) {
-                        hit = 1;
-                        int ov = 0;
-                        if (h->suppressOvershoots == 0)
-                            ov = ((h->pBlueZones[zone].refPix + h->pixrnd) - p) & h->pixfix;
-                        edgeLo = ((h->pBlueZones[zone].refPix + h->pixrnd) & h->pixfix) - ov;
-                    }
+            for (; zone < nBottom; zone++) {
+                if (p <= h->pBlueZones[zone].maxPix)
                     break;
-                }
-                zone++;
-                z++;
-            } while (zone < nBottom);
+            }
+            if (zone < nBottom && p >= h->pBlueZones[zone].minPix) {
+                int over;
+                hit = 1;
+                over = h->suppressOvershoots ? 0 : ((h->pBlueZones[zone].refPix + h->pixrnd) - p) & h->pixfix;
+                edgeLo = ((h->pBlueZones[zone].refPix + h->pixrnd) & h->pixfix) - over;
+            }
         }
         if (topZone < numZones) {
             int p = util_FixMul(hi, h->yScale);
-            const blueZone_tag* z = &h->pBlueZones[topZone];
-            do {
-                if (p <= z->maxPix) {
-                    if (topZone < numZones && h->pBlueZones[topZone].minPix <= p) {
-                        hit |= 2;
-                        int ov;
-                        if (h->suppressOvershoots == 0) {
-                            int d = p - h->pBlueZones[topZone].refPix;
-                            if (d < h->pixrnd && h->BlueShiftPix <= d)
-                                ov = h->onepix;
-                            else
-                                ov = (d + h->pixrnd) & h->pixfix;
-                        } else {
-                            ov = 0;
-                        }
-                        edgeHi = ((h->pBlueZones[topZone].refPix + h->pixrnd) & h->pixfix) + ov;
-                    }
+            for (; topZone < numZones; topZone++) {
+                if (p <= h->pBlueZones[topZone].maxPix)
                     break;
+            }
+            if (topZone < numZones && p >= h->pBlueZones[topZone].minPix) {
+                int over;
+                hit |= 2;
+                if (h->suppressOvershoots) {
+                    over = 0;
+                } else {
+                    p -= h->pBlueZones[topZone].refPix;
+                    if (p < h->pixrnd && p >= h->BlueShiftPix)
+                        over = h->onepix;
+                    else
+                        over = (p + h->pixrnd) & h->pixfix;
                 }
-                topZone++;
-                z++;
-            } while (topZone < numZones);
+                edgeHi = ((h->pBlueZones[topZone].refPix + h->pixrnd) & h->pixfix) + over;
+            }
         }
-
         if (hi == lo) {
             width = 0;
         } else {
-            int w = util_FixMul(hi - lo, h->yScale);
-            int k = 0;
-            if (h->numSnapHZones > 0) {
-                const stemSnap_tag* s = &h->pSnapH[0];
-                do {
-                    if (w < s->minPix) break;
-                    if (w <= s->maxPix) { w = s->refPix; break; }
-                    k++;
-                    s++;
-                } while (k < h->numSnapHZones);
+            width = util_FixMul(hi - lo, h->yScale);
+            for (int k = 0; k < h->numSnapHZones; k++) {
+                if (width < h->pSnapH[k].minPix)
+                    break;
+                if (width <= h->pSnapH[k].maxPix) {
+                    width = h->pSnapH[k].refPix;
+                    break;
+                }
             }
-            width = h->onepix;
-            if (width <= w)
-                width = (h->pixrnd + w) & h->pixfix;
+            width = width < h->onepix ? h->onepix : (width + h->pixrnd) & h->pixfix;
         }
-
         switch (hit) {
         case 0: {
-            int mid, off;
-            if (nb < 0) {
-                mid = hi + 1 + lo;
-                off = 1 - width;
+            short mid;
+            int off;
+            if (nb >= 0) {
+                mid = (short)((lo + hi - hint_array[nb + 1] - hint_array[nb]) >> 1);
+                off = (hint_pix[nb] + hint_pix[nb + 1] - width) >> 1;
             } else {
-                mid = (hi - hint_array[nb + 1]) - hint_array[nb] + lo;
-                off = (hint_pix[nb + 1] - width) + hint_pix[nb];
+                mid = (short)((hi + lo + 1) >> 1);
+                off = (1 - width) >> 1;
             }
-            int m = util_FixMul((short)(mid >> 1), h->yScale);
-            uint32 b = (m + h->pixrnd + (off >> 1)) & h->pixfix;
+            int b = off + util_FixMul(mid, h->yScale) + h->pixrnd;
+            b &= h->pixfix;
             hint_pix[i] = b;
             hint_pix[i + 1] = b + width;
             break;
         }
         case 1:
-            hint_pix[i + 1] = width + edgeLo;
+            hint_pix[i + 1] = edgeLo + width;
             hint_pix[i] = edgeLo;
             break;
         case 2:
@@ -826,92 +926,92 @@ void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* 
             hint_pix[i + 1] = edgeHi;
             break;
         case 3:
-            hint_pix[i + 1] = edgeHi;
             hint_pix[i] = edgeLo;
+            hint_pix[i + 1] = edgeHi;
             break;
         }
     }
 }
 
 // @ 0x008a8590
-void DoExtraStrokes(FFT1HintClass* h, short* nxh, short* xhint, int* xpix, short* nyh, short* yhint, int* ypix, short* nxs, short* xs, short* nys, short* ys)
+static __declspec(noinline) void DoExtraStrokes(FFT1HintClass* h, short* nxh, short* nxs, short* nyh, short* xhint, short* yhint, int* xpix, int* ypix, short* xs, short* ys, short* nys)
 {
-    bool   second = false;
-    short* cnt   = nxh;
-    short* arr   = xhint;
-    int*   pix   = xpix;
-    short* ecnt  = nxs;
-    short* earr  = xs;
+    int second = 0;
+    short* cnt = nxh;
+    short* arr = xhint;
+    int* pix = xpix;
+    short* ecnt = nxs;
+    short* earr = xs;
+    int cur;
     for (;;) {
-        int n = *cnt;                 // hint count before appending
-        int cur = n;                  // running count
-        int pos = 0;                  // cursor into the existing pairs
-        if (*ecnt > 0) {
-            for (int k = 0; k < *ecnt; k += 2) {
-                short lo = earr[k];
-                short hi = earr[k + 1];
-                arr[cur] = lo;
-                arr[cur + 1] = hi;
-                if (pos < n) {
-                    const short* p = &arr[pos + 1];
-                    do {
-                        if (lo <= *p) break;
-                        pos += 2;
-                        p += 2;
-                    } while (pos < n);
-                }
-                int nb;
-                if (n <= pos || (nb = pos, hi <= arr[pos]))
-                    nb = 0;
-                if (second)
-                    DoHStrokes(h, cur, cur + 2, arr, pix, nb);
-                else
-                    DoVStrokes(h, cur, cur + 2, arr, pix, nb);
-                cur += 2;
-            }
+        cur = *cnt;
+        int n = cur;
+        int pos = 0;
+        for (int k = 0; k < *ecnt; k += 2) {
+            arr[cur] = earr[k];
+            arr[cur + 1] = earr[k + 1];
+            while (pos < n && arr[cur] > arr[pos + 1])
+                pos += 2;
+            if (!second)
+                DoVStrokes(h, cur, cur + 2, arr, pix, (pos < n && arr[cur + 1] > arr[pos]) ? pos : 0);
+            else
+                DoHStrokes(h, cur, cur + 2, arr, pix, (pos < n && arr[cur + 1] > arr[pos]) ? pos : 0);
+            cur += 2;
         }
-        if (second) {
-            *cnt = (short)cur;
-            return;
-        }
+        if (second)
+            break;
         *cnt = (short)cur;
-        second = true;
-        cnt = nyh; arr = yhint; pix = ypix; ecnt = nys; earr = ys;
+        second = 1;
+        cnt = nyh;
+        arr = yhint;
+        pix = ypix;
+        ecnt = nys;
+        earr = ys;
     }
+    *cnt = (short)cur;
 }
 
 // @ 0x008a8700
-void DoExtraEdges(FFT1HintClass* h, short* nxh, short* xhint, int* xpix, short* nyh, short* yhint, int* ypix, short* xEdgeDelta, short* yEdgeDelta, short* xEdgeIndex, short* yEdgeIndex, short* xEdgeThresh, short* yEdgeThresh, short* nxEdges, short* nyEdges)
+static __declspec(noinline) void DoExtraEdges(FFT1HintClass* h, short* nxh, short* nyh, short* xhint, short* yhint, int* xpix, int* ypix, short* xDelta, short* yDelta, short* xIndex, short* yIndex, short* xThresh, short* yThresh, short* nxEdges, short* nyEdges)
 {
-    bool   second = false;
-    short* cnt    = nxh;
-    short* arr    = xhint;
-    int*   pix    = xpix;
-    short* delta  = xEdgeDelta;
-    short* index  = xEdgeIndex;
-    short* thresh = xEdgeThresh;
+    short* arr = xhint;
+    int* pix = xpix;
+    short* cnt = nxh;
     short* nEdges = nxEdges;
+    short* thresh = xThresh;
+    short* delta = xDelta;
+    short* index = xIndex;
+    int second = 0;
     int n;
     for (;;) {
         n = *cnt;
         for (int k = 0; k < *nEdges; k++) {
             arr[n] = (short)(arr[index[k]] + delta[k]);
-            int scale = second ? h->yScale : h->xScale;
-            int v = util_FixMul(delta[k], scale);
-            int t = thresh[k];
-            int fix;
-            if (v < t * 4 && -(t * 4) < v)
-                fix = 0;
+            int d = delta[k];
+            int v;
+            if (!second)
+                v = util_FixMul(d, h->xScale);
             else
-                fix = (h->pixrnd + v) & h->pixfix;
-            pix[n] = pix[index[k]] + fix;
+                v = util_FixMul(d, h->yScale);
+            int limit = thresh[k] * 4;
+            if (v < limit && v > -limit)
+                v = 0;
+            else
+                v = (h->pixrnd + v) & h->pixfix;
+            pix[n] = pix[index[k]] + v;
             n++;
         }
-        if (second) break;
+        if (second)
+            break;
         *cnt = (short)n;
-        second = true;
-        cnt = nyh; arr = yhint; pix = ypix;
-        delta = yEdgeDelta; index = yEdgeIndex; thresh = yEdgeThresh; nEdges = nyEdges;
+        second = 1;
+        arr = yhint;
+        pix = ypix;
+        cnt = nyh;
+        nEdges = nyEdges;
+        thresh = yThresh;
+        delta = yDelta;
+        index = yIndex;
     }
     *cnt = (short)n;
 }
@@ -1226,9 +1326,9 @@ void SetupInput(FFT1HintClass* h)
             xh = &h->x_hints[i];
             yh = &h->y_hints[i];
             DoExtraStrokes(h,
-                           &xh->num_hints, xh->hint_array, xh->hint_pix,
-                           &yh->num_hints, yh->hint_array, yh->hint_pix,
-                           &xs->num_hints, xs->hint_array, &ys->num_hints, ys->hint_array);
+                           &xh->num_hints, &xs->num_hints, &yh->num_hints,
+                           xh->hint_array, yh->hint_array, xh->hint_pix, yh->hint_pix,
+                           xs->hint_array, ys->hint_array, &ys->num_hints);
         }
 
         short nxe = h->x_edges[i].numEdges;
@@ -1244,8 +1344,9 @@ void SetupInput(FFT1HintClass* h)
             xh = &h->x_hints[i];
             yh = &h->y_hints[i];
             DoExtraEdges(h,
-                         &xh->num_hints, xh->hint_array, xh->hint_pix,
-                         &yh->num_hints, yh->hint_array, yh->hint_pix,
+                         &xh->num_hints, &yh->num_hints,
+                         xh->hint_array, yh->hint_array,
+                         xh->hint_pix, yh->hint_pix,
                          xe->EdgeDelta, ye->EdgeDelta, xe->EdgeIndex, ye->EdgeIndex,
                          xe->EdgeThresh, ye->EdgeThresh, &xe->numEdges, &ye->numEdges);
         }

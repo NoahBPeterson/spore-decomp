@@ -27,6 +27,8 @@ namespace SP { class cSPCreatureBase; }
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void* CreateBodyEffectByIndex(int, unsigned int, unsigned int);  // 0x00c14f70
     void UpdateLocomotion(int);  // 0x00c14750
+    int PlayAnimationWithTarget(unsigned int, void*, int);  // 0x00c14910
+    char WaitForAnimEventOrEnd(int, unsigned int*, int, int, int);  // 0x00c14ef0
 };
 struct Model_s004d_9070 {  // defined in SPBake/SmallFunctions.cpp
     int GetCount();  // 0x004d9070
@@ -52,8 +54,10 @@ struct cFruitGroupSlots {  // defined in SPGonzago/SPPlanet.cpp
 struct SimObj {  // defined in SPGonzago/SPPlanet.cpp
     void* curEntry();  // 0x00b058a0
 };
-struct Proximity {  // defined in SPGonzago/SPPlanet.cpp
-    void F06bd0(Vector3*, float, RefVec*);  // 0x00b06bd0
+struct cSPVector3;
+struct PaintItemRefs;
+struct PaintMgr {  // defined in SPGonzago/SPPlanet.cpp
+    void GatherItemsInRadius(const cSPVector3* center, float radius, PaintItemRefs* out);  // 0x00b06bd0
 };
 struct Mgr {  // defined in SPGonzago/SPPlanet.cpp
     Scatter* PlaceIndexed(Scatter*, unsigned int, unsigned int);  // 0x00b09b80
@@ -143,6 +147,7 @@ class IWin {
 class RefText {
  public:
     RefText& operator=(IWin* p);                             // 0x00b5f950
+    RefText& operator=(cGameObject* p);                      // 0x00b5f950
 
     IWin* mpRef;                                             // +0x00
 };
@@ -187,6 +192,18 @@ class cFruitRequest {                                        // SP_TryStartFruit
  public:
     uint8_t  pad00[0x18];
     uint32_t mFlag_18;                                       // +0x18
+};
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+};
+struct cCombatantSlot;
+class Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+ public:
+    cCombatantSlot* FindSlotByCombatant(int, unsigned int*);  // 0x00c0fa10
+};
+struct S_00c8e820 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    unsigned int get(int) const;  // 0x00c8e820
 };
 class cSpatialObject : public IWin {                         // creature->mSpatial34
  public:
@@ -261,7 +278,7 @@ class cGameObject : public IWin {
     void           FUN_00c15150(int a, int b);               // 0x00c15150
     cObject*       GetTribe(int a, void* b);                 // 0x00c22f50
     cObject*       GetTribe() { return (cObject*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
-    void           MoveToPointAtSpeed(int kind, void* p, float a, float b);   // 0x00c1c1d0
+    void           MoveToPointAtSpeed(int kind, void* p, float a, float b) { ((cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)kind, (Vec3f*)p, a, b); }  // 0x00c1c1d0
     double         GetFruitHeight() { return ((SP::cTreeData*)this)->GetFruitHeight(); }  // 0x00aff240
     char           FUN_00c1ac70(float* pos, int kind, int a, int b,
                                 int c, float d);             // 0x00c1ac70
@@ -368,10 +385,10 @@ virtual void k2();
     VecRange* __thiscall FUN_00c97020();
     Vec3* __thiscall FUN_00c91190(Vec3* out, int a);                  // ret 8
     void __thiscall FUN_00c94b50(float v);                            // ret 4
-    char* __thiscall FUN_00c8e820(int a);                             // ret 4
+    char* FUN_00c8e820(int a) { return (char*)((S_00c8e820*)this)->get(a); }  // ret 4
 };
 struct ResourceNode {
-    void __thiscall GetSpotPosition(Vec3* out, int idx);          // 0xB02B90
+    void GetSpotPosition(Vec3* out, int idx) { ((cFruitGroupSlots*)this)->GetFruitPos((float*)out, idx); }  // 0xB02B90
 };
 struct Positionable {   // sub-object at +0x34 of the spawned effect; slot +0x38
 V4(a) V4(b) V4(c) virtual void d0();
@@ -414,13 +431,13 @@ namespace SP {
 class CCM : public cSPCreatureCitizen { public:
     bool    __thiscall HasSpecializedTool(int tool);                   // 0xC236E0
     int     __thiscall GetToolEffect(int tool);                        // 0xC235E0
-    void    __thiscall PlayAnimationWithTarget(unsigned guid, const Vec3* t, int b);              // 0xC14910
+    void PlayAnimationWithTarget(unsigned guid, const Vec3* t, int b) { ((CreatureBase_s00c1_4350*)this)->PlayAnimationWithTarget(guid, (void*)t, b); }  // 0xC14910
     void    __thiscall PlayAnimationWithTarget2(unsigned guid, void* t, int b, void* other);      // 0xC14940
     unsigned __thiscall GetCurrentAnimationGUID();                     // 0xC0E040
     bool    __thiscall IsAnimationQueuedOrCurrent();                   // 0xC0D240
-    bool    __thiscall WaitForAnimEventOrEnd(unsigned ev, unsigned* t, int a, int b, int c);      // 0xC14EF0
+    char WaitForAnimEventOrEnd(unsigned ev, unsigned* t, int a, int b, int c) { return ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(ev, t, a, b, c); }  // 0xC14EF0
     bool    __thiscall AnimationFinished(int a);                       // 0xC123F0
-    void    __thiscall MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b);             // 0xC1C1D0
+    void MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b) { ((cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)kind, (Vec3f*)p, a, b); }  // 0xC1C1D0
     void    __thiscall MoveToPointAndFacingAtSpeed(int kind, const Vec3* p, const Vec3* f, float a, float b); // 0xC1C5C0
     void FUN_00c22870() { ((::cSPCreatureBase*)this)->FUN_00c22870(); }
     void    __thiscall FUN_00c227f0(Vec3 v);
@@ -429,7 +446,7 @@ class CCM : public cSPCreatureCitizen { public:
     void *__thiscall dfd0(int a);
     void    __thiscall FUN_00c15150(unsigned a, int b);
     void    __thiscall FUN_00c0d1e0(Vec3* v);
-    unsigned* __thiscall FUN_00c0fa10(void* a, int b);
+    unsigned* FUN_00c0fa10(void* a, int b) { return (unsigned*)((Simulator_cCreatureBase*)this)->FindSlotByCombatant((int)a, (unsigned*)b); }
 };
 }
 namespace SP {
@@ -669,74 +686,65 @@ extern "C" uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2) throw(...
     return 1;
 }
 
+static inline cGameObject* CastGameObject(IWin* p, uint32_t id) { return p != 0 ? p->pv03(id) : 0; }
+
 // @ 0x00d759a0
-Vector3* SP_UpdateFruitTarget(Vector3* out, cGameObject* a1, FruitState* a2, float* f4)
+Vector3 SP_UpdateFruitTarget(cGameObject* a1, FruitState* a2, float* f4)
 {
-    out->x = g_v169ef40.x;
-    out->y = g_v169ef40.y;
-    out->z = g_v169ef40.z;
+    Vector3 out(*(const Vector3*)&g_v169ef40);
 
     cOrderRecord* rec = (cOrderRecord*)a1->mB4c->FirstPending();
-    if (rec == 0 || rec->mType00 != 2)
-        return out;
-
-    cGameObject* o1 = 0;
-    cGameObject* o2 = 0;
-    if (rec->mpOwner28 != 0)
-        o1 = rec->mpOwner28->pv03(0x2c9cc8e);
-    if (rec->mpOwner28 != 0)
-        o2 = rec->mpOwner28->pv03(0x581147f);
-
-    RefAssign(&a2->m08.mpRef, (IWin*)o2);
-    RefClear(&a2->m04.mpRef);
-
-    if (o1 != 0)
+    if (rec != 0 && rec->mType00 == 2)
     {
-        if (o1->m16c == 0)
-            a2->m08 = (IWin*)((SimObj*)o1)->curEntry();
-        else
-            a2->m04 = o1;
-    }
+        cGameObject* o1 = CastGameObject(rec->mpOwner28, 0x2c9cc8e);
+        cGameObject* o2 = CastGameObject(rec->mpOwner28, 0x581147f);
 
-    double v = a1->mLoco_c0.pv29();
-    float  t = (float)(v + v);
-    *f4 = t;
+        RefAssign(&a2->m08.mpRef, (IWin*)o2);
+        RefClear(&a2->m04.mpRef);
 
-    if (o2 != 0)
-    {
-        out->x = o2->mPos10.x;
-        out->y = o2->mPos10.y;
-        out->z = o2->mPos10.z;
-        *f4 = o2->m6c + t;
-    }
-    else if (o1 != 0)
-    {
-        float* p = o1->mSpatial34.pv11();
-        out->x = p[0];
-        out->y = p[1];
-        out->z = p[2];
+        if (o1 != 0)
+        {
+            if (o1->m16c == 0)
+                a2->m08 = (IWin*)((SimObj*)o1)->curEntry();
+            else
+                a2->m04 = o1;
+        }
+
+        double v = a1->mLoco_c0.pv29();
+        float  t = (float)(v + v);
+        *f4 = t;
+
+        if (o2 != 0)
+        {
+            out = o2->mPos10;
+            *f4 = o2->m6c + t;
+        }
+        else if (o1 != 0)
+        {
+            out = *(const Vector3*)o1->mSpatial34.pv11();
+        }
     }
     return out;
 }
 
+inline void* operator new(size_t, void* p, int) { return p; }
+struct FruitRef { void* mpObject; FruitRef() : mpObject(0) {} };
+struct FruitRun {                                                  // FruitState as its constructor sets it
+    uint32_t mState;
+    FruitRef mTree, mFruit;
+    int32_t  mIndex;
+    float    mDistance, mHeight;
+    uint32_t mTarget;
+    bool     mbReached, mbForced;
+    int32_t  mAction;
+    FruitRef mSound;
+    FruitRun() : mState(0), mIndex(-1), mDistance(0.0f), mHeight(0.0f), mTarget(0), mbReached(false), mbForced(false), mAction(-1) {}
+};
+inline bool SamePosition(const Vector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 // @ 0x00d75b10
 char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5, FruitState* a6, cFruitRequest* a7)
 {
-    if (a6 != 0)
-    {
-        a6->m00 = 0;
-        a6->m04.mpRef = 0;
-        a6->m08.mpRef = 0;
-        a6->m0c = 0xffffffff;
-        a6->m10 = g_v169ef40.x;
-        a6->m14 = g_v169ef40.y;
-        a6->m18 = 0;
-        a6->m1c = 0;
-        a6->m1d = 0;
-        a6->m20 = 0xffffffff;
-        a6->m24.mpRef = 0;
-    }
-
+    ::new ((void*)a6, 0) FruitRun();
     if (a7 != 0)
         a6->m1d = (a7->mFlag_18 != 0);
 
@@ -746,106 +754,92 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
     if (!a1->mLoco_c0.pv22())
         return 1;
 
-    float   h = 0.0f;
-    Vector3 v;
-    SP_UpdateFruitTarget(&v, a1, a6, &h);
-
-    if (v.x != g_v169ef40.x || v.y != g_v169ef40.y || v.z != g_v169ef40.z)
-    {
-        cSimLocoTick* loco = (cSimLocoTick*)&a1->mLoco_c0;
-        float d = loco->pv29t() + h;
-
-        Vector3 out;
-        cPlanetModel* pm = (cPlanetModel *)SP::PlanetModel();
-        void* dir = pm->DirectionToSurfacePosition((float*)&out, (float*)&v);
-        a1->MoveToPointAtSpeed(2, dir, d, kTwo);
+    float height = 0.0f;
+    const Vector3 target = SP_UpdateFruitTarget(a1, a6, &height);
+    if (!SamePosition(target, *(const Vector3*)&g_v169ef40)) {
+        Vector3 surface;
+        ((cSPCreatureBase_s00c1_bad0*)a1)->MoveToPointAtSpeed((void*)2, (Vec3f*)((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition((float*)&surface, (float*)&target),
+                               ((cSimLocoTick*)&a1->mLoco_c0)->pv29t() + height, 2.0f);
         a6->m00 = 1;
         return 1;
     }
-
     a1->GetTribe()->FUN_00c97020();
     return 1;
+}
+
+inline const float& FloatValue(const cTargetInfo* value)           // EA::Variant::GetFloat
+{
+    const uint16_t type = value->mKind12;
+    if (type == 0xd || type == 0x10) {
+        if (value->mFlags10 & 0x30)
+            return *value->mpFloat00;
+        return *(type ? &value->mValue00 : 0);
+    }
+    return DAT_015d9c6c_s00d8_f7a0;
+}
+struct TreeList {                                                  // sp_fixed_vector<cTreeData*, 256>
+    cGameObject** mpBegin;                                         // +0x00
+    cGameObject** mpEnd;                                           // +0x04
+    cGameObject** mpCapacity;                                      // +0x08
+    uint32_t      mAllocator[2];                                   // +0x0c
+    uint32_t      mBufferHeader;                                   // +0x14, 0: the buffer is not freed
+    cGameObject*  mBuffer[256];                                    // +0x18
+    TreeList()
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 256;
+        mBufferHeader = 0;
+    }
+    ~TreeList() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct Mgr_s00d7_5c40 { void QueryTrees(const float* pos, TreeList& trees, void* mask, float radius, int sort, float* sortPos, int needFruit); };   // 0x00b0a0c0
+inline float PropertyFloat(IWin* list, uint32_t id, float fallback)
+{
+    cTargetInfo* value;
+    if (list && list->pv09(id, (void**)&value))
+        return FloatValue(value);
+    return fallback;
 }
 
 // @ 0x00d75c40
 cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
 {
-    float dist;
+    float radius = PropertyFloat(g_pPropertyMgr, 0x2ffd8df3u, 10.0f);
 
-    cTargetInfo* target = 0;
-    char haveTarget = 0;
-    if (g_pPropertyMgr != 0)
-        haveTarget = g_pPropertyMgr->pv09(0x2ffd8df3u, (void**)&target);
-
-    if (haveTarget && target != 0)
-    {
-        int kind = target->mKind12;
-        if (kind == 0xd || kind == 0x10)
-        {
-            if ((target->mFlags10 & 0x30) != 0)
-                dist = *target->mpFloat00;
-            // Reading the zero from the target instead of a literal keeps this arm a plain float select (xmm0),
-            // like the rest of the ladder: a `dist = 0.0f;` arm compiles to a load cl then keeps in x87.
-            else if (haveTarget)
-                dist = target->mValue00;
-            else
-                dist = 0.0f;
-        }
-        else
-        {
-            const float* pGround = &DAT_015d9c6c_s00d8_f7a0;   // 0x015d9c6c
-            dist = *pGround;
-        }
-    }
-    else
-    {
-        dist = kTen;
-    }
-
-    cOrderRecord* rec = (cOrderRecord*)a1->mB4c->FirstPending();
-    if (rec == 0 || rec->mType00 != 2)
+    const cOrderRecord* const order = (const cOrderRecord*)a1->mB4c->FirstPending();
+    if (!order || order->mType00 != 2)
         return 0;
-
-    Vector3 pos;
-    pos.x = rec->mX2c;
-    pos.y = rec->mY30;
-    pos.z = rec->mZ34;
+    float position[3];
+    position[0] = order->mX2c;
+    position[1] = order->mY30;
+    position[2] = order->mZ34;
 
     if (!a1->mLoco_c0.pv22())
-        dist = (float)SP::GetPropertyFloat((const SP::cPropertyList *)g_pPropertyMgr, 0x8c8f9f71u, g_14853bc);
-
-    void* aStack[256];
-    void** begin = aStack;
-    void** end   = begin;
-
-    cTreeQuery* q = FUN_00b3d440_8((void*)&pos, &dist, &end, &begin, 0, 0, 0, 0);
-    q->FUN_00b0a0c0((void**)&begin, aStack, g_pTreeQueryCtx, dist, 1, 0, 1);
-
-    if (begin == end)
-    {
-        if (begin != 0 && (reinterpret_cast<uint32_t*>(begin))[-1] != 0)
-            operator delete[](begin);
+        radius = SP::GetPropertyFloat((const SP::cPropertyList*)g_pPropertyMgr, 0x8c8f9f71u, g_14853bc);
+    TreeList trees;
+    ((Mgr_s00d7_5c40*)SP::FruitManager())->QueryTrees(position, trees, g_pTreeQueryCtx,
+ radius, 1, 0, 1);
+    if (trees.empty())
         return 0;
-    }
-
     cGameObject* best = 0;
-    void** it = begin;
-    do {
-        cGameObject* tr = (cGameObject*)*it;
-        if (tr->m68.mpRef == 0)
-        {
-            if (best == 0)
-                best = tr;
+    cGameObject* chosen;
+    cGameObject** it = trees.mpBegin;
+    for (;;) {
+        chosen = *it;
+        if (!chosen->m68.mpRef) {
+            if (!best)
+                best = chosen;
+            if ((char)SP_CanReachFruit(a1, chosen))
+                break;
         }
-        if (SP_CanReachFruit(a1, tr))
+        if (++it == trees.mpEnd) {
+            chosen = best;
             break;
-        ++it;
-    } while (it != end);
-
-    if (begin != 0 && (reinterpret_cast<uint32_t*>(begin))[-1] != 0)
-        operator delete[](begin);
-
-    return best;
+        }
+    }
+    return chosen;
 }
 
 // local fixed-capacity pointer array (64 inline slots) filled by FUN_00b06bd0
@@ -870,7 +864,7 @@ cGameObject* SP_GetClosestGroundFruit(cGameObject* a1, float radius)
     arr.mpCap   = arr.mBuf + 64;
     arr.mpAlloc = 0;
 
-    ((Proximity*)SP::FruitManager())->F06bd0((Vector3*)(a1->mLoco_c0.pv11()), radius, (RefVec*)&arr);
+    ((PaintMgr*)SP::FruitManager())->GatherItemsInRadius((const cSPVector3*)a1->mLoco_c0.pv11(), radius, (PaintItemRefs*)&arr);
 
     for (void** it = arr.mpBegin; it != arr.mpEnd; it++)
     {

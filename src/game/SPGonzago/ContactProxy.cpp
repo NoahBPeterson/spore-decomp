@@ -481,27 +481,32 @@ void cContactProxy::UpdateClosestPoint()
     }
 }
 
+static __forceinline Vector4 Scale(const Vector4& v, float s)
+{
+    Vector4 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    r.w = v.w * s;
+    return r;
+}
+static __forceinline void Add(Vector4& out, const Vector4& a, const Vector4& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+    out.w = a.w + b.w;
+}
+
 // @ 0x00af8600
 void ProjectBehindPlane(const Vector4* plane, const Vector4* p, Vector4* out)
 {
-    Vector4 v = *p;
-    (void)v;
-    float az = plane->z;
-    float ay = plane->y;
-    float ax = plane->x;
-    float yz = ay * p->y + az * p->z;
-    float dot = yz + ax * p->x;
+    const Vector4& point = *p;
+    float dot = point.y * plane->y + point.z * plane->z;
+    dot += p->x * plane->x;
     if (dot < 0.0f)
     {
-        dot = -dot;
-        float sx = ax * dot;
-        float sy = ay * dot;
-        float sz = az * dot;
-        float sw = plane->w * dot;
-        out->x = p->x + sx;
-        out->y = p->y + sy;
-        out->z = p->z + sz;
-        out->w = p->w + sw;
+        Add(*out, *p, Scale(*plane, -dot));
     }
     else
     {

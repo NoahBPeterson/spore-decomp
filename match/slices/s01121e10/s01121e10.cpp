@@ -283,30 +283,6 @@ void find2ClosestMultiTriangles(hkWingedEdge& we1, hkWingedEdge& we2, hkVector4&
                                        hkWingedEdge::Triangle*& triB);       // 0x011231a0
 
 // =================================================================================================
-// @ 0x01121e10 hkCalculatePenetrationDepth
-hkGskStatus hkCalculatePenetrationDepth(const hkConvexShape* shapeA, const hkConvexShape* shapeB,
-                                        const hkTransform& aTb, hkReal tolerance,
-                                        hkCdVertex* simplexA, hkCdVertex* simplexB,
-                                        hkVector4* diffs, int* dim, hkGskOut& out)
-{
-	HK_TIMER_BEGIN("Penetration");
-
-	hkConvexPenetrationUtil util;
-	util.init(shapeA, shapeB, aTb, tolerance, simplexA, simplexB, diffs, dim);
-
-	hkGskStatus status = util.calculatePenetrationDepth(out);
-	if (status == HK_GSK_PENETRATION_DEPTH)
-	{
-		_hkCvxCvxDistByHeuristicSampling(shapeA, shapeB, aTb, simplexA, simplexB, &out);
-		*dim = 1;
-		status = HK_GSK_VALID;
-	}
-
-	HK_TIMER_END();
-	return status;
-}
-
-// =================================================================================================
 // 0x01121f30 works on a per-shape scratch block: a penetration-utility header (0x140 bytes,
 // holding a copy of the second transform, the tolerance scratch buffer and the three
 // hkVector4[4] support arrays that hkWingedEdge points at) immediately followed by a 0x2ec0-byte
@@ -625,75 +601,36 @@ hkBool hkGeomConvexHullTester::findSameEdges(const PlaneAndPoints& pa, const Pla
 hkBool hkGeomConvexHullTester::checkPlaneEquations(hkArray<hkVector4>& a, hkArray<hkVector4>& b,
                                                    hkArray<hkVector4>& planes, hkReal tolerance)
 {
+	struct Plane
+	{
+		// signed distance of a point from the plane (xyz dot plus the plane offset)
+		static __forceinline hkReal distance(const hkVector4& p, const hkVector4& v)
+		{
+			return dot3(p, v) + p.w;
+		}
+	};
+
 	bool result = true;
-	int  i = 0;
-	do
+	const hkVector4* plane = 0;
+	for (int i = 0; result && i < planes.m_size; i++)
 	{
-		if (planes.m_size <= i)
-			break;
-
-		int j = 0;
-		if (result)
+		for (int j = 0; result && j < a.m_size; j++)
 		{
-			int n = a.m_size;
-			int k = 0;
-			while (j < n)
-			{
-				result = result && (dot3(a.m_data[k], planes.m_data[i]) + planes.m_data[i].w < tolerance);
-				++j;
-				++k;
-				if (!result)
-					break;
-			}
+			const hkVector4* vertex = &a.m_data[j];
+			plane = &planes.m_data[i];
+			bool inside = result && Plane::distance(*plane, *vertex) < tolerance;
+			result = inside;
 		}
-
-		j = 0;
-		if (result)
+		for (int j = 0; result && j < b.m_size; j++)
 		{
-			int n = b.m_size;
-			int k = 0;
-			while (j < n)
-			{
-				result = result && (dot3(b.m_data[k], planes.m_data[i]) + planes.m_data[i].w < tolerance);
-				++j;
-				++k;
-				if (!result)
-					break;
-			}
+			bool inside = result && Plane::distance(planes.m_data[i], b.m_data[j]) < tolerance;
+			result = inside;
 		}
-
-		++i;
-	} while (result);
-
-	return result;
-}
-
-// @ 0x01122580 hkGeomConvexHullTester::FUN_01122580
-hkBool hkGeomConvexHullTester::FUN_01122580(hkArray<hkVector4>& verts, hkGeomHull& hullA,
-                                            hkGeomHull& hullB, hkGeomHull& hullC,
-                                            hkArray<PlaneAndPoints>& planes, hkReal tolerance)
-{
-	hkBool result((bool)checkPlaneEquations(verts, hullB, hullC, tolerance));
-
-	int i = 0;
-	if (planes.m_size > 0)
-	{
-		do
-		{
-			hkBool e0(false), e1(false), e2(false);
-
-			for (int j = 0; j < planes.m_size; ++j)
-			{
-				if (j != i)
-					findSameEdges(planes.m_data[i], planes.m_data[j], e0, e1, e2);
-			}
-
-			char all = (result && e0 && e1 && e2) ? 1 : 0; result.m_bool = all;
-			++i;
-		} while (i < planes.m_size);
 	}
 
-	return result;
+	hkBool r;
+	r.m_bool = result;
+	return r;
 }
 
 // @ 0x01122680 hkGeomConvexHullTester::isValidNonPlanarHull
@@ -765,198 +702,6 @@ hkBool hkGeomConvexHullTester::isValidNonPlanarHull(hkArray<hkVector4>& verts, h
 			return hkBool(true);
 		result = false;
 	}
-
-	return result;
-}
-
-static __forceinline void CopyVertex(hkVector4& out, const hkVector4& in)
-{
-	out.x = in.x;
-	out.y = in.y;
-	out.z = in.z;
-	out.w = in.w;
-}
-
-// An empty array that gives its storage back when it goes out of scope.
-template <typename T>
-class hkScopedArray : public hkArray<T>
-{
-public:
-	__forceinline hkScopedArray()
-	{
-		this->m_data = 0;
-		this->m_size = 0;
-		this->m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-	}
-	__forceinline ~hkScopedArray() { this->quickFree(); }
-};
-
-// @ 0x011228f0 hkGeomConvexHullTester::isValidHull
-hkBool hkGeomConvexHullTester::isValidHull(const hkGeomConvexHullTolerances& tolerances,
-                                           const hkVector4* points, int numPoints,
-                                           hkGeomHull& hull, hkArray<hkVector4>& vertices)
-{
-	hkBool planar(false);
-	hkScopedArray<PlaneAndPoints> planesAndPoints;
-	hkScopedArray<hkVector4> planeEquations;
-	hkScopedArray<hkVector4> inputVertices;
-	const float planeTolerance = tolerances.m_planeTolerance;
-	for (int i = 0; i < numPoints; i++)
-		CopyVertex(inputVertices.expandOne(), points[i]);
-
-	hkVector4 usedScale;
-	hkVector4 usedOffset;
-	hkVector4 inputScale;
-	hkVector4 inputOffset;
-	if (tolerances.m_useUnitCube)
-	{
-		FUN_01115e20(vertices, usedOffset, usedScale);
-		FUN_01115e20(inputVertices, inputOffset, inputScale);
-	}
-
-	hkVector4 planarNormal;
-	hkGeomConvexHullBuilder::buildPlaneEquations(tolerances, hull, vertices, planarNormal, planar,
-	                                             planeEquations, planesAndPoints);
-
-	hkBool valid;
-	if (planar)
-		valid = FUN_01122580(inputVertices, hull, (hkGeomHull&)vertices, (hkGeomHull&)planeEquations,
-		                     planesAndPoints, planeTolerance);
-	else
-		valid = isValidNonPlanarHull(inputVertices, hull, (hkGeomHull&)vertices, (hkGeomHull&)planeEquations,
-		                             planesAndPoints, planeTolerance);
-
-	if (tolerances.m_useUnitCube)
-	{
-		hkGeomConvexHullBuilder::convertFromUnitCube(vertices, usedOffset, usedScale);
-		hkGeomConvexHullBuilder::convertFromUnitCube(inputVertices, inputOffset, inputScale);
-	}
-	return valid;
-}
-
-// =================================================================================================
-// @ 0x01122b20 hkWingedEdge::resetVertexEdgesAndStates
-void hkWingedEdge::resetVertexEdgesAndStates()
-{
-	for (int i = 0; i < m_numAllocatedTriangles; ++i)
-		m_triangles[i].m_state = 0;
-
-	for (int j = 0; j < m_numVertices; ++j)
-		m_vertices[j].m_edge = 0;
-}
-
-// @ 0x01122b70 hkWingedEdge::Triangle::calcStateAndUpdateTolerance
-hkWingedEdge::TriangleState
-hkWingedEdge::Triangle::calcStateAndUpdateTolerance(const hkVector4& pos, hkReal& tolLo,
-                                                    hkReal& tolHi) const
-{
-	const float* vp = (const float*)m_vertices[0].m_vertex;
-	hkVector4 d;
-	d.x = pos.x - vp[0];
-	d.y = pos.y - vp[1];
-	d.z = pos.z - vp[2];
-
-	hkReal dist = dot3(d, m_normal);
-
-	TriangleState state = TRI_NONE;
-	if (dist > tolLo)
-	{
-		if (dist < tolHi)
-			tolHi = dist;
-	}
-	else
-	{
-		hkReal t = dist + 1e-07f;
-		if (t > tolLo)
-			tolLo = t;
-		state = TRI_VISIBLE;
-	}
-
-	if (tolLo >= tolHi)
-		return TRI_OUTSIDE;
-	return state;
-}
-
-// @ 0x01122c00 hkWingedEdge::findVisibleTriangles
-hkWingedEdge::WingedEdgeStatus
-hkWingedEdge::findVisibleTriangles(Triangle* tri, const hkVector4& pos, int& count, Edge*& edge)
-{
-	WingedEdgeStatus result = WE_OK;
-	TriVertex* tv = &tri->m_vertices[0];
-
-	for (int i = 0; i < 3; ++i, ++tv)
-	{
-		Edge*     e     = (Edge*)tv->m_edge;
-		Triangle* other = (Triangle*)e->m_triangle;
-
-		int state = other->m_state;
-		if (state == 0)
-		{
-			state = other->calcStateAndUpdateTolerance(pos, m_tolLo, m_tolHi);
-			other->m_state = state;
-
-			if (state == TRI_NONE)
-			{
-				result = findVisibleTriangles(other, pos, count, edge);
-				if (result == WE_FINISHED)
-					break;
-			}
-			else if (state == TRI_OUTSIDE)
-			{
-				result = WE_FINISHED;
-				break;
-			}
-		}
-
-		if (other->m_state == TRI_VISIBLE)
-		{
-			e->m_vertex->m_edge = e;
-			++count;
-			edge = e;
-		}
-	}
-
-	*(int*)&tri->m_dist = 0x7f7fffee;
-	m_triangleList[m_numTriangles] = tri;
-	++m_numTriangles;
-
-	return result;
-}
-
-// @ 0x01122cd0 hkWingedEdge::allocateTriangles
-void hkWingedEdge::allocateTriangles(hkArray<Triangle*>& list, int num)
-{
-	int i = m_numTriangles - 1;
-	for (; num != 0 && i >= 0; num--, i--)
-	{
-		list.m_data[list.m_size] = m_triangleList[i];
-		list.m_size++;
-		m_numTriangles--;
-	}
-	for (; num > 0; num--)
-	{
-		Triangle* t = &m_triangles[m_numAllocatedTriangles++];
-		list.m_data[list.m_size++] = t;
-	}
-}
-
-// =================================================================================================
-// @ 0x01123680 hkWingedEdge::DoAssignValues
-hkWingedEdge::WingedEdgeStatus
-hkWingedEdge::DoAssignValues(int count, Edge* edge, Vertex* vertex)
-{
-	Triangle* buffer[100];
-	hkArray<Triangle*> list;
-
-	list.m_data            = buffer;
-	list.m_size            = 0;
-	list.m_capacityAndFlags = (int)0x80000000 | 100;
-
-	allocateTriangles(list, count);
-
-	WingedEdgeStatus result = initializePolytopeExpansion(list, count, edge, vertex);
-
-	list.quickFree();
 
 	return result;
 }

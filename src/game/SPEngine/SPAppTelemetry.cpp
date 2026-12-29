@@ -16,6 +16,7 @@
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/MessageBasicRC.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Record.h"
 #include "SP/EditorBaseHelpers.h"
 
 extern const wchar_t g_TelemetryDatName[] = L"telemetry.dat";           // 0x0141428c  L"telemetry.dat"
@@ -680,15 +681,17 @@ void* SerializableAsInterfaceView::AsInterface(int id)
 // @ 0x007eb060
 __declspec(noinline) int* CopyInts(int* first, int* last, int* dst)
 {
-  if (first != last) {
-    int off = first - dst;
-    do {
-      if (dst)
-        *dst = dst[off];
-      ++dst;
-    } while (dst + off != last);
-  }
-  return dst;
+    int t1002 = (int)dst;
+    if ((int)first != (int)last) {
+        int t1003 = (int)first - t1002;
+        do {
+            if (t1002 != 0) {
+                *(int*)t1002 = *(int*)((char*)t1003 + t1002);
+            }
+            t1002 = t1002 + 4;
+        } while ((t1003 + t1002) != (int)last);
+    }
+    return (int*)t1002;
 }
 
 // @ 0x007eb090
@@ -732,51 +735,26 @@ eastl::list<SP::cTelemetryItem, eastl::allocator> const* SP::cTelemetry::GetItem
   return 0;
 }
 
-// @ 0x007eb140
-bool SP::cTelemetry::Write(SP::cIObjectDatabaseOStream& writer) const
-{
-  uint32_t magic = 0x45a9b42;
-  EA::IO::WriteUint32(DbGetStream(&writer), &magic, 1, 0);
-
-  for (uint32_t key = 7; key <= 0xc; ++key) {
-    const eastl::list<SP::cTelemetryItem, eastl::allocator>* pList = GetItems(key);
-    uint32_t n = 0;
-    if (pList != 0) {
-      for (const eastl::ListNodeBase* p = pList->mNode.mpNext; p != &pList->mNode; p = p->mpNext)
-        ++n;
-    }
-    EA::IO::WriteUint32(DbGetStream(&writer), &n, 1, 0);
-    if (pList == 0)
-      continue;
-    for (const eastl::ListNodeBase* p = pList->mNode.mpNext; p != &pList->mNode; p = p->mpNext) {
-      const eastl::ListNode<SP::cTelemetryItem>* itemNode = (const eastl::ListNode<SP::cTelemetryItem>*)p;
-      uint32_t count = (uint32_t)(itemNode->mValue.mData.mpEnd - itemNode->mValue.mData.mpBegin);
-      EA::IO::WriteUint32(DbGetStream(&writer), &itemNode->mValue.mType, 1, 0);
-      uint64_t sysTime = itemNode->mValue.mSystemTime.mnSeconds;
-      EA::IO::WriteUint64(DbGetStream(&writer), &sysTime, 1, 0);
-      EA::IO::WriteUint32(DbGetStream(&writer), &count, 1, 0);
-      DbWriteBytes(&writer, itemNode->mValue.mData.mpBegin, count << 2);
-    }
-  }
-  uint64_t session = mSession;
-  EA::IO::WriteUint64(DbGetStream(&writer), &session, 1, 0);
-  return true;
-}
-
+struct C_007eb000_s007eb360 { void FUN_007eb000(unsigned int, unsigned int); };
 // @ 0x007eb360
 SP::TelemetryDataVecCopyView::TelemetryDataVecCopyView(const TelemetryDataVecCopyView& x)
 {
-  int n = x.mpEnd - x.mpBegin;
-  ReserveAndInit(n, &x.mpName);
-  float* s = x.mpBegin;
-  float* d = mpBegin;
-  while (s != x.mpEnd) {
-    if (d)
-      *d = *s;
-    ++s;
-    ++d;
-  }
-  mpEnd = d;
+    int t1001 = (int)((int)&x);
+    ((C_007eb000_s007eb360*)this)->FUN_007eb000((unsigned int)((*(int*)((char*)t1001 + 4) - *(int*)t1001) >> 2), (unsigned int)(t1001 + 12));
+    int t1013 = *(int*)((char*)t1001 + 4);
+    int t1014 = *(int*)t1001;
+    int t1015 = *(int*)&mpBegin;
+    if (t1014 != t1013) {
+        do {
+            if (t1015 != 0) {
+                *(int*)t1015 = *(int*)t1014;
+            }
+            t1014 = t1014 + 4;
+            t1015 = t1015 + 4;
+        } while (t1014 != t1013);
+    }
+    int t1017 = (int)this;
+    *(int*)&mpEnd = t1015;
 }
 
 // @ 0x007eb3b0
@@ -1074,6 +1052,48 @@ struct TelemetryItemData {
 
 static __forceinline void WriteValue(EA::IO::MemoryStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
 }  // namespace SP
+
+static __forceinline void WriteTelemetry32(EA::IO::IStream* stream, uint32_t value)
+{
+    EA::IO::WriteUint32(stream, &value, 1, 0);
+}
+
+static __forceinline void WriteTelemetry64(EA::IO::IStream* stream, uint64_t value)
+{
+    EA::IO::WriteUint64(stream, &value, 1, 0);
+}
+
+// @ 0x007eb140
+bool SP::cTelemetry::Write(SP::cIObjectDatabaseOStream& writer) const
+{
+    WriteTelemetry32(writer.GetRecord()->GetStream(), 0x45a9b42);
+
+    const TelemetryStats* stats = (const TelemetryStats*)this;
+    for (uint32_t key = 7; key <= 0xc; ++key) {
+        const TelemetryItemList* items = stats->GetItems(key);
+        uint32_t n = 0;
+        if (items) {
+            uint32_t length = 0;
+            for (const TelemetryItemListNode* p = items->mpNext; p != (const TelemetryItemListNode*)items; p = p->mpNext)
+                ++length;
+            n = length;
+        }
+        WriteTelemetry32(writer.GetRecord()->GetStream(), n);
+        if (!items)
+            continue;
+        for (const TelemetryItemListNode* p = items->mpNext; p != (const TelemetryItemListNode*)items; p = p->mpNext) {
+            const cTelemetryItem& item = p->mValue;
+            uint32_t count = (uint32_t)(item.mData.mpEnd - item.mData.mpBegin);
+            WriteTelemetry32(writer.GetRecord()->GetStream(), item.mType);
+            uint64_t time = item.mSystemTime.mnSeconds;
+            WriteTelemetry64(writer.GetRecord()->GetStream(), time);
+            WriteTelemetry32(writer.GetRecord()->GetStream(), count);
+            writer.WriteRawData(item.mData.mpBegin, count * sizeof(*item.mData.mpBegin));
+        }
+    }
+    WriteTelemetry64(writer.GetRecord()->GetStream(), mSession);
+    return true;
+}
 
 // @ 0x007ebba0
 void SP::cTelemetry::PrepareFlush(EA::IO::MemoryStream* stream, unsigned int id)
@@ -2159,3 +2179,11 @@ uint FUN_01192190(int param_1)
 
 // Globals this file owns
 extern "C" const DSA_METHOD* g_default_DSA_method = 0;   // 0x016f20f0
+
+// @ 0x007ebe40
+SP::TelemetryItemMapOwner::~TelemetryItemMapOwner()
+{
+  DoFreeNodes(mpBucketArray, mnBucketCount);
+  mnElementCount = 0;
+  if (mnBucketCount > 1) operator delete[](mpBucketArray);
+}

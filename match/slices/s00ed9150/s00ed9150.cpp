@@ -59,15 +59,7 @@ extern void* g_16c7aa4;
 void  __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f);
 void  __cdecl FUN_00ed95d0(int* out1, int* out2, float* pos, Step95d0* step);
 void  __cdecl FUN_00ed9560(int* out, void* pos, int key);
-void* __cdecl SP_GetGameTerrainCursor(void);   // 0xb30d70
-void  __cdecl FUN_00572020(void*, int);        // 0x572020
-void  __cdecl SetGlobalProperty(int, float);   // 0x5ca880
 void* __cdecl SP_GameInputManager(void);       // 0xb3d250
-void  __cdecl SP_cTribeInputStrategy_ToggleBanningContent(int); // 0xdd17f0
-void  __cdecl SP_cUIBanningContent_EndBanMode(int);             // 0xdd1840
-void  __cdecl FUN_00e099d0(int);
-void  __cdecl FUN_00e09a50(int);
-void  __cdecl FUN_00571db0(int,int,int,int,int);
 void* __cdecl FUN_00efc510(void);
 char  __cdecl FUN_00efcd90(void);
 void* __cdecl FUN_0067cab0(void);
@@ -352,65 +344,6 @@ void StateSync::Set(int v)
     FUN_00ed95d0((int*)&m18, (int*)&m24, vec, steps[2]);
 }
 
-// ================================================================ 0x00ed9b10
-struct Obj9b10 { char pad0[0x50]; char m50; char pad1[0x17]; int* m68; void f(); };
-void Obj9b10::f()
-{
-    char* s = (char*)this;
-    if (*(s + 0x50) == 0) {
-        *(s + 0x50) = 1;
-        int* cur = (int*)SP_GetGameTerrainCursor();
-        *(int**)(s + 0x68) = cur;
-        ((FV_i)(*(void***)cur)[0xb8 / 4])(cur, 0);
-    }
-}
-
-// ================================================================ 0x00ed9b40
-struct Obj9b40 { void f(int a); };
-void Obj9b40::f(int a)
-{
-    (void)a;
-    char* s = (char*)this;
-    int v = *(int*)(s + 0x6c);
-    if (v != 0) {
-        FUN_00572020((void*)v, 0);
-        *(int*)(s + 0x6c) = 0;
-        SetGlobalProperty(0x8dff6314, 0.0f);
-    }
-}
-
-// ================================================================ 0x00ed9b80
-void FUN_00ed9b80(void)
-{
-    int* gm = (int*)SP_GameInputManager();
-    int st = (int)((FV_p)(*(void***)gm)[0x34 / 4])(gm);
-    if (st != 4) {
-        SP_cTribeInputStrategy_ToggleBanningContent(1);
-        int* gm2 = (int*)SP_GameInputManager();
-        ((FV_i)(*(void***)gm2)[0x38 / 4])(gm2, 4);
-        return;
-    }
-    SP_cUIBanningContent_EndBanMode(1);
-    int* gm3 = (int*)SP_GameInputManager();
-    ((FV_i)(*(void***)gm3)[0x38 / 4])(gm3, 0);
-}
-
-// ================================================================ 0x00ed9bd0
-void FUN_00ed9bd0(void)
-{
-    int* gm = (int*)SP_GameInputManager();
-    int st = (int)((FV_p)(*(void***)gm)[0x34 / 4])(gm);
-    if (st != 5) {
-        FUN_00e099d0(0);
-        int* gm2 = (int*)SP_GameInputManager();
-        ((FV_i)(*(void***)gm2)[0x38 / 4])(gm2, 5);
-        return;
-    }
-    FUN_00e09a50(0);
-    int* gm3 = (int*)SP_GameInputManager();
-    ((FV_i)(*(void***)gm3)[0x38 / 4])(gm3, 0);
-}
-
 // ================================================================ 0x00ed9c20
 struct Obj9c20 { char pad0[0x14]; unsigned m14; int m18; char m20; void f(); };
 void Obj9c20::f()
@@ -440,18 +373,6 @@ void Obj9c60::f()
         m18 += 1;
         m20 = 1;
     }
-}
-
-// ================================================================ 0x00ed9ca0
-struct Obj9ca0 { char pad0[0x54]; int m54; int m58; int m5c; int m60; int m64; void f(); };
-void Obj9ca0::f()
-{
-    int h = m54;
-    if (h != 0) {
-        m54 = 0;
-        FUN_00571db0(h, m58, m5c, m60, m64);
-    }
-    *(char*)((char*)this + 0x50) = 0;
 }
 
 // ================================================================ 0x00ed9cd0

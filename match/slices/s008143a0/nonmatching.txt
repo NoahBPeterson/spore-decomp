@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008145d0  600 complete: cSPUIMainWin::MovieToggle - MovieParams{0x140,0xf0,15.0f,60.0f,0.8f,1,0,1} + 7 property reads (0x456f975/76/77/78/79/74/7a) then DateTime/cString WStr_Format via WStr_Format and movie vfn[0x2c](text,&params). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast. equiv: WEAK 300/300 valid, 5.3% cov of ORIGINAL (returns early when SP_MovieSystem()==0), no mismatch observed

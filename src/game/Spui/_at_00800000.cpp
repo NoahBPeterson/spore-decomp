@@ -10,12 +10,16 @@ extern "C" char g_13fa750[];
 extern "C" char g_1417bc0[];
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/AllocAligned.h"
 #include "sse_helpers.h"
+#include "EA/UTFWin/IWindow.h"
+#include <math.h>
 #include "EA/Variant.h"
+#include "EA/UTFWin/IWindow.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_1471064;
@@ -31,7 +35,6 @@ cSPUIShaderProxy * GetShaderProxy();
 unsigned char ShaderBind(void *, void *);
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
-unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);
@@ -263,6 +266,7 @@ struct RecC {
     int tail;            // +0x30
     RecC& operator=(const RecC& src);
 };
+// @ 0x0080b240
 RecC& RecC::operator=(const RecC& src)
 {
     w = src.w;
@@ -309,8 +313,8 @@ virtual void v1();
 virtual void v2();
     virtual void* Find(int id);                 // +0x0c (index 3)
 };
-extern "C" unsigned int FUN_0080ab00(void* sub, float a, float b, float c) throw(...);
-extern "C" unsigned int FUN_0080acb0(void* sub, float a, float b, float c) throw(...);
+extern "C" bool FUN_0080ab00(void* sub, float a, float b, float c) throw(...);
+extern "C" bool FUN_0080acb0(void* sub, float a, float b, float c) throw(...);
 // ---- items of slice s0080a700 end
 
 // ---- items of slice s0080b6b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -390,6 +394,7 @@ struct VecRec {
     int f28;                             // +0x28
     Win* ref;                            // +0x2c
     unsigned int flags;                  // +0x30
+    __forceinline bool HasFlag(int nBit) const { return ((flags >> nBit) & 1) != 0; }
     void __thiscall CopyFrom(const VecRec* src);    // 0x80af90
     void __thiscall CopyAssign(const VecRec* src);  // 0x80b240
 };
@@ -455,6 +460,7 @@ struct Big3 {
     void* method(int a);
     void FUN_0080b4d0(int a);
     void FUN_0080b6b0();
+    bool FUN_0080b170(void* actor, char mode, float a, float b, float c);
     void FUN_0080b000();
     void FUN_0080bd50(float offset);
     bool FUN_0080bfb0(float width);
@@ -500,11 +506,6 @@ void  __fastcall ElemCopy28(void* dst, const void* src);
 void* __fastcall LayoutCtor(void* self);              // 0x810000
 extern "C" void __fastcall Vec34Dtor(int* v) throw(...);    // 0x80b8f0
 extern "C" void __fastcall Vec42CDtor(int* v) throw(...);   // 0x80b930
-// The line helpers take the line in ecx (a __thiscall); declare them on a line-shaped stub so the call does too.
-struct TrayLineOps {
-    void  __thiscall FUN_0080b4d0(void* ctx);            // 0x80b4d0
-    void  __thiscall FUN_0080b000();                     // 0x80b000
-};
 extern "C" void* __cdecl  FUN_0080cab0(void* last, void* end, void* first) throw(...);   // 0x80cab0
 extern "C" void  __cdecl  FUN_0080aee0(void* first, void* last, void* dst) throw(...);      // 0x80aee0
 void* __cdecl  VecCopyCtor(void* first, void* last, void* dst);     // 0x80cbd0
@@ -822,14 +823,86 @@ struct Sec {
         struct { short mFlags2Lo; short mFlags2Hi; };
     };
 
+    int  Get0x18();
     int  Get0x1c();
+    bool V0x2c();
+    bool V0x30();
+    unsigned Bit1();
+    unsigned Bit0();
+    unsigned Bit2();
+    void SetBit2(int);
+    unsigned Bit3();
+    bool Set0x20(int);
+    bool Zero0x28();
     bool Advance(int, char);
     bool SetSequence(void*);
+    bool Set(int visitor, EA::Variant* context);
 };
 // ---- items of slice s00804640 / s008038d0 end
 
+// @ 0x00804620
+int Sec::Get0x18() {
+    if (mpFS != 0) {
+        if (((bool(__thiscall*)(void*))(*(void***)mpFS)[9])(mpFS)) return 1;
+    }
+    return 0;
+}
+
 // @ 0x00804640
 int Sec::Get0x1c() { return SseTruncToInt(mDuration); }
+
+// Slots 13 and 14 of the sequencer section's vtable.
+struct SecSlots_s008046c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual bool IsPaused();    // +0x34
+    virtual bool IsPlaying();   // +0x38
+};
+
+// @ 0x008046c0
+bool Sec::V0x2c() {
+    SecSlots_s008046c0* pSlots = (SecSlots_s008046c0*)this;
+    if (pSlots->IsPlaying()) {
+        if (!pSlots->IsPaused())
+            mStateFlags |= 2;
+    }
+    return pSlots->IsPaused();
+}
+
+// @ 0x008046f0
+bool Sec::V0x30() {
+    SecSlots_s008046c0* pSlots = (SecSlots_s008046c0*)this;
+    if (pSlots->IsPaused())
+        mStateFlags &= ~2;
+    return pSlots->IsPlaying();
+}
+
+// @ 0x00804710
+unsigned Sec::Bit1() { return ((unsigned)mStateFlags >> 1) & 1; }
+
+// @ 0x00804720
+unsigned Sec::Bit0() { return (unsigned)mStateFlags & 1; }
+
+// @ 0x00804660
+bool Sec::Set0x20(int n) {
+    if (n <= 0) n = 1;
+    float f = (float)n;
+    float t = mOOFrameCount * f;
+    mDuration = f;
+    mFrameDuration = t;
+    mOOFrameDuration = 1.0f / t;
+    return true;
+}
+
+// @ 0x008046a0
+bool Sec::Zero0x28() {
+    mStateFlags = 0;
+    mTime = 0.0f;
+    mFrameTime = 0.0f;
+    return true;
+}
 
 // ---- items of slice s008038d0 begin
 extern "C" char g_1417804[];   // 0x01417804 SeqStub vftable
@@ -908,6 +981,18 @@ void port_00804730::AnimationControl::SetFrame(int nFrame, int nDirection, bool 
         }
     }
 }
+
+// @ 0x00804830
+unsigned Sec::Bit2() { return ((unsigned)(int)(signed char)mStateFlags & 4) >> 2; }
+
+// @ 0x00804840
+void Sec::SetBit2(int b) {
+    if (b != 1) { mStateFlags &= ~4; return; }
+    mStateFlags |= 4;
+}
+
+// @ 0x00804860
+unsigned Sec::Bit3() { return ((unsigned)mStateFlags >> 3) & 1; }
 
 // @ 0x008048c0
 void SeqStub::DtorBody() {
@@ -1271,34 +1356,94 @@ void* UTFWin::SeqStub::DeletingDtor(char flags) {
         EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s0080a390 {
+    virtual void s0(int);
+};
+struct il2c_vc1_s0080a390 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2_s0080a390 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc3_s0080a390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct il2c_vc4_s0080a390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct il2c_vc5_s0080a390 {
+    virtual void s0();
+};
+struct il2c_vc6_s0080a390 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s0080a390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual int s65(int);
+};
+extern "C" unsigned char g_013fa72c[];
+extern "C" unsigned char g_013fa750[];
+extern "C" unsigned char g_01417bc0[];
+extern "C" unsigned char g_01417c40[];
 // @ 0x0080a390
 void ModalBind::Fn(IWin* w)
 {
-    if (m4) m4->Fn0(w);
-    WM* mgr = (WM*)GetManager_00957f30();
-    if (mgr->w1())
-        mgr->w19(0, mgr->w1());
-    mgr->w19(0, w);
-    EA::Allocator::ICoreAllocator* alloc = GetDefaultAllocator_009512c0();
-    int* raw = (int*)AllocAligned(0xc, 4, "cDoModalWinProc", alloc);
-    int* obj;
-    if (raw) {
-        *(void* volatile*)&raw[1] = (void*)kWinProcBaseVtbl;
-        raw[2] = 0;
-        raw[0] = (int)g_1417bc0;
-        raw[1] = (int)g_13fa750;
-        obj = raw;
+    int t1046;
+    if ((int)m4 != 0) {
+        ((il2c_vc0_s0080a390*)(*(volatile int*)&m4))->s0((int)w);
+    }
+    int t1016 = (int)GetManager_00957f30();
+    if (((int)((il2c_vc1_s0080a390*)t1016)->s1()) != 0) {
+        ((il2c_vc3_s0080a390*)t1016)->s19(0, (int)(((int)((il2c_vc2_s0080a390*)t1016)->s1())));
+    }
+    ((il2c_vc4_s0080a390*)t1016)->s19(0, (int)w);
+    int t1043 = (int)AllocAligned(12, 4, (char const *)g_01417c40, (EA::Allocator::ICoreAllocator *)(((int)GetDefaultAllocator_009512c0())));
+    if (t1043 != 0) {
+        *(volatile int*)((char*)t1043 + 4) = (int)g_013fa72c;
+        *(int*)((char*)t1043 + 8) = 0;
+        *(int*)t1043 = (int)g_01417bc0;
+        *(int*)((char*)t1043 + 4) = (int)g_013fa750;
+        t1046 = t1043;
     } else {
-        obj = 0;
+        t1046 = 0;
     }
-    IWin* old = mC.p;
-    if ((IWin*)obj != old) {
-        if (obj) ((IObj0*)obj)->f0();
-        mC.p = (IWin*)obj;
-        if (old) ((IObj4*)old)->f4();
+    int t1047 = *(int*)((char*)this + 12);
+    if (t1046 != t1047) {
+        if (t1046 != 0) {
+            ((il2c_vc5_s0080a390*)t1046)->s0();
+        }
+        *(int*)((char*)this + 12) = t1046;
+        if (t1047 != 0) {
+            ((il2c_vc6_s0080a390*)t1047)->s1();
+        }
     }
-    vcall1(w, 0x104, mC.p);
+    ((il2c_vc7_s0080a390*)w)->s65(*(int*)((char*)this + 12));
 }
 
 // @ 0x0080aa20
@@ -1326,25 +1471,43 @@ bool FUN_0080aa90(void* p)
     return true;
 }
 
+// @ 0x0080ae70
+__declspec(noinline) void RecVec::DestroyRange2(VecRec* first, VecRec* last)
+{
+    for (; first < last; ++first)
+        first->Destroy(0);
+}
+
 // @ 0x0080b000
 void FUN_0080b000()
 { /* not reconstructed */ }
 
 // @ 0x0080b170
-unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, float c)
+bool Big3::FUN_0080b170(void* actor, char mode, float a, float b, float c)
 {
-    char* sub1 = 0;
-    if (actor != 0) {
-        char* w = (char*)((ActorFind*)actor)->Find(0xf15f4bd);
-        if (w != 0)
-            sub1 = w - 0x20c;           // subobject header sits 0x20c before the window
-    }
-    char* sub2 = 0;
-    if (actor != 0) {
-        char* w = (char*)((ActorFind*)actor)->Find(0x8ed27e7a);
-        if (w != 0)
-            sub2 = w - 0x20c;
-    }
+    // the subobject header sits 0x20c before each window
+    char* sub1;
+    do {
+        if (actor != 0) {
+            int window = (int)((ActorFind*)actor)->Find(0xf15f4bd);
+            if (window != 0) {
+                sub1 = (char*)(window - 0x20c);
+                break;
+            }
+        }
+        sub1 = 0;
+    } while (0);
+    char* sub2;
+    do {
+        if (actor != 0) {
+            int window = (int)((ActorFind*)actor)->Find(0x8ed27e7a);
+            if (window != 0) {
+                sub2 = (char*)(window - 0x20c);
+                break;
+            }
+        }
+        sub2 = 0;
+    } while (0);
     if (mode == 0) {
         if (sub1 != 0)
             return FUN_0080aa20(sub1);
@@ -1404,75 +1567,142 @@ WinRec* WinRecOps::DeletingDtor(unsigned int flags)
     return self;
 }
 
+struct il2c_vc0_s0080b400 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15();
+};
+struct il2c_vr_s0080b400 { __forceinline int d4_s0080b400() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0080b400() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0080b400
 bool AtlasState::Validate()
 {
-    if (mReady == 0)
+    int t1005;
+    int t1035;
+    if (mReady == 0) {
         return false;
-    for (unsigned int i = 0; i < (unsigned int)(((char*)mpEnd - (char*)mpBegin) / 0x34); i++) {
-        AtlasEntry* e = mpBegin + i;
-        bool checkFlags = false;
-        if (e->mpOwner != 0) {
-            if (((e->mFlags >> 10) & 1) != 0) {
-                const unsigned short* s = e->mpOwner->Title();
-                if (s != 0) {
-                    const unsigned short* q = s;
-                    while (*q != 0)
-                        ++q;
-                    if ((int)(q - s) >= 1)
-                        checkFlags = true;
-                }
-            } else {
-                checkFlags = true;
+    }
+    int t1015 = 0;
+    if (((((il2c_vr_s0080b400*)((char*)this + 452))->d4_s0080b400()) / 52) != 0) {
+        int t1018 = 0;
+        do {
+            int t1021 = (*(int*)&mpBegin) + t1018;
+            int t1020 = *(int*)((char*)t1021 + 44);
+            if (t1020 != 0) {
+                do {
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1021 + 48) >> 10) & (unsigned char)1) != (unsigned char)0) {
+                        int t1026 = (int)((il2c_vc0_s0080b400*)t1020)->s15();
+                        if (t1026 == 0) {
+                            continue;
+                        }
+                        if ((unsigned int)wcslen((const wchar_t*)(t1026)) < 1) {
+                            break;
+                        }
+                    }
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1021 + 48) >> 8) & (unsigned char)1) == (unsigned char)0) {
+                        return true;
+                    }
+                } while (0);
             }
-        }
-        if (checkFlags && ((e->mFlags >> 8) & 1) == 0)
-            return true;
+            t1015 = t1015 + 1;
+            t1018 = t1018 + 52;
+        } while ((unsigned int)t1015 < (unsigned int)((((il2c_vr_s0080b400*)((char*)this + 452))->d4_s0080b400()) / 52));
     }
     return false;
 }
 
-// @ 0x0080b4d0
-void FUN_0080b4d0()
-{ /* not reconstructed */ }
+struct UIWindowInterface;
+char SetWindowIconImage(UIWindowInterface* w, int idx, void* img);                 // 0x00806aa0 (retail takes the image second)
+char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);      // 0x008068d0
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 
+// One item of an info line: the window it fills, and the callback that supplies its value.
+struct LineItemSource_0080b4d0 {
+    enum { kFlagText = 10, kFlagObject = 11 };
+    unsigned int mnWindowId;                                            // +0x00
+    EA::Variant (__cdecl* mpGetValue)(VecRec* record, void* context);   // +0x04
+    int mField08;                                                       // +0x08
+    unsigned int mFlags;                                                // +0x0c
+    int mField10[6];                                                    // +0x10
+    bool HasFlag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
+};
+
+// The value itself, or what it points to when the variant holds a pointer.
+template <typename T> static __forceinline T* VariantData_0080b4d0(EA::Variant& value)
+{
+    return (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? static_cast<T*>(value.mPointer.mpData)
+                                                                              : reinterpret_cast<T*>(&value);
+}
+
+// Fills every window of the line with the text, image or child window its callback returns.
+// @ 0x0080b4d0
+void Big3::FUN_0080b4d0(int context)
+{
+    LineItemSource_0080b4d0* const items = reinterpret_cast<LineItemSource_0080b4d0*>(pad04 + 8);
+    for (unsigned int i = 0; i < (unsigned int)records.Count(); ++i) {
+        LineItemSource_0080b4d0& item = items[i];
+        VecRec* const record = &records.begin[i];
+        if (!item.mpGetValue)
+            continue;
+        EA::Variant value(static_cast<const EA::Variant&>(item.mpGetValue(record, (void*)context)));
+        if (value.mTypeId == EA::Variant::kTypeUndefined) {
+            // nothing to show
+        } else if (value.mTypeId == EA::Variant::kTypeChar16) {
+            if (item.HasFlag(LineItemSource_0080b4d0::kFlagText))
+                reinterpret_cast<EA::UTFWin::IWindow*>(record->ref)->SetText(VariantData_0080b4d0<wchar_t>(value));
+        } else if (value.mTypeId == EA::Variant::kTypeIUnknown32) {
+            if (item.HasFlag(LineItemSource_0080b4d0::kFlagObject)) {
+                EA::COM::IUnknown32* const object = VariantData_0080b4d0<EA::COM::IUnknown32>(value);
+                if (object) {
+                    void* const image = object->AsInterface((EA::COM::InterfaceId)0x1be6ab3);
+                    if (image) {
+                        UIWindowInterface* const window = (UIWindowInterface*)record->ref;
+                        if (!SetWindowIconImage(window, (int)image, 0))
+                            SetWindowDrawableImage((UIWindowInterface*)record->ref, image, -1);
+                    } else {
+                        EA::UTFWin::IWindow* const child =
+                            static_cast<EA::UTFWin::IWindow*>(object->AsInterface((EA::COM::InterfaceId)0xeeee8218));
+                        if (child) {
+                            SetWindowIconImage((UIWindowInterface*)record->ref, 0, 0);
+                            reinterpret_cast<EA::UTFWin::IWindow*>(record->ref)->ChildAdd(child);
+                            AnchorWindowToWindow_00807340((UIWindowInterface*)record->ref, (UIWindowInterface*)child, 0x300, 0);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+static __forceinline float RectWidth(const float* rect) { return rect[2] - rect[0]; }
+static __forceinline float RectHeight(const float* rect) { return rect[3] - rect[1]; }
+
+static __forceinline bool IsEmptyText(const wchar_t* text) { return text == 0 || wcslen(text) < 1; }
+
+// Lays the visible rows out from left to right and sizes their container to fit.
 // @ 0x0080b6b0
 void Big3::FUN_0080b6b0()
 {
-    float span = 0.0f;
+    float width = 0.0f;
     float height = 0.0f;
-    for (int i = 0; i < records.Count(); ++i) {
-        VecRec* r = &records.begin[i];
-        Win* w = r->ref;
-        if (w == 0) {
-            w->w7c(1, 0);
-            continue;
+    for (unsigned int i = 0; i < (unsigned int)records.Count(); ++i) {
+        VecRec& row = records.begin[i];
+        Win* pWindow = row.ref;
+        if (pWindow != 0 && (!row.HasFlag(10) || !IsEmptyText((const wchar_t*)pWindow->label())) && !row.HasFlag(8)) {
+            row.ref->w7c(1, 1);
+            row.ref->w70(width, 0.0f);
+            if (row.HasFlag(10))
+                FUN_0080b170(row.ref, 0, 1.0f, 0.0f, 1000000.0f);
+            width += RectWidth(row.ref->rect());
+            height = SseMax(height, RectHeight(row.ref->rect()));
+        } else {
+            row.ref->w7c(1, 0);
         }
-        if (((r->flags >> 10) & 1) != 0) {
-            const unsigned short* nm = w->label();
-            if (nm == 0 || nm[0] == 0) {
-                w->w7c(1, 0);
-                continue;
-            }
-        }
-        if (((r->flags >> 8) & 1) != 0) {
-            w->w7c(1, 0);
-            continue;
-        }
-        w->w7c(1, 1);
-        w->w70(span, 0.0f);
-        if (((r->flags >> 10) & 1) != 0)
-            FUN_0080b170(w, 0, 1.0f, 0.0f, 1000000.0f);
-        float* rc = w->rect();
-        span += rc[2] - rc[0];
-        float h = rc[3] - rc[1];
-        if (height < h)
-            height = h;
     }
-    Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 0);
-    win->w74(span, height);
-    f424 = span;
-    f428 = height;
+    Win* pContainer = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 0);
+    pContainer->w74(width, height);
+    f424 = height;
+    f428 = width;
     state = 1;
 }
 
@@ -1560,38 +1790,70 @@ VecRec* RecVec::AllocCopyRange(int count, const VecRec* first, const VecRec* las
     return mem;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+struct C_0080af90_s0080baa0 { void FUN_0080af90(unsigned int); };
+struct C_0080b240_s0080baa0 { void FUN_0080b240(unsigned int); };
+extern "C" int __cdecl FUN_0080b290(...);
+struct il2c_m1_0080baa0 {
+    __forceinline void f_s0080baa0() {
+        int t1063;
+        t1063 = (int)(*(int*)((char*)this));
+        if (t1063 != (int)0) {
+            if (t1063 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1063);
+            }
+        }
+    }
+};
 // @ 0x0080baa0
 void RecVec::Insert(VecRec* pos, const VecRec* value)
 {
-    if (end != cap) {
-        const VecRec* v = value;
-        if (v >= pos && v < end)
-            ++v;
-        if (end != 0)
-            end->CopyFrom(end - 1);
-        copyBack((RecC*)pos, (RecC*)(end - 1), (RecC*)end);
-        pos->CopyAssign(v);
-        ++end;
+    int t1068, t1069;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 52;
+            }
+        }
+        if (t1004 != 0) {
+            ((C_0080af90_s0080baa0*)t1004)->FUN_0080af90((unsigned int)(t1004 + (-52)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        copyBack((RecC*)pos, (RecC*)(t1013 + (-52)), (RecC*)t1013);
+        ((C_0080b240_s0080baa0*)pos)->FUN_0080b240(t1008);
+        *(int*)((char*)t1003 + 4) += 52;
         return;
     }
-    int n = (int)(end - begin);
-    unsigned int newCap = n != 0 ? (unsigned int)n * 2 : 1;
-    VecRec* mem = 0;
-    if (newCap != 0)
-        mem = (VecRec*)operator new[](newCap * 0x34, (const char*)0x13f6b3c, 0, 0,
-                                 (const char*)0x13ebb38, 0xd1);
-    VecRec* mid = UninitCopy(begin, pos, mem);
-    FUN_0080aea0(begin, pos, mem);
-    if (mid != 0)
-        mid->CopyFrom(value);
-    VecRec* e = end;
-    VecRec* p2 = UninitCopy(pos, e, mid + 1);
-    FUN_0080aea0(pos, e, mid + 1);
-    if (begin != 0 && begin != inlineBuf)
-        operator delete[](begin);
-    begin = mem;
-    end = p2;
-    cap = mem + newCap;
+    int t1032 = (t1004 - *(int*)t1003) / 52;
+    if (t1032 != 0) {
+        t1068 = t1032 + t1032;
+    } else {
+        t1068 = 1;
+    }
+    if (t1068 != 0) {
+        int t1034 = t1068 * 52;
+        t1069 = (int)operator new[]((unsigned int)t1034, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1069 = 0;
+    }
+    int t1041 = *(int*)t1003;
+    int t1042 = (int)FUN_0080b290(t1041, pos, t1069);
+    ((void(__cdecl*)(...))&FUN_0080aea0)(t1041, pos, t1069);
+    if (t1042 != 0) {
+        ((C_0080af90_s0080baa0*)t1042)->FUN_0080af90((unsigned int)value);
+    }
+    int t1056 = t1042 + 52;
+    int t1055 = *(int*)((char*)t1003 + 4);
+    int t1071 = (int)FUN_0080b290(pos, t1055, t1056);
+    ((void(__cdecl*)(...))&FUN_0080aea0)(pos, t1055, t1056);
+    ((il2c_m1_0080baa0*)t1003)->f_s0080baa0();
+    *(int*)t1003 = t1069;
+    *(int*)((char*)t1003 + 4) = t1071;
+    *(int*)((char*)t1003 + 8) = ((t1068 * 52) + t1069);
 }
 
 // @ 0x0080bbe0
@@ -1631,173 +1893,199 @@ RecC_s0080_b6b0* Vec::erase(RecC_s0080_b6b0* first, RecC_s0080_b6b0* last)
     return first;
 }
 
-// @ 0x0080bd50
-void Big3::FUN_0080bd50(float offset)
-{
-    PtrVec list;
-    list.Init();
-    for (int i = 0; i < records.Count(); ++i) {
-        VecRec* r = &records.begin[i];
-        Win* w = r->ref;
-        if (w == 0)
-            continue;
-        if (((r->flags >> 10) & 1) != 0) {
-            const unsigned short* nm = w->label();
-            if (nm == 0 || nm[0] == 0)
-                continue;
-        }
-        if (((r->flags >> 8) & 1) != 0)
-            continue;
-        VecRec* rec = r;
-        if (list.end < list.cap) {
-            VecRec** slot = (VecRec**)list.end;
-            list.end = (void**)(slot + 1);
-            if (slot != 0)
-                *slot = rec;
+// The visible tabs, with room for eleven entries before the heap is used.
+struct TabList_0080bd50 : PtrVec {
+    TabList_0080bd50() { inlineBuf = (void**)buf; begin = end = (void**)buf; cap = (void**)buf + 11; }
+    ~TabList_0080bd50()
+    {
+        if (begin != 0 && begin != inlineBuf)
+            operator delete[](begin);
+    }
+    int size() const { return (int)(end - begin); }
+    VecRec*& operator[](int index) { return ((VecRec**)begin)[index]; }
+    __forceinline void push_back(VecRec* const& value)
+    {
+        if (end < cap) {
+            VecRec** const slot = (VecRec**)end++;
+            if (slot)
+                *slot = value;
         } else {
-            list.InsertAt(list.end, (void* const*)&rec);
+            InsertAt(end, (void* const*)&value);
         }
     }
-    Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 1);
+};
+struct TabRect_0080bd50 {
+    float x0, y0, x1, y1;
+    TabRect_0080bd50(const TabRect_0080bd50& other) : x0(other.x0), y0(other.y0), x1(other.x1), y1(other.y1) {}
+    float Width() const { return x1 - x0; }
+};
+static __forceinline bool IsTabFlagSet(const VecRec& tab, int bit) { return ((unsigned char)(tab.flags >> bit) & 1) != 0; }
+
+// @ 0x0080bd50
+// Lays out the visible tabs: those before the first one with flag 3 from the
+// left edge, the rest from the right edge.
+void Big3::FUN_0080bd50(float offset)
+{
+    TabList_0080bd50 tabs;
+    for (unsigned int i = 0; i < (unsigned int)(records.end - records.begin); ++i) {
+        VecRec& tab = records.begin[i];
+        Win* const window = tab.ref;
+        if (!window)
+            continue;
+        if (IsTabFlagSet(tab, 10)) {
+            const unsigned short* const name = window->label();
+            if (!name || (unsigned int)wcslen((const wchar_t*)name) < 1)
+                continue;
+        }
+        if (!IsTabFlagSet(tab, 8)) {
+            VecRec* const shown = &records.begin[i];
+            tabs.push_back(shown);
+        }
+    }
+    Win* const area = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, true);
     f428 = offset;
-    win->w74(offset, f424);
-    int n = list.Count();
-    int limit = n;
-    for (int i = 0; i < n; ++i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        if (((r->flags >> 3) & 1) != 0) {
+    area->w74(offset, f424);
+    int limit = tabs.size();
+    for (int i = 0, count = tabs.size(); i < count; ++i) {
+        if (IsTabFlagSet(*tabs[i], 3)) {
             limit = i;
             break;
         }
     }
-    float acc = offset;
+    float x = 0.0f;
     for (int i = 0; i < limit; ++i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        float* rc = r->ref->rect();
-        r->ref->w70(acc, rc[1]);
-        acc += rc[2] - rc[0];
+        Win* const window = tabs[i]->ref;
+        const TabRect_0080bd50 rect(*(const TabRect_0080bd50*)window->rect());
+        window->w70(x, rect.y0);
+        x += rect.Width();
     }
-    acc = f428;
-    for (int i = n - 1; i >= limit; --i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        float* rc = r->ref->rect();
-        acc -= rc[2] - rc[0];
-        r->ref->w70(acc, rc[1]);
+    x = f428;
+    for (int i = tabs.size() - 1; i >= limit; --i) {
+        Win* const window = tabs[i]->ref;
+        const TabRect_0080bd50 rect(*(const TabRect_0080bd50*)window->rect());
+        x -= rect.Width();
+        window->w70(x, rect.y0);
     }
-    if (list.begin != 0 && list.begin != list.inlineBuf)
-        operator delete[](list.begin);
 }
 
+// A list of tabs, with room for eleven entries before the heap is used.
+struct TabList_0080bfb0 : PtrVec {
+    TabList_0080bfb0() { inlineBuf = (void**)buf; begin = end = (void**)buf; cap = (void**)buf + 11; }
+    ~TabList_0080bfb0()
+    {
+        if (begin != 0 && begin != inlineBuf)
+            operator delete[](begin);
+    }
+    unsigned int size() const { return (unsigned int)(end - begin); }
+    bool empty() const { return begin == end; }
+    VecRec*& operator[](int index) { return ((VecRec**)begin)[index]; }
+    __forceinline void push_back(VecRec* const& value)
+    {
+        if (end < cap) {
+            VecRec** const slot = (VecRec**)end++;
+            if (slot)
+                *slot = value;
+        } else {
+            InsertAt(end, (void* const*)&value);
+        }
+    }
+};
+struct TabRect_0080bfb0 {
+    float x0, y0, x1, y1;
+    TabRect_0080bfb0(const TabRect_0080bfb0& other) : x0(other.x0), y0(other.y0), x1(other.x1), y1(other.y1) {}
+    float Width() const { return x1 - x0; }
+};
+static __forceinline bool TabHasFlag(const VecRec& tab, int bit) { return ((unsigned char)(tab.flags >> bit) & 1) != 0; }
+static __forceinline unsigned int TextLength(const unsigned short* text) { return (unsigned int)wcslen((const wchar_t*)text); }
+
 // @ 0x0080bfb0
+// Shares the width that the fixed tabs leave over among the flexible ones, then lays all of them out. Returns whether
+// every flexible tab got a width.
 bool Big3::FUN_0080bfb0(float width)
 {
-    PtrVec vis;
-    vis.Init();
-    for (int i = 0; i < records.Count(); ++i) {
-        VecRec* r = &records.begin[i];
-        Win* w = r->ref;
-        if (w == 0)
+    TabList_0080bfb0 visible;
+    for (unsigned int i = 0; i < (unsigned int)(records.end - records.begin); ++i) {
+        VecRec& tab = records.begin[i];
+        Win* const window = tab.ref;
+        if (!window)
             continue;
-        if (((r->flags >> 10) & 1) != 0) {
-            const unsigned short* nm = w->label();
-            if (nm == 0 || nm[0] == 0)
+        if (TabHasFlag(tab, 10)) {
+            const unsigned short* const name = window->label();
+            if (!name || TextLength(name) < 1)
                 continue;
         }
-        if (((r->flags >> 8) & 1) != 0)
-            continue;
-        VecRec* rec = r;
-        if (vis.end < vis.cap) {
-            VecRec** slot = (VecRec**)vis.end;
-            vis.end = (void**)(slot + 1);
-            if (slot != 0)
-                *slot = rec;
-        } else {
-            vis.InsertAt(vis.end, (void* const*)&rec);
+        if (!TabHasFlag(tab, 8)) {
+            VecRec* const shown = &records.begin[i];
+            visible.push_back(shown);
         }
     }
 
-    PtrVec group;
-    group.Init();
-    float sum = 0.0f;
-    int visCount = vis.Count();
-    for (int i = 0; i < visCount; ++i) {
-        VecRec* r = (VecRec*)vis.begin[i];
-        unsigned int u = r->flags;
-        if (((u >> 6) & 1) == 0 && (((u >> 10) & 1) == 0 || ((u >> 5) & 1) == 0)) {
-            float* rc = r->ref->rect();
-            sum += rc[2] - rc[0];
+    TabList_0080bfb0 flexible;
+    float fixed = 0.0f;
+    for (unsigned int i = 0; i < visible.size(); ++i) {
+        VecRec* const tab = visible[i];
+        VecRec* __restrict const fields = tab;      // steering: lets cl read the flags before it stores tab
+        if (TabHasFlag(*fields, 6) || (TabHasFlag(*fields, 10) && TabHasFlag(*fields, 5))) {
+            flexible.push_back(tab);
         } else {
-            VecRec* rec = r;
-            if (group.end < group.cap) {
-                VecRec** slot = (VecRec**)group.end;
-                group.end = (void**)(slot + 1);
-                if (slot != 0)
-                    *slot = rec;
-            } else {
-                group.InsertAt(group.end, (void* const*)&rec);
+            const float* const rect = fields->ref->rect();
+            fixed += rect[2] - rect[0];
+        }
+    }
+
+    float room = width - fixed;
+    const bool toPlace = room > 0.0f && !flexible.empty();
+    if (!toPlace)
+        return false;
+
+    // Tabs without text that are wider than the average keep their own size.
+    unsigned int placed = 0;
+    const float average = fixed / (float)(visible.size() - flexible.size());
+    for (unsigned int i = 0; i < flexible.size(); ++i) {
+        VecRec* const tab = flexible[i];
+        if (!TabHasFlag(*tab, 10)) {
+            TabRect_0080bfb0 rect(*(const TabRect_0080bfb0*)tab->ref->rect());
+            const float extent = rect.Width();
+            if (extent - average > 0.0f) {
+                flexible[i] = 0;
+                room -= extent;
+                tab->ref->w6c((float*)&rect);
+                ++placed;
             }
         }
     }
 
-    float gap = width - sum;
-    int nGroup = group.Count();
-    int shrunk = 0;
-    bool all = false;
-    if (gap > 0.0f && nGroup != 0) {
-        float avg = sum / (float)(visCount - nGroup);
-        for (int i = 0; i < nGroup; ++i) {
-            VecRec* r = (VecRec*)group.begin[i];
-            if (((r->flags >> 10) & 1) == 0) {
-                float box[4];
-                float* rc = r->ref->rect();
-                box[0] = rc[0];
-                box[1] = rc[1];
-                box[2] = rc[2];
-                box[3] = rc[3];
-                if ((box[2] - box[0]) - avg > 0.0f) {
-                    group.begin[i] = 0;
-                    gap -= box[2] - box[0];
-                    r->ref->w6c(box);
-                    ++shrunk;
-                }
+    // The others share what is left in proportion to the length of their text.
+    if (room > 1.0f && placed < flexible.size()) {
+        float total = 0.0f;
+        for (unsigned int i = 0; i < flexible.size(); ++i) {
+            VecRec* const tab = flexible[i];
+            if (tab)
+                total += (float)TextLength(tab->ref->label());
+        }
+        for (unsigned int i = 0; i < flexible.size(); ++i) {
+            VecRec* const tab = flexible[i];
+            if (tab) {
+                const float length = (float)TextLength(tab->ref->label());
+                const float share = length / total * room;
+                FUN_0080b170(tab->ref, 1, 1.5f, share, share);
+                const TabRect_0080bfb0 rect(*(const TabRect_0080bfb0*)tab->ref->rect());
+                room -= rect.Width();
+                total -= length;
+                flexible[i] = 0;
+                const float height = rect.y1 - rect.y0;
+                f424 = SseMax(f424, height);
+                ++placed;
             }
         }
-        if (gap > 1.0f && shrunk < group.Count()) {
-            float total = 0.0f;
-            for (int i = 0; i < nGroup; ++i) {
-                VecRec* r = (VecRec*)group.begin[i];
-                if (r != 0)
-                    total += (float)NameLen(r->ref->label());
-            }
-            for (int i = 0; i < nGroup; ++i) {
-                VecRec* r = (VecRec*)group.begin[i];
-                if (r != 0) {
-                    float len = (float)NameLen(r->ref->label());
-                    float f = (len / total) * gap;
-                    FUN_0080b170(r->ref, 1, 1.5f, f, f);
-                    float* rc = r->ref->rect();
-                    gap -= rc[2] - rc[0];
-                    total -= len;
-                    group.begin[i] = 0;
-                    float h = rc[3] - rc[1];
-                    if (f424 < h)
-                        f424 = h;
-                    ++shrunk;
-                }
-            }
-        }
-        f428 = 0.0f;
-        FUN_0080bd50(width);
-        Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 1);
-        win->w74(f428, f424);
-        FUN_0080b000();
-        all = shrunk == group.Count();
     }
-    if (group.begin != 0 && group.begin != group.inlineBuf)
-        operator delete[](group.begin);
-    if (vis.begin != 0 && vis.begin != vis.inlineBuf)
-        operator delete[](vis.begin);
-    return all;
+
+    f428 = 0.0f;
+    FUN_0080bd50(width);
+    Win* const area = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, true);
+    area->w74(f428, f424);
+    FUN_0080b000();
+    return placed == flexible.size();
 }
 
 // @ 0x0080c520
@@ -1827,53 +2115,53 @@ Win* Big3::FUN_0080c520(float a, float b, int c)
 // @ 0x0080c5d0
 void __thiscall cSPUIInfoLineTray::Method(void* p, float fA, float fB, void* ctx)
 {
-    cSPUIInfoLine* old = mCurrent;
-    if (p != old) {
-        if (p) ((VF0v)VT(p)[0])(p);          // AddRef
-        mCurrent = (cSPUIInfoLine*)p;
-        if (old) ((VF0v)VT(old)[1])(old);    // Release
+    EA::UTFWin::IWindow* parent = (EA::UTFWin::IWindow*)p;
+    EA::UTFWin::IWindow* old = (EA::UTFWin::IWindow*)mCurrent;
+    if (parent != old) {
+        if (parent) parent->AddRef();
+        mCurrent = (cSPUIInfoLine*)parent;
+        if (old) old->Release();
     }
-    f32 acc = 0.0f;
-    for (u32 i = 0, off = 0; i < (u32)mVec.Count(); ++i, off += 0x42c) {
-        cSPUIInfoLine* e = (cSPUIInfoLine*)((u8*)mVec.begin + off);
-        if (((AtlasState*)e)->Validate() && e->layout && e->flag41c) {
-            void* win = e->layout->FindWindowByID(0x79830aa, 0);
-            ((TrayLineOps*)e)->FUN_0080b4d0(ctx);
-            ((Big3*)e)->FUN_0080b6b0();
-            ((TrayLineOps*)e)->FUN_0080b000();
+    float maxWidth = 0.0f;
+    for (u32 i = 0; i < (u32)(mVec.end - mVec.begin); ++i) {
+        cSPUIInfoLine* line = &mVec.begin[i];
+        if (((AtlasState*)line)->Validate()) {
+            EA::UTFWin::IWindow* win = (EA::UTFWin::IWindow*)((Big3*)line)->method((int)ctx);
             if (win) {
-                float* r = (float*)((VF0)VT(win)[0x38 / 4])(win);
-                f32 d = r[2] - r[0];
-                acc = SseMax(acc, d);
+                const EA::RectT<float>& area = win->GetPhysicalArea();
+                float width = area.mRight - area.mLeft;
+                maxWidth = SseMax(maxWidth, width);
             }
         }
     }
-    acc = SseClamp(acc, fA, fB);
-    f32 pos = 0.0f;
-    for (u32 i = 0, off = 0; i < (u32)mVec.Count(); ++i, off += 0x42c) {
-        cSPUIInfoLine* e = (cSPUIInfoLine*)((u8*)mVec.begin + off);
-        if (!((AtlasState*)e)->Validate()) continue;
-        cSPUIInfoLine* x = (cSPUIInfoLine*)((Big3*)e)->FUN_0080c520(acc, acc, (int)ctx);
-        if (!x) continue;
-        ((VF0v)VT(x)[0])(x);                       // AddRef
-        void* s = ((VF0)VT(x)[0x10 / 4])(x);
-        if (s) {
-            void* s2 = ((VF0)VT(x)[0x10 / 4])(x);
-            ((VF1v)VT(s2)[0xdc / 4])(s2, x);
+    maxWidth = SseClamp(maxWidth, fA, fB);
+    float yPos = 0.0f;
+    for (u32 i = 0; i < (u32)(mVec.end - mVec.begin); ++i) {
+        cSPUIInfoLine* line = &mVec.begin[i];
+        if (((AtlasState*)line)->Validate()) {
+            EA::UTFWin::IWindow* win = (EA::UTFWin::IWindow*)((Big3*)line)->FUN_0080c520(maxWidth, maxWidth, (int)ctx);
+            if (win) {
+                win->AddRef();
+                if (win->GetParent()) {
+                    win->GetParent()->ChildRemove(win);
+                }
+                parent->ChildAdd(win);
+                win->SetPhysicalPosition(0.0f, yPos);
+                const EA::RectT<float>& area = win->GetPhysicalArea();
+                yPos += area.mBottom - area.mTop;
+                win->Release();
+            }
         }
-        ((VF1v)VT(p)[0xd8 / 4])(p, x);
-        ((VFFv)VT(x)[0x70 / 4])(x, 0.0f, pos);
-        float* r = (float*)((VF0)VT(x)[0x38 / 4])(x);
-        pos += r[3] - r[1];
-        ((VF0v)VT(x)[1])(x);                       // Release
     }
-    ((VFFv)VT(p)[0x74 / 4])(p, acc, pos);
+    parent->SetPhysicalSize(maxWidth, yPos);
 }
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct LineItem_0080c840 {
     unsigned int mnWindowId;
-    int mData[9];
+    int mData04[4];                  // +0x04; [2] is the flag word
+    float mfData14, mfData18;
+    int mData1c[3];
     LineItem_0080c840(const LineItem_0080c840& other);   // 0x0080a9d0
 };
 struct LineDescription_0080c840 {
@@ -1906,13 +2194,66 @@ struct WindowRef_0080c840 {
     }
 };
 struct LineWindow_0080c840 {
-    unsigned int mData[10];          // +0x04
+    unsigned int mnWindowId;         // +0x04
+    int mData08[4];
+    float mfData18, mfData1c;
+    int mData20[3];
     WindowRef_0080c840 mWindow;             // +0x2c
     unsigned int mnField30;
     LineWindow_0080c840(const LineItem_0080c840& item, EA::UTFWin::IWindow* window);   // 0x0080af20
     LineWindow_0080c840(const LineWindow_0080c840& other);   // 0x0080af90
     inline virtual ~LineWindow_0080c840() { mWindow = 0; }
 };
+// @ 0x0080a9d0
+__declspec(noinline) LineItem_0080c840::LineItem_0080c840(const LineItem_0080c840& other)
+{
+    mnWindowId = other.mnWindowId;
+    mData04[0] = other.mData04[0];
+    mData04[1] = other.mData04[1];
+    mData04[2] = other.mData04[2];
+    mData04[3] = other.mData04[3];
+    mfData14 = other.mfData14;
+    mfData18 = other.mfData18;
+    mData1c[0] = other.mData1c[0];
+    mData1c[1] = other.mData1c[1];
+    mData1c[2] = other.mData1c[2];
+}
+// @ 0x0080af20
+__declspec(noinline) LineWindow_0080c840::LineWindow_0080c840(const LineItem_0080c840& item, EA::UTFWin::IWindow* window)
+{
+    mnWindowId = item.mnWindowId;
+    mData08[0] = item.mData04[0];
+    mData08[1] = item.mData04[1];
+    mData08[2] = item.mData04[2];
+    mData08[3] = item.mData04[3];
+    mfData18 = item.mfData14;
+    mfData1c = item.mfData18;
+    mData20[0] = item.mData1c[0];
+    mData20[1] = item.mData1c[1];
+    mData20[2] = item.mData1c[2];
+    mWindow.mpObject = (WindowObject_0080c840*)window;
+    if (mWindow.mpObject)
+        mWindow.mpObject->AddRef();
+    mnField30 = item.mData04[2];
+}
+// @ 0x0080af90
+__declspec(noinline) LineWindow_0080c840::LineWindow_0080c840(const LineWindow_0080c840& other)
+{
+    mnWindowId = other.mnWindowId;
+    mData08[0] = other.mData08[0];
+    mData08[1] = other.mData08[1];
+    mData08[2] = other.mData08[2];
+    mData08[3] = other.mData08[3];
+    mfData18 = other.mfData18;
+    mfData1c = other.mfData1c;
+    mData20[0] = other.mData20[0];
+    mData20[1] = other.mData20[1];
+    mData20[2] = other.mData20[2];
+    mWindow.mpObject = other.mWindow.mpObject;
+    if (mWindow.mpObject)
+        mWindow.mpObject->AddRef();
+    mnField30 = other.mnField30;
+}
 struct LinePlace_0080c840 {};
 inline void* operator new(size_t, LinePlace_0080c840* where) throw() { return where; }
 struct LineWindowVector_0080c840 {
@@ -2209,14 +2550,103 @@ u8 __cdecl sApplyLayerShift(void* p, u8* p2) {
     ShaderBind(p, (u8*)(*(i32*)(p2 + 4) + v));
     return *p2;
 }
+// @ 0x0080d6b0
+u8 __cdecl FUN_0080d6b0(void* p, u8* p2) {
+    ShaderBind(p, (u8*)*(i32*)(p2 + 4));
+    return *p2;
+}
 // ---- items of slice s0080d670 end
-// 0x0080d6b0 (FUN_0080d6b0) is not moved here: SPAccessor.cpp already defines a stub with
-// this mangled name, so a second definition in this object would fail the link.
+
+static inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float Height(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
 
 // @ 0x0080ab00
-extern "C" __declspec(noinline) unsigned int FUN_0080ab00(void*, float, float, float) throw(...)
-{ return 0; /* not reconstructed */ }
+// Searches for the size between minSize and maxSize at which the laid out window has the wanted aspect ratio: up to
+// nine steps, each time turning back with a shorter step once past it. Returns whether the search stayed in range.
+extern "C" __declspec(noinline) bool FUN_0080ab00(void* dialog, float aspect, float minSize, float maxSize) throw(...)
+{
+    Sub* layout = (Sub*)((char*)dialog + 0x20c);
+    EA::UTFWin::IWindow* window = (EA::UTFWin::IWindow*)layout->Fn10();
+    float step = (maxSize - minSize) * 0.25f;
+    float size = (minSize + maxSize) * 0.5f;
+    for (int tries = 9; tries != 0; --tries) {
+        if (!(maxSize > size && size > minSize))
+            break;
+        window->SetPhysicalSize(1.0f, size);
+        layout->Fn1c(1);
+        float ratio = Width(window->GetPhysicalArea()) / Height(window->GetPhysicalArea());
+        if (fabsf(ratio - aspect) < 0.1f)
+            break;
+        if (aspect > ratio) {
+            if (step < 0.0f)
+                step *= -0.7f;
+        } else if (step > 0.0f) {
+            step *= -0.7f;
+        }
+        size += step;
+    }
+    bool fits = maxSize > size && size > minSize;
+    if (!fits) {
+        window->SetPhysicalSize(SseClamp(size, minSize, maxSize), 1.0f);
+        layout->Fn1c(1);
+    }
+    return fits;
+}
 
 // @ 0x0080acb0
-extern "C" __declspec(noinline) unsigned int FUN_0080acb0(void*, float, float, float) throw(...)
-{ return 0; /* not reconstructed */ }
+// The same search for the window class that lays itself out.
+extern "C" __declspec(noinline) bool FUN_0080acb0(void* dialog, float aspect, float minSize, float maxSize) throw(...)
+{
+    Sub* layout = (Sub*)((char*)dialog + 0x20c);
+    EA::UTFWin::IWindow* window = (EA::UTFWin::IWindow*)layout->Fn10();
+    float step = (maxSize - minSize) * 0.25f;
+    float size = (minSize + maxSize) * 0.5f;
+    for (int tries = 9; tries != 0; --tries) {
+        if (!(maxSize > size && size > minSize))
+            break;
+        window->SetPhysicalSize(1.0f, size);
+        ((Win2*)dialog)->Fn88(1);
+        float ratio = Width(window->GetPhysicalArea()) / Height(window->GetPhysicalArea());
+        if (fabsf(ratio - aspect) < 0.1f)
+            break;
+        if (aspect > ratio) {
+            if (step < 0.0f)
+                step *= -0.7f;
+        } else if (step > 0.0f) {
+            step *= -0.7f;
+        }
+        size += step;
+    }
+    bool fits = maxSize > size && size > minSize;
+    if (!fits) {
+        window->SetPhysicalSize(SseClamp(size, minSize, maxSize), 1.0f);
+        ((Win2*)dialog)->Fn88(1);
+    }
+    return fits;
+}
+
+// @ 0x00804e00
+bool Sec::Set(int visitor, EA::Variant* context) {
+    mpVisitor = (void*)visitor;
+    mContext = *context;
+    return true;
+}
+
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }   // 0x0067caa0
+void __stdcall ScreenToClient(float x, float y);            // 0x00812ff0, Spui/SPUIMainWin.cpp
+struct MainWinOwner_s00804f10 {
+    virtual void s0();
+    virtual char* GetMainWindow();                          // +0x04
+};
+// the main window object starts 4 bytes before the returned interface; retail passes it in ecx
+static inline void* MainWin_s00804f10() {
+    char* r = ((MainWinOwner_s00804f10*)SP::WindowManager())->GetMainWindow();
+    return r ? r - 4 : 0;
+}
+
+// @ 0x00804f10
+extern "C" void FUN_00804f10(float x, float y) {
+    typedef void (__thiscall* ScreenToClientFn)(void*, float, float);
+    ((ScreenToClientFn)ScreenToClient)(MainWin_s00804f10(), x, y);
+}

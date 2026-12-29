@@ -1,0 +1,4 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/Havok/_at_01121e10.cpp  ?hkCalculatePenetrationDepth@@YA?AW4hkGskStatus@@PBVhkConvexShape@@0ABVhkTransform@@MPAVhkVector4@@22PAHAAUhkGskOut@@@Z  01121e10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01121e10.cpp  ?FUN_01122580@hkGeomConvexHullTester@@SA?AVhkBool@@AAV?$hkArray@VhkVector4@@@@AAUhkGeomHull@@11AAV?$hkArray@UPlaneAndPoints@@@@M@Z  01122580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01121e10.cpp  ?isValidHull@hkGeomConvexHullTester@@SA?AVhkBool@@ABUhkGeomConvexHullTolerances@@PBVhkVector4@@HAAUhkGeomHull@@AAV?$hkArray@VhkVector4@@@@@Z  011228f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

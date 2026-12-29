@@ -163,25 +163,10 @@ __forceinline void SendKeyMessage(int key, int down)
     msg->Release();
 }
 
-// @ 0x00628230
-void cCreatureCameraDepends::OnKeyUp_SendMessage(int key, int unused)
-{
-    SendKeyMessage(key, 0);
-}
-
 // @ 0x00628340
 void cCreatureCameraDepends::OnKeyDown_SendMessage(int key, int unused)
 {
     SendKeyMessage(key, 1);
-}
-
-// @ 0x006281c0
-cCreatureCameraDepends::cCreatureCameraDepends()
-{
-    cSPBoundingBox& ext = mAvatar.mLocalExtents;
-    ext.mMin = MakeVec(FLT_MAX, FLT_MAX, FLT_MAX);
-    ext.mMax = MakeVec(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-    mAnimCreature = 0;
 }
 
 // @ 0x006280d0
@@ -190,27 +175,6 @@ void cCreatureCameraDepends::SetTargetOffset(Vector3Copy v, bool snap)
     mTargetCameraPositionOffset = (const cSPVector3&)v;
     if (snap)
         mActualCameraPositionOffset = (const cSPVector3&)v;
-}
-
-static inline cSPVector3 Scaled(const cSPVector3& v, float s) { return MakeVec(v.x * s, v.y * s, v.z * s); }
-static inline cSPVector3 Negated(const cSPVector3& v) { return MakeVec(-v.x, -v.y, -v.z); }
-// @ 0x00628100
-void cCreatureCameraDepends::SetLocalExtents()
-{
-    const float scale = mAnimCreature->mScale;
-    const cSPVector3& size = *(const cSPVector3*)((char*)**(int**)((char*)mAnimCreature + 0x17c) + 0x364);
-    const cSPVector3 extent = Scaled(size, scale);
-    const cSPVector3 half = Scaled(extent, -0.5f);
-    const cSPVector3 opposite = Negated(half);
-    cSPBoundingBox box;
-    box.mMin.x = half.x;
-    box.mMax.x = opposite.x;
-    box.mMin.y = half.y;
-    box.mMax.y = opposite.y;
-    box.mMin.z = 0.0f;
-    box.mMax.z = extent.z;
-    mAvatar.mLocalExtents.mMax = box.mMax;
-    mAvatar.mLocalExtents.mMin = box.mMin;
 }
 
 class cICameraController { public: virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); };
@@ -468,9 +432,6 @@ public:
     unsigned mLastEnvAnim;                 // +0x36d4
     int mBabyAnimIds[3];                   // +0x36d8
 
-    unsigned char OnMouseUp(int a, float b, float c, int d);   // 0x628520
-    unsigned char OnMouseMove(float a, float b, int c);        // 0x628570
-    unsigned char OnKeyUp(int a, int b);                       // 0x6285c0
     static bool __stdcall IsWalkTypeAnim(unsigned id);         // 0x628610
     unsigned GetRandomEnvironmentReactionAnim();               // 0x6286a0
     int FindFreeBabyAnimSlot();                                // 0x628500
@@ -487,39 +448,6 @@ public:
     void W6288d0(bool b);                                      // 0x6288d0
     bool W628940();                                            // 0x628940
 };
-
-// @ 0x00628520
-unsigned char cSPPlayMode::OnMouseUp(int a, float b, float c, int d)
-{
-    unsigned char r = 0;
-    for (int i = 0; i < 4; ++i) {
-        if (mSubModes[i])
-            r |= mSubModes[i]->OnMouseUp(a, b, c, d);
-    }
-    return r;
-}
-
-// @ 0x00628570
-unsigned char cSPPlayMode::OnMouseMove(float a, float b, int c)
-{
-    unsigned char r = 0;
-    for (int i = 0; i < 4; ++i) {
-        if (mSubModes[i])
-            r |= mSubModes[i]->OnMouseMove(a, b, c);
-    }
-    return r;
-}
-
-// @ 0x006285c0
-unsigned char cSPPlayMode::OnKeyUp(int a, int b)
-{
-    unsigned char r = 0;
-    for (int i = 0; i < 4; ++i) {
-        if (mSubModes[i])
-            r |= mSubModes[i]->OnKeyUp(a, b);
-    }
-    return r;
-}
 
 // @ 0x00628610
 bool __stdcall cSPPlayMode::IsWalkTypeAnim(unsigned id)
@@ -568,20 +496,6 @@ unsigned cSPPlayMode::GetRandomEnvironmentReactionAnim()
     } while (mLastEnvAnim == anim);
     mLastEnvAnim = anim;
     return anim;
-}
-
-// @ 0x00628500
-int cSPPlayMode::FindFreeBabyAnimSlot()
-{
-    unsigned i = 0;
-    int* p = mBabyAnimIds;
-    do {
-        if (*p == 0)
-            return i;
-        ++i;
-        ++p;
-    } while (i < 3);
-    return -1;
 }
 
 // @ 0x00628720
@@ -749,30 +663,6 @@ void __cdecl CreateEffectSafe(IEffectsT* pEffects, unsigned effectId, int unused
         pEffects = EffectsManager()->GetDefaultEffects();
     if (pEffects->CreateEffect(effectId, 0, arg) != 1)
         pEffects->CreateEffect(0xe18d6423, 0, arg);
-}
-
-// @ 0x006284b0
-struct IStateObj {
-    PV
-    virtual void Enter(void* pOwnerData);   // +0x04
-    virtual void Exit();                    // +0x08
-};
-struct cStateMachine {
-    char pad[0xc0];
-    int mCurrentState;                      // +0xc0
-    char pad2[4];
-    IStateObj* mStates[4];                  // +0xc8
-    void SetState(int state);
-};
-void cStateMachine::SetState(int state)
-{
-    int cur = mCurrentState;
-    if (cur != state) {
-        if (cur < 4)
-            mStates[cur]->Exit();
-        mCurrentState = state;
-        mStates[state]->Enter((char*)this + 0x98);
-    }
 }
 
 // @ 0x00628810

@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?LoadPropertyListJob@@YAXPAPAVcJob@SP@@PAUIObject@@PAUcMeshGroupList@@IIIPAV12@@Z  00460d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?OffsetBoneSubtree@@YAXPAUcRetailCreatureBlock@@HHUVec3Copy@@@Z  00460b50  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorExportUtilities.cpp  ?Init@cExportBuffers@@QAEPAU1@XZ  00460f80  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ??0SubObject@@QAE@XZ  00460f80  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??0C4610c0@@QAE@XZ  004610c0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?Dtor@C4610c0@@QAEXXZ  004612e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?AddRef@cAtomicRefCounted@@QAEHXZ  00461290  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,11 +16,13 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??4cExportBuffersAssign@@QAEAAU0@ABU0@@Z  004696d0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??0cRetailRuntimeCreature@@QAE@ABU0@@Z  0046a630  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??0cSerializedModelRetail@@QAE@ABU0@@Z  0046a7c0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?MakeBabyRuntimeCreature@EditorUtils@SP@@YAXPAVcRuntimeCreatureResource@2@@Z  0046a8a0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ReplaceModelsWithCopies@@YAXPAUcModelListObj@@@Z  0046b460  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?BlockOrAncestorHasFlag@@YA_NPAUcRetailEditorBlock@@@Z  0046b7b0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?GetEditorModelTranslationOffset@@YAPAUcSPVector3@@PAU1@PAVcSPEditorModel@SP@@@Z  0046bfd0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?CreateExportCreatureModel@EditorUtils@SP@@YAXPAUcRetailSkinPart@@PB_WPAUcRetailExportCreatureModel@@PAVcExportHelper@nSPSkinner@@_N@Z  0046c900  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?Matrix33ToQuaternion@@YAPAMPAMPBM@Z  0046d660  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildEditorMaterials@@YAXPAUcRetailSkinPart@@IPAUcAtomicObj@@1@Z  0046dad0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ExportCreatureBlocksFile@EditorUtils@SP@@YAXPB_WPAUcRetailExportCreatureModel@@@Z  0046e450  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ExportCurrentCreatureToZPR@EditorUtils@SP@@YAXPAVcSPEditorSkinPart@2@PB_W@Z  0046eae0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?InitRef@cEltDescRaw@@QAEPAU1@HPAXPAUIObject@@H@Z  0046f140  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -42,7 +44,7 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?Init@cExportModelLayout@@QAEPAU1@XZ  00461400  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??0CharVec@@QAE@ABU0@@Z  00473140  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?RegisterCreatureModels@@YAXHIHHH@Z  004615e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorExportUtilities.cpp  ?GetView@IntVecObj@@QAEPAUcBufView@@PAU2@@Z  004728e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?GetView@IntVecObj@@QAE?AUcEltArrayRef@SP@@XZ  004728e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ScaleBoneSubtree@@YAXPAUcRetailCreatureBlock@@HHM@Z  00460bf0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?LookupCapabilityName@@YAPBDH@Z  00461520  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??1cExportBlockVector@@QAE@XZ  00473300  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -73,3 +75,11 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?FUN_00464480@D_00464480@@QAEXXZ  00464480  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?FUN_00464680@D_00464680@@QAEXXZ  00464680  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  _FUN_00461680  00461680  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?Cleanup@cUploadCleanup@@QAE_NPAUCleanupArg@@@Z  00467ef0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ??0EasyWString@@QAA@UCtorSprintf@@PB_WZZ  00473020  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ??0cExportHelper@nSPSkinner@@QAE@XZ  00464300  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ??0cBlockGeomExporter@?A0x5fc7a054@@QAE@XZ  00464580  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?LoadKeyDefault@@YA_NIIPAPAVcPropertyList@SP@@@Z  00469920  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ??0cBuildCreatureObj@@QAE@ABU0@@Z  0046a510  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ??0cResourceBaseCopy@@QAE@ABU0@@Z  0046a750  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?FUN_0046d6c0@@YA_NPAPAUcRetailEditorBlock@@H@Z  0046d6c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy- /Isrc/game/include

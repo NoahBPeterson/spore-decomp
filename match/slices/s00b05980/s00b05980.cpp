@@ -116,7 +116,7 @@ struct EffectVec {
     EffectRec* cap;     // +8
     EffectRec* allocateCopy(unsigned n, EffectRec* first, EffectRec* last);  // 0xb044c0
     void       destroyRange(EffectRec* first, EffectRec* last);              // 0xb006f0
-    EffectVec* F05c60(EffectVec* other);                                     // 0x00b05c60
+    EffectVec* Assign(EffectVec* other);                                     // 0x00b05c60
     EffectRec* F05d50(EffectRec* pos);                                       // 0x00b05d50
     void       F06190(EffectRec* pos, EffectRec* value);                     // 0x00b06190
 };
@@ -145,36 +145,6 @@ struct NounMgr {
 struct CTreeData {
     void* ctor();   // 0xb01770
 };
-
-// ---------------------------------------------------------------------------
-// 00b05980  popcount of the bucket node selected by [this+0x54]
-// ---------------------------------------------------------------------------
-struct BitRec {
-    uint32_t F05980();
-    uint8_t  pad[0x58];
-};
-
-uint32_t BitRec::F05980() {
-    uint32_t index = At<uint32_t>(this, 0x54);
-    uint32_t kind  = At<uint32_t>(this, 0x50);
-    uint32_t key   = At<uint32_t>(this, 0x4c);
-    uint32_t result = 0;
-    Mgr* mgr = (Mgr*)FUN_00b3d440();
-    Bucket* b = mgr->GetBucket(key, kind);
-    if (b != 0) {
-        if (index < (uint32_t)(((char*)b->end - (char*)b->begin) >> 2)) {
-            void* node = ((void**)b->begin)[index];
-            if (node != 0) {
-                uint32_t v = At<uint32_t>(node, 0x48);
-                v = v - ((v >> 1) & 0x55555555);
-                v = ((v >> 2) & 0x33333333) + (v & 0x33333333);
-                v = (v + (v >> 4)) & 0x0F0F0F0F;
-                result = (v * 0x01010101) >> 24;
-            }
-        }
-    }
-    return result;
-}
 
 // ---------------------------------------------------------------------------
 // 00b05a00  placement transform of element #index
@@ -219,7 +189,7 @@ void** RefVec::F05b40(void** pos, void** value) {
 // 00b05c60  EffectVec::operator=
 // ---------------------------------------------------------------------------
 // @ 0x00b05c60
-EffectVec* EffectVec::F05c60(EffectVec* other) {
+EffectVec* EffectVec::Assign(EffectVec* other) {
     if (other == this) return this;
     EffectRec* ob = other->begin;
     EffectRec* oe = other->end;
@@ -246,18 +216,6 @@ EffectVec* EffectVec::F05c60(EffectVec* other) {
     destroyRange((EffectRec*)stop, end);
     end = (EffectRec*)((char*)begin + otherN * 0x20);
     return this;
-}
-
-// ---------------------------------------------------------------------------
-// 00b05d50  EffectVec::erase(pos)
-// ---------------------------------------------------------------------------
-EffectRec* EffectVec::F05d50(EffectRec* pos) {
-    if (pos + 1 < end) {
-        FUN_00b027f0(pos + 1, end, pos);
-    }
-    end = (EffectRec*)((char*)end - 0x20);
-    end->Reset();
-    return pos;
 }
 
 // ---------------------------------------------------------------------------

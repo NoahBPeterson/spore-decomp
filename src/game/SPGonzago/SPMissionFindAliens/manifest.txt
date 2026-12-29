@@ -7,3 +7,4 @@
 ../src/game/SPGonzago/SPMissionFindAliens.cpp  @FUN_00c55540@8  00c55540  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFindAliens.cpp  ?GetUIShortDescription@cMissionFindAliens@@QAEXPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00c55660  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFindAliens.cpp  ?HandleMessage@cMissionFindAliens@@UAE_NIPAX@Z  00c555d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFindAliens.cpp  ?Update@cMissionFindAliens@@QAEHH@Z  00c55390  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

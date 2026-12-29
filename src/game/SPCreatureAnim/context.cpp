@@ -3,19 +3,916 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 #include "nSPCreatureAnim/context_target.h"
+#include "nSPCreatureAnim/BakedAnimationStandIns.h"
 #include "sse_helpers.h"
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-void AddUnique(int *, unsigned int *, int);
+#include <xmmintrin.h>
 
 // ---- items of slice s009afda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace nSPCreatureAnim {
 void MirrorSagittalContextTarget(uint32_t* src, uint32_t* dst);
 }
 // ---- items of slice s009afda0 end
+
+// ---- bone evaluation of a baked animation (0x009adb30 .. 0x009afe90).  Its static helpers take no argument in ebx, which
+// cl 15 does only in a file with a 16-byte aligned local; the one function near it that has one is 0x009b2340 below.
+struct cSPQuaternion;
+struct V3;
+namespace checkerlib { class vector_4; vector_4 __cdecl Normalize(const vector_4&, float*); }
+namespace nSPCreatureAnim {
+cSPVector3 QuatRotate(const cSPQuaternion&, const cSPVector3&);          // 0x0099C1A0
+cSPVector3 QuatRotateInverse(const cSPQuaternion&, const cSPVector3&);   // 0x0099C310
+}
+float* FUN_0099c0b0(float*, const float*, const float*);
+float* NormalizeVec3(float*, const float*, float*);
+void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback);   // 0x009AC7A0
+extern "C" void  FUN_009ac300(int a, ...);          // 0x009ac300
+extern "C" void  FUN_009ac460(int a, void* b);      // 0x009ac460
+struct Pack4b0 { void Pack(int index, int offset); };   // 0x009ae4b0
+namespace CA { struct Vec3; }
+extern int g_15509f0;
+extern uint32_t g_bakedAnimIdCounter;      // 0x0166C0C8
+#define FUN_0099cae0 ((void*(__cdecl*)(void*, const void*, int))&checkerlib::Normalize)
+#define FUN_0099c1a0 ((void*(__cdecl*)(void*, void*, void*))&nSPCreatureAnim::QuatRotate)
+
+static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3);
+extern const float g_one;     // 0x01485720  1.0f
+
+// @ 0x009AC690
+__declspec(noinline) void nSPCreatureAnim::baked_animation_s009ac530::GetFrameRange(float time, int* outStart, int* outEnd) {
+    float v = time / mpData->mScale;
+    float low = v > 0.0f ? v : 0.0f;
+    float t = low > 1.0f ? 1.0f : low;
+    float f = (float)(uint32_t)(mpData->mFrames - 1) * t;
+    int lo = SseTruncToInt(f);
+    int hi = lo;
+    if ((float)lo != f)
+        hi = lo + 1;
+
+    const baked_animation_data_s009ac530* d = mpData;
+    int frames = (int)d->mFrames;
+    while (lo > 0 && !(*((const uint8_t*)d + 0x38 + (int)(d->mChannels * 8 + 0x54) * lo) & 1))
+        --lo;
+    int last = frames - 1;
+    while (hi < last && !(*((const uint8_t*)d + 0x38 + (int)(d->mChannels * 8 + 0x54) * hi) & 1))
+        ++hi;
+
+    if (hi >= frames) {
+        *outStart = lo;
+        *outEnd = last;
+    } else {
+        *outStart = lo;
+        *outEnd = hi;
+    }
+}
+
+// @ 0x009adb30
+static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int param_1, float* param_2)
+{
+    int* volatile force_stack = &param_1;
+    int off = (*force_stack) * 8;
+    if (st[2] == st[3]) {
+        FUN_009ac300(*(int*)(off + 0x54 + st[2]), out);
+        float fVar6 = *(float*)(*st + 0x70);
+        out[0] = out[0] * fVar6;
+        out[1] = out[1] * fVar6;
+        out[2] = fVar6 * out[2];
+        FUN_009ac460(off + 0x58 + st[2], param_2);
+        return;
+    }
+    float local_30, local_2c, local_28, local_24, local_20, local_1c;
+    float local_18, local_14, local_10, local_c, local_8, local_4;
+    FUN_009ac300(*(int*)(off + 0x54 + st[2]), &local_20);
+    FUN_009ac300(*(int*)(st[3] + 0x54 + off), &local_30);
+    float fVar6 = *(float*)&st[4];
+    float fVar5 = 1.0f - fVar6;
+    float fVar1 = *(float*)(*st + 0x70);
+    out[0] = local_20 * fVar5 + fVar6 * local_30;
+    out[1] = local_1c * fVar5 + fVar6 * local_2c;
+    out[2] = local_18 * fVar5 + fVar6 * local_28;
+    out[0] *= fVar1;
+    out[1] *= fVar1;
+    out[2] *= fVar1;
+    FUN_009ac460(off + 0x58 + st[2], &local_10);
+    FUN_009ac460(st[3] + 0x58 + off, &local_20);
+    local_28 = *(float*)&st[4];
+    float g = 1.0f - local_28;
+    local_2c = local_28 * local_1c;
+    local_20 = local_28 * local_20;
+    local_24 = local_28 * local_14;
+    local_28 = local_28 * local_18;
+    local_c = local_c * g;
+    local_8 = local_8 * g;
+    local_10 = local_10 * g;
+    local_4 = local_4 * g;
+    if (0.0f <= ((local_4 * local_24 + local_8 * local_28) + local_c * local_2c) + local_10 * local_20) {
+        local_18 = local_8 + local_28;
+        local_14 = local_4 + local_24;
+        local_20 = local_10 + local_20;
+        local_1c = local_c + local_2c;
+    } else {
+        local_18 = local_8 - local_28;
+        local_14 = local_4 - local_24;
+        local_20 = local_10 - local_20;
+        local_1c = local_c - local_2c;
+    }
+    float* puVar4 = (float*)FUN_0099cae0(&local_10, &local_20, 0);
+    param_2[0] = puVar4[0];
+    param_2[1] = puVar4[1];
+    param_2[2] = puVar4[2];
+    param_2[3] = puVar4[3];
+}
+
+// @ 0x009adfd0
+static __declspec(noinline) void __stdcall FUN_009adfd0(int b, int st, float* a, float* q)
+{
+    if (*(char*)(b + 0x1c) != '\0') {
+        float fVar5 = *(float*)(b + 0x18);
+        float fVar1 = *(float*)(b + 0x14);
+        float fVar2 = a[1];
+        float fVar3 = a[2];
+        *(float*)(st + 0x280) = *(float*)(st + 0x280) * fVar1 + a[0] * fVar5;
+        *(float*)(st + 0x284) = *(float*)(st + 0x284) * fVar1 + fVar2 * fVar5;
+        *(float*)(st + 0x288) = *(float*)(st + 0x288) * fVar1 + fVar3 * fVar5;
+        fVar5 = *(float*)(b + 0x18);
+        float local_14 = *(float*)(b + 0x14);
+        float local_8 = q[2] * fVar5;
+        float local_4 = q[3] * fVar5;
+        float local_c = q[1] * fVar5;
+        float local_1c = *(float*)(st + 0x290) * local_14;
+        float local_18 = *(float*)(st + 0x294) * local_14;
+        fVar5 = fVar5 * q[0];
+        float local_20 = local_14 * *(float*)(st + 0x28c);
+        local_14 = *(float*)(st + 0x298) * local_14;
+        if (0.0f <= ((local_14 * local_4 + local_18 * local_8) + local_1c * local_c) + local_20 * fVar5) {
+            local_18 = local_18 + local_8; local_14 = local_14 + local_4;
+            local_20 = local_20 + fVar5; local_1c = local_1c + local_c;
+        } else {
+            local_18 = local_18 - local_8; local_14 = local_14 - local_4;
+            local_20 = local_20 - fVar5; local_1c = local_1c - local_c;
+        }
+        float local_10[1];
+        uint32_t* puVar4 = (uint32_t*)FUN_0099cae0(local_10, &local_20, 0);
+        *(uint32_t*)(st + 0x28c) = puVar4[0];
+        *(uint32_t*)(st + 0x290) = puVar4[1];
+        *(uint32_t*)(st + 0x294) = puVar4[2];
+        *(uint32_t*)(st + 0x298) = puVar4[3];
+        *(uint8_t*)(st + 0x38) = 1;
+        return;
+    }
+    *(float*)(st + 0x10) = a[0];
+    *(float*)(st + 0x14) = a[1];
+    *(float*)(st + 0x18) = a[2];
+    *(float*)(st + 0x1c) = q[0];
+    *(float*)(st + 0x20) = q[1];
+    *(float*)(st + 0x24) = q[2];
+    *(float*)(st + 0x28) = q[3];
+    *(uint8_t*)(st + 0x38) = 1;
+}
+
+struct BoneMask_009ae450 {
+    uint32_t pad[6];
+    uint32_t bits[8];
+    bool Test(uint32_t idx) const {
+        if (idx >= 0xff) return false;
+        return (bits[idx >> 5] & (1u << (idx & 0x1f))) != 0;
+    }
+};
+
+// @ 0x009ae450
+static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3)
+{
+    uint32_t uVar1 = *(uint32_t*)(*eaxv + 0x1f8);
+    if (uVar1 < 0xff) {
+        const BoneMask_009ae450* mask = *(const BoneMask_009ae450**)(*(int*)((int)this_ + 4));
+        if (mask->Test(uVar1)) {
+            FUN_009adb30(this_, param_2, *(int*)((int)this_ + 0x30), param_3);
+            *(int*)((int)this_ + 0x30) = *(int*)((int)this_ + 0x30) + 1;
+            return true;
+        }
+    }
+    return false;
+}
+
+namespace mig_009afda0 {
+struct NodeData_009afda0 {
+    char pad0[0x128];
+    rw::math::fpu::QuaternionTemplate<float, 0> mRestRotation;  // +0x128  relative to the parent
+    char pad138[0x1f8 - 0x138];
+    unsigned mBone;            // +0x1f8  index in the animation's bone mask
+    char pad1fc[0x204 - 0x1fc];
+    unsigned mFirstChild;      // +0x204
+    unsigned mChildCount;      // +0x208
+    char pad20c[0x344 - 0x20c];
+    cSPVector3 mJointOffset;   // +0x344  from the bone to its joint, unscaled
+    cSPVector3 mParentOffset;  // +0x350  from the parent to the same joint
+    char pad35c[0x440 - 0x35c];
+    int      mLimbLink;        // +0x440  -3: hangs on a bone that was posed separately
+    unsigned mTarget;          // +0x444
+    char pad448[0x464 - 0x448];
+    bool mFollowTarget;        // +0x464
+};
+struct Node_009afda0 {
+    NodeData_009afda0* mpData;
+    char pad4[700 - 4];
+};
+struct NodeVector_009afda0 {
+    Node_009afda0* mpBegin;
+    Node_009afda0* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Node_009afda0& operator[](unsigned i) { return *(mpBegin + i); }
+};
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+struct Creature_009afda0 {
+    char pad0[0x18];
+    CA::Vec3* Position() { return (CA::Vec3*)((char*)this + 0x18); }
+    char pad18[0x3c - 0x18];
+    Quaternion mOrientation;    // +0x3c
+    char pad4c[0x70 - 0x4c];
+    float mBodyScale;           // +0x70
+    char pad74[0x10c - 0x74];
+    float mScale;               // +0x10c
+    char pad110[0x2e4 - 0x110];
+    NodeVector_009afda0 mNodes; // +0x2e4
+};
+struct BakedFrame_009afda0 {
+    unsigned mFlags;    // +0x00
+    float    mTime;     // +0x04
+};
+
+struct blend_pose {
+    Creature_009afda0* mpRoot; // +0x00
+    void*    mpSelf;    // +0x04  the baked animation
+    const BakedFrame_009afda0* mpFrame;     // +0x08
+    const BakedFrame_009afda0* mpNextFrame; // +0x0c
+    float    mBlend;    // +0x10  position between the two frames, 0..1
+    float    mKeep;     // +0x14  weight of the pose already in the bodies
+    float    mWeight;   // +0x18  weight of this one
+    bool     mBlendIn;  // +0x1c
+    Vector3  mOrigin;   // +0x20
+    float    mScale;    // +0x2c
+    unsigned mChannel;  // +0x30  next bone channel of the frame
+
+    void EvaluateNode(unsigned index, float* parentPos, float* parentQuat);   // 0x009afda0
+    void EvaluateDependents(unsigned index, unsigned skip, const cSPVector3* parentPos, const Quaternion* parentQuat);  // 0x009ae590
+};
+
+typedef const cSPVector3* (__cdecl* RotateFn)(cSPVector3*, const Quaternion*, const cSPVector3*);
+
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline void SetSum(cSPVector3& out, const cSPVector3& a, const cSPVector3& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+}
+static __forceinline void SetVector(cSPVector3& out, const cSPVector3& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// where a bone with rotation `rotation` has to be, so that its joint stays on the parent
+static __forceinline cSPVector3 AttachedPosition(const NodeData_009afda0* data, float scale, const cSPVector3* parentPos,
+                                                 const Quaternion* parentRotation, const Quaternion& rotation)
+{
+    const cSPVector3 jointOffset = Scaled(data->mJointOffset, scale);
+    cSPVector3 rotatedParent, rotatedJoint, joint;
+    {
+        const cSPVector3 parentOffset = Scaled(data->mParentOffset, scale);
+        SetSum(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedParent, parentRotation, &parentOffset), *parentPos);
+    }
+    return Difference(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedJoint, &rotation, &jointOffset));
+}
+
+// The bone rotations multiply through a class whose copies cl keeps apart.
+struct Rotation : Quaternion {
+    Rotation() {}
+    Rotation(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+    Rotation(const Rotation& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+};
+static __forceinline Rotation Multiply(Rotation a, Rotation b)
+{
+    const float x = b.x * a.w + b.w * a.x - b.y * a.z + b.z * a.y;
+    const float y = a.y * b.w + a.z * b.x + b.y * a.w - b.z * a.x;
+    const float z = a.z * b.w - a.y * b.x + b.y * a.x + b.z * a.w;
+    const float w = b.w * a.w - a.x * b.x - a.y * b.y - b.z * a.z;
+    return Rotation(Rotation(x, y, z, w));
+}
+static __forceinline Rotation operator*(const Rotation& a, const Rotation& b) { return Rotation(Multiply(a, b)); }
+static __forceinline void SetRotation(Quaternion& out, const Rotation& q)
+{
+    out.x = q.x;
+    out.y = q.y;
+    out.z = q.z;
+    out.w = q.w;
+}
+
+// where a bone with rotation `rotation` has to be, so that its joint stays on the parent
+static __forceinline cSPVector3 JointedPosition(const NodeData_009afda0* data, float scale, const cSPVector3* parentPos,
+                                                const Quaternion* parentRotation, const Quaternion& rotation)
+{
+    const cSPVector3 jointOffset = Scaled(data->mJointOffset, scale);
+    cSPVector3 joint = Scaled(data->mParentOffset, scale);
+    cSPVector3 rotatedParent, rotatedJoint;
+    SetSum(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedParent, parentRotation, &joint), *parentPos);
+    return Difference(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedJoint, &rotation, &jointOffset));
+}
+
+// @ 0x009add80  poses one bone at its rest rotation, joined to the parent.
+static __declspec(noinline) void __stdcall FUN_009add80(const Quaternion* parentQuat, blend_pose* pose, const cSPVector3* parentPos,
+                                                        Node_009afda0* node, cSPVector3* position, Quaternion* rotation)
+{
+    const NodeData_009afda0* const data = node->mpData;
+    SetRotation(*rotation, (const Rotation&)*parentQuat * (const Rotation&)data->mRestRotation);
+    SetVector(*position, JointedPosition(data, pose->mpRoot->mBodyScale, parentPos, parentQuat, *rotation));
+}
+
+// @ 0x009ae590  poses the bones that hang on `index` again after their parent moved.
+void blend_pose::EvaluateDependents(unsigned index, unsigned skip, const cSPVector3* parentPos, const Quaternion* parentQuat)
+{
+    if (index == skip)
+        return;
+    Node_009afda0* const node = &mpRoot->mNodes[index];
+    if (node->mpData->mLimbLink == -3) {
+        cSPVector3 sampled;
+        Quaternion rotation;
+        cSPVector3 moved;   // left unset when the animation has no channel for the bone, as in retail
+        if (FUN_009ae450((int*)this, (int*)node, &sampled.x, &rotation.x)) {
+            const cSPVector3 attached =
+                AttachedPosition(node->mpData, mpRoot->mBodyScale, parentPos, parentQuat, rotation);
+            cSPVector3 position(attached);
+            FUN_009adfd0((int)this, (int)node, &position.x, &rotation.x);
+            SetVector(moved, Difference(attached, sampled));
+        }
+        const NodeData_009afda0* data = node->mpData;
+        for (unsigned i = data->mFirstChild, last = i + data->mChildCount; i < last; ++i)
+            ((Pack4b0*)this)->Pack(i, (int)&moved);
+    } else {
+        cSPVector3 position;    // both are passed on unset, as in retail
+        Quaternion rotation;
+        if ((*(const BoneMask_009ae450* const*)mpSelf)->Test(index))
+            ++mChannel;
+        const NodeData_009afda0* data = node->mpData;
+        for (unsigned i = data->mFirstChild, last = i + data->mChildCount; i < last; ++i)
+            EvaluateDependents(i, skip, &position, &rotation);
+    }
+}
+}  // namespace mig_009afda0
+
+// @ 0x009ae4b0  poses `index` and everything below it from the animation, moved by `offset`.
+void Pack4b0::Pack(int index, int offset)
+{
+    mig_009afda0::blend_pose* const pose = (mig_009afda0::blend_pose*)this;
+    mig_009afda0::Node_009afda0* const node = &pose->mpRoot->mNodes[index];
+    if ((*(const BoneMask_009ae450* const*)pose->mpSelf)->Test(node->mpData->mBone)) {
+        cSPVector3 sampled;
+        mig_009afda0::Quaternion rotation;
+        FUN_009adb30((int*)this, &sampled.x, pose->mChannel, &rotation.x);
+        ++pose->mChannel;
+        cSPVector3 position;
+        mig_009afda0::SetSum(position, *(const cSPVector3*)offset, sampled);
+        FUN_009adfd0((int)this, (int)node, &position.x, &rotation.x);
+    }
+    const mig_009afda0::NodeData_009afda0* const data = node->mpData;
+    for (unsigned i = data->mFirstChild, last = i + data->mChildCount; i < last; ++i)
+        Pack(i, offset);
+}
+
+extern "C" bool Keep_009ae450(int* this_, int* eaxv, float* p2, float* p3)
+{
+    return FUN_009ae450(this_, eaxv, p2, p3);
+}
+
+// ===========================================================================
+// Migrated from match/slices/s009ae7e0/s009ae7e0.cpp
+// ===========================================================================
+#pragma inline_depth(8)
+namespace CA {
+struct Vec3;
+struct Creature {
+    float set_workspace_dir(const Vec3* dir, Vec3* out);    // 0x009b6220
+    Vec3* workspace_origin_for(Vec3* out, const Vec3* v);   // 0x009b62c0
+};
+}
+namespace mig_009ae7e0 {
+extern int DAT_01550aa4;
+
+#undef FUN_0099c1a0
+#define FUN_0099c1a0 ((float*(__cdecl*)(void*, const void*, void*))&nSPCreatureAnim::QuatRotate)
+#define FUN_009ac7a0 ((float*(__cdecl*)(void*, ...))&QuatFromVectors)
+#define FUN_009a49d0 ((float*(__cdecl*)(void*, const void*, int))&NormalizeVec3)
+#define FUN_0099c0b0 ((float*(__cdecl*)(const void*, void*))&::FUN_0099c0b0)
+#define FUN_0099c310 ((float*(__cdecl*)(void*, const void*, const void*))&nSPCreatureAnim::QuatRotateInverse)
+
+// @ 0x009ae7e0
+static __declspec(noinline) void __stdcall FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3)
+{
+    bool skipTail = false;
+    float local_d0, local_cc, local_c8;
+    float local_c0, local_bc, local_b8, local_b4, local_b0;
+    float local_ac, local_a8, local_a4, local_a0;
+    float local_9c, local_98, local_94, local_90;
+    float local_8c, local_88, local_84, local_80;
+    float local_7c, local_78, local_74, local_70;
+    float local_6c, local_68, local_64, local_60;
+    float local_5c, local_58, local_54, local_50;
+    float local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30;
+    int   local_2c;
+    int   local_28[2];
+    float local_20, local_18, local_14, local_10, local_c, local_8;
+    float fVar12, fVar13, fVar14, fVar15, fVar16, fVar17, fVar18;
+    float* pfVar4;
+    int *piVar6, *piVar8;
+    int iVar2, iVar3;
+    unsigned uVar7, uVar10;
+    unsigned local_18u;
+
+    local_18u = *(unsigned*)(*param_1 + 0x440);
+    piVar8 = (int*)(local_18u * 700 + *(int*)(*ectx + 0x2e4));
+    unsigned char bVar1 = *(unsigned char*)(ectx[2] + ectx[0xc] * 8 + 0x5b);
+    if (((bVar1 & 2) == 0) ||
+        (((bVar1 & 1) == 0) && (*(char*)(*ectx + 0x261) != '\0'))) {
+        local_94 = 1.0f / ((float)piVar8[0x22] + 1e-8f);
+        local_90 = (float)piVar8[0x23];
+        local_8c = (float)piVar8[0x24];
+        local_88 = (float)piVar8[0x25];
+        local_9c = local_94 * (float)piVar8[0x1f];
+        local_98 = (float)piVar8[0x20] * local_94;
+        local_84 = (float)piVar8[0x26];
+        local_94 = (float)piVar8[0x21] * local_94;
+        local_b0 = sqrtf(local_8c * local_8c +
+                         (local_88 * local_88 + (local_84 * local_84 + local_90 * local_90)));
+        local_50 = local_84; local_54 = local_88; local_58 = local_8c; local_5c = local_90;
+        if (local_b0 != 0.0f) {
+            fVar12 = 1.0f / local_b0;
+            local_50 = fVar12 * local_84;
+            local_54 = fVar12 * local_88;
+            local_58 = fVar12 * local_8c;
+            local_5c = fVar12 * local_90;
+        }
+        if ((local_18u < 0xff) &&
+            ((*(unsigned*)(*(int*)ectx[1] + 0x18 + (local_18u >> 5) * 4) &
+              (1u << ((unsigned char)local_18u & 0x1f))) != 0)) {
+            ectx[0xc] = ectx[0xc] + 1;
+        }
+    } else {
+        ::FUN_009ae450(ectx, piVar8, &local_9c, &local_5c);
+        if (g_15509f0 != 0) {
+            iVar2 = *ectx;
+            pfVar4 = FUN_0099c1a0(local_28, (void*)(iVar2 + 0x3c), &local_9c);
+            local_d0 = *(float*)(iVar2 + 0x18) + pfVar4[0];
+            local_cc = pfVar4[1] + *(float*)(iVar2 + 0x1c);
+            local_c8 = pfVar4[2] + *(float*)(iVar2 + 0x20);
+            float f11 = ((CA::Creature*)iVar2)->set_workspace_dir((const CA::Vec3*)&local_d0, 0);
+            local_b0 = f11;
+            fVar12 = local_b0 - (float)ectx[0xb];
+            local_9c = (float)ectx[8] * fVar12 + local_9c;
+            local_98 = (float)ectx[9] * fVar12 + local_98;
+            local_94 = (float)ectx[10] * fVar12 + local_94;
+        }
+    }
+
+    iVar2 = *param_1;
+    local_2c = *(int*)(iVar2 + 0x444);
+    iVar3 = *ectx;
+    piVar6 = (int*)(local_2c * 700 + *(int*)(iVar3 + 0x2e4));
+
+    if (DAT_01550aa4 == 0) {
+        local_90 = *(float*)(iVar2 + 0x118);
+        local_8c = *(float*)(iVar2 + 0x11c);
+        local_88 = *(float*)(iVar2 + 0x120);
+        local_84 = *(float*)(iVar2 + 0x124);
+        local_c8 = *(float*)(iVar3 + 0x70);
+        local_bc = local_c8 * *(float*)(iVar2 + 0x344);
+        local_b8 = *(float*)(iVar2 + 0x348) * local_c8;
+        local_b4 = *(float*)(iVar2 + 0x34c) * local_c8;
+        local_d0 = local_c8 * *(float*)(iVar2 + 0x350);
+        local_cc = *(float*)(iVar2 + 0x354) * local_c8;
+        local_c8 = *(float*)(iVar2 + 0x358) * local_c8;
+        pfVar4 = FUN_0099c1a0(local_28, param_3, &local_d0);
+        local_38 = pfVar4[0] + param_2[0];
+        local_34 = pfVar4[1] + param_2[1];
+        local_30 = pfVar4[2] + param_2[2];
+        pfVar4 = FUN_0099c1a0(&local_d0, &local_90, &local_bc);
+        local_6c = local_38 - pfVar4[0];
+        local_68 = local_34 - pfVar4[1];
+        local_64 = local_30 - pfVar4[2];
+        iVar2 = *piVar8;
+        iVar3 = *piVar6;
+        fVar12 = *(float*)(iVar3 + 0x118);
+        fVar14 = *(float*)(iVar2 + 0x118);
+        fVar13 = *(float*)(iVar2 + 0x124);
+        fVar16 = *(float*)(iVar3 + 0x124);
+        fVar17 = *(float*)(iVar3 + 0x120);
+        local_c0 = *(float*)(iVar2 + 0x11c);
+        fVar18 = ((fVar12 * fVar13 - fVar14 * fVar16) +
+                  *(float*)(iVar2 + 0x120) * *(float*)(iVar3 + 0x11c)) - local_c0 * fVar17;
+        fVar15 = ((*(float*)(iVar3 + 0x11c) * fVar13 - local_c0 * fVar16) -
+                  *(float*)(iVar2 + 0x120) * fVar12) + fVar17 * fVar14;
+        fVar12 = ((local_c0 * fVar12 - *(float*)(iVar2 + 0x120) * fVar16) -
+                  *(float*)(iVar3 + 0x11c) * fVar14) + fVar17 * fVar13;
+        fVar14 = ((fVar17 * *(float*)(iVar2 + 0x120) + local_c0 * *(float*)(iVar3 + 0x11c)) +
+                  fVar14 * *(float*)(iVar3 + 0x118)) + fVar16 * *(float*)(iVar2 + 0x124);
+        local_48 = ((fVar18 * local_50 + local_5c * fVar14) - fVar15 * local_54) + fVar12 * local_58;
+        local_44 = ((fVar18 * local_54 + fVar15 * local_50) + fVar14 * local_58) - local_5c * fVar12;
+        local_80 = (fVar14 * local_54 - fVar18 * local_58) + local_5c * fVar15;
+        local_40 = local_80 + fVar12 * local_50;
+        local_3c = ((fVar14 * local_50 - fVar18 * local_5c) - fVar15 * local_58) - fVar12 * local_54;
+        fVar12 = *(float*)(*ectx + 0x70);
+        local_d0 = fVar12 * *(float*)(iVar3 + 0x10c) - fVar12 * *(float*)(iVar2 + 0x10c);
+        local_cc = *(float*)(iVar3 + 0x110) * fVar12 - *(float*)(iVar2 + 0x110) * fVar12;
+        local_c8 = *(float*)(iVar3 + 0x114) * fVar12 - *(float*)(iVar2 + 0x114) * fVar12;
+        pfVar4 = FUN_0099c1a0(local_28, &local_5c, &local_d0);
+        local_ac = pfVar4[0] + local_9c;
+        local_a8 = pfVar4[1] + local_98;
+        local_a4 = pfVar4[2] + local_94;
+    } else {
+        local_c8 = *(float*)(iVar3 + 0x70);
+        local_d0 = *(float*)(iVar2 + 0x350) * local_c8;
+        local_cc = *(float*)(iVar2 + 0x354) * local_c8;
+        local_c8 = *(float*)(iVar2 + 0x358) * local_c8;
+        pfVar4 = FUN_0099c1a0(local_28, param_3, &local_d0);
+        local_ac = pfVar4[0] + param_2[0];
+        local_a8 = pfVar4[1] + param_2[1];
+        local_a4 = pfVar4[2] + param_2[2];
+        local_c8 = *(float*)(*ectx + 0x70);
+        iVar3 = *piVar8;
+        local_d0 = local_c8 * *(float*)(iVar3 + 0x344);
+        local_cc = *(float*)(iVar3 + 0x348) * local_c8;
+        local_c8 = *(float*)(iVar3 + 0x34c) * local_c8;
+        pfVar4 = FUN_0099c1a0(local_28, &local_5c, &local_d0);
+        local_c8 = *(float*)(*ectx + 0x70);
+        local_20 = pfVar4[2] + local_94;
+        local_d0 = *(float*)(iVar2 + 0x448) * local_c8;
+        local_cc = *(float*)(iVar2 + 0x44c) * local_c8;
+        local_64 = local_20 - local_a4;
+        local_6c = (pfVar4[0] + local_9c) - local_ac;
+        local_68 = (pfVar4[1] + local_98) - local_a8;
+        local_c8 = *(float*)(iVar2 + 0x450) * local_c8;
+        if (*(int*)(iVar2 + 0x1f8) == local_2c) {
+            pfVar4 = FUN_009ac7a0(&local_90, &local_d0, &local_6c, 0);
+            fVar12 = pfVar4[3];
+            fVar14 = *(float*)(iVar2 + 0x118);
+            fVar13 = pfVar4[1];
+            fVar16 = *(float*)(iVar2 + 0x120);
+            local_90 = ((fVar14 * fVar12 + pfVar4[0] * *(float*)(iVar2 + 0x124)) -
+                        *(float*)(iVar2 + 0x11c) * pfVar4[2]) + fVar16 * fVar13;
+            local_8c = ((pfVar4[2] * fVar14 + *(float*)(iVar2 + 0x11c) * fVar12) +
+                        fVar13 * *(float*)(iVar2 + 0x124)) - fVar16 * pfVar4[0];
+            local_b0 = (pfVar4[2] * *(float*)(iVar2 + 0x124) - fVar13 * fVar14) + fVar16 * fVar12;
+            local_88 = local_b0 + *(float*)(iVar2 + 0x11c) * pfVar4[0];
+            local_84 = ((fVar12 * *(float*)(iVar2 + 0x124) - fVar14 * pfVar4[0]) -
+                        fVar13 * *(float*)(iVar2 + 0x11c)) - fVar16 * pfVar4[2];
+            local_c8 = *(float*)(*ectx + 0x70);
+            iVar2 = *param_1;
+            local_d0 = local_c8 * *(float*)(iVar2 + 0x344);
+            local_cc = *(float*)(iVar2 + 0x348) * local_c8;
+            local_c8 = *(float*)(iVar2 + 0x34c) * local_c8;
+            pfVar4 = FUN_0099c1a0(local_28, &local_90, &local_d0);
+            local_6c = local_ac - pfVar4[0];
+            local_68 = local_a8 - pfVar4[1];
+            local_64 = local_a4 - pfVar4[2];
+        } else {
+            local_b0 = *(float*)(*ectx + 0x70);
+            iVar3 = *piVar6;
+            local_70 = *(float*)(iVar2 + 0x454) * local_b0;
+            local_70 = local_70 * local_70;
+            local_38 = local_b0 * *(float*)(iVar3 + 0x448);
+            local_34 = *(float*)(iVar3 + 0x44c) * local_b0;
+            local_30 = *(float*)(iVar3 + 0x450) * local_b0;
+            local_b0 = *(float*)(iVar3 + 0x454) * local_b0;
+            local_b0 = local_b0 * local_b0;
+            fVar13 = (local_68 * local_68 + local_64 * local_64) + local_6c * local_6c;
+            local_60 = 1.0f / (fVar13 + 1e-6f);
+            fVar17 = *(float*)(iVar3 + 0x45c) * local_64 - *(float*)(iVar3 + 0x460) * local_68;
+            fVar18 = local_6c * *(float*)(iVar3 + 0x460) - *(float*)(iVar3 + 0x458) * local_64;
+            fVar16 = *(float*)(iVar3 + 0x458) * local_68 - local_6c * *(float*)(iVar3 + 0x45c);
+            fVar14 = (((fVar13 + local_70) - local_b0) * local_60) * 0.5f;
+            local_80 = fVar14 * fVar14;
+            fVar12 = 0.0f;
+            local_60 = local_60 * local_70;
+            if (local_60 < local_80) {
+                if (fVar14 == 0.0f) local_c0 = 0.0f;
+                else if (0.0f <= fVar14) local_c0 = 1.0f;
+                else local_c0 = -1.0f;
+                fVar14 = sqrtf(local_60) * local_c0;
+                local_a0 = fVar14;
+            } else {
+                fVar12 = sqrtf((local_70 - local_80 * fVar13) /
+                               (fVar17 * fVar17 + (fVar18 * fVar18 + fVar16 * fVar16)));
+                local_a0 = fVar12;
+            }
+            local_c = fVar14 * local_68 + fVar12 * fVar18;
+            local_78 = local_c + local_a8;
+            local_8 = fVar14 * local_64 + fVar12 * fVar16;
+            local_10 = local_6c * fVar14 + fVar17 * fVar12;
+            local_b8 = (pfVar4[1] + local_98) - local_78;
+            local_74 = local_8 + local_a4;
+            local_7c = local_10 + local_ac;
+            local_bc = (pfVar4[0] + local_9c) - local_7c;
+            local_b4 = local_20 - local_74;
+            pfVar4 = FUN_009ac7a0(&local_90, &local_d0, &local_10, 0);
+            local_14 = *(float*)(iVar2 + 0x124);
+            fVar12 = *(float*)(iVar2 + 0x118);
+            local_70 = pfVar4[0];
+            fVar14 = pfVar4[3];
+            local_c0 = *(float*)(iVar2 + 0x11c);
+            local_a0 = pfVar4[2];
+            fVar13 = *(float*)(iVar2 + 0x120);
+            fVar16 = pfVar4[1];
+            local_90 = ((fVar12 * fVar14 + local_70 * local_14) - local_c0 * local_a0) + fVar13 * fVar16;
+            local_8c = ((local_a0 * fVar12 + local_c0 * fVar14) + fVar16 * local_14) - fVar13 * local_70;
+            local_4c = (local_a0 * local_14 - fVar16 * fVar12) + fVar13 * fVar14;
+            local_88 = local_4c + local_c0 * local_70;
+            iVar2 = *param_1;
+            local_84 = ((fVar14 * local_14 - fVar12 * local_70) - fVar16 * local_c0) - fVar13 * local_a0;
+            local_c8 = *(float*)(*ectx + 0x70);
+            local_d0 = local_c8 * *(float*)(iVar2 + 0x344);
+            local_cc = *(float*)(iVar2 + 0x348) * local_c8;
+            local_c8 = *(float*)(iVar2 + 0x34c) * local_c8;
+            pfVar4 = FUN_0099c1a0(local_28, &local_90, &local_d0);
+            local_6c = local_ac - pfVar4[0];
+            local_68 = local_a8 - pfVar4[1];
+            local_64 = local_a4 - pfVar4[2];
+            if (local_80 <= local_60) {
+                iVar2 = *piVar6;
+                pfVar4 = FUN_009ac7a0(&local_48, &local_38, &local_bc, 0);
+                fVar12 = pfVar4[0];
+                fVar14 = pfVar4[2];
+                fVar13 = *(float*)(iVar2 + 0x124);
+                fVar16 = pfVar4[1];
+                fVar17 = *(float*)(iVar2 + 0x120);
+                local_48 = ((fVar12 * fVar13 + *(float*)(iVar2 + 0x118) * pfVar4[3]) -
+                            fVar14 * *(float*)(iVar2 + 0x11c)) + fVar16 * fVar17;
+                local_44 = ((pfVar4[3] * *(float*)(iVar2 + 0x11c) + fVar13 * fVar16) +
+                            *(float*)(iVar2 + 0x118) * fVar14) - fVar12 * fVar17;
+                local_4c = (fVar13 * fVar14 - *(float*)(iVar2 + 0x118) * fVar16) + pfVar4[3] * fVar17;
+                local_40 = local_4c + fVar12 * *(float*)(iVar2 + 0x11c);
+                local_3c = ((fVar13 * pfVar4[3] - fVar12 * *(float*)(iVar2 + 0x118)) -
+                            fVar16 * *(float*)(iVar2 + 0x11c)) - fVar17 * pfVar4[2];
+                local_c8 = *(float*)(*ectx + 0x70);
+                iVar2 = *piVar6;
+                local_d0 = local_c8 * *(float*)(iVar2 + 0x344);
+                local_cc = *(float*)(iVar2 + 0x348) * local_c8;
+                local_c8 = *(float*)(iVar2 + 0x34c) * local_c8;
+                pfVar4 = FUN_0099c1a0(local_28, &local_48, &local_d0);
+                local_ac = local_7c;
+                local_a8 = local_78;
+                local_a4 = local_74;
+            } else {
+                if (0.0f < (local_bc * local_10 + local_b4 * local_8) + local_b8 * local_c) {
+                    local_4c = sqrtf(local_b0);
+                    pfVar4 = FUN_009a49d0(local_28, &local_10, 0);
+                    local_bc = pfVar4[0] * local_4c + local_7c;
+                    local_d0 = local_bc - local_7c;
+                    local_b8 = pfVar4[1] * local_4c + local_78;
+                    local_b4 = pfVar4[2] * local_4c + local_74;
+                    local_cc = local_b8 - local_78;
+                    local_c8 = local_b4 - local_74;
+                    void* uVar5 = FUN_009ac7a0(local_28, &local_38, &local_d0, 0, *piVar6 + 0x118);
+                    pfVar4 = FUN_0099c0b0(&local_10, uVar5);
+                    local_48 = pfVar4[0];
+                    iVar2 = *ectx;
+                    local_44 = pfVar4[1];
+                    local_40 = pfVar4[2];
+                    local_3c = pfVar4[3];
+                    iVar3 = *piVar6;
+                    local_c8 = *(float*)(iVar2 + 0x70);
+                    local_d0 = *(float*)(iVar3 + 0x344) * local_c8;
+                    local_cc = *(float*)(iVar3 + 0x348) * local_c8;
+                    local_c8 = *(float*)(iVar3 + 0x34c) * local_c8;
+                    pfVar4 = FUN_0099c1a0(local_28, &local_48, &local_d0);
+                    local_ac = local_7c - pfVar4[0];
+                    local_a8 = local_78 - pfVar4[1];
+                    local_a4 = local_74 - pfVar4[2];
+                    iVar3 = *piVar8;
+                    local_c8 = *(float*)(iVar2 + 0x70);
+                    local_d0 = local_c8 * *(float*)(iVar3 + 0x344);
+                    local_cc = *(float*)(iVar3 + 0x348) * local_c8;
+                    local_c8 = *(float*)(iVar3 + 0x34c) * local_c8;
+                    pfVar4 = FUN_0099c1a0(local_28, &local_5c, &local_d0);
+                    local_9c = local_bc - pfVar4[0];
+                    local_98 = local_b8 - pfVar4[1];
+                    local_94 = local_b4 - pfVar4[2];
+                    skipTail = true;
+                } else {
+                    void* uVar5 = FUN_009ac7a0(local_28, &local_38, &local_bc, 0, *piVar6 + 0x118);
+                    pfVar4 = FUN_0099c0b0(&local_d0, uVar5);
+                    local_48 = pfVar4[0];
+                    iVar2 = *ectx;
+                    local_44 = pfVar4[1];
+                    local_40 = pfVar4[2];
+                    local_3c = pfVar4[3];
+                    iVar3 = *piVar6;
+                    local_c8 = *(float*)(iVar2 + 0x70);
+                    local_bc = local_c8 * *(float*)(iVar3 + 0x344);
+                    local_b8 = *(float*)(iVar3 + 0x348) * local_c8;
+                    local_b4 = *(float*)(iVar3 + 0x34c) * local_c8;
+                    pfVar4 = FUN_0099c1a0(local_28, &local_5c, &local_d0);
+                    local_9c = local_bc - pfVar4[0];
+                    local_98 = local_b8 - pfVar4[1];
+                    local_94 = local_b4 - pfVar4[2];
+                    local_6c = local_7c - local_ac;
+                    local_68 = local_78 - local_a8;
+                    local_64 = local_74 - local_a4;
+                    if (*(int*)(iVar3 + 0x1f8) != local_2c) {
+                        FUN_0099c310(local_28, (void*)(iVar3 + 0x118), &local_bc);
+                        local_90 = local_7c - local_28[0];
+                        local_8c = local_78 - local_28[1];
+                        local_84 = local_74 - local_28[2];
+                    } else {
+                        pfVar4 = FUN_009ac7a0(&local_90, &local_9c, &local_6c, 0);
+                        local_90 = ((pfVar4[3] * *(float*)(iVar3 + 0x118) + pfVar4[0] * *(float*)(iVar3 + 0x124)) -
+                                    pfVar4[2] * *(float*)(iVar3 + 0x11c)) + pfVar4[1] * *(float*)(iVar3 + 0x120);
+                        local_8c = ((pfVar4[2] * *(float*)(iVar3 + 0x118) + pfVar4[1] * *(float*)(iVar3 + 0x124)) +
+                                    *(float*)(iVar3 + 0x11c) * pfVar4[3]) - *(float*)(iVar3 + 0x120) * pfVar4[0];
+                        local_84 = ((pfVar4[3] * *(float*)(iVar3 + 0x124) - pfVar4[0] * *(float*)(iVar3 + 0x118)) -
+                                    pfVar4[1] * *(float*)(iVar3 + 0x11c)) - *(float*)(iVar3 + 0x120) * pfVar4[2];
+                    }
+                    local_d0 = *(float*)(iVar2 + 0x70) * *(float*)(iVar3 + 0x344);
+                    local_cc = *(float*)(iVar3 + 0x348) * local_c8;
+                    local_c8 = *(float*)(iVar3 + 0x34c) * local_c8;
+                    pfVar4 = FUN_0099c1a0(local_28, &local_90, &local_d0);
+                    local_6c = local_7c - pfVar4[0];
+                    local_68 = local_78 - pfVar4[1];
+                    local_64 = local_74 - pfVar4[2];
+                }
+            }
+            if (!skipTail) {
+                local_a8 = local_a8 - pfVar4[1];
+                local_ac = local_ac - pfVar4[0];
+                local_a4 = local_a4 - pfVar4[2];
+            }
+        }
+    }
+
+    if (*(int*)(*param_1 + 0x1f8) == local_2c) {
+        ::FUN_009adfd0((int)ectx, (int)param_1, &local_6c, &local_90);
+        ::FUN_009adfd0((int)ectx, (int)piVar8, &local_9c, &local_5c);
+        uVar10 = *(unsigned*)(*param_1 + 0x204);
+        uVar7 = *(int*)(*param_1 + 0x208) + uVar10;
+        if (uVar10 < uVar7) {
+            do {
+                ((mig_009afda0::blend_pose*)ectx)->EvaluateDependents(uVar10, (int)local_18u, (cSPVector3*)&local_6c, (mig_009afda0::Quaternion*)&local_90);
+                uVar10 = uVar10 + 1;
+            } while (uVar10 < uVar7);
+            return;
+        }
+    } else {
+        ::FUN_009adfd0((int)ectx, (int)param_1, &local_6c, &local_90);
+        ::FUN_009adfd0((int)ectx, (int)piVar6, &local_ac, &local_48);
+        ::FUN_009adfd0((int)ectx, (int)piVar8, &local_9c, &local_5c);
+        uVar10 = *(unsigned*)(*param_1 + 0x204);
+        uVar7 = *(int*)(*param_1 + 0x208) + uVar10;
+        for (; uVar10 < uVar7; uVar10 = uVar10 + 1) {
+            ((mig_009afda0::blend_pose*)ectx)->EvaluateDependents(uVar10, local_2c, (cSPVector3*)&local_6c, (mig_009afda0::Quaternion*)&local_90);
+        }
+        uVar10 = *(unsigned*)(*piVar6 + 0x204);
+        uVar7 = *(int*)(*piVar6 + 0x208) + uVar10;
+        for (; uVar10 < uVar7; uVar10 = uVar10 + 1) {
+            ((mig_009afda0::blend_pose*)ectx)->EvaluateDependents(uVar10, (int)local_18u, (cSPVector3*)&local_ac, (mig_009afda0::Quaternion*)&local_48);
+        }
+    }
+    return;
+}
+
+#undef FUN_0099c1a0
+#undef FUN_009ac7a0
+#undef FUN_009a49d0
+#undef FUN_0099c0b0
+#undef FUN_0099c310
+}  // namespace mig_009ae7e0
+
+// ===========================================================================
+// Migrated from match/slices/s009afda0/s009afda0.cpp
+// ===========================================================================
+#pragma inline_depth(8)
+namespace mig_009afda0 {
+extern int DAT_01550aa0;
+
+#define FUN_0099c310 ((void(__cdecl*)(void*, const void*, const void*))&nSPCreatureAnim::QuatRotateInverse)
+
+// @ 0x009AFDA0  poses one bone and its children
+void blend_pose::EvaluateNode(unsigned index, float* parentPos, float* parentQuat)
+{
+    Node_009afda0* node = &mpRoot->mNodes[index];
+    if (node->mpData->mTarget < mpRoot->mNodes.size()) {
+        mig_009ae7e0::FUN_009ae7e0((int*)this, (int*)node, parentPos, parentQuat);
+        return;
+    }
+    float pos[3];
+    float quat[4];
+    bool valid = FUN_009ae450((int*)this, (int*)node, pos, quat);
+    if (!valid && node->mpData->mFollowTarget) {
+        FUN_009add80((const Quaternion*)parentQuat, (mig_009afda0::blend_pose*)this, (const cSPVector3*)parentPos, (mig_009afda0::Node_009afda0*)node, (cSPVector3*)pos, (Quaternion*)quat);
+        valid = true;
+    }
+    if (valid)
+        FUN_009adfd0((int)this, (int)node, pos, quat);
+    const NodeData_009afda0* data = node->mpData;
+    for (unsigned i = data->mFirstChild, last = i + data->mChildCount; i < last; ++i)
+        EvaluateNode(i, pos, quat);
+}
+
+// the frame `index` of a baked animation: 0x54 bytes and 8 for each channel
+static __forceinline const BakedFrame_009afda0* Frame_009afda0(const nSPCreatureAnim::baked_animation_s009ac530* animation, int index)
+{
+    return (const BakedFrame_009afda0*)((const char*)animation->mpData + 0x38 + (animation->mpData->mChannels * 8 + 0x54) * index);
+}
+}  // namespace mig_009afda0
+
+// @ 0x009AFE90  poses the bodies of a creature from the two frames around `time`.
+void nSPCreatureAnim::baked_animation_s009ac530::EvaluateBodyState(float time, creature_instance_data* instance, bool blendIn,
+                                                                   float keep, float weight)
+{
+    using namespace mig_009afda0;
+    Creature_009afda0* const creature = (Creature_009afda0*)instance;
+    mID = g_bakedAnimIdCounter++;
+    const unsigned count = creature->mNodes.size();
+    if (mpData == 0)
+        return;
+
+    const float duration = mpData->mScale;
+    const float positive = time > 0.0f ? time : 0.0f;
+    time = positive > duration ? duration : positive;
+
+    blend_pose pose;
+    {
+        Vector3 origin;
+        {
+            Vector3 up;
+            FUN_0099c310(&origin, &creature->mOrientation,
+                         ((CA::Creature*)creature)->workspace_origin_for((CA::Vec3*)&up, creature->Position()));
+        }
+        const float scale = creature->mScale;
+        float blend = 0.0f;
+        int first, next;
+        GetFrameRange(time, &first, &next);
+        const BakedFrame_009afda0* frame = Frame_009afda0(this, first);
+        const BakedFrame_009afda0* nextFrame = frame;
+        if (first != next) {
+            nextFrame = Frame_009afda0(this, next);
+            blend = (time - frame->mTime) / (nextFrame->mTime - frame->mTime);
+        }
+        pose.mpRoot = creature;
+        pose.mpSelf = this;
+        pose.mpFrame = frame;
+        pose.mpNextFrame = nextFrame;
+        pose.mBlend = blend;
+        pose.mKeep = keep;
+        pose.mWeight = weight;
+        pose.mBlendIn = blendIn;
+        pose.mOrigin.x = origin.x;
+        pose.mOrigin.y = origin.y;
+        pose.mOrigin.z = origin.z;
+        pose.mScale = scale;
+        pose.mChannel = 0;
+    }
+
+    if (DAT_01550aa0 != 0) {
+        Quaternion rotation;
+        rotation.x = 0.0f;
+        rotation.y = 0.0f;
+        rotation.z = 0.0f;
+        rotation.w = 1.0f;
+        Vector3 position;
+        position.x = position.y = position.z = 0.0f;
+        pose.EvaluateNode(0, &position.x, &rotation.x);
+        return;
+    }
+    for (unsigned i = 0; i < count; ++i) {
+        Node_009afda0* node = &creature->mNodes[i];
+        Vector3 position;
+        Quaternion rotation;
+        FUN_009adb30((int*)&pose, &position.x, 0, &rotation.x);
+        FUN_009adfd0((int)&pose, (int)node, &position.x, &rotation.x);
+    }
+}
+
+#undef FUN_0099c310
+#pragma inline_depth()
+
+namespace mig_009ae7e0 {
+int DAT_01550aa4 = 1;   // 0x01550aa4
+}
+namespace mig_009afda0 {
+int DAT_01550aa0 = 1;   // 0x01550aa0
+}
+
+#undef FUN_0099cae0
 
 // @ 0x009b0280
 void __cdecl nSPCreatureAnim::MirrorSagittalContextTarget(uint32_t* src, uint32_t* dst)
@@ -62,10 +959,16 @@ namespace nSPCreatureAnim {
 // stand-ins from slice s009b1d80 (no canonical header defines these)
 struct Elem_s009b1d80;
 
+struct BoneVector_s009b1d80 {
+    Elem_s009b1d80* mpBegin;
+    Elem_s009b1d80* mpEnd;
+    int size() const;
+    Elem_s009b1d80& operator[](int i) const;
+};
+
 struct Mgr_s009b1d80 {
     uint8_t pad000[0x384];
-    char* base384;
-    char* end388;
+    BoneVector_s009b1d80 bones;    // +0x384
 };
 
 struct Msg_s009b1d80 {
@@ -94,208 +997,165 @@ struct Elem_s009b1d80 {
     uint8_t pad218[0x468 - 0x218];
 };
 
-extern "C" void FUN_009b05b0(void* elem, int* out, uint32_t* count);
+struct creature_bone_node_s009b05b0;
+void __cdecl FUN_009b05b0(creature_bone_node_s009b05b0* node, uint32_t* out, uint32_t* count);
 
-static __inline void push_unique(int* arr, uint32_t* count, int value)
+// Adds a bone to the list, unless the list has it already (0x009b0320, which retail's compiler also expanded in the loops).
+static void AddUnique(int* list, uint32_t* count, int bone)
 {
-    uint32_t c = *count;
-    uint32_t k = 0;
-    if (c != 0) {
-        do {
-            if (arr[k] == value) return;
-            k++;
-        } while (k < c);
+    const uint32_t n = *count;
+    for (uint32_t i = 0; i < n; ++i) {
+        if (list[i] == bone)
+            return;
     }
-    arr[c] = value;
+    list[n] = bone;
     ++*count;
 }
 
-// @ 0x009b1d80
-void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_s009b1d80* param_4, Msg_s009b1d80* param_5)
-{
-    Elem_s009b1d80* elem = param_4;
-    int* out = param_1;
-    uint32_t* count = param_2;
-    int n = (int)((param_3->end388 - param_3->base384) / 0x468);
-    int first = elem->f1f8;
+__forceinline int BoneVector_s009b1d80::size() const { return (int)(mpEnd - mpBegin); }
+__forceinline Elem_s009b1d80& BoneVector_s009b1d80::operator[](int i) const { return mpBegin[i]; }
+static __forceinline bool HasCap(Elem_s009b1d80& bone, const Msg_s009b1d80* target) { return ((Arr_s009b1d80*)&bone.pad150)->FUN_009b30e0(target->handle); }
 
-    switch (param_5->code & 0x801c00) {
-    case 0x800: {
-        int i = elem->f1fc;
-        if (i >= 0 && i < n) {
-            --*count;
-            int a = i; int b = i; int c = 0;
-            do {
-                if (i >= n) break;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) break;
-                b = a; a = i; i = e->f1fc; c++;
-            } while (i >= 0);
-            if (c >= 3) AddUnique(out, count, b);
-            else AddUnique(out, count, a);
-        }
-        return;
-    }
+// @ 0x009b1d80
+// The bones that a context target means, seen from one bone: a bone further along the chain of parents, the whole chain,
+// or the bones of the group that can do what the target asks for.  The bone itself, last in the list, is taken out first.
+void FUN_009b1d80(int* list, uint32_t* count, Mgr_s009b1d80* data, Elem_s009b1d80* bone, Msg_s009b1d80* target)
+{
+    const int numBones = data->bones.size();
+    int first = bone->f1f8;
+    switch (target->code & 0x801c00) {
     case 0x400: {
-        int i = first;
-        if (i >= 0 && i < n) {
+        int i = bone->f1f8;
+        if (i >= 0 && i < numBones) {
+            int steps = 0;
             --*count;
-            int a = i; int b = i; int c = 0;
-            do {
-                if (i >= n) break;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) break;
-                if (c % 2 != 0) {
-                    b = a;
-                    a = ((Elem_s009b1d80*)(param_3->base384 + a * 0x468))->f1fc;
+            int before = i, middle = i;
+            while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8)) {
+                if (steps % 2 != 0) {
+                    before = middle;
+                    middle = data->bones[middle].f1fc;
                 }
-                i = e->f1fc; c++;
-            } while (i >= 0);
-            if (c % 2 == 0) a = b;
-            AddUnique(out, count, a);
+                i = data->bones[i].f1fc;
+                ++steps;
+            }
+            if (steps % 2 == 0)
+                AddUnique(list, count, before);
+            else
+                AddUnique(list, count, middle);
         }
-        return;
+        break;
+    }
+    case 0x800: {
+        int i = bone->f1fc;
+        if (i >= 0 && i < numBones) {
+            int steps = 0;
+            --*count;
+            int last = i, before = i;
+            while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8)) {
+                before = last;
+                last = i;
+                i = data->bones[i].f1fc;
+                ++steps;
+            }
+            if (steps >= 3)
+                AddUnique(list, count, before);
+            else
+                AddUnique(list, count, last);
+        }
+        break;
     }
     case 0xc00: {
-        int i = elem->f1fc;
-        if (i >= 0 && i < n) {
+        int i = bone->f1fc;
+        if (i >= 0 && i < numBones) {
             --*count;
-            int a = i;
-            do {
-                if (i >= n) break;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) break;
-                a = i; i = e->f1fc;
-            } while (i >= 0);
-            AddUnique(out, count, a);
+            int last = i;
+            while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8)) {
+                last = i;
+                i = data->bones[i].f1fc;
+            }
+            AddUnique(list, count, last);
         }
-        return;
+        break;
     }
     case 0x1000: {
-        int i = elem->f1fc;
-        if (i >= 0 && i < n) {
+        int i = bone->f1fc;
+        if (i >= 0 && i < numBones) {
             --*count;
-            do {
-                if (i >= n) break;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) break;
-                i = e->f1fc;
-            } while (i >= 0);
-            AddUnique(out, count, i);
+            while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8))
+                i = data->bones[i].f1fc;
+            AddUnique(list, count, i);
         }
-        return;
+        break;
     }
     case 0x1400: {
-        int i = elem->f1fc;
-        if (i >= 0) {
-            for (;;) {
-                if (i >= n) return;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) return;
-                uint32_t c = *count;
-                uint32_t k = 0;
-                bool found = false;
-                if (c != 0) {
-                    do {
-                        if (out[k] == i) { found = true; break; }
-                        k++;
-                    } while (k < c);
-                }
-                if (!found) {
-                    out[c] = i;
-                    ++*count;
-                }
-                i = e->f1fc;
-                if (i < 0) return;
-            }
+        int i = bone->f1fc;
+        while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8)) {
+            AddUnique(list, count, i);
+            i = data->bones[i].f1fc;
         }
-        return;
+        break;
     }
     case 0x1800: {
         --*count;
-        Elem_s009b1d80* t = elem;
-        Elem_s009b1d80* p = elem->f214;
-        if (p != 0 && p->f210 == elem->f210) {
-            t = p;
-        } else if (((Arr_s009b1d80*)((char*)elem + 0x150))->FUN_009b30e0(param_5->handle)) {
-            AddUnique(out, count, elem->f1f8);
+        Elem_s009b1d80* group = bone;
+        Elem_s009b1d80* const owner = bone->f214;
+        if (owner && owner->f210 == bone->f210)
+            group = owner;
+        else if (HasCap(*bone, target))
+            AddUnique(list, count, first);
+        int i = group->f204;
+        const int end = group->f20c + i;
+        for (; i != end; ++i) {
+            if (HasCap(data->bones[i], target))
+                AddUnique(list, count, i);
         }
-        int i = t->f204;
-        int end = t->f20c + i;
-        if (i == end) return;
-        int off = i * 0x468;
-        do {
-            Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + off);
-            if (((Arr_s009b1d80*)((char*)e + 0x150))->FUN_009b30e0(param_5->handle)) {
-                push_unique(out, count, i);
-            }
-            i++; off += 0x468;
-        } while (i != end);
-        return;
+        break;
     }
-    case 0x800000: {
+    case 0x800000:
         --*count;
-        Elem_s009b1d80* t = elem;
-        Elem_s009b1d80* p = elem->f214;
-        if (p != 0 && p->f210 == elem->f210) t = p;
-        FUN_009b05b0(t, out, count);
-        return;
-    }
+        if (bone->f214 && bone->f214->f210 == bone->f210)
+            bone = bone->f214;
+        FUN_009b05b0(reinterpret_cast<creature_bone_node_s009b05b0*>(bone), reinterpret_cast<uint32_t*>(list), count);
+        break;
     case 0x1c00:
     case 0x800400: {
         --*count;
-        Elem_s009b1d80* p = elem->f214;
-        if (p == 0) return;
-        Elem_s009b1d80* g = p->f214;
-        if (g == 0) return;
-        int next = g->f1f8;
-        int prev = elem->f1fc;
-        bool deep = ((param_5->code & 0x801c00) == 0x800400);
-        if (next == -1) return;
-        for (;;) {
-            int i = next;
-            Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-            if (((Arr_s009b1d80*)((char*)e + 0x150))->FUN_009b30e0(param_5->handle)) {
-                push_unique(out, count, i);
-            }
-            int r0 = e->f204;
-            int r1 = e->f208 + r0;
-            int cur = r0;
-            if (r0 != r1) {
-                int off = r0 * 0x468;
-                do {
-                    if (cur != prev) {
-                        Elem_s009b1d80* f = (Elem_s009b1d80*)(param_3->base384 + off);
-                        if (((Arr_s009b1d80*)((char*)f + 0x150))->FUN_009b30e0(param_5->handle)) {
-                            push_unique(out, count, cur);
-                        }
-                        if (deep) {
-                            int s0 = f->f204;
-                            int s1 = f->f20c + s0;
-                            int j = s0;
-                            if (s0 != s1) {
-                                int off2 = s0 * 0x468;
-                                do {
-                                    Elem_s009b1d80* h = (Elem_s009b1d80*)(param_3->base384 + off2);
-                                    if (((Arr_s009b1d80*)((char*)h + 0x150))->FUN_009b30e0(param_5->handle)) {
-                                        push_unique(out, count, j);
-                                    }
-                                    j++; off2 += 0x468;
-                                } while (j != s1);
-                            }
+        Elem_s009b1d80* const owner = bone->f214;
+        if (!owner)
+            break;
+        Elem_s009b1d80* const root = owner->f214;
+        if (!root)
+            break;
+        int previous = bone->f1fc;
+        int next = root->f1f8;
+        const bool withGroups = (target->code & 0x801c00) == 0x800400;
+        while (next != -1) {
+            const int k = next;
+            Elem_s009b1d80& link = data->bones[k];
+            if (HasCap(link, target))
+                AddUnique(list, count, k);
+            int i = link.f204;
+            const int end = link.f208 + i;
+            for (; i != end; ++i) {
+                if (i != previous) {
+                    Elem_s009b1d80& child = data->bones[i];
+                    if (HasCap(child, target))
+                        AddUnique(list, count, i);
+                    if (withGroups) {
+                        int j = child.f204;
+                        const int groupEnd = child.f20c + j;
+                        for (; j != groupEnd; ++j) {
+                            if (HasCap(data->bones[j], target))
+                                AddUnique(list, count, j);
                         }
                     }
-                    cur++; off += 0x468;
-                } while (cur != r1);
+                }
             }
-            Elem_s009b1d80* link = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-            prev = i;
-            next = link->f1fc;
-            if (next == -1) return;
+            previous = next;
+            next = link.f1fc;
         }
+        break;
     }
-    default:
-        return;
     }
 }
 
@@ -373,11 +1233,12 @@ struct creature_static_data_s009b2340 {
   creature_body_vector_s009b2340 Bodies;       // +0x384
 };
 
-// 0x009b1d80 (cdecl, 5 args): called for each accepted body unless bNoRecurse.
-void FUN_009b1d80(unsigned long* pResult, unsigned long& nResult, const creature_static_data_s009b2340& data,
-                                const creature_body_static_data_s009b2340& body, const context_target& target);
-
-inline int FixedUpmult_s009b2340(float f) { return SseFloorToInt(f * 100.0f); }
+inline int FixedUpmult_s009b2340(float f) {
+  __m128 v;
+  v.m128_f32[0] = f * 100.0f;
+  const int n = _mm_cvtss_si32(v);
+  return _mm_ucomilt_ss(v, _mm_cvtsi32_ss(v, n)) ? n - 1 : n;
+}
 inline unsigned long min_s009b2340(unsigned long a, unsigned long b) { return (b < a) ? b : a; }
 
 }  // namespace nSPCreatureAnim
@@ -556,7 +1417,11 @@ unsigned long __cdecl EvaluateContextTargetQuery(unsigned long* pResult, unsigne
         }
       }
       if (!bNoRecurse)
-        FUN_009b1d80(result, nResult, data, body, target);
+        // 0x009b1d80 (cdecl, 5 args): called for each accepted body unless bNoRecurse.
+        FUN_009b1d80(reinterpret_cast<int*>(result), reinterpret_cast<uint32_t*>(&nResult),
+                     reinterpret_cast<Mgr_s009b1d80*>(const_cast<creature_static_data_s009b2340*>(&data)),
+                     reinterpret_cast<Elem_s009b1d80*>(const_cast<creature_body_static_data_s009b2340*>(&body)),
+                     reinterpret_cast<Msg_s009b1d80*>(const_cast<context_target*>(&target)));
     }
     break;
   }

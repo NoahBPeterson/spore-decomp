@@ -131,7 +131,7 @@ typedef unsigned int   uint;
 typedef unsigned char  u8;
 struct IStreamB;
 struct Strm;
-namespace SP { struct cGameData_s00b1_81d0 { cGameData_s00b1_81d0(); void DtorBody(); void Write(IStreamB*); }; }
+namespace SP { struct cGameData_s00b1_81d0 { cGameData_s00b1_81d0(); void DtorBody(); bool Write(IStreamB*); }; }
 struct cGameData_s00b1_8600 { void Read(Strm*); };                  // 0x00b18600
 struct cGameData_s00b1_8460 { void* AsInterface(unsigned int) const; };  // 0x00b18460
 struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };          // 0x00c89630
@@ -141,7 +141,8 @@ struct cGameData {
     void Write(void* stream) { ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)stream); }
     void Read(void* stream) { ((cGameData_s00b1_8600*)this)->Read((Strm*)stream); }
 };
-void* __cdecl FUN_0059aed0(float* out, const float* def, void* m); // 0x0059aed0
+struct cVec3; struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(cVec3 const&, cQuat const&); } }  // 0x0059aed0
 typedef void   (__thiscall *VFn0) (void*);
 typedef void*  (__thiscall *VFnR) (void*);
 typedef void   (__thiscall *VFn1) (void*, void*);
@@ -290,19 +291,43 @@ struct cTribe {
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
 // ---- items of slice s00d1f650 end
 
+extern "C" void __cdecl FUN_00acdff0(...);
+extern "C" void __cdecl FUN_00b1e500(...);
+extern "C" void __cdecl Fn_00d3d420(...);
+struct il2c_vc0_s00d15090 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual int s30();
+};
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+extern "C" unsigned char g_0168d248[];
+extern "C" unsigned char g_018c43e8[];
+struct C_00b21340_s00d15090 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 // @ 0x00d15090
 void __stdcall FUN_00d15090(void* pArg)
 {
-    FUN_010829f0(pArg);
-    if (*(void**)0x0168d248) {
-        SP::cGameNounManager* pManager = SP::NounManager();
-        cNounList* pList = (cNounList*)pManager->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())0x00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0x00d3d420,
-                                                                   (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00acdff0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500,
-                                                                   0x018c43e8);
-        int32_t nCount = (int32_t)(pList->mpEnd - pList->mpBegin);
-        cNoun*** pppBegin = &pList->mpBegin;
-        for (int32_t i = 0; i < nCount; ++i)
-            (*pppBegin)[i]->v078();
+    int t1002 = (int)((int(__stdcall*)(unsigned int))&FUN_010829f0)((unsigned int)((int)(((int)pArg))));
+    if ((int)(*(int*)g_0168d248) != 0) {
+        int t1011 = (int)SP::NounManager();
+        t1002 = (int)((C_00b21340_s00d15090*)t1011)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00acdff0, (unsigned int)&FUN_00b1e500, (unsigned int)g_018c43e8);
+        int t1017 = t1002 + 4;
+        int t1018 = (*(int*)((char*)t1017 + 4) - *(int*)t1017) >> 2;
+        int t1019 = 0;
+        if (t1018 > 0) {
+            do {
+                t1002 = (int)((il2c_vc0_s00d15090*)*(int*)((char*)*(int*)t1017 + t1019*4))->s30();
+                t1019 = t1019 + 1;
+            } while (t1019 < t1018);
+        }
     }
 }
 
@@ -358,58 +383,124 @@ char cRotationBall::Write(void* stream)
 // @ 0x00d1d5c0
 void cRotationBall::GetWorldPos(float* out)
 {
-    if (!mpModel_108) {
-        out[0] = gDefVec_169dd88;
-        out[1] = gDefVec_169dd8c;
-        out[2] = gDefVec_169dd90;
+    struct Vec
+    {
+        float x, y, z;
+        Vec() {}
+        __forceinline Vec(const Vec& o) : x(o.x), y(o.y), z(o.z) {}
+        __forceinline Vec& operator=(const Vec& o) { x = o.x; y = o.y; z = o.z; return *this; }
+        __forceinline Vec& operator*=(const float& k) { x *= k; y *= k; z *= k; return *this; }
+        __forceinline Vec& operator+=(const Vec& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    };
+    cGameModel* m = mpModel_108;
+    if (!m) {
+        Vec* dst = *(Vec* volatile*)&out;
+        dst->x = gDefVec_169dd88;
+        dst->y = gDefVec_169dd8c;
+        dst->z = gDefVec_169dd90;
         return;
     }
-    float* a = (float*)(*(VFnR)VSLOT(mpModel_108, 0x2c))(mpModel_108);
-    float ax = a[0], ay = a[1], az = a[2];
+    Vec pos = *(Vec*)(*(VFnR)VSLOT(m, 0x2c))(m);
     void* mtx = (*(VFnR)VSLOT(mpModel_108, 0x30))(mpModel_108);
-    float local[3];
-    float* b = (float*)FUN_0059aed0(local, &gDefUp_169dd94, mtx);
-    float bx = b[0], by = b[1], bz = b[2];
+    Vec local;
+    Vec up = *(Vec*)((void*(__cdecl*)(Vec*, const float*, void*))&mig59acb0::port59aed0::Rotate)(&local, &gDefUp_169dd94, mtx);
     void* r = (*(VFnR)VSLOT(mpModel_108, 0xac))(mpModel_108);
     if (r) {
-        double s = (*(VFnD)VSLOT(mpModel_108, 0x34))(mpModel_108) * *(float*)((char*)r + 0x84);
-        float fs = (float)s;
-        ax = bx * fs + ax;
-        ay = by * fs + ay;
-        az = bz * fs + az;
+        float scale = (float)((*(VFnD)VSLOT(mpModel_108, 0x34))(mpModel_108) * *(float*)((char*)r + 0x84));
+        Vec step(up);
+        step *= scale;
+        pos += step;
     }
-    out[0] = bx * g_c10_1473c70 + ax;
-    out[1] = by * g_c10_1473c70 + ay;
-    out[2] = bz * g_c10_1473c70 + az;
+    up *= 10.0f;
+    up += pos;
+    *(Vec*)out = up;
 }
 
+extern "C" void __cdecl FUN_01186577(...);
+struct il2c_vc0_s00d1d740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00d1d740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00d1d740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int, int);
+};
+struct il2c_vc3_s00d1d740 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc4_s00d1d740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+};
+struct il2c_vc5_s00d1d740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc6_s00d1d740 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_0179c807[];
 // @ 0x00d1d740
 char cRotationBall::Read(void* stream)
 {
-    void* impl = (*(VFnR)VSLOT(stream, 0x20))(stream);
-    int tag = 0;
-    void* iface = (*(VFnR)VSLOT(impl, 0x18))(impl);
-    EA::IO::ReadInt32((EA::IO::IStream*)iface, &tag, 1, 0);
-    ((cGameData*)this)->Read(stream);
-    void* obj = 0;
-    (*(VFn2)VSLOT(stream, 0x28))(stream, (void*)0x179c807, &obj);
-    if (obj) {
-        cGameModel* casted = (cGameModel*)(*(VFnR1)VSLOT(obj, 0xc))(obj, (void*)0x1186577);
-        cGameModel* old = mpModel_108;
-        if (casted != old) {
-            if (casted) (*(VFn0)VSLOT(casted, 0xbc))(casted);
-            mpModel_108 = casted;
-            if (old) (*(VFn0)VSLOT(old, 0xc0))(old);
+    int x4;
+    int v_l4;
+    int t1048;
+    int t1015 = (int)((il2c_vc1_s00d1d740*)((int)((il2c_vc0_s00d1d740*)stream)->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1015, (int *)(((int)((int)&v_l4))), 1, 0);
+    ((cGameData_s00b1_8600*)this)->Read((Strm *)stream);
+    *(int*)&(x4) = 0;
+    ((il2c_vc2_s00d1d740*)stream)->s10((int)g_0179c807, (int)(((int)((int)&x4))), 0);
+    if ((int)x4 != 0) {
+        int t1036 = (int)((il2c_vc3_s00d1d740*)x4)->s3((int)((int)&FUN_01186577));
+        int t1039 = *(int*)((char*)this + 264);
+        if (t1036 != t1039) {
+            if (t1036 != 0) {
+                ((il2c_vc4_s00d1d740*)t1036)->s47();
+            }
+            *(int*)((char*)this + 264) = t1036;
+            if (t1039 != 0) {
+                t1048 = t1039;
+                ((il2c_vc5_s00d1d740*)t1048)->s48();
+            }
         }
     } else {
-        cGameModel* old = mpModel_108;
-        if (old) {
-            mpModel_108 = 0;
-            (*(VFn0)VSLOT(old, 0xc0))(old);
+        t1048 = *(int*)((char*)this + 264);
+        if (t1048 == 0) {
+            return true;
         }
+        *(int*)((char*)this + 264) = 0;
+        ((il2c_vc5_s00d1d740*)t1048)->s48();
     }
-    if (obj) (*(VFn0)VSLOT(obj, 4))(obj);
-    return 1;
+    if ((int)x4 == 0) {
+        return true;
+    }
+    ((il2c_vc6_s00d1d740*)x4)->s1();
+    return true;
 }
 
 extern char g_147a0a8[];   // 0x0147a0a8  cRotationBall vftable

@@ -5,6 +5,8 @@
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?SetCandidateSelection@IMEServerWin32@@QAE_NI@Z  0084a640  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ??1IMECompositionStringDataEx@@QAE@XZ  0084a6a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?SetCompositionWindow@IMEServerWin32@@QAEXGGH@Z  0084a540  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?RebuildCandidates@IMECompositionStringDataEx_s0084_af40@@QAEXXZ  0084af40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?InsertValues@ElementVector@port_0084afc0@@QAEXPAUElement@2@IABU32@@Z  0084afc0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?Reset@IMECompositionStringDataEx_s0084_af40@@QAEPAU1@XZ  0084b1a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ??1IMEServer@@UAE@XZ  0084abd0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ??0IMECompositionStringDataEx@@QAE@XZ  0084a700  /O2 /MD /Gy /TP /Isrc/game/include
@@ -15,6 +17,9 @@
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?UninitCopyStrings_0084a830@@YA?AU?$WStrIter_0084a830@UWStrV_0084a830@@@@U?$WStrIter_0084a830@$$CBUWStrV_0084a830@@@@0U1@@Z  0084a830  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?ConstructWStringsN@@YAXPAUWString_s00849f70@@IPBU1@@Z  0084a8f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?Destroy@IMEServerWin32@@QAEPAXI@Z  0084acf0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?Clear@IMECompositionStringDataEx_s0084_af40@@QAEXXZ  0084b1f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  @FUN_0084b260@12  0084b260  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?SetIMECandidateListData@IMEServerWin32_s0084_af40@@QAEXPAXIII@Z  0084b390  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?IMEServerWin32Ctor@@YIPAXPAX@Z  0084b2e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?WinProc@IMEServerWin32_s0084_af40@@QAEJPAXIIJPA_N@Z  0084b600  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?WriteCompositionString@IMEServer@@QAEXPAXHHI@Z  0084ad40  /O2 /MD /Gy /TP /Isrc/game/include

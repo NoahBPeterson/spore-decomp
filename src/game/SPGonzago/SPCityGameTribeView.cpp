@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1486ca4[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -25,9 +24,12 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "SP/GameMode.h"
 #include "Simulator/cSpatialObject.h"
 #include "SP/GonzagoAccessor.h"
+#include "Simulator/cSpatialObjectView.h"
+#include "SP/cCombatant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSpatialObject;
+struct Spatial { void SetEffectScale(int id, float scale); };  // 0x00c8a020, SPGonzago/SPSpatialObject.cpp
 struct Sim {  // defined in SPGonzago/_at_00ae2e20.cpp
     bool HasId(int);  // 0x00ae3d40
 };
@@ -35,18 +37,21 @@ struct cTribe_s00c9_bf10 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00c9bf10();  // 0x00c9bf10
 };
 namespace EA { namespace ResourceMan { class Key; } }
-namespace Simulator {
-struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void MakeView_740(void*, void*, void*, void*);  // 0x00e92740
-    void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
-}; }
 namespace SP {
+class cTribeTuningData;
+extern cTribeTuningData gTribeTuningData;  // 0x01581208
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 namespace Simulator { struct SpatialEffect; }
 struct cTribe_s00c9_0b40 {  // defined in SPGonzago/SPTribe.cpp
     void CheckFoodTutorialComplete();  // 0x00c91970
+};
+struct Strategy_s00ce_6940 {  // defined in SPGonzago/SmallFunctions.cpp
+    float GetRate();  // 0x00ce6940
+};
+struct cSpaceToolData_s00ce_6930 {  // defined in SPGonzago/SmallFunctions.cpp
+    float GetDamageRadius();  // 0x00ce6930
 };
 struct cTribe_s00c9_a080 {  // defined in SPGonzago/SPTribe.cpp
     bool CheckToolsTimeout();  // 0x00c9a960
@@ -58,17 +63,15 @@ using SP::cGonzagoTimer;
 
 // ---- items of slice s00e93c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  gGameModeSentinel;                           // 0x01654c04
-extern const float    kZeroPoint999;                         // 0x01486cd8  (0.999f)
 static const float kEpsilon = 1e-08f;                              // 0x013ec4b8  (1e-8f)
 static const float kQuarter = 0.25f;                              // 0x013ec480  (0.2f)
 extern const float kOneThousandTwentyFour = 1024.0f;                // 0x013ef574  (1024.0f)
 static const float kTwenty = 20.0f;                               // 0x013eecd8  (20.0f)
-float kDamageScaleA = 0.0f;                               // 0x016c5c7c
-float kDamageScaleB = 0.0f;                               // 0x016c5c80
-uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 #define PV(n) virtual void pv##n();
-extern const Vector3     kDefaultOffset;                        // 0x016c5c70
-float* Matrix3FromQuaternion(float* out, const Quaternion* q);     // 0x0059c190
+extern "C" const Vector3 kDefaultOffset_16c5c70;             // 0x016c5c70
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const Quaternion& q);   // 0x0059c190
+}
 namespace SP {
 class cSpatialObjectView;
 }
@@ -89,12 +92,12 @@ class Matrix3 {
  public:
     float m[9];
     Matrix3() {}
-    Matrix3(const Matrix3& src);                             // 0x0041cb40
+    Matrix3(const Matrix3& src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&src); }  // 0x0041cb40
     void Assign(const Matrix3* src);                         // 0x0041cb40
 };
 }
 namespace SP {
-extern const Matrix3 kDefaultRotationMatrix;                 // 0x016c5c4c
+extern "C" const Matrix3 kDefaultRotationMatrix;             // 0x016c5c4c
 }
 namespace SP {
 class cSPTimer_s00e9_3c60 {
@@ -111,7 +114,7 @@ class cSpatial {
     PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
     virtual float* GetBounds();                              // +0x68
     PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36)
-    virtual void  SetPos(const Vector3* p);                     // +0x94
+    virtual void  SetModelKey(const EA::ResourceMan::Key& key); // +0x94
     virtual Vector3* GetVec3();                                 // +0x98
     PV(39) PV(40) PV(41) PV(42)
     virtual cEffectsView* GetEffectsView();                  // +0xac
@@ -159,10 +162,10 @@ class cTribe_s00e9_3c60 {
     uint8_t  pad124[0x170 - 0x124];
     uint32_t mFlags_170;                                     // +0x170
     uint8_t  pad174[0x1e8 - 0x174];
-    Vector3     mPosA_1e8;                                      // +0x1e8
-    Vector3     mPosB_1f4;                                      // +0x1f4
-    Vector3     mPosC_200;                                      // +0x200
-    Vector3     mPosD_20c;                                      // +0x20c
+    EA::ResourceMan::Key mModelKey_1e8;                      // +0x1e8  health below 99.9%
+    EA::ResourceMan::Key mModelKey_1f4;                      // +0x1f4  health below the "damaged" level
+    EA::ResourceMan::Key mModelKey_200;                      // +0x200  health below the "critical" level
+    EA::ResourceMan::Key mModelKey_20c;                      // +0x20c  full health
     uint8_t  mByte_218;                                      // +0x218
     uint8_t  pad219[0x21c - 0x219];
     int      mInt_21c;                                       // +0x21c
@@ -172,13 +175,12 @@ class cTribe_s00e9_3c60 {
     cTribeSubObj* mpSub_2d0;                                 // +0x2d0
     uint8_t  pad2d4[0x556 - 0x2d4];
     uint8_t  mByte_556;                                      // +0x556
-
-    void ChooseNewHutModel();                                // 0x00c99c30
 };
 }
 namespace SP {
 struct OpaqueModel { uint8_t b[0x11]; };
 }
+#pragma pack(push, 4)  // the 64-bit transition time sits at +0x38, after the vtable at +0
 namespace SP {
 class cSpatialObjectView {
  public:
@@ -209,9 +211,8 @@ class cSpatialObjectView {
     OpaqueModel mModel_24;                                   // +0x24
     uint8_t  mbTransition_35;                                // +0x35
     uint8_t  pad36[0x02];
-    uint32_t mTimerTarget_38;                                // +0x38
-    uint32_t mTimerTargetHi_3c;                              // +0x3c
-    cSPTimer_s00e9_3c60 mTimer_40;                                      // +0x40
+    unsigned __int64 mTransitionTime_38;                     // +0x38
+    cSPTimer_s00e9_3c60 mTimer_40;                           // +0x40
     int      mState_60;                                      // +0x60
     uint8_t  pad64[0x78 - 0x64];
     cSPTimer_s00e9_3c60 mTimer_78;                                      // +0x78
@@ -229,6 +230,7 @@ class cSpatialObjectView {
     void   SetEffectFloatB(uint32_t id, float f);            // 0x00c8a020
 };
 }
+#pragma pack(pop)
 namespace SP {
 class cTribeView : public cSpatialObjectView {
  public:
@@ -241,14 +243,16 @@ class cTribeView : public cSpatialObjectView {
     void HandleSimulationUpdate(void* a, void* b);           // 0x00e946b0
 };
 }
+struct SimSingleton;
+extern SimSingleton* g_SimSingleton;                             // 0x0167a60c
+namespace Ns00ae4fd0 { struct SimSingleton_s00ae4fd0 { SimSingleton_s00ae4fd0(); }; }     // 0x00ae5c30
 namespace SP {
 class cSimSingleton {
  public:
-    cSimSingleton();                                         // 0x00ae5c30
+    cSimSingleton() { new (this) Ns00ae4fd0::SimSingleton_s00ae4fd0; }   // 0x00ae5c30
 };
 }
 namespace SP {
-extern cSimSingleton* gSimSingleton;                         // 0x0167a60c
 }
 // ---- items of slice s00e93c60 end
 
@@ -334,7 +338,7 @@ virtual void v24();
 };
 class cTribeView_s00e9_2ca0 : public cSpatialObjectView_s00e9_2ca0 {
 public:
-    cTribeView_s00e9_2ca0();                                        // 0x00e93b80
+    __declspec(noinline) cTribeView_s00e9_2ca0();                   // 0x00e93b80
     ~cTribeView_s00e9_2ca0();                                       // 0x00e93c00
 
     uint8_t  mbDrawPerimeter;                            // +0x34
@@ -365,7 +369,6 @@ cTribeView_s00e9_2ca0::cTribeView_s00e9_2ca0()
 // @ 0x00e93c00
 cTribeView_s00e9_2ca0::~cTribeView_s00e9_2ca0()
 {
-    *(void**)this = (void*)g_1486ca4;
     ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c615, 1);
     ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c617, 1);
     ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c616, 1);
@@ -378,7 +381,7 @@ namespace SP {
 cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
 {
     void* mem = operator new[](0x68, "Simulator/cTribeView", 0, 0, 0, 0);
-    cTribeView* view = mem ? new(mem) cTribeView() : 0;
+    cTribeView* view = mem ? (cTribeView*)new(mem) cTribeView_s00e9_2ca0() : 0;
     cTribe_s00e9_3c60* t = iface ? (cTribe_s00e9_3c60*)iface->AsInterface(0xee02c7) : 0;
     cTribe_s00e9_3c60* tribe = (cTribe_s00e9_3c60*)t->GetTribe();
     if (tribe)
@@ -387,6 +390,7 @@ cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
     return view;
 }
 }  // namespace SP
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
 
 // @ 0x00e93d70
 namespace SP {
@@ -414,212 +418,279 @@ void cSpatialObjectView::SetupTribeView(void* a, void* b, void* c, void* d)
 }
 }  // namespace SP
 
+struct il2c_vc0_s00e93e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9();
+};
+struct il2c_vc1_s00e93e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43();
+};
+struct il2c_vc2_s00e93e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41();
+    virtual int s42();
+};
+struct il2c_vc3_s00e93e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46();
+    virtual int s47();
+};
+struct il2c_vc4_s00e93e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43();
+};
+struct il2c_vc5_s00e93e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43();
+};
+struct il2c_vc6_s00e93e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43();
+};
+struct il2c_gm7_s00e93e10 { int m(); };
+typedef int (il2c_gm7_s00e93e10::*il2c_gp7_s00e93e10)();
+extern "C" unsigned char g_01654c04[];
 // @ 0x00e93e10
 namespace SP {
 void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
 {
-    bool sel = mpObject->Slot24();
-    cEffectsView* e = mpObject->SlotAC();
-    SP::eGameMode mode = SP::GetCurrentGameMode();
-    if (mode == SP::kCivMode && e != 0)
+    int t1073;
+    int t1002 = (int)this;
     {
-        bool cursor = false;
-        void* cur = SP_GetGameTerrainCursor();
-        if (cur != 0)
-            cursor = (*(bool (__thiscall**)(void*))(*(uint32_t*)cur + 0xa8))(cur);
-        sel = sel & (cursor == false);
-        if (sel == 0)
-        {
-            e->mFlags_4 &= 0xfffffff7;
-        }
-        else
-        {
-            e->mFlags_4 |= 8;
-            e->mState_5c = 2;
-        }
-        void** list = (void**)param_2->GetList();
-        for (void** it = (void**)list[0]; it != (void**)list[1]; ++it)
-        {
-            cSpatial* sp = (cSpatial*)*(void**)((char*)*it + 0x34);
-            cEffectsView* ce;
-            if (sel == 0)
-            {
-                ce = sp->GetEffectsView();
-                ce->mFlags_4 &= 0xfffffff7;
-            }
-            else
-            {
-                ce = sp->GetEffectsView();
-                ce->mFlags_4 |= 8;
-                ce = sp->GetEffectsView();
-                ce->mState_5c = 2;
+        unsigned char v_l1 = (unsigned char)((unsigned char)((int)((il2c_vc0_s00e93e10*)(int)mpObject)->s9()));
+        int t1016 = (int)((il2c_vc1_s00e93e10*)mpObject)->s43();
+        if ((int)SP::GetCurrentGameMode() == (int)g_01654c04) {
+            if (t1016 != 0) {
+                unsigned char t1021 = 0;
+                int t1022 = (int)SP_GetGameTerrainCursor();
+                if (t1022 != 0) {
+                    t1021 = (unsigned char)((unsigned char)((int)((il2c_vc2_s00e93e10*)t1022)->s42()));
+                }
+                v_l1 = (unsigned char)(v_l1 & ((unsigned char)((int)t1021 == 0)));
+                if (v_l1 != 0) {
+                    *(int*)((char*)t1016 + 4) |= 8;
+                    *(unsigned char*)((char*)t1016 + 92) = 2;
+                } else {
+                    *(int*)((char*)t1016 + 4) &= (-9);
+                }
+                int t1036 = (int)((il2c_vc3_s00e93e10*)param_2)->s47();
+                int t1039 = *(int*)t1036;
+                int t1040 = *(int*)((char*)t1036 + 4);
+                if (t1039 != t1040) {
+                    do {
+                        int t1041 = *(int*)t1039;
+                        if (v_l1 != 0) {
+                            int t1043 = t1041 + 52;
+                            *(int*)((char*)((int)((il2c_vc4_s00e93e10*)t1043)->s43()) + 4) |= 8;
+                            *(unsigned char*)((char*)((int)((il2c_vc5_s00e93e10*)t1043)->s43()) + 92) = 2;
+                        } else {
+                            int t1062 = ((int)((il2c_vc6_s00e93e10*)((t1041 + 52)))->s43()) + 4;
+                            *(int*)t1062 &= (-9);
+                        }
+                        t1039 = t1039 + 4;
+                    } while (t1039 != t1040);
+                }
             }
         }
     }
-    bool active = (*(bool (__thiscall**)(void*))((char*)param_2->mpTribe_120 + 0x58))(param_2->mpTribe_120);
-    cSpatialObjectView* obj = mpObject;
-    Simulator::cSpatialObject* sp = (Simulator::cSpatialObject*)obj;
-    if (active != 0)
-    {
-        if (sp->HasEffect(0x50b2c616) == 0)
-        {
-            obj->CreateEffect(0x50b2c616, 0, 0x44c5ccd5);
+    int t1068 = (int)param_2 + 288;
+    int t1069 = (int)(((il2c_gm7_s00e93e10*)t1068)->*(*(il2c_gp7_s00e93e10*)&(*(int*)((char*)(((int)(*(int*)t1068))) + 88))))();
+    int t1072 = *(int*)&mpObject;
+    if ((unsigned char)t1069 != (unsigned char)0) {
+        t1073 = (int)((Simulator::cSpatialObject*)t1072)->HasEffect(1353893398);
+        if ((unsigned char)t1073 != (unsigned char)0) {
             return;
         }
+        ((Simulator::cSpatialObject*)mpObject)->CreateAndStartEffect((void *)1153813717, 0, (void *)1353893398);
+        return;
     }
-    else
-    {
-        if (sp->HasEffect(0x50b2c616))
-            sp->DestroyEffect(0x50b2c616, 1);
+    t1073 = (int)((Simulator::cSpatialObject*)t1072)->HasEffect(1353893398);
+    if ((unsigned char)t1073 != (unsigned char)0) {
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(1353893398, 1);
     }
 }
 }  // namespace SP
 
+struct OffsetBits { uint32_t mBits[3]; };
+struct Offset {                  // a vector, copied one float at a time
+    float x, y, z;
+    Offset() {}
+    Offset(const Offset& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct EffectPlace {             // 0x38 bytes, a cSPTransform that starts as the identity
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Offset   mTranslation;
+    float    mScale;
+    SP::Matrix3 mRotation;
+    EffectPlace()
+        : mFlags(0), mModificationCount(0), mTranslation((const Offset&)kDefaultOffset_16c5c70), mScale(1.0f), mRotation(SP::kDefaultRotationMatrix) {}
+    void SetTranslation(const Offset& p) { (OffsetBits&)mTranslation = (const OffsetBits&)p; mFlags |= 4; mModificationCount++; }
+    void SetRotation(const SP::Matrix3& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
+};
+static __forceinline Offset Scaled(const Vector3& v, float s) { Offset r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline Offset ScaledO(const Offset& v, float s) { Offset r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline Offset Normalized(const Vector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f)); }
+static __forceinline void AddTo(Offset& a, const Offset& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static __forceinline Offset Raised(const float& s, const Offset& v) { Offset r; r.x = s * v.x; r.y = s * v.y; r.z = s * v.z; return r; }
+static __forceinline ::Sim* GetSimSingleton()
+{
+    if (g_SimSingleton == 0)
+    {
+        void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+        g_SimSingleton = (SimSingleton*)(mem ? new(mem) SP::cSimSingleton() : 0);
+    }
+    return (::Sim*)g_SimSingleton;
+}
 // @ 0x00e93f50
 namespace SP {
 void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60* param_3)
 {
-    int mode = ((SP::cCityData*)param_2)->GetSize();
-    uint32_t id;
-    Simulator::cSpatialObject* sp = (Simulator::cSpatialObject*)mpObject;
-    if (mode == 0)
-        id = 0x79610ed9;
-    else if (mode == 1)
-        id = 0x5de08196;
-    else
-        id = 0x4ae13146;
-
-    if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 || sp->EffectIsRunning(id))
+    uint32_t effectID;
+    switch ((int)((SP::cCityData*)param_3)->GetCaptureID())
     {
-        if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 && sp->EffectIsRunning(id))
-            sp->DestroyEffect(id, 1);
-    }
-    else
-    {
-        sp->sub_b1a0((void*)id);
-        void* e = sp->FindEntry(id);
-        Vector3 off = kDefaultOffset;
-        Matrix3 rot(kDefaultRotationMatrix);
-        const Vector3* pos = param_2->mSpatial.GetPosition();
-        float len;
-        {
-            Vector3 dir = *pos;
-            float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + kEpsilon);
-            dir.x *= inv;
-            dir.y *= inv;
-            dir.z *= inv;
-            float* b = mpObject->Slot68();
-            float h = b[5];
-            off.x += dir.x * h;
-            off.y += dir.y * h;
-            off.z += dir.z * h;
-            len = h;
-        }
-        Quaternion* q = (Quaternion*)mpObject->Slot30();
-        float rot3[9];
-        Matrix3FromQuaternion(rot3, q);
-        for (int i = 0; i < 9; ++i)
-            rot.m[i] = rot3[i];
-        (void)len;
-        (void)e;
+    case 0: effectID = 0x79610ed9; break;
+    case 1: effectID = 0x5de08196; break;
+    default: effectID = 0x4ae13146; break;
     }
 
-    if ((kDamageScaleFlags & 1) == 0)
+    if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() && !(char)SpatialObjectOf(mpObject)->EffectIsRunning(effectID))
     {
-        kDamageScaleFlags |= 1;
-        kDamageScaleB = 0.0f;
+        SpatialObjectOf(mpObject)->sub_b1a0((void*)effectID);
+        EA::Swarm::cIVisualEffect* effect = (EA::Swarm::cIVisualEffect*)SpatialObjectOf(mpObject)->FindEntry(effectID);
+        // place the effect on top of the model, facing the way it does
+        EffectPlace place;
+        const Offset up = Normalized(*param_2->mSpatial.GetPosition());
+        const float* const bounds = mpObject->Slot68();
+        Offset position = Raised(bounds[5], up);
+        AddTo(position, (const Offset&)*param_2->mSpatial.GetPosition());
+        place.SetTranslation(position);
+        Matrix3 orientation;
+        SP::Matrix3FromQuaternion((Matrix33*)&orientation, *(const Quaternion*)mpObject->Slot30());
+        place.SetRotation(orientation);
+        effect->SetSourceTransform((const EA::Swarm::cTransform&)place);
     }
-    if ((kDamageScaleFlags & 2) == 0)
+    else if (!((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() && (char)SpatialObjectOf(mpObject)->EffectIsRunning(effectID))
     {
-        kDamageScaleFlags |= 2;
-        kDamageScaleA = 0.0f;
+        SpatialObjectOf(mpObject)->DestroyEffect(effectID, 1);
     }
 
-    float t = 0.0f;
+    // health levels below which the model shows more damage
+    static const float sDamagedHealth = ((Strategy_s00ce_6940*)&SP::gTribeTuningData)->GetRate();
+    static const float sCriticalHealth = ((cSpaceToolData_s00ce_6930*)&SP::gTribeTuningData)->GetDamageRadius();
+
+    const float health = ((const SP::cCombatant*)&param_2->mpTribe_120)->GetHealthPointPercent();
     int state;
-    if (t > 0.0f)
-    {
-        if (kDamageScaleA <= t)
-        {
-            if (kDamageScaleB <= t)
-            {
-                state = 2;
-                if (kZeroPoint999 <= t)
-                    state = 1;
-            }
-            else
-            {
-                state = 3;
-            }
-        }
-        else
-        {
-            state = 4;
-        }
-    }
-    else
-    {
+    if (health <= 0.0f)
         state = 5;
-    }
+    else if (health < sCriticalHealth)
+        state = 4;
+    else if (health < sDamagedHealth)
+        state = 3;
+    else if (health < 0.999f)
+        state = 2;
+    else
+        state = 1;
 
-    int old = mState_60;
     bool changed = false;
-    if (state != old)
+    if (state != mState_60)
     {
-        if (old == 0 || state == 1)
+        if (mState_60 == 0)
         {
             changed = true;
-        }
-        else if (state == 5)
-        {
-            mbTransition_35 = 1;
-            ((SP::cSPTimer*)&mTimer_40)->Restart();
-            mTimerTarget_38 = 0x12c;
-            mTimerTargetHi_3c = 0;
-            int mode2 = ((SP::cCityData*)param_3)->GetSize();
-            uint32_t id2;
-            if (mode2 == 0)
-                id2 = 0x8324e848;
-            else if (mode2 == 1)
-                id2 = 0x47604335;
-            else
-                id2 = 0xa4f54965;
-            sp->DestroyEffect(id2, 1);
-            sp->sub_b210((void*)id2);
         }
         else
         {
-            mbTransition_35 = 0;
-            changed = true;
+            switch (state)
+            {
+            case 1:
+                changed = true;
+                break;
+            default:
+                mbTransition_35 = 0;
+                changed = true;
+                break;
+            case 5:
+            {
+                // destroyed: play the collapse effect before swapping the model
+                mbTransition_35 = 1;
+                ((SP::cSPTimer*)&mTimer_40)->Restart();
+                mTransitionTime_38 = 300;
+                uint32_t collapseID;
+                switch ((int)((SP::cCityData*)param_3)->GetCaptureID())
+                {
+                case 0: collapseID = 0x8324e848; break;
+                case 1: collapseID = 0x47604335; break;
+                default: collapseID = 0xa4f54965; break;
+                }
+                SpatialObjectOf(mpObject)->DestroyEffect(collapseID, 1);
+                SpatialObjectOf(mpObject)->sub_b210((void*)collapseID);
+                break;
+            }
+            }
         }
     }
 
-    if (mbTransition_35 != 0)
+    if (mbTransition_35 && ((SP::cSPTimer*)&mTimer_40)->GetElapsedTime() > mTransitionTime_38)
     {
-        unsigned long long el = ((SP::cSPTimer*)&mTimer_40)->GetElapsedTime();
-        uint32_t hi = (uint32_t)(el >> 32);
-        uint32_t lo = (uint32_t)el;
-        if (hi >= mTimerTargetHi_3c && (hi > mTimerTargetHi_3c || lo > mTimerTarget_38))
-        {
-            ((SP::cSPTimer*)&mTimer_40)->Reset();
-            mbTransition_35 = 0;
-            changed = true;
-        }
+        ((SP::cSPTimer*)&mTimer_40)->Reset();
+        mbTransition_35 = 0;
+        changed = true;
     }
 
-    SP::eGameMode mode3 = SP::GetCurrentGameMode();
-    if (mode3 == SP::kCivMode)
+    if (SP::GetCurrentGameMode() == SP::kCivMode && GetSimSingleton()->HasId((int)param_3))
     {
-        if (gSimSingleton == 0)
-        {
-            void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-            gSimSingleton = mem ? new(mem) cSimSingleton() : 0;
-        }
-        if (((::Sim*)gSimSingleton)->HasId((int)(param_3)))
-        {
-            mState_60 = state;
-            return;
-        }
+        mState_60 = state;
+        return;
     }
 
     if (!changed)
@@ -628,39 +699,32 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         return;
     }
 
-    Vector3 target;
-    target.x = target.y = target.z = 0.0f;
+    EA::ResourceMan::Key modelKey;
     switch (state)
     {
+    case 5:
+        modelKey = EA::ResourceMan::Key(0xc99d973e, 0xb1b104, 0x2be764e2);
+        break;
     case 1:
-        target = param_2->mPosD_20c;
-        break;
-    case 2:
-        target = param_2->mPosA_1e8;
-        break;
-    case 3:
-        target = param_2->mPosB_1f4;
+        modelKey = param_2->mModelKey_20c;
         break;
     case 4:
-        target = param_2->mPosC_200;
+        modelKey = param_2->mModelKey_200;
         break;
-    case 5:
-        target.x = -1290983.8f;
-        target.y = 1.6318384e-38f;
-        target.z = 1.6441538e-12f;
+    case 3:
+        modelKey = param_2->mModelKey_1f4;
         break;
-    default:
-        param_2->ChooseNewHutModel();
-        mState_60 = state;
-        return;
+    case 2:
+        modelKey = param_2->mModelKey_1e8;
+        break;
     }
-    if (target.x != 0.0f)
+    if (modelKey.mInstance != 0)
     {
-        param_2->mSpatial.SetPos(&target);
+        param_2->mSpatial.SetModelKey(modelKey);
         mState_60 = state;
         return;
     }
-    param_2->ChooseNewHutModel();
+    ((SP::cTribe*)param_3)->ChooseNewHutModel();
     mState_60 = state;
 }
 }  // namespace SP
@@ -669,128 +733,223 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
 namespace SP {
 void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
 {
-    if (param_2->mByte_218 == 0 && param_2->mInt_21c < 1)
-    {
+    if (!param_2->mByte_218 && param_2->mInt_21c <= 0) {
         ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
         if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c615))
             SpatialObjectOf(mpObject)->DestroyEffect(0x50b2c615, 1);
         if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c617))
-        {
             SpatialObjectOf(mpObject)->DestroyEffect(0x50b2c617, 1);
-            return;
-        }
+        return;
     }
-    else
-    {
-        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
-        uint32_t id;
-        if (param_2->mByte_218 == 0)
-        {
-            if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c617))
-                return;
-            mpObject->CreateEffect(0x50b2c617, 0, 0x55d8efe6);
-            id = 0x50b2c617;
-        }
-        else
-        {
-            if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c615))
-                return;
-            mpObject->CreateEffect(0x50b2c615, 0, 0xe0a5a6c2);
-            id = 0x50b2c615;
-        }
-        cEffectsView* e = (cEffectsView*)SpatialObjectOf(mpObject)->FindEntry(id);
-        if (e != 0)
-        {
-            Vector3 pos;
-            pos.x = 0.0f;
-            pos.y = kDefaultOffset.x;
-            pos.z = kDefaultOffset.y;
-            e->mFlags_4 |= 4;
-            e->mState_5c = 2;
-            (void)pos;
-            float* b = (float*)param_2->mSpatial.GetBounds();
-            float scale = b[5] - b[2];
-            const Vector3* p = param_2->mSpatial.GetPosition();
-            float inv = 1.0f / sqrtf(p->x * p->x + p->y * p->y + p->z * p->z + kEpsilon);
-            e->mColor_4c.x = p->x * inv * scale + pos.x;
-            e->mColor_4c.y = p->y * inv * scale + pos.y;
-            e->mColor_4c.z = p->z * inv * scale + pos.z;
-        }
+
+    ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
+    EA::Swarm::cIVisualEffect* effect;
+    if (param_2->mByte_218) {
+        if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c615))
+            return;
+        ((Simulator::cSpatialObject*)mpObject)->CreateAndStartEffect((void*)0xe0a5a6c2, 0, (void*)0x50b2c615);
+        effect = (EA::Swarm::cIVisualEffect*)SpatialObjectOf(mpObject)->FindEntry(0x50b2c615);
+    } else {
+        if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c617))
+            return;
+        ((Simulator::cSpatialObject*)mpObject)->CreateAndStartEffect((void*)0x55d8efe6, 0, (void*)0x50b2c617);
+        effect = (EA::Swarm::cIVisualEffect*)SpatialObjectOf(mpObject)->FindEntry(0x50b2c617);
+    }
+    if (effect) {
+        // float above the tribe by its height
+        EffectPlace place;
+        effect->GetSourceTransform((EA::Swarm::cTransform*)&place);
+        Offset offset = place.mTranslation;
+        const float* const bounds = (const float*)param_2->mSpatial.GetBounds();
+        const float height = bounds[5] - bounds[2];
+        const Offset up = Normalized(*param_2->mSpatial.GetPosition());
+        AddTo(offset, ScaledO(up, height));
+        place.SetTranslation(offset);
+        effect->SetSourceTransform((const EA::Swarm::cTransform&)place);
     }
 }
 }  // namespace SP
 
+extern "C" void __cdecl FUN_00ee02c7(...);
+struct il2c_vc0_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+    virtual int s34();
+};
+struct il2c_vc1_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+struct il2c_vc2_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual int s22();
+};
+struct il2c_vc3_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43();
+};
+struct il2c_vc4_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct il2c_vc5_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+    virtual void s49(int, int, int, int);
+};
+struct il2c_vc6_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct il2c_vc7_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+    virtual void s49(int, int, int, int);
+};
+struct il2c_vc8_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc9_s00e946b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc10_s00e946b0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00c88910_s00e946b0 { int FUN_00c88910(unsigned int); };
+struct C_00c8b130_s00e946b0 { void FUN_00c8b130(unsigned int, unsigned int, unsigned int); };
 // @ 0x00e946b0
 namespace SP {
 void cTribeView::HandleSimulationUpdate(void* a, void* b)
 {
-    Simulator::cSpatialObject* sp = (Simulator::cSpatialObject*)mpObject;
-    bool sel = mpObject->Slot88();
-    HandleSimulationUpdateBase(a, b);
-    cTribe_s00e9_3c60* iface = mpObject ? mpObject->AsInterface(0xee02c7) : 0;
-    cTribe_s00e9_3c60* tribe = iface ? (cTribe_s00e9_3c60*)iface->GetTribe() : 0;
-    if (tribe != 0)
-    {
-        UpdateHighlight(tribe);
-        ((cTribe_s00c9_0b40*)tribe)->CheckFoodTutorialComplete();
-        UpdateDamageState(iface, tribe);
-        UpdateMatingEffect(iface);
-        cEffectsView* e = mpObject->SlotAC();
-        if (e != 0)
-        {
-            if (sel != 0)
-            {
-                e->mFlags_4 |= 4;
-                e->mColor_4c.x = mColor.x;
-                e->mColor_4c.y = mColor.y;
-                e->mColor_4c.z = mColor.z;
+    int t1023;
+    unsigned char v_l1 = (unsigned char)((unsigned char)((int)((il2c_vc0_s00e946b0*)(*(int*)&mpObject))->s34()));
+    ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate((int)a, (int)b);
+    int t1017 = *(int*)&mpObject;
+    if (t1017 != 0) {
+        t1023 = ((int)((il2c_vc1_s00e946b0*)t1017)->s46((int)((int)&FUN_00ee02c7)));
+    } else {
+        t1023 = 0;
+    }
+    int t1030 = ((int)((il2c_vc2_s00e946b0*)t1023)->s22());
+    if (t1030 != 0) {
+        ((SP::cTribeView*)this)->UpdateHighlight((SP::cTribe_s00e9_3c60 *)t1030);
+        ((cTribe_s00c9_0b40*)t1030)->CheckFoodTutorialComplete();
+        ((SP::cTribeView*)this)->UpdateDamageState((SP::cTribe_s00e9_3c60 *)t1023, (SP::cTribe_s00e9_3c60 *)t1030);
+        ((SP::cTribeView*)this)->UpdateMatingEffect((SP::cTribe_s00e9_3c60 *)t1023);
+        int t1054 = ((int)((il2c_vc3_s00e946b0*)(*(int*)&mpObject))->s43());
+        if (t1054 != 0) {
+            if (v_l1 != 0) {
+                *(int*)((char*)t1054 + 4) |= 4;
+                *(int*)((char*)t1054 + 76) = *(int*)((char*)this + 24);
+                *(int*)((char*)t1054 + 80) = *(int*)((char*)this + 28);
+                *(int*)((char*)t1054 + 84) = *(int*)((char*)this + 32);
             }
-            if (tribe->mByte_556 == 0 || mState_60 > 2)
-            {
-                void* w = iface->mSpatial.SlotB0();
-                (*(void (__thiscall**)(void*, cEffectsView*, int, int, int))(*(uint32_t*)w + 0xc4))(w, e, 1, 1, 0);
-            }
-            else
-            {
-                void* w = iface->mSpatial.SlotB0();
-                (*(void (__thiscall**)(void*, cEffectsView*, int, int, int))(*(uint32_t*)w + 0xc4))(w, e, 0, 1, 0);
-                e->mColor_4c.x = kQuarter;
-                e->mColor_4c.y = kQuarter;
-                e->mColor_4c.z = kQuarter;
-            }
-            if (tribe->mpSub_2d0 != 0)
-            {
-                if (tribe->mpSub_2d0->Slot10() == 0)
-                {
-                    e->mFlags_4 |= 1;
-                    tribe->mpSub_2d0->SlotC(1);
-                    if (tribe->mpSub_2d0 != 0)
-                    {
-                        cTribeSubObj* o = tribe->mpSub_2d0;
-                        tribe->mpSub_2d0 = 0;
-                        o->Slot4();
+            do {
+                if (*(unsigned char*)((char*)t1030 + 1366) != 0) {
+                    if ((int)mState_60 <= 2) {
+                        ((il2c_vc5_s00e946b0*)((int)((il2c_vc4_s00e946b0*)((t1023 + 52)))->s44()))->s49(t1054, 0, 1, 0);
+                        float t1070 = (float)(0.2f);
+                        *(float*)((char*)t1054 + 76) = (float)t1070;
+                        *(float*)((char*)t1054 + 80) = (float)t1070;
+                        *(float*)((char*)t1054 + 84) = (float)t1070;
+                        break;
                     }
                 }
-                else if (sel != 0)
-                {
-                    e->mFlags_4 &= 0xfffffffe;
+                ((il2c_vc7_s00e946b0*)((int)((il2c_vc6_s00e946b0*)((t1023 + 52)))->s44()))->s49(t1054, 1, 1, 0);
+            } while (0);
+            int t1083 = *(int*)((char*)t1030 + 720);
+            if (t1083 != 0) {
+                if ((unsigned char)((int)((il2c_vc8_s00e946b0*)t1083)->s4()) != (unsigned char)0) {
+                    if (v_l1 != 0) {
+                        *(int*)((char*)t1054 + 4) &= (-2);
+                    }
+                } else {
+                    *(int*)((char*)t1054 + 4) |= 1;
+                    ((il2c_vc9_s00e946b0*)*(int*)((char*)t1030 + 720))->s3(1);
+                    int t1095 = *(int*)((char*)t1030 + 720);
+                    if (t1095 != 0) {
+                        *(int*)((char*)t1030 + 720) = 0;
+                        ((il2c_vc10_s00e946b0*)t1095)->s1();
+                    }
                 }
             }
         }
-        ((cTribe_s00c9_a080*)tribe)->CheckToolsTimeout();
+        ((cTribe_s00c9_a080*)t1030)->CheckToolsTimeout();
     }
-    if ((tribe->mFlags_170 & 0x800) != 0)
-    {
-        if (sp->HasEffect(0x5de3b92) == 0)
-        {
-            mpObject->CreateEffect(0x5de3b92, 0, 0x56192017);
-            sp->F00(0x5de3b92, kOneThousandTwentyFour);
-            mpObject->SetEffectFloatB(0x5de3b92, kTwenty);
+    int t1106 = *(int*)&mpObject;
+    if ((*(int*)((char*)t1030 + 368) & 2048) != 0) {
+        int t1107 = (int)((Simulator::cSpatialObject*)((C_00c88910_s00e946b0*)t1106))->HasEffect(98450322);
+        if ((unsigned char)t1107 == (unsigned char)0) {
+            ((Simulator::cSpatialObject*)((C_00c8b130_s00e946b0*)(*(int*)&mpObject)))->CreateAndStartEffect((void *)1444487191, 0, (void *)98450322);
+            ((Simulator::cSpatialObject*)(*(int*)&mpObject))->F00(98450322, (float)((float)(1024.0f)));
+            ((Spatial*)(*(int*)&mpObject))->SetEffectScale(98450322, 20.0f);
         }
-        tribe->mFlags_170 &= 0xfffff7ff;
+        *(int*)((char*)t1030 + 368) &= (-2049);
         return;
     }
-    if (sp->HasEffect(0x5de3b92))
-        sp->DestroyEffect(0x5de3b92, 1);
+    int t1125 = (int)((Simulator::cSpatialObject*)((C_00c88910_s00e946b0*)t1106))->HasEffect(98450322);
+    if ((unsigned char)t1125 != (unsigned char)0) {
+        ((Simulator::cSpatialObject*)(*(int*)&mpObject))->DestroyEffect(98450322, 1);
+    }
 }
 }  // namespace SP

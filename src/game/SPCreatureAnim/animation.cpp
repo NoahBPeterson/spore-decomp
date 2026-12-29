@@ -1039,7 +1039,11 @@ extern "C" __declspec(noinline) void FUN_0099cc70(float* out, float* a, float* b
     }
   };
   float sign = 1.0f;
-  float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  const float ax = a[0], bx = b[0];
+  const float ay = a[1], by = b[1];
+  const float az = a[2], bz = b[2];
+  const float aw = a[3], bw = b[3];
+  float dot = ax * bx + ay * by + az * bz + aw * bw;
   float d = ((const Q*)b)->clamp(dot, -1.0f, 1.0f);
   if (d < 0.0f) {
     d = -d;
@@ -1192,56 +1196,62 @@ extern "C" __declspec(noinline) int __fastcall FUN_0099d060(uint32_t* self)
 
 #define B9(o, off)  (*(uint8_t*)((uint8_t*)(o) + (off)))
 
+#pragma inline_depth()     // the default again: the table's accessors below are inlined
+// One entry of the owner's table at +0x1c, a {key, group} pair to look up, and the owner itself.
+struct KeyMaskEntry_s0099d0b0 {
+    unsigned __int64 mask;    // +0x00
+    uint8_t pad08[3];
+    uint8_t group;            // +0x0b
+    uint8_t id;               // +0x0c
+    uint8_t pad0d[3];
+};
+struct KeyMaskKey_s0099d0b0 { unsigned int id, group; };
+struct KeyMaskTable_s0099d0b0 {       // eastl::vector
+    KeyMaskEntry_s0099d0b0* mBegin;
+    KeyMaskEntry_s0099d0b0* mEnd;
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+    const KeyMaskEntry_s0099d0b0& operator[](unsigned int i) const { return mBegin[i]; }
+};
+struct KeyMaskOwner_s0099d0b0 {
+    uint8_t pad00[0x1c];
+    KeyMaskTable_s0099d0b0 mTable;    // +0x1c
+};
+
 // @ 0x0099d0b0
-extern "C" int __cdecl FUN_0099d0b0(unsigned int* owner, unsigned int* keys, unsigned int count, unsigned int* out)
+// The mask bits that every key has in the table; returns the index of the lowest one, or a negative error.
+extern "C" int __cdecl FUN_0099d0b0(const KeyMaskOwner_s0099d0b0* owner, const KeyMaskKey_s0099d0b0* keys, unsigned int count, unsigned __int64* out)
 {
-  if (owner == 0 || keys == 0 || count == 0)
-    return -1;
+    if (owner == 0 || keys == 0 || count == 0)
+        return -1;
 
-  unsigned int accLo = 0xffffffff;
-  unsigned int accHi = 0xffffffff;
-  unsigned int anyFlag = 0;
-  unsigned int i = 0;
-
-  while (i < count) {
-    unsigned int keyLo = keys[i * 2];
-    unsigned int keyHi = keys[i * 2 + 1];
-    unsigned int orLo = 0;
-    unsigned int orHi = 0;
-
-    unsigned int n = (F9(owner, 0x20) - F9(owner, 0x1c)) >> 4;
-    if (n != 0) {
-      uint8_t* p = *(uint8_t**)((uint8_t*)owner + 0x1c);
-      do {
-        if (B9(p, 0xb) != 0)
-          anyFlag = 1;
-        if ((unsigned int)B9(p, 0xc) == keyLo && (unsigned int)B9(p, 0xb) == keyHi) {
-          orLo |= F9(p, 0);
-          orHi |= F9(p, 4);
+    unsigned int i = 0;
+    unsigned __int64 common = ~(unsigned __int64)0;
+    bool anyGroup = false;
+    for (; i < count; i++) {
+        unsigned __int64 found = 0;
+        const unsigned int id = keys[i].id, group = keys[i].group;
+        unsigned int n = owner->mTable.size();
+        for (unsigned int j = 0; j < n; j++) {
+            const KeyMaskEntry_s0099d0b0& e = owner->mTable[j];
+            anyGroup |= (e.group != 0);
+            unsigned __int64 mask = e.mask;
+            if (e.id == id && e.group == group)
+                found |= mask;
         }
-        p += 0x10;
-      } while (--n != 0);
+        common = found & common;
+        if (common == 0) {
+            if (out)
+                *out = 0;
+            return anyGroup ? -2 : -3;
+        }
     }
-
-    accLo &= orLo;
-    accHi &= orHi;
-
-    if (accLo == 0 && accHi == 0) {
-      if (out != 0) {
-        out[0] = 0;
-        out[1] = 0;
-      }
-      return (int)anyFlag - 3;
-    }
-    i++;
-  }
-
-  if (out != 0) {
-    out[0] = accLo;
-    out[1] = accHi;
-  }
-  return FUN_0099c600(((unsigned __int64)(unsigned int)(-(accHi + (accLo != 0)) & accHi) << 32) | (unsigned int)(-accLo & accLo));
+    if (out)
+        *out = common;
+    return FUN_0099c600(common & (0 - common));
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct S_009b3450 { int f(); };
+#pragma inline_depth(0)
 
 // Declarations the functions below use (from _at_00990000.cpp).
 struct DeformSlot_s0099d1f0 {
@@ -1264,53 +1274,58 @@ struct DeformWalk_s0099d1f0 {
 // @ 0x0099d1f0
 void __thiscall DeformWalk_s0099d1f0::Walk(unsigned int index)
 {
-    uint8_t* self = (uint8_t*)this;
-    DeformSlot_s0099d1f0* slots = (DeformSlot_s0099d1f0*)(self + 0x21c);
-    DeformSlot_s0099d1f0* cur = slots + index;
-
-    int count = (int)((int)cur->end - (int)cur->begin) >> 2;
-    unsigned int i = 0;
+    int t1014;
+    int t1010 = (int)this + ((int)index * 40);
+    int t1027 = 0;
+    int t1011 = (*(int*)((char*)t1010 + 560) - *(int*)((char*)t1010 + 556)) >> 2;
     do {
-        int id;
-        if (count == 0) {
-            id = -1;
+        if (t1011 != 0) {
+            t1014 = *(int*)((char*)(((int)(*(int*)((char*)t1010 + 556)))) + t1027*4);
         } else {
-            id = *(int*)(cur->begin + i * 4);
+            t1014 = (-1);
         }
-
-        int s = (int)index - 1;
-        if (s >= 0) {
-            DeformSlot_s0099d1f0* q = slots + s;
-            do {
-                if ((int)q->id == id) {
-                    id = -1;
+        int t1015 = (int)index + (-1);
+        int il2c_f1 = 0;
+        if (t1015 >= 0) {
+            int t1017 = ((int)this + ((t1015 + (t1015 * 4)) * 8)) + 540;
+            for (;;) {
+                if (*(int*)t1017 != t1014) {
+                    t1015 = t1015 - 1;
+                    t1017 = t1017 - 40;
+                    if (t1015 >= 0) {
+                        continue;
+                    }
+                    il2c_f1 = 1;
                     break;
                 }
-                --s;
-                --q;
-            } while (s >= 0);
-        }
-        cur->id = (unsigned int)id;
-
-        if (index == F9(self, 0xc18) - 1) {
-            if (F9(self, 0xc18) != 0) {
-                unsigned int c = 0;
-                DeformSlot_s0099d1f0* p = slots;
-                do {
-                    if ((int)p->id == -1) {
-                        /* skip */
-                    } else {
-                        p->counter = p->counter + 1;
-                    }
-                    ++c;
-                    ++p;
-                } while (c < F9(self, 0xc18));
+                break;
             }
-        } else {
-            Walk(index + 1);
+            if (il2c_f1 == 0) {
+                t1014 = (-1);
+            }
         }
-        ++i;
-    } while (i < (unsigned int)count);
+        *(int*)((char*)t1010 + 540) = t1014;
+        int t1018 = *(int*)((char*)this + 3096);
+        do {
+            if ((int)index == (t1018 + (-1))) {
+                int t1020 = 0;
+                if ((unsigned int)t1018 <= 0) {
+                    break;
+                }
+                int t1021 = (int)this + 548;
+                do {
+                    if (*(int*)((char*)t1021 - 8) != (-1)) {
+                        *(int*)t1021 += 1;
+                    }
+                    t1020 = t1020 + 1;
+                    t1021 = t1021 + 40;
+                } while ((unsigned int)t1020 < (unsigned int)*(int*)((char*)this + 3096));
+                break;
+            }
+            ((DeformWalk_s0099d1f0*)this)->Walk((unsigned int)((int)index + 1));
+        } while (0);
+        t1027 = t1027 + 1;
+    } while ((unsigned int)t1027 < t1011);
 }
 
 // Declarations the functions below use (from _at_0099cf50.cpp).
@@ -1945,37 +1960,46 @@ S99ecb0* S99ecb0::f(int p)
   return this;
 }
 
+extern "C" unsigned char g_015504dc[];
+struct ArrayElement;
+typedef void (ArrayElement::*ElementCtorDtor)();
+void __stdcall VectorConstructorIterator(void* p, unsigned int size, int count, ElementCtorDtor ctor);   // 0x00401930
 // @ 0x0099ece0
 S99ece0* S99ece0::f()
 {
-  char* self = (char*)this;
-  char* p = self + 0x24;
-  for (int i = 3; i >= 0; i--) {
-    *(float*)(p) = 0.0f;
-    *(float*)(p + 4) = 0.0f;
-    *(unsigned char*)(p + 8) = 0;
-    *(unsigned char*)(p + 9) = 0;
-    *(unsigned short*)(p + 0xa) = 0;
-    p += 0x10;
-  }
-  p = self + 0x78;
-  for (int i = 4; i >= 0; i--) {
-    *(float*)(p) = 0.0f;
-    *(float*)(p + 4) = 0.0f;
-    *(unsigned char*)(p + 8) = 0;
-    *(unsigned char*)(p + 9) = 0;
-    *(unsigned short*)(p + 0xa) = 0;
-    p += 0x10;
-  }
-  p = self + 0xd0;
-  for (int i = 5; i >= 0; i--) {
-    vector_ctor_iterator_00401930(p, 0x10, 2, (void*)FUN_0099cf50);
-    p += 0x28;
-  }
-  FUN_11e073e(self, 0, 0x1b8);
-  *(int*)(self + 4) = gNextAnimationSerial;
-  gNextAnimationSerial += 1;
-  return this;
+    int t1008 = (int)this + 36;
+    int t1009 = 3;
+    do {
+        *(float*)t1008 = (float)(float)0;
+        *(float*)((char*)t1008 + 4) = (float)(float)0;
+        *(unsigned char*)((char*)t1008 + 8) = (unsigned char)(0);
+        *(unsigned char*)((char*)t1008 + 9) = (unsigned char)(0);
+        *(unsigned short*)((char*)t1008 + 10) = (unsigned short)(0);
+        t1008 = t1008 + 16;
+        t1009 = t1009 - 1;
+    } while (t1009 >= 0);
+    int t1012 = (int)this + 120;
+    int t1013 = 0 + 4;
+    do {
+        *(float*)t1012 = (float)(float)0;
+        *(float*)((char*)t1012 + 4) = (float)(float)0;
+        *(unsigned char*)((char*)t1012 + 8) = (unsigned char)(0);
+        *(unsigned char*)((char*)t1012 + 9) = (unsigned char)(0);
+        *(unsigned short*)((char*)t1012 + 10) = (unsigned short)(0);
+        t1012 = t1012 + 16;
+        t1013 = t1013 - 1;
+    } while (t1013 >= 0);
+    int t1015 = 0 + 5;
+    int t1016 = (int)this + 208;
+    do {
+        ((void (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))&VectorConstructorIterator)(t1016, 16, 2, (unsigned int)&FUN_0099cf50);
+        t1016 = t1016 + 40;
+        t1015 = t1015 - 1;
+    } while (t1015 >= 0);
+    memset((void*)this, (int)0, 440);
+    *(int*)((char*)this + 4) = (int)(*(int*)g_015504dc);
+    *(int*)g_015504dc = (int)((int)(*(int*)g_015504dc) + 1);
+    return (S99ece0*)this;
 }
 
 // @ 0x0099ed90
@@ -2739,15 +2763,20 @@ void Vec8::push_back(const U64Pair* v) {
 
 // @ 0x009a1530
 __declspec(noinline) SlotObj_s009a1530* SlotObj_s009a1530::Construct() {
-  ((SlotBase_s009a1530*)((char*)this + 4))->Init();
-  mV2 = 0.0f; mV1 = 0.0f; mV0 = 0.0f;
-  mV5 = 0.0f; mV4 = 0.0f; mV3 = 0.0f;
-  mV6 = DAT_01485720;
-  mList.mpBegin = 0;
-  mList.mpEnd = 0;
-  mList.mpCap = 0;
-  Reset();
-  return this;
+    ((S99ece0*)((int)this + 4))->f();
+    mV2 = (float)(float)0;
+    mV1 = (float)(float)0;
+    char* op1 = (char*)this + 448;
+    *(float*)op1 = (float)(float)0;
+    mV5 = (float)(float)0;
+    mV4 = (float)(float)0;
+    mV3 = (float)(float)0;
+    mV6 = (float)(float)(1.0f);
+    *(int*)((char*)this + 476) = 0;
+    *(int*)((char*)this + 480) = 0;
+    *(int*)((char*)this + 484) = 0;
+    ((SlotReset*)this)->Reset();
+    return (SlotObj_s009a1530*)this;
 }
 
 // Declarations the functions below use (from _at_009a0000.cpp).
@@ -2770,9 +2799,27 @@ struct AnimRec2 {
   uint8_t mTypeAF;       // +0xaf
   char    pad3[0x24];
   uint    mCount;        // +0xd4
-  char    pad4[4];
+  char*   mpData;        // +0xd8  sample data block
   uint    mNumEntries;   // +0xdc
   AnimEntry* mpEntries;  // +0xe0
+
+  // first entry of kind 0 that has a hash
+  __forceinline AnimEntry* FindSampleEntry() {
+    AnimEntry* entries = mpEntries;
+    uint count = mNumEntries;
+    for (uint i = 0; i < count; ++i) {
+      if ((entries[i].mTypeFlags & 0xf) == 0 && entries[i].mHash != 0)
+        return &entries[i];
+    }
+    return 0;
+  }
+};
+
+struct AnimSample {                                  // stride is AnimEntry::mData12
+  uint    mTime;         // +0x00
+  uint    pad4;
+  uint8_t pad8[2];
+  uint8_t mHasEvent;     // +0x0a
 };
 
 struct TagIdx { uint16_t tag; uint16_t pad; int index; };
@@ -2782,37 +2829,20 @@ __declspec(noinline) int FUN_009a15a0(float unused, float f, AnimRec2* rec, uint
                   uint* arr, Vec8* out) {
   int n = (int)rec->mCount;
   int idx = -1;
-  if (0 < n) {
-    uint i = 0;
-    AnimEntry* e = rec->mpEntries;
-    uint ne = rec->mNumEntries;
-    if (ne > 0) {
-      bool found = false;
-      do {
-        if ((*(uint8_t*)e & 0xf) == 0 && e->mHash != 0) {
-          found = true;
-          break;
-        }
-        ++i;
-        ++e;
-      } while (i < ne);
-      if (!found) e = 0;
-    }
-    int* p = (int*)(e->mData8 + *(int*)((char*)rec + 0xd8));
-    idx = 0;
-    if (0 < n) {
-      do {
-        float fv = (float)*(uint*)p;
-        if (f < fv) return idx;
-        if (((uint8_t*)p)[10] != 0 && arr != 0 && arr[idx] < maxv && out != 0) {
-          TagIdx t;
-          t.tag = tag;
-          t.index = idx;
-          out->push_back((const U64Pair*)&t);
-        }
-        p = (int*)((char*)p + e->mData12);
-        ++idx;
-      } while (idx < n);
+  if (n > 0) {
+    char*& data = rec->mpData;
+    AnimEntry* e = rec->FindSampleEntry();
+    char* p = data + e->mData8;
+    for (idx = 0; idx < n; ++idx) {
+      AnimSample* s = (AnimSample*)p;
+      if (f < (float)s->mTime) break;
+      if (s->mHasEvent != 0 && arr != 0 && arr[idx] < maxv && out != 0) {
+        TagIdx t;
+        t.tag = tag;
+        t.index = idx;
+        out->push_back((const U64Pair*)&t);
+      }
+      p += e->mData12;
     }
   }
   return idx;
@@ -2903,11 +2933,13 @@ SlotObj* FUN_009a1960(SlotObj* first, SlotObj* last, SlotObj* dest) {
     first->mState = 0;
     SlotTail* t = (SlotTail*)&first->mV0;
     t->mV0 = 0.0f; t->mV1 = 0.0f; t->mV2 = 0.0f;
-    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
-    t->mV6 = g_one;
     int* lastp = t->mList.mpEnd;
     int* firstp = t->mList.mpBegin;
-    memcpy(firstp, lastp, (char*)t->mList.mpEnd - (char*)lastp);
+    const size_t bytes = (char*)t->mList.mpEnd - (char*)lastp;
+    _ReadWriteBarrier();
+    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
+    t->mV6 = g_one;
+    memcpy(firstp, lastp, bytes);
     t->mList.mpEnd -= (lastp - firstp);
     int* p = first->mList.mpBegin;
     if (p != 0 && p[-1] != 0) operator delete[](p);
@@ -2935,21 +2967,21 @@ void FUN_009a1ad0(char* obj) {
 }
 
 // @ 0x009a1b00  destroy a slot range
-__declspec(noinline) void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
-  if (first < last) {
-    do {
-      first->mState = 0;
-      first->mV0 = 0.0f; first->mV1 = 0.0f; first->mV2 = 0.0f;
-      first->mV3 = 0.0f; first->mV4 = 0.0f; first->mV5 = 0.0f;
-      first->mV6 = g_one;
-      int* lastp = first->mList.mpEnd;
-      int* firstp = first->mList.mpBegin;
-      memcpy(firstp, lastp, (char*)first->mList.mpEnd - (char*)lastp);
-      first->mList.mpEnd = first->mList.mpEnd - (lastp - firstp);
-      int* p = first->mList.mpBegin;
-      if (p != 0 && p[-1] != 0) operator delete[](p);
-      ++first;
-    } while (first < last);
+void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
+  for (; first < last; ++first) {
+    first->mState = 0;
+    SlotTail* t = (SlotTail*)&first->mV0;
+    t->mV0 = 0.0f; t->mV1 = 0.0f; t->mV2 = 0.0f;
+    int* lastp = t->mList.mpEnd;
+    int* firstp = t->mList.mpBegin;
+    const size_t bytes = (char*)t->mList.mpEnd - (char*)lastp;
+    _ReadWriteBarrier();
+    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
+    t->mV6 = g_one;
+    memcpy(firstp, lastp, bytes);
+    t->mList.mpEnd -= (lastp - firstp);
+    int* p = first->mList.mpBegin;
+    if (p != 0 && p[-1] != 0) operator delete[](p);
   }
 }
 
@@ -3881,10 +3913,11 @@ extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* an
 
 struct S99c660 { void f(); };
 
-struct S9a3980 { int* f(int*, char*, unsigned*, char); };
+struct InsertPos_s009a3980 { int mpNode; __forceinline InsertPos_s009a3980(int node) : mpNode(node) {} };
+struct S9a3980 { InsertPos_s009a3980 f(char*, unsigned*, char); };
 
 // @ 0x009a3980
-__declspec(noinline) int* S9a3980::f(int* out, char* node, unsigned* key, char param5) {
+__declspec(noinline) InsertPos_s009a3980 S9a3980::f(char* node, unsigned* key, char param5) {
   int b;
   if (param5 == 0 && node != (char*)this + 4 && *key >= *(unsigned*)(node + 0x10)) b = 1;
   else b = 0;
@@ -3901,8 +3934,7 @@ __declspec(noinline) int* S9a3980::f(int* out, char* node, unsigned* key, char p
   }
   RBTreeInsert_009216a0(n, node, (char*)this + 4, b);
   *(int*)((char*)this + 0x14) += 1;
-  *out = (int)(size_t)n;
-  return out;
+  return InsertPos_s009a3980((int)(size_t)n);
 }
 
 // @ 0x009a3c40
@@ -3979,10 +4011,10 @@ struct AnimBindRec_s009a3c80 {
 }; namespace nSPCreatureAnim { using ::BakedAnimManager;
 struct TreeAFinder_s009a3c80 { void Find(void**, unsigned*); };
 struct BindRecordCtor_s009a3c80 { void* Construct(); };
-extern AnimTree_s009a3c80* g_animTreeA;         // 0x166c058
+AnimTree_s009a3c80* g_animTreeA;                // 0x166c058
 extern AnimTree_s009a3c80* g_animTreeB;         // 0x166c05c
 extern BakedAnimManager* g_animCacheMgr;  // 0x166c084
-extern unsigned g_animByteCount;                // 0x166c060
+unsigned g_animByteCount;                       // 0x166c060
 extern "C" bool __cdecl FUN_009a38f0(void*, unsigned, void**);
 
 // @ 0x009a3c80
@@ -4155,57 +4187,79 @@ int FUN_009a4430(char* filename, int hash, char* name)
 }
 
 // Find-or-create the animation bind record for (static data, animation record).
+extern "C" unsigned char g_01446ff8[];
+extern "C" unsigned char g_0166c05c[];
+struct C_0099c980_s009a4550 { void FUN_0099c980(); };
+struct C_009a4390_s009a4550 { int FUN_009a4390(unsigned int); };
+struct C_009c26a0_s009a4550 { void FUN_009c26a0(); };
 // @ 0x009a4550
 int FUN_009a4550(CreatureStatic_s009a3c80* data, AnimRecord_s009a3c80* record)
 {
-    void* found = 0;
-    bool bFound = FUN_009a38f0(data, record->mAnimId, &found);
-    AnimBindRec_s009a3c80* result = (AnimBindRec_s009a3c80*)found;
-
-    if (!bFound) {
-        AnimBindRec_s009a3c80* created =
-            (AnimBindRec_s009a3c80*)operator new[](0x38, "Anim/abd/struct", 0, 0, 0, 0);
-        if (created != 0)
-            created = (AnimBindRec_s009a3c80*)((BindRecordCtor_s009a3c80*)created)->Construct();
-
-        AnimBindRec_s009a3c80* value = (AnimBindRec_s009a3c80*)found;
-        if (created != found) {
-            if (created != 0)
-                created->AddRef();
-            value = created;
-            if (found != 0)
-                ((AnimBindRec_s009a3c80*)found)->Release();
+    int v_l8[2];
+    int t1011;
+    char* __restrict rp_a8 = (char*)record;
+    int t1000 = (int)record;
+    int t1007 = 0;
+    (v_l8[0]) = t1007;
+    int t1008 = (int)((int(__cdecl*)(...))&FUN_009a38f0)(data, (unsigned int)*(int*)(rp_a8 + 272), (unsigned int)&v_l8);
+    do {
+        if ((unsigned char)t1008 != (unsigned char)0) {
+            t1011 = (v_l8[0]);
+            if (t1011 == t1007) {
+                break;
+            }
+        } else {
+            int t1012 = (int)operator new[](56, (char const *)g_01446ff8, (int)t1007, (unsigned int)t1007, (char const *)t1007, (int)t1007);
+            if (t1012 != t1007) {
+                t1007 = ((int)((S99f090*)t1012)->f());
+            }
+            t1011 = (v_l8[0]);
+            if (t1007 != t1011) {
+                int t1020 = t1011;
+                if (t1007 != 0) {
+                    ((C_0099c980_s009a4550*)t1007)->FUN_0099c980();
+                }
+                t1011 = t1007;
+                if (t1020 != 0) {
+                    ((RefBlock*)t1020)->Release();
+                }
+            }
+            if (!CreateAnimationBindRecords((animation_static_data*)record, (creature_static_data_s009a_1ee0*)data, (animation_bind_data_s009a_1ee0*)t1011)) {
+                if (t1011 != 0) {
+                    int t1033 = t1011;
+                    t1011 = 0;
+                    if (t1033 != 0) {
+                        ((RefBlock*)t1033)->Release();
+                    }
+                }
+            }
+            int t1037 = *(int*)((char*)record + 272);
+            (v_l8[0]) = (int)data;
+            if ((int)data != 0) {
+                ((S_009b3450*)data)->f();
+            }
+            (v_l8[1]) = t1037;
+            int t1047 = ((int)((C_009a4390_s009a4550*)(int)(*(int*)g_0166c05c))->FUN_009a4390((unsigned int)&v_l8));
+            int t1048 = *(int*)t1047;
+            if (t1011 != t1048) {
+                if (t1011 != 0) {
+                    ((C_0099c980_s009a4550*)t1011)->FUN_0099c980();
+                }
+                *(int*)t1047 = t1011;
+                if (t1048 != 0) {
+                    ((RefBlock*)t1048)->Release();
+                }
+            }
+            if ((int)data != 0) {
+                ((C_009c26a0_s009a4550*)data)->FUN_009c26a0();
+            }
+            if (t1011 == 0) {
+                break;
+            }
         }
-
-        bool ok = CreateAnimationBindRecords((animation_static_data*)record, (creature_static_data_s009a_1ee0*)data,
-                                             (animation_bind_data_s009a_1ee0*)value);
-        result = value;
-        if (!ok && (value != 0)) {
-            result = 0;
-            value->Release();
-        }
-
-        AnimKeyB_s009a3c80 key;
-        key.mpOwner = data;
-        key.mId = record->mAnimId;
-        if (data != 0)
-            data->AddRef();
-        void** slot = g_animTreeB->FUN_009a4390(&key);
-        void* old = *slot;
-        if ((void*)result != old) {
-            if (result != 0)
-                result->AddRef();
-            *slot = result;
-            if (old != 0)
-                ((AnimBindRec_s009a3c80*)old)->Release();
-        }
-        if (data != 0)
-            data->Release();
-    }
-
-    if (result != 0)
-        result->Release();
-    return (int)result;
+        ((RefBlock*)t1011)->Release();
+    } while (0);
+    return t1011;
 }
 }  // namespace nSPCreatureAnim
 // ---- items of slice s009a3c80 (009a3f50..009a4550) end

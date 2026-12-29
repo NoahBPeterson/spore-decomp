@@ -58,6 +58,9 @@ const char* FindFirstNotOf(const char* first, const char* last, const char* setF
                            const char* setLast);  // 0x0061df60
 }
 }
+struct EStr {  // defined in SPEditors/SPPlayModeUI.cpp
+    unsigned find_last_of(const char* set, unsigned pos) const;  // 0x0091bec0
+};
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(const char* s);  // 0x006a4380
 };
@@ -66,6 +69,8 @@ namespace eastl {
 class cString8 {  // defined in UTFSpore_Win32/Parser.cpp
 public:
     int comparei(unsigned pos, unsigned n, const char* s) const;  // 0x008417c0
+public:
+    void RangeInitialize(int);
 };
 }
 template <class T, int A> struct vector_s0047_3e40 {  // defined in SPGonzago/_at_00470000.cpp
@@ -247,7 +252,10 @@ struct FixedString {
     {
         return reinterpret_cast<const eastl::cString8*>(this)->comparei(pos, n, s);
     }
-    unsigned find_last_of(const char* set, unsigned pos) const;     // 0x0091bec0
+    __forceinline unsigned find_last_of(const char* set, unsigned pos) const     // 0x0091bec0
+    {
+        return reinterpret_cast<const EStr*>(this)->find_last_of(set, pos);
+    }
     void assignCStr(const char* s)                                  // 0x00943570
     {
         reinterpret_cast<eastl::FixedString<64>*>(this)->assign(s);
@@ -318,9 +326,13 @@ struct SymbolMap {  // eastl::map<unsigned, Symbol>
     __declspec(noinline) void DoNukeSubtree(SymbolNode* node);     // 0x0091ca40
 };
 
+}  // namespace
+
+// eastl::map<unsigned, FileLineEntry> is outside the anonymous namespace: so ltcg/0091c9b0.cpp names its members.
 struct FileLineEntry {
     String* mpFile;
     int mLine;
+    FileLineEntry() : mpFile(0), mLine(0) {}
 };
 struct FileLineMap {  // eastl::map<unsigned, pair<String*, int>>
     uint32_t mCompare;                 // +0x00  (the comparator)
@@ -336,7 +348,24 @@ struct FileLineMap {  // eastl::map<unsigned, pair<String*, int>>
         mnSize = 0;
     }
     FileLineEntry& operator[](const unsigned& key);  // 0x0091c9b0
+    struct iterator {
+        eastl::rbtree_node_base* mpNode;
+        iterator() {}
+        explicit iterator(eastl::rbtree_node_base* p) : mpNode(p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+    };
+    struct value_type {
+        const unsigned first;
+        FileLineEntry second;
+        value_type(const unsigned& k, const FileLineEntry& v) : first(k), second(v) {}
+        explicit value_type(const unsigned& k) : first(k), second() {}
+    };
+    struct true_type {};
+    iterator DoInsertValue(iterator position, const value_type& value, true_type);   // 0x0091c3c0
+    iterator insert(iterator position, const value_type& value) { return DoInsertValue(position, value, true_type()); }
 };
+
+namespace {
 
 struct StringNode {
     StringNode* mpNext;
@@ -450,11 +479,6 @@ struct EntryPairVector : EntryPairVectorBase {
         mpEnd = mpBegin + n;
     }
     void clear();
-    void insert(EntryPair* pos, const EntryPair& value)  // 0x0091c4d0
-    {
-        reinterpret_cast<Vec16*>(this)->Insert(reinterpret_cast<Elem16_s0091_c4d0*>(pos),
-                                               reinterpret_cast<const Elem16_s0091_c4d0*>(&value));
-    }
 };
 
 struct AddressLess {};
@@ -472,7 +496,16 @@ struct StackAllocator {
     void* mpTopBookmark;              // +0x20
     StackAllocator(void* pInitialBlock, unsigned n, void* pAlloc, void* pFree, void* pContext);  // 0x00928cd0
     void Reset(void* p);              // 0x00928c40
-    bool AllocateNewBlock(unsigned n);  // 0x00928ba0
+    __forceinline bool AllocateNewBlock(unsigned n) { return ((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(n); }
+    __forceinline void* Malloc(unsigned n)
+    {
+        n = (n + 7) & ~7u;
+        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)n < 0 && !AllocateNewBlock(n))
+            return 0;
+        char* p = mpCurrentObjectBegin;
+        mpCurrentObjectEnd = mpCurrentObjectBegin = p + n;
+        return p;
+    }
     void Destroy();                   // 0x00928dc0
 };
 
@@ -612,36 +645,39 @@ void MapFile::FreeStringsB()
     if ((int)((u32)mpStr0Cap - (u32)b) > 1 && b != 0)
         operator delete[](b);
 }
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 
 // @ 0x0091c140
 void* MapNode::DoCreateNode(const void* source)
 {
-    u8* self = (u8*)this;
-    const u8* src = (const u8*)source;
-    *(u32*)self = *(u32*)src;
-    *(u32*)(self + 4) = *(u32*)(src + 4);
-    u8* s0 = self + 8;
-    *(u32*)s0 = 0;
-    *(u32*)(s0 + 4) = 0;
-    *(u32*)(s0 + 8) = 0;
-    u32 len0 = *(u32*)(src + 0xc) - *(u32*)(src + 8);
-    reinterpret_cast<cString8*>(s0)->RangeInitialize(len0 + 1);
-    char* p0 = *(char**)s0;
-    memcpy(p0, *(void**)(src + 8), len0);
-    *(char**)(s0 + 4) = p0 + len0;
-    *p0 = 0;
-    *(u32*)(self + 0x18) = *(u32*)(src + 0x18);
-    u8* s1 = self + 0x1c;
-    *(u32*)s1 = 0;
-    *(u32*)(s1 + 4) = 0;
-    *(u32*)(s1 + 8) = 0;
-    u32 len1 = *(u32*)(src + 0x20) - *(u32*)(src + 0x1c);
-    reinterpret_cast<cString8*>(s1)->RangeInitialize(len1 + 1);
-    char* p1 = *(char**)s1;
-    memcpy(p1, *(void**)(src + 0x1c), len1);
-    *(char**)(s1 + 4) = p1 + len1;
-    *p1 = 0;
-    return self;
+    int t1004 = (int)this;
+    *(int*)t1004 = *(int*)(char*)source;
+    *(int*)((char*)t1004 + 4) = *(int*)((char*)source + 4);
+    int t1010 = t1004 + 8;
+    *(int*)t1010 = 0;
+    *(int*)((char*)t1010 + 4) = (int)((int)(*(int*)t1010));
+    *(int*)((char*)t1010 + 8) = 0;
+    int t1026 = *(int*)((char*)source + 12);
+    int t1020 = *(int*)((char*)source + 8);
+    ((cString8*)t1010)->RangeInitialize((int)(((int)(t1026 - t1020)) + 1));
+    int t1021 = *(int*)t1010;
+    memcpy((void*)t1021, (const void*)t1020, (unsigned int)((unsigned int)(((int)(t1026 - t1020)))));
+    *(int*)((char*)t1010 + 4) = ((t1021 - t1020) + t1026);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)t1010 + 4)))) = 0;
+    *(int*)((char*)t1004 + 24) = *(int*)((char*)source + 24);
+    int t1030 = t1004 + 28;
+    *(int*)t1030 = 0;
+    *(int*)((char*)t1030 + 4) = (int)((int)(*(int*)t1030));
+    *(int*)((char*)t1030 + 8) = 0;
+    int t1044 = *(int*)((char*)source + 32);
+    int t1032 = *(int*)((char*)source + 28);
+    ((cString8*)t1030)->RangeInitialize((int)(((int)(t1044 - t1032)) + 1));
+    int t1040 = *(int*)t1030;
+    memcpy((void*)t1040, (const void*)t1032, (unsigned int)((unsigned int)(((int)(t1044 - t1032)))));
+    *(int*)((char*)t1030 + 4) = ((t1040 - t1032) + t1044);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)t1030 + 4)))) = 0;
+    return (void*)t1004;
 }
 
 // @ 0x0091c2d0
@@ -942,8 +978,8 @@ struct EntryPairKey {
     unsigned mPad;              // +0x08
 };
 
-EntryPair* __cdecl LowerBoundPair(EntryPair* first, EntryPair* last,
-                                  const EntryPair* value, unsigned pad);       // 0x007c8160
+extern "C" EntryPair* __cdecl LowerBoundPair_007c8160(EntryPair* first, EntryPair* last,
+                                  const EntryPair* value, AddressLess compare);  // 0x007c8160
 EntryPair* __cdecl LowerBoundKey(EntryPair* first, EntryPair* last,
                                  const void* key, unsigned pad);               // 0x0091bf30
 void* __cdecl MovePairs(const EntryPair* first, const EntryPair* last,
@@ -987,7 +1023,7 @@ bool MapFileGCC3::Load()
             file.AddRef();
             EA::IO::StreamBuffer stream(0x2000, 0, reinterpret_cast<EA::IO::IStream_s0093_a9d0*>(&file));
             char line[0x200];
-            char name[0x200];
+            char name[0x100];
             bool inText = false;
             unsigned n = EA::IO::ReadLine(reinterpret_cast<EA::IO::IStream*>(&stream), line, sizeof line);
             while (n < 0xfffffffeu) {
@@ -1008,27 +1044,15 @@ bool MapFileGCC3::Load()
                     if (len >= 0x100)
                         len = 0xff;
                     if (address != 0 && len != 0) {
-                        unsigned need = (len + 8) & ~7u;
-                        char* p;
-                        if ((int)(mStackAllocator.mpCurrentBlockEnd -
-                                  mStackAllocator.mpCurrentObjectBegin) - (int)need < 0 &&
-                            !mStackAllocator.AllocateNewBlock(need)) {
-                            p = 0;
-                        } else {
-                            p = mStackAllocator.mpCurrentObjectBegin;
-                            mStackAllocator.mpCurrentObjectBegin = p + need;
-                            mStackAllocator.mpCurrentObjectEnd = p + need;
-                        }
-                        char* dst = p;
-                        const char* src = name;
-                        while ((*dst++ = *src++) != 0)
-                            ;
+                        char* p = (char*)mStackAllocator.Malloc(len + 1);
+                        strcpy(p, name);
                         EntryPair value;
                         value.mAddress = address;
                         value.mpSymbol = p;
-                        mEntryPairArray.insert(
-                            LowerBoundPair(mEntryPairArray.mpBegin, mEntryPairArray.mpEnd, &value, 0),
-                            value);
+                        reinterpret_cast<Vec16*>(&mEntryPairArray)->Insert(
+                            (Elem16_s0091_c4d0*)LowerBoundPair_007c8160(mEntryPairArray.mpBegin, mEntryPairArray.mpEnd,
+                                                                        &value, AddressLess()),
+                            (const Elem16_s0091_c4d0*)&value);
                     }
                 }
                 n = EA::IO::ReadLine(reinterpret_cast<EA::IO::IStream*>(&stream), line, sizeof line);
@@ -1082,6 +1106,25 @@ int MapFileGCC3::GetAddressRep(unsigned flags, unsigned address, FixedString* pR
         }
     }
     return result;
+}
+
+// @ 0x0091c9b0
+FileLineEntry& FileLineMap::operator[](const unsigned& key)
+{
+    // lower_bound(key), inlined
+    eastl::rbtree_node_base* pLower = &mAnchor;
+    eastl::rbtree_node_base* pNode = mAnchor.mpNodeParent;
+    while (pNode) {
+        if (!(((FileLineNode*)pNode)->mKey < key)) {
+            pLower = pNode;
+            pNode = pNode->mpNodeLeft;
+        } else
+            pNode = pNode->mpNodeRight;
+    }
+    iterator it(pLower);
+    if (it.mpNode == &mAnchor || key < ((FileLineNode*)it.mpNode)->mKey)
+        it = insert(it, value_type(key, FileLineEntry()));
+    return ((FileLineNode*)it.mpNode)->mValue;
 }
 
 // @ 0x0091ca40
@@ -1202,52 +1245,85 @@ int MapFileMSVC::Init(const wchar_t* path, bool deferLoad)
 int MapFileMSVC::GetAddressRep(unsigned flags, unsigned address, AddressRepText* text,
                                AddressRep* out)
 {
-    if (!mbLoadAttempted)
+    int t1005, t1054;
+    unsigned char t1010, t3;
+    int t1012, t1013, t1017, t1018, t1019, t1025;
+    unsigned char t12;
+    unsigned __int64 t15;
+    int t1028, t1029, t1033, t1034, t1037, t1038, t1039, t1046, t1048, t1052, t1058, t1062;
+    t1005 = (int)(this);
+    t1054 = 0;
+    if ((unsigned char)mbLoadAttempted == (unsigned char)0) {
         Load();
-    int result = 0;
-    if (flags & 1) {
-        eastl::rbtree_node_base* node = mAddressToFileLineMap.mAnchor.mpNodeParent;
-        eastl::rbtree_node_base* lower = &mAddressToFileLineMap.mAnchor;
-        while (node) {
-            if (address < ((FileLineNode*)node)->mKey) {
-                lower = node;
-                node = node->mpNodeLeft;
+    }
+    t1010 = (unsigned char)((unsigned char)((*(int*)&flags)));
+    t3 = (unsigned char)(t1010 & (unsigned char)1);
+    if (t3 != (unsigned char)0) {
+        t1012 = *(int*)((char*)t1005 + 84);
+        t1013 = t1005 + 76;
+        while (t1012 != 0) {
+            if ((unsigned int)((int)((*(int*)&address))) < (unsigned int)*(int*)((char*)t1012 + 16)) {
+                t1013 = t1012;
+                t1012 = *(int*)((char*)t1012 + 4);
             } else {
-                node = node->mpNodeRight;
+                t1012 = *(int*)t1012;
             }
         }
-        if (lower != mAddressToFileLineMap.mAnchor.mpNodeLeft) {
-            FileLineNode* found = (FileLineNode*)eastl::RBTreeDecrement(lower);
-            text->mFileName.assignCStr(found->mValue.mpFile->mpBegin);
-            out->mFileLine = found->mValue.mLine;
-            result = 1;
+        if (t1013 != (int)*(int*)((char*)t1005 + 80)) {
+            t1017 = (int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)t1013);
+            t1017 = t1017 + 20;
+            t1018 = *(int*)t1017;
+            t1019 = *(int*)t1018;
+            ((eastl::FixedString<0x40>*)text)->assign((const char*)t1019);
+            t1025 = *(int*)((char*)t1017 + 4);
+            t1054 = 1;
+            *(int*)((char*)((int)(((int)out)))) = t1025;
         }
     }
-    if ((flags & 2) != 0 && (unsigned)(mBaseAddress >> 32) == 0 &&
-        (unsigned)mBaseAddress <= address) {
-        eastl::rbtree_node_base* node = mAddressToSymbolMap.mAnchor.mpNodeParent;
-        eastl::rbtree_node_base* lower = &mAddressToSymbolMap.mAnchor;
-        while (node) {
-            if (address < ((SymbolNode*)node)->mKey) {
-                lower = node;
-                node = node->mpNodeLeft;
-            } else {
-                node = node->mpNodeRight;
-            }
-        }
-        if (lower != mAddressToSymbolMap.mAnchor.mpNodeLeft) {
-            SymbolNode* found = (SymbolNode*)eastl::RBTreeDecrement(lower);
-            for (Group* g = mGroupArray.mpBegin; g != mGroupArray.mpEnd; ++g) {
-                if (g->mSegment == found->mValue.mSegment &&
-                    (unsigned)(found->mValue.mOffset - g->mOffset) < g->mLength) {
-                    text->mSymbol.assignCStr(found->mValue.mSymbol.mpBegin);
-                    out->mRVA = found->mValue.mRVA;
-                    return result | 2;
+    t12 = (unsigned char)(t1010 & (unsigned char)2);
+    if (t12 != (unsigned char)0) {
+        t15 = (unsigned __int64)((unsigned int)((*(int*)&address)));
+        if ((unsigned __int64)((__int64)(t15)) >= (unsigned __int64)mBaseAddress) {
+            t1028 = *(int*)((char*)t1005 + 44);
+            t1029 = t1005 + 36;
+            while (t1028 != 0) {
+                if ((unsigned int)((int)((*(int*)&address))) < (unsigned int)*(int*)((char*)t1028 + 16)) {
+                    t1029 = t1028;
+                    t1028 = *(int*)((char*)t1028 + 4);
+                } else {
+                    t1028 = *(int*)t1028;
                 }
             }
+            if (t1029 != (int)*(int*)((char*)t1005 + 40)) {
+                t1033 = (int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)t1029);
+                t1034 = *(int*)((char*)t1005 + 120);
+                t1033 = t1033 + 20;
+                if (t1034 != ((int)(*(int*)((char*)t1005 + 124)))) {
+                    t1037 = *(int*)t1033;
+                    do {
+                        if (!((int)*(int*)t1034 == t1037 && (t1038 = (int)(*(int*)((char*)t1033 + 4)), t1039 = (int)(t1038 - (int)*(int*)((char*)t1034 + 4)), (unsigned int)(t1039) < (unsigned int)*(int*)((char*)t1034 + 8)))) {
+                            t1034 = t1034 + 12;
+                        } else {
+                            t1046 = *(int*)((char*)t1033 + 8);
+                            t1048 = (int)(((int)text)) + 276;
+                            ((eastl::FixedString<0x40>*)t1048)->assign((const char*)t1046);
+                            t1052 = *(int*)((char*)t1033 + 24);
+                            *(int*)((char*)((int)(((int)out))) + 4) = t1052;
+                            t1058 = t1054 | 2;
+                            return t1058;
+                        }
+                    } while (t1034 != ((int)(*(int*)((char*)t1005 + 124))));
+                }
+                return t1054;
+            }
+            t1062 = t1054;
+            return t1062;
         }
+        t1062 = t1054;
+        return t1062;
     }
-    return result;
+    t1062 = t1054;
+    return t1062;
 }
 
 // globals this file uses, with the values the game starts with

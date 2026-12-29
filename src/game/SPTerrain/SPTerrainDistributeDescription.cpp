@@ -11,6 +11,7 @@
 #include "EA/Text/Font.h"
 #include <intrin.h>
 #include <math.h>
+#include <new>
 #include <string.h>
 struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
     void InstallA(char const*, int, int);  // 0x00a6f9c0
@@ -35,7 +36,8 @@ using EA::ArgScript::cArguments;
 using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
-float kFXMaxFloat = 3.402823466e+38f;                         // 0x015b0cb0
+// The largest float, one copy per file; cl reads it before the stores in 0x00f62d80 only when it is file-static.
+static float kMaxFloat = 3.402823466e+38f;                    // 0x015b0cb0
 extern wchar_t gEmptyString16[];                  // 0x01667bac eastl::gEmptyString16
 extern "C" wchar_t g_1667bad;                 // 0x01667bad
 extern const char* PTR_s_terrainDistribute = "terrainDistribute";  // 0x015b0c74
@@ -52,19 +54,27 @@ extern const char* g_keyTDLevel;                  // 0x015b0c7c
 extern const char* g_keyTDEffect;                 // 0x015b0c80
 extern const char* g_keyTDDistance;               // 0x015b0c84
 extern const char* g_keyTDFacing;                 // 0x015b0c88
-extern int g_vtblTerrainDistributeInfo;           // 0x0145fd90 primary vtable
-extern int g_vtblTerrainDistributeInfoRefCount;   // 0x0145fd8c secondary vtable
 
 static __forceinline void EA_IO_WriteUint32(void* writer, const void* src, int count, int flag) {
     EA::IO::WriteUint32(static_cast<EA::IO::IStream*>(writer), static_cast<const uint32_t*>(src), count, flag);
 }
 extern "C" char ParseEnum(const char* text, const void* enumTable);  // 0x00840bb0
-int   __cdecl EA_GetPropertyAsKey(cPropertyList* props, unsigned int key, void* outKey);
+namespace EA { namespace ResourceMan { struct Key; } }
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...);
+struct cTypeInfo { cTypeInfo& operator=(const cTypeInfo&); };
 
 struct AppPropsFields { AppPropsFields(); };  // 0x0083cdd0, defined in UTFSpore_Win32/instantiate.cpp
+namespace EA { namespace Swarm {
+class cEffectsParser_s535880 {   // defined in Swarm/EffectsParser.cpp
+public:
+    int GetInheritedDescription(int a, int depth, void* c);   // 0x00a6f090
+};
+} }
 struct cBlockCommandBaseHelper { void BaseOnRegister(void* parser, void* state); }; // 0x0083c780
 struct cEffectsParser {
-    void* GetInheritedDescription(const char* const* args, int count, int typeId); // 0x00a6fae0
+    void* GetInheritedDescription(const char* const* args, int count, int typeId) {   // 0x00a6f090
+        return (void*)((EA::Swarm::cEffectsParser_s535880*)this)->GetInheritedDescription((int)args, count, (void*)typeId);
+    }
 };
 struct cDescInstaller {
 };
@@ -72,31 +82,42 @@ struct cDescInstaller {
 // Local retail layout for cTerrainDistributeInfo / cTypeInfo:
 // SP/cTerrainDistributeInfo.h has sizeof(cTypeInfo) == 0x38 (mTypeMapData at +0x208),
 // whereas retail uses 0x40-byte cTypeInfo entries (mTypeMapData at +0x250).
-struct cTerrainTypeKey {
-    unsigned int mInstanceId;
-    unsigned int mGroupId;
-};
 
 struct cTerrainTypeInfo {
-    cPropertyList* mpProps;       // +0x00
-    float mMinEmitMap;            // +0x04
-    float mMaxEmitMap;            // +0x08
-    float mSpriteScale;           // +0x0c
-    cTerrainTypeKey mKeys[5];     // +0x10 .. +0x37
-    int mFlags38;                 // +0x38
-    int mReserved3c;              // +0x3c (stride 0x40)
+    cPropertyList* mpProps;              // +0x00
+    float mMinEmitMap;                   // +0x04
+    float mMaxEmitMap;                   // +0x08
+    float mSpriteScale;                  // +0x0c
+    unsigned __int64 mResourceIDs[5];    // +0x10 .. +0x37
+    int mFlags38;                        // +0x38 (stride 0x40)
+    cTerrainTypeInfo()
+        : mpProps(0), mMinEmitMap(0.1f), mMaxEmitMap(kMaxFloat), mSpriteScale(1.0f), mFlags38(0)
+    {
+        for (int i = 0; i < 5; ++i)
+            mResourceIDs[i] = 0;
+    }
 };
 
-struct cTerrainDistributeInfoLocal {
-    void* mpVtbl;                 // +0x000
-    void* mpVtblRefCount;         // +0x004
-    int mRefCount;                // +0x008
-    int mReserved0c;              // +0x00c
+struct cTerrainInfoInterface {           // EA::COM::IUnknown32
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cTerrainInfoRefCount {
+    int mRefCount;
+    cTerrainInfoRefCount() : mRefCount(0) {}
+    virtual ~cTerrainInfoRefCount() {}
+};
+
+struct cTerrainDistributeInfoLocal : cTerrainInfoInterface, cTerrainInfoRefCount {
     cTerrainTypeInfo mTypes[9];   // +0x010 (stride 0x40)
     unsigned short* mTypeMapData; // +0x250
     int mTypeMapSize;             // +0x254
     int mTypeMapModCount;         // +0x258
 
+    cTerrainDistributeInfoLocal();                        // 0x00f62d80
+    virtual ~cTerrainDistributeInfoLocal();
+    virtual int AddRef();
+    virtual int Release();
     void SetInfoFromProps(int idx, cPropertyList* props); // 0x00f62ea0
 };
 
@@ -113,7 +134,7 @@ namespace SP {
     RunInfo()
         : mEffectIndex(-1),
           mMinHeight(0.0f),
-          mMaxHeight(kFXMaxFloat),
+          mMaxHeight(kMaxFloat),
           mDistributeType((char)0xff),
           mResourceType((char)0xff),
           mOverrideSet(0)
@@ -131,7 +152,14 @@ struct RunInfoVector {
 
     RunInfoVector& operator=(const RunInfoVector& rhs);                           // 0x00f63570
     void DoInsertValues(RunInfo* pos, unsigned n, const RunInfo& v); // 0x0088fe00
-    void PushBack(RunInfo* pos, const RunInfo& v);              // 0x0092a100
+    __declspec(noalias) void DoInsertValue(RunInfo* pos, const RunInfo& v);         // 0x0092a100
+    void push_back(const RunInfo& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) RunInfo(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
     void resize(unsigned n);                                                    // 0x00f63ab0
 
     RunInfo* erase(RunInfo* first, RunInfo* last)
@@ -261,64 +289,55 @@ struct cTerrainDistributeCommand {                    // 0x124
     void OnEndBlock(char end);                        // 0x00f63850
     void Execute(cArguments* args);                   // 0x00f63b40
 };
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
 
 // @ 0x00f62bc0
 void __cdecl SP_WriteLevel(void* writer, const SP::cLevelInfo* level)
 {
-    int v;
-    const int* raw = (const int*)level;
-    v = raw[0]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = raw[1]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = raw[2]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = raw[3]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = raw[4]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = (int)level->mEffectInfo.size();
-    EA_IO_WriteUint32(writer, &v, 1, 0);
-    int n = (int)level->mEffectInfo.size();
-    const SP::RunInfo* entry = level->mEffectInfo.mpBegin;
-    while (n > 0) {
-        const int* entryRaw = (const int*)entry;
-        v = entryRaw[0]; EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entryRaw[1]; EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entryRaw[2]; EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entry->mDistributeType; EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entry->mResourceType;   EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entry->mOverrideSet;    EA_IO_WriteUint32(writer, &v, 1, 0);
-        ++entry;
-        --n;
+    int v_l8;
+    int v_l4;
+    int t1001 = (int)level;
+    *(float*)&(level) = *(float*)t1001;
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(float*)&(level) = *(float*)((char*)t1001 + 4);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(float*)&(level) = *(float*)((char*)t1001 + 8);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(float*)&(level) = *(float*)((char*)t1001 + 12);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(float*)&(level) = *(float*)((char*)t1001 + 16);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(int*)&(level) = ((*(int*)((char*)t1001 + 24) - *(int*)((char*)t1001 + 20)) >> 4);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    int t1039 = (*(int*)((char*)t1001 + 24) - *(int*)((char*)t1001 + 20)) >> 4;
+    if (t1039 > 0) {
+        int t1042 = 0;
+        int t1043 = t1039;
+        do {
+            *(int*)&(level) = *(int*)((char*)t1042 + *(int*)((char*)t1001 + 20));
+            EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+            *(float*)&(v_l8) = *(float*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 4);
+            EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&v_l8), 1, 0);
+            *(float*)&(v_l4) = *(float*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 8);
+            EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&v_l4), 1, 0);
+            *(unsigned char*)&(level) = (unsigned char)(*(unsigned char*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 12));
+            EA::IO::StreamWrite((EA::IO::IStream *)writer, (void const *)((unsigned int)&level), 1);
+            *(unsigned char*)&(level) = (unsigned char)(*(unsigned char*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 13));
+            EA::IO::StreamWrite((EA::IO::IStream *)writer, (void const *)((unsigned int)&level), 1);
+            *(unsigned char*)&(level) = (unsigned char)(*(unsigned char*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 14));
+            EA::IO::StreamWrite((EA::IO::IStream *)writer, (void const *)((unsigned int)&level), 1);
+            t1042 = t1042 + 16;
+            t1043 = t1043 - 1;
+        } while (t1043 != 0);
     }
 }
 
 // @ 0x00f62d80
-cTerrainDistributeInfoLocal* __fastcall cTerrainDistributeInfo_ctor(cTerrainDistributeInfoLocal* self)
+cTerrainDistributeInfoLocal::cTerrainDistributeInfoLocal()
+    : mTypeMapData(0), mTypeMapSize(0), mTypeMapModCount(0)
 {
-    float fmax = kFXMaxFloat;
-    self->mpVtblRefCount = &g_vtblTerrainDistributeInfoRefCount;
-    self->mRefCount = 0;
-    self->mpVtbl = &g_vtblTerrainDistributeInfo;
-    cTerrainTypeInfo* info = self->mTypes;
-    for (int i = 8; i >= 0; --i) {
-        info->mpProps = 0;
-        info->mMinEmitMap = 0.1f;
-        info->mMaxEmitMap = fmax;
-        info->mSpriteScale = 1.0f;
-        info->mFlags38 = 0;
-        info->mKeys[0].mInstanceId = 0;
-        info->mKeys[0].mGroupId = 0;
-        info->mKeys[1].mInstanceId = 0;
-        info->mKeys[1].mGroupId = 0;
-        info->mKeys[2].mInstanceId = 0;
-        info->mKeys[2].mGroupId = 0;
-        info->mKeys[3].mInstanceId = 0;
-        info->mKeys[3].mGroupId = 0;
-        info->mKeys[4].mInstanceId = 0;
-        info->mKeys[4].mGroupId = 0;
-        ++info;
-    }
-    self->mTypeMapData = 0;
-    self->mTypeMapSize = 0;
-    self->mTypeMapModCount = 0;
-    return self;
 }
 extern "C" void* const kRefCountBaseVtbl[];
 
@@ -339,19 +358,9 @@ __declspec(noinline) SP::cTerrainDistributeDescription::~cTerrainDistributeDescr
 // @ 0x00f62ea0
 void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props)
 {
-    cTerrainTypeInfo* info = &mTypes[idx];
-
     cTerrainTypeInfo tmp;
-    tmp.mpProps = 0;
-    tmp.mMinEmitMap = 0.1f;
-    tmp.mMaxEmitMap = kFXMaxFloat;
-    tmp.mSpriteScale = 1.0f;
-    tmp.mFlags38 = 0;
-    for (int i = 0; i < 5; ++i) {
-        tmp.mKeys[i].mInstanceId = 0;
-        tmp.mKeys[i].mGroupId = 0;
-    }
-    *info = tmp;
+    cTerrainTypeInfo* info = &mTypes[idx];
+    *(cTypeInfo*)info = *(const cTypeInfo*)&tmp;
 
     cPropertyList* old = info->mpProps;
     if (props != old) {
@@ -364,40 +373,76 @@ void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props
 
     unsigned int key[3] = { 0, 0, 0 };
     for (int i = 0; i < 5; ++i) {
-        if (EA_GetPropertyAsKey(props, g_terrainDistributePropKeys[i], key) && key[0] != 0x2ebcd6a6) {
-            info->mKeys[i].mInstanceId = key[0];
-            info->mKeys[i].mGroupId = key[2];
+        if (GetPropertyAsKey_006a1250(props, g_terrainDistributePropKeys[i], (EA::ResourceMan::Key*)key) && key[0] != 0x2ebcd6a6) {
+            mTypes[idx].mResourceIDs[i] = ((unsigned __int64)key[2] << 32) | key[0];
         }
     }
 
     if (props != 0) {
-        const EA::Variant* prop = 0;
+        const EA::Variant* prop;
         if (props->GetProperty(0x4057881, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
             const float* val = (prop->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
                                    ? (const float*)prop->mPointer.mpData
                                    : &prop->mFloat;
-            info->mSpriteScale = *val;
+            mTypes[idx].mSpriteScale = *val;
         }
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0148f288[];
 // @ 0x00f63000
 __declspec(noinline) SP::cTerrainDistributeDescription::cTerrainDistributeDescription()
 {
-    mpVtbl = &g_vtblTerrainDistributeDesc;
-    mRefCount = 0;
-    mFlags = 0;
-    for (int i = 0; i < 5; ++i) {
-        SP::cLevelInfo* l = &mLevelInfo[i];
-        l->mEffectInfo.mpBegin = 0;
-        l->mEffectInfo.mpEnd = 0;
-        l->mEffectInfo.mpCapacity = 0;
-        l->mActiveDist = 0.0f;
-        l->mChildActiveDist = 0.0f;
-        l->mActiveFacing = 1.0f;
-        l->mChildActiveFacing = 0.0f;
-        l->mScale = 0.0f;
-    }
+    int t1001 = (int)this;
+    *(int*)t1001 = (int)g_0148f288;
+    _ReadWriteBarrier();
+    float t1003 = (float)0;
+    float t1004 = (float)(1.0f);
+    int t1005 = 0;
+    *(int*)((char*)t1001 + 4) = t1005;
+    *(int*)((char*)t1001 + 8) = t1005;
+    *(int*)((char*)t1001 + 32) = t1005;
+    *(int*)((char*)t1001 + 72) = t1005;
+    *(int*)((char*)t1001 + 36) = t1005;
+    *(int*)((char*)t1001 + 40) = t1005;
+    *(int*)((char*)t1001 + 76) = t1005;
+    *(int*)((char*)t1001 + 80) = t1005;
+    *(int*)((char*)t1001 + 112) = t1005;
+    *(int*)((char*)t1001 + 116) = t1005;
+    *(int*)((char*)t1001 + 120) = t1005;
+    *(int*)((char*)t1001 + 152) = t1005;
+    *(int*)((char*)t1001 + 156) = t1005;
+    *(int*)((char*)t1001 + 160) = t1005;
+    *(int*)((char*)t1001 + 192) = t1005;
+    *(int*)((char*)t1001 + 196) = t1005;
+    *(float*)((char*)t1001 + 12) = (float)t1003;
+    *(float*)((char*)t1001 + 16) = (float)t1003;
+    *(float*)((char*)t1001 + 20) = (float)t1004;
+    *(float*)((char*)t1001 + 24) = (float)t1003;
+    *(float*)((char*)t1001 + 28) = (float)t1003;
+    *(float*)((char*)t1001 + 52) = (float)t1003;
+    *(float*)((char*)t1001 + 56) = (float)t1003;
+    *(float*)((char*)t1001 + 60) = (float)t1004;
+    *(float*)((char*)t1001 + 64) = (float)t1003;
+    *(float*)((char*)t1001 + 68) = (float)t1003;
+    *(float*)((char*)t1001 + 92) = (float)t1003;
+    *(float*)((char*)t1001 + 96) = (float)t1003;
+    *(float*)((char*)t1001 + 100) = (float)t1004;
+    *(float*)((char*)t1001 + 104) = (float)t1003;
+    *(float*)((char*)t1001 + 108) = (float)t1003;
+    *(float*)((char*)t1001 + 132) = (float)t1003;
+    *(float*)((char*)t1001 + 136) = (float)t1003;
+    *(float*)((char*)t1001 + 140) = (float)t1004;
+    *(float*)((char*)t1001 + 144) = (float)t1003;
+    *(float*)((char*)t1001 + 148) = (float)t1003;
+    *(float*)((char*)t1001 + 172) = (float)t1003;
+    *(float*)((char*)t1001 + 176) = (float)t1003;
+    *(float*)((char*)t1001 + 180) = (float)t1004;
+    *(float*)((char*)t1001 + 184) = (float)t1003;
+    *(float*)((char*)t1001 + 188) = (float)t1003;
+    *(int*)((char*)t1001 + 200) = t1005;
 }
 
 // @ 0x00f63120
@@ -591,52 +636,43 @@ extern "C" void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainRegistrar* gr
     groupReg->AddGroup(PTR_s_terrainDistribute, grp);
 }
 
+struct EnumEntry {
+    const char* mpName;
+    int mValue;
+};
+extern const EnumEntry kDistributeTypeNames[] = {      // 0x0148f1e8
+    { "SmallPlant1", 6 }, { "SmallPlant2", 7 }, { "SmallPlant3", 8 },
+    { "MediumPlant1", 3 }, { "MediumPlant2", 4 }, { "MediumPlant3", 5 },
+    { "LargePlant1", 0 }, { "LargePlant2", 1 }, { "LargePlant3", 2 },
+    { "All", 9 }, { 0, 0 }
+};
+extern const EnumEntry kDistributeResourceNames[] = {  // 0x0148f240
+    { "lod0", 0 }, { "lod1", 1 }, { "lod2", 2 }, { "lod3", 3 }, { "all", 5 }, { 0, 0 }
+};
+
 // @ 0x00f636f0
 void cTerrainSubCommand::ExecuteEffect(cArguments* args)
 {
-    const char* const* mainArgs = args->MainArguments(1);
-    cTerrainDistributeUserData* data = mpData;
+    const char* const* arguments = args->MainArguments(1);
+    SP::RunInfo info;
+    info.mEffectIndex = ((EA::Swarm::cEffectsParser*)mpData->mpEffectsParser)->MapFindA(arguments[0]);
 
-    int id = ((EA::Swarm::cEffectsParser*)data->mpEffectsParser)->MapFindA((char const*)(*(const int*)mainArgs));
-
-    float lo = 0.0f;
-    float hi = kFXMaxFloat;
-    unsigned char type = 0xff;
-    unsigned char resource = 0xff;
-    unsigned char overrideSet = 0;
-
-    const char* const* hr = args->OptionArguments("heightRange", 2);
-    if (hr != 0) {
-        lo = mpParser->ParseFloat(hr[0]);
-        hi = mpParser->ParseFloat(hr[1]);
+    const char* const* option = args->OptionArguments("heightRange", 2);
+    if (option != 0) {
+        info.mMinHeight = mpParser->ParseFloat(option[0]);
+        info.mMaxHeight = mpParser->ParseFloat(option[1]);
     }
-    const char* const* tp = args->OptionArguments("type", 1);
-    if (tp != 0)
-        type = (unsigned char)ParseEnum(tp[0], (void*)0x148f1e8);
-    const char* const* rp = args->OptionArguments("resource", 1);
-    if (rp != 0)
-        resource = (unsigned char)ParseEnum(rp[0], (void*)0x148f240);
-    const char* const* op = args->OptionArguments("overrideSet", 1);
-    if (op != 0)
-        overrideSet = (unsigned char)mpParser->ParseInt(op[0]);
+    option = args->OptionArguments("type", 1);
+    if (option != 0)
+        info.mDistributeType = ParseEnum(option[0], kDistributeTypeNames);
+    option = args->OptionArguments("resource", 1);
+    if (option != 0)
+        info.mResourceType = ParseEnum(option[0], kDistributeResourceNames);
+    option = args->OptionArguments("overrideSet", 1);
+    if (option != 0)
+        info.mOverrideSet = (unsigned char)mpParser->ParseInt(option[0]);
 
-    SP::RunInfo entry;
-    entry.mEffectIndex = id;
-    entry.mMinHeight = lo;
-    entry.mMaxHeight = hi;
-    entry.mDistributeType = (char)type;
-    entry.mResourceType = (char)resource;
-    entry.mOverrideSet = overrideSet;
-
-    SP::cLevelInfo* blk = &data->mDesc.mLevelInfo[data->mLevelIndex];
-    SP::RunInfo* e = blk->mEffectInfo.mpEnd;
-    if (e < blk->mEffectInfo.mpCapacity) {
-        blk->mEffectInfo.mpEnd = e + 1;
-        if (e != 0)
-            *e = entry;
-    } else {
-        blk->mEffectInfo.PushBack(e, entry);
-    }
+    mpData->mDesc.mLevelInfo[mpData->mLevelIndex].mEffectInfo.push_back(info);
 }
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0

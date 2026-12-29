@@ -18,7 +18,6 @@ void NoOp();  // 0x00c2e4e0
 struct png_info_def;
 struct png_struct_def;
 void png_read_info(png_struct_def*, png_info_def*);  // 0x0086b750
-#pragma function(memset)
 
 // ---- items of slice s0084dcd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char png_byte;
@@ -63,6 +62,7 @@ struct png_info_def {
     png_text*   text;              // +0x38
 };
 struct png_color_16 { png_byte index; png_uint_16 red, green, blue, gray; };
+struct GimexColor { unsigned char b, g, r, a; };
 struct GimexInfo {
     int           magic;          // +0x0000  'GNP' = 0x00504e47
     int           size_;          // +0x0004  0x2a70
@@ -74,7 +74,7 @@ struct GimexInfo {
     int           bit_depth;      // +0x001c
     int           field_20;       // +0x0020
     int           num_colors;     // +0x0024
-    unsigned char palette[0x400]; // +0x0028 .. 0x0427  (BGRA)
+    GimexColor    palette[256];   // +0x0028 .. 0x0427
     int           field_428;      // +0x0428
     int           field_42c;      // +0x042c
     int           field_430;      // +0x0430
@@ -181,66 +181,54 @@ extern "C" void __cdecl PNG_read_data(png_structp, png_bytep, png_size_t) throw(
 // @ 0x0084dcd0
 int __cdecl PNG_read_gimex(GimexInfo* gimex, png_info_def* info, png_structp png, unsigned char* pixels, int stride)
 {
-    int i;
-    png_bytep* rows;
-    unsigned char* base;
-    unsigned char* src;
-    unsigned char* dst;
+    if (setjmp(png->jmpbuf) == 0) {
+        png_bytep* rows = (png_bytep*)galloc(gimex->height * 4);
+        if (rows != 0) {
+            if (gimex->format == 0x20) {
+                unsigned char* base = (unsigned char*)galloc(info->rowbytes * gimex->height);
+                if (base != 0) {
+                    int i;
+                    for (i = 0; i < gimex->height; i++)
+                        rows[i] = base + info->rowbytes * i;
 
-    if (setjmp(png->jmpbuf))
-        return 0;
+                    png_read_image(png, rows);
 
-    rows = (png_bytep*)galloc(gimex->height * 4);
-    if (rows != 0) {
-        if (gimex->format == 0x20) {
-            base = (unsigned char*)galloc(info->rowbytes * gimex->height);
-            if (base != 0) {
-                for (i = 0; i < gimex->height; i++)
-                    rows[i] = base + info->rowbytes * i;
-
-                png_read_image(png, rows);
-
-                for (i = 0; i < gimex->height; i++) {
-                    src = rows[i];
-                    if (info->color_type == 2) {
-                        int x;
-                        dst = pixels;
-                        for (x = 0; x < gimex->width; x++) {
-                            dst[2] = src[0];
-                            dst[1] = src[1];
-                            dst[0] = src[2];
-                            dst[3] = 0xff;
-                            src += 3;
-                            dst += 4;
-                        }
-                    } else if (info->color_type == 6) {
-                        int x;
-                        dst = pixels;
-                        for (x = 0; x < gimex->width; x++) {
-                            dst[2] = src[0];
-                            dst[1] = src[1];
-                            dst[0] = src[2];
-                            dst[3] = src[3];
-                            src += 4;
-                            dst += 4;
+                    for (i = 0; i < gimex->height; i++) {
+                        unsigned char* src = rows[i];
+                        unsigned char* dst = pixels + stride * i;
+                        if (info->color_type == 2) {
+                            for (int x = 0; x < gimex->width; x++) {
+                                dst[2] = *src++;
+                                dst[1] = *src++;
+                                dst[0] = *src++;
+                                dst[3] = 0xff;
+                                dst += 4;
+                            }
+                        } else if (info->color_type == 6) {
+                            for (int x = 0; x < gimex->width; x++) {
+                                dst[2] = *src++;
+                                dst[1] = *src++;
+                                dst[0] = *src++;
+                                dst[3] = *src++;
+                                dst += 4;
+                            }
                         }
                     }
-                    pixels += stride;
+                    gfree(base);
+                    gfree(rows);
+                    return 1;
                 }
-                gfree(base);
-                gfree(rows);
-                return 1;
+            } else {
+                for (int i = 0; i < gimex->height; i++) {
+                    rows[i] = pixels + stride * i;
+                }
+                png_read_image(png, rows);
             }
-        } else {
-            for (i = 0; i < gimex->height; i++) {
-                rows[i] = pixels;
-                pixels += stride;
-            }
-            png_read_image(png, rows);
+            gfree(rows);
         }
-        gfree(rows);
+        return 1;
     }
-    return 1;
+    return 0;
 }
 
 // @ 0x0084de50
@@ -271,223 +259,175 @@ void* PNG_about(void)
     }
     return d;
 }
+int __stdcall gread(void *, void *, int);
+void __stdcall gseek(void *, int, int);
 
+extern "C" int __cdecl FUN_0086a9b0(...);
 // @ 0x0084df40
 int __stdcall PNG_check_sig(void* h)
 {
-    unsigned char buf[8];
-    int r;
-
-    gseek(h, 0, 0);
-    gread(h, buf, 8);
-    r = png_check_sig(buf, 8);
-    if (r == 0) {
-        if (png_check_sig(buf, 4) != 0)
-            return 0x32;
+    int v_l8[2];
+    int t1016;
+    gseek((void *)h, 0, 0);
+    gread((void *)h, (void *)((unsigned int)&v_l8), 8);
+    if ((int)FUN_0086a9b0((unsigned int)&v_l8, 8) == 0) {
+        t1016 = (int)FUN_0086a9b0((unsigned int)&v_l8, 4);
+        if (t1016 != 0) {
+            return 50;
+        }
     } else {
-        return 100;
+        t1016 = 100;
     }
-    return 0;
+    return t1016;
 }
 
 // @ 0x0084dfa0
 int __stdcall PNG_ropen(int** out, int io, int a3, int a4)
 {
-    PngPair* pair;
-    PngHandle* h;
     int result = 0;
-    h = (PngHandle*)galloc(sizeof(PngHandle));
-
-    if (h == 0)
-        return result;
-    h->magic = 0;
-    h->size_ = 0;
-    h->ok = 0;
-    h->used = 0;
-    h->io = (png_voidp)0;
-    h->pair = 0;
-    pair = (PngPair*)galloc(sizeof(PngPair));
-    h->pair = pair;
-    if (pair == 0)
-        return result;
-    pair->png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)(void (__cdecl*)(void))&NoOp, 0,
-                                         PNGREAD_malloc, PNGREAD_free);
-    if (pair->png == 0)
-        return result;
-    pair->info = png_create_info_struct(pair->png);
-    if (pair->info == 0) {
-        png_destroy_read_struct(&pair->png, 0, 0);
-        return result;
-    }
-    png_set_read_fn(pair->png, (png_voidp)io, PNG_read_data);
-    if (setjmp(pair->png->jmpbuf) != 0) {
-        png_destroy_read_struct(&pair->png, &pair->info, 0);
-        return result;
-    }
-    gseek((void*)io, 0, 0);
-    png_read_info(pair->png, pair->info);
-    h->ok = 1;
-    h->used = 0;
-    h->magic = 0x00504e47;
-    h->size_ = 0x18;
-    h->io = (png_voidp)io;
-    *out = (int*)h;
-    return h->ok;
-}
-
-
-// @ 0x0084e0d0
-GimexInfo* __stdcall PNG_read(int handle, int unused)
-{
-    PngPair* pair = *(PngPair**)(handle + 0x14);
-    png_info_def* info;
-    GimexInfo* d;
-    unsigned int uVar12 = 0x20;
-    unsigned int uVar7;
-    int fmt;
-    int iVar13;
-    unsigned char bVar1;
-
-    d = (GimexInfo*)galloc(0x2a70);
-    if (d == 0)
-        return d;
-    memset(d, 0, 0x2a70);
-
-    info = pair->info;
-    iVar13 = (int)info;
-    bVar1 = info->color_type;
-    switch (bVar1) {
-    case 0:
-    case 3:
-        if (info->bit_depth < 8)
-            uVar12 = info->bit_depth;
-        else
-            uVar12 = 8;
-        break;
-    case 2:
-        uVar12 = 0x18;
-        break;
-    }
-    if (info->pixel_depth == 0x30)
-        uVar12 = 0x30;
-
-    uVar7 = 8;
-    if (uVar12 < 9)
-        fmt = 8;
-    else {
-        fmt = uVar12;
-        if (uVar12 < 0x21)
-            fmt = 0x20;
-    }
-    if (bVar1 != 3)
-        uVar7 = info->bit_depth;
-
-    d->field_c = 0;
-    d->magic = 0x504e47;
-    d->size_ = 0x2a70;
-    d->type_ = 0x159;
-    d->width = info->width;
-    d->field_43c = uVar7;
-    d->field_440 = uVar7;
-    d->field_444 = uVar7;
-    d->height = info->height;
-    d->field_434 = 0;
-    d->field_428 = 0;
-    d->field_42c = 0;
-    d->field_448 = 0;
-    d->field_44c = 0;
-    d->field_450 = 0;
-    d->field_454 = 0;
-    d->field_458 = 0;
-    d->field_45c = 0;
-    d->field_430 = 100;
-    d->trans_depth = (bVar1 & 4) ? (int)uVar7 : 0;
-    d->format = fmt;
-    d->bit_depth = info->pixel_depth;
-    d->num_colors = 0;
-
-    {
-        png_text* open_text = 0;
-        int num_text = 0;
-        png_get_text(pair->png, info, &open_text, &num_text);
-        if (num_text > 0) {
-            char* s = open_text->text;
-            char* p = d->comment;
-            char c;
-            do { c = *s; *p = c; s++; p++; } while (c != '\0');
-        }
-    }
-
-    {
-        int ppm = (int)png_get_x_pixels_per_meter(pair->png, info);
-        float f = (float)ppm;
-        if (ppm < 0)
-            f = f + 4294967296.0f;
-        d->dpi = f * 0.03937007874015748f;
-    }
-
-    if (uVar12 < 9) {
-        if (info->color_type == 0) {
-            int n = 1 << uVar12;
-            int i = 0;
-            int j = 0;
-            d->num_colors = n;
-            if (n > 0) {
-                unsigned char* p = (unsigned char*)d + 0x29;
-                do {
-                    int t = j / (d->num_colors - 1);
-                    p[2] = 0xff;
-                    i = i + 1;
-                    j = j + 0xff;
-                    p[1] = (unsigned char)t;
-                    p[0] = (unsigned char)t;
-                    p[-1] = (unsigned char)t;
-                    p = p + 4;
-                } while (i < d->num_colors);
-            }
-        } else {
-            int i = 0;
-            d->num_colors = info->num_palette;
-            if (info->num_palette == 0) {
-                gfree(d);
-                return 0;
-            }
-            {
-                png_bytep trans = 0;
-                int num_trans = 0;
-                png_color_16 trans_values;
-                trans_values.index = 0;
-                trans_values.red = 0;
-                trans_values.green = 0;
-                trans_values.blue = 0;
-                trans_values.gray = 0;
-                if (png_get_tRNS(pair->png, info, &trans, &num_trans, &trans_values) == 0)
-                    trans = 0;
-                else
-                    d->trans_depth = 8;
-
-                if (d->num_colors > 0) {
-                    unsigned char* p = (unsigned char*)d + 0x29;
-                    int k = 0;
-                    do {
-                        unsigned char* pal = info->palette;
-                        p[1] = pal[k + 0];
-                        p[0] = pal[k + 1];
-                        p[-1] = pal[k + 2];
-                        if (trans == 0 || num_trans <= i)
-                            p[2] = 0xff;
-                        else
-                            p[2] = trans[i];
-                        i = i + 1;
-                        k = k + 3;
-                        p = p + 4;
-                    } while (i < d->num_colors);
-                    return d;
+    PngHandle* h = (PngHandle*)galloc(sizeof(PngHandle));
+    if (h != 0) {
+        memset(h, 0, sizeof(PngHandle));
+        h->pair = (PngPair*)galloc(sizeof(PngPair));
+        if (h->pair != 0) {
+            PngPair* pair = h->pair;
+            pair->png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)(void (__cdecl*)(void))&NoOp, 0,
+                                                 PNGREAD_malloc, PNGREAD_free);
+            if (pair->png != 0) {
+                pair->info = png_create_info_struct(pair->png);
+                if (pair->info != 0) {
+                    png_set_read_fn(pair->png, (png_voidp)io, PNG_read_data);
+                    if (setjmp(pair->png->jmpbuf) == 0) {
+                        gseek((void*)io, 0, 0);
+                        png_read_info(pair->png, pair->info);
+                        h->ok = 1;
+                        h->used = 0;
+                        h->magic = 0x00504e47;
+                        h->size_ = 0x18;
+                        h->io = (png_voidp)io;
+                        *out = (int*)h;
+                        result = h->ok;
+                    } else {
+                        png_destroy_read_struct(&pair->png, &pair->info, 0);
+                    }
+                } else {
+                    png_destroy_read_struct(&pair->png, 0, 0);
                 }
             }
         }
     }
-    return d;
+    return result;
+}
+
+
+// Describes the image PNG_read_rgba will read: its size and depth, its palette (grey levels for a grey image), its
+// first text and its resolution.
+// @ 0x0084e0d0
+GimexInfo* __stdcall PNG_read(PngHandle* handle, int)
+{
+    enum { kGrey = 0, kRgb = 2, kPalette = 3, kRgbAlpha = 6, kHasAlpha = 4 };
+
+    PngPair* const pair = handle->pair;
+    int bitsPerPixel = 32;
+    int hasAlpha = 0;
+    GimexInfo* gimex = (GimexInfo*)galloc(sizeof(GimexInfo) + 0x10);
+    if (gimex) {
+        memset(gimex, 0, sizeof(GimexInfo) + 0x10);
+        switch (pair->info->color_type) {
+        case kGrey:
+        case kPalette:
+            bitsPerPixel = pair->info->bit_depth < 8 ? pair->info->bit_depth : 8;
+            break;
+        case kRgb:
+            bitsPerPixel = 24;
+            break;
+        case kRgbAlpha:
+            bitsPerPixel = 32;
+            break;
+        }
+        if (pair->info->pixel_depth == 48)
+            bitsPerPixel = 48;
+
+        int format = bitsPerPixel;
+        if (bitsPerPixel <= 8)
+            format = 8;
+        else if (bitsPerPixel <= 32)
+            format = 32;
+        const int depth = pair->info->color_type == kPalette ? 8 : pair->info->bit_depth;
+        if (pair->info->color_type & kHasAlpha)
+            hasAlpha = 1;
+
+        gimex->magic = 0x504e47;
+        gimex->size_ = sizeof(GimexInfo) + 0x10;
+        gimex->type_ = 0x159;
+        gimex->field_c = 0;
+        gimex->width = pair->info->width;
+        gimex->height = pair->info->height;
+        gimex->field_434 = 0;
+        gimex->field_428 = 0;
+        gimex->field_42c = 0;
+        gimex->field_430 = 100;
+        gimex->trans_depth = hasAlpha ? depth : 0;
+        gimex->field_43c = depth;
+        gimex->field_440 = depth;
+        gimex->field_444 = depth;
+        gimex->field_448 = 0;
+        gimex->field_44c = 0;
+        gimex->field_450 = 0;
+        gimex->field_454 = 0;
+        gimex->field_458 = 0;
+        gimex->field_45c = 0;
+        gimex->format = format;
+        gimex->bit_depth = pair->info->pixel_depth;
+        gimex->num_colors = 0;
+
+        {
+            int textCount = 0;
+            png_text* text;
+            png_get_text(pair->png, pair->info, &text, &textCount);
+            if (textCount > 0)
+                strcpy(gimex->comment, text[0].text);
+        }
+        gimex->dpi = png_get_x_pixels_per_meter(pair->png, pair->info) * 0.0393700787f;
+
+        if (bitsPerPixel <= 8) {
+            if (pair->info->color_type == kGrey) {
+                gimex->num_colors = 1 << bitsPerPixel;
+                for (int i = 0; i < gimex->num_colors; ++i) {
+                    const unsigned char level = (unsigned char)(i * 255 / (gimex->num_colors - 1));
+                    gimex->palette[i].r = level;
+                    gimex->palette[i].g = level;
+                    gimex->palette[i].b = level;
+                    gimex->palette[i].a = 255;
+                }
+            } else {
+                struct Rgb { unsigned char r, g, b; };
+                gimex->num_colors = pair->info->num_palette;
+                if (pair->info->num_palette != 0) {
+                    png_bytep alphas = 0;
+                    png_color_16* alphaColor = 0;
+                    int alphaCount = 0;
+                    if (png_get_tRNS(pair->png, pair->info, &alphas, &alphaCount, (png_color_16*)&alphaColor))
+                        gimex->trans_depth = 8;
+                    else
+                        alphas = 0;
+                    for (int i = 0; i < gimex->num_colors; ++i) {
+                        gimex->palette[i].r = ((Rgb*)pair->info->palette)[i].r;
+                        gimex->palette[i].g = ((Rgb*)pair->info->palette)[i].g;
+                        gimex->palette[i].b = ((Rgb*)pair->info->palette)[i].b;
+                        if (alphas && i < alphaCount)
+                            gimex->palette[i].a = alphas[i];
+                        else
+                            gimex->palette[i].a = 255;
+                    }
+                } else {
+                    gfree(gimex);
+                    gimex = 0;
+                }
+            }
+        }
+    }
+    return gimex;
 }
 
 // @ 0x0084e3c0

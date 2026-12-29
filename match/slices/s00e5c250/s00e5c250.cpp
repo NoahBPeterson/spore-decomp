@@ -3,7 +3,6 @@
 // Cell-game creature-key random selection, save/load glue, predicate helpers, rb-tree find,
 // struct copy and a fluid-particle ray cast. Optimised: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 #include "types.h"
-#include "SP/cVarListSerializer.h"
 #include <string.h>
 #include <math.h>
 
@@ -11,8 +10,6 @@ static inline void** Vt(void* p) { return *(void***)p; }
 
 extern void*  gCellGame_16b3c04;
 extern void*  gMathRandom_15a83a4;   // EA::Random::RandomLinearCongruential
-extern float  gBox_16b3c88, gBox_16b3c8c, gBox_16b3c90, gBox_16b3c94,
-              gBox_16b3c98, gBox_16b3c9c;
 extern float  gK_1470f1c, gK_13f94f4, gK_13ec4b8, gK_140e964;
 extern float  gInvalidKey_15a83a4[3];
 extern float  gPollinatedKey_15a7d0c;
@@ -37,21 +34,14 @@ struct RngState {
     double FUN_009360D0();
 };
 extern RngState gRng_1601760;
-// 0x00b721d0 is a thiscall on the cell-game sub-object at gCellGame+0x1c (ecx), with the id pushed.
-struct CellGameSub {
-    void* FUN_00B721D0(int id);   // 0x00b721d0
-};
 extern "C" void* __cdecl thunk_FUN_00e4cc40(int, void*);      // 0xe4cc40 (jmp 0xe823a0)
 extern "C" void  __cdecl SP_GetPollinatedCell(float* out, float, float, float, float); // 0xe84f30
 struct CellLookup_s00e5c250 {
   void* FUN_00b72210(int id);                                   // 0x00b72210 (this=ecx)
 };
 extern "C" void* __cdecl FUN_00b72160_thunk(void* self);
-extern "C" int   __cdecl FUN_00e5c4f0_naked_guard();
 extern "C" int   __cdecl FUN_00e57340(void* p);
 extern int gCfg_16b3c04b;
-extern "C" void* __cdecl FUN_00b721d0(void* self, int id);    // thunk, this=ecx
-extern "C" void __cdecl EA_IO_ReadInt32(void* stream, void* out, int n, int b);  // 0x93a780
 extern "C" void __cdecl EA_IO_WriteUint32(void* stream, void* val, int n, int b); // 0x93aa70
 extern "C" void  __cdecl FUN_00e82cf0(int a, int b, int c);
 extern "C" void* __cdecl FUN_0067de90();   // 0x67de90 (returns the telemetry object)
@@ -70,7 +60,8 @@ struct CellPlayer {
     char       pad00[0x10];
     MessageKey mKey;             // +0x10
     int        mLevel;           // +0x1c
-    char       pad20[0x74 - 0x20];
+    int        f20, f24, f28;
+    char       pad2c[0x74 - 0x2c];
     int        mTime;            // +0x74
 };
 struct CellGame {
@@ -88,201 +79,100 @@ struct CellCreature {
     int*       mpSpecies;        // +0x108
 };
 extern "C" float __cdecl FUN_00e511e0(int a, int b);
-extern "C" void* __cdecl FUN_00e4ce40(void* out);
 extern "C" void  __cdecl SP_GetRandomDirection3(float* out);   // 0xb7e560
-extern "C" int   __cdecl FUN_00e4dbc0(void* fluid, float* aabb, float* dir, float c, float d);
-extern "C" bool  __cdecl FUN_00743fb0(void* p, float radius, void* box); // 0x743fb0
-struct VertexCtx { int TestClip2(const float* p, float radius); };   // 0x6ffbd0
-extern "C" char g_16b3cb8[];                                      // 0x16b3cb8
+extern "C" int   __cdecl FUN_00e4dbc0(void* fluid, float* position, float* velocity, float density, int cell);
+
+#include "SPEngine/RefPtr.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }               // 0x01601760
+namespace SP { namespace FunctionalMatch { struct ConstraintNode; } }
+using SP::FunctionalMatch::ConstraintNode;
+extern "C" void* FUN_00e4cc40(int id, void* out);                                      // 0x00e4cc40
+void __fastcall FUN_00e82130(int* ref);                                                // 0x00e82130
+int __cdecl GetPollinatedCell(int out, int a1, ConstraintNode* a2, int a3, ConstraintNode* a4);   // 0x00e84f30
+extern EA::ResourceMan::Key g_15a83a4;                                                 // 0x015a83a4 the default key
+extern "C" uint32_t g_15a7d0c;                                                         // 0x015a7d0c the group of creature keys
+
+// Holds a catalog entry for as long as it is in use.
+struct CatalogRef : EngineRefPtr {
+    ~CatalogRef() { FUN_00e82130((int*)this); }
+};
+// One weighted choice: a fixed creature, or the arguments of a Sporepedia query.
+struct CreatureChoice {
+    int      mKind;          // 0: fixed, 1: from the Sporepedia
+    uint32_t mInstance;      // +0x04
+    float    mWeight;        // +0x08
+    int      mArgC;          // +0x0c
+    int      mMinLevel;      // +0x10
+    int      mArg14;         // +0x14
+    int      mMaxLevel;      // +0x18
+};
+struct CreatureChoiceList {
+    int             mCount;
+    CreatureChoice* mpChoices;
+};
+// The cell game's editor members; levels count from mEditorParam in the editor, up to 10.
+struct CellGameEditor {
+    char pad0000[0x410c];
+    bool mbEditor;           // +0x410c
+    int  mEditorParam;       // +0x4110
+};
+static inline const CellGameEditor* EditorGame() { return (const CellGameEditor*)gCellGame_16b3c04; }
+static inline int EditorLevel(int level)
+{
+    if (level >= 0 && EditorGame()->mEditorParam < 10)
+        return EditorGame()->mEditorParam + level;
+    return 10;
+}
+// EA::Random::RandomLinearCongruential::RandomDoubleUniform(double), inlined: the scaled value is clamped to both ends.
+static __forceinline double RandomDoubleUniform(double limit)
+{
+    const double value = SP::sMathRandom.RandomDoubleUniform() * limit;
+    if (value >= limit)
+        return limit;
+    if (value < 0.0)
+        return 0.0;
+    return value;
+}
 
 // @ 0x00e5c250
-float* FUN_00e5c250(float* out, int a) {
-  ListHandle local;
-  local.FUN_00743B50();
-  int* list = (int*)thunk_FUN_00e4cc40(a, &local);
-  int idx = -1;
-  float total = 0.0f;
-  if (*list > 0) {
-    int off = 0;
-    for (int i = 0; i < *list; ++i) {
-      char* e = (char*)list[1] + off;
-      total += *(float*)(e + 8);
-      double r = gRng_1601760.FUN_009360D0() * total;
-      if (r > total) r = total;
-      if (r < 0.0) r = 0.0;
-      if (r < *(float*)(e + 8)) idx = i;
-      off += 0x1c;
+// SP::sGetRandomCreatureKey: one of the list's choices, picked by weight in one pass.
+void* FUN_00e5c250(void* out, int listId)
+{
+    using EA::ResourceMan::Key;
+    Key& key = *(Key*)out;
+    CatalogRef ref;
+    const CreatureChoiceList* list = (const CreatureChoiceList*)FUN_00e4cc40(listId, &ref);
+    float total = 0.0f;
+    int chosen = -1;
+    for (int i = 0; i < list->mCount; ++i) {
+        const CreatureChoice& choice = list->mpChoices[i];
+        total += choice.mWeight;
+        if (RandomDoubleUniform(total) < choice.mWeight)
+            chosen = i;
     }
-    if (idx != -1) {
-      char* e = (char*)list[1] + idx * 0x1c;
-      int kind = *(int*)e;
-      if (kind == 0) {
-        out[0] = *(float*)(e + 4);
-        out[1] = 0.0740526f;   // the original stores the dword 0x3d97a8e4 as a float constant
-        out[2] = gPollinatedKey_15a7d0c;
-        local.FUN_00E82130();
+    if (chosen == -1) {
+        key = g_15a83a4;
         return out;
-      } else if (kind == 1) {
-        int f18 = *(int*)(e + 0x18);
-        int f10 = *(int*)(e + 0x10);
-        if (*(char*)((char*)gCellGame_16b3c04 + 0x410c) != 0) {
-          int base = *(int*)((char*)gCellGame_16b3c04 + 0x4110);
-          f18 = (*(int*)(e + 0x18) >= 0 && base < 10) ? base + *(int*)(e + 0x18) : 10;
-          f10 = (*(int*)(e + 0x10) >= 0 && base < 10) ? base + *(int*)(e + 0x10) : 10;
+    }
+    const CreatureChoice& choice = list->mpChoices[chosen];
+    switch (choice.mKind) {
+    case 0:
+        key = Key(choice.mInstance, 0x3d97a8e4, g_15a7d0c);
+        return out;
+    case 1:
+        if (EditorGame()->mbEditor) {
+            const int maxLevel = EditorLevel(choice.mMaxLevel);
+            const int minLevel = EditorLevel(choice.mMinLevel);
+            GetPollinatedCell((int)out, choice.mArg14, (ConstraintNode*)maxLevel, choice.mArgC, (ConstraintNode*)minLevel);
+            return out;
         }
-        SP_GetPollinatedCell(out, *(float*)(e + 0x14), (float)f18, *(float*)(e + 0xc), (float)f10);
-        local.FUN_00E82130();
+        GetPollinatedCell((int)out, choice.mArg14, (ConstraintNode*)choice.mMaxLevel, choice.mArgC, (ConstraintNode*)choice.mMinLevel);
         return out;
-      }
-      out[0] = gInvalidKey_15a83a4[0];
-      out[1] = gInvalidKey_15a83a4[1];
-      out[2] = gInvalidKey_15a83a4[2];
-      local.FUN_00E82130();
-      return out;
     }
-  }
-  out[0] = gInvalidKey_15a83a4[0];
-  out[1] = gInvalidKey_15a83a4[1];
-  out[2] = gInvalidKey_15a83a4[2];
-  local.FUN_00E82130();
-  return out;
-}
-
-// @ 0x00e5c410
-bool FUN_00e5c410(int id, int kind) {
-  if (kind == 0) return true;
-  CellLookup_s00e5c250* cells = (CellLookup_s00e5c250*)((char*)gCellGame_16b3c04 + 0x1c);
-  char* e = (char*)cells->FUN_00b72210(id);
-  if (*(int*)(e + 0x35c) == *(int*)((char*)gCellGame_16b3c04 + 0x40fc) && kind == 1) return true;
-  if (*(int*)(e + 0x35c) == *(int*)((char*)gCellGame_16b3c04 + 0x4100) && kind == 2) return true;
-  return false;
-}
-
-// @ 0x00e5c460
-bool FUN_00e5c460(int id, int kind) {
-  if (kind == 0) return true;
-  CellLookup_s00e5c250* cells = (CellLookup_s00e5c250*)((char*)gCellGame_16b3c04 + 0x1c);
-  char* e = (char*)cells->FUN_00b72210(id);
-  if (FUN_00e57340(e) == 4 && kind == 3) return true;
-  float h = *(float*)(e + 0x58);
-  if (h > gK_1470f1c && kind == 2) return true;
-  if (h <= gK_1470f1c && kind == 1) return true;
-  return false;
-}
-
-// @ 0x00e5c4d0
-void FUN_00e5c4d0(void* obj) {
-  ((void(__thiscall*)(void*, void*))Vt(obj)[0x2c / 4])(obj, *(void**)((char*)gCellGame_16b3c04 + 0x5190));
-}
-
-// 0x00e4fac0: same-TU static helper taking self (+0x5164) in edi and state (+0x5190+0x34) on stack.
-static __declspec(noinline) void __cdecl FUN_00e4fac0(void* self, void* state) {
-  FUN_00e57340(state);
-  int* p = (int*)self;
-  for (int i = 0; i < 16; ++i) {
-    FUN_00e57340((void*)p[i]);
-  }
-  FUN_00e57340(state);
-}
-
-// @ 0x00e5c4f0
-int __stdcall FUN_00e5c4f0() {
-  void* g = gCellGame_16b3c04;
-  FUN_00e4fac0(*(void**)((char*)g + 0x5164), *(char**)((char*)g + 0x5190) + 0x34);
-  return *(int*)((char*)gCellGame_16b3c04 + 0x5164);
-}
-
-// @ 0x00e5c520
-int FUN_00e5c520() { return *(int*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x74); }
-
-// @ 0x00e5c530
-struct CellAbilityF {
-  char pad0[0x1c];
-  int f1c;
-  int f20;
-  int f24;
-  int f28;
-};
-
-float __fastcall FUN_00e5c530(void* self) {
-  (void)self;
-  CellAbilityF* d = (CellAbilityF*)*(int*)((char*)gCellGame_16b3c04 + 0x5190);
-  int a = d->f28 - d->f20;
-  _ReadWriteBarrier();
-  int b = d->f24;
-  _ReadWriteBarrier();
-  a += d->f1c;
-  b += d->f20;
-  return FUN_00e511e0(b, a);
-}
-
-// Bounded retail views: the cell pool allocates independent 0x398-byte records.
-struct CellRecordLookupView {
-  unsigned mPoolIndex;
-  unsigned mUnknown04[(0x244 - 4) / 4];
-  int mField244;
-  unsigned mUnknown248[(0x398 - 0x248) / 4];
-};
-struct CellPoolLookupView {
-  char* mpData;
-  int mFreeHead;
-  unsigned mNextHandle;
-  int mUsed;
-  int mHighWater;
-  int mStride;
-  int mCapacity;
-  CellRecordLookupView* Get(unsigned id); // 0x00b721d0
-};
-struct CellGameLookupView {
-  unsigned mPrefix[7];
-  CellPoolLookupView mCells; // +0x1c
-  unsigned mMiddle[(0x411c - 0x38) / 4];
-  unsigned mAvatarCellIndex; // +0x411c
-};
-
-// @ 0x00e5c560
-void FUN_00e5c560() {
-  CellRecordLookupView* e;
-  {
-    CellGameLookupView* game = (CellGameLookupView*)gCellGame_16b3c04;
-    const unsigned key = game->mAvatarCellIndex;
-    // Restrict only the read-only lookup; its records are separately allocated.
-    CellPoolLookupView* __restrict cells = &game->mCells;
-    e = cells->Get(key);
-  }
-  if (e)
-    e->mField244 = 6;
-}
-
-// @ 0x00e5c5d0
-struct StreamIO_e5c5d0 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14();
-  virtual void* GetStream();                                   // +0x18
-};
-struct StreamOwner_e5c5d0 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-  virtual StreamIO_e5c5d0* GetIO();                            // +0x20
-};
-static inline const int& MinI_e5c5d0(const int& a, const int& b) { return a > b ? b : a; }
-bool FUN_00e5c5d0(void* stream, int* out) {
-  StreamOwner_e5c5d0* s = (StreamOwner_e5c5d0*)stream;
-  void* io = s->GetIO()->GetStream();
-  int n;
-  EA_IO_ReadInt32(io, &n, 1, 0);
-  int count = MinI_e5c5d0(n, 0xd);
-  int* dst = out;
-  if (count > 0) {
-    do {
-      void* io2 = s->GetIO()->GetStream();
-      int v;
-      EA_IO_ReadInt32(io2, &v, 1, 0);
-      *dst = v;
-      ++dst;
-    } while (--count != 0);
-  }
-  return true;
+    key = g_15a83a4;
+    return out;
 }
 
 // @ 0x00e5c660
@@ -303,49 +193,6 @@ int FUN_00e5c660(void* stream, int* src) {
 }
 
 
-struct SlotStreamHolder {
-  virtual void slot0();
-  virtual void slot1();
-  virtual void slot2();
-  virtual void slot3();
-  virtual void slot4();
-  virtual void slot5();
-  virtual void* GetStream();                          // slot6, +0x18
-};
-struct SlotObjectDatabaseStream {
-  virtual void slot0();
-  virtual void slot1();
-  virtual void slot2();
-  virtual void slot3();
-  virtual void slot4();
-  virtual void slot5();
-  virtual void slot6();
-  virtual void slot7();
-  virtual SlotStreamHolder* GetStreamHolder();         // slot8, +0x20
-};
-static inline const int& MinSlotCount(const int& a, const int& b) {
-  return a > b ? b : a;
-}
-extern SP::cDataSerializerGeneric gCellSlotSerializer; // 0x015a7d48
-
-// @ 0x00e5c6e0
-bool FUN_00e5c6e0(void* stream, int a) {
-  SlotStreamHolder* holder = static_cast<SlotObjectDatabaseStream*>(stream)->GetStreamHolder();
-  void* io = holder->GetStream();
-  int n;
-  EA_IO_ReadInt32(io, &n, 1, 0);
-  int count = MinSlotCount(n, 6);
-  char* slot = reinterpret_cast<char*>(a);
-  if (count > 0) {
-    do {
-      SP::cVarListSerializer serializer(slot, &gCellSlotSerializer,
-          SP::cVarListSerializer::kSignature);
-      serializer.Serialize(*static_cast<SP::cIObjectDatabaseIStream*>(stream));
-      slot += 0x10;
-    } while (--count != 0);
-  }
-  return true;
-}
 // @ 0x00e5c780
 struct RbTreeFind {
   int* Find(int* out, const uint32_t* key);
@@ -373,29 +220,6 @@ int* RbTreeFind::Find(int* out, const uint32_t* key) {
   return out;
 }
 
-
-// @ 0x00e5c7d0
-struct Elem2c {
-  uint32_t f0, f4, f8, fC, f10;
-  float    f14, f18, f1c;
-  uint8_t  f20;
-  uint8_t  pad21[3];
-  uint32_t f24, f28;
-};
-Elem2c* __fastcall FUN_00e5c7d0(Elem2c* dst, int, const Elem2c* src) {
-  dst->f0  = src->f0;
-  dst->f4  = src->f4;
-  dst->f8  = src->f8;
-  dst->fC  = src->fC;
-  dst->f10 = src->f10;
-  dst->f14 = src->f14;
-  dst->f18 = src->f18;
-  dst->f1c = src->f1c;
-  dst->f20 = src->f20;   // the original copies this member as a single byte; pad21 keeps dst's bytes
-  dst->f24 = src->f24;
-  dst->f28 = src->f28;
-  return dst;
-}
 
 // @ 0x00e5c860
 void* FUN_00e5c860(void* first, void* last, void* dest) {
@@ -428,37 +252,6 @@ static __declspec(noinline) void ReportNewCreature(int id)
 // Its callers have the id in a register, which is where cl then passes it.
 void ReportNewCreatureOf(int id) { ReportNewCreature(id); }
 
-// @ 0x00e5c9d0
-int FUN_00e5c9d0() {
-  char* d = (char*)*(int*)((char*)gCellGame_16b3c04 + 0x5190);
-  float v = FUN_00e511e0(*(int*)(d + 0x24) + *(int*)(d + 0x20),
-                         (*(int*)(d + 0x28) - *(int*)(d + 0x20)) + *(int*)(d + 0x1c));
-  ListHandle local;
-  local.FUN_00743B50();
-  char* r = (char*)FUN_00e4ce40(&local);
-  if (v < *(float*)(r + 0xcc)) { local.FUN_00E82130(); return 0xa8ec6f99; }
-  if (v > *(float*)(r + 0xc8)) { local.FUN_00E82130(); return 0xcfb01b93; }
-  local.FUN_00E82130();
-  return 0x5ece4770;
-}
-
-// @ 0x00e5ca60
-bool __stdcall FUN_00e5ca60(float* p) {
-  float x = p[0], y = p[1];
-  return x >= gBox_16b3c88 && x <= gBox_16b3c94 &&
-         y >= gBox_16b3c8c && y <= gBox_16b3c98 &&
-         gBox_16b3c90 <= 0.0f && 0.0f <= gBox_16b3c9c;
-}
-
-// @ 0x00e5cac0
-// 5-byte `this`-return accessor (`mov eax,ecx; ret 4`): the object arrives in
-// ecx and one stack argument is popped.  A third __fastcall parameter is the
-// only way to make cl emit `ret 4` while returning ecx; both extra arguments
-// are ignored.
-void* __fastcall FUN_00e5cac0(void* self, int, int) {
-  return self;
-}
-
 // A random unit direction in the XY plane, written over the caller's vector.
 struct PlaneDirection {
     float x, y, z;
@@ -477,83 +270,63 @@ static __declspec(noinline) PlaneDirection* FUN_00e5cae0(PlaneDirection* v) {
 // Its callers have the vector in a register, which is where cl then passes it.
 PlaneDirection* RandomPlaneDirection(PlaneDirection* v) { return FUN_00e5cae0(v); }
 
-// @ 0x00e5cb60
-// 404-byte fluid ray/AABB cast driver.
-//
-// Parameters (retail values at the two call sites):
-//   m      0x016ae800      cell-game AABB float array (int-typed in the
-//                         decompile; the halves are averaged as floats)
-//   outp   &local_c        output cursor, advanced by one dword per emitted
-//                         hit; the caller turns the delta into a hit count
-//   p       puVar3+0x12    source cell
-//   box    puVar3+0x24    target box (0x40 bytes: flags byte, 3 pad, a 3x3
-//                         transform at +4..+0x2c, scale at +0x10, origin)
-//   dir    param_1         ray direction key
-//   level  iVar5           0..3 recursion depth
-//   target 0               walks the source cell's four child slots
-//
-// The driver is otherwise self-contained: a depth-3 tree walk whose leaf
-// builds the box midpoint, transforms it by `box`, scales by box[0x10], adds
-// the box origin, and resolves the hit point against the fluid volume
-// (0x016b3c04 + 0x4108) through FUN_00e4dbc0(fluid, point, dir, 1.0f, target);
-// the result dword is written to `outp`.
-#define FLUID_CELL(__cell) (*(int*)((__cell) + 0x4108))
-
-int FUN_00e5cb60(float* m, int* outp, void* p, void* boxRaw, int dir,
-                 int level, int target) {
-  unsigned char* box = (unsigned char*)boxRaw;
-  if (level == target) {
-    // Midpoint of the AABB (int views are all re-used as floats by retail).
-    float mx = ((float)((int*)m)[5] + (float)((int*)m)[6]) * 0.5f;
-    float my = ((float)((int*)m)[7] + (float)((int*)m)[8]) * 0.5f;
-    float mz = ((float)((int*)m)[9] + (float)((int*)m)[10]) * 0.5f;
-    if (box[0] & 2) {
-      // Rotate the midpoint into box space with the 3x3 column transform.
-      float tx = (*(float*)(box + 0x2c) * my + *(float*)(box + 0x20) * mz) +
-                 mx * *(float*)(box + 0x14);
-      float ty = (*(float*)(box + 0x30) * my + *(float*)(box + 0x24) * mz) +
-                 *(float*)(box + 0x18) * mx;
-      float tz = (*(float*)(box + 0x34) * my + *(float*)(box + 0x28) * mz) +
-                 *(float *)(box + 0x1c) * mx;
-      mx = tx; my = ty; mz = tz;
-    }
-    float s = *(float*)(box + 0x10);
-    float point[3];
-    point[0] = *(float*)(box + 4) + s * mx;
-    point[1] = *(float*)(box + 8) + s * my;
-    point[2] = *(float*)(box + 12) + s * mz;
-    int hit = FUN_00e4dbc0((void*)FLUID_CELL((char*)gCellGame_16b3c04), point,
-                           (float*)dir, 1.0f, target);
-    *outp = hit;
-    *outp += 4;
-    return hit;
-  }
-  float* cell = m;
-  for (int i = 0; i < 4; ++i) {
-    cell += 1;
-    int child = *(int*)cell;
-    if (child != 0)
-      FUN_00e5cb60((float*)child, outp, p, boxRaw, dir, level, target + 1);
-  }
-  return 0;
-}
-
-struct CellPoint { float x, y, z; };
-struct CellBody {
-    int mId; char pad04[0x48]; CellPoint mPosition; float mRadius; char pad5c[0x24]; float mDepth; char pad84[0x2d8]; int mLayer;
+struct Vec3f {
+    float x, y, z;
+    Vec3f() {}
+    Vec3f(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3f(const Vec3f& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3f& operator=(const Vec3f& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec3f& operator+=(const Vec3f& v) { x += v.x; y += v.y; z += v.z; return *this; }
 };
-struct CellGameIds { char pad00[0x40fc]; int mLayer; char pad4100[0x1c]; int mHidden; char pad4120[0x10b4]; int mPlayer; };
-struct CellClipper { unsigned char TestSphere(const CellPoint& center, float radius); };
-// @ 0x00e5cde0
-static __declspec(noinline) unsigned char FUN_00e5cde0(CellBody* body)
-{
-    if (((CellGameIds*)gCellGame_16b3c04)->mPlayer == body->mId) return false;
-    if (body->mId == ((CellGameIds*)gCellGame_16b3c04)->mHidden) return false;
-    CellPoint center = body->mPosition;
-    const float radius = body->mRadius * gK_13f94f4;
-    if (body->mLayer == ((CellGameIds*)gCellGame_16b3c04)->mLayer)
-        return !FUN_00743fb0(&center, radius, &gBox_16b3c88);
-    center.z = body->mDepth;
-    return (((CellClipper*)&g_16b3cb8)->TestSphere(center, radius) & 0x40) != 0;
+struct Mat3f { Vec3f r[3]; };
+
+static inline Vec3f operator+(const Vec3f& a, const Vec3f& b) { Vec3f r(a.x + b.x, a.y + b.y, a.z + b.z); return r; }
+static inline Vec3f operator*(const Vec3f& v, const float& s) { return Vec3f(v.x * s, v.y * s, v.z * s); }
+static inline Vec3f Turned(const Vec3f& v, const Mat3f& m) {
+    return Vec3f(v.x * m.r[0].x + v.y * m.r[1].x + v.z * m.r[2].x,
+                 v.x * m.r[0].y + v.y * m.r[1].y + v.z * m.r[2].y,
+                 v.x * m.r[0].z + v.y * m.r[1].z + v.z * m.r[2].z);
 }
-bool IsCellBodyVisible_caller(CellBody* body) { return FUN_00e5cde0(body); }
+
+struct CellPlacement {
+    unsigned char mFlags;        // 2: rotated
+    char          pad01[3];
+    Vec3f         mPosition;     // +0x04
+    float         mScale;        // +0x10
+    Mat3f         mRotation;     // +0x14
+};
+
+struct CellQuadNode {
+    int           f00;
+    CellQuadNode* mpChildren[4]; // +0x04
+    Vec3f         mMin;          // +0x14
+    Vec3f         mMax;          // +0x20
+};
+
+// Adds one fluid particle for every quadtree node at the given level: at the
+// middle of the node's box, moved to where the cell stands. *out moves on by
+// one index per particle.
+// @ 0x00e5cb60
+void FUN_00e5cb60(CellQuadNode* node, int** out, CellPlacement* placement, float* velocity,
+                  int cell, int level, int depth) {
+  if (level == depth) {
+    Vec3f mid = (node->mMax + node->mMin) * 0.5f;
+    Vec3f p = mid;
+    if (placement->mFlags & 2)
+      p = Turned(mid, placement->mRotation);
+    const float& s = placement->mScale;
+    Vec3f point(p.x, p.y, p.z);
+    point.x *= s;
+    point.y *= s;
+    point.z *= s;
+    point += placement->mPosition;
+    int particle = FUN_00e4dbc0(*(void**)((char*)gCellGame_16b3c04 + 0x4108), &point.x, velocity, 1.0f, cell);
+    *(*out)++ = particle;
+    return;
+  }
+  for (int i = 0; i < 4; i++) {
+    CellQuadNode* child = node->mpChildren[i];
+    if (child)
+      FUN_00e5cb60(child, out, placement, velocity, cell, level, depth + 1);
+  }
+}

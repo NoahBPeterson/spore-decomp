@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?GetBits@BitGetter@@QAEII@Z  00a10ef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?SetFlag@EmitterSndPlayer@Audio@EA@@QAEIID@Z  00a10fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?Init@EmitterSndPlayer@Audio@EA@@QAE_NXZ  00a11010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?RequestStop@EmitterSndPlayer@Audio@EA@@QAE_NXZ  00a11050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -31,3 +32,7 @@
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?GetProperty@EmitterSndPlayer@Audio@EA@@QAE_NIPAM@Z  00a11a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?CreateVoice@EmitterSndPlayer@Audio@EA@@UAE_NXZ  00a13300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?Start@EmitterSndPlayer@Audio@EA@@QAE_NN@Z  00a114a0  /O2 /MD /Gy /TP /EHsc /arch:SSE /GS- /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ??0EmitterSndPlayer@Audio@EA@@QAE@XZ  00a12d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  __unwindfunclet$?GetProperty@EmitterSndPlayer@Audio@EA@@QAE_NIPAM@Z$0  01217d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?FUN_011376d0@SndPlayer1@core@audio@rw@@QAEXHH@Z  011376d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?CommitPosition@EmitterSndPlayer@Audio@EA@@UAE_NPAM@Z  00a12770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

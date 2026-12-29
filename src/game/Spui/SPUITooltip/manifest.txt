@@ -3,9 +3,11 @@
 ../src/game/Spui/SPUITooltip.cpp  ?FUN_008352c0@@YAPAXXZ  008352c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ??0TooltipManager@@QAE@XZ  008352d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?Dtor@TooltipManager@@QAEXXZ  00835320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUITooltip.cpp  ?ReleaseRefs@TooltipManager@@QAE_NXZ  008353a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?ShouldDisplayTooltip@TooltipManager@@QAE_NPAX@Z  008353f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?ShouldTimeoutTooltip@TooltipManager@@QAEHXZ  00835440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?ShouldDisplayDetailedTooltip@TooltipManager@@QAEHXZ  00835470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUITooltip.cpp  ?CreateTooltipWindow@cSPUITooltipManager@@QAEXHPB_WI@Z  00835660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?SetText@cSPUITooltipWinProc_s0063_4490_b@@QAEXPB_WPAXD@Z  00835ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ??0cSPUITooltipWinProc_s0063_4490_b@@QAE@XZ  00835cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ??0cSPUITooltipWinProc_s0063_4490_b@@QAE@PB_WI0PAMI0I@Z  00835e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -13,3 +15,5 @@
 ../src/game/Spui/SPUITooltip.cpp  ?SetTooltipText@cSPUITooltipManager@@QAEXPB_WI@Z  008354a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?MakeFullyVisibleInMainWindow@cSPUITooltipManager@@QAEXPAM@Z  00835520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?LoadTooltipProps@TooltipManager@@QAE_NXZ  00835610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUITooltip.cpp  ?DoMessage@cSPUITooltipWinProc_s0063_4490_b@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00835a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUITooltip.cpp  ?DisplayTooltip@cSPUITooltipManager@@QAEX_NPAVIWindow@UTFWin@EA@@ABVKey@ResourceMan@4@IABU?$Point2DT@M@4@PB_WIW4eTooltipBehavior@@0@Z  008356e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

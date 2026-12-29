@@ -129,7 +129,7 @@ struct FeedList {
     void  FUN_006629e0();
     void* FUN_00662a20(uint32_t idx);
     void* FUN_00662a40(int id);
-    void  FUN_00662a90(void* arg);
+    void  ExpandAllCategories(void* arg);
     void  FUN_00662ad0();
     void  FUN_00662b40(void* obj);
     void  FUN_00662c10(void* w);
@@ -179,7 +179,6 @@ static inline void AssignRef(void** slot, void* v) {
     }
 }
 struct ThLayout : cSPUILayout {                      // cSPUILayout
-    void  SetReloadCallback(void* fn, void* ctx);    // 0x00810090
 };
 extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);  // 0x0082a450
 struct SFV_0082a040 { SFV_0082a040(); };              // defined in Spui/SPUIHelpers.cpp
@@ -295,7 +294,7 @@ void FeedList::FUN_006628d0()
 
 void FeedList::Shutdown() { FUN_006628d0(); }
 void FeedList::SetActive(bool v) { FUN_00662920(v); }
-void FeedList::SetHidden(bool v) { FUN_00662a90((void*)v); }
+void FeedList::SetHidden(bool v) { ExpandAllCategories((void*)v); }
 FeedCategory* FeedList::FindCategory(unsigned int id) { return (FeedCategory*)FUN_00662a40((int)id); }
 int ThFeedHlp::B(int v) { return ((FeedList*)this)->FUN_00662960((void*)v); }
 int ThFeedHlp::A(int v) { return ((FeedList*)this)->FUN_006629a0((void*)v); }
@@ -370,7 +369,7 @@ void* FeedList::FUN_00662a40(int id)
 }
 
 // @ 0x00662a90
-void FeedList::FUN_00662a90(void* arg)
+void FeedList::ExpandAllCategories(void* arg)
 {
     int n = ((int)m3c - (int)m38) >> 2;
     for (int i = 0; i < n; ++i) {
@@ -461,37 +460,99 @@ void FeedList::FUN_00662c70(void* objp)
     m11 = true;
     UpdateMouseFocus(1);
 }
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser * AssetBrowser(); }
+namespace port_0082a500 { struct ScrollFrame { void UpdateVertical(bool); }; }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc1_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual int s16();
+};
+struct il2c_vc2_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc4_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc5_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int);
+};
+struct il2c_vc6_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual void s21(int);
+};
 // @ 0x00662d70
 void cSPUIFeedList::Update()
 {
-    char* p = (char*)this;
-    if (!*(void**)(p + 0x34) || !*(void**)(p + 0x30)) return;
-    float* r = (*(float*(__thiscall*)(void*))Vslot(*(void**)(p + 0x30), 0x38))(*(void**)(p + 0x30));
-    float v[4];
-    v[0] = r[0]; v[1] = r[1]; v[2] = r[2]; v[3] = r[3];
-    SPUIHelpers_UpdateScrollFrameVertical(0);
-    void* w = *(void**)(p + 0x34);
-    float* ww = (float*)*(void**)((char*)w + 0x20);
-    int a = (*(int(__thiscall*)(void*))Vslot(ww, 0x40))(ww);
-    int b = (*(int(__thiscall*)(void*))Vslot(ww, 0x38))(ww);
-    *(float*)(p + 0x1c) = (float)(b - a);
-    void* inner = *(void**)((char*)*(void**)(p + 0x34) + 0x18);
-    float* ir = (*(float*(__thiscall*)(void*))Vslot(inner, 0x38))(inner);
-    v[2] = (ir[2] - ir[0]) + ir[0];
-    (*(void(__thiscall*)(void*, void*))Vslot(*(void**)(p + 0x30), 0x6c))(*(void**)(p + 0x30), v);
-    void* cli = *(void**)((char*)*(void**)(p + 0x34) + 0x20);
-    if (cli) {
-        int t1 = 0x96, t2 = 8;
-        void* ab = SP::AssetBrowser();
-        if (ab && *(void**)((char*)ab + 0x18)) {
-            ab = SP::AssetBrowser();
-            t1 = GetTutorialToolPrice((int)*(void**)((char*)ab + 0x18), 0x2690b86e, 0x96);
-            ab = SP::AssetBrowser();
-            t2 = GetTutorialToolPrice((int)*(void**)((char*)ab + 0x18), 0x908bbe2d, 8);
+    int v_l16[4];
+    int t1002 = (int)this;
+    if ((int)mpWinScrollClientArea != 0) {
+        int t1003 = *(int*)&mpWinScrollRoot;
+        if (t1003 != 0) {
+            int t1008 = (int)((il2c_vc0_s00662d70*)t1003)->s14();
+            (*(float*)&v_l16[0]) = *(float*)t1008;
+            (*(float*)&v_l16[1]) = *(float*)((char*)t1008 + 4);
+            (*(float*)&v_l16[2]) = *(float*)((char*)t1008 + 8);
+            (*(float*)&v_l16[3]) = *(float*)((char*)t1008 + 12);
+            ((port_0082a500::ScrollFrame*)(*(int*)&mpWinScrollClientArea))->UpdateVertical(false);
+            int t1020 = *(int*)((char*)(*(int*)&mpWinScrollClientArea) + 32);
+            mMax = (float)(((int)((il2c_vc2_s00662d70*)t1020)->s14()) - ((int)((il2c_vc1_s00662d70*)t1020)->s16()));
+            int t1040 = (int)((il2c_vc3_s00662d70*)*(int*)((char*)(*(int*)&mpWinScrollClientArea) + 24))->s14();
+            float t1043 = *(float*)t1040;
+            float t1044 = *(float*)((char*)t1040 + 8);
+            _ReadWriteBarrier();
+            (*(float*)&v_l16[2]) = (float)((t1044 - t1043) + t1043);
+            ((il2c_vc4_s00662d70*)(*(int*)&mpWinScrollRoot))->s27(((int)&v_l16));
+            int t1055 = *(int*)((char*)(*(int*)&mpWinScrollClientArea) + 32);
+            if (t1055 != 0) {
+                int t1056 = 150;
+                int t1057 = 8;
+                if ((int)SP::AssetBrowser() != 0) {
+                    if (*(int*)((char*)(int)SP::AssetBrowser() + 24) != 0) {
+                        int t1067 = *(int*)((char*)(int)SP::AssetBrowser() + 24);
+                        t1056 = (int)GetTutorialToolPrice((int)t1067, 647018606, (int)t1056);
+                        int t1074 = *(int*)((char*)(int)SP::AssetBrowser() + 24);
+                        t1057 = (int)GetTutorialToolPrice((int)t1074, (int)(-1869890003), (int)t1057);
+                    }
+                }
+                ((il2c_vc5_s00662d70*)t1055)->s19(t1056);
+                ((il2c_vc6_s00662d70*)t1055)->s21(t1057);
+            }
         }
-        (*(void(__thiscall*)(void*, int))Vslot(cli, 0x4c))(cli, t1);
-        (*(void(__thiscall*)(void*, int))Vslot(cli, 0x54))(cli, t2);
     }
 }
 
@@ -552,31 +613,52 @@ char cSPUIFeedList::DoMessage(int msg, int* data)
     return 0;
 }
 
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0140014c[];
+extern "C" unsigned char g_0140015c[];
+extern "C" unsigned char g_0140016c[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00663040 { virtual void f();  __forceinline il2c_bc0_s00663040() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00663040 { virtual void f(); int m0; __forceinline il2c_bc1_s00663040(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x00663040
 void* cSPUIFeedList::Ctor()
 {
-    char* p = (char*)this;
-    *(void* volatile*)&p[4] = vtbl_IHandlerRC;
-    *(void* volatile*)&p[8] = g_13ec458;
-    *(int* volatile*)(p + 0xc) = 0;
-    *(void**)(p + 0) = &gVtC;
-    *(void**)(p + 4) = &gVtD;
-    *(void**)(p + 8) = &gVtE;
-    *(char*)(p + 0x10) = 0;
-    *(char*)(p + 0x11) = 0;
-    *(char*)(p + 0x12) = 0;
-    *(char*)(p + 0x13) = 0;
-    *(float*)(p + 0x14) = 0.0f;
-    *(float*)(p + 0x18) = 0.0f;
-    *(float*)(p + 0x1c) = 0.0f;
-    *(void**)(p + 0x20) = 0; *(void**)(p + 0x24) = 0; *(void**)(p + 0x28) = 0;
-    *(void**)(p + 0x2c) = 0; *(void**)(p + 0x30) = 0; *(void**)(p + 0x34) = 0;
-    *(void**)(p + 0x38) = 0; *(void**)(p + 0x3c) = 0; *(void**)(p + 0x40) = 0;
-    *(void**)(p + 0x4c) = 0;
-    *(void**)(p + 0x50) = 0; *(void**)(p + 0x54) = 0; *(void**)(p + 0x58) = 0;
-    *(void**)(p + 0x5c) = 0; *(void**)(p + 0x60) = 0; *(void**)(p + 0x64) = 0;
-    *(void**)(p + 0x68) = 0;
-    return p;
+    int t1003 = (int)this;
+    ((il2c_bc0_s00663040*)((char*)t1003 + 4))->il2c_bc0_s00663040::il2c_bc0_s00663040();
+    int t1004 = 0;
+    ((il2c_bc1_s00663040*)((char*)t1003 + 8))->il2c_bc1_s00663040::il2c_bc1_s00663040(t1004);
+    *(int*)t1003 = (int)g_0140016c;
+    *(int*)((char*)t1003 + 4) = (int)g_0140015c;
+    *(int*)((char*)t1003 + 8) = (int)g_0140014c;
+    *(unsigned char*)((char*)t1003 + 16) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 17) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 18) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 19) = (unsigned char)((unsigned char)t1004);
+    *(float*)((char*)t1003 + 20) = (float)(float)0;
+    *(float*)((char*)t1003 + 24) = (float)(float)0;
+    *(float*)((char*)t1003 + 28) = (float)(float)0;
+    *(int*)((char*)t1003 + 32) = t1004;
+    *(int*)((char*)t1003 + 36) = t1004;
+    *(int*)((char*)t1003 + 40) = t1004;
+    *(int*)((char*)t1003 + 44) = t1004;
+    *(int*)((char*)t1003 + 48) = t1004;
+    *(int*)((char*)t1003 + 52) = t1004;
+    *(int*)((char*)t1003 + 56) = t1004;
+    *(int*)((char*)t1003 + 60) = t1004;
+    *(int*)((char*)t1003 + 64) = t1004;
+    *(int*)((char*)t1003 + 76) = t1004;
+    *(int*)((char*)t1003 + 80) = t1004;
+    *(int*)((char*)t1003 + 84) = t1004;
+    *(int*)((char*)t1003 + 88) = t1004;
+    *(int*)((char*)t1003 + 92) = t1004;
+    *(int*)((char*)t1003 + 96) = t1004;
+    *(int*)((char*)t1003 + 100) = t1004;
+    *(int*)((char*)t1003 + 104) = t1004;
+    return (void*)t1003;
 }
 
 struct C_005c9c30 { void Run(); };   // 0x005c9c30 vector destructor
@@ -646,24 +728,50 @@ void cSPUIFeedList::UpdateScrolling(unsigned dt)
     if (m13) { ((FeedList*)this)->FUN_00662c70(*(void**)(p + 0x50)); m13 = false; }
 }
 
+struct il2c_vc0_s00663350 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_bi_ffff_s00663350 { float m0; float m1; float m2; float m3; __forceinline il2c_bi_ffff_s00663350(float p0, float p1, float p2, float p3) { m0 = p0; m1 = p1; m2 = p2; m3 = p3; } il2c_bi_ffff_s00663350(const il2c_bi_ffff_s00663350&); };
+struct il2c_vc2_s00663350 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(float, float);
+};
+struct il2c_Vf_s00663350 { float x, y, z, w; };
 // @ 0x00663350
 void cSPUIFeedList::FUN_00663350(int param)
 {
-    if (!mpWinScrollRoot) return;
-    int n = (int)(((char*)mCatEnd - (char*)mCatBegin) >> 2);
-    float* r = (*(float*(__thiscall*)(void*))Vslot(mpWinScrollRoot, 0x38))(mpWinScrollRoot);
-    float w = r[2] - r[0];
-    float y = 0.0f;
-    for (int i = 0; i < n; ++i) {
-        ObjFeed* cat = ((ObjFeed**)mCatBegin)[i];
-        ((cSPUIFeedListCategory*)cat)->Update(param);
-        float rad = ((ObjFeed_s00ad_2810*)cat)->GetBoundingRadius();
-        float y2 = rad + y;
-        ((cSPUIFeedListCategory*)cat)->FUN_00664390(0.0f, y, w, y2);
-        y = y2;
+    il2c_Vf_s00663350 il2c_v0;
+    int t1004 = *(int*)&mpWinScrollRoot;
+    if (t1004 != 0) {
+        int t1009 = (int)((il2c_vc0_s00663350*)t1004)->s14();
+        int t1016 = ((*(int*)&mCatEnd) - *(int*)&mCatBegin) >> 2;
+        il2c_v0.y = *(float*)((char*)t1009 + 8) - *(float*)(char*)t1009;
+        int t1018 = 0;
+        il2c_v0.x = (float)0;
+        if (t1016 > 0) {
+            do {
+                int t1021 = *(int*)((char*)(*(int*)&mCatBegin) + t1018 * 4);
+                ((cSPUIFeedListCategory*)t1021)->Update((unsigned int)param);
+                il2c_v0.z = ((float)((ObjFeed_s00ad_2810*)t1021)->GetBoundingRadius());
+                float t1030 = il2c_v0.x;
+                float t1031 = il2c_v0.z;
+                il2c_v0.w = t1031 + t1030;
+                (((cSPUIFeedListCategory*)t1021)->*reinterpret_cast<void (cSPUIFeedListCategory::*)(il2c_bi_ffff_s00663350)>(&cSPUIFeedListCategory::FUN_00664390))(il2c_bi_ffff_s00663350((float)0, t1030, il2c_v0.y, t1031 + t1030));
+                t1018 = t1018 + 1;
+                il2c_v0.x = il2c_v0.w;
+            } while (t1018 < t1016);
+        }
+        ((il2c_vc2_s00663350*)(*(int*)&mpWinScrollRoot))->s29(il2c_v0.y, il2c_v0.x);
+        ((cSPUIFeedList*)this)->UpdateScrolling((unsigned int)param);
     }
-    (*(void(__thiscall*)(void*, float, float))Vslot(mpWinScrollRoot, 0x74))(mpWinScrollRoot, w, y);
-    UpdateScrolling(param);
 }
 
 // @ 0x00663680
@@ -766,7 +874,7 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
     key[2] = g_feedLayoutType_1527284;
     ((ThLayout*)*(void**)(p + 0x20))->Init(*(const EA::ResourceMan::Key*)key, true, 0x5b598fa);
     ((ThLayout*)*(void**)(p + 0x20))->SetParentWin((EA::UTFWin::IWindow*)*(void**)(p + 0x24), true, 0x5b598fa);
-    ((ThLayout*)*(void**)(p + 0x20))->SetReloadCallback((void*)&FUN_00663680, p);
+    ((cSPUILayout*)*(void**)(p + 0x20))->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&FUN_00663680, p);
     FUN_00663680(p, (int)*(void**)(p + 0x20), 1);
 
     {

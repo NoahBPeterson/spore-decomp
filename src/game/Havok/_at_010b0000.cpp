@@ -1,14 +1,11 @@
-// src/game/Havok/_at_010b0000.cpp -- migrated from slice(s) s010b48b0, s010b3b20, s010b2890, s010b22a0, s010b17a0, s010b0b50 by tools/migrate/rewrite.py
+// src/game/Havok/_at_010b0000.cpp -- migrated from slice(s) s010b48b0, s010b3b20, s010b2890, s010b17a0, s010b0b50 by tools/migrate/rewrite.py
 // Object file: Havok/_at_010b0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
 #include "hkVector4.h"
 #include <math.h>
-void _hkPoweredChain_RestoreVelocityValue(int, int, unsigned char const*, float*);  // 0x010aed40
-class hkVector8;
-struct hkPoweredChainSolverInfo;
-void _hkPoweredChain_AccumulateConstraintVelocities(hkPoweredChainSolverInfo*, hkVector8*);  // 0x010aef10
+#include "hkPoweredChain.h"
 
 // ---- items of slice s010b0b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define HK_FORCE_INLINE __forceinline
@@ -205,83 +202,7 @@ static __forceinline float jacLinearRow2(const float* A, const float* B, const f
             ((A[5] - B[5]) * M[0xd] + (B[9] * M[0x15] + A[9] * M[0x11]))) +
            ((A[4] - B[4]) * M[0xc] + (B[8] * M[0x14] + A[8] * M[0x10]));
 }
-// The Havok prebuilt library's hkVector4 is 16-byte aligned (the header's copy, re-laid for a different module, is not).
-// The UpdateLuDecomposition matrix helpers need that alignment, so use aligned stand-ins that mirror the slice here.
-class __declspec(align(16)) hkVector4_s010b_17a0 {
-public:
-    hkReal x, y, z, w;
-    HK_FORCE_INLINE hkReal& operator()(int i) { return (&x)[i]; }
-    HK_FORCE_INLINE const hkReal& operator()(int i) const { return (&x)[i]; }
-    HK_FORCE_INLINE hkVector4_s010b_17a0& operator=(const hkVector4_s010b_17a0& o) {
-        x = o.x; y = o.y; z = o.z; w = o.w; return *this;
-    }
-};
-class hkMatrix3_s010b_17a0 {
-public:
-    hkVector4_s010b_17a0 m_col0;
-    hkVector4_s010b_17a0 m_col1;
-    hkVector4_s010b_17a0 m_col2;
-    HK_FORCE_INLINE hkMatrix3_s010b_17a0& operator=(const hkMatrix3_s010b_17a0& o) {
-        m_col0 = o.m_col0; m_col1 = o.m_col1; m_col2 = o.m_col2; return *this;
-    }
-};
-class hkMatrix6_s010b_17a0 {
-public:
-    hkMatrix3_s010b_17a0 m_m[2][2];   // [row][column]
-    HK_FORCE_INLINE void setZero() {
-        hkVector4_s010b_17a0 z;
-        z.x = 0; z.y = 0; z.z = 0; z.w = 0;
-        m_m[0][0].m_col0 = z; m_m[0][0].m_col1 = z; m_m[0][0].m_col2 = z;
-        m_m[0][1].m_col0 = z; m_m[0][1].m_col1 = z; m_m[0][1].m_col2 = z;
-        m_m[1][0].m_col0 = z; m_m[1][0].m_col1 = z; m_m[1][0].m_col2 = z;
-        m_m[1][1].m_col0 = z; m_m[1][1].m_col1 = z; m_m[1][1].m_col2 = z;
-    }
-};
-struct hkPoweredChainConstraintMatrices_s010b_17a0 {
-    hkMatrix6_s010b_17a0 m_m0;
-    hkMatrix6_s010b_17a0 m_m1;
-    hkMatrix6_s010b_17a0 m_m2;     // +0x180
-    hkMatrix6_s010b_17a0 m_m3;
-    hkMatrix6_s010b_17a0 m_m4;     // +0x300
-};
 // ---- items of slice s010b17a0 end
-
-// ---- items of slice s010b22a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct GskVertex
-{
-    char   pad00[0x10];
-    hkReal m_linear[3];      // +0x10 body 0 linear velocity
-    hkReal m_pad1c;
-    hkReal m_angular[3];     // +0x20 body 0 angular velocity
-    hkReal m_pad2c;
-    hkReal m_direction[3];   // +0x30 contact direction
-    hkReal m_invMass;        // +0x3c
-};
-struct GskContactList
-{
-    char   pad00[0x04];
-    int    m_count;          // +0x04 number of contacts
-    hkReal m_weight0;        // +0x08
-    hkReal m_weight1;        // +0x0c
-    int    m_vertexIndex[1]; // +0x10 two vertex indices per contact
-};
-struct GskRow
-{
-    hkReal m_pad00[3];       // +0x00
-    hkReal m_mass;           // +0x0c
-    hkReal m_vel0[3];        // +0x10 cached velocity of the first vertex
-    hkReal m_pad1c;
-    hkReal m_vel1[3];        // +0x20 cached velocity of the second vertex
-    hkReal m_pad2c;
-    hkReal m_normal[3];      // +0x30
-    hkReal m_impulse;        // +0x3c
-};
-struct GskSolverConfig
-{
-    char   pad00[0x40];
-    hkReal m_invMassScale;   // +0x40
-};
-// ---- items of slice s010b22a0 end
 
 // ---- items of slice s010b2890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Solver { char pad[0x40]; float dt; };
@@ -406,7 +327,6 @@ struct hkPoweredChainSolverInfo {
     hkVector8* m_velocities;                            // +0x28 (numConstraints + 1 entries)
     hkVector8* m_rhs;                                   // +0x2c
 };
-void __cdecl hkPoweredChain_CalculateVelocities(int* param_1, int param_2);  // 0x010adab0
 extern "C" void hkPoweredChain_OverwriteVelocityWithExplicitImpulse(int constraintIndex, int motorIndex,
                                                                     hkPoweredChainMotorInfo_s010b_3b20* motorInfo,
                                                                     hkVector8* rhs);
@@ -900,43 +820,6 @@ extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition( int numC
     }
 }
 
-// @ 0x010b17a0
-extern "C" void hkPoweredChain_UpdateLuDecomposition(
-    int constraintIndex, int numConstraints, hkPoweredChainMotorInfo_s010b_3b20* motorInfos,
-    hkPoweredChainConstraintMatrices_s010b_3b20* matricesIn)
-{
-    hkPoweredChainConstraintMatrices_s010b_17a0* matrices =
-        (hkPoweredChainConstraintMatrices_s010b_17a0*)matricesIn;
-    hkPoweredChainMotorInfo_s010b_17a0* motorInfos17 = (hkPoweredChainMotorInfo_s010b_17a0*)motorInfos;
-
-    int start = constraintIndex - 1;
-    if (start < 0)
-        start = 0;
-
-    hkMatrix6_s010b_17a0 prevOffDiagonal;
-    hkMatrix6_s010b_17a0* prevOffDiagonalPtr;
-    if (start == 0) {
-        prevOffDiagonal.setZero();
-        prevOffDiagonalPtr = &prevOffDiagonal;
-    } else {
-        const hkMatrix6_s010b_17a0& src = matrices[start - 1].m_m4;
-        prevOffDiagonal.m_m[0][0] = src.m_m[0][0];
-        prevOffDiagonal.m_m[0][1] = src.m_m[0][1];
-        prevOffDiagonal.m_m[1][0] = src.m_m[1][0];
-        prevOffDiagonal.m_m[1][1] = src.m_m[1][1];
-        prevOffDiagonalPtr = &matrices[start - 1].m_m2;
-    }
-
-    for (int i = start; i < numConstraints; i++) {
-        hkBool_s010b_0b50 notLast;
-        notLast.m_bool = (i != numConstraints - 1) ? 1 : 0;
-        hkPoweredChain_ComputeConstraintMatrixLuDecomposition_ForOneRow(
-            notLast, (hkPoweredChainConstraintMatrices*)&matrices[i],
-            (hkPoweredChainMotorInfo*)&motorInfos17[i],
-            (hkMatrix6*)&prevOffDiagonal, (hkMatrix6**)&prevOffDiagonalPtr);
-    }
-}
-
 // @ 0x010b1bf0
 extern "C" void hkPoweredChainBuildJacobian(const hkPoweredChainBuildJacobianSpec* spec, const void* in, int* out)
 {
@@ -1080,59 +963,6 @@ extern "C" int hkPoweredChain_JacobiBuild(int dummy, const hkJacobianStream* jac
     }
 }
 
-// @ 0x010b22a0
-void __cdecl GskSolver_Iterate(const GskSolverConfig* pConfig, GskVertex* pVertices, const GskContactList* pContacts, GskRow* pRows, hkReal* pAccumulators)
-{
-    const int count = pContacts->m_count;
-    hkReal* pImpulses = (hkReal*)((char*)pRows + count * 0x3c);
-    const hkReal massScale = pContacts->m_weight0 * pConfig->m_invMassScale;
-    const hkReal dt = pContacts->m_weight1;
-
-    // ---- forward pass: solve for every contact's impulse -------------------------------
-    for (int i = 0; i < count; ++i)
-    {
-        const GskRow* pRow = &pRows[i];
-        const GskVertex* pA = &pVertices[pContacts->m_vertexIndex[2 * i]];
-        const GskVertex* pB = &pVertices[pContacts->m_vertexIndex[2 * i + 1]];
-
-        // relative velocity of the pair along the contact direction
-        hkReal relVel = 0.0f;
-        hkReal response = 0.0f;
-        for (int c = 0; c < 3; ++c)
-        {
-            hkReal dv = (pA->m_linear[c] - pRow->m_vel0[c]) -
-                        (pB->m_linear[c] - pRow->m_vel1[c]);
-            relVel += dv * pRow->m_normal[c];
-            response += (pA->m_direction[c] * massScale + pB->m_direction[c]) *
-                        (pA->m_linear[c] + pB->m_linear[c]) * dt;
-        }
-
-        // the accumulated impulse of the previous contact feeds back into this one
-        hkReal impulse = ((relVel * massScale + response) -
-                          (i > 0 ? pImpulses[i - 1] * pRow[0].m_impulse : 0.0f)) /
-                         pRow->m_impulse;
-        pImpulses[i] = impulse;
-    }
-
-    // ---- backward pass: integrate the impulses back into the vertices -------------------
-    for (int i = count - 1; i >= 0; --i)
-    {
-        GskRow* pRow = &pRows[i];
-        GskVertex* pA = &pVertices[pContacts->m_vertexIndex[2 * i]];
-        GskVertex* pB = &pVertices[pContacts->m_vertexIndex[2 * i + 1]];
-        hkReal impulse = pImpulses[i];
-
-        for (int c = 0; c < 3; ++c)
-        {
-            pA->m_linear[c] += impulse * pA->m_invMass * pRow->m_normal[c];
-            pB->m_linear[c] -= impulse * pB->m_invMass * pRow->m_normal[c];
-            pA->m_angular[c] += impulse * pA->m_direction[c] * pRow->m_vel0[c];
-            pB->m_angular[c] += impulse * pB->m_direction[c] * pRow->m_vel1[c];
-        }
-        pAccumulators[i] += impulse;
-    }
-}
-
 // @ 0x010b2890
 void* ChainSolve(Solver* solver, char* bodies, Chain* chain, float* mat, float* out)
 {
@@ -1210,7 +1040,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
         jac[2].m_angular[1].w = motorInfo.m_motors[2].m_targetVelocity + jac[2].m_angular[1].w;
     }
 
-    hkPoweredChain_CalculateVelocities((int*)&info, (int)info.m_rhs);
+    _hkPoweredChain_CalculateVelocities(&info, info.m_rhs);
 
     for (i = 0; i < info.m_numConstraints; i++) {
         for (int j = 0; j < 3; j++) {
@@ -1234,7 +1064,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
     while (constraintIndex >= 0) {
         hkPoweredChain_UpdateLuDecomposition(constraintIndex, info.m_numConstraints, info.m_motorInfo,
                                              info.m_matrices);
-        _hkPoweredChain_RestoreVelocityValue(constraintIndex, motorIndex, (unsigned char const*)&info, (float*)info.m_rhs);
+        _hkPoweredChain_RestoreVelocityValue(constraintIndex, motorIndex, &info, info.m_rhs);
         _hkPoweredChain_AccumulateConstraintVelocities(&info, info.m_velocities);
         constraintIndex = -1;
         motorIndex = -1;
@@ -1912,7 +1742,7 @@ struct hkSolverElemTemp_s010b8b30 { float m_impulseApplied; };
 
 // ---- out-of-line callees / globals (relocations, masked) ----
 extern hkUint8 g_hkSolverKeycodeChecked;                 // 0x016e5180
-extern hkVector4 g_hkKeyframedGravity;                   // 0x016e42d0 (hkVector4 constant)
+extern "C" hkVector4 hkVector4_zero;                   // 0x016e42d0 (hkVector4 constant)
 char hkSolverCheckKeycode(int unused);                   // 0x010bfbe0
 // Chain solvers (cdecl, 5 args): 0x010b22a0 / 0x010b2890 / 0x010b3b20.
 void hkSolveStiffSpringChain(const hkSolverInfo_s010b8b30& info, hkVelocityAccumulator_s010b8b30* accums,
@@ -2676,7 +2506,7 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				}
 				else if (type == hkVelocityAccumulator_s010b8b30::HK_KEYFRAMED_RIGID_BODY)
 				{
-					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, g_hkKeyframedGravity, lastStep, finalScale);
+					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, hkVector4_zero, lastStep, finalScale);
 					acc++;
 				}
 				else if (type == hkVelocityAccumulator_s010b8b30::HK_END)
@@ -2765,61 +2595,11 @@ struct hkSimpleConstraintWork_s010bee60
 	hkReal m_friction;      // +0x20
 };
 
-// @ 0x010bf620
-// The relative velocity stored in relVel is first rotated by the direction frame (body[0] m_IinvRxR
-// rows, offsets 0x30/0x40/0x50 etc.), scaled by each body's invMass, and folded into the linear
-// impulse/velocity; then each body's m_IinvRxR is applied to the impulse and the reaction is folded
-// into the angular part (indices 4..6 = the +0x10/+0x14/+0x18 slots).
-void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw,
-                                         const float* relVel,
-                                         float* impulse,
-                                         float* velocity)
-{
-	const hkSimpleConstraintInfo_s010bee60& info = *(const hkSimpleConstraintInfo_s010bee60*)infoRaw;	// ---- block at 0xe0 (m_directions) applied to relVel -> d (row-major transform) ----
-	const float vx = relVel[0], vy = relVel[1], vz = relVel[2];
-	const hkMatrix3_s010bee60& dir = info.m_directions;
-	float d0 = vx * dir.c[0].x + vy * dir.c[1].x + vz * dir.c[2].x;
-	float d1 = vx * dir.c[0].y + vy * dir.c[1].y + vz * dir.c[2].y;
-	float d2 = vx * dir.c[0].z + vy * dir.c[1].z + vz * dir.c[2].z;
-
-	const float a = info.m_body[0].m_invMass;
-	impulse[0] = d0 * a + impulse[0];
-	impulse[1] = d1 * a + impulse[1];
-	impulse[2] = d2 * a + impulse[2];
-	impulse[3] = a * 0.0f + impulse[3];
-
-	const float b = info.m_body[1].m_invMass;
-	velocity[0] = velocity[0] - d0 * b;
-	velocity[1] = velocity[1] - d1 * b;
-	velocity[2] = velocity[2] - d2 * b;
-	velocity[3] = velocity[3] - b * 0.0f;
-
-	// ---- body[0] m_IinvRxR (0x30..0x58) applied to relVel, accumulated into impulse[4..6] ----
-	const hkMatrix3_s010bee60& r0 = info.m_body[0].m_IinvRxR;
-	float e0 = vx * r0.c[0].x + vy * r0.c[1].x + vz * r0.c[2].x;
-	float e1 = vx * r0.c[0].y + vy * r0.c[1].y + vz * r0.c[2].y;
-	float e2 = vx * r0.c[0].z + vy * r0.c[1].z + vz * r0.c[2].z;
-	impulse[4] = e0 + impulse[4];
-	impulse[5] = e1 + impulse[5];
-	impulse[6] = e2 + impulse[6];
-
-	// ---- body[1] m_IinvRxR (0xa0..0xc8) applied to relVel, subtracted from velocity[4..6] ----
-	const hkMatrix3_s010bee60& r1 = info.m_body[1].m_IinvRxR;
-	float f0 = vx * r1.c[0].x + vy * r1.c[1].x + vz * r1.c[2].x;
-	float f1 = vx * r1.c[0].y + vy * r1.c[1].y + vz * r1.c[2].y;
-	float f2 = vx * r1.c[0].z + vy * r1.c[1].z + vz * r1.c[2].z;
-	velocity[4] = velocity[4] - f0;
-	velocity[5] = velocity[5] - f1;
-	velocity[6] = velocity[6] - f2;
-
-	impulse[7] = 0.0f;
-	velocity[7] = 0.0f;
-	impulse[3] = 0.0f;
-	velocity[3] = 0.0f;
-}
-// 0x010bf800 hkSimpleConstraintUtil_getPointVelocity (its /vc71 source stays in match/slices/s010bee60/s010bee60_g7.cpp)
-void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4_s010bee60* velocityA,
-                                             const hkVector4_s010bee60* velocityB, hkVector4_s010bee60& out);
+// 0x010bf620 hkSimpleConstraintUtil_applyImpulse (defined in _at_010b0000_vc71.cpp)
+void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw, const float* impulseRaw, float* velocityA, float* velocityB);
+// 0x010bf800 hkSimpleConstraintUtil_getPointVelocity (defined in _at_010b0000_vc71.cpp)
+void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4* velocityA,
+                                             const hkVector4* velocityB, hkVector4& out);
 
 // @ 0x010bf980
 float hkSimpleConstraintUtil_Collide(const float* m,
@@ -2828,7 +2608,7 @@ float hkSimpleConstraintUtil_Collide(const float* m,
                                      float* sb)
 {
 	__declspec(align(16)) hkVector4_s010bee60 rel4;
-	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo_s010bee60*)m, (const hkVector4_s010bee60*)sa, (const hkVector4_s010bee60*)sb, *(hkVector4_s010bee60*)&rel4.x);
+	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo_s010bee60*)m, (const hkVector4*)sa, (const hkVector4*)sb, *(hkVector4*)&rel4.x);
 	float* rel = &rel4.x;
 
 	if (rel[0] > work.m_separation)

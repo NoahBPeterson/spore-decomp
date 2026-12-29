@@ -17,8 +17,14 @@
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?GetTrayName@cSPEditorVerbIconTray_s005e_5d40@SP@@QAE?AVwstring@eastl@@H@Z  005e6a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?GetTrayDescription@cSPEditorVerbIconTray_s005e_5d40@SP@@QAE?AVwstring@eastl@@XZ  005e6ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?CheckMessage@cSPEditorVerbIconTray_s005e_6b40@SP@@QAE_NPAVIWindow_s005e_6b40@UTFWin@EA@@PAX@Z  005e6fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ??0VerbByteVector@SP@@QAE@IABEABUVerbByteAllocator@1@@Z  005e7390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?SetBaseStat@cSPEditorVerbIconTray@SP@@UAEXM@Z  005e75c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?Resize@?$IconVector@V?$AutoRefCount_s005e_7830@VcSPEditorVerbIcon_s005e_7830@SP@@@EA@@@SP@@QAEXI@Z  005e77e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?Init@cSPEditorVerbIconTray_s005e_7830@SP@@QAEXPAVIWindow_s005e_7830@UTFWin@EA@@VKey_s005e_7830@ResourceMan@5@I_NH@Z  005e7830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?Shutdown@cSPEditorVerbIconTray_s005e_7830@SP@@QAEXXZ  005e76b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?Update@cSPEditorVerbIconTray_s005e_7830@SP@@QAE_NI@Z  005e71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?SetLevelText@cSPEditorVerbIconTray_s005e_7830@SP@@QAEXM@Z  005e7030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?LayoutTray@cSPEditorVerbIconTray_s005e_5d40@SP@@UAEXXZ  005e6400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?SetVerbIconList@cSPEditorVerbIconTray_s005e_8470@SP@@QAEXABV?$vector@PAVcSPEditorVerbIconData_s005e_8470@SP@@Vallocator@eastl@@@eastl@@@Z  005e8470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?FUN_005e8130@cSPEditorVerbIconTray_s005e_7830@SP@@QAEPAVcSPEditorVerbIcon_s005e_7830@2@HPAVcSPVerbIconLayout@2@@Z  005e8130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?DoMessage@cSPEditorVerbIconTray_s005e_6b40@SP@@QAEXPAVIWindow_s005e_6b40@UTFWin@EA@@@Z  005e6b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

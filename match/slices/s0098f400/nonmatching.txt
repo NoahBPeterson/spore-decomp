@@ -12,7 +12,6 @@
 
 
 
-0098fd20  ?FUN_0098fd20@UTFWinControls@EA@@YIXPAUWinTreeView@12@PAX@Z   747 vs 693 bytes, 671 diff UpdateScrollbars.  Both scrollbar slots: visibility mode test (==2, or ==1 with extent compare), vtable-0x7c SetFlag, CalculateVisibleArea, the four-float rect built from +0xa0/+0x98/+0xa4/+0x9c with the cross-slot float subtracted, vtable-0x60 rect, 0x34/0x3c/0x4c range calls, 0x100 visibility query and the 0x24 restore.  The mEnabled slots are now read as the plain ints retail loads (`mov eax,[esi+0x310]`, not cvttss2si).  Residual is the same frame/register scheduling gap as the other float-heavy functions (our rect lives at [esp+8..] with push edi, retail's at [esp+0x10..] with push ebx), not a semantic difference.
 
 
 

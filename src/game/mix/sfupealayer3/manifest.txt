@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/mix/sfupealayer3.cpp  _SFILTER_unpackealayer3init  01141f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

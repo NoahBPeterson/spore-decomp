@@ -4,11 +4,16 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?Construct@SlotMessage@@QAEPAU1@I@Z  00421c80  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?Set@Holder@@QAEXII@Z  00421e80  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?assign@?$basic_string@_WVallocator@eastl@@@eastl@@QAEAAV12@PB_W0@Z  00423650  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?Find@WString@@QAEIPB_WII@Z  00423700  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?FreeBuffer@WString@@QAEXXZ  004237d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?AllocateSelf@WString@@QAEXPB_W0@Z  00423820  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?ReleaseHeap@Elem24@@QAEXXZ  00429300  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?resize@?$basic_string@_WVallocator@eastl@@@eastl@@QAEXI@Z  00429520  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?Append@WStr_s0042_92a0@@QAEPAU1@PBG0@Z  00429580  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?AllocateSelf@WStr_s0042_92a0@@QAEXI@Z  00429760  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?WSearch@@YAPAGPAG000@Z  004297f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?erase@WString_s0042_dee0@@QAEPA_WPA_W0@Z  0042e2f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?reserve@WString_s0042_dee0@@QAEXI@Z  0042e610  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SetCapacity@WString_s0042_f160@@QAEXI@Z  0042f360  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SprintfCore@Str@@QAEPAU1@PBDPAX@Z  0045de10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?BuildMatrix@@YA?AURowMatrix_s0045eac0@@ABU1@PAX@Z  0045eac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -75,3 +80,10 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_0045daa0@@YAHHHH@Z  0045daa0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?PreRotateX@cTransform_s005a2600@Swarm@EA@@QAEXM@Z  005a2d90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ??0Cam@@QAE@PAUcPropertyList_s005a2600@@@Z  005a3220  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?SetupTooltip@cSPEditorVerbIcon_s00599c40@@QAEXHI@Z  00599c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?UpdateTransform@Cam@@QAEXPAUcTransform_s005a2600@Swarm@EA@@@Z  005a3080  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?resize@DStr_s0045_df90@@QAEXI@Z  0045ebd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?Command@Cam@@QAEXHMM@Z  005a2c00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?Compact@Skel@@QAEXXZ  0045bc80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?WriteInvBindPose@@YAXHPBDPBXI@Z  0045d060  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?WriteNode@@YAXHPAPADPAHPAUMatrix44_s0045d2c0@@IHH@Z  0045d3e0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

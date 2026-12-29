@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00961fc0 193 complete window-proc/child-add path; two Win::RecomputeFlags calls (0x9613e0) as in the card. ours=254B vs orig=316B (the original inlines more of the tree walk). equiv UNSUPPORTED: the original cannot execute under the harness (fault(read)=371 of 400).
 00962840 54 complete Window::ChildAdd: cGetChildWindowCache::Remove(0x9625f0) first, window-adjusted obj, list splice at self+0x38, then either the notify hooks or vtable-slot-0x38(self, obj+4). Fixed this session: the vtable call was passing obj+0xc, the original pushes the adjusted window +4. equiv WEAK: 130 valid inputs, 75.0% coverage.

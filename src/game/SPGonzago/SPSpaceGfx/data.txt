@@ -1,1 +1,2 @@
 01485720 kOne
+016df344 kZeroVector

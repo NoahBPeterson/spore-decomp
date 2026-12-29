@@ -9,6 +9,7 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cViewer.h"
+#include "cSPVector2.h"
 #include "SP/cRenderTargetRectID.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/graphics/Raster.h"
@@ -54,7 +55,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 inline void  operator delete(void*, void*) {}
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
-inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f47410
 
 namespace EA {
 namespace ArgScript {
@@ -71,7 +72,7 @@ namespace graphics {
 class RasterReceiver {
 public:
     unsigned int D3D9GetMipLevelSize(unsigned char level);  // 0x011f0000
-    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);  // 0x011f0440
+    int FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level);  // 0x011f0440
 };
 }
 }
@@ -236,17 +237,6 @@ struct PageInfo {
     int AllocRect(void* a, void* b);  // 0x007b1e70
 };
 
-struct RTTRec3c {
-    void* f00;
-    int f04, f08, f0c, f10;
-    void* f14;
-    int f18, f1c, f20, f24, f28, f2c, f30, f34;
-    void* f38;
-    void Init();  // 0x007b00d0
-    RTTRec3c() { Init(); }
-    ~RTTRec3c();  // 0x0076e2c0
-};
-
 struct Rec3c {
     void* m00;
     int m04, m08, m0c, m10;
@@ -284,12 +274,14 @@ struct BigVec {
     void Insert(BigRec3c* position, BigRec3c* value);  // 0x0076edf0
 };
 
+struct FlagHolder { uint8_t IsSet(); };   // 0x007ae960
 struct PageVec {
     PageInfo* mBegin;
     PageInfo* mEnd;
     PageInfo* mCap;
     int size() const { return (int)(mEnd - mBegin); }
     PageInfo& operator[](int i) { return mBegin[i]; }
+    __forceinline bool empty() const { return mBegin == mEnd; }
     PageInfo* erase(PageInfo* first, PageInfo* last);              // 0x0076ed90
     void AppendPage(void* rec);                                    // 0x0076efd0
 };
@@ -354,10 +346,18 @@ struct RectClearHolder {
 
 struct RTTBase0_s0076f210 { virtual void b0(); };                     // +0x00 vptr
 struct RTTListener_s0076f210 { virtual void l0(); char mField08[8]; }; // +0x04 vptr, mField08 +0x08
+struct RTTRect { int mPage; int mSlot; };
 struct cRTTManager : RTTBase0_s0076f210, RTTListener_s0076f210 {
     bool mInitialized;            // +0x10
     int32_t mDefaultResolution;   // +0x14
     PageVec mTexturePages;        // +0x18
+
+    PageVec& GetPages() { return mTexturePages; }
+    uint16_t GetPageWidth(uint16_t i) { return (uint16_t)mTexturePages[i].mA; }
+    uint16_t GetPageHeight(uint16_t i) { return (uint16_t)mTexturePages[i].mB; }
+    uint16_t GetPageType(uint16_t i) { return (uint16_t)mTexturePages[i].mC; }
+    uint16_t GetPageRefCount(uint16_t i) { return (uint16_t)mTexturePages[i].mRefCount; }
+    uint8_t IsPageUsed(uint16_t i) { return ((FlagHolder*)&mTexturePages[i])->IsSet(); }
 
     bool ReleasePage(int index, void* arg);                                  // 0x0076d9e0
     void* GetTextureHandle(int i, int);                                      // 0x0076db40
@@ -372,7 +372,7 @@ struct cRTTManager : RTTBase0_s0076f210, RTTListener_s0076f210 {
     bool AllocateNewPage(int pageId, int w, int h, int depth, void* page);   // 0x0076e110
     bool RTTCheatInit();                                                     // 0x0076f050
     bool Shutdown();                                                         // 0x0076f210
-    void RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, int a7, int a8);  // 0x0076f280
+    RTTRect RTTBigJob(int width, int height, int format, uint32_t flags, int pageId, int border);  // 0x0076f280
 };
 
 struct E28 {
@@ -399,7 +399,7 @@ struct PrepOwner {
     virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
     virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
     virtual void p8();
-    virtual void Prepare(int idx, void* a, unsigned short* o0, unsigned short* o1,
+    virtual void Prepare(SP::cRenderTargetRectID rect, unsigned short* o0, unsigned short* o1,
                          unsigned short* o2, unsigned short* o3);  // +0x24
 };
 
@@ -420,7 +420,7 @@ struct SnapshotWrap {
     E28Vec mJobs;                 // +0x88
 
     void Teardown(int a, int b, int c, int d);                              // 0x0076d970
-    void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag);  // 0x0076da50
+    void Effects_PrepareRender(SP::cRenderTargetRectID rect, PrepOut* out, bool flag);  // 0x0076da50
 };
 
 struct Holder { void* m00[3]; SP::cViewer* mSub; };
@@ -467,19 +467,12 @@ struct MsgSrv {
     virtual void Send(RTTListener_s0076f210* base, int id, int val);  // +0x2c
 };
 
-struct RTTPageRecDump {
-    char pad00[0x28];
-    uint16_t mType; uint16_t mWidth; uint16_t mHeight; uint16_t mAllocs;
-    char pad36[6];
-};
 struct RTTPageHolder {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
     virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
     virtual void s12(); virtual void s13(); virtual void s14();
     virtual void Release();  // +0x3c
-    RTTPageRecDump* mBegin;  // +0x18
-    RTTPageRecDump* mEnd;    // +0x1c
 };
 
 struct cRTTCheat : cCommandBase {
@@ -490,7 +483,6 @@ struct cRTTCheat : cCommandBase {
     virtual void Execute(cArguments* args);  // 0x0076eb00
 };
 
-struct FlagHolder { unsigned char IsSet() const; };
 int __cdecl RasterFormatSize(int width, int height, int format);  // 0x0076d820
 __declspec(noinline) int __cdecl CopyBigRecRange(BigRec* first, BigRec* last, BigRec* out);  // 0x0076e840
 __declspec(noinline) Rec3c* __cdecl DestroyRecRange(Rec3c* first, Rec3c* last, Rec3c* out);  // 0x0076e320
@@ -568,32 +560,43 @@ PageRecord* __fastcall CopyCtorPageRecord(PageRecord* self, int /*unused*/, cons
     return self;
 }
 
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x0076d9e0
 bool cRTTManager::ReleasePage(int index, void* arg)
 {
-    if (index >= 0 && index < (int)(mTexturePages.mEnd - mTexturePages.mBegin)) {
-        PageInfo* p = mTexturePages.mBegin + index;
-        if (p->mRefCount > 0) {
-            ((::C20Obj*)p)->Reap((int)(arg));
-            --p->mRefCount;
-            return true;
+    bool t1034;
+    if ((int)(hs_bind(index)) >= 0) {
+        if ((int)index < ((((int)(*(int*)((char*)this + 28))) - *(int*)((char*)this + 24)) / 60)) {
+            int t1019 = ((int)(*(volatile int*)((char*)this + 24))) + ((int)(((int)(((int)index * 16) - (int)index)) * 4));
+            if (*(int*)((char*)t1019 + 52) <= 0) {
+                t1034 = false;
+                return t1034;
+            }
+            ((C20Obj*)t1019)->Reap((int)arg);
+            int t1026 = (int)index;
+            *(int*)((char*)(((int)(*(int*)((char*)this + 24)))) + (((int)((t1026 * 16) - (int)index)))*4 + 52) -= 1;
+        } else {
+            t1034 = false;
+            return t1034;
         }
+    } else {
+        t1034 = false;
+        return t1034;
     }
-    return false;
+    return true;
 }
 
 // @ 0x0076da50
-void SnapshotWrap::Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag)
+void SnapshotWrap::Effects_PrepareRender(SP::cRenderTargetRectID rect, PrepOut* out, bool flag)
 {
-    SceneRec3c* rec = &mSceneArray[idx];
-    JobItem* item = rec->mItem;
+    JobItem* item = mSceneArray[rect.mPageID].mItem;
     if ((item->mFlags & 1) == 0) {
         GetRTTResolver()->Resolve((RTTTexRef*)item);
     }
     out->m40 = item->m0;
     if (flag) {
         unsigned short q0, q1, q2, q3;
-        ((PrepOwner*)this)->Prepare(idx, a, &q0, &q1, &q2, &q3);
+        ((PrepOwner*)this)->Prepare(rect, &q0, &q1, &q2, &q3);
         out->m78 = q0;
         out->m7c = q1;
         out->m80 = q2;
@@ -625,22 +628,29 @@ bool __stdcall OnCaptureMessage(int msgId, void* payload)
 // @ 0x0076db40
 void* cRTTManager::GetTextureHandle(int i, int)
 {
-    if (i < 0 || i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return 0;
-    PageInfo* p = mTexturePages.mBegin + i;
-    if (p->mRefCount <= 0) return 0;
-    RTTTexRef* t = (RTTTexRef*)p->mTexture;
+    if (i < 0 || i >= mTexturePages.size()) return 0;
+    const PageInfo& page = mTexturePages[i];
+    if (page.mRefCount <= 0) return 0;
+    RTTTexRef* t = (RTTTexRef*)page.mTexture;
     if (!(t->mFlags & 1))
         GetRTTResolver()->Resolve(t);
     return t->mRaster;
 }
 
+struct il2c_vr_s0076dbb0 { __forceinline int d4_s0076dbb0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0076dbb0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0076dbb0
 void* cRTTManager::GetTexture(int i, int)
 {
-    if (i < 0) return 0;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return 0;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return 0;
-    return mTexturePages.mBegin[i].mTexture;
+    int t1004;
+    if ((int)i >= 0) {
+        if ((int)i < ((((il2c_vr_s0076dbb0*)((char*)this + 24))->d4_s0076dbb0()) / 60)) {
+            int t1019 = *(int*)((char*)this + 24) + ((((int)i * 16) - (int)i) * 4);
+            if (*(int*)((char*)t1019 + 52) > 0) {
+                return (void*)*(int*)((char*)t1019 + 56);
+            }
+        }
+    }
+    return (void*)0;
 }
 
 struct SpriteRect { int left, top, right, bottom; SpriteRect() {} SpriteRect(int l, int t, int r, int b) : left(l), top(t), right(r), bottom(b) {} SpriteRect& operator=(const SpriteRect& x) { left = x.left; top = x.top; right = x.right; bottom = x.bottom; return *this; } };
@@ -659,27 +669,44 @@ bool cRTTManager::GetRect(int i, int sub, int* out)
     return false;
 }
 
+struct il2c_vr_s0076dc70 { __forceinline int d4_s0076dc70() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0076dc70() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0076dc70
 bool cRTTManager::GetRectSizes(int i, int sub, int* a, int* b, int* c, int* d)
 {
-    if (i < 0) return false;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return false;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return false;
-    int* src = (int*)((char*)mTexturePages.mBegin[i].mData + sub * 0x20);
-    *a = src[0]; *b = src[1]; *c = src[2] - src[0]; *d = src[3] - src[1];
-    return true;
+    int t1004;
+    if ((int)i >= 0) {
+        if ((int)i < ((((il2c_vr_s0076dc70*)((char*)this + 24))->d4_s0076dc70()) / 60)) {
+            int t1018 = *(int*)((char*)this + 24) + ((((int)i * 16) - (int)i) * 4);
+            if (*(int*)((char*)t1018 + 52) > 0) {
+                int t1022 = ((int)sub * 32) + *(int*)t1018;
+                int t1023 = *(int*)t1022;
+                int t1024 = *(int*)((char*)t1022 + 4);
+                int t1025 = *(int*)((char*)t1022 + 8);
+                int t1026 = *(int*)((char*)t1022 + 12);
+                *(int*)(char*)a = t1023;
+                *(int*)(char*)b = t1024;
+                *(int*)(char*)c = (t1025 - t1023);
+                *(int*)(char*)d = (t1026 - t1024);
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x0076dcf0
 bool cRTTManager::GetAB(int i, int, int* a, int* b)
 {
-    if (i >= 0 && i < (int)(mTexturePages.mEnd - mTexturePages.mBegin)) {
-        _ReadWriteBarrier();
-        if (mTexturePages.mBegin[i].mRefCount > 0) {
-            *a = mTexturePages.mBegin[i].mA;
-            _ReadWriteBarrier();
-            *b = mTexturePages.mBegin[i].mB;
-            return true;
+    if ((int)i >= 0) {
+        int t1013 = (*(int*)((char*)this + 28) - *(int*)((char*)this + 24)) / 60;
+        if ((int)i < t1013) {
+            int t1019 = (((int)i * 16) - (int)i) * 4;
+            int t1020 = ((int)(*(int*)((char*)this + 24))) + t1019;
+            if (*(int*)((char*)(((int)(((int)(*(int*)((char*)this + 24))) + t1019))) + 52) > 0) {
+                *(int*)(char*)a = (int)(((int)(*(int*)((char*)t1020 + 44))));
+                *(int*)(char*)b = (int)(((int)(*(int*)((char*)t1019 + ((int)(*(int*)((char*)this + 24))) + 48))));
+                return true;
+            }
         }
     }
     return false;
@@ -696,38 +723,68 @@ bool cRTTManager::FillSprite(int i, int a, int b)
     return true;
 }
 
+struct il2c_vr_s0076ddb0 { __forceinline int d4_s0076ddb0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0076ddb0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0076ddb0
 bool cRTTManager::FindPage(int a, int b, int c, int* out)
 {
-    unsigned count = (unsigned)(mTexturePages.mEnd - mTexturePages.mBegin);
-    unsigned idx = 0;
-    if (count != 0) {
-        PageInfo* p = mTexturePages.mBegin;
+    int t1003;
+    int t1012 = (((il2c_vr_s0076ddb0*)((char*)this + 24))->d4_s0076ddb0()) / 60;
+    int t1014 = 0;
+    if (t1012 != 0) {
+        int t1019 = ((int)(*(int*)((char*)this + 24))) + 44;
         do {
-            if (p->mRefCount == 0 && p->mA == a && p->mB == b && p->mC == c) {
-                *out = idx;
+            if (*(int*)((char*)t1019 + 8) == 0 && (*(int*)t1019 == (int)a && (*(int*)((char*)t1019 + 4) == (int)b && *(int*)((char*)t1019 - 4) == (int)c))) {
+                *(int*)(char*)out = t1014;
                 return true;
             }
-            ++idx;
-            ++p;
-        } while (idx < count);
+            t1014 = t1014 + 1;
+            t1019 = t1019 + 60;
+        } while ((unsigned int)t1014 < t1012);
     }
     return false;
 }
 
+struct il2c_it { int p; };
+struct il2c_rv { int p; il2c_rv(int q) : p(q) {} };
 // @ 0x0076de20
-extern "C" PageRecord* __cdecl UninitCopyPageRecords(PageRecord** out, PageRecord* first, PageRecord* last, PageRecord* dst) throw(...)
+extern "C" il2c_rv __cdecl UninitCopyPageRecords(il2c_it a8, il2c_it a12, int a16) throw(...)
 {
-    *out = dst;
-    if (first != last) {
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    unsigned char t1011;
+    il2c_rv il2c_r(a16);
+    if (a8.p != (int)(a12.p)) {
         do {
-            if (dst) *dst = *first;
-            ++first;
-            ++dst;
-        } while (first != last);
-        *out = dst;
+            if (il2c_r.p != (int)0) {
+                int il2c_t = il2c_r.p;
+                int il2c_s = a8.p;
+                t1004 = (int)(*(int*)((char*)(il2c_s)));
+                *(int*)((char*)(il2c_t)) = (int)(t1004);
+                t1005 = (int)(*(int*)((char*)(il2c_s) + 4));
+                *(int*)((char*)(il2c_t) + 4) = (int)(t1005);
+                t1006 = (int)(*(int*)((char*)(il2c_s) + 8));
+                *(int*)((char*)(il2c_t) + 8) = (int)(t1006);
+                t1007 = (int)(*(int*)((char*)(il2c_s) + 12));
+                *(int*)((char*)(il2c_t) + 12) = (int)(t1007);
+                t1008 = (int)(*(int*)((char*)(il2c_s) + 16));
+                *(int*)((char*)(il2c_t) + 16) = (int)(t1008);
+                t1009 = (int)(*(int*)((char*)(il2c_s) + 20));
+                *(int*)((char*)(il2c_t) + 20) = (int)(t1009);
+                t1010 = (int)(*(int*)((char*)(il2c_s) + 24));
+                *(int*)((char*)(il2c_t) + 24) = (int)(t1010);
+                t1011 = (unsigned char)(*(unsigned char*)((char*)(il2c_s) + 28));
+                *(unsigned char*)((char*)(il2c_t) + 28) = (unsigned char)(t1011);
+            }
+            a8.p = (int)(a8.p + (int)32);
+            il2c_r.p = (int)(il2c_r.p + (int)32);
+        } while (a8.p != (int)(a12.p));
     }
-    return (PageRecord*)out;
+    return il2c_r;
 }
 
 // @ 0x0076de80
@@ -808,21 +865,31 @@ void cRTTManager::CaptureJob(int* out)
     ((JobSink_0076dee0*)Renderer_0067dd50())->Post(job->GetId(), 0, &message);
 }
 
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+static inline cSPVector2 operator/(const cSPVector2& v, const float& divisor)
+{
+    const float scale = 1.0f / divisor;
+    return cSPVector2(v.x * scale, v.y * scale);
+}
+
+// The rectangle's corners in texture coordinates: the first pair over the page's width, the second over its height.
 // @ 0x0076e040
 bool cRTTManager::GetScaledRect(int i, int sub, float* a, float* b)
 {
-    if (i < 0) return false;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return false;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return false;
-    PageInfo* p = mTexturePages.mBegin + i;
-    int* src = (int*)((char*)p->mData + sub * 0x20);
-    float sx = 1.0f / (float)p->mA;
-    float sy = 1.0f / (float)p->mB;
-    a[0] = sx * (float)src[0];
-    a[1] = sx * (float)src[1];
-    b[0] = sy * (float)src[2];
-    b[1] = sy * (float)src[3];
-    return true;
+    if (i >= 0 && i < mTexturePages.size()) {
+        const PageInfo& page = mTexturePages[i];
+        if (page.mRefCount > 0) {
+            const SpriteRect rect = ((const SpriteSlot*)page.mData)[sub].mRect;
+            const cSPVector2 first = cSPVector2(rect.left, rect.top) / (float)page.mA;
+            a[0] = first.x;
+            a[1] = first.y;
+            const cSPVector2 second = cSPVector2(rect.right, rect.bottom) / (float)page.mB;
+            b[0] = second.x;
+            b[1] = second.y;
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x0076e110
@@ -993,29 +1060,85 @@ int __cdecl CopyBigRecRange(BigRec* first, BigRec* last, BigRec* out)
     return (int)(size_t)out;
 }
 
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+struct C_0076e4b0_s0076e900 { void FUN_0076e4b0(unsigned int); };
 // @ 0x0076e900
 void* __cdecl CopyBigRecRange2(void* first_, void* last_, void* out_)
 {
-    BigRec* first = (BigRec*)first_;
-    BigRec* last = (BigRec*)last_;
-    BigRec* out = (BigRec*)out_;
-    for (; first != last; ++first, ++out)
-        *out = *first;
-    return out;
+    int t1023, t1027, t1029, t1032, t1034, t1036;
+    if ((*(int*)&first_) != (int)last_) {
+        do {
+            ((C_0076e4b0_s0076e900*)(((int)((*(int*)&out_)))))->FUN_0076e4b0((unsigned int)((*(int*)&first_)));
+            ((FloatVec*)(((int)((*(int*)&out_) + 20))))->operator=(*(FloatVec const*)(((int)((*(int*)&first_) + 20))));
+            *(int*)((char*)((*(int*)&out_)) + 40) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 40))));
+            *(int*)((char*)((*(int*)&out_)) + 44) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 44))));
+            *(int*)((char*)((*(int*)&out_)) + 48) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 48))));
+            *(int*)((char*)((*(int*)&out_)) + 52) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 52))));
+            int t1020 = *(int*)((char*)((*(int*)&first_)) + 56);
+            int t1021 = *(int*)((char*)((*(int*)&out_)) + 56);
+            if (t1020 != t1021) {
+                if (t1020 != 0) {
+                    _InterlockedIncrement((long volatile*)(((int)(t1020 + 8))));
+                }
+                *(int*)((char*)((*(int*)&out_)) + 56) = t1020;
+                if (t1021 != 0) {
+                    int t1025 = t1021 + 8;
+                    _InterlockedDecrement((long volatile*)(t1025));
+                    if (((int)_InterlockedExchangeAdd((long volatile*)(t1025), 0)) < 1) {
+                        _InterlockedIncrement((long volatile*)(t1025));
+                    } else {
+                        _InterlockedExchangeAdd((long volatile*)(t1025), 0);
+                    }
+                }
+            }
+            (*(int*)&first_) = (int)((*(int*)&first_) + 60);
+            (*(int*)&out_) = (int)((*(int*)&out_) + 60);
+        } while ((*(int*)&first_) != (int)last_);
+    }
+    return (void*)((int)((*(int*)&out_)));
 }
 
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+struct C_0050d4e0_s0076e9b0 { void FUN_0050d4e0(unsigned int); };
+struct C_0076e4b0_s0076e9b0 { void FUN_0076e4b0(unsigned int); };
 // @ 0x0076e9b0
 void* __cdecl CopyBigRecRangeBack(void* first_, void* last_, void* out_)
 {
-    BigRec* first = (BigRec*)first_;
-    BigRec* last = (BigRec*)last_;
-    BigRec* out = (BigRec*)out_;
-    while (first != last) {
-        --first;
-        --out;
-        *out = *first;
+    int t1023, t1027, t1029, t1032, t1034, t1036;
+    if ((*(int*)&last_) != (int)first_) {
+        do {
+            (*(int*)&last_) = (int)((*(int*)&last_) - 60);
+            (*(int*)&out_) = (int)((*(int*)&out_) - 60);
+            ((C_0076e4b0_s0076e9b0*)(((int)((*(int*)&out_)))))->FUN_0076e4b0((unsigned int)((*(int*)&last_)));
+            ((FloatVec*)((C_0050d4e0_s0076e9b0*)(((int)((*(int*)&out_) + 20)))))->operator=(*(FloatVec const*)(((int)((*(int*)&last_) + 20))));
+            *(int*)((char*)((*(int*)&out_)) + 40) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 40))));
+            *(int*)((char*)((*(int*)&out_)) + 44) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 44))));
+            *(int*)((char*)((*(int*)&out_)) + 48) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 48))));
+            *(int*)((char*)((*(int*)&out_)) + 52) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 52))));
+            int t1020 = *(int*)((char*)((*(int*)&last_)) + 56);
+            int t1021 = *(int*)((char*)((*(int*)&out_)) + 56);
+            if (t1020 != t1021) {
+                if (t1020 != 0) {
+                    _InterlockedIncrement((long volatile*)(((int)(t1020 + 8))));
+                }
+                *(int*)((char*)((*(int*)&out_)) + 56) = t1020;
+                if (t1021 != 0) {
+                    int t1025 = t1021 + 8;
+                    _InterlockedDecrement((long volatile*)(t1025));
+                    if (((int)_InterlockedExchangeAdd((long volatile*)(t1025), 0)) < 1) {
+                        _InterlockedIncrement((long volatile*)(t1025));
+                    } else {
+                        _InterlockedExchangeAdd((long volatile*)(t1025), 0);
+                    }
+                }
+            }
+        } while ((*(int*)&last_) != (int)first_);
     }
-    return out;
+    return (void*)((int)((*(int*)&out_)));
 }
 
 // @ 0x0076ea60
@@ -1030,52 +1153,51 @@ cRTTCheat::cRTTCheat(cRTTManager* manager) : mSpec(true)
         "Dump all the render target textures in memory", 0);
 }
 
+inline bool cArgumentSpec::Flag(unsigned int bit) const { return (mFlags >> bit) & 1; }
+
 // @ 0x0076eb00
 void cRTTCheat::Execute(cArguments* args)
 {
     mSpec.Parse(args, mParser);
-    if (mSpec.mFlags & 1) {
-        RTTPageHolder* pages = (RTTPageHolder*)mManager;
-        unsigned count = (unsigned)((pages->mEnd - pages->mBegin) / 0x3c);
-        count = (unsigned short)count;
-        EA::ArgScript::Output(mParser, "%d render target pages allocated:\n", count);
+    if (mSpec.Flag(0)) {
+        EA::ArgScript::Output(mParser, "%d render target pages allocated:\n", (uint16_t)mManager->GetPages().size());
 
+        const int count = (uint16_t)mManager->GetPages().size();
         int total = 0;
         int freed = 0;
-        Raster* r = g_defaultCameraRaster;
-        if (r != 0) {
-            unsigned size = ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0);
-            total = (int)size;
+        Raster* raster = g_defaultCameraRaster;
+        if (raster) {
+            const unsigned size = ((rw::graphics::RasterReceiver*)raster)->D3D9GetMipLevelSize(0);
+            total = size;
             EA::ArgScript::Output(mParser,
                 " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
-                "MainColor", 0, (int)r->m_width, (int)r->m_height, (int)r->m_format,
-                1, 1, (size + 0x3ff) >> 10);
+                "MainColor", 0, raster->m_width, raster->m_height, raster->m_format,
+                1, 1, (size + 0x3ff) / 1024);
         }
-        r = g_defaultZBufferRaster;
-        if (r != 0) {
-            unsigned size = ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0);
-            total += (int)size;
-            EA::ArgScript::Output(mParser,
-                " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
-                "MainDepth", 0, (int)r->m_width, (int)r->m_height, (int)r->m_format,
-                1, 1, (size + 0x3ff) >> 10);
-        }
-        for (int i = 0; i < (int)count; ++i) {
-            RTTPageRecDump* rec = pages->mBegin + i;
-            int size = RasterFormatSize(rec->mWidth, rec->mHeight, rec->mType);
+        raster = g_defaultZBufferRaster;
+        if (raster) {
+            const unsigned size = ((rw::graphics::RasterReceiver*)raster)->D3D9GetMipLevelSize(0);
             total += size;
-            if (rec->mAllocs == 0)
-                freed += size;
-            unsigned char used = ((FlagHolder*)rec)->IsSet();
             EA::ArgScript::Output(mParser,
                 " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
-                0, i, (int)rec->mWidth, (int)rec->mHeight, (int)rec->mType, (int)rec->mAllocs,
-                (int)used, (size + 0x3ff) >> 10);
+                "MainDepth", 0, raster->m_width, raster->m_height, raster->m_format,
+                1, 1, (size + 0x3ff) / 1024);
+        }
+        for (int i = 0; i < count; ++i) {
+            const int size = RasterFormatSize(mManager->GetPageWidth(i), mManager->GetPageHeight(i), mManager->GetPageType(i));
+            total += size;
+            if (mManager->GetPageRefCount(i) == 0)
+                freed += size;
+            const uint8_t used = mManager->IsPageUsed(i);
+            EA::ArgScript::Output(mParser,
+                " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
+                0, i, mManager->GetPageWidth(i), mManager->GetPageHeight(i), mManager->GetPageType(i),
+                mManager->GetPageRefCount(i), used, (size + 0x3ff) / 1024);
         }
         EA::ArgScript::Output(mParser, "Total RTT pages: %1.1f MB freed: %1.1f MB\n",
-            (double)((float)total * g_kBytesToMB), (double)((float)freed * g_kBytesToMB));
+            total * g_kBytesToMB, freed * g_kBytesToMB);
     }
-    if ((mSpec.mFlags >> 1) & 1)
+    if (mSpec.Flag(1))
         ((RTTPageHolder*)mManager)->Release();
 }
 
@@ -1142,31 +1264,78 @@ void BigVec::Insert(BigRec3c* position, BigRec3c* value)
     mCap = pNew + newCap;
 }
 
+extern char gEmptyString;                 // 0x01667bac
+struct RTTName {                          // eastl::string8
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    RTTName() : mpBegin(&gEmptyString), mpEnd(&gEmptyString), mpCapacity(&gEmptyString + 1) {}
+    ~RTTName() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }   // 0x00530670
+};
+struct C00d0 {                            // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void* f00;
+    int   f04, f08, f0c, f10;
+    void* f14;
+    int   f18, f1c, f20, f24;
+    C00d0();                              // 0x007b00d0
+};
+struct RTTPageRecord : C00d0 {            // a texture page as AppendPage copies it (0x3c bytes)
+    int f28, f2c, f30, f34;
+    RefObj8* mTexture;                    // +0x38
+    RTTPageRecord() : mTexture(0) {}
+    __forceinline ~RTTPageRecord()        // 0x0076e2c0
+    {
+        if (mTexture) {
+            volatile long* const rc = &mTexture->mRefCount;
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedExchangeAdd(rc, 1);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
+        if (f14 && ((int*)f14)[-1] != 0)
+            operator delete[](f14);
+        if (f00 && ((int*)f00)[-1] != 0)
+            operator delete[](f00);
+    }
+};
+
+struct ScreenSize { int mWidth, mHeight; };
+struct ScreenSizeSource {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual const ScreenSize& GetScreenSize();   // +0x1c
+};
+struct RTTRec3c : C00d0 {            // a texture page before it is in the list (0x3c bytes)
+    int f28, f2c, f30, mRefCount;
+    RefObj8* mTexture;                    // +0x38
+    RTTRec3c() : mTexture(0) {}
+    ~RTTRec3c() throw();                  // 0x0076e2c0
+};
+
 // @ 0x0076f050
 bool cRTTManager::RTTCheatInit()
 {
-    if (mInitialized)
-        return false;
-    mInitialized = true;
-    int w = SP::sAppProperties->HasProperty(0x1132287)
-                ? SP::sAppProperties->GetIntProperty(0x1132287) : 0x400;
-    int n = SP::sAppProperties->HasProperty(0x11322a0)
-                ? SP::sAppProperties->GetIntProperty(0x11322a0) : 2;
-    for (int i = n; i > 0; --i) {
-        RTTRec3c rec;
-        AllocateNewPage(-1, w, w, 0x15, &rec);
-        mTexturePages.AppendPage(&rec);
+    if (!mInitialized) {
+        mInitialized = true;
+        SP::cDirectPropertyList* const props = SP::sAppProperties;
+        const int size = props->HasProperty(0x1132287) ? props->GetIntProperty(0x1132287) : 0x400;
+        int count = props->HasProperty(0x11322a0) ? props->GetIntProperty(0x11322a0) : 2;
+        RTTName name;
+        for (int i = 0; i < count; ++i) {
+            RTTPageRecord page;
+            AllocateNewPage(-1, size, size, 0x15, &page);
+            mTexturePages.AppendPage(&page);
+        }
+        Cheat* const cheats = (Cheat*)SP::CheatManager();
+        if (cheats)
+            new ("Graphics", 0, 0, 0, 0) cRTTCheat(this);
+        MsgSrv* const server = (MsgSrv*)SP::MessageServer();
+        if (server)
+            server->AddListener((RTTListener_s0076f210*)this, 0x3d037f1);
+        return true;
     }
-    Cheat* cheat = (Cheat*)SP::CheatManager();
-    if (cheat) {
-        void* mem = operator new[](0xdc, "Graphics", 0, 0, 0, 0);
-        if (mem)
-            new (mem) cRTTCheat(this);
-    }
-    MsgSrv* srv = (MsgSrv*)SP::MessageServer();
-    if (srv)
-        srv->AddListener(this, 0x3d037f1);
-    return true;
+    return false;
 }
 
 // @ 0x0076f210
@@ -1190,73 +1359,79 @@ bool cRTTManager::Shutdown()
 }
 
 // @ 0x0076f280
-void cRTTManager::RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, int a7, int a8)
+// Gives a rectangle of a shared render target: on a page that has room (flags 2: pages of the screen's size, 4: 0x400
+// square ones), else on a page of just this size, else on a new page. Flag 1 has it cleared, 8 asks for a new page.
+RTTRect cRTTManager::RTTBigJob(int width, int height, int format, uint32_t flags, int pageId, int border)
 {
-    uint32_t f2 = flags & 2;
-    uint32_t f4 = flags & 4;
-    bool b1 = (flags & 1) != 0;
-    int idx = 0;
-    int slot = -1;
-    int cnt = (mTexturePages.mBegin == mTexturePages.mEnd) ? 0 : (int)(mTexturePages.mEnd - mTexturePages.mBegin);
-    int w = a4;
-    PageInfo* rec = 0;
-    if ((f4 != 0 || f2 != 0) && cnt > 0) {
-        for (;;) {
-            rec = &mTexturePages.mBegin[idx];
-            w = rec->mC;
-            bool ok = (w < 0) || (w == a5) || (a5 == 0x16 && w == 0x15);
-            int* pi = (int*)((CursorObj*)Renderer_0067dd50())->v7();
-            w = a4;
-            int matched;
-            if ((short)f2 == 0)
-                matched = ok && ((short)f4 == 0 || (rec->mA == 0x400 && rec->mB == 0x400));
+    bool share = false;
+    bool clear = false;
+    const uint32_t screenPage = flags & 2;
+    if (screenPage)
+        share = true;
+    const uint32_t squarePage = flags & 4;
+    if (squarePage)
+        share = true;
+    if (flags & 1)
+        clear = true;
+    PageVec& pages = mTexturePages;
+    RTTRect rect;
+    rect.mPage = 0;
+    rect.mSlot = -1;
+    const int numPages = !mTexturePages.empty() ? mTexturePages.size() : 0;
+    if (share) {
+        for (; rect.mPage < numPages; ++rect.mPage) {
+            PageInfo& page = pages[rect.mPage];
+            bool fits;
+            if (page.mC < 0 || page.mC == format || (format == 0x16 && page.mC == 0x15))
+                fits = true;
             else
-                matched = ok && (rec->mA == pi[0] && rec->mB == pi[1]);
-            if (matched) {
-                slot = rec->AllocRect((void*)(a3 + a8 * 2), (void*)(a4 + a8 * 2));
-                if (slot != -1) {
-                    rec->mRefCount += 1;
+                fits = false;
+            const ScreenSize& screen = ((ScreenSizeSource*)Renderer_0067dd50())->GetScreenSize();
+            if ((uint16_t)screenPage)
+                fits = fits && page.mA == screen.mWidth && page.mB == screen.mHeight;
+            else if ((uint16_t)squarePage)
+                fits = fits && page.mA == 0x400 && page.mB == 0x400;
+            if (fits) {
+                rect.mSlot = page.AllocRect((void*)(width + border * 2), (void*)(height + border * 2));
+                if (rect.mSlot != -1) {
+                    ++page.mRefCount;
                     break;
                 }
             }
-            if (++idx >= cnt)
-                break;
-        }
-        if (slot != -1) {
-            *out = idx;
-            out[1] = slot;
-            return;
         }
     }
-    int idx2 = -1;
-    int capPage = -1;
-    if ((flags & 8) == 0 && FindPage(a3, w, a5, &w)) {
-        int pageIdx = w;
-        rec = &mTexturePages.mBegin[pageIdx];
-        int r = rec->AllocRect((void*)a3, (void*)a4);
-        capPage = pageIdx;
-        rec->mRefCount = 1;
-        if (b1)
-            CaptureJob(&capPage);
-        *out = pageIdx;
-        out[1] = r;
-        return;
-    }
-    RTTRec3c rec2;
-    if (AllocateNewPage(a7, a3, w, a5, &rec2)) {
-        slot = ((PageInfo*)&rec2)->AllocRect((void*)a3, (void*)w);
-        if (slot != -1) {
-            idx2 = (int)(mTexturePages.mEnd - mTexturePages.mBegin);
-            capPage = idx2;
+    if (rect.mSlot == -1) {
+        rect.mPage = -1;
+        int index;
+        if (!(flags & 8) && FindPage(width, height, format, &index)) {
+            PageInfo& page = pages[index];
+            rect.mSlot = page.AllocRect((void*)width, (void*)height);
+            rect.mPage = index;
+            page.mRefCount = 1;
+            if (clear)
+                CaptureJob(&rect.mPage);
+            return rect;
         }
-        mTexturePages.AppendPage(&rec2);
-        if (b1)
-            CaptureJob(&capPage);
+        {
+            RTTRec3c page;
+            if (AllocateNewPage(pageId, width, height, format, &page)) {
+                rect.mSlot = ((PageInfo&)page).AllocRect((void*)width, (void*)height);
+                if (rect.mSlot != -1) {
+                    rect.mPage = (int)(pages.mEnd - pages.mBegin);
+                    ++page.mRefCount;
+                }
+                pages.AppendPage(&page);
+                if (clear)
+                    CaptureJob(&rect.mPage);
+            }
+        }
     }
-    *out = idx2;
-    out[1] = slot;
+    return rect;
 }
 
 // Globals this file owns
 extern "C" char g_140e2d0[] = "RTTDump";   // 0x0140e2d0
 extern "C" char g_140e2d8[] = "RTT";       // 0x0140e2d8
+
+// @ 0x01213630 __unwindfunclet$?RTTCheatInit@cRTTManager@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x0076f050)

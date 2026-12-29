@@ -12,6 +12,6 @@
 #                is not recovered, and the equivalence gate cannot arbitrate because 0/400 inputs are
 #                valid (the stream-reader stubs fault).  The body is complete, but this loop is the one
 #                region where the reconstruction is behaviourally unverified.
-00c37f70  559  ApplyVelocity(const Vector3&, float): the negative-NaN output on float-special inputs means
+00c37f70  559  ApplyVelocity(const Vector3&, float): the negative-NaN output on float-special inputs means  Closer version, lifted by a tool (92% of its instructions): match/slices/s00c37f70/s00c37f70.cpp
 #                the radial magnitude's sign fix-up is fused differently from the original; the body is
 #                complete and the integration sequence is exact, but that one expression is unverified.

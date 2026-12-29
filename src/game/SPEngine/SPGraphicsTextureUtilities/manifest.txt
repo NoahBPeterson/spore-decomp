@@ -3,6 +3,7 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DownsampleAlpha2x2@@YAXPAEH0HHH@Z  007ace40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DownsampleAlphaRow@@YAXPAEH0HH@Z  007aceb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DownsampleRgbaRow@@YAXPAIH0HH@Z  007acfa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DownsampleSurface@@YA_NPAUcImageDataRaw@SP@@0@Z  007acfe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?IsSet@FlagHolder@@QAEEXZ  007ae960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??1DxtSurface@@UAE@XZ  007ae980  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0DxtJobData@@QAE@XZ  007ae9f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -16,11 +17,14 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0BakeSprites@@QAE@XZ  007b00f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??1C0130@@UAE@XZ  007b0130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??1C0160@@UAE@XZ  007b0160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?StepUp@cRowJobData@@QAE_NPAUCJob@@@Z  007b01d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  @FUN_007b02f0@8  007b02f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?ScalarDelete@ImageVector@@QAEPAU1@I@Z  007b03e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _CompressImageToDXT  007b06c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?grow@C20Obj@@QAEXPAUT20@@ABU2@@Z  007b0a70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?push_back@C20Obj@@QAEXABUT20@@@Z  007b0f40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?AddNode@C20Obj@@QAEXHH@Z  007b0fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Alloc@C20Obj@@QAEHXZ  007b10a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?SP_DXTCompress@@YA_NPAUImg@@PAUVecDst@@PAXPAUICom@@@Z  007b1710  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?BuildMipmapChain@@YA_NPAUImg@@PAUVecDst@@PAXPAUICom@@@Z  007b1830  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?clear@C20Obj@@QAEXXZ  007b1950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -36,7 +40,7 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _WriteImageDataAsTexture  007aff00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MapBlock@@YAXPBIPAEIIH@Z  007ada40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Assign@VecDst@@QAEPAPAXPAUMipVec@@@Z  007b0980  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?PackAlpha4BitBlock@@YAXPBEPAEH@Z  007ae5b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?PackAlpha4BitBlock@@YAXPBEHPAE@Z  007ae5b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MapPixelOpaque_7ad2e0@@YAIIPBIPAH@Z  007ad2e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MapPixelRedBlue@@YAIIPBI@Z  007ad760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?TryMapPixel@@YAIIPAI@Z  007ad610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -48,3 +52,16 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  __unwindfunclet$?CreateMipmapChainJob@@YA_NPAUImg@@PAPAUCJob@@D@Z$0  01214650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Push@TexPreload@@QAEXPAVcTextureInstance@SP@@@Z  007b1af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DownsampleRgba2x2@@YAXPAIH0HHH@Z  007acef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Reap@C20Obj@@QAEXH@Z  007b0e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CreateDXTCompressJob@@YA_NPAUcImageDataRaw@SP@@HHPAPAUCJob@@@Z  007b0430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CreateMipmapChainJob@@YA_NPAUImg@@PAPAUCJob@@D@Z  007b13b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Place@PackTree@@QAEHHHH@Z  007b1bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _CopyAlphaChannelToGrayscale  007af8b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  __unwindfunclet$?Push@TexPreload@@QAEXPAVcTextureInstance@SP@@@Z$0  01214250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?RefineMinMaxColors@@YAXPBIPAI@Z  007ae2a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _trymapblock  007ad810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?eadxt@@YAXPAXPBXHHHH@Z  007af490  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?InterpolatedAlphaBlock@@YAXPBEHHPAE@Z  007ae660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DXTCompressRow@DxtJobData@@QAEHH@Z  007afb70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MapPixelTransparent@@YAIIPAI0@Z  007ad400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?PremultiplyAlphaDownsample@@YA_NPAUcImageDataRaw@SP@@0@Z  007ad0c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

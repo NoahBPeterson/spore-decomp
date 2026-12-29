@@ -254,43 +254,6 @@ static __forceinline float jacLinearRow2(const float* A, const float* B, const f
 }
 // ---- items of slice s010b17a0 end
 
-// ---- items of slice s010b22a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct GskVertex
-{
-    char   pad00[0x10];
-    hkReal m_linear[3];      // +0x10 body 0 linear velocity
-    hkReal m_pad1c;
-    hkReal m_angular[3];     // +0x20 body 0 angular velocity
-    hkReal m_pad2c;
-    hkReal m_direction[3];   // +0x30 contact direction
-    hkReal m_invMass;        // +0x3c
-};
-struct GskContactList
-{
-    char   pad00[0x04];
-    int    m_count;          // +0x04 number of contacts
-    hkReal m_weight0;        // +0x08
-    hkReal m_weight1;        // +0x0c
-    int    m_vertexIndex[1]; // +0x10 two vertex indices per contact
-};
-struct GskRow
-{
-    hkReal m_pad00[3];       // +0x00
-    hkReal m_mass;           // +0x0c
-    hkReal m_vel0[3];        // +0x10 cached velocity of the first vertex
-    hkReal m_pad1c;
-    hkReal m_vel1[3];        // +0x20 cached velocity of the second vertex
-    hkReal m_pad2c;
-    hkReal m_normal[3];      // +0x30
-    hkReal m_impulse;        // +0x3c
-};
-struct GskSolverConfig
-{
-    char   pad00[0x40];
-    hkReal m_invMassScale;   // +0x40
-};
-// ---- items of slice s010b22a0 end
-
 // ---- items of slice s010b2890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Solver { char pad[0x40]; float dt; };
 struct Chain {

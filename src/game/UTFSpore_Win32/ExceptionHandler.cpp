@@ -123,7 +123,7 @@ struct ExceptionHandlerWin32 {
     int  GetReportFilePath(char* buf, unsigned n, int type);  // @ 0091e080
     void WriteExceptionReport();                              // @ 0091e5c0
     unsigned GetAddressInfo(unsigned char flags, unsigned long long addr, unsigned* out); // @ 0091d830
-    void GetExceptionString(char* buf, unsigned n);           // @ 0091d950
+    int GetExceptionString(char* buf, unsigned n);            // @ 0091d950
 };
 struct Holder {
     void* mpInner;
@@ -240,28 +240,93 @@ struct ExceptionHandlerWin32_s0091_e650 {
 ExceptionHandlerWin32_s0091_e650* g_pExceptionHandler;   // 0x1667b7c
 // ---- items of slice s0091e650 end
 
+extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);
+extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleA(LPCSTR);
+extern "C" __declspec(dllimport) DWORD __stdcall FormatMessageA(DWORD, void*, DWORD, DWORD, char*, DWORD, void*);
+#pragma intrinsic(strlen)
+
 // @ 0x0091d950
-void ExceptionHandlerWin32::GetExceptionString(char* buf, unsigned n)
-{
-    unsigned code = *(unsigned*)(*(char**)mpExceptionPointers);
-    switch (code) {
-    case 0xc0000005:
+int ExceptionHandlerWin32::GetExceptionString(char* buf, unsigned n) {
+    char* rec = *(char**)mpExceptionPointers;
+    unsigned code = *(unsigned*)rec;
+    if (code == 0xc0000005) {
         _snprintf(buf, n, "ACCESS_VIOLATION %s address 0x%08x",
-                  *(unsigned*)(*(char**)mpExceptionPointers + 0x14) ? "writing" : "reading",
-                  *(unsigned*)(*(char**)mpExceptionPointers + 0x18));
-        return;
-    case 0xc0000006:
-        strncpy(buf, "IN_PAGE_ERROR", n);
-        return;
+                  *(unsigned*)(rec + 0x14) ? "writing" : "reading",
+                  *(unsigned*)(rec + 0x18));
+        return (int)strlen(buf);
+    }
+    switch (code) {
+    case 0x80000002:
+        strncpy(buf, "DATATYPE_MISALIGNMENT", n);
+        return (int)strlen(buf);
     case 0x80000003:
         strncpy(buf, "BREAKPOINT", n);
-        return;
+        return (int)strlen(buf);
     case 0x80000004:
         strncpy(buf, "SINGLE_STEP", n);
-        return;
-    default:
-        strncpy(buf, "UNKNOWN", n);
-        return;
+        return (int)strlen(buf);
+    case 0x80000001:
+        strncpy(buf, "GUARD_PAGE", n);
+        return (int)strlen(buf);
+    case 0xc0000006:
+        strncpy(buf, "IN_PAGE_ERROR", n);
+        return (int)strlen(buf);
+    case 0xc000008c:
+        strncpy(buf, "ARRAY_BOUNDS_EXCEEDED", n);
+        return (int)strlen(buf);
+    case 0xc000008d:
+        strncpy(buf, "FLT_DENORMAL_OPERAND", n);
+        return (int)strlen(buf);
+    case 0xc000008e:
+        strncpy(buf, "FLT_DIVIDE_BY_ZERO", n);
+        return (int)strlen(buf);
+    case 0xc000008f:
+        strncpy(buf, "FLT_INEXACT_RESULT", n);
+        return (int)strlen(buf);
+    case 0xc0000090:
+        strncpy(buf, "FLT_INVALID_OPERATION", n);
+        return (int)strlen(buf);
+    case 0xc0000091:
+        strncpy(buf, "FLT_OVERFLOW", n);
+        return (int)strlen(buf);
+    case 0xc0000092:
+        strncpy(buf, "FLT_STACK_CHECK", n);
+        return (int)strlen(buf);
+    case 0xc0000093:
+        strncpy(buf, "FLT_UNDERFLOW", n);
+        return (int)strlen(buf);
+    case 0xc0000094:
+        strncpy(buf, "INT_DIVIDE_BY_ZERO", n);
+        return (int)strlen(buf);
+    case 0xc0000095:
+        strncpy(buf, "INT_OVERFLOW", n);
+        return (int)strlen(buf);
+    case 0xc0000096:
+        strncpy(buf, "PRIV_INSTRUCTION", n);
+        return (int)strlen(buf);
+    case 0xc000001d:
+        strncpy(buf, "ILLEGAL_INSTRUCTION", n);
+        return (int)strlen(buf);
+    case 0xc0000025:
+        strncpy(buf, "NONCONTINUABLE_EXCEPTION", n);
+        return (int)strlen(buf);
+    case 0xc00000fd:
+        strncpy(buf, "STACK_OVERFLOW", n);
+        return (int)strlen(buf);
+    case 0xc0000026:
+        strncpy(buf, "INVALID_DISPOSITION", n);
+        return (int)strlen(buf);
+    case 0xc0000008:
+        strncpy(buf, "INVALID_HANDLE", n);
+        return (int)strlen(buf);
+    default: {
+        DWORD len = FormatMessageA(0xa00, GetModuleHandleA("NTDLL.DLL"), code, 0, buf, n, 0);
+        if (len == 0) {
+            _snprintf(buf, n, "Unknown exception 0x%08x", code);
+            len = (DWORD)strlen(buf);
+        }
+        return (int)len;
+    }
     }
 }
 
@@ -528,38 +593,56 @@ ExceptionHandlerWin32_s0091_e650::ExceptionHandlerWin32_s0091_e650(ExceptionHand
         mPreviousFilter = SetUnhandledExceptionFilter((void*)ExceptionFilterThunk);
     }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_0143d2c0[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+struct il2c_m1_0091e810 {
+    __forceinline void f_s0091e810() {
+        *(int*)((char*)((int)this)) = (int)((int)this);
+        *(int*)((char*)((int)this) + 4) = (int)((int)this);
+    }
+};
 // @ 0x0091e810
 ExceptionHandler_s0091_e650::ExceptionHandler_s0091_e650()
 {
-    mpPlatformHandler = 0;
-    ReportWriter_s0091_e650** p = (ReportWriter_s0091_e650**)&mInline[0];
-    mPoolBegin = p;
-    mpEnd = p;
-    mpBegin = p;
-    mpCapacity = p + 4;
-    mbRunningTrapped = false;
-    mNode.mpNext = &mNode;
-    mNode.mpPrev = &mNode;
-    msBuildDescription.mpBegin = (char*)0x1667bac;
-    msBuildDescription.mpEnd = (char*)0x1667bac;
-    msBuildDescription.mpCapacity = (char*)0x1667bad;
-    mDir[0] = 0;
-    _ReadWriteBarrier();
-    ReportWriter_s0091_e650** src = mpEnd;
-    ReportWriter_s0091_e650** dst = mpBegin;
-    memcpy(dst, src, (unsigned int)((unsigned)(src - src)));
-    mpEnd -= (src - dst);
-    if (mpPlatformHandler == 0) {
-        void* mem = operator new[](0x88, "ExceptionHandlerWin32", 0, 0, 0, 0);
-        if (mem != 0) {
-            ExceptionHandlerWin32_s0091_e650* w = new (mem) ExceptionHandlerWin32_s0091_e650(this);
-            mpPlatformHandler = w;
+    int t1026;
+    char* il2c_e0;
+    int t1003 = (int)this;
+    *(int*)t1003 = 0;
+    int t1004 = t1003 + 28;
+    *(int*)((char*)t1003 + 20) = t1004;
+    char* op2 = (char*)t1003 + 8;
+    *(int*)op2 = t1004;
+    *(int*)((char*)t1003 + 4) = t1004;
+    *(int*)((char*)t1003 + 12) = (t1004 + 16);
+    *(unsigned char*)((char*)t1003 + 44) = 0;
+    il2c_m1_0091e810* mp1 = (il2c_m1_0091e810*)(t1003 + 48);
+    mp1->f_s0091e810();
+    *(int*)((char*)t1003 + 60) = (int)g_01667bac;
+    char* op1 = (char*)t1003 + 64;
+    *(int*)op1 = (int)g_01667bac;
+    *(int*)(op1 + 4) = (int)g_01667bad;
+    *(unsigned short*)((char*)t1003 + 76) = (unsigned short)(0);
+    il2c_e0 = (char*)t1003 + 4;
+    int t1010 = *(int*)(il2c_e0 + 4);
+    int t1011 = *(int*)il2c_e0;
+    memcpy((void*)t1011, (const void*)t1010, (unsigned int)(*(int*)((char*)t1003 + 8) - t1010));
+    int t1019 = -((t1010 - t1011) >> 2);
+    int t1020 = t1019 + t1019;
+    *(int*)((char*)t1003 + 8) += (t1020 + t1020);
+    if (*(int*)t1003 == 0) {
+        int t1022 = (int)operator new[](136, (char const *)g_0143d2c0, 0, 0, (char const *)0, 0);
+        if (t1022 != 0) {
+            t1026 = (int)(int)&((ExceptionHandlerWin32_s0091_e650*)t1022)->ExceptionHandlerWin32_s0091_e650::ExceptionHandlerWin32_s0091_e650((ExceptionHandler_s0091_e650 *)t1003);
         } else {
-            mpPlatformHandler = 0;
+            t1026 = 0;
         }
-        ((ExceptionHandler*)this)->NotifyClients(2);
+        *(int*)t1003 = t1026;
+        ((ExceptionHandler*)t1003)->NotifyClients(2);
     }
+    int t1043 = t1003;
 }
 
 // @ 0x0091e8d0

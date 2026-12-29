@@ -69,7 +69,9 @@ struct fnt_RoundState {
     uint8     pad1c[0x0e]; // +0x1c
     uint16    rp0;       // +0x2a reference point 0
     uint16    rp1;       // +0x2c reference point 1
-    uint8     pad2e[0x02]; // +0x2e
+    uint8     pad2e[0x04]; // +0x2e
+    uint8     autoFlip;  // +0x32 flip auto-flip flag
+    uint8     pad33;     // +0x33
 };
 
 // Glyph/face state block (ctx+0x28).
@@ -78,9 +80,7 @@ struct fnt_State {
     uint16      cvtCount;     // +0x0c number of CVT entries
     uint8       pad0e[0x4a];  // +0x0e
     fnt_RoundState round;        // +0x58
-    uint8       pad88[0x02];  // +0x88
-    uint8       autoFlip;     // +0x8a flip auto-flip flag
-    uint8       pad8b[0x05];  // +0x8b
+    uint8       pad8c[0x04];  // +0x8c
     fnt_FuncDef* funcs;       // +0x90 functions called by CALL/LOOPCALL
     fnt_FuncDef* zones;       // +0x94 functions reachable by SHC/SHZ
     PF_FNT_REF  projRef;      // +0x98 projection used by MD on the unscaled zone
@@ -129,6 +129,26 @@ struct fnt_Ctx {
     void*        angleDistance;// +0xc4
 };
 
+// Replaces a distance by the single width when it is within the single-width cut-in.
+static __forceinline int32 fnt_CheckSingleWidth(int32 value, fnt_Ctx* ctx)
+{
+    fnt_RoundState* rs = &ctx->state->round;
+    int32 width = ctx->compute(ctx);
+    if (value >= 0) {
+        int32 delta = value - width;
+        if (delta < 0) delta = -delta;
+        if (delta < rs->enabled) value = width;
+    }
+    else {
+        value = -value;
+        int32 delta = value - width;
+        if (delta < 0) delta = -delta;
+        if (delta < rs->enabled) value = width;
+        value = -value;
+    }
+    return value;
+}
+
 // --- helpers implemented outside this slice -----------------------------
 extern "C" {
 int32 util_FixMul(int32 a, int32 b);        // 0x008d1590
@@ -140,45 +160,14 @@ int32 fnt_RoundToGridX(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac0b0
 int32 fnt_RoundToGrid(fnt_Ctx* ctx, int32 d, int32 c);   // 0x008ac040
 int32 fnt_Super45Round(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac100
 void  fnt_ChangeCvt(fnt_Ctx* ctx, fnt_Zone* unused, int32 idx, int32 delta); // 0x008ac460
-void  fnt_SetRoundValues(fnt_Ctx* ctx, int32 period, int flag);   // 0x008ad190 (link /LTCG: ctx in eax, period in edx, flag on stack)
 __declspec(noreturn) fnt_FuncDef* fnt_Error(fnt_Ctx* ctx); // 0x008abf90
 }
 
-// Data blocks referenced by fnt_InitInterp.
-extern void*  fnt_movePointTable[];   // 0x01432300
-extern float  FntAnglePoint[];        // 0x01432238
-extern uint16 FntAngleDistance[];     // 0x014322d8
 
 // Skips over the operands of the opcode currently in ctx->opcode.
 static void fnt_Skip(fnt_Ctx* ctx);
 
-// @ 0x008aea40
-void fnt_UnaryOperand(fnt_Ctx* ctx)
-{
-    int32* sp = ctx->stackTop;
-    const int32 op = (int32)ctx->opcode; int32 arg = *--sp;
-    switch (op) {
-    case 0x56:
-    case 0x57:
-        arg = fnt_RoundToGrid(ctx, arg, 0);
-        arg >>= 6;
-        if (op == 0x56) arg++;
-        *sp++ = ~arg & 1;
-        break;
-    case 0x5c:
-        *sp++ = !arg;
-        break;
-    case 0x64:
-        *sp++ = arg > 0 ? arg : -arg; break;
-    case 0x65:
-        *sp++ = -arg;
-        break;
-    case 0x67: arg += 0x3f; case 0x66: arg &= ~0x3f; *sp++ = arg; break;
-    }
-    ctx->stackTop = sp;
-}
-
-// @ 0x008aeb00
+// Body kept for fnt_If and fnt_SHZ; 0x008aeb00 is defined in src/game/UTFSpore_Win32/fnt.cpp.
 static __declspec(noinline) void fnt_Skip(fnt_Ctx* ctx)
 {
     uint32 op = ctx->opcode;
@@ -240,345 +229,104 @@ void fnt_If(fnt_Ctx* ctx)
     }
 }
 
-// @ 0x008aec30
-void fnt_Else(fnt_Ctx* ctx)
-{
-    int32 nest = 1;
-    do {
-        uint32 op = *ctx->ip;
-        ctx->opcode = op;
-        ctx->ip++;
-        switch (op) {
-        case 0x58:
-            nest = nest + 1;
-            break;
-        case 0x59:
-            nest = nest - 1;
-            break;
-        default:
-            fnt_Skip(ctx);
-            break;
-        }
-    } while (nest != 0);
-}
-
-// @ 0x008aec70
-void fnt_JMPR(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    ctx->ip = ctx->ip + (ctx->stackTop[0] - 1);
-}
-
-// @ 0x008aec90
-void fnt_JROT(fnt_Ctx* ctx)
-{
-    int32* t = ctx->stackTop - 1;
-    if (t[0] != 0) {
-        t = (int32*)((int32)t - 4);
-        ctx->ip = ctx->ip + (t[0] - 1);
-    }
-    else {
-        t = (int32*)((int32)t - 4);
-    }
-    ctx->stackTop = t;
-}
-
-// @ 0x008aecc0
-void fnt_JROF(fnt_Ctx* ctx)
-{
-    int32* t = ctx->stackTop - 1;
-    if (t[0] != 0) {
-        t = (int32*)((int32)t - 4);
-    }
-    else {
-        t = (int32*)((int32)t - 4);
-        ctx->ip = ctx->ip + (t[0] - 1);
-    }
-    ctx->stackTop = t;
-}
-
-// @ 0x008aecf0
-void fnt_Round(fnt_Ctx* ctx)
-{    ctx->stackTop--;
-    fnt_RoundState* rnd = (fnt_RoundState*)((uint8*)ctx->state + 0x58);
-    int32 v = ctx->stackTop[0];
-    ctx->stackTop[0] = rnd->roundFn(ctx, v, 0);
-    ctx->stackTop++;
-}
-
-// @ 0x008aed20
-void fnt_PopPush(fnt_Ctx* ctx)
-{
-    *(int32* volatile*)&ctx->stackTop = ctx->stackTop;
-}
-
 // @ 0x008aed30
 void fnt_MD(fnt_Ctx* ctx)
 {
     fnt_State* state = ctx->state;
-    ctx->stackTop--;
     int32     np    = ctx->np;
+    int32     point = *--ctx->stackTop;
     fnt_Zone* zp2   = ctx->zp2;
-    int32     point = ctx->stackTop[0];
-    fnt_Zone* zp1   = ctx->zp1;
     int32     dist;
-    if (zp1 == (fnt_Zone*)ctx->stackLimit || zp2 == (fnt_Zone*)ctx->stackLimit) {
-        dist = ctx->project2(ctx,
-                             zp2->curX[point] - zp1->curX[np],
-                             zp2->curY[point] - zp1->curY[np]);
+    if (ctx->zp1 != (fnt_Zone*)ctx->stackLimit && zp2 != (fnt_Zone*)ctx->stackLimit) {
+        dist = state->projRef(state,
+                              ctx->project2(ctx, zp2->orUS[point] - ctx->zp1->orUS[np],
+                                                 zp2->orVS[point] - ctx->zp1->orVS[np]));
     }
     else {
-        dist = state->projRef(state,
-                              ctx->project2(ctx,
-                                            (int32)zp2->orUS[point] - (int32)zp1->orUS[np],
-                                            (int32)zp2->orVS[point] - (int32)zp1->orVS[np]));
+        dist = ctx->project2(ctx, zp2->curX[point] - ctx->zp1->curX[np],
+                                  zp2->curY[point] - ctx->zp1->curY[np]);
     }
-    if (state->round.enabled != 0) {
-        int32 comp = ctx->compute(ctx);
-        if (dist < 0) {
-            int32 d = -dist - comp;
-            if (d < 0) d = -d;
-            dist = -dist;
-            if (d < state->round.enabled) dist = comp;
-            dist = -dist;
-        }
-        else {
-            int32 d = dist - comp;
-            if (d < 0) d = -d;
-            if (d < state->round.enabled) dist = comp;
-        }
-    }
-    int32 value = dist;
-    if ((ctx->opcode & 4) != 0) {
-        value = state->round.roundFn(ctx, dist, 0);
-    }
+    if (state->round.enabled != 0)
+        dist = fnt_CheckSingleWidth(dist, ctx);
+    int32 original = dist;
+    if ((ctx->opcode & 4) != 0)
+        dist = state->round.roundFn(ctx, dist, 0);
     if ((ctx->opcode & 8) != 0) {
         int32 lim = state->round.minDist;
-        if (dist < 0) {
-            lim = -lim;
-            if (value > lim) value = lim;
+        if (original >= 0) {
+            if (dist < lim) dist = lim;
         }
-        else if (value < lim) {
-            value = lim;
+        else {
+            lim = -lim;
+            if (dist > lim) dist = lim;
         }
     }
-    int32 proj = ctx->project(ctx,
-                              zp2->orgX[point] - zp1->orgX[np],
-                              zp2->orgY[point] - zp1->orgY[np]);
-    ctx->movePoint(ctx, zp2, point, value - proj);
+    int32 proj = ctx->project(ctx, zp2->orgX[point] - ctx->zp1->orgX[np],
+                                   zp2->orgY[point] - ctx->zp1->orgY[np]);
+    ctx->movePoint(ctx, zp2, point, dist - proj);
     ctx->savedNp    = np;
     ctx->savedPoint = point;
-    if ((ctx->opcode & 0x10) != 0) {
+    if ((ctx->opcode & 0x10) != 0)
         ctx->np = point;
-    }
 }
 
 // @ 0x008aeeb0
 void fnt_MIRP(fnt_Ctx* ctx)
 {
-    fnt_Zone*  zp1   = ctx->zp1;
-    fnt_State* state = ctx->state;
-    ctx->stackTop--;
-    uint32     op    = ctx->opcode;
     fnt_Zone*  zp2   = ctx->zp2;
-    fnt_RoundState* rs    = &state->round;
-    int32      d     = ctx->readCvt(ctx, ctx->stackTop[0]);
-    if (rs->enabled != 0) {
-        int32 comp = ctx->compute(ctx);
-        if (d < 0) {
-            int32 t = -d - comp;
-            if (t < 0) t = -t;
-            d = -d;
-            if (t < rs->enabled) d = comp;
-            d = -d;
-        }
-        else {
-            int32 t = d - comp;
-            if (t < 0) t = -t;
-            if (t < rs->enabled) d = comp;
-        }
-    }
-    ctx->stackTop--;
-    int32 point = ctx->stackTop[0];
+    fnt_Zone*  zp1   = ctx->zp1;
+    fnt_RoundState* rs = &ctx->state->round;
+    uint32     op    = ctx->opcode;
+    int32      d     = ctx->readCvt(ctx, *--ctx->stackTop);
+    if (rs->enabled != 0)
+        d = fnt_CheckSingleWidth(d, ctx);
+    int32 point = *--ctx->stackTop;
     int32 np    = ctx->np;
     ctx->savedNp    = np;
     ctx->savedPoint = point;
-    if ((op & 0x10) != 0) {
+    if ((op & 0x10) != 0)
         ctx->np = point;
-    }
     if (zp2 == (fnt_Zone*)ctx->stackLimit) {
-        zp2->curX[point] = util_ShortFracMul(d, (int32)ctx->vecX) + zp1->curX[np];
+        zp2->curX[point] = zp1->curX[np] + util_ShortFracMul(d, (int32)ctx->vecX);
         zp2->orgX[point] = zp2->curX[point];
-        zp2->curY[point] = util_ShortFracMul(d, (int32)ctx->vecY) + zp1->curY[np];
+        zp2->curY[point] = zp1->curY[np] + util_ShortFracMul(d, (int32)ctx->vecY);
         zp2->orgY[point] = zp2->curY[point];
     }
     int32 dx;
-    if (ctx->project2 == fnt_Project) {
+    if (ctx->project2 == fnt_Project)
         dx = zp2->curX[point] - zp1->curX[np];
-    }
-    else if (ctx->project2 == fnt_OldProject) {
+    else if (ctx->project2 == fnt_OldProject)
         dx = zp2->curY[point] - zp1->curY[np];
-    }
-    else {
+    else
         dx = ctx->project2(ctx, zp2->curX[point] - zp1->curX[np],
                                 zp2->curY[point] - zp1->curY[np]);
-    }
     int32 along;
-    if (ctx->project == fnt_Project) {
+    if (ctx->project == fnt_Project)
         along = zp2->orgX[point] - zp1->orgX[np];
-    }
-    else if (ctx->project == fnt_OldProject) {
+    else if (ctx->project == fnt_OldProject)
         along = zp2->orgY[point] - zp1->orgY[np];
-    }
-    else {
+    else
         along = ctx->project(ctx, zp2->orgX[point] - zp1->orgX[np],
                                   zp2->orgY[point] - zp1->orgY[np]);
-    }
-    if (state->autoFlip != 0 && (int32)((uint32)dx ^ (uint32)d) < 0) {
+    if (rs->autoFlip != 0 && (dx ^ d) < 0)
         d = -d;
-    }
     if ((op & 4) != 0) {
         int32 t = d - dx;
         if (t < 0) t = -t;
-        if (rs->cutIn < t) d = dx;
+        if (t > rs->cutIn) d = dx;
         d = rs->roundFn(ctx, d, 0);
     }
     if ((op & 8) != 0) {
         int32 lim = rs->minDist;
-        if (dx < 0) {
+        if (dx >= 0) {
+            if (d < lim) d = lim;
+        }
+        else {
             lim = -lim;
             if (d > lim) d = lim;
         }
-        else if (d < lim) {
-            d = lim;
-        }
     }
     ctx->movePoint(ctx, zp2, point, d - along);
-}
-
-// @ 0x008af120
-void fnt_CALL(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    fnt_State*   state = ctx->state;
-    fnt_FuncDef* fd    = state->funcs + ctx->stackTop[0];
-    int32 start = state->codeBase[fd->opIdx] + fd->offset;
-    ctx->moveZP(ctx, start, (int32)fd->length + start);
-}
-
-// @ 0x008af160
-void fnt_FDEF(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    fnt_State*   state = ctx->state;
-    fnt_FuncDef* fd    = state->funcs + ctx->stackTop[0];
-    fd->opIdx = state->defaultZone;
-    fd->offset = (int32)(ctx->ip - (uint8*)state->codeBase[fd->opIdx]);
-    uint8* start = ctx->ip;
-    while ((ctx->opcode = *ctx->ip) != 0x2d) {
-        ctx->ip++;
-        fnt_Skip(ctx);
-    }
-    ctx->ip++;
-    fd->length = (uint16)((uint16)(uintptr_t)ctx->ip - (uint16)(uintptr_t)start - 1);
-}
-
-// @ 0x008af1d0
-void fnt_LOOPCALL(fnt_Ctx* ctx)
-{
-    int16 count;
-    fnt_FuncDef* fd = &ctx->state->funcs[*--ctx->stackTop];
-    int32 base = ctx->state->codeBase[fd->opIdx];
-    int32 start = fd->offset + base;
-    int32 end = fd->length + fd->offset + base;
-    PF_FNT_RANGE func = ctx->moveZP;
-    for (count = (int16)(*--ctx->stackTop - 1); count >= 0; --count)
-        func(ctx, start, end);
-}
-
-// @ 0x008af240
-void fnt_SHC(fnt_Ctx* ctx)
-{
-    fnt_State*   state = ctx->state;
-    fnt_FuncDef* fd    = state->zones;
-    int16 count = (int16)(state->numDefs - 1);
-    while (count >= 0) {
-        if (fd->funcId == (int8)ctx->opcode) goto found;
-        count = count - 1;
-        fd++;
-    }
-    // fnt_Error is __declspec(noreturn)
-    fd = fnt_Error(ctx);
-found:
-    int32 start = state->codeBase[fd->zone] + fd->offset;
-    ctx->moveZP(ctx, start, (int32)fd->length + start);
-}
-
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-
-// The instruction definition (IDEF) of an opcode, or 0.
-static inline fnt_FuncDef* fnt_FindIDef(fnt_State* state, int8 opcode)
-{
-    fnt_FuncDef* def = state->zones;
-    int16 count = state->numDefs;
-    while (--count >= 0) {
-        if (def->funcId == opcode) return def;
-        def++;
-    }
-    return 0;
-}
-
-// @ 0x008af2a0
-void fnt_SHZ(fnt_Ctx* ctx)
-{
-    int8 opcode = (int8)*--ctx->stackTop;
-    fnt_State* state = ctx->state;
-    fnt_FuncDef* def = fnt_FindIDef(state, opcode);
-    int32 zone = state->defaultZone;
-    uint8* base = (uint8*)state->codeBase[zone];
-    uint8* start = ctx->ip;
-    if (def == 0) {
-        _ReadWriteBarrier();
-        def = &state->zones[(int16)state->numDefs++];
-    }
-    def->zone = (uint8)zone;
-    def->funcId = opcode;
-    def->offset = (int32)(ctx->ip - base);
-    while ((ctx->opcode = *ctx->ip) != 0x2d) {
-        ctx->ip++;
-        fnt_Skip(ctx);
-    }
-    ctx->ip++;
-    def->length = (uint16)(ctx->ip - start - 1);
-}
-
-// @ 0x008af360
-void fnt_ClearPointFlags(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    int32  point = ctx->stackTop[0];
-    uint8* tags  = ctx->zp1->tags;
-    if (ctx->f18 != 0) {
-        tags[point] = (uint8)(tags[point] & 0xfe);
-    }
-    if (ctx->f1a != 0) {
-        tags[point] = (uint8)(tags[point] & 0xfd);
-    }
-}
-
-// @ 0x008af390
-void fnt_SetRp0(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    ctx->state->round.rp0 = (uint16)ctx->stackTop[0];
-}
-
-// @ 0x008af3b0
-void fnt_SetRp1(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    ctx->state->round.rp1 = (uint16)ctx->stackTop[0];
 }
 
 // Scale applied to CVT values along the projection vector.  A file-local copy: retail's compiler saw this
@@ -597,7 +345,6 @@ static int32 fnt_GetCVTScale(fnt_Ctx* ctx)
 }
 
 // Applies a DELTAP/DELTAC nibble run.  Static, so the compiler passes ctx in esi as retail does.
-// @ 0x008af3d0
 static __declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int16 rp0, int16 shift)
 {
     int32 count = *--ctx->stackTop * 2;
@@ -633,89 +380,4 @@ static __declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveF
             }
         }
     }
-}
-
-// @ 0x008af4a0
-void fnt_DeltaP1(fnt_Ctx* ctx)
-{
-    fnt_RoundState* block = &ctx->state->round;
-    int32 shift = (int32)(block->rp1 & 0xffff);
-    int32 rp0   = (int32)(block->rp0 & 0xffff);
-    PF_FNT_MOVE fn = ctx->movePoint;
-    fnt_DeltaEngine(ctx, fn, rp0, shift);
-}
-
-// @ 0x008af4d0
-void fnt_DeltaP2(fnt_Ctx* ctx)
-{
-    fnt_RoundState* block = &ctx->state->round;
-    int32 rp0   = (int32)((uint16)(block->rp0 + 0x10) & 0xffff);
-    int32 shift = (int32)(block->rp1 & 0xffff);
-    PF_FNT_MOVE fn = ctx->movePoint;
-    fnt_DeltaEngine(ctx, fn, rp0, shift);
-}
-
-// @ 0x008af500
-void fnt_DeltaP3(fnt_Ctx* ctx)
-{
-    fnt_RoundState* block = &ctx->state->round;
-    int32 rp0   = (int32)((uint16)(block->rp0 + 0x20) & 0xffff);
-    int32 shift = (int32)(block->rp1 & 0xffff);
-    PF_FNT_MOVE fn = ctx->movePoint;
-    fnt_DeltaEngine(ctx, fn, rp0, shift);
-}
-
-// @ 0x008af530
-void fnt_DeltaC1(fnt_Ctx* ctx)
-{
-    fnt_RoundState* block = &ctx->state->round;
-    int32 shift = (int32)(block->rp1 & 0xffff);
-    int32 rp0   = (int32)(block->rp0 & 0xffff);
-    fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
-}
-
-// @ 0x008af560
-void fnt_DeltaC2(fnt_Ctx* ctx)
-{
-    fnt_RoundState* block = &ctx->state->round;
-    int32 rp0   = (int32)((uint16)(block->rp0 + 0x10) & 0xffff);
-    int32 shift = (int32)(block->rp1 & 0xffff);
-    fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
-}
-
-// @ 0x008af5a0
-void fnt_DeltaC3(fnt_Ctx* ctx)
-{
-    fnt_RoundState* block = &ctx->state->round;
-    int32 rp0   = (int32)((uint16)(block->rp0 + 0x20) & 0xffff);
-    int32 shift = (int32)(block->rp1 & 0xffff);
-    fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
-}
-
-// @ 0x008af5e0
-void fnt_InitInterp(fnt_Ctx* ctx)
-{
-    ctx->movePointTab  = fnt_movePointTable;
-    ctx->anglePoint    = FntAnglePoint;
-    ctx->angleDistance = FntAngleDistance;
-}
-
-// @ 0x008af610
-void fnt_Round1(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    int32 value = ctx->stackTop[0];
-    fnt_RoundState* rnd = (fnt_RoundState*)((uint8*)ctx->state + 0x58);
-    fnt_SetRoundValues(ctx, value, 1);
-    rnd->roundFn = fnt_RoundToGridX;
-}
-
-// @ 0x008af640
-void fnt_Round0(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    int32 value = ctx->stackTop[0];
-    fnt_RoundState* rnd = (fnt_RoundState*)((uint8*)ctx->state + 0x58);
-    fnt_SetRoundValues(ctx, value, 0);
-    rnd->roundFn = fnt_Super45Round;
 }

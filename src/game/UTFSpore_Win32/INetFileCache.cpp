@@ -35,9 +35,6 @@ template <typename T, typename A, unsigned int N> struct DequeBase_s005f_7da0 { 
 }
 bool CreateDirectoryPath(wchar_t const *);
 bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
-struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int GetData();  // 0x0093ba70
-};
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
@@ -324,8 +321,8 @@ struct HashTable {                  // object at INetFileCache+0x34
         return first;
     }
     Iter end() const { return Iter(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
-    struct Tag1 { Tag1() {} };
-    struct Tag2 { Tag2() {} };
+    struct Tag1 {};
+    struct Tag2 : Tag1 {};
     Iter FindAs(const char* const& key, Tag1, Tag2);   // 0x948300 (find_as<const char*>)
     InsertResult* DoInsert(InsertResult* out, const Pair* v, Tag1 tag);   // 0x948cb0
 };
@@ -418,6 +415,7 @@ namespace File {
 }
 }
 struct String : eastl::string8 {
+    uint size() const { return (uint)(mpEnd - mpBegin); }
     String(const char* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p); }
     void RangeInitialize(const char* p)
     {
@@ -430,10 +428,15 @@ struct String : eastl::string8 {
     ~String() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct WStr6 : eastl::string16 {
+    const wchar_t* c_str() const { return mpBegin; }
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    struct NoInit {};
+    WStr6(NoInit) {}
     WStr6(const wchar_t* pSrc) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(pSrc); }
     WStr6() { mpBegin = (wchar_t*)((char*)gEmptyString16); mpEnd = (wchar_t*)((char*)gEmptyString16); mpCapacity = (wchar_t*)((char*)gEmptyString16) + 1; }
     ~WStr6() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
-    WStr6& Erase(unsigned int, unsigned int);                      // 0x4228e0
+    // noalias: changes no local but the string it is given
+    __declspec(noalias) WStr6& Erase(unsigned int, unsigned int);  // 0x4228e0
 };
 BasicString8 *StrSprintf(BasicString8 *s, char const *fmt, ...);                              // 0x472fe0
 inline void FreeStr(String& s)   { if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin) operator delete[](s.mpBegin); }
@@ -537,6 +540,12 @@ struct HT_009486e0 {
     StrIter findStr(char const *const &key);                             // 0x9486e0
     ::StringMap::StrIter begin() { ::StringMap::StrIter i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
     ::StringMap::StrIter end()   { return ::StringMap::StrIter(mpBucketArray + mnBucketCount); }
+    IterBool insert(const CacheMapPair& value)
+    {
+        IterBool result;
+        ((EA::Internet::HashTable*)this)->DoInsert((EA::Internet::InsertResult*)&result, (const EA::Internet::Pair*)&value, EA::Internet::HashTable::Tag1());
+        return result;
+    }
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
     ~HT_009486e0() { clear(); if (mnBucketCount > 1) operator delete[](mpBucketArray); }
 };
@@ -547,8 +556,37 @@ struct MemBuf {                    // object held in Info::mpMemoryStream when c
     void* mpData;                            // +4 (after vptr)
 };
 struct ListNode { ListNode* mpNext; ListNode* mpPrev; IStream* mValue; };
+struct ListIter {
+    ListNode* mpNode;
+    explicit ListIter(ListNode* pNode) : mpNode(pNode) {}
+    IStream*& operator*() const { return mpNode->mValue; }
+    ListIter& operator++() { mpNode = mpNode->mpNext; return *this; }
+    ListIter& operator--() { mpNode = mpNode->mpPrev; return *this; }
+    bool operator!=(const ListIter& x) const { return mpNode != x.mpNode; }
+};
+struct ListReverseIter {               // refers to the node before mIterator
+    ListIter mIterator;
+    explicit ListReverseIter(ListIter i) : mIterator(i) {}
+    ListIter base() const { return mIterator; }
+    IStream*& operator*() const { ListIter i(mIterator); return *--i; }
+    ListReverseIter& operator++() { --mIterator; return *this; }
+    bool operator!=(const ListReverseIter& x) const { return mIterator != x.mIterator; }
+};
 struct ListAnchor {
     ListNode* mpNext; ListNode* mpPrev;
+    ListIter begin() { return ListIter(mpNext); }
+    ListIter end() { return ListIter((ListNode*)this); }
+    ListReverseIter rbegin() { return ListReverseIter(end()); }
+    ListReverseIter rend() { return ListReverseIter(begin()); }
+    ListIter erase(ListIter position) {
+        ++position;
+        ListNode* const pNode = position.mpNode->mpPrev;
+        pNode->mpPrev->mpNext = pNode->mpNext;
+        pNode->mpNext->mpPrev = pNode->mpPrev;
+        operator delete[](pNode);
+        return position;
+    }
+    ListReverseIter erase(ListReverseIter position) { return ListReverseIter(erase((++position).base())); }
     ListAnchor() { mpNext = (ListNode*)this; mpPrev = (ListNode*)this; }
     ~ListAnchor() {
         ListNode* pNode = mpNext;
@@ -619,10 +657,10 @@ bool __cdecl IniFileCallbackFunction(const wchar_t* pKey, const wchar_t* pValue,
 struct RawMem {                                                      // raw storage, constructed via thiscall ctors
     IStream* MemoryStream_Ctor(void* pData, int size, const char* pName); // 0x93c270
 };
-inline ListNode* FindReverse(ListNode* first, ListNode* last, IStream* value) {
-    for (; first != last; first = first->mpPrev)
-        if (first->mpPrev->mValue == value)
-            break;
+// eastl::find over the reverse iterators.
+inline ListReverseIter FindReverse(ListReverseIter first, ListReverseIter last, IStream* const& value) {
+    while (first != last && !(*first == value))
+        ++first;
     return first;
 }
 // ---- items of slice s00948de0 end
@@ -909,6 +947,11 @@ bool INetFileCache_s0094_7d50::SetCacheDirectory(const wchar_t* dir)
     return r;
 }
 }}  // namespace EA::Internet
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct Deque;
+namespace EA { namespace IO { namespace File { bool Remove(wchar_t const *); } } }
+namespace EA { namespace IO { struct DirectoryIterator { unsigned int Read(wchar_t const *, Deque *, wchar_t const *, unsigned int, unsigned int, bool); }; } }
 
 // @ 0x00948460
 namespace EA { namespace Internet {
@@ -926,40 +969,75 @@ bool INetFileCache_s0094_7d50::SetCacheIniFileName(const wchar_t* name)
 }
 }}  // namespace EA::Internet
 
+struct il2c_vc0_s009484e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s009484e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19(int, int, int, int);
+};
+struct il2c_vc2_s009484e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s009484e0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" unsigned char g_0143f658[];
+extern "C" unsigned char g_0143f6e4[];
 // @ 0x009484e0
 namespace EA { namespace Internet {
 bool INetFileCache_s0094_7d50::CreateNewCachedDataStream(EA::IO::IStreamV** out)
 {
-    bool ok = false;
-    unsigned flags = mnEnabledLocations;
-    wchar_t path[260];
-    if (flags & 1) {
-        ok = CreateMemoryStream((MemoryStream**)out);
-    } else if (flags & 2) {
-        if (CreateTempFileW(path, msCacheDirectory.mpBegin, 0, L".ctmp")) {
-            EA::IO::FileStreamObj* fs = new("UTFInternet/INetFileCache/FileStream", 0, 0, 0, 0) EA::IO::FileStream_s0094_7d50(path);
-            if (fs) {
-                fs->AddRef();
-                if (fs->Open(2, 2, 1, 0)) {
-                    *out = fs;
-                    ok = true;
-                }
-                fs->Release();
+    int v_l520[130];
+    int t1004 = mnEnabledLocations;
+    bool t1006 = false;
+    do {
+        if ((unsigned char)((unsigned char)t1004 & 1) != 0) {
+            t1006 = ((INetFileCache_s0094_7d50*)this)->CreateMemoryStream((MemoryStream**)out);
+        } else {
+            if ((unsigned char)((unsigned char)t1004 & 2) == 0) {
+                break;
             }
+            int t1012 = *(int*)((char*)this + 8);
+            if ((unsigned char)(int)CreateTempFileW((wchar_t *)((unsigned int)&v_l520), (wchar_t const *)t1012, (wchar_t const *)0, (wchar_t const *)g_0143f658) == 0) {
+                break;
+            }
+            int t1017 = (int)operator new[](556, (char const *)g_0143f6e4, 0, 0, (char const *)0, 0);
+            if (t1017 == 0) {
+                break;
+            }
+            int t1022 = (int)(int)&((EA::IO::FileStream*)t1017)->EA::IO::FileStream::FileStream((wchar_t const *)((unsigned int)&v_l520));
+            if (t1022 == 0) {
+                break;
+            }
+            ((il2c_vc0_s009484e0*)t1022)->s1();
+            if ((unsigned char)((int)((il2c_vc1_s009484e0*)t1022)->s19(2, 2, 1, 0)) != (unsigned char)0) {
+                *(int*)(char*)out = t1022;
+                t1006 = true;
+            }
+            ((il2c_vc2_s009484e0*)t1022)->s2();
         }
-    }
-    if (ok) {
-        (*out)->AddRef();
-        StreamListNode* anchor = (StreamListNode*)mpOpenStreams;
-        StreamListNode* node = (StreamListNode*)operator new(0xc, "EASTL", 0, 0, kEastlFile, 0xd1);
-        if (&node->stream)
-            node->stream = *out;
-        node->next = anchor;
-        node->prev = anchor->prev;
-        anchor->prev->next = node;
-        anchor->prev = node;
-    }
-    return ok;
+        if (t1006 != 0) {
+            ((il2c_vc3_s009484e0*)*(int*)(char*)out)->s1();
+            int t1050 = *(int*)&mpOpenStreams;
+            int t1051 = (int)operator new[](12, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+            int t1054 = t1051 + 8;
+            if (t1054 != 0) {
+                *(int*)t1054 = *(int*)(char*)out;
+            }
+            *(int*)t1051 = t1050;
+            *(int*)((char*)t1051 + 4) = *(int*)((char*)t1050 + 4);
+            int t1057 = *(int*)((char*)t1050 + 4);
+            *(int*)t1057 = t1051;
+            *(int*)((char*)t1050 + 4) = t1051;
+        }
+    } while (0);
+    return t1006;
 }
 }}  // namespace EA::Internet
 
@@ -1026,15 +1104,8 @@ __declspec(noinline) bool INetFileCache_s0094_7d50::MoveEntryToLocation(CacheEnt
                     return ok;
             }
             info->mpMemoryStream->SetSize(info->mnDataSize);
-            if (ok) {
-                unsigned size = info->mnDataSize;
-                const wchar_t* nm = info->msCachedFileName.mpBegin;
-                void* buf = ((void*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData());
-                if (((EA::Internet::INetFileCache*)this)->ReadDataFromFile(nm, (unsigned char*)buf, size))
-                    ok = true;
-                else
-                    ok = false;
-            }
+            ok = ok && ((EA::Internet::INetFileCache*)this)->ReadDataFromFile(info->msCachedFileName.c_str(),
+                (unsigned char*)((::EA::IO::MemoryStream*)info->mpMemoryStream)->GetData(), info->mnDataSize);
         }
         if (add & 2) {
             wstr16* cn = &info->msCachedFileName;
@@ -1043,15 +1114,15 @@ __declspec(noinline) bool INetFileCache_s0094_7d50::MoveEntryToLocation(CacheEnt
                 const char* me = info->msMIMEContentType.mpEnd;
                 if (mb != me) {
                     int ta, tb;
-                    if (MIMEStringToMIMETypes(mb, &ta, &tb, me - mb))
+                    // retail tests only the low byte of the result (the shared declaration returns int)
+                    if ((char)MIMEStringToMIMETypes(mb, &ta, &tb, me - mb))
                         GetNewCacheFileName(ta, tb, cn);
                 }
             }
             if (cn->mpBegin == cn->mpEnd)
                 GetNewCacheFileName(0, 0, cn);
-            unsigned size = info->mnDataSize;
-            void* buf = ((void*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData());
-            ok = ((EA::Internet::INetFileCache*)this)->WriteDataToFile(cn->mpBegin, (unsigned char*)buf, size);
+            ok = ((EA::Internet::INetFileCache*)this)->WriteDataToFile(cn->c_str(),
+                (unsigned char*)((::EA::IO::MemoryStream*)info->mpMemoryStream)->GetData(), info->mnDataSize);
         }
         if (ok) {
             unsigned rem = ~want & info->mnLocation & 3;
@@ -1083,63 +1154,99 @@ __declspec(noinline) bool INetFileCache_s0094_7d50::ForceAllDataToLocation(unsig
 }
 }}  // namespace EA::Internet
 
+struct il2c_fr0_s00948b30 {
+    int v_l600[14];
+    int v_l544;
+    int v_l540;
+    int v_l536[4];
+    int v_l520[130];
+};
+extern "C" unsigned char g_013cc50c[];
+extern "C" unsigned char g_0143f648[];
+void FUN_005f96c0();  // 0x005f96c0, SPEditors/SPThumbnailImportExport.cpp
 // @ 0x00948b30
 __declspec(noinline) bool EA::Internet::INetFileCache_s0094_7d50::RemoveUnusedCachedFiles()
 {
-    wchar_t path[260];
-    CacheDirFinder finder;
-    finder.a = finder.b = finder.c = finder.d = 0;
-    CacheDirEntryDeque files;
-    files.mpPtrArray = 0;
-    files.mnPtrArraySize = 0;
-    files.mItBegin.mpCurrent = 0; files.mItBegin.mpBegin = 0; files.mItBegin.mpEnd = 0; files.mItBegin.mpCurrentArrayPtr = 0;
-    files.mItEnd.mpCurrent = 0; files.mItEnd.mpBegin = 0; files.mItEnd.mpEnd = 0; files.mItEnd.mpCurrentArrayPtr = 0;
-    files.mpAllocator = GetDefaultAllocatorX();
-    files.pad2c = 0;
-    files.DoInit(0);
-    if (finder.Find(msCacheDirectory.mpBegin, &files, L"*.cache", 2, 0x100000, 0)) {
-        CacheDirEntry* cur = files.mItBegin.mpCurrent;
-        CacheDirEntry* chunkEnd = files.mItBegin.mpEnd;
-        // retail copies only the first three words of the begin iterator; its chunk-array pointer stays at the zero
-        // the local iterator was constructed with
-        CacheDirEntry** arr = 0;
-        while (cur != files.mItEnd.mpCurrent) {
-            Node** p = mDataMap.mpBucketArray;
-            Node* n = *p;
-            if (n == 0) {
-                ++p;
-                if (*p == 0) {
-                    do {
-                        ++p;
-                    } while (*p == 0);
+    il2c_fr0_s00948b30 fr0;
+    int t1002 = 0;
+    int t1004 = (int)this;
+    (fr0.v_l536[0]) = t1002;
+    (fr0.v_l536[1]) = t1002;
+    (fr0.v_l536[2]) = t1002;
+    (fr0.v_l536[3]) = t1002;
+    int t1005 = (int)GetDefaultAllocatorX();
+    (fr0.v_l600[0]) = t1002;
+    (fr0.v_l600[1]) = t1002;
+    (fr0.v_l600[2]) = t1002;
+    (fr0.v_l600[3]) = t1002;
+    (fr0.v_l600[4]) = t1002;
+    (fr0.v_l600[5]) = t1002;
+    (fr0.v_l600[6]) = t1002;
+    (fr0.v_l600[7]) = t1002;
+    (fr0.v_l600[8]) = t1002;
+    (fr0.v_l600[9]) = t1002;
+    (fr0.v_l600[10]) = t1005;
+    (fr0.v_l600[11]) = t1002;
+    ((eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*)((int)&fr0.v_l600))->DoInit(t1002);
+    int t1012 = *(int*)((char*)t1004 + 8);
+    int t1013 = (int)&fr0.v_l600;
+    int t1014 = (int)&fr0.v_l536;
+    int t1015 = (int)((EA::IO::DirectoryIterator*)t1014)->Read((wchar_t const *)t1012, (Deque *)t1013, (wchar_t const *)g_0143f648, 2, 1048576, (bool)t1002);
+    if (t1015 != 0) {
+        int t1021 = (fr0.v_l600[2]);
+        fr0.v_l544 = (fr0.v_l600[4]);
+        fr0.v_l540 = (fr0.v_l600[5]);
+        if (t1021 != (fr0.v_l600[6])) {
+            do {
+                int t1023 = *(int*)((char*)t1004 + 56);
+                int t1024 = *(int*)((char*)(((int)(*(int*)((char*)t1004 + 56)))));
+                if (t1024 == 0) {
+                    t1023 = t1023 + 4;
+                    if (*(int*)t1023 == t1024) {
+                        do {
+                            t1023 = t1023 + 4;
+                        } while (*(int*)t1023 == 0);
+                    }
+                    t1024 = *(int*)t1023;
                 }
-                n = *p;
-            }
-            while (n != mDataMap.mpBucketArray[mDataMap.mnBucketCount]) {
-                if (_wcsicmp(n->second.msCachedFileName.mpBegin, cur->nameBegin) == 0)
-                    break;
-                n = n->mpNext;
-                if (!n) {
-                    do {
-                        n = p[1];
-                        ++p;
-                    } while (!n);
+                if (t1024 != *(int*)((char*)*(int*)((char*)t1004 + 56) + *(int*)((char*)t1004 + 60)*4)) {
+                    for (;;) {
+                        int t1027 = *(int*)((char*)t1021 + 4);
+                        int t1028 = *(int*)((char*)t1024 + 32);
+                        if ((int)((int (__cdecl*)(...))(*(int*)g_013cc50c))(t1028, t1027) != 0) {
+                            t1024 = *(int*)((char*)t1024 + 76);
+                            if (t1024 == 0) {
+                                do {
+                                    t1024 = *(int*)((char*)t1023 + 4);
+                                    t1023 = t1023 + 4;
+                                } while (t1024 == 0);
+                            }
+                            if (t1024 != *(int*)((char*)*(int*)((char*)t1004 + 56) + *(int*)((char*)t1004 + 60)*4)) {
+                                continue;
+                            }
+                        }
+                        break;
+                    }
                 }
-            }
-            if (n == mDataMap.mpBucketArray[mDataMap.mnBucketCount]) {
-                if ((cur->nameEnd - cur->nameBegin) != 0) {
-                    EA::IO::ConcatenatePathComponents(path, msCacheDirectory.mpBegin, cur->nameBegin);
-                    EA::IO::File::Remove(path);
+                if (t1024 == *(int*)((char*)*(int*)((char*)t1004 + 56) + *(int*)((char*)t1004 + 60)*4)) {
+                    int t1036 = *(int*)((char*)t1021 + 4);
+                    if (((*(int*)((char*)t1021 + 8) - t1036) & (-2)) != 0) {
+                        EA::IO::ConcatenatePathComponents((wchar_t*)&fr0.v_l520, (const wchar_t*)*(int*)((char*)t1004 + 8), (const wchar_t*)t1036);
+                        EA::IO::File::Remove((wchar_t const *)((int)&fr0.v_l520));
+                    }
                 }
-            }
-            ++cur;
-            if (cur == chunkEnd) {
-                ++arr;
-                cur = *arr;
-                chunkEnd = cur + 4;
-            }
+                t1021 = t1021 + 48;
+                if (t1021 == fr0.v_l544) {
+                    int t1049 = fr0.v_l540 + 4;
+                    fr0.v_l540 = t1049;
+                    int t1050 = *(int*)t1049;
+                    fr0.v_l544 = (t1050 + 192);
+                    t1021 = t1050;
+                }
+            } while (t1021 != (fr0.v_l600[6]));
         }
     }
+    ((void (__fastcall*)(void*))&::FUN_005f96c0)((void*)((int)&fr0.v_l600));
     return true;
 }
 
@@ -1240,68 +1347,80 @@ void EA::Internet::INetFileCache_s0094_8de0::ClearCacheMap()
     mDataMap.clear();
 }
 
+// One comma separated field of an .ini line; starts as a copy of the empty string.
+struct IniField : WStr6 {
+    IniField() : WStr6(NoInit())
+    {
+        const wchar_t* const pEmpty = (const wchar_t*)((char*)gEmptyString16);
+        RangeInitialize(pEmpty, pEmpty);
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const uint n = (uint)(pEnd - pBegin);
+        if (n + 1 > 1) {
+            mpBegin = (wchar_t*)operator new[]((n + 1) * sizeof(wchar_t), "EASTL", 0, 0, kEastlFile, 0xd1);
+            mpEnd = mpBegin + n;
+            mpCapacity = mpEnd + 1;
+        } else {
+            mpBegin = (wchar_t*)((char*)gEmptyString16);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+};
+
+// Reads one line of the cache's .ini file: key,file name,MIME type,size,timeout,created,last used,expires.
 // @ 0x00948f80
 bool __cdecl IniFileCallbackFunction(const wchar_t* pKey, const wchar_t* pValue, void* pCacheVoid)
 {
     INetFileCache_s0094_8de0* pCache = (INetFileCache_s0094_8de0*)pCacheVoid;
     if (*pValue) {
         WStr6 sLine(pValue);
-        uint32_t fRaw[32];
-        WStr6* f = (WStr6*)fRaw;
-        for (int k = 7; k >= 0; --k) {
-            f[k].mpBegin = (wchar_t*)((char*)gEmptyString16);
-            f[k].mpEnd = (wchar_t*)((char*)gEmptyString16);
-            f[k].mpCapacity = (wchar_t*)((char*)gEmptyString16) + 1;
-        }
+        IniField fields[8];
         uint nField = 7;
-        for (int i = (int)(sLine.mpEnd - sLine.mpBegin) - 1; i >= 0; --i) {
-            if (nField == 0)
-                break;
+        for (int i = (int)sLine.size() - 1; i >= 0 && nField > 0; --i) {
             if (sLine.mpBegin[i] == L',') {
-                uint n = (uint)(sLine.mpEnd - sLine.mpBegin) - i;
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)&f[nField])->assign(&sLine.mpBegin[i + 1], &sLine.mpBegin[i + 1] + n - 1);
+                const wchar_t* const pField = &sLine.mpBegin[i + 1];
+                const uint n = sLine.size() - i;
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)&fields[nField])->assign(pField, pField + n - 1);
                 sLine.Erase(i, n);
                 --nField;
             }
         }
         if (nField == 0) {
             Info info;
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&f[0])->assign(sLine.mpBegin, sLine.mpEnd);
-            StrSprintf((BasicString8 *)&info.msMIMEContentType, "%ls", f[2].mpBegin);
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&info.msCachedFileName)->assign(f[1].mpBegin, f[1].mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&fields[0])->assign(sLine.mpBegin, sLine.mpEnd);
+            StrSprintf((BasicString8*)&info.msMIMEContentType, "%ls", fields[2].c_str());
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&info.msCachedFileName)->assign(fields[1].mpBegin, fields[1].mpEnd);
             info.mpMemoryStream = 0;
-            info.mnDataSize = wcstoul(f[3].mpBegin, 0, 10);
+            info.mnDataSize = wcstoul(fields[3].c_str(), 0, 10);
             info.mnLocation = 2;
-            info.mnTimeoutSeconds = wcstoul(f[4].mpBegin, 0, 10);
-            info.mnTimeCreated = wcstoul(f[5].mpBegin, 0, 10);
-            info.mnTimeLastUsed = wcstoul(f[6].mpBegin, 0, 10);
-            info.mnTimeTimeout = wcstoul(f[7].mpBegin, 0, 10);
-            if (info.mnDataSize <= 0x3d0900) {
-                uint now = GetTime64();
-                if (info.mnTimeCreated > now) info.mnTimeCreated = now;
-                if (info.mnTimeLastUsed > now) info.mnTimeLastUsed = now;
+            info.mnTimeoutSeconds = wcstoul(fields[4].c_str(), 0, 10);
+            info.mnTimeCreated = wcstoul(fields[5].c_str(), 0, 10);
+            info.mnTimeLastUsed = wcstoul(fields[6].c_str(), 0, 10);
+            info.mnTimeTimeout = wcstoul(fields[7].c_str(), 0, 10);
+            if (info.mnDataSize <= 4000000) {
+                const uint now = (uint)GetTime64();
+                if (info.mnTimeCreated > now)
+                    info.mnTimeCreated = now;
+                if (info.mnTimeLastUsed > now)
+                    info.mnTimeLastUsed = now;
                 if (info.mnTimeTimeout > now) {
                     wchar_t path[260];
-                    EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.mpBegin, info.msCachedFileName.mpBegin);
+                    EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.c_str(), info.msCachedFileName.c_str());
                     if (EA::IO::File::Exists(path)) {
-                        String key;
-                        EA::ConvertToString8(&key, f[0]);
-                        CacheMapPair pr(key, info);
-                        IterBool ib;
-                        ((EA::Internet::HashTable*)&pCache->mDataMap)->DoInsert((EA::Internet::InsertResult*)&ib, (const EA::Internet::Pair*)&pr, EA::Internet::HashTable::Tag1());
+                        String key = String(String::NoInit());
+                        pCache->mDataMap.insert(CacheMapPair(*(const String*)EA::ConvertToString8(&key, fields[0]), info));
                     }
-                } else
+                } else {
                     pCache->RemoveCachedFile(&info.msCachedFileName);
-            } else {
-                if (info.msCachedFileName.mpEnd - info.msCachedFileName.mpBegin) {
-                    wchar_t path[260];
-                    EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.mpBegin, info.msCachedFileName.mpBegin);
-                    EA::IO::File::Remove(path);
                 }
+            } else if (info.msCachedFileName.size()) {
+                wchar_t path[260];
+                EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.c_str(), info.msCachedFileName.c_str());
+                EA::IO::File::Remove(path);
             }
         }
-        for (int k = 7; k >= 0; --k)
-            FreeWStr(f[k]);
     }
     return true;
 }
@@ -1374,13 +1493,17 @@ void EA::Internet::INetFileCache_s0094_8de0::DoPeriodicCacheMaintenance()
         ((EA::Internet::INetFileCache_s0094_7d50*)this)->UpdateCacheIniFile();
 }
 
+namespace EA { namespace Internet {
+// find_as(u) forwards a copy of the key with empty hash and predicate tags.
+__forceinline Iter FindByCString(HashTable& table, const char* pKey) { return table.FindAs(pKey, HashTable::Tag1(), HashTable::Tag2()); }
+} }
 // @ 0x00949530
 bool EA::Internet::INetFileCache_s0094_8de0::RemoveCachedData(const char* pURL)
 {
     ++mnCacheAccessCount;
     if (++mnCacheAccessCountSinceLastMaintenance > 0x28)
         DoPeriodicCacheMaintenance();
-    EA::Internet::Iter found = ((EA::Internet::HashTable*)&mDataMap)->FindAs(pURL, EA::Internet::HashTable::Tag1(), EA::Internet::HashTable::Tag2());
+    EA::Internet::Iter found = EA::Internet::FindByCString(*(EA::Internet::HashTable*)&mDataMap, pURL);
     StrIter it((CacheMapNode*)found.mpNode, (CacheMapNode**)found.mpBucket);
     if (it.mpNode != mDataMap.end().mpNode) {
         CacheMapNode* pNode = it.mpNode;
@@ -1398,77 +1521,66 @@ bool EA::Internet::INetFileCache_s0094_8de0::RemoveCachedData(const char* pURL)
     return false;
 }
 
+// insert(make_pair(url, info)): the pair that make_pair returned is copied to the map's value type.
+static __forceinline void InsertEntry(EA::Internet::HashTable* pMap, const CacheMapPair& made, Info*& pInfo)
+{
+    const CacheMapPair value(made);
+    IterBool inserted;
+    pMap->DoInsert((EA::Internet::InsertResult*)&inserted, (const EA::Internet::Pair*)&value, EA::Internet::HashTable::Tag1());
+    pInfo = &inserted.first.mpNode->mValue.second;
+}
 // @ 0x00949620
 bool EA::Internet::INetFileCache_s0094_8de0::CommitNewCachedDataStream(IStream* pStream, const char* pURL, uint nLocations, bool bClose, const char* pMIMEType, uint nTimeoutSeconds)
 {
     bool bResult = false;
-    ListNode* pFirst = (ListNode*)&mStreamList;
-    ListNode* pLast = mStreamList.mpNext;
-    pFirst = FindReverse(pFirst, pLast, pStream);
-    if (pFirst == pLast) {
-        if (++mnCacheAccessCountSinceLastMaintenance > 0x28)
-            DoPeriodicCacheMaintenance();
-        return bResult;
-    }
-    if (pFirst != pLast) {
-        ListNode* pNode = pFirst->mpPrev->mpNext->mpPrev;
-        pNode->mpPrev->mpNext = pNode->mpNext;
-        pNode->mpNext->mpPrev = pNode->mpPrev;
-        operator delete[](pNode);
-    }
-    RemoveCachedData(pURL);
-    if (nLocations) {
-        Info* pInfo;
-        {
-            CacheMapPair tmp1 = ((CacheMapPair (__cdecl*)(String, Info))PairConstructByValue)(String(pURL), Info());
-            CacheMapPair tmp2(tmp1);
-            IterBool ib;
-            ((EA::Internet::HashTable*)&mDataMap)->DoInsert((EA::Internet::InsertResult*)&ib, (const EA::Internet::Pair*)&tmp2, EA::Internet::HashTable::Tag1());
-            pInfo = &ib.first.mpNode->mValue.second;
-        }
-        pInfo->mnTimeoutSeconds = (nTimeoutSeconds == 0xffffffffu) ? mnDefaultExpirationTimeSeconds : nTimeoutSeconds;
-        uint now = GetTime64();
-        pInfo->mnTimeTimeout = pInfo->mnTimeoutSeconds + now;
-        pInfo->mnTimeCreated = now;
-        pInfo->mnTimeLastUsed = now;
-        ((BasicString*)&pInfo->msMIMEContentType)->assign(pMIMEType, pMIMEType + strlen(pMIMEType));
-        pInfo->mnDataSize = pStream->GetSize();
-        pInfo->mnLocation = (pStream->GetType() == 0x34722300) ? 2 : 1;
-        pInfo->mpMemoryStream = 0;
-        if (pInfo->mnLocation & 2) {
-            pStream->v6();
-            wchar_t path[260];
-            uint n = pStream->GetPath(path, 260);
-            path[n] = 0;
-            if (n > 0) {
-                uint a, b;
-                if (!EA::Internet::MIMEStringToMIMETypes(pInfo->msMIMEContentType.mpBegin, (int*)&a, (int*)&b,
-                                           pInfo->msMIMEContentType.mpEnd - pInfo->msMIMEContentType.mpBegin)) {
-                    a = 0;
-                    b = 0;
-                }
-                GetNewCacheFileName(a, b, &pInfo->msCachedFileName);
-                if (pInfo->msCachedFileName.mpEnd - pInfo->msCachedFileName.mpBegin) {
-                    if (EA::IO::File::Move(path, pInfo->msCachedFileName.mpBegin, true)) {
-                        pStream->SetPath(pInfo->msCachedFileName.mpBegin);
+    const ListReverseIter it = FindReverse(mStreamList.rbegin(), mStreamList.rend(), pStream);
+    if (it != mStreamList.rend()) {
+        mStreamList.erase(it);
+        RemoveCachedData(pURL);
+        if (nLocations) {
+            Info* pInfo;
+            InsertEntry((EA::Internet::HashTable*)&mDataMap,
+                ((CacheMapPair (__cdecl*)(String, Info))PairConstructByValue)(String(pURL), Info()), pInfo);
+
+            pInfo->mnTimeoutSeconds = (nTimeoutSeconds == 0xffffffffu) ? mnDefaultExpirationTimeSeconds : nTimeoutSeconds;
+            const uint now = GetTime64();
+            pInfo->mnTimeTimeout = pInfo->mnTimeoutSeconds + now;
+            pInfo->mnTimeCreated = now;
+            pInfo->mnTimeLastUsed = now;
+            ((BasicString*)&pInfo->msMIMEContentType)->assign(pMIMEType, pMIMEType + strlen(pMIMEType));
+            pInfo->mnDataSize = pStream->GetSize();
+            pInfo->mnLocation = (pStream->GetType() == 0x34722300) ? 2 : 1;
+            pInfo->mpMemoryStream = 0;
+            if (pInfo->mnLocation & 2) {
+                pStream->v6();
+                wchar_t path[260];
+                const uint nLength = pStream->GetPath(path, 260);
+                path[nLength] = 0;
+                if (nLength > 0) {
+                    int type, subtype;
+                    if (!(char)EA::Internet::MIMEStringToMIMETypes(pInfo->msMIMEContentType.mpBegin, &type, &subtype,
+                                                                   pInfo->msMIMEContentType.size())) {
+                        type = 0;
+                        subtype = 0;
+                    }
+                    GetNewCacheFileName(type, subtype, &pInfo->msCachedFileName);
+                    if (pInfo->msCachedFileName.size() > 0 && EA::IO::File::Move(path, pInfo->msCachedFileName.c_str(), true)) {
+                        pStream->SetPath(pInfo->msCachedFileName.c_str());
                         bResult = true;
                         if (bClose)
                             bResult = pStream->Open(1, 6, 1, 0);
                     }
                 }
+            } else {
+                pInfo->mpMemoryStream = pStream;
+                bResult = true;
             }
-        } else {
-            pInfo->mpMemoryStream = pStream;
+            bResult = ForceCachedDataToLocation(pInfo, nLocations) && bResult;
+        } else
             bResult = true;
-        }
-        if (ForceCachedDataToLocation(pInfo, nLocations) && bResult)
-            bResult = true;
-        else
-            bResult = false;
-    } else
-        bResult = true;
-    if (bClose)
-        pStream->Close(0, 0);
+        if (bClose)
+            pStream->Close(0, 0);
+    }
     if (++mnCacheAccessCountSinceLastMaintenance > 0x28)
         DoPeriodicCacheMaintenance();
     return bResult;

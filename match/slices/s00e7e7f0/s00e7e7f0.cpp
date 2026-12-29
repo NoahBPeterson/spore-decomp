@@ -369,7 +369,7 @@ void __cdecl sExecuteCollisionResult(CollisionResult* r, float dt)
 }
 
 // ---------------------------------------------------------------------------
-// Collision-pair setup (00e7f140) and the cell-game rollover tick (00e7f5a0).
+// Collision-pair setup (00e7f140).
 // ---------------------------------------------------------------------------
 struct Handle {
     uint32_t mValue;                  // resource handle, ref-counted through +0xc
@@ -408,10 +408,11 @@ void __cdecl toggle(int control, bool value);               // 0x00e53660
 // @ 0x00e7f140
 void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
 {
+    Entity* pa = a;
+
     if (a->id == b->id)
         return;
 
-    Entity* pa = a;
     Entity* pb = b;
 
     FUN_00743b50((Handle*)&a);
@@ -420,129 +421,40 @@ void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
     FUN_00743b50((Handle*)&b);
     Entity* eb = FUN_00e4cc40(pb->u108, (Handle*)&b);
 
-    if (ea->u_b4 != 0 && eb->u_b4 != 0) {
-        CollisionResult r;
-        r.id0 = 0;
-        r.id1 = 0;
-        r.type = 0;
-        r.a3 = 0;
-        r.a4 = 0;
-        r.f14 = 0.0f;
-
-        FUN_00e73dd0(&r, pa, pb, ea, eb);
-        FUN_00e73dd0(&r, pb, pa, eb, ea);
-
-        if (r.type != 0 && r.type != 0x16)
-            sExecuteCollisionResult(&r, dt);
+    uint32_t zero = 0;
+    if (ea->u_b4 != zero && eb->u_b4 != zero) {
+        bool execute;
+        {
+            CollisionResult r;
+            r.id0 = zero;
+            r.id1 = zero;
+            r.type = zero;
+            r.a3 = zero;
+            r.a4 = zero;
+            *(uint32_t*)&r.f14 = zero;
+            FUN_00e73dd0(&r, pa, pb, ea, eb);
+            FUN_00e73dd0(&r, pb, pa, eb, ea);
+            execute = (r.type != 0 && r.type != 0x16);
+            if (execute)
+                sExecuteCollisionResult(&r, dt);
+        }
+        if (execute) {
+            FUN_00e82130((Handle*)&b);
+            FUN_00e82130((Handle*)&a);
+            return;
+        }
+        FUN_00e82130((Handle*)&b);
+        FUN_00e82130((Handle*)&a);
+        return;
     }
-
     FUN_00e82130((Handle*)&b);
     FUN_00e82130((Handle*)&a);
 }
-
-static __forceinline Entity* ScriptFromId(uint32_t id)
-{
-    Registry54& scripts = g_016b3c04->reg54;
-    return scripts.GetOwner(id);
-}
-
-// @ 0x00e7f5a0
-void __cdecl FUN_00e7f5a0()
-{
-    Entity* e = ScriptFromId(g_016b3c04->mField5194);
-    g_016b3c04->mField5194 = 0;
-
-    if (e != 0) {
-        FUN_00e7e130(e, 0.0f, 1, 0);
-        FUN_00e7f550();
-        return;
-    }
-
-    TriggerMgr* tm = FUN_00b3d4d0();
-    if (tm->mMode == 1 || tm->mMode == 2)
-        return;
-
-    CellGfx* gfx = g_016b3c0c;
-    if (gfx->b936 != 0)
-        return;
-
-    gfx->mpObject->FUN_00e02e80();
-    toggle(2, FUN_00e00ac0());
-}
-
 // ---------------------------------------------------------------------------
-// Collision-pair sweep (00e7f260), the per-frame cell-game update (00e7f3a0)
-// and the rollover chain (00e7f550).
+// The per-frame cell-game update (00e7f3a0).
 // ---------------------------------------------------------------------------
 
-extern uint32_t __cdecl FUN_00bbb110(void* grid);                    // 0x00bbb110 StarGridCount
-extern void*    __cdecl FUN_00bbbe20(void* grid, uint32_t* cursor);  // 0x00bbbe20 StarGridNextFree
-extern void     __cdecl FUN_00e654d0();                              // 0x00e654d0
-extern "C" void FUN_00e6d790();                                      // 0x00e6d790  esi = e, edi = out vec, stack: out radius
-
-// Plain-C view of 0x00e6d790 (real ABI: ESI = entity, EDI = Vec3 out, radius pointer on the stack).
-void __cdecl EntityPosRadius(Entity* e, Vec3* outPos, float* outRadius);
-
-// Two cells whose grid entries overlap.
-struct CellPair
-{
-    uint32_t first;    // +0x00
-    uint32_t second;   // +0x04
-};
-static __forceinline Registry& CellRegistry() { return g_016b3c04->reg; }
-static __forceinline Entity* CellOf(uint32_t id) { return CellRegistry().GetOwner(id); }
-static __forceinline CellPair* NextPair(uint32_t* cursor) { return (CellPair*)FUN_00bbbe20(g_016b3c04->grid, cursor); }
-static __forceinline float DistanceSquared(const Vec3& a, const Vec3& b)
-{
-    const float dx = a.x - b.x;
-    const float dy = a.y - b.y;
-    const float dz = a.z - b.z;
-    return dx * dx + dy * dy + dz * dz;
-}
-
-// @ 0x00e7f260
-void __cdecl FUN_00e7f260(int stepBits)
-{
-    uint32_t cursor = FUN_00bbb110(g_016b3c04->grid);
-    CellPair* pair = NextPair(&cursor);
-    while (pair)
-    {
-        Entity* const first = CellOf(pair->first);
-        if (first)
-        {
-            Entity* const second = CellOf(pair->second);
-            if (second)
-            {
-                Vec3 firstPos, secondPos;
-                float firstRadius, secondRadius;
-                EntityPosRadius(first, &firstPos, &firstRadius);
-                EntityPosRadius(second, &secondPos, &secondRadius);
-                const float distance = DistanceSquared(firstPos, secondPos);
-                const float reach = firstRadius + secondRadius;
-                if (distance < reach * reach)
-                    FUN_00e7f140(first, second, *(const float*)&stepBits);
-            }
-        }
-        pair = NextPair(&cursor);
-    }
-
-    FUN_00e654d0();
-}
-
-// @ 0x00e7f550
-__declspec(noinline) bool __cdecl FUN_00e7f550()
-{
-    uint32_t id = g_016b3c04->mField5194;
-    Entity* e = ScriptFromId(id);
-    g_016b3c04->mField5194 = 0;
-
-    if (e != 0) {
-        FUN_00e7e130(e, 0.0f, 1, 0);
-        FUN_00e7f550();
-    }
-
-    return e != 0;
-}
+void __cdecl FUN_00e7f260(int stepBits);                  // 0x00e7f260
 
 extern float g_16b3dd0;                    // 0x016b3dd0 360.0f
 extern int   g_1483c34[];                  // 0x01483c34 level threshold table (stride 7 dwords)
@@ -551,8 +463,52 @@ extern int   g_1483e60;                    // 0x01483e60 special level row
 
 extern void __cdecl FUN_00e5ff70(float dt);            // 0x00e5ff70
 extern void __cdecl FUN_00e73e50(float dt);            // 0x00e73e50
-extern "C" void __cdecl FUN_00e50810();                // 0x00e50810 (rect passed in esi)
 extern "C" void __cdecl FUN_00e59ee0(float dt);        // 0x00e59ee0 SP::sUpdateFluidParticles
+struct cSPBoundingBox_s0137_d820 { Vec3 min; Vec3 max; };
+extern cSPBoundingBox_s0137_d820 gCellGameExtents;            // 0x016b3c88
+extern cSPBoundingBox_s0137_d820 gCellGameBackgroundExtents;  // 0x016b3ca0
+extern "C" char g_16b3cb8[];                           // 0x016b3cb8 the view frustum
+extern "C" char g_16b4378[];                           // 0x016b4378 the view it is built from
+namespace SP {
+struct FrustumBuilder { void Build(const void* view); };   // 0x006ffe00
+void* __cdecl GlobalsGet(void* handle);                // 0x00e4ce40
+}
+struct CellGlobals_s00e7e7f0 {
+    char  pad00[0x68];
+    float backgroundDistance;         // +0x68
+};
+struct HandleRef_s00e7e7f0 {
+    Handle handle;
+    __forceinline HandleRef_s00e7e7f0() { FUN_00743b50(&handle); }
+    __forceinline ~HandleRef_s00e7e7f0() { FUN_00e82130(&handle); }
+};
+
+// Sets the two boxes around the camera's look-at position. The same body as SPGonzago/SPCellGame.cpp (0x00e50810):
+// it is static in the original's file, so cl passes `center` in esi, and it only does that when it sees the body.
+static __declspec(noinline) void FUN_00e50810(const float* center)
+{
+    gCellGameExtents.min.x = center[0] - 10.0f;
+    gCellGameExtents.max.x = center[0] + 10.0f;
+    gCellGameExtents.min.y = center[1] - 7.5f;
+    gCellGameExtents.max.y = center[1] + 7.5f;
+    gCellGameExtents.min.z = 0.0f;
+    gCellGameExtents.max.z = 0.0f;
+    float margin;
+    {
+        HandleRef_s00e7e7f0 ref;
+        margin = ((const CellGlobals_s00e7e7f0*)SP::GlobalsGet(&ref))->backgroundDistance;
+    }
+    float scale = margin * (1.0f / 15.0f) + 1.0f;
+    float width = scale * 20.0f;
+    float height = scale * 15.0f;
+    gCellGameBackgroundExtents.min.x = center[0] - width * 0.5f;
+    gCellGameBackgroundExtents.max.x = center[0] + width * 0.5f;
+    gCellGameBackgroundExtents.min.y = center[1] - height * 0.5f;
+    gCellGameBackgroundExtents.max.y = center[1] + height * 0.5f;
+    gCellGameBackgroundExtents.min.z = 0.0f;
+    gCellGameBackgroundExtents.max.z = 0.0f;
+    ((SP::FrustumBuilder*)g_16b3cb8)->Build(g_16b4378);
+}
 extern void __cdecl FUN_00e7d370(int key, void* grid, int zero); // 0x00e7d370
 extern void __cdecl FUN_00e87000();                    // 0x00e87000
 extern void __cdecl thunk_FUN_00bbb2e0(void* grid);    // 0x00bbbdf0 StarGridMeasure
@@ -581,24 +537,17 @@ void __cdecl SP::sUpdateGame(float dt)
     if (*period == 0.0f) {
         g_016b3c04->f08 = g_016b3c04->fc;
     } else {
+        g_016b3c04->f18 += dt;
         float* phase = &g_016b3c04->f18;
-        *phase = *phase + dt;
-        if (*period < *phase) {
-            do {
-                *phase = *phase - *period;
-            } while (*period < *phase);
-        }
+        while (*phase > *period)
+            *phase -= *period;
         g_016b3c04->f08 = (float)(sin((double)(*phase / *period) * 360.0) * g_016b3c04->f10
                                   + g_016b3c04->fc);
     }
 
     FUN_00e73e50(dt);
 
-    __asm {
-        mov esi, dword ptr [g_016b3c0c]
-        add esi, 0x48
-        call FUN_00e50810
-    }
+    FUN_00e50810(g_016b3c0c->rect);
 
     FUN_00e59ee0(dt);
 
@@ -624,7 +573,7 @@ void __cdecl SP::sUpdateGame(float dt)
     FUN_00e7c8c0(dt);
     FUN_00e5af30();
     FUN_00e7ad70(dt);
-    FUN_00e7f260(*(const int*)&dt);
+    ((void (__cdecl*)(float))FUN_00e7f260)(dt);
     FUN_00e5d5b0(dt);
     FUN_00e78d10();
     FUN_00e697e0(dt);

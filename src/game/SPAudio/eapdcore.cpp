@@ -238,7 +238,7 @@ extern "C" void pd_pushsym_00a49490(t_gobj* x) throw(...)
     if (s_stack)
         sys_vgui_00a671b0(*(void**)s_stack, gHashXSymbol.s_name, gHashXSymbol.s_thing);
     pd_bind(x, gHashXSymbol.s_name, gHashXSymbol.s_thing);
-    t_sysstack* s = (t_sysstack*)getbytes(0x10, "sysstack");
+    t_sysstack* s = (t_sysstack*)getbytes(0x10, "EAPd/t_gstack");
     s->s_next = s_stack;
     s->s_what = x;
     s->s_sym_a = (t_symbol*)gEmptySymbol.s_name;

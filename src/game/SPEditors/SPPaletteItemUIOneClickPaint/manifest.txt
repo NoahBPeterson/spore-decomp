@@ -12,3 +12,4 @@
 ../src/game/SPEditors/SPPaletteItemUIOneClickPaint.cpp  ?OnRollover@cSPPaletteItemUIOneClickPaint_s005e_e480@SP@@UAEXXZ  005ef0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPaletteItemUIOneClickPaint.cpp  ?OffRollover@cSPPaletteItemUIOneClickPaint_s005e_e480@SP@@UAEXXZ  005ef0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPaletteItemUIOneClickPaint.cpp  ?SendPaintMessage@cSPPaletteItemUIOneClickPaint_s005e_e480@SP@@UAEXXZ  005ef130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPaletteItemUIOneClickPaint.cpp  ?Init@cSPPaletteItemUIOneClickPaint_s005e_e480@SP@@UAEXPAVcPaletteFilter@2@PAVIWindow_s005e_e480@UTFWin@EA@@HPAUcSPPaletteInfo_s005e_e480@2@@Z  005ee880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

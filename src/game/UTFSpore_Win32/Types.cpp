@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <math.h>
@@ -28,12 +29,12 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x00
 // constructor, unlike MatrixRow: those transforms copy it as plain dwords.
 struct PointRow {
     float x, y, z, w;
+    PointRow() {}
+    PointRow(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
 };
 struct CM {
-    union {
-        float m[16];
-        PointRow row[4];
-    };
+    float m[16];
+    const PointRow* Rows() const { return (const PointRow*)m; }
 
     void  TransformPoint3(float* out, const float* v);
     void  TransformPoint3B(float* out, const float* v);
@@ -55,8 +56,9 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x00
 
 // @ 0x0095e040
 // Determinant of the upper 3x3 of a matrix stored in rows of four floats. The
-// declaration order of the elements decides the load and spill order.
-float FUN_0095e040(const float* m)
+// declaration order of the elements decides the load and spill order. Inline, as the math library's
+// header template is: Inv3 below still calls it, and must not assume which registers it leaves alone.
+inline float FUN_0095e040(const float* m)
 {
     float m21 = m[9];
     float m10 = m[4];
@@ -171,32 +173,19 @@ void Mat4::SetIdentity()
     m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 1.0f;
 }
 
+inline PointRow operator*(const PointRow& a, const float& s);
+inline PointRow& operator+=(PointRow& a, const PointRow& b);
+
 // @ 0x0095e890
 void Mat4::Translate(const float* v)
 {
     if (flags == 0) flags = 1;
-    float w = m[15];
-    float x = v[0], y = v[1], z = v[2];
-    m[12] = m[12] + w * x;
-    m[13] = m[13] + w * y;
-    m[14] = m[14] + w * z;
-    m[15] = m[15] + w * 0.0f;
+    const PointRow d(v[0], v[1], v[2], 0.0f);
+    *(PointRow*)&m[12] += d * m[15];
     if (flags == 3) {
-        w = m[11];
-        m[8] = m[8] + w * x;
-        m[9] = m[9] + w * y;
-        m[10] = m[10] + w * z;
-        m[11] = m[11] + w * 0.0f;
-        w = m[7];
-        m[4] = m[4] + w * x;
-        m[5] = m[5] + w * y;
-        m[6] = m[6] + w * z;
-        m[7] = m[7] + w * 0.0f;
-        w = m[3];
-        m[1] = w * y + m[1];
-        m[0] = m[0] + w * x;
-        m[2] = w * z + m[2];
-        m[3] = m[3] + w * 0.0f;
+        *(PointRow*)&m[8] += d * m[11];
+        *(PointRow*)&m[4] += d * m[7];
+        *(PointRow*)&m[0] += d * m[3];
     }
 }
 
@@ -267,14 +256,9 @@ void Mat4::RotateZ(float a)
     m[5] = r1.y * cs + r1.x * sn;
 }
 
-inline PointRow operator*(const PointRow& a, float s)
+inline PointRow operator*(const PointRow& a, const float& s)
 {
-    PointRow r;
-    r.x = a.x * s;
-    r.y = a.y * s;
-    r.z = a.z * s;
-    r.w = a.w * s;
-    return r;
+    return PointRow(a.x * s, a.y * s, a.z * s, a.w * s);
 }
 
 inline PointRow& operator+=(PointRow& a, const PointRow& b)
@@ -289,10 +273,17 @@ inline PointRow& operator+=(PointRow& a, const PointRow& b)
 // @ 0x0095eeb0
 void CM::TransformPoint3(float* out, const float* v)
 {
-    const PointRow* rows = row;
-    PointRow r = rows[0] * v[0];
-    r += rows[1] * v[1];
-    r += rows[2] * v[2];
+    const PointRow* rows = Rows();
+    const PointRow first = rows[0] * v[0];
+    PointRow r = first;
+    const PointRow second = rows[1] * v[1];
+    r.x = first.x + second.x;
+    r.y += second.y;
+    r.z += second.z;
+    const PointRow third = rows[2] * v[2];
+    r.x += third.x;
+    r.y += third.y;
+    r.z += third.z;
     r += rows[3];
     out[0] = r.x;
     out[1] = r.y;
@@ -302,10 +293,17 @@ void CM::TransformPoint3(float* out, const float* v)
 // @ 0x0095efb0
 void CM::TransformPoint3B(float* out, const float* v)
 {
-    const PointRow* rows = row;
-    PointRow r = rows[0] * v[0];
-    r += rows[1] * v[1];
-    r += rows[2] * v[2];
+    const PointRow* rows = Rows();
+    const PointRow first = rows[0] * v[0];
+    PointRow r = first;
+    const PointRow second = rows[1] * v[1];
+    r.x = first.x + second.x;
+    r.y += second.y;
+    r.z += second.z;
+    const PointRow third = rows[2] * v[2];
+    r.x += third.x;
+    r.y += third.y;
+    r.z += third.z;
     out[0] = r.x;
     out[1] = r.y;
     out[2] = r.z;
@@ -351,119 +349,163 @@ void* CM::BuildMat33(const float* src)
 // @ 0x0095f1c0
 float* CM::TransformPoint4(float* out, const float* v)
 {
-    float x = v[0], y = v[1], z = v[2];
-    float r0 = m[12] + (m[8] * z + (m[4] * y + x * m[0]));
-    float r1 = m[13] + (m[9] * z + (m[5] * y + m[1] * x));
-    float r2 = m[14] + (m[10] * z + (m[6] * y + m[2] * x));
-    float w = m[15] + (m[11] * z + (m[7] * y + m[3] * x));
-    out[0] = r0;
-    out[1] = r1;
-    out[2] = r2;
-    if (w != 1.0f) {
-        w = 1.0f / w;
-        out[0] = w * r0;
-        out[1] = w * r1;
-        out[2] = w * r2;
+    const PointRow* rows = Rows();
+    const PointRow first = rows[0] * v[0];
+    PointRow r = first;
+    r += rows[1] * v[1];
+    r += rows[2] * v[2];
+    r += rows[3];
+    out[0] = r.x;
+    out[1] = r.y;
+    out[2] = r.z;
+    if (r.w != 1.0f) {
+        r.w = 1.0f / r.w;
+        out[0] *= r.w;
+        out[1] *= r.w;
+        out[2] *= r.w;
     }
     return out;
+}
+
+inline void SetRow(float* pRow, float x, float y, float z, float w)
+{
+    pRow[0] = x;
+    pRow[1] = y;
+    pRow[2] = z;
+    pRow[3] = w;
 }
 
 // @ 0x0095f320
 void BuildRotation(float* out, float* axis, float angle)
 {
-    float s = (float)sin(angle);
-    float c = (float)cos(angle);
-    float t = 1.0f - c;
-    float x = axis[0], y = axis[1], z = axis[2];
-    float xs = x * s, ys = y * s, zs = z * s;
-    out[0] = x * (x * t) + c;
-    out[1] = y * (x * t) + zs;
-    out[2] = z * (x * t) - ys;
-    out[3] = 0.0f;
-    out[5] = y * (y * t) + c;
-    out[7] = 0.0f;
-    out[4] = x * (y * t) - zs;
-    out[6] = z * (y * t) + xs;
-    out[11] = 0.0f;
-    out[8] = x * (z * t) + ys;
-    out[9] = y * (z * t) - xs;
-    out[10] = z * (z * t) + c;
-    out[12] = 0.0f;
-    out[13] = 0.0f;
-    out[14] = 0.0f;
-    out[15] = 1.0f;
+    const float s = (float)sin(angle);
+    const float c = (float)cos(angle);
+    const float t = 1.0f - c;
+    const float xt = axis[0] * t, yt = axis[1] * t, zt = axis[2] * t;
+    const float xs = axis[0] * s, ys = axis[1] * s, zs = axis[2] * s;
+
+    const float m00 = axis[0] * xt + c;
+    const float m01 = axis[1] * xt + zs;
+    const float m02 = axis[2] * xt - ys;
+    const float m10 = axis[0] * yt - zs;
+    const float m11 = axis[1] * yt + c;
+    const float m12 = axis[2] * yt + xs;
+    const float m20 = axis[0] * zt + ys;
+    const float m21 = axis[1] * zt - xs;
+    const float m22 = axis[2] * zt + c;
+
+    SetRow(out + 0, m00, m01, m02, 0.0f);
+    SetRow(out + 4, m10, m11, m12, 0.0f);
+    SetRow(out + 8, m20, m21, m22, 0.0f);
+    SetRow(out + 12, 0.0f, 0.0f, 0.0f, 1.0f);
 }
 
 // @ 0x0095f490
+// Inverse of a 3x3 matrix stored in rows of four floats: the transposed cofactors over the determinant.
+// Returns out untouched when the determinant is zero.
 extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det)
 {
-    double d = *det = (float)FUN_0095e040(in);
-    if (d == 0.0)
+    *det = FUN_0095e040(in);
+    if (*det == 0.0f)
         return out;
-    float inv = 1.0f / *det;
-    __declspec(align(16)) float tmp[12];
-    float* p = tmp;
-    volatile int i = 2;
-    volatile int n = 3;
-    do {
-        int a = (i - 1) % 3;
-        int b = i % 3;
-        p[0] = (in[a * 4 + 1] * in[b * 4 + 2] - in[a * 4 + 2] * in[b * 4 + 1]) * inv;
-        p[4] = (in[a * 4 + 2] * in[b * 4] - in[b * 4 + 2] * in[a * 4]) * inv;
-        p[8] = (in[b * 4 + 1] * in[a * 4] - in[a * 4 + 1] * in[b * 4]) * inv;
-        i++;
-        n--;
-        p++;
-    } while (n != 0);
-    ((CM*)out)->BuildMat33(tmp);
+    __declspec(align(16)) float inverse[12];
+    for (int row = 0; row < 3; row++) {
+        for (int col = 0; col < 3; col++) {
+            int row1 = (row + 1) % 3, row2 = (row + 2) % 3;
+            int col1 = (col + 1) % 3, col2 = (col + 2) % 3;
+            inverse[col * 4 + row] = (in[row1 * 4 + col1] * in[row2 * 4 + col2]
+                                    - in[row1 * 4 + col2] * in[row2 * 4 + col1]) / *det;
+        }
+    }
+    out->BuildMat33(inverse);
     return out;
 }
+void BuildRotation(float *, float *, float);
 
+extern "C" int __cdecl FUN_0045eac0(...);
 // @ 0x0095f5c0
 void CM::SetRotationAtLeast2(float* axis, float angle)
 {
-    if (((int*)m)[16] < 2)
-        ((int*)m)[16] = 2;
-    float rot[16];
-    BuildRotation(rot, axis, angle);
-    float tmp[16];
-    FUN_0045EAC0(tmp, this, rot);
-    for (int i = 0; i < 16; i++)
-        m[i] = tmp[i];
+    int v_l128[16];
+    int v_l64[16];
+    if (*(int*)((char*)this + 64) < 2) {
+        *(int*)((char*)this + 64) = 2;
+    }
+    BuildRotation((float *)((unsigned int)&v_l128), (float *)axis, (float)((float)angle));
+    FUN_0045eac0((unsigned int)&v_l64, this, (unsigned int)&v_l128);
+    memcpy((void*)this, (const void*)(((int)&v_l64)), 64);
+}
+
+// The rows of a Transform: the last one is assigned as a whole or component by component.
+struct TransformRow {
+    float x, y, z, w;
+    TransformRow() {}
+    TransformRow(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    TransformRow operator-() const { return TransformRow(-x, -y, -z, -w); }
+};
+struct TransformVector {
+    float x, y, z;
+    TransformVector& operator=(const TransformVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+struct __declspec(align(16)) TransformAxis {
+    float x, y, z;
+    TransformAxis() {}
+    TransformAxis(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct TransformAxes {
+    TransformAxis mAxis[3];
+    TransformAxes() {}
+    __forceinline TransformAxes(const TransformAxis& xAxis, const TransformAxis& yAxis, const TransformAxis& zAxis)
+    {
+        ((void(__thiscall*)(void*, const void*, const void*, const void*))FUN_0095f090)(this, &xAxis, &yAxis, &zAxis);
+    }
+};
+static __forceinline void SetTransformAxis(float* pRow, const TransformAxis& axis)
+{
+    pRow[0] = axis.x;
+    pRow[1] = axis.y;
+    pRow[2] = axis.z;
+    pRow[3] = 0.0f;
 }
 
 // @ 0x0095f620
+// EA::UTFWin::Transform::Invert
 void CM::Invert()
 {
-    int type = *(int*)&m[16];
-    if (type == 1) {
-        float f1 = m[9];
-        float f6 = 1.0f / m[10];
-        m[10] = f6;
-        float f2 = m[11];
-        float f7 = 1.0f / m[15];
-        m[15] = f7;
-        float f5 = 1.0f / m[0];
-        m[0] = f5;
-        m[12] = -(m[12] * f5);
-        m[13] = -(f1 * f6);
-        m[14] = -(f2 * f7);
+    int& type = *(int*)&m[16];
+
+    switch (type) {
+    case 3:     // kTypeFull4x4
+        type = MatInvertFull(this, this) ? type : 4;
+        break;
+
+    case 2: {   // kTypeRigid4x3
+        float         determinant;
+        TransformAxes axes(TransformAxis(m[0], m[1], m[2]), TransformAxis(m[4], m[5], m[6]), TransformAxis(m[8], m[9], m[10]));
+        TransformAxes inverse;
+
+        Inv3((CM*)&inverse, (const float*)&axes, &determinant);
+        SetTransformAxis(m + 0, inverse.mAxis[0]);
+        SetTransformAxis(m + 4, inverse.mAxis[1]);
+        SetTransformAxis(m + 8, inverse.mAxis[2]);
+        *(TransformRow*)&m[12] = -*(const TransformRow*)&m[12];
         m[15] = 1.0f;
-    } else if (type == 2) {
-        float axes[12];
-        ((CM*)axes)->SetAxes(m + 8, m + 4, m);
-        float inv[12];
-        float det;
-        Inv3((CM*)inv, axes, &det);
-        for (int i = 0; i < 12; i++)
-            m[i] = inv[i];
-        m[3] = 0.0f; m[7] = 0.0f; m[11] = 0.0f;
-        m[12] = -m[12]; m[13] = -m[13]; m[14] = -m[14];
+        break;
+    }
+
+    case 1: {   // kTypeTranslationAndScale
+        const float scaleX = 1.0f / m[0], scaleY = 1.0f / m[5], scaleZ = 1.0f / m[10];
+        m[0]  = scaleX;
+        m[5]  = scaleY;
+        m[10] = scaleZ;
+
+        TransformVector translation;
+        translation.y = -(m[13] * scaleY);
+        translation.z = -(m[14] * scaleZ);
+        translation.x = -(m[12] * scaleX);
+        *(TransformVector*)&m[12] = translation;
         m[15] = 1.0f;
-    } else if (type == 3) {
-        if (MatInvertFull(this, this))
-            *(int*)&m[16] = *(int*)&m[16];
-        else
-            *(int*)&m[16] = 4;
+        break;
+    }
     }
 }

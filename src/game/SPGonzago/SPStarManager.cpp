@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
 #include "write_container.h"
@@ -14,6 +15,7 @@
 #include "SP/StrWriter.h"
 #include "SP/EditorUtils/ExportContainers.h"
 #include "SP/cEditorModelParser.h"
+#include "sse_helpers.h"
 extern "C" char const kEastlAllocFile[];
 extern wchar_t gEmptyString16[];
 void * RelocateCommit(void *, void *, void *);
@@ -36,7 +38,7 @@ void FUN_00ba7510(void*, int*);  // 0x00ba7510
 void FUN_00ba7490(void*, int*);  // 0x00ba7490
 namespace eastl { class allocator; }
 namespace SP { class cIObjectDatabaseIStream; }
-void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
+void __cdecl FUN_00b04e00(SP::cIObjectDatabaseIStream* pObj, int* vec);  // 0x00b04e00
 namespace SP { struct cDataSerializerGeneric; }
 void operator delete[](void*) throw();  // 0x00f47380
 struct E8;
@@ -228,12 +230,6 @@ void Fill24(T24* first, T24* last, const T24& value)
 
 // ---- items of slice s005107d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct T24_s0051_07d0 { cSPVector3 a, b; T24_s0051_07d0() {} T24_s0051_07d0(const T24_s0051_07d0& o); };
-inline bool Le(Keyed* a, Keyed* b, uint8_t desc)
-{
-    const float x = KeyOf(a);
-    const float y = KeyOf(b);
-    return desc ? (y > x) : (x > y);
-}
 struct P2 { int first; int second; };
 struct ForwardIteratorTag_s0051_07d0 {};   // eastl::forward_iterator_tag: an empty argument that still takes a stack slot
 void* Copy8Range(const void* first, const void* last, void* dest);   // @ 0x00476290
@@ -375,32 +371,50 @@ struct RenderJobSink {
     void InitRenderJob(RenderCfg* cfg, uint32_t* pBones, uint32_t id, float* pos, float* color,
                        uint32_t a6, uint32_t a7);
 };
-struct RenderCfg {
+struct DecalVector {
+    float x, y, z;
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+struct DecalOffset {
+    float x, y;
+    DecalOffset() {}
+    DecalOffset(float ax, float ay) : x(ax), y(ay) {}
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+struct RenderCfg {                 // a decal's settings, by the members used here
     uint8_t pad0[0x10];
-    float f10;        // 0x10
-    float f14;        // 0x14
-    float f18;        // 0x18
+    float mWidth;                  // +0x10
+    DecalOffset mOffset;           // +0x14
     uint8_t pad1[0x40 - 0x1c];
-    float f40;        // 0x40
+    float mSize;                   // +0x40
     uint8_t pad2[0x5c - 0x44];
-    float f5c;        // 0x5c
-    float f60;        // 0x60
-    float f64;        // 0x64
-    float f68;        // 0x68
-    float f6c;        // 0x6c
+    float mOpacity;                // +0x5c
+    DecalVector mColor;            // +0x60
+    float mAlpha;                  // +0x6c
     uint8_t pad3[0x74 - 0x70];
-    float f74;        // 0x74
+    float mSecondRed;              // +0x74
     uint8_t pad4[0x7c - 0x78];
-    float f7c;        // 0x7c
-    float f80;        // 0x80
-    float f84;        // 0x84
-    uint8_t b88;      // 0x88
+    float mSecondGreen;            // +0x7c
+    float mSecondBlue;             // +0x80
+    float mSecondAlpha;            // +0x84
+    uint8_t b88;                   // +0x88
     uint8_t pad5[0x9c - 0x89];
-    uint8_t b9c;      // 0x9c
+    uint8_t b9c;                   // +0x9c
     uint8_t pad6[3];
-    uint8_t ba0;      // 0xa0
+    uint8_t ba0;                   // +0xa0
     uint8_t pad7[3];
-    uint8_t ba4;      // 0xa4
+    uint8_t ba4;                   // +0xa4
+};
+struct RenderJob {                 // one queued decal, 0x48 bytes
+    uint32_t mId;
+    DecalVector mPosition;         // +0x04
+    DecalVector mAxisU;            // +0x10
+    DecalVector mAxisV;            // +0x1c
+    DecalOffset mOffset;           // +0x28
+    uint32_t mBones[3];            // +0x30
+    uint32_t mColor;               // +0x3c
+    uint32_t mSecondColor;         // +0x40
+    uint8_t mFlags[4];             // +0x44
 };
 inline float Saturate(float x)
 {
@@ -487,6 +501,7 @@ struct HalfEdge {
     uint32_t edge;
     bool seamless;
 };
+struct MeshData_s513930;
 struct MeshAccessor {
     const Vector3_s0051_2840* mPositions;      // -0x20
     const Vector3_s0051_2840* mNormals;        // -0x1c
@@ -496,7 +511,7 @@ struct MeshAccessor {
     const int* mUVIndices;          // -0x0c
     const uint32_t* mOpposite;      // -0x08
 
-    MeshAccessor(const Mesh& mesh);    // 0x005139F0
+    MeshAccessor(const MeshData_s513930& mesh);    // 0x005139F0
     const Vector3_s0051_2840& Normal(uint32_t e) const { return mNormals[mNormalIndices[e]]; }
     const Vector3_s0051_2840& Position(uint32_t e) const { return mPositions[mPositionIndices[e]]; }
     const Vector2_s513930& UV(uint32_t e) const { return mUVs[mUVIndices[e]]; }
@@ -1365,17 +1380,24 @@ T12* UninitRelocate12(T12* first, T12* last, T12* dest)
 
 
 // @ 0x0050f950
+#pragma optimize("y", off)
 extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc) throw(...)
 {
-    while (((int)(last - first) > 0x1c) && (n > 0)) {
-        Keyed** mid = GetPartitionCmp(first, last, *MedianCmp(first, first + ((last - first) - ((int)(last - first) >> 31)) / 2, last - 1, desc), desc);
-        --n;
-        QuickSortCmp(mid, last, n, desc);
-        last = mid;
+    int mid;
+    int dead_1_33[15];
+    int dead_0[15];
+    int dead_2[7];
+    while ((int)last - (int)first >> 2 > 28 && n > 0) {
+        mid = (int)GetPartitionCmp(first, last, *MedianCmp(first, (Keyed**)((int)first + (((int)last - (int)first >> 2) / 2 << 2)), (Keyed**)((int)last - 4), desc), desc);
+        *(int*)&n = n - 1;
+        QuickSortCmp((Keyed**)mid, last, n, desc);
+        *(int*)&last = mid;
     }
-    if (n == 0)
+    if (n == 0) {
         ((ArgsFn)(SortCmpFn)&eastl::partial_sort<const Obj**, ExtentCompare>)(first, last, last, desc);
+    }
 }
+#pragma optimize("", on)
 
 // @ 0x0050fa10
 void InsertionSortCmp(Keyed** first, Keyed** last, uint8_t desc)
@@ -1554,47 +1576,68 @@ void* RelocateCommit(void* first, void* last, void* dest)
     return p;
 }
 
+// @ 0x00511900
+namespace eastl {
+template <typename RandomAccessIterator>
+inline void partial_sort(RandomAccessIterator first, RandomAccessIterator middle, RandomAccessIterator last)
+{
+    eastl::make_heap<RandomAccessIterator>(first, middle);
+    for (RandomAccessIterator i = middle; i < last; ++i) {
+        if (*i < *first) {
+            ScratchSlots_s0051_1670<1>();
+            const unsigned int temp(*i);
+            *i = *first;
+            eastl::adjust_heap<RandomAccessIterator, int, unsigned int>(first, int(0), int(middle - first), int(0), temp);
+        }
+    }
+    eastl::sort_heap<RandomAccessIterator>(first, middle);
+}
+template void partial_sort<unsigned int*>(unsigned int*, unsigned int*, unsigned int*);
+}  // namespace eastl
+
+// EASTL's quick_sort_impl and the three helpers it inlines, for uint32_t.
+static inline const uint32_t& MedianU32(const uint32_t& a, const uint32_t& b, const uint32_t& c)
+{
+    if (a < b) {
+        if (b < c)
+            return b;
+        else if (a < c)
+            return c;
+        else
+            return a;
+    } else if (a < c)
+        return a;
+    else if (b < c)
+        return c;
+    return b;
+}
+static inline void IterSwapU32(uint32_t* a, uint32_t* b)
+{
+    const uint32_t temp(*a);
+    *a = *b;
+    *b = temp;
+}
+static inline uint32_t* GetPartitionU32(uint32_t* first, uint32_t* last, uint32_t pivotCopy)
+{
+    for (;; ++first) {
+        while (*first < pivotCopy)
+            ++first;
+        --last;
+        while (pivotCopy < *last)
+            --last;
+        if (first >= last)
+            return first;
+        IterSwapU32(first, last);
+    }
+}
+
 // @ 0x005100c0
 void QuickSortU32(uint32_t* first, uint32_t* last, int n)
 {
-    while (((int)(last - first) > 0x1c) && (n > 0)) {
-        uint32_t* pEnd = last - 1;
-        uint32_t* mid = first + (((int)(last - first)) / 2);
-        uint32_t* pivot;
-        if (*first < *mid) {
-            if (*pEnd <= *mid) {
-                pivot = pEnd;
-                if (*pEnd <= *first)
-                    pivot = first;
-            } else {
-                pivot = mid;
-            }
-        } else if (*first < *pEnd) {
-            pivot = first;
-        } else if (*mid < *pEnd) {
-            pivot = pEnd;
-        } else {
-            pivot = mid;
-        }
-        const uint32_t value = *pivot;
-        uint32_t* p = last;
-        uint32_t* q = first;
-        for (;;) {
-            while (*q < value)
-                ++q;
-            do {
-                --p;
-            } while (value < *p);
-            if (p <= q)
-                break;
-            const uint32_t t = *q;
-            *q = *p;
-            *p = t;
-            ++q;
-        }
-        --n;
-        QuickSortU32(q, last, n);
-        last = q;
+    while (((last - first) > 0x1c) && (n > 0)) {
+        uint32_t* const position(GetPartitionU32(first, last, MedianU32(*first, *(first + (last - first) / 2), *(last - 1))));
+        QuickSortU32(position, last, --n);
+        last = position;
     }
     if (n == 0)
         eastl::partial_sort(first, last, last);
@@ -2105,35 +2148,39 @@ T24_s0051_07d0::T24_s0051_07d0(const T24_s0051_07d0& o)
 // @ 0x005111b0
 Keyed** MedianCmp(Keyed** a, Keyed** b, Keyed** c, uint8_t desc)
 {
-    if (Le(*a, *b, desc)) {
-        if (Le(*b, *c, desc))
+    if (KeyLess(*a, *b, desc)) {
+        if (KeyLess(*b, *c, desc))
             return b;
-        if (Le(*a, *c, desc))
+        else if (KeyLess(*a, *c, desc))
             return c;
+        else
+            return a;
+    } else if (KeyLess(*a, *c, desc))
         return a;
-    }
-    if (Le(*a, *c, desc))
-        return a;
-    if (Le(*b, *c, desc))
+    else if (KeyLess(*b, *c, desc))
         return c;
     return b;
+}
+
+static inline void IterSwapKeyed(Keyed** a, Keyed** b)
+{
+    Keyed* const temp = *a;
+    *a = *b;
+    *b = temp;
 }
 
 // @ 0x005114f0
 Keyed** GetPartitionCmp(Keyed** first, Keyed** last, Keyed* pivot, uint8_t desc)
 {
-    for (;;) {
-        while (Le(*first, pivot, desc))
+    for (;; ++first) {
+        while (KeyLess(*first, pivot, desc))
             ++first;
         --last;
-        while (Le(pivot, *last, desc))
+        while (KeyLess(pivot, *last, desc))
             --last;
         if (first >= last)
             return first;
-        Keyed* const t = *first;
-        *first = *last;
-        *last = t;
-        ++first;
+        IterSwapKeyed(first, last);
     }
 }
 
@@ -2184,25 +2231,6 @@ extern "C" int __cdecl FUN_00511810(int a4, int a8, int a12, int a16)
 // @ 0x00511880
 namespace eastl {
 template Elem* uninitialized_relocate_commit<Elem>(Elem*, Elem*, Elem*);
-}  // namespace eastl
-
-// @ 0x00511900
-namespace eastl {
-template <typename RandomAccessIterator>
-void partial_sort(RandomAccessIterator first, RandomAccessIterator middle, RandomAccessIterator last)
-{
-    eastl::make_heap<RandomAccessIterator>(first, middle);
-    for (RandomAccessIterator i = middle; i < last; ++i) {
-        if (*i < *first) {
-            ScratchSlots_s0051_1670<1>();
-            const unsigned int temp(*i);
-            *i = *first;
-            eastl::adjust_heap<RandomAccessIterator, int, unsigned int>(first, int(0), int(middle - first), int(0), temp);
-        }
-    }
-    eastl::sort_heap<RandomAccessIterator>(first, middle);
-}
-template void partial_sort<unsigned int*>(unsigned int*, unsigned int*, unsigned int*);
 }  // namespace eastl
 
 // @ 0x005119f0
@@ -2378,55 +2406,45 @@ void cPaintListEx_1d70::Clear()
     mC.clear();
 }
 
+inline float DecalDot(const DecalVector& a, const DecalVector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// Queues a decal: its frame on the surface, where it starts, and its two colors packed to bytes.
 // @ 0x00512400
 void RenderJobSink::InitRenderJob(RenderCfg* cfg, uint32_t* pBones, uint32_t id, float* pos, float* color, uint32_t a6, uint32_t a7)
 {
-    if (cfg->f10 > 0.0f && cfg->f40 > 0.0f) {
-        alloc.push_back();
-        uint32_t* job = (uint32_t*)&alloc.back();
-        job[0] = id;
-        job[1] = *(uint32_t*)&color[0];
-        job[2] = *(uint32_t*)&color[1];
-        job[3] = *(uint32_t*)&color[2];
+    if (cfg->mWidth <= 0.0f || cfg->mSize <= 0.0f)
+        return;
+    alloc.push_back();
+    RenderJob& job = (RenderJob&)alloc.back();
+    job.mId = id;
+    job.mPosition = *(const DecalVector*)color;
+    DecalVector v, u;
+    ((TransformDesc_s004fe510*)cfg)->ComputeFrame((const Vector3_s00503c50*)color, (const Vector3_s00503c50*)a6, (const Vector3_s00503c50*)a7, 2,
+                                                (Vector3_s00503c50*)&u, (Vector3_s00503c50*)&v, 0);
+    DecalOffset offset(-DecalDot(u, *(const DecalVector*)pos) + 0.5f - cfg->mOffset[0],
+                       -DecalDot(v, *(const DecalVector*)pos) + 0.5f - cfg->mOffset[1]);
+    job.mAxisU = u;
+    job.mAxisV = v;
+    job.mOffset = offset;
+    for (int i = 0; i < 3; ++i)
+        job.mBones[i] = pBones[i];
 
-        float local[6];
-        ((TransformDesc_s004fe510*)cfg)->ComputeFrame((const Vector3_s00503c50*)color, (const Vector3_s00503c50*)a6, (const Vector3_s00503c50*)a7, 2,
-                                                    (Vector3_s00503c50*)&local[0], (Vector3_s00503c50*)&local[3], 0);
+    uint8_t alpha = SseSaturate255ToByteInPlace(cfg->mOpacity * cfg->mAlpha);
+    uint8_t red = SseSaturate255ToByteInPlace(cfg->mColor[0]);
+    uint8_t green = SseSaturate255ToByteInPlace(cfg->mColor[1]);
+    uint8_t blue = SseSaturate255ToByteInPlace(cfg->mColor[2]);
+    job.mColor = (alpha << 24) | (red << 16) | (green << 8) | blue;
 
-        job[4] = *(uint32_t*)&local[0];
-        job[5] = *(uint32_t*)&local[1];
-        job[6] = *(uint32_t*)&local[2];
-        job[7] = *(uint32_t*)&local[3];
-        job[8] = *(uint32_t*)&local[4];
-        job[9] = *(uint32_t*)&local[5];
+    uint8_t secondAlpha = SseSaturate255ToByteInPlace(cfg->mSecondAlpha * cfg->mOpacity);
+    uint8_t secondRed = SseSaturate255ToByteInPlace(cfg->mSecondRed);
+    uint8_t secondGreen = SseSaturate255ToByteInPlace(cfg->mSecondGreen * cfg->mOpacity);
+    uint8_t secondBlue = SseSaturate255ToByteInPlace(cfg->mSecondBlue);
+    job.mSecondColor = (secondAlpha << 24) | (secondRed << 16) | (secondGreen << 8) | secondBlue;
 
-        const float v10 = -((local[0] * pos[0] + local[1] * pos[1]) + local[2] * pos[2]) + 0.5f - cfg->f14;
-        const float v11 = -((local[3] * pos[0] + local[4] * pos[1]) + local[5] * pos[2]) + 0.5f - cfg->f18;
-        job[10] = *(uint32_t*)&v10;
-        job[11] = *(uint32_t*)&v11;
-
-        for (int i = 0; i < 3; ++i)
-            job[12 + i] = pBones[i];
-
-        const uint32_t c0 =
-            (uint32_t)RoundInt(Saturate(cfg->f5c * cfg->f6c)) << 24 |
-            ((uint32_t)RoundInt(Saturate(cfg->f60)) & 0xff) << 16 |
-            ((uint32_t)RoundInt(Saturate(cfg->f64)) & 0xff) << 8 |
-            ((uint32_t)RoundInt(Saturate(cfg->f68)) & 0xff);
-        job[15] = c0;
-
-        const uint32_t c1 =
-            (uint32_t)RoundInt(Saturate(cfg->f84 * cfg->f5c)) << 24 |
-            ((uint32_t)RoundInt(Saturate(cfg->f74)) & 0xff) << 16 |
-            ((uint32_t)RoundInt(Saturate(cfg->f7c * cfg->f5c)) & 0xff) << 8 |
-            ((uint32_t)RoundInt(Saturate(cfg->f80)) & 0xff);
-        job[16] = c1;
-
-        ((uint8_t*)job)[0x44] = cfg->b9c;
-        ((uint8_t*)job)[0x45] = cfg->ba0;
-        ((uint8_t*)job)[0x46] = cfg->ba4;
-        ((uint8_t*)job)[0x47] = cfg->b88;
-    }
+    job.mFlags[0] = cfg->b9c;
+    job.mFlags[1] = cfg->ba0;
+    job.mFlags[2] = cfg->ba4;
+    job.mFlags[3] = cfg->b88;
 }
 
 // @ 0x00512840
@@ -2460,7 +2478,7 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
     for (i = 0; i < 3; i++)
         batch->mData[i] = params.mBatchData[i];
 
-    MeshAccessor acc(mesh);
+    MeshAccessor acc(*(const MeshData_s513930*)&mesh);
     numTris = (uint32_t)mesh.mPositionIndices.size() / 3;
     ((eastl::vector_s00513930<unsigned char>*)&sVisitedTriangles)->erase(sVisitedTriangles.mpBegin, sVisitedTriangles.mpEnd);
     ((eastl::vector_s513930<unsigned char>*)&sVisitedTriangles)->resize(numTris, 0);
@@ -2781,6 +2799,20 @@ extern "C" { SimAttr g_156cb70[14]; }  // 0x0156cb70
 extern "C" { SimAttr g_156cfe0[8]; }  // 0x0156cfe0
 namespace Simulator { uint32_t cStarManager_sGameTimeManagerContainer = 0; }  // 0x01689644
 extern "C" uint32_t cStarManager_sNameCountMap = 0;  // 0x0156c64c
+namespace Simulator { bool ToXmlUint32(void *, char const *, int); }
+namespace SP { struct cDataSerializerGeneric; }
+void * Info_AddOffset(SP::cDataSerializerGeneric *);
+void ClearBuffer(eastl::basic_string<char, eastl::allocator> &, void *);
+void ParseULong(eastl::basic_string<char, eastl::allocator> &, void *);
+void F_01397890_12_2(char const *, void *);
+void FormatInt32(eastl::basic_string<char, eastl::allocator> &, void *);
+namespace Simulator { bool ToXmlObjectPtr(void *, char const *, int); }
+namespace Simulator { bool ToXmlInt32x4(void *, char const *, int); }
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadGameTime(Simulator::ISerializerReadStream *, void *); }
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteGameTime(Simulator::ISerializerWriteStream *, void *); }
+void NoOp();
 
 // ---- item moved from slice s01320f20 (byte-exact lifted source) begin
 namespace Simulator {
@@ -2871,72 +2903,179 @@ extern uint32_t cSaveGame_sTimestampOnSave[15];              // 0x01689d40
 extern uint32_t cSaveGame_sTimestampOnGenerate[15];          // 0x01689d7c
 #define ADDSG(PBASE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&PBASE[(IDX) * 15] = a; }
 
+extern "C" void __cdecl FUN_00572810(...);
+extern "C" void __cdecl FUN_00572810_icf2(...);
+extern "C" void __cdecl FUN_00572840(...);
+extern "C" void __cdecl FUN_00572840_icf2(...);
+extern "C" void __cdecl FUN_00b1fbf0(...);
+extern "C" void __cdecl FUN_00b1fbf0_icf4(...);
+extern "C" void __cdecl FUN_00b1fbf0_icf3(...);
+extern "C" void __cdecl FUN_00b1fbf0_icf2(...);
+extern "C" void __cdecl FUN_011874d0(...);
+extern "C" unsigned char g_013f61cc[];
+extern "C" unsigned char g_01466294[];
+extern "C" unsigned char g_014662a8[];
+extern "C" unsigned char g_014662b8[];
+extern "C" unsigned char g_014662d0[];
+extern "C" unsigned char g_014662e4[];
+extern "C" unsigned char g_01466300[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+extern "C" unsigned char g_01689c50[];
+extern "C" unsigned char g_01689c8c[];
+extern "C" unsigned char g_01689cc8[];
+extern "C" unsigned char g_01689d04[];
+extern "C" unsigned char g_01689d40[];
+extern "C" unsigned char g_01689d7c[];
+extern "C" int g_01689db8;
+extern "C" int g_01689dbc;
+extern "C" int g_01689dc0;
+extern "C" int g_01689dd0;
+extern "C" int g_01689dd4;
+extern "C" int g_01689dd8;
+extern "C" int g_01689ddc;
+extern "C" int g_01689de0;
+extern "C" int g_01689de4;
+extern "C" int g_01689de8;
+extern "C" int g_01689dec;
+extern "C" int g_01689df0;
+extern "C" int g_01689df4;
+extern "C" unsigned char g_01689dfc[];
+extern "C" int g_01689e00;
+extern "C" int g_01689e04;
+extern "C" unsigned char g_01689e0c[];
+extern "C" unsigned char g_01689e10[];
+extern "C" int g_01689e14;
+extern "C" int g_01689e18;
+extern "C" unsigned char g_01689e20[];
+extern "C" void __cdecl FUN_011e07ef(...);
 // @ 0x01325db0
 void InitSaveGameAttributes()
 {
-    ADDSG(cSaveGame_sAttributes, 0,
-        "savedGameVersionOnSave", 0x3f140b6, 4,
-        (ReadFunction_t)&ReadInt32, (WriteFunction_t)&::WriteUint32Value, ParseULong, FormatInt32,
-        (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlUint32)
-    ADDSG(cSaveGame_sAttributes, 1,
-        "savedGameVersionOnGenerate", 0x3f140b7, 0,
-        FUN_00ba66b0, (WriteFunction_t)&::WriteUint32Value, ParseULong, FormatInt32,
-        (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlUint32)
-
-    // buildVersionOnSave: once-initialized eastl::basic_string<wchar_t> static.
-    g_fieldNameZeroF4 = 0;                          // 0x01689df4
-    {
-        Attribute a("buildVersionOnSave", 0x3f140b8, 0x18,
-                    (ReadFunction_t)&::FUN_00ba9400, (WriteFunction_t)&::FUN_00ac87f0, (ReadTextFunction_t)&::F_01397890_12_2, (WriteTextFunction_t)&::AssignVariantString8,
-                    (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlInt32x4);
-        if (!(g_buildVersionOnSaveGuard & 1)) {
-            g_buildVersionOnSaveGuard |= 1;
-            g_buildVersionOnSaveStr.mpBegin = gEmptyString16;
-            g_buildVersionOnSaveStr.mpEnd = gEmptyString16;
-            g_buildVersionOnSaveStr.mpCap = gEmptyString16 + 1;
-            atexit(FUN_013c2f90);
-        }
-        g_buildVersionOnSaveStr.assign(gEmptyString16, gEmptyString16);
-        *(Attribute*)&cSaveGame_sBuildVersionOnSave[0] = a;
+    int buf1[15];
+    int n1 = 0;
+    unsigned char n2 = *g_01689e0c & 1;
+    int n3 = (int)&Info_AddOffset;
+    int n4 = (int)&FUN_00b1fbf0;
+    int n5 = (int)&Simulator::ToXmlUint32;
+    *&buf1[0] = (int)g_01466300;
+    *&buf1[1] = 66142390;
+    *&buf1[6] = n1;
+    *&buf1[7] = n1;
+    *&buf1[8] = n3;
+    *&buf1[9] = (int)&FUN_00572810;
+    *&buf1[10] = (int)&FUN_00572840;
+    *&buf1[11] = (int)&ParseULong;
+    *&buf1[12] = (int)&FormatInt32;
+    *&buf1[13] = n4;
+    *&buf1[14] = n5;
+    *&buf1[2] = 4;
+    memcpy((void*)g_01689c50, (void*)&buf1, 60);
+    *&buf1[0] = (int)g_014662e4;
+    *&buf1[1] = 66142391;
+    *&buf1[6] = n1;
+    *&buf1[7] = (int)&FUN_00ba66b0;
+    *&buf1[8] = n3;
+    *&buf1[9] = (int)&FUN_00572810_icf2;
+    *&buf1[10] = (int)&FUN_00572840_icf2;
+    *&buf1[11] = (int)&ParseULong;
+    *&buf1[12] = (int)&FormatInt32;
+    *&buf1[13] = n4;
+    *&buf1[14] = n5;
+    int n6 = (int)&buf1;
+    int n7 = (int)g_01689c8c;
+    *&buf1[2] = n1;
+    memcpy((void*)n7, (void*)n6, 60);
+    g_01689df4 = n1;
+    *&buf1[0] = (int)g_014662d0;
+    *&buf1[1] = 66142392;
+    *&buf1[6] = n1;
+    *&buf1[7] = (int)&FUN_00ba9400;
+    *&buf1[8] = n3;
+    *&buf1[9] = (int)&FUN_00ac87c0;
+    *&buf1[10] = (int)&FUN_00ac87f0;
+    *&buf1[11] = (int)&F_01397890_12_2;
+    *&buf1[12] = (int)&AssignVariantString8;
+    *&buf1[13] = (int)&FUN_00b1fbf0_icf2;
+    *&buf1[14] = (int)&Simulator::ToXmlInt32x4;
+    if (n2 == 0) {
+        *(int*)g_01689e0c = *(int*)g_01689e0c | 1;
+        int n8 = (int)g_01667bac;
+        *(int*)g_01689dfc = n8;
+        g_01689e00 = n8;
+        g_01689e04 = (int)g_01667bae;
+        FUN_011e07ef((int)&FUN_013c2f90);
     }
-
-    // buildVersionOnGenerate: second once-initialized wstring static.
-    {
-        Attribute a("buildVersionOnGenerate", 0x3f140b9, 8,
-                    (ReadFunction_t)&::FUN_00ba9470, (WriteFunction_t)&::FUN_00ac87f0, (ReadTextFunction_t)&::F_01397890_12_2, (WriteTextFunction_t)&::AssignVariantString8,
-                    (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlInt32x4);
-        if (!(g_buildVersionOnGenerateGuard & 1)) {
-            g_buildVersionOnGenerateGuard |= 1;
-            g_buildVersionOnGenerateStr.mpBegin = gEmptyString16;
-            g_buildVersionOnGenerateStr.mpEnd = gEmptyString16;
-            g_buildVersionOnGenerateStr.mpCap = gEmptyString16 + 1;
-            atexit(FUN_013c2f60);
-        }
-        g_buildVersionOnGenerateStr.assign(gEmptyString16, gEmptyString16);
-        *(Attribute*)&cSaveGame_sBuildVersionOnGenerate[0] = a;
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)g_01689dfc)->assign((const wchar_t*)g_01667bac, (const wchar_t*)g_01667bac);
+    unsigned char n9 = *g_01689e20 & 1;
+    int n10 = (int)&buf1;
+    int n11 = (int)g_01689cc8;
+    *&buf1[2] = 24;
+    memcpy((void*)n11, (void*)n10, 60);
+    *&buf1[0] = (int)g_014662b8;
+    *&buf1[1] = 66142393;
+    *&buf1[6] = n1;
+    *&buf1[7] = (int)&FUN_00ba9470;
+    *&buf1[8] = n3;
+    *&buf1[9] = (int)&FUN_00ac87c0;
+    *&buf1[10] = (int)&FUN_00ac87f0;
+    *&buf1[11] = (int)&F_01397890_12_2;
+    *&buf1[12] = (int)&AssignVariantString8;
+    *&buf1[13] = (int)&FUN_00b1fbf0_icf3;
+    *&buf1[14] = (int)&Simulator::ToXmlInt32x4;
+    if (n9 == 0) {
+        *(int*)g_01689e20 = *(int*)g_01689e20 | 1;
+        int n12 = (int)g_01667bac;
+        *(int*)g_01689e10 = n12;
+        g_01689e14 = n12;
+        g_01689e18 = (int)g_01667bae;
+        FUN_011e07ef((int)&FUN_013c2f60);
     }
-
-    ADDSG(cSaveGame_sTimestampOnSave, 0,
-        "timestampOnSave", 0x3f140ba, 0x4c,
-        Simulator::ReadGameTime, Simulator::WriteGameTime, (ReadTextFunction_t)&::NoOp, ClearBuffer,
-        (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlObjectPtr)
-    ADDSG(cSaveGame_sTimestampOnGenerate, 0,
-        "timestampOnGenerate", 0x3f140bb, 0x28,
-        Simulator::ReadGameTime, Simulator::WriteGameTime, (ReadTextFunction_t)&::NoOp, ClearBuffer,
-        (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlObjectPtr)
-
-    g_fieldNameZerosLo[0] = 0;                      // 0x01689dd0
-    g_fieldNameZerosLo[1] = 0;                      // 0x01689dd4
-    g_fieldNameZerosHi[0] = 0;                      // 0x01689ddc
-    g_fieldNameZerosHi[1] = 0;                      // 0x01689de0
-    g_fieldNameZerosHi[2] = 0;                      // 0x01689de4
-    g_fieldNameZerosHi[3] = 0;                      // 0x01689de8
-    g_fieldNameZerosHi[4] = 0;                      // 0x01689dec
-    g_fieldNameZerosHi[5] = 0;                      // 0x01689df0
-    g_fieldNameString.flag = 0;                     // 0x01689dc0
-    g_fieldNameString.pName = "field_name";         // 0x01689db8
-    g_fieldNameString.count = -1;                   // 0x01689dbc
-    g_fieldNameOffsetFn = (void*)StaticOffset;      // 0x01689dd8
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)g_01689e10)->assign((const wchar_t*)g_01667bac, (const wchar_t*)g_01667bac);
+    *&buf1[2] = 8;
+    memcpy((void*)g_01689d04, (void*)&buf1, 60);
+    *&buf1[6] = n1;
+    *&buf1[7] = n1;
+    *&buf1[8] = n3;
+    int n13 = (int)&FUN_00b1fbf0_icf4;
+    int n14 = (int)&Simulator::ToXmlObjectPtr;
+    *&buf1[0] = (int)g_014662a8;
+    *&buf1[1] = 66142394;
+    *&buf1[9] = (int)&Simulator::ReadGameTime;
+    *&buf1[10] = (int)&Simulator::WriteGameTime;
+    *&buf1[11] = (int)&NoOp;
+    *&buf1[12] = (int)&ClearBuffer;
+    *&buf1[13] = n13;
+    *&buf1[14] = n14;
+    *&buf1[2] = 76;
+    memcpy((void*)g_01689d40, (void*)&buf1, 60);
+    *&buf1[6] = n1;
+    *&buf1[7] = n1;
+    *&buf1[8] = n3;
+    int n15 = (int)&buf1;
+    int n16 = (int)g_01689d7c;
+    *&buf1[0] = (int)g_01466294;
+    *&buf1[1] = 66142395;
+    *&buf1[9] = (int)&Simulator::ReadGameTime;
+    *&buf1[10] = (int)&Simulator::WriteGameTime;
+    *&buf1[11] = (int)&NoOp;
+    *&buf1[12] = (int)&ClearBuffer;
+    *&buf1[13] = n13;
+    *&buf1[14] = n14;
+    *&buf1[2] = 40;
+    memcpy((void*)n16, (void*)n15, 60);
+    g_01689dd0 = n1;
+    g_01689dd4 = n1;
+    g_01689ddc = n1;
+    g_01689de0 = n1;
+    g_01689de4 = n1;
+    g_01689de8 = n1;
+    g_01689dec = n1;
+    g_01689df0 = n1;
+    g_01689dc0 = n1;
+    g_01689db8 = (int)g_013f61cc;
+    g_01689dbc = -1;
+    g_01689dd8 = (int)&FUN_011874d0;
 }
 }
 

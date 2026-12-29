@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?Write@CubeCell@@QAE_NPAVcIObjectDatabaseOStream@SP@@@Z  00c7dfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?Read@CubeCell@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00c7e0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e370@CS@@QAEHHPAHHHHHH@Z  00c7e370  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e9b0@CS@@QAE_NHH@Z  00c7e9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e9f0@@YA_NPAXPAPAX@Z  00c7e9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?ctor_00c7ea70@CS@@QAEPAXXZ  00c7ea70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -9,10 +10,12 @@
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7f300@@YIEPAX0PAIMMM@Z  00c7f300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7f430@@YIEPAX0PAHPAM@Z  00c7f430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7f560@@YIPAPAXPAX0PAPAXPAI@Z  00c7f560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7fdd0@@YIXPAX0@Z  00c7fdd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7ff00@@YIXPAX0@Z  00c7ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7ff60@@YIPAXPAX00@Z  00c7ff60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c82870@cSimPlanetLowLOD_s00c8_30f0@SP@@QAEXXZ  00c82870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c83050@cSimPlanetLowLOD_s00c8_29e0@SP@@QAEXPAVcPlanet_s00c8_29e0@2@0_N@Z  00c83050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c83090@cSimPlanetLowLOD_s00c8_29e0@SP@@QAEXUtPlanetKey@2@_N@Z  00c83090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c83090@cSimPlanetLowLOD_s00c8_29e0@SP@@QAEXUtPlanetKey@2@C@Z  00c83090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c830b0@cSimPlanetLowLOD_s00c8_29e0@SP@@QAE_NUtPlanetKey@2@@Z  00c830b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c830d0@cSimPlanetLowLOD_s00c8_29e0@SP@@QAEXUtPlanetKey@2@_N@Z  00c830d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c82ea0@cSimPlanetLowLOD_s00c8_29e0@SP@@QAEXXZ  00c82ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -36,4 +39,19 @@
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e490@@YGXHHHHPAD@Z  00c7e490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e530@@YGXHHHHPAH@Z  00c7e530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?GetAt@cCubeSim@SP@@QAEAAUcCubeSimData@2@ABUcSPVector3@@@Z  00c7eaf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e5d0@CS@@QAEXHHHHPAXHH@Z  00c7e5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e5d0@CS@@QAEXHHHHP8CS_PMF_00c7ed00@@AEXHPAMPAUCubeCell@@PAPAU3@H@ZH@Z  00c7e5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c82d50@cSimPlanetLowLOD_s00c8_29e0@SP@@QAEXPAVcPlanet_s00c8_29e0@2@_N@Z  00c82d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?UpdateFlora@cSimPlanetLowLOD_s00c80ce0@@QAEHHPAUSpeciesTable_s00c80ce0@@0000PAUScratchState_s00c80ce0@@@Z  00c80a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e780@CS@@QAEXHP8CS_PMF_00c7ed00@@AEXHPAMPAUCubeCell@@PAPAU3@H@ZH@Z  00c7e780  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7f060@cSimPlanetLowLOD_s00c8_30f0@SP@@QAEXXZ  00c7f060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SwapAnimals@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUSpeciesSwap_s00c80780@@@Z  00c80780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SetAnimalDensity@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUSpeciesTable_s00c80ce0@@ABUKey_s00c80ce0@@HPAUDensityList_s00c80ce0@@@Z  00c821b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SetPlantDensity@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUSpeciesTable_s00c80ce0@@PBUKey_s00c80ce0@@HPAUDensityList_s00c80ce0@@@Z  00c81890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c81070@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUcPlanet_s00c80ce0@@HPAUSpeciesTable_s00c80ce0@@PBQAU3@PAUScratchState_s00c80ce0@@@Z  00c81070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SeedCellPlants@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUSpeciesTable_s00c80ce0@@@Z  00c81f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?UpdateFauna@cSimPlanetLowLOD_s00c80ce0@@QAEHHPAUSpeciesTable_s00c80ce0@@0000PAUScratchState_s00c80ce0@@@Z  00c80ce0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?Construct@cSimPlanetLowLOD_s00c80ce0@@QAEPAU1@XZ  00c7ff90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c82900@@YIXPAX00@Z  00c82900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?UpdateFloraAndFauna@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUcPlanet_s00c80ce0@@PAUScratchState_s00c80ce0@@@Z  00c810e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?CalculateTerraformForces@SimPlanet_c7f5b0@@QAEPAUForceVector_c7f5b0@@PIAU2@PAUPlanetRecord_c7f5b0@@ABU2@@Z  00c7f5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7ee50@CS@@QAE_NXZ  00c7ee50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

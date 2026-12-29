@@ -10,11 +10,13 @@
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/Audio/VoiceContainer.h"
 #include "EA/Audio/PrimitiveBase.h"
+#include "EA/Audio/PrimitiveAggregate.h"
 #include "EA/Audio/IConfiguration.h"
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
 #include <xmmintrin.h>
+#include <intrin.h>
 #include <new>
 #include "SP/SPUILayoutHelpers.h"
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
@@ -199,7 +201,7 @@ struct Ability {
     bool  q08(int);                       // 0xa10960
     void  q10(void*, int);                // 0xa109a0
     void  q14(int);                       // 0xa109d0
-    bool  q18(int);                       // 0xa10a00
+    int   q18(int);                       // 0xa10a00
     int   q3c(int);                       // 0xa10cc0
     int   q40(int);                       // 0xa10d00
     bool  q44(int, int, int);             // 0xa10d40
@@ -424,18 +426,43 @@ void Serializer::WriteFloat(int id, float v)
 // @ 0x00a103c0
 void Serializer::WriteString(int id, const char* s, int n)
 {
-    if (n == 0) {
-        const char* p = s;
-        while (*p) ++p;
-        n = (int)(p - s);
+    int t15 = (int)n;
+    int t1006 = (int)this;
+    if (t15 == 0) {
+        t15 = (int)strlen((const char*)(int)s);
     }
-    ++n;
-    W32((uint32_t)id);
-    W32((uint32_t)n);
-    W32(3);
-    ((CmdQueue*)this)->Append(s, (uint32_t)n);
-    ++mCount;
-    *mpCountSlot = mCount;
+    int t1013 = *(int*)t1006;
+    t15 = t15 + 1;
+    if ((unsigned int)((*(int*)((char*)t1006 + 68) - *(int*)((char*)t1006 + 44)) + t1013) < 4) {
+        int t1017 = *(int*)((char*)t1006 + 4) - t1013;
+        ((CmdQueue*)t1006)->Grow((unsigned int)(t1017 + t1017));
+    }
+    int t1023 = *(int*)((char*)t1006 + 44);
+    *(int*)t1023 = (int)id;
+    *(int*)((char*)t1006 + 44) += 4;
+    int t1025 = *(volatile int*)((char*)t1006 + 44);
+    int t1027 = *(int*)t1006;
+    if ((unsigned int)((*(int*)((char*)t1006 + 68) - t1025) + t1027) < 4) {
+        int t1031 = *(int*)((char*)t1006 + 4) - t1027;
+        ((CmdQueue*)t1006)->Grow((unsigned int)(t1031 + t1031));
+    }
+    int t1037 = *(int*)((char*)t1006 + 44);
+    *(int*)t1037 = t15;
+    *(int*)((char*)t1006 + 44) += 4;
+    int t1038 = *(volatile int*)((char*)t1006 + 44);
+    int t1040 = *(int*)t1006;
+    if ((unsigned int)((*(int*)((char*)t1006 + 68) - t1038) + t1040) < 4) {
+        int t1044 = *(int*)((char*)t1006 + 4) - t1040;
+        ((CmdQueue*)t1006)->Grow((unsigned int)(t1044 + t1044));
+    }
+    int t1050 = *(int*)((char*)t1006 + 44);
+    *(int*)t1050 = 3;
+    *(int*)((char*)t1006 + 44) += 4;
+    ((CmdQueue*)t1006)->Append((void const *)s, (unsigned int)t15);
+    *(int*)((char*)t1006 + 72) += 1;
+    int t1055 = *(volatile int*)((char*)t1006 + 72);
+    int t1056 = *(int*)((char*)t1006 + 60);
+    *(int*)t1056 = t1055;
 }
 
 // @ 0x00a10490
@@ -560,9 +587,13 @@ void Ability::q14(int x)
 }
 
 // @ 0x00a10a00
-bool Ability::q18(int x)
+int Ability::q18(int x)
 {
-    return (childA && childA->q18(x)) || (childB && childB->q18(x));
+    IChild* first = childA;
+    IChild* second;
+    if ((first && first->q18(x)) || ((second = childB) != 0 && second->q18(x)))
+        return 1;
+    return 0;
 }
 
 // @ 0x00a10cc0
@@ -641,7 +672,6 @@ template <int kSize> struct GroupTable_00a14380 {
     void* mpNext; void* mpPoolBegin; void* mpPoolEnd; unsigned int mnNodeSize;
     void* mpBucketBuffer;           // +0x30
     char mBuffer[kSize - 0x34];
-    void DoFreeNodes(void** buckets, unsigned int count);   // 0x00a24480
     __forceinline void DoFreeBuckets(void** buckets, unsigned int count)
     {
         if (count > 1 && buckets != mpBucketBuffer) {
@@ -653,7 +683,7 @@ template <int kSize> struct GroupTable_00a14380 {
     }
     __forceinline ~GroupTable_00a14380()
     {
-        DoFreeNodes(mpBucketArray, mnBucketCount);
+        ((PHTable*)this)->FreeBuckets((PHNode**)mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         DoFreeBuckets(mpBucketArray, mnBucketCount);
     }
@@ -708,10 +738,11 @@ int __cdecl FUN_00a14680(int n)
     return rand() % n;
 }
 
+template <class V> static __forceinline bool IsEmpty(V& v) { return v.begin() == v.end(); }
 // @ 0x00a146a0
 unsigned Playlist::Choose()
 {
-    if (mSounds.begin() == mSounds.end())
+    if (IsEmpty(mSounds))
         return 0;
     if (mpIterator == 0 || mpIterator == mSounds.end())
         mpIterator = mSounds.begin();
@@ -949,6 +980,8 @@ struct MixCtx_s00a158e0 {
         if (phase >= 0x10000000) phase -= 0x10000000; \
     }
 
+struct Sample { float v; Sample(float f) : v(f) {} Sample(const Sample& o) : v(o.v) {} };
+
 // @ 0x00a158e0
 int ApplyGainRamp(char* node, MixCtx_s00a158e0* ctx)
 {
@@ -959,50 +992,49 @@ int ApplyGainRamp(char* node, MixCtx_s00a158e0* ctx)
         do {
             if (i >= 14) break;
             nz = (*p != 0.0f);
-            p += 4;
             i += 2;
+            p += 4;
         } while (!nz);
     }
-    if (fld<float>(node, 0x70) != 0.0f) {
-        ChanBuf* out = ctx->bufB;
-        int channels = fld<uint8_t>(node, 0x21);
-        float blend = fld<float>(node, 0x78);
-        ChanBuf* in = ctx->bufA;
-        int n = ctx->count;
-        float inv = 1.0f - blend;
-        uint32_t step = (uint32_t)(((ctx->tempo / ctx->cfg->rate) * fld<float>(node, 0x70)) * 4096.0f * 65536.0f);
-        uint32_t phase;   // uninitialized in the original: with no channels it stores whatever shares its slot
-        int ch = 0;
-        if (channels > 0) {
-            do {
-                float* src = in->data + in->stride * ch;
-                float* dst = out->data + out->stride * ch;
-                phase = fld<uint32_t>(node, 0xe0);
-                int i = 0;
-                if (n >= 4) {
-                    int g = ((n - 4) >> 2) + 1;
-                    i = g * 4;
-                    do {
-                        RAMP_STEP(0) RAMP_STEP(1) RAMP_STEP(2) RAMP_STEP(3)
-                        src += 4;
-                        dst += 4;
-                    } while (--g != 0);
+    const float rate = fld<float>(node, 0x70);
+    if (rate != 0.0f) {
+        const float blend = fld<float>(node, 0x78);
+        const float inv = 1.0f - blend;
+        const int channels = fld<uint8_t>(node, 0x21);
+        ChanBuf* const in = ctx->bufA;
+        ChanBuf* const out = ctx->bufB;
+        const float ticks = ctx->tempo / ctx->cfg->rate * rate * 4096.0f;
+        const uint32_t step = (uint32_t)(ticks * 65536.0f);
+        const int n = ctx->count;
+        uint32_t phase;   // retail leaves it unset, so without channels it stores what the slot held
+        for (int ch = 0; ch < channels; ++ch) {
+            const float* src = in->data + in->stride * ch;
+            float* dst = out->data + out->stride * ch;
+            phase = fld<uint32_t>(node, 0xe0);
+            for (int i = 0; i < n; ++i) {
+                Sample dry(*src);
+                const float gain = g_GainTable[phase >> 16];
+                if (blend == 0.0f) {
+                    *dst = dry.v;
+                } else {
+                    Sample wet(dry);
+                    wet.v *= gain;
+                    if (blend == 1.0f)
+                        *dst = wet.v;
+                    else
+                        *dst = dry.v * inv + wet.v * blend;
                 }
-                if (i < n) {
-                    int r = n - i;
-                    do {
-                        RAMP_STEP(0)
-                        src++;
-                        dst++;
-                    } while (--r != 0);
-                }
-                ch++;
-            } while (ch < channels);
+                ++src;
+                ++dst;
+                phase += step;
+                if (phase >= 0x10000000)
+                    phase -= 0x10000000;
+            }
         }
         fld<uint32_t>(node, 0xe0) = phase;
-        ChanBuf* t = ctx->bufB;
+        ChanBuf* const swap = ctx->bufB;
         ctx->bufB = ctx->bufA;
-        ctx->bufA = t;
+        ctx->bufA = swap;
     }
     return 1;
 }
@@ -1040,61 +1072,74 @@ bool InitMeterNode(char* p)
 // @ 0x00a15d40
 int WriteInt16Output(char* node, MixCtx_s00a158e0* ctx)
 {
-    uint32_t pos;
-    if (fld<char>(node, 0x24)) {
-        void* parent = fld<void*>(node, 8);
-        fld<float>(parent, 0x28) = (FLT_MAX - fld<float>(node, 0x18)) + fld<float>(parent, 0x28);
-        fld<float>(node, 0x18) = FLT_MAX;
-        if (fld<char**>(node, 0x28) != fld<char**>(node, 0x2c)) {
-            uint32_t channels = fld<uint8_t>(node, 0x20);
-            ChanBuf* out = ctx->bufB;
-            float* inPtr[6];
-            float* outPtr[6];
-            int i = 0;
-            if ((int)channels > 0) {
-                do {
-                    ChanBuf* a = ctx->bufA;
-                    inPtr[i] = a->data + a->stride * i;
-                    i++;
-                } while (i < (int)channels);
+    struct SampleList {                 // vector of sample buffers at node + 0x28
+        char** mpBegin;
+        char** mpEnd;
+        __forceinline bool empty() const { return mpBegin == mpEnd; }
+        __forceinline char*& front() { return *mpBegin; }
+        __forceinline char*& back() { return *(mpEnd - 1); }
+        __forceinline void pop_back() { --mpEnd; }
+    };
+    struct WriteCursor {                // buffer size and write position in bytes, at node + 0x1d0
+        int mSize;
+        int mOffset;
+        __forceinline uint32_t FramesLeft() const { return (uint32_t)(mSize - mOffset) >> 2; }
+        __forceinline bool IsFull() const { return mOffset == mSize; }
+    };
+
+    SampleList* list = (SampleList*)(node + 0x28);
+    WriteCursor* cursor = (WriteCursor*)(node + 0x1d0);
+    if (!fld<char>(node, 0x24)) return 1;
+
+    void* parent = fld<void*>(node, 8);
+    fld<float>(parent, 0x28) = (FLT_MAX - fld<float>(node, 0x18)) + fld<float>(parent, 0x28);
+    fld<float>(node, 0x18) = FLT_MAX;
+    if (list->empty()) return 1;
+
+    uint32_t channels = fld<uint8_t>(node, 0x20);
+    ChanBuf* out = ctx->bufB;
+    float* inPtr[6];
+    float* outPtr[6];
+    for (int i = 0; i < (int)channels; i++) {
+        ChanBuf* in = ctx->bufA;
+        inPtr[i] = in->data + in->stride * i;
+    }
+    outPtr[0] = out->data;
+    outPtr[1] = out->data + out->stride;
+    rw::audio::core::ReChannelGainWrite(outPtr, inPtr, 1.0f, 2, channels, 0x100);
+
+    int step = (int)(ctx->cfg->rate / (float)fld<uint32_t>(node, 0x1d8));
+    uint32_t remaining = ctx->count / step;
+    uint32_t pos = 0;
+    while (remaining != 0 && !list->empty()) {
+        uint32_t chunk = cursor->FramesLeft();
+        if (remaining < chunk) {
+            _ReadWriteBarrier();        // keeps the branch and the reloads below
+            chunk = remaining;
+        }
+        int16_t* dst = (int16_t*)(list->front() + cursor->mOffset);
+        for (int ch = 0; ch < 2; ch++) {
+            int16_t* d = dst + ch;
+            float* src = outPtr[ch] + pos;
+            for (uint32_t k = 0; k < chunk; k++) {
+                float f = *src;
+                src += step;
+                if (f > 1.0f) f = 1.0f;
+                else if (-1.0f > f) f = -1.0f;
+                *d = (int16_t)(int)(f * 32767.0f);
+                d += 2;
             }
-            outPtr[0] = out->data;
-            outPtr[1] = out->data + out->stride;
-            rw::audio::core::ReChannelGainWrite(outPtr, inPtr, 1.0f, 2, channels, 0x100);
-            int step = (int)(ctx->cfg->rate / (float)fld<uint32_t>(node, 0x1d8));
-            uint32_t remaining = ctx->count / step;
-            pos = 0;
-            while (remaining != 0 && fld<char**>(node, 0x28) != fld<char**>(node, 0x2c)) {
-                uint32_t chunk = (uint32_t)(fld<int>(node, 0x1d0) - fld<int>(node, 0x1d4)) >> 2;
-                if (remaining < chunk) chunk = remaining;
-                int16_t* dst = (int16_t*)(**fld<char***>(node, 0x28) + fld<int>(node, 0x1d4));
-                int ch = 0;
-                do {
-                    float* src = outPtr[ch] + pos;
-                    int16_t* d = dst;
-                    for (uint32_t k = chunk; k != 0; k--) {
-                        float f = *src;
-                        src += step;
-                        if (f > 1.0f) f = 1.0f;
-                        else if (-1.0f > f) f = -1.0f;
-                        *d = (int16_t)(int)(f * 32767.0f);
-                        d += 2;
-                    }
-                    ch++;
-                    dst++;
-                } while (ch < 2);
-                pos += chunk;
-                fld<int>(node, 0x1d4) += chunk * 4;
-                remaining -= chunk;
-                if (fld<int>(node, 0x1d4) == fld<int>(node, 0x1d0)) {
-                    typedef void (*Cb)(void*, void*);
-                    Cb cb = fld<Cb>(node, 0x1dc);
-                    if (cb) cb(**fld<char***>(node, 0x28), fld<void*>(node, 0x1e0));
-                    **fld<char***>(node, 0x28) = *(fld<char**>(node, 0x2c) - 1);
-                    fld<char**>(node, 0x2c) -= 1;
-                    fld<int>(node, 0x1d4) = 0;
-                }
-            }
+        }
+        pos += chunk;
+        cursor->mOffset += chunk * 4;
+        remaining -= chunk;
+        if (cursor->IsFull()) {
+            typedef void (*Cb)(void*, void*);
+            Cb cb = fld<Cb>(node, 0x1dc);
+            if (cb) cb(list->front(), fld<void*>(node, 0x1e0));
+            list->front() = list->back();
+            list->pop_back();
+            cursor->mOffset = 0;
         }
     }
     return 1;
@@ -1145,18 +1190,33 @@ struct Sink {
     float mDummy;
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01451670[];
 // @ 0x00a15fb0
 bool InitSink(Sink* p)
 {
-    new (p) Sink();
-    p->mActive = 0;
-    void** last = p->mQueue.mpEnd;
-    void** first = p->mQueue.mpBegin;
-    void** end = p->mQueue.mpEnd;
-    memcpy(first, last, (char*)end - (char*)last);
-    p->mQueue.mpEnd = (void**)((char*)p->mQueue.mpEnd + (-(last - first)) * 4);
-    p->mCb = 0;
-    p->mCbArg = 0;
+    char* il2c_e0;
+    int t1002 = (int)p;
+    if (t1002 != 0) {
+        int t1004 = t1002 + 64;
+        *(int*)t1002 = (int)g_01451670;
+        _ReadWriteBarrier();
+        *(int*)((char*)t1002 + 56) = t1004;
+        *(int*)((char*)t1002 + 44) = t1004;
+        *(int*)((char*)t1002 + 40) = t1004;
+        *(int*)((char*)t1002 + 48) = (t1004 + 400);
+    }
+    *(unsigned char*)((char*)t1002 + 36) = 0;
+    il2c_e0 = (char*)t1002 + 40;
+    int t1006 = *(int*)(il2c_e0 + 4);
+    int t1007 = *(int*)il2c_e0;
+    memcpy((void*)t1007, (const void*)t1006, (unsigned int)(*(int*)((char*)t1002 + 44) - t1006));
+    int t1016 = -((t1006 - t1007) >> 2);
+    int t1017 = t1016 + t1016;
+    *(int*)((char*)t1002 + 44) += (t1017 + t1017);
+    *(int*)((char*)t1002 + 476) = 0;
+    *(int*)((char*)t1002 + 480) = 0;
     return true;
 }
 
@@ -1475,7 +1535,7 @@ class TimerManager_s00a168c0 { public: bool AddTimer(TimerHandle_0113cbf0* key, 
 } } }
 int FUN_00899480(void*, void*);
 extern "C" void* FUN_006abeb0(uint32_t size);
-struct FixedAllocatorBase_s00a168c0 { bool AddCore(int, int); };   // 0x00926650
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410* pCoreBlock, unsigned int nSize); }; } }   // 0x00926650
 extern "C" void* g_freeList_6d900;
 extern "C" void* g_freeList_6d948;
 extern "C" char  g_alloc_166d8f0;
@@ -1567,6 +1627,110 @@ bool VuMeter_Init(VuMeter* p)
     return true;
 }
 
+// @ 0x00a16aa0
+void* EA::Audio::PrimitiveAggregate::AsInterface(EA::COM::InterfaceId iid)
+{
+    const uint32_t id = iid;
+    if (id != 0xee3f516e && id != 0x4bc808e5) {
+        if (id == 0x4e73a43a)
+            return static_cast<EA::Audio::IPrimitiveAggregate*>(this);
+        return 0;
+    }
+    return this;
+}
+
+// The aggregate's retail layout (the header's members sit at other offsets).
+struct AggregateView_s00a16b40 {
+    uint8_t pad00[0x10];
+    IPrimitive_s00a168c0** mpBegin;   // +0x10
+    IPrimitive_s00a168c0** mpEnd;     // +0x14
+    uint8_t pad18[0x50 - 0x18];
+    bool mbDirty;                     // +0x50
+    uint8_t pad51[0x58 - 0x51];
+    int mModify;                      // +0x58
+
+    void OnConfigurePrimitive(void* p);
+};
+// @ 0x00a16b40
+void AggregateView_s00a16b40::OnConfigurePrimitive(void* p)
+{
+    IPrimitive_s00a168c0** it = mpBegin;
+    IPrimitive_s00a168c0** end = mpEnd;
+    while (it != end) {
+        (*it)->v24((int)p);
+        ++it;
+    }
+    if (mModify == (int)p)
+        mbDirty = false;
+}
+
+// EA::Audio primitive holding one value (vtable 0x01452270).
+struct Primitive_s00a16fd0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Destroy(int flags);    // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c(int mod);
+    int   m4;                // +0x04
+    float mValue;            // +0x08
+    bool  mbDirty;           // +0x0c
+    int   mModify;           // +0x10
+    int   mRefCount;         // +0x14
+
+    void SetValue(float value);
+    bool Commit();
+    bool GetDirty(int);
+    void ClearDirty(int mod);
+    int  Release();
+};
+// @ 0x00a16fd0
+void Primitive_s00a16fd0::SetValue(float value)
+{
+    if (value != mValue) {
+        --mModify;
+        mbDirty = true;
+        mValue = value;
+    }
+}
+
+// @ 0x00a16ff0
+bool Primitive_s00a16fd0::Commit()
+{
+    v2c(0);
+    return true;
+}
+
+// @ 0x00a17000
+bool Primitive_s00a16fd0::GetDirty(int)
+{
+    return mbDirty;
+}
+
+// @ 0x00a17010
+void Primitive_s00a16fd0::ClearDirty(int mod)
+{
+    if (mModify == mod)
+        mbDirty = false;
+}
+
+// @ 0x00a17070
+int Primitive_s00a16fd0::Release()
+{
+    if (mRefCount > 1) {
+        --mRefCount;
+        return mRefCount;
+    }
+    Destroy(1);
+    return 0;
+}
+
 // @ 0x00a17090
 void* FUN_00a17090(uint32_t size)
 {
@@ -1577,10 +1741,52 @@ void* FUN_00a17090(uint32_t size)
                 g_freeList_6d948 = *(void**)p;
                 return p;
             }
-        } while (((FixedAllocatorBase_s00a168c0*)&g_alloc_166d938)->AddCore(0, 0));
+        } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_alloc_166d938)->AddCore(0, 0));
         return 0;
     }
     return FUN_006abeb0(size);
+}
+
+// EA::Audio primitive with a value and a reference count (vtable 0x01452270).
+extern "C" float g_1552c10;      // 0x01552c10  default value
+extern "C" char g_1452270[];     // 0x01452270
+extern "C" char g_13eb938[];     // 0x013eb938
+struct PB {
+    void* vtbl0;    // +0x00
+    int   m4;       // +0x04
+    float mValue;   // +0x08
+    bool  mbDirty;  // +0x0c
+    uint8_t pad0d[3];
+    int   mModify;  // +0x10
+    int   mRefCount; // +0x14
+    void* mpConfig; // +0x18
+
+    PB*   ctor(void* arg);
+    void* Destroy(uint8_t flags);
+};
+// @ 0x00a17100
+PB* PB::ctor(void* arg)
+{
+    float v = g_1552c10;
+    m4 = 0;
+    mModify = 0;
+    mRefCount = 0;
+    vtbl0 = g_1452270;
+    mValue = v;
+    mbDirty = true;
+    mpConfig = arg;
+    return this;
+}
+
+// @ 0x00a17130
+void* PB::Destroy(uint8_t flags)
+{
+    vtbl0 = g_13eb938;
+    if (flags & 1) {
+        vtbl0 = g_freeList_6d948;
+        g_freeList_6d948 = this;
+    }
+    return this;
 }
 
 // Response-curve primitive (vtable 0x14522fc)
@@ -1605,23 +1811,121 @@ struct PResp {
     uint8_t pad385[3];
     int   m388;           // +0x388
 
+    bool GetDirty(int);
+    void SetEnabled(bool b);
+    bool RecomputeValue();
+    bool Reconfigure();
     void SetModificationSource(float value, int mod); // 00a172e0
+};
+// @ 0x00a17160
+bool PResp::GetDirty(int)
+{
+    return mbDirty;
+}
+
+// @ 0x00a17170
+void PResp::SetEnabled(bool b)
+{
+    if (b) {
+        SystemAT* s = GetSystemAT();
+        ((void (__thiscall*)(void*, void*))((*(void***)s)[0x19c / 4]))(s, this);
+        mb384 = true;
+        return;
+    }
+    if (mb384) {
+        SystemAT* s = GetSystemAT();
+        ((void (__thiscall*)(void*, void*))((*(void***)s)[0x1a0 / 4]))(s, this);
+        mb384 = false;
+    }
+}
+
+// @ 0x00a17250
+bool PResp::RecomputeValue()
+{
+    IPrimitive_s00a168c0* p = (IPrimitive_s00a168c0*)mpPrimitive;
+    if (p != 0) {
+        float v = (float)((float (__thiscall*)(void*))((*(void***)p)[0x1c / 4]))(p);
+        mValue = reinterpret_cast<EA::Audio::ResponseCurve*>(&mCurve)->GetOutputValue(v);
+    }
+    return true;
+}
+
+// @ 0x00a17280
+bool PResp::Reconfigure()
+{
+    ((void (__thiscall*)(void*, int))((*(void***)this)[0x2c / 4]))(this, 0);
+    IPrimitive_s00a168c0* p = (IPrimitive_s00a168c0*)mpPrimitive;
+    if (p != 0) {
+        int a = ((int (__thiscall*)(void*))((*(void***)this)[0x30 / 4]))(this);
+        int b = ((int (__thiscall*)(void*))((*(void***)p)[0x30 / 4]))(p);
+        if (b == a)
+            ((void (__thiscall*)(void*))((*(void***)mpPrimitive)[0x14 / 4]))(mpPrimitive);
+        IPrimitive_s00a168c0* q = (IPrimitive_s00a168c0*)mpPrimitive;
+        if (q != 0) {
+            mpPrimitive = 0;
+            q->v04();
+        }
+    }
+    return true;
+}
+
+struct il2c_vc0_s00a172e0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(float, int);
+};
+struct il2c_vc1_s00a172e0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8(int);
+};
+struct il2c_vc2_s00a172e0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual float s7();
 };
 // @ 0x00a172e0
 void PResp::SetModificationSource(float value, int mod)
 {
-    if (mod != 0 && mModify == mod)
-        return;
-    IPrimitive_s00a168c0* p = (IPrimitive_s00a168c0*)mpPrimitive;
+    int t1010;
+    int t1013;
+    int t1016;
+    float t11;
+    int t1022;
+    float t14;
+    if (mod != 0) {
+        if (mModify == mod) {
+            return;
+        }
+    }
+    int t1004 = *(int*)&mpPrimitive;
     mModify = mod;
-    if (p == 0)
-        return;
-    p->v28(value, mod);
-    if (p->v20(0)) {
-        float v = (float)((float (__thiscall*)(void*))((*(void***)p)[0x1c / 4]))(p);
-        mValue = mCurve.GetOutputValue(v);
-        --mModify;
-        mbDirty = true;
+    if (t1004 != 0) {
+        ((il2c_vc0_s00a172e0*)t1004)->s10(value, mod);
+        if ((unsigned char)(int)((il2c_vc1_s00a172e0*)mpPrimitive)->s8(0) != 0) {
+            mValue = (float)((EA::Audio::ResponseCurve*)((int)this + 12))->GetOutputValue((float)((il2c_vc2_s00a172e0*)mpPrimitive)->s7());
+            mModify -= 1;
+            mbDirty = 1;
+        }
     }
 }
 
@@ -1739,3 +2043,25 @@ void* __thiscall CAudioDispatch::Dispatch(bool flag) {
 // Globals this file owns
 extern "C" char g_alloc_166d938 = 0;   // 0x0166d938
 extern "C" void* g_freeList_6d948 = 0;   // 0x0166d948
+
+// cEmitterEAPD class allocator: pops the class's fixed-size pool; other sizes go to the general allocator.
+class cEmitterEAPD { public: static void* operator new(unsigned int size); };
+// the pool's FixedAllocatorBase, seen for its free-list head
+struct EmitterPool_s00a37a70 { char mUnknown0[0x10]; void* mpHeadChunk; };
+extern EmitterPool_s00a37a70 g_166e490;       // 0x0166e490
+
+// @ 0x00a37a70
+void* cEmitterEAPD::operator new(unsigned int size)
+{
+    if (size == 0x38) {
+        do {
+            void* p = g_166e490.mpHeadChunk;
+            if (p != 0) {
+                g_166e490.mpHeadChunk = *(void**)p;
+                return p;
+            }
+        } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_166e490)->AddCore(0, 0));
+        return 0;
+    }
+    return FUN_006abeb0(size);
+}

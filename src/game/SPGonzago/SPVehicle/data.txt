@@ -3,11 +3,14 @@
 014749a8 kStimulusMaxDuration
 014749ac kSPSmallFloat
 014749b0 kFloatRoundMagic
+0157c720 kQuarterPi
+0157c750 gDefaultIdentityColor
 0157c920 gTargetPropDesc
 0157c95c gActionPropDesc
 0157c998 gMovePointPropDesc
 0157c9d4 gPlayerIDPropDesc
 0157d288 kMinPowerForWeapon
+01601760 SP::sMathRandom
 01699b08 gVehicleInvalidPosition
 01699ce0 kToolBribe
 0169a0c4 kFXIdentity3
@@ -18,3 +21,7 @@
 0169a284 gQuarterSineStep
 0169a288 gQuarterSineScale
 0169a37c gVehiclePathInvalidPosition
+014749ec gVehicleTemplateIDs
+0157d29c kCargoTypeString
+0157d2b0 kLocomotionString
+0157d2bc kPurposeString

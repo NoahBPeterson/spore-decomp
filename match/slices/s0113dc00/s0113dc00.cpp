@@ -1,7 +1,6 @@
 // Slice s0113dc00 -- RenderWare 4 audio core: Dac device loop, plug-in attribute command
-// setters, and the AiffWriter plug-in.  The original used VC .NET 2003 (/vc71) and /GL + /LTCG,
-// so functions that make calls cannot be byte-exact from one object; leaf functions
-// (AiffWriter_IntToExtended, AiffWriter::PostCommand) are byte-exact candidates.
+// setters, and the AiffWriter plug-in.  Some leaf functions match VC .NET 2003 (/vc71); Dac::Thread
+// and the Dac_Cmd* setters match the 2008 compiler, calls included.
 // Flags: /vc71 /O2 /MD /Gy /TP /arch:SSE
 #include "../../include/types.h"
 #include "sse_helpers.h"
@@ -103,7 +102,9 @@ struct TimerManager {
 };
 
 struct Region {
-    char pad[0x10];
+    char pad[0x08];
+    long mFlags;                      // +0x08
+    char pad0c[0x10 - 0x0c];
     void Init2(int a, int b);       // 0x68c1b0
     void Init3();                   // 0x11548d0
 };
@@ -165,6 +166,28 @@ struct ComObject {
     virtual unsigned long __stdcall Release() = 0;
 };
 
+// DirectSound secondary buffer: only the two methods used here are spelled out
+struct SoundBuffer : public ComObject {
+    virtual int __stdcall Slot3() = 0;
+    virtual int __stdcall Slot4() = 0;
+    virtual int __stdcall Slot5() = 0;
+    virtual int __stdcall Slot6() = 0;
+    virtual int __stdcall Slot7() = 0;
+    virtual int __stdcall Slot8() = 0;
+    virtual int __stdcall Slot9() = 0;
+    virtual int __stdcall Slot10() = 0;
+    virtual int __stdcall Lock(unsigned int offset, unsigned int bytes, void** ptr1, unsigned int* bytes1,
+                               void** ptr2, unsigned int* bytes2, unsigned int flags) = 0;                     // +0x2c
+    virtual int __stdcall Slot12() = 0;
+    virtual int __stdcall Slot13() = 0;
+    virtual int __stdcall Slot14() = 0;
+    virtual int __stdcall Slot15() = 0;
+    virtual int __stdcall Slot16() = 0;
+    virtual int __stdcall Slot17() = 0;
+    virtual int __stdcall Slot18() = 0;
+    virtual int __stdcall Unlock(void* ptr1, unsigned int bytes1, void* ptr2, unsigned int bytes2) = 0;        // +0x4c
+};
+
 union PlugInAttribute {
     float  f;
     double d;
@@ -184,12 +207,24 @@ struct Dac {
     char    pad44[0x48 - 0x44];
     ComObject* mpDirectSound;         // +0x48
     ComObject* mpPrimary;             // +0x4c
-    ComObject* mpSecondary;           // +0x50
+    SoundBuffer* mpSecondary;         // +0x50
     float   field_54;                 // +0x54
-    char    pad58[0x78 - 0x58];
+    float   field_58;                 // +0x58
+    int     field_5c;                 // +0x5c  write position in frames
+    int     field_60;                 // +0x60  buffer length in frames
+    int     field_64;                 // +0x64
+    int     field_68;                 // +0x68
+    double  field_70;                 // +0x70
     unsigned int mTime;               // +0x78
     unsigned int mPrevTime;           // +0x7c
-    char    pad80[0x100 - 0x80];
+    double  field_80;                 // +0x80
+    char    pad88[0x89 - 0x88];
+    unsigned char field_89;           // +0x89  bytes per frame
+    char    pad8a[0x90 - 0x8a];
+    double  field_90;                 // +0x90  frames played on the timer
+    unsigned int field_98;            // +0x98
+    unsigned char field_9c;           // +0x9c  no device: run on the timer
+    char    pad9d[0x100 - 0x9d];
 
     void Thread();                          // 0x113dc00
     void Func_cf70();                       // 0x113cf70
@@ -539,6 +574,59 @@ bool AiffWriter_CreateInstance(AiffWriter* self)
     return p != 0;
 }
 
+#pragma pack(push, 2)
+struct AiffChunkHeader {              // "FORM", "COMM", "INST" and "SSND" headers; big-endian size
+    char         mId[4];
+    unsigned int mSize;
+};
+struct AiffCommonData {
+    unsigned short mNumChannels;
+    unsigned int   mNumSampleFrames;
+    unsigned short mSampleSize;
+    unsigned char  mSampleRate[10];   // 80-bit extended
+};
+struct AiffInstrumentData {
+    char           mBaseNote;
+    char           mDetune;
+    char           mLowNote;
+    char           mHighNote;
+    char           mLowVelocity;
+    char           mHighVelocity;
+    unsigned short mGain;
+    unsigned short mSustainLoop[3];
+    unsigned short mReleaseLoop[3];
+    unsigned int   mReserved;         // not written; retail's frame has room for it
+};
+struct AiffSoundData {
+    unsigned int mOffset;
+    unsigned int mBlockSize;
+};
+#pragma pack(pop)
+inline void PutBE16(unsigned short& out, unsigned short v)
+{
+    unsigned char* d = (unsigned char*)&out;
+    d[0] = (unsigned char)(v >> 8);
+    d[1] = (unsigned char)v;
+}
+inline void PutBE32(unsigned int& out, const unsigned int& v)
+{
+    const unsigned char* s = (const unsigned char*)&v;
+    unsigned char* d = (unsigned char*)&out;
+    d[0] = s[3];
+    d[1] = s[2];
+    d[2] = s[1];
+    d[3] = s[0];
+}
+
+inline void PutBE32Value(unsigned int& out, unsigned int v)
+{
+    unsigned char* d = (unsigned char*)&out;
+    d[0] = (unsigned char)(v >> 24);
+    d[1] = (unsigned char)(v >> 16);
+    d[2] = (unsigned char)(v >> 8);
+    d[3] = (unsigned char)v;
+}
+
 // @ 0x0113e890
 int AiffWriter_StartHandler(void* event)
 {
@@ -572,78 +660,67 @@ int AiffWriter_StartHandler(void* event)
 int AiffWriter_StopHandler(void* event)
 {
     AiffWriter* w = *(AiffWriter**)((char*)event + 4);
-    if (*(void**)((char*)w + 0x3c) != 0) {
-        fseek(*(void**)((char*)w + 0x3c), 0, 0);
-        unsigned int n = (unsigned)*(unsigned char*)((char*)w + 0x20) *
-                         *(unsigned*)((char*)w + 0x44) * 2;
-        unsigned int formSize = n + 0x4a;
-        char hdr[8];
-        strncpy(hdr, "FORM", 4);
-        hdr[4] = (char)(formSize >> 24);
-        hdr[5] = (char)(formSize >> 16);
-        hdr[6] = (char)(formSize >> 8);
-        hdr[7] = (char)formSize;
-        fwrite(hdr, 1, 8, *(void**)((char*)w + 0x3c));
-        strncpy(hdr, "AIFF", 4);
-        fwrite(hdr, 1, 4, *(void**)((char*)w + 0x3c));
-        char comm[8];
-        strncpy(comm, "COMM", 4);
-        comm[4] = 0; comm[5] = 0; comm[6] = 0; comm[7] = 0x12;
-        fwrite(comm, 1, 8, *(void**)((char*)w + 0x3c));
-        unsigned char ext[10];
-        AiffWriter_IntToExtended(ext, *(unsigned*)((char*)w + 0x48));
-        unsigned char body[0x12];
-        memset(body, 0, 0x12);
-        body[1] = 0x10;
-        body[2] = (unsigned char)((unsigned)*(unsigned char*)((char*)w + 0x20) >> 8);
-        body[3] = *(unsigned char*)((char*)w + 0x20);
-        body[4] = *(unsigned char*)((char*)w + 0x47);
-        body[5] = *(unsigned char*)((char*)w + 0x46);
-        body[6] = *(unsigned char*)((char*)w + 0x45);
-        body[7] = *(unsigned char*)((char*)w + 0x44);
-        memcpy(&body[8], ext, 10);
-        fwrite(body, 1, 0x12, *(void**)((char*)w + 0x3c));
-        char inst[8];
-        strncpy(inst, "INST", 4);
-        inst[4] = 0; inst[5] = 0; inst[6] = 0; inst[7] = 0x14;
-        fwrite(inst, 1, 8, *(void**)((char*)w + 0x3c));
-        unsigned char instData[0x14];
-        memset(instData, 0, 0x14);
-        instData[0] = 0x3c;
-        instData[3] = 0x7f;
-        instData[5] = 0x7f;
-        fwrite(instData, 1, 0x14, *(void**)((char*)w + 0x3c));
-        unsigned int ssnd = n + 8;
-        strncpy(comm, "SSND", 4);
-        comm[4] = (char)(ssnd >> 24);
-        comm[5] = (char)(ssnd >> 16);
-        comm[6] = (char)(ssnd >> 8);
-        comm[7] = (char)ssnd;
-        fwrite(comm, 1, 8, *(void**)((char*)w + 0x3c));
-        unsigned char zero8[8];
-        memset(zero8, 0, 8);
-        fwrite(zero8, 1, 8, *(void**)((char*)w + 0x3c));
-        fclose(*(void**)((char*)w + 0x3c));
-        *(void**)((char*)w + 0x3c) = 0;
-        if (*(unsigned char*)((char*)w + 0x4d) != 0) {
-            ((System*)(*(void**)((char*)w + 4)))->RemoveTimerPtr((char*)w + 0x24);
-            *(unsigned char*)((char*)w + 0x4d) = 0;
+    if (w->mFp != 0) {
+        AiffChunkHeader header;
+        char type[4];
+        AiffCommonData common;
+        AiffInstrumentData instrument;
+        AiffSoundData sound;
+        fseek(w->mFp, 0, 0);
+        unsigned int dataSize = w->mInputChannels * w->mSamplesWritten * 2;
+
+        unsigned int formSize = dataSize + 0x4a;
+        strncpy(header.mId, "FORM", 4);
+        PutBE32(header.mSize, formSize);
+        fwrite(&header, 1, sizeof(header), w->mFp);
+        strncpy(type, "AIFF", 4);
+        fwrite(type, 1, sizeof(type), w->mFp);
+
+        strncpy(header.mId, "COMM", 4);
+        PutBE32(header.mSize, 0x12);
+        fwrite(&header, 1, sizeof(header), w->mFp);
+        AiffWriter_IntToExtended(common.mSampleRate, w->mSampleRate);
+        PutBE16(common.mSampleSize, 16);
+        PutBE16(common.mNumChannels, w->mInputChannels);
+        PutBE32(common.mNumSampleFrames, w->mSamplesWritten);
+        fwrite(&common, 1, 0x12, w->mFp);
+
+        strncpy(header.mId, "INST", 4);
+        PutBE32(header.mSize, 0x14);
+        fwrite(&header, 1, sizeof(header), w->mFp);
+        instrument.mBaseNote = 60;
+        instrument.mDetune = 0;
+        instrument.mLowNote = 0;
+        instrument.mHighNote = 127;
+        instrument.mLowVelocity = 0;
+        instrument.mHighVelocity = 127;
+        PutBE16(instrument.mGain, 0);
+        PutBE16(instrument.mSustainLoop[0], 0);
+        PutBE16(instrument.mSustainLoop[1], 0);
+        PutBE16(instrument.mSustainLoop[2], 0);
+        PutBE16(instrument.mReleaseLoop[0], 0);
+        PutBE16(instrument.mReleaseLoop[1], 0);
+        PutBE16(instrument.mReleaseLoop[2], 0);
+        fwrite(&instrument, 1, 0x14, w->mFp);
+
+        strncpy(header.mId, "SSND", 4);
+        PutBE32Value(header.mSize, dataSize + 8);
+        fwrite(&header, 1, sizeof(header), w->mFp);
+        PutBE32(sound.mOffset, 0);
+        PutBE32(sound.mBlockSize, 0);
+        fwrite(&sound, 1, sizeof(sound), w->mFp);
+
+        fclose(w->mFp);
+        w->mFp = 0;
+        if (w->mTimerAdded != 0) {
+            w->mpSystem->RemoveTimerPtr((char*)w + 0x24);
+            w->mTimerAdded = 0;
         }
     }
     return 8;
 }
 
 // @ 0x0113ebb0
-void AiffWriter::ReleaseEvent()
-{
-    int ev[2];
-    ev[1] = (int)this;
-    AiffWriter_StopHandler(ev);
-    if (*(void**)((char*)this + 0x40) != 0) {
-        ((System*)(*(void**)((char*)this + 4)))->Free(*(void**)((char*)this + 0x40), 0);
-    }
-}
-
 // @ 0x0113ebe0
 void AiffWriter::PostCommand(int sel, const char** str)
 {
@@ -680,190 +757,100 @@ void AiffWriter::PostCommand(int sel, const char** str)
 // Dac device thread + factory
 // ---------------------------------------------------------------------------
 
-// @ 0x0113def0
-int Dac_ThreadEntry(Dac* self)
-{
-    self->Thread();
-    return 0;
-}
-
 // @ 0x0113dc00
 void Dac::Thread()
 {
     timeBeginPeriod(1);
-    unsigned long t0 = timeGetTime();
-    *(unsigned*)((char*)this + 0x78) = t0;
-    unsigned long local1c = t0;
+    unsigned int nextTime = mTime = timeGetTime();
     g_16e7b98 = g_16e7b9c;
-    System* sys = *(System**)((char*)this + 4);
+    System* const sys = mpSystem;
     sys->Lock();
-    for (; g_16e6307 != 0;) {
+    while (g_16e6307 != 0) {
         if (g_16e7b98 == 0) {
             sys->ExecuteCommands();
-            if (g_16e6307 == 0) break;
+            if (g_16e6307 == 0)
+                break;
         } else if (g_16e7b98 == 1) {
             g_16e7ba8 = 1;
-            unsigned char* p = (unsigned char*)*(void**)((char*)this + 0x40) + 0x10;
-            long old = _InterlockedExchangeAdd((volatile long*)p, 0);
-            if ((old & 1) != 0) {
-                if (*(unsigned char*)((char*)this + 0x9c) == 0) {
-                    this->Func_cf70();
-                } else if (g_16e7b9c != 2) {
-                    g_16e6304 = 1;
-                    *(int*)((char*)this + 0x5c) = 0;
-                    double d = sys->mSystemTime;
-                    *(unsigned*)((char*)this + 0x58) = 0x447a0000;
-                    *(double*)((char*)this + 0x80) = d + 10.0;
-                    d = sys->mSystemTime;
-                    *(int*)((char*)this + 0x68) = 5;
-                    *(double*)((char*)this + 0x70) = d + 1.0;
-                    this->Func_d9f0();
-                    g_16e7b9c = 1;
-                }
+            Watchdog* const watchdog = mpWatchdog;
+            if ((_InterlockedExchangeAdd((volatile long*)&watchdog->mSemaphore.mFlags, 0) & 1) != 0) {
+                if (field_9c != 0) {
+                    if (g_16e7b9c != 2) {
+                        g_16e6304 = 1;
+                        field_5c = 0;
+                        const System* const system = mpSystem;
+                        field_80 = system->mSystemTime + 10.0;
+                        field_58 = 1000.0f;
+                        field_70 = system->mSystemTime + 1.0;
+                        field_68 = 5;
+                        Func_d9f0();
+                        g_16e7b9c = 1;
+                    }
+                } else
+                    Func_cf70();
             }
-            *(unsigned*)((char*)this + 0x7c) = *(unsigned*)((char*)this + 0x78);
-            *(unsigned*)((char*)this + 0x78) = timeGetTime();
-            int n = this->Func_d5d0();
-            int saved = *(int*)((char*)this + 0x5c);
-            bool quit = false;
-            bool skipFlush = false;
-            while (n > 0) {
+            mPrevTime = mTime;
+            mTime = timeGetTime();
+            int frames = Func_d5d0();
+            const int position = field_5c;
+            bool stopped = false;
+            bool playing = true;
+            while (frames > 0) {
                 sys->ExecuteCommands();
-                if (g_16e6307 == 0) { quit = true; break; }
-                if (g_16e7b9c != 1) { skipFlush = true; break; }
-                int v;
-                if (*(int*)((char*)this + 0x68) < 1) {
-                    v = this->Func_ce00();
-                } else {
-                    v = 0;
+                if (g_16e6307 == 0) {
+                    stopped = true;
+                    break;
                 }
-                if (*(unsigned char*)((char*)this + 0x9c) == 0) {
-                    unsigned char ch = *(unsigned char*)((char*)this + 0x89);
-                    unsigned int off = (unsigned)(*(int*)((char*)this + 0x5c) * ch);
-                    void* sink = *(void**)((char*)this + 0x50);
-                    void* p1 = 0;
-                    unsigned n1 = 0;
-                    void* p2 = 0;
-                    unsigned n2 = 0;
-                    SinkLock lockFn = (SinkLock)(*(void***)sink)[0x2c / 4];
-                    int r = lockFn(sink, off, (unsigned)ch << 8, &p1, &n1, &p2, &n2, 0);
-                    int out = (int)p1;
-                    if (r < 0) out = 0;
-                    bool failed = true;
-                    if (out != 0) {
-                        this->Func_cff0(out, v);
-                        unsigned char ch2 = *(unsigned char*)((char*)this + 0x89);
-                        SinkUnlock unlockFn = (SinkUnlock)(*(void***)sink)[0x4c / 4];
-                        int r2 = unlockFn(sink, (void*)out, (unsigned)ch2 << 8, 0, 0);
-                        if (r2 >= 0) {
-                            failed = false;
-                            *(int*)((char*)this + 0x5c) += 0x100;
-                            if (*(int*)((char*)this + 0x5c) >= *(int*)((char*)this + 0x60)) {
-                                *(int*)((char*)this + 0x5c) -= *(int*)((char*)this + 0x60);
-                            }
-                        }
-                    }
-                    if (failed) this->Func_cf70();
-                    if (*(unsigned char*)((char*)this + 0x9c) != 0) {
-                        *(double*)((char*)this + 0x90) += 256.0;
-                    }
-                } else {
-                    *(double*)((char*)this + 0x90) += 256.0;
+                if (g_16e7b9c != 1) {
+                    playing = false;
+                    break;
                 }
-                n -= 0x100;
+                const int mixed = field_68 > 0 ? 0 : Func_ce00();
+                if (field_9c == 0) {
+                    void* data;
+                    unsigned int bytes;
+                    const int result = mpSecondary->Lock(field_5c * field_89, field_89 * 0x100, &data, &bytes, 0, 0, 0);
+                    if (result < 0)
+                        data = 0;
+                    void* const locked = data;
+                    if (locked != 0) {
+                        Func_cff0((int)locked, mixed);
+                        if (mpSecondary->Unlock(locked, field_89 * 0x100, 0, 0) >= 0) {
+                            field_5c += 0x100;
+                            if (field_5c >= field_60)
+                                field_5c -= field_60;
+                        } else
+                            Func_cf70();
+                    } else
+                        Func_cf70();
+                }
+                if (field_9c != 0)
+                    field_90 += 256.0;
+                frames -= 0x100;
             }
-            if (quit) break;
-            if (!skipFlush && g_16e7b9c == 1) {
-                this->Func_d200(saved);
-            }
+            if (stopped)
+                break;
+            if (playing && g_16e7b9c == 1)
+                Func_d200(position);
+            if (field_68 > 0)
+                field_68--;
         }
-        if (*(int*)((char*)this + 0x68) > 0) {
-            (*(int*)((char*)this + 0x68))--;
-        }
-        local1c += 0x14;
-        unsigned long now = timeGetTime();
-        long dt = (long)local1c - (long)now;
-        int sleepMs;
-        if (dt < 0 || dt > 0xc8) sleepMs = 1; else sleepMs = (int)dt;
-        if (g_16e7b9c != 0 && g_16e7b98 != 2) {
+        nextTime += 20;
+        int sleepTime = (int)(nextTime - timeGetTime());
+        if (sleepTime < 0 || sleepTime > 200)
+            sleepTime = 1;
+        if (g_16e7b9c != 0 && g_16e7b98 != 2)
             g_16e7ba4 += 1 - g_16e7ba8;
-        }
-        int x = g_16e7b98;
         if (g_16e7b98 != g_16e7b9c) {
-            if (g_16e7b98 == 2) sys->Lock();
-            x = g_16e7b9c;
-            if (g_16e7b9c == 2) {
+            if (g_16e7b98 == 2)
+                sys->Lock();
+            if (g_16e7b9c == 2)
                 sys->Unlock();
-                x = g_16e7b9c;
-            }
+            g_16e7b98 = g_16e7b9c;
         }
-        g_16e7b98 = x;
-        Sleep(sleepMs);
+        Sleep(sleepTime);
     }
     timeEndPeriod(1);
-    if (g_16e7b98 != 2) {
+    if (g_16e7b98 != 2)
         sys->Unlock();
-    }
-}
-
-// @ 0x0113df10
-bool Dac_CreateInstance(Dac* self)
-{
-    if (self != 0)
-        self->vftable = g_14c2fa8;
-    self->mpAttributes = self->mAttributes;
-    self->mpWatchdog = (Watchdog*)(((unsigned)self + 0xa7) & ~7u);
-    new (self->mpWatchdog) Thread;
-    self->mpMixer = 0;
-    g_16e7bbc = 0;
-    ((CommandQueue*)g_16e7ba0)->Init(self->mpSystem);
-    g_16e6300 = self->mpSystem->CreateVoicePool();
-    if (g_16e6300 == 0)
-        return false;
-    self->mpMixer = (Mixer*)self->mpSystem->Alloc(sizeof(Mixer), 0, 0x80, 0);
-    if (self->mpMixer != 0)
-        self->mpMixer = new (self->mpMixer) Mixer;
-    if (self->mpMixer == 0)
-        return false;
-    self->mpMixer->mpSystem = self->mpSystem;
-    g_16e6304 = 0;
-    self->mAttributes[2].f = 0.0f;
-    g_16e6306 = 0;
-    g_16e633c = 0;
-    self->mAttributes[1].f = 48000.0f;
-    self->mAttributes[0].f = 1.0f;
-    g_16e6305 = 2;
-    System* sys = self->mpSystem;
-    const float rate = self->mAttributes[1].f;
-    const float period = 256.0f / rate;
-    sys->mSampleRate = rate;
-    sys->mBlockPeriod = period;
-    sys->mMixPeriod = period;
-    self->field_54 = 45.0f;
-    self->mpDirectSound = 0;
-    self->mpPrimary = 0;
-    self->mpSecondary = 0;
-    self->mTime = 0;
-    self->mPrevTime = 0;
-    g_16e6307 = 1;
-    self->mpWatchdog->mSemaphore.Init2(0, 0);
-    if (self->Func_d930()) {
-        if (self->mpDirectSound != 0) {
-            self->mpDirectSound->Release();
-            self->mpDirectSound = 0;
-        }
-    }
-    self->mAttributes[0].f = 1.0f;
-    g_16e6305 = g_14c2fa0[SseRoundToInt(self->mAttributes[0].f)];
-    Thread thread;
-    ThreadParams params;
-    params.mnPriority = self->mpSystem->mThreadPriority;
-    params.mnStackSize = self->mpSystem->mThreadStackSize;
-    params.mnProcessor = self->mpSystem->mThreadProcessor;
-    params.mbSuspended = false;
-    params.mpName = "RWAudioCore Dac";
-    void* handle = thread.Begin((void*)Dac_ThreadEntry, self, &params, Sub_922920());
-    self->mpSystem->SetThreadHandle(&handle);
-    self->mpWatchdog->Start();
-    return true;
 }

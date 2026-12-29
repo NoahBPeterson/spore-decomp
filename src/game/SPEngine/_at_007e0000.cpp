@@ -10,6 +10,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPBoundingBox.h"
 #include "cSPTransform.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -39,6 +40,17 @@ struct cSPTransform_s007e_06b0 {
     float    mTranslation[3]; // +0x04
     float    mScale;        // +0x10
     Matrix33 mRotation;     // +0x14
+    cSPTransform_s007e_06b0() {}
+    __forceinline cSPTransform_s007e_06b0(const cSPTransform_s007e_06b0& o)
+    {
+        mFlags = o.mFlags;
+        mModCount = o.mModCount;
+        mTranslation[0] = o.mTranslation[0];
+        mTranslation[1] = o.mTranslation[1];
+        mTranslation[2] = o.mTranslation[2];
+        mScale = o.mScale;
+        mRotation.Assign(o.mRotation);
+    }
     cSPTransform_s007e_06b0& operator=(const cSPTransform_s007e_06b0& o);   // 0x00537dc0
 };
 struct SplitEffectBase1 {             // GmeRefCount-style base at +0x04
@@ -280,7 +292,7 @@ struct VolState_s007e_fd10 {
   char pad14[0x6c - 0x14];
   SliceVertex mCorners[8];     // +0x6c
 
-  void BuildSlices(float dx, float dy, float dz, SliceVertexVector& verts, UIntVector& counts);
+  void BuildSlices(cSPVector3 direction, SliceVertexVector& verts, UIntVector& counts);
 };
 __forceinline void InitEdge(VolState_s007e_fd10* self, Edge* e, int from, int to, float dFrom, float dTo, float sliceD) {
   e->done = false;
@@ -490,33 +502,90 @@ struct Vec3Vec_s007ed1b0 {
   Vec3_s007ed1b0* mpCapacity;  // +0x8
 };
 // description shared by the ArgScript effect commands (0x80 bytes)
-struct EffectDesc {
-  void*    vt;           // +0x00
-  uint32_t f04;          // +0x04
-  uint32_t f08;          // +0x08
-  uint32_t f0c;          // +0x0c
-  uint32_t mFlags;       // +0x10
-  uint32_t f14;          // +0x14
-  uint32_t f18;          // +0x18
-  uint32_t f1c;          // +0x1c
-  uint32_t f20;          // +0x20
-  uint32_t f24;          // +0x24
-  uint32_t f28;          // +0x28
-  uint32_t f2c;          // +0x2c
-  uint32_t f30;          // +0x30
-  uint32_t f34;          // +0x34
-  uint32_t f38;          // +0x38
-  uint32_t f3c;          // +0x3c
-  uint32_t f40;          // +0x40
-  uint32_t f44;          // +0x44
-  uint32_t f48;          // +0x48
-  Vec3Vec_s007ed1b0 mColorVec;  // +0x4c
-  uint32_t f58;          // +0x58
-  uint32_t f5c;          // +0x5c
-  FloatVec_s007ed1b0 mScaleVec; // +0x60
-  uint32_t f6c;          // +0x6c
-  uint32_t f70;          // +0x70
-  FloatVec_s007ed1b0 mParentVec; // +0x74
+struct WStr_s0042_92a0 { void AllocateSelf(unsigned int n); };   // 0x00429760
+static inline uint16_t* CopyChars(const uint16_t* first, const uint16_t* last, uint16_t* dest) {
+  memcpy(dest, first, (uint32_t)(last - first) * sizeof(uint16_t));
+  return dest + (last - first);
+}
+struct WideStringBase {
+  uint16_t* mpBegin;
+  uint16_t* mpEnd;
+  uint16_t* mpCapacity;
+  uint32_t  mAllocator[2];
+  WideStringBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct WideString : WideStringBase {
+  WideString();
+  ~WideString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+  __forceinline WideString(const WideString& x) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  void RangeInitialize(const uint16_t* first, const uint16_t* last) {
+    const uint32_t n = (uint32_t)(last - first);
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+    mpEnd = CopyChars(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+struct ColorKeyVector {                                         // vector of three-float keys
+  float*   mpBegin;
+  float*   mpEnd;
+  float*   mpCapacity;
+  uint32_t mAllocator[2];
+  ColorKeyVector();
+  ColorKeyVector(const ColorKeyVector& x);                      // 0x006F50F0
+  ~ColorKeyVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+namespace SP {
+struct cSPEditorPart;
+template<class T> struct evector {
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  uint32_t mAllocator[2];
+  uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+  const uint32_t& allocator() const { return mAllocator[0]; }
+  T* begin() const { return mpBegin; }
+  T* end() const { return mpEnd; }
+  evector();
+  evector(uint32_t n, const uint32_t& allocator);
+  ~evector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+}
+typedef SP::cSPEditorPart* KeyValue;                            // a dword: retail shares the pointer vector's code
+typedef SP::evector<KeyValue> KeyVectorBase;                    // its (n, allocator) constructor is 0x004AA350
+static inline KeyValue* CopyKeys(const KeyValue* first, const KeyValue* last, KeyValue* dest) {
+  return (KeyValue*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+struct KeyVector : KeyVectorBase {
+  KeyVector();
+  KeyVector(const KeyVector& x) : KeyVectorBase(x.size(), x.allocator()) {
+    KeyValue* const end = CopyKeys(x.begin(), x.end(), mpBegin);
+    mpEnd = end;
+  }
+};
+struct EffectDescBase {
+  uint32_t mnRefCount;                                          // +0x04
+  virtual void AddRef();
+  virtual void Release();
+  EffectDescBase() : mnRefCount(0) {}
+  ~EffectDescBase() {}
+};
+struct EffectDesc : EffectDescBase {
+  uint32_t mKind;           // +0x08
+  WideString mName;         // +0x0c
+  uint32_t mTextKeyLow;     // +0x20
+  uint32_t mTextKeyHigh;    // +0x24
+  float    f28;             // +0x28
+  uint32_t mPad2c;          // +0x2c
+  uint32_t f30;             // +0x30
+  uint32_t f34;             // +0x34
+  float    f38;             // +0x38
+  float    f3c;             // +0x3c
+  float    f40;             // +0x40
+  ColorKeyVector mColorKeys;  // +0x44
+  KeyVector mAlphaKeys;     // +0x58
+  KeyVector mSizeKeys;      // +0x6c
+  virtual void AddRef();
+  virtual void Release();
   EffectDesc();                           // 0x007EC5E0
   ~EffectDesc();                          // 0x007EC660
   EffectDesc(const EffectDesc& x);        // 0x007ED7C0
@@ -541,8 +610,8 @@ struct CommandBaseB_s007ed1b0 : EA::ArgScript::cCommandBase {
   uint32_t f0c;
   virtual void Execute(EA::ArgScript::cArguments* args);
 };
+namespace EA { namespace Swarm { class cEffectsParser_s535880 { public: int GetInheritedDescription(int args, int count, void* flag); }; } }   // 0x00A6F090
 struct DescInstaller {
-  EffectDesc* GetInheritedDescription(char** args, int count, int flag); // 0x00A6F090
   void InstallA(const char* name, int index, int arg);   // 0x00A6F9C0
 };
 extern void* g_vtTextEffect;     // 0x014143C8
@@ -589,81 +658,11 @@ void __cdecl RegisterTextEffect(void* cmdReg, void* effectReg) {
 // ---- items of slice s007ed1b0 part 1 end
 
 // ---- items of slice s007ed1b0 part 2 begin
-// retail layout of the effect description that EffectDesc(const EffectDesc&) copies
-struct CloneWString_s007ed1b0 {
-  uint16_t* mpBegin;
-  uint16_t* mpEnd;
-  uint16_t* mpCapacity;
-  void AllocateSelf(int n);   // 0x00429760
-};
-struct CloneVec3Vec_s007ed1b0 {
-  char mData[0x14];
-  CloneVec3Vec_s007ed1b0(const CloneVec3Vec_s007ed1b0& other);   // 0x006F50F0
-};
-struct CloneEvector_s007ed1b0 {
-  void** mpBegin;
-  void** mpEnd;
-  void** mpCapacity;
-  uint32_t mAllocator;
-  uint32_t f10;
-  CloneEvector_s007ed1b0(uint32_t n, const uint32_t& allocator);   // 0x004AA350
-};
-// placement new without the null test a throw() declaration adds
-inline void* operator new(size_t, void* p, int) { return p; }
-inline void operator delete(void*, void*, int) {}
-struct EffectBody_s007ed1b0 {
-  void*        vt;
-  uint32_t     f04;
-  uint32_t     mKind;
-  CloneWString_s007ed1b0 mName;
-  uint32_t     f18;
-  uint32_t     f1c;
-  uint32_t     f20;
-  uint32_t     f24;
-  float        f28;
-  uint32_t     f2c;
-  uint32_t     f30;
-  uint32_t     f34;
-  float        f38;
-  float        f3c;
-  float        f40;
-  CloneVec3Vec_s007ed1b0 mVec3s;
-  CloneEvector_s007ed1b0 mPartsA;
-  CloneEvector_s007ed1b0 mPartsB;
-};
-extern "C" char g_1414388[];   // 0x01414388 effect description vtable
-
 // @ 0x007ED7C0  construct effect from another
 EffectDesc::EffectDesc(const EffectDesc& x)
+    : EffectDescBase(), mKind(x.mKind), mName(x.mName), mTextKeyLow(x.mTextKeyLow), mTextKeyHigh(x.mTextKeyHigh),
+      f28(x.f28), f30(x.f30), f34(x.f34), f38(x.f38), f3c(x.f3c), f40(x.f40), mColorKeys(x.mColorKeys), mAlphaKeys(x.mAlphaKeys), mSizeKeys(x.mSizeKeys)
 {
-  EffectBody_s007ed1b0* self = (EffectBody_s007ed1b0*)this;
-  const EffectBody_s007ed1b0* src = (const EffectBody_s007ed1b0*)&x;
-  self->f04 = 0;
-  self->vt = (void*)g_1414388;
-  self->mKind = src->mKind;
-  self->mName.mpBegin = 0;
-  self->mName.mpEnd = 0;
-  self->mName.mpCapacity = 0;
-  uint32_t n = (uint32_t)(src->mName.mpEnd - src->mName.mpBegin);
-  self->mName.AllocateSelf(n + 1);
-  memcpy(self->mName.mpBegin, src->mName.mpBegin, n * 2);
-  self->mName.mpEnd = self->mName.mpBegin + n;
-  *self->mName.mpEnd = 0;
-  self->f20 = src->f20;
-  self->f24 = src->f24;
-  self->f28 = src->f28;
-  self->f30 = src->f30;
-  self->f34 = src->f34;
-  self->f38 = src->f38;
-  self->f3c = src->f3c;
-  self->f40 = src->f40;
-  new (&self->mVec3s, 0) CloneVec3Vec_s007ed1b0(src->mVec3s);
-  new (&self->mPartsA, 0) CloneEvector_s007ed1b0((uint32_t)(src->mPartsA.mpEnd - src->mPartsA.mpBegin), src->mPartsA.mAllocator);
-  memcpy(self->mPartsA.mpBegin, src->mPartsA.mpBegin, (char*)src->mPartsA.mpEnd - (char*)src->mPartsA.mpBegin);
-  self->mPartsA.mpEnd = self->mPartsA.mpBegin + (src->mPartsA.mpEnd - src->mPartsA.mpBegin);
-  new (&self->mPartsB, 0) CloneEvector_s007ed1b0((uint32_t)(src->mPartsB.mpEnd - src->mPartsB.mpBegin), src->mPartsB.mAllocator);
-  memcpy(self->mPartsB.mpBegin, src->mPartsB.mpBegin, (char*)src->mPartsB.mpEnd - (char*)src->mPartsB.mpBegin);
-  self->mPartsB.mpEnd = self->mPartsB.mpBegin + (src->mPartsB.mpEnd - src->mPartsB.mpBegin);
 }
 
 // @ 0x007ED980  "effect" command execute
@@ -677,7 +676,7 @@ void TextEffectCommand::EffectCommand(EA::ArgScript::cArguments* args) {
   mParserCopy = mParser;
   if (count > 1) {
     EffectDesc* inherited =
-        ((DescInstaller*)mParser)->GetInheritedDescription((char**)list, count, 0x2f);
+        (EffectDesc*)((EA::Swarm::cEffectsParser_s535880*)mParser)->GetInheritedDescription((int)list, count, (void*)0x2f);
     if (inherited != 0)
       mDesc.CopyFrom(*inherited);
   }
@@ -704,8 +703,11 @@ void VcallHolder::SetFromVcall(void* a, void* b, void* c) {
 }
 
 // @ 0x007EDC70  set an enable flag
+struct LabelOffset_006e79b0;
+struct LabelStyle_006e79b0;
 struct Host3 {  // object at [this+0x10]
   void SetFlag(int a, unsigned char v);   // 0x006e7aa0
+  void Method79b0(int index, cSPVector3 position, float size, LabelStyle_006e79b0 color, LabelOffset_006e79b0 offset);   // 0x006e79b0
 };
 struct FlagHolder {
   char pad[0x10];
@@ -762,10 +764,10 @@ void ActivateObj_7edd10::Activate(int) {
 }
 
 // @ 0x007EDD50  deactivate
-struct DeactSub_s007ed1b0 { void Recv(int a); };
+class cEffectsRendererMain { public: void AddActive(unsigned int id); };   // 0x006ee940
 struct ActiveObject {
   char pad[0x10];
-  DeactSub_s007ed1b0* f10;
+  cEffectsRendererMain* f10;
   uint8_t f14;
   uint8_t f15;
   int32_t f18;
@@ -775,7 +777,7 @@ void ActiveObject::Deactivate(int unused) {
   if (f14 != 0) {
     f14 = 0;
     if (f18 >= 0) {
-      f10->Recv(f18);
+      f10->AddActive(f18);
       f18 = -1;
     }
   }
@@ -799,7 +801,6 @@ struct EffectDesc_s007edd80 {
 struct EffectString_s007edd80 { unsigned GetText(); };
 struct EffectHost_s007edd80 {
   bool Create(unsigned id, int a, int b, float scale, int* outIndex);   // 0x006f1770
-  void SetFlag(int index, unsigned char on);                             // 0x006e7aa0
 };
 struct EffectObject {
   void* vt;
@@ -833,7 +834,7 @@ void EffectObject::Update() {
     id = desc->mTextID;
   EffectDesc_s007edd80* params = *(EffectDesc_s007edd80**)&f0c;
   if ((*(EffectHost_s007edd80**)&f10)->Create(id, params->m30, params->m34, params->mScale, &f18))
-    (*(EffectHost_s007edd80**)&f10)->SetFlag(f18, f15);
+    (*(Host3**)&f10)->SetFlag(f18, f15);
 }
 
 extern float gEffectExtent[3];              // 0x01639c18
@@ -870,39 +871,43 @@ EffectObjectC_7edde0::EffectObjectC_7edde0(void* p)
 {
 }
 
+typedef ::rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+__forceinline void SetVector(Vector3Base& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+__forceinline void ScaleVector(Vector3Base& v, const float& scale) { SetVector(v, v.x * scale, v.y * scale, v.z * scale); }
+__forceinline void AddVector(Vector3Base& v, const Vector3Base& offset) { SetVector(v, v.x + offset.x, v.y + offset.y, v.z + offset.z); }
+__forceinline ::cSPVector3 RotateVector(const Vector3Base& v, const ::rw::math::fpu::Matrix33Template<float, 0>& m)
+{
+    return ::cSPVector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                        v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                        v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
+}
+// EA::Swarm::cTransform::TransformPoint, inlined.
+__forceinline void TransformPosition(const ::EA::Swarm::cTransform& transform, Vector3Base& point)
+{
+    if ((transform.mFlags & 2) != 0) {
+        const ::cSPVector3 rotated = RotateVector(point, transform.mRotation);
+        point = rotated;
+    }
+    ScaleVector(point, transform.mScale);
+    AddVector(point, transform.mTranslation);
+}
+
 // @ 0x007EDEB0  transform update
 struct TransformObj_s007ed1b0 {
-  void Update(char* src, uint8_t* params);
+  struct Source { int m00; Vector3Base mPosition; float mScale; };
+  struct Owner { int m00, m04; uint8_t mFlags; };
+  int m00, m04, m08;
+  Owner* mpOwner;                       // +0x0c
+  int m10, m14, m18;
+  float mScale;                         // +0x1c
+  Vector3Base mPosition;                // +0x20
+  void Update(const Source& source, const ::EA::Swarm::cTransform& transform);
 };
-void TransformObj_s007ed1b0::Update(char* src, uint8_t* params) {
-  char* self = (char*)this;
-  *(uint32_t*)(self + 0x20) = *(uint32_t*)(src + 4);
-  *(uint32_t*)(self + 0x24) = *(uint32_t*)(src + 8);
-  *(uint32_t*)(self + 0x28) = *(uint32_t*)(src + 0xc);
-  if ((*params & 2) != 0) {
-    float m1 = *(float*)(self + 0x24), m2 = *(float*)(self + 0x28), m0 = *(float*)(self + 0x20);
-    *(float*)(self + 0x20) =
-        (*(float*)(params + 0x20) * m1 + *(float*)(params + 0x2c) * m2) +
-        *(float*)(params + 0x14) * m0;
-    *(float*)(self + 0x24) =
-        (*(float*)(params + 0x18) * m0 + *(float*)(params + 0x24) * m1) +
-        *(float*)(params + 0x30) * m2;
-    *(float*)(self + 0x28) =
-        (*(float*)(params + 0x1c) * m0 + *(float*)(params + 0x28) * m1) +
-        *(float*)(params + 0x34) * m2;
-  }
-  float s = *(float*)(params + 0x10);
-  float y = s * *(float*)(self + 0x24);
-  *(float*)(self + 0x24) = y;
-  float z = s * *(float*)(self + 0x28);
-  *(float*)(self + 0x28) = z;
-  float x = *(float*)(self + 0x20) * s;
-  *(float*)(self + 0x20) = x;
-  *(float*)(self + 0x20) = x + *(float*)(params + 4);
-  *(float*)(self + 0x24) = *(float*)(params + 8) + y;
-  *(float*)(self + 0x28) = *(float*)(params + 0xc) + z;
-  if ((*(uint8_t*)(*(int*)(self + 0xc) + 8) & 1) != 0)
-    *(float*)(self + 0x1c) = *(float*)(src + 0x10) * *(float*)(params + 0x10);
+void TransformObj_s007ed1b0::Update(const Source& source, const ::EA::Swarm::cTransform& transform) {
+  mPosition = source.mPosition;
+  TransformPosition(transform, mPosition);
+  if ((mpOwner->mFlags & 1) != 0)
+    mScale = source.mScale * transform.mScale;
 }
 
 // @ 0x007EDFF0  message handler
@@ -919,9 +924,7 @@ bool EffectObject::Handler(int msg, int* obj) {
     }
     uint32_t eax = *(uint32_t*)(self + 0x18);
     if ((int)eax >= 0) {
-      typedef void (__thiscall * F1)(void*, int);
-      extern void FUN_006ee940();  // 0x006ee940
-      ((F1)&FUN_006ee940)(*(void**)(self + 0x10), eax);
+      (*(cEffectsRendererMain**)(self + 0x10))->AddActive(eax);
       *(int*)(self + 0x18) = -1;
       Update();
     }
@@ -1008,6 +1011,80 @@ static inline float SampleFloatCurve_s007ee060(const FloatCurve_s007ee060& c, fl
   return c.mpBegin[k];
 }
 
+#include "sse_helpers.h"
+// One key of the colour curve. The curve's helpers below work on it by reference.
+struct ColorKey_s007ee060 {
+  float x, y, z;
+  float operator[](int i) const { return (&x)[i]; }
+  float& operator[](int i) { return (&x)[i]; }
+};
+struct ColorCurve_s007ee060 { ColorKey_s007ee060* mpBegin; ColorKey_s007ee060* mpEnd; };
+struct LabelOffset_006e79b0 {
+  float x, y;
+  LabelOffset_006e79b0(const LabelOffset_006e79b0& o) : x(o.x), y(o.y) {}
+};
+struct LabelStyle_006e79b0 {   // the label's colour
+  float r, g, b, a;
+  LabelStyle_006e79b0(float red, float green, float blue, float alpha) : r(red), g(green), b(blue), a(alpha) {}
+  LabelStyle_006e79b0(const LabelStyle_006e79b0& o) : r(o.r), g(o.g), b(o.b), a(o.a) {}
+};
+static __forceinline float SampleFloats_s007ee060(const FloatCurve_s007ee060& curve, float t) {
+  const uint32_t last = (uint32_t)(curve.mpEnd - curve.mpBegin) - 1;
+  if (last == 0) return curve.mpBegin[0];
+  t = (float)last * t;
+  const int k = SseTruncToInt(t);
+  const float frac = t - (float)k;
+  if (frac > 0.0f) {
+    const float& a = curve.mpBegin[k];
+    return (curve.mpBegin[k + 1] - a) * frac + a;
+  }
+  return curve.mpBegin[k];
+}
+static inline ColorKey_s007ee060 Subtract(const ColorKey_s007ee060& a, const ColorKey_s007ee060& b) {
+  ColorKey_s007ee060 r;
+  r.x = a.x - b.x;
+  r.y = a.y - b.y;
+  r.z = a.z - b.z;
+  return r;
+}
+static inline ColorKey_s007ee060 Scale(const ColorKey_s007ee060& a, float s) {
+  ColorKey_s007ee060 r;
+  r[0] = a[0] * s;
+  r[1] = a[1] * s;
+  r[2] = a[2] * s;
+  return r;
+}
+static inline ColorKey_s007ee060 Add(const ColorKey_s007ee060& a, const ColorKey_s007ee060& b) {
+  ColorKey_s007ee060 r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  r.z = a.z + b.z;
+  return r;
+}
+static inline void CopyKey(ColorKey_s007ee060& to, const ColorKey_s007ee060& from) {
+  to[0] = from[0];
+  to[1] = from[1];
+  to[2] = from[2];
+}
+static __forceinline ColorKey_s007ee060 SampleColors_s007ee060(const ColorCurve_s007ee060& curve, float t) {
+  ColorKey_s007ee060 result;
+  const uint32_t last = (uint32_t)(curve.mpEnd - curve.mpBegin) - 1;
+  if (last == 0) {
+    CopyKey(result, curve.mpBegin[0]);
+    return result;
+  }
+  t = (float)last * t;
+  const int k = SseTruncToInt(t);
+  const float frac = t - (float)k;
+  if (frac > 0.0f) {
+    const ColorKey_s007ee060& a = curve.mpBegin[k];
+    CopyKey(result, Add(a, Scale(Subtract(curve.mpBegin[k + 1], curve.mpBegin[k]), frac)));
+    return result;
+  }
+  CopyKey(result, curve.mpBegin[k]);
+  return result;
+}
+static inline bool TestFlag_s007ee060(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
 // @ 0x007EE060  effect update: sample the description's curves at the current time and hand
 // the result to the host; stop (or hold at the end) when the time runs out
 void EffectObject_s007ee060::Update(float dt, int unused1, int unused2) {
@@ -1021,42 +1098,19 @@ void EffectObject_s007ee060::Update(float dt, int unused1, int unused2) {
   }
   float scale = mScale;
   if (mpDesc->mScale.mpBegin != mpDesc->mScale.mpEnd)
-    scale = SampleFloatCurve_s007ee060(mpDesc->mScale, mTime) * scale;
-  if (mRecord == 0 && (mpDesc->mMaskLo & mpDesc->mMaskHi) != 0xffffffff) mName.c_str();
+    scale = SampleFloats_s007ee060(mpDesc->mScale, mTime) * scale;
+  if (mRecord == 0 && *(const unsigned __int64*)&mpDesc->mMaskLo != (unsigned __int64)-1) mName.c_str();
 
-  float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
-  if (mpDesc->mColor.mpBegin != mpDesc->mColor.mpEnd) {
-    EffectDescription_s007ee060* d = mpDesc;
-    uint32_t last = (uint32_t)(d->mColor.mpEnd - d->mColor.mpBegin) - 1;
-    Vec3f_s007ee060 c;
-    if (last == 0) {
-      c = d->mColor.mpBegin[0];
-    } else {
-      float pos = (float)last * mTime;
-      int k = (int)pos;
-      float frac = pos - (float)k;
-      const Vec3f_s007ee060& s = d->mColor.mpBegin[k];
-      if (frac > 0.0f) {
-        const Vec3f_s007ee060& n = d->mColor.mpBegin[k + 1];
-        c.x = s.x + (n.x - s.x) * frac;
-        c.y = s.y + (n.y - s.y) * frac;
-        c.z = s.z + (n.z - s.z) * frac;
-      } else {
-        c = s;
-      }
-    }
-    r = c.x;
-    g = c.y;
-    b = c.z;
-  }
-  if (mpDesc->mAlpha.mpBegin != mpDesc->mAlpha.mpEnd) a = SampleFloatCurve_s007ee060(mpDesc->mAlpha, mTime);
+  LabelStyle_006e79b0 color(1.0f, 1.0f, 1.0f, 1.0f);
+  if (mpDesc->mColor.mpBegin != mpDesc->mColor.mpEnd)
+    (ColorKey_s007ee060&)color = SampleColors_s007ee060((const ColorCurve_s007ee060&)mpDesc->mColor, mTime);
+  if (mpDesc->mAlpha.mpBegin != mpDesc->mAlpha.mpEnd) color.a = SampleFloats_s007ee060(mpDesc->mAlpha, mTime);
 
-  mpHost->Method79b0(mIndex, mPos[0], mPos[1], mPos[2], scale, r, g, b, a, mpDesc->f38,
-                     mpDesc->f3c);
+  ((Host3*)mpHost)->Method79b0(mIndex, (const cSPVector3&)mPos, scale, color, (const LabelOffset_006e79b0&)mpDesc->f38);
 
   mTime = mpDesc->mSpeed * dt + mTime;
   if (mTime >= 1.0f) {
-    if ((mpDesc->mFlags >> 1) & 1) {
+    if (TestFlag_s007ee060(mpDesc->mFlags, 1)) {
       mTime = 1.0f;
       return;
     }
@@ -1085,56 +1139,107 @@ extern "C" void RegisterVolumeFactory() {
   g_16764ac = 1;
 }
 
-// @ 0x007EE480  write a cVolumeDescription
+struct il2c_vc0_s007ee480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc1_s007ee480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc2_s007ee480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14(int, int);
+};
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint64(EA::IO::IStream *, unsigned __int64 const *, unsigned int, int); } }
+namespace EA { namespace Swarm { struct cSurfaceRec; } }
+namespace EA { namespace Swarm { EA::Swarm::cSurfaceRec * UninitCopySurfaceRecs(EA::Swarm::cSurfaceRec *, EA::Swarm::cSurfaceRec *, EA::Swarm::cSurfaceRec *); } }
+struct Vertex3D;
+Vertex3D * CopyBackwardVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+// @ 0x007ee480  write a cVolumeDescription
 extern "C" void WriteVolumeDescription(int iface, int* writer) {
-  WriteBytes_s007ee060(writer, (void*)(iface + 8), 0xc);
-  uint32_t zero = 0;
-  EA::IO::IStream* out = (EA::IO::IStream*)writer;
-  EA::IO::WriteUint32(out, &zero, 1, 0);
-  EA::IO::WriteUint32(out, &zero, 2, 0);
-  int p = iface + 0x3c;
-  int n = 8;
-  do {
-    WriteBytes_s007ee060(writer, (void*)(p - 0xc), 0xc);
-    WriteBytes_s007ee060(writer, (void*)p, 0xc);
-    p += 0x18;
-    --n;
-  } while (n != 0);
+    int x8;
+    int v_l8[2];
+    ((il2c_vc0_s007ee480*)writer)->s14(((int)iface + 8), 12);
+    *(float*)&(x8) = *(float*)((char*)iface + 20);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    (v_l8[0]) = (int)(((int)(*(int*)((char*)iface + 40))));
+    (v_l8[1]) = *(int*)((char*)iface + 44);
+    EA::IO::WriteUint64((EA::IO::IStream *)writer, (unsigned __int64 const *)((unsigned int)&v_l8), 1, 0);
+    int t1023 = (int)iface + 60;
+    int t1024 = 8;
+    do {
+        ((il2c_vc1_s007ee480*)writer)->s14((int)(((int)(t1023 + (-12)))), 12);
+        ((il2c_vc2_s007ee480*)writer)->s14(t1023, 12);
+        t1023 = t1023 + 24;
+        t1024 = t1024 - 1;
+    } while (t1024 != 0);
 }
 // ---- items of slice s007ee060 end
 
+struct il2c_vc0_s007ef2a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s007ef2a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual int s40();
+};
+struct il2c_vc2_s007ef2a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int);
+};
+struct il2c_vc3_s007ef2a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
 // @ 0x007ef2a0
 void CTrack::Slot0(void* a, void* b, int)
 {
-  mpIface = ((void*(__thiscall*)(void*))VSLOT(a, 0x20))(a);
-  mOther = ((int(__thiscall*)(void*))VSLOT(b, 0xa0))(b);
-  if (mpIface) {
-    int* md = (int*)mDataOffset;
-    struct Slot0Arg {
-      int f0;
-      int f4;
-      unsigned char b8, b9, ba, bb;
-      unsigned short wc;
-      unsigned short padE;
-      float f10;
-      int f14;
-      int f18;
-    };
-    Slot0Arg t;
-    t.f0 = md[0x28 / 4];
-    t.f4 = md[0x2c / 4];
-    t.b8 = 7;
-    t.b9 = 0xf;
-    t.ba = 0;
-    t.bb = 0;
-    t.wc = 0;
-    t.f10 = 0.0f;
-    t.f14 = -1;
-    t.f18 = -1;
-    ((void(__thiscall*)(void*, void*, void*, void*))VSLOT(mpIface, 0x18))
-        (mpIface, (char*)this + 0xc, &t, (char*)this + 0x1c);
-    ((void(__thiscall*)(void*, int, void*))VSLOT(mpIface, 0x10))(mpIface, 7, (char*)this + 0x20);
-  }
+    int v_l32[8];
+    *(int*)&mpIface = ((int)((il2c_vc0_s007ef2a0*)a)->s8());
+    int t1012 = (int)((il2c_vc1_s007ef2a0*)b)->s40();
+    int t1015 = *(int*)&mpIface;
+    mOther = t1012;
+    if (t1015 != 0) {
+        int t1019 = (-1);
+        (v_l32[0]) = t1019;
+        (v_l32[1]) = t1019;
+        (v_l32[6]) = t1019;
+        (v_l32[7]) = t1019;
+        int t1020 = mDataOffset;
+        (*(unsigned char*)&v_l32[2]) = (unsigned char)(0);
+        (*(unsigned char*)((char*)&v_l32[0] + 10)) = (unsigned char)(0);
+        (*(unsigned char*)((char*)&v_l32[0] + 11)) = (unsigned char)(0);
+        (*(unsigned short*)&v_l32[3]) = (unsigned short)(0);
+        (*(float*)&v_l32[4]) = (float)0;
+        (*(unsigned char*)((char*)&v_l32[0] + 9)) = 15;
+        (v_l32[0]) = *(int*)((char*)t1020 + 40);
+        (v_l32[1]) = *(int*)((char*)t1020 + 44);
+        (*(unsigned char*)&v_l32[2]) = 7;
+        int t1027 = (int)this + 12;
+        int& ar1 = t1027;
+        ((il2c_vc2_s007ef2a0*)t1015)->s6((int)ar1, ((int)&v_l32), ((int)this + 28));
+        t1012 = (int)((il2c_vc3_s007ef2a0*)(*(int*)&mpIface))->s4(7, ((int)this + 32));
+    }
 }
 
 // @ 0x007ef350
@@ -1252,92 +1357,169 @@ VolState::VolState(int a)
   vB.cap = 0;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+struct VolumeSource {             // what VolState::m10 points at
+  char pad0[0x30];
+  SliceVertex mCorners[8];        // +0x30
+};
+struct VolumeRenderer {           // what VolState::m14 points at
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual void v4();
+  virtual void v5();
+  virtual void v6();
+  virtual void v7();
+  virtual void SetBounds(int index, const cSPBoundingBox& bounds, float margin);   // +0x20
+};
+static __forceinline Vector3 MakeVector(float x, float y, float z) { const Vector3 r = { x, y, z }; return r; }
+static __forceinline Vector3 Rotate(const Vector3& v, const Matrix33& rotation)
+{
+  const float* const m = (const float*)&rotation;
+  const Vector3 r = { v.x * m[0] + v.y * m[3] + v.z * m[6], v.x * m[1] + v.y * m[4] + v.z * m[7], v.x * m[2] + v.y * m[5] + v.z * m[8] };
+  return r;
+}
+static __forceinline void ScaleBy(Vector3& v, const float& s)
+{
+  const float x = v[0] * s;
+  const float y = v[1] * s;
+  const float z = v.z * s;
+  v.x = x;
+  v.y = y;
+  v.z = z;
+}
+static __forceinline void MoveBy(Vector3& v, const Vector3& offset)
+{
+  const float x = v.x + offset.x;
+  const float y = v.y + offset.y;
+  const float z = v.z + offset.z;
+  v.x = x;
+  v.y = y;
+  v.z = z;
+}
+static __forceinline void TransformPosition(const cSPTransform& transform, Vector3& v)
+{
+  if (transform.mFlags & 2)   // kHasRotation
+    v = Rotate(v, transform.mRotation);
+  ScaleBy(v, transform.mScale);
+  MoveBy(v, transform.mTranslation);
+}
+static __forceinline void SetEmpty(cSPBoundingBox& box)
+{
+  (Vector3&)box.mMin = MakeVector(g_v15407b4, g_v15407b4, g_v15407b4);
+  (Vector3&)box.mMax = MakeVector(-g_v15407b4, -g_v15407b4, -g_v15407b4);
+}
+static __forceinline void Widen(float& low, float& high, const float& value)
+{
+  if (low > value)
+    low = value;
+  if (value > high)
+    high = value;
+}
+static __forceinline void AddPoint(cSPBoundingBox& box, const Vector3& point)
+{
+  Widen(box.mMin.x, box.mMax.x, point.x);
+  Widen(box.mMin.y, box.mMax.y, point.y);
+  Widen(box.mMin.z, box.mMax.z, point.z);
+}
+
 // @ 0x007ef730
 void VolState::UpdateFromFrame(int a, cSPTransform* frame)
 {
-  char loc[0x3c];
-  *(short*)(loc + 0x00) = *(short*)((char*)frame + 0);
-  *(short*)(loc + 0x02) = *(short*)((char*)frame + 2);
-  *(float*)(loc + 0x04) = *(float*)((char*)frame + 4);
-  *(float*)(loc + 0x08) = *(float*)((char*)frame + 8);
-  *(float*)(loc + 0x0c) = *(float*)((char*)frame + 0xc);
-  *(float*)(loc + 0x10) = *(float*)((char*)frame + 0x10);
-  ((Matrix33*)(loc + 0x14))->Assign(frame->mRotation);
-  ((EA::Swarm::cTransform*)loc)->PreTransformBy(*(const EA::Swarm::cTransform*)a);
-  *(cSPTransform*)((char*)this + 0x34) = *(const cSPTransform*)loc;
+  cSPTransform_s007e_06b0 local(*(const cSPTransform_s007e_06b0*)frame);
+  ((EA::Swarm::cTransform*)&local)->PreTransformBy(*(const EA::Swarm::cTransform*)a);
+  cSPTransform& transform = *(cSPTransform*)&m34;
+  transform = *(const cSPTransform*)&local;
 
-  float* s = (float*)(char*)this;
-  float lo0 = g_v15407b4, lo1 = g_v15407b4, lo2 = g_v15407b4;
-  float hi0 = -g_v15407b4, hi1 = -g_v15407b4, hi2 = -g_v15407b4;
-  int base = *(int*)((char*)this + 0x10);
+  cSPBoundingBox bounds;
+  SetEmpty(bounds);
   for (int i = 0; i < 8; ++i) {
-    float* src = (float*)(base + 0x30 + i * 0x18);
-    float* dst = (float*)((char*)this + 0x6c + i * 0x18);
-    dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
-    dst[3] = src[3]; dst[4] = src[4]; dst[5] = src[5];
-    if (*(short*)((char*)this + 0x34) & 2) {
-      float x = dst[0], y = dst[1], z = dst[2];
-      dst[0] = s[0x54 / 4] * y + s[0x60 / 4] * z + x * s[0x48 / 4];
-      dst[1] = s[0x4c / 4] * x + s[0x58 / 4] * y + s[0x64 / 4] * z;
-      dst[2] = s[0x50 / 4] * x + s[0x5c / 4] * y + s[0x68 / 4] * z;
-    }
-    float k = s[0x44 / 4];
-    dst[0] = dst[0] * k + s[0x38 / 4];
-    dst[1] = dst[1] * k + s[0x3c / 4];
-    dst[2] = dst[2] * k + s[0x40 / 4];
-    if (dst[0] < lo0) lo0 = dst[0];
-    if (hi0 < dst[0]) hi0 = dst[0];
-    if (dst[1] < lo1) lo1 = dst[1];
-    if (hi1 < dst[1]) hi1 = dst[1];
-    if (dst[2] < lo2) lo2 = dst[2];
-    if (hi2 < dst[2]) hi2 = dst[2];
+    SliceVertex& corner = ((SliceVertex*)mSamples)[i];
+    corner = ((const VolumeSource*)m10)->mCorners[i];
+    TransformPosition(transform, *(Vector3*)&corner);
+    AddPoint(bounds, *(Vector3*)&corner);
   }
-  float box[6] = { lo0, lo1, lo2, hi0, hi1, hi2 };
-  void* iface = *(void**)((char*)this + 0x14);
-  ((void(__thiscall*)(void*, int, void*, int))VSLOT(iface, 0x20))(iface, *(int*)((char*)this + 0x1c), box, 0);
+  ((VolumeRenderer*)m14)->SetBounds(m1c, bounds, 0.0f);
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+struct il2c_m1_007efa20 {
+    __forceinline void f_s007efa20() {
+        int t1053;
+        t1053 = (int)(*(int*)((char*)this));
+        if (t1053 != (int)0) {
+            if ((int)*(int*)((char*)(t1053) - 4) != (int)0) {
+                operator delete[]((void *)t1053);
+            }
+        }
+    }
+};
 // @ 0x007efa20
 void Vec24::insert(char* pos, const char* value)
 {
-  char* e = end;
-  if (e == cap) {
-    int n = (int)((e - begin) / 0x18);
-    n = (n == 0) ? 1 : n * 2;
-    char* nb = (char*)operator new(n * 0x18, "App", 0, 0u, 0, 0);
-    char* p = (char*)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec*)begin, (EA::Swarm::cSurfaceRec*)pos, (EA::Swarm::cSurfaceRec*)nb);
-    if (p) {
-      *(void**)(p + 0) = *(void**)(value + 0);
-      *(void**)(p + 4) = *(void**)(value + 4);
-      *(void**)(p + 8) = *(void**)(value + 8);
-      *(void**)(p + 0xc) = *(void**)(value + 0xc);
-      *(void**)(p + 0x10) = *(void**)(value + 0x10);
-      *(void**)(p + 0x14) = *(void**)(value + 0x14);
+    int t1032, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 24);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 24;
+            *(float*)t1004 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1004 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1004 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)t1004 + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(float*)((char*)t1004 + 16) = (float)(*(float*)(il2c_s1 + 16));
+            *(float*)((char*)t1004 + 20) = (float)(*(float*)(il2c_s1 + 20));
+        }
+        int t1008 = *(int*)((char*)t1003 + 4);
+        CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(t1008 + (-24)), (Vertex3D *)t1008);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)pos + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)pos + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)t1003 + 4) += 24;
+        return;
     }
-    char* p2 = (char*)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec*)pos, (EA::Swarm::cSurfaceRec*)e, (EA::Swarm::cSurfaceRec*)(p + 0x18));
-    if (begin) operator delete[](begin);
-    begin = nb;
-    end = p2;
-    cap = nb + n * 0x18;
-  } else {
-    if (pos <= value && value < e) value += 0x18;
-    if (e) {
-      *(void**)(e + 0) = *(void**)(e - 0x18 + 0);
-      *(void**)(e + 4) = *(void**)(e - 0x18 + 4);
-      *(void**)(e + 8) = *(void**)(e - 0x18 + 8);
-      *(void**)(e + 0xc) = *(void**)(e - 0x18 + 0xc);
-      *(void**)(e + 0x10) = *(void**)(e - 0x18 + 0x10);
-      *(void**)(e + 0x14) = *(void**)(e - 0x18 + 0x14);
+    int t1031 = (t1004 - *(int*)t1003) / 24;
+    if (t1031 != 0) {
+        t1032 = t1031 + t1031;
+    } else {
+        t1032 = 1;
     }
-    CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(e - 0x18), (Vertex3D *)e);
-    *(void**)(pos + 0) = *(void**)(value + 0);
-    *(void**)(pos + 4) = *(void**)(value + 4);
-    *(void**)(pos + 8) = *(void**)(value + 8);
-    *(void**)(pos + 0xc) = *(void**)(value + 0xc);
-    *(void**)(pos + 0x10) = *(void**)(value + 0x10);
-    *(void**)(pos + 0x14) = *(void**)(value + 0x14);
-    end = e + 0x18;
-  }
+    if (t1032 != 0) {
+        int t1033 = t1032 + (t1032 * 2);
+        int t1034 = t1033 + t1033;
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        t1040 = (int)operator new[]((unsigned int)t1036, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1040 = 0;
+    }
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec *)t1042, (EA::Swarm::cSurfaceRec *)pos, (EA::Swarm::cSurfaceRec *)t1040);
+    if (t1043 != 0) {
+        *(float*)t1043 = (float)(*(float*)(char*)value);
+        *(float*)((char*)t1043 + 4) = (float)(*(float*)((char*)value + 4));
+        *(float*)((char*)t1043 + 8) = (float)(*(float*)((char*)value + 8));
+        *(float*)((char*)t1043 + 12) = (float)(*(float*)((char*)value + 12));
+        *(float*)((char*)t1043 + 16) = (float)(*(float*)((char*)value + 16));
+        *(float*)((char*)t1043 + 20) = (float)(*(float*)((char*)value + 20));
+    }
+    int t1047 = *(int*)((char*)t1003 + 4);
+    int t1052 = (int)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec *)pos, (EA::Swarm::cSurfaceRec *)t1047, (EA::Swarm::cSurfaceRec *)(t1043 + 24));
+    ((il2c_m1_007efa20*)t1003)->f_s007efa20();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1052;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1040 + (((int)(t1032 + (t1032 * 2))) * 8))));
 }
 
 // @ 0x007efc90
@@ -1354,8 +1536,11 @@ void PQ::Push(const HeapNode& v)
   SiftUp(first, 0, (int)(last - first) - 1, *(last - 1), cmp);}
 
 // @ 0x007efd10
-void VolState_s007e_fd10::BuildSlices(float dx, float dy, float dz, SliceVertexVector& verts, UIntVector& counts)
+void VolState_s007e_fd10::BuildSlices(cSPVector3 direction, SliceVertexVector& verts, UIntVector& counts)
 {
+  const float dx = direction.x;
+  const float dy = direction.y;
+  const float dz = direction.z;
   // The three neighbours of each box corner.
   int neighbours[8][3] = {
     { 1, 2, 4 }, { 0, 5, 3 }, { 0, 3, 6 }, { 1, 7, 2 },

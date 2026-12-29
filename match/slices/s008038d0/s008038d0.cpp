@@ -3,9 +3,6 @@
 //   DragDropCaptureWin (vtable 0x01417694)  : 008038d0..008045a0
 //   UTFWin::cSPUIFrameSequencer (0x01417804 / secondary 0x01417790) : 00804620..008048c0
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1417694[];
-
 typedef unsigned int u32;
 #include <intrin.h>
 
@@ -20,12 +17,9 @@ extern "C" void* FUN_007f3160(void*);
 extern "C" void  FUN_00804ed0(void*, void*);
 extern "C" void  FUN_008085d0(void*, void*, int, int, void*);
 extern "C" void  AutoRefCount_Assign(void**, void*);
-extern "C" void  MultiHeapDelete(void*);
-extern "C" void  AtExit013c0510();
 extern "C" void  Fn803730();
 extern "C" void  Fn803750();
 extern "C" void  Fn803710_x();
-extern "C" int   atexit(void (*)());
 
 // generic virtual dispatch through the vtable at object+0
 static inline void* VSlot(void* p, unsigned byteOff) { return (void*)&((void**)*(void**)p)[byteOff / 4]; }
@@ -80,8 +74,6 @@ struct DragDropCaptureWin {
     void Sub803e60();                          // 0x00803e60
     bool Sub8040e0(Cb* arg1, void* arg2);      // 0x008040e0
     bool OnEvent(int a, void* e);              // 0x008042f0
-    void* ScalarDeletingDtor(char flags);      // 0x008044a0
-    bool Sub8045a0(void* o, int v);            // 0x008045a0
 
     __forceinline void SendEvent(Cb* cb, u32 type) {
         Event e;
@@ -91,14 +83,6 @@ struct DragDropCaptureWin {
 };
 
 // ===========================================================================
-// 0x00803b40
-bool Cb::Setup() {
-    if (fn != 0) return true;
-    if (ptr != 0) { ctx = ptr; fn = (CbFn)&Fn803750; return true; }
-    if (field0 != 0) { ctx = field0; fn = (CbFn)&Fn803730; return true; }
-    return false;
-}
-
 // 0x00803b70
 Cb& Cb::operator=(const Cb& o) {
     field0 = o.field0;
@@ -359,45 +343,6 @@ bool DragDropCaptureWin::OnEvent(int arg, void* pe) {
     return ret;
 }
 
-// 0x008044a0 scalar deleting destructor
-void* DragDropCaptureWin::ScalarDeletingDtor(char flags) {
-    vtable = (void**)g_1417694;
-    Dispose(false);
-    if (p != 0) ReleaseObj(p);
-    if (win != 0) ReleaseObj(win);
-    if (b.ptr != 0) ReleaseObj(b.ptr);
-    if (a.ptr != 0) ReleaseObj(a.ptr);
-    if (flags & 1) MultiHeapDelete(this);
-    return this;
-}
-
-// 0x008045a0
-bool DragDropCaptureWin::Sub8045a0(void* o, int v) {
-    Cb tmp;
-    tmp.field0 = 0; tmp.ptr = 0; tmp.fn = 0; tmp.ctx = 0; tmp.b10 = true; tmp.b11 = false;
-    if (o != 0) { AddRefObj(o); tmp.ptr = o; }
-    bool r = Sub8040e0(&tmp, (void*)v);
-    if (tmp.ptr != 0) ReleaseObj(tmp.ptr);
-    return r;
-}
-
-// 0x00804500 dynamic initializer of the singleton (guard + atexit)
-static DragDropCaptureWin g_ddcw;
-static int g_ddcwGuard;
-void* GetDragDropCaptureWin() {
-    if ((g_ddcwGuard & 1) == 0) {
-        g_ddcwGuard |= 1;
-        g_ddcw.vtable = (void**)g_1417694;
-        g_ddcw.a.field0 = 0; g_ddcw.a.ptr = 0; g_ddcw.a.fn = 0; g_ddcw.a.ctx = 0;
-        g_ddcw.a.b10 = true; g_ddcw.a.b11 = false;
-        g_ddcw.b.field0 = 0; g_ddcw.b.ptr = 0; g_ddcw.b.fn = 0; g_ddcw.b.ctx = 0;
-        g_ddcw.b.b10 = true; g_ddcw.b.b11 = false;
-        g_ddcw.x = 0.0f; g_ddcw.y = 0.0f; g_ddcw.id = 0; g_ddcw.win = 0; g_ddcw.p = 0;
-        atexit(&AtExit013c0510);
-    }
-    return &g_ddcw;
-}
-
 // ===========================================================================
 // UTFWin::cSPUIFrameSequencer
 // ===========================================================================
@@ -422,17 +367,7 @@ struct Sec {
     Variant mContext;       // +0x44
     int mFlags2;            // +0x54
 
-    int  Get0x18();          // 0x00804620
     int  Get0x1c();          // 0x00804640
-    bool Set0x20(int);       // 0x00804660
-    bool Zero0x28();         // 0x008046a0
-    bool V0x2c();            // 0x008046c0
-    bool V0x30();            // 0x008046f0
-    unsigned Bit1();         // 0x00804710
-    unsigned Bit0();         // 0x00804720
-    unsigned Bit2();         // 0x00804830
-    void SetBit2(int);       // 0x00804840
-    unsigned Bit3();         // 0x00804860
 };
 
 struct cSPUIFrameSequencer {
@@ -443,69 +378,8 @@ struct cSPUIFrameSequencer {
     void DtorBody();                     // 0x008048c0
 };
 
-// 0x00804620
-int Sec::Get0x18() {
-    if (mpFS != 0) {
-        if (((bool(__thiscall*)(void*))((void**)*(void**)mpFS)[9])(mpFS)) return 1;
-    }
-    return 0;
-}
-
 // 0x00804640
 int Sec::Get0x1c() { return (int)mDuration; }
-
-// 0x00804660
-bool Sec::Set0x20(int n) {
-    if (n <= 0) n = 1;
-    float f = (float)n;
-    float t = mOOFrameCount * f;
-    mDuration = f;
-    mFrameDuration = t;
-    mOOFrameDuration = 1.0f / t;
-    return true;
-}
-
-// 0x008046a0
-bool Sec::Zero0x28() {
-    mStateFlags = 0;
-    mTime = 0.0f;
-    mFrameTime = 0.0f;
-    return true;
-}
-
-// 0x008046c0
-bool Sec::V0x2c() {
-    if (((bool(__thiscall*)(void*))((void**)*(void**)this)[0xe])(this)) {
-        if (!((bool(__thiscall*)(void*))((void**)*(void**)this)[0xd])(this))
-            mStateFlags |= 2;
-    }
-    return ((bool(__thiscall*)(void*))((void**)*(void**)this)[0xd])(this);
-}
-
-// 0x008046f0
-bool Sec::V0x30() {
-    if (((bool(__thiscall*)(void*))((void**)*(void**)this)[0xd])(this))
-        mStateFlags &= ~2;
-    return ((bool(__thiscall*)(void*))((void**)*(void**)this)[0xe])(this);
-}
-
-// 0x00804710
-unsigned Sec::Bit1() { return ((unsigned)mStateFlags >> 1) & 1; }
-
-// 0x00804720
-unsigned Sec::Bit0() { return (unsigned)mStateFlags & 1; }
-
-// 0x00804830
-unsigned Sec::Bit2() { return ((unsigned)(int)(signed char)mStateFlags & 4) >> 2; }
-
-// 0x00804840
-void Sec::SetBit2(int b) {
-    if (b != 1) { mStateFlags &= ~4; return; }
-    mStateFlags |= 4;
-}
-
-// 0x00804860
-unsigned Sec::Bit3() { return ((unsigned)mStateFlags >> 3) & 1; }
 
 // 0x00804730
 void cSPUIFrameSequencer::SetFrameRange(int p2, int p3, char p4) {

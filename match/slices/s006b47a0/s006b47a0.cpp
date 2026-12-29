@@ -224,8 +224,6 @@ class cStringManager { public:
 extern wchar16 sDefaultCStr[];      // 0x01409b1c
 extern char g_placeholderMap[];   // eastl hash_map<uint32_t, string16> @ 0x15308a8
 
-string16 __cdecl FUN_006b53a0(wchar16 ch, string16* src);                      // 0x006b53a0
-
 struct HashMap {
     void erase_key(uint32_t* key);
 };
@@ -245,7 +243,6 @@ class cString { public:
     int Load(uint32_t tableID, uint32_t instanceID, int group);
     cString& operator=(const cString& other);
     void set_source_string(const wchar16* src, bool alloc);
-    const wchar16* GetText();
 };
 
 // @ 0x006b5060
@@ -409,27 +406,6 @@ after_load:
             return true;
     }
     return false;
-}
-
-// @ 0x006b55c0
-const wchar16* cString::GetText()
-{
-    const wchar16* src = mpSourceCStr;
-    if (mField11) {
-        string16* s0 = mpLocalString;
-        if (s0 == 0)
-            return src;
-        return s0->mpBegin;
-    }
-    if (!mbHasTokens && !g_ColorLocalized)
-        return src;
-    if (mpLocalString == 0)
-        mpLocalString = new ("UI/SP::cString") string16;
-    cStringDetokenizer* d = ((cStringManager*)FUN_0067de50())->GetStringDetokenizer();
-    d->ProcessString(mpSourceCStr, *mpLocalString);
-    if (g_ColorLocalized && mpSourceCStr != sDefaultCStr && mPlaceholderId == 0)
-        *mpLocalString = FUN_006b53a0(0xffff, mpLocalString);
-    return mpLocalString->mpBegin;
 }
 
 } // namespace SP

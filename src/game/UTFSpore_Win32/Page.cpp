@@ -135,11 +135,26 @@ public:
 class PropertyList {
 public:
     Property* mpFirst;  // +0x00
+    // Links the whole chain starting at pHead in front of this list.
+    __forceinline void Prepend(Property* pHead)
+    {
+        if (pHead) {
+            Property* pTail;
+            Property* p = pHead;
+            do {
+                pTail = p;
+                p = p->mpNext;
+            } while (p);
+            pTail->mpNext = mpFirst;
+            mpFirst = pHead;
+        }
+    }
 };
 
 class PropertyCollection {
 public:
     PropertyList mList[2];  // +0x00, +0x04
+    PropertyCollection() { memset(this, 0, sizeof(*this)); }
 };
 
 class Rule {
@@ -148,6 +163,7 @@ public:
     Selector* mpSelectors;             // +0x04
     PropertyCollection* mpProperties;  // +0x08
     int mSpecificity;                  // +0x0c
+    Rule(PropertyCollection* p, int n) : mpNext(0), mpSelectors(0), mpProperties(p), mSpecificity(n) {}
 };
 
 class StyleState {
@@ -177,12 +193,16 @@ typedef char sizeof_check_StyleState[(sizeof(StyleState) == 0x450) ? 1 : -1];
 
 namespace DOM {
 
-struct AttrNode {
-    uint32_t mHeader;       // +0x00
-    AttrNode* mpNextLink;   // +0x04 (intrusive link at +0x04 -> next AttrNode is link - 4)
-    uint32_t mExtra[5];     // +0x08..+0x1b
-    uint32_t mValue;        // +0x1c
+struct AttrHeader {
+    void* mpVtable;         // +0x00
+};
 
+struct AttrNode : public AttrHeader, public eastl::intrusive_list_node /* +0x04 */ {
+    uint32_t mType;         // +0x0c
+    void* mpDocument;       // +0x10
+    void* mpOwner;          // +0x14
+    wchar_t* mpName;        // +0x18
+    wchar_t* mpValue;       // +0x1c
 };
 
 class Link {
@@ -198,10 +218,8 @@ public:
         return (const wchar_t*)((::Element*)this)->GetAttrValue((const unsigned short*)pName);
     }
 
-    uint32_t mNodeFields[7];  // +0x00..+0x1b
-    uint32_t mAttrAnchor;     // +0x1c
-    AttrNode* mpFirstAttrLink; // +0x20
-    uint32_t mField24;        // +0x24
+    uint32_t mNodeFields[8];  // +0x00..+0x1f
+    eastl::intrusive_list_node mAttributes;  // +0x20 (anchor of the attribute list)
     uint32_t mTagId;          // +0x28
     uint32_t mField2c;        // +0x2c
     int mHoverState;          // +0x30
@@ -451,7 +469,7 @@ public:
     struct IterV;                                                                // eastl hashtable iterator by value
     IterV find(const EA::Text::TextStyle* pStyle);                               // 0x008ec200 (by-value view)
     struct UniqueTag {};                   // eastl true_type: unique-key insert, passed by value (4 bytes)
-    void DoInsertValue(TextStyleHashInsertResult* pOut,
+    TextStyleHashInsertResult* DoInsertValue(TextStyleHashInsertResult* pOut,
                        const EA::Text::TextStyle* pStyle, UniqueTag tag);        // 0x008ec280
     void DoFreeNodes(void* pBuckets, uint32_t count)
     {
@@ -558,7 +576,6 @@ public:
 
 // External helpers called by Page methods.
 extern "C" Resource::IResourceProvider* GetResourceProvider() throw(...);                                      // 0x008fe480
-extern "C" int __stdcall FUN_008ecc10(int a4, int a8, int a12);                              // 0x008ecc10
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
 
@@ -571,11 +588,18 @@ extern "C" void Fn8e3fa0(Layout::WString* pOut, const wchar_t* pBase, const wcha
 }  // namespace XHTML
 }  // namespace EA
 
+namespace EA { namespace Allocator { class cStackAllocator; } }
+namespace EA { namespace XHTML { namespace Style {
+enum Units { kUnitsPixels = 1 };
+struct IErrorListener;
+class CSSParser {  // defined in UTFSpore_Win32/CSSParser.cpp
+public:
+    static bool ParsePropertyByID(int propID, wchar_t* pSource, Allocator::cStackAllocator* pAllocator,
+                                  PropertyList* pList, Units units, IErrorListener* pErrorListener);  // 0x008f8cb0
+};
+}}}
+
 // External helpers in the global namespace.
-void CreateAttributeStyleFn(unsigned int propId, unsigned int attrValue,
-                            EA::XHTML::Layout::Page* pPage,
-                            EA::XHTML::Style::PropertyList* pOut,
-                            int flag, void* pListener);  // 0x008f8cb0 (CSSParser::ParsePropertyByID, cdecl)
 EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
 void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
@@ -630,11 +654,9 @@ static __forceinline EA::XHTML::Layout::ResourceTableOps* PageResourceTable(EA::
     return static_cast<EA::XHTML::Layout::ResourceTableOps*>(&p->mResourceTable);
 }
 
-static __forceinline EA::XHTML::DOM::AttrNode* AttrNodeFromLink(EA::XHTML::DOM::AttrNode* link)
+static inline const EA::XHTML::DOM::AttrNode* AttrFromNode(const eastl::intrusive_list_node* pNode)
 {
-    if (!link)
-        return 0;
-    return reinterpret_cast<EA::XHTML::DOM::AttrNode*>(reinterpret_cast<char*>(link) - 4);
+    return static_cast<const EA::XHTML::DOM::AttrNode*>(pNode);
 }
 
 // RefMin/RefMax are the byte-exact helpers of Page::SetSelectionRange (0x008eba20).
@@ -742,34 +764,54 @@ void EA::XHTML::Layout::Page::SetResource(unsigned int index, EA::COM::IUnknown3
         pOld->Release();
 }
 
+struct il2c_vc0_s008eb980 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc1_s008eb980 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc2_s008eb980 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
 // @ 0x008eb980
 void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::JobInfo* pMsg)
 {
-    if (!mpImagesLoading)
-        return;
-    ImageRequester** pSlot = &mpImagesLoading;
-    uint32_t jobId = static_cast<uint32_t>(pMsg->mJobId);
-    ImageRequester* pNode;
-    for (;;) {
-        pNode = *pSlot;
-        if (pNode->mnJobId == jobId)
+    int t1008, t5;
+    int v_l8[2];
+    int t1004 = (int)this + 600;
+    if ((int)mpImagesLoading != 0) {
+        for (;;) {
+            t1008 = *(int*)t1004;
+            if (*(int*)((char*)t1008 + 8) != *(int*)((char*)pMsg + 4)) {
+                t1004 = t1008 + 4;
+                if (*(int*)((char*)t1008 + 4) != 0) {
+                    continue;
+                }
+                return;
+            }
             break;
-        if (pNode->mpNextLoading == 0)
-            return;
-        pSlot = &pNode->mpNextLoading;
+        }
+        if (*(int*)(char*)pMsg == 2) {
+            t5 = *(int*)((char*)pMsg + 16);
+            ((il2c_vc0_s008eb980*)t1008)->s1(t5);
+        } else {
+            t5 = 0;
+            ((il2c_vc1_s008eb980*)t1008)->s1(t5);
+        }
+        if (*(int*)(char*)pMsg != 4) {
+            if (*(unsigned char*)((char*)pMsg + 8) == 0) {
+                int t1020 = (int)((DocumentExt*)*(int*)((char*)this + 36))->FindBody();
+                (v_l8[1]) = 6;
+                (v_l8[0]) = t1020;
+                ((il2c_vc2_s008eb980*)t1020)->s9(((int)&v_l8), 1);
+            }
+        }
+        *(int*)t1004 = *(int*)((char*)*(int*)t1004 + 4);
     }
-    if (pMsg->mStatus == 2)
-        pNode->OnImageLoaded(pMsg->mResult);
-    else
-        pNode->OnImageLoaded(0);
-    if (pMsg->mStatus != 4 && pMsg->mFlag8 == 0) {
-        DOM::DocumentSelectionHost* pHost = (DOM::DocumentSelectionHost*)((::DocumentExt*)mpDocument.mpObject)->FindBody();
-        int eventData[2];
-        eventData[0] = 6;
-        eventData[1] = reinterpret_cast<int>(pHost);
-        pHost->DispatchNotification(eventData, 1);
-    }
-    *pSlot = (*pSlot)->mpNextLoading;
 }
 
 // @ 0x008eba20
@@ -816,34 +858,48 @@ __declspec(noinline) bool EA::XHTML::Layout::RuleVec_NotEqual(const RuleVec* a, 
                            reinterpret_cast<IntRange*>(const_cast<RuleVec*>(b))) != 0;
 }
 
+struct C_00894440_s008ebb30 { int FUN_00894440(unsigned int); };
+struct C_008ebac0_s008ebb30 { int FUN_008ebac0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x008ebb30
 void EA::XHTML::Layout::TextStyleHashtable::DoRehash(unsigned int nNewBucketCount)
 {
-    TextStyleHashNode** pBucketsNew =
-        reinterpret_cast<TextStyleHashNode**>(Hashtable_GetNextBucketCount(nNewBucketCount));
-    for (unsigned int i = 0; i < mnBucketCount; i++) {
-        TextStyleHashNode* pNode = mpBuckets[i];
-        while (pNode) {
-            unsigned int h = EA::Text::ComputeStyleHash(&pNode->mStyle);
-            mpBuckets[i] = pNode->mpNext;
-            pNode->mpNext = pBucketsNew[h % nNewBucketCount];
-            pBucketsNew[h % nNewBucketCount] = pNode;
-            pNode = mpBuckets[i];
+    int t1007 = (int)((C_008ebac0_s008ebb30*)this)->FUN_008ebac0(nNewBucketCount);
+    int t1010 = 0;
+    if ((unsigned int)*(int*)((char*)this + 8) > t1010) {
+        do {
+            int t1013 = *(int*)((char*)(((int)(*(volatile int*)((char*)this + 4)))) + t1010*4);
+            if (t1013 != 0) {
+                do {
+                    int t1015 = (int)((C_00894440_s008ebb30*)(((int)((int)this + 2))))->FUN_00894440(t1013);
+                    unsigned int t1020 = (unsigned int)((unsigned int)t1015 % nNewBucketCount);
+                    *(int*)((char*)(((int)(*(volatile int*)((char*)this + 4)))) + t1010*4) = (int)(((int)(*(int*)((char*)t1013 + 632))));
+                    *(int*)((char*)t1013 + 632) = (int)(((int)(*(int*)((char*)t1007 + (int)t1020*4))));
+                    *(int*)((char*)t1007 + (int)t1020*4) = t1013;
+                    t1013 = *(int*)((char*)(((int)(*(volatile int*)((char*)this + 4)))) + t1010*4);
+                } while (t1013 != 0);
+            }
+            t1010 = t1010 + 1;
+        } while ((unsigned int)t1010 < (unsigned int)*(int*)((char*)this + 8));
+    }
+    int t1025 = *(int*)((char*)this + 4);
+    if ((unsigned int)*(int*)((char*)this + 8) > 1) {
+        if (t1025 != *(int*)((char*)this + 48)) {
+            if ((unsigned int)t1025 >= (unsigned int)*(int*)((char*)this + 36)) {
+                if ((unsigned int)t1025 < (unsigned int)*(int*)((char*)this + 40)) {
+                    *(int*)t1025 = (int)(((int)(*(int*)((char*)this + 28))));
+                    *(int*)((char*)this + 28) = t1025;
+                    char* op1 = (char*)this + 4;
+                    *(int*)op1 = t1007;
+                    *(int*)((char*)this + 8) = (int)nNewBucketCount;
+                    return;
+                }
+            }
+            operator delete[]((void *)t1025);
         }
     }
-    TextStyleHashNode** pOld = mpBuckets;
-    if (mnBucketCount > 1 && pOld != mpInlineBuckets) {
-        if (mpPoolBegin <= pOld && pOld < mpPoolEnd) {
-            *reinterpret_cast<void**>(pOld) = mpFreeList;
-            mpFreeList = pOld;
-            mpBuckets = pBucketsNew;
-            mnBucketCount = nNewBucketCount;
-            return;
-        }
-        operator delete[](pOld);
-    }
-    mpBuckets = pBucketsNew;
-    mnBucketCount = nNewBucketCount;
+    *(int*)((char*)this + 4) = t1007;
+    *(int*)((char*)this + 8) = (int)nNewBucketCount;
 }
 
 // @ 0x008ebc50
@@ -934,65 +990,67 @@ __declspec(noinline) void EA::XHTML::Layout::Page::DestroyLayoutItems(EA::XHTML:
 __declspec(noinline) void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Element* pElement,
                                                     EA::XHTML::Style::PropertyList& out)
 {
-    void* pListener = mpDocument->mpErrorListener;
-    const DOM::AttrNode* pCur = AttrNodeFromLink(pElement->mpFirstAttrLink);
-    const DOM::AttrNode* pAnchor = reinterpret_cast<const DOM::AttrNode*>(&pElement->mAttrAnchor);
-    while (pCur != pAnchor) {
-        unsigned int tagId = pElement->mTagId;
-        unsigned int kind = ((DocX*)pCur)->LookupStyle();
-        switch (kind) {
-        case 7:
-            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
-                CreateAttributeStyleFn(0x36, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 8:
-            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
-                CreateAttributeStyleFn(0x37, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x10:
-            if (tagId == 0xf)
-                CreateAttributeStyleFn(4, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x1d:
-            if (tagId == 0x10 || tagId == 9)
-                CreateAttributeStyleFn(0x2e, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x1e:
-            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
-                CreateAttributeStyleFn(0x48, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x20:
-            if (tagId == 0x12)
-                CreateAttributeStyleFn(0x12, pCur->mValue, this, &out, 1, pListener);
-            break;
+    Style::IErrorListener* pListener = (Style::IErrorListener*)mpDocument->mpErrorListener;
+
+    const DOM::AttrNode* pFirst = AttrFromNode(pElement->mAttributes.mpNext);
+    for (const DOM::AttrNode* pAttr = pFirst; pAttr != AttrFromNode(&pElement->mAttributes); pAttr = AttrFromNode(pAttr->mpNext)) {
+        const unsigned int tagId = pElement->mTagId;
+        const int attrId = ((DocX*)pAttr)->LookupStyle();
+        wchar_t* pValue = pAttr->mpValue;
+        switch (attrId) {
         case 0x21:
             if (tagId == 2 || tagId == 0x10 || tagId == 0x12)
-                CreateAttributeStyleFn(10, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x22:
-            if (tagId == 2 || tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
-                CreateAttributeStyleFn(9, pCur->mValue, this, &out, 1, pListener);
+                Style::CSSParser::ParsePropertyByID(0xa, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
         case 0x23:
             if (tagId == 2)
-                CreateAttributeStyleFn(8, pCur->mValue, this, &out, 1, pListener);
+                Style::CSSParser::ParsePropertyByID(8, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
+        case 0x22:
+            if (tagId == 2 || tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
+                Style::CSSParser::ParsePropertyByID(9, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x1d:
+            if (tagId == 0x10 || tagId == 9)
+                Style::CSSParser::ParsePropertyByID(0x2e, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x1e:
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
+                Style::CSSParser::ParsePropertyByID(0x48, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 7:
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
+                Style::CSSParser::ParsePropertyByID(0x36, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 8:
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
+                Style::CSSParser::ParsePropertyByID(0x37, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x24:
+        case 0x25:
+        case 0x26:   // these attributes set no style property
+            continue;
         case 0x27:
             if (tagId == 0xe || tagId == 0x10)
-                CreateAttributeStyleFn(0x14, pCur->mValue, this, &out, 1, pListener);
+                Style::CSSParser::ParsePropertyByID(0x14, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x20:
+            if (tagId == 0x12)
+                Style::CSSParser::ParsePropertyByID(0x12, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x10:
+            if (tagId == 0xf)
+                Style::CSSParser::ParsePropertyByID(4, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
         case 0x28:
             if (tagId == 0xf)
-                CreateAttributeStyleFn(8, pCur->mValue, this, &out, 1, pListener);
+                Style::CSSParser::ParsePropertyByID(8, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
         case 0x29:
             if (tagId == 0xf)
-                CreateAttributeStyleFn(0, pCur->mValue, this, &out, 1, pListener);
-            break;
-        default:
+                Style::CSSParser::ParsePropertyByID(0, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
         }
-        pCur = AttrNodeFromLink(pCur->mpNextLink);
     }
 }
 
@@ -1155,32 +1213,88 @@ void EA::XHTML::Layout::TextStyleHashtable::Find(TextStyleHashIter* pOut,
     }
 }
 
+struct il2c_dw_s008ec280 { int x; };
+struct il2c_gm_s008ec280 { int m(il2c_dw_s008ec280); int f(unsigned int, il2c_dw_s008ec280, unsigned int); void h(unsigned int, unsigned int, unsigned int, unsigned int); };
+typedef int (il2c_gm_s008ec280::*il2c_gp_s008ec280)(il2c_dw_s008ec280);
+typedef int (il2c_gm_s008ec280::*il2c_gf_s008ec280)(unsigned int, il2c_dw_s008ec280, unsigned int);
+typedef void (il2c_gm_s008ec280::*il2c_gh_s008ec280)(unsigned int, unsigned int, unsigned int, unsigned int);
+
 // @ 0x008ec280
-void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertResult* pOut,
-                                                          const EA::Text::TextStyle* pStyle, UniqueTag)
+EA::XHTML::Layout::TextStyleHashInsertResult* EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertResult* pOut, const EA::Text::TextStyle* pStyle, UniqueTag)
 {
-    unsigned int h = EA::Text::ComputeStyleHash(pStyle);
-    unsigned int bucket = h % mnBucketCount;
-    TextStyleHashNode* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
-    if (pNode) {
-        pOut->first.mpBucket = &mpBuckets[bucket];
-        pOut->first.mpNode = pNode;
-        pOut->second = false;
-        return;
+    int t1006;
+    int t1008;
+    int t1011;
+    unsigned int t1014;
+    int t1016;
+    int t1017;
+    int t3;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1033;
+    int t1034;
+    int t1037;
+    int t1038;
+    int t1040;
+    unsigned int t1042;
+    int t1043;
+    int t19;
+    int t1048;
+    int t1051;
+    int t1052;
+    int t1058;
+    int t1060;
+    il2c_dw_s008ec280 a8;
+    a8.x = (int)pStyle;
+    int a4 = (int)pOut;
+    void* fHash = (void*)&EA::Text::ComputeStyleHash;
+    void* fFind = (void*)&TextStyleHashtable::FindNodeInBucket;
+    void* fHint = (void*)&Hashtable_GetRehashHint;
+    t1006 = (int)this;
+    t1008 = (((il2c_gm_s008ec280*)(t1006 + 2))->**(il2c_gp_s008ec280*)&fHash)(a8);
+    t1011 = (int)(t1008);
+    ((unsigned int)(t1008) / (unsigned int)*(unsigned int*)((char*)(t1006) + 8));
+    t1014 = (unsigned int)((unsigned int)(t1008) % (unsigned int)*(unsigned int*)((char*)(t1006) + 8));
+    t1016 = (int)(t1006);
+    t1017 = (int)((int)(t1014));
+    t3 = (int)(t1017 * (int)4);
+    t1020 = (int)(t3);
+    t1021 = (((il2c_gm_s008ec280*)t1016)->**(il2c_gf_s008ec280*)&fFind)((unsigned int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(t1006) + 4)))) + (t1017)*4)))), a8, (unsigned int)(t1011));
+    t1024 = (int)(t1021);
+    if (t1024 == (int)0) {
+        int v_l8[2];
+        (((il2c_gm_s008ec280*)(t1006 + 16))->**(il2c_gh_s008ec280*)&fHint)((unsigned int)(((int)((int)&v_l8))), (unsigned int)(((int)(*(int*)((char*)(t1006) + 8)))), (unsigned int)(((int)(*(int*)((char*)(t1006) + 12)))), (unsigned int)((int)1));
+        t1033 = (int)(t1006);
+        t1034 = (int)((TextStyleHashtable*)t1033)->AllocNode((const EA::Text::TextStyle*)a8.x);
+        t1037 = (int)(t1034);
+        if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+            t1040 = (int)(t1011);
+            t1038 = (int)((*(int*)&v_l8[1]));
+            t1042 = (unsigned int)((unsigned int)(t1040) % (unsigned int)(t1038));
+            t1043 = (int)(t1006);
+            t1017 = (int)((int)(t1042));
+            ((TextStyleHashtable*)t1043)->DoRehash((unsigned int)(t1038));
+        }
+        t19 = (int)(t1017 * (int)4);
+        t1048 = (int)(t19);
+        *(int*)((char*)(t1037) + 632) = (int)(((int)(*(int*)((char*)(t1048) + ((int)(*(int*)((char*)(t1006) + 4)))))));
+        *(int*)((char*)(t1048) + ((int)(*(int*)((char*)(t1006) + 4)))) = (int)(t1037);
+        *(int*)((char*)(t1006) + 12) += (int)1;
+        int* lq1 = (int*)((char*)(t1006) + 4);
+        t1051 = (int)(*lq1);
+        t1052 = (int)(t1051 + t1048);
+        *(int*)((char*)((int)(a4))) = (int)(t1037);
+        *(int*)((char*)((int)(a4)) + 4) = (int)(t1052);
+        *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)((int)1);
+    } else {
+        t1058 = (int)(*(int*)((char*)(t1006) + 4));
+        t1060 = (int)(t1058 + t1020);
+        *(int*)((char*)((int)(a4))) = (int)(t1024);
+        *(int*)((char*)((int)(a4)) + 4) = (int)(t1060);
+        *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)((int)0);
     }
-    RehashHint hint;
-    Hashtable_GetRehashHint(&hint, mnBucketCount, mnSize, 1);
-    TextStyleHashNode* pNew = AllocNode(pStyle);
-    if (hint.mbNeedRehash) {
-        bucket = h % hint.mnNewBuckets;
-        DoRehash(hint.mnNewBuckets);
-    }
-    pNew->mpNext = mpBuckets[bucket];
-    mpBuckets[bucket] = pNew;
-    mnSize += 1;
-    pOut->first.mpNode = pNew;
-    pOut->first.mpBucket = &mpBuckets[bucket];
-    pOut->second = true;
+    return (TextStyleHashInsertResult*)a4;
 }
 
 static __forceinline const float& MaxFloat(const float& a, const float& b)
@@ -1232,21 +1346,36 @@ void EA::XHTML::Layout::Page::Layout()
     }
 }
 
+struct il2c_vc0_s008ec4f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual bool s6(int, int);
+};
+struct C_0089c540_s008ec4f0 { void FUN_0089c540(); };
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x008ec4f0
 char EA::XHTML::Layout::PagePicker::Pick(const void* screenRect, uint32_t* out)
 {
-    out[0] = 0;
-    out[1] = 0;
-    out[4] = 0;
-    out[5] = 0;
-    out[6] = 0;
-    if (!mpRootItem)
-        return 0;
-    PickingContext ctx((const Vec2*)screenRect);
-    char result = mpRootItem->Pick(&ctx, out);
-    if (ctx.mpPickBegin && ctx.mpPickBegin != ctx.mpInlineBuffer)
-        operator delete(ctx.mpPickBegin);
-    return result;
+    int v_l2948[737];
+    int t1006 = (int)this;
+    *(int*)(char*)out = 0;
+    *(int*)((char*)out + 4) = 0;
+    *(int*)((char*)out + 16) = 0;
+    *(int*)((char*)out + 20) = 0;
+    *(int*)((char*)out + 24) = 0;
+    if ((int)mpRootItem != 0) {
+        ((EA::XHTML::Layout::PickingContext*)&v_l2948)->EA::XHTML::Layout::PickingContext::PickingContext((EA::XHTML::Layout::Vec2 const *)screenRect);
+        bool t1020 = ((il2c_vc0_s008ec4f0*)(*(int*)&mpRootItem))->s6(((int)&v_l2948), (int)out);
+        int t1021 = (v_l2948[345]);
+        if (t1021 != 0) {
+            if (t1021 != (v_l2948[349])) {
+                operator delete[]((void *)t1021);
+            }
+        }
+        ((C_0089c540_s008ec4f0*)&v_l2948)->FUN_0089c540();
+        return t1020;
+    }
+    return false;
 }
 
 // @ 0x008ec580
@@ -1379,11 +1508,11 @@ EA::XHTML::Layout::Page::~Page()
     DestroyLayoutItems(mpRootItem);
 
     ResourceTableOps& table = static_cast<ResourceTableOps&>(mResourceTable);
-    TextStyleHashtable& c = *reinterpret_cast<TextStyleHashtable*>(mStyleCache);
-
     table.Erase(table.mpBegin, table.mpEnd);
 
     ((EA::Allocator::LinearAllocator*)this)->Reset(0);
+
+    TextStyleHashtable& c = *reinterpret_cast<TextStyleHashtable*>(mStyleCache);
 
     c.DoFreeNodes(c.mpBuckets, c.mnBucketCount);
 
@@ -1419,8 +1548,8 @@ void EA::XHTML::Layout::Page::SetViewportSize(float w, float h)
 // @ 0x008ec910
 unsigned int EA::XHTML::Layout::Page::AllocateResourceSlot()
 {
+    EA::AutoRefCount<EA::COM::IUnknown32>* pEnd = mResourceTable.mpEnd;
     ResourceTableOps* pv = PageResourceTable(this);
-    EA::AutoRefCount<EA::COM::IUnknown32>* pEnd = pv->mpEnd;
     EA::COM::IUnknown32* pObj = 0;
     unsigned int n = pv->size();
     if (pEnd < pv->mpCapacity) {
@@ -1461,9 +1590,10 @@ bool CSSParser_ParsePropertyCollection(const wchar_t* pStr, void* pPage,
                                        void* pBuf, void* pListener);  // 0x008f9000
 
 struct RuleVecOps_s008ec970 : EA::XHTML::Layout::RuleVec {
-    void DoPushBack(EA::XHTML::Style::Rule** pEnd, EA::XHTML::Style::Rule* const* pValue);  // 0x00899480
+    // noalias: the caller keeps its members in registers across the grow call, as retail does.
+    __declspec(noalias) void DoPushBack(EA::XHTML::Style::Rule** pEnd, EA::XHTML::Style::Rule* const* pValue);  // 0x00899480
 };
-static inline void RuleVecPush_s008ec970(EA::XHTML::Layout::RuleVec* v, EA::XHTML::Style::Rule* r)
+static inline void RuleVecPush_s008ec970(EA::XHTML::Layout::RuleVec* v, EA::XHTML::Style::Rule* const& r)
 {
     EA::XHTML::Style::Rule** p = v->mpEnd;
     if (p < v->mpCapacity) {
@@ -1509,12 +1639,10 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
         }
     }
 
-    if (pSheets->mpBegin != pSheets->mpEnd) {
-        for (Stylesheet** it = pSheets->mpBegin; it != pSheets->mpEnd; ++it) {
-            for (Rule* r = (*it)->mpFirst; r; r = r->mpNext) {
-                if (r->mpSelectors->Matches(pElement, 1))
-                    RuleVecPush_s008ec970(pOut,r);
-            }
+    for (Stylesheet** it = pSheets->mpBegin; it != pSheets->mpEnd; ++it) {
+        for (Rule* r = (*it)->mpFirst; r; r = r->mpNext) {
+            if (r->mpSelectors->Matches(pElement, 1))
+                RuleVecPush_s008ec970(pOut,r);
         }
     }
 
@@ -1522,48 +1650,22 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
     props.mpFirst = 0;
     ((EA::XHTML::Layout::Page*)this)->CreateAttributeStyles(pElement, props);
     if (props.mpFirst) {
-        PropertyCollection* pc = static_cast<PropertyCollection*>(StackAllocMalloc_s008ec970(mAllocator, 8));
-        if (pc) {
-            pc->mList[0].mpFirst = 0;
-            pc->mList[1].mpFirst = 0;
-        }
-        if (props.mpFirst) {
-            Property* p = props.mpFirst;
-            while (p->mpNext)
-                p = p->mpNext;
-            p->mpNext = pc->mList[0].mpFirst;
-            pc->mList[0].mpFirst = props.mpFirst;
-        }
-        Rule* pRule = static_cast<Rule*>(StackAllocMalloc_s008ec970(mAllocator, 0x10));
-        if (pRule) {
-            pRule->mpNext = 0;
-            pRule->mpSelectors = 0;
-            pRule->mpProperties = pc;
-            pRule->mSpecificity = 0;
-        }
-        RuleVecPush_s008ec970(pOut,pRule);
+        PropertyCollection* pc = new (StackAllocMalloc_s008ec970(mAllocator, 8)) PropertyCollection;
+        pc->mList[0].Prepend(props.mpFirst);
+        RuleVecPush_s008ec970(pOut, new (StackAllocMalloc_s008ec970(mAllocator, 0x10)) Rule(pc, 0));
     }
 
     const wchar_t* pStyle = pElement->GetAttrValue(L"style");
     if (!pStyle)
         return;
 
-    PropertyCollection* pcInline = static_cast<PropertyCollection*>(StackAllocMalloc_s008ec970(mAllocator, 8));
-    if (pcInline) {
-        pcInline->mList[0].mpFirst = 0;
-        pcInline->mList[1].mpFirst = 0;
-    }
-    if (!CSSParser_ParsePropertyCollection(pStyle, this, pcInline, mpDocument->mpErrorListener))
+    PropertyCollection* pcInline = new (StackAllocMalloc_s008ec970(mAllocator, 8)) PropertyCollection;
+    void* pListener = mpDocument->mpErrorListener;
+    if (!CSSParser_ParsePropertyCollection(pStyle, this, pcInline, pListener))
         return;
 
-    Rule* pRule = static_cast<Rule*>(StackAllocMalloc_s008ec970(mAllocator, 0x10));
-    if (pRule) {
-        pRule->mpNext = 0;
-        pRule->mpSelectors = 0;
-        pRule->mpProperties = pcInline;
-        pRule->mSpecificity = 0x3e8;
-    }
-    RuleVecPush_s008ec970(pOut,pRule);
+    Rule* pRule = new (StackAllocMalloc_s008ec970(mAllocator, 0x10)) Rule(pcInline, 0x3e8);
+    RuleVecPush_s008ec970(pOut, pRule);
 }
 
 // @ 0x008ecc90
@@ -1632,16 +1734,74 @@ bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
     return false;
 }
 
-// The byte-exact FilterRuleList body (FUN_008ecc10, 0x008ecc10) is defined in
-// UTFSpore_Win32/_at_008ecc10.cpp / match/slices/s008ecc10; it must not be
-// defined here too (that duplicates the symbol at link time).  The extern
-// declaration of FUN_008ecc10 above gives this alias its call target.
+struct il2c_vc0_s008ecc10 {
+    virtual void s0();
+    virtual int s1(int, int);
+};
 // @ 0x008ecc10
-__declspec(noinline) void EA::XHTML::Layout::PagePicker::FilterRuleList(
-    const EA::XHTML::DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut)
+__declspec(noinline) void EA::XHTML::Layout::PagePicker::FilterRuleList(const EA::XHTML::DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut)
 {
-    FUN_008ecc10(reinterpret_cast<int>(const_cast<EA::XHTML::DOM::Element*>(pElement)),
-                 reinterpret_cast<int>(pIn), reinterpret_cast<int>(pOut));
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t2;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1015;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1030;
+    int t1031;
+    int a4 = (int)pElement;
+    int a8 = (int)pIn;
+    int a12 = (int)pOut;
+    t1001 = (int)((int)(a8));
+    t1002 = (int)(*(int*)((char*)(t1001)));
+    t1003 = (int)(*(int*)((char*)(t1001) + 4));
+    t1004 = (int)(t1003 - t1002);
+    t1006 = (int)(t1004 >> (int)2);
+    t1007 = (int)((int)0);
+    if ((unsigned int)(t1006) > (unsigned int)0) {
+        t1010 = (int)((int)(a12));
+        do {
+            t2 = (int)(t1007 << (int)2);
+            t1011 = (int)(t2);
+            t1012 = (int)(*(int*)((char*)(t1011) + t1002));
+            t1013 = (int)(*(int*)((char*)(t1012) + 4));
+            if (t1013 == (int)0 || (t1015 = (int)((int)(a4)), t1017 = (int)((il2c_vc0_s008ecc10*)(t1013))->s1((int)(t1015), (int)((int)0)), (unsigned char)(t1017) != (unsigned char)0)) {
+                t1020 = (int)(*(int*)((char*)(t1001)));
+                t1021 = (int)(*(int*)((char*)(t1010) + 4));
+                t1022 = (int)(t1020 + t1011);
+                if ((unsigned int)(t1021) < (unsigned int)*(int*)((char*)(t1010) + 8)) {
+                    t1023 = (int)(t1021 + (int)4);
+                    *(int*)((char*)(t1010) + 4) = (int)(t1023);
+                    if (t1021 != (int)0) {
+                        t1024 = (int)(*(int*)((char*)(t1022)));
+                        *(int*)((char*)(t1021)) = (int)(t1024);
+                    }
+                } else {
+                    t1025 = (int)(t1010);
+                    ((RuleVecOps_s008ec970*)t1025)->DoPushBack((EA::XHTML::Style::Rule**)t1021, (EA::XHTML::Style::Rule* const*)t1022);
+                }
+            }
+            t1002 = (int)(*(int*)((char*)(t1001)));
+            t1029 = (int)(*(int*)((char*)(t1001) + 4));
+            t1030 = (int)(t1029 - t1002);
+            t1007 = (int)(t1007 + (int)1);
+            t1031 = (int)(t1030 >> (int)2);
+        } while ((unsigned int)(t1007) < (unsigned int)(t1031));
+    }
 }
 
 // ===========================================================================

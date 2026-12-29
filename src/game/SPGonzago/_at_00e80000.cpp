@@ -68,7 +68,7 @@ struct Vector3_s00e8_5dc0 {
   Vector3_s00e8_5dc0(const Vector3_s00e8_5dc0& v) : x(v.x), y(v.y), z(v.z) {}
   Vector3_s00e8_5dc0 operator+(const Vector3_s00e8_5dc0& v) const { return Vector3_s00e8_5dc0(x + v.x, y + v.y, z + v.z); }
   Vector3_s00e8_5dc0 operator-(const Vector3_s00e8_5dc0& v) const { return Vector3_s00e8_5dc0(x - v.x, y - v.y, z - v.z); }
-  Vector3_s00e8_5dc0 operator*(float f) const { return Vector3_s00e8_5dc0(x * f, y * f, z * f); }
+  Vector3_s00e8_5dc0 operator*(const float& f) const { return Vector3_s00e8_5dc0(x * f, y * f, z * f); }
 };
 struct Matrix3 {
   Vector3_s00e8_5dc0 r[3];
@@ -250,39 +250,36 @@ void __cdecl FUN_00e85190()
     ((cUIElement_s0081_2d90*)pElement)->FUN_00812d90();
 }
 
-extern const float kJacobiEps = 1e-05f;                // 0x013f89bc
 extern "C" const Matrix3 kIdentity3_16c4590;              // 0x016c4590
 
 // @ 0x00e851c0
+// Rotates rows 0 and 1 until the upper-left 2x2 block of `diagonal` is symmetric, and applies the same
+// rotation to `eigenvectors`. The two rows swap roles on every sweep.
 void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal)
 {
   eigenvectors = kIdentity3_16c4590;
   diagonal = m;
-  float* __restrict a = &diagonal.r[0].x;
-  float* __restrict e = &eigenvectors.r[0].x;
-  for (int i = 0; i < 10; ++i) {
-    int p = (i + 1) % 2;
+  float* diag = &diagonal.r[0].x;
+  float* vecs = &eigenvectors.r[0].x;
+  for (int sweep = 0; sweep < 10; ++sweep) {
+    int p = (sweep + 1) % 2;
     int q = (p + 1) % 2;
-    float d = a[3 * p + q] - a[3 * q + p];
-    float t = a[4 * q] + a[4 * p];
-    float len2 = t * t + d * d;
-    if (len2 == 0.0f)
+    float skew = diag[3 * p + q] - diag[3 * q + p];
+    float trace = diag[4 * q] + diag[4 * p];
+    float lengthSquared = trace * trace + skew * skew;
+    if (lengthSquared == 0.0f)
       break;
-    float eps = kJacobiEps;
-    if (fabsf(d) <= fabsf(t) * eps && i > 0)
+    if (fabsf(skew) <= fabsf(trace) * 1e-05f && sweep > 0)
       break;
-    float inv = (float)(1.0 / sqrt((double)len2));
+    float invLength = (float)(1.0 / sqrt((double)lengthSquared));
     for (int k = 0; k < 2; ++k) {
-      float x = a[3 * p + k];
-      float y = a[3 * q + k];
-      a[3 * q + k] = (y * t + x * d) * inv;
-      a[3 * p + k] = (x * t - y * d) * inv;
-    }
-    for (int k = 0; k < 2; ++k) {
-      float x = e[3 * p + k];
-      float y = e[3 * q + k];
-      e[3 * q + k] = (y * t + x * d) * inv;
-      e[3 * p + k] = (x * t - y * d) * inv;
+      float rotated = diag[3 * p + k] * trace - diag[3 * q + k] * skew;
+      diag[3 * q + k] = (diag[3 * p + k] * skew + diag[3 * q + k] * trace) * invLength;
+      diag[3 * p + k] = rotated * invLength;
+
+      rotated = vecs[3 * p + k] * trace - vecs[3 * q + k] * skew;
+      vecs[3 * q + k] = (vecs[3 * p + k] * skew + vecs[3 * q + k] * trace) * invLength;
+      vecs[3 * p + k] = rotated * invLength;
     }
   }
 }
@@ -292,7 +289,8 @@ void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float
 {
   *center = kZeroVector_16c4584;
   for (int i = 0; i < n; ++i) {
-    Vector3_s00e8_5dc0 w = positions[i] * masses[i];
+    const Vector3_s00e8_5dc0& position = positions[i];
+    Vector3_s00e8_5dc0 w = position * masses[i];
     center->x = center->x + w.x;
     center->y = center->y + w.y;
     center->z = center->z + w.z;
@@ -303,93 +301,141 @@ void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float
   center->z = center->z * inv;
 }
 
+static inline float& MatrixElement(float* m, int n, int row, int col) { return m[row * n + col]; }
+
 // @ 0x00e855e0
+// In-place Gauss-Jordan inverse of the n x n row-major matrix `a`; a pivot
+// smaller than 1e-8 has its row and column cleared instead.
 void FUN_00e855e0(int n, float* a)
 {
+    int first = 0;
     int last = n - 1;
-    int r = 0;
     if (last < 0) {
-        last = 0;
-        r = n - 1;
+        const int swap = first;
+        first = last;
+        last = swap;
     }
-    if (r > last)
-        return;
 
-    for (; r <= last; ++r) {
+    int c;
+    for (int r = first; r <= last; ++r) {
         const float d = a[r * n + r];
 
         if (fabsf(d) < 1e-8f) {
             // defective pivot: clear the r-th row and the r-th column
             for (int k = 0; k < n; ++k) {
-                a[k * n + r] = 0.0f;   // column r
-                a[r * n + k] = 0.0f;   // row r
+                MatrixElement(a, n, k, r) = 0.0f;
+                MatrixElement(a, n, r, k) = 0.0f;
             }
         } else {
-            const float inv = 1.0f / d;
-            a[r * n + r] = inv;
+            a[r * n + r] = 1.0f / d;
+            const float inv = a[r * n + r];
 
-            // row pass: negate the scaled off-diagonal elements of row r
-            for (int c = 0; c < n; ++c) {
-                if (c != r)
-                    a[r * n + c] = -(a[r * n + c] * inv);
+            // row pass: scale and negate the off-diagonal elements of row r
+            for (c = 0; c < n; ++c) {
+                if (c == r)
+                    continue;
+                MatrixElement(a, n, r, c) *= -inv;
             }
 
             // column pass: scale the off-diagonal elements of column r
             for (int k = 0; k < n; ++k) {
-                if (k != r)
-                    a[k * n + r] = a[k * n + r] * inv;
+                if (k != r) {
+                    float value = a[k * n + r];
+                    value *= inv;
+                    a[k * n + r] = value;
+                }
             }
 
             // rank-1 update of the remaining submatrix
             for (int j = 0; j < n; ++j) {
-                if (j == r)
-                    continue;
-                const float f = a[r * n + j] / inv;
-                for (int i = 0; i < n; ++i) {
-                    if (i != r)
-                        a[i * n + j] += f * a[i * n + r];
+                if (j != r) {
+                    for (int i = 0; i < n; ++i) {
+                        if (i != r)
+                            a[j + i * n] += a[j + r * n] / inv * a[r + i * n];
+                    }
                 }
             }
         }
     }
 }
 
+// Row vectors of the particle moment matrix.
+struct MomentRow : Vector3 {
+  MomentRow() {}
+  MomentRow(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+static inline MomentRow AddRows(const MomentRow& a, const MomentRow& b)
+{
+  MomentRow sum;
+  sum.x = a.x + b.x;
+  sum.y = a.y + b.y;
+  sum.z = a.z + b.z;
+  return sum;
+}
+static inline MomentRow ScaleRow(MomentRow row, const float& scale) { return MomentRow(row.x * scale, row.y * scale, row.z * scale); }
+
+// Symmetric 3x3 moment matrix: xx xy xz / xy yy yz / xz yz zz.
+struct MomentMatrix {
+  MomentRow mX, mY, mZ;
+  MomentMatrix() {}
+  MomentMatrix(MomentRow rowX, MomentRow rowY, MomentRow rowZ) : mX(rowX), mY(rowY), mZ(rowZ) {}
+};
+static inline MomentMatrix OuterProduct(const MomentRow& a, const MomentRow& b)
+{
+  MomentMatrix m;
+  float* f = &m.mX.x;
+  f[0] = a.x * b.x;
+  f[1] = a.x * b.y;
+  f[2] = a.x * b.z;
+  f[3] = a.y * b.x;
+  f[4] = a.y * b.y;
+  f[5] = a.y * b.z;
+  f[6] = a.z * b.x;
+  f[7] = a.z * b.y;
+  f[8] = a.z * b.z;
+  return m;
+}
+static inline MomentMatrix ScaleMoments(MomentMatrix m, float scale)
+{
+  return MomentMatrix(ScaleRow(m.mX, scale), ScaleRow(m.mY, scale), ScaleRow(m.mZ, scale));
+}
+static inline MomentMatrix AddMoments(const MomentMatrix& a, const MomentMatrix& b)
+{
+  return MomentMatrix(AddRows(a.mX, b.mX), AddRows(a.mY, b.mY), AddRows(a.mZ, b.mZ));
+}
+
 // @ 0x00e85a60
+// Moves the particles into centre-of-mass coordinates and stores the inverse of
+// their moment matrix, sum(m_i * q_i * q_i^T), in the first nine floats of `aqq`.
 void FUN_00e85a60(int n, const Vector3* pts, const float* masses, Vector3* centred, Vector3* centre, float* aqq)
 {
-    ComputeCenterOfMass(n, reinterpret_cast<const Vector3_s00e8_5dc0*>(pts), masses, reinterpret_cast<Vector3_s00e8_5dc0*>(centre));
+  const Vector3_s00e8_5dc0* positions = reinterpret_cast<const Vector3_s00e8_5dc0*>(pts);
+  Vector3_s00e8_5dc0* offsets = reinterpret_cast<Vector3_s00e8_5dc0*>(centred);
+  const Vector3_s00e8_5dc0& center = *reinterpret_cast<Vector3_s00e8_5dc0*>(centre);
+  MomentMatrix* moments = reinterpret_cast<MomentMatrix*>(aqq);
+  ComputeCenterOfMass(n, positions, masses, reinterpret_cast<Vector3_s00e8_5dc0*>(centre));
 
-    // shift the particles into centre-relative coordinates
-    for (int i = 0; i < n; ++i) {
-        centred[i].x = pts[i].x - centre->x;
-        centred[i].y = pts[i].y - centre->y;
-        centred[i].z = pts[i].z - centre->z;
-    }
+  int i;
+  for (i = 0; i < n; ++i) {
+    const Vector3_s00e8_5dc0& position = positions[i];
+    Vector3_s00e8_5dc0& offset = offsets[i];
+    const Vector3_s00e8_5dc0 delta(position - center);
+    offset.x = delta.x;
+    offset.y = delta.y;
+    offset.z = delta.z;
+  }
 
-    memset(aqq, 0, (unsigned int)0x144);
+  memset(moments, 0, 9 * sizeof(MomentMatrix));  // the workspace holds nine matrices, only the first is used here
+  i = 0;
+  if (n > 0) {
+    do {
+      const MomentRow& q = reinterpret_cast<const MomentRow*>(offsets)[i];
+      *moments = AddMoments(ScaleMoments(OuterProduct(q, q), masses[i]), *moments);
+      ++i;
+    } while (i < n);
+  }
 
-    // aqq = sum_i m_i * q_i q_i^T for the centred particles, laid out row-major as
-    //   [ xx xy xz ]
-    //   [ xy yy yz ]
-    //   [ xz yz zz ]
-    for (int i = 0; i < n; ++i) {
-        const float x = centred[i].x;
-        const float y = centred[i].y;
-        const float z = centred[i].z;
-        const float w = masses[i];
-
-        aqq[0] += x * x * w;
-        aqq[1] += x * y * w;
-        aqq[2] += x * z * w;
-        aqq[3] += x * y * w;
-        aqq[4] += y * y * w;
-        aqq[5] += y * z * w;
-        aqq[6] += x * z * w;
-        aqq[7] += y * z * w;
-        aqq[8] += z * z * w;
-    }
-
-    FUN_00e855e0(3, aqq);
+  FUN_00e855e0(3, aqq);
 }
 
 // @ 0x00e85dc0
@@ -541,17 +587,13 @@ extern "C" void FUN_00e86b60() throw(...)
 }
 
 // @ 0x00e86bb0
+// Smallest sphere that encloses the spheres (a, ra) and (b, rb).
 void FUN_00e86bb0(const Vector3_s00e8_5dc0* a, float ra, const Vector3_s00e8_5dc0* b, float rb, Vector3_s00e8_5dc0* out, float* outRadius)
 {
-  float delta[3];
-  delta[0] = b->x - a->x;
-  delta[1] = b->y - a->y;
-  delta[2] = b->z - a->z;
-  float sq = (delta[0] * delta[0] + delta[1] * delta[1]) + delta[2] * delta[2];
-  float dist = sqrtf(sq);
-  float sum = dist + ra;
+  Vector3_s00e8_5dc0 delta = *b - *a;
+  float dist = sqrtf(delta.z * delta.z + delta.y * delta.y + delta.x * delta.x);
 
-  if (sum < rb) {
+  if (dist + ra < rb) {
     *out = *b;
     *outRadius = rb;
     return;
@@ -562,28 +604,20 @@ void FUN_00e86bb0(const Vector3_s00e8_5dc0* a, float ra, const Vector3_s00e8_5dc
     return;
   }
 
-  *outRadius = (sum + rb) * 0.5f;
+  *outRadius = (dist + ra + rb) * 0.5f;
   if (dist < 1.5258789e-05f) {
-    float mx = a->x + b->x;
-    float my = a->y + b->y;
-    float mz = a->z + b->z;
-    out->x = mx * 0.5f;
-    out->y = my * 0.5f;
-    out->z = mz * 0.5f;
+    Vector3_s00e8_5dc0 center = (*a + *b) * 0.5f;
+    out->x = center.x;
+    out->y = center.y;
+    out->z = center.z;
     return;
   }
 
-  float inv = 1.0f / dist;
-  float d = rb - ra;
-  float cx = a->x + b->x;
-  float cy = a->y + b->y;
-  float cz = a->z + b->z;
-  float tx = (inv * delta[0]) * d;
-  float ty = (inv * delta[1]) * d;
-  float tz = (inv * delta[2]) * d;
-  out->x = (cx + tx) * 0.5f;
-  out->y = (cy + ty) * 0.5f;
-  out->z = (cz + tz) * 0.5f;
+  Vector3_s00e8_5dc0 direction = delta * (1.0f / dist);
+  Vector3_s00e8_5dc0 center = (*a + *b + direction * (rb - ra)) * 0.5f;
+  out->x = center.x;
+  out->y = center.y;
+  out->z = center.z;
 }
 
 // @ 0x00e86d40
@@ -812,6 +846,9 @@ extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, int* out, 
     return k;
 }
 
+static inline float Dot(const Vector3_s00e8_5dc0& u, const Vector3_s00e8_5dc0& v) { return u.z * v.z + u.y * v.y + u.x * v.x; }
+static inline float Length(const Vector3_s00e8_5dc0& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
+
 // @ 0x00e87360
 int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float r2, void** out, int max)
 {
@@ -820,28 +857,22 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
     if (t->mpPending == 0)
         return 0;
 
-    float mid[3];
-    mid[0] = a[0] + b[0] * DAT_01471064;
-    mid[1] = a[1] + b[1] * DAT_01471064;
-    mid[2] = a[2] + b[2] * DAT_01471064;
-
-    EffRec* list[513];
-    int count = collectSphereBFS(t, mid, sqrtf(r2 * r2 + r1 * r1), (int*)out, max, list + 1);
+    // The leaves in the sphere around the cylinder, then only those that touch the cylinder itself.
+    const Vector3_s00e8_5dc0 sum = *(const Vector3_s00e8_5dc0*)a + *(const Vector3_s00e8_5dc0*)b * DAT_01471064;
+    Vector3_s00e8_5dc0 mid(sum);
+    EffRec* list[512];
+    int count = collectSphereBFS(t, &mid.x, sqrtf(r2 * r2 + r1 * r1), (int*)out, max, list);
     for (int i = 0; i < count; i++) {
-        EffRec* node = list[i + 1];
-        float nr = node->mRadius;
-        float d = (node->mCenter[2] - a[2]) * b[2]
-                + (node->mCenter[1] - a[1]) * b[1]
-                + (node->mCenter[0] - a[0]) * b[0];
-        float e0 = (node->mCenter[2] - a[2]) - b[2] * d;
-        float e1 = (node->mCenter[1] - a[1]) - b[1] * d;
-        float e2 = (node->mCenter[0] - a[0]) - b[0] * d;
-        if (!(d < -nr) && !(nr + r1 < d) && nr + r2 >= sqrtf(e2 * e2 + (e1 * e1 + e0 * e0)))
-            continue;
-        out[i] = out[count - 1];
-        list[i + 1] = list[count];
-        count--;
-        i--;
+        const EffRec* node = list[i];
+        const float radius = node->mRadius;
+        const Vector3_s00e8_5dc0 delta = *(const Vector3_s00e8_5dc0*)node->mCenter - *(const Vector3_s00e8_5dc0*)a;
+        const float d = Dot(*(const Vector3_s00e8_5dc0*)b, delta);
+        if (d < -radius || d > radius + r1 || Length(delta - *(const Vector3_s00e8_5dc0*)b * d) > radius + r2) {
+            ((int*)out)[i] = ((int*)out)[count - 1];
+            list[i] = list[count - 1];
+            count--;
+            i--;
+        }
     }
     return count;
 }

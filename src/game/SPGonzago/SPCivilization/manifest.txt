@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0d10@cCivilization@@QAEHPAVcNounEntity@@@Z  00bf0d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0f40@cCivilization@@QAEHXZ  00bf0f40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?UpdateCityMusicPosition@cCivilization@@QAEXXZ  00bf0f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bfb8f0@@YAXXZ  00bfb8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?InitSerializerList@@YAXXZ  0132ffd0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?ResetValues@cCivilization_s00be_eb70@SP@@QAEXXZ  00bef5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -28,3 +31,10 @@
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf19c0@cCivilization@@QAE_NPAV1@@Z  00bf19c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1170@cCivilization@@QAEXXZ  00bf1170  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1880@cCivilization@@QAEMI@Z  00bf1880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf8440@cCivilization_s00bf_78d0@@QAEXXZ  00bf8440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1270@cCivilization@@QAEXXZ  00bf1270  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1ba0@cCivilization_s00bf_1ba0@@QAEHXZ  00bf1ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?Write@cCivilization@@QBE_NPAX@Z  00bf0e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1cf0@cCivilization_s00bf_1ba0@@SAXPAXPAUIntVec@@@Z  00bf1cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf14b0@cCivilization@@QAEXXZ  00bf14b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?RemoveOwner@cCivilization_s00bf_78d0@@UAEXXZ  00bf7d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

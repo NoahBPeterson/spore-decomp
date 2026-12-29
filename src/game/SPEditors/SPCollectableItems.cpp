@@ -93,62 +93,101 @@ struct FixedVec32 {
     uint32_t mAlloc2;
     uint32_t mBuffer[N];
 
-    FixedVec32() {
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + N;
-        mpPool = mBuffer;
+    FixedVec32() : mpPool(mBuffer) {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + N;
     }
     ~FixedVec32() {
         if (mpBegin && mpBegin != mpPool)
             operator delete[](mpBegin);
     }
+    uint32_t* begin() { return mpBegin; }
+    uint32_t* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    uint32_t& operator[](uint32_t n) { return mpBegin[n]; }
     void DoInsertValue(uint32_t* pos, const uint32_t& v);                      // 0x0060a600
     void push_back(const uint32_t& v) {
-        if (mpEnd < mpCapacity) {
-            uint32_t* p = mpEnd++;
-            if (p) *p = v;
-        } else
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(v);
+        else
             DoInsertValue(mpEnd, v);
     }
-    void erase_first() {
-        uint32_t* first = mpBegin;
-        uint32_t* next = first + 1;
+    uint32_t* erase(uint32_t* position) {
+        uint32_t* const next = position + 1;
         if (next < mpEnd)
-            memcpy(first, next, (size_t)((char*)mpEnd - (char*)next));
+            memcpy(position, next, (size_t)((char*)mpEnd - (char*)next));
         --mpEnd;
+        return position;
     }
 };
-struct PageNode {
-    uint32_t key;
-    uint32_t pad;
-    union { uint64_t q; uint16_t w[4]; } v;
-    PageNode* next;
+struct PageValue {
+    uint32_t first;
+    uint64_t second;
+    PageValue(const uint32_t& k, const uint64_t& v) : first(k), second(v) {}
 };
-struct PageIter { PageNode* node; PageNode** bucket; };
-struct PagePair { uint32_t key; uint32_t pad; uint32_t value0; uint32_t value1; };
-struct InsertTag { bool b; };
+struct PageNode {
+    PageValue mValue;
+    PageNode* mpNext;
+};
+struct PageIter {
+    PageNode* mpNode;
+    PageNode** mpBucket;
+    PageIter() {}
+    PageIter(const PageIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    PageIter(PageNode* pNode, PageNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit PageIter(PageNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment() {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    void increment_bucket() {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    PageIter& operator++() { increment(); return *this; }
+    PageValue* operator->() const { return &mpNode->mValue; }
+    PageValue& operator*() const { return mpNode->mValue; }
+    bool operator==(const PageIter& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const PageIter& x) const { return mpNode != x.mpNode; }
+};
+struct InsertTag {};
 struct PageHT {
+    struct insert_return_type { PageIter first; bool second; };
     void* mAlloc;
     PageNode** mpBuckets;
     uint32_t mBucketCount;
     uint32_t mElemCount;
     char pad[0xDC - 16];
-    void insert(PageIter* out, const PagePair& v, InsertTag t);                 // 0x00594e20
-    __forceinline PageIter find(uint32_t k) {
-        uint32_t n = k % mBucketCount;
-        for (PageNode* p = mpBuckets[n]; p; p = p->next) {
-            if (k == p->key) {
-                PageIter r;
-                r.node = p;
-                r.bucket = mpBuckets + n;
-                return r;
-            }
+    PageIter begin() {                                                          // 0x00594410
+        PageIter i(mpBuckets);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    PageIter end() { return PageIter(mpBuckets + mBucketCount); }
+    insert_return_type DoInsertValue(const PageValue& v, InsertTag t);          // 0x00594e20
+    insert_return_type insert(const PageValue& v) { return DoInsertValue(v, InsertTag()); }
+    PageNode* DoFindNode(PageNode* pNode, const uint32_t& k) {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mValue.first)
+                return pNode;
         }
-        PageIter e;
-        e.node = mpBuckets[mBucketCount];
-        e.bucket = mpBuckets + mBucketCount;
-        return e;
+        return 0;
+    }
+    __forceinline PageIter find(const uint32_t& k) {
+        const uint32_t n = k % mBucketCount;
+        PageNode* const pNode = DoFindNode(mpBuckets[n], k);
+        return pNode ? PageIter(pNode, mpBuckets + n) : PageIter(mpBuckets + mBucketCount);
+    }
+    __forceinline uint64_t& operator[](const uint32_t& k) {
+        const PageIter it = find(k);
+        if (it != end())
+            return (*it).second;
+        return (*insert(PageValue(k, uint64_t())).first).second;
     }
 };
 struct CatNode {
@@ -156,7 +195,15 @@ struct CatNode {
     PageHT pages;
     CatNode* next;
 };
-struct CatIter { CatNode* node; CatNode** bucket; };
+struct CatIter {
+    CatNode* node;
+    CatNode** bucket;
+    CatIter() {}
+    CatIter(CatNode* pNode, CatNode** pBucket) : node(pNode), bucket(pBucket) {}
+    explicit CatIter(CatNode** pBucket) : node(*pBucket), bucket(pBucket) {}
+    CatNode* operator->() const { return node; }
+    bool operator!=(const CatIter& x) const { return node != x.node; }
+};
 struct Empty {};
 struct PoolRehashPolicy {
 public:
@@ -220,7 +267,14 @@ struct CatMap {
     }
     void FUN_00594030(uint32_t n);                                              // 0x00594030
     void DoFreeNodes(CatNode** buckets, uint32_t count);                        // 0x00597b30
-    void find(CatIter* out, const uint32_t* key);                               // 0x00594ee0
+    CatIter find(const uint32_t& k) {                                           // 0x00594ee0
+        const uint32_t n = k % mBucketCount;
+        CatNode* pNode = mpBuckets[n];
+        while (pNode && pNode->key != k)
+            pNode = pNode->next;
+        return pNode ? CatIter(pNode, mpBuckets + n) : CatIter(mpBuckets + mBucketCount);
+    }
+    CatIter end() { return CatIter(mpBuckets + mBucketCount); }
     void rehash_policy_00598470(const PoolRehashPolicy& policy) {
         mRehashPolicy = policy;
         uint32_t nBuckets = ((PoolRehashPolicy*)&policy)->GetBucketCount(mElemCount);
@@ -240,8 +294,6 @@ struct CatMap {
     }
 };
 struct RowKey { uint32_t lo, hi; };
-struct RowKeyLoc : RowKey { int pad; };
-struct ItemIDLoc : ItemID { int pad; };
 struct RowNode;
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode* p);                                             // 0x00921580
@@ -270,6 +322,7 @@ struct RowValue {
         second.mpCapacity = second.mBuffer + 4;
         second.DoAssignFromIterator(x.second.mpBegin, x.second.mpEnd, &x);
     }
+    const uint64_t* ids() const { return (const uint64_t*)second.mpBegin; }
     ~RowValue() {
         if (second.mpBegin && second.mpBegin != second.mpPoolBegin)
             operator delete[](second.mpBegin);
@@ -283,7 +336,12 @@ struct RowNode {
     char pad[3];
     RowValue mValue;                                                            // +0x10
 };
-struct RowIter { RowNode* node; };
+struct RowIter {
+    RowNode* node;
+    RowIter() {}
+    explicit RowIter(RowNode* n) : node(n) {}
+    bool operator!=(const RowIter& x) const { return node != x.node; }
+};
 struct InsertResult { RowNode* node; char inserted; char pad[3]; };
 struct RowIter2 {
     RowNode* node;
@@ -305,7 +363,21 @@ struct RBTreeHead {
     __declspec(noinline) void DoInsertValueImpl(void* out, RowNode* parent, const RowValue* v, int side); // @ 0x005982e0
     struct TrueType {};
     __declspec(noinline) void DoInsertUnique(void* out, const RowValue* v, TrueType tag);      // 0x00598340
-    void find(RowIter* out, const RowKey* key);                                 // 0x00a05730
+    RowIter find(const uint64_t& key) {                                         // 0x00a05730
+        RowNode* pCurrent = mAnchor.mpNodeParent;
+        RowNode* pRangeEnd = (RowNode*)&mAnchor;
+        while (pCurrent) {
+            if (!(*(const uint64_t*)&pCurrent->mValue.first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            } else
+                pCurrent = pCurrent->mpNodeRight;
+        }
+        if (pRangeEnd != (RowNode*)&mAnchor && !(key < *(const uint64_t*)&pRangeEnd->mValue.first))
+            return RowIter(pRangeEnd);
+        return RowIter((RowNode*)&mAnchor);
+    }
+    RowIter end() { return RowIter((RowNode*)&mAnchor); }
     void *FindRaw(void **out, unsigned int *key);                               // 0x00a057f0
     __declspec(noinline) void* insert_hint(void* out, RowNode* pos, const RowValue* v, void* x); // 0x00598b50
     __declspec(noinline) RowIter2 DoInsertValueImpl_b52(RowNode* parent, const RowValue& v, bool bForceToLeft); // 0x005982e0
@@ -313,7 +385,20 @@ struct RBTreeHead {
     __declspec(noinline) RowIter2 insert_hint_b52(RowIter2 pos, const RowValue& v, TrueType x); // 0x00598b50
     __declspec(noinline) FixedVec4* find_or_insert(const uint64_t& key);        // 0x00598cb0
 };
+struct HKey;
+struct HIter;
+struct HashMapBase {
+    HIter find(const HKey& k);                                                  // 0x00a7bf40
+};
+struct StatusPair_s00595eb0;
+struct StatusInsertResult_s00595eb0;
+struct StatusTrueType_s00595eb0 {};
 struct StatusMap {
+    uint32_t mHashCodeBase;                                                     // +0
+    void**   mpBucketArray;                                                     // +4
+    uint32_t mnBucketCount;                                                     // +8
+    StatusInsertResult_s00595eb0 FUN_00594d50(const StatusPair_s00595eb0& value, StatusTrueType_s00595eb0); // 0x00594d50
+    __forceinline StatusInsertResult_s00595eb0 insert(const StatusPair_s00595eb0& value);
     uint8_t* index(const ItemID& id);                                           // 0x00595eb0
 };
 struct cStaticItemInfo_s0059_8340 {
@@ -338,27 +423,25 @@ static inline bool KeyLess(const RowKey& a, const RowKey& b) {
     if (a.hi != b.hi) return a.hi < b.hi;
     return a.lo < b.lo;
 }
-static inline RowKeyLoc MakeRowKey(uint32_t cat, uint32_t page, uint32_t row) {
-    uint64_t r = ((uint64_t)cat << 32) | ((uint64_t)page << 16) | (int64_t)(int)row;
-    RowKeyLoc k;
-    k.lo = (uint32_t)r;
-    k.hi = (uint32_t)(r >> 32);
-    return k;
-}
 static inline RowKey MakeKey64(uint64_t v) {
     RowKey k;
     k.lo = (uint32_t)v;
     k.hi = (uint32_t)(v >> 32);
     return k;
 }
-static inline uint32_t Ctz32(uint32_t x) {
-    if (x == 0) return 32;
-    uint32_t n = 1;
-    if ((x & 0xffff) == 0) { n += 16; x >>= 16; }
-    if ((x & 0xff) == 0) { n += 8; x >>= 8; }
-    if ((x & 0xf) == 0) { n += 4; x >>= 4; }
-    if ((x & 3) == 0) { n += 2; x >>= 2; }
-    return n - (x & 1);
+// Rows of a page that can still be unlocked: bits 32 to 47 of its summary entry.
+static inline uint16_t LockedRows(const uint64_t& item) { return (uint16_t)((item >> 32) & 0xffff); }
+// Number of trailing zero bits, 32 for zero.
+static inline int CountTrailingZeros(uint32_t x) {
+    if (x) {
+        int n = 1;
+        if ((x & 0xffff) == 0) { n += 16; x >>= 16; }
+        if ((x & 0xff) == 0) { n += 8; x >>= 8; }
+        if ((x & 0xf) == 0) { n += 4; x >>= 4; }
+        if ((x & 3) == 0) { n += 2; x >>= 2; }
+        return n - (x & 1);
+    }
+    return 32;
 }
 namespace SP {
 class COps {
@@ -368,17 +451,19 @@ public:
     char pad1[0x148c - 0x10 - sizeof(RBTreeHead)];
     ItemInfoMap mItemInfo;           // +0x148c (fixed_hash_map<ItemID, cStaticItemInfo>)
     StatusMap mStatus;               // +0x4d00 (item status flags)
-    char pad2[0x6d80 - 0x4d00 - sizeof(StatusMap)];
+    char pad2[0x6d70 - 0x4d00 - sizeof(StatusMap)];
+    int mUnlockPoints;               // +0x6d70
+    char pad2b[0x6d80 - 0x6d70 - sizeof(int)];
     UnlockedList mUnlocked;          // +0x6d80 mUnlockedItems list sentinel
     char pad3[0x100];
 
     void EnsureBaseUnlocksForEditor(uint32_t instanceID);                        // 0x00598540
-    void FUN_00598db0(int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00598db0
+    void AddStaticItemInfo(int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00598db0
     void FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i); // 0x00598db0 (float-typed alias, forwarded)
     bool AddCollectableItemInfo(int a, int b, int c, int d, int e, int f, int g); // 0x00598e90
 
-    uint64_t GetRowIdForItem(uint32_t inst, uint32_t group);                     // 0x00595040, forwards to cFilterTarget
-    bool Rejects(uint32_t inst, uint32_t group);                          // 0x00595110
+    bool UnlockItem(uint64_t id, int cost);                                      // 0x00596da0, inlined
+    bool UnlockFirstItemInSet(uint64_t id, int cost);                            // 0x005973a0, inlined
 };  // namespace SP
 }
 // ---- items of slice s00598340 end
@@ -596,7 +681,7 @@ public:
 }
 namespace eastl {
 template <typename T>
-void list_s0059_7230<T>::push_back(const T& value)
+__forceinline void list_s0059_7230<T>::push_back(const T& value)
 {
     DoInsertValue(&mNode, value);
 }
@@ -837,6 +922,19 @@ inline T* copy_backward(const T* first, const T* last, T* resultEnd)
 }
 namespace eastl {
 template <typename T>
+inline T* copy(const T* first, const T* last, T* result)
+{
+    return (T*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+// The classes of the iterator tags only matter for their size: the tag is an empty argument.
+struct reverse_tag_base {};
+struct reverse_tag : reverse_tag_base {};
+template <typename T> void reverse_impl(T* first, T* last, reverse_tag);   // 0x00595000, in _at_00590000.cpp
+template <typename T>
+inline void reverse(T* first, T* last) { eastl::reverse_impl(first, last, reverse_tag()); }
+}
+namespace eastl {
+template <typename T>
 struct fixed_vector_base {
     T* mpBegin;
     T* mpEnd;
@@ -848,6 +946,21 @@ struct fixed_vector_base {
     size_t GetNewCapacity(size_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
     void DoInsertValue(T* position, const T& value);
     void clear() { erase(mpBegin, mpEnd); }
+    size_t size() const { return (size_t)(mpEnd - mpBegin); }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    T* erase(T* position)
+    {
+        if ((position + 1) < mpEnd)
+            eastl::copy(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
     T* erase(T* first, T* last)
     {
         T* const position = (T*)memcpy(first, last, (size_t)((char*)mpEnd - (char*)last)) ;
@@ -1080,7 +1193,7 @@ struct SummaryMap {
     SummaryNode* DoAllocateNode(const SummaryValue& value);
     void DoFreeNode(SummaryNode* pNode);
     void DoFreeNodes(SummaryNode** pBucketArray, uint32_t n);
-    SetBitsMap& operator[](const uint32_t& key);
+    __declspec(noalias) SetBitsMap& operator[](const uint32_t& key);
     void find(SummaryNode** result, const uint32_t& key);                                 // 0x00594EE0
     struct insert_return_type { SummaryNode* mpNode; SummaryNode** mpBucket; bool second; };
     // The original passes the tag as a dword whose low byte is zero and whose upper
@@ -1136,7 +1249,7 @@ public:
     uint64_t GetItemCategory(uint64_t id);                    // 0x00595040
     bool UnlockItem(uint64_t id, int cost);                   // 0x00596DA0
     void GetSets(fixed_vector_u64& out, int state, int maxLevel, cItemDataResource* table);   // 0x00596BE0
-    bool CountSetItems(uint64_t setId, int* pUnlocked, int* pAvailable, int maxLevel, bool* pAllAtLevel);   // 0x00596A30
+    __declspec(noalias) bool CountSetItems(uint64_t setId, int* pUnlocked, int* pAvailable, int maxLevel, bool* pAllAtLevel);   // 0x00596A30
     bool UnlockFirstItemInSet(uint64_t id, int cost);
     bool UnlockItems(fixed_vector_u64& items, int cost);
     bool UnlockItemsFromSet(fixed_vector_u64& out, uint64_t setId, int maxLevel);
@@ -1150,8 +1263,61 @@ public:
 namespace SP {
 struct FoundItemsMap {
     ItemRowMap mMap;
-    char mStorage[0x7f8 - sizeof(ItemRowMap)];
-    FoundItemsMap(const uint8_t& h, const uint8_t& e);   // 0x00595F20
+    char mBucketBuffer[(65 + 1) * 4];           // +0x34
+    char mNodeBuffer[64 * 24];                  // +0x13c
+    char mOverflow[24 + (65 + 1) * 4];          // +0x73c, never used here
+    // The two constructors are visible to BuildSetSummary as in the original: neither looks at the empty hash and equality
+    // objects, so the compiler gives both temporaries one stack slot.
+    __declspec(noinline) FoundItemsMap(const Empty& hash, const Empty& equal)   // 0x00595f20
+    {
+        {
+            char* const pNodes = mNodeBuffer;
+            FixedPool pool;
+            pool.mpHead = 0;
+            pool.init((unsigned char*)pNodes, 64 * 24, 24, 8, 0);
+            pool.mpBegin = pNodes;
+            pool.mpEnd = pNodes + 64 * 24;
+            pool.mnNodeSize = 24;
+            pool.mpOwner = mBucketBuffer;
+            const int nBucketCount = FixedHash::GetPrevBucketCount(65);
+            BaseConstruct(nBucketCount, hash, Empty1_00598470(), Empty2_00598470(), equal, Empty3_00598470(), pool);
+        }
+        SetRehashPolicy(RehashPolicyInit_00598470(10000.0f));
+    }
+    __declspec(noinline) FoundItemsMap& BaseConstruct(uint32_t nBucketCount, const Empty&, const Empty1_00598470&, const Empty2_00598470&, const Empty&, const Empty3_00598470&, const FixedPool& pool)   // 0x00594600
+    {
+        mMap.mnBucketCount = 0;
+        mMap.mnElementCount = 0;
+        PoolRehashPolicy& policy = (PoolRehashPolicy&)mMap.mRehashPolicy;
+        policy.mfMaxLoadFactor = 1.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        void* const pNodes = pool.mpHead;
+        FixedPool& allocator = (FixedPool&)mMap.mAllocator;
+        allocator.mpHead = 0;
+        allocator.init((unsigned char*)pNodes, 64 * 24, 24, 8, 0);
+        allocator.mpBegin = pNodes;
+        allocator.mpEnd = (char*)pNodes + 64 * 24;
+        allocator.mnNodeSize = 24;
+        allocator.mpOwner = pool.mpOwner;
+        if (nBucketCount < 2) {
+            mMap.mnElementCount = 0;
+            mMap.mRehashPolicy.mnNextResize = 0;
+            mMap.mnBucketCount = 1;
+            mMap.mpBucketArray = (ItemRowMap::node_type**)&::eastl::gpEmptyBucketArray;
+        } else {
+            mMap.mnBucketCount = policy.GetNextBucketCount(nBucketCount);
+            mMap.mpBucketArray = mMap.DoAllocateBuckets(mMap.mnBucketCount);
+        }
+        return *this;
+    }
+    void SetRehashPolicy(const PoolRehashPolicy& policy)
+    {
+        (PoolRehashPolicy&)mMap.mRehashPolicy = policy;
+        const uint32_t nBuckets = ((PoolRehashPolicy*)&policy)->GetBucketCount(mMap.mnElementCount);
+        if (nBuckets > mMap.mnBucketCount)
+            mMap.DoRehash(nBuckets);
+    }
     ~FoundItemsMap() { mMap.reset_buckets(); }
 };
 }
@@ -1558,14 +1724,6 @@ __declspec(noinline) bool cFilterTarget::Rejects(uint64_t id)
 }
 }  // namespace SP
 
-__forceinline uint64_t SP::COps::GetRowIdForItem(uint32_t inst, uint32_t group)
-{
-    return ((SP::cFilterTarget*)this)->GetItemCategory(((uint64_t)group << 32) | inst);
-}
-__forceinline bool SP::COps::Rejects(uint32_t inst, uint32_t group)
-{
-    return ((SP::cFilterTarget*)this)->Rejects(((uint64_t)group << 32) | inst);
-}
 __forceinline void UnlockedList::push_back(const ItemID& id)
 {
     ((eastl::list_s0059_3840<ItemId>*)this)->push_back(*(const ItemId*)&id);
@@ -1609,14 +1767,122 @@ struct StaticInfoMap_s00595d40 {
 __declspec(noinline) cStaticItemInfo_s0059_7230* StaticInfoMap_s00595d40::index(const uint64_t& key)
 {
     {
-        StaticInfoIter_s00595d40 it = find(key);
-        if (it.mpNode != end().mpNode)
-            return &it.mpNode->mValue;
+        // The map's real find: its body is visible here, as in the original, so cl knows that it does not keep the key.
+        const StaticInfoMap::iterator it = ((StaticInfoMap*)this)->find(key);
+        if ((StaticInfoNode_s00595d40*)it.mpNode != end().mpNode)
+            return &((StaticInfoNode_s00595d40*)it.mpNode)->mValue;
     }
     return &insert(StaticInfoPair_s00595d40(key, cStaticItemInfo_s0059_7230())).first.mpNode->mValue;
 }
+
+// Unlocks every item of the list, each at the given cost; true when all of them were newly unlocked.
+// @ 0x00597410
+bool cCollectableItems_s0059_7230::UnlockItems(fixed_vector_u64& items, int cost)
+{
+    bool result = false;
+    const uint32_t count = (uint32_t)(items.mpEnd - items.mpBegin);
+    if (count > 0) {
+        for (int i = 0; i < (int)count; ++i) {
+            const uint64_t item = items.mpBegin[i];
+            bool ok = false;
+            if (!((cFilterTarget*)this)->Rejects(item)) {
+                const int points = mUnlockPoints - cost;
+                if (!cost || points >= 0) {
+                    mUnlockPoints = points;
+                    mItemStatusInfos.index<uint8_t>(item) |= 3;
+                    mNewItems.push_back(*(const ItemId*)&item);
+                    ok = true;
+                }
+            }
+            result = ok && (result || i == 0);
+        }
+    }
+    return result;
+}
+
+// Unlocks the items of a set that are still locked and below maxLevel (-1: any level). When they all have the same level,
+// only maxLevel of them are taken (a random one for 1).
+// @ 0x005976d0
+bool cCollectableItems_s0059_7230::UnlockItemsFromSet(fixed_vector_u64& out, uint64_t setId, int maxLevel)
+{
+    bool result = false;
+    const RowIter set = ((::RBTreeHead*)&mItemSets)->find(setId);
+    if (set.node != (RowNode*)&mItemSets.mAnchor) {
+        bool sameLevel = true;
+        int lastLevel = -1;
+        const int count = (int)(((cItemSetTreeNode*)set.node)->mValue.second.mpEnd - ((cItemSetTreeNode*)set.node)->mValue.second.mpBegin);
+        for (int i = 0; i < count; ++i) {
+            const uint64_t item = ((cItemSetTreeNode*)set.node)->mValue.second.mpBegin[i];
+            const cStaticItemInfo_s0059_7230& info = *((StaticInfoMap_s00595d40*)&mStaticItemInfos)->index(item);
+            if (!((cFilterTarget*)this)->Rejects(item) && (maxLevel == -1 || info.mRowIndex < maxLevel)) {
+                sameLevel &= (lastLevel == -1 || lastLevel == info.mRowIndex);
+                lastLevel = info.mRowIndex;
+                out.push_back(item);
+            }
+        }
+        if ((int)out.size() > 1) {
+            if (sameLevel && maxLevel == 1) {
+                const uint32_t pick = ::SP::sMathRandom.RandomUint32Uniform(out.size());
+                const uint64_t chosen = out.mpBegin[pick];
+                out.clear();
+                out.push_back(chosen);
+            } else if (sameLevel) {
+                int n = 0;
+                uint64_t* p = out.mpBegin;
+                while (p != out.mpEnd) {
+                    if (n++ < maxLevel)
+                        ++p;
+                    else
+                        p = out.erase(p);
+                }
+            } else {
+                eastl::reverse((ItemId*)out.mpBegin, (ItemId*)out.mpEnd);
+            }
+        }
+        result = UnlockItems(out, 0);
+    }
+    return result;
+}
 }  // namespace SP
 // ---- items of slice s00595d40 end
+
+// ---- StatusMap::index, the status flags' operator[]
+struct HKey { uint32_t a, b; };
+struct HIter {
+    void*  node;
+    void** bucket;
+    HIter() {}
+    HIter(const HIter& o) { node = o.node; bucket = o.bucket; }
+};
+struct StatusNode_s00595eb0 {
+    ItemID  key;                                                                // +0
+    uint8_t value;                                                              // +8
+};
+struct StatusPair_s00595eb0 {
+    union { ItemID first; uint64_t align8; };
+    uint8_t second;
+    StatusPair_s00595eb0(const ItemID& k, uint8_t v) { first = k; second = v; }
+};
+struct StatusInsertResult_s00595eb0 {
+    HIter first;
+    bool  second;
+};
+
+__forceinline StatusInsertResult_s00595eb0 StatusMap::insert(const StatusPair_s00595eb0& value)
+{
+    return FUN_00594d50(value, StatusTrueType_s00595eb0());
+}
+
+// @ 0x00595eb0
+uint8_t* StatusMap::index(const ItemID& id)
+{
+    {
+        HIter it = ((HashMapBase*)this)->find((const HKey&)id);
+        if (it.node != mpBucketArray[mnBucketCount])
+            return &((StatusNode_s00595eb0*)it.node)->value;
+    }
+    return &((StatusNode_s00595eb0*)insert(StatusPair_s00595eb0(id, 0)).first.node)->value;
+}
 
 // @ 0x00597530
 namespace SP {
@@ -1645,54 +1911,51 @@ void SummaryMap::DoFreeNodes(SummaryNode** pNodeArray, uint32_t n)
 }
 }  // namespace SP
 
+// Fills `summary` with one bit set per item set: category, page and level come out of the set's id; the four groups of 16
+// bits say that all its items are unlocked, some are, none is, or that the set is listed in the given item table.
 // @ 0x00597f00
 namespace SP {
 __declspec(noinline) void cCollectableItems_s0059_7230::BuildSetSummary(SummaryMap& summary, int maxLevel, const void* resourceKey)
 {
-    uint8_t flag;
-    FoundItemsMap found(flag, flag);
+    FoundItemsMap found((Empty()), (Empty()));
     if (resourceKey) {
         cItemDataResource* table = 0;
         GetItemDataResource(resourceKey, &table);
         if (table) {
-            uint32_t n = (uint32_t)(table->mRowsEnd - table->mRowsBegin);
-            for (uint32_t off = 0; n; off += sizeof(cItemDataRow), --n) {
-                const cItemDataRow& row = *(const cItemDataRow*)((const char*)table->mRowsBegin + off);
-                uint64_t category = ((cFilterTarget*)this)->GetItemCategory(MakeItemIdInline(row.mIdHigh, row.mIdLow));
+            const uint32_t n = (uint32_t)(table->mRowsEnd - table->mRowsBegin);
+            for (uint32_t i = 0; i < n; ++i) {
+                const cItemDataRow& row = table->mRowsBegin[i];
+                const uint64_t category = ((cFilterTarget*)this)->GetItemCategory(MakeItemIdInline(row.mIdHigh, row.mIdLow));
                 found.mMap.index<uint64_t>(category) = 1;
             }
-            if (table)
-                table->Release();
         }
+        if (table)
+            table->Release();
     }
     for (cItemSetEntry* node = (cItemSetEntry*)mItemSets.mAnchor.mpNodeLeft; node != (cItemSetEntry*)&mItemSets.mAnchor; node = RBTreeIncrement(node)) {
         const uint64_t setId = node->mKey;
-        const uint32_t hi = (uint32_t)(setId >> 32);
+        const uint32_t category = (uint32_t)(setId >> 32);
         const uint32_t level = (uint32_t)setId & 0xFFFF;
-        const uint32_t index = (uint32_t)(setId >> 16) & 0xFFFF;
-        SetBitsMap& bitsMap = summary[hi];
-        SetBitsMap::node_type** pBucket;
-        bool isNew = bitsMap.find_node(index, &pBucket) == bitsMap.mpBucketArray[bitsMap.mnBucketCount];
-        SetBitsMap::node_type* pNode = bitsMap.find_node(index, &pBucket);
-        if (pNode == bitsMap.mpBucketArray[bitsMap.mnBucketCount]) {
-            SetBitsMap::node_type value;
-            value.first = index;
-            value.second = 0;
-            pNode = bitsMap.DoInsertValue(value, false).mpNode;
-        }
-        uint64_t& bits = pNode->second;
+        const uint32_t page = (uint32_t)(setId >> 16) & 0xFFFF;
+        PageHT& pages = (PageHT&)summary[category];
+        const bool isNew = pages.find(page) == pages.end();
+        uint64_t& bits = pages[page];
         if (isNew)
             bits = 0;
         if (found.mMap.find(setId) != found.mMap.end())
             bits |= (uint64_t)1 << (level + 0x30);
         bool allAtLevel = true;
-        int available = 0;
         int unlocked = 0;
+        int available = 0;
         CountSetItems(setId, &unlocked, &available, maxLevel, &allAtLevel);
         if (allAtLevel)
             bits |= (uint64_t)1 << level;
-        if (available > 0)
-            bits |= (uint64_t)1 << (unlocked > 0 ? level + 0x10 : level + 0x20);
+        if (available > 0) {
+            if (unlocked > 0)
+                bits |= (uint64_t)1 << (level + 0x10);
+            else
+                bits |= (uint64_t)1 << (level + 0x20);
+        }
     }
 }
 }  // namespace SP
@@ -1791,116 +2054,79 @@ CatMap::CatMap(const Empty& a, const Empty& b)
     rehash_policy_00598470(RehashPolicyInit_00598470(10000.0f));
 }
 
+__forceinline bool SP::COps::UnlockItem(uint64_t id, int cost)
+{
+    if (!((SP::cFilterTarget*)this)->Rejects(id)) {
+        const int points = mUnlockPoints - cost;
+        if (!cost || points >= 0) {
+            mUnlockPoints = points;
+            ((SP::cCollectableItems_s0059_7230*)this)->mItemStatusInfos.index<uint8_t>(id) |= 3;
+            ((eastl::list_s0059_7230<uint64_t>*)&mUnlocked)->push_back(id);
+            return true;
+        }
+    }
+    return false;
+}
+__forceinline bool SP::COps::UnlockFirstItemInSet(uint64_t id, int cost)
+{
+    bool result = false;
+    uint64_t setId = ((SP::cFilterTarget*)this)->GetItemCategory(id);
+    RowIter it = mRows.find(setId);
+    if (it != mRows.end())
+        result = UnlockItem(it.node->mValue.ids()[0], cost);
+    return result;
+}
+
 // @ 0x00598540
 void SP::COps::EnsureBaseUnlocksForEditor(uint32_t instanceID)
 {
-    PropListPtr list;
     int count = 0;
     uint32_t* arr = 0;
+    PropListPtr list;
     if (PropertyManager()->GetPropertyList(instanceID, gEditorUnlockGroup, &list)) {
         if (((bool (*)(cPropertyList_s0059_8340* list, uint32_t id, int* count, uint32_t** out))&SP::GetPropertyAsUint32Array)(list.mpLegacy, 0x57e9439, &count, &arr)) {
             if (count % 2 == 0) {
-                Empty e1, e2;
-                CatMap map(e1, e2);
+                CatMap map((Empty()), (Empty()));
                 ((SP::cCollectableItems_s0059_7230*)this)->BuildSetSummary(*(SP::SummaryMap*)&map, 1, 0);
                 for (int i = 0; i < count; i += 2) {
                     uint32_t cat = arr[i];
                     uint32_t wanted = arr[i + 1];
-                    CatIter cit;
-                    map.find(&cit, &cat);
-                    if (cit.node != map.mpBuckets[map.mBucketCount]) {
-        PageHT& pages = cit.node->pages;
-        FixedVec32<16> keys;
-        PageIter pit;
-        typedef void (PageHT::*BeginFn)(PageIter*);
-        BeginFn begin = (BeginFn)&ItemSetRowMap::begin;
-        (pages.*begin)(&pit);
-        while (pit.node != pages.mpBuckets[pages.mBucketCount]) {
-            keys.push_back(pit.node->key);
-            pit.node = pit.node->next;
-            while (!pit.node) {
-                ++pit.bucket;
-                pit.node = *pit.bucket;
-            }
-        }
+                    CatIter cit = map.find(cat);
+                    if (cit != map.end()) {
+                        PageHT& pages = cit->pages;
+                        FixedVec32<16> keys;
+                        for (PageIter pit = pages.begin(); pit != pages.end(); ++pit)
+                            keys.push_back(pit->first);
 
-        uint32_t done = 0;
-        if (wanted != 0) {
-            uint32_t rounds = 0;
-            do {
-                if (keys.mpBegin == keys.mpEnd)
-                    break;
-                if (rounds++ >= 100)
-                    break;
-                random_shuffle(keys.mpBegin, keys.mpEnd, SP::sMathRandom);
-                uint32_t* firstKey = keys.mpBegin;
-                uint32_t page = *firstKey;
+                        uint32_t rounds = 0;
+                        for (uint32_t done = 0; done < wanted;) {
+                            if (keys.empty())
+                                break;
+                            if (rounds++ >= 100)
+                                break;
+                            random_shuffle(keys.begin(), keys.end(), SP::sMathRandom);
+                            uint32_t* firstKey = keys.begin();
+                            uint32_t page = *firstKey;
+                            uint64_t& item = pages[page];
 
-                PageIter found = pages.find(page);
-                PageNode* node;
-                if (found.node == pages.mpBuckets[pages.mBucketCount]) {
-                    PagePair pair;
-                    pair.key = page;
-                    pair.value0 = 0;
-                    pair.value1 = 0;
-                    InsertTag tag;
-                    tag.b = false;
-                    PageIter res;
-                    pages.insert(&res, pair, tag);
-                    node = res.node;
-                } else
-                    node = found.node;
-                uint64_t* item = &node->v.q;
-                uint16_t* itemW = node->v.w;
+                            uint32_t m = LockedRows(item);
+                            FixedVec32<16> bits;
+                            for (; m != 0; m &= m - 1)
+                                bits.push_back(CountTrailingZeros(m));
+                            uint32_t bit = bits[SP::sMathRandom.RandomUint32Uniform(bits.size())];
 
-                FixedVec32<16> bits;
-                for (uint32_t m = itemW[2]; m != 0; m &= m - 1)
-                    bits.push_back(Ctz32(m));
-                uint32_t bit = bits.mpBegin[SP::sMathRandom.RandomUint32Uniform((uint32_t)(bits.mpEnd - bits.mpBegin))];
-
-                if ((1ULL << bit) & (int64_t)(int)itemW[2]) {
-                    RowKeyLoc k1 = MakeRowKey(cat, page, bit);
-                    RowIter r1;
-                    mRows.find(&r1, &k1);
-                    if (r1.node != (RowNode*)((char*)this + 0x14)) {
-                        ItemID* first = r1.node->mValue.second.mpBegin;
-                        uint64_t rowId2 = GetRowIdForItem(first[0].instanceID, first[0].groupID);
-                        RowKeyLoc k2;
-                        k2.lo = (uint32_t)rowId2;
-                        k2.hi = (uint32_t)(rowId2 >> 32);
-                        RowIter r2;
-                        mRows.find(&r2, &k2);
-                        if (r2.node != (RowNode*)((char*)this + 0x14)) {
-                            ItemID* src = r2.node->mValue.second.mpBegin;
-                            ItemIDLoc id;
-                            id.instanceID = src->instanceID;
-                            id.groupID = src->groupID;
-                            if (!Rejects(id.instanceID, id.groupID)) {
-                                *mStatus.index(id) |= 3;
-                                void* operator new(unsigned size, const char* tag, int a, int b, const char* file, int line);
-                                ListNode* n = (ListNode*)operator new(
-                                    16, "Editor", 0, 0,
-                                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                    0xd1);
-                                if (&n->value) {
-                                    n->value.instanceID = id.instanceID;
-                                    n->value.groupID = id.groupID;
+                            if ((1ULL << bit) & (int64_t)LockedRows(item)) {
+                                uint64_t rowId = ((((uint64_t)cat << 16) | page) << 16) | (int64_t)(int)bit;
+                                RowIter r1 = mRows.find(rowId);
+                                if (r1 != mRows.end()) {
+                                    UnlockFirstItemInSet(r1.node->mValue.ids()[0], 0);
+                                    item &= ~(1ULL << (bit + 32));
+                                    ++done;
                                 }
-                                ListNode* head = (ListNode*)&mUnlocked.mpNext;
-                                n->next = head;
-                                n->prev = mUnlocked.mpPrev;
-                                mUnlocked.mpPrev->next = n;
-                                mUnlocked.mpPrev = n;
                             }
+                            if (LockedRows(item) == 0)
+                                keys.erase(firstKey);
                         }
-                        *item &= ~(1ULL << (bit + 32));
-                        ++done;
-                    }
-                }
-                if (itemW[2] == 0)
-                    keys.erase_first();
-            } while (done < wanted);
-        }
                     }
                 }
             }
@@ -2009,7 +2235,7 @@ FixedVec4* RBTreeHead::find_or_insert(const uint64_t& key)
 }
 
 // @ 0x00598db0
-void SP::COps::FUN_00598db0(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
+void SP::COps::AddStaticItemInfo(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
 {    ItemID key;
     key.instanceID = (uint32_t)a0;
     key.groupID = (uint32_t)a1;
@@ -2039,7 +2265,7 @@ void SP::COps::FUN_00598db0(int a0, int a1, int a2, int a3, int a4, int a5, int 
 // bit-identical integer-typed definition above so both names resolve to real code.
 __declspec(noinline) void SP::COps::FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i)
 {
-    FUN_00598db0(a, b, c, d, e, f, g, *(int*)&h, i);
+    AddStaticItemInfo(a, b, c, d, e, f, g, *(int*)&h, i);
 }
 
 // The SPCommunityEditor calls this same address through its own stand-in class.
@@ -2053,7 +2279,7 @@ public:
 }
 __declspec(noinline) void SP::cCollectableItems_s00d0_e170::AddUnlock(Key k, int a, int b, int c, int d, int e, float f, int g)
 {
-    ((COps*)this)->FUN_00598db0((int)k.a, (int)k.b, a, b, c, d, e, *(int*)&f, g);
+    ((COps*)this)->AddStaticItemInfo((int)k.a, (int)k.b, a, b, c, d, e, *(int*)&f, g);
 }
 
 // @ 0x00598e90

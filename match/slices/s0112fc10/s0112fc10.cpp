@@ -1,3 +1,6 @@
+#include <string.h>
+char* F_01140110(char* data, unsigned tag, int len);
+float F_01140290(void* extended80);
 // rw::audio::core AIFF stream player (RenderWare 4 audio core, VC .NET 2003, /GL+/LTCG).
 // The original was LTCG-linked, so most of these functions cannot be byte-exact from a single
 // object; the leaf functions (no calls) are matched in manifest.txt and the rest are complete,
@@ -173,79 +176,6 @@ void AiffPlayer_releaseBuffer(void* channelBuffer, AiffPlayer* self)
     FUN_0112fb50(self);
 }
 
-// @ 0x0112fc90
-// (Re)initialise a player that already has its slots/streams: reset the helper sub-objects,
-// (re)allocate the four decode buffers, register the decode-completion timer, read the format
-// fields, install the decoder and prime up to four chunks.
-void AiffPlayer_reset(AiffPlayer* self)
-{
-    FUN_01132fe0(&self->m18);
-    FUN_0113fca0(&self->mPuller);
-
-    void* base = g_pSystem->Alloc(0x4000, "Aiff Player decode buffers", 0x10, 0);
-    self->mChanBuf[0] = base;
-    self->mChanBuf[1] = (char*)base + 0x1000;
-    self->mChanBuf[2] = (char*)base + 0x2000;
-    self->mChanBuf[3] = (char*)base + 0x3000;
-    self->mActive[0] = 0; self->mActive[1] = 0; self->mActive[2] = 0; self->mActive[3] = 0;
-    self->mChunk[0] = 0;  self->mChunk[1] = 0;  self->mChunk[2] = 0;  self->mChunk[3] = 0;
-
-    int size = FUN_0113f1c0(0xc);
-    self->mHandle = FUN_0113f1d0(&AiffPlayer_releaseBuffer, 0, self, &self->mEvent, size);
-
-    AiffFormat* fmt = self->mpFormat;
-    self->mFrameSamples = (int16_t)RwFloat2IntTrunc(self->mFrameRate);   // cvttss2si [self+0xb4]
-    self->mBits = 8;
-    self->mChannels = (uint8_t)self->mBlockAlign;             // byte at +0xb8
-    self->mPuller.b5 = 0x7f;
-
-    self->m18.f0 = (uint8_t)RwFloat2Int(fmt->f0 * 127.0f);
-    self->m18.w8 = (int16_t)RwFloat2Int(self->mpFormat->f1 * 4096.0f);
-    self->m18.f3 = (uint8_t)RwFloat2Int(fmt->f2 * 127.0f);
-    self->m18.wc = (int16_t)RwFloat2Int(fmt->f4);
-    self->m18.we = (int16_t)RwFloat2Int(fmt->f5);
-    self->m18.f4 = (uint8_t)RwFloat2Int(fmt->p3[0] * 127.0f);
-
-    uint8_t channels = self->mChannels;
-    int i = 0;
-    if (channels != 0) {
-        const uint8_t* rgain = (const uint8_t*)0x014cafd2;
-        do {
-            self->mPuller.gain[i] = (uint16_t)((uint16_t)rgain[i + (unsigned)channels * 6] << 8);
-            ++i;
-        } while (i < (int)(unsigned)self->mChannels);
-    }
-
-    int start = FUN_0113f250(self->mHandle, &self->mFrameSamples, &self->mPuller, &self->m18);
-    self->mStartHandle = start;
-    if (self->mState == 1)
-        FUN_0113fba0(start, 0);
-
-    int16_t ct = self->mCodecType;
-    if (ct == 2) {
-        void* p = FUN_011402c0(0x18);
-        self->mpDecoder = p ? (Decoder*)((RawDecoder*)p)->FUN_01140440() : 0;
-    } else if (ct == 3) {
-        void* p = FUN_011402c0(0x18);
-        self->mpDecoder = p ? (Decoder*)((RawDecoder*)p)->FUN_01140390() : 0;
-    }
-    self->mpDecoder->Init(&self->mBlockAlign);
-
-    int chunkSize = self->mChunkSize;
-    self->mStarted = 1;
-    int n = 0;
-    int total = 0;
-    do {
-        if ((unsigned)(self->mTotalBytes - total) <= (unsigned)chunkSize) break;
-        FUN_0112fb50(self);
-        chunkSize = self->mChunkSize;
-        self->mBytesUsed += chunkSize;
-        ++n;
-        total += chunkSize;
-    } while (n < 4);
-    self->mState = 0;
-}
-
 // @ 0x0112ff40
 // Destroy the player: stop the decoder, free the packet player and all buffers, stop the timer
 // and free the player itself.
@@ -357,15 +287,6 @@ int AiffPlayer_setTableGain(void* fmt, int index, AiffPlayer* self)
     return 0;
 }
 
-// @ 0x01130270
-// Start playback from the beginning.
-int AiffPlayer_start(AiffPlayer* self)
-{
-    FUN_0113fba0(self->mStartHandle, 0);
-    self->mState = 1;
-    return 0;
-}
-
 // 0x011302a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s011302a0/s011302a0.cpp
 // Set the start position (in samples).
 int AiffPlayer_setStart(void* fmt, AiffPlayer* self)
@@ -381,37 +302,6 @@ int AiffPlayer_setStart(void* fmt, AiffPlayer* self)
 int AiffPlayer_setChannel(void* fmt, AiffPlayer* self)
 {
     FUN_0113ff00(self->mStartHandle, (int)(RwFloat2Int(((AiffFormat*)fmt)->f0 * 127.0f)));
-    return 0;
-}
-
-// @ 0x01130380
-// Read the player's state word (thiscall-style free function in the original: object on stack).
-int AiffPlayer_getState(AiffPlayer* self, int* out)
-{
-    *out = self->mState;
-    return 0;
-}
-
-// @ 0x01130390
-int AiffPlayer_getProgress(AiffPlayer* self, float* out)
-{
-    *out = (float)self->mSamplesDone / (float)(unsigned short)self->mFrameSamples;
-    return 0;
-}
-
-// @ 0x011303c0
-int AiffPlayer_getPosition(AiffPlayer* self, float* out)
-{
-    if (self->mStarted == 1 && self->mState != 0 && self->mState != 1) {
-        *out = -1.0f;
-        return 0;
-    }
-    unsigned v = self->mSampleCount;
-    if (v != 0) {
-        *out = (float)v / self->mFrameRate;
-        return 0;
-    }
-    *out = -1.0f;
     return 0;
 }
 
@@ -439,6 +329,27 @@ int AiffPlayer_acquireSampleBlock(int a0, unsigned requested, int a2, AiffPlayer
     return 0;
 }
 
+// AIFF COMM stores its fields big-endian. The two scratch sizes keep the 16-bit
+// and 32-bit temporaries in separate stack slots when MSVC unrolls the byte swaps.
+union AudioWord {
+    unsigned char bytes[6];
+    unsigned short word;
+    template<class T> __forceinline void copyTo(T& dst) const
+    {
+        for (unsigned i = 0; i < sizeof(T); ++i)
+            ((unsigned char*)&dst)[i] = bytes[sizeof(T) - i - 1];
+    }
+};
+union AudioField {
+    unsigned char bytes[8];
+    unsigned short word;
+    unsigned value;
+    template<class T> __forceinline void copyTo(T& dst) const
+    {
+        for (unsigned i = 0; i < sizeof(T); ++i)
+            ((unsigned char*)&dst)[i] = bytes[sizeof(T) - i - 1];
+    }
+};
 // @ 0x011304b0
 // Parse a data block (COMM + SSND chunks), fill the format/decoder fields and return the object.
 AiffPlayer* AiffPlayer_setupFromBlock(AiffFormat* fmt, void* data, int len, int a3,
@@ -460,37 +371,35 @@ AiffPlayer* AiffPlayer_setupFromBlock(AiffFormat* fmt, void* data, int len, int 
     self->mChunkSize = 0;
     self->mpExtra = 0;
 
-    char* comm = FUN_01140110((char*)data, 0x434f4d4d, len);
-    uint16_t u1 = *(uint16_t*)(comm + 8);
-    uint32_t u4 = *(uint32_t*)(comm + 0xa);
-    uint16_t u2 = *(uint16_t*)(comm + 0xe);
-    ((uint8_t*)self)[0xb8] = (uint8_t)(u1 >> 8);
-    ((uint8_t*)self)[0xb9] = (uint8_t)u1;
-    ((uint8_t*)self)[0xb0] = (uint8_t)(u4 >> 24);
-    ((uint8_t*)self)[0xb1] = (uint8_t)(u4 >> 16);
-    ((uint8_t*)self)[0xb2] = (uint8_t)(u4 >> 8);
-    ((uint8_t*)self)[0xb3] = (uint8_t)u4;
-    ((uint8_t*)self)[0xba] = (uint8_t)(u2 >> 8);
-    ((uint8_t*)self)[0xbb] = (uint8_t)u2;
+    const char* comm = F_01140110((char*)data, 0x434f4d4d, len);
+    AudioWord channels, bits;
+    AudioField sampleCount;
+    channels.word = *(const unsigned short*)(comm + 8);
+    sampleCount.value = *(const unsigned*)(comm + 10);
+    bits.word = *(const unsigned short*)(comm + 14);
+    channels.copyTo(self->mBlockAlign);
+    sampleCount.copyTo(self->mSampleCount);
+    bits.copyTo(self->mCodecType);
+    unsigned short sampleRate[5];
+    memcpy(sampleRate, comm + 16, sizeof(sampleRate));
+    self->mFrameRate = F_01140290(sampleRate);
 
-    self->mFrameRate = FUN_01140290(comm + 0x10);
-
-    int16_t ct = self->mCodecType;
-    if (0 < ct && ct < 9)
-        self->mCodecType = 1;
-    if (8 < ct && ct < 0x11)
+    if (self->mCodecType >= 1 && self->mCodecType <= 8) {
+        // The block loader leaves these bit depths unchanged, unlike AiffPlayer_create.
+    } else if (self->mCodecType > 8 && self->mCodecType <= 16) {
         self->mCodecType = 2;
-    if (0x10 < ct && ct < 0x19)
+    } else if (self->mCodecType > 16 && self->mCodecType <= 24) {
         self->mCodecType = 3;
-    if (0x18 < ct && ct < 0x21)
+    } else if (self->mCodecType > 24 && self->mCodecType <= 32) {
         self->mCodecType = 4;
+    }
 
-    self->mSamplesLeft = (int)(short)self->mCodecType * (int)(short)self->mBlockAlign * (int)self->mSampleCount;
+    self->mSamplesLeft = self->mCodecType * self->mBlockAlign * self->mSampleCount;
 
-    char* ssnd = FUN_01140110((char*)data, 0x53534e44, len);
-    self->mBytesUsed = (int)(ssnd + 0x10);
-    *bytesRead = (int)((ssnd + 0x10) - (char*)data);
-    self->mChunkSize = (int)(short)self->mCodecType << 11;
+    char* ssnd = F_01140110((char*)data, 0x53534e44, len);
+    self->mBytesUsed = (int)(ssnd + 16);
+    *bytesRead = self->mBytesUsed - (int)data;
+    self->mChunkSize = self->mCodecType << 11;
     self->mSingleMode = 1;
     return self;
 }
@@ -656,23 +565,6 @@ AiffPlayer* AiffPlayer_create(void* fmt, void* data, int len)
         ++i;
     } while (i < 4);
     return self;
-}
-
-// @ 0x01130be0
-// Classify a 4-byte chunk id: TAG/TAG+ -> -1, ID3 -> -2, RIFF -> -3, MPEG frame sync -> id, else 0.
-int AiffPlayer_checkChunkID(uint32_t id)
-{
-    if ((id & 0xffffff00) == 0x54414700)   // "TAG\0"
-        return -1;
-    if ((id & 0xffffff00) == 0x49443300)   // "ID3\0"
-        return -2;
-    if (id == 0x52494646)                  // "RIFF"
-        return -3;
-    if ((id & 0xffe00000) == 0xffe00000 &&
-        (id & 0xf000) != 0xf000 &&
-        (id & 0xc00) != 0xc00)
-        return (int)id;
-    return 0;
 }
 
 } } } // namespace rw::audio::core

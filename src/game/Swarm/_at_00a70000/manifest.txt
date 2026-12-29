@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/Swarm/_at_00a70000.cpp  ?DoInsertValue@EffectRefVector@@QAEXPAV?$AutoRefCount@VcIVisualEffect@Swarm@EA@@@EA@@ABV23@@Z  00a0a360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?cMapInfo_One@Swarm@EA@@YGMPAX@Z  00a75000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeNoWrap@cMapInfo@Swarm@EA@@QAEXXZ  00a751a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeFloor@cMapInfo@Swarm@EA@@QAEXXZ  00a75200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -7,6 +8,7 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?AddMapDescription@@YAXPAUMapDescription@@PAUIContext@@@Z  00a785e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ReadMaterialParam@@YAXPAVIStream@IO@EA@@PAUMaterialParam@@@Z  00a78610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?resize@ParamVec@@QAEXI@Z  00a789e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?Clear@MaterialParams@port_00a78a80@@QAEXXZ  00a78a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ReadParams@@YAPAVIStream@IO@EA@@PAV123@PAUParamVec@@@Z  00a78b30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ReadMaterialDescription@@YAPAUMaterialDescription@@PAVIStream@IO@EA@@@Z  00a78b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?InitMaterialTable@@YAXXZ  00a78c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -55,7 +57,8 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?SwapAssign@SurfaceSpec_s00a7d540@@QAEPAU1@ABU1@@Z  00a7d580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?CopyRefElements@@YAPAURefElement_s00a7d5e0@@PBU1@0PAU1@@Z  00a7d5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?CopyRefElementsBackward@@YAPAURefElement_s00a7d5e0@@PBU1@0PAU1@@Z  00a7d640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a70000.cpp  @FUN_00a7f2e0@16  00a7f2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?DoInsertValue@SurfaceEntryVector@@QAEXPAUSurfaceEntry@@ABU2@@Z  00a7f2e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?DestroySurfaceEntries@@YAPAUSurfaceEntry@@PAU1@00@Z  00a7eb60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7fd60@@YAXPAXPAI@Z  00a7fd60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?PolarAnglesFromVector@Swarm@EA@@YAXABV?$Vector3Template@M$0A@@fpu@math@rw@@PAM1@Z  00a78fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?AccumulateForce@cRWState@Swarm@EA@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a79300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -67,3 +70,15 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?Set@Halton3@@QAEXH@Z  00a7c540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7f470@@YAXHHPAUIFactory_s00a7f470@@PAX_NPAUEffectRefVector@@HH@Z  00a7f470  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ApplyAttractor@Swarm@EA@@YA_NABUcAttractor@12@ABV?$Vector3Template@M$0A@@fpu@math@rw@@MPAV4567@@Z  00a79500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?Next@Halton3@@QAEHXZ  00a7c450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?sincosf_fast@Swarm@EA@@YAXMPAM0@Z  00a78ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?WriteElem@@YAXPAXPBUSwarmElem@@@Z  00a7f1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7e3b0@@YG_NPBUVec3_00a7e3b0@@PAU1@1PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAUcShell_00a7e3b0@@H@Z  00a7e3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7e740@@YGXHHPAUcSPTransform@@0@Z  00a7e740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7fc10@@YAXPAUIObjC_s00a7fc10@@PAPAUSrc58_s00a7fc10@@PAUVec24_s00a7f2e0@@PAH3PAD@Z  00a7fc10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?Update@cRWState@Swarm@EA@@QAEXAAUcRandomWalk@23@@Z  00a790a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?AlignDirection@cSurface_00a7eec0@@QAE_NHPAUVec3_00a7e3b0@@0PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@HH@Z  00a7eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?OctantClassify@@YAHUcSPVector3@@@Z  00a7c7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?ClampToShell@@YG_NPAXAAUVector3_s00a7d8a0@@M1@Z  00a7cfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?TryAlignDirection@cSurface_00a7eec0@@QAE_NHPAUVec3_00a7e3b0@@0PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAXH@Z  00a7eba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7f5a0@@YADHHPAUElemVec_s00a7f2e0@@HMPAD1PAM_NHH@Z  00a7f5a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0093c950  1302  complete from asm (all paths); goto-heavy layout/prologue differs from original
-0093d5d0  128  regalloc: retail and our build emit the same instruction sequence but c2 assigns the whole function a different register permutation: the inlined byte Strlen keeps pBegin in edx and the character in cl in retail (lea edx,[eax+1]; mov cl,[eax]; test cl,cl; sub eax,edx), ours in ecx/dl, and the non-volatile roles rotate with it (retail pStringL ebp, allocated buffer edi, pString esi; frame one word smaller, 274 vs 281 bytes). difftest WEAK (305 valid, 10.8% cov: case-insensitive path needs unemulated _strlwr)

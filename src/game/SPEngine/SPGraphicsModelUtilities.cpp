@@ -23,12 +23,22 @@
 #include "EA/AutoRefCount.h"
 #include "SP/cITextureManager.h"
 #include "SP/cJob.h"
+#include "SP/EditorSlotMap.h"
+#include "EA/RefCountTemplate.h"
 #include <stdarg.h>
 #include "SP/SlotMessage.h"
 #include "SP/cModelInstance.h"
 #include "SP/cPropertyList.h"
+#include "SP/cViewer.h"
+#include "SP/cMeshData.h"
+#include "SP/tMDElementClass.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+#include "cSPTransform.h"
+// only cSPTransform_s00e7_2430 is wanted here; this file declares Variant_s00430e70 in full below
+#define Variant_s00430e70 Variant_s00430e70_unusedStandIn
+#include "SPGonzago/StandInCallees.h"
+#undef Variant_s00430e70
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -65,30 +75,59 @@ using SP::cJob;
 using SP::cModelInstance;
 using SP::cPropertyList;
 
+// Definitions in other files
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { class cTextureManager; class cIGraphicsSystem; struct cMeshData;
+    int GetEltCount(const cMeshData* meshData, tMDElementClass eltClass);   // 0x0071dd80
+    EA::ResourceMan::Manager* ResourceManager();   // 0x0067dcd0
+    cIGraphicsSystem* GraphicsSystem();            // 0x0067dd40
+    cTextureManager* TextureManager();             // 0x0067dd60
+    void* ThumbnailManager();                      // 0x0067ddb0
+    cIPropertyManager* PropertyManager();          // 0x0067de30
+    cIJobManager* GetJobManager();                 // 0x0068f4d0
+}
+void* SP_GetSaveArea(uint32_t id);                 // 0x006b1f90
+
 // Retail vtable / relocation symbols
 extern "C" char vtbl_CS553Obj_1[];        // 0x0140d9d4
 extern "C" char vtbl_CS553Obj_0[];        // 0x0140d9d8
-extern "C" extern void* vtbl_Editor_cEditorResource[];
-extern "C" extern void* vtbl_Graphics_BakeSprites[];
-extern "C" extern void* vtbl_Simulator_cCreatureAbility[];
+extern "C" extern void* vtbl_cEditorResource[];
+extern "C" extern void* vtbl_cILayer[];
+extern "C" extern void* kRefCountBaseVtbl[];
 extern "C" extern void* vtbl_BakeJob_Final0[];       // 0x013eb928
 extern "C" extern void* vtbl_BakeJob_Final1[];       // 0x013eb924
-extern "C" char vtbl_BehaviorMessage[];              // 0x013eb90c
-extern "C" char vtbl_MessageBasicRC5[];              // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];              // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];              // 0x013eb844
 
 // External retail helpers and allocators
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                  // 0x00f473a0
 void  operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void  EASTL_allocator_deallocate(void* p) throw();                                   // 0x00f47380
-void* __cdecl EASTL_allocator_allocate_aligned(size_t n, size_t align, size_t off, const char* name, int flags, int a, const char* file, int line); // 0x00f473d0
+void* __cdecl operator new[](size_t n, size_t align, size_t off, const char* name, int flags, unsigned int debugFlags, const char* file, int line); // 0x00f473d0
 
 static const char kEastlAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
+namespace Resource_s0040_4660 { struct ThreadedObject_s0040_4660 { virtual int Release(); }; }   // 0x00404f90, SPBake/SPEditorBaker.cpp
+// defined in SPBake/SPEditorBaker.cpp, SPGonzago/_at_00420000.cpp, SPCinematicManager.cpp and UTFSpore_Win32/red_black_tree.cpp
+struct DequeIter { DequeIter& operator++(); };   // 0x004253c0, SPGonzago/_at_00425240.cpp
+namespace mig_s0042e860 { EditorSlotDequeIterator* __cdecl ForwardStringRecs3(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c); }    // 0x0042ea00
+namespace mig_s0042e860 { EditorSlotDequeIterator* __cdecl ForwardStringRecs3b(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c); }   // 0x0042ea50
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side);   // 0x009216a0
+namespace eastl { template <typename First, typename Last, typename Result> Result uninitialized_copy_ptr(First, Last, Result); }   // 0x00511f70
+namespace mig_s00423960 {
+struct AtomicPtrObj;
+struct AtomicPtrVector { AtomicPtrObj* DoAllocateAndCopy(uint32_t n, AtomicPtrObj* first, AtomicPtrObj* last); };   // 0x00423ef0
+}
+namespace mig_s0042dee0 {
+struct Elem16_s0042dee0;
+struct Vec2Base_s0042dee0 { uint32_t* AllocCopy(size_t n, uint32_t* first, uint32_t* last); };   // 0x0042e350
+struct Vec16Base_s0042dee0 { Elem16_s0042dee0* AllocCopy(size_t n, Elem16_s0042dee0* first, Elem16_s0042dee0* last); };   // 0x0042e3b0
+struct IntVector_s00568d10 { uint32_t* AllocCopyB(size_t n, uint32_t* first, uint32_t* last); };   // 0x0042e5b0
+Elem16_s0042dee0* UninitializedCopy16(Elem16_s0042dee0* first, Elem16_s0042dee0* last, Elem16_s0042dee0* dest);   // 0x0042e410
+}
 struct EastlAllocatorStub { int unused; };
 void* __cdecl AllocatorAllocate(EastlAllocatorStub* a, unsigned size, unsigned align, unsigned off);
 
-extern uint32_t    GetBakeContext(uint32_t id);                                      // 0x006b1f90
 extern void        BakeModelSlot(uint32_t item, uint32_t flag);                      // 0x00756280
 extern void*       __fastcall GetRefSlot(void* ref);                                 // 0x0041d940
 extern void        __fastcall QueueSubmit(void* ref, void* job);                     // 0x004223f0
@@ -103,10 +142,7 @@ struct PropertyListCtor {
     cPropertyList* Construct();   // 0x006a1c40
 };
 
-extern cIPropertyManager* GetPropertyManager();                                      // 0x0067de30
-extern void*              GetTextureManager();                                       // 0x0067dd60
-extern cIJobManager*      GetJobManager();                                           // 0x0068f4d0
-extern cPropertyList*     g_AppProperties;                                           // 0x015fd918
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }        // 0x015fd918
 extern uint32_t           g_UnusedPropGlobal;                                        // 0x015fd918
 
 // Additional external retail functions
@@ -116,8 +152,8 @@ bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count,
 }
 extern "C" void*    MakeKDTreeFromMesh(void* a, int b, int c, int d, void* e);            // 0x0072d5a0
 extern "C" void*    CreateKDTreeForeign(void* a, void* b);                                // 0x00762250
-unsigned RegisterKDTreeAsset(void* a, void* b, void* c, int d,
-                                        void* e, int f, const char* g);                   // 0x006c24b0
+void RegisterKDTreeAsset(void* a, void* b, void* c, int d,
+                                        int e, int f, const char* g);                   // 0x006c24b0
 bool SetCachingType(int type, void* obj);                                                  // 0x006ac040
 extern "C" void     __stdcall eh_vec_ctor_kd(void* p, unsigned sz, int n, void* ctor, void* dtor); // 0x011e0b85
 extern "C" void     __stdcall eh_vec_dtor_kd(void* p, unsigned sz, int n, void* dtor);             // 0x011e0b22
@@ -135,8 +171,10 @@ void VariantSet(void* self, int, int, const void*, int, int);                   
 extern "C" bool GetPropertyAsKey_006a1250(void*, uint32_t, Key*) throw(...);         // 0x006a1250
 extern "C" bool FUN_006ad030(const void*) throw(...);                                // 0x006ad030
 extern "C" bool FUN_006acfe0(const Key*, void*) throw(...);                          // 0x006acfe0
-bool GetRwModelAsGameMeshesNoCache(void* obj);                                       // 0x00757d20
-void* CreateCPUBlendModel(void* obj);                                                // 0x00759280
+namespace SP { class cArenaResource; }
+bool HasAnimatedMeshExport(SP::cArenaResource* res);                                  // 0x00757d20
+struct MorphBlendModel;
+MorphBlendModel* CreateCPUBlendModel(void* obj);                                                // 0x00759280
 extern "C" bool TryGetUIntProperty(void*, uint32_t, int*) throw(...);                // 0x00410370
 
 bool CreateModelInstanceFromKey(const Key* k, cModelInstance** out, uint32_t flags); // 0x00754960
@@ -153,16 +191,15 @@ void AssignGlyphVec(void* dst, const void* src);                                
 void AssignElem7cVec(void* dst, const void* src);                                    // 0x0041f320
 void AssignVecA(void* dst, const void* src);                                         // 0x0041ebe0
 void CopyModelProps6(cPropertyList* list, void* dst, int n);                         // 0x00753e00
-void BuildModelSlot(int* self, uint32_t value);                                      // 0x00756280
 void* ConstructGameModelResource(void* mem);                                         // 0x007004d0
 extern "C" void BuildMeshFromModel(void*, void*, int, void*) throw(...);             // 0x0072c0a0
 extern "C" void BuildMeshListWithBounds(int, void*, int, int) throw(...);            // 0x0072c100
 extern "C" void* CopyRefPtr(void*, void*, void*) throw(...);                         // 0x006df700
 extern "C" void __stdcall ReleaseAutoRefRange(void*, void*) throw(...);              // 0x0059c410
 int  FindMeshSlotIndex(void* self, int a, int b, int c, int d);                      // 0x0071ddc0
-int  GetMeshSlotCount(void* self, int a);                                            // 0x0071dd80
 void AllocMeshSlotBuffer(int n, int sz, void* out);                                  // 0x00720190
-char LoadModelTextureSlot(int a, int b, char c);                                     // 0x007559a0
+namespace EA { namespace ResourceMan { class Database; } }
+bool WriteGameModel(SP::cGameModelResource* model, EA::ResourceMan::Database* database, bool async);  // 0x007559a0
 void JobContinuationStep();                                                          // 0x007553b0
 extern "C" void FUN_00754c10();                                                       // 0x00754c10
 void JobFinishStep();                                                                // 0x00755560
@@ -216,7 +253,7 @@ static inline void RefReleaseCore(void* o) {
 }
 
 static inline void FreeBuffer(void* p) {
-    if (p && *(int*)((char*)p - 4) != 0) EASTL_allocator_deallocate(p);
+    if (p && *(int*)((char*)p - 4) != 0) ::operator delete[](p);
 }
 
 // ---- Local Types (classes not in src/game/include) ----
@@ -241,7 +278,7 @@ struct RefCountField {
 
 struct BakeSubBase {
     void** vp;
-    BakeSubBase() { vp = vtbl_Simulator_cCreatureAbility; }
+    BakeSubBase() { vp = kRefCountBaseVtbl; }
 };
 
 struct BakeSubIface : BakeSubBase {
@@ -250,11 +287,11 @@ struct BakeSubIface : BakeSubBase {
 
 struct BakeJobBase0 {
     void** vp;
-    BakeJobBase0() { vp = vtbl_Editor_cEditorResource; }
+    BakeJobBase0() { vp = vtbl_cEditorResource; }
 };
 
 struct BakeJobBase1 : BakeJobBase0 {
-    BakeJobBase1() { vp = vtbl_Graphics_BakeSprites; }
+    BakeJobBase1() { vp = vtbl_cILayer; }
 };
 
 struct BakeJob : BakeJobBase1 {
@@ -289,7 +326,6 @@ struct ServiceHub {
     virtual void Prepare();                  // +0x28
 };
 
-extern ServiceHub*    GetServiceHub();                                     // 0x0067dd40
 extern EditorManager* GetEditorMgr();                                      // 0x0067de30
 extern void           InitThreadedObject(ThreadedObject* o, uint32_t a, uint32_t b); // 0x00430450
 extern BakeQueue*     GetBakeQueue();                                      // 0x0068f4d0
@@ -330,7 +366,7 @@ static inline int CallJobAddRef(void* p) { return static_cast<JobPtrT>(p)->AddRe
 struct BakeModelPtr_s0041_03c0 {
     BakeModel_s0041_03c0* mp;
     BakeModelPtr_s0041_03c0() : mp(0) {}
-    ~BakeModelPtr_s0041_03c0() { if (mp) mp->Release(); }
+    ~BakeModelPtr_s0041_03c0() { if (mp) ((SP::cJob*)mp)->SP::cJob::Release(); }
     BakeModel_s0041_03c0** operator&();                                 // 0x0041D940
     BakeModelPtr_s0041_03c0& operator=(BakeModel_s0041_03c0* p);        // 0x0041CD10
     void Set(BakeModel_s0041_03c0* p)
@@ -341,7 +377,7 @@ struct BakeModelPtr_s0041_03c0 {
                 CallJobAddRef(p);
             mp = p;
             if (old)
-                old->Release();
+                ((SP::cJob*)old)->SP::cJob::Release();
         }
     }
     BakeModel_s0041_03c0** AsPPointer()
@@ -349,7 +385,7 @@ struct BakeModelPtr_s0041_03c0 {
         if (mp) {
             BakeModel_s0041_03c0* const pTemp = mp;
             mp = 0;
-            pTemp->Release();
+            ((SP::cJob*)pTemp)->SP::cJob::Release();
         }
         return &mp;
     }
@@ -372,7 +408,7 @@ struct Threaded_s0041_03c0 {
 struct ThreadedPtr_s0041_03c0 {
     Threaded_s0041_03c0* mp;
     ThreadedPtr_s0041_03c0() : mp(0) {}
-    ~ThreadedPtr_s0041_03c0() { if (mp) mp->Release(); }
+    ~ThreadedPtr_s0041_03c0() { if (mp) ((Resource_s0040_4660::ThreadedObject_s0040_4660*)mp)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release(); }
     ThreadedPtr_s0041_03c0& operator=(Threaded_s0041_03c0* p)
     {
         if (p != mp) {
@@ -381,7 +417,7 @@ struct ThreadedPtr_s0041_03c0 {
                 AtomicIncrement_s0041_03c0(p->mRefCount.n);
             mp = p;
             if (old)
-                old->Release();
+                ((Resource_s0040_4660::ThreadedObject_s0040_4660*)old)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release();
         }
         return *this;
     }
@@ -454,8 +490,6 @@ struct BakeKey_s0041_03c0 {
     uint32_t instance, type, group;
     BakeKey_s0041_03c0() : instance(0), type(0), group(0) {}
 };
-EditorMgr_s0041_03c0* GetEditorMgr_s0041_03c0();                        // 0x0067DE30
-BakeQueue_s0041_03c0* GetBakeQueue_s0041_03c0();                        // 0x0068F4D0
 void InitThreaded_s0041_03c0(Threaded_s0041_03c0* o, uint32_t a, uint32_t b);   // 0x00430450
 void PublishBake_s0041_03c0(BakeModel_s0041_03c0** out, BakeItemVec_s0041_03c0* list, uint32_t keyLow, uint32_t keyHigh,
                             uint32_t flags, Threaded_s0041_03c0* threaded, BakeModel_s0041_03c0* result, uint32_t ctx);   // 0x00430900
@@ -498,12 +532,12 @@ template <int N> inline void StackPadN() { uint32_t s[N]; }
 struct KeyPair { int key; void* value; };
 inline bool LessInt(const int& a, const int& b) { return a < b; }
 
+struct OwnPtrV1 { OwnPtrV1* Reset(); };  // 0x0041d870, defined in SPGonzago/SPBlobShadow.cpp
 struct PropertyListPtr {
     cPropertyList* mpObject;
     PropertyListPtr() : mpObject(0) {}
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
-    cPropertyList** OutImpl(); // 0x0041d870
-    cPropertyList** Out() { return OutImpl(); }
+    cPropertyList** Out() { return (cPropertyList**)((OwnPtrV1*)this)->Reset(); }
     cPropertyList** AsPointer() {
         if (mpObject) {
             cPropertyList* const pTemp = mpObject;
@@ -531,7 +565,6 @@ struct PropManager {
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList** dst); // +0x2C
-    static PropManager* GetImpl(); // 0x0067de30
 };
 
 struct TextureHandle;
@@ -539,19 +572,18 @@ struct LegacyTextureManager {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
     virtual TextureHandle* GetTexture(uint32_t instanceID, uint32_t groupID, int flags); // +0x20
-    static LegacyTextureManager* GetImpl(); // 0x0067dd60
 };
 
 extern "C" void* GraphicsSystem_0067dda0(); // 0x0067dda0
-void* GetUnusedManagerB(); // 0x0067dd40
 
+struct ShaderState { void setSlotU0(int idx, char v); void setSlotU1(int idx, char v); void setSlotV0(int idx, char v); };  // SPEngine/_at_00770000.cpp
 struct Material {
     uint32_t mOpaque[28];
     Material();   // 0x0040d010 (size 0x70)
     void SetTexture(int stage, TextureHandle* tex);   // 0x0077cb10
-    void SetFilterA(int stage, int mode);             // 0x00777a60
-    void SetFilterB(int stage, int mode);             // 0x00777a80
-    void SetFilterC(int stage, int mode);             // 0x00777aa0
+    __forceinline void SetFilterA(int stage, int mode) { ((ShaderState*)this)->setSlotU0(stage, (char)mode); }             // 0x00777a60
+    __forceinline void SetFilterB(int stage, int mode) { ((ShaderState*)this)->setSlotU1(stage, (char)mode); }             // 0x00777a80
+    __forceinline void SetFilterC(int stage, int mode) { ((ShaderState*)this)->setSlotV0(stage, (char)mode); }             // 0x00777aa0
 };
 
 struct MaterialParams {
@@ -563,10 +595,11 @@ struct MaterialParams {
     MaterialParams();  // 0x00432cf0 (size 0x20)
 };
 
+namespace eastl { template <class T> struct vector_s004c_d1b0 { void resize(unsigned n); }; }  // 0x004cd3c0
 struct MaterialList {
     uint32_t mOpaque[2];
     void** mpBegin;    // +8
-    void resize(unsigned n);                // 0x004cd3c0
+    __forceinline void resize(unsigned n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }                // 0x004cd3c0
     void push_back(Material* const& m);     // 0x00454860
 };
 
@@ -587,7 +620,6 @@ struct KeyProvider {
     virtual void vA0(); virtual void vA4(); virtual void vA8(); virtual void vAC();
     virtual void vB0(); virtual void vB4(); virtual void vB8();
     virtual void FillKey(ResKey2* key);   // +0xBC
-    static KeyProvider* Get();            // 0x0067dd40
 };
 
 struct Notifier {
@@ -596,7 +628,6 @@ struct Notifier {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2C();
     virtual void v30(); virtual void v34(); virtual void v38();
     virtual void Post(ResKey2* key, uint32_t a, uint32_t b, uint32_t evt, uint32_t c, uint8_t d); // +0x3C
-    static Notifier* Get();               // 0x0067ddb0
 };
 
 struct RefCountedAbility {
@@ -622,7 +653,7 @@ struct RcObject {
 struct RcPtr {
     RcObject* mp;
     RcPtr(RcObject* p) : mp(p) { if (mp) mp->AddRef(); }
-    ~RcPtr() { if (mp) mp->Release(); }
+    ~RcPtr() { if (mp) ((EA::RefCountTemplate<int>*)mp)->Release(); }
 };
 
 struct OwnedVec {
@@ -634,7 +665,7 @@ struct OwnedVec {
 
 // @ 0x00430c60 ??_GVecAbility@@UAEPAXI@Z   (compiler-generated scalar deleting destructor)
 struct VecAbility : SimpleAbility, OwnedVec {
-    static void operator delete(void* p) { int u0, u1, u2, u3, u4, u5, u6, u7; EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { int u0, u1, u2, u3, u4, u5, u6, u7; ::operator delete[](p); }
 };
 
 struct Item8 { uint32_t a, b; };
@@ -657,8 +688,7 @@ struct HandleVec {
     HandleRef* mpBegin; HandleRef* mpEnd; HandleRef* mpCap; EastlAllocTag a;
     HandleVec(const EmptyTag& = EmptyTag()); // 0x00540470
     ~HandleVec();                            // 0x0041eb80
-    void push_back(const Item8& v);          // 0x0041ef20
-    __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+        __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     __forceinline HandleRef& operator[](unsigned i) { return mpBegin[i]; }
     __forceinline HandleRef& back() { unsigned n = size(); HandleRef& r = (*this)[n - 1]; return r; }
 };
@@ -701,7 +731,6 @@ struct GraphicsBakeSprites : ObjectHeader, PtrVec {
     GraphicsBakeSprites();
 };
 
-Service* GetServiceHost(); // 0x0068f4d0
 void ResolveSprites(void* out, PtrVec* vec, int, int);
 void BakeSpriteOne(void* src, void* slot, int level, int arg, int, int);
 
@@ -767,13 +796,15 @@ struct AutoRef {
     }
 };
 
+struct cSrcModel;
+namespace SP { struct cModelInstanceRetail { bool ConstructFromArenaResource(::cSrcModel* src); }; }  // 0x00741a40
 struct ModelResource {
     virtual void Destroy(int flag);
     int rc;
     char mOpaque[0x100 - 8];
     ModelResource();          // 0x00740e90
     void Attach(void* ref);   // 0x00742b30
-    bool Load(void* ref);     // 0x00741a40
+    __forceinline bool Load(void* ref) { return ((SP::cModelInstanceRetail*)this)->ConstructFromArenaResource((cSrcModel*)ref); }     // 0x00741a40
 };
 
 struct ModelResourcePtr {
@@ -816,6 +847,8 @@ struct ModelTextureBatch {
     uint32_t* mpEnd;    // +0x10
     char mOpaque14[0x64 - 0x14];
     void* mTarget;      // +0x64
+    struct CachedModel_007555d0* mModel;   // +0x68
+    bool CollectAndCache(cJob* job);
     bool ProcessSlot(cJob* job);
 };
 
@@ -833,9 +866,9 @@ struct BehaviorMessage {
     uint32_t f3c;
     BehaviorMessage(uint32_t id_) {
         id = id_;
-        vtbl = vtbl_BehaviorMessage;
+        vtbl = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&rc, 0);
-        vtbl = vtbl_MessageBasicRC5;
+        vtbl = vtbl_SlotMessage;
         f38 = 0;
     }
     ~BehaviorMessage() { CallSlotDestruct(this); }
@@ -885,28 +918,33 @@ struct JobManagerLock {
     ~JobManagerLock() { p->End(); }
 };
 
+struct ThreadedRef; struct BlobShadowThreadedObject;
+struct RefVector;
+struct RecordEntry; struct Tmp7c;
+template <class T> struct Vec { void push_back(const T&); Vec& operator=(const Vec&); };  // SPGonzago/_at_00410000.cpp
+struct Handle { Handle* Assign(const Handle*); };                                        // SPGonzago/_at_004248c0.cpp
+struct RefPtr { RefPtr& AssignRefPtr(const RefPtr*); };                                  // SPEngine/SPGraphicsChartPacker.cpp
 struct ModelJobExt {
-    void After(void*);                     // 0x00691380
+    __forceinline void After(void* p);                     // 0x00691380
     void SetExtra(void*);                  // 0x0068f9b0
     inline void SetCallback(void* fn, void* data) { ((cJob*)this)->mpCallback = (void(*)())fn; ((cJob*)this)->mpCallbackData = data; }
     void Submit();                         // 0x006909b0
-    void AssignVecA(const void*);          // 0x0041ebe0
-    void SetParent(void*);                 // 0x006a1710
+    __forceinline void AssignVecA(const void* p);          // 0x0041ebe0
+    __forceinline void SetParent(void* p);                 // 0x006a1710
     void ResizeRefVec(unsigned int);       // 0x0041ee90
-    void AssignRefPtr(void*);              // 0x006df280
-    void SetRefPtr(void*);                 // 0x0041d8b0
-    void PushElem20(void*);                // 0x0041f7d0
-    void GetSlotHandle(void*);             // 0x004728e0
-    void AssignHandle(void*);              // 0x00424f70
-    int  ReleaseJob();                     // 0x00690120
+    __forceinline void AssignRefPtr(void* p);              // 0x006df280
+    __forceinline void SetRefPtr(void* p);                 // 0x0041d8b0
+    __forceinline void PushElem20(void* p);                // 0x0041f7d0
+    __forceinline void AssignHandle(void* p);              // 0x00424f70
+    __forceinline int ReleaseJob();                     // 0x00690120
     int  AddRefJob();                      // 0x0068f950
     void ReleaseAutoRefRangeExt(void*, void*); // 0x0059c410
     int  GetNodeType();                    // 0x00fc7e50
-    void AddWeakDep(void*);                // 0x006913c0
-    bool AddContinuation(void*, void*);    // 0x0068f9f0
-    void ResizeMeshRefVec(unsigned int, int); // 0x00755570
-    void AssignElem7c(void*);              // 0x0041f320
-    void* AssignGlyphs(void*);             // 0x007552e0
+    __forceinline void AddWeakDep(void* p);                // 0x006913c0
+    __forceinline bool AddContinuation(void* f, void* a);    // 0x0068f9f0
+    __forceinline void ResizeMeshRefVec(unsigned int n, int v); // 0x00755570
+    __forceinline void AssignElem7c(void* p);              // 0x0041f320
+    __forceinline void* AssignGlyphs(void* p);             // 0x007552e0
 };
 
 struct PartHolder {
@@ -961,7 +999,7 @@ struct ModelMeshLoaderOwner {
 struct RefPtrVector {
     int* mBegin;
     int* mEnd;
-    void DoInsertN(int pos, unsigned int n, int val); // 0x00429e00
+    __forceinline void DoInsertN(int pos, unsigned int n, int val);  // 0x00429e00
     void Resize(unsigned int count, int fillValue);   // 0x00755570
 };
 
@@ -995,40 +1033,39 @@ struct ModelRegionBuilder {
     bool BuildGameModel(cJob* job); // 0x00756d80
 };
 
-struct ModelSlotRecord {
-    int m10, m14;
-    uint16_t m18, m1a;
-    IRefCount* mpRef;
-};
-
-struct MeshSlotHeader {
-    int a, b, c, d, e;
-    void* base;
-    uint16_t g, stride;
-    IRefCount* p;
-};
+inline SP::cEltArrayRef::cEltArrayRef(int n, void* data, int size, int stride, EA::COM::IRefCount* rc, bool)
+    : mNumElts(n), mData((unsigned char*)data), mEltSize((unsigned short)size), mEltStride((unsigned short)stride), mDataRC(rc) {}
+inline SP::cEltArrayRef::cEltArrayRef(const SP::cEltArrayRef& x)
+    : mNumElts(x.mNumElts), mData(x.mData), mEltSize(x.mEltSize), mEltStride(x.mEltStride), mDataRC(x.mDataRC) {}
+inline SP::cMDElementArray::cMDElementArray(SP::tMDSemantic semantic, int number, SP::tMDDataType type, SP::tMDElementClass eltClass)
+    : mSemantic(semantic), mNumber(number), mType(type), mClass(eltClass), mArray(0, 0, 0, 0, 0, false) {}
+inline SP::cMDElementArray::~cMDElementArray() {}
 
 struct IntVecObj {
-    IntVecObj(int a, int const* b); // 0x00723720
+    SP::cEltArrayRef GetView();  // 0x004728e0
+    IntVecObj(int count, const int& value); // 0x00723720
+private:
+    char mData[0x24];
 };
 
 struct CS553Base0 {
     void* mpV;
-    CS553Base0() { mpV = (void*)vtbl_Graphics_BakeSprites; }
-    ~CS553Base0() { mpV = (void*)vtbl_Editor_cEditorResource; }
+    CS553Base0() { mpV = (void*)vtbl_cILayer; }
+    ~CS553Base0() { mpV = (void*)vtbl_cEditorResource; }
 };
 
 struct CS553Base1 {
     void* mpV;
     int mAtom;
     CS553Base1() {
-        mpV = (void*)vtbl_Simulator_cCreatureAbility;
+        mpV = (void*)kRefCountBaseVtbl;
         volatile long* p = (volatile long*)&mAtom;
         _InterlockedExchange(p, 0);
     }
-    ~CS553Base1() { mpV = (void*)vtbl_Simulator_cCreatureAbility; }
+    ~CS553Base1() { mpV = (void*)kRefCountBaseVtbl; }
 };
 
+struct VecBase { void DestroyRange(void** first, void** last) throw(); };  // 0x0070f520
 struct CS553Vec {
     void* mpBegin;
     void* mpEnd;
@@ -1046,8 +1083,7 @@ struct CS553Vec {
         m20 = 0;
         mpCap = b + 16;
     }
-    ~CS553Vec() { DestroyRange(mpBegin, mpEnd); FreeBuffer(mpBegin); }
-    void DestroyRange(void* b, void* e) throw(); // 0x0070f520
+    ~CS553Vec() { ((VecBase*)this)->DestroyRange((void**)mpBegin, (void**)mpEnd); FreeBuffer(mpBegin); }
 };
 
 struct CS553RefBase { virtual void Slot0(); };
@@ -1095,12 +1131,14 @@ struct ThreadedRef {
     volatile long mnRefCount;
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
     void Release();
+    ThreadedRef* Assign(BlobShadowThreadedObject* n);  // 0x0041d8b0
 };
+__forceinline void ModelJobExt::SetRefPtr(void* p) { ((ThreadedRef*)this)->Assign((BlobShadowThreadedObject*)p); }
 
 struct RefPtrEntry {
     ThreadedRef* p;
     RefPtrEntry(const RefPtrEntry& o) : p(o.p) { if (p) p->AddRef(); }
-    ~RefPtrEntry() { if (p) p->Release(); }
+    ~RefPtrEntry() { if (p) ((Resource_s0040_4660::ThreadedObject_s0040_4660*)p)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release(); }
     RefPtrEntry& operator=(ThreadedRef* x); // 0x0041d8b0
 };
 
@@ -1150,7 +1188,7 @@ struct Vec56 {
         return n ? (Rec56*)AllocatorAllocate(&mAllocator, n * sizeof(Rec56), 4, 0) : 0;
     }
     inline void deallocate(void* p, uint32_t) {
-        if (((uint32_t*)p)[-1]) EASTL_allocator_deallocate(p);
+        if (((uint32_t*)p)[-1]) ::operator delete[](p);
     }
     inline void DoFree(Rec56* p, uint32_t n) { if (p) deallocate(p, n * sizeof(Rec56)); }
     void DoInsertValues(Rec56* position, uint32_t n, const Rec56& value);
@@ -1163,8 +1201,8 @@ struct GRef {
 
 GRef __cdecl UninitMoveRef(GRef first, GRef last, GRef dest, TagType);                // 0x0047c800
 void __cdecl FillNRef(GRef first, unsigned n, RefPtrEntry* value, TagType);           // 0x0042e7e0
-RefPtrEntry* __cdecl UninitCopyRefs(RefPtrEntry* first, RefPtrEntry* last, RefPtrEntry* dest); // 0x00423f50
-void __cdecl FillRef(RefPtrEntry* first, RefPtrEntry* last, RefPtrEntry* value);      // 0x0042d430
+namespace mig_s00423960 { int __cdecl UninitCopyRefs(int first, int last, int dest); }   // 0x00423f50
+void FillIntrusivePtrs(RefPtrEntry* first, RefPtrEntry* last, const RefPtrEntry& value); // 0x0042d430
 
 struct RefVector {
     RefPtrEntry* mpBegin; RefPtrEntry* mpEnd; RefPtrEntry* mpCapacity; EastlAllocatorStub mAllocator;
@@ -1172,11 +1210,28 @@ struct RefVector {
         return n ? (RefPtrEntry*)AllocatorAllocate(&mAllocator, n * sizeof(RefPtrEntry), 4, 0) : 0;
     }
     inline void deallocate(void* p, uint32_t) {
-        if (((uint32_t*)p)[-1]) EASTL_allocator_deallocate(p);
+        if (((uint32_t*)p)[-1]) ::operator delete[](p);
     }
     inline void DoFree(RefPtrEntry* p, uint32_t n) { if (p) deallocate(p, n * sizeof(RefPtrEntry)); }
     void DoInsertN(RefPtrEntry* position, uint32_t n, RefPtrEntry* value);
+    RefVector& operator=(const RefVector&);  // SPGonzago/_at_00410000.cpp
+    void push_back(const struct Ref&);       // 0x0041ef20
 };
+
+// ModelJobExt forwards to the classes that own these operations
+__forceinline void ModelJobExt::After(void* p) { ((SP::cJob*)this)->AddDependency((SP::cJob*)p); }
+__forceinline void ModelJobExt::AssignVecA(const void* p) { *(RefVector*)this = *(const RefVector*)p; }
+__forceinline void ModelJobExt::SetParent(void* p) { ((SP::cPropertyList*)this)->SetParent((SP::cPropertyList*)p); }
+__forceinline void ModelJobExt::AssignRefPtr(void* p) { ((RefPtr*)this)->AssignRefPtr((const RefPtr*)p); }
+__forceinline void ModelJobExt::PushElem20(void* p) { ((Vec<RecordEntry>*)this)->push_back(*(const RecordEntry*)p); }
+__forceinline void ModelJobExt::AssignHandle(void* p) { ((Handle*)this)->Assign((const Handle*)p); }
+__forceinline int ModelJobExt::ReleaseJob() { return ((SP::cJob*)this)->Release(); }
+__forceinline void ModelJobExt::AddWeakDep(void* p) { ((SP::cJob*)this)->AddWeakDependency((SP::cJob*)p); }
+__forceinline bool ModelJobExt::AddContinuation(void* f, void* a) { return ((SP::cJob*)this)->Continuation((bool (*)(SP::cJob&, void*))f, a); }
+__forceinline void ModelJobExt::ResizeMeshRefVec(unsigned int n, int v) { ((RefPtrVector*)this)->Resize(n, v); }
+__forceinline void ModelJobExt::AssignElem7c(void* p) { *(Vec<Tmp7c>*)this = *(const Vec<Tmp7c>*)p; }
+__forceinline void* ModelJobExt::AssignGlyphs(void* p) { return &((GlyphVec*)this)->Assign(*(const GlyphVec*)p); }
+__forceinline void RefPtrVector::DoInsertN(int pos, unsigned int n, int val) { ((RefVector*)this)->DoInsertN((RefPtrEntry*)pos, n, (RefPtrEntry*)val); }
 
 struct Elem12 { uint32_t a, b, c; };
 struct Elem12List {
@@ -1269,13 +1324,12 @@ struct MeshJobData {
 };
 
 // ---- Sprite / property-list constructors (moved from match/slices/s00432830) ----
-void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 
 struct EditorResource_s004328d0 {
     virtual void v0();
     virtual void v1();
     virtual ~EditorResource_s004328d0() {}
-    void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    void operator delete(void* p) { ::operator delete[](p); }
 };
 struct BakeSprites_s004328d0 : EditorResource_s004328d0 {
     virtual void v0();
@@ -1292,7 +1346,8 @@ struct PropertyList_s004328d0 : BakeSprites_s004328d0 {
     PropertyList_s004328d0();
     virtual void v0();
     virtual void v1();
-    virtual ~PropertyList_s004328d0() {}
+    // @ 0x00432b10
+    virtual ~PropertyList_s004328d0() {}   // scalar deleting form
 };
 struct Listener_s004328d0 { virtual void Notify(void* src); };
 struct RefIface_s004328d0 {
@@ -1317,7 +1372,7 @@ struct SpriteBuffer_s004328d0 : SpriteGrid_s004328d0 {
 };
 inline int* DoAllocateSprites(uint32_t n)
 {
-    return (int*)EASTL_allocator_allocate(n * 4, "Graphics", 0, 0, 0, 0);
+    return (int*)operator new[](n * 4, "Graphics", 0, 0u, 0, 0);
 }
 
 // ---- Functions ----
@@ -1329,12 +1384,12 @@ inline int* DoAllocateSprites(uint32_t n)
 bool BakeRequest::Bake(int unused)
 {
     if (!mbPrepared)
-        GetServiceHub()->Prepare();
+        ((ServiceHub*)SP::GraphicsSystem())->Prepare();
     bool ctx = (mFlags & 0x100) != 0;
     uint32_t job = mKeyLow;
     uint32_t key = mKeyHigh;
     BakeModelPtr_s0041_03c0 out2;
-    uint32_t nt = GetBakeContext(0x11ac1ac);
+    uint32_t nt = (uint32_t)SP_GetSaveArea(0x11ac1ac);
     for (unsigned i = 0, n = mMainList.size(); i < n; i++)
         BakeItemSlot_s0041_03c0(mMainList[i], 0x9cff27c);
     if (ctx) {
@@ -1345,7 +1400,7 @@ bool BakeRequest::Bake(int unused)
     um = new("Graphics", 0, 0, 0, 0) Threaded_s0041_03c0();
     StackPadN<2>();
     InitThreaded_s0041_03c0(um.mp, job, key);
-    BakeQueue_s0041_03c0* threaded = GetBakeQueue_s0041_03c0();
+    BakeQueue_s0041_03c0* threaded = (BakeQueue_s0041_03c0*)SP::GetJobManager();
     JobPtr_s0041_03c0 result((BakeJobRef_s0041_03c0*)new("Graphics", 0, 0, 0, 0) BakeJob(job, key));
     {
         BatchGuard_s0041_03c0 guard(threaded);
@@ -1368,10 +1423,10 @@ bool BakeRequest::Bake(int unused)
         uint32_t zyc = WithGroupByte_s0041_03c0(key, 0x71);
         RefObjPtr_s0041_03c0 source;
         PropListPtr_s0041_03c0 eflags;
-        GetEditorMgr_s0041_03c0()->RegisterProperties(0x4529f96f, zyc, OutRefObj_s0041_03c0(source));
+        ((EditorMgr_s0041_03c0*)SP::PropertyManager())->RegisterProperties(0x4529f96f, zyc, OutRefObj_s0041_03c0(source));
         eflags = new("Editor", 0, 0, 0, 0) PropList_s0041_03c0();
         eflags->Attach(source);
-        GetEditorMgr_s0041_03c0()->SetPropertyList(eflags.mp, job, zyc);
+        ((EditorMgr_s0041_03c0*)SP::PropertyManager())->SetPropertyList(eflags.mp, job, zyc);
         {
             BatchGuard_s0041_03c0 guard2(threaded);
             BakeModelPtr_s0041_03c0 part;
@@ -1414,40 +1469,134 @@ BakeJob::BakeJob(uint32_t keyLow, uint32_t keyHigh)
     mKeyLow = keyLow;
     mKeyHigh = keyHigh;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct EffectObject_0077d710 { EffectObject_0077d710(); };
+struct cMaterialInfoObj { cMaterialInfoObj(); };
+struct BakeSprites { BakeSprites(); };
+struct Rec56;
+Rec56 * UninitCopy56(Rec56 *, Rec56 *, Rec56 *);
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
+namespace SP { class cIGraphicsSystem; }
+namespace SP { SP::cIGraphicsSystem * GraphicsSystem(); }
+namespace SP { class cTextureManager; }
+namespace SP { SP::cTextureManager * TextureManager(); }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { class cIJobManager; }
+namespace SP { SP::cIJobManager * GetJobManager(); }
+struct Img;
+struct VecDst;
+struct ICom;
+bool BuildMipmapChain(Img *, VecDst *, void *, ICom *);
+struct IPtrVec { void resize(unsigned int); };
 
+extern "C" void __cdecl FUN_00429d80(...);
+extern "C" void __cdecl FUN_0042e510(...);
+extern "C" void __cdecl FUN_0042e680(...);
 // @ 0x004298f0
 void Vec56::DoInsertValues(Rec56* position, uint32_t n, const Rec56& value)
 {
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const Rec56 temp(value);
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            Rec56* const pEnd = mpEnd;
-            if (n < nExtra) {
-                uninitialized_copy_it56(mpEnd - n, mpEnd, mpEnd);
-                mpEnd += n;
-                copy_backward56(position, pEnd - n, pEnd);
-                fill56(position, position + n, temp);
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int v_l68_t;
+    int v_l64_r[14];
+    int v_l8;
+    int v_l88_12;
+    int v_l84;
+    int v_l112_d;
+    int v_l108_14;
+    int v_l104_a;
+    unsigned char v_l98_107;
+    char dead_0_11;
+    int v_l96[2];
+    unsigned char v_l125_11;
+    int v_l124_c;
+    int v_l120_21;
+    int v_l116;
+    unsigned char v_l127_19;
+    unsigned char v_l126;
+    int v_l136_13;
+    int v_l132;
+    int v_l140;
+    unsigned char v_l238_11;
+    char dead_4_35;
+    int dead_3[8];
+    int v_l204_12;
+    int dead_2_17[12];
+    int v_l152_13;
+    int v_l148_20;
+    unsigned char v_l142;
+    char dead_1;
+    int v_l296_32;
+    int v_l292_a;
+    int v_l288_20;
+    int dead_5_26[9];
+    int v_l248_36;
+    int v_l244;
+    if ((unsigned int)n <= (unsigned int)((int)((int)mpCapacity - (int)mpEnd) / 56)) {
+        if ((unsigned int)n > 0) {
+            ((cSPTransform_s00e7_2430*)(int)&v_l64_r)->copyFrom((int)&value);
+            v_l68_t = (int)((int)((int)mpEnd - (int)position) / 56);
+            v_l8 = (int)mpEnd;
+            if ((unsigned int)n < v_l68_t) {
+                v_l124_c = (int)mpEnd;
+                v_l120_21 = (int)mpEnd;
+                v_l116 = (int)((int)mpEnd - n * 56);
+                v_l104_a = v_l124_c;
+                v_l108_14 = v_l120_21;
+                v_l112_d = v_l116;
+                FUN_00429d80((unsigned int)&v_l96, v_l112_d, v_l108_14, v_l104_a, v_l98_107);
+                *(int*)&mpEnd = (int)(n * 56 + *(int*)&mpEnd);
+                v_l126 = 0;
+                v_l125_11 = 0;
+                v_l127_19 = 0;
+                v_l136_13 = v_l8;
+                v_l132 = v_l8 - n * 56;
+                while (v_l132 != (int)position) {
+                    v_l132 = v_l132 - 56;
+                    v_l136_13 = v_l136_13 - 56;
+                    ((cSPTransform*)v_l136_13)->operator=(*(cSPTransform const*)v_l132);
+                }
+                v_l140 = (int)position;
+                for (; v_l140 != n * 56 + (int)position; v_l140 = v_l140 + 56) {
+                    ((cSPTransform*)v_l140)->operator=(*(cSPTransform const*)((unsigned int)&v_l64_r));
+                }
             } else {
-                uninitialized_fill_n56(mpEnd, n - nExtra, temp);
-                mpEnd += n - nExtra;
-                UninitCopyA56(position, pEnd, mpEnd);
-                mpEnd += nExtra;
-                fill56(position, pEnd, temp);
+                v_l152_13 = (int)mpEnd;
+                v_l148_20 = v_l152_13;
+                FUN_0042e680(v_l148_20, (unsigned int)(n - v_l68_t), (unsigned int)&v_l64_r, v_l142);
+                *(int*)&mpEnd = (int)((n - v_l68_t) * 56 + *(int*)&mpEnd);
+                FUN_0042e510(position, v_l8, mpEnd);
+                *(int*)&mpEnd = (int)(v_l68_t * 56 + *(int*)&mpEnd);
+                v_l204_12 = (int)position;
+                for (; v_l204_12 != v_l8; v_l204_12 = v_l204_12 + 56) {
+                    ((cSPTransform*)v_l204_12)->operator=(*(cSPTransform const*)((unsigned int)&v_l64_r));
+                }
             }
         }
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        Rec56* const pNewData = DoAllocate(nNewSize);
-        Rec56* pNewEnd = UninitCopy56(mpBegin, position, pNewData);
-        uninitialized_fill_n56(pNewEnd, n, value);
-        pNewEnd = UninitCopy56(position, mpEnd, pNewEnd + n);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+        v_l80_c = (int)((int)((int)mpEnd - (int)mpBegin) / 56);
+        v_l88_12 = (int)((unsigned int)v_l80_c > 0 ? v_l80_c << 1 : 1);
+        v_l72_k = (int)((unsigned int)v_l88_12 > (unsigned int)(v_l80_c + n) ? v_l88_12 : v_l80_c + n);
+        v_l84 = (int)(v_l72_k != 0 ? (int)EASTL_Allocate((void *)((int)this + 12), (unsigned int)(v_l72_k * 56), 4, 0) : 0);
+        v_l76_q = (int)UninitCopy56((Rec56 *)mpBegin, (Rec56 *)position, (Rec56 *)v_l84);
+        v_l248_36 = v_l76_q;
+        v_l244 = v_l248_36;
+        FUN_0042e680(v_l244, n, (unsigned int)&value, v_l238_11);
+        v_l76_q = (int)UninitCopy56((Rec56 *)position, (Rec56 *)mpEnd, (Rec56 *)(n * 56 + v_l76_q));
+        v_l296_32 = (int)((int)((int)mpCapacity - (int)mpBegin) / 56);
+        v_l292_a = (int)mpBegin;
+        if (v_l292_a != 0) {
+            if (*(int*)((char*)v_l292_a - 4) != 0) {
+                v_l288_20 = v_l292_a;
+                operator delete[]((void *)v_l288_20);
+            }
+        }
+        *(int*)&mpBegin = v_l84;
+        *(int*)&mpEnd = v_l76_q;
+        *(int*)&mpCapacity = v_l72_k * 56 + v_l84;
     }
 }
 
@@ -1497,7 +1646,7 @@ inline RefPtrEntry* UninitCopyTrivial(RefPtrEntry* first, RefPtrEntry* last, Ref
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    EASTL_allocator_deallocate(pBlock);
+    ::operator delete[](pBlock);
 }
 inline void DoFree(RefPtrEntry* p, uint32_t n)
 {
@@ -1565,14 +1714,14 @@ void RefVector::DoInsertN(RefPtrEntry* position, uint32_t n, RefPtrEntry* value)
                 mpEnd += n;
                 rv_429e00::CopyBackward(position, pEnd - n, pEnd);
                 rv_429e00::ScratchSlots<3>();
-                FillRef(position, position + n, (RefPtrEntry*)&temp);
+                FillIntrusivePtrs(position, position + n, *(RefPtrEntry*)&temp);
             } else {
                 rv_429e00::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
                 mpEnd += n - nExtra;
-                UninitCopyRefs(position, pEnd, mpEnd);
+                mig_s00423960::UninitCopyRefs((int)position, (int)pEnd, (int)mpEnd);
                 mpEnd += nExtra;
                 rv_429e00::ScratchSlots<15>();
-                FillRef(position, pEnd, (RefPtrEntry*)&temp);
+                FillIntrusivePtrs(position, pEnd, *(RefPtrEntry*)&temp);
             }
         }
     } else {
@@ -1678,7 +1827,7 @@ namespace RcVecImpl {
 struct RcPtr {
     RcObj* p;
     RcPtr(const RcPtr& o) : p(o.p) { if (p) p->AddRef(); }
-    ~RcPtr() { if (p) p->Release(); }
+    ~RcPtr() { if (p) ((EA::RefCountTemplate<int>*)p)->Release(); }
     void Reset(RcObj* v);          // 0x0041CC60
     RcPtr& operator=(const RcPtr& o);  // 0x004E4350
 };
@@ -1878,10 +2027,6 @@ template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 }
 
 namespace mig_s00424010 {
-void __cdecl EASTL_allocator_deallocate(void* p);
-}
-
-namespace mig_s00424010 {
 // ============================================================================= 24-byte records
 struct Vector3_s00424010 { float x, y, z; Vector3_s00424010(const Vector3_s00424010& o); };
 }
@@ -1926,7 +2071,7 @@ namespace mig_s00424010 {
 inline void FreeBlock(void* p, unsigned)
 {
     void* pBlock = p;
-    EASTL_allocator_deallocate(pBlock);
+    ::operator delete[](pBlock);
 }
 }
 
@@ -1962,10 +2107,6 @@ struct TagB { char c; TagB() : c(0) {} };
 
 namespace mig_s004248c0 {
 struct TagC { char c; TagC() : c(0) {} };
-}
-
-namespace mig_s00425240 {
-extern void EASTL_allocator_deallocate(void* p);
 }
 
 namespace mig_s00425240 {
@@ -2350,14 +2491,6 @@ namespace mig_s0042c2a0 {
 template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
 }
 
-namespace mig_s0042cbf0 {
-extern void __cdecl EASTL_allocator_deallocate(void* p);
-}
-
-namespace mig_s0042d560 {
-void __cdecl EASTL_allocator_deallocate(void* p);
-}
-
 namespace mig_s0042d560 {
 // ---- more from slices/s0042d560: RcVector assign, uninit copy, partial sort ----
 struct ThreadedObject_s0042d990 { void Release(); };
@@ -2366,7 +2499,7 @@ struct ThreadedObject_s0042d990 { void Release(); };
 namespace mig_s0042d560 {
 struct RcPtr_s0042d990 {
     ThreadedObject_s0042d990* p;
-    ~RcPtr_s0042d990() { if (p) p->Release(); }
+    ~RcPtr_s0042d990() { if (p) ((Resource_s0040_4660::ThreadedObject_s0040_4660*)p)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release(); }
 };
 }
 
@@ -2375,7 +2508,7 @@ struct RcEntry_s0042d990 {
     uint32_t key;
     RcPtr_s0042d990 obj;
     RcEntry_s0042d990& operator=(const RcEntry_s0042d990&);   // 0x0042F8B0
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { ::operator delete[](p); }
 };
 }
 
@@ -2544,7 +2677,7 @@ namespace mig_42a220 {
 DequeIter_s0042_a820::DequeIter_s0042_a820(const DequeIter_s0042_a820& o, int)
 {
     a = o.a; b = o.b; c = o.c; d = o.d;
-    ++*this;
+    ((DequeIter*)this)->operator++();
 }
 }
 
@@ -2747,7 +2880,7 @@ namespace mig_42ab80 {
 inline void DestroyNode_ab80(HashNode_ab80* n, int flags)
 {
     ScratchSlots_ab80<3>();
-    if (n->obj) n->obj->Release();
+    if (n->obj) ((Resource_s0040_4660::ThreadedObject_s0040_4660*)n->obj)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release();
     if (flags & 1) AllocatorDeallocate_ab80(n);
 }
 }
@@ -2950,21 +3083,21 @@ float* __cdecl FillN(float* first, uint32_t n, const float* pValue)
 }
 }
 
+// Definitions further down
+void* EASTL_Allocate(void* allocator, size_t n, size_t align, size_t offset);                  // 0x0042dee0
+namespace mig_s0042dee0 {
+struct Elem48_s0042dee0;
+Elem48_s0042dee0* UninitializedCopy48(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest);  // 0x0042df50
+Elem48_s0042dee0* UninitializedMove48(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest);  // 0x0042dff0
+uint32_t* FillN32(uint32_t* first, size_t n, const uint32_t* value);                           // 0x0042e240
+}
+extern "C" uint32_t** FillU32(uint32_t** out, uint32_t* dst, uint32_t count, uint32_t* src) throw(...);  // 0x004ab450
+struct UIntVecOut { unsigned int* erase(unsigned int* first, unsigned int* last); void push_back(const unsigned int& v); };            // 0x004769b0, 0x00454860
+struct C_004c2100_s0042bfa0 { void SwapIn(int other); };                                       // 0x004c2100
+
 // Declarations the functions below use (from _at_00420000.cpp).
 namespace mig_s0042b600 {
 struct C_0042cbf0 { void FUN_0042cbf0_s0042b600(unsigned int); };
-}
-
-namespace mig_s0042b600 {
-extern "C" int __cdecl FUN_0042dee0(...);
-}
-
-namespace mig_s0042b600 {
-extern "C" void __cdecl FUN_0042df50(...);
-}
-
-namespace mig_s0042b600 {
-extern "C" int __cdecl FUN_0042dff0(...);
 }
 
 namespace mig_s0042b600 {
@@ -2976,19 +3109,11 @@ extern "C" void __cdecl FUN_0042f0a0(...);
 }
 
 namespace mig_s0042b600 {
-extern "C" void __cdecl FUN_00f47380(...);
-}
-
-namespace mig_s0042b600 {
 struct S12 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; };
 }
 
 namespace mig_s0042b600 {
 struct D_0042b600 { void FUN_0042b600(int a4, int a8, int a12); };
-}
-
-namespace mig_s0042eba0 {
-extern "C" int __cdecl FUN_0042dee0(...);
 }
 
 namespace mig_s0042b600 {
@@ -3066,7 +3191,7 @@ void D_0042b600::FUN_0042b600(int a4, int a8, int a12)
                 v_l136_61 = v_l140_62;
                 FUN_0042f0a0((unsigned int)v_l136_61, (unsigned int)(a8 - v_l60_g), (unsigned int)(int)&v_l56_j, (unsigned int)(int)v_l130_a);
                 *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l60_g) * 48 + (int)*(int*)((char*)(int)this + 4));
-                FUN_0042df50((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                mig_s0042dee0::UninitializedCopy48((mig_s0042dee0::Elem48_s0042dee0*)a4, (mig_s0042dee0::Elem48_s0042dee0*)v_l8, (mig_s0042dee0::Elem48_s0042dee0*)*(int*)((char*)(int)this + 4));
                 *(int*)((char*)(int)this + 4) = (int)(int)(v_l60_g * 48 + (int)*(int*)((char*)(int)this + 4));
                 v_l192_29 = a4;
                 for (; v_l192_29 != v_l8; v_l192_29 = v_l192_29 + 48) {
@@ -3078,18 +3203,18 @@ void D_0042b600::FUN_0042b600(int a4, int a8, int a12)
         v_l72_k = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 48);
         v_l80_c = (int)(int)((unsigned int)v_l72_k > (unsigned int)0 ? v_l72_k << 1 : 1);
         v_l64_r = (int)(int)((unsigned int)v_l80_c > (unsigned int)(v_l72_k + a8) ? v_l80_c : v_l72_k + a8);
-        v_l76_q = (int)(int)(v_l64_r != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l64_r * 48), (unsigned int)4, (unsigned int)0) : 0);
-        v_l68_t = (int)(int)FUN_0042dff0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l76_q);
+        v_l76_q = (int)(int)(v_l64_r != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l64_r * 48), (unsigned int)4, (unsigned int)0) : 0);
+        v_l68_t = (int)(int)mig_s0042dee0::UninitializedMove48((mig_s0042dee0::Elem48_s0042dee0*)*(int*)(char*)(int)this, (mig_s0042dee0::Elem48_s0042dee0*)a4, (mig_s0042dee0::Elem48_s0042dee0*)v_l76_q);
         v_l236 = v_l68_t;
         v_l232_11 = v_l236;
         FUN_0042f0a0((unsigned int)v_l232_11, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l226_19);
-        v_l68_t = (int)(int)FUN_0042dff0((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 48 + v_l68_t));
+        v_l68_t = (int)(int)mig_s0042dee0::UninitializedMove48((mig_s0042dee0::Elem48_s0042dee0*)a4, (mig_s0042dee0::Elem48_s0042dee0*)*(int*)((char*)(int)this + 4), (mig_s0042dee0::Elem48_s0042dee0*)(a8 * 48 + v_l68_t));
         v_l284_c = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 48);
         v_l280_19 = (int)(int)*(int*)(char*)(int)this;
         if (v_l280_19 != 0) {
             if (v_l280_19 != (int)*(int*)((char*)(int)this + 16)) {
                 v_l276 = v_l280_19;
-                FUN_00f47380((unsigned int)v_l276);
+                ::operator delete[]((void*)v_l276);
             }
         }
         *(int*)(char*)(int)this = v_l76_q;
@@ -3156,27 +3281,11 @@ void MergeSortBuffered(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, Alloc_s004
 
 // Declarations the functions below use (from _at_00420000.cpp).
 namespace mig_s0042bfa0 {
-extern "C" void __cdecl FUN_0042e240(...);
-}
-
-namespace mig_s0042bfa0 {
 struct C_0042f2e0_s0042bfa0 { void FUN_0042f2e0(unsigned int, unsigned int); };
 }
 
 namespace mig_s0042bfa0 {
-struct C_004769b0_s0042bfa0 { int FUN_004769b0(unsigned int, unsigned int); };
-}
-
-namespace mig_s0042bfa0 {
-extern "C" void __cdecl FUN_004ab450(...);
-}
-
-namespace mig_s0042bfa0 {
 struct C_004c0b80_s0042bfa0 { int FUN_004c0b80(); };
-}
-
-namespace mig_s0042bfa0 {
-struct C_004c2100_s0042bfa0 { void FUN_004c2100(unsigned int); };
 }
 
 namespace mig_s0042bfa0 {
@@ -3215,9 +3324,9 @@ void D_0042bfa0::FUN_0042bfa0(int a4, int a8)
         v_l52 = v_l28;
         v_l40 = v_l52;
         v_l48_y = v_l40;
-        FUN_004ab450((unsigned int)(int)&v_l44_e, (unsigned int)v_l48_y, (unsigned int)a4, (unsigned int)a8);
+        FillU32((uint32_t**)&v_l44_e, (uint32_t*)v_l48_y, (uint32_t)a4, (uint32_t*)a8);
         v_l24 = v_l28 + (a4 << 2);
-        ((C_004c2100_s0042bfa0*)(int)this)->FUN_004c2100((unsigned int)(int)&v_l28);
+        ((C_004c2100_s0042bfa0*)(int)this)->SwapIn((int)&v_l28);
         v_l140_62 = v_l28;
         for (; (unsigned int)v_l140_62 < (unsigned int)v_l24; v_l140_62 = v_l140_62 + 4) {
         }
@@ -3235,11 +3344,11 @@ void D_0042bfa0::FUN_0042bfa0(int a4, int a8)
             v_l188_19 = (int)(int)*(int*)((char*)(int)this + 4);
             v_l176_26 = v_l188_19;
             v_l184 = v_l176_26;
-            FUN_004ab450((unsigned int)(int)&v_l180_a, (unsigned int)v_l184, (unsigned int)v_l192_14, (unsigned int)a8);
+            FillU32((uint32_t**)&v_l180_a, (uint32_t*)v_l184, (uint32_t)v_l192_14, (uint32_t*)a8);
             *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + (int)((int)(a4 - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) << 2));
         } else {
-            FUN_0042e240((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)a8);
-            ((C_004769b0_s0042bfa0*)(int)this)->FUN_004769b0((unsigned int)(int)((int)*(int*)(char*)(int)this + (a4 << 2)), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+            mig_s0042dee0::FillN32((uint32_t*)*(int*)(char*)(int)this, (unsigned int)a4, (const uint32_t*)a8);
+            ((UIntVecOut*)(int)this)->erase((unsigned int*)((int)*(int*)(char*)(int)this + (a4 << 2)), (unsigned int*)*(int*)((char*)(int)this + 4));
         }
     }
     return;
@@ -3299,7 +3408,7 @@ TreeIter_s0042b9e0* Tree_s0042b9e0::InsertNode(TreeIter_s0042b9e0* out, TreeNode
     else
         c = 1;
     a = AllocNode(key);
-    RbLink_s0042b9e0(a, pos, &anchor[0], c);
+    RBTreeInsert_009216a0(a, pos, &anchor[0], c);
     ++count;
     out->Set(a);
     return out;
@@ -3371,7 +3480,7 @@ void DwordVector::assign(const uint32_t* first, const uint32_t* last, int)
 {
     const unsigned int n = (unsigned int)(last - first);
     if (n > (unsigned int)(mpCapacity - mpBegin)) {
-        uint32_t* newBegin = DoAllocateAndCopy(n, first, last);
+        uint32_t* newBegin = ((mig_s0042dee0::IntVector_s00568d10*)this)->AllocCopyB(n, (uint32_t*)first, (uint32_t*)last);
         ScratchSlots<14>();
         Destruct(mpBegin, mpEnd);
         DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
@@ -3385,7 +3494,7 @@ void DwordVector::assign(const uint32_t* first, const uint32_t* last, int)
     } else {
         const uint32_t* mid = first + (mpEnd - mpBegin);
         DoCopy(first, mid, mpBegin);
-        mpEnd = UninitializedCopy(mid, last, mpEnd);
+        mpEnd = eastl::uninitialized_copy_ptr<uint32_t*, uint32_t*, uint32_t*>((uint32_t*)mid, (uint32_t*)last, mpEnd);
         ScratchSlots<17>();
     }
 }
@@ -3404,6 +3513,8 @@ namespace mig_s0042c2a0 {
 struct ThreadedObject_s0042c2a0 { void Release(); };
 }
 
+extern "C" RefPtrEntry* CopyIntrusivePtrs(const RefPtrEntry* first, const RefPtrEntry* last, RefPtrEntry* result) throw(...);  // 0x0042d4a0
+
 namespace mig_s0042c2a0 {
 typedef ThreadedObject_s0042c2a0* ObjPtr;
 }
@@ -3418,20 +3529,19 @@ struct ObjPtrVector {
 
     ObjPtr* DoAllocateAndCopy(unsigned int n, const ObjPtr* first, const ObjPtr* last);   // 0x00423EF0
     static ObjPtr* __cdecl UninitializedCopy(const ObjPtr* first, const ObjPtr* last, ObjPtr* dest);   // 0x00423F50
-    static ObjPtr* __cdecl CopyRange(const ObjPtr* first, const ObjPtr* last, ObjPtr* dest);   // 0x0042D4A0
 
     template <int kDead>
     static ObjPtr* DoCopy(const ObjPtr* first, const ObjPtr* last, ObjPtr* dest)
     {
         bool b2 = false, b0 = false;
         ScratchSlots<kDead>();
-        return CopyRange(first, last, dest);
+        return (ObjPtr*)CopyIntrusivePtrs((const RefPtrEntry*)first, (const RefPtrEntry*)last, (RefPtrEntry*)dest);
     }
     static void Destruct(ObjPtr* first, ObjPtr* last)
     {
         for (; first < last; ++first) {
             if (*first)
-                (*first)->Release();
+                ((Resource_s0040_4660::ThreadedObject_s0040_4660*)(*first))->Resource_s0040_4660::ThreadedObject_s0040_4660::Release();
             if (OwnsStorage() & 1)
                 Dealloc(first);
         }
@@ -3456,7 +3566,7 @@ void ObjPtrVector::assign(const ObjPtr* first, const ObjPtr* last, int)
 {
     const unsigned int n = (unsigned int)(last - first);
     if (n > (unsigned int)(mpCapacity - mpBegin)) {
-        ObjPtr* newBegin = DoAllocateAndCopy(n, first, last);
+        ObjPtr* newBegin = (ObjPtr*)((mig_s00423960::AtomicPtrVector*)this)->DoAllocateAndCopy(n, (mig_s00423960::AtomicPtrObj*)first, (mig_s00423960::AtomicPtrObj*)last);
         ScratchSlots<13>();
         Destruct(mpBegin, mpEnd);
         DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
@@ -3471,7 +3581,7 @@ void ObjPtrVector::assign(const ObjPtr* first, const ObjPtr* last, int)
     } else {
         const ObjPtr* mid = first + (mpEnd - mpBegin);
         DoCopy<7>(first, mid, mpBegin);
-        mpEnd = UninitializedCopy(mid, last, mpEnd);
+        mpEnd = (ObjPtr*)mig_s00423960::UninitCopyRefs((int)mid, (int)last, (int)mpEnd);
         ScratchSlots<13>();
     }
 }
@@ -3563,7 +3673,7 @@ struct ra_tag_s0042ccb0 : bi_tag_s0042ccb0 {};
 }
 
 namespace mig_s0042cbf0 {
-inline void dealloc_wrap(void* p) { EASTL_allocator_deallocate(p); }
+inline void dealloc_wrap(void* p) { ::operator delete[](p); }
 }
 
 namespace mig_s0042cbf0 {
@@ -3647,7 +3757,7 @@ namespace mig_s0042cbf0 {
 void FixedIdVector6::DoAssign(const IdHandle* first, const IdHandle* last, fwd_tag) {
     const size_t n = (size_t)(last - first);
     if (n > size_t(mpCapacity - mpBegin)) {
-        IdHandle* const pNew = DoAllocateAndCopy(n, first, last);
+        IdHandle* const pNew = (IdHandle*)((mig_s0042dee0::Vec2Base_s0042dee0*)this)->AllocCopy(n, (uint32_t*)first, (uint32_t*)last);
         DestructRange(mpBegin, mpEnd);
         DoFree(mpBegin, size_t(mpCapacity - mpBegin));
         mpBegin = pNew; mpEnd = mpBegin + n; mpCapacity = mpEnd;
@@ -3759,7 +3869,7 @@ namespace mig_s0042cbf0 {
 void FixedEntryVector3::DoAssign(const HandleEntry* first, const HandleEntry* last, fwd_tag) {
     const size_t n = (size_t)(last - first);
     if (n > size_t(mpCapacity - mpBegin)) {
-        HandleEntry* const pNew = DoAllocateAndCopy(n, first, last);
+        HandleEntry* const pNew = (HandleEntry*)((mig_s0042dee0::Vec16Base_s0042dee0*)this)->AllocCopy(n, (mig_s0042dee0::Elem16_s0042dee0*)first, (mig_s0042dee0::Elem16_s0042dee0*)last);
         DestructRange(mpBegin, mpEnd);
         DoFree(mpBegin, size_t(mpCapacity - mpBegin));
         mpBegin = pNew; mpEnd = mpBegin + n; mpCapacity = mpEnd;
@@ -3771,7 +3881,7 @@ void FixedEntryVector3::DoAssign(const HandleEntry* first, const HandleEntry* la
         const HandleEntry* const pMid = first + (mpEnd - mpBegin);
         uint32_t gap[10];
         entry_copy_mid(first, pMid, mpBegin);
-        mpEnd = entry_uninitialized_copy(pMid, last, mpEnd);
+        mpEnd = (HandleEntry*)mig_s0042dee0::UninitializedCopy16((mig_s0042dee0::Elem16_s0042dee0*)pMid, (mig_s0042dee0::Elem16_s0042dee0*)last, (mig_s0042dee0::Elem16_s0042dee0*)mpEnd);
         padfn13();
     }
 }
@@ -3904,7 +4014,7 @@ namespace mig_s0042d560 {
 struct RcNode_s0042d560 {
     uint32_t key0, key1;
     VRcPtr_s0042d560 value;
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { ::operator delete[](p); }
 };
 }
 
@@ -3916,7 +4026,7 @@ struct NodeOwner_s0042d560 {
 }
 
 namespace mig_s0042d560 {
-inline void DeallocNode(void* q) { void* p = q; EASTL_allocator_deallocate(p); }
+inline void DeallocNode(void* q) { void* p = q; ::operator delete[](p); }
 }
 
 namespace mig_s0042d560 {
@@ -3933,7 +4043,7 @@ namespace mig_s0042d560 {
 struct Item30_s0042d560 {
     uint32_t data[12];
     ~Item30_s0042d560();   // 0x00401F20
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { ::operator delete[](p); }
 };
 }
 
@@ -3980,19 +4090,13 @@ template <int N> inline void PadN() { uint32_t s[N]; }
 }
 
 namespace mig_s0042d560 {
-struct DequeIter_s0042d560 {
-    uint32_t a, b, c, d;
-    DequeIter_s0042d560(const DequeIter_s0042d560& o);   // 0x00420050
-};
+typedef ::EditorSlotDequeIterator DequeIter_s0042d560;
 }
 
 namespace mig_s0042d560 {
 struct Tag_s0042d560 { char c; Tag_s0042d560() : c(0) {} };
 }
 
-namespace mig_s0042d560 {
-void* __cdecl DequeCopyImpl3(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c);
-}
 
 namespace mig_s0042d560 {
 // @ 0x0042d690
@@ -4001,15 +4105,12 @@ void* DequeCopyThunk3(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, D
     Tag_s0042d560 t1;
     Tag_s0042d560 t2;
     PadN<21>();
-    DequeCopyImpl3(out, a, b, c);
+    mig_s0042e860::ForwardStringRecs3((EditorSlotDequeIterator*)out, a, b, c);
     return out;
 }
 }
 
 // Declarations the functions below use (from _at_00420000.cpp).
-namespace mig_s0042d560 {
-void  __cdecl DequeCopyImpl2(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c);
-}
 
 namespace mig_s0042d560 {
 // @ 0x0042d6e0
@@ -4018,7 +4119,7 @@ void* DequeCopyThunk2(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, D
     Tag_s0042d560 t1;
     Tag_s0042d560 t2;
     PadN<21>();
-    DequeCopyImpl2(out, a, b, c);
+    mig_s0042e860::ForwardStringRecs3b((EditorSlotDequeIterator*)out, a, b, c);
     return out;
 }
 }
@@ -4141,7 +4242,7 @@ inline void DestroyEntries(RcEntry_s0042d990* first, RcEntry_s0042d990* last)
 namespace mig_s0042d560 {
 inline void FreeEntries(RcEntry_s0042d990* p, unsigned n)
 {
-    if (p) { RcEntry_s0042d990* q = p; EASTL_allocator_deallocate(q); }
+    if (p) { RcEntry_s0042d990* q = p; ::operator delete[](q); }
 }
 }
 
@@ -4283,7 +4384,7 @@ void* EASTL_Allocate(void* /*allocator*/, size_t n, size_t align, size_t offset)
         p = operator new[](n, "Editor", 0, 0, kEastlAllocatorFile, 0xd1);
         return p;
     }
-    q = EASTL_allocator_allocate_aligned(n, align, offset, "Editor", 0, 0, kEastlAllocatorFile, 0xe5);
+    q = operator new[](n, align, offset, "Editor", 0, 0, kEastlAllocatorFile, 0xe5);
     return q;
 }
 
@@ -4438,76 +4539,206 @@ Elem12List::Node* Elem12List::AllocateNode(const Elem12& v)
 // @ 0x004303e0
 void PostEditorEvent(uint32_t a, uint32_t b, uint32_t c, uint8_t d)
 {
-    Notifier* pNotifier = Notifier::Get();
+    Notifier* pNotifier = (Notifier*)SP::ThumbnailManager();
     ResKey2 key;
-    KeyProvider::Get()->FillKey(&key);
+    ((KeyProvider*)SP::GraphicsSystem())->FillKey(&key);
     pNotifier->Post(&key, b, a, 0x245801e, c, d);
 }
 
+#pragma optimize("y", off)
+struct R_s00430450 {
+    static unsigned char g_013eb8a4[];
+    static int __cdecl FUN_00f473a0(...);
+};
+struct S1_00430450;
+struct S2_00430450;
+struct il2c_vc1_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc3_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc4_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc5_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc6_s00430450 {
+    enum { il2c_ecxfirst_s00430450 = 1 };
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_w6_s00430450 { il2c_vc6_s00430450* p; __forceinline int c_s00430450() { return p->s1(); } };
+extern "C" int g_015fd918;
+struct C_0040d010_s00430450 { S1_00430450* FUN_0040d010(); };
+struct C_00432cf0_s00430450 { S2_00430450* FUN_00432cf0(); };
+struct il2c_bfs_8_8_s00430450 { unsigned int pad : 8; unsigned int f : 8; };
+__forceinline void il2c_bf_8_8_s00430450(void* p, unsigned int x) { ((il2c_bfs_8_8_s00430450*)p)->f = x; }
+template<class T> __forceinline T il2c_k_s00430450(T v) { return v; }
+struct il2c_bfs_0_8_s00430450 { unsigned int f : 8; };
+__forceinline void il2c_bf_0_8_s00430450(void* p, unsigned int x) { ((il2c_bfs_0_8_s00430450*)p)->f = x; }
+struct S1_00430450 {
+    void FUN_00777a60(unsigned int, unsigned int);
+    void FUN_00777a80(unsigned int, unsigned int);
+    void FUN_00777aa0(unsigned int, unsigned int);
+    void FUN_0077cb10(unsigned int, unsigned int);
+};
+struct S2_00430450 {
+    char pad_0[12];
+    unsigned char f_c;
+    char pad_d[3];
+    float f_10;
+    float f_14;
+    float f_18;
+};
+struct S3_00430450 {
+    char pad_0[8];
+    int f_8;
+};
+struct S4_00430450 {
+    virtual void v0();
+    virtual void v1();
+};
 // @ 0x00430450
 void BuildMaterials(MaterialList* pList, uint32_t instanceID, GroupKey baseKey)
 {
-    uint32_t savedGlobal = g_UnusedPropGlobal;
-    (void)savedGlobal;
-    int variant = 0;
-    PropertyListPtr pProps;
-    if (PropManager::GetImpl()->GetPropertyList(instanceID, *(uint32_t*)&baseKey, pProps.AsPointer())) {
-        TryGetUIntProperty(pProps.mpObject, 0x4c6ba3c, &variant);
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int r2;
+    S1_00430450* v_l44;
+    int v_l40_w;
+    int v_l116_32;
+    int v_l112_12;
+    int dead_0_12[3];
+    S4_00430450* v_l96_30;
+    S4_00430450* v_l92_c;
+    int v_l88;
+    C_00432cf0_s00430450* v_l84_i;
+    C_00432cf0_s00430450* v_l80_d;
+    C_0040d010_s00430450* v_l76;
+    int v_l72_c;
+    int v_l68_y;
+    S2_00430450* v_l64_n;
+    int v_l60;
+    S2_00430450* v_l56_92;
+    unsigned char v_l49;
+    S2_00430450* v_l200;
+    S1_00430450* v_l196_62;
+    il2c_vc1_s00430450* v_l192_29;
+    int dead_2_17[2];
+    int dead_1[15];
+    S2_00430450* v_l204;
+    int v_l36 = g_015fd918;
+    v_l20_q = 0;
+    int n1 = 0;
+    v_l192_29 = (il2c_vc1_s00430450*)(int)SP::PropertyManager();
+    if (n1 != 0) {
+        v_l92_c = (S4_00430450*)n1;
+        n1 = 0;
+        v_l92_c->v1();
     }
-    GroupKey key0 = MakeGroupKey(baseKey, 0x29, 0);
-    GroupKey key1 = MakeGroupKey(baseKey, 0x29, 1);
-    GroupKey key2 = MakeGroupKey(baseKey, 0x29, 2);
-    LegacyTextureManager* pTexMgr = LegacyTextureManager::GetImpl();
-    GraphicsSystem_0067dda0();
-    GetUnusedManagerB();
-    Material* pMaterial = new ("Graphics", 0, 0, 0, 0) Material;
-    TextureHandle* tex0 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key0, 0);
-    pMaterial->SetTexture(0, tex0);
-    pMaterial->SetFilterA(0, 1);
-    pMaterial->SetFilterA(0, 1);
-    pMaterial->SetFilterB(0, 2);
-    pMaterial->SetFilterC(0, 2);
-    if (variant == 1) {
-        TextureHandle* tex1 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key1, 0);
-        pMaterial->SetTexture(1, tex1);
-        pMaterial->SetFilterA(1, 1);
-        pMaterial->SetFilterA(1, 1);
-        pMaterial->SetFilterB(1, 2);
-        pMaterial->SetFilterC(1, 2);
-        MaterialParams* pParams = new ("Graphics", 0, 0, 0, 0) MaterialParams;
-        pParams->flag = 0;
-        pParams->a = 60.0f;
-        pParams->b = 1.0f;
-        pParams->c = 1.0f;
-        pList->resize(2);
-        pList->mpBegin[0] = pMaterial;
-        pList->mpBegin[1] = pParams;
-    } else if (variant == 2) {
-        TextureHandle* tex1 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key1, 0);
-        TextureHandle* tex2 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key2, 0);
-        pMaterial->SetTexture(1, tex1);
-        pMaterial->SetTexture(2, tex2);
-        pMaterial->SetFilterA(1, 1);
-        pMaterial->SetFilterA(1, 1);
-        pMaterial->SetFilterB(1, 2);
-        pMaterial->SetFilterC(1, 2);
-        pMaterial->SetFilterA(2, 1);
-        pMaterial->SetFilterA(2, 1);
-        pMaterial->SetFilterB(2, 2);
-        pMaterial->SetFilterC(2, 2);
-        MaterialParams* pParams = new ("Graphics", 0, 0, 0, 0) MaterialParams;
-        pParams->flag = 1;
-        pParams->a = 60.0f;
-        pParams->b = 1.0f;
-        pParams->c = 1.0f;
-        pList->resize(2);
-        pList->mpBegin[0] = pMaterial;
-        pList->mpBegin[1] = pParams;
+    if ((unsigned char)v_l192_29->s11(instanceID, (*(int*)&baseKey), (int)&n1) != 0) {
+        v_l96_30 = (S4_00430450*)n1;
+        v_l49 = (int)TryGetUIntProperty((void*)v_l96_30, (uint32_t)80132668, (int*)(&v_l20_q));
+    }
+    v_l112_12 = (*(int*)&baseKey);
+    il2c_bf_8_8_s00430450(&v_l112_12, 41);
+    il2c_bf_0_8_s00430450(&v_l112_12, il2c_k_s00430450(0));
+    v_l24 = v_l112_12;
+    v_l116_32 = (*(int*)&baseKey);
+    il2c_bf_8_8_s00430450(&v_l116_32, 41);
+    il2c_bf_0_8_s00430450(&v_l116_32, il2c_k_s00430450(1));
+    int v_l8 = v_l116_32;
+    int n2 = (*(int*)&baseKey);
+    il2c_bf_8_8_s00430450(&n2, 41);
+    il2c_bf_0_8_s00430450(&n2, il2c_k_s00430450(2));
+    v_l40_w = n2;
+    v_l16_i = (int)SP::TextureManager();
+    r2 = (int)GraphicsSystem_0067dda0();
+    int r1 = (int)SP::GraphicsSystem();
+    v_l76 = (C_0040d010_s00430450*)(int)operator new[](112, (char const *)(R_s00430450::g_013eb8a4), 0, 0, (char const *)0, 0);
+    if (v_l76 != 0) {
+        v_l196_62 = (S1_00430450*)&((EffectObject_0077d710*)v_l76)->EffectObject_0077d710::EffectObject_0077d710();
     } else {
-        Material* tmp = pMaterial;
-        pList->push_back(tmp);
+        v_l196_62 = 0;
+    }
+    v_l44 = v_l196_62;
+    v_l12_40 = ((il2c_vc2_s00430450*)v_l16_i)->s8(instanceID, v_l24, 0);
+    v_l44->FUN_0077cb10(0, v_l12_40);
+    ((ShaderState*)v_l44)->setSlotU0(0, (char)1);
+    ((ShaderState*)v_l44)->setSlotU0(0, (char)1);
+    ((ShaderState*)v_l44)->setSlotU1(0, (char)2);
+    ((ShaderState*)v_l44)->setSlotV0(0, (char)2);
+    if (v_l20_q == 1) {
+        v_l60 = ((il2c_vc3_s00430450*)v_l16_i)->s8(instanceID, v_l8, 0);
+        v_l44->FUN_0077cb10(1, v_l60);
+        ((ShaderState*)v_l44)->setSlotU0(1, (char)1);
+        ((ShaderState*)v_l44)->setSlotU0(1, (char)1);
+        ((ShaderState*)v_l44)->setSlotU1(1, (char)2);
+        ((ShaderState*)v_l44)->setSlotV0(1, (char)2);
+        v_l80_d = (C_00432cf0_s00430450*)(int)operator new[](32, (char const *)(R_s00430450::g_013eb8a4), 0, 0, (char const *)0, 0);
+        if (v_l80_d != 0) {
+            v_l200 = (S2_00430450*)&((cMaterialInfoObj*)v_l80_d)->cMaterialInfoObj::cMaterialInfoObj();
+        } else {
+            v_l200 = 0;
+        }
+        v_l56_92 = v_l200;
+        v_l56_92->f_c = 0;
+        v_l56_92->f_10 = 60.0f;
+        v_l56_92->f_14 = 1.0f;
+        v_l56_92->f_18 = 1.0f;
+        ((eastl::vector_s004c_d1b0<void*>*)&(*(S3_00430450**)&pList)->f_8)->resize(2);
+        *(int*)((char*)(il2c_k_s00430450(0) << 2) + (*(S3_00430450**)&pList)->f_8) = (int)v_l44;
+        *(int*)((char*)(il2c_k_s00430450(1) << 2) + (*(S3_00430450**)&pList)->f_8) = (int)v_l56_92;
+    } else {
+        if (v_l20_q == 2) {
+            v_l72_c = ((il2c_vc4_s00430450*)v_l16_i)->s8(instanceID, v_l8, 0);
+            v_l68_y = ((il2c_vc5_s00430450*)v_l16_i)->s8(instanceID, v_l40_w, 0);
+            v_l44->FUN_0077cb10(1, v_l72_c);
+            v_l44->FUN_0077cb10(2, v_l68_y);
+            ((ShaderState*)v_l44)->setSlotU0(1, (char)1);
+            ((ShaderState*)v_l44)->setSlotU0(1, (char)1);
+            ((ShaderState*)v_l44)->setSlotU1(1, (char)2);
+            ((ShaderState*)v_l44)->setSlotV0(1, (char)2);
+            ((ShaderState*)v_l44)->setSlotU0(2, (char)1);
+            ((ShaderState*)v_l44)->setSlotU0(2, (char)1);
+            ((ShaderState*)v_l44)->setSlotU1(2, (char)2);
+            ((ShaderState*)v_l44)->setSlotV0(2, (char)2);
+            v_l84_i = (C_00432cf0_s00430450*)(int)operator new[](32, (char const *)(R_s00430450::g_013eb8a4), 0, 0, (char const *)0, 0);
+            if (v_l84_i != 0) {
+                v_l204 = (S2_00430450*)&((cMaterialInfoObj*)v_l84_i)->cMaterialInfoObj::cMaterialInfoObj();
+            } else {
+                v_l204 = 0;
+            }
+            v_l64_n = v_l204;
+            v_l64_n->f_c = 1;
+            v_l64_n->f_10 = 60.0f;
+            v_l64_n->f_14 = 1.0f;
+            v_l64_n->f_18 = 1.0f;
+            ((eastl::vector_s004c_d1b0<void*>*)&(*(S3_00430450**)&pList)->f_8)->resize(2);
+            *(int*)((char*)(il2c_k_s00430450(0) << 2) + (*(S3_00430450**)&pList)->f_8) = (int)v_l44;
+            *(int*)((char*)(il2c_k_s00430450(1) << 2) + (*(S3_00430450**)&pList)->f_8) = (int)v_l64_n;
+        } else {
+            v_l88 = (int)v_l44;
+            ((UIntVecOut*)&(*(S3_00430450**)&pList)->f_8)->push_back(*(const unsigned int*)&v_l88);
+        }
+    }
+    if (n1 != 0) {
+        ((il2c_w6_s00430450*)&n1)->c_s00430450();
     }
 }
+#pragma optimize("", on)
 
 
 static __forceinline void ReadRadiusProp(PropertyListPtr& pProps, uint32_t propId, float& radius) {
@@ -4522,7 +4753,7 @@ void BuildAbility(void* pOut, uint32_t instanceID, uint32_t propInstance, uint32
 {
     float rad = 25.0f;
     PropertyListPtr pProps;
-    if (PropManager::GetImpl()->GetPropertyList(propInstance, propGroup, pProps.Out())) {
+    if (((PropManager*)SP::PropertyManager())->GetPropertyList(propInstance, propGroup, pProps.Out())) {
         ReadRadiusProp(pProps, 0xf9efb9, rad);
     }
     float total = rad - rad / 5.0f;
@@ -4539,7 +4770,7 @@ void BuildAbility(void* pOut, uint32_t instanceID, uint32_t propInstance, uint32
     unsigned outer, nItems, j, itemVec;
     for (outer = 0, nItems = (unsigned)arr.size(); outer < nItems; ++outer) {
         for (j = 0, itemVec = (unsigned)arr[outer].size(); j < itemVec; ++j) {
-            handleVec.push_back(arr[outer][j]);
+            ((RefVector*)&handleVec)->push_back(*(const Ref*)&arr[outer][j]);
             CallRegisterHandle(handleVec.back(), 0x407dfddb);
         }
     }
@@ -4551,34 +4782,111 @@ void BuildAbility(void* pOut, uint32_t instanceID, uint32_t propInstance, uint32
 SimpleAbility::SimpleAbility()
 : mKind(4) {}
 
+#pragma optimize("y", off)
+struct il2c_vc0_s00430ca0 {
+    enum { il2c_ecxfirst_s00430ca0 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+};
+struct il2c_w0_s00430ca0 { il2c_vc0_s00430ca0* p; __forceinline void c_s00430ca0() { p->s8(); } };
+struct il2c_vc1_s00430ca0 {
+    enum { il2c_ecxfirst_s00430ca0 = 1 };
+    virtual void s0();
+};
+struct il2c_w1_s00430ca0 { il2c_vc1_s00430ca0* p; __forceinline void c_s00430ca0() { p->s0(); } };
+struct il2c_vc2_s00430ca0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00430ca0 {
+    enum { il2c_ecxfirst_s00430ca0 = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w3_s00430ca0 { il2c_vc3_s00430ca0* p; __forceinline void c_s00430ca0() { p->s1(); } };
+struct il2c_vc4_s00430ca0 {
+    enum { il2c_ecxfirst_s00430ca0 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9();
+};
+struct il2c_w4_s00430ca0 { il2c_vc4_s00430ca0* p; __forceinline int c_s00430ca0() { return p->s9(); } };
+extern "C" unsigned char g_013ebc6c[];
+extern "C" void __cdecl CompressImageToDXT(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00430ca0
 void BakeSpriteTextureMips(void* out, int level, int arg, BakeTarget* target)
 {
-    ServiceRef svc;
-    BakerRef baker;
-    int n, i;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l88;
+    int v_l84_i;
+    int v_l80_d;
+    int v_l76;
+    int v_l72_c;
+    int v_l68_y;
+    int v_l64_n;
+    int v_l60;
+    int v_l56_92;
+    int dead_0_12[3];
+    int v_l40_e;
+    int v_l36_i;
+    int v_l32;
     if (level >= 0) {
-        svc.Init(GetServiceHost());
-        svc.Begin();
-        baker.p = new ("Graphics/SpriteTextureMIPs", 0, 0, 0, 0) GraphicsBakeSprites();
-        if (baker.p) baker.AddRef();
-        ResolveSprites(out, baker.p, 0, 0);
-        target->resize(baker.p->size());
-        for (i = 0, n = target->size(); i < n; ++i) {
-            IRefCount** slot = target->at(i);
-            if (*slot) {
-                IRefCount* old = *slot;
-                *slot = 0;
-                old->Release();
-            }
-            BakeSpriteOne(*baker.p->at(i), slot, level, arg, 0, 0);
+        v_l28 = (int)SP::GetJobManager();
+        v_l8 = v_l28;
+        ((il2c_w0_s00430ca0*)&v_l8)->c_s00430ca0();
+        v_l24 = (int)operator new[](32, (char const *)g_013ebc6c, 0, 0, (char const *)0, 0);
+        if (v_l24 != 0) {
+            v_l32 = (int)&((BakeSprites*)v_l24)->BakeSprites::BakeSprites();
+        } else {
+            v_l32 = 0;
         }
-        if (baker.p) baker.Release();
-        svc.End();
+        v_l12_40 = v_l32;
+        if (v_l12_40 != 0) {
+            ((il2c_w1_s00430ca0*)&v_l12_40)->c_s00430ca0();
+        }
+        v_l80_d = v_l12_40;
+        if (v_l80_d != 0) {
+            v_l84_i = v_l80_d + 12;
+        } else {
+            v_l84_i = 0;
+        }
+        BuildMipmapChain((Img *)out, (VecDst *)v_l84_i, (void *)0, (ICom *)0);
+        v_l36_i = v_l12_40;
+        v_l40_e = v_l36_i + 12;
+        ((IPtrVec*)((int)target + 12))->resize((unsigned int)((int)(*(int*)((char*)v_l40_e + 4) - *(int*)(char*)v_l40_e) >> 2));
+        v_l20_q = 0;
+        v_l56_92 = (int)target + 12;
+        v_l16_i = (int)((int)(*(int*)((char*)v_l56_92 + 4) - *(int*)(char*)v_l56_92) >> 2);
+        for (; v_l20_q < v_l16_i; v_l20_q = v_l20_q + 1) {
+            v_l60 = (int)((int)target->begin + (v_l20_q << 2));
+            if (*(int*)(char*)v_l60 != 0) {
+                v_l64_n = *(int*)(char*)v_l60;
+                *(int*)(char*)v_l60 = 0;
+                ((il2c_vc2_s00430ca0*)v_l64_n)->s1();
+            }
+            v_l68_y = v_l12_40;
+            v_l72_c = (int)(*(int*)((char*)v_l68_y + 12) + (v_l20_q << 2));
+            v_l76 = *(int*)(char*)v_l72_c;
+            CompressImageToDXT(v_l76, v_l60, level, arg, 0, 0);
+        }
+        if (v_l12_40 != 0) {
+            ((il2c_w3_s00430ca0*)&v_l12_40)->c_s00430ca0();
+        }
+        ((il2c_w4_s00430ca0*)&v_l8)->c_s00430ca0();
     } else {
-        ResolveSprites(out, target, 0, 0);
+        if ((int)target != 0) {
+            v_l88 = (int)target + 12;
+        } else {
+            v_l88 = 0;
+        }
+        BuildMipmapChain((Img *)out, (VecDst *)v_l88, (void *)0, (ICom *)0);
     }
 }
+#pragma optimize("", on)
 
 // ---- 0x00430e70: four-direction impostor sprite bake (behavioural reconstruction) ----
 // Local stand-ins mirror match/slices/s00430e70; the suffix keeps them out of the headers' classes.
@@ -4600,25 +4908,22 @@ struct Transform_s00430e70 {                  // 0x38 bytes: flags, count, posit
     float basis[9];
     void Construct();                                   // 0x00409930
 };
-struct Mat33_s00430e70 {
-    float m[9];
-    void Set(float a, float b, float c, float d, float e, float f, float g, float h, float i);  // 0x00432c50
-};
+namespace m00432c50 { struct Mat33_s00430e70 { float m[9]; void Set(float, float, float, float, float, float, float, float, float); }; }  // 0x00432c50
+typedef m00432c50::Mat33_s00430e70 Mat33_s00430e70;
 struct Camera_s00430e70 {                     // cViewer, 0x178 bytes
     char data[0x178];
-    void Construct();                                   // 0x007c3f70
     bool Init(bool b);                                  // 0x007c4dd0
-    void SetTarget(void* t);                            // 0x007c3cb0
-    void SetRenderType(int type, int z);                // 0x007c3ce0
-    void SetBasis(Transform_s00430e70* xf);             // 0x007c4d00
-    void SetViewWindow(float a, float b);               // 0x007c5440
-    void SetNearClip(float f);                          // 0x007c4ba0
-    void SetFarClip(float f);                           // 0x007c4bc0
-    void SetViewport(int x, int y, int w, int h);       // 0x007c5310
-    bool Update();                                      // 0x007c4fd0
-    void Clear(unsigned flags);                         // 0x007c3c50
-    void FlushEnd();                                    // 0x007c3c10
-    void Destroy();                                     // 0x007c4000
+    __forceinline void SetTarget(void* t) { ((SP::cViewer*)this)->SetRaster((rw::graphics::Raster*)t); }                            // 0x007c3cb0
+    __forceinline void SetRenderType(int type, int z) { ((SP::cViewer*)this)->SetRenderType(type, z); }                // 0x007c3ce0
+    __forceinline void SetBasis(Transform_s00430e70* xf) { ((SP::cViewer*)this)->SetBasisPtr(xf); }             // 0x007c4d00
+    __forceinline void SetViewWindow(float a, float b) { ((SP::cViewer*)this)->SetOrthoView(a, b); }               // 0x007c5440
+    __forceinline void SetNearClip(float f) { ((SP::cViewer*)this)->SetNearClip(f); }                          // 0x007c4ba0
+    __forceinline void SetFarClip(float f) { ((SP::cViewer*)this)->SetFarClip(f); }                           // 0x007c4bc0
+    __forceinline void SetViewport(int x, int y, int w, int h) { ((SP::cViewer*)this)->SetViewport((unsigned short)x, (unsigned short)y, (unsigned short)w, (unsigned short)h); }       // 0x007c5310
+    __forceinline bool Update() { return ((SP::cViewer*)this)->BeginUpdate(); }                                      // 0x007c4fd0
+    __forceinline void Clear(unsigned flags) { ((SP::cViewer*)this)->Clear(flags); }                         // 0x007c3c50
+    __forceinline void FlushEnd() { ((SP::cViewer*)this)->EndUpdate(); }                                    // 0x007c3c10
+    __forceinline void Destroy() { ((SP::cViewer*)this)->~cViewer(); }                                     // 0x007c4000
 };
 struct DefaultsBlock_s00430e70 {
     char d[0x2c];
@@ -4630,24 +4935,19 @@ struct Variant_s00430e70 {                    // 0x14 bytes: payload, then flags
     uint16_t type;
     Variant_s00430e70* SetKeys(void* keys);             // 0x00422f40
     Variant_s00430e70* SetFloat(const float* f);        // 0x00428060
-    void Destruct(bool freeIt);                         // 0x0093db80
+    __forceinline void Destruct(bool freeIt) { ((EA::Variant*)this)->Destruct(freeIt); }                         // 0x0093db80
 };
+extern "C" void* Renderer_0067dd50();                                    // 0x0067dd50
+struct ImgVec; struct Owner;
+extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async) throw(...);  // 0x007b10d0
 extern "C++" {
-bool GetProperty_s00430e70(void* props, uint32_t id, ResourceKey_s00430e70* out);   // 0x006a1250
-void* GetRenderDevice_s00430e70();                                        // 0x0067dda0
-void* GetGraphicsManager_s00430e70();                                     // 0x0067dd50
-void* GetCompositor_s00430e70();                                          // 0x0067ddb0
-void* GetPropertyService_s00430e70();                                     // 0x0067dcd0
-void* GetMessageService_s00430e70();                                      // 0x0067dcc0
-float Vector3_MaxComponent_s00430e70(float* v);                           // 0x0041bf30
+float MaxComponent(const struct BoundsVec3* v);                          // 0x0041bf30
 void* NewSpriteTexture_s00430e70(int w, int h);                           // 0x004328d0
 void* NewBakeSprites_s00430e70();                                         // Graphics::BakeSprites::BakeSprites
 void SetSpriteParam_s00430e70(void* tex, float v, int z);                 // 0x011f0440
 void FinishBake_s00430e70(void* tex, float a, float b, void* sprites);    // 0x00430ca0
 void BeginRender_s00430e70();                                             // 0x007618e0
 void EndRender_s00430e70();                                               // 0x007c3ba0
-void* GetVariantKey_s00430e70(uint32_t id, int a, int b = 0);             // 0x006b1f90
-void RegisterSprite_s00430e70(void* sheet, void* key, void* variantKey);  // 0x007b10d0
 }
 #define VC0(o, off) ((void* (__thiscall *)(void*))VSLOT(o, off))(o)
 #define VC1(o, off, a) ((void* (__thiscall *)(void*, void*))VSLOT(o, off))(o, (void*)(a))
@@ -4661,7 +4961,7 @@ void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
 {
     ModelResource_s00430e70* model = 0;
     ResourceKey_s00430e70 key = {0, 0, 0};
-    if (GetProperty_s00430e70(props, 0xf9efbb, &key)) {
+    if (GetPropertyAsKey_006a1250(props, 0xf9efbb, (Key*)&key)) {
         ModelResource_s00430e70* m = (ModelResource_s00430e70*)VC3(resMgr, 0xc, key.instance, key.group, 0);
         if (m != model) {
             if (m) m->refCount++;
@@ -4676,7 +4976,7 @@ void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
     VC1(resMgr, 0x58, model);
 
     const int kLargeSize = 0x200, kSheetSize = 0x100;
-    void* dev = GetRenderDevice_s00430e70();
+    void* dev = GraphicsSystem_0067dda0();
     uint32_t desc0[2], desc1[2];
     VC7(dev, 0x10, desc0, kLargeSize, kLargeSize, 0x15, 0, 0x46c01b8f, 0);
     void* largeTarget = VC3(dev, 0x18, desc0[0], desc0[1], 0);
@@ -4689,18 +4989,18 @@ void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
     float ny = -model->boundsMin[1];
     ext[1] = model->boundsMax[1] > ny ? model->boundsMax[1] : ny;
     ext[2] = model->boundsMax[2] * 0.5f;
-    float radius = Vector3_MaxComponent_s00430e70(ext);
+    float radius = MaxComponent((const BoundsVec3*)ext);
     float orthoSize = radius * 2.0f;
 
     Camera_s00430e70 camera;
-    camera.Construct();
+    ((SP::cViewer*)&camera)->SP::cViewer::cViewer();
     camera.Init(false);
     BeginRender_s00430e70();
     camera.SetTarget(largeTarget);
     DefaultsBlock_s00430e70 defaults;
     defaults.Construct();
 
-    void* gfx = GetGraphicsManager_s00430e70();
+    void* gfx = Renderer_0067dd50();
     VC0(gfx, 0x88);
 
     void* textures[2] = {0, 0};
@@ -4727,7 +5027,7 @@ void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
         camera.SetViewport(0, 0, kLargeSize, kLargeSize);
         if (camera.Update()) { camera.Clear(7); camera.FlushEnd(); }
         VC0(resMgr, 0x13c);
-        void* comp = GetCompositor_s00430e70();
+        void* comp = SP::ThumbnailManager();
         VC4(comp, 0x58, &desc0, &desc1, 0, 0);
 
         textures[i] = NewSpriteTexture_s00430e70(kSheetSize, kSheetSize);
@@ -4766,13 +5066,13 @@ void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
     VC1(*(void**)model, 0x16c, 0);  // finish with the model
     model->Release();
     EndRender_s00430e70();
-    VC0(GetGraphicsManager_s00430e70(), 0x8c);
+    VC0(Renderer_0067dd50(), 0x8c);
 
     for (int i = 0; i < 2; ++i) {
         void* sA = sprites[i] ? (char*)sprites[i] + 0xc : 0;
-        RegisterSprite_s00430e70(sA, &keysA[i * 3], GetVariantKey_s00430e70(0x11ac1ac, 1));
+        SP_RegisterImagesAsTexture((ImgVec*)sA, (int*)&keysA[i * 3], (Owner*)SP_GetSaveArea(0x11ac1ac), true);
         void* sB = sprites2[i] ? (char*)sprites2[i] + 0xc : 0;
-        RegisterSprite_s00430e70(sB, &keysB[i * 3], GetVariantKey_s00430e70(0x11ac1ac, 1));
+        SP_RegisterImagesAsTexture((ImgVec*)sB, (int*)&keysB[i * 3], (Owner*)SP_GetSaveArea(0x11ac1ac), true);
     }
 
     Variant_s00430e70 variant;
@@ -4792,10 +5092,10 @@ void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
     VC2(props, 0x14, 0x4057881, &variant);
     if (variant.flags & 4) variant.Destruct(false);
 
-    void* propSvc = GetPropertyService_s00430e70();
-    VC3(propSvc, 0x20, props, 0, GetVariantKey_s00430e70(0x11ac1ac, 0));
+    void* propSvc = SP::ResourceManager();
+    VC3(propSvc, 0x20, props, 0, SP_GetSaveArea(0x11ac1ac));
     if (notifyTarget) {
-        void* msg = GetMessageService_s00430e70();
+        void* msg = SP::MessageServer();
         VC4(msg, 0x18, notifyTarget, 0, 0, 0);
     }
     for (int i = 1; i >= 0; --i) { if (sprites2[i]) VC0(sprites2[i], 4); }
@@ -4812,7 +5112,7 @@ void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
 #undef VC7
 
 // ---- 0x00432830: sprite-block initializer ----
-extern float g_Zero;   // 0x01485378
+extern const float g_zero;   // 0x01485378
 struct SpriteBlock {
     float f[5];
     int   i[6];
@@ -4822,7 +5122,7 @@ struct SpriteBlock {
 // @ 0x00432830
 SpriteBlock::SpriteBlock()
 {
-    f[0] = g_Zero; f[1] = g_Zero; f[2] = g_Zero; f[3] = g_Zero; f[4] = g_Zero;
+    f[0] = g_zero; f[1] = g_zero; f[2] = g_zero; f[3] = g_zero; f[4] = g_zero;
     i[0] = 0; i[1] = 0; i[2] = 0; i[3] = 0; i[4] = 0; i[5] = 0;
 }
 
@@ -4833,6 +5133,12 @@ SpriteBuffer_s004328d0::SpriteBuffer_s004328d0(int w, int h) : SpriteGrid_s00432
     int* p = DoAllocateSprites(w * h);
     mData = p;
     mState = 2;
+}
+
+// @ 0x00432940
+int SP::cResourceBase::GetRefCount()
+{
+    return _InterlockedExchangeAdd((volatile long*)&mRefCount.mValue, 0) >> 1;
 }
 
 // @ 0x00432960
@@ -4924,7 +5230,7 @@ void BuildKDTreeResource(void** dst, void* src)
             ~KDRef() { if (p) ((IRefCount*)p)->Release(); }
         } kd(new ("Graphics", 0, 0, 0, 0) KDTreeForeign(&local, 0));
 
-        RegisterKDTreeAsset(dst, kd.p, &local, 1, &local, 1, "RenderAsset/KDTree");
+        RegisterKDTreeAsset(dst, kd.p, &local, 1, (int)&local, 1, "RenderAsset/KDTree");
         SetCachingType(2, *dst);
     }
 }
@@ -5021,11 +5327,6 @@ bool BuildPartModelJob(void* out, void* res)
     return true;
 }
 
-struct PropertyListInitView {
-    char mPad[0x38];
-    PropertyListInitView();                        // 0x006a1c40
-    void SetParent(PropertyListInitView* parent);  // 0x006a1710
-};
 struct KeyVariant : Variant {
     void SetKey(const Key* k) throw();               // 0x00422f40
     __forceinline KeyVariant(const Key* k) { SetKey(k); }
@@ -5039,7 +5340,7 @@ bool RegisterModelResource(void* self, uint32_t id, uint32_t instance)
     key.mType = 0xe6bce5;
     key.mGroup = instance;
     AutoRef list;
-    void* pm = GetPropertyManager();
+    void* pm = SP::PropertyManager();
     if (list.p) {
         void* o = list.p;
         list.p = 0;
@@ -5047,14 +5348,14 @@ bool RegisterModelResource(void* self, uint32_t id, uint32_t instance)
     }
     if (!(char)vc3(pm, 0x2c, 0xf5895eae, 0x44a7f6af, (int)&list.p)) return false;
     if (!FUN_006acfe0(&key, self)) return false;
-    AutoRef plr(new ("Graphics", 0, 0, 0, 0) PropertyListInitView);
+    AutoRef plr(new ("Graphics", 0, 0, 0, 0) SP::cPropertyList);
     cPropertyList* pl = (cPropertyList*)plr.p;
-    ((PropertyListInitView*)plr.p)->SetParent((PropertyListInitView*)list.p);
+    ((SP::cPropertyList*)plr.p)->SetParent((SP::cPropertyList*)list.p);
     {
         KeyVariant v(&key);
         pl->SetProperty(0xf9efbb, v);
     }
-    vc3(GetPropertyManager(), 0x34, (int)pl, id, instance);
+    vc3(SP::PropertyManager(), 0x34, (int)pl, id, instance);
     return true;
 }
 
@@ -5077,32 +5378,66 @@ void RegisterGameModelWithBox(void* src, uint32_t id, uint32_t instance)
     RegisterModelResource(model, id, instance);
 }
 
-// @ 0x007545b0
-bool ModelPreloadState::OnKDTreeReady(cJob* job)
-{
-    int jobSlot = job->mSlot;
-    if (jobSlot == 0) {
-        if (mKDTree != 0) {
-            FUN_006acfe0((const Key*)((char*)this + 0xf4), mKDTree);
-            IRefCount** slot = (IRefCount**)&mModelResource->mKDTreeSource;
-            IRefCount* next = mKDTree;
-            IRefCount* prev = *slot;
-            if (next != prev) {
-                if (next != 0) next->AddRef();
-                *slot = next;
-                if (prev != 0) prev->Release();
+struct il2c_vc0_s007545b0 {
+    virtual void s0();
+};
+struct il2c_vc1_s007545b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_m1_007545b0 {
+    __forceinline void f_s007545b0(int t1004) {
+        int t1013;
+        int t1014;
+        int t1018;
+        int t1024;
+        t1013 = (int)(*(int*)((char*)(t1004) + 256));
+        t1014 = (int)(*(int*)((char*)((int)this)));
+        if (t1013 != t1014) {
+            if (t1013 != (int)0) {
+                t1018 = (int)(t1013);
+                ((il2c_vc0_s007545b0*)(t1018))->s0();
+            }
+            *(int*)((char*)((int)this)) = (int)(t1013);
+            if (t1014 != (int)0) {
+                t1024 = (int)(t1014);
+                ((il2c_vc1_s007545b0*)(t1024))->s1();
             }
         }
     }
-    return true;
+};
+struct il2c_m2_007545b0 {
+    __forceinline void f_s007545b0(int t1004) {
+        int t1005;
+        int t1012;
+        t1005 = (int)(*(int*)((char*)this));
+        if (t1005 != (int)0) {
+            FUN_006acfe0((const Key*)(t1004 + 244), (void*)t1005);
+            t1012 = (int)(*(int*)((char*)(t1004) + 68));
+            il2c_m1_007545b0* mp1 = (il2c_m1_007545b0*)(t1012 + (int)316);
+            mp1->f_s007545b0(t1004);
+        }
+    }
+};
+// @ 0x007545b0
+bool ModelPreloadState::OnKDTreeReady(cJob* job)
+{
+    bool t1030;
+    int t1001 = *(volatile int*)((char*)job + 28);
+    if (t1001 != 0) {
+        t1030 = true;
+        return t1030;
+    }
+    ((il2c_m2_007545b0*)((int)((int)this + 256)))->f_s007545b0((int)this);
+    t1030 = true;
+    return t1030;
 }
 
 // @ 0x00754620
 bool UnregisterModelById(uint32_t id, uint32_t instance)
 {
     EA::AutoRefCount<cPropertyList> list;
-    if (GetPropertyManager()->GetPropertyList(id, instance, list.AsPPTypeParam())) {
-        GetPropertyManager()->RemovePropertyList(list.mpObject);
+    if (SP::PropertyManager()->GetPropertyList(id, instance, list.AsPPTypeParam())) {
+        SP::PropertyManager()->RemovePropertyList(list.mpObject);
         Key k;
         k.mInstance = 0;
         k.mType = 0;
@@ -5131,10 +5466,11 @@ bool CreateModelInstanceJob::CreateJob(void* out)
     if (!mLoaded) return false;
     ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
     if (mKey.mType == 0xe6bce5) {
-        res.p->Attach(mLoaded);
+        void* const loaded = mLoaded;
+        res.p->Attach(loaded);
     } else if (mKey.mType == 0x2f4e681b) {
         void* obj = mLoaded;
-        if (!(m18 & 1) && GetRwModelAsGameMeshesNoCache(obj)) {
+        if (!(m18 & 1) && HasAnimatedMeshExport((SP::cArenaResource*)obj)) {
             void* x = CreateCPUBlendModel(obj);
             Key k = mKey;
             k.mType = 0xe6bce5;
@@ -5152,36 +5488,40 @@ bool CreateModelInstanceJob::CreateJob(void* out)
     return BuildPartModelJob(out, res.p);
 }
 
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
+#include "EA/AutoRefCount.h"
+
 // @ 0x00754960
 bool CreateModelInstanceImpl(Key* key, ModelResource** out, uint32_t flags)
 {
-    AutoRef ref;
-    void* mgr = SP::ResourceManager();
-    ref.reset();
-    if (!(char)vc6(mgr, 0x0c, (int)key, (int)&ref.p, 0, 0, 0, 0)) return false;
-    ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
-    if (key->mType == 0xe6bce5) {
-        res.p->Attach(ref.p);
-    } else if (key->mType == 0x2f4e681b) {
-        void* obj = ref.p;
-        if (!(flags & 1) && GetRwModelAsGameMeshesNoCache(obj)) {
-            void* x = CreateCPUBlendModel(obj);
-            Key k = *key;
-            k.mType = 0xe6bce5;
-            FUN_006acfe0(&k, x);
-            SetCachingType(2, obj);
-            SetCachingType(4, x);
-            res.p->Attach(x);
+    EA::AutoRefCount<EA::ResourceMan::Resource> ref;
+    if (SP::ResourceManager()->GetResource(*key, ref.AsPPTypeParam(), 0, 0, 0, 0)) {
+        ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
+        if (key->mType == 0xe6bce5) {
+            res.p->Attach(ref.get());
+        } else if (key->mType == 0x2f4e681b) {
+            void* obj = ref.get();
+            if (!(flags & 1) && HasAnimatedMeshExport((SP::cArenaResource*)obj)) {
+                void* x = CreateCPUBlendModel(obj);
+                Key k = *key;
+                k.mType = 0xe6bce5;
+                FUN_006acfe0(&k, x);
+                SetCachingType(2, obj);
+                SetCachingType(4, x);
+                res.p->Attach(x);
+            } else {
+                SetCachingType(4, obj);
+                if (!res.p->Load(obj)) return false;
+            }
         } else {
-            SetCachingType(4, obj);
-            if (!res.p->Load(obj)) return false;
+            return false;
         }
-    } else {
-        return false;
+        *out = res.p;
+        res.p->rc++;
+        return true;
     }
-    *out = res.p;
-    res.p->rc++;
-    return true;
+    return false;
 }
 
 // @ 0x00754ba0
@@ -5208,7 +5548,7 @@ bool ModelTextureBatch::ProcessSlot(cJob* job)
     uint32_t slot = job->mSlot;
     uint32_t n = (uint32_t)(mpEnd - mpBegin);
     if (slot < n) {
-        void* srv = GetTextureManager();
+        void* srv = SP::TextureManager();
         if (mTarget && srv && !(char)vc3(srv, 0x44, (int)mpBegin[slot], (int)mTarget, 1))
             return false;
         job->mSlot = slot + 1;
@@ -5350,11 +5690,9 @@ struct Slot8 {
 };
 extern char vtbl_job0[];      // 0x0140d9c4
 extern char vtbl_job4[];      // 0x0140d9c0
-extern char vtbl_jobbase0[];  // 0x013f1ab0
-extern char vtbl_jobbase4[];  // 0x013ef094
 struct JobBase0 {
     void* vt0;  // +0
-    JobBase0() { vt0 = vtbl_jobbase0; }
+    JobBase0() { vt0 = vtbl_cILayer; }
     ~JobBase0();
 };
 struct AtomicLong {
@@ -5363,7 +5701,7 @@ struct AtomicLong {
 };
 struct JobVt4 {
     void* vt4;  // +4
-    JobVt4() { vt4 = vtbl_jobbase4; }
+    JobVt4() { vt4 = kRefCountBaseVtbl; }
 };
 struct JobBase4 : JobVt4 {
     AtomicLong rc;  // +8
@@ -5447,6 +5785,19 @@ void CreateModelInstanceJob::LoadAsArenaJob(cJob* job)
     ((ModelJobExt*)job)->AddContinuation((void*)FUN_00754c10, this);
 }
 
+extern "C" const char g_013eb8a4[];   // 0x013eb8a4 "Graphics"
+
+// EASTL vector<GlyphInfo>::DoRealloc: allocate n elements and copy [first, last) into them.
+// @ 0x00754f80
+__declspec(noinline) GlyphInfo* GlyphVec::DoRealloc(unsigned n, GlyphInfo* first, GlyphInfo* last)
+{
+    extern VectorCopy::Iterator<GlyphInfo> __cdecl UninitializedCopy_0076ffd0(GlyphInfo*, GlyphInfo*, GlyphInfo*, VectorCopy::Tag); // 0x0076ffd0
+
+    GlyphInfo* const p = n ? (GlyphInfo*)::operator new(n * sizeof(GlyphInfo), g_013eb8a4, 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    UninitializedCopy_0076ffd0(first, last, p, VectorCopy::Tag());
+    return p;
+}
+
 // @ 0x007552e0
 GlyphVec& GlyphVec::Assign(const GlyphVec& x)
 {
@@ -5512,10 +5863,105 @@ void RefPtrVector::Resize(unsigned int newSize, int fillValue)
     mEnd = (int*)((char*)mEnd + ((endPtr - targetEnd) * -4));
 }
 
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
+void** CopyRefPtrRange(void** first, void** last, void** dest);         // 0x006f43e0
+void CollectTextures(void* model, void* textures, bool (*filter)(void*));   // 0x007140e0
+struct CountedTexture_007555d0 {                // SP::cTextureInstance: the count is at +8
+    void* mWords[2];
+    volatile long mnRefCount;
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    int Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+            _InterlockedIncrement(&mnRefCount);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+struct TextureRefPtr {                          // EA::AutoRefCount<SP::cTextureInstance>
+    CountedTexture_007555d0* mp;
+    TextureRefPtr(CountedTexture_007555d0* p) : mp(p) { if (mp) mp->AddRef(); }
+    TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) mp->AddRef(); }
+    ~TextureRefPtr() { if (mp) mp->Release(); }
+};
+struct RefPtrVec {                              // eastl::vector of them
+    TextureRefPtr* mpBegin;
+    TextureRefPtr* mpEnd;
+    TextureRefPtr* mpCapacity;
+    __declspec(noalias) void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
+    void push_back(const TextureRefPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TextureRefPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    TextureRefPtr* FindBefore(TextureRefPtr* last, void* texture) const
+    {
+        TextureRefPtr* const end = last;
+        TextureRefPtr* it = mpBegin;
+        while (it != end && it->mp != texture)
+            ++it;
+        return it;
+    }
+};
+struct FixedTextureVec {                        // eastl::fixed_vector of 16
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mAllocator[2];
+    int    mOwned;                              // the word before the elements: set when they are on the heap
+    void*  mBuffer[16];
+    FixedTextureVec() : mOwned(0) { mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
+    ~FixedTextureVec()
+    {
+        ((VecBase*)this)->DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void erase(void** first, void** last)
+    {
+        void** const newEnd = CopyRefPtrRange(last, mpEnd, first);
+        ((VecBase*)this)->DestroyRange(newEnd, mpEnd);
+        mpEnd -= last - first;
+    }
+};
+struct CachedModel_007555d0 {                   // cGameModelResource
+    char   pad000[0xf4];
+    void** mpMeshes;                            // +0xf4
+    void** mpMeshesEnd;                         // +0xf8
+    char   pad0fc[0x13c - 0xfc];
+    void*  mpCollision;                         // +0x13c
+};
+
 // @ 0x007555d0
-void ModelNoop(void* self)
+// Writes the model's collision tree, then gathers every texture its meshes use so ProcessSlot can cache them.
+bool ModelTextureBatch::CollectAndCache(cJob* job)
 {
-    (void)self;
+    CachedModel_007555d0* const model = mModel;
+    if (model->mpCollision) {
+        void* const target = mTarget;
+        if (!FUN_006b4b60(model->mpCollision, target, 0, 0))
+            return false;
+    }
+    FixedTextureVec textures;
+    for (int i = 0, n = (int)(model->mpMeshesEnd - model->mpMeshes); i < n; ++i) {
+        void* const mesh = model->mpMeshes[i];
+        if (mesh) {
+            textures.clear();
+            CollectTextures(mesh, &textures, 0);
+            for (void** it = textures.mpBegin; it != textures.mpEnd; ++it) {
+                CountedTexture_007555d0* const texture = (CountedTexture_007555d0*)*it;
+                if (((RefPtrVec&)mpBegin).FindBefore((TextureRefPtr*)mpEnd, texture) == (TextureRefPtr*)mpEnd)
+                    ((RefPtrVec&)mpBegin).push_back(TextureRefPtr(texture));
+            }
+        }
+    }
+    job->mSlot = 0;
+    return job->Continuation(FUN_00753fa0, this);
 }
 
 struct MeshRefVecOps {
@@ -5604,67 +6050,88 @@ char BuildAndRegisterGameModel(int a1, uint32_t id, uint32_t instance, void* ref
     return RegisterModelResource(obj, id, instance);
 }
 
-// temporary pointer list used while collecting textures (0x007559a0)
-struct PtrList_s007559a0 {
-    void* mItems[256];
-    int   mCount;
-    void init() { mCount = 0; }
-    bool contains(void* p) const {
-        for (int i = 0; i < mCount; i++) if (mItems[i] == p) return true;
-        return false;
-    }
-    void push(void* p) { if (mCount < 256) mItems[mCount++] = p; }
-};
-char FUN_006b2090(int, char);                    // 0x006b2090
-void FUN_007140e0(void*, void*, int);            // 0x007140e0
+struct IResProv;
+struct Key3;
+extern "C" char __cdecl WriteTextureAsyncFallback(void*, void*, IResProv*, Key3*) throw(...);  // 0x006b4b60
+void** CopyRefPtrRange(void** first, void** last, void** dest);   // 0x006f43e0
+struct S8 { void m4a0(int* position, int* value); };  // 0x006ec4a0 vector of pointers: insert, growing when full
+namespace SendSel { struct Target; bool __cdecl FreeTarget(Target* p, int flag); }  // 0x006b2090
+void CollectTextures(void*, void*, bool (*)(void*));   // 0x007140e0
 
+// Fixed vectors of the engine: a word of 0 in front of the inline buffer marks it as not allocated.
+template <typename T, int N> struct ScratchVector {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    int mAllocator[2];
+    int mBufferHeader;
+    char mBuffer[sizeof(T) * N];
+    ScratchVector() {
+        mBufferHeader = 0;
+        mpBegin = (T*)mBuffer; mpEnd = mpBegin;
+        mpCapacity = mpBegin + N;
+    }
+    ~ScratchVector() {
+        Destroy(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
+    void Destroy(SP::cTextureInstance**, SP::cTextureInstance**) {}
+    void Destroy(EA::AutoRefCount<SP::cTextureInstance>* first, EA::AutoRefCount<SP::cTextureInstance>* last) {
+        ((VecBase*)this)->DestroyRange((void**)first, (void**)last);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value) {
+        if (mpEnd < mpCapacity) { T* const slot = mpEnd++; if (slot) *slot = value; }
+        else ((S8*)this)->m4a0((int*)mpEnd, (int*)&value);
+    }
+    T* erase(T* first, T* last) {
+        T* const end = (T*)CopyRefPtrRange((void**)last, (void**)mpEnd, (void**)first);
+        Destroy(end, mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(begin(), end()); }
+    T* begin() { return mpBegin; } T* end() { return mpEnd; }
+};
+template <typename T> inline T* FindValue(T* first, T* last, const T& value) {
+    while (first != last && *first != value) ++first;
+    return first;
+}
+
+// Writes a game model and the textures its materials use to a database.
 // @ 0x007559a0
-char LoadModelTextureSlot(int param_1, int param_2, char param_3)
+bool WriteGameModel(SP::cGameModelResource* model, EA::ResourceMan::Database* database, bool async)
 {
-    char bOK = 1;
+    bool written = true;
     SP::ResourceManager();
-    if (*(int*)(param_1 + 0x13c) != 0) {
-        bOK = FUN_006b2090(*(int*)(param_1 + 0x13c), param_3) != 0;
-    }
-    PtrList_s007559a0 collected;
-    collected.init();
-    int n = (int)((*(int*)(param_1 + 0xf8) - *(int*)(param_1 + 0xf4)) >> 2);
-    for (int i = 0; i < n; i++) {
-        void* node = *(void**)(*(int*)(param_1 + 0xf4) + i * 4);
-        if (!node) continue;
-        PtrList_s007559a0 tmp;
-        tmp.init();
-        FUN_007140e0(node, &tmp, 0);
-        for (int j = 0; j < tmp.mCount; j++) {
-            if (!collected.contains(tmp.mItems[j])) collected.push(tmp.mItems[j]);
-        }
-    }
-    if (collected.mCount != 0) {
-        void* m = GetTextureManager();
-        if (m && param_2 != 0) {
-            for (int i = 0; i < collected.mCount; i++) {
-                if (bOK) {
-                    char c = ((char(__thiscall*)(void*, void*, void*, void*))VSLOT(m, 0x44))
-                                 (m, collected.mItems[i], (void*)param_2, (void*)param_3);
-                    if (c == 0) bOK = 0;
-                } else {
-                    bOK = 0;
-                }
+    if (model->mKDTreeSource)
+        written = written && ((bool (__cdecl*)(SP::cArenaResource*, bool))SendSel::FreeTarget)(model->mKDTreeSource, async);
+
+    ScratchVector<SP::cTextureInstance*, 16> textures;
+    ScratchVector<EA::AutoRefCount<SP::cTextureInstance>, 16> used;
+    for (int i = 0, n = model->mMaterialInfo.size(); i < n; ++i) {
+        SP::cMaterialInfo* const material = model->mMaterialInfo[i];
+        if (material) {
+            used.clear();
+            CollectTextures(material, &used, 0);
+            for (EA::AutoRefCount<SP::cTextureInstance>* it = used.begin(); it != used.end(); ++it) {
+                SP::cTextureInstance* const texture = *it;
+                if (FindValue<SP::cTextureInstance*>(textures.begin(), textures.end(), texture) == textures.end())
+                    textures.push_back(texture);
             }
         }
     }
-    char res = 0;
-    if (param_3 == 0) {
-        if (bOK) {
-            void* mgr = SP::ResourceManager();
-            res = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*))VSLOT(mgr, 0x20))
-                      (mgr, (void*)param_1, 0, (void*)param_2, 0, 0);
-            if (!res) res = 0;
+    if (!textures.empty()) {
+        SP::cITextureManager* const textureManager = (SP::cITextureManager*)SP::TextureManager();
+        if (database && textureManager) {
+            for (int i = 0, n = textures.size(); i < n; ++i)
+                written = written && textureManager->WriteTexture(textures.mpBegin[i], database, async);
         }
-    } else {
-        if (bOK) res = FUN_006b4b60((void*)param_1, (void*)param_2, 0, 0);
     }
-    return res;
+    if (async)
+        written = written && WriteTextureAsyncFallback(model, database, 0, 0);
+    else
+        written = written && SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource*)model, 0, database, 0, 0);
+    return written;
 }
 
 // @ 0x00755c80
@@ -5696,128 +6163,81 @@ void ModelMeshLoaderOwner::LoadMesh(void* arg)
     if (loader != 0) {
         int res = loader->QueryModel(0xe6bce5);
         if (res != 0) {
-            LoadModelTextureSlot(res, argVal, 1);
+            WriteGameModel((SP::cGameModelResource*)res, (EA::ResourceMan::Database*)argVal, true);
             return;
         }
     }
     FUN_006b4b60(loader, (void*)argVal, 0, 0);
 }
 
-// ---- 0x00756030: property-key scan / secondary dispatch ----
-void* GetManager_00756030();                    // 0x0067dd40
-char FUN_00755d40(int a, int b, char c);        // 0x00755d40
-typedef char (__cdecl *PFN_d40_00756030)(int, int, char);
-static inline char Call755d40(int a, int b, char c) {
-    return ((PFN_d40_00756030)FUN_00755d40)(a, b, c);
+void FUN_00755d40(int, int, char); // 0x00755d40
+
+static __forceinline char WriteModelResource(EA::ResourceMan::Resource* res, EA::ResourceMan::Database* context, char async)
+{
+    if (res) {
+        void* model = res->AsInterface((EA::COM::InterfaceId)0xe6bce5);
+        if (model)
+            return ((char (__cdecl*)(void*, EA::ResourceMan::Database*, char))WriteGameModel)(model, context, async);
+    }
+    if (async)
+        return WriteTextureAsyncFallback(res, context, 0, 0);
+    return SP::ResourceManager()->WriteResource(res, 0, context, 0, 0);
 }
-#define VTSLOT(p, off) ((*(void***)(p))[((off) / 4)])
 
 // @ 0x00756030
-char FUN_00756030(int param_1, int param_2)
+bool SaveModelResources(unsigned instance, unsigned group, EA::ResourceMan::Database* context, char async)
 {
-    void* mgr = GetManager_00756030();
-    int key[3];
-    key[0] = param_1;
-    key[1] = 0xb1b104;
-    key[2] = param_2;
-    void* holder = 0;
-    char ok = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
-                (mgr, (void*)key, &holder, 0, 0, 0, 0);
-    if (ok == 0) {
-        key[1] = 0xe6bce5;
-        if (holder) { void* p = holder; holder = 0; Release0(p); }
-        void* obj2 = 0;
-        char f2 = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
-                    (mgr, (void*)key, &obj2, 0, 0, 0, 0);
-        if (f2 != 0) {
-            char r = Call755d40((int)obj2, key[0], (char)key[1]);
-            if (obj2) Release0(obj2);
-            return r;
+    typedef EA::ResourceMan::Resource Resource;
+    // The out-of-line writer is declared void, but this caller consumes AL on return.
+    typedef bool (__cdecl *Writer)(int, int, char);
+    EA::ResourceMan::Manager* mgr = SP::ResourceManager();
+    Key key(instance, 0xb1b104, group);
+    EA::AutoRefCount<Resource> holder;
+    if (mgr->GetResource(key, holder.AsPPTypeParam(), 0, 0, 0, 0)) {
+        bool success = true;
+        Resource* props = holder.get();
+        Key model;
+        EA::AutoRefCount<Resource> current;
+        for (int i = 0; i < 4; ++i) {
+            if (GetPropertyAsKey_006a1250(props, i + 0xf9efbb, &model) &&
+                mgr->GetResource(model, current.AsPPTypeParam(), 0, 0, 0, 0))
+                success = ((Writer)FUN_00755d40)((int)current.get(), (int)context, async) && success;
         }
-        if (obj2) Release0(obj2);
-        return 0;
+        return WriteModelResource(holder.get(), context, async) && success;
     }
-    char state = 1;
-    char pc = (char)param_2;
-    void* cur = 0;
-    for (int i = 0; i < 4; i++) {
-        int key2[3];
-        if (GetPropertyAsKey_006a1250(holder, i + 0xf9efbb, (Key*)key2)) {
-            if (cur) { void* p = cur; cur = 0; Release0(p); }
-            char c = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
-                       (mgr, (void*)key2, &cur, 0, 0, 0, 0);
-            if (c != 0) {
-                char r = Call755d40((int)cur, param_1, pc);
-                if (r == 0 || state == 0) state = 0; else state = 1;
-            }
-        }
-    }
-    char fin;
-    bool dispatched = false;
-    if (holder) {
-        int r2 = ((ModelMeshLoader*)holder)->QueryModel(0xe6bce5);
-        if (r2 != 0) {
-            fin = LoadModelTextureSlot(r2, param_1, pc);
-            dispatched = true;
-        }
-    }
-    if (!dispatched) {
-        if (pc == 0) {
-            void* m2 = GetManager_00756030();
-            fin = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*))VTSLOT(m2, 0x20))
-                     (m2, (void*)holder, 0, (void*)param_1, 0, 0);
-        } else {
-            fin = FUN_006b4b60((void*)holder, (void*)key, 0, 0);
-        }
-    }
-    char out = (fin != 0 && state != 0) ? 1 : 0;
-    if (cur) Release0(cur);
-    if (holder) Release0(holder);
-    return out;
+    key.mType = 0xe6bce5;
+    if (mgr->GetResource(key, holder.AsPPTypeParam(), 0, 0, 0, 0))
+        return ((Writer)FUN_00755d40)((int)holder.get(), (int)context, async);
+    return false;
 }
-#undef VTSLOT
 
 // @ 0x00756280
-void BuildModelSlot(int* self, uint32_t value)
+// Gives every subset of a mesh one material: refills the mesh's array of material ids, or adds one.
+void RegisterHandle(HandleRef h, uint32_t id)
 {
-    int idx = FindMeshSlotIndex(self, 0x15, 0, 6, 8);
-    if (idx < 0) {
-        int n = GetMeshSlotCount(self, 8);
-        if (n == 0) {
-            int cnt = (*(int*)((char*)self + 0x34) - *(int*)((char*)self + 0x30)) / 0x14;
-            n = 0;
-            if (cnt > 0) {
-                int* p = (int*)(*(int*)((char*)self + 0x30) + 0x10);
-                do {
-                    if (n < *p) n = *p;
-                    p = (int*)((char*)p + 0x14);
-                    cnt--;
-                } while (cnt != 0);
-            }
-            n = n + 1;
-        }
-        MeshSlotHeader tmp;
-        tmp.a = 0x15; tmp.b = 0; tmp.c = 6; tmp.d = 8;
-        tmp.e = 0; tmp.base = 0; tmp.g = 0; tmp.stride = 0; tmp.p = 0;
-        AllocMeshSlotBuffer(n, 4, &tmp.e);
-        for (int i = 0; i < n; i++) {
-            uint32_t* elem = (uint32_t*)((char*)tmp.base + (uint32_t)tmp.stride * i);
-            *elem = value;
-        }
-        ((ModelJobExt*)((char*)self + 8))->PushElem20(&tmp);
-        if (tmp.p) tmp.p->Release();
+    SP::cMeshData* const mesh = (SP::cMeshData*)h.v;
+    const int slot = FindMeshSlotIndex(mesh, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
+    if (slot >= 0) {
+        const SP::cEltArrayRef old(mesh->EltArrayElts(slot));
+        IntVecObj* const values = new ("Graphics", 0, 0, 0, 0) IntVecObj(old.mNumElts, id);
+        ((ModelJobExt*)&mesh->EltArrayElts(slot))->AssignHandle(&values->GetView());
     } else {
-        char* rec = (char*)(*(int*)((char*)self + 8)) + idx * 0x20;
-        int f10 = *(int*)(rec + 0x10);
-        IRefCount* ref = *(IRefCount**)(rec + 0x1c);
-        if (ref) ref->AddRef();
-        uint32_t v = value;
-        IntVecObj* iv = new ("Graphics", 0, 0, 0, 0) IntVecObj(f10, (int const*)&v);
-        ModelSlotRecord buf;
-        ((ModelJobExt*)iv)->GetSlotHandle(&buf);
-        ((ModelJobExt*)(rec + 0x10))->AssignHandle(&buf);
-        if (buf.mpRef) buf.mpRef->Release();
-        if (ref) ref->Release();
+        int count = SP::GetEltCount(mesh, SP::kMDSubsetClass);
+        if (count == 0) {
+            int last = 0;
+            const int n = mesh->mPrimitives.size();
+            for (int i = 0; i < n; ++i) {
+                const SP::cMDPrimitive& primitive = mesh->Primitive(i);
+                if (primitive.mSubset > last)
+                    last = primitive.mSubset;
+            }
+            count = last + 1;
+        }
+        SP::cMDElementArray entry(SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
+        AllocMeshSlotBuffer(count, 4, &entry.mArray);
+        for (int i = 0; i < count; ++i)
+            *(uint32_t*)(entry.mArray.mData + entry.mArray.mEltStride * i) = id;
+        ((ModelJobExt*)&mesh->mEltArrays)->PushElem20(&entry);
     }
 }
 
@@ -5886,7 +6306,6 @@ struct IJobManager {
 };
 
 namespace SP {
-IJobManager* GetJobManager();
 }
 
 class X_7565a0 {
@@ -5903,7 +6322,7 @@ class X_7565a0 {
 bool X_7565a0::FUN_007564b0(cJobRef* out)
 {
   cJobRef job;
-  IJobManager* mgr = SP::GetJobManager();
+  IJobManager* mgr = (IJobManager*)SP::GetJobManager();
   if (!mgr->CreateJob((void**)job.Out())) {
     return false;
   }
@@ -6047,6 +6466,12 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
 // Declarations the functions below use (from _at_00750000.cpp).
 bool  FUN_00753fb0(cJob& job, void* data);
 
+struct AutoJobLock {
+  IJobManager* mpManager;
+  AutoJobLock(IJobManager* manager) : mpManager(manager) { mpManager->Lock(); }
+  ~AutoJobLock() { mpManager->Unlock(); }
+};
+
 struct CModelRegion {
   char pad_00[0x0c];
   int  mField0c;          // +0x0c
@@ -6057,8 +6482,7 @@ struct CModelRegion {
   char pad_28[0x0c];
   int  mSlotFlags;        // +0x34  (array, stride 4)
   char pad_38[0x0c];
-  void* mSlotJob;         // +0x44  (array of IObject*, stride 4)
-  char pad_48[0x0c];
+  int  mSlotSource[4];    // +0x44  (handed to StartModelBakeTask as the source object)
   char mMeshCtx;          // +0x54
   char pad_55[0x2f];      // -> +0x84
   void** mpPtr84;         // +0x84
@@ -6081,7 +6505,8 @@ struct CModelRegion {
   char mVecF4;            // +0xf4
   char pad_f5[0x0b];      // -> +0x100
   void* mp100;            // +0x100
-  void* mField108;        // +0x108
+  char pad_104[0x04];
+  int  mField108;         // +0x108
 
   bool FUN_00756a20(cJob* job);
   bool FUN_00756b50(cJob* job);
@@ -6093,21 +6518,18 @@ struct CModelRegion {
 bool CModelRegion::FUN_00756a20(cJob* job)
 {
   SP::ResourceManager();
-  int iVar1 = *(int*)((char*)this + 0x44 + job->mSlot * 4);
-  if (iVar1 == 0) return false;
-  IJobManager* mgr = SP::GetJobManager();
-  mgr->Lock();
-  cJobRef newJob;
-  bool c = StartModelBakeTask(iVar1, *(int*)((char*)this + 0x108), (JobRef*)&newJob);
-  if (!c) {
-    mgr->Unlock();
-    return false;
+  const int slot = job->mSlot;
+  const int source = mSlotSource[slot];
+  if (source != 0) {
+    AutoJobLock lock((IJobManager*)SP::GetJobManager());
+    cJobRef newJob;
+    if (!StartModelBakeTask(source, mField108, (JobRef*)&newJob))
+      return false;
+    newJob.p->Resume();
+    job->AddWeakDependency(newJob.p);
+    return job->Continuation(&FUN_00753fb0, this);
   }
-  newJob.p->Resume();
-  job->AddWeakDependency(newJob.p);
-  bool r = job->Continuation(&FUN_00753fb0, this);
-  mgr->Unlock();
-  return r;
+  return false;
 }
 
 // Declarations the functions below use (from _at_00750000.cpp).
@@ -6128,7 +6550,6 @@ struct Mesh_00756b50 {
     virtual ~Mesh_00756b50();
     AtomicCount_00756b50 mnRefCount;   // +0x04
     int mData[20];
-    Mesh_00756b50(const PartHolder* other);   // 0x0040f070
     __forceinline void AddRef() { mnRefCount.Increment(); }
     __forceinline void Release()
     {
@@ -6186,7 +6607,7 @@ bool CModelRegion::FUN_00756b50(cJob* job)
 {
     Region_00756b50& region = (Region_00756b50&)*this;
     const int slot = job->mSlot;
-    region.mpMesh[slot] = new ("Graphics") Mesh_00756b50(region.GetSource());
+    region.mpMesh[slot] = (Mesh_00756b50*)new ("Graphics", 0, 0, 0, 0) PartHolder(region.GetSource());
     const MeshOptions_00756b50 options = region.mOptions[slot];
     Mesh_00756b50* const mesh = region.mpMesh[slot].mpObject;
     if (options.mbFirst)
@@ -6256,13 +6677,13 @@ bool ModelRegionBuilder::BuildGameModel(cJob* job)
         void* cp = CopyRefPtr(end, end, begin);
         ((ModelJobExt*)&mi)->ReleaseAutoRefRangeExt(cp, mi.mpEnd);
         mi.mpEnd -= (end - begin);
-        ((ModelJobExt*)&obj.p->mMaterialInfo)->ResizeMeshRefVec(
+        ((RefPtrVector*)&obj.p->mMaterialInfo)->Resize(
             (unsigned int)((((int*)obj.p->mMeshes)[1] - ((int*)obj.p->mMeshes)[0]) >> 2),
             (int)&mField98);
     }
     if ((mSlotFlags[slot] & 2) == 0) {
-        if (mFieldC4 != 0) ((ModelJobExt*)&obj.p->mAnimSources)->AssignElem7c(mVecC8);
-        if (mFieldC5 != 0) ((ModelJobExt*)&obj.p->mBoneRanges)->AssignGlyphs(mGlyphDC);
+        if (mFieldC4 != 0) *(Vec<Tmp7c>*)&obj.p->mAnimSources = *(const Vec<Tmp7c>*)mVecC8;
+        if (mFieldC5 != 0) ((GlyphVec*)&obj.p->mBoneRanges)->Assign(*(const GlyphVec*)mGlyphDC);
     }
     IRefCount* old = mSlotModels[slot];
     if ((IRefCount*)obj.p != old) {
@@ -6280,19 +6701,19 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
 {
     AutoRefCountLocal<cPropertyList> list(listArg);
     if (!list.p) {
-        PropManager* pm = PropManager::GetImpl();
+        PropManager* pm = (PropManager*)SP::PropertyManager();
         pm->GetPropertyList(id3, id4, &list);
         if (!list.p) {
             list = (cPropertyList*)new ("Graphics", 0, 0, 0, 0) PLMem;
             AutoRefCountLocal<cPropertyList> parent(0);
-            if (PropManager::GetImpl()->GetPropertyList(0xabf001c6, 0x44a7f6af, &parent))
-                ((ModelJobExt*)list.p)->SetParent(parent.p);
-            ((EditorManager*)PropManager::GetImpl())->SetPropertyList(list.p, id3, id4);
+            if (((PropManager*)SP::PropertyManager())->GetPropertyList(0xabf001c6, 0x44a7f6af, &parent))
+                ((cPropertyList*)list.p)->SetParent((cPropertyList*)parent.p);
+            ((EditorManager*)SP::PropertyManager())->SetPropertyList(list.p, id3, id4);
         }
     }
 
     AutoRefCountLocal<MeshJobData> obj(new ("Graphics", 0, 0, 0, 0) MeshJobData);
-    ((ModelJobExt*)obj->mVec84)->AssignVecA(vecSrc);
+    *(RefVector*)obj->mVec84 = *(const RefVector*)vecSrc;
     {
         RCObj* old = obj->mp98;
         if (rc5 != old) {
@@ -6303,7 +6724,7 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
     }
     obj->mbB0 = false;
     if (vec6) {
-        ((ModelJobExt*)obj->mVec9c)->AssignVecA(vec6);
+        *(RefVector*)obj->mVec9c = *(const RefVector*)vec6;
         obj->mbB0 = true;
     }
     obj->mSub108 = arg10;
@@ -6319,11 +6740,11 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
         obj->mbF0 = false;
     }
     if (arg8) {
-        ((ModelJobExt*)obj->mVecC8)->AssignElem7c(arg8);
+        *(Vec<Tmp7c>*)obj->mVecC8 = *(const Vec<Tmp7c>*)arg8;
         obj->mbC4 = true;
     }
     if (arg9) {
-        ((ModelJobExt*)obj->mVecDc)->AssignGlyphs(arg9);
+        ((GlyphVec*)obj->mVecDc)->Assign(*(const GlyphVec*)arg9);
         obj->mbC5 = true;
     }
     obj->mId3 = id3;
@@ -6360,7 +6781,7 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
         }
     }
     if (!found) {
-        cPropertyList* appProps = g_AppProperties;
+        cPropertyList* appProps = (cPropertyList*)SP::sAppProperties;
         for (int i = 0; i < 4; ++i) {
             const Variant* prop3;
             if (appProps && appProps->GetProperty(0x2e765cf + i, &prop3) && prop3->mTypeId == Variant::kTypeFloat) {
@@ -6380,11 +6801,12 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
         }
     }
 
-    JobManagerLock jmLock(GetServiceHost());
+    JobManagerLock jmLock((Service*)SP::GetJobManager());
     Service* jm = jmLock.p;
     if (((cIJobManager*)jm)->CreateJob(pJob)) {
         ((ModelJobExt*)*pJob)->SetCallback(&kMeshJobCallbackMain, obj.p);
-        (*pJob)->mThreadAffinity = 0x80000000;
+        cJob* primary = *pJob;
+        primary->mThreadAffinity = 0x80000000;
         ((ModelJobExt*)*pJob)->SetExtra(obj.p);
         JobRef jobA;
         ((cIJobManager*)jm)->CreateJob(&jobA.p);
@@ -6409,9 +6831,9 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
                 ((ModelJobExt*)jobE.p)->SetCallback(&kMeshJobCallbackSlotA, obj.p);
                 jobE->mSlot = i;
                 jobE->mThreadAffinity = 0x80000000;
-                ((ModelJobExt*)jobE.p)->After(prev.p);
+                ((cJob*)jobE.p)->AddDependency(prev.p);
                 ((ModelJobExt*)jobE.p)->SetExtra(obj.p);
-                ((ModelJobExt*)jobE.p)->Submit();
+                ((SP::cJob*)jobE.p)->Resume();
                 prev = jobE;
             }
             if (obj->mSlotWeight[i] != 0.0f) {
@@ -6421,8 +6843,8 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
                     jobC->mSlot = 2;
                     jobC->mThreadAffinity = 0x80000000;
                     ((ModelJobExt*)jobC.p)->SetExtra(obj.p);
-                    ((ModelJobExt*)jobC.p)->After(prev.p);
-                    ((ModelJobExt*)jobC.p)->Submit();
+                    ((cJob*)jobC.p)->AddDependency(prev.p);
+                    ((SP::cJob*)jobC.p)->Resume();
                     prev = jobC;
                 }
                 JobRef jobF;
@@ -6431,8 +6853,8 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
                 jobF->mSlot = i;
                 jobF->mThreadAffinity = 1;
                 ((ModelJobExt*)jobF.p)->SetExtra(obj.p);
-                ((ModelJobExt*)jobF.p)->After(prev.p);
-                ((ModelJobExt*)jobF.p)->Submit();
+                ((cJob*)jobF.p)->AddDependency(prev.p);
+                ((SP::cJob*)jobF.p)->Resume();
                 prev = jobF;
                 if (i == 0 && obj->mbF0) {
                     ((cIJobManager*)jm)->CreateJob(&jobD);
@@ -6440,7 +6862,7 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
                     jobD->mSlot = 0;
                     jobD->mThreadAffinity = 0x80000000;
                     ((ModelJobExt*)jobD.p)->SetExtra(obj.p);
-                    ((ModelJobExt*)jobD.p)->After(prev.p);
+                    ((cJob*)jobD.p)->AddDependency(prev.p);
                     prev = jobD;
                 }
                 if (jobB.p) {
@@ -6450,24 +6872,24 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
                     jobG->mSlot = i;
                     jobG->mThreadAffinity = 1;
                     ((ModelJobExt*)jobG.p)->SetExtra(obj.p);
-                    ((ModelJobExt*)jobG.p)->After(prev.p);
-                    ((ModelJobExt*)jobG.p)->Submit();
-                    ((ModelJobExt*)jobB.p)->After(jobG.p);
+                    ((cJob*)jobG.p)->AddDependency(prev.p);
+                    ((SP::cJob*)jobG.p)->Resume();
+                    ((cJob*)jobB.p)->AddDependency(jobG.p);
                 }
-                ((ModelJobExt*)jobA.p)->After(prev.p);
+                ((cJob*)jobA.p)->AddDependency(prev.p);
             }
         } while (++i < 4);
         if (jobD.p) {
-            ((ModelJobExt*)jobD.p)->After(jobC.p);
-            ((ModelJobExt*)jobD.p)->Submit();
+            ((cJob*)jobD.p)->AddDependency(jobC.p);
+            ((SP::cJob*)jobD.p)->Resume();
         }
-        ((ModelJobExt*)jobA.p)->Submit();
+        ((SP::cJob*)jobA.p)->Resume();
         if (jobB.p) {
-            ((ModelJobExt*)jobB.p)->After(jobA.p);
-            ((ModelJobExt*)jobB.p)->Submit();
-            if (chain) ((ModelJobExt*)chain)->After(jobB.p);
+            ((cJob*)jobB.p)->AddDependency(jobA.p);
+            ((SP::cJob*)jobB.p)->Resume();
+            if (chain) ((cJob*)chain)->AddDependency(jobB.p);
         } else if (chain) {
-            ((ModelJobExt*)chain)->After(jobA.p);
+            ((cJob*)chain)->AddDependency(jobA.p);
         }
     }
     return true;
@@ -6517,11 +6939,10 @@ struct Arena_00757d20 {
 };
 
 // Declarations the functions below use (from _at_00750000.cpp).
-extern int g_vtbl_13ef094[];
 
 // @ 0x00757d10
 void __fastcall FUN_00757d10(int* self) {
-    self[1] = (int)g_vtbl_13ef094;
+    self[1] = (int)kRefCountBaseVtbl;
 }
 
 // @ 0x00757d20
@@ -6563,3 +6984,6 @@ __declspec(noinline) void ModelJobExt::ReleaseAutoRefRangeExt(void* first, void*
 
 // @ 0x01212740 __unwindfunclet$?CreateMeshBakeJobs@@YA_NPAPAVcJob@SP@@PAXIIPAURCObj@@1PAVcPropertyList@2@11PAUSub4@@PAVKey@ResourceMan@EA@@PAV12@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007573a0)
+
+// @ 0x01212620 __unwindfunclet$?RegisterHandle@@YAXUHandleRef@@I@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00756280)

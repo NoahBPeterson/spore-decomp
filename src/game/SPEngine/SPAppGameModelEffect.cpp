@@ -10,10 +10,12 @@
 #include "EA/Swarm/cEffectParams.h"
 #include "EA/Swarm/cTransform.h"
 #include "SP/cGameModelDescription.h"
+#include "SP/cIModelManager.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cMWModel.h"
 #include "SP/cMWPickInfo.h"
 #include "SP/cPropertyList.h"
+#include "cSPColorRGB.h"
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
 #include "cSPUIAnimator.h"
@@ -156,6 +158,7 @@ struct cSwarmTransform {  // size 0x38, POD-compatible with EA::Swarm::cTransfor
     cSwarmTransform(Zeroed) : mFlags(0), mModificationCount(0) {}
     cSwarmTransform& operator=(const cSwarmTransform& o)   // 0x00537dc0
     { *(cSPTransform*)this = *(const cSPTransform*)&o; return *this; }
+    void SetScale(float scale) { ++mModificationCount; mScale = scale; }
     void Concat(const cSwarmTransform& o)                  // 0x00537f40
     { ((EA::Swarm::cTransform*)this)->PreTransformBy(*(const EA::Swarm::cTransform*)&o); }
 };
@@ -234,10 +237,12 @@ struct GmeIComponent {
     ~GmeIComponent() {}
 };
 
-struct cSplitController {
+struct cSplitControllerPod {
     cSwarmTransform mLocalXform;        // +0x00
     cRetailEffectParams* mParams;       // +0x38
     GmeIComponent* mComponent;          // +0x3c
+};
+struct cSplitController : cSplitControllerPod {
     cSplitController(const cSplitController& o);  // 0x007d5300
     void* Init(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj);
     cSplitController& operator=(const cSplitController& o) {
@@ -356,6 +361,11 @@ struct ListVector {
     void DoInsertValues(cSplitInstanceList* position, size_type n, const cSplitInstanceList& value);  // 0x007d72e0
     void resize(size_type n);                                                                         // 0x007d7560
     void erase(cSplitInstanceList* first, cSplitInstanceList* last);                                  // 0x007d7280
+    void FUN_007d5360(cSplitInstanceList* first, cSplitInstanceList* last) throw();                   // 0x007d5360
+    __forceinline ~ListVector() {
+        FUN_007d5360(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
 };
 
 struct cSplitInstanceRef { int mSplitID; int mKey; };
@@ -364,6 +374,8 @@ struct cSplitManager : GmeRefCount {
     cSwarmTransform mComponentTransform;  // +0x08
     ListVector mSplitClientList;          // +0x40
     cSplitManager();                                                         // 0x007d5d50
+    // @ 0x007d62d0
+    // (compiler-generated scalar deleting destructor)
     void SetComponentTransform(const cSwarmTransform& t);                    // 0x007d4980
     cSplitInstanceRef* AddSplitInstance(cSplitInstanceRef* out, int index, int a, int b);  // 0x007d7640
 };
@@ -479,12 +491,14 @@ inline void CopyXformHead(cSwarmTransform& d, const cSwarmTransform& s) {
 __forceinline void CopyXformInlineR(cSwarmTransform& d, const cSwarmTransform& s, const Matrix33* sm) {
     CopyXformHead(d, s);
     struct Row { float x, y, z; };
-    Row r0, r1, r2;
+    Row r0;
     r0.x = sm->m[0]; r0.y = sm->m[1]; r0.z = sm->m[2];
-    r1.x = sm->m[3]; r1.y = sm->m[4]; r1.z = sm->m[5];
-    r2.x = sm->m[6]; r2.y = sm->m[7]; r2.z = sm->m[8];
     ((Row*)d.mRotation.m)[0] = r0;
+    Row r1;
+    r1.x = sm->m[3]; r1.y = sm->m[4]; r1.z = sm->m[5];
     ((Row*)d.mRotation.m)[1] = r1;
+    Row r2;
+    r2.x = sm->m[6]; r2.y = sm->m[7]; r2.z = sm->m[8];
     ((Row*)d.mRotation.m)[2] = r2;
 }
 __forceinline void CopyXformInline(cSwarmTransform& d, const cSwarmTransform& s) {
@@ -545,10 +559,10 @@ struct cMapResB : GmeEditorResBase, GmeRefCount {                  // 0x007d6440
 // the splitter object's vector of AutoRefCount<cEditorEvent> (members of eastl::vector, this = the vector)
 struct GmeRefVec {
     void push_back(GmeRefCount* const& ref);                       // 0x004e0e80
-    void DoInsertValue(void** pos, GmeRefCount* const& ref);       // 0x004e3260
+    __declspec(noalias) void DoInsertValue(void** pos, GmeRefCount* const& ref);  // 0x004e3260
 };
 struct cSafeDynamicKernelStorage { void* CreateRandomKernel(); };  // 0x007df780
-int   Sub_79ab90(int a, void* b, void* c, int d);
+int FUN_0079ab90(int kind, int type, int source, int value);        // 0x0079ab90
 Obj* (__cdecl* g_01675ef8)(int a, int b) = 0;                      // 0x01675ef8: creates a split component object
 struct EffectParamsHelper {
 };
@@ -582,30 +596,70 @@ void W_007d4660::FUN_007d4660() {
     if (p)
         p->Fwd_007d4660();
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
 
+struct il2c_vc0_s007d4670 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc1_s007d4670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc2_s007d4670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
 // @ 0x007d4670
 void cGameModelEffect::Stop(void* arg)
 {
-    if (mActive) {
-        mActive = false;
-        unsigned n = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
-        for (unsigned i = 0; i < n; ++i) {
-            GmeIComponent* c = mSplitControllers.mpBegin[i].mComponent;
-            ((void (__thiscall*)(GmeIComponent*, void*))(*(void***)c)[0xc / 4])(c, arg);
+    int v_l24[6];
+    int t1002 = (int)this;
+    if (*(unsigned char*)((char*)t1002 + 20) != 0) {
+        *(unsigned char*)((char*)t1002 + 20) = 0;
+        int * lq1 = (int*)((char*)t1002 + 176);
+        int t1005 = (int)*lq1 - *(int*)((char*)t1002 + 172) >> 6;
+        if ((unsigned int)t1005 > 0) {
+            int t1010 = 0;
+            int t1011 = t1005;
+            do {
+                ((il2c_vc0_s007d4670*)*(int*)((char*)t1010 + *(int*)((char*)t1002 + 172) + 60))->s3((int)arg);
+                t1010 = t1010 + 64;
+                t1011 = t1011 - 1;
+            } while (t1011 != 0);
         }
-        cMWModel* p = mGameModel.mpObject;
-        if (p && p->mRefCount < 2) {
-            cIModelWorld* world = p->mWorld;
-            ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)world)[0x16c / 4])(world, p, 0);
+        if (*(int*)((char*)t1002 + 56) != 0) {
+            if (*(int*)((char*)*(int*)((char*)t1002 + 56) + 64) <= 1) {
+                ((il2c_vc1_s007d4670*)*(int*)(char*)*(int*)((char*)t1002 + 56))->s91(*(int*)((char*)t1002 + 56), 0);
+            }
         }
-        if ((mDesc->mFlags >> 2) & 1) {
-            EA::Messaging::Server* const pServer = EA::Messaging::GetServer();
-            if (pServer) {
-                cEffectMessage msg;
-                msg.mpSource = p;
-                msg.mEventType = 0;
-                msg.mKey = 0;
-                pServer->MessageSend(mDesc->mMessageId, &msg, 0);
+        if ((unsigned char)((unsigned char)(int)((unsigned int)*(int*)((char*)*(int*)((char*)t1002 + 12) + 12) >> 2) & (unsigned char)1) != (unsigned char)0) {
+            int t1032 = (int)EA::Messaging::GetServer();
+            int t1035 = 0;
+            if (t1032 != t1035) {
+                v_l24[4] = t1035;
+                v_l24[2] = t1035;
+                v_l24[0] = *(int*)((char*)t1002 + 56);
+                ((il2c_vc2_s007d4670*)t1032)->s5(*(int*)((char*)*(int*)((char*)t1002 + 12) + 136), (int)&v_l24, t1035);
             }
         }
     }
@@ -1012,24 +1066,42 @@ Elem40::Elem40(const Elem40& o)
     if (p) p->AddRef();
 }
 
+// The element as eastl's uninitialized copy constructs it: 0x007d5300's copy constructor expanded in place.
+struct cSplitControllerCopy : cSplitControllerPod {
+    static void* operator new(size_t, void* p) throw() { return p; }
+    static void operator delete(void*, void*) throw() {}
+    __forceinline cSplitControllerCopy(const cSplitController& o) {
+        struct Row { float x, y, z; };
+        CopyXformHead(mLocalXform, o.mLocalXform);
+        {
+            Row r;
+            r.x = o.mLocalXform.mRotation.m[0]; r.y = o.mLocalXform.mRotation.m[1]; r.z = o.mLocalXform.mRotation.m[2];
+            ((Row*)mLocalXform.mRotation.m)[0] = r;
+        }
+        {
+            Row r;
+            const float* from = o.mLocalXform.mRotation.m + 3;   // a row pointer here and below: it picks the address the loop steps
+            r.x = from[0]; r.y = from[1]; r.z = from[2];
+            ((Row*)mLocalXform.mRotation.m)[1] = r;
+        }
+        {
+            Row r;
+            const float* from = o.mLocalXform.mRotation.m + 6;
+            r.x = from[0]; r.y = from[1]; r.z = from[2];
+            float* to = mLocalXform.mRotation.m + 6;
+            *(Row*)to = r;
+        }
+        mParams = o.mParams;
+        mComponent = o.mComponent;
+        if (mComponent) mComponent->AddRef();
+    }
+};
+
 // @ 0x007d53a0
 cSplitController* CopyElemRange40(const cSplitController* first, const cSplitController* last, cSplitController* dst)
 {
-    while (first != last) {
-        dst->mLocalXform.mFlags = first->mLocalXform.mFlags;
-        dst->mLocalXform.mModificationCount = first->mLocalXform.mModificationCount;
-        dst->mLocalXform.mTranslation[0] = first->mLocalXform.mTranslation[0];
-        dst->mLocalXform.mTranslation[1] = first->mLocalXform.mTranslation[1];
-        dst->mLocalXform.mTranslation[2] = first->mLocalXform.mTranslation[2];
-        dst->mLocalXform.mScale = first->mLocalXform.mScale;
-        dst->mLocalXform.mRotation = first->mLocalXform.mRotation;
-        dst->mParams = first->mParams;
-        GmeIComponent* p = first->mComponent;
-        dst->mComponent = p;
-        if (p) p->AddRef();
-        ++first;
-        ++dst;
-    }
+    for (; first != last; ++first, ++dst)
+        new (dst) cSplitControllerCopy(*first);
     return dst;
 }
 
@@ -1071,16 +1143,15 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
 {
     cSwarmTransform xf;
     if (mSplitManager.mpObject) {
-        const Matrix33* srot = &source.mRotation;
         CopyXformHead(xf, source);
-        xf.mRotation.Assign(srot);
+        xf.mRotation.Assign(&source.mRotation);
         xf.mScale = mGameModelScale * xf.mScale;
         xf.mFlags |= 1;
         xf.mModificationCount += 1;
         mSplitManager.mpObject->SetComponentTransform(xf);
         unsigned n = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
         for (unsigned i = 0; i < n; ++i) {
-            CopyXformInlineR(xf, source, srot);
+            CopyXformInlineR(xf, source, &source.mRotation);
             xf.Concat(mSplitControllers.mpBegin[i].mLocalXform);
             xf.mScale = mGameModelScale * xf.mScale;
             xf.mFlags |= 1;
@@ -1417,8 +1488,11 @@ struct SplitIterator_007d67e0 {
     }
     bool operator!=(const SplitIterator_007d67e0& other) const { return mpItem != other.mpItem; }
 };
+struct NotTrivialTag_s007d72e0 {};
+
 // @ 0x007d67e0
-SplitIterator_007d67e0 CopyConstruct_007d67e0(SplitIterator_007d67e0 first, SplitIterator_007d67e0 last, SplitIterator_007d67e0 dest)
+SplitIterator_007d67e0 CopyConstruct_007d67e0(SplitIterator_007d67e0 first, SplitIterator_007d67e0 last, SplitIterator_007d67e0 dest,
+                                              NotTrivialTag_s007d72e0 tag)   // unused, EASTL's overload tag
 {
     SplitIterator_007d67e0 current(dest);
     for (; first != last; ++first, ++current)
@@ -1545,20 +1619,6 @@ SplitList_007d69f0* CopyConstruct_007d69f0(const SplitList_007d69f0* first, cons
     return dest;
 }
 
-// the list vector's names for the three copy helpers above
-static __forceinline void CopyConstructToPtr(cSplitInstanceList** pDest, const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
-{
-    *(SplitIterator_007d67e0*)pDest = CopyConstruct_007d67e0(SplitIterator_007d67e0((SplitList_007d67e0*)first),
-        SplitIterator_007d67e0((SplitList_007d67e0*)last), SplitIterator_007d67e0((SplitList_007d67e0*)dest));
-}
-static __forceinline void FillConstructN(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value)
-{
-    FillConstruct_007d68f0(SplitIterator_007d68f0((SplitList_007d68f0*)dest), n, *(const SplitList_007d68f0*)value);
-}
-static __forceinline cSplitInstanceList* CopyConstructRange(const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
-{
-    return (cSplitInstanceList*)CopyConstruct_007d69f0((const SplitList_007d69f0*)first, (const SplitList_007d69f0*)last, (SplitList_007d69f0*)dest);
-}
 
 typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
 struct FloatVec_s007d_67e0 { FloatVec mValues; float* mpCapacity; int mAlloc; };  // eastl vector<float>::operator=
@@ -1589,20 +1649,55 @@ struct cEffectParams_s007d_67e0 {                    // retail size 0xd8 (dev PD
     AutoRefCountIUnknown mUnknownParams[9]; // +0xb4
     cEffectParams_s007d_67e0& operator=(const cEffectParams_s007d_67e0& x);
 };
+struct il2c_vc0_s007d6b00 {
+    virtual void s0();
+};
+struct il2c_vc1_s007d6b00 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x007d6b00
 __declspec(noinline)
 cEffectParams_s007d_67e0& cEffectParams_s007d_67e0::operator=(const cEffectParams_s007d_67e0& x)
 {
-    for (int i = 0; i < 25; ++i)
-        mFloatParams[i] = x.mFloatParams[i];
-    mFloatParamStorage.mValues = x.mFloatParamStorage.mValues;
-    for (int i = 0; i < 9; ++i)
-        mIntParams[i] = x.mIntParams[i];
-    mUnk9c = x.mUnk9c;
-    mIntParamStorage.mValues = x.mIntParamStorage.mValues;
-    for (int i = 0; i < 9; ++i)
-        mUnknownParams[i] = x.mUnknownParams[i];
-    return *this;
+    int t1006 = (int)this;
+    int t1009 = t1006;
+    int t12 = (int)((int)&x) - t1006;
+    int t1010 = 25;
+    do {
+        *(int*)t1009 = *(int*)((char*)t1009 + t12);
+        t1009 = t1009 + 4;
+        t1010 = t1010 - 1;
+    } while (t1010 != 0);
+    ((FloatVec*)(t1006 + 100))->operator=(*(FloatVec const*)((int)((int)&x) + 100));
+    *(int*)((char*)t1006 + 120) = *(int*)((char*)((int)((int)&x)) + 120);
+    *(int*)((char*)t1006 + 124) = *(int*)((char*)((int)((int)&x)) + 124);
+    *(int*)((char*)t1006 + 128) = *(int*)((char*)((int)((int)&x)) + 128);
+    *(int*)((char*)t1006 + 132) = *(int*)((char*)((int)((int)&x)) + 132);
+    *(int*)((char*)t1006 + 136) = *(int*)((char*)((int)((int)&x)) + 136);
+    *(int*)((char*)t1006 + 140) = *(int*)((char*)((int)((int)&x)) + 140);
+    *(int*)((char*)t1006 + 144) = *(int*)((char*)((int)((int)&x)) + 144);
+    *(int*)((char*)t1006 + 148) = *(int*)((char*)((int)((int)&x)) + 148);
+    *(int*)((char*)t1006 + 152) = *(int*)((char*)((int)((int)&x)) + 152);
+    *(int*)((char*)t1006 + 156) = *(int*)((char*)((int)((int)&x)) + 156);
+    ((FloatVec*)(t1006 + 160))->operator=(*(FloatVec const*)((int)((int)&x) + 160));
+    int t1032 = t1006 + 180;
+    int t13 = 9;
+    do {
+        int t1033 = *(int*)((char*)t1032 + t12);
+        int t1034 = *(int*)t1032;
+        if (t1033 != t1034) {
+            if (t1033 != 0) {
+                ((il2c_vc0_s007d6b00*)t1033)->s0();
+            }
+            *(int*)t1032 = t1033;
+            if (t1034 != 0) {
+                ((il2c_vc1_s007d6b00*)t1034)->s1();
+            }
+        }
+        t1032 = t1032 + 4;
+        t13 = t13 - 1;
+    } while (t13 != 0);
+    return *(cEffectParams_s007d_67e0*)t1006;
 }
 
 using EA::Random::RandomLinearCongruential;
@@ -1841,46 +1936,92 @@ void AssignValueRange(cSplitInstanceList* first, cSplitInstanceList* last, const
     }
 }
 
+// eastl::DoInsertValues for the split-instance list vector, with the helpers above called as the template calls them (each
+// takes the unused tag of EASTL's non-trivial overloads).
+typedef void (*DestroyFn_s007d72e0)(cSplitInstanceList* first, cSplitInstanceList* last, cSplitInstanceList* dest);
+typedef void (*UninitFillFn_s007d72e0)(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value,
+                                       NotTrivialTag_s007d72e0 tag);
+
+// The list element as the inserted temporary is built and destroyed: its vector is copy-constructed out of line.
+struct SplitItems_s007d72e0 : Vec78 {
+    int mAlloc2;
+    SplitItems_s007d72e0(const SplitItems_s007d72e0& x) : Vec78(x) {}
+    ~SplitItems_s007d72e0() {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+struct SplitElement_s007d72e0 {
+    int m00;
+    SplitItems_s007d72e0 mItems;
+    int m18;
+};
+
+static __forceinline cSplitInstanceList* UninitializedCopy_s007d72e0(cSplitInstanceList* first, cSplitInstanceList* last,
+                                                                     cSplitInstanceList* dest)
+{
+    NotTrivialTag_s007d72e0 tag;
+    const SplitIterator_007d67e0 it(CopyConstruct_007d67e0(SplitIterator_007d67e0((SplitList_007d67e0*)first),
+        SplitIterator_007d67e0((SplitList_007d67e0*)last), SplitIterator_007d67e0((SplitList_007d67e0*)dest), tag));
+    return (cSplitInstanceList*)it.mpItem;
+}
+static __forceinline void UninitializedFillN_s007d72e0(cSplitInstanceList* dest, size_type n,
+                                                       const cSplitInstanceList* value)
+{
+    NotTrivialTag_s007d72e0 tag;
+    ((UninitFillFn_s007d72e0)FillConstruct_007d68f0)(dest, n, value, tag);
+}
+static __forceinline cSplitInstanceList* UninitializedMovePtr_s007d72e0(cSplitInstanceList* first, cSplitInstanceList* last,
+                                                                        cSplitInstanceList* dest)
+{
+    cSplitInstanceList* const pResult = (cSplitInstanceList*)CopyConstruct_007d69f0(
+        (const SplitList_007d69f0*)first, (const SplitList_007d69f0*)last, (SplitList_007d69f0*)dest);
+    // the destroy of the moved range is called with the destination too
+    ((DestroyFn_s007d72e0)DestroyElementRange)(first, last, dest);
+    return pResult;
+}
+static __forceinline void DoInsertValues_s007d72e0(ListVector* self, cSplitInstanceList* position, size_type n,
+                                                   const cSplitInstanceList& value)
+{
+    if (n <= (size_type)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const SplitElement_s007d72e0 temp = *(const SplitElement_s007d72e0*)&value;
+            const size_type nExtra = (size_type)(self->mpEnd - position);
+            cSplitInstanceList* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy_s007d72e0(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyAssignBackward(position, pEnd - n, pEnd);
+                AssignValueRange(position, position + n, (const cSplitInstanceList*)&temp);
+            } else {
+                UninitializedFillN_s007d72e0(pEnd, n - nExtra, (const cSplitInstanceList*)&temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy_s007d72e0(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                AssignValueRange(position, pEnd, (const cSplitInstanceList*)&temp);
+            }
+        }
+    } else {
+        const size_type nPreviousSize = (size_type)(self->mpEnd - self->mpBegin);
+        const size_type nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const size_type nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        cSplitInstanceList* const pNewData = nNewSize ? (cSplitInstanceList*)operator new[](
+            nNewSize * sizeof(cSplitInstanceList), ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
+        cSplitInstanceList* pNewEnd = UninitializedMovePtr_s007d72e0(self->mpBegin, position, pNewData);
+        UninitializedFillN_s007d72e0(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr_s007d72e0(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x007d72e0
 void ListVector::DoInsertValues(cSplitInstanceList* position, size_type n, const cSplitInstanceList& value)
 {
-    if (n > (size_type)(mpCapacity - mpEnd)) {
-        const size_type nPrevSize = (size_type)(mpEnd - mpBegin);
-        size_type nNewCapacity = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const size_type nNewSize = nPrevSize + n;
-        if (nNewSize > nNewCapacity)
-            nNewCapacity = nNewSize;
-        cSplitInstanceList* pNewData = (cSplitInstanceList*)
-            operator new[](nNewCapacity * sizeof(cSplitInstanceList), ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        cSplitInstanceList* pNewEnd = CopyConstructRange(mpBegin, position, pNewData);
-        FillConstructN(pNewEnd, n, &value);
-        cSplitInstanceList* pNewEnd2 = CopyConstructRange(position, mpEnd, pNewEnd + n);
-        DestroyElementRange((cElement*)mpBegin, (cElement*)position);
-        DestroyElementRange((cElement*)position, (cElement*)mpEnd);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd2;
-        mpCapacity = pNewData + nNewCapacity;
-    } else if (n != 0) {
-        cSplitInstanceList tmp(value);
-        const size_type nElemsAfter = (size_type)(mpEnd - position);
-        if (n < nElemsAfter) {
-            cSplitInstanceList* pOldEnd = mpEnd;
-            cSplitInstanceList* pSplit = mpEnd - n;
-            CopyConstructToPtr(&pOldEnd, pSplit, mpEnd, mpEnd);
-            mpEnd = mpEnd + n;
-            CopyAssignBackward(position, pSplit, pOldEnd);
-            AssignValueRange(position, position + n, &tmp);
-        } else {
-            FillConstructN(mpEnd, n - nElemsAfter, &tmp);
-            cSplitInstanceList* pOldEnd = mpEnd;
-            mpEnd = mpEnd + (n - nElemsAfter);
-            CopyConstructToPtr(&pOldEnd, position, pOldEnd, mpEnd);
-            mpEnd = mpEnd + nElemsAfter;
-            AssignValueRange(position, pOldEnd, &tmp);
-        }
-    }
+    DoInsertValues_s007d72e0(this, position, n, value);
 }
 
 // eastl::vector<cSplitInstanceList>::resize: DoInsertValues(mpEnd, n - size(), value_type()) or erase.
@@ -1976,79 +2117,76 @@ bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int inde
     return true;
 }
 
+struct SplitterObject : GmeRefCount {
+    int AddRef() { return mnRefCount += 1; }
+    void Release() { ReleaseRef(this); }
+};
+typedef EA::AutoRefCount<SplitterObject> SplitterRef;
+struct SplitterVector {                               // eastl::vector of references
+    SplitterRef* mpBegin; SplitterRef* mpEnd; SplitterRef* mpCapacity; int mAllocator[2];
+    SplitterVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void push_back(const SplitterRef& splitter) {
+        if (mpEnd < mpCapacity) {
+            SplitterRef* const slot = mpEnd++;
+            if (slot) new (slot) SplitterRef(splitter);
+        } else {
+            ((GmeRefVec*)this)->DoInsertValue((void**)mpEnd, *(GmeRefCount* const*)&splitter);
+        }
+    }
+};
+struct cModelSplitters : cMapResABase, SplitterVector {};   // 0x20 bytes, vtable 0x013ebc50, vector at +0x0c
+
+// Splits the model into one part per splitter of the description and hands the parts to the split controllers.
 // @ 0x007d7a10
 void cGameModelEffect::Init(int a, void* desc, int value)
 {
-    if (mDesc->mCmdBegin != mDesc->mCmdEnd) {
-        GmeRefCount* holder = (GmeRefCount*)operator new[](0x20, ALLOC_NAME, 0, 0, 0, 0);
-        if (holder != 0) {
-            holder->mnRefCount = 0;
-            ((int*)holder)[2] = 4;
-            ((int*)holder)[3] = 0;
-            ((int*)holder)[4] = 0;
-            ((int*)holder)[5] = 0;
-            *(void**)holder = (void*)0x013ebc50;
+    typedef SP::cGameModelDescription Description;
+    int* ids;
+    int count;
+    if (!((const Description*)mDesc)->mModelSplitters.empty()) {
+        void* const memory = operator new[](sizeof(cModelSplitters), ALLOC_NAME, 0, 0, 0, 0);
+        GmeRefCount* const splitters = memory ? new (memory) cModelSplitters : 0;
+        if (splitters != mModelSplitter.mpObject) {
+            GmeRefCount* const old = mModelSplitter.mpObject;
+            if (splitters) ++splitters->mnRefCount;
+            mModelSplitter.mpObject = splitters;
+            if (old) ReleaseRef(old);
         }
-        GmeRefCount* old = mModelSplitter.mpObject;
-        if (holder != old) {
-            if (holder != 0)
-                holder->mnRefCount += 1;
-            mModelSplitter.mpObject = holder;
-            if (old != 0)
-                ReleaseRef(old);
+        const int numSplits = ((const Description*)mDesc)->mSplitControllers.size();
+        int split = 0;
+        for (int part = 0, numParts = ((const Description*)mDesc)->mModelSplitters.size(); part < numParts; ++part) {
+            while (split < numSplits && HandleSplitCommand(a, desc, value, split, part))
+                ++split;
+            const Description::cModelSplitter& entry = ((const Description*)mDesc)->mModelSplitters[part];
+            char* const component = ((char* (__thiscall*)(void*, int, int, int))(*(void***)desc)[0x74 / 4])(desc, 0x10, entry.mAuxDescID, mPackageID);
+            int* const storage = (int*)(component + 8);
+            void* const kernel = ((cSafeDynamicKernelStorage*)storage)->CreateRandomKernel();
+            const int kernelType = *storage;
+            ((cModelSplitters*)mModelSplitter.mpObject)->push_back(
+                SplitterRef((SplitterObject*)FUN_0079ab90(entry.mSplitterType, kernelType, (int)kernel, entry.mFuzzyMode)));
+            operator delete[](kernel);
         }
-        int nDesc = (int)((mDesc->mSplitDescEnd - mDesc->mSplitDescBegin) / 0x68);
-        int nCmd = (int)((mDesc->mCmdEnd - mDesc->mCmdBegin) >> 3);
-        int i = 0;
-        for (int cmd = 0; cmd < nCmd; ++cmd) {
-            while (i < nDesc && HandleSplitCommand(a, desc, value, i, cmd))
-                ++i;
-            char* entry = mDesc->mCmdBegin + cmd * 8;
-            void* comp = ((void* (__thiscall*)(void*, int, void*, int))
-                          (*(void***)desc)[0x74 / 4])(desc, 0x10, *(void**)entry, mPackageID);
-            void* made = ((cSafeDynamicKernelStorage*)((char*)comp + 8))->CreateRandomKernel();
-            GmeRefCount* ref = (GmeRefCount*)Sub_79ab90((int)entry[4], made, *(void**)((char*)comp + 8), (int)entry[5]);
-            if (ref != 0)
-                ref->mnRefCount += 1;
-            char* pobj = (char*)mModelSplitter.mpObject;
-            void** slot = *(void***)(pobj + 0x10);
-            if (slot < *(void***)(pobj + 0x14)) {
-                *(void***)(pobj + 0x10) = slot + 1;
-                if (slot != 0) { *slot = ref; if (ref != 0) ref->mnRefCount += 1; }
-            } else {
-                ((GmeRefVec*)(pobj + 0xc))->DoInsertValue(slot, ref);
-            }
-            if (ref != 0)
-                ReleaseRef(ref);
-            operator delete[](made);
-        }
-        for (; i < nDesc; ++i)
-            HandleSplitCommand(a, desc, value, i, 0x7fffffff);
+        for (; split < numSplits; ++split)
+            HandleSplitCommand(a, desc, value, split, 0x7fffffff);
     }
     mGameModelInstanceID = mDesc->mInstanceID;
     mGameModelGroupID = mDesc->mGroupID;
     if (value != 0) {
-        void* outPtr;
-        int outCount;
-        if (((EffectParamsRetail*)value)->GetIntParam(6, (int**)&outPtr, (unsigned int*)&outCount)) {
-            mGameModelInstanceID = *(unsigned*)outPtr;
-            if (outCount > 1)
-                mGameModelGroupID = *(unsigned*)((char*)outPtr + 4);
+        if (((EffectParamsRetail*)value)->GetIntParam(6, &ids, (unsigned int*)&count)) {
+            mGameModelInstanceID = ids[0];
+            if (count > 1)
+                mGameModelGroupID = ids[1];
         }
     }
-    mGameModelColor[0] = mDesc->mColour[0];
-    mGameModelColor[1] = mDesc->mColour[1];
-    mGameModelColor[2] = mDesc->mColour[2];
+    *(cSPColorRGB*)mGameModelColor = *(const cSPColorRGB*)mDesc->mColour;
     mGameModelAlpha = mDesc->mAlpha;
-    float s = mDesc->mSize;
-    mGameModelScale = s;
-    mComponentXform.mModificationCount += 1;
-    mComponentXform.mScale = s;
-    cIModelManager* mm = (cIModelManager*)SP::ModelManager();
-    mModelManager = mm;
-    int m = mDesc->mWorldID;
-    if (m == 0)
-        mGameModelWorld = ((cIModelWorld* (__thiscall*)(cIModelManager*))(*(void***)mm)[0x20 / 4])(mm);
+    const float scale = mDesc->mSize;
+    mGameModelScale = scale;
+    mComponentXform.SetScale(scale);
+    SP::cIModelManager* const manager = SP::ModelManager();
+    mModelManager = (cIModelManager*)manager;
+    if (mDesc->mWorldID != 0)
+        mGameModelWorld = (cIModelWorld*)manager->GetModelWorld(mDesc->mWorldID);
     else
-        mGameModelWorld = ((cIModelWorld* (__thiscall*)(cIModelManager*, int))(*(void***)mm)[0x1c / 4])(mm, m);
+        mGameModelWorld = (cIModelWorld*)manager->GetDefaultWorld();
 }

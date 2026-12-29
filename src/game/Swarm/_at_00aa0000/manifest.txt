@@ -1,13 +1,25 @@
 # source  symbol  va  flags
 ../src/game/Swarm/_at_00aa0000.cpp  @FUN_00aa0a90@8  00aa0a90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?set_target@GObj@@QAEXH@Z  00aa0b00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?EmitRate@cTimedState@@QAEXM@Z  00aa1290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?EmitBurst@cTimedState@@QAEXM@Z  00aa14f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?Init@cTimedState@@QAEXPAUcParamFactory_s00aa0ba0@@0PAUcEffectParams_s00aa0ed0@@@Z  00aa15c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?SetDescription@cTimedState@@QAEXPAUcMetaParticlesDescription_s00aa0ed0@@@Z  00aa15f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?Destroy@cModelDescription_s00aa1c70@@QAEPAXI@Z  00aa1c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?CopyCurveRange@@YAPAUcAnimationCurve@@PAU1@00@Z  00aa1db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?fill_curves@@YAXPAUcAnimationCurve@@0PBU1@@Z  00aa1e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?copy_backward_curves@@YAPAUcAnimationCurve@@PAU1@00@Z  00aa1e60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?DoInsertValues@cAnimationCurveVector@@QAEXPAUcAnimationCurve@@IABU2@@Z  00aa1f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?CreateEmittedParticle@@YAPAUcEmittedParticle_s00aa2f00@Swarm@EA@@PAXH@Z  00aa2f00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?Execute@cGroupParticlesCommand_s00aa2f00@Swarm@EA@@QAEXPAVcArguments@ArgScript@3@@Z  00aa3280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?FUN_00aa82e0@Self_s00aa7470@@QAEXD@Z  00aa82e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?FUN_00aa8370@Self_s00aa7470@@QAEXH@Z  00aa8370  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?StepParticleBallistic@@YA_NPAUBallisticParticle_s00aa83b0@@MPAD1@Z  00aa83b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?FUN_00aa84c0@@YAXPAXM00@Z  00aa84c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?FUN_00aa85c0@@YIXPAD@Z  00aa85c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?Reset@cSwarmEmitter@port_00aa86a0@@QAEXH@Z  00aa86a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?FUN_00aa8840@HandleObj_s00aa83b0@@QAEXPAUHandleReference_s00aa83b0@@@Z  00aa8840  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?FUN_00aa8d30@@YAHHHPAIH@Z  00aa8d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?SwarmModuleInit@s00aae8c0b_ns@@YAXD@Z  00aae8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?StepParticle@ParticleEffectB@s00aae8c0b_ns@@QAE_NPAUParticle@2@M@Z  00aaeb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?SpawnChainParticle@ParticleEffectB@s00aae8c0b_ns@@QAEXPAUParticle@2@@Z  00aaf560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -22,3 +34,8 @@
 ../src/game/Swarm/_at_00aa0000.cpp  ??$uninitialized_copy_ptr@UcAnimationCurve@@@eastl@@YAPAUcAnimationCurve@@PAU1@00@Z  00aa1d70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?ReadParticlesDescription@@YAXPAVIStream@IO@EA@@HPAUcParticlesDescription_s00aa7b30@@@Z  00aa7b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?SetTransforms@SwarmEd0_s00aa83b0@@QAEXABUSwarmTransform_s00aa83b0@@0@Z  00aa8ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?SetIntParams@Self_s00aa7470@@QAE_NHPBHH@Z  00aa7fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?UpdateAttachPoint@BeamAttachUpdater@s00aa9050_ns@@QAE_NPAUAttachPoint@2@@Z  00aa97f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?FUN_00aa89d0@SwarmPath_s00aa83b0@@QAEXPAM@Z  00aa89d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?UpdatePhysicsTimeStep@s00aae8c0b_ns@@YA_NPAUParticle@1@MPAUDesc@1@PAVParticleEffectB@1@@Z  00aae900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+

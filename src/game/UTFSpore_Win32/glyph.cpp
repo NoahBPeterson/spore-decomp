@@ -90,11 +90,6 @@ struct GlyphClass {
 };
 // ---- items of slice s008af670 end
 
-// The T2K slice s008b0560 spells the same retail InputStream struct with other member names (readToRam, tmp_ch,
-// bytesLeft, maxPos, posZero2, ctorType); its stub is renamed InputStream_s008b_0560, so its verbatim body reaches the
-// TU's InputStream through this alias (same layout, 0x000..0x22c).
-typedef InputStream InputStreamGlyph;
-
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void tsi_Error(tsiMemObject* mem, int32 errCode);   // 0x008d10c0
 extern "C" void PrimeT2KInputStream(InputStream* in);          // 0x008cc0b0
@@ -102,56 +97,9 @@ extern "C" void* tsi_AllocMem(tsiMemObject* mem, int32 size);  // 0x008d1260
 extern "C" void tsi_DeAllocMem(tsiMemObject* mem, void* p);    // 0x008d1440
 extern "C" void* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 zero); // 0x008d14d0
 
-// ---- items of slice s008b0560 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct InputStream_s008b_0560;
 extern "C" void*  tsi_ReAllocMem(tsiMemObject* mem, void* p, int32 size);     // 0x008d1330
-extern "C" int16  ReadInt16(InputStream_s008b_0560* in);                                 // 0x008cc190
-struct InputStream_s008b_0560 {
-    uint8*         privateBase;   // 0x000
-    PF_READ_TO_RAM readToRam;     // 0x004
-    void*          nonRamID;      // 0x008
-    uint8          tmp_ch;        // 0x00c  one-byte staging area for readToRam
-    uint8          pad00d[0x210 - 0x00d];
-    uint32         bytesLeft;     // 0x210
-    uint32         cacheCount;    // 0x214
-    uint32         posZero;       // 0x218
-    uint32         pos;           // 0x21c
-    uint32         maxPos;        // 0x220
-    uint32         posZero2;      // 0x224
-    int            ctorType;      // 0x228
-    tsiMemObject*  mem;           // 0x22c
-};
-struct GlyphClass_s008b_0560 {
-    tsiMemObject* mem;            // 0x00
-    uint16        w04;            // 0x04  T2K: point count
-    uint16        pad06;
-    uint32        w08;            // 0x08  T2K: number of contours (state: "has coords")
-    uint32        d0c;            // 0x0c  composite record pointer (small glyphs)
-    uint32        d10;            // 0x10  composite record end   (small glyphs)
-    char          pad14[0x34 - 0x14];
-    uint16        tag34;          // 0x34  glyph kind (3 for T2K glyphs)
-    uint16        compFlag;       // 0x36  < 0 => composite
-    uint16        contour;        // 0x38  current contour index
-    uint16        pad3a;
-    uint32        d3c;            // 0x3c  contour-offset table / composite record pointer
-    uint32        d40;            // 0x40  contour-end table
-    uint32        d44;            // 0x44  x array pointer
-    uint32        d48;            // 0x48  y array pointer
-    uint32        d4c;            // 0x4c  per-point tag array
-    uint32        d50;            // 0x50  packed component blob
-    uint32        d54;            // 0x54  end of the packed component blob
-    uint32        d58;            // 0x58  decoded components
-    uint32        d5c;            // 0x5c
-    uint32        d60;            // 0x60  component capacity
-    char          pad64[0x68 - 0x64];
-    uint32        d68;            // 0x68  component count
-    int16         cnt6c;          // 0x6c
-    int16         cnt6e;          // 0x6e
-    uint16        w70;            // 0x70  min x of the point set
-    uint16        w72;            // 0x72  max y of the point set
-    uint8         b74;            // 0x74
-};
-// ---- items of slice s008b0560 end
+extern "C" int16  ReadInt16(InputStream* in);                                 // 0x008cc190
+extern "C" uint32 ReadUnsignedNumber(InputStream* in);                        // 0x008cc670
 
 // @ 0x008af670
 uint32 ReadDeltaXYValue(InputStream* in, int16* dx, int16* dy)
@@ -263,123 +211,116 @@ void glyph_CloseContour(GlyphClass* g)
 void Add_GlyphClass(GlyphClass** dstp, GlyphClass* src, uint32 flags, int32 px, int32 py)
 {
     GlyphClass* d = *dstp;
+    int32 i, j;
+
     if (d == 0) {
         if (flags & 2) {
+            int32 dx = px, dy = py;
             if (flags & 4) {
-                px = (px + 0x20) & ~0x3f;
-                py = (py + 0x20) & ~0x3f;
+                dx = (dx + 0x20) & ~0x3f;
+                dy = (dy + 0x20) & ~0x3f;
             }
-            if (px != 0 || py != 0) {
+            if (dx != 0 || dy != 0) {
                 int32 n = (int16)src->pointCount;
-                for (int32 i = 0; i < n; i++) {
-                    src->x32[i] = src->x32[i] + px;
-                    src->y32[i] = src->y32[i] + py;
+                for (i = 0; i < n; i++) {
+                    src->x32[i] += dx;
+                    src->y32[i] += dy;
                 }
             }
         }
         *dstp = src;
-        return;
-    }
+    } else {
+        int32 totalPoints = (int16)d->pointCount + (int16)src->pointCount;
+        int32 totalContours = (int16)d->contourCount + (int16)src->contourCount;
+        int32 n = totalPoints + 4;
 
-    int32 oldPoints = (int16)d->pointCount;
-    int32 oldContours = (int16)d->contourCount;
-    int32 totalPoints = (int16)src->pointCount + oldPoints;
-    int32 totalContours = (int16)src->contourCount + oldContours;
-    int32 n = totalPoints + 4;
+        int32* nx = (int32*)tsi_AllocMem(d->mem, n * 13);
+        int32* ny = nx + n;
+        int16* nxs = (int16*)(ny + n);
+        int16* nys = nxs + n;
+        uint8* nfl = (uint8*)(nys + n);
 
-    uint8* base = (uint8*)tsi_AllocMem(d->mem, n * 0xd);
-    int32* nx = (int32*)base;
-    int32* ny = (int32*)(base + n * 4);
-    int16* nxs = (int16*)(base + n * 8);
-    int16* nys = (int16*)(base + n * 10);
-    uint8* nfl = (uint8*)(base + n * 12);
+        uint16* nc = (uint16*)tsi_AllocMem(d->mem, totalContours * 4);
+        uint16* nce = nc + totalContours;
 
-    uint16* nc = (uint16*)tsi_AllocMem(d->mem, totalContours * 4);
-    uint16* nce = nc + totalContours;
+        d->pointCapacity = (int16)totalPoints;
+        d->contourCapacity = (uint16)totalContours;
 
-    d->pointCapacity = (int32)(int16)totalPoints;
-    d->contourCapacity = (uint16)totalContours;
-
-    for (int32 i = 0; i < (int16)d->pointCount; i++) {
-        nx[i] = d->x32[i];
-        ny[i] = d->y32[i];
-        nfl[i] = d->flags[i];
-    }
-    if ((flags & 0x200) == 0) {
-        nx[totalPoints] = d->x32[oldPoints];
-        ny[totalPoints] = d->y32[oldPoints];
-        nx[totalPoints + 1] = d->x32[oldPoints + 1];
-        ny[totalPoints + 1] = d->y32[oldPoints + 1];
-    }
-
-    int32 ox, oy;
-    if ((flags & 2) == 0) {
-        ox = d->x32[px] - src->x32[py];
-        oy = d->y32[px] - src->y32[py];
-    }
-    else {
-        ox = px;
-        oy = py;
-        if (flags & 4) {
-            ox = (px + 0x20) & ~0x3f;
-            oy = (py + 0x20) & ~0x3f;
+        for (i = 0; i < (int16)d->pointCount; i++) {
+            nx[i] = d->x32[i];
+            ny[i] = d->y32[i];
+            nfl[i] = d->flags[i];
         }
-    }
+        if ((flags & 0x200) == 0) {
+            nx[totalPoints] = d->x32[(int16)d->pointCount];
+            ny[totalPoints] = d->y32[(int16)d->pointCount];
+            nx[totalPoints + 1] = d->x32[(int16)d->pointCount + 1];
+            ny[totalPoints + 1] = d->y32[(int16)d->pointCount + 1];
+        }
 
-    int32 si = 0;
-    for (int32 i = (int16)d->pointCount; i < totalPoints; i++) {
-        nx[i] = src->x32[si] + ox;
-        ny[i] = src->y32[si] + oy;
-        nfl[i] = src->flags[si];
-        si++;
-    }
+        int32 ox, oy;
+        if (flags & 2) {
+            ox = px;
+            oy = py;
+            if (flags & 4) {
+                ox = (ox + 0x20) & ~0x3f;
+                oy = (oy + 0x20) & ~0x3f;
+            }
+        } else {
+            ox = d->x32[px] - src->x32[py];
+            oy = d->y32[px] - src->y32[py];
+        }
 
-    for (int32 i = 0; i < (int16)d->contourCount; i++) {
-        nc[i] = d->contourStarts[i];
-        nce[i] = d->contourEnds[i];
-    }
-    int32 extra = totalContours - (int16)d->contourCount;
-    int32 ci = 0;
-    for (; extra != 0; extra--) {
-        nc[(int16)d->contourCount + ci] = src->contourStarts[ci] + oldPoints;
-        nce[(int16)d->contourCount + ci] = src->contourEnds[ci] + oldPoints;
-        ci++;
-    }
+        for (i = (int16)d->pointCount, j = 0; i < totalPoints; i++, j++) {
+            nx[i] = src->x32[j] + ox;
+            ny[i] = src->y32[j] + oy;
+            nfl[i] = src->flags[j];
+        }
 
-    if (d->x32 == d->mem->defX)
-        d->mem->ownX = 1;
-    else
-        tsi_DeAllocMem(d->mem, d->x32);
-    if (d->contourStarts != (uint16*)((uint8*)d + 0x14))
-        tsi_DeAllocMem(d->mem, d->contourStarts);
+        for (i = 0; i < (int16)d->contourCount; i++) {
+            nc[i] = d->contourStarts[i];
+            nce[i] = d->contourEnds[i];
+        }
+        for (i = (int16)d->contourCount, j = 0; i < totalContours; i++, j++) {
+            nc[i] = (uint16)(src->contourStarts[j] + d->pointCount);
+            nce[i] = (uint16)(src->contourEnds[j] + d->pointCount);
+        }
 
-    d->x32 = nx;
-    d->y32 = ny;
-    d->xs = nxs;
-    d->ys = nys;
-    d->flags = nfl;
-    d->contourStarts = nc;
-    d->contourEnds = nce;
-    d->field34 = src->field34;
-    d->pointCount = (uint16)totalPoints;
-    d->contourCount = (uint16)totalContours;
+        d->pointCount = (uint16)totalPoints;
+        d->contourCount = (uint16)totalContours;
+
+        if (d->x32 == d->mem->defX)
+            d->mem->ownX = 1;
+        else
+            tsi_DeAllocMem(d->mem, d->x32);
+        if (d->contourStarts != (uint16*)((uint8*)d + 0x14))
+            tsi_DeAllocMem(d->mem, d->contourStarts);
+
+        d->x32 = nx;
+        d->y32 = ny;
+        d->xs = nxs;
+        d->ys = nys;
+        d->flags = nfl;
+        d->contourStarts = nc;
+        d->contourEnds = nce;
+        d->field34 = src->field34;
+    }
 }
 
 // @ 0x008b0230
 void AllocGlyphPointMemory(GlyphClass* g, int32 cap)
 {
-    int32 n = cap + 4;
-    int32* p = (int32*)tsi_FastAllocN(g->mem, n * 0xd, 1);
-    g->x32 = p;
-    p += n;
-    g->y32 = p;
-    p += n;
-    int16* q = (int16*)p;
-    g->xs = q;
-    q += n;
-    g->pointCapacity = cap;
-    g->ys = q;
-    g->flags = (uint8*)(q + n);
+    int t1006 = (int)cap + 4;
+    int t1009 = (int)tsi_FastAllocN((tsiMemObject*)(*(int*)(char*)g), (int32)(t1006 * 13), (int32)1);
+    *(int*)((char*)g + 80) = t1009;
+    int t1012 = t1009 + (t1006 * 4);
+    *(int*)((char*)g + 84) = t1012;
+    int t1013 = t1012 + (t1006 * 4);
+    *(int*)((char*)g + 68) = t1013;
+    int t1014 = t1013 + (t1006 * 2);
+    *(int*)((char*)g + 8) = (int)cap;
+    *(int*)((char*)g + 72) = t1014;
+    *(int*)((char*)g + 76) = (t1014 + (t1006 * 2));
 }
 
 // @ 0x008b0280
@@ -408,32 +349,26 @@ void Delete_GlyphClass(GlyphClass* g)
 void glyph_AddPoint(GlyphClass* g, int32 x, int32 y, uint8 flag)
 {
     if ((int16)g->pointCount >= g->pointCapacity) {
-        int32 oldCap = g->pointCapacity;
         int32* oldX = g->x32;
         int16* oldXs = g->xs;
         int16* oldYs = g->ys;
         uint8* oldF = g->flags;
-        int32 newCap = oldCap + oldCap / 2 + 0x20;
+        int32 newCap = g->pointCapacity + (g->pointCapacity >> 1) + 0x20;
         int32 n = newCap + 4;
-        int32* p = (int32*)tsi_FastAllocN(g->mem, n * 0xd, 1);
-        g->x32 = p;
-        p += n;
-        g->y32 = p;
-        p += n;
-        int16* nxs = (int16*)p;
-        g->xs = nxs;
-        nxs += n;
-        int16* nys = nxs;
-        g->ys = nys;
-        uint8* nfl = (uint8*)(nys + n);
-        g->flags = nfl;
+        g->x32 = (int32*)tsi_FastAllocN(g->mem, n * 0xd, 1);
+        g->y32 = g->x32 + n;
+        g->xs = (int16*)(g->y32 + n);
+        g->ys = g->xs + n;
+        g->flags = (uint8*)(g->ys + n);
         g->pointCapacity = newCap;
-
-        int32 cnt = (int16)g->pointCount + 4;
-        for (int32 i = 0; i < cnt; i++) {
-            nxs[i] = oldXs[i];
-            nys[i] = oldYs[i];
-            nfl[i] = oldF[i];
+        int16* newXs = g->xs;
+        int16* newYs = g->ys;
+        uint8* newF = g->flags;
+        int32 count = (int16)g->pointCount + 4;
+        for (int32 i = 0; i < count; i++) {
+            newXs[i] = oldXs[i];
+            newYs[i] = oldYs[i];
+            newF[i] = oldF[i];
         }
         if (oldX == g->mem->defX)
             g->mem->ownX = 1;
@@ -504,171 +439,144 @@ extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject* mem, int32 unused, int16 a, 
     return g;
 }
 
+// Reads a glyph in T2K's own format. A composite glyph keeps its component records; a simple one gets its contours and
+// points. Both end with the four phantom points that carry the side bearings and advances.
 // @ 0x008b0560
-extern "C" GlyphClass_s008b_0560* New_GlyphClassT2K(tsiMemObject* mem, InputStream_s008b_0560* in, uint32 a3, int16 lsb, int16 adv, int16 tsb, int16 adv2)
+extern "C" GlyphClass* New_GlyphClassT2K(tsiMemObject* mem, InputStream* in, uint32, int16 lsb, int16 aw, int16 tsb, int16 ah)
 {
-    GlyphClass_s008b_0560* g = (GlyphClass_s008b_0560*)tsi_FastAllocN(mem, 0x78, 0);
+    enum { kInlineContours = 8, kFirstComponentCapacity = 1024 };
+    // TrueType's component flags
+    enum { kArgsAreWords = 0x1, kHasScale = 0x8, kMoreComponents = 0x20, kHasTwoScales = 0x40, kHasMatrix = 0x80 };
+
+    int16* x = 0;
+    int16* y;
+    int32 i;
+    int32 pointCount;
+
+    GlyphClass* const g = (GlyphClass*)tsi_FastAllocN(mem, 0x78, 0);
     g->mem = mem;
-    g->d68 = 0;
-    g->d3c = 0;
-    g->d58 = 0;
-    g->d54 = 0;
-    g->d50 = 0;
-    g->d0c = 0;
-    g->d10 = 0;
-    g->tag34 = 3;
-    g->w04 = 0;
-    g->w08 = 0;
+    y = 0;
+    g->contourEnds = 0;
+    g->contourStarts = 0;
+    g->field58 = 0;
+    g->y32 = 0;
+    g->x32 = 0;
+    g->field0c = 0;
+    g->field10 = 0;
+    g->field34 = 2;
+    g->contourCapacity = 0;
+    g->pointCapacity = 0;
+    g->contourCount = ReadInt16(in);
+    g->field6c = 0;
+    g->field6e = 0;
+    g->field70 = 0;
+    g->field72 = 0;
+    g->field5c = 0;
+    g->field68 = 0;
+    g->field64 = 0;
+    pointCount = 0;
 
-    int16 contourDelta = ReadInt16(in);
-    g->compFlag = contourDelta;
-    g->cnt6c = 0;
-    g->cnt6e = 0;
-    g->w70 = 0;
-    g->w72 = 0;
-    g->d5c = 0;
-    g->d68 = 0;
-    g->d60 = 0;
-
-    uint32 nAll = 0;        // points already in the arrays (also the phantom index)
-    uint32 limit;           // packed-blob capacity (composite) or nPts (simple)
-
-    if (contourDelta < 0) {
-        // ---- composite glyph: the point deltas are packed back to front ----
-        g->d60 = 0x400;
-        int16* buf = (int16*)tsi_AllocMem(mem, 0x800);
-        uint16 f;
+    if ((int16)g->contourCount < 0) {
+        uint16 flags;
+        i = 0;
+        g->field60 = kFirstComponentCapacity;
+        int16* components = (int16*)tsi_AllocMem(g->mem, g->field60 * sizeof(int16));
         do {
-            if ((int)g->d60 <= (int)nAll + 10) {
-                g->d60 = g->d60 / 2 + g->d60;
-                buf = (int16*)tsi_ReAllocMem(mem, buf, g->d60 * 2);
+            if (i >= g->field60 - 10) {
+                g->field60 += g->field60 / 2;
+                components = (int16*)tsi_ReAllocMem(g->mem, components, g->field60 * sizeof(int16));
             }
-            f = (uint16)ReadInt16(in);
-            buf[nAll] = (int16)f;
-            nAll++;
-            buf[nAll] = ReadInt16(in);
-            nAll++;
-            if (f & 1)
-                buf[nAll++] = ReadInt16(in);
-            buf[nAll++] = ReadInt16(in);
-            if (f & 8) {
-                buf[nAll++] = ReadInt16(in);
-            } else if (f & 0x40) {
-                buf[nAll++] = ReadInt16(in);
-            } else if (f & 0x80) {
-                buf[nAll++] = ReadInt16(in);
-                buf[nAll++] = ReadInt16(in);
-                buf[nAll++] = ReadInt16(in);
+            flags = ReadInt16(in);
+            components[i++] = flags;
+            components[i++] = ReadInt16(in);
+            if (flags & kArgsAreWords) {
+                components[i++] = ReadInt16(in);
+                components[i++] = ReadInt16(in);
+            } else {
+                components[i++] = ReadInt16(in);
             }
-            if (f & 0x20)
-                continue;
-            break;
-        } while (true);
+            if (flags & kHasScale) {
+                components[i++] = ReadInt16(in);
+            } else if (flags & kHasTwoScales) {
+                components[i++] = ReadInt16(in);
+                components[i++] = ReadInt16(in);
+            } else if (flags & kHasMatrix) {
+                components[i++] = ReadInt16(in);
+                components[i++] = ReadInt16(in);
+                components[i++] = ReadInt16(in);
+                components[i++] = ReadInt16(in);
+            }
+        } while (flags & kMoreComponents);
 
-        limit = 0;
-        g->d68 = 0;
-        uint32 m = (uint32)tsi_FastAllocN(mem, 0x34, 1);
-        g->d50 = m;
-        g->d54 = m + 0x10;
-        g->d3c = m + 0x10;
-        g->d44 = m + 0x20;
-        g->d48 = m + 0x28;
-        g->d4c = m + 0x30;
-        g->d58 = (uint32)buf;
-        g->d5c = nAll;
-    } else if (contourDelta > 0) {
-        // ---- simple glyph: cumulative contour ends ----
-        int total = 0;
-        int16* tbl;
-        if (contourDelta <= 8) {
-            g->d3c = (uint32)((char*)g + 0x44);
-            tbl = (int16*)((char*)g + 0x50);
+        g->field68 = 0;
+        g->x32 = (int32*)tsi_FastAllocN(g->mem, (pointCount + 4) * (2 * sizeof(int32) + 2 * sizeof(int16) + sizeof(uint8)), 1);
+        g->y32 = &g->x32[pointCount + 4];
+        g->xs = (int16*)&g->y32[pointCount + 4];
+        g->ys = &g->xs[pointCount + 4];
+        g->flags = (uint8*)&g->ys[pointCount + 4];
+        g->pointCapacity = pointCount;
+        x = g->xs;
+        y = g->ys;
+        g->field58 = components;
+        g->field5c = (void*)i;
+    } else if ((int16)g->contourCount > 0) {
+        int16 nextPoint = 0;
+        if ((int16)g->contourCount <= kInlineContours) {
+            g->contourStarts = (uint16*)g->inlineContours;
+            g->contourEnds = &g->contourStarts[kInlineContours];
         } else {
-            tbl = (int16*)tsi_AllocMem(mem, contourDelta * 4);
-            g->d3c = (uint32)tbl;
-            tbl = (int16*)((char*)tbl + contourDelta * 2);
+            g->contourStarts = (uint16*)tsi_AllocMem(g->mem, (int16)g->contourCount * sizeof(uint16) * 2);
+            g->contourEnds = g->contourStarts + (int16)g->contourCount;
         }
-        int16* pEnd = tbl;
-        for (int i = 0; i < contourDelta; i++) {
-            *(int16*)((char*)g->d3c + i * 2) = (int16)total;
-            total = (int16)(pEnd[i] + total);
-            pEnd[i] = (int16)(total + 1);
-            total++;
+        for (i = 0; i < (int16)g->contourCount; i++) {
+            g->contourStarts[i] = nextPoint;
+            g->contourEnds[i] = nextPoint + ReadUnsignedNumber(in);
+            nextPoint = g->contourEnds[i];
+            nextPoint++;
         }
-        int nPts = total;
-        int stride = nPts + 4;
-        limit = (uint32)nPts;
-        g->d68 = 0;
-        char* m = (char*)tsi_FastAllocN(mem, stride * 0xd, 1);
-        g->d50 = (uint32)m;
-        g->d54 = (uint32)(m + stride * 4);
-        g->d3c = (uint32)(m + stride * 4);
-        g->d44 = (uint32)(m + stride * 8);
-        g->d48 = (uint32)(m + stride * 0xa);
-        g->d4c = (uint32)(m + stride * 0xc);
-        g->w04 = g->compFlag;
-        g->w08 = g->compFlag;
+        pointCount = nextPoint;
+
+        g->field68 = 0;
+        g->x32 = (int32*)tsi_FastAllocN(g->mem, (pointCount + 4) * (2 * sizeof(int32) + 2 * sizeof(int16) + sizeof(uint8)), 1);
+        g->y32 = &g->x32[pointCount + 4];
+        g->xs = (int16*)&g->y32[pointCount + 4];
+        g->ys = &g->xs[pointCount + 4];
+        g->flags = (uint8*)&g->ys[pointCount + 4];
+        x = g->xs;
+        y = g->ys;
+        uint8* const onCurve = g->flags;
+        g->contourCapacity = g->contourCount;
+        g->pointCapacity = (int16)pointCount;
+
         int16 minX = 0x7fff;
-        int16 maxY = (int16)0x8001;
-        int16* pX = (int16*)g->d44;
-        int16* pY = (int16*)g->d48;
-        int16* pT = (int16*)g->d4c;
-        int xAcc = 0;
-        int yAcc = 0;
-        for (int i = 0; i < nPts; i++) {
+        int16 maxY = -0x7fff;
+        int16 currentX = 0;
+        int16 currentY = 0;
+        for (i = 0; i < pointCount; i++) {
             int16 dx, dy;
-            uint8 t = (uint8)ReadDeltaXYValue((InputStreamGlyph*)in, &dx, &dy);
-            xAcc += dx;
-            yAcc += dy;
-            pT[i] = t;
-            if ((int16)xAcc < minX)
-                minX = (int16)xAcc;
-            if ((int16)yAcc > maxY)
-                maxY = (int16)yAcc;
-            pX[i] = (int16)xAcc;
-            pY[i] = (int16)yAcc;
+            onCurve[i] = (uint8)ReadDeltaXYValue(in, &dx, &dy);
+            currentX += dx;
+            currentY += dy;
+            if (currentX < minX)
+                minX = currentX;
+            if (currentY > maxY)
+                maxY = currentY;
+            x[i] = currentX;
+            y[i] = currentY;
         }
-        g->w70 = (uint16)minX;
-        g->w72 = (uint16)maxY;
-    } else {
-        // ---- empty glyph ----
-        limit = 0;
-        g->d3c = 0;
-        g->w08 = 0;
+        g->field6c = minX;
+        g->field72 = maxY;
     }
 
-    if (contourDelta <= 0) {
-        // composite / empty: the four phantom points live in the packed blob
-        uint32 m = g->d50;
-        uint32 e = g->d54;
-        int16* pp = (int16*)(m + 4);
-        pp[0] = (int16)(g->w70 - lsb);
-        pp[1] = (int16)(pp[0] + adv);
-        int mid = ((int)pp[0] + (int)pp[1]) >> 1;
-        *(int16*)(m + 2) = 0;
-        *(int16*)(m + 4 + 4) = (int16)(g->w72 + tsb);
-        *(int16*)(e) = (int16)(g->w72 + tsb - adv2);
-        *(int16*)(e + 2) = (int16)mid;
-        *(int16*)(e + 4) = (int16)mid;
-        g->contour = (uint16)nAll;
-        return g;
-    }
-
-    // simple glyph: the four phantom points follow the real points
-    int16* pX = (int16*)(g->d44 + nAll * 2);
-    int16* pY = (int16*)(g->d48 + nAll * 2);
-    char*  pT = (char*)g->d4c + nAll * 2;
-    *(int16*)(g->d58 + nAll * 2) = 0;
-    pX[1] = (int16)(g->w70 - lsb);
-    pT[2] = 0;
-    int16 v = pX[1];
-    pX[2] = (int16)(v + adv);
-    pT[4] = (int16)(g->w72 + tsb);
-    int mid = ((int)v + (int)pX[2]) >> 1;
-    pT[6] = (int16)(pT[4] - adv2);
-    pT[8] = (int16)mid;
-    pT[10] = (int16)mid;
-    g->contour = (uint16)limit;
-    g->d54 = g->d58;
+    y[pointCount] = 0;
+    x[pointCount] = g->field6c - lsb;
+    y[pointCount + 1] = 0;
+    x[pointCount + 1] = x[pointCount] + aw;
+    const int middle = (x[pointCount] + x[pointCount + 1]) >> 1;
+    y[pointCount + 2] = g->field72 + tsb;
+    x[pointCount + 2] = middle;
+    y[pointCount + 3] = y[pointCount + 2] - ah;
+    x[pointCount + 3] = middle;
+    g->pointCount = pointCount;
     return g;
 }

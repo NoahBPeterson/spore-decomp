@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/StringTableXml.cpp  ?StrDup@StringTableXml@@QAEPA_WPB_W@Z  00999b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/StringTableXml.cpp  ?SetString@StringTableXml@@QAEXIPB_W@Z  0099a010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/StringTableXml.cpp  ?CreateResource@FactoryStringTableXml2@@QAE_NPAXPAPAXPB_WI@Z  00999d30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/StringTableXml.cpp  ?ReadResource@FactoryStringTableXml_s0099_a050@StringMan@EA@@QAE_NHPAHIH@Z  0099a050  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

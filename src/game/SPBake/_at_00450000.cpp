@@ -13,7 +13,8 @@ extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
 
 using EA::AutoRefCount;
 
-extern "C" void FUN_00422c80();
+struct Allocator;
+struct EmptyString2 { EmptyString2(const Allocator& alloc); };   // 0x00422c80
 
 struct Singleton {
     void* InitLayoutWidget();             // 0x00458c00
@@ -215,7 +216,7 @@ void* __fastcall SlotInit_Wrapper(void* self)
     return self;
 }
 
-extern "C" void __cdecl FUN_004554f0(...);
+void* DoFreeNodes(void* first, void* last, void* dest);   // 0x004554f0
 #pragma pack(push, 1)
 struct Fr0_00454640 {
     int v_l56;
@@ -234,7 +235,7 @@ void UIntMap::FUN_00454640(int a4)
     Fr0_00454640 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 3)) {
         fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 << 3), (unsigned int)4, (unsigned int)0) : 0);
-        FUN_004554f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        DoFreeNodes(*(void**)(char*)(int)this, *(void**)((char*)(int)this + 4), (void*)fb.v_l12);
         fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 3);
         fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
         if (fb.v_l52 != 0) {
@@ -630,7 +631,7 @@ void* ParseVec3(void* out, const char* s) {
     ((float*)out)[2] = local[2];
     return out;
 }
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);
 // clamps its value to [-1, 1]; each early `return` leaves the inlined body through a jump
 struct ClampBox_s00455c50 {
     float d;
@@ -650,12 +651,12 @@ struct ClampBox_s00455c50 {
 // @ 0x00455c50
 float ClampDot(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b) {
     ClampBox_s00455c50 c;
-    c.d = Dot3_s00cb2770(a, b);
+    c.d = Dot3_s00455cc0(a, b);
     c.Clamp();
     return c.d;
 }
 // @ 0x00455cc0
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b) {
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
@@ -1178,20 +1179,21 @@ Elem32* uninitialized_move_Elem32(Elem32* first, Elem32* last, Elem32* dst)
 }
 
 // Fixed eight-slot vector at node+0x14; the complete value is 0x5c bytes.
-struct NodeValueVector {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    uint32_t mAllocator[2];
-    void* mpOverflow;
-    struct Pair { uint32_t key, value; } mFixed[8];
-    int ConstructFrom(int source);   // 0x00455cf0
+struct FixedBuf_004727a0 {  // eastl::fixed_vector<pair<uint32_t, uint32_t>, 8>, defined in SPBake/_at_00455cf0.cpp
+    struct MapValue { uint32_t mKey, mValue; };
+    MapValue* mpBegin;                      // +0x00
+    MapValue* mpEnd;                        // +0x04
+    MapValue* mpCapacity;                   // +0x08
+    int       mAlloc[2];                    // +0x0c
+    int       mpOverflow;                   // +0x14
+    __declspec(align(4)) char mFixed[8 * sizeof(MapValue)];  // +0x18
+    FixedBuf_004727a0(const FixedBuf_004727a0& x);  // 0x00455cf0
 };
 // Rbtree node value constructed at +0x10.
 struct NodeValue {
     uint32_t key;
-    NodeValueVector sub;
-    NodeValue(const NodeValue& other) : key(other.key) { sub.ConstructFrom((int)&other.sub); }
+    FixedBuf_004727a0 sub;
+    NodeValue(const NodeValue& other) : key(other.key), sub(other.sub) {}
 };
 struct NodeAlloc {
     char pad[0x18];
@@ -1375,12 +1377,11 @@ int D_004575d0::FUN_004575d0()
 }
 
 // @ 0x00458c00
-typedef void (__thiscall* Fn_00422c80)(void* self, void* out);
 void* Singleton::InitLayoutWidget() {
     int* p = (int*)((char*)this + 0x14);
     char local[4];
     int r;
-    ((Fn_00422c80)FUN_00422c80)(this, local);
+    ((EmptyString2*)this)->EmptyString2::EmptyString2(*(const Allocator*)local);
     ((int*)this)[1] = (int)((char*)this + 0x14);
     ((int*)this)[0] = ((int*)this)[1];
     ((int*)this)[2] = ((int*)this)[0] + 0x20;
@@ -1810,14 +1811,34 @@ void cSwarmManager::Remove(int key)
     }
 }
 
+#pragma optimize("y", off)
+struct C_00421950_s0045b210 { void FUN_00421950(unsigned int, unsigned int); };
+__forceinline bool il2c_cc_e_s0045b210(int a, int b) { return a == b; }
 // @ 0x0045b210
 IEffect* cSwarmManager::Find(int key)
 {
-    Iter it;
-    table.find(&it, &key);
-    if (it.node == *(&table.buckets[table.nbuckets])) return 0;
-    return it.node->value;
+    int v_l16_i;
+    int v_l12_40;
+    int dead_0_15;
+    int v_l92_k;
+    int v_l88_12;
+    int v_l84;
+    int v_l80_20;
+    int dead_1_12[14];
+    ((C_00421950_s0045b210*)((int)this + 8))->FUN_00421950((unsigned int)&v_l12_40, (unsigned int)&key);
+    v_l88_12 = (int)this + 8;
+    v_l84 = (int)(*(int*)((char*)v_l88_12 + 4) + (int)(*(int*)((char*)v_l88_12 + 8) << 2));
+    v_l80_20 = *(int*)(char*)v_l84;
+    int v_l20 = v_l80_20;
+    v_l16_i = v_l84;
+    if ((int)(unsigned char)il2c_cc_e_s0045b210(v_l12_40, v_l20) != 0) {
+        return (IEffect*)0;
+    }
+        v_l92_k = v_l12_40;
+        int v_l96 = *(int*)((char*)v_l92_k + 4);
+        return (IEffect*)v_l96;
 }
+#pragma optimize("", on)
 
 namespace ht_45b290 {
 struct RefPtr {
@@ -1877,7 +1898,6 @@ struct Fr0_0045b3e0 {
 struct Fr0_0045b750 { int dead0[2]; int v_l16; int v_l12; int v_l8; };
 #pragma pack(pop)
 struct D_0045b3e0 { int FUN_0045b3e0(int a4, int a8, int a12); };
-struct D_0045b750 { void FUN_0045b750(int a4, int a8); };
 
 // @ 0x0045b3e0
 int D_0045b3e0::FUN_0045b3e0(int a4, int a8, int a12)
@@ -1936,7 +1956,7 @@ void HTable::freeNode(Node* n)
 }
 
 // @ 0x0045b750
-void D_0045b750::FUN_0045b750(int a4, int a8)
+void HTable::clearBuckets(Node** a4, uint32_t a8)
 {
     Fr0_0045b750 fb;
     fb.v_l8 = 0;
@@ -2069,7 +2089,8 @@ int FUN_0045da80(int a, int b)
 }
 
 // ---- s0045d6f0 lifted SSO ctor --------------------------------------------
-struct C_00422cf0 { void FUN_00422cf0(unsigned int); };
+struct Allocator;
+struct EmptyString1 { EmptyString1(const Allocator& alloc); };   // 0x00422cf0
 #pragma pack(push, 1)
 struct Fr0_0045d6f0 { int dead0[1]; int v_l12; int v_l8; };
 #pragma pack(pop)
@@ -2079,7 +2100,7 @@ int D_0045d6f0::FUN_0045d6f0()
 {
     Fr0_0045d6f0 fb;
     fb.v_l8 = (int)this + 20;
-    ((C_00422cf0*)(int)this)->FUN_00422cf0((unsigned int)(int)&fb.v_l12);
+    ((EmptyString1*)(int)this)->EmptyString1::EmptyString1(*(const Allocator*)&fb.v_l12);
     *(int*)((char*)(int)this + 4) = (int)this + 20;
     *(int*)(char*)(int)this = (int)(int)*(int*)((char*)(int)this + 4);
     *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 768);
@@ -2399,7 +2420,7 @@ inline Vec3 normalized_safe(const Vec3& v)
     Vec3 r = v / len;
     return r;
 }
-extern unsigned int g_indexMask[];                      // 0x13eec84
+extern "C" unsigned int kIndexMask[];                   // 0x13eec84
 
 // @ 0x0045f5e0  (builds merged mesh vertex/index buffers from a mesh description)
 bool FUN_0045f5e0(MeshDesc* mesh, MeshOut* out, Xform* xf)
@@ -2474,7 +2495,7 @@ bool FUN_0045f5e0(MeshDesc* mesh, MeshOut* out, Xform* xf)
             out->indices.resize(udf + nt->GetCount());
             unsigned int* di = (out->indices.begin() + udf);
             for (unsigned int i = 0, n = nt->GetCount(); i < n; i++)
-                di[i] = (*(unsigned int*)nt->Elem(i) & g_indexMask[nt->fmt]) + va;
+                di[i] = (*(unsigned int*)nt->Elem(i) & kIndexMask[nt->fmt]) + va;
         }
     }
     return true;
@@ -2485,3 +2506,19 @@ AutoRefCount<cSPUILayout> g_layout;   // 0x015d2dbc
 extern "C" unsigned char g_015d2998[4] = {0};   // 0x015d2998
 extern "C" unsigned char g_015d299c[4] = {0};   // 0x015d299c
 extern "C" unsigned char g_015d29a0[4] = {0};   // 0x015d29a0
+
+// eastl-style string; SprintfCore is defined in SPGonzago/SPCinematicManager.cpp
+struct Str {
+    char* begin;
+    char* end;
+    char* cap;
+    Str* SprintfCore(const char* fmt, void* args);      // 0x0045de10
+    void ResetAndFormat(const char* fmt, void* args);
+};
+
+// @ 0x0045da50
+void Str::ResetAndFormat(const char* fmt, void* args)
+{
+    end = begin;
+    SprintfCore(fmt, args);
+}

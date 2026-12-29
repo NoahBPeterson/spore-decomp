@@ -10,6 +10,9 @@ extern "C" const float g_1485548;   // 0x01485548
 extern "C" const float g_13ef574;   // 0x013ef574
 extern "C" void* MemsetT(void*, int, unsigned);   // 0x011e073e
 namespace EA { namespace ResourceMan { class Manager; } }
+extern "C" const char kLibraryVectorName[];  // 0x013f2150 "EASTL"
+extern "C" char kEastlAllocFile[];           // 0x013ebb38 "...EASTL/allocator.h"
+namespace eastl { const char* search_char(const char* first1, const char* last1, const char* first2, const char* last2); }  // 0x00609d90
 extern EA::ResourceMan::Manager* gResourceManager;  // 0x01667aa0, swapped by SetResourceManagerGlobal
 
 #include "EA/Allocator/GlobalOperators.h"
@@ -20,6 +23,7 @@ extern EA::ResourceMan::Manager* gResourceManager;  // 0x01667aa0, swapped by Se
 #include <math.h>
 #include <string.h>
 #include "EA/IO/FileStream.h"
+#include "eastl/string.h"
 bool RemoveDirectoryRecursive(const wchar_t* pPath, char bRecursive); // 0x00932890
 #include "EA/Thread/Mutex.h"
 #include <new>
@@ -35,9 +39,6 @@ bool RemoveDirectoryRecursive(const wchar_t* pPath, char bRecursive); // 0x00932
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
 bool CreateDirectoryPath(wchar_t const *);
-struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int GetData();  // 0x0093ba70
-};
 struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
@@ -48,11 +49,7 @@ class MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
 public:
     void SetResize(int, float);  // 0x0093bb40
 }; } }
-namespace EA {
-namespace IO {
-struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-}; } }
+#include "EA/IO/MemoryStreamStandIns.h"
 void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self);  // 0x0093bde0
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;
@@ -327,10 +324,15 @@ struct GlyphKey;
 void      FUN_008d3750(GlyphKey* first, GlyphKey* last);
 void      FUN_008d3820(GlyphKey* first, GlyphKey* last);
 unsigned* FUN_008d38d0(unsigned* a, unsigned* b, unsigned* c);
-void*     FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
+void      FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
                        unsigned k2, unsigned k3);
 struct HeapKey16 { unsigned k0, k1, k2, k3; };  // the 16-byte heap node, passed by value
-void* FUN_008d4040(void** pOut, void* head, void* tail, void* key, void* unused);
+struct OwnerIterator {
+    OwnerNode* mpNode;
+    OwnerIterator(OwnerNode* node) : mpNode(node) {}
+    OwnerIterator(const OwnerIterator& other) : mpNode(other.mpNode) {}
+};
+OwnerNode** FUN_008d4040(OwnerNode** pOut, OwnerIterator begin, OwnerIterator end, const OwnerNode* key, void* unused);
 void      FUN_008d40b0(int a, int b, int c);
 void      FUN_008d4110(unsigned* a, int b, int c);
 void      FUN_008d4250(unsigned* a, unsigned* b, unsigned c, unsigned d, unsigned e);
@@ -906,7 +908,6 @@ extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0
 struct PFRecordWriteOps {
     void IStreamDestroy();                                                  // 0x008dcbf0
 };
-extern "C" void*    __cdecl memmove(void* d, const void* s, unsigned n);
 extern "C" unsigned int __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)
 #pragma intrinsic(wcslen)
@@ -1168,30 +1169,55 @@ const GlyphKey& FUN_008d38d0(const GlyphKey& a, const GlyphKey& b, const GlyphKe
 
 
 // @ 0x008d3a10
-void* FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsigned k2, unsigned k3)
+void FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsigned k2, unsigned k3)
 {
-    while (start < idx) {
-        int parent = (idx - 1) >> 1;
-        unsigned* p = (unsigned*)((char*)base + parent * 0x10);
-        unsigned p0 = p[0];
-        bool less = p0 < k0;
-        if (p0 == k0) {
-            less = (unsigned short)(k2 >> 0x10) <= *(unsigned short*)((char*)p + 0xa);
-            if (*(unsigned short*)((char*)p + 0xa) == (unsigned short)(k2 >> 0x10)) {
-                less = (unsigned short)k2 <= (unsigned short)p[2];
-                if ((unsigned short)p[2] == (unsigned short)k2)
-                    less = p[1] < k1;
+    int first = base;
+    int value0 = k0;
+    int parent = (idx - 1) >> 1;
+    if (idx > start) {
+        for (;;) {
+            unsigned short high = *(unsigned short*)((char*)&k2 + 2);
+            int index = parent;
+            int key = *(int*)((char*)(index * 16) + first);
+            int node = index * 16 + first;
+            unsigned char less;
+            if (key == value0) {
+                int nodeHigh = *(unsigned short*)((char*)node + 10);
+                if ((unsigned short)nodeHigh != high) {
+                    less = (unsigned short)nodeHigh > high;
+                } else {
+                    int nodeLow = *(unsigned short*)((char*)node + 8);
+                    *(int*)&high = k2;
+                    if ((unsigned short)nodeLow != high) {
+                        less = (unsigned short)nodeLow > high;
+                    } else {
+                        less = (unsigned int)*(int*)((char*)node + 4) < k1;
+                    }
+                }
+            } else {
+                less = (unsigned int)key < (unsigned int)value0;
             }
-        }
-        if (!less)
+            if (less != 0) {
+                int dst = idx * 16 + first;
+                *(int*)(char*)dst = *(int*)(char*)node;
+                *(int*)((char*)dst + 4) = *(int*)((char*)node + 4);
+                *(int*)((char*)dst + 8) = *(int*)((char*)node + 8);
+                *(int*)((char*)dst + 12) = *(int*)((char*)node + 12);
+                idx = parent;
+                parent = (parent - 1) >> 1;
+                if (idx > start) {
+                    continue;
+                }
+            }
             break;
-        unsigned* dst = (unsigned*)((char*)base + idx * 0x10);
-        dst[0] = p[0]; dst[1] = p[1]; dst[2] = p[2]; dst[3] = p[3];
-        idx = parent;
+        }
     }
-    unsigned* dst = (unsigned*)((char*)base + idx * 0x10);
-    dst[0] = k0; dst[1] = k1; dst[2] = k2; dst[3] = k3;
-    return dst;
+    int dst = idx * 16 + first;
+    *(int*)(char*)dst = value0;
+    char* second = (char*)dst + 4;
+    *(int*)second = k1;
+    *(int*)((char*)dst + 8) = k2;
+    *(int*)((char*)dst + 12) = k3;
 }
 
 // @ 0x008d3ad0
@@ -1311,38 +1337,43 @@ void cMsgQueue::FUN_008d3ca0()
 // @ 0x008d3d30
 bool cMsgQueue::FUN_008d3d30(int param_2, cMsgQueue* param_3)
 {
-    int* r = (int*)mRects.begin;
-    int* e = (int*)mRects.end;
-    if (r == e)
-        return false;
-    do {
-        if (*r == param_2)
-            break;
-        r += 5;
-    } while (r != e);
-    if (r == e)
-        return false;
-
-    unsigned u = 0;
-    int* field = r + 1;
-    do {
-        int v = *field;
-        if (v != 0) {
-            if ((unsigned)param_3->mCount == 0)
-                return false;
-            unsigned i = 0;
-            int* k = &param_3->mRuns[0].mKey4;
-            while (*k != v) {
-                i++;
-                k += 7;
-                if ((unsigned)param_3->mCount <= i)
-                    return false;
+    int t1001 = *(int*)((char*)this + 24);
+    int t1002 = *(int*)((char*)this + 28);
+    if (t1001 != t1002) {
+        do {
+            if (*(int*)t1001 == (int)param_2) {
+                int t1009 = 0;
+                int t1010 = t1001 + 4;
+                do {
+                    int t1012 = *(int*)t1010;
+                    int il2c_f1 = 0;
+                    if (t1012 != 0) {
+                        int t1013 = *(int*)((char*)param_3 + 904);
+                        int t1014 = 0;
+                        if ((unsigned int)t1013 > 0) {
+                            int t1015 = (int)param_3 + 12;
+                            do {
+                                if (*(int*)t1015 == t1012) {
+                                    il2c_f1 = 1;
+                                    break;
+                                }
+                                t1014 = t1014 + 1;
+                                t1015 = t1015 + 28;
+                            } while ((unsigned int)t1014 < t1013);
+                        }
+                        if (il2c_f1 == 0) {
+                            return false;
+                        }
+                    }
+                    t1009 = t1009 + 1;
+                    t1010 = t1010 + 4;
+                } while ((unsigned int)t1009 < 4);
+                return true;
             }
-        }
-        u++;
-        field++;
-    } while (u < 4);
-    return true;
+            t1001 = t1001 + 20;
+        } while (t1001 != t1002);
+    }
+    return false;
 }
 
 // @ 0x008d3da0
@@ -1355,125 +1386,124 @@ cMsgQueue* cMsgQueue::FUN_008d3da0()
     return this;
 }
 
+struct il2c_vc0_s008d3dc0 {
+    virtual void s0();
+    virtual int s1(int, int, int);
+};
 // @ 0x008d3dc0
 OwnerNode* cMsgQueue::FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5)
 {
-    OwnerNode* first = (OwnerNode*)mpNext;
-    if ((OwnerNode*)this == first)
-        return 0;
-    OwnerNode* p = (OwnerNode*)this;
-    for (;;) {
-        OwnerNode* node = p->mpPrev;
-        if (node->mpIface != 0) {
-            void* r = node->mpIface->slot4(key, a4, a5);
-            *pOut = (int)r;
-            if (r != 0)
-                return node;
-        }
-        if (node->mFlag & 1)
-            return 0;
-        p = p->mpPrev;
-        if (p == first)
-            return 0;
+    int t1010, t1014;
+    unsigned char t8;
+    int t1005 = (int)this;
+    int t11 = *(int*)t1005;
+    if (t1005 != t11) {
+        do {
+            int t1009 = *(int*)((char*)t1005 + 4);
+            if (*(int*)((char*)t1009 + 12) != 0 && (t1010 = (int)(*(volatile int*)((char*)t1009 + 12)), t1014 = (int)((il2c_vc0_s008d3dc0*)t1010)->s1((int)key, (int)a4, (int)a5), *(int*)(char*)pOut = t1014, t1014 != 0)) {
+                return (OwnerNode*)t1009;
+            }
+            t8 = (unsigned char)(*(unsigned char*)((char*)t1009 + 24) & 1);
+        } while (t8 == 0 && (t1005 = (int)(*(int*)((char*)t1005 + 4)), t1005 != t11));
     }
+    return (OwnerNode*)0;
 }
 
 // @ 0x008d3e30
 void cMsgQueue::FUN_008d3e30(RunRec* rec, unsigned flags)
 {
-    if ((char)flags == 0) {
-        RunRec* r = (RunRec*)((BindingTable*)this)->FindBinding(rec->mKeyC, rec->mb14, rec->mb15);
-        if (r != 0) {
-            FUN_008d3690(r);
+    if ((char)flags != 0) {
+        if ((unsigned)mCount >= 0x20)
             return;
-        }
-    } else if ((unsigned)mCount < 0x20) {
-        int local_24 = rec->mKey8;
-        OwnerNode* i4 = rec->mpOwner;
-        int local_20 = rec->mKey4;
+
+        OwnerNode* owner = rec->mpOwner;
+        int key = rec->mKey4;
+        int childKey = rec->mKey8;
         flags = rec->mFlags16;
-        if (i4 == 0 || local_20 == 0)
-            i4 = FUN_008d3dc0(rec, &local_20, &flags, &local_24);
-        if (i4 != 0 && i4->mpFn != 0) {
+        if (owner == 0 || key == 0)
+            owner = FUN_008d3dc0(rec, &key, &flags, &childKey);
+        if (owner != 0 && owner->mpFn != 0) {
             RunRec* dst = &mRuns[mCount];
             *dst = *rec;
             dst->mDup18 = 0;
 
-            unsigned u = 0;
-            if (mCount != 0) {
-                RunRec* p = mRuns;
-                do {
-                    if (rec->mKeyC == p->mKeyC && rec->mb14 == p->mb14 &&
-                        rec->mb15 == p->mb15)
-                        return;
-                    if (p->mKey4 == local_20 && p->mpOwner == i4 &&
-                        p->mb14 == rec->mb14 && p->mb15 == rec->mb15)
-                        dst->mDup18 = 1;
-                    u++;
-                    p++;
-                } while (u < (unsigned)mCount);
+            for (unsigned i = 0; i < (unsigned)mCount; ++i) {
+                const RunRec* p = &mRuns[i];
+                if (rec->mKeyC == p->mKeyC && rec->mb14 == p->mb14 &&
+                    rec->mb15 == p->mb15)
+                    return;
+                if (p->mKey4 == key && p->mpOwner == owner &&
+                    p->mb14 == rec->mb14 && p->mb15 == rec->mb15)
+                    dst->mDup18 = 1;
             }
 
-            dst->mpOwner = i4;
-            dst->mKey4 = local_20;
-            dst->mKey8 = local_24;
+            dst->mpOwner = owner;
+            dst->mKey4 = key;
+            dst->mKey8 = childKey;
             dst->mFlags16 = (unsigned short)flags;
             if (flags & 0x800)
                 dst->mf10 = -dst->mf10;
             mCount++;
             if ((flags & 0x2000) == 0)
-                i4->mpFn(0x5ece0000, dst, i4->mpData);
-            if (local_24 != 0 && (flags & 0x1000) == 0) {
-                char c = i4->mpIface->slotC((void*)local_24, this);
-                if (c != 0) {
-                    RunRec tmp;
-                    tmp.mpOwner = i4;
-                    tmp.mKey4 = local_24;
-                    tmp.mKey8 = local_24;
-                    tmp.mKeyC = 0;
-                    tmp.mf10 = 0.0f;
-                    tmp.mb14 = dst->mb14;
-                    tmp.mb15 = dst->mb15;
-                    tmp.mFlags16 = 0x1000;
-                    tmp.mDup18 = 0;
-                    FUN_008d3e30(&tmp, 1);
+                owner->mpFn(0x5ece0000, dst, owner->mpData);
+            if (childKey != 0 && (flags & 0x1000) == 0) {
+                if (owner->mpIface->slotC((void*)childKey, this)) {
+                    RunRec child = { owner };
+                    child.mKey4 = childKey;
+                    child.mKey8 = childKey;
+                    child.mFlags16 = 0x1000;
+                    child.mb14 = dst->mb14;
+                    child.mb15 = dst->mb15;
+                    FUN_008d3e30(&child, 1);
                 }
             }
         }
+    } else {
+        RunRec* r = (RunRec*)((BindingTable*)this)->FindBinding(rec->mKeyC, rec->mb14, rec->mb15);
+        if (r)
+            FUN_008d3690(r);
     }
 }
 
-// @ 0x008d4040
-void* FUN_008d4040(void** pOut, void* head, void* tail, void* key, void* unused)
+inline int OwnerDistance(OwnerIterator first, OwnerIterator last)
 {
-    int n = 0;
-    for (void* p = head; p != tail; p = *(void**)p)
-        n++;
+    int count = 0;
+    for (OwnerNode* node = first.mpNode; node != last.mpNode; node = node->mpNext)
+        ++count;
+    return count;
+}
+
+// @ 0x008d4040
+OwnerNode** FUN_008d4040(OwnerNode** pOut, OwnerIterator begin, OwnerIterator end, const OwnerNode* key, void* unused)
+{
+    int n = OwnerDistance(begin, end);
     if (n > 0) {
-        int half;
+        const int target = key->mKey8;
         do {
-            half = n >> 1;
+            int half = n >> 1;
+            OwnerNode* mid = begin.mpNode;
             int i = half;
-            void* p = head;
-            if (half < 0) {
+            if (half >= 0) {
+                while (i != 0) {
+                    --i;
+                    mid = mid->mpNext;
+                }
+            } else {
                 i = -half;
                 do {
-                    i--;
-                    p = *((void**)p + 1);
+                    --i;
+                    mid = mid->mpPrev;
                 } while (i != 0);
+            }
+            if (target >= mid->mKey8) {
+                begin.mpNode = mid->mpNext;
+                n += -1 - half;
             } else {
-                for (; i != 0; i--)
-                    p = *(void**)p;
+                n = half;
             }
-            if (*(int*)((char*)p + 8) <= *(int*)((char*)key + 8)) {
-                head = *(void**)p;
-                half = n + (-1 - half);
-            }
-            n = half;
-        } while (half > 0);
+        } while (n > 0);
     }
-    *pOut = head;
-    (void)unused;
+    *pOut = begin.mpNode;
     return pOut;
 }
 
@@ -1514,14 +1544,10 @@ void FUN_008d4110(GlyphKey* first, GlyphKey* last, GlyphLess compare)
 // @ 0x008d41b0
 void cMsgQueue::Cancel(OwnerNode* node)
 {
-    struct It {
-        void* p;
-        It(void* v) : p(v) {}
-        It(const It& o) : p(o.p) {}
-    };
     void* a5 = *(void* volatile*)&node;
     OwnerNode* orig = node;
-    ((void* (*)(void**, It, It, void*, void*))FUN_008d4040)((void**)&node, It((void*)mpNext), It((void*)this), (void*)orig, a5);
+    FUN_008d4040(&node, OwnerIterator((OwnerNode*)mpNext),
+                 OwnerIterator((OwnerNode*)this), orig, a5);
 
     OwnerNode* ins = node;
     OwnerNode* pv = ins->mpPrev;
@@ -1662,7 +1688,7 @@ struct RecordVector_008d4520 {
             mpAllocator->Free(block, n * sizeof(Record_008d4520));
     }
     static unsigned int GetNewCapacity(unsigned int n) { return (n > 0) ? (2 * n) : 1; }
-    void DoInsertValue(Record_008d4520* position, const Record_008d4520& value);
+    __declspec(noalias) void DoInsertValue(Record_008d4520* position, const Record_008d4520& value);
 };
 // @ 0x008d4520
 void RecordVector_008d4520::DoInsertValue(Record_008d4520* position, const Record_008d4520& value)
@@ -2153,7 +2179,7 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     }
     IAllocator* alloc2 = Parent()->GetAllocator();
     if (((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(0, size, 0, 1, alloc2))
-        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(((void*)((::MemoryStream_s0093_ba70*)ms)->GetData()), offset, (int)size);
+        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(((void*)((::EA::IO::MemoryStream*)ms)->GetData()), offset, (int)size);
 }
 
 // @ 0x008dd0d0
@@ -2215,52 +2241,106 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
     return this;
 }
 
+// What the search below uses of eastl::string: the two sized constructors, the destructor and find.
+class SearchString : public eastl::string8 {
+public:
+    enum { npos = -1 };
+
+    SearchString(uint32_t n, char c)
+    {
+        AllocateSelf(n + 1);
+        memset(mpBegin, c, n);
+        TerminateAt(n);
+    }
+    __forceinline SearchString(const char* p, uint32_t n)
+    {
+        AllocateSelf(n + 1);
+        memcpy(mpBegin, p, n);
+        TerminateAt(n);
+    }
+    ~SearchString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+
+    char& operator[](uint32_t i) { return mpBegin[i]; }
+    uint32_t find(const char* p, uint32_t position, uint32_t n) const
+    {
+        if ((uint32_t)npos - n >= position && position + n <= (uint32_t)(mpEnd - mpBegin)) {
+            const char* const found = eastl::search_char(mpBegin + position, mpEnd, p, p + n);
+            if (found != mpEnd || n == 0)
+                return (uint32_t)(found - mpBegin);
+        }
+        return (uint32_t)npos;
+    }
+    uint32_t find(const SearchString& x) const { return find(x.mpBegin, 0, x.length()); }
+
+private:
+    void AllocateSelf(uint32_t n)
+    {
+        mpBegin = (char*)operator new[](n, kLibraryVectorName, 0, 0, kEastlAllocFile, 0xd1);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    void TerminateAt(uint32_t n)
+    {
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+};
+
+// Marks a package that is appended to another file (an executable).  Its first byte is inverted there, so that the
+// marker is not found in the executable that holds this table; a file that starts with it as it is here is itself one.
+static const unsigned char kEmbeddedPackageMarker[16] = { 0x7f, 0x9d, 0x88, 0xec, 0x8f, 0x24, 0x03, 0x6c,
+                                                          0xc9, 0xa6, 0x31, 0x56, 0x5b, 0xcf, 0x77, 0x20 };
+
+// Resource::FindEmbeddedPackageHeader: the offset just behind the marker in the file, 0 when the file starts with the
+// plain marker, -1 when there is none.
 // @ 0x008dd510
 extern "C" int FUN_008dd510(const wchar_t* path)
 {
-    char fsMem[sizeof(EA::IO::FileStream)];
-    EA::IO::FileStream* fs = new (fsMem) EA::IO::FileStream((const char*)0);
-    fs->EA::IO::FileStream::SetPath(path);
-    if (!fs->EA::IO::FileStream::Open(1, 6, 1, 0)) {
-        fs->EA::IO::FileStream::~FileStream();
+    const uint32_t kBlockSize = 0x200;
+    const uint32_t kMarkerSize = sizeof(kEmbeddedPackageMarker);
+
+    EA::IO::FileStream stream((const char*)0);
+    stream.SetPath(path);
+    if (!stream.Open(1, 6, EA::IO::FileStream::kShareRead, 0))
         return -1;
+
+    const uint32_t fileSize = stream.GetSize();
+    SearchString block(kBlockSize, 0);
+    SearchString marker((const char*)kEmbeddedPackageMarker, kMarkerSize);
+    marker[0] = ~marker[0];
+
+    uint32_t kept = 0;  // bytes at the start of the block that come from the one before
+    bool startsWithMarker = false;
+    uint32_t offset = 0;
+    int result = -1;
+    for (; offset < fileSize; offset += kBlockSize - (kMarkerSize - 1)) {
+        const uint32_t bytesRead = stream.Read(&block[kept], kBlockSize - kept);
+        if (offset == 0 && bytesRead >= 4)
+            startsWithMarker = memcmp(block.c_str(), kEmbeddedPackageMarker, 4) == 0;
+
+        const uint32_t position = block.find(marker);
+        result = position;
+        if (position != (uint32_t)SearchString::npos) {
+            if (position > bytesRead - kMarkerSize)
+                result = -1;
+            else
+                result = position + offset + kMarkerSize;
+            break;
+        }
+        memmove(&block[0], &block[kBlockSize - (kMarkerSize - 1)], kMarkerSize - 1);
+        kept = kMarkerSize - 1;
     }
-    unsigned total = fs->EA::IO::FileStream::GetSize();
-    unsigned* buf = (unsigned*)operator new[](0x201, "EASTL", 0, 0, "", 0xd1);
-    memset(buf, 0, 0x200);
-    *((char*)buf + 0x200) = 0;
-    unsigned char* pat = (unsigned char*)operator new[](0x11, "EASTL", 0, 0, "", 0xd1);
-    pat[0] = 0x7f; pat[1] = 0x9d; pat[2] = 0x88; pat[3] = 0xec;
-    pat[4] = 0x8f; pat[5] = 0x24; pat[6] = 3;   pat[7] = 0x6c;
-    pat[8] = 0xc9; pat[9] = 0xa6; pat[10] = 0x31; pat[11] = 0x56;
-    pat[12] = 0x5b; pat[13] = 0xcf; pat[14] = 0x77; pat[15] = 0x20;
-    pat[16] = 0;
-    pat[0] = (unsigned char)~pat[0];
-    int found = -1;
-    unsigned filled = 0;
-    if (total != 0) {
-        unsigned patLen = (unsigned)(pat + 0x10 - pat);
-        do {
-            unsigned got = fs->EA::IO::FileStream::Read((char*)buf + filled, 0x200 - filled);
-            unsigned r = FUN_00609d90(buf, buf + 0x80, pat, pat + patLen) == buf + 0x80
-                             ? (unsigned)((char*)buf + patLen - (char*)buf)
-                             : 0xffffffff;
-            if (r != 0xffffffff) {
-                found = got - 0x10 < r ? -1 : (int)(r + 0x10 + filled);
-                break;
-            }
-            memmove(buf, (char*)buf + 0x1f1, 0xf);
-            filled += 0x1f1;
-            if (filled >= total)
-                break;
-        } while (true);
-    }
-    fs->EA::IO::FileStream::Close();
-    operator delete[](pat);
-    if (buf != 0)
-        operator delete[](buf);
-    fs->EA::IO::FileStream::~FileStream();
-    return found;
+
+    stream.Close();
+    if (result != -1)
+        return result;
+    if (startsWithMarker)
+        return 0;
+    return -1;
 }
 
 // @ 0x008ddde0
@@ -2283,38 +2363,73 @@ void EditorResource::dtor()
     vtbl = (void**)vtbl_cEditorResource;
 }
 
+struct il2c_vc0_s008dde50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc1_s008dde50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc2_s008dde50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc3_s008dde50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int, int);
+};
+extern "C" unsigned char g_016c8b44[];
 // @ 0x008dde50
 extern "C" char __stdcall FUN_008dde50(void* self, EditorResource* dst, char* a3, int unused)
 {
-    char result = 0;
-    if (self == 0 || dst == 0)
-        return 0;
-    void* s = ((void* (__thiscall*)(void*))(((void**)*(void**)self)[0x18 / 4]))(self);
-    if (s == 0)
-        return 0;
-    char flag = a3 != 0 ? *a3 : 0;
-    unsigned size = ((unsigned (__thiscall*)(void*))(((void**)*(void**)s)[0x1c / 4]))(s);
-    size -= (unsigned)(-(int)(flag != 0) & 4);
-    void* info = ((void* (__thiscall*)(void*))(((void**)*(void**)self)[0x10 / 4]))(self);
-    unsigned* iv = (unsigned*)info;
-    *(unsigned*)((char*)dst + 8) = iv[0];
-    *(unsigned*)((char*)dst + 0xc) = iv[1];
-    *(unsigned*)((char*)dst + 0x10) = iv[2];
-    if (dst->mpData != 0)
-        ((::LightMemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
-    dst->mpData = ((cSPMemPool*)g_pMemAlloc)->LockedAlloc(size, 0, 0, 0, 0, 0);
-    if (dst->mpData != 0 && (flag == 0 || FUN_008ddde0((EA::IO::IStream*)s, 0) != -1)) {
-        unsigned got = ((unsigned (__thiscall*)(void*, void*, unsigned))(((void**)*(void**)s)[0x30 / 4]))(s, dst->mpData, size);
-        if (got == size) {
-            dst->mSize = (int)got;
-            result = 1;
-        } else {
-            ((::LightMemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
-            dst->mpData = 0;
+    int hs_a4 = (int)self;
+    int t1047;
+    unsigned char t1003 = 0;
+    unsigned char v_l1 = (unsigned char)t1003;
+    if ((int)self != 0) {
+        if ((int)dst != 0) {
+            int t1013 = ((int)((il2c_vc0_s008dde50*)self)->s6());
+            if (t1013 != 0) {
+                if ((int)a3 != 0) {
+                    *(unsigned char*)&(hs_a4) = (unsigned char)(unsigned char)(*(unsigned char*)(char*)a3);
+                } else {
+                    *(unsigned char*)&(hs_a4) = 0;
+                }
+                int t1030 = ((int)((il2c_vc1_s008dde50*)t1013)->s7()) - (((unsigned char)hs_a4 != 0) ? 4 : 0);
+                int t1032 = (int)((il2c_vc2_s008dde50*)self)->s4();
+                *(int*)((char*)dst + 8) = *(int*)t1032;
+                *(int*)((char*)dst + 12) = *(int*)((char*)t1032 + 4);
+                *(int*)((char*)dst + 16) = *(int*)((char*)t1032 + 8);
+                int t1038 = *(int*)((char*)dst + 20);
+                if (t1038 != 0) {
+                    ((LightMemPool*)(int)(*(int*)g_016c8b44))->Release((int)t1038);
+                }
+                int t1043 = (int)(*(int*)g_016c8b44);
+                int t1044 = (int)((cSPMemPool*)t1043)->LockedAlloc((unsigned int)t1030, 0, 0, 0, 0, 0);
+                *(int*)((char*)dst + 20) = t1044;
+                if (t1044 != 0) {
+                    if ((unsigned char)hs_a4 == (unsigned char)0 || (t1047 = (int)((int(__cdecl*)(...))&FUN_008ddde0)(t1013, 0), t1047 != (-1))) {
+                        int t1054 = (int)((il2c_vc3_s008dde50*)t1013)->s12((int)((int)(*(int*)((char*)dst + 20))), t1030);
+                        if (t1054 == t1030) {
+                            *(int*)((char*)dst + 24) = t1054;
+                            v_l1 = 1;
+                        } else {
+                            ((LightMemPool*)(int)(*(int*)g_016c8b44))->Release((int)(*(int*)((char*)dst + 20)));
+                            *(int*)((char*)dst + 20) = 0;
+                        }
+                    }
+                }
+                *(int*)((char*)dst + 24) = ((*(int*)((char*)dst + 20) != 0) ? t1030 : 0);
+            }
+            t1003 = (unsigned char)v_l1;
         }
     }
-    dst->mSize = dst->mpData != 0 ? (int)size : 0;
-    return result;
+    return (char)((unsigned char)t1003);
 }
 
 // @ 0x008ddf70

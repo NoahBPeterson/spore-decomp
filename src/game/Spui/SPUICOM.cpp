@@ -163,14 +163,14 @@ void f_8005f0()
 }
 
 // @ 0x008008a0
-const char* __stdcall FUN_008008a0(int) { return "AnimatedIconSequencer"; }
+const char* __stdcall FUN_008008a0(int) { return "cSPUIFrameSequencer"; }
 
 // @ 0x008008b0
 void* __stdcall f_8008b0(int unused, void* alloc)
 {
   if (!alloc)
     alloc = GetDefaultAllocator_009512c0();
-  AnimatedIconSequencer* p = (AnimatedIconSequencer*)AllocAligned(0x60, 4, "UTFWin/AnimatedIconSequencer", (EA::Allocator::ICoreAllocator*)alloc);
+  AnimatedIconSequencer* p = (AnimatedIconSequencer*)AllocAligned(0x60, 4, "UTFWin/cSPUIFrameSequencer", (EA::Allocator::ICoreAllocator*)alloc);
   if (p) {
     p = new (p) AnimatedIconSequencer();
     if (p)

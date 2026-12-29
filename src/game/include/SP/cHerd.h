@@ -23,7 +23,7 @@ namespace SP { class cCreaturePersonalityData; class cEgg; class cIObjectDatabas
 
 namespace SP {
 
-// dev size 0x220 -> retail size 0x238 (re-laid from the PDB, unverified in retail)
+// dev size 0x220 -> retail size 0x220 (offsets from the retail attribute table, overrides/SP/cHerd.json)
 #pragma pack(push, 8)
 class cHerd : public SP::cGameData /* +0x0 */ {
  public:
@@ -107,62 +107,59 @@ class cHerd : public SP::cGameData /* +0x0 */ {
   void SetEggsInNest(bool, cSPVector3 const &);                          // dev only
 
  public:  // data (retail offsets)
-  cSPVector3 mInitialPosition;                                 // 0x02c relaid
-  eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>,eastl::sp_vector_allocator> mHerd; // 0x038 relaid
-  eastl::vector<EA::AutoRefCount<SP::cEgg>,eastl::sp_vector_allocator> mEggs; // 0x04c (dev 0x048) relaid
-  eastl::vector<cSPVector3,eastl::sp_vector_allocator> mFeedingGrounds; // 0x060 (dev 0x058) relaid
-  bool mbCheckedForForests;                                    // 0x074 (dev 0x068) relaid
-  unsigned int mCurrentFeedingGrounds;                         // 0x078 (dev 0x06c) relaid
-  bool mOwnedByAvatar;                                         // 0x07c (dev 0x070) relaid
-  bool mbShouldEvolve;                                         // 0x07d (dev 0x071) relaid
-  unsigned int mArchetype;                                     // 0x080 (dev 0x074) relaid
-  unsigned int mArchetypeGroup;                                // 0x084 (dev 0x078) relaid
-  unsigned int mScheduleIndex;                                 // 0x088 (dev 0x07c) relaid
-  float mDNAEvolutionThreshold;                                // 0x08c (dev 0x080) relaid
-  EA::ResourceMan::Key mOwnerSpeciesKey;                       // 0x090 (dev 0x084) relaid
-  SP::cSpeciesProfile* mpOwnerSpecies;                         // 0x09c (dev 0x090) relaid
-  unsigned char mEvolvedSpeciesProfileKeys[0x48] /* spstl::sp_fixed_vector<EA::ResourceMan::Key,4>: no hand template for spstl::sp_fixed_vector */; // 0x0a0 (dev 0x094) relaid
-  unsigned char mEvolvedSpeciesUsedFallback[0x1c] /* spstl::sp_fixed_vector<bool,4>: no hand template for spstl::sp_fixed_vector */; // 0x0e8 (dev 0x0d8) relaid
-  bool mbUsedArchetypeFallback;                                // 0x104 (dev 0x0f0) relaid
-  unsigned int mGeneration;                                    // 0x108 (dev 0x0f4) relaid
-  int mTargetHerdSize;                                         // 0x10c (dev 0x0f8) relaid
-  int mInitialShortfall;                                       // 0x110 (dev 0x0fc) relaid
-  bool mbEggStatusChanged;                                     // 0x114 (dev 0x100) relaid
-  unsigned int mNumGuards;                                     // 0x118 (dev 0x104) relaid
-  int mNumBabies;                                              // 0x11c (dev 0x108) relaid
-  float mTerritoryRadius;                                      // 0x120 (dev 0x10c) relaid
-  int mNumGuardLocations;                                      // 0x124 (dev 0x110) relaid
-  int mNumGuardsPerLocation;                                   // 0x128 (dev 0x114) relaid
-  cSPVector2 mGuardMinMaxRadius;                               // 0x12c (dev 0x118) relaid
-  unsigned int mRespawnRate;                                   // 0x134 (dev 0x120) relaid
-  int mActivateBrainLevel;                                     // 0x138 (dev 0x124) relaid
-  int mDeactivateBrainLevel;                                   // 0x13c (dev 0x128) relaid
-  bool mbOkayToRespawn;                                        // 0x140 (dev 0x12c) relaid
-  int mEggIndex;                                               // 0x144 (dev 0x130) relaid
-  SP::cGonzagoTimer mCallTimer;                                // 0x148 (dev 0x138) relaid
-  float mScaleMultiplier;                                      // 0x168 (dev 0x158) relaid
-  float mHitpointOverride;                                     // 0x16c (dev 0x15c) relaid
-  float mDamageMultiplier;                                     // 0x170 (dev 0x160) relaid
-  SP::cHerd::eCreaturePersonality mCreaturePersonality;        // 0x174 (dev 0x164) relaid
-  EA::AutoRefCount<SP::cCreaturePersonalityData> mPersonalityData; // 0x178 (dev 0x168) relaid
-  EA::AutoRefCount<SP::cNest> mpNest;                          // 0x17c (dev 0x16c) relaid
-  EA::AutoRefCount<SP::cSPCreatureAnimal> mpHerdMom;           // 0x180 (dev 0x170) relaid
-  unsigned char mBabyFollowers[0x28] /* eastl::list<EA::AutoRefCount<SP::cSPCreatureAnimal>,spstl::block_allocator<eastl::ListNode<EA::AutoRefCount<SP::cSPCreatureAnimal> >,8> >: no hand template for spstl::block_allocator */; // 0x184 (dev 0x174) relaid
-  bool mbExtinction;                                           // 0x1ac (dev 0x19c) relaid
-  bool mbBestFriends;                                          // 0x1ad (dev 0x19d) relaid
-  bool mbTransientHerd;                                        // 0x1ae (dev 0x19e) relaid
-  EA::AutoRefCount<SP::cSPCreatureAnimal> mpEggLayer;          // 0x1b0 (dev 0x1a0) relaid
-  bool mbEggsInNest;                                           // 0x1b4 (dev 0x1a4) relaid
-  SP::cGonzagoTimer mRespawnTimer;                             // 0x1b8 (dev 0x1a8) relaid
-  SP::cGonzagoTimer mChangeFeedingGroundsTimer;                // 0x1d8 (dev 0x1c8) relaid
-  eastl::vector<enum SP::cHerd::eTriState,eastl::sp_vector_allocator> mValidLocations; // 0x1f8 (dev 0x1e8) relaid
-  eastl::vector<bool,eastl::sp_vector_allocator> mLocationStatus; // 0x20c (dev 0x1f8) relaid
-  bool mbCheckedForWateringHole;                               // 0x220 (dev 0x208) relaid
-  cSPVector3 mWateringHolePosition;                            // 0x224 (dev 0x20c) relaid
-  bool mbEnabled;                                              // 0x230 (dev 0x218) relaid
+  cSPVector3 mInitialPosition;                                 // 0x034 relaid
+  eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>,eastl::sp_vector_allocator> mHerd; // 0x040 relaid
+  eastl::vector<EA::AutoRefCount<SP::cEgg>,eastl::sp_vector_allocator> mEggs; // 0x054 (dev 0x048) relaid
+  eastl::vector<cSPVector3,eastl::sp_vector_allocator> mFeedingGrounds; // 0x068 (dev 0x058) relaid
+  bool mbCheckedForForests;                                    // 0x07c (dev 0x068) relaid
+  unsigned int mCurrentFeedingGrounds;                         // 0x080 (dev 0x06c) relaid
+  bool mOwnedByAvatar;                                         // 0x084 (dev 0x070) relaid
+  bool mbShouldEvolve;                                         // 0x085 (dev 0x071) relaid
+  unsigned int mArchetype;                                     // 0x088 (dev 0x074) relaid
+  unsigned int mArchetypeGroup;                                // 0x08c (dev 0x078) relaid
+  unsigned int mScheduleIndex;                                 // 0x090 (dev 0x07c) relaid
+  float mDNAEvolutionThreshold;                                // 0x094 (dev 0x080) relaid
+  EA::ResourceMan::Key mOwnerSpeciesKey;                       // 0x098 (dev 0x084) relaid
+  SP::cSpeciesProfile* mpOwnerSpecies;                         // 0x0a4 (dev 0x090) relaid
+  unsigned char mEvolvedSpeciesProfileKeys[0x48] /* spstl::sp_fixed_vector<EA::ResourceMan::Key,4>: no hand template for spstl::sp_fixed_vector */; // 0x0a8 (dev 0x094) relaid
+  unsigned int mGeneration;                                    // 0x0f0 (dev 0x0f4) relaid
+  int mTargetHerdSize;                                         // 0x0f4 (dev 0x0f8) relaid
+  int mInitialShortfall;                                       // 0x0f8 (dev 0x0fc) relaid
+  bool mbEggStatusChanged;                                     // 0x0fc (dev 0x100) relaid
+  unsigned int mNumGuards;                                     // 0x100 (dev 0x104) relaid
+  int mNumBabies;                                              // 0x104 (dev 0x108) relaid
+  float mTerritoryRadius;                                      // 0x108 (dev 0x10c) relaid
+  int mNumGuardLocations;                                      // 0x10c (dev 0x110) relaid
+  int mNumGuardsPerLocation;                                   // 0x110 (dev 0x114) relaid
+  cSPVector2 mGuardMinMaxRadius;                               // 0x114 (dev 0x118) relaid
+  unsigned int mRespawnRate;                                   // 0x11c (dev 0x120) relaid
+  int mActivateBrainLevel;                                     // 0x120 (dev 0x124) relaid
+  int mDeactivateBrainLevel;                                   // 0x124 (dev 0x128) relaid
+  bool mbOkayToRespawn;                                        // 0x128 (dev 0x12c) relaid
+  int mEggIndex;                                               // 0x12c (dev 0x130) relaid
+  SP::cGonzagoTimer mCallTimer;                                // 0x130 (dev 0x138) relaid
+  float mScaleMultiplier;                                      // 0x150 (dev 0x158) relaid
+  float mHitpointOverride;                                     // 0x154 (dev 0x15c) relaid
+  float mDamageMultiplier;                                     // 0x158 (dev 0x160) relaid
+  SP::cHerd::eCreaturePersonality mCreaturePersonality;        // 0x15c (dev 0x164) relaid
+  EA::AutoRefCount<SP::cNest> mpNest;                          // 0x160 (dev 0x16c) relaid
+  EA::AutoRefCount<SP::cSPCreatureAnimal> mpHerdMom;           // 0x164 (dev 0x170) relaid
+  unsigned char mBabyFollowers[0x28] /* eastl::list<EA::AutoRefCount<SP::cSPCreatureAnimal>,spstl::block_allocator<eastl::ListNode<EA::AutoRefCount<SP::cSPCreatureAnimal> >,8> >: no hand template for spstl::block_allocator */; // 0x168 (dev 0x174) relaid
+  bool mbExtinction;                                           // 0x190 (dev 0x19c) relaid
+  bool mbBestFriends;                                          // 0x191 (dev 0x19d) relaid
+  bool mbTransientHerd;                                        // 0x192 (dev 0x19e) relaid
+  EA::AutoRefCount<SP::cSPCreatureAnimal> mpEggLayer;          // 0x194 (dev 0x1a0) relaid
+  bool mbEggsInNest;                                           // 0x198 (dev 0x1a4) relaid
+  SP::cGonzagoTimer mRespawnTimer;                             // 0x1a0 (dev 0x1a8) relaid
+  SP::cGonzagoTimer mChangeFeedingGroundsTimer;                // 0x1c0 (dev 0x1c8) relaid
+  eastl::vector<enum SP::cHerd::eTriState,eastl::sp_vector_allocator> mValidLocations; // 0x1e0 (dev 0x1e8) relaid
+  eastl::vector<bool,eastl::sp_vector_allocator> mLocationStatus; // 0x1f4 (dev 0x1f8) relaid
+  bool mbCheckedForWateringHole;                               // 0x208 (dev 0x208) relaid
+  cSPVector3 mWateringHolePosition;                            // 0x20c (dev 0x20c) relaid
+  bool mbEnabled;                                              // 0x218 (dev 0x218) relaid
 };
 #pragma pack(pop)
-// sizeof(cHerd) expected 0x238 (unverified)
+// sizeof(cHerd) 0x220
 
 }  // namespace SP
 

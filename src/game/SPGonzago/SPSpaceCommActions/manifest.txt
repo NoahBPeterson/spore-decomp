@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?ClearTradeRoute@@YAXPAX@Z  0102c980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  _CollectSpice  0102caa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  _CreateNewRaid  0102cc30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?ResumeSpaceGame@@YAXXZ  0102cd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?CloseCommScreenToSpace@@YAXXZ  0102cd40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?TryBreakAlliance@@YAXH@Z  0102cd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -9,7 +10,12 @@
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?TryCreateAlliance@@YAXH@Z  0102ce30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?GetAttackRequestResponse@@YAHH@Z  0102d150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?Reset@cSlotPool_s0102_f0d0@@QAEXXZ  0102f220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  ?f0102f5a0@cSlotPool_s0102_f0d0@@QAE_NH@Z  0102f5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?Take@cSlotPool_s0102_f0d0@@QAE_NPAUTriple@@@Z  0102f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ??0cSlotPool_s0102_f0d0@@QAE@XZ  0102f710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?Shutdown@@YAXXZ  0102d820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?TryPeaceOffer@@YAXHH@Z  0102cf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  ?f0102f0d0@cSlotPool_s0102_f0d0@@QAE_NPAH0@Z  0102f0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  _StartMission  0102c9e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  ?GiveGift@@YAXPAXI@Z  0102cae0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  _FUN_0102daa0  0102daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

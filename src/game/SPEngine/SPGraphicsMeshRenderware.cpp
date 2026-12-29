@@ -55,7 +55,8 @@ extern void* const vtbl_Init0;                                                  
 extern void* const vtbl_Init1;                                                  // @ 0x013ef094
 extern void* const vtbl_Final0;                                                 // @ 0x0140a660
 extern void* const vtbl_Final1;                                                 // @ 0x0140d178
-extern const uint32_t kIndexMasks[];                                            // @ 0x0140d15c
+extern const uint32_t kIndexMasksBySize[];                                      // @ 0x0140d15c, by element size
+extern const uint32_t kIndexMasks[];                                            // @ 0x0140d160, by element size - 1
 extern const int kRwPrimTypes[];                                                // @ 0x01536f0c
 extern "C" unsigned int g_primitiveType = 0;                                    // @ 0x016f85a8
 extern unsigned int g_softStateUpdated;                                         // @ 0x016f9110
@@ -89,8 +90,8 @@ int ElementTypeFromRwFormat(int fmt);                                           
 int FormatSizeFromRwType(int type);                                             // @ 0x007294d0
 int ToD3DDeclType(int type);                                                    // @ 0x00729560
 int ToRwDecl(int semantic, int index);                                          // @ 0x007295f0
-extern "C" int CopyStreamElements(int* dst, int* src, int rows) throw(...);                           // @ 0x007296e0
-extern "C" void CopyStreamElementsIndexed(int* dst, int* src, int* sel, int rows) throw(...);         // @ 0x00729760
+extern "C" void CopyStreamElements(struct VertexStream* dst, const struct DataAccessor* src, int rows) throw(...);                          // @ 0x007296e0
+extern "C" void CopyStreamElementsIndexed(struct VertexStream* dst, const struct DataAccessor* src, const struct DataAccessor* idx, int rows) throw(...); // @ 0x00729760
 double ComputeSplitCost(float* boxA, int nodePtr);                              // @ 0x007298b0
 void* LockVertexBufferData(struct VBi* vb, void* p2, void** p3);                // @ 0x00729b20
 void* LockIndexBufferData(struct IBuf* ib, void* p2, void** p3);                // @ 0x00729bd0
@@ -217,8 +218,8 @@ struct DataAccessor {
         }
         return *this;
     }
-    uint32_t Index(int i) const { return *(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat]; }
-    template <typename T> T Index(int i) const { return (T)(*(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat]); }
+    uint32_t Index(int i) const { return *(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat - 1]; }
+    template <typename T> T Index(int i) const { return (T)(*(uint32_t*)(mpData + mStride * i) & kIndexMasksBySize[mFormat]); }
     template <typename T> const T* At(int i) const { return (const T*)(mpData + mStride * i); }
 };
 
@@ -277,7 +278,7 @@ struct VertexDescription {
 };
 
 struct BuildState {
-    void SetField1230(int a, int b);                            // @ 0x011f9c10
+    void SetField1230(int a, int b);                            // 0x011f9c10
     void D3D9SetVertexDescriptor(VertexDescription* d, int flags)
     {
         ((rw::graphics::BuildState*)this)->D3D9SetVertexDescriptor((const rw::graphics::VertexDescriptor*)d, (rw::graphics::Behaviour)flags);
@@ -472,8 +473,8 @@ inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
     lock.mpBuffer = vb;
     return vb;
 }
-__forceinline void CopyElement(VertexStream* dst, const DataAccessor* src, int count) { CopyStreamElements((int*)dst, (int*)src, count); }
-__forceinline void CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count) { CopyStreamElementsIndexed((int*)dst, (int*)src, (int*)idx, count); }
+__forceinline void CopyElement(VertexStream* dst, const DataAccessor* src, int count) { CopyStreamElements(dst, src, count); }
+__forceinline void CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count) { CopyStreamElementsIndexed(dst, src, idx, count); }
 IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
 extern "C" RwMesh* __cdecl CreateMesh(int count) throw(...);                                          // @ 0x00761840
 extern "C" void* __cdecl FUN_007617a0(BuildState* bs) throw(...);                              // @ 0x007617a0
@@ -558,16 +559,19 @@ struct RegionRangeList {
     int Find(int x);                                            // @ 0x00729ad0
 };
 
-struct VDesc { uint8_t mPad[0xf]; uint8_t mStride; };
+struct VertexBufferRaw { unsigned int FUN_011f3620(unsigned int lockFlags, unsigned int offset, unsigned int size); };
+struct VDesc {
+    uint8_t mPad[0xf];
+    uint8_t mStride;
+    uint8_t GetStride() const { return mStride; }
+};
 struct VBi {
     VDesc* m_desc;
     void* mPad4;
-    int m_base;
-    int m_numVertices;
+    uint32_t m_base;
+    uint32_t m_numVertices;
     int mPad10[2];
     void* m_disposableBuffer;
-    void* Lock(int flags, int offset, int size);                // @ 0x011f3620
-    void Unlock();                                              // @ 0x011f36a0
 };
 struct LockHandle { void* mpPtr; void* mpPad1; void* mpPad2; };
 struct IBuf {
@@ -874,8 +878,11 @@ void KDLocalFixedVector<T,N>::DoInsertValues(T* position, unsigned int n, const 
 inline const cSPVector3& GetVertex(const cEltArrayRef& a, uint32_t i) {
     return *(const cSPVector3*)(a.mData + a.mEltStride * i);
 }
+// MakeKDTree (0x0072c270, not matched yet) still reaches the masks the old way: from the dword in front of
+// kIndexMasks, indexed by element size. The addresses are the same as kIndexMasks[size - 1]; that spelling changes
+// MakeKDTree's frame, so the switch is left for whoever matches it.
 inline uint32_t GetIndex(const cIndexArrayRef& a, int i) {
-    return *(const uint32_t*)(a.mData + a.mEltStride * i) & kIndexMasks[a.mEltSize];
+    return *(const uint32_t*)(a.mData + a.mEltStride * i) & kIndexMasksBySize[a.mEltSize];
 }
 extern const signed char kPrimCountBias[];                      // @ 0x0140cf84
 extern const signed char kPrimCountDivisor[];                   // @ 0x0140cf90
@@ -902,7 +909,7 @@ struct cKDBuildNode {
     ~cKDBuildNode() { delete mpLeft; delete mpRight; }
     uint32_t Build(cAABBoxVector* pBoxes, uint32_t* pOrder, int maxLeafSize, int maxDepth); // @ 0x0072a8c0
 };
-void WriteKDTree(cKDBuildNode* pRoot, rw::collision::KDTree* pTree); // @ 0x00729990
+void* cKDBuildNode::sFreeList;
 struct __declspec(align(16)) cAABBox4 {
     rw::math::vpu::Vector3 mMin;
     rw::math::vpu::Vector3 mMax;
@@ -1214,49 +1221,39 @@ int ToRwDecl(int semantic, int index)
 }
 
 // @ 0x007296e0
-extern "C" int CopyStreamElements(int* dst, int* src, int rows) throw(...)
+extern "C" void CopyStreamElements(VertexStream* dst, const DataAccessor* src, int rows) throw(...)
 {
-    int srcBase = src[1];
-    int* d = (int*)dst[0];
-    unsigned dstStride = (unsigned)dst[1] & 0xfffffffc;
-    unsigned wordStride = *(unsigned short*)((char*)src + 10) >> 2;
-    unsigned count = *(unsigned short*)((char*)src + 8) >> 2;
-    int last = (int)wordStride;
-    if (rows > 0)
-        last = (int)(wordStride * 4);
-    for (; rows > 0; --rows) {
-        int* s = (int*)srcBase;
-        int* p = d;
-        if (count) {
-            for (unsigned i = 0; i < count; ++i)
-                p[i] = s[i];
-            last = (int)(size_t)(p + count);
-        }
-        srcBase += (int)(wordStride * 4);
-        d = (int*)((char*)d + dstStride);
+    unsigned* d = (unsigned*)dst->mpData;
+    const unsigned* s = (const unsigned*)src->mpData;
+    unsigned count = src->mFormat >> 2;
+    unsigned srcStride = src->mStride >> 2;
+    unsigned dstStride = dst->mStride >> 2;
+    for (int row = 0; row < rows; ++row) {
+        for (unsigned i = 0; i < count; ++i)
+            d[i] = s[i];
+        s += srcStride;
+        d += dstStride;
     }
-    return last;
 }
 
 // @ 0x00729760
-extern "C" void CopyStreamElementsIndexed(int* dst, int* src, int* sel, int rows) throw(...)
+// Indexed variant of CopyStreamElements: row i of dst takes the src element that idx names.
+extern "C" void CopyStreamElementsIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int rows) throw(...)
 {
-    if (sel[1] == 0) {
+    if (idx->mpData) {
+        const unsigned* srcBase = (const unsigned*)src->mpData;
+        unsigned* d = (unsigned*)dst->mpData;
+        unsigned srcStride = src->mStride >> 2;
+        unsigned count = src->mFormat >> 2;
+        unsigned dstStride = dst->mStride >> 2;
+        for (int row = 0; row < rows; ++row) {
+            const unsigned* s = srcBase + idx->Index(row) * srcStride;
+            for (unsigned i = 0; i < count; ++i)
+                d[i] = s[i];
+            d += dstStride;
+        }
+    } else {
         CopyStreamElements(dst, src, rows);
-        return;
-    }
-    int srcBase = src[1];
-    int* d = (int*)dst[0];
-    unsigned dstStride = (unsigned)dst[1];
-    unsigned srcStride = *(unsigned short*)((char*)src + 10);
-    unsigned count = *(unsigned short*)((char*)src + 8) >> 2;
-    unsigned mask = kIndexMasks[*(unsigned short*)((char*)sel + 8)];
-    for (int row = 0; row < rows; ++row) {
-        unsigned idx = *(unsigned int*)((char*)sel[1] + *(unsigned short*)((char*)sel + 10) * row);
-        int* s = (int*)(srcBase + (int)((mask & idx) * (srcStride >> 2) * 4));
-        for (unsigned i = 0; i < count; ++i)
-            d[i] = s[i];
-        d = (int*)((char*)d + (dstStride & 0xfffffffc));
     }
 }
 
@@ -1292,22 +1289,29 @@ void BspNodeBase::Free()
     }
 }
 
+// Surface area of a box, summed one face pair at a time.
+static __forceinline float SplitBoxArea(const Box& b)
+{
+    float d[3] = { b.mx[0] - b.mn[0], b.mx[1] - b.mn[1], b.mx[2] - b.mn[2] };
+    float area = d[2] * d[1];
+    area += d[2] * d[0];
+    area += d[0] * d[1];
+    return 2.0f * area;
+}
+
 // @ 0x007298b0
+// Surface area heuristic: the children's areas weighted by their item counts, relative to the parent's.
 double ComputeSplitCost(float* boxA, int nodePtr)
 {
-    float* p = (float*)nodePtr;
-    float ux = p[7] - p[4], uy = p[8] - p[5], uz = p[9] - p[6];
-    float vx = p[13] - p[10], vy = p[14] - p[11], vz = p[15] - p[12];
-    float wx = boxA[3] - boxA[0], wy = boxA[4] - boxA[1], wz = boxA[5] - boxA[2];
-    unsigned int t0 = *(unsigned int*)(p + 2);
-    unsigned int t1 = *(unsigned int*)(p + 3);
-    return ((vz * vy + vz * vx + vx * vy) * 2.0f * (float)t1 +
-            (uz * uy + uz * ux + ux * uy) * 2.0f * (float)t0) /
-           (2.0f * (wz * wy + wz * wx + wx * wy) * (float)(t0 + t1));
+    const SplitNode& split = *(const SplitNode*)nodePtr;
+    float left = SplitBoxArea(split.left);
+    float right = SplitBoxArea(split.right);
+    float parent = SplitBoxArea(*(const Box*)boxA);
+    return (left * split.nLeft + right * split.nRight) / (parent * (split.nLeft + split.nRight));
 }
 
 // @ 0x00729990
-extern "C" void __cdecl WriteKdTreeNodes(int root, OutBuf* buf) throw(...)
+__declspec(noinline) extern "C" void __cdecl WriteKdTreeNodes(int root, OutBuf* buf) throw(...)
 {
     if (buf->mCount <= 0)
         return;
@@ -1402,26 +1406,25 @@ void* LockVertexBufferData(VBi* p1, void* p2, void** p3)
             *p3 = p2;
             ((IRefObject*)p2)->AddRef();
         }
-        return rb;
+    } else {
+        unsigned count = p1->m_numVertices;
+        VDesc* desc = p1->m_desc;
+        void* locked = (void*)((VertexBufferRaw*)p1)->FUN_011f3620(1, desc->GetStride() * p1->m_base, desc->GetStride() * count);
+        if (locked != 0) {
+            int size = desc->GetStride() * p1->m_numVertices;
+            void* seg = AllocEltBuffer(size);
+            if (seg != 0) {
+                memcpy((char*)seg + 0xc, locked, (unsigned int)size);
+                *p3 = seg;
+                ((IRefObject*)seg)->AddRef();
+                rb = (char*)seg + 0xc;
+            } else {
+                rb = 0;
+            }
+            ((rw::graphics::VertexBuffer*)p1)->Unlock();
+        }
     }
-
-    VDesc* desc = p1->m_desc;
-    void* locked = p1->Lock(1, desc->mStride * p1->m_base, desc->mStride * p1->m_numVertices);
-    if (locked == 0)
-        return rb;
-
-    unsigned size = desc->mStride * p1->m_numVertices;
-    void* seg = AllocEltBuffer((int)size);
-    if (seg == 0) {
-        p1->Unlock();
-        return 0;
-    }
-    void* out = (char*)seg + 0xc;
-    memcpy(out, locked, (unsigned int)size);
-    *p3 = seg;
-    ((IRefObject*)seg)->AddRef();
-    p1->Unlock();
-    return out;
+    return rb;
 }
 
 // @ 0x00729bd0
@@ -1479,64 +1482,75 @@ extern "C" void ComputeMeshBounds(MeshModel* model, Box6* box, float* radius) th
     }
 }
 
+extern "C" float g_fHalf;   // 0x01471064
+
+static __forceinline void ScalePoint(cSPVector3& out, const cSPVector3& v, float s)
+{
+    cSPVector3 r(v);
+    r.x *= s;
+    r.y *= s;
+    r.z *= s;
+    out.x = r.x;
+    out.y = r.y;
+    out.z = r.z;
+}
+static __forceinline float Coordinate(const cSPVector3& v, int axis) { return (&v.x)[axis]; }
+
+static __forceinline void GrowBounds(SP::cAABBox& bounds, const SP::cAABBox& b)
+{
+    if (bounds.mMin.x > bounds.mMax.x) {
+        bounds.mMin = b.mMin;
+        bounds.mMax = b.mMax;
+    } else {
+        if (b.mMin.x < bounds.mMin.x) bounds.mMin.x = b.mMin.x;
+        if (b.mMax.x > bounds.mMax.x) bounds.mMax.x = b.mMax.x;
+        if (b.mMin.y < bounds.mMin.y) bounds.mMin.y = b.mMin.y;
+        if (b.mMax.y > bounds.mMax.y) bounds.mMax.y = b.mMax.y;
+        if (b.mMin.z < bounds.mMin.z) bounds.mMin.z = b.mMin.z;
+        if (b.mMax.z > bounds.mMax.z) bounds.mMax.z = b.mMax.z;
+    }
+}
+
 // @ 0x00729de0
 __declspec(noinline) void PartitionSplitNode(SplitNode* node, const Box* box, Box* const* items, unsigned* idx, int n)
 {
-    Box inv;
-    inv.mx[0] = box->mx[0]; inv.mx[1] = box->mx[1]; inv.mx[2] = box->mx[2];
-    inv.mn[0] = box->mn[0]; inv.mn[1] = box->mn[1]; inv.mn[2] = box->mn[2];
-    node->right.mn[0] = inv.mx[0]; node->right.mn[1] = inv.mx[1]; node->right.mn[2] = inv.mx[2];
-    node->right.mx[0] = inv.mn[0]; node->right.mx[1] = inv.mn[1]; node->right.mx[2] = inv.mn[2];
-    node->left = node->right;
-
-    float staleMn0 = box->mx[0];
-    float staleMn1 = box->mx[1];
-    float staleMn2 = box->mx[2];
-    float staleMx0 = box->mn[0];
+    {
+        const SP::cAABBox& whole = *(const SP::cAABBox*)box;
+        const SP::cAABBox inverted(whole.mMax, whole.mMin);
+        SP::cAABBox& right = (SP::cAABBox&)node->right;
+        right.mMax = inverted.mMax;
+        right.mMin = inverted.mMin;
+        SP::cAABBox& left = (SP::cAABBox&)node->left;
+        left.mMax = right.mMax;
+        left.mMin = right.mMin;
+    }
 
     int i = 0;
     int j = n - 1;
-    if (j >= 0) {
+    if (i <= j) {
+        const float half = g_fHalf;
         do {
-            unsigned k = idx[i];
-            const Box& src = (*items)[k];
-            float c0 = (src.mx[0] + src.mn[0]) * 0.5f;
-            float c1 = (src.mx[1] + src.mn[1]) * 0.5f;
-            float c2 = (src.mx[2] + src.mn[2]) * 0.5f;
-
-            int a = node->axis;
-            float cv;
-            if (a == 0)       cv = c0;
-            else if (a == 1)  cv = c1;
-            else if (a == 2)  cv = c2;
-            else if (a == 3)  cv = staleMn0;
-            else if (a == 4)  cv = staleMn1;
-            else if (a == 5)  cv = staleMn2;
-            else if (a == 6)  cv = staleMx0;
-            else if (a == 7)  cv = src.mx[1];
-            else if (a == 8)  cv = src.mx[2];
-            else {
-                unsigned int E = (unsigned int)(uintptr_t)_AddressOfReturnAddress();
-                unsigned int addr = E - 0x24u + ((unsigned int)a << 2);
-                cv = *(const float*)(uintptr_t)addr;
-            }
-
-            staleMn0 = src.mn[0]; staleMn1 = src.mn[1];
-            staleMn2 = src.mn[2]; staleMx0 = src.mx[0];
-
-            if (cv > node->pos) {
+            const unsigned k = idx[i];
+            const SP::cAABBox b(((const SP::cAABBox*)*items)[k]);
+            cSPVector3 sum(b.mMax);
+            sum.x += b.mMin.x;
+            sum.y += b.mMin.y;
+            sum.z += b.mMin.z;
+            cSPVector3 center;
+            ScalePoint(center, sum, half);
+            if (Coordinate(center, node->axis) > node->pos) {
                 idx[i] = idx[j];
                 idx[j] = k;
                 --j;
-                ExpandBox(node->right, src);
+                GrowBounds((SP::cAABBox&)node->right, b);
             } else {
                 ++i;
-                ExpandBox(node->left, src);
+                GrowBounds((SP::cAABBox&)node->left, b);
             }
         } while (i <= j);
     }
-    node->nLeft = (unsigned)i;
-    node->nRight = (unsigned)(n - i);
+    node->nLeft = i;
+    node->nRight = n - i;
 }
 
 // @ 0x0072a080
@@ -1729,60 +1743,103 @@ EAArray* EAArray::Init(int n, int reserved)
     mpEnd = (char*)mpBegin + n * 0x30;
     return this;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_0072aaf0 {
+    __forceinline void f_s0072aaf0() {
+        int t1039;
+        t1039 = (int)(*(int*)((char*)this));
+        if (t1039 != (int)0) {
+            if (t1039 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1039);
+            }
+        }
+    }
+};
 // @ 0x0072aaf0
 void Vec4::DoInsertValue(int* pos, const int* value)
 {
-    if (mpEnd != mpCap) {
-        int* insertAt = pos;
-        if (pos >= value && value < mpEnd)
-            insertAt = pos + 1;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        int* src = mpEnd;
-        int* dst = src;
-        while (dst - 1 != insertAt) {
-            --dst;
-            *dst = src[-2];
-            --src;
+    int t28, t1026;
+    int t1004 = (int)this;
+    int t1005 = *(int*)((char*)t1004 + 4);
+    if (t1005 != *(int*)((char*)t1004 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1005) {
+                t1008 = (int)value + 4;
+            }
         }
-        *insertAt = *value;
-        mpEnd = mpEnd + 1;
+        if (t1005 != 0) {
+            *(int*)t1005 = (int)(((int)(*(int*)((char*)t1005 - 4))));
+        }
+        int t1010 = *(int*)((char*)t1004 + 4);
+        int t1011 = t1010 + (-4);
+        if (t1011 != (int)pos) {
+            do {
+                t1011 = t1011 - 4;
+                t1010 = t1010 - 4;
+                *(int*)t1010 = *(int*)t1011;
+            } while (t1011 != (int)pos);
+        }
+        *(int*)(char*)pos = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)t1004 + 4) += 4;
         return;
     }
-
-    int count = (int)(mpEnd - mpBegin);
-    int newCap = count ? count * 2 : 1;
-    int* buf = newCap ? (int*)operator new[]((unsigned int)((unsigned)(newCap * 4)), "Graphics", 0, (unsigned int)0, kEastlAllocatorFile, 0xd1) : 0;
-
-    int* out = buf;
-    for (int* p = mpBegin; p != pos; ++p) {
-        if (out) *out = *p;
-        ++out;
+    int t1020 = (t1005 - *(int*)t1004) >> 2;
+    if ((unsigned int)t1020 > 0) {
+        t28 = t1020 + t1020;
+    } else {
+        t28 = 1;
     }
-    if (out) *out = *value;
-    int* srcEnd = mpEnd;
-    int* writePos = out + 1;
-    for (int* rd = pos; rd != srcEnd; ++rd, ++writePos) {
-        if (writePos) *writePos = *rd;
+    if (t28 != 0) {
+        t1026 = (int)operator new[]((unsigned int)(t28 * 4), (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1026 = 0;
     }
-    if (mpBegin && mpBegin != mpPool)
-        operator delete[](mpBegin);
-    mpBegin = buf;
-    mpEnd = writePos;
-    mpCap = buf + newCap;
+    int t1027 = *(int*)t1004;
+    int t1029 = t1026;
+    if (t1027 != (int)pos) {
+        do {
+            if (t1029 != 0) {
+                *(int*)t1029 = *(int*)t1027;
+            }
+            t1027 = t1027 + 4;
+            t1029 = t1029 + 4;
+        } while (t1027 != (int)pos);
+    }
+    if (t1029 != 0) {
+        *(int*)t1029 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1033 = *(int*)((char*)t1004 + 4);
+    int t1034 = t1029 + 4;
+    if ((int)pos != t1033) {
+        int t1037 = ((int)pos + (t1034 - t1029)) + (-4);
+        do {
+            if (t1034 != 0) {
+                *(int*)t1034 = (int)(((int)(*(int*)t1037)));
+            }
+            t1037 = t1037 + 4;
+            t1034 = t1034 + 4;
+        } while (t1037 != t1033);
+    }
+    ((il2c_m1_0072aaf0*)t1004)->f_s0072aaf0();
+    *(int*)t1004 = t1026;
+    *(int*)((char*)t1004 + 4) = t1034;
+    *(int*)((char*)t1004 + 8) = (int)(((int)(t1026 + (t28 * 4))));
 }
 
 // @ 0x0072ac10
 SpanHolder* SpanHolder::Init(const int* sp)
 {
-    const IntSpan* span = (const IntSpan*)sp;
-    SpanAlloc* alloc = (SpanAlloc*)this;
-    alloc->Init((int)(span->mpEnd - span->mpBegin), span->mpPool);
-    int nbytes = (int)((char*)span->mpEnd - (char*)span->mpBegin);
-    memcpy(mpBegin, span->mpBegin, (size_t)nbytes);
-    mpEnd = (int*)((char*)mpBegin + (nbytes & ~3));
-    return this;
+    ((SpanAlloc*)this)->Init((int)((((int)(*(int*)((char*)sp + 4))) - *(int*)(char*)sp) >> 2), (int *)((int)sp + 12));
+    int t1014 = *(int*)((char*)sp + 4);
+    int t1015 = *(int*)(char*)sp;
+    int t1016 = *(int*)&mpBegin;
+    int t1022 = ((int)memcpy((void*)t1016, (const void*)t1015, (unsigned int)((unsigned int)(((int)(t1014 - t1015)))))) + ((int)(((int)(((int)(t1014 - t1015)) >> 2)) * 4));
+    *(int*)&mpEnd = t1022;
+    return (SpanHolder*)this;
 }
 
 // @ 0x0072ac60
@@ -1975,20 +2032,19 @@ void SP::cTriToRegionMap::AddRegion(int triBegin, int triEnd, int regionId)
     tmp.mBegin = triBegin;
     tmp.mEnd = triEnd;
     tmp.mRegionId = regionId;
-    if (pEnd < mRegions.mpCapacity) {
-        mRegions.mpEnd = pEnd + 1;
-        if (pEnd != 0) {
-            pEnd->mRegionId = regionId;
-            pEnd->mBegin = triBegin;
-            pEnd->mEnd = triEnd;
+    if (mRegions.mpEnd < mRegions.mpCapacity) {
+        cTriToRegionMapEntry* __restrict slot = mRegions.mpEnd;
+        mRegions.mpEnd = slot + 1;
+        if (slot) {
+            *slot = tmp;
         }
     } else {
-        ((TriRegionVec*)&mRegions)->insert(pEnd, tmp);
+        ((TriRegionVec*)&mRegions)->insert(mRegions.mpEnd, tmp);
     }
 }
 
 // @ 0x0072b630
-void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void* pMeshes, void* pMaterials, void* pTexturesOut, void* pVertexBuffers, void* pVertexDescs, void* pIndexBuffers, void* pSemanticIndex)
+void BuildMeshRenderware(void* pMesh, void* pTextures, void* pMeshes, void* pMaterials, void* pTexturesOut, void* pVertexBuffers, void* pVertexDescs, void* pIndexBuffers, void* pSemanticIndex)
 {
     SourceMesh* mesh = (SourceMesh*)pMesh;
     const SourceMesh* cmesh = (const SourceMesh*)pMesh;
@@ -2036,16 +2092,8 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             }
             if (rwDecl == (uint32_t)-1)
                 continue;
-            if ((uintptr_t)&e & 0x100) {
-                if (declType == (uint32_t)-1)
-                    continue;
-            } else if ((uintptr_t)&e & 0x200) {
-                if (declType == (uint32_t)-1)
-                    continue;
-            } else {
-                if (declType == (uint32_t)-1)
-                    continue;
-            }
+            if (declType == (uint32_t)-1)
+                continue;
             if (e.mStream >= 4)
                 continue;
             rwDecls.push_back(rwDecl);
@@ -2059,10 +2107,8 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
         }
 
         VertexDescription* desc = AddOutput_b630(outVertexDescs, (VertexDescription*)VectorDescr(rwDecls.size()));
-        uintptr_t px = (uintptr_t)pMesh;
-        uintptr_t pm1 = px, pm2 = px, pm3 = px, pm4 = px, pm5 = px, pm6 = px;
         desc->lockFlags |= 2;
-        int nDecls = rwDecls.size() + (int)(pm1 - px) + (int)(pm3 - px);
+        int nDecls = rwDecls.size();
         for (int k = 0; k < nDecls; ++k) {
             desc->elements[k].rwDecl = rwDecls[k];
             desc->elements[k].type = (uint8_t)declTypes[k];
@@ -2072,7 +2118,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
         VertexBuffer* vb = AddOutput_b630(outVertexBuffers, CreateVertexBuffer(desc, sm.mVertexCount, 0, 0));
         VertexBufferLock lock;
         VertexBuffer* lockedVB = LockVertexBuffer_b630(vb, lock);
-        int nCopy = elementIndices.size() + (int)(pm2 - px) + (int)(pm4 - px);
+        int nCopy = elementIndices.size();
         VertexStream stream;
         stream.mpData = lock.mpData;
         stream.mStride = lock.mpBuffer->mpDesc->stride;
@@ -2104,7 +2150,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
         } while (false);
         lockedVB->Unlock();
 
-        int nPrims = mesh->mPrims.size() + (int)(pm1 - px) + (int)(pm5 - px) + (int)(pm6 - px);
+        int nPrims = mesh->mPrims.size();
         for (int p = 0; p < nPrims; ++p) {
             if (cmesh->mPrims[p].mSubMesh == i) {
             const PrimitiveGroup& prim = cmesh->mPrims[p];
@@ -2140,17 +2186,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             RwMesh* rwMesh = CreateMesh(1);
             rwMesh->SetVertexBuffer(0, lockedVB);
             rwMesh->SetIndexBuffer(ib);
-            uint32_t nIdx;
-            if ((uintptr_t)rwMesh & 0x100) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x200) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x400) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x800) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x1000) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x2000) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x4000) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x8000) nIdx = ib->mNumIndices;
-            else nIdx = ib->mNumIndices;
-            rwMesh->SetIndexCount(nIdx);
+            rwMesh->SetIndexCount(ib->mNumIndices);
             outMeshes->push_back_b630(rwMesh);
             if (outIndexBuffers) outIndexBuffers->push_back_b630(ib);
 
@@ -2161,20 +2197,15 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             }
 
             if (outTextures) {
-                TexturePtrVector* outTex = outTextures;
-                do {
-                    if ((uintptr_t)outTextures & 0x100) { if (!outTex) break; }
-                    else { if (!outTex) break; }
-                    if (textures && textureIds.mpData) {
-                        uint32_t t = *textureIds.At<uint32_t>(prim.mMaterial);
-                        if (t < (uint32_t)textures->size())
-                            outTex->push_back_b630(*(const TexturePtr_b630*)&(*textures)[t]);
-                        else
-                            outTex->push_back_b630(TexturePtr_b630());
-                    } else {
-                        outTex->push_back_b630(TexturePtr_b630());
-                    }
-                } while (false);
+                if (textures && textureIds.mpData) {
+                    uint32_t t = *textureIds.At<uint32_t>(prim.mMaterial);
+                    if (t < (uint32_t)textures->size())
+                        outTextures->push_back_b630(*(const TexturePtr_b630*)&(*textures)[t]);
+                    else
+                        outTextures->push_back_b630(TexturePtr_b630());
+                } else {
+                    outTextures->push_back_b630(TexturePtr_b630());
+                }
             }
             }
         }
@@ -2357,7 +2388,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
         }
     }
 
-    WriteKDTree(&root, pTree->m_map);
+    WriteKdTreeNodes((int)&root, (OutBuf*)pTree->m_map);
     ((rw::collision::Aggregate*)pTree)->Update();
     rw::collision::TriangleKDTreeProcedural::Triangle* pTris = pTree->m_tris;
 
@@ -2754,6 +2785,9 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
         }
     }
 }
+
+// @ 0x01210ea0 __unwindfunclet$_BuildMeshRenderware$0
+// Unwind cleanup for BuildMeshRenderware at 0x0072b630.
 
 // @ 0x01210fa0 __unwindfunclet$?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z$0
 // (the unwind funclet the compiler emits for the function at 0x0072d6a0)

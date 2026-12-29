@@ -11,6 +11,7 @@
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?SetURL@RetailHTTPRequest@@QAEXPBD@Z  00942f70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?SetUserAgent@HTTPClient@Internet@EA@@QAEXPBD@Z  00942fb0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?HeaderDestroyRange@@YGXPAUJob@@0@Z  00943420  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ListDestroy@@YIXPAUJobNode@@@Z  00943480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?HeaderDestroyRangeDst@@YAPAUJob@@PAU1@00@Z  00943500  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?assign@?$FixedString@$0EA@@eastl@@QAEPAU12@PBD@Z  00943570  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?insertAtNext@JobList@@QAEXABURetailJob@@@Z  009435b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
@@ -19,6 +20,13 @@
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?CopyHeaders@@YAPAUJob@@PAU1@00@Z  009437a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?CopyBackwardHeaders@@YAPAUJob@@PAU1@00@Z  00943830  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?SetMethod@RetailHTTPRequest@@QAEXH@Z  009438c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ctor@RetailHTTPRequest@@QAEPAXXZ  009442e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?Destroy@UTFHTTPRequest@Internet@EA@@QAEXXZ  00944380  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?erase@HeaderVec@Internet@EA@@QAEPAUHeaderPair@23@PAU423@@Z  00944850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?RemoveHeaderEntryWorker@HeaderMap@Internet@EA@@QAE_NPBDH@Z  00944a30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?Clear@RetailHTTPResponse@@QAEXXZ  00944bd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddHeaderEntry@HeaderMap@Internet@EA@@QAE_NPBDPAPBD@Z  00944cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddHeaderEntryV@HeaderMap@Internet@EA@@QAE_NPBD0@Z  00944d00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?StaticWorkerThreadFunction@HTTPClientImpl@@SAIPAURetailWorkerThreadInfo@@@Z  00946520  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?CreateWorkerThreadIfNeeded@HTTPClientImpl@@QAEXXZ  00946540  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddNewJob@HTTPClientImpl@@QAEIPAURetailHTTPRequest@@PAX_NH@Z  00946680  /O2 /MD /Gy /TP /GS- /Isrc/game/include
@@ -44,3 +52,16 @@
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?push_back@String_00944250@Internet@EA@@QAEXD@Z  00944250  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddRequestParameter@UTFHTTPRequest@Internet@EA@@QAE_NPBD0@Z  00944660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?DoJobFinalization@HTTPClientImpl@@QAEHPAURetailWorkerThreadInfo@@@Z  00945a10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?WriteRequestBody@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z  00945c80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ReadResponseBody@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z  00942b40  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddHeaderEntryField@HeaderMap@Internet@EA@@QAE_NHPAPBD@Z  00944d50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?push_back_empty@HeaderVec@Internet@EA@@QAEXXZ  00944af0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?insert@HeaderVec@Internet@EA@@QAEXPAUHeaderPair@23@ABU423@@Z  009448c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ReleaseRefs@Cookie40@@QAEXXZ  00942630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?CopyConstruct@Job@@QAEPAU1@ABU1@@Z  00943650  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddCookie@HTTPClientEx@Internet@EA@@QAE_NPAUCookieJob_s00944e10@23@D@Z  00944e10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ParseResponseStatus@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z  00943bd0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ReadResponseLine@HTTPClientImpl@@QAEHPAURetailWorkerThreadInfo@@PADHD@Z  009423d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ReadResponseData@HTTPClientImpl@@QAE_JPAURetailWorkerThreadInfo@@IID@Z  00942690  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ReadChunkedResponseData@HTTPClientImpl@@QAE_JPAURetailWorkerThreadInfo@@@Z  009428b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?DoJobUpdate@HTTPClient@Internet@EA@@QAE_NAAUJob@123@_J1AA_J@Z  00942530  /O2 /MD /Gy /TP /GS- /Isrc/game/include

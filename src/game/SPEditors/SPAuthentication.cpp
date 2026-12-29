@@ -223,8 +223,9 @@ class __declspec(novtable) cSPUILayout_s0060_68c0 {
   uint32_t pad[2];
 };
 extern "C" void AutoSizeWindowForText_00806e40(void* window, int a, int b);  // 0x00806e40
+namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers {
-void EndModal(IWindow_s0060_68c0* window, EA::UTFWin::IModalWindowCallback_s0060_68c0* callback, bool b);
+bool EndModal(EA::UTFWin::IWindow* window, int result, bool b);  // 0x00809c50
 }
 namespace SPUIHelpers {
 float GetElapsedSeconds();
@@ -330,7 +331,7 @@ class cConnectingDialog : public EA::UTFWin::CustomWinProc_s0060_68c0 {
   void HandleResults(bool success);
   bool OnTick(int a);
   void Close() {
-    SPUIHelpers::EndModal(mpWindow, 0, true);
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow*)(IWindow_s0060_68c0*)mpWindow, 0, true);
     mpWindow->RemoveWinProc(this);
     mpWindow = 0;
     ((cSPUILayout*)&mLayout)->Shutdown(true);
@@ -737,8 +738,9 @@ class cSPUILayout_s0060_7800 {
   void Shutdown(bool b) { ((cSPUILayout*)this)->Shutdown(b); }  // 0x00811ad0
   uint32_t pad[3];
 };
+namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers {
-void EndModal(EA::UTFWin::IWindow_s0060_7800* pWindow, uint32_t id, bool b);  // 0x00809c50
+bool EndModal(EA::UTFWin::IWindow* window, int result, bool b);  // 0x00809c50
 }
 extern "C" void FUN_00809db0(const void* a, const void* b);  // 0x00809db0
 namespace SP {
@@ -1478,7 +1480,7 @@ namespace {
 class cConnectingDialog_s0060_87b0 : public EA::UTFWin::CustomWinProc_s0060_87b0 {
  public:
   cConnectingDialog_s0060_87b0()
-      : mTimeout(30.0f), mEndConnecting(false), mEndConnected(false), mRotation(0.0f, 0.0f, 1.0f, 0.0f) {}
+      : mTimeout(2.5f), mEndConnecting(false), mEndConnected(false), mRotation(0.0f, 0.0f, 1.0f, 0.0f) {}
   bool Init();                       // 0x00606c40
   void HandleResults(bool success);  // 0x006075c0
   void Show(const char* text);       // 0x00608710
@@ -1805,7 +1807,7 @@ static __forceinline ::EA::Messaging::IMessageServer* MessageServerView() { retu
 void cAuthManager_s0060_68c0::EndLoginDialog()
 {
   MessageServerView()->PostMSG(0x4fd2bd3, 0, 0);
-  SPUIHelpers::EndModal(((IWindow_s0060_68c0*)((cSPUILayout*)mpLoginLayout)->FindWindowByID(0x40cf9b0, true)), 0, true);
+  SPUIHelpers::EndModal((EA::UTFWin::IWindow*)((cSPUILayout*)mpLoginLayout)->FindWindowByID(0x40cf9b0, true), 0, true);
   ((cSPUILayout*)mpLoginLayout)->Shutdown(true);
   delete mpLoginLayout;
   mpLoginLayout = 0;
@@ -1822,7 +1824,7 @@ void cAuthManager_s0060_68c0::SetLoginDialogVisible(bool visible)
     if (visible)
       SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)w, 0, true);
     else
-      SPUIHelpers::EndModal(w, 0, true);
+      SPUIHelpers::EndModal((EA::UTFWin::IWindow*)w, 0, true);
   } else
     MessageServerView()->PostMSG(0x5c5594a, 0, 0);
 }
@@ -1869,7 +1871,7 @@ bool cLoginHelpDialog::IsReturnKey(void* a, void* b, int key, void* c)
 namespace SP { namespace Pollen {
 void cConnectingDialog::end_dialog(bool connected)
 {
-  SPUIHelpers::EndModal(mpWindow, 0, true);
+  SPUIHelpers::EndModal((EA::UTFWin::IWindow*)(IWindow_s0060_68c0*)mpWindow, 0, true);
   mpWindow->RemoveWinProc(this);
   mpWindow = 0;
   ((cSPUILayout*)&mLayout)->Shutdown(true);
@@ -2194,7 +2196,7 @@ bool cLoginPromptDialog_s00607be0::HandleUIMessage(EA::UTFWin::IWindow_s0060_780
       if (msg.mpSource->GetControlID() == 0x50fb5d0) pAuth->FinishLogin(true);
       EA::UTFWin::IWindow_s0060_7800* pDialog = mLayout.FindWindowByID(0x50f92d8, true);
       if (pDialog) {
-        SPUIHelpers::EndModal(pDialog, msg.mpSource->GetControlID(), true);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow*)pDialog, msg.mpSource->GetControlID(), true);
         pDialog->RemoveWinProc(this);
       }
       mLayout.Shutdown(true);
@@ -2235,7 +2237,7 @@ bool cLoginHelpDialog_s0060_7800::HandleUIMessage(EA::UTFWin::IWindow_s0060_7800
     if (msg.mpSource->GetControlID() == 0x5d011f8) {
       EA::UTFWin::IWindow_s0060_7800* pDialog = mLayout.FindWindowByID(0x56c1908, true);
       if (pDialog) {
-        SPUIHelpers::EndModal(pDialog, 0, true);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow*)pDialog, 0, true);
         pDialog->RemoveWinProc(this);
       }
       mLayout.Shutdown(true);
@@ -2333,7 +2335,7 @@ void __stdcall OnAuthMessage(uint32_t unused, uint32_t messageID)
       string16 path;
       if (ReadRegistryString(reinterpret_cast<cAppProperties*&>(::SP::sAppProperties)->mpInner->mValue ? kRegKeyA : kRegKeyB, path)) {
         string16::size_type pos;
-        while ((pos = path.find(L"\"")) != (string16::size_type)string16::npos) path.replace(pos, 1, L"");
+        while ((pos = path.find(L"-")) != (string16::size_type)string16::npos) path.replace(pos, 1, L"");
         path.Trim();
         pPollinator->PostTxn0xa8((void *)(pAuth->GetUser().c_str()), (void *)(pAuth->GetPassword().c_str()), (void *)path.c_str());
       } else {
@@ -2444,7 +2446,7 @@ bool cAuthManager_s0060_87b0::Init()
 namespace SP { namespace Pollen {
 void cAuthManager_s0060_87b0::ShowLoginLayout(bool bOfflineAvailable)
 {
-  mpLoginLayout = new ("LoginLayout", 0, 0, 0, 0) cSPUILayout_s0060_87b0();
+  mpLoginLayout = new ("UI", 0, 0, 0, 0) cSPUILayout_s0060_87b0();
   if (mpLoginLayout->Init(kLoginLayout, 0, 0x5b598f7)) {
     MessageServerView2()->PostMSG(0x4fd2bce, 0, 0);
     EA::UTFWin::IWindow_s0060_87b0* pDialog = mpLoginLayout->FindWindowByID(0x40cf9b0, true);

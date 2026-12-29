@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00dc9430  18  frame: instructions match retail; frame is 0x30 against 0x34 (one unreferenced dword at esp+0x18). Spare-local tricks did not add it; prove.py L1 UNKNOWN

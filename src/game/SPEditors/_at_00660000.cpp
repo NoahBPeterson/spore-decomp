@@ -34,16 +34,68 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 typedef void(__thiscall* FnThV)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
-    char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
+    bool  Init(void* a, void* b, unsigned int c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
 };
-struct ThVec {                                       // eastl::vector<AutoRefCount<...>>
-    void PushBackSlow(void* pos, void* src);         // 0x005c9f20
-};
 extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** arrayOut); // 0x006a0ae0
+#include <new>
+#include "SP/cPropertyList.h"
+#include "SP/cPollinator.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+typedef EA::AutoRefCount<SP::cSPUIFeedListCategory> CategoryRef;
+struct VecAutoRef {
+    void* begin; void* end; void* cap;
+    void* erase(void*, void*);
+};
+// eastl::vector<AutoRefCount<cSPUIFeedListCategory>>.
+struct CategoryVector {
+    CategoryRef* mpBegin;
+    CategoryRef* mpEnd;
+    CategoryRef* mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    CategoryRef& operator[](int i) { return mpBegin[i]; }
+    void clear() { ((VecAutoRef*)this)->erase(mpBegin, mpEnd); }
+    void push_back(const CategoryRef& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) CategoryRef(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(CategoryRef* position, const CategoryRef& value);  // 0x005c9f20
+};
+// 0x005c9f20 (folded with the other smart pointer vectors): FUN_006634d0 keeps the category in a register because this
+// body is visible. This copy is not verified against retail.
+__declspec(noinline) void CategoryVector::DoInsertValue(CategoryRef* position, const CategoryRef& value) {
+    if (mpEnd != mpCapacity) {
+        const CategoryRef* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) CategoryRef(*(mpEnd - 1));
+        for (CategoryRef *last = mpEnd - 1, *dest = mpEnd; last != position;)
+            *--dest = *--last;
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        CategoryRef* const pNewData = (CategoryRef*)operator new[](nNewSize * sizeof(CategoryRef), "Editor", 0, 0, 0, 0);
+        const int nBefore = (int)(position - mpBegin);
+        CategoryRef* pNewEnd = (CategoryRef*)memcpy(pNewData, mpBegin, nBefore * sizeof(CategoryRef)) + nBefore;
+        ::new (pNewEnd) CategoryRef(value);
+        ++pNewEnd;
+        const int nAfter = (int)(mpEnd - position);
+        pNewEnd = (CategoryRef*)memcpy(pNewEnd, position, nAfter * sizeof(CategoryRef)) + nAfter;
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 struct cSPUIFeedList {
     void FUN_00663350(int param);
-    char  vt[0xc];                     // 0x00
+    char  vt[0x10];                    // 0x00
     bool  mIsVisible;                  // 0x10
     bool  mWheel;                      // 0x11
     bool  m12;                         // 0x12
@@ -53,32 +105,21 @@ struct cSPUIFeedList {
     float mMax;                        // 0x1c
     void* mpLayout;                    // 0x20
     void* mpWinParent;                 // 0x24
-    void* mpWinRoot;                   // 0x28
+    EA::AutoRefCount<EA::UTFWin::IWindow> mWinRoot;        // 0x28
     void* mpWinList;                   // 0x2c
-    void* mpWinScrollRoot;             // 0x30
+    EA::AutoRefCount<EA::UTFWin::IWindow> mWinScrollRoot;  // 0x30
     void* mpWinScrollClientArea;       // 0x34
-    void* mCatBegin;                   // 0x38
-    void* mCatEnd;                     // 0x3c
-    void* mCatCap;                     // 0x40
-    void* m44;                         // 0x44
-    char  pad48[4];                    // 0x48
-    void* mpSelectedFeed;              // 0x4c
-    void* mpServer;                    // 0x50
-    void* mpHandler;                   // 0x54
-    void* mpIdArray;                   // 0x58
-    int   mnIdArrayCount;              // 0x5c
-    int   mnPriority;                  // 0x60
-    void* mpConfig;                    // 0x64
+    CategoryVector mCategories;        // 0x38
+    int   m4c;                         // 0x4c
+    void* mpSelectedFeed;              // 0x50
+    int   mAutoMsgHandler[5];          // 0x54
+    EA::AutoRefCount<SP::cPropertyList> mConfig;  // 0x68
 
     void* Ctor();
     void  Dtor();
     void  ShutdownCategories();
     void  FUN_006634d0();                                          // 0x006634d0
     void  ReloadCallback(void* parent, int a, int b, void* cfg);   // 0x00663860
-};
-struct VecAutoRef {
-    void* begin; void* end; void* cap;
-    void* erase(void*, void*);
 };
 // ---- items of slice s00662d70 end
 
@@ -137,7 +178,6 @@ struct CmpAd {
   int pad0; int pad1; int m8;
   unsigned operator()(int a, int b);
 };
-typedef int (__thiscall *FnCmp2)(void*, void*, void*);
 struct Sorter830 {
   int pad0, pad1, pad2;   // +0x0..+0xc
   int* mC;                // +0xc
@@ -146,10 +186,20 @@ struct Sorter830 {
   bool m20;               // +0x20
   bool operator()(void* pa, void* pb);
 };
+struct SortKey830 {
+  unsigned instance, type, group;
+  bool operator==(const SortKey830& o) const { return instance == o.instance && type == o.type && group == o.group; }
+  bool operator!=(const SortKey830& o) const { return !(*this == o); }
+  bool operator<(const SortKey830& o) const {
+    if (instance != o.instance) return instance < o.instance;
+    if (group != o.group) return group < o.group;
+    return type < o.type;
+  }
+};
+struct VCmp830 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+  virtual int Compare(void* a, void* b); virtual int CompareFirst(void* a, void* b); };
 struct SortElem {
-  unsigned m0;            // +0x0
-  unsigned m4;            // +0x4
-  unsigned m8;            // +0x8
+  SortKey830 key;
   char pad0c[4];
   void* m10;              // +0x10
   char pad14[8];
@@ -276,64 +326,40 @@ struct SpRef {                              // AutoRefCount<SpHandler>
 #define NEW_SP(T, args) new ("Sporepedia", 0, 0, 0, 0) T args
 // ---- items of slice s0066afd0 end
 
+// One element of the feed category property: a resource key; its instance names the category's config.
+struct FeedCategoryKey { unsigned int mInstance, mType, mGroup; };
+
 // @ 0x006634d0
+// Rebuilds the category list from the feed list config.
 void cSPUIFeedList::FUN_006634d0()
 {
-    char* p = (char*)this;
-    int n = (int)((*(char**)(p + 0x3c) - *(char**)(p + 0x38)) >> 2);
-    for (int i = 0; i < n; ++i)
-        ((cSPUIFeedListCategory*)*(void**)(*(int*)(p + 0x38) + i * 4))->Shutdown();
-    ((VecAutoRef*)(p + 0x38))->erase(*(void**)(p + 0x38), *(void**)(p + 0x3c));
+    CategoryVector& categories = mCategories;
+    for (int i = 0, n = categories.size(); i < n; ++i)
+        ((cSPUIFeedListCategory*)categories[i].mpObject)->Shutdown();
+    categories.clear();
 
-    if (*(void**)(p + 0x30) == 0)
+    if (mWinScrollRoot == 0)
         return;
 
-    void* cat = 0;
-    void* pending = 0;
+    CategoryRef category;
     int count = 0;
-    void* array = 0;
-    if (!FeedListReserve(*(void**)(p + 0x68), 0x744717c0, &count, &array))
+    FeedCategoryKey* keys = 0;
+    if (!FeedListReserve(mConfig.get(), 0x744717c0, &count, (void**)&keys))
         return;
 
     for (int i = 0; i < count; ++i) {
-        void* mem = operator new[](0xd8, (const char*)0x013f6b3c, 0, 0, 0, 0);
-        void* fresh = mem ? ((cSPUIFeedListCategory_s0066_4c90*)mem)->Ctor() : 0;
-        if (fresh != cat) {
-            if (fresh) (*(FnThV)Vslot(fresh, 8))(fresh);
-            if (cat) (*(FnThV)Vslot(cat, 0xc))(cat);
-            cat = fresh;
-            pending = fresh;
-        }
-        if (((ThCategory*)cat)->Init(*(void**)(p + 0x30), *(void**)(p + 0x28),
-                                     array ? *(void**)((char*)array + i * 0xc) : 0, p)) {
-            void** end = (void**)(p + 0x3c);
-            if (*end < *(void**)(p + 0x40)) {
-                void* slot = *end;
-                *end = (char*)slot + 4;
-                if (slot) {
-                    *(void**)slot = cat;
-                    if (cat) (*(FnThV)Vslot(cat, 8))(cat);
-                }
-            } else {
-                ((ThVec*)(p + 0x38))->PushBackSlow(*end, &pending);
-                cat = pending;
-            }
-        }
+        void* mem = operator new[](0xd8, "UI", 0, 0, 0, 0);
+        category = (SP::cSPUIFeedListCategory*)(mem ? ((cSPUIFeedListCategory_s0066_4c90*)mem)->Ctor() : 0);
+        if (((ThCategory*)category.mpObject)->Init(mWinScrollRoot, mWinRoot, keys[i].mInstance, this))
+            categories.push_back(category);
     }
 
+    // A single category has its flag cleared, unless the config sets 0xea7e4c1c to false.
     if (count == 1) {
-        void* cfg = *(void**)(p + 0x68);
-        int v = 0;
-        bool skip = true;
-        if (cfg) {
-            if ((*(char(__thiscall*)(void*, unsigned, int*))Vslot(cfg, 0x24))(cfg, 0xea7e4c1c, &v)
-                && *(short*)((char*)&v + 0x12) == 1) {
-                skip = (*(char*)((const EA::Variant*)v)->GetBool() != 0);
-            }
-        }
-        if (skip) ((ThCategory*)*(void**)(p + 0x38))->SetFlag(0);
+        const EA::Variant* value;
+        if (!mConfig || !mConfig->GetProperty(0xea7e4c1c, &value) || value->mTypeId != 1 || *value->GetBool())
+            ((ThCategory*)categories[0].mpObject)->SetFlag(0);
     }
-    if (cat) (*(FnThV)Vslot(cat, 0xc))(cat);
 }
 
 // @ 0x0066a610
@@ -427,30 +453,22 @@ extern "C" int GetElem0066a800(int i) throw(...)
 // @ 0x0066a830
 bool Sorter830::operator()(void* pa, void* pb)
 {
-  SortElem* a = (SortElem*)pa;
-  SortElem* b = (SortElem*)pb;
-  if (b->m1c != a->m1c) return b->m1c < a->m1c;
-  unsigned char a1 = a->m1d;
+  const SortElem* a = (const SortElem*)pa;
+  const SortElem* b = (const SortElem*)pb;
+  if (a->m1c != b->m1c) return b->m1c < a->m1c;
   bool av = false, bv = false;
-  if (a1 == 0 && a->m10 != 0 && *(char*)((char*)a->m10 + 0xf4) != 0) av = true;
+  if (a->m1d == 0 && a->m10 != 0 && *(char*)((char*)a->m10 + 0xf4) != 0) av = true;
   if (b->m1d == 0 && b->m10 != 0 && *(char*)((char*)b->m10 + 0xf4) != 0) bv = true;
   if (bv != av) return bv < av;
-  if (b->m1d != a1) return b->m1d < a1;
-  int n = (int)(m10 - mC);
-  for (int i = 0; i < n; ++i) {
-    void* obj;
-    int slot;
-    if (i == 0 && m20) { obj = *(void**)mC; slot = 6; }
-    else { obj = (void*)mC[i]; slot = 5; }
-    int res = ((FnCmp2)((VObj*)obj)->vt[slot])(obj, pa, pb);
+  if (b->m1d != a->m1d) return b->m1d < a->m1d;
+  for (int i = 0; i < (int)(m10 - mC); ++i) {
+    int res;
+    if (i == 0 && m20) res = ((VCmp830*)mC[0])->CompareFirst(pa, pb);
+    else res = ((VCmp830*)mC[i])->Compare(pa, pb);
     if (res != 0) return res < 0;
   }
-  if (a->m0 == b->m0) {
-    if (a->m4 == b->m4 && a->m8 == b->m8) return false;
-    if (a->m8 != b->m8) return a->m8 < b->m8;
-    return a->m4 < b->m4;
-  }
-  return a->m0 < b->m0;
+  if (a->key != b->key) return a->key < b->key;
+  return false;
 }
 
 // @ 0x0066a950
@@ -595,31 +613,31 @@ unsigned Switcher2::Get()
 // @ 0x0066ada0
 unsigned CmpAd::operator()(int a, int b)
 {
-  int* p = Lookup0066((void*)a);
-  int* q = Lookup0066((void*)b);
-  float* fa = 0;
-  float* fb = 0;
-  if (p) {
-    int* r = (int*)((FnV0)((VObj*)p)->vt[38])(p);
-    if (*r == 1) fa = (float*)((FnV0)((VObj*)p)->vt[38])(p) + 1;
-  }
-  if (q) {
-    int* r = (int*)((FnV0)((VObj*)q)->vt[38])(q);
-    if (*r == 1) fb = (float*)((FnV0)((VObj*)q)->vt[38])(q) + 1;
-  }
-  if (!fa) return fb != 0;
-  if (fb) {
-    float x, y;
-    switch (m8) {
-    case 0: x = fa[0]; y = fb[0]; break;
-    case 1: x = fa[1]; y = fb[1]; break;
-    case 2: x = fa[2]; y = fb[2]; break;
-    default: return 0;
+    struct VectorValue { int tag; float components[3]; };
+    void* const p = Query_0066a680((const Entry_0066a680*)a);
+    void* const q = Query_0066a680((const Entry_0066a680*)b);
+    const float* first = 0;
+    const float* second = 0;
+    if (p && Value_0066a680(p)->mTag == 1)
+        first = reinterpret_cast<const VectorValue*>(Value_0066a680(p))->components;
+    if (q && Value_0066a680(q)->mTag == 1)
+        second = reinterpret_cast<const VectorValue*>(Value_0066a680(q))->components;
+    if (first) {
+        if (second) {
+            float x = 0.0f;
+            float y = 0.0f;
+            if (m8 == 0) { x = first[0]; y = second[0]; }
+            else if (m8 == 1) { x = first[1]; y = second[1]; }
+            else if (m8 == 2) { x = first[2]; y = second[2]; }
+            if (x == y)
+                return 0;
+            if (x > y)
+                return 0xffffffff;
+            return 1;
+        }
+        return 0xffffffff;
     }
-    if (x == y) return 0;
-    if (x <= y) return 1;
-  }
-  return 0xffffffff;
+    return second != 0;
 }
 
 // @ 0x0066b480
@@ -693,18 +711,62 @@ struct LargeView_s0066f980 {
 };
 
 struct MissionMsg_s0066f5c0 { char pad[8]; int type; int code; };   // type +8, code +0xc
+extern "C" void* Pollinator_0067cb30();                                       // 0x0067cb30
+extern "C" char FUN_00809db0(void* window, void const* message) throw(...);   // 0x00809db0
+struct IResourceManager_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, void* ppResource, void* pUserData, void* pDatabase, void* pFactory, void* pRecord); // +0x0c
+};
+struct IMessageServer_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void SendMSG(uint32_t messageID, const void* pMessage, void* pHandler);   // +0x14
+};
+struct ICardWindow_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual uint32_t GetFlags();                      // +0x28
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool value);       // +0x7c
+};
+struct IClipboard_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void Show(uint32_t value, int arg);       // +0x34
+};
+struct IStatusDisplay_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual IClipboard_0066f5c0* GetPanel();          // +0x20
+};
+struct CardAsset_0066f5c0 {                           // one of the two assets the card shows
+    char                  mPad00[0x10];
+    unsigned __int64              mAssetID;                   // +0x10
+    EA::ResourceMan::Key  mKey;                       // +0x18
+    uint32_t              mPad24;
+};
 struct MissionCard_s0066f5c0 {
-    char pad[0x18];
-    int mSlotKey[10][2];                                            // +0x18, two 0x28-byte slots
+    char                  mPad00[8];
+    CardAsset_0066f5c0    mAssets[2];                 // +0x08
+    char                  mPad58[0x14];
+    int                   mnChoice;                   // +0x6c
+    int                   mPad70;
+    ICardWindow_0066f5c0* mpWindow;                   // +0x74
     bool FUN_0066f5c0(void* unused, MissionMsg_s0066f5c0* msg);
     void FUN_0066f8e0(char on, int unused, int keyLo, int keyHi);
 };
-struct MissionRegistry_s0066f5c0 {
-    char pad[0x58];
-    Dir_s0066f150* mpAssetDir;                                     // +0x58
-    void FUN_006108a0(int keyLo, int keyHi);                        // 0x006108a0
+#define SERVER_0066f5c0() ((IMessageServer_0066f5c0*)SP::MessageServer())
+struct PollinatorAccess_0066f5c0 : SP::cPollinator {
+    SP::Pollen::PollinatorAssetDirectory* GetAssets() { return (SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory; }
 };
-inline MissionRegistry_s0066f5c0* Registry0066f5c0() { return (MissionRegistry_s0066f5c0*)SP::Telemetry(); }
+#define POLLINATOR_0066f5c0() ((PollinatorAccess_0066f5c0*)Pollinator_0067cb30())
+
+static __forceinline bool IsBitSet_0066f5c0(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
 
 struct DirT_s0066f9f0 {
     char FUN_0054e460(unsigned int lo, unsigned int hi, void* key);  // 0x0054e460
@@ -787,90 +849,69 @@ bool __fastcall FUN_0066f1e0(void* self) {
 // @ 0x0066f5c0
 bool MissionCard_s0066f5c0::FUN_0066f5c0(void* unused, MissionMsg_s0066f5c0* msg)
 {
-    (void)unused;
-    char* self = (char*)this;
-    if (msg->type != 0x287259f6) return false;
-    int code = msg->code;
-
-    if (code == 0x7c6d3c0) {
-        void* p = *(void**)(self + 0x74);
-        if (p) {
-            unsigned int v = ((FnIntV)VT(p)[0x28 / 4])(p);
-            if ((v >> 1) & 1) {
-                RecordEvent2(0xceaee5e8, GetRecorderState());
-                void* server = SP::MessageServer();
-                ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x245c58b1, 0, 0);
-                ((FnVoidII)VT(*(void**)(self + 0x74))[0x7c / 4])(*(void**)(self + 0x74), 2, 0);
-            } else {
-                RecordEvent2(0xceaee5e8, GetRecorderState());
-                void* server = SP::MessageServer();
-                ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x9bad1966, 0, 0);
-                ((FnVoidII)VT(*(void**)(self + 0x74))[0x7c / 4])(*(void**)(self + 0x74), 2, 1);
+    switch (msg->type) {
+    case 0x287259f6: {
+        const int control = msg->code;
+        switch (control) {
+        case 0xb014f74c:
+        case 0xe9079479: {
+            const unsigned __int64 assetID = mAssets[control == 0xb014f74c ? 0 : 1].mAssetID;
+            if (assetID != (unsigned __int64)-1) {
+                EA::ResourceMan::Key key;
+                if (POLLINATOR_0066f5c0()->GetAssets()->GetLocalKey(assetID, &key)
+                    && ((IResourceManager_0066f5c0*)SP::ResourceManager())->GetResource(key, 0, 0, 0, 0, 0))
+                    SERVER_0066f5c0()->SendMSG(0x7a43c598, &key, 0);
             }
+            break;
         }
-        return true;
-    }
-
-    if (code == 0x7ce7450 || code == 0x7ce7460) {
-        int idx = (code != 0x7ce7460);
-        void* obj = SP::StatusDisplay();
-        void* obj2 = ((FnPtrV)VT(obj)[0x20 / 4])(obj);
-        ((FnVoidII)VT(obj2)[0x34 / 4])(obj2, *(int*)(self + 0x28 + idx * 0x28), 0);
-        UI::CalloutMessageBox(self + 8, g_15282b4);
-        *(int*)(self + 0x6c) = idx + 1;
-        return true;
-    }
-
-    if (code == 0x53d6fe3a) {
-        void* server = SP::MessageServer();
-        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x6299932, self + 0x48, 0);
-        return true;
-    }
-    if (code == 0x53d6fe4a) {
-        void* server = SP::MessageServer();
-        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x6299932, self + 0x20, 0);
-        return true;
-    }
-
-    if (code == 0xe9079479 || code == 0xb014f74c) {
-        int idx = (code != 0xb014f74c);
-        int kLo = *(int*)(self + 0x18 + idx * 0x28);
-        int kHi = *(int*)(self + 0x1c + idx * 0x28);
-        if ((kLo & kHi) == -1) return false;
-        int key[3];
-        key[0] = 0; key[1] = 0; key[2] = 0;
-        if (!Registry0066f5c0()->mpAssetDir->GetLocalKey(kLo, kHi, key)) return false;
-        void* mgr = SP::ResourceManager();
-        if (!((FnChrKey)VT(mgr)[0xc / 4])(mgr, key, 0, 0, 0, 0, 0)) return false;
-        void* server = SP::MessageServer();
-        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x7a43c598, key, 0);
-        return false;
-    }
-
-    if (code == 0xeebd36a1 || code == 0xe5a99ed4) {
-        int idx = (code != 0xe5a99ed4);
-        int kLo = *(int*)(self + 0x18 + idx * 0x28);
-        int kHi = *(int*)(self + 0x1c + idx * 0x28);
-        if ((kLo & kHi) == -1) return false;
-        int key[3];
-        key[0] = 0; key[1] = 0; key[2] = 0;
-        if (Registry0066f5c0()->mpAssetDir->GetLocalKey(kLo, kHi, key)) {
-            bool skip = Registry0066f5c0()->mpAssetDir->FUN_0054e740(kLo, kHi) != 0;
-            if (!skip) {
-                void* mgr = SP::ResourceManager();
-                skip = ((FnChrKey)VT(mgr)[0xc / 4])(mgr, key, 0, 0, 0, 0, 0) != 0;
-                if (!skip)
-                    Registry0066f5c0()->mpAssetDir->FUN_0054ed50(kLo, kHi, 1);
+        case 0xe5a99ed4:
+        case 0xeebd36a1: {
+            const unsigned __int64 assetID = mAssets[control == 0xe5a99ed4 ? 0 : 1].mAssetID;
+            if (assetID != (unsigned __int64)-1) {
+                EA::ResourceMan::Key key;
+                if (POLLINATOR_0066f5c0()->GetAssets()->GetLocalKey(assetID, &key)) {
+                    if (POLLINATOR_0066f5c0()->GetAssets()->IsPending(assetID)
+                        || ((IResourceManager_0066f5c0*)SP::ResourceManager())->GetResource(key, 0, 0, 0, 0, 0)) {
+                        FUN_00809db0(0, g_15282cc);
+                        break;
+                    }
+                    POLLINATOR_0066f5c0()->GetAssets()->PurgeAssetById(assetID, true);
+                }
+                POLLINATOR_0066f5c0()->DownloadAsset(assetID);
             }
-            if (skip) {
-                UI::CalloutMessageBox(0, g_15282cc);
-                return false;
-            }
+            break;
         }
-        Registry0066f5c0()->FUN_006108a0(kLo, kHi);
-        return false;
+        case 0x7c6d3c0:
+            if (mpWindow) {
+                if (IsBitSet_0066f5c0(mpWindow->GetFlags(), 1)) {
+                    ::RecordEvent2(0xceaee5e8, GetRecorderState());
+                    SERVER_0066f5c0()->SendMSG(0x245c58b1, 0, 0);
+                    mpWindow->SetFlag(2, false);
+                } else {
+                    ::RecordEvent2(0xceaee5e8, GetRecorderState());
+                    SERVER_0066f5c0()->SendMSG(0x9bad1966, 0, 0);
+                    mpWindow->SetFlag(2, true);
+                }
+            }
+            return true;
+        case 0x7ce7450:
+        case 0x7ce7460: {
+            const int which = control == 0x7ce7460 ? 0 : 1;
+            ((IStatusDisplay_0066f5c0*)SP::StatusDisplay())->GetPanel()->Show(mAssets[which].mKey.mGroup, 0);
+            FUN_00809db0(this ? mAssets : 0, g_15282b4);
+            mnChoice = which != 0 ? 2 : 1;
+            return true;
+        }
+        case 0x53d6fe3a:
+            SERVER_0066f5c0()->SendMSG(0x6299932, &mAssets[1].mKey, 0);
+            return true;
+        case 0x53d6fe4a:
+            SERVER_0066f5c0()->SendMSG(0x6299932, &mAssets[0].mKey, 0);
+            return true;
+        }
+        break;
     }
-
+    }
     return false;
 }
 
@@ -1054,40 +1095,53 @@ void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
     }
 }
 
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/AutoRefCount.h"
+
+// The base classes of the panel whose constructor is 0x006700d0.
+struct PanelRefObject_0066fee0 { virtual int AddRef(); virtual int Release(); };
+struct PanelProc_0066fee0 { virtual ~PanelProc_0066fee0() {} };        // +0x00
+struct PanelHandler_0066fee0 { virtual ~PanelHandler_0066fee0() {} };  // +0x04
+struct PanelListener_0066fee0 { virtual void v0() = 0; };              // +0x08
+struct PanelRefCount_0066fee0 {                                        // +0x0c
+    virtual ~PanelRefCount_0066fee0() {}
+    int mRefCount;
+};
+struct PanelString_0066fee0 {
+    wchar16* mpBegin; wchar16* mpEnd; wchar16* mpCapacity; void* mAllocator;
+    ~PanelString_0066fee0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct PanelRow_0066fee0 {
+    uint32_t mIdLo, mIdHi, mKeyLo, mKeyHi;
+    PanelString_0066fee0 mText;                                                          // +0x10
+    uint8_t mFlag;                                                     // +0x20
+    uint32_t mState;                                                   // +0x24
+};
+inline EA::Messaging::AutoHandler::~AutoHandler()
+{
+    if (mpServer) {
+        EA::Messaging::Server* const pServer = mpServer;
+        mpServer = 0;
+        EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+    }
+}
+struct AssetPanel_0066fee0 : PanelProc_0066fee0, PanelHandler_0066fee0, PanelListener_0066fee0, PanelRefCount_0066fee0 {
+    typedef EA::AutoRefCount<PanelRefObject_0066fee0> Ref;
+    Ref mpAuth;                              // +0x14
+    PanelRow_0066fee0 mRow[2];               // +0x18
+    uint32_t mField68;                       // +0x68
+    uint32_t mPad6c;                         // +0x6c
+    uint8_t mActive70;                       // +0x70
+    Ref mpWin74, mpWin78, mpWin7c, mpWin80, mpWin84;
+    Ref mCard0[2], mCard1[2], mCard2[2], mCard3[2], mCard4[2], mCard5[2];  // +0x88
+    EA::Messaging::AutoHandler mAutoHandler; // +0xb8
+    virtual void v0();
+    ~AssetPanel_0066fee0();
+};
+
 // @ 0x0066fee0
-void __fastcall FUN_0066fee0(void* self) {
-    Owner_s0066f9f0* o = (Owner_s0066f9f0*)self;
-    o->mpVt00 = (void*)0x1400888;
-    o->mpVt04 = (void*)0x1400880;
-    o->mpVt08 = (void*)0x1400874;
-    o->mpVt0c = (void*)0x1400864;
-    if (o->mpHandlerB8 != 0) {
-        void* h = o->mpHandlerB8;
-        o->mpHandlerB8 = 0;
-        ((void (__cdecl*)(void*, unsigned int, unsigned int, unsigned int, unsigned int))EA::Messaging::RemoveHandler)
-            (h, o->mBc, o->mC0, o->mC4, o->mC8);
-    }
-    for (int k = 5; k >= 0; --k) {
-        for (int i = 1; i >= 0; --i) {
-            void* c = o->mpCard[k][i];
-            if (c) ((Fn_v)VS(c, 0x04))(c);
-        }
-    }
-    if (o->mpWin84) ((Fn_v)VS(o->mpWin84, 0x04))(o->mpWin84);
-    if (o->mpWin80) ((Fn_v)VS(o->mpWin80, 0x04))(o->mpWin80);
-    if (o->mpWin7c) ((Fn_v)VS(o->mpWin7c, 0x04))(o->mpWin7c);
-    if (o->mpWin78) ((Fn_v)VS(o->mpWin78, 0x04))(o->mpWin78);
-    if (o->mpWin74) ((Fn_v)VS(o->mpWin74, 0x04))(o->mpWin74);
-    for (int i = 1; i >= 0; --i) {
-        Str16_s0066f9f0* t = &o->mRow[i].mText;
-        int n = (int)((char*)t->mpCapacity - (char*)t->mpBegin) & ~1;
-        if (n > 2 && t->mpBegin != 0)
-            ((void (__cdecl*)(void*))operator delete[])(t->mpBegin);
-    }
-    if (o->mpAuth != 0) ((Fn_v)VS(o->mpAuth, 0x04))(o->mpAuth);
-    o->mpVt0c = (void*)0x13ec458;
-    o->mpVt04 = (void*)0x13eb394;
-    o->mpVt00 = (void*)0x13eb938;
+AssetPanel_0066fee0::~AssetPanel_0066fee0()
+{
 }
 
 // globals this file uses, with the values the game starts with

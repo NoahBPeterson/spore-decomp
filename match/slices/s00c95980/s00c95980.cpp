@@ -116,7 +116,6 @@ class cTribe {
     bool  Read(void* pStream);                              // 0x00c96410
     void* GetStructures();                                  // 0x00c966d0
     void* GetInhabitants();                                 // 0x00c967a0
-    void* CopyFrom_6840(void* pOther);                      // 0x00c96840
 };
 
 }  // namespace SP
@@ -399,41 +398,6 @@ void* cTribe::GetInhabitants() {
         }
     }
     return (void*)&mCreatures_340;
-}
-
-// ===========================================================================
-// 0x00c96840  cTribe::CopyFrom_6840
-// ===========================================================================
-// @ 0x00c96840
-void* cTribe::CopyFrom_6840(void* pOther) {
-    uchar* d = (uchar*)this;
-    uchar* s = (uchar*)pOther;
-    *(uint*)(d + 0)  = *(uint*)(s + 0);
-    *(uint*)(d + 4)  = *(uint*)(s + 4);
-    *(uint*)(d + 8)  = *(uint*)(s + 8);
-    for (int i = 0; i < 0x10; ++i) *(uint*)(d + 0xc + i * 4) = *(uint*)(s + 0xc + i * 4);
-    *(uint*)(d + 0x4c) = *(uint*)(s + 0x4c);
-    *(uint*)(d + 0x50) = *(uint*)(s + 0x50);
-    for (int i = 0; i < 2; ++i) {
-        uchar* de = d + 0x54 + i * 0x1c;
-        uchar* se = s + 0x54 + i * 0x1c;
-        for (int j = 0; j < 7; ++j) *(uint*)(de + j * 4) = *(uint*)(se + j * 4);
-    }
-    *(uint*)(d + 0x8c)  = *(uint*)(s + 0x8c);
-    *(float*)(d + 0x90) = *(float*)(s + 0x90);
-    *(float*)(d + 0x94) = *(float*)(s + 0x94);
-    *(uint*)(d + 0x98)  = *(uint*)(s + 0x98);
-    *(uint*)(d + 0x9c)  = *(uint*)(s + 0x9c);
-    FUN_0050d4e0(d + 0xa0, s + 0xa0);
-
-    void* so  = *(void**)(s + 0xb4);
-    void* dof = *(void**)(d + 0xb4);
-    if (so != dof) {
-        if (so) ((void(__thiscall*)(void*))vc(so, 0))(so);
-        *(void**)(d + 0xb4) = so;
-        if (dof) ((void(__thiscall*)(void*))vc(dof, 4))(dof);
-    }
-    return this;
 }
 
 // ---------------------------------------------------------------------------

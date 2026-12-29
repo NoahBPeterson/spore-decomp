@@ -7,6 +7,7 @@
 // ordinary first argument here, see nonmatching.txt): 0x00e7e130 (cell in EDI), 0x00e66010 (cell handle in
 // EAX), 0x00e50810 (position in ESI), 0x00e78b80 / 0x00e78b20 (position ECX, group EDX, avatar EDI).
 #include "types.h"
+#include "sse_helpers.h"
 typedef uint32_t uint32;
 
 // ---------------------------------------------------------------- math / resources
@@ -31,9 +32,6 @@ struct Int3 {
     Int3() {}
     Int3(int x_, int y_, int z_) : x(x_), y(y_), z(z_) {}
 };
-
-// cvtss2si with the current MXCSR rounding mode, as the original's inlined ROUND helper.
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 
 struct cBoundingBox { Vector3 lower; Vector3 upper; };
 
@@ -289,29 +287,7 @@ void FUN_00e78c00(cCell* cell, uint32 key);                                    /
 void sHatchFromIce_Start();                                                    // 0x00e6ecb0
 void FUN_00e6eb60();                                                           // 0x00e6eb60
 
-// ---------------------------------------------------------------- cell update / message handlers (00e806b0, 00e809a0)
-struct cTriggerTarget {                       // vtable-bearing object embedded at cTriggerMgr+0x04
-    virtual void v00();
-    virtual void v01();
-    virtual void v02();
-    virtual void v03();
-    virtual void v04();
-    virtual void v05();
-    virtual void v06();
-    virtual void v07();
-    virtual void v08();
-    virtual void v09();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void SetTime(int timeMs, int dtMs);   // +0x38
-};
-struct cTriggerMgr {
-    uint32 field_0;                           // +0x00
-    cTriggerTarget mTarget;                   // +0x04
-};
-
+// ---------------------------------------------------------------- cell message handler (00e809a0)
 struct cResource {                            // resource object returned by the cursor provider
     uint32 field_0;                           // +0x00
     uint32 field_4;                           // +0x04
@@ -322,42 +298,26 @@ struct cResource {                            // resource object returned by the
     void resize(unsigned count);              // 0x007eb820
 };
 
+struct TelemetryMode { int v; TelemetryMode(int m) : v(m) {} };
 struct cResourceProvider {                    // DAT_015fd910
-    cResource* Find(int group, int index);    // 0x00ba5410
+    cResource* Find(int group, TelemetryMode index);    // 0x00ba5410
     cResource* Create(int group, int index);  // 0x007ec160
 };
 
-struct cIntroState {                          // object at 0x016b3cb8
-    void Load(void* data);                    // 0x006ffe00
-};
-
-cTriggerMgr* GetTriggerMgr();                                                  // 0x00b3d4d0
-cTriggerMgr* FUN_00b3d3f0();                                                   // 0x00b3d3f0
-void FUN_00e84bf0();                                                           // 0x00e84bf0
-void FUN_00e82de0(int timeMs, int dtMs);                                       // 0x00e82de0
+extern "C" void FUN_00e84bf0();                                                // 0x00e84bf0
 bool FUN_00e82c70();                                                           // 0x00e82c70
-void* FUN_0067de20();                                                          // 0x0067de20 (SP::CheatManager)
-void* FUN_0067dd20();                                                          // 0x0067dd20
 void FUN_00e5b790(float t);                                                    // 0x00e5b790
 void FUN_00e7f3a0(float t);                                                    // 0x00e7f3a0 (SP::sUpdateGame)
-void FUN_00e73f60();                                                           // 0x00e73f60 (SP::sUpdateGfx)
 void FUN_00e53b00(float t);                                                    // 0x00e53b00
 void FUN_00e600a0(float t, char mode);                                         // 0x00e600a0 (CellCamera_Update)
 void FUN_00e6c9f0(float t);                                                    // 0x00e6c9f0 (SP::sUpdateUI)
 bool FUN_00e7f550();                                                           // 0x00e7f550
 void FUN_00e82c80(int msg, int* out0, char* outByte, int* outInt, Int3* outVec); // 0x00e82c80
-int  FUN_00e394f0(int id, Int3* a, Int3* b, Int3* c, Int3* d);                 // 0x00e394f0
+int  FUN_00e394f0(int id, const Int3& a, const Int3& b, const Int3& c, const Int3& d);   // 0x00e394f0
 void FUN_00e624b0(Int3 key);                                                   // 0x00e624b0 (12 bytes by value)
-void FUN_00e4fbb0();                                                           // 0x00e4fbb0 (vector pointer in EAX)
-int  __fastcall FUN_00e51430(int level);                                       // 0x00e51430 (level in ECX)
+void FUN_00e4fbb0(int* states);                                                // 0x00e4fbb0 (states in EAX)
 void* FUN_0067de90();                                                          // 0x0067de90
 void* FUN_0067dcc0();                                                          // 0x0067dcc0 (SP::MessageServer)
-
-// Trigger targets receive the millisecond clock through their virtual slot at +0x38.
-static inline void TriggerSetTime(cTriggerMgr* mgr, int timeMs, int dtMs)
-{
-    mgr->mTarget.SetTime(timeMs, dtMs);
-}
 
 // Re-derive the playfield extents around the camera position (the retail code inlines this body here and
 // calls the out-of-line copy at 0x00e50810 once before).
@@ -525,151 +485,9 @@ void sLoadLevel(int level, int param2, int param3, int param4, bool bGameMode, u
         FUN_00e6eb60();
 }
 
-// @ 0x00e806b0
-void sUpdate(float dt, float time)
-{
-    FUN_00e84bf0();
-    int state = gspCellGame->field_51e0;
-
-    if (state != 0) {
-        if (dt == 0.0f)
-            return;
-        switch (state) {
-        case 1:
-            if (FUN_00e82c70()) {
-                void* obj = FUN_0067dd20();
-                ((void (__thiscall*)(void*))(*(void***)obj)[0x40 / 4])(obj);
-            }
-            break;
-        case 2:
-            if (FUN_00e82c70()) {
-                void* obj = FUN_0067de20();
-                ((void (__thiscall*)(void*, const char*))(*(void***)obj)[0x20 / 4])(obj, "quit");
-            }
-            break;
-        }
-        return;
-    }
-
-    if (gspCellGame->field_515c == 0 && dt != 0.0f) {
-        gspCellGame->field_5160++;
-        FUN_00e82de0(RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
-
-        cTriggerMgr* mgr = GetTriggerMgr();
-        TriggerSetTime(mgr, RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
-        mgr = FUN_00b3d3f0();
-        TriggerSetTime(mgr, RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
-
-        int* pClock = &gspCellGame->mpSerializableData->field_74;
-        *pClock += RoundToInt(dt * 1000.0f);
-        FUN_00e5b790(dt);
-        FUN_00e7f3a0(dt);
-        if (gspCellGame->field_51d8) {
-            cSerializableData* ser = gspCellGame->mpSerializableData;
-            bool bHatch = gspCellGame->field_51d9;
-            sLoadLevel(ser->mLevel, ser->field_20, ser->field_24, ser->field_28,
-                       gspCellGame->mbEditor, gspCellGame->field_4110, false);
-            if (bHatch)
-                FUN_00e7f550();
-            FUN_00e7f3a0(dt);
-        }
-        FUN_00e73f60();
-        FUN_00e53b00(dt);
-        FUN_00e600a0(dt, 0);
-        FUN_00e6c9f0(dt);
-        return;
-    }
-
-    cTriggerMgr* mgr = GetTriggerMgr();
-    TriggerSetTime(mgr, RoundToInt(time * 1000.0f), 0);
-    mgr = FUN_00b3d3f0();
-    TriggerSetTime(mgr, RoundToInt(time * 1000.0f), 0);
-    ((cIntroState*)0x016b3cb8)->Load((void*)0x016b4378);
-    FUN_00e600a0(time, 1);
-    FUN_00e6c9f0(time);
-}
-
 }   // namespace SP
-
-// @ 0x00e809a0
-bool FUN_00e809a0(int param_1, void* msg)
-{
-    (void)param_1;
-    char outByte;
-    int out0;
-    int outInt;
-    Int3 v(0, 0, 0);
-    FUN_00e82c80((int)msg, &out0, &outByte, &outInt, &v);
-    if (out0 != 0x1100000)
-        return true;
-
-    if (outByte == 0) {
-        gspCellGame->mpSerializableData->field_2c =
-            FUN_00e51430(gspCellGame->mpSerializableData->mLevel) - outInt;
-        gspCellGame->mpSerializableData->field_e2 = false;
-        Int3 a(0, 0, 0);
-        Int3 b(0, 0, 0);
-        Int3 c(0, 0, 0);
-        FUN_00e394f0(0xdbd1b537, &v, &c, &b, &a);
-
-        cResource* res = ((cResourceProvider*)FUN_0067de90())->Find(7, 7);
-        if (!res) {
-            res = ((cResourceProvider*)FUN_0067de90())->Create(7, 0);
-            if (!res)
-                goto skip;
-            res->resize(0xc);
-            res->mpBegin[4] = 7;
-        }
-        res->mpBegin[1] = v.y;
-        res->mpBegin[2] = v.x;
-        res->mpBegin[3] = v.z;
-    }
-
-skip:
-    FUN_00e624b0(v);
-    // normalize() reads its vector pointer from EAX (register-convention helper).
-    __asm {
-        mov eax, dword ptr [gspCellGame]
-        mov eax, dword ptr [eax + 0x5190]
-        add eax, 0x34
-    }
-    FUN_00e4fbb0();
-    {
-        cSerializableData* ser = gspCellGame->mpSerializableData;
-        ser->mIntroKey.instanceID = (uint32)v.x;
-        ser->mIntroKey.typeID = (uint32)v.y;
-        ser->mIntroKey.groupID = (uint32)v.z;
-    }
-    gspCellGame->mpSerializableData->field_30 =
-        FUN_00e51430(gspCellGame->mpSerializableData->mLevel);
-    SP::sLoadLevel(gspCellGame->mpSerializableData->mLevel,
-                   gspCellGame->mpSerializableData->field_20,
-                   gspCellGame->mpSerializableData->field_24,
-                   gspCellGame->mpSerializableData->field_28,
-                   gspCellGame->mbEditor, gspCellGame->field_4110, false);
-    {
-        void* server = FUN_0067dcc0();
-        ((void (__thiscall*)(void*, int, int, int))(*(void***)server)[0x14 / 4])(
-            server, 0x6579712, 0x26b05664, 0);
-    }
-    return true;
-}
-
-// Death-from-being-eaten ending: either reload the level immediately in game mode, or destroy the
-// eaten cell and reload around the resulting level. (gold8 00e80660)
-int __cdecl SP_sDestroyCell(int handle);              // 0x00e4ef60
-
-namespace SP {
-
-// @ 0x00e80660
-void __cdecl sDeathFromBeingEaten_End(uint32 cell)
-{
-    if (gspCellGame->mbEditor) {
-        sLoadLevel(0, 0, 0, 0, true, cell, false);
-        return;
-    }
-    int level = SP_sDestroyCell(cell);
-    sLoadLevel(level, level, 0, 0, false, 0, false);
-}
-
-}
+extern "C" char g_16b3cb8[];
+extern "C" char g_16b4378[];
+bool __cdecl FUN_00e7f550();   // 0x00e7f550
+void FUN_00e53b00(float t);    // 0x00e53b00
+void FUN_00e6c9f0(float t);    // 0x00e6c9f0

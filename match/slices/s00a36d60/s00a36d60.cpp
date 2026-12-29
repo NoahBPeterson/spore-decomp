@@ -22,7 +22,6 @@ AudioSystem* GetSystemAT();                 // 0x00a206f0
 EapdSystem*  EapdGetSingletonPtr();         // 0x00a67c60
 SASystem*    SPGetSystem();                 // 0x00a421f0
 __declspec(nothrow) void __cdecl operator_delete(void*);        // 0x00f47380
-void* __cdecl operator_new_swarm(u32, const char*, int, int, int, int); // 0x00f473a0
 void FUN_00572020(void*, int);              // 0x00572020
 void FUN_009fbc50(void* p, float x, float y, float z); // 0x009fbc50
 struct SndPos { float x, y, z; };
@@ -163,9 +162,6 @@ struct PRespX : PRespIface, PRespCounted {
     int           m388;       // +0x388
 
     PRespX(int arg);
-    bool  Reconfigure();                              // 0xa36f70
-    void  OnConfigurePrimitive(void* p);              // 0xa36fd0
-    void  SetModificationSource(float value, int mod); // 0xa37000
     void  SetPrimitive(IPrimitive* p);                // 0xa37080
     ~PRespX();                                        // 0xa370d0
 };
@@ -224,49 +220,6 @@ void AggSub::PushBack(IPrimitive* p)
     mbDirty = true;
 }
 
-// ---- PRespX::Reconfigure @ 0x00a36f70 ------------------------------------
-bool PRespX::Reconfigure()
-{
-    if (mpPrimitive) {
-        int a = ((int (__thiscall*)(void*))((*(void***)(IPrimitive*)mpPrimitive)[0x30 / 4]))(mpPrimitive);
-        int b = ((int (__thiscall*)(void*))((*(void***)this)[0x30 / 4]))(this);
-        if (a == b)
-            mpPrimitive->v14();
-        IPrimitive* p = mpPrimitive;
-        if (p) {
-            mpPrimitive = 0;
-            p->v04();
-        }
-    }
-    return true;
-}
-
-// ---- PRespX::OnConfigurePrimitive @ 0x00a36fd0 ---------------------------
-void PRespX::OnConfigurePrimitive(void* p)
-{
-    if (mpPrimitive)
-        mpPrimitive->v24((int)p);
-    if (mModify == (int)p)
-        mbDirty = false;
-}
-
-// ---- PRespX::SetModificationSource @ 0x00a37000 --------------------------
-void PRespX::SetModificationSource(float value, int mod)
-{
-    if (mModify == mod)
-        return;
-    mModify = mod;
-    if (!mpPrimitive)
-        return;
-    mpPrimitive->v28(value, mod);
-    if (!mbDirty && !mpPrimitive->v20(0))
-        return;
-    float f = mpPrimitive->v1c();
-    mValue = mCurve.GetOutputValue(f);
-    --mModify;
-    mbDirty = true;
-}
-
 // ---- PRespX::SetPrimitive @ 0x00a37080 -----------------------------------
 void PRespX::SetPrimitive(IPrimitive* p)
 {
@@ -304,7 +257,7 @@ PRespX::PRespX(int arg)
 // ---------------------------------------------------------------------------
 // SP::Audio emitter helpers
 // ---------------------------------------------------------------------------
-// ---- SetSoundGain @ 0x00a37240 -------------------------------------------
+// ---- SetSoundGain: body kept for ApplyEffect; matched in src/game ----------
 void SetSoundGain(void* handle, float gain)
 {
     AudioSystem* s = GetSystemAT();
@@ -355,25 +308,11 @@ struct SoundEffect {
 
     // A SndPos view of the three floats (a real member struct changes SetLocation's code).
     const SndPos& Pos() const { return *(const SndPos*)&m10; }
-    void Activate(int a);                       // 0xa372e0
     bool SetFloatParams(int which, float* val, int x); // 0xa37320
-    void Pause(bool p);                         // 0xa37400
     void Stop(int a);                           // 0xa37420
     void ApplyEffect(float dt, int x, void* ctx); // 0xa37480
     void SetLocation(void* t, void* loc);       // 0xa376f0
 };
-
-// ---- SoundEffect::Activate @ 0x00a372e0 ----------------------------------
-void SoundEffect::Activate(int)
-{
-    if (!b1f) {
-        m24 = 0.0f;
-        m28 = 0.0f;
-        m30 = g_se_one;
-        b1e = true;
-        b1f = true;
-    }
-}
 
 // ---- SoundEffect::SetFloatParams @ 0x00a37320 ----------------------------
 bool SoundEffect::SetFloatParams(int which, float* val, int)
@@ -408,13 +347,6 @@ bool SoundEffect::SetFloatParams(int which, float* val, int)
     ((void (__thiscall*)(void*, u32, float))((*(void***)s)[0x3c / 4]))(s, 0x34753aa, *val);
     ((void (__thiscall*)(void*))((*(void***)s)[0x58 / 4]))(s);
     return true;
-}
-
-// ---- SoundEffect::Pause @ 0x00a37400 -------------------------------------
-void SoundEffect::Pause(bool p)
-{
-    if (m20)
-        PauseSound(m20, p == 0);
 }
 
 // @ 0x00a37420
@@ -481,31 +413,6 @@ void SoundEffect::ApplyEffect(float dt, int, void* ctx)
     }
 }
 
-// ---- CreateSoundEffect (operator new) @ 0x00a37680 -----------------------
-SoundEffect* CreateSoundEffect(void* arg)
-{
-    SoundEffect* p = (SoundEffect*)operator_new_swarm(0x34, "Swarm", 0, 0, 0, 0);
-    if (p) {
-        p->m8 = 0;
-        p->vtbl1 = &g_gme_refcount;
-        p->m24 = 0.0f;
-        p->m28 = 0.0f;
-        float one = g_se_one;
-        p->b1c = false;
-        p->b1e = false;
-        p->b1f = false;
-        p->m20 = 0;
-        p->vtbl0 = &g_se_vtbl0;
-        p->vtbl1 = &g_se_vtbl1;
-        p->m0c = arg;
-        p->b1d = true;
-        p->m2c = one;
-        p->m30 = one;
-        return p;
-    }
-    return 0;
-}
-
 // @ 0x00a376f0
 // ---- SoundEffect::SetLocation @ 0x00a376f0 -------------------------------
 struct Matrix3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8; void Assign(const void*); }; // 0x0041cb40
@@ -551,8 +458,6 @@ extern "C" char  g_eapdEmit_vtbl;   // 0x014532f8
 extern "C" char  g_eapdRC_vtbl;     // 0x014532f0
 extern "C" char  g_sound_vtbl;      // 0x0144934c
 extern "C" char  g_eapdSound_vtbl1; // 0x01453e60
-extern "C" u32   g_eapd_alloc;      // 0x0166e4a0
-extern "C" char  g_eapd_allocCore;  // 0x0166e490
 
 struct cEAPDVoiceMgr {
     void UnregisterInstanceGroup(u32 id);   // 0x00a46150
@@ -839,26 +744,6 @@ cEmitterEAPD::~cEmitterEAPD()
     if (mpPatch)
         ((void (__thiscall*)(void*))((*(void***)mpPatch)[4 / 4]))(mpPatch);
     vtbl2 = &g_gme_refcount;
-}
-
-// ---- cEmitterEAPD class allocator @ 0x00a37a70 ---------------------------
-struct FixedAllocatorBase { bool AddCore(int, int); };   // 0x00926650
-void* __cdecl FUN_006abeb0(int size);
-
-void* __cdecl cEmitterEAPD_operator_new(u32 size)
-{
-    if (size == 0x38) {
-        void* p;
-        do {
-            p = (void*)g_eapd_alloc;
-            if (p) {
-                g_eapd_alloc = *(u32*)p;
-                return p;
-            }
-        } while (((FixedAllocatorBase*)&g_eapd_allocCore)->AddCore(0, 0));
-        return 0;
-    }
-    return FUN_006abeb0((int)size);
 }
 
 // ---- cEmitterModelSound::ComputeGainAttenuation @ 0x00a37b70 ------------

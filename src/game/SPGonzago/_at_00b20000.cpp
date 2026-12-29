@@ -2,12 +2,16 @@
 // Slice-local types live in slice-named namespaces so the combined
 // translation unit has no cross-slice name collisions.
 
+#include "SP/cObstacle.h"
 #include "SP/cObstacleManager.h"
+#include "SP/cObstacle.h"
 #include "EA/Variant.h"
 #include "eastl/map.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "cSPVector3.h"
 #include "SP/cViewer.h"
+#include "SP/cPropertyList.h"
+#include "SP/cGameNounManager.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
@@ -18,9 +22,28 @@
 #include "SP/GonzagoAccessor.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
-#include "EA/Messaging/Server.h"
 #include <string.h>
-namespace SP { namespace Achievements { void* GetController(); } }
+inline void* operator new(size_t, void* p) throw() { return p; }
+#define __PLACEMENT_NEW_INLINE   // the line above is the one <new> would define
+#include "EA/Swarm/cDistributeEffect.h"
+#include "SP/MathHelpers.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSpatialObject.h"
+#include "SP/cSpeciesProfile.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Stopwatch.h"
+#include "SP/cBaseCOMFactory.h"
+extern bool sRebuildBuildingBodies;                            // 0x0167ece0
+float* Matrix33ToQuaternion(float* out, const float* m);       // 0x0046d660
+namespace port_00799320 { float* FUN_00799320(float* out, float* in); }  // 0x00799320: out = in normalised
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* a);  // 0x00b7f190
+};
+struct C3e8e0 { void f(int* p); };                             // 0x00c3e8e0: sets a plant's model key and profile
+struct PointerVec;
+struct cGridEntryOwner { void SetActive(bool bActive); };      // 0x00b725e0
+namespace SP { namespace Achievements { __forceinline void* GetController(); } }
 struct Owner; struct Src; extern "C" void FUN_00acdff0(Owner* owner, Src* src);
 namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
 extern "C" void* CivModeStrategy();
@@ -66,7 +89,6 @@ typedef __int64        int64_t;
 // new-expression to find them (class scope, then global scope is searched).
 void* operator new(size_t, const char*, int, int, const char*, int);
 void* operator new(size_t, const char*, int, unsigned int, const char*, int);
-inline void* operator new(size_t, void* p) throw() { return p; }
 
 // @ 0x00b26750
 const char* __stdcall FUN_00b26750(int) { return "cSavedGameHeader"; }
@@ -325,11 +347,11 @@ struct il2c_vc1 {
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 extern "C" unsigned char g_013cc2b8[];
-extern "C" unsigned char g_0167df88[];
-extern "C" unsigned char g_0167df8c[];
-extern "C" unsigned char g_0167df90[];
-extern "C" unsigned char g_0167df94[];
-extern "C" unsigned char g_0167df98[];
+extern "C" unsigned char g_0167df88[4] = { 0 };
+extern "C" unsigned char g_0167df8c[4] = { 0 };
+extern "C" unsigned char g_0167df90[4] = { 0 };
+extern "C" unsigned char g_0167df94[4] = { 0 };
+extern "C" unsigned char g_0167df98[4] = { 0 };
 struct C_00b3d340 { int GamePersistenceManager(); };
 
 // @ 0x00b26a10
@@ -471,7 +493,36 @@ cISerializableObject_s00b20000* __stdcall FUN_00b26f40(int a, int b)
 }
 
 }  // namespace s00b25c30
+bool RemoveDirectoryRecursive(wchar_t const *, char);
+struct T_00affd00;
+T_00affd00 * FUN_00affd00(T_00affd00 *, T_00affd00 *, T_00affd00 *);
+namespace s00b29820 { struct SgElement24; }
+namespace s00b29820 { s00b29820::SgElement24 * FUN_00b2a400(s00b29820::SgElement24 *, s00b29820::SgElement24 *, s00b29820::SgElement24 *); }
+namespace s00b2a8d0 { struct cDistributeTile_s00b2a8d0; }
+namespace s00b2a8d0 { s00b2a8d0::cDistributeTile_s00b2a8d0 * ConstructTiles(s00b2a8d0::cDistributeTile_s00b2a8d0 const *, s00b2a8d0::cDistributeTile_s00b2a8d0 const *, s00b2a8d0::cDistributeTile_s00b2a8d0 *); }
+namespace s00b2a8d0 { struct cAbilityRecord_s00b2a8d0; }
+namespace s00b2a8d0 { s00b2a8d0::cAbilityRecord_s00b2a8d0 * AssignFill(s00b2a8d0::cAbilityRecord_s00b2a8d0 *, s00b2a8d0::cAbilityRecord_s00b2a8d0 *, s00b2a8d0::cAbilityRecord_s00b2a8d0 *); }
+namespace s00b2a8d0 { s00b2a8d0::cAbilityRecord_s00b2a8d0 * CopyConstructRange(s00b2a8d0::cAbilityRecord_s00b2a8d0 const *, s00b2a8d0::cAbilityRecord_s00b2a8d0 const *, s00b2a8d0::cAbilityRecord_s00b2a8d0 *); }
+namespace s00b2a8d0 { struct DistributionRecord_s00b2b8a0; }
+namespace s00b2a8d0 { s00b2a8d0::DistributionRecord_s00b2b8a0 * CopyDistributionRecordsBackward_s00b2ba70(s00b2a8d0::DistributionRecord_s00b2b8a0 *, s00b2a8d0::DistributionRecord_s00b2b8a0 *, s00b2a8d0::DistributionRecord_s00b2b8a0 *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+struct cSerializerLazy { bool Initialize(); };
 
+void ConstructRegNode_00692f60(void* node, void* data);   // forwards to cRegNode::Construct below
+extern "C" wchar_t const * GetDataDir() throw(...);   // 0x00688cb0
+namespace eastl { struct string16_s00d18860 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; unsigned int mAllocator; string16_s00d18860 substr(unsigned int, unsigned int) const; }; }   // 0x00453d20
+struct View453d20_s00b28c20 {};
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
+struct EntryIter { void* p; EntryIter(const EntryIter& o) : p(o.p) {} };   // eastl rbtree iterator
+struct EntryMap { EntryIter Find(const unsigned int& key); };      // 0x00e5c780
 namespace s00b26fb0 {
 
 
@@ -496,11 +547,11 @@ static const uint32_t ADDR_c05 = 0x01654c05;
 
 extern "C" {
 void* EAAllocate(unsigned int, const char*, int, int, int, int);
-void  operator_delete(void*);
+__forceinline void  operator_delete(void*);
 }
 struct WStringFwd { void Assign(const void*, const void*); };
 #define WString_Assign(t, a, b) (((WStringFwd*)(t))->Assign((a), (b)))
-} using namespace ::s00b26fb0; struct PaintSystemHost { void SetMode(const void*); }; namespace s00b26fb0 { using ::PaintSystemHost;
+} using namespace ::s00b26fb0; struct PaintSystemHost { bool SetPlayMode(int); }; namespace s00b26fb0 { using ::PaintSystemHost;
 __forceinline PaintSystemHost* FUN_00b3d320();
 struct LsStarMgr { void Load(void*); };
 struct LsTerrain {
@@ -526,7 +577,7 @@ struct SavedGamePath {
     char prefix[0x34];
     SavedGameString path;
     bool hasPath;
-    SavedGameString* GetSavedGamePath(SavedGameString*);
+    __declspec(noalias) SavedGameString* GetSavedGamePath(SavedGameString* __restrict);
 };
 struct SaveAreaPath {
     virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03();
@@ -540,7 +591,7 @@ extern void  FUN_00693900();
 extern void  FUN_00692ec0(uint32_t);
 extern void  FUN_00692ea0();
 extern void  FUN_00675250(void*);
-} extern void FUN_00d414e0(unsigned int); namespace s00b26fb0 { using ::FUN_00d414e0;
+} extern void __stdcall FUN_00d414e0(unsigned int); namespace s00b26fb0 { using ::FUN_00d414e0;
 extern uint32_t g_dat_1568b08;
 __forceinline void  operator_delete__(void*);
 extern int   File_Exists(const void*);
@@ -576,7 +627,7 @@ bool ResetDefaultSavedGame()
     if ((void*)&DAT_0167df60 != (void*)&gDefaultSavedGameFilename) {
         ((WStringFwd*)&gDefaultSavedGameFilename)->Assign(DAT_0167df60, DAT_0167df64);
     }
-    FUN_00b3d320()->SetMode(&DAT_01654c08);
+    ((::PaintSystemHost*)::SP::GameModeManager())->SetPlayMode(reinterpret_cast<int>(&DAT_01654c08));
     return true;
 }
 
@@ -636,7 +687,7 @@ void __stdcall LoadSavedGame(void* p)
         }
     }
     ((LsAchievements*)SP::Achievements::GetController())->Reset();
-    FUN_00b3d320()->SetMode(name);
+    ((::PaintSystemHost*)::SP::GameModeManager())->SetPlayMode(reinterpret_cast<int>(name));
 }
 
 struct LazyHandle {
@@ -682,35 +733,90 @@ struct SavedGameTestHost {
     void Init();
 };
 
+struct R_s00b27360 {
+    static unsigned char g_0167df88[];
+    static int __cdecl FUN_0057cba0(...);
+    static void __cdecl FUN_00f47380(...);
+    static void __cdecl FUN_011e07ef(...);
+};
+extern "C" void __cdecl FUN_013c2230(...);
+extern "C" void __cdecl FUN_013c2240(...);
+struct il2c_vc0_s00b27360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+extern "C" unsigned char g_0145f8e0[];
+extern "C" unsigned char g_0145f948[];
+extern "C" unsigned char g_0145f958[];
+extern "C" unsigned char g_0145faf0[];
+extern "C" unsigned char g_0167df70[];
+extern "C" unsigned char g_0167e06c[];
+extern "C" unsigned char g_0167e080[];
+extern "C" unsigned char g_0167e094[];
+struct C_00423650_s00b27360 { void FUN_00423650(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_0067dcc0(...);
 // @ 0x00b27360
 void SavedGameTestHost::Init()
 {
-    static LazyHandleC sC;
-    if (!sC.IsResolved()) sC.Resolve();
-    static LazyHandleD sD;
-    if (!sD.IsResolved()) sD.Resolve();
-    const wchar_t* dir = GetDataDir();
-    const wchar_t* end = dir;
-    while (*end != 0) ++end;
-    mTestScriptsDir.Assign(dir, end);
-    SavedGameWString joined;
-    SavedGameWString* r = (SavedGameWString*)FUN_0057cba0(&joined, &mTestScriptsDir, L"TestScripts\\");
-    if (r != &mTestScriptsDir)
-        mTestScriptsDir.Assign(r->mpBegin, r->mpEnd);
-    if ((joined.mpCapacity - joined.mpBegin) > 1 && joined.mpBegin)
-        operator_delete(joined.mpBegin);
-    gSavedGameTimerA.SetUnits(4);
-    gSavedGameTimerB.SetUnits(4);
-    void* pListener = (char*)this - 4;
-    SavedGameMessageServer* server = GetSavedGameMessageServer();
-    mpServer = server;
-    mpListener = pListener;
-    mpIds = g_SavedGameMsgIds;
-    mnIds = 4;
-    mArg = 0;
-    if (server && pListener) {
-        for (int i = 0; i < 4; i++)
-            server->AddListener(pListener, g_SavedGameMsgIds[i]);
+    char* il2c_r0;
+    int v_l16[4];
+    if ((unsigned char)((unsigned char)(*(unsigned char*)g_0167e094) & (unsigned char)1) == (unsigned char)0) {
+        *(int*)g_0167e094 = (int)((int)(*(int*)g_0167e094) | 1);
+        ::ConstructRegNode_00692f60(g_0167e080, 0);
+        *(int*)g_0167e080 = (int)g_0145f948;
+        R_s00b27360::FUN_011e07ef((unsigned int)&FUN_013c2240);
+    }
+    if ((unsigned char)((int)((SP::cBaseCOMFactory*)(int)g_0167e080)->IsRegistered()) == (unsigned char)0) {
+        ((cSerializerLazy*)g_0167e080)->Initialize();
+    }
+    if ((unsigned char)((unsigned char)(*(unsigned char*)g_0167e094) & (unsigned char)2) == (unsigned char)0) {
+        *(int*)g_0167e094 = (int)((int)(*(int*)g_0167e094) | 2);
+        ::ConstructRegNode_00692f60(g_0167e06c, 0);
+        *(int*)g_0167e06c = (int)g_0145f958;
+        R_s00b27360::FUN_011e07ef((unsigned int)&FUN_013c2230);
+    }
+    if ((unsigned char)((int)((SP::cBaseCOMFactory*)(int)g_0167e06c)->IsRegistered()) == (unsigned char)0) {
+        ((cSerializerLazy*)g_0167e06c)->Initialize();
+    }
+    int t1037 = (int)::GetDataDir();
+    int t1040 = t1037;
+    if (*(unsigned short*)t1037 != 0) {
+        do {
+            t1040 = t1040 + 2;
+        } while (*(unsigned short*)t1040 != 0);
+    }
+    int t1044 = (int)this + 48;
+    ((C_00423650_s00b27360*)t1044)->FUN_00423650(t1037, (unsigned int)(t1037 + (((t1040 - t1037) >> 1) * 2)));
+    int t1050 = (int)R_s00b27360::FUN_0057cba0((unsigned int)&v_l16, t1044, g_0145faf0);
+    if (t1050 != t1044) {
+        ((C_00423650_s00b27360*)t1044)->FUN_00423650((unsigned int)*(int*)t1050, (unsigned int)*(int*)((char*)t1050 + 4));
+    }
+    int t1060 = (v_l16[0]);
+    if ((((v_l16[2]) - t1060) & (-2)) > 2) {
+        if (t1060 != 0) {
+            R_s00b27360::FUN_00f47380(t1060);
+        }
+    }
+    ((EA::Stopwatch*)g_0167df70)->SetUnits(4);
+    ((EA::Stopwatch*)R_s00b27360::g_0167df88)->SetUnits(4);
+    int t1074 = (int)this + (-4);
+    int t1075 = (int)FUN_0067dcc0();
+    int t1078 = t1075;
+    il2c_r0 = (char*)this + 28;
+    *(int*)il2c_r0 = t1078;
+    *(int*)(il2c_r0 + 4) = t1074;
+    *(int*)(il2c_r0 + 8) = (int)g_0145f8e0;
+    *(int*)(il2c_r0 + 12) = 4;
+    *(int*)(il2c_r0 + 16) = 0;
+    if (*(int*)il2c_r0 != 0) {
+        if (*(int*)(il2c_r0 + 4) != 0) {
+            int t1079 = 0;
+            do {
+                t1075 = (int)((il2c_vc0_s00b27360*)t1078)->s9(t1074, *(int*)((char*)t1079 + (int)g_0145f8e0));
+                t1079 = t1079 + 4;
+            } while ((unsigned int)t1079 < 16);
+        }
     }
 }
 
@@ -742,7 +848,7 @@ void* __stdcall CreateSavedGameHeader(int, int)
 }
 
 // @ 0x00b27540  build the saved-game path string
-SavedGameString* SavedGamePath::GetSavedGamePath(SavedGameString* out)
+SavedGameString* SavedGamePath::GetSavedGamePath(SavedGameString* __restrict out)
 {
     if (hasPath) {
         out->CopyFrom(&path);
@@ -906,6 +1012,7 @@ void LoadSavedGameStream(void* self, void* a2)
 
 }  // namespace s00b26fb0
 
+struct WString;
 namespace s00b27ee0 {
 
 void operator delete(void*);
@@ -944,7 +1051,7 @@ extern WStr gDefaultSavedGameFilename;
 
 struct StarManager {
     bool FUN_00ba9bc0();
-    void FUN_00bb5640(const void*);
+    __forceinline void FUN_00bb5640(const void*);
 };
 struct ModeObj {
     uint8_t mPad[0x20];
@@ -975,7 +1082,7 @@ struct GameModeSave {
     int  FUN_00b28070();
     uint8_t FUN_00b282e0();
     uint8_t FUN_00b28750();
-    void FUN_00b28850(const WStr*);
+    void FUN_00b28850(const WString&);
     void FUN_00b28990();
     uint8_t FUN_00b289e0();
     int FUN_00b28c20();
@@ -997,14 +1104,50 @@ inline unsigned Length_00b27ee0(const wchar_t* p)
     while (*e) ++e;
     return (unsigned)(e - p);
 }
-struct WString_00b27ee0 {
+}  // namespace s00b27ee0
+
+// The wide string (EASTL shape). WString and its operator+ (retail 0x00688f00) are the ones of UTFSpore_Win32/FTPClient.cpp;
+// the body is in sight here because retail's caller was compiled with it (it keeps the string's begin in a register).
+struct WStr_s0042_92a0 {                                                   // defined in SPGonzago/SPCinematicManager.cpp
+    __declspec(noalias) WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last);  // 0x00429580
+    __declspec(noalias) void AllocateSelf(unsigned int n);                 // 0x00429760
+};
+namespace port_00688f00 {
+struct Allocator { Allocator() {} };
+struct CtorDoNotInitialize {};
+}
+struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    __forceinline void AllocateSelf(int32_t);                         // 0x00429760
-    __forceinline void RangeInitialize(const wchar_t*);               // 0x00579a90
-    void Assign(const wchar_t*, const wchar_t*);        // 0x00423650
+    port_00688f00::Allocator mAllocator;
+    WString() {}
+    WString(port_00688f00::CtorDoNotInitialize, unsigned n) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf(n + 1);
+        *mpEnd = 0;
+    }
+    WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    WString(const WString& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    ~WString() throw()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin);
+    }
+    WString& operator=(const WString& x)
+    {
+        if (&x != this) Assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    WString& operator=(const wchar_t* p)
+    {
+        Assign(p, p + s00b27ee0::Length_00b27ee0(p));
+        return *this;
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const wchar_t* c_str() const { return mpBegin; }
+    __forceinline void AllocateSelf(unsigned n);                           // 0x00429760
+    __forceinline void RangeInitialize(const wchar_t* p);                  // 0x00579a90
+    __forceinline void Assign(const wchar_t* b, const wchar_t* e);         // 0x00423650
     void RangeInitialize(const wchar_t* b, const wchar_t* e)
     {
         const int32_t n = (int32_t)(e - b);
@@ -1013,165 +1156,154 @@ struct WString_00b27ee0 {
         mpEnd = mpBegin + n;
         *mpEnd = 0;
     }
-    WString_00b27ee0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
-    WString_00b27ee0(const WString_00b27ee0& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
-    {
-        RangeInitialize(x.mpBegin, x.mpEnd);
-    }
-    ~WString_00b27ee0() throw()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete(mpBegin);
-    }
-    WString_00b27ee0& operator=(const WString_00b27ee0& x)
-    {
-        if (&x != this) Assign(x.mpBegin, x.mpEnd);
-        return *this;
-    }
-    WString_00b27ee0& operator=(const wchar_t* p)
-    {
-        Assign(p, p + Length_00b27ee0(p));
-        return *this;
-    }
 };
-extern WString_00b27ee0 g_167df60_00b27ee0;                       // 0x0167df60
-extern WString_00b27ee0 g_167df50_00b27ee0;                       // 0x0167df50 (the default saved game file name)
-WString_00b27ee0 __cdecl PathPick_00b27ee0(const WString_00b27ee0&, const WString_00b27ee0&);   // 0x00688f00
-struct SaveHost_00b27ee0 {
-    WString_00b27ee0 GetPath();                               // 0x00b27540
-};
+namespace port_00688f00 {
+using ::WString;
+// 0x00688f00
+__declspec(noinline) inline WString __cdecl operator+(const WString& a, const WString& b)
+{
+    WString result(CtorDoNotInitialize(), a.size() + b.size());
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)a.mpBegin, (const unsigned short*)a.mpEnd);
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)b.mpBegin, (const unsigned short*)b.mpEnd);
+    return result;
+}
+// 0x0057cba0: defined in SPEditors/SPAppModeEditorBase.cpp; its body is in sight here because retail's callers were compiled with it
+__declspec(noinline) inline WString __cdecl operator+(const WString& a, const wchar_t* p)
+{
+    const unsigned n = s00b27ee0::Length_00b27ee0(p);
+    WString result(CtorDoNotInitialize(), a.size() + n);
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)a.mpBegin, (const unsigned short*)a.mpEnd);
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)p, (const unsigned short*)(p + n));
+    return result;
+}
+}  // namespace port_00688f00
+namespace EA { namespace IO { namespace File { bool Exists(const wchar_t* path); } } }   // 0x00931fa0
+namespace EA { namespace IO { namespace File { bool Remove(const wchar_t* path); } } }   // 0x00931fd0
+namespace n00bb4f30 { namespace port_00bb5640 { struct Item; struct StarManager { void UnlinkStar(Item const*); }; } }  // SPGonzago/_at_00bb0000.cpp
+namespace File { bool Create(const wchar_t* path, bool truncate); }   // 0x00931f20 (UTFSpore_Win32/_at_00930000.cpp)
+
+namespace s00b27ee0 {
+
+extern WString g_167df60_00b27ee0;                       // 0x0167df60
+extern WString g_167df50_00b27ee0;                       // 0x0167df50 (the default saved game file name)
 
 // @ 0x00b27ee0
 void GameModeSave::FUN_00b27ee0(const wchar_t* name) {
+    using port_00688f00::operator+;
     DAT_015689ac = 1;
-    WString_00b27ee0 nameStr(name);
+    WString nameStr(name);
     g_167df60_00b27ee0 = nameStr;
-    WString_00b27ee0 path = ((SaveHost_00b27ee0*)this)->GetPath();
-    WString_00b27ee0 copy(path);
-    copy = PathPick_00b27ee0(copy, nameStr);
-    if (EA_IO_File_Exists(copy.mpBegin)) {
+    WString path;
+    ((::s00b26fb0::SavedGamePath*)this)->GetSavedGamePath((::s00b26fb0::SavedGameString*)&path);
+    WString copy(path);
+    copy = copy + nameStr;
+    if (EA::IO::File::Exists(copy.mpBegin)) {
         g_167df50_00b27ee0 = name;
-        ((ModeObj*)SP::GameModeManager())->SetPlayMode((const void*)0x1654c08);   // the mode id kLoadGameMode
+        ((::PaintSystemHost*)::SP::GameModeManager())->SetPlayMode(reinterpret_cast<int>(&DAT_01654c08));
     }
+}
+
+// Wide string derived from WString (EASTL string16 shape) with copy ctor (0x0056e2d0) and substr (0x00453d20)
+// bodies visible so cl keeps the source string's mpBegin in a register across calls.
+struct SavePathStr : ::WString {
+    SavePathStr() {}
+    __declspec(noinline) SavePathStr(const SavePathStr& x) {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    SavePathStr substr(uint32_t pos, uint32_t n) const {
+        uint32_t len = size() - pos;
+        uint32_t cnt = n < len ? n : len;
+        SavePathStr r;
+        r.mpBegin = 0; r.mpEnd = 0; r.mpCapacity = 0;
+        r.RangeInitialize(mpBegin + pos, mpBegin + pos + cnt);
+        return r;
+    }
+};
+
+static inline SavePathStr TrimAt(const SavePathStr& path, uint32_t m) {
+    if (m < path.size())
+        return path.substr(0, m);
+    return path;
+}
+
+static inline SavePathStr TrimTrailingSep(const SavePathStr& path) {
+    return TrimAt(path, path.size() - 1);
+}
+
+static inline SavePathStr* JoinPath(SavePathStr* out, const SavePathStr* base, const wchar_t* suffix) {
+    return reinterpret_cast<SavePathStr*>(PathJoin(reinterpret_cast<WStr*>(out), reinterpret_cast<const WStr*>(base), suffix));
+}
+
+static inline void GetSavePath(GameModeSave* self, SavePathStr* out) {
+    self->GetPath(reinterpret_cast<WStr*>(out));
 }
 
 // @ 0x00b28070
 int GameModeSave::FUN_00b28070() {
-    WStr path;
-    GetPath(&path);
+    using port_00688f00::operator+;
+    SavePathStr path;
+    GetSavePath(this, &path);
     StarManager* sm = (StarManager*)::SP::StarManager();
     if (!sm->FUN_00ba9bc0())
         return 2;
-    bool exists;
-    {
-        WStr base;
-        TrimTrailingSep(base, path);
-        WStr out;
-        exists = EA_IO_Dir_Exists(PathJoin(&out, &base, L".old\\")->mpBegin);
+    const uint32_t last = path.size() - 1;
+    if (EA_IO_Dir_Exists((TrimAt(path, last) + L".old\\").c_str())) {
+        if (EA::IO::File::Exists((TrimAt(path, last) + L".old\\complete").c_str()))
+            return 0;
+        if (EA::IO::File::Exists((TrimAt(path, last) + L".old\\valid").c_str()))
+            return 2;
+        return 1;
     }
-    if (!exists)
-        return 0;
-    {
-        WStr base;
-        TrimTrailingSep(base, path);
-        WStr out;
-        exists = EA_IO_File_Exists(PathJoin(&out, &base, L".old\\complete")->mpBegin);
-    }
-    if (exists)
-        return 0;
-    {
-        WStr base;
-        TrimTrailingSep(base, path);
-        WStr out;
-        exists = EA_IO_File_Exists(PathJoin(&out, &base, L".old\\valid")->mpBegin);
-    }
-    if (exists)
-        return 2;
-    return 1;
+    return 0;
 }
 
 // @ 0x00b282e0
 uint8_t GameModeSave::FUN_00b282e0() {
-    WStr path;
-    GetPath(&path);
-    WStr oldDir;
-    {
-        WStr base;
-        TrimTrailingSep(base, path);
-        PathJoin(&oldDir, &base, L".old\\");
-    }
-    EA_IO_Dir_Remove(oldDir.mpBegin, 1);
-    EA_IO_Dir_Create(oldDir.mpBegin);
-    bool ok;
-    {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"planetRecords.pkp")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"planetRecords.pkp")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"planetscripts.pld")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"planetscripts.pld")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"stars.db")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"stars.db")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"GGEUserData.dat")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"GGEUserData.dat")->mpBegin, true);
-    }
-    void* find = EA_IO_EntryFindFirst(path.mpBegin, L"*.spo", 0, 0);
-    const wchar_t* entry = (const wchar_t*)find;
-    while (entry != 0) {
-        if (ok) {
-            WStr dst; WStr src;
-            ok = EA_IO_File_Copy(PathJoin(&src, &path, entry)->mpBegin,
-                                 PathJoin(&dst, &oldDir, entry)->mpBegin, true);
-        }
-        entry = (const wchar_t*)EA_IO_EntryFindNext(find, 0);
-    }
-    EA_IO_EntryFindFinish(find);
-    if (ok) {
-        WStr marker;
-        ok = EA_IO_File_Touch(PathJoin(&marker, &oldDir, L"valid")->mpBegin, 1) != 0;
-    }
+    using port_00688f00::operator+;
+    SavePathStr path;
+    GetSavePath(this, &path);
+    const uint32_t last = path.size() - 1;
+    const WString oldDir = TrimAt(path, last) + L".old\\";
+    EA_IO_Dir_Remove(oldDir.c_str(), 1);
+    EA_IO_Dir_Create(oldDir.c_str());
+    bool ok = EA_IO_File_Copy((path + L"planetRecords.pkp").c_str(), (oldDir + L"planetRecords.pkp").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"planetscripts.pld").c_str(), (oldDir + L"planetscripts.pld").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"stars.db").c_str(), (oldDir + L"stars.db").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"GGEUserData.dat").c_str(), (oldDir + L"GGEUserData.dat").c_str(), true);
+    void* const first = EA_IO_EntryFindFirst(path.c_str(), L"*.spo", 0, 0);
+    for (void* entry = first; entry != 0; entry = EA_IO_EntryFindNext(first, 0))
+        ok = ok && EA_IO_File_Copy((path + (const wchar_t*)entry).c_str(), (oldDir + (const wchar_t*)entry).c_str(), true);
+    EA_IO_EntryFindFinish(first);
+    ok = ok && ::File::Create((oldDir + L"valid").c_str(), true);
     return ok;
 }
 
 // @ 0x00b28750
 uint8_t GameModeSave::FUN_00b28750() {
-    WStr path;
-    GetPath(&path);
-    WStr dir;
+    SavePathStr path;
+    GetSavePath(this, &path);
+    SavePathStr dir;
     {
-        WStr base;
-        TrimTrailingSep(base, path);
-        PathJoin(&dir, &base, L".old\\");
+        SavePathStr base = TrimTrailingSep(path);
+        JoinPath(&dir, &base, L".old\\");
     }
-    uint8_t r;
     {
-        WStr base;
-        r = EA_IO_File_Touch(PathJoin(&base, &dir, L"complete")->mpBegin, 1);
+        SavePathStr base;
+        return ::File::Create(JoinPath(&base, &dir, L"complete")->c_str(), true);
     }
-    return r;
 }
 
 // @ 0x00b28850
-void GameModeSave::FUN_00b28850(const WStr* name) {
-    WStr path;
-    GetPath(&path);
-    WStr sub;
-    PathJoin(&sub, name, DAT_015689a8);
-    WStr copy(sub.mpBegin, sub.mpEnd);
-    WStr out;
-    WStr* r = PathPick(&out, &path, &copy);
-    if (r != &path)
-        path.Assign(r->mpBegin, r->mpEnd);
-    ((StarManager*)::SP::StarManager())->FUN_00bb5640(name);
-    if (EA_IO_File_Exists(path.mpBegin))
-        EA_IO_File_Remove(path.mpBegin);
+void GameModeSave::FUN_00b28850(const WString& name) {
+    using port_00688f00::operator+;
+    WString path;
+    ((::s00b26fb0::SavedGamePath*)this)->GetSavedGamePath((::s00b26fb0::SavedGameString*)&path);
+    WString file(name + DAT_015689a8);
+    path = path + WString(file);
+    ((::n00bb4f30::port_00bb5640::StarManager*)::SP::StarManager())->UnlinkStar((const ::n00bb4f30::port_00bb5640::Item*)&name);
+    if (EA::IO::File::Exists(path.mpBegin))
+        EA::IO::File::Remove(path.mpBegin);
 }
 
 // @ 0x00b28990
@@ -1180,70 +1312,170 @@ void GameModeSave::FUN_00b28990() {
     int mode = SP::GetCurrentGameMode();
     void* p = SP::GameModeManager();
     *(void**)((char*)p + 0x20) = &DAT_01654c08;
-    SetPlayMode(FUN_00b3d320((const void*)mode));
+    ((::PaintSystemHost*)SP::GameModeManager())->SetPlayMode(mode);
     gDefaultSavedGameFilename.Assign((const wchar_t*)&kEmptyString16, (const wchar_t*)&kEmptyString16);
     mPad[0x44] = 0;
 }
 
 // @ 0x00b289e0
 uint8_t GameModeSave::FUN_00b289e0() {
-    WStr path;
-    GetPath(&path);
-    EA_IO_Dir_Remove(path.mpBegin, 1);
-    if (EA_IO_Dir_Exists(path.mpBegin))
-        return 0;
-    uint8_t result = 1;
-    WStr oldDir;
-    {
-        WStr base;
-        TrimTrailingSep(base, path);
-        PathJoin(&oldDir, &base, L".old\\");
-    }
-    if (EA_IO_Dir_Exists(oldDir.mpBegin)) {
-        WStr base;
-        TrimTrailingSep(base, path);
-        WStr tree;
-        bool copied = EA_IO_File_Copy4(PathJoin(&tree, &base, L".old\\")->mpBegin,
-                                       path.mpBegin, 1, 1);
-        WStr marker;
-        PathJoin(&marker, &path, L"dbreadinitiated");
-        EA_IO_File_Remove(marker.mpBegin);
-        WStr tmp;
-        WStr* r = PathJoin(&tmp, &path, L"dbreadcompleted");
-        if (r != &marker)
-            marker.Assign(r->mpBegin, r->mpEnd);
-        EA_IO_File_Remove(marker.mpBegin);
-        result = copied && FUN_00b28750();
+    using port_00688f00::operator+;
+    SavePathStr path;
+    GetSavePath(this, &path);
+    EA_IO_Dir_Remove(path.c_str(), 1);
+    bool result = true;
+    result = result && !EA_IO_Dir_Exists(path.c_str());
+    if (result) {
+    const uint32_t last = path.size() - 1;
+    const WString oldDir = TrimAt(path, last) + L".old\\";
+    if (EA_IO_Dir_Exists(oldDir.c_str())) {
+        result = result && EA_IO_File_Copy4((TrimAt(path, last) + L".old\\").c_str(), path.c_str(), 1, 1) != 0;
+        WString marker = path + L"dbreadinitiated";
+        EA::IO::File::Remove(marker.c_str());
+        marker = path + L"dbreadcompleted";
+        EA::IO::File::Remove(marker.c_str());
+        result = result && FUN_00b28750();
     } else {
-        EA_IO_Dir_Create(path.mpBegin);
+        EA_IO_Dir_Create(path.c_str());
+    }
     }
     return result;
 }
 
+struct R_s00b28c20 {
+    static int __cdecl FUN_0057cba0(...);
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0145fb64[];
+struct C_0056e2d0_s00b28c20 { void FUN_0056e2d0(unsigned int); };
 // @ 0x00b28c20
 int GameModeSave::FUN_00b28c20() {
-    int state = FUN_00b28070();
-    WStr path;
-    GetPath(&path);
-    switch (state) {
-    case 0:
-        return 0;
-    case 1:
-        mPad[0x47] = 1;
-        {
-            WStr base;
-            TrimTrailingSep(base, path);
-            WStr dir;
-            EA_IO_Dir_Remove(PathJoin(&dir, &base, L".old\\")->mpBegin, 1);
+    int t1007;
+    int v_l48[4];
+    int t1013;
+    int t1022;
+    int t1032;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    int v_l32[4];
+    int t1047;
+    int t1051;
+    int t1052;
+    int t1056;
+    int t1057;
+    int v_l16[4];
+    int t1058;
+    int t1061;
+    int t1065;
+    int t1066;
+    int t1067;
+    int t1068;
+    int t1072;
+    int t1073;
+    int t1074;
+    int t1075;
+    int t1079;
+    int t1080;
+    int t1081;
+    int t1086;
+    int t1088;
+    int t1089;
+    int t1090;
+    int t1091;
+    int t1096;
+    t1007 = (this->FUN_00b28070());
+    ((s00b26fb0::SavedGamePath*)(int)this)->GetSavedGamePath((s00b26fb0::SavedGameString *__restrict)((int)&v_l48));
+    t1013 = t1007;
+    switch ((unsigned int)(t1013)) {
+      case 2:
+        *(unsigned char*)((char*)this + 71) = (unsigned char)1;
+        if ((unsigned char)((int)this->FUN_00b289e0()) != (unsigned char)0) {
+            t1022 = (v_l48[0]);
+            if ((((v_l48[2]) - t1022) & (-2)) > 2) {
+                if (t1022 != 0) {
+                    R_s00b28c20::FUN_00f47380((unsigned int)t1022);
+                    return 1;
+                }
+            }
+        } else {
+          default:
+            t1032 = (v_l48[0]);
+            if ((((v_l48[2]) - t1032) & (-2)) > 2) {
+                if (t1032 != 0) {
+                    R_s00b28c20::FUN_00f47380((unsigned int)t1032);
+                }
+            }
+            return 2;
+          case 1:
+            t1041 = (v_l48[1]);
+            *(unsigned char*)((char*)this + 71) = (unsigned char)1;
+            _ReadWriteBarrier();
+            t1042 = *(volatile int*)&v_l48[0];
+            t1043 = t1041 - t1042;
+            t1044 = t1043 >> 1;
+            t1045 = t1044 + (-1);
+            if ((unsigned int)t1045 < (unsigned int)t1044) {
+                t1046 = (int)&v_l32;
+                t1047 = (int)&v_l48;
+                (((View453d20_s00b28c20*)t1047)->*reinterpret_cast<void (View453d20_s00b28c20::*)(unsigned int, unsigned int, unsigned int)>(&::eastl::string16_s00d18860::substr))((unsigned int)t1046, (unsigned int)0, (unsigned int)t1045);
+            } else {
+                t1051 = (int)&v_l48;
+                t1052 = (int)&v_l32;
+                ((C_0056e2d0_s00b28c20*)t1052)->FUN_0056e2d0((unsigned int)t1051);
+            }
+            t1056 = (int)&v_l32;
+            t1057 = (int)&v_l16;
+            t1058 = (int)R_s00b28c20::FUN_0057cba0((unsigned int)t1057, (unsigned int)t1056, (unsigned int)g_0145fb64);
+            t1061 = *(int*)t1058;
+            RemoveDirectoryRecursive((wchar_t const *)t1061, (char)1);
+            t1065 = (v_l16[2]);
+            t1066 = (v_l16[0]);
+            t1067 = t1065 - t1066;
+            t1068 = t1067 & (-2);
+            if (t1068 > 2) {
+                if (t1066 != 0) {
+                    R_s00b28c20::FUN_00f47380((unsigned int)t1066);
+                }
+            }
+            t1072 = (v_l32[2]);
+            t1073 = (v_l32[0]);
+            t1074 = t1072 - t1073;
+            t1075 = t1074 & (-2);
+            if (t1075 > 2) {
+                if (t1073 != 0) {
+                    R_s00b28c20::FUN_00f47380((unsigned int)t1073);
+                }
+            }
+            t1079 = (v_l48[2]);
+            t1080 = t1079 - t1042;
+            t1081 = t1080 & (-2);
+            if (t1081 > 2) {
+                if (t1042 != 0) {
+                    R_s00b28c20::FUN_00f47380((unsigned int)t1042);
+                }
+            }
         }
-        return 1;
-    case 2:
-        mPad[0x47] = 1;
-        if (FUN_00b289e0())
-            return 1;
-        break;
+        t1086 = 1;
+        return t1086;
+      case 0:
+        t1088 = (v_l48[2]);
+        t1089 = (v_l48[0]);
+        t1090 = t1088 - t1089;
+        t1091 = t1090 & (-2);
+        if (t1091 > 2) {
+            if (t1089 != 0) {
+                R_s00b28c20::FUN_00f47380((unsigned int)t1089);
+            }
+        }
+        t1096 = 0;
+        return t1096;
     }
-    return 2;
 }
 
 }  // namespace s00b27ee0
@@ -1303,15 +1535,15 @@ struct PropMgrIface {
     virtual void v30(); virtual void v34(void*, uint32_t, uint32_t);
 };
 
-void*  __cdecl FUN_010212f0();
-void*  __cdecl FUN_00f473a0(uint32_t, const char*, uint32_t, uint32_t, uint32_t, uint32_t);
+__forceinline void*  __cdecl FUN_010212f0();
+__forceinline void*  __cdecl FUN_00f473a0(uint32_t, const char*, uint32_t, uint32_t, uint32_t, uint32_t);
 __forceinline void   __cdecl FUN_00f47380(void*);
 
-void   __cdecl FUN_00accbb0();
+} extern "C" void FUN_00accbb0(Owner*, Src*); namespace s00b28da0 {
 
 
-void   __cdecl FUN_00b21080();
-void   __cdecl FUN_00b236c0();
+} struct tGameDataVectorT; tGameDataVectorT* FUN_00b21080(); namespace s00b28da0 {
+} void FUN_00b236c0(Owner*, Src*); namespace s00b28da0 {
 void   __cdecl FUN_00692ea0();
 void   __cdecl FUN_00693900();
 void*  __cdecl FUN_00675250(void*);
@@ -1362,7 +1594,7 @@ struct StarMgrSave { uint8_t FUN_00baad00(); void* FUN_00bb9950(); };
 __forceinline StarMgrSave* __cdecl StarManagerSave();
 struct GameModeSaveT { uint8_t FUN_00b282e0(); uint8_t FUN_00b28750(); };
 struct PlanetRecT { WideStr* FUN_00ecdba0(); };
-struct PlanetsSelT { void FUN_00bb9ad0(uint32_t); void FUN_00bb9b00(uint32_t, uint32_t); };
+struct PlanetsSelT { __forceinline void FUN_00bb9ad0(uint32_t); void FUN_00bb9b00(uint32_t, uint32_t); };
 } using namespace ::s00b28da0; struct SimSingleton { SimSingleton* FUN_00ae5c30(); void ShutdownEntries(); }; namespace s00b28da0 { using ::SimSingleton;
 struct PropListCtor { PropListCtor* FUN_006a1c40(); };
 struct SaveBootstrapT { void FUN_00b28ec0(const wchar_t*, uint8_t); };
@@ -1573,7 +1805,7 @@ uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8
                 PlanetObj* m2 = (PlanetObj*)::SP::PlanetModel();
                 uint32_t key = ((PlanetIface*)m2->mp24)->v08();
                 PropListIface* list = (PropListIface*)FUN_00f473a0(0x38, (const char*)g_str145ed5c, 0, 0, 0, 0);
-                list = list ? (PropListIface*)((PropListCtor*)list)->FUN_006a1c40() : 0;
+                list = list ? (PropListIface*)new (list) ::SP::cPropertyList : 0;
                 if (list != 0)
                     list->v00();
                 list->v2c(key);
@@ -1595,6 +1827,12 @@ uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8
 
 }  // namespace s00b28da0
 
+struct ObstacleMgr {
+    __forceinline void* FindById(unsigned a, unsigned b, unsigned c); int FindById(unsigned int* a, int b, int id); // 0xb74e90
+    void Remove(void* o); // 0xb74ef0
+    void Query(const float* pos, PointerVec* out, unsigned kind, float height, char flag, const float* extra); // 0xb79c30
+    __forceinline unsigned __int64 Fn_00b72410(unsigned hi, unsigned lo); // 0xb72410
+};
 namespace s00b29820 {
 
 void* operator new(size_t, const char*, int, unsigned, const char*, int);
@@ -1686,9 +1924,9 @@ struct SgVec3 { float x, y, z; int IsCloser(const SgTarget&, const SgTarget&) co
 extern SgVec3 gVec167e0a0;
 struct SgModel;
 struct SgPlanet { SgModel* FUN_008414c0(); };
-SgPlanet* __cdecl FUN_01021260();
+__forceinline SgPlanet* __cdecl FUN_01021260();
 struct SgObstacleMgr {
-    void* FindById(uint32_t, uint32_t, uint32_t);
+    __forceinline void* FindById(uint32_t, uint32_t, uint32_t);
     void FUN_00b74ef0(void*);
 };
 struct cGridEntryOwner {
@@ -1715,7 +1953,7 @@ struct SgEntry {
     uint32_t m0, m4, m8, mC;
     SgSmartPtr mObj;
     uint32_t m14;
-    SgEntry(uint32_t, uint32_t, uint32_t, SgRefObj*);
+    SgEntry(uint32_t, unsigned __int64 key, SgRefObj*);
     ~SgEntry();
 };
 struct SgElement24 {
@@ -1739,7 +1977,7 @@ struct SgTarget { char pad[0x34]; SgIPoint m34; };
 struct SgProjectile { void GetEndPoints(SgVec3*, SgVec3*); };
 struct SgTool {
     char pad[0x124]; SgProjectile* m124;
-    bool FUN_0104cd50(); void* GetStrategy();
+    __forceinline bool FUN_0104cd50(); void* GetStrategy();
 };
 struct SgInventoryObj {
     char pad[0x34]; SgIPoint m34; SgTool* FUN_00ff3f00();
@@ -1768,6 +2006,13 @@ void FUN_00b2a100()
     FUN_00b294c0(L"snapshot.spo", 0);
 }
 
+struct PlantKey_s00b2a110 { int mInstance; int mType; int mGroup; bool operator==(const PlantKey_s00b2a110& other) const { return mInstance == other.mInstance && mType == other.mType && mGroup == other.mGroup; } };
+struct PlantLayer_s00b2a110 { PlantKey_s00b2a110 mKey; int mCount; };                      // 0x10
+struct PlantCell_s00b2a110 { PlantLayer_s00b2a110 mLayers[3]; char mPad30[0x54 - 0x30]; };  // 0x54
+struct PlantModel_s00b2a110 { PlantKey_s00b2a110 mKey; char mPad0c[0x1c - 0xc]; };          // 0x1c
+struct PlantManager_s00b2a110 { char mPad00[0x44]; PlantModel_s00b2a110 mModels[3][3]; };
+struct PlantPlanet_s00b2a110 { char mPad00[0x54]; PlantCell_s00b2a110 mCells[6][4][4]; };
+
 // @ 0x00b2a110
 void SgMaskOwner::FUN_00b2a110()
 {
@@ -1778,54 +2023,50 @@ void SgMaskOwner::FUN_00b2a110()
         SgMemset((char*)this + 0x2c0, 0, 0xc0);
         return;
     }
-    char* candBase = (char*)::SP::GamePlantManager() + 0x4c;
-    char* cell = (char*)planet + 0x54;
-    unsigned short* out = &mMask[0][0][0];
+    PlantManager_s00b2a110* plants = (PlantManager_s00b2a110*)::SP::GamePlantManager();
+    PlantPlanet_s00b2a110* cells = (PlantPlanet_s00b2a110*)planet;
+    uint16_t (*masks)[4][4] = mMask;
     for (int a = 0; a < 6; ++a) {
         int changed = 0;
         for (int b = 0; b < 4; ++b) {
+            uint16_t* row = masks[a][b];
             for (int c = 0; c < 4; ++c) {
                 unsigned mask = 0;
-                char* g = cell;
-                char* cand = candBase;
-                for (int i = 0; i < 9; i += 3) {
-                    if (*(int*)(g + 0xc) > 0) {
+                for (int i = 0; i <= 2; ++i) {
+                    if (cells->mCells[a][b][c].mLayers[i].mCount > 0) {
+                        const PlantKey_s00b2a110& key = cells->mCells[a][b][c].mLayers[i].mKey;
                         for (int j = 0; j < 3; ++j) {
-                            int* e = (int*)(cand + j * 0x1c - 8);
-                            if (e[0] == *(int*)g && e[1] == *(int*)(g + 4) && e[2] == *(int*)(g + 8)) {
-                                mask |= 1u << (i + j);
+                            if (plants->mModels[i][j].mKey == key) {
+                                mask |= 1 << (i * 3 + j);
                                 break;
                             }
                         }
                     }
-                    g += 0x10;
-                    cand += 0x54;
                 }
-                if ((unsigned short)(out[c] & 0x7fff) != (unsigned short)mask) {
-                    out[c] = (unsigned short)(mask | 0x8000);
+                if ((row[c] & 0x7fff) != (uint16_t)mask) {
+                    row[c] = (uint16_t)(mask | 0x8000);
                     ++changed;
                 }
-                cell += 0x54;
             }
-            out += 4;
         }
         if (changed)
             ++m258;
     }
 }
 
+
 // @ 0x00b2a2a0
 void __stdcall FUN_00b2a2a0(SgNoun* noun, char flag)
 {
     if (flag) {
-        cGridEntryOwner* o = (cGridEntryOwner*)((SgObstacleMgr*)SP::ObstacleManager())->FindById(noun->m13c, 0, noun->m140);
+        cGridEntryOwner* o = (cGridEntryOwner*)((::ObstacleMgr*)SP::ObstacleManager())->FindById((unsigned int*)noun->m13c, 0, noun->m140);
         if (o) {
             o->FUN_00b73de0(0);
             if (o->m64 == 0)
                 o->SetActive(1);
         }
     }
-    NounManager()->RemoveNoun(noun);
+    ::SP::NounManager()->RemoveNoun((::SP::cGameData*)noun);
 }
 
 // @ 0x00b2a380
@@ -1901,8 +2142,8 @@ int SgVec3::IsCloser(const SgTarget& a, const SgTarget& b) const
 }
 
 // @ 0x00b2a620
-SgEntry::SgEntry(uint32_t a, uint32_t b, uint32_t c, SgRefObj* o)
-    : m0(a), m8(b), mC(c), mObj(o)
+SgEntry::SgEntry(uint32_t a, unsigned __int64 key, SgRefObj* o)
+    : m0(a), m8((uint32_t)key), mC((uint32_t)(key >> 32)), mObj(o)
 {
 }
 
@@ -1925,7 +2166,7 @@ void __stdcall FUN_00b2a6f0(SgEntry* e)
     if (o)
         mgr->FUN_00b74ef0(o);
     if (e->mObj.p) {
-        NounManager()->RemoveNoun(e->mObj.p);
+        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)e->mObj.p);
         e->mObj.Reset();
     }
 }
@@ -1943,22 +2184,7 @@ void StageManagerCe0::Apply(uint32_t flags)
         self->m40->FUN_00b2a110();
 }
 
-// @ 0x00b2a790
-SgVec3 __stdcall FUN_00b2a790()
-{
-    SgTool* tool = ((SgSpaceGame*)SP_SpaceGameGet())->GetPlayerInventory()->FUN_00ff3f00();
-    if (tool && tool->FUN_0104cd50() && tool->GetStrategy() && tool->m124) {
-        SgVec3 a, b;
-        tool->m124->GetEndPoints(&a, &b);
-        return a;
-    }
-    if (((SgSpaceGame*)SP_GetUFOSimulator())->GetPlayerInventory()) {
-        SgInventoryObj* inv = ((SgSpaceGame*)SP_GetUFOSimulator())->GetPlayerInventory();
-        const SgVec3* p = inv->m34.GetPoint();
-        return *p;
-    }
-    return gVec167e0a0;
-}
+
 
 // @ 0x00b2a880
 SgIter FUN_00b2a880(SgIter first, SgIter last, SgIdPred pred)
@@ -2034,20 +2260,6 @@ struct cDistributeTile_s00b2a8d0 {
         m1c = src.m1c; m20 = src.m20;
     }
 };
-struct cAbilityObject_s00b2a8d0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void* v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
-    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
-    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
-    virtual void v90(); virtual void* v94(void* pArg);
-    char mPad04[0x130];
-    uint32_t m134, m138, m13c, m140;
-};
 struct cNounList_s00b2a8d0 {
     uint32_t mMarks[2]; uint32_t mnCount; void** mpNouns;
     void RemoveNouns(bool bOnlyUnmarked);
@@ -2075,7 +2287,6 @@ struct HashTableIterator_s00b2a8d0 { void* mpNode; void** mpBucket; };
 struct input_iterator_tag_s00b2a8d0 {};
 int IteratorDistanceImpl(HashTableIterator_s00b2a8d0, HashTableIterator_s00b2a8d0, input_iterator_tag_s00b2a8d0);
 __forceinline void* __fastcall NounManager();
-void* __fastcall CreateNoun(void*);
 __forceinline void __fastcall RemoveNoun(void*, void*);
 void* __fastcall BeginObstacleQuery();
 void* __cdecl ObstacleIdKey(int32_t, int32_t, int32_t);
@@ -2173,11 +2384,14 @@ struct cRbNode_s00b2a8d0 {
 struct cEventNode_s00b2a8d0 : cRbNode_s00b2a8d0 {
     uint32_t mKey, mValue; void* mpEvent; char mPad1c[4];
 };
+struct RefTarget_s00b2b720 { virtual void AddRef(); };
+struct NodeIter_s00b2b720 { int mpNode; NodeIter_s00b2b720(int node) : mpNode(node) {} };
+struct View00b2b5b0_s00b2a8d0 {};
 struct cEventTree_s00b2a8d0 {
     uint32_t mPad00; cRbNode_s00b2a8d0 mHeader; uint32_t mnCount;
-    bool EraseKey(const uint32_t*);
+    int EraseKey(const uint32_t*);
     void* Insert(const uint32_t*);
-    void InsertAt(cEventNode_s00b2a8d0**, cRbNode_s00b2a8d0*, const uint32_t*, bool);
+    NodeIter_s00b2b720 InsertAt(cRbNode_s00b2a8d0* pParent, const uint32_t* pKey, bool bForceLeft);
 };
 void __fastcall TreeFind(cEventTree_s00b2a8d0*, void**, const uint32_t*);
 void* __fastcall RBTreeIncrementNode(cRbNode_s00b2a8d0*);
@@ -2228,35 +2442,70 @@ void __stdcall ConstructFill(cAbilityRecord_s00b2a8d0* pBegin, cAbilityRecord_s0
 }
 
 // @ 0x00b2ac90
-void CopyAddRef(AutoRef_s00b2a8d0* pDest, uint32_t count, const AutoRef_s00b2a8d0* pSrc)
+__declspec(noinline) void CopyAddRef(AutoRef_s00b2a8d0* pDest, uint32_t count, const AutoRef_s00b2a8d0* pSrc)
 {
     AutoRef_s00b2a8d0* current = pDest;
     for (; count > 0; --count, ++current)
         new (current) AutoRef_s00b2a8d0(*pSrc);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00b2acd0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00b2acd0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00b2acd0
 cAbilityRecord_s00b2a8d0* AssignFill(cAbilityRecord_s00b2a8d0* pBegin, cAbilityRecord_s00b2a8d0* pEnd, cAbilityRecord_s00b2a8d0* pOut)
 {
-    if (pBegin == pEnd)
-        return pOut;
-    do {
-        pBegin->Reset();
-        ++pBegin;
-        ++pOut;
-    } while (pBegin != pEnd);
-    return pOut;
+    if ((*(int*)&pBegin) != (int)pEnd) {
+        do {
+            *(int*)((char*)((*(int*)&pBegin))) = (int)((-1));
+            *(int*)((char*)((*(int*)&pBegin)) + 8) = 0;
+            *(int*)((char*)((*(int*)&pBegin)) + 12) = 0;
+            _ReadWriteBarrier();
+            int t1008 = *(int*)((char*)((*(int*)&pBegin)) + 16);
+            if (t1008 != 0) {
+                *(int*)((char*)((*(int*)&pBegin)) + 16) = 0;
+                ((il2c_vc0_s00b2acd0*)t1008)->s1();
+            }
+            int t1014 = *(int*)((char*)((*(int*)&pBegin)) + 16);
+            if (t1014 != 0) {
+                ((il2c_vc1_s00b2acd0*)t1014)->s1();
+            }
+            (*(int*)&pBegin) = (int)((*(int*)&pBegin) + 24);
+            (*(int*)&pOut) = (int)((*(int*)&pOut) + 24);
+        } while ((*(int*)&pBegin) != (int)pEnd);
+        return (cAbilityRecord_s00b2a8d0*)(*(int*)&pOut);
+    }
+    return (cAbilityRecord_s00b2a8d0*)((int)((*(int*)&pOut)));
 }
 
+extern "C" unsigned char g_0145fd88[];
 // @ 0x00b2ad40
 cDistributeTile_s00b2a8d0* ConstructTiles(const cDistributeTile_s00b2a8d0* pSrcBegin, const cDistributeTile_s00b2a8d0* pSrcEnd, cDistributeTile_s00b2a8d0* pDest)
 {
-    for (; pSrcBegin != pSrcEnd; ++pSrcBegin) {
-        if (pDest)
-            new (pDest) cDistributeTile_s00b2a8d0(*pSrcBegin);
-        ++pDest;
+    if ((*(int*)&pSrcBegin) != (int)pSrcEnd) {
+        do {
+            if ((*(int*)&pDest) != 0) {
+                *(int*)((char*)((*(int*)&pDest))) = (int)g_0145fd88;
+                *(volatile int*)((char*)((*(int*)&pDest)) + 32) = 0;
+                *(int*)((char*)((*(int*)&pDest)) + 4) = *(int*)((char*)((*(int*)&pSrcBegin)) + 4);
+                *(int*)((char*)((*(int*)&pDest)) + 8) = *(int*)((char*)((*(int*)&pSrcBegin)) + 8);
+                *(int*)((char*)((*(int*)&pDest)) + 12) = *(int*)((char*)((*(int*)&pSrcBegin)) + 12);
+                *(float*)((char*)((*(int*)&pDest)) + 16) = (float)(*(float*)((char*)((*(int*)&pSrcBegin)) + 16));
+                *(float*)((char*)((*(int*)&pDest)) + 20) = (float)(*(float*)((char*)((*(int*)&pSrcBegin)) + 20));
+                *(float*)((char*)((*(int*)&pDest)) + 24) = (float)(*(float*)((char*)((*(int*)&pSrcBegin)) + 24));
+                *(int*)((char*)((*(int*)&pDest)) + 28) = *(int*)((char*)((*(int*)&pSrcBegin)) + 28);
+                *(int*)((char*)((*(int*)&pDest)) + 32) = *(int*)((char*)((*(int*)&pSrcBegin)) + 32);
+            }
+            (*(int*)&pSrcBegin) = (int)((*(int*)&pSrcBegin) + 36);
+            (*(int*)&pDest) = (int)((*(int*)&pDest) + 36);
+        } while ((*(int*)&pSrcBegin) != (int)pSrcEnd);
     }
-    return pDest;
+    return (cDistributeTile_s00b2a8d0*)((int)((*(int*)&pDest)));
 }
 
 // @ 0x00b2ada0
@@ -2278,6 +2527,7 @@ void SwapRefs(AutoRef_s00b2a8d0* pA, AutoRef_s00b2a8d0* pB)
 }
 
 // @ 0x00b2af80
+__declspec(noinline)
 ObjectIterator_s00b2a8d0 FindObject(ObjectMap_s00b2a8d0* objects, uint32_t idLow, uint32_t idHigh)
 {
     return FindMatchingObject(ObjectIterator_s00b2a8d0(objects->mAnchor.mpNodeLeft), ObjectIterator_s00b2a8d0(&objects->mAnchor), idLow, idHigh);
@@ -2383,11 +2633,66 @@ void AdjustHeap_b2b8a0(DistRef_s00b2a8d0* first, int topPosition, int heapSize, 
     PromoteHeap_b2ada0(first, topPosition, position, value, compare);
 }
 
-struct cDistributeTable_s00b2a8d0 {
+// One plant: its key and the ids of its four models.
+struct cPlantModelInfo {
+    EA::ResourceMan::Key mKey;                              // +0x00
+    uint32_t mModelIDs[4];                                  // +0x0c
+};
+struct cPlantSpecies {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual void Slot10(); virtual void Slot14();
+    virtual const cPlantModelInfo* GetModelInfo();          // +0x18
+    uint32_t mPad04[27];
+    cPlantModelInfo mModelInfo;                             // +0x70
+};
+typedef eastl::map<EA::ResourceMan::Key, cPlantSpecies*> cPlantSpeciesMap;
+struct cPlantSpeciesManager {
+    cPlantSpeciesMap& GetSpecies();                         // 0x006b42e0
+    cPlantSpecies* GetSpeciesFromID(const EA::ResourceMan::Key& id);   // 0x00b90410
+};
+struct cPlantHit {
+    uint32_t mPad00[6];
+    uint32_t mModelID;                                      // +0x18
+};
+struct cPlantQuaternion {
+    float x, y, z, w;
+};
+struct cPlantPosition {
+    float x, y, z;
+};
+// The plants the two functions below make.  The retail spatial object is longer than the development build's.
+struct cEffectPlant : public ::SP::cGameData, public ::SP::cSpatialObject {
+    char mPadB8[0x130 - 0xb8];
+    cPlantPosition mSamplePosition;                         // +0x130
+    EA::Swarm::cDistributeEffect* mpEffect;                 // +0x13c
+    int mnSample;                                           // +0x140
+    enum { kClassId = 0x2a8fb3f, kInterfaceId = 0x2a8fe3c };
+};
+struct cGamePlant : public ::SP::cGameData, public ::SP::cSpatialObject {
+    void SetSpeciesKey(const EA::ResourceMan::Key& key);    // 0x00c3e1b0
+    void SetPlantScale(float scale);                        // 0x00c3e210
+    enum { kClassId = 0x18c84a9, kInterfaceId = 0xaeb336b4 };
+};
+// Makes a noun of T's class and returns its T interface, or 0.
+template <class T> inline T* CreateNounAs()
+{
+    ::SP::cGameNounManager* pManager = ::SP::NounManager();
+    ::SP::cGameData* pNoun = pManager->CreateNoun((EA::COM::ClassId)T::kClassId);
+    if (pNoun)
+        return (T*)pNoun->AsInterface((EA::COM::InterfaceId)T::kInterfaceId);
+    return 0;
+}
+// Retail keeps a word of flags where the development build has mIsSelected (+0x50).
+inline void SetSpatialFlags(::SP::cSpatialObject* pSpatial, uint32_t nFlags) { (uint32_t&)pSpatial->mIsSelected |= nFlags; }
+struct cGamePlantManager {
     uint32_t mPad00[17];                                    // +0x00 .. +0x43
-    uint32_t mEntries[27][7];                               // +0x44 (27 x 0x1c)
-    uint32_t* FindEntry(uint32_t id);
-    void* CreateNounFor(uint32_t index, void* pInfo);
+    cPlantModelInfo mPlants[9][3];                          // +0x44
+    const cPlantModelInfo* FindPlantByModel(const cPlantHit* pHit);
+    cEffectPlant* CreatePlantFromSample(EA::Swarm::cDistributeEffect* pEffect, const EA::Swarm::cDistributeSample* pSamples,
+                                        int nSample, const EA::ResourceMan::Key& modelKey);
+    cGamePlant* CreatePlant(cSPVector3 position, int, const ::SP::cSpeciesProfile* pProfile, const EA::ResourceMan::Key& speciesKey,
+                            const EA::Swarm::cTransform* pTransform);
+    void UpdatePlantsNearby();                              // 0x00b2dac0, SPGonzago/_at_00b2dac0.cpp
 };
 
 namespace port_00b2b090 {
@@ -2463,9 +2768,9 @@ void NounList::RemoveNouns(bool bKeepMarked)
             continue;
         GamePlantManager();
         Creature* pCreature = (Creature*)pNoun;
-        Obstacle* pObstacle = GetObstacleManager()->FindById(pCreature->mnObstacleX, 0, pCreature->mnObstacleY);
+        Obstacle* pObstacle = (Obstacle*)((::ObstacleMgr*)GetObstacleManager())->FindById((unsigned int*)pCreature->mnObstacleX, 0, pCreature->mnObstacleY);
         if (pObstacle) {
-            pObstacle->SetHidden(false);
+            ((::cObstacle*)pObstacle)->SetFlag(false);
             if (pObstacle->mnUsers == 0)
                 pObstacle->SetActive(true);
         }
@@ -2476,58 +2781,117 @@ void NounList::RemoveNouns(bool bKeepMarked)
 }
 
 // @ 0x00b2b1e0
-uint32_t* cDistributeTable_s00b2a8d0::FindEntry(uint32_t id)
+// Finds the plant whose model keys hold the hit object's model: first in the planet's own 9 x 3 plant table, then
+// among every loaded plant species.  Returns 0 for no match.  (The loops have the two bounds of the table swapped, as in
+// retail, so only its first five rows are searched.)
+const cPlantModelInfo* cGamePlantManager::FindPlantByModel(const cPlantHit* pHit)
 {
-    for (int32_t outer = 0; outer < 3; ++outer) {
-        for (int32_t inner = 0; inner < 9; ++inner) {
-            uint32_t* pRow = mEntries[outer * 9 + inner];
-            if (pRow[3] == id || pRow[4] == id || pRow[5] == id || pRow[6] == id)
-                return pRow;
+    const uint32_t nModelID = pHit->mModelID;
+    if (nModelID == 0)
+        return 0;
+    for (int nRow = 0; nRow < 3; ++nRow) {
+        for (int i = 0; i < 9; ++i) {
+            if (mPlants[nRow][i].mModelIDs[0] == nModelID || mPlants[nRow][i].mModelIDs[1] == nModelID ||
+                mPlants[nRow][i].mModelIDs[2] == nModelID || mPlants[nRow][i].mModelIDs[3] == nModelID)
+                return &mPlants[nRow][i];
         }
+    }
+    cPlantSpeciesMap& species = ((cPlantSpeciesManager*)::SP::PlantSpeciesManager())->GetSpecies();
+    for (cPlantSpeciesMap::iterator it = species.begin(); it != species.end(); it.mpNode = (cPlantSpeciesMap::node_type*)::RBTreeIncrement((RBNode*)it.mpNode)) {
+        cPlantSpecies* pSpecies = it->second;
+        if (pSpecies->mModelInfo.mModelIDs[0] == nModelID || pSpecies->mModelInfo.mModelIDs[1] == nModelID ||
+            pSpecies->mModelInfo.mModelIDs[2] == nModelID || pSpecies->mModelInfo.mModelIDs[3] == nModelID)
+            return pSpecies->GetModelInfo();
     }
     return 0;
 }
 
 // @ 0x00b2b2d0
-void* cDistributeTable_s00b2a8d0::CreateNounFor(uint32_t index, void* pInfo)
+// Makes the interactable plant that replaces sample nSample of a distribute effect, and hides that sample: through its
+// obstacle when it has one, else by its alpha.
+cEffectPlant* cGamePlantManager::CreatePlantFromSample(EA::Swarm::cDistributeEffect* pEffect, const EA::Swarm::cDistributeSample* pSamples,
+                                                       int nSample, const EA::ResourceMan::Key& modelKey)
 {
-    cAbilityObject_s00b2a8d0* pNoun = (cAbilityObject_s00b2a8d0*)CreateNoun(NounManager());
-    if (!pNoun)
-        return 0;
-    cAbilityObject_s00b2a8d0* pBody = (cAbilityObject_s00b2a8d0*)pNoun->v0c();
-    if (pBody && index)
-        pBody->v94(pInfo);
-    return pBody;
+    cEffectPlant* pPlant = CreateNounAs<cEffectPlant>();
+    if (pPlant && pEffect && pSamples) {
+        pPlant->SetModelKey(modelKey);
+        const EA::Swarm::cTransform& transform = pSamples[nSample].mTransform;
+        const cSPVector3& position = (const cSPVector3&)transform.mTranslation;
+        pPlant->SetPosition(position);
+        cPlantQuaternion orientation, normalized;
+        Matrix33ToQuaternion(&orientation.x, (const float*)&transform.mRotation);
+        orientation = *(const cPlantQuaternion*)port_00799320::FUN_00799320(&normalized.x, &orientation.x);
+        pPlant->SetOrientation((const cSPQuaternion&)orientation);
+        pPlant->SetScale(transform.mScale);
+        pPlant->mSamplePosition = (const cPlantPosition&)position;
+        pPlant->mpEffect = pEffect;
+        pPlant->mnSample = nSample;
+        ::cObstacle* pObstacle = (::cObstacle*)((::ObstacleMgr*)::SP::ObstacleManager())->FindById((unsigned int*)pEffect, 0, nSample);
+        if (pObstacle) {
+            pObstacle->SetFlag(true);
+            ((::cGridEntryOwner*)pObstacle)->SetActive(false);
+        } else {
+            pEffect->SetSampleAlpha(nSample, 0.0f);
+        }
+        SetSpatialFlags(pPlant, 8);
+        sRebuildBuildingBodies = true;
+    }
+    return pPlant;
 }
 
 // @ 0x00b2b430
-void* CreateDistributeNoun_s00b2b430(void*, void*, void* pTable, void* pInfo, void* pExtra)
+// Makes a plant of a species at a position, with the scale and rotation of pTransform when there is one, else standing
+// upright on the planet.
+cGamePlant* cGamePlantManager::CreatePlant(cSPVector3 position, int, const ::SP::cSpeciesProfile* pProfile,
+                                           const EA::ResourceMan::Key& speciesKey, const EA::Swarm::cTransform* pTransform)
 {
-    (void)pInfo;
-    cAbilityObject_s00b2a8d0* pNoun = (cAbilityObject_s00b2a8d0*)CreateNoun(NounManager());
-    if (!pNoun)
-        return 0;
-    cAbilityObject_s00b2a8d0* pBody = (cAbilityObject_s00b2a8d0*)pNoun->v0c();
-    if (!pBody)
-        return 0;
-    pBody->v94(pExtra);
-    pBody->v94(pTable);
-    return pBody;
+    cGamePlant* pPlant = CreateNounAs<cGamePlant>();
+    if (pPlant) {
+        pPlant->SetPosition(position);
+        if (pTransform) {
+            pPlant->SetPlantScale(pTransform->mScale);
+            pPlant->SetScale(pTransform->mScale);
+        }
+        ((::C3e8e0*)pPlant)->f((int*)&pProfile->animatedCreatureKey);
+        pPlant->SetSpeciesKey(speciesKey);
+        if (pTransform) {
+            rw::math::fpu::QuaternionTemplate<float, 0> rotation;
+            const rw::math::fpu::QuaternionTemplate<float, 0>* const pRotation =
+                rw::math::fpu::QuaternionFromMatrix33<float, 0>(&rotation, &pTransform->mRotation, 0.0f);
+            const cPlantQuaternion orientation = { pRotation->x, pRotation->y, pRotation->z, pRotation->w };
+            pPlant->SetOrientation((const cSPQuaternion&)orientation);
+        } else {
+            rw::math::fpu::QuaternionTemplate<float, 0> upright;
+            pPlant->SetOrientation((const cSPQuaternion&)*((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation(
+                &upright, (const ::Vec3*)&position));
+        }
+        cPlantSpecies* pSpecies = ((cPlantSpeciesManager*)::SP::PlantSpeciesManager())->GetSpeciesFromID(speciesKey);
+        const EA::ResourceMan::Key modelKey(pSpecies->GetModelInfo()->mKey.mInstance, 0xe6bce5,
+                                            (pSpecies->GetModelInfo()->mKey.mGroup & 0xffff62ff) | 0x6200);
+        pPlant->SetModelKey(modelKey);
+        ::SP::NounManager()->OnIdle();
+    }
+    return pPlant;
 }
 
 // @ 0x00b2b5b0
 __declspec(noinline)
-bool cEventTree_s00b2a8d0::EraseKey(const uint32_t* pKey)
+int cEventTree_s00b2a8d0::EraseKey(const uint32_t* pKey)
 {
-    void* pFound;
-    TreeFind(this, &pFound, pKey);
-    if (pFound == (void*)&mHeader)
-        return false;
-    --mnCount;
-    RBTreeIncrementNode((cRbNode_s00b2a8d0*)pFound);
-    RBTreeErase((cRbNode_s00b2a8d0*)pFound, &mHeader);
-    operator_delete_array(pFound);
-    return true;
+    cEventTree_s00b2a8d0* self = this;
+    cEventTree_s00b2a8d0*& tree = self;
+    // Find writes its iterator straight into the key parameter's slot
+    (((View00b2b5b0_s00b2a8d0*)tree)->*reinterpret_cast<void (View00b2b5b0_s00b2a8d0::*)(const uint32_t**, const uint32_t*)>(&::EntryMap::Find))(&pKey, pKey);
+    int node = (int)pKey;
+    int header = (int)tree + 4;
+    if (node != header) {
+        --tree->mnCount;
+        ::RBTreeIncrement((::RBNode*)node);
+        ::eastl::RBTreeErase((::eastl::rbtree_node_base*)node, (::eastl::rbtree_node_base*)header);
+        operator delete[]((void*)node);
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x00b2b600
@@ -2549,31 +2913,61 @@ DistributionRange DistributionMultiMap::equal_range(const uint64_t& key)
     return DistributionRange(DistributionIterator(mpBucketArray + mnBucketCount), DistributionIterator(mpBucketArray + mnBucketCount));
 }
 
-// @ 0x00b2b720
-void cEventTree_s00b2a8d0::InsertAt(cEventNode_s00b2a8d0** ppOut, cRbNode_s00b2a8d0* pParent, const uint32_t* pKey, bool bHint)
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" void RBTreeInsert_009216a0(::eastl::rbtree_node_base*, ::eastl::rbtree_node_base*, ::eastl::rbtree_node_base*, int);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+// @ 0x00b2b720  multimap insert: a 32-byte node holding a 64-bit key and a referenced pointer
+NodeIter_s00b2b720 cEventTree_s00b2a8d0::InsertAt(cRbNode_s00b2a8d0* pParent, const uint32_t* pKey, bool bForceLeft)
 {
-    (void)pParent;
-    (void)pKey;
-    (void)bHint;
-    *ppOut = 0;
+    int self = (int)this;
+    int parent = (int)pParent;
+    int side;
+    do {
+        if (!bForceLeft) {
+            int header = self + 4;
+            if (parent != header) {
+                if ((unsigned __int64)*(__int64*)pKey >= (unsigned __int64)*(__int64*)(parent + 16)) {
+                    side = 1;
+                    break;
+                }
+            }
+        }
+        side = 0;
+    } while (0);
+    int node = (int)operator new[](32, (char const*)g_013f09b4, 0, 0, (char const*)g_013ebb38, 209);
+    int value = node + 16;
+    if (value != 0) {
+        *(int*)value = *(const int*)pKey;
+        *(int*)(value + 4) = *(const int*)((const char*)pKey + 4);
+        int ref = *(const int*)((const char*)pKey + 8);
+        *(int*)(value + 8) = ref;
+        if (ref != 0) {
+            ((RefTarget_s00b2b720*)ref)->AddRef();
+        }
+    }
+    int anchor = self + 4;
+    RBTreeInsert_009216a0((::eastl::rbtree_node_base*)node, (::eastl::rbtree_node_base*)parent, (::eastl::rbtree_node_base*)anchor, side);
+    *(int*)(self + 20) += 1;
+    return NodeIter_s00b2b720(node);
 }
 
 // ---- s00b2b8a0 region: distribution-manager vector/list/tree helpers --------
 extern "C" void _ReadWriteBarrier(void);
 
-extern "C" void __cdecl EastlDelete(void* p);
+extern "C" __forceinline void __cdecl EastlDelete(void* p);
 extern "C" void __cdecl FUN_00b2b720(void* tree, void* out, void* parent, void* key, int b);
-extern "C" void* __cdecl FUN_00b2a3b0(void* dst, void* first, void* last);
+__forceinline void* __cdecl FUN_00b2a3b0(void* dst, void* first, void* last);
 extern "C" void __cdecl FUN_00b2b090(void);
 extern "C" void __cdecl FUN_00b2b150(void* dst, void* src);
 extern "C" void __cdecl FUN_00b2a110(void);
 extern "C" void __cdecl FUN_00b3d420(void* key);
 extern "C" void* __cdecl FUN_00b90410(void* key);
 extern "C" void __cdecl FUN_010210e0(void* p);
-extern "C" void* __cdecl FUN_01021260(void);
+extern "C" __forceinline void* __cdecl FUN_01021260(void);
 extern "C" void* __cdecl FUN_008414c0(void);
-extern "C" void* __cdecl FUN_00f62b70(void* out);
-extern "C" void* __cdecl FUN_00f48aa0(void);
+extern "C" __forceinline void* __cdecl FUN_00f62b70(void* out);
+extern "C" __forceinline void* __cdecl FUN_00f48aa0(void);
 extern "C" void __cdecl FUN_00f62ea0(int a, int b);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 
@@ -2611,8 +3005,8 @@ struct SgElement24_s00b2b8a0 {
 };
 
 // helpers used by the vector::insert paths in this region
-extern "C" void* __cdecl EastlNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
-extern "C" void  __cdecl FUN_00affd00(char* first, char* last, char* dst);                                      // 0x00affd00
+extern "C" __forceinline void* __cdecl EastlNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
+__forceinline void  __cdecl FUN_00affd00(char* first, char* last, char* dst);                                      // 0x00affd00
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 struct cPlanetUpdater_s00ff9800 {
@@ -2659,10 +3053,10 @@ struct PoolRef_s00b2b8a0 {
 };
 struct PoolIter_s00b2b8a0 { PoolRef_s00b2b8a0* mpCurrent; PoolIter_s00b2b8a0() : mpCurrent(0) {} };
 struct PoolTag_s00b2b8a0 {};
-PoolIter_s00b2b8a0 __cdecl PoolUninitCopy_s00b2b8a0(const PoolRef_s00b2b8a0* first, const PoolRef_s00b2b8a0* last, PoolRef_s00b2b8a0* dest, PoolTag_s00b2b8a0);
-void __cdecl PoolCopyBackward_s00b2b8a0(PoolRef_s00b2b8a0* first, PoolRef_s00b2b8a0* last, PoolRef_s00b2b8a0* destEnd);
-void __cdecl FUN_00ea0350(PoolRef_s00b2b8a0* first, PoolRef_s00b2b8a0* last, const PoolRef_s00b2b8a0* value);
-void __cdecl PoolFillN_s00b2b8a0(PoolRef_s00b2b8a0* dest, unsigned n, const PoolRef_s00b2b8a0* value, PoolTag_s00b2b8a0);
+__forceinline PoolIter_s00b2b8a0 __cdecl PoolUninitCopy_s00b2b8a0(const PoolRef_s00b2b8a0* first, const PoolRef_s00b2b8a0* last, PoolRef_s00b2b8a0* dest, PoolTag_s00b2b8a0);
+__forceinline void __cdecl PoolCopyBackward_s00b2b8a0(PoolRef_s00b2b8a0* first, PoolRef_s00b2b8a0* last, PoolRef_s00b2b8a0* destEnd);
+__forceinline void __cdecl FUN_00ea0350(PoolRef_s00b2b8a0* first, PoolRef_s00b2b8a0* last, const PoolRef_s00b2b8a0* value);
+__forceinline void __cdecl PoolFillN_s00b2b8a0(PoolRef_s00b2b8a0* dest, unsigned n, const PoolRef_s00b2b8a0* value, PoolTag_s00b2b8a0);
 static __forceinline PoolRef_s00b2b8a0* PoolCopyTail_s00b2b8a0(PoolRef_s00b2b8a0* first, PoolRef_s00b2b8a0* last, PoolRef_s00b2b8a0* dest)
 {
     PoolTag_s00b2b8a0 tag;
@@ -2732,7 +3126,7 @@ DistributionRecord_s00b2b8a0* CopyDistributionRecordsBackward_s00b2ba70(Distribu
 // @ 0x00b2bb90
 void cPlanetUpdater_s00ff9800::FUN_00b2bb90()
 {
-  ((void (__thiscall*)(void*, int))FUN_00b2b090)(this, 0);
+  reinterpret_cast<port_00b2b090::NounList*>(this)->RemoveNouns(false);
   *(volatile int*)&f0 = 0;
   *(volatile int*)&f4 = 0;
   *(volatile int*)&f8 = 0;
@@ -2905,23 +3299,24 @@ void cPlanetUpdater_s00ff9800::FUN_00b2bfe0(void* pos, unsigned n, void* val)
     ((PoolVector_s00b2b8a0*)this)->Insert((PoolRef_s00b2b8a0*)pos, n, *(const PoolRef_s00b2b8a0*)val);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00b2c230
 __declspec(noinline)
 void* cPlanetUpdater_s00ff9800::FUN_00b2c230()
 {
-  int zero = 0;
-  char* buf = (char*)this + 0x20;
-  *(volatile int*)&f0 = zero;
-  *(volatile int*)&f4 = zero;
-  *(volatile int*)&f8 = zero;
-  _ReadWriteBarrier();
-  *(void** volatile*)&vecEnd = (void**)buf;
-  *(void** volatile*)&vecBegin = (void**)buf;
-  _ReadWriteBarrier();
-  *(void** volatile*)&vecCap = (void**)(buf + 0x100);
-  *(volatile int*)&f120 = zero;
-  *(volatile int*)&f124 = zero;
-  return this;
+    int t1001 = (int)this;
+    int t1003 = t1001 + 32;
+    *(int*)t1001 = 0;
+    *(int*)((char*)t1001 + 4) = 0;
+    *(int*)((char*)t1001 + 8) = 0;
+    *(int*)((char*)t1001 + 16) = t1003;
+    *(int*)((char*)t1001 + 12) = t1003;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 20) = (t1003 + 256);
+    *(int*)((char*)t1001 + 288) = 0;
+    *(int*)((char*)t1001 + 292) = 0;
+    return (void*)t1001;
 }
 
 // @ 0x00b2c2a0
@@ -2939,54 +3334,82 @@ void* cPlanetUpdater_s00ff9800::FUN_00b2c2a0(void* a, void* b)
   return a;
 }
 
+struct R_s00b2c300 {
+    static void __cdecl FUN_00affd00(...);
+    static void __cdecl FUN_00b2a400(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00b2c300 {
+    __forceinline void f_s00b2c300() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if ((int)*(int*)((char*)(t1065) - 4) != (int)0) {
+                R_s00b2c300::FUN_00f47380((unsigned int)(t1065));
+            }
+        }
+    }
+};
 // @ 0x00b2c300
 void cPlanetUpdater_s00ff9800::FUN_00b2c300(void* pos_, void* val_)
 {
-  SgElement24_s00b2b8a0* pos = (SgElement24_s00b2b8a0*)pos_;
-  SgElement24_s00b2b8a0* val = (SgElement24_s00b2b8a0*)val_;
-  SgElement24_s00b2b8a0** pEnd = (SgElement24_s00b2b8a0**)((char*)this + 4);
-  SgElement24_s00b2b8a0* end = *pEnd;
-  if (end != *(SgElement24_s00b2b8a0**)((char*)this + 8)) {
-    SgElement24_s00b2b8a0* v = val;
-    if (v >= pos && v < end)
-      v += 1;
-    new (end) SgElement24_s00b2b8a0(end[-1]);
-    s00b29820::FUN_00b2a400((s00b29820::SgElement24*)pos, (s00b29820::SgElement24*)(end - 1), (s00b29820::SgElement24*)*pEnd);
-    pos->m4 = v->m4;
-    pos->m8 = v->m8;
-    pos->mC = v->mC;
-    pos->f10 = v->f10;
-    pos->f14 = v->f14;
-    pos->f18 = v->f18;
-    pos->m1c = v->m1c;
-    pos->m20 = v->m20;
-    *pEnd += 1;
-    return;
-  }
-  SgElement24_s00b2b8a0* begin = *(SgElement24_s00b2b8a0**)this;
-  int cnt = (int)(end - begin);
-  int newCap;
-  if (cnt != 0)
-    newCap = cnt * 2;
-  else
-    newCap = 1;
-  SgElement24_s00b2b8a0* nb = 0;
-  if (newCap != 0)
-    nb = (SgElement24_s00b2b8a0*)EastlNew(newCap * 0x24, "Simulator", 0, 0, ALLOC_H, 0xd1);
-  char* p = (char*)ConstructTiles((const cDistributeTile_s00b2a8d0*)begin,
-                                  (const cDistributeTile_s00b2a8d0*)pos,
-                                  (cDistributeTile_s00b2a8d0*)nb);
-  FUN_00affd00((char*)begin, (char*)pos, (char*)nb);
-  if (p) new (p) SgElement24_s00b2b8a0(*val);
-  char* q = (char*)ConstructTiles((const cDistributeTile_s00b2a8d0*)pos,
-                                  (const cDistributeTile_s00b2a8d0*)*pEnd,
-                                  (cDistributeTile_s00b2a8d0*)(p + 0x24));
-  FUN_00affd00((char*)pos, (char*)*pEnd, p + 0x24);
-  if (begin && *((int*)begin - 1) != 0)
-    EastlDelete(begin);
-  *pEnd = (SgElement24_s00b2b8a0*)q;
-  *(SgElement24_s00b2b8a0**)this = nb;
-  *(SgElement24_s00b2b8a0**)((char*)this + 8) = nb + newCap;
+    int t1072, t1071, t1043, t1044, t1057, t1058, t1070;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)val_;
+        if ((unsigned int)pa8 >= (unsigned int)pos_) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 36);
+            }
+        }
+        if (t1004 != 0) {
+            ((s00b29820::SgElement24*)t1004)->SgElement24::SgElement24(*(const s00b29820::SgElement24*)(t1004 + (-36)));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        s00b29820::FUN_00b2a400((s00b29820::SgElement24 *)pos_, (s00b29820::SgElement24 *)(t1012 + (-36)), (s00b29820::SgElement24 *)t1012);
+        *(int*)((char*)pos_ + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos_ + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos_ + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(float*)((char*)pos_ + 16) = (float)(*(float*)((char*)pa8 + 16));
+        *(float*)((char*)pos_ + 20) = (float)(*(float*)((char*)pa8 + 20));
+        *(float*)((char*)pos_ + 24) = (float)(*(float*)((char*)pa8 + 24));
+        *(int*)((char*)pos_ + 28) = (int)(((int)(*(int*)((char*)pa8 + 28))));
+        *(int*)((char*)pos_ + 32) = (int)(((int)(*(int*)((char*)pa8 + 32))));
+        *(int*)((char*)t1003 + 4) += 36;
+        return;
+    }
+    int t1032 = (t1004 - *(int*)t1003) / 36;
+    if (t1032 != 0) {
+        t1072 = t1032 + t1032;
+    } else {
+        t1072 = 1;
+    }
+    if (t1072 != 0) {
+        int t1034 = t1072 + (t1072 * 8);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        t1071 = (int)R_s00b2c300::FUN_00f473a0(t1036, g_013f09b4, 0, 0, g_013ebb38, 209);
+    } else {
+        t1071 = 0;
+    }
+    t1043 = *(int*)t1003;
+    t1044 = (int)s00b2a8d0::ConstructTiles((s00b2a8d0::cDistributeTile_s00b2a8d0 const *)t1043, (s00b2a8d0::cDistributeTile_s00b2a8d0 const *)pos_, (s00b2a8d0::cDistributeTile_s00b2a8d0 *)t1071);
+    FUN_00affd00((T_00affd00 *)t1043, (T_00affd00 *)pos_, (T_00affd00 *)t1071);
+    if (t1044 != 0) {
+        ((s00b29820::SgElement24*)t1044)->SgElement24::SgElement24(*(const s00b29820::SgElement24*)val_);
+    }
+    t1058 = t1044 + 36;
+    t1057 = *(int*)((char*)t1003 + 4);
+    t1070 = (int)s00b2a8d0::ConstructTiles((s00b2a8d0::cDistributeTile_s00b2a8d0 const *)pos_, (s00b2a8d0::cDistributeTile_s00b2a8d0 const *)t1057, (s00b2a8d0::cDistributeTile_s00b2a8d0 *)t1058);
+    FUN_00affd00((T_00affd00 *)pos_, (T_00affd00 *)t1057, (T_00affd00 *)t1058);
+    ((il2c_m1_00b2c300*)t1003)->f_s00b2c300();
+    *(int*)t1003 = t1071;
+    *(int*)((char*)t1003 + 4) = t1070;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1071 + (((int)(t1072 + (t1072 * 8))) * 4))));
 }
 
 // @ 0x00b2c470
@@ -3079,21 +3502,21 @@ struct PropertyValue {
   void  removeNoun();                            // 0x00b225d0
   void  gonzagoCtor(void);                       // 0x00b5b960
   void  gonzagoDtor(void);                       // 0x00b5b9a0
-  void  f8fa10(int a, int b);                    // 0x00f8fa10
+  __forceinline void  f8fa10(int a, int b);                    // 0x00f8fa10
   void  f62d80(void);                            // 0x00f62d80
-  void* b74e90(void* a, void* b, void* c);       // 0x00b74e90
+  __forceinline void* b74e90(void* a, void* b, void* c);       // 0x00b74e90
   void  b74ef0(void* p);                         // 0x00b74ef0
 };
 
 // ---- cdecl / stdcall runtime helpers ---------------------------------------
-extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl EastlDelete(void* p);                                             // 0x00f47380
+extern "C" __forceinline void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
+extern "C" __forceinline void  __cdecl EastlDelete(void* p);                                             // 0x00f47380
 
 extern "C" void  __cdecl RBTreeErase(void* node, void* anchor);                            // 0x00921880
-extern "C" void* __cdecl RBTreeIncrement(void* node);                                      // 0x00921580
+__forceinline void* __cdecl RBTreeIncrement(void* node);                                      // 0x00921580
 extern "C" void  __cdecl GetPropertyAsKeyInstance(unsigned int key, void* obj, void* out); // 0x006a12a0
 extern "C" void* __stdcall NounManager(void* noun);                                        // 0x00b3d300
-extern "C" void  __cdecl FUN_00b2ba70(void* first, void* last, void* dest);                // 0x00b2ba70
+__forceinline void  __cdecl FUN_00b2ba70(void* first, void* last, void* dest);                // 0x00b2ba70
 extern "C" void  __cdecl FUN_00ff3810(void* obj, float a, float b);                        // 0x00ff3810
 
 extern "C" int g_id_1568d3c;  // 0x01568d3c
@@ -3177,7 +3600,7 @@ void SpaceTool::FUN_00b2ca30(unsigned n) {
 }
 
 // 0x00b2ca80 — the same code as 0x00b2ca80, for the type used here.
-void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+// operator delete[] (0x00f47380) is the global one.
 namespace port_00b2ca80 {
 struct Object {
     virtual void AddRef() = 0;
@@ -3219,7 +3642,7 @@ struct ItemTree {
     void DoFreeNode(Node* pNode)
     {
         pNode->~Node();
-        operator delete[](pNode);
+        ::operator delete[](pNode);
     }
     void reset()
     {
@@ -3362,91 +3785,7 @@ struct WorldElem24 {   // 0x24-byte element of the world-layout vector at +0x17c
 };
 extern "C" char g_145fd88[];   // 0x0145fd88
 
-// @ 0x00b2cd90
-void SpaceTool::FUN_00b2cd90() {
-  char* base = (char*)this;
-  ((PropertyValue*)(base + 0x17c))->c2a0(*(void**)(base + 0x17c), *(void**)(base + 0x180));
 
-  int vec[3] = { 0, 0, 0 };
-  void* pm = SP::PropertyManager();
-  ((TC_vpi)(*(void***)pm)[0x48 / 4])(pm, (unsigned int)g_id_1568d3c, vec);
-  int count = (vec[1] - vec[0]) >> 2;
-  char* vbegin = (char*)vec[0];
-  void* cur = 0;
-  for (int i = 0; i < count; i++) {
-    pm = SP::PropertyManager();
-    if (cur) {
-      void* c = cur;
-      cur = 0;
-      ((RCObj*)c)->Release();
-    }
-    void* obj = *(void**)(vbegin + i * 4);
-    char ok = ((TC_cpvp)(*(void***)pm)[0x2c / 4])(pm, obj, (unsigned int)g_id_1568d3c, &cur);
-    if (!ok)
-      continue;
-    WorldElem24 elem;
-    elem.vtbl = (void*)g_145fd88;
-    elem.key4 = 0;
-    elem.key8 = 0;
-    elem.keyc = 0;
-    elem.f10 = 0.0f;
-    elem.f14 = 0.0f;
-    elem.f18 = 0.0f;
-    elem.key1c = 0;
-    elem.flags20 = 0;
-    if (!cur)
-      continue;
-    void* tmp = 0;
-    // the first float property is required: an element without it is dropped
-    if (!GetProp(cur, 0x254cf89u, &tmp) || PropType(tmp) != 0xd)
-      continue;
-    elem.f10 = *(float*)PropData(tmp);
-    if (GetProp(cur, 0x254cf8fu, &tmp) && PropType(tmp) == 0xd)
-      elem.f14 = *(float*)PropData(tmp);
-    if (GetProp(cur, 0x254cf97u, &tmp) && PropType(tmp) == 0xd)
-      elem.f18 = *(float*)PropData(tmp);
-    GetPropertyAsKeyInstance(0x279a9c8u, cur, &elem.key1c);
-    if (elem.key1c == 0x2ebcd6a6u) elem.key1c = 0;
-
-    if (GetProp(cur, 0x37575e5u, &tmp) && PropType(tmp) == 1 && *(unsigned char*)PropData(tmp) != 0)
-      elem.flags20 |= 1u;
-    else
-      elem.flags20 &= ~1u;
-    if (GetProp(cur, 0x37575ebu, &tmp) && PropType(tmp) == 1 && *(unsigned char*)PropData(tmp) != 0)
-      elem.flags20 |= 2u;
-    else
-      elem.flags20 &= ~2u;
-
-    GetPropertyAsKeyInstance(0xf9efbbu, cur, &elem.key4);
-    if (elem.key4 == 0x2ebcd6a6u) elem.key4 = 0;
-    GetPropertyAsKeyInstance(0xf9efbcu, cur, &elem.key8);
-    if (elem.key8 == 0x2ebcd6a6u) elem.key8 = 0;
-    GetPropertyAsKeyInstance(0xf9efbdu, cur, &elem.keyc);
-    if (elem.keyc == 0x2ebcd6a6u) elem.keyc = 0;
-
-    WorldElem24* vend = *(WorldElem24**)(base + 0x180);
-    WorldElem24* vcap = *(WorldElem24**)(base + 0x184);
-    if (vend < vcap) {
-      *(WorldElem24**)(base + 0x180) = vend + 1;
-      if (vend) {
-        vend->vtbl = (void*)g_145fd88;
-        vend->flags20 = 0;
-        vend->key4 = elem.key4;
-        vend->key8 = elem.key8;
-        vend->keyc = elem.keyc;
-        vend->f10 = elem.f10;
-        vend->f14 = elem.f14;
-        vend->f18 = elem.f18;
-        vend->key1c = elem.key1c;
-        vend->flags20 = elem.flags20;
-      }
-    } else {
-      ((PropertyValue*)(base + 0x17c))->c300(vend, &elem);
-    }
-  }
-  if (cur) ((RCObj*)cur)->Release();
-  if (vec[0] && *(int*)((char*)vec[0] - 4) != 0) EastlDelete((void*)vec[0]);
-}
 
 // @ 0x00b2d0f0 — remove all nouns registered in a map, then clear containers
 void SpaceTool::FUN_00b2d0f0() {  char* base = (char*)this;
@@ -3494,40 +3833,76 @@ void* SpaceTool::FUN_00b2d160(void* param) {
   return param;
 }
 
+struct R_s00b2d250 {
+    static void __cdecl FUN_00b2ba70(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct C_00b2aff0_s00b2d250 { void FUN_00b2aff0(unsigned int); };
+struct C_00b2b040_s00b2d250 { void FUN_00b2b040(unsigned int); };
+struct il2c_m1_00b2d250 {
+    __forceinline void f_s00b2d250() {
+        int t1066;
+        t1066 = (int)(*(int*)((char*)this));
+        if (t1066 != (int)0) {
+            if ((int)*(int*)((char*)(t1066) - 4) != (int)0) {
+                R_s00b2d250::FUN_00f47380((unsigned int)(t1066));
+            }
+        }
+    }
+};
 // @ 0x00b2d250 — vector::insert(pos, value) (0x18-byte elements)
 void SpaceTool::FUN_00b2d250(char* pos, char* value) {
-  char* base = (char*)this;
-  char* end = *(char**)(base + 4);
-  char* cap = *(char**)(base + 8);
-  if (end != cap) {
-    char* v = value;
-    if (pos <= value && value < end) v = value + 0x18;
-    if (end) ((PropertyValue*)end)->aff0(end - 0x18);
-    FUN_00b2ba70(pos, end - 0x18, end);
-    ((PropertyValue*)pos)->b040(v);
-    *(char**)(base + 4) += 0x18;
-    return;
-  }
-  char* begin = *(char**)(base + 0);
-  int n = (int)((end - begin) / 0x18);
-  int newcap;
-  char* buf = 0;
-  if (n == 0)
-    newcap = 1;
-  else
-    newcap = n * 2;
-  if (newcap != 0)
-    buf = (char*)EastlNew(newcap * 0x18, "Simulator", 0, 0, ALLOC_H, 0xd1);
-  char* p1 = (char*)s00b2a8d0::CopyConstructRange((const s00b2a8d0::cAbilityRecord_s00b2a8d0 *)begin, (const s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)buf);
-  s00b2a8d0::AssignFill((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)begin, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)buf);
-  if (p1) ((PropertyValue*)p1)->aff0(value);
-  char* endp = *(char**)(base + 4);
-  char* p2 = (char*)s00b2a8d0::CopyConstructRange((const s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (const s00b2a8d0::cAbilityRecord_s00b2a8d0 *)endp, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)(p1 + 0x18));
-  s00b2a8d0::AssignFill((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)endp, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)(p1 + 0x18));
-  if (begin && *(int*)(begin - 4) != 0) EastlDelete(begin);
-  *(char**)(base + 4) = p2;
-  *(char**)(base + 0) = buf;
-  *(char**)(base + 8) = buf + newcap * 0x18;
+    int t1072, t1073, t1044, t1045, t1058, t1059, t1071;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 24;
+            }
+        }
+        if (t1004 != 0) {
+            ((C_00b2aff0_s00b2d250*)t1004)->FUN_00b2aff0((unsigned int)(t1004 + (-24)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        s00b2a8d0::CopyDistributionRecordsBackward_s00b2ba70((s00b2a8d0::DistributionRecord_s00b2b8a0 *)pos, (s00b2a8d0::DistributionRecord_s00b2b8a0 *)(t1013 + (-24)), (s00b2a8d0::DistributionRecord_s00b2b8a0 *)t1013);
+        ((C_00b2b040_s00b2d250*)pos)->FUN_00b2b040(t1008);
+        *(int*)((char*)t1003 + 4) += 24;
+        return;
+    }
+    int t1032 = (t1004 - *(int*)t1003) / 24;
+    if (t1032 != 0) {
+        t1072 = t1032 + t1032;
+    } else {
+        t1072 = 1;
+    }
+    if (t1072 != 0) {
+        int t1034 = t1072 + (t1072 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        int t1037 = t1036 + t1036;
+        t1073 = (int)R_s00b2d250::FUN_00f473a0(t1037, g_013f09b4, 0, 0, g_013ebb38, 209);
+    } else {
+        t1073 = 0;
+    }
+    t1044 = *(int*)t1003;
+    t1045 = (int)s00b2a8d0::CopyConstructRange((s00b2a8d0::cAbilityRecord_s00b2a8d0 const *)t1044, (s00b2a8d0::cAbilityRecord_s00b2a8d0 const *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1073);
+    s00b2a8d0::AssignFill((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1044, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1073);
+    if (t1045 != 0) {
+        ((C_00b2aff0_s00b2d250*)t1045)->FUN_00b2aff0((unsigned int)value);
+    }
+    t1059 = t1045 + 24;
+    t1058 = *(int*)((char*)t1003 + 4);
+    t1071 = (int)s00b2a8d0::CopyConstructRange((s00b2a8d0::cAbilityRecord_s00b2a8d0 const *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 const *)t1058, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1059);
+    s00b2a8d0::AssignFill((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1058, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1059);
+    ((il2c_m1_00b2d250*)t1003)->f_s00b2d250();
+    *(int*)t1003 = t1073;
+    *(int*)((char*)t1003 + 4) = t1071;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1073 + ((t1072 + (t1072 * 2)) * 8))));
 }
 
 // @ 0x00b2d480 — big object constructor
@@ -3826,7 +4201,7 @@ extern "C" VarMap g_167e7e0;   // 0x0167e7e0
 #define g_VarMap (&g_167e7e0)
 
 // ---- free helpers ----------------------------------------------------------
-void* __cdecl FUN_0067ddc0();                    // 0x0067ddc0  ActiveCamera
+__forceinline void* __cdecl FUN_0067ddc0();                    // 0x0067ddc0  ActiveCamera
 void* __cdecl FUN_0067d10();                     // 0x0067d10   App
 void* __stdcall FUN_00b3d300(void*);             // 0x00b3d300  NounManager
 void  __cdecl FUN_00b2fbe0();                    // 0x00b2fbe0
@@ -3845,7 +4220,7 @@ struct SpaceTool {
   // helper members (this-call, bodies supplied by the original; declared only)
   void* FUN_00c884f0(void*);                     // 0x00c884f0
   __forceinline void* FUN_00b18460(void*);                     // 0x00b18460
-  void  FUN_00c8a420();                          // 0x00c8a420
+  __forceinline void  FUN_00c8a420();                          // 0x00c8a420
   __forceinline void  FUN_00b184c0();                          // 0x00b184c0
   void  FUN_00b22650();                          // 0x00b22650  RemoveNounsOfType
   void  FUN_00409930();                          // 0x00409930  Transform_Ctor
@@ -4093,24 +4468,9 @@ struct CursorEntry {
   u32 mId08;                     // +0x08
   u8  mPad0c[0x20 - 0x0c];
   u32 mFlags20;                  // +0x20  bit1 = candidate
+  __forceinline bool HasFlag(int n) const { return ((mFlags20 >> n) & 1) != 0; }
 };
 
-
-struct CursorMap_s00b2e940 {
-  u8   mPad00[0x0c];             // +0x00
-  void* mpAnchorPrev;            // +0x04
-  void* mpAnchor;                // +0x08
-  void* mpBegin;                 // +0x0c
-  u32  mFlag10;                  // +0x10
-  u32  mCount14;                 // +0x14
-  void* End() { return &mpAnchorPrev; }
-  void* Begin() { return mpBegin; }
-  void  Clear() { mpBegin = End(); mpAnchor = End(); mFlag10 = 0; mCount14 = 0; }
-  void  Find(void* out, void* key);                    // 0x00e5c780
-  __forceinline void  EraseKey(void* key);                           // 0x00b2b5b0
-  void  Insert(void* out, u32* key, u32 extra);        // 0x00ba8420
-  void  nukeSubtree(void* node);                      // 0x009a9600
-};
 
 template <typename T, int N>
 struct FixedVec {
@@ -4131,30 +4491,6 @@ struct FixedVec {
   void Release();                // 0x007a41a0
 };
 
-struct CursorSlotList {
-  u32   mField00;                // +0x00
-  u32   mField04;                // +0x04
-  u32   mCount08;                // +0x08
-  void** mpSlots0c;              // +0x0c
-  void*  mpSlotsEnd10;           // +0x10
-  void*  mpSlotsCap14;           // +0x14
-  u8    mPad18[0x120 - 0x18];
-  u64   mKey120;                 // +0x120
-};
-
-struct CursorHitInfo {
-  u32 mCellId;                   // +0x00
-  u32 mTypeId;                   // +0x04
-  u32 mPropertyId;               // +0x08
-};
-
-struct CursorMapInsert {
-  void* mpNode;                  // +0x00
-  u32   mInserted;               // +0x04
-  u32   mKey;                    // +0x08
-  void* mpExtra;                 // +0x0c
-};
-
 // ---- thiscall helpers (addresses in comments) ------------------------------
 struct PropertyValue {
   void* func8Ch();                               // 0x00ad2800
@@ -4171,7 +4507,6 @@ struct PropertyValue {
   void* b03320(int,int,int);                     // 0x00b03320
   void  b2b600(int*, int*);                      // 0x00b2b600
   int   b2b6a0(int,int,int,int);                 // 0x00b2b6a0
-  void* b2b2d0(int,int,int,int*);                // 0x00b2b2d0
   void  spawn(int,int,int,int,int,int,float);    // 0x00b2e010  SpawnMgr::Spawn
   __forceinline void  FUN_00b2c2a0(int,int);                   // 0x00b2c2a0
   void  FUN_00b2c830(int,int);                   // 0x00b2c830
@@ -4182,32 +4517,30 @@ struct PropertyValue {
   void* GetGameDataVector(int,int,int,int,int);  // 0x00b21340
   void* b90410(void*);                           // 0x00b90410
   void* GetPlantProfile(void*);                  // 0x004df440
-  void  b73de0(int);                             // 0x00b73de0
+  __forceinline void  b73de0(int);                             // 0x00b73de0
   void  b725e0(int);                             // 0x00b725e0
-  void* b74e90(int, int, int);                   // 0x00b74e90
+  __forceinline void* b74e90(int, int, int);                   // 0x00b74e90
   __forceinline void  ca30(int);                               // 0x00b2ca30
   void  b5f950(void*);                           // 0x00b5f950
   void* FUN_00b1daf0(int, int);                  // 0x00b1daf0
-  void  f921d0(int, int);                        // 0x00f921d0
+  __forceinline void  f921d0(int, int);                        // 0x00f921d0
 };
 
 // ---- cdecl / stdcall runtime helpers ---------------------------------------
-extern "C" void  __cdecl operator_delete__(void*);                  // 0x00f47380
-extern "C" void* __cdecl operator_new(int, void*, int, int, int, int); // 0x00f473a0
-extern "C" void* __cdecl FUN_00b2af80(void*, void*, u32, u32);      // 0x00b2af80
-extern "C" void* __cdecl RBTreeIncrement(void*);                    // 0x00921580
-extern "C" void* __cdecl FUN_01021260(void);                        // 0x01021260
+extern "C" __forceinline void  __cdecl operator_delete__(void*);                  // 0x00f47380
+__forceinline void* __cdecl RBTreeIncrement(void*);                    // 0x00921580
+extern "C" __forceinline void* __cdecl FUN_01021260(void);                        // 0x01021260
 extern "C" void  __cdecl FUN_010210e0(void*);                       // 0x010210e0
 extern "C" void* __cdecl GetCurrentGameModeAlt(void);               // 0x00b5b820
-extern "C" void* __cdecl FUN_00b3d320(void);                        // 0x00b3d320 (0 args)
+__forceinline void* __cdecl FUN_00b3d320(void);                        // 0x00b3d320 (0 args)
 extern "C" void* __cdecl SpaceGameGet(void);                        // 0x01002bd0
 
-extern "C" void* __cdecl FUN_0067ddc0(void);                        // 0x0067ddc0
+__forceinline void* __cdecl FUN_0067ddc0(void);                        // 0x0067ddc0
 extern "C" void* __stdcall FUN_0067de00(int);                        // 0x0067de00
 extern "C" void* __cdecl FUN_00b33f40(void);                        // 0x00b33f40 (0 args)
-extern "C" void* __cdecl FUN_00b3d420(void);                        // 0x00b3d420 (0 args)
+__forceinline void* __cdecl FUN_00b3d420(void);                        // 0x00b3d420 (0 args)
 
-extern "C" int g_167e09c;   // 0x0167e09c
+} namespace s00b29820 { extern int g167e09c; } namespace s00b2e940 {
 extern "C" int g_167e690;   // 0x0167e690  cSPTimer
 extern "C" int g_1568d3c;   // 0x01568d3c
 extern "C" int g_167ea54;   // 0x0167ea54
@@ -4215,14 +4548,58 @@ extern "C" int g_1568cf0;   // 0x01568cf0
 
 struct Xdac0  { void FUN_00b2dac0(); };            // 0x00b2dac0
 struct Xd09660{ bool FUN_00d09660(); };            // 0x00d09660
-struct cCivModeStrategy_s00cf_8d70{ int HasActiveTrack(); };            // 0x00cf94b0
+} namespace SP { struct cCivModeStrategy_s00cf_8d70{ int HasActiveTrack(); }; } namespace s00b2e940 { using ::SP::cCivModeStrategy_s00cf_8d70;            // 0x00cf94b0
 
+struct DistributeMessage;
+struct PlantEntryVector {                                  // eastl::vector<CursorEntry>, its pointers
+  CursorEntry* mpBegin;
+  CursorEntry* mpEnd;
+  int size() const { return (int)(mpEnd - mpBegin); }
+  CursorEntry& operator[](u32 i) { return mpBegin[i]; }
+};
+struct EffectPlantList {                                   // 0x128 bytes
+  u32    mReserved00[2];
+  u32    mnCount;                                          // +0x08
+  void** mpPlants;                                         // +0x0c
+  u8     mReserved10[0x120 - 0x10];
+  u64    mPosition;                                        // +0x120
+};
+struct EffectPlantNode {
+  u8               mBase[0x10];
+  u32              mKey;                                   // +0x10
+  EffectPlantList* mpList;                                 // +0x14
+};
+struct EffectPlantIterator {
+  EffectPlantNode* mpNode;
+  EffectPlantIterator() {}
+  EffectPlantIterator(EffectPlantNode* node) : mpNode(node) {}
+  EffectPlantIterator(const EffectPlantIterator& x) : mpNode(x.mpNode) {}
+  bool operator!=(const EffectPlantIterator& x) const { return mpNode != x.mpNode; }
+};
+struct EffectPlantValue {
+  u32              mKey;
+  EffectPlantList* mpList;
+  EffectPlantValue(u32 key, EffectPlantList* list) : mKey(key), mpList(list) {}
+};
+struct EffectPlantInsertResult {
+  EffectPlantIterator mPosition;
+  bool                mbInserted;
+};
+struct EffectPlantUnique {};                               // EASTL's true_type
+struct EffectPlantMap {                                    // eastl::map<u32, EffectPlantList*>
+  u32             mCompare;
+  EffectPlantNode mAnchor;                                 // +0x04
+  EffectPlantIterator end() { return EffectPlantIterator(&mAnchor); }
+  EffectPlantInsertResult DoInsertValue(const EffectPlantValue& value, EffectPlantUnique);   // 0x00ba8420
+  EffectPlantInsertResult insert(const EffectPlantValue& value) { return DoInsertValue(value, EffectPlantUnique()); }
+};
 struct SpaceTool {
   void  FUN_00b2e940(float dt);
   void  FUN_00b2ec10(int param_2, int param_3);
   void  FUN_00b2ec80(char param_2);
   void  FUN_00b2ed10();
-  char  FUN_00b2ede0(void* msg, int* data);
+  bool  FUN_00b2ede0(u32 msg, const DistributeMessage* data);
+  __forceinline bool HasFlag(int n) const { return ((*(const u32*)&mActive20 >> n) & 1) != 0; }
   void  FUN_00b2f140();
   void  FUN_00b2f210();
   void  FUN_00b2f340();
@@ -4253,74 +4630,84 @@ struct SpaceTool {
   u8    mPad154[0x158 - 0x154];
   int   mMode158;
   u8    mPad15c[0x17c - 0x15c];
-  CursorEntry* mpEntries17c;
-  CursorEntry* mpEntries180;
+  PlantEntryVector mEntries;                               // +0x17c
   u8    mPad184[0x190 - 0x184];
-  CursorMap_s00b2e940 mMap190;
+  EffectPlantMap mEffectPlants;                            // +0x190
 };
 
+} // the callees of 0x00b2e940
+namespace rw { namespace math { namespace fpu { template <class T, int Aligned> class Vector3Template; } } }
+struct SPVec;
+class cBigList { public: void FUN_00b09340(rw::math::fpu::Vector3Template<float, 0>* position, float radius, SPVec* cells, bool, bool); };   // 0x00b09340, SPGonzago/SPPlanet.cpp
+struct cFruitGroupOps { unsigned int FindNth(unsigned int, unsigned int, unsigned int); };   // 0x00b03320, there too
+unsigned __int64 __stdcall Fn_00b72410(unsigned int high, unsigned int low);   // 0x00b72410, SPGonzago/_at_00b70000.cpp
+void __fastcall FreeArrayBlock(void** vector);                                 // 0x007a41a0, SPEngine/SPGraphicsStaticBufferDraw.cpp
+namespace s00b2e940 {
+struct CellVec : FixedVec<void*, 32> {
+  ~CellVec() { if (mpBegin && ((u32*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct HitVec : FixedVec<void*, 256> {
+  ~HitVec() { FreeArrayBlock((void**)this); }
+};
+struct FruitCell { float mX, mY, mZ; float mRadius; };
+struct FruitDescription { u8 mPad00[0x44]; float m44; u8 mPad48[0x58 - 0x48]; int m58; };
+struct FruitNode { u64 mKey; FruitDescription* mpDescription; };
+struct AvatarSpatial {                                 // the avatar's spatial object, +0xc0
+  virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10();
+  virtual void Slot14(); virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24();
+  virtual void Slot28();
+  virtual rw::math::fpu::Vector3Template<float, 0>* GetPosition();   // +0x2c
+};
+static __forceinline bool HasBit(u32 flags, int bit) { return (flags >> bit) & 1; }
+
+// Three times a second at most: looks for the fruit cell nearest to the avatar and spawns fruit when that cell changes.
 // @ 0x00b2e940
 void SpaceTool::FUN_00b2e940(float dt) {
-  if (((mReveal21 >> 2) & 1) == 0) return;
-
-  void* avatar = ((void*)((SP::cGameNounManager*)(((PropertyValue*)SP::NounManager())))->GetAvatar());
-  float remain = mTimer24 - dt;
-  mTimer24 = remain;
-  if (avatar == 0) return;
-  if (remain > 0.0f) return;
-  mTimer24 = 3.0f;
-
-  FixedVec<void*, 32> cells;
-  void* probe = ((TCP0)(VTO((char*)avatar + 0xc0))[0x2c / 4])((char*)avatar + 0xc0);
-  ((PropertyValue*)SP::FruitManager())->b09340(probe, 50.0f, &cells, 1, 0);
-  void* cell = cells.mpBegin != cells.mpEnd ? *cells.mpBegin : 0;
-
-  u64 key = 0;
-  if (cell != 0) {
-    float* pos = (float*)cell;
-    key = ((u64)(long long)pos[0] << 32) | ((u64)(long long)pos[1] << 16) |
-          (u64)(long long)pos[2];
-  }
-  if (key != mKey28) {
-    FUN_00b2d7c0((u32)mKey28, (u32)(mKey28 >> 32), 0);
-    mKey28 = key;
-    if (key != 0) {
-      void* mgr = SP::ObstacleManager();
-      FixedVec<void*, 256> hits;
-      ((PropertyValue*)mgr)->b79c30(cell, &hits, 1, *(float*)((char*)cell + 0xc), 0, 0);
-      if (hits.Size() != 0) {
-        void* first = *hits.mpBegin;
-        void* hit = ((PropertyValue*)SP::FruitManager())->b03320(0x3a8be428, *(int*)((char*)first + 0x50), 0);
-        if (hit != 0) {
-          void* ctx = ((PropertyValue*)mgr)->func8Ch();
-          u32 out[4];
-          u64 key2 = ((u64)*(u32*)((char*)hit + 0x50) << 32) |
-                     *(u32*)((char*)hit + 0x4c);
-          ((PropertyValue*)ctx)->b2b600((int*)out, (int*)&key2);
-          int n = ((PropertyValue*)out[1])->b2b6a0((int)out[0], (int)out[1], (int)out[2], (int)out[3]);
-          if (n > 0) {
-            char* o = *(char**)((char*)out[0] + 8);
-            ((PropertyValue*)this)->spawn(3, 1, (int)key, (int)(key >> 32), *(int*)(o + 0x58), n,
-                              *(float*)(o + 0x44));
-            ((PropertyValue*)this)->spawn(1, 2, (int)key, (int)(key >> 32), *(int*)(o + 0x58), n,
-                              *(float*)(o + 0x44));
+  if (HasBit(*(u32*)&mActive20, 2)) {
+    char* avatar = (char*)SP::NounManager()->GetAvatar();
+    mTimer24 -= dt;
+    if (avatar && mTimer24 <= 0.0f) {
+      mTimer24 = 3.0f;
+      CellVec cells;
+      ((cBigList*)SP::FruitManager())->FUN_00b09340(((AvatarSpatial*)(avatar + 0xc0))->GetPosition(), 50.0f, (SPVec*)&cells, true, false);
+      FruitCell* cell = cells.mpBegin != cells.mpEnd ? (FruitCell*)*cells.mpBegin : 0;
+      u64 key = 0;
+      if (cell)
+        key = (((X87RoundToInt64(cell->mX) << 16) | X87RoundToInt64(cell->mY)) << 16) | X87RoundToInt64(cell->mZ);
+      if (key != mKey28) {
+        (((s00b2c980::NounOwner*)this)->*reinterpret_cast<void (s00b2c980::NounOwner::*)(u64, void*)>(&s00b2c980::NounOwner::EraseNouns))(mKey28, 0);
+        mKey28 = key;
+        if (key != 0) {
+          SP::cObstacleManager* obstacles = (SP::cObstacleManager*)SP::ObstacleManager();
+          HitVec hits;
+          obstacles->Query((ObstaclePoint*)cell, (PointerVec*)&hits, 1, cell->mRadius, 0, 0);
+          if (hits.Size() > 0) {
+            char* fruit = (char*)((cFruitGroupOps*)SP::FruitManager())->FindNth(0x3a8be428, *(int*)((char*)*hits.mpBegin + 0x50), 0);
+            if (fruit) {
+              s00b2a8d0::DistributionMultiMap* map = (s00b2a8d0::DistributionMultiMap*)((PropertyValue*)obstacles)->func8Ch();
+              s00b2a8d0::DistributionRange range = map->equal_range(
+                  ((u64 (__thiscall*)(void*, u32, u32))&Fn_00b72410)(obstacles, *(u32*)(fruit + 0x50), *(u32*)(fruit + 0x4c)));
+              const int count = s00b2a8d0::HashTableDistance((const s00b2a8d0::HashTableIterator_s00b2a8d0&)range.first, (const s00b2a8d0::HashTableIterator_s00b2a8d0&)range.second);
+              if (count > 0) {
+                FruitDescription* description = (*(FruitNode**)&range.first)->mpDescription;
+                ((PropertyValue*)this)->spawn(3, 1, (int)key, (int)(key >> 32), description->m58, count, description->m44);
+                ((PropertyValue*)this)->spawn(1, 2, (int)key, (int)(key >> 32), description->m58, count, description->m44);
+              }
+            }
           }
         }
       }
-      hits.Release();
     }
   }
-  if (cells.mpBegin != 0 && ((u32*)cells.mpBegin)[-1] != 0)
-    operator_delete__(cells.mpBegin);
 }
 
 // @ 0x00b2ec10
 void SpaceTool::FUN_00b2ec10(int param_2, int param_3) {
   (void)param_2;
-  if (0 < g_167e09c) {
-    if (--g_167e09c == 0) {
+  if (0 < s00b29820::g167e09c) {
+    if (--s00b29820::g167e09c == 0) {
       PropertyValue* e = *(PropertyValue**)((char*)this + 0x38);
-      g_167e09c = 0;
+      s00b29820::g167e09c = 0;
       if (e != 0) e->ff35e0(1);
       if (*(int*)((char*)this + 0x3c) != 0) ((PropertyValue*)*(void**)((char*)this + 0x3c))->a110();
     }
@@ -4352,197 +4739,343 @@ void SpaceTool::FUN_00b2ec80(char param_2) {
   }
 }
 
+struct R_s00b2ed10 {
+    static int __cdecl FUN_00921580(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f48aa0(...);
+};
+struct il2c_vc0_s00b2ed10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+}  // namespace s00b2e940
+struct CubeMapBuffer { void SetSize(int size, int fill); };   // 0x00f921d0
+void ClearCityDisplay_00b2e830(void* display);            // 0x00b2e830 (forwards to CityDisplay::Clear below)
+void NukeSubtree_009a9600(void* storage, void* node);     // 0x009a9600 (forwards to WorldMapStorage::DoNukeSubtree below)
+struct View00b2d7c0_s00b2ed10 {};
+namespace s00b2e940 {
+struct il2c_m1_00b2ed10 {
+    __forceinline void f_s00b2ed10() {
+        int t1016;
+        int t1017;
+        t1016 = (int)(*(int*)((char*)this));
+        if (t1016 != (int)0) {
+            t1017 = (int)(t1016);
+            ((::s00b2a8d0::cPlanetUpdater_s00ff9800*)(t1017))->FUN_00b2bb90();
+            R_s00b2ed10::FUN_00f47380((unsigned int)(t1016));
+        }
+    }
+};
 // @ 0x00b2ed10
 void SpaceTool::FUN_00b2ed10() {
-  char* p = (char*)this;
-  ((PropertyValue*)*(void**)(p + 0x38))->f921d0(0x80, 0);
-  ((PropertyValue*)p)->e830();
-  for (void* n = *(void**)(p + 0x198); n != (void*)(p + 0x194); n = RBTreeIncrement(n)) {
-    void* v = *(void**)((char*)n + 0x14);
-    if (v) { ((PropertyValue*)v)->bb90(); operator_delete__(v); }
-  }
-  void* n = *(void**)(p + 0x19c);
-  while (n != 0) {
-    void* node = n;
-    n = *(void**)((char*)n + 4);
-    ((PropertyValue*)(p + 0x190))->nukeSubtree(*(void**)node);
-    operator_delete__(node);
-  }
-  *(int*)(p + 0x194) = (int)(p + 0x194);
-  *(int*)(p + 0x198) = (int)(p + 0x194);
-  *(int*)(p + 0x19c) = 0;
-  *(char*)(p + 0x1a0) = 0;
-  *(int*)(p + 0x1a4) = 0;
-  FUN_00b2d7c0(0xffffffffu, 0xffffffffu, (void*)1);
-  *(char*)(p + 0x34) = 0;
-  void* t = SP::ActiveTerrainSphere();
-  if (t) {
-    ((TCV1)(VTO(t))[0x24/4])(t, 0);
-  }
-}
-
-// @ 0x00b2ede0
-char SpaceTool::FUN_00b2ede0(void* msg, int* data) {
-  switch ((unsigned)msg) {
-    case 0xf62def:
-      if (data[4] != g_1568d3c && data[4] != 0x314f28a) return 0;
-      ((PropertyValue*)this)->FUN_00b2cd90();
-      return 0;
-    case 0x182c582:
-      g_167e09c = 3;
-      return 0;
-    case 0x1a0219e:
-      if (data[2] == 1) ((PropertyValue*)this)->e830();
-      return 1;
-    case 0x32f76e7:
-      return 1;
-    case 0x31018b9:
-      break;
-    default:
-      return 0;
-  }
-
-  if (((mActive20 >> 1) & 1) == 0) return 0;
-
-  int* pos = (int*)data[2];
-  u32 cellId = (u32)data[4];
-  if (pos == 0) {
-    void* it;
-    mMap190.Find(&it, &cellId);
-    if (it != mMap190.End())
-      ((PropertyValue*)(*(void**)((char*)it + 0x14)))->b090(1);
-    return 1;
-  }
-
-  u32 count = (u32)(mpEntries180 - mpEntries17c);
-  u32 i = 0;
-  while (i < count) {
-    if (mpEntries17c[i].mId04 == (u32)data[6] ||
-        mpEntries17c[i].mId08 == (u32)data[6])
-      break;
-    count = (u32)(mpEntries180 - mpEntries17c);
-    ++i;
-  }
-  if (i >= count) return 1;
-
-  CursorEntry* entry = &mpEntries17c[i];
-  if (((entry->mFlags20 >> 1) & 1) == 0) return 1;
-  if (data[0] == 0) return 1;
-
-  CursorHitInfo hit;
-  hit.mCellId = entry->mId04;
-  hit.mTypeId = 0x00b1b104;
-  hit.mPropertyId = (u32)g_1568d3c;
-
-  const float* fpos = (const float*)pos;
-  u64 key = ((u64)X87RoundToInt64(fpos[1]) << 32) | ((u64)X87RoundToInt64(fpos[2]) << 16) |
-            (u64)X87RoundToInt64(fpos[3]);
-
-  CursorSlotList* list;
-  void* node;
-  FUN_00b2af80(&node, &mMap190, (u32)key, (u32)(key >> 32));
-  if (node != mMap190.End()) {
-    list = (CursorSlotList*)(*(void**)((char*)node + 0x14));
-    mMap190.EraseKey((char*)node + 0x10);
-  } else {
-    void* mem = operator_new(0x128, (void*)0x145fe50, 0, 0, 0, 0);
-    list = mem != 0 ? (CursorSlotList*)((PropertyValue*)mem)->c230() : 0;
-    list->mCount08 = (u32)data[0];
-    ((PropertyValue*)((char*)list + 0x0c))->ca30(data[0]);
-    list->mKey120 = key;
-  }
-
-  bool spawned = false;
-  for (u32 s = 0; s < list->mCount08; ++s) {
-    if (list->mpSlots0c[s] != 0) continue;
-    void* slot = ((PropertyValue*)this)->b2b2d0((int)cellId, (int)pos, (int)s, (int*)&hit);
-    if (slot != 0) {
-      ((PropertyValue*)&list->mpSlots0c[s])->b5f950(slot);
-      spawned = true;
+    int t1034;
+    ((::CubeMapBuffer*)mpField38)->SetSize(128, 0);
+    ::ClearCityDisplay_00b2e830(this);
+    int t1014 = *(int*)((char*)this + 408);
+    if (t1014 != ((int)((int)this + 404))) {
+        do {
+            ((il2c_m1_00b2ed10*)((int)(t1014 + 20)))->f_s00b2ed10();
+            t1014 = (int)RBTreeIncrement((RBNode *)t1014);
+        } while (t1014 != ((int)((int)this + 404)));
     }
-  }
-
-  CursorMapInsert res;
-  res.mKey = cellId;
-  res.mpExtra = list;
-  mMap190.Insert(&res, &res.mKey, 0);
-  if (spawned) ((PropertyValue*)SP::NounManager())->ProcessPending();
-  return 1;
+    int t1028 = (int)this + 400;
+    int t1027 = *(int*)((char*)t1028 + 12);
+    if (t1027 != 0) {
+        do {
+            ::NukeSubtree_009a9600((void*)t1028, (void*)*(int*)t1027);
+            t1034 = *(int*)((char*)t1027 + 4);
+            R_s00b2ed10::FUN_00f47380(t1027);
+            t1027 = t1034;
+        } while (t1034 != 0);
+    }
+    *(int*)((char*)(((int)(t1028 + 4)))) = (int)(((int)(t1028 + 4)));
+    *(int*)((char*)t1028 + 8) = (int)(((int)(t1028 + 4)));
+    *(int*)((char*)t1028 + 12) = 0;
+    *(unsigned char*)((char*)t1028 + 16) = 0;
+    *(int*)((char*)t1028 + 20) = 0;
+    (((View00b2d7c0_s00b2ed10*)this)->*reinterpret_cast<void (View00b2d7c0_s00b2ed10::*)(unsigned int, unsigned int, unsigned int)>(&::s00b2c980::NounOwner::EraseNouns))((unsigned int)-1, (unsigned int)-1, 1);
+    mField34 = 0;
+    int t1044 = (int)R_s00b2ed10::FUN_00f48aa0();
+    if (t1044 != 0) {
+        t1044 = (int)((il2c_vc0_s00b2ed10*)R_s00b2ed10::FUN_00f48aa0())->s9(0);
+    }
 }
 
+// A distribute effect's samples have come into view (message 0x31018b9).
+struct DistributeMessage {
+  u32 mCount;                                              // +0x00
+  u32 mReserved04;
+  const EA::Swarm::cDistributeSample* mpSamples;           // +0x08, none when the samples go away
+  u32 mReserved0c;
+  u32 mEffect;                                             // +0x10
+  u32 mReserved14;
+  u32 mModel;                                              // +0x18
+};
+static __forceinline __int64 RoundCoordinate(float x)
+{
+  const float value = x;
+  return X87RoundToInt64(value);
+}
+// A sample's position as a key: the three coordinates rounded, 16 bits apart.
+static __forceinline u64 PositionKey(const float* v)
+{
+  const float p[3] = { v[0], v[1], v[2] };
+  return (((u64)RoundCoordinate(p[0]) << 16 | RoundCoordinate(p[1])) << 16) | RoundCoordinate(p[2]);
+}
+
+// The plant manager's messages: makes and removes the interactable plants that stand in for a distribute effect's samples.
+// @ 0x00b2ede0
+bool SpaceTool::FUN_00b2ede0(u32 msg, const DistributeMessage* data) {
+  bool handled = false;
+  switch (msg) {
+  case 0x182c582:
+    s00b29820::g167e09c = 3;
+    break;
+  case 0xf62def:
+    if (data->mEffect == (u32)g_1568d3c || data->mEffect == 0x314f28a)
+      ((PropertyValue*)this)->FUN_00b2cd90();
+    break;
+  case 0x1a0219e:
+    if ((u32)data->mpSamples == 1)
+      ((PropertyValue*)this)->e830();
+    handled = true;
+    break;
+  case 0x32f76e7:
+    handled = true;
+    break;
+  case 0x31018b9:
+    if (HasFlag(1)) {
+      u32 effect = data->mEffect;
+      const EA::Swarm::cDistributeSample* samples = data->mpSamples;
+      if (samples) {
+        u32 count = data->mCount;
+        u32 model = data->mModel;
+        int index = -1;
+        for (u32 i = 0; i < mEntries.size(); ++i) {
+          if (mEntries[i].mId04 == model || mEntries[i].mId08 == model) {
+            if (mEntries[i].HasFlag(1))
+              index = i;
+            break;
+          }
+        }
+        if (index != -1) {
+          EA::ResourceMan::Key modelKey(mEntries[index].mId04, 0xb1b104, g_1568d3c);
+          if (count > 0) {
+            u64 position = PositionKey(&samples->mTransform.mTranslation.x);
+            EffectPlantList* list;
+            {
+              const ::s00b2a8d0::ObjectIterator_s00b2a8d0 it = ::s00b2a8d0::FindObject(
+                  (::s00b2a8d0::ObjectMap_s00b2a8d0*)&mEffectPlants, (u32)position, (u32)(position >> 32));
+              if (EffectPlantIterator((EffectPlantNode*)it.mpNode) != mEffectPlants.end()) {
+                EffectPlantNode* const node = (EffectPlantNode*)it.mpNode;
+                list = node->mpList;
+                ((::s00b2a8d0::cEventTree_s00b2a8d0*)&mEffectPlants)->EraseKey(&node->mKey);
+              } else {
+                void* const memory = ::operator new(sizeof(EffectPlantList), "Simulator/cRockDistributeData", 0, 0u, (const char*)0, 0);
+                list = memory ? (EffectPlantList*)((PropertyValue*)memory)->c230() : 0;
+                list->mnCount = count;
+                ((PropertyValue*)&list->mpPlants)->ca30(count);
+                list->mPosition = position;
+              }
+            }
+            bool made = false;
+            for (u32 i = 0; i < list->mnCount; ++i) {
+              if (!list->mpPlants[i]) {
+                void* plant = ((::s00b2a8d0::cGamePlantManager*)this)->CreatePlantFromSample(
+                    (EA::Swarm::cDistributeEffect*)effect, samples, i, modelKey);
+                if (plant) {
+                  made = true;
+                  ((PropertyValue*)&list->mpPlants[i])->b5f950(plant);
+                }
+              }
+            }
+            {
+              EffectPlantValue value(effect, list);
+              EffectPlantInsertResult result = mEffectPlants.insert(value);
+            }
+            if (made)
+              ((PropertyValue*)SP::NounManager())->ProcessPending();
+          }
+        }
+      } else {
+        const u32 key = effect;
+        const ::EntryIter it = ((::EntryMap*)&mEffectPlants)->Find(key);
+        if (EffectPlantIterator((EffectPlantNode*)it.p) != mEffectPlants.end())
+          ((::s00b2a8d0::port_00b2b090::NounList*)((EffectPlantNode*)it.p)->mpList)->RemoveNouns(true);
+      }
+      handled = true;
+    }
+    break;
+  }
+  return handled;
+}
+
+struct il2c_vc0_s00b2f140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc1_s00b2f140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
+struct C_00ad2800_s00b2f140 { int FUN_00ad2800(); };
+extern "C" int __cdecl FUN_00b3d3c0(...);
 // @ 0x00b2f140
 void SpaceTool::FUN_00b2f140() {
-  void* pc = SP::ObstacleManager();
-  void* iVar5 = ((PropertyValue*)pc)->func8Ch();
-  int* piVar1 = *(int**)((char*)iVar5 + 4);
-  int iVar6 = *piVar1;
-  int* piVar7 = piVar1;
-  if (iVar6 == 0) {
-    piVar7 = piVar1 + 1;
-    iVar6 = piVar1[1];
-    while (iVar6 == 0) { piVar7++; iVar6 = *piVar7; }
-    iVar6 = *piVar7;
-  }
-  int stop = piVar1[*(int*)((char*)iVar5 + 8)];
-  while (iVar6 != stop) {
-    int iVar2 = *(int*)(iVar6 + 8);
-    void* puVar3 = *(void**)(iVar2 + 0x78);
-    if (puVar3) {
-      void* o1 = *(void**)puVar3;
-      ((TCVV)(VTO(o1))[0x16c/4])(o1, puVar3, 0);
-      puVar3 = *(void**)(iVar2 + 0x78);
-      if (puVar3) {
-        *(int*)(iVar2 + 0x78) = 0;
-        void* o2 = *(void**)puVar3;
-        if (*(int*)((char*)puVar3 + 0x40) < 2) {
-          ((TCVV)(VTO(o2))[0x170/4])(o2, puVar3, ((unsigned)*(int*)((char*)puVar3 + 4)) >> 31);
-        } else {
-          *(int*)((char*)puVar3 + 0x40) -= 1;
+    int t1007 = (int)((C_00ad2800_s00b2f140*)FUN_00b3d3c0())->FUN_00ad2800();
+    int t1011 = *(int*)((char*)t1007 + 4);
+    int t1012 = *(int*)t1011;
+    int t1013 = t1011;
+    if (t1012 == 0) {
+        t1013 = t1011 + 4;
+        if (*(int*)((char*)t1011 + 4) == t1012) {
+            do {
+                t1013 = t1013 + 4;
+            } while (*(int*)t1013 == 0);
         }
-      }
+        t1012 = *(int*)t1013;
     }
-    iVar6 = *(int*)(iVar6 + 0x10);
-    while (iVar6 == 0) { piVar7++; iVar6 = *piVar7; }
-  }
-  ((PropertyValue*)this)->e830();
+    if (t1012 != *(int*)((char*)t1011 + *(int*)((char*)t1007 + 8)*4)) {
+        do {
+            int t1016 = *(int*)((char*)t1012 + 8);
+            int t1017 = *(int*)((char*)t1016 + 120);
+            if (t1017 != 0) {
+                ((il2c_vc0_s00b2f140*)*(int*)t1017)->s91(t1017, 0);
+                int t1024 = *(int*)((char*)t1016 + 120);
+                if (t1024 != 0) {
+                    *(int*)((char*)t1016 + 120) = 0;
+                    int t1025 = *(int*)((char*)t1024 + 64);
+                    if (t1025 > 1) {
+                        *(int*)((char*)t1024 + 64) = (t1025 - 1);
+                    } else {
+                        unsigned char t1031 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1024 + 4) >> 31) & (unsigned char)1);
+                        ((il2c_vc1_s00b2f140*)*(int*)t1024)->s92(t1024, (unsigned char)t1031);
+                    }
+                }
+            }
+            t1012 = *(int*)((char*)t1012 + 16);
+            if (t1012 == 0) {
+                do {
+                    t1012 = *(int*)((char*)t1013 + 4);
+                    t1013 = t1013 + 4;
+                } while (t1012 == 0);
+            }
+        } while (t1012 != *(int*)((char*)*(int*)((char*)t1007 + 4) + *(int*)((char*)t1007 + 8)*4));
+    }
+    ::ClearCityDisplay_00b2e830(this);
 }
 
+struct il2c_vc0_s00b2f210 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00b2f210 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+    virtual int s34(int, int, int);
+};
+struct il2c_vc2_s00b2f210 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" int __cdecl FUN_00921580(...);
 // @ 0x00b2f210
 void SpaceTool::FUN_00b2f210() {
-  char* p = (char*)this;
-  int iVar2 = *(int*)(p + 0x140);
-  if (iVar2 != 0) {
-    *(int*)(p + 0x140) = 0;
-    EA::Messaging::RemoveHandler((EA::Messaging::Server *)iVar2, (EA::Messaging::IHandler *)(*(int*)(p + 0x144)), (const unsigned int *)(*(int*)(p + 0x148)), *(int*)(p + 0x14c), *(int*)(p + 0x150));
-  }
-  ((PropertyValue*)p)->e830();
-  for (void* n = *(void**)(p + 0x198); n != (void*)(p + 0x194); n = RBTreeIncrement(n)) {
-    void* v = *(void**)((char*)n + 0x14);
-    if (v) { ((PropertyValue*)v)->bb90(); operator_delete__(v); }
-  }
-  void* n = *(void**)(p + 0x19c);
-  while (n != 0) {
-    ((PropertyValue*)(p + 0x190))->nukeSubtree(*(void**)n);
-    void* nxt = *(void**)((char*)n + 4);
-    operator_delete__(n);
-    n = nxt;
-  }
-  *(int*)(p + 0x194) = (int)(p + 0x194);
-  *(int*)(p + 0x198) = (int)(p + 0x194);
-  *(int*)(p + 0x19c) = 0;
-  *(char*)(p + 0x1a0) = 0;
-  *(int*)(p + 0x1a4) = 0;
-  ((PropertyValue*)(p + 0x17c))->FUN_00b2c2a0(*(int*)(p + 0x17c), *(int*)(p + 0x180));
-  ((SpaceTool*)p)->FUN_00b2d7c0(0xffffffffu, 0xffffffffu, (void*)1);
-  void* q = *(void**)(p + 0x40);
-  if (q) { *(int*)(p + 0x40) = 0; ((TCV0)(VTO(q))[4/4])(q); }
-  void* planet = FUN_01021260();
-  if (planet) ((SpaceTool*)p)->FUN_00b2ed10();
-  void* fx = SP::EffectsManager();
-  ((void(__thiscall*)(void*, int, int, int))(VTO(fx))[0x88/4])(fx, 0x107ae878, 0, 0);
-  void* r = *(void**)(p + 0x3c);
-  if (r) { *(int*)(p + 0x3c) = 0; ((TCV0)(VTO(r))[4/4])(r); }
-  *(int*)(p + 0x38) = 0;
+    int t1004 = *(int*)((char*)this + 320);
+    int t1005 = 0;
+    if (t1004 != t1005) {
+        int t1007 = *(int*)((char*)this + 332);
+        int t1008 = *(int*)((char*)this + 328);
+        int t1009 = *(int*)((char*)this + 324);
+        *(int*)((char*)this + 320) = t1005;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1004, (EA::Messaging::IHandler *)t1009, (unsigned int const *)t1008, (unsigned int)t1007, (int)((unsigned int)*(int*)((char*)this + 336)));
+    }
+    ::ClearCityDisplay_00b2e830(this);
+    int t1019 = *(int*)((char*)this + 408);
+    if (t1019 != ((int)((int)this + 404))) {
+        do {
+            int t1021 = *(int*)((char*)t1019 + 20);
+            if (t1021 != t1005) {
+                ((::s00b2a8d0::cPlanetUpdater_s00ff9800*)t1021)->FUN_00b2bb90();
+                ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1021));
+            }
+            t1019 = (int)RBTreeIncrement((RBNode *)t1019);
+        } while (t1019 != ((int)((int)this + 404)));
+    }
+    int t1033 = *(int*)((char*)this + 412);
+    int t1034 = (int)this + 400;
+    if (t1033 != t1005) {
+        do {
+            ::NukeSubtree_009a9600((void*)t1034, (void*)*(int*)t1033);
+            t1005 = *(int*)((char*)t1033 + 4);
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1033));
+            t1033 = t1005;
+        } while (t1005 != 0);
+    }
+    int t1044 = (int)this + 380;
+    *(int*)((char*)(((int)(t1034 + 4)))) = (int)(((int)(t1034 + 4)));
+    *(int*)((char*)t1034 + 8) = (int)(((int)(t1034 + 4)));
+    *(int*)((char*)t1034 + 12) = t1005;
+    *(unsigned char*)((char*)t1034 + 16) = 0;
+    *(int*)((char*)t1034 + 20) = t1005;
+    ((::s00b2a8d0::cPlanetUpdater_s00ff9800*)t1044)->FUN_00b2c2a0((void*)*(int*)t1044, (void*)*(int*)((char*)t1044 + 4));
+    (((View00b2d7c0_s00b2ed10*)this)->*reinterpret_cast<void (View00b2d7c0_s00b2ed10::*)(unsigned int, unsigned int, unsigned int)>(&::s00b2c980::NounOwner::EraseNouns))((unsigned int)-1, (unsigned int)-1, 1);
+    int t1054 = *(int*)((char*)this + 64);
+    if (t1054 != t1005) {
+        *(int*)((char*)this + 64) = t1005;
+        ((il2c_vc0_s00b2f210*)t1054)->s1();
+    }
+    if ((int)((int(__cdecl*)(...))&FUN_01021260)() != 0) {
+        this->FUN_00b2ed10();
+    }
+    ((il2c_vc1_s00b2f210*)(int)SP::EffectsManager())->s34(276490360, t1005, t1005);
+    int t1078 = *(int*)((char*)this + 60);
+    if (t1078 != t1005) {
+        *(int*)((char*)this + 60) = t1005;
+        ((il2c_vc2_s00b2f210*)t1078)->s1();
+    }
+    *(int*)((char*)this + 56) = t1005;
 }
 
 // @ 0x00b2f340
@@ -4550,88 +5083,121 @@ void SpaceTool::FUN_00b2f340() {
   ((SpaceTool*)((char*)this - 4))->FUN_00b2f210();
 }
 
+}
+#include "SP/SpeciesManagerTypes.h"
+struct TerrainMgr { int Fn1(int, bool); };                                                    // SPGonzago/_at_00b1d870.cpp
+namespace SP { void* GetActivePlanet(); }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();
+extern "C" void FUN_00b1e500();
+extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);
+extern cSPVector3 g_1568d04;                                   // 0x01568d04
+void FUN_00b2d1d0();
+namespace s00b2dac0 { extern cSPVector3 g_167e0a0; }
+namespace s00b2e940 {
+struct Obj18_b2f350 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+  virtual void v14(); virtual const ::EA::ResourceMan::Key& v18();
+};
+struct Pos_b2f350 { int x, y, z; };
+struct Model_b2f350 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+  virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+  virtual void v28(); virtual void v2c();
+  virtual int v30(const Pos_b2f350&, int, const cSPVector3&, const cSPVector3&, int); virtual void v34();
+  virtual void v38(); virtual void v3c(int);
+};
+struct Key12_b2f350 { u32 a, b, c; };
+template <class T> struct Vec_b2f350 {
+  T* mpBegin; T* mpEnd; T* mpCapacity; u32 mAllocator;
+  u32 size() const { return (u32)(mpEnd - mpBegin); }
+  T& operator[](u32 n) const { return mpBegin[n]; }
+};
+struct ObjBc_b2f350 { u8 mPad[0xbc]; Vec_b2f350<Key12_b2f350> mBc; };
+struct Data_b2f350 { u32 m00; Vec_b2f350<char*> m04; };
+typedef Data_b2f350* (__thiscall *GetData_b2f350)(void*, void*, void*, void*, void*, u32);
+typedef void (::s00b2c980::NounOwner::*EraseNouns_b2f350)(u64, int);
+struct Flags_b2f350 {
+  u32 m;
+  bool Get(u32 bit) const { return ((m >> bit) & 1) != 0; }
+  void Set(u32 mask, bool on) { if (on) m |= mask; else m &= ~mask; }
+};
+inline bool GetBool_b2f350(const ::SP::cPropertyList* props, u32 id, bool& out) {
+  const ::EA::Variant* prop;
+  if (props->GetProperty(id, &prop) && prop->mTypeId == ::EA::Variant::kTypeBool) {
+    out = *prop->GetBool();
+    return true;
+  }
+  return false;
+}
+inline bool GetInt_b2f350(const ::SP::cPropertyList* props, u32 id, int& out) {
+  const ::EA::Variant* prop;
+  if (props->GetProperty(id, &prop) && prop->mTypeId == ::EA::Variant::kTypeInt32) {
+    out = *prop->GetInt();
+    return true;
+  }
+  return false;
+}
+inline Flags_b2f350& FlagsOf_b2f350(SpaceTool* self) { return *(Flags_b2f350*)&self->mActive20; }
+
 // @ 0x00b2f350
 void SpaceTool::FUN_00b2f350(int mode) {
-  void* obj = ((PropertyValue*)FUN_00b3d320())->FUN_00b1daf0(mode, 1);
-  char* p = (char*)this;
   bool active = false;
   bool reveal = false;
   bool hidden = false;
-
   if (mode == 0x1654c06) mode = (int)GetCurrentGameModeAlt();
-  int* prop;
-  if (obj != 0) {
-    ((TCV0)(VTO(obj))[0 / 4])(obj);
-    if ((char)((TCR2)(VTO(obj))[0x24 / 4])(obj, 0x25f0761u, &prop) &&
-        *(short*)((char*)prop + 0x12) == 1)
-      active = *((PropertyValue*)prop)->getBool();
-    if ((char)((TCR2)(VTO(obj))[0x24 / 4])(obj, 0x32a54b9u, &prop) &&
-        *(short*)((char*)prop + 0x12) == 1)
-      reveal = *((PropertyValue*)prop)->getBool();
-    if ((char)((TCR2)(VTO(obj))[0x24 / 4])(obj, 0x3dad600u, &prop) &&
-        *(short*)((char*)prop + 0x12) == 1)
-      hidden = *((PropertyValue*)prop)->getBool();
-    if ((char)((TCR2)(VTO(obj))[0x24 / 4])(obj, 0x6e212ea9u, &prop) &&
-        *(short*)((char*)prop + 0x12) == 9)
-      g_1568cf0 = *((EA::Variant*)((prop)))->GetInt();
+  ::SP::cPropertyList* const props = (::SP::cPropertyList*)((::TerrainMgr*)::SP::GameModeManager())->Fn1(mode, true);
+  if (props != 0) {
+    props->AddRef();
+    GetBool_b2f350(props, 0x25f0761u, active);
+    GetBool_b2f350(props, 0x32a54b9u, reveal);
+    GetBool_b2f350(props, 0x3dad600u, hidden);
+    GetInt_b2f350(props, 0x6e212ea9u, g_1568cf0);
   }
 
-  bool wasActive = (mActive20 & 1) != 0;
-  if (active) mActive20 |= 1u; else mActive20 &= ~1u;
+  const bool wasActive = (FlagsOf_b2f350(this).m & 1) != 0;
+  FlagsOf_b2f350(this).Set(1, active);
   if (wasActive && !active) FUN_00b2f140();
 
-  if ((mActive20 & 1) != 0) {
-    void* planet = FUN_01021260();
-    char* terrain = *(char**)((char*)planet + 0x13c);
-    int count = (*(int*)(terrain + 0xc0) - *(int*)(terrain + 0xbc)) / 0xc;
-    int off = 0;
-    for (int n = count; n > 0; --n) {
-      void* sphere = FUN_00b33f40();
-      void* species = ((PropertyValue*)FUN_00b3d420())->b90410(terrain + 0xbc + off);
+  if (FlagsOf_b2f350(this).m & 1) {
+    const ObjBc_b2f350* const terrain = *(ObjBc_b2f350**)((char*)::SP::GetActivePlanet() + 0x13c);
+    const int count = terrain->mBc.size();
+    for (int n = 0; n < count; ++n) {
+      Model_b2f350* model = (Model_b2f350*)FUN_00b33f40();
+      Obj18_b2f350* species = (Obj18_b2f350*)((PropertyValue*)::SP::PlantSpeciesManager())->b90410(&terrain->mBc[n]);
       if (species != 0) {
-        void* key = ((TCP0)(VTO(species))[0x18 / 4])(species);
-        void* profile = ((PropertyValue*)SP::GetSpeciesManagerInstance())->GetPlantProfile(key);
-        if (profile != 0 && *(int*)((char*)profile + 0x504) != 0) {
-          int pos3[3];
-          pos3[0] = *(int*)((char*)profile + 0x504);
-          pos3[1] = *(int*)((char*)profile + 0x508);
-          pos3[2] = *(int*)((char*)profile + 0x50c);
-          void* h = ((TCP5)(VTO(sphere))[0x30 / 4])(sphere, pos3, 2,
-                                                   (void*)0x167e0a0,
-                                                   (void*)0x1568d04, 1);
-          ((TCV1)(VTO(sphere))[0x3c / 4])(sphere, (int)h);
+        const char* profile = (const char*)((::SP::cSPEditorSpeciesManager_s004d_f2d0*)::SP::GetSpeciesManagerInstance())->GetPlantProfile(species->v18());
+        if (profile != 0 && *(const int*)(profile + 0x504) != 0) {
+          const Pos_b2f350 pos = *(const Pos_b2f350*)(profile + 0x504);
+          const int h = model->v30(pos, 2, ::s00b2dac0::g_167e0a0, ::g_1568d04, 1);
+          model->v3c(h);
         }
       }
-      off += 0xc;
     }
   }
 
-  if (mode != 0xdbdba1 && reveal != (((mReveal21 >> 1) & 1) != 0) && !reveal) {
-    void* vec = ((PropertyValue*)SP::NounManager())->GetGameDataVector(0xcd7d10, 0xd3d420, 0xb2d1d0,
-                                                       0xb1e500, 0x2a8fb3f);
-    char* begin = *(char**)((char*)vec + 4);
-    int count = (int)(*(char**)((char*)vec + 8) - begin) / 4;
-    for (int n = 0; n < count; ++n) {
-      char* elem = ((char**)begin)[n];
-      if (elem == 0) continue;
-      if (*(int*)(elem + 0x13c) == 0) continue;
-      void* r = ((PropertyValue*)SP::ObstacleManager())->b74e90(*(int*)(elem + 0x13c), 0,
-                                             *(int*)(elem + 0x140));
-      if (r != 0) {
-        ((PropertyValue*)r)->b73de0(0);
-        if (*(int*)((char*)r + 0x64) == 0) ((PropertyValue*)r)->b725e0(1);
+  if (mode != 0xdbdba1 && reveal != FlagsOf_b2f350(this).Get(1) && !reveal) {
+    void* const nouns = ::SP::NounManager();
+    Vec_b2f350<char*>& elems = ((GetData_b2f350)::FUN_00b21340)(nouns, (void*)&::CreateGameDataVector, (void*)&::Fn_00d3d420,
+                                                                (void*)&::FUN_00b2d1d0, (void*)&::FUN_00b1e500, 0x2a8fb3f)->m04;
+    for (u32 n = 0, count = elems.size(); n < count; ++n) {
+      char* elem = elems[n];
+      if (elem != 0 && *(int*)(elem + 0x13c) != 0) {
+        ::cObstacle* r = (::cObstacle*)((::ObstacleMgr*)::SP::ObstacleManager())->FindById(*(unsigned int**)(elem + 0x13c), 0, *(int*)(elem + 0x140));
+        if (r != 0) {
+          r->SetFlag(false);
+          if (*(int*)((char*)r + 0x64) == 0) ((::cGridEntryOwner*)r)->SetActive(true);
+        }
+        ((::SP::cGameNounManager*)::SP::NounManager())->RemoveNoun((::SP::cGameData*)elem);
       }
-      ((PropertyValue*)SP::NounManager())->removeNoun(elem);
     }
   }
 
-  if (reveal) mReveal21 |= 2u; else mReveal21 &= ~2u;
-  if (hidden != (((mReveal21 >> 2) & 1) != 0)) {
-    if (!hidden) FUN_00b2d7c0(0xffffffffu, 0xffffffffu, (void*)1);
-    if (hidden) mReveal21 |= 4u; else mReveal21 &= ~4u;
-  }
-
-  if (obj != 0) ((TCV0)(VTO(obj))[4 / 4])(obj);
+  FlagsOf_b2f350(this).Set(2, reveal);
+  if (hidden != FlagsOf_b2f350(this).Get(2) && !hidden)
+    (((::s00b2c980::NounOwner*)this)->*(EraseNouns_b2f350)&::s00b2c980::NounOwner::EraseNouns)(~(u64)0, true);
+  FlagsOf_b2f350(this).Set(4, hidden);
+  if (props != 0) props->Release();
 }
 
 // @ 0x00b2f680
@@ -4731,78 +5297,149 @@ void SpaceTool::FUN_00b2f7e0(int param_2) {
 
 namespace s00b2b8a0 {
 
-extern "C" void  __cdecl FUN_00b2b6d0_b2c830(void* out, void* key);      // 0x00b2b6d0
-extern "C" void* __stdcall NounManager_b2c830(void* noun);              // 0x00b3d300
-extern "C" void  __cdecl FUN_00b2bf90_b2c830(void* self, void* out, void* key, void* extra); // 0x00b2bf90
-extern "C" int   g_1568cf0_b2c830;   // 0x01568cf0
-extern "C" const char g_167e0a0_b2c830; // 0x0167e0a0
-
-struct Key_b2c830 { long long lo; int hi; };
-struct Sub_b2c830 {
-  void* vt;                                        // +0x34
-  void call38(const void* s) { ((void(__thiscall*)(Sub_b2c830*, const void*))((void**)vt)[14])(this, s); }
-  void* getac() { return ((void*(__thiscall*)(Sub_b2c830*))((void**)vt)[43])(this); }
+extern "C" int __fastcall FUN_00b2b6d0(char* self, int edx_unused, int a4, int a8);
+extern "C" int __fastcall FUN_00b2bf90(char* self, int edx_unused, int a4, int a8, int a12);
+struct Noun_b2c830;
+struct ObjAc_b2c830;
+struct Obj16c_b2c830 {
+  void v16c(ObjAc_b2c830* obj, int flag) { ((void(__thiscall*)(void*, ObjAc_b2c830*, int))(*(void***)this)[0x16c / 4])(this, obj, flag); }
 };
-struct Big_b2c830 {
-  void*  vt;                                       // +0x00
-  char   pad0[0x30];
-  void*  subVt;                                    // +0x34
-  char   pad1[0x6d];
-  char   fa5;                                      // +0xa5
-  char   fa9;                                      // +0xa9
-  char   pad2[0x5e];
-  int    f108;                                     // +0x108
-  long long f110;                                  // +0x110
-  char   pad3[0x50];
-  void*  treeRoot;
-  char   pad4[0x6c];
-  unsigned char f238;                              // +0x238
+struct ObjAc_b2c830 {
+  Obj16c_b2c830* m00;                      // +0x00
+  unsigned m04;                                 // +0x04
 };
-struct S_b2c830 { void FUN_00b2c830(void* a, int b); };
+struct Sub34_b2c830 {
+  virtual void v00();
+  virtual void v04();
+  virtual void v08();
+  virtual void v0c();
+  virtual void v10();
+  virtual void v14();
+  virtual void v18();
+  virtual void v1c();
+  virtual void v20();
+  virtual void v24();
+  virtual void v28();
+  virtual void v2c();
+  virtual void v30();
+  virtual void v34();
+  virtual void v38(const void* pos);
+  virtual void v3c();
+  virtual void v40();
+  virtual void v44();
+  virtual void v48();
+  virtual void v4c();
+  virtual void v50();
+  virtual void v54();
+  virtual void v58();
+  virtual void v5c();
+  virtual void v60();
+  virtual void v64();
+  virtual void v68();
+  virtual void v6c();
+  virtual void v70();
+  virtual void v74();
+  virtual void v78();
+  virtual void v7c();
+  virtual void v80();
+  virtual void v84();
+  virtual void v88();
+  virtual void v8c();
+  virtual void v90();
+  virtual void v94();
+  virtual void v98();
+  virtual void v9c();
+  virtual void va0();
+  virtual void va4();
+  virtual void va8();
+  virtual ObjAc_b2c830* vac();
+  char   pad04[0x71 - 0x04];
+  bool   m71;                                      // +0x71
+  char   pad72[0x75 - 0x72];
+  bool   m75;                                      // +0x75
+};
+struct Noun_b2c830 {
+  virtual void AddRef();
+  virtual void Release();
+  char   pad04[0x34 - 0x04];
+  Sub34_b2c830 m34;                         // +0x34
+  char   padac[0x108 - 0xac];
+  int    m108;                                     // +0x108
+  int    m10c;
+  int    m110;                                     // +0x110
+  char   pad114[0x238 - 0x114];
+  unsigned char m238;                              // +0x238
+};
+struct NounValue_b2c830 {
+  long long first;                                  // +0x00
+  Noun_b2c830* second;                             // +0x08
+};
+struct NounRange_b2c830 {
+  RBNode* first;
+  RBNode* second;
+  NounRange_b2c830() {}
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct EqualKeys_b2c830 { bool value; EqualKeys_b2c830() : value(false) {} };
+struct NounMap_b2c830 {
+  void equal_range(NounRange_b2c830* out, const long long& key) {
+    ((void(__thiscall*)(NounMap_b2c830*, NounRange_b2c830*, const long long&))&FUN_00b2b6d0)(this, out, key);
+  }
+  RBNode* DoInsertValue(const NounValue_b2c830& value, EqualKeys_b2c830 tag) {
+    RBNode* inserted;
+    ((void(__thiscall*)(NounMap_b2c830*, RBNode**, const NounValue_b2c830&, EqualKeys_b2c830))&FUN_00b2bf90)(this, &inserted, value, tag);
+    return inserted;
+  }
+  int count(const long long& key) {
+    NounRange_b2c830 range;
+    equal_range(&range, key);
+    RBNode* const begin = range.first;
+    _ReadWriteBarrier();
+    RBNode* const end = range.second;
+    _ReadWriteBarrier();
+    return Distance(begin, end);
+  }
+  static int Distance(RBNode* first, RBNode* last) {
+    int n = 0;
+    while (first != last) {
+      first = ::RBTreeIncrement(first);
+      ++n;
+    }
+    return n;
+  }
+};
+extern "C" int g_1568cf0;                          // 0x01568cf0
+extern cSPVector3 g_167e0a0;          // 0x0167e0a0
+struct S_b2c830 { void FUN_00b2c830(void* a, bool b); };
 
 // @ 0x00b2c830
-void S_b2c830::FUN_00b2c830(void* a, int b) {
-  Big_b2c830* self = (Big_b2c830*)this;
-  long long k = self->f110;
-  Key_b2c830 ky;
-  ky.lo = k;
-  ky.hi = (int)(k >> 32);
-  char out[8];
-  FUN_00b2b6d0_b2c830(out, &ky);
-  void* it = *(void**)out;
-  void* last = *(void**)(out + 4);
-  int n = 0;
-  while (it != last) {
-    it = RBTreeIncrement((RBNode *)it);
-    ++n;
-  }
-  if (n < g_1568cf0_b2c830) {
-    if (b != 0 || !(self->f238 & 1) || self->f108 == 0) {
-      Sub_b2c830* sub = (Sub_b2c830*)((char*)self + 0x34);
-      self->fa5 = 1;
-      self->fa9 = 0;
-      sub->call38(&g_167e0a0_b2c830);
-      if (sub->getac()) {
-        unsigned* c = (unsigned*)((char*)sub->getac() + 4);
-        *c &= ~1u;
-        void* t = sub->getac();
-        void** vt = *(void***)t;
-        ((void(__thiscall*)(void*, int))vt[0x16c / 4])(t, 0);
+void S_b2c830::FUN_00b2c830(void* a, bool b) {
+  Noun_b2c830* noun = (Noun_b2c830*)a;
+  NounMap_b2c830* nouns = (NounMap_b2c830*)((char*)this + 0x1c8);
+
+  if (nouns->count(noun->m110) < g_1568cf0) {
+    if (b || (!(noun->m238 & 1) && noun->m108 == 0)) {
+      noun->m34.m71 = true;
+      noun->m34.m75 = false;
+      noun->m34.v38(&g_167e0a0);
+      if (noun->m34.vac()) {
+        unsigned& flags = noun->m34.vac()->m04;
+        flags &= ~1u;
+        ObjAc_b2c830* obj = noun->m34.vac();
+        obj->m00->v16c(obj, 0);
       }
-      void** vt = *(void***)self;
-      ((void(__thiscall*)(void*))vt[0])(self);
-      long long k3 = self->f110;
-      char key2[8];
-      *(void**)key2 = self;
-      ((void(__thiscall*)(void*))vt[0])(self);
-      FUN_00b2bf90_b2c830((void*)((char*)this + 0x1c8), out, key2, &k3);
-      ((void(__thiscall*)(void*))vt[1])(self);
-      ((void(__thiscall*)(void*))vt[1])(self);
-      return;
+      noun->AddRef();
+      NounValue_b2c830 value;
+      value.first = noun->m110;
+      value.second = noun;
+      noun->AddRef();
+      nouns->DoInsertValue(value, EqualKeys_b2c830());
+      noun->Release();
+      noun->Release();
     }
   } else {
-    void* nm = NounManager_b2c830(self);
-    ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)self);
+    ((SP::cGameNounManager*)::SP::NounManager())->RemoveNoun((SP::cGameData*)noun);
   }
 }
 
@@ -4810,8 +5447,8 @@ void S_b2c830::FUN_00b2c830(void* a, int b) {
 
 namespace s00b2dac0 {
 
-extern "C" void* __cdecl op_new_s00b2dac0(unsigned int size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
-extern "C" void  __cdecl op_del_arr_s00b2dac0(void* p); // 0xf47380
+extern "C" __forceinline void* __cdecl op_new_s00b2dac0(unsigned int size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
+extern "C" __forceinline void  __cdecl op_del_arr_s00b2dac0(void* p); // 0xf47380
 
 struct Quat_s00b2dac0 { float x, y, z, w; };
 
@@ -4855,10 +5492,10 @@ struct Ref_s00b2dac0 {
     ~Ref_s00b2dac0() { if (p) p->Release(); }
 };
 
-extern "C" Ref_s00b2dac0* eastl_copy_impl_s00b2dac0(Ref_s00b2dac0* first, Ref_s00b2dac0* last, Ref_s00b2dac0* dest); // 0x6782c0
+__forceinline Ref_s00b2dac0* eastl_copy_impl_s00b2dac0(Ref_s00b2dac0* first, Ref_s00b2dac0* last, Ref_s00b2dac0* dest); // 0x6782c0
 struct PVec_s00b2dac0 {
     Ref_s00b2dac0* b; Ref_s00b2dac0* e; Ref_s00b2dac0* c;
-    void DoInsertValue(Ref_s00b2dac0* pos, const Ref_s00b2dac0* val); // 0xaea5d0
+    __forceinline void DoInsertValue(Ref_s00b2dac0* pos, const Ref_s00b2dac0* val); // 0xaea5d0
     void push_back(const Ref_s00b2dac0& r) { if (e < c) { new (e) Ref_s00b2dac0(r); ++e; } else DoInsertValue(e, &r); }
     unsigned size() const { return (unsigned)(e - b); }
     void erase(Ref_s00b2dac0* first, Ref_s00b2dac0* last) {
@@ -4882,7 +5519,7 @@ extern "C" __forceinline Node_s00b2dac0* RBTreeIncrement_s00b2dac0(Node_s00b2dac
 extern "C" __forceinline void RBTreeErase_s00b2dac0(Node_s00b2dac0* n, NodeBase_s00b2dac0* anchor); // 0x921880
 extern "C" __forceinline void RBTreeInsert_s00b2dac0(Node_s00b2dac0* n, Node_s00b2dac0* parent, NodeBase_s00b2dac0* anchor, bool left); // 0x9216a0
 
-} using namespace ::s00b2dac0; struct PairTreeOps {
+} using namespace ::s00b2dac0; struct PairTreeOps { void* Find(void*, const unsigned int*);
     unsigned cmp;
     NodeBase_s00b2dac0 anchor;
     unsigned size;
@@ -4901,13 +5538,13 @@ struct cGameNounManager_s00b2_30b0 {
     cNoun_s00b2_30b0* Create(unsigned noun, unsigned kind, unsigned z, const cSPVector3* pos, const Quat_s00b2dac0* q); // 0xb23650
     __forceinline void RemoveNoun(void* noun); // 0xb225d0
 };
-extern "C" void OrthogonalVector_s00b2dac0(cSPVector3* out, const cSPVector3* in); // 0x6985b0
-extern "C" Quat_s00b2dac0* QuaternionFromFacingAndUp_s00b2dac0(Quat_s00b2dac0* out, const cSPVector3* facing, const cSPVector3* up); // 0x69b600
+__forceinline void OrthogonalVector_s00b2dac0(cSPVector3* out, const cSPVector3* in); // 0x6985b0
+__forceinline Quat_s00b2dac0* QuaternionFromFacingAndUp_s00b2dac0(Quat_s00b2dac0* out, const cSPVector3* facing, const cSPVector3* up); // 0x69b600
 extern "C" void SortByDistance_s00b2dac0(Ref_s00b2dac0* b, Ref_s00b2dac0* e, cSPVector3 cam); // 0xb2d3a0
 
 static inline void* VCall0_s00b2dac0(void* o, int off) { return ((void* (__thiscall *)(void*))((void***)o)[off / 4])(o); }
 
-extern cSPVector3 g_defaultCam_s00b2dac0; // 0x167e0a0
+extern cSPVector3 g_167e0a0; // 0x167e0a0
 extern int g_maxEntries_s00b2dac0; // 0x1568cf0
 
 struct Rec_s00b2dac0 { unsigned short a, b; float f[4]; cSPVector3 v0, v1, v2; char pad[0x4c - 0x38]; };
@@ -4939,7 +5576,7 @@ void SpawnMgr_s00b2dac0::Spawn(int type, int perRec, unsigned __int64 key, const
         if (t.p->type == type) { vec.push_back(t); ++vecCount; }
     }
 
-    cSPVector3 cam = g_defaultCam_s00b2dac0;
+    cSPVector3 cam = g_167e0a0;
     cSPVector3 camExtra;
     SP::cViewer* viewer = (SP::cViewer*)VCall0_s00b2dac0(VCall0_s00b2dac0(SP::App(), 0x50), 0x1c);
     if (viewer) viewer->GetCameraLocationInfo(&cam, &camExtra, 0, 0);
@@ -5057,8 +5694,8 @@ struct CityRecList_s00b2dac0 {
     char mKey7C[0xc];
     int mState88;
     __forceinline unsigned GetScriptId(); // 0xb72320
-    void* FUN_00b73e70(); // 0xb73e70
-    void SetFlag(bool on); // 0xb73de0
+    __forceinline void* FUN_00b73e70(); // 0xb73e70
+    __forceinline void SetFlag(bool on); // 0xb73de0
     void FUN_00b73f30(float f, CityRec_s00b2dac0* rec); // 0xb73f30
 }; } namespace s00b2dac0 { using ::SP::cGameModeManager;
 struct CityMapNode_s00b2dac0 {
@@ -5079,18 +5716,13 @@ struct Props_s00b2dac0 {
 };
 
 extern float g_layerScale_s00b2dac0; // 0x13f781c
-extern "C" void TryGetUIntProperty_s00b2dac0(Props_s00b2dac0* p, unsigned id, unsigned* out); // 0x410370
+} extern "C" bool TryGetUIntProperty(struct IPropertyMap* map, unsigned int key, unsigned int* out); namespace s00b2dac0 {   // 0x410370
 
 static inline void* GetViewer_s00b2dac0() {
     void* app = VCall0_s00b2dac0(SP::App(), 0x50);
     return app ? VCall0_s00b2dac0(app, 0x1c) : 0;
 }
-} using namespace ::s00b2dac0; struct ObstacleMgr {
-    void* FindById(unsigned a, unsigned b, unsigned c); // 0xb74e90
-    void Remove(void* o); // 0xb74ef0
-    void Query(const float* pos, PointerVec* out, unsigned kind, float height, char flag, const float* extra); // 0xb79c30
-    unsigned __int64 Fn_00b72410(unsigned hi, unsigned lo); // 0xb72410
-}; namespace s00b2dac0 { using ::ObstacleMgr;
+} using namespace ::s00b2dac0; namespace s00b2dac0 { using ::ObstacleMgr;
 struct cSPTransform_s00e7_2430 {
     unsigned short hit, bump;
     char pad04[0x0c];
@@ -5102,7 +5734,6 @@ struct cSPTransform_s00e7_2430 {
 
 class cCityDisplayStrategy_s00b2dac0 {
 public:
-    void DrawLayer(); // 0x00b2dac0
     void FUN_00b2e830(); // 0x00b2e830
     __forceinline ObstacleMgr* GetObstacleMgr(); // 0x00b3d3c0
     cSPVector3* FUN_00b2a790(cSPVector3* out); // 0x00b2a790
@@ -5118,121 +5749,7 @@ public:
     CityMap_s00b2dac0 mMap;
 };
 
-// @ 0x00b2dac0
-void cCityDisplayStrategy_s00b2dac0::DrawLayer() {
-    if ((mState20 & 1) == 0) return;
-    float height = g_layerScale_s00b2dac0;
-    EA::Variant* desc;
-    Props_s00b2dac0* props = ((Props_s00b2dac0*)SP::sAppProperties);
-    if (props != 0 && props->GetProperty(0x2979cd6, &desc) && desc->mTypeId == 0xd)
-        height = *desc->GetFloat();
-    float x = g_defaultCam_s00b2dac0.x;
-    float y = g_defaultCam_s00b2dac0.y;
-    float z = g_defaultCam_s00b2dac0.z;
-    cSPVector3 scratch, dir;
-    if (((void*)::SP::GetCurrentGameMode()) == (void*)0x1654c05) {
-        const cSPVector3* p = FUN_00b2a790(&scratch);
-        x = p->x; y = p->y; z = p->z;
-        height = 21.0f;
-    } else if ((::SP::GetCurrentGameMode()) == 0x1654c01) {
-        void* avatar = (::SP::NounManager()->GetAvatar());
-        if (avatar == 0) {
-            SP::cViewer* viewer = (SP::cViewer*)GetViewer_s00b2dac0();
-            if (viewer != 0) {
-                cSPVector3 cam;
-                viewer->GetCameraLocationInfo(&cam, &scratch, 0, 0);
-                x = cam.x; y = cam.y; z = cam.z;
-            }
-        } else {
-            avatar = (::SP::NounManager()->GetAvatar());
-            const cSPVector3* planet = (const cSPVector3*)VCall0_s00b2dac0((char*)avatar + 0xc0, 0x2c);
-            const cSPVector3* p = ((s00b2dac0::PlanetModelT_s00b2dac0*)::SP::PlanetModel())->DirectionToSurfacePosition(&scratch, planet);
-            x = p->x; y = p->y; z = p->z;
-        }
-    } else {
-        SP::cViewer* viewer = (SP::cViewer*)GetViewer_s00b2dac0();
-        if (viewer != 0) {
-            cSPVector3 cam;
-            viewer->GetCameraLocationInfo(&cam, &scratch, 0, 0);
-            const cSPVector3* d = Vector3_Normalize(&dir, &scratch);
-            x = cam.x + d->x * 24.0f;
-            y = cam.y + d->y * 24.0f;
-            z = cam.z + d->z * 24.0f;
-            height = 15.0f;
-        }
-    }
-    if (x == g_defaultCam_s00b2dac0.x && y == g_defaultCam_s00b2dac0.y && z == g_defaultCam_s00b2dac0.z)
-        return;
-    if (((Props_s00b2dac0*)SP::sAppProperties) != 0)
-        TryGetUIntProperty_s00b2dac0(((Props_s00b2dac0*)SP::sAppProperties), 0x28bd2fd, &mMax154);
-
-    int ids[262];
-    PointerVec vec;
-    vec.begin = ids + 1;
-    vec.end = vec.begin;
-    vec.cap = ids + 262;
-    ids[0] = 0;
-    float pos[3];
-    pos[0] = x; pos[1] = y; pos[2] = z;
-    GetObstacleMgr()->Query(pos, &vec, 7, height, 1, 0);
-    int n = (int)(vec.end - vec.begin);
-    int* cut = vec.begin + ((n <= (int)mMax154) ? n : (int)mMax154);
-    memcpy(cut, vec.end, 0);
-    vec.end = cut;
-
-    CityRec_s00b2dac0* rec = mEntries.mBegin;
-    while (rec != mEntries.mEnd) {
-        CityMapNode_s00b2dac0* stop = (CityMapNode_s00b2dac0*)&mMap;
-        CityMapNode_s00b2dac0* node = mMap.mHead;
-        while (node != stop && node->mNoun != (cGameModeManager*)rec->mNoun)
-            node = node->mNext;
-        if (node == stop || rec->mNoun == 0) {
-            int id = (int)GetObstacleMgr()->FindById(rec->m8, rec->mC, rec->m0);
-            int* p = vec.begin;
-            while (p != vec.end && *p != id) ++p;
-            if (p != vec.end) {
-                memcpy(p, p + 1, (char*)vec.end - (char*)(p + 1));
-                --vec.end;
-                rec = (CityRec_s00b2dac0*)((char*)rec + 0x18);
-                continue;
-            }
-            FUN_00b2a6f0(rec);
-            rec = mEntries.erase(rec);
-        } else {
-            rec = (CityRec_s00b2dac0*)((char*)rec + 0x18);
-        }
-    }
-
-    unsigned i = 0;
-    while (i < (unsigned)(vec.end - vec.begin)) {
-        if ((int)mMax154 <= (int)(((char*)mEntries.mEnd - (char*)mEntries.mBegin) / 0x18)) break;
-        cGameModeManager* noun = (cGameModeManager*)vec.begin[i];
-        if (noun != 0 && noun->mState88 < 3) {
-            cSPTransform_s00e7_2430 layer;
-            layer.Init((int)noun->FUN_00b73e70());
-            if ((noun->mFlags34 & 4) != 0) { ++layer.bump; layer.bumpFlag = 1.0f; }
-            const void* prof = SP::GetSpeciesManagerInstance()->GetPlantProfile((const EA::ResourceMan::Key &)noun->mKey7C);
-            if (prof != 0) {
-                cSPVector3 npos;
-                npos.x = noun->m38; npos.y = noun->m3C; npos.z = noun->m40;
-                void* hit = FUN_00b2b430(npos, 8, prof, noun->mKey7C, &layer.hit);
-                if (hit != 0) {
-                    unsigned script = noun->GetScriptId();
-                    unsigned __int64 key = GetObstacleMgr()->Fn_00b72410(script, (unsigned)noun->m50);
-                    CityRec_s00b2dac0 entry;
-                    entry.Construct((unsigned)noun->m5C, (unsigned)key, (unsigned)(key >> 32), hit);
-                    mEntries.push(entry);
-                    noun->SetFlag(true);
-                    noun->FUN_00b73f30(noun->m68, &entry);
-                    entry.Destroy();
-                }
-            }
-        }
-        ++i;
-    }
-    if (vec.begin != 0 && vec.begin[-1] != 0)
-        op_del_arr_s00b2dac0(vec.begin);
-}
+// 0x00b2dac0 s00b2a8d0::cGamePlantManager::UpdatePlantsNearby: SPGonzago/_at_00b2dac0.cpp
 
 namespace port_00b2e830 {
 struct Object { virtual int AddRef(); virtual int Release(); };
@@ -5298,7 +5815,7 @@ struct NounList {
         mNode.mpPrev = &mNode;
     }
 };
-ObstacleMgr* ObstacleManager();                                   // 0x00b3d3c0
+__forceinline ObstacleMgr* ObstacleManager();                                   // 0x00b3d3c0
 struct CityDisplay {
     char         mPad00[0x15c];
     RecordVector mRecords;          // +0x15c
@@ -5327,6 +5844,7 @@ void CityDisplay::Clear()
 }  // namespace s00b2dac0
 
 // Globals this file owns
+__forceinline void ClearCityDisplay_00b2e830(void* display) { reinterpret_cast<::s00b2dac0::port_00b2e830::CityDisplay*>(display)->Clear(); }
 namespace s00b25c30 {
 const char g_herdEffectsFactoryName[] = "SP_Simulator/cHerdEffects__DEPRECATED/COM";   // 0x0145fa6c
 }
@@ -5345,7 +5863,7 @@ int g167e09c;   // 0x0167e09c
 namespace s00b2dac0 {
 float g_layerScale_s00b2dac0 = 4.5f;   // 0x013f781c
 int g_maxEntries_s00b2dac0 = 60;   // 0x01568cf0
-cSPVector3 g_defaultCam_s00b2dac0;   // 0x0167e0a0
+cSPVector3 g_167e0a0;   // 0x0167e0a0
 }
 
 // Forwarders: the names used above, resolved to the definitions.
@@ -5354,7 +5872,6 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/EditorBaseHelpers.h"
-struct WStr_s0042_92a0 { void AllocateSelf(unsigned int); };          // defined in SPGonzago/SPCinematicManager.cpp
 struct Elem24Vec { void DestroyStorage(); };                          // defined in SPGonzago/MoreSmallFunctions.cpp
 struct list_0075f3f0 { void clear_0075f3f0(); };                      // defined in SPEngine/SmallFunctions.cpp
 struct cGameData_s00b1_8460 { void* AsInterface(unsigned int) const; };   // defined in SPGonzago/SmallFunctions.cpp
@@ -5372,8 +5889,8 @@ namespace s00b26fb0 { __forceinline void SavedGameString::RangeInitialize(const 
 namespace s00b26fb0 { __forceinline void operator_delete__(void* a) { ::operator delete[](a); } }
 namespace s00b27ee0 { __forceinline void WStr::AllocateSelf(int32_t a) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(a); } }
 namespace s00b27ee0 { __forceinline void GameModeSave::GetPath(WStr* a) { reinterpret_cast<::s00b26fb0::SavedGamePath*>(this)->GetSavedGamePath(reinterpret_cast<::s00b26fb0::SavedGameString*>(a)); } }
-namespace s00b27ee0 { __forceinline void WString_00b27ee0::AllocateSelf(int32_t a) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(a); } }
-namespace s00b27ee0 { __forceinline void WString_00b27ee0::RangeInitialize(const wchar_t* a) { reinterpret_cast<cWString*>(this)->RangeInitialize(a); } }
+__forceinline void WString::AllocateSelf(unsigned a) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(a); }
+__forceinline void WString::RangeInitialize(const wchar_t* a) { reinterpret_cast<cWString*>(this)->RangeInitialize(a); }
 namespace s00b28da0 { __forceinline void __cdecl FUN_00f47380(void* a) { ::operator delete[](a); } }
 namespace s00b28da0 { __forceinline void __cdecl FUN_00f47380v(void* a) { ::operator delete[](a); } }
 namespace s00b28da0 { __forceinline StarMgrSave* __cdecl StarManagerSave() { return reinterpret_cast<StarMgrSave*>(::SP::StarManager()); } }
@@ -5392,11 +5909,10 @@ namespace s00b2c980 { __forceinline void PropertyValue::listErase() { reinterpre
 namespace s00b2c980 { __forceinline void PropertyValue::nukeStr(void* a) { reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(reinterpret_cast<::eastl::rbtree_node_base*>(a)); } }
 namespace s00b2c980 { namespace port_00b2ca80 { __forceinline NodeBase* __cdecl RBTreeIncrement(const NodeBase* a) { return reinterpret_cast<NodeBase*>(::RBTreeIncrement((::RBNode*)a)); } } }
 namespace s00b2c980 { namespace port_00b2ca80 { __forceinline void __cdecl RBTreeErase(NodeBase* a, NodeBase* b) { ::eastl::RBTreeErase(reinterpret_cast<::eastl::rbtree_node_base*>(a), reinterpret_cast<::eastl::rbtree_node_base*>(b)); } } }
-namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, reinterpret_cast<int>(b)); } }
+namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, (bool&)b); } }
 namespace s00b2c980 { __forceinline void NounOwner::ResetNouns() { reinterpret_cast<::s00b2c980::SpaceTool*>(this)->FUN_00b2d0f0(); } }
 namespace s00b2f870 { __forceinline void* SpaceTool::FUN_00b18460(void* a) { return reinterpret_cast<cGameData_s00b1_8460*>(this)->AsInterface(reinterpret_cast<unsigned int>(a)); } }
 namespace s00b2f870 { __forceinline void SpaceTool::FUN_00b184c0() { reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->DtorBody(); } }
-namespace s00b2e940 { __forceinline void CursorMap_s00b2e940::EraseKey(void* a) { reinterpret_cast<::s00b2a8d0::cEventTree_s00b2a8d0*>(this)->EraseKey(reinterpret_cast<unsigned int*>(a)); } }
 namespace s00b2e940 { __forceinline void PropertyValue::e830() { reinterpret_cast<::s00b2dac0::cCityDisplayStrategy_s00b2dac0*>(this)->FUN_00b2e830(); } }
 namespace s00b2e940 { __forceinline void PropertyValue::bb90() { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2bb90(); } }
 namespace s00b2e940 { __forceinline void PropertyValue::bbe0() { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2bbe0(); } }
@@ -5417,3 +5933,122 @@ namespace s00b2dac0 { __forceinline void CityRec_s00b2dac0::Destroy() { reinterp
 namespace SP { __forceinline unsigned cGameModeManager::GetScriptId() { return reinterpret_cast<::cGameModeManager*>(this)->GetScriptId(); } }
 namespace s00b2dac0 { __forceinline ObstacleMgr* cCityDisplayStrategy_s00b2dac0::GetObstacleMgr() { return reinterpret_cast<ObstacleMgr*>(::SP::ObstacleManager()); } }
 namespace s00b2dac0 { __forceinline void cCityDisplayStrategy_s00b2dac0::FUN_00b2a6f0(CityRec_s00b2dac0* a) { ::s00b29820::FUN_00b2a6f0(reinterpret_cast<::s00b29820::SgEntry*>(a)); } }
+
+// Declarations of the definitions the forwarders below call.
+#include "eastl/string.h"
+#include "EA/ResourceMan/Key.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "SP/SpeciesManagerTypes.h"
+#include "SP/cVarListSerializer.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3f;
+namespace EA { template <class T> class AutoRefCount; namespace COM { class IUnknown32; } }
+struct CopyImpl { static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(EA::AutoRefCount<EA::COM::IUnknown32> const*, EA::AutoRefCount<EA::COM::IUnknown32> const*, EA::AutoRefCount<EA::COM::IUnknown32>*); };  // UTFSpore_Win32/ealog_imp.cpp
+struct RwQuaternion;
+namespace SP { RwVector3f* FindOrthoVector(RwVector3f*, RwVector3f const&); }                 // SPEngine/SPMathUtilities.cpp
+extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion*, RwVector3f const&, RwVector3f const&);
+extern "C" void* TextureManager_0067ddc0();                                                  // SPEngine/SPAccessor.cpp
+namespace mig_00674640 { void __fastcall FUN_00675590(char*); }                               // SPEngine/_at_00670000.cpp
+struct cSPTransform_s00e7_2430 { int copyFrom(int); };                                        // SPBake/_at_00400000.cpp
+void __fastcall FreeArrayBlock(void**);                                                      // SPEngine/SPGraphicsStaticBufferDraw.cpp
+class cNoun_s00b2_30b0;
+struct cGameNounManager_s00b2_30b0 { ::cNoun_s00b2_30b0* FUN_00b23650(void*, void*, void*, void*, void*); };
+unsigned __int64 __stdcall Fn_00b72410(unsigned int, unsigned int);
+class cGonzagoSubsystem { public: cGonzagoSubsystem(); };                                     // SPGonzago/SPGonzagoSubsystem.cpp
+struct RBTreeHead { void* FindRaw(void**, unsigned int*); };                                  // SPCreatureAnim/SPCreatureAnimManager.cpp
+struct T_00affd00;
+T_00affd00* FUN_00affd00(T_00affd00*, T_00affd00*, T_00affd00*);                               // SPGonzago/SmallFunctions3.cpp
+extern "C" void __fastcall FUN_00aea5d0(char*, int, int, int);                                // SPGonzago/_at_00ae0000.cpp
+namespace s00b2dac0 { __forceinline Ref_s00b2dac0* eastl_copy_impl_s00b2dac0(Ref_s00b2dac0* first, Ref_s00b2dac0* last, Ref_s00b2dac0* dest) { typedef ::EA::AutoRefCount< ::EA::COM::IUnknown32> Ref; return reinterpret_cast<Ref_s00b2dac0*>(::CopyImpl::do_copy(reinterpret_cast<const Ref*>(first), reinterpret_cast<const Ref*>(last), reinterpret_cast<Ref*>(dest))); } }
+namespace s00b2dac0 { __forceinline void OrthogonalVector_s00b2dac0(cSPVector3* out, const cSPVector3* in) { ::SP::FindOrthoVector(reinterpret_cast<RwVector3f*>(out), *reinterpret_cast<const RwVector3f*>(in)); } }
+namespace s00b2dac0 { __forceinline Quat_s00b2dac0* QuaternionFromFacingAndUp_s00b2dac0(Quat_s00b2dac0* out, const cSPVector3* facing, const cSPVector3* up) { return reinterpret_cast<Quat_s00b2dac0*>(::QuaternionFromFacingAndUp_0069b600(reinterpret_cast<RwQuaternion*>(out), *reinterpret_cast<const RwVector3f*>(facing), *reinterpret_cast<const RwVector3f*>(up))); } }
+namespace SP { namespace Achievements { extern "C" void* GetController_00675250(); __forceinline void* GetController() { return GetController_00675250(); } } }
+namespace s00b2f870 { __forceinline void* __cdecl FUN_0067ddc0() { return ::TextureManager_0067ddc0(); } }
+namespace s00b2e940 { __forceinline void* __cdecl FUN_0067ddc0() { return ::TextureManager_0067ddc0(); } }
+namespace s00b2c980 { __forceinline void* __cdecl RBTreeIncrement(void* a) { return ::RBTreeIncrement(reinterpret_cast< ::RBNode*>(a)); } }
+namespace s00b2e940 { __forceinline void* __cdecl RBTreeIncrement(void* a) { return ::RBTreeIncrement(reinterpret_cast< ::RBNode*>(a)); } }
+template<> __declspec(noalias) eastl::basic_string<wchar_t, eastl::allocator>& eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t*, const wchar_t*);   // SPGonzago/SPCinematicManager.cpp
+namespace s00b26fb0 { __forceinline void SavedGameWString::Assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); } }
+namespace s00b27ee0 { __forceinline void WStr::Assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); } }
+__forceinline void WString::Assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); }
+namespace s00b28da0 { __forceinline void WideStr::assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); } }
+namespace s00b2e940 { __forceinline void* PropertyValue::GetPlantProfile(void* key) { return reinterpret_cast< ::SP::cSPEditorSpeciesManager_s004d_f2d0*>(this)->GetPlantProfile(*static_cast<const ::EA::ResourceMan::Key*>(key)); } }
+namespace SP { __forceinline const cSpeciesProfile* cSPEditorSpeciesManager::GetPlantProfile(const ::EA::ResourceMan::Key& key) { return reinterpret_cast<const cSpeciesProfile*>(reinterpret_cast<cSPEditorSpeciesManager_s004d_f2d0*>(this)->GetPlantProfile(key)); } }
+namespace s00b26fb0 { __forceinline void LsAchievements::Reset() { ::mig_00674640::FUN_00675590(reinterpret_cast<char*>(this)); } }
+namespace s00b2dac0 { __forceinline int cSPTransform_s00e7_2430::Init(int a) { return reinterpret_cast< ::cSPTransform_s00e7_2430*>(this)->copyFrom(a); } }
+namespace s00b25c30 { __forceinline cVarListSerializer_s00b20000::cVarListSerializer_s00b20000(void* object, const char* fields, int signature) { reinterpret_cast< ::SP::cVarListSerializer*>(this)->cVarListSerializer::cVarListSerializer(object, reinterpret_cast< ::SP::cDataSerializerGeneric*>(const_cast<char*>(fields)), signature); } }
+namespace s00b25c30 { __forceinline bool cVarListSerializer_s00b20000::Serialize(cOutStream* stream) { return reinterpret_cast< ::SP::cVarListSerializer*>(this)->Serialize(*reinterpret_cast< ::SP::cIObjectDatabaseOStream*>(stream)); } }
+namespace s00b2e940 { template<> __forceinline void FixedVec<void*, 256>::Release() { ::FreeArrayBlock(reinterpret_cast<void**>(this)); } }
+namespace s00b2dac0 { namespace port_00b2e830 { __forceinline ObstacleMgr* ObstacleManager() { return reinterpret_cast<ObstacleMgr*>(::SP::ObstacleManager()); } } }
+namespace s00b26a10 { __forceinline int C_00b3d340::GamePersistenceManager() { return reinterpret_cast<int>(::SP::GamePersistenceManager()); } }
+namespace s00b2e940 { __forceinline void* __cdecl FUN_00b3d320() { return ::SP::GameModeManager(); } }
+namespace s00b2e940 { __forceinline void* __cdecl FUN_00b3d420() { return ::SP::PlantSpeciesManager(); } }
+namespace s00b29820 { __forceinline void cGridEntryOwner::SetActive(bool a) { reinterpret_cast< ::cGridEntryOwner*>(this)->SetActive(a); } }
+namespace s00b2e940 { __forceinline void PropertyValue::b725e0(int a) { reinterpret_cast< ::cGridEntryOwner*>(this)->SetActive(a != 0); } }
+__forceinline unsigned __int64 ObstacleMgr::Fn_00b72410(unsigned hi, unsigned lo) { return ::Fn_00b72410(hi, lo); }
+namespace s00b2e940 { __forceinline void* PropertyValue::FUN_00b1daf0(int a, int b) { return reinterpret_cast<void*>(reinterpret_cast< ::TerrainMgr*>(this)->Fn1(a, b != 0)); } }
+namespace s00b28da0 { __forceinline uint8_t GameModeSaveT::FUN_00b282e0() { return reinterpret_cast< ::s00b27ee0::GameModeSave*>(this)->FUN_00b282e0(); } }
+namespace s00b28da0 { __forceinline uint8_t GameModeSaveT::FUN_00b28750() { return reinterpret_cast< ::s00b27ee0::GameModeSave*>(this)->FUN_00b28750(); } }
+namespace s00b28da0 { __forceinline void SaveBootstrapT::FUN_00b28ec0(const wchar_t* name, uint8_t flag) { typedef void (__thiscall* Bootstrap)(void*, const wchar_t*, uint8_t); (reinterpret_cast<Bootstrap>(::s00b28da0::FUN_00b28ec0))(this, name, flag); } }
+namespace s00b2c980 { __forceinline void PropertyValue::gonzagoCtor() { reinterpret_cast< ::cGonzagoSubsystem*>(this)->cGonzagoSubsystem::cGonzagoSubsystem(); } }
+namespace s00b2dac0 { __forceinline cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::Create(unsigned a, unsigned b, unsigned c, const cSPVector3* pos, const Quat_s00b2dac0* q) { return reinterpret_cast<cNoun_s00b2_30b0*>(reinterpret_cast< ::cGameNounManager_s00b2_30b0*>(this)->FUN_00b23650(reinterpret_cast<void*>(a), reinterpret_cast<void*>(b), reinterpret_cast<void*>(c), const_cast<cSPVector3*>(pos), const_cast<Quat_s00b2dac0*>(q))); } }
+__forceinline void PairTreeOps::EqualRange(s00b2dac0::NodeRange_s00b2dac0* out, const unsigned __int64* key) { Find(out, reinterpret_cast<const unsigned int*>(key)); }
+namespace s00b2a8d0 { __forceinline int RBTreeHead::FindRaw(unsigned int node, unsigned int key) { return reinterpret_cast<int>(reinterpret_cast< ::RBTreeHead*>(this)->FindRaw(reinterpret_cast<void**>(node), reinterpret_cast<unsigned int*>(key))); } }
+namespace s00b2e940 { __forceinline void SpaceTool::FUN_00b2d7c0(unsigned a, unsigned b, void* param) { ::s00b2c980::NounKey key = { a, b }; reinterpret_cast< ::s00b2c980::NounOwner*>(this)->EraseNouns(key, param); } }
+namespace s00b2e940 { __forceinline void Xdac0::FUN_00b2dac0() { reinterpret_cast< ::s00b2a8d0::cGamePlantManager*>(this)->UpdatePlantsNearby(); } }
+namespace s00b2dac0 { __forceinline void cCityDisplayStrategy_s00b2dac0::FUN_00b2e830() { reinterpret_cast<port_00b2e830::CityDisplay*>(this)->Clear(); } }
+namespace s00b2a8d0 { __forceinline void* __cdecl FUN_00b2a3b0(void* a, void* b, void* c) { typedef ::s00b29820::SgElement24 Element; return ::s00b29820::FUN_00b2a3b0(static_cast<Element*>(a), static_cast<Element*>(b), static_cast<Element*>(c)); } }
+struct il2c_R;
+il2c_R __stdcall FUN_00b2a790();   // 0x00b2a790 (_at_00b2a790.cpp)
+namespace s00b2dac0 { __forceinline cSPVector3* cCityDisplayStrategy_s00b2dac0::FUN_00b2a790(cSPVector3* out) { typedef cSPVector3* (__stdcall* GetPoint)(cSPVector3*); return (reinterpret_cast<GetPoint>(&::FUN_00b2a790))(out); } }
+namespace s00b2e940 { __forceinline void PropertyValue::b090(int keep) { reinterpret_cast< ::s00b2a8d0::port_00b2b090::NounList*>(this)->RemoveNouns(keep != 0); } }
+namespace s00b2dac0 { namespace port_00b2e830 { __forceinline Record* CopyRecords(Record* first, Record* last, Record* dest) { typedef ::s00b2a8d0::cAbilityRecord_s00b2a8d0 R; return reinterpret_cast<Record*>(::s00b2a8d0::AssignRange(reinterpret_cast<R*>(first), reinterpret_cast<R*>(last), reinterpret_cast<R*>(dest))); } } }
+namespace s00b2c980 { __forceinline void __cdecl FUN_00b2ba70(void* first, void* last, void* dest) { typedef ::s00b2a8d0::DistributionRecord_s00b2b8a0 R; ::s00b2a8d0::CopyDistributionRecordsBackward_s00b2ba70(static_cast<R*>(first), static_cast<R*>(last), static_cast<R*>(dest)); } }
+namespace s00b2b8a0 { __forceinline void __cdecl FUN_00b2bf90_b2c830(void* self, void* out, void* key, void* extra) { typedef void (__thiscall* Insert)(void*, void*, void*, void*); (reinterpret_cast<Insert>(::s00b2a8d0::FUN_00b2bf90))(self, out, key, extra); } }
+namespace s00b2dac0 { __forceinline void PVec_s00b2dac0::DoInsertValue(Ref_s00b2dac0* pos, const Ref_s00b2dac0* val) { typedef void (__thiscall* Insert)(void*, Ref_s00b2dac0*, const Ref_s00b2dac0*); (reinterpret_cast<Insert>(::FUN_00aea5d0))(this, pos, val); } }
+namespace s00b2a8d0 { __forceinline void __cdecl FUN_00affd00(char* first, char* last, char* dest) { ::FUN_00affd00(reinterpret_cast<T_00affd00*>(first), reinterpret_cast<T_00affd00*>(last), reinterpret_cast<T_00affd00*>(dest)); } }
+struct RCObj;
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);                                   // SPGonzago/_at_00ac0000.cpp
+extern "C" void UninitCopyRefs_00829110();                                                   // Spui/SPUIHelpers.cpp (called through its retail signature)
+namespace s00b2a8d0 { __forceinline void __cdecl PoolCopyBackward_s00b2b8a0(PoolRef_s00b2b8a0* first, PoolRef_s00b2b8a0* last, PoolRef_s00b2b8a0* destEnd) { ::FUN_00ac97a0(reinterpret_cast<RCObj**>(first), reinterpret_cast<RCObj**>(last), reinterpret_cast<RCObj**>(destEnd)); } }
+namespace s00b2a8d0 { __forceinline PoolIter_s00b2b8a0 __cdecl PoolUninitCopy_s00b2b8a0(const PoolRef_s00b2b8a0* first, const PoolRef_s00b2b8a0* last, PoolRef_s00b2b8a0* dest, PoolTag_s00b2b8a0 tag) { typedef PoolIter_s00b2b8a0 (__cdecl* Copy)(const PoolRef_s00b2b8a0*, const PoolRef_s00b2b8a0*, PoolRef_s00b2b8a0*, PoolTag_s00b2b8a0); return (reinterpret_cast<Copy>(::UninitCopyRefs_00829110))(first, last, dest, tag); } }
+namespace s00b2a8d0 { __forceinline void __cdecl PoolFillN_s00b2b8a0(PoolRef_s00b2b8a0* dest, unsigned n, const PoolRef_s00b2b8a0* value, PoolTag_s00b2b8a0 tag) { typedef void (__cdecl* Fill)(PoolRef_s00b2b8a0*, unsigned, const PoolRef_s00b2b8a0*, PoolTag_s00b2b8a0); (reinterpret_cast<Fill>(::s00b2a8d0::CopyAddRef))(dest, n, value, tag); } }
+
+// Forwarders to the definitions of the obstacle, allocator and other retail functions above.
+struct cSim_s00bb_9ad0 { void FUN_00bb9ad0(int); };                                   // SPGonzago/SmallFunctions.cpp
+struct SimVec12 { SimVec12* Ctor(int, void const*); };                                // SPTerrain/SPTerrainMap.cpp
+struct SpaceToolData_s0104_cd50 { bool HasFlag(); };                                  // SPGonzago/SmallFunctions.cpp
+extern "C" void __fastcall FUN_00c8a420(void*);                                       // SPGonzago/SPSpatialObject.cpp
+extern "C" unsigned FUN_010212f0();                                                   // SPGonzago/MoreSmallFunctions.cpp
+unsigned int __fastcall FUN_00f62b70(int*);                                           // SPTerrain/_at_00f60000.cpp
+void* __fastcall GetTransform(int);                                                   // SPGonzago/_at_00b70000.cpp
+void FUN_00ea0350(void**, void**, void**);                                            // SPGonzago/SPAudioCityMusicEditor.cpp
+namespace SP { void* GetActivePlanet(); }                                             // SPGonzago/SPSpaceBackgroundSim.cpp
+namespace s00b29820 { __forceinline void* SgObstacleMgr::FindById(uint32_t a, uint32_t b, uint32_t c) { return reinterpret_cast<void*>(reinterpret_cast< ::ObstacleMgr*>(this)->FindById(reinterpret_cast<unsigned int*>(a), b, c)); } }
+namespace s00b29820 { __forceinline SgPlanet* __cdecl FUN_01021260() { return static_cast<SgPlanet*>(::SP::GetActivePlanet()); } }
+namespace s00b29820 { __forceinline bool SgTool::FUN_0104cd50() { return reinterpret_cast< ::SpaceToolData_s0104_cd50*>(this)->HasFlag(); } }
+namespace s00b2c980 { __forceinline void* PropertyValue::b74e90(void* a, void* b, void* c) { return reinterpret_cast<void*>(reinterpret_cast< ::ObstacleMgr*>(this)->FindById(static_cast<unsigned int*>(a), reinterpret_cast<int>(b), reinterpret_cast<int>(c))); } }
+namespace s00b2e940 { __forceinline void PropertyValue::b73de0(int a) { reinterpret_cast< ::cObstacle*>(this)->SetFlag(a != 0); } }
+namespace s00b2e940 { __forceinline void* PropertyValue::b74e90(int a, int b, int c) { return reinterpret_cast<void*>(reinterpret_cast< ::ObstacleMgr*>(this)->FindById(reinterpret_cast<unsigned int*>(a), b, c)); } }
+namespace SP { __forceinline void* cGameModeManager::FUN_00b73e70() { return ::GetTransform(reinterpret_cast<int>(this)); } }
+namespace SP { __forceinline void cGameModeManager::SetFlag(bool a) { reinterpret_cast< ::cObstacle*>(this)->SetFlag(a); } }
+__forceinline void* ObstacleMgr::FindById(unsigned a, unsigned b, unsigned c) { return reinterpret_cast<void*>(FindById(reinterpret_cast<unsigned int*>(a), b, c)); }
+extern "C" __forceinline void __cdecl operator_delete__(void* p) { ::operator delete[](p); }
+extern "C" __forceinline void __cdecl EastlDelete(void* p) { ::operator delete[](p); }
+extern "C" __forceinline void __cdecl op_del_arr_s00b2dac0(void* p) { ::operator delete[](p); }
+extern "C" __forceinline void __cdecl operator_delete(void* p) { ::operator delete[](p); }
+extern "C" __forceinline void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line) { return ::operator new[](size, name, flags, static_cast<unsigned int>(align), file, line); }
+extern "C" __forceinline void* __cdecl op_new_s00b2dac0(unsigned int size, const char* name, int flags, int align, const char* file, int line) { return ::operator new[](size, name, flags, static_cast<unsigned int>(align), file, line); }
+namespace s00b28da0 { __forceinline void* __cdecl FUN_00f473a0(uint32_t size, const char* name, uint32_t flags, uint32_t align, uint32_t file, uint32_t line) { return ::operator new[](size, name, flags, align, reinterpret_cast<const char*>(file), line); } }
+namespace s00b28da0 { __forceinline void* __cdecl FUN_010212f0() { return reinterpret_cast<void*>(::FUN_010212f0()); } }
+namespace s00b28da0 { __forceinline void PlanetsSelT::FUN_00bb9ad0(uint32_t a) { reinterpret_cast< ::cSim_s00bb_9ad0*>(this)->FUN_00bb9ad0(a); } }
+namespace s00b27ee0 { __forceinline void StarManager::FUN_00bb5640(const void* a) { typedef ::n00bb4f30::port_00bb5640::Item Item; reinterpret_cast< ::n00bb4f30::port_00bb5640::StarManager*>(this)->UnlinkStar(static_cast<const Item*>(a)); } }
+extern "C" __forceinline void* __cdecl FUN_00f48aa0() { return ::SP::ActiveTerrainSphere(); }
+extern "C" __forceinline void* __cdecl FUN_01021260() { return ::SP::GetActivePlanet(); }
+extern "C" __forceinline void* __cdecl FUN_00f62b70(void* out) { return reinterpret_cast<void*>(::FUN_00f62b70(static_cast<int*>(out))); }
+namespace s00b2a8d0 { __forceinline void __cdecl FUN_00ea0350(PoolRef_s00b2b8a0* a, PoolRef_s00b2b8a0* b, const PoolRef_s00b2b8a0* v) { ::FUN_00ea0350(reinterpret_cast<void**>(a), reinterpret_cast<void**>(b), reinterpret_cast<void**>(const_cast<PoolRef_s00b2b8a0*>(v))); } }
+namespace s00b2c980 { __forceinline void PropertyValue::f8fa10(int a, int b) { reinterpret_cast< ::SimVec12*>(this)->Ctor(a, reinterpret_cast<void const*>(b)); } }
+namespace s00b2e940 { __forceinline void PropertyValue::f921d0(int a, int b) { reinterpret_cast< ::CubeMapBuffer*>(this)->SetSize(a, b); } }
+namespace s00b2f870 { __forceinline void SpaceTool::FUN_00c8a420() { ::FUN_00c8a420(this); } }
+__forceinline void NukeSubtree_009a9600(void* storage, void* node) { reinterpret_cast<WorldMapStorage*>(storage)->DoNukeSubtree(reinterpret_cast<::eastl::rbtree_node_base*>(node)); }
+#include "SP/LoadSaveHelp.h"
+__forceinline void ConstructRegNode_00692f60(void* node, void* data) { reinterpret_cast<::cRegNode*>(node)->Construct(data); }

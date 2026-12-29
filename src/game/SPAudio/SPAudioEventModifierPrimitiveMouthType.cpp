@@ -78,6 +78,11 @@ struct StrHashTable {
     unsigned mnBucketCount;       // +0x08
     unsigned mnElementCount;      // +0x0c
     RehashPolicy mRehashPolicy;   // +0x10
+    StrNode* DoFindNode(StrNode* pNode, const uint32& key) const {
+        for (; pNode; pNode = pNode->mpNext)
+            if (key == pNode->mValue.first) return pNode;
+        return 0;
+    }
     StrIter find(const uint32& key);                                   // 0x00a3b2c0
     StrIter end() { return StrIter(mpBucketArray + mnBucketCount); }
     eastl::pair_s00a3_af80<StrIter, bool> DoInsertValue(const StrPair& value,
@@ -169,49 +174,82 @@ struct cEventModifierPrimitiveMouthType : cEventModifierPrimitive_s00a3_af80 {
 }
 // ---- items of slice s00a3af80 end
 
+// 0x00a3b2c0: eastl::hashtable::find. The function below only matches when the compiler can see this body: it then knows
+// that find does not keep the address of the key it is given.
+StrIter StrHashTable::find(const uint32& key)
+{
+    const unsigned n = key % mnBucketCount;
+    StrNode* const pNode = DoFindNode(mpBucketArray[n], key);
+    return pNode ? StrIter(pNode, mpBucketArray + n) : StrIter(mpBucketArray + mnBucketCount);
+}
+
+// Command parameters this modifier reads (names inferred from the callers that set them), and the table entries used
+// for a creature with no mouth of its own.
+enum {
+    kParamCellType   = 0x39fb001,
+    kParamVoiceId    = 0x39f9e01,
+    kParamBrainLevel = 0x39f9e08,
+    kParamIsAdult    = 0x44d63a2,
+    kParamIsEpic     = 0x48def6d
+};
+enum {
+    kVoiceNone             = 1,
+    kIntelligentBrainLevel = 5
+};
+enum {
+    kDefaultCreatureMouth    = 0x156573c3,
+    kDefaultIntelligentMouth = 0x0b65639d
+};
+
 // @ 0x00a3b3a0
 namespace SP { namespace Audio {
 void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af80* pCmd, uint32 a2, char* pDst, int nCapacity)
 {
+    EA::Audio::Command_s00a0_f350* pParams = (EA::Audio::Command_s00a0_f350*)pCmd;
     EA::Audio::AudioSystem* pSystem = EA::Audio::GetSystemAT();
-    uint32 v0;
-    if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39fb001u, &v0) && v0 != 0) {
-        StrIter it = mTable.find(v0);
-        if (it != mTable.end())
+    uint32 cellType;
+    if (pParams->GetUint32(kParamCellType, &cellType) && cellType != 0) {
+        StrIter it = mTable.find(cellType);
+        if (mTable.end() != it)
             ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, it.mpNode->mValue.second.mpBegin, true);
-        return;
-    }
-    uint32 u;
-    ((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39f9e01u, &u);
-    if (u == 0) return;
-    uint32 w = 0;
-    ((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39f9e08u, &w);
-    char* pName;
-    uint32 sel;
-    if (u == 1) {
-        sel = 0x156573c3u;
-        if (w >= 5) sel = 0x0b65639du;
-    } else if (w < 5) {
-        pName = pSystem->GetNameById(u);
-    } else if (w == 5) {
-        StrIter it = mTable.find(u);
-        if (it == mTable.end()) return;
-        pName = it.mpNode->mValue.second.mpBegin;
     } else {
-        sel = 0x0b65639du;
+        uint32 voiceId;
+        pParams->GetUint32(kParamVoiceId, &voiceId);
+        if (voiceId == 0) return;
+        uint32 brainLevel = 0;
+        pParams->GetUint32(kParamBrainLevel, &brainLevel);
+
+        char* pName;
+        if (voiceId != kVoiceNone && brainLevel <= kIntelligentBrainLevel) {
+            if (brainLevel < kIntelligentBrainLevel) {
+                pName = pSystem->GetNameById(voiceId);
+            } else {
+                StrIter it = mTable.find(voiceId);
+                if (mTable.end() == it) return;
+                pName = it.mpNode->mValue.second.mpBegin;
+            }
+        } else {
+            StrIter it;
+            if (brainLevel < kIntelligentBrainLevel)
+                it = mTable.find(kDefaultCreatureMouth);
+            else
+                it = mTable.find(kDefaultIntelligentMouth);
+            if (mTable.end() == it) return;
+            pName = it.mpNode->mValue.second.mpBegin;
+        }
+        if (pName == 0) return;
+
+        ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, pName, false);
+        if (brainLevel >= kIntelligentBrainLevel)
+            ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, gMouthNameB, false);
+        else
+            ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, gMouthNameA, false);
+
+        uint32 isAdult = 1;
+        if (pParams->GetUint32(kParamIsAdult, &isAdult) && isAdult == 0) pDst[0] = 'b';
+        uint32 isEpic = 0;
+        if (pParams->GetUint32(kParamIsEpic, &isEpic) && isEpic != 0) pDst[0] = 'e';
     }
-    if (u == 1 || w > 5) {
-        StrIter it = mTable.find(sel);
-        if (it == mTable.end()) return;
-        pName = it.mpNode->mValue.second.mpBegin;
-    }
-    if (pName == 0) return;
-    ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, pName, false);
-    ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (w < 5) ? gMouthNameA : gMouthNameB, false);
-    uint32 b = 1;
-    if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x44d63a2u, &b) && b == 0) pDst[0] = 'b';
-    uint32 e = 0;
-    if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x48def6du, &e) && e != 0) pDst[0] = 'e';
 }
 }}  // namespace SP::Audio
 

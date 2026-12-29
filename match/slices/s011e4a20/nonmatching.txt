@@ -7,4 +7,3 @@
 # size/alignment pairs (constructor arguments by const reference) explains the 0x20 frames.
 
 011e4e70  354  inline: rw_ArenaSectionsInitialize: complete. The zeroed Resource temporaries and the two loops (retail counts down with separate index registers) are shaped differently.
-011e5610  111  regalloc: (2026-12-19) more shapes tried, closest has 59 diff lines. Earlier: rw_ArenaSectionAtoms_serialize: complete, size exact (192). Retail saves ebp at entry and keeps the fixed-up id table in it; ours uses ebx and saves ebp only around the loop.

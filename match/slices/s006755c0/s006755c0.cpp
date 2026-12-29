@@ -247,7 +247,6 @@ struct Elem16Vec {
     Elem16* mpBegin;   // +0x00
     Elem16* mpEnd;     // +0x04
     Elem16* mpCap;     // +0x08
-    Elem16* insert(Elem16* pPos, const Elem16* pValue);            // 0x00676370
     void    DoInsertValue(Elem16* pPos, const Elem16* pValue);     // 0x00675B90
 };
 
@@ -711,24 +710,6 @@ bool __cdecl FUN_006761f0(IPropWriter* pWriter, const char* pName, UIntHashTable
     pWriter->End(pName16);
     strName.Release();
     return bResult;
-}
-
-// ---------------------------------------------------------------------------
-// 0x00676370 : eastl::vector<pair<wchar_t const*, ...>>::insert
-// ---------------------------------------------------------------------------
-// @ 0x00676370
-Elem16* Elem16Vec::insert(Elem16* pPos, const Elem16* pValue)
-{
-    int nIndex = (int)(pPos - mpBegin);
-    if (pPos == mpEnd && mpEnd != mpCap) {
-        Elem16* pNew = mpEnd;
-        mpEnd = pNew + 1;
-        if (pNew != 0)
-            *pNew = *pValue;
-    } else {
-        DoInsertValue(pPos, pValue);
-    }
-    return mpBegin + nIndex;
 }
 
 // ---------------------------------------------------------------------------

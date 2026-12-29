@@ -3,3 +3,7 @@
 ../src/game/plugins/_at_0112dca0_b.cpp  ?Voice_GetDecayProgress@core@audio@rw@@YINH@Z  0112e440  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/plugins/_at_0112dca0_b.cpp  ?Voice_StartDecay@core@audio@rw@@YIXH@Z  0112e450  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/plugins/_at_0112dca0_b.cpp  ?StreamPool_ReleaseHandler@core@audio@rw@@YAXPAVStreamPool@123@@Z  0112e210  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/_at_0112dca0_b.cpp  ?Release@Voice@core@audio@rw@@QAEXD@Z  0112e600  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/_at_0112dca0_b.cpp  ?FUN_0112e700@core@audio@rw@@YAHH@Z  0112e700  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/_at_0112dca0_b.cpp  ?FUN_0112e470@core@audio@rw@@YAHH@Z  0112e470  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/_at_0112dca0_b.cpp  ?Voice_ctor@core@audio@rw@@YAPAVVoice@123@EHPAUPlugInConfig@123@PAPAPAVPlugIn@123@PAVSystem@123@@Z  0112e720  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

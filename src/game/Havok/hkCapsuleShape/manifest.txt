@@ -1,1 +1,3 @@
 ../src/game/Havok/hkCapsuleShape.cpp  ?closestPointLineSeg@hkCapsuleShape@@SAXABUhkVector4_s010c_2890@@00AAU2@@Z  010c2ad0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkCapsuleShape.cpp  ?getAabb@hkCapsuleShape@@UBEXABUhkTransform_s010c_2890@@MAAUhkAabb_s010c_2890@@@Z  010c2c10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkCapsuleShape.cpp  ?closestInfLineSegInfLineSeg@hkCapsuleShape@@SAXABUhkVector4_s010c_2890@@000PAM11PAU2@2@Z  010c2890  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

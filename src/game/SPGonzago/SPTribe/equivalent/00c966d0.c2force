@@ -1,4 +1,0 @@
-# 0x00c966d0: c2's choices that make cl 15.00 build retail's bytes from SPTribe.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?GetStructures@cTribe_s00c9_5980@SP@@QAEPAXXZ object edi
-reg ?GetStructures@cTribe_s00c9_5980@SP@@QAEPAXXZ structures esi

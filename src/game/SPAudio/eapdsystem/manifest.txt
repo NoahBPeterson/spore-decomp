@@ -33,6 +33,8 @@
 ../src/game/SPAudio/eapdsystem.cpp  ?Init@InputHashtable@@QAE_NHHH@Z  00a685e0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??1InputHashtable@@QAE@XZ  00a687f0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??1FixedInputManager@@UAE@XZ  00a68aa0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ??1SymbolManager@@QAE@XZ  00a68af0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ??_GFixedInputManager@@UAEPAXI@Z  00a68c50  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??0FixedInputManager@@QAE@XZ  00a68bf0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??1EapdSystemFull@@UAE@XZ  00a68dd0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?ScalarDtor@EapdSystemFull@@QAEPAXH@Z  00a68e80  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
@@ -54,3 +56,6 @@
 ../src/game/SPAudio/eapdsystem.cpp  ?FUN_00a68880@@YIXPAVInputHashtable@@@Z  00a68880  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  __unwindfunclet$??1Play@Eapd@Audio@EA@@QAE@XZ$0  0121a180  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?DestroyEapdSystem@@YA_NXZ  00a681e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ??0EapdSystemImpl@@QAE@AAVAllocA@@PAVVoiceManager@@@Z  00a68cb0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?Init@EapdSystemImpl@@QAE_NPAUEapdInitArgs@@@Z  00a68890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?Init@Group@Eapd@Audio@EA@@QAE_NUPgSymbol@234@HPAUt_atom@234@@Z  00a52ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

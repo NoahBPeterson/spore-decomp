@@ -8,4 +8,3 @@
 # 46-60 B but the disassembler region runs into the following perform body, 185-233 B), so their
 # byte counts are not comparable - the gate and the source are still the meaningful checks.
 
-00a529e0 136 non-byte-exact; group_new; pd_new/outlet_new and arg shuffle order differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))

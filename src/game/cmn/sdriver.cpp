@@ -30,7 +30,6 @@ int  F_01140a70(int a, int ch);
 void* gPlatformVoices;  // the "Platform voices" block SNDPLATFORM_init allocates
 
 // @ 0x01140810
-namespace  {
 int SNDPLATFORM_init()
 {
     Sub_1133450();
@@ -40,10 +39,8 @@ int SNDPLATFORM_init()
     Sub_1133460();
     return 0;
 }
-}  // namespace 
 
 // @ 0x01140870
-namespace  {
 int SNDPLATFORM_restore()
 {
     Sub_1133450();
@@ -51,7 +48,6 @@ int SNDPLATFORM_restore()
     Sub_1133460();
     return 0;
 }
-}  // namespace 
 
 // one voice of the sound driver (0x84 bytes); only the members these functions use are named
 struct SndVoice {

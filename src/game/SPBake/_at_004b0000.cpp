@@ -291,23 +291,43 @@ struct ConstructedRef {
 };
 // ---- items of slice s004b2320 end
 
+#pragma optimize("y", off)
+#pragma pack(push, 1)
+struct Fr0_004b0490 {
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead0;
+    unsigned char v_l11;
+    unsigned char v_l10;
+    unsigned char v_l9;
+    int v_l8;
+};
+#pragma pack(pop)
+struct S3_s004b0490 { int m0; int m1; int m2; };
 // @ 0x004b0490
 B24* Vec24::Erase24(B24* param_2, B24* param_3)
 {
-    B24* out = (B24*)mpEnd;
-    B24* local_14 = param_2;
-    for (B24* local_10 = param_3; local_10 != out;
-         local_10 = (B24*)((char*)local_10 + 0x18)) {
-        local_14->b = local_10->b;
-        local_14->a = local_10->a;
-        local_14 = (B24*)((char*)local_14 + 0x18);
+    Fr0_004b0490 fb;
+    fb.v_l24 = *(int*)&mpEnd;
+    fb.v_l10 = 0;
+    fb.v_l9 = 0;
+    fb.v_l11 = 0;
+    fb.v_l20 = (int)param_2;
+    fb.v_l16 = (int)param_3;
+    for (; fb.v_l16 != fb.v_l24; fb.v_l20 = fb.v_l20 + 24, fb.v_l16 = fb.v_l16 + 24) {
+        *(S3_s004b0490*)(fb.v_l20 + 12) = *(S3_s004b0490*)(fb.v_l16 + 12);
+        *(S3_s004b0490*)fb.v_l20 = *(S3_s004b0490*)fb.v_l16;
     }
-    for (B24* local_1c = local_14; local_1c < (B24*)mpEnd;
-         local_1c = (B24*)((char*)local_1c + 0x18)) {
+    fb.v_l8 = fb.v_l20;
+    fb.v_l28 = fb.v_l8;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)mpEnd; fb.v_l28 = fb.v_l28 + 24) {
     }
-    mpEnd = mpEnd + ((char*)param_3 - (char*)param_2) / 0x18 * -0x18;
-    return param_2;
+    mpEnd = mpEnd - ((int)param_3 - (int)param_2) / 24 * 24;
+    return (B24*)param_2;
 }
+#pragma optimize("", on)
 
 // @ 0x004b0590
 void AutoRefVector::DoInsertValues(AutoRef* position, unsigned n, const AutoRef* value)
@@ -443,29 +463,99 @@ AutoRef* AutoRef::Set(void* v)
 namespace eastl {
 }  // namespace eastl
 
+#pragma optimize("y", off)
+struct C_0050e750_s004b1cc0 { int FUN_0050e750(unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_0050e7b0(...);
+#pragma pack(push, 1)
+struct Fr0_004b1cc0 {
+    int dead0[13];
+    int v_l112;
+    int v_l108;
+    int v_l104;
+    char dead1;
+    unsigned char v_l99;
+    unsigned char v_l98;
+    unsigned char v_l97;
+    int v_l96;
+    int v_l92;
+    int v_l88;
+    int v_l84;
+    char dead2;
+    unsigned char v_l79;
+    unsigned char v_l78;
+    unsigned char v_l77;
+    int v_l76;
+    int v_l72;
+    int v_l68;
+    int v_l64;
+    int dead3[10];
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004b1cc0 {
+    int dead0[1];
+};
+#pragma pack(pop)
+struct S3_s004b1cc0 { int m0; int m1; int m2; };
 // @ 0x004b1cc0
 namespace eastl {
 template <> void vector_s004b_11f0<S24>::DoAssignFromIterator(const S24* first, const S24* last, random_access_iterator_tag)
 {
-    const uint32_t n = (uint32_t)(last - first);
-    if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        S24* const pNewData = DoRealloc(n, first, last);
-        ScratchSlots<11>();
-        destruct(mpBegin, mpEnd);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = mpBegin + n;
-        mpCapacity = mpEnd;
-    } else if (n <= (uint32_t)(mpEnd - mpBegin)) {
-        S24* const position = copy_loop(first, last, mpBegin);
-        destruct(position, mpEnd);
-        mpEnd = position;
+    Fr0_004b1cc0 fb;
+    Fr1_004b1cc0 fa;
+    fb.v_l8 = ((int)last - (int)first) / 24;
+    if ((unsigned int)fb.v_l8 > (unsigned int)((*(int*)((char*)this + 8) - *(int*)(char*)this) / 24)) {
+        fb.v_l12 = (int)((C_0050e750_s004b1cc0*)this)->FUN_0050e750((unsigned int)fb.v_l8, (unsigned int)first, (unsigned int)last);
+        fb.v_l64 = *(int*)(char*)this;
+        for (; (unsigned int)fb.v_l64 < (unsigned int)*(int*)((char*)this + 4); fb.v_l64 = fb.v_l64 + 24) {
+        }
+        fb.v_l76 = (*(int*)((char*)this + 8) - *(int*)(char*)this) / 24;
+        fb.v_l72 = *(int*)(char*)this;
+        if (fb.v_l72 != 0) {
+            if (*(int*)((char*)fb.v_l72 - 4) != 0) {
+                fb.v_l68 = fb.v_l72;
+                operator delete[]((void *)((unsigned int)fb.v_l68));
+            }
+        }
+        *(int*)(char*)this = fb.v_l12;
+        *(int*)((char*)this + 4) = (int)(fb.v_l8 * 24 + *(int*)(char*)this);
+        *(int*)((char*)this + 8) = *(int*)((char*)this + 4);
     } else {
-        const S24* position = first + (mpEnd - mpBegin);
-        copy_loop(first, position, mpBegin);
-        mpEnd = uninitialized_copy_ool(const_cast<S24*>(position), const_cast<S24*>(last), mpEnd);
+        if ((unsigned int)fb.v_l8 <= (unsigned int)((*(int*)((char*)this + 4) - *(int*)(char*)this) / 24)) {
+            fb.v_l92 = *(int*)(char*)this;
+            fb.v_l78 = 0;
+            fb.v_l77 = 0;
+            fb.v_l79 = 0;
+            fb.v_l88 = fb.v_l92;
+            fb.v_l84 = (int)first;
+            for (; fb.v_l84 != (int)last; fb.v_l88 = fb.v_l88 + 24, fb.v_l84 = fb.v_l84 + 24) {
+                *(S3_s004b1cc0*)(fb.v_l88 + 12) = *(S3_s004b1cc0*)(fb.v_l84 + 12);
+                *(S3_s004b1cc0*)fb.v_l88 = *(S3_s004b1cc0*)fb.v_l84;
+            }
+            fb.v_l16 = fb.v_l88;
+            fb.v_l96 = fb.v_l16;
+            for (; (unsigned int)fb.v_l96 < (unsigned int)*(int*)((char*)this + 4); fb.v_l96 = fb.v_l96 + 24) {
+            }
+            *(int*)((char*)this + 4) = fb.v_l16;
+        } else {
+            fb.v_l20 = (*(int*)((char*)this + 4) - *(int*)(char*)this) / 24 * 24 + (int)first;
+            fb.v_l112 = *(int*)(char*)this;
+            fb.v_l98 = 0;
+            fb.v_l97 = 0;
+            fb.v_l99 = 0;
+            fb.v_l108 = fb.v_l112;
+            fb.v_l104 = (int)first;
+            for (; fb.v_l104 != fb.v_l20; fb.v_l108 = fb.v_l108 + 24, fb.v_l104 = fb.v_l104 + 24) {
+                *(S3_s004b1cc0*)(fb.v_l108 + 12) = *(S3_s004b1cc0*)(fb.v_l104 + 12);
+                *(S3_s004b1cc0*)fb.v_l108 = *(S3_s004b1cc0*)fb.v_l104;
+            }
+            *(int*)((char*)this + 4) = (int)FUN_0050e7b0((unsigned int)fb.v_l20, last, (unsigned int)*(int*)((char*)this + 4));
+        }
     }
 }
+#pragma optimize("", on)
 }  // namespace eastl
 
 // Byte-exact body lifted from the retail machine code; see match/slices/s004b2030/s004b2030.cpp.
@@ -585,18 +675,27 @@ namespace s004b7b80 { double __cdecl FUN_004b8900(EA::Random::RandomLinearCongru
 
 namespace eastl {
 class allocator_s004b6870 { public: allocator_s004b6870() {} };
+// Three stack dwords retail reserves in the vector destructor (inlined library layers that leave no code).
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 template <typename T> class vector_s004b6870 { public:
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
     uint32_t mAllocator[2];
     vector_s004b6870(const allocator_s004b6870& a = allocator_s004b6870());
-    ~vector_s004b6870() { DoDestroyValues(mpBegin, mpEnd); DoFree(); }
+    ~vector_s004b6870() { DoDestroyValues(mpBegin, mpEnd); ScratchSlots<3>(); DoFree(); }
     void DoFree();
     static void DoDestroyValues(T* first, T* last) { for (; first < last; ++first) first->~T(); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T& operator[](uint32_t n) { return mpBegin[n]; }
-    void push_back(const T& value);
+    void DoInsertValue(T* position, const T& value);
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
 }
 
@@ -685,9 +784,16 @@ void UpdateModelSkin(cEditorModelObj* model)
     model->Update();
 }
 
-inline void SetSkinColorHSV(cEditorModelObj* model, int i, float h, float s, float v)
+inline float RandomUnitFloat()
 {
-    model->SetSkinColor(i, FUN_0067fe30(h, SkinPaintCurve(s), SkinPaintCurve(v)));
+    return (float)::SP::sMathRandom.RandomDoubleUniform();
+}
+
+inline float MinSkinHue() { return 0.0f; }
+
+inline float RandomSkinHue()
+{
+    return (float)s004b7b80::FUN_004b8900(::SP::sMathRandom, MinSkinHue(), g_13ec4d4);
 }
 
 // @ 0x4b76c0
@@ -701,8 +807,7 @@ void ApplySkinPaintThemeToModel(cEditorModelObj* model, void* theme)
         pReader->Read(theme);
         cThemeNode* node = pReader->GetFirst(0, 0, 0, 0);
         while (node) {
-            switch (node->mType) {
-            case 0xdee3d8a8: {
+            if (node->GetType() == 0xdee3d8a8) {
                 ResourceKey propKey = node->mKey;
                 AutoRefCount<cPropertyList> pList(0);
                 if (SP::PropertyManager()->GetPropertyList(propKey.mInstanceID, g_15d71f8, pList.AsPointerRef())) {
@@ -718,8 +823,6 @@ void ApplySkinPaintThemeToModel(cEditorModelObj* model, void* theme)
                             lists[2].push_back(values[2]);
                     }
                 }
-                break;
-            }
             }
             node = pReader->GetNext(0, 0, 0, 0);
         }
@@ -731,8 +834,8 @@ void ApplySkinPaintThemeToModel(cEditorModelObj* model, void* theme)
             if (i == 0) {
                 if (numValues > 0)
                     model->SetSkinEffect(i, lists[i][0].mEffect);
-                SetSkinColorHSV(model, i, s004b7b80::FUN_004b8900(::SP::sMathRandom, 0.0, g_13ec4d4),
-                                (float)::SP::sMathRandom.RandomDoubleUniform(), (float)::SP::sMathRandom.RandomDoubleUniform());
+                model->SetSkinColor(i, FUN_0067fe30(RandomSkinHue(), SkinPaintCurve(RandomUnitFloat()),
+                                                    SkinPaintCurve(RandomUnitFloat())));
             } else {
                 if (numValues > 0)
                     model->SetSkinEffect(i, lists[i][0].mEffect);
@@ -2804,7 +2907,7 @@ struct EdResource_9960 : EdResourceMid_9960 {
     int mField110;
     EdPlainVector_9960 v114;
     EdResource_9960();
-    virtual void Slot0() = 0;
+    virtual void Slot0();
 };
 
 // The allocator is default-constructed from an empty tag, like the ones of the larger resource.
@@ -2859,7 +2962,7 @@ extern "C" unsigned char g_013ebcdc[];
 extern "C" unsigned char g_013ef8d4[];
 extern "C" unsigned char g_013eeda4[];
 struct C_004b1700 { int FUN_004b1700(); };
-struct C_0041e5d0 { void FUN_0041e5d0(); };
+struct ByteBuf { ~ByteBuf(); };   // 0x0041e5d0
 struct Vec140 { void Free(); };
 #pragma pack(push, 1)
 struct Fr0_004b9d40 {
@@ -2930,7 +3033,7 @@ void D_004b9f70::FUN_004b9f70()
     for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 4) {
     }
     ((mig_s00425240::ObjectVector*)fb.v_l84)->Free();
-    ((C_0041e5d0*)((int)this + 192))->FUN_0041e5d0();
+    ((ByteBuf*)((int)this + 192))->ByteBuf::~ByteBuf();
     fb.v_l120 = (int)this + 172;
     fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l120;
     for (; (unsigned int)fb.v_l104 < (unsigned int)*(int*)((char*)fb.v_l120 + 4); fb.v_l104 = fb.v_l104 + 4) {
@@ -2954,7 +3057,6 @@ extern void* g_vtblEditor_ba150;
 extern "C" {
     void FUN_004f3de0_ba150(void* a, void* b, int c, int d, int e, int f, char g);
     void* SP_cResourceBase_AsInterface_ba150(void* self, int type);
-    void FUN_0046a7c0_ba150(void*);
     void FUN_004b00a0_ba150(void*);
     void FUN_0041eb80_ba150(void);
     void FUN_0041e640_ba150(void);
@@ -2965,6 +3067,7 @@ extern "C" {
 }
 extern int DAT_015da860_ba150, DAT_015da864_ba150, DAT_015da868_ba150, DAT_015da86c_ba150;
 struct Bits128 { int w[4]; };
+struct cSerializedModelRetail { cSerializedModelRetail(const cSerializedModelRetail& x); };   // 0x0046a7c0
 void __cdecl CalculateValidity_004f3de0_ba150(void* sret, void* model, Bits128 tests, bool stop);
 class PartObj {
 public:
@@ -2996,7 +3099,7 @@ PartObj::PartObj(int* src)
     mpVtbl0 = &g_vtbl750_ba150;
     *(int*)((char*)this + 0x14) = *(int*)((char*)src + 0x14);
     mpVtbl0 = &g_vtblEditor_ba150;
-    ((void(__thiscall*)(void*, void*))FUN_0046a7c0_ba150)((char*)this + 0x18, (char*)src + 0x18);
+    ((cSerializedModelRetail*)((char*)this + 0x18))->cSerializedModelRetail::cSerializedModelRetail(*(const cSerializedModelRetail*)((char*)src + 0x18));
     ((void(__thiscall*)(void*, void*))FUN_004b00a0_ba150)((char*)this + 0x98, (char*)src + 0x98);
 }
 
@@ -3021,8 +3124,8 @@ struct C_00404f90 { void FUN_00404f90(); };
 struct Fr0_004bad50 { int dead0[2]; int v_l60; int dead1[13]; };
 struct Fr1_004bad50 { int v_l72; };
 #pragma pack(pop)
-struct C_0041e640_bad50 { void FUN_0041e640(); };
-struct C_0041eb80_bad50 { void FUN_0041eb80(); };
+struct WorldArray_00753900 { ~WorldArray_00753900(); };   // 0x0041e640
+struct RefVector { ~RefVector(); };   // 0x0041eb80
 struct D_004bacc0 { int FUN_004bacc0(); };
 // @ 0x004bacc0
 int D_004bacc0::FUN_004bacc0()
@@ -3049,8 +3152,8 @@ void D_004bad50::FUN_004bad50()
 {
     Fr0_004bad50 fb;
     Fr1_004bad50 fa;
-    ((C_0041eb80_bad50*)((int)this + 32))->FUN_0041eb80();
-    ((C_0041e640_bad50*)((int)this + 12))->FUN_0041e640();
+    ((RefVector*)((int)this + 32))->RefVector::~RefVector();
+    ((WorldArray_00753900*)((int)this + 12))->WorldArray_00753900::~WorldArray_00753900();
     fb.v_l60 = (int)this + 8;
     if ((int)*(int*)(char*)fb.v_l60 != 0) {
         ((C_00404f90*)(int)*(int*)(char*)fb.v_l60)->FUN_00404f90();
@@ -3065,115 +3168,75 @@ void D_004bad50::FUN_004bad50()
     return;
 }
 
+#include "SPBake/LoadCreatureCallees.h"
+
 // ---- migrated from slice s004bafc0 (nonmatching) ----
 namespace s004bafc0 {
-struct ResourceKey_afc0 { uint32_t id, type, group; };
-struct IRefCounted_afc0 { virtual void v0(); virtual void Release(); };
-struct AutoRefSlot_afc0 { IRefCounted_afc0* p; void* AsPPVoidParam(); };
-struct IResourceManager_afc0 {
-    virtual void v0(); virtual void v4(); virtual void v8();
-    virtual bool FindCached(ResourceKey_afc0* out, void* handle, int a, int b, int c, int d);
-};
-struct cEditorResource_afc0 : IRefCounted_afc0 { uint8_t pad[0x14]; uint32_t mType; };
-struct cEditorCreature_afc0 : IRefCounted_afc0 {
-    uint32_t pad4, f8, fC, f10;
-    cEditorCreature_afc0* FUN_0046a630(IRefCounted_afc0* a);
-    cEditorCreature_afc0* FUN_004b9da0();
-};
-struct cPropertyList_afc0 { bool GetDescription(uint32_t id); };
-extern void* GetManager_afc0();
-extern void* EditorAlloc_afc0(uint32_t size, const char* name, int, int, int, int);
-extern void MakeBabyRuntimeCreature_afc0(cEditorCreature_afc0* c);
-extern cEditorResource_afc0* InterfaceCast_afc0(IRefCounted_afc0** p);
-extern void SetCachingType_afc0(int, cEditorCreature_afc0* c);
-extern void FUN_006ad010_afc0(cEditorCreature_afc0* c);
-extern void* LoadCreatureData_afc0(IRefCounted_afc0** p);
-extern cPropertyList_afc0* g_propertyList_afc0;
-static inline void ReleaseRef_afc0(IRefCounted_afc0* p) { if (p) p->Release(); }
-
+// Loads the creature named by `param_1`: from the cache, from its editor file, or, for a baby, by shrinking the adult.
 // @ 0x004bafc0
-bool FUN_004bafc0(int* param_1, int* param_2) {
-    IResourceManager_afc0* manager = (IResourceManager_afc0*)GetManager_afc0();
-    ResourceKey_afc0 key;
-    key.id = param_1[0];
-    key.type = 0xf43029a;
-    key.group = param_1[2];
-    if ((((uint32_t)param_1[2] >> 0x18) & 0x1f) == 1) {
-        ResourceKey_afc0 sub;
-        sub.id = param_1[0];
-        sub.type = param_1[1];
-        sub.group = param_1[2] & 0xe0ffffff;
-        IRefCounted_afc0* tmp = 0;
-        void* handle = ((AutoRefSlot_afc0*)&tmp)->AsPPVoidParam();
-        if (!FUN_004bafc0((int*)&sub, (int*)handle)) {
-            ReleaseRef_afc0(tmp);
-            return false;
-        }
-        cEditorCreature_afc0* c = (cEditorCreature_afc0*)EditorAlloc_afc0(0x128, "Editor", 0, 0, 0, 0);
-        if (c)
-            c = c->FUN_0046a630(tmp);
-        if (c)
-            c->v0();
-        MakeBabyRuntimeCreature_afc0(c);
-        c->f8 = key.id;
-        c->fC = key.type;
-        c->f10 = key.group;
-        *param_2 = (int)c;
-        ReleaseRef_afc0(tmp);
-        return true;
-    }
-
-    IRefCounted_afc0* local18 = 0;
-    void* h1 = ((AutoRefSlot_afc0*)&local18)->AsPPVoidParam();
-    if (manager->FindCached(&key, h1, 0, 0, 0, 0)) {
-        void* r = LoadCreatureData_afc0(&local18);
-        if (r) {
-            *param_2 = (int)r;
-            ReleaseRef_afc0(local18);
+bool FUN_004bafc0(int* param_1, int* param_2)
+{
+    using namespace LoadCreature;
+    ResourceManager* pResourceManager = (ResourceManager*)SP::ResourceManager();
+    ResourceKey key(0xf43029a, ((const ResourceKey*)param_1)->mInstance, ((const ResourceKey*)param_1)->mGroup);
+    if (GroupID(((const ResourceKey*)param_1)->mGroup).mBits.mKind == 1)
+    {
+        ResourceKey adultKey(((const ResourceKey*)param_1)->mType, ((const ResourceKey*)param_1)->mInstance, WithKind(((const ResourceKey*)param_1)->mGroup, 0));
+        ResourceRef<Creature> pAdult;
+        if (FUN_004bafc0((int*)&adultKey, (int*)pAdult.AsParam()))
+        {
+            ResourceRef<Creature> pCreature((Creature*)new ("Editor", 0, 0, 0, 0) cRetailRuntimeCreature(*(const cRetailRuntimeCreature*)(Creature*)pAdult));
+            SP::EditorUtils::MakeBabyRuntimeCreature((SP::cRuntimeCreatureResource*)(Creature*)pCreature);
+            pCreature->SetKey(key);
+            *(Creature**)param_2 = pCreature.Detach();
             return true;
         }
-        ReleaseRef_afc0(local18);
         return false;
     }
-
-    void* h2 = ((AutoRefSlot_afc0*)&local18)->AsPPVoidParam();
-    if (manager->FindCached((ResourceKey_afc0*)param_1, h2, 0, 0, 0, 0)) {
-        cEditorResource_afc0* res = InterfaceCast_afc0(&local18);
-        if (!res) {
-            ReleaseRef_afc0(local18);
-            return false;
-        }
-        uint32_t t = res->mType;
-        if (t != 0xdfad9f51 && t != 0x9ea3031a && t != 0x372e2c04 &&
-            t != 0xccc35c46 && t != 0x65672ade && t != 0x4178b8e8 &&
-            t != 0x37148141 && t != 0xb8669ec9 && t != 0xbcd73e89 &&
-            t != 0x6d5c48c) {
-            ReleaseRef_afc0(local18);
-            return false;
-        }
-        cEditorCreature_afc0* c = (cEditorCreature_afc0*)EditorAlloc_afc0(0x128, "Editor", 0, 0, 0, 0);
-        if (c)
-            c = c->FUN_004b9da0();
-        if (c)
-            c->v0();
-        if (BuildCreatureSkinBlocks((cEditorModelRes *)res, (cEditorThumbRes *)c)) {
-            c->f8 = key.id;
-            c->fC = key.type;
-            c->f10 = key.group;
-            SetCachingType_afc0(0xb, c);
-            FUN_006ad010_afc0(c);
-            if (g_propertyList_afc0->GetDescription(0x26cd3c9))
-                ::FUN_006b2000(c, 1);
-            *param_2 = (int)c;
-            ReleaseRef_afc0(local18);
+    ResourceRef<Resource> resource;
+    if (pResourceManager->GetResource(key, resource.AsParam(), 0, 0, 0, 0))
+    {
+        Creature* pLoaded = LoadCreatureData(resource);
+        if (pLoaded)
+        {
+            *(Creature**)param_2 = pLoaded;
+            resource.Detach();
             return true;
         }
-        ReleaseRef_afc0(c);
-        ReleaseRef_afc0(local18);
         return false;
     }
-
-    ReleaseRef_afc0(local18);
+    if (pResourceManager->GetResource(*((const ResourceKey*)param_1), resource.AsParam(), 0, 0, 0, 0))
+    {
+        EditorResource* pEditor = (EditorResource*)QueryA((Unknown**)&resource);
+        if (pEditor)
+        {
+            uint32_t type = pEditor->mType;
+            const uint32_t kCellType = 0x6d5c48c;
+            if (type == 0xdfad9f51 || type == 0x9ea3031a || type == 0x372e2c04 || type == 0xccc35c46 || type == 0x65672ade ||
+                type == 0x4178b8e8 || type == 0x37148141 || type == 0xb8669ec9 || type == 0xbcd73e89 || type == kCellType)
+            {
+                ResourceRef<Creature> pNew((Creature*)new ("Editor", 0, 0, 0, 0) s004b9960::EdResource_9960());
+                if (BuildCreatureSkinBlocks((cEditorModelRes*)pEditor, (cEditorThumbRes*)(Creature*)pNew))
+                {
+                    pNew->SetKey(key);
+                    SetCachingType(0xb, (Creature*)pNew);
+                    FUN_006ad010((char*)(Creature*)pNew);
+                    if (AppProperties()->BoolProp(0x26cd3c9))
+                        FUN_006b2000((Creature*)pNew, 1);
+                    *(Creature**)param_2 = pNew.Detach();
+                    return true;
+                }
+            }
+            else
+            {
+                return false;
+            }
+        }
+        else
+        {
+            return false;
+        }
+    }
     return false;
 }
 }  // namespace s004bafc0

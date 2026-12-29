@@ -166,7 +166,7 @@ class cGameData_s00b1_81d0 : public IRef {
   void WriteTagged(void* s);                              // 0x00bd6230
   void DtorBody();                                        // 0x00b184c0
  public:  // defined in SPGonzago/SPGameData.cpp
-    void Write(IStreamB*);
+    bool Write(IStreamB*);
 };
 }
 namespace SP {

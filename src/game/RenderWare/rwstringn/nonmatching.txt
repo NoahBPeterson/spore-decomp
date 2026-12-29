@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-011eba20   41  regalloc: complete rw::core::stdc::StringnCopy (bounded copy; n==0 and the n==-1 no-terminator cases) [equiv PASS: 400/400 valid, 100.0% coverage] 12-18: retail walks dst in eax and returns a copy from edi; ours returns the kept pointer directly in eax (49 vs 53 bytes) for a do/while, while, counted while and separate cursor.

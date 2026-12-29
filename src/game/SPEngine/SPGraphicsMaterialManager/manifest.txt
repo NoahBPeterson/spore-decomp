@@ -12,9 +12,11 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?AssignCopyA@@YAPAPAXPAPAX00@Z  0070e340  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?AssignCopyB@@YAPAPAXPAPAX00@Z  0070e390  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Get@Holder@@QAEHXZ  0070e4c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?RecreateShaders@cMaterialManager@SP@@UAEXXZ  0070e4e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?RangeWeakRelease@@YGXPAPAURC14@@0@Z  0070e890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FillA@@YAXPAPAX00@Z  0070e950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FillB@@YAXPAPAX00@Z  0070ea20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FillAtomic8@@YAXPAPAX00@Z  0070eac0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FillWeak14@@YAXPAPAX00@Z  0070ebb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Teardown@FVecA@@QAEXXZ  0070f660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Teardown@FVecB@@QAEXXZ  0070f890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -24,9 +26,9 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?RemoveAllRegisteredMaterials@MaterialManagerBig@@QAEXXZ  00711d10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetMaterial@MaterialManagerLookup@@QAEPAEI@Z  00712c20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetMaterialInstance@MaterialManagerLookup@@QAEPAEIPAX@Z  00712d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?HashChainDtorA@@YGXPAPAXI@Z  0070fd00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?HashChainDtorB@@YGXPAPAXI@Z  0070ff50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?DoFreeNodes@@YGXPAPAUFreeNode@@I@Z  007112c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FreeNodes@ScriptDirectShaderTable@@QAEXPAPAXI@Z  0070fd00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FreeNodes@ScriptFragmentShaderTable@@QAEXPAPAXI@Z  0070ff50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FreeNodes@ScriptVariantTable@@QAEXPAPAXI@Z  007112c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FillWeak14N@@YAXPAPAXI0@Z  0070f570  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ??1VecA@@QAE@XZ  0070f320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ??1VecB@@QAE@XZ  0070f390  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -42,7 +44,7 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  _CopyBackwardWeak14  0070ec30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Shrink@VecA@@QAEPAPAXPAPAX0@Z  0070fa60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?UninitCopyWeak14@@YA?AUWeakIt@@U1@00@Z  0070eb70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?DoFreeNodesStr2@@YGXPAPAUFreeNodeStr@@I@Z  00712b20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?FreeNodes@ScriptTextureTable@@QAEXPAPAXI@Z  00712b20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Shrink@VecB@@QAEPAPAXPAPAX0@Z  0070fab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?MakeHashNode@@YGPAPAXPAPAX@Z  0070e6b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?UninitCopyAtomic8@@YA?AUAtomicIt@@U1@00@Z  0070ea70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -73,3 +75,16 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetExternalReferenceKeys@MaterialManagerBig@@QAEHHPAIPAUKeyVec@@PAX@Z  00711630  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Update2670@MaterialManagerCore@@QAE_NXZ  00712670  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?RegisterMaterial@MaterialManagerImpl@@QAEXIHPBIIPAPAX@Z  00712f50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Init@MaterialManagerInit@@QAE_NXZ  0070ec80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetExternalReferences@MaterialManagerBig@@QAEHHPAIPAX1@Z  00710790  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Read@ShaderState@@QAE_NPAUStream@@HH@Z  006e5d50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?ReadMaterials@MaterialManagerBig@@QAEHPAUStream@@HPAIPAPAXPAUResKey@@@Z  00711780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Update@MaterialManagerCore@@QAEXXZ  00712450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  __unwindfunclet$?GetMaterialInstance@MaterialManagerLookup@@QAEPAEIPAX@Z$0  0120fff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  __unwindfunclet$?RegisterMaterial@MaterialManagerImpl@@QAEXIHPBIIPAPAX@Z$0  01210030  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?clear@FixedClear@@QAEXXZ  00711380  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?resize@MatRefVec@@QAEXI@Z  00712280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  __unwindfunclet$?resize@MatRefVec@@QAEXI@Z$0  0120ff90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Write@ShaderState@@QAE_NPAVIStream@IO@EA@@@Z  006e6100  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?ReadCompiledShaders@MaterialManagerCore@@QAE_NPAVDatabase@ResourceMan@EA@@@Z  00711de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  __unwindfunclet$?ReadCompiledShaders@MaterialManagerCore@@QAE_NPAVDatabase@ResourceMan@EA@@@Z$0  0120ff40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

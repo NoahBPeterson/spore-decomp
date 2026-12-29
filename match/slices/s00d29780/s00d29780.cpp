@@ -19,6 +19,14 @@ struct Vec3 {
     Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     __forceinline Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
 };
+inline Vec3 operator+(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vec3 operator-(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3 operator*(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+inline Vec3 Normalized(const Vec3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Vec3(v.x * inv, v.y * inv, v.z * inv);
+}
 struct Quat { float x, y, z, w; };
 
 Vec3* RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);    // 0x0059aed0 (cdecl)
@@ -141,6 +149,11 @@ struct RBTree {
     __forceinline RBNode* begin() { return (RBNode*)mAnchor.left; }
     __forceinline RBNode* end() { return (RBNode*)&mAnchor; }
 };
+struct HasUniqueKeys {};                          // eastl::true_type, passed by value
+struct InsertResult {                             // eastl::pair<iterator, bool>
+    RBNode* mpNode;
+    bool mbInserted;
+};
 struct cOccluderSet {
     u32 mAllocator;                               // +0
     RBTree mTree;                                 // +4
@@ -152,7 +165,9 @@ struct cOccluderSet {
     }
     __forceinline ~cOccluderSet() { mTree.DoNukeSubtree(mTree.mAnchor.parent); }
     void insert(RBNode* first, RBNode* last);     // 0x00d28e10 (ret 8)
-    void Insert(void* out, const void* key, int color); // 0x00cbae70 (ret 0xc)
+    InsertResult DoInsertValue(cOccluder* const& key, HasUniqueKeys);   // 0x00cbae70 (ret 0xc)
+    InsertResult insert(cOccluder* const& key) { return DoInsertValue(key, HasUniqueKeys()); }
+    bool empty() const { return mTree.mnSize == 0; }
     __forceinline RBNode* begin() { return mTree.begin(); }
     __forceinline RBNode* end() { return mTree.end(); }
     __forceinline RBNode* find(cOccluder* key)
@@ -174,67 +189,11 @@ struct cOccluderSet {
 bool FindOccluders(const void* ctx, const Vec3* scale, cOccluderSet* out); // 0x00d299f0 (cdecl)
 
 // ---- spatial query used by the occluder tests ------------------------------------------------------
-struct SpVecAllocHeader {
-    int mnCapacity;                               // +0x00
-};
-struct AutoRefVec {                               // eastl::vector<EA::AutoRefCount<cOccluder> >
-    void** mpBegin;                               // +0x00
-    void** mpEnd;                                 // +0x04
-    void** mpCap;                                 // +0x08
-    void Destroy();                               // 0x00ad92d0 (out of line)
-};
-struct cHandlerProvider {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
-    virtual bool GetHandlers(const void* src, const void* query, AutoRefVec* out, int count); // slot 19 (+0x4c)
-};
-cHandlerProvider* GetHandlerProvider();           // 0x00b3d240
-bool IsLiveHandler(void* h);                      // 0x00d20e70
-
-// ---- creature-camera debug print --------------------------------------------------------------------
-extern u8  gDebugEnabled;                         // 0x0169de84
-extern Vec3 gDebugPos;                            // 0x0169deb0
-extern u8  gDebugMatrixSrc[];                     // 0x0169df20
-extern char gEmptyString16[];                     // 0x01667bac
-extern const char gDebugFormat[];                 // 0x0147a400
-struct cSPMatrix3 {
-    float mData[9];                               // 3x3, 0x24 bytes
-    void Assign(const void* src);                 // 0x0041cb40 (ret 4)
-};
-struct cDebugDrawable {
-    void Draw(const void* desc);                  // 0x007c40f0 (ret 4)
-};
-struct EastlString {
-    char* mpBegin;                                // +0x00
-    char* mpEnd;                                  // +0x04
-    char* mpCapacity;                             // +0x08
-    u32   mPad0c;                                 // +0x0c (class is 0x10 bytes)
-    __forceinline EastlString() {
-        mpBegin = gEmptyString16;
-        mpEnd = gEmptyString16;
-        mpCapacity = gEmptyString16 + 1;
-    }
-    ~EastlString() {
-        if (mpCapacity - mpBegin > 1 && mpBegin)
-            operator delete(mpBegin);
-    }
-    void sprintf(const char* fmt, ...);           // 0x00472fe0
-};
-struct DebugDesc {
-    u16 mType;                                    // +0x00
-    u16 mFlags;                                   // +0x02
-    Vec3 mPos;                                    // +0x04
-    float mRadius;                                // +0x10
-};
-
 extern const float kPowBase;      // 0x01447a10 (double 0.1f)
 
 class cCreatureCamera {
 public:
     void UpdateOccluderFade();    // 0x00d29ca0
-    void PrintDebug(void* obj);   // 0x00d2a520 (ret 4)
 
     char pad0[0x1c];
     float mDt;                    // +0x1c
@@ -362,148 +321,4 @@ skip:
     }
 
     mFaded.insert(found.begin(), found.end());
-}
-
-// Cheap line test: build a small query volume in front of the avatar and let the handler provider fill
-// `out` with everything it overlaps.  Returns true as soon as an occluder is found when `out` is null.
-// @ 0x00d29780
-bool LineTest(const void* ctx, const Vec3* scale, cOccluderSet* out)
-{
-    cAvatarComp* comp = &NounManager()->GetAvatar()->mComp;
-    const Vec3* pos = comp->GetPosition();
-    float inv = 1.0f / sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z + 1e-8f);
-    Vec3 an(pos->x * inv, pos->y * inv, pos->z * inv);
-    const float* bb = comp->GetBounds();
-    float dh = bb[5] - bb[2];
-    float s = comp->GetScale74();
-    float h = dh * 0.7f;
-    Vec3 sc(scale->x * s, scale->y * s, scale->z * s);
-    Vec3 off(an.x * h, an.y * h, an.z * h);
-    const Vec3* p = comp->GetPosition();
-    Vec3 center(p->x + off.x - sc.x, p->y + off.y - sc.y, p->z + off.z - sc.z);
-
-    AutoRefVec vec;
-    vec.mpBegin = 0;
-    vec.mpEnd = 0;
-    vec.mpCap = 0;
-    GetHandlerProvider()->GetHandlers(ctx, &center, &vec, 4);
-
-    for (void** it = vec.mpBegin; it != vec.mpEnd; ++it) {
-        cOccluder* o = (cOccluder*)*it;
-        if (!IsLiveHandler(o))
-            continue;
-        if (out == 0) {
-            vec.Destroy();
-            return true;
-        }
-        void* key = o;
-        if (o)
-            o->AddRef();
-        void* node[2];
-        int color = 0;
-        out->Insert(node, &key, color);
-        if (o)
-            o->Release();
-    }
-
-    bool result = false;
-    if (out)
-        result = out->mTree.mnSize != 0;
-    for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
-        if (*r)
-            ((cOccluder*)*r)->Release();
-    }
-    if (vec.mpBegin && ((SpVecAllocHeader*)vec.mpBegin - 1)->mnCapacity != 0)
-        operator delete(vec.mpBegin);
-    return result;
-}
-
-// Swept-volume variant: same query, but only occluders whose material carries a non-empty name property
-// count as blockers.
-// @ 0x00d299f0
-bool FindOccluders(const void* ctx, const Vec3* scale, cOccluderSet* out)
-{
-    cAvatarComp* comp = &NounManager()->GetAvatar()->mComp;
-    const Vec3* pos = comp->GetPosition();
-    float inv = 1.0f / sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z + 1e-8f);
-    Vec3 an(pos->x * inv, pos->y * inv, pos->z * inv);
-    const float* bb = comp->GetBounds();
-    float dh = bb[5] - bb[2];
-    float s = comp->GetScale74();
-    float h = dh * 0.7f;
-    Vec3 sc(scale->x * s, scale->y * s, scale->z * s);
-    Vec3 off(an.x * h, an.y * h, an.z * h);
-    const Vec3* p = comp->GetPosition();
-    Vec3 center(p->x + off.x - sc.x, p->y + off.y - sc.y, p->z + off.z - sc.z);
-
-    AutoRefVec vec;
-    vec.mpBegin = 0;
-    vec.mpEnd = 0;
-    vec.mpCap = 0;
-    GetHandlerProvider()->GetHandlers(ctx, &center, &vec, 4);
-
-    for (void** it = vec.mpBegin; it != vec.mpEnd; ++it) {
-        cOccluder* o = (cOccluder*)*it;
-        cMaterialFade* m = o->GetMaterial();
-        if (!m)
-            continue;
-        cPropHolder* ph = m->mp90;
-        if (!ph)
-            continue;
-        cPropValue* val = 0;
-        if (!ph->Query(0x7c75761, &val))
-            continue;
-        if (val->mType != 1)
-            continue;
-        const char* str = (val->mFlags & 0x30) ? val->mpData : val->mInline;
-        if (*str == 0)
-            continue;
-        if (out == 0) {
-            vec.Destroy();
-            return true;
-        }
-        void* key = o;
-        o->AddRef();
-        void* node[2];
-        int color = 0;
-        out->Insert(node, &key, color);
-        o->Release();
-    }
-
-    bool result = false;
-    if (out)
-        result = out->mTree.mnSize != 0;
-    for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
-        if (*r)
-            ((cOccluder*)*r)->Release();
-    }
-    if (vec.mpBegin && ((SpVecAllocHeader*)vec.mpBegin - 1)->mnCapacity != 0)
-        operator delete(vec.mpBegin);
-    return result;
-}
-
-// Debug drawable for the creature camera: a point marker at the global debug position plus a text line.
-// @ 0x00d2a520
-void cCreatureCamera::PrintDebug(void* obj)
-{
-    if (!gDebugEnabled)
-        return;
-    if (!obj)
-        return;
-
-    DebugDesc desc;
-    desc.mType = 0;
-    desc.mFlags = 0;
-    desc.mPos.x = gDebugPos.x;
-    desc.mPos.y = gDebugPos.y;
-    desc.mPos.z = gDebugPos.z;
-    desc.mRadius = 1.0f;
-
-    cSPMatrix3 mtx;
-    mtx.Assign(gDebugMatrixSrc);
-
-    ((cDebugDrawable*)obj)->Draw(&desc);
-
-    EastlString str;
-    str.sprintf(gDebugFormat, (double)desc.mPos.x, (double)desc.mPos.y, (double)desc.mPos.z);
 }

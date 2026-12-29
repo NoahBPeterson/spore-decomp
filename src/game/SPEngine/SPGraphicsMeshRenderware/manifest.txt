@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ComputeSplitCost@@YANPAMH@Z  007298b0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?PartitionSplitNode@@YAXPAUSplitNode@@PBUBox@@PBQAU2@PAIH@Z  00729de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ??0cAABBoxVector@SP@@QAE@HABUcAppAllocTag@1@@Z  006a4770  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?FormatSizeFromRwType@@YAHH@Z  007294d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ToD3DDeclType@@YAHH@Z  00729560  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ToRwDecl@@YAHHH@Z  007295f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -7,6 +10,8 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?LockIndexBufferData@@YAPAXPAUIBuf@@PAXPAPAX@Z  00729bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ReleaseSmallVector@@YIXPAH@Z  0072a180  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@SpanAlloc@@QAEPAU1@HPAH@Z  0072a1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?DoInsertValue@Vec4@@QAEXPAHPBH@Z  0072aaf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@SpanHolder@@QAEPAU1@PBH@Z  0072ac10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ??0RefObjView@@QAE@H@Z  0072ac60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?BuildMeshListFromModels@@YAXPAHPAX1111111@Z  0072c040  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _BuildMeshFromModel  0072c0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -21,4 +26,11 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _WriteKdTreeNodes  00729990  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _ComputeMeshBounds  00729c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?FUN_0072d5a0@@YAHPAUGmeModel_0072d5a0@@PAX111@Z  0072d5a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?DoInsertValues@?$KDLocalFixedVector@I$0CAA@@SP@@QAEXPAIIABI@Z  00766950  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  __unwindfunclet$_BuildMeshRenderware$0  01210ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  __unwindfunclet$?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z$0  01210fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _CopyStreamElementsIndexed  00729760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?AddRegion@cTriToRegionMap@SP@@QAEXHHH@Z  0072b560  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _CopyStreamElements  007296e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  __unwindfunclet$?FUN_0072d5a0@@YAHPAUGmeModel_0072d5a0@@PAX111@Z$0  01210f80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?LockVertexBufferData@@YAPAXPAUVBi@@PAXPAPAX@Z  00729b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

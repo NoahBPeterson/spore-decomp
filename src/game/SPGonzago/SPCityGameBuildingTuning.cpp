@@ -49,21 +49,25 @@ struct BasicString {                            // eastl::basic_string<char, all
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
     BasicString *assign(char const *b, char const *e);       // 0x454cb0
 };
-template <unsigned N>
-struct TmpStr {                          // temporary built from a literal
+// The temporary string an assignment from a literal builds.
+struct TmpStr {
     char* b; char* e; char* c; int al;
-    TmpStr(const char (&s)[N]) {
-        b = (char*)operator new[](N, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        memcpy(b, s, N - 1);
-        e = b + N - 1;
-        c = b + N;
+    static char* DoAllocate(unsigned n) { return (char*)operator new[](n, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); }
+    static void DoFree(char* p) { if (p) operator delete[](p); }
+    void Free() { if (c - b > 1) DoFree(b); }
+    TmpStr(const char* first) {
+        const unsigned n = (unsigned)strlen(first);
+        const unsigned m = n + 1;
+        b = DoAllocate(m);
+        memcpy(b, first, n);
+        e = b + n;
+        c = b + m;
         *e = 0;
     }
-    void Free() { if (c - b > 1 && b) operator delete[](b); }
 };
-#define SETSTR(field, lit) do { TmpStr<sizeof(lit)> t(lit); \
-    if ((BasicString*)&t != &(field)) (field).assign(t.b, t.e); _ReadWriteBarrier(); t.Free(); } while (0)
+#define SETSTR(field, lit) do { TmpStr t(lit); \
+    if ((BasicString*)&t != &(field)) (field).assign(t.b, t.e); t.Free(); } while (0)
 struct cBuildingTuning {
     float kSleepEnergyDelta, kSleepCost, kSleepCostSpace;
     int kSleepCapacity, kRoomsPerHouse;
@@ -104,8 +108,23 @@ struct cBuildingTuning {
 
     void SetValues();
 };
-#define F(id, field) do { Property* p; if (g_propList && g_propList->GetProperty(id, &p) && p->type == 0xd) (field) = *p->GetFloat(); } while (0)
-#define I(id, field) do { Property* p; if (g_propList && g_propList->GetProperty(id, &p) && p->type == 9) (field) = *p->GetInt(); } while (0)
+// Reads a property into a field when the list has it and the type is right.
+static __forceinline void ReadFloat(PropList* list, unsigned id, float& out)
+{
+    Property* p;
+    if (list && list->GetProperty(id, &p) && p->type == 0xd) {
+        out = *p->GetFloat();
+    }
+}
+#define F(id, field) ReadFloat(g_propList, id, field)
+static __forceinline void ReadInt(PropList* list, unsigned id, int& out)
+{
+    Property* p;
+    if (list && list->GetProperty(id, &p) && p->type == 9) {
+        out = *p->GetInt();
+    }
+}
+#define I(id, field) ReadInt(g_propList, id, field)
 // ---- items of slice s00cecf10 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?FUN_00a45c70@AudioSystem_s00a45c90@@WBFLMBE@AEXXZ  00a45c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?FUN_00a45c60@AudioSystem_s00a45c90@@WBFLMBE@AEXXZ  00a45ca0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?GetAudioTime@@YANXZ  00a45fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?AudioFunc98@@YGXH@Z  00a45ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?AudioFunc9c@@YGXHH@Z  00a46010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -8,4 +10,7 @@
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ??0Voices_00a45130@@QAE@XZ  00a465b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?AudioFuncAC@@YG_NHHHM@Z  00a46050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?AudioFuncA8@@YG_NHHHHH@Z  00a46080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ??_GVoices_00a45130@@UAEPAXI@Z  00a46620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  _FUN_00a46690@8  00a46690  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?StartVoice@Voices_00a45130@@UAE_NHHNPAVEvPropList@@UEvInstanceInfo@@PAH@Z  00a46160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  __unwindfunclet$?StartVoice@Voices_00a45130@@UAE_NHHNPAVEvPropList@@UEvInstanceInfo@@PAH@Z$0  0121a090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

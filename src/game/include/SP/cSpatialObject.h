@@ -53,7 +53,7 @@ class cSpatialObject {
   virtual cSPBoundingBox const & GetLocalExtents() const;                // slot 26, 0x00ad2800
   virtual cSPBoundingBox GetWorldExtents() const;                        // slot 27, 0x00c8a4a0
   virtual float GetRadius() const;                                       // slot 28, 0x00ad2810
-  virtual void SpatialSlot29();                                          // slot 29, 0x00c37030, retail-only slot
+  virtual float SpatialSlot29();                                         // slot 29, 0x00c37030, retail-only slot
   virtual void SpatialSlot30();                                          // slot 30, 0x00ffbfd0, retail-only slot
   virtual void SpatialSlot31();                                          // slot 31, 0x00c899a0, retail-only slot
   virtual void NoteTerrainChange();                                      // slot 32, 0x00c88510

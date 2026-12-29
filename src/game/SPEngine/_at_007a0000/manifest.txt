@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/_at_007a0000.cpp  ?Reserve@Ext@@QAE_NIPAI0HPAPAG@Z  007a4910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007a0000.cpp  ?CreateGlyphCacheTexture@cTextRenderer_s007a9280@SP@@QAEPAVRaster@graphics@rw@@PAUcGlyphCacheParams@2@@Z  007a9280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

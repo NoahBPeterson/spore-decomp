@@ -36,11 +36,12 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPBehaviorTree/Stimuli.h"
+#include "SP/cBehaviorTreeData.h"
 struct BoneSet;
 struct cOrientation;
 void CopyBoneSet(cOrientation const *, BoneSet *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-extern Vector3 kZeroVector;                                                // 0x0168dd78
+extern Vector3 g_0168dd78;                                                // 0x0168dd78
 namespace rw { namespace math { namespace fpu { bool operator!=(const Vector3&, const Vector3&); } } }  // 0x0041dd30
 struct Vec3f;
 struct cSPCreatureBase_s00c0_b750 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -83,7 +84,7 @@ struct Vector003c {  // defined in SPGonzago/SPCreatureBase.cpp
     void reserve(unsigned int);  // 0x00c199e0
 };
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void MoveToPointAtSpeedPathPlan(void*, Vec3f*, float, float, char);  // 0x00c1c310
+    void MoveToPointAtSpeedPathPlan(void*, Vec3f*, float, float, bool);  // 0x00c1c310
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
 struct cLocomotiveObject_s00d8_a2a0 {  // defined in SPGonzago/SPLocomotiveObject.cpp
@@ -226,7 +227,9 @@ public:
     u8   m25c;                                  // +0x25c
     u8   mPad25d[0xd3];                         // +0x25d
     u32  m330;                                  // +0x330
-    u8   mPad334[0xcdc];                        // +0x334
+    u8   mPad334[0x818];                        // +0x334
+    SP::cBehaviorTreeData* mpBehaviorTreeData;  // +0xb4c
+    u8   mPadb50[0x4c0];                        // +0xb50
     cRefCounted* mpOwnerCity;                   // +0x1010
     cRefCounted* mpOwnerTribe;                  // +0x1014
     cRefVector   mVec1018;                      // +0x1018
@@ -261,9 +264,10 @@ public:
     void* FUN_00b816f0(void* pOut, void* pIn);            // 0x00b816f0
     void  FUN_00b7f250(void* pOut, void* pPos, void* pDir); // 0x00b7f250
 };
+class cSPVector3_s00c8_ec60;
 class cTribe {
 public:
-    void FUN_00c8f540(Vec3* pOut, f32 fA, i32 nB, void* pC, void* pD, void* pE);  // 0x00c8f540
+    void FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, float fC, void* pD);  // 0x00c8f540
 };
 class cCreatureList {
 public:
@@ -356,18 +360,26 @@ struct cCreatureFactory {
 	char     _padB5f[0xf90 - 0xb5f];
 	char     mF90;           // +0xf90
 
-	void  SetFlagPair(bool b, unsigned a, unsigned c);                               // 0x00c201a0
+	void* FUN_00c201a0(char, void*, void*);                                          // 0x00c201a0
+	void  SetFlagPair(bool b, unsigned a, unsigned c) { FUN_00c201a0(b, (void*)a, (void*)c); }
 	void* GetEffect(unsigned id);                                                    // 0x00c14e70
 	int   FnC0C2F0() { return SimulationLOD(this); }   // 0x00c0c2f0
-	float* PathAverage(float* out, Path_s00c290d0* path, const float* inEAX);        // 0x00c290d0
+};
+namespace rw { namespace math { namespace fpu { template <class T, int Aligned> class QuaternionTemplate; } } }
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+	float FUN_ecc0(const Vec3*);       // 0x00b7ecc0
+	void  FUN_ee70(Vec3*, Vec3*);      // 0x00b7ee70
+	rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>*, const Vec3*, const Vec3*);  // 0x00b7f250
 };
 struct Pm_s00c289b0 {
 	Vec3_s00c289b0* Transform(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);       // 0x00b816f0
 	Vec3_s00c289b0* TransformClamp(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);  // 0x00b81630
 	float GetRadius() { return ((cPlanetModel*)this)->GetScale(); }                  // 0x00b7e490
-	void  BuildSurfaceOrientation(void* out, const void* pos, const void* dir);      // 0x00b7f250
-	Vec3_s00c289b0* RotateTo(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);        // 0x00b7ee70
-	float HeightAt(const Vec3_s00c289b0* in);                                        // 0x00b7ecc0
+	void  BuildSurfaceOrientation(void* out, const void* pos, const void* dir)
+	{ ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const Vec3*)pos, (const Vec3*)dir); }
+	void  RotateTo(Vec3_s00c289b0* out, const Vec3_s00c289b0* in)
+	{ ((cPlanetModel_s00b7_ea80*)this)->FUN_ee70((Vec3*)out, (Vec3*)in); }
+	float HeightAt(const Vec3_s00c289b0* in) { return ((cPlanetModel_s00b7_ea80*)this)->FUN_ecc0((const Vec3*)in); }
 };
 struct Chunk_s00c296b0 { char _pad[0x100]; };   // 0x00af4da0
 struct C_s00c296b0
@@ -490,7 +502,8 @@ struct Ht                      // global instance at 0x01572460
 
 // ---- items of slice s00c2d220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t g_169e381, g_169e37e, g_169e37f;
-extern float g_169e384, g_169e388, g_169e38c, gFlockZ;  // 0x0169e390
+extern float g_169e384;
+extern cSPVector3 gFlockDirection;  // 0x0169e388
 inline bool TestBit(unsigned v, unsigned n) { return ((v >> n) & 1) != 0; }
 #define LO ((Loco*)((char*)c + 0xc0))
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
@@ -506,10 +519,10 @@ struct St {
     uint8_t pad2[3];
     Vector3 dir;               // +0x50
     int mode;                  // +0x5c
-    uint32_t pad3;
+    float margin;              // +0x60
     float f64;                 // +0x64
     float f68;                 // +0x68
-    uint32_t pad4;
+    float f6c;                 // +0x6c
     uint8_t flags70;           // +0x70
     void F47520(const StEntry* e);
 };
@@ -671,7 +684,6 @@ struct Creature {
     virtual unsigned GetType();    // slot 8 (+0x20)
     int GetStyle() { return SimulationLOD(this); }   // 0x00c0c2f0
     Obj1* Target() { return (Obj1*)((SP::cSPCreatureBase*)this)->GetTargetObject(); }
-    Vector3* F290d0(Vector3* out, St* st);   // 0xC290D0 (thiscall, ret 8; retail also passes the position in eax, which C++ cannot express)
 };
 struct Ctx {
     Vector3 out;     // +0x00
@@ -878,7 +890,8 @@ struct cCollisionMeshList {
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct cMeshManager { cCollisionMesh* GetCollisionMesh(uint32_t instance, uint32_t group); }; // 0x00b7c360
-struct cPlanetModel_s00c2_b170 { bool IsUnderWater(const Vector3& pos); };                                // 0x00b7e3e0
+struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float*); };  // 0x00b7e3e0, SPGonzago/SPPlanetModel.cpp
+struct cPlanetModel_s00c2_b170 { bool IsUnderWater(const Vector3& pos) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)&pos); } };
 struct cTerrainInfo { uint32_t pad[0x20 / 4]; int mWaterMode; };                               // +0x20
 struct ModelResult { cModel* mpModel; void* mpData; };
 struct ModelFilter { uint32_t a, b, c, d, e; bool f, g; };
@@ -936,8 +949,8 @@ extern "C" cCreatureBase_s00c2_b170*  FUN_00f19200(cGameData* obj) throw(...);  
 extern "C" cBuilding*      FUN_00c0c340(cGameData* obj) throw(...);                      // 0x00c0c340
 inline Vector3 normalized_safe(const Vector3& v) { Vector3 r; SP::normalized_safe(&r, &v); return r; }  // 0x00449c20
 struct Vec3_s00cb2770;                                                     // defined in SPBake/_at_00450000.cpp
-float   Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);  // 0x00455cc0
-inline float Dot3(const Vector3& a, const Vector3& b) { return Dot3_s00cb2770((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b); }
+float   Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);  // 0x00455cc0
+inline float Dot3(const Vector3& a, const Vector3& b) { return Dot3_s00455cc0((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b); }
 float   TimeOfClosestApproach(const Vector3* posA, const Vector3* velA,
                               const Vector3* posB, const Vector3* velB); // 0x00c297d0
 float   DistanceAtTime(const Vector3* posA, const Vector3* velA,
@@ -995,7 +1008,7 @@ struct Waypoint {
     Vector3  v14, v20, v2c;
     unsigned char flags;   // 0x38 (bit 0 = "tracked" waypoint)
     char  pad39[3];
-    Waypoint(const Vector3& p) : weight(1.0f), kind(0) { pos.x = p.x; pos.y = p.y; pos.z = p.z; flags = 0; }
+    Waypoint(const Vector3& p) { pos.x = p.x; pos.y = p.y; pos.z = p.z; weight = 1.0f; kind = 0; flags = 0; }
     Waypoint(const Waypoint& o);                        // 0x00ac1ff0
 };
 Waypoint* __cdecl RemoveCopyIf(Waypoint* first, Waypoint* last, Waypoint* out,
@@ -1012,6 +1025,8 @@ struct WaypointPath {                // creature path (eastl::vector<Waypoint> +
     Waypoint* erase(Waypoint* first, Waypoint* last);                    // 0x00ac4570
     void      EraseOne(Waypoint* where);                                  // 0x00b47520
 };
+struct T3c;
+struct Vec3c { void DoInsertValue(T3c*, const T3c&); };  // 0x00ac45e0, SPGonzago/_at_00ac0000.cpp
 struct LocalWaypoints {              // fixed_vector<Waypoint, 8>
     Waypoint* mpBegin;
     Waypoint* mpEnd;
@@ -1020,7 +1035,7 @@ struct LocalWaypoints {              // fixed_vector<Waypoint, 8>
     int       pad10;
     int       mAlloc;
     uint32_t  storage[8 * 15];
-    void DoInsertValue(Waypoint* where, const Waypoint& v);              // 0x00ac45e0
+    void DoInsertValue(Waypoint* where, const Waypoint& v) { ((Vec3c*)this)->DoInsertValue((T3c*)where, *(const T3c*)&v); }
     void push_back(const Waypoint& v)
     {
         if (mpEnd < mpCapacity) {
@@ -1191,56 +1206,55 @@ u8* __cdecl FUN_00c28000(u8* pBegin, u8* pEnd, u8* pOut, bool (__cdecl* pPred)(u
     return pOut;
 }
 
+#include "cSPVector3.h"
+
+inline cSPVector3 SubtractVector(const Vector3& a, const Vector3& b)
+{
+	cSPVector3 difference;
+	difference.x = a.x - b.x;
+	difference.y = a.y - b.y;
+	difference.z = a.z - b.z;
+	return difference;
+}
+inline Vector3 ScaleVector(const Vector3& v, float scale)
+{
+	Vector3 scaled;
+	scaled.x = scale * v.x;
+	scaled.y = scale * v.y;
+	scaled.z = scale * v.z;
+	return scaled;
+}
+inline float DotProduct(const Vector3& a, const Vector3& b)
+{
+	return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+inline float VecLength(const Vector3& v)
+{
+	return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
 // @ 0x00c28050
 void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, float* p5, float* p6, float* p7)
 {
+    const cSPVector3& origin = *(const cSPVector3*)p1;
+    const cSPVector3& normal = *(const cSPVector3*)p2;
+    cSPVector3& point = *(cSPVector3*)p5;
+    Vector3& projected = *(Vector3*)p6;
     if (bUseModel != 0) {
-        ((cPlanetModel*)SP::PlanetModel())->FUN_00b7e430(p5, 1);
-
-        f32 dx = p5[0] - p1[0];
-        f32 dy = p5[1] - p1[1];
-        f32 dz = p5[2] - p1[2];
-        f32 d = (p2[1] * dy + p2[0] * dx) + p2[2] * dz;
-
-        f32 x = p5[0] - p2[0] * d;
-        f32 y = p5[1] - p2[1] * d;
-        f32 z = p5[2] - p2[2] * d;
-        p6[0] = x;
-        p6[1] = y;
-        p6[2] = z;
-
-        x -= p1[0];
-        y -= p1[1];
-        z -= p1[2];
-        *p7 = sqrtf(x * x + (y * y + z * z));
+        SP::PlanetModel()->GetWaterDepth(point, true);
+        const Vector3 onPlane = SubtractVector(point, ScaleVector(normal, DotProduct(normal, SubtractVector(point, origin))));
+        projected = onPlane;
+        *p7 = VecLength(SubtractVector(onPlane, origin));
         return;
     }
-
     if (bUseDir != 0) {
-        f32 dx = p5[0] - p1[0];
-        f32 dy = p5[1] - p1[1];
-        f32 dz = p5[2] - p1[2];
-        f32 d = (p2[0] * dx + p2[1] * dy) + p2[2] * dz;
-
-        f32 x = p5[0] - p2[0] * d;
-        f32 y = p5[1] - p2[1] * d;
-        f32 z = p5[2] - p2[2] * d;
-        p6[0] = x;
-        p6[1] = y;
-        p6[2] = z;
-
-        x -= p1[0];
-        y -= p1[1];
-        z -= p1[2];
-        *p7 = sqrtf(x * x + (y * y + z * z));
+        const Vector3 onPlane = SubtractVector(point, ScaleVector(normal, DotProduct(normal, SubtractVector(point, origin))));
+        projected = onPlane;
+        *p7 = VecLength(SubtractVector(onPlane, origin));
         return;
     }
-
-    Vec3 local;
-    ((cPlanetModel*)SP::PlanetModel())->FUN_00b816f0(&local, p5);
-    p6[0] = local.x;
-    p6[1] = local.y;
-    p6[2] = local.z;
+    Vector3 local;
+    projected = *(Vector3*)((cPlanetModel*)SP::PlanetModel())->FUN_00b816f0(&local, &point);
 }
 
 // @ 0x00c28290
@@ -1277,102 +1291,82 @@ void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
                      (float*)p3);
 }
 
-// @ 0x00c283d0
-extern "C" __declspec(noinline) u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self) throw(...)
+// The object as a citizen, or null.
+inline cCreatureBase* CitizenCast(cCreatureBase* creature)
 {
-    u8 bResult = 0;
-    SP::eGameMode pMode = SP::GetCurrentGameMode();
-    u32 nFlags = self->m330;
-    bool bMode10 = (pMode == 0x1654c10);
-
-    if ((nFlags & 0xb) == 0)
-        return bResult;
-
-    bResult = 1;
-    void* pBody = &self->mLocomotion;
-    void* pField = ((Spatial*)pBody)->GetContext();
-    float fLimit = *(float*)((u8*)pField + 0x6c);
-
-    if ((nFlags & 2) != 0 && 2.0f < fLimit && !bMode10) {
-        self->m330 = nFlags & 0xfffffffd;
-        return 0;
-    }
-    if (30.0f < fLimit && !bMode10)
-        return 0;
-
-    pOut->x = kZeroVector.x;
-    pOut->y = kZeroVector.y;
-    pOut->z = kZeroVector.z;
-
-    void* pClass = ((cDispatchObject*)self)->Call(0x20);
-    if (pClass == (void*)kCreatureAnimal) {
-        if (((SP::cSPCreatureBase*)self)->GetSimulationLOD() != 2)
-            return bResult;
-
-        cCreatureBase* pCitizen = (cCreatureBase*)FUN_00ac80d0_00ac80d0((cGameData*)self, kCreatureAnimal);
-        cCreatureList* pList = (cCreatureList*)((COps_s00c0_4590*)pCitizen)->FUN_00c04590();
-
-        Vec3 v;
-        float fDist;
-        if ((nFlags & 0x10) == 0) {
-            fDist = ((cDispatchObject*)pBody)->CallFloat(0x74);
-            fDist = fDist + fDist;
-            float* pPos = (float*)((cDispatchObject*)pBody)->Call(0x2c);
-            v.x = pPos[0];
-            v.y = pPos[1];
-            v.z = pPos[2];
-        }
-        else {
-            float* pPos = (float*)FUN_00c423c0((cRoadTail*)self);
-            v.x = pPos[0];
-            v.y = pPos[1];
-            v.z = pPos[2];
-            fDist = pCitizen->mLocomotion.CallFloat(0x74) +
-                    *(float*)((u8*)pField + 0x20);
-        }
-
-        i32 nCount = (i32)(pList->mpEnd - pList->mpBegin);
-        for (i32 i = 0; i < nCount; ++i) {
-            cCreatureBase* pOther = pList->mpBegin[i];
-            if (pOther == pCitizen)
-                continue;
-            float* pPos = (float*)pOther->mLocomotion.Call(0x2c);
-            float ox = pPos[0];
-            float oy = pPos[1];
-            float oz = pPos[2];
-            float fOther = pOther->mLocomotion.CallFloat(0x74);
-            float fSum = fOther + fDist;
-            if ((v.z - oz) * (v.z - oz) + (v.y - oy) * (v.y - oy) +
-                (v.x - ox) * (v.x - ox) < fSum * fSum)
-                ((Stimuli*)((u8*)pOther + 0xb4c + 8))->Add(
-                    (u32)0x2000000, 0, 5.0f, (StimulusTarget*)pCitizen);
-        }
-    }
-    else if (pClass == (void*)kCreatureCitizen) {
-        cCreatureBase* pCitizen = self;
-        cTribe* pTribe = (cTribe*)((SP::cSPCreatureCitizen*)pCitizen)->GetTribe();
-        if ((nFlags & 0x10) == 0) {
-            float fDist = 2.0f * pCitizen->mLocomotion.CallFloat(0x74);
-            float* pPos = (float*)pCitizen->mLocomotion.Call(0x2c);
-            Vec3 v;
-            v.x = pPos[0];
-            v.y = pPos[1];
-            v.z = pPos[2];
-            pTribe->FUN_00c8f540(&v, fDist, 0, (void*)0x2000000, (void*)0x40a00000, pCitizen);
-        }
-        else {
-            float fDist = pCitizen->mLocomotion.CallFloat(0x74) +
-                          *(float*)((u8*)pField + 0x20);
-            float* pPos = (float*)FUN_00c423c0((cRoadTail*)pCitizen);
-            Vec3 v;
-            v.x = pPos[0];
-            v.y = pPos[1];
-            v.z = pPos[2];
-            pTribe->FUN_00c8f540(&v, fDist, 0, (void*)0x2000000, (void*)0x40a00000, pCitizen);
-        }
-    }
-    return bResult;
+    return ((cGameData*)creature)->GetNounID() == kCreatureCitizen ? creature : 0;
 }
+
+// @ 0x00c283d0
+// For a creature with any of the flags 1, 2 and 8: resets pOut and sends stimulus 0x2000000 to the herd or tribe members
+// around its position, or around its goal (flag 0x10). Returns 0 without such a flag or when the context's limit is exceeded.
+extern "C" __declspec(noinline) u8 __cdecl FUN_00c283d0(Vector3* pOut, cCreatureBase* self) throw(...)
+{
+    u8 result = 0;
+    bool scenario = SP::GetCurrentGameMode() == kScenarioMode;
+    u32 flags = self->m330;
+    if (flags & 0xb) {
+        result = 1;
+        Loco* loco = (Loco*)&self->mLocomotion;
+        St* context = loco->Context();
+        if ((flags & 2) && context->f6c > 2.0f && !scenario) {
+            result = 0;
+            self->m330 = flags & ~2;
+        } else if (context->f6c > 30.0f && !scenario) {
+            result = 0;
+        } else {
+            *pOut = g_0168dd78;
+            switch (((cGameData*)self)->GetNounID()) {
+            case kCreatureCitizen: {
+                cCreatureBase* citizen = CitizenCast(self);
+                cTribe* tribe = (cTribe*)((SP::cSPCreatureCitizen*)citizen)->GetTribe();
+                if (flags & 0x10) {
+                    float radius = ((Loco*)&citizen->mLocomotion)->GetRadius() + context->f20;
+                    tribe->FUN_00c8f540((cSPVector3_s00c8_ec60*)FUN_00c423c0((cRoadTail*)context), radius, 0x2000000, 0,
+                                        5.0f, citizen);
+                } else {
+                    Loco* citizenLoco = (Loco*)&citizen->mLocomotion;
+                    float radius = citizenLoco->GetRadius() * 2.0f;
+                    ((cTribe*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->FUN_00c8f540(
+                        (cSPVector3_s00c8_ec60*)citizenLoco->GetPosition(), radius, 0x2000000, 0, 5.0f, citizen);
+                }
+                break;
+            }
+            case kCreatureAnimal: {
+                if (((SP::cSPCreatureBase*)self)->GetSimulationLOD() == 2) {
+                    cCreatureBase* animal = (cCreatureBase*)FUN_00ac80d0_00ac80d0((cGameData*)self, kCreatureAnimal);
+                    cCreatureList* herd = (cCreatureList*)((COps_s00c0_4590*)animal)->FUN_00c04590();
+                    Vector3 position;
+                    float radius;
+                    if (flags & 0x10) {
+                        position = *(Vector3*)FUN_00c423c0((cRoadTail*)context);
+                        radius = ((Loco*)&animal->mLocomotion)->GetRadius() + context->f20;
+                    } else {
+                        radius = loco->GetRadius() * 2.0f;
+                        position = *loco->GetPosition();
+                    }
+                    for (u32 i = 0, count = herd->mpEnd - herd->mpBegin; i < count; ++i) {
+                        cCreatureBase* other = herd->mpBegin[i];
+                        if (animal != other) {
+                            Loco* otherLoco = (Loco*)&other->mLocomotion;
+                            cSPVector3 d = SubtractVector(position, *otherLoco->GetPosition());
+                            float reach = otherLoco->GetRadius() + radius;
+                            if (d.x * d.x + d.y * d.y + d.z * d.z < reach * reach)
+                                ((Stimuli&)other->mpBehaviorTreeData->mStimuli).Add(0x2000000, 0, 5.0f, (StimulusTarget*)animal);
+                        }
+                    }
+                }
+                break;
+            }
+            }
+        }
+    }
+    return result;
+}
+
+template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+
+template <class T> inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
 
 // @ 0x00c28700
 extern "C" __declspec(noinline) void __cdecl FUN_00c28700(cCreatureBase* self, u32 nArg2, i32* pVec, u32 nArg4, f32 fA, f32 fB, f32* pOut) throw(...)
@@ -1389,116 +1383,135 @@ extern "C" __declspec(noinline) void __cdecl FUN_00c28700(cCreatureBase* self, u
         return;
     }
 
-    f32 fVal = ((cDispatchObject*)((u8*)self + 0x14))->CallFloat(0xd4);
+    f32 fVal = (*(cDispatchObject**)((u8*)self + 0x14))->CallFloat(0xd4);
     f32 fBase = self->m10;
-    f32 fCur = *pOut;
-    f32 fNew;
-    if (fBase * fBase <= (fDiff / fVal) * 2.0f) {
-        f32 fTemp = fDiff - fCur * fBase;
-        f32 fClamped = (fTemp < 0.0f) ? 0.0f : fTemp;
-        if ((fClamped * fVal) * 2.0f < fCur * fCur)
-            fNew = sqrtf((fVal * fDiff + fVal * fDiff) + (fBase * fVal) * (fBase * fVal)) -
-                   fBase * fVal;
-        else
-            fNew = fCur;
-    }
-    else {
+    f32 fNew = *pOut;
+    f32 fCur = fNew;
+    if (fBase * fBase > fDiff / fVal * 2.0f)
         fNew = fDiff / fBase;
-    }
-
-    if (fNew < 1.0f)
-        fNew = 1.0f;
-    if (fCur <= fNew)
-        fNew = fCur;
-    *pOut = fNew;
+    else if (fCur * fCur > Max(fDiff - fCur * fBase, 0.0f) * fVal * 2.0f)
+        fNew = sqrtf((fBase * fVal) * (fBase * fVal) + 2.0f * fVal * fDiff) - fBase * fVal;
+    *pOut = Min(fCur, Max(fNew, 1.0f));
 }
 
 // @ 0x00c28870
 extern "C" __declspec(noinline) u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos, i32* pVec) throw(...)
 {
-    if (*pVec != pVec[1])
-        return 1;
-
-    bool bFlag = false;
-    if (((C_s00c0_bd70*)self)->Flag388()) {
-        SP::eGameMode pMode = SP::GetCurrentGameMode();
-        if (pMode == SP::kCivMode)
-            bFlag = true;
-        else {
-            pMode = SP::GetCurrentGameMode();
-            if (pMode == SP::kSpaceMode)
-                bFlag = true;
-        }
-    }
-
-    f32 fA = (f32)pVec[8];
-    f32 fB = (f32)pVec[0x18];
-    f32 fRadius = (fA + fB) + 100.0f;
-
-    if (!bFlag && (self->m330 & 4) == 0) {
-        f32 dx = (f32)pVec[5] - pPos[0];
-        f32 dy = (f32)pVec[6] - pPos[1];
-        f32 dz = (f32)pVec[7] - pPos[2];
-        if (fRadius * fRadius < (dz * dz + dx * dx) + dy * dy) {
-            i32 nField = pVec[0x17];
-            pOut->x = 0.0f;
-            pOut->y = 0.0f;
-            pOut->z = 0.0f;
-
-            void* pPlan = ((void*)((::cSPCreatureBase_s00c0_b750*)self)->FUN_00c0b750());
-            ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(pPlan, (Vec3f*)(pVec + 5), fA, fB, 0);
-            void* pField = ((Spatial*)((u8*)self + 0xc0))->GetContext();
-            *(i32*)((u8*)pField + 0x5c) = nField;
-            *(i32*)((u8*)pField + 0x50) = pVec[0x14];
-            *(i32*)((u8*)pField + 0x54) = pVec[0x15];
-            *(i32*)((u8*)pField + 0x58) = pVec[0x16];
-            return 0;
+    St* target = (St*)pVec;
+    if (target->begin == target->end) {
+        bool skip = ((C_s00c0_bd70*)self)->Flag388() &&
+            (SP::GetCurrentGameMode() == (SP::eGameMode)(unsigned)&DAT_01654c04 ||
+             SP::GetCurrentGameMode() == (SP::eGameMode)(unsigned)&DAT_01654c05);
+        float distance = target->f20 + target->margin + 100.0f;
+        if (!skip && !(self->m330 & 4)) {
+            float dx = target->pos.x - pPos[0];
+            float dy = target->pos.y - pPos[1];
+            float dz = target->pos.z - pPos[2];
+            if ((dz * dz + dx * dx) + dy * dy > distance * distance) {
+                float radius = target->f20;
+                float margin = target->margin;
+                i32 field = target->mode;
+                pOut->x = 0.0f;
+                pOut->y = 0.0f;
+                pOut->z = 0.0f;
+                ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(
+                    (void*)((::cSPCreatureBase_s00c0_b750*)self)->FUN_00c0b750(),
+                    (Vec3f*)&target->pos, radius, margin, false);
+                St* context = ((Loco*)&self->mLocomotion)->Context();
+                context->mode = field;
+                context->dir = target->dir;
+                return 0;
+            }
         }
     }
     return 1;
 }
 
+struct BodyObject_s00c289b0 {
+	virtual void v00();
+	virtual void v04();
+	virtual void v08();
+	virtual void v0c();
+	virtual void v10();
+	virtual void v14();
+	virtual void v18();
+	virtual void v1c();
+	virtual void v20();
+	virtual void v24();
+	virtual void v28();
+	virtual Vector3* GetPosition();   // +0x2c
+	virtual void v30();
+	virtual void v34();
+	virtual void v38();
+	virtual void v3c();
+	virtual void v40();
+	virtual void v44();
+	virtual void v48();
+	virtual void v4c();
+	virtual void v50();
+	virtual void v54();
+	virtual void v58();
+	virtual void v5c();
+	virtual void v60();
+	virtual void v64();
+	virtual void v68();
+	virtual void v6c();
+	virtual void v70();
+	virtual float GetPathScale();     // +0x74
+};
+
+inline cSPVector3 ScaleVector(const cSPVector3& v, float scale)
+{
+	cSPVector3 scaled;
+	scaled.x = scale * v.x;
+	scaled.y = scale * v.y;
+	scaled.z = scale * v.z;
+	return scaled;
+}
+inline cSPVector3 AddVector(const Vector3& a, const Vector3& b)
+{
+	cSPVector3 sum;
+	sum.x = a.x + b.x;
+	sum.y = a.y + b.y;
+	sum.z = a.z + b.z;
+	return sum;
+}
+
 // @ 0x00c289b0
 void __cdecl f_00c289b0(Timing_s00c289b0* timing, cCreatureFactory* self, Body_s00c289b0* body, char flag, float thresh)
 {
-	if (thresh < body->m68 && (*(unsigned char*)((char*)self + 0x330) & 0xb) == 0)
+	const bool update = thresh >= body->m68 || (self->m330 & 0xb) != 0;
+	if (update)
 	{
-		body->m6c = 0.0f;
-		return;
-	}
-
-	float t = timing->step + body->m6c;
-	body->m6c = t;
-	if (t > 0.25f)
-	{
-		if ((self->m110 & 0x1000) == 0)
+		body->m6c += timing->step;
+		if (body->m6c > 0.25f)
 		{
-			Vec3_s00c289b0 tmp;
-			body->pos = *((Pm_s00c289b0*)SP::PlanetModel())->Transform(&tmp, &body->pos);
-		}
-
-		if (body->m6c > 2.0f)
-		{
-			if (flag == '\0' || body->m5c != 3)
+			if ((self->m110 & 0x1000) == 0)
 			{
-				self->m330 |= 1;
-				return;
+				Vector3 projected;
+				(Vector3&)body->pos = *((PlanetModelT*)SP::PlanetModel())->Project(&projected, (const Vector3*)&body->pos);
 			}
 
-			void* bodyObj = (char*)self + 0xc0;
-			float s = BodyFlt(bodyObj);
-			Vec3_s00c289b0 p;
-			p.x = body->pos.x + s * body->vel.x;
-			p.y = body->pos.y + s * body->vel.y;
-			p.z = body->pos.z + s * body->vel.z;
-			Vec3_s00c289b0* bp = BodyPos(bodyObj);
-			p.x -= bp->x;
-			p.y -= bp->y;
-			p.z -= bp->z;
-			Vec3_s00c289b0 tmp2;
-			body->vel = *(Vec3_s00c289b0*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&tmp2, (rw::math::fpu::Vector3Template<float, 0> const*)&p);
-			self->m330 &= 0xfffffff4;
+			if (body->m6c > 2.0f)
+			{
+				if (flag != 0 && body->m5c == 3)
+				{
+					BodyObject_s00c289b0* const motion = (BodyObject_s00c289b0*)((char*)self + 0xc0);
+					cSPVector3 ahead = AddVector((const Vector3&)body->pos, ScaleVector((const cSPVector3&)body->vel, motion->GetPathScale()));
+					const Vector3 offset = SubtractVector(ahead, *motion->GetPosition());
+					(cSPVector3&)body->vel = ((cSPVector3 (__cdecl*)(const cSPVector3&))SP::normalized_safe)(offset);
+					self->m330 &= 0xfffffff4;
+				}
+				else
+				{
+					self->m330 |= 1;
+				}
+			}
 		}
+	}
+	else
+	{
+		body->m6c = 0.0f;
 	}
 }
 
@@ -1637,7 +1650,7 @@ extern "C" __declspec(noinline) bool __cdecl f_00c28b40(Motion_s00c28b40* p1, cC
 
 	if (self->m137 != 0)
 	{
-		if (p1->v.x != kZeroVector.x || p1->v.y != kZeroVector.y || p1->v.z != kZeroVector.z)
+		if (p1->v.x != g_0168dd78.x || p1->v.y != g_0168dd78.y || p1->v.z != g_0168dd78.z)
 		{
 			float stp = p1->step;
 			Vec3_s00c289b0 d;
@@ -1664,112 +1677,91 @@ extern "C" __declspec(noinline) bool __cdecl f_00c28b40(Motion_s00c28b40* p1, cC
 	return !bVar3;
 }
 
-// @ 0x00c290d0
-float* cCreatureFactory::PathAverage(float* out, Path_s00c290d0* path, const float* inEAX)
+// Weight of a point on the path: rises over the first fifth of the range, falls over the last fifth, and has soft edges.
+inline float PathWeight(float distance, float range)
 {
-	out[0] = inEAX[0];
-	out[1] = inEAX[1];
-	out[2] = inEAX[2];
-	if (path->begin == path->end)
-		return out;
-
-	int* piVar4 = *(int**)(*(int*)((char*)this + 0xb54) + 0x17c);
-	float fVar10 = *(float*)(*piVar4 + 0x370) * (float)piVar4[0x1c];
-	Vec3_s00c289b0* pfVar5 = BodyPos((char*)this + 0xc0);
-
-	Vec3_s00c289b0* pb = &path->base;
-	float d0 = pfVar5->x - pb->x;
-	float d1 = pfVar5->y - pb->y;
-	float d2 = pfVar5->z - pb->z;
-	float fVar11 = sqrtf(d0 * d0 + (d1 * d1 + d2 * d2));
-	float fVar13 = 0.0f;
-	if (fVar11 <= fVar10)
+	float weight = 0.0f;
+	if (distance <= range)
 	{
-		if (fVar10 * 0.2f <= fVar11)
-		{
-			if (fVar11 <= fVar10 * 0.8f)
-				fVar13 = 1.0f;
-			else
-				fVar13 = (fVar10 - fVar11) / (fVar10 - fVar10 * 0.8f);
-		}
+		const float rise = range * 0.2f;
+		const float fall = range * 0.8f;
+		float t;
+		if (distance < rise)
+			t = distance / rise;
+		else if (distance > fall)
+			t = (range - distance) / (range - fall);
 		else
-		{
-			fVar13 = fVar11 / (fVar10 * 0.2f);
-		}
-		fVar13 = ((3.0f - fVar13 * 2.0f) * fVar13) * fVar13;
+			t = 1.0f;
+		weight = (3.0f - t * 2.0f) * t * t;
 	}
-
-	PathRec_s00c290d0* pfVar6 = path->begin;
-	PathRec_s00c290d0* pfVar7 = path->begin;
-	PathRec_s00c290d0* end = path->end;
-	float fVar18 = pb->x * fVar13;
-	float fVar17 = pb->y * fVar13;
-	float fVar12 = pb->z * fVar13;
-	if (pfVar6 != end)
-	{
-		unsigned uVar9 = 0;
-		do
-		{
-			float e0 = pfVar7->p.x - pfVar6->p.x;
-			float e1 = pfVar7->p.y - pfVar6->p.y;
-			float e2 = pfVar7->p.z - pfVar6->p.z;
-			fVar11 = sqrtf(e0 * e0 + (e1 * e1 + e2 * e2)) + fVar11;
-			if (fVar11 > fVar10)
-				break;
-			float w = 0.0f;
-			if (fVar11 <= fVar10)
-			{
-				if (fVar10 * 0.2f <= fVar11)
-				{
-					if (fVar11 <= fVar10 * 0.8f)
-						w = 1.0f;
-					else
-						w = (fVar10 - fVar11) / (fVar10 - fVar10 * 0.8f);
-				}
-				else
-				{
-					w = fVar11 / (fVar10 * 0.2f);
-				}
-				w = ((3.0f - w * 2.0f) * w) * w;
-			}
-			fVar13 = w + fVar13;
-			fVar18 = pfVar7->p.x * w + fVar18;
-			fVar17 = pfVar7->p.y * w + fVar17;
-			fVar12 = pfVar7->p.z * w + fVar12;
-			pfVar6 = pfVar7;
-			pfVar7++;
-			uVar9++;
-		} while (uVar9 < (unsigned)(path->end - path->begin));
-	}
-
-	if (fVar13 > 1e-06f)
-	{
-		fVar13 = 1.0f / fVar13;
-		out[0] = fVar18 * fVar13 - pfVar5->x;
-		out[1] = fVar17 * fVar13 - pfVar5->y;
-		out[2] = fVar12 * fVar13 - pfVar5->z;
-	}
-	return out;
+	return weight;
 }
+inline void AddTo(Vector3& sum, const Vector3& v)
+{
+	sum.x += v.x;
+	sum.y += v.y;
+	sum.z += v.z;
+}
+
+// @ 0x00c290d0
+// Direction from the creature to the weighted average of its path; the given direction when it has no path.
+// Static: cl passes self in ecx and direction in eax, as the original does, because the caller is in this file.
+static cSPVector3 PathAverage(cCreatureFactory* self, const Vector3& direction, const Path_s00c290d0* path)
+{
+	cSPVector3 result(direction);
+	if (path->begin != path->end)
+	{
+		char* const model = *(char**)((char*)self->mB54 + 0x17c);
+		const float range = *(float*)(*(char**)model + 0x370) * *(float*)(model + 0x70);
+		const cSPVector3 position = *(const cSPVector3*)((BodyObject_s00c289b0*)((char*)self + 0xc0))->GetPosition();
+		const cSPVector3* previous = &(const cSPVector3&)path->base;
+		const cSPVector3 first = *previous;
+		float distance = VecLength(SubtractVector(position, first));
+		float weight = PathWeight(distance, range);
+		cSPVector3 sum(first.x * weight, first.y * weight, first.z * weight);
+		float total = weight;
+		for (unsigned i = 0, count = path->end - path->begin; i < count; ++i)
+		{
+			const cSPVector3& point = (const cSPVector3&)path->begin[i].p;
+			distance += VecLength(SubtractVector(point, *previous));
+			if (distance > range)
+				break;
+			weight = PathWeight(distance, range);
+			total += weight;
+			AddTo(sum, ScaleVector(point, weight));
+			previous = &point;
+		}
+		if (total > 1e-06f)
+		{
+			const float inverse = 1.0f / total;
+			result.x = sum.x * inverse - position.x;
+			result.y = sum.y * inverse - position.y;
+			result.z = sum.z * inverse - position.z;
+		}
+	}
+	return result;
+}
+
+struct SurfaceVector {
+	float x, y, z;
+	SurfaceVector(const SurfaceVector& o) : x(o.x), y(o.y), z(o.z) {}
+	SurfaceVector(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+	SurfaceVector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+inline float SurfaceVectorLength(const SurfaceVector& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
 
 // @ 0x00c293f0
 Vec4_s00c289b0* __cdecl f_00c293f0(Vec4_s00c289b0* out, void* obj, const Vec3_s00c289b0* dir)
 {
 	if (dir->x * dir->x + dir->y * dir->y + dir->z * dir->z > 0.0f)
 	{
-		Vec3_s00c289b0* p = (Vec3_s00c289b0*)VtCall0(obj, 0x2c);
-		Vec3_s00c289b0 d;
-		d.x = dir->x - p->x;
-		d.y = dir->y - p->y;
-		d.z = dir->z - p->z;
-		float len = sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
+		const Vec3_s00c289b0* p = (const Vec3_s00c289b0*)VtCall0(obj, 0x2c);
+		SurfaceVector d(dir->x - p->x, dir->y - p->y, dir->z - p->z);
+		SurfaceVector n = d;
+		float len = SurfaceVectorLength(d);
 		if (len > 1.52587890625e-05f)
 		{
-			float inv = 1.0f / len;
-			Vec3_s00c289b0 n;
-			n.x = d.x * inv;
-			n.y = d.y * inv;
-			n.z = d.z * inv;
+			n *= 1.0f / len;
 			((Pm_s00c289b0*)SP::PlanetModel())->BuildSurfaceOrientation(out, p, &n);
 			return out;
 		}
@@ -1782,31 +1774,48 @@ Vec4_s00c289b0* __cdecl f_00c293f0(Vec4_s00c289b0* out, void* obj, const Vec3_s0
 	return out;
 }
 
-// @ 0x00c29530
-float __cdecl f_00c29530(Vec3_s00c289b0* p1, Vec3_s00c289b0* p2, float param3)
-{
-	Vec3_s00c289b0 tmp;
-	Vec3_s00c289b0* surf = ((Pm_s00c289b0*)SP::PlanetModel())->TransformClamp(&tmp, p1);
-	float fVar2 = sqrtf(p1->x * p1->x + (p1->y * p1->y + p1->z * p1->z)) -
-	              sqrtf(surf->x * surf->x + (surf->y * surf->y + surf->z * surf->z));
-	if (!(0.0f < fVar2))
-		return 0.0f;
+#include "cSPVector3.h"
 
-	float R = -((Pm_s00c289b0*)SP::PlanetModel())->GetRadius();
-	float inv = 1.0f / sqrtf((p1->x * p1->x + (p1->y * p1->y + p1->z * p1->z)) + 1e-08f);
-	float n0 = p1->x * inv;
-	float n1 = inv * p1->y;
-	float n2 = inv * p1->z;
-	float A = (p2->z * n2 + p2->y * n1) + p2->x * n0;
-	float P = fVar2;
-	if (0.0f < A)
+static __forceinline float Length(const cSPVector3& v)
+{
+	return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b)
+{
+	return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+static __forceinline cSPVector3 NormalizedSafe(const cSPVector3& v)
+{
+	float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+	return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+
+// @ 0x00c29530
+// Time until something at position with this velocity falls back to the planet's surface; 0 when it is not above it.
+float __cdecl f_00c29530(const cSPVector3& position, const cSPVector3& velocity, float param3)
+{
+	float time = 0.0f;
+	cSPVector3 surface;
+	const cSPVector3& ground = *(const cSPVector3*)((Pm_s00c289b0*)SP::PlanetModel())->TransformClamp(
+	    (Vec3_s00c289b0*)&surface, (const Vec3_s00c289b0*)&position);
+	float height = Length(position) - Length(ground);
+	if (height > 0.0f)
 	{
-		P = ((A / R) * A) * 0.5f + fVar2;
-		A = 0.0f;
+		float gravity = -((Pm_s00c289b0*)SP::PlanetModel())->GetRadius();
+		bool reduced = param3 > 0.0f;
+		float speed = Dot(velocity, NormalizedSafe(position));
+		if (speed > 0.0f)
+		{
+			// still rising: continue from the highest point
+			height += speed / gravity * speed * 0.5f;
+			speed = 0.0f;
+		}
+		float effective = reduced ? gravity - param3 : gravity;
+		time = (speed + sqrtf(speed * speed + 2.0f * height * effective)) / effective;
 	}
-	if (0.0f < param3)
-		R = R - param3;
-	return (sqrtf(P * R + P * R + A * A) + A) / R;
+	return time;
 }
 
 // @ 0x00c296b0
@@ -1863,7 +1872,10 @@ extern "C" float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289
 {
 	Vec3_s00c289b0 q1 = Vec3Add(*p1, Vec3Scale(*p2, s));
 	Vec3_s00c289b0 q2 = Vec3Add(*p3, Vec3Scale(*p4, s));
-	Vec3_s00c289b0 d = Vec3Sub(q1, q2);
+	Vec3_s00c289b0 d;
+	d.x = q1.x - q2.x;
+	d.y = q1.y - q2.y;
+	d.z = q1.z - q2.z;
 	return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
 }
 
@@ -1923,65 +1935,77 @@ int __cdecl FUN_00c29b00(uint key)
     return g_1572460.remove(&key);
 }
 
-// @ 0x00c29b10
-extern "C" __declspec(noinline) float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float param4, float param5, float param6, char param7) throw(...)
+struct TurnVector : Vec3_s00c289b0 {
+    TurnVector() {}
+    TurnVector(const Vec3_s00c289b0& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct TurnRotation : Vec4_s00c289b0 {
+    TurnRotation() {}
+    explicit TurnRotation(const Vec4_s00c289b0& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+static __forceinline TurnVector Forward(const TurnRotation& q)
 {
-    uchar* sub = obj ? (uchar*)obj + 0xc0 : 0;
+    Vec3_s00c289b0 result;
+    return TurnVector(*(const Vec3_s00c289b0*)FUN_0059aed0(&result, &g_168de1c, (void*)&q));
+}
+static __forceinline TurnRotation Between(const cSPQuaternion& from, const TurnRotation& to, float t)
+{
+    Vec4_s00c289b0 result;
+    return TurnRotation(*(const Vec4_s00c289b0*)Slerp_005b2500(&result, (void*)&from, (void*)&to, t));
+}
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline const float& Greater(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline float TurnDot(const TurnVector& a, const TurnVector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline bool IsNotFinite(float f)
+{
+    const uint bits = *(const uint*)&f;
+    return (bits & 0x7fffffff) != 0 && ((bits - 0x800000) & 0x7f800000) >= 0x7f000000;
+}
 
-    int local[4];                                   // 16-byte working object
-    f_00c293f0((Vec4_s00c289b0*)local, sub, (Vec3_s00c289b0 const*)param3);
+// @ 0x00c29b10
+// Turns the creature towards `target` by at most turnSpeed * elapsed (twice that for small angles or when `snap` is set) and
+// returns its speed scaled by how far it already faces `heading`.  At a low level of detail it may turn at once.
+extern "C" __declspec(noinline) float __cdecl FUN_00c29b10(cOrientation* obj, float* heading, int target, float turnSpeed, float speed, float elapsed, char snap) throw(...)
+{
+    TurnRotation rotation;
+    f_00c293f0(&rotation, obj ? &obj->m_sub : 0, (const Vec3_s00c289b0*)target);
 
-    cOrientSub* s = (cOrientSub*)((uchar*)obj + 0xc0);
-    void* vt = s->vtbl;
-
-    bool b = ((bool (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x48)))(s);
-    if (!b && (uint)obj->GetSubCount() < 2) {
-        ((void (__thiscall*)(void*, void*))(*(void**)((uchar*)vt + 0x3c)))(s, local);
-        return param5;
+    SP::cSpatialObject& body = *(SP::cSpatialObject*)&obj->m_sub;
+    if (!((bool (__thiscall*)(void*))(*(void***)&body)[18])(&body) && (uint)obj->GetSubCount() <= 1) {
+        body.SetOrientation(*(const cSPQuaternion*)&rotation);
+        return speed;
     }
 
-    float ref[4];
-    float* pf = FUN_0059aed0(ref, &g_168de1c, local);
+    const TurnVector& direction = *(const TurnVector*)heading;
+    const TurnVector forward(Forward(rotation));
+    float dot = TurnDot(direction, forward);
+    dot = Greater(-1.0f, Smaller(1.0f, dot));
+    const float& ahead = Greater(0.0f, dot);
+    const float forwardSpeed = speed * ahead;
 
-    float dot = (dir[2] * pf[2] + dir[1] * pf[1]) + dir[0] * pf[0];
-    float d = dot;
-    if (d > DAT_01485720) d = DAT_01485720;      // 1.0f
-    if (d < g_13eb1bc) d = g_13eb1bc;      // -1.0f
-
-    float zero = 0.0f;
-    float* chosen = &zero;
-    if (d > zero)
-        chosen = &d;
-    float rate = param5 * *chosen;
-
-    float a = (float)acos(d);                        // arg passed in st0 (_CIacos)
-
-    uint bits = *(uint*)&a;
-    if ((bits & 0x7fffffff) != 0 && 0x7effffff < ((bits - 0x800000u) & 0x7f800000))
-        return rate;
-
-    if (zero < a) {
-        float speed;
-        if ((g_1572480 != 0 && param7 != 0) || a <= g_1471064) {
-            speed = (param4 * param6) * g_1470f1c;
-        } else {
-            speed = (param4 * param6) / a;
+    const float angle = (float)acos(dot);
+    if (!IsNotFinite(angle) && !(0.0f >= angle)) {
+        // Every arm clamps for itself: that is in the bytes.
+        float t;
+        if (g_1572480 && snap) {
+            t = turnSpeed * elapsed * 2.0f;
+            t = Smaller(1.0f, t);
         }
-        if (speed > DAT_01485720)
-            speed = DAT_01485720;
-
-        void* q = ((void* (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x30)))(s);
-        float* r = Slerp_005b2500(&ref, q, local, speed);
-        float quat[4];
-        quat[0] = r[0];
-        quat[1] = r[1];
-        quat[2] = r[2];
-        quat[3] = r[3];
-
-        if (FUN_00b3d550(quat))
-            ((void (__thiscall*)(void*, void*))(*(void**)((uchar*)vt + 0x3c)))(s, quat);
+        else if (angle <= 0.5f) {
+            t = turnSpeed * elapsed * 2.0f;
+            t = Smaller(1.0f, t);
+        }
+        else {
+            t = turnSpeed * elapsed;
+            t /= angle;
+            t = Smaller(1.0f, t);
+        }
+        const cSPQuaternion& from = body.GetOrientation();
+        rotation = Between(from, rotation, t);
+        if ((char)FUN_00b3d550(&rotation.x))
+            body.SetOrientation(*(const cSPQuaternion*)&rotation);
     }
-    return rate;
+    return forwardSpeed;
 }
 
 // @ 0x00c29d80
@@ -2637,6 +2661,36 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
     return curDist;
 }
 
+#include "cSPVector3.h"
+
+static __forceinline float LengthSquared(const cSPVector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+static __forceinline cSPVector3 Difference(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+static __forceinline void CopyVector(Vector3& out, const Vector3& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// Scales a copy: retail loads the three components before it multiplies.
+static __forceinline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+    cSPVector3 unit(v);
+    unit.x *= inverse;
+    unit.y *= inverse;
+    unit.z *= inverse;
+    return unit;
+}
+
 // @ 0x00c2c7b0
 extern "C" __declspec(noinline) bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* path, const Vector3* fallbackDir, float* pLimit, int* pKind) throw(...)
 {
@@ -2646,22 +2700,13 @@ extern "C" __declspec(noinline) bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* s
         return true;
 
     // a cached hit whose object has moved invalidates the whole cache
-    for (unsigned i = 0; i < 8; i++) {
-        Hit_s00c2_c7b0& hit = traceCache->hits[i];
-        if (hit.id == 0)
-            break;
-        ICastable* obj = traceCache->objects[i];
-        if (!obj)
-            continue;
-        if (!hit.flag)
-            continue;
-        IPosition* comp = (IPosition*)obj->Cast(0x1186577);
-        const Vector3* p = comp->GetPosition();
-        float dz = p->z - hit.srcPos.z;
-        float dy = p->y - hit.srcPos.y;
-        float dx = p->x - hit.srcPos.x;
-        if (dz * dz + dy * dy + dx * dx > 0.1f)
-            return true;
+    for (unsigned i = 0; i < 8 && traceCache->hits[i].id != 0; i++) {
+        ICastable* object = traceCache->objects[i];
+        if (object && traceCache->hits[i].flag) {
+            const Vector3* objectPos = ((IPosition*)object->Cast(0x1186577))->GetPosition();
+            if (LengthSquared(Difference(*objectPos, traceCache->hits[i].srcPos)) > 0.1f)
+                return true;
+        }
     }
 
     unsigned state = 0;
@@ -2671,45 +2716,69 @@ extern "C" __declspec(noinline) bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* s
     LocoPart* loco = (LocoPart*)((char*)self + 0xc0);
     const Vector3* pos = loco->GetPosition();
 
-    // trace direction
-    const Vector3* vel = &loco->GetVelocity();
+    // trace direction: the velocity's, or the given one while the creature stands still
+    const Vector3& velocity = loco->GetVelocity();
     Vector3 velDir;
-    if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vector3* v = &loco->GetVelocity();
-        float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
-        velDir.x = v->x * k;
-        velDir.y = v->y * k;
-        velDir.z = v->z * k;
+    if (velocity.x != g_0168dd78.x || velocity.y != g_0168dd78.y || velocity.z != g_0168dd78.z) {
+        CopyVector(velDir, UnitVector((const cSPVector3&)loco->GetVelocity()));
         fallbackDir = &velDir;
     }
+    cSPVector3 initDir(*fallbackDir);
 
-    Vector3 initDir;
-    initDir.x = fallbackDir->x;
-    initDir.y = fallbackDir->y;
-    initDir.z = fallbackDir->z;
-
+    const Vector3& goal = path->cur.pos;
     CreatureSweepCtx ctx;
     float radius = loco->GetRadius();
-    bool ign = loco->IsFlagSet();
+    bool ignoreObjects = loco->IsFlagSet();
     ctx.self = self;
-    ctx.pos.x = pos->x; ctx.pos.y = pos->y; ctx.pos.z = pos->z;
+    CopyVector(ctx.pos, *pos);
+    CopyVector(ctx.goal, goal);
     ctx.radius = radius;
-    ctx.ignoreObjects = ign;
-    ctx.goal.x = path->cur.pos.x; ctx.goal.y = path->cur.pos.y; ctx.goal.z = path->cur.pos.z;
+    ctx.ignoreObjects = ignoreObjects;
 
     int n = TracePlanetPath(&ctx, &initDir, 0.25f, CreatureObstacleSweep, pos, &path->cur.pos, hits, 1,
                             &state, &outLen, traceCache->hits, 1);
 
-    bool ok = true;
-    if (n == 1 && state == 3) {
-        ok = false;
+    bool clear = n != 1 || state != 3;
+    if (!clear) {
         if (hits[0].f04 != 0 && *pLimit > hits[0].f08) {
             *pLimit = hits[0].f08;
             *pKind = hits[0].f0c;
         }
+        self->flags &= 0xfffffff4;
     }
-    self->flags &= 0xfffffff4;
-    return ok;
+    return clear;
+}
+
+inline float VecLengthSquared(const Vector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+// Unlike UnitVector, scales the components straight from v.
+inline cSPVector3 Normalized(const Vector3& v)
+{
+    float inverse = 1.0f / sqrtf(VecLengthSquared(v) + 1e-08f);
+    cSPVector3 unit;
+    unit.x = v.x * inverse;
+    unit.y = v.y * inverse;
+    unit.z = v.z * inverse;
+    return unit;
+}
+inline Waypoint* MoveWaypoints(Waypoint* first, Waypoint* last, Waypoint* result)
+{
+    while (first != last) {
+        *result = *first;
+        ++result;
+        ++first;
+    }
+    return result;
+}
+// EASTL's vector::erase of one element, at the front.
+inline void EraseFront(WaypointPath* path)
+{
+    Waypoint* const position = path->mpBegin;
+    if (position + 1 < path->mpEnd)
+        MoveWaypoints(position + 1, path->mpEnd, position);
+    --path->mpEnd;
 }
 
 // @ 0x00c2cac0
@@ -2738,11 +2807,10 @@ extern "C" __declspec(noinline) unsigned __cdecl UpdatePathAhead(Creature_s00c2_
             }
             it = it + 1;
         }
-        if (it == path->mpEnd) {
-            if (cur.flags & 1)
-                cur = *path->mpBegin;
-        } else {
+        if (it != path->mpEnd) {
             path->erase(it, path->mpEnd);
+            cur = *path->mpBegin;
+        } else if (cur.flags & 1) {
             cur = *path->mpBegin;
         }
     }
@@ -2750,28 +2818,22 @@ extern "C" __declspec(noinline) unsigned __cdecl UpdatePathAhead(Creature_s00c2_
     // trace direction
     const Vector3* vel = &loco->GetVelocity();
     Vector3 velDir;
-    if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vector3* v = &loco->GetVelocity();
-        float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
-        velDir.x = v->x * k;
-        velDir.y = k * v->y;
-        velDir.z = k * v->z;
+    if (vel->x != g_0168dd78.x || vel->y != g_0168dd78.y || vel->z != g_0168dd78.z) {
+        CopyVector(velDir, Normalized(loco->GetVelocity()));
         fallbackDir = &velDir;
     }
 
     Vector3 initDir;
-    initDir.x = fallbackDir->x;
-    initDir.y = fallbackDir->y;
-    initDir.z = fallbackDir->z;
+    CopyVector(initDir, *fallbackDir);
 
     CreatureSweepCtx ctx;
     float radius = loco->GetRadius();
     bool ign = loco->IsFlagSet();
     ctx.self = self;
-    ctx.pos.x = pos->x; ctx.pos.y = pos->y; ctx.pos.z = pos->z;
+    CopyVector(ctx.pos, *pos);
+    CopyVector(ctx.goal, cur.pos);
     ctx.radius = radius;
     ctx.ignoreObjects = ign;
-    ctx.goal.x = cur.pos.x; ctx.goal.y = cur.pos.y; ctx.goal.z = cur.pos.z;
 
     int n = TracePlanetPath(&ctx, &initDir, 0.25f, CreatureObstacleSweep, pos, &cur.pos, hits, 8, &state,
                             &outLen, cache, 1);
@@ -2786,8 +2848,8 @@ extern "C" __declspec(noinline) unsigned __cdecl UpdatePathAhead(Creature_s00c2_
     *pScale = 1.0f;
     self->flags &= 0xffffffe4;
     if (state != 5 && hits[0].id != 0 &&
-        (hits[0].normal.x != kZeroVector.x || hits[0].normal.y != kZeroVector.y ||
-         hits[0].normal.z != kZeroVector.z)) {
+        (hits[0].normal.x != g_0168dd78.x || hits[0].normal.y != g_0168dd78.y ||
+         hits[0].normal.z != g_0168dd78.z)) {
         bool lower = true;
         if (hits[0].id >= (unsigned)self)
             lower = Dot3(&hits[0].normal, (&loco->GetVelocity())) > 0.0f;
@@ -2814,15 +2876,9 @@ extern "C" __declspec(noinline) unsigned __cdecl UpdatePathAhead(Creature_s00c2_
     PlanetModelT* planet = (PlanetModelT*)SP::PlanetModel();
     uint32_t continent;
     for (int i = 0; i < n; i++) {
-        Vector3 p;
-        p.x = hits[i].pos.x;
-        p.y = hits[i].pos.y;
-        p.z = hits[i].pos.z;
+        cSPVector3 p(hits[i].pos);
         FUN_00c28290((cCreatureBase*)self, &p, &continent);
-        float dz = p.z - cur.pos.z;
-        float dy = p.y - cur.pos.y;
-        float dx = p.x - cur.pos.x;
-        if ((dz * dz + dy * dy) + dx * dx < 0.1f)
+        if (VecLengthSquared(SubtractVector(p, cur.pos)) < 0.1f)
             break;
         Vector3 scratch;
         const Vector3* proj = planet->Project(&scratch, &p);
@@ -2832,32 +2888,16 @@ extern "C" __declspec(noinline) unsigned __cdecl UpdatePathAhead(Creature_s00c2_
         vec.mpEnd[-1].weight = 0.2f;
     }
 
-    bool skipAll = false;
-    if (path->mpBegin == path->mpEnd) {
-        if (vec.mpBegin == vec.mpEnd && path->cur.pos.x == cur.pos.x && path->cur.pos.y == cur.pos.y &&
-            path->cur.pos.z == cur.pos.z)
-            skipAll = true;
-    }
+    const bool skipAll = path->mpBegin == path->mpEnd && vec.mpBegin == vec.mpEnd && path->cur.pos.x == cur.pos.x && path->cur.pos.y == cur.pos.y &&
+                         path->cur.pos.z == cur.pos.z;
     if (!skipAll) {
-        if (!(path->mpBegin != path->mpEnd && vec.mpBegin != vec.mpEnd))
+        if (path->mpBegin == path->mpEnd || vec.mpBegin == vec.mpEnd)
             vec.push_back(cur);
         ((::S96360*)path)->fn((int)(path->mpBegin), (int)(vec.mpBegin), (int)(vec.mpEnd), continent);
-        Waypoint* dst = path->mpBegin;
-        Waypoint* end = path->mpEnd;
-        Waypoint* src = dst + 1;
-        path->cur = *dst;
-        if (src < end) {
-            do {
-                *dst = *src;
-                src = src + 1;
-                dst = dst + 1;
-            } while (src != end);
-        }
-        path->mpEnd = path->mpEnd - 1;
-        float ex = pos->x - path->cur.pos.x;
-        float ey = pos->y - path->cur.pos.y;
-        float ez = pos->z - path->cur.pos.z;
-        *pDist = sqrtf((ez * ez + ey * ey) + ex * ex);
+        Waypoint* front = path->mpBegin;
+        path->cur = *front;
+        EraseFront(path);
+        *pDist = VecLength(SubtractVector(*pos, path->cur.pos));
         *pBlocked = 0;
         if (state == 5 && *pDist <= 0.45f) {
             Waypoint* b = path->mpBegin;
@@ -3033,7 +3073,7 @@ void __stdcall F00c2d220(Ctx* ctx)
         }
         if (arrived)
             UpdatePathAhead((Creature_s00c2_c7b0*)c, &heading, (WaypointPath*)st, (char*)&near_, &dist, &scale, (int*)&style);
-        if (FUN_00c283d0((Vec3*)ctx, (cCreatureBase*)c))
+        if (FUN_00c283d0((Vector3*)ctx, (cCreatureBase*)c))
             return;
         if (!near_ && style > 0 && st->mode != 2 && !(st->flags70 & 1))
             FUN_00c28700((cCreatureBase*)ctx, (u32)c, (i32*)st, (u32)&heading, dist, st20, &speed);
@@ -3122,10 +3162,10 @@ void __stdcall F00c2d220(Ctx* ctx)
             goal.y = st->pos.y + r * dir.y;
             goal.z = st->pos.z + r * dir.z;
         } else if (F(uint8_t, F(char*, F(Anim*, c, 0xb54), 0x17c), 0x2d5)) {
-            Vector3* r = c->F290d0(&tmp, st);
-            goal.x = r->x + pos.x;
-            goal.y = r->y + pos.y;
-            goal.z = r->z + pos.z;
+            const cSPVector3 r = PathAverage((cCreatureFactory*)c, dir, (const Path_s00c290d0*)st);
+            goal.x = r.x + pos.x;
+            goal.y = r.y + pos.y;
+            goal.z = r.z + pos.z;
         } else {
             st20 = LO->GetRadius() + st20;
             if (st->begin != st->end && !(dist > st20)) {
@@ -3163,15 +3203,15 @@ void __stdcall F00c2d220(Ctx* ctx)
             }
             if (ok) {
                 if (g_169e381 && g_169e37f && !reached) {
-                    float dot = heading.x * g_169e388 + heading.y * g_169e38c + heading.z * gFlockZ;
+                    float dot = heading.x * gFlockDirection.x + heading.y * gFlockDirection.y + heading.z * gFlockDirection.z;
                     if (dot > 0.0f) {
-                        goal.x = pos.x + g_169e388;
-                        goal.y = g_169e38c + pos.y;
-                        goal.z = pos.z + gFlockZ;
+                        goal.x = pos.x + gFlockDirection.x;
+                        goal.y = gFlockDirection.y + pos.y;
+                        goal.z = pos.z + gFlockDirection.z;
                     } else {
-                        goal.x = pos.x - g_169e388;
-                        goal.y = pos.y - g_169e38c;
-                        goal.z = pos.z - gFlockZ;
+                        goal.x = pos.x - gFlockDirection.x;
+                        goal.y = pos.y - gFlockDirection.y;
+                        goal.z = pos.z - gFlockDirection.z;
                     }
                 }
                 retSpeed = FUN_00c29b10((cOrientation*)c, (float*)&heading, (int)&goal, ctx->f10, speed, turn, bit9);
@@ -3190,9 +3230,9 @@ void __stdcall F00c2d220(Ctx* ctx)
             ctx->out.y = *m * dir.y;
             ctx->out.z = *m * dir.z;
         } else {
-            ctx->out.x = g_169e388 * g_169e384;
-            ctx->out.y = g_169e38c * g_169e384;
-            ctx->out.z = gFlockZ * g_169e384;
+            ctx->out.x = gFlockDirection.x * g_169e384;
+            ctx->out.y = gFlockDirection.y * g_169e384;
+            ctx->out.z = gFlockDirection.z * g_169e384;
         }
     } else {
         ctx->out.y = 0.0f;
@@ -3214,7 +3254,7 @@ void __stdcall F00c2d220(Ctx* ctx)
             tmp.x = goal.x - up.x * dot;
             tmp.y = goal.y - dot * up.y;
             tmp.z = goal.z - dot * up.z;
-            if (tmp != kZeroVector) {
+            if (tmp != g_0168dd78) {
                 Vector3* r = (Vector3*)Vector3_Normalize((cSPVector3*)&heading, (cSPVector3 const*)&tmp);
                 goal = *r;
             }
@@ -3225,12 +3265,12 @@ void __stdcall F00c2d220(Ctx* ctx)
             if (!doReset) {
                 Vector3* sp = &ctx->obj->Context()->pos;
                 sp->x = pos.x; sp->y = pos.y; sp->z = pos.z;
-                if (F(int, ctx->obj, 0x1f0) == 0 && pos != kZeroVector) {
+                if (F(int, ctx->obj, 0x1f0) == 0 && pos != g_0168dd78) {
                     float d3 = st->dir.z * up.z + st->dir.y * up.y + up.x * st->dir.x;
                     tmp.x = st->dir.x - up.x * d3;
                     tmp.y = st->dir.y - d3 * up.y;
                     tmp.z = st->dir.z - d3 * up.z;
-                    if (tmp != kZeroVector) {
+                    if (tmp != g_0168dd78) {
                         Vector3* r = (Vector3*)Vector3_Normalize((cSPVector3*)&heading, (cSPVector3 const*)&tmp);
                         st->dir.x = r->x; st->dir.y = r->y; st->dir.z = r->z;
                     }
@@ -3258,13 +3298,11 @@ void __stdcall F00c2d220(Ctx* ctx)
 
 // globals this file uses, with the values the game starts with
 float g_13eb1bc = -1.0f;  // 0x013eb1bc
-Vector3 kZeroVector;  // 0x0168dd78
+Vector3 g_0168dd78;  // 0x0168dd78
 float g_169e384 = 0.0f;  // 0x0169e384
 unsigned char g_169e37e = 0;  // 0x0169e37e
 unsigned char g_169e37f = 0;  // 0x0169e37f
 unsigned char g_169e381 = 0;  // 0x0169e381
-float g_169e388 = 0.0f;  // 0x0169e388
-float g_169e38c = 0.0f;  // 0x0169e38c
 extern "C" char g_168de1c = 0;  // 0x0168de1c
 
 // Globals this file owns

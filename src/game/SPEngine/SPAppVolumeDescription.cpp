@@ -4,7 +4,10 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/Text/Font.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cError.h"
+#include "EA/ArgScript/cIParser.h"
 #include "EA/IO/StreamAdapter.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
@@ -12,6 +15,7 @@
 #include "EA/Hash/HashString.h"
 extern wchar_t gEmptyString16[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+inline void SetVectorXY(float* v, float x, float y) { *v++ = x; *v = y; }
 namespace EA {
 namespace Swarm {
 struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
@@ -53,6 +57,7 @@ struct VolumeCorner {
   Vector3 mNormal; // +0xc
 };
 struct V3_s007ee540 : Vector3 { V3_s007ee540() {} V3_s007ee540(float a, float b, float c) { x = a; y = b; z = c; } };
+inline void SetVector(Vector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
 namespace EA {
 namespace Swarm {
 struct cDescription_s007e_e060 {
@@ -139,7 +144,9 @@ struct cVolumeDescLite {
 };
 struct cBlockCommandBase {
   virtual ~cBlockCommandBase() throw();   // 0x0083cd90
-  char pad[0x34];
+  char pad[0x2c];
+  char* mpOwner;                          // +0x30, the object whose cState part is at +0xc
+  int m34;
 };
 struct cVolumeStateLite {
   char pad[8];
@@ -151,12 +158,14 @@ struct cVolumeEffectCommand : cBlockCommandBase {
   cVolumeStateLite mVolumeState;  // +0x38
   EString mDescName;              // +0x130
   virtual void Execute(void* args);
+  void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
 };
 struct ArgErrBuf { void* m[4]; };
 #define ARG_THROW(msg) do { ArgErrBuf _eb; ErrorStringCtor(&_eb, (msg)); _CxxThrowException(&_eb, (_ThrowInfo*)&g_TI_cError); } while (0)
 namespace EA {
 namespace ArgScript {
-  extern "C" int ParseEnum(void* s, const char* name) throw(...);                      // 0x00840bb0
+struct EnumEntry { const char* mName; int mValue; };
+  extern "C" int ParseEnum(const char* s, const EnumEntry* table) throw(...);                      // 0x00840bb0
 }
 }
 namespace EA {
@@ -174,8 +183,24 @@ struct EStringLite {
 struct AppPropsFields {
   AppPropsFields();                                              // 0x0083cdd0
 };
+struct cVolumeSetState {
+  char pad00[8];
+  SP::cVolumeDescription mDesc;  // +0x08
+};
 struct cVolumeSetCommand {
   virtual void Execute(EA::ArgScript::cArguments* args);
+  EA::ArgScript::cIParser* mParser;  // +0x04
+  int mRefCount;                     // +0x08
+  cVolumeSetState* mState;           // +0x0c
+  float ParseFloat(const char* s) const { return mParser->ParseFloat(s); }
+  int ParseUint(const char* s) const { return mParser->ParseUint(s); }
+};
+EA::ArgScript::EnumEntry kVolumeSetCommands[] = {   // 0x015403a4
+  {"corner", 0},
+  {"bottom", 1},
+  {"top", 2},
+  {"width", 3},
+  {0, 0},
 };
 // ---- items of slice s007eed10 end
 
@@ -329,20 +354,50 @@ SP::cVolumeDescription::cVolumeDescription(const cVolumeDescription& source)
                       copy.mpAddress);
 }
 
-// @ 0x007eea90
-extern "C" void VolumeEffectOnRegister(char* font, void* arg, int param3)
-{
-  int v = (param3 == 0) ? 0 : param3 - 0xc;
-  *(int*)(font + 4) = v;
-  extern void FUN_0083c780(void*, int);
-  FUN_0083c780(arg, param3);
-  const char* names[] = {"alpha", "color", "slicespacing", "material", "volumeset"};
-  for (int i = 0; i < 5; ++i) {
-    void* cmd = operator new(0x10, "ArgScript/Volume", 0, 0, 0, 0);
-    CommandBaseCtor((CommandBase*)cmd);
-    typedef void(__thiscall * F0)(void*, const char*, void*);
-    ((F0)VSLOT(font, 0x18))(font, names[i], cmd);
+namespace EA { namespace ArgScript {
+class cIParser;
+struct cBlockCommandBase { void OnRegister(cIParser* parser, cState* state); };   // 0x0083c780
+} }
+
+// The five commands the "volume" block registers: each is a cCommandBase with its own vtable.
+extern char VtblVolumeAlpha;         // 0x01414768
+extern char VtblVolumeColor;         // 0x01414780
+extern char VtblVolumeSliceSpacing;  // 0x01414798
+extern char VtblVolumeMaterial;      // 0x014147b0
+extern char VtblVolumeSet;           // 0x014147c8
+extern const char* g_VolumeCommandNames[5];  // 0x01540390
+#define VOLUME_SUBCOMMAND(type, vtbl) \
+  struct __declspec(novtable) type : EA::ArgScript::cCommandBase { \
+    int m0c; \
+    type() { *(void**)this = &vtbl; } \
   }
+VOLUME_SUBCOMMAND(VolumeAlphaCommand, VtblVolumeAlpha);
+VOLUME_SUBCOMMAND(VolumeColorCommand, VtblVolumeColor);
+VOLUME_SUBCOMMAND(VolumeSliceSpacingCommand, VtblVolumeSliceSpacing);
+VOLUME_SUBCOMMAND(VolumeMaterialCommand, VtblVolumeMaterial);
+VOLUME_SUBCOMMAND(VolumeSetCommandObject, VtblVolumeSet);
+
+// @ 0x01217240 __unwindfunclet$?OnRegister@cVolumeEffectCommand@@QAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
+
+// register the block's five sub-commands
+// @ 0x007eea90
+void cVolumeEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
+{
+  mpOwner = state ? (char*)state - 0xc : 0;
+  ((EA::ArgScript::cBlockCommandBase*)this)->OnRegister(parser, state);
+  // SetUserData shares its code with the block command's SetChildState (0x00fd9450)
+  ((EA::Text::Font*)this)->EA::Text::Font::SetUserData(&mVolumeState);
+  typedef void(__thiscall * AddCommandFn)(void*, const char*, void*);
+  VolumeAlphaCommand* alpha = new ("ArgScript/VolumeAlpha", 0, 0, 0, 0) VolumeAlphaCommand;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[0], alpha);
+  VolumeColorCommand* color = new ("ArgScript/VolumeColor", 0, 0, 0, 0) VolumeColorCommand;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[1], color);
+  VolumeSliceSpacingCommand* slice = new ("ArgScript/VolumeSliceSpacing", 0, 0, 0, 0) VolumeSliceSpacingCommand;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[2], slice);
+  VolumeMaterialCommand* material = new ("ArgScript/VolumeMaterial", 0, 0, 0, 0) VolumeMaterialCommand;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[3], material);
+  VolumeSetCommandObject* set = new ("ArgScript/VolumeSet", 0, 0, 0, 0) VolumeSetCommandObject;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[4], set);
 }
 
 // @ 0x007eec80
@@ -360,93 +415,75 @@ void VolumeRegistrar::Register(char flag)
 void cVolumeSetCommand::Execute(EA::ArgScript::cArguments* args)
 {
   int count;
-  char** a = (char**)args->MainArguments(&count, 2, 8);
-  int sel = EA::ArgScript::ParseEnum(a[0], "corner");
-  void* mgr = *(void**)((char*)this + 4);
-  char* data = *(char**)((char*)this + 0xc);
-  switch (sel) {
+  const char* const* av = args->MainArguments(&count, 2, 8);
+  const char* name = av[0];
+  switch (EA::ArgScript::ParseEnum(name, kVolumeSetCommands)) {
   case 0: {
-    if (count < 5) ARG_THROW("Wrong number of arguments.");
-    unsigned n = ((unsigned(__thiscall*)(void*, void*))VSLOT(mgr, 0xa0))(mgr, a[1]);
-    unsigned m = n;
-    if ((int)n > 8) {
-      m = 0;
-      if (n & 1) m = 1;
-      if (((int)n / 10) & 1) m |= 2;
-      if ((int)n >= 100) m |= 4;
+    if (count < 5) throw EA::ArgScript::cError("Wrong number of arguments.");
+    int corner = ParseUint(av[1]);
+    if (corner > 8) {
+      int bits = 0;
+      if (corner & 1) bits |= 1;
+      if ((corner / 10) & 1) bits |= 2;
+      if (corner >= 100) bits |= 4;
+      corner = bits;
     }
-    float f4 = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[4]);
-    float f3 = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[3]);
-    float f2 = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[2]);
-    unsigned off = m * 0x18;
-    *(float*)(data + off + 0x38) = f2;
-    *(float*)(data + off + 0x3c) = f3;
-    *(float*)(data + off + 0x40) = f4;
-    if (count >= 8) {
-      float g7 = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[7]);
-      float g6 = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[6]);
-      float g5 = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[5]);
-      *(float*)(data + off + 0x44) = g5;
-      *(float*)(data + off + 0x48) = g7;
-      *(float*)(data + off + 0x4c) = g6;
-    }
+    int index = corner;
+    SetVector(mState->mDesc.mCorners[index].mPos, ParseFloat(av[2]), ParseFloat(av[3]), ParseFloat(av[4]));
+    if (count >= 8)
+      SetVector(mState->mDesc.mCorners[corner].mNormal, ParseFloat(av[5]), ParseFloat(av[6]), ParseFloat(av[7]));
     break;
   }
   case 1: {
-    if (count < 2) ARG_THROW("Wrong number of arguments.");
-    float v = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[1]);
-    *(float*)(data + 0x40) = v;
-    *(float*)(data + 0x58) = v;
-    *(float*)(data + 0x70) = v;
-    *(float*)(data + 0x88) = v;
+    if (count < 2) throw EA::ArgScript::cError("Wrong number of arguments.");
+    float z = ParseFloat(av[1]);
+    cVolumeSetState* state = mState;
+    state->mDesc.mCorners[0].mPos.z = z;
+    state->mDesc.mCorners[1].mPos.z = z;
+    state->mDesc.mCorners[2].mPos.z = z;
+    state->mDesc.mCorners[3].mPos.z = z;
     if (count >= 3) {
-      float w = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[2]);
-      *(float*)(data + 0x4c) = w;
-      *(float*)(data + 0x64) = w;
-      *(float*)(data + 0x7c) = w;
-      *(float*)(data + 0x94) = w;
+      float z = ParseFloat(av[2]);
+      cVolumeSetState* state = mState;
+      state->mDesc.mCorners[0].mNormal.z = z;
+      state->mDesc.mCorners[1].mNormal.z = z;
+      state->mDesc.mCorners[2].mNormal.z = z;
+      state->mDesc.mCorners[3].mNormal.z = z;
     }
     break;
   }
   case 2: {
-    if (count < 2) ARG_THROW("Wrong number of arguments.");
-    float v = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[1]);
-    *(float*)(data + 0xa0) = v;
-    *(float*)(data + 0xb8) = v;
-    *(float*)(data + 0xd0) = v;
-    *(float*)(data + 0xe8) = v;
+    if (count < 2) throw EA::ArgScript::cError("Wrong number of arguments.");
+    float z = ParseFloat(av[1]);
+    cVolumeSetState* state = mState;
+    state->mDesc.mCorners[4].mPos.z = z;
+    state->mDesc.mCorners[5].mPos.z = z;
+    state->mDesc.mCorners[6].mPos.z = z;
+    state->mDesc.mCorners[7].mPos.z = z;
     if (count >= 3) {
-      float w = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[2]);
-      *(float*)(data + 0xac) = w;
-      *(float*)(data + 0xc4) = w;
-      *(float*)(data + 0xdc) = w;
-      *(float*)(data + 0xf4) = w;
+      float z = ParseFloat(av[2]);
+      cVolumeSetState* state = mState;
+      state->mDesc.mCorners[4].mNormal.z = z;
+      state->mDesc.mCorners[5].mNormal.z = z;
+      state->mDesc.mCorners[6].mNormal.z = z;
+      state->mDesc.mCorners[7].mNormal.z = z;
     }
     break;
   }
   case 3: {
-    if (count < 2) ARG_THROW("Wrong number of arguments.");
-    float h = ((float(__thiscall*)(void*, void*))VSLOT(mgr, 0x98))(mgr, a[1]) * 0.5f;
-    *(float*)(data + 0x38) = -h;
-    *(float*)(data + 0x3c) = -h;
-    *(float*)(data + 0x50) = h;
-    *(float*)(data + 0x54) = -h;
-    *(float*)(data + 0x68) = -h;
-    *(float*)(data + 0x6c) = h;
-    *(float*)(data + 0x80) = h;
-    *(float*)(data + 0x84) = h;
-    *(float*)(data + 0x98) = -h;
-    *(float*)(data + 0x9c) = -h;
-    *(float*)(data + 0xb0) = h;
-    *(float*)(data + 0xb4) = -h;
-    *(float*)(data + 0xc8) = -h;
-    *(float*)(data + 0xcc) = h;
-    *(float*)(data + 0xe0) = h;
-    *(float*)(data + 0xe4) = h;
+    if (count < 2) throw EA::ArgScript::cError("Wrong number of arguments.");
+    float r = ParseFloat(av[1]) * 0.5f;
+    cVolumeSetState* state = mState;
+    SetVectorXY(&state->mDesc.mCorners[0].mPos.x, -r, -r);
+    SetVectorXY(&state->mDesc.mCorners[1].mPos.x, r, -r);
+    SetVectorXY(&state->mDesc.mCorners[2].mPos.x, -r, r);
+    SetVectorXY(&state->mDesc.mCorners[3].mPos.x, r, r);
+    SetVectorXY(&state->mDesc.mCorners[4].mPos.x, -r, -r);
+    SetVectorXY(&state->mDesc.mCorners[5].mPos.x, r, -r);
+    SetVectorXY(&state->mDesc.mCorners[6].mPos.x, -r, r);
+    SetVectorXY(&state->mDesc.mCorners[7].mPos.x, r, r);
     break;
   }
-  default:
-    break;
   }
 }
 

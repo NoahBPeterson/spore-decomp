@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cCombatant.h"
@@ -13,7 +14,6 @@
 #include "SP/cIPropertyManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include <math.h>
 #include "SP/cTurret.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -21,6 +21,7 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include "SP/cLocomotiveObject.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cCity.h"
+#include "SP/cCivilization.h"
 #include "SP/cActionCircle.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPCreatureBase.h"
@@ -29,6 +30,10 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
 #include "SP/cPlanet.h"
 using SP::cSPTimer;
 #include "eastl/allocator.h"
@@ -38,7 +43,14 @@ using SP::cSPTimer;
 struct RefObj4;
 struct Planet_s0102_97e0_fp;
 bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp *);
-struct SlotIter;
+struct SlotIter {                                                // as SPGonzago/Interaction.cpp
+    void* mpOwner;
+    unsigned int mIndex;
+    SlotIter& increment();                                       // 0x00abe9b0
+};
+struct SlotVector {
+    int size();                                                  // 0x00abefd0
+};
 int SlotDistance(SlotIter, SlotIter);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -61,44 +73,59 @@ class Vec12 {                              // defined in SPGonzago/SPStarManager
 public:
     T12* erase(T12* first, T12* last);     // 0x0050f740
 };
-namespace s004b5690 { namespace eastl {
-struct sp_vector_allocator_s5690;
+// This copy is not verified against retail.
+// @ 0x0042dee0  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)   // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
 template <class T, class Allocator> struct vector_s5690 {
-    void DoInsertValue(T* pos, const T& v);                     // 0x004b5ad0
+    T* mpBegin;                                                 // +0x00
+    T* mpEnd;                                                   // +0x04
+    T* mpCapacity;                                              // +0x08
+    unsigned int mAllocator[2];                                       // +0x0c
+    void DoInsertValue(T* position, const T& value);            // 0x004b5ad0
 };
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+// @ 0x004b5ad0  (a visible copy, not verified against retail; its row is with another file)
+template <class T, class Allocator>
+__declspec(noinline) void vector_s5690<T, Allocator>::DoInsertValue(T* position, const T& value)   // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
 } }
+struct D_00473890 { void FUN_00473890(int a4); };               // 0x00473890 vector<cSPVector3>::reserve, defined in SPGonzago/SPPlanetModel.cpp
 typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> SpVectorInsert;
-struct cVector3Array {
-    float* mpBegin;                                             // 0x00
-    float* mpEnd;                                               // 0x04
-    float* mpCapacity;                                          // 0x08
-
-    __forceinline float* erase(float* pFirst, float* pLast)
-    {
-        return (float*)((Vec12*)this)->erase((T12*)pFirst, (T12*)pLast);   // 0x0050f740
-    }
-    void   reserve(uint32_t nCount);                            // 0x00473890 ret 4
-    __forceinline void DoInsertValue(float* pPos, const float* pValue)
-    {
-        ((SpVectorInsert*)this)->DoInsertValue((cSPVector3*)pPos, *(const cSPVector3*)pValue);   // 0x004b5ad0
-    }
-    void   Clear() { erase(mpBegin, mpEnd); }
-    void   Push(const float* pValue)
-    {
-        float* pPos = mpEnd;
-        if (pPos < mpCapacity) {
-            mpEnd = pPos + 3;
-            if (pPos) {
-                pPos[0] = pValue[0];
-                pPos[1] = pValue[1];
-                pPos[2] = pValue[2];
-            }
-        } else {
-            DoInsertValue(pPos, pValue);
-        }
-    }
-};
-int  GetDetailLevelCount();                                     // 0x011e0810
 struct cSlotEntry {
     void* mpObject;                                             // 0x00 AutoRefCount payload
     uint32_t mnFlags;                                           // 0x04
@@ -111,7 +138,7 @@ struct cSlotIterator {
     uint8_t* mpBase;                                            // 0x00 container address
     uint32_t mnIndex;                                           // 0x04
 
-    void Increment();                                           // 0x00abe9b0
+    __forceinline void Increment() { ((::SlotIter*)this)->increment(); }
     bool operator!=(const cSlotIterator& other) const
     {
         return mpBase + mnIndex != other.mpBase + other.mnIndex;
@@ -179,6 +206,7 @@ struct cTurretStateTree {
     uint32_t mnUnk18;                                           // 0x18
 
     void NukeSubtree(cRBNodeBase* pNode);                       // 0x00d54ac0
+    __forceinline void Clear() { NukeSubtree(mAnchor.mpNodeParent); }
 };
 class cInteraction;
 struct AgentPredicate {
@@ -193,12 +221,19 @@ struct AgentFilterRange {
     AgentFilterRange(const AgentFilterRange& other)
         : mBegin(other.mBegin), mEnd(other.mEnd), mPredicate(other.mPredicate) {}
 };
+struct cInteractionAgent;
+struct cInteractionAgent_s00ab_f0b0;
+struct cInteraction_s00ab_f0b0 {
+    char mBase[0x70];
+    virtual ~cInteraction_s00ab_f0b0();                    // 0x00abf190
+    bool AddAgent(cInteractionAgent_s00ab_f0b0* pAgent);   // 0x00abf640
+};
 class cInteraction {
 public:
     void RemoveAgent(AgentFilterRange range);                    // 0x00abedb0
     void ForwardRemoveAgent(AgentFilterRange range);             // 0x00d7a020
     cInteraction();                                             // 0x00abf320
-    ~cInteraction();                                            // 0x00abf190
+    __forceinline ~cInteraction() { ((cInteraction_s00ab_f0b0*)this)->cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0(); }   // 0x00abf190
 
     void* mpVtable;                                             // 0x00 vtbl_Simulator::cBehaviorSpaceTurret
     void* mpRefCountVtable;                                     // 0x04
@@ -270,20 +305,6 @@ namespace SP {
 bool __stdcall CanJoin(void* pObject, int nUnused);         // 0x00d54730
 }
 namespace SP {
-struct EffectParams;
-}
-namespace SP {
-struct IVisualEffect
-{
-    PV(0)
-    virtual void Release();                                 // +0x04
-    virtual void Start(int bImmediate);                     // +0x08
-    virtual void Stop(int bImmediate);                      // +0x0c
-    PV(4) PV(5)
-    virtual void SetParams(const EffectParams* pParams);    // +0x18
-};
-}
-namespace SP {
 template <class T>
 struct AutoRef {                                            // EA::RefCounted::AutoRefCount
     T* mpObject;                                            // +0x00
@@ -302,7 +323,7 @@ namespace SP {
 extern cSPTimer                  sAirRaidTimer;                        // 0x0169ebc0
 }
 namespace SP {
-AutoRef<IVisualEffect> spAirRaidEffect;                     // 0x0169ebe0 (AutoRefCount)
+EA::AutoRefCount<EA::Swarm::cIVisualEffect> spAirRaidEffect;   // 0x0169ebe0
 }
 namespace SP {
 void StopAirRaidEffect();                                   // 0x00d54760
@@ -321,29 +342,6 @@ struct PropertySet
 }
 namespace SP {
 cIPropertyManager* PropertyManager();                       // 0x0067de30
-}
-namespace SP {
-struct Matrix33 : rw::math::fpu::Matrix33Template<float, 0>
-{
-};
-}
-namespace SP {
-struct EffectParams                                         // what SetParams takes
-{
-    uint16_t mFlags;                                        // +0x00
-    uint16_t mCount;                                        // +0x02
-    Vector3  mPosition;                                     // +0x04
-    float    mScale;                                        // +0x10
-    Matrix33 mMatrix;                                       // +0x14
-};
-}
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP {
-struct IEffectsManager
-{
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual IVisualEffect* CreateEffect(uint32_t nID, void* pOwner, IVisualEffect** ppOut);   // +0x2c
-};
 }
 namespace SP {
 EA::Swarm::cIEffectsManager* EffectsManager();              // 0x0067ddd0
@@ -410,7 +408,7 @@ struct SlotIter
 {
     SlotVector* mpVector;                                   // +0x00
     uint32_t    mIndex;                                     // +0x04
-    SlotIter &increment();                                       // 0x00abe9b0
+    __forceinline SlotIter &increment() { ((::SlotIter*)this)->increment(); return *this; }
 };
 }
 namespace SP {
@@ -422,24 +420,37 @@ struct cBehaviorSpaceTurret_s00d5_3b50
     int      mSdrBeamLifetime;                              // +0xc8
     uint32_t mPadCC;
     uint64_t mWeaponTimerMS;                                // +0xd0
-    char     padD8[0x120 - 0xd8];
-    TurretTransform mTransform;                             // +0x120
 
     __declspec(noinline) void UpdateWeaponData();           // 0x00d547e0
-    void UpdateAirRaidSiren();                              // 0x00d54940
 };
 }
 namespace SP {
-__declspec(noinline) bool __cdecl UpdateAirRaidSiren(cBehaviorSpaceTurret_s00d5_3b50* pTurret);   // 0x00d54940
+__declspec(noinline) bool __cdecl UpdateAirRaidSiren(cCivilization* pCiv, cCity* pCity);   // 0x00d54940
 }
 namespace SP {
 __declspec(noinline) void __cdecl ClearAllTargets(SlotVector* pVec);                   // 0x00d54c10
 }
 namespace SP {
-Vector3 sAirRaidSirenOffset;                                // 0x0169ec18
+Vector3 sAirRaidSirenOffset;                                // 0x0169ec18, this file's zero vector
 }
 namespace SP {
-Matrix33 sAirRaidSirenMatrix;                               // 0x0169ebf4
+rw::math::fpu::Matrix33Template<float, 0> sAirRaidSirenMatrix;   // 0x0169ebf4, this file's identity matrix
+}
+// Retail inlines these dev-only members.
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = SP::sAirRaidSirenOffset.x;
+    mTranslation.y = SP::sAirRaidSirenOffset.y;
+    mTranslation.z = SP::sAirRaidSirenOffset.z;
+    mScale = 1.0f;
+    mRotation.Assign(SP::sAirRaidSirenMatrix);
+}
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
 }
 static int SlotEnd(SP::SlotVector* pVec)
 {
@@ -461,6 +472,7 @@ template <class T> struct SpVector {
     sp_vector_allocator mAllocator;
 
     T* erase(T* first, T* last);
+    void reserve(int count);
     void DoInsertValue(T* pos, const T& v);
     void push_back(const T& v)
     {
@@ -472,6 +484,10 @@ template <class T> struct SpVector {
     void clear() { erase(mpBegin, mpEnd); }
 };
 typedef SpVector<cSPVector3> Vec3Vector;
+template <> __forceinline void Vec3Vector::reserve(int count)
+{
+    ((D_00473890*)this)->FUN_00473890(count);
+}
 template <> __forceinline cSPVector3* Vec3Vector::erase(cSPVector3* first, cSPVector3* last)
 {
     return (cSPVector3*)((Vec12*)this)->erase((T12*)first, (T12*)last);
@@ -480,27 +496,7 @@ template <> __forceinline void Vec3Vector::DoInsertValue(cSPVector3* pos, const 
 {
     ((SpVectorInsert*)this)->DoInsertValue(pos, v);
 }
-static __forceinline void AddStarRing(Vec3Vector& out, const cSPVector3& p, const cSPVector3& d,
-                               float scale, float angle, const float& step)
-{
-    for (int i = 5; i != 0; --i) {
-        float inv = 1.0f / (float)sqrt(p.x * p.x + (p.z * p.z + p.y * p.y));
-        float s = (float)sin(angle * 0.5f);
-        float c = (float)cos(angle * 0.5f);
-        float qy = (p.y * inv) * s;
-        float qz = (p.z * inv) * s;
-        float qx = s * (inv * p.x);
-        float rx = (((c * qy + qz * qx) * d.z + (qy * qx - c * qz) * d.y) * 2.0f +
-                     (1.0f - (qz * qz + qy * qy) * 2.0f) * d.x) * scale + p.x;
-        float ry = (((qz * qy - c * qx) * d.z + (c * qz + qy * qx) * d.x) * 2.0f +
-                     (1.0f - (qz * qz + qx * qx) * 2.0f) * d.y) * scale + p.y;
-        float rz = (((c * qx + qz * qy) * d.y + (qz * qx - c * qy) * d.x) * 2.0f +
-                     (1.0f - (qx * qx + qy * qy) * 2.0f) * d.z) * scale + p.z;
-        cSPVector3 r(rx, ry, rz);
-        out.push_back(r);
-        angle = step + angle;
-    }
-}
+
 struct Target {
     virtual void v00();
     virtual void v04();
@@ -561,11 +557,6 @@ struct Loco_s00d2_0610 { int* GetVelocity(); };
 struct cLocomotiveObject {
     cSPVector3* GetVelocity() { return (cSPVector3*)((Loco_s00d2_0610*)this)->GetVelocity(); }   // 0x00d20610
 };
-struct cInteractionAgent;
-struct cInteraction_s00ab_f0b0 {
-    char mBase[0x74];
-    bool AddAgent(cInteractionAgent* pAgent);   // 0x00abf640
-};
 cSPVector3 g_169ebe4;                  // 0x0169ebe4 reference direction constant
 static __forceinline cSPVector3* GetObjectDirection(void* obj)
 {
@@ -586,22 +577,9 @@ __forceinline void MatrixFromTwoVectors(Matrix3* out, const cSPVector3* a, const
 {
     SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const Vector3*)a, *(const Vector3*)b);
 }
-struct cVector3Array;
-void SpaceTurret_SampleHelix(int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
-__forceinline void FUN_00d55060(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
-{
-    SpaceTurret_SampleHelix(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
-}
-void SpaceTurret_SampleGrid(int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
-__forceinline void FUN_00d552c0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
-{
-    SpaceTurret_SampleGrid(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
-}
-void SpaceTurret_SampleCorners(unsigned int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
-__forceinline void FUN_00d554f0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
-{
-    SpaceTurret_SampleCorners(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
-}
+void SpaceTurret_SampleHelix(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 axis, cSPVector3 direction, float radius);     // 0x00d55060
+void SpaceTurret_SampleGrid(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 row, cSPVector3 column, float radius);      // 0x00d552c0
+void SpaceTurret_SampleCorners(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 axis1, cSPVector3 axis2, float radius);   // 0x00d554f0
 struct cBehaviorSpaceTurret_s00d5_57f0 : cInteraction_s00ab_f0b0 {
     StateMap mMap;                   // +0x74
     char mPad8c[0xb8 - (0x74 + sizeof(StateMap))];
@@ -692,7 +670,6 @@ virtual void v24();
 virtual void v28();
     virtual const Vector3& GetPosition();  // 0x2c
 };
-struct IValid { virtual bool IsValid(); };     // 0x2c bool result
 struct cCombatantView {                    // cCombatant subobject at turret+0x588
 virtual void   v00();
 virtual void v04();
@@ -716,7 +693,7 @@ virtual void v48();
 virtual void v4c();
     virtual void   SetTarget(void* target); // 0x50
 };
-namespace SP { class cSPSpaceToolData_s0104_bcc0 { public: int GetCooldown(); double FUN_0104be30(); }; }
+namespace SP { class cSPSpaceToolData_s0104_bcc0 { public: int GetCooldown(); double GetMaxRange(); }; }
 struct cTool {
     int GetRefireMs() { return ((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetCooldown(); }   // 0x0104bde0
 };
@@ -741,23 +718,11 @@ struct cTurret {
     cTurret* GetSomething() { return this; }
     cTool* GetPrimaryTool();
     IObj*  FUN_00bce5c0() { return (IObj*)((cCreatureLike_s00bc_e5c0*)this)->GetCommunity(); }   // 0x00bce5c0
-    cPointerList* GetCandidateList();      // 0x00c420d0 -> &mCandidateList
 };
-struct cCity {                             // cast target 0xee9b2232
-    uint32_t pad00[0x324 / 4];
-    ISpatial mSpatial;                     // 0x324
-    Vector3* GetLocation(Vector3* out);    // 0x00bd9480
-};
-struct cPlanetModel_s00d5_6630 {
-    Vector3* DirectionToSurfacePosition(uint32_t dirId, const Vector3* dir);  // 0x00b815a0
-};
+struct cCity_s00bd_91e0 { Vector3* GetWallsCenter(Vector3* pOut); };   // 0x00bd9480, defined in SPGonzago/SPCity.cpp (SP::cCity)
+namespace SP { class cPlanetModel_s00b8_15a0__match { public: cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir) const; }; }   // 0x00b815a0
 struct SlotVector_s00d5_6630;
 struct SlotEntry_s00d5_6630 { uint32_t mNext; IObj* mpData; };
-struct SlotIter_s00d5_6630 {
-    SlotVector_s00d5_6630* mpOwner;
-    uint32_t    mIndex;
-    void increment();                      // 0x00abe9b0
-};
 static const uint32_t kSlotEmpty = 0x3fffffff;
 struct SlotBlock { SlotEntry_s00d5_6630 mEntries[128]; };
 struct SlotVector_s00d5_6630 {
@@ -771,17 +736,9 @@ struct SlotVector_s00d5_6630 {
     uint32_t    mFreeHead;                 // +0x1c
 
     SlotEntry_s00d5_6630* entry(uint32_t i) { return &mpBegin[i >> 7]->mEntries[i & 0x7f]; }
+    bool empty() const { return mBeginIndex == kSlotEmpty; }
+    IObj* front() { return entry(mBeginIndex)->mpData; }
     uint32_t endIndex() { return (uint32_t)((mpEnd - mpBegin) * 128) + mEndSlot - 0x7f; }
-    SlotIter_s00d5_6630 begin() { SlotIter_s00d5_6630 it; it.mpOwner = this; it.mIndex = mBeginIndex; return it; }
-    SlotIter_s00d5_6630 end()   { SlotIter_s00d5_6630 it; it.mpOwner = this; it.mIndex = endIndex();  return it; }
-    uint32_t key(SlotIter_s00d5_6630& it) { return (uint32_t)it.mpOwner + it.mIndex; }
-    uint32_t size() {
-        uint32_t end = endIndex();
-        uint32_t first = mBeginIndex;
-        if (first >= kSlotEmpty) first = end;
-        typedef int(__cdecl* Distance5)(SlotVector_s00d5_6630*, uint32_t, SlotVector_s00d5_6630*, uint32_t, SlotVector_s00d5_6630*);
-        return ((Distance5)SlotDistance)(this, first, this, end, this);
-    }
 };
 struct cSpaceTurretStateInfo_s00d5_6630 {              // mStateMap value
     uint32_t pad00[2];
@@ -791,23 +748,23 @@ struct cSpaceTurretStateInfo_s00d5_6630 {              // mStateMap value
     int      mBeamOn;                       // +0x20
 };
 struct Vec3_s00cb2770;
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
-__forceinline float Dot3_s00cb2770(const Vector3& a, const Vector3& b)
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
+__forceinline float Dot3_s00455cc0(const Vector3& a, const Vector3& b)
 {
-    return Dot3_s00cb2770((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b);
+    return Dot3_s00455cc0((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b);
 }
 extern "C" void* FUN_00ae33b0(void* obj);             // 0x00ae33b0 (OnAbduction)
-struct cCreatureFlags_s00d5_6630 {
-    bool FUN_00c0c0e0();                                // 0x00c0c0e0 (IsEpic)
+struct C_s00c0_bd70 {
+    bool Flag388();                                     // 0x00c0c0e0 (IsEpic)
 };
 struct cBehaviorSpaceTurret_s00d5_6630 {
     uint32_t pad00[3];
     SlotVector_s00d5_6630 mTargetList;               // 0x0c
     SlotVector_s00d5_6630 mAgentList;                // 0x2c
     uint32_t pad4c[(0x74 - 0x4c) / 4];
-    cSpaceTurretStateInfo_s00d5_6630* GetState(IObj* agent)    // 0x00d56510 (mStateMap)
+    cSpaceTurretStateInfo_s00d5_6630& State(IObj* const& pAgent)    // 0x00d56510 (mStateMap)
     {
-        return (cSpaceTurretStateInfo_s00d5_6630*)&((StateMap*)pad74)->GetOrInsert(*(const int*)&agent);
+        return (cSpaceTurretStateInfo_s00d5_6630&)((StateMap*)pad74)->GetOrInsert((const int&)pAgent);
     }
     uint32_t pad74[(0x90 - 0x74) / 4];
     SP::cSPTimer mLifeTimer;                // 0x90
@@ -822,7 +779,7 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     SP::cSPTimer mScanTimer;                // 0xe0
 
     void UpdateWeaponData() { ((SP::cBehaviorSpaceTurret_s00d5_3b50*)this)->UpdateWeaponData(); }   // 0x00d547e0
-    void Init(int arg);                   // 0x00d56630
+    void Init();                          // 0x00d56630
     void StopDefense();                   // 0x00d56870
 };
 // ---- items of slice s00d56630 end
@@ -885,7 +842,7 @@ struct cSlotIterator_s00d5_6c30__action {
     u8* mpBase;                                        // +0x00 address of the owning vector
     u32 mnIndex;                                       // +0x04
 
-    void Increment();                                  // 0x00abe9b0
+    __forceinline void Increment() { ((::SlotIter*)this)->increment(); }
 
     bool operator!=(const cSlotIterator_s00d5_6c30__action& other) const
     {
@@ -907,7 +864,7 @@ struct cSlotVector {
     u32          mnIndex;                              // +0x18
     u32          mnPad1c;                              // +0x1c
 
-    int Size();                                        // 0x00abefd0
+    __forceinline int Size() { return ((::SlotVector*)this)->size(); }
     cSlotIterator_s00d5_6c30__action* Begin(cSlotIterator_s00d5_6c30__action* pOut);         // 0x00abeaf0
 
     u32 EndIndex() const
@@ -997,7 +954,7 @@ class cSpaceToolData {
 public:
     int    GetCooldown() { return ((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetCooldown(); }            // 0x0104bde0
     float  GetMinRange() { return ((C_0104be20*)this)->Get(); }                                        // 0x0104be20
-    float  GetMaxRange() { return (float)((SP::cSPSpaceToolData_s0104_bcc0*)this)->FUN_0104be30(); }    // 0x0104be30
+    float  GetMaxRange() { return (float)((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetMaxRange(); }    // 0x0104be30
     float  GetField1e8() { return ((C_00e21850*)this)->Get(); }                                        // 0x00e21850
 };
 class cCombatant_s00d5_6c30__action {
@@ -1164,9 +1121,9 @@ namespace SP {
 Vec3f* OrthogonalVector(Vec3f* pOut, const Vec3f* pIn);              // 0x006985b0
 }
 namespace SP {
-__forceinline float Dot3_s00cb2770(const Vec3f* pA, const Vec3f* pB)          // 0x00455cc0
+__forceinline float Dot3_s00455cc0(const Vec3f* pA, const Vec3f* pB)          // 0x00455cc0
 {
-    return ::Dot3_s00cb2770((const Vec3_s00cb2770*)pA, (const Vec3_s00cb2770*)pB);
+    return ::Dot3_s00455cc0((const Vec3_s00cb2770*)pA, (const Vec3_s00cb2770*)pB);
 }
 }
 namespace SP {
@@ -1223,8 +1180,8 @@ bool __stdcall SP::CanJoin(void* pObject, int nUnused)
 void SP::StopAirRaidEffect()
 {
     SP::sAirRaidTimer.Stop();
-    if (SP::spAirRaidEffect.mpObject)
-        SP::spAirRaidEffect.mpObject->Stop(0);
+    if (SP::spAirRaidEffect)
+        SP::spAirRaidEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
 }
 
 // @ 0x00d54780
@@ -1282,43 +1239,33 @@ StatePair::StatePair(const int& key, const cSpaceTurretStateInfo& src)
 }
 
 // @ 0x00d54940
-bool __cdecl SP::UpdateAirRaidSiren(SP::cBehaviorSpaceTurret_s00d5_3b50* pTurret)
+// Starts the siren effect over the city on the first call; true once the siren has sounded for its full time.
+bool __cdecl SP::UpdateAirRaidSiren(SP::cCivilization* pCiv, SP::cCity* pCity)
 {
-    if (!SP::sAirRaidTimer.IsRunning()) {
-        SP::sAirRaidTimer.Restart();
-        if (!SP::spAirRaidEffect.mpObject) {
-            SP::IEffectsManager* pMgr = (SP::IEffectsManager*)SP::EffectsManager();
-            SP::spAirRaidEffect.reset();
-            pMgr->CreateEffect(0x9254cd2, 0, &SP::spAirRaidEffect.mpObject);
-            if (!SP::spAirRaidEffect.mpObject)
-                return false;
+    bool bSirenDone = true;
+    if (!sAirRaidTimer.IsRunning()) {
+        sAirRaidTimer.Restart();
+        if (!spAirRaidEffect)
+            EffectsManager()->CreateVisualEffect(0x9254cd2, 0, spAirRaidEffect.AsPPTypeParam());
+        if (spAirRaidEffect) {
+            spAirRaidEffect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+
+            EA::Swarm::cTransform transform;
+            transform.SetTranslation(pCity->GetPosition());
+            spAirRaidEffect->SetSourceTransform(transform);
         }
-
-        SP::spAirRaidEffect.mpObject->Start(0);
-
-        SP::EffectParams params;
-        params.mPosition.x = SP::sAirRaidSirenOffset.x;
-        params.mPosition.y = SP::sAirRaidSirenOffset.y;
-        params.mPosition.z = SP::sAirRaidSirenOffset.z;
-        params.mFlags = 0;
-        params.mCount = 0;
-        params.mScale = 1.0f;
-        params.mMatrix.Assign(SP::sAirRaidSirenMatrix);
-        const Vector3* pPos = pTurret->mTransform.GetTranslation();
-        params.mPosition = *pPos;
-        params.mFlags |= 4;
-        params.mCount += 1;
-        SP::spAirRaidEffect.mpObject->SetParams(&params);
-        return false;
+        bSirenDone = false;
+    } else {
+        unsigned long long nSirenTime = ((cSPSpaceCombatTuning*)GetSpaceCombatTuning())->GetAirRaidSirenTimeMS();
+        if (sAirRaidTimer.GetElapsedTime() < nSirenTime) {
+            bSirenDone = false;
+        } else {
+            sAirRaidTimer.Stop();
+            if (spAirRaidEffect)
+                spAirRaidEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+        }
     }
-
-    unsigned long long nSirenTime = ((SP::cSPSpaceCombatTuning*)SP::GetSpaceCombatTuning())->GetAirRaidSirenTimeMS();
-    if (SP::sAirRaidTimer.GetElapsedTime() < nSirenTime)
-        return false;
-    SP::sAirRaidTimer.Stop();
-    if (SP::spAirRaidEffect.mpObject)
-        SP::spAirRaidEffect.mpObject->Stop(0);
-    return true;
+    return bSirenDone;
 }
 
 // @ 0x00d54c10
@@ -1340,59 +1287,82 @@ void __cdecl SP::ClearAllTargets(SP::SlotVector* pVec)
     }
 }
 
+struct TurretAgent { virtual int AddRef(); virtual int Release(); virtual void* AsInterface(void* type); };
+struct TurretAgentPtr {
+    TurretAgent* mpObject;
+    operator TurretAgent*() const { return mpObject; }
+    TurretAgent* operator->() const { return mpObject; }
+};
+struct TurretSlot { int mnID; TurretAgentPtr mpAgent; };
+struct TurretSlotBlock { TurretSlot mSlots[128]; };
+struct TurretSlotVector;
+struct TurretSlotIterator {
+    const TurretSlotVector* mpVector;
+    uint32_t                mnIndex;
+    TurretSlotIterator(const TurretSlotVector* v, uint32_t i) { mnIndex = i; mpVector = v; }
+    TurretSlotIterator() {}
+    TurretSlotIterator& operator++() { ((::SlotIter*)this)->increment(); return *this; }
+    bool operator!=(const TurretSlotIterator& other) const { return (const char*)mpVector + mnIndex != (const char*)other.mpVector + other.mnIndex; }
+    const TurretAgentPtr& operator*() const;
+};
+struct TurretSlotVector {
+    TurretSlotBlock** mpBlocks;                                 // +0x00
+    TurretSlotBlock** mpBlocksEnd;                              // +0x04
+    uint32_t          mnUnk08[3];
+    uint32_t          mnLastBlockSize;                          // +0x14
+    uint32_t          mnFirstUsed;                              // +0x18
+    uint32_t EndIndex() const { return ((uint32_t)(mpBlocksEnd - mpBlocks) << 7) + mnLastBlockSize - 127; }
+    bool empty() const { return mnFirstUsed == 0x3fffffff; }
+    TurretSlotIterator begin() const
+    {
+        TurretSlotIterator it;
+        if (mnFirstUsed < 0x3fffffff)
+            it = TurretSlotIterator(this, mnFirstUsed);
+        else
+            it = end();
+        return it;
+    }
+    TurretSlotIterator end() const { return TurretSlotIterator(this, EndIndex()); }
+};
+inline const TurretAgentPtr& TurretSlotIterator::operator*() const { return mpVector->mpBlocks[mnIndex >> 7]->mSlots[mnIndex & 127].mpAgent; }
+static inline cCombatant* AsCombatant(const TurretAgentPtr& pAgent) { return pAgent ? (cCombatant*)pAgent->AsInterface(&gInteractionAgentTypeInfo) : 0; }
 // @ 0x00d54ce0
 int cBehaviorSpaceTurret::GetActiveTurretCount()
 {
-    int nCount = 0;
-    for (cSlotIterator it = mAgentList.Begin(); it != mAgentList.End();
-         it.Increment()) {
-        cSlotEntry* pEntry =
-            &((cAgentSlotVector*)it.mpBase)->mpBlocks[it.mnIndex >> 7]
-                 ->mEntries[it.mnIndex & 0x7f];
-        cInteractionAgent* pAgent = (cInteractionAgent*)pEntry->mpObject;
-        cCombatant* pCombatant;
-        if (pAgent != 0)
-            pCombatant = ((cCombatant* (__thiscall*)(cInteractionAgent*, void*))
-                              ((void**)pAgent->mpVtable)[0x08 / 4])(
-                pAgent, &gInteractionAgentTypeInfo);
-        else
-            pCombatant = 0;
-        if (pCombatant->GetDamageState() != 2)
-            ++nCount;
+    const TurretSlotVector& agents = (const TurretSlotVector&)mAgentList;
+    TurretSlotIterator it;
+    it = agents.begin();
+    const TurretSlotIterator last = agents.end();
+    int count = 0;
+    for (; last != it; ++it) {
+        cCombatant* const combatant = AsCombatant(*it);
+        if (combatant->GetDamageState() != 2)
+            ++count;
     }
-    return nCount;
+    return count;
 }
 
 // @ 0x00d54d90
 int cBehaviorSpaceTurret::CountAttackableTurrets()
 {
-    int nCount = 0;
-    for (cSlotIterator it = mAgentList.Begin(); it != mAgentList.End();
-         it.Increment()) {
-        cSlotEntry* pEntry =
-            &((cAgentSlotVector*)it.mpBase)->mpBlocks[it.mnIndex >> 7]
-                 ->mEntries[it.mnIndex & 0x7f];
-        cInteractionAgent* pAgent = (cInteractionAgent*)pEntry->mpObject;
-        cCombatant* pCombatant;
-        if (pAgent != 0)
-            pCombatant = ((cCombatant* (__thiscall*)(cInteractionAgent*, void*))
-                              ((void**)pAgent->mpVtable)[0x08 / 4])(
-                pAgent, &gInteractionAgentTypeInfo);
-        else
-            pCombatant = 0;
-        if (pCombatant->GetDamageState() != 2) {
-            if (((pCombatant)->IsStunned()))
-                ++nCount;
-        }
+    const TurretSlotVector& agents = (const TurretSlotVector&)mAgentList;
+    TurretSlotIterator it;
+    it = agents.begin();
+    const TurretSlotIterator last = agents.end();
+    int count = 0;
+    for (; last != it; ++it) {
+        cCombatant* const combatant = AsCombatant(*it);
+        if (combatant->GetDamageState() != 2 && (char)combatant->IsStunned())
+            ++count;
     }
-    return nCount;
+    return count;
 }
 
 // @ 0x00d54e50
 cBehaviorSpaceTurret::~cBehaviorSpaceTurret()
 {
-    mpVtable = (void*)0x147b900;
-    mpRefCountVtable = (void*)0x147b8ec;
+    mpVtable = &g_vtbl_147b900;
+    mpRefCountVtable = &g_vtbl_147b8ec;
     if (mbAirRaidDone == 0) {
         SP::sAirRaidTimer.Stop();
         void* pEffect = SP::spAirRaidEffect.mpObject;
@@ -1403,9 +1373,7 @@ cBehaviorSpaceTurret::~cBehaviorSpaceTurret()
     }
     mAirRaidTimer.Destruct();
     mLifeTimer.Destruct();
-    cRBNodeBase* pRoot = mStateTree.mAnchor.mpNodeParent;
-    cTurretStateTree* pTree = &mStateTree;
-    pTree->NukeSubtree(pRoot);
+    mStateTree.Clear();
 }
 
 // @ 0x00d54fa0
@@ -1427,115 +1395,230 @@ cBehaviorSpaceTurret::cBehaviorSpaceTurret()
     mbAirRaidDone = 0;
     mnSdrBeamLifetime = 8;}
 
-// @ 0x00d55060
-void SpaceTurret_SampleHelix(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
+static __forceinline Vector3 operator+(const Vector3& a, const Vector3& b)
 {
-    pVertices->Clear();
-    pVertices->reserve(nSamples);
-    float fStep = gsSpaceHelixStep / (float)nSamples;
-    for (int i = 0; i < nSamples; ++i) {
-        float fHalf = (float)i * 0.5f;
-        float fSin = (float)sin(fHalf);
-        float fCos = (float)cos(fHalf);
-        float v[3];
-        v[0] = fArg6 * fSin + fArg3;
-        v[1] = fArg7 * fSin + fArg4;
-        v[2] = fArg8 * fCos + fArg5;
-        pVertices->Push(v);
-        fHalf = fStep;
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline Vector3 operator-(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3 operator*(const Vector3& v, const float& s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline Vector3 operator-(const Vector3& v)
+{
+    Vector3 r;
+    r.x = -v.x;
+    r.y = -v.y;
+    r.z = -v.z;
+    return r;
+}
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s)
+{
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+// The name is inferred. The order in which the constructor stores x, z and y is the one that gives retail's code.
+struct RotationQuaternion {
+    float x, y, z, w;
+    RotationQuaternion(cSPVector3 v, float scalar) { x = v.x; z = v.z; y = v.y; w = scalar; }
+};
+static __forceinline RotationQuaternion QuaternionFromAxisAngle(const cSPVector3& axis, float angle)
+{
+    float s = sinf(angle * 0.5f);
+    float c = cosf(angle * 0.5f);
+    return RotationQuaternion(Scaled(axis, s), c);
+}
+static __forceinline cSPVector3 Rotate(RotationQuaternion q, const cSPVector3& v)
+{
+    float yy = q.y * q.y;
+    float xy = q.x * q.y;
+    float yz = q.y * q.z;
+    float xx = q.x * q.x;
+    float zz = q.z * q.z;
+    float xz = q.x * q.z;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
+    float rx = (1.0f - (zz + yy) * 2.0f) * v.x + ((xy - wz) * v.y + (wy + xz) * v.z) * 2.0f;
+    float ry = (1.0f - (zz + xx) * 2.0f) * v.y + ((xy + wz) * v.x + (yz - wx) * v.z) * 2.0f;
+    float rz = (1.0f - (xx + yy) * 2.0f) * v.z + ((yz + wx) * v.y + (xz - wy) * v.x) * 2.0f;
+    return cSPVector3(rx, ry, rz);
+}
+
+// @ 0x00d55060
+void SpaceTurret_SampleHelix(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 axis, cSPVector3 direction, float radius)
+{
+    out.clear();
+    out.reserve(count);
+    float step = g_169ebf0 / (float)count;
+    float angle = 0.0f;
+    for (int i = 0; i < count; ++i) {
+        cSPVector3 offset(Rotate(QuaternionFromAxisAngle(axis, angle), direction));
+        out.push_back(center + offset * radius);
+        angle += step;
     }
 }
 
 // @ 0x00d552c0
-void SpaceTurret_SampleGrid(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
+void SpaceTurret_SampleGrid(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 row, cSPVector3 column, float radius)
 {
-    int nCount = GetDetailLevelCount();
-    if (nCount < 1)
-        nCount = 1;
-    pVertices->Clear();
-    pVertices->reserve((uint32_t)(nCount * nCount) / 2);
-    float fStep = (fArg12 / (float)nCount) * 2.0f;
-    for (int i = 0; i < nCount; ++i) {
-        for (int j = 0; j < nCount; ++j) {
-            if (((i & 1) == 0) && ((j & 1) == 0))
-                continue;
-            float v[3];
-            v[0] = fArg3 + (float)j * fStep - fArg12;
-            v[1] = fArg4;
-            v[2] = fArg5 + (float)i * fStep - fArg12;
-            pVertices->Push(v);
+    int side = (int)sqrtf((float)count);
+    if (side < 1)
+        side = 1;
+    out.clear();
+    out.reserve(side * side / 2);
+    cSPVector3 right(row);
+    cSPVector3 up(-column);
+    cSPVector3 halfRight(right * radius);
+    cSPVector3 halfUp(up * radius);
+    cSPVector3 corner(center - halfRight - halfUp);
+    float step = radius / (float)side * 2.0f;
+    for (int i = 0; i < side; ++i) {
+        bool oddRow = (i & 1) > 0;
+        for (int j = 0; j < side; ++j) {
+            bool oddColumn = (j & 1) > 0;
+            if ((oddRow && oddColumn) || (!oddRow && !oddColumn)) {
+                float u = (float)i * step;
+                float v = (float)j * step;
+                cSPVector3 point(corner + up * v + right * u);
+                out.push_back(point);
+            }
         }
     }
 }
 
 // @ 0x00d554f0
-void SpaceTurret_SampleCorners(uint32_t nCount, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
+void SpaceTurret_SampleCorners(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 axis1, cSPVector3 axis2, float radius)
 {
-    pVertices->Clear();
-    float v[3];
-    v[0] = fArg3;
-    v[1] = fArg4;
-    v[2] = fArg5;
-    pVertices->Push(v);
-    if ((int)nCount < 4)
+    out.clear();
+    if (count < 4) {
+        out.push_back(center);
         return;
-    v[0] = fArg3 + fArg9;
-    v[1] = fArg4 + fArg10;
-    v[2] = fArg5 + fArg11;
-    pVertices->Push(v);
-    v[0] = fArg3 + fArg12;
-    v[1] = fArg4 + fArg12;
-    v[2] = fArg5 + fArg12;
-    pVertices->Push(v);
-    v[0] = fArg6;
-    v[1] = fArg7;
-    v[2] = fArg8;
-    pVertices->Push(v);
+    }
+    if (count & 1) {
+        --count;
+        out.push_back(center);
+    }
+    int pointsPerArm = count / 4;
+    float step = radius / (float)pointsPerArm;
+    for (int i = 0; i < pointsPerArm; ++i) {
+        float distance = (float)i * step;
+        out.push_back(center + axis1 * distance);
+        out.push_back(center - axis1 * distance);
+        out.push_back(center + axis2 * distance);
+        out.push_back(center - axis2 * distance);
+    }
+}
+
+static __forceinline float Length_s00d557f0(const cSPVector3& v)
+{
+    return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline cSPVector3 Normalized_s00d557f0(const cSPVector3& v)
+{
+    cSPVector3 r(v);
+    float inverse = 1.0f / Length_s00d557f0(v);
+    r.x *= inverse;
+    r.y *= inverse;
+    r.z *= inverse;
+    return r;
+}
+static __forceinline cSPVector3 Difference_s00d557f0(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+// The same rotation as RotationQuaternion, QuaternionFromAxisAngle and Rotate above. Only the order of the stores
+// and of the products differs, which is the one that gives retail's code here.
+struct RotationQuaternion_s00d557f0 {
+    float x, y, z, w;
+    RotationQuaternion_s00d557f0(const cSPVector3& v, float scalar) { y = v.y; z = v.z; x = v.x; w = scalar; }
+};
+static __forceinline RotationQuaternion_s00d557f0 QuaternionFromAxisAngle_s00d557f0(const cSPVector3& axis, float angle)
+{
+    float s = sinf(angle * 0.5f);
+    float c = cosf(angle * 0.5f);
+    return RotationQuaternion_s00d557f0(Scaled(axis, s), c);
+}
+static __forceinline cSPVector3 Rotate_s00d557f0(const RotationQuaternion_s00d557f0& q, const cSPVector3& v)
+{
+    float yy = q.y * q.y;
+    float xx = q.x * q.x;
+    float xy = q.x * q.y;
+    float zz = q.z * q.z;
+    float xz = q.z * q.x;
+    float yz = q.y * q.z;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
+    float rx = (1.0f - (zz + yy) * 2.0f) * v.x + ((xy - wz) * v.y + (wy + xz) * v.z) * 2.0f;
+    float ry = (1.0f - (zz + xx) * 2.0f) * v.y + ((xy + wz) * v.x + (yz - wx) * v.z) * 2.0f;
+    float rz = (1.0f - (xx + yy) * 2.0f) * v.z + ((yz + wx) * v.y + (xz - wy) * v.x) * 2.0f;
+    return cSPVector3(rx, ry, rz);
 }
 
 // @ 0x00d557f0
-void SetStarPattern(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d, float radius)
+void SetStarPattern(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 direction, float radius)
 {
     out.clear();
+    // Steering: this copy is not used. Without it cl orders the operands of the first ring's
+    // normalisation differently (7 instructions).
+    float centerX = center.x;
     static float sStep = g_169ebf0 * 0.2f;
+    float angle;
 
-    int n = count;
-    if (n >= 5) {
-        AddStarRing(out, p, d, radius * 0.5f, 0.0f, sStep);
-        n -= 5;
-        if (n >= 5) {
-            AddStarRing(out, p, d, radius, sStep * 0.5f, sStep);
-            n -= 5;
+    if (count >= 5) {
+        float innerRadius = radius * 0.5f;
+        angle = 0.0f;
+        for (int i = 0; i < 5; ++i) {
+            cSPVector3 offset(Rotate_s00d557f0(QuaternionFromAxisAngle_s00d557f0(Normalized_s00d557f0(center), angle), direction));
+            out.push_back(center + offset * innerRadius);
+            angle += sStep;
+        }
+        count -= 5;
+        if (count >= 5) {
+            angle = 0.5f * sStep;
+            for (int i = 0; i < 5; ++i) {
+                cSPVector3 offset(Rotate_s00d557f0(QuaternionFromAxisAngle_s00d557f0(Normalized_s00d557f0(center), angle), direction));
+                out.push_back(center + offset * radius);
+                angle += sStep;
+            }
+            count -= 5;
         }
     }
 
-    int m = n / 10;
-    if (m != 0) {
-        const cSPVector3* v = out.mpBegin;
-        float dx = v[0].x - v[5].x;
-        float dy = v[0].y - v[5].y;
-        float dz = v[0].z - v[5].z;
-        float stepT = (float)sqrt(dx * dx + (dy * dy + dz * dz)) / (float)(m + 1);
-        for (int j = 0; j < 5; ++j) {
-            const cSPVector3* base = out.mpBegin;
-            cSPVector3 a = base[j];
-            cSPVector3 b = base[j + 5];
-            cSPVector3 c = base[(j < 4) ? j + 1 : 0];
-            if (m > 0) {
-                cSPVector3 d1(b.x - a.x, b.y - a.y, b.z - a.z);
-                cSPVector3 d2(b.x - c.x, b.y - c.y, b.z - c.z);
-                float inv1 = 1.0f / (float)sqrt(d1.y * d1.y + (d1.z * d1.z + d1.x * d1.x));
-                cSPVector3 u1(inv1 * d1.x, d1.y * inv1, d1.z * inv1);
-                float inv2 = 1.0f / (float)sqrt(d2.y * d2.y + (d2.z * d2.z + d2.x * d2.x));
-                cSPVector3 u2(inv2 * d2.x, d2.y * inv2, d2.z * inv2);
-                float t = stepT;
-                for (int k = m; k != 0; --k) {
-                    cSPVector3 q1(u1.x * t + a.x, u1.y * t + a.y, u1.z * t + a.z);
-                    out.push_back(q1);
-                    cSPVector3 q2(u2.x * t + c.x, u2.y * t + c.y, u2.z * t + c.z);
-                    out.push_back(q2);
-                    t = t + stepT;
-                }
+    int pointsPerSide = count / 10;
+    if (pointsPerSide != 0) {
+        float step = Length_s00d557f0(Difference_s00d557f0(out.mpBegin[0], out.mpBegin[5])) / (float)(pointsPerSide + 1);
+        for (int i = 0; i < 5; ++i) {
+            cSPVector3 tip = out.mpBegin[i];
+            cSPVector3 notch = out.mpBegin[i + 5];
+            const int following = i < 4 ? i + 1 : 0;
+            cSPVector3 next = out.mpBegin[following];
+            float distance = step;
+            for (int j = 0; j < pointsPerSide; ++j) {
+                cSPVector3 toNotch(Normalized_s00d557f0(Difference_s00d557f0(notch, tip)));
+                cSPVector3 fromNext(Normalized_s00d557f0(Difference_s00d557f0(notch, next)));
+                out.push_back(tip + toNotch * distance);
+                out.push_back(next + fromNext * distance);
+                distance += step;
             }
         }
     }
@@ -1591,10 +1674,10 @@ void UpdateFirePattern(Vec3Vector& out, int count, cBehaviorSpaceTurret_s00d5_57
     int n = rng->RandomUint32Uniform(half) + half;
     int kind = rng->RandomUint32Uniform(4);
     switch (kind) {
-    case 0: FUN_00d552c0(n, out, dir, row1, row0, 40.0f); break;
-    case 1: FUN_00d554f0(n, out, dir, row1, row0, 40.0f); break;
+    case 0: SpaceTurret_SampleGrid(n, out, dir, row1, row0, 40.0f); break;
+    case 1: SpaceTurret_SampleCorners(n, out, dir, row1, row0, 40.0f); break;
     case 2: SetStarPattern(n, out, dir, row1, 40.0f); break;
-    default: FUN_00d55060(n, out, dir, row2, row1, 40.0f); break;
+    default: SpaceTurret_SampleHelix(n, out, dir, row2, row1, 40.0f); break;
     }
 }
 
@@ -1647,145 +1730,160 @@ bool cBehaviorSpaceTurret_s00d5_57f0::AddAgent(cInteractionAgent* pAgent)
         info->mNextMissileTime = 0;
         info->mBehaviorIndex = mF0b8;
     }
-    return cInteraction_s00ab_f0b0::AddAgent(pAgent);
+    return cInteraction_s00ab_f0b0::AddAgent((cInteractionAgent_s00ab_f0b0*)pAgent);
+}
+
+// Retail's distance() passes its iterator category, an empty struct, as a third argument the callee never reads.
+struct SlotIteratorCategory {};
+static __forceinline int TurretSlotDistance(const TurretSlotIterator& first, const TurretSlotIterator& last)
+{
+    typedef int (__cdecl* DistanceFn)(TurretSlotIterator, TurretSlotIterator, SlotIteratorCategory);
+    SlotIteratorCategory category;
+    return ((DistanceFn)SlotDistance)(first, last, category);
 }
 
 // @ 0x00d56630
-void cBehaviorSpaceTurret_s00d5_6630::Init(int arg)
+// Starts the timers, finds the centre of the attacked city and spreads the turrets' first shots over one cooldown.
+void cBehaviorSpaceTurret_s00d5_6630::Init()
 {
     mLifeTimer.Restart();
     mScanTimer.Restart();
     mNextFiringTime = mLifeTimer.GetElapsedTime();
 
-    if (mTargetList.mBeginIndex != kSlotEmpty) {
-        IObj* pFront = mTargetList.entry(mTargetList.mBeginIndex)->mpData;
-        cCity* pCity = pFront ? (cCity*)pFront->Cast4(0xee9b2232) : 0;
-        Vector3 v;
-        Vector3* pPosition;
+    if (!mTargetList.empty()) {
+        IObj* const pTarget = mTargetList.front();
+        cCity_s00bd_91e0* const pCity = pTarget ? (cCity_s00bd_91e0*)pTarget->Cast4(0xee9b2232) : 0;
+        Vector3 position;
         if (pCity)
-            pPosition = pCity->GetLocation(&v);
+            mCityCenter = *pCity->GetWallsCenter(&position);
         else
-            pPosition = ((cPlanetModel_s00d5_6630*)SP::PlanetModel())->DirectionToSurfacePosition(0x0169ebe4, &v);
-        mCityCenter = *pPosition;
+            mCityCenter = *(Vector3*)((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)&position, &g_169ebe4);
     }
 
     UpdateWeaponData();
 
-    if (mAgentList.mBeginIndex != kSlotEmpty) {
-        uint32_t first = mAgentList.mBeginIndex;
-        if (first >= kSlotEmpty)
-            first = mAgentList.endIndex();
+    const TurretSlotVector& turrets = (const TurretSlotVector&)mAgentList;
+    if (!turrets.empty()) {
+        const TurretAgentPtr& pFirst = *turrets.begin();
+        cTurret* const pTurret = pFirst ? (cTurret*)pFirst->AsInterface((void*)0x436f315) : 0;
+        cTool* const pTool = pTurret->GetPrimaryTool();
+        const uint32_t turretCount = TurretSlotDistance(turrets.begin(), turrets.end());
+        const uint64_t interval = (uint32_t)pTool->GetRefireMs() / turretCount;
 
-        IObj* pAgent = mAgentList.entry(first)->mpData;
-        cTurret* pTurret = pAgent ? (cTurret*)pAgent->Cast8(0x436f315) : 0;
-        cTool* pTool = pTurret->GetPrimaryTool();
-
-        uint32_t step = (uint32_t)pTool->GetRefireMs() / mAgentList.size();
-
-        uint64_t seg = 0;
-        SlotIter_s00d5_6630 it = mAgentList.begin();
-        uint32_t lastKey = mAgentList.key(mAgentList.end());
-        while (mAgentList.key(it) != lastKey) {
-            IObj* agent = it.mpOwner->entry(it.mIndex)->mpData;
-            GetState(agent)->mNextFireTime = seg;
-            GetState(agent)->mNextBeamToggle = 0;
-            GetState(agent)->mBeamEndTime = 0;
-            seg += step;
-            it.increment();
+        uint64_t nextFireTime = 0;
+        TurretSlotIterator it;
+        it = turrets.begin();
+        const TurretSlotIterator last = turrets.end();
+        for (; last != it; ++it) {
+            IObj* const pAgent = (IObj*)(*it).mpObject;
+            State(pAgent).mNextFireTime = nextFireTime;
+            State(pAgent).mNextBeamToggle = 0;
+            State(pAgent).mBeamEndTime = 0;
+            nextFireTime += interval;
         }
     }
-    (void)arg;
 }
 
+struct PtrList;
+struct GObj { PtrList* FUN_00c420d0(); };              // 0x00c420d0, the objects near a spatial object
+struct cMissionPart {                      // what a candidate returns at slot 0x0c
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsRemoved();              // 0x2c
+};
+struct cCommunityBody { uint32_t pad00[0x120 / 4]; ISpatial mSpatial; };   // 0x120
+struct PlainVector3 { float x, y, z; };
+static __forceinline cSPVector3 PositionDifference(const Vector3& to, const Vector3& from)
+{
+    const PlainVector3 d = { to.x - from.x, to.y - from.y, to.z - from.z };
+    return cSPVector3(d.x, d.y, d.z);
+}
+static __forceinline void DirectionBetween(Vector3* out, ISpatial& to, ISpatial& from)
+{
+    ::SP::normalized_safe(out, &PositionDifference(to.GetPosition(), from.GetPosition()));
+}
+static __forceinline float DotOf(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cCommunityBody* CommunityOf(cTurret* turret) { return (cCommunityBody*)turret->FUN_00bce5c0(); }
+// The community is used without a null check. __assume says so, and retail's lea for &community->mSpatial follows from it.
+static __forceinline cCommunityBody* KnownCommunity(cCommunityBody* community) { __assume(community != 0); return community; }
+
 // @ 0x00d56870
+// Once a second every turret that can act picks the nearby object with the highest priority (hostile vehicle 4, epic
+// creature 2, hostile citizen 1) that lies on its own side of the city, or drops its target.
 void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
 {
-    uint64_t elapsed = mScanTimer.GetElapsedTime();
+    const uint64_t elapsed = mScanTimer.GetElapsedTime();
     if (elapsed <= 1000)
         return;
-
     mScanTimer.Restart();
 
-    SlotIter_s00d5_6630 it = mAgentList.begin();
-    uint32_t lastKey = mAgentList.key(mAgentList.end());
-    while (mAgentList.key(it) != lastKey) {
-        IObj* pAgent = it.mpOwner->entry(it.mIndex)->mpData;
-        cTurret* pTurret = pAgent ? (cTurret*)pAgent->Cast8(0x436f315) : 0;
-        GetState(pAgent);
-        cCombatantView* pCombatant = (cCombatantView*)((uint8_t*)pTurret + 0x588);
-        int myTargetID = pCombatant->GetTargetID();
+    const TurretSlotVector& turrets = (const TurretSlotVector&)mAgentList;
+    TurretSlotIterator it;
+    it = turrets.begin();
+    for (; turrets.end() != it; ++it) {
+        IObj* pAgent = (IObj*)(*it).mpObject;
+        cTurret* const pTurret = pAgent ? (cTurret*)pAgent->Cast8(0x436f315) : 0;
+        State(pAgent);
+        cCombatantView* const pCombatant = &pTurret->mCombatant;
+        const int myTargetID = pCombatant->GetTargetID();
 
-        if (((SP::cCombatant*)pCombatant)->GetDamageState() == 2 || (((SP::cCombatant*)pCombatant)->IsStunned())) {
+        if (((SP::cCombatant*)pCombatant)->GetDamageState() == 2 || (char)((SP::cCombatant*)pCombatant)->IsStunned()) {
             pCombatant->SetTarget(0);
-        } else {
-            uint32_t bestPriority = 0;
-            IObj* pBest = 0;
+            continue;
+        }
 
-            cPointerList* pList = pTurret->GetCandidateList();
-            for (IAgent** pp = pList->mpBegin; pp != pList->mpEnd; ++pp) {
-                IAgent* pCand = *pp;
-                if (pCand == 0)
-                    continue;
-                IObj* pOther = pCand->ab8(0x013f94d4);
-                if (pOther == 0)
-                    continue;
-                if (((SP::cCombatant*)pOther)->GetDamageState() == 2)
-                    continue;
-                if (((IValid*)pOther->v0c())->IsValid())
-                    continue;
-                if (pOther->v10() == myTargetID)
-                    continue;
+        const cPointerList* const pList = (const cPointerList*)((GObj*)&pTurret->mSpatial)->FUN_00c420d0();
+        IAgent* pBest = 0;
+        int bestPriority = 0;
+        for (IAgent** pp = pList->mpBegin; pp != pList->mpEnd; ++pp) {
+            IAgent* const pCand = *pp;
+            IAgent* const pOther = pCand ? (IAgent*)pCand->ab8(0x013f94d4) : 0;
+            if (pOther == 0)
+                continue;
+            if (((SP::cCombatant*)pOther)->GetDamageState() == 2)
+                continue;
+            if (((cMissionPart*)pOther->a0c())->IsRemoved())
+                continue;
+            if (pOther->a10() == myTargetID)
+                continue;
 
-                uint32_t priority = 0;
-                uint8_t* pBehavior = pCand->a5c(0x137e8e0);
-                if (pBehavior != 0) {
-                    SP::cCombatant* pHost = (SP::cCombatant*)(pBehavior + 0x508);
-                    if (pHost->GetDamageState() == 2)
-                        continue;
-                    if (pHost->IsHostileTo((uint32_t)myTargetID))
-                        priority = 4;
+            int priority = 0;
+            uint8_t* const pBehavior = pOther->a5c(0x137e8e0);
+            if (pBehavior != 0) {
+                SP::cCombatant* const pHost = (SP::cCombatant*)(pBehavior + 0x508);
+                if (pHost->GetDamageState() == 2)
+                    continue;
+                priority = 0;
+                if (pHost->IsHostileTo((uint32_t)myTargetID))
+                    priority = 4;
+            } else {
+                uint8_t* const pPart = pOther->a5c(0x4f176642);
+                if (pPart != 0) {
+                    if (((SP::cCombatant*)(pPart + 0x5a8))->IsHostileTo((uint32_t)myTargetID))
+                        priority = 1;
                 } else {
-                    uint8_t* pPart = pCand->a5c(0x4f176642);
-                    if (pPart != 0) {
-                        if (((SP::cCombatant*)(pPart + 0x5a8))->IsHostileTo((uint32_t)myTargetID))
-                            priority = 1;
-                    } else {
-                        void* pBio = FUN_00ae33b0(pCand);
-                        if (pBio != 0 && ((cCreatureFlags_s00d5_6630*)pBio)->FUN_00c0c0e0())
-                            priority = 2;
-                    }
-                }
-
-                if (priority > bestPriority) {
-                    IObj* pSelf = pTurret->FUN_00bce5c0();
-                    const Vector3& a = ((ISpatial*)((uint8_t*)pSelf + 0x120))->GetPosition();
-                    const Vector3& b = pTurret->mSpatial.GetPosition();
-                    Vector3 d1;
-                    d1.x = b.x - a.x;
-                    d1.y = b.y - a.y;
-                    d1.z = b.z - a.z;
-                    Vector3 n1;
-                    ::SP::normalized_safe(&n1, &d1);
-
-                    IObj* pSelf2 = pTurret->FUN_00bce5c0();
-                    const Vector3& a2 = ((ISpatial*)((uint8_t*)pSelf2 + 0x120))->GetPosition();
-                    const Vector3& b2 = pCand->a08()->GetPosition();
-                    Vector3 d2;
-                    d2.x = b2.x - a2.x;
-                    d2.y = b2.y - a2.y;
-                    d2.z = b2.z - a2.z;
-                    Vector3 n2;
-                    ::SP::normalized_safe(&n2, &d2);
-
-                    if (Dot3_s00cb2770(n1, n2) > 0.5f) {
-                        bestPriority = priority;
-                        pBest = pOther;
-                    }
+                    void* const pBio = FUN_00ae33b0(pOther);
+                    if (pBio != 0 && ((C_s00c0_bd70*)pBio)->Flag388())
+                        priority = 2;
                 }
             }
-            pCombatant->SetTarget(pBest);
+
+            if (priority > bestPriority) {
+                Vector3 toTurret, toOther;
+                ::SP::normalized_safe(&toTurret, &PositionDifference(pTurret->mSpatial.GetPosition(),
+                                                                     CommunityOf(pTurret)->mSpatial.GetPosition()));
+                DirectionBetween(&toOther, *(ISpatial*)pOther->a08(), KnownCommunity(CommunityOf(pTurret))->mSpatial);
+                if (DotOf(toTurret, toOther) > 0.5f) {
+                    pBest = pOther;
+                    bestPriority = priority;
+                }
+            }
         }
-        it.increment();
+        if (pBest)
+            pCombatant->SetTarget(pBest);
+        else
+            pCombatant->SetTarget(0);
     }
 }
 
@@ -1838,7 +1936,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
 
     if (!mbAirRaidOn) {
         if (bAttack)
-            bAttack = SP::UpdateAirRaidSiren((SP::cBehaviorSpaceTurret_s00d5_3b50*)this);
+            bAttack = SP::UpdateAirRaidSiren((SP::cCivilization*)pCiv, (SP::cCity*)pTarget);
         else
             StopAirRaidEffect();
     } else if (!bAttack) {
@@ -1885,7 +1983,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
             pWeapon->GetMaxRange();
             Vec3f nToCreature;
             Vec3f nCenter;
-            if (Dot3_s00cb2770(Vec3_Normalize(&nToCreature, &toCreature),
+            if (Dot3_s00455cc0(Vec3_Normalize(&nToCreature, &toCreature),
                      Vec3_Normalize(&nCenter, &mCityCenter)) >= 0.0f) {
                 int nShots = (GetActiveTurretCount() - CountAttackableTurrets())
                              * mnSdrBeamLifetime;
@@ -1992,7 +2090,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                 Vec3f nToCreature;
                 Vec3f nCenter;
                 bool bFacing =
-                    Dot3_s00cb2770(Vec3_Normalize(&nToCreature, &toCreature),
+                    Dot3_s00455cc0(Vec3_Normalize(&nToCreature, &toCreature),
                          Vec3_Normalize(&nCenter, &mCityCenter)) >= 0.0f;
                 pTurret->FaceAtTarget(&pCreature->mTargetPos);
 

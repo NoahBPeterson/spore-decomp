@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/cmn/_at_011302e0.cpp  ?AiffPlayer_setChannel@core@audio@rw@@YAHPBMPAUAiffPlayer_s011302e0@123@@Z  011302e0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

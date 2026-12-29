@@ -36,8 +36,11 @@ struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
 }; }
 void FUN_00a81b80(float*, float*);  // 0x00a81b80
-void FUN_00a818f0(float*, float*);  // 0x00a818f0
-void FUN_00a81a20(float*, float*);  // 0x00a81a20
+struct cSPVector3;
+struct Matrix3;
+void BuildBasisMode3(const cSPVector3* inV, Matrix3* outV);  // 0x00a818f0
+void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV);  // 0x00a81a20
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& mat, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }   // 0x004a9b40
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
@@ -61,7 +64,7 @@ struct Vector3_s00a9_ce00 {
 struct Matrix33_s00a9_ce00 {
   float m[3][3];
   Matrix33_s00a9_ce00() {}
-  Matrix33_s00a9_ce00(const Matrix33_s00a9_ce00& o);                          // @ 0x41cb40
+  Matrix33_s00a9_ce00(const Matrix33_s00a9_ce00& o) { reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>*>(this)->Assign(reinterpret_cast<const rw::math::fpu::Matrix33Template<float, 0>&>(o)); }   // @ 0x41cb40
 };
 struct Quat {
   float x, y, z, w;
@@ -161,7 +164,6 @@ struct cParticle_s00a9_ce00 {
   float mRotYVary;                                      // +0x9c
 };
 Vector3_s00a9_ce00* __cdecl RotateByQuat(Vector3_s00a9_ce00* out, const Vector3_s00a9_ce00* v, const Quat* q);   // @ 0x0059aed0
-void __cdecl QuatToMatrix(Matrix33_s00a9_ce00* out, const Quat* q);                        // @ 0x004a9b40
 extern "C" float __cdecl FUN_00a9af40(const Matrix33_s00a9_ce00* m) throw(...);                                   // @ 0x00a9af40
 void __cdecl WigglePoint(float time, const CurveVector<Wiggle>* wiggles, const Vector3_s00a9_ce00* center,
                          Vector3_s00a9_ce00* pos);                                         // @ 0x00a9aff0
@@ -225,8 +227,8 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
       v = *RotateByQuat(&tmp, &v, &q);
     }
     switch (d->mAlignMode) {
-    case 2: FUN_00a81a20((float*)&v, (float*)&m); break;
-    case 3: FUN_00a818f0((float*)&v, (float*)&m); break;
+    case 2: BuildBasisMode2((const cSPVector3*)&v, (Matrix3*)&m); break;
+    case 3: BuildBasisMode3((const cSPVector3*)&v, (Matrix3*)&m); break;
     case 4: FUN_00a81b80((float*)&v, (float*)&m); break;
     }
     tr.mRotation = m;
@@ -260,7 +262,7 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
   }
   if ((d->mFlags >> 2) & 1) {
     Matrix33_s00a9_ce00 q;
-    QuatToMatrix(&q, &p->mOrientation);
+    SP::QuaternionToMatrix(reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>&>(q), reinterpret_cast<const rw::math::fpu::QuaternionTemplate<float, 0>&>(p->mOrientation));
     Matrix33_s00a9_ce00 r;
     for (int i = 0; i < 3; ++i)
       for (int j = 0; j < 3; ++j)

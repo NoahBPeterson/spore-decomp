@@ -289,7 +289,7 @@ public:
 
     virtual ~cDistributeEffect();                         // 0x00a8cb00
     __int64 GetResourceID();                              // 0x00a88220
-    int IsEmitMapDirty();                                 // 0x00a88350
+    bool IsEmitMapDirty();                                // 0x00a88350
     virtual void SetIsVisible(bool visible);              // 0x00a886f0
     void SetSampleAlpha(int index, float value);          // 0x00a887b0
     void RigidTransformRange(int first, int last);        // 0x00a88800
@@ -298,6 +298,7 @@ public:
     void Render(cITextureParticleRenderer* renderer);     // 0x00a894e0
     virtual void SetTransforms(const cTransform& source, const cTransform& rigid); // 0x00a89a00
     virtual void StreamTextureParticles(cITextureParticleRenderer* renderer); // 0x00a89a30
+    virtual void StreamModelParticles(cIModelParticleRenderer* renderer); // 0x00a8c0e0
     bool ProjectSample(Vec3f* pos, int i0, int i1);       // 0x00a89a90
     void MapSample(Vec3f* pos);                           // 0x00a89ce0
     void Stream_Quad_V3F_C4B_T2F(cModelStreamRenderer* stream); // 0x00a8a450

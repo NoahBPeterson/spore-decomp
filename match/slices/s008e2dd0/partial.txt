@@ -1,2 +1,1 @@
 # va  size  reason (reconstruction; not byte-exact)
-008e3fa0  -  stub: placeholder body (ours 15 bytes, retail 793 bytes); needs real source: an earlier, fuller draft is in match/slices/s008e2dd0/s008e2dd0.cpp (left behind by the migration); start from it. Was noted as complete: ResolveRelativeURL: clear out, "" / "#frag" cases, own-scheme copy (Fn8e38b0/Fn678ff0), scheme/authority prefix (Fn8e3900), directory join (Fn8e3960) + "."/".." segment loop (Fn8e3a10 trim, appendChar@0x8e3f10, appendCStr@0x5d6fc0) else carry-over of base ';'/'?'/'#' tail, final appendCStr(rel); siz

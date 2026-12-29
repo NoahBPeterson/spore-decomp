@@ -6,10 +6,12 @@
 #include <math.h>
 #include "SP/MathUtilities.h"
 #include "cSPQuaternion.h"
+#include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "sse_helpers.h"
 #include <string.h>
 
+typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix33;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
@@ -38,82 +40,11 @@ class HermiteTrack {
 
   float Evaluate(float t);
 };
-class HermiteTrack3 {
- public:
-  float* mpTimes;      // +0
-  float* mpTimesEnd;   // +4
-  char pad8[0x14 - 8];
-  RwVector3* mpValues; // +0x14
-  char pad18[0x28 - 0x18];
-  RwVector3* mpTangents; // +0x28
-
-  void ComputeTangents();
-};
 // ---- items of slice s00699a10 end
 
 // ---- items of slice s0069a9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
-template <class T>
-struct EVec {
-  T* mpBegin;
-  T* mpEnd;
-  T* mpCap;
-  int mAlloc[2];
-};
-struct Vec3k {
-  float x, y, z;
-  Vec3k& operator=(const Vec3k& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
-struct Vec4k {
-  float x, y, z, w;
-  Vec4k& operator=(const Vec4k& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
-};
-template <class V>
-struct HermiteTrack_s0069_a9a0 {
-  EVec<float> mTimes;     // +0x00
-  EVec<V> mValues;        // +0x14
-  EVec<V> mTangents;      // +0x28
-  void Evaluate(V* out, float t);  // 0x0069a5f0 (HermiteTrack::Evaluate)
-  void BuildTangents();
-};
-// Index of the segment of times[0..n) that contains t (n >= 2, times[0] < t < times[n - 1]); the search runs four
-// times at a time, as the compiler unrolled it in the original.
-static __forceinline int FindSegment(const float* times, int n, float t)
-{
-  int idx = 0;
-  int j = 1;
-  if (j < n) {
-    if (n - 1 >= 4) {
-      const float* p = times + 3;
-      do {
-        if (!(t > p[-2])) return idx;
-        idx = j;
-        if (!(t > p[-1])) return idx;
-        idx = j + 1;
-        if (!(t > p[0])) return idx;
-        idx = j + 2;
-        if (!(t > p[1])) return idx;
-        idx = j + 3;
-        j += 4;
-        p += 4;
-      } while (j < n - 3);
-    }
-    if (j < n) {
-      const float* p = times + j;
-      int k;
-      do {
-        k = j;
-        if (!(t > *p)) break;
-        ++p;
-        j = k + 1;
-        idx = k;
-      } while (k + 1 < n);
-    }
-  }
-  return idx;
-}
-template void HermiteTrack_s0069_a9a0<Vec3k>::Evaluate(Vec3k*, float);
 static inline RwVector3 Normalized(const RwVector3& v)
 {
   float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -206,6 +137,7 @@ static __forceinline float DotZYXByValue(const cSPVector3 a, const cSPVector3 b)
   return sum;
 }
 static __forceinline float DotXFirst(const RwVector3& a, const RwVector3& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
+static __forceinline float LengthSquaredXZY(const RwVector3& v) { return DotXZYByValue(v, v); }
 static __forceinline float LengthXZY(const RwVector3& v) { return (float)sqrt(DotXZYByValue(v, v)); }
 static __forceinline float LengthZYX(const RwVector3& v) { return (float)sqrt(DotZYXByValue(v, v)); }
 template <class T> static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
@@ -244,21 +176,19 @@ static __forceinline RwVector3* ReturnVector(RwVector3* out, const RwVector3& v)
   return out;
 }
 
-struct Vec2f {
-  float x, y;
-  Vec2f() {}
-  Vec2f(float ax, float ay) : x(ax), y(ay) {}
-  float Length() const { return (float)sqrt(x * x + y * y); }
-};
-static __forceinline Vec2f operator-(const Vec2f& a, const Vec2f& b) { return Vec2f(a.x - b.x, a.y - b.y); }
-static __forceinline Vec2f operator*(const Vec2f& a, float k) { return Vec2f(a.x * k, a.y * k); }
 // ---- items of slice s0069a9a0 end
 
 // rw::math::fpu::QuaternionFromMatrix33<float, 0> (SPGonzago/SPCastingManager.cpp)
-RwQuaternion* QuaternionFromMatrix33(RwQuaternion* out, const RwMatrix33* m, float epsilon);  // 0x00472b80
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned>
+QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out, const Matrix33Template<T, Aligned>* mat, T epsilon);
+} } }
+static __forceinline RwQuaternion* QuaternionFromMatrix33(RwQuaternion* out, const RwMatrix33* m, float epsilon)  // 0x00472b80
+{ return rw::math::fpu::QuaternionFromMatrix33<float, 0>(out, m, epsilon); }
 
 // Defined here, not in the class: a body in the shared header moves the symbol numbers c2force rows name.
 inline cSPQuaternion::cSPQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+inline cSPQuaternion::cSPQuaternion(const cSPQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
 
 // @ 0x00698180
 namespace SP {
@@ -306,17 +236,22 @@ void PositionToCanonicalOrientation(const RwVector3& position, RwMatrix33* out)
 namespace SP {
 __declspec(noinline) RwVector3* FindOrthoVector(RwVector3* out, const RwVector3& v)
 {
-  if (fabsf(v.y) <= fabsf(v.x)) {
-    if (fabsf(v.y) < fabsf(v.z)) {
-      out->x = -v.z;
-      out->y = 0.0f;
-      out->z = v.x;
+  if (fabsf(v.x) < fabsf(v.y)) {
+    if (fabsf(v.x) < fabsf(v.z)) {
+      out->x = 0.0f;
+      out->y = v.z;
+      out->z = -v.y;
       return out;
     }
-  } else if (fabsf(v.x) < fabsf(v.z)) {
-    out->x = 0.0f;
-    out->y = v.z;
-    out->z = -v.y;
+    out->x = v.y;
+    out->y = -v.x;
+    out->z = 0.0f;
+    return out;
+  }
+  if (fabsf(v.y) < fabsf(v.z)) {
+    out->x = -v.z;
+    out->y = 0.0f;
+    out->z = v.x;
     return out;
   }
   out->x = v.y;
@@ -497,10 +432,7 @@ bool RayIntersectsCylinder(const RwVector3& point, const RwVector3& dir, const R
       const float pointHeight = DotXFirst(toPoint, axis);
       const float cosAngle = DotXFirst(axis, dir);
       if (fabsf(cosAngle) < kSPSmallFloat) {
-        if (pointHeight >= 0.0f && height >= pointHeight)
-          hit = true;
-        else
-          return false;
+        hit = pointHeight >= 0.0f && height >= pointHeight;
       } else {
         // Clip to the planes of the two caps.
         if (cosAngle > 0.0f) {
@@ -510,11 +442,7 @@ bool RayIntersectsCylinder(const RwVector3& point, const RwVector3& dir, const R
           inLocal = Max(inLocal, (height - pointHeight) / cosAngle);
           outLocal = Min(outLocal, -pointHeight / cosAngle);
         }
-        if (!(outLocal >= inLocal)) return false;
-        if (inLocal >= 0.0f || outLocal >= 0.0f)
-          hit = true;
-        else
-          return false;
+        hit = outLocal >= inLocal && (inLocal >= 0.0f || outLocal >= 0.0f);
       }
     }
   }
@@ -528,7 +456,7 @@ bool RayIntersectsCylinder(const RwVector3& point, const RwVector3& dir, const R
 
 // @ 0x006994a0
 namespace SP {
-float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& planeNormal)
+__declspec(noinline) float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& planeNormal)
 {
   if (!IsEqual(a, b)) {
     const cSPVector3 cross = cSPVector3(CrossLoop(a, b));
@@ -543,20 +471,17 @@ float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, cons
 namespace SP {
 RwVector3* MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, const RwVector3& to, float amount)
 {
-  float dx = to.x - from.x;
-  float dy = to.y - from.y;
-  float dz = to.z - from.z;
-  if (dx * dx + dy * dy + dz * dz <= amount * amount) {
-    out->x = to.x;
-    out->y = to.y;
-    out->z = to.z;
+  if (LengthSquaredXZY(to - from) <= amount * amount) {
+    // The hidden return buffer never overlaps an argument.
+    RwVector3* __restrict result = out;
+    result->x = to.x;
+    result->y = to.y;
+    result->z = to.z;
     return out;
   }
-  float inv = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz));
-  out->x = from.x + (inv * dx) * amount;
-  out->y = from.y + (dy * inv) * amount;
-  out->z = from.z + (dz * inv) * amount;
-  return out;
+  const cSPVector3 direction = Normalize(to - from);
+  const cSPVector3 moved = from + direction * amount;
+  return ReturnVector(out, moved);
 }
 }  // namespace SP
 
@@ -603,64 +528,65 @@ RwVector3* TangentToSphere(RwVector3* out, const RwVector3& center, float radius
 
 // @ 0x00699a10
 namespace SP {
-int ComputeConvexHull(RwVector3* points, int n, RwVector3* out)
+// Twice the signed area of the triangle (a, b, p) in the xy plane: positive when p lies to the left of the line from a to b.
+static __forceinline float SideOfLine(const RwVector3& a, const RwVector3& b, const RwVector3& p)
 {
-  const RwVector3* P = points;
-  RwVector3* O = out;
-  float x0 = P[0].x;
-  int first = 1;
-  while (first < n && P[first].x == x0) ++first;
-  int lo = first - 1;
-  int hi = n - 1;
-  if (lo == hi) {
-    O[0] = P[0];
-    unsigned k = (P[lo].y != P[0].y);
-    if (k) O[1] = P[lo];
-    O[k + 1] = P[0];
-    return (int)k + 2;
+  const float left = (b[0] - a[0]) * (p[1] - a[1]);
+  const float right = (p[0] - a[0]) * (b[1] - a[1]);
+  return left - right;
+}
+
+// Monotone chain: `points` is sorted by x, then y; `out` is the stack the hull is built on, and the first point closes it.
+int ComputeConvexHull(RwVector3* points, int count, RwVector3* out)
+{
+  int top = -1;
+  int i;
+
+  // The points that share the smallest x: minFirst .. minLast.
+  int minFirst = 0;
+  const float minX = points[minFirst].x;
+  for (i = 1; i < count; ++i)
+    if (points[i].x != minX) break;
+  const int minLast = i - 1;
+  if (minLast == count - 1) {
+    // Every point has the same x: the hull is a segment, or a single point.
+    out[++top] = points[minFirst];
+    if (points[minLast].y != points[minFirst].y) out[++top] = points[minLast];
+    out[++top] = points[minFirst];
+    return top + 1;
   }
-  int last = n - 2;
-  float xl = P[n - 1].x;
-  while (last >= 0 && P[last].x == xl) --last;
-  int split = last + 1;
-  O[0] = P[0];
-  int k = 0;
-  for (int i = first; i <= split; ++i) {
-    const RwVector3* p = &P[i];
-    float c = (p->y - P[0].y) * (P[split].x - P[0].x) - (P[split].y - P[0].y) * (p->x - P[0].x);
-    if (c >= 0.0f && i < split) continue;
-    while (k > 0) {
-      const RwVector3* a = &O[k - 1];
-      const RwVector3* b = &O[k];
-      if ((b->x - a->x) * (p->y - a->y) - (b->y - a->y) * (p->x - a->x) > 0.0f) break;
-      --k;
+
+  // The points that share the largest x: maxFirst .. maxLast.
+  const int maxLast = count - 1;
+  const float maxX = points[count - 1].x;
+  for (i = count - 2; i >= 0; --i)
+    if (points[i].x != maxX) break;
+  const int maxFirst = i + 1;
+
+  // The lower hull, from left to right.
+  out[++top] = points[minFirst];
+  for (i = minLast + 1; i <= maxFirst; ++i) {
+    if (SideOfLine(points[minFirst], points[maxFirst], points[i]) >= 0.0f && i < maxFirst) continue;
+    while (top > 0) {
+      if (SideOfLine(out[top - 1], out[top], points[i]) > 0.0f) break;
+      --top;
     }
-    ++k;
-    O[k] = *p;
+    out[++top] = points[i];
   }
-  if (hi != split) {
-    ++k;
-    O[k] = P[hi];
-  }
-  int m = k;
-  for (int i = last; i >= lo; --i) {
-    const RwVector3* p = &P[i];
-    float c = (P[lo].x - P[hi].x) * (p->y - P[hi].y) - (P[lo].y - P[hi].y) * (p->x - P[hi].x);
-    if (c >= 0.0f && i > lo) continue;
-    while (m > k) {
-      const RwVector3* a = &O[m - 1];
-      const RwVector3* b = &O[m];
-      if ((b->x - a->x) * (p->y - a->y) - (b->y - a->y) * (p->x - a->x) > 0.0f) break;
-      --m;
+
+  // The upper hull, from right to left, on top of the lower one.
+  if (maxLast != maxFirst) out[++top] = points[maxLast];
+  const int bottom = top;
+  for (i = maxFirst - 1; i >= minLast; --i) {
+    if (SideOfLine(points[maxLast], points[minLast], points[i]) >= 0.0f && i > minLast) continue;
+    while (top > bottom) {
+      if (SideOfLine(out[top - 1], out[top], points[i]) > 0.0f) break;
+      --top;
     }
-    ++m;
-    O[m] = *p;
+    out[++top] = points[i];
   }
-  if (lo != 0) {
-    ++m;
-    O[m] = P[0];
-  }
-  return m + 1;
+  if (minLast != minFirst) out[++top] = points[minFirst];
+  return top + 1;
 }
 }  // namespace SP
 
@@ -668,14 +594,14 @@ int ComputeConvexHull(RwVector3* points, int n, RwVector3* out)
 namespace SP {
 bool PointInPolygon(const RwVector3* polygon, int n, const RwVector3& point)
 {
-  const float* pts = &polygon[0].x;
-  const float* pt = &point.x;
-  float px = pt[0], py = pt[1];
   bool inside = false;
+  float px = point.x, py = point.y;
   int prev = n - 1;
   for (int i = 0; i < n; ++i) {
-    float ax = pts[i * 3], ay = pts[i * 3 + 1];
-    float bx = pts[prev * 3], by = pts[prev * 3 + 1];
+    const RwVector3& a = polygon[i];
+    float ax = a.x, ay = a.y;
+    const RwVector3& b = polygon[prev];
+    float bx = b.x, by = b.y;
     if (((ay <= py && py < by) || (by <= py && py < ay)) &&
         px < (bx - ax) * (py - ay) / (by - ay) + ax)
       inside = !inside;
@@ -754,162 +680,149 @@ float HermiteTrack::Evaluate(float t)
     if (!(t > mpTimes[i])) break;
     seg = i;
   }
-  float h = mpTimes[seg + 1] - mpTimes[seg];
+  int next = seg + 1;
+  float h = mpTimes[next] - mpTimes[seg];
   float s = (t - mpTimes[seg]) / h;
-  // tangents scaled into a small array: forces float-rounded SSE products, as in the original
-  float m[2];
-  m[0] = mpTangents[seg] * h;
-  m[1] = mpTangents[seg + 1] * h;
   float s2 = s * s;
-  float sum = ((s * 2.0f - 3.0f) * s2 + 1.0f) * mpValues[seg] + ((3.0f - s * 2.0f) * s2) * mpValues[seg + 1];
-  sum = sum + (((s - 2.0f) * s + 1.0f) * s) * m[0];
-  sum = sum + ((s - 1.0f) * s2) * m[1];
-  return sum;
+  const float& m0 = mpTangents[seg] * h;
+  const float& m1 = mpTangents[next] * h;
+  float h00 = (2.0f * s - 3.0f) * s2 + 1.0f;
+  float h01 = (3.0f - 2.0f * s) * s2;
+  float h10 = ((s - 2.0f) * s + 1.0f) * s;
+  float h11 = (s - 1.0f) * s2;
+  return h00 * mpValues[seg] + h01 * mpValues[next] + h10 * m0 + h11 * m1;
 }
 
-// @ 0x0069a750
-void HermiteTrack3::ComputeTangents()
+// The RenderWare type a cSP type derives from.
+template <class T> struct RwTypeOf;
+template <> struct RwTypeOf<cSPVector3> { typedef RwVector3 Type; };
+template <> struct RwTypeOf<cSPQuaternion> { typedef RwQuaternion Type; };
+
+static __forceinline cSPVector3 MakeVector(float x, float y, float z) { return cSPVector3(x, y, z); }
+static __forceinline cSPQuaternion MakeVector(float x, float y, float z, float w) { return cSPQuaternion(x, y, z, w); }
+static __forceinline cSPVector3 Difference(const RwVector3& a, const RwVector3& b) { return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPQuaternion Difference(const RwQuaternion& a, const RwQuaternion& b)
 {
-  int n = (int)(mpTimesEnd - mpTimes) - 1;
-  for (int i = 1; i < n; ++i) {
-    float inv = 1.0f / (mpTimes[i + 1] - mpTimes[i - 1]);
-    mpTangents[i].x = (mpValues[i + 1].x - mpValues[i - 1].x) * inv;
-    mpTangents[i].y = inv * (mpValues[i + 1].y - mpValues[i - 1].y);
-    mpTangents[i].z = inv * (mpValues[i + 1].z - mpValues[i - 1].z);
-  }
+  return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
+}
+static __forceinline cSPQuaternion operator+(const RwQuaternion& a, const RwQuaternion& b)
+{
+  return cSPQuaternion(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+static __forceinline cSPQuaternion operator*(const RwQuaternion& q, float s) { return cSPQuaternion(q.x * s, q.y * s, q.z * s, q.w * s); }
+static __forceinline cSPQuaternion operator*(float s, const RwQuaternion& q) { return cSPQuaternion(q.x * s, q.y * s, q.z * s, q.w * s); }
+static __forceinline cSPVector3 operator*(float s, const RwVector3& v) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline void Assign(RwVector3& to, const RwVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline void Assign(RwQuaternion& to, const RwQuaternion& from)
+{
+  to.x = from.x;
+  to.y = from.y;
+  to.z = from.z;
+  to.w = from.w;
 }
 
-// @ 0x0069a9a0
-template <class V> void HermiteTrack_s0069_a9a0<V>::Evaluate(V* out, float t)
-{
-  float* times = mTimes.mpBegin;
-  const V* src;
-  if (times[0] < t) {
-    if (t < mTimes.mpEnd[-1]) {
-      int n = (int)(mTimes.mpEnd - times);
-      int idx = FindSegment(times, n, t);
-      V* values = mValues.mpBegin;
-      V* tangents = mTangents.mpBegin;
-      float dt = times[idx + 1] - times[idx];
-      float s = (t - times[idx]) / dt;
-      const V& p0 = values[idx];
-      const V& p1 = values[idx + 1];
-      const V& m0 = tangents[idx];
-      const V& m1 = tangents[idx + 1];
-      float m0z = m0.z, m0y = m0.y;
-      float m1y = m1.y, m1z = m1.z;
-      float s2 = s * s;
-      float h10 = ((s - 2.0f) * s + 1.0f) * s;
-      float h11 = (s - 1.0f) * s2;
-      float h00 = (s * 2.0f - 3.0f) * s2 + 1.0f;
-      float h01 = (3.0f - s * 2.0f) * s2;
-      float p1y = p1.y, p1z = p1.z, p0y = p0.y, p0z = p0.z;
-      out->x = ((p0.x * h00 + (m0.x * dt) * h10) + p1.x * h01) + (m1.x * dt) * h11;
-      out->y = ((p0y * h00 + (m0y * dt) * h10) + p1y * h01) + (m1y * dt) * h11;
-      out->z = ((p0z * h00 + (m0z * dt) * h10) + p1z * h01) + (m1z * dt) * h11;
-      __asm { mov eax, dword ptr [out] }   // the hidden return buffer is the out pointer
-      return;
-    }
-    src = &mValues.mpEnd[-1];
-  } else {
-    src = &mValues.mpBegin[0];
-  }
-  *out = *src;
-  __asm { mov eax, dword ptr [out] }
-}
+// @ 0x0069a750 ?ComputeSlopes@?$cHermiteSplineInterpolation@UcSPVector3@@@SP@@QAEXXZ
+namespace SP {
+// A cubic Hermite spline through (time, point) keys, one slope per key. In the retail program the loops of these two templates
+// are unrolled by the compiler, and T is float, cSPVector3 or cSPQuaternion (the float versions are ComputeSlopes and Evaluate above).
+template <class T> struct SplineArray {
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  int mAllocator[2];
 
-// @ 0x0069ac00
-template <> void HermiteTrack_s0069_a9a0<Vec4k>::BuildTangents()
-{
-  int n = (int)(mTimes.mpEnd - mTimes.mpBegin) - 1;
-  for (int i = 1; i < n; ++i) {
-    float inv = 1.0f / (mTimes.mpBegin[i + 1] - mTimes.mpBegin[i - 1]);
-    const Vec4k& a = mValues.mpBegin[i + 1];
-    const Vec4k& b = mValues.mpBegin[i - 1];
-    Vec4k* m = &mTangents.mpBegin[i];
-    m->x = (a.x - b.x) * inv;
-    m->y = inv * (a.y - b.y);
-    m->z = inv * (a.z - b.z);
-    m->w = (a.w - b.w) * inv;
-  }
-}
+  __forceinline T& operator[](int i) { return mpBegin[i]; }
+  __forceinline T& back() { return *(mpEnd - 1); }
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
 
-// @ 0x0069aee0
-template <> void HermiteTrack_s0069_a9a0<Vec4k>::Evaluate(Vec4k* out, float t)
+template <class T> class cHermiteSplineInterpolation {
+ public:
+  SplineArray<float> mTimes;   // +0x00
+  SplineArray<T> mPoints;      // +0x14
+  SplineArray<T> mSlopes;      // +0x28
+
+  void ComputeSlopes();
+  T Evaluate(float t);
+};
+
+// The slope at every key but the first and the last: the finite difference between its two neighbours.
+template <class T> void cHermiteSplineInterpolation<T>::ComputeSlopes()
 {
-  float* times = mTimes.mpBegin;
-  const Vec4k* src;
-  if (times[0] < t) {
-    if (t < mTimes.mpEnd[-1]) {
-      int n = (int)(mTimes.mpEnd - times);
-      int idx = FindSegment(times, n, t);
-      Vec4k* values = mValues.mpBegin;
-      Vec4k* tangents = mTangents.mpBegin;
-      float dt = times[idx + 1] - times[idx];
-      const Vec4k& m0 = tangents[idx];
-      float m0z = m0.z, m0y = m0.y, m0w = m0.w;
-      const Vec4k& m1 = tangents[idx + 1];
-      float s = (t - times[idx]) / dt;
-      const Vec4k& p0 = values[idx];
-      const Vec4k& p1 = values[idx + 1];
-      float m1y = m1.y, m1z = m1.z, m1w = m1.w;
-      float s2 = s * s;
-      float h10 = ((s - 2.0f) * s + 1.0f) * s;
-      float h11 = (s - 1.0f) * s2;
-      float h01 = (3.0f - s * 2.0f) * s2;
-      float h00 = (s * 2.0f - 3.0f) * s2 + 1.0f;
-      float p1y = p1.y, p1z = p1.z, p1w = p1.w, p0z = p0.z, p0w = p0.w, p0y = p0.y;
-      out->x = ((p0.x * h00 + (m0.x * dt) * h10) + p1.x * h01) + (m1.x * dt) * h11;
-      out->y = ((p0y * h00 + (m0y * dt) * h10) + p1y * h01) + (m1y * dt) * h11;
-      out->z = ((p0z * h00 + (m0z * dt) * h10) + p1z * h01) + (m1z * dt) * h11;
-      out->w = ((p0w * h00 + (m0w * dt) * h10) + p1w * h01) + (m1w * dt) * h11;
-      __asm { mov eax, dword ptr [out] }   // the hidden return buffer is the out pointer
-      return;
-    }
-    src = &mValues.mpEnd[-1];
-  } else {
-    src = &mValues.mpBegin[0];
+  const int count = mTimes.size();
+  for (int i = 1; i < count - 1; ++i) {
+    const typename RwTypeOf<T>::Type& delta = Difference(mPoints[i + 1], mPoints[i - 1]);
+    Assign(mSlopes[i], (1.0f / (mTimes[i + 1] - mTimes[i - 1])) * delta);
   }
-  *out = *src;
-  __asm { mov eax, dword ptr [out] }
 }
+template void cHermiteSplineInterpolation<cSPVector3>::ComputeSlopes();
+}  // namespace SP
+
+// @ 0x0069a9a0 ?Evaluate@?$cHermiteSplineInterpolation@UcSPVector3@@@SP@@QAE?AUcSPVector3@@M@Z
+namespace SP {
+// The point at time t; the first or last point outside the range of the keys.
+template <class T> T cHermiteSplineInterpolation<T>::Evaluate(float t)
+{
+  if (t <= mTimes[0]) return mPoints[0];
+  if (mTimes.back() <= t) return mPoints.back();
+  const int count = mTimes.size();
+  int segment = 0;
+  for (int i = 1; i < count; ++i) {
+    if (!(t > mTimes[i])) break;
+    segment = i;
+  }
+  const int next = segment + 1;
+  const float startTime = mTimes[segment];
+  const float duration = mTimes[next] - startTime;
+  const float s = (t - startTime) / duration;
+  const float s2 = s * s;
+  const T& p0 = mPoints[segment];
+  const T& p1 = mPoints[next];
+  const T& m0 = T(duration * mSlopes[segment]);
+  const T& m1 = T(duration * mSlopes[next]);
+  const float h00 = (s * 2.0f - 3.0f) * s2 + 1.0f;
+  const float h10 = ((s - 2.0f) * s + 1.0f) * s;
+  const float h01 = (3.0f - 2.0f * s) * s2;
+  const float h11 = (s - 1.0f) * s2;
+  return p0 * h00 + m0 * h10 + p1 * h01 + m1 * h11;
+}
+template cSPVector3 cHermiteSplineInterpolation<cSPVector3>::Evaluate(float t);
+}  // namespace SP
+
+// @ 0x0069ac00 ?ComputeSlopes@?$cHermiteSplineInterpolation@UcSPQuaternion@@@SP@@QAEXXZ
+template void SP::cHermiteSplineInterpolation<cSPQuaternion>::ComputeSlopes();
+
+// @ 0x0069aee0 ?Evaluate@?$cHermiteSplineInterpolation@UcSPQuaternion@@@SP@@QAE?AUcSPQuaternion@@M@Z
+template cSPQuaternion SP::cHermiteSplineInterpolation<cSPQuaternion>::Evaluate(float t);
 
 // @ 0x0069b1c0
 namespace SP {
+// v / |v|. The returned vector is a copy of the product, which gives each component a value of its own.
+static __forceinline cSPVector3 NormalizedCopy(const RwVector3& v) { return cSPVector3(v * (1.0f / Length(v))); }
+static __forceinline void Scale(RwVector3& v, float k) { v.x *= k; v.y *= k; v.z *= k; }
+static __forceinline void SetRow(RwVector3& row, float x, float y, float z) { row.x = x; row.y = y; row.z = z; }
+
+// The rotation that turns the unit vector `from` onto the unit vector `to`, around their cross product.
 RwMatrix33* Matrix3FromDirections(RwMatrix33* out, const RwVector3& from, const RwVector3& to)
 {
-  float cx = to.z * from.y - to.y * from.z;
-  float cy = to.x * from.z - from.x * to.z;
-  float cz = from.x * to.y - to.x * from.y;
-  float c = (from.x * to.x + from.y * to.y) + from.z * to.z;
-  float s = (float)sqrt(cx * cx + (cy * cy + cz * cz));
-  float ax, ay, az;
-  if (s >= 1e-6f) {
-    float inv = 1.0f / s;
-    ax = inv * cx;
-    ay = cy * inv;
-    az = cz * inv;
+  cSPVector3 axis = Cross(from, to);
+  const float sine = LengthZYX(axis);
+  const float cosine = Dot(from, to);
+  if (sine < 1e-6f) {
+    // Parallel directions: any axis orthogonal to `from`.
+    RwVector3 ortho;
+    (RwVector3&)axis = NormalizedCopy(*FindOrthoVector(&ortho, from));
   } else {
-    RwVector3 tmp;
-    RwVector3 o = *FindOrthoVector(&tmp, from);
-    RwVector3 n = Normalized(o);
-    ax = n.x;
-    ay = n.y;
-    az = n.z;
+    Scale(axis, 1.0f / sine);
   }
-  float oneMinusC = 1.0f - c;
-  float tx = ax * oneMinusC;
-  float ty = ay * oneMinusC;
-  float tz = az * oneMinusC;
-  out->xAxis.x = ax * tx + c;
-  out->xAxis.y = ay * tx + az * s;
-  out->xAxis.z = az * tx - ay * s;
-  out->yAxis.x = ax * ty - az * s;
-  out->yAxis.y = ay * ty + c;
-  out->yAxis.z = az * ty + ax * s;
-  out->zAxis.x = ax * tz + ay * s;
-  out->zAxis.y = ay * tz - ax * s;
-  out->zAxis.z = az * tz + c;
+
+  const float oneMinusCosine = 1.0f - cosine;
+  const cSPVector3 n(axis);
+  const float tx = n.x * oneMinusCosine, ty = n.y * oneMinusCosine, tz = n.z * oneMinusCosine;
+  const float sx = n.x * sine, sy = n.y * sine, sz = n.z * sine;
+  SetRow(out->xAxis, n.x * tx + cosine, n.y * tx + sz, n.z * tx - sy);
+  SetRow(out->yAxis, n.x * ty - sz, n.y * ty + cosine, n.z * ty + sx);
+  SetRow(out->zAxis, n.x * tz + sy, n.y * tz - sx, n.z * tz + cosine);
   return out;
 }
 }  // namespace SP
@@ -918,12 +831,12 @@ RwMatrix33* Matrix3FromDirections(RwMatrix33* out, const RwVector3& from, const 
 namespace SP {
 RwMatrix33* Matrix3FromFacingAndUp(RwMatrix33* out, const RwVector3& facing, const RwVector3& up)
 {
-  RwVector3 f = Normalized(facing);
-  RwVector3 r = Normalized(Cross(f, up));
-  RwVector3 u = Normalized(Cross(r, f));
-  out->xAxis = r;
-  out->yAxis = f;
-  out->zAxis = u;
+  const cSPVector3 yDash = NormalizedCopy(facing);
+  const cSPVector3 xDash = NormalizedCopy(Cross(yDash, up));
+  const cSPVector3 zDash = NormalizedCopy(Cross(xDash, yDash));
+  out->xAxis = xDash;
+  out->yAxis = yDash;
+  out->zAxis = zDash;
   return out;
 }
 }  // namespace SP
@@ -945,49 +858,56 @@ extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, c
 }  // namespace SP
 
 // ---- items of slice s0069a9a0 (angle helpers) begin
-float SignedAngleBetween(const RwVector3* a, const RwVector3* b, const RwVector3* axis);  // 0x006994a0
 
-// Declarations the functions below use (from _at_00690000.cpp).
-// Stand-in for the 2D vector used by SegmentClosestPoint2D (nonmatching; see nonmatching.txt).
-struct Vec2f_s0069b650 {
-    float x, y;
-    Vec2f_s0069b650() {}
-    Vec2f_s0069b650(float ax, float ay) : x(ax), y(ay) {}
-    float Length() const { return (float)sqrt(x * x + y * y); }
-};
+inline cSPVector2::cSPVector2() {}
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+inline cSPVector2::cSPVector2(const RwVector2& v) { x = v.x; y = v.y; }
 
-static __forceinline Vec2f_s0069b650 operator-(const Vec2f_s0069b650& a, const Vec2f_s0069b650& b) { return Vec2f_s0069b650(a.x - b.x, a.y - b.y); }
-
-static __forceinline Vec2f_s0069b650 operator*(const Vec2f_s0069b650& a, float k) { return Vec2f_s0069b650(a.x * k, a.y * k); }
-
-static __forceinline float Dot(const Vec2f_s0069b650& a, const Vec2f_s0069b650& b) { return a.y * b.y + a.x * b.x; }
-
-// @ 0x0069b650
-void SegmentClosestPoint2D(Vec2f_s0069b650* out, const Vec2f_s0069b650* p, const Vec2f_s0069b650* a, const Vec2f_s0069b650* b)
+static __forceinline cSPVector2 MakeVector(float x, float y) { return cSPVector2(x, y); }
+static __forceinline cSPVector2 operator-(const RwVector2& a, const RwVector2& b) { return MakeVector(a.x - b.x, a.y - b.y); }
+static __forceinline cSPVector2 operator+(const RwVector2& a, const RwVector2& b) { return cSPVector2(a.x + b.x, a.y + b.y); }
+static __forceinline cSPVector2 operator*(const RwVector2& v, float s)
 {
-    Vec2f_s0069b650 d = *b - *a;
-    float len = d.Length();
-    Vec2f_s0069b650 r = *a;
-    if (len > 1e-6f) {
-        Vec2f_s0069b650 n = d * (1.0f / len);
-        float proj = Dot(*p - *a, n);
-        if (0.0f <= proj) {
-            if (len < proj) {
-                *out = *b;
-                return;
-            }
-            r = Vec2f_s0069b650(a->x + n.x * proj, a->y + n.y * proj);
-        }
-    }
-    *out = r;
+  cSPVector2 r;
+  r.x = v.x * s;
+  r.y = v.y * s;
+  return r;
 }
+static __forceinline void operator*=(RwVector2& v, float s) { v.x *= s; v.y *= s; }
+static __forceinline float Dot(const RwVector2& a, const RwVector2& b) { return a.y * b.y + a.x * b.x; }
+static __forceinline float LengthSquaredByValue(const cSPVector2 a, const cSPVector2 b)
+{
+  float sum = a.x * b.x;
+  sum += a.y * b.y;
+  return sum;
+}
+static __forceinline float Length(const cSPVector2 v) { return (float)sqrt((double)LengthSquaredByValue(v, v)); }
+static __forceinline cSPVector2 Normalize(const RwVector2& v) { return cSPVector2(v * (1.0f / Length(v))); }
+
+// @ 0x0069b650 ?ClosestPointOnLine@SP@@YA?AUcSPVector2@@ABV?$Vector2Template@M$0A@@fpu@math@rw@@00@Z
+namespace SP {
+// The two-dimensional counterpart of 0x00698e00: the point of the segment nearest to `point`.
+cSPVector2 ClosestPointOnLine(const RwVector2& point, const RwVector2& lineStart, const RwVector2& lineEnd)
+{
+  const cSPVector2 line = lineEnd - lineStart;
+  const float length = Length(line);
+  if (length <= 1e-6f) return lineStart;
+  cSPVector2 v;
+  v = cSPVector2(cSPVector2(Normalize(line)));
+  const float t = Dot(v, point - lineStart);
+  if (t < 0.0f) return lineStart;
+  if (t > length) return lineEnd;
+  v *= t;
+  return v + lineStart;
+}
+}  // namespace SP
 
 // @ 0x0069b760
 float SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVector3* axis)
 {
   const cSPVector3 nb(Normalized(*b));
   const cSPVector3 na(Normalized(*a));
-  return SignedAngleBetween(&na, &nb, axis);
+  return SP::AngleBetweenNormalizedVectors(na, nb, *axis);
 }
 
 // @ 0x0069b840

@@ -1,6 +1,10 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce0ed0@@YIPAIPAUPlanConfigTable@@HPBI@Z  00ce0ed0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3560@@YANPAUcPlannerContext@SP@@@Z  00ce3560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3970@@YA_NPAUcPlanArgs_00ce3970@SP@@HHHHPAUcStepState_00ce3970@2@HM@Z  00ce3970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce4e10@@YAPAUEntry@port_00ce4e10_fix@@PBU12@0PAU12@@Z  00ce4e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?InsertValues@ElementVector@port_00ce57e0@@QAEXPAUElement@2@IABU32@@Z  00ce57e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce5e90@PlannerGroupVector@@QAEXPAUPlannerGroup_s00ce_4e10@@0@Z  00ce5e90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?resize@PlannerGroupErase_s00ce60c0@@QAEXI@Z  00ce60c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GIFTING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUGiftState@@PAUWorkerFilter@@M@Z  00ce1a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GATHERING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUGatherState@@PAUWorkerFilter@@M@Z  00ce20d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -32,7 +36,7 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00cdfef0@@YAOHHHHPAXPA_NHPAH@Z  00cdfef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce09b0@@YAMPAUcTribePlannerContext@@@Z  00ce09b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce1060@@YA_NPAUcTribePlannerContext@@HHHHPAIPAUcPlanRecord@@@Z  00ce1060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPTribePlanner.cpp  _FUN_00ce0b60  00ce0b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  _HasPendingOrder  00ce0b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce1130@@YA_NPAUcTribePlannerContext@@HHHHPAIPAUcPlanRecord@@@Z  00ce1130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?Advance@WorkerIter@@QAEAAU1@XZ  00cdff70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ??0PlannerStepVector_00ce4c40@@QAE@ABU0@@Z  00ce4c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -63,4 +67,22 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?TryStartPlanStep@@YANPAXHHHPAUcStimuli@SP@@PAE@Z  00ce3440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?CheatMembersActivate@@YA_NPAUcCheatArgs_s00ce_3a80@SP@@HHHHHPAUcPlannerArgs_s00ce_3a80@2@@Z  00ce3a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?Attach@TribePlanner_s00ce6260@@QAEXPAUTribe_s00ce6260@@_N@Z  00ce6260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_HUNTING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUHuntState@@PAUWorkerFilter@@M@Z  00ce1c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?CopyPlannerGroups@@YA?AU?$EntryIterator@PAUEntry@port_00ce4e10_fix@@U12@@port_00ce4e10_fix@@U?$EntryIterator@PBUEntry@port_00ce4e10_fix@@$$CBU12@@2@0U12@UTag@2@@Z  00ce4ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  _FillPlannerGroups  00ce4d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?GetTribePlanConfiguration@SP@@YAPAUcTribePlanConfiguration_s00ce_2330@@I@Z  00ce2d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?Read@cTribePlannerSerializable_s00ce63f0@@QAE_NPAH@Z  00ce63f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2930@@YAPAUcTribePlanData_s00ce_2330@@PAU1@00@Z  00ce2930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FindFirstEligiblePlanStep@@YAIPAUcTribePlannerContext_s00ce_2330@@ID@Z  00ce2f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?Write@cTribePlannerSerializable_s00ce63f0@@QAE_NPAH@Z  00ce2420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?Construct@cTribePlanner_s00ce_4e10@@QAEPAV1@XZ  00ce55a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_STEALING_FOOD_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUStealState@@PAUWorkerFilter@@M@Z  00ce1810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?DeactivatePlan@@YAXPAUcTribePlannerContext_s00ce_2330@@IID@Z  00ce3020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3300@@YAMPAUcTribePlannerContext_s00ce_2330@@IIIPAUbehavior_stimuli@@PAE@Z  00ce3300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PlannerCheckWorkers@@YA_NPAUcTribePlannerContext@@HHHHPAMHM@Z  00ce4810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_RAIDING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAURaidState_00ce1190@@PAUWorkerFilter@@M@Z  00ce5190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_EQUIP_WORKERS_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAM@Z  00ce4380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3b60@@YA_NPAUPlannerContext_s00ce3b60@@HHHHPAUBuildToolState_s00ce3b60@@HM@Z  00ce3b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_EQUIP_WORKERS_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAMPAUWorkerFilter@@M@Z  00ce3eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?LoadTuning@@YIXPAUcTribePlanConfiguration_s00cd_fea0@@@Z  00ce0150  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2ab0@@YAXPAUcTribePlanData_s00ce_2330@@IPBU1@@Z  00ce2ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

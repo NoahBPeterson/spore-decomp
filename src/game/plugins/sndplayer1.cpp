@@ -429,7 +429,7 @@ extern "C" void  FUN_01139060(); // 0x01139060
 extern "C" void  FUN_01138cb0(); // 0x01138cb0
 extern "C" void  FUN_01137660(); // 0x01137660
 extern "C" void  FUN_01137370(); // 0x01137370
-extern "C" void  FUN_011370f0(); // 0x011370f0
+extern "C" int*  FUN_011370f0(); // 0x011370f0
 extern "C" void  FUN_01137090(); // 0x01137090
 namespace rw {
 namespace audio {
@@ -828,6 +828,8 @@ class PlugIn_s0113_7aa0 { public:
 }
 }
 }
+namespace s0112ce20 { class TimerHandle_s0112ce20; }
+struct System_s0112_dad0 { void RemoveTimer(s0112ce20::TimerHandle_s0112ce20* handle); };  // System::RemoveTimer, defined in cmn/SmallFunctions.cpp
 namespace rw {
 namespace audio {
 namespace core {
@@ -893,7 +895,7 @@ class System_s0113_7aa0 { public:
     char pad24[0x90];
     unsigned int mCommandIndex;  // +0xb4
 
-    void  RemoveTimer(TimerHandle_s0113_7aa0* t);                             // 0x0112dad0
+    void  RemoveTimer(TimerHandle_s0113_7aa0* t) { ((::System_s0112_dad0*)this)->RemoveTimer((::s0112ce20::TimerHandle_s0112ce20*)t); }   // 0x0112dad0
     void  Lock() { ((s0112be40::System*)this)->Lock(); }           // 0x0112c600
     void  Unlock() { ((s0112be40::System*)this)->Unlock(); }       // 0x0112c620
     DecoderRegistry_s0112_ce20* GetDecoderRegistry()               // 0x0112dc80
@@ -932,15 +934,8 @@ namespace rw {
 namespace audio {
 namespace core {
 class DecoderRegistry_s0112_ce20 { public:
-    int  FUN_01133ed0(int key)                                   // 0x01133ed0
-    {
-        int unusedEdx;
-        return ::FUN_01133ed0((char*)this, unusedEdx, key);
-    }
-    SlotPool* DecoderFactory(int codecObj, int codec, int a, System_s0113_7aa0* sys)  // 0x01133fc0
-    {
-        return (SlotPool*)FUN_01133fc0((DecoderInfo_01133fc0 const*)codecObj, codec, a, (System*)sys);
-    }
+    int FUN_01133ed0(int key);                                    // 0x01133ed0
+    SlotPool* DecoderFactory(int codecObj, int codec, int a, System_s0113_7aa0* sys);  // 0x01133fc0 (rw::audio::core::DecoderRegistry::DecoderFactory)
 };
 }
 }
@@ -1310,7 +1305,7 @@ struct SndPlayer1_s0113_88f0 : PlugIn_s0113_88f0 {
     unsigned char mTimerAdded;
     RequestInternal_s0113_88f0* internal(int i) { return (RequestInternal_s0113_88f0*)((char*)this + mRequestInternalOffset + i * 0x30); }
     void FreeFinishedRequests() { ((SndPlayer1*)this)->FreeFinishedRequests(); }          // 0x01137bc0
-    void FUN_01137950();                          // 0x01137950
+    void FUN_01137950() { ((SndPlayer1*)this)->FUN_01137950(); }   // 0x01137950
     bool StartRequest(int i) { return ((SndPlayer1*)this)->StartRequest(i); }             // 0x011387b0
     bool HandleLoopStart(int i) { return ((SndPlayer1*)this)->HandleLoopStart(i); }       // 0x01138570
     bool HandleSampleEnd(int i, u8* out) { return ((SndPlayer1*)this)->HandleSampleEnd(i, out); }   // 0x01138640
@@ -1354,7 +1349,7 @@ void PlugInDescFixup(PlugInDescRunTime_s0112_ce20* desc, char* pDefaults, char* 
 
 // @ 0x0112dbb0
 namespace rw { namespace audio { namespace core {
-TimerHandle_01138ec0* TimerHandle_01138ec0::Initialize_SndPlayer1()
+inline TimerHandle_01138ec0* TimerHandle_01138ec0::Initialize_SndPlayer1()
 {
     vftable = 0;
     mpAttribute = "Unknown";
@@ -1538,6 +1533,350 @@ void __stdcall StreamPool_ReleaseStream(StreamDesc_s0112_dca0* desc)
 
 // ---- items of slice s0113a8b0 end
 
+// ---- decoder callbacks of slice s011369e0
+struct CMpegBase_s01148050 {  // defined in cmn/_at_01140000.cpp
+    void SetBuffer(unsigned char* p);                                           // 0x01148a00
+    void ResetBits();                                                           // 0x01148cb0
+};
+struct HELPER_CEALayer3DecF_s01148050 {  // defined in cmn/_at_01140000.cpp
+    void ResetDecoders();                                                       // 0x01148e30
+};
+struct Layer3DecObj_s01135a30 {  // defined in plugins/_at_01130000.cpp
+    int FUN_01136460(int arg);                                                  // 0x01136460
+    int FUN_01136980(int arg, int arg2);                                        // 0x01136980
+};
+namespace rw { namespace audio { namespace core {
+class HELPER_CEALayer3DecF {  // defined in ealayer30/helper_ealayer3decf.cpp
+public:
+    int Feed(unsigned char* pData, int numSamples, unsigned int numChannels);   // 0x01148eb0
+};
+class HELPER_CEALayer3DecF_s0114_8fd0 {  // defined in ealayer30/helper_ealayer3decf.cpp
+public:
+    int Decode(int output, int* pNumDecoded);                                   // 0x01149490
+    ~HELPER_CEALayer3DecF_s0114_8fd0();                                         // 0x01148fd0
+};
+void ScaleSamples(float* pData, float scale, int numSamples);                   // 0x01148da0
+}}}  // namespace rw::audio::core
+extern "C" void __fastcall FUN_01136e10(char* self, int edx_unused);            // 0x01136e10
+
+struct SampleBlock_s011369e0 {
+    int mData;                  // +0x00
+    int pad04[2];
+    int mNumSamples;            // +0x0c
+    char mContinued;            // +0x10
+    char pad11[3];
+};
+struct OutputBuffer_s011369e0 {
+    int pad00;
+    float* mpSamples;           // +0x04
+    char pad08[6];
+    unsigned short mStride;     // +0x0e
+};
+// Fields shared by the two EaLayer3 decoder instances.
+struct DecoderBase_s011369e0 {
+    char pad00[0x24];
+    int mBlockTableOffset;      // +0x24
+    char pad28[6];
+    uint8_t mNumChannels;       // +0x2e
+    char pad2f;
+    uint8_t mCurrentBlock;      // +0x30
+    char pad31;
+    uint8_t mNumBlocks;         // +0x32
+    char pad33;
+};
+struct GranuleDecoder_s011369e0 : DecoderBase_s011369e0 {
+    char mDecoder[0x10];        // +0x34
+    int mBlockHeaderSize;       // +0x44
+    unsigned short mGranuleSize;  // +0x48
+    char pad4a[0x310 - 0x4a];
+    float mGranule[(0x2f20 - 0x310) / 4];  // +0x310
+    int mData;                  // +0x2f20
+    int mSamplesLeft;           // +0x2f24
+};
+struct EventDecoder_s011369e0 : DecoderBase_s011369e0 {
+    void* mpDecoder;            // +0x34
+    int mData;                  // +0x38
+    int mSamplesLeft;           // +0x3c
+};
+
+// The current sample block, or 0 when the queue is empty; steps on to the next one.
+static __forceinline SampleBlock_s011369e0* NextBlock_s011369e0(DecoderBase_s011369e0* self)
+{
+    SampleBlock_s011369e0* const block = (SampleBlock_s011369e0*)(self->mBlockTableOffset + self->mCurrentBlock * sizeof(SampleBlock_s011369e0) + (int)self);
+    if (block->mNumSamples == 0)
+        return 0;
+    if (++*(volatile uint8_t*)&self->mCurrentBlock >= self->mNumBlocks)
+        self->mCurrentBlock = 0;
+    return block;
+}
+
+// @ 0x011369e0
+uint32_t __cdecl FUN_011369e0(int instance, int output)
+{
+    GranuleDecoder_s011369e0* const self = (GranuleDecoder_s011369e0*)instance;
+    OutputBuffer_s011369e0* const out = (OutputBuffer_s011369e0*)output;
+    if (self->mSamplesLeft <= 0)
+    {
+        const SampleBlock_s011369e0* const block = NextBlock_s011369e0(self);
+        if (block->mContinued == 0)
+            ((CMpegBase_s01148050*)self->mDecoder)->ResetBits();
+        self->mData = block->mData;
+        self->mSamplesLeft = block->mNumSamples;
+        ((Layer3DecObj_s01135a30*)self)->FUN_01136980(self->mData, 0);
+    }
+    else
+        ((CMpegBase_s01148050*)self->mDecoder)->SetBuffer((unsigned char*)self->mData);
+
+    if (((Layer3DecObj_s01135a30*)self)->FUN_01136460((int)self->mGranule) < 0)
+        return 0;
+
+    for (uint32_t channel = 0; channel < self->mNumChannels; ++channel)
+    {
+        float* const samples = out->mpSamples + out->mStride * channel;
+        memcpy(samples, self->mGranule + self->mGranuleSize * channel, self->mGranuleSize * sizeof(float));
+        rw::audio::core::ScaleSamples(samples, 0.000030517578125f, self->mGranuleSize);
+    }
+    self->mData += self->mBlockHeaderSize + 4;
+    self->mSamplesLeft -= self->mGranuleSize;
+    return self->mGranuleSize;
+}
+
+// @ 0x01136b40
+void __cdecl FUN_01136b40(int instance)
+{
+    ((rw::audio::core::HELPER_CEALayer3DecF_s0114_8fd0*)((EventDecoder_s011369e0*)instance)->mpDecoder)->~HELPER_CEALayer3DecF_s0114_8fd0();
+}
+
+// @ 0x01136b50
+void __cdecl FUN_01136b50(int instance, int output)
+{
+    EventDecoder_s011369e0* const self = (EventDecoder_s011369e0*)instance;
+    OutputBuffer_s011369e0* const out = (OutputBuffer_s011369e0*)output;
+    if (self->mSamplesLeft <= 0)
+    {
+        const SampleBlock_s011369e0* const block = NextBlock_s011369e0(self);
+        if (block->mContinued == 0)
+        {
+            self->mSamplesLeft = 0;
+            self->mData = 0;
+            ((HELPER_CEALayer3DecF_s01148050*)self->mpDecoder)->ResetDecoders();
+        }
+        self->mData = block->mData;
+        self->mSamplesLeft = block->mNumSamples;
+        ((rw::audio::core::HELPER_CEALayer3DecF*)self->mpDecoder)->Feed((unsigned char*)self->mData, self->mSamplesLeft, self->mNumChannels);
+    }
+    rw::audio::core::HELPER_CEALayer3DecF_s0114_8fd0* const decoder = (rw::audio::core::HELPER_CEALayer3DecF_s0114_8fd0*)self->mpDecoder;
+    int decoded = 0;
+    do
+    {
+        const int consumed = decoder->Decode(output, &decoded);
+        for (uint32_t channel = 0; channel < self->mNumChannels; ++channel)
+            rw::audio::core::ScaleSamples(out->mpSamples + out->mStride * channel, 0.000030517578125f, decoded);
+        self->mData += consumed;
+    } while (decoded <= 0);
+    self->mSamplesLeft -= decoded;
+}
+
+// @ 0x01136ca0
+int __cdecl FUN_01136ca0(int numChannels, int* pAlignment)
+{
+    *pAlignment = 0x10;
+    return ((uint32_t)(numChannels + 1) >> 1) * 4 + 0x58;
+}
+
+// VuMeter plug-in state as these callbacks read it
+struct VuSystem_s01136ee0 {
+    char pad00[0xc0];
+    float mSampleRate;                  // +0xc0
+};
+struct VuLevel_s01136ee0 {
+    float mValue;
+    float mHold;
+};
+struct VuMeter_s01136ee0 {
+    char pad00[4];
+    VuSystem_s01136ee0* mpSystem;       // +0x04
+    char pad08[0x24 - 8];
+    char mTimer[0x40 - 0x24];           // +0x24
+    VuLevel_s01136ee0 mLevels[12];      // +0x40
+    char padA0[0x148 - 0xa0];
+    short mWindowSize;                  // +0x148
+    char pad14a[2];
+    char mbSkipClear;                   // +0x14c
+    char mbTimerAdded;                  // +0x14d
+};
+
+// @ 0x01136ec0
+void __fastcall FUN_01136ec0(int instance)
+{
+    VuMeter_s01136ee0* const self = (VuMeter_s01136ee0*)instance;
+    if (self->mbTimerAdded == 1)
+        ((::System_s0112_dad0*)self->mpSystem)->RemoveTimer((::s0112ce20::TimerHandle_s0112ce20*)self->mTimer);
+}
+
+// @ 0x01136ee0
+void __cdecl FUN_01136ee0(int instance)
+{
+    VuMeter_s01136ee0* self = (VuMeter_s01136ee0*)instance;
+    if (self->mWindowSize == 0)
+        self->mWindowSize = (short)SseRoundToInt(self->mpSystem->mSampleRate * 0.01f);
+    if (self->mbSkipClear)
+    {
+        self->mbSkipClear = 0;
+        return;
+    }
+    self->mLevels[0].mValue = 0.0f;
+    self->mLevels[1].mValue = 0.0f;
+    self->mLevels[2].mValue = 0.0f;
+    self->mLevels[3].mValue = 0.0f;
+    self->mLevels[4].mValue = 0.0f;
+    self->mLevels[5].mValue = 0.0f;
+    self->mLevels[6].mValue = 0.0f;
+    self->mLevels[7].mValue = 0.0f;
+    self->mLevels[8].mValue = 0.0f;
+    self->mLevels[9].mValue = 0.0f;
+    self->mLevels[10].mValue = 0.0f;
+    self->mLevels[11].mValue = 0.0f;
+}
+
+// @ 0x01136f80
+int __cdecl FUN_01136f80(int instance)
+{
+    ((void (__fastcall*)(int))&FUN_01136e10)(*(int*)(instance + 4));
+    return 8;
+}
+
+// @ 0x01136fa0
+extern "C" char g_14a7f54[];                       // 0x014a7f54 VuMeter vtable
+class EALayer3Core_s01149f70 { public: void ResetSlot(int slot); };   // 0x0114a4a0 (cmn/_at_01140000.cpp)
+struct VuMeter_s01136fa0 {
+    void* mpVtable;                    // +0x00
+    VuSystem_s01136ee0* mpSystem;      // +0x04
+    int mField8;
+    void* mpLevels;                    // +0x0c
+    char pad10[0x24 - 0x10];
+    char mTimer[0x40 - 0x24];          // +0x24
+    VuLevel_s01136ee0 mLevels[18];     // +0x40
+    char padD0[0x148 - 0xd0];
+    short mWindowSize;                 // +0x148
+    short mWritePosition;              // +0x14a
+    unsigned char mbSkipClear;         // +0x14c
+    unsigned char mbTimerAdded;        // +0x14d
+};
+bool __cdecl FUN_01136fa0(int* instance)
+{
+    VuMeter_s01136fa0* const self = (VuMeter_s01136fa0*)instance;
+    if (instance != 0)
+    {
+        self->mpVtable = g_14a7f54;
+        ((rw::audio::core::TimerHandle_01138ec0*)self->mTimer)->Initialize_SndPlayer1();
+    }
+    self->mpLevels = self->mLevels;
+    self->mbTimerAdded = 0;
+    self->mWindowSize = (short)SseRoundToInt(self->mpSystem->mSampleRate * 0.01f);
+    for (int i = 0; i < 18; i++)
+        self->mLevels[i].mValue = 0.0f;
+    self->mbSkipClear = 0;
+    ((void (__fastcall*)(int))&FUN_01136e10)((int)instance);
+    self->mWritePosition = 0;
+    for (unsigned i = 0; i < 6; i++)
+        ((EALayer3Core_s01149f70*)instance)->ResetSlot(i);
+    VuSystem_s01136ee0* system = self->mpSystem;
+    if (((rw::audio::core::TimerManager_s00a168c0*)((char*)system + 0x60))->AddTimer(
+            (::TimerHandle_0113cbf0*)self->mTimer, (void*)&FUN_01136ee0, instance, "VuMeter", 1, 1))
+        return false;
+    self->mbTimerAdded = 1;
+    return true;
+}
+
+// @ 0x01137060
+int __cdecl FUN_01136f80(int instance);
+struct SampleEndPlugIn_s01137060 {
+    void* mpVtable;
+    rw::audio::core::System* mpSystem;   // +0x04
+    void QueueSampleEnd(int, int);
+};
+void SampleEndPlugIn_s01137060::QueueSampleEnd(int, int)
+{
+    rw::audio::core::System* system = mpSystem;
+    int* command = (int*)(system->mpCommandBuffer + system->mCommandIndex);
+    system->mCommandIndex += 8;
+    command[0] = (int)&FUN_01136f80;
+    command[1] = (int)this;
+}
+
+// @ 0x011370d0
+extern "C" char g_14bc0fc[];                       // 0x014bc0fc
+bool __cdecl FUN_011370d0(int* instance)
+{
+    if (instance != 0)
+        *instance = (int)g_14bc0fc;
+    return true;
+}
+
+// @ 0x011370f0
+extern "C" char g_15bae10[];                       // 0x015bae10 plug-in descriptor
+extern "C" char g_15bae30[];
+extern "C" char g_15bae48[];
+extern "C" __declspec(noinline) int* FUN_011370f0()
+{
+    *(int*)g_15bae30 = (int)g_15bae48;
+    typedef void (__cdecl *Fixup_t)(char*, int, int);
+    ((Fixup_t)&rw::audio::core::PlugInDescFixup)(g_15bae10, 0, 0);
+    return (int*)g_15bae48;
+}
+
+// @ 0x01137130
+struct SampleOwner_s01137130 {
+    void* mpVtable;
+    rw::audio::core::System* mpSystem;   // +0x04
+    char pad08[0x30 - 8];
+    void* mpSamples;                     // +0x30
+};
+void __fastcall FUN_01137130(SampleOwner_s01137130* owner)
+{
+    if (owner->mpSamples != 0)
+    {
+        owner->mpSystem->Free(owner->mpSamples, 0);
+        owner->mpSamples = 0;
+    }
+}
+
+// The list of sub-mixes waiting to be added (also named in plugins/_at_01130000.cpp).
+extern void* g_pTimerList;                         // 0x016e6288 head
+extern void* g_pTimerList2;                        // 0x016e628c tail
+
+// @ 0x011373c0
+struct SubMixHead_s011373c0 { char pad[0x2c]; };
+struct SubMixNode_s011373c0 : SubMixHead_s011373c0, rw::audio::core::ListDNode {};
+extern "C" int* __cdecl FUN_011373c0(void)
+{
+    rw::audio::core::ListDNode* node = (rw::audio::core::ListDNode*)g_pTimerList;
+    if (node == 0)
+        return 0;
+    SubMixNode_s011373c0* subMix = static_cast<SubMixNode_s011373c0*>(node);
+    g_pTimerList = node->pnext;
+    return (int*)subMix;
+}
+
+// @ 0x011373e0
+struct AddSubMixCommand_s011373e0 {
+    void* mpHandler;
+    rw::audio::core::SubMix* mpSubMix;
+};
+extern "C" int __cdecl FUN_011373e0(int command)
+{
+    rw::audio::core::SubMix* subMix = ((AddSubMixCommand_s011373e0*)command)->mpSubMix;
+    rw::audio::core::ListDNode* node = &subMix->mSubMixListNode;
+    node->pnext = (rw::audio::core::ListDNode*)g_pTimerList2;
+    node->pprev = 0;
+    if (g_pTimerList2 != 0)
+        ((rw::audio::core::ListDNode*)g_pTimerList2)->pprev = node;
+    g_pTimerList2 = node;
+    subMix->mSubMixAdded = 1;
+    return 8;
+}
+
 // @ 0x011376a0
 char __stdcall FUN_011376a0(uint8_t param_1)
 {
@@ -1545,6 +1884,165 @@ char __stdcall FUN_011376a0(uint8_t param_1)
     if (v != 4 && v != 0)
         return 1;
     return 0;
+}
+
+// ---- SubMix send connector, seek header and feed-slot helpers
+namespace rw { namespace audio { namespace core {
+// Parsed seek chunk header (cmn/_at_01140000.cpp).
+struct SampleRegions {
+    int mStart;
+    int mBlockPos;
+    int mTail;
+    int mCount;
+    int mOffset;
+    int mFlags;
+    int mBlockSize;
+    unsigned char mbLast;
+    void Reset(const unsigned char* data, unsigned int length);            // 0x0114c880
+};
+// One source's link into a SubMix.
+class SubMixConnector_s01137420 { public:
+    SubMixConnector_s01137420* mpNext;
+    SubMixConnector_s01137420* mpPrev;
+    float* mpSubMixBuffer;
+    SubMix* mpSubMix;
+    unsigned char mNumChannels;
+    void FUN_01137420(int, int subMix);   // 0x01137420
+    void FUN_01137450(void* values);      // 0x01137450
+};
+class SubMixConnector_s0114cb60 { public:
+    char pad0[8];
+    float* mpSubMixBuffer;
+    SubMix* mpSubMix;
+    float* GetSubMixBuffer();             // 0x011374e0
+};
+}}}  // namespace rw::audio::core
+struct FeedSlot_s011378a0 {
+    int f0;
+    int f4;
+    int mSamplesPlayed;
+    int mNumSamples;
+    int f10;
+};
+struct Decoder_s011378a0 {
+    char pad00[0x1c];
+    int mCurrentSamplesPlayed;
+    int f20;
+    int mFeedSlotOffset;
+    char pad28[9];
+    unsigned char mCurrentSlot;
+    int FUN_011378a0(unsigned char slot);  // 0x011378a0
+};
+struct PlayerConfig_s01137910 {
+    float* mpMaxRequests;
+    int f4;
+    unsigned char mChannels;
+};
+
+// @ 0x01137420
+namespace rw { namespace audio { namespace core {
+__declspec(noinline) void SubMixConnector_s01137420::FUN_01137420(int, int subMix)
+{
+    SubMix* mix = (SubMix*)subMix;
+    mpSubMix = mix;
+    mpSubMixBuffer = mix->mpSubMixBuffer;
+    mNumChannels = mix->mOutputChannels;
+    mpNext = *(SubMixConnector_s01137420**)&mix->mSendList;
+    mpPrev = 0;
+    if (*(SubMixConnector_s01137420**)&mix->mSendList != 0)
+        (*(SubMixConnector_s01137420**)&mix->mSendList)->mpPrev = this;
+    *(SubMixConnector_s01137420**)&mix->mSendList = this;
+}
+}}}  // namespace rw::audio::core
+
+// @ 0x01137450
+namespace rw { namespace audio { namespace core {
+__declspec(noinline) void SubMixConnector_s01137420::FUN_01137450(void* values)
+{
+    if (mpSubMix == 0)
+        return;
+    SubMixConnector_s01137420* const head = *(SubMixConnector_s01137420**)&mpSubMix->mSendList;
+    if (this == head)
+        *(SubMixConnector_s01137420**)&mpSubMix->mSendList = head->mpNext;
+    if (mpPrev != 0)
+        mpPrev->mpNext = mpNext;
+    if (mpNext != 0)
+        mpNext->mpPrev = mpPrev;
+    if (values != 0) {
+        mpSubMix->mDeClickRequired = 1;
+        for (int i = 0; i < mpSubMix->mOutputChannels; i++)
+            mpSubMix->mDeClickValueTotal[i] += ((float*)values)[i];
+    }
+    mpSubMix = 0;
+    mpSubMixBuffer = 0;
+    mNumChannels = 0;
+}
+}}}  // namespace rw::audio::core
+
+// @ 0x011374e0
+namespace rw { namespace audio { namespace core {
+__declspec(noinline) float* SubMixConnector_s0114cb60::GetSubMixBuffer()
+{
+    mpSubMix->mBufferRequests++;
+    return mpSubMixBuffer;
+}
+}}}  // namespace rw::audio::core
+
+// @ 0x011377f0
+namespace rw { namespace audio { namespace core {
+__declspec(noinline) void SndPlayer1::FUN_011377f0(int index, int data, int length)
+{
+    RequestInternal* const ri = internal(index);
+    RequestExternal* const re = &mpRequestExternal[index];
+    if (length > 0 && data != 0)
+    {
+        SampleRegions regions;
+        regions.Reset((const unsigned char*)data, length);
+        ri->f20 = regions.mTail;
+        ri->f24 = regions.mBlockPos;
+        re->playerSkip = regions.mCount;
+        re->seekChunkOffset = regions.mOffset;
+        re->pSeekData = (void*)regions.mStart;
+        re->seekDataVersion = regions.mFlags;
+        re->seekChunkIsNewFeed = *(bool*)&regions.mbLast;
+        ri->f1C = 0;
+        re->numSamplesFed = ri->f24;
+        return;
+    }
+    ri->f20 = 0;
+    re->playerSkip = 0;
+    re->seekChunkOffset = 0;
+    re->pSeekData = 0;
+    re->seekChunkIsNewFeed = true;
+    ri->f1C = 0;
+    ri->f24 = 0;
+}
+}}}  // namespace rw::audio::core
+
+// @ 0x011378a0
+__declspec(noinline) int Decoder_s011378a0::FUN_011378a0(unsigned char slot)
+{
+    FeedSlot_s011378a0* const feed = (FeedSlot_s011378a0*)((char*)this + mFeedSlotOffset) + slot;
+    int remaining = feed->mNumSamples;
+    if (remaining == 0)
+        return 0;
+    if (slot == mCurrentSlot)
+        remaining -= mCurrentSamplesPlayed;
+    else
+        remaining -= feed->mSamplesPlayed;
+    return remaining;
+}
+
+// @ 0x01137910
+int __cdecl FUN_01137910(PlayerConfig_s01137910* config)
+{
+    int requests;
+    if (config->mpMaxRequests != 0)
+        requests = SseRoundToInt(*config->mpMaxRequests);
+    else
+        requests = 1;
+    return ((config->mChannels * sizeof(float) + sizeof(rw::audio::core::SndPlayer1) + 7) & ~7)
+           + requests * sizeof(rw::audio::core::RequestInternal);
 }
 
 // @ 0x01137aa0
@@ -2036,7 +2534,7 @@ __declspec(noinline) bool SndPlayer1::StreamNextChunk(int index, int isNewFeed, 
         return false;
     external->feedSlotLatest = slot;
     mFeedDesc[slot].pChunkInfo = chunk;
-    ((StreamPlayer_011384b0*)this)->FeedChunk((char*)chunk->pData, index, isNewFeed, skip);
+    FeedChunk((char*)chunk->pData, index, (char)isNewFeed, (char)skip);
     return true;
 }
 }}}  // namespace rw::audio::core
@@ -2079,18 +2577,18 @@ __declspec(noinline) bool SndPlayer1::HandleLoopStart(int index)
         external->pLoopStartChunk = external->pNextChunk;
         TakeFeedSlot_01138570(mFeedDesc, mNextFeedSlotToFill, &slot);
         external->feedSlotLatest = slot;
-        external->pNextChunk = ((StreamPlayer_01138570*)this)->FeedChunk(external->pNextChunk, index, true, false);
+        external->pNextChunk = ((SndPlayer1*)this)->FeedChunk(external->pNextChunk, index, true, false);
     } else if (external->playType == 1) {
-        if (!((StreamPlayer_01138570*)this)->StreamNextChunk(index, true, false))
+        if (!((SndPlayer1*)this)->StreamNextChunk(index, true, false))
             return false;
     } else if (request->f18 < external->gigaSamplesInRam) {
         int slot;
         external->pLoopStartChunk = external->pNextChunk;
         ((StreamPlayer_01138570*)this)->GetNextFeedSlot(&slot);
         external->feedSlotLatest = slot;
-        external->pNextChunk = ((StreamPlayer_01138570*)this)->FeedChunk(external->pNextChunk, index, true, false);
+        external->pNextChunk = ((SndPlayer1*)this)->FeedChunk(external->pNextChunk, index, true, false);
     } else {
-        if (!((StreamPlayer_01138570*)this)->StreamNextChunk(index, true, false))
+        if (!((SndPlayer1*)this)->StreamNextChunk(index, true, false))
             return false;
     }
     return true;
@@ -2142,11 +2640,11 @@ __declspec(noinline) bool SndPlayer1::HandleSampleEnd(int index, unsigned char* 
             TakeFeedSlot_01138640(mFeedDesc, mNextFeedSlotToFill, &slot);
             external->feedSlotLatest = slot;
             external->numSamplesFed = request->f18;
-            external->pNextChunk = ((StreamPlayer_01138640*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
+            external->pNextChunk = ((SndPlayer1*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
         } else if (external->playType == 1) {
             ((RwStream_01138640*)external->pRwCoreStream)->QueueFile(external->pStreamLoopFileName, (__int64)(external->streamFileOffset + external->loopStartStreamOffset), (void*)&FUN_01137d60, this);
             external->numSamplesFed = request->f18;
-            if (!((StreamPlayer_01138640*)this)->StreamNextChunk(index, true, false))
+            if (!((SndPlayer1*)this)->StreamNextChunk(index, true, false))
                 return false;
         } else {
             external->numSamplesFed = request->f18;
@@ -2156,12 +2654,12 @@ __declspec(noinline) bool SndPlayer1::HandleSampleEnd(int index, unsigned char* 
                 int slot;
                 ((StreamPlayer_01138640*)this)->GetNextFeedSlot(&slot);
                 external->feedSlotLatest = slot;
-                external->pNextChunk = ((StreamPlayer_01138640*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
+                external->pNextChunk = ((SndPlayer1*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
             }
             if (external->gigaSamplesInRam < request->samplesFed) {
                 ((RwStream_01138640*)external->pRwCoreStream)->QueueFile(external->pStreamLoopFileName, (__int64)(external->streamFileOffset + external->loopStartStreamOffset), (void*)&FUN_01137d60, this);
                 if (request->f18 >= external->gigaSamplesInRam) {
-                    if (!((StreamPlayer_01138640*)this)->StreamNextChunk(index, true, false))
+                    if (!((SndPlayer1*)this)->StreamNextChunk(index, true, false))
                         return false;
                 }
             }
@@ -2177,45 +2675,37 @@ __declspec(noinline) bool SndPlayer1::HandleSampleEnd(int index, unsigned char* 
 namespace rw { namespace audio { namespace core {
 __declspec(noinline) bool SndPlayer1::StartRequest(int index)
 {
-    RequestInternal* ri = internal(index);
-    RequestExternal* re = &mpRequestExternal[index];
-    System_s0113_7aa0* sys = mpSystem;
-
-    sys->Lock();
-    DecoderRegistry_s0112_ce20* dr = sys->GetDecoderRegistry();
-    int codecObj = dr->FUN_01133ed0(g_codecTable[re->codec]);
-    SlotPool* dec = dr->DecoderFactory(codecObj, ri->codec, 0x14, sys);
-    ri->pDecoder = dec;
-    if (!dec) {
-        sys->Unlock();
-        return 0;
+    System_s0113_7aa0* const system = mpSystem;
+    RequestInternal* const request = internal(index);
+    RequestExternal* const external = &mpRequestExternal[index];
+    system->Lock();
+    DecoderRegistry_s0112_ce20* const registry = mpSystem->GetDecoderRegistry();
+    const int type = external->codec;
+    const int codec = registry->FUN_01133ed0(g_codecTable[type]);
+    System_s0113_7aa0* const owner = mpSystem;
+    request->pDecoder = registry->DecoderFactory(codec, request->codec, 0x14, owner);
+    if (!request->pDecoder) {
+        system->Unlock();
+        return false;
     }
-    ri->numChannels = dec->mNumChannels;
-    bool flag = (ri->f24 != 0 || ri->f20 != 0 || re->playerSkip != 0);
-
-    unsigned char pt = re->playType;
-    if (pt == 0 || pt == 2) {
-        unsigned char slot = mNextFeedSlotToFill;
-        unsigned char useSlot = flag;
-        if (mFeedDesc[slot].feedState == 0) {
-            useSlot = slot;
-            mNextFeedSlotToFill = ((slot + 1 == 0x14) ? 0 : slot + 1);
+    request->numChannels = request->pDecoder->mNumChannels;
+    const bool skip = request->f24 != 0 || request->f20 != 0 || external->playerSkip != 0;
+    if (external->playType == 0 || external->playType == 2) {
+        int slot;
+        TakeFeedSlot_01138640(mFeedDesc, mNextFeedSlotToFill, &slot);
+        external->feedSlotLatest = slot;
+        char* const data = external->pSampleData + external->seekChunkOffset;
+        external->pNextChunk = FeedChunk(data, index, external->seekChunkIsNewFeed, skip);
+    } else if (!(this->*(bool (SndPlayer1::*)(int, bool, bool))&SndPlayer1::StreamNextChunk)(index, external->seekChunkIsNewFeed, skip)) {
+        if (request->pDecoder) {
+            request->pDecoder->FUN_01133f40();
+            request->pDecoder = 0;
         }
-        re->feedSlotLatest = useSlot;
-        re->pNextChunk = FeedChunk(re->pSampleData + re->seekChunkOffset, index,
-                                   re->seekChunkIsNewFeed, flag);
-    } else {
-        if (StreamNextChunk(index, re->seekChunkIsNewFeed, flag) == 0) {
-            if (ri->pDecoder) {
-                ri->pDecoder->FUN_01133f40();
-                ri->pDecoder = 0;
-            }
-            sys->Unlock();
-            return 0;
-        }
+        system->Unlock();
+        return false;
     }
-    sys->Unlock();
-    return 1;
+    system->Unlock();
+    return true;
 }
 }}}  // namespace rw::audio::core
 
@@ -2308,50 +2798,101 @@ void __cdecl FUN_011388f0(SndPlayer1_s0113_88f0* player)
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+static __forceinline char* AlignUp(char* p, unsigned int alignment)
+{
+    return (char*)(((unsigned int)p + alignment - 1) & ~(alignment - 1));
+}
+static __forceinline bool AddTimer(System_s0113_88f0* system, TimerHandle_s0113_88f0* handle, void* handler, void* context,
+                                   const char* name, int stage, unsigned char visibility)
+{
+    return ((TimerManager_s00a168c0*)((char*)system + 0x60))->AddTimer((::TimerHandle_0113cbf0*)handle, handler, context, name, stage, visibility);
+}
+}}}  // namespace rw::audio::core
+
 // @ 0x01138af0
 namespace rw { namespace audio { namespace core {
 extern "C" char g_14ab718[];
 bool __cdecl FUN_01138af0(SndPlayer1_s0113_88f0* self, float* pReq)
 {
     unsigned int count;
-    if (pReq == 0) count = 1;
-    else { float f = *pReq; count = SseRoundToInt(f); }
+    if (pReq != 0) { float f = *pReq; count = SseRoundToInt(f); }
+    else count = 1;
     if (self) {
         *(void**)self = (void*)g_14ab718;
-        ((TimerHandle_01138ec0*)((char*)self + 0x40))->Initialize_SndPlayer1();   // 0x0112dbb0
+        ((TimerHandle_01138ec0*)&self->mTimerHandle)->Initialize_SndPlayer1();   // 0x0112dbb0
     }
-    int a = (int)self;
-    int b = (a + 0x1d7) & 0xfffffff8;
-    self->mRequestInternalOffset = (u16)((((int)A<u8>(self, 0x21) * 4 + b + 7) & 0xfffffff8) - a);
-    self->mDeclickBufferOffset = (u16)(b - a);
-    A<int>(self, 0xc) = (int)((char*)self + 0x28);
+    char* const declick = AlignUp((char*)self + sizeof(SndPlayer1_s0113_88f0), 8);
+    char* const requests = AlignUp(declick + A<u8>(self, 0x21) * sizeof(float), 8);
+    self->mDeclickBufferOffset = (u16)(declick - (char*)self);
+    self->mRequestInternalOffset = (u16)(requests - (char*)self);
+    rw::audio::core::System* const system = (rw::audio::core::System*)self->mpSystem;
+    self->mpAttribute = self->mAttribute;
     self->mTimerAdded = 0;
-    void* buf = ((rw::audio::core::System*)self->mpSystem)->Alloc(count * 0x50 + 4, "SndPlayer1 RequestHandle and RequestExternal array", 0x10, 0);
+    void* buf = system->Alloc(count * 0x50 + 4, "SndPlayer1 RequestHandle and RequestExternal array", 0x10, 0);
     self->mpRequestHandle = (float*)buf;
-    if (!buf) return false;
-    self->mpRequestExternal = (RequestExternal_s0113_88f0*)((char*)buf + 4);
-    self->mMaxRequests = (u8)count;
-    for (unsigned int i = 0, off = 0; i < count; i++, off += 0x30)
-        *(u8*)((char*)self + self->mRequestInternalOffset + off + 0x2a) = 0;
-    self->mAttribute[2].f64 = 0.0; self->mAttribute[1].f64 = 0.0;
-    self->mMaxChannels = A<u8>(self, 0x21);
-    A<float>(self, 0x28) = 0.0f;
-    *self->mpRequestHandle = 0.0f;
-    self->mLastRequestHandleProcessed = 0.0f;
-    self->mLastRequestHandleSuccessfullyProcessed = 0.0f;
-    self->mCurrentRequest = 0; self->mNextRequestToFree = 0; self->mNextFreeRequest = 0;
-    self->mCurrentRequestHandle = 0.0f;
-    self->mCurrentRequestSampleRate = A<float>(self->mpSystem, 0xc0);
-    self->mCurrentRequestSamplesPlayed = 0; self->mCurrentRequestNumSamples = 0;
-    self->mNumDeclickSamples = 0; self->mDcOffsetsGathered = 0;
-    self->mPreviousSampleRate = A<float>(self->mpSystem, 0xc0);
-    self->mNextFeedSlotToFill = 0; self->mNextFeedSlotToFree = 0;
-    for (int i = 0; i < 20; i++) { A<int>(self, 0x5c + i * 0x10) = 0; A<u8>(self, 0x5c + i * 0x10 + 0xd) = 0; }
-    bool ok = ((TimerManager_s00a168c0*)((char*)self->mpSystem + 0x60))->AddTimer(
-                   (::TimerHandle_0113cbf0*)((char*)self + 0x40), (void*)&FUN_011388f0, self, "SndPlayer", 1, 1);
-    if (ok)
+    bool failed = true;
+    if (buf) {
+        self->mpRequestExternal = (RequestExternal_s0113_88f0*)((char*)buf + 4);
+        self->mMaxRequests = (u8)count;
+        for (unsigned int i = 0; i < count; ++i)
+            self->internal(i)->state = 0;
+        self->mAttribute[0].f32 = 0.0f;
+        self->mAttribute[2].f64 = 0.0; self->mAttribute[1].f64 = 0.0;
+        self->mMaxChannels = A<u8>(self, 0x21);
+        *self->mpRequestHandle = 0.0f;
+        self->mLastRequestHandleProcessed = 0.0f;
+        self->mLastRequestHandleSuccessfullyProcessed = 0.0f;
+        self->mCurrentRequest = 0; self->mNextRequestToFree = 0; self->mNextFreeRequest = 0;
+        self->mCurrentRequestHandle = 0.0f;
+        self->mCurrentRequestSampleRate = A<float>(self->mpSystem, 0xc0);
+        self->mCurrentRequestSamplesPlayed = 0; self->mCurrentRequestNumSamples = 0;
+        self->mNumDeclickSamples = 0; self->mDcOffsetsGathered = 0;
+        self->mPreviousSampleRate = A<float>(self->mpSystem, 0xc0);
+        self->mNextFeedSlotToFill = 0; self->mNextFeedSlotToFree = 0;
+        for (int i = 0; i < 20; i++) { self->mFeedDesc[i].feedState = 0; self->mFeedDesc[i].pChunkInfo = 0; }
+        if (!AddTimer(self->mpSystem, &self->mTimerHandle, (void*)&FUN_011388f0, self, "SndPlayer", 1, 1))
+            failed = false;
+    }
+    if (failed)
         return false;
     self->mTimerAdded = 1;
     return true;
 }
 }}}  // namespace rw::audio::core
+
+// @ 0x01137950
+// Retire the feed slots whose decoder request has no samples left, releasing their chunks.
+struct DecoderRequest_s01137950 { char pad00[8]; int mStart; int mRemaining; char pad10[4]; };   // 0x14
+
+namespace rw { namespace audio { namespace core {
+void SndPlayer1::FUN_01137950()
+{
+    for (int i = 0; i < 0x14; ++i) {
+        FeedDesc& slot = mFeedDesc[i];
+        if (slot.feedState == 2) {
+            const unsigned char request = slot.decoderRequestHandle;
+            const int decoder = (int)internal(slot.requestIndex)->pDecoder;
+            const DecoderRequest_s01137950* entry =
+                (const DecoderRequest_s01137950*)(decoder + *(int*)(decoder + 0x24)) + request;
+            int remaining = entry->mRemaining;
+            if (remaining != 0) {
+                if (request == *(unsigned char*)(decoder + 0x31))
+                    remaining -= *(int*)(decoder + 0x1c);
+                else
+                    remaining -= entry->mStart;
+            }
+            if (remaining == 0) {
+                slot.feedState = 0;
+                if (slot.pChunkInfo != 0) {
+                    RequestExternal& external = mpRequestExternal[slot.requestIndex];
+                    external.numBytesFed -= slot.pChunkInfo->size;
+                    if (slot.pRwCoreStream != 0)
+                        slot.pRwCoreStream->FUN_011e7c70(slot.pChunkInfo);   // 0x011e7c70
+                    slot.pChunkInfo = 0;
+                }
+            }
+        }
+    }
+}
+}}}

@@ -31,6 +31,7 @@ namespace SP {
 struct PaletteHolder {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     bool IsVisible();  // 0x005c2940
     void SetVisibility(bool);  // 0x005c2960
+    void Accept(int deltaTime);  // 0x005c28b0
 }; }
 namespace SP {
 struct cSPPaletteCategoryUI_0059_1690 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
@@ -291,10 +292,6 @@ class AutoRefCount_s005c_b060 {
   }
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
-  template <typename K>
-  __forceinline bool Init(const K& key, bool visible, unsigned parentID) {
-    return ((cSPUILayout&)*mpObject).Init((const EA::ResourceMan::Key&)key, visible, parentID);
-  }
   template <typename P>
   __forceinline bool SetParentWin(P* parent, bool visible, unsigned parentID) {
     return ((cSPUILayout&)*mpObject).SetParentWin(&(EA::UTFWin::IWindow&)*parent, visible, parentID);
@@ -303,6 +300,7 @@ class AutoRefCount_s005c_b060 {
     EA::UTFWin::IWindow* p = ((const cSPUILayout&)*mpObject).FindWindowByID(id, recursive);
     return &(EA::UTFWin::IWindow_s005c_b060&)*p;
   }
+  cSPUILayout* Layout() const { return (cSPUILayout*)mpObject; }
   __forceinline void Shutdown(bool destroy) {
     ((cSPUILayout&)*mpObject).Shutdown(destroy);
   }
@@ -455,7 +453,7 @@ class sp_vector_s005c_b060 {
   int mAllocator[kAllocatorWords];
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T& operator[](unsigned int i) { return mpBegin[i]; }
-  T* DoInsertValue(T* position, const T& value);
+  __declspec(noalias) T* DoInsertValue(T* position, const T& value);
   void push_back(const T& value) {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) T(value);
@@ -559,7 +557,7 @@ float gCategoryToggle = 0.0f;                      // 0x015ed22c
 namespace SP {
 class cString_s005c_b060 {
  public:
-  const wchar_t* GetText();  // 0x006b55c0
+  __forceinline const wchar_t* GetText() { return ((const ::SP::cString*)this)->c_str(); }  // 0x006b55c0
   uint32_t pad[5];
 };
 }
@@ -571,6 +569,9 @@ class cSPPaletteCategory_s005c_b060 {
   uint32_t pad70[3];
   Key_s005c_b060 mButtonImageKey;            // +0x7c
   Key_s005c_b060* mpButtonImageKeys;         // +0x88
+  bool HasMultiImageButton() { return mpButtonImageKeys != 0; }
+  Key_s005c_b060& GetButtonImageKey() { return mButtonImageKey; }
+  Key_s005c_b060* GetButtonImageKeys() { return mpButtonImageKeys; }
 };
 }
 namespace SP {
@@ -629,7 +630,7 @@ class XPaletteUI : public IWinProc_s005c_b060, public EA::RefCountVTemplate_s005
   void Init(cSPPalette_s005c_b060* palette, IWindow_s005c_b060* parent, int unused, cSPPaletteInfo_s005c_b060* info);  // 0x005cb5a0 (SP::cSPPaletteUI::Init)
   void Shutdown();  // 0x005cba90 (SP::cSPPaletteUI::Shutdown)
   void SetCurrentCategoryIndex(int index);  // 0x005cb240 (SP::cSPPaletteUI::SetCurrentCategoryIndex)
-  int GetCurrentCategoryIndex();     // 0x005ca9c0
+  __forceinline int GetCurrentCategoryIndex() { return ((::cSPPaletteUI*)this)->FindCategoryIndex(); }  // 0x005ca9c0
   void UpdateCategories(int deltaTime);  // 0x005ca980
   __forceinline void SetVisibleChunk(int chunk) { ((::cSPPaletteUI&)*this).SetVisibleChunk(chunk); }   // 0x005cadb0
   __forceinline void LayoutCategoryButtons() { ((::cSPPaletteUI&)*this).SetButtonPositions(); }       // 0x005cae60
@@ -718,7 +719,7 @@ void SP::XPaletteUI::UpdateCategories(int deltaTime)
 {
   int count = (int)(mCategoryUIs.mpEnd - mCategoryUIs.mpBegin);
   for (int i = 0; i < count; i++)
-    mCategoryUIs.mpBegin[i]->Update(deltaTime);
+    ((PaletteHolder*)mCategoryUIs.mpBegin[i].mpObject)->Accept(deltaTime);
 }
 
 // @ 0x005ca9c0
@@ -1006,7 +1007,8 @@ void XPaletteUI::Init(cSPPalette_s005c_b060* palette, IWindow_s005c_b060* parent
   mData = palette;
   mInfo = info;
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005c_b060();
-  if (mLayout.Init(Key_s005c_b060(palette->mImageGroupID, 0x510a95b, 0x40464100), true, 0x5b598fa)) {
+  if (mLayout.Layout()->Init((const EA::ResourceMan::Key&)Key_s005c_b060(palette->mImageGroupID, 0x510a95b, 0x40464100), true,
+                             0x5b598fa)) {
     mLayout.SetParentWin(parent, true, 0x5b598fa);
     mWinRoot = mLayout.FindWindowByID(0xffffffff, true);
     if (mWinRoot)
@@ -1014,7 +1016,7 @@ void XPaletteUI::Init(cSPPalette_s005c_b060* palette, IWindow_s005c_b060* parent
     IWindow_s005c_b060* selected = mLayout.FindWindowByID(0x49afe6a1, true);
     mWinSelectedCategoryBackground = selected ? static_cast<cSPUIAnimatedIconWin*>(selected) : 0;
     if (mWinSelectedCategoryBackground)
-      static_cast<IWindow_s005c_b060*>(mWinSelectedCategoryBackground)->SetFlag(1, false);
+      mWinSelectedCategoryBackground->SetFlag(1, false);
     mLeftBackground = mLayout.FindWindowByID(0xba83c461, true);
     mRightBackground = mLayout.FindWindowByID(0x90d4aadc, true);
     mFullBackground = mLayout.FindWindowByID(0x5aeff7f, true);
@@ -1031,9 +1033,8 @@ void XPaletteUI::Init(cSPPalette_s005c_b060* palette, IWindow_s005c_b060* parent
   if (window)
     window->AddWinProc(this);
 
-  int numCategories = (int)mData->mCategories.size();
   int buttonIndex = 0;
-  for (int i = 0; i < numCategories; i++) {
+  for (int i = 0, numCategories = (int)mData->mCategories.size(); i < numCategories; i++) {
     cSPPaletteCategory_s005c_b060* category = mData->GetCategory(i);
     cSPPaletteCategoryUI_s005c_b060* categoryUI = new ("Editor", 0, 0, 0, 0) cSPPaletteCategoryUI_s005c_b060();
     AutoRefCount_s005c_b060<cSPPaletteCategoryUI_s005c_b060> categoryUIRef(categoryUI);
@@ -1041,11 +1042,11 @@ void XPaletteUI::Init(cSPPalette_s005c_b060* palette, IWindow_s005c_b060* parent
     mCategoryUIs.push_back(categoryUIRef);
     if (mWinCategoryIcons && numCategories > 1) {
       IWinButton_s005c_b060* button =
-          category->mpButtonImageKeys
-              ? SPUIHelpers::SPUIHelpers_SetButtonImages(category->mpButtonImageKeys, 3, buttonIndex, Vector2(0.0f, 0.0f),
-                                                  mWinCategoryIcons)
-              : SPUIHelpers::CreateImageButton(&category->mButtonImageKey, 3, buttonIndex, Vector2(0.0f, 0.0f),
-                                                 mWinCategoryIcons);
+          category->HasMultiImageButton()
+              ? SPUIHelpers::SPUIHelpers_SetButtonImages(category->GetButtonImageKeys(), 3, buttonIndex, Vector2(0.0f, 0.0f),
+                                                         mWinCategoryIcons)
+              : SPUIHelpers::CreateImageButton(&category->GetButtonImageKey(), 3, buttonIndex, Vector2(0.0f, 0.0f),
+                                               mWinCategoryIcons);
       if (button) {
         button->SetCommandData(&mData);
         button->ToWindow()->AddWinProc(this);

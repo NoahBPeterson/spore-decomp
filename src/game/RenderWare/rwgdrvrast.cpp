@@ -1,10 +1,10 @@
 // src/game/RenderWare/rwgdrvrast.cpp -- rw::graphics::Raster, the D3D9 texture/surface raster (0x011ef710 .. 0x011f06c0),
 // moved from match/slices/s011eec00 and match/slices/s011efb60.  The first six functions (0x011ef710 .. 0x011efb20) are
-// the Raster_s011e_ec00 of s011eec00 (its Locked-based Lock/Unlock); the rest are the rw::graphics::RasterReceiver of s011efb60.
+// rw::graphics::Raster (its Locked-based Lock/Unlock); the rest are the rw::graphics::RasterReceiver of s011efb60.
 // Rows carry their own flags: VS2008 (/arch:SSE /GS-) for 0x011ef710 and 0x011efb20, VC .NET 2003 (/vc71) for the others.
 #include <string.h>
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
-namespace rw { namespace graphics { class Raster; } }
+#include "rw/graphics/Raster.h"
 void FUN_011f12e0(unsigned int stage, const rw::graphics::Raster* raster);   // 0x011f12e0 SetTexture
 extern rw::graphics::Raster* g_defaultZBufferRaster;   // 0x015d083c
 extern void* g_window;       // 0x016f658c HWND
@@ -18,59 +18,26 @@ typedef unsigned char u8;
 namespace rw { namespace graphics { class RasterReceiver; } }
 
 // addresses retail relocates here, named by address
-extern void*                 g_16f5c58[17];   // raster bound to each sampler stage
+void*                        g_16f5c58[17];   // raster bound to each sampler stage
 extern rw::graphics::RasterReceiver* g_16f5c0c;       // head of the unmanaged raster list
 
 // ---------------------------------------------------------------------------
-// The Raster_s011e_ec00 of s011eec00
+// rw::graphics::Raster
 // ---------------------------------------------------------------------------
-struct Raster_s011e_ec00;
 
-// Lock() output record; field order/offsets from the dev PDB Raster_s011e_ec00::Locked.
-struct Locked {
-    void* pixelData;      // +0x00
-    Raster_s011e_ec00* raster;       // +0x04
-    u32 level;            // +0x08
-    u32 stride;           // +0x0c
-    u32 sliceStride;      // +0x10
-    u32 lockFlags;        // +0x14
-    u32 volumeDepth;      // +0x18
-};
-
-struct Raster_s011e_ec00 {
-    u32 m_format;             // +0x00
-    int m_type;               // +0x04 (low nibble = raster type, 0x1000 cube, 0x2000 volume)
-    void* m_d3dTexture;       // +0x08 (IDirect3DBaseTexture9)
-    u16 m_width;              // +0x0c
-    u16 m_height;             // +0x0e
-    u8 m_depth;               // +0x10
-    u8 m_numMipLevels;        // +0x11
-    u8 m_face;                // +0x12
-    u8 m_pad;                 // +0x13
-    Raster_s011e_ec00* m_nextParent;     // +0x14
-    void* m_swapChain;        // +0x18
-    void* m_window;           // +0x1c
-
-    void D3D9AddToUnmanagedList();
-    void D3D9RemoveFromUnmanagedList() const;
-    static unsigned char FormatGetDepth(int format);
-    static void D3D9ReleaseResources();
-    Raster_s011e_ec00* Lock(unsigned int lockFlags, unsigned char level, Locked& locked);
-    Raster_s011e_ec00* Unlock(Locked& locked);
-};
 
 
 // @ 0x011ef710
-__declspec(noinline) void Raster_s011e_ec00::D3D9AddToUnmanagedList()
+__declspec(noinline) void rw::graphics::Raster::D3D9AddToUnmanagedList()
 {
-    Raster_s011e_ec00* p = (Raster_s011e_ec00*)g_16f5c0c;
+    rw::graphics::Raster* p = (rw::graphics::Raster*)g_16f5c0c;
     while (p != 0) {
         if (p == this)
             return;
         p = p->m_nextParent;
     }
     if (g_16f5c0c != 0) {
-        m_nextParent = (Raster_s011e_ec00*)g_16f5c0c;
+        m_nextParent = (rw::graphics::Raster*)g_16f5c0c;
         g_16f5c0c = (rw::graphics::RasterReceiver*)this;
     } else {
         g_16f5c0c = (rw::graphics::RasterReceiver*)this;
@@ -114,7 +81,7 @@ struct D3D9TextureUnlockFaceIface : D3D9TextureBase20 {
 };
 
 // @ 0x011ef750
-Raster_s011e_ec00* Raster_s011e_ec00::Lock(unsigned int lockFlags, unsigned char level, Locked& locked)
+rw::graphics::Raster* rw::graphics::Raster::Lock(unsigned int lockFlags, unsigned char level, Locked& locked)
 {
     switch (m_type & 0xf) {
     case 1: case 2: case 3: case 4: case 5:
@@ -181,10 +148,10 @@ Raster_s011e_ec00* Raster_s011e_ec00::Lock(unsigned int lockFlags, unsigned char
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x011ef880  rw::graphics::Raster_s011e_ec00::Unlock
+// @ 0x011ef880  rw::graphics::Raster::Unlock
 // ---------------------------------------------------------------------------
 // @ 0x011ef880
-Raster_s011e_ec00* Raster_s011e_ec00::Unlock(Locked& locked)
+rw::graphics::Raster* rw::graphics::Raster::Unlock(Locked& locked)
 {
     switch (m_type & 0xf) {
     case 1: case 2: case 9: case 10:
@@ -211,7 +178,7 @@ Raster_s011e_ec00* Raster_s011e_ec00::Unlock(Locked& locked)
 }
 
 // @ 0x011ef910
-unsigned char Raster_s011e_ec00::FormatGetDepth(int format)
+unsigned char rw::graphics::Raster::FormatGetDepth(rw::graphics::Raster::Format format)
 {
     switch (format)
     {
@@ -354,9 +321,9 @@ struct RasterD3DDevice {
     virtual long __stdcall SetTexture(unsigned int stage, void* texture);   // slot 0x104
 };
 // @ 0x011efa70
-void Raster_s011e_ec00::D3D9ReleaseResources()
+void rw::graphics::Raster::D3D9ReleaseResources()
 {
-    Raster_s011e_ec00* r = (Raster_s011e_ec00*)g_16f5c0c;
+    rw::graphics::Raster* r = (rw::graphics::Raster*)g_16f5c0c;
     while (r != 0) {
         for (unsigned int i = 0; i < 17; ++i) {
             if (g_16f5c58[i] == r)
@@ -388,13 +355,13 @@ void Raster_s011e_ec00::D3D9ReleaseResources()
 }
 
 // @ 0x011efb20
-void Raster_s011e_ec00::D3D9RemoveFromUnmanagedList() const
+void rw::graphics::Raster::D3D9RemoveFromUnmanagedList() const
 {
-    Raster_s011e_ec00* p = (Raster_s011e_ec00*)g_16f5c0c;
-    Raster_s011e_ec00* prev = 0;
+    rw::graphics::Raster* p = (rw::graphics::Raster*)g_16f5c0c;
+    rw::graphics::Raster* prev = 0;
     while (p != 0) {
         if (p == this) {
-            if (p == (Raster_s011e_ec00*)g_16f5c0c) {
+            if (p == (rw::graphics::Raster*)g_16f5c0c) {
                 g_16f5c0c = (rw::graphics::RasterReceiver*)p->m_nextParent;
                 return;
             }
@@ -469,13 +436,13 @@ public:
 
 	static unsigned char FormatGetDepth(Format format);   // 0x011ef910
 	int D3D9Create();                                     // 0x011efb60
-	void D3D9AddToUnmanagedList() { ((Raster_s011e_ec00*)this)->D3D9AddToUnmanagedList(); }                // 0x011ef710
-	void D3D9RemoveFromUnmanagedList() const { ((const Raster_s011e_ec00*)this)->D3D9RemoveFromUnmanagedList(); }  // 0x011efb20
+	void D3D9AddToUnmanagedList() { ((rw::graphics::Raster*)this)->D3D9AddToUnmanagedList(); }                // 0x011ef710
+	void D3D9RemoveFromUnmanagedList() const { ((const rw::graphics::Raster*)this)->D3D9RemoveFromUnmanagedList(); }  // 0x011efb20
 	void D3D9ReleaseResources();                          // 0x011eff60
 	static void D3D9RestoreResources();                   // 0x011f00a0
-	bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);   // 0x011f0440
+	int FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level);   // 0x011f0440
 	int Lock(unsigned int flags, unsigned char level, RasterLockInfo* info);   // 0x011ef750
-	void Unlock(RasterLockInfo* info) { ((Raster_s011e_ec00*)this)->Unlock(*(::Locked*)info); }   // 0x011ef880
+	void Unlock(RasterLockInfo* info) { ((rw::graphics::Raster*)this)->Unlock(*(rw::graphics::Raster::Locked*)info); }   // 0x011ef880
 	int SetMipLevelData(const void* src, unsigned char level);
 
 	unsigned int D3D9GetStreamedMipLevelPitch(unsigned char level);
@@ -578,63 +545,69 @@ unsigned int RasterReceiver::D3D9GetMipLevelSize(unsigned char level)
 // address RasterReceiver::D3D9GetStreamedMipLevelSize.
 int RasterReceiver::SetMipLevelData(const void* src, unsigned char level)
 {
-	RasterLockInfo info;
-	if (!Lock((m_type & 0x10) ? 0xa : 2, level, &info))
-		return 0;
-	if (IsDXT(m_format))
+	rw::graphics::Raster* raster = (rw::graphics::Raster*)this;
+	unsigned int flags = 2;
+	if (m_type & 0x10)
+		flags = 0xa;
+	rw::graphics::Raster::Locked info;
+	if (raster->Lock(flags, level, info))
 	{
-		memcpy(info.bits, src, D3D9GetMipLevelSize(level));
-	}
-	else
-	{
-		unsigned int pitch = D3D9GetStreamedMipLevelPitch(level);
-		if (m_type & 0x2000)
+		if (IsDXT(m_format))
 		{
-			unsigned int height = m_height >> level;
-			if (height == 0)
-				height = 1;
-			if (pitch == info.rowPitch && height * pitch == info.slicePitch)
-				memcpy(info.bits, src, info.depth * info.slicePitch);
-			else
-			{
-				const unsigned char* s = (const unsigned char*)src;
-				unsigned char* slice = info.bits;
-				unsigned int z = info.depth;
-				do
-				{
-					unsigned char* d = slice;
-					unsigned int y = height;
-					do
-					{
-						memcpy(d, s, pitch);
-						s += pitch;
-						d += info.rowPitch;
-					} while (--y);
-					slice += info.slicePitch;
-				} while (--z);
-			}
-		}
-		else if (pitch == info.rowPitch)
-		{
-			memcpy(info.bits, src, D3D9GetMipLevelSize(level));
+			memcpy(info.pixelData, src, D3D9GetMipLevelSize(level));
 		}
 		else
 		{
-			unsigned int height = m_height >> level;
-			if (height == 0)
-				height = 1;
-			const unsigned char* s = (const unsigned char*)src;
-			unsigned char* d = info.bits;
-			for (unsigned int y = 0; y < height; ++y)
+			unsigned int pitch = D3D9GetStreamedMipLevelPitch(level);
+			if (m_type & 0x2000)
 			{
-				memcpy(d, s, pitch);
-				d += info.rowPitch;
-				s += pitch;
+				unsigned int height = m_height >> level;
+				if (height == 0)
+					height = 1;
+				if (pitch == info.stride && height * pitch == info.sliceStride)
+					memcpy(info.pixelData, src, info.volumeDepth * info.sliceStride);
+				else
+				{
+					const unsigned char* s = (const unsigned char*)src;
+					unsigned char* slice = (unsigned char*)info.pixelData;
+					unsigned int z = info.volumeDepth;
+					do
+					{
+						unsigned char* d = slice;
+						unsigned int y = height;
+						do
+						{
+							memcpy(d, s, pitch);
+							s += pitch;
+							d += info.stride;
+						} while (--y);
+						slice += info.sliceStride;
+					} while (--z);
+				}
+			}
+			else if (pitch == info.stride)
+			{
+				memcpy(info.pixelData, src, D3D9GetMipLevelSize(level));
+			}
+			else
+			{
+				unsigned char* d = (unsigned char*)info.pixelData;
+				const unsigned char* s = (const unsigned char*)src;
+				unsigned int height = m_height >> level;
+				if (height == 0)
+					height = 1;
+				for (unsigned int y = 0; y < height; ++y)
+				{
+					memcpy(d, s, pitch);
+					d += info.stride;
+					s += pitch;
+				}
 			}
 		}
+		raster->Unlock(info);
+		return 1;
 	}
-	Unlock(&info);
-	return 1;
+	return 0;
 }
 
 // ===================================================================================
@@ -731,144 +704,135 @@ extern unsigned int      g_16f8bb0;               // 0x016f8bb0
 
 extern "C" __declspec(dllimport) int __stdcall GetClientRect(void* hWnd, RECT* lpRect);   // IAT 0x013cc598
 
+// The D3D9 device and IDirect3D9, as far as D3D9Create calls them.
+struct RasterDevice
+{
+	virtual void __stdcall s00() = 0; virtual void __stdcall s04() = 0; virtual void __stdcall s08() = 0;
+	virtual void __stdcall s0c() = 0; virtual void __stdcall s10() = 0;
+	virtual long __stdcall EvictManagedResources() = 0;  // +0x14
+	virtual void __stdcall s18() = 0; virtual void __stdcall s1c() = 0; virtual void __stdcall s20() = 0;
+	virtual void __stdcall s24() = 0; virtual void __stdcall s28() = 0; virtual void __stdcall s2c() = 0;
+	virtual void __stdcall s30() = 0; virtual void __stdcall s34() = 0; virtual void __stdcall s38() = 0;
+	virtual void __stdcall s3c() = 0; virtual void __stdcall s40() = 0; virtual void __stdcall s44() = 0;
+	virtual void __stdcall s48() = 0; virtual void __stdcall s4c() = 0; virtual void __stdcall s50() = 0;
+	virtual void __stdcall s54() = 0; virtual void __stdcall s58() = 0;
+	virtual long __stdcall CreateTexture(unsigned int width, unsigned int height, unsigned int levels, unsigned int usage,
+	                                     unsigned int format, unsigned int pool, void** texture, void* shared) = 0;  // +0x5c
+	virtual long __stdcall CreateVolumeTexture(unsigned int width, unsigned int height, unsigned int depth, unsigned int levels,
+	                                           unsigned int usage, unsigned int format, unsigned int pool, void** texture, void* shared) = 0;  // +0x60
+	virtual long __stdcall CreateCubeTexture(unsigned int edge, unsigned int levels, unsigned int usage, unsigned int format,
+	                                         unsigned int pool, void** texture, void* shared) = 0;  // +0x64
+	virtual void __stdcall s68() = 0; virtual void __stdcall s6c() = 0; virtual void __stdcall s70() = 0;
+	virtual long __stdcall CreateDepthStencilSurface(unsigned int width, unsigned int height, unsigned int format, unsigned int multiSample,
+	                                                 unsigned int quality, int discard, void** surface, void* shared) = 0;  // +0x74
+};
+struct RasterDirect3D
+{
+	virtual void __stdcall s00() = 0; virtual void __stdcall s04() = 0; virtual void __stdcall s08() = 0;
+	virtual void __stdcall s0c() = 0; virtual void __stdcall s10() = 0; virtual void __stdcall s14() = 0;
+	virtual void __stdcall s18() = 0; virtual void __stdcall s1c() = 0; virtual void __stdcall s20() = 0;
+	virtual void __stdcall s24() = 0;
+	virtual long __stdcall CheckDeviceFormat(unsigned int adapter, unsigned int deviceType, unsigned int adapterFormat,
+	                                         unsigned int usage, unsigned int resourceType, unsigned int format) = 0;  // +0x28
+};
+__forceinline DeviceParameters GetDeviceParameters() { return *(DeviceParameters*)::g_params; }
+
+// Creates the D3D9 object that the low nibble of m_type selects. Objects outside the managed pool are listed, to be
+// created again when the device is lost. 0 when D3D fails.
 // @ 0x011efb60
-// Creates the D3D9 object selected by the low nibble of m_type and registers the raster with
-// the unmanaged list.  The dev PDB labels this address RasterReceiver::D3D9CreateSurface.
 int RasterReceiver::D3D9Create()
 {
-	unsigned int t = (unsigned int)m_type;
-	switch (t & 0xf)
-	{
-	case 1:
-		return (int)this;
+	enum { D3DRTYPE_TEXTURE = 3, D3DRTYPE_VOLUMETEXTURE = 4, D3DRTYPE_CUBETEXTURE = 5 };
+	enum { D3DUSAGE_RENDERTARGET = 1, D3DUSAGE_DEPTHSTENCIL = 2, D3DUSAGE_DYNAMIC = 0x200, D3DUSAGE_AUTOGENMIPMAP = 0x400 };
 
-	case 2:
+	switch (m_type & 0xf)
+	{
+	case 1:   // the camera raster: its swap chain is created elsewhere
+		break;
+
+	case 9:   // render target texture
+		if (m_type & 0x1000)
+		{
+			if (((RasterDevice*)g_d3dDevice)->CreateCubeTexture(m_width, 1, D3DUSAGE_RENDERTARGET, m_format, 0, &m_d3dTexture, 0) < 0)
+				return 0;
+		}
+		else if (((RasterDevice*)g_d3dDevice)->CreateTexture(m_width, m_height, 1, D3DUSAGE_RENDERTARGET, m_format, 0, &m_d3dTexture, 0) < 0)
+			return 0;
+		D3D9AddToUnmanagedList();
+		break;
+
+	case 10:  // depth texture
+		if (((RasterDevice*)g_d3dDevice)->CreateTexture(m_width, m_height, 1, D3DUSAGE_DEPTHSTENCIL, m_format, 0, &m_d3dTexture, 0) < 0)
+			return 0;
+		D3D9AddToUnmanagedList();
+		break;
+
+	case 2:   // depth buffer: the default one when it has the window's size
 	{
 		RECT rect;
 		GetClientRect(::g_window, &rect);
-		RasterReceiver* def = (RasterReceiver*)::g_defaultZBufferRaster;
-		if ((rect.right != (long)m_width || rect.bottom != (long)m_height) && def->m_d3dTexture != 0)
+		RasterReceiver* const defaultZBuffer = (RasterReceiver*)::g_defaultZBufferRaster;
+		if ((rect.right != m_width || rect.bottom != m_height) && defaultZBuffer->m_d3dTexture)
 		{
-			{
-				typedef long (__stdcall *Fn)(void*);
-				(*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x14))(((void*)g_d3dDevice));   // EvictManagedResources
-			}
-			{
-				typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-				                             unsigned int, unsigned int, void*, void**, void*);
-				(*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x74))(((void*)g_d3dDevice), m_width, m_height,
-					::g_present[10], g_16f8bac, g_16f8bb0, 0, &m_d3dTexture, 0);
-			}
+			((RasterDevice*)g_d3dDevice)->EvictManagedResources();
+			((RasterDevice*)g_d3dDevice)->CreateDepthStencilSurface(m_width, m_height, ::g_present[10], g_16f8bac, g_16f8bb0, 0, &m_d3dTexture, 0);
 			D3D9AddToUnmanagedList();
-			return (int)this;
 		}
-		if (def == this)
-			return (int)this;
-		m_d3dTexture = def->m_d3dTexture;
-		D3D9AddToUnmanagedList();
-		return (int)this;
+		else if (defaultZBuffer != this)
+		{
+			m_d3dTexture = defaultZBuffer->m_d3dTexture;
+			D3D9AddToUnmanagedList();
+		}
+		break;
 	}
 
-	case 9:
-		if (t & 0x1000)
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-			                             unsigned int, unsigned int, void**, void*);
-			long hr = (*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x64))(((void*)g_d3dDevice), m_width, 1, 1,
-			                                                       m_format, 0, &m_d3dTexture, 0);
-			if (hr < 0)
-				return 0;
-			D3D9AddToUnmanagedList();
-			return (int)this;
-		}
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-			                             unsigned int, unsigned int, unsigned int, void**, void*);
-			long hr = (*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height,
-				1, 1, m_format, 0, &m_d3dTexture, 0);
-			if (hr < 0)
-				return 0;
-		}
-		D3D9AddToUnmanagedList();
-		return (int)this;
-
-	case 10:
+	case 8:   // texture
 	{
-		typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-		                             unsigned int, unsigned int, unsigned int, void**, void*);
-		if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height, 1, 2,
-		                                                  m_format, 0, &m_d3dTexture, 0) < 0)
-			return 0;
-		D3D9AddToUnmanagedList();
-		return (int)this;
-	}
-
-	case 8:
-	{
-		unsigned int rtype = (t & 0x1000) ? 5u : ((t & 0x2000) ? 4u : 3u);
-
-		if (t & 0x200)
+		const unsigned int resourceType = (m_type & 0x1000) ? D3DRTYPE_CUBETEXTURE
+		                                : (m_type & 0x2000) ? D3DRTYPE_VOLUMETEXTURE : D3DRTYPE_TEXTURE;
+		if (m_type & 0x200)
 		{
-			if (t & 0x10)
+			if (m_type & 0x10)
 				return 0;
-			if ((DevCapsManager::GetD3DCAPS9()->Caps2 & 0x40000000u) == 0)
+			if (!(DevCapsManager::GetD3DCAPS9()->Caps2 & 0x40000000))
 				return 0;
-			{
-				typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-				                             unsigned int, unsigned int, unsigned int);
-				DeviceParameters p0 = *(DeviceParameters*)::g_params;
-				DeviceParameters p1 = *(DeviceParameters*)::g_params;
-				DeviceParameters p2 = *(DeviceParameters*)::g_params;
-				if ((*(Fn*)(*(unsigned int*)g_16f89c8 + 0x28))(g_16f89c8, p2.v[0],
-				        p1.v[1], p0.v[5], 0x400, rtype, m_format) < 0)
-					return 0;
-			}
+			if (((RasterDirect3D*)g_16f89c8)->CheckDeviceFormat(GetDeviceParameters().v[0], GetDeviceParameters().v[1],
+			        GetDeviceParameters().v[5], D3DUSAGE_AUTOGENMIPMAP, resourceType, m_format) < 0)
+				return 0;
 		}
-
-		unsigned int usage = (t & 0x200) << 1;
-		int pool = 1;
-		if (t & 0x10)
+		unsigned int usage = (m_type & 0x200) ? D3DUSAGE_AUTOGENMIPMAP : 0;
+		unsigned int pool = 1;
+		if (m_type & 0x10)
 		{
 			pool = 0;
-			usage |= 0x200;
+			usage |= D3DUSAGE_DYNAMIC;
 		}
-
-		if (rtype == 3)
+		switch (resourceType)
 		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
-			                             unsigned int, int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height,
-			        m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
+		case D3DRTYPE_CUBETEXTURE:
+			if (((RasterDevice*)g_d3dDevice)->CreateCubeTexture(m_width, m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
 				return 0;
-		}
-		else if (rtype == 4)
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
-			                             unsigned int, unsigned int, int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x60))(((void*)g_d3dDevice), m_width, m_width,
-			        (unsigned int)m_typeParts.m_typeHigh, m_numMipLevels, usage, m_format, pool,
-			        &m_d3dTexture, 0) < 0)
+			break;
+		case D3DRTYPE_VOLUMETEXTURE:
+			if (((RasterDevice*)g_d3dDevice)->CreateVolumeTexture(m_width, m_width, m_typeParts.m_typeHigh, m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
 				return 0;
-		}
-		else if (rtype == 5)
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
-			                             int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x64))(((void*)g_d3dDevice), m_width, m_numMipLevels,
-			        usage, m_format, pool, &m_d3dTexture, 0) < 0)
+			break;
+		case D3DRTYPE_TEXTURE:
+			if (((RasterDevice*)g_d3dDevice)->CreateTexture(m_width, m_height, m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
 				return 0;
-		}
-		else
+			break;
+		default:
 			return 0;
-
+		}
 		if (pool == 0)
 			D3D9AddToUnmanagedList();
-		return (int)this;
+		break;
 	}
 
 	default:
 		return 0;
 	}
+	return (int)this;
 }
 
 
@@ -1018,125 +982,120 @@ ResourceDescriptor_s011f_0220 FUN_011f0220()
 }
 
 
+// D3D9 interfaces of the level readback, up to the last method it calls.
+struct RasterSurface : RasterD3DObject
+{
+	virtual long __stdcall GetDevice(void**) = 0;                                              // +0x0c
+	virtual long __stdcall SetPrivateData(const void*, const void*, unsigned int, unsigned int) = 0;
+	virtual long __stdcall GetPrivateData(const void*, void*, unsigned int*) = 0;
+	virtual long __stdcall FreePrivateData(const void*) = 0;
+	virtual unsigned int __stdcall SetPriority(unsigned int) = 0;
+	virtual unsigned int __stdcall GetPriority() = 0;
+	virtual void __stdcall PreLoad() = 0;
+	virtual unsigned int __stdcall GetType() = 0;
+	virtual long __stdcall GetContainer(const void*, void**) = 0;
+	virtual long __stdcall GetDesc(D3DSurfaceDesc* desc) = 0;                                  // +0x30
+	virtual long __stdcall LockRect(D3DLockedRect* locked, const RECT* rect, unsigned int flags) = 0;  // +0x34
+	virtual long __stdcall UnlockRect() = 0;                                                   // +0x38
+};
+typedef long (__stdcall* GetSurfaceLevelFn)(void* texture, unsigned int level, RasterSurface** surface);
+typedef long (__stdcall* GetCubeMapSurfaceFn)(void* texture, unsigned int face, unsigned int level, RasterSurface** surface);
+typedef long (__stdcall* CreateOffscreenPlainSurfaceFn)(IDirect3DDevice9* device, unsigned int width, unsigned int height,
+	unsigned int format, unsigned int pool, RasterSurface** surface, void** sharedHandle);
+typedef long (__stdcall* GetRenderTargetDataFn)(IDirect3DDevice9* device, RasterSurface* source, RasterSurface* dest);
+
 // @ 0x011f0440
 // Copies one mip level of this raster into dst.  The streaming form (m_type bit 0) locks the
 // level and copies it (or its rows one at a time when the locked pitch differs).  The
 // surface/cube form reads the render target back through an offscreen system-memory surface.
-bool RasterReceiver::FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level)
+int RasterReceiver::FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level)
 {
-	(void)rowHint;
-
-	unsigned int t = (unsigned int)m_type;
-
-	if ((t & 1) == 0)
+	if (m_type & 1)
 	{
-		RasterLockInfo info;
-		if (!Lock(1, (unsigned char)level, &info))
-			return false;
-
-		if (IsDXT(m_format))
+		long hr;
+		int isSurface = (m_type & 9) == 9;
+		RasterSurface* surface = 0;
+		if (m_type & 0x1000)
 		{
-			memcpy(dst, info.bits, D3D9GetMipLevelSize((unsigned char)level));
+			hr = (*(GetCubeMapSurfaceFn**)m_d3dTexture)[0x48 / 4](m_d3dTexture, m_face, 0, &surface);
+			if (hr < 0)
+				surface = 0;
 		}
 		else
 		{
-			unsigned int pitch = D3D9GetStreamedMipLevelPitch((unsigned char)level);
-			if (pitch == info.rowPitch)
+			surface = (RasterSurface*)m_d3dTexture;
+			if (isSurface)
 			{
-				memcpy(dst, info.bits, D3D9GetMipLevelSize((unsigned char)level));
+				hr = (*(GetSurfaceLevelFn**)m_d3dTexture)[0x48 / 4](m_d3dTexture, 0, &surface);
+				if (hr < 0)
+					surface = 0;
+			}
+		}
+		if (surface != 0)
+		{
+			D3DSurfaceDesc desc;
+			surface->GetDesc(&desc);
+
+			RasterSurface* offscreen = 0;
+			hr = (*(CreateOffscreenPlainSurfaceFn**)g_d3dDevice)[0x90 / 4](g_d3dDevice, m_width, m_height, desc.Format, 2,
+				&offscreen, 0);
+			if (hr >= 0)
+			{
+				hr = (*(GetRenderTargetDataFn**)g_d3dDevice)[0x80 / 4](g_d3dDevice, surface, offscreen);
+				if (hr >= 0)
+				{
+					D3DLockedRect locked;
+					hr = offscreen->LockRect(&locked, 0, 0x10);
+					if (hr >= 0)
+					{
+						memcpy(dst, locked.pBits, m_height * locked.Pitch);
+						offscreen->UnlockRect();
+					}
+				}
+				offscreen->Release();
+			}
+			if (m_type & 0x1000)
+				surface->Release();
+			else if (isSurface)
+				surface->Release();
+		}
+		return hr >= 0;
+	}
+
+	rw::graphics::Raster* raster = (rw::graphics::Raster*)this;
+	rw::graphics::Raster::Locked locked;
+	if (raster->Lock(1, level, locked))
+	{
+		if (IsDXT(m_format))
+		{
+			memcpy(dst, locked.pixelData, D3D9GetMipLevelSize(level));
+		}
+		else
+		{
+			unsigned int pitch = D3D9GetStreamedMipLevelPitch(level);
+			if (pitch == locked.stride)
+			{
+				memcpy(dst, locked.pixelData, D3D9GetMipLevelSize(level));
 			}
 			else
 			{
+				unsigned char* d = (unsigned char*)dst;
+				const unsigned char* s = (const unsigned char*)locked.pixelData;
 				unsigned int height = m_height >> level;
 				if (height == 0)
 					height = 1;
-				unsigned char* d = (unsigned char*)dst;
-				unsigned char* s = info.bits;
-				for (unsigned int y = height; y != 0; --y)
+				for (unsigned int y = 0; y < height; ++y)
 				{
 					memcpy(d, s, pitch);
-					d += info.rowPitch;
+					d += locked.stride;
 					s += pitch;
 				}
 			}
 		}
-		Unlock(&info);
-		return true;
+		raster->Unlock(locked);
+		return 1;
 	}
-
-	unsigned int flag = ((t & 9) == 9) ? 1u : 0u;
-	void* surf = 0;
-	// The original keeps its HRESULT in the first argument's home slot; without a surface to
-	// fetch it simply carries that argument into the result test below.
-	long hr = (long)dst;
-	bool haveSurface;
-
-	if (t & 0x1000)
-	{
-		typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, void**);
-		hr = (*(Fn*)(*(unsigned int*)m_d3dTexture + 0x48))(m_d3dTexture, m_face, 0, &surf);
-		haveSurface = hr >= 0 && surf != 0;
-	}
-	else
-	{
-		surf = m_d3dTexture;
-		if (flag)
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, void**);
-			hr = (*(Fn*)(*(unsigned int*)m_d3dTexture + 0x48))(m_d3dTexture, 0, &surf);
-			haveSurface = hr >= 0 && surf != 0;
-		}
-		else
-		{
-			haveSurface = true;
-		}
-	}
-
-	if (haveSurface)
-	{
-		typedef long (__stdcall *FnDesc)(void*, D3DSurfaceDesc*);
-		typedef long (__stdcall *FnOff)(void*, unsigned int, unsigned int, unsigned int,
-		                                unsigned int, void**, void*);
-		typedef long (__stdcall *FnGetRT)(void*, void*, void*);
-		typedef long (__stdcall *FnLock)(void*, D3DLockedRect*, void*, unsigned int);
-		typedef long (__stdcall *FnUnlock)(void*);
-		typedef unsigned long (__stdcall *FnRelease)(void*);
-
-		D3DSurfaceDesc desc;
-		(*(FnDesc*)(*(unsigned int*)surf + 0x30))(surf, &desc);
-
-		void* offscreen = 0;
-		if ((*(FnOff*)(*(unsigned int*)((void*)g_d3dDevice) + 0x90))(((void*)g_d3dDevice), m_width, m_height,
-		        desc.Format, 2, &offscreen, 0) >= 0)
-		{
-			if ((*(FnGetRT*)(*(unsigned int*)((void*)g_d3dDevice) + 0x80))(((void*)g_d3dDevice), surf,
-			        offscreen) >= 0)
-			{
-				D3DLockedRect lr;
-				if ((*(FnLock*)(*(unsigned int*)offscreen + 0x34))(offscreen, &lr, 0, 0x10) >= 0)
-				{
-					memcpy(dst, lr.pBits, (unsigned int)m_height * (unsigned int)lr.Pitch);
-					(*(FnUnlock*)(*(unsigned int*)offscreen + 0x38))(offscreen);
-				}
-			}
-			(*(FnRelease*)(*(unsigned int*)offscreen + 8))(offscreen);
-		}
-	}
-
-	{
-		typedef unsigned long (__stdcall *FnRelease)(void*);
-		if (t & 0x1000)
-		{
-			if (surf != 0)
-				(*(FnRelease*)(*(unsigned int*)surf + 8))(surf);
-		}
-		else if (flag)
-		{
-			if (surf != 0)
-				(*(FnRelease*)(*(unsigned int*)surf + 8))(surf);
-		}
-	}
-	return hr >= 0;
+	return 0;
 }
 
 

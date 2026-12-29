@@ -1,2 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPPlantSpeciesManager.cpp  ?InitModelAttributes@Simulator@@YAXXZ  01324260  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlantSpeciesManager.cpp  ?FUN_00b8f8d0@Simulator@@YAXPAUAttribute@1@@Z  00b8f8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlantSpeciesManager.cpp  ?FUN_00b8f8f0@Simulator@@YAXPAUAttribute@1@@Z  00b8f8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlantSpeciesManager.cpp  ?FUN_00b8f910@Simulator@@YAXPAUAttribute@1@@Z  00b8f910  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

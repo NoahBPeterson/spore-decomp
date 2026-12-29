@@ -1,6 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e530@@YAHPAUTuningObj@@PAUIVtbl@@PAUcCreature@@1@Z  00d1e530  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e5c0@@YAHPAUIVtbl@@H@Z  00d1e5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e670@@YAXXZ  00d1e670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?AbilityIsBeingTaughtToBaby@SP@@YA_NH@Z  00d1e6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  _SP_CanSocial  00d1e720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e7f0@@YAMPAUFlagSetObj@@H@Z  00d1e7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e4b0@@YAHPAUTuningObj@@PAUcCreature@@PAUIVtbl@@@Z  00d1e4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e610@@YAPAXXZ  00d1e610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -12,3 +15,8 @@
 ../src/game/SPGonzago/SPCreatureAbility.cpp  _F_d1fa20  00d1fa20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e8d0@@YA_NPAUFlagSetObj@@I@Z  00d1e8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1f160@@YAXIPAIIPAPAX@Z  00d1f160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?F_d200a0@@YAMH@Z  00d200a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1f400@@YA_NI@Z  00d1f400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?F_d1fb30@@YAII@Z  00d1fb30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?ActivateAbilityTarget@SP@@YAXI@Z  00d1fe00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?CanUseAbility@SP@@YAIPAUAbilityCreature@@H@Z  00d1f650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

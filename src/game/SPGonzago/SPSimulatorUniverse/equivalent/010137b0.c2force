@@ -1,0 +1,5 @@
+# 0x010137b0: c2's choices that make cl 15.00 build retail's bytes from SPSimulatorUniverse.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?UpdateEmpires@SimUniverse@@QAEX_K@Z id edi
+reg ?UpdateEmpires@SimUniverse@@QAEX_K@Z empire#2 ebp
+order ?UpdateEmpires@SimUniverse@@QAEX_K@Z 0 10 < 3 < 11 < 12 < 13 < 4

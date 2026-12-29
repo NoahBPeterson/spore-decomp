@@ -9,8 +9,10 @@
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ??0CacheEntryInfo@Internet@EA@@QAE@ABU012@@Z  00948230  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ??0Pair@Internet@EA@@QAE@ABUstr8@@ABUCacheEntryInfo@12@@Z  009483a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?SetCacheIniFileName@INetFileCache_s0094_7d50@Internet@EA@@QAE_NPB_W@Z  00948460  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/INetFileCache.cpp  ?CreateNewCachedDataStream@INetFileCache_s0094_7d50@Internet@EA@@QAE_NPAPAUIStreamV@IO@3@@Z  009484e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  _PairConstructByValue  00948780  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ??0Pair@Internet@EA@@QAE@ABU012@@Z  00948800  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/INetFileCache.cpp  ?RemoveUnusedCachedFiles@INetFileCache_s0094_7d50@Internet@EA@@QAE_NXZ  00948b30  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?DoFreeNodes@HT_009486e0@@QAEXPAPAUCacheMapNode@@I@Z  00948de0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?erase@HT_009486e0@@QAE?AUStrIter@StringMap@@UConstIter@@@Z  00948e80  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?ClearCacheMap@INetFileCache_s0094_8de0@Internet@EA@@QAEXXZ  00948f00  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
@@ -25,3 +27,7 @@
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?ForceAllDataToLocation@INetFileCache_s0094_7d50@Internet@EA@@QAE_NI@Z  00948aa0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?SetCacheDirectory@INetFileCache_s0094_7d50@Internet@EA@@QAE_NPB_W@Z  00948400  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?GetNewCacheFileName@INetFileCache_s0094_7d50@Internet@EA@@QAE_NHHPAUwstr16@@@Z  009485f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/INetFileCache.cpp  ?MoveEntryToLocation@INetFileCache_s0094_7d50@Internet@EA@@QAE_NPAUCacheEntryInfo@23@I@Z  00948940  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/INetFileCache.cpp  ?RemoveCachedData@INetFileCache_s0094_8de0@Internet@EA@@QAE_NPBD@Z  00949530  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/INetFileCache.cpp  ?CommitNewCachedDataStream@INetFileCache_s0094_8de0@Internet@EA@@QAE_NPAUIStream@@PBDI_N1I@Z  00949620  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/INetFileCache.cpp  ?IniFileCallbackFunction@@YA_NPB_W0PAX@Z  00948f80  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

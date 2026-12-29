@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00d0d0e0.cpp  ?InsertPair@Key2Map@@QAEPAUIter_00d0ff80@@PAU2@U2@ABULinkPair_00d0ff80@@UTag_00d0ff80@@@Z  00d0d0e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

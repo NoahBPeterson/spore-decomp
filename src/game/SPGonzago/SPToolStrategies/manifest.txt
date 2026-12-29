@@ -1,16 +1,25 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?GetMouseRay@@YGXPAUVec3@@@Z  01052f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?ShowScanEventLog@@YAXHHHHH@Z  010531b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?ScanSpecies@@YA_NPAVcPlanet@@@Z  01053240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?AdjustCost@cSPEnergyRepairToolStrategy@@QAEHH@Z  01053590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?AdjustCostPercent@cSPEnergyRepairToolStrategy@@QAEHH@Z  010535e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?StopTool@cSPToolStrategy@@QAE_NPAVcSPToolStrategy_s0105_6160@@@Z  01053650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CastToAnimalCargoInfo@@YAPAXPAUIItemHolder@@@Z  010536e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CastToPlantCargoInfo@@YAPAXPAUIItemHolder@@@Z  01053700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?FindTestTerrainLocation@cSPToolStrategy@@QAEPAUVec3@@PAU2@H@Z  01053be0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?AttachToolEffect@cSPToolStrategy@@QAEXPBXH@Z  01053d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?ActivateTool@cSPScanToolStrategy@@QAE_NH@Z  01053fb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?UseTool@cSPScanToolCheck_s0105_4080@@QAE_NPAVcSPToolStrategy_s0105_6160@@HH@Z  01054080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseToolAtLocation@cSPGetOutOfUFOToolStrategy@@QAE_NHHH@Z  010540b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?ActivateTool@cSPGetOutOfUFOToolStrategy@@QAE_NH@Z  010540d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DeactivateTool@PlaceColonyTool@@QAEDH@Z  01054110  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010542a0@@YGDH@Z  010542a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?StopTool@ToolStrategy2@@QAEXPAX0@Z  01054350  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01055040@@YGDPAX0@Z  01055040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01055130@@YGDPAX@Z  01055130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?RegisterStaticRegistrations@Simulator_s0105_54c0@@YAXXZ  01055890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?StartTool_568b0@@YG_NPAVcSPToolStrategy_s0105_6160@@HH@Z  010568b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?StartTool@cSPDefaultAoETool_s0105_6160@@QAE_NHHH@Z  01056b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseTool_56bb0@cSPToolStrategyCheck_s0105_6bb0@@QAE_NPAVcSPToolStrategy_s0105_6160@@HPAH@Z  01056bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseTool_56bf0@@YG_NPAVcSPToolStrategy_s0105_6160@@HPAH@Z  01056bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -27,9 +36,9 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPEnergyRepairToolStrategy_0105b0f0@@QAE_NPAUStrategy@@PAXH1@Z  0105b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?OnHit@cSPToolStrategy_s0105_93e0@SP@@QAE_NPAVcSpaceToolData_s0105_93e0@@ABUVector3_s0105_93e0@@HH@Z  010593e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?PlaceObject_CanUseTool@@YG_NPAVcSPPlaceObjectToolStrategy@@_NPAH@Z  01057bd0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01052880_s01052880@@YAXHH@Z  01052880  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?AppendScanResult@@YAXHPAH@Z  01052880  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010527f0_s010527f0@@YAHHHH@Z  010527f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01058460_s01058460@@YAXPAX@Z  01058460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?NotifyScannedCreatureSpecies@@YAXPAXH@Z  01058460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_0105b180@RepairTool_0105b180@@QAE_NPAUStrategy@@PAXH1@Z  0105b180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010528e0@@YGPBDH@Z  010528e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01052910@@YGPBDH@Z  01052910  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -68,3 +77,27 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010541f0@@YGDH@Z  010541f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?StartTool@cSPDeepSpaceProjectileToolStrategy@@QAE_NPAVcSpaceToolData_s0105_54c0__tools@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01055790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?StartTool@cSPDefaultBeamTool_s0105_93e0@SP@@QAE_NPAVcSPToolStrategy_s0105_93e0@2@ABUVector3_s0105_93e0@@H@Z  01059f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cGetOutOfUFOToolStrategy_0105b240@@QAE_NPAUStrategy@@PAXH1@Z  0105b240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?OnMouseUp@cSPDragInputProjectileToolStrategy@@QAE_NPAVcSpaceToolData_s0105_54c0__tools@@@Z  010554c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseToolAtLocation@cSPPlaceObjectToolStrategy_s0105_b960@@QAE_NPAVcSpaceToolData_s0105_b960@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@H@Z  0105ba00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?TurretDefenseMissile_StartTool@@YG_NPAVcSPToolStrategy_s0105_6f40@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01057210  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01058950@@YA_NPAVcSpaceToolData@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@HH@Z  01058950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?StartTool@cSPPlaceColonyToolStrategy@@QAE_NIIPAI@Z  01059040  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?CreateBeam@cSPDefaultBeamTool@@QAE_NPAUcStrategyTool@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  01054ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseTool_56d30@@YG_NPAVcSPToolStrategy_s0105_6160@@_NPAH@Z  01056d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DragInputProjectile_StartTool@@YG_NPAUcStrategyTool@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01057990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DefaultProjectile_StartTool@@YG_NPAUcStrategyTool@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01056f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseToolAtLocation@cSPPlaceColonyToolStrategy@@QAE_NPAUStrategy@@PBUcSPVector3@@H@Z  0105b6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?CreatePanicBubbleForTool@SP@@YAXPAVcSPToolStrategy_s0105_93e0@1@UVector3_s0105_93e0@@@Z  01059170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?ArtilleryWeapon_StartTool@@YG_NPAUcStrategyTool@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01057d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DefaultProjectileWeaponDoToolAction_s0105b350@@YG_NPAUStrategy@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@HPAVcGameData@SP@@@Z  0105b350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseToolAtLocation@cSPToolStrategy@@QAEDHHH@Z  01053980  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?StopTool@cSPDefaultBeamTool@@QAE_NPAX@Z  01053db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?UpdateBeam@cSPDefaultBeamTool@@QAE_NPAXPAM@Z  01053e00  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?UpdateArea@cSPDefaultAoETool@@QAE_NPAXH@Z  01053f20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseTool@cSPPlaceColonyToolStrategy@@QAE_NIIPAI@Z  01058b60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPMindEraseToolStrategy@@UAE_NPAVcSpaceToolData_s0105_b960@@MHH@Z  0105bd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPDefaultBeamTool_s0105_93e0@SP@@QAE_NPAVcSpaceToolData_s0105_93e0@@ABUVector3_s0105_93e0@@HH@Z  0105a050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DragInputProjectile_UpdateDrag@@YGXPAUcStrategyTool@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  010551b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?StartTool@cRepairAOEToolStrategy@@QAE_NPAUcStrategyTool@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01058020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  _FUN_01058c90  01058c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

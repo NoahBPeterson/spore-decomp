@@ -9,6 +9,9 @@
 #include "EA/Variant.h"
 #include "EA/Messaging/Server.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/RefCountTemplate.h"
+struct Elem8; struct VecE8 { void DoInsertValuesE8(Elem8* position, unsigned int n, const Elem8& value); };   // 0x004CEF00
+struct ParticleSelectEntry; struct ScriptQueueVec { ParticleSelectEntry* erase(ParticleSelectEntry* first, ParticleSelectEntry* last); };   // 0x00530C80
 extern const rw::math::fpu::Vector3Template<float,0> kZeroVec;        // 0x015d255c
 extern "C" float g_1488874;                           // 0x01488874  0.1f
 extern const float g_zero;
@@ -176,6 +179,139 @@ void Mat33_s00430e70::Set(float a4, float a8, float a12, float a16, float a20,
 }  // namespace m00432c50
 
 // ===========================================================================
+// migrated from match/slices/s00432830/s00432830.cpp
+// ===========================================================================
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }          // 0x00425990
+struct RawVec8 { void dealloc(); };                                        // 0x0045daf0
+struct C_0050ea50_s0040_d260 { void FUN_0050ea50(); };                     // 0x0050ea50
+struct ColorKey_s0040_ccb0 {
+    unsigned char type; char pad[3];
+    float a, b2, c, d;
+    ColorKey_s0040_ccb0();                                                 // 0x0040cf60
+};
+namespace Resource_s0040_4660 {
+class ThreadedObject_s0040_4660 {
+public:
+    virtual int Release();                                                 // 0x00404f90
+};
+}
+struct cMaterialInfoBase_s00432cf0 {
+    virtual void a0();
+    short                mId;
+    short                mCost;
+    ColorKey_s0040_ccb0* mpColorKey;
+    cMaterialInfoBase_s00432cf0() : mId(0x210), mCost(0x14), mpColorKey(0) {}
+};
+struct cMaterialInfoObj : cMaterialInfoBase_s00432cf0, ColorKey_s0040_ccb0 {
+    virtual void a0();
+    cMaterialInfoObj();
+};
+
+// @ 0x00432cf0
+cMaterialInfoObj::cMaterialInfoObj()
+{
+    mpColorKey = static_cast<ColorKey_s0040_ccb0*>(this);
+}
+
+struct RefElem_s00432d60 {
+    EA::RefCountTemplate<int>* p;
+    ~RefElem_s00432d60() { if (p) p->Release(); }
+};
+struct TObjElem_s00432e80 {
+    Resource_s0040_4660::ThreadedObject_s0040_4660* p;
+    int tag;
+    ~TObjElem_s00432e80() { if (p) p->Resource_s0040_4660::ThreadedObject_s0040_4660::Release(); }
+};
+struct RefVecBase_s00432d60 {
+    RefElem_s00432d60* mpBegin; RefElem_s00432d60* mpEnd; RefElem_s00432d60* mpCap; int mAlloc[2];
+    __forceinline ~RefVecBase_s00432d60() { reinterpret_cast<mig_s00425240::ObjectVector*>(this)->Free(); }
+};
+struct TObjVecBase_s00432e80 {
+    TObjElem_s00432e80* mpBegin; TObjElem_s00432e80* mpEnd; TObjElem_s00432e80* mpCap; int mAlloc[2];
+    __forceinline ~TObjVecBase_s00432e80() { reinterpret_cast<RawVec8*>(this)->dealloc(); }
+};
+struct TObjVec_s00432e80 : TObjVecBase_s00432e80 { ~TObjVec_s00432e80(); };
+struct TObjVecVecBase_s00432de0 {
+    TObjVec_s00432e80* mpBegin; TObjVec_s00432e80* mpEnd; TObjVec_s00432e80* mpCap; int mAlloc[2];
+    __forceinline ~TObjVecVecBase_s00432de0() { reinterpret_cast<C_0050ea50_s0040_d260*>(this)->FUN_0050ea50(); }
+};
+struct TObjVecVec_s00432de0 : TObjVecVecBase_s00432de0 { ~TObjVecVec_s00432de0(); };
+struct RefVec_s00432d60 : RefVecBase_s00432d60 { ~RefVec_s00432d60(); };
+
+// @ 0x00432d60
+RefVec_s00432d60::~RefVec_s00432d60()
+{
+    struct DestroyRange
+    {
+        int unusedBefore[3];
+        RefElem_s00432d60* last;
+        RefElem_s00432d60* current;
+        int unusedAfter[3];
+    } range;
+    range.last = mpEnd;
+    range.current = mpBegin;
+    for (; range.current < range.last; ++range.current)
+        range.current->~RefElem_s00432d60();
+}
+
+struct HBaseA_s00432e40 { virtual void a(); };
+struct HBaseB_s00432e40 { virtual void b(); };
+struct BakeSpritesResource : HBaseA_s00432e40, HBaseB_s00432e40 { void Run(int arg); };   // 0x0042ff30
+void __cdecl CallHandler(int arg, BakeSpritesResource* obj);
+
+struct HandlerFunctor {
+    void (__cdecl* mFn)(int, BakeSpritesResource*);
+    int  mOwner;
+    void Init(int owner);
+};
+
+// @ 0x00432dc0
+void HandlerFunctor::Init(int owner)
+{
+    mFn = CallHandler;
+    mOwner = owner;
+}
+
+// @ 0x00432de0
+TObjVecVec_s00432de0::~TObjVecVec_s00432de0()
+{
+    struct DestroyRange
+    {
+        int unusedBefore[3];
+        TObjVec_s00432e80* last;
+        TObjVec_s00432e80* current;
+        int unusedAfter[8];
+    } range;
+    range.last = mpEnd;
+    range.current = mpBegin;
+    for (; range.current < range.last; ++range.current)
+        range.current->~TObjVec_s00432e80();
+}
+
+// @ 0x00432e40
+void __cdecl CallHandler(int arg, BakeSpritesResource* obj)
+{
+    void (BakeSpritesResource::*pm)(int) = &BakeSpritesResource::Run;
+    (obj->*pm)(arg);
+}
+
+// @ 0x00432e80
+TObjVec_s00432e80::~TObjVec_s00432e80()
+{
+    struct DestroyRange
+    {
+        int unusedBefore[3];
+        TObjElem_s00432e80* last;
+        TObjElem_s00432e80* current;
+        int unusedAfter[3];
+    } range;
+    range.last = mpEnd;
+    range.current = mpBegin;
+    for (; range.current < range.last; ++range.current)
+        range.current->~TObjElem_s00432e80();
+}
+
+// ===========================================================================
 // migrated from match/slices/s00432f10/s00432f10.cpp
 // ===========================================================================
 namespace m00432f10 {
@@ -186,8 +322,6 @@ struct WeightVector {
     Stat* end;
     Stat* cap;
     void Resize(uint32_t n);                                                // 0x004338e0
-    void DoInsertValuesE8(Stat *at, unsigned int cnt, Stat const &fill);    // 004CEF00
-    void EraseTail(Stat* first, Stat* last);                                // 00530C80
     Stat& At(int i) { return begin[i]; }
 };
 extern uint32_t g_slotIds[3];          // 0x013ebd5c
@@ -201,7 +335,7 @@ void NormalizeSlotWeights(WeightVector* v, float unused, float total);
 
 struct AllocTag { AllocTag() {} };
 struct Alloc { int x, y; Alloc* Init(const AllocTag& tag); };   // 0x00429360
-} namespace mig_s00425240 { struct ObjectVector { void Free(); }; }   // 0x00425990
+}
 using namespace ::m00432f10; struct IntVec : mig_s00425240::ObjectVector {
     int* mBegin; int* mEnd; int* mCap; Alloc mAlloc;
     void push_back(const int& v);   // 0x00454860
@@ -541,9 +675,9 @@ void WeightVector::Resize(uint32_t n)
         uint32_t size = n - (end - begin);
         cur = end;
         uint32_t right, buf, val, owner, data, result;   // /Od slot order; unused, they hold the frame
-        DoInsertValuesE8(cur, size, *(const Stat*)&value);
+        ((::VecE8*)this)->DoInsertValuesE8((::Elem8*)cur, size, *(const ::Elem8*)&value);
     } else {
-        EraseTail(begin + n, end);
+        ((::ScriptQueueVec*)this)->erase((::ParticleSelectEntry*)(begin + n), (::ParticleSelectEntry*)end);
     }
 }
 } namespace m00433800 {
@@ -707,47 +841,50 @@ struct EditorState {
     EditorState();
 };
 
-// @ 0x004346B0
-EditorState::EditorState()
-{
-    vtbl0 = (void*)0x013EC448;
-    f04 = 0;
-    vtbl8 = (void*)0x013EC438;
-    f0c = 0;
-    f1c = 0; f20 = 0; f24 = 0; f28 = 0;
-    b2c = false;
-    f30 = kF378;
-    b34 = true;
-    b38 = 0; b39 = 0; f3c = 0;
-    b40 = 0; b41 = 0; f44 = 0;
-    f150 = 0xfffffffe;
-    for (int i = 3; --i >= 0; ) f154[i] = 0;
-    f160 = 0; f164 = 0; f168 = 0; f16c = kF378;
-    f188 = 0; f18c = 0; f190 = 0;
-    b1a0 = 0; f1a4 = 0; b1a8 = 0; b1a9 = 0;
-    f1b4 = -1; f1b8 = -1; f1bc = -1; f1c0 = -2;
-    f1c4 = 1; f1c8 = 1; f1cc = 3;
-    f1d0 = kF064; f1d4 = kF720; f1d8 = kF720; f1dc = kF720;
-    f1e0 = kF414; f1e4 = kF410;
-    f218 = kF41c; f21c = kF418; f220 = kF378; f224 = kF378;
-    f228 = kF434; f22c = kF064;
-    b230 = 1;
-    f248 = -1;
-    f378 = 0;
-    b3c9 = 0;
-    f3d8 = -1; f3dc = 0;
-    b3e8 = 0;
-    f430 = -1; f434 = 0; b438 = 0; f43c = 0;
-    f440 = kF378; f444 = kF378; f450 = kF378;
-    f458 = 0; f45c = 0;
-    for (int i = 0; i < 3; i++) { f138[i] = kF378; f144[i] = kF378; }
-}
 }  // namespace m004346b0
 
 // ===========================================================================
 // migrated from match/slices/s00435d40/s00435d40.cpp
 // ===========================================================================
 struct PickSrc { void Accumulate(const PickSrc& parent); };   // 0x0040ccb0
+// cSPEditorBlock as these two see it: the header does not reach the retail-only members at +0xdb4 and +0xdc8.
+struct BitSet60_s00435c80 {
+    uint32_t w[2];
+};
+struct BlockStateView_s00435c80 {
+    char pad0[0xdb4];
+    uint32_t mResourceDb4;          // +0xdb4
+    uint32_t mResourceDb8;          // +0xdb8
+    uint32_t mResourceDbc;          // +0xdbc
+    uint32_t pad_dc0[2];
+    BitSet60_s00435c80 mFlags;      // +0xdc8
+
+    inline bool TestBit(uint32_t i);
+    uint32_t GetPropertyValue(uint32_t id);
+    bool IsSymmetryLocked();
+};
+
+// @ 0x00435c20
+uint32_t BlockStateView_s00435c80::GetPropertyValue(uint32_t id)
+{
+    switch (id) {
+    case 0xdd94fb65: return mResourceDb4; break;
+    case 0x2dc2a89d: return mResourceDbc; break;
+    case 0x0e40c402: return mResourceDb8; break;
+    }
+    return 0;
+}
+
+inline bool BlockStateView_s00435c80::TestBit(uint32_t i)
+{
+    uint32_t w; bool r;
+    if (i < 60) { w = mFlags.w[i / 32]; r = (w & (1u << (i % 32))) != 0; } else r = false;
+    return r;
+}
+
+// @ 0x00435c80
+bool BlockStateView_s00435c80::IsSymmetryLocked() { return TestBit(0x39) || TestBit(0x3a); }
+
 namespace m00435d40 {
 #define VS1_s00435d40(p) virtual void p##_a();
 #define VS2_s00435d40(p) VS1_s00435d40(p##0) VS1_s00435d40(p##1)
@@ -756,7 +893,7 @@ namespace m00435d40 {
 typedef rw::math::fpu::Vector3Template<float,0> Vector3_s0043;
 template<int N> inline void Slots_s00435d40(){ uint32_t s[N]; }
 struct Matrix3 : rw::math::fpu::Matrix33Template<float,0> {};
-extern const Matrix3 g_IdentityMatrix;                    // 0x015D2428
+extern "C" const Matrix3 kMatrix3Identity_15d2428;        // 0x015D2428
 struct PickSrc : ::PickSrc {
     uint16_t mFlags, mVersion;
     Vector3_s0043 mPos;
@@ -765,7 +902,7 @@ struct PickSrc : ::PickSrc {
     PickSrc();                                  // 0x00409930
     PickSrc(const PickSrc& o);                // 0x0040CE80
     void Reset() {
-        mRot = g_IdentityMatrix;
+        mRot = kMatrix3Identity_15d2428;
         mScale = kOne;
         mPos = kZeroVec;
         mFlags = 0;

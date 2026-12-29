@@ -44,9 +44,7 @@ static Pool* cells() { return (Pool*)(gspCellGame + 0x1c); }
 
 struct cTriggerMgr { void setModal(int a); };                 // 0x00ad7e40 thiscall
 struct cSPUILayout { void* FindWindowByID(u32 id, int flag); };// 0x008105b0 thiscall
-struct cLocalInputState { int OnMouseWheel(int a, float b, float c, u32 d); }; // 0x00697b40
 
-struct cCellMode { char OnMouseWheel(int a, float b, float c, u32 d); };
 
 // ---------------------------------------------------------------- callees
 extern "C" void  __fastcall FUN_00743b50(void* ref);                // 0x00743b50 ref ctor (ecx)
@@ -91,9 +89,6 @@ extern "C" void  FUN_00e67d30(void* out, void* p, int a);           // 0x00e67d3
 extern "C" void  FUN_00e72530(void* p, int a, void* v);             // 0x00e72530
 extern "C" void  FUN_00e514c0(void);                                // 0x00e514c0 emit
 extern "C" void  FUN_00e72430(void* p);                             // 0x00e72430 ability-activate
-extern "C" char  FUN_00b1fbf0(void);                                // 0x00b1fbf0
-extern "C" void  FUN_00e50f60(int a);                               // 0x00e50f60 zoom
-extern "C" void  FUN_00e51060(int a);                               // 0x00e51060 zoom
 extern "C" u32   FNV1_String8(const char* s, u32 seed, int one);    // 0x00932e80
 extern "C" cTriggerMgr* FUN_00b3d4d0(void);                         // 0x00b3d4d0 GetTriggerMgr
 extern "C" void  FUN_00e79320(void* self, int b, float f);          // 0x00e79320 sOnEatEater
@@ -359,30 +354,6 @@ void FUN_00e7d370(int param_1, int* vec, char param_3)
             rd += 0x14;
         } while (idx < n);
     }
-}
-
-// ------------------------------------------------------------------ 0x00e7d660
-// SP::cCellMode::OnMouseWheel -- zoom / mode switch.
-// @ 0x00e7d660
-char cCellMode::OnMouseWheel(int param_1, float param_2, float param_3, u32 param_4)
-{
-    ((cLocalInputState*)gspCellUI)->OnMouseWheel(param_1, param_2, param_3, param_4);
-    if ((param_4 & 1) != 0 && FUN_00b1fbf0() == 0) {
-        FUN_00e50f60(param_1 / 0x78);
-        return 1;
-    }
-    if ((param_4 & 2) != 0 && FUN_00b1fbf0() == 0) {
-        void* cell = cells()->GetSafe(I(gspCellGame, 0x411c));
-        if (cell == 0)
-            return 0;
-        if (param_1 >= 0)
-            return 1;
-        int key = g_keyDefaultFood;
-        FUN_00e7d070(key, 3, 0.0f);
-        return 1;
-    }
-    FUN_00e51060(param_1);
-    return 1;
 }
 
 // ------------------------------------------------------------------ 0x00e7d720

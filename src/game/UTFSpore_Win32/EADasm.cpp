@@ -118,12 +118,17 @@ void DisassemblerX86::Shutdown()
     vftable = (void*)g_vtbl_dasmbase;
 }
 
+// The two entry points of the disassembler DLL, and the decoded instruction one hands to the other (size from retail's frame).
+struct DecodedInstruction { u32 mData[0x24]; };
+typedef u32 (__cdecl* DisassembleFunction)(const u8* code, int size, u32 address, int flags, DecodedInstruction* out);
+typedef void (__cdecl* FormatInstructionFunction)(DecodedInstruction* instruction, char* text, u32 capacity, u32 flags);
+
 // @ 0x0091b6d0
 const void* DisassemblerX86::Dasm(const void* start, const void* end, EA::Dasm::DasmData& data, unsigned, unsigned __int64 address)
 {
-    ((void (*)(void* d, const void* s, unsigned n))&memcpy)(&data, 0, sizeof(EA::Dasm::DasmData));
+    memset(&data, 0, sizeof(EA::Dasm::DasmData));
     const u8* s = (const u8*)start;
-    const u8* e = (const u8*)end;
+    const u8* const e = (const u8*)end;
     if (s >= e) {
         data.mInstructionFlags = 1;
         return end;
@@ -132,22 +137,21 @@ const void* DisassemblerX86::Dasm(const void* start, const void* end, EA::Dasm::
         data.mInstructionAddress = address;
     else
         data.mInstructionAddress = (u32)s;
-    char* text = data.mAddress;
-    char* dst = text + 0x11;
-    sprintf(text, g_s_fmt08x, (void*)(u32)data.mInstructionAddress);
+    sprintf(data.mAddress, g_s_fmt08x, (u32)data.mInstructionAddress);
     if (g_fnInit != 0) {
-        u32 n = ((u32 (__cdecl*)(const u8*, int, u32, char*))g_fnDisasm)(
-                    s, (int)(e - s), (u32)data.mInstructionAddress, text + 0x10);
+        DecodedInstruction instruction;
+        u32 n = ((DisassembleFunction)g_fnDisasm)(s, (int)(e - s), (u32)data.mInstructionAddress, 0, &instruction);
         if (n != 0) {
-            ((void (__cdecl*)(char*, char*, u32, u32))g_fnFormatInsn)(dst, text + 0x11, 0x20, 2);
-            return s + n;
+            ((FormatInstructionFunction)g_fnFormatInsn)(&instruction, data.mOperation, 0x20, 2);
+        } else {
+            sprintf(data.mOperation, g_s_invalid, *s);
+            n = 1;
+            data.mInstructionFlags |= 1;
+            data.mOperands[0] = 0;
         }
-        sprintf(dst, g_s_invalid, *s);
-        data.mInstructionFlags |= 1;
-        data.mOperands[0] = 0;
-        return s + 1;
+        return s + n;
     }
-    sprintf(dst, g_s_nodll);
+    sprintf(data.mOperation, g_s_nodll);
     data.mInstructionFlags |= 1;
     data.mOperands[0] = 0;
     return end;

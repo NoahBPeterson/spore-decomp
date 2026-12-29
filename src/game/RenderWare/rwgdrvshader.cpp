@@ -207,40 +207,27 @@ Shader_s011f3f20* __cdecl ShaderConstruct(Shader_s011f3f20* s, u32 id, u32 geomT
     return s;
 }
 
+static inline u16 MakeVer(u8 major, u8 minor) { return (u16)((major << 8) | minor); }
+static inline u32 VSVer(u16 v) { return v > 0 ? 0xfffe0000u | (((v >> 8) & 0xff) << 8) | (v & 0xff) : 0; }
+static inline u32 PSVer(u16 v) { return v > 0 ? 0xffff0000u | (((v >> 8) & 0xff) << 8) | (v & 0xff) : 0; }
 // @ 0x011f44f0
 int Shader_s011f3f20::CheckShaderVersionSupport()
 {
-    u32 vsMin;
-    if (m_minVSVersionSupported <= 0)
-        vsMin = 0;
-    else
-        vsMin = m_minVSVersionSupported | 0xfffe0000u;
+    u32 vsMin = VSVer(m_minVSVersionSupported);
     D3DCAPS9_s011f3f20* caps = DevCapsManager_GetD3DCAPS9();
+    if (vsMin > caps->VertexShaderVersion)
+        return 0;
+    u32 vsMax = VSVer(m_maxVSVersionSupported);
     u32 vsCaps = caps->VertexShaderVersion;
-    if (vsMin > vsCaps)
+    if (vsMax > vsCaps)
+        m_maxVSVersionSupported = MakeVer((u8)(vsCaps >> 8), (u8)vsCaps);
+    u32 psMin = PSVer(m_minPSVersionSupported);
+    if (psMin > caps->PixelShaderVersion)
         return 0;
-    u32 vsMax;
-    if (m_maxVSVersionSupported <= 0)
-        vsMax = 0;
-    else
-        vsMax = m_maxVSVersionSupported | 0xfffe0000u;
-    if (vsCaps < vsMax)
-        m_maxVSVersionSupported = _byteswap_ushort((u16)vsCaps);
-    u32 psMin;
-    if (m_minPSVersionSupported <= 0)
-        psMin = 0;
-    else
-        psMin = m_minPSVersionSupported | 0xffff0000u;
+    u32 psMax = PSVer(m_maxPSVersionSupported);
     u32 psCaps = caps->PixelShaderVersion;
-    if (psMin > psCaps)
-        return 0;
-    u32 psMax;
-    if (m_maxPSVersionSupported <= 0)
-        psMax = 0;
-    else
-        psMax = m_maxPSVersionSupported | 0xffff0000u;
-    if (psCaps < psMax)
-        m_maxPSVersionSupported = _byteswap_ushort((u16)psCaps);
+    if (psMax > psCaps)
+        m_maxPSVersionSupported = MakeVer((u8)(psCaps >> 8), (u8)psCaps);
     return 1;
 }
 

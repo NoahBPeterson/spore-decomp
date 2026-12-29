@@ -26,11 +26,11 @@ struct D0_s7610;
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 // 0x00576620: cAtomicRefPtr::~cAtomicRefPtr (defined in SPEditors/_at_00576140.cpp); same class name gives the same decorated symbol
 struct cAtomicRefObject;
-struct cAtomicRefPtr { cAtomicRefObject* mpObject; ~cAtomicRefPtr(); };
+struct cAtomicRefPtr { cAtomicRefObject* mpObject; cAtomicRefPtr(); ~cAtomicRefPtr(); };   // constructor 0x00743b50
 // 0x0077f040: cSPEditorShadowWorld constructor (defined in SPEngine/SPGraphicsShadowWorld.cpp)
 struct ShadowWorld;
-struct ShadowWorldEditor;
-ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld* world, int arg2, unsigned char arg3, int count);
+void* operator new(size_t, void* p);
+struct RenderConvolutionShadow { RenderConvolutionShadow(ShadowWorld* world, int size, bool useConvolution, int numShadowMaps); };   // 0x0077f040
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cPropertyList;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -109,7 +109,7 @@ extern "C" int g_Unk153a2e8;  // 0x0153a2e8
 void* Graphics_67dd60();
 extern "C" void* GraphicsSystem_0067dda0() throw(...);
 extern "C" void* Renderer_0067dd50() throw(...);
-void DestroyRaster_7ab460(D0_s7610 *p);
+void FUN_00761110(D0_s7610 *p);   // 0x00761110
 extern int   g_16fa3a8;
 extern int   g_16f954c, g_16f9550, g_16f9558, g_16f955c;
 extern int   g_16f966c, g_16f9670, g_16f9678, g_16f967c, g_16f9680;
@@ -237,7 +237,7 @@ void cShadowWorld::Init(int)
 
     void* s = operator new[](0x47c, "Graphics", 0, 0, 0, 0);
     if (s)
-        s = FUN_0077f040((ShadowWorldEditor*)s, (ShadowWorld*)this, 0, (unsigned char)blur, 0);
+        s = new (s) RenderConvolutionShadow((ShadowWorld*)this, 0, blur, 0);
     if (s != mRenderShadow) {
         void* old = mRenderShadow;
         if (s)
@@ -284,7 +284,7 @@ struct Vec12 {
     E12* cap;                       // +0x8
 
     __declspec(noinline) Vec12* Assign(const Vec12& src);           // 0x00782270
-    __declspec(noinline) void   Destroy();                          // 0x00781b10
+    void Destroy();                                                 // 0x00781b10
     __declspec(noinline) Vec12* ConstructRange(const Vec12& src);   // 0x00781a60
     __declspec(noinline) void   push_back(const E12& value);        // 0x00782540
 
@@ -351,85 +351,16 @@ struct Obj10 : Obj10Primary, Obj10RefCounted {
 struct Sub14 { void FreeRange(void* a, void* b); };
 struct ShadowBase { void Notify(); };
 
-// the compiler's `eh vector constructor iterator` (??_L@YGXPAXIHP6EX0@Z1@Z), named by its address
-void __stdcall FUN_011e0b85(void* p, unsigned elemSize, int count,
-                            void (*ctor)(void*), void (*dtor)(void*));   // 0x011e0b85
-// adapters: MSVC cannot take the address of a constructor/destructor directly; these call the
-// out-of-line members (0x00743b50 / 0x00576620) whose symbols they reference.
-static void EngineRefPtr_ctor_adapter(void* p) { ::new (p) EngineRefPtr(); }
-static void cAtomicRefPtr_dtor_adapter(void* p) { ((cAtomicRefPtr*)p)->~cAtomicRefPtr(); }
-// data the constructor stores by address (a vtable, and tables of the shadow renderer)
-extern "C" char g_1444e90[];
-extern "C" char g_140e9fc[];
-extern "C" char g_140e9a8[];
+// tables of the shadow renderer that the constructor stores by address
 extern "C" char g_140e8fc[];
 extern "C" char g_140e904[];
 extern "C" char g_140e90c[];
 extern "C" char g_140e910[];
 extern "C" char g_140e914[];
-// *slot = 0, then release the old object's reference (the counter is at +8; it is put back when it ran below 1)
-static void ReleaseRaster(void** slot)
-{
-    void* obj = *slot;
-    if (obj) {
-        long* rc = (long*)((char*)obj + 8);
-        *slot = 0;
-        _InterlockedExchangeAdd(rc, -1);
-        if (_InterlockedExchangeAdd(rc, 0) < 1)
-            _InterlockedExchangeAdd(rc, 1);
-        else
-            _InterlockedExchangeAdd(rc, 0);
-    }
-}
-struct cShadowWorld_s0078_19d0 {
-    void*   vtbl;                   // +0x000
-    int     refcount;               // +0x004
-    void*   vtbl2;                  // +0x008
-    unsigned char b0c, b0d, b0e, b0f;   // +0x00c
-    void*   p10;                    // +0x010
-    int     u14;                    // +0x014
-    IRefObj* p18;                   // +0x018
-    Vec12   vec1c;                  // +0x01c
-    int     u28;                    // +0x028
-    int     u2c;                    // +0x02c
-    E36*    e36b;                   // +0x030
-    E36*    e36e;                   // +0x034
-    E36*    e36c;                   // +0x038
-    int     u3c;                    // +0x03c
-    int     u40;                    // +0x040
-    char    arr44[0xa4];            // +0x044
-    int     ue8;                    // +0x0e8
-    int     uec;                    // +0x0ec
-    int     uf0;                    // +0x0f0
-    void*   rastA[2];               // +0x0f4
-    int     iafc[4];                // +0x0fc
-    void*   rastB[8];               // +0x10c
-    int     ib12c[16];              // +0x12c
-    float   f16c, f170, f174, f178, f17c, f180, f184, f188, f18c;
-    float   f190, f194, f198, f19c, f1a0, f1a4, f1a8, f1ac, f1b0, f1b4, f1b8;
-    int     i1bc;                   // +0x1bc
-    int     i1c0;                   // +0x1c0
-    bool    b1c4;                   // +0x1c4
-    char    pad1c5[3];
-    float   f1c8, f1cc, f1d0, f1d4, f1d8;
-    int     i1dc;                   // +0x1dc
-    void*   p1e0;                   // +0x1e0
-    int     i1e4;                   // +0x1e4
-    void*   p1e8;                   // +0x1e8
-    int     i1ec;                   // +0x1ec
-    void*   p1f0;                   // +0x1f0
-    int     i1f4;                   // +0x1f4
-    void*   p1f8;                   // +0x1f8
-    int     i1fc;                   // +0x1fc
-    void*   p200;                   // +0x200
-    float   f204, f208, f20c, f210, f214, f218, f21c;
-    int     i220;                   // +0x220
-    int     i224;                   // +0x224
-};
 // ---- items of slice s007819d0 end
 
 // ---- items of slice s00782860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int gFactorials[13] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600};
+unsigned int gFactorials[13] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600};
 float g_13f4fd0 = 4.2949673e+09f;
 extern float g_14853e0;
 float g_153ae10 = 3.14159274f;
@@ -439,7 +370,7 @@ extern float g_1633e50, g_1633e58, g_1633e60;
 extern int g_1633e68;
 void  FUN_00782800(int a, int b);
 float FUN_00782bb0(int n);
-float FUN_00782db0(float t, int m, float x);
+float FUN_00782db0(int l, int m, float x);
 float FUN_00782d40(int a, int b);
 // ---- items of slice s00782860 end
 
@@ -454,20 +385,23 @@ struct Vec12Storage {
     E12* begin;                     // +0x0
     E12* end;                       // +0x4
     E12* cap;                       // +0x8
+    Vec12Storage() : begin(0), end(0), cap(0) {}
     ~Vec12Storage() {
         if (begin && *(int*)((char*)begin - 4) != 0)
             EastlFree(begin);
     }
 };
-struct Vec12Obj : Vec12Storage { ~Vec12Obj(); };
+struct Vec12Obj : Vec12Storage { Vec12Obj() {} ~Vec12Obj(); };
+__forceinline void Vec12::Destroy() { ((Vec12Obj*)this)->~Vec12Obj(); }
 // the E36 vector: the storage base frees the heap block, the vector destroys each element's inner vector first
 struct E36VecStorage {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
+    E36VecStorage() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~E36VecStorage() { if (mpBegin && *(int*)(mpBegin - 4) != 0) EastlFree(mpBegin); }
 };
-struct E36Vec : E36VecStorage { ~E36Vec(); };
+struct E36Vec : E36VecStorage { E36Vec() {} ~E36Vec(); };
 __declspec(noinline) void __fastcall FUN_00781CF0(void* v);  // E36 vector destroy
 void __stdcall EhVecDtorIterator(void* p, unsigned elemSize, int count,
                                  void (*dtor)(void*));
@@ -480,24 +414,22 @@ struct cShadowWorldRef {
     IRefObj* mp;
     ~cShadowWorldRef() { if (mp) mp->Release(); }
 };
-struct cShadowWorldVec12 { E12* begin; E12* end; E12* cap; ~cShadowWorldVec12(); };   // 0x781b10
-struct cShadowWorldE36Vec { E36* b; E36* e; E36* c; int u0c; int u10; ~cShadowWorldE36Vec(); };   // 0x781cf0
-struct cShadowWorldRast { void* p; ~cShadowWorldRast(); };   // 0x576620
 struct __declspec(novtable) cShadowWorldObj : cShadowWorldBase0, cShadowWorldBase8 {
     void*   p10;                    // +0x010
     int     u14;                    // +0x014
     cShadowWorldRef p18;            // +0x018
-    cShadowWorldVec12 vec1c;        // +0x01c
+    Vec12Obj vec1c;                 // +0x01c
     int     u28;                    // +0x028
     int     u2c;                    // +0x02c
-    cShadowWorldE36Vec e36;         // +0x030
+    E36Vec  e36;                    // +0x030
+    int     u3c[2];                 // +0x03c
     char    arr44[0xa4];            // +0x044
     int     ue8;                    // +0x0e8
     int     uec;                    // +0x0ec
     int     uf0;                    // +0x0f0
-    cShadowWorldRast rastA[2];      // +0x0f4
+    cAtomicRefPtr rastA[2];         // +0x0f4
     int     iafc[4];                // +0x0fc
-    cShadowWorldRast rastB[8];      // +0x10c
+    cAtomicRefPtr rastB[8];         // +0x10c
     int     ib12c[16];              // +0x12c
     float   f16c[20];               // +0x16c
     cShadowWorldRef i1bc;           // +0x1bc
@@ -565,7 +497,7 @@ void cShadowWorld::Cleanup()
     }
     Textures_007806a0* const textures = (Textures_007806a0*)GraphicsSystem_0067dda0();
     if (mShadowDB) {
-        DestroyRaster_7ab460((D0_s7610 *)mShadowDB);
+        FUN_00761110((D0_s7610 *)mShadowDB);
         mShadowDB = 0;
     }
     for (int i = 0; i < 2; ++i) {
@@ -604,7 +536,7 @@ Elem12* MoveBackward12(Elem12* first, Elem12* last, Elem12* dLast)
 }
 
 // @ 0x00781b10
-Vec12Obj::~Vec12Obj()
+__declspec(noinline) Vec12Obj::~Vec12Obj()
 {
     E12* e = end;
     E12* p = begin;
@@ -626,84 +558,116 @@ extern "C" E36* Func_00781CB0(E36* first, E36* last, E36* dst) throw(...)
 }
 
 // @ 0x00781cf0
-E36Vec::~E36Vec()
+__declspec(noinline) E36Vec::~E36Vec()
 {
     char* end = mpEnd;
     for (char* p = mpBegin; p < end; p += 0x24)
         ((Vec12*)(p + 4))->Destroy();
 }
 
-// @ 0x00781d60
-cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)   // retail passes `this` in ecx
-{
-    p->refcount = 0;
-    p->vtbl2 = (void*)g_1444e90;
-    p->vtbl = (void*)g_140e9fc;
-    p->vtbl2 = (void*)g_140e9a8;
-    p->b0c = 0;
-    p->b0d = 0;
-    p->b0e = 0;
-    p->p10 = 0;
-    p->p18 = 0;
-    p->vec1c.begin = 0;
-    p->vec1c.end = 0;
-    p->vec1c.cap = 0;
-    p->e36b = 0;
-    p->e36e = 0;
-    p->e36c = 0;
-
-    memset(p->arr44, 0, 0xa4);
-    p->ue8 = 0;
-    p->uec = -1;
-    p->uf0 = -1;
-    FUN_011e0b85(p->rastA, 4, 2, &EngineRefPtr_ctor_adapter, &cAtomicRefPtr_dtor_adapter);
-    p->iafc[0] = -1;
-    p->iafc[1] = -1;
-    p->iafc[2] = -1;
-    p->iafc[3] = -1;
-    FUN_011e0b85(p->rastB, 4, 8, &EngineRefPtr_ctor_adapter, &cAtomicRefPtr_dtor_adapter);
-    for (int i = 0; i < 16; ++i)
-        p->ib12c[i] = -1;
-
-    p->f16c = gDefaultDirection[0];  p->f170 = gDefaultDirection[1];  p->f174 = gDefaultDirection[2];
-    p->f178 = gDefaultDirection[0];  p->f17c = gDefaultDirection[1];  p->f180 = gDefaultDirection[2];
-    p->f184 = gModelZeroVector[0];  p->f188 = gModelZeroVector[1];  p->f18c = gModelZeroVector[2];
-    p->f190 = gDefaultDirection[0];  p->f194 = gDefaultDirection[1];  p->f198 = gDefaultDirection[2];
-    p->f19c = gModelZeroVector[0];  p->f1a0 = gModelZeroVector[1];  p->f1a4 = gModelZeroVector[2];
-    p->f1a8 = g_1470f1c;  p->f1ac = g_1485720;
-    p->f1b0 = gModelZeroVector[0];  p->f1b4 = gModelZeroVector[1];  p->f1b8 = gModelZeroVector[2];
-    p->i1bc = 0;
-    p->i1c0 = 0;
-    p->b1c4 = false;
-    p->f1c8 = g_1486110;  p->f1cc = g_13ec4d0;
-    p->f1d0 = 0.0f;       p->f1d4 = 0.0f;
-    p->f1d8 = 0.0f;
-    p->i1dc = 2;
-    p->p1e0 = (void*)g_140e8fc;
-    p->i1e4 = 2;
-    p->p1e8 = (void*)g_140e904;
-    p->i1ec = 1;
-    p->p1f0 = (void*)g_140e90c;
-    p->i1f4 = 1;
-    p->p1f8 = (void*)g_140e910;
-    p->i1fc = 1;
-    p->p200 = (void*)g_140e914;
-    p->f204 = g_13ef61c;
-    p->f208 = g_1485720;
-    p->f20c = g_13eb1bc;
-    p->f210 = g_1485720;
-    p->f214 = g_1488874;
-    p->f218 = g_1485720;
-    p->f21c = 0.0f;
-    p->i220 = 1;
-    p->i224 = 0;
-
-    for (int i = 0; i < 2; ++i) {
-        ReleaseRaster(&p->rastA[i]);
-        for (int j = 0; j < 2; ++j)
-            ReleaseRaster(&p->rastB[i * 4 + j]);
+namespace s00781d60 {
+struct Vector {
+    float x, y, z;
+    Vector(const Vector& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Pair {
+    float x, y;
+    Pair(float a, float b) : x(a), y(b) {}
+};
+// a texture or a rectangle that is not allocated yet
+struct RectID {
+    int a, b;
+    RectID() : a(-1), b(-1) {}
+};
+// A raster reference that drops its count without destroying the raster.
+struct RasterRef : cAtomicRefPtr {
+    __forceinline void Reset()
+    {
+        char* const raster = (char*)mpObject;
+        if (raster) {
+            mpObject = 0;
+            volatile long* const count = (volatile long*)(raster + 8);
+            _InterlockedDecrement(count);
+            if (_InterlockedExchangeAdd(count, 0) < 1)
+                _InterlockedIncrement(count);
+            else
+                _InterlockedExchangeAdd(count, 0);
+        }
     }
-    return p;
+};
+struct Reference {
+    IRefObj* mp;
+    Reference() : mp(0) {}
+    ~Reference() { if (mp) mp->Release(); }
+};
+struct CountedBase {
+    virtual void Slot0() = 0;
+    int mnRefCount;                 // +0x004
+    CountedBase() : mnRefCount(0) {}
+    ~CountedBase() {}
+};
+struct Listener {
+    virtual void Slot0() = 0;       // vtable at +0x008
+    ~Listener() {}
+};
+struct Settings {
+    char data[0xa4];
+    Settings() { memset(this, 0, sizeof(*this)); }
+};
+struct ShadowWorld : CountedBase, Listener {
+    bool      b0c, b0d, b0e;        // +0x00c
+    void*     p10;                  // +0x010
+    int       u14;                  // +0x014
+    Reference p18;                  // +0x018
+    Vec12Obj  vec1c;                // +0x01c
+    int       u28[2];               // +0x028
+    E36Vec    e30;                  // +0x030
+    int       u3c[2];               // +0x03c
+    Settings  mSettings;            // +0x044
+    int       ue8;                  // +0x0e8
+    RectID    uec;                  // +0x0ec
+    cAtomicRefPtr mShadowMaps[2];              // +0x0f4
+    RectID        mShadowMapRectIDs[2];        // +0x0fc
+    cAtomicRefPtr mShadowBasisMaps[2][4];      // +0x10c
+    RectID        mShadowBasisMapRectIDs[2][4];// +0x12c
+    Vector    v16c, v178, v184, v190, v19c;    // +0x16c
+    float     f1a8, f1ac;           // +0x1a8
+    Vector    v1b0;                 // +0x1b0
+    Reference p1bc;                 // +0x1bc
+    int       u1c0;                 // +0x1c0
+    bool      b1c4;                 // +0x1c4
+    Pair      f1c8;                 // +0x1c8
+    Pair      f1d0;                 // +0x1d0
+    float     f1d8;                 // +0x1d8
+    int n1dc; const float* p1e0;    // +0x1dc, five counted lists of numbers
+    int n1e4; const float* p1e8;
+    int n1ec; const float* p1f0;
+    int n1f4; const float* p1f8;
+    int n1fc; const float* p200;
+    Pair      f204;                 // +0x204
+    float     f20c, f210, f214, f218, f21c;    // +0x20c
+    int       u220, u224;           // +0x220
+    ShadowWorld();
+    virtual void Slot0();
+};
+}
+
+// @ 0x00781d60
+s00781d60::ShadowWorld::ShadowWorld()
+    : b0c(false), b0d(false), b0e(false), p10(0), ue8(0)
+    , v16c(*(const Vector*)gDefaultDirection), v178(*(const Vector*)gDefaultDirection), v184(*(const Vector*)gModelZeroVector)
+    , v190(*(const Vector*)gDefaultDirection), v19c(*(const Vector*)gModelZeroVector)
+    , f1a8(2.0f), f1ac(1.0f), v1b0(*(const Vector*)gModelZeroVector), u1c0(0), b1c4(false)
+    , f1c8(5.0f, 100.0f), f1d0(0.0f, 0.0f), f1d8(0.0f)
+    , n1dc(2), p1e0((const float*)g_140e8fc), n1e4(2), p1e8((const float*)g_140e904), n1ec(1), p1f0((const float*)g_140e90c)
+    , n1f4(1), p1f8((const float*)g_140e910), n1fc(1), p200((const float*)g_140e914)
+    , f204(-2.0f, 1.0f), f20c(-1.0f), f210(1.0f), f214(0.1f), f218(1.0f), f21c(0.0f), u220(1), u224(0)
+{
+    for (int i = 0; i < 2; ++i) {
+        ((RasterRef&)mShadowMaps[i]).Reset();
+        for (int j = 0; j < 2; ++j)
+            ((RasterRef&)mShadowBasisMaps[i][j]).Reset();
+    }
 }
 
 // @ 0x007821b0
@@ -754,35 +718,15 @@ extern "C" void __fastcall FUN_00782b00(char* self, int edx_unused)
 }
 
 // @ 0x00782bb0
+// n! as a float: a table up to 12!, multiplied up from there.
 float FUN_00782bb0(int n)
 {
-    float f;
-    if (n < 0xd) {
-        int v = gFactorials[n];
-        double d = (double)v;                 // x87 fild keeps the extended result the original returns
-        if (v < 0)
-            d += (double)g_13f4fd0;
-        return (float)d;
-    }
-    f = (float)gFactorials[12];
-    if (gFactorials[12] < 0)
-        f = f + g_13f4fd0;
-    if (7 < n - 0xc) {
-        int i = n - 2;
-        do {
-            int a = i + 1, b = i, c = i - 1, d = i - 2, e = i - 3, gg = i - 4, h = i - 5;
-            f = (float)n * f;
-            n -= 8;
-            i -= 8;
-            f = f * (float)a; f = f * (float)b; f = f * (float)c; f = f * (float)d;
-            f = f * (float)e; f = f * (float)gg; f = f * (float)h;
-        } while (0x13 < n);
-    }
-    while (0xc < n) {
-        f = (float)n * f;
-        n -= 1;
-    }
-    return f;
+    if (n < 13)
+        return (float)gFactorials[n];
+    float result = (float)gFactorials[12];
+    for (; n >= 13; n--)
+        result *= (float)n;
+    return result;
 }
 
 // @ 0x00782c90
@@ -841,92 +785,44 @@ float FUN_00782d40(int l, int m)
 }
 
 // @ 0x00782db0
-float FUN_00782db0(float lf, int m, float x)
+float FUN_00782db0(int l, int m, float x)
 {
-    union { float f; int i; } lb;
-    lb.f = lf;
-    int l = lb.i;
-
-    float f13 = 1.0f;
-    volatile float f16 = 1.0f;
-    volatile float acc;
-    float local = 1.0f;
-    if (0 < m) {
-        int i = 1;
-        float f12 = (float)sqrt((double)((1.0f - x) * (x + 1.0f)));
-        if (7 < m) {
-            unsigned n = (unsigned)m >> 3;
-            i = (int)(n * 8 + 1);
-            do {
-                n = n - 1;
-                float cf = f13;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                f13 = cf;
-            } while (n != 0);
+    float pmm = 1.0f;
+    if (m > 0)
+    {
+        float somx2 = sqrtf((1.0f - x) * (1.0f + x));
+        float fact = 1.0f;
+        for (int i = 1; i <= m; i++)
+        {
+            pmm *= (-fact) * somx2;
+            fact += 2.0f;
         }
-        if (i <= m) {
-            int k = (m - i) + 1;
-            do {
-                k = k - 1;
-                acc = -f13; acc = acc * f12; acc = acc * f16; f16 = acc;
-                f13 = f13 + 2.0f;
-            } while (k != 0);
-        }
-        local = f16;
     }
     if (l == m)
-        return local;
-    float A0 = (float)(m * 2 + 1);
-    acc = A0 * local; acc = acc * x;
-    float prev1 = acc;
+        return pmm;
+    float pmmp1 = x * (float)(2 * m + 1) * pmm;
     if (l == m + 1)
-        return prev1;
-    float result = 0.0f;
-    int i = m + 2;
-    if (i <= l) {
-        float prev2 = local;
-        while (i <= l) {
-            float A = (float)(i * 2 - 1);
-            acc = A * prev1; acc = acc * x;
-            float B = (float)(i + m - 1);
-            float bp = B * prev2;
-            acc = acc - bp;
-            acc = acc / (float)(i - m);
-            prev2 = prev1;
-            prev1 = acc;
-            result = acc;
-            i = i + 1;
-        }
+        return pmmp1;
+    float pll = 0.0f;
+    for (int ll = m + 2; ll <= l; ++ll)
+    {
+        pll = ((2 * ll - 1) * x * pmmp1 - (ll + m - 1) * pmm) / (ll - m);
+        pmm = pmmp1;
+        pmmp1 = pll;
     }
-    return result;
+    return pll;
 }
 
 // @ 0x00783130
-float FUN_00783130(float theta, unsigned m, float phi, float extra)
+float FUN_00783130(int l, unsigned m, float phi, float extra)
 {
     if ((gSqrt2Initialized & 1) == 0) {
         gSqrt2Initialized |= 1;
         gSqrt2 = (float)sqrt(2.0);
     }
-    int l = *(int*)&theta;
     int mi = (int)m;
     int mm = abs(mi);
-    float a = ((float(*)(int, int, float))FUN_00782db0)(l, mm, (float)cos((double)phi));
+    float a = FUN_00782db0(l, mm, (float)cos((double)phi));
     float b = FUN_00782d40(l, mm) * a;
     extra = g_153ae10 + extra;
     if (mi != 0) {

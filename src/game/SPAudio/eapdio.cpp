@@ -176,30 +176,28 @@ struct t_outlet_ { char pad[8]; t_outconnect_* o_connections; };
 
 struct t_object_ { char pad[0x2c]; t_outlet_* mpOutlet; };
 
-extern "C" int g_167545c;
+extern "C" int gOutletCount;       // 0x0167545c
 
 
 // @ 0x00a616c0
-extern "C" void __cdecl FUN_00a616c0(t_object_* x, float f)
+namespace Eapd {
+void voutlet_float(TX* x, float f)
 {
-    t_outlet_* o = x->mpOutlet;
-    if (++g_167545c < 1000) {
+    t_outlet_* o = ((t_object_*)x)->mpOutlet;
+    if (++gOutletCount < 1000) {
         for (t_outconnect_* oc = o->o_connections; oc; oc = oc->oc_next) {
             EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)oc->oc_to, f);
         }
     }
-    --g_167545c;
+    --gOutletCount;
 }
+}  // namespace Eapd
 
 // @ 0x00a617b0
 int ENGINE_get_destroy_function(Obj_s00a6_17b0* p)
 {
     return p->mField2c;
 }
-
-namespace Eapd {
-void voutlet_float(TX* x, float f);                                   // 0x00a616c0
-}  // namespace Eapd
 
 // @ 0x00a617c0
 namespace Eapd {

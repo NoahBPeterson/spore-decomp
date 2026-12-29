@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00e89eb0  77  sound-map entry removal: find/end-node compare, lookup, FUN_00572020 dispatch and erase all reproduce, but the frame is 0x10 instead of 0x08 (the erase return slot is not coalesced with the iterator local) and the node stays on the stack instead of in edi (96 vs 97 B); equiv WEAK (228 valid inputs, 52.8% coverage)
 00e89f80  1135  cCulturalTargetView::HandleSimulationUpdate: state test, sound-map maintenance, crowd-effect creation/teardown, RecordEvent4 pair and the final XformMsg/planet-orientation message all reproduce semantically, but register allocation and basic-block layout differ throughout (1346 vs 1377 B); equiv WEAK (25 valid inputs, 22.3% coverage, no behavioural mismatch)

@@ -160,7 +160,9 @@ extern const char g_str_LightSize[] = "ArgScript/LightSize";         // 0x014589
 extern const char g_str_LightSpotWidth[] = "ArgScript/LightSpotWidth";    // 0x01458900
 extern const char g_str_LightEffect[] = "ArgScript/LightEffect";       // 0x014589a0
 extern const char g_str_GroupLight[] = "ArgScript/GroupLight";        // 0x01458988
-extern const char g_str_ambient[];           // 0x01565248 (table->name)
+struct LightTypeName { const char* mpName; int mType; };
+LightTypeName g_str_ambient[] = {            // 0x01565248
+    { "ambient", 0 }, { "dir", 1 }, { "directional", 1 }, { "point", 2 }, { "spot", 3 }, { "area", 4 }, { 0, 0 } };
 extern const char g_str_penumbra[] = "penumbra";          // 0x014589b8
 extern const char g_str_Swarm[] = "Swarm";             // 0x013f1fdc
 extern void* g_vtbl_LightType;      // 0x01458870
@@ -204,7 +206,6 @@ struct FVec5 {                       // 5-word eastl::vector<float>
     float* mpEnd;
     float* mpCapacity;
     int mAllocator[2];
-    void assign(const FVec5& src);                       // 0x50d4e0
     void reserve(int n, const int* alloc);               // 0x4aa350
     float* insert_end(float* first, unsigned int n);     // 0x11e0744
     __forceinline void copy_construct(const FVec5& src)
@@ -281,6 +282,7 @@ struct FloatVec {
     const char* mpName;
     int mpExtra;
     void DoInsertValue(float* pos, const float& v);   // 0x00455660 (ret 8)
+    FloatVec& operator=(const FloatVec& src);         // 0x0050d4e0
     bool empty() const { return mpBegin == mpEnd; }
     void push_back(const float& v)
     {
@@ -387,14 +389,8 @@ struct DescInstaller {
 // ---- items of slice s00a987c0 end
 
 // ---- local stand-ins for the unnamed retail callees of the byte-exact s00a987c0 / s00a98b00 bodies
-extern "C" unsigned char g_01565230[];                        // 0x01565230 (light command record table)
-extern "C" unsigned char g_01565234[];                        // 0x01565234
-extern "C" unsigned char g_01565238[];                        // 0x01565238
-extern "C" unsigned char g_0156523c[];                        // 0x0156523c
-extern "C" unsigned char g_01565240[];                        // 0x01565240
-extern "C" unsigned char g_01565244[];                        // 0x01565244
 struct C_0083c780_s00a987c0 { void FUN_0083c780(unsigned int, unsigned int); }; // 0x0083c780
-struct C_00fd9450_s00a987c0 { void FUN_00fd9450(unsigned int); };               // 0x00fd9450
+namespace EA { namespace Text { class Font { public: virtual void SetUserData(void* p); }; } }   // 0x00fd9450
 struct il2c_vc0_s00a987c0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(int, int);
@@ -498,11 +494,11 @@ struct Vector_00a98670 {
     void* mAllocator[2];
     Vector_00a98670() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
-} struct Fields_00a98670 {
+} struct AppPropsFields {
     char mFields[0x30];
-    Fields_00a98670();   // 0x0083cdd0
+    AppPropsFields();   // 0x0083cdd0
     virtual void Slot0();
-}; namespace ArgScript { using ::Fields_00a98670;
+}; namespace ArgScript {
 struct Target_00a98670 {
     virtual int AddRef();
     virtual int Release();
@@ -540,7 +536,7 @@ struct LightDescription_00a98670 : Count_00a98670 {
           mf8c(0.0f) {}
     virtual void Slot0();
 };
-struct LightEffect_00a98670 : Fields_00a98670 {
+struct LightEffect_00a98670 : AppPropsFields {
     unsigned mnId;                    // +0x34
     LightDescription_00a98670 mDescription;   // +0x38
     EmptyString_00a98670 mName;              // +0x90
@@ -642,7 +638,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     ((C_0083c780_s00a987c0*)(t1007))->FUN_0083c780((unsigned int)(t1006), (unsigned int)(t1003));
     t1011 = (int)(t1002 + (int)52);
     t1012 = (int)(t1002);
-    ((C_00fd9450_s00a987c0*)(t1012))->FUN_00fd9450((unsigned int)(t1011));
+    ((EA::Text::Font*)(t1012))->Font::SetUserData((void*)(t1011));
     t1018 = (int)operator new[](16, g_str_LightType, 0, 0, 0, 0);
     t1019 = (int)(t1018);
     if (t1019 != (int)0) {
@@ -652,7 +648,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1019 = (int)((int)0);
     }
-    t1025 = (int)((int)(*(int*)g_01565230));
+    t1025 = (int)((int)(gLightScriptKeywords[1]));
     t1027 = (int)(t1002);
     ((il2c_vc0_s00a987c0*)(t1027))->s6((int)(t1025), (int)(t1019));
     t1033 = (int)operator new[](16, g_str_LightLife, 0, 0, 0, 0);
@@ -664,7 +660,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1034 = (int)((int)0);
     }
-    t1039 = (int)((int)(*(int*)g_01565234));
+    t1039 = (int)((int)(gLightScriptKeywords[2]));
     t1042 = (int)(t1002);
     ((il2c_vc1_s00a987c0*)(t1042))->s6((int)(t1039), (int)(t1034));
     t1048 = (int)operator new[](16, g_str_LightColor, 0, 0, 0, 0);
@@ -676,7 +672,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1049 = (int)((int)0);
     }
-    t1054 = (int)((int)(*(int*)g_01565238));
+    t1054 = (int)((int)(gLightScriptKeywords[3]));
     t1057 = (int)(t1002);
     ((il2c_vc2_s00a987c0*)(t1057))->s6((int)(t1054), (int)(t1049));
     t1063 = (int)operator new[](16, g_str_LightStrength, 0, 0, 0, 0);
@@ -688,7 +684,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1064 = (int)((int)0);
     }
-    t1069 = (int)((int)(*(int*)g_0156523c));
+    t1069 = (int)((int)(gLightScriptKeywords[4]));
     t1072 = (int)(t1002);
     ((il2c_vc3_s00a987c0*)(t1072))->s6((int)(t1069), (int)(t1064));
     t1078 = (int)operator new[](16, g_str_LightSize, 0, 0, 0, 0);
@@ -700,7 +696,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1079 = (int)((int)0);
     }
-    t1084 = (int)((int)(*(int*)g_01565240));
+    t1084 = (int)((int)(gLightScriptKeywords[5]));
     t1087 = (int)(t1002);
     ((il2c_vc4_s00a987c0*)(t1087))->s6((int)(t1084), (int)(t1079));
     t1093 = (int)operator new[](16, g_str_LightSpotWidth, 0, 0, 0, 0);
@@ -712,7 +708,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1094 = (int)((int)0);
     }
-    t1099 = (int)((int)(*(int*)g_01565244));
+    t1099 = (int)((int)(gLightScriptKeywords[6]));
     t1102 = (int)(t1002);
     ((il2c_vc5_s00a987c0*)(t1102))->s6((int)(t1099), (int)(t1094));
     return;
@@ -831,77 +827,186 @@ extern "C" int __fastcall FUN_00a98b00(char* self, int edx_unused, int a4)
     return (int)(t1018);
 }
 
+struct il2c_vc0_s00a98bc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+struct C_00455660_s00a98bc0 { void FUN_00455660(unsigned int, unsigned int); };
 // @ 0x00a98bc0
 void ArgCommand::ExecuteLife(void* argsRaw)
 {
-    EA::ArgScript::cArguments* args = (EA::ArgScript::cArguments*)argsRaw;
-    int n = 0;
-    const char** a = (const char **)(args->MainArguments(&n, 1, 0x7fffffff));
-    unsigned char* sub = (unsigned char*)p0c;
-
-    FloatVec* v = (FloatVec*)(sub + 0x30);
-    float* begin = v->mpBegin;
-    float* end   = v->mpEnd;
-    VecClear3(begin, end, 0);
-    v->mpEnd = v->mpEnd - (end - begin);
-
-    for (int i = 0; i < n; ++i) {
-        float f = ((IVtParser2*)p04)->ParseScalar(a[i]);
-        v->push_back(f);
+    char* il2c_e0;
+    int v_l8[2];
+    int t1006 = (int)this;
+    int t1007 = (int)(*(int*)&(*(float*)&argsRaw));
+    int t1008 = (int)((EA::ArgScript::cArguments*)t1007)->MainArguments((int *)((int)&v_l8), 1, 2147483647);
+    int t1014 = (*(int*)&p0c) + 48;
+    il2c_e0 = (char*)t1014 + 0;
+    int t1012 = *(int*)(il2c_e0 + 4);
+    int t1013 = *(int*)il2c_e0;
+    int t1016 = *(int*)((char*)t1014 + 4) - t1012;
+    (v_l8[1]) = t1008;
+    memcpy((void*)t1013, (const void*)t1012, t1016);
+    int t1022 = -((t1012 - t1013) >> 2);
+    int t1023 = t1022 + t1022;
+    *(int*)((char*)t1014 + 4) += (t1023 + t1023);
+    int t1025 = (v_l8[0]);
+    int t1026 = 0;
+    if (t1025 > 0) {
+        do {
+            *(float*)&((*(float*)&argsRaw)) = (float)((float)((il2c_vc0_s00a98bc0*)(*(int*)&p04))->s38((int)((int)(*(int*)((char*)(v_l8[1]) + t1026*4)))));
+            int t1037 = (*(int*)&p0c) + 48;
+            int t1036 = *(int*)((char*)t1037 + 4);
+            if ((unsigned int)t1036 < (unsigned int)*(int*)((char*)t1037 + 8)) {
+                *(int*)((char*)t1037 + 4) = (t1036 + 4);
+                if (t1036 != 0) {
+                    *(float*)t1036 = (float)(float)((*(float*)&argsRaw));
+                }
+            } else {
+                ((C_00455660_s00a98bc0*)t1037)->FUN_00455660(t1036, (unsigned int)((int)((int)&(*(float*)&argsRaw))));
+            }
+            t1025 = (v_l8[0]);
+            t1026 = t1026 + 1;
+        } while (t1026 < t1025);
     }
-
-    unsigned int* flags = (unsigned int*)((unsigned char*)p0c + 0xc);
-    if (n > 0) *flags |= 2;
-    else       *flags &= ~2u;
+    int t1045 = (*(int*)&p0c) + 12;
+    if (t1025 > 0) {
+        *(int*)t1045 |= 2;
+        return;
+    }
+    *(int*)t1045 &= (-3);
 }
 
+struct il2c_vc0_s00a98c90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+struct C_00455660_s00a98c90 { void FUN_00455660(unsigned int, unsigned int); };
+struct C_00838020_s00a98c90 { int FUN_00838020(unsigned int, unsigned int, unsigned int); };
 // @ 0x00a98c90
 void ArgCommand::ExecuteColor(void* argsRaw)
 {
-    EA::ArgScript::cArguments* args = (EA::ArgScript::cArguments*)argsRaw;
-    int n = 0;
-    const char** a = (const char **)(args->MainArguments(&n, 1, 0x7fffffff));
-    unsigned char* sub = (unsigned char*)p0c;
-
-    FloatVec* v = (FloatVec*)(sub + 0x44);
-    float* begin = v->mpBegin;
-    float* end   = v->mpEnd;
-    VecClear3(begin, end, 0);
-    v->mpEnd = v->mpEnd - (end - begin);
-
-    for (int i = 0; i < n; ++i) {
-        float f = ((IVtParser2*)p04)->ParseScalar(a[i]);
-        v->push_back(f);
+    char* il2c_e0;
+    int v_l8[2];
+    int t1006 = (int)this;
+    int t1007 = (int)(*(int*)&(*(float*)&argsRaw));
+    int t1008 = (int)((EA::ArgScript::cArguments*)((C_00838020_s00a98c90*)t1007))->MainArguments((int *)((int)&v_l8), 1, 2147483647);
+    int t1014 = (*(int*)&p0c) + 68;
+    il2c_e0 = (char*)t1014 + 0;
+    int t1012 = *(int*)(il2c_e0 + 4);
+    int t1013 = *(int*)il2c_e0;
+    int t1016 = *(int*)((char*)t1014 + 4) - t1012;
+    (v_l8[1]) = t1008;
+    memcpy((void*)t1013, (const void*)t1012, t1016);
+    int t1022 = -((t1012 - t1013) >> 2);
+    int t1023 = t1022 + t1022;
+    *(int*)((char*)t1014 + 4) += (t1023 + t1023);
+    int t1025 = (v_l8[0]);
+    int t1026 = 0;
+    if (t1025 > 0) {
+        do {
+            *(float*)&((*(float*)&argsRaw)) = (float)((float)((il2c_vc0_s00a98c90*)(*(int*)&p04))->s38((int)((int)(*(int*)((char*)(v_l8[1]) + t1026*4)))));
+            int t1037 = (*(int*)&p0c) + 68;
+            int t1036 = *(int*)((char*)t1037 + 4);
+            if ((unsigned int)t1036 < (unsigned int)*(int*)((char*)t1037 + 8)) {
+                *(int*)((char*)t1037 + 4) = (t1036 + 4);
+                if (t1036 != 0) {
+                    *(float*)t1036 = (float)(float)((*(float*)&argsRaw));
+                }
+            } else {
+                ((C_00455660_s00a98c90*)t1037)->FUN_00455660(t1036, (unsigned int)((int)((int)&(*(float*)&argsRaw))));
+            }
+            t1025 = (v_l8[0]);
+            t1026 = t1026 + 1;
+        } while (t1026 < t1025);
     }
-
-    unsigned int* flags = (unsigned int*)((unsigned char*)p0c + 0xc);
-    if (n > 0) *flags |= 4;
-    else       *flags &= ~4u;
+    int t1045 = (*(int*)&p0c) + 12;
+    if (t1025 > 0) {
+        *(int*)t1045 |= 4;
+        return;
+    }
+    *(int*)t1045 &= (-5);
 }
 
+struct il2c_vc0_s00a98d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+struct il2c_vc1_s00a98d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+extern "C" unsigned char g_014589b8[];
+struct C_00455660_s00a98d60 { void FUN_00455660(unsigned int, unsigned int); };
+struct C_00838020_s00a98d60 { int FUN_00838020(unsigned int, unsigned int, unsigned int); };
 // @ 0x00a98d60
 void ArgCommand::ExecuteSpotWidth(void* argsRaw)
 {
-    EA::ArgScript::cArguments* args = (EA::ArgScript::cArguments*)argsRaw;
-    int n = 0;
-    const char** a = (const char **)(args->MainArguments(&n, 1, 0x7fffffff));
-    unsigned char* sub = (unsigned char*)p0c;
-
-    FloatVec* v = (FloatVec*)(sub + 0x44);
-    float* begin = v->mpBegin;
-    float* end   = v->mpEnd;
-    VecClear3(begin, end, 0);
-    v->mpEnd = v->mpEnd - (end - begin);
-
-    for (int i = 0; i < n; ++i) {
-        float f = ((IVtParser2*)p04)->ParseScalar(a[i]);
-        v->push_back(f);
+    char* il2c_e0;
+    int v_l8[2];
+    float t11;
+    float t1038;
+    float t24;
+    int t1006 = (int)this;
+    int t1008 = (int)((EA::ArgScript::cArguments*)((C_00838020_s00a98d60*)argsRaw))->MainArguments((int *)(((int)((int)&v_l8))), 1, 2147483647);
+    int t1014 = (int)p0c + 68;
+    il2c_e0 = (char*)t1014 + 0;
+    int t1012 = *(int*)(il2c_e0 + 4);
+    int t1013 = *(int*)il2c_e0;
+    int t1016 = *(int*)((char*)t1014 + 4) - t1012;
+    (v_l8[1]) = t1008;
+    memcpy((void*)t1013, (const void*)t1012, t1016);
+    int t1022 = -((int)(((int)(t1012 - t1013)) >> 2));
+    int t1023 = t1022 + t1022;
+    *(int*)((char*)t1014 + 4) += ((int)(t1023 + t1023));
+    int t1025 = 0;
+    if ((v_l8[0]) > t1025) {
+        do {
+            float v_l12 = (float)((float)((il2c_vc0_s00a98d60*)p04)->s38((int)(((int)(*(int*)((char*)(((int)((v_l8[1])))) + t1025*4))))));
+            int t1036 = (int)p0c + 68;
+            int t1035 = *(int*)((char*)t1036 + 4);
+            if ((unsigned int)t1035 < (unsigned int)*(int*)((char*)t1036 + 8)) {
+                *(int*)((char*)t1036 + 4) = (int)(((int)(t1035 + 4)));
+                if (t1035 != 0) {
+                    *(float*)t1035 = (float)(((float)v_l12));
+                }
+            } else {
+                ((C_00455660_s00a98d60*)t1036)->FUN_00455660(t1035, (unsigned int)(((int)((int)&v_l12))));
+            }
+            t1025 = t1025 + 1;
+        } while (t1025 < (v_l8[0]));
     }
-
-    const char** opt = (const char **)(args->OptionArguments(g_str_penumbra, 1));
-    if (opt) {
-        float f = ((IVtParser2*)p04)->ParseScalar(opt[0]);
-        *(float*)((unsigned char*)p0c + 0x58) = f;
+    int t1044 = (int)((EA::ArgScript::cArguments*)argsRaw)->OptionArguments((char const *)g_014589b8, 1);
+    if (t1044 != 0) {
+        *(float*)((char*)p0c + 88) = (float)((float)((il2c_vc1_s00a98d60*)p04)->s38((int)(((int)(*(int*)t1044)))));
     }
 }
 
@@ -913,8 +1018,8 @@ LightEffectSub& LightEffectSub::operator=(const LightEffectSub& src)
     f10 = src.f10;
     s14 = src.s14;
     ((::Vec0C*)&v18a)->Assign((Vec0C const*)&(*(const Vec0C5*)&src.v18a));
-    v2c.assign(src.v2c);
-    v40.assign(src.v40);
+    *(FloatVec*)&v2c = *(const FloatVec*)&src.v2c;
+    *(FloatVec*)&v40 = *(const FloatVec*)&src.v40;
     f54 = src.f54;
     return *this;
 }

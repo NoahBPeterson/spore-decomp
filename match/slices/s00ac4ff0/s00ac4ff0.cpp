@@ -194,9 +194,6 @@ extern uint    gNodeVisits;             // 0x0167a224  number of expand steps pe
 extern uint    gMaxQueueSize;           // 0x0167a228  high-water mark of the open list
 extern uint8_t gAbortSearch;            // 0x01565b14  set by the caller to abandon the search
 
-static inline float BitsToFloat(uint bits) { float f; *(uint*)&f = bits; return f; }
-static inline uint  FloatToBits(float f) { return *(uint*)&f; }
-
 // 0x016c8b44: allocation tracker that hands block-sized buffers back to the shared pool.
 struct cLocalLightInfo {
     void Release(int pBlock);           // 0x009276c0 (thiscall, pops 4)
@@ -215,7 +212,7 @@ struct PenaltyCounter {                 // hashed visit counts per cell (see 0x0
     void* mpNodes;                      // +0x04
     uint  mnBucketCount;                // +0x08
     uint  mnSize;                       // +0x0c
-    int  Count(const float* pKey);      // 0x00ac3ef0 (thiscall, pops 4)
+    uint Count(const uint* pKey);       // 0x00ac3ef0 (thiscall, pops 4)
     void DoFreeNodes(void* pNodes, uint nBuckets);     // 0x006b6570 (thiscall, pops 8)
     void FreeAll() {                    // the counter's destructor: drop the buckets and the nodes
         DoFreeNodes(mpNodes, mnBucketCount);
@@ -232,16 +229,33 @@ struct cGonzagoSubsystemBase {          // SP::cGonzagoSubsystem (0x1c bytes, tw
     void Destroy();                     // 0x00b5b9a0 (thiscall) -- the subsystem's destructor
 };
 
+// One cell of the cube map packed in a word: x and y on the face, a visited bit, then the face.
+union CellWord {
+    uint mBits;
+    struct {
+        uint x : 8;
+        uint y : 8;
+        uint mbVisited : 1;
+        uint mFace : 15;
+    };
+    int Index() const { return (y + mFace * 0x80) * 0x80 + x; }
+    static int IndexOf(uint bits) { return (((bits >> 8) & 0xff) + (bits >> 17) * 0x80) * 0x80 + (unsigned char)bits; }
+};
 struct QueueEntry {                     // one open-list entry: {estimated cost, cell key}
     float mCost;                        // +0x00
-    uint  mKey;                         // +0x04
+    CellWord mKey;                      // +0x04
 };
 struct QueueVec {                       // eastl::vector<QueueEntry, sp_vector_allocator>
     QueueEntry* mpBegin;                // +0x00
     QueueEntry* mpEnd;                  // +0x04
     QueueEntry* mpCapacity;             // +0x08
     int size() const { return (int)(mpEnd - mpBegin); }
-    void DoInsertValue(QueueEntry* pPosition, const QueueEntry& value);   // 0x00b534c0 (thiscall, ret 8)
+    bool empty() const { return mpBegin == mpEnd; }
+    QueueEntry* begin() { return mpBegin; }
+    QueueEntry* end() { return mpEnd; }
+    QueueEntry& front() { return *mpBegin; }
+    void pop_back() { --mpEnd; }
+    __declspec(noalias) void DoInsertValue(QueueEntry* pPosition, const QueueEntry& value);   // 0x00b534c0 (thiscall, ret 8)
     void insert(QueueEntry* pPosition, int nCount, const QueueEntry& value);    // 0x00ac4a60 (thiscall, ret 0xc)
     QueueEntry* erase(QueueEntry* pFirst, QueueEntry* pLast);                  // 0x00d018d0 (thiscall, ret 8)
     void push_back(const QueueEntry& value) {
@@ -255,28 +269,25 @@ struct QueueVec {                       // eastl::vector<QueueEntry, sp_vector_a
             operator_delete__(mpBegin);
     }
 };
-// Binary heap helpers over the open list; the entry being sifted is passed by value and the trailing
-// flag is an int word (the callers hand over a bool, so its upper bytes stay as they were).
-extern void __cdecl HeapFixDown(QueueEntry* pBase, int nChild, int nLast, int nUnused,
-                                float cost, uint key, uint nUnused2);     // 0x00ac2060
-extern void __cdecl HeapFixUp(QueueEntry* pBase, int nChild, int nLast,
-                              float cost, uint key, uint nUnused2);       // 0x006e6d40
-
-struct CellNode {                       // one cell of the search grid
-    uint mKey;                          // +0x00  bit 16 = visited, otherwise the parent's key
-};
-static const uint kVisitedBit      = 0x10000;
-static const uint kNoNeighbourKey  = 0x000e0000;
-static inline int CellIndex(uint key)
+struct CompareCost {};                  // orders the open list, cheapest first
+extern void __cdecl AdjustHeap(QueueEntry* first, int top, int size, int position, QueueEntry value, CompareCost compare);   // 0x00ac2060
+extern void __cdecl PromoteHeap(QueueEntry* first, int top, int position, QueueEntry value, CompareCost compare);            // 0x006e6d40
+// eastl::pop_heap and eastl::push_heap
+static __forceinline void PopHeap(QueueEntry* first, QueueEntry* last, CompareCost compare)
 {
-    return (int)((((key >> 8) & 0xff) + (key >> 17) * 0x80) * 0x80 + (key & 0xff));
+    const QueueEntry bottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap(first, 0, (int)(last - first) - 1, 0, bottom, compare);
 }
-extern void __cdecl GetCellNeighbours(uint cellKey, float out[8]);              // 0x00ac12f0
+static __forceinline void PushHeap(QueueEntry* first, QueueEntry* last, CompareCost compare)
+{
+    const QueueEntry bottom(*(last - 1));
+    PromoteHeap(first, 0, (int)(last - first) - 1, bottom, compare);
+}
+static __forceinline const uint& MinCost(const uint& a, const uint& b) { return b < a ? b : a; }
 
-struct Float2 {
-    float x, y;
-    Float2(float ax, float ay) : x(ax), y(ay) {}
-};
+static const uint kNoNeighbourKey  = 0x000e0000;
+extern void __cdecl GetCellNeighbours(CellWord cell, CellWord* out);           // 0x00ac12f0
 
 struct PathFinderCallbacks {            // the current search request (head of cPathFinder::mRequests)
     uint8_t m00[0x1c];                  // +0x00
@@ -284,9 +295,9 @@ struct PathFinderCallbacks {            // the current search request (head of c
     float mBias;                        // +0x28
     float mScale;                       // +0x2c
     uint8_t m30[0x0c];                  // +0x30
-    float (__cdecl *mpfnStepCost)(uint fromKey, uint toKey);                        // +0x3c
+    float (__cdecl *mpfnStepCost)(CellWord from, CellWord to);                      // +0x3c
     uint8_t m40[0x04];                  // +0x40
-    float (__cdecl *mpfnHeuristic)(uint cellKey, void* pParams, Float2 bias);       // +0x44
+    float (__cdecl *mpfnHeuristic)(CellWord cell, void* pParams, float bias, float scale);   // +0x44
 };
 
 struct cSearchVisitor {                 // +0x3c: per-search visitor, freed through 0x00926640
@@ -296,7 +307,7 @@ struct cSearchVisitor {                 // +0x3c: per-search visitor, freed thro
 struct cPathFinder {
     void** mpVtbl0;                     // +0x00
     cGonzagoSubsystemBase mSubsystem;   // +0x04
-    CellNode* mpNodes;                  // +0x20  per-cell keys (bit 16 clear = still open)
+    CellWord* mpNodes;                  // +0x20  per-cell keys (bit 16 clear = still open)
     uint* mpCostBits;                   // +0x24  per-cell best cost, as raw float bit patterns
     QueueVec mOpen;                     // +0x28
     uint8_t mPad34[0x08];               // +0x34
@@ -308,222 +319,64 @@ struct cPathFinder {
     void Drain();                       // 0x00ac4f50 (thiscall)
     ~cPathFinder();                     // 0x00ac5350
 };
-struct cPathManager {                   // pool that owns finder handles (0x00b3d290)
-    void Release(void* pHandle);        // 0x00ac4ef0 (thiscall, pops 4)
-};
-cPathManager* GetPathManager();         // 0x00b3d290 (cdecl)
-
-struct cPathFinderHandle {              // 8-byte handle held by whoever asked for a path
-    void** mpVtbl;                      // +0x00
-    void*  mpFinder;                    // +0x04
-    void Release();                     // 0x00ac5330
-    ~cPathFinderHandle();               // 0x00ac5430
-    void* DestroyAndFree(uint flags);   // 0x00ac5490 (scalar deleting destructor, ret 4)
-};
-
-struct cMessageServer {                 // the global message dispatcher (0x0067dcc0)
-    void** mpVtbl;                      // +0x00
-    void Post(void* pSender, uint msgID, int param) {       // virtual slot +0x2c
-        typedef void (__thiscall *PostFn)(cMessageServer*, void*, uint, int);
-        ((PostFn)mpVtbl[0x2c / 4])(this, pSender, msgID, param);
-    }
-};
-cMessageServer* MessageServer();        // 0x0067dcc0 (cdecl)
-
 // @ 0x00ac4ff0
 // One A* step: closes the cheapest open cell, relaxes the cost of its neighbours and re-parents
 // them. Returns as soon as the open list is exhausted.
 void __fastcall FUN_00ac4ff0(cPathFinder* pFinder)
 {
     ++gNodeVisits;
-    if (gAbortSearch != 0)
+    if (gAbortSearch)
         gAbortSearch = 0;
 
-    PathFinderCallbacks* pCallbacks = (PathFinderCallbacks*)pFinder->mRequests.mpHead;
-    QueueVec* pOpen = &pFinder->mOpen;
-    uint key;
+    PathFinderCallbacks* const pCallbacks = (PathFinderCallbacks*)pFinder->mRequests.mpHead;
+    CellWord key;
     int cell;
-    for (;;) {
-        QueueEntry* pRoot = pOpen->mpBegin;
-        if (pRoot == pOpen->mpEnd)
+    do {
+        if (pFinder->mOpen.empty())
             return;
-        key = pRoot->mKey;
-        cell = CellIndex(key);
+        const uint bits = pFinder->mOpen.front().mKey.mBits;
+        key.mBits = bits;
+        cell = CellWord::IndexOf(bits);
+        PopHeap(pFinder->mOpen.begin(), pFinder->mOpen.end(), CompareCost());
+        pFinder->mOpen.pop_back();
+    } while (pFinder->mpNodes[cell].mbVisited);
 
-        // pop the cheapest entry: move the last one to the root and sift the heap down
-        QueueEntry* pOldEnd = pOpen->mpEnd;
-        float lastCost = pOldEnd[-1].mCost;
-        uint lastKey = pOldEnd[-1].mKey;
-        pOldEnd[-1] = *pRoot;
-        bool bUnused = false;
-        HeapFixDown(pRoot, 0, (int)(pOldEnd - pRoot) - 1, 0, lastCost, lastKey, bUnused);
-        pOpen->mpEnd = pOldEnd - 1;
-        if ((pFinder->mpNodes[cell].mKey & kVisitedBit) == 0)
-            break;
-    }
-
-    // close the cell and relax the cost of its neighbours
-    pFinder->mpNodes[cell].mKey |= kVisitedBit;
-    uint gBits = pFinder->mpCostBits[cell];
-    uint neighbours[8];
-    GetCellNeighbours(key, (float*)neighbours);
+    pFinder->mpNodes[cell].mbVisited = 1;
+    uint cost = pFinder->mpCostBits[cell];
+    CellWord neighbours[8];
+    GetCellNeighbours(key, neighbours);
     int cells[8];
-    for (int i = 0; i < 8; i++) {
-        uint nkey = neighbours[i];
-        if (nkey == kNoNeighbourKey)
+    for (int i = 0; i < 8; ++i) {
+        const CellWord neighbour = neighbours[i];
+        if (neighbour.mBits == kNoNeighbourKey)
             continue;
-        int ncell = CellIndex(nkey);
-        cells[i] = ncell;
-        if ((pFinder->mpNodes[ncell].mKey & kVisitedBit) != 0)
+        const int index = neighbour.Index();
+        cells[i] = index;
+        if (pFinder->mpNodes[index].mbVisited)
             continue;
-        if (pFinder->mpCostBits[ncell] <= gBits)
+        if (pFinder->mpCostBits[index] <= cost)
             continue;
 
-        float stepCost = pCallbacks->mpfnStepCost(key, nkey);
-        if (pFinder->mUsePenalty != 0 && stepCost != gRejectValue
-            && pFinder->mPenalty.Count((const float*)&neighbours[i]) != 0)
+        float stepCost = pCallbacks->mpfnStepCost(key, neighbours[i]);
+        if (pFinder->mUsePenalty && stepCost != gRejectValue && pFinder->mPenalty.Count(&neighbours[i].mBits))
             stepCost *= 4.0f;
-        float newCost = BitsToFloat(gBits) + stepCost;
+        float newCost = *(float*)&cost + stepCost;
         if (i > 3) {
-            // the first four neighbours are in the cell's own row: keep the cost at least as high
-            // as the cheaper of its two already-relaxed predecessors
-            float a = BitsToFloat(pFinder->mpCostBits[cells[(i + 1) & 3]]);
-            float b = BitsToFloat(pFinder->mpCostBits[cells[i & 3]]);
-            float minCost = (FloatToBits(a) < FloatToBits(b)) ? a : b;
-            if (newCost < minCost)
-                newCost = minCost;
+            // a diagonal neighbour costs at least as much as the cheaper of the two cells beside it
+            uint sideCost = MinCost(pFinder->mpCostBits[cells[i & 3]], pFinder->mpCostBits[cells[(i + 1) & 3]]);
+            if (*(float*)&sideCost > newCost)
+                newCost = *(float*)&sideCost;
         }
-        if (pFinder->mpCostBits[ncell] <= FloatToBits(newCost)) {
-            pFinder->mpCostBits[ncell] = FloatToBits(newCost);
-            pFinder->mpNodes[ncell].mKey = key;
-            float total = pCallbacks->mpfnHeuristic(
-                    nkey, pCallbacks->mParams, Float2(pCallbacks->mBias, pCallbacks->mScale))
-                + newCost;
+        if (pFinder->mpCostBits[index] > *(uint*)&newCost) {
+            pFinder->mpCostBits[index] = *(uint*)&newCost;
+            pFinder->mpNodes[index] = key;
             QueueEntry entry;
-            entry.mCost = total;
-            entry.mKey = nkey;
+            entry.mCost = pCallbacks->mpfnHeuristic(neighbours[i], pCallbacks->mParams, pCallbacks->mBias, pCallbacks->mScale) + newCost;
+            entry.mKey = neighbour;
             pFinder->mOpen.push_back(entry);
-            QueueEntry* pEnd = pFinder->mOpen.mpEnd;
-            bool bUnused2 = false;
-            HeapFixUp(pFinder->mOpen.mpBegin, 0, (int)(pEnd - pFinder->mOpen.mpBegin) - 1,
-                      pEnd[-1].mCost, pEnd[-1].mKey, bUnused2);
+            PushHeap(pFinder->mOpen.begin(), pFinder->mOpen.end(), CompareCost());
         }
     }
-    if (gMaxQueueSize < (uint)pFinder->mOpen.size())
+    if ((uint)pFinder->mOpen.size() > gMaxQueueSize)
         gMaxQueueSize = pFinder->mOpen.size();
-}
-
-// Eastl vector element used by the resize() instantiation at 0x00ac52d0.
-struct GlyphInfo {
-    int mnGlyph;                        // +0x00
-    int mnFlags;                        // +0x04
-};
-struct GlyphVec {                       // eastl::vector<Text::GlyphInfo>
-    GlyphInfo* mpBegin;                 // +0x00
-    GlyphInfo* mpEnd;                   // +0x04
-    GlyphInfo* mpCapacity;              // +0x08
-    int size() const { return (int)(mpEnd - mpBegin); }
-    void insert(GlyphInfo* pPosition, int nCount, const GlyphInfo& value);     // 0x00ac4a60 (thiscall, ret 0xc)
-    GlyphInfo* erase(GlyphInfo* pFirst, GlyphInfo* pLast);                     // 0x00d018d0 (thiscall, ret 8)
-    void resize(uint n);                                                       // 0x00ac52d0 (thiscall, ret 4)
-};
-
-// @ 0x00ac52d0
-void GlyphVec::resize(uint n)
-{
-    if (n > (uint)size()) {
-        GlyphInfo value = {0, 0};
-        insert(mpEnd, (int)(n - (uint)size()), value);
-    } else {
-        erase(mpBegin + n, mpEnd);
-    }
-}
-
-// @ 0x00ac5330
-// Hands the finder back to the pool when the handle still owns one.
-void __fastcall FUN_00ac5330(cPathFinderHandle* pHandle)
-{
-    cPathManager* pManager = GetPathManager();
-    if (pHandle->mpFinder != 0 && pManager != 0)
-        pManager->Release(pHandle);
-}
-
-// @ 0x00ac5350
-cPathFinder::~cPathFinder()
-{
-    mpVtbl0 = (void**)g_1459e60;
-    mSubsystem.mpVtbl = (void**)g_1459e70;
-    mSubsystem.mpVtbl04 = (void**)g_1459e5c;
-    Drain();
-    cSearchVisitor* pVisitor = mpVisitor;
-    if (pVisitor != 0) {
-        pVisitor->Destroy();
-        operator_delete__(pVisitor);
-    }
-    gBlockPool->Release((int)mpCostBits);
-    gBlockPool->Release((int)mpNodes);
-    mPenalty.FreeAll();
-    mRequests.Destroy();
-    mOpen.FreeStorage();
-    mSubsystem.Destroy();
-    mpVtbl0 = (void**)g_13eb394;       // PaintSystem vtable
-}
-
-// @ 0x00ac5400
-// Request teardown (this is the cPathFinder's second base): drop the open list and tell the message
-// server that the search is over (0x1a0219e, 0xffffd8f1 = "path finding aborted").
-void __fastcall FUN_00ac5400(uint8_t* pRequestBase)
-{
-    cPathFinder* pFinder = (cPathFinder*)(pRequestBase - 4);
-    pFinder->Drain();
-    MessageServer()->Post(pFinder, 0x01a0219e, 0xffffd8f1);
-}
-
-// @ 0x00ac5430
-cPathFinderHandle::~cPathFinderHandle()
-{
-    mpVtbl = (void**)g_1459e50;
-    if (mpFinder != 0) {
-        cPathManager* pManager = GetPathManager();
-        if (mpFinder != 0 && pManager != 0)
-            pManager->Release(this);
-    }
-}
-
-// @ 0x00ac5490
-void* cPathFinderHandle::DestroyAndFree(uint flags)
-{
-    mpVtbl = (void**)g_1459e50;
-    if (mpFinder != 0) {
-        cPathManager* pManager = GetPathManager();
-        if (mpFinder != 0 && pManager != 0)
-            pManager->Release(this);
-    }
-    if ((flags & 1) != 0)
-        operator_delete__(this);
-    return this;
-}
-
-// The scratch vector keeps a leading allocator handle in the retail layout; the inlined
-// constructor only writes the vector's own words and every assign() call forwards the handle.
-struct PointVecScratch {
-    void* mpAllocator;                  // +0x00
-    PointVec mVector;                   // +0x04
-};
-
-// @ 0x00ac54d0
-// Swaps the contents of two point vectors through an inline-storage scratch vector.
-void __cdecl SwapPointVecs(PointVec* a, PointVec* b)
-{
-    PointVecScratch scratch;
-    PointVec& tmp = scratch.mVector;
-    tmp.assign(a->mpBegin, a->mpEnd, scratch.mpAllocator);
-    if (a != b) {
-        a->erase(a->mpBegin, a->mpEnd);
-        a->assign(b->mpBegin, b->mpEnd, scratch.mpAllocator);
-    }
-    if (b != &tmp) {
-        b->erase(b->mpBegin, b->mpEnd);
-        b->assign(tmp.mpBegin, tmp.mpEnd, scratch.mpAllocator);
-    }
 }

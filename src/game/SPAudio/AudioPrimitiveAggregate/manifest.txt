@@ -5,6 +5,7 @@
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?SetModificationSource@PAgg@@QAEXMH@Z  00a16be0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?Destroy@PAgg@@QAEPAXE@Z  00a16ca0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?SetParam@PrimitiveAggregate_s00a3_5d20@Audio@EA@@QAEXMH@Z  00a36990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?vecInsert@S106@@QAEXPAPAX0@Z  00a36ad0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?vecRemove@S106@@QAE_NI@Z  00a36c80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ??1S106Obj@@QAE@XZ  00a36a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?RemoveElement@Agg@@QAE_NPAUIPrimitive@@@Z  00a16b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -13,3 +14,5 @@
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ??0Aggregate_00a36d60@@QAE@H@Z  00a36d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?CalculateAggregate@PrimitiveAggregate_s00a3_5d20@Audio@EA@@QAEMXZ  00a367a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ??0PAggC@@QAE@H@Z  00a16d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?UpdatePrimitives@PAggX_s00a3_6d60@@QAE_NXZ  00a36e10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?PushBack@AggSub_s00a36e80@@QAE_NPAUIPrimitive@@@Z  00a36e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -243,26 +243,6 @@ void RcMap::Release(unsigned key)
 }
 
 // ============================================================================
-// 00a25050: scalar deleting destructor of a resource with a heap array at +0x18
-// ============================================================================
-struct ResBase {
-    int pad[1];
-    virtual void r0();
-    virtual void r1();
-    virtual void r2();
-    virtual ~ResBase() throw() {}
-};
-
-struct ResDerived : ResBase {
-    int  pad2[4];
-    int* mpData;       // +0x18
-    ResDerived();
-    virtual ~ResDerived() throw();
-};
-ResDerived::ResDerived() {}
-ResDerived::~ResDerived() throw() { _ReadWriteBarrier(); if (mpData && mpData[-1]) operator_delete__(mpData); }
-
-// ============================================================================
 // 00a25090 / 00a25190: factories creating a refcounted object and registering it
 // ============================================================================
 struct Factory {

@@ -4,6 +4,7 @@
 // pointers and reference count at +0x00..+0x0b, then the frame map, the job deque and four cursor IDs.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
@@ -12,6 +13,7 @@
 #include <intrin.h>
 #include <new>
 #include "SP/EditorBaseHelpers.h"
+#include "SP/EastlStandIns.h"
 namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
 extern "C" char vtbl_cEditorResource[];
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -199,22 +201,23 @@ struct MessageDeque {
 
 template <class T> inline const T& eastl_max(const T& a, const T& b) { return a > b ? a : b; }
 
-struct WindowPtrStack {
-    WindowOps** mpBegin;
-    WindowOps** mpEnd;
-    WindowOps** mpCapacity;
+// the window stack of Attach: eastl::vector<WindowOps*> (begin, end, capacity, 8-byte allocator slot)
+struct WindowPtrStack : eastl::VectorBase<WindowOps*> {
+    WindowPtrStack() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
 
-    void __thiscall DoInsertValue(WindowOps** pos, WindowOps** value); // 0x00630b30
-    void push_back(WindowOps* value)
+    // noalias: cl keeps mpEnd in a register across the traversal's virtual calls, as retail does
+    __declspec(noalias) void __thiscall DoInsertValue(WindowOps** pos, WindowOps** value); // 0x00630b30
+    void push_back(WindowOps* const& value)
     {
-        WindowOps** p = mpEnd;
-        if (p < mpCapacity) {
-            mpEnd = p + 1;
-            if (p) *p = value;
+        if (mpEnd < mpCapacity) {
+            ::new (mpEnd++) WindowOps*(value);
         } else {
-            DoInsertValue(p, &value);
+            DoInsertValue(mpEnd, const_cast<WindowOps**>(&value));
         }
     }
+    bool empty() const { return mpBegin == mpEnd; }
+    WindowOps*& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
 };
 
 inline cXHTMLFrameSet::FrameMapEntry* cXHTMLFrameSet::FindFrame(uint32_t hash, FrameMapEntry* end)
@@ -462,62 +465,79 @@ EA::UTFWinExtras::WinXHTML* __thiscall cXHTMLFrameSet::GetFrame(const wchar_t* n
         return it->window;
     return 0;
 }
+struct WStr_s0042_92a0;
+struct BasicString;
+namespace EA { eastl::basic_string<char, eastl::allocator> * ConvertToString8(eastl::basic_string<char, eastl::allocator> *, wchar_t const *, unsigned int); }
+struct WStr_s0042_92a0 { WStr_s0042_92a0 * Append(unsigned short const *, unsigned short const *); };
+struct BasicString { BasicString * assign(char const *, char const *); };
 
+extern "C" unsigned char g_013f3da0[];
+extern "C" unsigned char g_014467d8[];
+extern "C" unsigned char g_014467dc[];
+struct URL { static bool ConvertPathToEncodedForm(const char* path, BasicString& out, const char* extra); };   // URL.cpp
 // @ 0x00996da0
 void __cdecl FormParamCallback(const wchar_t* name, const wchar_t* value, void* params)
 {
-    (void)name;
-    (void)value;
-    (void)params;
-    // incomplete
+    if ((int)name != 0) {
+        int t1006 = (int)wcslen((const wchar_t*)(int)name);
+        if (t1006 != 0) {
+            int v_l32[4];
+            int t1009 = *(int*)(char*)params;
+            if (*(unsigned short*)((char*)t1009 + ((((int)(*(int*)((char*)params + 4))) - t1009) >> 1)*2 - 2) != 63) {
+                ((UrlString_s0059_9bb0*)params)->AppendString((wchar_t const *)g_014467dc);
+            }
+            EA::ConvertToString8((eastl::basic_string<char, eastl::allocator> *)(((int)((int)&v_l32))), (wchar_t const *)name, (unsigned int)((unsigned int)wcslen((const wchar_t*)(int)name)));
+            URL::ConvertPathToEncodedForm((const char*)v_l32[0], *(BasicString*)&v_l32, 0);
+            ((SP::string*)params)->sprintf((const char*)g_013f3da0, v_l32[0]);
+            int t1033 = (int)g_014467d8;
+            do {
+                t1033 = t1033 + 2;
+            } while (*(unsigned short*)t1033 != 0);
+            int t18 = ((t1033 - (int)g_014467d8) >> 1) * 2;
+            ((WStr_s0042_92a0*)params)->Append((unsigned short const *)g_014467d8, (unsigned short const *)(((int)(t18 + (int)g_014467d8))));
+            if ((int)value != 0) {
+                int v_l16[4];
+                int t1048 = (int)EA::ConvertToString8((eastl::basic_string<char, eastl::allocator> *)(((int)((int)&v_l16))), (wchar_t const *)value, (unsigned int)((unsigned int)wcslen((const wchar_t*)(int)value)));
+                if (t1048 != ((int)((int)&v_l32))) {
+                    ((BasicString*)&v_l32)->assign((char const *)(((int)(*(int*)t1048))), (char const *)(((int)(*(int*)((char*)t1048 + 4)))));
+                }
+                int t1059 = (v_l16[0]);
+                if ((((int)((v_l16[2]))) - t1059) > 1) {
+                    if (t1059 != 0) {
+                        operator delete[]((void*)t1059);
+                    }
+                }
+                URL::ConvertPathToEncodedForm((const char*)v_l32[0], *(BasicString*)&v_l32, 0);
+                ((SP::string*)params)->sprintf((const char*)g_013f3da0, v_l32[0]);
+            }
+            t1006 = (v_l32[0]);
+            if ((((int)((v_l32[2]))) - t1006) > 1) {
+                if (t1006 != 0) {
+                    operator delete[]((void*)t1006);
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00996f10
-JobDequeIter* JobDeque::erase(JobDequeIter* out, JobDequeIter pos)
+JobDequeIter JobDeque::erase(JobDequeIter position)
 {
-    JobDequeIter next = pos;
-    next.mpCurrent = pos.mpCurrent + 1;
-    if (next.mpCurrent == pos.mpEnd) {
-        next.mpCurrentArrayPtr = pos.mpCurrentArrayPtr + 1;
-        next.mpBegin = *next.mpCurrentArrayPtr;
-        next.mpEnd = next.mpBegin + 16;
-        next.mpCurrent = next.mpBegin;
-    }
-    int idx = (int)((pos.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) * 16)
-            + (int)(mItBegin.mpEnd - mItBegin.mpCurrent)
-            + (int)(pos.mpCurrent - pos.mpBegin) - 16;
-    unsigned size = (unsigned)(((mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr - 1) * 16)
-            + (int)(mItEnd.mpCurrent - mItEnd.mpBegin)
-            + (int)(mItBegin.mpEnd - mItBegin.mpCurrent));
-    if (idx < (int)(size >> 1)) {
-        next.move_backward(&mItBegin, &pos, out);
-        if (mItBegin.mpCurrent + 1 == mItBegin.mpEnd) {
-            if (mItBegin.mpBegin)
-                operator delete[](mItBegin.mpBegin);
-            mItBegin.mpCurrentArrayPtr++;
-            mItBegin.mpBegin = *mItBegin.mpCurrentArrayPtr;
-            mItBegin.mpEnd = mItBegin.mpBegin + 16;
-            mItBegin.mpCurrent = mItBegin.mpBegin;
+    int i;
+    {   // `next` ends here: the returned temporary reuses its stack slot
+        JobDequeIter next(position, JobDequeIter::Increment());
+        i = position - mItBegin;
+        if (i < (int)(size() / 2)) {
+            JobDequeIter::TrivialFlag flag;
+            next.copy_backward(mItBegin, position, flag);
+            pop_front();
         } else {
-            mItBegin.mpCurrent++;
-        }
-    } else {
-        JobDequeIter tmp;
-        pos.move_forward(&tmp, &next, &mItEnd, out);
-        if (mItEnd.mpCurrent == mItEnd.mpBegin) {
-            if (mItEnd.mpBegin)
-                operator delete[](mItEnd.mpBegin);
-            mItEnd.mpCurrentArrayPtr--;
-            mItEnd.mpBegin = *mItEnd.mpCurrentArrayPtr;
-            mItEnd.mpEnd = mItEnd.mpBegin + 16;
-            mItEnd.mpCurrent = mItEnd.mpEnd - 1;
-        } else {
-            mItEnd.mpCurrent--;
+            JobDequeIter::TrivialFlag flag;
+            position.copy(next, mItEnd, flag);
+            pop_back();
         }
     }
-    JobDequeIter t = mItBegin;
-    *out = (t += idx);
-    return out;
+    return mItBegin + i;
 }
 
 static inline void EraseFrameMapRange(FrameMapVector& vec, FrameMapEntry* first, FrameMapEntry* last, FrameMapEntry* end)
@@ -570,8 +590,7 @@ EA::UTFWinExtras::WinXHTML* cXHTMLFrameSet::GetJobInfo(uint32_t jobId, bool* out
         if (cur->mnJobID == jobId) {
             EA::UTFWinExtras::WinXHTML* target = cur->mpTarget;
             *outWasReload = cur->mbWasReload;
-            JobDequeIter res;
-            mJobQueue.erase(&res, JobDequeIter(cur, segBegin, segEnd, arr));
+            mJobQueue.erase(JobDequeIter(cur, segBegin, segEnd, arr));
             return target;
         }
         cur++;
@@ -781,12 +800,10 @@ bool cXHTMLFrameSet::Attach(WindowOps* root, uint32_t id)
 {
     if (root) {
         WindowPtrStack st;
-        st.mpBegin = 0;
-        st.mpEnd = 0;
-        st.mpCapacity = 0;
-        st.DoInsertValue(0, &root);
-        while (st.mpBegin != st.mpEnd) {
-            WindowOps* w = *--st.mpEnd;
+        st.push_back(root);
+        while (!st.empty()) {
+            WindowOps* w = st.back();
+            st.pop_back();
             if (w->GetId() == id)
                 w = ReplaceWithXHTML(w);
             int cur, end;

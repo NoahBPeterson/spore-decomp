@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "EA/Allocator/StackAllocator.h"
@@ -117,7 +118,7 @@ public:
     int  FUN_00900720(const uint16* s);
     void FUN_009007b0();
     __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32* pOut);
-    void FUN_009008f0();
+    const wchar_t* ReadText();
     void* FUN_00900970(const void* v);
 
     XmlReader(void* pAllocator);
@@ -133,47 +134,71 @@ extern "C" uint16 g_wcharNull;                 // 0x0141a154
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" uint16 g_wcharNull;                 // 0x0141a154
 
+struct il2c_gm0_s00900800 { int m(); };
+typedef int (il2c_gm0_s00900800::*il2c_gp0_s00900800)();
+struct il2c_vc1_s00900800 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+extern "C" unsigned char g_0141a154[];
 // @ 0x00900800
 void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32* pOut)
 {
-    Token_s0090_0410* p = this->mpCurrentToken;
-    if (p == 0)
-        return 0;
-    if (p->mToken == 1 && !VFN0C(this, 0x0c)(this))
-        return 0;
-    p = this->mpCurrentToken;
-    while (p != 0 && p->mToken == 4) {
-        uint32 bytes = (uint32)(p->mnValueLength * 2);
-        if (pAlloc->mpCurrentObjectEnd + bytes <= pAlloc->mpCurrentBlockEnd
-            || ((EA::Allocator::LinearAllocator*)pAlloc)->AllocateNewBlock(bytes)) {
-            memcpy(pAlloc->mpCurrentObjectEnd, (char*)p->fieldc, bytes);
-            pAlloc->mpCurrentObjectEnd += bytes;
+    int t1004, t1022, t1023, t1043, t1047, t1048;
+    if ((int)mpCurrentToken == 0) {
+        t1004 = 0;
+        return (void*)t1004;
+    }
+    if (*(int*)((char*)mpCurrentToken + 4) == 1) {
+        if ((unsigned char)(((int)(((il2c_gm0_s00900800*)this)->*(*(il2c_gp0_s00900800*)&(*(int*)((char*)vftable + 12))))())) == 0) {
+            t1004 = 0;
+            return (void*)t1004;
         }
-        if (!VFN0C(this, 0x0c)(this))
-            return 0;
-        p = this->mpCurrentToken;
     }
-    uint32 n = (uint32)(pAlloc->mpCurrentObjectEnd - pAlloc->mpCurrentObjectBegin) >> 1;
-    *pOut = n;
-    if (n == 0)
-        return 0;
-    if (pAlloc->mpCurrentObjectEnd + 2 <= pAlloc->mpCurrentBlockEnd
-        || ((EA::Allocator::LinearAllocator*)pAlloc)->AllocateNewBlock(2)) {
-        *(uint16*)pAlloc->mpCurrentObjectEnd = g_wcharNull;
-        pAlloc->mpCurrentObjectEnd += 2;
+    int t1011 = *(int*)&mpCurrentToken;
+    while (t1011 != 0) {
+        if (*(int*)((char*)t1011 + 4) != 4) {
+            break;
+        }
+        int t1016 = *(volatile int*)&mpCurrentToken;
+        int t1018 = *(int*)((char*)t1016 + 12);
+        int t1019 = *(int*)((char*)pAlloc + 16);
+        int t1020 = ((int)(*(int*)((char*)t1016 + 20))) + ((int)(*(int*)((char*)t1016 + 20)));
+        if ((unsigned int)(((int)(t1019 + t1020))) <= (unsigned int)*(int*)((char*)pAlloc + 8) || (t1022 = (int)pAlloc, t1023 = (int)((EA::Allocator::LinearAllocator*)t1022)->AllocateNewBlock((unsigned int)t1020), (unsigned char)t1023 != (unsigned char)0)) {
+            memcpy((void*)((unsigned int)(((int)(*(int*)((char*)pAlloc + 16))))), (const void*)t1018, t1020);
+            *(int*)((char*)pAlloc + 16) += t1020;
+        }
+        if ((unsigned char)(((int)((il2c_vc1_s00900800*)this)->s3())) == 0) {
+            t1043 = 0;
+            return (void*)t1043;
+        }
+        t1011 = *(int*)&mpCurrentToken;
     }
-    char* result = pAlloc->mpCurrentObjectBegin;
-    char* aligned = (char*)(((uint32)pAlloc->mpCurrentObjectEnd + 7) & ~7u);
-    pAlloc->mpCurrentObjectEnd = aligned;
-    if ((uint32)aligned > (uint32)pAlloc->mpCurrentBlockEnd)
-        pAlloc->mpCurrentObjectEnd = pAlloc->mpCurrentBlockEnd;
-    pAlloc->mpCurrentObjectBegin = pAlloc->mpCurrentObjectEnd;
-    return result;
+    int t1039 = (unsigned int)(((int)(((int)(*(int*)((char*)pAlloc + 16))) - *(int*)((char*)pAlloc + 12)))) >> 1;
+    *(int*)(char*)pOut = t1039;
+    if (t1039 == 0) {
+        t1043 = 0;
+        return (void*)t1043;
+    }
+    int t1045 = *(int*)((char*)pAlloc + 16);
+    if ((unsigned int)(((int)(t1045 + 2))) <= (unsigned int)*(int*)((char*)pAlloc + 8) || (t1047 = (int)pAlloc, t1048 = (int)((EA::Allocator::LinearAllocator*)t1047)->AllocateNewBlock(2), (unsigned char)t1048 != (unsigned char)0)) {
+        *(unsigned short*)((char*)(((int)(*(int*)((char*)pAlloc + 16))))) = (unsigned short)(((unsigned short)((unsigned short)(*(unsigned short*)g_0141a154))));
+        *(int*)((char*)pAlloc + 16) += 2;
+    }
+    int t1054 = *(int*)((char*)pAlloc + 8);
+    int t1055 = *(int*)((char*)pAlloc + 12);
+    int t1057 = ((int)(((int)(*(int*)((char*)pAlloc + 16))) + 7)) & (-8);
+    *(int*)((char*)pAlloc + 16) = t1057;
+    if ((unsigned int)t1057 > t1054) {
+        *(int*)((char*)pAlloc + 16) = t1054;
+    }
+    *(int*)((char*)pAlloc + 12) = (int)(((int)(*(volatile int*)((char*)pAlloc + 16))));
+    return (void*)t1055;
 }
 
 // @ 0x009008f0
-void XmlReader::FUN_009008f0()
+const wchar_t* XmlReader::ReadText()
 {
     uint32 local;
-    ReadString((EA::Allocator::StackAllocator_s0090_0410*)this->mAllocator, &local);
+    return (const wchar_t*)ReadString((EA::Allocator::StackAllocator_s0090_0410*)this->mAllocator, &local);
 }

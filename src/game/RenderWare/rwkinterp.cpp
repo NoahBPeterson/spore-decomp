@@ -46,6 +46,15 @@ struct KeyShape
     u8 m_pad;       // +0x03
 };
 
+// Rounds `size` up to a power of two.
+__forceinline u32 AlignSize(u32 size, u32 align)
+{
+    if (align <= 1)
+        return size;
+    --align;
+    return (size + align) & ~align;
+}
+
 // Bytes of one key: the shape's floats plus the key's time, rounded up to the key alignment.
 __forceinline u32 KeyStride(KeyShape shape)
 {
@@ -53,8 +62,7 @@ __forceinline u32 KeyStride(KeyShape shape)
     u32 align = 4;
     if (shape.m_quats != 0)
         align = 0x10;
-    --align;
-    return (bytes + align) & ~align;
+    return AlignSize(bytes, align);
 }
 
 // One size/alignment pair of a resource descriptor.
@@ -259,47 +267,28 @@ u8* cMultiBlender::FrameAt(u32 index)
 // @ 0x011fda60
 int cMultiBlender::Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape shape, u32 hasData)
 {
-    const u32 desc = *(u32*)&shape;
-    u8* s = (u8*)this;
-    u32 align = 4;
-    if ((u8)desc != 0) align = 0x10;
-    u32 stride = ((desc >> 16 & 0xff) + (desc & 0xff) * 4 + (desc >> 8 & 0xff)) * 4 + 4;
-    stride = (stride + (align - 1)) & ~(align - 1);
-
-    *(u32*)(s + 0x0c) = desc;
-    *(u32*)(s + 0x10) = stride;
-    *(u32*)(s + 0x14) = tracks;
-    *(u32*)(s + 0x18) = 0;
-
-    if (hasData == 0)
+    struct Table { u32 m_0; u32 m_4; u32* m_rows[1]; };
+    struct Fields { Table* m_table; u32 m_4; u8* m_8; KeyShape m_shape; u32 m_stride; u32 m_tracks; u32 m_18; };
+    Fields* s = (Fields*)this;
+    s->m_shape = shape;
+    s->m_stride = KeyStride(shape);
+    s->m_tracks = tracks;
+    s->m_18 = 0;
+    u32 end = baseOff;
+    if (hasData != 0)
     {
-        *(u32*)s = 0;
-        return (int)baseOff;
+        end = (end + 3) & 0xfffffffc;
+        s->m_table = (Table*)((u8*)s + end);
+        s->m_table->m_4 = 0;
+        s->m_table->m_0 = 0;
+        const u32 rest = (slots - 1) * 4;
+        for (u32 i = 0; i < slots; ++i)
+            s->m_table->m_rows[i] = (u32*)((u8*)(s->m_table + 1) + rest) + i * tracks;
+        end += rest + slots * tracks * 4 + sizeof(Table);
     }
-
-    u32 base = (baseOff + 3) & 0xfffffffc;
-    u32 obj = base + (u32)s;
-    *(u32*)s = obj;
-    *(u32*)(obj + 4) = 0;
-    *(u32*)obj = 0;
-
-    u32 a = slots;
-    u32 b = tracks;
-    u32 c = slots * 4 - 4;
-    if (a != 0)
-    {
-        u32 off = 0xc;
-        u32 n = a;
-        u32 sl = 8;
-        do
-        {
-            *(u32*)(sl + *(u32*)s) = *(u32*)s + off + c;
-            off += b * 4;
-            --n;
-            sl += 4;
-        } while (n != 0);
-    }
-    return (int)(base + c + b * a * 4 + 0xc);
+    else
+        s->m_table = NULL;
+    return (int)end;
 }
 
 // 011fdb30 -- relocate the controller tables after the block moved by `delta`
@@ -580,34 +569,35 @@ void* __cdecl ControllerCreateSimple(void** handle, u32 size, u32 desc, u32 hasD
 }
 
 // 011fe100 -- evaluate the current frame into the key table
+struct il2c_gm0_s011fe100 { void m(); };
+typedef void (il2c_gm0_s011fe100::*il2c_gp0_s011fe100)();
+struct C_011fd860_s011fe100 { int FUN_011fd860(unsigned int); };
 // @ 0x011fe100
 int cMultiBlender::BuildKeys(u32 handle)
 {
-    u8* s = (u8*)this;
-    *(u32*)(s + 0x1c) = handle;
-    *(float*)(s + 0x20) = 0.0f;
-    if (*(u32*)s != 0 && *(u32*)*(u32*)s != 0)
-    {
-        typedef void (__fastcall *Fn)(void*, void*);
-        ((Fn)*(void**)(*(u32*)(s + 4) + 0x28))((void*)s, 0);
+    int t1006 = (int)this;
+    *(int*)((char*)t1006 + 28) = (int)handle;
+    int* lq1 = (int*)(char*)t1006;
+    int t1007 = *lq1;
+    int t1008 = 0;
+    *(float*)((char*)t1006 + 32) = (float)0;
+    if (t1007 != t1008) {
+        if (*(int*)t1007 != t1008) {
+            (((il2c_gm0_s011fe100*)t1006)->*(*(il2c_gp0_s011fe100*)&(*(int*)((char*)(((int)(*(int*)((char*)t1006 + 4)))) + 40))))();
+        }
     }
-    u32* out = (u32*)*(u32*)(s + 0x28);
-    *(u32*)(s + 0x18) = 0;
-    u32 count = *(u32*)(s + 0x14);
-    u32 i = 0;
-    if (count != 0)
-    {
-        do
-        {
-            u32* k = (u32*)((cMultiBlender*)handle)->KeyOf(i);
-            typedef int (__cdecl *Emit)(u32, u32, u32);
-            int r = ((Emit)*(void**)(s + 0x30))(k[2], *(u32*)(handle + 0x1c), *(u32*)(handle + 0xc));
-            u32 v = k[0];
-            *out = v;
-            out[1] = v + (u32)r;
-            out += 2;
-            ++i;
-        } while (i < count);
+    int t1015 = *(int*)((char*)t1006 + 40);
+    *(int*)((char*)t1006 + 24) = t1008;
+    if ((unsigned int)*(int*)((char*)t1006 + 20) > t1008) {
+        do {
+            int t1021 = ((int)((C_011fd860_s011fe100*)handle)->FUN_011fd860(t1008));
+            int t1022 = *(int*)((char*)t1006 + 28);
+            int t1026 = (int)((int (__cdecl*)(int, int, int))(*(int*)((char*)t1006 + 48)))((int)(((int)(*(int*)((char*)t1021 + 8)))), (int)(((int)(*(int*)((char*)t1022 + 28)))), (int)(((int)(*(int*)((char*)t1022 + 12)))));
+            *(int*)t1015 = (((int)(*(int*)t1021)) + (int)handle);
+            *(int*)((char*)t1015 + 4) = ((int)(*(int*)t1015) + t1026);
+            t1015 = t1015 + 8;
+            t1008 = t1008 + 1;
+        } while ((unsigned int)t1008 < (unsigned int)*(int*)((char*)t1006 + 20));
     }
     return 1;
 }
@@ -770,7 +760,7 @@ public:
     static __declspec(noinline) MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
     static int  Fixup(Interpolator_s011fe2c0* self, FrameTable* table);                     // 0x011fe680
 
-    int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
+    __declspec(noinline) int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
     void  EmitCurrent();                // 0x011fe3f0 emit every track for the current frame
     float GetInvDuration();             // 0x011fe510 frames -> normalised time
     void  SetPlaybackRate(float rate);  // 0x011fe520
@@ -855,7 +845,7 @@ __forceinline u32 KeyStride(BlendCounts shape)
     u32 align = 4;
     if (shape.m_quats != 0)
         align = 0x10;
-    return (bytes + (align - 1)) & ~(align - 1);
+    return AlignSize(bytes, align);
 }
 
 // 011fe550 -- the resource descriptor of a keyframe block: {size, alignment} pairs.
@@ -863,8 +853,9 @@ __forceinline u32 KeyStride(BlendCounts shape)
 MemoryDescriptor Interpolator_s011fe2c0::GetResourceDescriptor(u32 size, BlendCounts desc, int hasData)
 {
     const u32 align = desc.m_quats != 0 ? 0x10 : 4;
-    const u32 stride = KeyStride(desc) * size;
+    const u32 key = KeyStride(desc);
     u32 extra = 0;
+    const u32 stride = key * size;
     if (hasData != 0)
         extra = size * 4 + 0xc;
     u32 total = extra + size * 8 + 0x38;
@@ -952,7 +943,6 @@ public:
     static MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
     static int  Fixup(Interpolator_s011f_e2c0* self, FrameTable* table);                     // 0x011fe680
 
-    __declspec(noinline) int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
     void  EmitCurrent();                // 0x011fe3f0 emit every track for the current frame
     float GetInvDuration();             // 0x011fe510 frames -> normalised time
     void  SetPlaybackRate(float rate);  // 0x011fe520
@@ -983,7 +973,7 @@ namespace oldanimation {
 // 011fe2c0 -- rewind by `delta` frames; wraps below 0 and hands the positive remainder to the
 // forward advance, then re-positions every track's key pointers (searched downwards).
 // @ 0x011fe2c0
-int Interpolator_s011f_e2c0::AdvanceBack(float delta)
+int Interpolator_s011fe2c0::AdvanceBack(float delta)
 {
     TrackPlayer* const player = (TrackPlayer*)this;
     const float step = player->m_speed * delta;

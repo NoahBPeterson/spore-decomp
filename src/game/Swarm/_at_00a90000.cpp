@@ -39,6 +39,8 @@ extern "C" char g_1458714[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "sse_helpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -879,49 +881,57 @@ inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
     float x, y, z;
     Vec3f() {}
+    Vec3f(float px, float py, float pz) { x = px; y = py; z = pz; }
     Vec3f(const Vec3f& o) { x = o.x; y = o.y; z = o.z; }
 };
 Vec3f g_vec3_01678e1c;     // 0x01678e1c (runtime-initialised constant, copied per word)
 Vec3f g_vec3_01678dd0;     // 0x01678dd0
 struct FloatVec_s00a9_9640 {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpExtra;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    void DoInsertValue(float* pos, const float& v);     // 0x00455660 (ret 8)
+    FloatVec_s00a9_9640() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __declspec(noalias) void DoInsertValue(float* pos, const float& v);     // 0x00455660 (ret 8)
     void push_back(const float& v)
     {
-        if (mpEnd < mpCapacity) { float* p = mpEnd; mpEnd = p + 1; if (p) *p = v; }
+        if (mpEnd < mpCapacity) { ::new (mpEnd++) float(v); }
         else DoInsertValue(mpEnd, v);
     }
 };
 struct Vec3Vec_s00a9_9640 {
     Vec3f* mpBegin; Vec3f* mpEnd; Vec3f* mpCapacity; const char* mpName; int mpExtra;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    void DoInsertValue(Vec3f* pos, const Vec3f& v);     // 0x007ed1b0 (ret 8)
+    Vec3Vec_s00a9_9640() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __declspec(noalias) void DoInsertValue(Vec3f* pos, const Vec3f& v);     // 0x007ed1b0 (ret 8)
     void push_back(const Vec3f& v)
     {
-        if (mpEnd < mpCapacity) { Vec3f* p = mpEnd; mpEnd = p + 1; if (p) new (p) Vec3f(v); }
+        if (mpEnd < mpCapacity) { ::new (mpEnd++) Vec3f(v); }
         else DoInsertValue(mpEnd, v);
     }
 };
 struct SimpleVec {
-    void* mpBegin; void* mpEnd; void* mpCap;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
+    SimpleVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
 };
 struct ClearVec {
-    void* mpBegin; void* mpEnd; void* mpCap;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
+    ClearVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     void Clear();                                       // 0x00a87300
 };
+struct EffectRange_00a99b20 { float x, y; EffectRange_00a99b20(float a, float b) { x = a; y = b; } };
 struct cRefBase {
+    void* mVtbl;                        // +0x00
     int   mRefCount;                    // +0x04
-    cRefBase() : mRefCount(0) {}
-    void SetVtbl(void* v) { *(void**)this = v; }   // set the implicit vptr
+    cRefBase(void* vtbl) { mRefCount = 0; mVtbl = vtbl; }
+};
+struct Wiggle_00a99b20 {                // 0x34 bytes
+    EffectRange_00a99b20 f0; EffectRange_00a99b20 f8; float f10; float f14; float f18;
+    SimpleVec v1c;                      // +0x1c
+    uint8_t b30;                        // +0x30
+    Wiggle_00a99b20() : f0(5.0f, 5.0f), f8(0.0f, 0.0f), f10(0.25f), f14(0.0f), f18(0.0f), b30(2) {}
 };
 struct cEffectParams : cRefBase {
-    virtual ~cEffectParams();
+    ~cEffectParams();
     int   i08, i0c;
-    float f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40;
-    float f44, f48, f4c, f50, f54, f58, f5c, f60, f64;
+    EffectRange_00a99b20 f10; float f18; EffectRange_00a99b20 f1c; EffectRange_00a99b20 f24; Vec3f f2c; Vec3f f38;
+    EffectRange_00a99b20 f44; Vec3f f4c; Vec3f f58; float f64;
     FloatVec_s00a9_9640 v68;                       // +0x68
     float f7c;
     int   i80;
@@ -936,40 +946,27 @@ struct cEffectParams : cRefBase {
     FloatVec_s00a9_9640 v110;                      // +0x110
     float f124;
     int   i128, i12c, i130;
-    char  b134;
+    uint8_t b134;
     char  pad135[3];
     Vec3f v138, v144;
     float f150, f154, f158;
     Vec3f v15c;
     float f168, f16c;
     SimpleVec v170;                     // +0x170
-    char  pad17c[8];
-    char  b184, b185, b186, b187;
+    uint8_t b184, b185, b186, b187;
     SimpleVec v188;                     // +0x188
-    char  pad194[8];
     SimpleVec v19c;                     // +0x19c
-    char  pad1a8[8];
     ClearVec  v1b0;                     // +0x1b0
-    char  pad1bc[8];    float f1c4, f1c8, f1cc, f1d0, f1d4, f1d8, f1dc, f1e0, f1e4;
+    float f1c4, f1c8, f1cc, f1d0, f1d4, f1d8, f1dc;
+    EffectRange_00a99b20 f1e0;            // +0x1e0
     int   i1e8, i1ec, i1f0, i1f4, i1f8, i1fc;
-    float f200, f204, f208, f20c, f210, f214, f218;
-    SimpleVec v21c;                     // +0x21c
-    char  pad228[8];
-    char  b230;
-    char  pad231[3];
-    float f234, f238, f23c, f240, f244, f248, f24c;
-    SimpleVec v250;                     // +0x250
-    char  pad25c[8];
-    char  b264;
-    char  pad265[3];
+    Wiggle_00a99b20 mWiggle[2];          // +0x200
     Vec3f v268;
     float f274, f278, f27c;
     Vec3f v280;
     SimpleVec v28c;                     // +0x28c
-    char  pad298[8];
-    float f2a0, f2a4;
+    EffectRange_00a99b20 f2a0;
     SimpleVec v2a8;                     // +0x2a8
-    char  pad2b4[8];
     float f2bc;
 
     cEffectParams();
@@ -1063,10 +1060,11 @@ extern EA::Random::RandomLinearCongruential_s00a9_a630 g_Random;
 struct cTimedState {
     void Advance(float dt);
 };
+struct FieldDescription;
 struct cField {
     void*           m_vtbl;         // 0x000
     char            m_pad04[0x0c - 0x04];
-    void*           m_0c;           // 0x0c
+    FieldDescription* mpDesc;       // 0x0c
     char            m_pad10[0x14 - 0x10];
     int             m_14;           // 0x14
     char            m_pad18[0x20 - 0x18];
@@ -1083,7 +1081,8 @@ struct cField {
     int             m_cc;           // 0xcc
     int             m_d0;           // 0xd0
     int             m_d4;           // 0xd4
-    char            m_d8[0x124 - 0xd8];
+    EA::Swarm::cRWState mWalkStates[2]; // 0xd8
+    char            m_pad108[0x124 - 0x108];
     int             m_124;          // 0x124
     int             m_128;          // 0x128
     float           m_12c;          // 0x12c
@@ -1145,7 +1144,7 @@ struct Particle_s00a9_bf20 {
     float angle2;            // +0x5c
 };
 float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
-float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
+double FUN_007cdb90(float* range);                         // 0x007cdb90 (random in [range[0],range[1]])
 extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (copy matrix + update)
 namespace EA { namespace Swarm { void CreatePathPoints(int count, const float* data, float scale, void* params, void* extra); } }  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
@@ -1174,18 +1173,27 @@ struct SwarmParamArray {
     uint32_t m_end;                          // +0x04
     uint32_t m_capacityAndFlags;             // +0x08
 };
-static inline void TransformPoint(const Xform& xf, cSPVector3& v)
+static inline cSPVector3 RotateVector(const Xform& xf, const cSPVector3& v)
 {
-    if (xf.flags & 2) {
-        cSPVector3 r;
-        r.x = (xf.m[3] * v.y + xf.m[6] * v.z) + xf.m[0] * v.x;
-        r.y = (xf.m[4] * v.y + xf.m[7] * v.z) + xf.m[1] * v.x;
-        r.z = (xf.m[5] * v.y + xf.m[8] * v.z) + xf.m[2] * v.x;
-        v = r;
-    }
-    v.x = xf.scale * v.x + xf.t.x;
-    v.y = xf.t.y + xf.scale * v.y;
-    v.z = xf.t.z + xf.scale * v.z;
+    float x = xf.m[3] * v.y;
+    x += xf.m[6] * v.z;
+    x += xf.m[0] * v.x;
+    float y = xf.m[4] * v.y;
+    y += xf.m[7] * v.z;
+    y += xf.m[1] * v.x;
+    float z = xf.m[5] * v.y;
+    z += xf.m[8] * v.z;
+    z += xf.m[2] * v.x;
+    return cSPVector3(x, y, z);
+}
+static __forceinline void TransformPoint(const Xform& xf, cSPVector3& v)
+{
+    if (xf.flags & 2)
+        v = RotateVector(xf, v);
+    const cSPVector3 scaled(v.x * xf.scale, v.y * xf.scale, v.z * xf.scale);
+    v.x = xf.t.x + scaled.x;
+    v.y = xf.t.y + scaled.y;
+    v.z = xf.t.z + scaled.z;
 }
 class SwarmEmitter {
 public:
@@ -1226,6 +1234,18 @@ public:
     uint32_t m_pad1bc[(0x218 - 0x1bc) / 4];  // +0x1bc .. +0x217
     SwarmParamArray m_params;                // +0x218
 
+    // name guessed: flag 6 limits the height, flag 7 makes it a chance
+    __forceinline bool IsHeightAccepted(float height) const
+    {
+        if (Bit(m_desc->flags, 6)) {
+            if (height < m_minHeight || height > m_maxHeight)
+                return false;
+        } else if (Bit(m_desc->flags, 7)) {
+            if (!(g_Random_s00a9_bf20.RandomDoubleUniform() < height))
+                return false;
+        }
+        return true;
+    }
     bool ConstrainLocal(Particle_s00a9_bf20* p);                       // 0x00a9c710
     bool SetParameter(int command, float* data, int count); // 0x00a9ca50
     void UpdateBasis(float* data);                          // 0x00a9b480
@@ -1260,6 +1280,7 @@ struct Xform_s00a9_ce00 {
 struct PathView {
   void* mpBegin;                                      // +0x00
   void* mpEnd;                                        // +0x04
+  bool empty() const { return mpBegin == mpEnd; }
 };
 struct cParticlesDescription_s00a9_ce00 {
   uint32_t mFlags00;                                    // +0x000
@@ -1350,10 +1371,32 @@ extern "C" bool FUN_00a79f60(void* a1, float dt, void* a3, const float* a4, cons
 typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
-extern "C" uint32 kTimestepFlags;   // 0x01679034  timestep flag mask A
-extern uint32 g_1679038;   // 0x01679038  timestep flag mask B
+struct EffectFlags {
+    uint32 mWord[2];
+    bool test(unsigned bit) const { return ((mWord[bit >> 5] >> (bit & 31)) & 1) != 0; }
+    EffectFlags& operator&=(const EffectFlags& other) { mWord[0] &= other.mWord[0]; mWord[1] &= other.mWord[1]; return *this; }
+    bool any() const { return (mWord[0] | mWord[1]) != 0; }
+};
+inline EffectFlags operator&(const EffectFlags& a, const EffectFlags& b) { EffectFlags result(a); result &= b; return result; }
+extern "C" EffectFlags kTimestepFlags;   // 0x01679034  flags that need the full time step
+struct MoveVec3_s00a9b780 {
+    float x, y, z;
+    MoveVec3_s00a9b780() {}
+    MoveVec3_s00a9b780(float a, float b, float c) : x(a), y(b), z(c) {}
+    MoveVec3_s00a9b780(const MoveVec3_s00a9b780& o) : x(o.x), y(o.y), z(o.z) {}
+    MoveVec3_s00a9b780& operator+=(const MoveVec3_s00a9b780& b) { x += b.x; y += b.y; z += b.z; return *this; }
+    MoveVec3_s00a9b780& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+__forceinline MoveVec3_s00a9b780 operator*(const MoveVec3_s00a9b780& v, float s) { return MoveVec3_s00a9b780(v.x * s, v.y * s, v.z * s); }
+__forceinline MoveVec3_s00a9b780 operator+(const MoveVec3_s00a9b780& a, const MoveVec3_s00a9b780& b) { return MoveVec3_s00a9b780(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline MoveVec3_s00a9b780 operator*(const float& s, const MoveVec3_s00a9b780& v) { return MoveVec3_s00a9b780(s * v.x, s * v.y, s * v.z); }
 struct cMetaParticle {
-    char pad[0x28];
+    char               pad00[8];
+    float              mAge;            // +0x08
+    float              mLife;           // +0x0c
+    MoveVec3_s00a9b780 mPosition;       // +0x10
+    MoveVec3_s00a9b780 mVelocity;       // +0x1c
+    bool IsExpired() const { return mAge >= mLife; }
 };
 struct cMetaParticlesEffect_s00a9_dc00 {
     bool UpdateParticle(cMetaParticle* p, float dt);        // 0x00a9dc00
@@ -1752,7 +1795,7 @@ struct EffectVector_00a93980 {
     T* mpCapacity;
     int mAllocator[2];
     EffectVector_00a93980() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    void DoInsertValue(T* where, const T& value);   // 0x00455660 (float), 0x007ed1b0 (colour)
+    __declspec(noalias) void DoInsertValue(T* where, const T& value);   // 0x00455660 (float), 0x007ed1b0 (colour)
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -2037,42 +2080,114 @@ void cFastParticlesEffect::Start(int transition)
 }
 
 // @ 0x00a94220
+struct il2c_vc0_s00a94220 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00a94220 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual bool s29(int, int, int, int, int);
+};
+struct Fv3_s00a94220 { float x, y, z; __forceinline Fv3_s00a94220(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
 bool cFastParticlesEffect::SetFloatParams(int type, const float* values, int count)
 {
-    if (type < 0xf) {
-        switch (type) {
-        case 0:  mEmitVelocityScale = values[0]; return 1;
-        case 1:  mSizeScale = values[0]; return 1;
-        case 2:  mLifeScale = values[0]; return 1;
-        case 3:  mEmitScale = values[0]; return 1;
-        case 4:  mAlphaScale = values[0]; return 1;
-        case 5:
-            mColorScale.x = values[0];
-            mColorScale.y = values[1];
-            mColorScale.z = values[2];
-            return 1;
-        case 0xe:
-            if (mTextureParticlesID >= 0) {
-                void* p = ((void* (__thiscall*)(void*))VS(mWorld, 0x20))(mWorld);
-                return ((int (__thiscall*)(void*, int, int, int, int, const float*))
-                        VS(p, 0x74))(p, 0, mTextureParticlesID, 0, count, values) != 0;
-            }
-            break;
-        default:
-            break;
+    int t1003;
+    bool t1005;
+    bool t1008;
+    bool t1011;
+    bool t1014;
+    bool t1017;
+    float t1020;
+    float t1021;
+    float t1023;
+    bool t1026;
+    int t1031;
+    int t1039;
+    bool t1040;
+    bool t1047;
+    t1003 = (int)((int)this) + 4;
+    switch ((int)(type)) {
+      case 0:
+        t1005 = true;
+        *(float*)((char*)(t1003) + 296) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1005);
+      case 1:
+        t1008 = true;
+        *(float*)((char*)(t1003) + 308) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1008);
+      case 2:
+        t1011 = true;
+        *(float*)((char*)(t1003) + 304) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1011);
+      case 3:
+        t1014 = true;
+        *(float*)((char*)(t1003) + 300) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1014);
+      case 4:
+        t1017 = true;
+        *(float*)((char*)(t1003) + 312) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1017);
+      case 5:
+        t1020 = (float)(*(float*)((char*)((int)(values))));
+        t1021 = (float)(*(float*)((char*)((int)(values)) + 4));
+        t1023 = (float)(*(float*)((char*)((int)(values)) + 8));
+        *(Fv3_s00a94220*)((char*)(t1003) + 316) = Fv3_s00a94220((float)(t1020), (float)(t1021), (float)(t1023));
+        t1026 = true;
+        return (bool)(t1026);
+      case 14:
+        if ((int)*(int*)((char*)(t1003) + 388) >= (int)0) {
+            t1031 = (int)((il2c_vc0_s00a94220*)(((int)(*(int*)((char*)(t1003) + 32)))))->s8();
+            t1039 = (int)(t1031);
+            t1040 = (bool)((il2c_vc1_s00a94220*)(t1039))->s29((int)((int)0), (int)(((int)(*(int*)((char*)(t1003) + 388)))), (int)((int)0), (int)((int)(count)), (int)((int)(values)));
+            return (bool)((unsigned char)(t1040));
         }
-    } else if (type == 0x101) {
-        // Same writes as the earlier stand-in source: word 0 is an integer stored as a u16 at 0x114 (the low half of
-        // mLODEmitScale.x), the other five words are floats.
-        *(unsigned short*)&mLODEmitScale.x = (unsigned short)*(const int*)&values[0];
-        mLODSizeScale.x = values[1];
-        mLODAlphaScale.x = values[2];
-        mLODEmitScale.y = values[3];
-        mLODSizeScale.y = values[4];
-        mLODAlphaScale.y = values[5];
-        return 1;
+        return false;
+      case 257:
+        *(float*)((char*)(t1003) + 272) = (float)(*(float*)((char*)((int)(values))));
+        *(float*)((char*)(t1003) + 280) = (float)(*(float*)((char*)((int)(values)) + 4));
+        *(float*)((char*)(t1003) + 288) = (float)(*(float*)((char*)((int)(values)) + 8));
+        *(float*)((char*)(t1003) + 276) = (float)(*(float*)((char*)((int)(values)) + 12));
+        *(float*)((char*)(t1003) + 284) = (float)(*(float*)((char*)((int)(values)) + 16));
+        t1047 = true;
+        *(float*)((char*)(t1003) + 292) = (float)(*(float*)((char*)((int)(values)) + 20));
+        return (bool)(t1047);
     }
-    return 0;
+    return false;
 }
 
 // The larger of two values, by reference (the shape of eastl::max).
@@ -2252,99 +2367,173 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a947b0(unsigned char freeIt)
 }
 
 // @ 0x00a94800
+struct il2c_vc0_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc2_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc3_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int, int);
+};
+struct il2c_vc4_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int);
+};
+struct il2c_vc5_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4(int, int);
+};
+struct Fv3_s00a94800 { float x, y, z; __forceinline Fv3_s00a94800(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
 void cFastParticlesEffect::Init(cIEffectsWorld* pWorld, cIEffectsManager* pManager, cEffectParams* pParams)
 {
-    mWorld = pWorld;
-    mGlobalParams = ((cGlobalParams* (__thiscall*)(void*))VS(pWorld, 0x2c))(pWorld);
-
-    float big = g_fBoundsInit;
-    float nbig = -big;
-    mBoundingBox.mMin.x = big;
-    mBoundingBox.mMin.y = big;
-    mBoundingBox.mMin.z = big;
-    mBoundingBox.mMax.x = nbig;
-    mBoundingBox.mMax.y = nbig;
-    mBoundingBox.mMax.z = nbig;
-
-    FUN_00a943a0();
-
-    void* p = ((void* (__thiscall*)(void*))VS(pWorld, 0x20))(pWorld);
-    if (p != 0) {
-        unsigned key = mTextureOverrideLow;
-        unsigned hi  = mTextureOverrideHigh;
-        unsigned words[8];
-        unsigned* src = (unsigned*)((char*)mDesc + 0xc0);
-        for (int i = 0; i < 8; i++) {
-            words[i] = src[i];
+    int t1005;
+    int t1008;
+    int t1009;
+    float t1012;
+    float t1016;
+    int t1020;
+    int t1026;
+    int t1027;
+    int t1030;
+    int t1031;
+    int t1034;
+    int t1036;
+    int t1047;
+    int t1055;
+    int t1056;
+    int t1064;
+    int t1072;
+    t1005 = (int)((int)this) + 4;
+    *(int*)((char*)(t1005) + 32) = (int)((int)(pWorld));
+    t1008 = (int)((int)(pWorld));
+    t1009 = (int)((il2c_vc0_s00a94800*)(t1008))->s11();
+    t1012 = g_fBoundsInit;
+    *(int*)((char*)(t1005) + 36) = (int)(t1009);
+    *(Fv3_s00a94800*)((char*)(t1005) + 104) = Fv3_s00a94800(t1012, t1012, t1012);
+    t1016 = -t1012;
+    *(Fv3_s00a94800*)((char*)(t1005) + 116) = Fv3_s00a94800(t1016, t1016, t1016);
+    t1020 = (int)(t1005 + (int)(-4));
+    ((cFastParticlesEffect*)t1020)->FUN_00a943a0();
+    t1026 = (int)((int)(pWorld));
+    t1027 = (int)((il2c_vc1_s00a94800*)(t1026))->s8();
+    t1030 = (int)(t1027);
+    if (t1030 != (int)0) {
+        int v_l32[8];
+        t1031 = (int)(*(int*)((char*)(t1005) + 28));
+        t1034 = (int)(t1031 + (int)192);
+        t1036 = (int)((int)&v_l32);
+        memcpy((void*)(t1036), (const void*)(t1034), (unsigned int)((int)32));
+        unsigned __int64 il2c_q64 = *(unsigned __int64*)((char*)(t1005) + 380);
+        if (il2c_q64 != 0xffffffffffffffffui64) {
+            (*(int*)&v_l32[0]) = (int)(((unsigned int)il2c_q64));
+            (*(int*)&v_l32[1]) = (int)(((unsigned int)(il2c_q64 >> 32)));
         }
-        if ((key & hi) != 0xffffffffu) {
-            words[0] = key;
-            words[1] = hi;
+        (*(unsigned char*)&v_l32[2]) = (unsigned char)((int)0);
+        if ((*(unsigned char*)((char*)&v_l32[0] + 9)) == (unsigned char)15) {
+            t1047 = (int)((il2c_vc2_s00a94800*)((int)(pManager)))->s5();
+            t1055 = (int)(t1047);
+            t1056 = (int)((il2c_vc3_s00a94800*)(t1055))->s9((int)(((int)((*(int*)&v_l32[0])))), (int)(((int)((*(int*)&v_l32[1])))), (int)(((int)((*(unsigned char*)&v_l32[2])))));
+            (*(unsigned char*)&v_l32[2]) = (unsigned char)((unsigned char)(t1056));
         }
-        char flag = 0;
-        if (((char*)words)[9] == 0x0f) {
-            void* q = ((void* (__thiscall*)(void*))VS(pManager, 0x14))(pManager);
-            flag = ((char  (__thiscall*)(void*, unsigned, unsigned, char))
-                    VS(q, 0x24))(q, words[0], words[1], 0);
-        }
-        ((void (__thiscall*)(void*, void*, unsigned*, int*))
-         VS(p, 0x18))(p, this, words, &mTextureParticlesID);
-        ((void (__thiscall*)(void*, char, void*))
-         VS(p, 0x10))(p, flag, mOffsets);
-        mCurrentFormat = flag;
+        t1064 = (int)(t1030);
+        ((il2c_vc4_s00a94800*)(t1064))->s6((int)(((int)(t1005 + (int)(-4)))), (int)(((int)((int)&v_l32))), (int)(((int)(t1005 + (int)388))));
+        t1072 = (int)(t1030);
+        t1027 = (int)((il2c_vc5_s00a94800*)(t1072))->s4((int)(((int)((*(unsigned char*)&v_l32[2])))), (int)(((int)(t1005 + (int)392))));
+        *(unsigned char*)((char*)(t1005) + 396) = (unsigned char)(((unsigned char)((*(unsigned char*)&v_l32[2]))));
     }
-    (void)pParams;
+    return;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> tVector3;
+struct tPoint : tVector3 { tPoint(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
+static __forceinline void TranslateBox(cBoundingBox& box, const tVector3& offset)
+{
+    if (box.mMin.x != g_fBoundsInit && box.mMin.x != -g_fBoundsInit) {
+        box.mMin.x += offset.x;
+        box.mMin.y += offset.y;
+        box.mMin.z += offset.z;
+        box.mMax.x += offset.x;
+        box.mMax.y += offset.y;
+        box.mMax.z += offset.z;
+    }
+}
+static __forceinline void MoveByTransform(const cTransform& transform, tVector3& point)
+{
+    const unsigned int flags = transform.mFlags;
+    if (flags & cTransform::kHasRotation) {
+        const float x = point.x;
+        const rw::math::fpu::Matrix33Template<float, 0>& m = transform.mRotation;
+        point = tPoint(m.yAxis.x * point.y + m.zAxis.x * point.z + m.xAxis.x * x,
+                       m.xAxis.y * point.x + m.yAxis.y * point.y + m.zAxis.y * point.z,
+                       m.xAxis.z * point.x + m.yAxis.z * point.y + m.zAxis.z * point.z);
+    }
+    const float scaledX = point.x * transform.mScale;
+    const float scaledY = point.y * transform.mScale;
+    const float scaledZ = point.z * transform.mScale;
+    point.x = scaledX;
+    point.y = scaledY;
+    point.z = scaledZ;
+    const float movedX = transform.mTranslation.x + point.x;
+    const float movedY = transform.mTranslation.y + point.y;
+    const float movedZ = transform.mTranslation.z + point.z;
+    point.x = movedX;
+    point.y = movedY;
+    point.z = movedZ;
+}
 // @ 0x00a94940
 void cFastParticlesEffect::SetTransforms(const cTransform& source, const cTransform& rigid)
 {
     ((TransformOps*)&mSourceTransform)->FUN_00537dc0((void*)&source);
-    cTransform* pRigid = &mRigidTransform;
-    ((TransformOps*)pRigid)->FUN_00537dc0((void*)&rigid);
-
-    float py0 = mLocation.x, py1 = mLocation.y, py2 = mLocation.z;   // saved previous position (xmm3/4/5)
-
-    float x = mSourceTransform.mTranslation.x;
-    float y = mSourceTransform.mTranslation.y;
-    float z = mSourceTransform.mTranslation.z;
-    mLocation.x = x; mLocation.y = y; mLocation.z = z;
-
-    if ((pRigid->mFlags & 2) != 0) {
-        // rotate the local vector by the 3x3 matrix of the rigid transform
-        const rw::math::fpu::Matrix33Template<float,0>& M = pRigid->mRotation;
-        float ox = mLocation.x, oy = mLocation.y, oz = mLocation.z;
-        float nx = M.yAxis.x * oy + M.zAxis.x * oz + ox * M.xAxis.x;
-        float ny = M.xAxis.y * ox + M.yAxis.y * oy + M.zAxis.y * oz;
-        float nz = M.xAxis.z * ox + M.yAxis.z * oy + M.zAxis.z * oz;
-        mLocation.x = nx; mLocation.y = ny; mLocation.z = nz;
-    }
-
-    float s = pRigid->mScale;
-    mLocation.x = mLocation.x * s;
-    mLocation.y = mLocation.y * s;
-    mLocation.z = mLocation.z * s;
-
-    float tx = pRigid->mTranslation.x;
-    float ty = pRigid->mTranslation.y;
-    float tz = pRigid->mTranslation.z;
-    mLocation.x = tx + mLocation.x;
-    mLocation.y = ty + mLocation.y;
-    mLocation.z = tz + mLocation.z;
-
-    float dx = mLocation.x - py0;
-    float dy = mLocation.y - py1;
-    float dz = mLocation.z - py2;
-
-    float chk = mBoundingBox.mMin.x;
-    if (chk != g_fBoundsInit && chk != -g_fBoundsInit) {
-        mBoundingBox.mMin.x = chk + dx;
-        mBoundingBox.mMin.y = mBoundingBox.mMin.y + dy;
-        mBoundingBox.mMin.z = mBoundingBox.mMin.z + dz;
-        mBoundingBox.mMax.x = mBoundingBox.mMax.x + dx;
-        mBoundingBox.mMax.y = mBoundingBox.mMax.y + dy;
-        mBoundingBox.mMax.z = mBoundingBox.mMax.z + dz;
-    }
+    ((TransformOps*)&mRigidTransform)->FUN_00537dc0((void*)&rigid);
+    const tPoint previous(mLocation.x, mLocation.y, mLocation.z);
+    mLocation = mSourceTransform.mTranslation;
+    MoveByTransform(mRigidTransform, mLocation);
+    TranslateBox(mBoundingBox, tPoint(mLocation.x - previous.x, mLocation.y - previous.y, mLocation.z - previous.z));
 }
 
 // @ 0x00a94b70
@@ -2355,73 +2544,79 @@ void cFastParticlesEffect::SwitchDescription(cDescription* pDesc)
 }
 } }
 
+float* cConfigManagerUnnamedBE0(float* out, void* range);   // 0x007cdbe0
+struct FloatRange { float mMin; float mMax; };
+// EARandom's uniform value in [lo, hi)
+static __forceinline double RandomUniform(double lo, double hi)
+{
+    double value = gRandomGlobal.RandomDouble() * (hi - lo) + lo;
+    if (value >= hi)
+        return hi;
+    if (value < lo)
+        return lo;
+    return value;
+}
+static __forceinline double RandomInRange(const FloatRange& range) { return RandomUniform(range.mMin, range.mMax); }
+// A vector that is copied component by component.
+struct cSpawnVector : Vector3 {
+    cSpawnVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    cSpawnVector(const cSpawnVector& o) { x = o.x; y = o.y; z = o.z; }
+};
+static __forceinline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline cSpawnVector Difference(const Vector3& a, const Vector3& b) { return cSpawnVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSpawnVector Scaled(cSpawnVector v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+static __forceinline void AddTo(Vector3& v, const Vector3& o)
+{
+    const float x = v.x + o.x, y = v.y + o.y, z = v.z + o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
 // @ 0x00a94b90
 void cEffectSpawner::ResetParticle(cParticle* particle)
 {
     particle->mAge = 0.0f;
-
-    cSpawnerDesc* desc = mpDesc;
-    double lo = desc->mLifeMin;
-    double hi = desc->mLifeMax;
-    double r = gRandomGlobal.RandomDouble();
-    double v = r * (hi - lo) + lo;
-    if (v < hi) {
-        if (v < lo)
-            v = lo;
-    } else {
-        v = hi;
+    particle->mLife = RandomInRange(*(const FloatRange*)&mpDesc->mLifeMin) * mLifeScale;
+    {
+        Vector3 value;
+        particle->mPosition = *(const Vector3*)cConfigManagerUnnamedBE0(&value.x, &mSpawnRange);
     }
-    particle->mLife = v * mLifeScale;
-
-    particle->mPosition = RandomVector3(&mSpawnRange);
-    particle->mVelocity = RandomVector3(&desc->mVelocityRange);
-
-    double slo = desc->mSpeedMin;
-    double shi = desc->mSpeedMax;
-    r = gRandomGlobal.RandomDouble();
-    double speed = r * (shi - slo) + slo;
-    if (speed < shi) {
-        if (speed < slo)
-            speed = slo;
-    } else {
-        speed = shi;
+    {
+        Vector3 value;
+        particle->mVelocity = *(const Vector3*)cConfigManagerUnnamedBE0(&value.x, &mpDesc->mVelocityRange);
     }
 
-    Vector3 dir = particle->mVelocity;
-    float len2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
-    if (len2 > 0.0f) {
-        double k = speed * mSpeedScale / sqrt((double)len2);
-        particle->mVelocity.x = (float)(dir.x * k);
-        particle->mVelocity.y = (float)(dir.y * k);
-        particle->mVelocity.z = (float)(dir.z * k);
+    const double speed = RandomInRange(*(const FloatRange*)&mpDesc->mSpeedMin);
+    const float velocity2 = LengthSquared(particle->mVelocity);
+    if (velocity2 > 0.0f) {
+        float* velocity = &particle->mVelocity.x;
+        const float scale = speed * mSpeedScale / sqrtf(velocity2);
+        for (int i = 0; i < 3; i++)
+            velocity[i] *= scale;
     }
 
-    cSpawnerDesc* attract = mpDesc;
-    if (attract->mAttractRadius != 0.0f) {
-        Vector3 delta;
-        delta.x = particle->mPosition.x - attract->mAttractCenter.x;
-        delta.y = particle->mPosition.y - attract->mAttractCenter.y;
-        delta.z = particle->mPosition.z - attract->mAttractCenter.z;
-        float dist2 = delta.z * delta.z + delta.y * delta.y + delta.x * delta.x;
-        if (dist2 > 0.0f) {
-            float k = (float)(attract->mAttractRadius / sqrt((double)dist2));
-            Vector3 kick;
-            kick.x = delta.x * k;
-            kick.y = delta.y * k;
-            kick.z = delta.z * k;
-            particle->mVelocity.x = particle->mVelocity.x + kick.x;
-            particle->mVelocity.y = particle->mVelocity.y + kick.y;
-            particle->mVelocity.z = particle->mVelocity.z + kick.z;
+    const float radius = mpDesc->mAttractRadius;
+    if (radius != 0.0f) {
+        const cSpawnVector delta = Difference(particle->mPosition, mpDesc->mAttractCenter);
+        const float distance2 = LengthSquared(delta);
+        if (distance2 > 0.0f) {
+            const cSpawnVector kick = Scaled(delta, mpDesc->mAttractRadius / sqrtf(distance2));
+            AddTo(particle->mVelocity, kick);
         }
     }
 
     if (mTransform.mFlags & 2)
         particle->mPosition = Rotate(particle->mPosition, mTransform.mRotation);
-
-    const float scale = mTransform.mScale;
-    particle->mPosition.x = particle->mPosition.x * scale + mTransform.mTranslation.x;
-    particle->mPosition.y = particle->mPosition.y * scale + mTransform.mTranslation.y;
-    particle->mPosition.z = particle->mPosition.z * scale + mTransform.mTranslation.z;
+    const float& scale = mTransform.mScale;
+    float* position = &particle->mPosition.x;
+    const float x = position[0] * scale;
+    const float y = position[1] * scale;
+    const float z = particle->mPosition.z * scale;
+    position[0] = x;
+    particle->mPosition.y = y;
+    particle->mPosition.z = z;
+    AddTo(particle->mPosition, mTransform.mTranslation);
 
     if (mTransform.mFlags & 2)
         particle->mVelocity = Rotate(particle->mVelocity, mTransform.mRotation);
@@ -2782,6 +2977,7 @@ struct cEmitterDesc_s00a9_7830 {
     float mField108;              // +0x108
 };
 typedef cEmitterDesc_s00a9_7830 cEmitterDesc;
+struct cParticleNode_s00a9_6cb0;
 struct cEmitter {
     void* mpField00;              // +0x00
     void* mpVtbl;                 // +0x04
@@ -2811,6 +3007,8 @@ struct cEmitter {
     void SpawnA(float dt);        // 0x00a96cb0
     void SpawnB(float dt);        // 0x00a97290
     void SpawnC(float dt);        // 0x00a975e0
+    bool EmitNode(cParticleNode_s00a9_6cb0* node, float dt);   // inline part of SpawnC
+    bool EmitMovedNode(cParticleNode_s00a9_6cb0* node, float dt);   // inline part of SpawnA
     void Update(float dt);        // 0x00a97830
 };
 // ---- items of slice s00a96cb0 end
@@ -2846,238 +3044,135 @@ static __forceinline cParticleNode_s00a9_6cb0* PopNode_s00a9_6cb0()
     return node;
 }
 
-// @ 0x00a96cb0
-void cEmitter::SpawnA(float dt)
+// ---- helpers of cEmitter::SpawnB and SpawnC
+static __forceinline Vector3 SumOf(const Vector3& a, const Vector3& b)
 {
-    float total = dt;
-    if (!(dt > 0.0f))
-        return;
-    u32 flags = mDesc->mFlags;
-    float rateScale = mRateScale;
-    if ((flags >> 4) & 1) {
-        rateScale = mScale * rateScale;
-    } else if ((flags >> 5) & 1) {
-        rateScale = mScale * mScale * rateScale;
-    } else if ((flags >> 6) & 1) {
-        rateScale = mScale * mScale * mScale * rateScale;
-    }
-    float dx = mOriginX - mField104;
-    float dy = mOriginY - mField108;
-    float dz = mOriginZ - mField10c;
-    float spread = mDesc->mField7c;
-    if (spread > 0.0f) {
-        float dist = sqrtf(dz * dz + (dy * dy + dx * dx));
-        rateScale = (dist / dt * spread + 1.0f) * rateScale;
-    }
-    bool repeat = false;
-    do {
-        float step = (dt > (1.0f / 15.0f)) ? (1.0f / 15.0f) : dt;
-        int stepIdx = mStep + 1;
-        double next = (double)step * mSpawnRate + mAccum;
-        mAccum = next;
-        if ((double)stepIdx < next) {
-            mStep = stepIdx;
-            if ((mDesc->mFlags >> 9) & 1)
-                ((ListOps_s00a9_6cb0*)this)->Clear();
-            cEmitterDesc* d = mDesc;
-            if (d->mLoopCount == 0 || mStep != (int)d->mLoopCount) {
-                if (d->mField20 >= 0.0f) {
-                    repeat = true;
-                    step = (float)((double)step - (mAccum - (double)mStep) * d->mField74);
-                    mAccum = (double)mStep;
-                }
-            } else {
-                if (((d->mFlags >> 2) & 1) == 0) {
-                    if ((d->mFlags >> 0xa) & 1)
-                        return;
-                    ((void(__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
-                    return;
-                }
-                mStep = (int)d->mLoopCount - 1;
-                mAccum = (double)((float)d->mLoopCount - 1e-06f);
-            }
-        }
-        cEmitterDesc* d = mDesc;
-        unsigned int span = (d->mCurveEnd - d->mpCurve) - 1;
-        float sample;
-        if (span == 0) {
-            sample = d->mpCurve[0];
-        } else {
-            float u = (float)((mAccum - (double)mStep) * (double)span);
-            int i = (int)u;
-            float f = u - (float)i;
-            if (f <= 0.0f) {
-                sample = d->mpCurve[i];
-            } else {
-                float a = d->mpCurve[i];
-                sample = (d->mpCurve[i + 1] - a) * f + a;
-            }
-        }
-        float carry = (sample * step) * rateScale + mCarry;
-        mCarry = carry;
-        int count = SseFloorToInt(carry);
-        mCarry = mCarry - (float)count;
-        float remain = dt;
-        int i = 0;
-        if (0 < count) {
-            float per = step / (float)count;
-            do {
-                cParticleNode_s00a9_6cb0* node = PopNode_s00a9_6cb0();
-                ((NodeOps_s00a9_6cb0*)this)->Reset(node);
-                float frac = remain / total;
-                node->mPosX -= dx * frac;
-                node->mPosY -= dy * frac;
-                node->mPosZ -= dz * frac;
-                float age = node->mAge + remain;
-                node->mAge = age;
-                if (node->mLife <= age) {
-                    node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
-                    gParticleFreeList_s00a9_6cb0 = (int*)node;
-                } else {
-                    float oldVx = node->mVelX;
-                    float oldVy = node->mVelY;
-                    float oldVz = node->mVelZ;
-                    float nx = oldVx + mVelX * remain;
-                    float ny = oldVy + mVelY * remain;
-                    float nz = oldVz + mVelZ * remain;
-                    float damp = 1.0f - mDesc->mField108 * remain;
-                    nx *= damp;
-                    ny *= damp;
-                    nz *= damp;
-                    node->mVelX = nx;
-                    node->mVelY = ny;
-                    node->mVelZ = nz;
-                    float half = remain * 0.5f;
-                    node->mPosX += (nx + oldVx) * half;
-                    node->mPosY += (ny + oldVy) * half;
-                    node->mPosZ += (nz + oldVz) * half;
-                    cParticleNode_s00a9_6cb0* oldTail = (cParticleNode_s00a9_6cb0*)mpListTail;
-                    node->mpPrev = oldTail;
-                    node->mpNext = (cParticleNode_s00a9_6cb0*)&mpListHead;
-                    mpListTail = node;
-                    oldTail->mpNext = node;
-                    ++mListCount;
-                    if (node->mPosX < mMinX) mMinX = node->mPosX;
-                    if (mMaxX <= node->mPosX && node->mPosX != mMaxX) mMaxX = node->mPosX;
-                    if (node->mPosY < mMinY) mMinY = node->mPosY;
-                    if (mMaxY <= node->mPosY && node->mPosY != mMaxY) mMaxY = node->mPosY;
-                    if (node->mPosZ < mMinZ) mMinZ = node->mPosZ;
-                    if (mMaxZ <= node->mPosZ && node->mPosZ != mMaxZ) mMaxZ = node->mPosZ;
-                }
-                remain = remain - per;
-                ++i;
-            } while (i < count);
-            remain = dt;
-        }
-        dt = dt - step;
-        if (repeat) {
-            double lo = mDesc->mField20;
-            double hi = mDesc->mField24;
-            double r = gRandomGlobal.RandomDouble();
-            double v = r * (hi - lo) + lo;
-            if (v < hi) {
-                if (v < lo)
-                    v = lo;
-            } else {
-                v = hi;
-            }
-            dt = (float)((double)dt - v);
-            if (dt < 0.0f) {
-                mInitialDelay = -dt;
-                return;
-            }
-        }
-        if (!(dt > 0.0f))
-            return;
-    } while (true);
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
 }
-
+static __forceinline Vector3 ScaledBy(const Vector3& a, const float& s)
+{
+    Vector3 r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+static __forceinline void Accumulate(Vector3& a, const Vector3& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+}
+static __forceinline void ScaleBy(Vector3& a, float s)
+{
+    a.x *= s;
+    a.y *= s;
+    a.z *= s;
+}
+static __forceinline cParticleNode_s00a9_6cb0* TakeFreeNode()
+{
+    cParticleNode_s00a9_6cb0* const node = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
+    if (!node)
+        return 0;
+    gParticleFreeList_s00a9_6cb0 = (int*)node->mpNext;
+    node->mpPrev = 0;
+    node->mpNext = 0;
+    return node;
+}
+static __forceinline cParticleNode_s00a9_6cb0* AllocateNode()
+{
+    cParticleNode_s00a9_6cb0* node;
+    do {
+        node = TakeFreeNode();
+    } while (!node && gParticleAlloc_s00a9_6cb0.AddCore(0, 0));
+    return node;
+}
+static __forceinline void ReleaseNode(cParticleNode_s00a9_6cb0* node)
+{
+    node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
+    gParticleFreeList_s00a9_6cb0 = (int*)node;
+}
+struct NodeAnchor {
+    cParticleNode_s00a9_6cb0* mpNext;
+    cParticleNode_s00a9_6cb0* mpPrev;
+};
+static __forceinline void ExtendBounds(EA::Swarm::cBoundingBox& bounds, const Vector3& p)
+{
+    if (bounds.mMin.x > p.x) bounds.mMin.x = p.x;
+    if (p.x > bounds.mMax.x) bounds.mMax.x = p.x;
+    if (bounds.mMin.y > p.y) bounds.mMin.y = p.y;
+    if (p.y > bounds.mMax.y) bounds.mMax.y = p.y;
+    if (bounds.mMin.z > p.z) bounds.mMin.z = p.z;
+    if (p.z > bounds.mMax.z) bounds.mMax.z = p.z;
+}
+// semi-implicit step: the velocity takes the force and the damping, the position the mean of the old and new velocity
+static __forceinline void IntegrateNode(cParticleNode_s00a9_6cb0* node, const Vector3& force, const cEmitter& emitter, float dt)
+{
+    Vector3& position = (Vector3&)node->mPosX;
+    Vector3& velocity = (Vector3&)node->mVelX;
+    const cSpawnVector old(velocity.x, velocity.y, velocity.z);
+    Accumulate(velocity, ScaledBy(force, dt));
+    const float damping = 1.0f - emitter.mDesc->mField108 * dt;
+    ScaleBy(velocity, damping);
+    Accumulate(position, ScaledBy(SumOf(old, velocity), dt * 0.5f));
+}
+__forceinline bool cEmitter::EmitNode(cParticleNode_s00a9_6cb0* node, float dt)
+{
+    const float life = node->mLife;
+    const float& nodeAge = node->mAge;
+    const float age = nodeAge + dt;
+    node->mAge = age;
+    if (age >= life)
+        return false;
+    IntegrateNode(node, (const Vector3&)mVelX, *this, dt);
+    NodeAnchor& list = *(NodeAnchor*)&mpListHead;
+    node->mpPrev = list.mpPrev;
+    node->mpNext = (cParticleNode_s00a9_6cb0*)&list;
+    node->mpNext->mpPrev = node;
+    node->mpPrev->mpNext = node;
+    ++mListCount;
+    ExtendBounds(*(EA::Swarm::cBoundingBox*)&mMinX, (Vector3&)node->mPosX);
+    return true;
+}
+static __forceinline bool TestFlag(const cEmitterDesc& desc, int bit) { return (desc.mFlags >> bit) & 1; }
 // @ 0x00a97290
 void cEmitter::SpawnB(float dt)
 {
-    double acc = (double)dt * mSpawnRate + mAccum;
-    mAccum = acc;
-    if ((double)mStep <= acc) {
-        float want = (float)(mDesc->mpCurve[0] * mRateScale);
-        int per = (int)want;
-        if ((float)per < want)
-            per += 1;
-        if ((double)mStep <= mAccum) {
-            do {
-                if ((mDesc->mFlags >> 9) & 1)
-                    ((ListOps_s00a9_6cb0*)this)->Clear();
-                float frac = ((float)mAccum - (float)mStep) * mDesc->mField74;
-                if (frac < mDesc->mSpawnRate) {
-                    for (int i = 0; i < per; ++i) {
-                        cParticleNode_s00a9_6cb0* node = PopNode_s00a9_6cb0();
-                        ((NodeOps_s00a9_6cb0*)this)->Reset(node);
-                        float age = node->mAge + frac;
-                        node->mAge = age;
-                        if (node->mLife <= age) {
-                            node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
-                            gParticleFreeList_s00a9_6cb0 = (int*)node;
-                        } else {
-                            float oldVx = node->mVelX;
-                            float oldVy = node->mVelY;
-                            float oldVz = node->mVelZ;
-                            float nx = oldVx + mVelX * frac;
-                            float ny = oldVy + mVelY * frac;
-                            float nz = oldVz + mVelZ * frac;
-                            float damp = 1.0f - mDesc->mField108 * frac;
-                            nx *= damp;
-                            ny *= damp;
-                            nz *= damp;
-                            node->mVelX = nx;
-                            node->mVelY = ny;
-                            node->mVelZ = nz;
-                            float half = frac * 0.5f;
-                            node->mPosX += (nx + oldVx) * half;
-                            node->mPosY += (ny + oldVy) * half;
-                            node->mPosZ += (nz + oldVz) * half;
-                            cParticleNode_s00a9_6cb0* oldTail = (cParticleNode_s00a9_6cb0*)mpListTail;
-                            node->mpPrev = oldTail;
-                            node->mpNext = (cParticleNode_s00a9_6cb0*)&mpListHead;
-                            mpListTail = node;
-                            oldTail->mpNext = node;
-                            ++mListCount;
-                            if (node->mPosX < mMinX) mMinX = node->mPosX;
-                            if (mMaxX <= node->mPosX && node->mPosX != mMaxX) mMaxX = node->mPosX;
-                            if (node->mPosY < mMinY) mMinY = node->mPosY;
-                            if (mMaxY <= node->mPosY && node->mPosY != mMaxY) mMaxY = node->mPosY;
-                            if (node->mPosZ < mMinZ) mMinZ = node->mPosZ;
-                            if (mMaxZ <= node->mPosZ && node->mPosZ != mMaxZ) mMaxZ = node->mPosZ;
-                        }
-                    }
-                }
-                ++mStep;
-                cEmitterDesc* d = mDesc;
-                if (d->mLoopCount != 0 && (int)d->mLoopCount <= mStep) {
-                    if ((d->mFlags >> 0xa) & 1)
-                        return;
-                    ((void(__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
-                    return;
-                }
-                if (d->mField20 >= 0.0f) {
-                    double lo = d->mField20;
-                    double hi = d->mField24;
-                    double r = gRandomGlobal.RandomDouble();
-                    double v = r * (hi - lo) + lo;
-                    if (v < hi) {
-                        if (v < lo)
-                            v = lo;
-                    } else {
-                        v = hi;
-                    }
-                    mAccum = mAccum - v * mSpawnRate;
-                    if (mAccum < (double)mStep) {
-                        mInitialDelay = (float)(((double)mStep - mAccum) * d->mField74);
-                        mAccum = (double)mStep;
-                        return;
-                    }
-                }
-                if (mAccum < (double)mStep)
-                    return;
-            } while (true);
+    if ((mAccum += dt * mSpawnRate) < mStep)
+        return;
+    const float rate = mDesc->mpCurve[0];
+    const float scale = mRateScale;
+    const int count = SseCeilToInt(rate * scale);
+    while (mAccum >= mStep) {
+        if (TestFlag(*mDesc, 9))
+            ((ListOps_s00a9_6cb0*)this)->Clear();
+        const float age = (float)((mAccum - mStep) * mDesc->mField74);
+        if (age < mDesc->mSpawnRate) {
+            for (int i = 0; i < count; ++i) {
+                cParticleNode_s00a9_6cb0* node = AllocateNode();
+                ((cEffectSpawner*)this)->ResetParticle((cParticle*)node);
+                if (!EmitNode(node, age))
+                    ReleaseNode(node);
+            }
+        }
+        ++mStep;
+        if (mDesc->mLoopCount > 0 && mStep >= mDesc->mLoopCount) {
+            if (!TestFlag(*mDesc, 10))
+                ((void(__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
+            return;
+        }
+        const cEmitterDesc* desc = mDesc;
+        if (desc->mField20 >= 0.0f) {
+            mAccum -= RandomInRange((const FloatRange&)mDesc->mField20) * mSpawnRate;
+            if (mAccum < mStep) {
+                mInitialDelay = (float)(mStep - mAccum) * mDesc->mField74;
+                mAccum = mStep;
+                return;
+            }
         }
     }
 }
@@ -3085,59 +3180,168 @@ void cEmitter::SpawnB(float dt)
 // @ 0x00a975e0
 void cEmitter::SpawnC(float dt)
 {
-    double acc = dt * mSpawnRate + mAccum;
-    mAccum = acc;
-    if ((float)mStep <= (float)acc) {
-        float want = (float)(mDesc->mpCurve[0] * mRateScale);
-        int count = (int)want;
-        if ((float)count < want)
-            count += 1;
-        for (count = count - mListCount; count > 0; --count) {
-            cParticleNode_s00a9_6cb0* node = PopNode_s00a9_6cb0();
-            if (!node)
-                break;
-            ((NodeOps_s00a9_6cb0*)this)->Reset(node);
-            float age = node->mAge + dt;
-            node->mAge = age;
-            if (node->mLife <= age) {
-                node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
-                gParticleFreeList_s00a9_6cb0 = (int*)node;
-            } else {
-                float oldVx = node->mVelX;
-                float oldVy = node->mVelY;
-                float oldVz = node->mVelZ;
-                float nvx = oldVx + mVelX * dt;
-                float nvy = oldVy + mVelY * dt;
-                float nvz = oldVz + mVelZ * dt;
-                node->mVelX = nvx;
-                node->mVelY = nvy;
-                node->mVelZ = nvz;
-                float damp = 1.0f - mDesc->mField108 * dt;
-                nvx *= damp;
-                nvy *= damp;
-                nvz *= damp;
-                node->mVelX = nvx;
-                node->mVelY = nvy;
-                node->mVelZ = nvz;
-                float half = dt * 0.5f;
-                node->mPosX += (nvx + oldVx) * half;
-                node->mPosY += (nvy + oldVy) * half;
-                node->mPosZ += (nvz + oldVz) * half;
-                cParticleNode_s00a9_6cb0* oldTail = (cParticleNode_s00a9_6cb0*)mpListTail;
-                node->mpPrev = oldTail;
-                node->mpNext = (cParticleNode_s00a9_6cb0*)&mpListHead;
-                mpListTail = node;
-                oldTail->mpNext = node;
-                ++mListCount;
-                if (node->mPosX < mMinX) mMinX = node->mPosX;
-                if (mMaxX <= node->mPosX && node->mPosX != mMaxX) mMaxX = node->mPosX;
-                if (node->mPosY < mMinY) mMinY = node->mPosY;
-                if (mMaxY <= node->mPosY && node->mPosY != mMaxY) mMaxY = node->mPosY;
-                if (node->mPosZ < mMinZ) mMinZ = node->mPosZ;
-                if (mMaxZ <= node->mPosZ && node->mPosZ != mMaxZ) mMaxZ = node->mPosZ;
+    if ((mAccum += dt * mSpawnRate) < mStep)
+        return;
+    const float rate = mDesc->mpCurve[0];
+    const float scale = mRateScale;
+    for (int count = SseCeilToInt(rate * scale) - mListCount; count > 0; --count) {
+        cParticleNode_s00a9_6cb0* node = AllocateNode();
+        ((cEffectSpawner*)this)->ResetParticle((cParticle*)node);
+        if (!EmitNode(node, dt))
+            ReleaseNode(node);
+    }
+}
+
+// ---- helpers of cEmitter::SpawnA
+static const float kLongestStep = 1.0f / 15.0f;
+struct FloatList {
+    const float* mpBegin;
+    const float* mpEnd;
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    const float& operator[](u32 i) const { return mpBegin[i]; }
+};
+struct CurvePlace { float v; CurvePlace(float a) { v = a; } };
+static __forceinline bool HasBit(u32 flags, int bit) { return ((flags >> bit) & 1) != 0; }
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline float Square(float v) { return v * v; }
+static __forceinline float Cube(const float& v) { return Square(v) * v; }
+static __forceinline float Between(const float& a, const float& b, float t) { return (b - a) * t + a; }
+static __forceinline float CurveAt(const FloatList& curve, CurvePlace t)
+{
+    const u32 last = curve.size() - 1;
+    if (last == 0)
+        return curve[0];
+    const float place = last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - index;
+    if (fraction > 0.0f)
+        return Between(curve[index], curve[index + 1], fraction);
+    return curve[index];
+}
+static __forceinline float Half(float v) { return v * 0.5f; }
+static __forceinline float SumOfSquares(const Vector3& v)
+{
+    const float* c = &v.x;
+    float sum = 0.0f;
+    for (int i = 0; i < 3; ++i)
+        sum += c[i] * c[i];
+    return sum;
+}
+static __forceinline cSpawnVector Times(const Vector3& a, const float& s) { return cSpawnVector(a.x * s, a.y * s, a.z * s); }
+static __forceinline cSpawnVector Sum(const Vector3& a, const Vector3& b)
+{
+    const float x = a.x + b.x, y = a.y + b.y, z = a.z + b.z;
+    return cSpawnVector(x, y, z);
+}
+static __forceinline void AccumulateScaled(Vector3& a, const Vector3& b, const float& s)
+{
+    a.x += b.x * s;
+    a.y += b.y * s;
+    a.z += b.z * s;
+}
+static __forceinline void TakeFrom(Vector3& v, const Vector3& o)
+{
+    const float x = v.x - o.x, y = v.y - o.y, z = v.z - o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+// IntegrateNode's step, with SpawnA's vector helpers
+static __forceinline void IntegrateSpawned(cParticleNode_s00a9_6cb0* node, const Vector3& force, const cEmitter& emitter, float dt)
+{
+    Vector3& velocity = (Vector3&)node->mVelX;
+    const cSpawnVector old(velocity.x, velocity.y, velocity.z);
+    AddTo(velocity, Times(force, dt));
+    const float damping = 1.0f - emitter.mDesc->mField108 * dt;
+    ScaleBy(velocity, damping);
+    AccumulateScaled((Vector3&)node->mPosX, Sum(velocity, old), Half(dt));
+}
+__forceinline bool cEmitter::EmitMovedNode(cParticleNode_s00a9_6cb0* node, float dt)
+{
+    const float life = node->mLife;
+    const float& nodeAge = node->mAge;
+    const float age = nodeAge + dt;
+    node->mAge = age;
+    if (age >= life)
+        return false;
+    IntegrateSpawned(node, (const Vector3&)mVelX, *this, dt);
+    NodeAnchor& list = *(NodeAnchor*)&mpListHead;
+    node->mpPrev = list.mpPrev;
+    node->mpNext = (cParticleNode_s00a9_6cb0*)&list;
+    node->mpNext->mpPrev = node;
+    node->mpPrev->mpNext = node;
+    ++mListCount;
+    ExtendBounds(*(EA::Swarm::cBoundingBox*)&mMinX, (Vector3&)node->mPosX);
+    return true;
+}
+// Emits by rate: runs the time that has passed in steps of at most a fifteenth of a second, takes the rate for each from
+// the curve over the emitter's life, and spreads the new particles over the way the emitter has moved.
+// @ 0x00a96cb0
+void cEmitter::SpawnA(float dt)
+{
+    if (dt <= 0.0f)
+        return;
+    float rate = mRateScale;
+    const u32 flags = mDesc->mFlags;
+    if (HasBit(flags, 4)) {
+        const float scale = mScale;
+        rate = scale * rate;
+    } else if (HasBit(flags, 5)) {
+        rate *= mScale * mScale;
+    } else if (HasBit(flags, 6)) {
+        rate *= Cube(mScale);
+    }
+    const cSpawnVector move = Difference(*(const Vector3*)&mOriginX, *(const Vector3*)&mField104);
+    const float stretch = mDesc->mField7c;
+    if (stretch > 0.0f)
+        rate *= sqrtf(SumOfSquares(move)) / dt * stretch + 1.0f;
+    bool wait = false;
+    const float total = dt;
+    do {
+        float step = Smaller(dt, kLongestStep);
+        const int next = mStep + 1;
+        mAccum += step * mSpawnRate;
+        if (mAccum > next) {   // a life of the emitter has ended
+            ++mStep;
+            if (HasBit(mDesc->mFlags, 9))
+                ((SwarmEffectBase*)this)->ClearParticles();
+            if (mDesc->mLoopCount > 0 && mStep == mDesc->mLoopCount) {
+                if (!HasBit(mDesc->mFlags, 2)) {
+                    if (!HasBit(mDesc->mFlags, 10))
+                        ((void (__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
+                    return;
+                }
+                mStep = mDesc->mLoopCount - 1;
+                mAccum = mDesc->mLoopCount - 1e-6f;
+            } else if (mDesc->mField20 >= 0.0f) {
+                wait = true;
+                step -= (mAccum - mStep) * mDesc->mField74;
+                mAccum = mStep;
             }
         }
-    }
+        const float value = CurveAt(*(const FloatList*)&mDesc->mpCurve, (float)(mAccum - mStep));
+        mCarry += value * step * rate;
+        const int count = SseFloorToInt(mCarry);
+        mCarry -= count;
+        float age = dt;
+        const float gap = step / count;
+        for (int i = 0; i < count; ++i) {
+            cParticleNode_s00a9_6cb0* node = AllocateNode();
+            ((cEffectSpawner*)this)->ResetParticle((cParticle*)node);
+            TakeFrom((Vector3&)node->mPosX, Times(move, age / total));
+            if (!EmitMovedNode(node, age))
+                ReleaseNode(node);
+            age -= gap;
+        }
+        dt -= step;
+        if (wait) {
+            dt -= RandomInRange(*(const FloatRange*)&mDesc->mField20);
+            if (dt < 0.0f) {
+                mInitialDelay = -dt;
+                return;
+            }
+        }
+    } while (dt > 0.0f);
 }
 
 // @ 0x00a97830
@@ -3642,108 +3846,99 @@ void SwarmRecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
     }
 }
 
-// @ 0x00a99870
-cEffectParams::~cEffectParams()
-{
-    FreeCounted(v2a8.mpBegin);
-    FreeCounted(v28c.mpBegin);
-    FreeCounted(v250.mpBegin);
-    FreeCounted(v21c.mpBegin);
-    v1b0.Clear();
-    FreeCounted(v1b0.mpBegin);
-    FreeCounted(v19c.mpBegin);
-    FreeCounted(v188.mpBegin);
-    FreeCounted(v170.mpBegin);
-    FreeCounted(v110.mpBegin);
-    FreeCounted(vf0.mpBegin);
-    FreeCounted(vc4.mpBegin);
-    FreeCounted(vb0.mpBegin);
-    FreeCounted(v9c.mpBegin);
-    FreeCounted(v84.mpBegin);
-    FreeCounted(v68.mpBegin);
-    SetVtbl((void*)0x13ef094);
-}
 
+
+struct C_00a99410_s00a99a10 { int FUN_00a99410(unsigned int, unsigned int, unsigned int); };
+struct C_00d73090_s00a99a10 { int FUN_00d73090(unsigned int, unsigned int); };
 // @ 0x00a99a10
 void SwarmRecVec::resize(uint32_t n)
 {
-    if (size() < n) {
-        uint32_t extra = n - size();
-        Rec7 tmp;
-        UninitialisedFill(mpEnd, extra, &tmp);   // member helper bumps mpEnd internally
-    } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+    if ((unsigned int)n > (unsigned int)(((int)mpEnd - (int)mpBegin) / 28)) {
+        int v_l28[7];
+        int t1018 = (int)mpEnd;
+        int t1029 = (int)n - (((int)mpEnd - (int)mpBegin) / 28);
+        ((C_00a99410_s00a99a10*)this)->FUN_00a99410(t1018, t1029, (unsigned int)(((int)((int)&v_l28))));
+        return;
     }
+    ((C_00d73090_s00a99a10*)this)->FUN_00d73090((unsigned int)(((int)((*(int*)&mpBegin) + ((((int)n * 8) - (int)n) * 4)))), (unsigned int)(*(int*)&mpEnd));
 }
 
+struct C_00d73090_s00a99a90 { int FUN_00d73090(unsigned int, unsigned int); };
 // @ 0x00a99a90
 void SwarmRecVec::resizeZero(uint32_t n)
 {
-    if (size() < n) {
-        Rec7 tmp;
-        tmp.w0=0; tmp.w1=0; tmp.w2=0; tmp.w3=0; tmp.w4=0; tmp.w5=0; tmp.w6=0;
-        insert(mpEnd, n - size(), tmp);
-    } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+    if ((unsigned int)n > (unsigned int)(((int)mpEnd - (int)mpBegin) / 28)) {
+        int v_l28[7];
+        int t1020 = (int)mpEnd;
+        int t1031 = (int)n - (((int)mpEnd - (int)mpBegin) / 28);
+        (*(float*)&v_l28[6]) = (float)0;
+        this->insert((Rec7*)t1020, t1031, *(const Rec7*)&v_l28);
+        return;
     }
+    ((C_00d73090_s00a99a90*)this)->FUN_00d73090((unsigned int)(((int)((*(int*)&mpBegin) + ((((int)n * 8) - (int)n) * 4)))), (unsigned int)(*(int*)&mpEnd));
 }
 
+extern "C" char g_013ef094[];
+struct S_00a87300;
+extern "C" void __stdcall FUN_00a87300(S_00a87300* first, S_00a87300* last) throw(...);   // 0x00a87300
+// free the counted array a vector (begin, end, capacity) at this address points to
+__forceinline void FreeVector_s00a99870(void* vec)
+{
+    int p = *(int*)vec;
+    if (p != 0 && *(int*)(p - 4) != 0)
+        operator delete[]((void*)p);
+}
+// @ 0x00a99870
+cEffectParams::~cEffectParams()
+{
+    int self = (int)this;
+    FreeVector_s00a99870((void*)(self + 680));
+    FreeVector_s00a99870((void*)(self + 652));
+    int i = 1;
+    int item = self + 644;
+    do {
+        item -= 52;
+        FreeVector_s00a99870((void*)item);
+        --i;
+    } while (i >= 0);
+    int list = self + 432;
+    ((void (__thiscall*)(void*, void*, void*))&FUN_00a87300)((void*)list, *(void**)list, *(void**)(list + 4));
+    FreeVector_s00a99870((void*)list);
+    FreeVector_s00a99870((void*)(self + 412));
+    FreeVector_s00a99870((void*)(self + 392));
+    FreeVector_s00a99870((void*)(self + 368));
+    FreeVector_s00a99870((void*)(self + 272));
+    FreeVector_s00a99870((void*)(self + 240));
+    FreeVector_s00a99870((void*)(self + 196));
+    FreeVector_s00a99870((void*)(self + 176));
+    FreeVector_s00a99870((void*)(self + 156));
+    FreeVector_s00a99870((void*)(self + 132));
+    FreeVector_s00a99870((void*)(self + 104));
+    *(int*)self = (int)g_013ef094;
+}
+
+extern "C" char g_01458aec[];   // cEffectParams vtable
 // @ 0x00a99b20
 cEffectParams::cEffectParams()
+    : cRefBase(g_01458aec), i08(0), i0c(0),
+      f10(2.0f, 2.0f), f18(0.0f),
+      f1c(-1.0f, -1.0f), f24(-1.0f, -1.0f),
+      f2c(0.0f, 0.0f, 1.0f), f38(0.0f, 0.0f, 1.0f),
+      f44(0.0f, 0.0f), f4c(0.0f, 0.0f, 0.0f), f58(0.0f, 0.0f, 0.0f),
+      f64(-1.0f), f7c(1.0f), i80(0), f98(0.0f),
+      fd8(0.0f), fdc(0.0f), fe0(0.0f), fe4(0.0f), fe8(0.0f), fec(0.0f),
+      v104(g_vec3_01678e1c), f124(0.0f), i128(-1), i12c(0), i130(-1), b134(0),
+      v138(g_vec3_01678e1c), v144(g_vec3_01678e1c), f150(0.0f), f154(0.0f), f158(0.0f),
+      v15c(g_vec3_01678e1c), f168(0.0f), f16c(0.0f),
+      b184(0), b185(0xff), b186(0), b187(0xff),
+      f1c4(1.0f), f1c8(0.0f), f1cc(0.0f), f1d0(0.0f), f1d4(0.0f), f1d8(-1.0e9f), f1dc(0.0f),
+      f1e0(-10000.0f, 10000.0f),
+      i1e8(-1), i1ec(-1), i1f0(-1), i1f4(-1), i1f8(-1), i1fc(-1),
+      v268(g_vec3_01678e1c), f274(0.0f), f278(0.0f), f27c(0.0f), v280(g_vec3_01678e1c),
+      f2a0(1.0f, 0.0f), f2bc(0.0f)
 {
-    i08 = 0; i0c = 0;
-    f10 = 2.0f; f14 = 2.0f; f18 = 0.0f;
-    f1c = -1.0f; f20 = -1.0f; f24 = -1.0f; f28 = -1.0f;
-    f2c = 0.0f; f30 = 0.0f; f34 = 1.0f; f38 = 0.0f; f3c = 0.0f; f40 = 1.0f;
-    f44 = 0.0f; f48 = 0.0f; f4c = 0.0f; f50 = 0.0f; f54 = 0.0f; f58 = 0.0f; f5c = 0.0f; f60 = 0.0f;
-    f64 = -1.0f;
-    v68.Init();
-    f7c = 1.0f;
-    i80 = 0;
-    v84.Init();
-    f98 = 0.0f;
-    v9c.Init(); vb0.Init(); vc4.Init();
-    fd8 = 0.0f; fdc = 0.0f; fe0 = 0.0f; fe4 = 0.0f; fe8 = 0.0f; fec = 0.0f;
-    vf0.Init();
-    v104.x = g_vec3_01678e1c.x; v104.y = g_vec3_01678e1c.y; v104.z = g_vec3_01678e1c.z;
-    v110.Init();
-    f124 = 0.0f;
-    i128 = -1; i12c = 0; i130 = -1;
-    b134 = 0;
-    v138.x = g_vec3_01678e1c.x; v138.y = g_vec3_01678e1c.y; v138.z = g_vec3_01678e1c.z;
-    v144.x = g_vec3_01678e1c.x; v144.y = g_vec3_01678e1c.y; v144.z = g_vec3_01678e1c.z;
-    f150 = 0.0f; f154 = 0.0f; f158 = 0.0f;
-    v15c.x = g_vec3_01678e1c.x; v15c.y = g_vec3_01678e1c.y; v15c.z = g_vec3_01678e1c.z;
-    f168 = 0.0f; f16c = 0.0f;
-    v170.mpBegin = 0; v170.mpEnd = 0; v170.mpCap = 0;
-    b184 = 0; b185 = (char)0xff; b186 = 0; b187 = (char)0xff;
-    v188.mpBegin = 0; v188.mpEnd = 0; v188.mpCap = 0;
-    v19c.mpBegin = 0; v19c.mpEnd = 0; v19c.mpCap = 0;
-    v1b0.mpBegin = 0; v1b0.mpEnd = 0; v1b0.mpCap = 0;
-    f1d8 = -1000000000.0f;
-    f1c4 = 1.0f; f1c8 = 0.0f; f1cc = 0.0f; f1d0 = 0.0f; f1d4 = 0.0f;
-    f1dc = 0.0f; f1e0 = -10000.0f; f1e4 = 10000.0f;
-    i1e8 = -1; i1ec = -1; i1f0 = -1; i1f4 = -1; i1f8 = -1; i1fc = -1;
-    f200 = 5.0f; f204 = 5.0f; f208 = 0.0f; f20c = 0.0f; f210 = 0.25f; f214 = 0.0f; f218 = 0.0f;
-    v21c.mpBegin = 0; v21c.mpEnd = 0; v21c.mpCap = 0;
-    f234 = 5.0f; f238 = 5.0f;
-    b230 = 2;
-    f23c = 0.0f; f240 = 0.0f; f244 = 0.25f; f248 = 0.0f; f24c = 0.0f;
-    v250.mpBegin = 0; v250.mpEnd = 0; v250.mpCap = 0;
-    b264 = 2;
-    v268.x = g_vec3_01678e1c.x; v268.y = g_vec3_01678e1c.y; v268.z = g_vec3_01678e1c.z;
-    f274 = 0.0f; f278 = 0.0f; f27c = 0.0f;
-    v280.x = g_vec3_01678e1c.x; v280.y = g_vec3_01678e1c.y; v280.z = g_vec3_01678e1c.z;
-    v28c.mpBegin = 0; v28c.mpEnd = 0; v28c.mpCap = 0;
-    f2a0 = 1.0f; f2a4 = 0.0f;
-    v2a8.mpBegin = 0; v2a8.mpEnd = 0; v2a8.mpCap = 0;
-    f2bc = 0.0f;
-
     v68.push_back(30.0f);
-    Vec3f d = g_vec3_01678dd0;
-    vf0.push_back(d);
+    vf0.push_back(Vec3f(g_vec3_01678dd0.x, g_vec3_01678dd0.y, g_vec3_01678dd0.z));
     v110.push_back(1.0f);
     v84.push_back(1.0f);
     v9c.push_back(0.0f);
@@ -3751,141 +3946,283 @@ cEffectParams::cEffectParams()
     vc4.push_back(0.0f);
 }
 
+struct R_s00a9a630 {
+    static int __cdecl FUN_00a99190(...);
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00a9a630 {
+    __forceinline void f_s00a9a630() {
+        int t1059;
+        t1059 = (int)(*(int*)((char*)this));
+        if (t1059 != (int)0) {
+            if ((int)*(int*)((char*)(t1059) - 4) != (int)0) {
+                R_s00a9a630::FUN_00f47380((unsigned int)(t1059));
+            }
+        }
+    }
+};
 // @ 0x00a9a630
 void cElemVec::Insert(cElem* pos, const cElem* v)
 {
-    cElem* end = m_end;
-
-    if (end != m_cap) {
-        if (pos >= (cElem*)this && pos < end)
-            pos = (cElem*)((char*)pos + 0x1c);
-
-        if (end != 0)
-            *end = end[-1];
-
-        cElem* dst = end;
-        cElem* src = (cElem*)((char*)end - 0x1c);
-        while (src != pos) {
-            src = (cElem*)((char*)src - 0x1c);
-            dst = (cElem*)((char*)dst - 0x1c);
-            *dst = *src;
+    int t1038, t1046;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        int pa8 = (int)v;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1003) {
+                pa8 = (int)(pa8 + 28);
+            }
         }
-        *pos = *v;
-        m_end = (cElem*)((char*)m_end + 0x1c);
+        if (t1003 != 0) {
+            char* il2c_s1 = (char*)t1003 - 28;
+            *(float*)t1003 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1003 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1003 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)t1003 + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(float*)((char*)t1003 + 16) = (float)(*(float*)(il2c_s1 + 16));
+            *(float*)((char*)t1003 + 20) = (float)(*(float*)(il2c_s1 + 20));
+            *(float*)((char*)t1003 + 24) = (float)(*(float*)(il2c_s1 + 24));
+        }
+        int t1010 = *(int*)((char*)t1002 + 4);
+        int t1011 = t1010 + (-28);
+        if (t1011 != (int)pos) {
+            do {
+                t1011 = t1011 - 28;
+                t1010 = t1010 - 28;
+                memcpy((void*)t1010, (const void*)(t1011), 28);
+            } while (t1011 != (int)pos);
+        }
+        memcpy((void*)pos, (const void*)(pa8), 28);
+        *(int*)((char*)t1002 + 4) += 28;
         return;
     }
+    int t1037 = (t1003 - *(int*)t1002) / 28;
+    if (t1037 != 0) {
+        t1038 = t1037 + t1037;
+    } else {
+        t1038 = 1;
+    }
+    if (t1038 != 0) {
+        int t1040 = (t1038 * 8) - t1038;
+        int t1041 = t1040 + t1040;
+        int t1042 = t1041 + t1041;
+        t1046 = (int)FUN_00f473a0(t1042, g_013f2150, 0, 0, g_013ebb38, 209);
+    } else {
+        t1046 = 0;
+    }
+    int t1048 = *(int*)t1002;
+    int t1049 = (int)R_s00a9a630::FUN_00a99190(t1048, pos, t1046);
+    if (t1049 != 0) {
+        *(float*)t1049 = (float)(*(float*)(char*)v);
+        *(float*)((char*)t1049 + 4) = (float)(*(float*)((char*)v + 4));
+        *(float*)((char*)t1049 + 8) = (float)(*(float*)((char*)v + 8));
+        *(float*)((char*)t1049 + 12) = (float)(*(float*)((char*)v + 12));
+        *(float*)((char*)t1049 + 16) = (float)(*(float*)((char*)v + 16));
+        *(float*)((char*)t1049 + 20) = (float)(*(float*)((char*)v + 20));
+        *(float*)((char*)t1049 + 24) = (float)(*(float*)((char*)v + 24));
+    }
+    int t1053 = *(int*)((char*)t1002 + 4);
+    int t1058 = (int)R_s00a9a630::FUN_00a99190(pos, t1053, (unsigned int)(t1049 + 28));
+    ((il2c_m1_00a9a630*)t1002)->f_s00a9a630();
+    *(int*)t1002 = t1046;
+    *(int*)((char*)t1002 + 4) = t1058;
+    *(int*)((char*)t1002 + 8) = (int)(((int)(t1046 + (((t1038 * 8) - t1038) * 4))));
+}
 
-    int n = (int)((end - m_begin)) / 0x1c;
-    cElem* buf;
-    if (n == 0) {
-        n = 1;
-    }
-    else {
-        n = n * 2;
-        if (n == 0) {
-            buf = 0;
-            goto have;
+struct bitset40 {
+    uint32_t mWord[2];
+    bitset40() { mWord[0] = 0; mWord[1] = 0; }
+    bitset40(uint32_t value) { mWord[0] = value; mWord[1] = 0; }
+    bitset40& operator<<=(uint32_t n)
+    {
+        if (n >= 32) {
+            mWord[1] = mWord[0];
+            mWord[0] = 0;
+            n -= 32;
         }
+        mWord[1] = (mWord[1] << n) | (mWord[0] >> (32 - n));
+        mWord[0] <<= n;
+        mWord[1] &= 0xff;
+        return *this;
     }
-    buf = (cElem*)EAAllocate((unsigned)(n * 0x1c), "EASTL", 0xd1, 0, 0,
-                             (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h");
-have:
-    cElem* p = FUN_00a99190(m_begin, pos, buf);
-    if (p != 0)
-        *p = *v;
-    cElem* ne = FUN_00a99190(pos, m_end, (cElem*)((char*)p + 0x1c));
-    if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-        operator_delete__((char*)m_begin - 4);
-    m_end = ne;
-    m_begin = buf;
-    m_cap = (cElem*)((char*)buf + n * 0x1c);
+    bitset40& operator|=(const bitset40& x)
+    {
+        mWord[0] |= x.mWord[0];
+        mWord[1] |= x.mWord[1];
+        return *this;
+    }
+};
+struct cParticleVector { void* mpBegin; void* mpEnd; void* mpCapacity; int mAllocator[2]; };
+
+// cParticlesDescription as this reader sees it.
+struct cParticlesDescription_s00a9a930 {
+    void* mpVtbl;                       // +0x000
+    int mRefCount;                      // +0x004
+    bitset40 mFlags;                    // +0x008
+    float mLife[2];                     // +0x010
+    float mPreroll;                     // +0x018
+    float mEmitDelay[2];                // +0x01c
+    float mTrigger[2];                  // +0x024
+    cVectorRange mDirection;            // +0x02c
+    float mSpeed[2];                    // +0x044
+    cVectorRange mShape;                // +0x04c
+    float mRingThickness;               // +0x064
+    cParticleVector mRateCurve;         // +0x068
+    float mLoopTime;                    // +0x07c
+    int mLoopMode;                      // +0x080
+    cParticleVector mSizeCurve;         // +0x084
+    float mSizeVary;                    // +0x098
+    cParticleVector mRotXCurve;         // +0x09c
+    cParticleVector mRotYCurve;         // +0x0b0
+    cParticleVector mRotZCurve;         // +0x0c4
+    float mRotXVary;                    // +0x0d8
+    float mRotYVary;                    // +0x0dc
+    float mRotZVary;                    // +0x0e0
+    float mRotXOffset;                  // +0x0e4
+    float mRotYOffset;                  // +0x0e8
+    float mRotZOffset;                  // +0x0ec
+    cParticleVector mColorCurve;        // +0x0f0
+    Vector3 mColorVary;                 // +0x104
+    cParticleVector mAlphaCurve;        // +0x110
+    float mAlphaVary;                   // +0x124
+    int mModelID;                       // +0x128
+    int mModelGroupID;                  // +0x12c, since version 2
+    int mMaterialID;                    // +0x130
+    uint8_t mAlignMode;                 // +0x134
+    uint8_t mPad135[3];
+    Vector3 mDirectionalForce;          // +0x138
+    Vector3 mAcceleration;              // +0x144
+    float mWindStrength;                // +0x150
+    float mGravityStrength;             // +0x154
+    float mRadialForce;                 // +0x158
+    Vector3 mRadialForceLocation;       // +0x15c
+    float mDrag;                        // +0x168
+    float mScrewRate;                   // +0x16c
+    cParticleVector mWiggles;           // +0x170
+    uint8_t mBloomAlphaRate;            // +0x184
+    uint8_t mBloomAlpha;                // +0x185
+    uint8_t mBloomSizeRate;             // +0x186
+    uint8_t mBloomSize;                 // +0x187
+    cParticleVector mLoopBoxColorCurve; // +0x188
+    cParticleVector mLoopBoxAlphaCurve; // +0x19c
+    cParticleVector mSurfaces;          // +0x1b0
+    float mMapBounce;                   // +0x1c4
+    float mMapRepulseHeight;            // +0x1c8
+    float mMapRepulseStrength;          // +0x1cc
+    float mMapRepulseScoutDistance;     // +0x1d0
+    float mMapRepulseVertical;          // +0x1d4
+    float mMapRepulseKillHeight;        // +0x1d8
+    float mProbabilityDeath;            // +0x1dc
+    float mAltitudeRange[2];            // +0x1e0
+    unsigned long long mForceMapID;     // +0x1e8
+    unsigned long long mEmitRateMapID;  // +0x1f0
+    unsigned long long mEmitColorMapID; // +0x1f8
+    EA::Swarm::cRandomWalk mRandomWalks[2]; // +0x200
+    Vector3 mAttractorOrigin;           // +0x268
+    float mAlignLag;                    // +0x274
+    float mAlignSpin;                   // +0x278
+    float mSpinDamping;                 // +0x27c
+    Vector3 mAttractorOffset;           // +0x280
+    EA::Swarm::cAttractor mAttractor;   // +0x28c
+    cParticleVector mPath;              // +0x2a8
+    float mPathSpeed;                   // +0x2bc
+};
+
+__forceinline bool ReadInt32To(EA::IO::IStream* is, void* dst, int count, int flag)
+{ return EA::IO::ReadInt32(is, static_cast<int*>(dst), count, flag); }
+__forceinline bool ReadInt64To(EA::IO::IStream* is, void* dst, int count, int flag)
+{ return EA::IO::ReadUint64(is, static_cast<unsigned __int64*>(dst), count, flag); }
+__forceinline void ReadFlags(EA::IO::IStream* stream, bitset40& flags)
+{
+    uint32_t word;
+    ReadInt32To(stream, &word, 1, 0);
+    flags = bitset40(word);
+    flags <<= 32;
+    ReadInt32To(stream, &word, 1, 0);
+    flags |= bitset40(word);
+}
+__forceinline void ReadRange(EA::IO::IStream* stream, cVectorRange& range)
+{
+    stream->Read(&range.mMin, sizeof(Vector3));
+    stream->Read(&range.mMax, sizeof(Vector3));
 }
 
 // @ 0x00a9a930
-void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, cParticlesDescription_s00a9_ce00* obj)
+void __cdecl FUN_00a9a930(EA::IO::IStream* stream, int version, cParticlesDescription_s00a9a930* desc)
 {
-    char* o = (char*)obj;
-    int   tmp;
-
-    EA::IO::ReadInt32(s, &tmp, 1, 0);
-    *(int*)(o + 0x8) = 0;
-    *(unsigned int*)(o + 0xc) = tmp & 0xff;
-    EA::IO::ReadInt32(s, &tmp, 1, 0);
-    *(unsigned int*)(o + 0x8) |= tmp;
-
-    s->Read(o + 0x10, 8);
-    ::ReadInt32(s, o + 0x18, 1, 0);
-    s->Read(o + 0x1c, 8);
-    s->Read(o + 0x24, 8);
-    s->Read(o + 0x2c, 0xc);
-    s->Read(o + 0x38, 0xc);
-    s->Read(o + 0x44, 8);
-    s->Read(o + 0x4c, 0xc);
-    s->Read(o + 0x58, 0xc);
-    ::ReadInt32(s, o + 0x64, 1, 0);
-    ReadIntVector(s, o + 0x68);
-    ::ReadInt32(s, o + 0x7c, 1, 0);
-    ::ReadInt32(s, o + 0x80, 1, 0);
-    ReadIntVector(s, o + 0x84);
-    ::ReadInt32(s, o + 0x98, 1, 0);
-    ReadIntVector(s, o + 0x9c);
-    ReadIntVector(s, o + 0xb0);
-    ReadIntVector(s, o + 0xc4);
-    ::ReadInt32(s, o + 0xd8, 1, 0);
-    ::ReadInt32(s, o + 0xdc, 1, 0);
-    ::ReadInt32(s, o + 0xe0, 1, 0);
-    ::ReadInt32(s, o + 0xe4, 1, 0);
-    ::ReadInt32(s, o + 0xe8, 1, 0);
-    ::ReadInt32(s, o + 0xec, 1, 0);
-    ReadVec3Vec(s, o + 0xf0);
-    s->Read(o + 0x104, 0xc);
-    ReadIntVector(s, o + 0x110);
-    ::ReadInt32(s, o + 0x124, 1, 0);
-    ::ReadInt32(s, o + 0x128, 1, 0);
+    ReadFlags(stream, desc->mFlags);
+    stream->Read(&desc->mLife, sizeof(desc->mLife));
+    ReadInt32To(stream, &desc->mPreroll, 1, 0);
+    stream->Read(&desc->mEmitDelay, sizeof(desc->mEmitDelay));
+    stream->Read(&desc->mTrigger, sizeof(desc->mTrigger));
+    ReadRange(stream, desc->mDirection);
+    stream->Read(&desc->mSpeed, sizeof(desc->mSpeed));
+    ReadRange(stream, desc->mShape);
+    ReadInt32To(stream, &desc->mRingThickness, 1, 0);
+    ReadIntVector(stream, &desc->mRateCurve);
+    ReadInt32To(stream, &desc->mLoopTime, 1, 0);
+    ReadInt32To(stream, &desc->mLoopMode, 1, 0);
+    ReadIntVector(stream, &desc->mSizeCurve);
+    ReadInt32To(stream, &desc->mSizeVary, 1, 0);
+    ReadIntVector(stream, &desc->mRotXCurve);
+    ReadIntVector(stream, &desc->mRotYCurve);
+    ReadIntVector(stream, &desc->mRotZCurve);
+    ReadInt32To(stream, &desc->mRotXVary, 1, 0);
+    ReadInt32To(stream, &desc->mRotYVary, 1, 0);
+    ReadInt32To(stream, &desc->mRotZVary, 1, 0);
+    ReadInt32To(stream, &desc->mRotXOffset, 1, 0);
+    ReadInt32To(stream, &desc->mRotYOffset, 1, 0);
+    ReadInt32To(stream, &desc->mRotZOffset, 1, 0);
+    ReadVec3Vec(stream, &desc->mColorCurve);
+    stream->Read(&desc->mColorVary, sizeof(desc->mColorVary));
+    ReadIntVector(stream, &desc->mAlphaCurve);
+    ReadInt32To(stream, &desc->mAlphaVary, 1, 0);
+    ReadInt32To(stream, &desc->mModelID, 1, 0);
     if (version > 1)
-        ::ReadInt32(s, o + 0x12c, 1, 0);
-    ::ReadInt32(s, o + 0x130, 1, 0);
-    EA::IO::ReadBytes(s, o + 0x134, 1);
-    s->Read(o + 0x138, 0xc);
-    s->Read(o + 0x144, 0xc);
-    ::ReadInt32(s, o + 0x150, 1, 0);
-    ::ReadInt32(s, o + 0x154, 1, 0);
-    ::ReadInt32(s, o + 0x158, 1, 0);
-    s->Read(o + 0x15c, 0xc);
-    ::ReadInt32(s, o + 0x168, 1, 0);
-    ::ReadInt32(s, o + 0x16c, 1, 0);
-    FUN_00a9a870(s, o + 0x170);
-    EA::IO::ReadBytes(s, o + 0x184, 1);
-    EA::IO::ReadBytes(s, o + 0x185, 1);
-    EA::IO::ReadBytes(s, o + 0x186, 1);
-    EA::IO::ReadBytes(s, o + 0x187, 1);
-    ReadVec3Vec(s, o + 0x188);
-    ReadIntVector(s, o + 0x19c);
-    FUN_00a87f50(s, o + 0x1b0);
-    ::ReadInt32(s, o + 0x1c4, 1, 0);
-    ::ReadInt32(s, o + 0x1c8, 1, 0);
-    ::ReadInt32(s, o + 0x1cc, 1, 0);
-    ::ReadInt32(s, o + 0x1d0, 1, 0);
-    ::ReadInt32(s, o + 0x1d4, 1, 0);
-    ::ReadInt32(s, o + 0x1d8, 1, 0);
-    ::ReadInt32(s, o + 0x1dc, 1, 0);
-    s->Read(o + 0x1e0, 8);
-    FUN_0093a800(s, o + 0x1e8, 1, 0);
-    FUN_0093a800(s, o + 0x1f0, 1, 0);
-    FUN_0093a800(s, o + 0x1f8, 1, 0);
-    EA::Swarm::cRandomWalk* p = obj->mSubs;
-    for (int i = 2; i != 0; i--) {
-        ReadRecordA(s, p);
-        p++;
-    }
-    s->Read(o + 0x268, 0xc);
-    ::ReadInt32(s, o + 0x274, 1, 0);
-    ::ReadInt32(s, o + 0x278, 1, 0);
-    ::ReadInt32(s, o + 0x27c, 1, 0);
-    s->Read(o + 0x280, 0xc);
-    ReadRecordB(s, &obj->mAttractor28c);
-    FUN_00a9a8d0(s, o + 0x2a8);
-    ::ReadInt32(s, o + 0x2bc, 1, 0);
+        ReadInt32To(stream, &desc->mModelGroupID, 1, 0);
+    ReadInt32To(stream, &desc->mMaterialID, 1, 0);
+    EA::IO::ReadBytes(stream, &desc->mAlignMode, 1);
+    stream->Read(&desc->mDirectionalForce, sizeof(desc->mDirectionalForce));
+    stream->Read(&desc->mAcceleration, sizeof(desc->mAcceleration));
+    ReadInt32To(stream, &desc->mWindStrength, 1, 0);
+    ReadInt32To(stream, &desc->mGravityStrength, 1, 0);
+    ReadInt32To(stream, &desc->mRadialForce, 1, 0);
+    stream->Read(&desc->mRadialForceLocation, sizeof(desc->mRadialForceLocation));
+    ReadInt32To(stream, &desc->mDrag, 1, 0);
+    ReadInt32To(stream, &desc->mScrewRate, 1, 0);
+    FUN_00a9a870(stream, &desc->mWiggles);
+    EA::IO::ReadBytes(stream, &desc->mBloomAlphaRate, 1);
+    EA::IO::ReadBytes(stream, &desc->mBloomAlpha, 1);
+    EA::IO::ReadBytes(stream, &desc->mBloomSizeRate, 1);
+    EA::IO::ReadBytes(stream, &desc->mBloomSize, 1);
+    ReadVec3Vec(stream, &desc->mLoopBoxColorCurve);
+    ReadIntVector(stream, &desc->mLoopBoxAlphaCurve);
+    FUN_00a87f50(stream, &desc->mSurfaces);
+    ReadInt32To(stream, &desc->mMapBounce, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseHeight, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseStrength, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseScoutDistance, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseVertical, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseKillHeight, 1, 0);
+    ReadInt32To(stream, &desc->mProbabilityDeath, 1, 0);
+    stream->Read(&desc->mAltitudeRange, sizeof(desc->mAltitudeRange));
+    ReadInt64To(stream, &desc->mForceMapID, 1, 0);
+    ReadInt64To(stream, &desc->mEmitRateMapID, 1, 0);
+    ReadInt64To(stream, &desc->mEmitColorMapID, 1, 0);
+    for (int i = 0; i < 2; ++i)
+        ReadRecordA(stream, &desc->mRandomWalks[i]);
+    stream->Read(&desc->mAttractorOrigin, sizeof(desc->mAttractorOrigin));
+    ReadInt32To(stream, &desc->mAlignLag, 1, 0);
+    ReadInt32To(stream, &desc->mAlignSpin, 1, 0);
+    ReadInt32To(stream, &desc->mSpinDamping, 1, 0);
+    stream->Read(&desc->mAttractorOffset, sizeof(desc->mAttractorOffset));
+    ReadRecordB(stream, &desc->mAttractor);
+    FUN_00a9a8d0(stream, &desc->mPath);
+    ReadInt32To(stream, &desc->mPathSpeed, 1, 0);
 }
 
 // @ 0x00a9ae00
@@ -3940,31 +4277,49 @@ extern "C" double __cdecl FUN_00a9af40(const float* p) throw(...)
     return (1.0 / DAT_01678ffc) * (p[1] >= 0.0f ? angle : -angle);
 }
 
+// One wiggle element: `w` weighs the time, `m` is a direction and `v` an amplitude (cElem above).
+struct WiggleAmp { float x, y, z; };   // an element's amplitude times its wave value
 // @ 0x00a9aff0
-void __cdecl FUN_00a9aff0(float t, const void* list, const float* a, float* b)
+// Moves `b` (a point travelling from `a` to `b`) by the wiggle field in `list` at time `t`: every element adds
+// amplitude * wave(phase), phase = dot(direction, b - a) + w * t, looked up in a 16-row table.
+void __cdecl FUN_00a9aff0(float t, const cElemVec* list, const float* a, float* b)
 {
-    float dx = b[0] - a[0];
-    float dy = b[1] - a[1];
-    float dz = b[2] - a[2];
+    float dx = b[0];
+    float dy = b[1];
+    float dz = b[2];
+    dx -= a[0];
+    dy -= a[1];
+    dz -= a[2];
 
-    const cElem* begin = *(const cElem**)list;
-    const cElem* end = *(const cElem**)((const char*)list + 4);
+    const cElem* begin = list->m_begin;
+    const cElem* end = list->m_end;
 
     for (const cElem* e = begin; e != end; e++) {
-        float f = ((e->m[1] * dx + e->v[2] * dz) + e->m[2] * dy) + e->w * t;
+        const float* m = e->m;
+        float f = m[0] * dx + m[2] * dz + m[1] * dy + e->w * t;
 
+        // Adding 1.5 * 2^23 (a float's ulp is 1 there) rounds frequency * f to an integer n that sits in the low
+        // mantissa bits of `g`: their low 4 bits pick the table row, and bits - 0x4b400000 is n itself.
         float g = gWiggleFrequency * f + 12582912.0f;
         int   bits = *(int*)&g;
-        unsigned idx = (unsigned)bits & 0xf;
+        int   k = (bits & 0xf) * 2;
 
         float frac = f - (float)(bits + (int)0xb4c00000) * gWiggleWrapScale;
-        float s0 = gSinCosTable[idx * 2];
-        float s1 = gSinCosTable[idx * 2 + 1];
-        float s = (s1 - (s0 * frac) * 0.5f) * frac + s0;
+        float s0 = gSinCosTable[k];
+        float s1 = gSinCosTable[k + 1];
+        float s = (s1 - s0 * frac * 0.5f) * frac + s0;
 
-        b[1] = b[1] + e->v[0] * s;
-        b[0] = b[0] + e->m[0] * s;
-        b[2] = e->v[1] * s + b[2];
+        WiggleAmp p;
+        p.x = e->v[0] * s;
+        p.y = e->v[1] * s;
+        float rz = e->v[2] * s + b[2];
+        float rx = b[0];
+        rx += p.x;
+        float ry = b[1];
+        ry += p.y;
+        b[0] = rx;
+        b[1] = ry;
+        b[2] = rz;
     }
 }
 
@@ -4028,70 +4383,68 @@ void cField::Destroy()
             (*(void (__thiscall**)(void*))((char*)ov + 0x04))(o);
         }
     }
-    m_0c = 0;
+    mpDesc = 0;
     m_14 = 0;
 }
+
+// The bits of the field effect's description that Reset reads.
+struct FieldFlags {
+    uint32_t mWord;
+    bool test(unsigned bit) const { return ((mWord >> bit) & 1) != 0; }
+};
+struct FieldDescription {
+    char       m_pad000[8];
+    FieldFlags mFlags;                  // +0x008
+    char       m_pad00c[0x1c - 0x0c];
+    FloatRange mDelay;                  // +0x01c
+    FloatRange mRetrigger;              // +0x024
+    Vector3    mDirection[2];           // +0x02c  min, max
+    char       m_pad044[0x80 - 0x44];
+    uint32_t   mSurfaceCount;           // +0x080
+    char       m_pad084[0x128 - 0x84];
+    int        mComponent;              // +0x128
+    char       m_pad12c[0x138 - 0x12c];
+    int        mOrigin[3];              // +0x138
+    char       m_pad144[0x200 - 0x144];
+    EA::Swarm::cRandomWalk mWalks[2];   // +0x200
+};
 
 // @ 0x00a9b270
 void cField::Reset(int arg)
 {
-    char* info = *(char**)((char*)this + 0xc);
-
-    const unsigned int flags = *(unsigned int*)(info + 8);
-    if (arg != 0 && *(int*)(info + 0x80) != 0 && !((flags >> 2) & 1) && (int)flags >= 0)
+    if (arg != 0 && mpDesc->mSurfaceCount > 0 && !mpDesc->mFlags.test(2) && !mpDesc->mFlags.test(31))
+        return;
+    if (mpDesc->mComponent < 0)
         return;
 
-    if (*(int*)(info + 0x128) >= 0) {
-        m_b0 = 0.0;
-        m_21 = 0;
-        m_a0 = 0.0;
-        m_20 = 1;
-        m_b8 = 0;
-        m_c8 = 0.0f;
-        m_cc = *(int*)(info + 0x138);
-        m_d0 = *(int*)(info + 0x13c);
-        m_d4 = *(int*)(info + 0x140);
+    m_b0 = 0.0;
+    m_21 = 0;
+    m_a0 = 0.0;
+    m_20 = 1;
+    m_b8 = 0;
+    m_c8 = 0.0f;
+    m_cc = mpDesc->mOrigin[0];
+    m_d0 = mpDesc->mOrigin[1];
+    m_d4 = mpDesc->mOrigin[2];
 
-        if ((*(unsigned int*)(info + 8) >> 0x13) & 1) {
-            Vector3 v;
-            bool flag = (bool)((*(unsigned int*)(info + 8) >> 0x15) & 1);
-            FUN_007cdbe0(&v, info + 0x2c);
-            int i = 0;
-            char* st = m_d8;
-            do {
-                char* base = *(char**)((char*)this + 0xc);
-                FUN_00a79430(base + 0x200 + i, &v, (const Vector3*)st, flag);
-                i += 0x34;
-                st += 0x18;
-            } while (i < 0x68);
-        }
-
-        info = *(char**)((char*)this + 0xc);
-        if (*(float*)(info + 0x1c) < 0.0f) {
-            if (*(float*)(info + 0x24) < 0.0f) {
-                m_12c = 0.0f;
-            }
-            else {
-                m_12c = (float)FUN_007cdb90(info + 0x24);
-            }
-        }
-        else {
-            double lo = (double)*(float*)(info + 0x1c);
-            double hi = (double)*(float*)(info + 0x20);
-            double r = g_Random.RandomDoubleUniform();
-            double v = r * (hi - lo) + lo;
-            if (hi <= v)
-                m_12c = (float)hi;
-            else if (v < lo)
-                m_12c = (float)lo;
-            else
-                m_12c = (float)v;
-        }
-
-        m_124 = arg;
-        m_128 = 0;
-        m_a8 = (arg != 0) ? 1 : 0;
+    if (mpDesc->mFlags.test(19)) {
+        rw::math::fpu::Vector3Template<float, 0> direction;
+        bool absolute = mpDesc->mFlags.test(21);
+        FUN_007cdbe0(&direction, mpDesc->mDirection);
+        for (int i = 0; i < 2; ++i)
+            mWalkStates[i].Init(mpDesc->mWalks[i], direction, absolute);
     }
+
+    if (mpDesc->mDelay.mMin >= 0.0f)
+        m_12c = (float)RandomInRange(mpDesc->mDelay);
+    else if (mpDesc->mRetrigger.mMin >= 0.0f)
+        m_12c = (float)FUN_007cdb90(&mpDesc->mRetrigger);
+    else
+        m_12c = 0.0f;
+
+    m_124 = arg;
+    m_128 = 0;
+    m_a8 = arg != 0;
 }
 
 // @ 0x00a9b410
@@ -4110,6 +4463,286 @@ void cField::SetObject(cField* n)
         }
     }
     m_248->m_24c = 1;
+}
+
+// ---- particle and effect helpers (moved from match/slices/s00a9b480) ------
+void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV);   // 0x00a81a20
+
+struct Vec3_s00a9b480 {
+    float x, y, z;
+    Vec3_s00a9b480() {}
+    Vec3_s00a9b480(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_s00a9b480& operator-=(const cSPVector3& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
+    Vec3_s00a9b480& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+__forceinline Vec3_s00a9b480 operator*(const cSPVector3& v, float s) { return Vec3_s00a9b480(v.x * s, v.y * s, v.z * s); }
+__forceinline Vec3_s00a9b480 operator-(const Vec3_s00a9b480& a, const Vec3_s00a9b480& b) { return Vec3_s00a9b480(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vec3_s00a9b480 Rotate_s00a9b480(const cSPMatrix3& r, const Vec3_s00a9b480& v)
+{
+    return Vec3_s00a9b480(r.xAxis.z * v.z + r.xAxis.y * v.y + r.xAxis.x * v.x,
+                          r.yAxis.z * v.z + r.yAxis.y * v.y + r.yAxis.x * v.x,
+                          r.zAxis.z * v.z + r.zAxis.y * v.y + r.zAxis.x * v.x);
+}
+static __forceinline void InverseTransformPoint_s00a9b480(const cSPTransform& t, Vec3_s00a9b480& v)
+{
+    v -= t.mTranslation;
+    if (t.mScale != 1.0f)
+        v *= 1.0f / t.mScale;
+    if (t.mFlags & 2)
+        v = Rotate_s00a9b480(t.mRotation, v);
+}
+struct Rotation_s00a9b480 { float m[9]; };
+static __forceinline void SetRotation_s00a9b480(cSPTransform& t, const Rotation_s00a9b480& r)
+{
+    t.mFlags |= 2;
+    ++t.mModificationCount;
+    *(Rotation_s00a9b480*)&t.mRotation = r;
+}
+struct cMetaParticlesDescription_s00a9b480 {
+    char  pad00[0x10];
+    float mLife[2];                     // +0x10  minimum, maximum
+    char  pad18[0x44 - 0x18];
+    float mSpeed[2];                    // +0x44  minimum, maximum
+};
+struct cMetaParticlesEffect_s00a9b480 {
+    char                                 pad00[0xc];
+    cMetaParticlesDescription_s00a9b480* mpDescription;   // +0x0c
+    char                                 pad10[0x30 - 0x10];
+    cSPTransform                         mLocal;          // +0x30
+    cSPTransform                         mTransform;      // +0x68
+    char                                 pada0[0xcc - 0xa0];
+    cSPVector3                           mAcceleration;   // +0xcc
+    char                                 padd8[0x13c - 0xd8];
+    float                                mSpeedScale;     // +0x13c
+};
+
+// Aims a particle effect at a world position: moves the target into the effect's space, corrects for the drop over
+// the mean particle life, points the local rotation at it and sets the speed scale that gets the particles there.
+// @ 0x00a9b480
+void SwarmEmitter::UpdateBasis(float* data)
+{
+    cMetaParticlesEffect_s00a9b480* const self = (cMetaParticlesEffect_s00a9b480*)this;
+    Vec3_s00a9b480 target(data[0], data[1], data[2]);
+    InverseTransformPoint_s00a9b480(self->mTransform, target);
+    target -= self->mLocal.mTranslation;
+    if (self->mLocal.mFlags & 2)
+        target = Rotate_s00a9b480(self->mLocal.mRotation, target);
+
+    const float life = (self->mpDescription->mLife[1] + self->mpDescription->mLife[0]) * 0.5f;
+    Vec3_s00a9b480 direction = target - self->mAcceleration * (life * life * 0.5f);
+    const float distance = direction.Length();
+    if (distance > 0.0f)
+        direction *= 1.0f / distance;
+
+    Rotation_s00a9b480 rotation;
+    BuildBasisMode2((const cSPVector3*)&direction, (Matrix3*)&rotation);
+    SetRotation_s00a9b480(self->mLocal, rotation);
+    self->mSpeedScale = 1.0f / life / ((self->mpDescription->mSpeed[1] + self->mpDescription->mSpeed[0]) * 0.5f) * distance;
+}
+
+struct EmitBox {
+    MoveVec3_s00a9b780 mMin;
+    MoveVec3_s00a9b780 mMax;
+    MoveVec3_s00a9b780 Center() const { return (mMax + mMin) * 0.5f; }
+};
+struct cMetaParticlesDescription_s00a9b780 {
+    char        pad000[8];
+    EffectFlags mFlags;                 // +0x008
+    char        pad010[0x2c - 0x10];
+    EmitBox     mDirection;             // +0x02c
+    float       mSpeed;                 // +0x044
+    char        pad048[0x4c - 0x48];
+    EmitBox     mVolume;                // +0x04c
+    char        pad064[0x168 - 0x64];
+    float       mDrag;                  // +0x168
+    char        pad16c[0x278 - 0x16c];
+    float       mAlignSpin;             // +0x278
+    char        pad27c[0x2a8 - 0x27c];
+    PathView    mPath;                  // +0x2a8
+};
+struct cMetaParticlesEffect_s00a9b780 {
+    char                                 pad00[0xc];
+    cMetaParticlesDescription_s00a9b780* mpDescription;   // +0x0c
+    char                                 pad10[0x30 - 0x10];
+    Xform_s00a9_ce00                     mTransform;      // +0x30
+    char                                 pad68[0xcc - 0x68];
+    MoveVec3_s00a9b780                   mAcceleration;   // +0xcc
+    char                                 padd8[0x218 - 0xd8];
+    PathView                             mPath;           // +0x218
+};
+
+// Moves one particle with a single time step: acceleration, drag, position by the mean velocity, sprite spin.
+// @ 0x00a9b780
+bool cMetaParticlesEffect_s00a9_dc00::UpdateParticleCheap(cMetaParticle* p, float dt)
+{
+    cMetaParticlesEffect_s00a9b780* const self = (cMetaParticlesEffect_s00a9b780*)this;
+    p->mAge += dt;
+    if (p->IsExpired())
+        return false;
+    MoveVec3_s00a9b780& velocity = p->mVelocity;
+    const MoveVec3_s00a9b780 oldVelocity(velocity);
+    velocity += self->mAcceleration * dt;
+    velocity *= 1.0f - self->mpDescription->mDrag * dt;
+    p->mPosition += (oldVelocity + velocity) * (dt * 0.5f);
+    if (self->mpDescription->mAlignSpin != 0.0f)
+        FUN_00a9b120(self->mpDescription, &oldVelocity.x, &velocity.x, dt, p);
+    return true;
+}
+
+struct ElemVec_s00a7f2e0;
+char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int param_4,
+                          int param_5, float param_6, char* param_7, char* param_8,
+                          float* param_9, int param_10, bool param_11, int param_12,
+                          int param_13, int param_14);                               // 0x00a7f8d0
+
+struct cParticle_s00a9b8d0 {
+    char  pad000[8];
+    float mAge;                  // +0x08
+    float mLife;                 // +0x0c
+    char  pad010[0x28 - 0x10];
+    float mScale;                // +0x28
+    char  pad02c[0x90 - 0x2c];
+    int   mnIndex;               // +0x90
+};
+struct FloatValue_s00a9b8d0 {
+    float v;
+    FloatValue_s00a9b8d0() {}
+    FloatValue_s00a9b8d0(float a) { v = a; }
+};
+struct FloatCurve_s00a9b8d0 {
+    const float* mBegin;
+    const float* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+};
+struct cSwarmInfo_s00a9b8d0 {
+    char                 pad000[0xc];
+    unsigned             mFlags;           // +0x0c
+    char                 pad010[0x84 - 0x10];
+    FloatCurve_s00a9b8d0 mCurve;           // +0x84
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+static __forceinline float Between_s00a9b8d0(const float& a, const float& b, float t) { return (b - a) * t + a; }
+static __forceinline float SampleCurve_s00a9b8d0(const FloatCurve_s00a9b8d0& curve, FloatValue_s00a9b8d0 t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return Between_s00a9b8d0(curve.mBegin[index], curve.mBegin[index + 1], fraction);
+    return curve.mBegin[index];
+}
+static __forceinline int LoadValue_s00a9b8d0(const int& member) { return member ? member : 0; }
+struct ParticleEmitter_s00a9b8d0 {
+    void*  mpVtbl;
+    char   pad04[0x0c - 0x04];
+    cSwarmInfo_s00a9b8d0* mpInfo;      // +0x0c
+    int    mField10;                   // +0x10
+    int    mField14;                   // +0x14
+    char   pad18[0x1c - 0x18];
+    int    mField1c;                   // +0x1c
+    char   pad20[0x22 - 0x20];
+    uint8_t mbEnabled;                 // +0x22
+    char   pad23[0x68 - 0x23];
+    char   mField68[0x10];             // +0x68
+    float  mStrength;                  // +0x78
+    char   pad7c[0x1bc - 0x7c];
+    char   mField1bc[0x18];            // +0x1bc
+    int    mField1d4;                  // +0x1d4
+    char   pad1d8[0x1e8 - 0x1d8];
+    char*  mpElements;                 // +0x1e8
+    char   pad1ec[0x1fc - 0x1ec];
+    int    mnElementStride;            // +0x1fc
+    char   pad200[0x250 - 0x200];
+    char   mField250[4];               // +0x250
+};
+
+// @ 0x00a9b8d0
+bool ParticleEmitter::FUN_00a9b8d0(cParticle_s00a9_ce00* particle, rw::math::fpu::Vector3Template<float, 0>* pos)
+{
+    typedef bool (__cdecl* CollideFn)(int, int, ElemVec_s00a7f2e0*, int, int, float, char*, char*,
+                                      float*, int, bool, int, int, int);
+    const ParticleEmitter_s00a9b8d0* const self = (const ParticleEmitter_s00a9b8d0*)this;
+    const cSwarmInfo_s00a9b8d0* info = self->mpInfo;
+    cParticle_s00a9b8d0* q = (cParticle_s00a9b8d0*)particle;
+    float v = q->mScale;
+    if (!info->mCurve.empty())
+        v = v * SampleCurve_s00a9b8d0(info->mCurve, FloatValue_s00a9b8d0(q->mAge / q->mLife));
+    const float strength = self->mStrength * v;
+    char* const pAttach = self->mpInfo->Has(2) ? (char*)q + 0x80 : 0;
+    char* const pElement = self->mnElementStride ? self->mpElements + q->mnIndex * self->mnElementStride : 0;
+    return ((CollideFn)&FUN_00a7f8d0)(
+        self->mField10, self->mField14, (ElemVec_s00a7f2e0*)self->mField1bc, LoadValue_s00a9b8d0(self->mField1d4),
+        (int)pElement, strength, (char*)pos, (char*)q + 0x10, (float*)((char*)q + 0x1c), (int)pAttach,
+        self->mbEnabled == 0, (int)self->mField250, (int)self->mField68, LoadValue_s00a9b8d0(self->mField1c));
+}
+
+struct cSwarmListener_s00a9bb80 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void OnTransformChanged(const cSPTransform* pTransform);  // +0x14
+};
+struct ListenerVector_s00a9bb80 {
+    cSwarmListener_s00a9bb80** mpBegin;
+    cSwarmListener_s00a9bb80** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct Point_s00a9bb80 {
+    float x, y, z;
+    Point_s00a9bb80() {}
+    Point_s00a9bb80(float a, float b, float c) : x(a), y(b), z(c) {}
+    void Set(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static __forceinline Point_s00a9bb80 RotateT_s00a9bb80(const cSPMatrix3& r, const Point_s00a9bb80& v)
+{
+    return Point_s00a9bb80((r.yAxis.x * v.y + r.zAxis.x * v.z) + r.xAxis.x * v.x,
+                           (r.xAxis.y * v.x + r.yAxis.y * v.y) + r.zAxis.y * v.z,
+                           (r.xAxis.z * v.x + r.yAxis.z * v.y) + r.zAxis.z * v.z);
+}
+static __forceinline bool IsIdentity_s00a9bb80(const cSPTransform& t) { return t.mScale == 1.0f && !(t.mFlags & 6); }
+static __forceinline void ToWorld_s00a9bb80(const cSPTransform& t, Point_s00a9bb80& v)
+{
+    if (t.mFlags & 2)
+        v = RotateT_s00a9bb80(t.mRotation, v);
+    v.Set(t.mScale * v.x, t.mScale * v.y, t.mScale * v.z);
+    v.Set(t.mTranslation.x + v.x, t.mTranslation.y + v.y, t.mTranslation.z + v.z);
+}
+struct cSwarmEffectBase_s00a9bb80 {
+    char                     pad00[0x30];
+    cSPTransform             mLocal;             // +0x30
+    cSPTransform             mTransform;         // +0x68
+    char                     pada0[0x130 - 0xa0];
+    Point_s00a9bb80          mPosition;          // +0x130
+    char                     pad13c[0x1d0 - 0x13c];
+    bool                     mbPlaced;           // +0x1d0
+    char                     pad1d1[0x250 - 0x1d1];
+    ListenerVector_s00a9bb80 mListeners;         // +0x250
+    void SetTransforms(const cSPTransform& local, const cSPTransform& transform);
+};
+
+// Moves a swarm effect: stores its local and world transforms, places it in the world and tells the listeners.
+// @ 0x00a9bb80
+void cSwarmEffectBase_s00a9bb80::SetTransforms(const cSPTransform& local, const cSPTransform& transform)
+{
+    const bool bWasIdentity = IsIdentity_s00a9bb80(mTransform);
+    mLocal = local;
+    mTransform = transform;
+    mbPlaced = false;
+    mPosition = *(const Point_s00a9bb80*)&mLocal.mTranslation;
+    ToWorld_s00a9bb80(mTransform, mPosition);
+    if (!bWasIdentity || !IsIdentity_s00a9bb80(mTransform)) {
+        for (unsigned i = 0; i < mListeners.size(); ++i) {
+            cSwarmListener_s00a9bb80* pListener = mListeners.mpBegin[i];
+            pListener->OnTransformChanged(&mTransform);
+        }
+    }
 }
 
 // ---- UI-group / gathered-key helpers (moved from match/slices/s00a9b480, s00a9be10) ------
@@ -4345,100 +4978,126 @@ void Group_s00a9_b480::SetEnabled(bool enabled)
 // @ 0x00a9c710
 bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
 {
-    cSPVector3 pos = p->pos;
+    cSPVector3 pos;
+    pos.x = p->pos.x;
+    pos.y = p->pos.y;
+    pos.z = p->pos.z;
     if (m_local) {
         TransformPoint(m_xfA, pos);
         TransformPoint(m_xfB, pos);
     }
 
-    if (m_sampler == 0 || !m_sampler->Contains(&pos))
+    Sampler* sampler = m_sampler;
+    if (!sampler)
+        return false;
+    if (!sampler->Contains(&pos))
         return false;
 
-    float h = m_sampler->Height(&pos);
-    uint32_t flags = m_desc->flags;
-    if (Bit(flags, 6)) {
-        if (m_minHeight > h) return false;
-        if (h > m_maxHeight) return false;
-    } else if (Bit(flags, 7)) {
-        if (!(h > g_Random_s00a9_bf20.RandomDoubleUniform()))
-            return false;
-    }
+    const float height = m_sampler->Height(&pos);
+    if (!IsHeightAccepted(height))
+        return false;
 
-    if (Bit(flags, 5)) {
+    if (Bit(m_desc->flags, 5)) {
+        pos.z = height;
         float range[2];
         range[0] = m_bboxMin.z;
         range[1] = m_bboxMax.z;
-        pos.z = h + FUN_007cdb90(range);
+        pos.z += FUN_007cdb90(range);
     }
 
     if (m_local) {
         m_xfB.InvTransform(&pos);
         m_xfA.InvTransform(&pos);
     }
-
     p->pos = pos;
     return true;
 }
 
+struct cPathSettings_00a9ca50 { float mScale; };
+
+static __forceinline float Dotd_00a9ca50(const cSPVector3& a, const cSPVector3& b)
+{
+    double sum = (double)b.z * a.z;
+    sum += (double)b.y * a.y;
+    sum += (double)a.x * b.x;
+    return (float)sum;
+}
+
 // @ 0x00a9ca50
+// Takes one command for the emitter; a command it does not know goes to the children.
 bool SwarmEmitter::SetParameter(int command, float* data, int count)
 {
     switch (command) {
-    case 0:
-        m_param13c = data[0];
+    case 0: {
+        const float value = data[0];
+        m_param13c = value;
         return true;
-    case 1:
-        m_param148 = data[0];
+    }
+    case 1: {
+        const float value = data[0];
+        m_param148 = value;
         return true;
-    case 2:
-        m_param144 = data[0];
+    }
+    case 2: {
+        const float value = data[0];
+        m_param144 = value;
         return true;
-    case 3:
-        m_param140 = data[0];
+    }
+    case 3: {
+        const float value = data[0];
+        m_param140 = value;
         return true;
-    case 4:
-        m_param14c = data[0];
+    }
+    case 4: {
+        const float value = data[0];
+        m_param14c = value;
         return true;
+    }
     case 5:
-        m_param150.x = data[0];
-        m_param150.y = data[1];
-        m_param150.z = data[2];
+        m_param150 = cSPVector3(data[0], data[1], data[2]);
         return true;
-    case 7:
-        UpdateBasis(data);
-        return true;
-    case 9:
-        m_surfacePoint.x = data[0];
-        m_surfacePoint.y = data[1];
-        m_surfacePoint.z = data[2];
-        m_xfB.InvTransform(&m_surfacePoint);
-        return true;
-    case 0xa:
-        m_surfaceSign = data[0];
-        return true;
-    case 0xb: {
-        float numer = (m_planePoint.x - data[0]) * data[3];
-        numer = numer + (m_planePoint.y - data[1]) * data[4];
-        numer = numer + (m_planePoint.z - data[2]) * data[5];
-        float len2 = FUN_0053c480(data + 3, data + 3);
-        float t = numer / len2;
-        m_surfacePoint.x = data[0] + data[3] * t;
-        m_surfacePoint.y = data[1] + data[4] * t;
-        m_surfacePoint.z = data[2] + data[5] * t;
-        m_surfaceSign = (t >= 0.0f) ? 1.0f : 0.0f;
-        m_xfB.InvTransform(&m_surfacePoint);
-        return true;
-    }
-    case 0xd: {
-        uint32_t buf[14];
-        void* out = CopyElem38(buf, &m_xfA, &m_xfB);
-        EA::Swarm::CreatePathPoints(count / 3, data, m_desc->m_44, out, &m_params);
-        return true;
-    }
     case 0x10:
         m_minHeight = data[0];
         m_maxHeight = data[1];
         return true;
+    case 7:
+        UpdateBasis(data);
+        return true;
+    case 9: {
+        const cSPVector3& point = *(const cSPVector3*)data;
+        m_surfacePoint = point;
+        m_xfB.InvTransform(&m_surfacePoint);
+        return true;
+    }
+    case 0xa: {
+        const float sign = data[0];
+        m_surfaceSign = sign;
+        return true;
+    }
+    case 0xb: {
+        cSPVector3 step;
+        step.x = step.y = step.z = 0.0f;
+        float x, y, z;
+        cSPVector3 offset;
+        offset.x = m_planePoint.x - (x = data[0]);
+        offset.y = m_planePoint.y - (y = data[1]);
+        offset.z = m_planePoint.z - (z = data[2]);
+        const cSPVector3& direction = *(const cSPVector3*)(data + 3);
+        const float t = Dotd_00a9ca50(offset, *(const cSPVector3*)(data + 3)) / FUN_0053c480(&direction.x, &direction.x);
+        step.x = direction.x * t;
+        step.y = direction.y * t;
+        step.z = direction.z * t;
+        m_surfacePoint = cSPVector3(x + step.x, y + step.y, z + step.z);
+        m_surfaceSign = (float)(t >= 0.0f);
+        m_xfB.InvTransform(&m_surfacePoint);
+        return true;
+    }
+    case 0xd: {
+        uint32_t transform[14];
+        const cPathSettings_00a9ca50* settings = (const cPathSettings_00a9ca50*)&m_desc->m_44;
+        EA::Swarm::CreatePathPoints(count / 3, data, settings->mScale, CopyElem38(transform, &m_xfA, &m_xfB), &m_params);
+        return true;
+    }
     case 0x101:
         m_basis0 = data[0];
         m_basis2 = data[1];
@@ -4447,19 +5106,13 @@ bool SwarmEmitter::SetParameter(int command, float* data, int count)
         m_basis3 = data[4];
         m_basis5 = data[5];
         return true;
-    default:
-        break;
     }
 
-    SwarmChild* head = (SwarmChild*)&m_children;
     bool result = false;
-    for (SwarmChild* n = head->m_next; n != head; n = n->m_next) {
-        SwarmProcessor* proc = (SwarmProcessor*)n->m_processor;
-        if (proc != 0) {
-            bool r = proc->Command(command, data, count);
-            if (r || result)
-                result = true;
-        }
+    for (SwarmChild* child = m_children; child != (SwarmChild*)&m_children; child = child->m_next) {
+        SwarmProcessor* const processor = (SwarmProcessor*)child->m_processor;
+        if (processor)
+            result = processor->Command(command, data, count) || result;
     }
     return result;
 }
@@ -4583,48 +5236,26 @@ bool ParticleEmitter::FUN_00a9d640(cParticle_s00a9_ce00* p, float dt)
 // @ 0x00a9dc00
 bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
 {
-    char* self = (char*)this;
-    char* desc = *(char**)(self + 0xc);
-    if ((*(uint32*)(desc + 8) >> 26) & 1) {
-        // save the particle's current position (used by the spin correction)
-        float pos[3];
-        pos[0] = *(float*)((char*)p + 0x1c);
-        pos[1] = *(float*)((char*)p + 0x20);
-        pos[2] = *(float*)((char*)p + 0x24);
-
-        // path target: the effect's current path when active, else the description's default
-        char* target = desc + 0x2a8;
-        if (*(void**)(self + 0x218) != *(void**)(self + 0x21c))
-            target = self + 0x218;
-
-        void* path = p ? (char*)p + 8 : 0;
-
-        char* d = *(char**)(self + 0xc);
-        float w = *(float*)(d + 0x44);
-        float size[3];
-        size[0] = w * ((*(float*)(d + 0x2c) + *(float*)(d + 0x38)) * 0.5f);
-        size[1] = w * ((*(float*)(d + 0x3c) + *(float*)(d + 0x30)) * 0.5f);
-        size[2] = w * ((*(float*)(d + 0x40) + *(float*)(d + 0x34)) * 0.5f);
-        float box[3];
-        box[0] = (*(float*)(d + 0x58) + *(float*)(d + 0x4c)) * 0.5f;
-        box[1] = (*(float*)(d + 0x5c) + *(float*)(d + 0x50)) * 0.5f;
-        box[2] = (*(float*)(d + 0x60) + *(float*)(d + 0x54)) * 0.5f;
-
-        if (!FUN_00a79f60(path, dt, target, box, size, self + 0x30))
-            return false;
-
-        char* d2 = *(char**)(self + 0xc);
-        if (*(float*)(d2 + 0x278) != 0.0f)
-            FUN_00a9b120(d2, pos, (float*)((char*)p + 0x1c), dt, p);
-        return true;
+    cMetaParticlesEffect_s00a9b780* const self = (cMetaParticlesEffect_s00a9b780*)this;
+    if (self->mpDescription->mFlags.test(26)) {
+        MoveVec3_s00a9b780& velocity = p->mVelocity;
+        const MoveVec3_s00a9b780 oldVelocity(velocity);
+        // The effect's own path when it has one, else the description's.
+        const PathView& path = self->mPath.empty() ? self->mpDescription->mPath : self->mPath;
+        float* motion = p ? &p->mAge : 0;
+        MoveVec3_s00a9b780 direction = self->mpDescription->mSpeed * self->mpDescription->mDirection.Center();
+        MoveVec3_s00a9b780 position = self->mpDescription->mVolume.Center();
+        if (FUN_00a79f60(motion, dt, (void*)&path, &position.x, &direction.x, &self->mTransform)) {
+            if (self->mpDescription->mAlignSpin != 0.0f)
+                FUN_00a9b120(self->mpDescription, &oldVelocity.x, &velocity.x, dt, p);
+            return true;
+        }
+        return false;
     }
 
-    // Cheap integrator while the description has no active timestep flags and the step is short.
-    if ((*(uint32*)(desc + 0xc) & g_1679038) == 0 &&
-        (*(uint32*)(desc + 8) & kTimestepFlags) == 0 &&
-        !(*(float*)(desc + 0x168) * dt > 0.05f))
-        return UpdateParticleCheap(p, dt);
-    return UpdateParticleFull(p, dt);
+    if ((self->mpDescription->mFlags & kTimestepFlags).any() || self->mpDescription->mDrag * dt > 0.05f)
+        return UpdateParticleFull(p, dt);
+    return UpdateParticleCheap(p, dt);
 }
 
 // @ 0x00a9ddd0
@@ -4942,7 +5573,6 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
 MeshStreamerTable gMeshStreamerTable;  // 0x01676050
 float g16786e4 = 0.0f;  // 0x016786dc
 float g_Mat9[9];  // 0x01679010
-uint32 g_1679038;  // 0x01679038
 extern "C" uint32_t g_Mask5430 = 14;  // 0x01565430
 
 // ---- model-particle streaming (moved from match/slices/s00a9f170) -------------

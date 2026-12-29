@@ -36,6 +36,11 @@ static inline int operator-(const DequeIter& x, const DequeIter& y)
     return 4 * ((x.node - y.node) - 1) + (x.cur - x.begin) + (y.end - y.cur);
 }
 
+namespace mig_42a220 {   // SPEngine/SPGraphicsModelUtilities.cpp
+struct Elem30_s0042_a220;
+struct Deque30_s0042_a220 { void PushFront(const Elem30_s0042_a220& v); void PushBack(const Elem30_s0042_a220& v); };
+}
+
 struct Deque {
     Elem** ptrArray;     // +0
     uint32_t ptrArraySize; // +4
@@ -50,8 +55,6 @@ struct Deque {
     void push_back(const Elem& v);
     void pop_front();
     void pop_back();
-    void DoPushFront(const Elem& v);
-    void DoPushBack(const Elem& v);
     void DoPopFront();
     void DoInit(unsigned n);
     void clear();
@@ -70,7 +73,7 @@ void Deque::push_front(const Elem& v)
     if (itBegin.cur != itBegin.begin)
         ::new (--itBegin.cur) Elem(v);
     else
-        DoPushFront(v);
+        ((mig_42a220::Deque30_s0042_a220*)this)->PushFront(*(const mig_42a220::Elem30_s0042_a220*)&v);
     ReserveDequeInlineFrame<9>();
 }
 
@@ -80,7 +83,7 @@ void Deque::push_back(const Elem& v)
     if (itEnd.cur + 1 != itEnd.end)
         ::new (itEnd.cur++) Elem(v);
     else
-        DoPushBack(v);
+        ((mig_42a220::Deque30_s0042_a220*)this)->PushBack(*(const mig_42a220::Elem30_s0042_a220*)&v);
     ReserveDequeInlineFrame<9>();
 }
 

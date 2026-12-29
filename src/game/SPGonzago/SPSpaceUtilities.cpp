@@ -8,6 +8,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "cSPVector3.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cToolObjectData.h"
 #include "SP/cSpatialObject.h"
 #include "sse_helpers.h"
 
@@ -15,6 +16,7 @@
 extern const float   DAT_01471064;             // 0x01471064  0.5f
 extern const float   kOne;              // 0x01485720  1.0f
 #include <math.h>
+#include <new>
 #include <string.h>
 #include "SP/cSPEditorBudget.h"
 #include "SP/cSPEditorEconomy.h"
@@ -32,6 +34,7 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/EditorAccessors.h"
 #include "SP/MathUtilities.h"
+#include "SP/cEmpireViews.h"
 int GetUniverseContext();                           // 0x01021080
 using SP::cSPSimulatorSpaceGame;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -102,7 +105,7 @@ struct PathData {
 class cPathSource {
 public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-    virtual PathData* GetPathData(float fT);          // +0x28
+    virtual PathData* GetPathData(uint32_t nPath);    // +0x28
 };
 class IEffect;
 class cEffectsManager;
@@ -205,49 +208,57 @@ struct ResourceKey {
     uint32_t mInstance;     // +0x04
     uint32_t mGroup;        // +0x08
 };
-struct ZooMarker {
-    uint32_t    mu00;       // +0x00
-    Vector3        mPosition;  // +0x04
-    uint16_t    mu10;       // +0x10
-    uint8_t     mu12;       // +0x12
-    uint8_t     mu13;       // +0x13
-    float       mu14;       // +0x14
-    uint32_t    mu18;       // +0x18
-    ResourceKey mKey;       // +0x1c  creature key the marker follows
-    uint8_t     mFlags;     // +0x28  bit 0x40 = live marker
-    uint8_t     mu29[3];    // +0x29
+// Two of the inline members SetZooMarker needs; the other fields of a zoo marker stay unset, as in retail.
+namespace SP {
+inline cToolObjectData::cToolObjectData(eToolObjectFlags type, const EA::ResourceMan::Key& key, const cSPVector3& position)
+    : mFlags((unsigned char)((1 << type) | (1 << kAbductable)))
+{
+    mKey = key;
+    mLootDropTimeS = 0;
+    (Vector3&)mObjectPosition = position;
+}
+inline cToolObjectData::cToolObjectData(const cToolObjectData& other)   // 0x00ac9200 (inlined here)
+    : mObjectType(other.mObjectType), mObjectPosition(other.mObjectPosition), mAmmo(other.mAmmo),
+      mArtifactType(other.mArtifactType), mHealth(other.mHealth), mLootDropTimeS(other.mLootDropTimeS),
+      mKey(other.mKey), mFlags(other.mFlags) {}
+inline bool cToolObjectData::IsZooMarker() const { return (mFlags & (1 << kZooMarker)) != 0; }
+}
+static inline bool IsSameKey(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
+{
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
+}
+struct KeyVector {  // defined in SPGonzago/SPStarManager.cpp
+    void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value);   // 0x004e3e10
+};
+struct VO {  // defined in SPGonzago/_at_00ac0000.cpp
+    // noalias: the caller's record does not escape through the grow path, so its known fields are copied as constants
+    __declspec(noalias) void FUN_00acb810(unsigned char* position, unsigned char* value);   // 0x00acb810
 };
 struct ResourceKeyVector {
-    ResourceKey* mpBegin;                               // +0x00
-    ResourceKey* mpEnd;                                 // +0x04
-    ResourceKey* mpCap;                                 // +0x08
-    ResourceKey* DoInsertValue(ResourceKey* pEnd, const ResourceKey* pKey);   // 0x004e3e10
-    ResourceKey* push_back(const ResourceKey& key)
+    EA::ResourceMan::Key* mpBegin;                      // +0x00
+    EA::ResourceMan::Key* mpEnd;                        // +0x04
+    EA::ResourceMan::Key* mpCap;                        // +0x08
+    // push_back for a caller that already holds mpEnd
+    void push_back_at(EA::ResourceMan::Key* end, const EA::ResourceMan::Key& key)
     {
-        if (mpEnd < mpCap) {
-            ResourceKey* pSlot = mpEnd++;
-            if (pSlot)
-                *pSlot = key;
-            return pSlot;
+        if (end < mpCap) {
+            mpEnd = end + 1;
+            ::new (end) EA::ResourceMan::Key(key);
+        } else {
+            ((KeyVector*)this)->DoInsertValue(end, key);
         }
-        return DoInsertValue(mpEnd, &key);
     }
 };
-struct ZooMarkerVector {
-    ZooMarker* mpBegin;                                 // +0x00
-    ZooMarker* mpEnd;                                   // +0x04
-    ZooMarker* mpCap;                                   // +0x08
-    ZooMarker* DoInsertValue(ZooMarker* pEnd, const ZooMarker* pMarker);   // 0x00acb810
-    void       RemoveMarker(ZooMarker* pMarker);        // 0x00b8e540
-    ZooMarker* push_back(const ZooMarker& marker)
+struct ToolObjectVector {
+    SP::cToolObjectData* mpBegin;                       // +0x00
+    SP::cToolObjectData* mpEnd;                         // +0x04
+    SP::cToolObjectData* mpCap;                         // +0x08
+    void push_back(const SP::cToolObjectData& value)
     {
-        if (mpEnd < mpCap) {
-            ZooMarker* pSlot = mpEnd++;
-            if (pSlot)
-                *pSlot = marker;
-            return pSlot;
-        }
-        return DoInsertValue(mpEnd, &marker);
+        if (mpEnd < mpCap)
+            ::new (mpEnd++) SP::cToolObjectData(value);
+        else
+            ((VO*)this)->FUN_00acb810((unsigned char*)mpEnd, (unsigned char*)&value);
     }
 };
 class cZooMarkerMgr {
@@ -255,7 +266,7 @@ public:
     uint32_t pad000[0xd0 / 4];                          // +0x000
     ResourceKeyVector mKeys;                            // +0x0d0
     uint32_t pad0dc[22];                                // +0x0dc
-    ZooMarkerVector mMarkers;                           // +0x134
+    ToolObjectVector mToolObjects;                      // +0x134
 };
 class cIconTarget {
 public:
@@ -280,10 +291,7 @@ public:
 class cMinimapHost {
 public:
 };
-class cGameNounManager_s0104_33e0;
-class cGameNounManager_s0104_33e0 {
-public:
-};
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 struct FloatVector {
     float* mpBegin;                                     // +0x00
     float* mpEnd;                                       // +0x04
@@ -292,10 +300,12 @@ struct FloatVector {
     void*  DoPushBack(float* pEnd, const float* pValue); // 0x00455660
     void   clear()
     {
-        memcpy(mpBegin, mpEnd, 0);
-        mpEnd -= (mpEnd - mpBegin);
+        float* const first = mpBegin;
+        float* const last = mpEnd;
+        memmove(first, last, (uint32_t)((char*)last - (char*)mpEnd));
+        mpEnd -= (last - first);
     }
-    void push_back(float fValue)
+    void push_back(const float& fValue)
     {
         if (mpEnd < mpCap) {
             float* pSlot = mpEnd++;
@@ -306,7 +316,6 @@ struct FloatVector {
         }
     }
 };
-class cSpeciesProfile_s0104_33e0;
 class cCreature {
 public:
     uint32_t pad000[0xa4 / 4];                          // +0x000
@@ -314,10 +323,10 @@ public:
     uint32_t pad0a8[(0xf4 - 0xa8) / 4];                 // +0x0a8
     int32_t  mnState;                                   // +0x0f4
     uint32_t pad0f8[(0x160 - 0xf8) / 4];                // +0x0f8
-    cRefObject* mpNest;                                 // +0x160
-    uint32_t pad164[(0x192 - 0x164) / 4];               // +0x164
+    EA::AutoRefCount<cRefObject> mpNest;                // +0x160
+    uint8_t  pad164[0x192 - 0x164];                     // +0x164
     uint8_t  mbMarked;                                  // +0x192
-    uint8_t  pad193[3];                                 // +0x193
+    uint8_t  pad193;                                    // +0x193
     uint32_t pad194[(0xb20 - 0x194) / 4];               // +0x194
     uint32_t mCreatureTypeId;                           // +0xb20
 
@@ -326,22 +335,33 @@ class cSpaceNoun {
 public:
     virtual void AddRef();                              // +0x00
     virtual void Release();                             // +0x04
+    virtual void Slot08();                              // +0x08
     virtual void* Query(uint32_t uId);                  // +0x0c
 };
-cRefObject* FUN_00b20e40(cGameNounManager_s0104_33e0* pManager, const Vector3* pPos);  // 0x00b20e40
+class cGameNounManager_s00b1_fd50 {  // defined in SPGonzago/SPGameNounManager.cpp
+public:
+    void* CreateDebugNoun(unsigned a, void* b);         // 0x00b20e40
+};
+struct Owner;
+struct Src;
+void FUN_00accc30(Owner*, Src*);                        // 0x00accc30
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();    // 0x00cd7d10
+extern "C" void Fn_00d3d420();                          // 0x00d3d420
+extern "C" void FUN_00b1e500();                         // 0x00b1e500
 struct NounArray {
-    uint32_t mu00;                                      // +0x00
-    cCreature** mpBegin;                                // +0x04
-    cCreature** mpEnd;                                  // +0x08
+    cCreature** mpBegin;                                // +0x00
+    cCreature** mpEnd;                                  // +0x04
 };
 struct MinimapIcon {
-    uint32_t mu00;                                      // +0x00
-    Vector3     mPosition;                                 // +0x04
-    uint32_t mu10;                                      // +0x10
-    uint32_t mColor;                                    // +0x14
-    AutoRefCount<cRefObject> mpEffect;                  // +0x18
-    float    mf1c;                                      // +0x1c
-    uint32_t mu20;                                      // +0x20
+    uint32_t mColor;                                    // +0x00
+    Vector3  mPosition;                                 // +0x04
+    uint32_t mFlags;                                    // +0x10
+    EA::AutoRefCount<cRefObject> mpObject;              // +0x14
+    float    mTimeout;                                  // +0x18
+    uint32_t mAnimState;                                // +0x1c
+    uint32_t mImageID;                                  // +0x20
+    MinimapIcon() : mColor(0), mpObject(0), mTimeout(0.0f), mAnimState(0), mImageID(0) {}
 };
 // ---- items of slice s010433e0 end
 
@@ -450,41 +470,83 @@ __declspec(noinline) unsigned int ColorRGBAToU32(const float* c)
     unsigned char a = SseSaturate255ToByteInPlace(c[3]);
     return (r << kRedShift) | (g << kGreenShift) | (b << kBlueShift) | (a << kAlphaShift);
 }
+unsigned int ColorRGBAToU32(float const *);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
 
+struct il2c_vc0_s01042080 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s01042080 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc2_s01042080 {
+    virtual void s0();
+};
+struct il2c_vc3_s01042080 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s01042080 {
+    virtual void s0();
+    virtual int s1();
+};
 // @ 0x01042080
 extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win) throw(...)
 {
-    if (src == 0 || win == 0)
-        return;
-
-    MinimapIconData data;
-    data.mColor = 0;
-    data.mPos.x = 0.0f;
-    data.mPos.y = 0.0f;
-    data.mPos.z = g_minusOne;
-    data.mpRef = 0;
-    data.mF18 = 0.0f;
-    data.mField1C = 0;
-    data.mField20 = 0;
-    data.mType = 0x10;
-
-    data.mPos = *GetSpatialPosition(&src->mSpatial34);
-
-    Empire* empire = (Empire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(GetCivilizationID((Civilization*)src));
-    if (empire != 0) {
-        Color4f color;
-        color = empire->GetColor();
-        color.a = DAT_01485720;
-        data.mColor = ColorRGBAToU32(&color.r);
-    } else {
-        data.mColor = 0xffcecece;
+    int v_l36[9];
+    int t1021;
+    int t1027;
+    int v_l52[4];
+    int t1003 = 0;
+    if ((int)src != t1003) {
+        if ((int)win != t1003) {
+            (v_l36[0]) = t1003;
+            (*(float*)&v_l36[1]) = (float)(float)0;
+            (*(float*)&v_l36[2]) = (float)(float)0;
+            (*(float*)&v_l36[3]) = (float)(float)(-1.0f);
+            (v_l36[5]) = t1003;
+            (*(float*)&v_l36[6]) = (float)(float)0;
+            (v_l36[7]) = t1003;
+            (v_l36[8]) = t1003;
+            (v_l36[4]) = 16;
+            int t1012 = (int)((il2c_vc0_s01042080*)(((int)src + 52)))->s11();
+            v_l36[1] = *(int*)t1012;
+            v_l36[2] = *(int*)((char*)t1012 + 4);
+            v_l36[3] = *(int*)((char*)t1012 + 8);
+            int t1028 = (int)((cStarManager_s00ba_8830*)(((int)SP::StarManager())))->GetEmpireByID((unsigned int)(((il2c_vc1_s01042080*)src)->s19()));
+            if (t1028 != t1003) {
+                int t1033 = (int)&((SP::cEmpire_s00c3_2980*)t1028)->GetColor();
+                (*(float*)&v_l52[0]) = *(float*)t1033;
+                (*(float*)&v_l52[1]) = *(float*)((char*)t1033 + 4);
+                (*(float*)&v_l52[2]) = *(float*)((char*)t1033 + 8);
+                (*(float*)&v_l52[3]) = (float)(float)(1.0f);
+                (v_l36[0]) = (int)ColorRGBAToU32((float const *)((unsigned int)&v_l52));
+            } else {
+                (v_l36[0]) = (int)((-3223858));
+            }
+            int t1045 = (v_l36[5]);
+            if ((int)src != t1045) {
+                ((il2c_vc2_s01042080*)src)->s0();
+                (v_l36[5]) = (int)src;
+                if (t1045 != t1003) {
+                    ((il2c_vc3_s01042080*)t1045)->s1();
+                }
+            }
+            ((cSPUIMinimapWin_s00e0_f050*)win)->RemoveIcon((unsigned int)src, 1, (int)t1003);
+            ((cSPUIMinimapWin_s00e1_00e0*)win)->AddIcon((unsigned int)src, (cIconInfo const *)((unsigned int)&v_l36), (int)t1003, (bool)t1003);
+            int t1067 = (v_l36[5]);
+            if (t1067 != t1003) {
+                ((il2c_vc4_s01042080*)t1067)->s1();
+            }
+        }
     }
-
-    AssignIconRef(data, src);
-    win->RemoveIcon(src, 1, 0);
-    win->AddIcon(src, &data, 0, 0);
-    if (data.mpRef != 0)
-        RefRelease(data.mpRef);
 }
 
 struct MinimapRef_10421c0 {
@@ -641,43 +703,30 @@ void FUN_01042500(float* pValue, float target, float rate, float dt)
     }
 }
 
+static inline const float& MinOf(const float& a, const float& b) { return a > b ? b : a; }
+
 // Scalar velocity approach with max speed / max acceleration and arrival damping.
 // @ 0x01042570
 void FUN_01042570(float* pPosition, float* pVelocity, float target, float maxSpeed, float maxAccel, float dt)
 {
     if (dt != 0.0f) {
-        float fOld = *pPosition;
-        float fDist = fabsf(target - fOld);
+        const float fOld = *pPosition;
+        const float fDist = fabsf(target - fOld);
         if (fDist < 1.5258789e-05f) {
             *pPosition = target;
             *pVelocity = 0.0f;
             return;
         }
-        float inv = 1.0f / dt;
-        float fTime = fDist * inv;
-        float fBrake = sqrtf(fDist * maxAccel);
-        fTime = minf(fTime, fBrake);
-        fTime = minf(fTime, maxSpeed);
-        float fDesired = fTime;
-        if (target <= fOld) {
-            fDesired = -fDesired;
-        }
-        float fAccel = (fDesired - *pVelocity) * inv;
-        if (fAccel < -maxAccel) {
-            fAccel = -maxAccel;
-        }
-        if (fAccel > maxAccel) {
-            fAccel = maxAccel;
-        }
-        float fNewVelocity = fAccel * dt + *pVelocity;
-        if (fNewVelocity < -maxSpeed) {
-            fNewVelocity = -maxSpeed;
-        }
-        if (fNewVelocity > maxSpeed) {
-            fNewVelocity = maxSpeed;
-        }
-        *pVelocity = fNewVelocity;
-        *pPosition = fNewVelocity * dt + *pPosition;
+        const float inv = 1.0f / dt;
+        const float fSpeed = MinOf(maxSpeed, MinOf(fDist * inv, sqrtf(fDist * maxAccel)));
+        float fDesired;
+        if (fOld < target)
+            fDesired = fSpeed;
+        else
+            fDesired = -fSpeed;
+        const float fAccel = SseClamp((fDesired - *pVelocity) * inv, -maxAccel, maxAccel);
+        *pVelocity = SseClamp(fAccel * dt + *pVelocity, -maxSpeed, maxSpeed);
+        *pPosition += *pVelocity * dt;
     }
 }
 
@@ -897,46 +946,58 @@ float FUN_01043150(const Curve_s01042450* pCurve, float t)
 }
 
 // Random keyed curve pick on the queried curve's normalised time.
+// RandomDoubleUniform(double) of the generator, inlined by retail: the scaled product is clamped to both ends.
+struct MathRandom_s010431e0 : EA::Random::RandomLinearCongruential
+{
+    inline double RandomDoubleUniform(double limit)
+    {
+        const double value = EA::Random::RandomLinearCongruential::RandomDoubleUniform() * limit;
+        return (value >= limit) ? limit : ((value < 0) ? 0 : value);
+    }
+};
+
+// The keys of a weighted curve: mTime is the weight, mValue the result.
+struct CurveKeys_s010431e0
+{
+    const CurveKey_s01042450* mpKeys;
+    int                       mnCount;
+    CurveKeys_s010431e0(const CurveKey_s01042450* keys, int count) : mpKeys(keys), mnCount(count) {}
+    const CurveKey_s01042450& operator[](int i) const { return mpKeys[i]; }
+    int size() const { return mnCount; }
+};
+
 // @ 0x010431e0
+// Picks one key of the curve at random, each with the probability of its weight.
 float FUN_010431e0(CurveOwner_s01042450* pOwner, unsigned int nProperty)
 {
-    if (pOwner == 0) {
+    if (pOwner == 0)
         return 0.0f;
-    }
+
     const Curve_s01042450* pCurve = pOwner->GetCurve(nProperty);
     int count;
     if ((pCurve->mwFlags & 0x30) != 0) {
         count = pCurve->mnCount;
-        if (count <= 0) {
+        if (count <= 0)
             return 0.0f;
-        }
-    }
-    else {
-        if (pCurve->mwInlineCount == 0) {
+    } else {
+        if (pCurve->mwInlineCount == 0)
             return 0.0f;
-        }
         count = 1;
     }
-    const CurveKey_s01042450* keys = (pCurve->mwFlags & 0x30)
-                          ? pCurve->mpKeys
-                          : (pCurve->mwInlineCount != 0 ? &pCurve->mInlineKey : 0);
+    const CurveKeys_s010431e0 keys((pCurve->mwFlags & 0x30) ? pCurve->mpKeys
+                                                            : (pCurve->mwInlineCount != 0 ? &pCurve->mInlineKey : 0),
+                                   count);
+
     float fTotal = 0.0f;
-    for (int i = 0; i < count; i++) {
-        fTotal = keys[i].mTime + fTotal;
-    }
-    double fTarget = (double)fTotal * SP::sMathRandom.RandomDoubleUniform();
-    if (fTarget > (double)fTotal) {
-        fTarget = (double)fTotal;
-    }
-    if (fTarget < 0.0) {
-        fTarget = 0.0;
-    }
+    for (int i = 0; i < keys.size(); i++)
+        fTotal += keys[i].mTime;
+
+    const float fTarget = (float)((MathRandom_s010431e0&)SP::sMathRandom).RandomDoubleUniform(fTotal);
     float fWeight = 0.0f;
-    for (int i = 0; i < count; i++) {
-        fWeight = keys[i].mTime + fWeight;
-        if ((float)fTarget < fWeight) {
+    for (int i = 0; i < keys.size(); i++) {
+        fWeight += keys[i].mTime;
+        if (fWeight > fTarget)
             return keys[i].mValue;
-        }
     }
     return keys[0].mValue;
 }
@@ -975,46 +1036,36 @@ float FUN_01043310(CurveOwner_s01042450* pOwner, unsigned int nProperty, float t
 }
 
 // @ 0x010433e0
-extern "C" long double FUN_010433e0(cPathSource* pSource, float fT, int iColumn) throw(...)
+float FUN_010433e0(void* pSource, uint32_t nPath, float fT, uint32_t nColumn) throw(...)
 {
     if (!pSource)
-        return 0.0;
-    PathData* pPath = pSource->GetPathData(fT);
+        return 0.0f;
+    PathData* pPath = ((cPathSource*)pSource)->GetPathData(nPath);
     // Retail materialises the element pointer before the flag test (the second arm is dead code:
     // it only yields a non-null pointer when the flag bits are absent).
     float* pData = (pPath->mFlags & 0x30) ? pPath->mpData : (pPath->mbValid ? (float*)pPath : 0);
     if ((pPath->mFlags & 0x30) == 0)
-        return 0.0;
+        return 0.0f;
     int n = pPath->mnCount;
     if (n <= 1)
-        return 0.0;
-    int i1 = 0;
-    int i2 = 0;
+        return 0.0f;
     for (int i = 0; i < n - 1; ++i) {
-        float a = pData[i * 4 + iColumn];
-        float b = pData[(i + 1) * 4 + iColumn];
-        if (fT > a) {
-            if (b < fT)
-                continue;
+        float a = pData[i * 4 + nColumn];
+        float b = pData[(i + 1) * 4 + nColumn];
+        int i1, i2;
+        if (fT > a && fT <= b) {
             i1 = i;
             i2 = i + 1;
-        } else {
-            if (a < fT)
-                continue;
-            if (fT <= b)
-                continue;
+        } else if (fT <= a && fT > b) {
             i1 = i + 1;
             i2 = i;
-        }
-        if (i1 != i2) {
-            const float* pA = &pData[i1 * 4 + iColumn];
-            const float* pB = &pData[i2 * 4 + iColumn];
-            return ((long double)i1 - ((long double)fT - (long double)*pA) /
-                                       ((long double)*pB - (long double)*pA)) /
-                   ((long double)n - 1.0f);
-        }
+        } else
+            continue;
+        if (i1 != i2)
+            return ((float)i1 - (fT - pData[i1 * 4 + nColumn]) / (pData[i2 * 4 + nColumn] - pData[i1 * 4 + nColumn])) /
+                   ((float)n - 1.0f);
     }
-    return 1.0;
+    return 1.0f;
 }
 
 // @ 0x010434c0
@@ -1054,41 +1105,86 @@ bool FUN_01043500(uint32_t uEffectId, int iParam)
     return false;
 }
 
+static __forceinline cSPVector3 Difference(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline cSPVector3 Scaled(const Vector3& v, float scale)
+{
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+static __forceinline void ScaleInPlace(Vector3& v, float scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+static __forceinline cSPVector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+// The squared length summed one term at a time; the name gives the order of the terms.
+static __forceinline float LengthSquaredZXY(const Vector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.x * v.x;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline float LengthSquaredZYX(const Vector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sum;
+}
+// v / |v|, safe for a zero vector. The two forms differ only in the order of the terms and in the copy they work on.
+static __forceinline cSPVector3 NormalizedDirection(const cSPVector3 v)
+{
+    cSPVector3 r(v);
+    ScaleInPlace(r, 1.0f / (float)sqrt(LengthSquaredZXY(v) + 1e-8f));
+    return r;
+}
+static __forceinline cSPVector3 NormalizedAxis(const Vector3& v)
+{
+    return cSPVector3(Scaled(v, 1.0f / (float)sqrt(LengthSquaredZYX(v) + 1e-8f)));
+}
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
+typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
+static __forceinline void SetRow(Vector4& row, float x, float y, float z, float w)
+{
+    row.x = x;
+    row.y = y;
+    row.z = z;
+    row.w = w;
+}
+static __forceinline void SetRows(Matrix44* pOut, float sideX, float sideY, float sideZ, float sideW,
+                                  float forwardX, float forwardY, float forwardZ, float forwardW, float topX,
+                                  float topY, float topZ, float topW, float x, float y, float z, float w)
+{
+    SetRow(pOut->xAxis, sideX, sideY, sideZ, sideW);
+    SetRow(pOut->yAxis, forwardX, forwardY, forwardZ, forwardW);
+    SetRow(pOut->zAxis, topX, topY, topZ, topW);
+    SetRow(pOut->wAxis, x, y, z, w);
+}
+static __forceinline void SetRows(Matrix44* pOut, const Vector3& side, const Vector3& forward,
+                                  const Vector3& top, const Vector3& position)
+{
+    SetRows(pOut, side.x, side.y, side.z, 0.0f, forward.x, forward.y, forward.z, 0.0f, top.x, top.y, top.z, 0.0f,
+            position.x, position.y, position.z, 1.0f);
+}
+
 // @ 0x01043580
+// Camera matrix at `from` looking at `to`: rows side, forward, top and position.
 void FUN_01043580(float* pFrom, float* pTo, float* pAxis, float* pOut)
 {
-    float fDx = pTo[0] - pFrom[0];
-    float fDy = pTo[1] - pFrom[1];
-    float fDz = pTo[2] - pFrom[2];
-    float fInvLen = (float)(1.0 / sqrt((long double)fDz * fDz + (long double)fDx * fDx +
-                                       (long double)fDy * fDy + kEps));
-    float fNz = fDz * fInvLen;
-    float fNx = fInvLen * fDx;
-    float fNy = fInvLen * fDy;
-    float f7 = pAxis[2] * fNy - pAxis[1] * fNz;
-    float f8 = pAxis[1] * fNx - pAxis[0] * fNy;
-    float f6 = pAxis[0] * fNz - pAxis[2] * fNx;
-    float fInvSide = (float)(1.0 / sqrt((long double)f8 * f8 + (long double)f6 * f6 +
-                                        (long double)f7 * f7 + kEps));
-    float f8n = f8 * fInvSide;
-    float f6n = f6 * fInvSide;
-    float f7n = fInvSide * f7;
-    pOut[0] = f7n;
-    pOut[1] = f6n;
-    pOut[2] = f8n;
-    pOut[3] = 0.0f;
-    pOut[4] = fNx;
-    pOut[5] = fNy;
-    pOut[6] = fNz;
-    pOut[7] = 0.0f;
-    pOut[8] = f6n * fNz - f8n * fNy;
-    pOut[9] = f8n * fNx - f7n * fNz;
-    pOut[10] = f7n * fNy - f6n * fNx;
-    pOut[11] = 0.0f;
-    pOut[12] = pFrom[0];
-    pOut[13] = pFrom[1];
-    pOut[14] = pFrom[2];
-    pOut[15] = 1.0f;
+    const Vector3& from = *(const Vector3*)pFrom;
+    const cSPVector3 delta = Difference(*(const Vector3*)pTo, from);
+    const cSPVector3 direction = NormalizedDirection(delta);
+    const cSPVector3 forward(direction);
+    const cSPVector3 side = NormalizedAxis(CrossProduct(forward, *(const Vector3*)pAxis));
+    const cSPVector3 top = CrossProduct(side, forward);
+    SetRows((Matrix44*)pOut, side, forward, top, from);
 }
 
 // @ 0x01043770
@@ -1284,126 +1380,131 @@ extern "C" void __cdecl FUN_01043c60(int a4, int a8)
     return;
 }
 
+// Vector arithmetic of the path sampler.
+static __forceinline Vector3 Add(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline Vector3 Subtract(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3 Multiply(const Vector3& v, const float& scale)
+{
+    Vector3 r;
+    r.x = v.x * scale;
+    r.y = v.y * scale;
+    r.z = v.z * scale;
+    return r;
+}
+static __forceinline float SquaredLength(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// Samples the line between two points at the given step: one half counted from the start, the other half from the end.
 // @ 0x01043d10
 extern "C" void FUN_01043d10(float* pFrom, float* pTo, float fStep, FloatVector* pOut) throw(...)
 {
-    float fDx = pTo[0] - pFrom[0];
-    float fDy = pTo[1] - pFrom[1];
-    float fDz = pTo[2] - pFrom[2];
-    long double fLen = sqrt((long double)fDz * fDz + (long double)fDy * fDy + (long double)fDx * fDx);
-    float fScale = fStep / (float)fLen;
-    float fDirX = fDx * fScale;
-    float fDirY = fDy * fScale;
-    float fDirZ = fDz * fScale;
-    int iSegments = (int)floorf((float)(fLen / fStep * DAT_01471064));
+    const Vector3& from = *(const Vector3*)pFrom;
+    const Vector3& to = *(const Vector3*)pTo;
+
+    cSPVector3 direction(Subtract(to, from));
+    const float length = sqrtf(SquaredLength(direction));
+    direction = cSPVector3(Multiply(direction, fStep / length));
+
+    const int half = SseFloorToInt(length / fStep * 0.5f);
     pOut->clear();
-    int n = iSegments * 2 + 2;
-    pOut->reserve(n * 3);
-    for (int i = 0; i < n; ++i) {
-        float fPx;
-        float fPy;
-        float fPz;
-        if (i <= iSegments) {
-            float fK = (float)i;
-            fPx = pFrom[0] + fDirX * fK;
-            fPy = fDirY * fK + pFrom[1];
-            fPz = pFrom[2] + fDirZ * fK;
+    const int count = half * 2 + 2;
+    pOut->reserve(count * 3);
+    for (int i = 0; i < count; ++i) {
+        if (i <= half) {
+            const cSPVector3 point = Add(from, Multiply(direction, (float)i));
+            pOut->push_back(point.x);
+            pOut->push_back(point.y);
+            pOut->push_back(point.z);
         } else {
-            float fK = (float)(n - 1 - i);
-            fPx = pTo[0] - fDirX * fK;
-            fPy = pTo[1] - fDirY * fK;
-            fPz = pTo[2] - fDirZ * fK;
+            const cSPVector3 point = Subtract(to, Multiply(direction, (float)(count - 1 - i)));
+            pOut->push_back(point.x);
+            pOut->push_back(point.y);
+            pOut->push_back(point.z);
         }
-        pOut->push_back(fPx);
-        pOut->push_back(fPy);
-        pOut->push_back(fPz);
     }
 }
 
+// Puts a zoo marker for a creature species on a planet: records the species key, finds the herd (moving an
+// existing nest over), and adds the planet's marker record and its minimap icon unless they are there already.
 // @ 0x01043fd0
 namespace SP {
 void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vector3* pPos, cSpaceNoun* pNoun)
 {
-    ResourceKey* pEnd = pMgr->mKeys.mpEnd;
-    if ((ResourceKey*)FUN_00ac0d80((int*)pMgr->mKeys.mpBegin, (int*)pEnd, (int*)pKey) == pEnd)
-        pMgr->mKeys.push_back(*pKey);
+    const EA::ResourceMan::Key& key = *(const EA::ResourceMan::Key*)pKey;
 
-    cSpeciesProfile_s0104_33e0* pProfile = ((cSpeciesProfile_s0104_33e0*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)((SP::cSPEditorSpeciesManager* (*)(const ResourceKey& key))&SP::GetSpeciesManagerInstance)(*pKey))->GetProfile((*(EA::ResourceMan::Key const*)&(*pKey))));
-    cCreature* pCreature;
-    cCreature* pQueried = pNoun ? (cCreature*)pNoun->Query(0xd0036e08) : 0;
-    if (pQueried) {
-        pCreature = pQueried;
-    } else {
-        pCreature = (cCreature*)((CityVisualizer_s00ad0510*)SP::CastingManager())->Ad0510(pProfile, (const Vec3_s00ad0510*)pPos);
-    }
-    cCreature* pCurrent = ((cCreature*)((COps_s00c0_4590*)pCreature)->FUN_00c04590());
-    pCurrent->mbMarked = 0;
-    pCurrent->mnState = 3;
-    NounArray* pArray = (NounArray*)((int (__thiscall*)(void*, void*, void*, void*, void*, uint32_t))&FUN_00b21340)(SP::NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
-                                                 (void*)0x00accc30, (void*)0x00b1e500, 0x01be418e);
-    for (cCreature** ppCreature = pArray->mpBegin; ppCreature != pArray->mpEnd; ++ppCreature) {
-        cCreature* pFound = *ppCreature;
-        if (pFound->mSpeciesId != pCreature->mCreatureTypeId)
-            continue;
-        if (pFound->mbMarked != 0)
-            continue;
-        if (pFound == ((cCreature*)((COps_s00c0_4590*)pCreature)->FUN_00c04590()))
-            continue;
-        cRefObject* pNest = pFound->mpNest;
-        pFound->mbMarked = 1;
-        if (!pNest)
-            break;
-        if (pNest != pCurrent->mpNest) {
-            pNest->AddRef();
-            pCurrent->mpNest = pNest;
-            if (pNest != 0)
-                pNest->Release();
-        }
-        cRefObject* pOwn = pFound->mpNest;
-        if (pOwn) {
-            pFound->mpNest = 0;
-            pOwn->Release();
-        }
-        ((SP::cNest_s00c6_a550*)pCurrent->mpNest)->MoveNest(*(const SP::Vec3*)pPos);
-        break;
-    }
-    if (!pCurrent->mpNest)
-        pCurrent->mpNest = FUN_00b20e40((cGameNounManager_s0104_33e0*)SP::NounManager(), pPos);
+    ResourceKeyVector& keys = pMgr->mKeys;
+    EA::ResourceMan::Key* const keysEnd = keys.mpEnd;
+    if ((EA::ResourceMan::Key*)FUN_00ac0d80((int*)keys.mpBegin, (int*)keysEnd, (int*)pKey) == keysEnd)
+        keys.push_back_at(keysEnd, key);
 
-    bool bPlaced = false;
-    for (ZooMarker* pMarker = pMgr->mMarkers.mpBegin; pMarker != pMgr->mMarkers.mpEnd; ++pMarker) {
-        if ((pMarker->mFlags & 0x40) && pMarker->mKey.mType == pKey->mType &&
-            pMarker->mKey.mInstance == pKey->mInstance && pMarker->mKey.mGroup == pKey->mGroup) {
-            pMarker->mPosition = *pPos;
-            bPlaced = true;
+    cSpeciesProfile_s004d_f2d0* const profile =
+        ((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())->GetProfile(key);
+    cCreature* creature = pNoun ? (cCreature*)pNoun->Query(0xd0036e08) : 0;
+    if (!creature)
+        creature = (cCreature*)((CityVisualizer_s00ad0510*)CastingManager())->Ad0510(profile, (const Vec3_s00ad0510*)pPos);
+
+    cCreature* const herd = (cCreature*)((COps_s00c0_4590*)creature)->FUN_00c04590();
+    herd->mbMarked = 0;
+    herd->mnState = 3;
+
+    cGameNounManager* const nounManager = NounManager();
+    typedef int (__thiscall* GetGameDataVectorFn)(void*, void*, void*, void*, void*, uint32_t);
+    const NounArray& nouns = *(NounArray*)(((GetGameDataVectorFn)&FUN_00b21340)(
+        nounManager, (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00accc30, (void*)FUN_00b1e500,
+        0x01be418e) + 4);
+    cCreature** it = nouns.mpBegin;
+    cCreature** const last = nouns.mpEnd;
+    for (; it != last; ++it) {
+        cCreature* const other = *it;
+        if (other->mSpeciesId == creature->mCreatureTypeId && !other->mbMarked &&
+            other != (cCreature*)((COps_s00c0_4590*)creature)->FUN_00c04590()) {
+            other->mbMarked = 1;
+            if (other->mpNest) {
+                herd->mpNest = other->mpNest;
+                other->mpNest.Reset();
+                ((cNest_s00c6_a550*)herd->mpNest.get())->MoveNest(*(const Vec3*)pPos);
+            }
             break;
         }
     }
-    if (!bPlaced) {
-        ZooMarker marker;
-        marker.mKey = *pKey;
-        marker.mPosition = *pPos;
-        marker.mu18 = 0;
-        marker.mFlags = 0x60;
-        pMgr->mMarkers.push_back(marker);
-    }
+    if (!herd->mpNest)
+        herd->mpNest = (cRefObject*)((cGameNounManager_s00b1_fd50*)NounManager())->CreateDebugNoun((unsigned)pPos, herd);
 
-    cSPUIMinimapWin* pWin = ((cSPUIMinimapWin*)((MinimapHost_s0106_7e60*)FUN_010666a0())->GetPanel());
-    uint32_t uId = pKey->mType;
-    if (!((MinimapWin*)pWin)->FindIcon(uId, (float const*)pPos, 0)) {
+    ToolObjectVector& toolObjects = pMgr->mToolObjects;
+    bool placed = false;
+    for (cToolObjectData* object = toolObjects.mpBegin; object != toolObjects.mpEnd; ++object) {
+        if (object->IsZooMarker() && IsSameKey(object->mKey, key)) {
+            (Vector3&)object->mObjectPosition = *pPos;
+            placed = true;
+            break;
+        }
+    }
+    if (!placed)
+        pMgr->mToolObjects.push_back(cToolObjectData(cToolObjectData::kZooMarker, key, *(const cSPVector3*)pPos));
+
+    MinimapHost_s0106_7e60* const minimapHost = (MinimapHost_s0106_7e60*)FUN_010666a0();
+    void* const minimap = minimapHost->GetPanel();
+    const uint32_t iconID = key.mInstance;
+    if (!((MinimapWin*)minimap)->FindIcon(iconID, (const float*)pPos, false)) {
         MinimapIcon icon;
+        icon.mFlags = 0x20;
         icon.mPosition = *pPos;
-        icon.mu00 = 0;
-        icon.mu10 = 0x20;
-        icon.mf1c = 0.0f;
-        icon.mu20 = 0;
-        icon.mpEffect.mpObject = pCurrent->mpNest;
-        if (icon.mpEffect.mpObject)
-            icon.mpEffect.mpObject->AddRef();
+        icon.mpObject = herd->mpNest;
         icon.mColor = 0xff64c864;
-        pWin->AddIcon(uId, &icon, 0, 0);
-        if (icon.mpEffect.mpObject)
-            icon.mpEffect.mpObject->Release();
+        ((cSPUIMinimapWin_s00e1_00e0*)minimap)->AddIcon(iconID, (const cIconInfo*)&icon, 0, false);
     }
 }
 }  // namespace SP

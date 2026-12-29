@@ -579,15 +579,14 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 bool __cdecl EA_generic_command_function(const char* name, void* self, void** out, int a, int b, int c)
 {
     if (self != 0) {
-        struct Entry { void* fn; void* user; };
-        Entry* it = *(Entry**)((char*)self + 0x1c);
-        Entry* end = *(Entry**)((char*)self + 0x20);
-        for (; it < end; it++) {
-            typedef bool (__cdecl *Fn)(const char*, void*, void**, int, int, int);
-            Fn fn = (Fn)it->fn;
-            void* user = it->user;
-            if (fn(name, user, out, a, b, c))
-                return true;
+        int it = *(int*)((char*)self + 28);
+        int end = *(int*)((char*)self + 32);
+        if ((unsigned int)it < (unsigned int)end) {
+            do {
+                if ((unsigned char)((int (__cdecl*)(int, int, int, int, int, int))(*(int*)it))((int)name, *(int*)(it + 4), (int)out, a, b, c) != 0)
+                    return true;
+                it = it + 8;
+            } while ((unsigned int)it < (unsigned int)end);
         }
     }
     if (strcmp(name, "GetSharedLibraryVersion") == 0) {
@@ -704,39 +703,69 @@ EA::SharedLibraryRegistry::~SharedLibraryRegistry()
 {
     (void)0;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_gm0_s00936760 { int m(); };
+typedef int (il2c_gm0_s00936760::*il2c_gp0_s00936760)();
+struct il2c_vc1_s00936760 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc2_s00936760 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00936760 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc4_s00936760 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_0143e98c[];
 // @ 0x00936760
 bool EA::SharedLibraryRegistry::RemoveLibrary(EA::SharedLibrary* lib, bool flag)
 {
-    if (lib != 0 && GetMainLibrary() == lib)
-        return false;
-    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
-    EA::SharedLibrary** begin = (EA::SharedLibrary**)mSharedLibraries.mpBegin;
-    EA::SharedLibrary** end = (EA::SharedLibrary**)mSharedLibraries.mpEnd;
-    EA::SharedLibrary** it = begin;
-    while (it < end && *it != lib)
-        it++;
-    if (it >= end) {
-        mMutex.Unlock();
-        return false;
+    if ((int)lib != 0) {
+        if ((int)lib == (int)(((il2c_gm0_s00936760*)this)->*(*(il2c_gp0_s00936760*)&(*(int*)((char*)(((int)(*(int*)this))) + 36))))()) {
+            return false;
+        }
     }
-    if (flag)
-        (*it)->Reload(1);
-    EA::SharedLibrary* last = end[-1];
-    EA::SharedLibrary* old = *it;
-    if (last != old) {
-        if (last != 0)
-            last->AddRef();
-        *it = last;
-        if (old != 0)
-            old->Release();
+    int t1059 = (int)this + 32;
+    ((EA::Thread::Mutex*)t1059)->Lock(*(unsigned int const*)g_0143e98c);
+    int t1020 = *(int*)((char*)this + 8);
+    int t1021 = *(int*)((char*)this + 12);
+    if ((unsigned int)t1020 < t1021) {
+        do {
+            int t1022 = *(int*)t1020;
+            if (t1022 == (int)lib) {
+                if (flag != 0) {
+                    ((il2c_vc1_s00936760*)t1022)->s6(1);
+                }
+                int t1038 = *(int*)((char*)*(int*)((char*)this + 12) - 4);
+                int t1039 = *(int*)t1020;
+                if (t1038 != t1039) {
+                    if (t1038 != 0) {
+                        ((il2c_vc2_s00936760*)t1038)->s1();
+                    }
+                    *(int*)t1020 = t1038;
+                    if (t1039 != 0) {
+                        ((il2c_vc3_s00936760*)t1039)->s2();
+                    }
+                }
+                *(int*)((char*)this + 12) += (-4);
+                int t1052 = *(volatile int*)((char*)this + 12);
+                int t1053 = *(int*)t1052;
+                if (t1053 != 0) {
+                    ((il2c_vc4_s00936760*)t1053)->s2();
+                }
+                ((EA::Thread::Mutex*)t1059)->Unlock();
+                return true;
+            }
+            t1020 = t1020 + 4;
+        } while ((unsigned int)t1020 < t1021);
     }
-    mSharedLibraries.mpEnd = (EA::AutoRefCount<EA::SharedLibrary>*)((char*)mSharedLibraries.mpEnd - 4);
-    EA::SharedLibrary* tail = *(EA::SharedLibrary**)mSharedLibraries.mpEnd;
-    if (tail != 0)
-        tail->Release();
-    mMutex.Unlock();
-    return true;
+    ((EA::Thread::Mutex*)t1059)->Unlock();
+    return false;
 }
 
 // Types of the lifted 0x00936820 implementation (kept machine-shaped: the bytes are the match).
@@ -1032,47 +1061,114 @@ bool EA::SharedLibraryRegistry::Shutdown()
     return true;
 }
 
+struct R_s00936e50 {
+    static unsigned char g_0143e98c[];
+};
+#pragma intrinsic(wcscmp)
+struct il2c_vc0_s00936e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc1_s00936e50 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00936e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc3_s00936e50 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc4_s00936e50 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00936e50 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013f65b4[];
+extern "C" unsigned char g_0143ea00[];
+extern "C" unsigned char g_0143ea40[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+struct C_009221b0_s00936e50 { void FUN_009221b0(unsigned int); };
+struct C_00922270_s00936e50 { void FUN_00922270(); };
+struct C_00936a20_s00936e50 { void FUN_00936a20(unsigned int, unsigned int); };
 // @ 0x00936e50
 EA::SharedLibrary* EA::SharedLibraryRegistry::AddLibrary(wchar_t const *path, bool flag)
 {
-    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
-    EA::SharedLibrary** begin = (EA::SharedLibrary**)mSharedLibraries.mpBegin;
-    EA::SharedLibrary** end = (EA::SharedLibrary**)mSharedLibraries.mpEnd;
-    for (EA::SharedLibrary** it = begin; it < end; it++) {
-        EA::SharedLibrary* cur = *it;
-        wchar_t const *name = cur->GetPath();
-        if (name != 0 && path != 0 && wcscmp(name, path) == 0) {
-            mMutex.Unlock();
-            return cur;
-        }
+    int t1019, t1022;
+    int t1076 = (int)this + 32;
+    ((EA::Thread::Mutex*)((C_009221b0_s00936e50*)t1076))->Lock(*(unsigned int const*)((int)R_s00936e50::g_0143e98c));
+    int t1010 = *(int*)((char*)this + 8);
+    int t1081 = (int)this + 8;
+    if ((unsigned int)t1010 < (unsigned int)*(int*)((char*)this + 12)) {
+        do {
+            int t1012 = *(int*)t1010;
+            int t1016 = (int)((il2c_vc0_s00936e50*)*(int*)t1010)->s13();
+            if (!(t1016 != 0 && (t1019 = (int)path, (t1019 != 0 && (t1022 = (int)wcscmp((const wchar_t*)(t1016), (const wchar_t*)(t1019)), t1022 == 0))))) {
+                t1010 = t1010 + 4;
+            } else {
+                ((EA::Thread::Mutex*)((C_00922270_s00936e50*)t1076))->Unlock();
+                return (EA::SharedLibrary*)(t1012);
+            }
+        } while ((unsigned int)t1010 < (unsigned int)*(int*)((char*)this + 12));
     }
-    mMutex.Unlock();
-    EA::SharedLibrary* nu = new ("UTF/SharedLibraryRegistry/SharedLibrary", 0, 0, 0, 0)
-        EA::SharedLibrary((bool (__cdecl *)(char const *, void *, void *, void *, void *, void *))0, (void *)0);
-    if (nu != 0)
-        nu->SetPath(path, flag);
-    if (nu != 0)
-        nu->AddRef();
-    if (flag && !nu->IsLoaded()) {
-        nu->Release();
-        return 0;
-    }
-    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
-    if (mSharedLibraries.mpEnd < mSharedLibraries.mpCapacity) {
-        EA::AutoRefCount<EA::SharedLibrary>* slot = (EA::AutoRefCount<EA::SharedLibrary>*)mSharedLibraries.mpEnd;
-        mSharedLibraries.mpEnd = slot + 1;
-        if (slot != 0) {
-            *(EA::SharedLibrary**)slot = nu;
-            if (nu != 0)
-                nu->AddRef();
-        }
+    ((EA::Thread::Mutex*)((C_00922270_s00936e50*)t1076))->Unlock();
+    int t1031 = (int)((*(int*)&flag));
+    int t1032 = (int)operator new[](96, (char const *)g_0143ea40, 0, 0, (char const *)0, 0);
+    if (t1032 != 0) {
+        *(int*)t1032 = (int)g_013f65b4;
+        _InterlockedExchange((long volatile*)(((int)(t1032 + 4))), (long)(0));
+        *(int*)t1032 = (int)g_0143ea00;
+        *(int*)((char*)t1032 + 8) = 0;
+        char* op1 = (char*)t1032 + 12;
+        *(int*)op1 = (int)g_01667bac;
+        *(int*)(op1 + 4) = (int)g_01667bac;
+        *(int*)(op1 + 8) = (int)g_01667bae;
+        *(int*)((char*)t1032 + 28) = 0;
+        *(int*)((char*)t1032 + 32) = 0;
+        *(int*)((char*)t1032 + 36) = 0;
+        ((EA::Thread::Mutex_s0092_15c0*)(((int)(t1032 + 48))))->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0((EA::Thread::MutexParameters const *)0, true);
+        (((EA::SharedLibrary_s0093_6090*)t1032)->*reinterpret_cast<void (EA::SharedLibrary_s0093_6090::*)(unsigned int, unsigned int)>(&EA::SharedLibrary_s0093_6090::SetPath))((unsigned int)path, (unsigned int)t1031);
     } else {
-        ((ObjectVector*)&mSharedLibraries)->insert_slot(mSharedLibraries.mpEnd, &nu);
+        t1032 = 0;
     }
-    mMutex.Unlock();
-    if (nu != 0)
-        nu->Release();
-    return nu;
+    {
+        int x4;
+        *(int*)&(x4) = t1032;
+        if (t1032 != 0) {
+            ((il2c_vc1_s00936e50*)t1032)->s1();
+        }
+        if ((unsigned char)t1031 != (unsigned char)0) {
+            if ((unsigned char)((int)((il2c_vc2_s00936e50*)t1032)->s7()) == (unsigned char)0) {
+                ((il2c_vc3_s00936e50*)t1032)->s2();
+                return (EA::SharedLibrary*)(0);
+            }
+        }
+        ((EA::Thread::Mutex*)((C_009221b0_s00936e50*)t1076))->Lock(*(unsigned int const*)((int)R_s00936e50::g_0143e98c));
+        int t1082 = *(int*)((char*)t1081 + 4);
+        if ((unsigned int)t1082 < (unsigned int)*(int*)((char*)t1081 + 8)) {
+            *(int*)((char*)t1081 + 4) = (int)(((int)(t1082 + 4)));
+            if (t1082 != 0) {
+                *(int*)t1082 = t1032;
+                if (t1032 != 0) {
+                    ((il2c_vc4_s00936e50*)t1032)->s1();
+                }
+            }
+        } else {
+            ((C_00936a20_s00936e50*)t1081)->FUN_00936a20(t1082, (unsigned int)(((int)((int)&x4))));
+            t1032 = (int)x4;
+        }
+    }
+    ((EA::Thread::Mutex*)((C_00922270_s00936e50*)t1076))->Unlock();
+    if (t1032 != 0) {
+        ((il2c_vc5_s00936e50*)t1032)->s2();
+    }
+    return (EA::SharedLibrary*)(t1032);
 }
 
 // @ 0x00937010
@@ -1090,4 +1186,48 @@ bool EA::SharedLibraryRegistry::AddLibrary(EA::SharedLibrary *lib)
     ((LibraryRefVector&)mSharedLibraries).push_back(LibraryRef(lib));
     mMutex.Unlock();
     return true;
+}
+
+// 0x00936380: C++ lifted from retail's machine code by vs2005-cpp il2c_lift; byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: src/game/UTFSpore_Win32/EASharedLibrary.cpp.
+
+struct il2c_vc0_00936380 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6(int);
+};
+struct il2c_vc1_00936380 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual bool s4();
+};
+
+
+// @ 0x00936380
+extern "C" bool __fastcall FUN_00936380(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1012;
+    bool t1013;
+    bool t1017;
+    t1002 = (int)((int)(self));
+    t1003 = (int)((int)(a4));
+    t1006 = (int)(t1002);
+    t1007 = (int)((il2c_vc0_00936380*)(t1006))->s6((int)(t1003));
+    if ((unsigned char)(t1007) != (unsigned char)0) {
+        t1012 = (int)(t1002);
+        t1013 = (bool)((il2c_vc1_00936380*)(t1012))->s4();
+        return (bool)((unsigned char)(t1013));
+    }
+    t1017 = false;
+    return (bool)(t1017);
 }

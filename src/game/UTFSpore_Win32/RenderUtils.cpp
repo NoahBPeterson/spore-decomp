@@ -15,6 +15,8 @@ typedef hkMonitorStreamAnalyzer::Node Node;
 typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
 using EA::UTFWin::IRenderable;
 #include "EA/UTFWin/DisplayListEntry.h"
+#include "EA/RectT.h"
+#include "EA/Point2DT.h"
 struct RectF;
 typedef EA::UTFWin::DisplayListEntry::RenderData RenderData;
 
@@ -172,6 +174,11 @@ struct Image_s0095_d000 { char pad0[0x1c]; int width; int height; };   // +0x1c 
 }
 namespace EA {
 namespace UTFWin {
+struct GradientPoint {
+    float x, y;
+    GradientPoint(float ax, float ay) : x(ax), y(ay) {}
+};
+
 struct Canvas {
     virtual void v00();
     virtual void SetColor(uint32_t);                                  // +0x04
@@ -187,14 +194,14 @@ virtual void v10();
 virtual void v11();
 virtual void v12();
 virtual void v13();
-    virtual void FillRectangle(uint32_t color, float x0, float y0, float x1); // +0x38
+    virtual void FillRectangle(float x0, float y0, float x1, float y1); // +0x38
     virtual void v15();                                               // +0x3c
 virtual void v16();
 virtual void v17();
-    virtual void FillQuadGradient(const float* topRight, uint32_t topRightColor,
-                                  const float* topLeft, uint32_t topLeftColor,
-                                  const float* bottomLeft, uint32_t bottomLeftColor,
-                                  const float* bottomRight, uint32_t bottomRightColor); // +0x48
+    virtual void FillQuadGradient(const GradientPoint& topRight, uint32_t topRightColor,
+                                  const GradientPoint& topLeft, uint32_t topLeftColor,
+                                  const GradientPoint& bottomLeft, uint32_t bottomLeftColor,
+                                  const GradientPoint& bottomRight, uint32_t bottomRightColor); // +0x48
 virtual void v19();
 virtual void v20();
 virtual void v21();
@@ -292,10 +299,10 @@ using EA::TileSource;
 void DrawClippedRect(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pRect, void* pObj, RectF_s0095_c260 const* pDst);
 void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, void* pObj,
                   RectF_s0095_c260 const* pClip);
-extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy,
-                  float offx, float offy) throw(...);
+extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj,
+                  EA::Point2DT<float> scale, EA::Point2DT<float> offset) throw(...);
 extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
-                  float sx, float sy, float offx, float offy) throw(...);
+                  EA::Point2DT<float> scale, EA::Point2DT<float> offset) throw(...);
 void FUN_0095c800(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sx, float offx);
 void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
@@ -367,64 +374,54 @@ void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095c420
-extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy, float offx, float offy) throw(...)
+extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, EA::Point2DT<float> scale, EA::Point2DT<float> offset) throw(...)
 {
-  float w = (float)pObj->mWidth * sx;
-  float h = (float)pObj->mHeight * sy;
+  float w = (float)pObj->mWidth * scale.x;
+  float h = (float)pObj->mHeight * scale.y;
   if (1.0f > w || 1.0f > h) return;
-  if (offx > 0.0f) {
-    offx = offx - (float)ceil((double)(offx / w)) * w;
-  } else if (offx <= w) {
-    offx = (float)iat_floor((double)-(offx / w)) * w + offx;
+  if (offset.x > 0.0f) {
+    offset.x = offset.x - (float)ceil((double)(offset.x / w)) * w;
+  } else if (offset.x <= w) {
+    offset.x = (float)iat_floor((double)-(offset.x / w)) * w + offset.x;
   }
-  if (offy > 0.0f) {
-    offy = offy - (float)ceil((double)(offy / h)) * h;
-  } else if (offy <= h) {
-    offy = (float)iat_floor((double)-(offy / h)) * h + offy;
+  if (offset.y > 0.0f) {
+    offset.y = offset.y - (float)ceil((double)(offset.y / h)) * h;
+  } else if (offset.y <= h) {
+    offset.y = (float)iat_floor((double)-(offset.y / h)) * h + offset.y;
   }
-  float y = pDst->mTop + offy;
-  if (y < pDst->mBottom) {
-    do {
-      float x = pDst->mLeft + offx;
-      while (x < pDst->mRight) {
-        float nx = x + w;
-        RectF_s0095_c260 tile(x, y, nx, y + h);
-        DrawClippedRect(pRenderer, &tile, pObj, pDst);
-        x = nx;
-      }
-      y += h;
-    } while (y < pDst->mBottom);
+  EA::Point2DT<float> start(pDst->mLeft + offset.x, pDst->mTop + offset.y);
+  for (float y = start.y; y < pDst->mBottom; y += h) {
+    for (float x = start.x; x < pDst->mRight; x += w) {
+      RectF_s0095_c260 tile(x, y, x + w, y + h);
+      DrawClippedRect(pRenderer, &tile, pObj, pDst);
+    }
   }
 }
 
 // @ 0x0095c5f0
-extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float sx, float sy, float offx, float offy) throw(...)
+extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, EA::Point2DT<float> scale, EA::Point2DT<float> offset) throw(...)
 {
-  float w = ((pUV->mRight - pUV->mLeft) * (float)pObj->mWidth) * sx;
-  float h = ((pUV->mBottom - pUV->mTop) * (float)pObj->mHeight) * sy;
+  float uvW = pUV->mRight - pUV->mLeft;
+  float uvH = pUV->mBottom - pUV->mTop;
+  float w = uvW * (float)pObj->mWidth * scale.x;
+  float h = uvH * (float)pObj->mHeight * scale.y;
   if (1.0f > w || 1.0f > h) return;
-  if (offx > 0.0f) {
-    offx = offx - (float)ceil((double)(offx / w)) * w;
-  } else if (offx <= w) {
-    offx = (float)iat_floor((double)-(offx / w)) * w + offx;
+  if (offset.x > 0.0f) {
+    offset.x = offset.x - (float)ceil((double)(offset.x / w)) * w;
+  } else if (offset.x <= w) {
+    offset.x = (float)iat_floor((double)-(offset.x / w)) * w + offset.x;
   }
-  if (offy > 0.0f) {
-    offy = offy - (float)ceil((double)(offy / h)) * h;
-  } else if (offy <= h) {
-    offy = (float)iat_floor((double)-(offy / h)) * h + offy;
+  if (offset.y > 0.0f) {
+    offset.y = offset.y - (float)ceil((double)(offset.y / h)) * h;
+  } else if (offset.y <= h) {
+    offset.y = (float)iat_floor((double)-(offset.y / h)) * h + offset.y;
   }
-  float y = pDst->mTop + offy;
-  if (y < pDst->mBottom) {
-    do {
-      float x = pDst->mLeft + offx;
-      while (x < pDst->mRight) {
-        float nx = x + w;
-        RectF_s0095_c260 tile(x, y, nx, y + h);
-        FUN_0095c260(pRenderer, &tile, pUV, pObj, pDst);
-        x = nx;
-      }
-      y += h;
-    } while (y < pDst->mBottom);
+  EA::Point2DT<float> start(pDst->mLeft + offset.x, pDst->mTop + offset.y);
+  for (float y = start.y; y < pDst->mBottom; y += h) {
+    for (float x = start.x; x < pDst->mRight; x += w) {
+      RectF_s0095_c260 tile(x, y, x + w, y + h);
+      FUN_0095c260(pRenderer, &tile, pUV, pObj, pDst);
+    }
   }
 }
 
@@ -533,7 +530,7 @@ extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 c
   if (left != right && top != bottom) {
     RectF_s0095_c260 dstMid(left, top, right, bottom);
     RectF_s0095_c260 uvMid(ul, ut, ur, ub);
-    FUN_0095c5f0(pRenderer, &dstMid, &uvMid, pObj, sx, sy, 0.0f, 0.0f);
+    FUN_0095c5f0(pRenderer, &dstMid, &uvMid, pObj, EA::Point2DT<float>(sx, sy), EA::Point2DT<float>(0.0f, 0.0f));
   }
 }
 
@@ -605,92 +602,114 @@ void __cdecl GradientBox(Canvas* c, const float* outer, const float* inner, cons
     const uint32_t* co = (const uint32_t*)colOuter;
     const uint32_t* ci = (const uint32_t*)colInner;
 
-    float oTL[2] = { outer[0], outer[1] };
-    float oTR[2] = { outer[2], outer[1] };
-    float oBL[2] = { outer[0], outer[3] };
-    float oBR[2] = { outer[2], outer[3] };
-    float iTL[2] = { inner[0], inner[1] };
-    float iTR[2] = { inner[2], inner[1] };
-    float iBL[2] = { inner[0], inner[3] };
-    float iBR[2] = { inner[2], inner[3] };
-
     // left band
-    c->FillQuadGradient(oTL, co[0], iTL, ci[0], iBL, ci[0], oBL, co[0]);
+    c->FillQuadGradient(GradientPoint(outer[0], outer[1]), co[0],
+                        GradientPoint(inner[0], inner[1]), ci[0],
+                        GradientPoint(inner[0], inner[3]), ci[0],
+                        GradientPoint(outer[0], outer[3]), co[0]);
     // top band
-    c->FillQuadGradient(oTL, co[1], oTR, co[1], iTR, ci[1], iTL, ci[1]);
+    c->FillQuadGradient(GradientPoint(outer[0], outer[1]), co[1],
+                        GradientPoint(outer[2], outer[1]), co[1],
+                        GradientPoint(inner[2], inner[1]), ci[1],
+                        GradientPoint(inner[0], inner[1]), ci[1]);
     // right band
-    c->FillQuadGradient(iTR, ci[2], oTR, co[2], oBR, co[2], iBR, ci[2]);
+    c->FillQuadGradient(GradientPoint(inner[2], inner[1]), ci[2],
+                        GradientPoint(outer[2], outer[1]), co[2],
+                        GradientPoint(outer[2], outer[3]), co[2],
+                        GradientPoint(inner[2], inner[3]), ci[2]);
     // bottom band
-    c->FillQuadGradient(iBL, ci[3], iBR, ci[3], oBR, co[3], oBL, co[3]);
+    c->FillQuadGradient(GradientPoint(inner[0], inner[3]), ci[3],
+                        GradientPoint(inner[2], inner[3]), ci[3],
+                        GradientPoint(outer[2], outer[3]), co[3],
+                        GradientPoint(outer[0], outer[3]), co[3]);
 }
+}}}  // namespace EA::UTFWin::Drawing
+
+namespace EA { namespace UTFWin { namespace Drawing {
+// Copy of a rect given as four floats (left, top, right, bottom), grown in place.
+struct BevelRect : EA::RectT<float> {
+    BevelRect(const float* r) { mLeft = r[0]; mTop = r[1]; mRight = r[2]; mBottom = r[3]; }
+    void Inflate(float x, float y) { mLeft -= x; mTop -= y; mRight += x; mBottom += y; }
+};
+// One raw ARGB word per corner, passed to GradientBox behind its "const float*" colour API.
+struct BevelColors {
+    uint32_t mColor[4];
+    BevelColors(uint32_t c) { mColor[0] = mColor[1] = mColor[2] = mColor[3] = c; }
+};
 }}}  // namespace EA::UTFWin::Drawing
 
 // @ 0x0095d780
 namespace EA { namespace UTFWin { namespace Drawing {
-void __cdecl DrawStdButton(Canvas* c, const float* rect, uint32_t color, uint32_t state, float thickness)
+void __cdecl DrawStdButton(Canvas* c, const float* rect, uint32_t color, uint32_t state, float)
 {
-    float inner[4];
-    inner[0] = rect[0] + 3.0f;
-    inner[1] = rect[1] + 3.0f;
-    inner[2] = rect[2] - 3.0f;
-    inner[3] = rect[3] - 3.0f;
-    (void)thickness;
-
-    uint32_t col = color;
-    uint32_t g[4];             // four gradient colours (g[0]..g[3] = original local_30..local_24)
-    uint32_t hi;               // the "highlight" endpoint colour
-
-    const uint32_t kind = state & 7;
-    uint32_t dark = state & 8;
-
-    bool gradient = true;
-    switch (kind) {
-    case 0:
-        if (dark)
-            col = Color::Lerp(col, col & 0xff000000, 0.1f);
-        break;
-    case 1:
-        col = Color::Lerp(col, 0xff7f7f7f, 0.2f);
-        g[0] = Color::Lerp(col, col | 0xffffff, 0.2f);
-        g[1] = Color::Lerp(col, col | 0xffffff, 0.3f);
-        hi = col & 0xff000000;
-        g[2] = Color::Lerp(col, hi, 0.2f);
-        g[3] = Color::Lerp(col, hi, 0.3f);
-        gradient = false;
-        break;
-    case 2:
-        if (!dark)
-            col = Color::Lerp(col, col | 0xffffff, 0.4f);
-        break;
-    case 3:
-        col = Color::Lerp(col, col & 0xff000000, 0.1f);
-        dark = 8;
-        break;
-    default:
-        // The original's default case (state&7 > 3) jumps straight to the draw with the four
-        // gradient colours left uninitialised; keep that shape (no writes here).
-        gradient = false;
-        break;
-    }
-    if (gradient) {
-        if (dark) {
-            g[0] = Color::Lerp(col, col & 0xff000000, 0.4f);
-            g[1] = Color::Lerp(col, col & 0xff000000, 0.7f);
-            hi = col | 0xffffff;
-        } else {
-            g[0] = Color::Lerp(col, col | 0xffffff, 0.6f);
-            g[1] = Color::Lerp(col, col | 0xffffff, 0.9f);
-            hi = col & 0xff000000;
+    BevelRect inner(rect);
+    inner.Inflate(-3.0f, -3.0f);
+    // Edge colours in the order GradientBox reads them: left, top, right, bottom.
+    // As in retail, a state above 3 draws with them unset.
+    uint32_t edge[4];
+    if (state & 8) {
+        switch (state & 7) {
+        case 0:
+        case 3:
+            color = Color::Lerp(color, color & 0xff000000, 0.1f);
+            edge[0] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[1] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            edge[2] = Color::Lerp(color, color | 0x00ffffff, 0.4f);
+            edge[3] = Color::Lerp(color, color | 0x00ffffff, 0.7f);
+            break;
+        case 1:
+            color = Color::Lerp(color, 0xff7f7f7f, 0.2f);
+            edge[0] = Color::Lerp(color, color | 0x00ffffff, 0.2f);
+            edge[1] = Color::Lerp(color, color | 0x00ffffff, 0.3f);
+            edge[2] = Color::Lerp(color, color & 0xff000000, 0.2f);
+            edge[3] = Color::Lerp(color, color & 0xff000000, 0.3f);
+            break;
+        case 2:
+            edge[0] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[1] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            edge[2] = Color::Lerp(color, color | 0x00ffffff, 0.4f);
+            edge[3] = Color::Lerp(color, color | 0x00ffffff, 0.7f);
+            break;
         }
-        g[2] = Color::Lerp(col, hi, 0.4f);
-        g[3] = Color::Lerp(col, hi, 0.7f);
+    } else {
+        switch (state & 7) {
+        case 0:
+            edge[0] = Color::Lerp(color, color | 0x00ffffff, 0.6f);
+            edge[1] = Color::Lerp(color, color | 0x00ffffff, 0.9f);
+            edge[2] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[3] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            break;
+        case 1:
+            color = Color::Lerp(color, 0xff7f7f7f, 0.2f);
+            edge[0] = Color::Lerp(color, color | 0x00ffffff, 0.2f);
+            edge[1] = Color::Lerp(color, color | 0x00ffffff, 0.3f);
+            edge[2] = Color::Lerp(color, color & 0xff000000, 0.2f);
+            edge[3] = Color::Lerp(color, color & 0xff000000, 0.3f);
+            break;
+        case 3:
+            color = Color::Lerp(color, color & 0xff000000, 0.1f);
+            edge[0] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[1] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            edge[2] = Color::Lerp(color, color | 0x00ffffff, 0.4f);
+            edge[3] = Color::Lerp(color, color | 0x00ffffff, 0.7f);
+            break;
+        case 2:
+            color = Color::Lerp(color, color | 0x00ffffff, 0.4f);
+            edge[0] = Color::Lerp(color, color | 0x00ffffff, 0.6f);
+            edge[1] = Color::Lerp(color, color | 0x00ffffff, 0.9f);
+            edge[2] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[3] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            break;
+        }
     }
-    {
-        uint32_t fill[4] = { col, col, col, col };
-        GradientBox(c, rect, inner, (const float*)g, (const float*)fill);
-    }
-    c->SetColor(col);
-    c->FillRectangle(g[3], inner[0], inner[1], inner[2]);
+    uint32_t fill[4];
+    fill[0] = color;
+    fill[2] = color;
+    fill[1] = color;
+    fill[3] = color;
+    GradientBox(c, rect, &inner.mLeft, (const float*)edge, (const float*)fill);
+    c->SetColor(color);
+    c->FillRectangle(inner.mLeft, inner.mTop, inner.mRight, inner.mBottom);
 }
 }}}  // namespace EA::UTFWin::Drawing
 
@@ -698,26 +717,13 @@ void __cdecl DrawStdButton(Canvas* c, const float* rect, uint32_t color, uint32_
 namespace EA { namespace UTFWin { namespace Drawing {
 void __cdecl DrawBevel(Canvas* c, const float* rect, uint32_t color, float width)
 {
-    // The colour arrays are raw ARGB words behind a "const float*" API (cleared first, then
-    // filled with the flat colour), matching the original's integer stores.
-    uint32_t colInner[4] = { 0, 0, 0, 0 };
-    uint32_t colOuter[4] = { color, color, color, color };
-
-    float half = width * 0.5f;
-
-    float outerHalf[4];
-    outerHalf[0] = rect[0] - half;
-    outerHalf[1] = rect[1] - half;
-    outerHalf[2] = rect[2] + half;
-    outerHalf[3] = rect[3] + half;
-
-    float outerFull[4];
-    outerFull[0] = rect[0] - width;
-    outerFull[1] = rect[1] - width;
-    outerFull[2] = rect[2] + width;
-    outerFull[3] = rect[3] + width;
-
-    GradientBox(c, outerHalf, rect, (const float*)colOuter, (const float*)colInner);
-    GradientBox(c, outerFull, outerHalf, (const float*)colInner, (const float*)colOuter);
+    BevelColors colInner(0);
+    BevelColors colOuter(color);
+    BevelRect outerHalf(rect);
+    BevelRect outerFull(rect);
+    outerHalf.Inflate(width * 0.5f, width * 0.5f);
+    outerFull.Inflate(width, width);
+    GradientBox(c, &outerHalf.mLeft, rect, (const float*)colOuter.mColor, (const float*)colInner.mColor);
+    GradientBox(c, &outerFull.mLeft, &outerHalf.mLeft, (const float*)colInner.mColor, (const float*)colOuter.mColor);
 }
 }}}  // namespace EA::UTFWin::Drawing

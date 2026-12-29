@@ -14,9 +14,9 @@ void AnimInfoVector_s007f_6d50::Destroy() {
 }
 
 // @ 0x007f93e0
-struct IBehaviorBroadcastServer;
-extern "C" IBehaviorBroadcastServer* kBehaviorBroadcastServer;
-extern "C" IBehaviorBroadcastServer* FUN_007f93e0() throw(...) { return kBehaviorBroadcastServer; }
+class cSPUIWinEventBroadcaster;
+extern "C" cSPUIWinEventBroadcaster* kBehaviorBroadcastServer;
+extern "C" cSPUIWinEventBroadcaster* FUN_007f93e0() throw(...) { return kBehaviorBroadcastServer; }
 
 // @ 0x00802a20
 struct M_00802a20_0096acd0 { };

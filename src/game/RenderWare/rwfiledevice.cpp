@@ -381,66 +381,59 @@ void __fastcall filesys_init(void* self)
 // the current working directory into the arena path holder.
 // ===========================================================================
 // @ 0x011e5af0
+#include <new>
+extern "C" char g_16f4df8[];                             // 0x016f4df8  the PC file system driver
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentDirectoryA(unsigned long size, char* buffer);
+
+// Memory requests of the filesys allocator: one size/alignment pair per memory type.
+struct BaseDescriptor
+{
+    u32 m_size;
+    u32 m_alignment;
+    BaseDescriptor() : m_size(0), m_alignment(1) {}
+    BaseDescriptor(const u32& size, const u32& alignment) : m_size(size), m_alignment(alignment) {}
+};
+struct MemoryDescriptor
+{
+    BaseDescriptor m_base[4];
+    MemoryDescriptor(const u32& size, const u32& alignment) { m_base[0] = BaseDescriptor(size, alignment); }
+};
+struct MemoryResource { void* m_base[4]; };
+// The filesys allocator's slots in retail: the allocation takes flags, not a name as in rw/IResourceAllocator.h.
+struct FilesysAllocatorSlots
+{
+    virtual void v0();
+    virtual MemoryResource Allocate(const MemoryDescriptor& descriptor, u32 flags);   // +0x4
+};
+
+// Memory of the main type from the filesys allocator.
+inline void* AllocateMemory(u32 size, u32 alignment)
+{
+    const MemoryResource resource = ((FilesysAllocatorSlots*)g_rwFsAllocator)->Allocate(MemoryDescriptor(size, alignment), 0);
+    return resource.m_base[0];
+}
+
+// @ 0x011e5af0
 void __fastcall filesys_reset(void* self)
 {
-    struct { void* p; u32 n; u32 a; u32 b; u32 c; u32 d; } a;
-    a.p = (void*)ld32(self, 0x18);
-    a.n = 4;
-    a.a = 0;
-    a.b = 1;
-    a.c = 0;
-    a.d = 1;
-    u32* alloc = (u32*)g_rwFsAllocator;
-    void* o1 = 0;
-    ((void(*)(void*, void*, u32))(*(void***)alloc)[1])(&o1, &a, 0);
-    st32(self, 0x14, ld32(&o1, 0));
-
-    struct { u32 n; u32 a; u32 b; u32 c; } b;
-    b.n = 4;
-    b.a = 0;
-    b.b = 1;
-    b.c = 0;
-    u32 bytes = ld32(self, 0x1c) << 3;
-    void* o2 = (void*)bytes;
-    ((void(*)(void*, void*, u32))(*(void***)alloc)[1])(&o2, &b, 0);
-    st32(self, 0x20, ld32(&o2, 0));
-
-    u32 nDrive = FUN_011ebd30();
-    void* node = StreamImpl_new(0x130);
-    node = node ? (void*)0 : 0;
-    (void)node;
-
-    void* root = StreamImpl_new(0x130);
-    void* s1 = (void*)g_rwFsStream;
-    void* tail = (void*)ld32(s1, 4);
-    root = (void*)ld32(&root, 0);
-    st32(s1, 4, (u32)root);
-    st32(s1, 8, ld32(s1, 8) + 1);
-    if (tail == 0)
-        st32(s1, 0, (u32)root);
-    else
-        st32(tail, 0, (u32)root);
-    st32(self, 0x10, (u32)root);
-
-    for (u32 i = 0; (i32)i < (i32)nDrive; i++) {
-        u32 name = g_driveList[i];
-        void* dn = StreamImpl_new(0x130);
-        dn = (void*)ld32(&dn, 0);
-        void* s2 = (void*)g_rwFsStream;
-        void* t2 = (void*)ld32(s2, 4);
-        st32(dn, 0, 0);
-        st32(s2, 4, (u32)dn);
-        st32(s2, 8, ld32(s2, 8) + 1);
-        if (t2 == 0)
-            st32(s2, 0, (u32)dn);
-        else
-            st32(t2, 0, (u32)dn);
-        (void)name;
+    ArenaPathHolder* const holder = (ArenaPathHolder*)self;
+    FileSystemRoot* const root = (FileSystemRoot*)self;
+    root->m_buffer14 = AllocateMemory(root->m_18, 4);
+    root->m_buffer20 = AllocateMemory(root->m_1c * sizeof(ArenaPathPiece), 4);
+    const int driveCount = FUN_011ebd30();
+    StreamSubObject* stream = new StreamSubObject(g_16f4df8, 0);
+    ((FileStreamList*)g_rwFsStream)->PushBack(stream);
+    root->m_10 = stream;
+    for (int i = 0; i < driveCount; ++i)
+    {
+        void* const driver = (void*)g_driveList[i];
+        void* const memory = AllocateMemory(sizeof(StreamSubObject), 4);
+        StreamSubObject* drive = memory ? ::new (memory) StreamSubObject(driver, 0) : 0;
+        ((FileStreamList*)g_rwFsStream)->PushBack(drive);
     }
-
-    char cwd[0x200];
-    cwd[0] = 0;
-    ((ArenaPathHolder*)self)->Split(cwd);
+    char directory[0x200];
+    GetCurrentDirectoryA(sizeof(directory), directory);
+    holder->Split(directory);
 }
 
 // @ 0x011e5cd0

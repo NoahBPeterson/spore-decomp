@@ -48,7 +48,7 @@ struct Vec8c {  // defined in Spui/_at_007f8540.cpp
     void* mAlloc;                // +0xc
     AInfo8c* erase(AInfo8c*, AInfo8c*);  // 0x007f8540
     AInfo8c* erase(AInfo8c*);            // 0x007f87e0
-    void reserve(uint32_t);              // 0x007f90f0
+    void reserve(uint32_t n);            // 0x007f90f0
     bool empty() const { return mpBegin == mpEnd; }
     AInfo8c* begin() { return mpBegin; }
     AInfo8c& front() { return *mpBegin; }
@@ -60,7 +60,6 @@ WindowAreaVec4* ComputeWindowArea(WindowAreaVec4*, UIWindowInterface*);  // 0x00
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 struct AnimInfoStorage;
-AnimInfoStorage* FillCopyAnimInfoRange(AnimInfoStorage*, AnimInfoStorage*, AnimInfoStorage const*);  // 0x007f7ce0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 
 #pragma intrinsic(_ReadWriteBarrier)
@@ -118,13 +117,13 @@ class IWindowMethods : public EA::COM::IUnknown32 {
 // Concrete time function helpers inheriting cISPUIBehaviorTimeFunction (headers omit subclasses).
 class cSPUIBehaviorTimeFunctionRamp : public cISPUIBehaviorTimeFunction {
  public:
-  cSPUIBehaviorTimeFunctionRamp* Construct();                            // 0x007fd460
+  cSPUIBehaviorTimeFunctionRamp();                                       // 0x007fd460
   void SetParams(float duration, float preDelay, float postDelay); // 0x007fd4a0
 };
 
-class SmoothRampTimeFunction : public cSPUIBehaviorTimeFunctionRamp {
+class cSPUIBehaviorTimeFunctionSmoothRamp : public cSPUIBehaviorTimeFunctionRamp {
  public:
-  SmoothRampTimeFunction* Construct(float easeIn, float easeOut); // 0x007fd570
+  cSPUIBehaviorTimeFunctionSmoothRamp(float easeIn, float easeOut); // 0x007fd570
 };
 
 class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
@@ -142,7 +141,9 @@ extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);               
 extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
 extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
 extern "C" float __cdecl AttrF18(IWindowMethods* win) throw(...);                   // 0x00805230
-uint32_t __cdecl ColorLerp(uint32_t c1, uint32_t c2, float t);                    // 0x007f5eb0
+namespace EA { namespace UTFWin { namespace Color {
+    unsigned int Lerp(unsigned int from, unsigned int to, float t);
+}}}
 
 template <class T>
 inline void RefAssign(T*& slot, T* obj)
@@ -349,7 +350,7 @@ class SPUIAnimatorImpl {
   float mLastUpdateTime;               // +0x18
   bool mbActive;                       // +0x1c
 
-  void AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj,
+  __declspec(noinline) void AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj,
                     uint32_t type);                                              // 0x007f8d10
 };
 
@@ -459,7 +460,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerRamp(
     out->mpTimeFunction = 0;
     void* alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x48, 4, "SPUICreateAnimationTimerRamp", (EA::Allocator::ICoreAllocator*)alloc);
-    cSPUIBehaviorTimeFunctionRamp* obj = mem ? static_cast<cSPUIBehaviorTimeFunctionRamp*>(mem)->Construct() : 0;
+    cSPUIBehaviorTimeFunctionRamp* obj = new (mem) cSPUIBehaviorTimeFunctionRamp;
     cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
     if (obj != old) {
         if (obj)
@@ -479,7 +480,7 @@ cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(
     cSPUIAnimator::cAnimationTimer timer;
     void* alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x48, 4, "cSPUIBehaviorTimeFunctionSmoothRamp", (EA::Allocator::ICoreAllocator*)alloc);
-    SmoothRampTimeFunction* obj = mem ? static_cast<SmoothRampTimeFunction*>(mem)->Construct(easeIn, easeOut) : 0;
+    cSPUIBehaviorTimeFunctionSmoothRamp* obj = new (mem) cSPUIBehaviorTimeFunctionSmoothRamp(easeIn, easeOut);
     timer.mpTimeFunction = obj;
     obj->SetParams(duration, preDelay, postDelay);
     return timer;
@@ -539,39 +540,52 @@ void cSPUIAnimator::RemoveAnimation(EA::COM::IRefCount* obj, unsigned int type)
         }
     }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vr_s007f62c0 { __forceinline int d4_s007f62c0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s007f62c0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x007f62c0
 bool cSPUIAnimator::HasAnimation(EA::COM::IRefCount* obj, unsigned int type)
 {
-    if (obj == 0)
+    int t1005, t1020;
+    if ((int)obj == 0) {
         return false;
-    uint32_t i = 0;
-    if (static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin) != 0) {
-        cAnimationInfo* entry = &mAnimationInfos.mpBegin[0];
+    }
+    int t1015 = 0;
+    if (((((il2c_vr_s007f62c0*)((char*)this + 4))->d4_s007f62c0()) / 136) != 0) {
+        int t1018 = *(int*)((char*)this + 4);
         do {
-            if (entry->mpObject.mpObject == obj && (static_cast<unsigned int>(entry->mType) == type || type == 0xffffffffu))
+            if (*(int*)t1018 == (int)obj && (*(int*)((char*)t1018 + 4) == (int)type || (int)type == (-1))) {
                 return true;
-            ++i;
-            ++entry;
-        } while (i < static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin));
+            }
+            t1015 = t1015 + 1;
+            t1018 = t1018 + 136;
+        } while ((unsigned int)t1015 < (unsigned int)((((il2c_vr_s007f62c0*)((char*)this + 4))->d4_s007f62c0()) / 136));
     }
     return false;
 }
 
+struct il2c_vc0_s007f6340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15();
+};
+struct il2c_vr_s007f6340 { __forceinline int d4_s007f6340() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s007f6340() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x007f6340
 bool cSPUIAnimator::Empty()
 {
-    uint32_t count = static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin);
-    for (uint32_t i = 0; i < count; ++i) {
-        cAnimationInfo* entry = &mAnimationInfos.mpBegin[i];
-        if (entry->mpObject.mpObject != 0) {
-            cISPUIBehaviorTimeFunction* timer = static_cast<cISPUIBehaviorTimeFunction*>(
-                static_cast<EA::UTFWin::ISerializable*>(entry->mAnimation.mTimer.mpTimeFunction.mpObject));
-            if (timer == 0)
+    int t1018, t1020, t1022;
+    int t1013 = 0;
+    if (((((il2c_vr_s007f6340*)((char*)this + 4))->d4_s007f6340()) / 136) != 0) {
+        int t1015 = 0;
+        do {
+            int t1017 = ((int)(*(int*)((char*)this + 4))) + t1015;
+            if (*(int*)t1017 != 0 && (t1018 = (int)(*(int*)((char*)t1017 + 20)), (t1018 == 0 || (t1020 = t1018, t1022 = (int)((il2c_vc0_s007f6340*)t1020)->s15(), (unsigned char)t1022 == (unsigned char)0)))) {
                 return false;
-            if (!timer->IsExpired())
-                return false;
-        }
+            }
+            t1013 = t1013 + 1;
+            t1015 = t1015 + 136;
+        } while ((unsigned int)t1013 < (unsigned int)((((il2c_vr_s007f6340*)((char*)this + 4))->d4_s007f6340()) / 136));
     }
     return true;
 }
@@ -827,8 +841,9 @@ bool WindowTargetShadeAlphaUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         uint32_t cur = anim->mData.mpWin->GetShadeColor();
-        uint32_t alpha = ColorLerp(anim->mData.mFromColor, anim->mData.mTargetColor, t);
-        anim->mData.mpWin->SetShadeColor((alpha << 0x18) + (cur & 0xffffff));
+        IWindowMethods* __restrict window = anim->mData.mpWin;
+        window->SetShadeColor(
+            (EA::UTFWin::Color::Lerp(anim->mData.mFromColor, anim->mData.mTargetColor, t) << 24) + (cur & 0xffffff));
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
@@ -860,7 +875,7 @@ bool WindowTargetShadeUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         float t = timer->GetCurrentValue();
         anim->mData.mpWin->GetShadeColor();
         win = anim->mData.mpWin;
-        win->SetShadeColor(ColorLerp(anim->mData.mFromColor, anim->mData.mTargetColor, t));
+        win->SetShadeColor(EA::UTFWin::Color::Lerp(anim->mData.mFromColor, anim->mData.mTargetColor, t));
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
@@ -941,8 +956,8 @@ extern "C" int __fastcall FUN_007f6d90(char* self, int edx_unused, int a4)
     int t1020;
     int t1021;
     int t1028;
-    t1002 = (int)((int)(a4));
-    t1004 = (int)((int)(self));
+    t1002 = (int)((a4));
+    t1004 = (int)((self));
     t1005 = (int)(*(int*)((char*)(t1002)));
     *(int*)((char*)(t1004)) = (int)(t1005);
     if (t1005 != (int)0) {
@@ -950,10 +965,10 @@ extern "C" int __fastcall FUN_007f6d90(char* self, int edx_unused, int a4)
     }
     t1012 = (int)(*(int*)((char*)(t1002) + 4));
     *(int*)((char*)(t1004) + 4) = (int)(t1012);
-    *(int*)((char*)(t1004) + 8) = (int)((int)g_013f6400);
+    *(int*)((char*)(t1004) + 8) = (int)(g_013f6400);
     t1013 = (int)(*(int*)((char*)(t1002) + 12));
     *(int*)((char*)(t1004) + 12) = (int)(t1013);
-    *(int*)((char*)(t1004) + 16) = (int)((int)g_013f63fc);
+    *(int*)((char*)(t1004) + 16) = (int)(g_013f63fc);
     t1014 = (int)(*(int*)((char*)(t1002) + 20));
     *(int*)((char*)(t1004) + 20) = (int)(t1014);
     if (t1014 != (int)0) {
@@ -1034,30 +1049,59 @@ extern "C" int __fastcall FUN_007f6df0(char* self, int edx_unused, int a4)
     return t1002;
 }
 
+struct il2c_vc0_s007f6ee0 {
+    enum { il2c_ecxfirst = 1 };
+    virtual void s0();
+};
+struct il2c_vc1_s007f6ee0 {
+    virtual void s0();
+};
+
+
 // @ 0x007f6ee0
-void UninitializedCopyAnimationInfo(const AnimationInfoStorage* first,
-                                    const AnimationInfoStorage* last,
-                                    AnimationInfoStorage* dst)
+AnimationInfoStorage* UninitializedCopyAnimationInfo(const AnimationInfoStorage* first,
+                                                     const AnimationInfoStorage* last,
+                                                     AnimationInfoStorage* dst)
 {
-    while (first != last) {
-        if (dst != 0) {
-            EA::COM::IRefCount* obj = first->mpObject;
-            dst->mpObject = obj;
-            if (obj)
-                obj->AddRef();
-            dst->mType = first->mType;
-            dst->mAnimation.vptr = &g_cAnimationVtable;
-            dst->mAnimation.mActionFunc = first->mAnimation.mActionFunc;
-            dst->mAnimation.mTimer.vptr = &g_cAnimationTimerVtable;
-            cISPUIBehaviorTimeFunction* timer = first->mAnimation.mTimer.mpTimeFunction;
-            dst->mAnimation.mTimer.mpTimeFunction = timer;
-            if (timer)
-                timer->AddRef();
-            memcpy(dst->mAnimation.mData, first->mAnimation.mData, sizeof(dst->mAnimation.mData));
-        }
-        ++first;
-        ++dst;
+    int& a4 = *(int*)&first;
+    int& a8 = *(int*)&last;
+    int& a12 = *(int*)&dst;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1016;
+    int t1022;
+    int t1023;
+    if (a4 != (int)(a8)) {
+        t1006 = (int)(a4 + (int)20);
+        t1007 = (int)(a12 + (int)12);
+        do {
+            if (a12 != (int)0) {
+                t1008 = (int)(*(int*)((char*)(a4)));
+                *(int*)((char*)(a12)) = (int)(t1008);
+                if (t1008 != (int)0) {
+                    ((il2c_vc0_s007f6ee0*)(t1008))->s0();
+                }
+                *(int*)((char*)(t1007) - 8) = (int)(((int)(*(int*)((char*)(t1006) - 16))));
+                *(int*)((char*)(t1007) - 4) = (int)((int)&g_cAnimationVtable);
+                *(int*)((char*)(t1007)) = (int)(((int)(*(int*)((char*)(t1006) - 8))));
+                *(int*)((char*)(t1007) + 4) = (int)((int)&g_cAnimationTimerVtable);
+                t1016 = (int)(*(int*)((char*)(t1006)));
+                *(int*)((char*)(t1007) + 8) = (int)(t1016);
+                if (t1016 != (int)0) {
+                    ((il2c_vc1_s007f6ee0*)(t1016))->s0();
+                }
+                t1022 = (int)(t1006 + (int)4);
+                t1023 = (int)(t1007 + (int)12);
+                memcpy((void*)(t1023), (const void*)(t1022), (unsigned int)((int)112));
+            }
+            a4 = (int)(a4 + (int)136);
+            a12 = (int)(a12 + (int)136);
+            t1006 = (int)(t1006 + (int)136);
+            t1007 = (int)(t1007 + (int)136);
+        } while (a4 != (int)(a8));
     }
+    return (AnimationInfoStorage*)a12;
 }
 
 template <class T>
@@ -1187,26 +1231,81 @@ bool WindowRotationUpdate(AnimationInstance<WindowRotationAnimData>* anim,
     return anim->mData.mpWin != 0;
 }
 
+struct il2c_sc4_s007f7290 { int m0; int m1; int m2; int m3; };
+struct il2c_vc0_s007f7290 {
+    virtual void s0();
+};
+struct il2c_vc1_s007f7290 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s007f7290 {
+    virtual void s0();
+};
+struct il2c_vc3_s007f7290 {
+    virtual void s0();
+    virtual void s1();
+};
+
+
+#pragma pack(push, 1)
+struct il2c_bc0_s007f7290 { virtual void f();  __forceinline il2c_bc0_s007f7290() {  } };
+#pragma pack(pop)
 // @ 0x007f7290
 AnimationInstance<WindowRotationAnimData>* __cdecl SPUICreateWindowAnimationRotation(
     AnimationInstance<WindowRotationAnimData>* out, IWindowMethods* target,
     cSPVector4 rotation, AnimationTimerStorage* timer)
 {
-    cISPUIBehaviorTimeFunction* tf = timer->mpTimeFunction;
-    out->vptr = &g_cAnimationVtable;
-    out->mTimer.vptr = &g_cAnimationTimerVtable;
-    out->mTimer.mpTimeFunction = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mTimer.mpTimeFunction, tf);
-    out->mData.mpWin = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mData.mpWin, target);
-    out->mData.mTargetRotation.x = rotation.x;
-    out->mData.mTargetRotation.y = rotation.y;
-    out->mData.mTargetRotation.z = rotation.z;
-    out->mData.mTargetRotation.w = rotation.w;
-    out->mActionFunc = &WindowRotationUpdate;
-    return out;
+    int a4 = (int)out;
+    int a8 = (int)target;
+    int a28 = (int)timer;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1016;
+    int t1020;
+    int t1021;
+    int t1025;
+    int t1031;
+    int t1039;
+    *(int*)((char*)((int)(a4))) = (int)((int)&g_cAnimationVtable);
+    ((il2c_bc0_s007f7290*)((char*)(((int)(a4))) + 8))->il2c_bc0_s007f7290::il2c_bc0_s007f7290();
+    *(int*)((char*)((int)(a4)) + 12) = (int)((int)0);
+    t1006 = (int)(*(int*)((char*)((int)(a28)) + 4));
+    t1007 = (int)(*(volatile int*)((char*)((int)(a4)) + 12));
+    if (t1006 != t1007) {
+        if (t1006 != (int)0) {
+            t1010 = (int)(t1006);
+            ((il2c_vc0_s007f7290*)(t1010))->s0();
+        }
+        *(int*)((char*)((int)(a4)) + 12) = (int)(t1006);
+        if (t1007 != (int)0) {
+            t1016 = (int)(t1007);
+            ((il2c_vc1_s007f7290*)(t1016))->s1();
+        }
+    }
+    t1020 = (int)((int)(a4) + (int)16);
+    if (t1020 != (int)0) {
+        *(int*)((char*)(t1020)) = (int)((int)0);
+    } else {
+        t1020 = (int)((int)0);
+    }
+    t1021 = (int)(*(int*)((char*)(t1020)));
+    if ((int)(a8) != t1021) {
+        if ((int)(a8) != (int)0) {
+            t1025 = (int)((int)(a8));
+            ((il2c_vc2_s007f7290*)(t1025))->s0();
+        }
+        *(int*)((char*)(t1020)) = (int)((int)(a8));
+        if (t1021 != (int)0) {
+            t1031 = (int)(t1021);
+            ((il2c_vc3_s007f7290*)(t1031))->s1();
+        }
+    }
+    *(il2c_sc4_s007f7290*)((char*)(t1020) + 4) = *(il2c_sc4_s007f7290*)((char*)&rotation);
+    *(int*)((char*)((int)(a4)) + 4) = (int)&WindowRotationUpdate;
+    t1039 = (int)((int)(a4));
+    return (AnimationInstance<WindowRotationAnimData>*)t1039;
 }
 
 struct WindowScaleAnimDataInit : WindowScaleAnimData {
@@ -1514,8 +1613,8 @@ extern "C" int __cdecl FUN_007f7b30(int a4, int a8, int a12)
     int t1040;
     int t1041;
     int t1042;
-    t1000 = (int)((int)(a4));
-    t1001 = (int)((int)(a12));
+    t1000 = (int)((a4));
+    t1001 = (int)((a12));
     if (t1000 != (int)(a8)) {
         t1006 = (int)(t1000 + (int)20);
         t1007 = (int)(t1001 + (int)20);
@@ -1527,7 +1626,7 @@ extern "C" int __cdecl FUN_007f7b30(int a4, int a8, int a12)
                     t1012 = (int)(t1008);
                     ((il2c_vc0_s007f7b30*)(t1012))->s0();
                 }
-                t1016 = (int)((int)(a12));
+                t1016 = (int)((a12));
                 *(int*)((char*)(t1016)) = (int)(t1008);
                 if (t1009 != (int)0) {
                     t1019 = (int)(t1009);
@@ -1554,15 +1653,15 @@ extern "C" int __cdecl FUN_007f7b30(int a4, int a8, int a12)
             t1037 = (int)(t1006);
             t1038 = (int)(t1007 + (int)4);
             t1039 = (int)(t1037 - t1007);
-            t1040 = (int)((int)112);
+            t1040 = (int)(112);
             do {
                 *(unsigned char*)&(t1024) = (unsigned char)(*(unsigned char*)((char*)(t1039) + t1038));
                 *(unsigned char*)((char*)(t1038)) = (unsigned char)((unsigned char)(t1024));
                 t1038 = (int)(t1038 + (int)1);
                 t1040 = (int)(t1040 - (int)1);
             } while (t1040 != (int)0);
-            t1041 = (int)((int)(a4));
-            t1042 = (int)((int)(a12));
+            t1041 = (int)((a4));
+            t1042 = (int)((a12));
             t1000 = (int)(t1041 + (int)136);
             t1001 = (int)(t1042 + (int)136);
             t1007 = (int)(t1007 + (int)136);
@@ -1634,10 +1733,15 @@ struct AnimInfo2V_7f7ce0 {
 };
 
 // @ 0x007f7ce0
-void FillAnimInfo_7f7ce0(AnimInfo2V_7f7ce0* first, AnimInfo2V_7f7ce0* last, const AnimInfo2V_7f7ce0& value)
+__declspec(noinline) void FillAnimInfo_7f7ce0(AnimInfo2V_7f7ce0* first, AnimInfo2V_7f7ce0* last, const AnimInfo2V_7f7ce0& value)
 {
     for (; first != last; ++first)
         *first = value;
+}
+static __forceinline void FillCopyAnimInfoRange(AnimInfoStorage* first, AnimInfoStorage* last, const AnimInfoStorage* value)
+{
+    FillAnimInfo_7f7ce0(reinterpret_cast<AnimInfo2V_7f7ce0*>(first), reinterpret_cast<AnimInfo2V_7f7ce0*>(last),
+                        *reinterpret_cast<const AnimInfo2V_7f7ce0*>(value));
 }
 
 // 0x007f7db0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007f7db0/s007f7db0.cpp
@@ -1696,13 +1800,13 @@ extern "C" int __cdecl FUN_007f7db0(int a4, int a8, int a12)
     int t1036;
     int t1039;
     int t1044;
-    t1000 = (int)((int)(a8));
+    t1000 = (int)((a8));
     if (t1000 != (int)(a4)) {
-        t1004 = (int)((int)(a12));
+        t1004 = (int)((a12));
         t1006 = (int)(t1000 + (int)16);
         t1007 = (int)(t1004 + (int)16);
         do {
-            *(int*)&(a12) = (int)((int)(a12) - (int)140);
+            *(int*)&(a12) = (int)((a12) - (int)140);
             t1008 = (int)(t1000 - (int)140);
             t1006 = (int)(t1006 - (int)140);
             t1007 = (int)(t1007 - (int)140);
@@ -1725,7 +1829,7 @@ extern "C" int __cdecl FUN_007f7db0(int a4, int a8, int a12)
             t1023 = (int)(t1006);
             t1024 = (int)(t1007 + (int)4);
             t1025 = (int)(t1023 - t1007);
-            t1026 = (int)((int)112);
+            t1026 = (int)(112);
             do {
                 v_aedx = (unsigned char)(*(unsigned char*)((char*)(t1025) + t1024));
                 *(unsigned char*)((char*)(t1024)) = (unsigned char)(v_aedx);
@@ -1747,10 +1851,10 @@ extern "C" int __cdecl FUN_007f7db0(int a4, int a8, int a12)
             }
             t1039 = (int)(*(int*)((char*)(t1006) + 120));
             *(int*)((char*)(t1007) + 120) = (int)(t1039);
-            t1000 = (int)((int)(a8));
+            t1000 = (int)((a8));
         } while (t1000 != (int)(a4));
     }
-    t1044 = (int)((int)(a12));
+    t1044 = (int)((a12));
     return (int)(t1044);
 }
 
@@ -1889,7 +1993,7 @@ struct AnimInfoCopyTag_007f8350 {};
 extern "C" AnimInfoStorage** __cdecl UninitializedCopyAnimInfo_007f8350(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
     AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
-extern "C" char g_13f6b3c[];                // 0x013f6b3c
+extern "C" const char kAllocNameUI[];       // 0x013f6b3c
 
 // @ 0x007f8350
 AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
@@ -1909,7 +2013,7 @@ AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
     int count = static_cast<int>(src->mpEnd - src->mpBegin);
     AnimInfoStorage* mem = count != 0
         ? static_cast<AnimInfoStorage*>(operator new[](
-            count * static_cast<int>(sizeof(AnimInfoStorage)), g_13f6b3c, 0, 0,
+            count * static_cast<int>(sizeof(AnimInfoStorage)), kAllocNameUI, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
         : 0;
     mpBegin = mem;
@@ -2002,7 +2106,7 @@ AInfo8c* Vec8c::erase(AInfo8c* first, AInfo8c* last) {
     return first;
 }
 
-extern char g_eastlAllocTag[]; // 0x013f6b3c
+extern "C" const char kAllocNameUI[]; // 0x013f6b3c
 extern "C" void __cdecl UninitializedMoveCommitAnimInfoDst(
     AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst); // 0x007f5fa0
 extern "C" void __cdecl UninitializedFillNAnimInfoVoid(
@@ -2048,7 +2152,7 @@ void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const An
         uint32_t newCap = (cap > want) ? cap : want;
         AnimInfoStorage* mem = newCap != 0
             ? static_cast<AnimInfoStorage*>(operator new[](
-                static_cast<int>(newCap * sizeof(AnimInfoStorage)), g_eastlAllocTag, 0, 0,
+                static_cast<int>(newCap * sizeof(AnimInfoStorage)), kAllocNameUI, 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
             : 0;
         AnimInfoStorage* oldBegin = mpBegin;
@@ -2085,44 +2189,77 @@ AInfo8c* Vec8c::erase(AInfo8c* pos)
     return pos;
 }
 
-extern char g_eastlAllocTag[]; // 0x013f6b3c
+extern "C" const char kAllocNameUI[]; // 0x013f6b3c
 extern "C" void __cdecl UninitializedMoveCommitAnimInfoDst(
     AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst); // 0x007f5fa0
 
+struct R_s007f89f0 {
+    static void __cdecl FUN_007f5fa0(...);
+    static void __cdecl FUN_007f7db0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+struct C_007f6df0_s007f89f0 { void FUN_007f6df0(unsigned int); };
+extern "C" int __cdecl FUN_007f6ea0(...);
+struct il2c_m1_007f89f0 {
+    __forceinline void f_s007f89f0() {
+        int t1064;
+        t1064 = (int)(*(int*)((char*)this));
+        if (t1064 != (int)0) {
+            if ((int)*(int*)((char*)(t1064) - 4) != (int)0) {
+                operator delete[]((void *)t1064);
+            }
+        }
+    }
+};
 // @ 0x007f89f0
 void AnimInfoVector::InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* value)
 {
-    if (mpEnd != mpCapacity) {
-        const AnimInfoStorage* src = value;
-        if (value >= pos && value < mpEnd)
-            ++src;
-        if (mpEnd != 0)
-            mpEnd->CopyConstruct(mpEnd - 1);
-        FUN_007f7db0((int)pos, (int)(mpEnd - 1), (int)mpEnd);
-        *pos = src;
-        ++mpEnd;
+    int t1069, t1070;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 140;
+            }
+        }
+        if (t1004 != 0) {
+            ((C_007f6df0_s007f89f0*)t1004)->FUN_007f6df0((unsigned int)(t1004 + (-140)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        FUN_007f7db0((int)pos, (int)(t1013 + (-140)), (int)t1013);
+        ((AnimInfoStorage*)pos)->operator=((AnimInfoStorage const *)t1008);
+        *(int*)((char*)t1003 + 4) += 140;
         return;
     }
-    uint32_t oldSize = static_cast<uint32_t>(mpEnd - mpBegin);
-    uint32_t newCap = oldSize ? oldSize * 2u : 1u;
-    AnimInfoStorage* mem = newCap != 0
-        ? static_cast<AnimInfoStorage*>(operator new[](
-            static_cast<int>(newCap * sizeof(AnimInfoStorage)), g_eastlAllocTag, 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
-        : 0;
-    AnimInfoStorage* oldBegin = mpBegin;
-    AnimInfoStorage* mid = UninitializedMoveStartAnimInfo(oldBegin, pos, mem);
-    UninitializedMoveCommitAnimInfoDst(oldBegin, pos, mem);
-    if (mid != 0)
-        mid->CopyConstruct(value);
-    AnimInfoStorage* oldEnd = mpEnd;
-    AnimInfoStorage* newEnd = UninitializedMoveStartAnimInfo(pos, oldEnd, mid + 1);
-    UninitializedMoveCommitAnimInfoDst(pos, oldEnd, mid + 1);
-    if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0)
-        operator delete[](mpBegin);
-    mpBegin = mem;
-    mpEnd = newEnd;
-    mpCapacity = mem + newCap;
+    int t1033 = (t1004 - *(int*)t1003) / 140;
+    if (t1033 != 0) {
+        t1069 = t1033 + t1033;
+    } else {
+        t1069 = 1;
+    }
+    if (t1069 != 0) {
+        int t1035 = t1069 * 140;
+        t1070 = (int)operator new[]((unsigned int)t1035, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1070 = 0;
+    }
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)FUN_007f6ea0(t1042, pos, t1070);
+    R_s007f89f0::FUN_007f5fa0(t1042, pos, t1070);
+    if (t1043 != 0) {
+        ((C_007f6df0_s007f89f0*)t1043)->FUN_007f6df0((unsigned int)value);
+    }
+    int t1057 = t1043 + 140;
+    int t1056 = *(int*)((char*)t1003 + 4);
+    int t1072 = (int)FUN_007f6ea0(pos, t1056, t1057);
+    R_s007f89f0::FUN_007f5fa0(pos, t1056, t1057);
+    ((il2c_m1_007f89f0*)t1003)->f_s007f89f0();
+    *(int*)t1003 = t1070;
+    *(int*)((char*)t1003 + 4) = t1072;
+    *(int*)((char*)t1003 + 8) = ((t1069 * 140) + t1070);
 }
 
 
@@ -2220,12 +2357,20 @@ struct AnimInfoVector {
     AnimInfo* mpEnd;
     AnimInfo* mpCapacity;
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    void DoInsertValues(AnimInfo* position, unsigned n, const AnimInfo& value); // 0x007f85b0
-    AnimInfo* erase(AnimInfo* first, AnimInfo* last);               // 0x007f8540
+    __forceinline void DoInsertValues(AnimInfo* position, unsigned n, const AnimInfo& value)   // 0x007f85b0
+    {
+        reinterpret_cast< ::AnimInfoVector*>(this)->InsertValues(reinterpret_cast<AnimInfoStorage*>(position), n, reinterpret_cast<const AnimInfoStorage*>(&value));
+    }
+    __forceinline AnimInfo* erase(AnimInfo* first, AnimInfo* last)  // 0x007f8540
+    {
+        return reinterpret_cast<AnimInfo*>(reinterpret_cast<Vec8c*>(this)->erase(reinterpret_cast<AInfo8c*>(first), reinterpret_cast<AInfo8c*>(last)));
+    }
     void insert(AnimInfo* position, unsigned n, const AnimInfo& value) { DoInsertValues(position, n, value); }
     void resize(unsigned n);
 };
 }
+__forceinline void AnimInfoVector::Resize(uint32_t n) { reinterpret_cast<port_007f8b50::AnimInfoVector*>(this)->resize(n); }
+__forceinline void Vec8c::reserve(uint32_t n) { reinterpret_cast<AnimInfoVector*>(this)->SetCapacity(n); }
 
 namespace port_007f8b50 {
 // @ 0x007f8b50
@@ -2363,7 +2508,7 @@ void AnimationSequence::AddAnimation(const AnimationStorage* anim, EA::COM::IRef
     entry->mType = type;
 }
 
-extern "C" char g_allocName_13f6b3c[]; // 0x013f6b3c
+extern "C" const char kAllocNameUI[]; // 0x013f6b3c
 
 // @ 0x007f90f0
 void AnimInfoVector::SetCapacity(uint32_t count)
@@ -2372,7 +2517,7 @@ void AnimInfoVector::SetCapacity(uint32_t count)
         AnimInfoStorage* mem = count != 0
             ? static_cast<AnimInfoStorage*>(operator new[](
                 static_cast<int>(count * sizeof(AnimInfoStorage)),
-                g_allocName_13f6b3c, 0, 0,
+                kAllocNameUI, 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
             : 0;
         AnimInfoStorage* oldEnd = mpEnd;
@@ -2403,10 +2548,10 @@ struct AnimHolder {
     Vec8c mSeq;                  // +8
 };
 
-extern "C" void* __cdecl EA_operator_new(unsigned int size, const char* name, int a, int b, int c, int d);
+void* operator new(size_t size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00f473a0
 inline void* operator new(size_t n, const char* name, int a, int b, int c, int d)
 {
-    return EA_operator_new((unsigned int)n, name, a, b, c, d);
+    return ::operator new(n, name, a, static_cast<unsigned int>(b), reinterpret_cast<const char*>(c), d);
 }
 
 // @ 0x007f9230
@@ -2419,7 +2564,7 @@ bool AnimatorAdvance(int param_1, int param_2, int param_3, int param_4)
             cSPUIAnimator* a = new ("UI/cSPUIAnimator", 0, 0, 0, 0) cSPUIAnimator();
             AInfo8c& cur = h->mSeq.front();
             h->mpAnimator = a;
-            a->AddAnimation(*reinterpret_cast<cSPUIAnimator::cAnimation*>((char*)&cur + 4),
+            reinterpret_cast<SPUIAnimatorImpl*>(a)->AddAnimation(reinterpret_cast<const AnimationStorage*>((char*)&cur + 4),
                             (EA::COM::IRefCount*)cur.mpObject, (unsigned int)cur.mType);
             return !h->mpAnimator->Empty();
         }
@@ -2429,7 +2574,7 @@ bool AnimatorAdvance(int param_1, int param_2, int param_3, int param_4)
             h->mSeq.erase(h->mSeq.begin());
             if (h->mSeq.empty()) return false;
             AInfo8c& cur = h->mSeq.front();
-            h->mpAnimator->AddAnimation(*reinterpret_cast<cSPUIAnimator::cAnimation*>((char*)&cur + 4),
+            reinterpret_cast<SPUIAnimatorImpl*>(h->mpAnimator)->AddAnimation(reinterpret_cast<const AnimationStorage*>((char*)&cur + 4),
                                         (EA::COM::IRefCount*)cur.mpObject, (unsigned int)cur.mType);
         }
         return true;

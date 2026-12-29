@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-008fd790 580 HttpHandler::CalculateCacheTimeout: register allocation (hdrs/this) + string ctor schedule differ; difftest WEAK (219 valid, 15% coverage) after mapping gEmptyStr to 0x1667bac
-008fe0c0 555 regalloc: HttpHandler IHandler::HandleMessage (IHandler subobject this) is complete; allocation differs; difftest WEAK (394 valid, 18.5% coverage) after fixing JobMsg layout (reqId/event/job/resp were 4 bytes low) and mapping gEmptyWStr

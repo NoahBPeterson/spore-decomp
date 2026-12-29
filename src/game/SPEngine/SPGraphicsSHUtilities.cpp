@@ -7,11 +7,7 @@
 #include "rw/math/vpu/Vector4.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float kSH_Y_00, kSH_Y_1x;
-extern float kSH_Y_2_2, kSH_Y_2_1, kSH_Y_20, kSH_Y_21, kSH_Y_22;
-extern float kSH_Y_3_3, kSH_Y_3_2, kSH_Y_3_1, kSH_Y_30, kSH_Y_31, kSH_Y_32, kSH_Y_33;
-extern float kSH_Y_4_4, kSH_Y_4_3, kSH_Y_4_2, kSH_Y_4_1, kSH_Y_40, kSH_Y_41, kSH_Y_42, kSH_Y_43, kSH_Y_44;
-extern float kPi; // 0x0153ae10
+static float kPi = 3.1415927f; // 0x0153ae10
 #include <math.h>
 #include <string.h>
 #include <xmmintrin.h>
@@ -28,26 +24,8 @@ extern const SHTriple kBasisTriples5[];                         // 0x0153a670
 
 static inline float isqrt(const float* p) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_load_ss(p))); }
 void SP_MultiplySH(int count, const void* a, const void* b, void* out, const SHTriple* triples);
-static inline const float* shVec(const __m128* base, int idx) { return reinterpret_cast<const float*>(base + idx); }
-static inline float* shVecMut(__m128* base, int idx) { return reinterpret_cast<float*>(base + idx); }
-static inline void shAddDiagonal(__m128* po, const __m128* pa, const __m128* pb, int acc, int i, int j, float wt)
-{
-    __m128 v = _mm_mul_ps(_mm_set1_ps(wt), _mm_load_ps(shVec(pa, i)));
-    v = _mm_mul_ps(v, _mm_load_ps(shVec(pb, j)));
-    v = _mm_add_ps(v, _mm_load_ps(shVecMut(po, acc)));
-    _mm_store_ps(shVecMut(po, acc), v);
-}
-static inline void shAddCross(__m128* po, const __m128* pa, const __m128* pb, int acc, int i, int j, float wt)
-{
-    __m128 v = _mm_mul_ps(_mm_load_ps(shVec(pb, i)), _mm_load_ps(shVec(pa, j)));
-    v = _mm_add_ps(v, _mm_mul_ps(_mm_load_ps(shVec(pa, i)), _mm_load_ps(shVec(pb, j))));
-    v = _mm_mul_ps(v, _mm_set1_ps(wt));
-    v = _mm_add_ps(v, _mm_load_ps(shVecMut(po, acc)));
-    _mm_store_ps(shVecMut(po, acc), v);
-}
-
-void SP_MirrorSHInZ(int n, float* data);
-void SP_ApplyDiffuseReflection(int n, const float* lit, const float* diff, float* out);
+__declspec(noinline) void MirrorSHInZ(int n, float* data);
+__declspec(noinline) void ApplyDiffuseReflection(int order, const rw::math::vpu::Vector4& lit, const rw::math::vpu::Vector4& diff, rw::math::vpu::Vector4* sh);
 
 float k05c = 0.0f;  // 0x0163405c
 float k064 = 0.0f;  // 0x01634064
@@ -79,7 +57,8 @@ static inline double S(double v) { return sqrt(v); }
 // ---- items of slice s007864c0 begin
 #include "cSPMatrix3.h"
 #include "cSPVector3.h"
-float FUN_00783130(float, unsigned int, float, float);  // 0x00783130
+#include "SP/cSphereLight.h"
+float FUN_00783130(int, unsigned int, float, float);  // 0x00783130
 void CalcHemisphereZH(float*);  // 0x00783380
 
 // Spherical-harmonic rotation coefficients.  Dynamically initialised here (0x012e4a10..0x012e4c70); RotateSH reads the
@@ -140,10 +119,21 @@ __forceinline Vector4 operator*(const Vector4& a, float f)
     r.mV = _mm_mul_ps(_mm_shuffle_ps(s, s, 0), a.mV);
     return r;
 }
+__forceinline Vector4 operator*(const Vector4& a, const Vector4& b) { Vector4 r; r.mV = _mm_mul_ps(a.mV, b.mV); return r; }
+__forceinline Vector4& operator*=(Vector4& a, const Vector4& b) { a.mV = _mm_mul_ps(a.mV, b.mV); return a; }
+__forceinline Vector4 Scaled(const Vector4& a, float f) { Vector4 s; s.mV = _mm_set_ps1(f); return a * s; }
+__forceinline Vector4 ScaledBy(const Vector4& a, float f) { Vector4 r; r.mV = _mm_mul_ps(a.mV, _mm_set_ps1(f)); return r; }
 __forceinline Vector4 operator+(const Vector4& a, const Vector4& b) { Vector4 r; r.mV = _mm_add_ps(a.mV, b.mV); return r; }
 __forceinline Vector4& operator+=(Vector4& a, const Vector4& b) { a.mV = _mm_add_ps(b.mV, a.mV); return a; }
 }
 }
+}
+
+__forceinline rw::math::vpu::Vector4 LoadColor(const float* c)
+{
+    rw::math::vpu::Vector4 r;
+    r.mV = _mm_set_ps(c[3], c[2], c[1], c[0]);
+    return r;
 }
 
 // 0x00782c90: one band-1 row times three coefficients
@@ -166,14 +156,15 @@ template <class T> inline T dp(int n, const T* a, const float* b)
 }
 // ---- items of slice s007864c0 end
 
-struct CubeFaceDesc { int xOff, yOff; int uSignX, uSignY; int vSignX, vSignY; };
-struct CubeAxisMap { unsigned char uAxis, vAxis, wAxis, pad; };
-struct SphereLight { float color[4]; float pos[3]; float radius; };
 
-extern const float kSphereBand0;  // 0x016340e0
-extern const float kSphereBand2;  // 0x016341d8
-extern const float kSphereBand1;  // 0x01634068
-extern const float kSphereBand3;  // 0x01634108
+struct CubeFaceDesc { int xOff, yOff; float uSignX, uSignY; float vSignX, vSignY; };
+struct CubeAxisMap { unsigned char uAxis, vAxis, wAxis, pad; };
+
+// Zonal harmonic normalisation of bands 0..3, dynamically initialised at 0x012e45d0 and 0x012e4930..0x012e49aa.
+static const float kSphereBand0 = sqrt(1.0f / (kPi * 4.0f));   // 0x016340e0
+static const float kSphereBand1 = sqrt(3.0f / (kPi * 4.0f));   // 0x01634068
+static const float kSphereBand2 = sqrt(5.0f / (kPi * 16.0f));  // 0x016341d8
+static const float kSphereBand3 = sqrt(7.0f / (kPi * 16.0f));  // 0x01634108
 extern const float kAtmosZH0 = 1.7724532f;     // 0x0140ebdc
 extern const float kAtmosZH1 = 1.5144709f;     // 0x0140ebd8
 extern const float kAtmosZH2 = -6.083372e-05f;     // 0x0140ebd4
@@ -185,34 +176,31 @@ extern const CubeFaceDesc kCubeFaces[6]; // 0x0140eae8
 extern const CubeAxisMap kCubeAxes[3];   // 0x0140eac4
 const float* CalcHGPhaseZH(float a, const float* src, int order, float* dst);
 const float* CalcHGPhaseZHAdd(float a, const float* src, int order, float* dst);
-struct ZHDesc { signed char i, j, k; char pad; float w; };
-extern const ZHDesc kZHBasisTriples3[];                         // 0x0153a330, the same table as kBasisTriples3
-extern const ZHDesc kZHBasisTriples4[];                         // 0x0153a400
-extern const ZHDesc kZHBasisTriples5[];                         // 0x0153a670
 
-extern float kSH_Y_00;        // 0x01634100
-float kSH_Y_1 = 0.0f;         // 0x0163414c  (shared by the three l=1 terms)
-extern float kSH_Y_2_2;       // 0x016340a4
-extern float kSH_Y_2_1;       // 0x01634088
-extern float kSH_Y_20;        // 0x01634058
-extern float kSH_Y_21;        // 0x01634138
-extern float kSH_Y_22;        // 0x0163406c
-extern float kSH_Y_3_3;       // 0x01634050
-extern float kSH_Y_3_2;       // 0x016340c4
-extern float kSH_Y_3_1;       // 0x016340f4
-extern float kSH_Y_30;        // 0x01634118
-extern float kSH_Y_31;        // 0x01634060
-extern float kSH_Y_32;        // 0x0163416c
-extern float kSH_Y_33;        // 0x016340f0
-extern float kSH_Y_4_4;       // 0x0163408c
-extern float kSH_Y_4_3;       // 0x01634128
-extern float kSH_Y_4_2;       // 0x016341e4
-extern float kSH_Y_4_1;       // 0x01634070
-extern float kSH_Y_40;        // 0x0163400c
-extern float kSH_Y_41;        // 0x016340b8
-extern float kSH_Y_42;        // 0x016341f0
-extern float kSH_Y_43;        // 0x0163412c
-extern float kSH_Y_44;        // 0x01634110
+// Normalisation of the real spherical harmonics Y(l, m), dynamically initialised at 0x012e45f0..0x012e4920.
+static const float kSH_Y_00  = sqrt(  1.0f / (kPi *   4.0f));  // 0x01634100
+static const float kSH_Y_1   = sqrt(  3.0f / (kPi *   4.0f));  // 0x0163414c  (shared by the three l=1 terms)
+static const float kSH_Y_2_2 = sqrt( 15.0f / (kPi *   4.0f));  // 0x016340a4
+static const float kSH_Y_2_1 = sqrt( 15.0f / (kPi *   4.0f));  // 0x01634088
+static const float kSH_Y_20  = sqrt(  5.0f / (kPi *  16.0f));  // 0x01634058
+static const float kSH_Y_21  = sqrt( 15.0f / (kPi *   4.0f));  // 0x01634138
+static const float kSH_Y_22  = sqrt( 15.0f / (kPi *  16.0f));  // 0x0163406c
+static const float kSH_Y_3_3 = sqrt( 35.0f / (kPi *  32.0f));  // 0x01634050
+static const float kSH_Y_3_2 = sqrt(105.0f / (kPi *   4.0f));  // 0x016340c4
+static const float kSH_Y_3_1 = sqrt( 21.0f / (kPi *  32.0f));  // 0x016340f4
+static const float kSH_Y_30  = sqrt(  7.0f / (kPi *  16.0f));  // 0x01634118
+static const float kSH_Y_31  = sqrt( 21.0f / (kPi *  32.0f));  // 0x01634060
+static const float kSH_Y_32  = sqrt(105.0f / (kPi *  16.0f));  // 0x0163416c
+static const float kSH_Y_33  = sqrt( 35.0f / (kPi *  32.0f));  // 0x016340f0
+static const float kSH_Y_4_4 = sqrt(315.0f / (kPi *  16.0f));  // 0x0163408c
+static const float kSH_Y_4_3 = sqrt(315.0f / (kPi *  32.0f));  // 0x01634128
+static const float kSH_Y_4_2 = sqrt( 45.0f / (kPi *  16.0f));  // 0x016341e4
+static const float kSH_Y_4_1 = sqrt( 45.0f / (kPi *  32.0f));  // 0x01634070
+static const float kSH_Y_40  = sqrt(  9.0f / (kPi * 256.0f));  // 0x0163400c
+static const float kSH_Y_41  = sqrt( 45.0f / (kPi *  32.0f));  // 0x016340b8
+static const float kSH_Y_42  = sqrt( 45.0f / (kPi *  64.0f));  // 0x016341f0
+static const float kSH_Y_43  = sqrt(315.0f / (kPi *  32.0f));  // 0x0163412c
+static const float kSH_Y_44  = sqrt(315.0f / (kPi * 256.0f));  // 0x01634110
 static inline const float* zhVec(const __m128* base, int idx)
 {
     return reinterpret_cast<const float*>(base + idx);
@@ -255,132 +243,150 @@ static inline void shAcc2(__m128 c, float* dst, float k, __m128 p, __m128 q)
 }
 // ---- items of slice s00794610 end
 
+// Normalisation constants of the real spherical harmonics, bands 0..4: kNorm_lm, with kNorm_l_m for the negative m.
+// File-local copies of the kSH_Y_* values above: retail initialises them at run time, and the match needs statics.
+static const float kNormPi = kPi;                             // 0x0163411c
+static const float kNorm_00 = sqrt(1.0f / (kNormPi * 4.0f));  // 0x01634100
+static const float kNorm_2_2 = sqrt(15.0f / (kNormPi * 4.0f));// 0x016340a4
+static const float kNorm_2_1 = sqrt(15.0f / (kNormPi * 4.0f));// 0x01634088
+static const float kNorm_20 = sqrt(5.0f / (kNormPi * 16.0f)); // 0x01634058
+static const float kNorm_21 = sqrt(15.0f / (kNormPi * 4.0f)); // 0x01634138
+static const float kNorm_22 = sqrt(15.0f / (kNormPi * 16.0f));// 0x0163406c
+static const float kNorm_3_3 = sqrt(35.0f / (kNormPi * 32.0f));// 0x01634050
+static const float kNorm_3_2 = sqrt(105.0f / (kNormPi * 4.0f));// 0x016340c4
+static const float kNorm_3_1 = sqrt(21.0f / (kNormPi * 32.0f));// 0x016340f4
+static const float kNorm_30 = sqrt(7.0f / (kNormPi * 16.0f)); // 0x01634118
+static const float kNorm_31 = sqrt(21.0f / (kNormPi * 32.0f));// 0x01634060
+static const float kNorm_32 = sqrt(105.0f / (kNormPi * 16.0f));// 0x0163416c
+static const float kNorm_33 = sqrt(35.0f / (kNormPi * 32.0f));// 0x016340f0
+static const float kNorm_4_4 = sqrt(315.0f / (kNormPi * 16.0f));// 0x0163408c
+static const float kNorm_4_3 = sqrt(315.0f / (kNormPi * 32.0f));// 0x01634128
+static const float kNorm_4_2 = sqrt(45.0f / (kNormPi * 16.0f));// 0x016341e4
+static const float kNorm_4_1 = sqrt(45.0f / (kNormPi * 32.0f));// 0x01634070
+static const float kNorm_40 = sqrt(9.0f / (kNormPi * 256.0f));// 0x0163400c
+static const float kNorm_41 = sqrt(45.0f / (kNormPi * 32.0f));// 0x016340b8
+static const float kNorm_42 = sqrt(45.0f / (kNormPi * 64.0f));// 0x016341f0
+static const float kNorm_43 = sqrt(315.0f / (kNormPi * 32.0f));// 0x0163412c
+static const float kNorm_44 = sqrt(315.0f / (kNormPi * 256.0f));// 0x01634110
+static const float kNorm_1 = sqrt(3.0f / (kNormPi * 4.0f));   // 0x0163414c  (shared by the three terms of band 1)
+
+static __forceinline rw::math::vpu::Vector4 Splat(float k) { rw::math::vpu::Vector4 s; s.mV = _mm_set_ps1(k); return s; }
+static __forceinline void ScaleCoeff(rw::math::vpu::Vector4& c, float k) { c = Splat(k) * c; }
+
 // @ 0x00783590
-extern "C" void ApplyNormalizationConstants(int order, float* v) throw(...)
+extern "C" void ApplyNormalizationConstants(int order, rw::math::vpu::Vector4* sh) throw(...)
 {
-#define MUL4(c, o) do { float a=v[(o)+1], b=v[(o)+2], d=v[(o)+3]; v[(o)]=(c)*v[(o)]; v[(o)+1]=(c)*a; v[(o)+2]=(c)*b; v[(o)+3]=(c)*d; } while(0)
-    MUL4(kSH_Y_00, 0);
-    if (1 < order) {
-        MUL4(kSH_Y_1x, 4);
-        float y1 = kSH_Y_1x;
-        v[8] = y1 * v[8]; v[9] = y1 * v[9]; v[0xa] = y1 * v[0xa]; v[0xb] = y1 * v[0xb];
-        v[0xc] = y1 * v[0xc]; v[0xd] = y1 * v[0xd]; v[0xe] = y1 * v[0xe]; v[0xf] = y1 * v[0xf];
-        if (2 < order) {
-            MUL4(kSH_Y_2_2, 0x10);
-            MUL4(kSH_Y_2_1, 0x14);
-            MUL4(kSH_Y_20, 0x18);
-            MUL4(kSH_Y_21, 0x1c);
-            MUL4(kSH_Y_22, 0x20);
-            if (3 < order) {
-                MUL4(kSH_Y_3_3, 0x24);
-                MUL4(kSH_Y_3_2, 0x28);
-                MUL4(kSH_Y_3_1, 0x2c);
-                MUL4(kSH_Y_30, 0x30);
-                MUL4(kSH_Y_31, 0x34);
-                MUL4(kSH_Y_32, 0x38);
-                MUL4(kSH_Y_33, 0x3c);
-                if (4 < order) {
-                    MUL4(kSH_Y_4_4, 0x40);
-                    MUL4(kSH_Y_4_3, 0x44);
-                    MUL4(kSH_Y_4_2, 0x48);
-                    MUL4(kSH_Y_4_1, 0x4c);
-                    MUL4(kSH_Y_40, 0x50);
-                    MUL4(kSH_Y_41, 0x54);
-                    MUL4(kSH_Y_42, 0x58);
-                    MUL4(kSH_Y_43, 0x5c);
-                    MUL4(kSH_Y_44, 0x60);
-                }
-            }
-        }
-    }
-#undef MUL4
+    ScaleCoeff(*sh, kNorm_00); ++sh;
+    if (order < 2)
+        return;
+    const float k1 = kNorm_1;
+    ScaleCoeff(*sh, k1); ++sh;
+    ScaleCoeff(*sh, k1); ++sh;
+    ScaleCoeff(*sh, k1); ++sh;
+    if (order < 3)
+        return;
+    ScaleCoeff(*sh, kNorm_2_2); ++sh;
+    ScaleCoeff(*sh, kNorm_2_1); ++sh;
+    ScaleCoeff(*sh, kNorm_20); ++sh;
+    ScaleCoeff(*sh, kNorm_21); ++sh;
+    ScaleCoeff(*sh, kNorm_22); ++sh;
+    if (order < 4)
+        return;
+    ScaleCoeff(*sh, kNorm_3_3); ++sh;
+    ScaleCoeff(*sh, kNorm_3_2); ++sh;
+    ScaleCoeff(*sh, kNorm_3_1); ++sh;
+    ScaleCoeff(*sh, kNorm_30); ++sh;
+    ScaleCoeff(*sh, kNorm_31); ++sh;
+    ScaleCoeff(*sh, kNorm_32); ++sh;
+    ScaleCoeff(*sh, kNorm_33); ++sh;
+    if (order < 5)
+        return;
+    ScaleCoeff(*sh, kNorm_4_4); ++sh;
+    ScaleCoeff(*sh, kNorm_4_3); ++sh;
+    ScaleCoeff(*sh, kNorm_4_2); ++sh;
+    ScaleCoeff(*sh, kNorm_4_1); ++sh;
+    ScaleCoeff(*sh, kNorm_40); ++sh;
+    ScaleCoeff(*sh, kNorm_41); ++sh;
+    ScaleCoeff(*sh, kNorm_42); ++sh;
+    ScaleCoeff(sh[0], kNorm_43);
+    ScaleCoeff(sh[1], kNorm_44);
 }
 
 // @ 0x00783830
-extern "C" void RemoveNormalizationConstants(int order, float* v) throw(...)
+extern "C" void RemoveNormalizationConstants(int order, rw::math::vpu::Vector4* sh) throw(...)
 {
-#define MUL4(c, o) do { float a=1.0f/(c); v[(o)]=a*v[(o)]; v[(o)+1]=a*v[(o)+1]; v[(o)+2]=a*v[(o)+2]; v[(o)+3]=a*v[(o)+3]; } while(0)
-    MUL4(kSH_Y_00, 0);
-    if (1 < order) {
-        float a = 1.0f / kSH_Y_1x;
-        v[4] = a * v[4]; v[5] = a * v[5]; v[6] = a * v[6]; v[7] = a * v[7];
-        v[8] = a * v[8]; v[9] = a * v[9]; v[0xa] = a * v[0xa]; v[0xb] = a * v[0xb];
-        v[0xc] = a * v[0xc]; v[0xd] = a * v[0xd]; v[0xe] = a * v[0xe]; v[0xf] = a * v[0xf];
-        if (2 < order) {
-            MUL4(kSH_Y_2_2, 0x10);
-            MUL4(kSH_Y_2_1, 0x14);
-            MUL4(kSH_Y_20, 0x18);
-            MUL4(kSH_Y_21, 0x1c);
-            MUL4(kSH_Y_22, 0x20);
-            if (3 < order) {
-                MUL4(kSH_Y_3_3, 0x24);
-                MUL4(kSH_Y_3_2, 0x28);
-                MUL4(kSH_Y_3_1, 0x2c);
-                MUL4(kSH_Y_30, 0x30);
-                MUL4(kSH_Y_31, 0x34);
-                MUL4(kSH_Y_32, 0x38);
-                MUL4(kSH_Y_33, 0x3c);
-                if (4 < order) {
-                    MUL4(kSH_Y_4_4, 0x40);
-                    MUL4(kSH_Y_4_3, 0x44);
-                    MUL4(kSH_Y_4_2, 0x48);
-                    MUL4(kSH_Y_4_1, 0x4c);
-                    MUL4(kSH_Y_40, 0x50);
-                    MUL4(kSH_Y_41, 0x54);
-                    MUL4(kSH_Y_42, 0x58);
-                    MUL4(kSH_Y_43, 0x5c);
-                    MUL4(kSH_Y_44, 0x60);
-                }
-            }
-        }
-    }
-#undef MUL4
+    ScaleCoeff(*sh, 1.0f / kNorm_00); ++sh;
+    if (order < 2)
+        return;
+    const float k1 = 1.0f / kNorm_1;
+    ScaleCoeff(*sh, k1); ++sh;
+    ScaleCoeff(*sh, k1); ++sh;
+    ScaleCoeff(*sh, k1); ++sh;
+    if (order < 3)
+        return;
+    ScaleCoeff(*sh, 1.0f / kNorm_2_2); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_2_1); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_20); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_21); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_22); ++sh;
+    if (order < 4)
+        return;
+    ScaleCoeff(*sh, 1.0f / kNorm_3_3); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_3_2); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_3_1); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_30); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_31); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_32); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_33); ++sh;
+    if (order < 5)
+        return;
+    ScaleCoeff(*sh, 1.0f / kNorm_4_4); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_4_3); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_4_2); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_4_1); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_40); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_41); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_42); ++sh;
+    ScaleCoeff(sh[0], 1.0f / kNorm_43);
+    ScaleCoeff(sh[1], 1.0f / kNorm_44);
 }
 
+// Light reflected by a surface that is diffuse and lit: every band is scaled by "diff" plus "lit" times the band's share of a
+// Lambertian lobe relative to band 0 (2/3, 1/4, 0, -1/24, 0 ...).
 // @ 0x00783b20
-float* ApplyDiffuseReflection(int order, const float* lit, const float* diff, float* out)
+void ApplyDiffuseReflection(int order, const rw::math::vpu::Vector4& lit, const rw::math::vpu::Vector4& diff, rw::math::vpu::Vector4* sh)
 {
-    // The original works four lanes at a time: every band factor is a packed
-    // (lit * bandConstant + diff) vector, and bands 3 and 5 just scale by diff.
-    float* p = out;
-    float* end = out;
-    _mm_store_ps(p, _mm_mul_ps(_mm_add_ps(_mm_load_ps(lit), _mm_load_ps(diff)), _mm_load_ps(p)));
+    using rw::math::vpu::Vector4;
+
+    sh[0] = (lit + diff) * sh[0];
     if (order < 2)
-        return end;
-    __m128 m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(0.6666667f), _mm_load_ps(lit)), _mm_load_ps(diff));
-    for (int i = 0; i < 3; ++i) {
-        p += 4;
-        _mm_store_ps(p, _mm_mul_ps(_mm_load_ps(p), m));
-    }
+        return;
+    const Vector4 scale1 = Scaled(lit, 0.6666667f) + diff;
+    sh[1] *= scale1;
+    sh[2] *= scale1;
+    sh[3] *= scale1;
     if (order < 3)
-        return end;
-    m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(0.25f), _mm_load_ps(lit)), _mm_load_ps(diff));
-    for (int i = 0; i < 5; ++i) {
-        p += 4;
-        _mm_store_ps(p, _mm_mul_ps(_mm_load_ps(p), m));
-    }
+        return;
+    const Vector4 scale2 = Scaled(lit, 0.25f) + diff;
+    sh[4] *= scale2;
+    sh[5] *= scale2;
+    sh[6] *= scale2;
+    sh[7] *= scale2;
+    sh[8] *= scale2;
     if (order < 4)
-        return end;
-    for (int i = 0; i < 7; ++i) {
-        p += 4;
-        _mm_store_ps(p, _mm_mul_ps(_mm_load_ps(p), _mm_load_ps(diff)));
-    }
+        return;
+    int i;
+    for (i = 9; i < 16; ++i)
+        sh[i] *= diff;
     if (order < 5)
-        return end;
-    m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(-0.041666668f), _mm_load_ps(lit)), _mm_load_ps(diff));
-    for (int i = 0; i < 9; ++i) {
-        p += 4;
-        _mm_store_ps(p, _mm_mul_ps(_mm_load_ps(p), m));
-    }
-    int n = order * order;
-    if (order < 6 || n <= 0x19)
-        return end;
-    p = out + 100;
-    for (int k = n - 0x19; k != 0; --k) {
-        _mm_store_ps(p, _mm_mul_ps(_mm_load_ps(p), _mm_load_ps(diff)));
-        p += 4;
-    }
-    return p;
+        return;
+    const Vector4 scale4 = Scaled(lit, -0.041666668f) + diff;
+    for (i = 16; i < 25; ++i)
+        sh[i] *= scale4;
+    if (order < 6)
+        return;
+    for (i = 25; i < order * order; ++i)
+        sh[i] *= diff;
 }
 
 // @ 0x00783c90
@@ -402,23 +408,23 @@ void MirrorSHInZ(int n, float* data)
 // @ 0x00783cf0
 void SP_MultiplySH(int count, const void* a, const void* b, void* out, const SHTriple* triples)
 {
-    const __m128* pa = static_cast<const __m128*>(a);
-    const __m128* pb = static_cast<const __m128*>(b);
-    __m128* po = static_cast<__m128*>(out);
-    memset(po, 0, count * sizeof(__m128));
-    for (const SHTriple* t = triples; t->i >= 0; ++t) {
-        if (t->i == t->j) {
-            shAddDiagonal(po, pa, pb, t->k, t->i, t->j, t->w);
-            if (t->j == t->k)
-                continue;
-            shAddCross(po, pa, pb, t->i, t->j, t->k, t->w);
-        } else if (t->j == t->k) {
-            shAddDiagonal(po, pa, pb, t->i, t->j, t->j, t->w);
-            shAddCross(po, pa, pb, t->j, t->i, t->k, t->w);
+    using rw::math::vpu::Vector4;
+    const Vector4* const pa = static_cast<const Vector4*>(a);
+    const Vector4* const pb = static_cast<const Vector4*>(b);
+    Vector4* const po = static_cast<Vector4*>(out);
+    memset(po, 0, count * sizeof(Vector4));
+    for (; triples->i >= 0; ++triples) {
+        if (triples->i == triples->j) {
+            po[triples->k] += Scaled(pa[triples->i], triples->w) * pb[triples->j];
+            if (triples->j != triples->k)
+                po[triples->i] += Scaled(pb[triples->j] * pa[triples->k] + pa[triples->j] * pb[triples->k], triples->w);
+        } else if (triples->j == triples->k) {
+            po[triples->i] += Scaled(pa[triples->j], triples->w) * pb[triples->j];
+            po[triples->j] += Scaled(pb[triples->i] * pa[triples->k] + pa[triples->i] * pb[triples->k], triples->w);
         } else {
-            shAddCross(po, pa, pb, t->i, t->j, t->k, t->w);
-            shAddCross(po, pa, pb, t->j, t->i, t->k, t->w);
-            shAddCross(po, pa, pb, t->k, t->j, t->i, t->w);
+            po[triples->i] += Scaled(pb[triples->j] * pa[triples->k] + pa[triples->j] * pb[triples->k], triples->w);
+            po[triples->j] += Scaled(pb[triples->i] * pa[triples->k] + pa[triples->i] * pb[triples->k], triples->w);
+            po[triples->k] += Scaled(pb[triples->j] * pa[triples->i] + pa[triples->j] * pb[triples->i], triples->w);
         }
     }
 }
@@ -435,52 +441,56 @@ void MultiplySH(int order, const void* a, const void* b, void* out)
 }
 }  // namespace SP
 
+// `v` with one lane taken from `source`.
+__forceinline __m128 TakeLane(__m128 v, __m128 source, int lane) { ((float*)&v)[lane] = ((float*)&source)[lane]; return v; }
+// Adds a value to one lane.
+__forceinline void AddToLane(__m128& v, int lane, float f)
+{
+    const __m128 sum = _mm_add_ps(_mm_set_ps1(((const float*)&v)[lane]), _mm_set_ps1(f));
+    v = TakeLane(v, sum, lane);
+}
 // @ 0x00783fb0
 extern "C" void FindSHCoeffsFromHemiEnvMap(const SP::cImageDataRaw* env, int order, float* out) throw(...)
 {
-    const int w = env->mWidth;
-    const int h = env->mHeight;
-    const unsigned char* row = env->mData;
-    const float wf = (float)w;
-    const float hf = (float)h;
-    const float scale = (kPi * 2.0f) / wf;
-    const float scale2 = scale * scale;
-    for (int y = 0; y < h; ++y) {
-        const float ny = (float)(1.0 - 2.0 * ((double)y + 0.5) / hf);
-        const float ny2 = ny * ny;
-        for (int x = 0; x < w; ++x) {
-            const unsigned char* tex = row + x * 4;
-            const float nx = (float)(2.0 * ((double)x + 0.5) / wf - 1.0);
-            const float r2 = nx * nx + ny2;
-            if (r2 > 1.0f)
-                continue;
-            const float pr = sqrtf(r2) * kPi;
-            const float ang = atan2f(ny, nx);
-            const float sp = sinf(pr);
-            const float q = sp / pr;
-            const float sinc = q * scale2;
-            const float phi = atan2f(-cosf(pr), cosf(ang) * sp);
-            const float acosv = acosf(sinf(ang) * sp);
-            const float ch0 = (float)tex[0] * (1.0f / 255.0f);
-            const float ch1 = (float)tex[1] * (1.0f / 255.0f);
-            const float ch2 = (float)tex[2] * (1.0f / 255.0f);
-            const float ch3 = (float)tex[3] * (1.0f / 255.0f);
-            int l = 0;
-            float* o = out;
-            for (int m = 0; m < order; ++m) {
-                if ((float)m >= (float)(l + 1) * (float)(l + 1))
-                    ++l;
-                union { int i; float f; } tb;   // the original passes l's bit pattern as a float
-                tb.i = l;
-                float g = FUN_00783130(tb.f, (unsigned)(m - l * (l + 1)), acosv, phi) * sinc;
-                o[0] += ch2 * g;
-                o[1] += ch1 * g;
-                o[2] += ch0 * g;
-                o[3] += ch3 * g;
-                o += 4;
+    const int height = env->mHeight;
+    const int width = env->mWidth;
+    const unsigned char* const pixels = env->mData;
+    const float scale = kPi * 2.0f / (float)width;
+    const float texelArea = scale * scale;
+    for (int y = 0; y < height; ++y) {
+        const float ny = (float)(1.0 - (y + 0.5) * 2.0 / (float)height);
+        for (int x = 0; x < width; ++x) {
+            const unsigned char* texel = pixels + (y * width + x) * 4;
+            const float nx = (float)((x + 0.5) * 2.0 / (float)width - 1.0);
+            const float r2 = nx * nx + ny * ny;
+            if (!(r2 > 1.0f)) {  // inside the disc
+                const float theta = sqrtf(r2) * kPi;
+                const float angle = atan2f(ny, nx);
+                const float sinTheta = sinf(theta);
+                const float weight = sinTheta / theta * texelArea;
+                cSPVector3 dir;
+                dir.y = sinf(angle) * sinTheta;
+                dir.z = -cosf(theta);
+                dir.x = cosf(angle) * sinTheta;
+                const float phi = atan2f(dir.z, dir.x);
+                const float polar = acosf(dir.y);
+                const float red = texel[2] * (1.0f / 255.0f);
+                const float green = texel[1] * (1.0f / 255.0f);
+                const float blue = texel[0] * (1.0f / 255.0f);
+                const float alpha = texel[3] * (1.0f / 255.0f);
+                int band = 0;
+                for (int i = 0; i < order; ++i) {
+                    if ((float)i >= (float)(band + 1) * (float)(band + 1))
+                        ++band;
+                    const float basis = FUN_00783130(band, i - band * (band + 1), polar, phi) * weight;
+                    __m128& coeff = ((__m128*)out)[i];
+                    AddToLane(coeff, 0, red * basis);
+                    AddToLane(coeff, 1, green * basis);
+                    AddToLane(coeff, 2, blue * basis);
+                    AddToLane(coeff, 3, alpha * basis);
+                }
             }
         }
-        row += w * 4;
     }
 }
 
@@ -553,8 +563,8 @@ extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const
     for (int i = 0; i < n; ++i)
         ((__m128*)sh)[i] = ((const __m128*)basis)[i];
 
-    SP_MirrorSHInZ(order, sh);
-    SP_ApplyDiffuseReflection(order, lit, diff, sh);
+    MirrorSHInZ(order, sh);
+    ApplyDiffuseReflection(order, *(const rw::math::vpu::Vector4*)lit, *(const rw::math::vpu::Vector4*)diff, (rw::math::vpu::Vector4*)sh);
 
     for (int i = 0; i < n; ++i)
         ((__m128*)sh)[i] = _mm_add_ps(((__m128*)sh)[i], ((__m128*)basis)[i]);
@@ -1847,12 +1857,12 @@ template void RotateSH<rw::math::vpu::Vector4>(const cSPMatrix3&, int, const rw:
 }
 
 // @ 0x00794610
-void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const ZHDesc* triples)
+void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const SHTriple* triples)
 {
     const __m128* pb = static_cast<const __m128*>(b);
     __m128* po = static_cast<__m128*>(out);
     memset(po, 0, count * sizeof(__m128));
-    for (const ZHDesc* t = triples; t->i >= 0; ++t) {
+    for (const SHTriple* t = triples; t->i >= 0; ++t) {
         int i = zhBandIndex(t->i);
         int j = zhBandIndex(t->j);
         int k = zhBandIndex(t->k);
@@ -1882,65 +1892,65 @@ void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const ZH
 // @ 0x007948d0
 void SP_AddColourSample(float* colour, int n, float* dir, float* dst)
 {
-    const __m128 c = _mm_load_ps(colour);
-    const float x = dir[0];
-    const float y = dir[1];
-    const float z = dir[2];
-
+    using rw::math::vpu::Vector4;
+    const Vector4& c = *(const Vector4*)colour;
+    Vector4* sh = (Vector4*)dst;
     // l = 0
-    _mm_store_ps(dst, _mm_add_ps(_mm_mul_ps(_mm_set1_ps(kSH_Y_00), c),
-                                 _mm_load_ps(dst)));
+    sh[0] += ScaledBy(c, kSH_Y_00);
 
-    // l = 1: y, z, x
-    shAcc(c, dst + 4,  kSH_Y_1, _mm_set1_ps(y));
-    shAcc(c, dst + 8,  kSH_Y_1, _mm_set1_ps(z));
-    shAcc(c, dst + 12, kSH_Y_1, _mm_set1_ps(x));
-
+    // l = 1: y, z, x.  dir is read again for each term: the compiler cannot tell that sh does not overlap it.
+    const float x = dir[0], y = dir[1], z = dir[2];
     const float xx = x * x;
     const float yy = y * y;
     const float zz = z * z;
+    const float band1 = kSH_Y_1;
+    sh[1] += ScaledBy(ScaledBy(c, band1), dir[1]);
+    sh[2] += ScaledBy(ScaledBy(c, band1), dir[2]);
+    sh[3] += ScaledBy(ScaledBy(c, band1), dir[0]);
 
     if (n < 3)
         return;
 
-    const float xy = x * y;
-    const float yz = y * z;
+    const float y2 = dir[1], z2 = dir[2], x2 = dir[0];
+    const float xy = x2 * y2;
+    const float yz = y2 * z2;
+    const float xz = x2 * z2;
 
     // l = 2: xy, yz, 3z^2-1, xz, x^2-y^2
-    shAcc(c, dst + 16, kSH_Y_2_2, _mm_set1_ps(xy));
-    shAcc(c, dst + 20, kSH_Y_2_1, _mm_set1_ps(yz));
-    shAcc(c, dst + 24, kSH_Y_20,  _mm_set1_ps(zz * 3.0f - 1.0f));
-    const float xz = x * z;
-    shAcc(c, dst + 28, kSH_Y_21,  _mm_set1_ps(xz));
-    shAcc(c, dst + 32, kSH_Y_22,  _mm_set1_ps(xx - yy));
+    sh[4] += ScaledBy(ScaledBy(c, kSH_Y_2_2), xy);
+    sh[5] += ScaledBy(ScaledBy(c, kSH_Y_2_1), yz);
+    sh[6] += ScaledBy(ScaledBy(c, kSH_Y_20), zz * 3.0f - 1.0f);
+    sh[7] += ScaledBy(ScaledBy(c, kSH_Y_21), xz);
+    sh[8] += ScaledBy(ScaledBy(c, kSH_Y_22), xx - yy);
 
     if (n < 4)
         return;
 
     // l = 3: y(3x^2-y^2), xyz, y(5z^2-1), z(5z^2-3), x(5z^2-1),
     //        z(x^2-y^2), x(x^2-3y^2)
-    shAcc2(c, dst + 36, kSH_Y_3_3, _mm_set1_ps(xx * 3.0f - yy), _mm_set1_ps(y));
-    shAcc2(c, dst + 40, kSH_Y_3_2, _mm_set1_ps(xy), _mm_set1_ps(z));
-    shAcc2(c, dst + 44, kSH_Y_3_1, _mm_set1_ps(zz * 5.0f - 1.0f), _mm_set1_ps(y));
-    shAcc2(c, dst + 48, kSH_Y_30,  _mm_set1_ps(zz * 5.0f - 3.0f), _mm_set1_ps(z));
-    shAcc2(c, dst + 52, kSH_Y_31,  _mm_set1_ps(zz * 5.0f - 1.0f), _mm_set1_ps(x));
-    shAcc2(c, dst + 56, kSH_Y_32,  _mm_set1_ps(xx - yy),         _mm_set1_ps(z));
-    shAcc2(c, dst + 60, kSH_Y_33,  _mm_set1_ps(xx - 3.0f * yy),  _mm_set1_ps(x));
+    sh[9] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_3_3), xx * 3.0f - yy), dir[1]);
+    sh[10] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_3_2), xy), dir[2]);
+    sh[11] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_3_1), zz * 5.0f - 1.0f), dir[1]);
+    sh[12] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_30), zz * 5.0f - 3.0f), dir[2]);
+    sh[13] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_31), zz * 5.0f - 1.0f), dir[0]);
+    sh[14] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_32), xx - yy), dir[2]);
+    sh[15] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_33), xx - yy * 3.0f), dir[0]);
 
     if (n < 5)
         return;
 
     // l = 4
-    shAcc2(c, dst + 64, kSH_Y_4_4, _mm_set1_ps(xx - yy),             _mm_set1_ps(xy));
-    shAcc2(c, dst + 68, kSH_Y_4_3, _mm_set1_ps(xx * 3.0f - yy),      _mm_set1_ps(yz));
-    shAcc2(c, dst + 72, kSH_Y_4_2, _mm_set1_ps(zz * 7.0f - 1.0f),    _mm_set1_ps(xy));
-    shAcc2(c, dst + 76, kSH_Y_4_1, _mm_set1_ps(zz * 7.0f - 3.0f),    _mm_set1_ps(yz));
-    shAcc(c,  dst + 80, kSH_Y_40,  _mm_set1_ps(3.0f - zz * 30.0f + zz * zz * 35.0f));
-    shAcc2(c, dst + 84, kSH_Y_41, _mm_set1_ps(zz * 7.0f - 3.0f),     _mm_set1_ps(xz));
-    shAcc2(c, dst + 88, kSH_Y_42, _mm_set1_ps(zz * 7.0f - 1.0f),     _mm_set1_ps(xx - yy));
-    shAcc2(c, dst + 92, kSH_Y_43, _mm_set1_ps(xx - 3.0f * yy),       _mm_set1_ps(xz));
-    shAcc(c,  dst + 96, kSH_Y_44, _mm_set1_ps(xx * xx - 6.0f * xx * yy + yy * yy));
+    sh[16] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_4_4), xx - yy), xy);
+    sh[17] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_4_3), xx * 3.0f - yy), yz);
+    sh[18] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_4_2), zz * 7.0f - 1.0f), xy);
+    sh[19] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_4_1), zz * 7.0f - 3.0f), yz);
+    sh[20] += ScaledBy(ScaledBy(c, kSH_Y_40), 3.0f - zz * 30.0f + zz * zz * 35.0f);
+    sh[21] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_41), zz * 7.0f - 3.0f), xz);
+    sh[22] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_42), zz * 7.0f - 1.0f), xx - yy);
+    sh[23] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_43), xx - yy * 3.0f), xz);
+    sh[24] += ScaledBy(ScaledBy(c, kSH_Y_44), xx * xx - yy * xx * 6.0f + yy * yy);
 }
+
 
 // Declarations the functions below use (from s00794e80.cpp).
 // for the ambient-lighting pipeline. 4138 bytes of hand-vectorized (SSE + x87)
@@ -1949,56 +1959,6 @@ void SP_AddColourSample(float* colour, int n, float* dir, float* dst)
 //
 // The float constants live in the module's read-only data section (masked as
 // relocations when diffing), so they are modelled as extern globals.
-
-extern const float DAT_01634104;
-
-extern const float DAT_016340dc;
-
-extern const float DAT_01634078;
-
-extern const float _DAT_016340cc;
-
-extern const float DAT_016341e0;
-
-extern const float DAT_016341b0;
-
-extern const float DAT_01634150;
-
-extern const float DAT_016340b0;
-
-extern const float DAT_016340fc;
-
-extern const float _DAT_0163409c;
-
-extern const float DAT_016341dc;
-
-extern const float DAT_016340d4;
-
-extern const float DAT_01634130;
-
-extern const float DAT_016340e8;
-
-extern const float DAT_01634074;
-
-extern const float DAT_016340ec;
-
-extern const float DAT_016340f8;
-
-extern const float _DAT_01634134;
-
-extern const float _DAT_0163410c;
-
-extern const float _DAT_01634168;
-
-extern const float _DAT_016340e4;
-
-extern const float _DAT_016340a8;
-
-extern const float _DAT_01634064;
-
-extern const float _DAT_0163405c;
-
-extern const float _DAT_0163407c;
 
 namespace SP
 {
@@ -2067,12 +2027,12 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
         if (param_2 < 3)
             return param_5 + 4;
         if (2 < param_2) {
-            local_114[0] = ((fVar2 * fVar9) * 2.0) * DAT_01634104;
-            local_114[1] = ((fVar1 * fVar9) * 2.0) * DAT_01634104;
-            local_114[2] = fVar1 * fVar1 - (fVar9 * fVar9 + fVar2 * fVar2) * DAT_016340dc;
-            local_114[4] = (fVar2 * fVar2 - fVar9 * fVar9) * DAT_01634104;
+            local_114[0] = ((fVar2 * fVar9) * 2.0) * k104;
+            local_114[1] = ((fVar1 * fVar9) * 2.0) * k104;
+            local_114[2] = fVar1 * fVar1 - (fVar9 * fVar9 + fVar2 * fVar2) * k0dc;
+            local_114[4] = (fVar2 * fVar2 - fVar9 * fVar9) * k104;
             fVar11 = param_4[2];
-            local_114[3] = ((fVar2 * fVar1) * 2.0) * DAT_01634104;
+            local_114[3] = ((fVar2 * fVar1) * 2.0) * k104;
             iVar8 = 0;
             pfVar7 = param_5 + 0x10;
             do {
@@ -2087,20 +2047,20 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
             if (param_2 < 4)
                 return param_5 + 0x10;
             if (3 < param_2) {
-                local_d4[0] = (local_114[4] * fVar9 + local_114[0] * fVar2) * DAT_01634078;
+                local_d4[0] = (local_114[4] * fVar9 + local_114[0] * fVar2) * k078;
                 local_d4[1] = ((local_114[1] * fVar2 + local_114[0] * fVar1) + local_114[3] * fVar9) *
-                              _DAT_016340cc;
-                local_d4[2] = ((DAT_016341e0 * local_114[1]) * fVar1 -
-                              (local_114[0] * fVar2 - local_114[4] * fVar9) * DAT_016341b0) +
-                              (DAT_01634150 * local_114[2]) * fVar9;
+                              k0cc;
+                local_d4[2] = ((k1e0 * local_114[1]) * fVar1 -
+                              (local_114[0] * fVar2 - local_114[4] * fVar9) * k1b0) +
+                              (k150 * local_114[2]) * fVar9;
                 local_d4[3] = local_114[2] * fVar1 -
-                              (local_114[1] * fVar9 + local_114[3] * fVar2) * DAT_016340b0;
-                local_d4[4] = ((DAT_01634150 * local_114[2]) * fVar2 -
-                              (local_114[0] * fVar9 + local_114[4] * fVar2) * DAT_016341b0) +
-                              (DAT_016341e0 * local_114[3]) * fVar1;
-                local_d4[6] = (local_114[4] * fVar2 - local_114[0] * fVar9) * DAT_01634078;
+                              (local_114[1] * fVar9 + local_114[3] * fVar2) * k0b0;
+                local_d4[4] = ((k150 * local_114[2]) * fVar2 -
+                              (local_114[0] * fVar9 + local_114[4] * fVar2) * k1b0) +
+                              (k1e0 * local_114[3]) * fVar1;
+                local_d4[6] = (local_114[4] * fVar2 - local_114[0] * fVar9) * k078;
                 local_d4[5] = ((local_114[4] * fVar1 + local_114[3] * fVar2) - local_114[1] * fVar9) *
-                              _DAT_016340cc;
+                              k0cc;
                 fVar11 = param_4[3];
                 iVar8 = 0;
                 pfVar7 = param_5 + 0x24;
@@ -2116,27 +2076,27 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
                 if (param_2 < 5)
                     return param_5 + 0x24;
                 if (4 < param_2) {
-                    local_114[0] = (local_d4[6] * fVar9 + local_d4[0] * fVar2) * DAT_016340fc;
-                    local_114[1] = (local_d4[5] * fVar9 + local_d4[1] * fVar2) * _DAT_0163409c +
-                                   (DAT_016341dc * local_d4[0]) * fVar1;
-                    local_114[2] = ((local_d4[2] * fVar2 + local_d4[4] * fVar9) * DAT_016340d4 -
-                                   (local_d4[0] * fVar2 - local_d4[6] * fVar9) * DAT_01634130) +
-                                   (DAT_01634104 * local_d4[1]) * fVar1;
-                    local_114[3] = ((DAT_016340e8 * local_d4[2]) * fVar1 -
-                                   (local_d4[1] * fVar2 - local_d4[5] * fVar9) * DAT_01634074) +
-                                   (DAT_016340ec * local_d4[3]) * fVar9;
+                    local_114[0] = (local_d4[6] * fVar9 + local_d4[0] * fVar2) * k0fc;
+                    local_114[1] = (local_d4[5] * fVar9 + local_d4[1] * fVar2) * k09c +
+                                   (k1dc * local_d4[0]) * fVar1;
+                    local_114[2] = ((local_d4[2] * fVar2 + local_d4[4] * fVar9) * k0d4 -
+                                   (local_d4[0] * fVar2 - local_d4[6] * fVar9) * k130) +
+                                   (k104 * local_d4[1]) * fVar1;
+                    local_114[3] = ((k0e8 * local_d4[2]) * fVar1 -
+                                   (local_d4[1] * fVar2 - local_d4[5] * fVar9) * k074) +
+                                   (k0ec * local_d4[3]) * fVar9;
                     local_114[4] = local_d4[3] * fVar1 -
-                                   (local_d4[2] * fVar9 + local_d4[4] * fVar2) * DAT_016340f8;
-                    local_114[5] = ((DAT_016340ec * local_d4[3]) * fVar2 -
-                                   (local_d4[1] * fVar9 + local_d4[5] * fVar2) * DAT_01634074) +
-                                   (DAT_016340e8 * local_d4[4]) * fVar1;
-                    local_114[6] = ((local_d4[4] * fVar2 - local_d4[2] * fVar9) * DAT_016340d4 -
-                                   (local_d4[0] * fVar9 + local_d4[6] * fVar2) * DAT_01634130) +
-                                   (DAT_01634104 * local_d4[5]) * fVar1;
+                                   (local_d4[2] * fVar9 + local_d4[4] * fVar2) * k0f8;
+                    local_114[5] = ((k0ec * local_d4[3]) * fVar2 -
+                                   (local_d4[1] * fVar9 + local_d4[5] * fVar2) * k074) +
+                                   (k0e8 * local_d4[4]) * fVar1;
+                    local_114[6] = ((local_d4[4] * fVar2 - local_d4[2] * fVar9) * k0d4 -
+                                   (local_d4[0] * fVar9 + local_d4[6] * fVar2) * k130) +
+                                   (k104 * local_d4[5]) * fVar1;
                     fVar11 = param_4[4];
-                    local_114[8] = (local_d4[6] * fVar2 - local_d4[0] * fVar9) * DAT_016340fc;
-                    local_114[7] = (local_d4[5] * fVar2 - local_d4[1] * fVar9) * _DAT_0163409c +
-                                   (DAT_016341dc * local_d4[6]) * fVar1;
+                    local_114[8] = (local_d4[6] * fVar2 - local_d4[0] * fVar9) * k0fc;
+                    local_114[7] = (local_d4[5] * fVar2 - local_d4[1] * fVar9) * k09c +
+                                   (k1dc * local_d4[6]) * fVar1;
                     iVar8 = 0;
                     pfVar7 = param_5 + 0x40;
                     do {
@@ -2153,31 +2113,31 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
                     if (5 < param_2) {
                         local_d4[0] = (local_114[8] * fVar9 + local_114[0] * fVar2) * 0.94868329805051377;
                         local_d4[1] = (fVar1 * local_114[0]) * 0.6 +
-                                      (local_114[7] * fVar9 + local_114[1] * fVar2) * _DAT_01634134;
+                                      (local_114[7] * fVar9 + local_114[1] * fVar2) * k134;
                         local_d4[2] = (local_114[1] * fVar1) * 0.8 +
-                                      ((local_114[6] * fVar9 + local_114[2] * fVar2) * _DAT_0163410c -
-                                      (local_114[0] * fVar2 - local_114[8] * fVar9) * _DAT_01634168);
+                                      ((local_114[6] * fVar9 + local_114[2] * fVar2) * k10c -
+                                      (local_114[0] * fVar2 - local_114[8] * fVar9) * k168);
                         local_d4[3] = (local_114[2] * fVar1) * 0.91651513899116799 +
-                                      ((local_114[5] * fVar9 + local_114[3] * fVar2) * _DAT_016340e4 -
-                                      (local_114[1] * fVar2 - local_114[7] * fVar9) * _DAT_016340a8);
+                                      ((local_114[5] * fVar9 + local_114[3] * fVar2) * k0e4 -
+                                      (local_114[1] * fVar2 - local_114[7] * fVar9) * k0a8);
                         local_d4[4] = (local_114[3] * fVar1) * 0.97979589711327120 +
-                                      ((local_114[4] * _DAT_01634064) * fVar9 -
-                                      (local_114[2] * fVar2 - local_114[6] * fVar9) * _DAT_0163405c);
+                                      ((local_114[4] * k064) * fVar9 -
+                                      (local_114[2] * fVar2 - local_114[6] * fVar9) * k05c);
                         local_d4[5] = local_114[4] * fVar1 -
                                       (local_114[3] * fVar9 + local_114[5] * fVar2) * 0.63245553203367588;
                         local_d4[6] = (local_114[5] * fVar1) * 0.97979589711327120 +
-                                      ((local_114[4] * _DAT_01634064) * fVar2 -
-                                      (local_114[2] * fVar9 + local_114[6] * fVar2) * _DAT_0163405c);
+                                      ((local_114[4] * k064) * fVar2 -
+                                      (local_114[2] * fVar9 + local_114[6] * fVar2) * k05c);
                         local_d4[7] = (local_114[6] * fVar1) * 0.91651513899116799 +
-                                      ((local_114[5] * fVar2 - local_114[3] * fVar9) * _DAT_016340e4 -
-                                      (local_114[1] * fVar9 + local_114[7] * fVar2) * _DAT_016340a8);
+                                      ((local_114[5] * fVar2 - local_114[3] * fVar9) * k0e4 -
+                                      (local_114[1] * fVar9 + local_114[7] * fVar2) * k0a8);
                         local_d4[8] = (local_114[7] * fVar1) * 0.8 +
-                                      ((local_114[6] * fVar2 - local_114[2] * fVar9) * _DAT_0163410c -
-                                      (local_114[0] * fVar9 + local_114[8] * fVar2) * _DAT_01634168);
+                                      ((local_114[6] * fVar2 - local_114[2] * fVar9) * k10c -
+                                      (local_114[0] * fVar9 + local_114[8] * fVar2) * k168);
                         fVar11 = param_4[5];
                         iVar8 = 0;
                         local_d4[9] = (local_114[8] * fVar1) * 0.6 +
-                                      (local_114[7] * fVar2 - local_114[1] * fVar9) * _DAT_01634134;
+                                      (local_114[7] * fVar2 - local_114[1] * fVar9) * k134;
                         local_d4[10] = (local_114[8] * fVar2 - local_114[0] * fVar9) * 0.94868329805051377;
                         pfVar7 = param_5 + 100;
                         do {
@@ -2195,15 +2155,15 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
                         local_114[0] = (local_d4[0] * fVar2 + local_d4[10] * fVar9) * 0.95742710775633810;
                         local_114[1] = (local_d4[0] * fVar1) * 0.55277079839256671 +
                                        (local_d4[9] * fVar9 + local_d4[1] * fVar2) * 0.87400737347512625;
-                        local_114[2] = ((local_d4[1] * _DAT_016340cc) * fVar1 +
-                                       (local_d4[8] * fVar9 + local_d4[2] * fVar2) * DAT_016340ec) -
+                        local_114[2] = ((local_d4[1] * k0cc) * fVar1 +
+                                       (local_d4[8] * fVar9 + local_d4[2] * fVar2) * k0ec) -
                                        (local_d4[0] * fVar2 - local_d4[10] * fVar9) * 0.11785113019775792;
-                        local_114[3] = (local_d4[2] * DAT_01634104) * fVar1 +
+                        local_114[3] = (local_d4[2] * k104) * fVar1 +
                                        ((local_d4[3] * fVar2 + local_d4[7] * fVar9) * 0.70710678118654757 -
                                        (local_d4[1] * fVar2 - local_d4[9] * fVar9) * 0.20412414523193151);
-                        local_114[4] = (local_d4[3] * DAT_016341e0) * fVar1 +
+                        local_114[4] = (local_d4[3] * k1e0) * fVar1 +
                                        ((local_d4[6] * fVar9 + local_d4[4] * fVar2) * 0.62360956446232352 -
-                                       (local_d4[2] * fVar2 - local_d4[8] * fVar9) * _DAT_0163407c);
+                                       (local_d4[2] * fVar2 - local_d4[8] * fVar9) * k07c);
                         local_114[5] = fVar9 * (local_d4[5] * 0.76376261582597338) +
                                        ((local_d4[4] * fVar1) * 0.98601329718326935 -
                                        (local_d4[3] * fVar2 - local_d4[7] * fVar9) * 0.37267799624996495);
@@ -2214,15 +2174,15 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
                                        (local_d4[3] * fVar9 + local_d4[7] * fVar2) * 0.37267799624996495);
                         fVar11 = param_4[6];
                         iVar8 = 0;
-                        local_114[8] = (local_d4[7] * DAT_016341e0) * fVar1 +
+                        local_114[8] = (local_d4[7] * k1e0) * fVar1 +
                                        ((local_d4[6] * fVar2 - local_d4[4] * fVar9) * 0.62360956446232352 -
-                                       (local_d4[2] * fVar9 + local_d4[8] * fVar2) * _DAT_0163407c);
-                        local_114[9] = (local_d4[8] * DAT_01634104) * fVar1 +
+                                       (local_d4[2] * fVar9 + local_d4[8] * fVar2) * k07c);
+                        local_114[9] = (local_d4[8] * k104) * fVar1 +
                                        ((local_d4[7] * fVar2 - local_d4[3] * fVar9) * 0.70710678118654757 -
                                        (local_d4[1] * fVar9 + local_d4[9] * fVar2) * 0.20412414523193151);
                         local_114[10] =
-                             ((local_d4[9] * _DAT_016340cc) * fVar1 +
-                             (local_d4[8] * fVar2 - local_d4[2] * fVar9) * DAT_016340ec) -
+                             ((local_d4[9] * k0cc) * fVar1 +
+                             (local_d4[8] * fVar2 - local_d4[2] * fVar9) * k0ec) -
                              (local_d4[0] * fVar9 + local_d4[10] * fVar2) * 0.11785113019775792;
                         local_114[0xb] =
                              (local_d4[10] * fVar1) * 0.55277079839256671 +
@@ -2306,158 +2266,118 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
 }
 
 namespace SP {
+__forceinline __m128 SplatLanes(float f) { return _mm_set_ps(f, f, f, f); }
+__forceinline __m128 WithLane(__m128 v, __m128 source, int lane) { ((float*)&v)[lane] = ((float*)&source)[0]; return v; }
+
 // @ 0x00795ec0
 extern "C" void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands, float* shOut) throw(...)
 {
-    int width = image->mWidth;
-    unsigned int faceSize = (unsigned int)(width + ((width >> 31) & 3)) >> 2;
-    if (((faceSize & (faceSize - 1)) == 0) && ((int)faceSize * 4 == width) &&
-        ((int)faceSize * 3 == image->mHeight)) {
-        const unsigned short* pixels = reinterpret_cast<const unsigned short*>(image->mData);
+    const int width = image->mWidth;
+    const int size = width / 4;
+    // A 4 x 3 cross of square power-of-two faces, 16-bit RGB.
+    if ((size & (size - 1)) == 0 && size * 4 == width && size * 3 == image->mHeight) {
+        rw::math::vpu::Vector4 colour;
+        colour.mV = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
+        const int stride = width * 3;
+        const unsigned short* pixels = (const unsigned short*)image->mData;
+        const float scale = 6.10360876e-05f / ((float)size * (float)size);  // 4 / 65535, per texel
         for (int face = 0; face < 6; ++face) {
-            const CubeFaceDesc& desc = kCubeFaces[face];
-            const CubeAxisMap& axes = kCubeAxes[face >> 1];
-            const unsigned short* row = pixels + (desc.yOff * width * 3 + desc.xOff * 3) * (int)faceSize;
-            for (int y = 0; y < (int)faceSize; ++y) {
-                float ny = (float)(1.0 - (((double)y + 0.5) * 2.0) / (double)(int)faceSize);
-                const unsigned short* tex = row;
-                for (int x = 0; x < (int)faceSize; ++x) {
-                    double nx = (((double)x + 0.5) * 2.0) / (double)(int)faceSize - 1.0;
-                    double u = (double)(float)desc.uSignX * nx + (double)(float)desc.uSignY * (double)ny;
-                    float weight = (float)((6.103609e-05 / ((float)(int)faceSize * (float)(int)faceSize)) /
-                                           (((float)nx * (float)nx + ny * ny) + 1.0f));
-                    double v = (double)(float)desc.vSignY * (double)ny + (double)(float)desc.vSignX * nx;
-                    float sampleColor[4] = {
-                        (float)tex[0] * weight,
-                        (float)tex[1] * weight,
-                        (float)tex[2] * weight,
-                        0.0f
-                    };
-                    float invLen = (float)(1.0 / sqrt((v * v + u * u) + 1.0));
-                    float signedInvLen = ((face & 1) != 0) ? -invLen : invLen;
+            const int* offset = &kCubeFaces[face].xOff;
+            const unsigned short* faceStart = pixels + (offset[1] * stride + offset[0] * 3) * size;
+            for (int y = 0; y < size; ++y) {
+                const CubeFaceDesc& desc = kCubeFaces[face];
+                const double nyd = 1.0 - (y + 0.5) * 2.0 / (float)size;
+                const float ny = (float)nyd;
+                const unsigned short* texel = faceStart + y * stride;
+                for (int x = 0; x < size; ++x) {
+                    const CubeAxisMap& axes = kCubeAxes[face >> 1];
+                    const double nxd = (x + 0.5) * 2.0 / (float)size - 1.0;
+                    const float nx = (float)nxd;
+                    const float weight = scale / (nx * nx + ny * ny + 1.0f);
+                    const float u = desc.uSignX * nxd + desc.uSignY * nyd;
+                    const float v = desc.vSignX * nxd + desc.vSignY * nyd;
+                    __m128 c = WithLane(colour.mV, SplatLanes(texel[0] * weight), 0);
+                    c = WithLane(c, SplatLanes(texel[1] * weight), 1);
+                    c = WithLane(c, SplatLanes(texel[2] * weight), 2);
+                    colour.mV = c;
+                    const float inverse = 1.0f / (float)sqrt(u * u + v * v + 1.0);
+                    const float w = (face & 1) ? -inverse : inverse;
                     float dir[3];
-                    dir[axes.uAxis] = signedInvLen * (float)u;
-                    dir[axes.vAxis] = invLen * (float)v;
-                    dir[axes.wAxis] = signedInvLen;
-                    SP_AddColourSample(sampleColor, bands, dir, shOut);
-                    tex += 3;
+                    dir[axes.uAxis] = w * u;
+                    dir[axes.vAxis] = inverse * v;
+                    dir[axes.wAxis] = w;
+                    SP_AddColourSample((float*)&colour, bands, dir, shOut);
+                    texel += 3;
                 }
-                row += width * 3;
             }
         }
     }
 }
 }  // namespace SP
 
-// @ 0x007961d0
-extern "C" void AddSphereLighting(float px, float py, float pz, float intensity, int count, const SphereLight* lights, float* shOut) throw(...)
-{
-    float* lightData;
-    float distSq, sinSq, band0, band2, band3, dx, band1;
-    float dirX, dirY, dirZ, lit0, lit1, lit2, lit3;
-    float inten0, inten1, inten2, inten3;
-    float posX, posY, posZ, radius;
-    float zh00, zh01, zh02, zh03;
-    float zh10, zh11, zh12, zh13;
-    float zh20, zh21, zh22, zh23;
-    float zh30, zh31, zh32, zh33;
+// cSPVector3 arithmetic of the light loop (retail inlines it).
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator/(const cSPVector3& a, float s) { const float inv = 1.0f / s; return cSPVector3(a.x * inv, a.y * inv, a.z * inv); }
+inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
-    if (0 < count) {
-        band0 = kSphereBand0 * kPi;
-        band2 = kSphereBand2 * kPi;
-        band1 = kSphereBand1 * kPi;
-        band3 = kSphereBand3 * kPi;
-        inten0 = intensity;
-        inten1 = intensity;
-        inten2 = intensity;
-        inten3 = intensity;
-        lightData = (float*)((int)lights + 0x18);
-        do {
-            dirY = lightData[-1] - py;
-            dirZ = *lightData - pz;
-            dx = lightData[-2] - px;
-            distSq = (dirZ * dirZ + dirY * dirY) + dx * dx;
-            lit3 = lightData[-3];
-            lit0 = lit3 * inten0;
-            lit1 = lit3 * inten1;
-            lit2 = lit3 * inten2;
-            lit3 = lit3 * inten3;
-            posX = lightData[-2];
-            posY = lightData[-1];
-            posZ = *lightData;
-            radius = lightData[1];
-            sinSq = distSq / (radius * radius + distSq);
-            dirX = 1.0f / (sqrtf(distSq) + 1e-06f);
-            dirZ = dirZ * dirX;
-            dirY = dirY * dirX;
-            dirX = dirX * dx;
-            zh03 = ((1.0f - sqrtf(sinSq)) * (band0 * 2.0f)) * lit0;
-            zh30 = lightData[-6];
-            zh31 = lightData[-5];
-            zh32 = lightData[-4];
-            distSq = lightData[-3];
-            zh00 = zh03 * zh30;
-            zh01 = zh03 * zh31;
-            zh02 = zh03 * zh32;
-            zh03 = zh03 * distSq;
-            zh13 = (((1.0f - sinSq) * (band1 * 2.0f)) * lit0) * 0.5f;
-            zh10 = zh13 * zh30;
-            zh11 = zh13 * zh31;
-            zh12 = zh13 * zh32;
-            zh13 = zh13 * distSq;
-            zh23 = (((band2 * 2.0f) * (1.0f - sinSq)) * lit0) * sqrtf(sinSq);
-            zh20 = zh23 * zh30;
-            zh21 = zh23 * zh31;
-            zh22 = zh23 * zh32;
-            zh23 = zh23 * distSq;
-            zh33 = ((((6.0f - sinSq * 5.0f) * sinSq - 1.0f) * (band3 * 2.0f)) * lit0) * 0.25f;
-            zh30 = zh33 * zh30;
-            zh31 = zh33 * zh31;
-            zh32 = zh33 * zh32;
-            zh33 = zh33 * distSq;
-            SP_RotateZHToSHAdd(&dirX, 4, &zh00, shOut);
-            lightData = lightData + 8;
-            count = count - 1;
-        } while (count != 0);
+// @ 0x007961d0
+// Adds every sphere light to the SH coefficients: the light seen from `position` is a cone around the direction to
+// its centre, whose zonal harmonics (bands 0..3, the same polynomials in the cone's cosine as CalcConeZH) are
+// rotated to that direction.
+extern "C" void AddSphereLighting(cSPVector3 position, float fade, int count, const SP::cSphereLight* lights, float* coeffs) throw(...)
+{
+    using rw::math::vpu::Vector4;
+
+    if (count > 0) {
+        Vector4 fadeV;
+        fadeV.mV = _mm_set_ps1(fade);
+        for (int i = 0; i < count; ++i) {
+            const cSPVector3 toLight = *(const cSPVector3*)&lights[i].mPositionAndSize - position;
+            const float distSq = LengthSquared(toLight);
+            Vector4 intensity;
+            intensity.mV = _mm_mul_ps(_mm_set_ps1(((const float*)&lights[i].mColourAndIntensity)[3]), fadeV.mV);
+            const Vector4 sphere = lights[i].mPositionAndSize;
+            const float radius = ((const float*)&sphere)[3];
+            const float cosSq = distSq / (distSq + radius * radius);
+            const float cosAngle = sqrtf(cosSq);
+            cSPVector3 dir = toLight / (sqrtf(distSq) + 1e-06f);
+            const Vector4& colour = lights[i].mColourAndIntensity;
+            const float strength = *(const float*)&intensity;
+            Vector4 zh[4];
+            zh[0] = Scaled(colour, ((1.0f - cosAngle) * (2.0f * kPi * kSphereBand0)) * strength);
+            zh[1] = Scaled(colour, (((1.0f - cosSq) * (2.0f * kPi * kSphereBand1)) * strength) * 0.5f);
+            zh[2] = Scaled(colour, (((1.0f - cosSq) * (2.0f * kPi * kSphereBand2)) * strength) * cosAngle);
+            zh[3] = Scaled(colour, ((((6.0f - cosSq * 5.0f) * cosSq - 1.0f) * (2.0f * kPi * kSphereBand3)) * strength) * 0.25f);
+            SP_RotateZHToSHAdd(&dir.x, 4, (float*)zh, coeffs);
+        }
     }
 }
 
 // @ 0x00796420
 void CalcAtmosphereZH(int count, const float* entries, int order, void* out)
 {
-    float tmp[8];
-    float zh[28];
+    rw::math::vpu::Vector4 zh[7];
 
-    if (0 < count) {
-        tmp[0] = entries[0];
-        tmp[1] = entries[1];
-        tmp[2] = entries[2];
-        tmp[3] = entries[3];
-        CalcHGPhaseZH(entries[3], tmp, 7, zh);
+    if (count > 0) {
+        const rw::math::vpu::Vector4 color = LoadColor(entries);
+        CalcHGPhaseZH(entries[3], (const float*)&color, 7, (float*)zh);
     }
-    if (1 < count) {
-        const float* cur = entries + 7;
-        for (int i = count - 1; i != 0; --i) {
-            tmp[3] = cur[0];
-            tmp[0] = cur[-3];
-            tmp[1] = cur[-2];
-            tmp[2] = cur[-1];
-            CalcHGPhaseZHAdd(cur[0], tmp, 7, zh);
-            cur += 4;
-        }
+    for (int i = 1; i < count; ++i) {
+        const rw::math::vpu::Vector4 color = LoadColor(entries + 4 * i);
+        CalcHGPhaseZHAdd(entries[4 * i + 3], (const float*)&color, 7, (float*)zh);
     }
-    tmp[0] = kAtmosZH0;
-    tmp[1] = kAtmosZH1;
-    tmp[2] = kAtmosZH2;
-    tmp[3] = kAtmosZH3;
-    tmp[4] = kAtmosZH4;
-    tmp[5] = kAtmosZH5;
-    tmp[6] = kAtmosZH6;
-    if (order == 3) {
-        SP_MultiplyZH(3, tmp, zh, out, kZHBasisTriples3);
-    } else if (order == 4) {
-        SP_MultiplyZH(4, tmp, zh, out, kZHBasisTriples4);
-    } else if (order == 5) {
-        SP_MultiplyZH(5, tmp, zh, out, kZHBasisTriples5);
+
+    float transfer[7];
+    transfer[0] = kAtmosZH0;
+    transfer[1] = kAtmosZH1;
+    transfer[2] = kAtmosZH2;
+    transfer[3] = kAtmosZH3;
+    transfer[4] = kAtmosZH4;
+    transfer[5] = kAtmosZH5;
+    transfer[6] = kAtmosZH6;
+    switch (order) {
+    case 3: SP_MultiplyZH(3, transfer, zh, out, kBasisTriples3); break;
+    case 4: SP_MultiplyZH(4, transfer, zh, out, kBasisTriples4); break;
+    case 5: SP_MultiplyZH(5, transfer, zh, out, kBasisTriples5); break;
     }
 }

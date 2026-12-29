@@ -3,3 +3,5 @@
 016f65a0 g_vertexDescriptor
 016f85a8 g_primitiveType
 0162b1e0 gNodeAllocator
+0140d15c kIndexMasksBySize
+0140d160 kIndexMasks

@@ -209,24 +209,18 @@ EASTL_API void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAncho
 			{
 				// Because pNode is the tree begin(), pNode->mpNodeLeft must be NULL.
 				// Here we assign the new begin() (first node).
-				if(pNode->mpNodeRight && pNodeChild)
-				{
-					 // Logically pNodeChild should always be valid.
-					pNodeLeftmostRef = RBTreeGetMinChild(pNodeChild); 
-				}
+				if(pNode->mpNodeRight)
+					pNodeLeftmostRef = RBTreeGetMinChild(pNodeChild);
 				else
-					pNodeLeftmostRef = pNode->mpNodeParent; // This  makes (pNodeLeftmostRef == end()) if (pNode == root node)
+					pNodeLeftmostRef = pNode->mpNodeParent; // This makes (pNodeLeftmostRef == end()) if (pNode == root node)
 			}
 
 			if(pNode == pNodeRightmostRef) // If pNode is the tree last (rbegin()) node...
 			{
 				// Because pNode is the tree rbegin(), pNode->mpNodeRight must be NULL.
 				// Here we assign the new rbegin() (last node)
-				if(pNode->mpNodeLeft && pNodeChild)
-				{
-					 // Logically pNodeChild should always be valid.
+				if(pNode->mpNodeLeft)
 					pNodeRightmostRef = RBTreeGetMaxChild(pNodeChild);
-				}
 				else // pNodeChild == pNode->mpNodeLeft
 					pNodeRightmostRef = pNode->mpNodeParent; // makes pNodeRightmostRef == &mAnchor if pNode == pNodeRootRef
 			}

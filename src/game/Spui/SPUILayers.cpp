@@ -23,6 +23,7 @@
 #include "cSPBoundingBox.h"
 #include "sse_helpers.h"
 #include "cSPTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "cSPUILayeredObject.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
@@ -59,28 +60,18 @@ extern "C" char sVtblModelsRenderer1[];                                     // 0
 extern "C" char sVtblModelsRenderer0[];                                     // 0x01417e18
 extern "C" char sVtblLayeredObject[];                                       // 0x01417dc4
 extern "C" char sVtblCustomRendererBase0[];                                 // 0x014426a0
-extern "C" char g_allocName_13f6b3c[];                                              // 0x013f6b3c
+extern "C" const char kAllocNameUI[];                                                 // 0x013f6b3c
 
-extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
+namespace SP { extern cDirectPropertyList* sAppProperties; }                // 0x015fd918
 extern float sDefaultModelRot[9];
 extern float sDefaultModelTx, sDefaultModelTy, sDefaultModelTz;
 
 // Retail helpers and allocators
-void __fastcall ViewerCtor(cViewer* viewer);                                // 0x007c3f70
-void __fastcall ViewerShutdown(cViewer* viewer);                            // 0x007c3ba0
-void __fastcall ViewerDtor(cViewer* viewer);                                // 0x007c4000
 void __fastcall ViewerInit(cViewer* viewer, int unused, int flags);         // 0x007c4dd0
 void __fastcall ViewerSetRect(cViewer* viewer, void* unused, const RectT<int>* rect); // 0x007c4a60
-void __fastcall ViewerSetAspect(cViewer* viewer, void* unused, float aspect); // 0x007c4b50
 void __fastcall ViewerClear(cViewer* viewer, void* unused, int flags);      // 0x007c3c50
-void __fastcall ViewerSetViewport(cViewer* viewer, void* unused, int x, int y, int w, int h); // 0x007c5310
-void __fastcall ViewerSetFov(cViewer* viewer, void* unused, float fov);     // 0x007c53d0
-void __fastcall ViewerSetNearFar(cViewer* viewer, void* unused, float d);   // 0x007c4ba0
-void __fastcall ViewerSnapshot(cViewer* viewer, void* unused, cSPTransform* state); // 0x007c40f0
-void __fastcall ViewerSubmit(cViewer* viewer, void* unused, cSPTransform* state);   // 0x007c4d00
-void __fastcall TransformInit(cSPTransform* state);                           // 0x00409930
 void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const cSPTransform* xform); // 0x00409dd0
-void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
+struct FixedPtrVec { void Free(); };                                          // 0x008e2b20, UTFSpore_Win32/Document.cpp
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
 extern "C" void __cdecl FUN_0082e4b0(SP::cRenderStats* stats) throw(...);                    // 0x0082e4b0
 extern "C" SP::cRenderStats* __cdecl FUN_0082e4a0() throw(...);                          // 0x0082e4a0
@@ -316,6 +307,7 @@ struct RetailMWModel {
             return (mFlags & (1u << (i % 32))) != 0;
         return false;
     }
+    void AddRef() { ++mRefCount; }
     void Release() {
         if (mRefCount > 1) {
             mRefCount -= 1;
@@ -435,7 +427,7 @@ struct LayeredObject;
 struct ObjectWinProc : IRefObject {
     uint32_t mProcHeader[2];                                                // +0x04..+0x0b
     LayeredObject* mpOwner;                                                 // +0x0c
-    uint32_t OnMessage(void* win, void* msg);                               // 0x0080f9d0
+    bool OnMessage(void* win, void* msg);                                   // 0x0080f9d0
 };
 
 // Retail cSPUILayeredObject layout (src/game/include/cSPUILayeredObject.h omits the pointer at
@@ -461,7 +453,10 @@ struct LayeredObject {
     void CameraLocZoom(float* outVec3, float* outZoom);                     // 0x0080dfe0
     bool RenderBegin(int id);                                               // 0x0080e270
     LayeredObject* ctor();                                                  // 0x0080e850
-    bool RemoveModel(RetailMWModel* model);                                 // 0x0080e980
+    __forceinline bool RemoveModel(RetailMWModel* model)                    // 0x0080e980
+    {
+        return ((cSPUILayeredObject*)this)->RemoveModel((SP::cMWModel*)model);
+    }
     void dtor();                                                            // 0x0080ead0
     RetailMWModel* AddModel(RetailMWModel* model);                          // 0x0080fc50
 };
@@ -890,97 +885,107 @@ void LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
     *outZoom = sqrtf((dx * dx + dz * dz) + dy * dy) * 1.8f;
 }
 
+struct ModelColor {
+    float r, g, b;
+    ModelColor(float red, float green, float blue) : r(red), g(green), b(blue) {}
+};
+struct CopiedRect : RectT<float> {
+    CopiedRect(const RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+};
+struct PlainVector { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector;
+
+static __forceinline uint8_t ModelFlag(const RetailMWModel* model, unsigned bit) { return (uint8_t)(model->mFlags >> bit) & 1; }
+static __forceinline float RectWidth(const RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float RectHeight(const RectT<float>& r) { return r.mBottom - r.mTop; }
+static __forceinline RetailMWModel** NextModel(RetailMWModel**& it) { RetailMWModel** const old = it; ++it; return old; }
+static __forceinline cSPVector3 ScaledAxis(RwVector v, float s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static __forceinline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline void SetTransformTranslation(cSPTransform& t, cSPVector3 v)
+{
+    (PlainVector&)t.mTranslation = (const PlainVector&)v;
+    t.mFlags |= cSPTransform::kHasTranslation;
+    ++t.mModificationCount;
+}
+
 // @ 0x0080e270
 bool LayeredObject::RenderBegin(int id)
 {
-    if (!mpWindow) return false;
+    const EA::AutoRefCount<EA::UTFWin::IWindow>& window = (const EA::AutoRefCount<EA::UTFWin::IWindow>&)mpWindow;
+    if (window.get() == 0) return false;
     if (GetLayerId() != id) return false;
     RetailMWModel** it = mModels.mpBegin;
-    RetailMWModel** end = mModels.mpEnd;
+    RetailMWModel** const end = mModels.mpEnd;
     if (it == end) return false;
-    if (!WalkAll((UIWindowInterface *)mpWindow)) return false;
+    if (!WalkAll((UIWindowInterface*)window.get())) return false;
 
-    float cb = 0.0f, cg = 0.0f, cr = 0.0f, ca = 0.0f;
-    if (mbApplyWindowColor) {
-        uint32_t c = mpWindow->GetShadeColor();
-        const float k = 0.0039215689f;
-        cb = ((c >> 16) & 0xff) * k;
-        cg = ((c >> 8) & 0xff) * k;
-        cr = (c & 0xff) * k;
-        ca = (c >> 24) * k;
+    {
+        // Set and read only while mbApplyWindowColor is on; retail leaves them unset otherwise.
+        float red, green, blue, alpha;
+        if (mbApplyWindowColor) {
+            const uint32_t color = window->GetShadeColor();
+            alpha = (int)(color >> 24) * (1.0f / 255.0f);
+            red = (uint8_t)(color >> 16) * (1.0f / 255.0f);
+            green = (uint8_t)(color >> 8) * (1.0f / 255.0f);
+            blue = (uint8_t)color * (1.0f / 255.0f);
+        }
+
+        do {
+            RetailMWModel* const model = *NextModel(it);
+            const uint32_t group = SP::ModelManager()->GetModelGroup(0x32fab27, 0);
+            if (group < 64)
+                model->mGroups[group >> 5] |= 1u << (group & 0x1f);
+            if (mbApplyWindowColor) {
+                if (const bool visible = ModelFlag(model, 1)) {
+                    *(ModelColor*)&model->mColorB = ModelColor(red, green, blue);
+                    model->mColorA = alpha;
+                }
+            }
+        } while (it != end);
     }
 
-    for (; it != end; ++it) {
-        RetailMWModel* obj = *it;
-        uint32_t idx = SP::ModelManager()->GetModelGroup(0x32fab27, 0);
-        if (idx < 0x40) {
-            obj->mGroups[idx >> 5] |= 1u << (idx & 0x1f);
+    if (mbAutoUpdate || mbOnlyUpdateViewport) {
+        bool changed;
+        {
+            const CopiedRect rect(window->GetPhysicalArea());
+            const EA::Point2DT<float>& topLeft = window->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+            const EA::Point2DT<float>& bottomRight = window->WindowToScreen(EA::Point2DT<float>(RectWidth(rect), RectHeight(rect)));
+
+            changed = (char)PointsDiffer((float*)&topLeft, &mLastRect.mLeft) || (char)PointsDiffer((float*)&bottomRight, &mLastRect.mRight);
+            *(EA::Point2DT<float>*)&mLastRect.mLeft = topLeft;
+            *(EA::Point2DT<float>*)&mLastRect.mRight = bottomRight;
         }
-        if (mbApplyWindowColor) {
-            if (obj->mFlags & 2) {
-                obj->mColorB = cb;
-                obj->mColorG = cg;
-                obj->mColorR = cr;
-                obj->mColorA = ca;
+        if (mLastRect.mLeft >= mLastRect.mRight || mLastRect.mTop >= mLastRect.mBottom)
+            return false;
+
+        RectT<float> screen;
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&screen);
+        if (mLastRect.mRight < 0.0f || mLastRect.mBottom < 0.0f || mLastRect.mLeft > screen.mRight - screen.mLeft
+            || mLastRect.mTop > screen.mBottom - screen.mTop)
+            return false;
+
+        if (changed) {
+            const float width = mLastRect.mRight - mLastRect.mLeft;
+            const float height = mLastRect.mBottom - mLastRect.mTop;
+            const int w = SseRoundToInt(width);
+            const int h = SseRoundToInt(height);
+            mpViewer->SetViewport(SseRoundToInt(mLastRect.mLeft), SseRoundToInt(mLastRect.mTop), SseRoundToInt(width), SseRoundToInt(height));
+            mpViewer->SetAspectRatio((float)w / (float)h);
+            if (!mbOnlyUpdateViewport) {
+                mpViewer->SetViewAngleY(50.0f);
+                mpViewer->SetNearClip(0.01f);
+
+                float zoom;
+                cSPVector3 location;
+                CameraLocZoom(&location.x, &zoom);
+                cSPTransform transform;
+                mpViewer->GetTransform(&transform);
+                location = Difference(location, ScaledAxis(transform.mRotation.yAxis, zoom));
+                SetTransformTranslation(transform, location);
+                mpViewer->SetBasisPtr(&transform);
             }
         }
     }
-
-    if (!mbAutoUpdate && !mbOnlyUpdateViewport) return true;
-
-    const RectT<float>* wr = mpWindow->GetPhysicalArea();
-    float rx0 = wr->mLeft, ry0 = wr->mTop, rx1 = wr->mRight, ry1 = wr->mBottom;
-
-    Vec2f p0, p1;
-    mpWindow->WindowToScreen(&p0, Vec2f(0.0f, 0.0f));
-    mpWindow->WindowToScreen(&p1, Vec2f(rx1 - rx0, ry1 - ry0));
-
-    bool changed = PointsDiffer(&p0.x, &mLastRect.mLeft) != 0
-                || PointsDiffer(&p1.x, &mLastRect.mRight) != 0;
-
-    mLastRect.mLeft = p0.x;
-    mLastRect.mTop = p0.y;
-    mLastRect.mRight = p1.x;
-    mLastRect.mBottom = p1.y;
-    if (mLastRect.mLeft >= mLastRect.mRight) return false;
-    if (mLastRect.mTop >= mLastRect.mBottom) return false;
-
-    RectT<float> vp;
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&vp);
-    if (0.0f > mLastRect.mRight) return false;
-    if (0.0f > mLastRect.mBottom) return false;
-    if (mLastRect.mLeft > vp.mRight - vp.mLeft) return false;
-    if (mLastRect.mTop > vp.mBottom - vp.mTop) return false;
-
-    if (!changed) return true;
-
-    int iw = mLastRect.mRight - mLastRect.mLeft;
-    int ih = mLastRect.mBottom - mLastRect.mTop;
-    int ix = mLastRect.mLeft;
-    int iy = mLastRect.mTop;
-
-    ViewerSetViewport(mpViewer, 0, ix, iy, iw, ih);
-    float fw = iw;
-    float fh = ih;
-    ViewerSetAspect(mpViewer, 0, fw / fh);
-    if (mbOnlyUpdateViewport) return true;
-
-    ViewerSetFov(mpViewer, 0, 50.0f);
-    ViewerSetNearFar(mpViewer, 0, 0.01f);
-
-    float camPos[3];
-    float zoom;
-    CameraLocZoom(camPos, &zoom);
-
-    cSPTransform cs;
-    TransformInit(&cs);
-    ViewerSnapshot(mpViewer, 0, &cs);
-    cs.mFlags |= 4;
-    ++cs.mModificationCount;
-    cs.mTranslation.x = camPos[0] - zoom * cs.mRotation.yAxis.x;
-    cs.mTranslation.y = camPos[1] - zoom * cs.mRotation.yAxis.y;
-    cs.mTranslation.z = camPos[2] - zoom * cs.mRotation.yAxis.z;
-    ViewerSubmit(mpViewer, 0, &cs);
     return true;
 }
 
@@ -1036,12 +1041,11 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
 // The layered object as a real class: a counted base, members that construct themselves (a vector, the model
 // transform, the last rectangle), a viewer made in the constructor and a counted pointer to its window procedure.
 struct LayerVec3Data_0080e850 { float x, y, z; };
-extern LayerVec3Data_0080e850 gLayerOrigin_0080e850;        // 0x0164cd08
-struct LayerMatrix_0080e850 {
-    float m[9];
-    LayerMatrix_0080e850(const LayerMatrix_0080e850& other);   // 0x0041cb40
+LayerVec3Data_0080e850 gLayerOrigin = { 0.0f, 0.0f, 0.0f };        // 0x0164cd08
+struct LayerMatrix_0080e850 : rw::math::fpu::Matrix33Template<float, 0> {
+    __forceinline LayerMatrix_0080e850(const LayerMatrix_0080e850& other) { Assign(other); }   // 0x0041cb40
 };
-extern LayerMatrix_0080e850 gLayerIdentity_0080e850;       // 0x0164ce30
+extern LayerMatrix_0080e850 gLayerIdentity;       // 0x0164ce30
 struct LayerVec3_0080e850 {
     float x, y, z;
     LayerVec3_0080e850(const LayerVec3Data_0080e850& v) : x(v.x), y(v.y), z(v.z) {}
@@ -1052,7 +1056,8 @@ struct LayerTransform_0080e850 {            // 0x38 bytes
     LayerVec3_0080e850 mOffset;
     float mScale;
     LayerMatrix_0080e850 mRotation;
-    LayerTransform_0080e850() : mModCount(0), mFlags(0), mOffset(gLayerOrigin_0080e850), mScale(1.0f), mRotation(gLayerIdentity_0080e850) {}
+    __forceinline void MakeIdentity() { mRotation = gLayerIdentity; mScale = 1.0f; reinterpret_cast<LayerVec3Data_0080e850&>(mOffset) = gLayerOrigin; mFlags = 0; mModCount = 0; }
+    LayerTransform_0080e850() : mModCount(0), mFlags(0), mOffset(gLayerOrigin), mScale(1.0f), mRotation(gLayerIdentity) {}
 };
 struct LayerPoint_0080e850 {
     float x, y;
@@ -1132,7 +1137,7 @@ struct LayeredObject_0080e850 : LayerRefCount_0080e850 {
 };
 
 // @ 0x0080e850
-LayeredObject_0080e850::LayeredObject_0080e850()
+__declspec(noinline) LayeredObject_0080e850::LayeredObject_0080e850()
     : mpViewer(0), mpWindow(0), mpExtra28(0),
       mbAttached(false), mbAutoUpdate(false), mbOnlyUpdateViewport(false), mbRenderModel(false), mbApplyWindowColor(true)
 {
@@ -1144,26 +1149,28 @@ LayeredObject_0080e850::LayeredObject_0080e850()
 }
 
 // @ 0x0080e980
-bool LayeredObject::RemoveModel(RetailMWModel* param)
+__declspec(noinline) bool cSPUILayeredObject::RemoveModel(SP::cMWModel* model)
 {
+    RetailMWModel* const param = (RetailMWModel*)model;
+    LayeredObject* const self = (LayeredObject*)this;
     uint32_t i = 0;
-    uint32_t n = mModels.mpEnd - mModels.mpBegin;
+    uint32_t n = self->mModels.mpEnd - self->mModels.mpBegin;
     _ReadWriteBarrier();
     for (; i < n; ++i) {
-        if (mModels.mpBegin[i] == param) {
+        if (self->mModels.mpBegin[i] == param) {
             param->mpWorld->RemoveModel(param, false);
-            RetailMWModel** slot = &mModels.mpBegin[i];
-            RetailMWModel* last = mModels.mpEnd[-1];
+            RetailMWModel** slot = &self->mModels.mpBegin[i];
+            RetailMWModel* last = self->mModels.mpEnd[-1];
             RetailMWModel* old = *slot;
             if (last != old) {
                 if (last) last->mRefCount += 1;
                 *slot = last;
                 if (old) old->Release();
             }
-            mModels.mpEnd -= 1;
-            RetailMWModel* tail = mModels.mpEnd[0];
+            self->mModels.mpEnd -= 1;
+            RetailMWModel* tail = self->mModels.mpEnd[0];
             if (tail) tail->Release();
-            mLastRect.mRight = 0.0f;
+            self->mLastRect.mRight = 0.0f;
             return true;
         }
     }
@@ -1231,12 +1238,12 @@ void LayeredObject::dtor()
         } while (t1012 != *(int*)(t1004_r + 4));
     }
     t1013 = *(int*)(t1002 + 8);
-    ViewerShutdown((cViewer*)t1013);
+    ((cViewer*)t1013)->Shutdown();
     t1019 = *(int*)(t1002 + 8);
     t1020 = 0;
     if (t1019 != t1020) {
         t1021 = t1019;
-        ViewerDtor((cViewer*)t1021);
+        ((cViewer*)t1021)->~cViewer();
         operator delete[]((void*)t1019);
     }
     t1028 = *(int*)(t1002 + 12);
@@ -1297,7 +1304,7 @@ CustomRenderer* CustomRenderer::ctor()
     mpEnd = inl;
     mpBegin = inl;
     mpCap = inl + 5;
-    ViewerCtor(&mViewer);
+    mViewer.SP::cViewer::cViewer();
     mbAutoViewport = 0;
     mViewer.Init(false);
     memset(mViewports, 0, sizeof(mViewports));
@@ -1309,8 +1316,8 @@ CustomRenderer* CustomRenderer::VectorDtor(uint8_t flags)
 {
     mVtbl0 = sVtblCustomRenderer0;
     mVtbl1Ptr = sVtblCustomRenderer1;
-    ViewerShutdown(&mViewer);
-    ViewerDtor(&mViewer);
+    mViewer.Shutdown();
+    mViewer.~cViewer();
     Destroy();
     mVtbl1Ptr = sVtblRefCountBase;
     mVtbl0 = sVtblRendererBase;
@@ -1329,8 +1336,8 @@ void CustomRenderer::ScalarDtor()
     if (mpLightingWorld) mpLightingWorld->Release();
     mVtbl0 = sVtblCustomRenderer0;
     mVtbl1Ptr = sVtblCustomRenderer1;
-    ViewerShutdown(&mViewer);
-    ViewerDtor(&mViewer);
+    mViewer.Shutdown();
+    mViewer.~cViewer();
     Destroy();
     mVtbl1Ptr = sVtblRefCountBase;
     mVtbl0 = sVtblRendererBase;
@@ -1345,7 +1352,7 @@ extern "C" int __cdecl FUN_0080ed50(void)
     int t1006;
     int t1010;
     int t1012;
-    t1002 = (int)operator new[]((unsigned int)((int)612), (const char*)g_allocName_13f6b3c, (int)0, (unsigned int)0, (const char*)0, (int)0);
+    t1002 = (int)operator new[]((unsigned int)((int)612), (const char*)kAllocNameUI, (int)0, (unsigned int)0, (const char*)0, (int)0);
     t1005 = (int)(t1002);
     if (t1005 != (int)0) {
         t1006 = (int)(hs_bind(t1005));
@@ -1394,7 +1401,7 @@ cSPUILayerManager* cSPUILayerManager::VectorDtor(uint8_t flags)
 {
     mVtbl0 = sVtblLayerManager0;
     mVtbl1 = sVtblLayerManager1;
-    DestroyFixedLayerVec(&mLayerInfos);
+    ((FixedPtrVec*)&mLayerInfos)->Free();
     if (mpModelWorld) mpModelWorld->Release();
     DestroyObjectVec(&mRemovedObjects);
     DestroyObjectVec(&mObjects);
@@ -1403,60 +1410,216 @@ cSPUILayerManager* cSPUILayerManager::VectorDtor(uint8_t flags)
     if (flags & 1) operator delete[](this);
     return this;
 }
+struct IRefObject;
+IRefObject ** CopyRefPtrRange(IRefObject **, IRefObject **, IRefObject **);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct Elem12;
+Elem12 * MoveBackward12(Elem12 *, Elem12 *, Elem12 *);
+struct LayerEntry;
+LayerEntry * CopyLayerEntryRange(LayerEntry *, LayerEntry *, LayerEntry *);
 
+struct il2c_vc0_s0080efe0 {
+    virtual void s0();
+};
+struct il2c_vc1_s0080efe0 {
+    virtual void s0();
+};
+struct il2c_vc2_s0080efe0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0080efe0 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" void __cdecl FUN_0080dec0(...);
+extern "C" void __cdecl FUN_00ac97a0(...);
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_0080efe0 {
+    __forceinline void f_s0080efe0() {
+        int t1073;
+        t1073 = (int)(*(int*)((char*)this));
+        if (t1073 != (int)0) {
+            if (t1073 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1073);
+            }
+        }
+    }
+};
 // @ 0x0080efe0
 void RefPtrVec::Insert1(IRefObject** pos, IRefObject** val)
 {
-    if (mpEnd != mpCap) {
-        IRefObject** end = mpEnd;
-        IRefObject** src = val;
-        if (mpBegin <= pos && pos < end) src = pos + 1;
-        if (end) {
-            IRefObject* obj = end[-1];
-            *end = obj;
-            if (obj) obj->AddRef();
+    int t1078, t1077;
+    int t1004 = (int)this;
+    int t1005 = *(int*)((char*)t1004 + 4);
+    if (t1005 != *(int*)((char*)t1004 + 8)) {
+        int t1009 = (int)val;
+        if ((unsigned int)val >= (unsigned int)pos) {
+            if ((unsigned int)val < t1005) {
+                t1009 = (int)val + 4;
+            }
         }
-        for (IRefObject** p = end - 1; p > pos; --p) p[0] = p[-1];
-        IRefObject* nextVal = *src;
-        IRefObject* oldVal = *pos;
-        if (nextVal != oldVal) {
-            if (nextVal) nextVal->AddRef();
-            *pos = nextVal;
-            if (oldVal) oldVal->Release();
+        if (t1005 != 0) {
+            int t1010 = *(int*)((char*)t1005 - 4);
+            *(int*)t1005 = t1010;
+            if (t1010 != 0) {
+                ((il2c_vc0_s0080efe0*)t1010)->s0();
+            }
         }
-        mpEnd += 1;
+        int t1016 = *(int*)((char*)t1004 + 4);
+        FUN_00ac97a0(pos, (unsigned int)(t1016 + (-4)), t1016);
+        int t1021 = *(int*)t1009;
+        int t1022 = *(int*)(char*)pos;
+        if (t1021 != t1022) {
+            if (t1021 != 0) {
+                ((il2c_vc1_s0080efe0*)t1021)->s0();
+            }
+            *(int*)(char*)pos = t1021;
+            if (t1022 != 0) {
+                ((il2c_vc2_s0080efe0*)t1022)->s1();
+            }
+        }
+        *(int*)((char*)t1004 + 4) += 4;
         return;
     }
-    uint32_t n = mpEnd - mpBegin;
-    uint32_t nc = n ? n * 2 : 1;
-    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, g_allocName_13f6b3c, 0, 0, 0, 0)) : 0;
-    mpBegin = mem;
-    mpEnd = mpBegin;
-    mpCap = mem + nc;
+    int t1040 = (t1005 - *(int*)t1004) >> 2;
+    if ((unsigned int)t1040 > 0) {
+        t1078 = t1040 + t1040;
+    } else {
+        t1078 = 1;
+    }
+    if (t1078 != 0) {
+        int t1042 = t1078 + t1078;
+        int t1043 = t1042 + t1042;
+        t1077 = (int)operator new[]((unsigned int)t1043, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1077 = 0;
+    }
+    int t1049 = *(int*)t1004;
+    int t1054 = (int)CopyRefPtrRange((IRefObject **)t1049, (IRefObject **)pos, (IRefObject **)t1077);
+    FUN_0080dec0(t1049, pos, t1077);
+    if (t1054 != 0) {
+        int t1059 = *(int*)(char*)val;
+        *(int*)t1054 = t1059;
+        if (t1059 != 0) {
+            ((il2c_vc3_s0080efe0*)t1059)->s0();
+        }
+    }
+    int t1066 = t1054 + 4;
+    int t1065 = *(int*)((char*)t1004 + 4);
+    int t1079 = (int)CopyRefPtrRange((IRefObject **)pos, (IRefObject **)t1065, (IRefObject **)t1066);
+    FUN_0080dec0(pos, t1065, t1066);
+    ((il2c_m1_0080efe0*)t1004)->f_s0080efe0();
+    *(int*)t1004 = t1077;
+    *(int*)((char*)t1004 + 4) = t1079;
+    *(int*)((char*)t1004 + 8) = (t1077 + (t1078 * 4));
 }
 
+struct il2c_vc0_s0080f140 {
+    virtual void s0();
+};
+struct il2c_vc1_s0080f140 {
+    virtual void s0();
+};
+struct il2c_vc2_s0080f140 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0080f140 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" void __cdecl FUN_00760b10(...);
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_0080f140 {
+    __forceinline void f_s0080f140() {
+        int t1088;
+        t1088 = (int)(*(int*)((char*)this));
+        if (t1088 != (int)0) {
+            if (t1088 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1088);
+            }
+        }
+    }
+};
 // @ 0x0080f140
 void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
 {
-    if (mpEnd != mpCap) {
-        LayerEntry* end = mpEnd;
-        LayerEntry* src = val;
-        if (mpBegin <= pos && pos < end) src = pos + 1;
-        if (end) {
-            SP::cILayer* obj = end[-1].mpObj;
-            end->mpObj = obj;
-            if (obj) obj->AddRef();
-            end->mParamA = end[-1].mParamA;
-            end->mParamB = end[-1].mParamB;
+    int t1093, t1094;
+    int t1004 = (int)this;
+    int t1006 = *(int*)((char*)t1004 + 4);
+    if (t1006 != *(int*)((char*)t1004 + 8)) {
+        int pa8 = (int)val;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1006) {
+                pa8 = (int)(pa8 + 12);
+            }
         }
-        (void)src;
-        mpEnd += 1;
+        if (t1006 != 0) {
+            char* il2c_t0 = (char*)t1006 - 12;
+            int t1010 = *(int*)il2c_t0;
+            *(int*)t1006 = t1010;
+            if (t1010 != 0) {
+                ((il2c_vc0_s0080f140*)t1010)->s0();
+            }
+            *(int*)((char*)t1006 + 4) = (int)(((int)(*(int*)(il2c_t0 + 4))));
+            char* op1 = il2c_t0 + 8;
+            *(int*)((char*)t1006 + 8) = (int)(((int)(*(int*)op1)));
+        }
+        int t1018 = *(int*)((char*)t1004 + 4);
+        MoveBackward12((Elem12 *)pos, (Elem12 *)(t1018 + (-12)), (Elem12 *)t1018);
+        int t1024 = *(int*)pa8;
+        int t1025 = *(int*)(char*)pos;
+        if (t1024 != t1025) {
+            if (t1024 != 0) {
+                ((il2c_vc1_s0080f140*)t1024)->s0();
+            }
+            *(int*)(char*)pos = t1024;
+            if (t1025 != 0) {
+                ((il2c_vc2_s0080f140*)t1025)->s1();
+            }
+        }
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)t1004 + 4) += 12;
         return;
     }
-    uint32_t n = mpEnd - mpBegin;
-    uint32_t nc = n ? n * 2 : 1;
-    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), g_allocName_13f6b3c, 0, 0, 0, 0) : 0;
-    (void)mem;
+    int t1052 = (t1006 - *(int*)t1004) / 12;
+    if (t1052 != 0) {
+        t1093 = t1052 + t1052;
+    } else {
+        t1093 = 1;
+    }
+    if (t1093 != 0) {
+        int t1054 = t1093 + (t1093 * 2);
+        int t1055 = t1054 + t1054;
+        int t1056 = t1055 + t1055;
+        t1094 = (int)operator new[]((unsigned int)t1056, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1094 = 0;
+    }
+    int t1062 = *(int*)t1004;
+    int t1067 = (int)CopyLayerEntryRange((LayerEntry *)t1062, (LayerEntry *)pos, (LayerEntry *)t1094);
+    FUN_00760b10(t1062, pos, t1094);
+    if (t1067 != 0) {
+        int t1072 = *(int*)(char*)val;
+        *(int*)t1067 = t1072;
+        if (t1072 != 0) {
+            ((il2c_vc3_s0080f140*)t1072)->s0();
+        }
+        *(int*)((char*)t1067 + 4) = (int)(((int)(*(int*)((char*)val + 4))));
+        *(int*)((char*)t1067 + 8) = (int)(((int)(*(int*)((char*)val + 8))));
+    }
+    int t1081 = t1067 + 12;
+    int t1080 = *(int*)((char*)t1004 + 4);
+    int t1092 = (int)CopyLayerEntryRange((LayerEntry *)pos, (LayerEntry *)t1080, (LayerEntry *)t1081);
+    FUN_00760b10(pos, t1080, t1081);
+    ((il2c_m1_0080f140*)t1004)->f_s0080f140();
+    *(int*)t1004 = t1094;
+    *(int*)((char*)t1004 + 4) = t1092;
+    *(int*)((char*)t1004 + 8) = (int)(((int)(t1094 + ((t1093 + (t1093 * 2)) * 4))));
 }
 
 // @ 0x0080f2e0
@@ -1531,10 +1694,156 @@ void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsW
     }
 }
 
+namespace SP { extern "C" void* Renderer_0067dd50(); }   // 0x0067dd50, SPEngine/SPAccessor.cpp
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" unsigned char g_01417e34[];
+struct IRc_s0080f530 {
+    virtual void s0() throw(); virtual void s1() throw();
+};
+struct RcPtr_s0080f530 {
+    int p;
+    __forceinline RcPtr_s0080f530() : p(0) {}
+    __forceinline RcPtr_s0080f530(int q) : p(q) { if (p) ((IRc_s0080f530*)p)->s0(); }
+    __forceinline RcPtr_s0080f530(const RcPtr_s0080f530& o) : p(o.p) { if (p) ((IRc_s0080f530*)p)->s0(); }
+    __forceinline ~RcPtr_s0080f530() { if (p) ((IRc_s0080f530*)p)->s1(); }
+    __forceinline RcPtr_s0080f530& operator=(int q) { if (q != p) { int old = p; if (q) ((IRc_s0080f530*)q)->s0(); p = q; if (old) ((IRc_s0080f530*)old)->s1(); } return *this; }
+    __forceinline RcPtr_s0080f530& operator=(const RcPtr_s0080f530& o) { if (o.p != p) { int old = p; int q = o.p; if (q) ((IRc_s0080f530*)q)->s0(); p = q; if (old) ((IRc_s0080f530*)old)->s1(); } return *this; }
+};
+struct View_vc0_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5(int, int, int);
+};
+struct View_vc3_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual int s6(int, int, int, int, int);
+};
+struct Member_s0080f530 { void m(unsigned int); };
+typedef void (Member_s0080f530::*MemberFn_s0080f530)(unsigned int);
+struct View_vc8_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int, int);
+};
+struct View_vc9_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76();
+    virtual void s77(int);
+};
+struct View_vc10_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
+struct View_vc11_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70();
+    virtual void s71(int, int, int);
+};
+
+
+struct S1_s0080f530 {
+    int f_0;
+};
+struct S2_s0080f530 {
+    char pad_0[12];
+    int f_c;
+    int f_10;
+    int f_14;
+    char pad_18[28];
+    unsigned char f_34;
+    char pad_35[7];
+    RcPtr_s0080f530 f_3c;
+    char pad_40[4];
+    int f_44;
+};
+struct S3_s0080f530 {
+    char pad_0[4];
+    int f_4;
+    int f_8;
+};
+struct S4_s0080f530 {
+    virtual void v0();
+    virtual void v1();
+};
+struct S6_s0080f530 {
+    S4_s0080f530* f_0;
+};
 // @ 0x0080f530
-void __fastcall LayerManager_Init_partial(void* self, void* a)
+bool __fastcall LayerManager_Init(S2_s0080f530* self)
 {
-    (void)self; (void)a;
+    int t1028;
+    int t1036;
+    int t1041;
+    if (self->f_34 == 0) {
+        int buf1[4];
+        int buf2[2];
+        self->f_34 = 1;
+        self->f_3c = ((View_vc0_s0080f530*)(int)SP::ModelManager())->s5(53455624, (int)g_01417e34, 0);
+        t1028 = (int)SP::LightingManager();
+        t1036 = *(int*)*(int*)&self->f_3c + 320;
+        t1041 = *(int*)&self->f_3c;
+        (((Member_s0080f530*)(t1041))->*(*(MemberFn_s0080f530*)&(*(int*)((char*)(t1036)))))((unsigned int)(((int)((View_vc3_s0080f530*)(((int)(t1028))))->s6((int)((int)77895657), (int)((int)0), (int)((int)(-1823631520)), (int)((int)0), (int)((int)1)))));
+        *&buf2[1] = 15;
+        do {
+            S1_s0080f530* obj1 = (S1_s0080f530*)self->f_44;
+            S3_s0080f530* obj2 = (S3_s0080f530*)((int)self + 64);
+            *&buf2[0] = 0;
+            if ((unsigned int)(int)obj1 < (unsigned int)obj2->f_8) {
+                obj2->f_4 = (int)obj1 + 4;
+                if (obj1 != 0) {
+                    obj1->f_0 = 0;
+                }
+            } else {
+                ((RefPtrVec*)obj2)->Insert1((IRefObject**)obj1, (IRefObject**)&buf2);
+                S4_s0080f530* obj3 = (S4_s0080f530*)*&buf2[0];
+                if (obj3 != 0) {
+                    obj3->v1();
+                }
+            }
+            S6_s0080f530* obj4 = (S6_s0080f530*)(self->f_44 - 4);
+            S4_s0080f530* obj5 = (S4_s0080f530*)*(int*)&self->f_3c;
+            S4_s0080f530* obj6 = obj4->f_0;
+            if (obj5 != obj6) {
+                if (obj5 != 0) {
+                    obj5->v0();
+                }
+                obj4->f_0 = obj5;
+                if (obj6 != 0) {
+                    obj6->v1();
+                }
+            }
+            *&buf2[1] = *&buf2[1] - 1;
+        } while (*&buf2[1] != 0);
+        int n1 = self->f_14 - self->f_c;
+        int n2 = 0;
+        if ((unsigned int)(n1 >> 2) < 32) {
+            int r1 = (int)operator new[](128, (const char*)g_013f6b3c, n2, n2, (const char*)g_013ebb38, 209);
+            int n3 = self->f_c;
+            memcpy((void*)(unsigned int)r1, (void*)(unsigned int)n3, (unsigned int)(self->f_10 - n3));
+            int n4 = self->f_c;
+            if (n4 != n2) {
+                if (*(int*)((char*)n4 - 4) != n2) {
+                    operator delete[]((void*)n4);
+                }
+            }
+            int n5 = self->f_10 - self->f_c;
+            self->f_c = r1;
+            int n6 = (n5 >> 2) * 4;
+            int n7 = r1 - -128;
+            self->f_10 = r1 + n6;
+            self->f_14 = n7;
+        }
+        ((View_vc8_s0080f530*)(int)SP::Renderer_0067dd50())->s19((int)self, 30, n2);
+        ((View_vc9_s0080f530*)*(int*)&self->f_3c)->s77(1);
+        *&buf1[0] = n2;
+        *&buf1[1] = n2;
+        *&buf1[2] = n2;
+        *&buf1[3] = n2;
+        int r2 = ((View_vc10_s0080f530*)(int)SP::ModelManager())->s10(53455655, n2);
+        if ((unsigned int)r2 < 64) {
+            ((S1_s0080f530*)((int)&buf1 + (int)((unsigned int)r2 >> 5) * 4))->f_0 |= 1 << (r2 & 31);
+        }
+        int n8 = *(int*)&self->f_3c;
+        ((View_vc11_s0080f530*)*(int*)&self->f_3c)->s71((int)&buf1, (int)&buf1[2], n2);
+    }
+    return true;
 }
 
 void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
@@ -1542,9 +1851,6 @@ struct CountedObject_0080f730 {
     virtual ~CountedObject_0080f730();
     virtual void AddRef();           // +0x04
     virtual void Release();          // +0x08
-};
-struct NewLayeredObject_0080f730 : LayeredObject {
-    NewLayeredObject_0080f730();   // 0x0080e850
 };
 struct LayeredRef_0080f730 {
     LayeredObject* mpObject;
@@ -1588,7 +1894,7 @@ static inline LayeredRefVector_0080f730& LayeredRefs_0080f730(LayeredObjectVec& 
 // @ 0x0080f730
 cSPUILayeredObject* cSPUILayerManager::CreateObject()
 {
-    LayeredObject* const object = new ("UI/cSPUILayeredObject", 0, 0, 0, 0) NewLayeredObject_0080f730;
+    LayeredObject* const object = (LayeredObject*)new ("UI/cSPUILayeredObject", 0, 0, 0, 0) LayeredObject_0080e850;
     LayeredRef_0080f730 ref(object);
     ((LayeredRefVector_0080f730*)&mObjects)->push_back(ref);
     return (cSPUILayeredObject*)object;
@@ -1629,7 +1935,7 @@ void cSPUILayerManager::DrawLayer(unsigned int a, unsigned int b, const cViewer*
 {
     EA::UTFWin::WindowMgr* mgr = GetManager_00957f30();
     if (!mgr) return;
-    cDirectPropertyList* props = sAppProperties;
+    cDirectPropertyList* props = SP::sAppProperties;
     if (props) {
         if (props->mDirectProps[2] == 0) return;
     }
@@ -1651,17 +1957,15 @@ void cSPUILayerManager::DrawLayer(unsigned int a, unsigned int b, const cViewer*
 }
 
 // @ 0x0080f9d0
-uint32_t ObjectWinProc::OnMessage(void* win, void* msg)
+bool ObjectWinProc::OnMessage(void* win, void* msg)
 {
     WinMsgHeader* header = static_cast<WinMsgHeader*>(msg);
     if (header->mType == 0x12) {
         LayeredObject* obj = mpOwner;
-        if (obj && obj->mpWindow == win && obj->mbAttached) {
-            cSPUILayerManager* lm = Canvas_0067cad0();
-            lm->RemoveObject(obj);
-        }
+        if (obj->mpWindow == win && obj->mbAttached)
+            Canvas_0067cad0()->RemoveObject(obj);
     }
-    return 0;
+    return false;
 }
 
 // @ 0x0080fa00
@@ -1699,35 +2003,62 @@ bool cSPUILayerManager::Shutdown()
     return true;
 }
 
+struct ModelRef_0080fac0 : EA::AutoRefCount<RetailMWModel> {
+    ModelRef_0080fac0(RetailMWModel* model) : EA::AutoRefCount<RetailMWModel>(model) {}
+    static void* operator new(unsigned int, void* place) throw() { return place; }
+};
+
+// A model in the slot vector's order: counted when it is appended in place, by the helper otherwise.
+static __forceinline void PushModel_0080fac0(ModelPtrVec& models, const ModelRef_0080fac0& model)
+{
+    if (models.mpEnd < models.mpCap)
+        new (static_cast<void*>(models.mpEnd++)) ModelRef_0080fac0(model);
+    else
+        models.DoInsertValue(models.mpEnd, const_cast<RetailMWModel**>(&model.mpObject));
+}
+
+// The model world of a UI layer.
+static __forceinline SP::cIModelWorld*& LayerModelWorld_0080fac0(cSPUILayerManager* manager, unsigned int layerId)
+{
+    SP::cIModelWorld** worlds = reinterpret_cast<SP::cIModelWorld**>(manager->mLayerInfos.mpBegin);
+    return layerId < 15 ? worlds[layerId] : *static_cast<SP::cIModelWorld**>(0);
+}
+
+static __forceinline unsigned int WindowLayerId_0080fac0(void* window)
+{
+    if (window) {
+        Canvas_0067cad0();
+        LayerShiftRecord query;
+        query.mValue = 10000;
+        query.mLimit = -10000;
+        query.mFlag = 0;
+        VisitWindowTreeDepthFirst(window, FUN_0080d6d0, &query);
+        return query.mValue;
+    }
+    return 0;
+}
+
 // @ 0x0080fac0
 SP::cMWModel* cSPUILayeredObject::AddModel(unsigned int instanceID, unsigned int groupID,
                                            SP::cMWModel* (__cdecl* pCreateModel)(unsigned int, unsigned int, SP::cIModelWorld*))
 {
-    cSPUILayerManager* lm = Canvas_0067cad0();
-    SP::cIModelWorld** picked;
-    if (mpWindow) {
-        uint32_t local = 0x2710;
-        uint32_t local2 = 0xffffd8f0;
-        uint8_t local3 = 0;
-        (void)local2;
-        Canvas_0067cad0();
-        VisitWindowTreeDepthFirst(mpWindow, FUN_0080d6d0, &local3);
-        if (local < 0xf)
-            picked = static_cast<SP::cIModelWorld**>(static_cast<void*>(lm->mLayerInfos.mpBegin + local));
-        else
-            picked = 0;
-    } else {
-        picked = static_cast<SP::cIModelWorld**>(static_cast<void*>(lm->mLayerInfos.mpBegin));
+    LayeredObject* const self = reinterpret_cast<LayeredObject*>(this);
+    cSPUILayerManager* const manager = Canvas_0067cad0();
+    SP::cIModelWorld*& worldSlot = LayerModelWorld_0080fac0(manager, WindowLayerId_0080fac0(self->mpWindow));
+    if (!pCreateModel)
+        pCreateModel = reinterpret_cast<SP::cMWModel* (__cdecl*)(unsigned int, unsigned int, SP::cIModelWorld*)>(CreateModelInWorld);
+    SP::cIModelWorld* const world = worldSlot;
+    ModelRef_0080fac0 model(reinterpret_cast<RetailMWModel*>(pCreateModel(instanceID, groupID, world)));
+    if (model) {
+        reinterpret_cast<LayerTransform_0080e850&>(model->mTransformFlags).MakeIdentity();
+        uint32_t group = SP::ModelManager()->GetModelGroup(0x032fab27, 0);
+        if (group < 0x40)
+            model->mGroups[group >> 5] &= ~(1u << (group & 0x1f));
+        PushModel_0080fac0(self->mModels, model);
+        self->mbRenderModel = true;
+        self->mLastRect.mRight = 0.0f;
     }
-    SP::cMWModel* m;
-    if (pCreateModel)
-        m = pCreateModel(instanceID, groupID, *picked);
-    else
-        m = (*picked)->CreateModel(instanceID, groupID, 4);
-    if (!m) return m;
-    m->mRefCount++;
-    // (remaining body: transform init + vector push) -- see partial.txt
-    return m;
+    return reinterpret_cast<SP::cMWModel*>(model.get());
 }
 
 // @ 0x0080fc50

@@ -1,4 +1,14 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?Write@cSPSimulatorWalkAround@@QAEXAAVcIObjectDatabaseOStream@SP@@@Z  01015e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?FUN_01015f20@@YGPBDH@Z  01015f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?SetRescueDelay@cSPSimulatorWalkAround@@QAEXM@Z  01015f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?ResetState@cSPSimulatorWalkAround@@QAEXXZ  01015f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?FindPlantValue@cSPSimulatorWalkAround@@QAEHH@Z  01015fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?QueryBeamingFlag@cSPSimulatorWalkAround@@QAEEPAUPlant@@@Z  01016470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?RemoveHighLODPlant@cSPSimulatorWalkAround@@QAEXPAXD@Z  01016540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?ClearOldestPlant@cSPSimulatorWalkAround@@QAEEXZ  01016630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?ShutdownForGame@cSPSimulatorWalkAround@@QAEXXZ  010168c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?FUN_01016950@cSPSimulatorWalkAround@@QAEXXZ  01016950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?FUN_01016e50@cSPSimulatorWalkAround@@QAEXPAX0@Z  01016e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?SetHighLODPlant@cSPSimulatorWalkAround@@QAEXPAX@Z  010166c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorWalkAround.cpp  ?FUN_01016ad0@cSPSimulatorWalkAround@@QAEXXZ  01016ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

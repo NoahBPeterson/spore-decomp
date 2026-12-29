@@ -11,3 +11,4 @@
 ../src/game/UTFSpore_Win32/Arguments.cpp  ?OptionArguments@cArguments@ArgScript@EA@@QAEPBQBDPBDH@Z  00838330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Arguments.cpp  ?GatherUnprocessed@cArguments@@QAEXPAX@Z  00838350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Arguments.cpp  ??0cArgumentsEH@@QAE@H@Z  008386d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Arguments.cpp  ?SplitIntoArguments@cArguments@ArgScript@EA@@QAEXPBD@Z  008383c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

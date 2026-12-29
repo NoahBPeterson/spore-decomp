@@ -35,6 +35,7 @@ struct NodeVector {
   uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
   PathNode*& operator[](uint32_t i) { return mpBegin[i]; }
   void DoInsertValue(PathNode** pos, PathNode* const& value);
+  // @ 0x0062dee0
   void push_back(PathNode* const& value) {
     if (mpEnd < mpCapacity) {
       new (mpEnd++) PathNode*(value);

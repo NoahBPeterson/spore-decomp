@@ -1,1 +1,0 @@
-005c53c0 914  cSPPaletteCategoryUI::Init: complete; vcall register choice (eax/edx swap), 4-byte frame difference

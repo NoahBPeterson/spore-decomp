@@ -6,7 +6,7 @@
 ../src/game/RenderWare/rwarena.cpp  ??0RefixContextImpl_s011e2b30@arena@core@rw@@QAE@XZ  011e2cd0  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?Init@RefixContextImpl_s011e2b30@arena@core@rw@@QAEXPAUSizeAndAlignment_s011e2b30@234@@Z  011e2d50  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?AtomTableSingleton@@YAPAUAtomTableRoot@arena@core@rw@@XZ  011e3100  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwarena.cpp  ?GetResourceDescriptor@rwArena@arena@core@rw@@SA?AUArenaDescriptor@@IIPAXPAUArenaSectionList@234@PAUSizeAndAlignment_s011e2b30@234@@Z  011e3190  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  ?GetResourceDescriptor@rwArena@arena@core@rw@@SA?AUArenaDescriptor@@IIPAXPAUArenaSectionList@234@PAUSizeAndAlignment_s011e2b30@234@0@Z  011e3190  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?AddObject@rwArena@arena@core@rw@@QAEIPAUBaseResources_s011e2b30@234@IPBUArenaDescriptor@@@Z  011e3300  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwarena.cpp  ?UnfixStart@rwArena@arena@core@rw@@QAEIPAUArenaStream@234@I@Z  011e3350  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?UnfixNext@rwArena@arena@core@rw@@SAIPAUArenaStream@234@@Z  011e34d0  /vc71 /O2 /MD /Gy /TP
@@ -17,6 +17,37 @@
 ../src/game/RenderWare/rwarena.cpp  ?Serialize@UnfixContextImpl_s011e2b30@arena@core@rw@@QAEXPAH@Z  011e3ac0  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?ObjectToId@rwArena@arena@core@rw@@QAEHH@Z  011e3c30  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?RefixStart@rwArena@arena@core@rw@@SAIPAUArenaStream@234@P6AXPBXII@Z@Z  011e3c50  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarena.cpp  ?Data@ArenaManager@@QAEPAXXZ  011e3e70  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  ?Data@ArenaManager@@UAEPAXXZ  011e3e70  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  ?Release@rwArena@arena@core@rw@@QAEXXZ  011e40a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?rw_HashUInt@@YAIII@Z  011e4540  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?Finalize@ArenaOwner@@QAEXH@Z  011e3ed0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ??0ArenaStream@arena@core@rw@@QAE@XZ  011e2fe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  @FUN_011e2240@12  011e2240  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  _FUN_011e2560@16  011e2560  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  @FUN_011e25d0@16  011e25d0  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  @FUN_011e2630@8  011e2630  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  ?FindBaseObject@UnfixContextImpl_s011e2b30@arena@core@rw@@QAEHPAUrwArena@234@IPAI@Z  011e2500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?entry@RwFieldTableRef@@QAEHPAX@Z  011e2670  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Detach@ArenaStream@arena@core@rw@@QAEXXZ  011e2690  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?WriteDictionary@rwArena@arena@core@rw@@SAXPAU1234@PAUArenaStream@234@@Z  011e2760  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?GetExportedObjectByIndex@rwArena@arena@core@rw@@QAEHIPAUArenaExportedObject_s011e28e0@234@@Z  011e28e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Build@AtomTableRoot@arena@core@rw@@QAEPAU1234@PAUAtomTableEntry@234@I@Z  011e29c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ??$AddResourceToArena@UAdder@arena@core@rw@@@@YAIIIIPAUArenaDictState@arena@core@rw@@@Z  011e2a00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Advance@AlignInfo@@QAEIPBU1@@Z  011e20d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?rw_lookup_low@@YGHHG@Z  011e2160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?rw_something_2180@@YGXHPBD@Z  011e2180  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  _rw_FindTypeReg  011e21b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Serialize@UnfixContextImpl_s011e2b30@arena@core@rw@@QAEXPAUArenaDictEntry_s011e2b30@234@@Z  011e21e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Method@Obj2270_s011f3f20@@QAEHH@Z  011e2270  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?ExternalArenas@ArenaStream@arena@core@rw@@QAEPAUArenaSectionExternalArenas@234@XZ  011e22a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?FUN_011e22b0@ArenaStream@arena@core@rw@@QAEPAUArenaSectionSubreferences@@XZ  011e22b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?ArenaTypeRegGetType@arena@core@rw@@YAPAXH@Z  011e22c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?IdToObject@rwArena@arena@core@rw@@QAEPAXI@Z  011e2300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?DestructNext@rwArena@arena@core@rw@@SAIPAUArenaStream@234@@Z  011e2330  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Add@DescriptorList@arena@core@rw@@QAEXPBUSizeAndAlignment_s011e2b30@234@@Z  011e23b0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?AddSizeOffset@ArenaStream@arena@core@rw@@QAEII@Z  011e2470  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?AddAlignOffset@ArenaStream@arena@core@rw@@QAEXI@Z  011e24b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?EraseAt@RwHashMap@@QAEXURwHashIterator@@@Z  011e2b90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?rw_arena_Arena_Initialize@@YAPAIPAIIHIIPAH1@Z  011e3f20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?rwArenaOpen@@YAXIII@Z  011e4130  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Serialize@RefixContextImpl_s011e2b30@arena@core@rw@@QAEXPAUArenaDictEntry_s011e2b30@234@@Z  011e2e40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

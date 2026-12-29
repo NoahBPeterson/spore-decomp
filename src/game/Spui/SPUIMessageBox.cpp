@@ -7,8 +7,6 @@ extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
 extern "C" char g_1418dc4[];
 extern "C" char g_1418dd4[];
-extern "C" unsigned char g_01510d08[];  // 0x00816b90 result sentinel
-extern "C" unsigned char g_01511161[];  // 0x00816b90 result sentinel
 
 #include "SP/Accessor.h"
 #include "game/types.h"
@@ -343,7 +341,7 @@ bool CalloutMessageBox::sub816b90(int a4, void* a8)
         t1011 = (int)((il2c_vc0_s00816b90*)(t1008))->s7();
         if ((unsigned int)(t1011) < (unsigned int)84966167 || !((unsigned int)(t1011) <= (unsigned int)84966170 || t1011 == (int)(-15))) {
             t1014 = (int)(t1006);
-            *(int*)((char*)(t1006) + 48) = (int)((int)g_01510d08);
+            *(int*)((char*)(t1006) + 48) = (int)0x1510d08;
             ((CalloutMessageBox*)(t1014))->sub816990();
             t1019 = true;
             return (bool)(t1019);
@@ -356,7 +354,7 @@ bool CalloutMessageBox::sub816b90(int a4, void* a8)
                     t1007 = (int)((cSPUILayout*)(t1024))->FindWindowByID((unsigned int)((int)103911032), (unsigned int)((int)1));
                     if ((int)(a4) == t1007) {
                         t1027 = (int)(t1006);
-                        *(int*)((char*)(t1006) + 48) = (int)((int)g_01511161);
+                        *(int*)((char*)(t1006) + 48) = (int)0x1511161;
                         t1007 = (int)((CalloutMessageBox*)(t1027))->sub816990();
                     }
                 }

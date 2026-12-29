@@ -34,26 +34,36 @@ struct RefCounted
     virtual int Release();  // vtable[1]
 };
 
-// 0x24-byte index vector; data lives at +0x0c/+0x10.
-struct IntVecObj
+// Layout of the index vector allocated by CreateClustersAndEdges.
+struct IntArray_00723680 : RefCounted
 {
-    uint8_t   pad00[0x0c];
-    uint32_t* mData;             // +0x0c
-    uint32_t* mDataEnd;          // +0x10
+    void* mpRefTable;
+    int mRefCount;
+    uint32_t* mData;
+    uint32_t* mEnd;
+    uint32_t* mCapacity;
+    unsigned mAllocator[2];
+    int mReserved;
 
-    IntVecObj* ctor(int count);  // 0x723680 (thiscall: ecx = this)
+    explicit IntArray_00723680(int count);
 };
 
-// Builds a 0x10-byte EltArray descriptor over src+0x0c..src+0x10 and AddRefs src.
+struct EltArrayRet : EltArray
+{
+    ~EltArrayRet()
+    {
+        if (mRC) static_cast<RefCounted*>(mRC)->Release();
+    }
+};
+
 struct ContV
 {
-    EltArray* Make4(EltArray* out); // 0x732ff0 (thiscall: ecx = this)
+    EltArrayRet Make4();
 };
 
 int   FUN_007330d0(int, int, int*, int);
 int   FUN_0072ac10(int*);
 void  FUN_007348a0(int*);
-void* FUN_00723680(int);
 void  FUN_0072a1a0(uint32_t, int*);
 void* EAAlloc(int, const char*, int, int, const char*, int);
 void* EAAllocate(unsigned size, const char* area, int a, int b, void* alloc, int d); // 0x00F473A0
@@ -73,6 +83,12 @@ struct Rec
     uint8_t  pad14[0x44 - 0x14];
     EltSrc*  mChildBegin; // +0x44
     EltSrc*  mChildEnd;   // +0x48
+    // The fixed vector in SP::cMDSection includes space for three index arrays.
+    EltSrc*  mChildCapacity;
+    uint32_t mOverflowAllocator;
+    void*    mpPoolBegin;
+    uint32_t mReserved;
+    EltArray mInlineIndices[3];
 };
 
 // 0x14-byte description span in the vector at container+0x30.
@@ -316,22 +332,38 @@ void Vec::FUN_007353c0(Vec* other)
         EAFree(tmp.mBegin);
 }
 
+void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void operator delete(void*, const char*, int, unsigned int, const char*, int);
+
+struct IndexOwner
+{
+    IntArray_00723680* mpObject;
+
+    explicit IndexOwner(IntArray_00723680* value) : mpObject(value)
+    {
+        if (mpObject) mpObject->AddRef();
+    }
+
+    ~IndexOwner()
+    {
+        if (mpObject) mpObject->Release();
+    }
+};
+
 // @ 0x00735470
 bool FUN_00735470(void* param_1, bool param_2)
 {
     BuildCtx* ctx = (BuildCtx*)param_1;
-    int nrec = (int)(((uint8_t*)ctx->mRecEnd - (uint8_t*)ctx->mRecBegin) / 0x8c);
+    int nrec = (int)(ctx->mRecEnd - ctx->mRecBegin);
     bool changed = false;
     bool result = false;
     if (nrec <= 0)
         return false;
 
-    int recTotal = nrec;
-    uint32_t recOff = 0;
-    for (int ri = 0; ri < recTotal; ++ri)
+    Rec* r = ctx->mRecBegin;
+    for (int ri = 0; ri < nrec; ++ri)
     {
-        Rec* r = (Rec*)((uint8_t*)ctx->mRecBegin + recOff);
-        int nspan = (int)(((uint8_t*)ctx->mSpans.mEnd - (uint8_t*)ctx->mSpans.mBegin) / 0x14);
+        int nspan = (int)(ctx->mSpans.mEnd - ctx->mSpans.mBegin);
         int total = 0;
         bool expand = false;
 
@@ -380,12 +412,8 @@ bool FUN_00735470(void* param_1, bool param_2)
         // record (no source data yet) is being initialised.
         if (expand || (param_2 && r->mSrcBase == 0))
         {
-            IntVecObj* tmp = (IntVecObj*)EAAllocate(0x24, "Graphics", 0, 0, 0, 0);
-            IntVecObj* obj = 0;
-            if (tmp != 0)
-                obj = tmp->ctor(total);
-            if (obj != 0)
-                ((int(__thiscall*)(void*))(*(void***)obj)[0])(obj); // AddRef
+            IndexOwner storage(new ("Graphics", 0, 0, 0, 0) IntArray_00723680(total));
+            IntArray_00723680* obj = storage.mpObject;
 
             // Pass 2: expand each span into the object's index array.
             int w = 0;
@@ -479,8 +507,7 @@ bool FUN_00735470(void* param_1, bool param_2)
                 }
             }
 
-            EltArray local;
-            ((ContV*)obj)->Make4(&local);
+            EltArrayRet local = reinterpret_cast<ContV*>(obj)->Make4();
 
             r->mNumElts = local.mNumElts;
             r->mSrcBase = local.mData;
@@ -498,20 +525,16 @@ bool FUN_00735470(void* param_1, bool param_2)
                     ((int(__thiscall*)(void*))(*(void***)old)[1])(old); // Release
             }
 
-            if (local.mRC != 0)
-                ((int(__thiscall*)(void*))(*(void***)local.mRC)[1])(local.mRC);
             result = true;
-            if (obj != 0)
-                ((int(__thiscall*)(void*))(*(void***)obj)[1])(obj);
         }
 
-        recOff += 0x8c;
+        ++r;
     }
 
     // Drop the spans that the passes marked empty.
     if (changed)
     {
-        int nspan = (int)(((uint8_t*)ctx->mSpans.mEnd - (uint8_t*)ctx->mSpans.mBegin) / 0x14);
+        int nspan = (int)(ctx->mSpans.mEnd - ctx->mSpans.mBegin);
         int w = 0;
         if (nspan > 0)
         {
@@ -530,116 +553,6 @@ bool FUN_00735470(void* param_1, bool param_2)
 
     return result;
 }
-void FUN_00735960(int* param_1, EltSrc* param_2);
-
-// @ 0x00735a90
-void FUN_00735a90(void* param_1)
-{
-    uint8_t* recBegin = *(uint8_t**)((char*)param_1 + 0x1c);
-    uint8_t* recEnd   = *(uint8_t**)((char*)param_1 + 0x20);
-    int nrec = (int)((recEnd - recBegin) / 0x8c);
-    if (nrec <= 0)
-        return;
-
-    int remaining = nrec;
-    uint32_t off = 0;
-    do
-    {
-        Rec* r = (Rec*)(*(uint8_t**)((char*)param_1 + 0x1c) + off);
-        if (r->mChildBegin != r->mChildEnd)
-        {
-            int count = r->mCount;
-            int* order = 0;
-            if (count != 0)
-                order = (int*)EAAllocate((unsigned)(count * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
-            int* orderEnd = order + count;
-            for (int k = 0; k < count; ++k)
-                order[k] = k;
-
-            int nchild = (int)((uint8_t*)r->mChildEnd - (uint8_t*)r->mChildBegin) / 0x10;
-            for (int i = 0; i < nchild; ++i)
-            {
-                EltSrc* c = r->mChildBegin + i;
-                if (c->mNumElts != 0)
-                    FUN_007345f0(order, orderEnd, FUN_00921240((int*)c));
-            }
-
-            int zero = 0;
-            FUN_00921df0(&zero);
-
-            GroupVec groups;
-            groups.mBegin = 0;
-            groups.mEnd = 0;
-            groups.mCap = 0;
-
-            int* gids = 0;
-            if (count != 0)
-            {
-                gids = (int*)EAAllocate((unsigned)(count * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
-                for (int k = 0; k < count; ++k)
-                    gids[k] = -1;
-            }
-
-            int cur = order[0];
-            groups.push_back(cur);
-            gids[cur] = 0;
-
-            int rem = count - 1;
-            if (rem > 0)
-            {
-                int* it = order;
-                do
-                {
-                    ++it;
-                    int idx = *it;
-                    if (!FUN_007321a0(r, cur, idx))
-                    {
-                        groups.push_back(*it);
-                        cur = *it;
-                    }
-                    --rem;
-                    gids[idx] = (int)(groups.mEnd - groups.mBegin) - 1;
-                } while (rem != 0);
-            }
-
-            if (r->mEltSize == 2)
-            {
-                for (int i = 0; i < r->mNumElts; ++i)
-                {
-                    uint16_t* p = (uint16_t*)((char*)r->mSrcBase + r->mStride * i);
-                    *p = (uint16_t)gids[*p];
-                }
-            }
-            else if (r->mEltSize == 4)
-            {
-                for (int i = 0; i < r->mNumElts; ++i)
-                {
-                    uint32_t* p = (uint32_t*)((char*)r->mSrcBase + r->mStride * i);
-                    *p = (uint32_t)gids[*p];
-                }
-            }
-
-            FUN_00921df0(&zero);
-
-            int nchild2 = (int)((uint8_t*)r->mChildEnd - (uint8_t*)r->mChildBegin) / 0x10;
-            for (int i = 0; i < nchild2; ++i)
-                FUN_00735960((int*)&groups, r->mChildBegin + i);
-
-            r->mCount = (int)(groups.mEnd - groups.mBegin) >> 2;
-
-            FUN_00921df0(&zero);
-
-            if (gids != 0 && gids[-1] != 0)
-                EAFree(gids);
-            if (groups.mBegin != 0 && groups.mBegin[-1] != 0)
-                EAFree(groups.mBegin);
-            if (order != 0 && order[-1] != 0)
-                EAFree(order);
-        }
-        off += 0x8c;
-    } while (--remaining != 0);
-}
-
 // @ 0x00736090
 void Vec::fill(uint32_t param_2, int* param_3)
 {
@@ -679,71 +592,5 @@ void Vec::fill(uint32_t param_2, int* param_3)
     mEnd = mEnd - tail;
 }
 
-// ---------------------------------------------------------------------------
-// 0x00735960: the same code as 0x00735960, for the type used here.
-// ---------------------------------------------------------------------------
-inline void* operator new(unsigned int, void* p) { return p; }
-namespace port_00735960 {
-struct Object {
-    virtual void AddRef();
-    virtual void Release();
-};
-struct ObjectPtr {
-    Object* mpObject;
-    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
-    ObjectPtr& operator=(const ObjectPtr& x)
-    {
-        Object* const p = x.mpObject;
-        Object* const pOld = mpObject;
-        if (p != pOld) {
-            if (p)
-                p->AddRef();
-            mpObject = p;
-            if (pOld)
-                pOld->Release();
-        }
-        return *this;
-    }
-};
-struct IntVector {
-    int* mpBegin;
-    int* mpEnd;
-    int size() const { return (int)(mpEnd - mpBegin); }
-    const int& operator[](int i) const { return mpBegin[i]; }
-};
-extern const unsigned gnElementMask[];                              // 0x0140d4e0
-struct Stream {
-    int            mnCount;
-    char*          mpData;
-    unsigned short mnType;
-    unsigned short mnStride;
-    ObjectPtr      mpBlock;         // +0x0c
-    const char* GetElement(const int& i) const { return mpData + mnStride * i; }
-    unsigned GetIndex(const int& i) const { return *(const unsigned*)(mpData + mnStride * i) & gnElementMask[mnType]; }
-    unsigned GetIndex2(int i) const { return *(const unsigned*)(mpData + i * mnStride) & gnElementMask[mnType]; }
-    unsigned GetIndex3(int i) const
-    {
-        const unsigned n = *(const unsigned*)&mpData[mnStride * i];
-        return n & gnElementMask[mnType];
-    }
-};
-struct DataBlock {
-    int       mData0[3];
-    unsigned* mpData;               // +0x0c
-    int       mData10[5];
-    DataBlock(int nCount);          // 0x00723680
-    Stream GetStream() const;       // 0x00732ff0
-    static void* __cdecl operator new(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
-    static void __cdecl operator delete(void* p, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
-};
-
-// @ 0x00735960
-void __cdecl CompactStream(const IntVector& indices, Stream* pStream)
-{
-    DataBlock* const pBlock = new ("Graphics", 0, 0, 0, 0) DataBlock(indices.size());
-    const int nCount = indices.size();
-    for (int i = 0; i < nCount; ++i)
-        pBlock->mpData[i] = gnElementMask[pStream->mnType] & *(const unsigned*)(pStream->mpData + pStream->mnStride * indices[i]);
-    *pStream = pBlock->GetStream();
-}
-}  // namespace port_00735960
+// @ 0x01211500 __unwindfunclet$?FUN_00735470@@YA_NPAX_N@Z$0
+// Unwind cleanup for CreateClustersAndEdges (0x00735470).

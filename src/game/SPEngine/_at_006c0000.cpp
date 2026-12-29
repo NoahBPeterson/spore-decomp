@@ -2,10 +2,12 @@
 // Object file: SPEngine/_at_006c0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/MemoryStream.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/MeshDataFunctions.h"
 #include "vertex_projection.h"
+#include "cSPVector3.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSPMemPool singleton
@@ -13,6 +15,8 @@ extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSP
 #include "rw/core/arena/Arena.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "rw/graphics/EmbeddedState.h"
+#include "rw/math/vpu/Matrix44Affine.h"
 #include <intrin.h>
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" char vtbl_Resource_PFRecordRead[];
@@ -21,7 +25,7 @@ unsigned int* Median3(unsigned int*, unsigned int*, unsigned int*);  // 0x006c29
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-struct cMultiBlender { void* KeyOf(u32 index); };            // 0x11fd860
+struct cMultiBlender { void* KeyOf(u32 index); u8* FrameAt(u32 index); };            // 0x11fd860
 extern u32   __fastcall sub_928a30_t(void* self, int, u32, u32, int,int,int,int,int,int); // 0x928a30
 extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSPMemPool singleton
 // ---- items of slice s006c0db0 end
@@ -32,13 +36,8 @@ extern u32   __fastcall sub_928a30_t(void* self, int, u32, u32, int,int,int,int,
 
 // ---- items of slice s006c1cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
-struct Key16 { u32 k0, k1, k2, k3; };
 #define KEY_LESS(x, y) ((x)[1] < (y)[1] || ((x)[1] == (y)[1] && ((x)[0] < (y)[0] || ((x)[0] == (y)[0] && ((x)[3] < (y)[3] || ((x)[3] == (y)[3] && (x)[2] < (y)[2]))))))
 #define LESS6(a0, a1, a2, a3, b) ((a1) < (b)[1] || ((a1) == (b)[1] && ((a0) < (b)[0] || ((a0) == (b)[0] && ((a3) < (b)[3] || ((a3) == (b)[3] && (a2) < (b)[2]))))))
-struct KeyPack {
-    Key16 v[4];
-    void Assign(const u32* a, const u32* b, const u32* c, const u32* d);
-};
 struct Rec16 {
     u32 a, b;
     u16 c, d;
@@ -72,16 +71,70 @@ struct BakeFrameCtl {
 // ---- items of slice s006c1cd0 end
 
 // ---- items of slice s006c2cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static __forceinline float MulSS(float a, float b) {
-  return _mm_cvtss_f32(_mm_mul_ss(_mm_set_ss(a), _mm_set_ss(b)));
-}
-static __forceinline float AddSS(float a, float b) {
-  return _mm_cvtss_f32(_mm_add_ss(_mm_set_ss(a), _mm_set_ss(b)));
-}
-struct Mat4 {
-  float m[16];
-  void SetRows(const float* r0, const float* r1, const float* r2, const float* r3); // 0x006c2740
+// Vertex skinning. BoneVector and BoneMatrix are inferred: a matrix of four rows that is scaled by a bone weight, summed
+// over the bones and applied to row vectors. 0x006c2740 and 0x006c2cd0 are the inlines that cl kept as functions.
+struct BoneVector {
+  float x, y, z, w;
+
+  BoneVector() {}
+  BoneVector(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+  BoneVector(const cSPVector3& v, float pw) { x = v.x; y = v.y; z = v.z; w = pw; }
+  const float* Data() const { const float* const data = &x; return data; }
+  const float& At(int i) const { const float& element = Data()[i]; return element; }
+  const float& operator[](int i) const { return At(i); }
 };
+inline BoneVector operator*(const BoneVector& v, const float& scale) {
+  return BoneVector(v.x * scale, v.y * scale, v.z * scale, v.w * scale);
+}
+inline BoneVector Add(const BoneVector& a, const BoneVector& b) {
+  const float x = a[0] + b[0];
+  const float y = a[1] + b[1];
+  const float z = a[2] + b[2];
+  const float w = a[3] + b[3];
+  const BoneVector sum(x, y, z, w);
+  return sum;
+}
+inline BoneVector operator+(const BoneVector& a, const BoneVector& b) { return Add(a, b); }
+
+struct BoneMatrix {
+  BoneVector r0, r1, r2, r3;
+
+  BoneMatrix() {}
+  BoneMatrix(const BoneVector& a, const BoneVector& b, const BoneVector& c, const BoneVector& d) { Set(a, b, c, d); }
+  // @ 0x006c2740 ?Set@BoneMatrix@@QAEXABUBoneVector@@000@Z
+  void Set(const BoneVector& a, const BoneVector& b, const BoneVector& c, const BoneVector& d) {
+    r0 = a;
+    r1 = b;
+    r2 = c;
+    r3 = d;
+  }
+  const BoneVector& operator[](int i) const { return (&r0)[i]; }
+};
+// @ 0x006c2cd0 ??D@YA?AUBoneMatrix@@ABU0@M@Z
+inline BoneMatrix operator*(const BoneMatrix& m, float scale) {
+  return BoneMatrix(m.r0 * scale, m.r1 * scale, m.r2 * scale, m.r3 * scale);
+}
+inline BoneMatrix operator+(const BoneMatrix& a, const BoneMatrix& b) {
+  BoneMatrix sum;
+  sum.Set(a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]);
+  return sum;
+}
+inline BoneVector Transform(const BoneMatrix& m, const BoneVector& v) {
+  const BoneVector result(m.r0.x * v[0] + m.r1.x * v[1] + m.r2.x * v[2] + m.r3.x * v[3],
+                          m.r0.y * v[0] + m.r1.y * v[1] + m.r2.y * v[2] + m.r3.y * v[3],
+                          m.r0.z * v[0] + m.r1.z * v[1] + m.r2.z * v[2] + m.r3.z * v[3],
+                          m.r0.w * v[0] + m.r1.w * v[1] + m.r2.w * v[2] + m.r3.w * v[3]);
+  return result;
+}
+inline BoneVector operator*(const BoneMatrix& m, const BoneVector& v) { return Transform(m, v); }
+inline cSPVector3 GetXYZ(const BoneVector& v) { return cSPVector3(v.x, v.y, v.z); }
+inline cSPVector3 TransformVector(const BoneMatrix& m, const cSPVector3& v) { return GetXYZ(m * BoneVector(v, 0.0f)); }
+inline cSPVector3 TransformPoint(const BoneMatrix& m, const cSPVector3& v) { return GetXYZ(m * BoneVector(v, 1.0f)); }
+// A bone is stored as three rows; the fourth is constant.
+inline BoneMatrix GetBone(const BoneVector* rows) {
+  return BoneMatrix(rows[0], rows[1], rows[2], BoneVector(0.0f, 0.0f, 0.0f, 1.0f));
+}
+
 // the 24-byte sort/heap element: two 64-bit keys compared in order, then two payload words
 struct SortElem {
     unsigned __int64 mKey0;
@@ -93,12 +146,6 @@ void AdjustHeap(SortElem* base, int hole, int len, int top, SortElem value);
 struct RefCounted {
   virtual void AddRef();   // vtable[0]
   virtual void Release();  // vtable[1]
-};
-struct Range {
-  char pad0[4];
-  int base;        // +4
-  char pad1[2];
-  uint16_t stride; // +0xa
 };
 struct Descriptor;
 struct UVBuffer {
@@ -139,11 +186,6 @@ struct RBTree {
   int count;       // +0x14
   RBNode** insert(RBNode** out, RBNode* hint, const int* key, bool flag);
 };
-static float SignF(float v) {
-  if (v > 0.0f) return 1.0f;
-  if (v < 0.0f) return -1.0f;
-  return 0.0f;
-}
 struct BaseA {
 virtual void a0() = 0;
 virtual void a1() = 0;
@@ -177,46 +219,6 @@ struct BakedArenaThing : BaseA, BakedRefCount {
 void AdjustHeap(SortElem* base, int hole, int len, int top, SortElem value); // 0x006c2bc0
 void MakeHeap(SortElem* first, SortElem* last);                              // 0x006c33b0
 void SortHeap(SortElem* first, SortElem* last);                              // 0x006c3430
-struct Mat4_s006c_3b90 {
-  float m[16];
-  void SetRows(const float* r0, const float* r1, const float* r2, const float* r3);
-};
-float* ScaleMatrixReversed(float* out, const float* m, float s); // 0x006c2cd0
-inline void Mat4_s006c_3b90::SetRows(const float* r0, const float* r1, const float* r2, const float* r3) {
-  ((KeyPack*)this)->Assign((unsigned int const*)r0, (unsigned int const*)r1, (unsigned int const*)r2, (unsigned int const*)r3);
-}
-static void BakeWeighted(float* outA, float* outB, const float* base, const float* dir,
-                         const float* s, const int* idx, int layout, int count) {
-  uint16_t stride = *(uint16_t*)(layout + 0xa);
-  char* seg = (char*)*(int*)(layout + 4);
-  char* blk = seg + stride * idx[0];
-  float fourth[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-  Mat4_s006c_3b90 m;
-  m.SetRows((const float*)blk, (const float*)(blk + 0x10), (const float*)(blk + 0x20), fourth);
-  float sm[16];
-  ScaleMatrixReversed(sm, m.m, s[0]);
-
-  for (int k = 1; k <= count; ++k) {
-    const float* q = (const float*)(seg + stride * idx[k]);
-    float w = s[k];
-    float zw = w * 0.0f;
-    sm[0]  += q[0]  * w; sm[1]  += q[1]  * w; sm[2]  += q[2]  * w; sm[3]  += q[3]  * w;
-    sm[4]  += q[4]  * w; sm[5]  += q[5]  * w; sm[6]  += q[6]  * w; sm[7]  += q[7]  * w;
-    sm[8]  += q[8]  * w; sm[9]  += q[9]  * w; sm[10] += q[10] * w; sm[11] += q[11] * w;
-    sm[12] += zw; sm[13] += zw; sm[14] += zw; sm[15] += w;
-  }
-
-  float d0 = dir[0], d1 = dir[1], d2 = dir[2];
-  float b0 = base[0], b1 = base[1], b2 = base[2];
-
-  outB[0] = ((d2 * sm[8] + d0 * sm[0]) + d1 * sm[4]) + sm[12] * 0.0f;
-  outB[1] = ((d1 * sm[5] + d2 * sm[9]) + d0 * sm[1]) + sm[13] * 0.0f;
-  outB[2] = ((d1 * sm[6] + d2 * sm[10]) + d0 * sm[2]) + sm[14] * 0.0f;
-
-  outA[0] = ((b2 * sm[8] + b0 * sm[0]) + b1 * sm[4]) + sm[12];
-  outA[1] = ((b1 * sm[5] + b2 * sm[9]) + b0 * sm[1]) + sm[13];
-  outA[2] = ((b1 * sm[6] + b2 * sm[10]) + b0 * sm[2]) + sm[14];
-}
 // ---- items of slice s006c3b90 end
 
 // ---- items of slice s006c4a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -303,8 +305,6 @@ struct ScaleInfo
     char pad[0x10];
     float scale;
 };
-float* FUN_006c3780(float* outA, float* outB, const float* base, const float* dir,
-                    const float* s, const int* idx, int layout);
 // ---- items of slice s006cdca0 end
 
 // ---- items of slice s006bfda0 begin (migrated; header-class stand-ins renamed _s<va>) ----
@@ -342,11 +342,12 @@ extern "C" char g_140a364[];
 extern "C" char g_140a328[];
 
 // MemoryStream stand-in (size 0x24)
-struct MemoryStream_s0093_ba70 { int GetData(); };                                  // 0x93ba70
 namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {
     bool SetData(void* p, unsigned int size, unsigned char copy, unsigned char freeData, void* alloc); // 0x93be30
 }; }}
-namespace EA { namespace IO { struct MemoryStreamOps {
+namespace EA { namespace IO { class MemoryStreamOps; } }
+void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self);          // UTFSpore_Win32/EAStreamMemory.cpp
+namespace EA { namespace IO { class MemoryStreamOps { public:
     void* vtbl;                // +0x00
     void* mpSharedPointer;     // +0x04
     int   mnRefCount;          // +0x08
@@ -361,8 +362,8 @@ namespace EA { namespace IO { struct MemoryStreamOps {
         return ((MemoryStream_s0093_b9e0*)this)->SetData((void*)p, size, (unsigned char)a, (unsigned char)b, alloc);
     }
     void  Init(const char* name);                 // 0x93bd50 ret 4
-    void  Destroy();                              // 0x93bde0 ret
-    void* GetPtr() { return (void*)((MemoryStream_s0093_ba70*)this)->GetData(); }
+    __forceinline void Destroy() { FUN_0093bde0(this); }      // 0x93bde0 ret
+    void* GetPtr() { return (void*)((::EA::IO::MemoryStream*)this)->GetData(); }
     bool Attach(void *key, unsigned int pos);       // 0x93bf70 ret 8
     void  SetResize(int mode, float factor);      // 0x93bb40 ret 8
 }; }} using ::EA::IO::MemoryStreamOps;
@@ -691,7 +692,7 @@ bool PFRecordV2::DoRead(u32 a, u32 b, u32 n)
             void* sA = (char*)this + 0x24;
             const u32 avail = ((u32(__thiscall*)(void*))(*(void***)sA)[0x1c / 4])(sA);
             u32 size = n; if (size > avail) size = avail;
-            bl = parent->FUN_006bcb50((u32)((MemoryStream_s0093_ba70*)sA)->GetData(), a, b, size);
+            bl = parent->FUN_006bcb50((u32)((::EA::IO::MemoryStream*)sA)->GetData(), a, b, size);
         }
     }
     return bl;
@@ -978,43 +979,6 @@ bool PFRecordWrite_s006c0220::Release()
     return true;
 }
 
-// @ 0x006c09c0
-PFRecordRead_s006c0220::PFRecordRead_s006c0220(int src, u32* key, DatabasePackedFile_s006c0220* parent)
-{
-    vtbl0 = (void*)vtbl_Resource_PFRecordRead;
-    _InterlockedExchange((volatile long*)&mnRefCount, 0);
-    vtbl0 = (void*)g_140a2e0;
-    mPFRecordType = 0x6492fe4;
-    mKeyInstance = key[0];
-    mKeyType = key[1];
-    mKeyGroup = key[2];
-    mpParent = parent;
-    mnAccessFlags = 1;
-    stream.vtbl = (void*)g_13f3a68;
-    vtbl0 = (void*)g_140a2b4;
-    stream.vtbl = (void*)g_140a278;
-    stream.mpReadBuffer = 0;
-    stream.mnBufferOffset = -1;
-    stream.mStreamMemory.Init("ResourceMan/PFRecordRead");
-    PFRecordSource_s006c0220* info = (PFRecordSource_s006c0220*)src;
-    stream.mnChunkOffsetLo = info->mnChunkOffsetLo;
-    stream.mnChunkOffsetHi = info->mnChunkOffsetHi;
-    stream.mnCompressedSize = info->mnCompressedSize;
-    stream.mnSizeDecompressed = info->mnSizeDecompressed;
-    stream.mnCompressionInfo = info->mnCompressionInfo;
-    stream.field44 = info->field64;
-    stream.mnPosition = 0;
-    stream.mnSize = info->mnSize;
-    stream.mStreamFlags = info->mStreamFlags;
-    _InterlockedExchange((volatile long*)&stream.mnOpenCount, 1);
-    ((void(__thiscall*)(void*))(*(void***)&stream.mStreamMemory)[4 / 4])(&stream.mStreamMemory);
-    if (stream.mStreamFlags & 2) {
-        u32 pos = ((u32(__thiscall*)(void*))(*(void***)&info->mpStreamVtbl)[0x1c / 4])(&info->mpStreamVtbl);
-        stream.mStreamMemory.Attach(info->mpStreamData, pos);
-        ((void(__thiscall*)(void*, int, int))(*(void***)&stream.mStreamMemory)[0x28 / 4])
-            (&stream.mStreamMemory, 0, 0);
-    }
-}
 
 // PFRecordRead as its constructor builds it: a reference-counted record base (destructor 0x006abf10), an IStream
 // base at +0x20 (destructor 0x005cbc90) and the memory stream member at +0x2c (0x0093bd50 / 0x0093bde0).
@@ -1048,27 +1012,32 @@ struct RecIStream_006c0b20 {
 struct RecMemoryStream_006c0b20 {
     virtual void m0();
     virtual void m1();         // +0x04
-    char mData[0x20];
+    virtual void m2(); virtual void m3(); virtual void m4(); virtual void m5(); virtual void m6();
+    virtual u32 GetSize();     // +0x1c
+    virtual void m8(); virtual void m9();
+    virtual void SetPosition(int position, int origin); // +0x28
+    void* mpData;
+    char mRest[0x1c];
+    void* GetData() const { return mpData; }
     RecMemoryStream_006c0b20(const char* name);   // 0x0093bd50
     ~RecMemoryStream_006c0b20();                  // 0x0093bde0
+};
+struct RecInfo_006c0b20 {
+    u32 mnChunkOffsetLo, mnChunkOffsetHi, mnCompressedSize, mnSizeDecompressed;
+    union { u32 mnCompressionInfo; u16 mnCompressionType; };
+    u32 field44;
+    RecInfo_006c0b20(const u32* p) : mnChunkOffsetLo(p[0]), mnChunkOffsetHi(p[1]), mnCompressedSize(p[2]), mnSizeDecompressed(p[3]), mnCompressionInfo(p[4]), field44(p[5]) {}
 };
 struct PFRecordReadC_006c0b20 : RecBase_006c0b20, RecIStream_006c0b20 {
     void* mpReadBuffer;        // +0x24
     int   mnBufferOffset;      // +0x28
     RecMemoryStream_006c0b20 mStreamMemory; // +0x2c
-    u32   mnChunkOffsetLo;     // +0x50
-    u32   mnChunkOffsetHi;     // +0x54
-    u32   mnCompressedSize;    // +0x58
-    u32   mnSizeDecompressed;  // +0x5c
-    union {
-        u32   mnCompressionInfo; // +0x60
-        u16   mnCompressionType; // +0x60
-    };
-    u32   field44;             // +0x64
-    struct PosSize { u32 pos; u32 size; PosSize() : pos(0), size(0) {} } mPos;
-    u8    mStreamFlags;        // +0x70
+    RecInfo_006c0b20 mInfo;    // +0x50
+    struct PosSize { u32 pos; u32 size; PosSize() : pos(0), size(0) {} PosSize(const u32& n) : pos(0), size(n) {} } mPos; // +0x68
+    volatile u8 mStreamFlags;  // +0x70
     RecAtomic_006c0b20 mnOpenCount; // +0x74
     PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent);
+    PFRecordReadC_006c0b20(PFRecordReadC_006c0b20* source, u32* key, DatabasePackedFile_s006c0220* parent);
 };
 
 // @ 0x006c0b20
@@ -1077,25 +1046,40 @@ PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePack
       mpReadBuffer(0),
       mnBufferOffset(-1),
       mStreamMemory("ResourceMan/PFRecordRead"),
-      mnChunkOffsetLo(info[0]),
-      mnChunkOffsetHi(info[1]),
-      mnCompressedSize(info[2]),
-      mnSizeDecompressed(info[3]),
-      mnCompressionInfo(info[4]),
-      field44(info[5]),
+      mInfo(info),
       mPos(),
       mStreamFlags(0),
       mnOpenCount(1)
 {
     mStreamMemory.m1();
-    if (mnCompressionType != 0) {
-        mPos.size = mnSizeDecompressed;
+    if (mInfo.mnCompressionType != 0) {
+        mPos.size = mInfo.mnSizeDecompressed;
     } else {
-        mPos.size = mnCompressedSize;
-        if (mnCompressedSize > 0x200)
+        mPos.size = mInfo.mnCompressedSize;
+        if (mInfo.mnCompressedSize > 0x200)
             return;
     }
     mStreamFlags = 1;
+}
+
+// @ 0x006c09c0
+PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(PFRecordReadC_006c0b20* source, u32* key, DatabasePackedFile_s006c0220* parent)
+    : RecBase_006c0b20(0x6492fe4, key, parent, 1),
+      mpReadBuffer(0),
+      mnBufferOffset(-1),
+      mStreamMemory("ResourceMan/PFRecordRead"),
+      mInfo(source->mInfo),
+      mPos(source->mPos.size),
+      mStreamFlags(source->mStreamFlags),
+      mnOpenCount(1)
+{
+    mStreamMemory.m1();
+    if ((mStreamFlags & 2) != 0) {
+        RecMemoryStream_006c0b20& other = source->mStreamMemory;
+        void* volatile data = other.GetData();
+        ((MemoryStreamOps&)mStreamMemory).Attach(data, other.GetSize());
+        mStreamMemory.SetPosition(0, 0);
+    }
 }
 
 // @ 0x006c0c40
@@ -1193,7 +1177,7 @@ struct PFRWBaseA_6c0ed0 {
     ~PFRWBaseA_6c0ed0() {}
 };
 struct PFRWBaseB_6c0ed0 { virtual void b0() = 0; ~PFRWBaseB_6c0ed0() {} };
-struct PFRWMem_6c0ed0 { char d[0x24]; ~PFRWMem_6c0ed0(); };     // 0x93bde0
+struct PFRWMem_6c0ed0 { char d[0x24]; __forceinline ~PFRWMem_6c0ed0() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); } };     // 0x93bde0
 struct PFRecordWriteOps { void IStreamDestroy(); };                     // 0x8dcbf0
 struct PFRecordWriteDtorView_6c0ed0 : PFRWBaseA_6c0ed0, PFRWBaseB_6c0ed0 {
     PFRWMem_6c0ed0  mem;         // +0x24
@@ -1238,7 +1222,13 @@ struct Holder4x8_s006c0fb0 {
 struct RecWMemoryStream_006c0db0 {
     virtual void m0();
     virtual void m1();         // +0x04
-    char mData[0x20];
+    virtual void m2(); virtual void m3(); virtual void m4(); virtual void m5(); virtual void m6();
+    virtual u32 GetSize();     // +0x1c
+    virtual void m8(); virtual void m9();
+    virtual void SetPosition(int position, int origin); // +0x28
+    void* mpData;
+    char mRest[0x1c];
+    void* GetData() const { return mpData; }
     RecWMemoryStream_006c0db0(const char* name);  // 0x0093bd50
     ~RecWMemoryStream_006c0db0();                 // 0x0093bde0
     void SetResize(int mode, float factor) { ((MemoryStreamOps*)this)->SetResize(mode, factor); }
@@ -1367,31 +1357,89 @@ u32 VertexData::GetBlendIndices(int n)
     return f28 + ((f3c & 1) + f3c) * n * 2;
 }
 
+extern "C" unsigned char g_013cc480[];
 // @ 0x006c1180  arena pointer fixup
 u32 FixupArena(int* p)
 {
-    if (*p == 0x40) {
-        memmove(p + 1, p, 0x3c);
-        *p = 1;
-        memmove(p + 4, p + 3, 0x30);
-        p[3] = 0;
-        memmove(p + 8, p + 7, 0x20);
-        p[7] = 0;
+    if (*(int*)(char*)p == 64) {
+        int t1004 = (int)(*(int*)g_013cc480);
+        ((void (__cdecl*)(int, int, int))(t1004))(((int)p + 4), (int)p, 60);
+        int t1010 = (int)p + 12;
+        *(int*)(char*)p = 1;
+        ((void (__cdecl*)(int, int, int))(t1004))(((int)p + 16), t1010, 48);
+        *(int*)t1010 = 0;
+        int t1015 = (int)p + 28;
+        ((void (__cdecl*)(int, int, int))(t1004))(((int)p + 32), t1015, 32);
+        *(int*)t1015 = 0;
     }
-    if (*p != 1)
-        return 0;
-    if (p[1] != 0) p[1] = p[1] + (int)p;
-    if (p[2] != 0) p[2] = p[2] + (int)p;
-    if (p[3] != 0) p[3] = p[3] + (int)p;
-    if (p[4] != 0) p[4] = p[4] + (int)p;
-    if (p[8] != 0) p[8] = p[8] + (int)p;
-    if (p[5] != 0) p[5] = p[5] + (int)p;
-    if (p[6] != 0) p[6] = p[6] + (int)p;
-    if (p[7] != 0) p[7] = p[7] + (int)p;
-    if (p[9] != 0) p[9] = p[9] + (int)p;
-    if (p[10] != 0) p[10] = p[10] + (int)p;
-    if (p[11] != 0) p[11] = p[11] + (int)p;
-    return 1;
+    if (*(int*)(char*)p != 1) {
+        return (u32)(0);
+    }
+    int t1024 = *(int*)((char*)p + 4);
+    if (t1024 != 0) {
+        *(int*)((char*)p + 4) = (t1024 + (int)p);
+    }
+    if (*(int*)((char*)p + 8) != 0) {
+        int t1026 = *(volatile int*)((char*)p + 8);
+        if (t1026 != 0) {
+            *(int*)((char*)p + 8) = (t1026 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 12) != 0) {
+        int t1028 = *(volatile int*)((char*)p + 12);
+        if (t1028 != 0) {
+            *(int*)((char*)p + 12) = (t1028 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 16) != 0) {
+        int t1030 = *(volatile int*)((char*)p + 16);
+        if (t1030 != 0) {
+            *(int*)((char*)p + 16) = (t1030 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 32) != 0) {
+        int t1032 = *(volatile int*)((char*)p + 32);
+        if (t1032 != 0) {
+            *(int*)((char*)p + 32) = (t1032 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 20) != 0) {
+        int t1034 = *(volatile int*)((char*)p + 20);
+        if (t1034 != 0) {
+            *(int*)((char*)p + 20) = (t1034 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 24) != 0) {
+        int t1036 = *(volatile int*)((char*)p + 24);
+        if (t1036 != 0) {
+            *(int*)((char*)p + 24) = (t1036 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 28) != 0) {
+        int t1038 = *(volatile int*)((char*)p + 28);
+        if (t1038 != 0) {
+            *(int*)((char*)p + 28) = (t1038 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 36) != 0) {
+        int t1040 = *(volatile int*)((char*)p + 36);
+        if (t1040 != 0) {
+            *(int*)((char*)p + 36) = (t1040 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 40) != 0) {
+        int t1042 = *(volatile int*)((char*)p + 40);
+        if (t1042 != 0) {
+            *(int*)((char*)p + 40) = (t1042 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 44) != 0) {
+        int t1044 = *(volatile int*)((char*)p + 44);
+        if (t1044 != 0) {
+            *(int*)((char*)p + 44) = (t1044 + (int)p);
+        }
+    }
+    return (u32)(1);
 }
 
 // @ 0x006c12c0
@@ -1430,105 +1478,103 @@ u32 MakeStream(u32* out, u32* in)
     return (u32)out;
 }
 
+// Four rows of a matrix.
+struct BakeMatrix {
+    __m128 xAxis, yAxis, zAxis, wAxis;
+    BakeMatrix() {}
+    __forceinline BakeMatrix(const BakeMatrix& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; }
+    __forceinline BakeMatrix& operator=(const BakeMatrix& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; return *this; }
+};
+
+__forceinline __m128 BakeSplat(float f) { return _mm_set_ps1(f); }
+
+// The rotation of a quaternion and a translation as a matrix.
+__forceinline BakeMatrix BakeFromKey(const __m128* key)
+{
+    BakeMatrix m;
+    const __m128 q = _mm_mul_ps(BakeSplat(1.41421354f), _mm_load_ps((const float*)key));
+    const __m128 d = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(_mm_setzero_ps(), q), q), BakeSplat(0.5f));
+    const __m128 a = _mm_mul_ps(_mm_shuffle_ps(q, q, _MM_SHUFFLE(0, 0, 2, 1)), q);
+    const __m128 b = _mm_mul_ps(_mm_shuffle_ps(q, q, _MM_SHUFFLE(3, 3, 3, 3)), _mm_shuffle_ps(q, q, _MM_SHUFFLE(0, 1, 0, 2)));
+    const __m128 sum = _mm_add_ps(b, a);
+    const __m128 dif = _mm_sub_ps(a, b);
+    const __m128 diag = _mm_add_ps(_mm_shuffle_ps(d, d, _MM_SHUFFLE(0, 0, 2, 1)), d);
+    const __m128 x = _mm_shuffle_ps(_mm_shuffle_ps(diag, sum, _MM_SHUFFLE(0, 0, 0, 1)), dif, _MM_SHUFFLE(0, 2, 2, 0));
+    const __m128 y = _mm_shuffle_ps(_mm_shuffle_ps(dif, diag, _MM_SHUFFLE(0, 2, 0, 0)), sum, _MM_SHUFFLE(0, 1, 2, 0));
+    const __m128 z = _mm_shuffle_ps(_mm_shuffle_ps(sum, dif, _MM_SHUFFLE(0, 1, 0, 2)), diag, _MM_SHUFFLE(0, 0, 2, 0));
+    const __m128 w = key[1];
+    m.xAxis = x;
+    m.yAxis = y;
+    m.zAxis = z;
+    m.wAxis = w;
+    return m;
+}
+
+__forceinline __m128 BakeRotate(const __m128& v, const BakeMatrix& m)
+{
+    __m128 r = _mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(0, 0, 0, 0)), m.xAxis);
+    r = _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 1, 1, 1)), m.yAxis), r);
+    return _mm_add_ps(r, _mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 2, 2, 2)), m.zAxis));
+}
+
+__forceinline BakeMatrix BakeMultiply(const BakeMatrix& a, const BakeMatrix& b)
+{
+    const __m128 x = BakeRotate(a.xAxis, b);
+    const __m128 y = BakeRotate(a.yAxis, b);
+    const __m128 z = BakeRotate(a.zAxis, b);
+    const __m128 w = _mm_add_ps(BakeRotate(a.wAxis, b), _mm_mul_ps(BakeSplat(1.0f), b.wAxis));
+    BakeMatrix r;
+    r.xAxis = x;
+    r.yAxis = y;
+    r.zAxis = z;
+    r.wAxis = w;
+    return r;
+}
+
 // @ 0x006c1cd0
 void AnimationBakeDriver(BakeContext* ctx, BakeFrameCtl* ctl, const float* xf)
 {
-    float inv[256][16];
-    float stack[64][16];
+    BakeMatrix bind[256];
+    BakeMatrix stack[64];
 
+    BakePair* pair = ctx->pairs;
+    u32** const flags = ctx->flagsPtr;
     const u32 count = ctl->frameCount;
-    BakePair* const pairs = ctx->pairs;
-    BakePair* const pairEnd = pairs + count;
-    const u32* const flags = *ctx->flagsPtr;
-    BakePair* curPair = pairs;
+    BakePair* const pairEnd = pair + count;
+    int done = 0;
+    BakeMatrix* top = &stack[1];
+    BakeMatrix cur = *(const BakeMatrix*)xf;
 
-    float cur[16];
-    for (int k = 0; k < 16; ++k)
-        cur[k] = xf[k];
-
-    bool done = false;
-
-    if (count != 0) {
-        // inverse bind-pose matrix for every frame (back to front fills the array)
-        for (u32 n = count; n != 0; --n) {
-            const u32 fi = n - 1;
-            const float* q = (const float*)((BakeFrameAtFn)0x011fda50)(ctl, fi);
-            const float x = q[0] * 1.4142135f;
-            const float y = q[1] * 1.4142135f;
-            const float z = q[2] * 1.4142135f;
-            const float w = q[3] * 1.4142135f;
-            const float xx = (0.0f - x) * x + 0.5f;
-            const float yy = (0.0f - y) * y + 0.5f;
-            const float zz = (0.0f - z) * z + 0.5f;
-            const float t1 = w * z + y * x;
-            const float t2 = y * x - w * z;
-            const float s  = yy + xx;
-            float* m = inv[fi];
-            m[0]  = zz + yy;
-            m[1]  = t1;
-            m[2]  = x * z - w * y;
-            m[3]  = t2;
-            m[4]  = t2;
-            m[5]  = xx + zz;
-            m[6]  = w * x + z * y;
-            m[7]  = t1;
-            m[8]  = w * y + x * z;
-            m[9]  = z * y - w * x;
-            m[10] = s;
-            m[11] = s;
-            m[12] = q[4];
-            m[13] = q[5];
-            m[14] = q[6];
-            m[15] = q[7];
-        }
+    // the matrix of every frame's key, the last one first
+    u32 n = count;
+    while (n != 0) {
+        --n;
+        bind[n] = BakeFromKey((const __m128*)((cMultiBlender*)ctl)->FrameAt(n));
     }
 
-    if (count != 0) {
-        float* sp = &stack[0][0];
-        for (u32 i = 0; i < count; ++i) {
-            if (done)
-                return;
+    for (u32 i = 0; i < count && !done; ++i) {
+        BakeMatrix result;
+        result = BakeMultiply(bind[i], cur);
 
-            const float* m = inv[i];
-            float r[16];
-            for (int col = 0; col < 4; ++col) {
-                r[0 + col]  = m[1] * cur[4 + col] + m[0] * cur[0 + col] + m[2] * cur[8 + col];
-                r[4 + col]  = m[5] * cur[4 + col] + m[4] * cur[0 + col] + m[6] * cur[8 + col];
-                r[8 + col]  = m[9] * cur[4 + col] + m[8] * cur[0 + col] + m[10] * cur[8 + col];
-                r[12 + col] = (m[13] * cur[4 + col] + m[12] * cur[0 + col] + m[14] * cur[8 + col])
-                              + cur[12 + col];
-            }
-
-            while (curPair->frame == i) {
-                if (curPair->state != 0)
-                    ((EmbeddedSetTransformFn)0x011edc10)(curPair->state, r, 3, 1);
-                ++curPair;
-                if (curPair >= pairEnd) {
-                    done = true;
-                    break;
-                }
-            }
-
-            switch (flags[i] & 3) {
-            case 0:
-                for (int k = 0; k < 16; ++k)
-                    cur[k] = r[k];
-                break;
-            case 1:
-                sp -= 16;
-                for (int k = 0; k < 16; ++k)
-                    cur[k] = sp[k];
-                break;
-            case 2:
-                for (int k = 0; k < 16; ++k)
-                    sp[k] = cur[k];
-                sp += 16;
-                for (int k = 0; k < 16; ++k)
-                    cur[k] = r[k];
-                break;
-            default:
+        while (pair->frame == i) {
+            if (pair->state != 0)
+                ((rw::graphics::EmbeddedState*)pair->state)->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)&result, (rw::math::vpu::MatrixType)3, 1);
+            ++pair;
+            if (pair >= pairEnd) {
+                done = 1;
                 break;
             }
+        }
+
+        switch ((*flags)[i] & 3) {
+        case 2:
+            *top++ = cur;
+        case 0:
+            cur = result;
+            break;
+        case 1:
+            cur = *--top;
+            break;
         }
     }
 }
@@ -1565,19 +1611,6 @@ void InsertionSort(SortElem* first, SortElem* last)
             *iNext = temp;
         }
     }
-}
-
-// @ 0x006c2740
-void KeyPack::Assign(const u32* a, const u32* b, const u32* c, const u32* d)
-{
-    ((u32*)&v[0])[0] = a[0]; ((u32*)&v[0])[1] = a[1];
-    ((u32*)&v[0])[2] = a[2]; ((u32*)&v[0])[3] = a[3];
-    ((u32*)&v[1])[0] = b[0]; ((u32*)&v[1])[1] = b[1];
-    ((u32*)&v[1])[2] = b[2]; ((u32*)&v[1])[3] = b[3];
-    ((u32*)&v[2])[0] = c[0]; ((u32*)&v[2])[1] = c[1];
-    ((u32*)&v[2])[2] = c[2]; ((u32*)&v[2])[3] = c[3];
-    ((u32*)&v[3])[0] = d[0]; ((u32*)&v[3])[1] = d[1];
-    ((u32*)&v[3])[2] = d[2]; ((u32*)&v[3])[3] = d[3];
 }
 
 
@@ -1674,20 +1707,6 @@ void AdjustHeap(SortElem* first, int topPosition, int heapSize, int position, So
 }
 
 
-// @ 0x006c2cd0
-float* ScaleMatrixReversed(float* out, const float* m, float s)
-{
-  float t[16];
-  t[0]  = m[0xc] * s; t[1]  = m[0xd] * s; t[2]  = m[0xe] * s; t[3]  = m[0xf] * s;
-  t[4]  = m[0x8] * s; t[5]  = m[0x9] * s; t[6]  = m[0xa] * s; t[7]  = m[0xb] * s;
-  t[8]  = m[0x4] * s; t[9]  = m[0x5] * s; t[10] = m[0x6] * s; t[11] = m[0x7] * s;
-  t[12] = m[0x0] * s; t[13] = m[0x1] * s; t[14] = m[0x2] * s; t[15] = m[0x3] * s;
-  // The temporary is filled bottom-up, so the rows go back to SetRows in reverse:
-  // out row 0 is the last-computed block (m[0..3]*s).
-  ((Mat4*)out)->SetRows(t + 12, t + 8, t + 4, t);
-  return out;
-}
-
 // @ 0x006c2e00
 void PopHeap(SortElem* first, SortElem* last)
 {
@@ -1696,141 +1715,81 @@ void PopHeap(SortElem* first, SortElem* last)
   AdjustHeap(first, 0, (int)(last - first) - 1, 0, value);
 }
 
+namespace VertexProjection {
+
+static __forceinline float Sign(float value) { return value > 0.0f ? 1.0f : value < 0.0f ? -1.0f : 0.0f; }
+static __forceinline float Step(float edge, float value) { return value >= edge ? 1.0f : 0.0f; }
+static __forceinline Vector3 Abs(const Vector3& v) { return Vector3(fabsf(v.x), fabsf(v.y), fabsf(v.z)); }
+static __forceinline Vector3 Multiply(const Vector3& a, const Vector3& b) { return Vector3(a.x * b.x, a.y * b.y, a.z * b.z); }
+static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
 // @ 0x006c2ea0
-float* FUN_006c2ea0(float* out, const float* axis, const float* n, const float* scale, const void* obj)
+// Projects the texture onto the sides of a box. The largest component of the normal selects the side, without a branch
+// (on a tie two sides count), and its sign mirrors the texture.
+Vector2* MapBox(Vector2* out, const Vector3& point, const Vector3& normal, const Vector2& scale, const TextureInfo& texture)
 {
-  float n0 = n[0], n1 = n[1], n2 = n[2];
-  float a0 = fabsf(n0), a1 = fabsf(n1), a2 = fabsf(n2);
-  float g0 = (a2 < a0) ? 0.0f : 1.0f;
-  float g1 = (a1 < a2) ? 0.0f : 1.0f;
-  float g2 = (a0 < a1) ? 0.0f : 1.0f;
-  float g3 = (a2 < a1) ? 0.0f : 1.0f;
-  float g4 = (a1 < a0) ? 0.0f : 1.0f;
-  float g5 = (a0 < a2) ? 0.0f : 1.0f;
-  float sign2 = SignF(n2);
-  float sign1 = SignF(n1);
-  float sign0 = SignF(n0);
+    const Vector3 size = Abs(normal);
+    const Vector3 first(Step(size.y, size.x), Step(size.z, size.y), Step(size.x, size.z));
+    const Vector3 second(Step(size.z, size.x), Step(size.x, size.y), Step(size.y, size.z));
+    const Vector3 side(first.x * second.x, first.y * second.y, first.z * second.z);
+    const Vector3 sign(Sign(normal.x), Sign(normal.y), Sign(normal.z));
+    Vector3 weight = Multiply(side, sign);
+    weight.y = -weight.y;
 
-  float t = -(g4 * g1 * sign1);
-  float u = sign0 * (g5 * g2);
-
-  // The original is SSE-scalar: every add/mul rounds to float32. cl15 emits
-  // x87, whose 24-bit precision double-rounds denormal results, so the
-  // multiplies that can produce a denormal go through MulSS (single rounding).
-  volatile float r0 = axis[1] * u;
-  r0 = r0 + axis[0] * (g3 * g0);
-  r0 = r0 + axis[0] * t;
-  volatile float p0 = MulSS(r0, scale[0]);
-
-  volatile float r1 = axis[2] * (sign0 * u);
-  r1 = r1 + axis[1] * ((g3 * g0) * sign2);
-  r1 = r1 + axis[2] * (-sign1 * t);
-  volatile float p1 = -MulSS(r1, scale[1]);
-
-  float k = *(const float*)((const char*)obj + 0x10);
-  out[0] = MulSS(p0, k);
-  out[1] = MulSS(p1, k);
-  return out;
+    Vector2& uv = *out;
+    // u runs along x on the Y and Z sides and along y on the X side, v along z on the X and Y sides and along y on the Z side.
+    uv.x = Dot(Vector3(point.x, point.y, point.x), Vector3(weight.y, weight.x, side.z)) * scale.x;
+    uv.y = -(Dot(Vector3(point.z, point.y, point.z),
+                   Multiply(Vector3(weight.y, side.z, weight.x), Vector3(-sign.y, sign.z, sign.x))) * scale.y);
+    const float textureScale = texture.mScale;
+    uv.x *= textureScale;
+    uv.y *= textureScale;
+    return out;
 }
 
-namespace {
-struct Model;
-
-struct StreamEntry {
-  int id;
-  int stride;
-  void* base;
-  int unk10;
-  char* blockBase;
-  uint16_t blockStride;
-  uint16_t pad1c;
-  RefCounted* rc;
-};
-
-StreamEntry* FindStreamEntry(const Model* model, int usage)
+// A normal stored in three bytes, 127 is zero.
+static __forceinline Vector3 UnpackNormal(unsigned packed)
 {
-  int idx = SP::FindEltArrayIndex((const SP::cMeshData*)model, (SP::tMDSemantic)2, 0,
-                                  (SP::tMDDataType)usage, (SP::tMDElementClass)0xe);
-  if (idx < 0)
-    return 0;
-  int* slots = (int*)model;
-  return (StreamEntry*)(slots[2] + idx * 0x20);
+    return Vector3((float)(packed & 0xff) * (1.0f / 127.0f) - 1.0f, (float)((packed >> 8) & 0xff) * (1.0f / 127.0f) - 1.0f,
+                   (float)((packed >> 16) & 0xff) * (1.0f / 127.0f) - 1.0f);
 }
 
-struct Point3 { float x, y, z; };
-
-struct TmpOut { float a, b; };
-
-union AxisBits {
-  Point3 axis;
-  float f[3];
-};
-
-float* PackUV(TmpOut* out, const AxisBits& axis, float* normal, const float* scale, const void* obj)
+static __forceinline int FindNormals(const Mesh* mesh, int type)
 {
-  return FUN_006c2ea0(&out->a, axis.f, normal, scale, obj);
-}
+    return SP::FindEltArrayIndex((const SP::cMeshData*)mesh, (SP::tMDSemantic)2, 0, (SP::tMDDataType)type, (SP::tMDElementClass)0xe);
 }
 
 // @ 0x006c3080
-
-extern "C" bool FUN_006c3080(float* out, int count, int res, int* data, const Range* vtx, const float* scale, const void* obj) throw(...)
+// Box projection of vertices that no bone moves. The normals are three floats or packed bytes.
+bool ProjectBox(Vector2* out, unsigned count, const Mesh* mesh, const VertexIndices* indices, const Stream* positions,
+                const Vector2* scale, const TextureInfo* texture)
 {
-  StreamEntry* e = FindStreamEntry((const Model*)res, 3);
-  if (e != 0) {
-    RefCounted* rc = e->rc;
-    char* blockBase = e->blockBase;
-    uint16_t blockStride = e->blockStride;
-    if (rc) rc->AddRef();
-    for (int i = 0; i < count; ++i) {
-      const float* col = (const float*)(blockBase + blockStride * data[1]);
-      AxisBits n;
-      n.axis.x = col[0];
-      n.axis.y = col[1];
-      n.axis.z = col[2];
-      const float* p = (const float*)(vtx->base + (int)vtx->stride * data[0]);
-      AxisBits ax;
-      ax.axis.x = p[0];
-      ax.axis.y = p[1];
-      ax.axis.z = p[2];
-      TmpOut tmp;
-      PackUV(&tmp, ax, n.f, scale, obj);
-      out[0] = tmp.a;
-      out[1] = tmp.b;
-      data += 6;
-      out += 2;
+    int element = FindNormals(mesh, 3);
+    if (element >= 0) {
+        const Stream normals(mesh->GetStream(element));
+        for (unsigned i = 0; i < count; ++i) {
+            const Vector3 position(*positions->At<Vector3>(indices[i].mPosition));
+            const Vector3 normal(*normals.At<Vector3>(indices[i].mUnknown04));
+            Vector2 uv;
+            out[i] = *MapBox(&uv, position, normal, *scale, *texture);
+        }
+        return true;
     }
-    if (rc) rc->Release();
-    return true;
-  }
-  e = FindStreamEntry((const Model*)res, 7);
-  if (e == 0)
+    element = FindNormals(mesh, 7);
+    if (element >= 0) {
+        const Stream normals(mesh->GetStream(element));
+        for (unsigned i = 0; i < count; ++i) {
+            const Vector3 position(*positions->At<Vector3>(indices[i].mPosition));
+            const Vector3 normal(UnpackNormal(*normals.At<unsigned>(indices[i].mUnknown04)));
+            Vector2 uv;
+            out[i] = *MapBox(&uv, position, normal, *scale, *texture);
+        }
+        return true;
+    }
     return false;
-  RefCounted* rc = e->rc;
-  char* blockBase = e->blockBase;
-  uint16_t blockStride = e->blockStride;
-  if (rc) rc->AddRef();
-  for (int i = 0; i < count; ++i) {
-    const float* p = (const float*)(vtx->base + (int)vtx->stride * data[0]);
-    AxisBits ax;
-    ax.axis.x = p[0];
-    ax.axis.y = p[1];
-    ax.axis.z = p[2];
-    unsigned packed = *(unsigned*)(blockBase + blockStride * data[1]);
-    AxisBits n;
-    n.axis.x = (float)(packed & 0xff) * (1.0f / 127.0f) - 1.0f;
-    n.axis.y = (float)((packed >> 8) & 0xff) * (1.0f / 127.0f) - 1.0f;
-    n.axis.z = (float)((packed >> 16) & 0xff) * (1.0f / 127.0f) - 1.0f;
-    TmpOut tmp;
-    PackUV(&tmp, ax, n.f, scale, obj);
-    out[0] = tmp.a;
-    out[1] = tmp.b;
-    data += 6;
-    out += 2;
-  }
-  if (rc) rc->Release();
-  return true;
 }
+
+}  // namespace VertexProjection
 
 // @ 0x006c32f0
 Descriptor UVBuffer::MakeDescriptor()
@@ -1893,96 +1852,33 @@ void SortHeap(SortElem* first, SortElem* last)
 BakedArenaThing::BakedArenaThing()
 : m_c(0), m_10(0), m_14(0), m_20(0) {}
 
-// @ 0x006c3550
-float* FUN_006c3550(float* outA, float* outB, const float* base, const float* dir, const float* s, const int* idx, int layout)
+// Transforms a position and a normal by the weighted sum of the bone matrices. Instances for 1 to 4 bones; the callers
+// know them as VertexProjection::Skin (vertex_projection.h).
+template <int kBones>
+cSPVector3* SkinVertex(cSPVector3* positionOut, cSPVector3* normalOut, const cSPVector3& position,
+                       const cSPVector3& normal, const float (&weights)[4], const int (&bones)[4],
+                       const VertexProjection::Stream* matrices)
 {
-  char* p = (char*)(*(int*)(layout + 4) + (uint16_t)*(uint16_t*)(layout + 0xa) * idx[0]);
-  float fourth[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-  Mat4 m;
-  m.SetRows((const float*)p, (const float*)(p + 0x10), (const float*)(p + 0x20), fourth);
-  float sm[16];
-  ScaleMatrixReversed(sm, m.m, s[0]);
-
-  // The original is SSE-scalar and groups the products as shown (the direction
-  // rows start with the z term, the point rows with the y/z terms); the fourth
-  // column is multiplied by the literal 0.0f, which only matters for the sign
-  // of an exact zero result. Reproduce that order exactly.
-  float d0 = dir[0], d1 = dir[1], d2 = dir[2];
-  float b0 = base[0], b1 = base[1], b2 = base[2];
-  volatile float vzero = 0.0f;
-  float z = vzero;
-
-  outB[0] = AddSS(AddSS(AddSS(MulSS(sm[0], d0), MulSS(sm[8], d2)), MulSS(sm[4], d1)),
-                  MulSS(sm[12], z));
-  outB[1] = AddSS(AddSS(AddSS(MulSS(sm[9], d2), MulSS(sm[5], d1)), MulSS(sm[1], d0)),
-                  MulSS(sm[13], z));
-  outB[2] = AddSS(AddSS(AddSS(MulSS(sm[10], d2), MulSS(sm[6], d1)), MulSS(sm[2], d0)),
-                  MulSS(sm[14], z));
-
-  outA[0] = AddSS(AddSS(AddSS(MulSS(sm[8], b2), MulSS(sm[0], b0)), MulSS(sm[4], b1)), sm[12]);
-  outA[1] = AddSS(AddSS(AddSS(MulSS(sm[5], b1), MulSS(sm[9], b2)), MulSS(sm[1], b0)), sm[13]);
-  outA[2] = AddSS(AddSS(AddSS(MulSS(sm[6], b1), MulSS(sm[10], b2)), MulSS(sm[2], b0)), sm[14]);
-  return outA;
+  BoneMatrix matrix(GetBone(matrices->At<BoneVector>(bones[0])));
+  matrix = matrix * weights[0];
+  for (int i = 1; i < kBones; ++i)
+    matrix = matrix + GetBone(matrices->At<BoneVector>(bones[i])) * weights[i];
+  *normalOut = TransformVector(matrix, normal);
+  *positionOut = TransformPoint(matrix, position);
+  return positionOut;
 }
-
-// @ 0x006c3780
-float* FUN_006c3780(float* outA, float* outB, const float* base, const float* dir, const float* s, const int* idx, int layout)
-{
-  uint16_t stride = *(uint16_t*)(layout + 0xa);
-  char* seg = (char*)*(int*)(layout + 4);
-  char* p = seg + stride * idx[0];
-  float fourth[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-  Mat4 m;
-  m.SetRows((const float*)p, (const float*)(p + 0x10), (const float*)(p + 0x20), fourth);
-  float sm[16];
-  ScaleMatrixReversed(sm, m.m, s[0]);
-
-  const float* off = (const float*)(seg + stride * idx[1]);
-  float k = s[1];
-  volatile float vzero = 0.0f;
-  float z = vzero;
-  // A zero-width lane of the offset block is folded into the translation column
-  // (s[1] * 0.0f): it can flip an exact -0.0 translation to +0.0.
-  float t12 = AddSS(sm[12], MulSS(k, z));
-  float t13 = AddSS(sm[13], MulSS(k, z));
-  float t14 = AddSS(sm[14], MulSS(k, z));
-
-  float o0 = AddSS(sm[0], MulSS(off[0], k));
-  float o1 = AddSS(sm[1], MulSS(off[1], k));
-  float o2 = AddSS(sm[2], MulSS(off[2], k));
-  float o4 = AddSS(sm[4], MulSS(off[4], k));
-  float o5 = AddSS(sm[5], MulSS(off[5], k));
-  float o6 = AddSS(sm[6], MulSS(off[6], k));
-  float o8 = AddSS(sm[8], MulSS(off[8], k));
-  float o9 = AddSS(sm[9], MulSS(off[9], k));
-  float o10 = AddSS(sm[10], MulSS(off[10], k));
-
-  float d0 = dir[0], d1 = dir[1], d2 = dir[2];
-  float b0 = base[0], b1 = base[1], b2 = base[2];
-
-  outB[0] = AddSS(AddSS(AddSS(MulSS(o0, d0), MulSS(o8, d2)), MulSS(o4, d1)), MulSS(t12, z));
-  outB[1] = AddSS(AddSS(AddSS(MulSS(o5, d1), MulSS(o9, d2)), MulSS(o1, d0)), MulSS(t13, z));
-  outB[2] = AddSS(AddSS(AddSS(MulSS(o6, d1), MulSS(o10, d2)), MulSS(o2, d0)), MulSS(t14, z));
-
-  outA[0] = AddSS(AddSS(AddSS(MulSS(o8, b2), MulSS(o0, b0)), MulSS(o4, b1)), t12);
-  outA[1] = AddSS(AddSS(AddSS(MulSS(o5, b1), MulSS(o9, b2)), MulSS(o1, b0)), t13);
-  outA[2] = AddSS(AddSS(AddSS(MulSS(o6, b1), MulSS(o10, b2)), MulSS(o2, b0)), t14);
-  return outA;
-}
-
-// @ 0x006c3b90
-float* FUN_006c3b90(float* outA, float* outB, const float* base, const float* dir, const float* s, const int* idx, int layout)
-{
-  BakeWeighted(outA, outB, base, dir, s, idx, layout, 2);
-  return outA;
-}
-
-// @ 0x006c4200
-float* FUN_006c4200(float* outA, float* outB, const float* base, const float* dir, const float* s, const int* idx, int layout)
-{
-  BakeWeighted(outA, outB, base, dir, s, idx, layout, 3);
-  return outA;
-}
+// @ 0x006c3550 ??$SkinVertex@$00@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z
+template cSPVector3* SkinVertex<1>(cSPVector3*, cSPVector3*, const cSPVector3&, const cSPVector3&, const float (&)[4],
+                                   const int (&)[4], const VertexProjection::Stream*);
+// @ 0x006c3780 ??$SkinVertex@$01@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z
+template cSPVector3* SkinVertex<2>(cSPVector3*, cSPVector3*, const cSPVector3&, const cSPVector3&, const float (&)[4],
+                                   const int (&)[4], const VertexProjection::Stream*);
+// @ 0x006c3b90 ??$SkinVertex@$02@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z
+template cSPVector3* SkinVertex<3>(cSPVector3*, cSPVector3*, const cSPVector3&, const cSPVector3&, const float (&)[4],
+                                   const int (&)[4], const VertexProjection::Stream*);
+// @ 0x006c4200 ??$SkinVertex@$03@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z
+template cSPVector3* SkinVertex<4>(cSPVector3*, cSPVector3*, const cSPVector3&, const cSPVector3&, const float (&)[4],
+                                   const int (&)[4], const VertexProjection::Stream*);
 
 // @ 0x006c4870
 SortElem* GetPartition(SortElem* first, SortElem* last, SortElem pivot)

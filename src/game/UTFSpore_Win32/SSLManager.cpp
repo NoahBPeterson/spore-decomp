@@ -517,96 +517,117 @@ bio_st* __cdecl BIO_new_file_override(const char* name, const char* mode)
 {
     EA::SSL::FileSystem* fs = g_spSSLManager->mpFileSystem;
     int m1 = 0, m2 = 0;
-    if (strcmp(mode, g_szAPlus) == 0)       { m1 = 3; m2 = 4; }
-    else if (strcmp(mode, g_szA) == 0)      { m1 = 2; m2 = 4; }
-    else if (strcmp(mode, g_szRPlus) == 0)  { m1 = 3; m2 = 3; }
-    else if (strcmp(mode, g_szW) == 0)      { m1 = 2; m2 = 2; }
-    else if (strcmp(mode, g_szWPlus) == 0)  { m1 = 3; m2 = 2; }
-    else if (strcmp(mode, g_szR) == 0)      { m1 = 1; m2 = 3; }
+    if (strcmp(g_szAPlus, mode) == 0)       { m1 = 3; m2 = 4; }
+    else if (strcmp(g_szA, mode) == 0)      { m1 = 2; m2 = 4; }
+    else if (strcmp(g_szRPlus, mode) == 0)  { m1 = 3; m2 = 3; }
+    else if (strcmp(g_szW, mode) == 0)      { m1 = 2; m2 = 2; }
+    else if (strcmp(g_szWPlus, mode) == 0)  { m1 = 3; m2 = 2; }
+    else if (strcmp(g_szR, mode) == 0)      { m1 = 1; m2 = 3; }
     else ERR_put_error(0x20, 0x6d, 0x65, g_szFileName, 0x29e);
 
     EA::IO::IStream* st = fs->OpenFile(name, m1, m2);
-    if (st == 0) {
-        ERR_add_error_data(5, g_szOpenFmt, name, g_szComma, mode, g_szClose);
-        return 0;
-    }
-    st->AddRef();
-    bio_st* bio = BIO_new((bio_method_st*)&g_bioMethodTable);
-    if (bio != 0) {
-        BIO_ctrl(bio, 0x6a, 1, st);
+    if (st) {
+        st->AddRef();
+        bio_st* bio = BIO_new((bio_method_st*)&g_bioMethodTable);
+        if (bio) {
+            BIO_ctrl(bio, 0x6a, 1, st);
+        } else {
+            st->Close();
+            st->Release();
+        }
         return bio;
     }
-    st->Close();
-    st->Release();
+    ERR_add_error_data(5, g_szOpenFmt, name, g_szComma, mode, g_szClose);
     return 0;
 }
 
+// The control commands file_ctrl answers and the bits of the open command's argument.
+enum FileControl_0094f4d0 {
+    kControlReset = 1, kControlEof = 2, kControlInfo = 3, kControlGetClose = 8, kControlSetClose = 9,
+    kControlFlush = 0xb, kControlDuplicate = 0xc,
+    kControlSetFilePointer = 0x6a, kControlGetFilePointer = 0x6b, kControlSetFileName = 0x6c,
+    kControlSeek = 0x80, kControlTell = 0x85
+};
+enum FileOpenBits_0094f4d0 { kFileClose = 1, kFileRead = 2, kFileWrite = 4, kFileAppend = 8 };
+
 // @ 0x0094f4d0
-unsigned __cdecl file_ctrl(bio_st* bio, int cmd, unsigned arg, void* parg)
+long __cdecl file_ctrl(bio_st* bio, int cmd, long arg, void* parg)
 {
-    EA::IO::IStream* obj = (EA::IO::IStream*)bio->ptr;
+    long result = 1;
+    EA::IO::IStream* stream = (EA::IO::IStream*)bio->ptr;
+    int access, creation;
     switch (cmd) {
-    case 1:
-    case 0x80:
-        return obj->SetPosition((long)arg, EA::IO::kPositionTypeBegin) ? 0u : 0xffffffffu;
-    case 2:
-        return obj->GetAvailable() != 0;
-    case 3:
-    case 0x85:
-        return (unsigned)obj->GetPosition(EA::IO::kPositionTypeBegin);
-    case 8:
-        return (unsigned)bio->shutdown;
-    case 9:
-        bio->shutdown = (int)arg;
-        return 1;
-    case 0xb:
-        obj->Flush();
-        return 1;
-    case 0x6a:
+    case kControlSeek:
+    case kControlReset:
+        result = stream->SetPosition(arg, EA::IO::kPositionTypeBegin) ? 0 : -1;
+        break;
+    case kControlEof:
+        result = stream->GetAvailable() != 0;
+        break;
+    case kControlTell:
+    case kControlInfo:
+        result = stream->GetPosition(EA::IO::kPositionTypeBegin);
+        break;
+    case kControlSetFilePointer:
         file_free(bio);
-        bio->shutdown = (int)(arg & 1);
-        bio->init = 1;
+        bio->shutdown = (int)arg & kFileClose;
         bio->ptr = parg;
-        return 1;
-    case 0x6b:
-        if (parg != 0)
-            *(EA::IO::IStream**)parg = obj;
-        return 1;
-    case 0xc:
-        return 1;
-    case 0x6c: {
+        bio->init = 1;
+        break;
+    case kControlSetFileName:
         file_free(bio);
-        bio->shutdown = (int)(arg & 1);
-        int m1, m2;
-        if ((arg & 8) == 0) {
-            if ((arg & 2) == 0 && (arg & 4) == 0) {
-                ERR_put_error(0x20, 0x74, 0x65, g_szFileName, 0x36d);
-                return 0;
-            }
-            if ((arg & 2) != 0 && (arg & 4) != 0) {
-                m1 = 3; m2 = 3;
-            } else if ((arg & 2) != 0) {
-                m1 = 1; m2 = 3;
+        bio->shutdown = (int)arg & kFileClose;
+        if (arg & kFileAppend) {
+            if (arg & kFileRead) {
+                access = 3;
+                creation = 4;
             } else {
-                m1 = 2; m2 = 2;
+                access = 2;
+                creation = 4;
             }
+        } else if ((arg & kFileRead) && (arg & kFileWrite)) {
+            access = 3;
+            creation = 3;
+        } else if (arg & kFileWrite) {
+            access = 2;
+            creation = 2;
+        } else if (arg & kFileRead) {
+            access = 1;
+            creation = 3;
         } else {
-            m2 = 4;
-            m1 = ((arg & 2) == 0) ? 2 : 3;
+            ERR_put_error(0x20, 0x74, 0x65, g_szFileName, 0x36d);
+            result = 0;
+            break;
         }
-        EA::SSL::FileSystem* fs = g_spSSLManager->mpFileSystem;
-        EA::IO::IStream* st = fs->OpenFile((const char*)parg, m1, m2);
-        if (st != 0) {
-            bio->ptr = st;
+        stream = g_spSSLManager->mpFileSystem->OpenFile((const char*)parg, access, creation);
+        if (stream != 0) {
+            bio->ptr = stream;
             bio->init = 1;
-            return 1;
+        } else {
+            ERR_add_error_data(5, g_szOpenFmt, (void*)parg, g_szComma, g_szEmpty, g_szClose);
+            result = 0;
         }
-        ERR_add_error_data(5, g_szOpenFmt, (void*)parg, g_szComma, g_szEmpty, g_szClose);
-        return 0;
-    }
+        break;
+    case kControlGetFilePointer:
+        if (parg != 0)
+            *(EA::IO::IStream**)parg = stream;
+        break;
+    case kControlGetClose:
+        result = bio->shutdown;
+        break;
+    case kControlSetClose:
+        bio->shutdown = (int)arg;
+        break;
+    case kControlFlush:
+        stream->Flush();
+        break;
+    case kControlDuplicate:
+        break;
     default:
-        return 0;
+        result = 0;
+        break;
     }
+    return result;
 }
 
 // @ 0x0094f850
@@ -618,24 +639,42 @@ void __cdecl DynLockDestroy(EA::Thread::Mutex* m)
     }
 }
 
+struct R_s0094f870 {
+    static void __cdecl FUN_011815d0(...);
+};
+struct il2c_bi_i_s0094f870 { int m0; __forceinline il2c_bi_i_s0094f870(int p0) { m0 = p0; } il2c_bi_i_s0094f870(const il2c_bi_i_s0094f870&); };
+extern "C" unsigned char g_0143fe48[];
+struct C_00898b20_s0094f870 { void FUN_00898b20(unsigned int, il2c_bi_i_s0094f870); };
+struct C_00e5c780_s0094f870 { void FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x0094f870
 void* EA::SSL::SSLManager::GetSession(const char* name, bool remove)
 {
-    unsigned h = Fnv1(name);
-    void* node = 0;
-    RTreeU* tree = (RTreeU*)mNameToSessionMap;
-    tree->find(&node, &h);
-    if ((char*)node == (char*)mNameToSessionMap + 4)
-        return 0;
-    int v = *(int*)((char*)node + 0x14);
-    if (v == 0)
-        return 0;
-    if (!remove) {
-        CRYPTO_add_lock((int*)(v + 0x9c), 1, 0xe, g_szFileName, 0x566);
-        return (void*)v;
+    int v_l4;
+    int t1001 = (int)name;
+    int t1002 = *(unsigned char*)t1001;
+    int t1006 = (-2128831035);
+    if (t1002 != 0) {
+        do {
+            t1001 = t1001 + 1;
+            t1006 = (t1006 * 16777619) ^ t1002;
+            t1002 = *(unsigned char*)t1001;
+        } while (t1002 != 0);
     }
-    tree->erase(&h, node);
-    return (void*)v;
+    *(int*)&(name) = t1006;
+    int t1010 = (int)this + 72;
+    ((C_00e5c780_s0094f870*)t1010)->FUN_00e5c780((unsigned int)&v_l4, (unsigned int)&name);
+    if (v_l4 != ((int)this + 76)) {
+        int t1017 = *(int*)((char*)v_l4 + 20);
+        if (t1017 != 0) {
+            if (remove != 0) {
+                ((C_00898b20_s0094f870*)t1010)->FUN_00898b20((unsigned int)&remove, (il2c_bi_i_s0094f870(v_l4)));
+                return (void*)t1017;
+            }
+            R_s0094f870::FUN_011815d0((unsigned int)(t1017 + 156), 1, 14, g_0143fe48, 1382);
+            return (void*)t1017;
+        }
+    }
+    return (void*)0;
 }
 
 // @ 0x0094f910

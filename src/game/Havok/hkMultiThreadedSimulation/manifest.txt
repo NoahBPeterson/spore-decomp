@@ -1,3 +1,5 @@
 ../src/game/Havok/hkMultiThreadedSimulation.cpp  ?dtor@hkMultiThreadedSimulation@@QAEXXZ  0109cab0  /O2 /MD /Gy /TP /arch:SSE /vc71 /Isrc/game/include
 ../src/game/Havok/hkMultiThreadedSimulation.cpp  ?prepareMultithreadStep@hkMultiThreadedSimulation@@QAEHXZ  0109c6d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkMultiThreadedSimulation.cpp  ??0hkMultiThreadedSimulation@@QAE@PAUhkSimulationWorld@@@Z  0109c940  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkMultiThreadedSimulation.cpp  ?processJobsForPsi@hkMultiThreadedSimulation@@QAEXPAVhkWorld@@@Z  0109e1e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkMultiThreadedSimulation.cpp  ?simulateLocked@hkMultiThreadedSimulation@@QAEHPAVhkWorld@@MM@Z  0109e300  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

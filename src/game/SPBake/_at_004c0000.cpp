@@ -414,7 +414,6 @@ public:
         BlockPart& operator[](int i) { return mpBegin[i]; }
         bool Empty() { return mpEnd == mpBegin; }
         BlockPart& Back() { return mpEnd[-1]; }
-        void PopBack();                  // 0x4c6070
     };
     BlockVec mBlockTransforms;           // +0x48
     char pad50[0x5c - 0x50];
@@ -1924,7 +1923,7 @@ struct Compare18 {
 };
 void make_heap(Elem18* first, Elem18* middle, Compare18 compare);       // 0x004c2460
 void adjust_heap(Elem18* first, int topIndex, int size, int valueIndex, Elem18 value, Compare18 compare); // 0x004c2520
-void partial_sort(Elem18* first, Elem18* middle, Elem18* last, Compare18 compare);
+inline void partial_sort(Elem18* first, Elem18* middle, Elem18* last, Compare18 compare);
 
 inline const Elem18& median(const Elem18& a, const Elem18& b, const Elem18& c, Compare18 compare)
 {
@@ -1942,18 +1941,19 @@ inline const Elem18& median(const Elem18& a, const Elem18& b, const Elem18& c, C
     return b;
 }
 inline void iter_swap(Elem18* a, Elem18* b) { Elem18 tmp(*a); *a = *b; *b = tmp; }
-inline Elem18* get_partition(Elem18* first, Elem18* last, const Elem18& pivotValue, Compare18 compare)
+inline Elem18* get_partition(Elem18* first, Elem18* last, Elem18 pivotValue, Compare18 compare)
 {
-    const Elem18 pivotCopy(pivotValue);
     for (;; ++first) {
-        while (compare(*first, pivotCopy))
+        while (compare(*first, pivotValue))
             ++first;
         --last;
-        while (compare(pivotCopy, *last))
+        while (compare(pivotValue, *last))
             --last;
         if (first >= last)
             return first;
-        eastl::iter_swap(first, last);
+        Elem18 temp = *first;
+        *first = *last;
+        *last = temp;
     }
 }
 
@@ -2022,88 +2022,72 @@ void adjust_heap(Elem18* first, int topPosition, int heapSize, int position, Ele
 void make_heap(Elem18* first, Elem18* last, Compare18 compare);  // moved to SPCastingManager.cpp
 } // namespace eastl
 
-// ---- 0x004c2bc0: cSPEditorSkinManager constructor (nonmatching reconstruction) ----
+// ---- 0x004c2bc0: the skin manager's constructor ----
 extern "C" char g_13f1ab0[];        // 0x013f1ab0 vtable
 extern "C" char g_13f032c[];        // 0x013f032c final vtable at +0x00
 extern "C" char g_13f031c[];        // 0x013f031c final vtable at +0x04
 extern const float kDefaultPaintResolution;   // 0x013f0318
 extern "C" const float g_13ec478;   // 0x013ec478
 
-struct SkinPartObj_s004c_2bc0 { SkinPartObj_s004c_2bc0* Ctor(); };                  // 0x004cc190 (thiscall, returns this)
-struct SkinPartRef_s004c_2bc0 { virtual void AddRef(); };                // the IUnknown32 sub-object at +0xbc
-struct VecAllocInit_s004c_2bc0 { void Init(char* tag); };                // 0x00429360 (thiscall)
-struct SkinVec_s004c_2bc0 {
-    void* mpBegin; void* mpEnd; void* mpCapacity; unsigned char mAlloc[8];
+struct Elem24 { Elem24* Identity(int); };                                // 0x00429360 (every "return this" with one argument)
+struct SkinVecTag_s004c_2bc0 { SkinVecTag_s004c_2bc0() {} };
+struct SkinVec_s004c_2bc0 {                                              // eastl::vector<T, sp_vector_allocator>
+    void* mpBegin; void* mpEnd; void* mpCapacity; Elem24 mAllocator; unsigned char mAlloc[7];
+    SkinVec_s004c_2bc0(const SkinVecTag_s004c_2bc0& tag = SkinVecTag_s004c_2bc0()) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        mAllocator.Identity((int)&tag);
+    }
+};
+struct SkinRefCounted_s004c_2bc0 {                                       // EA::RefCountVTemplate<int>
+    const void* mVtbl;
+    int mnRefCount;
+    SkinRefCounted_s004c_2bc0() : mVtbl(g_13ec458), mnRefCount(0) {}
+    int AddRef() { return mnRefCount++ + 1; }
+    int Release();
+};
+struct SkinPart_s004c_2bc0 : SP::cSPEditorSkinPart {
+    void SetExpanded(bool expand) { mExpand = expand; }
 };
 struct SkinManagerRaw_s004c_2bc0 {
-    const void* mVtbl0;       // +0x00
-    const void* mVtbl4;       // +0x04
-    int mRefCount;            // +0x08
-    int pad0c;                // +0x0c
-    int m10;                  // +0x10
-    int m14;                  // +0x14
-    SkinPartObj_s004c_2bc0* mTorsoSkin;  // +0x18
-    SkinPartObj_s004c_2bc0* mCompleteSkin; // +0x1c
-    SkinVec_s004c_2bc0 mPrevTransforms;  // +0x20
-    SkinVec_s004c_2bc0 mPrevPointers;    // +0x34
-    SkinVec_s004c_2bc0 mLimbSkins;       // +0x48
-    int* mPaintRequest;       // +0x5c
-    unsigned mDefaultMaterial;// +0x60
-    int mTextureKey[3];       // +0x64
-    int* mDiffuseTex;         // +0x70
-    int* mNormalTex;          // +0x74
-    float mPaintResolution;   // +0x78
-    float mRealtimeResolution;// +0x7c
-    float mHighQualityResolution; // +0x80
-    bool mPaintEnabled;       // +0x84
+    const void* mVtbl0;                                  // +0x00
+    SkinRefCounted_s004c_2bc0 mRefCounted;               // +0x04
+    int pad0c;                                           // +0x0c (mApp, set by Init)
+    int mModel;                                          // +0x10
+    int mSceneObjectModelWorld;                          // +0x14
+    EA::AutoRefCount<SP::cSPEditorSkinPart> mTorsoSkin;    // +0x18
+    EA::AutoRefCount<SP::cSPEditorSkinPart> mCompleteSkin; // +0x1c
+    SkinVec_s004c_2bc0 mPrevTransforms;                  // +0x20
+    SkinVec_s004c_2bc0 mPrevPointers;                    // +0x34
+    SkinVec_s004c_2bc0 mLimbSkins;                       // +0x48
+    EA::AutoRefCount<SkinRefCounted_s004c_2bc0> mPaintRequest; // +0x5c
+    unsigned mDefaultMaterial;                           // +0x60
+    EA::ResourceMan::Key mTextureKey;                    // +0x64
+    EA::AutoRefCount<SkinRefCounted_s004c_2bc0> mDiffuseTex; // +0x70
+    EA::AutoRefCount<SkinRefCounted_s004c_2bc0> mNormalTex;  // +0x74
+    float mPaintResolution;                              // +0x78
+    float mRealtimeResolution;                           // +0x7c
+    float mHighQualityResolution;                        // +0x80
+    bool mPaintEnabled;                                  // +0x84
+    SkinManagerRaw_s004c_2bc0();
 };
+typedef char sizeof_check_SkinManagerRaw_s004c_2bc0[(sizeof(SkinManagerRaw_s004c_2bc0) == 0x88) ? 1 : -1];
 
 // @ 0x004c2bc0
-void __fastcall cSPEditorSkinManager_ctor(void* self)
+// The vtable pointers are written by hand, in the order the bases and the class itself set them.
+SkinManagerRaw_s004c_2bc0::SkinManagerRaw_s004c_2bc0()
+    : mVtbl0((mVtbl0 = vtbl_cEditorResource, g_13f1ab0))
+    , mModel((mVtbl0 = g_13f032c, mRefCounted.mVtbl = g_13f031c, 0))
+    , mSceneObjectModelWorld(0)
+    , mTorsoSkin(new (kEditorAllocName, 0, 0, 0, 0) SP::cSPEditorSkinPart)
+    , mCompleteSkin(new (kEditorAllocName, 0, 0, 0, 0) SP::cSPEditorSkinPart)
+    , mPaintRequest(0)
+    , mDefaultMaterial(0xca9bb36f)
+    , mPaintResolution(kDefaultPaintResolution)
+    , mRealtimeResolution(g_13ec478)
+    , mHighQualityResolution(kDefaultPaintResolution)
+    , mPaintEnabled(false)
 {
-    SkinManagerRaw_s004c_2bc0* m = (SkinManagerRaw_s004c_2bc0*)self;
-    m->mVtbl0 = vtbl_cEditorResource;
-    m->mVtbl0 = g_13f1ab0;
-    m->mVtbl4 = g_13ec458;
-    m->mRefCount = 0;
-    m->mVtbl0 = g_13f032c;
-    m->mVtbl4 = g_13f031c;
-    m->m10 = 0;
-    m->m14 = 0;
-
-    void* mem0 = operator new[](0x130, kEditorAllocName, 0, 0, 0, 0);
-    m->mTorsoSkin = mem0 ? ((SkinPartObj_s004c_2bc0*)mem0)->Ctor() : 0;
-    if (m->mTorsoSkin)
-        ((SkinPartRef_s004c_2bc0*)((char*)m->mTorsoSkin + 0xbc))->AddRef();
-    void* mem1 = operator new[](0x130, kEditorAllocName, 0, 0, 0, 0);
-    m->mCompleteSkin = mem1 ? ((SkinPartObj_s004c_2bc0*)mem1)->Ctor() : 0;
-    if (m->mCompleteSkin)
-        ((SkinPartRef_s004c_2bc0*)((char*)m->mCompleteSkin + 0xbc))->AddRef();
-
-    char tag0, tag1, tag2;
-    m->mPrevTransforms.mpBegin = 0; m->mPrevTransforms.mpEnd = 0; m->mPrevTransforms.mpCapacity = 0;
-    ((VecAllocInit_s004c_2bc0*)m->mPrevTransforms.mAlloc)->Init(&tag0);
-    m->mPrevPointers.mpBegin = 0; m->mPrevPointers.mpEnd = 0; m->mPrevPointers.mpCapacity = 0;
-    ((VecAllocInit_s004c_2bc0*)m->mPrevPointers.mAlloc)->Init(&tag1);
-    m->mLimbSkins.mpBegin = 0; m->mLimbSkins.mpEnd = 0; m->mLimbSkins.mpCapacity = 0;
-    ((VecAllocInit_s004c_2bc0*)m->mLimbSkins.mAlloc)->Init(&tag2);
-
-    m->mPaintRequest = 0;
-    if (m->mPaintRequest) {
-        int* p = m->mPaintRequest;
-        p[1] = p[1] + 1;
-    }
-    m->mDefaultMaterial = 0xca9bb36f;
-    m->mTextureKey[0] = 0;
-    m->mTextureKey[1] = 0;
-    m->mTextureKey[2] = 0;
-    m->mDiffuseTex = 0;
-    m->mNormalTex = 0;
-    m->mPaintResolution = kDefaultPaintResolution;
-    m->mRealtimeResolution = g_13ec478;
-    m->mHighQualityResolution = kDefaultPaintResolution;
-    m->mPaintEnabled = false;
-    *((unsigned char*)m->mTorsoSkin + 0x12c) = 1;
+    ((SkinPart_s004c_2bc0*)mTorsoSkin.mpObject)->SetExpanded(true);
 }
 
 extern "C" unsigned char g_013eb430[];
@@ -2161,22 +2145,22 @@ namespace SP {
 namespace SP {
 Block_s004ccb70* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint32_t which, cSPVector3 pos)
 {
-    if (which == 0) {
+    switch (which) {
+    case 0:
         return mTorsoSkin->GetBlockOnSkin(pos);
-    }
-    if (which == 1) {
+        break;
+    case 1:
         return mCompleteSkin->GetBlockOnSkin(pos);
-    }
-    if (which == 2) {
+        break;
+    case 2: {
         Block_s004ccb70* result = 0;
-        BlockVec* vec = &mBlockTransforms;
-        int n = vec->Size();
-        for (int i = 0; result == 0 && i < n; ++i) {
-            if (vec->mpBegin[i].block != 0) {
-                result = vec->mpBegin[i].part->GetBlockOnSkin(pos);
+        for (int i = 0, n = mBlockTransforms.Size(); result == 0 && i < n; ++i) {
+            if (mBlockTransforms.mpBegin[i].block != 0) {
+                result = mBlockTransforms[i].part->GetBlockOnSkin(pos);
             }
         }
         return result;
+    }
     }
     return 0;
 }
@@ -2198,29 +2182,39 @@ void cSPEditorSkinManager_s004c_4650::DetachSkinParts()
     while (!mBlockTransforms.Empty()) {
         SkinPart_s004ccb70* last = mBlockTransforms.Back().part;
         last->Shutdown();
-        mBlockTransforms.PopBack();
+        ((::PairVec*)&mBlockTransforms)->PopBack6070();
     }
 }
 }  // namespace SP
 
+struct C_004cd020_s004c5030 { int FUN_004cd020(unsigned int); };
 // @ 0x004c5030
 namespace SP {
 void cSPEditorSkinManager_s004c_4650::SetDefaultMaterialToDetachedLimb(uint32_t id, const void* block)
 {
-    BlockVec* vec = &mBlockTransforms;
-    int n = vec->Size();
-    for (int i = 0; i < n; ++i) {
-        if (vec->mpBegin[i].block != 0) {
-            SkinPart_s004ccb70* part = vec->mpBegin[i].part;
-            void** begin = part->mBlockMatInfosBegin;
-            void** end = part->mBlockMatInfosEnd;
-            void** it = begin;
-            while (it != end && *it != block) {
-                ++it;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l12_40 = 0;
+    v_l20_q = (int)this + 72;
+    int v_l8 = (int)((int)(*(int*)((char*)v_l20_q + 4) - *(int*)(char*)v_l20_q) >> 3);
+    for (; v_l12_40 < v_l8; v_l12_40 = v_l12_40 + 1) {
+        if (*(int*)((char*)*(int*)((char*)this + 72) + v_l12_40 * 8) != 0) {
+            v_l24 = (int)(*(int*)((char*)this + 72) + (v_l12_40 << 3));
+            v_l16_i = *(int*)((char*)v_l24 + 4);
+            v_l28 = *(int*)((char*)v_l16_i + 196);
+            v_l32 = *(int*)((char*)v_l16_i + 192);
+            v_l36_i = v_l32;
+            while (v_l36_i != v_l28 && *(int*)(char*)v_l36_i != (int)block) {
+                v_l36_i = v_l36_i + 4;
             }
-            if (it != end) {
-                part->SetDefaultMaterial(id);
-                return;
+            int v_l40 = *(int*)((char*)v_l16_i + 196);
+            if (v_l36_i != v_l40) {
+                ((C_004cd020_s004c5030*)v_l16_i)->FUN_004cd020(id);
+                break;
             }
         }
     }

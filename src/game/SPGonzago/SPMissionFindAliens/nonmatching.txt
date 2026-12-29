@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c55390 203 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) find aliens mission tick; the base tick, the planet and empire lookups and the mission state helpers are unresolved so the found/target sweep collapses to guarded calls; equiv UNSUPPORTED (unresolved mission services)

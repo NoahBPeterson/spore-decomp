@@ -1,0 +1,1 @@
+../src/game/SPBake/_at_00535660.cpp  ??1cPaintVarEvalList@nSPSkinner@@QAE@XZ  00535660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

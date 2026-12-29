@@ -52,20 +52,6 @@ struct Ctx : StrPair {
     uint64_t f238;
 };
 
-// 0x009199c0: assign(first,last) on the fixed string
-StrBase& StrBase::assign(const char* first, const char* last)
-{
-    const unsigned n = last - first;
-    if (n <= (unsigned)(mpEnd - mpBegin)) {
-        memcpy_thunk(mpBegin, first, n);
-        erase(mpBegin + n, mpEnd);
-    } else {
-        memcpy_thunk(mpBegin, first, mpEnd - mpBegin);
-        append(first + (mpEnd - mpBegin), last);
-    }
-    return *this;
-}
-
 // @ 0x00919a60
 FixedString::FixedString()
 {
@@ -95,11 +81,6 @@ void FixedString::swap(FixedString& o)
 
 // @ 0x00919b20
 StrPair::StrPair()
-{
-}
-
-// 0x00919b70
-StrPair::~StrPair()
 {
 }
 
@@ -312,44 +293,6 @@ bool Parser::F919750(void* a1, Seg* out)
             return false;
     }
 }
-// 0x00919bc0 .. see above
-
-
-// 0x00919bc0
-bool Holder::F919bc0(StrPair* p, FixedString* out)
-{
-    out->assign(p->b.mpBegin, p->b.mpEnd);
-    out->append("/", "/" + 1);
-    out->append(p->a.mpBegin, p->a.mpEnd);
-    return true;
-}
-
-// 0x00919c10
-StrBase* StrBase::AppendRet(uint32_t c)
-{
-    append(c);
-    return this;
-}
-
-// 0x00919c30
-bool Holder::F919c30(Info* p, FixedString* out)
-{
-    if (!(p->flags & 1))
-        return false;
-    IStream* st = &sub4;
-    if (!st->SetPosition(p->f8, 0))
-        return false;
-    uint32_t c;
-    do {
-        if (st->Read(&c, 1) != 1)
-            return false;
-        if ((uint8_t)c == 0)
-            break;
-        out->append(c);
-    } while ((uint8_t)c != 0);
-    return true;
-}
-
 // @ 0x00919ca0
 bool Parser::F919ca0(void* a1, Ctx* ctx)
 {
@@ -450,114 +393,6 @@ int64_t GetModuleSizeInfo()
     struct { void* base; unsigned size; void* entry; } mi;
     GetModuleInformation(GetCurrentProcess(), GetModuleHandleA(0), &mi, 12);
     return (int)mi.base;
-}
-
-// ---- EA::IO / Callstack ----
-struct FileStream {
-    FileStream(const wchar_t* path);                 // 0x00931e10
-    ~FileStream();                                   // 0x00931e70
-    bool Open(int a, int b, int c, int d);           // 0x009318f0
-    virtual unsigned Read(void* buf, unsigned n);    // 0x00931ce0
-    char pad[0x228];
-};
-void __cdecl SplitPathPtrs(const wchar_t* path, const wchar_t** a, const wchar_t** b, const wchar_t** c);  // 0x00930070
-
-// 0x0091a200
-int GetSymbolInfoTypeFromDatabase(const wchar_t* path)
-{
-    FileStream fs(path);
-    if (fs.Open(1, 6, 1, 0)) {
-        char buf[256];
-        memset(buf, 0, 0x100);
-        if (fs.Read(buf, 0xff) != (unsigned)-1) {
-            const wchar_t* dir;
-            const wchar_t* name;
-            const wchar_t* ext = 0;
-            SplitPathPtrs(path, &dir, &name, &ext);
-            const wchar_t* e = ext;
-            if (_wcsicmp(e, L".map") == 0) {
-                if (strstr(buf, "Timestamp is"))
-                    return 1;
-                return 2;
-            }
-            if (_wcsicmp(e, L".pdb") == 0) {
-                if (strstr(buf, "Microsoft C/C++ MSF 7.00") == buf)
-                    return 3;
-                if (strstr(buf, "Microsoft C/C++ MSF 8.00") == buf)
-                    return 4;
-            }
-        }
-    }
-    return 0;
-}
-
-// ---- EA::Callstack::AddressRepLookupSet ----
-struct IAddressRepLookup {
-    virtual ~IAddressRepLookup();                    // slot 0 (deleting dtor)
-    virtual void v1();
-    virtual void Shutdown();                         // 0x8
-    virtual void v3();
-    virtual unsigned GetAddressRep(unsigned type, uint32_t a, uint32_t b, uint32_t c);  // 0x10
-};
-struct LNode { LNode* mpNext; LNode* mpPrev; IAddressRepLookup* mValue; };
-struct AddressRepLookupSet {
-    int pad0;
-    LNode mNode;               // +4: list sentinel (next, prev)
-    char pad1[0x1c - 0x10];
-    int mnSourceCodeFailureCount;   // +0x1c
-    bool Shutdown();                                 // 0x0091a430
-    unsigned GetAddressRepFromSet(unsigned type, uint32_t a, uint32_t b, uint32_t c);  // 0x0091a490
-};
-
-// 0x0091a430
-bool AddressRepLookupSet::Shutdown()
-{
-    LNode* end = &mNode;
-    for (LNode* n = mNode.mpNext; n != end; n = n->mpNext) {
-        IAddressRepLookup* p = n->mValue;
-        p->Shutdown();
-        delete p;
-    }
-    LNode* nn = end->mpNext;
-    while (nn != end) {
-        LNode* cur = nn;
-        nn = nn->mpNext;
-        EA_free(cur);
-    }
-    end->mpNext = end;
-    end->mpPrev = end;
-    mnSourceCodeFailureCount = 0;
-    return true;
-}
-
-// 0x0091a490
-unsigned AddressRepLookupSet::GetAddressRepFromSet(unsigned type, uint32_t a, uint32_t b, uint32_t c)
-{
-    unsigned result = 0;
-    type &= 0xfffffff3;
-    for (LNode* n = mNode.mpNext; type != 0 && n != &mNode; n = n->mpNext) {
-        unsigned r = n->mValue->GetAddressRep(type, a, b, c);
-        result |= r;
-        type &= ~result;
-    }
-    return result;
-}
-
-// 0x0091a4f0: destroy four fixed strings in reverse (array of 4 x 0x10)
-struct StrHdr16 { char* b; char* e; char* c; int alloc; };
-struct StrArray4 {
-    StrHdr16 s[4];
-    void DestroyAll();
-};
-void StrArray4::DestroyAll()
-{
-    StrHdr16* p = &s[4];
-    int i = 3;
-    do {
-        --p;
-        if ((p->c - p->b) > 1 && p->b)
-            EA_free(p->b);
-    } while (--i >= 0);
 }
 
 // 0x0091a530: append formatted text (vsnprintf with growth)

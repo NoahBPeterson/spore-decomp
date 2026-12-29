@@ -3,7 +3,7 @@
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?Update@cPinning@@QAEXH@Z  005aa5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  _RemoveCopyBlocks  005aa740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ??1cSPEditorManipulationCellPinning@SP@@UAE@XZ  005aad00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?AsInterface@cSPEditorManipulationCellPinning_s005a_c950@SP@@UAEPAXI@Z  005ac950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?AsInterface@cSPEditorManipulationCellPinning@SP@@UAEPAXI@Z  005ac950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ??0PinSimple@mig5ac950@@QAE@XZ  005ac980  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?DoOnMouseMove@SPin30@mig5ac950@@QAE_NMMH@Z  005acc30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?Shutdown@SPin90@mig5ac950@@QAEXXZ  005acc90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -17,3 +17,10 @@
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?ClampToPinned@@YGXPAV?$Vector3Template@M$0A@@fpu@math@rw@@MMMPAVcBlockSet@@@Z  005aa5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?CalculateInflatedMesh@cCellPinning@@QAEXXZ  005aa7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?Setup@cCellPinning@@QAEXABV?$AutoRef@VcBlock@@@@V?$Vector3Template@M$0A@@fpu@math@rw@@V?$AutoRef@VcSkinMgrIface@@@@_N3@Z  005aab00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?DoMouseMove@PinMove@mig5ac950@@QAE_NMMH@Z  005ad5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?GetPlacement@cCellPinning@@QAE_NV?$Vector3Template@M$0A@@fpu@math@rw@@0PAV2345@PAUMat3@@1@Z  005aa9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?OnMouseUp@PinRot@mig5ac950@@QAE_NHMMH@Z  005aca70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ??0cCellPinning@@QAE@XZ  005aac30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ??0PinRot@mig5ac950@@QAE@XZ  005ac9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?DoOnMouseDown@cSPEditorManipulationCellPinning@SP@@UAE_NHMMH@Z  005ab5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?RecalculateMouseOffset@cSPEditorManipulationCellPinning@SP@@QAEXMM@Z  005ab220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

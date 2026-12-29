@@ -78,11 +78,11 @@ struct FixedAllocTag {
 };
 typedef char FixedAllocTagSizeCheck[sizeof(FixedAllocTag) == 8 ? 1 : -1];
 typedef char FixedAllocTagBufferCheck[offsetof(FixedAllocTag, buffer) == 4 ? 1 : -1];
+struct VecD { int FUN_0045f430(int first, int last); };   // SPGonzago/SPCinematicManager.cpp: assigns the range
 struct string32 {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAlloc[2];
     char mBuffer[0x20];
     string32* InitAllocator(FixedAllocTag* t);                       // 0x422cf0
-    void assign(const char* first, const char* last);           // 0x45f430
     string32();
     string32& operator=(const char* p);
 };
@@ -108,7 +108,15 @@ inline size_t CharStrlen(const char* p)
         ;
     return (size_t)(pCurrent - pStart);
 }
-// @ 0x00453690 
+// @ 0x00453690
+string32& string32::operator=(const char* p)
+{
+    if (mpBegin != p) {
+        if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
+        ((VecD*)this)->FUN_0045f430((int)p, (int)(p + strlen(p)));
+    }
+    return *this;
+}
 
 float Pow_int(float _X, int _Y);
 

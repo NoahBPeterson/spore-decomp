@@ -216,7 +216,11 @@ class cEditorUI {
   ::cSPUIPropertyLayout_s005e_e480* GetPropertyLayout();  // 0x0113ae10
 };
 }
-class ::SP::cSPSwatchManager : public ::SP::cEditorUI {};
+namespace SP { class cSPSwatch_s005f_07e0; }
+class ::SP::cSPSwatchManager : public ::SP::cEditorUI {
+ public:
+  void ReleaseSwatch(::SP::cSPSwatch_s005f_07e0* content);  // 0x005f0a60
+};
 class cSPUIPropertyLayout_s005e_e480 {
  public:
   void SetItem(SP::cSPPaletteItem_s005e_e480* item, SP::cSPPaletteInfo_s005e_e480* info, SP::cSPEditorVehicleAbilities* content,
@@ -325,7 +329,7 @@ namespace SP {
 void cSPPaletteItemUIDrag::Shutdown()
 {
   if (mSwatch) {
-    SwatchManager()->RemoveContent(mSwatch);
+    SwatchManager()->ReleaseSwatch((::SP::cSPSwatch_s005f_07e0*)mSwatch.mpObject);
     mSwatch = 0;
   }
   cPaletteWidget::Shutdown();

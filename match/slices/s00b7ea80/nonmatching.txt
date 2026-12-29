@@ -1,4 +1,3 @@
 # slice s00b7ea80 nonmatching functions (complete semantics, not byte-exact)
 # format: <va>  <diff-bytes>  <reason>  | difftest: <verdict>
 # cl flags: /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
-00b7ee70  221  cPlanetModel::FUN_ee70. Semantics complete: vtbl+0xc accessor (no stack args) -> cTerrainData holder; holder->FUN_00f92c20(&n, in) (thiscall, ret 8) writes the surface normal into n; normalise `in` as 1/sqrt(x^2+z^2+y^2+1e-8) and emit the two cross products (out = c*nz-b*ny, b*nx-nz*a, ny*a-c*nx). Diffs (252 vs 248 bytes): the original pre-stages both FUN_00f92c20 stack arguments before the accessor call (push esi; push &n; call accessor; mov ecx,eax; call) because the accessor is `ret 0`, while our build calls the accessor first and pushes afterwards; the normalisation is x87/SSE-scheduled differently. | difftest: UNSUPPORTED - 0/400 inputs valid (fault(read)=292, fault(write-prot)=107, fault=1): same un-materialisable this->mpISphere->vtbl[+0xc] chain

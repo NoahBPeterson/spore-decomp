@@ -13,6 +13,7 @@ extern "C" char g_16ca3fc[];
 extern "C" char g_16ca400[];
 
 #include "game/types.h"
+#include "cSPVector3.h"
 #include <math.h>
 #include "SP/EditorBaseHelpers.h"
 #include "SP/LoadSaveHelp.h"
@@ -28,13 +29,21 @@ extern void f_013c9e00(void);   // reverse-release callback for the second layer
 
 // posse state used by the ring/offset initializers
 float g_posseBase = 3.1415927f;         // 0x15b625c
-float g_pfo_048 = 0.0f;           // 0x16dc048
-float g_pfo_04c = 0.0f;           // 0x16dc04c
-float g_pfo_050 = 0.0f;           // 0x16dc050
-float g_pfo_054 = 0.0f;           // 0x16dc054
-float g_pfo_058 = 0.0f;           // 0x16dc058
-float g_pfo_05c = 0.0f;           // 0x16dc05c
-extern float g_pfo_out[15];       // 0x16dc060
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+
+static inline cSPVector3 operator*(const Vec3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
+static inline cSPVector3 operator-(cSPVector3 a, const Vec3& b)
+{
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    return a;
+}
+
+Vec3 g_pfo_048 = {0.0f, 0.0f, 0.0f};  // 0x16dc048
+Vec3 g_pfo_054 = {0.0f, 0.0f, 0.0f};  // 0x16dc054
+float g_pfo_out[15];              // 0x16dc060
 extern "C" float g_ring_0;            // 0x16dba24
 float g_ring_1 = 0.0f;            // 0x16dba28
 float g_ring_2 = 0.0f;            // 0x16dba30
@@ -180,108 +189,59 @@ void init_16d6d70()
     atexit(&f_013c9e00);
 }
 
+// The four side-plane normals of each cube face, 45 degrees between two axes.
+extern "C" cSPVector3 gCubeFaceClipPlanes[6][4];  // 0x016d6fa8
+struct FaceNormal : rw::math::fpu::Vector3Template<float, 0> {
+    FaceNormal(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static __forceinline float FaceNormalLength(const FaceNormal& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline FaceNormal Normalized(const FaceNormal& v)
+{
+    const float inv = 1.0f / FaceNormalLength(v);
+    return FaceNormal(v.x * inv, v.y * inv, v.z * inv);
+}
+
 // @ 0x013921c0
 void init_16d6fa8()
 {
-    *(float*)0x016d6fa8 = 0.0f;
-    *(float*)0x016d6fac = -0.70710678f;
-    *(float*)0x016d6fb0 = 0.70710678f;
-    *(float*)0x016d6fb4 = 0.70710678f;
-    *(float*)0x016d6fb8 = 0.0f;
-    *(float*)0x016d6fbc = 0.70710678f;
-    *(float*)0x016d6fc0 = 0.0f;
-    *(float*)0x016d6fc4 = 0.70710678f;
-    *(float*)0x016d6fc8 = 0.70710678f;
-    *(float*)0x016d6fcc = -0.70710678f;
-    *(float*)0x016d6fd0 = 0.0f;
-    *(float*)0x016d6fd4 = 0.70710678f;
-    *(float*)0x016d6fd8 = 0.0f;
-    *(float*)0x016d6fdc = -0.70710678f;
-    *(float*)0x016d6fe0 = -0.70710678f;
-    *(float*)0x016d6fe4 = 0.70710678f;
-    *(float*)0x016d6fe8 = 0.0f;
-    *(float*)0x016d6fec = -0.70710678f;
-    *(float*)0x016d6ff0 = 0.0f;
-    *(float*)0x016d6ff4 = 0.70710678f;
-    *(float*)0x016d6ff8 = -0.70710678f;
-    *(float*)0x016d6ffc = -0.70710678f;
-    *(float*)0x016d7000 = 0.0f;
-    *(float*)0x016d7004 = -0.70710678f;
-    *(float*)0x016d7008 = 0.70710678f;
-    *(float*)0x016d700c = -0.70710678f;
-    *(float*)0x016d7010 = 0.0f;
-    *(float*)0x016d7014 = 0.70710678f;
-    *(float*)0x016d7018 = 0.0f;
-    *(float*)0x016d701c = 0.70710678f;
-    *(float*)0x016d7020 = 0.70710678f;
-    *(float*)0x016d7024 = 0.70710678f;
-    *(float*)0x016d7028 = 0.0f;
-    *(float*)0x016d702c = 0.70710678f;
-    *(float*)0x016d7030 = 0.0f;
-    *(float*)0x016d7034 = -0.70710678f;
-    *(float*)0x016d7038 = -0.70710678f;
-    *(float*)0x016d703c = -0.70710678f;
-    *(float*)0x016d7040 = 0.0f;
-    *(float*)0x016d7044 = -0.70710678f;
-    *(float*)0x016d7048 = 0.0f;
-    *(float*)0x016d704c = 0.70710678f;
-    *(float*)0x016d7050 = -0.70710678f;
-    *(float*)0x016d7054 = 0.70710678f;
-    *(float*)0x016d7058 = 0.0f;
-    *(float*)0x016d705c = -0.70710678f;
-    *(float*)0x016d7060 = 0.0f;
-    *(float*)0x016d7064 = -0.70710678f;
-    *(float*)0x016d7068 = -0.70710678f;
-    *(float*)0x016d706c = 0.70710678f;
-    *(float*)0x016d7070 = 0.0f;
-    *(float*)0x016d7074 = -0.0f;
-    *(float*)0x016d7078 = 0.70710678f;
-    *(float*)0x016d707c = 0.70710678f;
-    *(float*)0x016d7080 = 0.70710678f;
-    *(float*)0x016d7084 = 0.70710678f;
-    *(float*)0x016d7088 = 0.0f;
-    *(float*)0x016d708c = 0.0f;
-    *(float*)0x016d7090 = 0.70710678f;
-    *(float*)0x016d7094 = -0.70710678f;
-    *(float*)0x016d7098 = -0.70710678f;
-    *(float*)0x016d709c = -0.70710678f;
-    *(float*)0x016d70a0 = 0.0f;
-    *(float*)0x016d70a4 = 0.0f;
-    *(float*)0x016d70a8 = -0.70710678f;
-    *(float*)0x016d70ac = 0.70710678f;
-    *(float*)0x016d70b0 = 0.70710678f;
-    *(float*)0x016d70b4 = -0.70710678f;
-    *(float*)0x016d70b8 = 0.0f;
-    *(float*)0x016d70bc = 0.0f;
-    *(float*)0x016d70c0 = -0.70710678f;
-    *(float*)0x016d70c4 = -0.70710678f;
+    gCubeFaceClipPlanes[0][0].cSPVector3::cSPVector3(Normalized(FaceNormal(0.0f, -1.0f, 1.0f)));
+    gCubeFaceClipPlanes[0][1].cSPVector3::cSPVector3(Normalized(FaceNormal(1.0f, 0.0f, 1.0f)));
+    gCubeFaceClipPlanes[0][2].cSPVector3::cSPVector3(Normalized(FaceNormal(0.0f, 1.0f, 1.0f)));
+    gCubeFaceClipPlanes[0][3].cSPVector3::cSPVector3(Normalized(FaceNormal(-1.0f, 0.0f, 1.0f)));
+    gCubeFaceClipPlanes[1][0].cSPVector3::cSPVector3(Normalized(FaceNormal(0.0f, -1.0f, -1.0f)));
+    gCubeFaceClipPlanes[1][1].cSPVector3::cSPVector3(Normalized(FaceNormal(1.0f, 0.0f, -1.0f)));
+    gCubeFaceClipPlanes[1][2].cSPVector3::cSPVector3(Normalized(FaceNormal(0.0f, 1.0f, -1.0f)));
+    gCubeFaceClipPlanes[1][3].cSPVector3::cSPVector3(Normalized(FaceNormal(-1.0f, 0.0f, -1.0f)));
+    gCubeFaceClipPlanes[2][0].cSPVector3::cSPVector3(Normalized(FaceNormal(1.0f, -1.0f, 0.0f)));
+    gCubeFaceClipPlanes[2][1].cSPVector3::cSPVector3(Normalized(FaceNormal(1.0f, 0.0f, 1.0f)));
+    gCubeFaceClipPlanes[2][2].cSPVector3::cSPVector3(Normalized(FaceNormal(1.0f, 1.0f, 0.0f)));
+    gCubeFaceClipPlanes[2][3].cSPVector3::cSPVector3(Normalized(FaceNormal(1.0f, 0.0f, -1.0f)));
+    gCubeFaceClipPlanes[3][0].cSPVector3::cSPVector3(Normalized(FaceNormal(-1.0f, -1.0f, 0.0f)));
+    gCubeFaceClipPlanes[3][1].cSPVector3::cSPVector3(Normalized(FaceNormal(-1.0f, 0.0f, 1.0f)));
+    gCubeFaceClipPlanes[3][2].cSPVector3::cSPVector3(Normalized(FaceNormal(-1.0f, 1.0f, 0.0f)));
+    gCubeFaceClipPlanes[3][3].cSPVector3::cSPVector3(Normalized(FaceNormal(-1.0f, 0.0f, -1.0f)));
+    gCubeFaceClipPlanes[4][0].cSPVector3::cSPVector3(Normalized(FaceNormal(-1.0f, 1.0f, 0.0f)));
+    gCubeFaceClipPlanes[4][1].cSPVector3::cSPVector3(Normalized(FaceNormal(-0.0f, 1.0f, 1.0f)));
+    gCubeFaceClipPlanes[4][2].cSPVector3::cSPVector3(Normalized(FaceNormal(1.0f, 1.0f, 0.0f)));
+    gCubeFaceClipPlanes[4][3].cSPVector3::cSPVector3(Normalized(FaceNormal(0.0f, 1.0f, -1.0f)));
+    gCubeFaceClipPlanes[5][0].cSPVector3::cSPVector3(Normalized(FaceNormal(-1.0f, -1.0f, 0.0f)));
+    gCubeFaceClipPlanes[5][1].cSPVector3::cSPVector3(Normalized(FaceNormal(0.0f, -1.0f, 1.0f)));
+    gCubeFaceClipPlanes[5][2].cSPVector3::cSPVector3(Normalized(FaceNormal(1.0f, -1.0f, 0.0f)));
+    gCubeFaceClipPlanes[5][3].cSPVector3::cSPVector3(Normalized(FaceNormal(0.0f, -1.0f, -1.0f)));
 }
 
+// Start-up initializer of g_pfo_out: five offsets, each constructed in place from the two step vectors.
 // @ 0x0139bde0
 void PosseFlockOffsetsInit()
 {
-    float ix = g_pfo_048, iy = g_pfo_04c, iz = g_pfo_050;
-    float vx = g_pfo_054, vy = g_pfo_058, vz = g_pfo_05c;
-
-    float ax = ix * 0.5f;
-    float ay = iy * 0.5f;
-    float az = iz * 0.5f;
-
-    g_pfo_out[0] = vx * 0.4f - ax;
-    g_pfo_out[1] = vy * 0.4f - ay;
-    g_pfo_out[2] = vz * 0.4f - az;
-    g_pfo_out[3] = vx * -0.4f - ax;
-    g_pfo_out[4] = vy * -0.4f - ay;
-    g_pfo_out[5] = vz * -0.4f - az;
-    g_pfo_out[6] = vx * 0.8f - ix;
-    g_pfo_out[7] = vy * 0.8f - iy;
-    g_pfo_out[8] = vz * 0.8f - iz;
-    g_pfo_out[9] = vx * 0.0f - ix;
-    g_pfo_out[10] = vy * 0.0f - iy;
-    g_pfo_out[11] = vz * 0.0f - iz;
-    g_pfo_out[12] = vx * -0.8f - ix;
-    g_pfo_out[13] = vy * -0.8f - iy;
-    g_pfo_out[14] = vz * -0.8f - iz;
+    const Vec3& right = g_pfo_048;
+    const Vec3& forward = g_pfo_054;
+    cSPVector3* const places = (cSPVector3*)g_pfo_out;
+    places[0].cSPVector3::cSPVector3(forward * 0.4f - right * 0.5f);
+    places[1].cSPVector3::cSPVector3(forward * -0.4f - right * 0.5f);
+    places[2].cSPVector3::cSPVector3(forward * 0.8f - right * 1.0f);
+    places[3].cSPVector3::cSPVector3(forward * 0.0f - right * 1.0f);
+    places[4].cSPVector3::cSPVector3(forward * -0.8f - right * 1.0f);
 }
 
 // @ 0x0139bfe0

@@ -15,7 +15,7 @@ extern "C" char g_1419b50[];
 extern "C" char g_1419c70[];
 extern "C" char g_15451e8[];
 extern "C" char g_15451ec[];
-extern "C" char g_15fd918[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 extern "C" char g_164d858[];
 
 #include "EA/Allocator/GlobalOperators.h"
@@ -29,6 +29,8 @@ extern "C" char g_164d858[];
 #include "SP/cString.h"
 #include "eastl/string.h"
 #include "EA/DateTime/DateTime.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "SP/cStringTokenTranslator.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include <new>
 #include <math.h>
@@ -309,8 +311,7 @@ inline LayoutMap::~LayoutMap() { DoNukeSubtree(mRoot); }
 struct __declspec(novtable) CmdBaseCtor {   // 0x0083c800  EA::ArgScript::cCommandBase ctor
     virtual void base_slot();
     char pad04[0xc];
-    CmdBaseCtor() { Construct(); }
-    void Construct();
+    CmdBaseCtor() { ((EA::ArgScript::cCommandBase*)this)->cCommandBase::cCommandBase(); }
 };
 struct RbAnchor_s0081_24a0 { void* mpRight; void* mpLeft; void* mpParent; unsigned char mColor; };
 struct LayoutMapTree_s0081_24a0 {
@@ -533,7 +534,6 @@ namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }   // 0x0080507
 struct cTokBase {
     void* mVt;      // +0
     int   mRef;     // +4
-    void  Construct();   // 0x006b5870
 };
 struct Str16 {
     void* mBegin;   // +0
@@ -718,35 +718,49 @@ bool Zoom::Init(ZoomWin* p)
     return false;
 }
 
-// @ 0x00812b70
 extern char  Zoom_vt_1418518[];   // 0x01418518
 extern char  Zoom_vt_1418500[];   // 0x01418500
 extern char  Zoom_vt_14184e4[];   // 0x014184e4
 extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
 extern "C" void* g_14426a0[];
 extern "C" void* kWinProcBaseVtbl[];
-Zoom::Zoom()
+
+// @ 0x00812b70
+// one polymorphic stand-in per vtable store the constructor makes
+#pragma pack(push, 1)
+struct ZoomBase0_s00812b70 { virtual void f(); int m0; __forceinline ZoomBase0_s00812b70(int v) { m0 = v; } };
+struct ZoomBase1_s00812b70 { virtual void f(); __forceinline ZoomBase1_s00812b70() {} };
+struct ZoomBase2_s00812b70 { virtual void f(); __forceinline ZoomBase2_s00812b70() {} };
+struct ZoomBase3_s00812b70 { virtual void f(); __forceinline ZoomBase3_s00812b70() {} };
+struct ZoomBase4_s00812b70 { virtual void f(); __forceinline ZoomBase4_s00812b70() {} };
+#pragma pack(pop)
+struct ZoomCtor_s00812b70 { ZoomCtor_s00812b70* Construct(); };
+ZoomCtor_s00812b70* ZoomCtor_s00812b70::Construct()
 {
-    *(void* volatile*)((char*)this + 0x4) = (void*)&kWinProcBaseVtbl;
-    *(int*)((char*)this + 0x8) = 0;
-    *(void* volatile*)((char*)this + 0xc) = (void*)&g_14426a0;
-    *(void**)((char*)this + 0x0) = (void*)&Zoom_vt_1418518;
-    *(void**)((char*)this + 0x4) = (void*)&Zoom_vt_1418500;
-    *(void**)((char*)this + 0xc) = (void*)&Zoom_vt_14184e4;
-    m10 = 0.0f;
-    m14 = 0.0f;
-    m18 = 0.0f;
-    m1c = 0.0f;
-    m20 = 0.0f;
-    m24 = 0.0f;
-    m28 = 0.0f;
-    m2c = 0.0f;
-    m30 = 0.0f;
-    m34 = 0.0f;
-    float one = DAT_01485720;
-    m38 = one;
-    m3c = one;
-    mpMyWindow = 0;
+    float zero = 0.0f;
+    int self = (int)this;
+    int izero = 0;
+    ((ZoomBase0_s00812b70*)((char*)self + 4))->ZoomBase0_s00812b70::ZoomBase0_s00812b70(izero);
+    ((ZoomBase1_s00812b70*)((char*)self + 12))->ZoomBase1_s00812b70::ZoomBase1_s00812b70();
+    ((ZoomBase2_s00812b70*)((char*)self + 0))->ZoomBase2_s00812b70::ZoomBase2_s00812b70();
+    ((ZoomBase3_s00812b70*)((char*)self + 4))->ZoomBase3_s00812b70::ZoomBase3_s00812b70();
+    ((ZoomBase4_s00812b70*)((char*)self + 12))->ZoomBase4_s00812b70::ZoomBase4_s00812b70();
+    Zoom* z = (Zoom*)self;
+    z->m10 = zero;
+    z->m14 = zero;
+    z->m18 = zero;
+    z->m1c = zero;
+    z->m20 = zero;
+    z->m24 = zero;
+    z->m28 = zero;
+    z->m2c = zero;
+    z->m30 = zero;
+    z->m34 = zero;
+    float one = 1.0f;
+    z->m38 = one;
+    z->m3c = one;
+    z->mpMyWindow = (void*)izero;
+    return (ZoomCtor_s00812b70*)self;
 }
 
 // @ 0x00816790
@@ -840,7 +854,7 @@ __declspec(noinline) void cSPUIMovieRecordUI::setVisible(int on)
     if ((char)on) {
         PropertyValue* p;
         char al;
-        void* props = *(void**)g_15fd918;
+        void* props = SP::sAppProperties;
         if (props) {
             if (Vb2(props, 0x24, 0x641021a, (int)&p) && p->mType == 1)
                 ui->b35 = *p->GetBool();
@@ -937,7 +951,7 @@ void cSPUIMovieRecordUIFull::SetupStrings(int arg)
     Vv2c(mW3, 0x7c, 1, 0);
     b34 = 0;
     b35 = 1;
-    void* props = *(void**)g_15fd918;
+    void* props = SP::sAppProperties;
     if (props) {
         PropertyValue* pr;
         if (Vb2(props, 0x24, 0x641021a, (int)&pr) && pr->mType == 1)
@@ -958,7 +972,7 @@ cSPUIMovieRecordUIFull* __fastcall FUN_00817a40raw(cSPUIMovieRecordUIFull* p)
     p->mVt0 = g_14426a0;
     *(void* volatile*)&p->mVt1 = g_13eb394;
     cTokBase& base = *(cTokBase*)((char*)p + 8);
-    base.Construct();
+    ((SP::cStringTokenTranslator*)&base)->cStringTokenTranslator::cStringTokenTranslator();
     p->mVt0 = g_1418e70;
     p->mVt1 = g_1418e68;
     base.mVt = g_1418e50;

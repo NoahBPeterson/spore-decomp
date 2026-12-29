@@ -21,9 +21,9 @@ namespace SP { class cHerd; class cIModelWorld; class cIObjectDatabaseIStream; c
 
 namespace SP {
 
-// dev size 0xf8 -> retail size 0xf8 (re-laid from the PDB, unverified in retail)
+// dev size 0xf8 -> retail size 0x130 (from the constructor 0x00c6a870, overrides/SP/cNest.json)
 #pragma pack(push, 8)
-class cNest : public SP::cGameData /* +0x0 */, public SP::cSpatialObject /* +0x2c */, public SP::cInteractionTarget /* +0xb0 */ {
+class cNest : public SP::cGameData /* +0x0 */, public SP::cSpatialObject /* +0x34 */, public SP::cInteractionTarget /* +0x108 */ {
  public:
   enum {
     kFlag_DiscoveredByAvatar = 1,
@@ -114,15 +114,18 @@ class cNest : public SP::cGameData /* +0x0 */, public SP::cSpatialObject /* +0x2
   bool AvatarCanHealHere();                                              // dev only
 
  public:  // data (retail offsets)
-  bool mbShowPlacement;                                        // 0x0c8 (dev 0x0c4) relaid
-  bool mbResetNestEffects;                                     // 0x0c9 (dev 0x0c5) relaid
-  bool mbAddedFootprint;                                       // 0x0ca (dev 0x0c6) relaid
-  unsigned int mFlags;                                         // 0x0cc (dev 0x0c8) relaid
-  SP::cGonzagoTimer mNestUpgradeTimer;                         // 0x0d0 relaid
-  EA::AutoRefCount<SP::cHerd> mpHerd;                          // 0x0f0 relaid
+  // The base classes above end at +0xd0 with the relaid base headers, at +0x120 in retail (cSpatialObject is 0xd4 bytes
+  // there, not 0x84): one block until SP/cSpatialObject.h is relaid.
+  unsigned char mRetailBaseGap[0x50];                          // 0x0d0..0x120
+  bool mbShowPlacement;                                        // 0x120 (dev 0x0c4)
+  bool mbResetNestEffects;                                     // 0x121 (dev 0x0c5)
+  bool mbAddedFootprint;                                       // 0x122 (dev 0x0c6)
+  unsigned int mFlags;                                         // 0x124 (dev 0x0c8)
+  EA::AutoRefCount<SP::cHerd> mpHerd;                          // 0x128 (dev 0x0f0)
+  void* mpFootprint;                                           // 0x12c (retail only)
 };
 #pragma pack(pop)
-// sizeof(cNest) expected 0xf8 (unverified)
+// sizeof(cNest) 0x130
 
 }  // namespace SP
 

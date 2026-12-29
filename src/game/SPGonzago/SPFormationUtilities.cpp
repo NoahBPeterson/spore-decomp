@@ -14,6 +14,8 @@ extern float g_defCenter[3];   // 0x167aec4
 extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <math.h>
 #include <intrin.h>
+#include <new>
+#include "sse_helpers.h"
 #include "SP/GonzagoSystems.h"
 #include "hkThreadMemory.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -123,8 +125,7 @@ class cActionCircle_s00af_ab70 {
   AgentVector mAgents;                              // +0x3c
   SlotVector mSlots;                                // +0x50
 
-  cActionCircle_s00af_ab70();  // 0x00afba10 (SP::cActionCircle::cActionCircle_s00af_ab70)
-  ~cActionCircle_s00af_ab70();  // 0x00afba10 (SP::cActionCircle::cActionCircle_s00af_ab70)
+  ~cActionCircle_s00af_ab70();  // 0x00afbad0 (SP::cActionCircle::~cActionCircle)
 
   int StartSnapAttractorEffects(const cSPVector3_s00af_ab70* p);   // 0xafab70
   int FindSlotByAgent(SP::cGameData* agent);                // 0xafad30
@@ -260,8 +261,6 @@ public:
     void*           mpOwned;                        // +0x04  (owned sub-object pointer)
     uint8_t         mPad08[0x18 - 0x08];
 
-    void        CopyConstruct(const tSlot& src);    // 0x00afa110 (thiscall)
-    void        Assign(const tSlot& src);           // 0x00afa230 (thiscall)
 };
 class cSlotVec {
 public:
@@ -542,6 +541,9 @@ class cActionCircle_s00af_9aa0 {
     tSlot* mpEnd;
     tSlot* mpCapacity;
     int mAllocator[2];
+
+    int size() const { return (int)(mpEnd - mpBegin); }
+    tSlot& operator[](int i) { return mpBegin[i]; }
   } mSlots;
 
   void SetAtCenter(const cSPVector3_s00af_9aa0* center, float radius, const cSPVector3_s00af_9aa0* facing, float altitude);  // 0xaf9cf0
@@ -650,22 +652,18 @@ namespace SP {
 class cGameData_s00af_d1c0 : public EA::IRefCounted {};   // AddRef +0, Release +4
 }
 namespace SP {
-class cGameDataRef {
- public:
-	cGameData_s00af_d1c0* mpObject;                    // +0
-	void AddRef() { if (mpObject) mpObject->AddRef(); }
-	void Release() { if (mpObject) mpObject->Release(); }
-};
-}
-namespace SP {
 class cActionCircle_s00af_d1c0 {
  public:
 	struct tSlot {                          // 0x18 bytes
 		bool mOccupied;                     // +0x0
 		char _pad0[3];
-		cGameDataRef mReservingNoun;        // +0x4
+		EA::AutoRefCount<cGameData_s00af_d1c0> mReservingNoun;  // +0x4
 		unsigned int mReservingId;          // +0x8
-		Vector3 mPos;                    // +0xc
+		cSPVector3 mPos;                    // +0xc
+
+		tSlot(const cSPVector3& pos) : mOccupied(false), mReservingNoun(0), mReservingId(0), mPos(pos) {}
+		tSlot(const tSlot& x)
+			: mOccupied(x.mOccupied), mReservingNoun(x.mReservingNoun), mReservingId(x.mReservingId), mPos(x.mPos) {}
 	};
 
 	struct SlotVector {
@@ -676,25 +674,17 @@ class cActionCircle_s00af_d1c0 {
 		__forceinline void Erase(tSlot* first, tSlot* last) {          // 0x00afc0d0
 			((cSlotVec*)this)->EraseRange((::tSlot*)first, (::tSlot*)last);
 		}
-		__forceinline void InsertAtEnd(tSlot* where, tSlot* value) {   // 0x00afc150
+		__forceinline void InsertAtEnd(tSlot* where, const tSlot* value) {   // 0x00afc150
 			((cSlotVec*)this)->InsertOne((::tSlot*)where, (::tSlot*)value);
 		}
 		void Reserve(int count);                            // 0x00afbe80
 
-		__forceinline void push_back(tSlot& value) {
-			tSlot* end = mpEnd;
-			if (end != mpCapacity) {
-				mpEnd = end + 1;
-				if (end) {
-					end->mOccupied = false;
-					end->mReservingNoun.mpObject = 0;
-					end->mReservingId = 0;
-					end->mPos = value.mPos;
-				}
-			}
-			else {
-				InsertAtEnd(end, &value);
-			}
+		void clear() { Erase(mpBegin, mpEnd); }
+		void push_back(const tSlot& value) {
+			if (mpEnd < mpCapacity)
+				::new ((void*)mpEnd++) tSlot(value);
+			else
+				InsertAtEnd(mpEnd, &value);
 		}
 	};
 
@@ -712,15 +702,9 @@ class cActionCircle_s00af_d1c0 {
 	void SetRingSlots(float radius, float density, int count);       // 0x00afd6d0
 	void SetFanSlots(float radius, float spread, int count);         // 0x00afdc00
 
-	// Appends one slot holding pos (the vector's push_back plus the temporary's release).
-	__forceinline void AddSlot(const Vector3& pos) {
-		tSlot slot;
-		slot.mOccupied = false;
-		slot.mReservingNoun.mpObject = 0;
-		slot.mReservingId = 0;
-		slot.mPos = pos;
-		mSlots.push_back(slot);
-		slot.mReservingNoun.Release();
+	// Appends one free slot at pos.
+	__forceinline void AddSlot(const cSPVector3& pos) {
+		mSlots.push_back(tSlot(pos));
 	}
 };
 }
@@ -735,23 +719,7 @@ namespace SP {
 using SP::cActionCircle_s00af_d1c0;
 extern Vector3 g_defaultAxis;    // 0x0167af18
 extern Vector3 g_defaultAxisAlt; // 0x0167af24
-static const float kNormEps = 1.0e-08f;   // 0x013ec4b8
-static const float kTwo = 2.0f;           // 0x01470f1c
-static const float kHalf = 0.5f;          // 0x01471064
 static const float kSpiralStep = 0.41666666f;  // 0x0145c464 = 5/12
-static const float kDenseLimit = 0.95f;   // 0x013f7344
-static Vector3 RotateByQuat(const Quaternion& q, const Vector3& v)
-{
-	const float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
-	const float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
-	const float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
-
-	Vector3 r;
-	r.x = ((1.0f - (yy + zz) * kTwo) * v.x + (xy - wz) * kTwo * v.y) + (xz + wy) * kTwo * v.z;
-	r.y = ((xy + wz) * kTwo * v.x + (1.0f - (xx + zz) * kTwo) * v.y) + (yz - wx) * kTwo * v.z;
-	r.z = ((xz - wy) * kTwo * v.x + (yz + wx) * kTwo * v.y) + (1.0f - (xx + yy) * kTwo) * v.z;
-	return r;
-}
 // ---- items of slice s00afd1c0 end
 
 
@@ -917,16 +885,38 @@ void FUN_00afa290(EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>*
     *end = value;
   }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00afa380 {
+    virtual void s0();
+};
 // @ 0x00afa380
 SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa380(SP::cActionCircle_s00af_9aa0::tSlot* first, SP::cActionCircle_s00af_9aa0::tSlot* last, SP::cActionCircle_s00af_9aa0::tSlot* dst)
 {
-  while (first != last) {
-    dst->CopyConstruct(first);
-    first++;
-    dst++;
-  }
-  return dst;
+    if ((*(int*)&first) != (int)last) {
+        int t1006 = (*(int*)&dst) + 20;
+        int t1007 = (*(int*)&first) + 20;
+        do {
+            if ((*(int*)&dst) != 0) {
+                *(unsigned char*)((char*)((*(int*)&dst))) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)((*(int*)&first))));
+                int t1009 = *(int*)((char*)t1007 - 16);
+                *(int*)((char*)t1006 - 16) = t1009;
+                if (t1009 != 0) {
+                    ((il2c_vc0_s00afa380*)t1009)->s0();
+                }
+                *(int*)((char*)t1006 - 12) = *(int*)((char*)t1007 - 12);
+                *(float*)((char*)t1006 - 8) = (float)(*(float*)((char*)t1007 - 8));
+                *(float*)((char*)t1006 - 4) = (float)(*(float*)((char*)t1007 - 4));
+                *(float*)t1006 = (float)(*(float*)t1007);
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 24);
+            t1007 = t1007 + 24;
+            (*(int*)&dst) = (int)((*(int*)&dst) + 24);
+            t1006 = t1006 + 24;
+        } while ((*(int*)&first) != (int)last);
+        return (SP::cActionCircle_s00af_9aa0::tSlot*)((*(int*)&dst));
+    }
+    return (SP::cActionCircle_s00af_9aa0::tSlot*)((int)((*(int*)&dst)));
 }
 
 // @ 0x00afa430
@@ -951,123 +941,85 @@ SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa4a0(SP::cActionCircle_s00af_9aa0::
   return dst;
 }
 
-// @ 0x00afa510
-void FUN_00afa510(float* out, const float* dir, float radius)
+#include "cSPVector3.h"
+static inline rw::math::fpu::Vector3Template<float, 0> DirectionAdd(const cSPVector3& a, const cSPVector3& b)
 {
-  float dx = dir[0];
-  float dy = dir[1];
-  float dz = dir[2];
-  float inv = 1.0f / (float)sqrt((double)((dx * dx + dy * dy) + dz * dz) + g_fEps);
-  float local[3];
-  cPlanetModel_s00af_9aa0* model = (cPlanetModel_s00af_9aa0*)SP::PlanetModel();
-  float* surf = model->DirectionToSurfacePosition(local, dir);
-  out[0] = surf[0] + (dx * inv) * radius;
-  out[1] = surf[1] + (dy * inv) * radius;
-  out[2] = surf[2] + (dz * inv) * radius;
+  rw::math::fpu::Vector3Template<float, 0> r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  r.z = a.z + b.z;
+  return r;
+}
+static inline cSPVector3 DirectionScale(const cSPVector3& v, float s)
+{
+  return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static inline cSPVector3 DirectionNormalize(const cSPVector3& v)
+{
+  const float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + g_fEps);
+  return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+// @ 0x00afa510
+cSPVector3 FUN_00afa510(const cSPVector3& direction, float altitude)
+{
+  return DirectionAdd(SP::PlanetModel()->DirectionToSurfacePosition(direction), DirectionScale(DirectionNormalize(direction), altitude));
 }
 
+static inline float DistanceSquared(const cSPVector3_s00af_9aa0& a, const cSPVector3_s00af_9aa0& b)
+{
+  const float dx = a.mX - b.mX, dy = a.mY - b.mY, dz = a.mZ - b.mZ;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+// The same distance with z added first: the order of the additions decides the retail code.
+static inline float DistanceSquaredZFirst(const cSPVector3_s00af_9aa0& a, const cSPVector3_s00af_9aa0& b)
+{
+  const float dx = a.mX - b.mX, dy = a.mY - b.mY, dz = a.mZ - b.mZ;
+  return dz * dz + (dx * dx + dy * dy);
+}
+
+// And with y subtracted first.
+static inline float DistanceSquaredYFirst(const cSPVector3_s00af_9aa0& a, const cSPVector3_s00af_9aa0& b)
+{
+  const float dy = a.mY - b.mY, dx = a.mX - b.mX, dz = a.mZ - b.mZ;
+  return dz * dz + (dx * dx + dy * dy);
+}
+
+// Returns the index of the free slot nearest to p, or -1.
 // @ 0x00afa5d0
 int SP::cActionCircle_s00af_9aa0::FindClosestFreeSlot(const cSPVector3_s00af_9aa0* p)
 {
   float best = g_fFLTMax;
-  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
-  int i = 0;
   int found = -1;
-  if (3 < n) {
-    tSlot* a = mSlots.mpBegin;
-    tSlot* b = mSlots.mpBegin + 1;
-    tSlot* c = mSlots.mpBegin + 2;
-    tSlot* d = mSlots.mpBegin + 3;
-    do {
-      if (!a->mOccupied) {
-        float dx = p->mX - a->mPos.mX, dy = p->mY - a->mPos.mY, dz = p->mZ - a->mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i; best = dist; }
+  const int n = mSlots.size();
+  for (int i = 0; i < n; ++i) {
+    const tSlot& slot = mSlots[i];
+    if (!slot.mOccupied) {
+      const float distance = DistanceSquaredYFirst(*p, slot.mPos);
+      if (distance < best) {
+        found = i;
+        best = distance;
       }
-      if (!b->mOccupied) {
-        float dx = p->mX - b->mPos.mX, dy = p->mY - b->mPos.mY, dz = p->mZ - b->mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 1; best = dist; }
-      }
-      if (!c->mOccupied) {
-        float dx = p->mX - c->mPos.mX, dy = p->mY - c->mPos.mY, dz = p->mZ - c->mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 2; best = dist; }
-      }
-      if (!d->mOccupied) {
-        float dx = p->mX - d->mPos.mX, dy = p->mY - d->mPos.mY, dz = p->mZ - d->mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 3; best = dist; }
-      }
-      i += 4;
-      a += 4;
-      b += 4;
-      c += 4;
-      d += 4;
-    } while (i < n - 3);
-  }
-  for (; i < n; i++) {
-    tSlot* s = mSlots.mpBegin + i;
-    if (!s->mOccupied) {
-      float dx = p->mX - s->mPos.mX, dy = p->mY - s->mPos.mY, dz = p->mZ - s->mPos.mZ;
-      float dist = (dx * dx + dy * dy) + dz * dz;
-      if (dist < best) { found = i; best = dist; }
     }
   }
   return found;
 }
 
+// As above, but nearest to p (times weight) and q together.
 // @ 0x00afa7c0
 int SP::cActionCircle_s00af_9aa0::FindClosestFreeSlotWeighted(const cSPVector3_s00af_9aa0* p, const cSPVector3_s00af_9aa0* q, float weight)
 {
   float best = g_fFLTMax;
-  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
-  int i = 0;
   int found = -1;
-  if (3 < n) {
-    tSlot* a = mSlots.mpBegin;
-    tSlot* b = mSlots.mpBegin + 1;
-    tSlot* c = mSlots.mpBegin + 2;
-    tSlot* d = mSlots.mpBegin + 3;
-    do {
-      if (!a->mOccupied) {
-        float px = p->mX - a->mPos.mX, py = p->mY - a->mPos.mY, pz = p->mZ - a->mPos.mZ;
-        float qx = q->mX - a->mPos.mX, qy = q->mY - a->mPos.mY, qz = q->mZ - a->mPos.mZ;
-        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-        if (dist < best) { found = i; best = dist; }
+  const int n = mSlots.size();
+  for (int i = 0; i < n; ++i) {
+    const tSlot& slot = mSlots[i];
+    if (!slot.mOccupied) {
+      const float distance = DistanceSquaredZFirst(*p, slot.mPos) * weight + DistanceSquared(*q, slot.mPos);
+      if (distance < best) {
+        found = i;
+        best = distance;
       }
-      if (!b->mOccupied) {
-        float px = p->mX - b->mPos.mX, py = p->mY - b->mPos.mY, pz = p->mZ - b->mPos.mZ;
-        float qx = q->mX - b->mPos.mX, qy = q->mY - b->mPos.mY, qz = q->mZ - b->mPos.mZ;
-        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-        if (dist < best) { found = i + 1; best = dist; }
-      }
-      if (!c->mOccupied) {
-        float px = p->mX - c->mPos.mX, py = p->mY - c->mPos.mY, pz = p->mZ - c->mPos.mZ;
-        float qx = q->mX - c->mPos.mX, qy = q->mY - c->mPos.mY, qz = q->mZ - c->mPos.mZ;
-        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-        if (dist < best) { found = i + 2; best = dist; }
-      }
-      if (!d->mOccupied) {
-        float px = p->mX - d->mPos.mX, py = p->mY - d->mPos.mY, pz = p->mZ - d->mPos.mZ;
-        float qx = q->mX - d->mPos.mX, qy = q->mY - d->mPos.mY, qz = q->mZ - d->mPos.mZ;
-        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-        if (dist < best) { found = i + 3; best = dist; }
-      }
-      i += 4;
-      a += 4;
-      b += 4;
-      c += 4;
-      d += 4;
-    } while (i < n - 3);
-  }
-  for (; i < n; i++) {
-    tSlot* s = mSlots.mpBegin + i;
-    if (!s->mOccupied) {
-      float px = p->mX - s->mPos.mX, py = p->mY - s->mPos.mY, pz = p->mZ - s->mPos.mZ;
-      float qx = q->mX - s->mPos.mX, qy = q->mY - s->mPos.mY, qz = q->mZ - s->mPos.mZ;
-      float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-      if (dist < best) { found = i; best = dist; }
     }
   }
   return found;
@@ -1324,31 +1276,52 @@ extern "C" void HeapSiftDown_00afb8f0(int* first, int topPosition, int heapSize,
   FUN_00afb6a0(first, topPosition, position, value, compare);
 }
 
-// @ 0x00afba10
-SP::cActionCircle_s00af_ab70::cActionCircle_s00af_ab70()
+inline cSPQuaternion::cSPQuaternion() {}
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0156737c[];
+extern "C" unsigned char g_01567380[];
+extern "C" unsigned char g_01567384[];
+extern "C" unsigned char g_01567388[];
+extern "C" unsigned char g_0167aec4[];
+extern "C" unsigned char g_0167aec8[];
+extern "C" unsigned char g_0167aecc[];
+// @ 0x00afba10 ??0cActionCircle@SP@@QAE@XZ
+SP::cActionCircle::cActionCircle()
 {
-  mFacing.mX = g_defCenter[0];
-  mFacing.mY = g_defCenter[1];
-  mFacing.mZ = g_defCenter[2];
-  float negOne = g_fNegOne;
-  mRadius = negOne;
-  mSlotRadius = negOne;
-  mCenter.mX = g_defCenter[0];
-  mCenter.mY = g_defCenter[1];
-  mCenter.mZ = g_defCenter[2];
-  mAltitude = 0.0f;
-  mbRelative = false;
-  mOrientation.x = g_quatIdent[0];
-  mOrientation.y = g_quatIdent[1];
-  mOrientation.z = g_quatIdent[2];
-  float qw = g_quatIdent[3];
-  mAgents.mpBegin = 0;
-  mAgents.mpEnd = 0;
-  mAgents.mpCapacity = 0;
-  mOrientation.w = qw;
-  mSlots.mpBegin = 0;
-  mSlots.mpEnd = 0;
-  mSlots.mpCapacity = 0;
+    int t1002 = (int)this;
+    *(float*)t1002 = (float)(float)(*(float*)g_0167aec4);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 4) = (float)(float)(*(float*)g_0167aec8);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 8) = (float)(float)(*(float*)g_0167aecc);
+    float t1005 = (float)(-1.0f);
+    *(float*)((char*)t1002 + 12) = (float)t1005;
+    *(float*)((char*)t1002 + 16) = (float)t1005;
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 20) = (float)(float)(*(float*)g_0167aec4);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 24) = (float)(float)(*(float*)g_0167aec8);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 28) = (float)(float)(*(float*)g_0167aecc);
+    *(float*)((char*)t1002 + 32) = (float)(float)0;
+    _ReadWriteBarrier();
+    *(unsigned char*)((char*)t1002 + 40) = (unsigned char)(0);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 44) = (float)(float)(*(float*)g_0156737c);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 48) = (float)(float)(*(float*)g_01567380);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 52) = (float)(float)(*(float*)g_01567384);
+    _ReadWriteBarrier();
+    float t1014 = (float)(*(float*)g_01567388);
+    *(int*)((char*)t1002 + 60) = 0;
+    *(int*)((char*)t1002 + 64) = 0;
+    *(int*)((char*)t1002 + 68) = 0;
+    *(float*)((char*)t1002 + 56) = (float)t1014;
+    *(int*)((char*)t1002 + 80) = 0;
+    *(int*)((char*)t1002 + 84) = 0;
+    *(int*)((char*)t1002 + 88) = 0;
 }
 
 // @ 0x00afbad0
@@ -1358,81 +1331,168 @@ SP::cActionCircle_s00af_ab70::~cActionCircle_s00af_ab70()
   ((::AgentListStub*)&mAgents)->Destroy();
 }
 
+struct R_s00afbaf0 {
+    static float g_0156737c;
+    static float g_01567380;
+    static float g_01567384;
+    static float g_01567388;
+    static float g_0167aec4;
+    static float g_0167aec8;
+    static float g_0167aecc;
+};
+extern "C" unsigned char g_0154df28[];
+extern "C" int g_0156734c;
 // @ 0x00afbaf0
 cActionCircle::cActionCircle()
 {
-    mnField14 = 0;
-    mSlots.mpBegin = (tSlot*)((char*)this + 0x18);
-    mSlots.mpEnd = (tSlot*)((char*)this + 0x18);
-    mSlots.mpCap = (tSlot*)((char*)this + 0x38);
-    mfField4c = g_f2f1c;
-    mfField48 = g_f1_48;
-    mnField40 = 1;
-    mpField3c = &g_154df28;
-    mnField44 = 0;
-    mSlots2.mpBegin = 0;
-    mSlots2.mpCap = 0;
-    mf5c = 0.0f;
-    mn60 = 0;
-    mf64 = g_fSpace;
-    mf68 = g_fSpaceB;
-    mf6c = g_fSpaceC;
-    mf70 = g_fSpace;
-    mf74 = g_fSpaceB;
-    mf78 = g_fSpaceC;
-    mf7c = 0.0f;
-    mf80 = 0.0f;
-    mf84 = g_f1_48;
-    mf88 = g_f1_48;
-    mf8c = DAT_01485548;
-    mf90 = kUnsetFloat;
-    mf94 = g_f8a0;
-    mb98 = 0;
-    mf9c = g_f1_48;
-    mfa0 = g_fSpace;
-    mfa4 = g_fSpaceB;
-    mfa8 = g_fSpaceC;
-    mfac = kUnsetFloat;
-    mfb0 = kUnsetFloat;
-    mfb4 = g_fSpace;
-    mfb8 = g_fSpaceB;
-    mfbc = g_fSpaceC;
-    mfc0 = 0.0f;
-    mbc8 = 0;
-    mfcc = g_fVec7c;
-    mfd0 = g_fVec80;
-    mfd4 = g_fVec84;
-    mfd8 = g_fVec88;
-    mdc = 0;
-    me0 = 0;
-    me4 = 0;
-    mf0 = 0;
-    mf4 = 0;
-    mf8 = 0;
-    mf104 = g_fSpace;
-    mf108 = g_fSpaceB;
-    mf10c = g_fSpaceC;
-    mf110 = kUnsetFloat;
-    mf114 = kUnsetFloat;
-    mf118 = g_fSpace;
-    mf11c = g_fSpaceB;
-    mf120 = g_fSpaceC;
-    mbc12c = 0;
-    mf124 = 0.0f;
-    mf130 = g_fVec7c;
-    mf134 = g_fVec80;
-    mf138 = g_fVec84;
-    mf13c = g_fVec88;
-    m140 = 0;
-    m144 = 0;
-    m148 = 0;
-    m154 = 0;
-    m158 = 0;
-    m15c = 0;
-    m168 = 0;
-    m16c = 0;
-    m170 = 0;
-    mnField174 = g_nSlots++;
+    int t1001 = (int)this; int& t1001_r = t1001;
+    float f1 = 1.0f;
+    float f2 = 2.0f;
+    int n1 = 0;
+    *(int*)((char*)t1001 + 0x14) = n1;
+    float f3 = 0.0f;
+    float f4 = 0.25f;
+    int n2 = (int)(t1001_r + 24);
+    *(int*)t1001_r = n2;
+    *(int*)((char*)t1001_r + 4) = n2;
+    *(int*)((char*)t1001_r + 8) = n2 + 32;
+    *(float*)((char*)t1001_r + 0x4c) = f2;
+    *(float*)((char*)t1001_r + 0x48) = f1;
+    *(int*)((char*)t1001_r + 0x40) = 1;
+    *(int*)((char*)t1001_r + 0x3c) = (int)g_0154df28;
+    *(int*)((char*)t1001_r + 0x44) = n1;
+    *(int*)((char*)t1001_r + 0x50) = n1;
+    *(int*)((char*)t1001_r + 0x58) = n1;
+    *(int*)((char*)t1001_r + 0x5c) = n1;
+    *(int*)((char*)t1001_r + 0x60) = n1;
+    *(float*)((char*)t1001_r + 0x64) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0x68) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0x6c) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0x70) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0x74) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0x78) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0x7c) = f3;
+    *(float*)((char*)t1001_r + 0x80) = f3;
+    *(float*)((char*)t1001_r + 0x84) = f1;
+    *(float*)((char*)t1001_r + 0x88) = f1;
+    *(float*)((char*)t1001_r + 0x8c) = 1.5f;
+    float f5 = -1.0f;
+    *(float*)((char*)t1001_r + 0x90) = f5;
+    *(float*)((char*)t1001_r + 0x94) = f4;
+    *(unsigned char*)((char*)t1001_r + 0x98) = n1;
+    *(float*)((char*)t1001_r + 0x9c) = f1;
+    *(float*)((char*)t1001_r + 0xa0) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0xa4) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0xa8) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0xac) = f5;
+    *(float*)((char*)t1001_r + 0xb0) = f5;
+    *(float*)((char*)t1001_r + 0xb4) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0xb8) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0xbc) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0xc0) = f3;
+    *(unsigned char*)((char*)t1001_r + 0xc8) = n1;
+    *(float*)((char*)t1001_r + 0xcc) = R_s00afbaf0::g_0156737c;
+    *(float*)((char*)t1001_r + 0xd0) = R_s00afbaf0::g_01567380;
+    *(float*)((char*)t1001_r + 0xd4) = R_s00afbaf0::g_01567384;
+    float f6 = R_s00afbaf0::g_01567388;
+    *(int*)((char*)t1001_r + 0xdc) = n1;
+    *(int*)((char*)t1001_r + 0xe0) = n1;
+    *(int*)((char*)t1001_r + 0xe4) = n1;
+    *(float*)((char*)t1001_r + 0xd8) = f6;
+    *(int*)((char*)t1001_r + 0xf0) = n1;
+    *(int*)((char*)t1001_r + 0xf4) = n1;
+    *(int*)((char*)t1001_r + 0xf8) = n1;
+    *(float*)((char*)t1001_r + 0x104) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0x108) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0x10c) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0x110) = f5;
+    *(float*)((char*)t1001_r + 0x114) = f5;
+    *(float*)((char*)t1001_r + 0x118) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0x11c) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0x120) = R_s00afbaf0::g_0167aecc;
+    *(unsigned char*)((char*)t1001_r + 0x12c) = n1;
+    *(float*)((char*)t1001_r + 0x124) = f3;
+    *(float*)((char*)t1001_r + 0x130) = R_s00afbaf0::g_0156737c;
+    *(float*)((char*)t1001_r + 0x134) = R_s00afbaf0::g_01567380;
+    *(float*)((char*)t1001_r + 0x138) = R_s00afbaf0::g_01567384;
+    float f7 = R_s00afbaf0::g_01567388;
+    *(int*)((char*)t1001_r + 0x140) = n1;
+    *(int*)((char*)t1001_r + 0x144) = n1;
+    *(int*)((char*)t1001_r + 0x148) = n1;
+    *(int*)((char*)t1001_r + 0x154) = n1;
+    *(int*)((char*)t1001_r + 0x158) = n1;
+    *(int*)((char*)t1001_r + 0x15c) = n1;
+    *(float*)((char*)t1001_r + 0x13c) = f7;
+    *(int*)((char*)t1001_r + 0x168) = n1;
+    *(int*)((char*)t1001_r + 0x16c) = n1;
+    *(int*)((char*)t1001_r + 0x170) = n1;
+    int n3 = g_0156734c;
+    *(int*)((char*)t1001_r + 0x174) = n3;
+    g_0156734c = n3 + 1;
+}
+
+// teardown of a creature-mode formation
+struct node_00ba2980;
+void __stdcall FUN_00ba2980(node_00ba2980**, unsigned int);   // 0x00ba2980
+struct ObjVec_s00ad_92d0 { void Destroy(); };                         // 0x00ad92d0
+struct Releasable_s00afbde0 {   // released through vtable slot 48 (+0xc0)
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void Release();
+};
+struct SlotHash_s00afbde0 {
+    uint32_t mAllocPad;
+    node_00ba2980** mpBuckets;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    __forceinline void FreeChains(node_00ba2980** buckets, uint32_t n) { ((void (__thiscall*)(void*, node_00ba2980**, unsigned int))FUN_00ba2980)(this, buckets, n); }
+};
+namespace SP {
+struct Formation {
+    ObjVec_s00ad_92d0 mMembers;          // +0x00
+    char pad0[0x37];
+    SlotHash_s00afbde0 mSlots;           // +0x38
+    char pad1[0x10];
+    Releasable_s00afbde0* mp58;          // +0x58
+    Releasable_s00afbde0* mp5c;          // +0x5c
+    Releasable_s00afbde0* mp60;          // +0x60
+    char pad2[0x78];
+    AgentListStub mListDC;               // +0xdc
+    char pad3[0x13];
+    SlotVector mVecF0;                   // +0xf0
+    char pad4[0x4f];
+    AgentListStub mList140;              // +0x140
+    char pad6[0x13];
+    SlotVector mVec154;                  // +0x154
+    ~Formation();
+};
+}
+
+// @ 0x00afbde0
+SP::Formation::~Formation()
+{
+    mVec154.Destroy();
+    mList140.Destroy();
+    mVecF0.Destroy();
+    mListDC.Destroy();
+    Releasable_s00afbde0* p60 = mp60;
+    if (p60) p60->Release();
+    Releasable_s00afbde0* p5c = mp5c;
+    if (p5c) p5c->Release();
+    Releasable_s00afbde0* p58 = mp58;
+    if (p58) p58->Release();
+    SlotHash_s00afbde0* pSlots = &mSlots;
+    uint32_t nBuckets = pSlots->mnBucketCount;
+    node_00ba2980** ppBuckets = pSlots->mpBuckets;
+    pSlots->FreeChains(ppBuckets, nBuckets);
+    uint32_t nCount = pSlots->mnBucketCount;
+    pSlots->mnElementCount = 0;
+    if (nCount > 1) operator delete[](pSlots->mpBuckets);
+    mMembers.Destroy();
 }
 
 // @ 0x00afbf40
@@ -1523,49 +1583,70 @@ tSlot* cSlotVec::EraseRange(tSlot* pFirst, tSlot* pLast)
     return pFirst;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00afc150 {
+    __forceinline void f_s00afc150() {
+        int t1066;
+        t1066 = (int)(*(int*)((char*)this));
+        if (t1066 != (int)0) {
+            if ((int)*(int*)((char*)(t1066) - 4) != (int)0) {
+                operator delete[]((void *)t1066);
+            }
+        }
+    }
+};
 // @ 0x00afc150
 void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
 {
-    tSlot* pOldEnd = mpEnd;
-    if (pOldEnd != mpCap) {
-        tSlot* pIns = pValue;
-        if (pPos <= pValue && pValue < pOldEnd)
-            pIns = (tSlot*)((char*)pValue + 0x18);
-        if (pOldEnd != 0)
-            ((tSlot*)((char*)pOldEnd - 0x18))->CopyConstruct(*(tSlot*)((char*)pOldEnd - 0x18));
-        FUN_00afa4a0((Slot9aa0*)pPos, (Slot9aa0*)((char*)pOldEnd - 0x18), (Slot9aa0*)pOldEnd);
-        pPos->Assign(*pIns);
-        mpEnd = (tSlot*)((char*)mpEnd + 0x18);
+    int t1072, t1073;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)pValue;
+        if ((unsigned int)pValue >= (unsigned int)pPos) {
+            if ((unsigned int)pValue < t1004) {
+                t1008 = (int)pValue + 24;
+            }
+        }
+        if (t1004 != 0) {
+            ((SP::cActionCircle_s00af_9aa0::tSlot*)t1004)->CopyConstruct((const SP::cActionCircle_s00af_9aa0::tSlot*)(t1004 + (-24)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00afa4a0)(pPos, (unsigned int)(t1013 + (-24)), t1013);
+        ((SP::cActionCircle_s00af_9aa0::tSlot*)pPos)->Assign((const SP::cActionCircle_s00af_9aa0::tSlot*)t1008);
+        *(int*)((char*)t1003 + 4) += 24;
         return;
     }
-
-    int32_t nCount = (int32_t)((char*)pOldEnd - (char*)mpBegin) / 0x18;
-    int32_t nNew;
-    tSlot* pNew = 0;
-    if (nCount == 0) {
-        nNew = 1;
+    int t1032 = (t1004 - *(int*)t1003) / 24;
+    if (t1032 != 0) {
+        t1072 = t1032 + t1032;
     } else {
-        nNew = nCount * 2;
+        t1072 = 1;
     }
-    if (nNew != 0)
-        pNew = (tSlot*)operator new[]((uint32_t)(nNew * 0x18), g_szSimulator, 0, 0, g_szAllocFile, 0xd1);
-    tSlot* pB = mpBegin;
-    tSlot* pMid = (tSlot*)FUN_00afa380((Slot9aa0*)pB, (Slot9aa0*)pPos, (Slot9aa0*)pNew);
-    FUN_00afa3f0(pB, pPos, pNew);
-    if (pMid != 0)
-        pMid->CopyConstruct(*pValue);
-
-    tSlot* pOldEnd2 = mpEnd;
-    tSlot* pNewEnd = (tSlot*)FUN_00afa380((Slot9aa0*)pPos, (Slot9aa0*)pOldEnd2, (Slot9aa0*)((char*)pMid + 0x18));
-    FUN_00afa3f0(pPos, pOldEnd2, (char*)pMid + 0x18);
-
-    tSlot* pOldBegin = mpBegin;
-    if (pOldBegin != 0 && *(int32_t*)((char*)pOldBegin - 4) != 0)
-        operator delete[](pOldBegin);
-
-    mpEnd = pNewEnd;
-    mpBegin = pNew;
-    mpCap = (tSlot*)((char*)pNew + nNew * 0x18);
+    if (t1072 != 0) {
+        int t1034 = t1072 + (t1072 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        int t1037 = t1036 + t1036;
+        t1073 = (int)operator new[]((unsigned int)t1037, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1073 = 0;
+    }
+    int t1044 = *(int*)t1003;
+    int t1045 = (int)((int(__cdecl*)(...))&FUN_00afa380)(t1044, pPos, t1073);
+    ((void(__cdecl*)(...))&FUN_00afa3f0)(t1044, pPos, t1073);
+    if (t1045 != 0) {
+        ((SP::cActionCircle_s00af_9aa0::tSlot*)t1045)->CopyConstruct((const SP::cActionCircle_s00af_9aa0::tSlot*)pValue);
+    }
+    int t1059 = t1045 + 24;
+    int t1058 = *(int*)((char*)t1003 + 4);
+    int t1071 = (int)((int(__cdecl*)(...))&FUN_00afa380)(pPos, t1058, t1059);
+    ((void(__cdecl*)(...))&FUN_00afa3f0)(pPos, t1058, t1059);
+    ((il2c_m1_00afc150*)t1003)->f_s00afc150();
+    *(int*)t1003 = t1073;
+    *(int*)((char*)t1003 + 4) = t1071;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1073 + ((t1072 + (t1072 * 2)) * 8))));
 }
 
 // @ 0x00afc2a0
@@ -1674,175 +1755,178 @@ void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 com
 }
 
 
+static inline Vector3 ScaleVector(const Vector3& v, float s)
+{
+	Vector3 r;
+	r.x = v.x * s;
+	r.y = v.y * s;
+	r.z = v.z * s;
+	return r;
+}
+static inline cSPVector3 ScalePosition(const Vector3& v, float s)
+{
+	return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static inline cSPVector3 AddPosition(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static inline cSPVector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline cSPVector3 UnitVector(const Vector3& v)
+{
+	const float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + g_fEps);
+	return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+// The point at altitude above the planet's surface in the direction of position (as FUN_00afa510).
+static inline cSPVector3 SurfacePosition(const Vector3& position, float altitude)
+{
+	return DirectionAdd(SP::PlanetModel()->DirectionToSurfacePosition(position),
+	                    ScalePosition(UnitVector(position), altitude));
+}
+static inline cSPVector3 Opposite(const Vector3& v)
+{
+	cSPVector3 r;
+	r.x = -v.x;
+	r.y = -v.y;
+	r.z = -v.z;
+	return r;
+}
+static inline cSPVector3 SubtractPosition(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline float LengthOf(const Vector3& v)
+{
+	return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static inline void AddTo(cSPVector3& v, const Vector3& d)
+{
+	v.x += d.x;
+	v.y += d.y;
+	v.z += d.z;
+}
+// SurfacePosition, with the offset worked out before the surface is looked up.
+static inline cSPVector3 OffsetFromSurface(const Vector3& position, float altitude)
+{
+	const cSPVector3 offset = ScalePosition(UnitVector(position), altitude);
+	cSPVector3 ground(((SP::cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(position));
+	ground.x += offset.x;
+	ground.y += offset.y;
+	ground.z += offset.z;
+	return cSPVector3(ground.x, ground.y, ground.z);
+}
+
+// Rows of slots behind the center, each row one slot longer than the one before.
 // @ 0x00afd1c0
 void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 {
 	mPacking = 7;
 	mSlotRadius = radius;
-	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
+	mSlots.clear();
 
-	const float twoRadius = radius * kTwo;
+	const float width = radius * 2.0f;
+	const cSPVector3 axis = mbRelative ? *(const cSPVector3*)&g_defaultAxis : ScalePosition(UnitVector(mCenter), 1.0f);
+	const cSPVector3 side = CrossProduct(axis, mFacing);
+	const cSPVector3 origin = mbRelative ? *(const cSPVector3*)g_defCenter : *(const cSPVector3*)&mCenter;
 
-	// Axis the facing vector is turned about, and the cross product used for the row step.
-	Vector3 computedAxis;
-	const Vector3* axis = &g_defaultAxis;
-	if (!mbRelative) {
-		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
-		                                mCenter.x * mCenter.x) + kNormEps);
-		computedAxis.x = mCenter.x * inv;
-		computedAxis.y = mCenter.y * inv;
-		computedAxis.z = mCenter.z * inv;
-		axis = &computedAxis;
-	}
+	// The step to the next row leads back at 150 degrees from the facing direction (g_PI holds two pi);
+	// the slots of a row are one width apart.
+	const float angle = g_PI * kSpiralStep;
+	const float s = sin(angle);
+	const float c = cos(angle);
+	const cSPVector3 step = ScalePosition(AddPosition(ScaleVector(mFacing, c), ScaleVector(side, s)), width);
+	const cSPVector3 back = ScalePosition(Opposite(side), width);
 
-	const float crossX = axis->y * mFacing.z - axis->z * mFacing.y;
-	const float crossY = axis->z * mFacing.x - axis->x * mFacing.z;
-	const float crossZ = axis->x * mFacing.y - axis->y * mFacing.x;
-
-	Vector3 first = mbRelative ? *(const Vector3*)g_defCenter : mCenter;
-	const Vector3 origin = first;
-
-	const float sinStep = sinf(g_PI * kSpiralStep);
-	const float cosStep = cosf(g_PI * kSpiralStep);
-
-	Vector3 step, tangent;
-	step.x = (mFacing.x * cosStep + crossX * sinStep) * twoRadius;
-	step.y = (mFacing.y * cosStep + crossY * sinStep) * twoRadius;
-	step.z = (mFacing.z * cosStep + crossZ * sinStep) * twoRadius;
-	tangent.x = -crossX * twoRadius;
-	tangent.y = -crossY * twoRadius;
-	tangent.z = -crossZ * twoRadius;
-
-	AddSlot(first);
-
-	int remaining = count - 1;
-	int rowLength = 2;
-	while (remaining > 0) {
-		Vector3 rowStart;
-		rowStart.x = first.x + step.x;
-		rowStart.y = first.y + step.y;
-		rowStart.z = first.z + step.z;
-		first = rowStart;
-
-		Vector3 p = rowStart;
-		int left = rowLength;
-		if (left > 0) {
-			do {
-				Vector3 pos;
-				if (!mbRelative) {
-					const float altitude = mAltitude;
-					const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) +
-					                                p.x * p.x) + kNormEps);
-					Vector3 dir;
-					dir.x = p.x * inv * altitude;
-					dir.y = p.y * inv * altitude;
-					dir.z = p.z * inv * altitude;
-					const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
-					pos.x = surf.x + dir.x;
-					pos.y = surf.y + dir.y;
-					pos.z = surf.z + dir.z;
-				}
-				else {
-					pos = p;
-				}
-				AddSlot(pos);
-
-				p.x = p.x + tangent.x;
-				p.y = p.y + tangent.y;
-				p.z = p.z + tangent.z;
-				--left;
-			} while (left != 0);
+	cSPVector3 position = origin;
+	int row = 2;
+	mSlots.push_back(tSlot(position));
+	--count;
+	while (count > 0) {
+		AddTo(position, step);
+		cSPVector3 at = position;
+		for (int i = 0; i < row; ++i) {
+			mSlots.push_back(tSlot(mbRelative ? at : OffsetFromSurface(at, mAltitude)));
+			AddTo(at, back);
 		}
-
-		remaining -= rowLength;
-		++rowLength;
+		count -= row;
+		++row;
 	}
-
-	const Vector3& last = (mSlots.mpEnd - 1)->mPos;
-	const float dx = last.x - origin.x;
-	const float dy = last.y - origin.y;
-	const float dz = last.z - origin.z;
-	mRadius = sqrtf((dz * dz + dy * dy) + dx * dx) + radius;
+	mRadius = LengthOf(SubtractPosition(mSlots.mpEnd[-1].mPos, origin)) + radius;
 }
 
+// The rotation by angle * 2 about axis.
+static inline Quaternion TurnAbout(const Vector3& axis, float angle)
+{
+	const float s = sin(angle);
+	const float c = cos(angle);
+	Quaternion q;
+	q.x = axis.x * s;
+	q.y = axis.y * s;
+	q.z = axis.z * s;
+	q.w = c;
+	return q;
+}
+// v turned by q (as Rotate, 0x0059aed0).
+static inline cSPVector3 Turned(const Quaternion& q, const Vector3& v)
+{
+	const float xx = q.x * q.x;
+	const float yy = q.y * q.y;
+	const float zz = q.z * q.z;
+	const float xy = q.y * q.x;
+	const float xz = q.z * q.x;
+	const float yz = q.z * q.y;
+	const float wx = q.w * q.x;
+	const float wy = q.w * q.y;
+	const float wz = q.w * q.z;
+	cSPVector3 r;
+	r.x = 2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x;
+	r.y = 2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y;
+	r.z = 2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z;
+	return r;
+}
+
+// Slots spread evenly over an arc behind the center; density is the part of the full circle that the arc covers.
 // @ 0x00afd6d0
 void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int count)
 {
 	mPacking = 1;
 	mSlotRadius = radius;
-	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
+	mSlots.clear();
 
-	const float slots = (count > 0) ? (float)count : 1.0f;
+	float slots = 1.0f;
+	if (count > 0)
+		slots = (float)count;
 	float start = 0.0f;
 	float step = 0.0f;
 	if (count > 1) {
-		start = (g_PI * density) * -kHalf;
-		if (density >= kDenseLimit) {
-			step = (1.0f / slots) * g_PI;
-		}
-		else {
-			step = (1.0f / (slots - 1.0f)) * (g_PI * density);
+		const float arc = g_PI * density;
+		start = arc * -0.5f;
+		if (density < 0.95f) {
+			step = 1.0f / (slots - 1.0f);
+			step *= arc;
+		} else {
+			// Nearly a full circle: the last slot must not land on the first.
+			step = 1.0f / slots;
+			step *= g_PI;
 		}
 	}
 
-	const Vector3 center = mbRelative ? *(const Vector3*)g_defCenter : mCenter;
+	const cSPVector3 center = mbRelative ? *(const cSPVector3*)g_defCenter : *(const cSPVector3*)&mCenter;
+	const cSPVector3 axis = mbRelative ? *(const cSPVector3*)&g_defaultAxis : ScalePosition(UnitVector(mCenter), 1.0f);
 
-	Vector3 computedAxis;
-	const Vector3* axis = &g_defaultAxis;
-	if (!mbRelative) {
-		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
-		                                mCenter.x * mCenter.x) + kNormEps);
-		computedAxis.x = mCenter.x * inv;
-		computedAxis.y = mCenter.y * inv;
-		computedAxis.z = mCenter.z * inv;
-		axis = &computedAxis;
-	}
-
-	float i = 0.0f;
-	while (i < slots) {
-		const float angle = (i * step + start) * kHalf;
-		const float s = sinf(angle);
-		const float c = cosf(angle);
-
-		Vector3 negFacing;
-		negFacing.x = -mFacing.x;
-		negFacing.y = -mFacing.y;
-		negFacing.z = -mFacing.z;
-
-		Quaternion q;
-		q.x = axis->x * s;
-		q.y = axis->y * s;
-		q.z = axis->z * s;
-		q.w = c;
-
-		const Vector3 rotated = RotateByQuat(q, negFacing);
-		Vector3 p;
-		p.x = rotated.x * mRadius + center.x;
-		p.y = rotated.y * mRadius + center.y;
-		p.z = rotated.z * mRadius + center.z;
-
-		Vector3 pos;
-		if (!mbRelative) {
-			const float altitude = mAltitude;
-			const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) + p.x * p.x) + kNormEps);
-			Vector3 dir;
-			dir.x = p.x * inv * altitude;
-			dir.y = p.y * inv * altitude;
-			dir.z = p.z * inv * altitude;
-			const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
-			pos.x = surf.x + dir.x;
-			pos.y = surf.y + dir.y;
-			pos.z = surf.z + dir.z;
-		}
-		else {
-			pos = p;
-		}
-		AddSlot(pos);
-
-		i = i + 1.0f;
+	for (float i = 0.0f; i < slots; i += 1.0f) {
+		const Quaternion turn = TurnAbout(axis, (i * step + start) * 0.5f);
+		const cSPVector3 direction = Turned(turn, Opposite(mFacing));
+		const cSPVector3 position = AddPosition(ScalePosition(direction, mRadius), center);
+		const cSPVector3 at = position;
+		mSlots.push_back(tSlot(mbRelative ? at : OffsetFromSurface(at, mAltitude)));
 	}
 }
 
+// One ring of slots, as many as fit side by side around the circle (or count, if that is fewer).
 // @ 0x00afdc00
 void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int count)
 {
@@ -1852,67 +1936,26 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 	mSlotRadius = radius;
 
 	const float halfAngle = asin(radius / total);
-	const float sides = g_PI / (halfAngle + halfAngle);
-	int numSides = (int)sides;
-	if (sides < (float)numSides) {
-		numSides = numSides - 1;
-	}
-	if (count > 0 && count < numSides) {
-		numSides = count;
-	}
+	int numSlots = SseFloorToInt(g_PI / (halfAngle * 2.0f));
+	if (count > 0 && count < numSlots)
+		numSlots = count;
 
-	const float step = g_PI / (float)numSides;
+	const float step = g_PI / numSlots;
+	const cSPVector3 axis = mbRelative ? *(const cSPVector3*)&g_defaultAxisAlt : CrossProduct(UnitVector(mCenter), mFacing);
 
-	Vector3 computedAxis;
-	const Vector3* axis = &g_defaultAxisAlt;
-	if (!mbRelative) {
-		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
-		                                mCenter.x * mCenter.x) + kNormEps);
-		const float cx = mCenter.x * inv;
-		const float cy = mCenter.y * inv;
-		const float cz = mCenter.z * inv;
-		computedAxis.x = mFacing.z * cy - mFacing.y * cz;
-		computedAxis.y = mFacing.x * cz - mFacing.z * cx;
-		computedAxis.z = mFacing.y * cx - mFacing.x * cy;
-		axis = &computedAxis;
-	}
-
-	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
-	mSlots.Reserve(numSides);
+	mSlots.clear();
+	mSlots.Reserve(numSlots);
 
 	float angle = 0.0f;
-	for (int n = numSides; n > 0; --n) {
-		const float s = sinf(angle);
-		const float c = cosf(angle);
-
-		Vector3 p;
-		p.x = (mFacing.x * c + axis->x * s) * total;
-		p.y = (mFacing.y * c + axis->y * s) * total;
-		p.z = (mFacing.z * c + axis->z * s) * total;
-
-		Vector3 pos;
-		if (!mbRelative) {
-			Vector3 q;
-			q.x = mCenter.x + p.x;
-			q.y = mCenter.y + p.y;
-			q.z = mCenter.z + p.z;
-			const float altitude = mAltitude;
-			const float inv = 1.0f / sqrtf(((q.y * q.y + q.z * q.z) + q.x * q.x) + kNormEps);
-			Vector3 dir;
-			dir.x = q.x * inv * altitude;
-			dir.y = q.y * inv * altitude;
-			dir.z = q.z * inv * altitude;
-			const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(q);
-			pos.x = surf.x + dir.x;
-			pos.y = surf.y + dir.y;
-			pos.z = surf.z + dir.z;
-		}
-		else {
-			pos = p;
-		}
-		AddSlot(pos);
-
-		angle = angle + step;
+	for (int i = 0; i < numSlots; ++i) {
+		const float s = sin(angle);
+		const float c = cos(angle);
+		const cSPVector3 direction = AddPosition(ScaleVector(mFacing, c), ScaleVector(axis, s));
+		// The scaled direction is written in both arms: held in a local, total would not get a register.
+		mSlots.push_back(tSlot(mbRelative
+			? ScalePosition(direction, total)
+			: SurfacePosition(AddPosition(mCenter, ScalePosition(direction, total)), mAltitude)));
+		angle += step;
 	}
 }
 

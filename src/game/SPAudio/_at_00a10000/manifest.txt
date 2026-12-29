@@ -4,6 +4,7 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ?AddVoidPtr@CmdQueue@@QAEXII@Z  00a101e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Reset@CmdQueue@@QAE_NI@Z  00a102a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?WriteFloat@Serializer@@QAEXHM@Z  00a10390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?WriteString@Serializer@@QAEXHPBDH@Z  00a103c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?WriteBlob@Serializer@@QAEXHPBXH@Z  00a10490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?WriteVec3@Serializer@@QAEXHPBI@Z  00a10540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?f_00a10780@@YAXPAPAX@Z  00a10780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -41,6 +42,7 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ?ConstructEffBase@@YAXPAUEffBase@@H@Z  00a15c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?InitMeterNode@@YA_NPAD@Z  00a15cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??_GFixedOwner@@UAEPAXI@Z  00a15f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?InitSink@@YA_NPAUSink@@@Z  00a15fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Command@SinkImpl@@QAEXHPAH@Z  00a16020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Push@CmdRing@@QAEXII@Z  00a16170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?ClearState@Fx@@QAEXXZ  00a161c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -54,9 +56,28 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ?ConstructPlayerNode@@YAXPAUPlayerNode@@H@Z  00a16870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?ScalarDeletingDtor@SysGui@@QAEPAXI@Z  00a168c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?FUN_00a17090@@YAPAXI@Z  00a17090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?ctor@PB@@QAEPAU1@PAX@Z  00a17100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Destroy@PB@@QAEPAXE@Z  00a17130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?GetDirty@PResp@@QAE_NH@Z  00a17160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?SetEnabled@PResp@@QAEX_N@Z  00a17170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?RecomputeValue@PResp@@QAE_NXZ  00a17250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Reconfigure@PResp@@QAE_NXZ  00a17280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?SetModificationSource@PResp@@QAEXMH@Z  00a172e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??1PRespDtorView_a17360@@QAE@XZ  00a17360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Init@PrimitiveBase@Audio@EA@@UAE_NXZ  00a16f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Dispatch@CAudioDispatch@@QAEPAX_N@Z  00a17030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??0PRespC@@QAE@H@Z  00a173f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?FUN_00a14810@@YAHPAUMixSource@@PAUMixCtx@@@Z  00a14810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?VuMeter_Init@@YA_NPAUVuMeter@@@Z  00a16920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Choose@Playlist@@QAEIXZ  00a146a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?AsInterface@PrimitiveAggregate@Audio@EA@@UAEPAXW4InterfaceId@COM@3@@Z  00a16aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?OnConfigurePrimitive@AggregateView_s00a16b40@@QAEXPAX@Z  00a16b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?SetValue@Primitive_s00a16fd0@@QAEXM@Z  00a16fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Commit@Primitive_s00a16fd0@@QAE_NXZ  00a16ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?GetDirty@Primitive_s00a16fd0@@QAE_NH@Z  00a17000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?ClearDirty@Primitive_s00a16fd0@@QAEXH@Z  00a17010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Release@Primitive_s00a16fd0@@QAEHXZ  00a17070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ??2cEmitterEAPD@@SAPAXI@Z  00a37a70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?q18@Ability@@QAEHH@Z  00a10a00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?WriteInt16Output@@YAHPADPAUMixCtx_s00a158e0@@@Z  00a15d40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?ApplyGainRamp@@YAHPADPAUMixCtx_s00a158e0@@@Z  00a158e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

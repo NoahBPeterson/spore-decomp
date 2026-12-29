@@ -14,6 +14,8 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cIParser.h"
+#include "EA/AutoRefCount.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/Swarm/SerializeHelpers.h"
 #include "eastl/string.h"
@@ -66,10 +68,6 @@ bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int en
 }
 }
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
-static float ArgToFloat(void* iface, void* arg) {
-  typedef float(__thiscall * F0)(void*, void*);
-  return ((F0)VSLOT(iface, 0x98))(iface, arg);
-}
 static void WriteBytes(void* writer, void* p, int n) {
   typedef void(__thiscall *F0)(void*, void*, int);
   ((F0)VSLOT(writer, 0x38))(writer, p, n);
@@ -81,9 +79,10 @@ struct Vec3Vec {
   Vec3* mpBegin;  // +0x0
   Vec3* mpEnd;    // +0x4
 };
-struct SwarmEffect {
+struct __declspec(novtable) SwarmEffect {
   virtual ~SwarmEffect();
-  uint32_t f04, f08;
+  int f04;  // reference count
+  uint32_t f08;
   union {
     struct { uint32_t f0c, f10, f14, f18; };
     eastl::basic_string<wchar_t> mStr;   // +0xc: the anonymous text-effect name
@@ -96,6 +95,15 @@ struct SwarmEffect {
       f60, f64, f68, f6c, f70, f74, f78, f7c;
   SwarmEffect();
   static void* operator new(size_t, void* p) { return p; }
+  void AddRef() { ++f04; }
+  void Release() {
+    int n = f04 - 1;
+    f04 = f04 - 1;
+    if (n == 0) {
+      f04 = 1;
+      delete this;
+    }
+  }
 };
 struct Vec3VecFull {
   Vec3* mpBegin;  // +0x0
@@ -110,24 +118,10 @@ void Vec3Copy(Vec3* dst, Vec3* src) {
   dst->y = src->y;
   dst->z = src->z;
 }
-struct GroupModelCommand {
-  char pad0[0x10];
-  void Execute(void* args);
-};
-struct cError_s007e_c220 {
-  unsigned int mData[4];                    // sizeof 0x10, as retail's cError
-  cError_s007e_c220(const char* fmt, ...);  // 0x0052DF30 (variadic: cdecl, this on the stack)
-};
-struct EffGuard {
-  SwarmEffect* p;
-  ~EffGuard() {
-    if (p && --p->f04 == 0) {
-      p->f04 = 1;
-      ((void(__thiscall*)(void*, int))VSLOT(p, 0))(p, 1);
-    }
-  }
-};
-struct EffParserOps {
+class GroupModelCommand : public EA::ArgScript::cCommandBase {
+ public:
+  cEffectsParser_s00a6_f110__g7* mEffectsParser;  // +0xc
+  virtual void Execute(EA::ArgScript::cArguments* args);
 };
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s007ec220 end
@@ -178,19 +172,34 @@ extern "C" void* WriteVec3Vec(void* writer, Vec3Vec* v)
   return writer;
 }
 
+template<class T> __forceinline T& hs_bind_s007ec5e0(T& x) { T& r = x; return r; }
 // @ 0x007ec5e0
 SwarmEffect::SwarmEffect()
-: f04(0), f08(0),
-      f0c((uint32_t)(size_t)&gEmptyString16),
-      f10((uint32_t)(size_t)&gEmptyString16),
-      f14((uint32_t)(size_t)&g_1667bae),
-      f20(0xffffffff), f24(0xffffffff), f28(12.0f),
-      f30(0xffffffff), f34(0xffffffff),
-      f38(g_1639970), f3c(g_1639974), f40(0.0f),
-      f44(0), f48(0), f4c(0), f58(0), f5c(0),
-      f60(0), f6c(0), f70(0), f74(0)
 {
-  *(void**)this = g_1414388;   // retail's vtable
+  float duration = 12.0f;
+  SwarmEffect* self = this;
+  *(void**)hs_bind_s007ec5e0(self) = g_1414388;   // retail's vtable
+  int zero = 0;
+  self->f04 = zero;
+  self->f08 = zero;
+  int* capacity = (int*)&self->f14;
+  *capacity = (int)&g_1667bae;
+  int empty = (int)&gEmptyString16;
+  self->f0c = empty;
+  self->f10 = empty;
+  float* pDuration = &self->f28;
+  *pDuration = duration;
+  int none = -1;
+  self->f20 = none;
+  self->f24 = none;
+  self->f30 = none;
+  self->f34 = none;
+  self->f38 = g_1639970;
+  self->f3c = g_1639974;
+  self->f40 = 0.0f;
+  self->f44 = zero; self->f48 = zero; self->f4c = zero;
+  self->f58 = zero; self->f5c = zero; self->f60 = zero;
+  self->f6c = zero; self->f70 = zero; self->f74 = zero;
 }
 
 // unnamed retail callee and global used by 0x007ec660 (address in the name)
@@ -238,29 +247,44 @@ extern "C" int __fastcall FUN_007ec660(char* self, int edx_unused)
     *(int*)((char*)(t1002)) = (int)((int)kRefCountBaseVtbl);
     return (int)(t1015);
 }
+namespace EA { namespace IO { class IStream; } }
+void * Ser250(EA::IO::IStream *, eastl::vector<float, eastl::allocator> const *);
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream *, unsigned short const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint64(EA::IO::IStream *, unsigned __int64 const *, unsigned int, int); } }
 
+struct il2c_vc0_s007ec6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
 // @ 0x007ec6d0
 extern "C" void WriteSwarmEffect(EA::IO::IStream* writer, char* e)
 {
-  uint32_t t = *(uint32_t*)(e + 8);
-  EA::IO::WriteUint32(writer, &t, 1, 0);
-  int32_t n = (*(int*)(e + 0x10) - *(int*)(e + 0xc)) >> 1;
-  t = (uint32_t)n;
-  EA::IO::WriteUint32(writer, &t, 1, 0);
-  EA::IO::WriteUint16(writer, *(const uint16_t**)(e + 0xc), n, 0);
-  int64_t v = *(int64_t*)(e + 0x20);
-  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 1, 0);
-  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 2, 0);
-  t = *(uint32_t*)(e + 0x28);
-  EA::IO::WriteUint32(writer, &t, 1, 0);
-  v = *(int64_t*)(e + 0x30);
-  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 2, 0);
-  WriteBytes(writer, e + 0x38, 8);
-  uint32_t zero = 0;
-  EA::IO::WriteUint32(writer, &zero, 1, 0);
-  WriteVec3Vec(writer, (Vec3Vec*)(e + 0x44));
-  Ser250(writer, (const eastl::vector<float>*)(e + 0x58));
-  Ser250(writer, (const eastl::vector<float>*)(e + 0x6c));
+    int x8;
+    int v_l8[2];
+    int t1002 = (int)e;
+    *(int*)&(x8) = (int)(((int)(*(int*)((char*)t1002 + 8))));
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    int t1013 = (*(int*)((char*)t1002 + 16) - *(int*)((char*)t1002 + 12)) >> 1;
+    *(int*)&(x8) = t1013;
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    EA::IO::WriteUint16((EA::IO::IStream *)writer, (unsigned short const *)(((int)(*(int*)((char*)t1002 + 12)))), (unsigned int)t1013, 0);
+    (v_l8[0]) = (int)(((int)(*(int*)((char*)t1002 + 32))));
+    (v_l8[1]) = *(int*)((char*)t1002 + 36);
+    EA::IO::WriteUint64((EA::IO::IStream *)writer, (unsigned __int64 const *)(((int)((int)&v_l8))), 1, 0);
+    *(float*)&(x8) = *(float*)((char*)t1002 + 40);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    (v_l8[0]) = (int)(((int)(*(int*)((char*)t1002 + 48))));
+    (v_l8[1]) = *(int*)((char*)t1002 + 52);
+    EA::IO::WriteUint64((EA::IO::IStream *)writer, (unsigned __int64 const *)(((int)((int)&v_l8))), 1, 0);
+    ((il2c_vc0_s007ec6d0*)writer)->s14((int)(((int)(t1002 + 56))), 8);
+    *(float*)&(x8) = *(float*)((char*)t1002 + 64);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    WriteVec3Vec((void*)writer, (Vec3Vec*)(((int)(t1002 + 68))));
+    Ser250((EA::IO::IStream *)writer, (eastl::vector<float, eastl::allocator> const *)(((int)(t1002 + 88))));
+    Ser250((EA::IO::IStream *)writer, (eastl::vector<float, eastl::allocator> const *)(t1002 + 108));
 }
 
 // eastl::vector<Vec3> helpers retail calls (cdecl; the copy helpers return their end through *out and read four of
@@ -315,29 +339,26 @@ uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
 #pragma warning(default:4716)
 
 // @ 0x007ec9e0
-void GroupModelCommand::Execute(void* args)
+void GroupModelCommand::Execute(EA::ArgScript::cArguments* args)
 {
-  void* subArgs;
-  GroupModelCommand* cmd = this;
-  EA::ArgScript::cArguments* A = (EA::ArgScript::cArguments*)args;
-  void** p = ((void**)A->MainArguments((int*)&subArgs, 0, 0x7fffffff));
-  if (subArgs == 0) {
-    SwarmEffect* eff = (SwarmEffect*)operator new(0x80, (const char*)0x13f1fdc, 0, 0, 0, 0);
-    if (eff) new ((void*)eff) SwarmEffect();  // 0x007EC5E0
-    if (eff) ++eff->f04;
-    {
-      EffGuard guard = {eff};
-      void** opt = ((void**)A->OptionArguments((const char*)0x1408a34, 1));
-      if (!opt) throw cError_s007e_c220("Need at least -string for anonymous text effect");
-      eff->mStr.sprintf((const wchar_t*)0x13f3da0, (int)*opt);
-      void** q = ((void**)A->OptionArguments((const char*)0x13f293c, 1));
-      if (q) eff->f28 = ArgToFloat(*(void**)((char*)this + 4), *q);
-      if (A->HasFlag((const char*)0x14143bc)) eff->f08 |= 1;
-      ((cEffectsParser_s00a6_f110__g7*)((EffParserOps*)*(void**)((char*)this + 0xc)))->AddAnonDescription((EA::ArgScript::cArguments *)(args), (int)(0x2f), (int)(eff), (bool)(0));
+  int numArgs;
+  char const* const* argv = args->MainArguments(&numArgs, 0, 0x7fffffff);
+  if (numArgs == 0) {
+    EA::AutoRefCount<SwarmEffect> effect(::new ("Swarm", 0, 0, 0, 0) SwarmEffect());
+    char const* const* option = args->OptionArguments("string", 1);
+    if (option) {
+      effect->mStr.sprintf(L"%hs", *option);
+      option = args->OptionArguments("size", 1);
+      if (option)
+        effect->f28 = mParser->ParseFloat(*option);
+      if (args->HasFlag("parentScale"))
+        effect->f08 |= 1;
+      mEffectsParser->AddAnonDescription(args, 0x2f, (int)effect.get(), false);
+      return;
     }
-    return;
+    throw EA::ArgScript::cError("Need at least -string for anonymous text effect");
   }
-  ((cEffectsParser_s00a6_f110__g7*)*(void**)((char*)cmd + 0xc))->AddDescription((EA::ArgScript::cArguments*)args, (char const*)(*p), 0x2f, 0);
+  mEffectsParser->AddDescription(args, argv[0], 0x2f, 0);
 }
 
 // globals this file uses, with the values the game starts with

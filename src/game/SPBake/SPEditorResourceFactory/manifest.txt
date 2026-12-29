@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004b0340@D_s004b0340@@QAEHHH@Z  004b0340  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004bdae0@cEditorModelParser@@QAEXXZ  004bdae0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_004bfc10  004bfc10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_01244f50  01244f50  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Resize1d8@VecBase@@QAEXI@Z  004afd00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
@@ -67,3 +68,5 @@
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?DoAssignValues@?$vector_s004b_11f0@I@eastl@@QAEXIABI@Z  004b2030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?FillAutoRef@@YAXPAUAutoRef_s004b_11f0@@0PAPAX@Z  004b22b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?DoInsertValues@?$vector_s004b_11f0@US24@eastl@@@eastl@@QAEXPAUS24@2@IABU32@@Z  004b1800  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_004bec80  004bec80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?Init@FactoryObject@@QAEPAU1@XZ  004bbfb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

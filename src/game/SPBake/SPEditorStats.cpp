@@ -742,6 +742,11 @@ int GetVerbCategory(VerbObject* p)
     }
     return 0;
 }
+struct VerbObject;
+int GetVerbCategory(VerbObject *);
+namespace SP { namespace EditorUtils { bool IsDietCategory(SP::eVerbIconCategory); } }
+unsigned int GetPropIDForAbilityHash(unsigned int);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x004e5910
 namespace SP {
@@ -754,68 +759,160 @@ bool IsDietCategory(SP::eVerbIconCategory id)
 }
 }  // namespace SP::EditorUtils
 
+#pragma optimize("y", off)
+struct il2c_vc0_s004e5960 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(int);
+};
+struct il2c_vc1_s004e5960 {
+    enum { il2c_ecxfirst_s004e5960 = 1 };
+    virtual void s0();
+};
+struct il2c_w1_s004e5960 { il2c_vc1_s004e5960* p; __forceinline void c_s004e5960() { p->s0(); } };
+struct il2c_vc2_s004e5960 {
+    enum { il2c_ecxfirst_s004e5960 = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w2_s004e5960 { il2c_vc2_s004e5960* p; __forceinline void c_s004e5960() { p->s1(); } };
+struct il2c_vc3_s004e5960 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+extern "C" unsigned char g_013eb430[];
+struct C_004b54b0_s004e5960 { void FUN_004b54b0(unsigned int); };
+template<class T> __forceinline T il2c_k_s004e5960(T v) { return v; }
 // @ 0x004e5960
 void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
 {
-    int resId = ((int*)host)[2];        // host[2]
-    int* list = (int*)FindEditorPropertyLists((void*)resId);
-    if (list == 0)
-        return;
-
-    int total = (list[1] - list[0]) >> 2;
-    for (int i = 0; i < total; ++i) {
-        int* verbPtr = (int*)(list[0] + i * 4);
-        int verb = *verbPtr;
-        int category = GetVerbCategory((VerbObject*)verb);
-        char isDiet = SP::EditorUtils::IsDietCategory((SP::eVerbIconCategory)category);
-        if (isDiet) {
-            if (category == (int)0xdfa0d6bf)
-                *flags |= 1;
-            else if (category == (int)0xd9bcb9f0)
-                *flags |= 2;
-            else if (category == 0x521a15d5)
-                *flags |= 4;
-        } else {
-            VerbIconWeightEntry* data = 0;
-            int count = (existing[1] - existing[0]) >> 2;
-            for (int j = 0; j < count; ++j) {
-                int* slot = (int*)(existing[0] + j * 4);
-                int cand = *slot;
-                int candId = *(int*)(cand + 0xc0);
-                if (candId == verb) {
-                    int* slot2 = (int*)(existing[0] + j * 4);
-                    data = (VerbIconWeightEntry*)*slot2;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l60_b;
+    int v_l56_d;
+    int v_l52_i;
+    int v_l48_i;
+    int v_l44;
+    int v_l40_w;
+    int v_l36;
+    int v_l72_e;
+    int v_l68_6;
+    int v_l64;
+    int v_l88;
+    int dead_0_12[2];
+    int v_l76;
+    int v_l120_13;
+    int v_l116_24;
+    int v_l112;
+    int v_l108_38;
+    int v_l104_26;
+    int v_l100_25;
+    int v_l96_g;
+    int dead_1;
+    v_l8 = *(int*)((char*)host + 8);
+    v_l12_40 = (int)FindEditorPropertyLists((void*)v_l8);
+    if (v_l12_40 != 0) {
+        v_l20_q = 0;
+        v_l16_i = (int)((int)(*(int*)((char*)v_l12_40 + 4) - *(int*)(char*)v_l12_40) >> 2);
+        for (; v_l20_q < v_l16_i; v_l20_q = v_l20_q + 1) {
+            v_l60_b = (int)(*(int*)(char*)v_l12_40 + (v_l20_q << 2));
+            v_l24 = *(int*)(char*)v_l60_b;
+            v_l28_g = (int)GetVerbCategory((VerbObject *)v_l24);
+            if ((int)(unsigned char)(int)SP::EditorUtils::IsDietCategory((SP::eVerbIconCategory)v_l28_g) == 0) {
+                v_l36 = 0;
+                v_l44 = 0;
+                v_l40_w = (int)((int)(*(int*)((char*)existing + 4) - *(int*)(char*)existing) >> 2);
+                for (; v_l44 < v_l40_w; v_l44 = v_l44 + 1) {
+                    v_l64 = (int)(*(int*)(char*)existing + (v_l44 << 2));
+                    v_l68_6 = *(int*)(char*)v_l64;
+                    v_l72_e = *(int*)((char*)v_l68_6 + 192);
+                    if (v_l72_e == v_l24) {
+                        v_l76 = (int)(*(int*)(char*)existing + (v_l44 << 2));
+                        v_l36 = *(int*)(char*)v_l76;
+                    }
                 }
-            }
-            if (data == 0) {
-                data = (VerbIconWeightEntry*)NewVerbIconData();
-                ((VerbIconData*)data)->SetId(verb);
-                data->mWeight = 0.0f;
-                void* keep = data;
-                if (data != 0)
-                    (*(void(**)(void))data)();
-                ((PropListVec*)existing)->push_back(keep);
-                if (keep != 0)
-                    ((RefCounted*)keep)->Release();
-            }
-            int iconId = GetPropIDForAbilityHash(*(int*)(verb + 8));
-            if (iconId != 0) {
-                int hash = 0;
-                int found = 0;
-                if (host != 0 &&
-                    host->Lookup(iconId, &found) &&
-                    *(short*)(found + 0x12) == 9) {
-                    int* p = ((EA::Variant*)found)->GetInt();
-                    hash = *p;
+                if (v_l36 == 0) {
+                    v_l52_i = (int)operator new[](196, (char const *)g_013eb430, 0, 0, (char const *)0, 0);
+                    if (v_l52_i != 0) {
+                        v_l96_g = (int)&((SP::cSPEditorVerbIconData_s005e_4db0*)v_l52_i)->SP::cSPEditorVerbIconData_s005e_4db0::cSPEditorVerbIconData_s005e_4db0();
+                    } else {
+                        v_l96_g = 0;
+                    }
+                    v_l36 = v_l96_g;
+                    ((il2c_vc0_s004e5960*)v_l36)->s4(v_l24);
+                    *(float*)((char*)v_l36 + 24) = (float)(0.0f);
+                    v_l56_d = v_l36;
+                    if (v_l56_d != 0) {
+                        ((il2c_w1_s004e5960*)&v_l56_d)->c_s004e5960();
+                    }
+                    ((C_004b54b0_s004e5960*)existing)->FUN_004b54b0((unsigned int)&v_l56_d);
+                    if (v_l56_d != 0) {
+                        ((il2c_w2_s004e5960*)&v_l56_d)->c_s004e5960();
+                    }
                 }
-                data->mWeight = (float)hash + data->mWeight;
-                if (data->mClamped && data->mWeight > data->mCap) {
-                    data->mWeight = data->mCap;
+                v_l32_p = (int)GetPropIDForAbilityHash((unsigned int)((unsigned int)*(int*)((char*)v_l24 + 8)));
+                if (v_l32_p != 0) {
+                    v_l48_i = 0;
+                    if ((int)host != 0) {
+                        if ((int)(unsigned char)((il2c_vc3_s004e5960*)host)->s9(v_l32_p, (int)&v_l88) != 0) {
+                            if ((int)*(unsigned short*)((char*)v_l88 + 18) == 9) {
+                                v_l48_i = *(int*)(char*)(int)((EA::Variant*)v_l88)->GetInt();
+                            }
+                        }
+                    }
+                    *(float*)((char*)v_l36 + 24) = (float)((float)v_l48_i + *(float*)((char*)v_l36 + 24));
+                    if ((int)*(unsigned char*)((char*)v_l36 + 77) != 0) {
+                        if (*(float*)((char*)v_l36 + 24) > *(float*)((char*)v_l36 + 28)) {
+                            *(float*)((char*)v_l36 + 24) = *(float*)((char*)v_l36 + 28);
+                        }
+                    }
+                }
+            } else {
+                if (v_l28_g == -543107393) {
+                    if (il2c_k_s004e5960((unsigned int)0) < (unsigned int)3) {
+                        if (il2c_k_s004e5960(1) != 0) {
+                            v_l100_25 = (int)flags;
+                            *(int*)(char*)v_l100_25 = (int)((int)(1 << (int)(unsigned int)(il2c_k_s004e5960((unsigned int)0) % (unsigned int)32)) | *(int*)(char*)v_l100_25);
+                        } else {
+                            v_l104_26 = (int)flags;
+                            *(int*)(char*)v_l104_26 = (int)((int)~(int)(1 << (int)(unsigned int)(il2c_k_s004e5960((unsigned int)0) % (unsigned int)32)) & *(int*)(char*)v_l104_26);
+                        }
+                    }
+                } else {
+                    if (v_l28_g == -641943056) {
+                        if (il2c_k_s004e5960((unsigned int)1) < (unsigned int)3) {
+                            if (il2c_k_s004e5960(1) != 0) {
+                                v_l108_38 = (int)flags;
+                                *(int*)(char*)v_l108_38 = (int)((int)(1 << (int)(unsigned int)(il2c_k_s004e5960((unsigned int)1) % (unsigned int)32)) | *(int*)(char*)v_l108_38);
+                            } else {
+                                v_l112 = (int)flags;
+                                *(int*)(char*)v_l112 = (int)((int)~(int)(1 << (int)(unsigned int)(il2c_k_s004e5960((unsigned int)1) % (unsigned int)32)) & *(int*)(char*)v_l112);
+                            }
+                        }
+                    } else {
+                        if (v_l28_g == 1377441237) {
+                            if (il2c_k_s004e5960((unsigned int)2) < (unsigned int)3) {
+                                if (il2c_k_s004e5960(1) != 0) {
+                                    v_l116_24 = (int)flags;
+                                    *(int*)(char*)v_l116_24 = (int)((int)(1 << (int)(unsigned int)(il2c_k_s004e5960((unsigned int)2) % (unsigned int)32)) | *(int*)(char*)v_l116_24);
+                                } else {
+                                    v_l120_13 = (int)flags;
+                                    *(int*)(char*)v_l120_13 = (int)((int)~(int)(1 << (int)(unsigned int)(il2c_k_s004e5960((unsigned int)2) % (unsigned int)32)) & *(int*)(char*)v_l120_13);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+    return;
 }
+#pragma optimize("", on)
 
 // @ 0x004e6720
 void Collect6720(VerbOwner* owner, IconVec* out)
@@ -1141,18 +1238,22 @@ RBIt_4e8a80 RBTree::InsertUnique(RBIt_4e8a80 pos, const Key5* value, int unused)
     return InsertUniqueKeyW(value).first;
 }
 
+__forceinline bool il2c_cc_l_s004e8be0(int a, int b) { return a < b; }
 // @ 0x004e8be0
 RBIt_4e8a80 RBTree::InsertNodeV(RBNode* pos, const Key5* value, char flag)
 {
-    int side;
-    if (flag == 0 && pos != (RBNode*)((char*)this + 4) && pos->mKey <= value->m0)
-        side = 1;
-    else
-        side = 0;
-    RBNode* node = (RBNode*)reinterpret_cast<NodeAlloc*>(this)->Allocate(value);
-    eastl::RBTreeInsert_009216a0(node, pos, (char*)this + 4, side);
-    this->mCount += 1;
-    return RBIt_4e8a80(node);
+    int v_l8;
+    int dead_0;
+    int v_l16;
+    if ((int)(unsigned char)flag != 0 || !((int)pos != (int)this + 4 && (int)(unsigned char)il2c_cc_l_s004e8be0((int)(int)*(int*)(char*)value, (int)*(int*)((char*)pos + 16)) == 0)) {
+        v_l16 = 0;
+    } else {
+        v_l16 = 1;
+    }
+    v_l8 = (int)reinterpret_cast<NodeAlloc*>(this)->Allocate(value);
+    eastl::RBTreeInsert_009216a0((RBNode*)v_l8, pos, (char*)this + 4, v_l16);
+    *(int*)((char*)(int)this + 20) = (int)(int)((int)*(int*)((char*)(int)this + 20) + 1);
+    return RBIt_4e8a80((const void*)v_l8);
 }
 
 // Declarations the functions below use (from _at_004e0000.cpp).

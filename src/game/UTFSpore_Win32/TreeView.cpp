@@ -135,6 +135,29 @@ struct AnimatedIconDrawable {
     int mRefCount;       // +0x08
     float mFrameWidth;   // +0x0c
     float mFrameHeight;  // +0x10
+
+    AnimatedIconDrawable(float width, float height)
+    {
+        mpSerVtbl = kWinProcBaseVtbl;
+        mRefCount = 0;
+        _ReadWriteBarrier();
+        mpVtbl = &kAnimatedIconDrawableVtbl;
+        mpSerVtbl = &kAnimatedIconDrawableSerVtbl;
+        mFrameWidth = width;
+        mFrameHeight = height;
+    }
+    void SetFrameSize(float width, float height)
+    {
+        mFrameWidth = width;
+        mFrameHeight = height;
+    }
+    void* operator new(size_t, void* p) { return p; }
+};
+
+// The animator takes its target as a one-pointer value.
+struct AnimTarget {
+    void* mpObject;
+    AnimTarget(void* object) : mpObject(object) {}
 };
 
 struct IconAnimator {
@@ -142,7 +165,7 @@ struct IconAnimator {
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3();
-    virtual char AttachTarget(void* target);  // +0x10
+    virtual char AttachTarget(AnimTarget target);  // +0x10
     virtual void Reset();                     // +0x14
 };
 
@@ -236,7 +259,7 @@ struct WindowOps : public EA::COM::IUnknown32 {
     virtual void SetPhysicalPosition(float, float);                 // +0x70 (slot 28)
     virtual void SetPhysicalSize(float, float);                     // +0x74 (slot 29)
     virtual void SetCursor(unsigned int);                           // +0x78 (slot 30)
-    virtual void SetFlag(unsigned int, int);                        // +0x7c (slot 31)
+    virtual void SetFlag(unsigned int, bool);                       // +0x7c (slot 31)
     virtual void SetText(const wchar_t*);                           // +0x80 (slot 32)
     virtual void SetTextStyle(unsigned int);                        // +0x84 (slot 33)
     virtual void SetRenderer(void*);                                // +0x88 (slot 34)
@@ -706,18 +729,22 @@ extern EA::UTFWin::SerCustomPropInfo kDrawableCustomProp;   // 0x01418fd8
 extern EA::UTFWin::SerCustomPropInfo kScrollModeCustomProp; // 0x014455f4
 extern EA::UTFWin::SerCustomPropInfo kScrollDrawCustomProp; // 0x01441580
 
-static __forceinline void DestroyIntrusiveList(eastl::intrusive_list_node* anchor)
-{
-    eastl::intrusive_list_node* cur = anchor->mpNext;
-    while (cur != anchor) {
-        eastl::intrusive_list_node* next = cur->mpNext;
-        cur->mpNext = 0;
-        cur->mpPrev = 0;
-        cur = next;
+// The child list's destructor body: unlink every node (out of line in retail).
+struct ChildList_s00991410 {
+    eastl::intrusive_list_node mAnchor;
+    __declspec(noinline) void Unlink()
+    {
+        eastl::intrusive_list_node* cur = mAnchor.mpNext;
+        while (cur != &mAnchor) {
+            eastl::intrusive_list_node* next = cur->mpNext;
+            cur->mpNext = 0;
+            cur->mpPrev = 0;
+            cur = next;
+        }
+        mAnchor.mpNext = &mAnchor;
+        mAnchor.mpPrev = &mAnchor;
     }
-    anchor->mpNext = anchor;
-    anchor->mpPrev = anchor;
-}
+};
 
 struct Obj {
     int   M53C0(void* p);
@@ -827,13 +854,13 @@ void AnimatedIconWin::UpdateSpriteLayout()
     int frames = mFrameCount;
     int cols = mColCount;
     int cellW = mCellWidth;
-    int colCount = 1;
+    int colCount;
     int rowCount;
     if (spr == 0) {
-        cols = 1;
         cellW = 0x20;
         cellH = 0x20;
         frames = 1;
+        colCount = 1;
         rowCount = 1;
     } else {
         if (cellW <= 0) {
@@ -861,32 +888,21 @@ void AnimatedIconWin::UpdateSpriteLayout()
     mCellHeight = cellH;
     mColCount = colCount;
     mRowCount = rowCount;
-    EA::COM::IUnknown32* fill = mWindow.GetFill();
     mFrameCount = frames;
+    EA::COM::IUnknown32* fill = mWindow.GetFill();
     AnimatedIconDrawable* drawable = 0;
     if (fill != 0)
         drawable = static_cast<AnimatedIconDrawable*>(fill->AsInterface(static_cast<EA::COM::InterfaceId>(0x26e0fbc)));
     if (drawable == 0) {
         EA::Allocator::ICoreAllocator* alloc = GetDefaultAllocator_009512c0();
-        drawable = static_cast<AnimatedIconDrawable*>(AllocAligned(0x14, 4, "UI/AnimatedIconDrawable", alloc));
-        if (drawable) {
-            drawable->mpSerVtbl = kWinProcBaseVtbl;
-            drawable->mRefCount = 0;
-            _ReadWriteBarrier();
-            drawable->mpVtbl = &kAnimatedIconDrawableVtbl;
-            drawable->mpSerVtbl = &kAnimatedIconDrawableSerVtbl;
-            drawable->mFrameWidth = static_cast<float>(mCellWidth);
-            drawable->mFrameHeight = static_cast<float>(mCellHeight);
-        } else {
-            drawable = 0;
-        }
+        void* memory = AllocAligned(0x14, 4, "UI/AnimatedIconDrawable", alloc);
+        drawable = new (memory) AnimatedIconDrawable(static_cast<float>(mCellWidth), static_cast<float>(mCellHeight));
         mWindow.SetFill(drawable);
     }
-    drawable->mFrameWidth = static_cast<float>(mCellWidth);
-    drawable->mFrameHeight = static_cast<float>(mCellHeight);
-    mAnimator.Reset();
+    drawable->SetFrameSize(static_cast<float>(mCellWidth), static_cast<float>(mCellHeight));
     mCurrentFrame = 0;
-    mbHasAnimation = mAnimator.AttachTarget(&mpAnimIface);
+    mAnimator.Reset();
+    mbHasAnimation = mAnimator.AttachTarget(AnimTarget(&mpAnimIface));
 }
 
 // @ 0x00951240
@@ -1295,72 +1311,59 @@ void WinTreeView::CalculateVisibleArea()
 namespace EA { namespace UTFWinControls {
 void WinTreeView::UpdateScrollbars()
 {
-    char visV;
-    int modeV = mScrollbars[1].mEnabled;
-    if (modeV == 2) {
-        visV = 1;
-    } else if (modeV == 1 && mVirtualHeight > mVisibleArea.mBottom - mVisibleArea.mTop) {
-        visV = 1;
-    } else {
-        visV = 0;
-    }
-    if (mScrollbars[1].mScrollbar.mpObject) {
-        EA::UTFWin::WindowOps* so = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(mScrollbars[1].mScrollbar->AsIWindow()));
-        so->SetFlag(1, visV);
-    }
+    bool showVert = (mScrollbars[1].mEnabled == 2)
+        || (mScrollbars[1].mEnabled == 1
+            && mVirtualHeight > mVisibleArea.mBottom - mVisibleArea.mTop);
+    if (IWinScrollbar* bar = mScrollbars[1].mScrollbar.mpObject)
+        static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(bar->AsIWindow()))->SetFlag(1, showVert);
+
     CalculateVisibleArea();
-    char visH;
-    int modeH = mScrollbars[0].mEnabled;
-    if (modeH == 2) {
-        visH = 1;
-    } else if (modeH == 1 && mVirtualWidth > mVisibleArea.mRight - mVisibleArea.mLeft) {
-        visH = 1;
-    } else {
-        visH = 0;
-    }
-    if (mScrollbars[0].mScrollbar.mpObject) {
-        EA::UTFWin::WindowOps* so = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(mScrollbars[0].mScrollbar->AsIWindow()));
-        so->SetFlag(1, visH);
-    }
+    bool showHoriz = (mScrollbars[0].mEnabled == 2)
+        || (mScrollbars[0].mEnabled == 1
+            && mVirtualWidth > mVisibleArea.mRight - mVisibleArea.mLeft);
+    if (IWinScrollbar* bar = mScrollbars[0].mScrollbar.mpObject)
+        static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(bar->AsIWindow()))->SetFlag(1, showHoriz);
+
     CalculateVisibleArea();
-    if (mScrollbars[1].mScrollbar.mpObject) {
-        EA::RectT<float> r;
-        r.mLeft = mPhysicalArea.mRight - mPhysicalArea.mLeft - mScrollbars[1].mPreferredX;
-        r.mTop = 0.0f;
-        r.mRight = mPhysicalArea.mRight - mPhysicalArea.mLeft;
-        r.mBottom = mPhysicalArea.mBottom - mPhysicalArea.mTop;
-        if (visH) {
-            r.mBottom = r.mBottom - mScrollbars[0].mPreferredY;
-        }
-        IWinScrollbar* sb = mScrollbars[1].mScrollbar.mpObject;
-        EA::UTFWin::WindowOps* so = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->AsIWindow()));
-        so->SetArea(r);
-        sb->SetMaximumValue(static_cast<int>(mVirtualHeight), true);
-        sb->SetVisibleRange(static_cast<int>(mVisibleArea.mBottom - mVisibleArea.mTop), true);
-        sb->SetIncrementDelta(static_cast<int>(mRowHeight));
-        EA::UTFWin::WindowOps* so2 = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->AsIWindow()));
-        if (!so2->HasCapture(1)) {
-            sb->SetValue(static_cast<int>(mScrollY), false);
+    if (IWinScrollbar* bar = mScrollbars[1].mScrollbar.mpObject) {
+        EA::RectT<float> barArea;
+        const EA::RectT<float>& area = mPhysicalArea;
+        barArea.mLeft = (mPhysicalArea.mRight - mPhysicalArea.mLeft) - mScrollbars[1].mPreferredX;
+        barArea.mTop = 0.0f;
+        barArea.mRight = area.mRight - area.mLeft;
+        barArea.mBottom = area.mBottom - area.mTop;
+        if (showHoriz)
+            barArea.mBottom -= mScrollbars[0].mPreferredY;
+        static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(bar->AsIWindow()))->SetArea(barArea);
+        bar = mScrollbars[1].mScrollbar.mpObject;
+        bar->SetMaximumValue(static_cast<int>(mVirtualHeight), true);
+        bar = mScrollbars[1].mScrollbar.mpObject;
+        bar->SetVisibleRange(static_cast<int>(mVisibleArea.mBottom - mVisibleArea.mTop), true);
+        mScrollbars[1].mScrollbar.mpObject->SetIncrementDelta(static_cast<int>(mRowHeight));
+        if (!static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(mScrollbars[1].mScrollbar.mpObject->AsIWindow()))->HasCapture(1)) {
+            bar = mScrollbars[1].mScrollbar.mpObject;
+            bar->SetValue(static_cast<int>(mScrollY), false);
         }
     }
-    if (mScrollbars[0].mScrollbar.mpObject) {
-        EA::RectT<float> r;
-        r.mLeft = 0.0f;
-        r.mTop = mPhysicalArea.mBottom - mPhysicalArea.mTop;
-        r.mRight = mPhysicalArea.mBottom - mPhysicalArea.mTop - mScrollbars[0].mPreferredY;
-        r.mBottom = mPhysicalArea.mRight - mPhysicalArea.mLeft;
-        if (visV) {
-            r.mBottom = r.mBottom - mScrollbars[1].mPreferredX;
-        }
-        IWinScrollbar* sb = mScrollbars[0].mScrollbar.mpObject;
-        EA::UTFWin::WindowOps* so = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->AsIWindow()));
-        so->SetArea(r);
-        sb->SetMaximumValue(static_cast<int>(mVirtualWidth), true);
-        sb->SetVisibleRange(static_cast<int>(mVisibleArea.mRight - mVisibleArea.mLeft), true);
-        sb->SetIncrementDelta(0x10);
-        EA::UTFWin::WindowOps* so2 = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->AsIWindow()));
-        if (!so2->HasCapture(1)) {
-            sb->SetValue(static_cast<int>(mScrollX), false);
+
+    if (IWinScrollbar* bar = mScrollbars[0].mScrollbar.mpObject) {
+        EA::RectT<float> barArea;
+        const EA::RectT<float>& area = mPhysicalArea;
+        barArea.mLeft = 0.0f;
+        barArea.mTop = (mPhysicalArea.mBottom - mPhysicalArea.mTop) - mScrollbars[0].mPreferredY;
+        barArea.mRight = area.mRight - area.mLeft;
+        barArea.mBottom = area.mBottom - area.mTop;
+        if (showVert)
+            barArea.mRight -= mScrollbars[1].mPreferredX;
+        static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(bar->AsIWindow()))->SetArea(barArea);
+        bar = mScrollbars[0].mScrollbar.mpObject;
+        bar->SetMaximumValue(static_cast<int>(mVirtualWidth), true);
+        bar = mScrollbars[0].mScrollbar.mpObject;
+        bar->SetVisibleRange(static_cast<int>(mVisibleArea.mRight - mVisibleArea.mLeft), true);
+        mScrollbars[0].mScrollbar.mpObject->SetIncrementDelta(16);
+        if (!static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(mScrollbars[0].mScrollbar.mpObject->AsIWindow()))->HasCapture(1)) {
+            bar = mScrollbars[0].mScrollbar.mpObject;
+            bar->SetValue(static_cast<int>(mScrollX), false);
         }
     }
 }
@@ -1968,12 +1971,13 @@ void* EA::UTFWinControls::BasicFactory_TreeExpanderDrawable::CreateInstance(void
     TreeExpanderDrawable* p = static_cast<TreeExpanderDrawable*>(AllocAligned(
         0xc, 4, "UTFWin/EA::UTFWinControls::TreeExpanderDrawable", alloc));
     if (p) {
-        p->mpSerVtbl = kWinProcBaseVtbl;
+        *(void* volatile*)&p->mpSerVtbl = kWinProcBaseVtbl;
         p->mRefCount = 0;
         p->mpVtbl = &kTreeExpanderDrawableVtbl;
         p->mpSerVtbl = &kTreeExpanderDrawableSerVtbl;
+        return p;
     }
-    return p;
+    return 0;
 }
 
 // @ 0x009913d0
@@ -2009,7 +2013,7 @@ EA::UTFWinControls::TreeNode::~TreeNode()
     unsigned int uSpan = static_cast<unsigned int>(span) & 0xfffffffeu;
     if (static_cast<int>(uSpan) > 2 && mCaption.mpBegin != 0)
         operator delete[](mCaption.mpBegin);
-    DestroyIntrusiveList(&mChildren.mAnchor);
+    ((ChildList_s00991410*)&mChildren.mAnchor)->Unlink();
     mpRefCountVtbl = kRefCountBaseVtbl;
     raw->mpVtbl = vtbl_cEditorResource;
 }
@@ -2045,11 +2049,11 @@ __declspec(noinline) void EA::UTFWinControls::TreeNode::SetFlag(unsigned int fla
 void EA::UTFWinControls::TreeNode::SetFlagRecursive(unsigned int flag, bool on)
 {
     SetFlag(flag, on);
-    TreeNode* end = static_cast<TreeNode*>(&mChildren.mAnchor);
-    TreeNode* it = static_cast<TreeNode*>(mChildren.mAnchor.mpNext);
+    PickListIter end = PickListEnd(mChildren);
+    PickListIter it = PickListBegin(mChildren);
     while (it != end) {
         it->SetFlagRecursive(flag, on);
-        it = static_cast<TreeNode*>(it->mpNext);
+        ++it;
     }
 }
 
@@ -2468,4 +2472,68 @@ void InitTreeViewSerProperties()
     gTreeViewSerProps.mEntries[8].type = 0x13;
     gTreeViewSerProps.mEntries[8].offset = offsetof(EA::UTFWinControls::WinTreeView, mScrollbars[1].mDrawable);
     gTreeViewSerProps.mEntries[8].count = 1;
+}
+
+// Same shape as s009515e0's AnimationCurve::GetProperty (0x00951650): fills a
+// PropertyRef with the curve descriptor, this, count 1 and the slot-5 vtable call.
+
+struct TypeDesc_0098f7a0 { int x; };
+extern const TypeDesc_0098f7a0 kCurveDesc_0098f7a0;   // 0x1445b0c
+
+struct PropertyRef_0098f7a0 {
+    const TypeDesc_0098f7a0* type;
+    void* obj;
+    int count;
+    int value;
+};
+
+struct AnimCurve_0098f7a0 {
+    virtual void pv0();
+    virtual void pv1();
+    virtual void pv2();
+    virtual int  pv3();
+    virtual void pv4();
+    virtual int  f5();                                // slot 5, offset 0x14
+    void GetProperty(PropertyRef_0098f7a0* out);
+};
+
+// @ 0x0098f7a0
+void AnimCurve_0098f7a0::GetProperty(PropertyRef_0098f7a0* out)
+{
+    out->type = &kCurveDesc_0098f7a0;
+    out->obj = this;
+    out->count = 1;
+    out->value = f5();
+}
+
+// Same shape as s009515e0's AnimationCurve::GetProperty (0x00951650): fills a
+// PropertyRef with the curve descriptor, this, count 1 and the slot-5 vtable call.
+
+struct TypeDesc_00990010 { int x; };
+extern const TypeDesc_00990010 kCurveDesc_00990010;   // 0x1445b2c
+
+struct PropertyRef_00990010 {
+    const TypeDesc_00990010* type;
+    void* obj;
+    int count;
+    int value;
+};
+
+struct AnimCurve_00990010 {
+    virtual void pv0();
+    virtual void pv1();
+    virtual void pv2();
+    virtual int  pv3();
+    virtual void pv4();
+    virtual int  f5();                                // slot 5, offset 0x14
+    void GetProperty(PropertyRef_00990010* out);
+};
+
+// @ 0x00990010
+void AnimCurve_00990010::GetProperty(PropertyRef_00990010* out)
+{
+    out->type = &kCurveDesc_00990010;
+    out->obj = this;
+    out->count = 1;
+    out->value = f5();
 }

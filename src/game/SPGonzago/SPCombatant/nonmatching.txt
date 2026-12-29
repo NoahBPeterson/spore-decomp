@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00bfd2b0 335 complete apply an orientation/placement transform to the object at +0x30: build the Placement record from the source flags/position and drive the object's transform-setter and matrix-assign chain; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK; not byte-exact (size 407 vs 300; the object transform chain is not reproduced)

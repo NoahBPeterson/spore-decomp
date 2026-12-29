@@ -88,10 +88,11 @@ Obj* __cdecl FUN_00f3fa20(cSphere* self /* passed in eax */, Slot* slot, int idx
 struct HashA { uint32_t* FUN_00b474c0(Obj** pp); };
 struct HashB { RefPtr* FUN_00b6ff20(uint32_t* key); };
 
+extern "C" void __fastcall FUN_00dffa30(char* self, int edx_unused, int a4);   // 0x00dffa30
 struct SimRefObject : IRef {             // 0x2cb0 bytes
     char pad[0x2cb0 - 4];
     SimRefObject();                      // 0x00f2e7d0
-    void FUN_00dffa30(State* s);
+    __forceinline void FUN_00dffa30(State* state) { ((void(__thiscall*)(void*, State*))&::FUN_00dffa30)(this, state); }
 };
 struct Holder { char pad[0x14]; SimRefObject* mpRef; };
 struct IFace : IRef {

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "rw/audio/core/System.h"
 int F_01140760();  // 0x01140760
 bool FUN_011330e0();  // 0x011330e0
@@ -16,7 +17,7 @@ int F_01140780();  // 0x01140780
 #define Ap(a)  (*(void**)(a))
 void  __cdecl Sub_1156380(void);                       // 0x1156380
 extern "C" void FUN_01142690(void);                     // 0x01142690
-void  __cdecl SNDPLATFORM_restore(void);               // 0x1140870
+int   __cdecl SNDPLATFORM_restore(void);               // 0x1140870
 void  __cdecl Sub_1133450(void);                       // 0x1133450
 void  __cdecl Sub_1133460(void);                       // 0x1133460
 int   __cdecl SNDPLATFORM_init(void);                  // 0x1140810
@@ -60,30 +61,46 @@ extern "C" void SNDMEMI_alloc(void* dst, int size) throw(...)
         }
     }
 }
+int F_01140760();
 
+extern "C" unsigned char g_016e7be8[];
+extern "C" unsigned char g_016e7bec[];
+extern "C" unsigned char g_016e7bf0[];
+extern "C" unsigned char g_016e7bf4[];
+extern "C" unsigned char g_016e7bf8[];
+extern "C" unsigned char g_016e7bfa[];
+extern "C" unsigned char g_016e7bfb[];
+extern "C" unsigned char g_016e7bfc[];
+extern "C" unsigned char g_016e7bfd[];
+extern "C" unsigned char g_016e7bfe[];
+extern "C" unsigned char g_016e7bff[];
+extern "C" unsigned char g_016e7c00[];
+extern "C" unsigned char g_016e7c0c[];
+extern "C" unsigned char g_016e7c10[];
+extern "C" unsigned char g_016e7c14[];
+extern "C" unsigned char g_016e7c18[];
 // @ 0x0113eda0
 int F_0113eda0(unsigned* out)
 {
-    if (A32(0x16e7bec) == 0) {
-        A8(0x16e7bf0) = 0xff;
-        A16(0x16e7bf8) = 0x10;
-        A8(0x16e7bfe) = 0x10;
-        A8(0x16e7bfb) = 1;
-        A8(0x16e7bfa) = 0x20;
-        A8(0x16e7bfd) = 0x19;
-        A8(0x16e7bff) = 5;
-        A8(0x16e7c00) = 1;
-        A32(0x16e7be8) = F_01140760();
-        A32(0x16e7c0c) = A32(0x16e7bf4);
-        A32(0x16e7c10) = A32(0x16e7bf8);
-        A32(0x16e7c14) = A32(0x16e7bfc);
-        A32(0x16e7c18) = A32(0x16e7c00);
-        A32(0x16e7bec) = 1;
+    if ((int)(*(int*)g_016e7bec) == 0) {
+        *(unsigned char*)g_016e7bf0 = 255;
+        *(unsigned short*)g_016e7bf8 = (unsigned short)(16);
+        *(unsigned char*)g_016e7bfe = (unsigned char)(16);
+        *(unsigned char*)g_016e7bfb = 1;
+        *(unsigned char*)g_016e7bfa = 32;
+        *(unsigned char*)g_016e7bfd = 25;
+        *(unsigned char*)g_016e7bff = 5;
+        *(unsigned char*)g_016e7c00 = 1;
+        *(int*)g_016e7be8 = (int)F_01140760();
+        *(int*)g_016e7c0c = (int)(*(int*)g_016e7bf4);
+        *(int*)g_016e7c10 = (int)(*(int*)g_016e7bf8);
+        *(int*)g_016e7c14 = (int)(*(int*)g_016e7bfc);
+        *(int*)g_016e7c18 = (int)(*(int*)g_016e7c00);
+        *(int*)g_016e7bec = 1;
     }
-    unsigned r = A32(0x16e7be8);
-    unsigned* src = (unsigned*)0x16e7bf0;
-    for (int i = 0; i < 7; i++) out[i] = src[i];
-    return r;
+    int t1009 = (int)(*(int*)g_016e7be8);
+    memcpy((void*)out, (const void*)(int)g_016e7bf0, 28);
+    return t1009;
 }
 
 struct Counts_0113ee40 {
@@ -271,7 +288,6 @@ extern void* g_16e7c7c;              // 0x016e7c7c
 extern float g_15bfe34;              // 0x015bfe34
 extern "C" int SNDVOICEI_free(int);      // 0x01141020
 // @ 0x0113f060
-namespace  {
 int SNDSYSI_init()
 {
     if (g_16e7c1c != 0)
@@ -313,7 +329,7 @@ int SNDSYSI_init()
     Sub_11563b0();
     SNDI_precalcaztospkrvol();
     return 0;
-}}  // namespace
+}
 
 // Globals this file owns
 Counts_0113ee40 gActiveCounts_0113ee40;   // 0x016e7c0c

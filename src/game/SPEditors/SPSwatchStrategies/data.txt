@@ -1,1 +1,4 @@
 016c7aa4 gpGlobalUI
+0151c414 kSwatchMaterialCost
+0151c418 kSwatchMaterialLocked
+0151c41c kSwatchMaterialNormal

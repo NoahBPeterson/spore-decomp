@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
@@ -55,6 +56,7 @@ struct Mat3_s0073_3230 {
     Mat3_s0073_3230(const Mat3_s0073_3230& m) { r[0] = cSPVector3(m.r[0]); r[1] = cSPVector3(m.r[1]); r[2] = cSPVector3(m.r[2]); }
 };
 struct ContV;
+struct EltArrayRet;
 struct EltArrayRet_s0073_2410
 {
     int32_t  mNumElts;    // +0x00
@@ -74,7 +76,7 @@ struct ContV
     int32_t mC;    // +0x0c
     int32_t m10;   // +0x10
     EltArrayRet_s0073_2410 Make16();
-    EltArrayRet_s0073_2410 Make4();
+    EltArrayRet Make4();
 };
 inline EltArrayRet_s0073_2410::EltArrayRet_s0073_2410(int32_t n, uint8_t* d, uint16_t sz, uint16_t st, ContV* rc)
     : mNumElts(n), mData(d), mEltSize(sz), mEltStride(st), mRC(rc)
@@ -211,32 +213,59 @@ struct CtorObj
 // ---- items of slice s00733400 end
 
 // ---- items of slice s00734380 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct EltArray_s0073_4380
+// A counted, strided view of a vertex stream that holds a reference to the stream's owner.
+struct EltArrayRet
 {
     int32_t  mNumElts;
     uint8_t* mData;
     uint16_t mEltSize;
     uint16_t mEltStride;
     void*    mRC;
+
+    EltArrayRet(const EltArrayRet& other)
+        : mNumElts(other.mNumElts), mData(other.mData), mEltSize(other.mEltSize), mEltStride(other.mEltStride), mRC(other.mRC)
+    {
+        RefAddRef(mRC);
+    }
+    ~EltArrayRet() { RefRelease(mRC); }
+    // The body is here as well: with it in view cl knows that it leaves the other array alone.
+    __declspec(noinline) EltArrayRet& operator=(const EltArrayRet& other)   // 0x00424f70
+    {
+        mNumElts = other.mNumElts;
+        mData = other.mData;
+        mEltSize = other.mEltSize;
+        mEltStride = other.mEltStride;
+        if (other.mRC != mRC) {
+            void* const old = mRC;
+            RefAddRef(other.mRC);
+            mRC = other.mRC;
+            RefRelease(old);
+        }
+        return *this;
+    }
 };
-struct SlotObj
+// One vertex stream of a model: what it is used for, its format and its elements.
+struct StreamSlot
 {
-    int32_t  m0;
-    int32_t  m4;
-    int32_t  m8;
-    int32_t  mC;
-    EltArray_s0073_4380 mElt;      // +0x10
+    int32_t mUsage;            // +0x00
+    int32_t mField04;          // +0x04
+    int32_t mFormat;           // +0x08
+    int32_t mField0c;          // +0x0c
+    EltArrayRet mElements;     // +0x10
+
+    StreamSlot(int usage, int field04, int format, int field0c, const EltArrayRet& elements)
+        : mUsage(usage), mField04(field04), mFormat(format), mField0c(field0c), mElements(elements) {}
 };
-struct VObj { void* vt[1]; };
-#define VT(p) (((VObj*)(p))->vt)
-typedef void      (__thiscall *Fn_vv)(void*);
-typedef void      (__thiscall *Fn_vvp)(void*, void*);
-typedef void*     (__thiscall *Fn_pvi)(void*, int);
-typedef EltArray_s0073_4380* (__thiscall *Fn_pav)(void*, void*);
-void  FUN_00734380(int, int, float);
-int*  FUN_00733760(int);
-EltArray_s0073_4380* FUN_00732ff0(void*);
-void  FUN_00424f70(void*);
+
+void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void operator delete(void*, const char*, int, unsigned int, const char*, int);
+
+struct StreamOwner {
+    ResObj760* value;
+    explicit StreamOwner(ResObj760* p) : value(p) { RefAddRef(value); }
+    ~StreamOwner() { RefRelease(value); }
+};
+
 void  FUN_00733920(void*, void*);
 struct Vec3Vec { int m[5];
     int Emplace(int param_2, int* param_3);
@@ -476,60 +505,41 @@ void FUN_00733f20(void* pm)
     }
 }
 
-// @ 0x00734380
-void FUN_00734380(int param_1, int param_2, float fac)
+// Packs a direction into three bytes, with 0x7f as zero.
+static inline int PackDirection(const MatrixRow& v)
 {
-    (void)fac;
-    float f3[3];
-    int idx = FUN_0071ddc0(param_1, param_2, -1, 0, 0xe);
-    if (idx < 0) return;
-
-    SlotObj* slot = (SlotObj*)(*(int*)(param_1 + 8) + idx * 0x20);
-    if (!(slot->m8 > 2 && slot->m8 < 5)) return;
-
-    uint32_t n = (uint32_t)slot->mElt.mNumElts;
-    uint8_t* src = slot->mElt.mData;
-    uint16_t stride = slot->mElt.mEltStride;
-
-    void* mem = operator new[](0x24, "Graphics", 0, 0, 0, 0);
-    void* obj;
-    if (mem != 0) obj = ((Fn_pvi)FUN_00733760)(mem, (int)n);
-    else          obj = 0;
-
-    if (obj != 0) ((Fn_vv)VT(obj)[0])(obj);
-
-    if (n != 0)
-    {
-        int* out = (int*)((void**)obj)[3];
-        for (uint32_t i = 0; i < n; i++)
-        {
-            float* s = (float*)(src + i * stride);
-            float x = s[0], y = s[1], z = s[2];
-            int r = (int)(x * 127.0f) + 0x7f;
-            int g = (int)(y * 127.0f) + 0x7f;
-            int b = (int)(z * 127.0f) + 0x7f;
-            out[i] = (((b << 8) | g) << 8) | r;
-            f3[0] = x; f3[1] = y; f3[2] = z;
-        }
-    }
-
-    EltArray_s0073_4380* ea = ((Fn_pav)FUN_00732ff0)(obj, f3);
-
-    SlotObj tmp;
-    tmp.m0     = param_2;
-    tmp.m4     = slot->m4;
-    tmp.m8     = 7;
-    tmp.mC     = slot->mC;
-    tmp.mElt   = *ea;
-    if (tmp.mElt.mRC != 0) ((Fn_vv)VT(tmp.mElt.mRC)[0])(tmp.mElt.mRC);
-
-    slot->m0 = param_2;
-    slot->m8 = 7;
-    ((Fn_vvp)FUN_00424f70)(&slot->mElt, &tmp.mElt);
-
-    if (tmp.mElt.mRC != 0) ((Fn_vv)VT(tmp.mElt.mRC)[1])(tmp.mElt.mRC);
-    void* h30 = 0;              // original reads an unwritten frame slot here
-    if (h30 != 0) ((Fn_vv)VT(h30)[1])(h30);
-    if (obj != 0) ((Fn_vv)VT(obj)[1])(obj);
+    const int x = SseTruncToInt(v.x * 127.0f) + 0x7f;
+    const int y = SseTruncToInt(v.y * 127.0f) + 0x7f;
+    const int z = SseTruncToInt(v.z * 127.0f) + 0x7f;
+    return (((z << 8) | y) << 8) | x;
 }
 
+// @ 0x00734380
+// Replaces the model's vector stream for this usage by one with packed directions (format 7).
+void FUN_00734380(int model, int usage, float)
+{
+    enum { kVector3 = 3, kVector4 = 4, kPacked = 7 };
+
+    StreamVec* const streams = reinterpret_cast<StreamVec*>(model);
+    const int index = FUN_0071ddc0(model, usage, -1, 0, 0xe);
+    if (index < 0)
+        return;
+
+    StreamSlot& slot = reinterpret_cast<StreamSlot*>(streams->mBegin)[index];
+    if (slot.mFormat < kVector3 || slot.mFormat > kVector4)
+        return;
+
+    const uint32_t count = slot.mElements.mNumElts;
+    StreamOwner owner(new ("Graphics", 0, 0, 0, 0) ResObj760(count));
+    for (uint32_t i = 0; i < count; ++i) {
+        const MatrixRow direction = *reinterpret_cast<const MatrixRow*>(slot.mElements.mData + i * slot.mElements.mEltStride);
+        int& packed = owner.value->mArr.mBegin[i];
+        packed = PackDirection(direction);
+    }
+
+    reinterpret_cast<StreamSlot*>(streams->mBegin)[index] =
+        StreamSlot(usage, slot.mField04, kPacked, slot.mField0c, reinterpret_cast<ContV*>(owner.value)->Make4());
+}
+
+// @ 0x01211470 __unwindfunclet$?FUN_00734380@@YAXHHM@Z$0
+// Unwind cleanup generated for the packed vertex stream builder (0x00734380).

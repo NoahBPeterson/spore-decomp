@@ -36,6 +36,7 @@ typedef int            boolean;
 #define M_SOI 0xD8
 #define M_DQT 0xDB
 #define M_DHT 0xC4
+#define M_EOI 0xD9
 #define JERR_CANT_SUSPEND        0x16
 #define JERR_HUFF_CLEN_OVERFLOW  0x26
 #define JERR_NO_HUFF_TABLE       0x31
@@ -2066,14 +2067,14 @@ void jinit_c_main_controller(j_compress_ptr cinfo, boolean need_full_buffer)
 }
 
 // @ 0x00853240
-void emit_marker(j_compress_ptr cinfo, int mark)
+static void emit_marker(j_compress_ptr cinfo, int mark)
 {
     emit_byte(cinfo, 0xFF);
     emit_byte(cinfo, mark);
 }
 
 // @ 0x008532b0
-void emit_2bytes(j_compress_ptr cinfo, int value)
+static void emit_2bytes(j_compress_ptr cinfo, int value)
 {
     emit_byte(cinfo, (value >> 8) & 0xFF);
     emit_byte(cinfo, value & 0xFF);
@@ -2089,7 +2090,7 @@ void emit_4bytes(j_compress_ptr cinfo, int value)
 }
 
 // @ 0x008533f0
-int emit_dqt(j_compress_ptr cinfo, int index)
+static int emit_dqt(j_compress_ptr cinfo, int index)
 {
     struct JQUANT_TBL* qtbl = cinfo->quant_tbl_ptrs[index];
     int prec;
@@ -2125,7 +2126,7 @@ int emit_dqt(j_compress_ptr cinfo, int index)
 }
 
 // @ 0x008535d0
-void emit_dht(j_compress_ptr cinfo, int index, boolean is_ac)
+static void emit_dht(j_compress_ptr cinfo, int index, boolean is_ac)
 {
     struct JHUFF_TBL* htbl;
     int length, i;
@@ -2163,13 +2164,36 @@ void emit_dht(j_compress_ptr cinfo, int index, boolean is_ac)
     }
 }
 
+// @ 0x008541b0
+extern "C" void write_tables_only(j_compress_ptr cinfo)
+{
+    int i;
+
+    emit_marker(cinfo, M_SOI);
+
+    for (i = 0; i < NUM_QUANT_TBLS; i++) {
+        if (cinfo->quant_tbl_ptrs[i] != NULL)
+            emit_dqt(cinfo, i);
+    }
+
+    if (!cinfo->arith_code) {
+        for (i = 0; i < NUM_HUFF_TBLS; i++) {
+            if (cinfo->dc_huff_tbl_ptrs[i] != NULL)
+                emit_dht(cinfo, i, FALSE);
+            if (cinfo->ac_huff_tbl_ptrs[i] != NULL)
+                emit_dht(cinfo, i, TRUE);
+        }
+    }
+
+    emit_marker(cinfo, M_EOI);
+}
+
 // jcmarker.obj methods installed by jinit_marker_writer (retail addresses in comments)
 extern "C" void FUN_00853f20(j_compress_ptr, int, const JOCTET*, unsigned); // 0x00853f20 write_any_marker
 extern "C" void FUN_00853f90(j_compress_ptr); // 0x00853f90 write_file_header
 extern "C" void FUN_00853fe0(j_compress_ptr); // 0x00853fe0 write_frame_header
 extern "C" void FUN_008540c0(j_compress_ptr); // 0x008540c0 write_scan_header
 extern "C" void FUN_00854190(j_compress_ptr); // 0x00854190 write_file_trailer
-extern "C" void FUN_008541b0(j_compress_ptr); // 0x008541b0 write_tables_only
 
 // @ 0x00854290
 extern "C" void jinit_marker_writer(j_compress_ptr cinfo)
@@ -2184,7 +2208,7 @@ extern "C" void jinit_marker_writer(j_compress_ptr cinfo)
     cinfo->marker->write_frame_header = FUN_00853fe0;
     cinfo->marker->write_scan_header = FUN_008540c0;
     cinfo->marker->write_file_trailer = FUN_00854190;
-    cinfo->marker->write_tables_only = FUN_008541b0;
+    cinfo->marker->write_tables_only = write_tables_only;
 }
 
 // @ 0x008544e0
@@ -2480,62 +2504,77 @@ void cTerrainExport::FUN_00854990()
     }
 }
 
+// the two members read no this: reach their code as plain functions
+struct R_s00854b60 {
+    static __forceinline void Call(void (cTerrainExport::*m)()) { union { void (cTerrainExport::*pm)(); void (__cdecl* pf)(); } u; u.pm = m; u.pf(); }
+};
 // @ 0x00854b60
 void FUN_00854b60(cTerrainExport* p)
 {
-    cSlot* s = (cSlot*)p->m144;
-    int st = s->m14;
-    bool advance = true;
-
-    if (st == 0) {
-        p->FUN_008548a0();
-        p->FUN_00854990();
-        if (p->m0A8 == 0) {
-            ((void(__cdecl*)(cTerrainExport*))p->m158)(p);
-            ((void(__cdecl*)(cTerrainExport*))p->m15C)(p);
-            ((void(__cdecl*)(cTerrainExport*, int))p->m14C)(p, 0);
+    int t1003, t1010, t1038, t1043, t1064, t1069, t1079, t1094, t1106;
+    t1003 = *(int*)((char*)p + 324);
+    switch ((unsigned int)(((int)(*(int*)((char*)t1003 + 20))))) {
+      default:
+        *(int*)((char*)(((int)(*(int*)(char*)p))) + 20) = 47;
+        t1010 = *(int*)((char*)(((int)(*(int*)(char*)p))));
+        ((void (__cdecl*)(int))(t1010))((int)((int)(((int)p))));
+        do {
+            break;
+          case 1:
+            R_s00854b60::Call(&cTerrainExport::FUN_008548a0);
+            R_s00854b60::Call(&cTerrainExport::FUN_00854990);
+            if (*(int*)((char*)p + 308) == 0) {
+                if (*(int*)((char*)p + 316) != 0) {
+                    if (*(int*)((char*)p + 172) == 0) {
+                        *(int*)((char*)t1003 + 24) += 1;
+                        *(int*)((char*)t1003 + 20) = 2;
+                      case 2:
+                        if (*(int*)((char*)p + 176) == 0) {
+                            R_s00854b60::Call(&cTerrainExport::FUN_008548a0);
+                            R_s00854b60::Call(&cTerrainExport::FUN_00854990);
+                        }
+                        ((void (__cdecl*)(int, int))(*(int*)((char*)(((int)(*(int*)((char*)p + 356)))))))((int)p, 0);
+                        ((void (__cdecl*)(int, int))(*(int*)((char*)(((int)(*(int*)((char*)p + 336)))))))((int)p, 2);
+                        if (*(int*)((char*)t1003 + 32) == 0) {
+                            t1038 = *(int*)((char*)(((int)(*(int*)((char*)p + 340)))) + 8);
+                            ((void (__cdecl*)(int))(t1038))((int)((int)(((int)p))));
+                        }
+                        t1043 = *(int*)((char*)(((int)(*(int*)((char*)p + 340)))) + 12);
+                        ((void (__cdecl*)(int))(t1043))((int)((int)(((int)p))));
+                        *(int*)((char*)t1003 + 12) = 0;
+                        break;
+                    }
+                }
+            }
+            ((void (__cdecl*)(int, int))(*(int*)((char*)(((int)(*(int*)((char*)p + 356)))))))((int)p, 1);
+            ((void (__cdecl*)(int, int))(*(int*)((char*)(((int)(*(int*)((char*)p + 336)))))))((int)p, 2);
+            *(int*)((char*)t1003 + 12) = 0;
+            break;
+          case 0:
+            R_s00854b60::Call(&cTerrainExport::FUN_008548a0);
+            R_s00854b60::Call(&cTerrainExport::FUN_00854990);
+            if (*(int*)((char*)p + 168) == 0) {
+                t1064 = *(int*)((char*)(((int)(*(int*)((char*)p + 344)))));
+                ((void (__cdecl*)(int))(t1064))((int)((int)(((int)p))));
+                t1069 = *(int*)((char*)(((int)(*(int*)((char*)p + 348)))));
+                ((void (__cdecl*)(int))(t1069))((int)((int)(((int)p))));
+                ((void (__cdecl*)(int, int))(*(int*)((char*)(((int)(*(int*)((char*)p + 332)))))))((int)p, 0);
+            }
+            t1079 = *(int*)((char*)(((int)(*(int*)((char*)p + 352)))));
+            ((void (__cdecl*)(int))(t1079))((int)((int)(((int)p))));
+            ((void (__cdecl*)(int, int))(*(int*)((char*)(((int)(*(int*)((char*)p + 356)))))))((int)p, *(int*)((char*)p + 176));
+            t1094 = ((int)((int)(((unsigned char)((int)(*(int*)((char*)t1003 + 28)) <= 1))) - 1)) & 3;
+            ((void (__cdecl*)(int, int))(*(int*)((char*)(((int)(*(int*)((char*)p + 336)))))))((int)p, t1094);
+            ((void (__cdecl*)(int, int))(*(int*)((char*)(((int)(*(int*)((char*)p + 328)))))))((int)p, 0);
+            *(int*)((char*)t1003 + 12) = (int)((int)(((unsigned char)((int)(*(int*)((char*)p + 176)) == 0))));
+        } while (0);
+        t1106 = *(int*)((char*)t1003 + 24);
+        *(int*)((char*)t1003 + 16) = (int)((int)(((unsigned char)(t1106 == (int)(((int)(((int)(*(int*)((char*)t1003 + 28))) - 1)))))));
+        if (*(int*)((char*)p + 8) != 0) {
+            *(int*)((char*)(((int)(*(volatile int*)((char*)p + 8)))) + 12) = t1106;
+            *(int*)((char*)(((int)(*(int*)((char*)p + 8)))) + 16) = (int)(((int)(*(int*)((char*)t1003 + 28))));
         }
-        ((void(__cdecl*)(cTerrainExport*))p->m160)(p);
-        ((void(__cdecl*)(cTerrainExport*, int))p->m164)(p, p->m0B0);
-        ((void(__cdecl*)(cTerrainExport*, int))p->m150)(p, s->m1C < 2 ? 3 : 2);
-        ((void(__cdecl*)(cTerrainExport*, int))p->m148)(p, 0);
-        s->m0C = (p->m0B0 == 0);
-    } else if (st == 1) {
-        p->FUN_008548a0();
-        p->FUN_00854990();
-        if (p->m134 != 0 || p->m13C == 0 || p->m0AC != 0) {
-            ((void(__cdecl*)(cTerrainExport*, int))p->m164)(p, 1);
-            ((void(__cdecl*)(cTerrainExport*, int))p->m150)(p, 2);
-            s->m0C = 0;
-            advance = false;
-        } else {
-            s->m18 = s->m18 + 1;
-            s->m14 = 2;
-        }
-    } else if (st != 2) {
-        cJob* j = p->mJob;
-        j->m14 = 0x2f;
-        j->Error();
-        advance = false;
-    }
-
-    if (advance) {
-        if (p->m0B0 == 0) {
-            p->FUN_008548a0();
-            p->FUN_00854990();
-        }
-        ((void(__cdecl*)(cTerrainExport*, int))p->m164)(p, 0);
-        ((void(__cdecl*)(cTerrainExport*, int))p->m150)(p, 2);
-        if (s->m20 == 0)
-            ((void(__cdecl*)(cTerrainExport*))((void**)p->m154)[2])(p);
-        ((void(__cdecl*)(cTerrainExport*))((void**)p->m154)[3])(p);
-        s->m0C = 0;
-    }
-
-    s->m10 = (s->m18 == s->m1C - 1);
-    if (p->m008 != 0) {
-        *(int*)((char*)p->m008 + 0xc) = s->m18;
-        *(int*)((char*)p->m008 + 0x10) = s->m1C;
+        return;
     }
 }
 

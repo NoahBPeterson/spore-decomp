@@ -1,11 +1,2 @@
 slices/s0108fb10/s0108fb10.cpp  ?hkStiffSpringChainData_ctor@@YAXPAVhkStiffSpringChainData@@@Z  0108fb10  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ?clone@hkStabilizedSphereMotionEx@@UBEPAVhkMotion@@XZ  0108ff50  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ??0hkStabilizedBoxMotion@@QAE@ABUhkVector4@@0@Z  01090370  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ?clone@hkStabilizedBoxMotionEx@@UBEPAVhkMotion@@XZ  01090390  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ?clone@hkSpringDamperConstraintMotorEx@@UBEPAVhkConstraintMotor@@XZ  010908c0  /vc71 /O2 /MD /Gy /TP
 slices/s0108fb10/s0108fb10.cpp  ?scalarDeletingDtor@hkStiffSpringChainData@@QAEPAXI@Z  0108fb40  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ?setInertiaInvLocal@hkSphereMotionEx@@UAEXABVhkMatrix3@@@Z  010909d0  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ?setInertiaLocal@hkSphereMotionEx@@UAEXABVhkMatrix3@@@Z  01090960  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ?calcMotorData@hkSpringDamperConstraintMotorEx@@UAEXABUhkConstraintMotorInput@@AAUhkConstraintMotorOutput@@@Z  01090810  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ?getInertiaWorld@hkSphereMotionEx@@UBEXAAVhkMatrix3@@@Z  01090910  /vc71 /O2 /MD /Gy /TP
-slices/s0108fb10/s0108fb10.cpp  ?getInertiaLocal@hkSphereMotionEx@@UBEXAAVhkMatrix3@@@Z  01090a20  /vc71 /O2 /MD /Gy /TP

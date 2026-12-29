@@ -100,6 +100,7 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     int CountEmptyBuildings();  // 0x00bd9bb0
 };
 #include "EA/Random/RandomLinearCongruential.h"
+#include "sse_helpers.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void SetGenerated(bool);  // 0x00b8d920
@@ -579,7 +580,7 @@ struct cSO {
     void GetCommunityName(cSPVector3_s00c8_8e30* out);
     void SetLocalExtents(float* e, float scale);
     bool func9C();
-    void func93F0(float* a, float* b);
+    void ScaleToFit(float* minSize, float* maxSize);
     cSO();
     void LocalToWorldTransform(Transform* out);
     void SetModel(int a1, void* b);
@@ -752,7 +753,7 @@ inline float* FloatMap::Insert(const u32& key)
 // ---- items of slice s00c8bb00 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey);  // 0x00c8bee0 (stays in the slice: not this object's)
+__declspec(noalias) float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey);  // 0x00c8bee0 (stays in the slice: not this object's)
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
@@ -771,6 +772,7 @@ class cCity;
 struct tPtrVector {                 // plain vector of 4-byte pointers
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
+    int32_t size() const { return (int32_t)(mpEnd - mpBegin); }
 };
 struct tGameDataList {              // the noun manager's game-data vector (begin/end at +4/+8)
     void*      mPad00;              // +0x00
@@ -808,6 +810,7 @@ public:
     uint8_t  mPad00[0x3c];          // +0x000
     cCity**  mpCityBegin;           // +0x03c
     cCity**  mpCityEnd;             // +0x040
+    tPtrVector& GetCities() { return *(tPtrVector*)&mpCityBegin; }
 
     void EraseCity(int32_t nIndex); // 0x00ff1fb0
 };
@@ -843,9 +846,10 @@ public:
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
     void** mpCapacity;              // +0x08
+    uint32_t mnAllocator[2];        // +0x0c allocator
 
     tEntryVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    void DoInsertValue(void** pEnd, void* const& pValue);   // 0x00aea5d0
+    __declspec(noalias) void DoInsertValue(void** pEnd, void* const& pValue);   // 0x00aea5d0
 };
 extern "C" int32_t __cdecl FUN_00c70420(cPlanet* pPlanet) throw(...);                    // 0x00c70420
 void*   __cdecl FUN_00829110(void** ppOut, void** pBegin, void** pEnd, void** pDst, int32_t nHint); // 0x00829110
@@ -999,132 +1003,257 @@ void Effects::F30(int id, int* v)
     } while (p != end);
 }
 
+struct MemberRef_s00c8c0f0 {
+  cMember* mpObject;
+  ~MemberRef_s00c8c0f0() { if (mpObject) mpObject->Release(); }
+};
+struct MemberIterator_s00c8c0f0 {
+  MemberRef_s00c8c0f0* mpIterator;
+  explicit MemberIterator_s00c8c0f0(MemberRef_s00c8c0f0* p) : mpIterator(p) {}
+};
+struct CopyTag_s00c8c0f0 { CopyTag_s00c8c0f0() {} };
+struct PoolAllocator_s00c8c0f0 { const char* mpName; u32 mFlags; };
+extern "C" __declspec(noalias) MemberIterator_s00c8c0f0 __cdecl UninitCopyRefs_00829110(MemberIterator_s00c8c0f0 first, MemberIterator_s00c8c0f0 last,
+                                                            MemberIterator_s00c8c0f0 dest, CopyTag_s00c8c0f0 tag);
+struct MemberListBase_s00c8c0f0 {
+  MemberRef_s00c8c0f0* mpBegin;
+  MemberRef_s00c8c0f0* mpEnd;
+  MemberRef_s00c8c0f0* mpCapacity;
+  PoolAllocator_s00c8c0f0 mAllocator;
+  __declspec(noalias) MemberListBase_s00c8c0f0(u32 n, const PoolAllocator_s00c8c0f0& allocator);   // 0x00b93c60
+  ~MemberListBase_s00c8c0f0() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct MemberList_s00c8c0f0 : MemberListBase_s00c8c0f0 {
+  MemberList_s00c8c0f0(const MemberListBase_s00c8c0f0& other) : MemberListBase_s00c8c0f0(other.size(), other.mAllocator)
+  {
+    const MemberIterator_s00c8c0f0 last(UninitCopyRefs_00829110(MemberIterator_s00c8c0f0(other.mpBegin), MemberIterator_s00c8c0f0(other.mpEnd), MemberIterator_s00c8c0f0(mpBegin), CopyTag_s00c8c0f0()));
+    mpEnd = last.mpIterator;
+  }
+  ~MemberList_s00c8c0f0()
+  {
+    MemberRef_s00c8c0f0* const last = mpEnd;
+    for (MemberRef_s00c8c0f0* first = mpBegin; first < last; ++first)
+      first->~MemberRef_s00c8c0f0();
+  }
+};
+// count / total, rounded to nearest
+static __forceinline s32 RoundedRatio_s00c8c0f0(s32 count, s32 total) { return SseRoundToInt((float)count / (float)total); }
 // @ 0x00c8c0f0
 __declspec(noinline) void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
 {
-  s32 total = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() + ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - 1;
+  const s32 total = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1 + ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets();
   if (total <= 0)
     return;
 
-  float totalf = (float)total;
-  s32 cut = (s32)(totalf * frac);
-  s32 keep = total - cut;
+    s32 keep = total - (s32)((float)total * frac);
   if (total - keep < minKeep)
     keep = total - minKeep;
+  const s32 removeCount = total - keep;
 
-  float keepY = (float)(((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() * keep) / totalf;
-  s32 roomY = ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - (s32)keepY;
-  float keepX = (float)((((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1) * keep) / totalf;
-  s32 roomX = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - (s32)keepX - 1;
+  const s32 keepY = RoundedRatio_s00c8c0f0(((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() * removeCount, total);
+  s32 roomY = ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - keepY;
+  const s32 keepX = RoundedRatio_s00c8c0f0((((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1) * removeCount, total);
+  s32 roomX = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - keepX - 1;
 
-  void* hall = 0;
   CityHall* cityHall = (CityHall*)((cCity_s00bd_9b40*)tribe)->GetCityHall();
+  void* hall;
   if (cityHall)
     hall = ((void* (__thiscall*)(CityHall*, u32))
         cityHall->mpVtbl_00[3])(cityHall, 0xe9cb8ba);
+  else
+    hall = 0;
 
-  for (s32 i = 0; i < roomY; ++i)
+  while (roomY > 0) {
     tribe->FUN_00be2070(0, 0);
+    --roomY;
+  }
 
-  MemberPool* members = ((MemberPool*)((City_s00c8_e810*)tribe)->GetMembers());
-  MemberVec pool;
-  ((::V_00b93c60*)&pool)->init(members->mpEnd_04 - members->mpBegin_00, (int)(members->mpAlloc_0c));
-
-  MemberVec kept;
-  FUN_00829110(&kept, members->mpBegin_00, members->mpEnd_04,
-               pool.mpBegin_00, hall);
-
-  s32 index = kept.mpEnd_04 - kept.mpBegin_00;
-  while (--index >= 0 && roomX > 0) {
-    cMember* member = kept.mpBegin_00[index];
+  MemberList_s00c8c0f0 members(*(const MemberListBase_s00c8c0f0*)((City_s00c8_e810*)tribe)->GetMembers());
+  for (s32 index = members.size() - 1; index >= 0; --index) {
+    if (roomX <= 0)
+      break;
+    cMember* const member = members.mpBegin[index].mpObject;
     if (member != hall && member->mCombat_120.GetDamageState() == 0) {
       ((cAgentAction*)tribe)->DestroyAgent((cNoun*)member);
       --roomX;
     }
   }
-
-  for (cMember** p = kept.mpBegin_00; p < kept.mpEnd_04; ++p) {
-    if (*p)
-      (*p)->Release();
-  }
-  if (kept.mpBegin_00 && kept.mpBegin_00[-1])
-    operator delete[](kept.mpBegin_00);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00bba790_s00c8c2a0 { int FUN_00bba790(); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct C_00ff2e30_s00c8c2a0 { void FUN_00ff2e30(); };
 // @ 0x00c8c2a0
 extern "C" void FUN_00c8c2a0(cSim* sim) throw(...)
 {
-  ((cSim_s00bb_9ad0*)sim)->FUN_00bb9ad0(1);
-  ((PAggC_s00a1_6a90*)sim)->SetMethod(-1);
-  ((n00bb9950::cStarRecord*)sim)->SetFlags(4, 0);
-
-  PtrVec* nouns = sim->GetNouns();
-  s32 nounCount = nouns->mpEnd - nouns->mpBegin;
-  for (s32 i = 0; i < nounCount; ++i) {
-    cNoun* noun = (cNoun*)nouns->mpBegin[i];
-    ((cPlanetModel_s00b8_d190*)noun)->SetGenerated(0);
-    if (noun->GetMode() > 1) {
-      noun->mFlag_194 = 1;
-
-      s32 districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
-      for (s32 d = 0; d < districtCount; ++d) {
-        cDistrict* district = noun->mpDistricts_15c[d];
-        ((cCitySummary*)district)->ResetForward();
-        if (district) {
-          district->FUN_00ff2e30();
-          operator delete[](district);
-        }
-      }
-      memcpy(noun->mpDistricts_15c, noun->mpDistricts_160,
-             (char*)noun->mpDistricts_160 - (char*)noun->mpDistricts_160);
-      noun->mpDistricts_160 = noun->mpDistricts_15c;
-
-      s32 fieldCount = noun->mpFields_174 - noun->mpFields_170;
-      for (s32 f = 0; f < fieldCount; ++f) {
-        cFieldObject* field = noun->mpFields_170[f];
-        if (field) {
-          NoOp();
-          operator delete[](field);
-        }
-      }
-      memcpy(noun->mpFields_170, noun->mpFields_174,
-             (char*)noun->mpFields_174 - (char*)noun->mpFields_174);
-      noun->mpFields_174 = noun->mpFields_170;
+    char* il2c_e1;
+    char* il2c_e0;
+    ((cSim_s00bb_9ad0*)sim)->FUN_00bb9ad0(1);
+    ((PAggC_s00a1_6a90*)sim)->SetMethod((int)(-1));
+    ((n00bb9950::cStarRecord*)sim)->SetFlags(4, false);
+    int t1018 = (int)((C_00bba790_s00c8c2a0*)sim)->FUN_00bba790();
+    int t32 = t1018;
+    int t34 = 0;
+    int t33 = ((int)(((int)(*(int*)((char*)t32 + 4))) - *(int*)t32)) >> 2;
+    if (t33 > 0) {
+        do {
+            int t1027 = *(int*)((char*)(((int)(*(int*)t32))) + t34*4);
+            ((cPlanetModel_s00b8_d190*)t1027)->SetGenerated(false);
+            t1018 = (int)((SimCivObject_c7_s00b8_dab0*)t1027)->GetRecordType();
+            if (t1018 > 1) {
+                *(int*)((char*)t1027 + 404) = 1;
+                _ReadWriteBarrier();
+                int t1037 = 0;
+                int t1038 = ((int)(((int)(*(int*)((char*)t1027 + 352))) - *(int*)((char*)t1027 + 348))) >> 2;
+                if (t1038 > 0) {
+                    do {
+                        ((cCitySummary*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1027 + 348)))) + t1037*4)))))->ResetForward();
+                        int t1045 = *(int*)((char*)(((int)(*(int*)((char*)t1027 + 348)))) + t1037*4);
+                        if (t1045 != 0) {
+                            ((C_00ff2e30_s00c8c2a0*)t1045)->FUN_00ff2e30();
+                            operator delete[]((void *)t1045);
+                        }
+                        t1037 = t1037 + 1;
+                    } while (t1037 < t1038);
+                }
+                il2c_e0 = (char*)t1027 + 348;
+                int t1053 = *(int*)(il2c_e0 + 4);
+                int t1054 = *(int*)il2c_e0;
+                memcpy((void*)t1054, (const void*)t1053, (unsigned int)((unsigned int)(((int)(*(int*)((char*)t1027 + 352) - t1053)))));
+                int t1062 = -((int)(((int)(t1053 - t1054)) >> 2));
+                int t1063 = t1062 + t1062;
+                *(int*)((char*)t1027 + 352) += ((int)(t1063 + t1063));
+                int t1067 = ((int)(((int)(*(int*)((char*)t1027 + 372))) - *(int*)((char*)t1027 + 368))) >> 2;
+                int t1068 = 0;
+                if (t1067 > 0) {
+                    do {
+                        int t1070 = *(int*)((char*)(((int)(*(int*)((char*)t1027 + 368)))) + t1068*4);
+                        if (t1070 != 0) {
+                            ((void (__thiscall*)(void*))&NoOp)((void*)t1070);
+                            operator delete[]((void *)t1070);
+                        }
+                        t1068 = t1068 + 1;
+                    } while (t1068 < t1067);
+                }
+                il2c_e1 = (char*)t1027 + 368;
+                int t1078 = *(int*)(il2c_e1 + 4);
+                int t1079 = *(int*)il2c_e1;
+                t1018 = (int)memcpy((void*)t1079, (const void*)t1078, (unsigned int)((unsigned int)(((int)(*(int*)((char*)t1027 + 372) - t1078)))));
+                int t1086 = -((int)(((int)(t1078 - t1079)) >> 2));
+                int t1087 = t1086 + t1086;
+                *(int*)((char*)t1027 + 372) += ((int)(t1087 + t1087));
+            }
+            t34 = t34 + 1;
+        } while (t34 < t33);
     }
-  }
 }
 
+struct il2c_vc0_s00c8c420 {
+    virtual void s0();
+};
+struct il2c_vc1_s00c8c420 {
+    virtual void s0();
+};
+struct il2c_vc2_s00c8c420 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00c8c420 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01601760[];
+struct C_00aea5d0_s00c8c420 { void FUN_00aea5d0(unsigned int, unsigned int); };
+struct C_00b8dab0_s00c8c420 { int FUN_00b8dab0(); };
+struct C_00bba790_s00c8c420 { int FUN_00bba790(); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00c8c420 {
+    __forceinline void f_s00c8c420() {
+        int t1041;
+        t1041 = (int)(*(int*)((char*)this));
+        if (t1041 != (int)0) {
+            ((il2c_vc2_s00c8c420*)(t1041))->s1();
+        }
+    }
+};
+struct il2c_m2_00c8c420 {
+    __forceinline void f_s00c8c420() {
+        int t1057;
+        t1057 = (int)(*(int*)((char*)this));
+        if (t1057 != (int)0) {
+            ((il2c_vc3_s00c8c420*)(t1057))->s1();
+        }
+    }
+};
 // @ 0x00c8c420
 cNoun* FUN_00c8c420(cSim* sim)
 {
-  PtrVec* nouns = sim->GetNouns();
-  s32 nounCount = nouns->mpEnd - nouns->mpBegin;
-
-  cNounVec picked;
-  picked.mpBegin_00 = 0;
-  picked.mpEnd_04 = 0;
-  picked.mpCap_08 = 0;
-
-  for (s32 i = 0; i < nounCount; ++i) {
-    cNoun* noun = (cNoun*)nouns->mpBegin[i];
-    if (noun->GetMode() == 5 && !((cNoun_s00b8_d970*)noun)->FUN_00b8d970())
-      picked.Push(noun);
-  }
-
-  if (picked.mpBegin_00 != picked.mpEnd_04) {
-    u32 index = SP::sMathRandom.RandomUint32Uniform((u32)(picked.mpEnd_04 - picked.mpBegin_00));
-    cNoun* noun = picked.mpBegin_00[index];
-    for (cNoun** p = picked.mpBegin_00; p < picked.mpEnd_04; ++p) {
-      if (*p)
-        (*p)->Release();
+    int v_l20[5];
+    int v_l28[1];
+    int t1005 = (int)((C_00bba790_s00c8c420*)sim)->FUN_00bba790();
+    int t1010 = 0;
+    int t1011 = (*(int*)((char*)t1005 + 4) - *(int*)t1005) >> 2;
+    int t1012 = 0;
+    (v_l20[0]) = t1010;
+    (v_l20[1]) = t1010;
+    (v_l20[2]) = t1010;
+    if (t1011 > t1010) {
+        for (;;) {
+            int t1014 = *(int*)((char*)(((int)(*(int*)t1005))) + t1012*4);
+            int t1015 = *(int*)((char*)(((int)(*(int*)t1005))) + t1012*4);
+            if (((int)((SimCivObject_c7_s00b8_dab0*)((C_00b8dab0_s00c8c420*)t1015))->GetRecordType()) == 5) {
+                if ((unsigned char)((int)((cNoun_s00b8_d970*)t1014)->FUN_00b8d970()) == (unsigned char)0) {
+                    (v_l28[0]) = t1014;
+                    if (t1014 != 0) {
+                        ((il2c_vc0_s00c8c420*)t1014)->s0();
+                    }
+                    do {
+                        if ((unsigned int)t1010 < (unsigned int)((v_l20[2]))) {
+                            int t1029 = t1010;
+                            t1010 = t1010 + 4;
+                            (v_l20[1]) = t1010;
+                            if (t1029 != 0) {
+                                *(int*)t1029 = t1014;
+                                if (t1014 == 0) {
+                                    break;
+                                }
+                                ((il2c_vc1_s00c8c420*)t1014)->s0();
+                            }
+                        } else {
+                            ((C_00aea5d0_s00c8c420*)&v_l20)->FUN_00aea5d0(t1010, (unsigned int)(((int)((int)&v_l28))));
+                            t1010 = (v_l20[1]);
+                        }
+                        ((il2c_m1_00c8c420*)&v_l28)->f_s00c8c420();
+                    } while (0);
+                }
+            }
+            t1012 = t1012 + 1;
+            if (t1012 >= t1011) {
+                break;
+            }
+        }
+        int t1047 = *(volatile int*)&v_l20[0];
+        if (t1047 != t1010) {
+            int t1055 = *(int*)((char*)t1047 + ((int)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomUint32Uniform((unsigned int)((t1010 - t1047) >> 2)))*4);
+            int t1056 = t1047;
+            for (; (unsigned int)t1056 < (unsigned int)t1010; t1056 = (int)(t1056 + 4)) {
+                ((il2c_m2_00c8c420*)t1056)->f_s00c8c420();
+            }
+            if (t1047 != 0) {
+                if (*(int*)((char*)t1047 - 4) != 0) {
+                    operator delete[]((void *)t1047);
+                }
+            }
+            return (cNoun*)t1055;
+        }
+        if (t1047 != 0) {
+            if (*(int*)((char*)t1047 - 4) != 0) {
+                operator delete[]((void *)t1047);
+            }
+        }
     }
-    if (picked.mpBegin_00 && picked.mpBegin_00[-1])
-      operator delete[](picked.mpBegin_00);
-    return noun;
-  }
-  if (picked.mpBegin_00 && picked.mpBegin_00[-1])
-    operator delete[](picked.mpBegin_00);
-  return 0;
+    return (cNoun*)0;
 }
 
 // @ 0x00c8c550
@@ -1149,123 +1278,104 @@ float* FloatMap::Find(const u32& key)
   return &lower->mValue_14;
 }
 
-// @ 0x00c8c5d0
-extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey) throw(...)
-{
-  PtrVec* nouns = sim->GetNouns();
-  FloatMap map;
-  map.mAnchor_04.mpParent_08 = 0;
-  map.mAnchor_04.mpLeft_04 = &map.mAnchor_04;
-  map.mAnchor_04.mpRight_00 = &map.mAnchor_04;
-  map.mAnchor_04.mColor_0c = 0;
-  map.mAnchor_04.mKey_10 = 0;
-
-  float fNounCount = (float)(s32)(nouns->mpEnd - nouns->mpBegin);
-  s32 total = 0;
-  for (s32 i = 0; i < (s32)fNounCount; ++i) {
-    cNoun* noun = (cNoun*)nouns->mpBegin[i];
-    if (noun->mKind_28 == 1 || noun->mKind_28 == 0)
-      continue;
-    if (((cNoun_s00b8_d970*)noun)->FUN_00b8d970())
-      continue;
-    s32 districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
-    for (s32 d = 0; d < districtCount; ++d) {
-      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->getItems(d));
-      s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
-      total += buildingCount;
-      for (s32 b = 0; b < buildingCount; ++b) {
-        cBuilding* building = district->mpBegin_3c[b];
-        if (((SP::cCityData*)building)->GetSize() != -1) {
-          MapNodeF* mapNode = map.mAnchor_04.mpParent_08;
-          MapNodeF* mapLower = &map.mAnchor_04;
-          u32 mapKey = ((SP::cCityData*)building)->GetSize();
-          while (mapNode) {
-            if (mapNode->mKey_10 < mapKey)
-              mapNode = mapNode->mpRight_00;
-            else {
-              mapLower = mapNode;
-              mapNode = mapNode->mpLeft_04;
-            }
-          }
-          float* slot = 0;
-          if (mapLower != &map.mAnchor_04 && !(mapKey < mapLower->mKey_10))
-            slot = &mapLower->mValue_14;
-          if (!slot)
-            slot = map.Find(((SP::cCityData*)building)->GetSize());
-          *slot = *slot + ((cBuilding_s00b7_e0a0*)building)->GetValue();
+// How the buildings of a city or a planet are shared between their owners.
+namespace building_share {
+struct NodeBase { NodeBase* mpNodeRight; NodeBase* mpNodeLeft; NodeBase* mpNodeParent; char mColor; };
+struct ShareNode : NodeBase { uint32_t mKey; float mValue; };
+struct ShareIterator { NodeBase* mpNode; ShareIterator(NodeBase* p) : mpNode(p) {} };
+inline bool operator!=(const ShareIterator& a, const ShareIterator& b) { return a.mpNode != b.mpNode; }
+struct ShareMap {
+    char mCompare; NodeBase mAnchor; uint32_t mnSize; int mAllocator;
+    ShareMap() : mAnchor(), mnSize(0) { reset(); }
+    ~ShareMap() { NodeBase* node = mAnchor.mpNodeParent; while (node) { DoNukeSubtree(node->mpNodeRight); NodeBase* const left = node->mpNodeLeft; operator delete[](node); node = left; } }
+    void reset() { mAnchor.mpNodeRight = &mAnchor; mAnchor.mpNodeLeft = &mAnchor; mAnchor.mpNodeParent = 0; mAnchor.mColor = 0; mnSize = 0; }
+    void DoNukeSubtree(NodeBase* node) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)node); }
+    float& operator[](const uint32_t& key) { return *((FloatMap*)this)->Find(key); }
+    ShareIterator end() { return ShareIterator(&mAnchor); }
+    ShareIterator find(const uint32_t& key)
+    {
+        NodeBase* current = mAnchor.mpNodeParent;
+        NodeBase* rangeEnd = &mAnchor;
+        while (current) {
+            if (!(((ShareNode*)current)->mKey < key)) { rangeEnd = current; current = current->mpNodeLeft; }
+            else current = current->mpNodeRight;
         }
-      }
+        if (rangeEnd != &mAnchor && !(key < ((ShareNode*)rangeEnd)->mKey)) return ShareIterator(rangeEnd);
+        return ShareIterator(&mAnchor);
     }
-  }
+};
+struct cBuilding : cBuilding_s00b7_e0a0 {   // GetValue
+    uint32_t GetOwner() { return ((SP::cCityData*)this)->GetCaptureID(); }
+};
+template <class T> struct PtrVector { T** mpBegin; T** mpEnd; T** mpCapacity; int mAllocator[2]; int size() const { return (int)(mpEnd - mpBegin); } T* operator[](int i) const { return mpBegin[i]; } };
+struct cDistrict { char pad[0x3c]; PtrVector<cBuilding> mBuildings; };
+struct cCity {
+    char pad[0x28]; int mKind; char pad2c[0x15c - 0x2c]; PtrVector<cDistrict> mDistricts;
+    bool IsRuined() { return ((cNoun_s00b8_d970*)this)->FUN_00b8d970(); }
+    cDistrict* GetDistrict(int index) { return (cDistrict*)((::cPlanetModel_s00b8_d190*)this)->getItems(index); }
+};
+}  // namespace building_share
 
-  s32 key = -1;
-  float result = FUN_00c8bee0(&map, total, &key);
-  *outKey = key;
-
-  MapNodeF* node = map.mAnchor_04.mpParent_08;
-  while (node) {
-    ((WorldMapStorage*)&map)->DoNukeSubtree((eastl::rbtree_node_base*)node->mpRight_00);
-    MapNodeF* next = node->mpLeft_04;
-    operator delete[](node);
-    node = next;
-  }
-  return result;
+// The part of a planet's buildings that belongs to their largest owner, and who that is.
+// @ 0x00c8c5d0
+extern "C" float FUN_00c8c5d0(cSim* planet, s32* owner) throw(...)
+{
+    using namespace building_share;
+    PtrVector<building_share::cCity>& cities = *(PtrVector<building_share::cCity>*)planet->GetNouns();
+    ShareMap shares;
+    int total = 0;
+    const int cityCount = cities.size();
+    for (int i = 0; i < cityCount; ++i) {
+        building_share::cCity* const city = cities[i];
+        if (city->mKind != 1 && city->mKind != 0 && !city->IsRuined()) {
+            for (int j = 0, districtCount = city->mDistricts.size(); j < districtCount; ++j) {
+                building_share::cDistrict* const district = city->GetDistrict(j);
+                total += district->mBuildings.size();
+                for (int k = 0, buildingCount = district->mBuildings.size(); k < buildingCount; ++k) {
+                    building_share::cBuilding* const building = district->mBuildings[k];
+                    if (building->GetOwner() != -1) {
+                        if (shares.find(building->GetOwner()) != shares.end())
+                            shares[building->GetOwner()] += building->GetValue();
+                        else
+                            shares[building->GetOwner()] = building->GetValue();
+                    }
+                }
+            }
+        }
+    }
+    int best = -1;
+    const float share = FUN_00c8bee0((FloatMap*)&shares, total, &best);
+    *owner = best;
+    return share;
 }
 
+// The same for one city.
 // @ 0x00c8c7f0
-float FUN_00c8c7f0(cNoun* noun, s32* outKey)
+float FUN_00c8c7f0(cNoun* noun, s32* owner)
 {
-  FloatMap map;
-  map.mAnchor_04.mpParent_08 = 0;
-  map.mAnchor_04.mpLeft_04 = &map.mAnchor_04;
-  map.mAnchor_04.mpRight_00 = &map.mAnchor_04;
-  map.mAnchor_04.mColor_0c = 0;
-  map.mAnchor_04.mKey_10 = 0;
-
-  s32 total = 0;
-  if (noun->mKind_28 != 1 && noun->mKind_28 != 0 && !((cNoun_s00b8_d970*)noun)->FUN_00b8d970()) {
-    float fDistrictCount = (float)(s32)(noun->mpDistricts_160 - noun->mpDistricts_15c);
-    for (s32 d = 0; d < (s32)fDistrictCount; ++d) {
-      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->getItems(d));
-      s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
-      total += buildingCount;
-      for (s32 b = 0; b < buildingCount; ++b) {
-        cBuilding* building = district->mpBegin_3c[b];
-        if (((SP::cCityData*)building)->GetSize() != -1) {
-          MapNodeF* mapNode = map.mAnchor_04.mpParent_08;
-          MapNodeF* mapLower = &map.mAnchor_04;
-          u32 mapKey = ((SP::cCityData*)building)->GetSize();
-          while (mapNode) {
-            if (mapNode->mKey_10 < mapKey)
-              mapNode = mapNode->mpRight_00;
-            else {
-              mapLower = mapNode;
-              mapNode = mapNode->mpLeft_04;
+    using namespace building_share;
+    building_share::cCity* const city = (building_share::cCity*)noun;
+    int total = 0;
+    ShareMap shares;
+    if (city->mKind != 1 && city->mKind != 0 && !city->IsRuined()) {
+        for (int j = 0, districtCount = city->mDistricts.size(); j < districtCount; ++j) {
+            building_share::cDistrict* const district = city->GetDistrict(j);
+            total += district->mBuildings.size();
+            for (int k = 0, buildingCount = district->mBuildings.size(); k < buildingCount; ++k) {
+                building_share::cBuilding* const building = district->mBuildings[k];
+                if (building->GetOwner() != -1) {
+                    if (shares.find(building->GetOwner()) != shares.end())
+                        shares[building->GetOwner()] += building->GetValue();
+                    else
+                        shares[building->GetOwner()] = building->GetValue();
+                }
             }
-          }
-          float* slot = 0;
-          if (mapLower != &map.mAnchor_04 && !(mapKey < mapLower->mKey_10))
-            slot = &mapLower->mValue_14;
-          if (!slot)
-            slot = map.Find(((SP::cCityData*)building)->GetSize());
-          *slot = *slot + ((cBuilding_s00b7_e0a0*)building)->GetValue();
         }
-      }
     }
-  }
-
-  s32 key = -1;
-  float result = FUN_00c8bee0(&map, total, &key);
-  *outKey = key;
-
-  MapNodeF* node = map.mAnchor_04.mpParent_08;
-  while (node) {
-    ((WorldMapStorage*)&map)->DoNukeSubtree((eastl::rbtree_node_base*)node->mpRight_00);
-    MapNodeF* next = node->mpLeft_04;
-    operator delete[](node);
-    node = next;
-  }
-  return result;
+    int best = -1;
+    const float share = FUN_00c8bee0((FloatMap*)&shares, total, &best);
+    *owner = best;
+    return share;
 }
 
 // @ 0x00c8c9d0
@@ -1311,10 +1421,43 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
     }
 }
 
+// A copied list of referenced nouns: the storage, and the two ways retail makes the copy.
+struct NounStorage_s00c8cb20 {
+    MemberRef_s00c8c0f0* mpBegin;
+    MemberRef_s00c8c0f0* mpEnd;
+    MemberRef_s00c8c0f0* mpCapacity;
+    PoolAllocator_s00c8c0f0 mAllocator;
+    static MemberRef_s00c8c0f0* DoAllocate(uint32_t n)
+    {
+        if (n)
+            return (MemberRef_s00c8c0f0*)operator new[](n * 4, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
+        return 0;
+    }
+    NounStorage_s00c8cb20() {}
+    NounStorage_s00c8cb20(MemberRef_s00c8c0f0* p, uint32_t n, const PoolAllocator_s00c8c0f0& allocator)
+        : mpBegin(p), mpEnd(p), mpCapacity(p + n), mAllocator(allocator) {}
+    __forceinline ~NounStorage_s00c8cb20() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct NounList_s00c8cb20 : NounStorage_s00c8cb20 {
+    __declspec(noalias) NounList_s00c8cb20(const NounStorage_s00c8cb20& other);   // 0x00ba95a0
+    __forceinline ~NounList_s00c8cb20() { for (MemberRef_s00c8c0f0* p = mpBegin; p < mpEnd; ++p) p->~MemberRef_s00c8c0f0(); }
+};
+struct TribeList_s00c8cb20 : NounStorage_s00c8cb20 {
+    __forceinline TribeList_s00c8cb20(const NounStorage_s00c8cb20& other)
+        : NounStorage_s00c8cb20(DoAllocate((uint32_t)other.size()), (uint32_t)other.size(), other.mAllocator)
+    {
+        const MemberIterator_s00c8c0f0 last(UninitCopyRefs_00829110(MemberIterator_s00c8c0f0(other.mpBegin), MemberIterator_s00c8c0f0(other.mpEnd),
+                                                                    MemberIterator_s00c8c0f0(mpBegin), CopyTag_s00c8c0f0()));
+        mpEnd = last.mpIterator;
+    }
+    __forceinline ~TribeList_s00c8cb20() { for (MemberRef_s00c8c0f0* p = mpBegin; p < mpEnd; ++p) p->~MemberRef_s00c8c0f0(); }
+};
+
 // @ 0x00c8cb20
 void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin)
 {
-    int32_t nTotal = FUN_00c70420(pPlanet);
+    const int32_t nTotal = FUN_00c70420(pPlanet);
     int32_t nRemaining = nTotal - (int32_t)((float)nTotal * fRatio);
     if (nTotal - nRemaining < nMin)
         nRemaining = nTotal - nMin;
@@ -1322,89 +1465,57 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
     if (pPlanet == ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() && GetUniverseContext() == 0)
     {
         SP::cGameNounManager* pManager = SP::NounManager();
-        tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector((tNounVec* (__cdecl *)())FUN_00b21080, Fn_00d3d420,
-                                                           (void (__cdecl *)(tNounVec*, SP::cGameData*))FUN_00b236c0, FUN_00b1e500,
-                                                           0x18c816au);
-        tRefRange range;
-        range.Assign(&pList->mData.mpBegin);
-        void** pBegin = range.mpBegin;
-        void** pEnd = range.mpEnd;
-        int32_t nNouns = (int32_t)(pEnd - pBegin);
-        for (int32_t i = 0; i < nNouns; ++i)
+        NounList_s00c8cb20 civs(*(const NounStorage_s00c8cb20*)&((tGameDataList*)pManager->GetGameDataVector(
+            (tNounVec* (__cdecl *)())FUN_00b21080, Fn_00d3d420, (void (__cdecl *)(tNounVec*, SP::cGameData*))FUN_00b236c0,
+            FUN_00b1e500, 0x18c816au))->mData);
+        for (int32_t i = 0, nCivs = civs.size(); i < nCivs; ++i)
         {
-            cGameDataNoun* pNoun = (cGameDataNoun*)pBegin[i];
-            tPtrVector* pData = ((tPtrVector*)((cCivilization_s00be_f6c0*)pNoun)->GetTribes());
-            int32_t nEntries = (int32_t)(pData->mpEnd - pData->mpBegin);
-            void** pNew = 0;
-            if (nEntries != 0)
-                pNew = (void**)operator new[]((uint32_t)nEntries * 4, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
-            void* pNewEnd = 0;
-            FUN_00829110(&pNewEnd, pData->mpBegin, pData->mpEnd, pNew, i);
-            int32_t nCopied = (int32_t)((void**)pNewEnd - pNew);
-            for (int32_t k = 0; k < nCopied; ++k)
+            cGameDataNoun* pCiv = (cGameDataNoun*)civs.mpBegin[i].mpObject;
+            TribeList_s00c8cb20 tribes(*(const NounStorage_s00c8cb20*)((cCivilization_s00be_f6c0*)pCiv)->GetTribes());
+            const int32_t nTribes = tribes.size();
+            for (int32_t k = 0; k < nTribes; ++k)
             {
-                void* pEntry = pNew[k];
+                cTribe* pTribe = (cTribe*)tribes.mpBegin[k].mpObject;
                 if (nRemaining > 0)
                 {
-                    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pEntry);
+                    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pTribe);
                     --nRemaining;
                 }
                 else
                 {
-                    FUN_00c8c0f0((cTribe*)pEntry, fCityRatio, nCityMin);
+                    FUN_00c8c0f0(pTribe, fCityRatio, nCityMin);
                 }
             }
-            void** pSlot = pNew;
-            while (pSlot < (void**)pNewEnd)
-            {
-                if (*pSlot != 0)
-                    ((tRefObject*)*pSlot)->Release();
-                ++pSlot;
-            }
-            if (pNew != 0 && ((int32_t*)pNew)[-1] != 0)
-                operator delete[](pNew);
         }
-        void** pSlot = pBegin;
-        while (pSlot < pEnd)
-        {
-            if (*pSlot != 0)
-                ((tRefObject*)*pSlot)->Release();
-            ++pSlot;
-        }
-        if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
     }
     else
     {
-        int32_t nCivs = (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin);
-        for (int32_t c = 0; c < nCivs; ++c)
+        for (int32_t c = 0, nCivs = (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin); c < nCivs; ++c)
         {
             cCivData* pCiv = ((cCivData*)((::cPlanetModel_s00b8_d190*)pPlanet)->getItems(c));
-            int32_t nCities = (int32_t)(pCiv->mpCityEnd - pCiv->mpCityBegin);
-            for (int32_t k = 0; k < nCities; ++k)
+            for (int32_t k = 0; k < pCiv->GetCities().size();)
             {
-                if (nRemaining > 0)
+                if (nRemaining != 0)
                 {
                     pCiv->EraseCity(k);
                     --nRemaining;
                 }
                 else
                 {
-                    cCity* pCity = pCiv->mpCityBegin[k];
-                    int32_t nCur = pCity->GetItemType();
-                    int32_t nCut = (int32_t)((float)nCur * fCityRatio);
+                    cCity* pCity = (cCity*)pCiv->GetCities().mpBegin[k];
+                    const int32_t nCut = (int32_t)((float)pCity->GetItemType() * fCityRatio);
                     int32_t nNew = pCity->GetItemType() - nCut;
                     if (pCity->GetItemType() - nNew < nCityMin)
                         nNew = pCity->GetItemType() - nCityMin;
                     if (nNew > 0)
                         ((SP::ViewCity*)pCity)->ReduceSize(pCity->GetItemType() - nNew, pPlanet);
+                    ++k;
                 }
             }
         }
         for (int32_t c = 0; c < (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin); )
         {
-            cCivData* pCiv = pPlanet->mpCivBegin[c];
-            if (pCiv->mpCityEnd == pCiv->mpCityBegin)
+            if (pPlanet->mpCivBegin[c]->GetCities().size() == 0)
                 ((cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8df80(c);
             else
                 ++c;
@@ -1422,17 +1533,21 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
     for (int32_t i = 0; i < nPlanets; ++i)
     {
         cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
-        if (((SimCivObject_c7_s00b8_dab0*)pCur)->GetRecordType() == 5 && pCur->mpCivBegin != pCur->mpCivEnd)
+        tPtrVector* pCivs = (tPtrVector*)&pCur->mpCivBegin;
+        if (((SimCivObject_c7_s00b8_dab0*)pCur)->GetRecordType() == 5 && pCivs->mpBegin != pCivs->mpEnd)
         {
             pRef = pCur;
             if (pCur != 0)
                 pCur->AddRef();
             if (vec.mpEnd < vec.mpCapacity)
             {
-                *vec.mpEnd = pCur;
-                ++vec.mpEnd;
-                if (pCur != 0)
-                    pCur->AddRef();
+                void** pSlot = vec.mpEnd++;
+                if (pSlot != 0)
+                {
+                    *pSlot = pCur;
+                    if (pCur != 0)
+                        pCur->AddRef();
+                }
             }
             else
             {
@@ -1454,27 +1569,26 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
     for (int32_t i = 0; i < nCount; ++i)
     {
         cPlanet* pCur = (cPlanet*)vec.mpBegin[i];
-        if ((pCur == ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() && GetUniverseContext() == 0) || nRemaining <= 0)
-        {
-            FUN_00c8cb20(pCur, fCityRatio, nCityMin, fCityRatio2, nCityMin2);
-        }
-        else
+        if ((pCur != ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() || GetUniverseContext() != 0) && nRemaining > 0)
         {
             FUN_00c8cb20(pCur, 0.0f, 0, 0.0f, 0);
             ((cEmpire*)pEmpire)->Remove(pCur);
             --nRemaining;
         }
+        else
+        {
+            FUN_00c8cb20(pCur, fCityRatio, nCityMin, fCityRatio2, nCityMin2);
+        }
     }
 
-    void** pSlot = vec.mpBegin;
-    while (pSlot < vec.mpEnd)
+    void** pFirst = vec.mpBegin;
+    for (void **pSlot = pFirst, **pLast = vec.mpEnd; pSlot < pLast; ++pSlot)
     {
         if (*pSlot != 0)
             ((tRefObject*)*pSlot)->Release();
-        ++pSlot;
     }
-    if (vec.mpBegin != 0 && ((int32_t*)vec.mpBegin)[-1] != 0)
-        operator delete[](vec.mpBegin);
+    if (pFirst != 0 && ((int32_t*)pFirst)[-1] != 0)
+        operator delete[](pFirst);
 }
 
 // @ 0x00c8d000
@@ -1518,8 +1632,8 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
                         if (((cBuilding_s00b7_e0a0*)pCity)->GetValue() < 100.0f)
                             return;
                         if (nEmpire == -1)
-                            nEmpire = ((SP::cCityData*)pCity)->GetSize();
-                        if (nEmpire != ((SP::cCityData*)pCity)->GetSize())
+                            nEmpire = (int)((SP::cCityData*)pCity)->GetCaptureID();
+                        if (nEmpire != (int)((SP::cCityData*)pCity)->GetCaptureID())
                             return;
                     }
                 }

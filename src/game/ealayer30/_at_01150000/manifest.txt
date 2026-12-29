@@ -26,11 +26,35 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?InitFrame@HELPER_CMpegLayer3B_s0115c360@@QAEHPAXH@Z  0115cc60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115cfb0@@YAXPAUDequantCtx_s0115c360@@PAMI@Z  0115cfb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  @FUN_0115d3f0@4  0115d3f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/ealayer30/_at_01150000.cpp  _FUN_0115d470  0115d470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/ealayer30/_at_01150000.cpp  _FUN_0115d500  0115d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?ReChannelGainMix@core@audio@rw@@YAXPAPAM0MHHH@Z  0115d470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?ReChannelGainMixRamp@core@audio@rw@@YAXPAPAM0MMHHH@Z  0115d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d5c0@DelayBuffer_0113cbf0@@QAEXH@Z  0115d5c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  @FUN_0115d600@4  0115d600  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d610@DelayBuffer_0113cbf0@@QAEXHHH@Z  0115d610  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FFT_Setup@@YAHPAUFftTable@@@Z  0115e3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?SetGranuleInfo@HELPER_CMpegLayer3B_s0115c360@@QAEHI@Z  0115cbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?DecodeFrame@HELPER_CMpegLayer3B_s0115c360@@QAEHPAH@Z  0115ccb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d8e0@DelayBuffer_0113cbf0@@QAEHHHHH@Z  0115d8e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?Update@cRibbonEmitter@@SAHPAV1@PADE@Z  01151c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?GetSideInfo@HELPER_CMpegLayer3B_s0115b540@@QAE_NH@Z  0115b580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?BuildSegments@cRibbonEmitter@@QAEXXZ  01151570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_011559a0@@YAHPAUPan3dIir_s011559a0@@PAUMixer_s011559a0@@@Z  011559a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_01155bb0@Pan3dFir_s01155bb0@@QAEXMM@Z  01155bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_01155c80@@YAHPAUPan3dFir_s01155bb0@@PAX@Z  01155c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_01152ef0@@YAIHHE@Z  01152ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_01153630@HpFilter_s01153630@@QAEXM@Z  01153630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_011536b0@@YAIHH@Z  011536b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_011537e0@@YAIHH@Z  011537e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?CreateInstance@Butterworth@core@audio@rw@@SAPAV1234@HHPAV1234@@Z  011538f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_01153a00@@YAIHH@Z  01153a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?SetCoefficients@ResonanceCore@@QAEXMM@Z  011558f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?GetScaleFactorsA@HELPER_CMpegLayer3B_s0115b540@@QAEXHHPAE@Z  0115bfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?ProcessSmoother@@YAHPAVSmoother@@PAUUpdateContext@@I@Z  01150a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?F1F0@cLightFilter@@QAEXMMMMPAM@Z  011501f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?BlendIk@Smoother@@QAEXH@Z  01150fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?AddSegmentOffset@cRibbonEmitter@@QAEXH@Z  011511f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d730@DelayBuffer_0113cbf0@@QAEPAXPAXPAHI@Z  0115d730  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d990@DelayBuffer_0113cbf0@@QAEXHHHH@Z  0115d990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?Setup@ResonanceCore@@QAEXM@Z  01155690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_011526a0@@YAHHHD@Z  011526a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?Read@QueuedBlock@@QAEHPAXH@Z  0115d180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

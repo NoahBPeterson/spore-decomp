@@ -9,7 +9,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 #include <math.h>
+#include "SP/cTerrainEditor.h"
 #include "EA/Swarm/cEffectParams.h"
+#include "EA/Swarm/cIRenderer.h"
 #include "SP/cTerrainMapSet.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/Swarm/cTransform.h"
@@ -18,6 +20,7 @@ extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include "EA/Swarm/SwarmMath.h"
+#include "sse_helpers.h"
 // Definitions other files give under these names.
 struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct cQuat;
@@ -39,10 +42,10 @@ struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
 void TerraSmooth(float*, int*, float*);  // 0x00fc2c70
 double RandomRange(float, float);  // 0x007d45d0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+static float kMaxFloat = 3.402823466e+38f;     // 0x015b0cb0, this file's own copy of the largest float
 
 // ---- items of slice s00f63a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-extern const float kFXMaxFloat;     // 0x015b0cb0
 }
 namespace SP {
 struct cCellEffectInfo {            // 0x10
@@ -54,7 +57,7 @@ struct cCellEffectInfo {            // 0x10
     unsigned char mOverrideSet;     // +0xe
 
     cCellEffectInfo()
-        : mEffectIndex(-1), mMinHeight(0.0f), mMaxHeight(kFXMaxFloat),
+        : mEffectIndex(-1), mMinHeight(0.0f), mMaxHeight(kMaxFloat),
           mDistributeType((char)0xff), mResourceType((char)0xff), mOverrideSet(0) {}
 };
 }
@@ -377,8 +380,8 @@ static __forceinline int CubeFaceUV(const Vector3& d, float& u, float& v)
 }
 class DecalProjector {
 public:
-    void BuildDecal(const Vector3* pos, const Quaternion* orient, float size, Decal* decal,
-                    CubeTarget* target, u32 arg6, u32 arg7, float spinRange, FaceRect* rects,
+    void BuildDecal(const float* position, const Quaternion* orient, float size, Decal* decal,
+                    CubeTarget* target, u32 arg6, float arg7, float spinRange, FaceRect* rects,
                     u32 arg10);
     // 0x00f6c600
     void EmitFace(CubeTarget* target, Vector3* pts, int count, int face, Decal* decal,
@@ -555,7 +558,11 @@ struct cSwarmParamView_s00f600a0
     bool SetParameter(int opcode, const float* data, int count);
 };
 
-cTransform_s00f600a0* __cdecl MultiplySwarmTransforms_s00f600a0(cTransform_s00f600a0* out, const cTransform_s00f600a0* a, const cTransform_s00f600a0* b);   // 0x007d5590
+extern "C" void* CopyElem38(void* out, void* a, const void* b) throw(...);   // 0x007d5590, SPEngine/SPAppGameModelEffect.cpp
+__forceinline cTransform_s00f600a0* MultiplySwarmTransforms_s00f600a0(cTransform_s00f600a0* out, const cTransform_s00f600a0* a, const cTransform_s00f600a0* b)
+{
+    return (cTransform_s00f600a0*)CopyElem38(out, (void*)a, b);
+}
 void __cdecl BuildSwarmPath_s00f600a0(int count, const Vector3_s00f600a0* data, float speed, const void* opts, void* samples); // 0x00a7ab40
 
 // @ 0x00f600a0
@@ -742,12 +749,6 @@ struct ComponentIface_s00f60630 { void* vt; void* owner;                     // 
 struct SpVectorRefVertex_s00f60630 { void __thiscall Destroy(); };                 // 0x00a8c440
 struct IntrusiveList_s00f60630     {                                                 // 0x00620230
     __forceinline void Destroy() { reinterpret_cast<eastl::StoredList_00a66170*>(this)->~StoredList_00a66170(); } };
-struct Matrix34_s00f60630          {                                                 // 0x0041cb40
-    __forceinline void Assign(const void* src)
-    {
-        typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
-        reinterpret_cast<Matrix33*>(this)->Assign(*static_cast<const Matrix33*>(src));
-    } };
 
 typedef int  (__thiscall *TFnVI)(void*, int);
 #define VFN(p, slot) ((*(void***)(p))[(slot) / 4])
@@ -758,19 +759,6 @@ typedef void  (__thiscall *VFn2p)(void*, void*);
 typedef void  (__thiscall *VFn3)(void*, int, int);
 typedef void* (__thiscall *VFnR1)(void*);
 
-#define DAT_016c9478 (*(void**)0x016c9478)
-#define DAT_016c9434 (*(float*)0x016c9434)
-#define DAT_016c9438 (*(float*)0x016c9438)
-#define DAT_016c943c (*(float*)0x016c943c)
-#define DAT_016c9488 (*(float*)0x016c9488)
-#define DAT_016c948c (*(float*)0x016c948c)
-#define DAT_016c9490 (*(float*)0x016c9490)
-#define DAT_016c9494 (*(float*)0x016c9494)
-#define DAT_016c9498 (*(float*)0x016c9498)
-#define DAT_01485720 (*(float*)0x01485720)    // 1.0f
-#define DAT_01454410 (*(double*)0x01454410)   // -1.0
-#define DAT_01418f90 (*(float*)0x01418f90)
-#define DAT_013f0620 (*(float*)0x013f0620)
 
 struct Node_s00f60630 {
     Node_s00f60630* next;   // +0x00  also the free-list link while pooled
@@ -923,72 +911,67 @@ struct Swarm_s00f60630 {
 
     void    __thiscall FUN_00f60630(float dt);          // 0x00f60630
     void    __fastcall FUN_00f60810();                  // 0x00f60810
-    Swarm_s00f60630*  __thiscall FUN_00f608c0(void* arg2, void* arg3);  // 0x00f608c0
     void    __fastcall FUN_00f60d80();                  // 0x00f60d80
     void    __thiscall FUN_00f60e60(void* arg);         // 0x00f60e60
 };
 
 typedef char check_head_s00f60630[(sizeof(Swarm_s00f60630) >= 0x245) ? 1 : -1];
 
+extern "C" Allocator_s00f60630 g_allocatorCore;                           // 0x016c9468
+static __forceinline Node_s00f60630* AllocateNode()
+{
+    Node_s00f60630* node;
+    do {
+        node = (Node_s00f60630*)g_particleFreeList;
+        if (node) {
+            g_particleFreeList = node->next;
+            node->prev = 0;
+            node->next = 0;
+            return node;
+        }
+    } while (g_allocatorCore.AddCore(0, 0));
+    return 0;
+}
+
+// Appends to the intrusive list whose sentinel links are `end`.
+static __forceinline void PushBack(Node_s00f60630* end, Node_s00f60630* node)
+{
+    node->prev = end->prev;
+    node->next = end;
+    end->prev = node;
+    node->prev->next = node;
+}
+
 // @ 0x00f60630
 void __thiscall Swarm_s00f60630::FUN_00f60630(float dt)
 {
-    double acc = (double)dt * d60 + d50;
-    d50 = acc;
-    if ((double)i58 > acc)
+    d50 += dt * d60;
+    if (d50 < i58)
         return;
-
-    float f = **(float**)((uint8_t*)ctx24 + 0x64) * f194;
-    int want = (int)f;
-    float whole = (float)want;
-    want = (whole < f) ? want + 1 : want;
-    want -= count;
-    if (want <= 0)
-        return;
-
-    Node_s00f60630* sentinel = (Node_s00f60630*)((uint8_t*)this + 0x18);
-    for (int i = want; i > 0; --i) {
-        Node_s00f60630* node;
-        for (;;) {
-            node = (Node_s00f60630*)DAT_016c9478;
-            if (node != 0) {
-                DAT_016c9478 = node->next;
-                node->prev = 0;
-                node->next = 0;
-                break;
-            }
-            if (!((Allocator_s00f60630*)0x016c9468)->AddCore(0, 0))
-                break;
-        }
+    int wanted = SseCeilToInt(**(float**)((uint8_t*)ctx24 + 0x64) * f194) - count;
+    while (wanted > 0) {
+        Node_s00f60630* node = AllocateNode();
         if (((cParticlesEffect*)this)->Init(node) && ((cParticlesEffect*)this)->Emit(node, dt)) {
-            Node_s00f60630* cur = node;
-            Node_s00f60630* tail = this->tail;
-            cur->prev = tail;
-            cur->next = sentinel;
-            this->tail = cur;
-            tail->next = cur;
+            PushBack((Node_s00f60630*)&head, node);
             ++count;
-
-            float x = cur->x;
-            if (fa8 > x) fa8 = x;
-            if (x > fb4) fb4 = x;
-            float y = cur->y;
-            if (fac > y) fac = y;
-            if (y > fb8) fb8 = y;
-            float z = cur->z;
-            if (fb0 > z) fb0 = z;
-            if (z > fbc) fbc = z;
+            if (fa8 > node->x) fa8 = node->x;
+            if (node->x > fb4) fb4 = node->x;
+            if (fac > node->y) fac = node->y;
+            if (node->y > fb8) fb8 = node->y;
+            if (fb0 > node->z) fb0 = node->z;
+            if (node->z > fbc) fbc = node->z;
         } else if (p230 != 0 &&
                    (node->a >= node->b || ((char)(*(uint32_t*)((uint8_t*)ctx24 + 8) >> 27) & 1))) {
             ((cParticlesEffect*)this)->Kill(node);
             if (p230 != 0 && count == 0 && b15 != 0) {
                 void* obj = (uint8_t*)p230 + 8;
-                ((VFn2)VFN(obj, 3))(obj, 0);
+                ((TFnVI)VFN(obj, 0x0c))(obj, 0);
             }
         } else {
-            node->next = (Node_s00f60630*)DAT_016c9478;
-            DAT_016c9478 = node;
+            node->next = (Node_s00f60630*)g_particleFreeList;
+            g_particleFreeList = node;
         }
+        --wanted;
     }
 }
 
@@ -1034,140 +1017,175 @@ void __fastcall Swarm_s00f60630::FUN_00f60810()
     sentinel->next = sentinel;
 }
 
-// @ 0x00f608c0
-Swarm_s00f60630* __thiscall Swarm_s00f60630::FUN_00f608c0(void* arg2, void* arg3)
-{
-    Node_s00f60630* sentinel = (Node_s00f60630*)((uint8_t*)this + 0x18);
+// The base classes and members the constructor 0x00f608c0 builds, in retail's order; names are ours.
+struct SwarmVector3 {
+    float x, y, z;
+    SwarmVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    SwarmVector3(const SwarmVector3& other) : x(other.x), y(other.y), z(other.z) {}
+};
+struct SwarmVector2 {
+    float x, y;
+    SwarmVector2(const SwarmVector2& other) : x(other.x), y(other.y) {}
+};
+struct SwarmRotation {
+    float m[9];
+    __forceinline SwarmRotation(const SwarmRotation& other)          // 0x0041cb40
+    {
+        typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+        reinterpret_cast<Matrix33*>(this)->Assign(reinterpret_cast<const Matrix33&>(other));
+    }
+};
+extern const SwarmVector3 gSwarmZeroVector;      // 0x016c9434
+extern const SwarmRotation gSwarmIdentity;       // 0x016c9440
+extern const SwarmVector2 gSwarmUnitPair;        // 0x016c9488
+extern const SwarmVector3 gSwarmUnitVector;      // 0x016c9490
+struct SwarmTransform {
+    unsigned short mFlags;                 // +0x00
+    unsigned short mModificationCount;     // +0x02
+    SwarmVector3 mTranslation;             // +0x04
+    float mScale;                          // +0x10
+    SwarmRotation mRotation;               // +0x14
+    SwarmTransform()
+        : mFlags(0), mModificationCount(0), mTranslation(gSwarmZeroVector), mScale(1.0f), mRotation(gSwarmIdentity) {}
+};
+struct SwarmBounds {
+    SwarmVector3 mMin;
+    SwarmVector3 mMax;
+    SwarmBounds() : mMin(0.0f, 0.0f, 0.0f), mMax(0.0f, 0.0f, 0.0f) {}
+};
+struct SwarmRange {
+    float mMin;
+    float mMax;
+    SwarmRange(float low, float high) : mMin(low), mMax(high) {}
+};
+struct SwarmRandomWalkState {              // EA::Swarm::cRWState
+    float mNextTime;
+    float mStrengthV;
+    float mStrengthH;
+    float mTheta;
+    float mGamma;
+    unsigned int mTurnCounter;
+};
+struct SwarmArray {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    unsigned int mAllocator[2];
+    SwarmArray() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct SwarmListNode {
+    SwarmListNode* mpNext;
+    SwarmListNode* mpPrev;
+    SwarmListNode()
+    {
+        mpPrev = this;
+        mpNext = this;
+    }
+};
+struct SwarmReference {
+    void* mpObject;
+    SwarmReference() : mpObject(0) {}
+};
+struct SwarmTextureStreamer {
+    virtual void StreamTextureParticles(void* renderer);
+};
+struct SwarmModelStreamer {
+    virtual void StreamModelParticles(void* renderer);
+    SwarmModelStreamer() {}
+};
+struct SwarmComponent {
+    virtual void Init(void* world, void* manager, void* params);
+};
+struct SwarmRefCount {
+    int mnRefCount;
+    SwarmRefCount() : mnRefCount(0) {}
+    virtual ~SwarmRefCount() {}
+};
+struct SwarmComponentBase : SwarmComponent, SwarmRefCount {
+    SwarmComponentBase() {}
+};
+struct SwarmParticlesEffect : SwarmTextureStreamer, SwarmModelStreamer, SwarmComponentBase {
+    bool mStarted;                         // +0x014
+    bool mDelayedStopActive;               // +0x015
+    bool mIsVisible;                       // +0x016
+    SwarmListNode mParticles;              // +0x018
+    int mParticleCount;                    // +0x020
+    void* mDesc;                           // +0x024
+    void* mBaseDesc;                       // +0x028 (the same description)
+    void* mOwner;                          // +0x02c
+    void* mWorld;                          // +0x030
+    void* mGlobalParams;                   // +0x034
+    float m038;                            // +0x038
+    double mOverallTime;                   // +0x040
+    bool mPreroll;                         // +0x048
+    double mParticleSystemTime;            // +0x050
+    int mCurrentCycle;                     // +0x058
+    double mInverseRateCurveTime;          // +0x060
+    float mParticlesToGenerate;            // +0x068
+    SwarmVector3 mDirectionalForcesSum;    // +0x06c
+    SwarmRandomWalkState mRandomWalkState; // +0x078
+    float mAttractorForce;                 // +0x090
+    SwarmVector3 mAttractorLocation;       // +0x094
+    float mAttractorIntensity;             // +0x0a0
+    float mRetriggerTime;                  // +0x0a4
+    SwarmBounds mBoundingBox;              // +0x0a8
+    float mMaxParticleSize;                // +0x0c0
+    SwarmVector3 mLocation;                // +0x0c4
+    SwarmTransform mSourceTransform;       // +0x0d0
+    SwarmTransform mRigidTransform;        // +0x108
+    SwarmVector3 mLastEmitLocation;        // +0x140
+    unsigned short mRenderCount;           // +0x14c
+    unsigned short mLastRenderCount;       // +0x14e
+    SwarmVector2 mLODEmitScale;            // +0x150
+    SwarmVector2 mLODSizeScale;            // +0x158
+    SwarmVector2 mLODAlphaScale;           // +0x160
+    float m168, m16c, m170, m174, m178;    // +0x168 .. +0x178
+    SwarmVector3 mColorScale;              // +0x17c
+    unsigned int m188;                     // +0x188
+    SwarmRange m18c;                       // +0x18c
+    float mCurrentEmitRateScale;           // +0x194
+    float m198, m19c, m1a0, m1a4;          // +0x198 .. +0x1a4
+    SwarmVector3 mCurrentColorScale;       // +0x1a8
+    SwarmReference m1b4;                   // +0x1b4
+    SwarmReference m1b8;                   // +0x1b8
+    SwarmReference m1bc;                   // +0x1bc
+    SwarmReference m1c0;                   // +0x1c0
+    bool m1c4, m1c5, m1c6;                 // +0x1c4 .. +0x1c6
+    SwarmBounds mEmissionVolume;           // +0x1c8
+    int m1e0, m1e4;                        // +0x1e0, +0x1e4
+    unsigned int m1e8;                     // +0x1e8
+    SwarmArray mRefVertices;               // +0x1ec
+    bool m200;                             // +0x200
+    SwarmArray m204;                       // +0x204
+    bool m218;                             // +0x218
+    SwarmArray m21c;                       // +0x21c
+    SwarmReference mChainEffect;           // +0x230
+    bool m234;                             // +0x234
+    int m238, m23c;                        // +0x238, +0x23c (-1: none)
+    int m240;                              // +0x240 (not set by the constructor)
+    bool m244;                             // +0x244
+    __declspec(noinline) SwarmParticlesEffect(void* description, void* owner);
+    virtual ~SwarmParticlesEffect();
+    virtual void StreamTextureParticles(void* renderer);
+    virtual void StreamModelParticles(void* renderer);
+    virtual void Init(void* world, void* manager, void* params);
+    void TickRetrigger(float dt);                          // 0x00f61ab0
+};
 
-    vtbl1 = (void*)0x140b5a0;   // ??_7GB2@@6B@
-    vtbl3 = (void*)0x13ef094;   // ??_7GmeRefCount@@6B@
-    field_10 = 0;
-    vtbl2 = (void*)0x13f21d4;   // ??_7GmeIComponent@@6B@
-    vtbl3 = (void*)0x13f2194;
-    vtbl0 = (void*)0x148f0e0;
-    vtbl1 = (void*)0x148f0dc;
-    vtbl2 = (void*)0x148f0a0;
-    vtbl3 = (void*)0x148f09c;
-    b14 = 0;
-    b15 = 0;
-    b16 = 1;
-    tail = sentinel;
-    head = sentinel;
-    d40 = 0.0;
-    d50 = 0.0;
-    ctx24 = arg2;
-    ctx28 = arg2;
-    d60 = DAT_01454410;
-    count = 0;
-    ctx30 = 0;
-    i34 = 0;
-    f38 = 0.0f;
-    b48 = 0;
-    i58 = 0;
-    f68 = 0.0f;
-    ctx2c = arg3;
-    f6c = DAT_016c9434;
-    f70 = DAT_016c9438;
-    f74 = DAT_016c943c;
-    i78 = 0;
-    i7c = 0;
-    i80 = 0;
-    i84 = 0;
-    i88 = 0;
-    i8c = 0;
-    f90 = 0.0f;
-    f94 = DAT_016c9434;
-    f98 = DAT_016c9438;
-    f9c = DAT_016c943c;
-    fa0 = 0.0f;
-    fa4 = 0.0f;
-    fa8 = 0.0f;
-    fac = 0.0f;
-    fb0 = 0.0f;
-    fb4 = 0.0f;
-    fb8 = 0.0f;
-    fbc = 0.0f;
-    fc0 = 0.0f;
-    fc4 = DAT_016c9434;
-    fc8 = DAT_016c9438;
-    fcc = DAT_016c943c;
-    wd0 = 0;
-    wd2 = 0;
-    fd4 = DAT_016c9434;
-    fd8 = DAT_016c9438;
-    fdc = DAT_016c943c;
-    fe0 = DAT_01485720;
-    ((Matrix34_s00f60630*)m33a)->Assign((const void*)0x016c9440);
-    w10a = 0;
-    w108 = 0;
-    f10c = DAT_016c9434;
-    f110 = DAT_016c9438;
-    f114 = DAT_016c943c;
-    f118 = DAT_01485720;
-    ((Matrix34_s00f60630*)m33b)->Assign((const void*)0x016c9440);
-    f140 = DAT_016c9434;
-    f144 = DAT_016c9438;
-    f148 = DAT_016c943c;
-    w14c = 0;
-    w14e = 0;
-    f150 = DAT_016c9488;
-    f154 = DAT_016c948c;
-    f158 = DAT_016c9488;
-    f15c = DAT_016c948c;
-    f160 = DAT_016c9488;
-    f164 = DAT_016c948c;
-    f168 = DAT_01485720;
-    f16c = DAT_01485720;
-    f170 = DAT_01485720;
-    f174 = DAT_01485720;
-    f178 = DAT_01485720;
-    f17c = DAT_016c9490;
-    f180 = DAT_016c9494;
-    f184 = DAT_016c9498;
-    i188 = 0;
-    f18c = DAT_01418f90;
-    f190 = DAT_013f0620;
-    f194 = DAT_01485720;
-    f198 = DAT_01485720;
-    f19c = DAT_01485720;
-    f1a0 = DAT_01485720;
-    f1a4 = DAT_01485720;
-    f1a8 = DAT_016c9490;
-    f1ac = DAT_016c9494;
-    f1b0 = DAT_016c9498;
-    p1b4 = 0;
-    p1b8 = 0;
-    p1bc = 0;
-    p1c0 = 0;
-    b1c4 = 0;
-    b1c5 = 0;
-    b1c6 = 0;
-    f1c8 = 0.0f;
-    f1cc = 0.0f;
-    f1d0 = 0.0f;
-    f1d4 = 0.0f;
-    f1d8 = 0.0f;
-    f1dc = 0.0f;
-    i1e8 = 0;
-    i1e0 = -1;
-    i1e4 = -1;
-    p1ec = 0;
-    p1f0 = 0;
-    p1f4 = 0;
-    b200 = 0;
-    p204 = 0;
-    i208 = 0;
-    i20c = 0;
-    b218 = 0;
-    p21c = 0;
-    i220 = 0;
-    i224 = 0;
-    p230 = 0;
-    i238 = -1;
-    i23c = -1;
-    b234 = 0;
-    b244 = 0;
-    return this;
+// @ 0x00f608c0
+SwarmParticlesEffect::SwarmParticlesEffect(void* description, void* owner)
+    : mStarted(false), mDelayedStopActive(false), mIsVisible(true), mParticleCount(0), mDesc(description),
+      mBaseDesc(description), mOwner(owner), mWorld(0), mGlobalParams(0), m038(0.0f), mOverallTime(0.0), mPreroll(false),
+      mParticleSystemTime(0.0), mCurrentCycle(0), mInverseRateCurveTime(-1.0), mParticlesToGenerate(0.0f),
+      mDirectionalForcesSum(gSwarmZeroVector), mRandomWalkState(), mAttractorForce(0.0f),
+      mAttractorLocation(gSwarmZeroVector), mAttractorIntensity(0.0f), mRetriggerTime(0.0f), mMaxParticleSize(0.0f),
+      mLocation(gSwarmZeroVector), mLastEmitLocation(gSwarmZeroVector), mRenderCount(0), mLastRenderCount(0),
+      mLODEmitScale(gSwarmUnitPair), mLODSizeScale(gSwarmUnitPair), mLODAlphaScale(gSwarmUnitPair),
+      m168(1.0f), m16c(1.0f), m170(1.0f), m174(1.0f), m178(1.0f), mColorScale(gSwarmUnitVector), m188(0),
+      m18c(-10000.0f, 10000.0f), mCurrentEmitRateScale(1.0f), m198(1.0f), m19c(1.0f), m1a0(1.0f), m1a4(1.0f),
+      mCurrentColorScale(gSwarmUnitVector), m1c4(false), m1c5(false), m1c6(false), m1e0(-1), m1e4(-1), m1e8(0),
+      m200(false), m218(false), m234(false), m238(-1), m23c(-1), m244(false)
+{
 }
 
 extern void* const vtbl_Swarm0_00f60d80[];        // @ 0x0148f0e0
@@ -1257,6 +1275,72 @@ void __thiscall Swarm_s00f60630::FUN_00f60e60(void* arg)
     }
 }
 
+// ---- particle effect factory and retrigger (from match/slices/s00f60f00) ----
+void* __cdecl operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+namespace s00f5e910_swarm { namespace EA { namespace Swarm {
+void InitParticleQuadTables(bool init);                    // 0x00f5eb30
+} } }
+extern void* g_1676418;                                    // 0x01676418  effect factory
+extern void* g_1676410;                                    // 0x01676410  table setup hook
+
+// @ 0x00f61a30
+int FUN_00f61a30(uint32_t a, uint32_t b)
+{
+    void* mem = operator new[](0x248, "Swarm", 0, 0, 0, 0);
+    if (mem) {
+        SwarmParticlesEffect* effect = ::new (mem) SwarmParticlesEffect((void*)a, (void*)b);
+        if (effect)
+            return (int)static_cast<SwarmComponentBase*>(effect);
+    }
+    return 0;
+}
+
+// @ 0x00f61a70
+void FUN_00f61a70()
+{
+    g_1676418 = (void*)&FUN_00f61a30;
+    g_1676410 = (void*)&s00f5e910_swarm::EA::Swarm::InitParticleQuadTables;
+}
+
+namespace EA { namespace Swarm {
+class cParticlesEffect { public: void Update(float dt); void UpdateByFrames(float dt); };  // 0x00f60f00 / 0x00f61600
+} }
+struct cParticlesDescription_s00f61ab0 {
+    uint32_t mPad0[2];
+    uint32_t mFlags;                // +0x08
+    uint32_t mPad0c[2];
+    float    mMaxTimeSlice;         // +0x14
+};
+
+static inline bool TestBit_s00f61ab0(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
+
+// @ 0x00f61ab0
+void SwarmParticlesEffect::TickRetrigger(float dt)
+{
+    if (mRetriggerTime > 0.0f) {
+        dt = mRetriggerTime - dt;
+        mRetriggerTime = dt;
+        if (dt > 0.0f)
+            return;
+        dt = -dt;
+    }
+
+    float limit = ((cParticlesDescription_s00f61ab0*)mDesc)->mMaxTimeSlice;
+    if (limit > 0.01f) {
+        limit = limit - 0.01f;
+        if (dt > limit)
+            dt = limit;
+    }
+
+    uint32_t flags = ((cParticlesDescription_s00f61ab0*)mDesc)->mFlags;
+    if (TestBit_s00f61ab0(flags, 1))
+        ((Swarm_s00f60630*)this)->FUN_00f60630(dt);
+    else if (TestBit_s00f61ab0(flags, 0))
+        reinterpret_cast<EA::Swarm::cParticlesEffect*>(this)->UpdateByFrames(dt);
+    else
+        reinterpret_cast<EA::Swarm::cParticlesEffect*>(this)->Update(dt);
+}
+
 // ---- migrated from match/slices/s00f61b40 (stand-ins carry an _s00f61b40 suffix) ----
 struct Vector3_s00f61b40 {
     float x, y, z;
@@ -1304,7 +1388,7 @@ struct GroundCoverTransform {                                         // size 0x
 };
 
 extern float g_fMinMoveSquared_s00f61b40;                            // 0x015b0c58
-extern float g_fMaxFloat_s00f61b40;                                  // 0x015b0c34
+extern float gMaxEffectFloat;                                  // 0x015b0c34
 
 struct cParticle_s00f61b40 {
     cParticle_s00f61b40* mpNext;
@@ -1408,7 +1492,8 @@ struct cParticleDescription_s00f61b40 {
     uint16_t pad7e;
     float mRateSpeedScale;                                 // +0x80
     FloatVector_s00f61b40 mSizeCurve;                                // +0x84
-    uint32_t pad4b[36];                                    // +0x98
+    uint32_t pad4b[28];                                    // +0x98
+    EA::Swarm::cIRenderer::cDrawInfo mDrawInfo;            // +0x108
     uint8_t mUpdateMode;                                   // +0x128
     uint8_t pad5a[4];                                      // +0x129
     uint8_t mFrameStart;                                   // +0x12d
@@ -1463,10 +1548,15 @@ struct cEmitTimer_s00f61b40 {
 
 struct IParticleRenderer_s00f61b40 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void GetElementOffsets(int format, signed char* offsets);   // 0x10
+    virtual void v14();
+    virtual bool AddTextureParticleSet(void* streamer, const EA::Swarm::cIRenderer::cDrawInfo& info, int* id);  // 0x18
+    virtual void v1c();
     virtual void UpdateBounds(int id, const BoundingBox_s00f61b40& b, float alpha);   // 0x20
     virtual void Hide(int id, int flags);                                   // 0x24
-    virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void v28();
+    virtual bool AddModelParticleSet(void* streamer, const EA::Swarm::cIRenderer::cDrawInfo& info, int* id);    // 0x2c
+    virtual void v30();
     virtual void UpdateBounds2(int id, const BoundingBox_s00f61b40& b, float alpha);  // 0x34
     virtual void Hide2(int id, int flags);                                  // 0x38
 };
@@ -1475,6 +1565,8 @@ struct cEffectsWorld_s00f61b40 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual IParticleRenderer_s00f61b40* GetRenderer();              // 0x20
+    virtual void v24(); virtual void v28();
+    virtual cParticleSource_s00f61b40* GetGlobalParams();            // 0x2c
 };
 
 struct IAttachment_s00f61b40 {
@@ -1513,9 +1605,17 @@ struct cIMap_s00f61b40 : cIRefObj_s00f61b40 {
     virtual bool IsEnabled();                              // +0x1c
 };
 
-struct cIEffectsManager_s00f61b40 {
+struct IEffectsResources_s00f61b40 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual unsigned char GetPreferredMaterialFormat(unsigned __int64 material, int format);  // +0x24
+};
+struct cIEffectsManager_s00f61b40 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10();
+    virtual IEffectsResources_s00f61b40* GetResources();             // +0x14
+    virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
@@ -1552,14 +1652,32 @@ extern ParticleUpdateFn_s00f61b40 g_particleUpdateFns_s00f61b40[];             /
 bool UpdateParticleFull_s00f61b40(cParticle_s00f61b40* p, float dt, cParticleDescription_s00f61b40* desc,
                          cParticleEffect_s00f61b40* effect);          // 0x00f5e910
 
+// The reference counting of the terrain maps, inline in retail.
+struct cTerrainMap_s00f61b40 {
+    virtual ~cTerrainMap_s00f61b40();
+    volatile int mRefCount;   // EA::Thread::AtomicInt<int>
+    void AddRef() { ++mRefCount; }
+    void Release()
+    {
+        const int count = --mRefCount;
+        if (count == 0) {
+            mRefCount = 1;
+            delete this;
+        }
+    }
+};
+
 struct IParticleUpdater_s00f61b40 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v00();
+    virtual void Create(cEffectsWorld_s00f61b40* world, cIEffectsManager_s00f61b40* manager, int unused);   // 0x04
+    virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
     virtual void Update(float dt, float t, cParticleStats_s00f61b40* stats) = 0;   // 0x18
 };
 
 class cParticleEffect_s00f61b40 : public cParticleEffectBase_s00f61b40, public IParticleUpdater_s00f61b40 {
 public:
+    virtual void Create(cEffectsWorld_s00f61b40* world, cIEffectsManager_s00f61b40* manager, int unused);   // 0x00f62930
     virtual void Update(float dt, float t, cParticleStats_s00f61b40* stats);
     void Init(cIEffectsManager_s00f61b40* mgr);                      // 0x00f62580
     void FreeParticle(cParticle_s00f61b40* p);                       // 0x00f5f770
@@ -1614,7 +1732,7 @@ public:
     float mfOutAspect;                                     // +0x198
     float mfOutAlphaBase;                                  // +0x19c
     uint32_t mOutColor[3];                                 // +0x1a0
-    uint32_t pad1ac;                                       // +0x1ac
+    EA::AutoRefCount<cTerrainMap_s00f61b40> mpHeightMap;   // +0x1ac
     cIMap_s00f61b40* mpForceMap;                                     // +0x1b0
     cIMap_s00f61b40* mpEmitRateMap;                                  // +0x1b4
     cIMap_s00f61b40* mpEmitColorMap;                                 // +0x1b8
@@ -1641,6 +1759,8 @@ public:
     bool mbNoSpawn;                                        // +0x22c
     int mnRenderId2;                                       // +0x230
     int mnRenderId;                                        // +0x234
+    signed char mElementOffsets[4];                        // +0x238
+    unsigned char mCurrentFormat;                          // +0x23c
 
     cParticle_s00f61b40* ListEnd() { return (cParticle_s00f61b40*)&mpHead; }
     cParticle_s00f61b40* RemoveParticle(cParticle_s00f61b40* p)
@@ -1743,7 +1863,7 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
     if (mpDesc != mpBaseDesc)
         mfAge += dt;
 
-    float big = g_fMaxFloat_s00f61b40;
+    float big = gMaxEffectFloat;
     mBounds.lower = Vector3_s00f61b40(big, big, big);
     mBounds.upper = Vector3_s00f61b40(-big, -big, -big);
 
@@ -1916,7 +2036,6 @@ void cParticleEffect_s00f61b40::Init(cIEffectsManager_s00f61b40* mgr)
 }
 
 // ---- migrated from match/slices/s00f62930 (stand-ins carry an _s00f62930 suffix) ----
-extern float kFXMaxFloat;                   // 0x015b0cb0
 extern float g_1488874;                     // 0.1f constant
 extern float g_1485720;                     // 1.0f constant
 extern void* PTR_s_showLevels;              // "showLevels"
@@ -1934,8 +2053,7 @@ void* __cdecl operator_new(int, const char*, int, int, int, int);
 void* __cdecl operator_new(int, const char*, int, int, const char*, int);
 void  __cdecl operator_del(void*);
 void  __cdecl EA_IO_WriteUint32(void*, void*, int, int);
-void  __cdecl FUN_00f62580(int*);
-void* __cdecl SP_TerrainEditor();
+namespace SP { void* TerrainEditor(); }              // 0x00f48a70
 void* __cdecl FUN_00b2afb0();
 void  __cdecl FUN_0083c780(int, int);
 void  __cdecl FUN_0089a510();
@@ -1966,7 +2084,6 @@ struct cCommandBaseCtor_s00f62930 { void ctor(); };                     // 0x008
 struct cAppPropsFields_s00f62930  { void ctor(); };                     // 0x0083cdd0
 struct cCommandBaseBase_s00f62930 { void BaseOnRegister(int, int); };   // 0x0083c780
 struct cTextFont_s00f62930        { void SetUserData(void*); };         // 0x00fd9450
-struct cTDBase_s00f62930          { void Init(void*); };                // 0x00f62580
 struct cEffectsParser_s00f62930   { int  MapFindA(int); };              // 0x00a6eaf0
 struct cDescInstaller_s00f62930   { void Install(void*, int, void*); }; // 0x00a6f9c0
 struct cCommandBase_s00f62930 {                                         // vtable installed by 0x00f63190
@@ -1980,7 +2097,7 @@ struct cTypeKey_s00f62930 { int mKey; int mValue; };
 struct cTypeInfo_s00f62930 {
     void*    mpProps;          // +0x00  property list (ref counted)
     float    mMin;             // +0x04  0.1f
-    float    mMax;             // +0x08  kFXMaxFloat
+    float    mMax;             // +0x08  kMaxFloat
     float    mHeight;          // +0x0c  1.0f
     cTypeKey_s00f62930 mKeys[5];         // +0x10 .. +0x37 (key/value pairs)
     int      mPad38;           // +0x38
@@ -2050,61 +2167,6 @@ struct cTerrainDistributeCommand_s00f62930 {
     void OnEndBlock(char end);                // 0x00f63850
 };
 
-struct cRefVtbl_s00f62930 { void (__thiscall* Destroy)(void*, int); };
-struct cAutoRefCount_s00f62930 { cRefVtbl_s00f62930* mpVtbl; int mRefCount; };
-
-struct cTDSphere_s00f62930 {
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual int* v0C();                                     // +0x0c -> ref holder
-};
-struct cTDArgsB_s00f62930 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
-    virtual void v10();
-    virtual void* v14();                                    // +0x14 -> shape access
-};
-struct cTDArgsA_s00f62930 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
-    virtual void* v20();                                    // +0x20 -> installer
-    virtual void v24(); virtual void v28();
-    virtual int   v2C();                                    // +0x2c -> int value
-};
-struct cTDShapeAccess_s00f62930 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
-    virtual void v20();
-    virtual char v24(unsigned a, unsigned b, int c);        // +0x24
-};
-struct cTDInstaller_s00f62930 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
-    virtual void v10(char, void*);                          // +0x10
-    virtual void v14();
-    virtual void v18(void*, const void*, void*);            // +0x18
-    virtual void v1C(); virtual void v20(); virtual void v24(); virtual void v28();
-    virtual void v2C(void*, const void*, void*);            // +0x2c
-};
-struct cTerrainDistributeInstance_s00f62930 {
-    char   mPad00[0x1c];       // +0x000
-    int*   mpOwner;            // +0x01c  matrix/owner record
-    char   mPad20[0x08];       // +0x020
-    cTDArgsA_s00f62930* mpParam;         // +0x028
-    int    mParamValue;        // +0x02c
-    char   mPad30[0x70];       // +0x030
-    float  mUpX, mUpY, mUpZ;   // +0x0a0
-    float  mDownX, mDownY, mDownZ;   // +0x0ac
-    char   mPadB8[0xf4];       // +0x0b8
-    int*   mpSphere;           // +0x1ac  AutoRefCount
-    char   mPad1B0[0x28];      // +0x1b0
-    unsigned mBits1d8;         // +0x1d8
-    unsigned mBits1dc;         // +0x1dc
-    char   mPad1E0[0x50];      // +0x1e0
-    int    mBuf230;            // +0x230
-    int    mBuf234;            // +0x234
-    int    mBuf238;            // +0x238
-    unsigned char mFlags23c;   // +0x23c
-    void Bind(cTDArgsA_s00f62930* a, cTDArgsB_s00f62930* b, int unused);   // 0x00f62930
-};
-
 struct cTDEntry_s00f62930 {
     int   mId;                 // +0x00
     float mLo;                 // +0x04
@@ -2160,75 +2222,50 @@ struct cArguments1_s00f62930 {
 extern int g_0145fd90;
 extern int g_0145fd8c;
 
-struct cTerrainEditor_s00f62930 { void* GetCurrentTerrainSphere(); };
-
 // @ 0x00f62930
-void cTerrainDistributeInstance_s00f62930::Bind(cTDArgsA_s00f62930* a, cTDArgsB_s00f62930* b, int unused) {
-    (void)unused;
-    cTerrainEditor_s00f62930* te = (cTerrainEditor_s00f62930*)SP_TerrainEditor();
-    cTDSphere_s00f62930* sphere = (cTDSphere_s00f62930*)te->GetCurrentTerrainSphere();
+// Binds the effect to its world: the height map of the current planet, the global parameters, empty bounds, and a
+// particle set of the renderer.
+void cParticleEffect_s00f61b40::Create(cEffectsWorld_s00f61b40* world, cIEffectsManager_s00f61b40* manager, int)
+{
+    SP::cTerrainSphere* const sphere = ((SP::cTerrainEditor*)SP::TerrainEditor())->GetCurrentTerrainSphere();
+    mpHeightMap.Reset();
+    if (sphere)
+        mpHeightMap = (cTerrainMap_s00f61b40*)sphere->GetMapSet()->mMaps[0].mpObject;
 
-    cAutoRefCount_s00f62930* old = (cAutoRefCount_s00f62930*)mpSphere;
-    if (old != 0) {
-        mpSphere = 0;
-        if (--old->mRefCount == 0) {
-            old->mRefCount = 1;
-            old->mpVtbl->Destroy(old, 1);
-        }
-    }
-    if (sphere != 0) {
-        int* holder = sphere->v0C();
-        cAutoRefCount_s00f62930* neu = *(cAutoRefCount_s00f62930**)((char*)holder + 8);
-        cAutoRefCount_s00f62930* prev = (cAutoRefCount_s00f62930*)mpSphere;
-        if (neu != prev) {
-            if (neu != 0) neu->mRefCount++;
-            mpSphere = (int*)neu;
-            if (prev != 0 && --prev->mRefCount == 0) {
-                prev->mRefCount = 1;
-                prev->mpVtbl->Destroy(prev, 1);
-            }
-        }
-    }
+    mpWorld = world;
+    cParticleSource_s00f61b40* const source = world->GetGlobalParams();
+    const float limit = gMaxEffectFloat;   // read before the member store
+    mpSource = source;
+    mBounds.lower = Vector3_s00f61b40(limit, limit, limit);
+    mBounds.upper = Vector3_s00f61b40(-limit, -limit, -limit);
+    Init(manager);
 
-    mpParam = a;
-    mParamValue = a->v2C();
+    IEffectsResources_s00f61b40* const resources = manager->GetResources();
+    IParticleRenderer_s00f61b40* const renderer = world->GetRenderer();
+    if (!renderer)
+        return;
 
-    float fmax = kFXMaxFloat;
-    mUpX = fmax; mUpY = fmax; mUpZ = fmax;
-    float neg = -fmax;
-    mDownX = neg; mDownY = neg; mDownZ = neg;
+    EA::Swarm::cIRenderer::cDrawInfo drawInfo = mpDesc->mDrawInfo;
+    if (mOverrideID != ~0ULL)
+        drawInfo.mResourceID = mOverrideID;
 
-    ((cTDBase_s00f62930*)((char*)this - 8))->Init(b);
-
-    cTDShapeAccess_s00f62930* shape = (cTDShapeAccess_s00f62930*)b->v14();
-    cTDInstaller_s00f62930* inst = (cTDInstaller_s00f62930*)a->v20();
-    if (inst != 0) {
-        int* owner = mpOwner;
-        unsigned bits1 = mBits1d8;
-        unsigned buf[8];
-        for (int i = 0; i < 8; ++i)
-            buf[i] = *(unsigned*)((char*)owner + 0x108 + i * 4);
-        if ((bits1 & mBits1dc) != 0xffffffff) {
-            buf[0] = bits1;
-            buf[1] = mBits1dc;
-        }
-        unsigned char flag9 = ((unsigned char*)buf)[9];
-        unsigned char flag8;
-        if (((*(unsigned*)((char*)owner + 8) >> 0x15) & 1) == 0) {
-            if (flag9 == 0x0f)
-                flag8 = (unsigned char)shape->v24(buf[0], buf[1], 0);
-            else
-                flag8 = 0;
-            inst->v18((char*)this - 8, buf, (char*)this + 0x234);
-        } else {
-            if (flag9 == 0x0f)
-                flag8 = (unsigned char)shape->v24(buf[6], buf[7], 9);
-            else
-                flag8 = 9;
-            inst->v2C((char*)this - 4, buf, (char*)this + 0x230);
-        }
-        inst->v10((char)flag8, (char*)this + 0x238);
-        mFlags23c = 0xff;
+    if (mpDesc->Flag(21)) {
+        if (drawInfo.mDrawMode == 0x0f)
+            drawInfo.mFormat = resources->GetPreferredMaterialFormat(drawInfo.mResourceID2, 9);
+        else
+            drawInfo.mFormat = 9;
+        // the model streamer is the base class at +4
+        renderer->AddModelParticleSet(this ? &m4 : 0, drawInfo, &mnRenderId2);
+        renderer->GetElementOffsets(drawInfo.mFormat, mElementOffsets);
+        mCurrentFormat = drawInfo.mFormat;
+    } else {
+        if (drawInfo.mDrawMode == 0x0f)
+            drawInfo.mFormat = resources->GetPreferredMaterialFormat(drawInfo.mResourceID, 0);
+        else
+            drawInfo.mFormat = 0;
+        renderer->AddTextureParticleSet(this, drawInfo, &mnRenderId);
+        renderer->GetElementOffsets(drawInfo.mFormat, mElementOffsets);
+        mCurrentFormat = drawInfo.mFormat;
     }
 }
 
@@ -2237,7 +2274,7 @@ void cTerrainDistributeInstance_s00f62930::Bind(cTDArgsA_s00f62930* a, cTDArgsB_
 unsigned __fastcall FUN_00f62b70(int* p) {
     ((float*)p)[1] = 0.1f;
     _ReadWriteBarrier();
-    ((float*)p)[2] = kFXMaxFloat;
+    ((float*)p)[2] = kMaxFloat;
     p[0] = 0;
     ((float*)p)[3] = 1.0f;
     p[0xe] = 0;
@@ -2257,19 +2294,19 @@ int* SP::cDistGrid::CellIndex(int level, int face, unsigned char a, unsigned cha
 }
 
 // @ 0x00f6c940
-void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, float size, Decal* decal, CubeTarget* target, u32 arg6, u32 arg7, float spinRange, FaceRect* rects, u32 arg10)
+void DecalProjector::BuildDecal(const float* position, const Quaternion* orient, float size, Decal* decal, CubeTarget* target, u32 arg6, float arg7, float spinRange, FaceRect* rects, u32 arg10)
 {
     target->width  = 0x200;
     target->height = 0x200;
     target->depth  = 0x200;
 
     // ---- 1. frame around pos ------------------------------------------------------------
-    Vector3 n = Normalized(*pos);
+    Vector3 n = Normalized(*(const Vector3*)position);
     Vector3 up(0.0f, 0.0f, 1.0f);
     if (Dot(n, Vector3(0.0f, 0.0f, 1.0f)) >= 0.999f)
         up = Vector3(0.0f, 1.0f, 0.0f);
-    Vector3 side = Cross(up, *pos);
-    Vector3 up2  = -Cross(side, *pos);      // = pos x side; written negated, as the original emits it
+    Vector3 side = Cross(up, *(const Vector3*)position);
+    Vector3 up2  = -Cross(side, *(const Vector3*)position);      // = pos x side; written negated, as the original emits it
     Vector3 fwd  = Normalized(Cross(side, up2));
 
     Vector3 axisU = DAT_015b0df8;
@@ -2295,16 +2332,16 @@ void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, fl
     // ---- 2. corners, plane and decal frame -------------------------------------------------
     Vector3 a = axisU * size;
     Vector3 b = axisV * size;
-    Vector3 corner0 = *pos - a - b;
+    Vector3 corner0 = *(const Vector3*)position - a - b;
     Vector3 dir[4];
-    dir[1] = Normalized(*pos - a + b);
-    dir[2] = Normalized(*pos + a + b);
-    dir[3] = Normalized(*pos + a - b);
+    dir[1] = Normalized(*(const Vector3*)position - a + b);
+    dir[2] = Normalized(*(const Vector3*)position + a + b);
+    dir[3] = Normalized(*(const Vector3*)position + a - b);
     dir[0] = Normalized(corner0);
 
     Plane plane;
     plane.n = n;
-    plane.d = -Dot(n, *pos);
+    plane.d = -Dot(n, *(const Vector3*)position);
     decal->plane = plane;
     float t;
     if (decal->plane.Intersect(Vector3(0.0f, 0.0f, 0.0f), dir[0], t))
@@ -2417,7 +2454,7 @@ void __stdcall FUN_00f6eb40(AABox* box)
 // ---- items of slice s00f6edc0 end
 
 // Globals this file owns
-float g_fMaxFloat_s00f61b40 = 3.402823466e+38f;   // 0x015b0c34
+float gMaxEffectFloat = 3.402823466e+38f;   // 0x015b0c34
 float g_fMinMoveSquared_s00f61b40 = 1225.0f;   // 0x015b0c58
 
 extern "C" { extern char vtbl_GmeIComponent[]; }                    // 0x013f21d4

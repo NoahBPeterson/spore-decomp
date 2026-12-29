@@ -1455,45 +1455,21 @@ FactoryConfigurationObj::~FactoryConfigurationObj()
 // @ 0x00a19e90
 bool EA::Audio::ResourceConfiguration::Read(EA::IO::IStream* reader)
 {
-    uint32_t header = 0;
-    if (!EA::IO::ReadInt32(reader, (int*)&header, 1, 0)) return false;
-
-    if (static_cast<int32_t>(header) < 0) {
+    uint32_t header;
+    if (!EA::IO::ReadInt32(reader, (int*)&header, 1, 0))
+        return false;
+    if (header & 0x80000000) {
         EA::ResourceMan::Key parentKey;
-        if (!EA::IO::ReadInt32(reader, (int*)&parentKey, 3, 0)) return false;
-
-        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
-        EA::Audio::ResourceConfiguration* oldParent = mParent.mpObject;
-        if (oldParent != 0) {
-            mParent.mpObject = 0;
-            oldParent->Release();
-        }
-        EA::ResourceMan::Resource** parentOut =
-            static_cast<EA::ResourceMan::Resource**>(static_cast<void*>(&mParent.mpObject));
-        if (!mgr->GetResource(parentKey, parentOut, 0, 0, 0, 0))
+        if (!EA::IO::ReadInt32(reader, (int*)&parentKey, 3, 0))
             return false;
-        header = parentKey.mInstance;
+        if (!EA::ResourceMan::GetManager()->GetResource(parentKey, (EA::ResourceMan::Resource**)mParent.AsPPTypeParam(), 0, 0, 0, 0))
+            return false;
     }
-
-    unsigned n = header & 0x7fffffff;
-    ((PropertyMapVector*)&mPropertyMap)->resize(n);
-    int elems = static_cast<int>(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
+    ((PropertyMapVector*)&mPropertyMap)->resize(header & 0x7fffffff);
     bool result = true;
-    bool prev = true;
-    for (int i = 0; i < elems; ++i) {
-        PropertyEntry& entry = mPropertyMap.mpBegin[i];
-        bool ok;
-        if (!result ||
-            !EA::IO::ReadInt32(reader, (int*)&entry.first, 1, 0) ||
-            !ReadVariant(reader, entry.second)) {
-            ok = false;
-        } else {
-            ok = true;
-        }
-        result = ok;
-        prev = result;
-    }
-    return prev;
+    for (int i = 0, n = (int)mPropertyMap.size(); i < n; ++i)
+        result = result && EA::IO::ReadInt32(reader, (int*)&mPropertyMap[i].first, 1, 0) && ReadVariant(reader, mPropertyMap[i].second);
+    return result;
 }
 
 template <typename T>

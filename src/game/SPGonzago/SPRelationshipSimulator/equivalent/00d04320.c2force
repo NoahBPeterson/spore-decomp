@@ -1,0 +1,4 @@
+# 0x00d04320: c2's choices that make cl 15.00 build retail's bytes from SPRelationshipSimulator.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?CalculateRelationshipCityProximity@cRelationshipManager_s00d0_3860@SP@@QAEMPAUcEmpire_s00d0_07f0@@0@Z city edi
+reg ?CalculateRelationshipCityProximity@cRelationshipManager_s00d0_3860@SP@@QAEMPAUcEmpire_s00d0_07f0@@0@Z there ebp

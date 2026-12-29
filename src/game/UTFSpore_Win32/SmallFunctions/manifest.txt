@@ -26,7 +26,6 @@
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?HasBackground@StyleState_s008f_ba70@@QAE_NXZ  008fba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _GetResourceProvider  008fe480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00900680@XmlReader_s0090_0680@@QAEHXZ  00900680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Name@XmlReader_s0090_0690@@QAEHXZ  00900690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00903b40  00903b40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_009200a0  009200a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00921240  00921240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -40,7 +39,7 @@
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetCallback@cResManager@@QAEXHH@Z  0092f5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00936400  00936400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetBuffer@cUILayeredObject_s0093_b6c0@@QAEPAXXZ  0093b6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetData@MemoryStream_s0093_ba70@@QAEHXZ  0093ba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetData@MemoryStream@IO@EA@@QBEPAXXZ  0093ba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?f@S_0093c3e0@@QAEHXZ  0093c3e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?findStr@HT_009486e0@@QAE?AUStrIter@1@ABQBD@Z  009486e0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_0094cd40  0094cd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -66,3 +65,6 @@
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?ActiveControllerIndex@cCameraManager_s0098_f940@@QAEPAXXZ  0098f940  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Init@SerCollection_s0099_8f60@@QAEXHH@Z  00998f60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Check@SerCollection_s0099_8fb0@@QAE_NI@Z  00998fb0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?forward@LayoutContainer28@forwarding@@QAEXH@Z  008ead20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?forward@LayoutContainer20@forwarding@@QAEXH@Z  008ead30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?forward@LayoutContainer30@forwarding@@QAEXH@Z  008eada0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

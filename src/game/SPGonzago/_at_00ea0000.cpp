@@ -33,9 +33,19 @@ struct cSPTransform_s00b43d50 {  // defined in SPBake/SPEditorManipulationUtilit
     void TransformVector(Vector3_s00b43d50*);  // 0x0049d640
 };
 namespace SP {
-struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
-    void DtorBody();  // 0x00b184c0
+// Defined in SPGonzago/SPGameData.cpp; here only its two vtable pointers and its size.
+struct cGameDataPrimary_s00b1_81d0 { virtual void GameDataSlot0(); };
+struct cGameDataSecondary_s00b1_81d0 { virtual void SecondarySlot0(); };
+struct cGameData_s00b1_81d0 : cGameDataPrimary_s00b1_81d0, cGameDataSecondary_s00b1_81d0 {
+    cGameData_s00b1_81d0();             // 0x00b18660
+    void DtorBody();                    // 0x00b184c0
+    uint8_t mPad08[0x2c];               // +0x008
 }; }
+struct SpatialObjS_s00b308f0 {          // defined in SPGonzago/SPSpatialObject.cpp; only its vtable pointer and size
+    SpatialObjS_s00b308f0();            // 0x00c89630
+    virtual void SpatialSlot0();
+    uint8_t mPad04[0xd0];               // +0x004
+};
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
@@ -130,7 +140,7 @@ extern const float kGonzagoOne = 1e+06f;                        // 0x013ef548
 }
 namespace SP {
 namespace Audio {
-extern const float kGonzagoZero = 0.0f;                       // 0x014882b8
+float kGonzagoZero = 0.0f;                       // 0x014882b8  (not const: cl would load a const one from the shared 0.0f literal instead)
 }
 }
 namespace SP {
@@ -173,12 +183,6 @@ public:
 extern void* gVtblPlaceableSound;   // 0x014883a0
 extern void* gVtblPlaceableSound2;  // 0x0148838c
 extern void* gVtblSpatial;          // 0x014882c8
-float gVecA0 = 0.0f;                // 0x016c71ac
-float gVecA1 = 0.0f;                // 0x016c71b0
-float gVecA2 = 0.0f;                // 0x016c71b4
-float gVecB0 = 0.0f;                // 0x016c71dc
-float gVecB1 = 0.0f;                // 0x016c71e0
-float gVecB2 = 0.0f;                // 0x016c71e4
 
 struct ColorRGB {
     float r, g, b;
@@ -283,6 +287,7 @@ namespace EA { namespace Audio { extern "C" void* GetSystemAT(); } }   // 0x00a2
 static __forceinline AudioSysAT* GetAudioSystem() { return (AudioSysAT*)EA::Audio::GetSystemAT(); }
 extern "C" void LogEvent_3475331(int a, int handle, const Vector3* pos) throw(...);  // 0x00657240
 void operator delete(void* p);
+class Spatial { public: void SetEffectScale(int slot, float scale); };   // 0x00c8a020
 struct XObjD {
     void* mVtbl;            // +0x000
     void* mVtbl2;           // +0x004
@@ -368,10 +373,7 @@ struct XObjD {
     void* m1a4;             // +0x1a4
     void* m1a8;             // +0x1a8
 
-    void ctorGameData();
-    void f00c8a020(int a, float v);     // cSpatialObject helper on this
 
-    XObjD* Construct();
     void CommitAllProperties();
     void SetVolume(float v);
     void SetPitch(float v);
@@ -533,12 +535,24 @@ struct cPlayerCityMusic {
 }
 }
 struct cSPTransform_s00ea_c530 {
-    float m[12];                                     // opaque 0x30-byte transform
+    float m[14];                                     // opaque 0x38-byte transform
     cSPTransform_s00ea_c530();                                  // 0x00409930
-    void SetA(const Vector3* v);                  // 0x006ba800
+    void SetA(const Vector3* axis, float angle);  // 0x006ba800
 };
 float*     FUN_0059aed0(float* out, const void* key, uint32_t value);  // 0x0059aed0
 struct g16c7aa4_t { int32_t pad[0xcc / 4]; int32_t mCC; };
+static __forceinline void CopyVector(Vector3& to, const Vector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
+static __forceinline float DotProduct(const Vector3& a, const Vector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
 struct CityMusicVoice {
     // --- vtable (the slots at +0x2c and +0x5c are the two used below) ------
     virtual void         V00();
@@ -552,7 +566,7 @@ struct CityMusicVoice {
     virtual void         V20();
     virtual void         V24();
     virtual void         V28();
-    virtual Vector3*  V2c(float t);               // +0x2c
+    virtual Vector3*  V2c();                      // +0x2c
     virtual void         V30();
     virtual void         V34();
     virtual void         V38();
@@ -587,6 +601,59 @@ struct CityMusicVoice {
     Vector3  mV124;                               // +0x124
 };
 // ---- items of slice s00eac530 end
+
+// First in the file on purpose: a function above it that uses 0.0f or 1.0f changes the order of its constant loads.
+namespace Simulator {
+
+static __forceinline cSPVector3 Scale(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline void Copy(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+cSPVector3 gVectorA_16c71ac;   // 0x016c71ac
+cSPVector3 gVectorB_16c71dc;   // 0x016c71dc
+
+// begin/end/capacity of an empty vector
+struct PointerVector_s00ea_bba0 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    PointerVector_s00ea_bba0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+
+// The same object as XObjD above, written as the real class so that its constructor sets the vtables.
+class cPlaceableSound : public SP::cGameData_s00b1_81d0, public SpatialObjS_s00b308f0 {
+ public:
+    cPlaceableSound();
+    virtual void GameDataSlot0();
+
+    PointerVector_s00ea_bba0 m108;      // +0x108
+    PointerVector_s00ea_bba0 m114;      // +0x114
+    bool m120, m121, m122, m123, m124, m125, m126, m127, m128, m129, m12a, m12b;
+    float m12c;                         // +0x12c, not set here
+    float m130, m134, m138, m13c, m140;
+    float m144, m148, m14c, m150, m154;
+    uint8_t mPad158[0x0c];              // +0x158
+    float m164, m168, m16c, m170, m174, m178, m17c, m180, m184, m188;
+    cSPVector3 m18c;            // +0x18c
+    cSPVector3 m198;            // +0x198
+    void* m1a4;                         // +0x1a4
+    void* m1a8;                         // +0x1a8
+};
+
+// @ 0x00eabba0
+cPlaceableSound::cPlaceableSound()
+    : m120(false), m121(false), m122(false), m123(false), m124(false), m125(true),
+      m126(false), m127(false), m128(false), m129(false), m12a(false), m12b(false),
+      m130(0.0f), m134(0.0f), m138(0.0f), m13c(0.0f), m140(0.0f),
+      m144(60.0f), m148(90.0f), m14c(-1.0f), m150(0.1f), m154(2.0f),
+      m164(1.0f), m168(0.0f), m16c(2.0f), m170(1.0f), m174(1.0f), m178(0.0f),
+      m17c(5.0f), m180(0.0f), m184(5.0f), m188(1.0f)
+{
+    Copy(m18c, Scale(gVectorB_16c71dc, 7.0f));
+    Copy(m198, gVectorA_16c71ac);
+    m1a4 = 0;
+    m1a8 = 0;
+}
+
+}  // namespace Simulator
 
 // @ 0x00eab860
 namespace SP { namespace Audio {
@@ -650,7 +717,7 @@ void XObjD::SetVolume(float v)
     m7c = v;
     if (mF8 != 0.0f) {
         if ((uint8_t)((Simulator::cSpatialObject*)this)->EffectIsRunning(1))
-            f00c8a020(1, mFc * m64);
+            ((Spatial*)this)->SetEffectScale(1, mFc * m64);
     }
     if (mE0 != 0)
         RecordEvent4((uint32_t)mE0, 0xc57f4567, m64, 0);
@@ -668,71 +735,6 @@ void XObjD::SetPitch(float v)
 float XObjD::GetVolumeScaled()
 {
     return m154 * m60;
-}
-
-// @ 0x00eabba0
-XObjD* XObjD::Construct()
-{
-    ctorGameData();
-    ((SpatialView*)((char*)this + 0x34))->ctor();
-    mVtbl = &gVtblPlaceableSound;
-    mVtbl2 = &gVtblPlaceableSound2;
-    mSpatVtbl = &gVtblSpatial;
-    _ReadWriteBarrier();  // keep the original store groups in source order
-    m108 = 0;
-    m10c = 0;
-    m110 = 0;
-    m114 = 0;
-    m118 = 0;
-    m11c = 0;
-    _ReadWriteBarrier();
-    m144 = 60.0f;
-    m148 = 90.0f;
-    m14c = -1.0f;
-    m150 = 0.1f;
-    m154 = 2.0f;
-    m16c = 2.0f;
-    _ReadWriteBarrier();
-    m120 = 0;
-    m121 = 0;
-    m122 = 0;
-    m123 = 0;
-    m124 = 0;
-    m126 = 0;
-    m127 = 0;
-    m128 = 0;
-    m129 = 0;
-    m12a = 0;
-    m12b = 0;
-    _ReadWriteBarrier();
-    m130 = 0.0f;
-    m134 = 0.0f;
-    m138 = 0.0f;
-    m13c = 0.0f;
-    m140 = 0.0f;
-    _ReadWriteBarrier();
-    m164 = 1.0f;
-    m168 = 0.0f;
-    m170 = 1.0f;
-    m174 = 1.0f;
-    m178 = 0.0f;
-    m17c = 5.0f;
-    m180 = 0.0f;
-    m184 = 5.0f;
-    m188 = 1.0f;
-    _ReadWriteBarrier();
-    m125 = 1;
-    _ReadWriteBarrier();
-    m18c = gVecB0 * 7.0f;
-    m190 = gVecB1 * 7.0f;
-    m194 = gVecB2 * 7.0f;
-    _ReadWriteBarrier();
-    m198 = gVecA0;
-    m19c = gVecA1;
-    m1a0 = gVecA2;
-    m1a4 = 0;
-    m1a8 = 0;
-    return this;
 }
 
 // @ 0x00eabe10
@@ -953,9 +955,10 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
         ReadFloat(mp11c, 0x298a6aff, m160.m24);
         ReadUInt (mp11c, 0xb6878619, m118);
         ReadBool (mp11c, 0xc125ef88, m120);
+        SP::cPropertyList* props;
         m121 = ReadFloat(mp11c, 0x66ef9aba, m138)
             && ReadFloat(mp11c, 0xe4dd1818, m13c)
-            && SP::GetFloatProperty(mp11c, 0x0cd928a9, m140);
+            && SP::GetFloatProperty((props = mp11c), 0x0cd928a9, m140);
         if (m121) {
             ReadFloat(mp11c, 0x7d383db4, m144);
             ReadFloat(mp11c, 0x61709942, m148);
@@ -1017,43 +1020,30 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         range = m114 - m110;
     else
         range = m120 - m11c;
-    if (range == 0.0f)
+    if (range == SP::Audio::kGonzagoZero)
         return;
 
-    // the vector this voice samples its position into (reused by both halves)
     Vector3 v;
-
     if (mF4 == 0) {
-        float* p = FUN_0059aed0(&v.x, g_16c71e8, id);
-        mV124.x = p[0];
-        mV124.y = p[1];
-        mV124.z = p[2];
+        CopyVector(mV124, *(Vector3*)FUN_0059aed0(&v.x, g_16c71e8, id));
 
         if (mEd != 0) {
             if (creature->m1e0 == 1.0f)
                 creature->m1e0 = m104;
         }
+        float angle;
+        if (mEd != 0)
+            angle = (creature->m1e0 - m110) * g_15a9108 / (m114 - m110);
+        else
+            angle = (creature->m1e0 - m11c) * g_15a9108 / (m120 - m11c);
         cSPTransform_s00ea_c530 xf;                             // 0x00409930
-        float lo, hi;
-        if (mEd != 0) {
-            lo = m110;
-            hi = m114;
-        } else {
-            lo = m11c;
-            hi = m120;
-        }
-        Vector3* n = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
-            (rw::math::fpu::Vector3Template<float, 0> const*)(V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo))));   // 0x00449c20
-        xf.SetA(n);                                  // 0x006ba800
+        xf.SetA((Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
+            (rw::math::fpu::Vector3Template<float, 0> const*)V2c()), angle);   // 0x00449c20, 0x006ba800
         ((cSPTransform_s00b43d50*)&xf)->TransformVector((Vector3_s00b43d50*)&mV124);                  // 0x0049d640
         mF4 = 1;
     }
 
-    Vector3* q = V5c(&v);                         // vtable +0x5c
-    long double dot = mV124.x * (long double)q->x
-                    + mV124.y * (long double)q->y
-                    + mV124.z * (long double)q->z;
-    float t = (float)(acos(dot) / g_15a9108);        // 0x011e08c8
+    float t = (float)(acos(DotProduct(*V5c(&v), mV124)) * (1.0f / g_15a9108));        // 0x011e08c8
 
     float lo, hi;
     if (mEd != 0) {
@@ -1069,18 +1059,17 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
     creature->m1e0 = t;
 
     if (mEd == 0) {
-        void* ev = mpE0;
-        if (ev == 0)
-            return;
-        RecordEvent4((uint32_t)ev, 0x71bc3009, t, 0);   // 0x00435f40
+        if (mpE0 != 0)
+            RecordEvent4((uint32_t)mpE0, 0x71bc3009, t, 0);   // 0x00435f40
     } else {
-        long double c = CeilToFloat(t);                    // 0x0083ce70
+        float c = CeilToFloat(t);                    // 0x0083ce70
         if (m118 == c)
             return;
-        m118 = (float)c;
+        m118 = c;
         ((XObjD*)owner)->CommitAllProperties();                // 0x00eab900
     }
 }
+
 
 // globals this file uses, with the values the game starts with
 char g_16c71e8[1176];  // 0x016c71e8

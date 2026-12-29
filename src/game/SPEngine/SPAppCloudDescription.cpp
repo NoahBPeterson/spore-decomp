@@ -4,9 +4,11 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void* const kRefCountBaseVtbl[];
+extern "C" char g_0148e910[];            // 0x0148e910 (cCloudDescription's vtable)
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -67,7 +69,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef unsigned int  u32;
 typedef unsigned char u8;
 
-extern "C" uint32_t DAT_015b0bfc;         // 0x015b0bfc (effect state bit mask)
+uint32_t DAT_015b0bfc = 0x00803000;        // 0x015b0bfc (effect state bit mask)
 
 // 32-bit flag set with eastl::bitset's operators (used by cCloudEffect::Update)
 struct FlagSet32
@@ -84,9 +86,6 @@ extern "C" void* memcpy(void* d, const void* s, unsigned int n);
 extern "C" __declspec(dllimport) char* __cdecl StrStr(const char* s, const char* sub); // IAT strstr
 static const float kInv255 = 0.003921569f;            // 0x013eecd4  0.003921569f
 static const float kCloudAlphaScale = 0.003921569f;   // 0x013eecd4
-extern const float kDefaultAxisX;      // 0x016c9234
-extern const float kDefaultAxisY;      // 0x016c9238
-extern const float kDefaultAxisZ;      // 0x016c923c
 float g_fUnset = 3.402823466e+38f;                 // 0x015b0be8
 static const float g_fEpsilon = 1e-08f;               // 0x013ec4b8
 Vector3 g_cloudDir;             // 0x016c9234
@@ -464,6 +463,7 @@ struct RecVec {                       // Swarm/ParticlesDescription.cpp
     RecVec* assign(RecVec const&);      // 0x00a9a3d0
     RecVec* assignMove(RecVec const&);  // 0x00a9a500
     RecVec* reserveFill(RecVec const*); // 0x00a9a310
+    RecVec* reserveFill2(RecVec const*); // 0x00a9a370
 };
 struct VecAssigner { VecAssigner* Assign(ElemVec*); };  // 0x00a87920, Swarm/DistributeEffect.cpp
 struct SimVector58 { SimVector58* Assign(SimVector58*); };  // 0x00a87b90, Swarm/DistributeEffect.cpp
@@ -474,6 +474,7 @@ template <class T> struct SimpleVector {
     T*       mpEnd;         // +0x04
     T*       mpCapacity;    // +0x08
     uint32_t mAllocator[2]; // +0x0c
+    SimpleVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 
     void operator=(const SimpleVector& src) { *(FloatVec*)this = *(const FloatVec*)&src; }  // 0x0050d4e0
     void DoInsertValue(T* pos, const T& value);         // 0x00455660
@@ -497,6 +498,7 @@ template <class T> struct Vector {
     T*       mpCapacity;    // +0x08
     uint32_t mAllocator[2]; // +0x0c
 
+    Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void DoInsertValue(T* pos, const T& value) { ((Vec3Vec*)this)->ScaleCurve((Vector3*)pos, (Vector3*)&value); }  // 0x007ed1b0
     void AssignFrom(const Vector& s);                   // 0x006f50f0
     void push_back(const T& value) {
@@ -524,57 +526,124 @@ struct SubVec5 {
     void AssignFromD(const SubVec5& s); // 0x00a9a500
 };
 
-struct cCloudDescription {
-    void*    mVtbl;                 // +0x000
-    void*    mParser;               // +0x004
-    uint32_t m08;                   // +0x008
-    float    f0c, f10, f14, f18, f1c, f20, f24;
-    float    f28, f2c, f30, f34, f38, f3c;
-    float    f40, f44, f48, f4c, f50, f54, f58, f5c, f60;
-    SP::SimpleVector<float> v64;    // +0x064
-    float    f78;                   // +0x078
-    uint16_t w7c;                   // +0x07c
-    float    f80;                   // +0x080
-    SP::SimpleVector<float> v84;    // +0x084
-    float    f98;                   // +0x098
-    SP::SimpleVector<float> v9c;    // +0x09c
-    float    fb0;                   // +0x0b0
-    SP::SimpleVector<float> vb4;    // +0x0b4
-    float    fc8;                   // +0x0c8
-    float    fcc;                   // +0x0cc
-    SP::Vector<Vector3> d0;         // +0x0d0
-    float    fe4, fe8, fec;         // +0x0e4 .. +0x0ec
-    SP::SimpleVector<float> vf0;    // +0x0f0
-    float    f104;                  // +0x104
-    int32_t  a108;                  // +0x108
-    int32_t  a10c;                  // +0x10c
-    uint8_t  b110, b111, b112, b113;// +0x110 .. +0x113
-    uint16_t w114;                  // +0x114
-    float    f118;                  // +0x118
-    uint32_t pad11c;                // +0x11c
-    int32_t  a120;                  // +0x120
-    int32_t  a124;                  // +0x124
-    uint8_t  b128, b129, b12a, b12b;// +0x128 .. +0x12b
-    uint8_t  b12c, b12d, b12e, b12f;// +0x12c .. +0x12f
-    float    f130[13];              // +0x130 .. +0x163
-    SP::SimpleVector<float> s164;   // +0x164
-    uint8_t  b178, b179, b17a, b17b;// +0x178 .. +0x17b
-    uint32_t pad17c;                // +0x17c
-    SP::SimpleVector<float> s180;   // +0x180
-    SP::SimpleVector<float> v194;   // +0x194
-    SP::SimpleVector<float> s1a8;   // +0x1a8
-    float    f1bc[9];               // +0x1bc .. +0x1df
-    int32_t  a1e0[6];               // +0x1e0 .. +0x1f7
-    float    a1f8[7];               // +0x1f8 .. +0x213
-    SP::SimpleVector<float> v214;   // +0x214
-    uint8_t  b228;                  // +0x228
-    float    f22c;                  // +0x22c
-    float    f230;                  // +0x230
-    float    f234;                  // +0x234
-    SP::SimpleVector<float> v238;   // +0x238
-    float    f24c;                  // +0x24c
-    float    f250;                  // +0x250
-    SP::SimpleVector<float> s254;   // +0x254
+// A pair of floats: a (min, max) range or a (start, end) time.
+struct cEffectRange : rw::math::fpu::Vector2Template<float, 0> {
+    cEffectRange(float first, float second) { x = first; y = second; }
+};
+
+// The reference count every effect description starts with.
+struct cDescriptionHeader {
+    void* mVtbl;                                // +0x000
+    int   mRefCount;                            // +0x004
+    cDescriptionHeader(void* vtbl) { mRefCount = 0; mVtbl = vtbl; }
+};
+
+// How the cloud is drawn (the layout of EA::Swarm::cIRenderer::cDrawInfo).
+struct cCloudDrawInfo {
+    uint64_t mResourceID;                       // +0x00
+    uint8_t  mFormat;                           // +0x08
+    uint8_t  mDrawMode;                         // +0x09
+    uint8_t  mDrawFlags;                        // +0x0a
+    uint8_t  mBuffer;                           // +0x0b
+    int16_t  mLayer;                            // +0x0c
+    float    mSortOffset;                       // +0x10
+    uint64_t mResourceID2;                      // +0x18
+    cCloudDrawInfo()
+        : mResourceID(0xffffffffffffffffULL), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0),
+          mSortOffset(0.0f), mResourceID2(0xffffffffffffffffULL) {}
+};
+
+// Random-walk steering (the layout of EA::Swarm::cRandomWalk, whose header vector has no inline constructor).
+struct cCloudRandomWalk {
+    cEffectRange            mTime;              // +0x00
+    cEffectRange            mStrength;          // +0x08
+    float                   mTurnRange;         // +0x10
+    float                   mTurnOffset;        // +0x14
+    float                   mMix;               // +0x18
+    SP::SimpleVector<float> mTurnOffsets;       // +0x1c
+    uint8_t                 mWalkLoopType;      // +0x30
+    cCloudRandomWalk()
+        : mTime(5.0f, 5.0f), mStrength(0.0f, 0.0f), mTurnRange(0.25f), mTurnOffset(0.0f), mMix(0.0f),
+          mWalkLoopType(2) {}
+};
+
+// Attractor (the layout of EA::Swarm::cAttractor).
+struct cCloudAttractor {
+    SP::SimpleVector<float> mStrengthCurve;     // +0x00
+    float                   mRange;             // +0x14
+    float                   mKillRange;         // +0x18
+    cCloudAttractor() : mRange(1.0f), mKillRange(0.0f) {}
+};
+
+struct cCloudDescription : cDescriptionHeader {
+    uint32_t     mFlags;                        // +0x008
+    cEffectRange mLife;                         // +0x00c
+    float        mPreroll;                      // +0x014
+    cEffectRange mEmitDelay;                    // +0x018
+    cEffectRange mTrigger;                      // +0x020
+    cSPVector3   mDirectionMin;                 // +0x028
+    cSPVector3   mDirectionMax;                 // +0x034
+    cEffectRange mSpeed;                        // +0x040
+    cSPVector3   mVolumeMin;                    // +0x048
+    cSPVector3   mVolumeMax;                    // +0x054
+    float        mRingThickness;                // +0x060
+    SP::SimpleVector<float> mRateCurve;         // +0x064
+    float        mLoopTime;                     // +0x078
+    uint16_t     mLoopMode;                     // +0x07c
+    float        mSpeedScale;                   // +0x080
+    SP::SimpleVector<float> mSizeCurve;         // +0x084
+    float        mSizeVary;                     // +0x098
+    SP::SimpleVector<float> mAspectCurve;       // +0x09c
+    float        mAspectVary;                   // +0x0b0
+    SP::SimpleVector<float> mRotationCurve;     // +0x0b4
+    float        mRotationVary;                 // +0x0c8
+    float        mRotationOffset;               // +0x0cc
+    SP::Vector<cSPVector3> mColorCurve;         // +0x0d0
+    cSPVector3   mColorVary;                    // +0x0e4
+    SP::SimpleVector<float> mAlphaCurve;        // +0x0f0
+    float        mAlphaVary;                    // +0x104
+    cCloudDrawInfo mDrawInfo;                   // +0x108
+    uint8_t      b128;                          // +0x128
+    uint8_t      mOverrideSet;                  // +0x129
+    uint8_t      mTileX;                        // +0x12a
+    uint8_t      mTileY;                        // +0x12b
+    uint8_t      b12c;                          // +0x12c
+    uint8_t      mStart;                        // +0x12d
+    uint8_t      mCount;                        // +0x12e
+    uint8_t      mRandom;                       // +0x12f
+    float        mRateSpeed;                    // +0x130
+    cSPVector3   mForce;                        // +0x134
+    float        mWorldWind;                    // +0x140
+    float        mWorldGravity;                 // +0x144
+    float        mBombStrength;                 // +0x148
+    cSPVector3   mBombOffset;                   // +0x14c
+    float        mDrag;                         // +0x158
+    float        f15c;                          // +0x15c
+    float        mScrew;                        // +0x160
+    SP::SimpleVector<float> mWiggles;           // +0x164
+    uint8_t      mBloomAlphaMin;                // +0x178
+    uint8_t      mBloomAlphaMax;                // +0x179
+    uint8_t      mBloomSizeMin;                 // +0x17a
+    uint8_t      mBloomSizeMax;                 // +0x17b
+    uint8_t      mBloomReverse;                 // +0x17c (the constructor leaves it unset)
+    SP::SimpleVector<float> mLoopBoxColorCurve; // +0x180
+    SP::SimpleVector<float> mLoopBoxAlphaCurve; // +0x194
+    SP::SimpleVector<float> mSurfaces;          // +0x1a8
+    float        mBounce;                       // +0x1bc
+    float        mInterval;                     // +0x1c0
+    float        mStrength;                     // +0x1c4
+    float        mScout;                        // +0x1c8
+    float        mVertical;                     // +0x1cc
+    float        mKillHeight;                   // +0x1d0
+    float        mDeath;                        // +0x1d4
+    cEffectRange mHeightRange;                  // +0x1d8 (above, below)
+    uint64_t     mPinToMapID;                   // +0x1e0
+    uint64_t     mSurfaceID;                    // +0x1e8
+    uint64_t     mMapID;                        // +0x1f0
+    cCloudRandomWalk mWalk;                     // +0x1f8
+    cSPVector3   mAttractorPosition;            // +0x22c
+    cCloudAttractor mAttractor;                 // +0x238
+    SP::SimpleVector<float> s254;               // +0x254
 
     cCloudDescription();
     ~cCloudDescription();
@@ -871,15 +940,6 @@ static inline void FreeCounted(void* p) {
         operator delete(p);
 }
 
-// @ 0x00455660
-void* VectorPushBack3(int* self, Vector3* value)
-{
-    if (self[1] == self[2]) {
-        // grow and append; outlined
-    }
-    return 0;
-}
-
 namespace {
 struct cScreenFilterTextureCommand : EA::ArgScript::cCommandBase {
     ScreenEffect* mEffect;
@@ -896,19 +956,32 @@ void cScreenFilterTextureCommand::Execute(EA::ArgScript::cArguments* args)
     if (factor)
         mEffect->mFactor = reinterpret_cast<cArgParser*>(mParser)->ToFloat(*factor);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream *, unsigned short *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream *, unsigned __int64 *, unsigned int, int); } }
 
 // @ 0x007ecc30
 void ScaleVec3Vec(float s, Vec3Vec* v)
 {
-    int32_t count = (int32_t)(v->mpEnd - v->mpBegin);
-    if (count != 0) {
-        __m128 sv = _mm_load_ss(&s);
-        for (int32_t i = 0; i < count; ++i) {
-            Vector3& e = v->mpBegin[i];
-            _mm_store_ss(&e.x, _mm_mul_ss(_mm_load_ss(&e.x), sv));
-            _mm_store_ss(&e.y, _mm_mul_ss(_mm_load_ss(&e.y), sv));
-            _mm_store_ss(&e.z, _mm_mul_ss(_mm_load_ss(&e.z), sv));
-        }
+    float a4 = *(float*)&s;
+    int a8 = (int)v;
+    int & t1002_r = a8;
+    int t1003 = *(int*)(char*)t1002_r;
+    int t1013 = (*(int*)((char*)t1002_r + 4) - t1003) / 12;
+    int t1012 = 0;
+    if (t1013 != 0) {
+        int t1016 = 0;
+        do {
+            *(float*)((char*)t1016 + t1003) = *(float*)((char*)t1016 + t1003) * a4;
+            *(float*)((char*)t1016 + t1003 + 4) = *(float*)((char*)t1016 + t1003 + 4) * a4;
+            *(float*)(char*)(t1016 + t1003 + 8) = *(float*)(char*)(t1016 + t1003 + 8) * a4;
+            t1003 = *(int*)(char*)t1002_r;
+            t1013 = (*(int*)((char*)t1002_r + 4) - t1003) / 12;
+            t1012 = t1012 + 1;
+            t1016 = t1016 + 12;
+        } while ((unsigned int)t1012 < t1013);
     }
 }
 
@@ -931,57 +1004,140 @@ struct cSphereSurface {                     // EA::Swarm::cSphereSurface
     void ParseExtraOptions(EA::ArgScript::cArguments* args);   // 0x007ed090
 };
 
+struct il2c_vc0_s007ed090 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+struct il2c_vc1_s007ed090 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41(int, int);
+};
+extern "C" unsigned char g_013f293c[];
+extern "C" unsigned char g_013f2d0c[];
+extern "C" unsigned char g_013f3da0[];
+extern "C" unsigned char g_013fc890[];
 // @ 0x007ed090
 void cSphereSurface::ParseExtraOptions(EA::ArgScript::cArguments* args)
 {
-    ((eastl::string16*)mState->mName)->sprintf(L"%hs", *args->MainArguments(1));
-    const char* const* id = args->OptionArguments("id", 1);
-    if (id)
-        mState->mTextureID = mState->mEffectsParser->LookupRes(0x100, *id);
-    const char* const* size = args->OptionArguments("size", 1);
-    if (size)
-        mState->mSize = mParser->ToFloat(*size);
-    const char* const* offset = args->OptionArguments("offset", 1);
-    if (offset) {
-        float tmp[2];
-        const float* v = mParser->ToVector2(tmp, *offset);
-        mState->mOffsetX = v[0];
-        mState->mOffsetY = v[1];
+    __int64 t13;
+    int t1022;
+    __int64 t14;
+    int t1024;
+    int t1004 = (int)this;
+    int t1006 = (int)((EA::ArgScript::cArguments*)args)->MainArguments(1);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)((int)mState + 20))->sprintf((const wchar_t*)g_013f3da0, (unsigned int)(((int)(*(int*)t1006))));
+    int t1016 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013fc890, 1);
+    if (t1016 != 0) {
+        t13 = (__int64)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)mState + 136)))))->LookupRes(256, (char const *)(((int)(*(int*)t1016))));
+        *(__int64*)((char*)(*(int*)&mState) + 40) = t13;
+    }
+    int t1027 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013f293c, 1);
+    if (t1027 != 0) {
+        *(float*)((char*)mState + 48) = ((float)((il2c_vc0_s007ed090*)mParser)->s38((int)(((int)(*(int*)t1027)))));
+    }
+    int t1039 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013f2d0c, 1);
+    if (t1039 != 0) {
+        int v_l8[2];
+        t1039 = (int)((il2c_vc1_s007ed090*)mParser)->s41((int)(((int)((int)&v_l8))), (int)(((int)(*(int*)t1039))));
+        int t1049 = *(int*)&mState;
+        *(int*)((char*)t1049 + 64) = (int)(((int)(*(int*)t1039)));
+        *(int*)((char*)t1049 + 68) = (int)(((int)(*(int*)((char*)t1039 + 4))));
     }
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+struct Vec3;
+Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* result);  // 0x007ec550
+struct il2c_m1_007ed1b0 {
+    __forceinline void f_s007ed1b0() {
+        int t1050;
+        t1050 = (int)(*(int*)((char*)this));
+        if (t1050 != (int)0) {
+            if ((int)*(int*)((char*)(t1050) - 4) != (int)0) {
+                operator delete[]((void *)t1050);
+            }
+        }
+    }
+};
 // @ 0x007ed1b0
 void Vec3Vec::ScaleCurve(Vector3* pos, Vector3* value)
 {
-    if (mpEnd != mpCapacity) {
-        if (pos <= value && value < mpEnd)
-            ++value;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        Vector3* dst = mpEnd;
-        Vector3* src = mpEnd;
-        while (src - 1 != pos) {
-            dst[-1] = src[-2];
-            --dst;
-            --src;
+    int t1030, t1037;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 12;
+            }
         }
-        *pos = *value;
-        ++mpEnd;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 12;
+            *(float*)t1004 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1004 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1004 + 8) = (float)(*(float*)(il2c_s1 + 8));
+        }
+        int t1009 = *(int*)((char*)t1003 + 4);
+        int t1010 = t1009 + (-12);
+        if (t1010 != (int)pos) {
+            do {
+                t1010 = t1010 - 12;
+                t1009 = t1009 - 12;
+                *(int*)t1009 = *(int*)t1010;
+                *(int*)((char*)t1009 + 4) = *(int*)((char*)t1010 + 4);
+                *(int*)((char*)t1009 + 8) = *(int*)((char*)t1010 + 8);
+            } while (t1010 != (int)pos);
+        }
+        *(int*)(char*)pos = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+        *(int*)((char*)t1003 + 4) += 12;
         return;
     }
-    uint32_t cap = (uint32_t)(mpEnd - mpBegin);
-    cap = (cap == 0) ? 1 : cap * 2;
-    Vector3* data = cap ? (Vector3*)operator new[](cap * sizeof(Vector3), "App", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    Vector3* d = data;
-    for (Vector3* p = mpBegin; p != pos; ++p, ++d) *d = *p;
-    if (d) *d = *value;
-    ++d;
-    for (Vector3* p = pos; p != mpEnd; ++p, ++d) *d = *p;
-    if (mpBegin) operator delete(mpBegin);
-    mpBegin = data;
-    mpEnd = d;
-    mpCapacity = data + cap;
+    int t1029 = (t1004 - *(int*)t1003) / 12;
+    if (t1029 != 0) {
+        t1030 = t1029 + t1029;
+    } else {
+        t1030 = 1;
+    }
+    if (t1030 != 0) {
+        int t1031 = t1030 + (t1030 * 2);
+        int t1032 = t1031 + t1031;
+        int t1033 = t1032 + t1032;
+        t1037 = (int)operator new[]((unsigned int)t1033, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1037 = 0;
+    }
+    int t1039 = *(int*)t1003;
+    int t1040 = (int)CopyVec3Range((Vec3*)t1039, (Vec3*)pos, (Vec3*)t1037);
+    if (t1040 != 0) {
+        *(float*)t1040 = (float)(*(float*)(char*)value);
+        *(float*)((char*)t1040 + 4) = (float)(*(float*)((char*)value + 4));
+        *(float*)((char*)t1040 + 8) = (float)(*(float*)((char*)value + 8));
+    }
+    int t1044 = *(int*)((char*)t1003 + 4);
+    int t1049 = (int)CopyVec3Range((Vec3*)pos, (Vec3*)t1044, (Vec3*)(t1040 + 12));
+    ((il2c_m1_007ed1b0*)t1003)->f_s007ed1b0();
+    *(int*)t1003 = t1037;
+    *(int*)((char*)t1003 + 4) = t1049;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1037 + (((int)(t1030 + (t1030 * 2))) * 4))));
 }
 
 // @ 0x007ed3e0
@@ -1130,24 +1286,32 @@ extern "C" void* ReadVec3Vec(EA::IO::IStream* reader, Vec3Vec* v)
     return reader;
 }
 
+struct il2c_vc0_s007edaf0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int);
+};
 // @ 0x007edaf0
 extern "C" void ReadEffect(EA::IO::IStream* reader, void* unused, char* dst)
 {
-    uint32_t flags = 0;
-    EA::IO::ReadInt32(reader, &flags, 1, 0);
-    *(uint32_t*)(dst + 8) = flags & 0xf;
-    uint32_t n = 0;
-    EA::IO::ReadInt32(reader, &n, 1, 0);
-    ((eastl::string16*)(dst + 0xc))->resize(n);   // 0x00429520
-    EA::IO::ReadUint16((EA::IO::IStream*)reader, (unsigned short*)*(void**)(dst + 0xc), n, 0); // 0x0093a700
-    EA::IO::ReadTriple(reader, dst + 0x20, 1, 0);
-    EA::IO::ReadInt32(reader, dst + 0x28, 1, 0);
-    EA::IO::ReadTriple(reader, dst + 0x30, 1, 0);
-    reader->Read(dst + 0x38, 8);
-    EA::IO::ReadInt32(reader, dst + 0x40, 1, 0);
-    ReadVec3Vec(reader, (Vec3Vec*)(dst + 0x44));
-    ReadIntVector(reader, dst + 0x58);
-    ReadIntVector(reader, dst + 0x6c);
+    int v_l4;
+    int t1003 = (int)reader;
+    EA::IO::ReadInt32((EA::IO::IStream *)t1003, (int *)((unsigned int)&v_l4), 1, 0);
+    int t1010 = (int)dst;
+    *(int*)((char*)t1010 + 8) = (v_l4 & 15);
+    EA::IO::ReadInt32((EA::IO::IStream *)t1003, (int *)((unsigned int)&reader), 1, 0);
+    int t1017 = t1010 + 12;
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)t1017)->resize((unsigned int)reader);
+    EA::IO::ReadUint16((EA::IO::IStream *)t1003, (unsigned short *)((unsigned int)*(int*)t1017), (unsigned int)reader, 0);
+    EA::IO::ReadUint64((EA::IO::IStream *)t1003, (unsigned __int64 *)(t1010 + 32), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)t1003, (int *)(t1010 + 40), 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream *)t1003, (unsigned __int64 *)(t1010 + 48), 1, 0);
+    ((il2c_vc0_s007edaf0*)t1003)->s12((t1010 + 56), 8);
+    EA::IO::ReadInt32((EA::IO::IStream *)t1003, (int *)(t1010 + 64), 1, 0);
+    ReadVec3Vec((EA::IO::IStream*)t1003, (Vec3Vec*)(t1010 + 68));
+    ReadIntVector((void*)t1003, (void*)(t1010 + 88));
+    ReadIntVector((void*)t1003, (void*)(t1010 + 108));
 }
 
 // @ 0x00a6e600
@@ -1356,19 +1520,24 @@ struct EffectNameMap_00a6eb60 {
 
 namespace EA {
 namespace Swarm {
+typedef void (::HT_007e2ea0::*FindFn_007e2ea0)(void*, int);
+extern "C" void __cdecl FUN_008409b0(...);
 // @ 0x00a6eb60
 int cEffectsParser::FindComponent(const char* s, int idx)
 {
-    const char* end = s + strlen(s);
-    EString& name = *(EString*)((char*)this + 0x3c4);
-    ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-    int off = idx << 5;
-    char* arr = (char*)m44;
-    EffectNameMap_00a6eb60::iterator it = ((EffectNameMap_00a6eb60*)(arr + off))->find(name);
-    if (it.mpNode != ((EffectNameMap_00a6eb60*)(arr + off))->mpBucketArray[((EffectNameMap_00a6eb60*)(arr + off))->mnBucketCount])
-        return it.mpNode->mValue;
-    return -1;
+    int v_l8[2];
+    int t1009 = (int)strlen((const char*)(int)s) + (int)s;
+    int t1010 = (int)this + 964;
+    ((BasicString*)t1010)->assign((char const *)s, (char const *)t1009);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)t1010);
+    int t1020 = (int)idx * 32;
+    int t1021 = (int)m44 + t1020;
+    (((::HT_007e2ea0*)((int)((int)m44 + t1020)))->*reinterpret_cast<FindFn_007e2ea0>(&::HT_007e2ea0::find))(&v_l8, t1010);
+    int t1029 = (*(int*)&v_l8);
+    if (t1029 != *(int*)((char*)(((int)(*(int*)((char*)t1021 + 4)))) + (((int)(*(int*)((char*)t1021 + 8))))*4)) {
+        return (int)(((int)(*(int*)((char*)t1029 + 16))));
+    }
+    return (-1);
 }
 }}
 
@@ -1391,19 +1560,24 @@ struct EffectNameMap_00a6ebd0 {
     iterator find(const EString& key);           // 0x007e2ea0
 };
 
+struct C_00454cb0_s00a6ebd0 { void FUN_00454cb0(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_008409b0(...);
 // @ 0x00a6ebd0
 int cEffectsParser::MapFindC(const char* s, int idx)
 {
-    const char* end = s + strlen(s);
-    EString& name = *(EString*)mName;
-    ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-    int off = idx << 5;
-    char* arr = (char*)m78;
-    EffectNameMap_00a6ebd0::iterator it = ((EffectNameMap_00a6ebd0*)(arr + off))->find(name);
-    if (it.mpNode != ((EffectNameMap_00a6ebd0*)(arr + off))->mpBucketArray[((EffectNameMap_00a6ebd0*)(arr + off))->mnBucketCount])
-        return it.mpNode->mValue;
-    return -1;
+    int v_l8[2];
+    int t1009 = (int)strlen((const char*)(int)s) + (int)s;
+    int t1010 = (int)this + 964;
+    ((BasicString*)((C_00454cb0_s00a6ebd0*)t1010))->assign((char const *)s, (char const *)t1009);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)t1010);
+    int t1020 = (int)idx * 32;
+    int t1021 = (int)m78 + t1020;
+    (((::HT_007e2ea0*)((int)((int)m78 + t1020)))->*reinterpret_cast<FindFn_007e2ea0>(&::HT_007e2ea0::find))(&v_l8, t1010);
+    int t1029 = (*(int*)&v_l8);
+    if (t1029 != *(int*)((char*)(((int)(*(int*)((char*)t1021 + 4)))) + (((int)(*(int*)((char*)t1021 + 8))))*4)) {
+        return (int)(((int)(*(int*)((char*)t1029 + 16))));
+    }
+    return (-1);
 }
 
 // @ 0x00a6ec40
@@ -1681,131 +1855,88 @@ void WriteSettings(IStream_s00f52df0* s, const Settings* o)
 cCloudDescription::~cCloudDescription()
 {
     FreeCounted(s254.mpBegin);
-    FreeCounted(v238.mpBegin);
-    FreeCounted(v214.mpBegin);
+    FreeCounted(mAttractor.mStrengthCurve.mpBegin);
+    FreeCounted(mWalk.mTurnOffsets.mpBegin);
     const FreeRangePtr_00a87300 fr = { FUN_00a87300 };
-    (s1a8.*fr.m)(s1a8.mpBegin, s1a8.mpEnd);
-    FreeCounted(s1a8.mpBegin);
-    FreeCounted(v194.mpBegin);
-    FreeCounted(s180.mpBegin);
-    FreeCounted(s164.mpBegin);
-    FreeCounted(vf0.mpBegin);
-    FreeCounted(d0.mpBegin);
-    FreeCounted(vb4.mpBegin);
-    FreeCounted(v9c.mpBegin);
-    FreeCounted(v84.mpBegin);
-    FreeCounted(v64.mpBegin);
+    (mSurfaces.*fr.m)(mSurfaces.mpBegin, mSurfaces.mpEnd);
+    FreeCounted(mSurfaces.mpBegin);
+    FreeCounted(mLoopBoxAlphaCurve.mpBegin);
+    FreeCounted(mLoopBoxColorCurve.mpBegin);
+    FreeCounted(mWiggles.mpBegin);
+    FreeCounted(mAlphaCurve.mpBegin);
+    FreeCounted(mColorCurve.mpBegin);
+    FreeCounted(mRotationCurve.mpBegin);
+    FreeCounted(mAspectCurve.mpBegin);
+    FreeCounted(mSizeCurve.mpBegin);
+    FreeCounted(mRateCurve.mpBegin);
     mVtbl = (void*)kRefCountBaseVtbl;
 }
 
 // @ 0x00f53590
 cCloudDescription::cCloudDescription()
+    : cDescriptionHeader(g_0148e910),
+      mFlags(0),
+      mLife(2.0f, 2.0f),
+      mPreroll(0.0f),
+      mEmitDelay(-1.0f, -1.0f),
+      mTrigger(-1.0f, -1.0f),
+      mDirectionMin(0.0f, 0.0f, 1.0f),
+      mDirectionMax(0.0f, 0.0f, 1.0f),
+      mSpeed(0.0f, 0.0f),
+      mVolumeMin(0.0f, 0.0f, 0.0f),
+      mVolumeMax(0.0f, 0.0f, 0.0f),
+      mRingThickness(-1.0f),
+      mLoopTime(1.0f),
+      mLoopMode(0),
+      mSpeedScale(0.0f),
+      mSizeVary(0.0f),
+      mAspectVary(0.0f),
+      mRotationVary(0.0f),
+      mRotationOffset(0.0f),
+      mColorVary(g_cloudDir),
+      mAlphaVary(0.0f),
+      b128(0),
+      mOverrideSet(0),
+      mTileX(1),
+      mTileY(1),
+      b12c(0),
+      mStart(0),
+      mCount(0),
+      mRandom(0),
+      mRateSpeed(0.0f),
+      mForce(g_cloudDir),
+      mWorldWind(0.0f),
+      mWorldGravity(0.0f),
+      mBombStrength(0.0f),
+      mBombOffset(g_cloudDir),
+      mDrag(0.0f),
+      f15c(0.0f),
+      mScrew(0.0f),
+      mBloomAlphaMin(0),
+      mBloomAlphaMax(0xff),
+      mBloomSizeMin(0),
+      mBloomSizeMax(0xff),
+      mBounce(1.0f),
+      mInterval(0.0f),
+      mStrength(0.0f),
+      mScout(0.0f),
+      mVertical(0.0f),
+      mKillHeight(-1.0e9f),
+      mDeath(0.0f),
+      mHeightRange(-10000.0f, 10000.0f),
+      mPinToMapID(0xffffffffffffffffULL),
+      mSurfaceID(0xffffffffffffffffULL),
+      mMapID(0xffffffffffffffffULL),
+      mAttractorPosition(g_cloudDir)
 {
-    mParser = 0;
-    mVtbl = (void*)0x148e910;
-    m08 = 0;
-
-    f0c = 2.0f;
-    f10 = 2.0f;
-    f14 = 0.0f;
-    f18 = -1.0f;
-    f1c = -1.0f;
-    f20 = -1.0f;
-    f24 = -1.0f;
-    f28 = 0.0f;
-    f2c = 0.0f;
-    f30 = 1.0f;
-    f34 = 0.0f;
-    f38 = 0.0f;
-    f3c = 1.0f;
-    f40 = 0.0f; f44 = 0.0f; f48 = 0.0f; f4c = 0.0f;
-    f50 = 0.0f; f54 = 0.0f; f58 = 0.0f; f5c = 0.0f;
-    f60 = -1.0f;
-
-    v64.mpBegin = 0; v64.mpEnd = 0; v64.mpCapacity = 0;
-    f78 = 1.0f;
-    w7c = 0;
-    f80 = 0.0f;
-    v84.mpBegin = 0; v84.mpEnd = 0; v84.mpCapacity = 0;
-    f98 = 0.0f;
-    v9c.mpBegin = 0; v9c.mpEnd = 0; v9c.mpCapacity = 0;
-    fb0 = 0.0f;
-    vb4.mpBegin = 0; vb4.mpEnd = 0; vb4.mpCapacity = 0;
-    fc8 = 0.0f;
-    fcc = 0.0f;
-    d0.mpBegin = 0; d0.mpEnd = 0; d0.mpCapacity = 0;
-
-    fe4 = kDefaultAxisX;
-    fe8 = kDefaultAxisY;
-    fec = kDefaultAxisZ;
-
-    vf0.mpBegin = 0; vf0.mpEnd = 0; vf0.mpCapacity = 0;
-    f104 = 0.0f;
-
-    a108 = -1;
-    a10c = -1;
-    b110 = 0; b111 = 0; b112 = 0; b113 = 0;
-    w114 = 0;
-    f118 = 0.0f;
-    a120 = -1;
-    a124 = -1;
-    b128 = 0; b129 = 0;
-    b12c = 0; b12d = 0; b12e = 0; b12f = 0;
-    f130[0] = 0.0f;
-    b12a = 1; b12b = 1;
-
-    f130[1] = kDefaultAxisX;
-    f130[2] = kDefaultAxisY;
-    f130[3] = kDefaultAxisZ;
-    f130[4] = 0.0f; f130[5] = 0.0f; f130[6] = 0.0f;
-    f130[7] = kDefaultAxisX;
-    f130[8] = kDefaultAxisY;
-    f130[9] = kDefaultAxisZ;
-    f130[10] = 0.0f; f130[11] = 0.0f; f130[12] = 0.0f;
-
-    s164.mpBegin = 0; s164.mpEnd = 0; s164.mpCapacity = 0;
-    b178 = 0; b17a = 0;
-    b179 = 0xff; b17b = 0xff;
-    s180.mpBegin = 0; s180.mpEnd = 0; s180.mpCapacity = 0;
-    v194.mpBegin = 0; v194.mpEnd = 0; v194.mpCapacity = 0;
-    s1a8.mpBegin = 0; s1a8.mpEnd = 0; s1a8.mpCapacity = 0;
-
-    f1bc[5] = -1.0e9f;
-    f1bc[0] = 1.0f;
-    f1bc[1] = 0.0f; f1bc[2] = 0.0f; f1bc[3] = 0.0f; f1bc[4] = 0.0f;
-    f1bc[6] = 0.0f;
-    f1bc[7] = -10000.0f;
-    f1bc[8] = 10000.0f;
-
-    a1e0[0] = -1; a1e0[1] = -1; a1e0[2] = -1;
-    a1e0[3] = -1; a1e0[4] = -1; a1e0[5] = -1;
-
-    a1f8[0] = 5.0f; a1f8[1] = 5.0f;
-    a1f8[2] = 0.0f; a1f8[3] = 0.0f;
-    a1f8[4] = 0.25f;
-    a1f8[5] = 0.0f; a1f8[6] = 0.0f;
-
-    v214.mpBegin = 0; v214.mpEnd = 0; v214.mpCapacity = 0;
-    b228 = 2;
-    f22c = kDefaultAxisX;
-    f230 = kDefaultAxisY;
-    f234 = kDefaultAxisZ;
-    v238.mpBegin = 0; v238.mpEnd = 0; v238.mpCapacity = 0;
-    f24c = 1.0f;
-    f250 = 0.0f;
-    s254.mpBegin = 0; s254.mpEnd = 0; s254.mpCapacity = 0;
-
-    Vector3 one;
-    one.x = 1.0f; one.y = 1.0f; one.z = 1.0f;
-    v64.push_back(30.0f);
-    d0.push_back(one);
-    vf0.push_back(1.0f);
-    v84.push_back(1.0f);
-    v9c.push_back(1.0f);
-    vb4.push_back(0.0f);
+    mRateCurve.push_back(30.0f);
+    mColorCurve.push_back(cSPVector3(1.0f, 1.0f, 1.0f));
+    mAlphaCurve.push_back(1.0f);
+    mSizeCurve.push_back(1.0f);
+    mAspectCurve.push_back(1.0f);
+    mRotationCurve.push_back(0.0f);
 }
 
-// A min/max pair written as one value (the delay and strength ranges at +0x200 and +0x208).
 struct FloatRange { float mMin, mMax; };
 static inline FloatRange MakeFloatRange(float v, float w)
 {
@@ -2220,26 +2351,52 @@ struct C_0083c780_s00f54ef0 { void FUN_0083c780(unsigned int, unsigned int); };
 struct C_0083c800_s00f54ef0 { void FUN_0083c800(); };
 struct C_00fd9450_s00f54ef0 { void FUN_00fd9450(unsigned int); };
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+// the cloud effect command keywords
+const char* kCloudColorCommandName = "color";  // 0x015b0af8
+const char* kCloudColourCommandName = "colour";  // 0x015b0afc
+const char* kCloudColor255CommandName = "color255";  // 0x015b0b00
+const char* kCloudColour255CommandName = "colour255";  // 0x015b0b04
+const char* kCloudAlphaCommandName = "alpha";  // 0x015b0b08
+const char* kCloudAlpha255CommandName = "alpha255";  // 0x015b0b0c
+const char* kCloudSizeCommandName = "size";  // 0x015b0b10
+const char* kCloudAspectCommandName = "aspect";  // 0x015b0b14
+const char* kCloudRotateCommandName = "rotate";  // 0x015b0b18
+const char* kCloudSourceCommandName = "source";  // 0x015b0b1c
+const char* kCloudEmitCommandName = "emit";  // 0x015b0b20
+const char* kCloudForceCommandName = "force";  // 0x015b0b24
+const char* kCloudWarpCommandName = "warp";  // 0x015b0b28
+const char* kCloudDirectedWalkCommandName = "directedWalk";  // 0x015b0b2c
+const char* kCloudRandomWalkCommandName = "randomWalk";  // 0x015b0b30
+const char* kCloudStretchCommandName = "stretch";  // 0x015b0b34
+const char* kCloudLifeCommandName = "life";  // 0x015b0b38
+const char* kCloudRateCommandName = "rate";  // 0x015b0b3c
+const char* kCloudInjectCommandName = "inject";  // 0x015b0b40
+const char* kCloudMaintainCommandName = "maintain";  // 0x015b0b44
+const char* kCloudTextureCommandName = "texture";  // 0x015b0b48
+const char* kCloudModelCommandName = "model";  // 0x015b0b4c
+const char* kCloudMaterialCommandName = "material";  // 0x015b0b50
+const char* kCloudFramesCommandName = "frames";  // 0x015b0b54
+const char* kCloudAlignCommandName = "align";  // 0x015b0b58
+const char* kCloudLoopBoxColorCommandName = "loopBoxColor";  // 0x015b0b5c
+const char* kCloudLoopBoxAlphaCommandName = "loopBoxAlpha";  // 0x015b0b60
+const char* kCloudLoopBoxColor255CommandName = "loopBoxColor255";  // 0x015b0b64
+const char* kCloudLoopBoxAlpha255CommandName = "loopBoxAlpha255";  // 0x015b0b68
+const char* kCloudSurfaceCommandName = "surface";  // 0x015b0b6c
+const char* kCloudMapEmitCommandName = "mapEmit";  // 0x015b0b70
+const char* kCloudMapEmitColorCommandName = "mapEmitColor";  // 0x015b0b74
+const char* kCloudMapEmitColourCommandName = "mapEmitColour";  // 0x015b0b78
+const char* kCloudMapCollideCommandName = "mapCollide";  // 0x015b0b7c
+const char* kCloudMapRepelCommandName = "mapRepel";  // 0x015b0b80
+const char* kCloudMapAdvectCommandName = "mapAdvect";  // 0x015b0b84
+const char* kCloudMapForceCommandName = "mapForce";  // 0x015b0b88
+const char* kCloudPhysicsCommandName = "physics";  // 0x015b0b8c
 extern "C" unsigned char
     g_0148e938[], g_0148e950[], g_0148e968[], g_0148e980[], g_0148e998[], g_0148e9b0[],
     g_0148e9d4[], g_0148e9ec[], g_0148ea04[], g_0148ea1c[], g_0148ea34[], g_0148ea4c[],
     g_0148ea64[], g_0148ea7c[], g_0148ea94[], g_0148eaac[], g_0148eac4[], g_0148eadc[],
     g_0148eaf4[], g_0148eb0c[], g_0148eb24[], g_0148eb3c[], g_0148eb54[], g_0148eb6c[],
     g_0148eb84[], g_0148eb9c[], g_0148ebb4[], g_0148ebcc[], g_0148ebe4[], g_0148ebfc[],
-    g_0148ec14[], g_0148ec2c[], g_0148ec44[], g_0148ec5c[], g_0148ec78[], g_0148ec90[],
-    g_0148ecac[], g_0148eccc[], g_0148ece8[], g_0148ed00[], g_0148ed18[], g_0148ed38[],
-    g_0148ed54[], g_0148ed74[], g_0148ed90[], g_0148edac[], g_0148edc4[], g_0148eddc[],
-    g_0148edf4[], g_0148ee0c[], g_0148ee24[], g_0148ee3c[], g_0148ee50[], g_0148ee64[],
-    g_0148ee7c[], g_0148ee98[], g_0148eeb4[], g_0148eec8[], g_0148eee0[], g_0148eef4[],
-    g_0148ef0c[], g_0148ef24[], g_0148ef3c[], g_0148ef50[], g_0148ef68[], g_0148ef80[],
-    g_0148ef9c[], g_0148efb4[], g_0148efcc[],
-    g_015b0af8[], g_015b0afc[], g_015b0b00[], g_015b0b04[], g_015b0b08[], g_015b0b0c[],
-    g_015b0b10[], g_015b0b14[], g_015b0b18[], g_015b0b1c[], g_015b0b20[], g_015b0b24[],
-    g_015b0b28[], g_015b0b2c[], g_015b0b30[], g_015b0b34[], g_015b0b38[], g_015b0b3c[],
-    g_015b0b40[], g_015b0b44[], g_015b0b48[], g_015b0b4c[], g_015b0b50[], g_015b0b54[],
-    g_015b0b58[], g_015b0b5c[], g_015b0b60[], g_015b0b64[], g_015b0b68[], g_015b0b6c[],
-    g_015b0b70[], g_015b0b74[], g_015b0b78[], g_015b0b7c[], g_015b0b80[], g_015b0b84[],
-    g_015b0b88[], g_015b0b8c[];
+    g_0148ec14[];
 #define il2c_vc0 Vc_s00f54ef0
 #define il2c_vc1 Vc_s00f54ef0
 #define il2c_vc2 Vc_s00f54ef0
@@ -2502,7 +2659,7 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     ((C_00fd9450*)(t1012))->FUN_00fd9450((unsigned int)(t1011));
     t1016 = (int)(*(int*)((char*)(t1002) + 48));
     *(int*)((char*)(t1002) + 680) = (int)(t1016);
-    t1019 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148efcc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1019 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColor", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1020 = (int)(t1019);
     if (t1020 != (int)0) {
         t1021 = (int)(t1020);
@@ -2511,10 +2668,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1020 = (int)((int)0);
     }
-    t1025 = (int)((int)(*(int*)g_015b0af8));
+    t1025 = (int)((int)kCloudColorCommandName);
     t1028 = (int)(t1002);
     ((il2c_vc0*)(t1028))->s6((int)(t1025), (int)(t1020));
-    t1034 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148efb4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1034 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColor255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1035 = (int)(t1034);
     if (t1035 != (int)0) {
         t1036 = (int)(t1035);
@@ -2523,10 +2680,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1035 = (int)((int)0);
     }
-    t1040 = (int)((int)(*(int*)g_015b0b00));
+    t1040 = (int)((int)kCloudColor255CommandName);
     t1043 = (int)(t1002);
     ((il2c_vc1*)(t1043))->s6((int)(t1040), (int)(t1035));
-    t1049 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef9c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1049 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColour", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1050 = (int)(t1049);
     if (t1050 != (int)0) {
         t1051 = (int)(t1050);
@@ -2535,10 +2692,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1050 = (int)((int)0);
     }
-    t1055 = (int)((int)(*(int*)g_015b0afc));
+    t1055 = (int)((int)kCloudColourCommandName);
     t1058 = (int)(t1002);
     ((il2c_vc2*)(t1058))->s6((int)(t1055), (int)(t1050));
-    t1064 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef80)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1064 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColour255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1065 = (int)(t1064);
     if (t1065 != (int)0) {
         t1066 = (int)(t1065);
@@ -2547,10 +2704,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1065 = (int)((int)0);
     }
-    t1070 = (int)((int)(*(int*)g_015b0b04));
+    t1070 = (int)((int)kCloudColour255CommandName);
     t1073 = (int)(t1002);
     ((il2c_vc3*)(t1073))->s6((int)(t1070), (int)(t1065));
-    t1079 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef68)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1079 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudAlpha", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1080 = (int)(t1079);
     if (t1080 != (int)0) {
         t1081 = (int)(t1080);
@@ -2559,10 +2716,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1080 = (int)((int)0);
     }
-    t1085 = (int)((int)(*(int*)g_015b0b08));
+    t1085 = (int)((int)kCloudAlphaCommandName);
     t1088 = (int)(t1002);
     ((il2c_vc4*)(t1088))->s6((int)(t1085), (int)(t1080));
-    t1094 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef50)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1094 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudAlpha255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1095 = (int)(t1094);
     if (t1095 != (int)0) {
         t1096 = (int)(t1095);
@@ -2571,10 +2728,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1095 = (int)((int)0);
     }
-    t1100 = (int)((int)(*(int*)g_015b0b0c));
+    t1100 = (int)((int)kCloudAlpha255CommandName);
     t1103 = (int)(t1002);
     ((il2c_vc5*)(t1103))->s6((int)(t1100), (int)(t1095));
-    t1109 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef3c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1109 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudSize", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1110 = (int)(t1109);
     if (t1110 != (int)0) {
         t1111 = (int)(t1110);
@@ -2583,10 +2740,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1110 = (int)((int)0);
     }
-    t1115 = (int)((int)(*(int*)g_015b0b10));
+    t1115 = (int)((int)kCloudSizeCommandName);
     t1118 = (int)(t1002);
     ((il2c_vc6*)(t1118))->s6((int)(t1115), (int)(t1110));
-    t1124 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef24)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1124 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudAspect", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1125 = (int)(t1124);
     if (t1125 != (int)0) {
         t1126 = (int)(t1125);
@@ -2595,10 +2752,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1125 = (int)((int)0);
     }
-    t1130 = (int)((int)(*(int*)g_015b0b14));
+    t1130 = (int)((int)kCloudAspectCommandName);
     t1133 = (int)(t1002);
     ((il2c_vc7*)(t1133))->s6((int)(t1130), (int)(t1125));
-    t1139 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef0c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1139 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudRotate", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1140 = (int)(t1139);
     if (t1140 != (int)0) {
         t1141 = (int)(t1140);
@@ -2607,10 +2764,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1140 = (int)((int)0);
     }
-    t1145 = (int)((int)(*(int*)g_015b0b18));
+    t1145 = (int)((int)kCloudRotateCommandName);
     t1148 = (int)(t1002);
     ((il2c_vc8*)(t1148))->s6((int)(t1145), (int)(t1140));
-    t1154 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eef4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1154 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudSource", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1155 = (int)(t1154);
     if (t1155 != (int)0) {
         t1156 = (int)(t1155);
@@ -2619,10 +2776,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1155 = (int)((int)0);
     }
-    t1160 = (int)((int)(*(int*)g_015b0b1c));
+    t1160 = (int)((int)kCloudSourceCommandName);
     t1163 = (int)(t1002);
     ((il2c_vc9*)(t1163))->s6((int)(t1160), (int)(t1155));
-    t1169 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eee0)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1169 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudEmit", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1170 = (int)(t1169);
     if (t1170 != (int)0) {
         t1171 = (int)(t1170);
@@ -2631,10 +2788,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1170 = (int)((int)0);
     }
-    t1175 = (int)((int)(*(int*)g_015b0b20));
+    t1175 = (int)((int)kCloudEmitCommandName);
     t1178 = (int)(t1002);
     ((il2c_vc10*)(t1178))->s6((int)(t1175), (int)(t1170));
-    t1184 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eec8)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1184 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudForce", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1185 = (int)(t1184);
     if (t1185 != (int)0) {
         t1186 = (int)(t1185);
@@ -2643,10 +2800,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1185 = (int)((int)0);
     }
-    t1190 = (int)((int)(*(int*)g_015b0b24));
+    t1190 = (int)((int)kCloudForceCommandName);
     t1193 = (int)(t1002);
     ((il2c_vc11*)(t1193))->s6((int)(t1190), (int)(t1185));
-    t1199 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eeb4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1199 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudWarp", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1200 = (int)(t1199);
     if (t1200 != (int)0) {
         t1201 = (int)(t1200);
@@ -2655,10 +2812,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1200 = (int)((int)0);
     }
-    t1205 = (int)((int)(*(int*)g_015b0b28));
+    t1205 = (int)((int)kCloudWarpCommandName);
     t1208 = (int)(t1002);
     ((il2c_vc12*)(t1208))->s6((int)(t1205), (int)(t1200));
-    t1214 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee98)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1214 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudDirectedWalk", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1215 = (int)(t1214);
     if (t1215 != (int)0) {
         t1216 = (int)(t1215);
@@ -2667,10 +2824,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1215 = (int)((int)0);
     }
-    t1220 = (int)((int)(*(int*)g_015b0b2c));
+    t1220 = (int)((int)kCloudDirectedWalkCommandName);
     t1223 = (int)(t1002);
     ((il2c_vc13*)(t1223))->s6((int)(t1220), (int)(t1215));
-    t1229 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee7c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1229 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudRandomWalk", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1230 = (int)(t1229);
     if (t1230 != (int)0) {
         t1231 = (int)(t1230);
@@ -2679,10 +2836,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1230 = (int)((int)0);
     }
-    t1235 = (int)((int)(*(int*)g_015b0b30));
+    t1235 = (int)((int)kCloudRandomWalkCommandName);
     t1238 = (int)(t1002);
     ((il2c_vc14*)(t1238))->s6((int)(t1235), (int)(t1230));
-    t1244 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee64)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1244 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudStretch", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1245 = (int)(t1244);
     if (t1245 != (int)0) {
         t1246 = (int)(t1245);
@@ -2691,10 +2848,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1245 = (int)((int)0);
     }
-    t1250 = (int)((int)(*(int*)g_015b0b34));
+    t1250 = (int)((int)kCloudStretchCommandName);
     t1253 = (int)(t1002);
     ((il2c_vc15*)(t1253))->s6((int)(t1250), (int)(t1245));
-    t1259 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee50)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1259 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLife", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1260 = (int)(t1259);
     if (t1260 != (int)0) {
         t1261 = (int)(t1260);
@@ -2703,10 +2860,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1260 = (int)((int)0);
     }
-    t1265 = (int)((int)(*(int*)g_015b0b38));
+    t1265 = (int)((int)kCloudLifeCommandName);
     t1268 = (int)(t1002);
     ((il2c_vc16*)(t1268))->s6((int)(t1265), (int)(t1260));
-    t1274 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee3c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1274 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudRate", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1275 = (int)(t1274);
     if (t1275 != (int)0) {
         t1276 = (int)(t1275);
@@ -2715,10 +2872,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1275 = (int)((int)0);
     }
-    t1280 = (int)((int)(*(int*)g_015b0b3c));
+    t1280 = (int)((int)kCloudRateCommandName);
     t1283 = (int)(t1002);
     ((il2c_vc17*)(t1283))->s6((int)(t1280), (int)(t1275));
-    t1289 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee24)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1289 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudInject", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1290 = (int)(t1289);
     if (t1290 != (int)0) {
         t1291 = (int)(t1290);
@@ -2727,10 +2884,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1290 = (int)((int)0);
     }
-    t1295 = (int)((int)(*(int*)g_015b0b40));
+    t1295 = (int)((int)kCloudInjectCommandName);
     t1298 = (int)(t1002);
     ((il2c_vc18*)(t1298))->s6((int)(t1295), (int)(t1290));
-    t1304 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee0c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1304 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMaintain", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1305 = (int)(t1304);
     if (t1305 != (int)0) {
         t1306 = (int)(t1305);
@@ -2739,10 +2896,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1305 = (int)((int)0);
     }
-    t1310 = (int)((int)(*(int*)g_015b0b44));
+    t1310 = (int)((int)kCloudMaintainCommandName);
     t1313 = (int)(t1002);
     ((il2c_vc19*)(t1313))->s6((int)(t1310), (int)(t1305));
-    t1319 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edf4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1319 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMaterial", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1320 = (int)(t1319);
     if (t1320 != (int)0) {
         t1321 = (int)(t1320);
@@ -2751,10 +2908,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1320 = (int)((int)0);
     }
-    t1325 = (int)((int)(*(int*)g_015b0b50));
+    t1325 = (int)((int)kCloudMaterialCommandName);
     t1328 = (int)(t1002);
     ((il2c_vc20*)(t1328))->s6((int)(t1325), (int)(t1320));
-    t1334 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eddc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1334 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudTexture", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1335 = (int)(t1334);
     if (t1335 != (int)0) {
         t1336 = (int)(t1335);
@@ -2763,10 +2920,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1335 = (int)((int)0);
     }
-    t1340 = (int)((int)(*(int*)g_015b0b48));
+    t1340 = (int)((int)kCloudTextureCommandName);
     t1343 = (int)(t1002);
     ((il2c_vc21*)(t1343))->s6((int)(t1340), (int)(t1335));
-    t1349 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edc4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1349 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudModel", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1350 = (int)(t1349);
     if (t1350 != (int)0) {
         t1351 = (int)(t1350);
@@ -2775,10 +2932,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1350 = (int)((int)0);
     }
-    t1355 = (int)((int)(*(int*)g_015b0b4c));
+    t1355 = (int)((int)kCloudModelCommandName);
     t1358 = (int)(t1002);
     ((il2c_vc22*)(t1358))->s6((int)(t1355), (int)(t1350));
-    t1364 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edac)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1364 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudFrames", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1365 = (int)(t1364);
     if (t1365 != (int)0) {
         t1366 = (int)(t1365);
@@ -2787,10 +2944,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1365 = (int)((int)0);
     }
-    t1370 = (int)((int)(*(int*)g_015b0b54));
+    t1370 = (int)((int)kCloudFramesCommandName);
     t1373 = (int)(t1002);
     ((il2c_vc23*)(t1373))->s6((int)(t1370), (int)(t1365));
-    t1379 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed90)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1379 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudAlignment", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1380 = (int)(t1379);
     if (t1380 != (int)0) {
         t1381 = (int)(t1380);
@@ -2799,10 +2956,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1380 = (int)((int)0);
     }
-    t1385 = (int)((int)(*(int*)g_015b0b58));
+    t1385 = (int)((int)kCloudAlignCommandName);
     t1388 = (int)(t1002);
     ((il2c_vc24*)(t1388))->s6((int)(t1385), (int)(t1380));
-    t1394 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed74)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1394 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLoopBoxColor", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1395 = (int)(t1394);
     if (t1395 != (int)0) {
         t1396 = (int)(t1395);
@@ -2811,10 +2968,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1395 = (int)((int)0);
     }
-    t1400 = (int)((int)(*(int*)g_015b0b5c));
+    t1400 = (int)((int)kCloudLoopBoxColorCommandName);
     t1403 = (int)(t1002);
     ((il2c_vc25*)(t1403))->s6((int)(t1400), (int)(t1395));
-    t1409 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed54)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1409 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLoopBoxColor255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1410 = (int)(t1409);
     if (t1410 != (int)0) {
         t1411 = (int)(t1410);
@@ -2823,10 +2980,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1410 = (int)((int)0);
     }
-    t1415 = (int)((int)(*(int*)g_015b0b64));
+    t1415 = (int)((int)kCloudLoopBoxColor255CommandName);
     t1418 = (int)(t1002);
     ((il2c_vc26*)(t1418))->s6((int)(t1415), (int)(t1410));
-    t1424 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed38)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1424 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLoopBoxAlpha", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1425 = (int)(t1424);
     if (t1425 != (int)0) {
         t1426 = (int)(t1425);
@@ -2835,10 +2992,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1425 = (int)((int)0);
     }
-    t1430 = (int)((int)(*(int*)g_015b0b60));
+    t1430 = (int)((int)kCloudLoopBoxAlphaCommandName);
     t1433 = (int)(t1002);
     ((il2c_vc27*)(t1433))->s6((int)(t1430), (int)(t1425));
-    t1439 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed18)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1439 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLoopBoxAlpha255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1440 = (int)(t1439);
     if (t1440 != (int)0) {
         t1441 = (int)(t1440);
@@ -2847,10 +3004,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1440 = (int)((int)0);
     }
-    t1445 = (int)((int)(*(int*)g_015b0b68));
+    t1445 = (int)((int)kCloudLoopBoxAlpha255CommandName);
     t1448 = (int)(t1002);
     ((il2c_vc28*)(t1448))->s6((int)(t1445), (int)(t1440));
-    t1454 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed00)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1454 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudSurface", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1455 = (int)(t1454);
     if (t1455 != (int)0) {
         t1456 = (int)(t1455);
@@ -2859,10 +3016,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1455 = (int)((int)0);
     }
-    t1460 = (int)((int)(*(int*)g_015b0b6c));
+    t1460 = (int)((int)kCloudSurfaceCommandName);
     t1463 = (int)(t1002);
     ((il2c_vc29*)(t1463))->s6((int)(t1460), (int)(t1455));
-    t1469 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ece8)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1469 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapEmit", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1470 = (int)(t1469);
     if (t1470 != (int)0) {
         t1471 = (int)(t1470);
@@ -2871,10 +3028,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1470 = (int)((int)0);
     }
-    t1475 = (int)((int)(*(int*)g_015b0b70));
+    t1475 = (int)((int)kCloudMapEmitCommandName);
     t1478 = (int)(t1002);
     ((il2c_vc30*)(t1478))->s6((int)(t1475), (int)(t1470));
-    t1484 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eccc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1484 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapEmitColor", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1485 = (int)(t1484);
     if (t1485 != (int)0) {
         t1486 = (int)(t1485);
@@ -2883,10 +3040,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1485 = (int)((int)0);
     }
-    t1490 = (int)((int)(*(int*)g_015b0b74));
+    t1490 = (int)((int)kCloudMapEmitColorCommandName);
     t1493 = (int)(t1002);
     ((il2c_vc31*)(t1493))->s6((int)(t1490), (int)(t1485));
-    t1499 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ecac)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1499 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapEmitColour", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1500 = (int)(t1499);
     if (t1500 != (int)0) {
         t1501 = (int)(t1500);
@@ -2895,10 +3052,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1500 = (int)((int)0);
     }
-    t1505 = (int)((int)(*(int*)g_015b0b78));
+    t1505 = (int)((int)kCloudMapEmitColourCommandName);
     t1508 = (int)(t1002);
     ((il2c_vc32*)(t1508))->s6((int)(t1505), (int)(t1500));
-    t1514 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec90)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1514 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapCollide", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1515 = (int)(t1514);
     if (t1515 != (int)0) {
         t1516 = (int)(t1515);
@@ -2907,10 +3064,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1515 = (int)((int)0);
     }
-    t1520 = (int)((int)(*(int*)g_015b0b7c));
+    t1520 = (int)((int)kCloudMapCollideCommandName);
     t1523 = (int)(t1002);
     ((il2c_vc33*)(t1523))->s6((int)(t1520), (int)(t1515));
-    t1529 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec78)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1529 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapRepel", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1530 = (int)(t1529);
     if (t1530 != (int)0) {
         t1531 = (int)(t1530);
@@ -2919,10 +3076,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1530 = (int)((int)0);
     }
-    t1535 = (int)((int)(*(int*)g_015b0b80));
+    t1535 = (int)((int)kCloudMapRepelCommandName);
     t1538 = (int)(t1002);
     ((il2c_vc34*)(t1538))->s6((int)(t1535), (int)(t1530));
-    t1544 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec5c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1544 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapAdvect", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1545 = (int)(t1544);
     if (t1545 != (int)0) {
         t1546 = (int)(t1545);
@@ -2931,10 +3088,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1545 = (int)((int)0);
     }
-    t1550 = (int)((int)(*(int*)g_015b0b84));
+    t1550 = (int)((int)kCloudMapAdvectCommandName);
     t1553 = (int)(t1002);
     ((il2c_vc35*)(t1553))->s6((int)(t1550), (int)(t1545));
-    t1559 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec44)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1559 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapForce", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1560 = (int)(t1559);
     if (t1560 != (int)0) {
         t1561 = (int)(t1560);
@@ -2943,10 +3100,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1560 = (int)((int)0);
     }
-    t1565 = (int)((int)(*(int*)g_015b0b88));
+    t1565 = (int)((int)kCloudMapForceCommandName);
     t1568 = (int)(t1002);
     ((il2c_vc36*)(t1568))->s6((int)(t1565), (int)(t1560));
-    t1574 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec2c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1574 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudPhysics", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1575 = (int)(t1574);
     if (t1575 != (int)0) {
         t1576 = (int)(t1575);
@@ -2955,7 +3112,7 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1575 = (int)((int)0);
     }
-    t1580 = (int)((int)(*(int*)g_015b0b8c));
+    t1580 = (int)((int)kCloudPhysicsCommandName);
     t1583 = (int)(t1002);
     ((il2c_vc37*)(t1583))->s6((int)(t1580), (int)(t1575));
     t1587 = (int)(t1002 + (int)660);
@@ -3038,11 +3195,11 @@ void cCloudEffect::Update(char flag)
 {
     if (flag == 0) {
         if (mFlag2c0 != 0)
-            ((FlagSet32*)&mCmd.m08)->set(31);
+            ((FlagSet32*)&mCmd.mFlags)->set(31);
         if (mCmd.b128 == 0) {
             if (mFlag2c0 != 0)
                 mCmd.b128 = 2;
-            else if ((*(FlagSet32*)&mCmd.m08 & *(FlagSet32*)&DAT_015b0bfc).any())
+            else if ((*(FlagSet32*)&mCmd.mFlags & *(FlagSet32*)&DAT_015b0bfc).any())
                 mCmd.b128 = 1;
         }
         cCloudEffectCommand_s00f57410* p = (cCloudEffectCommand_s00f57410*)operator new[](0x268, "Swarm", 0, 0, 0, 0);
@@ -3067,44 +3224,78 @@ void SWARM_CloudAddCommands(Registrar* p1, Registrar* p2)
     p1->AddGroup(kCloudCommandName, grp);
 }
 
+static inline void CopyVector(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+
 // The byte-exact version is the lifted FUN_00f57590 thunk added below.
 cCloudDescription& cCloudDescription::operator=(const cCloudDescription& src)
 {
-    m08 = src.m08;
-    f0c = src.f0c; f10 = src.f10; f14 = src.f14; f18 = src.f18;
-    f1c = src.f1c; f20 = src.f20; f24 = src.f24;
-    f28 = src.f28; f2c = src.f2c; f30 = src.f30;
-    f34 = src.f34; f38 = src.f38; f3c = src.f3c;
-    f40 = src.f40; f44 = src.f44; f48 = src.f48; f4c = src.f4c;
-    f50 = src.f50; f54 = src.f54; f58 = src.f58; f5c = src.f5c;
-    f60 = src.f60;
-    v64 = src.v64;
-    f78 = src.f78; w7c = src.w7c; f80 = src.f80;
-    v84 = src.v84; f98 = src.f98; v9c = src.v9c;
-    fb0 = src.fb0; vb4 = src.vb4; fc8 = src.fc8; fcc = src.fcc;
-    d0.AssignFrom(src.d0);
-    fe4 = src.fe4; fe8 = src.fe8; fec = src.fec;
-    vf0 = src.vf0; f104 = src.f104;
-    a108 = src.a108; a10c = src.a10c;
-    b110 = src.b110; b111 = src.b111; b112 = src.b112; b113 = src.b113;
-    w114 = src.w114; f118 = src.f118;
-    a120 = src.a120; a124 = src.a124;
-    b128 = src.b128; b129 = src.b129; b12a = src.b12a; b12b = src.b12b;
-    b12c = src.b12c; b12d = src.b12d; b12e = src.b12e; b12f = src.b12f;
-    for (int i = 0; i < 13; ++i) f130[i] = src.f130[i];
-    s164.AssignFromB(src.s164);
-    b178 = src.b178; b179 = src.b179; b17a = src.b17a; b17b = src.b17b;
-    s180.AssignFromA(src.s180);
-    v194 = src.v194;
-    s1a8.AssignFromC(src.s1a8);
-    for (int i = 0; i < 9; ++i) f1bc[i] = src.f1bc[i];
-    for (int i = 0; i < 6; ++i) a1e0[i] = src.a1e0[i];
-    for (int i = 0; i < 7; ++i) a1f8[i] = src.a1f8[i];
-    v214 = src.v214;
-    b228 = src.b228;
-    f22c = src.f22c; f230 = src.f230; f234 = src.f234;
-    v238 = src.v238;
-    f24c = src.f24c; f250 = src.f250;
+    mFlags = src.mFlags;
+    mLife = src.mLife;
+    mPreroll = src.mPreroll;
+    mEmitDelay = src.mEmitDelay;
+    mTrigger = src.mTrigger;
+    CopyVector(mDirectionMin, src.mDirectionMin);
+    CopyVector(mDirectionMax, src.mDirectionMax);
+    mSpeed = src.mSpeed;
+    CopyVector(mVolumeMin, src.mVolumeMin);
+    CopyVector(mVolumeMax, src.mVolumeMax);
+    mRingThickness = src.mRingThickness;
+    mRateCurve = src.mRateCurve;
+    mLoopTime = src.mLoopTime;
+    mLoopMode = src.mLoopMode;
+    mSpeedScale = src.mSpeedScale;
+    mSizeCurve = src.mSizeCurve;
+    mSizeVary = src.mSizeVary;
+    mAspectCurve = src.mAspectCurve;
+    mAspectVary = src.mAspectVary;
+    mRotationCurve = src.mRotationCurve;
+    mRotationVary = src.mRotationVary;
+    mRotationOffset = src.mRotationOffset;
+    mColorCurve.AssignFrom(src.mColorCurve);
+    CopyVector(mColorVary, src.mColorVary);
+    mAlphaCurve = src.mAlphaCurve;
+    mAlphaVary = src.mAlphaVary;
+    mDrawInfo = src.mDrawInfo;
+    b128 = src.b128;
+    mOverrideSet = src.mOverrideSet;
+    mTileX = src.mTileX;
+    mTileY = src.mTileY;
+    b12c = src.b12c;
+    mStart = src.mStart;
+    mCount = src.mCount;
+    mRandom = src.mRandom;
+    mRateSpeed = src.mRateSpeed;
+    CopyVector(mForce, src.mForce);
+    mWorldWind = src.mWorldWind;
+    mWorldGravity = src.mWorldGravity;
+    mBombStrength = src.mBombStrength;
+    CopyVector(mBombOffset, src.mBombOffset);
+    mDrag = src.mDrag;
+    f15c = src.f15c;
+    mScrew = src.mScrew;
+    mWiggles.AssignFromB(src.mWiggles);
+    mBloomAlphaMin = src.mBloomAlphaMin;
+    mBloomAlphaMax = src.mBloomAlphaMax;
+    mBloomSizeMin = src.mBloomSizeMin;
+    mBloomSizeMax = src.mBloomSizeMax;
+    mBloomReverse = src.mBloomReverse;
+    mLoopBoxColorCurve.AssignFromA(src.mLoopBoxColorCurve);
+    mLoopBoxAlphaCurve = src.mLoopBoxAlphaCurve;
+    mSurfaces.AssignFromC(src.mSurfaces);
+    mBounce = src.mBounce;
+    mInterval = src.mInterval;
+    mStrength = src.mStrength;
+    mScout = src.mScout;
+    mVertical = src.mVertical;
+    mKillHeight = src.mKillHeight;
+    mDeath = src.mDeath;
+    mHeightRange = src.mHeightRange;
+    mPinToMapID = src.mPinToMapID;
+    mSurfaceID = src.mSurfaceID;
+    mMapID = src.mMapID;
+    mWalk = src.mWalk;
+    CopyVector(mAttractorPosition, src.mAttractorPosition);
+    mAttractor = src.mAttractor;
     s254.AssignFromD(src.s254);
     return *this;
 }
@@ -3414,14 +3605,14 @@ void ColorCommand::Execute(Arguments& args)
 }
 
 #pragma float_control(precise, off, push)
-static inline void AddForce(Vec3& total, const Vec3& force)
+static inline void AddForce(Mig559e0::Vec3& total, const Mig559e0::Vec3& force)
 {
     total.x += force.x;
     total.y += force.y;
     total.z += force.z;
 }
 
-static inline void NormalizeDirection(Vec3& out, const Vec3& v)
+static inline void NormalizeDirection(Mig559e0::Vec3& out, const Mig559e0::Vec3& v)
 {
     const float length = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f);
     const float inv = 1.0f / length;
@@ -3435,13 +3626,13 @@ void ForceCommand::Execute(Arguments& args)
 {
     args.MainArguments(0);
     if (((EA::ArgScript::cArguments*)&args)->HasFlag("reset"))
-        mState->mGravity = *(Vec3*)&g_cloudDir;
+        mState->mGravity = *(Mig559e0::Vec3*)&g_cloudDir;
 
     const char** opt = args.OptionArguments("gravity", 1);
     if (opt)
     {
         const float gravity = mParser->GetFloat(opt[0]);
-        Vec3 g;
+        Mig559e0::Vec3 g;
         g.x = 0.0f;
         g.y = 0.0f;
         g.z = -gravity;
@@ -3451,7 +3642,7 @@ void ForceCommand::Execute(Arguments& args)
     int count;
     opt = args.OptionArguments("wind", &count, 1, 0x7fffffff);
     if (opt) {
-        Vec3 wind;
+        Mig559e0::Vec3 wind;
         NormalizeDirection(wind, mParser->GetVector(opt[0]));
         if (count > 1) {
             float s = mParser->GetFloat(opt[1]);
@@ -3525,7 +3716,7 @@ void WarpCommand::Execute(Arguments& args)
     {
         const char** opt = args.OptionArguments("wiggle", 4);
         if (opt) {
-            Vec3 direction;
+            Mig559e0::Vec3 direction;
             direction.x = 0.0f; direction.y = 0.0f; direction.z = mParser->GetFloat(opt[0]);
             key.mDirection = direction;
             key.mRate = mParser->GetFloat(opt[1]);
@@ -3551,7 +3742,7 @@ void WarpCommand::Execute(Arguments& args)
             key.mRate = mParser->GetFloat(opt[0]);
             key.mOffset = mParser->GetVector(opt[1]);
             if (count > 2) key.mDirection = mParser->GetVector(opt[2]);
-            else key.mDirection = *(Vec3*)&g_cloudDir;
+            else key.mDirection = *(Mig559e0::Vec3*)&g_cloudDir;
             mState->mWiggle.push_back(*(const WiggleKey*)&key);
         }
     }
@@ -3700,11 +3891,11 @@ struct CloudState {
 };
 
 struct SubD0 { uint32_t w[5]; void AssignFrom(const SubD0& src); };  // 0x006f50f0
-struct Sub164 { uint32_t w[5]; void AssignFrom(const Sub164& src); }; // 0x00a9a310
+struct Sub164 { uint32_t w[5]; void AssignFrom(const Sub164& src) { ((RecVec*)this)->reserveFill((const RecVec*)&src); } }; // 0x00a9a310
 struct Sub180 { uint32_t w[5]; void AssignFrom(const Sub180& src); }; // 0x006f50f0
-struct Sub1a8 { uint32_t w[5]; void AssignFrom(const Sub1a8& src); }; // 0x00a87920
+struct Sub1a8 { uint32_t w[5]; void AssignFrom(const Sub1a8& src) { ((VecAssigner*)this)->Assign((ElemVec*)&src); } }; // 0x00a87920
 struct Sub1f8 { uint32_t w[13]; void AssignFrom(const Sub1f8& src); }; // 0x00a9a7f0
-struct Sub254 { uint32_t w[5]; void AssignFrom(const Sub254& src); }; // 0x00a9a370
+struct Sub254 { uint32_t w[5]; void AssignFrom(const Sub254& src) { ((RecVec*)this)->reserveFill2((const RecVec*)&src); } }; // 0x00a9a370
 struct Blob20 { uint32_t w[8]; };
 
 struct CloudEffectCommand {
@@ -3823,53 +4014,122 @@ void DelayCommand::Execute(Arguments569e0& args)
     }
 }
 
+namespace Mig569e0 {
+template <class P> struct CopyIt_f56 { P mIterator; explicit CopyIt_f56(P p) : mIterator(p) {} };
+// eastl::uninitialized_copy_ptr of trivial elements: the range goes by value as iterators, memcpy's result gives the end.
+static inline CopyIt_f56<float*> UninitializedCopy_f56(CopyIt_f56<const float*> first, CopyIt_f56<const float*> last, CopyIt_f56<float*> dest)
+{
+    size_t bytes = (size_t)((const char*)last.mIterator - (const char*)first.mIterator);
+    return CopyIt_f56<float*>((float*)memcpy(dest.mIterator, first.mIterator, bytes) + (last.mIterator - first.mIterator));
+}
+static inline void CopyVec_f56(SimpleVector<float>& d, const SimpleVector<float>& s)
+{
+    d.AllocateCopy((int)s.size(), s.mAllocator);
+    d.mpEnd = UninitializedCopy_f56(CopyIt_f56<const float*>(s.mpBegin), CopyIt_f56<const float*>(s.mpEnd),
+                                    CopyIt_f56<float*>(d.mpBegin)).mIterator;
+}
+// A vector and the two floats after it, copied as one member (retail addresses all three from the member's start).
+struct VecAndFloats_f56 {
+    SimpleVector<float> mVec;
+    float mFloat14, mFloat18;
+    void CopyFrom(const VecAndFloats_f56& src)
+    {
+        CopyVec_f56(mVec, src.mVec);
+        mFloat14 = src.mFloat14;
+        mFloat18 = src.mFloat18;
+    }
+};
+}
+
 // @ 0x00f56cc0
 CloudEffectCommand::CloudEffectCommand(const CloudEffectCommand& src)
 {
-    mVtbl = (void*)g_0148e910;
     mParser = 0;
+    mVtbl = (void*)g_0148e910;
     mFlags08 = src.mFlags08;
-    for (int i = 0; i < 22; ++i) mFloats[i] = src.mFloats[i];
-    v64.AllocateCopy((int)src.v64.size(), src.v64.mAllocator);
-    void* p = memcpy(v64.mpBegin, src.v64.mpBegin, (uint32_t)((char*)src.v64.mpEnd - (char*)src.v64.mpBegin));
-    v64.mpEnd = (float*)p + src.v64.size();
+    mFloats[0] = src.mFloats[0];
+    mFloats[1] = src.mFloats[1];
+    mFloats[2] = src.mFloats[2];
+    mFloats[3] = src.mFloats[3];
+    mFloats[4] = src.mFloats[4];
+    mFloats[5] = src.mFloats[5];
+    mFloats[6] = src.mFloats[6];
+    mFloats[7] = src.mFloats[7];
+    mFloats[8] = src.mFloats[8];
+    mFloats[9] = src.mFloats[9];
+    mFloats[10] = src.mFloats[10];
+    mFloats[11] = src.mFloats[11];
+    mFloats[12] = src.mFloats[12];
+    mFloats[13] = src.mFloats[13];
+    mFloats[14] = src.mFloats[14];
+    mFloats[15] = src.mFloats[15];
+    mFloats[16] = src.mFloats[16];
+    mFloats[17] = src.mFloats[17];
+    mFloats[18] = src.mFloats[18];
+    mFloats[19] = src.mFloats[19];
+    mFloats[20] = src.mFloats[20];
+    mFloats[21] = src.mFloats[21];
+    CopyVec_f56(v64, src.v64);
     f78 = src.f78; w7c = src.w7c; f80 = src.f80;
-    v84.AllocateCopy((int)src.v84.size(), src.v84.mAllocator);
-    p = memcpy(v84.mpBegin, src.v84.mpBegin, (uint32_t)((char*)src.v84.mpEnd - (char*)src.v84.mpBegin));
-    v84.mpEnd = (float*)p + src.v84.size();
+    CopyVec_f56(v84, src.v84);
     f98 = src.f98;
-    v9c.AllocateCopy((int)src.v9c.size(), src.v9c.mAllocator);
-    p = memcpy(v9c.mpBegin, src.v9c.mpBegin, (uint32_t)((char*)src.v9c.mpEnd - (char*)src.v9c.mpBegin));
-    v9c.mpEnd = (float*)p + src.v9c.size();
+    CopyVec_f56(v9c, src.v9c);
     fb0 = src.fb0;
-    vb4.AllocateCopy((int)src.vb4.size(), src.vb4.mAllocator);
-    p = memcpy(vb4.mpBegin, src.vb4.mpBegin, (uint32_t)((char*)src.vb4.mpEnd - (char*)src.vb4.mpBegin));
-    vb4.mpEnd = (float*)p + src.vb4.size();
+    CopyVec_f56(vb4, src.vb4);
     fc8 = src.fc8; fcc = src.fcc;
     d0.AssignFrom(src.d0);
     fe4 = src.fe4; fe8 = src.fe8; fec = src.fec;
-    vf0.AllocateCopy((int)src.vf0.size(), src.vf0.mAllocator);
-    p = memcpy(vf0.mpBegin, src.vf0.mpBegin, (uint32_t)((char*)src.vf0.mpEnd - (char*)src.vf0.mpBegin));
-    vf0.mpEnd = (float*)p + src.vf0.size();
+    CopyVec_f56(vf0, src.vf0);
     f104 = src.f104;
     blob108 = src.blob108;
-    for (int i = 0; i < 8; ++i) b128[i] = src.b128[i];
-    for (int i = 0; i < 13; ++i) f130[i] = src.f130[i];
+    b128[0] = src.b128[0];
+    b128[1] = src.b128[1];
+    b128[2] = src.b128[2];
+    b128[3] = src.b128[3];
+    b128[4] = src.b128[4];
+    b128[5] = src.b128[5];
+    b128[6] = src.b128[6];
+    b128[7] = src.b128[7];
+    f130[0] = src.f130[0];
+    f130[1] = src.f130[1];
+    f130[2] = src.f130[2];
+    f130[3] = src.f130[3];
+    f130[4] = src.f130[4];
+    f130[5] = src.f130[5];
+    f130[6] = src.f130[6];
+    f130[7] = src.f130[7];
+    f130[8] = src.f130[8];
+    f130[9] = src.f130[9];
+    f130[10] = src.f130[10];
+    f130[11] = src.f130[11];
+    f130[12] = src.f130[12];
     s164.AssignFrom(src.s164);
-    for (int i = 0; i < 5; ++i) b178[i] = src.b178[i];
+    b178[0] = src.b178[0];
+    b178[1] = src.b178[1];
+    b178[2] = src.b178[2];
+    b178[3] = src.b178[3];
+    b178[4] = src.b178[4];
     s180.AssignFrom(src.s180);
-    v194.AllocateCopy((int)src.v194.size(), src.v194.mAllocator);
-    p = memcpy(v194.mpBegin, src.v194.mpBegin, (uint32_t)((char*)src.v194.mpEnd - (char*)src.v194.mpBegin));
-    v194.mpEnd = (float*)p + src.v194.size();
+    CopyVec_f56(v194, src.v194);
     s1a8.AssignFrom(src.s1a8);
-    for (int i = 0; i < 9; ++i) f1bc[i] = src.f1bc[i];
-    for (int i = 0; i < 6; ++i) a1e0[i] = src.a1e0[i];
+    f1bc[0] = src.f1bc[0];
+    f1bc[1] = src.f1bc[1];
+    f1bc[2] = src.f1bc[2];
+    f1bc[3] = src.f1bc[3];
+    f1bc[4] = src.f1bc[4];
+    f1bc[5] = src.f1bc[5];
+    f1bc[6] = src.f1bc[6];
+    f1bc[7] = src.f1bc[7];
+    f1bc[8] = src.f1bc[8];
+    a1e0[0] = src.a1e0[0];
+    a1e0[1] = src.a1e0[1];
+    a1e0[2] = src.a1e0[2];
+    a1e0[3] = src.a1e0[3];
+    a1e0[4] = src.a1e0[4];
+    a1e0[5] = src.a1e0[5];
     s1f8.AssignFrom(src.s1f8);
     f22c = src.f22c; f230 = src.f230; f234 = src.f234;
-    v238.AllocateCopy((int)src.v238.size(), src.v238.mAllocator);
-    p = memcpy(v238.mpBegin, src.v238.mpBegin, (uint32_t)((char*)src.v238.mpEnd - (char*)src.v238.mpBegin));
-    v238.mpEnd = (float*)p + src.v238.size();
-    f24c = src.f24c; f250 = src.f250;
+    ((VecAndFloats_f56&)v238).CopyFrom((const VecAndFloats_f56&)src.v238);
     s254.AssignFrom(src.s254);
 }
 #undef strstr
@@ -4283,82 +4543,6 @@ extern "C" unsigned char g_0148ebcc[];   // 0x0148ebcc
 extern "C" unsigned char g_0148ebe4[];   // 0x0148ebe4
 extern "C" unsigned char g_0148ebfc[];   // 0x0148ebfc
 extern "C" unsigned char g_0148ec14[];   // 0x0148ec14
-extern "C" unsigned char g_0148ec2c[];   // 0x0148ec2c
-extern "C" unsigned char g_0148ec44[];   // 0x0148ec44
-extern "C" unsigned char g_0148ec5c[];   // 0x0148ec5c
-extern "C" unsigned char g_0148ec78[];   // 0x0148ec78
-extern "C" unsigned char g_0148ec90[];   // 0x0148ec90
-extern "C" unsigned char g_0148ecac[];   // 0x0148ecac
-extern "C" unsigned char g_0148eccc[];   // 0x0148eccc
-extern "C" unsigned char g_0148ece8[];   // 0x0148ece8
-extern "C" unsigned char g_0148ed00[];   // 0x0148ed00
-extern "C" unsigned char g_0148ed18[];   // 0x0148ed18
-extern "C" unsigned char g_0148ed38[];   // 0x0148ed38
-extern "C" unsigned char g_0148ed54[];   // 0x0148ed54
-extern "C" unsigned char g_0148ed74[];   // 0x0148ed74
-extern "C" unsigned char g_0148ed90[];   // 0x0148ed90
-extern "C" unsigned char g_0148edac[];   // 0x0148edac
-extern "C" unsigned char g_0148edc4[];   // 0x0148edc4
-extern "C" unsigned char g_0148eddc[];   // 0x0148eddc
-extern "C" unsigned char g_0148edf4[];   // 0x0148edf4
-extern "C" unsigned char g_0148ee0c[];   // 0x0148ee0c
-extern "C" unsigned char g_0148ee24[];   // 0x0148ee24
-extern "C" unsigned char g_0148ee3c[];   // 0x0148ee3c
-extern "C" unsigned char g_0148ee50[];   // 0x0148ee50
-extern "C" unsigned char g_0148ee64[];   // 0x0148ee64
-extern "C" unsigned char g_0148ee7c[];   // 0x0148ee7c
-extern "C" unsigned char g_0148ee98[];   // 0x0148ee98
-extern "C" unsigned char g_0148eeb4[];   // 0x0148eeb4
-extern "C" unsigned char g_0148eec8[];   // 0x0148eec8
-extern "C" unsigned char g_0148eee0[];   // 0x0148eee0
-extern "C" unsigned char g_0148eef4[];   // 0x0148eef4
-extern "C" unsigned char g_0148ef0c[];   // 0x0148ef0c
-extern "C" unsigned char g_0148ef24[];   // 0x0148ef24
-extern "C" unsigned char g_0148ef3c[];   // 0x0148ef3c
-extern "C" unsigned char g_0148ef50[];   // 0x0148ef50
-extern "C" unsigned char g_0148ef68[];   // 0x0148ef68
-extern "C" unsigned char g_0148ef80[];   // 0x0148ef80
-extern "C" unsigned char g_0148ef9c[];   // 0x0148ef9c
-extern "C" unsigned char g_0148efb4[];   // 0x0148efb4
-extern "C" unsigned char g_0148efcc[];   // 0x0148efcc
-extern "C" unsigned char g_015b0af8[];   // 0x015b0af8
-extern "C" unsigned char g_015b0afc[];   // 0x015b0afc
-extern "C" unsigned char g_015b0b00[];   // 0x015b0b00
-extern "C" unsigned char g_015b0b04[];   // 0x015b0b04
-extern "C" unsigned char g_015b0b08[];   // 0x015b0b08
-extern "C" unsigned char g_015b0b0c[];   // 0x015b0b0c
-extern "C" unsigned char g_015b0b10[];   // 0x015b0b10
-extern "C" unsigned char g_015b0b14[];   // 0x015b0b14
-extern "C" unsigned char g_015b0b18[];   // 0x015b0b18
-extern "C" unsigned char g_015b0b1c[];   // 0x015b0b1c
-extern "C" unsigned char g_015b0b20[];   // 0x015b0b20
-extern "C" unsigned char g_015b0b24[];   // 0x015b0b24
-extern "C" unsigned char g_015b0b28[];   // 0x015b0b28
-extern "C" unsigned char g_015b0b2c[];   // 0x015b0b2c
-extern "C" unsigned char g_015b0b30[];   // 0x015b0b30
-extern "C" unsigned char g_015b0b34[];   // 0x015b0b34
-extern "C" unsigned char g_015b0b38[];   // 0x015b0b38
-extern "C" unsigned char g_015b0b3c[];   // 0x015b0b3c
-extern "C" unsigned char g_015b0b40[];   // 0x015b0b40
-extern "C" unsigned char g_015b0b44[];   // 0x015b0b44
-extern "C" unsigned char g_015b0b48[];   // 0x015b0b48
-extern "C" unsigned char g_015b0b4c[];   // 0x015b0b4c
-extern "C" unsigned char g_015b0b50[];   // 0x015b0b50
-extern "C" unsigned char g_015b0b54[];   // 0x015b0b54
-extern "C" unsigned char g_015b0b58[];   // 0x015b0b58
-extern "C" unsigned char g_015b0b5c[];   // 0x015b0b5c
-extern "C" unsigned char g_015b0b60[];   // 0x015b0b60
-extern "C" unsigned char g_015b0b64[];   // 0x015b0b64
-extern "C" unsigned char g_015b0b68[];   // 0x015b0b68
-extern "C" unsigned char g_015b0b6c[];   // 0x015b0b6c
-extern "C" unsigned char g_015b0b70[];   // 0x015b0b70
-extern "C" unsigned char g_015b0b74[];   // 0x015b0b74
-extern "C" unsigned char g_015b0b78[];   // 0x015b0b78
-extern "C" unsigned char g_015b0b7c[];   // 0x015b0b7c
-extern "C" unsigned char g_015b0b80[];   // 0x015b0b80
-extern "C" unsigned char g_015b0b84[];   // 0x015b0b84
-extern "C" unsigned char g_015b0b88[];   // 0x015b0b88
-extern "C" unsigned char g_015b0b8c[];   // 0x015b0b8c
 extern "C" uint32_t DAT_015b0bfc;            // 0x015b0bfc
 const char* kCloudCommandName = "cloud";         // 0x015b0af4
 extern const float kDefaultAxisX;         // 0x016c9234

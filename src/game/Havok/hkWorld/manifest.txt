@@ -1,8 +1,11 @@
 # source  symbol  va  flags
+../src/game/Havok/hkWorld.cpp  ?castRay@hkWorld_s00ae_f610@@QBEXABUhkWorldRayCastInput@@AAUhkRayHitCollector@@@Z  01082990  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?addContactPoint@hkNullContactMgr@@UAEGHHHH@Z  010829e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?processRequest@hkNullContactMgr@@UAEIHHHHHHH@Z  01082a00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?removeWorldDeletionListener@hkWorld_s00ae_f610@@QAEXPAVhkWorldDeletionListener@@@Z  01082a40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?linearCast@hkWorld_s00ae_f610@@QBEXPBUhkCollidable@@ABUhkLinearCastInput_s0108_2350@@AAUhkCdPointCollector@@PAU4@@Z  01082b90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?calcMaxIslandSizeEstimate@hkWorld_s00ae_f610@@QBEHXZ  01082ca0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?addPhantom@hkWorld_s00ae_f610@@QAEPAVhkPhantom_s0108_2350@@PAV2@@Z  01083320  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?addCollisionListener@hkWorld_s0108_3400@@QAEXPAX@Z  010834f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?addWorldDeletionListener@hkWorld_s0108_3400@@QAEXPAX@Z  01083530  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?calcStatistics@hkWorld_s0108_3400@@UBEXPAUhkStatisticsCollector_s0108_3400@@@Z  01083570  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -10,4 +13,10 @@
 ../src/game/Havok/hkWorld.cpp  ?executePendingOperations@hkWorld_s00ae_f610@@QAEXXZ  01082bf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?stepDeltaTime@hkWorld_s00ae_f610@@QAEHM@Z  01082a90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?removeEntity@hkWorld_s00ae_f610@@QAE?AVhkBool_s00ae_f610@@PAVhkRigidBody_s00ae_f610@@@Z  01083110  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ??1hkWorld_s0108_3400@@UAE@XZ  010839e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?activateRegion@hkWorld_s0108_3400@@QAEXABUhkAabb_s0108_3400@@@Z  01083ff0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?addEntity@hkWorld_s00ae_f610@@QAEPAVhkRigidBody_s00ae_f610@@PAV2@W4hkEntityActivation@@@Z  01082ee0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?updateCollisionFilterOnPhantom@hkWorld_s0108_4cf0@@QAEXPAVhkPhantom_s0108_4cf0@@W4hkUpdateCollectionFilterMode@@@Z  01084cf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?updatePhantomOverlap@@YAXPAVhkPhantom_s0108_2350@@PAVhkLinkedCollidable_s0108_2350@@PBVhkCollisionFilter_s0108_2350@@@Z  01082910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?updateCollisionFilterOnEntity@hkWorld_s0108_4cf0@@QAEXPAVhkEntity_s0108_4cf0@@W4hkEntityActivation_s0108_4cf0@@W4hkUpdateCollectionFilterMode@@@Z  01084fa0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?addEntityBatch@hkWorld_s0108_4cf0@@QAEXPBQBVhkEntity_s0108_4cf0@@HW4hkEntityActivation_s0108_4cf0@@@Z  01085490  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1,2 +1,0 @@
-00a85c00 365 cDistributeDescInit ctor: MSVC reloads extern const floats per store (no CSE), ordering of int stores differs from retail schedule; equiv PASS
-00a86270 643 Initialize: LTCG register-arg ABI (ecx/edx args) plus large scheduling difference; equivalence-only, equiv UNSUPPORTED (unresolved RandomDoubleUniform@RandomLCG)

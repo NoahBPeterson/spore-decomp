@@ -1,1 +1,0 @@
-008d0c10 997 FF_New_sfntClass: sfnt class factory (setjmp/alloc/init/variant-dispatch); block layout and regalloc differ. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (90 valid, 5.3% coverage)

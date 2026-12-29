@@ -6,3 +6,8 @@
 ../src/game/SPTerrain/_at_00fb7720_b.cpp  ?FUN_00fb7f00@@YAXPAEPBEHH@Z  00fb7f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb7720_b.cpp  ?FUN_00fb7dc0@@YAXPAEPBEHHE@Z  00fb7dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb7720_b.cpp  ?SampleTileA@@YAXPAEPBEH@Z  00fb7c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb7720_b.cpp  ?FreeQuadRange@@YGXPAUQuadElem_s00fb7960@@0@Z  00fb7960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb7720_b.cpp  ?QuadReleaseVec@@YIXPAUQuadHolder_s00fb7a60@@@Z  00fb7a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb7720_b.cpp  ?QuadSetSplit@TC1@@QAEXM@Z  00fb7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb7720_b.cpp  ?QuadInit@@YIXPAD@Z  00fb7a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/_at_00fb7720_b.cpp  ?FUN_00fb79b0@@YIXPAX@Z  00fb79b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

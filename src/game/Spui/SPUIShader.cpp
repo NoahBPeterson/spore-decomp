@@ -18,7 +18,10 @@
 #include "SP/cTextureInstance.h"
 #include "SP/cTextureManager.h"
 #include "sse_helpers.h"
+#include "rw/graphics/CompiledState.h"
 #include "SP/cIPropertyManager.h"
+#include "EA/EAString.h"
+#include "EA/ArgScript/cArguments.h"
 void * BuildStateLookupShader(unsigned int);
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
@@ -32,7 +35,7 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
 }; }
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed* AssignCStr(wchar_t const*);  // 0x008369e0
@@ -55,7 +58,7 @@ typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
 
 // ---- forward declarations and retail types
 struct SPUIShader2D;
-struct SPUID3DDevice;
+struct IDirect3DDevice9;
 struct SPRenderer2;
 struct AppPropsConfig;
 struct AppProps;
@@ -82,8 +85,7 @@ struct KeyVec;
 
 // ---- unnamed retail callees and globals (address in the comment)
 extern int* sLayerRCs;                 // 0x154744c : pointer to layer reference counts
-extern AppProps* g_appProps;           // 0x15fd918
-extern char g_layerFlag0d;             // 0x164e90d
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 LayerFrame* g_layerPool = 0;        // 0x164e910
 uint8_t g_bRender3D = 0;            // 0x164e90c
 extern uint8_t g_bShaderInited;        // 0x164e90d
@@ -95,12 +97,11 @@ struct ViewerObj {
 };
 ViewerObj* g_pField164e8fc = 0;              // 0x164e8fc
 int g_rectGlobal[4];            // 0x164e8fc
-extern SPUID3DDevice* g_d3dDevice;     // 0x16f89d0
-extern char g_ctrlBlob;                // 0xc2e4e0 (SetSerializer tag)
+extern IDirect3DDevice9* g_d3dDevice;  // 0x16f89d0
+void NoOp();                           // 0xc2e4e0 (SetSerializer tag)
 extern char g_obj15474a0;              // 0x15474a0
-extern wchar_t* g_defaultMat;          // 0x1547250 (pointer to the default material name)
-extern const wchar_t* g_defaultMaterialName; // 0x1547250 (pointer to L"ui_material_default")
-extern "C" char g_allocName_13f6b3c;                // 0x13f6b3c
+const wchar_t* g_defaultMaterialName = L"ui_material_default"; // 0x1547250
+extern "C" const char kAllocNameUI[];               // 0x13f6b3c
 extern "C" char kEastlAllocFile[];             // 0x13ebb38
 extern "C" FixedAllocatorBase g_fixedAlloc[]; // 0x164e990
 extern char g_vtblBase13fa72c;         // 0x13fa72c
@@ -110,15 +111,14 @@ extern char g_vtblMatWinProcSec;       // 0x141a5d0
 extern char g_vtblEditorResource;      // 0x13eb938
 extern char g_vtblLayerIdWinProc;      // 0x141a550
 extern char g_vtblLayerIdWinProcSec;   // 0x141a538
-extern wchar_t g_emptyW[];             // 0x1667bac
+extern wchar_t gEmptyString16[];       // 0x1667bac
 extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
 extern "C" float DAT_01485720;                // 0x01485720 (1.0f)
 
 #include "EA/UTFWin/MultiHeapObject.h"
-extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
-extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
+extern "C" void __cdecl RegisterCtl(int, void (*)(), void (*)(), void (*)(), void (*)(void*, void*, int));
 extern "C" SPRenderer2* __cdecl Canvas_0067cad0() throw(...);                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
@@ -140,12 +140,13 @@ struct AppProps {
     uint32_t mWords[0xf];
     AppPropsConfig* mpConfig; // +0x3c
 };
+static __forceinline AppProps* Props() { return (AppProps*)SP::sAppProperties; }
 
-struct SPUID3DDevice {
+struct IDirect3DDevice9 {
     void** mpVtbl;
 };
 
-struct LayerFrame { void Init(void* param); };
+struct LayerFrame { void Init(cSPUIShaderProxy* param); };
 struct RefObj { virtual void AddRef(); virtual void Release(); };
 struct RelObj { virtual void r00(); virtual void r01(); virtual void r02(int); };
 struct IfaceObj { virtual void i00(); virtual void i01(); virtual void i02(); virtual void* Query(unsigned); };
@@ -362,6 +363,7 @@ struct FixedWString {
     void assign(const wchar_t* first, const wchar_t* last);   // 0x678ee0
 };
 
+// @ 0x0082f0b0
 cSPUIMaterialWinProc::cSPUIMaterialWinProc()
 {
     *(void* volatile*)((char*)this + 4) = &g_vtblBase13fa72c;
@@ -371,7 +373,7 @@ cSPUIMaterialWinProc::cSPUIMaterialWinProc()
     vptrSec  = &g_vtblMatWinProcSec;
     mbRecursive = 1;
     _ReadWriteBarrier();
-    wchar_t* p = g_emptyW;
+    wchar_t* p = gEmptyString16;
     nameBegin = p;
     nameEnd   = p;
     nameCap   = p + 1;
@@ -402,8 +404,14 @@ static inline void SetTextureSlot(void* slot, void* r) { ((ImgSlot*)slot)->GetIm
 
 struct Str8 { char* b; char* e; char* c; };       // eastl::string (8 bit), heap only
 struct Str16 { wchar_t* b; wchar_t* e; wchar_t* c; };
-extern "C" void __cdecl ConvertToString8(Str8* out, const wchar_t* src, int len);   // 0x93c440
-extern "C" Str16* __cdecl ConvertToString16(Str16* out, const char* src, int len);  // 0x93c5a0
+static __forceinline void ConvertToString8(Str8* out, const wchar_t* src, int len)     // 0x93c440
+{
+    EA::ConvertToString8((eastl::string8*)out, src, len);
+}
+static __forceinline Str16* ConvertToString16(Str16* out, const char* src, int len)     // 0x93c5a0
+{
+    return (Str16*)EA::ConvertToString16((eastl::string16*)out, src, len);
+}
 
 struct FixedStr16   // eastl::fixed string of 32 wchar_t (0x54 bytes)
 {
@@ -420,10 +428,11 @@ extern bool __cdecl StrEqual(const MemberStr16& a, const wchar_t* b);  // 0x6ab7
 struct cArguments
 {
     uint32_t mWords[0x19];
-    cArguments();                                  // 0x837ff0
+    __forceinline EA::ArgScript::cArguments* Real() { return (EA::ArgScript::cArguments*)this; }
+    __forceinline cArguments() { Real()->EA::ArgScript::cArguments::cArguments(); }  // 0x837ff0
     ~cArguments();                                 // 0x837fa0
-    void SplitIntoArguments(const char* s);        // 0x8383c0
-    void GetArguments(int& count, char**& argv);   // 0x837f80
+    __forceinline void SplitIntoArguments(const char* s) { Real()->SplitIntoArguments(s); }  // 0x8383c0
+    __forceinline void GetArguments(int& count, const char**& argv) { Real()->AsArgV(&count, &argv); }  // 0x837f80
     bool HasArgument(const char* name);            // 0x837ee0
 };
 
@@ -432,17 +441,28 @@ struct ParsedVec2 { float x, y; };
 struct ParsedVec3 { float x, y, z; };
 struct ParsedVec4 { float x, y, z, w; };
 
+namespace EA { namespace ArgScript {
+class cParser {  // defined in UTFSpore_Win32/Parser.cpp
+public:
+    virtual float* ParseVector2(float* pOut, const char* pText);   // 0x00841540
+    virtual float* ParseVector3(float* pOut, const char* pText);   // 0x00841590
+    virtual float* ParseRGBA(float* pOut, const char* pText);      // 0x00841610
+    virtual float* ParseRGB(float* pOut, const char* pText);       // 0x008416b0
+};
+} }
+
 struct cParser
 {
+    __forceinline EA::ArgScript::cParser* Real() { return (EA::ArgScript::cParser*)this; }
     uint32_t mWords[0x6c];
     cParser();    // 0x847490
     ~cParser();   // 0x847200
     bool ParseBool(const char* s);       // 0x8413e0
     float ParseFloat(const char* s);     // 0x8413f0
-    ParsedVec2* ParseVector2(ParsedVec2& out, const char* s);   // 0x841540
-    ParsedVec3* ParseVector3(ParsedVec3& out, const char* s);   // 0x841590
-    ParsedVec4* ParseRGBA(ParsedVec4& out, const char* s);      // 0x841610
-    ParsedVec4* ParseRGB(ParsedVec4& out, const char* s);       // 0x8416b0
+    __forceinline float* ParseVector2(float* out, const char* s) { return Real()->EA::ArgScript::cParser::ParseVector2(out, s); }  // 0x841540
+    __forceinline float* ParseVector3(float* out, const char* s) { return Real()->EA::ArgScript::cParser::ParseVector3(out, s); }  // 0x841590
+    __forceinline float* ParseRGBA(float* out, const char* s) { return Real()->EA::ArgScript::cParser::ParseRGBA(out, s); }  // 0x841610
+    __forceinline float* ParseRGB(float* out, const char* s) { return Real()->EA::ArgScript::cParser::ParseRGB(out, s); }  // 0x8416b0
 };
 
 struct PropertyList
@@ -518,7 +538,7 @@ float* LayerWinProc::FloatAt(int i)
 // @ 0x0082e400
 bool AppFlagSet()
 {
-    AppProps* a = g_appProps;
+    AppProps* a = Props();
     AppPropsConfig* b = a->mpConfig;
     return b->mWords[0x110 / 4] != 0;
 }
@@ -540,7 +560,7 @@ void* __fastcall ShaderProxy_AsInterface(cSPUIShaderProxy* self, int, int id)
 // @ 0x0082e470
 void RegisterE300()
 {
-    RegisterCtl(0x234, &g_ctrlBlob, &g_ctrlBlob, &g_ctrlBlob, &LayerProcDraw);
+    RegisterCtl(0x234, &NoOp, &NoOp, &NoOp, &LayerProcDraw);
 }
 
 // @ 0x0082e4c0
@@ -574,9 +594,9 @@ Chunk* Pool5::Pop5(int, int, int, int, int)
 }
 
 // @ 0x0082e550
-void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* param)
+__declspec(noinline) void LayerFrame::Init(cSPUIShaderProxy* param)
 {
-    (void)dummy;
+    SPUIShader2D* const self = (SPUIShader2D*)this;
     ((SP::cViewer*)g_pField164e8fc)->BeginUpdate();
     self->flag0 = (uint8_t)self->mBatchState.Init();
     self->countB = 0;
@@ -593,7 +613,7 @@ void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* 
     self->mpMaterial = m;
     RenderState* state = (RenderState*)self->mBatchState.mpData[1];
     int h = (int)(BuildStateLookupShader(1));
-    g_bRender3D = (g_appProps->mpConfig->mWords[0xb8 / 4] != 0);
+    g_bRender3D = (Props()->mpConfig->mWords[0xb8 / 4] != 0);
     if (g_bRender3D) {
         ((DevFn3)g_d3dDevice->mpVtbl[0xe8 / 4])(g_d3dDevice, 0xae, &self->mSavedScissorEnable);
         int32_t* r = self->mSavedScissor;
@@ -625,7 +645,7 @@ bool __fastcall ShaderProxy_SetLayer(cSPUIShaderProxy* self, int, int v)
 // @ 0x0082e6b0
 void __fastcall LayerPoolTick(void* arg)
 {
-    g_layerPool->Init(arg);
+    g_layerPool->Init((cSPUIShaderProxy*)arg);
 }
 
 // @ 0x0082e6c0
@@ -712,11 +732,6 @@ void __fastcall Pool_FreeChunk(Pool3* self, int, Chunk* p, unsigned unused)
     fa->mpHeadChunk = p;
 }
 
-// @ 0x0082e890
-void LayerFrameUpdate()
-{
-}
-
 // @ 0x0082eb80
 void __fastcall ShaderProxy_SetImage(cSPUIShaderProxy* self, int, unsigned i, void* r)
 {
@@ -730,7 +745,7 @@ int __fastcall ShaderProxy_ReleaseRef(cSPUIShaderProxy* self, int)
     _ReadWriteBarrier();
     int n = old - 1;
     self->mRefCount = n;
-    if (n == 0 && g_layerFlag0d) LayerProcRelease(self);
+    if (n == 0 && g_bShaderInited) LayerProcRelease(self);
     return n;
 }
 
@@ -752,6 +767,14 @@ LayerIdWinProc* __fastcall LayerWinProcCtor(LayerIdWinProc* p)
 namespace SP { cTextureManager* TextureManager(); }          // 0x0067dd60
 
 // Adds one item's primitives to the 2D shader's batch, flushing whenever the state, texture or scissor changes.
+struct EmbeddedStateView : rw::graphics::EmbeddedState {     // defined in RenderWare/rwgdrvcompiledstate.cpp
+    void GetDeviceState(unsigned int key, unsigned int value);               // 0x011edab0
+    void D3D9HasTextureStageState(int, int, int);            // 0x011eea30
+};
+struct S962e80 { unsigned f(unsigned a, unsigned b); };      // 0x00962e80
+struct S962f00 { void f(); };                                // 0x00962f00
+void FUN_00777ae0(unsigned short index, void* value, char force);   // 0x00777ae0
+extern unsigned int g_0164e8f8;                              // 0x0164e8f8
 namespace port_0082ec70 {
 struct Matrix { float m[16]; };
 struct Vec2 { float x, y; };
@@ -909,7 +932,24 @@ struct cPrimitiveIterator {
 };
 struct cLayer { int GetId(); };                              // 0x00a1ad10
 cLayer* CurrentLayer();                                      // 0x0067cad0
-struct cProxy { char mPad[0x178]; int mLayerId; };
+struct cProxy {
+    char                  mPad[0x178];
+    int                   mLayerId;                          // +0x178
+    int                   mPad17c;
+    SP::cTextureInstance* mpTextures[2];                     // +0x180
+    char                  mMaterialParams[4];                // +0x188
+};
+struct cVertex { float x, y; uint32_t mColor; float u, v; };
+struct cBatchVertex { float x, y; uint32_t mColor; uint32_t mKey; float u, v; };
+struct cBatchState { int mPad00; int mPrimitiveType; int mPad08[4]; void* mpShader; };   // an rw::graphics::EmbeddedState
+struct cBatchBuffer {
+    int          mPad00;
+    cBatchState* mpState;                                    // +0x04
+};
+struct cMaterialState { int mPad00; rw::graphics::CompiledState* mpState; };
+struct cPrimitiveInfo { uint32_t mMaxVertexCount; int mType; };
+extern const cPrimitiveInfo g_141a520[];                     // 0x0141a520
+struct cStatistics { char mPad[0x20]; int mVertexCount; int mPad24; int mDrawCount; };
 struct cBatch { Vec4 mColor; Matrix mTransform; Vec4 mClip; };
 
 struct cShader2D {
@@ -923,7 +963,9 @@ struct cShader2D {
     int        mBatchCount;                                  // +0x614
     cBatch     mBatches[16];                                 // +0x618
     IntRect    mClip;                                        // +0xc18
-    char       mPadc28[0x40];
+    cBatchBuffer mBuffer;                                    // +0xc28
+    char       mPadc30[0x34];
+    cMaterialState* mpMaterialState;                         // +0xc64
     cProxy*    mpProxy;                                      // +0xc68
     void Flush();                                            // 0x0082e890
     void Process(const cDrawItem* pItem, const void* pList);
@@ -1011,6 +1053,116 @@ void cShader2D::Process(const cDrawItem* pItem, const void* pList)
         }
     }
 }
+
+static __forceinline void* GetRaster(SP::cTextureInstance* pInstance)
+{
+    if (!(pInstance->mFlags & SP::cTextureInstance::kFlagLoaded))
+        SP::TextureManager()->StallUntilLoaded(pInstance);
+    return pInstance->mRaster;
+}
+static __forceinline const uint32_t& Min(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+
+// Draws the primitives collected so far: sets the textures and the render states, then copies the vertices into the
+// vertex buffer, as many at a time as it takes.
+// @ 0x0082e890
+void cShader2D::Flush()
+{
+    if (mCount == 0)
+        return;
+
+    cBatchState* const pState = mBuffer.mpState;
+    if (pState->mpShader == 0) {
+        mCount = 0;
+        mVertexCount = 0;
+        mFlags = 0;
+        mpTexture = 0;
+        return;
+    }
+
+    const int nType = mPrimitives[0].mId;
+    pState->mPrimitiveType = g_141a520[nType].mType;
+
+    SP::cTextureInstance* const pTexture0 = mpProxy->mpTextures[0];
+    void* const pRaster0 = pTexture0 ? GetRaster(pTexture0) : mpTexture;
+    SP::cTextureInstance* const pTexture1 = mpProxy->mpTextures[1];
+    void* const pRaster1 = pTexture1 ? GetRaster(pTexture1) : mpTexture;
+    ((rw::graphics::EmbeddedState*)pState)->SetRaster(0, (const rw::graphics::Raster*)pRaster0);
+    ((rw::graphics::EmbeddedState*)pState)->SetRaster(1, (const rw::graphics::Raster*)pRaster1);
+    if (pRaster0 || pRaster1) {
+        if (mFlags & 1) {
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(0, 5, 2);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(0, 6, 2);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(1, 5, 2);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(1, 6, 2);
+        } else {
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(0, 5, 1);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(0, 6, 1);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(1, 5, 1);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(1, 6, 1);
+        }
+    }
+    if (mFlags & 2)
+        ((EmbeddedStateView*)pState)->GetDeviceState(0x13, 2);
+    else
+        ((EmbeddedStateView*)pState)->GetDeviceState(0x13, 5);
+    ((EmbeddedStateView*)pState)->GetDeviceState(0x14, 6);
+    ((rw::graphics::CompiledState*)pState)->Dispatch();
+
+    FUN_00777ae0(0x234, &mBatchCount, 1);
+    if (mpMaterialState) {
+        mpMaterialState->mpState->Dispatch();
+        FUN_00777ae0(0x206, mpProxy->mMaterialParams, 1);
+    }
+
+    uint32_t nMaxVertexCount = g_141a520[nType].mMaxVertexCount;
+    uint32_t nRemaining = mVertexCount;
+    uint32_t nSpace = 0;
+    cBatchVertex* pTarget = 0;
+    if (g_0164e8f8)
+        ((cStatistics*)g_0164e8f8)->mVertexCount += mVertexCount;
+
+    for (uint32_t i = 0; i < mCount; ++i) {
+        uint32_t nCount = mPrimitives[i].mVertexCount;
+        const uint32_t uKey = mKeys[i];
+        const cVertex* pSource = (const cVertex*)mPrimitives[i].mPad0c;
+        while (nCount > 0) {
+            if (!pTarget) {
+                nSpace = Min(nRemaining, nMaxVertexCount);
+                nRemaining -= nSpace;
+                pTarget = (cBatchVertex*)((S962e80*)&mBuffer)->f(nType, nSpace);
+                if (!pTarget)
+                    break;
+            }
+            const uint32_t nCopy = Min(nCount, nSpace);
+            nSpace -= nCopy;
+            nCount -= nCopy;
+            uint32_t nLeft = nCopy;
+            do {
+                pTarget->x = pSource->x;
+                pTarget->y = pSource->y;
+                pTarget->mColor = pSource->mColor;
+                pTarget->mKey = uKey;
+                pTarget->u = pSource->u;
+                pTarget->v = pSource->v;
+                ++pSource;
+                ++pTarget;
+            } while (--nLeft);
+            if (nSpace == 0) {
+                pTarget = 0;
+                ((S962f00*)&mBuffer)->f();
+                if (g_0164e8f8)
+                    ++((cStatistics*)g_0164e8f8)->mDrawCount;
+            }
+        }
+    }
+
+    mCount = 0;
+    mVertexCount = 0;
+    mFlags = 0;
+    mpTexture = 0;
+    mBatchCount = 0;
+    FUN_00777ae0(0x234, 0, 0);
+}
 }  // namespace port_0082ec70
 
 // @ 0x0082f020
@@ -1047,74 +1199,159 @@ void* cSPUIMaterialWinProc::Destroy(unsigned flags)
         EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_0082f170 {
+    __forceinline void f_s0082f170() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if (t1054 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x0082f170
 void u32vector::insert(uint32_t* pos, const uint32_t& val)
 {
-    uint32_t* end = mpEnd;
-    if (end != mpCap) {
-        uint32_t* v = (uint32_t*)&val;
-        if ((char*)v >= (char*)pos && (char*)v < (char*)end)
-            v = (uint32_t*)((char*)v + 4);
-        if (end)
-            *end = end[-1];
-        int n = (int)((char*)(end - 1) - (char*)pos);
-        msvc_memmove((char*)end - ((n >> 2) * 4), pos, (uint32_t)n);
-        *pos = *v;
-        mpEnd = end + 1;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)((int)&val));
+        if ((unsigned int)((int)((int)&val)) >= (unsigned int)pos) {
+            if ((unsigned int)((int)((int)&val)) < t1004) {
+                t1008 = (int)((int)((int)&val) + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-
-    size_t nelem = (size_t)(end - mpBegin);
-    size_t newcap = (nelem == 0) ? 1 : (nelem * 2);
-    uint32_t* nbuf = 0;
-    if (newcap != 0)
-        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
-    int prefix = (int)((char*)pos - (char*)mpBegin);
-    uint32_t* p = (uint32_t*)msvc_memcpy(nbuf, mpBegin, (uint32_t)prefix);
-    p = (uint32_t*)((char*)p + (size_t)(prefix >> 2) * 4);
-    if (p)
-        *p = val;
-    int suffix = (int)((char*)mpEnd - (char*)pos);
-    p = (uint32_t*)msvc_memcpy((char*)p + 4, pos, (uint32_t)suffix);
-    uint32_t* newend = (uint32_t*)((char*)p + (size_t)(suffix >> 2) * 4);
-    if (mpBegin && mpBegin != mpPool)
-        operator delete[](mpBegin);
-    mpBegin = nbuf;
-    mpEnd   = newend;
-    mpCap   = (uint32_t*)((char*)nbuf + newcap * 4);
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)((char*)((int)((int)&val))))));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_0082f170*)t1003)->f_s0082f170();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_0082f280 {
+    __forceinline void f_s0082f280() {
+        int t1050;
+        t1050 = (int)(*(int*)((char*)this));
+        if (t1050 != (int)0) {
+            if (t1050 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1050);
+            }
+        }
+    }
+};
 // @ 0x0082f280
 void Vec4vector::insert(Vec4* pos, const Vec4& val)
 {
-    Vec4* end = mpEnd;
-    if (end != mpCap) {
-        Vec4* v = (Vec4*)&val;
-        if ((char*)v >= (char*)pos && (char*)v < (char*)end)
-            v = (Vec4*)((char*)v + 0x10);
-        if (end)
-            end[0] = end[-1];
-        do_copy_00edba80(pos, end - 1, end);
-        *pos = *v;
-        mpEnd = end + 1;
+    int t1026, t1032;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&val;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 16);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 16;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            char* op1 = il2c_s1 + 12;
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)op1)));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        do_copy_00edba80((void*)pos, (void*)(t1012 + (-16)), (void*)t1012);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)t1003 + 4) += 16;
         return;
     }
-
-    int nelem = (int)((char*)end - (char*)mpBegin) >> 4;
-    int newcap = (nelem == 0) ? 1 : (nelem * 2);
-    Vec4* nbuf = 0;
-    if (newcap != 0)
-        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
-    Vec4* p = (Vec4*)FUN_00c7ea30((int*)mpBegin, (int*)pos, (int*)nbuf);
-    if (p)
-        *p = val;
-    Vec4* q = (Vec4*)FUN_00c7ea30((int*)pos, (int*)mpEnd, (int*)((char*)p + 0x10));
-    if (mpBegin && mpBegin != mpPool)
-        operator delete[](mpBegin);
-    mpEnd   = q;
-    mpCap   = (Vec4*)((char*)nbuf + newcap * 0x10);
-    mpBegin = nbuf;
+    int t1025 = (t1004 - *(int*)t1003) >> 4;
+    if ((unsigned int)t1025 > 0) {
+        t1026 = t1025 + t1025;
+    } else {
+        t1026 = 1;
+    }
+    if (t1026 != 0) {
+        int t1027 = t1026;
+        int t1029 = (int)operator new[]((unsigned int)(t1027 * 16), (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+        t1032 = t1029;
+    } else {
+        t1032 = 0;
+    }
+    int t1033 = *(int*)t1003;
+    int t1036 = (int)((int(__cdecl*)(...))&FUN_00c7ea30)(t1033, pos, t1032);
+    if (t1036 != 0) {
+        *(int*)t1036 = (int)(((int)(*(int*)((char*)&val))));
+        *(int*)((char*)t1036 + 4) = (int)(((int)(*(int*)((char*)&val + 4))));
+        *(int*)((char*)t1036 + 8) = (int)(((int)(*(int*)((char*)&val + 8))));
+        *(int*)((char*)t1036 + 12) = *(int*)((char*)&val + 12);
+    }
+    int t1044 = *(int*)((char*)t1003 + 4);
+    int t1049 = (int)((int(__cdecl*)(...))&FUN_00c7ea30)(pos, t1044, (unsigned int)(t1036 + 16));
+    ((il2c_m1_0082f280*)t1003)->f_s0082f280();
+    *(int*)((char*)t1003 + 4) = t1049;
+    *(int*)((char*)t1003 + 8) = ((t1026 * 16) + t1032);
+    *(int*)t1003 = t1032;
 }
 
 // @ 0x0082f3a0
@@ -1194,34 +1431,63 @@ ShaderProxy_0082f410::ShaderProxy_0082f410()
     : mnLayer(0)
     , mnRefCount(0)
 {
-    mName = g_defaultMat;
+    mName = g_defaultMaterialName;
     mnMaterial = 0;
     for (int i = 0; i < 16; ++i)
         mParameters[i] = 0.0f;
 }
 
+struct R_s0082f500 {
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" unsigned char g_013eb938[];
+struct il2c_m1_0082f500 {
+    __forceinline void f_s0082f500() {
+        int t1028;
+        t1028 = (int)(*(int*)((char*)this));
+        if (t1028 != (int)0) {
+            if (t1028 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1028);
+            }
+        }
+    }
+};
 // @ 0x0082f500
 void __fastcall DestroyShaderProxy(cSPUIShaderProxy* self)
 {
-    for (int i = 1; i >= 0; --i) {
-        void* p = *(void**)&self->mTextures[i];
-        if (p) {
-            volatile long* rc = (volatile long*)((char*)p + 8);
-            _InterlockedExchangeAdd(rc, -1);
-            long v = _InterlockedExchangeAdd(rc, 0);
-            if (v >= 1)
-                _InterlockedExchangeAdd(rc, 0);
-            else
-                _InterlockedExchangeAdd(rc, 1);
+    int t1010, t1012, t1015, t1017;
+    int t1002 = (int)self;
+    int t1004 = t1002 + 392;
+    int t1005 = 1;
+    do {
+        t1004 = t1004 - 4;
+        int t1007 = *(int*)t1004;
+        if (t1007 != 0) {
+            int t1008 = t1007 + 8;
+            _InterlockedDecrement((long volatile*)(t1008));
+            if (((int)_InterlockedExchangeAdd((long volatile*)(t1008), 0)) < 1) {
+                _InterlockedIncrement((long volatile*)(t1008));
+            } else {
+                _InterlockedExchangeAdd((long volatile*)(t1008), 0);
+            }
+        }
+        t1005 = t1005 - 1;
+    } while (t1005 >= 0);
+    int t1019 = *(int*)((char*)t1002 + 288);
+    if (((int)(((int)(((int)(*(int*)((char*)t1002 + 296))) - t1019)) & (-2))) > 2) {
+        if (t1019 != 0) {
+            if (t1019 != *(int*)((char*)t1002 + 304)) {
+                operator delete[]((void *)t1019);
+            }
         }
     }
-    FixedWString* name = (FixedWString*)self->mMaterialName;
-    if ((((int)((char*)name->capacity - (char*)name->begin)) & ~1) > 2 && name->begin && name->begin != name->pool)
-        operator delete[](name->begin);
-    ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
-    if (pm->mpBegin && pm->mpBegin != (uint32_t*)pm->mWords[2])
-        operator delete[](pm->mpBegin);
-    *(void**)self = &g_vtblEditorResource;
+    ((il2c_m1_0082f500*)((int)(t1002 + 4)))->f_s0082f500();
+    *(int*)t1002 = (int)g_013eb938;
 }
 
 // @ 0x0082f5c0
@@ -1293,7 +1559,7 @@ extern "C" bool Init2DSystem() throw(...)
         for (int i = 0; i < 15; ++i)
             g_layerVec.push_back(0);
         g_fixedAlloc->Init(0x1c8, 4, 0x20, 0, 0, 0, 0, 0);
-        void* pMemory = operator new[](sizeof(SPUIShader2D), &g_allocName_13f6b3c, 0, 0, 0, 0);
+        void* pMemory = operator new[](sizeof(SPUIShader2D), kAllocNameUI, 0, 0, 0, 0);
         g_pShader2D = pMemory ? ::new (pMemory) SPUIShader2D : 0;
         g_bShaderInited = 1;
 
@@ -1311,7 +1577,8 @@ void Shutdown2DSystem()
         return;
     EA::UTFWin::InternalShutdown2DSystem();
     SPUIShader2D* o = g_pShader2D;
-    if (--*(int*)((char*)o + 0xc60) == 0)
+    *(int*)((char*)g_pShader2D + 0xc60) -= 1;
+    if (*(int*)((char*)o + 0xc60) == 0)
         ((S962d10*)((char*)o + 0xc28))->f();
     GetShaderProxy()->Shutdown();
     cSPUIShaderProxy* q = g_pShaderProxy;
@@ -1366,7 +1633,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         cArguments a;
         a.SplitIntoArguments(s8.b);
         int count = 0;
-        char** argv = 0;
+        const char** argv = 0;
         a.GetArguments(count, argv);
         if (count > 0)
         {
@@ -1438,16 +1705,16 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                             {
                             case 0: self->mParameters[off] = parser.ParseFloat(arg); break;
                             case 1: self->mParameters[off] = parser.ParseBool(arg) ? DAT_01485720 : 0.0f; break;
-                            case 2: { ParsedVec2 tmp; const ParsedVec2* r = parser.ParseVector2(tmp, arg);
-                                      float v[4] = { r->x, r->y, 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
-                            case 3: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
-                                      float v[4] = { r->x, r->y, r->z, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 4: { ParsedVec4 tmp; const ParsedVec4* r = parser.ParseRGBA(tmp, arg);
-                                      float v[4] = { r->x, r->y, r->z, r->w }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
-                            case 5: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
-                                      float v[4] = { r->x, r->y, r->z, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 6: { ParsedVec4 tmp; const ParsedVec4* r = parser.ParseRGB(tmp, arg);
-                                      float v[4] = { r->x, r->y, r->z, r->w }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
+                            case 2: { ParsedVec2 tmp; const float* r = parser.ParseVector2(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
+                            case 3: { ParsedVec3 tmp; const float* r = parser.ParseVector3(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], r[2], 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
+                            case 4: { ParsedVec4 tmp; const float* r = parser.ParseRGBA(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], r[2], r[3] }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
+                            case 5: { ParsedVec3 tmp; const float* r = parser.ParseVector3(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], r[2], 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
+                            case 6: { ParsedVec4 tmp; const float* r = parser.ParseRGB(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], r[2], r[3] }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
                             }
                         }
                     }

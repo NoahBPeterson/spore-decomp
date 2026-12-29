@@ -1,1 +1,2 @@
 015e5a0c gCreatureRotationAxis
+0150de58 gAnimPi

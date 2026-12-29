@@ -15,6 +15,9 @@
 #include "EA/Swarm/SwarmMath.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/IO/StreamAdapter.h"
+#include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "SP/MathHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Random {
@@ -188,7 +191,7 @@ struct cMapInfo_s00a7_5dd0 {
     void   SampleColor(float* out, const float* p);             // 0x00a76240
     void   Init9(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6);  // 0x00a76420
     float  SampleBit(const float* p);                           // 0x00a764c0
-    void   SampleNormal(float* out, const float* p);            // 0x00a765f0
+    cSPVector3 SampleNormal(const float* p);                    // 0x00a765f0
     float* SampleTangent(float* out, uint32_t a);               // 0x00a76970
     void   SampleScalar4(float* out, uint32_t a);               // 0x00a76990
     void   Init12(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner); // 0x00a769b0
@@ -202,7 +205,7 @@ struct cMapInfo_s00a7_5dd0 {
 }
 namespace EA {
 namespace Swarm {
-int __cdecl ClassifyOrientation(const float* n, int* cls, float* u, float* v);
+void __cdecl ClassifyOrientation(const float* n, int* cls, float* u, float* v);
 }
 }
 namespace EA {
@@ -288,7 +291,7 @@ struct MapInfo : SwarmRef {
     void GetRect(float* out);                                         // 0x00a76fb0
     bool ContainsPoint(float* p);                                     // 0x00a77020
     bool IsEmpty();                                                   // 0x00a770a0
-    float Eval(float x);                                              // 0x00a77100
+    float Eval(float* p);                                             // 0x00a77100
     float* EvalVec3(float* out, int id);                              // 0x00a77250
     float* EvalVec4(float* out, int id);                              // 0x00a775a0
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
@@ -818,7 +821,7 @@ extern const float DAT_01485378;   // 0.0f
 extern const float DAT_01485720;   // 1.0f
 
 namespace EA { namespace Swarm {
-int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv);  // moved to Maps.cpp
+void __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv);  // moved to Maps.cpp
 }}  // namespace EA::Swarm
 
 namespace EA { namespace Swarm {
@@ -878,7 +881,7 @@ namespace EA { namespace Swarm {
 namespace EA { namespace Swarm {
 float* cMapInfo_s00a7_5dd0::NormalizeVec3(float* out, const float* v)
 {
-    float len = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-9f);
+    float len = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f);
     out[0] = v[0] * len;
     out[1] = v[1] * len;
     out[2] = v[2] * len;
@@ -1143,7 +1146,7 @@ __declspec(noinline) inline float FastSine(float x)
 
 // @ 0x00a78ce0
 namespace EA { namespace Swarm {
-__declspec(noinline) void sincosf_fast(float angle, float* outSin, float* outCos)
+__declspec(noinline) void sincosf_fast(float angle, float* outSin, float* __restrict outCos)
 {
     float scaled = g_SinFreq * angle + 12582912.0f;
     int bits = *(int*)&scaled;       // 0x4B400000 is the bit pattern of 12582912.0f
@@ -1253,65 +1256,97 @@ __declspec(noinline) void PolarAnglesFromVector(const Vector3& v, float* outThet
 // @ 0x00a790a0
 void cRWState::Update(cRandomWalk& walk)
 {
-    {
-        double lo = walk.mTime.x;
-        double hi = walk.mTime.y;
-        float v = (float)Clamp(((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
-        mNextTime = mNextTime + v;
+    double f1;
+    double f2;
+    int t1055;
+    double f3 = walk.mTime.x;
+    EA::Random::RandomLinearCongruential* obj1 = (EA::Random::RandomLinearCongruential*)&g_Random;
+    double f4 = walk.mTime.y;
+    double f5 = (f4 - f3) * obj1->RandomDoubleUniform() + f3;
+    if (f5 >= f4) {
+        f1 = f4;
+    } else if (f3 > f5) {
+        f1 = f3;
+    } else {
+        f1 = f5;
     }
-    {
-        double lo = walk.mStrength.x;
-        double hi = walk.mStrength.y;
-        float v = (float)Clamp(((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
-        if (walk.mMix < 0.5f) {
-            mStrengthH = v;
-            mStrengthV = walk.mMix * v * 2.0f;
+    EA::Random::RandomLinearCongruential* obj2 = (EA::Random::RandomLinearCongruential*)&g_Random;
+    mNextTime = f1 + (double)mNextTime;
+    double f6 = walk.mStrength.x;
+    double f7 = walk.mStrength.y;
+    double f8 = (f7 - f6) * obj2->RandomDoubleUniform() + f6;
+    if (f8 >= f7) {
+        f2 = f7;
+    } else if (f6 > f8) {
+        f2 = f6;
+    } else {
+        f2 = f8;
+    }
+    float f9 = 0.5f;
+    float f10 = f2;
+    float f11 = walk.mMix;
+    float f12 = 1.0f;
+    if (f9 > f11) {
+        mStrengthH = f10;
+        mStrengthV = walk.mMix * f10 * 2.0f;
+    } else {
+        mStrengthH = (f12 - f11) * f10 * 2.0f;
+        mStrengthV = f10;
+    }
+    if (f12 > walk.mMix) {
+        f9 = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1.0e-5f);
+        f10 = gSwarmTwoPi;
+        f11 = f10;
+        float f13 = f11 * f9 + mTheta;
+        mTheta = f13;
+        float t1014w2 = walk.mTurnOffset * f10;
+        if (0.0f > f9) {
+            mTheta = f13 - t1014w2;
         } else {
-            mStrengthH = (1.0f - walk.mMix) * v * 2.0f;
-            mStrengthV = v;
+            mTheta = t1014w2 + f13;
         }
-    }
-    if (walk.mMix < 1.0f) {
-        float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
-        float w = gSwarmTwoPi;
-        mTheta = w * r + mTheta;
-        float sp = walk.mTurnOffset * w;
-        if (r >= 0.0f)
-            mTheta = sp + mTheta;
-        else
-            mTheta = mTheta - sp;
+    } else {
+        f10 = gSwarmTwoPi;
     }
     if (walk.mMix > 0.0f) {
-        float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
-        float w = gSwarmTwoPi;
-        mGamma = w * r + mGamma;
-        float sp = walk.mTurnOffset * w;
-        if (r >= 0.0f)
-            mGamma = sp + mGamma;
-        else
-            mGamma = mGamma - sp;
+        f9 = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1.0e-5f);
+        f10 = gSwarmTwoPi;
+        f11 = f10 * f9 + mGamma;
+        mGamma = f11;
+        float f14 = walk.mTurnOffset * f10;
+        if (0.0f > f9) {
+            mGamma = f11 - f14;
+        } else {
+            mGamma = f14 + f11;
+        }
     }
-    float* turnsBegin = walk.mTurnOffsets.mpBegin;
-    float* turnsEnd = walk.mTurnOffsets.mpEnd;
-    if (turnsBegin != turnsEnd) {
-        int n = (int)(turnsEnd - turnsBegin);
-        unsigned i = mTurnCounter;
-        float w = gSwarmTwoPi;
-        if (i < (unsigned)n) {
-            mTheta = turnsBegin[i] * w + mTheta;
-            if (mTheta > w)
-                mTheta = mTheta - w;
-            if (mTheta < -w)
-                mTheta = mTheta + w;
-            mTurnCounter = ++i;
-            if (i >= (unsigned)n) {
-                if (walk.mWalkLoopType == 0) {
+    if (walk.mTurnOffsets.mpBegin != walk.mTurnOffsets.mpEnd) {
+        int n1 = (int)*(float* volatile*)&walk.mTurnOffsets.mpEnd - (int)walk.mTurnOffsets.mpBegin;
+        int n2 = mTurnCounter;
+        t1055 = n1 >> 2;
+        if ((unsigned int)n2 < (unsigned int)t1055) {
+            float** turns = &walk.mTurnOffsets.mpBegin;
+            f9 = (*turns)[n2] * f10 + mTheta;
+            mTheta = f9;
+            if (f9 > f10) {
+                mTheta = f9 - f10;
+            }
+            f11 = mTheta;
+            if (-f10 > f11) {
+                mTheta = f11 + f10;
+            }
+            int n3 = n2 + 1;
+            mTurnCounter = n3;
+            if ((unsigned int)n3 >= (unsigned int)t1055) {
+                unsigned char n4 = walk.mWalkLoopType;
+                if (n4 == 0) {
                     mTurnCounter = 0;
                     return;
                 }
-                if (walk.mWalkLoopType == 1)
-                    n--;
-                mTurnCounter = n;
+                if (n4 == 1) {
+                    --t1055;
+                }
+                mTurnCounter = t1055;
             }
         }
     }
@@ -1770,36 +1805,43 @@ int Halton3::Next()
 {
     ++mIndex;
     mX = VanDerCorput(mIndex);
-    ++mDigits3;
+
     uint32_t mask = 3;
     int step = 1;
     float f = 1.0f / 3.0f;
-    if ((mDigits3 & 3) == 3) {
-        do {
-            mDigits3 = mDigits3 + step;
-            mY = mY - f * 2.0f;
-            mask = mask * 4;
-            step = step * 4;
-            f = f * (1.0f / 3.0f);
-        } while (((uint32_t)mDigits3 & mask) == mask);
+    int& digits3 = mDigits3;
+    ++digits3;
+    while (((uint32_t)mDigits3 & mask) == mask) {
+        int& digits = mDigits3;
+        float& y = mY;
+        digits += step;
+        y -= f * 2.0f;
+        mask <<= 2;
+        step <<= 2;
+        f *= 1.0f / 3.0f;
     }
-    mY = mY + f;
-    ++mDigits5;
-    uint32_t mask5 = 7;
-    uint32_t want5 = 5;
-    int step5 = 3;
-    float f5 = 0.2f;
-    if ((mDigits5 & 7) == 5) {
-        do {
-            mDigits5 = mDigits5 + step5;
-            mask5 = mask5 * 8;
-            mZ = mZ - f5 * 4.0f;
-            want5 = want5 * 8;
-            step5 = step5 * 8;
-            f5 = f5 * 0.2f;
-        } while ((mask5 & (uint32_t)mDigits5) == want5);
+    mY += f;
+
+    mask = 7;
+    uint32_t last = 5;
+    step = 3;
+    f = 0.2f;
+    {
+        int& digits = mDigits5;
+        ++digits;
     }
-    mZ = mZ + f5;
+    while (((uint32_t)mDigits5 & mask) == last) {
+        int& digits = mDigits5;
+        float& z = mZ;
+        digits += step;
+        z -= f * 4.0f;
+        mask <<= 3;
+        last <<= 3;
+        step <<= 3;
+        f *= 0.2f;
+    }
+    float& z = mZ;
+    z += f;
     return mIndex;
 }
 
@@ -1836,77 +1878,38 @@ void Halton3::Set(int index)
 
 // ---- items of slice s00a7c630 begin
 extern const float kNegEps5_s00a7c630;    // 0x01457c8c  (-1e-5f)
-extern const float gkSettleTime;
-extern const float kNegPoint8_s00a7c630;  // 0x01457c90  (-0.8f)
 extern const float g_13f11c8;             // 0x013f11c8  (1e-6f)
 
+struct il2c_Vf_s00a7c7c0 { float x, y, z; };
 // @ 0x00a7c7c0
-int __cdecl OctantClassify(float a, float b, float c)
+int __cdecl OctantClassify(cSPVector3 v)
 {
-    float ac = fabsf(c);
-    float aa = fabsf(a);
-    float ab = fabsf(b);
-    if (aa > ab) {
-        if (aa > ac) {
-            if (a > DAT_01485378)
+    il2c_Vf_s00a7c7c0 il2c_v0;
+    double t1 = (double)fabs((double)(v.x));
+    il2c_v0.x = (float)t1;
+    double t2 = (double)fabs((double)(v.y));
+    il2c_v0.y = (float)t2;
+    il2c_v0.z = (float)(double)fabs((double)(v.z));
+    if (t1 > t2) {
+        if (il2c_v0.x > il2c_v0.z) {
+            if (v.x > (float)(0.0f)) {
                 return 0;
+            }
             return 3;
         }
     } else {
-        if (ab > ac) {
-            if (b > DAT_01485378)
+        if (il2c_v0.y > il2c_v0.z) {
+            if (v.y > (float)(0.0f)) {
                 return 1;
+            }
             return 4;
         }
     }
-    if (c > DAT_01485378)
-        return 2;
-    return 5;
-}
-
-// @ 0x00a7c860
-void __cdecl SquareToSphere(float* out, float a, float b, float c)
-{
-    float x = a * 2.0f - 1.0f;
-    float y = b * 2.0f - 1.0f;
-    float z = c * 2.0f - 1.0f;
-    switch (OctantClassify(x, y, z)) {
-    case 0:
-    case 3: {
-        float r = x;
-        float sy = sinf(y * (0.785398185f / r));
-        float sz = sinf(z * (0.785398185f / r));
-        out[0] = sqrtf((1.0f - sy * sy) - sz * sz) * r;
-        out[1] = r * sy;
-        out[2] = r * sz;
-        return;
+    int t1009 = 2;
+    if (!(v.z > (float)(0.0f))) {
+        t1009 = 5;
     }
-    case 1:
-    case 4: {
-        float r = y;
-        float sx = sinf(x * (0.785398185f / r));
-        float sz = sinf(z * (0.785398185f / r));
-        out[0] = r * sx;
-        out[1] = sqrtf((1.0f - sx * sx) - sz * sz) * r;
-        out[2] = r * sz;
-        return;
-    }
-    case 2:
-    case 5: {
-        float r = z;
-        float sx = sinf(x * (0.785398185f / r));
-        float sy = sinf(y * (0.785398185f / r));
-        out[0] = r * sx;
-        out[1] = sy * r;
-        out[2] = r * sqrtf((1.0f - sx * sx) - sy * sy);
-        return;
-    }
-    default:
-        out[0] = 0.0f;
-        out[1] = 0.0f;
-        out[2] = 0.0f;
-        return;
-    }
+    return t1009;
 }
 
 // @ 0x00a7ca40
@@ -2040,43 +2043,6 @@ float PlaneSurface::DistanceFromPlaneSurface(const float* p, int c, int d)
         return sqrtf(dy * dy + (dx * dx + dz * dz));
     }
     return 0.0f;
-}
-
-// @ 0x00a7cfb0
-bool __stdcall ClampToShell(void* unused, float* p, float radius, float* dir)
-{
-    float x = p[0] - kNegPoint8_s00a7c630;
-    float y = p[1];
-    float z = p[2] + g_13f11c8;
-    float r = sqrtf(z * z + y * y + x * x);
-    float rr = radius + DAT_01485720;
-    bool moved = false;
-    if (r < rr) {
-        float inv = DAT_01485720 / r;
-        dir[0] = inv * x;
-        dir[1] = y * inv;
-        dir[2] = z * inv;
-        p[0] = dir[0] * rr - gkSettleTime;
-        p[1] = dir[1] * rr;
-        p[2] = dir[2] * rr;
-        moved = true;
-    }
-
-    x = p[0] - gkSettleTime;
-    y = p[1];
-    z = p[2] + g_13f11c8;
-    r = sqrtf(z * z + y * y + x * x);
-    if (r < rr) {
-        float inv = DAT_01485720 / r;
-        dir[0] = inv * x;
-        dir[1] = y * inv;
-        dir[2] = z * inv;
-        p[0] = dir[0] * rr + gkSettleTime;
-        p[1] = dir[1] * rr;
-        p[2] = dir[2] * rr;
-        return true;
-    }
-    return moved;
 }
 
 struct ColorTarget_s00a7d1a0 {
@@ -2290,6 +2256,37 @@ static inline void TransformPoint_d8a0(const cSPTransform_s00a7d8a0* t, Vector3_
     p = Add_d8a0(t->mTranslation, p);
 }
 
+// Pushes a point that is closer than radius + 1 to a unit sphere's centre out to that distance; normal is the direction.
+static __forceinline bool PushOutOfUnitSphere(const Vector3_s00a7d8a0& center, Vector3_s00a7d8a0& point, const float& radius,
+                                              Vector3_s00a7d8a0& normal)
+{
+    struct VectorOps {
+        static __forceinline float Len(const Vector3_s00a7d8a0& v) { float r = v.z * v.z; r += v.y * v.y; r += v.x * v.x; return sqrtf(r); }
+    };
+    Vector3_s00a7d8a0 rel(point.x - center.x, point.y - center.y, point.z - center.z);
+    rel[2] += 1e-6f;
+    const float dist = VectorOps::Len(rel);
+    if (radius + 1.0f > dist) {
+        const float x = rel.x;
+        const float inv = 1.0f / dist;
+        normal = Vector3_s00a7d8a0(x * inv, rel.y * inv, rel.z * inv);
+        point = Add_d8a0(center, Scale_d8a0(normal, radius + 1.0f));
+        return true;
+    }
+    return false;
+}
+// The shell is two unit spheres at x = -0.8 and x = 0.8; returns whether the point was inside one of them.
+// @ 0x00a7cfb0
+bool __stdcall ClampToShell(void*, Vector3_s00a7d8a0& point, float radius, Vector3_s00a7d8a0& normal)
+{
+    bool moved = false;
+    if (PushOutOfUnitSphere(Vector3_s00a7d8a0(-0.8f, 0.0f, 0.0f), point, radius, normal))
+        moved = true;
+    if (PushOutOfUnitSphere(Vector3_s00a7d8a0(0.8f, 0.0f, 0.0f), point, radius, normal))
+        return true;
+    return moved;
+}
+
 struct QuadPlaneElement_s00a7e080 { Vector3_s00a7d8a0 mNormal; float mD; };
 struct QuadPlaneSource_s00a7e080 {
     uint32_t mFlags;
@@ -2376,10 +2373,102 @@ bool __stdcall ProjectPoint(float offset, void* unused1, Vector3_s00a7d8a0* pPoi
     return false;
 }
 
+// ---- cSPTransform / shell helpers (0x00a7e3b0..0x00a7eb60)
+struct Matrix3 { float m[9]; };
+__declspec(noalias) void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV);   // 0x00a81b80
+struct Vec3_00a7e3b0 {
+    float x, y, z;
+    Vec3_00a7e3b0() {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+    Vec3_00a7e3b0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vec3_00a7e3b0(const Vec3_00a7e3b0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cShell_00a7e3b0 {
+    EA::Swarm::cTransform mTransform;
+    Vec3_00a7e3b0 mOrigin;
+    float mD;
+};
+// @ 0x00a7e3b0
+bool __stdcall FUN_00a7e3b0(const Vec3_00a7e3b0* pPoint, Vec3_00a7e3b0* outPos, Vec3_00a7e3b0* outDir,
+                            rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, cShell_00a7e3b0* pShell, int unused6)
+{
+    struct VectorOps {
+        static __forceinline float Len(const Vec3_00a7e3b0& v) { float r = v.z * v.z; r += v.y * v.y; r += v.x * v.x; return sqrtf(r); }
+        static __forceinline Vec3_00a7e3b0 Mul(const float& s, const Vec3_00a7e3b0& v) { return Vec3_00a7e3b0(s * v.x, s * v.y, s * v.z); }
+        static __forceinline Vec3_00a7e3b0 Add(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+    };
+    EA::Swarm::cTransform* xf = &pShell->mTransform;
+    Vec3_00a7e3b0 p = *pPoint;
+    if (xf->mScale != 1.0f || (xf->mFlags & 6) != 0) {
+        if (xf->mFlags & 2) {
+            const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
+            Vec3_00a7e3b0 r;
+            r.x = m.xAxis.x * p.x + m.zAxis.x * p.z + m.yAxis.x * p.y;
+            r.y = m.xAxis.y * p.x + m.zAxis.y * p.z + m.yAxis.y * p.y;
+            r.z = m.xAxis.z * p.x + m.zAxis.z * p.z + m.yAxis.z * p.y;
+            p = r;
+        }
+        const float& s = xf->mScale;
+        const rw::math::fpu::Vector3Template<float, 0>& o = xf->mTranslation;
+        p.x *= s;
+        p.y *= s;
+        p.z *= s;
+        p.x += o.x;
+        p.y += o.y;
+        p.z += o.z;
+    }
+    Vec3_00a7e3b0 rel;
+    rel[0] = p[0] - pShell->mOrigin[0];
+    rel[1] = p[1] - pShell->mOrigin[1];
+    rel[2] = p[2] - pShell->mOrigin[2];
+    rel[2] += 1e-6f;
+    float d = pShell->mD;
+    float dist = VectorOps::Len(rel);
+    if (dist >= 1e-6f) {
+        float x = rel.x;
+        float inv = 1.0f / dist;
+        Vec3_00a7e3b0 n(x * inv, rel.y * inv, rel.z * inv);
+        Vec3_00a7e3b0 q;
+        q = n;
+        p = VectorOps::Add(pShell->mOrigin, VectorOps::Mul(d, n));
+        if (xf->mScale != 1.0f || (xf->mFlags & 6) != 0) {
+            xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+            if (xf->mFlags & 2) {
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = n.x;
+                Vec3_00a7e3b0 r;
+                r.x = xAxis.x * x + xAxis.y * n.y + xAxis.z * n.z;
+                r.y = yAxis.x * x + yAxis.y * n.y + yAxis.z * n.z;
+                r.z = zAxis.x * x + zAxis.y * n.y + zAxis.z * n.z;
+                q = r;
+            }
+        }
+        *outPos = p;
+        if (outDir)
+            *outDir = q;
+        if (outQuat) {
+            Matrix3 basis;
+            BuildBasisMode4((const cSPVector3*)&q, &basis);
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            *outQuat = *rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat,
+                (const rw::math::fpu::Matrix33Template<float, 0>*)&basis, 0.0f);
+        }
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00a7e740
+void __stdcall FUN_00a7e740(int unused, int unused2, cSPTransform* src, cSPTransform* dst)
+{
+    *dst = *src;
+}
+
 // ---- items of slice s00a7f2e0 begin
 extern "C" char const kEastlAllocFile[];
-extern "C" char const kEastlTag[];
-extern "C" void __cdecl FUN_00a7eb60(...);  // 0x00a7eb60
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" void __cdecl ReadVec3Vec(void*, void*);           // 0x007ed920
 extern "C" void* __cdecl FUN_00539440(void*, void*);          // 0x00539440
@@ -2389,10 +2478,6 @@ extern float DAT_01677654;      // 0x01677654
 extern const rw::math::fpu::Matrix33Template<float, 0> kIdentityRotation;  // 0x016776f8
 extern unsigned int DAT_01564c98_s00a7fc10;   // 0x01564c98
 
-struct ElemOps_s00a7f2e0 {
-    void FUN_00a7d540(void* src);  // copy-construct (dst = this)
-    void FUN_00a7d580(void* src);  // construct from value
-};
 inline void* operator new(size_t, void* p);
 typedef EA::AutoRefCount<EA::Swarm::cIVisualEffect> EffectRef;
 EffectRef* __cdecl CopyEffectsBackward(EffectRef* first, EffectRef* last, EffectRef* resultEnd);   // 0x00ac97a0
@@ -2425,12 +2510,7 @@ struct EffectRefVector {
             operator delete[](mpBegin);
     }
 };
-struct Vec24_s00a7f2e0 {
-    char* begin;
-    char* end;
-    char* cap;
-    void FUN_00a7f2e0(char* pos, char* val);
-};
+struct Vec24_s00a7f2e0;  // the SurfaceEntryVector below, as the callers name it
 struct Elem6_s00a7f2e0 {
     void* obj;  // +0
     char* par;  // +4
@@ -2467,7 +2547,7 @@ struct IObjB_s00a7f5a0 {
     virtual void v14(void*, void*, float*, int, int, int);
 };
 struct IObjC_s00a7fc10 {
-    virtual void c00(); virtual void c04(); virtual void c08(); virtual void c0c();
+    virtual void Release(); virtual void AddRef(); virtual void c08(); virtual void c0c();
     virtual void c10(); virtual void c14(); virtual void c18(); virtual int v1c();
     virtual void c20(); virtual void c24(); virtual int v28(); virtual void c2c();
     virtual void c30(); virtual void c34(); virtual void c38(); virtual void c3c();
@@ -2477,107 +2557,87 @@ struct IObjC_s00a7fc10 {
     virtual void c70(); virtual void c74(); virtual void c78();
     virtual IObjC_s00a7fc10* v7c(int, int);
 };
-struct Src58_s00a7fc10 { char pad[8]; int k8; int kc; };
+struct SurfaceFlags {
+    unsigned int mWord;
+    SurfaceFlags& operator&=(const SurfaceFlags& x) { mWord &= x.mWord; return *this; }
+    bool any() const { return mWord != 0; }
+};
+inline SurfaceFlags operator&(const SurfaceFlags& a, const SurfaceFlags& b) { SurfaceFlags r(a); r &= b; return r; }
+struct Src58_s00a7fc10 { SurfaceFlags flags; char pad4[4]; int k8; int kc; char pad10[0x48]; };
+struct SurfaceEntry {
+    EA::AutoRefCount<IObjC_s00a7fc10> mpEffect;  // +0x00
+    const Src58_s00a7fc10* mpSource;             // +0x04
+    int mFirst;                                  // +0x08
+    int mFirstStart;                             // +0x0c
+    int mSecond;                                 // +0x10
+    int mSecondStart;                            // +0x14
+};
 
-// Lifted byte-exact from retail's machine code (vs2005-cpp lift2il + il2c_lift); machine-shaped on purpose.
-struct il2c_m1_00a7f2e0 {
-    __forceinline void f() {
-        int t1066;
-        t1066 = (int)(*(int*)((char*)this));
-        if (t1066 != (int)0) {
-            if ((int)*(int*)((char*)(t1066) - 4) != (int)0) {
-                operator delete[]((void*)(t1066));
-            }
-        }
+// @ 0x00a7eb60
+__declspec(noinline) SurfaceEntry* __cdecl DestroySurfaceEntries(SurfaceEntry* first, SurfaceEntry* last,
+                                                                  SurfaceEntry* dest)
+{
+    for (; first != last; ++first, ++dest)
+        first->~SurfaceEntry();
+    return dest;
+}
+
+// eastl::vector<SurfaceEntry>
+struct SurfaceEntryVector {
+    SurfaceEntry* mpBegin;
+    SurfaceEntry* mpEnd;
+    SurfaceEntry* mpCapacity;
+    __declspec(noinline) void DoInsertValue(SurfaceEntry* position, const SurfaceEntry& value);
+    void push_back(const SurfaceEntry& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) SurfaceEntry(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    static SurfaceEntry* Allocate(size_t n)
+    {
+        return n ? (SurfaceEntry*)operator new[](n * sizeof(SurfaceEntry), "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
+    }
+    static SurfaceEntry* Relocate(SurfaceEntry* first, SurfaceEntry* last, SurfaceEntry* dest)
+    {
+        SurfaceEntry* const end = (SurfaceEntry*)CopyRefElements((RefElement_s00a7d5e0*)first, (RefElement_s00a7d5e0*)last, (RefElement_s00a7d5e0*)dest);
+        DestroySurfaceEntries(first, last, dest);
+        return end;
+    }
+    void Free()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
     }
 };
+
+
 // @ 0x00a7f2e0
-extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int a8)
+void SurfaceEntryVector::DoInsertValue(SurfaceEntry* position, const SurfaceEntry& value)
 {
-    int t1003;
-    int t1004;
-    int t1008;
-    int t1009;
-    int t1013;
-    int t1014;
-    int t1018;
-    int t1025;
-    int t1032;
-    int t1072;
-    int t14;
-    int t1034;
-    int t1035;
-    int t1036;
-    int t1037;
-    int t1073;
-    int t1044;
-    int t1045;
-    int t1048;
-    int t1054;
-    int t1058;
-    int t1059;
-    int t1071;
-    int t39;
-    int t1074;
-    int t40;
-    t1003 = (int)((int)(self));
-    t1004 = (int)(*(int*)((char*)(t1003) + 4));
-    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
-        t1008 = (int)((int)(a8));
-        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
-            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
-                t1008 = (int)((int)(a8) + (int)24);
-            }
-        }
-        if (t1004 != (int)0) {
-            t1009 = (int)(t1004 + (int)(-24));
-            ((SurfaceSpec_s00a7d540*)(t1004))->Assign(*(const SurfaceSpec_s00a7d540*)(t1009));
-        }
-        t1013 = (int)(*(int*)((char*)(t1003) + 4));
-        t1014 = (int)(t1013 + (int)(-24));
-        CopyRefElementsBackward((RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1014), (RefElement_s00a7d5e0*)(t1013));
-        t1018 = (int)((int)(a4));
-        ((SurfaceSpec_s00a7d540*)(t1018))->SwapAssign(*(const SurfaceSpec_s00a7d540*)(t1008));
-        *(int*)((char*)(t1003) + 4) += (int)24;
-        return;
-    }
-    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
-    t1032 = (int)(t1025 / (int)24);
-    if (t1032 != (int)0) {
-        t1072 = (int)(t1032 + t1032);
+    if (mpEnd != mpCapacity) {
+        const SurfaceEntry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            ((SurfaceSpec_s00a7d540*)mpEnd)->Assign(*(const SurfaceSpec_s00a7d540*)(mpEnd - 1));
+        CopyRefElementsBackward((RefElement_s00a7d5e0*)position, (RefElement_s00a7d5e0*)(mpEnd - 1), (RefElement_s00a7d5e0*)mpEnd);
+        ((SurfaceSpec_s00a7d540*)position)->SwapAssign(*(const SurfaceSpec_s00a7d540*)pValue);
+        ++mpEnd;
     } else {
-        t1072 = (int)((int)1);
+        const size_t prevSize = (size_t)(mpEnd - mpBegin);
+        const size_t newSize = prevSize > 0 ? 2 * prevSize : 1;
+        SurfaceEntry* const newData = Allocate(newSize);
+        SurfaceEntry* newEnd = Relocate(mpBegin, position, newData);
+        if (newEnd)
+            ((SurfaceSpec_s00a7d540*)newEnd)->Assign(*(const SurfaceSpec_s00a7d540*)&value);
+        newEnd = Relocate(position, mpEnd, ++newEnd);
+        Free();
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCapacity = newData + newSize;
     }
-    if (t1072 != (int)0) {
-        t14 = (int)(t1072 * (int)2);
-        t1034 = (int)(t1072 + t14);
-        t1035 = (int)(t1034 + t1034);
-        t1036 = (int)(t1035 + t1035);
-        t1037 = (int)(t1036 + t1036);
-        t1073 = (int)::operator new[]((unsigned int)((unsigned int)(t1037)), (const char*)((unsigned int)((int)kEastlTag)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)kEastlAllocFile)), (int)((unsigned int)((int)209)));
-    } else {
-        t1073 = (int)((int)0);
-    }
-    t1044 = (int)(*(int*)((char*)(t1003)));
-    t1045 = (int)CopyRefElements((RefElement_s00a7d5e0*)(t1044), (RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1073));
-    t1048 = (int)(t1045);
-    FUN_00a7eb60((unsigned int)(t1044), (unsigned int)((int)(a4)), (unsigned int)(t1073));
-    if (t1048 != (int)0) {
-        t1054 = (int)(t1048);
-        ((SurfaceSpec_s00a7d540*)(t1054))->Assign(*(const SurfaceSpec_s00a7d540*)((int)(a8)));
-    }
-    t1059 = (int)(t1048 + (int)24);
-    t1058 = (int)(*(int*)((char*)(t1003) + 4));
-    t1071 = (int)CopyRefElements((RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1058), (RefElement_s00a7d5e0*)(t1059));
-    FUN_00a7eb60((unsigned int)((int)(a4)), (unsigned int)(t1058), (unsigned int)(t1059));
-    ((il2c_m1_00a7f2e0*)(t1003))->f();
-    *(int*)((char*)(t1003)) = (int)(t1073);
-    *(int*)((char*)(t1003) + 4) = (int)(t1071);
-    t39 = (int)(t1072 * (int)2);
-    t1074 = (int)(t1072 + t39);
-    t40 = (int)(t1074 * (int)8);
-    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1073 + t40)));
-    return;
 }
 
 // @ 0x00a0a360
@@ -2640,70 +2700,88 @@ void __cdecl FUN_00a7f470(int page, int index, IFactory_s00a7f470* world, void* 
     }
 }
 
+// A surface that particles of an effect collide with.
+struct CollisionSurface_00a7f5a0 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual bool Collide(float radius, const Vector3* from, Vector3* position, Vector3* normal, void* state, int unused);  // +0x08
+    virtual float Distance(const Vector3* position, int a, int b);                                                          // +0x0c
+    virtual bool Project(const Vector3* position, Vector3* projected, Vector3* normal, int a, void* state, int b);           // +0x10
+    virtual void Move(const Vector3* from, Vector3* position, Vector3* velocity, int a, void* state, int b);                 // +0x14
+};
+// What an effect's description says about one of its surfaces (0x58 bytes).
+struct SurfaceSpec_00a7f5a0 {
+    unsigned int mFlags;            // +0x00
+    char pad04[0x10 - 0x04];
+    float mBounce;                  // +0x10
+    float mFriction;                // +0x14
+    float mRadius;                  // +0x18
+    float mDeathProbability;        // +0x1c
+    char pad20[0x38 - 0x20];
+    int mCollideEffect;             // +0x38
+    int mDeathEffect;               // +0x3c
+};
+// One surface of an effect with the state it keeps for the particles.
+struct SurfaceEntry_00a7f5a0 {
+    CollisionSurface_00a7f5a0* mpSurface;   // +0x00
+    const SurfaceSpec_00a7f5a0* mpSpec;     // +0x04
+    const SurfaceSpec_00a7f5a0* GetSpec() const { return mpSpec; }
+    int mStateBytes;                        // +0x08
+    int mStateOffset;                       // +0x0c
+    int mParticleBytes;                     // +0x10
+    int mParticleOffset;                    // +0x14
+};
+static __forceinline bool HasSurfaceFlag(unsigned int flags, int bit) { return static_cast<unsigned char>((flags >> bit) & 1) != 0; }
+static __forceinline float DotOf(const cSPVector3& a, const cSPVector3& b) { return a[0] * b[0] + (a[1] * b[1] + a[2] * b[2]); }
+static __forceinline cSPVector3 Scaled(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline void SetDifference(cSPVector3& r, const cSPVector3& a, const cSPVector3& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; }
+static __forceinline void operator+=(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+
 // @ 0x00a7f5a0
 char __cdecl FUN_00a7f5a0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int param_4,
                           float param_5, char* param_6, char* param_7, float* param_8,
                           bool param_9, int param_10, int param_11)
 {
-    Elem6_s00a7f2e0* p = pvec->begin;
-    if (p != pvec->end) {
-        do {
-            int iVar4 = (p->a == 0) ? 0 : p->b + param_4;
-            unsigned int uVar1 = *(unsigned int*)p->par;
-            float vec[3];
-            char auStack_c[12];
-
-            if ((uVar1 >> 1 & 1) == 0) {
-                if ((uVar1 >> 2 & 1) == 0) {
-                    if ((uVar1 & 1) == 0) {
-                        if ((uVar1 >> 4 & 1) != 0) {
-                            float fv = ((IObjB_s00a7f5a0*)p->obj)->v0c(param_7, 0, 0);
-                            if (fv < *(float*)(p->par + 0x18))
-                                ((IObjB_s00a7f5a0*)p->obj)->v10(param_7, auStack_c, vec, 0, iVar4, 0);
-                        }
-                    } else {
-                        char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v08(
-                            *(float*)(p->par + 0x18) * param_5,
-                            param_6, param_7, vec, iVar4, 0);
-                        if (cVar2 != 0) {
-                            float fVar7 = *(float*)(p->par + 0x1c);
-                            if (fVar7 != DAT_01485378 &&
-                                (fVar7 == DAT_01485720 ||
-                                 ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= fVar7)) {
-                                if (-1 < *(int*)(p->par + 0x3c))
-                                    FUN_00a7f470(param_1, *(int*)(p->par + 0x3c), (IFactory_s00a7f470*)param_2,
-                                                 param_7, param_9, (EffectRefVector*)0, param_10, param_11);
-                                return 0;
-                            }
-                            if (-1 < *(int*)(p->par + 0x38))
-                                FUN_00a7f470(param_1, *(int*)(p->par + 0x38), (IFactory_s00a7f470*)param_2,
-                                             param_7, param_9, (EffectRefVector*)0, param_10, param_11);
-
-                            float fSlide = param_8[2] * vec[2] + param_8[1] * vec[1] + *param_8 * vec[0];
-                            float fStack_10 = vec[2] * fSlide;
-                            float fVar9 = *(float*)(p->par + 0x10) + DAT_01485720;
-                            float fVar8 = DAT_01485720 - *(float*)(p->par + 0x14);
-                            param_8[0] = param_8[0] - ((vec[0] * fSlide) * fVar9 + (*param_8 - vec[0] * fSlide) * fVar8);
-                            param_8[1] = param_8[1] - ((vec[1] * fSlide) * fVar9 + (param_8[1] - vec[1] * fSlide) * fVar8);
-                            param_8[2] = param_8[2] - (fStack_10 * fVar9 + (param_8[2] - fStack_10) * fVar8);
-                        }
-                    }
-                } else {
-                    ((IObjB_s00a7f5a0*)p->obj)->v14(param_6, param_7, param_8, 0, iVar4, 0);
-                }
-            } else {
-                char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v10(param_7, param_7, vec, 0, iVar4, 0);
-                if (cVar2 != 0) {
-                    float fVar7 = -((param_8[2] * vec[2] + param_8[1] * vec[1]) + *param_8 * vec[0]);
-                    if (DAT_01485378 < fVar7) {
-                        param_8[0] = param_8[0] + vec[0] * fVar7;
-                        param_8[1] = param_8[1] + vec[1] * fVar7;
-                        param_8[2] = param_8[2] + vec[2] * fVar7;
-                    }
+    for (const SurfaceEntry_00a7f5a0* entry = (const SurfaceEntry_00a7f5a0*)pvec->begin; entry != (const SurfaceEntry_00a7f5a0*)pvec->end; ++entry) {
+        void* const state = entry->mStateBytes ? (void*)(entry->mStateOffset + param_4) : 0;
+        const unsigned int flags = entry->mpSpec->mFlags;
+        cSPVector3 normal;
+        if (HasSurfaceFlag(flags, 1)) {
+            if (entry->mpSurface->Project((Vector3*)param_7, (Vector3*)param_7, &normal, 0, state, 0)) {
+                const float speed = -DotOf(*(cSPVector3*)param_8, normal);
+                if (speed > 0.0f) {
+                    *(cSPVector3*)param_8 += Scaled(normal, speed);
                 }
             }
-            p = p + 1;
-        } while (p != pvec->end);
+        } else if (HasSurfaceFlag(flags, 2)) {
+            entry->mpSurface->Move((const Vector3*)param_6, (Vector3*)param_7, (cSPVector3*)param_8, 0, state, 0);
+        } else if (HasSurfaceFlag(flags, 0)) {
+            if (entry->mpSurface->Collide(entry->mpSpec->mRadius * param_5, (const Vector3*)param_6, (Vector3*)param_7, &normal, state, 0)) {
+                const float death = entry->mpSpec->mDeathProbability;
+                if (death != 0.0f && (death == 1.0f || ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= death)) {
+                    if (entry->mpSpec->mDeathEffect >= 0)
+                        FUN_00a7f470(param_1, entry->mpSpec->mDeathEffect, (IFactory_s00a7f470*)param_2, (Vector3*)param_7, param_9, 0, param_10, param_11);
+                    return 0;
+                }
+                if (entry->mpSpec->mCollideEffect >= 0)
+                    FUN_00a7f470(param_1, entry->mpSpec->mCollideEffect, (IFactory_s00a7f470*)param_2, (Vector3*)param_7, param_9, 0, param_10, param_11);
+                // split the velocity along the surface normal: that part bounces, the rest is slowed by friction
+                const cSPVector3 along = Scaled(normal, DotOf(*(cSPVector3*)param_8, normal));
+                const cSPVector3 slide = Difference(*(cSPVector3*)param_8, along);
+                const float friction = 1.0f - entry->mpSpec->mFriction;
+                const float bounce = entry->mpSpec->mBounce + 1.0f;
+                const cSPVector3 slowed = Scaled(slide, friction);
+                const cSPVector3 bounced = Scaled(along, bounce);
+                SetDifference(*(cSPVector3*)param_8, *(cSPVector3*)param_8, Sum(bounced, slowed));
+            }
+        } else if (HasSurfaceFlag(flags, 4)) {
+            if (entry->mpSurface->Distance((Vector3*)param_7, 0, 0) < entry->mpSpec->mRadius) {
+                Vector3 projected;
+                entry->mpSurface->Project((Vector3*)param_7, &projected, &normal, 0, state, 0);
+            }
+        }
     }
     return 1;
 }
@@ -2779,61 +2857,25 @@ char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
 void __cdecl FUN_00a7fc10(IObjC_s00a7fc10* param_1, Src58_s00a7fc10** param_2,
                           Vec24_s00a7f2e0* param_3, int* param_4, int* param_5, char* param_6)
 {
-    IObjC_s00a7fc10* cur = 0;
-    Elem6_s00a7f2e0 rec;
-    rec.obj = 0;
+    SurfaceEntry entry;
     if (param_6 != 0)
         *param_6 = 0;
 
-    Src58_s00a7fc10* p = *param_2;
-    if (p != (Src58_s00a7fc10*)param_2[1]) {
-        do {
-            IObjC_s00a7fc10* nw = param_1->v7c(p->k8, p->kc);
-            if (nw != cur) {
-                IObjC_s00a7fc10* old = cur;
-                if (nw != 0)
-                    nw->c04();
-                cur = nw;
-                rec.obj = nw;
-                if (old != 0)
-                    old->c00();
-            }
-            if (cur != 0) {
-                if (param_6 != 0 && (DAT_01564c98_s00a7fc10 & *(unsigned int*)p) != 0)
-                    *param_6 = 1;
+    for (Src58_s00a7fc10* p = param_2[0]; p != param_2[1]; ++p) {
+        entry.mpEffect = param_1->v7c(p->k8, p->kc);
+        if (entry.mpEffect != 0) {
+            if (param_6 != 0 && (*(const SurfaceFlags*)&DAT_01564c98_s00a7fc10 & p->flags).any())
+                *param_6 = 1;
 
-                rec.par = (char*)p;
-                int iVar3 = cur->v1c();
-                rec.b = *param_4;
-                rec.a = iVar3;
-                int iVar4 = cur->v28();
-                rec.d = *param_5;
-                *param_4 = *param_4 + iVar3;
-                *param_5 = *param_5 + iVar4;
-                rec.c = iVar4;
-
-                char* e = param_3->end;
-                if (e < param_3->cap) {
-                    param_3->end = e + 0x18;
-                    if (e != 0) {
-                        *(IObjC_s00a7fc10**)e = cur;
-                        cur->c04();
-                        *(void**)(e + 4) = p;
-                        *(int*)(e + 8) = rec.a;
-                        *(int*)(e + 0xc) = rec.b;
-                        *(int*)(e + 0x10) = rec.c;
-                        *(int*)(e + 0x14) = rec.d;
-                    }
-                } else {
-                    param_3->FUN_00a7f2e0(e, (char*)&rec);
-                    cur = (IObjC_s00a7fc10*)rec.obj;
-                }
-            }
-            p = (Src58_s00a7fc10*)((char*)p + 0x58);
-        } while (p != (Src58_s00a7fc10*)param_2[1]);
-
-        if (cur != 0)
-            cur->c00();
+            entry.mpSource = p;
+            entry.mFirst = entry.mpEffect->v1c();
+            entry.mFirstStart = *param_4;
+            entry.mSecond = entry.mpEffect->v28();
+            entry.mSecondStart = *param_5;
+            *param_4 += entry.mFirst;
+            *param_5 += entry.mSecond;
+            ((SurfaceEntryVector*)param_3)->push_back(entry);
+        }
     }
 }
 
@@ -2856,3 +2898,122 @@ void __cdecl FUN_00a7fd60(void* stream, unsigned int* out)
 
 // globals this file uses, with the values the game starts with
 void* g_MaterialFns[8];  // 0x01675a24
+
+extern "C" void* WriteVec3Vec(void* writer, void* v);   // 0x007ec580
+struct SwarmElem {
+    uint32_t mFlags;            // +0x00
+    uint32_t mPad04;
+    unsigned __int64 mKey;      // +0x08
+    float mScale[5];            // +0x10
+    uint32_t mPad24[5];
+    uint32_t mValue38;          // +0x38
+    uint32_t mValue3c;          // +0x3c
+    char mPoints[1];            // +0x40: a vector of Vector3
+};
+namespace EA { namespace IO {
+bool WriteUint32(IStream* s, const uint32_t* p, uint32_t count, int endian);                // 0x0093aa70
+bool WriteUint64(IStream* s, const unsigned __int64* p, uint32_t count, int endian);        // 0x0093ab10
+} }
+
+// @ 0x00a7f1d0
+void __cdecl WriteElem(void* stream, const SwarmElem* e)
+{
+    IStream* s = (IStream*)stream;
+    union { uint32_t u; float f; } value;
+    value.u = e->mFlags;
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    unsigned __int64 key = e->mKey;
+    EA::IO::WriteUint64(s, &key, 1, 0);
+    value.f = e->mScale[0];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.f = e->mScale[1];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.f = e->mScale[2];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.f = e->mScale[3];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.f = e->mScale[4];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.u = e->mValue38;
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.u = e->mValue3c;
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    WriteVec3Vec(stream, (void*)e->mPoints);
+}
+
+// ---- 0x00a7eec0
+extern "C" void* FUN_007dcb00(void* out, const void* a, const void* b);   // 0x007dcb00 the product of two quaternions
+extern const double g_13f11c0;   // 0x013f11c0
+class cSurface_00a7eec0 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual bool GetSurface(const Vec3_00a7e3b0* point, Vec3_00a7e3b0* outPoint, Vec3_00a7e3b0* outNormal, void* outQuat, void* a, int b);   // +0x10
+    bool TryAlignDirection(int unused1, Vec3_00a7e3b0* point, Vec3_00a7e3b0* direction, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, void* context, int flags);
+    bool AlignDirection(int unused1, Vec3_00a7e3b0* point, Vec3_00a7e3b0* direction, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, int unused5, int unused6);
+};
+static inline Vec3_00a7e3b0 Cross_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
+static inline float Dot_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+static inline Vec3_00a7e3b0 Mul_00a7eec0(const Vec3_00a7e3b0& v, float s) { return Vec3_00a7e3b0(v.x * s, v.y * s, v.z * s); }
+static inline Vec3_00a7e3b0 Add_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline float Length_00a7eec0(const Vec3_00a7e3b0& v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+
+// @ 0x00a7eba0
+// Forward the surface query parameters and leave the direction alone if it fails.
+bool cSurface_00a7eec0::TryAlignDirection(int unused1, Vec3_00a7e3b0* point, Vec3_00a7e3b0* direction, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, void* context, int flags)
+{
+    Vec3_00a7e3b0 normal;
+    if (GetSurface(point, point, &normal, 0, context, flags)) {
+        const float length = Length_00a7eec0(*direction);
+        if (length > g_13f11c8) {
+            const Vec3_00a7e3b0 side = Cross_00a7eec0(*direction, normal);
+            const Vec3_00a7e3b0 turned = Cross_00a7eec0(normal, side);
+            const float turnedLength = Length_00a7eec0(turned);
+            if (turnedLength > g_13f11c0) {
+                if (outQuat) {
+                    Vec3_00a7e3b0 half = Add_00a7eec0(Mul_00a7eec0(*direction, turnedLength), Mul_00a7eec0(turned, length));
+                    const float inverse = 1.0f / (Length_00a7eec0(half) * length);
+                    half = Mul_00a7eec0(half, inverse);
+                    rw::math::fpu::QuaternionTemplate<float, 0> turn;
+                    const Vec3_00a7e3b0 axis = Cross_00a7eec0(*direction, half);
+                    memcpy(&turn, &axis, sizeof(axis));
+                    turn.w = Dot_00a7eec0(*direction, half);
+                    rw::math::fpu::QuaternionTemplate<float, 0> product;
+                    *outQuat = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)FUN_007dcb00(&product, &turn, outQuat);
+                }
+                *direction = Mul_00a7eec0(turned, length / turnedLength);
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00a7eec0
+// Turns a direction so that it lies in the surface at the point, with its length kept.  The turn itself comes back as a quaternion
+// for a caller that wants it.
+bool cSurface_00a7eec0::AlignDirection(int unused1, Vec3_00a7e3b0* point, Vec3_00a7e3b0* direction, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, int unused5, int unused6)
+{
+    Vec3_00a7e3b0 normal;
+    GetSurface(point, point, &normal, 0, 0, 0);
+
+    const float length = Length_00a7eec0(*direction);
+    if (length > g_13f11c8) {
+        const Vec3_00a7e3b0 side = Cross_00a7eec0(*direction, normal);
+        const Vec3_00a7e3b0 turned = Cross_00a7eec0(normal, side);
+        const float turnedLength = Length_00a7eec0(turned);
+        if (turnedLength > g_13f11c0) {
+            if (outQuat) {
+                Vec3_00a7e3b0 half = Add_00a7eec0(Mul_00a7eec0(*direction, turnedLength), Mul_00a7eec0(turned, length));
+                const float inverse = 1.0f / (Length_00a7eec0(half) * length);
+                half = Mul_00a7eec0(half, inverse);
+                rw::math::fpu::QuaternionTemplate<float, 0> turn;
+                *(Vec3_00a7e3b0*)&turn = Cross_00a7eec0(*direction, half);
+                turn.w = Dot_00a7eec0(*direction, half);
+                rw::math::fpu::QuaternionTemplate<float, 0> product;
+                *outQuat = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)FUN_007dcb00(&product, &turn, outQuat);
+            }
+            *direction = Mul_00a7eec0(turned, length / turnedLength);
+        }
+    }
+    return true;
+}

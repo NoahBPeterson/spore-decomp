@@ -1,6 +1,10 @@
 // Functions near 0x009a0000 whose own source file is not known yet.
 // Moved verbatim from match/slices/s009a0d60, s009a2c90, s009a9600 and s009a9680.
 #include "types.h"
+#include "../include/nSPCreatureAnim/BakedAnimationStandIns.h"   // relative: some rows compile without /Isrc/game/include
+#include "../include/nSPCreatureAnim/animation_helpers.h"
+#include "../include/nSPCreatureAnim/creature_instance_data.h"
+#include "../include/nSPCreatureAnim/baked_animation.h"
 struct RBNode;
 
 extern "C" void _ReadWriteBarrier(void);
@@ -12,6 +16,8 @@ typedef unsigned int uint;
 extern const float g_one;     // 0x01485720  1.0f
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl memset(void*, int, unsigned int);
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
+#pragma intrinsic(memcmp)
 
 void  __cdecl operator delete[](void* p);       // 0x00F47380
 void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags,
@@ -49,6 +55,7 @@ cSPVector3 QuatRotate(const cSPQuaternion&, const cSPVector3&);          // 0x00
 cSPVector3 QuatRotateInverse(const cSPQuaternion&, const cSPVector3&);   // 0x0099C310
 void __fastcall Unitize(goal_pos_rot*);                                  // 0x0099CE40
 void EvaluateAnimationBodyState(float, ::CreatureInstance*, ::AnimSet*, float);
+void MirrorSagittalContextTarget(unsigned int*, unsigned int*);
 void FUN_009b1d80(int*, unsigned int*, Mgr_s009b1d80*, Elem_s009b1d80*, Msg_s009b1d80*);
 void FUN_009b3bc0(int);
 void FUN_009bc580(creature_instance_data_s009b_c580*, float);
@@ -91,7 +98,7 @@ struct Vec16 {
   Rec16* mpBegin;      // +0
   Rec16* mpEnd;        // +4
   Rec16* mpCap;        // +8
-  void GrowAppend(Rec16* pos, const Rec16* v);       // 0x0092a100
+  __declspec(noalias) void GrowAppend(Rec16* pos, const Rec16* v);       // 0x0092a100
 };
 struct VariantEntry {                                // 0x28 bytes, array at +0x218
   uint mType;      // +0x218
@@ -103,12 +110,14 @@ struct VariantEntry {                                // 0x28 bytes, array at +0x
   int* mpEnd;      // +0x230  (end)
   int* mpCap;      // +0x234
   uint pad[2];
+
+  __forceinline uint NumCandidates() const { return (uint)(mpEnd - mpBegin); }
 };
-struct AnimRec { char pad0[0x88]; uint8_t mFlags; char pad1[0x23]; uint mCtx; };
+struct AnimRec2;
 struct AnimData {                                    // *(this+0xc1c)
   char pad[0x144];
   uint mNumRecords;      // +0x144
-  AnimRec** mpRecords;   // +0x148
+  AnimRec2** mpRecords;  // +0x148
 };
 
 struct AnimEntry {                                   // 0x20 bytes
@@ -120,9 +129,11 @@ struct AnimEntry {                                   // 0x20 bytes
   uint pad[3];
 };
 struct AnimRec2 {
-  char    pad0[0x8c];
-  uint    mCtx;          // +0x8c
-  char    pad1[0x1c];
+  char    pad0[0x88];
+  uint8_t mTargetFlags;  // +0x88
+  char    pad1[3];
+  uint    mCtx[4];       // +0x8c  source body context
+  uint    mTargetCtx[4]; // +0x9c  target body context
   uint8_t mFlagsAC;      // +0xac
   uint8_t pad2;
   uint8_t mIdAE;         // +0xae
@@ -143,15 +154,15 @@ struct CtxObj {
   CtxEntry* mpEntries;   // +0x384
 };
 struct BindRec {                                     // 16 bytes, local to AddBindRecord
-  uint w0;
-  uint w1;
-  uint w2;
+  unsigned __int64 mVariantMask;
+  uint mKeyDataMask : 24;  // +0x08
+  uint mGroup : 8;         // +0x0b
   uint8_t mSlot;         // +0x0c
   uint8_t mArg;          // +0x0d
   uint8_t mName;         // +0x0e
   uint8_t mFlags;        // +0x0f
 };
-struct BindObj {
+namespace nSPCreatureAnim { struct bind_record_helper {
   AnimData* mpOwner;       // +0x000
   CtxObj*   mpCtx;         // +0x004
   Vec16*    mpOut;         // +0x008
@@ -164,18 +175,16 @@ struct BindObj {
   uint      mDiv;          // +0xd10
   int       mDefault;      // +0xd14
   uint8_t   mHasName;      // +0xd18
-  void AddBindRecord(uint x, int index, uint8_t kind, int typeKey, uint lo, uint hi, uint c);
-};
+}; } using nSPCreatureAnim::bind_record_helper;
 
-struct VecHolder { Rec16* mpBegin; };
 struct Gen {
   struct { int key; int val; } mKeys[64];            // +0x000 (stride 8)
   int   mCounter;        // +0x200
   char  pad0[4];
-  VecHolder** mppVec;    // +0x208
+  Vec16* mpRecords;      // +0x208
   uint  mIdx;            // +0x20c
   uint  mEndIdx;         // +0x210
-  BindObj* mpBind;       // +0x214
+  bind_record_helper* mpBind;  // +0x214
   VariantEntry mEntries[64];   // +0x218
   uint  mNumEntries;     // +0xc18
   AnimData* mpAnim;      // +0xc1c
@@ -184,7 +193,6 @@ struct Gen {
   void GenerateVariantsRecurse(uint index, void* p3);   // 0x009a1470
   void Prepare(int flag);                               // 0x0099d1f0
 };
-extern void InitChannel99(BindObj *b, int index, void *p3);   // InitChannel
 
 struct SlotBlock { uint w[0x6e]; };                  // +0x004 .. +0x1bc
 struct ListAlloc { uint a; uint b; };
@@ -449,7 +457,7 @@ struct SomeObj {   // stand-in: do not copy the header-defined cSPUILayoutManage
 
 // types for the byte-exact lifted Shutdown (s009a9680)
 struct C_005d9320 { void FUN_005d9320(unsigned int); };
-namespace nSPCreatureAnim { struct AnimTree_s009a3c80 { void FUN_009a3c80(unsigned int); }; } using ::nSPCreatureAnim::AnimTree_s009a3c80;
+namespace nSPCreatureAnim { struct AnimTree_s009a3c80 { void FUN_009a3c80(void*); }; } using ::nSPCreatureAnim::AnimTree_s009a3c80;
 struct C_009a9600 { void FUN_009a9600(unsigned int); };
 struct C_009ab880 { int FUN_009ab880(); };
 struct C_009abce0 { void FUN_009abce0(); };
@@ -460,7 +468,7 @@ struct C_009abce0 { void FUN_009abce0(); };
 
 
 // @ 0x009a0eb0  append a bind record and bump counters
-static void AddRecordCountedS(BindObj* b, BindRec* r) {
+static void AddRecordCountedS(bind_record_helper* b, BindRec* r) {
   if ((r->mFlags & 1) != 0) {
     b->mNumFlagged += 1;
   } else if (r->mSlot == 0) {
@@ -481,209 +489,151 @@ static void AddRecordCountedS(BindObj* b, BindRec* r) {
   }
 }
 
+#pragma inline_depth(8)
 // @ 0x009a0f10  compute and append the bind record(s) for one (channel, variant)
-void BindObj::AddBindRecord(uint x, int index, uint8_t kind, int typeKey,
-                            uint lo, uint hi, uint c) {
-  BindObj* self = this;
+static void __stdcall AddBindRecord(bind_record_helper* self, uint x, int index, uint8_t kind, int typeKey,
+                                    unsigned __int64 variantMask, uint pass) {
   AnimRec2* cur = self->mpCur;
-  int iVar7 = (int)FUN_0099c670((int)cur, (int)((char*)self->mpCtx->mpEntries + index * 0x468), c);
-  uint hiKey = (uint)typeKey << 24;
+  uint mirrored = FUN_0099c670((int)cur, (int)&self->mpCtx->mpEntries[index], pass);
   BindRec rec;
-  rec.w0 = lo;
-  rec.w1 = hi;
-  uint ctxv = cur->mCtx & 0x100003;
-  rec.w2 = hiKey;
+  rec.mVariantMask = variantMask;
   rec.mSlot = (uint8_t)index;
   rec.mArg = kind;
   rec.mName = 0xff;
-  uint8_t bl = (iVar7 != 0) ? 2 : 0;
-  rec.mFlags = bl;
-  bool bVar6 = false;
-  if (ctxv == 0x100000 || ctxv == 0x100001) bVar6 = true;
-  bool eq1 = (ctxv == 1);
-  if (bVar6) {
+  rec.mFlags = mirrored ? 2 : 0;
+  rec.mKeyDataMask = 0;
+  rec.mGroup = typeKey;
+  uint target = cur->mCtx[0] & 0x100003;
+  bool isState = target == 0x100000 || target == 0x100001;
+  bool isRoot = target == 1;
+  if (isState) {
     rec.mFlags |= 1;
     rec.mSlot = 0xff;
   }
-  uint count = cur->mNumEntries;
-  uint chosenIdx = 0xffffffff;
-  bool bVar5 = false;
-  uint k = 0;
-  uint mask = 1;
-  if (count > 0) {
-    uint off = 0;
-    do {
-      AnimRec2* cur2 = self->mpCur;
-      AnimEntry* e = (AnimEntry*)((char*)cur2->mpEntries + off);
-      if (e->mSlot < 9) {
-        uint8_t* p = &self->mSlots[e->mSlot + index * 9];
-        uint8_t cv = *p;
-        if (cv == 0xff || cv == cur2->mIdAE || bVar6) {
-          if ((*(uint8_t*)e & 0x10) != 0) {
-            if (!bVar6) *p = cur2->mIdAE;
-            if (eq1 && index == 0 && (e->mTypeFlags & 0xf) == 3 && e->mHash == 0x70e47545) {
-              chosenIdx = k;
-            } else {
-              rec.w2 = rec.w2 ^ (((mask | rec.w2) ^ rec.w2) & 0xffffff);
-              if ((e->mTypeFlags & 0xf) == 1) rec.mFlags |= 0x20;
-            }
+  uint rootEntry = 0xffffffff;
+  bool found = false;
+  for (uint k = 0, count = cur->mNumEntries; k < count; ++k) {
+    AnimEntry& e = self->mpCur->mpEntries[k];
+    if (e.mSlot < 9) {
+      uint8_t& owner = self->mSlots[index * 9 + e.mSlot];
+      if (owner == 0xff || owner == self->mpCur->mIdAE || isState) {
+        if ((e.mTypeFlags & 0x10) != 0) {
+          if (!isState) owner = self->mpCur->mIdAE;
+          if (isRoot && index == 0 && (e.mTypeFlags & 0xf) == 3 && e.mHash == 0x70e47545) {
+            rootEntry = k;
+          } else {
+            rec.mKeyDataMask |= 1 << k;
+            if ((e.mTypeFlags & 0xf) == 1) rec.mFlags |= 0x20;
           }
-          bVar5 = true;
         }
-      }
-      off += 0x20;
-      ++k;
-      mask = (mask << 1) | (mask >> 31);
-    } while (k < count);
-  }
-  uint div = self->mDiv;
-  if (div == 0) {
-    if (self->mDefault != -1) {
-      rec.mName = (uint8_t)self->mDefault;
-      rec.mFlags |= 0x10;
-    }
-  } else {
-    bool bHaveName = false;
-    if (self->mHasName != 0) {
-      int v = self->mpCtx->mpEntries[index].mNameIdx;
-      if (v != -1) {
-        rec.mName = (uint8_t)v;
-        if ((uint8_t)v != 0xff) bHaveName = true;
+        found = true;
       }
     }
-    if (!bHaveName) rec.mName = self->mBuf[(x % div) * 4];
   }
-  if ((rec.w2 & 0xffffff) != 0) {
-    if ((rec.mFlags & 1) != 0) {
-      self->mNumFlagged += 1;
-    } else if (rec.mSlot == 0) {
-      self->mNumPlain += 1;
-    }
-    if (rec.mName != 0xff) self->mNumNamed += 1;
-    Vec16* v = self->mpOut;
-    Rec16* p = v->mpEnd;
-    if (p < v->mpCap) {
-      v->mpEnd = p + 1;
-      if (p != 0) *(BindRec*)p = rec;
-    } else {
-      v->GrowAppend(p, (Rec16*)&rec);
-    }
-  } else if (bVar5 && (self->mpCur->mFlagsAC & 8) != 0) {
+  if (self->mDiv != 0) {
+    int name = self->mHasName ? self->mpCtx->mpEntries[index].mNameIdx : -1;
+    if (name != -1) rec.mName = (uint8_t)name;
+    if (name == -1 || (uint8_t)name == 0xff) rec.mName = self->mBuf[(x % self->mDiv) * 4];
+  } else if (self->mDefault != -1) {
+    rec.mName = (uint8_t)self->mDefault;
+    rec.mFlags |= 0x10;
+  }
+  if (rec.mKeyDataMask != 0) {
+    AddRecordCountedS(self, &rec);
+  } else if (found && (self->mpCur->mFlagsAC & 8) != 0) {
     rec.mFlags |= 8;
     AddRecordCountedS(self, &rec);
   }
-  if (chosenIdx != 0xffffffff) {
+  if (rootEntry != 0xffffffff) {
+    rec.mVariantMask = variantMask;
     rec.mArg = kind;
-    rec.w0 = lo;
-    rec.w1 = hi;
-    rec.w2 = hiKey ^ (((1u << (chosenIdx & 0x1f)) | hiKey) ^ hiKey) & 0xffffff;
     rec.mName = 0xff;
-    bl |= 5;
-    rec.mFlags = bl;
+    rec.mFlags = (mirrored ? 2 : 0) | 5;
+    rec.mKeyDataMask = 0;
+    rec.mGroup = typeKey;
+    rec.mKeyDataMask |= 1 << rootEntry;
     rec.mSlot = 0xff;
-    if ((bl & 1) != 0) self->mNumFlagged += 1;
-    Vec16* v = self->mpOut;
-    Rec16* p = v->mpEnd;
-    if (p < v->mpCap) {
-      v->mpEnd = p + 1;
-      if (p != 0) *(BindRec*)p = rec;
-    } else {
-      v->GrowAppend(p, (Rec16*)&rec);
+    AddRecordCountedS(self, &rec);
+  }
+}
+#pragma inline_depth(0)
+
+// 0x0099c7b0 (defined in _at_00990000.cpp). The body is here because cl picks the registers of a static function's
+// arguments from it: self in esi, index in edx, param on the stack.
+static void __stdcall InitChannel(bind_record_helper* self, int index, void* param) {
+  self->mpCur = self->mpOwner->mpRecords[index];
+  self->mDiv = 0;
+  self->mHasName = 0;
+  self->mDefault = -1;
+  AnimRec2* rec = self->mpCur;
+  if ((rec->mTargetFlags & 1) != 0) {
+    uint target = rec->mTargetCtx[0] & 0x100003;
+    if (target <= 0x100002) {
+      if (target - 2 > 0xffffd || target == 3) {
+        self->mDiv = FUN_009b2340(self->mBuf, 0xff, self->mpCtx, rec->mTargetCtx, param, 0);
+        uint mirrored[4];
+        mirrored[0] = 0; mirrored[1] = 0; mirrored[2] = 0; mirrored[3] = 0;
+        nSPCreatureAnim::MirrorSagittalContextTarget(self->mpCur->mTargetCtx, mirrored);
+        self->mHasName = (memcmp(mirrored, self->mpCur->mCtx, 16) == 0);
+      }
+    } else if (target == 0x100003) {
+      self->mDefault = rec->mTargetCtx[1];
     }
   }
 }
 
 // @ 0x009a1250  emit the bind records for the current variant selection
 static void __stdcall EmitVariantS(Gen* g, void* p3) {
-  memset((char*)g->mpBind + 0x18, 0xff, 0x8f7);
-  int c = g->mCounter;
-  unsigned __int64 mask = (unsigned __int64)1 << c;
-  g->mCounter = c + 1;
-  uint e = 0;
-  if (g->mNumEntries != 0) {
-    VariantEntry* ent = g->mEntries;
-    do {
-      uint chosen = (uint)ent->mChosen;
-      if (chosen != 0xffffffff) {
-        uint typeKey = ent->mType;
-        uint arg = ent->mFlag2 == 0 ? ent->mArg : ent->mArg;
-        arg = ent->mArg;
-        uint numRec = g->mpAnim->mNumRecords;
-        uint r = 0;
-        if (numRec != 0) {
-          do {
-            AnimRec* rec = g->mpAnim->mpRecords[r];
-            if ((rec->mFlags & 1) != 0 && ((uint8_t*)rec)[0xaf] == typeKey) {
-              uint outCount = 1;
-              uint buf[0x100];
-              buf[0] = chosen;
-              memset(&buf[1], 0, 0x3f8);
-              ((void(__cdecl*)(void*, uint*, void*, void*, void*))&nSPCreatureAnim::FUN_009b1d80)(
-                  buf, &outCount, g->mpCtx,
-                  (char*)g->mpCtx->mpEntries + chosen * 0x468, (char*)rec + 0x8c);
-              InitChannel99(g->mpBind, (int)r, p3);
-              uint k = 0;
-              if (outCount != 0) {
-                do {
-                  uint v = buf[k];
-                  uint i = g->mIdx;
-                  if (i < g->mEndIdx) {
-                    do {
-                      uint* p = (uint*)((char*)(*g->mppVec)->mpBegin + i * 16);
-                      if (((uint8_t*)p)[0xc] == v) {
-                        p[0] = p[0] & ~(uint)mask;
-                        p[1] = p[1] & ~(uint)(mask >> 32);
-                      }
-                      ++i;
-                    } while (i < g->mEndIdx);
-                  }
-                  g->mpBind->AddBindRecord(arg, (int)v, (uint8_t)r, (int)typeKey,
-                                 (uint)mask, (uint)(mask >> 32), (uint)(unsigned)(size_t)p3);
-                  ++k;
-                } while (k < outCount);
-              }
-            }
-            ++r;
-          } while (r < numRec);
+  memset(g->mpBind->mSlots, 0xff, 0x8f7);
+  unsigned __int64 variantMask = (unsigned __int64)1 << g->mCounter;
+  g->mCounter++;
+  for (uint e = 0; e < g->mNumEntries; ++e) {
+    uint chosen = (uint)g->mEntries[e].mChosen;
+    if (chosen == 0xffffffff) continue;
+    uint typeKey = g->mEntries[e].mType;
+    uint arg = g->mEntries[e].mArg;
+    for (uint r = 0, numRec = g->mpAnim->mNumRecords; r < numRec; ++r) {
+      AnimRec2* rec = g->mpAnim->mpRecords[r];
+      if ((rec->mFlagsAC & 1) != 0 && rec->mTypeAF == typeKey) {
+        uint numBodies = 1;
+        uint bodies[0xff] = { chosen };
+        nSPCreatureAnim::FUN_009b1d80((int*)bodies, &numBodies, (nSPCreatureAnim::Mgr_s009b1d80*)g->mpCtx,
+                                      (nSPCreatureAnim::Elem_s009b1d80*)&g->mpCtx->mpEntries[chosen],
+                                      (nSPCreatureAnim::Msg_s009b1d80*)rec->mCtx);
+        InitChannel(g->mpBind, (int)r, p3);
+        for (uint k = 0; k < numBodies; ++k) {
+          uint body = bodies[k];
+          // the variant's own record replaces the base records of this body
+          for (uint i = g->mIdx; i < g->mEndIdx; ++i) {
+            BindRec& base = ((BindRec*)g->mpRecords->mpBegin)[i];
+            if (base.mSlot == body) base.mVariantMask &= ~variantMask;
+          }
+          AddBindRecord(g->mpBind, arg, (int)body, (uint8_t)r, (int)typeKey, variantMask, (uint)p3);
         }
       }
-      ++e;
-      ++ent;
-    } while (e < g->mNumEntries);
+    }
   }
 }
 
 // @ 0x009a1470  GenerateVariantsRecurse
 void Gen::GenerateVariantsRecurse(uint index, void* p3) {
-  int idx = (int)index;
-  char* base = (char*)this + idx * 0x28;
+  VariantEntry& set = mEntries[index];
   uint i = 0;
-  uint count = (uint)((*(int*)(base + 0x230) - *(int*)(base + 0x22c)) >> 2);
+  uint count = set.NumCandidates();
   do {
-    int chosen;
-    if (count != 0) {
-      chosen = (*(int**)(base + 0x22c))[i];
-    } else {
-      chosen = -1;
+    int chosen = count != 0 ? mEntries[index].mpBegin[i] : -1;
+    for (int j = (int)index - 1; j >= 0; --j) {
+      if (mEntries[j].mChosen == chosen) {
+        chosen = -1;
+        break;
+      }
     }
-    int j = idx - 1;
-    if (j >= 0) {
-      int* p = (int*)((char*)this + 0x21c + j * 0x28);
-      do {
-        if (*p == chosen) {
-          chosen = -1;
-          break;
-        }
-        j = j - 1;
-        p = p - 10;
-      } while (j >= 0);
-    }
-    *(int*)(base + 0x21c) = chosen;
-    if (*(int*)(base + 0x224) == 0 || chosen != -1) {
-      if (idx == (int)mNumEntries - 1) {
+    mEntries[index].mChosen = chosen;
+    if (mEntries[index].mFlag == 0 || chosen != -1) {
+      if (index == mNumEntries - 1) {
         EmitVariantS(this, p3);
       } else {
-        GenerateVariantsRecurse(idx + 1, p3);
+        GenerateVariantsRecurse(index + 1, p3);
       }
     }
     ++i;
@@ -702,21 +652,53 @@ void VecP8::resize(uint n) {
 }
 #pragma inline_depth(0)
 
+template<class HsT> __forceinline HsT& hs_bind_s009a17d0(HsT& x) { HsT& r = x; return r; }
 // @ 0x009a17d0  slot copy-construct
-static inline int* CopyInts_009a17d0(const int* first, const int* last, int* result) {
-  int bytes = (int)((const char*)last - (const char*)first);
-  return (int*)memcpy(result, first, (uint)bytes) + (last - first);
-}
-SlotObj* SlotObj::CopyConstruct(const SlotObj* o) {
-  mState = o->mState;
-  mBlock = o->mBlock;
-  mCursor = o->mCursor;
-  mV0 = o->mV0; mV1 = o->mV1; mV2 = o->mV2; mV3 = o->mV3;
-  mV4 = o->mV4; mV5 = o->mV5; mV6 = o->mV6;
-  FVec* lst = &mList;
-  lst->Allocate((uint)(o->mList.mpEnd - o->mList.mpBegin), &o->mList.mAlloc);
-  lst->mpEnd = CopyInts_009a17d0(o->mList.mpBegin, o->mList.mpEnd, lst->mpBegin);
-  return this;
+SlotObj* SlotObj::CopyConstruct(const SlotObj* o)
+{
+    char* self = (char*)this;
+    int a4 = (int)o;
+    int t1001;
+    int t1002;
+    int t1005;
+    int t1009;
+    int t1017;
+    int t1018;
+    int t1019;
+    t1001 = (int)((int)(a4));
+    t1002 = (int)(*(int*)((char*)(hs_bind_s009a17d0(t1001))));
+    t1005 = (int)((int)(self));
+    *(int*)((char*)(t1005)) = (int)(t1002);
+    t1002 = (int)(t1001 + (int)4);
+    t1009 = (int)(t1005 + (int)4);
+    memcpy((void*)(t1009), (const void*)(t1002), (unsigned int)((int)440));
+    t1002 = (int)(*(int*)((char*)(t1001) + 444));
+    *(int*)((char*)(t1005) + 444) = (int)(t1002);
+    t1009 = (int)(t1001 + (int)488);
+    *(float*)((char*)(t1005) + 448) = (float)(*(float*)((char*)(t1001) + 448));
+    t1002 = (int)(t1005 + (int)476);
+    t1017 = (int)(t1002);
+    *(float*)((char*)(t1005) + 452) = (float)(*(float*)((char*)(t1001) + 452));
+    *(float*)((char*)(t1005) + 456) = (float)(*(float*)((char*)(t1001) + 456));
+    *(float*)((char*)(t1005) + 460) = (float)(*(float*)((char*)(t1001) + 460));
+    *(float*)((char*)(t1005) + 464) = (float)(*(float*)((char*)(t1001) + 464));
+    *(float*)((char*)(t1005) + 468) = (float)(*(float*)((char*)(t1001) + 468));
+    *(float*)((char*)(t1005) + 472) = (float)(*(float*)((char*)(t1001) + 472));
+    t1018 = (int)(*(int*)((char*)(t1001) + 480));
+    t1019 = (int)(t1018 - (int)*(int*)((char*)(t1001) + 476));
+    t1018 = (int)(t1019 >> (int)2);
+    ((FVec*)t1017)->Allocate((uint)t1018, (const ListAlloc*)t1009);
+    t1009 = (int)(*(int*)((char*)(t1001) + 480));
+    t1017 = (int)(*(int*)((char*)(t1001) + 476));
+    t1001 = (int)(*(int*)((char*)(t1002)));
+    t1019 = (int)(t1009 - t1017);
+    t1018 = (int)memcpy((void*)((unsigned int)(t1001)), (const void*)((unsigned int)(t1017)), (unsigned int)((unsigned int)(t1019)));
+    t1009 = (int)(t1019 >> (int)2);
+    t1017 = (int)(t1009 * (int)4);
+    t1001 = (int)(t1018 + t1017);
+    *(int*)((char*)(t1002) + 4) = (int)(t1001);
+    t1002 = (int)(t1005);
+    return (SlotObj*)t1002;
 }
 
 // @ 0x009a1a60  GenerateVariants  (this in ESI originally)
@@ -746,17 +728,17 @@ int GenerateVariantsEntry(Gen* g, void* p) { return GenerateVariantsS(g, p); }
 
 // @ 0x009a1c60  build the per-key variant lists
 bool __stdcall FUN_009a1c60(Gen* g, void* p2) {
-  uint buf[0x100];
-  uint i = 0;
-  VariantEntry* ent = g->mEntries;
-  do {
+  uint buf[0xff];
+  uint setIdx = 0;
+  for (uint i = 0; i < 64; ++i) {
     if (g->mKeys[i].key != -1) {
-      ent->mType = i;
-      ent->mFlag = 0;
-      ent->mFlag2 = g->mKeys[i].val;
-      uint n = FUN_009b2340(buf, 0xff, g->mpCtx,
-                            (char*)g->mpAnim->mpRecords[g->mKeys[i].key] + 0x8c, p2, 1);
-      IntVecI* v = (IntVecI*)&ent->mpBegin;
+      VariantEntry& ent = g->mEntries[setIdx];
+      ent.mType = i;
+      ent.mFlag = 0;
+      ent.mFlag2 = g->mKeys[i].val;
+      AnimRec2* rec = g->mpAnim->mpRecords[g->mKeys[i].key];
+      uint n = FUN_009b2340(buf, 0xff, g->mpCtx, rec->mCtx, p2, 1);
+      IntVecI* v = (IntVecI*)&ent.mpBegin;
       uint cur = (uint)(v->mpEnd - v->mpBegin);
       if (n > cur) {
         int z = 0;
@@ -767,16 +749,15 @@ bool __stdcall FUN_009a1c60(Gen* g, void* p2) {
         memcpy(first, last, (char*)v->mpEnd - (char*)last);
         v->mpEnd = v->mpEnd - (last - first);
       }
-      if (n == 0) {
-        g->mNumEntries = g->mNumEntries - 1;
-        if (ent->mFlag2 != 0) return false;
-      } else {
+      if (n != 0) {
         memcpy(v->mpBegin, buf, n * 4);
-        ++ent;
+        ++setIdx;
+      } else {
+        --g->mNumEntries;
+        if (ent.mFlag2 != 0) return false;
       }
     }
-    ++i;
-  } while (i < 0x40);
+  }
   return true;
 }
 
@@ -942,6 +923,34 @@ AnimTree::InsertResult AnimTree::DoInsertValue(const AnimKey& value, AnimUnique)
 }
 #pragma inline_depth(0)
 
+// quaternion -> 3x3 matrix (row major, SSE)
+// @ 0x009a46a0
+void FUN_009a46a0(float* out, float* q)
+{
+    float x = q[0];
+    float y = q[1];
+    float z = q[2];
+    float w = q[3];
+    float xx = x * x;
+    float yy = y * y;
+    float zz = z * z;
+    float xy = y * x;
+    float xz = z * x;
+    float yz = z * y;
+    float wx = w * x;
+    float wy = w * y;
+    float wz = w * z;
+    out[0] = 1.0f - (zz + yy) * 2.0f;
+    out[1] = (xy - wz) * 2.0f;
+    out[2] = (wy + xz) * 2.0f;
+    out[3] = (wz + xy) * 2.0f;
+    out[4] = 1.0f - (zz + xx) * 2.0f;
+    out[5] = (yz - wx) * 2.0f;
+    out[6] = (xz - wy) * 2.0f;
+    out[7] = (wx + yz) * 2.0f;
+    out[8] = 1.0f - (yy + xx) * 2.0f;
+}
+
 // @ 0x009a9640
 void S9a9640::f() {
   char* self = (char*)this;
@@ -954,7 +963,7 @@ void S9a9640::f() {
 }
 
 // cdecl calls of the real callees with the loose argument types the lifted body below was matched with
-struct C_009a3c40 { void FUN_009a3c40(unsigned int); };
+struct S9a3c40 { void f(void*); };
 extern "C" int __cdecl FUN_00921580(...);
 extern "C" void __cdecl FUN_009cabb0(...);
 struct C_009e1710 { void FUN_009e1710(); };
@@ -1032,7 +1041,7 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
         if (t1006 != t1007) {
             t1008 = (int)(*(int*)((char*)(t1006) + 12));
             t1009 = (int)(t1006);
-            ((C_009a3c40*)(t1009))->FUN_009a3c40((unsigned int)(t1008));
+            ((S9a3c40*)(t1009))->f((void*)(t1008));
             FUN_00f47380((unsigned int)(t1006));
         }
         t1016 = (int)(*(int*)((char*)(t1002) + 4));
@@ -1040,7 +1049,7 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
         if (t1016 != t1007) {
             t1017 = (int)(*(int*)((char*)(t1016) + 12));
             t1018 = (int)(t1016);
-            ((AnimTree_s009a3c80*)(t1018))->FUN_009a3c80((unsigned int)(t1017));
+            ((AnimTree_s009a3c80*)(t1018))->FUN_009a3c80((void*)(t1017));
             FUN_00f47380((unsigned int)(t1016));
         }
         t1025 = (int)(*(int*)((char*)(t1002) + 12));
@@ -1303,6 +1312,13 @@ struct RefD {
     void Release();  // 0x009AE1C0
 };
 struct RefE { void AddRef(); void Release(); };               // 0x00A17060 / creature_instance_data::Release 0x009C4CC0
+struct S_00a17060 { int f(); };
+__forceinline void RefB::Release() { ((nSPCreatureAnim::creature_static_data_s009c_1f60*)this)->Release(); }
+__forceinline void RefC::AddRef() { ((S_0099c970*)this)->f(); }
+__forceinline void RefC::Release() { ((S9a3630*)this)->f(); }
+__forceinline void RefD::AddRef() { ((S_009ac2a0*)this)->f(); }
+__forceinline void RefD::Release() { FUN_009ae1c0((int*)this); }
+__forceinline void RefE::AddRef() { ((S_00a17060*)this)->f(); }
 
 struct S4 { RefB* p; uint32_t a, b, c; };          // map key: compares p, a, c
 struct S3 { RefC* p; RefD* q; int r; };
@@ -1770,35 +1786,37 @@ struct BoneFrame {
     BoneFrameTransform mTransform;
     float mBones[2];
 };
-struct BoneFrameHeader { int pad00[3]; int mBoneCount; char pad10[0x28]; };
+struct BoneFrameHeader {
+    int pad00[3];
+    uint32_t mBoneCount;                                                                // +0x0c
+    int pad10[2];
+    uint32_t mBonesUsed[8];                                                             // +0x18, one bit for each bone
+    __forceinline bool HasBone(uint32_t bone) const
+    {
+        if (bone >= 0xff) return false;
+        return (mBonesUsed[bone >> 5] & (1u << (bone & 0x1f))) != 0;
+    }
+};
+struct PoseBoneDef {
+    char pad000[0x204];
+    uint32_t mFirstChild, mChildCount;                                                  // +0x204
+    char pad20c[0x440 - 0x20c];
+    uint32_t mTakenFrom, mTakenTo;                                                      // +0x440
+};
+struct PoseBone { const PoseBoneDef* mpDef; char pad004[700 - 4]; };
+struct PoseBoneVector {
+    PoseBone* mpBegin; PoseBone* mpEnd;
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline const PoseBone& operator[](uint32_t n) const { return *(mpBegin + n); }
+};
 struct BoneFrameCache { BoneFrameHeader* mpHeader; int mFrameCount; int mStamp; };
-struct BonePose { char pad00[0x70]; float mTime; char pad74[0x134]; bool mFlagA, mFlagB; };
+struct BonePose { char pad00[0x70]; float mTime; char pad74[0x134]; bool mFlagA, mFlagB; char pad1aa[0x13a]; PoseBoneVector mBones; };
 struct BoneSource { char pad00[0x2c]; BoneFrameTransform mTransform; };
 struct BoneFrameCacheOps : BoneFrameCache {
     void PackBones(BoneFrame* frame, BonePose* pose, uint32_t bone, uint32_t* pPacked);  // 0x009ae240
     void __thiscall StoreFrame(int index, float weight, BonePose* pose, const BoneSource* source);
 };
 
-namespace nSPCreatureAnim {
-struct baked_animation_data_s009ac530 {
-    char     pad_00[0xc];
-    uint32_t mChannels;   // +0x0c
-    uint32_t mFrames;     // +0x10
-    float    mScale;      // +0x14
-    char     pad_18[0x20];
-};
-struct baked_animation_s009ac530 {
-    baked_animation_data_s009ac530* mpData;   // +0x00
-    uint32_t field_04;              // +0x04
-    uint32_t mID;                   // +0x08
-    char     mName[0x104];          // +0x0c
-    int      field_110;             // +0x110
-    void Alloc(uint32_t numFrames, uint32_t numChannels);
-    void Create(uint32_t numFrames, uint32_t numChannels,
-                const uint32_t* src, float scale);
-    void GetFrameRange(float t, int* outStart, int* outEnd);
-};
-}  // namespace nSPCreatureAnim
 namespace nSPCreatureAnim { struct baked_animation_s009aa3a0; }
 struct BakedData { char pad[0x10]; uint32_t count; };
 struct Baked {
@@ -1808,6 +1826,50 @@ struct CreatureAnim;
 struct AnimState;
 void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t);  // 0x009A9C00
 void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::baked_animation_s009aa3a0* b, unsigned n);  // 0x009AA3A0
+
+// Instance data of an animation, as far as the time advance reads it.
+struct AnimData_s009a1d90 {
+    char  pad000[0x120];
+    float mLength;               // +0x120
+    char  pad124[8];
+    int   mSerial;               // +0x12c
+};
+struct AnimInstance_s009a1670;
+void FUN_009a1670(AnimInstance_s009a1670* obj, float f, char p3, char p4, unsigned __int64 mask,
+                  unsigned __int64 mask2);                              // 0x009a1670
+double FUN_0099bfe0(float f);                                           // 0x0099bfe0 (fractional part)
+extern int gNextAnimationSerial;                                        // 0x0166b260
+
+// @ 0x009a1d90  advance an animation instance to time t, returning the phase
+__declspec(noinline) float FUN_009a1d90(int instance, float t, int p3, int p4)
+{
+    nSPCreatureAnim::SAnim* a = (nSPCreatureAnim::SAnim*)instance;
+    if (a->p00 == 0 || a->bAc == 0) return 0.0f;
+    ((VecP8*)a->helper)->resize(0);
+    a->dB0 = (double)t;
+    float ratio = (float)((double)t / a->dB8);
+    float r;
+    if (a->dB8 <= (double)t) {
+        uint k = (uint)SseFloorToInt(ratio);
+        if (k > (uint)a->c4) {
+            a->c4 = k;
+            if (a->bAd != 0) {
+                ((AnimData_s009a1d90*)a->p00)->mSerial = gNextAnimationSerial;
+                gNextAnimationSerial = gNextAnimationSerial + 1;
+                a->c0 = a->c0 + 1;
+            }
+        }
+    }
+    if (a->bAd != 0) {
+        r = (float)FUN_0099bfe0(ratio);
+    } else {
+        r = ratio;
+    }
+    unsigned __int64* m = (unsigned __int64*)a->p08;
+    float scale = (((AnimData_s009a1d90*)a->p00)->mLength - g_one) * r;
+    FUN_009a1670((AnimInstance_s009a1670*)a, scale, p3, p4, m[0], m[1]);
+    return r;
+}
 
 // @ 0x009AAAB0
 void __cdecl BuildBaked(Obj* o, void* p2, Baked* b, float t, float rate)
@@ -1845,6 +1907,7 @@ struct XC {
     RefD* FUN_009aa8a0(RefB* k, ObjX* o, int v);
     void RemoveEntry(Iter* pit);
     int RemoveAll(int key, int max);
+    void FUN_009ab710(Iter* pit, unsigned int frame);
 };
 
 // @ 0x009AA820
@@ -1926,6 +1989,41 @@ void XC::RemoveEntry(Iter* pit)
             total -= z->size;
     }
     Local::ClearD(((NodeP*)pit->n)->v.second.q);}
+
+// A baked animation as the seek reads it: the data, then the frame it holds now.
+struct BakedSeek_s009ab710 { BakedData* d; unsigned int mNumFrames; };
+
+// @ 0x009ab710  seek an entry's baked animation; once it holds the last frame, stop its track
+void XC::FUN_009ab710(Iter* pit, unsigned int frame)
+{
+    NodeP* node = (NodeP*)pit->n;
+    BakedSeek_s009ab710* baked = (BakedSeek_s009ab710*)node->v.second.q;
+    BakedData* data = baked->d;
+    if (data) {
+        unsigned int count = *(volatile uint32_t*)&data->count;
+        if (frame < count) {
+            Iter it = t2.Find((const uint32_t*)&node->v.first.p);
+            if (it.n != &t2.anchor_) {
+                void* source = ((NodeQ*)it.n)->v;
+                if (source) {
+                    F9aa3a0(source, node->v.second.p,
+                            (nSPCreatureAnim::baked_animation_s009aa3a0*)baked, frame);
+                    if (baked->mNumFrames == (baked->d ? baked->d->count : 0)) {
+                        ((nSPCreatureAnim::SAnim*)((NodeP*)pit->n)->v.second.p)->Reset(0);
+                        RefC** held = &((NodeP*)pit->n)->v.second.p;
+                        ((GoalPool*)gAnimObjectFreeList)->push_back(held);
+                        RefC*& track = ((NodeP*)pit->n)->v.second.p;
+                        RefC* old = track;
+                        if (old) {
+                            track = 0;
+                            old->Release();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 // ---------------------------------------------------------------------------
 // 0x009ab2c0: the same code as 0x0091af40, for the type used here.
@@ -2014,6 +2112,7 @@ Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
 }
 }  // namespace port_009ab2c0
 
+
 // ---------------------------------------------------------------------------
 // 0x009ab540: the same code as 0x009ab540, for the type used here.
 // ---------------------------------------------------------------------------
@@ -2033,6 +2132,10 @@ struct Data {
     DataInfo* mpInfo;
     void Release();                                                 // 0x009ae1c0
 };
+__forceinline void Object::Release() { ((nSPCreatureAnim::creature_static_data_s009c_1f60*)this)->Release(); }
+__forceinline void Track::AddRef() { ((::S_0099c970*)this)->f(); }
+__forceinline void Track::Release() { ((::S9a3630*)this)->f(); }
+__forceinline void Data::Release() { ::FUN_009ae1c0((int*)this); }
 template <typename T>
 struct Ref {
     T* mpObject;
@@ -2181,6 +2284,281 @@ unsigned BakedAnimManager::RemoveAll(int nId, unsigned nLimit)
 // ===========================================================================
 // Migrated from match/slices/s009a9600/s009a9600.cpp (remaining functions)
 // ===========================================================================
+// ---------------------------------------------------------------------------
+// The baked animation manager (from match/slices/s009ab620): mBakedAnimCache at +0x04,
+// mSpeciesInstances at +0x20 and the last updated key at +0x3c.
+// ---------------------------------------------------------------------------
+namespace port_009ab620 {
+struct NodeBase;
+struct Object {
+    void AddRef() { ((::S_009b3450*)this)->f(); }
+    void Release() { ((nSPCreatureAnim::creature_static_data_s009c_1f60*)this)->Release(); }
+};
+struct Anim {
+    void Stop() { ((nSPCreatureAnim::creature_instance_data*)this)->Deactivate(); }
+    void Release() { ((nSPCreatureAnim::creature_instance_data*)this)->Release(); }
+};
+struct Track {
+    void AddRef() { ((::S_0099c970*)this)->f(); }
+    void Release() { ((::S9a3630*)this)->f(); }
+    void Stop(int n) { ((nSPCreatureAnim::SAnim*)this)->Reset((char)n); }
+};
+struct DataInfo {
+    int mnData00;
+    int mnSize;                     // +0x04
+};
+struct Data {
+    DataInfo* mpInfo;
+    void Release() { ::FUN_009ae1c0((int*)this); }
+};
+template <typename T>
+struct Ref {
+    T* mpObject;
+    Ref() : mpObject(0) {}
+    Ref(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~Ref() { if (mpObject) mpObject->Release(); }
+    void Clear()
+    {
+        T* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+struct TrackPool {
+    int     mnData00;
+    Track** mpEnd;                  // +0x04
+    Track** mpCapacity;
+    void push_back(const Ref<Track>& value)
+    {
+        if (mpEnd < mpCapacity) {
+            Track** const p = mpEnd++;
+            if (p) {
+                *p = value.mpObject;
+                if (*p)
+                    (*p)->AddRef();
+            }
+        }
+        else
+            ((::GoalPool*)this)->DoInsertValue((::RefC**)mpEnd, (::RefC* const*)&value);
+    }
+};
+struct Key {
+    Ref<Object> mObject;
+    int         mnId;               // +0x04
+    int         mnData08[2];
+};
+struct Value {
+    Key        first;
+    Ref<Track> mTrack;              // +0x10
+    Ref<Data>  mData;               // +0x14
+    __forceinline ~Value() {}
+};
+struct Node {
+    int   mnBase[4];
+    Value mValue;                   // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Value* operator->() const { return &mpNode->mValue; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)::RBTreeIncrement((RBNode*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct EntryMap {
+    int   mnCompare;
+    Node* mpRight;                  // +0x04
+    Node* mpLeft;
+    int   mnData0c[2];
+    int   mnSize;                   // +0x14
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((Node*)&mpRight); }
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->mValue.~Value();
+        ::operator delete[](pNode);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        eastl::RBTreeErase((eastl::rbtree_node_base*)itErase.mpNode, (eastl::rbtree_node_base*)&mpRight);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct AnimValue {
+    Ref<Object> first;
+    Ref<Anim>   second;             // +0x04
+    __forceinline ~AnimValue() {}
+};
+struct AnimNode {
+    int       mnBase[4];
+    AnimValue mValue;               // +0x10
+};
+struct AnimIterator {
+    AnimNode* mpNode;
+    explicit AnimIterator(AnimNode* p) : mpNode(p) {}
+    AnimValue* operator->() const { return &mpNode->mValue; }
+    AnimIterator& operator++()
+    {
+        mpNode = (AnimNode*)::RBTreeIncrement((RBNode*)mpNode);
+        return *this;
+    }
+    bool operator!=(const AnimIterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct AnimMap {
+    int       mnCompare;
+    AnimNode* mpRight;              // +0x04
+    AnimNode* mpLeft;
+    AnimNode* mpParent;             // +0x0c
+    int       mnColor;
+    int       mnSize;               // +0x14
+    AnimIterator begin() { return AnimIterator(mpLeft); }
+    AnimIterator end() { return AnimIterator((AnimNode*)&mpRight); }
+    void DoFreeNode(AnimNode* pNode)
+    {
+        pNode->mValue.~AnimValue();
+        ::operator delete[](pNode);
+    }
+    AnimIterator erase(AnimIterator position)
+    {
+        const AnimIterator itErase(position);
+        --mnSize;
+        ++position;
+        eastl::RBTreeErase((eastl::rbtree_node_base*)itErase.mpNode, (eastl::rbtree_node_base*)&mpRight);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct Current {
+    Ref<Object> mObject;
+    int         mnData[3];
+    Current() { mnData[0] = mnData[1] = mnData[2] = 0; }
+};
+struct BakedManager {
+    int      mnTotal;
+    EntryMap mEntries;              // +0x04
+    int      mnData1c;
+    AnimMap  mAnims;                // +0x20
+    int      mnData38;
+    Current  mCurrent;              // +0x3c
+    // The body is here, as in the original file: cl then knows that the call leaves the iterator alone.
+    __declspec(noinline) void OnRemove(const Iterator& it)          // 0x009ab4a0
+    {
+        if (it->mTrack.mpObject) {
+            it->mTrack.mpObject->Stop(0);
+            if (gAnimObjectFreeList)
+                ((TrackPool*)gAnimObjectFreeList)->push_back(it->mTrack);
+            it->mTrack.Clear();
+        }
+        if (it->mData.mpObject) {
+            if (it->mData.mpObject->mpInfo)
+                mnTotal -= it->mData.mpObject->mpInfo->mnSize;
+            it->mData.Clear();
+        }
+    }
+    void Clear();
+};
+
+// @ 0x009ab620
+void BakedManager::Clear()
+{
+    mCurrent.mObject.Clear();
+    mCurrent.mnData[0] = 0;
+    mCurrent.mnData[1] = 0;
+    mCurrent.mnData[2] = 0;
+    Iterator it = mEntries.begin();
+    while (it != mEntries.end()) {
+        OnRemove(it);
+        it = mEntries.erase(it);
+    }
+    AnimIterator itAnim = mAnims.begin();
+    while (itAnim != mAnims.end()) {
+        itAnim->second.mpObject->Stop();
+        itAnim = mAnims.erase(itAnim);
+    }
+}
+}  // namespace port_009ab620
+
+// @ 0x009abce0  (destructor: Clear + member destructors, reverse declaration order)
+void C_009abce0::FUN_009abce0()
+{
+    port_009ab620::BakedManager* self = (port_009ab620::BakedManager*)this;
+    self->Clear();
+    if (self->mCurrent.mObject.mpObject)
+        self->mCurrent.mObject.mpObject->Release();
+    port_009ab620::AnimMap& species = self->mAnims;
+    ((TreeQ*)&species)->DoNuke((::Node*)species.mpParent);
+    port_009ab620::EntryMap& baked = self->mEntries;
+    ((TreeP*)&baked)->DoNuke((::Node*)baked.mnData0c[0]);
+}
+
+// A baked animation and a cache node as the eviction cursor reads them.
+struct BakedData_s009abbb0 { char pad00[0x10]; unsigned int mEnd; };
+struct BakedAnim_s009abbb0 {
+    BakedData_s009abbb0* mpData;                  // +0x00
+    unsigned int mNumFrames;                      // +0x04
+    void* GetFrame(int index) const;              // 0x009ac2e0 (opaque: cl then treats x87 as caller-clobbered)
+};
+struct CacheNode_s009abbb0 {
+    char pad00[0x24];
+    BakedAnim_s009abbb0* mpBaked;                 // +0x24
+    unsigned int mCursor;                         // +0x28
+};
+extern int g_bakedAnimEvictSampling;              // 0x01550a98
+
+// @ 0x009abbb0
+// Eviction-cursor advance for one mBakedAnimCache node.  With the sampling global off it bumps the
+// node cursor (wrapping at the frame range) and seeks to it; with it on it derives a frame index from
+// a radical inverse of the cursor and retries while the picked frame's first byte has bit 0 set.
+void* __fastcall FUN_009abbb0(void* self, void* edxUnused, void** ppNode) {
+    CacheNode_s009abbb0* node = (CacheNode_s009abbb0*)*ppNode;
+    BakedAnim_s009abbb0* anim = node->mpBaked;
+    unsigned int end = anim->mpData ? anim->mpData->mEnd : 0;
+    if (anim->mNumFrames == end)
+        return node;
+    unsigned int idx;
+    if (g_bakedAnimEvictSampling != 0) {
+        void* frame;
+        do {
+            CacheNode_s009abbb0* curNode = (CacheNode_s009abbb0*)*ppNode;
+            unsigned int cur = curNode->mCursor;
+            int bits = 0;
+            unsigned int x = cur;
+            while (x != 0) {
+                x >>= 1;
+                bits++;
+            }
+            unsigned int rem = cur % (1u << (bits - 1));
+            float f2 = (float)(unsigned int)(2 * rem + 1) / (int)(1 << bits);
+            BakedAnim_s009abbb0* curAnim = curNode->mpBaked;
+            unsigned int cnt = curAnim->mpData ? curAnim->mpData->mEnd : 0;
+            float f = f2 * (float)(unsigned int)(cnt - 1) + 0.5f;
+            idx = (unsigned int)SseFloorToInt(f);
+            ((CacheNode_s009abbb0*)*ppNode)->mCursor++;
+            frame = anim->GetFrame((int)idx);
+        } while ((*(unsigned char*)frame & 1) != 0);
+    } else {
+        idx = node->mCursor;
+        _ReadWriteBarrier();
+        node->mCursor++;
+        unsigned int e = anim->mpData ? anim->mpData->mEnd : 0;
+        if (((CacheNode_s009abbb0*)*ppNode)->mCursor >= e)
+            ((CacheNode_s009abbb0*)*ppNode)->mCursor = 0;
+    }
+    typedef void* (XC::*SeekFn)(Iter*, unsigned int);
+    return (((XC*)self)->*reinterpret_cast<SeekFn>(&XC::FUN_009ab710))((Iter*)ppNode, idx);
+}
+
 #pragma inline_depth(8)
 struct Vec4A { float x, y, z, w; };
 struct AnimDesc {                       // *(anim+0) : creature animation descriptor
@@ -2285,6 +2663,7 @@ void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t) {
 
 // @ 0x009aa3a0  seek a baked animation to frame `n` (normalized time)
 namespace nSPCreatureAnim {
+struct BakedScale_s009ac2b0 { float GetScale() const; };   // 0x009ac2b0
 struct baked_animation_data {
   char     pad_00[0x0c];
   uint32_t mElementCount;               // +0x0c  entries per frame
@@ -2298,14 +2677,28 @@ struct baked_animation_s009aa3a0 {
   uint32_t mID;                         // +0x08
   char     mName[0x104];                // +0x0c
   int      field_110;                   // +0x110
-  float GetScale() const;               // 0x009AC2B0
+  void Init(bool bReset);               // 0x009AC250
 };
+
+// @ 0x009ac250
+void baked_animation_s009aa3a0::Init(bool bReset) {
+  if (bReset) {
+    mpData = 0;
+    field_110 = 0;
+  }
+  ::operator delete[](mpData);
+  mpData = 0;
+  field_04 = 0;
+  mID = g_bakedAnimIdCounter;
+  g_bakedAnimIdCounter++;
+  mName[0] = 0;
+}
 }  // namespace nSPCreatureAnim
 
 
 __declspec(noinline) void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::baked_animation_s009aa3a0* b, unsigned n) {
   unsigned count = b->mpData ? b->mpData->mFrameCount : 0;
-  float scale = b->GetScale();
+  float scale = ((nSPCreatureAnim::BakedScale_s009ac2b0*)b)->GetScale();
   float frac;
   if (count <= 1) frac = 0.0f;
   else frac = (float)n * scale / (float)(count - 1);
@@ -2453,54 +2846,7 @@ __declspec(noinline) void baked_animation_s009ac530::Create(uint32_t numFrames, 
     *(Header32*)((char*)mpData + 0x18) = *(const Header32*)src;
 }
 
-// @ 0x009AC690
-__declspec(noinline) void baked_animation_s009ac530::GetFrameRange(float time, int* outStart, int* outEnd) {
-    float t = time / mpData->mScale;
-    if (t > 0.0f) {
-        if (t > g_one)
-            t = g_one;
-    } else {
-        t = 0.0f;
-    }
-    int last = (int)mpData->mFrames - 1;
-    float f = (float)(uint32_t)last * t;
-    int lo = (int)f;
-    int hi = lo;
-    if ((float)lo != f)
-        hi = lo + 1;
-
-    int start = lo;
-    if (lo > 0) {
-        int stride = (int)(mpData->mChannels * 8 + 0x54);
-        uint8_t* p = (uint8_t*)mpData + 0x38 + stride * lo;
-        do {
-            if (*p & 1)
-                break;
-            --start;
-            p -= stride;
-        } while (start > 0);
-    }
-
-    int end = hi;
-    if (hi < last) {
-        int stride = (int)(mpData->mChannels * 8 + 0x54);
-        uint8_t* p = (uint8_t*)mpData + 0x38 + stride * hi;
-        do {
-            if (*p & 1)
-                break;
-            ++end;
-            p += stride;
-        } while (end < last);
-    }
-
-    if (end < (int)mpData->mFrames) {
-        *outStart = start;
-        *outEnd = end;
-    } else {
-        *outStart = start;
-        *outEnd = last;
-    }
-}
+// 0x009AC690 baked_animation_s009ac530::GetFrameRange: context.cpp (its caller 0x009AFE90 is compiled knowing its registers)
 
 // @ 0x009AC7A0
 __declspec(noinline) void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback) {
@@ -2704,256 +3050,59 @@ void baked_animation_s009acac0::Evaluate(float time, anim_pose_accum* pose, anim
 #undef QuatAccumulate
 }  // namespace mig_009acac0
 
+// @ 0x009ac2e0
+nSPCreatureAnim::baked_animation_frame* nSPCreatureAnim::baked_animation::GetFrame(unsigned long index) {
+    unsigned long count = data->mElementCount;
+    return (baked_animation_frame*)((char*)(data + 1) + (count * 8 + 0x54) * index);
+}
+
+// 10:11:11 colour pack / unpack, scaled by the global colour scale.
+extern float g_colorScale;      // 0x0166c0d8
+
+namespace nSPCreatureAnim {
+
+// @ 0x009ac300  unpack a packed RGB value into 3 floats
+__declspec(noinline) void __cdecl UnpackColor(uint32_t packed, float* out) {
+    float* __restrict p = out;
+    p[0] = ((float)(packed >> 0x15) * 0.00048875855f - 0.5f) * g_colorScale;
+    p[1] = ((float)((packed >> 0xa) & 0x7ff) * 0.00048875855f - 0.5f) * g_colorScale;
+    p[2] = ((float)(packed & 0x3ff) * 0.0009784736f - 0.5f) * g_colorScale;
+}
+
+static __forceinline float ClampRange_s009ac390(float v, float lo, float hi) {
+    if (!(v > lo)) return lo;
+    if (v > hi) return hi;
+    return v;
+}
+
+// @ 0x009ac390  pack 3 floats to a 10:11:11 value
+void __cdecl PackColor(const float* in, uint32_t* out) {
+    *out = SseTruncToInt(ClampRange_s009ac390(in[0] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 21;
+    *out |= SseTruncToInt(ClampRange_s009ac390(in[1] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 10;
+    *out |= SseTruncToInt(ClampRange_s009ac390(in[2] / g_colorScale + 0.5f, 0.0f, 1.0f) * 1022.0f);
+}
+
+// @ 0x009ac460  unpack 3 bytes to floats, then derive the 4th component
+__declspec(noinline) void __cdecl UnpackBytes(const uint8_t* in, float* out) {
+    out[0] = ((float)in[0] * 0.0039370079f - 0.5f) * 2.0f;
+    out[1] = ((float)in[1] * 0.0039370079f - 0.5f) * 2.0f;
+    out[2] = ((float)in[2] * 0.0039370079f - 0.5f) * 2.0f;
+
+    float q = 1.0f - out[0] * out[0] - out[1] * out[1] - out[2] * out[2];
+    float r = q > 0.0f ? q : 0.0f;
+    out[3] = (float)sqrt((double)(r > 1.0f ? 1.0f : r));
+}
+
+}  // namespace nSPCreatureAnim
+
 // ===========================================================================
 // Migrated from match/slices/s009adb30/s009adb30.cpp
 // ===========================================================================
 #pragma inline_depth(8)
-extern "C" void  FUN_009ac300(int a, ...);          // 0x009ac300
-extern "C" void  FUN_009ac460(int a, void* b);      // 0x009ac460
-#define FUN_0099c1a0 ((void*(__cdecl*)(void*, void*, void*))&nSPCreatureAnim::QuatRotate)
-#define FUN_009ac640 ((void(__stdcall*)(void*, void*))&PackBoneFrame)
 
-static __declspec(noinline) void __stdcall FUN_009adb30(float* out, int* st, int param_1, float* param_2);
-void FUN_009adfd0(float* a, int b, float* q, int st);
-static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3);
-void __fastcall FUN_009ae4b0(int* this_, int edx_dummy, int param_2, int param_3);
-
-// @ 0x009adb30
-static __declspec(noinline) void __stdcall FUN_009adb30(float* out, int* st, int param_1, float* param_2)
-{
-    int* volatile force_stack = &param_1;
-    int off = (*force_stack) * 8;
-    if (st[2] == st[3]) {
-        FUN_009ac300(*(int*)(off + 0x54 + st[2]), out);
-        float fVar6 = *(float*)(*st + 0x70);
-        out[0] = out[0] * fVar6;
-        out[1] = out[1] * fVar6;
-        out[2] = fVar6 * out[2];
-        FUN_009ac460(off + 0x58 + st[2], param_2);
-        return;
-    }
-    float local_30, local_2c, local_28, local_24, local_20, local_1c;
-    float local_18, local_14, local_10, local_c, local_8, local_4;
-    FUN_009ac300(*(int*)(off + 0x54 + st[2]), &local_20);
-    FUN_009ac300(*(int*)(st[3] + 0x54 + off), &local_30);
-    float fVar6 = *(float*)&st[4];
-    float fVar5 = 1.0f - fVar6;
-    float fVar1 = *(float*)(*st + 0x70);
-    out[0] = local_20 * fVar5 + fVar6 * local_30;
-    out[1] = local_1c * fVar5 + fVar6 * local_2c;
-    out[2] = local_18 * fVar5 + fVar6 * local_28;
-    out[0] *= fVar1;
-    out[1] *= fVar1;
-    out[2] *= fVar1;
-    FUN_009ac460(off + 0x58 + st[2], &local_10);
-    FUN_009ac460(st[3] + 0x58 + off, &local_20);
-    local_28 = *(float*)&st[4];
-    float g = 1.0f - local_28;
-    local_2c = local_28 * local_1c;
-    local_20 = local_28 * local_20;
-    local_24 = local_28 * local_14;
-    local_28 = local_28 * local_18;
-    local_c = local_c * g;
-    local_8 = local_8 * g;
-    local_10 = local_10 * g;
-    local_4 = local_4 * g;
-    if (0.0f <= ((local_4 * local_24 + local_8 * local_28) + local_c * local_2c) + local_10 * local_20) {
-        local_18 = local_8 + local_28;
-        local_14 = local_4 + local_24;
-        local_20 = local_10 + local_20;
-        local_1c = local_c + local_2c;
-    } else {
-        local_18 = local_8 - local_28;
-        local_14 = local_4 - local_24;
-        local_20 = local_10 - local_20;
-        local_1c = local_c - local_2c;
-    }
-    float* puVar4 = (float*)FUN_0099cae0(&local_10, &local_20, 0);
-    param_2[0] = puVar4[0];
-    param_2[1] = puVar4[1];
-    param_2[2] = puVar4[2];
-    param_2[3] = puVar4[3];
-}
-
-// @ 0x009add80
-void FUN_009add80(float* a, int* b, float* c, int** eaxv, float* esi, float* edi)
-{
-    int iVar17 = (int)(size_t)*eaxv;
-    float c0 = a[0], c1 = a[1], c2 = a[2], c3 = a[3];
-    float f2 = *(float*)(iVar17 + 0x128);
-    float f3 = *(float*)(iVar17 + 0x134);
-    float f5 = *(float*)(iVar17 + 0x130);
-    float f7 = *(float*)(iVar17 + 0x12c);
-    esi[0] = ((c0 * f3 + f2 * c3) - c2 * f7) + c1 * f5;
-    esi[1] = ((c1 * f3 + c2 * f2) + f7 * c3) - f5 * c0;
-    esi[2] = ((c2 * f3 - c1 * f2) + f7 * c0) + f5 * c3;
-    esi[3] = ((f3 * c3 - c0 * f2) - c1 * f7) - f5 * c2;
-    int iVar18 = *b;
-    float local_28 = *(float*)(iVar18 + 0x70);
-    float local_24 = *(float*)(iVar17 + 0x344) * local_28;
-    float local_20 = *(float*)(iVar17 + 0x348) * local_28;
-    float local_1c = *(float*)(iVar17 + 0x34c) * local_28;
-    float local_30 = *(float*)(iVar17 + 0x350) * local_28;
-    float local_2c = *(float*)(iVar17 + 0x354) * local_28;
-    local_28 = *(float*)(iVar17 + 0x358) * local_28;
-    float local_18[3], local_c[3];
-    float* pfVar19 = (float*)FUN_0099c1a0(local_18, a, &local_30);
-    local_30 = c[0] + pfVar19[0];
-    local_2c = pfVar19[1] + c[1];
-    local_28 = pfVar19[2] + c[2];
-    pfVar19 = (float*)FUN_0099c1a0(local_c, esi, &local_30);
-    float g1 = pfVar19[1];
-    float g2 = pfVar19[2];
-    edi[0] = local_30 - pfVar19[0];
-    edi[1] = local_2c - g1;
-    edi[2] = local_28 - g2;
-}
-
-// @ 0x009adfd0
-void FUN_009adfd0(float* a, int b, float* q, int st)
-{
-    if (*(char*)(b + 0x1c) != '\0') {
-        float fVar5 = *(float*)(b + 0x18);
-        float fVar1 = *(float*)(b + 0x14);
-        float fVar2 = a[1];
-        float fVar3 = a[2];
-        *(float*)(st + 0x280) = *(float*)(st + 0x280) * fVar1 + a[0] * fVar5;
-        *(float*)(st + 0x284) = *(float*)(st + 0x284) * fVar1 + fVar2 * fVar5;
-        *(float*)(st + 0x288) = *(float*)(st + 0x288) * fVar1 + fVar3 * fVar5;
-        fVar5 = *(float*)(b + 0x18);
-        float local_14 = *(float*)(b + 0x14);
-        float local_8 = q[2] * fVar5;
-        float local_4 = q[3] * fVar5;
-        float local_c = q[1] * fVar5;
-        float local_1c = *(float*)(st + 0x290) * local_14;
-        float local_18 = *(float*)(st + 0x294) * local_14;
-        fVar5 = fVar5 * q[0];
-        float local_20 = local_14 * *(float*)(st + 0x28c);
-        local_14 = *(float*)(st + 0x298) * local_14;
-        if (0.0f <= ((local_14 * local_4 + local_18 * local_8) + local_1c * local_c) + local_20 * fVar5) {
-            local_18 = local_18 + local_8; local_14 = local_14 + local_4;
-            local_20 = local_20 + fVar5; local_1c = local_1c + local_c;
-        } else {
-            local_18 = local_18 - local_8; local_14 = local_14 - local_4;
-            local_20 = local_20 - fVar5; local_1c = local_1c - local_c;
-        }
-        float local_10[1];
-        uint32_t* puVar4 = (uint32_t*)FUN_0099cae0(local_10, &local_20, 0);
-        *(uint32_t*)(st + 0x28c) = puVar4[0];
-        *(uint32_t*)(st + 0x290) = puVar4[1];
-        *(uint32_t*)(st + 0x294) = puVar4[2];
-        *(uint32_t*)(st + 0x298) = puVar4[3];
-        *(uint8_t*)(st + 0x38) = 1;
-        return;
-    }
-    *(float*)(st + 0x10) = a[0];
-    *(float*)(st + 0x14) = a[1];
-    *(float*)(st + 0x18) = a[2];
-    *(float*)(st + 0x1c) = q[0];
-    *(float*)(st + 0x20) = q[1];
-    *(float*)(st + 0x24) = q[2];
-    *(float*)(st + 0x28) = q[3];
-    *(uint8_t*)(st + 0x38) = 1;
-}
-
-__declspec(noinline)
-static void LocalBlend(int index, float* param_2, float* out, int* st)
-{
-    int iVar2 = st[3];
-    int iVar3 = st[2];
-    index = index * 8;
-    if (iVar3 == iVar2) {
-        FUN_009ac300(*(int*)(index + 0x54 + iVar3));
-        float fVar6 = *(float*)(*st + 0x70);
-        out[0] = out[0] * fVar6;
-        out[1] = out[1] * fVar6;
-        out[2] = fVar6 * out[2];
-        FUN_009ac460(index + 0x58 + iVar3, param_2);
-        return;
-    }
-    float local_30, local_2c, local_28, local_24, local_20, local_1c;
-    float local_18, local_14, local_10, local_c, local_8, local_4;
-    FUN_009ac300(*(int*)(index + 0x54 + iVar3), &local_20);
-    FUN_009ac300(*(int*)(iVar2 + 0x54 + index), &local_30);
-    float fVar6 = (float)st[4];
-    float fVar5 = 1.0f - (float)st[4];
-    float fVar1 = *(float*)(*st + 0x70);
-    out[0] = fVar1 * (local_20 * fVar5 + fVar6 * local_30);
-    out[1] = fVar1 * (local_1c * fVar5 + fVar6 * local_2c);
-    out[2] = fVar1 * (local_18 * fVar5 + fVar6 * local_28);
-    FUN_009ac460(index + 0x58 + iVar3, &local_10);
-    FUN_009ac460(iVar2 + 0x58 + index, &local_20);
-    local_28 = (float)st[4];
-    float g = 1.0f - (float)st[4];
-    local_2c = local_28 * local_1c;
-    local_20 = local_28 * local_20;
-    local_24 = local_28 * local_14;
-    local_28 = local_28 * local_18;
-    local_c = local_c * g;
-    local_8 = local_8 * g;
-    local_10 = local_10 * g;
-    local_4 = local_4 * g;
-    if (0.0f <= ((local_4 * local_24 + local_8 * local_28) + local_c * local_2c) + local_10 * local_20) {
-        local_18 = local_8 + local_28; local_14 = local_4 + local_24;
-        local_20 = local_10 + local_20; local_1c = local_c + local_2c;
-    } else {
-        local_18 = local_8 - local_28; local_14 = local_4 - local_24;
-        local_20 = local_10 - local_20; local_1c = local_c - local_2c;
-    }
-    float* puVar4 = (float*)FUN_0099cae0(&local_10, &local_20, 0);
-    param_2[0] = puVar4[0]; param_2[1] = puVar4[1];
-    param_2[2] = puVar4[2]; param_2[3] = puVar4[3];
-}
-
-__declspec(noinline)
-static void LocalAccum(float* a, int b, float* q, int st)
-{
-    if (*(char*)(b + 0x1c) != '\0') {
-        float fVar5 = *(float*)(b + 0x18);
-        float fVar1 = *(float*)(b + 0x14);
-        float fVar2 = a[1];
-        float fVar3 = a[2];
-        *(float*)(st + 0x280) = *(float*)(st + 0x280) * fVar1 + a[0] * fVar5;
-        *(float*)(st + 0x284) = *(float*)(st + 0x284) * fVar1 + fVar2 * fVar5;
-        *(float*)(st + 0x288) = *(float*)(st + 0x288) * fVar1 + fVar3 * fVar5;
-        fVar5 = *(float*)(b + 0x18);
-        float local_14 = *(float*)(b + 0x14);
-        float local_8 = q[2] * fVar5;
-        float local_4 = q[3] * fVar5;
-        float local_c = q[1] * fVar5;
-        float local_1c = *(float*)(st + 0x290) * local_14;
-        float local_18 = *(float*)(st + 0x294) * local_14;
-        fVar5 = fVar5 * q[0];
-        float local_20 = local_14 * *(float*)(st + 0x28c);
-        local_14 = *(float*)(st + 0x298) * local_14;
-        if (0.0f <= ((local_14 * local_4 + local_18 * local_8) + local_1c * local_c) + local_20 * fVar5) {
-            local_18 = local_18 + local_8; local_14 = local_14 + local_4;
-            local_20 = local_20 + fVar5; local_1c = local_1c + local_c;
-        } else {
-            local_18 = local_18 - local_8; local_14 = local_14 - local_4;
-            local_20 = local_20 - fVar5; local_1c = local_1c - local_c;
-        }
-        float local_10[1];
-        uint32_t* puVar4 = (uint32_t*)FUN_0099cae0(local_10, &local_20, 0);
-        *(uint32_t*)(st + 0x28c) = puVar4[0];
-        *(uint32_t*)(st + 0x290) = puVar4[1];
-        *(uint32_t*)(st + 0x294) = puVar4[2];
-        *(uint32_t*)(st + 0x298) = puVar4[3];
-        *(uint8_t*)(st + 0x38) = 1;
-        return;
-    }
-    *(float*)(st + 0x10) = a[0];
-    *(float*)(st + 0x14) = a[1];
-    *(float*)(st + 0x18) = a[2];
-    *(float*)(st + 0x1c) = q[0];
-    *(float*)(st + 0x20) = q[1];
-    *(float*)(st + 0x24) = q[2];
-    *(float*)(st + 0x28) = q[3];
-    *(uint8_t*)(st + 0x38) = 1;
-}
 
 // @ 0x009ae1c0
-int __fastcall FUN_009ae1c0(int* p)
+__declspec(noinline) int __fastcall FUN_009ae1c0(int* p)
 {
     int local_8[2];
     local_8[0] = p[0x44] + -1;
@@ -2976,41 +3125,24 @@ int __fastcall FUN_009ae1c0(int* p)
 }
 
 // @ 0x009ae240
-void __fastcall FUN_009ae240(int* param_1, int edx_dummy, int param_2, int param_3, uint32_t param_4, uint32_t* param_5)
+// Packs a bone and everything below it into the frame, as long as the frame has room.
+void BoneFrameCacheOps::PackBones(BoneFrame* frame, BonePose* pose, uint32_t bone, uint32_t* pPacked)
 {
-    (void)edx_dummy;
-    int* piVar2 = (int*)(param_4 * 700 + *(int*)(param_3 + 0x2e4));
-    if (*(uint32_t*)(*param_1 + 0xc) <= *param_5) return;
-    int iVar5;
-    int* piVar4;
-    bool doPack = true;
-    if (*(uint32_t*)(*piVar2 + 0x440) <
-        (uint32_t)((*(int*)(param_3 + 0x2e8) - *(int*)(param_3 + 0x2e4)) / 700)) {
-        if ((uint32_t)((*(int*)(param_3 + 0x2e8) - *(int*)(param_3 + 0x2e4)) / 700) <=
-            *(uint32_t*)(*piVar2 + 0x444)) {
-            doPack = false;
-        } else {
-            iVar5 = param_2 + 0x54 + *param_5 * 8;
-            piVar4 = (int*)(*(uint32_t*)(*piVar2 + 0x440) * 700 + *(int*)(param_3 + 0x2e4));
+    const PoseBone& part = pose->mBones[bone];
+    if (*pPacked >= mpHeader->mBoneCount) return;
+    if (part.mpDef->mTakenFrom < pose->mBones.size()) {
+        if (part.mpDef->mTakenTo < pose->mBones.size()) {
+            ((void (__thiscall*)(void*, const PoseBone*, float*))&PackBoneFrame)(this, &pose->mBones[part.mpDef->mTakenFrom], frame->mBones + *pPacked * 2);
+            ++*pPacked;
         }
-    } else {
-        if ((0xfe < param_4) ||
-            ((*(uint32_t*)(*param_1 + 0x18 + (param_4 >> 5) * 4) & (1u << ((uint8_t)param_4 & 0x1f))) == 0)) {
-            doPack = false;
-        } else {
-            iVar5 = param_2 + 0x54 + *param_5 * 8;
-            piVar4 = piVar2;
-        }
+    } else if (mpHeader->HasBone(bone)) {
+        ((void (__thiscall*)(void*, const PoseBone*, float*))&PackBoneFrame)(this, &part, frame->mBones + *pPacked * 2);
+        ++*pPacked;
     }
-    if (doPack) {
-        FUN_009ac640(piVar4, (void*)iVar5);
-        *param_5 = *param_5 + 1;
-    }
-    uint32_t uVar3 = *(uint32_t*)(*piVar2 + 0x204);
-    uint32_t uVar1 = *(int*)(*piVar2 + 0x208) + uVar3;
-    for (; uVar3 < uVar1; uVar3 = uVar3 + 1) {
-        FUN_009ae240(param_1, 0, param_2, param_3, uVar3, param_5);
-    }
+    uint32_t child = part.mpDef->mFirstChild;
+    const uint32_t end = part.mpDef->mChildCount + child;
+    for (; child < end; ++child)
+        PackBones(frame, pose, child, pPacked);
 }
 
 // @ 0x009ae350
@@ -3026,700 +3158,17 @@ __declspec(noinline) void BoneFrameCacheOps::StoreFrame(int index, float weight,
     frame->mFlags |= pose->mFlagB ? 4 : 0;
     frame->mTransform.Set(source->mTransform);
     uint32_t packed = 0;
-    ((void(__thiscall*)(void*, BoneFrame*, BonePose*, uint32_t, uint32_t*))&FUN_009ae240)(this, frame, pose, 0, &packed);
+    PackBones(frame, pose, 0, &packed);
     mStamp = g_bakedAnimIdCounter;
     ++g_bakedAnimIdCounter;
 }
 
-struct BoneMask_009ae450 {
-    uint32_t pad[6];
-    uint32_t bits[8];
-    bool Test(uint32_t idx) const {
-        if (idx >= 0xff) return false;
-        return (bits[idx >> 5] & (1u << (idx & 0x1f))) != 0;
-    }
-};
 
-// @ 0x009ae450
-static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3)
-{
-    uint32_t uVar1 = *(uint32_t*)(*eaxv + 0x1f8);
-    if (uVar1 < 0xff) {
-        const BoneMask_009ae450* mask = *(const BoneMask_009ae450**)(*(int*)((int)this_ + 4));
-        if (mask->Test(uVar1)) {
-            FUN_009adb30(param_2, this_, *(int*)((int)this_ + 0x30), param_3);
-            *(int*)((int)this_ + 0x30) = *(int*)((int)this_ + 0x30) + 1;
-            return true;
-        }
-    }
-    return false;
-}
+// 0x009ae4b0 Pack4b0::Pack is in context.cpp.
 
-struct Pack4b0 {
-    void Pack(int param_2, int param_3);
-};
-
-// @ 0x009ae4b0
-void Pack4b0::Pack(int param_2, int param_3)
-{
-    int* param_1 = (int*)this;
-    int* piVar2 = (int*)(param_2 * 700 + *(int*)(*param_1 + 0x2e4));
-    uint32_t uVar4 = *(uint32_t*)(*piVar2 + 0x1f8);
-    if ((uVar4 < 0xff) &&
-        ((*(uint32_t*)(*(int*)param_1[1] + 0x18 + (uVar4 >> 5) * 4) & (1u << ((uint8_t)uVar4 & 0x1f))) != 0)) {
-        float local_10[4];
-        float local_20[4];
-        float* out = local_20;
-        LocalBlend(param_1[0xc], local_10, local_20, param_1);
-        param_1[0xc] = param_1[0xc] + 1;
-        float sum[3];
-        sum[0] = ((float*)param_3)[0] + out[0];
-        sum[1] = ((float*)param_3)[1] + out[1];
-        sum[2] = ((float*)param_3)[2] + out[2];
-        int* piVar3 = (int*)(param_2 * 700 + *(int*)(*param_1 + 0x2e4));
-        LocalAccum(sum, (int)param_1, local_10, (int)piVar3);
-        int iVar1 = *piVar3;
-        uint32_t uVar4b = *(uint32_t*)(iVar1 + 0x204);
-        uint32_t uVar3 = *(int*)(iVar1 + 0x208) + uVar4b;
-        for (; uVar4b < uVar3; uVar4b = uVar4b + 1) {
-            Pack(uVar4b, param_3);
-        }
-        return;
-    }
-    int iVar1 = *piVar2;
-    uint32_t uVar4b = *(uint32_t*)(iVar1 + 0x204);
-    uint32_t uVar3 = *(int*)(iVar1 + 0x208) + uVar4b;
-    for (; uVar4b < uVar3; uVar4b = uVar4b + 1) {
-        Pack(uVar4b, param_3);
-    }
-}
-
-void __fastcall FUN_009ae4b0(int* param_1, int edx_dummy, int param_2, int param_3)
-{
-    (void)edx_dummy;
-    ((Pack4b0*)param_1)->Pack(param_2, param_3);
-}
-
-// @ 0x009ae590
-void __fastcall FUN_009ae590(int* param_1, int edx_dummy, uint32_t param_2, uint32_t param_3, float* param_4, int param_5)
-{
-    (void)edx_dummy;
-    if (param_2 == param_3) return;
-    float local_40[3], local_38[3];
-    float local_28[3], local_1c[3], local_10[3];
-    int* piVar11 = (int*)(param_2 * 700 + *(int*)(*param_1 + 0x2e4));
-    if (*(int*)(*piVar11 + 0x440) == -3) {
-        bool cVar8 = FUN_009ae450(param_1, piVar11, local_40, local_38);
-        if (cVar8 != '\0') {
-            int iVar7 = *piVar11;
-            float local_50 = *(float*)(*param_1 + 0x70);
-            float local_4c = *(float*)(iVar7 + 0x344) * local_50;
-            float local_48 = *(float*)(iVar7 + 0x348) * local_50;
-            float local_44 = *(float*)(iVar7 + 0x34c) * local_50;
-            float local_58 = *(float*)(iVar7 + 0x350) * local_50;
-            float local_54 = *(float*)(iVar7 + 0x354) * local_50;
-            local_50 = *(float*)(iVar7 + 0x358) * local_50;
-            float* pfVar9 = (float*)FUN_0099c1a0(local_28, (void*)param_5, &local_58);
-            float fVar1 = pfVar9[0], fVar2 = param_4[0];
-            float fVar3 = pfVar9[1], fVar4 = param_4[1];
-            float fVar5 = pfVar9[2], fVar6 = param_4[2];
-            pfVar9 = (float*)FUN_0099c1a0(local_1c, local_10, &local_4c);
-            local_58 = (fVar1 + fVar2) - pfVar9[0];
-            local_54 = (fVar3 + fVar4) - pfVar9[1];
-            local_50 = (fVar5 + fVar6) - pfVar9[2];
-            local_4c = local_58; local_48 = local_54; local_44 = local_50;
-            FUN_009adfd0(&local_58, 0, &local_4c, (int)piVar11);
-            local_38[0] = local_58 - local_40[0];
-            local_38[1] = local_54 - local_40[1];
-            local_38[2] = local_50 - local_40[2];
-        }
-        uint32_t uVar10 = *(uint32_t*)(*piVar11 + 0x204);
-        uint32_t uVar12 = *(int*)(*piVar11 + 0x208) + uVar10;
-        if (uVar10 < uVar12) {
-            do {
-                FUN_009ae4b0(param_1, 0, uVar10, (int)local_38);
-                uVar10 = uVar10 + 1;
-            } while (uVar10 < uVar12);
-            return;
-        }
-    } else {
-        if ((param_2 < 0xff) &&
-            ((*(uint32_t*)(*(int*)param_1[1] + 0x18 + (param_2 >> 5) * 4) & (1u << ((uint8_t)param_2 & 0x1f))) != 0)) {
-            param_1[0xc] = param_1[0xc] + 1;
-        }
-        uint32_t uVar10 = *(uint32_t*)(*piVar11 + 0x204);
-        uint32_t uVar12 = *(int*)(*piVar11 + 0x208) + uVar10;
-        for (; uVar10 < uVar12; uVar10 = uVar10 + 1) {
-            FUN_009ae590(param_1, 0, uVar10, param_3, local_1c, (int)local_10);
-        }
-    }
-}
-
-extern "C" bool Keep_009ae450(int* this_, int* eaxv, float* p2, float* p3)
-{
-    return FUN_009ae450(this_, eaxv, p2, p3);
-}
-
-// ===========================================================================
-// Migrated from match/slices/s009ae7e0/s009ae7e0.cpp
-// ===========================================================================
-#pragma inline_depth(8)
-namespace mig_009ae7e0 {
-extern int DAT_01550aa4;
-extern "C" void   FUN_009ae450_e7e0(float*, float*);
-struct CreatureThis { float FUN_009b6220(float*, int); };   // 0x009b6220 (ret 8)
-
-#undef FUN_0099c1a0
-#define FUN_009ae450 FUN_009ae450_e7e0
-#define FUN_0099c1a0 ((float*(__cdecl*)(void*, const void*, void*))&nSPCreatureAnim::QuatRotate)
-#define FUN_009ac7a0 ((float*(__cdecl*)(void*, ...))&QuatFromVectors)
-#define FUN_009a49d0 ((float*(__cdecl*)(void*, const void*, int))&NormalizeVec3)
-#define FUN_0099c0b0 ((float*(__cdecl*)(const void*, void*))&::FUN_0099c0b0)
-#define FUN_0099c310 ((float*(__cdecl*)(void*, const void*, const void*))&nSPCreatureAnim::QuatRotateInverse)
-#define FUN_009adfd0 ((void(__cdecl*)(void*))&::FUN_009adfd0)
-#define FUN_009ae590 ((void(__cdecl*)(unsigned, int, const void*, const void*))&::FUN_009ae590)
-
-// @ 0x009ae7e0
-void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3)
-{
-    bool skipTail = false;
-    float local_d0, local_cc, local_c8;
-    float local_c0, local_bc, local_b8, local_b4, local_b0;
-    float local_ac, local_a8, local_a4, local_a0;
-    float local_9c, local_98, local_94, local_90;
-    float local_8c, local_88, local_84, local_80;
-    float local_7c, local_78, local_74, local_70;
-    float local_6c, local_68, local_64, local_60;
-    float local_5c, local_58, local_54, local_50;
-    float local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30;
-    int   local_2c;
-    int   local_28[2];
-    float local_20, local_18, local_14, local_10, local_c, local_8;
-    float fVar12, fVar13, fVar14, fVar15, fVar16, fVar17, fVar18;
-    float* pfVar4;
-    int *piVar6, *piVar8;
-    int iVar2, iVar3;
-    unsigned uVar7, uVar10;
-    unsigned local_18u;
-
-    local_18u = *(unsigned*)(*param_1 + 0x440);
-    piVar8 = (int*)(local_18u * 700 + *(int*)(*ectx + 0x2e4));
-    unsigned char bVar1 = *(unsigned char*)(ectx[2] + ectx[0xc] * 8 + 0x5b);
-    if (((bVar1 & 2) == 0) ||
-        (((bVar1 & 1) == 0) && (*(char*)(*ectx + 0x261) != '\0'))) {
-        local_94 = 1.0f / ((float)piVar8[0x22] + 1e-8f);
-        local_90 = (float)piVar8[0x23];
-        local_8c = (float)piVar8[0x24];
-        local_88 = (float)piVar8[0x25];
-        local_9c = local_94 * (float)piVar8[0x1f];
-        local_98 = (float)piVar8[0x20] * local_94;
-        local_84 = (float)piVar8[0x26];
-        local_94 = (float)piVar8[0x21] * local_94;
-        local_b0 = sqrtf(local_8c * local_8c +
-                         (local_88 * local_88 + (local_84 * local_84 + local_90 * local_90)));
-        local_50 = local_84; local_54 = local_88; local_58 = local_8c; local_5c = local_90;
-        if (local_b0 != 0.0f) {
-            fVar12 = 1.0f / local_b0;
-            local_50 = fVar12 * local_84;
-            local_54 = fVar12 * local_88;
-            local_58 = fVar12 * local_8c;
-            local_5c = fVar12 * local_90;
-        }
-        if ((local_18u < 0xff) &&
-            ((*(unsigned*)(*(int*)ectx[1] + 0x18 + (local_18u >> 5) * 4) &
-              (1u << ((unsigned char)local_18u & 0x1f))) != 0)) {
-            ectx[0xc] = ectx[0xc] + 1;
-        }
-    } else {
-        FUN_009ae450(&local_9c, &local_5c);
-        if (g_15509f0 != 0) {
-            iVar2 = *ectx;
-            pfVar4 = FUN_0099c1a0(local_28, (void*)(iVar2 + 0x3c), &local_9c);
-            local_d0 = *(float*)(iVar2 + 0x18) + pfVar4[0];
-            local_cc = pfVar4[1] + *(float*)(iVar2 + 0x1c);
-            local_c8 = pfVar4[2] + *(float*)(iVar2 + 0x20);
-            float f11 = ((CreatureThis*)iVar2)->FUN_009b6220(&local_d0, 0);
-            local_b0 = f11;
-            fVar12 = local_b0 - (float)ectx[0xb];
-            local_9c = (float)ectx[8] * fVar12 + local_9c;
-            local_98 = (float)ectx[9] * fVar12 + local_98;
-            local_94 = (float)ectx[10] * fVar12 + local_94;
-        }
-    }
-
-    iVar2 = *param_1;
-    local_2c = *(int*)(iVar2 + 0x444);
-    iVar3 = *ectx;
-    piVar6 = (int*)(local_2c * 700 + *(int*)(iVar3 + 0x2e4));
-
-    if (DAT_01550aa4 == 0) {
-        local_90 = *(float*)(iVar2 + 0x118);
-        local_8c = *(float*)(iVar2 + 0x11c);
-        local_88 = *(float*)(iVar2 + 0x120);
-        local_84 = *(float*)(iVar2 + 0x124);
-        local_c8 = *(float*)(iVar3 + 0x70);
-        local_bc = local_c8 * *(float*)(iVar2 + 0x344);
-        local_b8 = *(float*)(iVar2 + 0x348) * local_c8;
-        local_b4 = *(float*)(iVar2 + 0x34c) * local_c8;
-        local_d0 = local_c8 * *(float*)(iVar2 + 0x350);
-        local_cc = *(float*)(iVar2 + 0x354) * local_c8;
-        local_c8 = *(float*)(iVar2 + 0x358) * local_c8;
-        pfVar4 = FUN_0099c1a0(local_28, param_3, &local_d0);
-        local_38 = pfVar4[0] + param_2[0];
-        local_34 = pfVar4[1] + param_2[1];
-        local_30 = pfVar4[2] + param_2[2];
-        pfVar4 = FUN_0099c1a0(&local_d0, &local_90, &local_bc);
-        local_6c = local_38 - pfVar4[0];
-        local_68 = local_34 - pfVar4[1];
-        local_64 = local_30 - pfVar4[2];
-        iVar2 = *piVar8;
-        iVar3 = *piVar6;
-        fVar12 = *(float*)(iVar3 + 0x118);
-        fVar14 = *(float*)(iVar2 + 0x118);
-        fVar13 = *(float*)(iVar2 + 0x124);
-        fVar16 = *(float*)(iVar3 + 0x124);
-        fVar17 = *(float*)(iVar3 + 0x120);
-        local_c0 = *(float*)(iVar2 + 0x11c);
-        fVar18 = ((fVar12 * fVar13 - fVar14 * fVar16) +
-                  *(float*)(iVar2 + 0x120) * *(float*)(iVar3 + 0x11c)) - local_c0 * fVar17;
-        fVar15 = ((*(float*)(iVar3 + 0x11c) * fVar13 - local_c0 * fVar16) -
-                  *(float*)(iVar2 + 0x120) * fVar12) + fVar17 * fVar14;
-        fVar12 = ((local_c0 * fVar12 - *(float*)(iVar2 + 0x120) * fVar16) -
-                  *(float*)(iVar3 + 0x11c) * fVar14) + fVar17 * fVar13;
-        fVar14 = ((fVar17 * *(float*)(iVar2 + 0x120) + local_c0 * *(float*)(iVar3 + 0x11c)) +
-                  fVar14 * *(float*)(iVar3 + 0x118)) + fVar16 * *(float*)(iVar2 + 0x124);
-        local_48 = ((fVar18 * local_50 + local_5c * fVar14) - fVar15 * local_54) + fVar12 * local_58;
-        local_44 = ((fVar18 * local_54 + fVar15 * local_50) + fVar14 * local_58) - local_5c * fVar12;
-        local_80 = (fVar14 * local_54 - fVar18 * local_58) + local_5c * fVar15;
-        local_40 = local_80 + fVar12 * local_50;
-        local_3c = ((fVar14 * local_50 - fVar18 * local_5c) - fVar15 * local_58) - fVar12 * local_54;
-        fVar12 = *(float*)(*ectx + 0x70);
-        local_d0 = fVar12 * *(float*)(iVar3 + 0x10c) - fVar12 * *(float*)(iVar2 + 0x10c);
-        local_cc = *(float*)(iVar3 + 0x110) * fVar12 - *(float*)(iVar2 + 0x110) * fVar12;
-        local_c8 = *(float*)(iVar3 + 0x114) * fVar12 - *(float*)(iVar2 + 0x114) * fVar12;
-        pfVar4 = FUN_0099c1a0(local_28, &local_5c, &local_d0);
-        local_ac = pfVar4[0] + local_9c;
-        local_a8 = pfVar4[1] + local_98;
-        local_a4 = pfVar4[2] + local_94;
-    } else {
-        local_c8 = *(float*)(iVar3 + 0x70);
-        local_d0 = *(float*)(iVar2 + 0x350) * local_c8;
-        local_cc = *(float*)(iVar2 + 0x354) * local_c8;
-        local_c8 = *(float*)(iVar2 + 0x358) * local_c8;
-        pfVar4 = FUN_0099c1a0(local_28, param_3, &local_d0);
-        local_ac = pfVar4[0] + param_2[0];
-        local_a8 = pfVar4[1] + param_2[1];
-        local_a4 = pfVar4[2] + param_2[2];
-        local_c8 = *(float*)(*ectx + 0x70);
-        iVar3 = *piVar8;
-        local_d0 = local_c8 * *(float*)(iVar3 + 0x344);
-        local_cc = *(float*)(iVar3 + 0x348) * local_c8;
-        local_c8 = *(float*)(iVar3 + 0x34c) * local_c8;
-        pfVar4 = FUN_0099c1a0(local_28, &local_5c, &local_d0);
-        local_c8 = *(float*)(*ectx + 0x70);
-        local_20 = pfVar4[2] + local_94;
-        local_d0 = *(float*)(iVar2 + 0x448) * local_c8;
-        local_cc = *(float*)(iVar2 + 0x44c) * local_c8;
-        local_64 = local_20 - local_a4;
-        local_6c = (pfVar4[0] + local_9c) - local_ac;
-        local_68 = (pfVar4[1] + local_98) - local_a8;
-        local_c8 = *(float*)(iVar2 + 0x450) * local_c8;
-        if (*(int*)(iVar2 + 0x1f8) == local_2c) {
-            pfVar4 = FUN_009ac7a0(&local_90, &local_d0, &local_6c, 0);
-            fVar12 = pfVar4[3];
-            fVar14 = *(float*)(iVar2 + 0x118);
-            fVar13 = pfVar4[1];
-            fVar16 = *(float*)(iVar2 + 0x120);
-            local_90 = ((fVar14 * fVar12 + pfVar4[0] * *(float*)(iVar2 + 0x124)) -
-                        *(float*)(iVar2 + 0x11c) * pfVar4[2]) + fVar16 * fVar13;
-            local_8c = ((pfVar4[2] * fVar14 + *(float*)(iVar2 + 0x11c) * fVar12) +
-                        fVar13 * *(float*)(iVar2 + 0x124)) - fVar16 * pfVar4[0];
-            local_b0 = (pfVar4[2] * *(float*)(iVar2 + 0x124) - fVar13 * fVar14) + fVar16 * fVar12;
-            local_88 = local_b0 + *(float*)(iVar2 + 0x11c) * pfVar4[0];
-            local_84 = ((fVar12 * *(float*)(iVar2 + 0x124) - fVar14 * pfVar4[0]) -
-                        fVar13 * *(float*)(iVar2 + 0x11c)) - fVar16 * pfVar4[2];
-            local_c8 = *(float*)(*ectx + 0x70);
-            iVar2 = *param_1;
-            local_d0 = local_c8 * *(float*)(iVar2 + 0x344);
-            local_cc = *(float*)(iVar2 + 0x348) * local_c8;
-            local_c8 = *(float*)(iVar2 + 0x34c) * local_c8;
-            pfVar4 = FUN_0099c1a0(local_28, &local_90, &local_d0);
-            local_6c = local_ac - pfVar4[0];
-            local_68 = local_a8 - pfVar4[1];
-            local_64 = local_a4 - pfVar4[2];
-        } else {
-            local_b0 = *(float*)(*ectx + 0x70);
-            iVar3 = *piVar6;
-            local_70 = *(float*)(iVar2 + 0x454) * local_b0;
-            local_70 = local_70 * local_70;
-            local_38 = local_b0 * *(float*)(iVar3 + 0x448);
-            local_34 = *(float*)(iVar3 + 0x44c) * local_b0;
-            local_30 = *(float*)(iVar3 + 0x450) * local_b0;
-            local_b0 = *(float*)(iVar3 + 0x454) * local_b0;
-            local_b0 = local_b0 * local_b0;
-            fVar13 = (local_68 * local_68 + local_64 * local_64) + local_6c * local_6c;
-            local_60 = 1.0f / (fVar13 + 1e-6f);
-            fVar17 = *(float*)(iVar3 + 0x45c) * local_64 - *(float*)(iVar3 + 0x460) * local_68;
-            fVar18 = local_6c * *(float*)(iVar3 + 0x460) - *(float*)(iVar3 + 0x458) * local_64;
-            fVar16 = *(float*)(iVar3 + 0x458) * local_68 - local_6c * *(float*)(iVar3 + 0x45c);
-            fVar14 = (((fVar13 + local_70) - local_b0) * local_60) * 0.5f;
-            local_80 = fVar14 * fVar14;
-            fVar12 = 0.0f;
-            local_60 = local_60 * local_70;
-            if (local_60 < local_80) {
-                if (fVar14 == 0.0f) local_c0 = 0.0f;
-                else if (0.0f <= fVar14) local_c0 = 1.0f;
-                else local_c0 = -1.0f;
-                fVar14 = sqrtf(local_60) * local_c0;
-                local_a0 = fVar14;
-            } else {
-                fVar12 = sqrtf((local_70 - local_80 * fVar13) /
-                               (fVar17 * fVar17 + (fVar18 * fVar18 + fVar16 * fVar16)));
-                local_a0 = fVar12;
-            }
-            local_c = fVar14 * local_68 + fVar12 * fVar18;
-            local_78 = local_c + local_a8;
-            local_8 = fVar14 * local_64 + fVar12 * fVar16;
-            local_10 = local_6c * fVar14 + fVar17 * fVar12;
-            local_b8 = (pfVar4[1] + local_98) - local_78;
-            local_74 = local_8 + local_a4;
-            local_7c = local_10 + local_ac;
-            local_bc = (pfVar4[0] + local_9c) - local_7c;
-            local_b4 = local_20 - local_74;
-            pfVar4 = FUN_009ac7a0(&local_90, &local_d0, &local_10, 0);
-            local_14 = *(float*)(iVar2 + 0x124);
-            fVar12 = *(float*)(iVar2 + 0x118);
-            local_70 = pfVar4[0];
-            fVar14 = pfVar4[3];
-            local_c0 = *(float*)(iVar2 + 0x11c);
-            local_a0 = pfVar4[2];
-            fVar13 = *(float*)(iVar2 + 0x120);
-            fVar16 = pfVar4[1];
-            local_90 = ((fVar12 * fVar14 + local_70 * local_14) - local_c0 * local_a0) + fVar13 * fVar16;
-            local_8c = ((local_a0 * fVar12 + local_c0 * fVar14) + fVar16 * local_14) - fVar13 * local_70;
-            local_4c = (local_a0 * local_14 - fVar16 * fVar12) + fVar13 * fVar14;
-            local_88 = local_4c + local_c0 * local_70;
-            iVar2 = *param_1;
-            local_84 = ((fVar14 * local_14 - fVar12 * local_70) - fVar16 * local_c0) - fVar13 * local_a0;
-            local_c8 = *(float*)(*ectx + 0x70);
-            local_d0 = local_c8 * *(float*)(iVar2 + 0x344);
-            local_cc = *(float*)(iVar2 + 0x348) * local_c8;
-            local_c8 = *(float*)(iVar2 + 0x34c) * local_c8;
-            pfVar4 = FUN_0099c1a0(local_28, &local_90, &local_d0);
-            local_6c = local_ac - pfVar4[0];
-            local_68 = local_a8 - pfVar4[1];
-            local_64 = local_a4 - pfVar4[2];
-            if (local_80 <= local_60) {
-                iVar2 = *piVar6;
-                pfVar4 = FUN_009ac7a0(&local_48, &local_38, &local_bc, 0);
-                fVar12 = pfVar4[0];
-                fVar14 = pfVar4[2];
-                fVar13 = *(float*)(iVar2 + 0x124);
-                fVar16 = pfVar4[1];
-                fVar17 = *(float*)(iVar2 + 0x120);
-                local_48 = ((fVar12 * fVar13 + *(float*)(iVar2 + 0x118) * pfVar4[3]) -
-                            fVar14 * *(float*)(iVar2 + 0x11c)) + fVar16 * fVar17;
-                local_44 = ((pfVar4[3] * *(float*)(iVar2 + 0x11c) + fVar13 * fVar16) +
-                            *(float*)(iVar2 + 0x118) * fVar14) - fVar12 * fVar17;
-                local_4c = (fVar13 * fVar14 - *(float*)(iVar2 + 0x118) * fVar16) + pfVar4[3] * fVar17;
-                local_40 = local_4c + fVar12 * *(float*)(iVar2 + 0x11c);
-                local_3c = ((fVar13 * pfVar4[3] - fVar12 * *(float*)(iVar2 + 0x118)) -
-                            fVar16 * *(float*)(iVar2 + 0x11c)) - fVar17 * pfVar4[2];
-                local_c8 = *(float*)(*ectx + 0x70);
-                iVar2 = *piVar6;
-                local_d0 = local_c8 * *(float*)(iVar2 + 0x344);
-                local_cc = *(float*)(iVar2 + 0x348) * local_c8;
-                local_c8 = *(float*)(iVar2 + 0x34c) * local_c8;
-                pfVar4 = FUN_0099c1a0(local_28, &local_48, &local_d0);
-                local_ac = local_7c;
-                local_a8 = local_78;
-                local_a4 = local_74;
-            } else {
-                if (0.0f < (local_bc * local_10 + local_b4 * local_8) + local_b8 * local_c) {
-                    local_4c = sqrtf(local_b0);
-                    pfVar4 = FUN_009a49d0(local_28, &local_10, 0);
-                    local_bc = pfVar4[0] * local_4c + local_7c;
-                    local_d0 = local_bc - local_7c;
-                    local_b8 = pfVar4[1] * local_4c + local_78;
-                    local_b4 = pfVar4[2] * local_4c + local_74;
-                    local_cc = local_b8 - local_78;
-                    local_c8 = local_b4 - local_74;
-                    void* uVar5 = FUN_009ac7a0(local_28, &local_38, &local_d0, 0, *piVar6 + 0x118);
-                    pfVar4 = FUN_0099c0b0(&local_10, uVar5);
-                    local_48 = pfVar4[0];
-                    iVar2 = *ectx;
-                    local_44 = pfVar4[1];
-                    local_40 = pfVar4[2];
-                    local_3c = pfVar4[3];
-                    iVar3 = *piVar6;
-                    local_c8 = *(float*)(iVar2 + 0x70);
-                    local_d0 = *(float*)(iVar3 + 0x344) * local_c8;
-                    local_cc = *(float*)(iVar3 + 0x348) * local_c8;
-                    local_c8 = *(float*)(iVar3 + 0x34c) * local_c8;
-                    pfVar4 = FUN_0099c1a0(local_28, &local_48, &local_d0);
-                    local_ac = local_7c - pfVar4[0];
-                    local_a8 = local_78 - pfVar4[1];
-                    local_a4 = local_74 - pfVar4[2];
-                    iVar3 = *piVar8;
-                    local_c8 = *(float*)(iVar2 + 0x70);
-                    local_d0 = local_c8 * *(float*)(iVar3 + 0x344);
-                    local_cc = *(float*)(iVar3 + 0x348) * local_c8;
-                    local_c8 = *(float*)(iVar3 + 0x34c) * local_c8;
-                    pfVar4 = FUN_0099c1a0(local_28, &local_5c, &local_d0);
-                    local_9c = local_bc - pfVar4[0];
-                    local_98 = local_b8 - pfVar4[1];
-                    local_94 = local_b4 - pfVar4[2];
-                    skipTail = true;
-                } else {
-                    void* uVar5 = FUN_009ac7a0(local_28, &local_38, &local_bc, 0, *piVar6 + 0x118);
-                    pfVar4 = FUN_0099c0b0(&local_d0, uVar5);
-                    local_48 = pfVar4[0];
-                    iVar2 = *ectx;
-                    local_44 = pfVar4[1];
-                    local_40 = pfVar4[2];
-                    local_3c = pfVar4[3];
-                    iVar3 = *piVar6;
-                    local_c8 = *(float*)(iVar2 + 0x70);
-                    local_bc = local_c8 * *(float*)(iVar3 + 0x344);
-                    local_b8 = *(float*)(iVar3 + 0x348) * local_c8;
-                    local_b4 = *(float*)(iVar3 + 0x34c) * local_c8;
-                    pfVar4 = FUN_0099c1a0(local_28, &local_5c, &local_d0);
-                    local_9c = local_bc - pfVar4[0];
-                    local_98 = local_b8 - pfVar4[1];
-                    local_94 = local_b4 - pfVar4[2];
-                    local_6c = local_7c - local_ac;
-                    local_68 = local_78 - local_a8;
-                    local_64 = local_74 - local_a4;
-                    if (*(int*)(iVar3 + 0x1f8) != local_2c) {
-                        FUN_0099c310(local_28, (void*)(iVar3 + 0x118), &local_bc);
-                        local_90 = local_7c - local_28[0];
-                        local_8c = local_78 - local_28[1];
-                        local_84 = local_74 - local_28[2];
-                    } else {
-                        pfVar4 = FUN_009ac7a0(&local_90, &local_9c, &local_6c, 0);
-                        local_90 = ((pfVar4[3] * *(float*)(iVar3 + 0x118) + pfVar4[0] * *(float*)(iVar3 + 0x124)) -
-                                    pfVar4[2] * *(float*)(iVar3 + 0x11c)) + pfVar4[1] * *(float*)(iVar3 + 0x120);
-                        local_8c = ((pfVar4[2] * *(float*)(iVar3 + 0x118) + pfVar4[1] * *(float*)(iVar3 + 0x124)) +
-                                    *(float*)(iVar3 + 0x11c) * pfVar4[3]) - *(float*)(iVar3 + 0x120) * pfVar4[0];
-                        local_84 = ((pfVar4[3] * *(float*)(iVar3 + 0x124) - pfVar4[0] * *(float*)(iVar3 + 0x118)) -
-                                    pfVar4[1] * *(float*)(iVar3 + 0x11c)) - *(float*)(iVar3 + 0x120) * pfVar4[2];
-                    }
-                    local_d0 = *(float*)(iVar2 + 0x70) * *(float*)(iVar3 + 0x344);
-                    local_cc = *(float*)(iVar3 + 0x348) * local_c8;
-                    local_c8 = *(float*)(iVar3 + 0x34c) * local_c8;
-                    pfVar4 = FUN_0099c1a0(local_28, &local_90, &local_d0);
-                    local_6c = local_7c - pfVar4[0];
-                    local_68 = local_78 - pfVar4[1];
-                    local_64 = local_74 - pfVar4[2];
-                }
-            }
-            if (!skipTail) {
-                local_a8 = local_a8 - pfVar4[1];
-                local_ac = local_ac - pfVar4[0];
-                local_a4 = local_a4 - pfVar4[2];
-            }
-        }
-    }
-
-    if (*(int*)(*param_1 + 0x1f8) == local_2c) {
-        FUN_009adfd0(ectx);
-        FUN_009adfd0(ectx);
-        uVar10 = *(unsigned*)(*param_1 + 0x204);
-        uVar7 = *(int*)(*param_1 + 0x208) + uVar10;
-        if (uVar10 < uVar7) {
-            do {
-                FUN_009ae590(uVar10, (int)local_18u, &local_6c, &local_90);
-                uVar10 = uVar10 + 1;
-            } while (uVar10 < uVar7);
-            return;
-        }
-    } else {
-        FUN_009adfd0(ectx);
-        FUN_009adfd0(ectx);
-        FUN_009adfd0(ectx);
-        uVar10 = *(unsigned*)(*param_1 + 0x204);
-        uVar7 = *(int*)(*param_1 + 0x208) + uVar10;
-        for (; uVar10 < uVar7; uVar10 = uVar10 + 1) {
-            FUN_009ae590(uVar10, local_2c, &local_6c, &local_90);
-        }
-        uVar10 = *(unsigned*)(*piVar6 + 0x204);
-        uVar7 = *(int*)(*piVar6 + 0x208) + uVar10;
-        for (; uVar10 < uVar7; uVar10 = uVar10 + 1) {
-            FUN_009ae590(uVar10, (int)local_18u, &local_ac, &local_48);
-        }
-    }
-    return;
-}
-
-#undef FUN_009ae450
-#undef FUN_0099c1a0
-#undef FUN_009ac7a0
-#undef FUN_009a49d0
-#undef FUN_0099c0b0
-#undef FUN_0099c310
-#undef FUN_009adfd0
-#undef FUN_009ae590
-}  // namespace mig_009ae7e0
-
-// ===========================================================================
-// Migrated from match/slices/s009afda0/s009afda0.cpp
-// ===========================================================================
-#pragma inline_depth(8)
-namespace mig_009afda0 {
-extern int DAT_01550aa0;
-extern "C" void FUN_009adb30_fda0(void*, void*);
-extern "C" char FUN_009ae450_fda0(unsigned char*, unsigned char*, void*);
-struct CreatureThis { void* FUN_009b62c0(void* out, const void* in); };   // 0x009b62c0 (ret 8)
-
-#define FUN_009ae7e0 ((void(__cdecl*)(void*, unsigned, unsigned))&mig_009ae7e0::FUN_009ae7e0)
-#define FUN_009ae450 FUN_009ae450_fda0
-#define FUN_009add80 ((void(__cdecl*)(void*, unsigned))&::FUN_009add80)
-#define FUN_009adfd0 ((void(__cdecl*)(void*))&::FUN_009adfd0)
-#define FUN_009adb30 FUN_009adb30_fda0
-#define FUN_0099c310 ((void(__cdecl*)(void*, const void*, const void*))&nSPCreatureAnim::QuatRotateInverse)
-
-// @ 0x009AFDA0  context-target evaluation entry point (thiscall, 3 stack args)
-void __fastcall FUN_009afda0(void* selfPtr, int, unsigned p2, void* p3, void* p4)
-{
-    int* self = (int*)selfPtr;
-    unsigned char local1c[12];
-    unsigned char local10[16];
-    int root = *self;
-    int* node = (int*)(p2 * 700 + *(int*)(root + 0x2e4));
-    if (*(unsigned*)(*node + 0x444) <
-        (unsigned)((*(int*)(root + 0x2e8) - *(int*)(root + 0x2e4)) / 700)) {
-        FUN_009ae7e0(node, (unsigned)p3, (unsigned)p4);
-        return;
-    }
-    bool scanOnly = false;
-    char ok = FUN_009ae450(local1c, local10, node);
-    if (ok == 0) {
-        if (*(char*)(*node + 0x464) == 0)
-            scanOnly = true;
-        else
-            FUN_009add80(self, (unsigned)p3);
-    }
-    if (!scanOnly)
-        FUN_009adfd0(self);
-    unsigned first = *(unsigned*)(*node + 0x204);
-    unsigned last = *(int*)(*node + 0x208) + first;
-    for (unsigned i = first; i < last; ++i)
-        FUN_009afda0(self, 0, i, local1c, local10);
-}
-
-// @ 0x009AFE90  build the interpolation record and run the context-target pass.
-struct pose_root {
-    char pad[0x2e4];
-    int nodesBegin;   // +0x2e4
-    int nodesEnd;     // +0x2e8
-};
-struct context_anim {
-    char pad0[0xc];
-    int frameCount;   // +0x0c
-    char pad10[4];
-    float duration;   // +0x14
-    char pad18[0x20];
-    char frames[1];   // +0x38
-};
-struct blend_pose {
-    void*    mpRoot;    // +0x00
-    int*     mpSelf;    // +0x04
-    void*    mpFrame;   // +0x08
-    float    mBlend;    // +0x0c
-    unsigned mArg5;     // +0x10
-    unsigned mArg6;     // +0x14
-    unsigned char mArg4;// +0x18
-    char     pad19[3];
-    float    mQx;       // +0x1c
-    float    mQy;       // +0x20
-    float    mQz;       // +0x24
-    unsigned mFlags;    // +0x28
-    unsigned mZero;     // +0x2c
-};
-
-void __fastcall FUN_009afe90(void* selfPtr, int, float p2, void* animRoot,
-                             int p4, unsigned p5, unsigned p6)
-{
-    int* self = (int*)selfPtr;
-    context_anim* anim = (context_anim*)*self;
-    blend_pose frame;
-    float pos[3];
-    float quat[4];
-    int frameIndex;
-    int nextFrame;
-
-    self[2] = g_bakedAnimIdCounter++;
-    int iVar2 = (((pose_root*)animRoot)->nodesEnd - ((pose_root*)animRoot)->nodesBegin) / 700;
-
-    if (*self == 0)
-        return;
-
-    float maxTime = anim->duration;
-    if (p2 <= 0.0f)
-        p2 = 0.0f;
-    if (maxTime < p2)
-        p2 = maxTime;
-
-    void* qsrc = ((CreatureThis*)animRoot)->FUN_009b62c0(quat, (char*)animRoot + 0x18);
-    FUN_0099c310(pos, (char*)animRoot + 0x3c, qsrc);
-
-    unsigned flags = *(unsigned*)((char*)animRoot + 0x10c);
-    ((nSPCreatureAnim::baked_animation_s009ac530*)self)->GetFrameRange(p2, &frameIndex, &nextFrame);
-
-    int* owner = (int*)*self;
-    int stride = owner[3] * 8 + 0x54;
-    char* f = (char*)owner + 0x38 + stride * frameIndex;
-    char* next = f;
-    float blend = 0.0f;
-    if (frameIndex != nextFrame) {
-        char* n = (char*)owner + 0x38 + stride * nextFrame;
-        blend = (p2 - *(float*)(f + 4)) / (*(float*)(n + 0x3c) - *(float*)(f + 4));
-        next = n;
-    }
-
-    frame.mpRoot = (void*)animRoot;
-    frame.mpSelf = self;
-    frame.mpFrame = next;
-    frame.mBlend = blend;
-    frame.mArg5 = p5;
-    frame.mArg6 = p6;
-    frame.mArg4 = (unsigned char)p4;
-    frame.mQx = pos[0];
-    frame.mQy = pos[1];
-    frame.mQz = pos[2];
-    frame.mFlags = flags;
-    frame.mZero = 0;
-
-    if (DAT_01550aa0 != 0) {
-        quat[3] = 1.0f;
-        pos[0] = pos[1] = pos[2] = 0.0f;
-        quat[0] = quat[1] = quat[2] = 0.0f;
-        FUN_009afda0(&frame, 0, 0, pos, quat);
-        return;
-    }
-    for (int i = 0; i < iVar2; ++i) {
-        FUN_009adb30(0, quat);
-        FUN_009adfd0(&frame);
-    }
-}
-
-#undef FUN_009ae7e0
-#undef FUN_009ae450
-#undef FUN_009add80
-#undef FUN_009adfd0
-#undef FUN_009adb30
-#undef FUN_0099c310
-}  // namespace mig_009afda0
-#pragma inline_depth(0)
 
 // Globals this file owns
 uint32_t g_bakedAnimIdCounter;   // 0x0166c0c8
-namespace mig_009afda0 {
-int DAT_01550aa0 = 1;   // 0x01550aa0
-}
 
 // Globals this file owns
 int g_015509dc = 1;   // 0x015509dc
-namespace mig_009ae7e0 {
-int DAT_01550aa4 = 1;   // 0x01550aa4
-}

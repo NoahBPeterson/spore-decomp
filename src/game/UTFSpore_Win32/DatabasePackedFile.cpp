@@ -2,9 +2,11 @@
 // Object file: UTFSpore_Win32/DatabasePackedFile.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <new>
 #include <intrin.h>
 #include "game/types.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
+#include "EA/ResourceMan/DatabasePackedFile_v2.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/FileUtil.h"
 #include "EA/ResourceMan/PFHoleTable.h"
@@ -15,6 +17,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/ResourceMan/PFDatabaseHeader.h"
+#include "EA/ResourceMan/PFHeaderRecord.h"
 #include "EA/ResourceMan/PFIndexModifiable.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/PFRecordWrite.h"
@@ -28,14 +31,14 @@
 #include "EA/ResourceMan/DatabasePackedFile_v2.h"
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 using EA::IO::MemoryStream;
-struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int GetData();  // 0x0093ba70
-};
 namespace EA {
 namespace Trace {
 struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
     EA::Trace::C25f30* F(int, int, int);  // 0x00925f30
 }; } }
+struct T008da3a0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void* FUN_008da3a0(void*, int);  // 0x008da3a0
+};
 struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
     void* Find(void**, void*);  // 0x00a21dc0
 };
@@ -45,7 +48,13 @@ struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace eastl { struct rbtree_node_base; }
+namespace eastl {
+struct rbtree_node_base;
+rbtree_node_base* RBTreeDecrement(rbtree_node_base const*);  // 0x009215c0
+void RBTreeErase(rbtree_node_base*, rbtree_node_base*);  // 0x00921880
+extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int);  // 0x009216a0
+extern void* gpEmptyBucketArray[];  // 0x0154df28
+}
 namespace eastl_shim { struct RbNode; }
 namespace eastl_shim {
 struct ChangeSet {  // defined in UTFSpore_Win32/Manager.cpp
@@ -55,12 +64,29 @@ namespace EA {
 namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     void AppendDirectory();  // 0x00930f90
+    wchar_t* SetPath(wchar_t const*);  // 0x00930f60
 }; } }
-namespace EA {
-namespace IO {
-struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-}; } }
+struct KeyVector {  // defined in SPGonzago/SPStarManager.cpp
+    void DoInsertValue(EA::ResourceMan::Key*, EA::ResourceMan::Key const&);  // 0x004e3e10
+};
+struct HashTable {  // defined in UTFSpore_Win32/Manager.cpp
+    void DoRehash3(unsigned int);  // 0x008de690
+};
+struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    void GetRehashRequired(unsigned char*, int, int, int);  // 0x00921440
+    unsigned mWords[3];
+};
+struct WinProcPool {  // defined in UTFSpore_Win32/Window.cpp
+    void Destroy();  // 0x00925e60
+};
+struct O_008db390 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_008db390();  // 0x008db390
+};
+struct SynthPred { void* p; };
+void FUN_008daef0(unsigned int*, unsigned int*, SynthPred);  // 0x008daef0
+bool CreateTempFileW(wchar_t*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x00932580
+namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
+#include "EA/IO/MemoryStreamStandIns.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;
@@ -71,7 +97,7 @@ extern "C" void* __cdecl memset_pf(void* dst, int val, unsigned n);   // 0x11e07
 extern "C" void* __cdecl memcpy_pf(void* dst, const void* src, unsigned n); // 0x11e0744
 extern "C" int   __cdecl FUN_008dd510(const wchar_t* path) throw(...);    // 0x8dd510
 namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  // 0x1436788
-char g_ReadHeaderRecordGuard = 0;      // 0x1667a90
+static bool g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct MutexOwner { char pad[0x478]; Mutex mMutex; void LockOrUnlock(bool lock); };
@@ -80,20 +106,20 @@ struct MutexOwner { char pad[0x478]; Mutex mMutex; void LockOrUnlock(bool lock);
 // ---- items of slice s008d91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned); // 0x011e0744
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
-extern char vtbl_BakeSprites[];        // 0x13f1ab0
+extern "C" char vtbl_cILayer[];        // 0x13f1ab0
 extern char vtbl_AppDPF0[];            // 0x1408500
 extern char vtbl_AppDPF4[];            // 0x14084f0
 extern char vtbl_DPF0[];               // 0x14367b0
 extern char vtbl_DPF4[];               // 0x143679c
-extern char vtbl_Base4[];              // 0x13eb938
-extern char vtbl_Base0[];              // 0x13effb8
-extern wchar_t kEmptyWString[];        // 0x1667bac
+extern "C" char vtbl_cEditorResource[];  // 0x13eb938
+extern "C" void* const g_vtblBackgroundLoading[];  // 0x13effb8
+extern wchar_t gEmptyString16[];       // 0x1667bac
 static const char kStrRaw[] = "Resource/Raw";           // "Resource/Raw"
 extern const char kStrPackedRecord[] = "Resource/PackedRecord";  // 0x0140a10c "Resource/PackedRecord"
-extern const char kStrRecordData[];    // "Resource/RecordData"
+extern const char kStrRecordData[] = "Resource/RecordData";
 static const char kBusy[] = "BUSY";             // "BUSY"
-extern const float kHoleRatio = 0.15f;         // 0x1436794 (0.15f)
-extern const float kCompressRatio = 0.95f;     // 0x1436798 (0.95f)
+static const float kHoleRatio = 0.15f;         // 0x1436794 (0.15f)
+static const float kCompressRatio = 0.95f;     // 0x1436798 (0.95f)
 #pragma intrinsic(_InterlockedExchange)
 struct IAlloc {
     virtual void a0();
@@ -132,7 +158,7 @@ struct Record {
     virtual void Detach();            // +0x28
     uint32_t pad4;                    // +4 (second vptr, unused here)
     int magic;                        // +8
-    uint32_t pad[7];                  // up to +0x20
+    uint32_t pad[5];                  // up to +0x20
     IStream mStream;                  // embedded stream sub-object at +0x20 (vptr)
     bool WriteInternal(int pos, int size);   // 0x8dc890
 };
@@ -157,8 +183,14 @@ struct RbNode {
     Key key;
     Record* value;
 };
-void __cdecl RBTreeErase(RbNode*, RbNode* anchor);
-void __cdecl RBTreeInsert(RbNode* node, RbNode* parent, RbNode* anchor, int side);
+static __forceinline void RBTreeErase(RbNode* node, RbNode* anchor)
+{
+    eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)anchor);
+}
+static __forceinline void RBTreeInsert(RbNode* node, RbNode* parent, RbNode* anchor, int side)
+{
+    eastl::RBTreeInsert_009216a0(node, parent, anchor, side);
+}
 struct RbIter {
     RbNode* p;
     RbIter(RbNode* q) : p(q) {}
@@ -177,71 +209,79 @@ struct RbAnchor {
     RbNode* right;
     RbNode* left;
     RbNode* parent;
-    int color;
-    RbAnchor() : left(0), parent(0), color(0) {}
+    char color;
 };
+struct RecMapAllocator {
+    IAlloc* mpCoreAllocator;
+    int mnFlags;
+    RecMapAllocator(IAlloc* pAllocator) : mpCoreAllocator(pAllocator), mnFlags(0) {}
+};
+struct RecMapTag {};
 struct RecMap {
     uint32_t cmp;
     RbAnchor mAnchor;
     int mnSize;
-    IAlloc* mpAlloc;
-    int mnFlags;
+    RecMapAllocator mAllocator;
     RbNode* Anchor() { return (RbNode*)&mAnchor; }
     RbIter erase(RbIter it);                    // 0x8d93a0
-    __declspec(noinline) RbNode** DoInsertValue(RbNode** out, RbNode* parent, const PFPair* v, bool bForceToLeft);   // 0x8d98f0
-    RbNode** insert(RbNode** out, const PFPair* v, int unused);                             // 0x8d9f20
+    __declspec(noinline) RbIter DoInsertValue(RbNode* parent, const PFPair& value, bool bForceToLeft);   // 0x8d98f0
+    RbIter insert(const PFPair& value, RecMapTag);                                          // 0x8d9f20
     void DoNuke(RbNode* root);                  // 0x8de4f0
-    RecMap(IAlloc* a) : mpAlloc(a), mnFlags(0) {
+    RecMap(IAlloc* pAllocator) : mAnchor(), mnSize(0), mAllocator(pAllocator) { reset(); }
+    void reset() {
         mAnchor.right = Anchor();
         mAnchor.left = Anchor();
         mAnchor.parent = 0;
-        *(char*)&mAnchor.color = 0;
+        mAnchor.color = 0;
         mnSize = 0;
     }
     ~RecMap() { ((eastl_shim::ChangeSet*)this)->DoFreeNodes((eastl_shim::RbNode*)mAnchor.parent); }
 };
 struct Mutex_s008d_91e0 {
     char d[0x30];
-    Mutex_s008d_91e0(void*, bool);       // 0x9222a0
-    ~Mutex_s008d_91e0();                 // 0x922130
+    __forceinline Mutex_s008d_91e0(const EA::Thread::MutexParameters* p, bool bDefault) { reinterpret_cast<EA::Thread::Mutex*>(this)->EA::Thread::Mutex::Mutex(p, bDefault); }  // 0x9222a0
+    __forceinline ~Mutex_s008d_91e0() { reinterpret_cast<EA::Thread::Mutex*>(this)->EA::Thread::Mutex::~Mutex(); }  // 0x922130
     int Unlock();                    // 0x922270
 };
 extern const int kTimeoutNone[5] = { -1, 1498633538, 0, 1041865114, 1064514355 };    // 0x1436788
-struct FileStream {
+struct __declspec(novtable) FileStream {
     virtual void f0();
     virtual int AddRef();
     char d[0x224];
-    FileStream(int);          // 0x931da0
+    __forceinline FileStream(const char* pPath) { reinterpret_cast<EA::IO::FileStream*>(this)->EA::IO::FileStream::FileStream(pPath); }  // 0x931da0
     ~FileStream();            // 0x931e70
 };
 struct HoleSet {
     char d[0x20];
     HoleSet();                       // 0x8db8c0
-    ~HoleSet();                      // 0x8db390
+    __forceinline ~HoleSet() { reinterpret_cast<O_008db390*>(this)->FUN_008db390(); }  // 0x8db390
     void Reset(int n);               // 0x8db3a0
     bool Insert(int pos, int size);  // 0x8dc1a0
     int Alloc(int size);             // 0x8dbf20
 };
 extern "C" IAlloc* GetDefaultAllocatorX() throw(...);                                  // 0x925cb0
+struct DBaseUnknown {                   // the reference-counted interface, a base with its own constructor
+    void* vt;
+    DBaseUnknown() { vt = vtbl_cILayer; }
+};
 struct DBase {
-    void* volatile vt0;                 // +0
-    void* volatile vt4;                 // +4
+    void* vt0;                          // +0
+    DBaseUnknown mUnknown;              // +4
     volatile long mRefCount;            // +8
     DBase() {
-        vt4 = vtbl_BakeSprites;
         vt0 = vtbl_AppDPF0;
-        vt4 = vtbl_AppDPF4;
+        mUnknown.vt = vtbl_AppDPF4;
         _InterlockedExchange(&mRefCount, 0);
     }
     ~DBase() {
-        vt4 = vtbl_Base4;
-        vt0 = vtbl_Base0;
+        mUnknown.vt = vtbl_cEditorResource;
+        vt0 = const_cast<void**>(g_vtblBackgroundLoading);
     }
 };
 struct DBase1 : DBase {
     DBase1() {
         vt0 = vtbl_DPF0;
-        vt4 = vtbl_DPF4;
+        mUnknown.vt = vtbl_DPF4;
     }
 };
 struct WString {
@@ -249,7 +289,7 @@ struct WString {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAlloc;
-    WString() : mpBegin(kEmptyWString), mpEnd(kEmptyWString), mpCapacity(kEmptyWString + 1) {}
+    WString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~WString() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
             operator delete[](mpBegin);
@@ -270,16 +310,6 @@ struct AutoRef {
 };
 struct PFHeader {
     uint32_t f[10];
-    PFHeader() {
-        for (int i = 0; i < 10; ++i)
-            f[i] = 0;
-    }
-};
-struct HoleTable {
-    int mExtent;
-    float mRatio;
-    HoleSet mHoles;
-    HoleTable(int e, float r) : mExtent(e), mRatio(r) {}
 };
 struct DatabasePackedFile : DBase1 {
     bool mbInitialized;                 // +0xc
@@ -307,14 +337,16 @@ struct DatabasePackedFile : DBase1 {
     RecMap mMap;                        // +0x2e8
     PFHeader mHeaderBlock;              // +0x308 (10 dwords)
     bool mbFlag330;                     // +0x330
-    HoleTable mActive;                  // +0x334 (extent, ratio, holes at +0x33c)
-    HoleSet mHoleB;                     // +0x35c
+    int mnHoleUsageFlags;               // +0x334
+    float mfHoleCompactionMinimumRatio; // +0x338
+    HoleSet mActiveHoleTable;           // +0x33c
+    HoleSet mDelayedHoleTable;          // +0x35c
     bool mbHolesHaveChanged;            // +0x37c
     bool mbBusyCompacting;              // +0x37d
     uint32_t mpManager;                 // +0x380
 
-    HoleSet& HoleA() { return mActive.mHoles; }
-    HoleSet& HoleB() { return mHoleB; }
+    HoleSet& HoleA() { return mActiveHoleTable; }
+    HoleSet& HoleB() { return mDelayedHoleTable; }
     Mutex_s008d_91e0& MutexM() { return mMutex; }
     unsigned& IdxPos() { return mHeaderBlock.f[7]; }
 
@@ -342,21 +374,21 @@ struct DatabasePackedFile : DBase1 {
 // ---- items of slice s008d91e0 end
 
 // ---- items of slice s008da140 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl RBTreeErase(void* node, void* header);                   // 0x921880
+static __forceinline void RBTreeErase(void* node, void* header)                   // 0x921880
+{
+    eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)header);
+}
 extern "C" void* __cdecl ZoneObject_operator_new(unsigned size, void* alloc, const char* name);
-extern "C" void* __fastcall DatabasePackedFile_ctor(void* mem, int unused, const wchar_t* path, void* alloc);   // 0x008d9f80
 namespace EA { namespace IO {
 class FilePath {
 public:
-    FilePath(const wchar_t* pPath);                  // 0x00930f60
+    __forceinline FilePath(const wchar_t* pPath) { reinterpret_cast<FilePath_s0093_0180*>(this)->SetPath(pPath); }  // 0x00930f60
     void AppendDirectory();                          // 0x00930f90
 private:
     wchar_t mPath[0x204];
 };
 } }
-extern "C" char  __cdecl FUN_00932580(void* buf, void* a);
-extern "C" char  __cdecl IO_File_Exists(void* buf);
-extern "C" int   __cdecl CopyDatabaseRecords(void* db, void* src, int a, int b);
+namespace EA { namespace ResourceMan { class KeyFilter; unsigned int CopyDatabaseRecords(Database* self, Database* other, KeyFilter* filter, bool flag); } }
 extern "C" char  __cdecl ReadRecordRaw(void* p0, void* p1, void* p2, void* p3);
 struct SortNode { char d[0xc]; unsigned key; };
 struct HashNode {
@@ -466,11 +498,9 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
     uint32_t mpManager;                // +0x380
 
     // this slice
-    bool CompactDatabaseInternal();
+    unsigned char CompactDatabaseInternal();
     bool CompactDatabase();
     bool ReadIndexRecord();
-    bool OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord);
-    char WriteRecordRaw(void* param2);
     bool Flush();
 
     // contiguous helpers
@@ -499,7 +529,6 @@ struct VecBuf {
     void* mpBegin;      // +0x00
     void* mpEnd;        // +0x04
     void* mpCapacity;   // +0x08
-    void* Init(int size, void* pFlag);   // 0x686430
     int* Init(unsigned int, void*);   // 0x686430
 };
 typedef void* (__thiscall *TFp1p)(void*, void*);
@@ -509,19 +538,20 @@ typedef void  (__thiscall *TFv1p)(void*, void*);
 // ---- items of slice s008da140 end
 
 // ---- items of slice s008daff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl RBTreeDecrement(void* node);                                   // 0x9215c0
-extern "C" void* __cdecl RBTreeInsert(void* node, void* parent, void* header, int lazy); // 0x9216a0
+static __forceinline void* RBTreeDecrement(void* node)                                   // 0x9215c0
+{
+    return eastl::RBTreeDecrement((const eastl::rbtree_node_base*)node);
+}
+static __forceinline void RBTreeInsert(void* node, void* parent, void* header, int lazy) // 0x9216a0
+{
+    eastl::RBTreeInsert_009216a0(node, parent, header, lazy);
+}
 extern "C" void* __cdecl DoNukeSubtree(void* node);                                     // 0x9a9600
 extern "C" void  __cdecl FUN_00925f30();                                                // 0x925f30 (fixed-pool init)
-extern "C" void  __fastcall FUN_00921440(void* self, int unused, void* out, unsigned n, unsigned load, int flag); // 0x921440 (this in ecx)
-extern "C" void  __fastcall FUN_008de690(void* self, int unused, unsigned n);           // 0x8de690 (this in ecx)
-extern "C" void  __fastcall FUN_008dac90(void* self, int unused, void* pArray, unsigned n); // 0x8dac90 DoFreeNodes (this in ecx)
-extern "C" void  __fastcall FUN_00925e60(void* self);                                    // 0x925e60 (this in ecx)
 extern "C" void* __fastcall FUN_008dbc20(void* self, int unused, void* a, void* b, void* c, unsigned flags); // 0x8dbc20 (this in ecx)
 extern "C" void  __cdecl FUN_008dbba0(void* a, void* b, void* c);                       // 0x8dbba0
 extern "C" void  __cdecl FUN_008daeb0(int* a, int* b, int c);                           // 0x8daeb0
-extern "C" void  __cdecl FUN_008daef0(int* a, int* b, int c);                           // 0x8daef0
-extern "C" void  __cdecl FUN_008dadd0(int* arr, int a, int b, int c, int d, int e);     // 0x8dadd0
+void FUN_008dadd0(SortNode** array, int topIndex, int length, int holeIndex, SortNode* value, int extra);  // 0x8dadd0
 extern "C" void  __fastcall Vector_DoInsertValue(void* vec, int unused, void* pos, const void* val); // 0x4e3e10 (this in ecx)
 struct RBTreeBase { void* Erase(void* node); };
 struct HTNode {                 // 0x20-byte hashtable node for mItemsMap
@@ -541,7 +571,9 @@ struct HTIterator {
     HTNode** mpBucket;
     HTIterator() {}
     explicit HTIterator(HTNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    HTIterator(HTNode* node, HTNode** bucket) : mpNode(node), mpBucket(bucket) {}
     HTIterator(const HTIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    HTNode* operator->() const { return mpNode; }
     void IncrementBucket()
     {
         ++mpBucket;
@@ -558,6 +590,11 @@ struct HTIterator {
     }
     bool operator!=(const HTIterator& o) const { return mpNode != o.mpNode; }
 };   // 8-byte hashtable iterator
+struct HTConstIterator : HTIterator {
+    HTConstIterator(const HTIterator& x) : HTIterator(x) {}
+    const HTNode* operator->() const { return mpNode; }
+    HTConstIterator& operator++() { HTIterator::operator++(); return *this; }
+};
 struct HT {                     // the hashtable object (embedded at PFIndexModifiable+0x28)
     char       d00[4];
     HTNode**   mpBucketArray;   // +0x04
@@ -579,7 +616,6 @@ struct HT {                     // the hashtable object (embedded at PFIndexModi
     HTIterator end() { return HTIterator(mpBucketArray + mnBucketCount); }
 
     void find(void* out, const void* key);                    // 0x8db3d0
-    void* InsertUnique(void* out, const void* val, unsigned flags); // 0x8db450
     void* GetFileInfoRef(const void* key);                    // 0x8dbb10
     HTIterator* erase(HTIterator* out, HTIterator it); // 0x88aa50
 };
@@ -607,15 +643,23 @@ struct HoleSet_s008d_aff0 {                // EA::ResourceMan hole table (0x20 b
     void Release(unsigned pos, int size);             // 0x8dc000
     void MergeFrom(HoleSet_s008d_aff0* other);                   // 0x8dc120
 };
+__forceinline HoleSet::HoleSet()
+{
+    reinterpret_cast<HoleSet_s008d_aff0*>(this)->HoleSet_s008d_aff0::HoleSet_s008d_aff0();
+}
+__forceinline int HoleSet::Alloc(int size)
+{
+    return (int)reinterpret_cast<HoleSet_s008d_aff0*>(this)->AllocAt(size);
+}
 class PFIndexModifiable_s008d_aff0 {
 public:
     void**     vtbl;            // +0x00
-    void*      mpAllocator;     // +0x04
+    EA::Allocator::ICoreAllocator* mpAllocator; // +0x04
     char       d08[0x20];       // +0x08..+0x27
     HT         mItemsMap;       // +0x28
     char       d4c[0x8];        // +0x4c..+0x53
 
-    bool Write(void** ppBuf, unsigned* pSize, unsigned count, char flag); // 0x8daff0
+    bool Write(void*& data, unsigned int& size, unsigned int count, bool allSaved); // 0x8daff0
     void SetIsSaved();                                   // 0x8db230
     bool CheckFilesInRange(unsigned a, unsigned b);      // 0x8db280
     bool CheckFilesInSizeRange(unsigned a, unsigned b);  // 0x8db310
@@ -623,7 +667,7 @@ public:
     void* _virtual_dtor(int flags);                      // 0x8db7b0
     void* GetFileInfo(const void* key);                  // 0x8db810
     bool RemoveFile(const void* key, void* out);         // 0x8db850
-    bool Read(void* buf, unsigned a3, unsigned count, char flag); // 0x8db9b0
+    bool Read(const void* data, unsigned int size, unsigned int count, bool saved); // 0x8db9b0
     int GetFiles(void* vec, void* filter);               // 0x8dbcf0
     unsigned GetAllFiles(int a2, unsigned a3, int a4, void* vec); // 0x8dbdb0
     void PutFileInfo(int a1, int* info);                 // 0x8dbeb0
@@ -637,7 +681,10 @@ struct RBTree {
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 extern "C" int   __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x9399c0
-extern "C" char  __cdecl CreateTempFile(wchar_t* name, const wchar_t* dir, const wchar_t* fmt, int b); // 0x932580
+static __forceinline bool CreateTempFile(wchar_t* name, const wchar_t* dir, const wchar_t* fmt, const wchar_t* suffix) // 0x932580
+{
+    return CreateTempFileW(name, dir, fmt, suffix);
+}
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int   uint32;
 typedef unsigned short uint16;
@@ -753,7 +800,6 @@ struct PFRecordRead {
     };
     void  EnsureLoaded();                        // 0x8dc510
     char  ReadSpan(void* dst, unsigned pos, unsigned len); // 0x8dc3f0
-    void* GetBuffer();                           // 0x8dc5e0
     void  IStreamDestroy();                      // 0x8dca00
     PFRecordRead(const PFRecordRead& src, const EA::ResourceMan::Key& key, DatabasePackedFile_s008d_c1a0* parent); // 0x8dcc80
     PFRecordRead(const PFRecordInfo& info, const EA::ResourceMan::Key& key, DatabasePackedFile_s008d_c1a0* parent); // 0x8dcdc0
@@ -800,10 +846,6 @@ bool EA::ResourceMan::DatabasePackedFile::Init()
     return true;
 }
 
-// @ 0x006bbde0
-void __cdecl FUN_006bbde0(void* self)
-{ (void)self; }
-
 // @ 0x006bbe50
 void MutexOwner::LockOrUnlock(bool lock)
 {
@@ -826,14 +868,45 @@ public:
     PFRecordReadV2(const EA::ResourceMan::PFRecordRead&, const EA::ResourceMan::Key&, EA::ResourceMan::DatabasePackedFile*); // 0x006c09c0
     PFRecordReadV2(const EA::ResourceMan::PFRecordInfo&, const EA::ResourceMan::Key&, EA::ResourceMan::DatabasePackedFile*); // 0x006c0b20
 };
+// The v2 vtable slots these functions call (EA/ResourceMan/DatabasePackedFile_v2.h has them as void()).
+struct PackedFileSlots_s006bbde0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual char ReadHeaderRecord();                                       // +0x60
+    virtual void v25(); virtual void v26(); virtual void v27();
+    virtual char ReadIndexRecord();                                        // +0x70
+    virtual void v29(); virtual void v30();
+    virtual EA::ResourceMan::DatabasePackedFile_v2::PFIndexModifiable* CreateIndex(int type);    // +0x7c
+    virtual void DestroyIndex(EA::ResourceMan::DatabasePackedFile_v2::PFIndexModifiable* index); // +0x80
+};
 class DatabasePackedFileV2 : public EA::ResourceMan::DatabasePackedFile {
 public:
     virtual EA::ResourceMan::PFIndex* CreateIndex(int unused);
+    virtual bool Shutdown();
+    char EnsureMounted();
     PFRecordWriteV2* CreateRecordWrite(int flags, unsigned access, unsigned __int64 size, const EA::ResourceMan::Key& key);
     PFRecordWriteV2* CreateRecordWriteFromMemory(int flags, unsigned char* data, unsigned size, const EA::ResourceMan::Key& key);
     PFRecordReadV2* CreateRecordRead(int unused, const EA::ResourceMan::PFRecordRead& source, const EA::ResourceMan::Key& key);
     PFRecordReadV2* CreateRecordReadFromInfo(int unused, const EA::ResourceMan::PFRecordInfo& source, const EA::ResourceMan::Key& key);
 };
+
+// @ 0x006bbde0
+bool DatabasePackedFileV2::Shutdown()
+{
+    EA::ResourceMan::DatabasePackedFile_v2* const self = (EA::ResourceMan::DatabasePackedFile_v2*)this;
+    if (self->mbInitialized) {
+        if (self->mnAccessFlags)
+            Close();
+        ((PackedFileSlots_s006bbde0*)this)->DestroyIndex(self->mpIndex);
+        self->mpIndex = 0;
+        self->mbInitialized = false;
+    }
+    return true;
+}
 
 // @ 0x006bbe80
 PFRecordWriteV2* DatabasePackedFileV2::CreateRecordWrite(int flags, unsigned access, unsigned __int64 size, const EA::ResourceMan::Key& key)
@@ -879,8 +952,17 @@ bool EA::ResourceMan::DatabasePackedFile::TryAutoOpen()
 }
 
 // @ 0x006bc0f0
-void __cdecl FUN_006bc0f0(void* self)
-{ (void)self; }
+char DatabasePackedFileV2::EnsureMounted()
+{
+    EA::ResourceMan::DatabasePackedFile_v2* const self = (EA::ResourceMan::DatabasePackedFile_v2*)this;
+    PackedFileSlots_s006bbde0* const slots = (PackedFileSlots_s006bbde0*)this;
+    if (!slots->ReadHeaderRecord()) {
+        if (!self->mpIndex)
+            self->mpIndex = slots->CreateIndex(3);
+        return 0;
+    }
+    return slots->ReadIndexRecord() != 0;
+}
 
 // @ 0x006bc130
 EA::ResourceMan::PFIndex* DatabasePackedFileV2::CreateIndex(int unused)
@@ -992,29 +1074,35 @@ bool EA::ResourceMan::DatabasePackedFile::AllocateSpace(long & pOut, unsigned in
 {
     bool r = false;
     if (mnAccessFlags != 0 && (mnAccessFlags & 2)) {
-        pOut = mActiveHoleTable.Allocate(size);
+        pOut = (long)reinterpret_cast<HoleSet_s008d_aff0*>(&mActiveHoleTable)->AllocAt(size);
         r = true;
     }
     return r;
 }
+extern "C" void ZoneObject_delete(void*);
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 
 // @ 0x008d84d0
 bool EA::ResourceMan::DatabasePackedFile::FreeSpace(long pos, unsigned int size, bool flag)
 {
-    if (pos == 0 || size == 0)
-        return true;
-    if (mnHoleUsageFlags & 0x10) {
-        if (flag) {
-            mActiveHoleTable.Free(pos, size);
-            mbHolesHaveChanged = true;
+    if ((int)pos != 0) {
+        if ((int)size != 0) {
+            int il2c_f1 = 0;
+            if ((unsigned char)(*(unsigned char*)((char*)this + 820) & 16) != 0) {
+                if (flag == 0) {
+                    il2c_f1 = 1;
+                }
+            }
+            if (il2c_f1 == 0) {
+                ((HoleSet_s008d_aff0*)((int)this + 828))->Release((unsigned int)pos, (int)size);
+                *(unsigned char*)((char*)this + 892) = (unsigned char)true;
+                return true;
+            }
+            ((HoleSet_s008d_aff0*)((int)this + 860))->Release((unsigned int)pos, (int)size);
+            *(unsigned char*)((char*)this + 892) = (unsigned char)true;
             return true;
         }
-        mDelayedHoleTable.Free(pos, size);
-        mbHolesHaveChanged = true;
-        return true;
     }
-    mActiveHoleTable.Free(pos, size);
-    mbHolesHaveChanged = true;
     return true;
 }
 
@@ -1143,19 +1231,25 @@ unsigned int EA::ResourceMan::DatabasePackedFile::GetKeyListSortedByPosition(eas
     return 0;
 }
 
+extern "C" unsigned char g_01436788[];
 // @ 0x008d87c0
 bool EA::ResourceMan::DatabasePackedFile::Verify()
 {
-    mMutex.Lock(EA::Thread::kTimeoutNone);
-    bool r = false;
-    if (mOpenRecordMultiMap.mnSize == 0 && mnAccessFlags != 0) {
-        int div = mActiveHoleTable.mExtent;
-        int total = mActiveHoleTable.GetBytesFree();
-        if ((float)total / (float)div > mfHoleCompactionMinimumRatio)
-            r = true;
+    int t1005 = (int)this + 624;
+    ((EA::Thread::Mutex*)t1005)->Lock(*(unsigned int const*)g_01436788);
+    bool t1010 = false;
+    if (*(int*)((char*)this + 764) == 0) {
+        if (*(int*)((char*)this + 20) != 0) {
+            int t1011 = (int)this + 828;
+            int t1013 = *(int*)t1011;
+            float t1018 = ((int)((HoleSet_s008d_a140*)t1011)->GetTotalSize());
+            if ((t1018 / t1013) > *(float*)((char*)this + 824)) {
+                t1010 = true;
+            }
+        }
     }
-    mMutex.Unlock();
-    return r;
+    ((EA::Thread::Mutex*)t1005)->Unlock();
+    return t1010;
 }
 
 // @ 0x008d8820
@@ -1228,70 +1322,71 @@ bool EA::ResourceMan::DatabasePackedFile::Open(int access, int mode, bool autoOp
 {
     if (mnAccessFlags != 0)
         return false;
-    bool r = false;
+    bool bResult = false;
     if (mpMemoryLocation) {
-        if ((access & 3) == 1 && (mode == 3 || mode == 6) &&
-            ReadHeaders()) {
+        if ((access & 3) == 1 && (mode == 3 || mode == 6) && ReadHeaders()) {
+            bResult = true;
             mnAccessFlags = access;
-            return true;
+        } else {
+            bResult = false;
         }
-        return false;
-    }
-    if (autoOpen) {
+    } else if (autoOpen) {
         mnAutoOpenAccessFlags = access;
-        return true;
-    }
-    if (!mbInitialized)
-        return false;
-    {
-        EA::IO::IStream* s = mpStream.mpObject;
-        int flags = (access & 2) ? 3 : 1;
-        mnAccessFlags = flags;
-        if (s) {
-            if ((s->GetAccessFlags() & flags) != flags) {
+        bResult = true;
+    } else if (mbInitialized) {
+        if (access & 2)
+            mnAccessFlags = 3;
+        else
+            mnAccessFlags = 1;
+        if (mpStream.mpObject) {
+            bResult = (mpStream.mpObject->GetAccessFlags() & mnAccessFlags) == mnAccessFlags;
+            if (!bResult)
                 mnAccessFlags = 0;
-                return false;
-            }
         } else {
             if (access & 2) {
-                if (mode == 6) mode = 4;
+                if (mode == 6)
+                    mode = 4;
             } else {
-                if (mode == 6) mode = 3;
+                if (mode == 6)
+                    mode = 3;
             }
-            (&mFile)->SetPath(mPath.mpBegin);
-            if (!(&mFile)->Open(mnAccessFlags, mode, 1, 2)) {
+            mFile.SetPath(mPath.mpBegin);
+            if (mFile.Open(mnAccessFlags, mode, 1, 2)) {
+                mpStream = &mFile;
+                bResult = true;
+            } else {
                 mnAccessFlags = 0;
-                return false;
             }
-            mpStream.mpObject = (EA::IO::IStream*)&mFile;
         }
-        if (InternalGetSize() != 0) {
-            r = ReadHeaders();
-            if (r)
-                return true;
-            mpIndex->Clear();
-            if (mbEnableWriteOnCorruptFiles && (mnAccessFlags & 2)) {
-                r = WriteEmptyHeaderRecord();
-                if (r) {
-                    InitializeHoleTable();
-                    mbIndexHasChanged = true;
-                    return true;
+        if (bResult) {
+            if (InternalGetSize() == 0) {
+                if (mnAccessFlags & 2)
+                    bResult = WriteEmptyHeaderRecord();
+                else
+                    bResult = false;
+            } else {
+                bResult = true;
+            }
+            if (bResult) {
+                bResult = ReadHeaders();
+                if (!bResult) {
+                    mpIndex->Clear();
+                    if (mbEnableWriteOnCorruptFiles && (mnAccessFlags & 2)) {
+                        bResult = WriteEmptyHeaderRecord();
+                        if (bResult) {
+                            InitializeHoleTable();
+                            mbIndexHasChanged = true;
+                        }
+                    }
                 }
             }
-        } else {
-            if (!(mnAccessFlags & 2)) {
-                r = false;
-            } else {
-                r = WriteEmptyHeaderRecord();
-                if (r)
-                    return true;
-            }
+            if (!bResult)
+                InternalClose();
+            if (!bResult)
+                mnAccessFlags = 0;
         }
     }
-    InternalClose();
-    if (!r)
-        mnAccessFlags = 0;
-    return r;
+    return bResult;
 }
 
 // @ 0x008d8b30
@@ -1334,41 +1429,38 @@ bool EA::ResourceMan::DatabasePackedFile::DeleteRecord(EA::ResourceMan::Key cons
 bool EA::ResourceMan::DatabasePackedFile::ReadHeaderRecord()
 {
     char buf[0x60];
-    if (mpMemoryLocation) {
-        if ((unsigned)mnFileStartingOffset >= mnMemorySize)
-            return false;
-        mnMemoryOffset = mnFileStartingOffset;
-    } else {
-        if (!mpStream.mpObject->SetPosition(mnFileStartingOffset, (EA::IO::PositionType)0))
-            return false;
+    bool bResult = false;
+    if (InternalSetPosition(mnFileStartingOffset)) {
+        memset_pf(buf, 0, 0x60);
+        if (InternalRead(buf, 0x60) == 0x60) {
+            uint32_t* b = (uint32_t*)buf;
+            mHeader.mnUserVersionMajor = b[3];
+            mHeader.mnUserVersionMinor = b[4];
+            mHeader.mnCreationTime = b[6];
+            mHeader.mnUpdatedTime = b[7];
+            mHeader.mnIndexRecordType = b[8];
+            mHeader.mnIndexRecordPosition = b[16];
+            if (mHeader.mnIndexRecordPosition == 0)
+                mHeader.mnIndexRecordPosition = b[10];
+            mHeader.mnIndexRecordEntryCount = b[9];
+            mHeader.mnIndexRecordSize = b[11];
+            if (VerifyHeaderRecordIntegrity((EA::ResourceMan::PFHeaderRecord *)buf)) {
+                bResult = true;
+            } else {
+                const wchar_t* const pPath = mPath.mpBegin;
+                mnFileStartingOffset = FUN_008dd510(pPath);
+                if (mnFileStartingOffset == -1) {
+                    mnFileStartingOffset = 0;
+                    bResult = false;
+                } else if (!g_ReadHeaderRecordGuard) {
+                    g_ReadHeaderRecordGuard = true;
+                    bResult = ReadHeaderRecord();
+                    g_ReadHeaderRecordGuard = false;
+                }
+            }
+        }
     }
-    memset_pf(buf, 0, 0x60);
-    if (InternalRead(buf, 0x60) != 0x60)
-        return false;
-    uint32_t* b = (uint32_t*)buf;
-    mHeader.mnUserVersionMajor = b[3];
-    mHeader.mnUserVersionMinor = b[4];
-    mHeader.mnCreationTime = b[6];
-    mHeader.mnUpdatedTime = b[7];
-    mHeader.mnIndexRecordType = b[8];
-    mHeader.mnIndexRecordPosition = b[16];
-    if (mHeader.mnIndexRecordPosition == 0)
-        mHeader.mnIndexRecordPosition = b[10];
-    mHeader.mnIndexRecordEntryCount = b[9];
-    mHeader.mnIndexRecordSize = b[11];
-    if (VerifyHeaderRecordIntegrity((EA::ResourceMan::PFHeaderRecord *)buf))
-        return true;
-    mnFileStartingOffset = FUN_008dd510(mPath.mpBegin);
-    if (mnFileStartingOffset == -1) {
-        mnFileStartingOffset = 0;
-        return false;
-    }
-    if (g_ReadHeaderRecordGuard)
-        return false;
-    g_ReadHeaderRecordGuard = 1;
-    bool r = ReadHeaderRecord();
-    g_ReadHeaderRecordGuard = 0;
-    return r;
+    return bResult;
 }
 
 // @ 0x008d8e20
@@ -1393,41 +1485,48 @@ bool EA::ResourceMan::DatabasePackedFile::WriteEmptyHeaderRecord()
     return bResult;
 }
 
+inline bool EA::ResourceMan::DatabasePackedFile::InternalWrite(void const* pData, unsigned int nSize)
+{
+    if (mpMemoryLocation)
+        return false;
+    return mpStream.mpObject->Write(pData, nSize);
+}
+
 // @ 0x008d8ee0
 bool EA::ResourceMan::DatabasePackedFile::WriteHeaderRecord()
 {
-    if (!(mnAccessFlags & 2))
-        return false;
-    if (mpMemoryLocation == 0) {
-        if (mpStream.mpObject->GetState() == -2)
-            return false;
+    bool bResult = false;
+    if ((mnAccessFlags & 2) && (mpMemoryLocation || mpStream.mpObject->GetState() != -2)) {
+        if (mbHeaderHasChanged) {
+            if (InternalSetPosition(mnFileStartingOffset)) {
+                char buf[0x60];
+                memset_pf(buf, 0, 0x60);
+                PFHeaderRecord& record = *(PFHeaderRecord*)buf;
+                record.mnFileIdentifier = 0x46504244;
+                record.mnFileVersionMajor = 3;
+                record.mnFileVersionMinor = 0;
+                record.mnUserVersionMajor = mnUserVersionMajor;
+                record.mnUserVersionMinor = mnUserVersionMinor;
+                record.mnOptionFlags = 0;
+                record.mnCreationTime = 0;
+                record.mnUpdatedTime = 0;
+                record.mnIndexRecordType = mHeader.mnIndexRecordType;
+                record.mnIndexRecordEntryCount = mHeader.mnIndexRecordEntryCount;
+                long nIndexPosition = mHeader.mnIndexRecordPosition;
+                record.mnIndexRecordPosition = nIndexPosition;
+                record.mnIndexRecordPositionLow = nIndexPosition > -1 ? 0 : nIndexPosition;
+                record.mnIndexRecordSize = mHeader.mnIndexRecordSize;
+                record.mKeyType = 3;
+                if (InternalWrite(buf, 0x60)) {
+                    mbHeaderHasChanged = false;
+                    bResult = true;
+                }
+            }
+        } else {
+            bResult = true;
+        }
     }
-    if (!mbHeaderHasChanged)
-        return true;
-    if (!InternalSetPosition(mnFileStartingOffset))
-        return false;
-    char buf[0x60];
-    memset_pf(buf, 0, 0x60);
-    uint32_t* b = (uint32_t*)buf;
-    b[0] = 0x46504244;
-    b[1] = 3;
-    b[2] = 0;
-    b[3] = mnUserVersionMajor;
-    b[4] = mnUserVersionMinor;
-    b[8] = mHeader.mnIndexRecordType;
-    b[9] = mHeader.mnIndexRecordEntryCount;
-    b[10] = (mHeader.mnIndexRecordPosition & 0x80000000) ? 0 : mHeader.mnIndexRecordPosition;
-    b[11] = mHeader.mnIndexRecordSize;
-    b[15] = 3;
-    b[16] = mHeader.mnIndexRecordPosition;
-    b[17] = mHeader.mnIndexRecordEntryCount;
-    b[19] = mHeader.mnIndexRecordPosition;
-    if (mpMemoryLocation)
-        return false;
-    if (!mpStream.mpObject->Write((void const *)buf, 0x60))
-        return false;
-    mbHeaderHasChanged = false;
-    return true;
+    return bResult;
 }
 
 // @ 0x008d9000
@@ -1442,7 +1541,7 @@ bool EA::ResourceMan::DatabasePackedFile::VerifyIndexRecordIntegrity()
 }
 
 // @ 0x008d9050
-bool EA::ResourceMan::DatabasePackedFile::ReadFileSpan(void * dst, long pos, unsigned int size)
+__declspec(noinline) bool EA::ResourceMan::DatabasePackedFile::ReadFileSpan(void * dst, long pos, unsigned int size)
 {
     mFileMutex.Lock(EA::Thread::kTimeoutNone);
     bool r;
@@ -1469,7 +1568,7 @@ bool EA::ResourceMan::DatabasePackedFile::ReadFileSpan(void * dst, long pos, uns
 }
 
 // @ 0x008d90e0
-bool EA::ResourceMan::DatabasePackedFile::WriteFileSpan(void const * dst, long pos, unsigned int size)
+__declspec(noinline) bool EA::ResourceMan::DatabasePackedFile::WriteFileSpan(void const * dst, long pos, unsigned int size)
 {
     mFileMutex.Lock(EA::Thread::kTimeoutNone);
     bool r;
@@ -1546,7 +1645,7 @@ bool EA::ResourceMan::DatabasePackedFile::CompressData(void const * src, unsigne
 }
 
 // @ 0x008d9320
-bool EA::ResourceMan::DatabasePackedFile::DecompressRecord(unsigned short a1, unsigned int pos, unsigned int size, unsigned int d, unsigned char * e)
+__declspec(noinline) bool EA::ResourceMan::DatabasePackedFile::DecompressRecord(unsigned short a1, unsigned int pos, unsigned int size, unsigned int d, unsigned char * e)
 {
     bool r = false;
     if (pos != 0) {
@@ -1567,7 +1666,7 @@ RbIter RecMap::erase(RbIter it)
     --mnSize;
     RbNode* next = (RbNode*)RBTreeIncrement((RBNode*)node);
     RBTreeErase(node, Anchor());
-    mpAlloc->Free(node, 0x20);
+    mAllocator.mpCoreAllocator->Free(node, 0x20);
     return RbIter(next);
 }
 
@@ -1575,42 +1674,70 @@ RbIter RecMap::erase(RbIter it)
 DatabasePackedFile::~DatabasePackedFile()
 {
     vt0 = vtbl_DPF0;
-    vt4 = vtbl_DPF4;
+    mUnknown.vt = vtbl_DPF4;
     Dispose();
 }
 
+struct il2c_vc0_s008d94a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+struct il2c_vc1_s008d94a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+};
+struct il2c_vc2_s008d94a0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s008d94a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+    virtual void s34(int);
+};
+struct C_008db3a0_s008d94a0 { void FUN_008db3a0(unsigned int); };
 // @ 0x008d94a0
 bool EA::ResourceMan::DatabasePackedFile::CloseInternal(bool bFlush)
 {
-    bool r;
-    if (mnAccessFlags != 0) {
-        if (mnAccessFlags & 2) {
-            r = CloseOpenRecords();
-            if (bFlush && r) {
-                Flush();
+    bool t1010;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 20);
+    if (t1004 != 0) {
+        if ((unsigned char)((unsigned char)t1004 & 2) != 0) {
+            t1010 = ((EA::ResourceMan::DatabasePackedFile*)this)->CloseOpenRecords();
+            if (bFlush != 0) {
+                if (t1010 != 0) {
+                    ((il2c_vc0_s008d94a0*)t1003)->s9();
+                }
             }
         } else {
-            r = true;
+            t1010 = true;
         }
-        if (mpMemoryLocation != 0) {
-            mnMemoryOffset = 0;
-            mnAccessFlags = 0;
+        if (*(int*)((char*)t1003 + 612) != 0) {
+            *(int*)((char*)t1003 + 620) = 0;
         } else {
-            mpStream.mpObject->Close();
-            mnAccessFlags = 0;
+            ((il2c_vc1_s008d94a0*)(((int)(*(int*)((char*)t1003 + 608)))))->s6();
         }
+        *(int*)((char*)t1003 + 20) = 0;
     } else {
-        r = true;
+        t1010 = true;
     }
-    if (mpStream.mpObject == (EA::IO::IStream*)&mFile)
-        mpStream = 0;
-    {
-        DestroyIndex(mpIndex);
+    if (*(int*)((char*)t1003 + 608) == ((int)(t1003 + 48))) {
+        int t1024 = *(volatile int*)((char*)t1003 + 608);
+        if (t1024 != 0) {
+            *(int*)((char*)t1003 + 608) = 0;
+            ((il2c_vc2_s008d94a0*)t1024)->s2();
+        }
     }
-    mpIndex = 0;
-    mActiveHoleTable.Reset(0);
-    mDelayedHoleTable.Reset(0);
-    return r;
+    ((il2c_vc3_s008d94a0*)t1003)->s34(*(int*)((char*)t1003 + 720));
+    *(int*)((char*)t1003 + 720) = 0;
+    ((C_008db3a0_s008d94a0*)(((int)(t1003 + 828))))->FUN_008db3a0(0);
+    ((C_008db3a0_s008d94a0*)(((int)(t1003 + 860))))->FUN_008db3a0(0);
+    return t1010;
 }
 
 // @ 0x008d9560
@@ -1653,7 +1780,7 @@ bool DatabasePackedFile::WriteIndexRecord()
             } else {
                 mHeaderBlock.f[8] = size;
                 mHeaderBlock.f[9] = len;
-                if (len != oldSize || (mActive.mExtent & 0x10)) {
+                if (len != oldSize || (mnHoleUsageFlags & 0x10)) {
                     result = ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(IdxPos(), oldSize, 0);
                     if (result) {
                         IdxPos() = 0;
@@ -1693,10 +1820,10 @@ void DatabasePackedFile::InitializeHoleTable()
     int n = end - mpStream;
     HoleA().Reset(n);
     HoleB().Reset(n);
-    if (mActive.mExtent & 2) {
+    if (mnHoleUsageFlags & 2) {
         HoleA().Reset(0);
         HoleA().Insert(0, 0x60);
-        if (mActive.mExtent & 8) {
+        if (mnHoleUsageFlags & 8) {
             ((EA::ResourceMan::DatabasePackedFile*)this)->WriteFileSpan(kBusy, 0, 4);
             mbFlag330 = true;
             mbIndexHasChanged = true;
@@ -1706,7 +1833,7 @@ void DatabasePackedFile::InitializeHoleTable()
             return;
         HoleA().Reset(n);
         HoleB().Reset(n);
-        mActive.mExtent &= ~2;
+        mnHoleUsageFlags &= ~2;
     }
 }
 
@@ -1732,18 +1859,16 @@ bool EA::ResourceMan::DatabasePackedFile::ShouldRecordBeCompressed(unsigned char
 }
 
 // @ 0x008d98f0
-RbNode** RecMap::DoInsertValue(RbNode** out, RbNode* parent, const PFPair* v, bool bForceToLeft)
+RbIter RecMap::DoInsertValue(RbNode* parent, const PFPair& value, bool bForceToLeft)
 {
-    int side = (bForceToLeft || parent == Anchor() || KeyLess(v->key, parent->key)) ? 0 : 1;
-    RbNode* node = (RbNode*)mpAlloc->Alloc(0x20, 0, mnFlags);
+    int side = (bForceToLeft || parent == Anchor() || KeyLess(value.key, parent->key)) ? 0 : 1;
+    RbNode* node = (RbNode*)mAllocator.mpCoreAllocator->Alloc(0x20, 0, mAllocator.mnFlags);
     PFPair* pv = (PFPair*)&node->key;
     if (pv)
-        *pv = *v;
+        *pv = value;
     RBTreeInsert(node, parent, Anchor(), side);
     ++mnSize;
-    *out = node;
-    _ReadWriteBarrier();
-    return out;
+    return RbIter(node);
 }
 
 // @ 0x008d99c0
@@ -1764,6 +1889,13 @@ bool EA::ResourceMan::DatabasePackedFile::SetLocation(wchar_t const * path)
     return false;
 }
 
+static __forceinline RbIter FindRecord_9a10(RecMap* map, const Key& key)
+{
+    RbNode* tmp;
+    ((::RbTree_00a21dc0*)map)->Find((void**)&tmp, (void*)&key);
+    return RbIter(tmp);
+}
+
 // @ 0x008d9a10
 bool DatabasePackedFile::CloseRecord(Record* rec)
 {
@@ -1781,9 +1913,8 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
         return false;
     }
     RecMap* map = &mMap;
-    RbNode* end = map->Anchor();
-    RbNode* tmpf;
-    RbNode* it = *((RbNode**)((::RbTree_00a21dc0*)map)->Find((void**)(&tmpf), (void*)(&key)));
+    RbNode* it = FindRecord_9a10(map, key).p;
+    RbNode* end = mMap.Anchor();
     bool found = false;
     while (it != end && it->key.inst == key.inst && it->key.type == key.type && it->key.group == key.group) {
         if (it->value == rec) {
@@ -1802,7 +1933,7 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
         --map->mnSize;
         RBTreeIncrement((RBNode*)it);
         RBTreeErase(it, map->Anchor());
-        map->mpAlloc->Free(it, 0x20);
+        map->mAllocator.mpCoreAllocator->Free(it, 0x20);
         ((EA::Thread::Mutex*)&mtx)->Unlock();
         return true;
     }
@@ -1813,13 +1944,17 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     ((VFn)(*(void***)this)[0x8c / 4])(this);
     if (rec->GetStream()->GetSize() == 0) {
         IdxEntry e0;
-        e0.pos = e0.size = e0.usize = 0;
+        e0.pos = 0;
+        e0.size = 0;
+        e0.usize = 0;
         e0.flags = 0;
         e0.compressed = 0;
         if (mpIndex->GetEntry(&key, &e0))
             ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(e0.pos, e0.size, e0.compressed == 0);
         IdxEntry e1;
-        e1.pos = e1.size = e1.usize = 0;
+        e1.pos = 0;
+        e1.size = 0;
+        e1.usize = 0;
         e1.flags = 0;
         e1.compressed = 0;
         mpIndex->SetEntry(&key, &e1);
@@ -1835,15 +1970,15 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
 
     IStream* stream = &rec->mStream;
     int size = stream->GetSize();
-    void* pCompressed = 0;
     unsigned cSize = 0;
+    void* pCompressed = 0;
     uint32_t cFlags = 0;
     if (mbEnableCompression && (unsigned)(size - 0x32) <= 0xf423ce) {
         char* buf = (char*)mpAllocator->Alloc(size + 0x10, kStrRecordData, 0);
         buf[size + 1] = 0;
         buf[size] = 0;
         if (stream->SetPosition(0, 0) && size == stream->Read(buf, size)) {
-            if (!TryCompress(buf, size, &pCompressed, &cSize, (uint16_t*)&cFlags)) {
+            if (!((EA::ResourceMan::DatabasePackedFile*)this)->ShouldRecordBeCompressed((unsigned char*)buf, size, pCompressed, cSize, *(unsigned short*)&cFlags)) {
                 pCompressed = 0;
                 cFlags = 0;
             }
@@ -1867,21 +2002,20 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     newEntry.compressed = 0;
     bool result = false;
     if (bAlloc) {
-        if (pCompressed) {
+        if (pCompressed)
             result = ((EA::ResourceMan::DatabasePackedFile*)this)->WriteFileSpan(pCompressed, diskPos, cSize);
-            if (pCompressed)
-                mpAllocator->Free(pCompressed, 0);
-        } else {
+        else
             result = rec->WriteInternal(diskPos, size);
-        }
-    } else if (pCompressed) {
-        mpAllocator->Free(pCompressed, 0);
     }
+    if (pCompressed)
+        mpAllocator->Free(pCompressed, 0);
     bool bAdded = false;
     ((EA::Thread::Mutex*)&mtx)->Lock((*(unsigned int const*)(kTimeoutNone)));
     if (result) {
         IdxEntry old;
-        old.pos = old.size = old.usize = 0;
+        old.pos = 0;
+        old.size = 0;
+        old.usize = 0;
         old.flags = 0;
         old.compressed = 0;
         if (mpIndex->GetEntry(&key, &old))
@@ -1892,13 +2026,13 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     } else if (bAlloc) {
         ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(diskPos, storedSize, 1);
     }
-    RbNode* it2 = *((RbNode**)((::RbTree_00a21dc0*)map)->Find((void**)(&tmpf), (void*)(&key)));
+    RbNode* it2 = FindRecord_9a10(map, key).p;
     while (it2 != end && it2->key.inst == key.inst && it2->key.type == key.type && it2->key.group == key.group) {
         if (it2->value == rec) {
             --map->mnSize;
             RBTreeIncrement((RBNode*)it2);
             RBTreeErase(it2, map->Anchor());
-            map->mpAlloc->Free(it2, 0x20);
+            map->mAllocator.mpCoreAllocator->Free(it2, 0x20);
             rec->Detach();
             rec->Release();
             break;
@@ -1910,16 +2044,15 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
 }
 
 // @ 0x008d9f20
-RbNode** RecMap::insert(RbNode** out, const PFPair* v, int unused)
+RbIter RecMap::insert(const PFPair& value, RecMapTag)
 {
     RbNode* parent = Anchor();
     RbNode* n = mAnchor.parent;
     while (n) {
         parent = n;
-        n = KeyLess(v->key, n->key) ? n->left : n->right;
+        n = KeyLess(value.key, n->key) ? n->left : n->right;
     }
-    DoInsertValue(out, parent, v, false);
-    return out;
+    return DoInsertValue(parent, value, false);
 }
 
 // @ 0x008d9f80
@@ -1944,204 +2077,434 @@ DatabasePackedFile::DatabasePackedFile(const wchar_t* path, IAlloc* alloc)
       mnUserVersionMinor(0),
       mbEnableCompression(true),
       mMap(mpAllocator),
+      mHeaderBlock(),
       mbFlag330(false),
-      mActive(0x13, kHoleRatio),
+      mnHoleUsageFlags(0x13),
+      mfHoleCompactionMinimumRatio(kHoleRatio),
       mbHolesHaveChanged(false),
       mbBusyCompacting(false),
       mpManager(0)
 {
     mFile.AddRef();
     if (path)
-        SetLocation(path);
+        ((EA::ResourceMan::DatabasePackedFile*)this)->EA::ResourceMan::DatabasePackedFile::SetLocation(path);
 }
+
+struct il2c_vc0_s008da140 { virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc1_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7();
+    virtual void s8(int);
+};
+struct il2c_vc2_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36();
+};
+struct il2c_vc3_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9();
+};
+struct il2c_vc4_s008da140 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc5_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc6_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int, int);
+};
+struct il2c_vc7_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc8_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc9_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc10_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7();
+};
+struct il2c_vc11_s008da140 { virtual void s0(); virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc12_s008da140 {
+    virtual ~il2c_vc12_s008da140();
+};
+struct il2c_vc13_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc14_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int, int);
+};
+struct il2c_vc15_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int);
+};
+
+extern "C" unsigned char g_01436844[];
+extern "C" unsigned char g_01436860[];
 
 // @ 0x008da140
-bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
+unsigned char DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
 {
-    ((HoleSet_s008d_aff0*)&mActive.mHoles)->MergeFrom((HoleSet_s008d_aff0*)&mHoleB);
-    if ((mnAccessFlags & 2) == 0)
-        return false;
-    if (mMap.mnSize != 0)
-        return false;
-    if (((TFb0)(*(void***)mpIndex)[0x08 / 4])(mpIndex)) {
-        if (mnMemorySize == 0)
-            ((TFv0)(*(void***)mpMemoryLocation.p)[0x20 / 4])(mpMemoryLocation.p);
-        mHeaderBlock.f[8] = 0;
-        mHeaderBlock.f[7] = 0;
-        mHeaderBlock.f[9] = 0;
-        mbFlag330 = true;
-        ((TFv0)(*(void***)this)[0x90 / 4])(this);
-        ((TFv0)(*(void***)this)[0x24 / 4])(this);
-        return true;
+    char* self = (char*)this;
+    int t1002;
+    unsigned char t3;
+    bool t1008;
+    int t1011;
+    bool t1013;
+    int t1018;
+    int t1029;
+    int t1035;
+    bool t1040;
+    int t1043;
+    int v_l1040[260];
+    unsigned char v_l1565;
+    int t1047;
+    int t1051;
+    int t1052;
+    int v_l1560[130];
+    int t1056;
+    int t1062;
+    int t1066;
+    int t1067;
+    int t1070;
+    int t1073;
+    unsigned char t1074;
+    int t1075;
+    int t1080;
+    int t1081;
+    int t1087;
+    int t1088;
+    int t1094;
+    int t1097;
+    int t1100;
+    int t1105;
+    int t1106;
+    int t1110;
+    int t1116;
+    int t1120;
+    int t1125;
+    int t1131;
+    int t1137;
+    int t1141;
+    int t1144;
+    int t1145;
+    int t1146;
+    int t1147;
+    int t1148;
+    int t1151;
+    int t1153;
+    int t1158;
+    int t1159;
+    int t1166;
+    unsigned char t1175;
+    t1002 = (int)((int)(self));
+    ((HoleSet_s008d_aff0*)(((int)(t1002 + (int)828))))->MergeFrom((HoleSet_s008d_aff0*)(((int)(t1002 + (int)860))));
+    t3 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1002) + 20) & (unsigned char)2);
+    if (t3 == (unsigned char)0) {
+        t1008 = false;
+        return (unsigned char)(t1008);
     }
-    char cResult = 0;
-    wchar_t szPath[256];
-    EA::IO::FilePath tempDir(mPath.mpBegin);
-    ((EA::IO::FilePath_s0093_0180*)&tempDir)->AppendDirectory();
-    if (CreateTempFile(szPath, ((const wchar_t*)((UintArray*)&tempDir)->Self()), L"TempDBPF_", 0) != 0) {
-        void* pNew = ZoneObject_operator_new(0x388, mpAllocator, "Resource/DatabasePackedFile");
-        void* pDb = 0;
-        if (pNew != 0)
-            pDb = DatabasePackedFile_ctor(pNew, 0, 0, mpAllocator);
-        bool bOk = false;
-        if (pDb != 0 && ((TFb0)(*(void***)pDb)[0x04 / 4])(pDb)) {
-            ((TFv1p)(*(void***)pDb)[0x2c / 4])(pDb, szPath);
-            if (((TFb3i)(*(void***)pDb)[0x18 / 4])(pDb, 3, 6, 0)) {
-                *(int*)((char*)pDb + 0x334) = 2;
-                unsigned nIndexSize = ((TFu0)(*(void***)mpIndex)[0x14 / 4])(mpIndex);
-                ((TFv1i)(*(void***)pDb)[0x14 / 4])(pDb, 1);
-                long nPos;
-                if (reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(pDb)->AllocateSpace(nPos, nIndexSize))
-                    reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(pDb)->FreeSpace(nPos, nIndexSize, true);
-                ((TFv1i)(*(void***)pDb)[0x14 / 4])(pDb, 0);
-                bOk = CopyDatabaseRecords(pDb, this, 0, 0) != -1;
-                ((TFv0)(*(void***)pDb)[0x1c / 4])(pDb);
-            }
-            ((TFv0)(*(void***)pDb)[0x08 / 4])(pDb);
+    t1011 = (int)((int)0);
+    if ((int)*(int*)((char*)(t1002) + 764) != t1011) {
+        t1013 = false;
+        return (unsigned char)(t1013);
+    }
+    t1018 = (int)((il2c_vc0_s008da140*)(((int)(*(int*)((char*)(t1002) + 720)))))->s2();
+    if ((unsigned char)(t1018) != (unsigned char)0) {
+        if ((int)*(int*)((char*)(t1002) + 612) == t1011) {
+            ((il2c_vc1_s008da140*)(((int)(*(int*)((char*)(t1002) + 608)))))->s8((int)((int)96));
         }
-        if (pDb != 0)
-            ((TFv1i)(*(void***)pDb)[0x00 / 4])(pDb, 1);
-        if (bOk) {
-            unsigned nExtent = (unsigned)mActive.mExtent;
-            int nAccess = mnAccessFlags;
-            mActive.mExtent = (int)(nExtent & 0xfffffffe);
-            if (((TFb0)(*(void***)this)[0x1c / 4])(this)) {
-                if (EA::IO::File::Move(szPath, mPath.mpBegin, 1) == 0) {
-                    ((TFb3i)(*(void***)this)[0x18 / 4])(this, nAccess, 6, 0);
-                    cResult = 0;
+        t1029 = (int)(t1002);
+        *(int*)((char*)(t1002) + 808) = (int)(t1011);
+        *(int*)((char*)(t1002) + 804) = (int)(t1011);
+        *(int*)((char*)(t1002) + 812) = (int)(t1011);
+        *(unsigned char*)((char*)(t1002) + 816) = (unsigned char)((int)1);
+        ((il2c_vc2_s008da140*)(t1029))->s36();
+        t1035 = (int)(t1002);
+        ((il2c_vc3_s008da140*)(t1035))->s9();
+        t1040 = true;
+        return (unsigned char)(t1040);
+    }
+    t1043 = (int)((int)&v_l1040);
+    v_l1565 = (unsigned char)((int)0);
+    ((EA::IO::FilePath_s0093_0180*)(t1043))->SetPath((const wchar_t*)(((int)(*(int*)((char*)(t1002) + 32)))));
+    t1047 = (int)((int)&v_l1040);
+    ((EA::IO::FilePath_s0093_0180*)(t1047))->AppendDirectory();
+    t1051 = (int)((int)&v_l1040);
+    t1056 = (int)CreateTempFileW((wchar_t*)(((int)((int)&v_l1560))), (const wchar_t*)((UintArray*)(t1051))->Self(), (const wchar_t*)g_01436860, (const wchar_t*)t1011);
+    if ((unsigned char)(t1056) != (unsigned char)0) {
+        t1062 = (int)ZoneObject_operator_new(904, (void*)(((int)(*(int*)((char*)(t1002) + 16)))), (const char*)g_01436844);
+        if (t1062 != t1011) {
+            t1066 = (int)(t1062);
+            t1067 = (int)::new ((void*)t1066) ::DatabasePackedFile((const wchar_t*)t1011, (::IAlloc*)(((int)(*(int*)((char*)(t1002) + 16)))));
+            t1070 = (int)(t1067);
+        } else {
+            t1070 = (int)((int)0);
+        }
+        t1073 = (int)(t1070);
+        t1074 = (unsigned char)((int)0);
+        t1075 = (int)((il2c_vc4_s008da140*)(t1073))->s1();
+        if ((unsigned char)(t1075) != (unsigned char)0) {
+            t1080 = (int)((int)&v_l1560);
+            t1081 = (int)(t1070);
+            ((il2c_vc5_s008da140*)(t1081))->s11((int)(t1080));
+            t1087 = (int)(t1070);
+            t1088 = (int)((il2c_vc6_s008da140*)(t1087))->s6((int)((int)3), (int)((int)6), (int)(t1011));
+            if ((unsigned char)(t1088) != (unsigned char)0) {
+                int v_l1564;
+                *(int*)((char*)(t1070) + 820) = (int)((int)2);
+                t1094 = (int)((il2c_vc7_s008da140*)(((int)(*(int*)((char*)(t1002) + 720)))))->s5();
+                t1097 = (int)(t1094);
+                t1100 = (int)(t1070);
+                ((il2c_vc8_s008da140*)(t1100))->s5((int)((int)1));
+                t1105 = (int)(t1070);
+                t1106 = (int)((EA::ResourceMan::DatabasePackedFile*)(t1105))->AllocateSpace(*(long*)(((int)((int)&v_l1564))), t1097);
+                if ((unsigned char)(t1106) != (unsigned char)0) {
+                    t1110 = (int)(t1070);
+                    ((EA::ResourceMan::DatabasePackedFile*)(t1110))->FreeSpace((((int)(v_l1564))), t1097, true);
+                }
+                t1116 = (int)(t1070);
+                ((il2c_vc9_s008da140*)(t1116))->s5((int)((int)0));
+                t1120 = (int)EA::ResourceMan::CopyDatabaseRecords((EA::ResourceMan::Database*)t1070, (EA::ResourceMan::Database*)t1002, 0, false);
+                if (t1120 != (int)(-1)) {
+                    t1074 = (unsigned char)((int)1);
+                }
+                t1125 = (int)(t1070);
+                ((il2c_vc10_s008da140*)(t1125))->s7();
+                t1011 = (int)((int)0);
+            }
+            t1131 = (int)(t1070);
+            ((il2c_vc11_s008da140*)(t1131))->s2();
+        }
+        t1137 = (int)(t1070);
+        delete (il2c_vc12_s008da140*)(t1137);
+        if (t1074 != (unsigned char)0) {
+            t1141 = (int)(*(int*)((char*)(t1002) + 820));
+            t1144 = (int)(*(int*)((char*)(t1002) + 20));
+            t1145 = (int)(t1141);
+            t1146 = (int)(t1145 & (int)(-2));
+            *(int*)((char*)(t1002) + 820) = (int)(t1146);
+            t1147 = (int)(t1002);
+            t1148 = (int)((il2c_vc13_s008da140*)(t1147))->s7();
+            if ((unsigned char)(t1148) != (unsigned char)0) {
+                t1151 = (int)(*(int*)((char*)(t1002) + 32));
+                t1153 = (int)EA::IO::File::Move((const wchar_t*)(((int)((int)&v_l1560))), (const wchar_t*)t1151, true);
+                t1158 = (int)(t1002);
+                if ((unsigned char)(t1153) != (unsigned char)0) {
+                    t1159 = (int)((il2c_vc14_s008da140*)(t1158))->s6((int)(t1144), (int)((int)6), (int)(t1011));
+                    v_l1565 = (unsigned char)((unsigned char)(t1159));
                 } else {
-                    cResult = (char)((TFb3i)(*(void***)this)[0x18 / 4])(this, nAccess, 6, 0);
+                    ((il2c_vc15_s008da140*)(t1158))->s6((int)(t1144), (int)((int)6), (int)(t1011));
+                    v_l1565 = (unsigned char)((int)0);
                 }
             }
-            mActive.mExtent = (int)nExtent;
+            *(int*)((char*)(t1002) + 820) = (int)(t1141);
         }
-        if (IO_File_Exists(szPath) != 0)
-            EA::IO::File::Remove(szPath);
+        t1166 = (int)EA::IO::File::Exists((const wchar_t*)(((int)((int)&v_l1560))));
+        if ((unsigned char)(t1166) != (unsigned char)0) {
+            EA::IO::File::Remove((const wchar_t*)(((int)((int)&v_l1560))));
+        }
     }
-    return cResult != 0;
+    t1175 = (unsigned char)(v_l1565);
+    return (unsigned char)(t1175);
 }
 
-// @ 0x008da3d0
-bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord)
-{
-    void* pRecord = 0;
-    if ((access & 3) != 0) {
-        bool bLocked = false;
-        bool bFailed = true;
-        if (mnAccessFlags == 0) {
-            ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
-            bLocked = true;
-        }
-        do {
-            if (mnAccessFlags == 0)
-                break;
-            if ((mnAccessFlags & 2) != 0 && !bLocked) {
-                bLocked = true;
-                ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
-            }
-            void* pInfo = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, pKey);
-            bool bFound = pInfo != 0;
-            if (bFound && pOutRecord != 0) {
-                ((unsigned*)pOutRecord)[0] = *(unsigned*)((char*)pInfo + 0x00);
-                ((unsigned*)pOutRecord)[1] = *(unsigned*)((char*)pInfo + 0x04);
-                ((unsigned*)pOutRecord)[2] = *(unsigned*)((char*)pInfo + 0x08);
-                ((unsigned*)pOutRecord)[3] = *(unsigned short*)((char*)pInfo + 0x0c);
-            }
-            if (reqFlags == 0) {
-                if (bLocked)
-                    ((EA::Thread::Mutex*)&mMutex)->Unlock();
-                return bFound;
-            }
-            unsigned want = mode;
-            if (mode == 6)
-                want = (((access & 2) != 0) ? 1u : 0u) + 3;
-            bool bReadOnly;
-            if (bFound) {
-                bReadOnly = (want == 1);
-            } else {
-                if (want == 3)
-                    break;
-                bReadOnly = (want == 5);
-            }
-            if (bReadOnly || ((mnAccessFlags & access) != access))
-                break;
-            if (want == 2 || want == 5)
-                reqFlags |= 0x100;
-            if (bFound) {
-                if ((access & 2) == 0 || reqFlags == 0) {
-                    unsigned recFlags = *(unsigned*)((char*)pInfo + 0x08);
-                    if (recFlags != 0 && arg5 != 0 && ((unsigned)arg5 & 1) == 0)
-                        break;
-                }
-                if ((access & 2) == 0) {
-                    if ((mnAccessFlags & 2) == 0)
-                        pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
-                    else
-                        pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
-                    bFailed = false;
-                }
-            } else {
-                pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
-                if (pRecord != 0) {
-                    ((TFv0)(*(void***)this)[0x30 / 4])(this);
-                    ((TFv0)(*(void***)this)[0x34 / 4])(this);
-                }
-                bFailed = false;
-            }
-        } while (0);
-        if (bFailed) {
-            if (bLocked)
-                ((EA::Thread::Mutex*)&mMutex)->Unlock();
-            return false;
-        }
-        if (pRecord != 0)
-            ((TFv0)(*(void***)pRecord)[0x04 / 4])(pRecord);
+// What OpenRecord tells about a record.
+class EA::ResourceMan::RecordInfo {
+ public:
+    unsigned int mnPosition;            // +0x00
+    unsigned int mnSize;                // +0x04
+    unsigned int mnSizeDecompressed;    // +0x08
+    unsigned int mnCompressionType;     // +0x0c
+};
+
+// Locks the mutex on demand and unlocks it at the end of the scope when it was locked.
+struct OptionalMutexLock {
+    EA::Thread::Mutex* mpMutex;
+    bool               mbLocked;
+
+    explicit OptionalMutexLock(EA::Thread::Mutex& mutex) : mpMutex(&mutex), mbLocked(false) {}
+    ~OptionalMutexLock()
+    {
+        if (mbLocked)
+            mpMutex->Unlock();
     }
-    if (pOutRecord != 0)
-        *(void**)pOutRecord = pRecord;
+    void Lock()
+    {
+        mbLocked = true;
+        mpMutex->Lock(EA::Thread::kTimeoutNone);
+    }
+};
+
+// Opens the record with the given key, or creates it, as `createDisposition` says: 1 create only when missing, 2 create
+// in any case, 3 open only when present, 4 open or create, 5 replace one that is present, 6 four for writing and three
+// for reading.  Without `ppRecord` it only tells whether the record exists.
+// @ 0x008da3d0
+bool EA::ResourceMan::DatabasePackedFile::OpenRecord(EA::ResourceMan::Key const & key, EA::ResourceMan::Record ** ppRecord, int access,
+                                                     int createDisposition, int flags, EA::ResourceMan::RecordInfo * pInfo)
+{
+    typedef eastl::rbtree_iterator<eastl::pair<const EA::ResourceMan::Key, PFRecordBase*> > OpenRecordIterator;
+    struct OpenRecordEntry {
+        EA::ResourceMan::Key mKey;
+        PFRecordBase*        mpRecord;
+        OpenRecordEntry(const EA::ResourceMan::Key& key, PFRecordBase* pRecord) : mKey(key), mpRecord(pRecord) {}
+    };
+
+    PFRecordBase* pRecord = 0;
+    if (access & 3) {
+        {
+            OptionalMutexLock lock(mMutex);
+            if (mnAccessFlags == 0)
+                lock.Lock();
+            if (mnAccessFlags != 0) {
+                if ((mnAccessFlags & 2) && !lock.mbLocked)
+                    lock.Lock();
+                PFRecordInfo* const pFound = mpIndex->FindRecord(key);
+                const bool bFound = pFound != 0;
+                bool bCreate = false;
+                if (bFound && pInfo) {
+                    pInfo->mnPosition = pFound->mnPosition;
+                    pInfo->mnSize = pFound->mnSize;
+                    pInfo->mnSizeDecompressed = pFound->mnSizeDecompressed;
+                    pInfo->mnCompressionType = pFound->mnCompressionType;
+                }
+                if (ppRecord == 0)
+                    return bFound;
+
+                if (createDisposition == 6)
+                    createDisposition = (access & 2) ? 4 : 3;
+                if (bFound) {
+                    if (createDisposition == 1)
+                        return false;
+                } else {
+                    if (createDisposition == 3)
+                        return false;
+                    if (createDisposition == 5)
+                        return false;
+                }
+                if ((mnAccessFlags & access) != access)
+                    return false;
+                if (createDisposition == 2 || createDisposition == 5)
+                    bCreate = true;
+
+                bool bAddEmpty = false;
+                if (bFound) {
+                    if (!((access & 2) && bCreate) && pFound->mnCompressionType != 0 && !(flags & 1))
+                        return false;
+                    if (access & 2) {
+                        if (mOpenRecordMultiMap.find(key) == mOpenRecordMultiMap.end()) {
+                            if (bCreate) {
+                                pRecord = CreateRecord(access, 0u, 0u, key);
+                                if (pRecord) {
+                                    MakeIndexModifiable();
+                                    DeleteRecord(key);
+                                    bAddEmpty = true;
+                                }
+                            } else if (pFound->mnCompressionType != 0) {
+                                void* const pData = mpAllocator->Alloc(pFound->mnSizeDecompressed, kStrRaw, 0);
+                                if (pData) {
+                                    if (DecompressRecord(pFound->mnCompressionType, pFound->mnPosition, pFound->mnSize,
+                                                         pFound->mnSizeDecompressed, (unsigned char*)pData))
+                                        pRecord = CreateRecord(access, pData, pFound->mnSizeDecompressed, key);
+                                    if (pRecord == 0)
+                                        mpAllocator->Free(pData, 0);
+                                }
+                            } else {
+                                pRecord = CreateRecord(access, pFound->mnPosition, pFound->mnSize, key);
+                            }
+                        }
+                    } else if (mnAccessFlags & 2) {
+                        const OpenRecordIterator it = mOpenRecordMultiMap.find(key);
+                        if (it != mOpenRecordMultiMap.end()) {
+                            PFRecordBase* const pOpen = it->second;
+                            if (pOpen->mPFRecordType == kPFRecordTypeRead)
+                                pRecord = CreateRecord(access, *static_cast<PFRecordRead*>(pOpen), key);
+                        } else {
+                            pRecord = CreateRecord(access, *pFound, key);
+                        }
+                    } else {
+                        pRecord = CreateRecord(access, *pFound, key);
+                    }
+                } else {
+                    pRecord = CreateRecord(access, 0u, 0u, key);
+                    if (pRecord) {
+                        MakeIndexModifiable();
+                        bAddEmpty = true;
+                    }
+                }
+                if (bAddEmpty)
+                    mpIndex->AddRecord(key, PFRecordInfo(0, 0, 0, 0, false));
+                if (pRecord) {
+                    pRecord->AddRef();
+                    if (mnAccessFlags & 2) {
+                        void* pInserted;
+                        ((::T008da3a0*)&mOpenRecordMultiMap)->FUN_008da3a0(&pInserted, (int)&OpenRecordEntry(key, pRecord));
+                    }
+                }
+            }
+        }
+        if (pRecord)
+            pRecord->AddRef();
+    }
+    if (ppRecord)
+        *ppRecord = pRecord;
     return pRecord != 0;
 }
+
+struct AllocTag {
+    AllocTag() {}
+};
+struct IndexReadBuffer {
+    void* mpBegin;                // 0x00
+    void* mpEnd;                  // 0x04
+    void* mpCapacity;             // 0x08
+    unsigned int mAllocator[2];   // 0x0c
+    __declspec(noalias) IndexReadBuffer(unsigned int size, const AllocTag& tag); // 0x00686430
+    ~IndexReadBuffer() {
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
 
 // @ 0x008da750
 bool EA::ResourceMan::DatabasePackedFile::ReadIndexRecord()
 {
-    char cFlag = 0;
-    if (mHeader.mnIndexRecordEntryCount == 0) {
+    bool bResult = false;
+    if (mHeader.mnIndexRecordEntryCount != 0) {
+        if (InternalSetPosition((unsigned)mnFileStartingOffset + mHeader.mnIndexRecordPosition)) {
+            IndexReadBuffer buffer(mHeader.mnIndexRecordSize, AllocTag());
+            if (InternalRead(buffer.mpBegin, mHeader.mnIndexRecordSize)) {
+                if (mpIndex == 0)
+                    mpIndex = CreateIndex(3);
+                if (mpIndex != 0)
+                    bResult = mpIndex->ReadFromMemory(buffer.mpBegin, mHeader.mnIndexRecordSize, mHeader.mnIndexRecordEntryCount, 1);
+                if (!VerifyIndexRecordIntegrity() && !mbEnableReadOnCorruptFiles) {
+                    bResult = false;
+                } else if (bResult) {
+                    InitializeHoleTable();
+                    mbIndexHasChanged = false;
+                    bResult = true;
+                }
+            }
+        }
+    } else {
+        bResult = true;
         if (mpIndex == 0)
             mpIndex = CreateIndex(3);
         if (mpIndex->GetSize() == 0)
             InitializeHoleTable();
-        return true;
     }
-    unsigned nPos = (unsigned)mnFileStartingOffset + mHeader.mnIndexRecordPosition;
-    if (((char *)mpMemoryLocation) == 0) {
-        if (!mpStream.mpObject->SetPosition(nPos, (EA::IO::PositionType)0))
-            return false;
-    } else {
-        if (mnMemorySize <= nPos)
-            return false;
-        mnMemoryOffset = nPos;
-    }
-    VecBuf buf;
-    buf.Init((int)mHeader.mnIndexRecordSize, &cFlag);
-    void* pBuf = buf.mpBegin;
-    bool bResult = false;
-    bool bCreated = false;
-    if (InternalRead(pBuf, mHeader.mnIndexRecordSize)) {
-        if (mpIndex == 0)
-            mpIndex = CreateIndex(3);
-        if (mpIndex != 0)
-            bCreated = mpIndex->ReadFromMemory(pBuf, mHeader.mnIndexRecordSize, mHeader.mnIndexRecordEntryCount, 1);
-        if (!VerifyIndexRecordIntegrity() && !mbEnableReadOnCorruptFiles) {
-            bResult = false;
-        } else if (bCreated) {
-            InitializeHoleTable();
-            mbIndexHasChanged = false;
-            bResult = true;
-        }
-    }
-    if (pBuf != 0 && ((int*)pBuf)[-1] != 0)
-        operator delete[](pBuf);
     return bResult;
 }
 
@@ -2161,32 +2524,89 @@ bool EA::ResourceMan::DatabasePackedFile::CompactDatabase()
     return bResult;
 }
 
-// @ 0x008da920
-char DatabasePackedFile_s008d_a140::WriteRecordRaw(void* param2)
+static __forceinline bool IsWritable(int accessFlags)
 {
-    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
-    if ((mnAccessFlags & 2) == 0 || mnAccessFlags == 0) {
-        ((EA::Thread::Mutex*)&mMutex)->Unlock();
-        return 0;
+    return (accessFlags & 2) != 0 && accessFlags != 0;
+}
+
+static __forceinline bool AllocateHole(EA::ResourceMan::PFHoleTable& holes, int accessFlags, long& position, unsigned int size)
+{
+    if (accessFlags != 0 && (accessFlags & 2)) {
+        position = (long)reinterpret_cast<HoleSet_s008d_aff0*>(&holes)->AllocAt(size);
+        return true;
     }
-    void* pFound = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, param2);
-    if (pFound == 0) {
-        ((EA::Thread::Mutex*)&mMutex)->Unlock();
-        return 0;
+    return false;
+}
+
+// @ 0x008da920
+bool EA::ResourceMan::DatabasePackedFile::WriteRecordRaw(EA::ResourceMan::Key const & key, void const * pData, unsigned int size, unsigned int sizeDecompressed, unsigned short compressionType)
+{
+    struct FalseType { bool mbValue; };
+    typedef RbNode** (RecMap::*InsertFn)(RbNode**, const PFPair*, FalseType);
+
+    bool bResult = false;
+    long position = 0;
+    EA::Thread::Mutex& mutex = mMutex;
+
+    mutex.Lock(EA::Thread::kTimeoutNone);
+    if (!IsWritable(mnAccessFlags)) {
+        mutex.Unlock();
+        return false;
     }
-    char cResult = 0;
-    void* pRec = ((TFp1p)(*(void***)this)[0x60 / 4])(this, param2);
-    bool bAlloc = false;
-    if (pRec != 0)
-        bAlloc = true;
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
-    if (bAlloc) {
-        char cWritten = ReadRecordRaw(this, pRec, 0, 0);
-        (void)cWritten;
+
+    RecMap& openRecords = (RecMap&)mOpenRecordMultiMap;
+    {
+        RbNode* found;
+        if (*(RbNode**)((::RbTree_00a21dc0*)&openRecords)->Find((void**)&found, (void*)&key) != ((RecMap&)mOpenRecordMultiMap).Anchor()) {
+            mutex.Unlock();
+            return false;
+        }
     }
-    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
-    return cResult;
+
+    // Keep the record in the open map while its data is written, so that nobody else opens it.
+    PFRecordBase* const pRecord = CreateRecord(2, 0u, 0u, key);
+    pRecord->AddRef();
+    {
+        PFPair entry;
+        entry.key = (const ::Key&)key;
+        entry.value = (::Record*)pRecord;
+        FalseType unused;
+        unused.mbValue = false;
+        RbNode* inserted;
+        (openRecords.*(InsertFn)&RecMap::insert)(&inserted, &entry, unused);
+    }
+    MakeIndexModifiable();
+    bool bAllocated = size == 0 || AllocateHole(mActiveHoleTable, mnAccessFlags, position, size);
+    mutex.Unlock();
+
+    if (bAllocated)
+        bResult = size == 0 || WriteFileSpan(pData, position, size);
+
+    mutex.Lock(EA::Thread::kTimeoutNone);
+    {
+        RbNode* it;
+        ((::RbTree_00a21dc0*)&openRecords)->Find((void**)&it, (void*)&key);
+        --openRecords.mnSize;
+        RBTreeIncrement((RBNode*)it);
+        RBTreeErase(it, openRecords.Anchor());
+        openRecords.mAllocator.mpCoreAllocator->Free(it, 0x20);
+    }
+    pRecord->Release();
+
+    if (bResult) {
+        PFRecordInfo oldInfo(0, 0, 0, 0, false);
+        if (mpIndex->DeleteRecord(key, oldInfo))
+            FreeSpace(oldInfo.mnPosition, oldInfo.mnSize, oldInfo.mbCommitted == 0);
+        PFRecordInfo newInfo(position, size, sizeDecompressed, compressionType, false);
+        mpIndex->AddRecord(key, newInfo);
+        mbIndexHasChanged = true;
+        mutex.Unlock();
+    } else {
+        if (bAllocated && size != 0)
+            FreeSpace(position, size, true);
+        mutex.Unlock();
+    }
+    return bResult;
 }
 
 // @ 0x008daba0
@@ -2299,7 +2719,7 @@ void FUN_008dadd0(SortNode** array, int topIndex, int length, int holeIndex, Sor
 }
 
 // @ 0x008dae40
-int HoleSet_s008d_a140::GetTotalSize()
+__declspec(noinline) int HoleSet_s008d_a140::GetTotalSize()
 {
     int nSum = 0;
     for (void* p = *(void**)((char*)this + 0xc); p != (char*)this + 8; p = (RbNode*)RBTreeIncrement((RBNode*)p))
@@ -2366,98 +2786,80 @@ int PFIndexModifiable::GetTotalDiskSize()
     }
     return nTotal;}
 
-// @ 0x008daff0
-bool PFIndexModifiable_s008d_aff0::Write(void** ppBuf, unsigned* pSize, unsigned count, char flag)
+// The map's end, its last bucket read through a pointer as retail does.
+static __forceinline HTIterator EndOf(const HT& map)
 {
-    bool bSameFirst = true;    // every record's key.mType equals the first record's
-    bool bSameLast = true;     // every record's key.mGroup equals the last record's
-    unsigned nFirstOffset = 0;
-    unsigned nLastOffset = 0;
+    _ReadWriteBarrier();
+    HTNode** const bucket = map.mpBucketArray + map.mnBucketCount;
+    return HTIterator(*(HTNode* volatile*)bucket, bucket);
+}
 
-    HTNode** pb = mItemsMap.mpBucketArray;
-    HTNode* p = *pb;
-    if (p == 0) {
-        ++pb;
-        while (*pb == 0)
-            ++pb;
-        p = *pb;
-    }
-    if (mItemsMap.mnElementCount == 0) {
-        bSameFirst = false;
-        bSameLast = false;
+// Writes the index as Read reads it: a header word that says which key parts all records share, those parts, then
+// each record without them.
+// @ 0x008daff0
+bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsigned int count, bool allSaved)
+{
+    bool constantType = true;
+    bool constantGroup = true;
+    bool constantInstanceHigh = true;
+    uint32 type = 0;
+    uint32 group = 0;
+
+    HTIterator it = mItemsMap.begin();
+    if (mItemsMap.mnElementCount != 0) {
+        type = it->mType;
+        group = it->mGroup;
+        ++it;
     } else {
-        nLastOffset = p->mGroup;
-        nFirstOffset = p->mType;
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
+        constantType = false;
+        constantGroup = false;
     }
-    while (p != mItemsMap.mpBucketArray[mItemsMap.mnBucketCount]) {
-        if (!bSameFirst || p->mType != nFirstOffset)
-            bSameFirst = false;
-        if (bSameLast && p->mGroup == nLastOffset)
-            bSameLast = true;
-        else
-            bSameLast = false;
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
+    for (const HTIterator end = EndOf(mItemsMap); it != end; ++it) {
+        constantType = constantType && it->mType == type;
+        constantGroup = constantGroup && it->mGroup == group;
     }
-    int nElem = 0x20;
-    *pSize = 4;
-    if (bSameFirst) {
-        *pSize = 8;
-        nElem = 0x1c;
-    }
-    if (bSameLast) {
-        *pSize += 4;
-        nElem -= 4;
-    }
-    *pSize += 4;
-    int nTotal = (int)*pSize + (nElem - 4) * (int)count;
-    *pSize = (unsigned)nTotal;
-    unsigned* pBuf = (unsigned*)((void* (__thiscall*)(void*, unsigned, const char*, int))
-                                 (*(void***)mpAllocator)[8 / 4])(mpAllocator, (unsigned)nTotal, (const char*)0x140a1dc, 0);
-    *ppBuf = pBuf;
-    if (pBuf == 0)
-        return false;
 
-    unsigned* pOut = pBuf;
-    int i = 1;
-    *pOut = (-(unsigned)bSameLast & 2) | (bSameFirst ? 1u : 0u) | 4;
-    if (bSameFirst) {
-        pBuf[1] = nFirstOffset;
-        i = 2;
+    uint32 recordSize = 8 * sizeof(uint32);
+    size = sizeof(uint32);
+    if (constantType) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
     }
-    if (bSameLast) {
-        pBuf[i] = nLastOffset;
-        ++i;
+    if (constantGroup) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
     }
-    pBuf[i] = 0;
-    pOut = pBuf + i + 1;
+    if (constantInstanceHigh) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
+    }
+    size += recordSize * count;
 
-    HTNode** pb2 = mItemsMap.mpBucketArray;
-    HTNode* q = *pb2;
-    if (q == 0) {
-        ++pb2;
-        while (*pb2 == 0) ++pb2;
-        q = *pb2;
+    data = mpAllocator->Alloc(size, "Resource/PFIndexModifiable_image", 0);
+    if (data) {
+        uint32* words = (uint32*)data;
+        uint32 index = 0;
+        words[index++] = (constantType ? 1 : 0) | (constantGroup ? 2 : 0) | (constantInstanceHigh ? 4 : 0);
+        if (constantType)
+            words[index++] = type;
+        if (constantGroup)
+            words[index++] = group;
+        words[index++] = 0;                 // the instances' high half
+
+        for (HTConstIterator record = mItemsMap.begin(), end = EndOf(mItemsMap); record != end; ++record) {
+            if (!constantType)
+                words[index++] = record->mType;
+            if (!constantGroup)
+                words[index++] = record->mGroup;
+            words[index++] = record->mInstance;
+            words[index++] = record->mnOffset;
+            words[index++] = record->mnSize | 0x80000000;
+            words[index++] = record->mnSizeDecompressed;
+            words[index++] = record->mnCompressionType | ((record->mbSaved || allSaved) ? 0x10000 : 0);
+        }
+        return true;
     }
-    HTNode* end = mItemsMap.mpBucketArray[mItemsMap.mnBucketCount];
-    while (q != end) {
-        if (!bSameFirst)
-            *pOut++ = q->mType;
-        if (!bSameLast)
-            *pOut++ = q->mGroup;
-        pOut[0] = q->mInstance;
-        pOut[1] = q->mnOffset;
-        pOut[2] = q->mnSize | 0x80000000;
-        pOut[3] = q->mnSizeDecompressed;
-        unsigned hi = (q->mbSaved == 0 && flag == 0) ? 0u : 0x10000u;
-        pOut[4] = (unsigned)q->mnCompressionType | hi;
-        pOut += 5;
-        q = q->mpNext;
-        while (q == 0) { ++pb2; q = *pb2; }
-    }
-    return true;
+    return false;
 }
 
 // @ 0x008db230
@@ -2508,7 +2910,7 @@ bool PFIndexModifiable_s008d_aff0::CheckFilesInSizeRange(unsigned a, unsigned b)
 }
 
 // @ 0x008db3a0
-void HoleSet_s008d_aff0::Reset(int extent)
+__declspec(noinline) void HoleSet_s008d_aff0::Reset(int extent)
 {
     ((WorldMapStorage*)((char*)this + 4))->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)((char*)this + 0x10)));
     char* b = (char*)this + 4;
@@ -2521,45 +2923,92 @@ void HoleSet_s008d_aff0::Reset(int extent)
     mExtent = extent;
 }
 
-// @ 0x008db450
-void* HT::InsertUnique(void* out, const void* val, unsigned flags)
-{
-    (void)flags;
-    const unsigned* v = (const unsigned*)val;
-    unsigned hash = v[0] ^ v[2];
-    unsigned bucket = hash % mnBucketCount;
-    HTNode* node = mpBucketArray[bucket];
-    while (node != 0) {
-        if (v[0] == node->mInstance &&
-            v[1] == node->mType &&
-            v[2] == node->mGroup) {
-            *(void**)out = node;
-            *((char*)out + 8) = 0;
-            *(void**)((char*)out + 4) = &mpBucketArray[bucket];
-            return out;
+struct FileRecordInfo {
+    unsigned int mnOffset;   // +0x00
+    unsigned int mnSize;   // +0x04
+    unsigned int mnSizeDecompressed;   // +0x08
+    unsigned short mnCompressionType;   // +0x0c
+    bool mbSaved;   // +0x0e
+    FileRecordInfo() : mnOffset(0), mnSize(0), mnSizeDecompressed(0), mnCompressionType(0), mbSaved(false) {}
+};
+struct FileRecord {
+    EA::ResourceMan::Key first;
+    FileRecordInfo second;
+    FileRecord(const EA::ResourceMan::Key& key, const FileRecordInfo& value) : first(key), second(value) {}
+};
+struct FileRecordNode {
+    FileRecord mValue;
+    FileRecordNode* mpNext;
+};
+struct FileRecordIterator {
+    FileRecordNode* mpNode;
+    FileRecordNode** mpBucket;
+    FileRecordIterator(FileRecordNode* node, FileRecordNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    FileRecordIterator(FileRecordNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    FileRecordIterator(const FileRecordIterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    FileRecord& operator*() const { return mpNode->mValue; }
+};
+struct FileInsertResult {
+    FileRecordIterator first;
+    bool second;
+    FileInsertResult(const FileRecordIterator& iterator, bool inserted) : first(iterator), second(inserted) {}
+    FileInsertResult(FileRecordNode* node, FileRecordNode** bucket, bool inserted) : first(node, bucket), second(inserted) {}
+};
+struct UniqueKeysTag {};
+struct RehashResult {
+    bool   mbNeeded;
+    uint32 mnBucketCount;
+};
+struct FileRecordMap {
+    uint32                         mnFunctors;     // +0x00
+    FileRecordNode**               mpBucketArray;  // +0x04
+    uint32                         mnBucketCount;  // +0x08
+    uint32                         mnElementCount; // +0x0c
+    PoolRehashPolicy               mRehashPolicy;  // +0x10
+    EA::Allocator::ICoreAllocator* mpAllocator;    // +0x1c
+    uint32                         mnAllocFlags;   // +0x20
+
+    __forceinline FileRecordNode* DoFindNode(FileRecordNode* node, const EA::ResourceMan::Key& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key.mInstance == node->mValue.first.mInstance && key.mType == node->mValue.first.mType && key.mGroup == node->mValue.first.mGroup)
+                return node;
         }
-        node = node->mpNext;
+        return 0;
     }
-    unsigned rehashInfo[2];
-    FUN_00921440((char*)this + 0x10, 0, &rehashInfo[0], mnBucketCount, mnElementCount, 1);
-    HTNode* n = (HTNode*)((void* (__thiscall*)(void*, int, unsigned, unsigned))
-                          (*(void***)mpCoreAllocator)[8 / 4])(mpCoreAllocator, 0x20, 0, mnFlags);
-    if (n != 0) {
-        for (int k = 0; k < 7; ++k)
-            ((unsigned*)n)[k] = v[k];
+    __forceinline FileRecordNode* DoAllocateNode(const FileRecord& value)
+    {
+        FileRecordNode* const node = (FileRecordNode*)mpAllocator->Alloc(sizeof(FileRecordNode), 0, mnAllocFlags);
+        if (node)
+            memcpy(&node->mValue, &value, sizeof(FileRecord));
+        node->mpNext = 0;
+        return node;
     }
-    n->mpNext = 0;
-    if (*(char*)&rehashInfo[0]) {
-        bucket = hash % rehashInfo[1];
-        FUN_008de690(this, 0, rehashInfo[1]);
+    FileRecordIterator find(const EA::ResourceMan::Key& key);              // 0x008db3d0
+    FileRecordIterator end() { return FileRecordIterator(mpBucketArray + mnBucketCount); }
+    FileInsertResult DoInsertValue(const FileRecord& value, UniqueKeysTag);   // 0x008db450
+    FileInsertResult insert(const FileRecord& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
+// @ 0x008db450
+FileInsertResult FileRecordMap::DoInsertValue(const FileRecord& value, UniqueKeysTag)
+{
+    const uint32 hash = value.first.mInstance ^ value.first.mGroup;
+    uint32 bucket = hash % mnBucketCount;
+    FileRecordNode* const found = DoFindNode(mpBucketArray[bucket], value.first);
+    if (found == 0) {
+        RehashResult rehash;
+        mRehashPolicy.GetRehashRequired((unsigned char*)&rehash, mnBucketCount, mnElementCount, 1);
+        FileRecordNode* const node = DoAllocateNode(value);
+        if (rehash.mbNeeded) {
+            bucket = hash % rehash.mnBucketCount;
+            ((HashTable*)this)->DoRehash3(rehash.mnBucketCount);
+        }
+        node->mpNext = mpBucketArray[bucket];
+        mpBucketArray[bucket] = node;
+        ++mnElementCount;
+        return FileInsertResult(node, mpBucketArray + bucket, true);
     }
-    n->mpNext = mpBucketArray[bucket];
-    mpBucketArray[bucket] = n;
-    ++mnElementCount;
-    *(void**)out = n;
-    *((char*)out + 8) = 1;
-    *(void**)((char*)out + 4) = &mpBucketArray[bucket];
-    return out;
+    return FileInsertResult(found, mpBucketArray + bucket, false);
 }
 
 // @ 0x008db560
@@ -2645,14 +3094,14 @@ extern "C" void FUN_008db630(int* lo, int* mid, int* hi, int d)
         int v = *p;
         if (*(unsigned*)((char*)v + 0xc) < *(unsigned*)((char*)*lo + 0xc)) {
             *p = *lo;
-            FUN_008dadd0(lo, 0, (int)(mid - lo), 0, v, *(volatile int*)&d);
+            FUN_008dadd0((SortNode**)lo, 0, (int)(mid - lo), 0, (SortNode*)v, *(volatile int*)&d);
         }
     }
-    FUN_008daef0(lo, mid, d);
+    SynthPred pred = { (void*)d };
+    FUN_008daef0((unsigned int*)lo, (unsigned int*)mid, pred);
 }
 
 extern "C" char g_1436878[];        // 0x01436878 PFIndexModifiable vtable
-extern "C" char g_154df28[];        // 0x0154df28
 static const float g_1485720 = 1.0f;   // 0x01485720
 struct FixedPool_8db730 {
 };
@@ -2661,7 +3110,7 @@ PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
 {
     (void)alloc;
     vtbl = (void**)g_1436878;
-    mpAllocator = alloc;
+    mpAllocator = (EA::Allocator::ICoreAllocator*)alloc;
     ((EA::Trace::C25f30*)((char*)this + 8))->F((int)(alloc), 0x80, 0x20);
     *(float*)((char*)this + 0x38) = g_1485720;
     *(float*)((char*)this + 0x3c) = 2.0f;
@@ -2671,27 +3120,48 @@ PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
     *(unsigned*)((char*)this + 0x34) = 0;
     *(unsigned*)((char*)this + 0x40) = 0;
     *(unsigned*)((char*)this + 0x30) = 1;
-    *(void**)((char*)this + 0x2c) = (void*)g_154df28;
+    *(void**)((char*)this + 0x2c) = (void*)eastl::gpEmptyBucketArray;
 }
 
+struct il2c_vc0_s008db7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+extern "C" unsigned char g_013effb8[];
+struct il2c_m1_008db7b0 {
+    __forceinline void f_s008db7b0() {
+        int t1004;
+        int t1005;
+        int t1011;
+        int t1012;
+        int t1015;
+        int t1016;
+        int t5;
+        t1004 = (int)(*(int*)((char*)this + 8));
+        t1005 = (int)(*(int*)((char*)this + 4));
+        ((BmpGlyphHash*)((int)this))->DoFreeNodes((void **)t1005, (unsigned int)t1004);
+        t1011 = (int)(*(int*)((char*)((int)this) + 8));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)(t1011) > (unsigned int)1) {
+            t1012 = (int)(*(int*)((char*)((int)this) + 28));
+            t5 = (int)(t1011 * (int)4);
+            t1015 = (int)(t5 + (int)4);
+            t1016 = (int)(*(int*)((char*)((int)this) + 4));
+            ((il2c_vc0_s008db7b0*)(t1012))->s3((int)(t1016), (int)(t1015));
+        }
+    }
+};
 // @ 0x008db7b0
 void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
 {
-    FUN_008dac90((char*)this + 0x28, 0, *(void**)((char*)this + 0x2c),
-                 *(unsigned*)((char*)this + 0x30));
-    *(unsigned*)((char*)this + 0x34) = 0;
-    unsigned n = *(unsigned*)((char*)this + 0x30);
-    if (n > 1) {
-        void* a = *(void**)((char*)this + 0x44);
-        void* bucket = *(void**)((char*)this + 0x2c);
-        unsigned sz = n * 4 + 4;
-        ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)a))[0xc / 4]))(a, bucket, sz);
+    int t1003 = (int)this;
+    ((il2c_m1_008db7b0*)((int)(t1003 + 40)))->f_s008db7b0();
+    ((WinProcPool*)(t1003 + 8))->Destroy();
+    *(int*)t1003 = (int)g_013effb8;
+    if ((unsigned char)((unsigned char)flags & 1) != 0) {
+        ZoneObject_delete((void*)t1003);
     }
-    FUN_00925e60((char*)this + 8);
-    *(void**)this = (void*)0x13effb8;
-    if (flags & 1)
-        EA::Trace::ZoneObject_delete(this);
-    return this;
+    return (void*)t1003;
 }
 
 // @ 0x008db810
@@ -2723,7 +3193,7 @@ bool PFIndexModifiable_s008d_aff0::RemoveFile(const void* key, void* out)
 }
 
 // @ 0x008db8c0
-HoleSet_s008d_aff0::HoleSet_s008d_aff0()
+__declspec(noinline) HoleSet_s008d_aff0::HoleSet_s008d_aff0()
 {
     mExtent = -1;
     _ReadWriteBarrier();
@@ -2750,131 +3220,65 @@ extern "C" void FUN_008db8f0(SortRecord_008db8f0** first, SortRecord_008db8f0** 
         FUN_008db630((int*)first, (int*)last, (int*)last, compare.mUnk00);
 }
 
+// Reads the index of a version 1 package: a header word that says which key parts all records share, those parts,
+// then each record without them.  A record's size has its top bit set when compression type and flags follow it.
 // @ 0x008db9b0
-bool PFIndexModifiable_s008d_aff0::Read(void* buf, unsigned a3, unsigned count, char flag)
+bool PFIndexModifiable_s008d_aff0::Read(const void* data, unsigned int size, unsigned int count, bool saved)
 {
-    (void)a3;
-    unsigned* p = (unsigned*)buf;
-    unsigned u = p[0];
-    if (((u >> 2) & 1) == 0)
+    const uint32* words = (const uint32*)data;
+    const uint32 header = words[0];
+    uint32 index = 1;
+    const bool constantType = (header & 1) != 0;
+    const bool constantGroup = ((header >> 1) & 1) != 0;
+    const bool constantInstanceHigh = ((header >> 2) & 1) != 0;
+    if (!constantInstanceHigh)
         return false;
-    unsigned i = 1;
-    unsigned firstOffset = 0xffffffff;
-    if (u & 1) {
-        firstOffset = p[1];
-        i = 2;
-    }
-    unsigned pos = 0xffffffff;
-    if ((u >> 1) & 1) {
-        pos = p[i];
-        ++i;
-    }
-    if (p[i] != 0)
+
+    const uint32 type = constantType ? words[index++] : 0xffffffff;
+    const uint32 group = constantGroup ? words[index++] : 0xffffffff;
+    const uint32 instanceHigh = words[index++];
+    if (instanceHigh != 0)
         return false;
-    if (count != 0) {
-        unsigned* q = p + i + 1;
-        unsigned sel = u;
-        do {
-            unsigned offset;
-            if (sel & 1)
-                offset = firstOffset;
-            else { offset = *q; ++q; }
-            if (((u >> 1) & 1) == 0) { pos = *q; ++q; }
 
-            unsigned mi = q[0];
-            unsigned f1 = q[1];
-            unsigned f2 = q[2];
-            unsigned f3 = q[3];
-            q += 4;
-
-            unsigned comp;
-            if ((int)f2 < 0) {
-                unsigned x = *q;
-                ++q;
-                f2 &= 0x7fffffff;
-                comp = (x & 0xffff) | (((x >> 16) & 1) << 16);
-            } else {
-                comp = (f2 == f3) ? 0u : 0xffffu;
-            }
-            if (flag)
-                comp = (comp & 0xffff) | 0x10000;
-
-            unsigned val[7];
-            val[0] = mi;
-            val[1] = offset;
-            val[2] = pos;
-            val[3] = f1;
-            val[4] = f2;
-            val[5] = f3;
-            val[6] = comp;
-            void* out[3];
-            mItemsMap.InsertUnique(&out[0], &val[0], 0);
-
-            --count;
-            if (count == 0)
-                break;
-            sel = u & 0xff;
-        } while (true);
+    for (unsigned int i = 0; i < count; ++i) {
+        EA::ResourceMan::Key key;
+        FileRecordInfo info;
+        key.mType = constantType ? type : words[index++];
+        key.mGroup = constantGroup ? group : words[index++];
+        key.mInstance = words[index++];
+        info.mnOffset = words[index++];
+        info.mnSize = words[index++];
+        info.mnSizeDecompressed = words[index++];
+        if (info.mnSize & 0x80000000) {
+            const uint32 flags = words[index++];
+            info.mnSize &= 0x7fffffff;
+            info.mnCompressionType = (unsigned short)flags;
+            info.mbSaved = ((flags >> 16) & 1) != 0;
+        } else {
+            if (info.mnSize == info.mnSizeDecompressed)
+                info.mnCompressionType = 0;
+            else
+                info.mnCompressionType = 0xffff;
+            info.mbSaved = false;
+        }
+        if (saved)
+            info.mbSaved = true;
+        ((FileRecordMap&)mItemsMap).insert(FileRecord(key, info));
     }
     return true;
 }
 
-struct Key_008dbb10 {
-    unsigned int mInstance;
-    unsigned int mType;
-    unsigned int mGroup;
-};
-struct FileInfo_008dbb10 {
-    unsigned int mnOffset;   // +0x00
-    unsigned int mnSize;   // +0x04
-    unsigned int mnSizeDecompressed;   // +0x08
-    unsigned short mnCompressionType;   // +0x0c
-    bool mbSaved;   // +0x0e
-    FileInfo_008dbb10() : mnOffset(0), mnSize(0), mnSizeDecompressed(0), mnCompressionType(0), mbSaved(false) {}
-};
-struct Pair_008dbb10 {
-    Key_008dbb10 first;
-    FileInfo_008dbb10 second;
-    Pair_008dbb10(const Key_008dbb10& key, const FileInfo_008dbb10& value) : first(key), second(value) {}
-};
-struct Node_008dbb10 {
-    Pair_008dbb10 mValue;
-    Node_008dbb10* mpNext;
-};
-struct Iterator_008dbb10 {
-    Node_008dbb10* mpNode;
-    Node_008dbb10** mpBucket;
-    Iterator_008dbb10(Node_008dbb10* node, Node_008dbb10** bucket) : mpNode(node), mpBucket(bucket) {}
-    Iterator_008dbb10(Node_008dbb10** bucket) : mpNode(*bucket), mpBucket(bucket) {}
-    Iterator_008dbb10(const Iterator_008dbb10& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
-    Pair_008dbb10& operator*() const { return mpNode->mValue; }
-};
-struct InsertResult_008dbb10 {
-    Iterator_008dbb10 first;
-    bool second;
-    InsertResult_008dbb10(const Iterator_008dbb10& iterator, bool inserted) : first(iterator), second(inserted) {}
-};
-struct UniqueTag_008dbb10 {};
-struct Table_008dbb10 {
-    int mnFunctors;   // +0x00
-    Node_008dbb10** mpBucketArray;   // +0x04
-    unsigned int mnBucketCount;   // +0x08
-    Iterator_008dbb10 find(const Key_008dbb10& key);   // 0x008db3d0
-    Iterator_008dbb10 end() { return Iterator_008dbb10(mpBucketArray + mnBucketCount); }
-    InsertResult_008dbb10 DoInsertValue(const Pair_008dbb10& value, UniqueTag_008dbb10);   // 0x008db450
-    InsertResult_008dbb10 insert(const Pair_008dbb10& value) { return DoInsertValue(value, UniqueTag_008dbb10()); }
-};
 // @ 0x008dbb10
 void* HT::GetFileInfoRef(const void* key)
 {
-    Table_008dbb10& table = (Table_008dbb10&)*this;
-    const Key_008dbb10& id = *(const Key_008dbb10*)key;
+    FileRecordMap& table = (FileRecordMap&)*this;
+    const EA::ResourceMan::Key& id = *(const EA::ResourceMan::Key*)key;
     {
-        const Iterator_008dbb10 it = table.find(id);
+        const FileRecordIterator it = table.find(id);
         if (it.mpNode != table.end().mpNode)
             return &(*it).second;
     }
-    return &(*table.insert(Pair_008dbb10(id, FileInfo_008dbb10())).first).second;
+    return &(*table.insert(FileRecord(id, FileRecordInfo())).first).second;
 }
 
 struct FileKey_008dbcf0 {
@@ -2915,7 +3319,11 @@ struct FileKeys_008dbcf0 {
     FileKey_008dbcf0* mpBegin;
     FileKey_008dbcf0* mpEnd;
     FileKey_008dbcf0* mpCapacity;
-    void DoInsertValue(FileKey_008dbcf0* position, const FileKey_008dbcf0& value);   // 0x004e3e10
+    __forceinline void DoInsertValue(FileKey_008dbcf0* position, const FileKey_008dbcf0& value)   // 0x004e3e10
+    {
+        reinterpret_cast<KeyVector*>(this)->DoInsertValue(reinterpret_cast<EA::ResourceMan::Key*>(position),
+                                                          reinterpret_cast<const EA::ResourceMan::Key&>(value));
+    }
     void push_back(const FileKey_008dbcf0& value)
     {
         if (mpEnd < mpCapacity) {
@@ -3001,94 +3409,163 @@ void* HoleTreeDoInsertThunk::DoInsert(void** ppOut, void* pAfter, const int* pRa
 // @ 0x008dbf20
 HoleNode* HoleSet_s008d_aff0::AllocAt(int size)
 {
-    HoleNode* anchor = (HoleNode*)((char*)this + 8);
-    HoleNode* p = mRoot;
-    HoleNode* best = anchor;
+    // The hole tree as eastl::rbtree uses it: iterators are node wrappers, and erase returns the following one.
+    struct Tag { bool b; };
+    struct Hole {
+        long mnPosition;
+        unsigned mnSize;
+        Hole(long p, unsigned s) : mnPosition(p), mnSize(s) {}
+    };
+    struct Iter {
+        HoleNode* mpNode;
+        Iter() {}
+        explicit Iter(HoleNode* p) : mpNode(p) {}
+        Iter& operator++() { mpNode = (HoleNode*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+        Iter operator++(int) { Iter t(*this); mpNode = (HoleNode*)RBTreeIncrement((RBNode*)mpNode); return t; }
+        bool operator!=(const Iter& o) const { return mpNode != o.mpNode; }
+        HoleNode* operator->() const { return mpNode; }
+    };
+    struct Tree {
+        char mCompare;
+        HoleNode* mpRight;
+        HoleNode* mpLeft;
+        HoleNode* mpParent;
+        char mColor;
+        int mnSize;
+        Iter begin() { return Iter(mpLeft); }
+        Iter end() { return Iter((HoleNode*)&mpRight); }
+        Iter erase(Iter it) {
+            --mnSize;
+            Iter i(it);
+            ++i;
+            RBTreeErase(it.mpNode, &mpRight);
+            operator delete[](it.mpNode);
+            return i;
+        }
+    };
+    struct Table {
+        long mExtent;
+        Tree mHoles;
+    };
+    typedef void* (__thiscall* InsertFn)(void*, void*, HoleNode*, const Hole*, Tag);
+
+    // Best fit: the smallest hole that holds `size`, stopping at an exact fit.
+    Iter best = ((Table*)this)->mHoles.end();
     unsigned bestSize = 0xffffffff;
-    if (p != anchor) {
+    Iter it = ((Table*)this)->mHoles.begin();
+    if (it != ((Table*)this)->mHoles.end()) {
         do {
-            unsigned holeSize = p->mnSize;
-            if (holeSize >= (unsigned)size && holeSize < bestSize) {
-                best = p;
-                bestSize = holeSize;
-                if (holeSize == (unsigned)size)
+            if (it->mnSize >= (unsigned)size && it->mnSize < bestSize) {
+                bestSize = it->mnSize;
+                best = it;
+                if (bestSize == (unsigned)size)
                     break;
             }
-            p = (HoleNode*)RBTreeIncrement((RBNode*)p);
-        } while (p != anchor);
-        if (best != anchor) {
-            unsigned pos = best->mnPos;
-            unsigned holeSize = best->mnSize;
-            HoleNode* next = (HoleNode*)RBTreeIncrement((RBNode*)best);
-            --mnSize;
-            RBTreeIncrement((RBNode*)best);
-            RBTreeErase(best, (char*)this + 8);
-            operator delete[](best);
-            unsigned rest = holeSize - (unsigned)size;
-            if (rest != 0) {
-                unsigned newPos = pos + (unsigned)size;
-                unsigned pair[2];
-                pair[0] = newPos;
-                pair[1] = rest;
-                unsigned aligned = newPos & 0xffffff00u;
-                FUN_008dbc20((char*)this + 4, 0, &aligned, next, &pair[0], aligned);
+            ++it;
+        } while (it != ((Table*)this)->mHoles.end());
+        if (best != ((Table*)this)->mHoles.end()) {
+            const long pos = best->mnPos;
+            const long restPos = best->mnPos + size;
+            const unsigned restSize = best->mnSize - size;
+            ((Table*)this)->mHoles.erase(best++);
+            if (restSize != 0) {
+                const Hole rest(restPos, restSize);
+                Tag tag;
+                tag.b = false;
+                Iter inserted;
+                ((InsertFn)FUN_008dbc20)(&((Table*)this)->mHoles, &inserted, best.mpNode, &rest, tag);
             }
             return (HoleNode*)pos;
         }
     }
-    int old = mExtent;
+    const int old = mExtent;
     mExtent = old + size;
     return (HoleNode*)old;
 }
 
+struct HoleRec_c000 {
+    long mnPosition;
+    unsigned int mnSize;
+    HoleRec_c000(long p, unsigned int s) : mnPosition(p), mnSize(s) {}
+};
+struct HoleIter_c000 {
+    HoleNode* mpNode;
+    HoleIter_c000() {}
+    explicit HoleIter_c000(HoleNode* p) : mpNode(p) {}
+    HoleIter_c000& operator++() { mpNode = (HoleNode*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    HoleIter_c000 operator++(int) { HoleIter_c000 t(*this); mpNode = (HoleNode*)RBTreeIncrement((RBNode*)mpNode); return t; }
+    HoleIter_c000& operator--() { mpNode = (HoleNode*)RBTreeDecrement(mpNode); return *this; }
+    bool operator==(const HoleIter_c000& o) const { return mpNode == o.mpNode; }
+    bool operator!=(const HoleIter_c000& o) const { return mpNode != o.mpNode; }
+    HoleNode* operator->() const { return mpNode; }
+};
+struct HoleTag_c000 {};
+struct HoleTree_c000 {
+    char mCompare;
+    HoleNode* mpRight;
+    HoleNode* mpLeft;
+    HoleNode* mpParent;
+    char mColor;
+    int mnSize;
+    int mAlloc;
+
+    HoleIter_c000 begin() { return HoleIter_c000(mpLeft); }
+    HoleIter_c000 end() { return HoleIter_c000((HoleNode*)&mpRight); }
+    HoleIter_c000 lower_bound(const HoleRec_c000& k) {
+        HoleNode* pResult = (HoleNode*)&mpRight;
+        HoleNode* pCurrent = mpParent;
+        while (pCurrent) {
+            if (!((long)pCurrent->mnPos < k.mnPosition)) {
+                pResult = pCurrent;
+                pCurrent = pCurrent->mpRight;
+            } else {
+                pCurrent = pCurrent->mpLeft;
+            }
+        }
+        return HoleIter_c000(pResult);
+    }
+    HoleIter_c000 erase(HoleIter_c000 it) {
+        --mnSize;
+        HoleIter_c000 i(it);
+        ++i;
+        RBTreeErase(it.mpNode, &mpRight);
+        operator delete[](it.mpNode);
+        return i;
+    }
+    __declspec(noalias) HoleIter_c000 FUN_008dbc20(HoleIter_c000 pos, const HoleRec_c000& val, HoleTag_c000);
+};
+struct HoleTableView_c000 {
+    long mExtent;
+    HoleTree_c000 mHoles;
+};
+
 // @ 0x008dc000
 void HoleSet_s008d_aff0::Release(unsigned pos, int size)
 {
-    HoleNode* anchor = (HoleNode*)((char*)this + 8);
-    HoleNode* p = mTreeRoot;
-    HoleNode* slot = anchor;
-    while (p != 0) {
-        if ((int)p->mnPos < (int)pos) {
-            p = p->mpLeft;
-        } else {
-            slot = p;
-            p = p->mpRight;
+    HoleTableView_c000* self = (HoleTableView_c000*)this;
+    HoleRec_c000 hole((long)pos, (unsigned int)size);
+    HoleIter_c000 it = self->mHoles.lower_bound(hole);
+    if (it != self->mHoles.begin()) {
+        HoleIter_c000 prev(it);
+        --prev;
+        if ((long)(prev->mnPos + prev->mnSize) == hole.mnPosition) {
+            hole.mnSize += prev->mnSize;
+            hole.mnPosition = (long)prev->mnPos;
+            self->mHoles.erase(prev);
         }
     }
-    unsigned base = pos;
-    int sz = size;
-    if (slot != mRoot) {
-        HoleNode* prev = (HoleNode*)RBTreeDecrement(slot);
-        unsigned pp = prev->mnPos;
-        unsigned ps = prev->mnSize;
-        if (pp + ps == pos) {
-            --mnSize;
-            sz = ps + size;
-            base = pp;
-            RBTreeIncrement((RBNode*)prev);
-            RBTreeErase(prev, (char*)this + 8);
-            operator delete[](prev);
+    if (it != self->mHoles.end()) {
+        if (hole.mnPosition + hole.mnSize == it->mnPos) {
+            hole.mnSize += it->mnSize;
+            self->mHoles.erase(it++);
         }
-    }
-    if (slot == anchor) {
-        if (pos + size == (unsigned)mExtent) {
-            mExtent -= size;
+    } else {
+        if ((long)pos + size == self->mExtent) {
+            self->mExtent -= size;
             return;
         }
-    } else if (base + sz == slot->mnPos) {
-        sz += slot->mnSize;
-        HoleNode* next = (HoleNode*)RBTreeIncrement((RBNode*)slot);
-        --mnSize;
-        RBTreeIncrement((RBNode*)slot);
-        RBTreeErase(slot, (char*)this + 8);
-        operator delete[](slot);
-        slot = next;
     }
-    unsigned pair[2];
-    pair[0] = base;
-    pair[1] = (unsigned)sz;
-    unsigned aligned = pos & 0xffffff00u;
-    FUN_008dbc20((char*)this + 4, 0, &aligned, slot, &pair[0], aligned);
+    self->mHoles.FUN_008dbc20(it, hole, HoleTag_c000());
 }
 
 // @ 0x008dc120
@@ -3123,7 +3600,7 @@ struct HoleTreeView_c1a0 {
 };
 
 // @ 0x008dc1a0
-bool HoleSet_s008d_c1a0::Insert(int pos, int size)
+__declspec(noinline) bool HoleSet_s008d_c1a0::Insert(int pos, int size)
 {
     if (size == 0)
         return true;
@@ -3163,32 +3640,39 @@ bool HoleSet_s008d_c1a0::Insert(int pos, int size)
     return true;
 }
 
+struct C_008dc1a0_s008dc2b0 { int FUN_008dc1a0(unsigned int, unsigned int); };
 // @ 0x008dc2b0
 bool PFIndexModifiable_s008d_c1a0::ReserveRange(HoleSet_s008d_c1a0* holes, unsigned pos, unsigned end)
 {
-    char** pBucket = mpBucketArray;
-    char* node = *pBucket;
-    if (node == 0) {
-        ++pBucket;
-        while (*pBucket == 0)
-            ++pBucket;
-        node = *pBucket;
+    int t1013, t1014, t1015, t1017;
+    int t1003 = (int)this;
+    int t1004 = *(int*)&mpBucketArray;
+    int t1006 = *(int*)t1004;
+    if (t1006 == 0) {
+        t1004 = t1004 + 4;
+        if (*(int*)t1004 == t1006) {
+            do {
+                t1004 = t1004 + 4;
+            } while (*(int*)t1004 == 0);
+        }
+        t1006 = *(volatile int*)t1004;
     }
-    char* last = mpBucketArray[mnBucketCount];
-    while (node != last) {
-        unsigned holeSize = *(unsigned*)(node + 0x10);
-        if (holeSize != 0) {
-            unsigned holePos = *(unsigned*)(node + 0xc);
-            if (holePos < pos || end <= holePos || end - holePos < holeSize)
+    int t1009 = t1004;
+    int t1010 = mnBucketCount;
+    if (t1006 != *(int*)((char*)(*(volatile int*)&mpBucketArray) + t1010*4)) {
+        do {
+            int t1012 = *(int*)((char*)t1006 + 16);
+            if (t1012 != 0 && (t1013 = (int)(*(int*)((char*)t1006 + 12)), ((((unsigned int)t1013 < (unsigned int)pos || (unsigned int)t1013 >= end) || (t1014 = (int)end, t1015 = (int)(t1014 - t1013), (unsigned int)t1012 > t1015)) || (t1017 = (int)((C_008dc1a0_s008dc2b0*)(int)holes)->FUN_008dc1a0(t1013, t1012), (unsigned char)t1017 == (unsigned char)0)))) {
                 return false;
-            if (!holes->Insert((int)holePos, (int)holeSize))
-                return false;
-        }
-        node = *(char**)(node + 0x1c);
-        while (node == 0) {
-            ++pBucket;
-            node = *pBucket;
-        }
+            }
+            t1006 = *(int*)((char*)t1006 + 28);
+            if (t1006 == 0) {
+                do {
+                    t1006 = *(int*)((char*)t1009 + 4);
+                    t1009 = t1009 + 4;
+                } while (t1006 == 0);
+            }
+        } while (t1006 != *(int*)((char*)(*(int*)&mpBucketArray) + mnBucketCount*4));
     }
     return true;
 }
@@ -3211,40 +3695,35 @@ unsigned PFRecordReadIstream::GetAccessFlags()
 // @ 0x008dc3f0
 char PFRecordRead::ReadSpan(void* dst, unsigned pos, unsigned len)
 {
-    unsigned bufPos = *(unsigned*)(raw + 0x28);
-    if (bufPos <= pos && pos < bufPos + 0x200) {
-        unsigned avail = 0x200 - (pos - bufPos);
-        char* src = (char*)*(void**)(raw + 0x24) + (pos - bufPos);
-        if (len <= avail) {
-            memcpy_pf(dst, src, len);
+    unsigned cached = *(unsigned*)(raw + 0x28);
+    if (cached <= pos && pos < cached + 0x200) {
+        unsigned offset = pos - cached;
+        unsigned size = 0x200 - offset;
+        if (len <= size) {
+            memcpy_pf(dst, (char*)*(void**)(raw + 0x24) + offset, len);
             return 1;
         }
-        memcpy_pf(dst, src, avail);
-        dst = (char*)dst + avail;
-        pos += avail;
-        len -= avail;
+        memcpy_pf(dst, (char*)*(void**)(raw + 0x24) + offset, size);
+        dst = (char*)dst + size;
+        pos += size;
+        len -= size;
     }
-    if (len < 0x200 && pos + len < *(unsigned*)(raw + 0x64)) {
+    if (len < 0x200 && pos + len < mDataSize) {
         *(unsigned*)(raw + 0x28) = 0xffffffff;
-        if (*(void**)(raw + 0x24) == 0) {
-            IAllocator* alloc = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->GetAllocator();
-            *(void**)(raw + 0x24) = alloc->Alloc(0x200, "Resource/PFReadBuffer", 0);
-        }
+        if (*(void**)(raw + 0x24) == 0)
+            *(void**)(raw + 0x24) = mpParent->GetAllocator()->Alloc(0x200, "Resource/PFReadBuffer", 0);
         if (*(void**)(raw + 0x24) != 0) {
-            unsigned n = 0x200;
-            if (*(unsigned*)(raw + 0x64) < pos + 0x200)
-                n = *(unsigned*)(raw + 0x64) - pos;
-            if (((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->ReadFileSpan(
-                    *(void**)(raw + 0x24), *(unsigned*)(raw + 0x50) + pos, (int)n)) {
-                *(unsigned*)(raw + 0x28) = pos;
-                memcpy_pf(dst, *(void**)(raw + 0x24), len);
-                return 1;
-            }
-            return 0;
+            unsigned count = 0x200;
+            if (mDataSize < pos + 0x200)
+                count = mDataSize - pos;
+            if (!((EA::ResourceMan::DatabasePackedFile*)mpParent)->ReadFileSpan(*(void**)(raw + 0x24), mLocation + pos, (int)count))
+                return 0;
+            *(unsigned*)(raw + 0x28) = pos;
+            memcpy_pf(dst, *(void**)(raw + 0x24), len);
+            return 1;
         }
     }
-    return ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->ReadFileSpan(
-               dst, *(unsigned*)(raw + 0x50) + pos, (int)len) ? 1 : 0;
+    return ((EA::ResourceMan::DatabasePackedFile*)mpParent)->ReadFileSpan(dst, mLocation + pos, (int)len);
 }
 
 // @ 0x008dc510
@@ -3264,7 +3743,7 @@ void PFRecordRead::EnsureLoaded()
         }
     } else {
         void* data = mpParent->mpAllocator->Alloc(mDataSize, "Resource/RecordData", 0);
-        if (data == 0 || !mpParent->ReadFileSpan(data, mLocation, mDataSize)) {
+        if (data == 0 || !reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(mpParent)->ReadFileSpan(data, mLocation, mDataSize)) {
             mState68 = 0;
             return;
         }
@@ -3275,32 +3754,69 @@ void PFRecordRead::EnsureLoaded()
 }
 
 // @ 0x008dc5e0
-void* PFRecordRead::GetBuffer()
+EA::IO::SharedPointer * EA::ResourceMan::PFRecordRead::GetBuffer()
 {
-    EnsureLoaded();
-    unsigned char flags = mState68;
+    ((::PFRecordRead*)this)->EnsureLoaded();
+    unsigned char flags = mStreamFlags;
     _ReadWriteBarrier();
     if (flags == 3)
-        return mpBuffer30;
+        return mStreamMemory.mpSharedPointer;
     return 0;
 }
 
+struct il2c_vc0_s008dc600 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int);
+};
+struct il2c_vc1_s008dc600 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19(int, int, int, int);
+};
+struct il2c_vc2_s008dc600 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int);
+};
 // @ 0x008dc600
 char PFRecordWrite::OpenTempFile()
 {
-    wchar_t name[20];
-    const wchar_t* fmt = L"Record_%08x_%08x";
-    memcpy_pf(name, fmt, sizeof(L"Record_%08x_%08x"));
-    Sprintf16(name, fmt, *(unsigned*)(raw + 0x10), *(unsigned*)(raw + 0xc));
-    wchar_t path[260];
-    if (!CreateTempFile(path, 0, name, 0))
-        return 0;
-    FileStream_s008d_c1a0* fs = (FileStream_s008d_c1a0*)(raw + 0x48);
-    fs->GetPath(path, 0x104);
-    if (!fs->Open(3, 4, 1, 0))
-        return 0;
-    fs->f08(0);
-    return 1;
+    int v_l1076[9];
+    int t1003, t1004, t1005, t1006, t1007, t1008, t1009, t1010, t1011, t1012, t1013, t1014, t1015, t1016, t1017, t1018, t1020, t1021;
+    int v_l1040[130];
+    int v_l520[130];
+    *(unsigned short*)&v_l1076[0] = (unsigned short)(82);
+    *(unsigned short*)((char*)&v_l1076 + 2) = (unsigned short)(101);
+    (*(unsigned short*)&v_l1076[1]) = (unsigned short)(99);
+    (*(unsigned short*)((char*)&v_l1076[0] + 6)) = (unsigned short)(111);
+    (*(unsigned short*)&v_l1076[2]) = (unsigned short)(114);
+    (*(unsigned short*)((char*)&v_l1076[0] + 10)) = (unsigned short)(100);
+    (*(unsigned short*)&v_l1076[3]) = (unsigned short)(95);
+    (*(unsigned short*)((char*)&v_l1076[0] + 14)) = (unsigned short)(37);
+    (*(unsigned short*)&v_l1076[4]) = (unsigned short)(48);
+    (*(unsigned short*)((char*)&v_l1076[0] + 18)) = (unsigned short)(56);
+    (*(unsigned short*)&v_l1076[5]) = (unsigned short)(120);
+    (*(unsigned short*)((char*)&v_l1076[0] + 22)) = (unsigned short)(95);
+    (*(unsigned short*)&v_l1076[6]) = (unsigned short)(37);
+    (*(unsigned short*)((char*)&v_l1076[0] + 26)) = (unsigned short)(48);
+    (*(unsigned short*)&v_l1076[7]) = (unsigned short)(56);
+    (*(unsigned short*)((char*)&v_l1076[0] + 30)) = (unsigned short)(120);
+    (*(unsigned short*)&v_l1076[8]) = (unsigned short)(95);
+    (*(unsigned short*)((char*)&v_l1076[0] + 34)) = (unsigned short)(0);
+    Sprintf16((wchar_t*)&v_l1040, (const wchar_t*)&v_l1076, (unsigned int)*(int*)((char*)this + 16), (unsigned int)*(int*)((char*)this + 12));
+    if ((unsigned char)(int)CreateTempFileW((wchar_t *)((unsigned int)&v_l520), (wchar_t const *)0, (wchar_t const *)((unsigned int)&v_l1040), (wchar_t const *)0) != 0) {
+        int t1035 = (int)this + 72;
+        ((il2c_vc0_s008dc600*)t1035)->s15(((int)&v_l520));
+        if ((unsigned char)((int)((il2c_vc1_s008dc600*)t1035)->s19(3, 4, 1, 0)) != (unsigned char)0) {
+            ((il2c_vc2_s008dc600*)t1035)->s8(0);
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x008dc740
@@ -3378,7 +3894,7 @@ char PFRecordWrite::WriteRecordToParent(void* data, unsigned size)
                         chunk = size - done;
                     ok = (unsigned)fs->f12(buf, chunk) == chunk;
                     if (ok) {
-                        ok = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->WriteFileSpan(buf, position, chunk);
+                        ok = ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan(buf, position, chunk);
                         done += chunk;
                         position += chunk;
                     }
@@ -3393,8 +3909,17 @@ char PFRecordWrite::WriteRecordToParent(void* data, unsigned size)
             unsigned n = size;
             if (n > available)
                 n = available;
-            ok = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->WriteFileSpan((void*)((::MemoryStream_s0093_ba70*)ms)->GetData(), (unsigned)data, (int)n);
+            ok = ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan((void*)((::EA::IO::MemoryStream*)ms)->GetData(), (unsigned)data, (int)n);
         }
     }
     return ok;
 }
+
+// @ 0x0120e940 __unwindfunclet$?CreateRecordWrite@DatabasePackedFileV2@@QAEPAVPFRecordWriteV2@@HI_KABVKey@ResourceMan@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bbe80)
+
+// @ 0x0120e970 __unwindfunclet$?CreateRecordRead@DatabasePackedFileV2@@QAEPAVPFRecordReadV2@@HABVPFRecordRead@ResourceMan@EA@@ABVKey@45@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bbfa0)
+
+// @ 0x0120e9a0 __unwindfunclet$?CreateIndex@DatabasePackedFileV2@@UAEPAVPFIndex@ResourceMan@EA@@H@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bc130)

@@ -1,0 +1,1 @@
+../src/game/UTFSpore_Win32/_at_00917600.cpp  ?LerpColor@@YAIIIM@Z  00917600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

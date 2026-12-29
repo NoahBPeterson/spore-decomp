@@ -54,22 +54,15 @@ void*   AllocGlyphPointMemory(...);
 int     setjmp3(...);
 void    longjmp(...);
 int     _setjmp(...);
-void    FFT1HintClass_releaseMem(...);
-void    Delete_FFT1HintClass(...);
 void*   tsi_T1GetGlyphByIndex(...);
-void*   tsi_T2GetGlyphByIndex(...);
 void*   tsi_PFRGetGlyphByIndex(...);
 extern "C" void*   New_EmptyGlyph(...);
-void*   BuildGlyphT2KS(...);
 void*   New_kernSubTable(...);
 void*   New_kernSubTable0Data(...);
 void    Delete_kernClass(...);
 void    Delete_cmapClass(...);
 void    Delete_sfnt_OffsetTable(...);
 void    Delete_T2KTTClass(...);
-int32   FUN_008cd260(...);
-int32   FUN_008cd350(...);
-uint16  FUN_008cd4b0(...);
 void*   New_sfnt_OffsetTable(...);
 void*   New_locaClass(...);
 void*   New_hmtxEmptyClass(...);
@@ -93,23 +86,26 @@ void*   ff_malloc(...);
 void    ff_free(...);
 void*   ff_realloc(...);
 int     FF_SetStyleCallbacks(...);
-int     CacheKeyTables_sfntClass(...);
 void*   tsi_NewT1Class(...);
 void*   GetEntireStreamIntoMemory(...);
 void*   New_T1kernSubTable(...);
-void*   tsi_NewPFRClass(...);
 void*   FUN_008bf290(...);
 void*   FUN_008bf270(...);
 uint16  GetUPEM(...);
-int32   FUN_008cef90(...);
 extern "C" void    FF_GetAW_T1Class(...);
 uint16  Get_Cached_AW(...);
 uint16  FF_GetUPEM(...);
 void*   FUN_008cb790(...);
 }
+// Defined with C++ linkage in the file that owns each one.
+struct FFT1HintClass; struct CFFClass_s008bb550; struct GlyphClass_s008bb550;
+struct T2KSFont; struct GlyphClass; struct InputStream; struct PFRClass;
+void FFT1HintClass_releaseMem(FFT1HintClass* h);                                    // fft1hint.cpp
+void Delete_FFT1HintClass(FFT1HintClass* h);                                        // fft1hint.cpp
+GlyphClass_s008bb550* tsi_T2GetGlyphByIndex(CFFClass_s008bb550* t, uint16 idx, uint16* aw, uint16* lsb); // t1.cpp
+GlyphClass* BuildGlyphT2KS(T2KSFont* font, GlyphClass* g, int glyphIndex, uint16* aw, int16* upem, int a6, int depth); // t2kstrk1.cpp
+PFRClass* tsi_NewPFRClass(tsiMemObject* mem, InputStream* in, int fontIndex);      // pfrread.cpp
 // __fastcall here matters: the argument registers are part of the byte pattern at each call site.
-extern "C" uint16  __fastcall cmap_char_index(uint32 code, void* cmap);                 // 0x008cfcb0
-extern "C" uint32  __fastcall cmap2_char_index(uint32 unused, void* cmap, uint32 code); // 0x008cfb70
 extern "C" int     __fastcall FUN_008d1960(unsigned n);                                 // 0x008d1960
 
 // @ 0x008cd610 -- kept at global scope so its mangled symbol matches the retail name.
@@ -390,118 +386,40 @@ void FUN_008cd0f0(u8* p)
     tsi_DeAllocMem(*(void**)p, p);
 }
 
+// The scale (pixels * 64) / upem as a reduced fraction.
+struct ScaleRecord {           // size 0x14
+    int16 numer;               // +0x00
+    int16 shift;               // +0x02  trailing zero bits of denom
+    i32   denom;               // +0x04
+    i32   half;                // +0x08  denom / 2, for rounding
+    i32   ratio;               // +0x0c  numer / denom, 16.16
+    int16 method;              // +0x10  0: denom is a power of two, 1: it is not, 2: numer needs more than 16 bits
+};
+
 // @ 0x008cd1b0
 void setT2KScaleFactors(i32 a, i32 b, u8* out)
 {
-    i32 esi = a << 6;
-    i32 ebx = b;
-    while (((esi | ebx) & 1) == 0) { esi >>= 1; ebx >>= 1; }
+    ScaleRecord* rec = (ScaleRecord*)out;
+    i32 numer = a << 6;
+    i32 denom = b;
+    while (((numer | denom) & 1) == 0) { numer >>= 1; denom >>= 1; }
 
-    i32 ebp = ebx >> 1;
-    *(u16*)(out + 0x10) = 2;
-    *(i32*)(out + 0x0c) = util_FixDiv(esi, ebx);
+    i32 half = denom >> 1;
+    rec->method = 2;
+    rec->ratio = util_FixDiv(numer, denom);
 
-    if ((u32)(esi + 0x7fff) <= 0xfffe) {
-        i32 sh = 0;
-        *(u16*)(out + 0x00) = (u16)esi;
-        while (((ebx >> sh) & 1) == 0) { ++sh; }
-        if ((ebx >> sh) == 1) {
-            *(i32*)(out + 4) = ebx;
-            *(i32*)(out + 8) = ebp;
-            *(u16*)(out + 0x10) = 0;
-            *(u16*)(out + 2) = (u16)sh;
-        } else {
-            *(u16*)(out + 0x10) = 1;
-            *(u16*)(out + 2) = (u16)sh;
-            *(i32*)(out + 4) = ebx;
-            *(i32*)(out + 8) = ebp;
-        }
+    if (numer < 32768 && numer > -32768) {
+        int16 shift = 0;
+        rec->numer = (int16)numer;
+        while (((denom >> shift) & 1) == 0) { ++shift; }
+        if ((denom >> shift) == 1)
+            rec->method = 0;
+        else
+            rec->method = 1;
+        rec->shift = shift;
+        rec->denom = denom;
+        rec->half = half;
     }
-}
-
-// @ 0x008cd260
-extern "C" i32 FUN_008cd260(u8* ctx, u32 code)
-{
-    i32 base = *(i32*)(*(i32*)(*(i32*)(ctx + 0xc) + (s16)*(u16*)(ctx + 0x18) * 4) + 4) + 6
-               + *(i32*)(ctx + 0x10);
-    u32 hi = (code >> 8) & 0xff;
-    u8* pb = (u8*)(base + 0x200 + (i32)(hi * 0x100) / 8);
-    u32 lo = (code & 0xff) >> 3;
-    i32 sum = 0;
-    if (pb[lo] & (u8)(1 << (code & 7))) {
-        i32 k = (i32)lo;
-        while (k != 0) {
-            u8 v = *pb++;
-            sum += (v & 1) + ((v >> 4) & 1) + ((0xe994 >> (v & 0xe)) & 3)
-                 + ((0xe994 >> ((v >> 4) & 0xe)) & 3);
-            --k;
-        }
-        u8 v = *pb;
-        i32 cnt = (i32)(code & 7) + 1;
-        do { sum += (v & 1); v >>= 1; } while (--cnt);
-        u32 pair = ((u32)*(u8*)(base + hi * 2) << 8) | *(u8*)(base + hi * 2 + 1);
-        return sum + (i32)(pair & 0xffff);
-    }
-    return 0;
-}
-
-// @ 0x008cd350
-extern "C" i32 FUN_008cd350(u8* ctx, u32 want)
-{
-    u8* pb = (u8*)(*(i32*)(*(i32*)(*(i32*)(ctx + 0xc) + (s16)*(u16*)(ctx + 0x18) * 4) + 4) + 6
-                   + *(i32*)(ctx + 0x10));
-    u32 hdr = ((u32)pb[0] << 8) | pb[1];
-    u8* p = pb + 8;
-    if (hdr > 0xe) {
-        u32 lo = 0;
-        u32 hi = (hdr - 2) & 0xffff;
-        do {
-            u32 mid = ((i32)(hi + lo) >> 1) & 0xfffe;
-            u32 v = ((u32)p[mid] << 8) | p[mid + 1];
-            if ((u16)want > (u16)v) lo = (mid + 2) & 0xffff;
-            else                   hi = mid;
-        } while ((i32)(hi - lo) > 0xc);
-        p += lo;
-    }
-    u8* seg;
-    do {
-        seg = p;
-        p += 2;
-    } while ((u16)want > (u16)(((u32)seg[0] << 8) | seg[1]));
-
-    u32 off = hdr & 0xffff;
-    u32 v1 = ((u32)p[off] << 8) | p[off + 1];
-    if ((u16)want < (u16)v1) return 0;
-    u32 delta = ((u32)p[off * 2] << 8) | p[off * 2 + 1];
-    u8* ro = p + off * 3;
-    u32 dt = ((u32)ro[0] << 8) | ro[1];
-    i32 res;
-    if (dt == 0) {
-        res = (i32)(u16)(delta + (u32)want);
-    } else {
-        u32 idx = (u32)(u16)((u16)want - (u16)v1) * 2 + dt + (u32)ro;
-        if (idx >= (u32)(*(i32*)(ctx + 0x14) + *(i32*)(ctx + 0x10))) return 0;
-        u8* q = (u8*)idx;
-        res = (i32)(u16)((u16)(((u32)q[0] << 8) | q[1]) + (u16)delta);
-    }
-    if (*(i32*)(ctx + 8) <= res) return 0;
-    return res;
-}
-
-// @ 0x008cd4b0
-extern "C" u16 FUN_008cd4b0(u8* ctx, u16 want)
-{
-    u8* pb = (u8*)(*(i32*)(*(i32*)(*(i32*)(ctx + 0xc) + (s16)*(u16*)(ctx + 0x18) * 4) + 4) + 6
-                   + *(i32*)(ctx + 0x10));
-    u16 base = ((u16)pb[0] << 8) | pb[1];
-    u16 n = ((u16)pb[2] << 8) | pb[3];
-    u16 d = (u16)(want - base);
-    u16 r = 0;
-    if (d < n) {
-        u8* e = pb + 4 + (u32)d * 2;
-        r = ((u16)e[0] << 8) | e[1];
-    }
-    return r;
 }
 
 // @ 0x008cd520
@@ -793,7 +711,7 @@ extern "C" sfnt_OffsetTable* New_sfnt_OffsetTable(tsiMemObject* mem, InputStream
     return t;}
 
 // @ 0x008cd910
-void Delete_sfnt_OffsetTable(sfnt_OffsetTable* t)
+__declspec(noinline) void Delete_sfnt_OffsetTable(sfnt_OffsetTable* t)
 {
     if (t != NULL) {
         tsi_DeAllocMem(t->mem, t->table);
@@ -993,58 +911,54 @@ extern "C" slocClass* FF_New_slocClass(tsiMemObject* mem, InputStream* in)
     return s;
 }
 
+static __forceinline int ReadUnsignedByteSlow(InputStream* in)
+{
+    int error = in->ReadToRamFunc(in->nonRamID, in->tmp_ch, in->pos++, 1);
+    if (error < 0) {
+        tsi_Error(in->mem, 10024);
+        return 0;
+    }
+    return in->tmp_ch[0];
+}
+
+#define ReadUnsignedByteMacro2(stream) \
+    ((int)(((stream)->pos - (stream)->posZero + 1 > (stream)->cacheCount ? PrimeT2KInputStream(stream) : (void)0), \
+             (stream)->privateBase[(stream)->pos++ - (stream)->posZero]))
+
+#define ReadUnsignedByteMacro(stream) \
+    ((uint8)((stream)->privateBase != 0 \
+                 ? ((stream)->ReadToRamFunc != 0 ? ReadUnsignedByteMacro2(stream) \
+                                                 : (stream)->privateBase[(stream)->pos++]) \
+                 : ReadUnsignedByteSlow(stream)))
+
 // @ 0x008cdec0
 extern "C" int32 FF_SLOC_MapIndexToOffset(slocClass* s, InputStream* in, int32 index)
 {
     slocRecord* rec = s->records;
-    uint16 a = 0, c = 0;
     uint8 b;
-    int32 lo, hi, mid;
+    int32 mid = 0, lo, hi;
+    uint16 a, c;
 
     Seek_InputStream(in, s->f14 + index);
-    if (in->pos < in->f220) {
-        if (in->privateBase != NULL) {
-            if (in->ReadToRamFunc == NULL) {
-                b = in->privateBase[in->pos];
-                in->pos++;
-            } else {
-                if ((in->pos - in->posZero) + 1 > in->cacheCount) PrimeT2KInputStream(in);
-                b = in->privateBase[in->pos - in->posZero];
-                in->pos++;
-            }
-        } else {
-            uint8* p = in->tmp_ch;
-            in->pos++;
-            if (in->ReadToRamFunc(in->nonRamID, p, in->pos - 1, 1) < 0) {
-                tsi_Error(in->mem, 0x2728);
-                b = 0;
-            } else {
-                b = *p;
-            }
-        }
-    } else {
-        b = 0xff;
-    }
+    b = in->pos >= in->f220 ? 0xff : ReadUnsignedByteMacro(in);
 
-    hi = (int32)s->count - 2;
     lo = 0;
-    mid = 0;
-    if (hi >= 0) {
-        do {
-            mid = (hi + lo + 1) >> 1;
-            a = rec[mid].first;
-            c = rec[mid + 1].first;
-            if (index < (int32)a) {
-                hi = mid - 1;
-            } else {
-                if (index < (int32)c) break;
-                if (index < (int32)a) hi = mid - 1;
-                else lo = mid + 1;
-            }
-        } while (lo <= hi);
+    c = 0;
+    a = 0;
+    hi = (int32)s->count - 2;
+    while (hi >= lo) {
+        mid = (lo + hi + 1) >> 1;
+        a = rec[mid].first;
+        c = rec[mid + 1].first;
+        if (index >= (int32)a && index < (int32)c)
+            break;
+        if (index < (int32)a)
+            hi = mid - 1;
+        else
+            lo = mid + 1;
     }
-    return ((index - (int32)a) * (int32)rec[mid].f2) / ((int32)(uint16)(c - 1) - (int32)a)
-           + rec[mid].offset - (int32)b;
+    c--;
+    return rec[mid].offset + (index - (int32)a) * (int32)rec[mid].f2 / ((int32)c - (int32)a) - (int32)b;
 }
 
 // Stand-in callers keep the TU-local helpers referenced so cl emits them.
@@ -1115,16 +1029,6 @@ static __inline int ReadUnsignedByteSlow(InputStream2* in)
     }
     return in->tmp_ch[0];
 }
-
-#define ReadUnsignedByteMacro2(stream) \
-    ((int)(((stream)->pos - (stream)->posZero + 1 > (stream)->cacheCount ? PrimeT2KInputStream(stream) : (void)0), \
-             (stream)->privateBase[(stream)->pos++ - (stream)->posZero]))
-
-#define ReadUnsignedByteMacro(stream) \
-    ((uint8)((stream)->privateBase != 0 \
-                 ? ((stream)->ReadToRamFunc != 0 ? ReadUnsignedByteMacro2(stream) \
-                                                 : (stream)->privateBase[(stream)->pos++]) \
-                 : ReadUnsignedByteSlow(stream)))
 
 #define ARG_1_AND_2_ARE_WORDS 0x0001
 #define WE_HAVE_A_SCALE 0x0008
@@ -1359,26 +1263,25 @@ struct TTFont {
     tsiMemObject* mpMem;     // +0xe8
 };
 
+static TTSfntRecord* FindNameRecord(TTSfntTable* table)
+{
+    for (int i = 0; i < table->numTables; ++i)
+        if (table->records[i].tag == TT_TAG_name)
+            return &table->records[i];
+    return 0;
+}
+
 // @ 0x008CEC20
 void GetTTNameProperty(TTFont* font, int16 languageID, int16 nameID, char** outAscii, char** outUnicode)
 {
     int16 platformID = (int16)font->mPlatformID;
     int16 encodingID = (int16)font->mEncodingID;
     int32 fileID = font->mFileID;
-    TTSfntTable* sfnt = font->mpSfnt;
-    int32 index;
 
     *outAscii = 0;
     *outUnicode = 0;
 
-    int32 tableCount = sfnt->numTables;
-    for (index = 0; index < tableCount; ++index) {
-        if (sfnt->records[index].tag == TT_TAG_name)
-            break;
-    }
-    if (index >= tableCount)
-        return;
-    TTSfntRecord* rec = &sfnt->records[index];
+    TTSfntRecord* rec = FindNameRecord(font->mpSfnt);
     if (rec == 0)
         return;
 
@@ -1390,44 +1293,48 @@ void GetTTNameProperty(TTFont* font, int16 languageID, int16 nameID, char** outA
     uint16 stringOffset = (uint16)ReadInt16(in);
 
     uint32 recordPos;
-    int32 r;
-    for (r = 0; r < nameCount; ++r) {
+    bool found = false;
+    for (int32 r = 0; r < nameCount; ++r) {
         recordPos = Tell_InputStream(in);
         if (ReadInt16(in) == platformID && ReadInt16(in) == encodingID && ReadInt16(in) == languageID &&
-            ReadInt16(in) == nameID)
+            ReadInt16(in) == nameID) {
+            found = true;
             break;
+        }
         Seek_InputStream(in, recordPos + 0xc);
     }
-    if (r == nameCount) {
+    if (!found) {
         Delete_InputStream(in, 0);
         return;
     }
 
     uint16 nameLength = (uint16)ReadInt16(in);
-    uint16 nameOffset = (uint16)ReadInt16(in);
-    Seek_InputStream(in, stringOffset + nameOffset);
-    uint8* buffer = (uint8*)tsi_AllocMem(font->mpMem, nameLength + 2);
+    int32 nameOffset = (uint16)ReadInt16(in) + stringOffset;
+    Seek_InputStream(in, nameOffset);
+    int32 size = nameLength;
+    uint8* buffer = (uint8*)tsi_AllocMem(font->mpMem, size + 2);
 
     if ((nameLength & 1) == 0) {
-        int32 n = nameLength > 10 ? 10 : (int32)nameLength;
+        int32 n = size > 10 ? 10 : size;
         while (n > 0) {
             --n;
-            if (ReadUnsignedByteMacro(in) == 0) {
+            uint8 c = ReadUnsignedByteMacro(in);
+            if (!c) {
                 namedShort = 1;
                 break;
             }
         }
-        Seek_InputStream(in, stringOffset + nameOffset);
+        Seek_InputStream(in, nameOffset);
     }
 
     int32 len;
     if (namedShort) {
         *outUnicode = (char*)buffer;
         len = 0;
-        if (nameLength > 0) {
-            int32 chars = (((int32)nameLength - 1) >> 1) + 1;
-            len = chars * 2;
+        if (size > 0) {
+            int32 chars = ((unsigned)size - 1) / 2 + 1;
             int16* p = (int16*)buffer;
+            len = chars * 2;
             do {
                 *p++ = ReadInt16(in);
             } while (--chars != 0);
@@ -1435,11 +1342,11 @@ void GetTTNameProperty(TTFont* font, int16 languageID, int16 nameID, char** outA
     } else {
         *outAscii = (char*)buffer;
         len = 0;
-        if (nameLength > 0) {
+        if (size > 0) {
             do {
                 buffer[len] = ReadUnsignedByteMacro(in);
                 ++len;
-            } while (len < (int32)nameLength);
+            } while (len < size);
         }
     }
     buffer[len] = 0;
@@ -2234,6 +2141,191 @@ static int CacheKeyTables_sfntClass(sfntClass* t, InputStream* in, int32 logical
 }
 
 // ---------------------------------------------------------------- cmap
+// The five sub-table lookups and their dispatcher. All are static: the compiler picks the argument registers of
+// functions local to the file, and retail's callers pass theirs that way.
+// f20 is the number of text bytes the code took: 2, or 1 for a one-byte code of a format 2 table.
+
+// @ 0x008cd350
+// Format 4: segments with a delta. A binary search narrows the end codes down to a few, a linear one finds the
+// segment; startCode, idDelta and idRangeOffset follow at steps of segCountX2.
+static uint16 FUN_008cd350(CMap2* cmap, uint16 code)
+{
+    uint8* p = cmap->data + cmap->table[cmap->selected]->offset + 6;
+    uint16 segCountX2 = *p++;
+    segCountX2 <<= 8;
+    segCountX2 |= *p;
+    p += 7;                  // past searchRange, entrySelector and rangeShift, to endCode[]
+    if (segCountX2 > 14) {
+        uint16 lo = 0;
+        uint16 hi = segCountX2 - 2;
+        do {
+            uint16 mid = ((lo + hi) >> 1) & 0xfffe;
+            uint16 end = p[mid];
+            end <<= 8;
+            end |= p[mid + 1];
+            if (code > end) lo = mid + 2;
+            else            hi = mid;
+        } while (hi - lo > 12);
+        p += lo;
+    }
+    uint16 endCode;
+    do {
+        endCode = *p++;
+        endCode <<= 8;
+        endCode |= *p++;
+    } while (code > endCode);
+    p += segCountX2;         // the pad word after endCode[] makes up for the step past the match
+    uint16 startCode = p[0];
+    startCode <<= 8;
+    startCode |= p[1];
+    uint16 glyph = 0;
+    if (code >= startCode) {
+        uint16 index = code - startCode;
+        p += segCountX2;
+        uint16 idDelta = p[0];
+        idDelta <<= 8;
+        idDelta |= p[1];
+        p += segCountX2;
+        uint16 idRangeOffset = p[0];
+        idRangeOffset <<= 8;
+        idRangeOffset |= p[1];
+        if (idRangeOffset == 0) {
+            glyph = idDelta + code;
+        } else {
+            p += idRangeOffset;
+            p += index;      // two bytes per glyph index
+            p += index;
+            if (p >= cmap->data + cmap->length) return 0;
+            glyph = p[0];
+            glyph <<= 8;
+            glyph |= p[1];
+            glyph += idDelta;
+        }
+    }
+    if (glyph >= cmap->numGlyphs) return 0;
+    return glyph;
+}
+
+// @ 0x008cd4b0
+// Format 6 (trimmed table): first code, entry count, then one big-endian glyph index per code.
+static uint16 FUN_008cd4b0(CMap2* cmap, uint16 code)
+{
+    uint8* p = cmap->data + cmap->table[cmap->selected]->offset + 6;
+    uint16 first = *p++;
+    first <<= 8;
+    first |= *p++;
+    code -= first;
+    uint16 count = *p++;
+    count <<= 8;
+    count |= *p++;
+    uint16 glyph = 0;
+    if (code < count) {
+        p += code * 2;
+        glyph = p[0];
+        glyph <<= 8;
+        glyph |= p[1];
+    }
+    return glyph;
+}
+
+// @ 0x008cd260
+// Format 9999: a first-glyph index per high byte, then a 256-bit presence map per high byte. The glyph is the
+// first index plus the number of codes present before this one (0xe994 holds the bit counts of 0..7).
+static uint16 FUN_008cd260(CMap2* cmap, uint16 code)
+{
+    uint16 result = 0;
+    int32 hi = (uint8)(code >> 8);
+    uint8 lo = (uint8)code;
+    uint8* p = cmap->data + cmap->table[cmap->selected]->offset + 6;
+    uint16 glyph = p[hi * 2];
+    glyph <<= 8;
+    glyph |= p[hi * 2 + 1];
+    p += 0x200;              // the presence maps follow the 256 first-glyph indices
+    p += hi * 0x100 / 8;     // 32 bytes per high byte
+    int32 n = lo >> 3;
+    if (p[n] & (1 << (lo & 7))) {
+        int32 sum = 0;
+        for (int32 i = 0; i < n; ++i) {
+            uint8 v = *p++;
+            sum += (v & 1) + ((0xe994 >> (v & 0xe)) & 3);
+            v >>= 4;
+            sum += (v & 1) + ((0xe994 >> (v & 0xe)) & 3);
+        }
+        uint8 v = *p;
+        for (int32 j = 0; j <= (lo & 7); ++j) {
+            sum += v & 1;
+            v >>= 1;
+        }
+        result = sum + glyph;
+    }
+    return result;
+}
+
+// Format 0: one byte per code. Inlined into the dispatcher.
+static inline uint16 GetFormat0GlyphIndex(CMap2* cmap, uint16 code)
+{
+    uint16 glyph = 0;
+    uint8* p = cmap->data + cmap->table[cmap->selected]->offset + 6;
+    if (code < 0x100) glyph = p[code];
+    return glyph;
+}
+
+// @ 0x008cfb70
+// Format 2 (mixed one and two byte codes): 256 offsets of sub-headers by high byte, then the sub-headers (firstCode,
+// entryCount, idDelta, idRangeOffset), then the glyph indices.
+static uint16 cmap2_char_index(CMap2* cmap, uint16 code)
+{
+    uint16 glyph = 0;
+    uint16 hi = code >> 8;
+    uint16 lo = code & 0xff;
+    uint8* keys = cmap->data + cmap->table[cmap->selected]->offset + 6;
+    uint8* p = keys;
+    p += hi;                 // two bytes per key
+    p += hi;
+    int16 key = p[0] * 0x100 + p[1];
+    uint8* subHeader = keys + 0x200 + key;
+    int16 firstCode = subHeader[0] * 0x100 + subHeader[1];
+    if (lo < firstCode) {
+        cmap->f20 = 2;
+        return 0;
+    }
+    if (*(uint16*)p == 0) {  // sub-header 0: a one-byte code
+        cmap->f20 = 1;
+        if (code > 0xff) return 0;
+        if (*(uint16*)(keys + lo * 2) != 0) return 0;
+    }
+    uint16 index = (uint8)(lo - subHeader[1]);
+    int16 entryCount = subHeader[2] * 0x100 + subHeader[3];
+    if (index < entryCount) {
+        cmap->f20 = 2;
+        p = subHeader + 6;
+        int16 idRangeOffset = p[0] * 0x100 + p[1];
+        p += idRangeOffset;
+        p += index;
+        p += index;
+        if (*(uint16*)p != 0) {
+            uint8* idDelta = subHeader + 4;
+            glyph = p[0] * 0x100 + p[1];
+            glyph += idDelta[0] * 0x100 + idDelta[1];
+        }
+    }
+    return glyph;
+}
+
+// @ 0x008cfcb0
+static uint16 cmap_char_index(CMap2* cmap, uint16 code)
+{
+    uint16 format = cmap->format;
+    uint16 glyph = 0;
+    cmap->f20 = 2;
+    if (format == 0)         glyph = GetFormat0GlyphIndex(cmap, code);
+    else if (format == 2)    glyph = cmap2_char_index(cmap, code);
+    else if (format == 4)    glyph = FUN_008cd350(cmap, code);
+    else if (format == 6)    glyph = FUN_008cd4b0(cmap, code);
+    else if (format == 9999) glyph = FUN_008cd260(cmap, code);
+    return glyph;
+}
+
 // @ 0x008cfd50
 static CMap2* New_cmapClass(tsiMemObject* mem, InputStream* in, uint16 platformID,
                             uint16 platformSpecificID)
@@ -2262,64 +2354,44 @@ static CMap2* New_cmapClass(tsiMemObject* mem, InputStream* in, uint16 platformI
     t->selected = 0;
     for (i = 0; i <= 4; i++) {
         for (j = 0; j < t->nTables; j++) {
+            uint8* p = t->data + t->table[j]->offset;
+            uint8 high = p[0];
+            uint8 low = p[1];
+            uint16 format = (uint16)((high << 8) | low);
             CMap2_SubTable* entry = t->table[j];
-            uint16 fmt = (uint16)((t->data[entry->offset] << 8)
-                                  | t->data[entry->offset + 1]);
             if (i == 0) {
-                if (fmt != 0 && fmt != 2 && fmt != 4 && fmt != 6 && fmt != 9999)
-                    continue;
-                bool platformMatch = entry->platformID == platformID;
-                bool encodingMatch = entry->encodingID == platformSpecificID;
-                if (platformMatch) {
-                    if (encodingMatch || platformSpecificID == 0xffff) {
+                if (format == 0 || format == 2 || format == 4 || format == 6 || format == 9999) {
+                    int platformMatch = entry->platformID == platformID;
+                    int encodingMatch = entry->encodingID == platformSpecificID;
+                    if ((platformMatch && encodingMatch) || (platformMatch && platformSpecificID == 0xffff)
+                        || (encodingMatch && platformID == 0xffff)) {
                         t->selected = (int16)j;
                         i = 999;
                         break;
                     }
-                } else if (encodingMatch && platformID == 0xffff) {
-                    t->selected = (int16)j;
-                    i = 999;
-                    break;
                 }
-            } else if (i == 1) {
-                if (fmt != 0) continue;
-                t->selected = 0;
-                i = 999;
-                break;
-            } else if (i == 2) {
-                if (fmt != 2) continue;
-                t->selected = 0;
-                i = 999;
-                break;
-            } else if (i == 3) {
-                if (fmt != 4) continue;
-                t->selected = 0;
-                i = 999;
-                break;
-            } else {
-                if (fmt != 6 && fmt != 9999) continue;
-                t->selected = 0;
+            } else if ((i == 1 && format == 0) || (i == 2 && format == 2) || (i == 3 && format == 4)
+                       || (i == 4 && (format == 6 || format == 9999))) {
+                t->selected = (int16)j;
                 i = 999;
                 break;
             }
         }
     }
-    i = t->selected;
-    t->format = (uint16)((t->data[t->table[i]->offset] << 8)
-                         | t->data[t->table[i]->offset + 1]);
-    t->platformID = t->table[i]->platformID;
-    t->encodingID = t->table[i]->encodingID;
+    {
+        uint8* p = t->data + t->table[t->selected]->offset;
+        t->format = (uint16)((p[0] << 8) | p[1]);
+    }
+    t->platformID = t->table[t->selected]->platformID;
+    t->encodingID = t->table[t->selected]->encodingID;
     if (t->format != 0 && t->format != 2 && t->format != 4 && t->format != 6
         && t->format != 9999) {
         tsi_Error(mem, 0x2725);
     }
-    uint16* charIndex = t->charIndex;
     for (c = '0'; c <= '9'; c++) {
-        uint16 index = cmap_char_index(c, t);
-        *charIndex = index;
-        if (index == 0)
-            *charIndex = 0xffff;
-        charIndex++;
+        t->charIndex[c - '0'] = cmap_char_index(t, c);
+        if (t->charIndex[c - '0'] == 0)
+            t->charIndex[c - '0'] = 0xffff;
     }
     return t;
 }
@@ -2344,7 +2416,6 @@ void ff_LoadCMAP(sfntClass* t)
 extern "C" uint16 tsi_T1CodeToGlyphIndex(T1Class* t, int16 code);    // 0x008b81a0
 extern "C" uint16 T2_CharCodeToGlyphIndex(CFFClass* t, uint16 code); // 0x008bdfe0
 extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, int16 key);            // 0x008b3400
-extern "C" uint16 __fastcall cmap_char_index(uint32 code, CMap2* cmap);          // 0x008cfcb0
 
 // @ 0x008d0b00
 uint16 GetSfntClassGlyphIndex(sfntClass* t, int32 code)
@@ -2357,7 +2428,7 @@ uint16 GetSfntClassGlyphIndex(sfntClass* t, int32 code)
         return tsi_PFRGetGlyphIndex(t->PFR, (int16)code);
     ff_LoadCMAP(t);
     if (t->cmap != NULL)
-        return cmap_char_index((uint32)code, t->cmap);
+        return cmap_char_index(t->cmap, (uint16)code);
     return 0;
 }
 
@@ -2417,7 +2488,6 @@ struct tsiMemObject;
 struct InputStream;
 struct GlyphClass;
 struct hmtxClass;
-struct CMap2;
 
 struct sfnt_DirectoryEntry {
     uint32 tag;           // +0x0
@@ -2647,7 +2717,6 @@ struct tsiMemObject;
 struct InputStream;
 struct GlyphClass;
 struct hmtxClass;
-struct CMap2;
 
 struct sfnt_DirectoryEntry {
     uint32 tag;           // +0x0
@@ -2856,19 +2925,6 @@ struct sfntClass {
     int32 numberOfLogicalFonts;           // +0xf4
 };
 
-// cmap sub-table object reached through sfntClass::cmap; the char-index dispatcher keeps the
-// currently probed format in +0x1a and a small state in +0x20.
-struct CMap2 {
-    uint32 pad00[3];      // 0x00..0x0b
-    uint32* f0c;          // +0x0c (array of sub-table records)
-    uint32 f10;           // +0x10 (offset into the loaded table)
-    uint32 pad14;         // +0x14
-    int16 f18;            // +0x18 (sub-table index)
-    uint16 f1a;           // +0x1a (format: 0/2/4/6/9999)
-    uint32 pad1c;         // +0x1c
-    uint16 f20;           // +0x20
-};
-
 struct Metrics {
     int32 flag;    // +0x00
     uint16 f04;    // +0x04
@@ -2907,95 +2963,81 @@ int32 GetNumGlyphs_sfntClass(sfntClass* t)
 GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outAW, uint16* outVAW)
 {
     GlyphClass* g;
-    sfnt_DirectoryEntry* de;
-    InputStream* in;
-    int32 m, lsb, aw, vlsb, vaw;
-    uint32 lo, hi;
+    int32 ppem = 0;
 
     *outAW = 0;
     *outVAW = 0;
 
     if (t->T1 != NULL) {
-        m = 0;
-        if (t->xPPEm != -1 && t->yPPEm != -1) {
-            m = t->xPPEm;
-            if (t->yPPEm <= t->xPPEm) m = t->yPPEm;
+        const int32 xPPEm = t->xPPEm;
+        if (xPPEm != -1) {
+            const int32 yPPEm = t->yPPEm;
+            if (yPPEm != -1)
+                ppem = xPPEm < yPPEm ? xPPEm : yPPEm;
         }
-        if ((uint8)flag == 0) {
-            g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, (uint16)glyph, (int16*)outAW,
-                                                   (int16*)outVAW, NULL, -1);
+        if ((uint8)flag != 0) {
+            g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, glyph, (int16*)outAW, (int16*)outVAW, t->ffhint, ppem);
+            if (g->pointCount == 0)
+                FFT1HintClass_releaseMem((::FFT1HintClass*)t->ffhint);
         } else {
-            g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, (uint16)glyph, (int16*)outAW,
-                                                   (int16*)outVAW, t->ffhint, m);
-            if (g->pointCount == 0) {
-                FFT1HintClass_releaseMem(t->ffhint);
-            }
+            g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, glyph, (int16*)outAW, (int16*)outVAW, NULL, -1);
         }
-        g->f76 = (uint16)glyph;
-        return g;
-    }
-    if (t->T2 != NULL) {
-        g = (GlyphClass*)tsi_T2GetGlyphByIndex(t->T2, (uint16)glyph, outAW, outVAW);
-        g->f76 = (uint16)glyph;
-        return g;
-    }
-    if (t->PFR != NULL) {
-        if ((uint8)flag == 0) {
-            g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, (uint16)glyph, (int16*)outAW, outVAW, NULL);
+    } else if (t->T2 != NULL) {
+        g = (GlyphClass*)tsi_T2GetGlyphByIndex((::CFFClass_s008bb550*)t->T2, (uint16)glyph, outAW, outVAW);
+    } else if (t->PFR != NULL) {
+        if ((uint8)flag != 0) {
+            g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, glyph, (int16*)outAW, outVAW, t->ffhint);
+            if (g->pointCount == 0)
+                FFT1HintClass_releaseMem((::FFT1HintClass*)t->ffhint);
         } else {
-            g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, (uint16)glyph, (int16*)outAW, outVAW, t->ffhint);
-            if (g->pointCount == 0) {
-                FFT1HintClass_releaseMem(t->ffhint);
-            }
+            g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, glyph, (int16*)outAW, outVAW, NULL);
         }
-        g->f76 = (uint16)glyph;
-        return g;
-    }
-    if (t->head->glyphDataFormat == 2002) {
-        g = (GlyphClass*)BuildGlyphT2KS(t, NULL, glyph, outAW, (int16*)outVAW, NULL, NULL);
-        g->f76 = (uint16)glyph;
-        return g;
-    }
-    de = (sfnt_DirectoryEntry*)GetTableDirEntry_sfntClass(t, 0x676c7966);
-    if (de != NULL && t->loca != NULL && (t->hmtx != NULL || t->vmtx != NULL)
-        && glyph >= 0 && glyph < t->numGlyphs) {
-        lo = t->loca->offsets[glyph];
-        hi = t->loca->offsets[glyph + 1];
-        if (t->hmtx != NULL) {
-            aw = t->hmtx->aw[glyph];
-            lsb = (uint16)t->hmtx->lsb[glyph];
-        } else {
-            aw = 0x800;
-            lsb = 0;
-        }
-        if (t->vmtx != NULL) {
-            vaw = t->vmtx->aw[glyph];
-            vlsb = (uint16)t->vmtx->lsb[glyph];
-        } else {
-            vaw = 0;
-            vlsb = 0;
-            if (t->hhea != NULL) {
-                vaw = (uint16)(t->hhea->LineGap - t->hhea->Descender + t->hhea->Ascender);
-                vlsb = vaw / 10;
-            }
-        }
-        if (lo < hi) {
-            in = (InputStream*)New_InputStream2(t->mem, t->in, de->offset + lo, hi - lo, 2, NULL);
-            if (t->head->glyphDataFormat == 2000) {
-                g = (GlyphClass*)New_GlyphClassT2K(t->mem, in, (int32)flag, lsb, aw, vlsb, vaw, t->model);
+    } else if (t->head->glyphDataFormat == 2002) {
+        g = (GlyphClass*)BuildGlyphT2KS((::T2KSFont*)t, NULL, glyph, outAW, (int16*)outVAW, 0, 0);
+    } else {
+        sfnt_DirectoryEntry* const de = (sfnt_DirectoryEntry*)s008cfd50::GetTableDirEntry_sfntClass(
+            (s008cfd50::sfntClass*)t, 0x676c7966 /* 'glyf' */);
+        if (de != NULL && t->loca != NULL && (t->hmtx != NULL || t->vmtx != NULL)
+            && glyph >= 0 && glyph < t->numGlyphs) {
+            int32 lsb, aw, tsb, ah;
+            const uint32 start = t->loca->offsets[glyph];
+            const uint32 end = t->loca->offsets[glyph + 1];
+            const uint32 length = end - start;
+
+            if (t->hmtx != NULL) {
+                aw = t->hmtx->aw[glyph];
+                lsb = (uint16)t->hmtx->lsb[glyph];
             } else {
-                g = (GlyphClass*)New_GlyphClass(t->mem, in, (char)flag, lsb, aw, vlsb, vaw);
+                aw = 0x800;
+                lsb = 0;
             }
-            Delete_InputStream(in, NULL);
+            tsb = 0;
+            ah = 0;
+            if (t->vmtx != NULL) {
+                ah = t->vmtx->aw[glyph];
+                tsb = (uint16)t->vmtx->lsb[glyph];
+            } else if (t->hhea != NULL) {
+                ah = (uint16)(t->hhea->LineGap + t->hhea->Ascender - t->hhea->Descender);
+                tsb = (uint16)((uint16)ah / 10);
+            }
+
+            if (end > start) {
+                InputStream* in = (InputStream*)New_InputStream2(t->mem, t->in, de->offset + start, length, 2, NULL);
+                if (t->head->glyphDataFormat == 2000)
+                    g = (GlyphClass*)New_GlyphClassT2K(t->mem, in, flag, lsb, aw, tsb, ah, t->model);
+                else
+                    g = (GlyphClass*)s008ce020::New_GlyphClass((s008ce020::tsiMemObject*)t->mem,
+                                                               (s008ce020::InputStream2*)in, (char)flag, lsb, aw, tsb, ah);
+                Delete_InputStream(in, NULL);
+            } else {
+                g = (GlyphClass*)New_EmptyGlyph(t->mem, lsb, aw, tsb, ah);
+            }
+            *outAW = (uint16)aw;
+            *outVAW = (uint16)ah;
         } else {
-            g = (GlyphClass*)New_EmptyGlyph(t->mem, lsb, aw, vlsb, vaw);
+            g = (GlyphClass*)New_EmptyGlyph(t->mem, 0, 0, 0, 0);
         }
-        *outAW = (uint16)aw;
-        *outVAW = (uint16)vaw;
-        g->f76 = (uint16)glyph;
-        return g;
     }
-    g = (GlyphClass*)New_EmptyGlyph(t->mem, 0, 0, 0, 0);
     g->f76 = (uint16)glyph;
     return g;
 }
@@ -3154,71 +3196,66 @@ void GetFontWideOutlineMetrics(sfntClass* t, Metrics* a, Metrics* b)
 // @ 0x008cf8d0
 void FF_Delete_sfntClass(sfntClass* t, int* jmpbuf)
 {
-    tsiMemObject* mem;
-    ttcfClass* ttcf;
-    sfnt_OffsetTable* ot;
-    slocClass* sloc;
-
     if (jmpbuf != NULL) {
-        int r;
-        mem = t->mem;
-        r = setjmp3((char*)mem + 0x10, 0);
-        *jmpbuf = r;
-        if (r != 0) {
-            tsi_EmergencyShutDown(mem);
+        *jmpbuf = _setjmp((int*)((char*)t->mem + 0x10));
+        if (*jmpbuf != 0) {
+            tsi_EmergencyShutDown(t->mem);
             return;
         }
     }
-    mem = t->mem;
 
-    ttcf = t->ttcf;
-    if (ttcf != NULL) {
-        tsi_DeAllocMem(ttcf->mem, ttcf->tableOffsets);
-        tsi_DeAllocMem(ttcf->mem, ttcf);
+    if (ttcfClass* p = t->ttcf) {
+        tsi_DeAllocMem(p->mem, p->tableOffsets);
+        tsi_DeAllocMem(p->mem, p);
     }
-    ot = t->offsetTable0;
-    if (ot != NULL) {
-        tsi_DeAllocMem(ot->mem, ot->table);
-        tsi_DeAllocMem(ot->mem, ot);
+    if (sfnt_OffsetTable* p = t->offsetTable0) {
+        tsi_DeAllocMem(p->mem, p->table);
+        tsi_DeAllocMem(p->mem, p);
     }
-    if (t->head != NULL) tsi_DeAllocMem(t->head->mem, t->head);
-    if (t->hhea != NULL) tsi_DeAllocMem(t->hhea->mem, t->hhea);
-    if (t->vhea != NULL) tsi_DeAllocMem(t->vhea->mem, t->vhea);
-    if (t->hmtx != NULL) {
-        tsi_DeAllocMem(t->hmtx->mem, t->hmtx->lsb);
-        tsi_DeAllocMem(t->hmtx->mem, t->hmtx->aw);
-        tsi_DeAllocMem(t->hmtx->mem, t->hmtx);
+    if (headClass* p = t->head) {
+        tsi_DeAllocMem(p->mem, p);
     }
-    if (t->vmtx != NULL) {
-        tsi_DeAllocMem(t->vmtx->mem, t->vmtx->lsb);
-        tsi_DeAllocMem(t->vmtx->mem, t->vmtx->aw);
-        tsi_DeAllocMem(t->vmtx->mem, t->vmtx);
+    if (hheaClass* p = t->hhea) {
+        tsi_DeAllocMem(p->mem, p);
     }
-    if (t->maxp != NULL) tsi_DeAllocMem(t->maxp->mem, t->maxp);
-    if (t->loca != NULL) {
-        tsi_DeAllocMem(t->loca->mem, t->loca->offsets);
-        tsi_DeAllocMem(t->loca->mem, t->loca);
+    if (hheaClass* p = t->vhea) {
+        tsi_DeAllocMem(p->mem, p);
     }
-    sloc = t->sloc;
-    if (sloc != NULL) {
-        tsi_DeAllocMem(sloc->mem, sloc->sloc);
-        tsi_DeAllocMem(sloc->mem, sloc);
+    if (hmtxClass* p = t->hmtx) {
+        tsi_DeAllocMem(p->mem, p->lsb);
+        tsi_DeAllocMem(p->mem, p->aw);
+        tsi_DeAllocMem(p->mem, p);
     }
-
+    if (hmtxClass* p = t->vmtx) {
+        tsi_DeAllocMem(p->mem, p->lsb);
+        tsi_DeAllocMem(p->mem, p->aw);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    if (maxpClass* p = t->maxp) {
+        tsi_DeAllocMem(p->mem, p);
+    }
+    if (locaClass* p = t->loca) {
+        tsi_DeAllocMem(p->mem, p->offsets);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    if (slocClass* p = t->sloc) {
+        tsi_DeAllocMem(p->mem, p->sloc);
+        tsi_DeAllocMem(p->mem, p);
+    }
     Delete_T2KMemHeader((T2KMemHeader *)t->ffst);
-    Delete_sfnt_OffsetTable(t->ffhm);
-    Delete_cmapClass(t->cmap);
+    s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable*)t->ffhm);
+    s008cc770::Delete_cmapClass((u8*)t->cmap);
     Delete_kernClass(t->kern);
     tsi_DeleteT1Class(t->T1);
     tsi_DeleteCFFClass(t->T2);
     tsi_DeletePFRClass(t->PFR);
     Delete_blocClass((int *)t->bloc);
-    Delete_sfnt_OffsetTable(t->ebsc);
+    s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable*)t->ebsc);
     Delete_T2KTTClass(t->t2kTT);
-    Delete_FFT1HintClass(t->ffhint);
+    Delete_FFT1HintClass((::FFT1HintClass*)t->ffhint);
 
-    tsi_DeAllocMem(mem, t->awCache_hashKey);
-    tsi_DeAllocMem(mem, t);
+    tsi_DeAllocMem(t->mem, t->awCache_hashKey);
+    tsi_DeAllocMem(t->mem, t);
 }
 
 // @ 0x008cfac0
@@ -3241,63 +3278,6 @@ void FF_SortMapRecords(Rec* base, int32 n)
             }
         }
     }
-}
-
-// @ 0x008cfb70
-int32 __fastcall cmap2_char_index(uint32 unused, CMap2* cmap, uint32 code)
-{
-    uint8* pb;
-    uint8* p;
-    uint8* p2;
-    int32 n;
-    int32 start;
-    int32 result = 0;
-    uint32 u;
-
-    pb = (uint8*)(*(uint32*)(*(uint32*)(cmap->f0c + (int16)cmap->f18) + 4) + cmap->f10 + 6);
-    p = pb + (((code >> 8) & 0xff) * 2);
-    n = (int16)((uint16)p[0] * 0x100 + p[1]);
-    p2 = pb + n + 0x200;
-
-    start = (int16)((uint16)p2[0] * 0x100 + p2[1]);
-    if ((int32)(code & 0xff) < start) {
-        cmap->f20 = 2;
-        return 0;
-    }
-    if (*(uint16*)p == 0) {
-        cmap->f20 = 1;
-        if ((uint16)code > 0xff) return 0;
-        if (*(int16*)(pb + (code & 0xff) * 2) != 0) return 0;
-    }
-    u = (uint8)((uint8)code - p2[1]);
-    if ((int32)u < (int32)(int16)((uint16)p2[2] * 0x100 + p2[3])) {
-        uint8* q;
-        uint8* r;
-        cmap->f20 = 2;
-        q = p2 + 6 + (int16)((uint16)p2[6] * 0x100 + p2[7]);
-        r = q + u * 2;
-        if (*(int16*)(q + u * 2) != 0) {
-            return (uint16)((uint16)((uint16)r[0] + p2[4]) * 0x100 + p2[5] + r[1]);
-        }
-    }
-    return result;
-}
-
-// @ 0x008cfcb0
-extern "C" uint16 __fastcall cmap_char_index(uint32 code, CMap2* cmap)
-{
-    uint16 fmt = cmap->f1a;
-    cmap->f20 = 2;
-    if (fmt == 0) {
-        if ((uint16)code >= 0x100) return 0;
-        return *(uint8*)(*(uint32*)(*(uint32*)(cmap->f0c + (int16)cmap->f18) + 4)
-                         + cmap->f10 + 6 + (code & 0xffff));
-    }
-    if (fmt == 2) return (uint16)cmap2_char_index(code, cmap, code);
-    if (fmt == 4) return (uint16)FUN_008cd350(cmap, code);
-    if (fmt == 6) return (uint16)FUN_008cd4b0(cmap, (uint16)code);
-    if (fmt == 0x270f) return (uint16)FUN_008cd260(cmap, code);
-    return 0;
 }
 
 } // namespace s008cef90
@@ -3377,7 +3357,7 @@ struct kernSubTable {          // size 0x14
 };
 
 struct kernData_t {            // kernData points at a format-0 header
-    unsigned short field_0;    // +0x0
+    long field_0;              // +0x0
     unsigned short field_4;    // +0x4
 };
 
@@ -3570,8 +3550,8 @@ struct sfntClass {             // size 0xf8
 static __forceinline void CallStyleMetrics(sfntClass* o)
 {
     if (o->StyleMetricsFunc != 0) {
-        int upem = (unsigned short)GetUPEM(o);
-        ((void (__cdecl*)(void*, void*, int, long*))o->StyleMetricsFunc)(o->hmtx, o->mem, upem, &o->params[0]);
+        ((void (__cdecl*)(void*, void*, int, long*))o->StyleMetricsFunc)(
+            o->hmtx, o->mem, s008cfd50::GetUPEM((s008cfd50::sfntClass*)o), &o->params[0]);
     }
 }
 
@@ -3580,158 +3560,150 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
                        int param_5, int param_6, int* out_err)
 {
     sfntClass* o;
-    hmtxClass* hmtx;
-    int i2;
-    if (out_err == 0) {
-        tsi_EmergencyShutDown(param_1);
-        return 0;
-    }
+    // `break` leaves for the shared failure exit below: the outlines could not be loaded.
+    do {
+        if (out_err != 0 && (*out_err = _setjmp((int*)((char*)param_1 + 0x10))) == 0) {
+            o = (sfntClass*)tsi_AllocMem(param_1, 0xf8);
+            o->in = (void*)param_4;
+            o->mem = (tsiMemObject*)param_1;
+            o->in2 = (void*)param_5;
+            o->out = 0;
+            o->GetAWFuncPtr1 = 0;
+            o->GetAWParam1 = 0;
+            o->GetAWFuncPtr2 = 0;
+            o->GetAWParam2 = 0;
+            o->awCache_hashKey = 0;
+            o->awCache_aw = 0;
+            o->numberOfLogicalFonts = 1;
+            o->offsetTable0 = 0;
+            o->head = 0;
+            o->hhea = 0;
+            o->vhea = 0;
+            o->hmtx = 0;
+            o->vmtx = 0;
+            o->maxp = 0;
+            o->loca = 0;
+            o->sloc = 0;
+            o->ffst = 0;
+            o->ffhm = 0;
+            o->cmap = 0;
+            o->kern = 0;
+            o->gasp = 0;
+            o->model = 0;
+            o->bloc = 0;
+            o->ebsc = 0;
+            o->upem = 0;
+            FF_SetStyleCallbacks(o, (void*)param_6);
+            o->xPPEm = -1;
+            o->yPPEm = -1;
+            o->hintsAvailable = 0;
+            o->globalHintsCache = 0;
+            o->T1 = 0;
+            o->T2 = 0;
+            o->PFR = 0;
+            o->t2kTT = 0;
+            o->ffhint = 0;
+            o->ttcf = 0;
+            o->xScale = 0;
+            o->yScale = 0;
+            o->useNativeHints = 0;
+            o->CFF.offset = 0;
+            o->CFF.length = 0;
+            o->DSIG.offset = 0;
+            o->DSIG.length = 0;
 
-    i2 = _setjmp((int*)((char*)param_1 + 0x10));
-    *out_err = i2;
-    if (i2 != 0) {
-        tsi_EmergencyShutDown(param_1);
-        return 0;
-    }
-
-    o = (sfntClass*)tsi_AllocMem(param_1, 0xf8);
-    o->in = (void*)param_4;
-    o->mem = (tsiMemObject*)param_1;
-    o->in2 = (void*)param_5;
-    o->out = 0;
-    o->GetAWFuncPtr1 = 0;
-    o->GetAWParam1 = 0;
-    o->GetAWFuncPtr2 = 0;
-    o->GetAWParam2 = 0;
-    o->awCache_hashKey = 0;
-    o->awCache_aw = 0;
-    o->numberOfLogicalFonts = 1;
-    o->offsetTable0 = 0;
-    o->head = 0;
-    o->hhea = 0;
-    o->vhea = 0;
-    o->hmtx = 0;
-    o->vmtx = 0;
-    o->maxp = 0;
-    o->loca = 0;
-    o->sloc = 0;
-    o->ffst = 0;
-    o->ffhm = 0;
-    o->cmap = 0;
-    o->kern = 0;
-    o->gasp = 0;
-    o->model = 0;
-    o->bloc = 0;
-    o->ebsc = 0;
-    o->upem = 0;
-    FF_SetStyleCallbacks(o, (void*)param_6);
-    o->xPPEm = -1;
-    o->yPPEm = -1;
-    o->hintsAvailable = 0;
-    o->globalHintsCache = 0;
-    o->T1 = 0;
-    o->T2 = 0;
-    o->PFR = 0;
-    o->t2kTT = 0;
-    o->ffhint = 0;
-    o->ttcf = 0;
-    o->xScale = 0;
-    o->yScale = 0;
-    o->useNativeHints = 0;
-    o->CFF.offset = 0;
-    o->CFF.length = 0;
-    o->DSIG.offset = 0;
-    o->DSIG.length = 0;
-
-    if (params == 7) {
-        if (CacheKeyTables_sfntClass(o->in, (void*)param_3) == 0) {
-            *out_err = 0x2729;
-            return 0;
-        }
-    }
-
-    if (params == 2 || params == 5 || (params == 7 && o->CFF.length == 0)) {
-        if (params != 7 && CacheKeyTables_sfntClass(o->in, (void*)param_3) == 0) {
-            *out_err = 0x2729;
-            return 0;
-        }
-    } else if (params == 1) {
-        int u4 = GetStreamLength(param_4);
-        o->T1 = (T1Class*)tsi_NewT1Class(param_1, param_4, u4);
-        if (o->T1 == 0) {
-            tsi_DeAllocMem(param_1, (char*)o);
-            *out_err = 0x2729;
-            return 0;
-        }
-        o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)GetUPEM(o));
-        if (param_5 != 0) {
-            int u5 = GetStreamLength(param_5);
-            void* buf = GetEntireStreamIntoMemory(param_5, u5);
-            o->kern = (kernClass*)New_T1kernSubTable(o->T1, param_1, buf);
-            if (((kernData_t*)o->kern->table[0]->kernData)->field_4 == 0) {
-                Delete_kernClass(o->kern);
-                o->kern = 0;
+            if (params == 7) {
+                if (s008cfd50::CacheKeyTables_sfntClass((s008cfd50::sfntClass*)o,
+                                                        (s008cfd50::InputStream*)o->in, param_3) == 0) {
+                    *out_err = 0x2729;
+                    return 0;
+                }
             }
-        }
-        o->GetAWFuncPtr2 = (void*)&FF_GetAW_T1Class;
-        o->GetAWParam2 = o->T1;
-        CallStyleMetrics(o);
-        o->isFixedPitch = o->T1->isFixedPitch;
-        o->firstCharCode = o->T1->firstCharCode;
-        o->lastCharCode = o->T1->lastCharCode;
-    } else if (params == 0x16 || (params == 7 && o->CFF.offset != 0)) {
-        void* r;
-        if (o->CFF.offset == 0)
-            r = FUN_008bf290(param_1, o->in, param_3);
-        else
-            r = FUN_008bf270(param_1, o->in, param_3, (int)o->CFF.offset);
-        o->T2 = (CFFClass*)r;
-        o->GetAWFuncPtr2 = (void*)&FF_GetAW_CFFClass;
-        o->GetAWParam2 = r;
-        CallStyleMetrics(o);
-        o->isFixedPitch = o->T2->isFixedPitch;
-        o->firstCharCode = o->T2->firstCharCode;
-        o->lastCharCode = o->T2->lastCharCode;
-    } else if (params == 3) {
-        o->PFR = (PFRClass*)tsi_NewPFRClass(param_1, o->in, param_3);
-        o->kern = o->PFR->kern;
-        o->hmtx = o->PFR->hmtx;
-        o->PFR->hmtx = 0;
-        o->numberOfLogicalFonts = o->PFR->directoryCount;
-        o->firstCharCode = o->PFR->firstCharCode;
-        o->lastCharCode = o->PFR->lastCharCode;
-        o->isFixedPitch = o->PFR->isFixedPitch;
-        CallStyleMetrics(o);
-        if (o->ffhint == 0)
-            o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)GetUPEM(o));
-    } else {
-        tsi_DeAllocMem(param_1, (char*)o);
-        *out_err = 0x2729;
-        return 0;
-    }
 
-    hmtx = o->hmtx;
-    if (hmtx == 0) {
-        o->GetAWFuncPtr1 = (void*)&Get_Cached_AW;
-        o->GetAWParam1 = o;
-    } else {
-        o->GetAWFuncPtr1 = (void*)&s008cef90::Get_HMTX_AW;
-        o->GetAWParam1 = hmtx;
-    }
+            if (params == 2 || params == 5 || (params == 7 && o->CFF.length == 0)) {
+                if (params != 7 &&
+                    s008cfd50::CacheKeyTables_sfntClass((s008cfd50::sfntClass*)o,
+                                                        (s008cfd50::InputStream*)o->in, param_3) == 0) {
+                    *out_err = 0x2729;
+                    return 0;
+                }
+            } else if (params == 1) {
+                o->T1 = (T1Class*)tsi_NewT1Class(param_1, param_4, GetStreamLength(param_4));
+                if (o->T1 == 0)
+                    break;
+                o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o));
+                if (param_5 != 0) {
+                    o->kern = (kernClass*)New_T1kernSubTable(o->T1, param_1, GetEntireStreamIntoMemory(param_5),
+                                                             GetStreamLength(param_5));
+                    if (((kernData_t*)o->kern->table[0]->kernData)->field_4 == 0) {
+                        Delete_kernClass(o->kern);
+                        o->kern = 0;
+                    }
+                }
+                o->GetAWFuncPtr2 = (void*)&FF_GetAW_T1Class;
+                o->GetAWParam2 = o->T1;
+                CallStyleMetrics(o);
+                o->isFixedPitch = o->T1->isFixedPitch;
+                o->firstCharCode = o->T1->firstCharCode;
+                o->lastCharCode = o->T1->lastCharCode;
+            } else if (params == 0x16 || (params == 7 && o->CFF.offset != 0)) {
+                if (o->CFF.offset == 0)
+                    o->T2 = (CFFClass*)FUN_008bf290(param_1, o->in, param_3);
+                else
+                    o->T2 = (CFFClass*)FUN_008bf270(param_1, o->in, param_3, (int)o->CFF.offset);
+                o->GetAWFuncPtr2 = (void*)&FF_GetAW_CFFClass;
+                o->GetAWParam2 = o->T2;
+                CallStyleMetrics(o);
+                o->isFixedPitch = o->T2->isFixedPitch;
+                o->firstCharCode = o->T2->firstCharCode;
+                o->lastCharCode = o->T2->lastCharCode;
+            } else if (params == 3) {
+                o->PFR = (PFRClass*)tsi_NewPFRClass((::tsiMemObject*)param_1, (::InputStream*)o->in, param_3);
+                o->kern = o->PFR->kern;
+                o->hmtx = o->PFR->hmtx;
+                o->PFR->hmtx = 0;
+                o->numberOfLogicalFonts = o->PFR->directoryCount;
+                o->firstCharCode = o->PFR->firstCharCode;
+                o->lastCharCode = o->PFR->lastCharCode;
+                o->isFixedPitch = o->PFR->isFixedPitch;
+                CallStyleMetrics(o);
+                if (o->ffhint == 0)
+                    o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o));
+            } else {
+                break;
+            }
 
-    o->numGlyphs = FUN_008cef90(o);
-    if (o->head != 0 && o->head->glyphDataFormat == 0x7d2) {
-        if (o->ffhm != 0) {
-            o->GetAWFuncPtr2 = (void*)&FUN_008cb790;
-            o->GetAWParam2 = o->ffhm;
-        } else if (o->GetAWFuncPtr2 == 0 && hmtx != 0) {
-            o->GetAWFuncPtr1 = (void*)&FF_GetUPEM;
-            o->GetAWParam1 = o;
+            hmtxClass* hmtx = o->hmtx;
+            if (hmtx != 0) {
+                o->GetAWFuncPtr1 = (void*)&s008cef90::Get_HMTX_AW;
+                o->GetAWParam1 = hmtx;
+            } else {
+                o->GetAWFuncPtr1 = (void*)&Get_Cached_AW;
+                o->GetAWParam1 = o;
+            }
+
+            o->numGlyphs = s008cef90::GetNumGlyphs_sfntClass((s008cef90::sfntClass*)o);
+            if (o->head != 0 && o->head->glyphDataFormat == 0x7d2) {
+                if (o->ffhm != 0) {
+                    o->GetAWFuncPtr2 = (void*)&FUN_008cb790;
+                    o->GetAWParam2 = o->ffhm;
+                } else if (o->GetAWFuncPtr2 == 0 && hmtx != 0) {
+                    o->GetAWFuncPtr1 = (void*)&FF_GetUPEM;
+                    o->GetAWParam1 = o;
+                }
+            }
+            o->currentCoordinate[0] = 0x8000;
+            o->currentCoordinate[1] = 0x8000;
+        } else {
+            tsi_EmergencyShutDown(param_1);
+            o = 0;
         }
-    }
-    o->currentCoordinate[0] = 0x8000;
-    o->currentCoordinate[1] = 0x8000;
-    return o;
+        return o;
+    } while (0);
+
+    tsi_DeAllocMem(param_1, (char*)o);
+    *out_err = 0x2729;
+    return 0;
 }
 
 } // namespace s008d0c10

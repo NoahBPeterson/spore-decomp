@@ -79,14 +79,8 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-void Imdct12X1Local(float* in, float* out);                                 // local body copy
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
-static __declspec(noinline) void HELPER_Imdct36X1(const float* win, float* out, float* in);  // 0x0116e4f0
+static __declspec(noinline) void HELPER_Imdct36X1(float* in, float* out, const float* win);  // 0x0116e4f0
+static __declspec(noinline) void HELPER_Imdct12X1(float* in, float* out);  // 0x011661b0
 }
 }
 }
@@ -108,67 +102,6 @@ namespace rw {
 namespace audio {
 namespace core {
 void HELPER_OverlapAddX4(float* in, float* tmp, float* out);                // 0x0116f960
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
-void Imdct12X1Local(float* in, float* out)
-{
-    // Zero only this lane's slots: 36 floats at stride 4 (the original's strided zero loop).
-    for (int k = 0; k < 36; k++)
-        out[4 * k] = 0.0f;
-    for (int w = 0; w < 3; w++) {
-        float* p = in + 4 * w;
-        float A = p[0x00];
-        float B = p[0x0c];
-        float C = p[0x18];
-        float D = p[0x24];
-        float E = p[0x30];
-        float F = p[0x3c];
-        // in-place prefix sums (no re-read of the overwritten slots)
-        p[0x0c] = A + B;
-        p[0x18] = C + B;
-        p[0x3c] = E + F;
-        p[0x30] = E + D;
-        p[0x24] = (A + B) + (C + D);
-        float u5 = (C + D) + (E + F);
-        p[0x3c] = u5;
-
-        float v26 = (E + D) * 0.5f + A;
-        float v14 = (C + B) * 0.8660254f;
-        float t33 = v26 - v14;
-        float t34 = v26 + v14;
-        float W   = u5 * 0.5f + (A + B);
-        float vX  = ((A + B) - u5) * 0.70710677f;
-        float t44 = ((A + B) + (C + D)) * 0.8660254f;
-        float t46 = W - t44;
-        float t47 = W + t44;
-        float t48 = t46 * 1.9318516f;
-        float t49 = t47 * 0.5176381f;
-        float t53 = t34 - t49;
-        float t58 = (t49 + t34) * 0.50431448f;
-        float t56 = t53 * 3.8306489f;
-        float t61 = (vX + (A - (E + D))) * 0.54119611f;
-        float t64 = ((A - (E + D)) - vX) * 1.306563f;
-        float t68 = (t48 + t33) * 0.63023621f;
-        float t81 = (t33 - t48) * 0.82133979f;
-        float* o = out + 0x18 + 0x18 * w;
-        o[0x00] += t81 * 0.13052619f;
-        o[0x04] += t64 * 0.38268343f;
-        o[0x08] += t56 * 0.60876143f;
-        o[0x0c] += t56 * -0.79335332f;
-        o[0x10] += t64 * -0.92387950f;
-        o[0x14] += t81 * -0.99144489f;
-        o[0x18] += t68 * -0.99144489f;
-        o[0x1c] += t61 * -0.92387950f;
-        o[0x20] += t58 * -0.79335332f;
-        o[0x24] += t58 * -0.60876143f;
-        o[0x28] += t61 * -0.38268343f;
-        o[0x2c] += t68 * -0.13052619f;
-    }
-}
 }
 }
 }
@@ -235,37 +168,6 @@ static __forceinline void i_stereo_k_values(float k[2][kLines], unsigned int is_
 #define OUT(i) out[(i) * 4]
 // ---- items of slice s0116e4f0 end
 
-// ---- items of slice s011666d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float kImdctWindows[4][36];  // 0x014d7370
-extern "C" void* __cdecl memset(void* pDst, int nValue, unsigned int nBytes);
-// Retail passes the two pointers in registers (out in EAX, in on the stack); __fastcall puts
-// them in ECX/EDX at the call sites, which reproduces the register-argument shape far better
-// than a cdecl push of both pointers.
-void __fastcall HELPER_Imdct12X1(float* pOut, float* pIn);
-extern void* (*const g_pfnAudioAlloc)(unsigned int nBytes);
-struct BandState
-{
-    unsigned char mPad00[7];         // +0x00
-    bool          mbLeftWindow;      // +0x07 the previous block overlaps this one
-    unsigned char mnWindowSequence;  // +0x08 2 = eight short windows (12-point IMDCTs)
-    bool          mbRightWindow;     // +0x09 this block overlaps the next one
-    unsigned char mPad0a[0x0e];      // +0x0a
-};
-class HELPER_Imdct12X4Implementation
-{
-public:
-    void Transform(unsigned int nChannel, unsigned int nBlock, float* pOutput);  // 0x011673e0
-
-    unsigned char mPad000[0x48];   // +0x000
-    unsigned char mnChannelCount;  // +0x048
-    unsigned char mPad049[0x0f];   // +0x049
-    BandState     mBands[14];      // +0x058 entry = nBlock + 2 * nChannel
-    unsigned char mPad1a8[8];      // +0x1a8
-    void*         mpWorkBuffer;    // +0x1b0 mnChannelCount * 0x900 bytes (8 blocks of 72 floats)
-};
-#define ADD(k)  pOut[lane + (k)] = pIn[lane + (k)] + pHistory[lane + (k)]
-#define ROT(k)  pHistory[lane + (k)] = pIn[lane + (k) + 72]
-// ---- items of slice s011666d0 end
 
 // ---- items of slice s011675c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int g_compactBlocks = 0;                                      // 0x016f1734  packed-layout switch
@@ -468,6 +370,9 @@ float g[0x40];   // 0x016f1740
 extern "C" const float g_antialiasCs_14da818[8] = { 0.8574929f, 0.881742f, 0.94962865f, 0.9833146f, 0.9955178f, 0.9991606f, 0.9998992f, 0.99999315f };              // 0x014da818
 extern "C" const float g_antialiasCa_14da838[8] = { -0.51449573f, -0.47173196f, -0.31337744f, -0.1819132f, -0.09457419f, -0.040965583f, -0.014198569f, -0.0036999746f };              // 0x014da838
 extern "C" const float g_antialiasCaPos_14cba4c[8] = { 0.0036999746f, 0.014198569f, 0.040965583f, 0.09457419f, 0.1819132f, 0.31337744f, 0.47173196f, 0.51449573f };           // 0x014cba4c
+#if _MSC_VER < 1400
+#define __restrict   // the 2003 compiler (vc71 rows of this file) has no __restrict
+#endif
 struct SFBandIndex_s0116dd70 {
     short l[23];      // +0x00
     u8    s[14];      // +0x2e
@@ -522,17 +427,6 @@ namespace core {
 namespace rw {
 namespace audio {
 namespace core {
-static void CallImdct36X1(const float* win, float* out, float* in)
-{
-    _alloca(4);
-    HELPER_Imdct36X1(win, out, in);
-}
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
 struct cMpegHybridDecoder {
     uint8_t     pad00[0x3c];                    // +0x000
     uint8_t     mChannels;                      // +0x03c  hybrid planes allocated
@@ -554,7 +448,7 @@ void HELPER_Imdct12X4(float* x, float* y)
 {
     if (((unsigned)x | (unsigned)y) & 0xf) {
         for (int i = 0; i < 4; i++)
-            Imdct12X1Local(x + i, y + i);
+            HELPER_Imdct12X1(x + i, y + i);
         return;
     }
     memset(y, 0, 0x240);
@@ -612,34 +506,30 @@ void HELPER_Imdct12X4(float* x, float* y)
 namespace rw { namespace audio { namespace core {
 void CMpegLayer3Base::Imdct36X4(int gr, int ch, float* xr)
 {
-    GranuleInfo* gi = &mGranuleInfo[gr][ch];
-    float* hybrid = (float*)((uint8_t*)mpLoadedPrevBlockX4 + gr * 0x900);
     __declspec(align(16)) float tmp[0x240 / 4];
-    _alloca(8);   // make the frame dynamic so the epilogue restores the saved regs from ebp
-                  // instead of popping them off an esp the __fastcall cleanup left 8 bytes low
-    int flag = 0;
+
+    GranuleInfo* gi = &mGranuleInfo[gr][ch];
+    float* hist = (float*)((uint8_t*)mpLoadedPrevBlockX4 + gr * 0x900);
+    int flag;
     if (gi->windowSwitchingFlag && gi->mixedBlockFlag) {
-        uint8_t* t = (uint8_t*)tmp;
-        uint8_t* in = (uint8_t*)xr;           // the sub-block inputs are 4 bytes apart
-        HELPER_Imdct36X1(g_imdct36Win, (float*)(t + 0), (float*)(in + 0));
-        HELPER_Imdct36X1(g_imdct36Win, (float*)(t + 4), (float*)(in + 4));
-        Imdct12X1Local((float*)(in + 8), (float*)(t + 8));
-        Imdct12X1Local((float*)(in + 0xc), (float*)(t + 0xc));
-        HELPER_OverlapAddX4(xr, tmp, hybrid);
+        HELPER_Imdct36X1(xr + 0, tmp + 0, g_imdct36Win);
+        HELPER_Imdct36X1(xr + 1, tmp + 1, g_imdct36Win);
+        HELPER_Imdct12X1(xr + 2, tmp + 2);
+        HELPER_Imdct12X1(xr + 3, tmp + 3);
+        HELPER_OverlapAddX4(xr, tmp, hist);
         flag = 1;
+    } else {
+        flag = 0;
     }
     if (gi->blockType == 2) {
         for (; flag < 8; flag++) {
-            float* p = xr + flag * 0x120 / 4;
-            HELPER_Imdct12X4(p, tmp);
-            HELPER_OverlapAddX4(p, tmp, hybrid + flag * 0x120 / 4);
+            HELPER_Imdct12X4(xr + flag * 72, tmp);
+            HELPER_OverlapAddX4(xr + flag * 72, tmp, hist + flag * 72);
         }
     } else {
-        const float* tbl = (const float*)((const uint8_t*)g_imdct36Win + gi->blockType * 0x90);
         for (; flag < 8; flag++) {
-            float* p = xr + flag * 0x120 / 4;
-            HELPER_Imdct36X4Implementation(p, tmp, (float*)tbl);
-            HELPER_OverlapAddX4(p, tmp, hybrid + flag * 0x120 / 4);
+            HELPER_Imdct36X4Implementation(xr + flag * 72, tmp, (float*)g_imdct36Win + gi->blockType * 36);
+            HELPER_OverlapAddX4(xr + flag * 72, tmp, hist + flag * 72);
         }
     }
 }
@@ -647,242 +537,105 @@ void CMpegLayer3Base::Imdct36X4(int gr, int ch, float* xr)
 
 // @ 0x011661b0
 namespace rw { namespace audio { namespace core {
-void HELPER_Imdct12X1(float* in, float* out)
+static __declspec(noinline) void HELPER_Imdct12X1(float* in, float* out)
 {
-    for (int k = 0; k < 36; k++)
-        out[4 * k] = 0.0f;
+    for (int k = 0; k < 144; k += 16) {
+        out[k + 12] = 0.0f;
+        out[k + 8] = 0.0f;
+        out[k + 4] = 0.0f;
+        out[k] = 0.0f;
+    }
 
-    for (int w = 0; w < 3; w++) {
-        float* p = in + 4 * w;
-        float A = p[0x00];
-        float B = p[0x0c];
-        float C = p[0x18];
-        float D = p[0x24];
-        float E = p[0x30];
-        float F = p[0x3c];
+    for (int w = 0, base = 0; w < 3; w++, base += 6) {
+        float x[6];
+        float y[12];
+        in[12 * 5 + 4 * w] += in[12 * 4 + 4 * w];
+        in[12 * 4 + 4 * w] += in[12 * 3 + 4 * w];
+        in[12 * 3 + 4 * w] += in[12 * 2 + 4 * w];
+        in[12 * 2 + 4 * w] += in[12 * 1 + 4 * w];
+        in[12 * 1 + 4 * w] += in[12 * 0 + 4 * w];
+        in[12 * 5 + 4 * w] += in[12 * 3 + 4 * w];
+        in[12 * 3 + 4 * w] += in[12 * 1 + 4 * w];
 
-        // in-place prefix sums (the original re-reads the slots it has already overwritten)
-        p[0x0c] = A + B;
-        p[0x18] = C + B;
-        p[0x3c] = E + F;
-        p[0x30] = E + D;
-        p[0x24] = (A + B) + (C + D);
-        float u5 = (C + D) + (E + F);
-        p[0x3c] = u5;
+        // 3-point transforms of the even and of the odd samples
+        float half = in[12 * 4 + 4 * w] * 0.5f + in[12 * 0 + 4 * w];
+        float c = in[12 * 2 + 4 * w] * 0.8660254f;
+        x[1] = in[12 * 0 + 4 * w] - in[12 * 4 + 4 * w];
+        x[0] = half + c;
+        x[2] = half - c;
+        half = in[12 * 5 + 4 * w] * 0.5f + in[12 * 1 + 4 * w];
+        c = in[12 * 3 + 4 * w] * 0.8660254f;
+        x[4] = (in[12 * 1 + 4 * w] - in[12 * 5 + 4 * w]) * 0.70710677f;
+        x[5] = (half + c) * 0.5176381f;
+        x[3] = (half - c) * 1.9318516f;
 
-        float v26 = (E + D) * 0.5f + A;
-        float v14 = (C + B) * 0.8660254f;
-        float t33 = v26 - v14;
-        float t34 = v26 + v14;
-        float W   = u5 * 0.5f + (A + B);
-        float vX  = ((A + B) - u5) * 0.70710677f;
-        float t44 = ((A + B) + (C + D)) * 0.8660254f;
-        float t46 = W - t44;
-        float t47 = W + t44;
-        float t48 = t46 * 1.9318516f;
-        float t49 = t47 * 0.5176381f;
-        float t53 = t34 - t49;
-        float t58 = (t49 + t34) * 0.50431448f;
-        float t56 = t53 * 3.8306489f;
-        float t61 = (vX + (A - (E + D))) * 0.54119611f;
-        float t64 = ((A - (E + D)) - vX) * 1.306563f;
-        float t68 = (t48 + t33) * 0.63023621f;
-        float t81 = (t33 - t48) * 0.82133979f;
+        float s = x[0];
+        x[0] = (s + x[5]) * 0.50431448f;
+        x[5] = (s - x[5]) * 3.8306489f;
+        s = x[1];
+        x[1] = (s + x[4]) * 0.54119611f;
+        x[4] = (s - x[4]) * 1.306563f;
+        s = x[2];
+        x[2] = (s + x[3]) * 0.63023621f;
+        x[3] = (s - x[3]) * 0.82133979f;
 
-        float* o = out + 0x18 + 0x18 * w;
-        o[0x00] += t81 * 0.13052619f;
-        o[0x04] += t64 * 0.38268343f;
-        o[0x08] += t56 * 0.60876143f;
-        o[0x0c] += t56 * -0.79335332f;
-        o[0x10] += t64 * -0.92387950f;
-        o[0x14] += t81 * -0.99144489f;
-        o[0x18] += t68 * -0.99144489f;
-        o[0x1c] += t61 * -0.92387950f;
-        o[0x20] += t58 * -0.79335332f;
-        o[0x24] += t58 * -0.60876143f;
-        o[0x28] += t61 * -0.38268343f;
-        o[0x2c] += t68 * -0.13052619f;
+        // window
+        y[8] = x[0] * -0.79335332f;
+        y[9] = x[0] * -0.60876143f;
+        y[7] = x[1] * -0.92387950f;
+        y[10] = x[1] * -0.38268343f;
+        y[6] = x[2] * -0.99144489f;
+        y[11] = x[2] * -0.13052619f;
+        y[0] = x[3] * 0.13052619f;
+        y[1] = x[4] * 0.38268343f;
+        y[2] = x[5] * 0.60876143f;
+        y[3] = x[5] * -0.79335332f;
+        y[4] = x[4] * -0.92387950f;
+        y[5] = x[3] * -0.99144489f;
+
+        if (base == 0) {
+            out[4 * 6] += y[0];
+            out[4 * 7] += y[1];
+            out[4 * 8] += y[2];
+            out[4 * 9] += y[3];
+            out[4 * 10] += y[4];
+            out[4 * 11] += y[5];
+            out[4 * 12] += y[6];
+            out[4 * 13] += y[7];
+            out[4 * 14] += y[8];
+            out[4 * 15] += y[9];
+            out[4 * 16] += y[10];
+            out[4 * 17] += y[11];
+        } else if (base == 6) {
+            out[4 * 12] += y[0];
+            out[4 * 13] += y[1];
+            out[4 * 14] += y[2];
+            out[4 * 15] += y[3];
+            out[4 * 16] += y[4];
+            out[4 * 17] += y[5];
+            out[4 * 18] += y[6];
+            out[4 * 19] += y[7];
+            out[4 * 20] += y[8];
+            out[4 * 21] += y[9];
+            out[4 * 22] += y[10];
+            out[4 * 23] += y[11];
+        } else {
+            out[4 * 18] += y[0];
+            out[4 * 19] += y[1];
+            out[4 * 20] += y[2];
+            out[4 * 21] += y[3];
+            out[4 * 22] += y[4];
+            out[4 * 23] += y[5];
+            out[4 * 24] += y[6];
+            out[4 * 25] += y[7];
+            out[4 * 26] += y[8];
+            out[4 * 27] += y[9];
+            out[4 * 28] += y[10];
+            out[4 * 29] += y[11];
+        }
     }
 }
 }}}  // namespace rw::audio::core
-
-// @ 0x011666d0
-static void Imdct36(float* in, float* out, const float* win)
-{
-    IN(17) += IN(16); IN(16) += IN(15); IN(15) += IN(14); IN(14) += IN(13);
-    IN(13) += IN(12); IN(12) += IN(11); IN(11) += IN(10); IN(10) += IN(9);
-    IN(9)  += IN(8);  IN(8)  += IN(7);  IN(7)  += IN(6);  IN(6)  += IN(5);
-    IN(5)  += IN(4);  IN(4)  += IN(3);  IN(3)  += IN(2);  IN(2)  += IN(1);
-    IN(1)  += IN(0);
-
-    IN(17) += IN(15); IN(15) += IN(13); IN(13) += IN(11); IN(11) += IN(9);
-    IN(9)  += IN(7);  IN(7)  += IN(5);  IN(5)  += IN(3);  IN(3)  += IN(1);
-
-    // even half, even samples (2*cos(k*pi/18): c1 1.9696, c2 1.8794, c4 1.5321, c5 1.2856, c7 0.6840, c8 0.3473)
-    float t  = IN(12) + IN(0) * 2.0f;
-    float e1 = IN(4) * 1.8793852f + IN(8) * 1.5320889f + IN(16) * 0.34729636f + t;
-    float e2 = IN(4) + IN(0) * 2.0f - IN(8) - IN(12) - IN(12) - IN(16);
-    float e3 = t - IN(4) * 0.34729636f - IN(8) * 1.8793852f + IN(16) * 1.5320889f;
-    float e4 = t - IN(4) * 1.5320889f + IN(8) * 0.34729636f - IN(16) * 1.8793852f;
-    float e5 = IN(0) - IN(4) + IN(8) - IN(12) + IN(16);
-
-    // even half, odd samples
-    float s6 = IN(6) * 1.7320508f;
-    float o1 = IN(2) * 1.9696155f + s6 + IN(10) * 1.2855753f + IN(14) * 0.6840403f;
-    float o2 = (IN(2) - IN(10) - IN(14)) * 1.7320508f;
-    float o3 = IN(2) * 1.2855753f - s6 - IN(10) * 0.6840403f + IN(14) * 1.9696155f;
-    float o4 = IN(2) * 0.6840403f - s6 + IN(10) * 1.9696155f - IN(14) * 1.2855753f;
-
-    // odd half, even samples
-    float u  = IN(13) + IN(1) * 2.0f;
-    float f1 = IN(5) * 1.8793852f + IN(9) * 1.5320889f + IN(17) * 0.34729636f + u;
-    float f2 = IN(5) + IN(1) * 2.0f - IN(9) - IN(13) - IN(13) - IN(17);
-    float f3 = u - IN(5) * 0.34729636f - IN(9) * 1.8793852f + IN(17) * 1.5320889f;
-    float f4 = u - IN(5) * 1.5320889f + IN(9) * 0.34729636f - IN(17) * 1.8793852f;
-    float f5 = (IN(1) - IN(5) + IN(9) - IN(13) + IN(17)) * 0.70710677f;
-
-    // odd half, odd samples
-    float s7 = IN(7) * 1.7320508f;
-    float g1 = IN(3) * 1.9696155f + s7 + IN(11) * 1.2855753f + IN(15) * 0.6840403f;
-    float g2 = (IN(3) - IN(11) - IN(15)) * 1.7320508f;
-    float g3 = IN(3) * 1.2855753f - s7 - IN(11) * 0.6840403f + IN(15) * 1.9696155f;
-    float g4 = IN(3) * 0.6840403f - s7 + IN(11) * 1.9696155f - IN(15) * 1.2855753f;
-
-    // tfcos36 butterflies: sum0 + sum1 -> out[26-v], out[27+v];
-    //                      sum0 - sum1 -> out[8-v],  out[9+v]
-    float sum0, sum1;
-    float tmp[18];  // tmp[v] = sum (v = 0..8), tmp[17 - v] = difference
-    sum0 = o1 + e1; sum1 = (g1 + f1) * 0.5019099f;  tmp[0] = sum1 + sum0; tmp[17] = sum0 - sum1;
-    sum0 = o2 + e2; sum1 = (g2 + f2) * 0.51763809f; tmp[1] = sum1 + sum0; tmp[16] = sum0 - sum1;
-    sum0 = o3 + e3; sum1 = (g3 + f3) * 0.55168897f; tmp[2] = sum1 + sum0; tmp[15] = sum0 - sum1;
-    sum0 = o4 + e4; sum1 = (g4 + f4) * 0.61038727f; tmp[3] = sum1 + sum0; tmp[14] = sum0 - sum1;
-    sum0 = e5;      sum1 = f5;                       tmp[4] = sum1 + sum0; tmp[13] = sum0 - sum1;
-    sum0 = e4 - o4; sum1 = (f4 - g4) * 0.8717234f;  tmp[5] = sum1 + sum0; tmp[12] = sum0 - sum1;
-    sum0 = e3 - o3; sum1 = (f3 - g3) * 1.1831008f;  tmp[6] = sum1 + sum0; tmp[11] = sum0 - sum1;
-    sum0 = e2 - o2; sum1 = (f2 - g2) * 1.9318516f;  tmp[7] = sum1 + sum0; tmp[10] = sum0 - sum1;
-    sum0 = e1 - o1; sum1 = (f1 - g1) * 5.7368565f;  tmp[8] = sum1 + sum0; tmp[9] = sum0 - sum1;
-
-    OUT(0)  = tmp[9] * win[0];
-    OUT(1)  = win[1]  * tmp[10];
-    OUT(2)  = win[2]  * tmp[11];
-    OUT(3)  = win[3]  * tmp[12];
-    OUT(4)  = win[4]  * tmp[13];
-    OUT(5)  = win[5]  * tmp[14];
-    OUT(6)  = win[6]  * tmp[15];
-    OUT(7)  = win[7]  * tmp[16];
-    OUT(8)  = win[8]  * tmp[17];
-    OUT(9)  = win[9]  * tmp[17];
-    OUT(10) = win[10] * tmp[16];
-    OUT(11) = win[11] * tmp[15];
-    OUT(12) = win[12] * tmp[14];
-    OUT(13) = win[13] * tmp[13];
-    OUT(14) = win[14] * tmp[12];
-    OUT(15) = win[15] * tmp[11];
-    OUT(16) = win[16] * tmp[10];
-    OUT(17) = win[17] * tmp[9];
-    OUT(18) = win[18] * tmp[8];
-    OUT(19) = win[19] * tmp[7];
-    OUT(20) = win[20] * tmp[6];
-    OUT(21) = win[21] * tmp[5];
-    OUT(22) = win[22] * tmp[4];
-    OUT(23) = win[23] * tmp[3];
-    OUT(24) = win[24] * tmp[2];
-    OUT(25) = win[25] * tmp[1];
-    OUT(26) = win[26] * tmp[0];
-    OUT(27) = win[27] * tmp[0];
-    OUT(28) = win[28] * tmp[1];
-    OUT(29) = win[29] * tmp[2];
-    OUT(30) = win[30] * tmp[3];
-    OUT(31) = win[31] * tmp[4];
-    OUT(32) = win[32] * tmp[5];
-    OUT(33) = win[33] * tmp[6];
-    OUT(34) = win[34] * tmp[7];
-    OUT(35) = win[35] * tmp[8];
-}
-
-// @ 0x01167190
-static __declspec(noinline) void FUN_01167190(float* pOut, const float* pIn, float* pHistory)
-{
-    for (unsigned int lane = 0; lane < 4; ++lane)
-    {
-        ADD(0);  ADD(4);  ADD(8);  ADD(12); ADD(16); ADD(20);
-        ADD(24); ADD(28); ADD(32); ADD(36); ADD(40); ADD(44);
-        ADD(48); ADD(52); ADD(56); ADD(60); ADD(64); ADD(68);
-
-        ROT(0);  ROT(4);  ROT(8);  ROT(12); ROT(16); ROT(20);
-        ROT(24); ROT(28); ROT(32); ROT(36); ROT(40); ROT(44);
-        ROT(48); ROT(52); ROT(56); ROT(60); ROT(64); ROT(68);
-    }
-}
-
-// Stand-in caller: keeps the file-local helper above and its register arguments.
-void WindowLanes(float* pOut, const float* pIn, float* pHistory)
-{
-    FUN_01167190(pOut, pIn, pHistory);
-}
-
-
-// @ 0x011673e0
-void HELPER_Imdct12X4Implementation::Transform(unsigned int nChannel, unsigned int nBlock, float* pOutput)
-{
-    if (mpWorkBuffer == 0)
-    {
-        unsigned int nBytes = (unsigned int)mnChannelCount * 0x900;
-        mpWorkBuffer = g_pfnAudioAlloc(nBytes);
-        if (mpWorkBuffer == 0)
-            pOutput[0] = 0.0f;
-        else
-            memset(mpWorkBuffer, 0, nBytes);
-    }
-
-    unsigned int nBand = nBlock + 2 * nChannel;
-    float* pWork = (float*)((char*)mpWorkBuffer + nChannel * 0x900);
-    float sTime[144];
-    unsigned int nDone = 0;
-
-    if (mBands[nBand].mbLeftWindow && mBands[nBand].mbRightWindow)
-    {
-        Imdct36(pOutput + 0, sTime + 0, kImdctWindows[0]);
-        Imdct36(pOutput + 1, sTime + 1, kImdctWindows[0]);
-        HELPER_Imdct12X1(sTime + 2, pOutput + 2);
-        HELPER_Imdct12X1(sTime + 3, pOutput + 3);
-        FUN_01167190(pOutput, sTime, pWork);
-        nDone = 1;
-    }
-
-    if (mBands[nBand].mnWindowSequence == 2)
-    {
-        if (nDone < 8)
-        {
-            float* pBlock = pOutput + nDone * 72;
-            unsigned int nLeft = 8 - nDone;
-            do
-            {
-                HELPER_Imdct12X1(sTime + 0, pBlock + 0);
-                HELPER_Imdct12X1(sTime + 1, pBlock + 1);
-                HELPER_Imdct12X1(sTime + 2, pBlock + 2);
-                HELPER_Imdct12X1(sTime + 3, pBlock + 3);
-                FUN_01167190(pBlock, sTime, pWork);
-                pBlock += 72;
-                pWork += 72;
-            } while (--nLeft != 0);
-        }
-    }
-    else if (nDone < 8)
-    {
-        const float* pWindow = kImdctWindows[mBands[nBand].mnWindowSequence];
-        float* pBlock = pOutput + nDone * 72;
-        unsigned int nLeft = 8 - nDone;
-        do
-        {
-            for (unsigned int j = 0; j < 4; ++j)
-                Imdct36(pBlock + j, sTime + j, pWindow);
-            FUN_01167190(pBlock, sTime, pWork);
-            pBlock += 72;
-            pWork += 72;
-        } while (--nLeft != 0);
-    }
-}
 
 // @ 0x011675c0
 void NegateRows(Row* rows)
@@ -1235,22 +988,18 @@ int cHeightCodec::Decode(unsigned desc)
     if ((desc & 0xffe00000) != 0xffe00000)
         return -1;
 
-    unsigned char dim = (unsigned char)(4 - ((desc >> 0x11) & 3));
-    unsigned char bit9 = (unsigned char)((desc >> 9) & 1);
-    mBit42 = bit9;
-    unsigned char type43 = (unsigned char)((desc >> 6) & 3);
-    mType43 = type43;
-    mCellDim = dim;
-    mType44 = (unsigned char)((desc >> 4) & 3);
-    mBit3f = (unsigned char)((desc >> 0x10) & 1);
-    mBit45 = (unsigned char)((desc >> 3) & 1);
-    unsigned char nibble40 = (unsigned char)((desc >> 0xc) & 0xf);
     mBit3e = (unsigned char)((desc >> 0x13) & 1);
-    mNibble40 = nibble40;
+    mCellDim = (unsigned char)(4 - ((desc >> 0x11) & 3));
+    mBit3f = (unsigned char)((desc >> 0x10) & 1);
+    mNibble40 = (unsigned char)((desc >> 0xc) & 0xf);
+    mBit42 = (unsigned char)((desc >> 9) & 1);
+    mType43 = (unsigned char)((desc >> 6) & 3);
+    mType44 = (unsigned char)((desc >> 4) & 3);
+    mBit45 = (unsigned char)((desc >> 3) & 1);
     mBit46 = (unsigned char)((desc >> 2) & 1);
 
     if ((desc & 0x100000) != 0) {
-        mMode3b = (unsigned char)(((desc >> 0x13) & 1) == 0);
+        mMode3b = (unsigned char)(mBit3e == 0);
         mMode3a = 0;
     } else {
         mMode3b = 1;
@@ -1258,40 +1007,33 @@ int cHeightCodec::Decode(unsigned desc)
     }
 
     int type10 = (desc >> 0xa) & 3;
-    unsigned char mode3c;
     if (mMode3a != 0) {
-        mode3c = (unsigned char)(type10 + 6);
-        mIndex41 = mode3c;
+        mIndex41 = (unsigned char)(type10 + 6);
+        mMode3c = (unsigned char)(type10 + 6);
     } else {
         mIndex41 = (unsigned char)(mMode3b * 3 + type10);
-        mode3c = (unsigned char)((mMode3b ? 3 : 0) + type10);
+        mMode3c = (unsigned char)((mMode3b ? 3 : 0) + type10);
     }
-    mMode3c = mode3c;
 
-    mBlockCount = (unsigned char)((type43 != 3) + 1);
-    unsigned size = g_sizeTable[mIndex41];
-    mSize08 = size;
-    mSize04 = size;
+    mBlockCount = (unsigned char)((mType43 != 3) + 1);
+    mSize04 = mSize08 = g_sizeTable[mIndex41];
 
-    if (nibble40 == 0)
+    if (mNibble40 == 0)
         return -1;
 
-    unsigned char mode3b = mMode3b;
-    int blockSize = g_spanTable[((mode3b * 3 + dim) << 4) + nibble40];
-    mBlockSize = blockSize;
+    mBlockSize = g_spanTable[((mMode3b * 3 + mCellDim) << 4) + mNibble40];
 
-    if (dim == 1) {
-        mComputedSize = (blockSize * 0x2ee0 / (int)mSize04 + bit9) * 4 - 4;
+    if (mCellDim == 1) {
+        mComputedSize = (mBlockSize * 0x2ee0 / (int)mSize04 + mBit42) * 4 - 4;
         return 0;
     }
 
-    int computed = blockSize * 0x23280 / (int)mSize04;
-    mComputedSize = computed;
-    if (dim == 3 && mode3b != 0)
-        mComputedSize = computed >> 1;
-    if (bit9 != 0)
+    mComputedSize = mBlockSize * 0x23280 / (int)mSize04;
+    if (mCellDim == 3 && mMode3b != 0)
+        mComputedSize >>= 1;
+    if (mBit42 != 0)
         ++mComputedSize;
-    mComputedSize += -4;
+    mComputedSize -= 4;
     return 0;
 }
 
@@ -1931,7 +1673,7 @@ void* FUN_0116bda0(char*);                               // 0x116bda0  reader te
 extern "C" void  FUN_0116bec0(void);                     // 0x116bec0  reader tell (reverse variant)
 
 // 0x016e817c : int16 -> float conversion routine (set at run time)
-extern "C" void (__cdecl* g_converter_16e817c)(int, void*, void*);  // 0x16e817c
+extern "C" { void (__cdecl* g_converter_16e817c)(int, void*, void*); }  // 0x16e817c
 
 // 0x014d96f0 : synthesis-window coefficients, read backwards from the offset FilterTransform picks
 extern "C" float g_14d96f0[];                            // 0x014d96f0
@@ -2222,21 +1964,31 @@ void Reader_Init_116b6c0(Reader* r, Patch* p)
     r->f28 = 0;
     r->f34 = state;
 }
+struct Reader;
+int Reader_Pull_116b880(Reader *, int, int, int *);
+void Reader_Close_116bb00(Reader *);
 
 // ===========================================================================
 // 0x0116b740  reader pull (fixed-size duplex variant)
 // ===========================================================================
+extern "C" void  SNDMEMI_alloc(void* p, int size);       // 0x113ec90
 // @ 0x0116b740
 int Reader_Pull_116b740(Reader* r, int n, int format, int* buf)
 {
-    if ((unsigned)r->f20 >= (unsigned)r->f1c)
-        return -1;
-    int scratch[4];
-    int got = ((SampleFeeder*)r->f28)->ReadA(scratch, n);
-    r->f20 += got;
-    buf += got;
-    if (got < n)
-        SNDMEMI_alloc(buf, (n - got) * 4);
+    int hs_a16;
+    *(int*)&(hs_a16) = (int)buf;
+    if ((unsigned int)*(int*)((char*)r + 32) >= (unsigned int)*(int*)((char*)r + 28)) {
+        return (-1);
+    }
+    int t1010 = (int)((VoiceStream*)*(int*)((char*)r + 40))->Read((int *)((unsigned int)&hs_a16), (int)n);
+    *(int*)((char*)r + 32) += t1010;
+    int t1014 = (int)hs_a16 + (t1010 * 4);
+    *(int*)&(hs_a16) = t1014;
+    if (t1010 < (int)n) {
+        int t1015 = (int)n - t1010;
+        int t1016 = t1015 + t1015;
+        SNDMEMI_alloc((void*)t1014, t1016 + t1016);
+    }
     return 1;
 }
 
@@ -2281,26 +2033,30 @@ void Reader_Init_116b7c0(Reader* r, Patch* p)
 // ===========================================================================
 // 0x0116b880  reader pull (frame-window variant)
 // ===========================================================================
+struct C_01175da0_s0116b880 { int FUN_01175da0(unsigned int, unsigned int); };
 // @ 0x0116b880
 int Reader_Pull_116b880(Reader* r, int n, int format, int* buf)
 {
-    while (n > 0) {
-        int scratch[4];
-        int got = ((SampleFeeder*)r->f1c)->ReadA(scratch, n);
-        r->f20 += got;
-        n    -= got;
-        buf  += got;
-        if (got < n) {
-            SampleFeeder* bus = (SampleFeeder*)r->f1c;
-            r->f20 = r->f24;
-            float f[3];
-            f[0] = 0.0f;
-            f[1] = 0.0f;
-            f[2] = 1.0f;
-            bus->Put(f, 0);
-            int cnt = r->f28 - r->f24;
-            bus->Write(r->f2c, cnt * 4 + 4, cnt + 1);
-        }
+    int x16;
+    *(int*)&(x16) = (int)buf;
+    if (n > 0) {
+        do {
+            int t1009 = (int)((VoiceStream*)((C_01175da0_s0116b880*)(((int)(*(int*)((char*)r + 28))))))->Read((int *)(((int)((int)&x16))), (int)n);
+            *(int*)((char*)r + 32) += t1009;
+            n = (int)(n - t1009);
+            *(int*)&(x16) = ((int)x16 + (t1009 * 4));
+            if (t1009 < n) {
+                int v_l12[3];
+                *(int*)((char*)r + 32) = (int)(((int)(*(int*)((char*)r + 36))));
+                (v_l12[1]) = 0;
+                (v_l12[0]) = 0;
+                (v_l12[2]) = 1;
+                ((VoiceStream*)*(int*)((char*)r + 28))->SetPositions((int *)((unsigned int)&v_l12), 0);
+                int t1021 = ((int)(*(int*)((char*)r + 40))) - *(int*)((char*)r + 36);
+                int t10 = t1021 * 4;
+                ((VoiceStream*)(((int)(*(int*)((char*)r + 28)))))->StartPacket((unsigned char const *)(((int)(*(int*)((char*)r + 44)))), (int)(((int)(t10 + 4))), (int)(((int)(t1021 + 1))));
+            }
+        } while (n > 0);
     }
     return 1;
 }
@@ -2308,24 +2064,35 @@ int Reader_Pull_116b880(Reader* r, int n, int format, int* buf)
 // ===========================================================================
 // 0x0116b920  reader initialiser (frame-window variant)
 // ===========================================================================
+struct il2c_S3_s0116b920 { int m[3]; };
+struct C_01175ce0_s0116b920 { int FUN_01175ce0(unsigned int, unsigned int, unsigned int); };
+struct C_01175d50_s0116b920 { int FUN_01175d50(unsigned int); };
+struct C_01175d70_s0116b920 { void FUN_01175d70(unsigned int, unsigned int); };
 // @ 0x0116b920
 void Reader_Init_116b920(Reader* r, Patch* p)
 {
-    r->pfnRead  = &Reader_Pull_116b880;
-    r->pfnClose = &Reader_Close_116bb00;
-    r->f2c      = p->f04;
-    r->f20      = 0;
-    r->f24      = p->f10;
-    r->f28      = p->f14;
-    void* d = FUN_011402c0(0xd68);
-    r->f1c = (d != 0) ? (int)((VoiceStream*)d)->ResetPacket() : 0;
-    SampleFeeder* bus = (SampleFeeder*)r->f1c;
-    float f[3];
-    bus->Get3(f);
-    f[2] = 1.0f;
-    bus->Put(f, 0);
-    bus->Set(p->f00, r->f24 * 4, r->f24);
-    p->f24 = (int)&FUN_0116bda0;
+    int t1011;
+    int v_l12[3];
+    int v_l24[3];
+    *(int*)(char*)r = (int)((int)&Reader_Pull_116b880);
+    *(int*)((char*)r + 4) = (int)((int)&Reader_Close_116bb00);
+    *(int*)((char*)r + 44) = (int)(((int)(*(int*)((char*)p + 4))));
+    *(int*)((char*)r + 32) = 0;
+    *(int*)((char*)r + 36) = (int)(((int)(*(int*)((char*)p + 16))));
+    *(int*)((char*)r + 40) = (int)(((int)(*(int*)((char*)p + 20))));
+    int t1007 = (int)((int(__cdecl*)(...))&FUN_011402c0)((unsigned int)(3432));
+    if (t1007 != 0) {
+        t1011 = (int)((VoiceStream*)t1007)->ResetPacket();
+    } else {
+        t1011 = 0;
+    }
+    *(int*)((char*)r + 28) = t1011;
+    *(il2c_S3_s0116b920*)((int*)&v_l24 + 0) = *(il2c_S3_s0116b920*)((int)((C_01175d50_s0116b920*)t1011)->FUN_01175d50((unsigned int)(((int)((int)&v_l12)))));
+    (v_l24[2]) = 1;
+    ((VoiceStream*)((C_01175d70_s0116b920*)*(int*)((char*)r + 28)))->SetPositions((int *)(((int)((int)&v_l24))), 0);
+    int t1027 = *(int*)((char*)r + 36);
+    ((VoiceStream*)((C_01175ce0_s0116b920*)(((int)(*(int*)((char*)r + 28))))))->StartPacket((unsigned char const *)((unsigned int)*(int*)(char*)p), (int)(t1027 * 4), (int)t1027);
+    *(int*)((char*)p + 36) = (int)((int)&FUN_0116bda0);
 }
 
 // ===========================================================================
@@ -2526,20 +2293,25 @@ void Reader_Init_116bdb0(Reader* r, Patch* p)
 // ===========================================================================
 // 0x0116be60  reader pull (reverse/duplex variant)
 // ===========================================================================
+extern "C" void  SNDMEMI_alloc(void* p, int size);       // 0x113ec90
 // @ 0x0116be60
 int Reader_Pull_116be60(Reader* r, int n, int format, int* buf)
 {
-    if (r->f28 >= r->f24)
-        return -1;
-    int scratch[4];
-    int got = ((SampleFeeder*)r->f1c)->Read(scratch, n);
-    r->f28 += got;
-    buf += got;
-    if (got < n) {
-        SNDMEMI_alloc(buf, (n - got) * 4);
-        got = n;
+    int hs_a16;
+    *(int*)&(hs_a16) = (int)buf;
+    if (*(int*)((char*)r + 40) >= *(int*)((char*)r + 36)) {
+        return (-1);
     }
-    return got;
+    int t1014 = ((int)((SampleFeeder*)*(int*)((char*)r + 28))->Read((float **)((unsigned int)&hs_a16), (int)n));
+    *(int*)((char*)r + 40) += t1014;
+    int t1016 = (int)hs_a16 + (t1014 * 4);
+    *(int*)&(hs_a16) = t1016;
+    if (t1014 < (int)n) {
+        int t1017 = (int)n - t1014;
+        SNDMEMI_alloc((void*)t1016, t1017 * 4);
+        t1014 = t1014 + t1017;
+    }
+    return t1014;
 }
 
 // ===========================================================================
@@ -2671,6 +2443,20 @@ int Reader_Pull_116c0f0(Reader* r, int n, int* unused, int* buf)
     ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(cnt, (short*)r->f1c + start, buf);
     SNDMEMI_alloc(buf + cnt, (n - cnt) * 4);
     return 1;
+}
+
+// ===========================================================================
+// 0x0116c170  reader initialiser (stream-copy variant)
+// ===========================================================================
+// @ 0x0116c170
+void Reader_Init_116c170(Reader* r, Patch* p)
+{
+    r->pfnRead  = (int (*)(Reader*, int, int, int*))&Reader_Pull_116c0f0;
+    r->f1c      = p->f00;
+    r->f20      = 0;
+    r->f24      = p->f0c;
+    p->f24      = (int)&FUN_0116bda0;
+    r->pfnClose = 0;
 }
 
 // @ 0x0116c750
@@ -2906,41 +2692,101 @@ void Layer3DecoderLSF::III_stereo(int gr, float xr[2][kLines])
     }
 }
 
+// Puts the lines of short blocks back in frequency order, the three windows side by side (ISO 11172-3 reorder).
 // @ 0x0116dd70
 void HELPER_CMpegLayer3Base_s0116dd70::Reorder(int gr, int ch, float* src, float* dst)
 {
+    const float* in = src;
+    float* output = dst;
     III_gr_info_s0116dd70* gi = &gr_info[ch + 2 * gr];
-    if (!(gi->windowSwitchingFlag && gi->blockType == 2))
+    if (!gi->windowSwitchingFlag || gi->blockType != 2)
         return;
-
     if (gi->mixedBlockFlag) {
-        for (int i = 0; i < 36; i++)
-            dst[i] = src[i];
-
-        const u8* sfb = sfBandIndexLSF_14da570[samplingFrequency].s;
-        for (int b = 3; b < 13; b++) {
-            int start = sfb[b];
-            int width = sfb[b + 1] - start;
-            int base = 3 * start;
-            for (int j = 0; j < width; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[base + 3 * j + win] = src[base + win * width + j];
+        int sfb;
+        int start;
+        int lines;
+        int index;
+        int srcLine;
+        unsigned count;
+        unsigned out;
+        unsigned from;
+        unsigned to;
+        for (index = 0; index < 36; index++)
+            dst[index] = src[index];
+        for (sfb = 3, start = sfBandIndexLSF_14da570[samplingFrequency].s[3], lines = sfBandIndexLSF_14da570[samplingFrequency].s[4] - start; sfb < 13;
+             sfb++, start = sfBandIndexLSF_14da570[samplingFrequency].s[sfb], lines = sfBandIndexLSF_14da570[samplingFrequency].s[sfb + 1] - start) {
+            srcLine = start * 3;
+            for (count = 0, out = 0; count < lines; count++, out += 3) {
+                from = srcLine + count;
+                to = srcLine + out;
+                output[to] = in[from];
+                from += lines;
+                to++;
+                output[to] = in[from];
+                from += lines;
+                to++;
+                output[to] = in[from];
+            }
         }
     } else {
-        for (int b = 0; b < 3; b++)
-            for (int j = 0; j < 4; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[12 * b + 3 * j + win] = src[12 * b + 4 * win + j];
-
-        int base = 36;
-        for (int s = 0; s < 10; s++) {
-            int width = g_reorderWidths_14cba10[samplingFrequency * 10 + s];
-            if (width <= 0)
-                continue;
-            for (int j = 0; j < width; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[base + 3 * j + win] = src[base + win * width + j];
-            base += 3 * width;
+        int sfb;
+        int lines;
+        int freq;
+        int srcLine;
+        int dstLine;
+        const u8* widths = g_reorderWidths_14cba10 + samplingFrequency * 10;
+        dst[0] = src[0];
+        dst[1] = src[4];
+        dst[2] = src[8];
+        dst[3] = src[1];
+        dst[4] = src[5];
+        dst[5] = src[9];
+        dst[6] = src[2];
+        dst[7] = src[6];
+        dst[8] = src[10];
+        dst[9] = src[3];
+        dst[10] = src[7];
+        dst[11] = src[11];
+        dst[12] = src[12];
+        dst[13] = src[16];
+        dst[14] = src[20];
+        dst[15] = src[13];
+        dst[16] = src[17];
+        dst[17] = src[21];
+        dst[18] = src[14];
+        dst[19] = src[18];
+        dst[20] = src[22];
+        dst[21] = src[15];
+        dst[22] = src[19];
+        dst[23] = src[23];
+        dst[24] = src[24];
+        dst[25] = src[28];
+        dst[26] = src[32];
+        dst[27] = src[25];
+        dst[28] = src[29];
+        dst[29] = src[33];
+        dst[30] = src[26];
+        dst[31] = src[30];
+        dst[32] = src[34];
+        dst[33] = src[27];
+        dst[34] = src[31];
+        dst[35] = src[35];
+        for (sfb = 0, srcLine = 36, dstLine = 36; sfb < 10; sfb++) {
+            lines = widths[sfb];
+            const int twice = lines * 2;
+            for (freq = 0; freq < lines; freq += 2) {
+                const float* a = src + srcLine;
+                float* b = dst + dstLine;
+                b[0] = a[0];
+                b[1] = a[lines];
+                b[2] = a[twice];
+                b[3] = a[1];
+                b[4] = a[lines + 1];
+                b[5] = a[twice + 1];
+                srcLine += 2;
+                dstLine += 6;
+            }
+            srcLine += twice;
         }
     }
 }
@@ -2950,28 +2796,29 @@ void HELPER_CMpegLayer3Base_s0116dd70::Antialias(int gr, int ch, float* xr)
 {
     III_gr_info_s0116dd70* gi = &gr_info[ch + 2 * gr];
 
-    float* end;
-    if (gi->windowSwitchingFlag && gi->blockType == 2) {
-        if (!gi->mixedBlockFlag)
-            return;
-        end = xr + 18;
-    } else {
-        end = xr + 558;
-    }
+    if (gi->windowSwitchingFlag && gi->blockType == 2 && !gi->mixedBlockFlag)
+        return;
 
-    for (float* p = xr + 18; p <= end; p += 18) {
+    float* end;
+    if (gi->windowSwitchingFlag && gi->mixedBlockFlag && gi->blockType == 2)
+        end = xr + 18;
+    else
+        end = xr + 558;
+
+    for (float* p = xr; p < end; p += 18) {
         for (int ss = 0; ss < 8; ss++) {
-            float u = p[-1 - ss];
-            float v = p[ss];
-            p[-1 - ss] = u * g_antialiasCs_14da818[ss] - v * g_antialiasCa_14da838[ss];
-            p[ss]      = v * g_antialiasCs_14da818[ss] - u * g_antialiasCaPos_14cba4c[7 - ss];
+            float* u = p + 17 - ss;
+            float* __restrict d = p + 18 + ss;
+            float bu = *u;
+            *u = *u * g_antialiasCs_14da818[ss] - *d * g_antialiasCa_14da838[ss];
+            *d = *d * g_antialiasCs_14da818[ss] + bu * g_antialiasCa_14da838[ss];
         }
     }
 }
 
 // @ 0x0116e4f0
 namespace rw { namespace audio { namespace core {
-static __declspec(noinline) void HELPER_Imdct36X1(const float* win, float* out, float* in)
+static __declspec(noinline) void HELPER_Imdct36X1(float* in, float* out, const float* win)
 {
     IN(17) += IN(16); IN(16) += IN(15); IN(15) += IN(14); IN(14) += IN(13);
     IN(13) += IN(12); IN(12) += IN(11); IN(11) += IN(10); IN(10) += IN(9);
@@ -3210,7 +3057,7 @@ void HELPER_Imdct36X4Implementation(float* param_1, float* param_2, float* param
 
     // Unaligned: one scalar 36-point IMDCT per lane.
     for (int k = 0; k < 4; ++k)
-        HELPER_Imdct36X1(param_3, param_2 + k, param_1 + k);
+        HELPER_Imdct36X1(param_1 + k, param_2 + k, param_3);
 }
 }}}  // namespace rw::audio::core
 
@@ -3275,29 +3122,26 @@ void cMpegHybridDecoder::Hybrid(int gr, int ch, float* buf)
     }
     GranuleInfo* gi = &mGranules[gr * 2 + ch];
     float* hist = (float*)((uint8_t*)mpHybridHistory + gr * 0x900);
-    int flag = 0;
+    int flag;
     if (gi->windowSwitchingFlag && gi->mixedBlockFlag) {
-        uint8_t* t = (uint8_t*)tmp;
-        uint8_t* in = (uint8_t*)buf;
-        CallImdct36X1(g_imdct36WinHybrid, (float*)(t + 0), (float*)(in + 0));
-        CallImdct36X1(g_imdct36WinHybrid, (float*)(t + 4), (float*)(in + 4));
-        Imdct12X1Local((float*)(in + 8), (float*)(t + 8));
-        Imdct12X1Local((float*)(in + 0xc), (float*)(t + 0xc));
+        HELPER_Imdct36X1(buf + 0, tmp + 0, g_imdct36WinHybrid);
+        HELPER_Imdct36X1(buf + 1, tmp + 1, g_imdct36WinHybrid);
+        HELPER_Imdct12X1(buf + 2, tmp + 2);
+        HELPER_Imdct12X1(buf + 3, tmp + 3);
         HELPER_OverlapAddX4(buf, tmp, hist);
         flag = 1;
+    } else {
+        flag = 0;
     }
     if (gi->blockType == 2) {
         for (; flag < 8; flag++) {
-            float* p = buf + flag * 0x48;       // 0x120 bytes of four interleaved lanes
-            HELPER_Imdct12X4(p, tmp);
-            HELPER_OverlapAddX4(p, tmp, hist + flag * 0x48);
+            HELPER_Imdct12X4(buf + flag * 72, tmp);
+            HELPER_OverlapAddX4(buf + flag * 72, tmp, hist + flag * 72);
         }
     } else {
-        const float* tbl = (const float*)((const uint8_t*)g_imdct36WinHybrid + gi->blockType * 0x90);
         for (; flag < 8; flag++) {
-            float* p = buf + flag * 0x48;
-            HELPER_Imdct36X4Implementation(p, tmp, (float*)tbl);
-            HELPER_OverlapAddX4(p, tmp, hist + flag * 0x48);
+            HELPER_Imdct36X4Implementation(buf + flag * 72, tmp, (float*)g_imdct36WinHybrid + gi->blockType * 36);
+            HELPER_OverlapAddX4(buf + flag * 72, tmp, hist + flag * 72);
         }
     }
 }
@@ -3342,3 +3186,258 @@ void FUN_0116fdc0(const float* src, int16_t* dst)
     (void)done;
 }
 }}}  // namespace rw::audio::core
+
+// MPEG audio helper base (the class the layer 2/3 decoders derive from).
+extern "C" char g_d_014daaa0;                        // 0x014daaa0  vftable
+extern "C" char g_d_014dabd8;                        // 0x014dabd8  vftable
+void operator delete[](void* p);                     // 0x00f47380
+
+struct CMpegBase {
+    void* vftable;              // 0x00
+    int   mSampFreq;            // 0x04
+    int   mRealSampFreq;        // 0x08
+    int   mBitRate;             // 0x0c
+    int   cFrameSize;           // 0x10
+    uint16_t mFrameSamples;     // 0x14
+    uint8_t mLayer;             // 0x16
+    const uint8_t* mBufPtr;     // 0x18
+    const uint8_t* mBufPtrBase; // 0x1c
+    const uint8_t* mBufPtrNext; // 0x20
+    uint32_t mShiftReg;         // 0x24
+    int   mShiftRegBits;        // 0x28
+    uint8_t mBandOffset0;       // 0x2c
+    uint8_t mBandOffset1;       // 0x2d
+    uint8_t mMPEG25;            // 0x2e
+    uint8_t mLSF;               // 0x2f
+    uint8_t sfreq;              // 0x30
+    uint8_t mUnused31;          // 0x31
+    uint8_t mVersion;           // 0x32
+    uint8_t mErrorProt;         // 0x33
+    uint8_t mBitRateIdx;        // 0x34
+    uint8_t mSampFreqIdx;       // 0x35
+    uint8_t mPadding;           // 0x36
+    uint8_t mMode;              // 0x37
+    uint8_t mModeExt;           // 0x38
+    uint8_t mCopyright;         // 0x39
+    uint8_t mOriginal;          // 0x3a
+    uint8_t mOpened;            // 0x3b
+    uint8_t mChannels;          // 0x3c
+    int   mHeader;              // 0x40
+    void* mpHistory;            // 0x44
+
+    CMpegBase* Ctor();                              // 0x01170210
+    void FUN_01170500();                            // 0x01170500
+    int  FUN_01170510();                            // 0x01170510
+    __declspec(noinline) void FUN_01170540();       // 0x01170540
+    void* ScalarDeletingDtor2(uint8_t flags);       // 0x01170570
+};
+
+// The layer 3 decoder's extra allocation, freed by its scalar deleting destructor.
+struct CMpegLayer3_s011700e0 : CMpegBase {
+    uint8_t mLayer3State[0x180];    // 0x48
+    void* mpTemp;                   // 0x1c8
+    void* ScalarDeletingDtor(uint8_t flags);        // 0x011700e0
+};
+
+// x^(4/3) piecewise-polynomial coefficient quads (4 floats each).
+extern "C" float g_coef0_14da460[4];
+extern "C" float g_coef1_14da470[4];
+extern "C" float g_coef2_14da480[4];
+extern "C" float g_coef3_14da490[4];
+extern "C" float g_coef4_14da4a0[4];
+extern "C" float g_coef5_14da4b0[4];
+extern "C" float g_coef6_14da4c0[4];
+extern "C" float g_coef7_14da4d0[4];
+extern "C" float g_coef8_14da4e0[4];
+
+// HELPER_CMpegLayer3Base: the constructor's view of it. The base is built by CMpegBase::Ctor.
+struct __declspec(novtable) HELPER_CMpegBase_s0116c330 {
+    __forceinline HELPER_CMpegBase_s0116c330() { ((CMpegBase*)this)->Ctor(); }
+    virtual void BaseSlot();
+    uint8_t mBaseState[0x44];                   // +0x04
+};
+struct HELPER_CMpegLayer3Base_s0116c330 : HELPER_CMpegBase_s0116c330 {
+    HELPER_CMpegLayer3Base_s0116c330();
+    float* sToPowerOf4over3Coefficients[9];     // +0x48
+    uint8_t mState[0x15c];                      // +0x6c
+    float* mpPrevBlockX4;                       // +0x1c8
+};
+
+// @ 0x0116c330
+HELPER_CMpegLayer3Base_s0116c330::HELPER_CMpegLayer3Base_s0116c330()
+{
+    mpPrevBlockX4 = 0;
+    sToPowerOf4over3Coefficients[0] = g_coef0_14da460;
+    sToPowerOf4over3Coefficients[1] = g_coef1_14da470;
+    sToPowerOf4over3Coefficients[2] = g_coef2_14da480;
+    sToPowerOf4over3Coefficients[3] = g_coef3_14da490;
+    sToPowerOf4over3Coefficients[4] = g_coef4_14da4a0;
+    sToPowerOf4over3Coefficients[5] = g_coef5_14da4b0;
+    sToPowerOf4over3Coefficients[6] = g_coef6_14da4c0;
+    sToPowerOf4over3Coefficients[7] = g_coef7_14da4d0;
+    sToPowerOf4over3Coefficients[8] = g_coef8_14da4e0;
+}
+
+extern "C" char        pretabTable_14da040[];       // 0x014da040  pre-flag offsets (signed bytes)
+extern "C" float*      g_pScaleValueTable_15c4620;  // 0x015c4620 holds the table pointer
+extern "C" float       g_float_1485720;             // 0x01485720 = 1.0f
+
+// III_gr_info, the fields the requantiser reads.
+struct III_gr_info_s0116c3c0 {
+    u8  pad00[0x07];            // +0x00
+    u8  windowSwitchingFlag;    // +0x07
+    u8  blockType;              // +0x08
+    u8  mixedBlockFlag;         // +0x09
+    u8  pad0a[6];               // +0x0a
+    u8  subBlockGain[3];        // +0x10
+    u8  preFlag;                // +0x13
+    u32 scaleFacScale;          // +0x14
+};
+
+namespace rw { namespace audio { namespace core {
+void ScaleSamples(float* pData, float scale, int numSamples);   // 0x01148da0
+
+// The layer 3 decoder's base (CMpegBase) as its derived destructor sees it.
+struct __declspec(novtable) HELPER_CMpegBase_s0116c390 {
+    __forceinline ~HELPER_CMpegBase_s0116c390() { reinterpret_cast< ::CMpegBase*>(this)->FUN_01170540(); }
+    virtual void BaseSlot();
+    u8 mBaseHead[0x2c];         // +0x04
+    u8 samplingFrequency;       // +0x30
+    u8 mBaseTail[0x17];         // +0x31 .. +0x47
+};
+
+class HELPER_CMpegLayer3Base : public HELPER_CMpegBase_s0116c390 {
+public:
+    __declspec(nothrow) ~HELPER_CMpegLayer3Base();
+    void Dequantize(int gr, int ch, float* out);        // 0x0116c3c0
+
+    float* sToPowerOf4over3Coefficients[9];     // +0x48
+    u8     pad6c[4];                            // +0x6c
+    III_gr_info_s0116c3c0 gr_info[4];           // +0x70   indexed [ch + 2 * gr]
+    III_scalefac scalefac[2];                   // +0xd0   indexed [gr]
+    float* mpPrevBlockX4;                       // +0x1c8
+};
+
+// @ 0x0116c390
+__declspec(nothrow) HELPER_CMpegLayer3Base::~HELPER_CMpegLayer3Base()
+{
+    if (mpPrevBlockX4)
+        gSystem->Free(mpPrevBlockX4, 0);
+}
+
+// Requantises one granule: the long blocks walk the Layer III long scale-factor bands,
+// the short blocks (block_type 2, optionally mixed) walk the three short bands, and
+// each band whose requantisation factor is not exactly 1.0 is scaled in place.
+// @ 0x0116c3c0
+void HELPER_CMpegLayer3Base::Dequantize(int gr, int ch, float* out)
+{
+    III_gr_info_s0116c3c0* gi = &gr_info[ch + 2 * gr];
+    III_scalefac* scf = &scalefac[gr];
+    short* sfbTable = (short*)&sfBandIndexLSF_14da570[samplingFrequency];
+
+    int n;
+    if (!gi->windowSwitchingFlag || gi->blockType != 2)
+        n = 0x16;
+    else if (gi->mixedBlockFlag)
+        n = (samplingFrequency < 3) ? 6 : 8;
+    else
+        n = 0;
+
+    int i;
+    for (i = 0; i < n; i++) {
+        int width = sfbTable[i + 1] - sfbTable[i];
+        int gain = scf->l[i];
+        if (gi->preFlag)
+            gain += pretabTable_14da040[i];
+        float value = g_pScaleValueTable_15c4620[(gain << gi->scaleFacScale) * 2];
+        if (value != g_float_1485720)
+            ScaleSamples(out + sfbTable[i], value, width);
+    }
+
+    if (n == 0x16)
+        n = 0xd;
+    else if (n != 0)
+        n = 3;
+    int sfb = n;
+    for (; sfb < 0xd; sfb++) {
+        const u8* sb = (const u8*)sfbTable + 0x2e + sfb;
+        int start = sb[0];
+        int off = start * 3;
+        int width = sb[1] - start;
+        float v;
+
+        v = g_pScaleValueTable_15c4620[((scf->s[0][sfb] << gi->scaleFacScale) + gi->subBlockGain[0] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples(out + off, v, width);
+        off += width;
+
+        v = g_pScaleValueTable_15c4620[((scf->s[1][sfb] << gi->scaleFacScale) + gi->subBlockGain[1] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples(out + off, v, width);
+
+        v = g_pScaleValueTable_15c4620[((scf->s[2][sfb] << gi->scaleFacScale) + gi->subBlockGain[2] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples(out + (width + off), v, width);
+    }
+}
+}}}  // namespace rw::audio::core
+
+// @ 0x011700e0
+void* CMpegLayer3_s011700e0::ScalarDeletingDtor(uint8_t flags)
+{
+    void* h = mpTemp;
+    vftable = &g_d_014daaa0;
+    if (h != 0)
+        rw::audio::core::gSystem->Free(h, 0);
+    FUN_01170540();
+    if ((flags & 1) != 0)
+        operator delete[](this);
+    return this;
+}
+
+// @ 0x01170500
+void CMpegBase::FUN_01170500()
+{
+    mBufPtrNext = mBufPtr;
+    mShiftReg = 0;
+    mShiftRegBits = 0;
+}
+
+// @ 0x01170510
+int CMpegBase::FUN_01170510()
+{
+    if (mOpened != 0) {
+        mHeader = 0;
+        mOpened = 0;
+        if (mpHistory != 0)
+            rw::audio::core::gSystem->Free(mpHistory, 0);
+    }
+    return 0;
+}
+
+// @ 0x01170540
+void CMpegBase::FUN_01170540()
+{
+    vftable = &g_d_014dabd8;
+    if (mOpened != 0) {
+        mHeader = 0;
+        mOpened = 0;
+        if (mpHistory != 0)
+            rw::audio::core::gSystem->Free(mpHistory, 0);
+    }
+}
+
+// @ 0x01170570
+void* CMpegBase::ScalarDeletingDtor2(uint8_t flags)
+{
+    vftable = &g_d_014dabd8;
+    if (mOpened != 0) {
+        mHeader = 0;
+        mOpened = 0;
+        if (mpHistory != 0)
+            rw::audio::core::gSystem->Free(mpHistory, 0);
+    }
+    if ((flags & 1) != 0)
+        operator delete[](this);
+    return this;
+}

@@ -312,58 +312,46 @@ struct CLocoObject {
 };
 
 float __cdecl Dot3(const Vec3* a, const Vec3* b);   // 0x00455cc0
+const float kSegmentEpsilon = 1.0f / 65536.0f;
+// true when no component reaches 1/65536: the segment has no usable direction
+static inline bool NearZero(Vec3 v)
+{
+    return fabs(v.x) < kSegmentEpsilon && fabs(v.y) < kSegmentEpsilon && fabs(v.z) < kSegmentEpsilon;
+}
 
 // @ 0x00c423d0
 bool __cdecl ClosestPointsOnSegments(const Vec3* a1, const Vec3* a2, const Vec3* b1, const Vec3* b2, Vec3* outA, Vec3* outB)
 {
     Vec3 u, w, v;
-    w.x = b2->x - b1->x;
-    w.y = b2->y - b1->y;
-    w.z = b2->z - b1->z;
     v.x = a1->x - b1->x;
     v.y = a1->y - b1->y;
     v.z = a1->z - b1->z;
-    if (fabs(w.x) < *(const float*)0x0146cf30 && fabs(w.y) < *(const float*)0x0146cf30 && fabs(w.z) < *(const float*)0x0146cf30)
+    w.x = b2->x - b1->x;
+    w.y = b2->y - b1->y;
+    w.z = b2->z - b1->z;
+    if (NearZero(w))
         return false;
     u.x = a2->x - a1->x;
     u.y = a2->y - a1->y;
     u.z = a2->z - a1->z;
-    if (fabs(u.x) < *(const float*)0x0146cf30 && fabs(u.y) < *(const float*)0x0146cf30 && fabs(u.z) < *(const float*)0x0146cf30)
+    if (NearZero(u))
         return false;
     float wv = w.x * v.x + w.y * v.y + w.z * v.z;
     float uw = u.x * w.x + u.y * w.y + u.z * w.z;
     float ww = w.x * w.x + w.y * w.y + w.z * w.z;
     float uu = u.x * u.x + u.y * u.y + u.z * u.z;
     float denom = uu * ww - uw * uw;
-    if (fabs(denom) < *(const float*)0x0146cf30)
+    if (fabs(denom) < kSegmentEpsilon)
         return false;
     float t = (uw * wv - (u.x * v.x + u.y * v.y + u.z * v.z) * ww) / denom;
+    float s = (t * uw + wv) / ww;
     outA->x = a1->x + t * u.x;
     outA->y = a1->y + t * u.y;
     outA->z = a1->z + t * u.z;
-    float s = (t * uw + wv) / ww;
     outB->x = b1->x + s * w.x;
     outB->y = b1->y + s * w.y;
     outB->z = b1->z + s * w.z;
     return true;
-}
-
-extern const float g_146cf30;                                       // 0x0146cf30
-// @ 0x00c42650
-bool __cdecl SegmentsNear(const Vec3* a1, const Vec3* a2, const Vec3* b1, const Vec3* b2, Vec3* outA)
-{
-    Vec3 outB;
-    if (ClosestPointsOnSegments(a1, a2, b1, b2, outA, &outB)) {
-        Vec3 delta;
-        delta.x = outB.x - outA->x;
-        delta.y = outB.y - outA->y;
-        delta.z = outB.z - outA->z;
-        float d2 = delta.z * delta.z;
-        d2 += delta.x * delta.x;
-        d2 += delta.y * delta.y;
-        return d2 < g_146cf30;
-    }
-    return false;
 }
 
 // @ 0x00c426e0

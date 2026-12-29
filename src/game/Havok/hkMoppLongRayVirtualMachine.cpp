@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "hkVector4.h"
+#include "hkFpuVector4.h"
 #include "ShapeKeyList.h"
 #include <math.h>
 #include <emmintrin.h>
@@ -143,6 +144,17 @@ struct hkShapeRayCastInput_s0110_2fc0 {                  // 40 bytes
     uint32_t m_filterInfo;                    // +0x20
     uint32_t m_userData;                      // +0x24
 };
+struct __declspec(align(16)) hkMoppLongRayQueryInt_s0110_2fc0 {       // the query state on the stack
+    hkVector4 m_offset;                       // +0
+    int m_shift;                              // +0x10
+    float m_FtoIScale;                        // +0x14
+    uint32_t m_primitiveOffset;               // +0x18
+    uint32_t m_properties;                    // +0x1c
+};
+struct __declspec(align(16)) hkMoppLongRayQueryFloat_s0110_2fc0 {     // the ray in MOPP space
+    hkVector4 m_from;                         // +0
+    hkVector4 m_to;                           // +0x10
+};
 struct hkShapeRayCastOutput;
 struct hkShapeCollection;
 struct hkMoppLongRayVirtualMachine_s0110_2fc0 {
@@ -226,7 +238,7 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
         }
         case 5: p += p[1] + 2; continue;
         case 6: p += (uint32_t)p[1] * 0x100 + p[2] + 3; continue;
-        case 7: p += (uint32_t)((p[1] << 8) | p[2]) * 0x100 + p[3] + 4; continue;
+        case 7: p += (uint32_t)((p[1] << 8) + p[2]) * 0x100 + p[3] + 4; continue;
         case 9: {
             uint32_t v = p[1];
             if (st != &local) { local.copyFrom(*st); st = &local; }
@@ -235,14 +247,14 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
             continue;
         }
         case 10: {
-            uint32_t v = (p[1] << 8) | p[2];
+            uint32_t v = (p[1] << 8) + p[2];
             if (st != &local) { local.copyFrom(*st); st = &local; }
             local.m_primOffset += v;
             p += 3;
             continue;
         }
         case 0xb: {
-            uint32_t v = (((p[1] << 8) | p[2]) << 8 | p[3]) << 8 | p[4];
+            uint32_t v = (((((p[1] << 8) + p[2]) << 8) + p[3]) << 8) + p[4];
             if (st != &local) { local.copyFrom(*st); st = &local; }
             local.m_primOffset = v;
             p += 5;
@@ -308,8 +320,8 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
             a = ray[axis];
             next = p + 7;
             b = ray[op - 0x1f];
-            skipLo = (p[3] << 8) | p[4];
-            skipHi = (p[5] << 8) | p[6];
+            skipLo = (p[3] << 8) + p[4];
+            skipHi = (p[5] << 8) + p[6];
             mode = kSplit; break;
         case 0x26: case 0x27: case 0x28:
             ax = op - 0x26;
@@ -319,8 +331,8 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
             mode = kPlane; break;
         case 0x29: case 0x2a: case 0x2b:
             ax = op - 0x29;
-            a = ((float)(int)(((p[1] << 8 | p[2]) << 8) | p[3]) * m_invScale) * st->m_scale - ((float*)st)[ax];
-            b = ((float)(int)(((p[4] << 8 | p[5]) << 8) | p[6]) * m_invScale) * st->m_scale - ((float*)st)[ax];
+            a = ((float)(int)((((p[1] << 8) + p[2]) << 8) + p[3]) * m_invScale) * st->m_scale - ((float*)st)[ax];
+            b = ((float)(int)((((p[4] << 8) + p[5]) << 8) + p[6]) * m_invScale) * st->m_scale - ((float*)st)[ax];
             p += 7;
             mode = kPlane; break;
         case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37:
@@ -330,19 +342,19 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
             skipHi = op - 0x30;
             mode = kLeaf; break;
         case 0x50: skipHi = p[1]; mode = kLeaf; break;
-        case 0x51: skipHi = (p[1] << 8) | p[2]; mode = kLeaf; break;
-        case 0x52: skipHi = ((p[1] << 8) | p[2]) << 8 | p[3]; mode = kLeaf; break;
-        case 0x53: skipHi = p[4] + (uint32_t)((p[1] << 8) | p[2]) * 0x10000 + (uint32_t)p[3] * 0x100; mode = kLeaf; break;
+        case 0x51: skipHi = (p[1] << 8) + p[2]; mode = kLeaf; break;
+        case 0x52: skipHi = (((p[1] << 8) + p[2]) << 8) + p[3]; mode = kLeaf; break;
+        case 0x53: skipHi = p[4] + (uint32_t)((p[1] << 8) + p[2]) * 0x10000 + (uint32_t)p[3] * 0x100; mode = kLeaf; break;
         case 0x60: case 0x61: case 0x62: case 0x63:
             local.m_prop[op - 0x60] = p[1];
             p += 2;
             mode = kProp; break;
         case 0x64: case 0x65: case 0x66: case 0x67:
-            local.m_prop[op - 0x64] = (p[1] << 8) | p[2];
+            local.m_prop[op - 0x64] = (p[1] << 8) + p[2];
             p += 3;
             mode = kProp; break;
         case 0x68: case 0x69: case 0x6a: case 0x6b:
-            local.m_prop[op - 0x68] = (((p[1] << 8 | p[2]) << 8) | p[3]) << 8 | p[4];
+            local.m_prop[op - 0x68] = (((((p[1] << 8) + p[2]) << 8) + p[3]) << 8) + p[4];
             p += 5;
             mode = kProp; break;
         default: {
@@ -518,36 +530,29 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
 // @ 0x01102fc0
 hkBool_s0110_2fc0 hkMoppLongRayVirtualMachine_s0110_2fc0::queryLongRay(const hkShapeCollection* collection, const hkMoppCode_s0110_2fc0* code, const hkShapeRayCastInput_s0110_2fc0& input, hkShapeRayCastOutput& output)
 {
-    m_output = &output;
     m_shapeCollection = collection;
-    m_hitFraction = 1.0f;                                   // 0x3f800000
+    m_output = &output;
+    m_hitFraction = 1.0f;
     m_code = code;
-    float zero[4] = { 0.0f, 0.0f, 0.0f, 0.0f };             // esp+0x30..0x3c (ints 0)
-    uint32_t zeroBits[4] = { 0, 0, 0, 0 };
-    (void)zero;
-    m_invScale = 1.0f / code->m_offset.w;                   // fdiv, rounded to float on fstp
-    float s = code->m_offset.w * HK_MOPP_RANGE_SCALE;       // esp+0x44
-    // Ray in MOPP space: (v - offset) * (scale * 2^-16), 4 components each for from and to.
-    // X87-PRECISION: for from.x and from.y the (v-offset) difference stays in an 80-bit register and is multiplied
-    // by s before being stored; every other component is stored to float after the subtraction and re-loaded.
-    float fromTo[8];
-    fromTo[2] = input.m_from.z - code->m_offset.z;
-    fromTo[3] = input.m_from.w - code->m_offset.w;
-    fromTo[4] = input.m_to.x - code->m_offset.x;
-    fromTo[5] = input.m_to.y - code->m_offset.y;
-    fromTo[6] = input.m_to.z - code->m_offset.z;
-    fromTo[7] = input.m_to.w - code->m_offset.w;
-    fromTo[0] = (input.m_from.x - code->m_offset.x) * s;    // X87-PRECISION: unrounded difference
-    fromTo[1] = (input.m_from.y - code->m_offset.y) * s;    // X87-PRECISION: unrounded difference
-    fromTo[2] = fromTo[2] * s;
-    fromTo[3] = fromTo[3] * s;
-    fromTo[4] = fromTo[4] * s;
-    fromTo[5] = fromTo[5] * s;
-    fromTo[6] = fromTo[6] * s;
-    fromTo[7] = fromTo[7] * s;
-    m_rayInput = input;                                     // 10 dwords
+    hkMoppLongRayQueryInt_s0110_2fc0 query;
+    hkMoppLongRayQueryFloat_s0110_2fc0 ray;
+    const uint8_t* const data = code->m_data;
+    query.m_offset.x = query.m_offset.y = query.m_offset.z = query.m_offset.w = 0.0f;
+    m_invScale = 1.0f / m_code->m_offset.w;
+    query.m_FtoIScale = code->m_offset.w * HK_MOPP_RANGE_SCALE;
+    ray.m_from.setSub4(input.m_from, code->m_offset);
+    ray.m_to.setSub4(input.m_to, code->m_offset);
+    ray.m_from.mul4(query.m_FtoIScale);
+    ray.m_to.mul4(query.m_FtoIScale);
+    hkFpu::copy4(m_rayInput.m_from, input.m_from);
+    hkFpu::copy4(m_rayInput.m_to, input.m_to);
+    m_rayInput.m_filterInfo = input.m_filterInfo;
+    m_rayInput.m_userData = input.m_userData;
     m_hit.m_bool = 0;
-    ((hkMoppLongRayVirtualMachine*)this)->queryRay((hkCopy32*)((const hkVector4*)zeroBits), code->m_data, (float*)fromTo);
+    query.m_primitiveOffset = 0;
+    query.m_shift = 0;
+    query.m_properties = 0;
+    ((hkMoppLongRayVirtualMachine*)this)->queryRay((hkCopy32*)&query, data, &ray.m_from.x);
     return m_hit;
 }
 
@@ -560,25 +565,23 @@ void hkMoppLongRayVirtualMachine_s0110_2fc0::queryLongRay(const hkShapeCollectio
     m_output = 0;
     m_hitFraction = collector.m_earlyOutHitFraction;
     m_code = code;
-    uint32_t zeroBits[4] = { 0, 0, 0, 0 };
-    m_invScale = 1.0f / code->m_offset.w;
-    float s = code->m_offset.w * HK_MOPP_RANGE_SCALE;
-    float fromTo[8];
-    fromTo[2] = input.m_from.z - code->m_offset.z;
-    fromTo[3] = input.m_from.w - code->m_offset.w;
-    fromTo[4] = input.m_to.x - code->m_offset.x;
-    fromTo[5] = input.m_to.y - code->m_offset.y;
-    fromTo[6] = input.m_to.z - code->m_offset.z;
-    fromTo[7] = input.m_to.w - code->m_offset.w;
-    fromTo[0] = (input.m_from.x - code->m_offset.x) * s;    // X87-PRECISION: unrounded difference
-    fromTo[1] = (input.m_from.y - code->m_offset.y) * s;    // X87-PRECISION: unrounded difference
-    fromTo[2] = fromTo[2] * s;
-    fromTo[3] = fromTo[3] * s;
-    fromTo[4] = fromTo[4] * s;
-    fromTo[5] = fromTo[5] * s;
-    fromTo[6] = fromTo[6] * s;
-    fromTo[7] = fromTo[7] * s;
-    m_rayInput = input;
+    hkMoppLongRayQueryInt_s0110_2fc0 query;
+    hkMoppLongRayQueryFloat_s0110_2fc0 ray;
+    const uint8_t* const data = m_code->m_data;
+    query.m_offset.x = query.m_offset.y = query.m_offset.z = query.m_offset.w = 0.0f;
+    m_invScale = 1.0f / m_code->m_offset.w;
+    query.m_FtoIScale = m_code->m_offset.w * HK_MOPP_RANGE_SCALE;
+    ray.m_from.setSub4(input.m_from, code->m_offset);
+    ray.m_to.setSub4(input.m_to, code->m_offset);
+    ray.m_from.mul4(query.m_FtoIScale);
+    ray.m_to.mul4(query.m_FtoIScale);
+    hkFpu::copy4(m_rayInput.m_from, input.m_from);
+    hkFpu::copy4(m_rayInput.m_to, input.m_to);
+    m_rayInput.m_filterInfo = input.m_filterInfo;
+    m_rayInput.m_userData = input.m_userData;
     m_hit.m_bool = 0;
-    ((hkMoppLongRayVirtualMachine*)this)->queryRay((hkCopy32*)((const hkVector4*)zeroBits), code->m_data, (float*)fromTo);
+    query.m_primitiveOffset = 0;
+    query.m_shift = 0;
+    query.m_properties = 0;
+    ((hkMoppLongRayVirtualMachine*)this)->queryRay((hkCopy32*)&query, data, &ray.m_from.x);
 }

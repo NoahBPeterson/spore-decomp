@@ -109,6 +109,7 @@ static inline void hkMonitorStampList(const char* listName, const char* firstSpl
     }
 }
 class hkMemory { public:
+    static hkMemory* s_instance;       // 0x016e4178
     void** vftable;                    // +0x00
     int m_memoryState;                 // +0x04 (1 = MEMORY_STATE_OUT_OF_MEMORY)
     int m_criticalMemoryLimit;         // +0x08
@@ -118,7 +119,6 @@ class hkMemory { public:
     int m_stats8, m_stats0c, m_stats10, m_stats14;   // +0x18..+0x27
     int m_pageMemoryUsed;              // +0x28
 };
-extern hkMemory* g_hkMemoryInstance;           // 0x016e4178 (hkMemory::s_instance)
 extern unsigned long g_hkThreadMemoryTlsIndex;
 struct hkThreadMemoryRaw {
     virtual void v00();
@@ -535,7 +535,7 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s00ae_f610* world, const
     for (int i = 0; i < world->m_activeSimulationIslands.m_size; ++i) {
         hkSimulationIsland_s0109_e8e0* island = world->m_activeSimulationIslands.m_data[i];
         collideEntitiesBroadPhaseContinuous(island->m_entities.m_data, island->m_entities.m_size, world, 0);
-        if (g_hkMemoryInstance->m_memoryState == 1) {
+        if (hkMemory::s_instance->m_memoryState == 1) {
             world->unlockAndAttemptToExecutePendingOperations();
             hkMonitorStamp("Et");
             return;
@@ -548,7 +548,7 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s00ae_f610* world, const
     for (int i = 0; i < world->m_activeSimulationIslands.m_size; ++i) {
         hkSimulationIsland_s0109_e8e0* island = world->m_activeSimulationIslands.m_data[i];
         ((::ContinuousSim*)this)->collideIsland((SimIsland*)(island), (ProcessCollisionInput*)&(*world->m_collisionInput));
-        if (g_hkMemoryInstance->m_memoryState == 1) {
+        if (hkMemory::s_instance->m_memoryState == 1) {
             world->unlockAndAttemptToExecutePendingOperations();
             hkMonitorStamp("Et");
             return;
@@ -677,7 +677,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s00ae_f610* world, h
     const int numMoved = involved.m_size;
     if (numMoved != 0) {
         collideEntitiesBroadPhaseContinuous(movedEntities, numMoved, world, 0);
-        if (g_hkMemoryInstance->m_memoryState != 1) {
+        if (hkMemory::s_instance->m_memoryState != 1) {
             hkSimulationIsland_s0109_e8e0* const movedIsland = movedEntities[0]->m_simulationIsland;
             const int numMovedIslandEntities = movedIsland->m_entities.m_size;
             char* touched = hkAllocateStackChars(numMovedIslandEntities);
@@ -708,12 +708,12 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s00ae_f610* world, h
 
                     // out-of-memory watchdog
                     {
-                        hkMemory* mem = g_hkMemoryInstance;
+                        hkMemory* mem = hkMemory::s_instance;
                         int used = mem->m_pageMemoryUsed + mem->m_sysAllocsSize;
                         if (mem->m_criticalMemoryLimit <= used || (mem->m_criticalMemoryLimit - used) == 0)
                             mem->m_memoryState = 1;
                     }
-                    if (g_hkMemoryInstance->m_memoryState == 1) {
+                    if (hkMemory::s_instance->m_memoryState == 1) {
                         outOfMemory = true;
                         break;
                     }

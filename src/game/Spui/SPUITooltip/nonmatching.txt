@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-008356e0 660 cSPUITooltipManager::ShowTooltip - full tooltip/layout state machine; complete, register/scheduling mismatch on the float layout-rect branch
-00835a50 505 cSPUITooltipWinProc::DoMessage - full switch dispatch; complete, jump-table layout + timestamp stores differ

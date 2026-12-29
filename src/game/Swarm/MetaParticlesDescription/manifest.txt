@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/Swarm/MetaParticlesDescription.cpp  ?FUN_00ade1d0@@YIXPAXHPAVcArguments@ArgScript@EA@@@Z  00ade1d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

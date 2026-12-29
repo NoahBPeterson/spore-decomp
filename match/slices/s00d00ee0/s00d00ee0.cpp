@@ -1,7 +1,6 @@
 // Slice s00d00ee0: SP simulator container/set helpers.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (SSE2 also fine for the two lower_bound helpers)
 #include "types.h"
-#include "sse_helpers.h"
 
 extern "C" void* __cdecl FUN_00921580(void* node);
 
@@ -94,7 +93,6 @@ extern "C" void* __cdecl RBTreeIncrement(void* node);                         //
 extern "C" void* __cdecl RBTreeDecrement(void* node);                         // 0x009215c0
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
 extern "C" int*  __cdecl LowerBound32(int* first, int* last, const uint32_t& value, uint8_t flag); // 0x00d01210
-inline uint32_t CopyU32(uint32_t v) { return v; }
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 #pragma intrinsic(memcpy)
@@ -243,18 +241,6 @@ extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
 
 struct Tuning { float base, scale, lo, hi, pad, asym; };    // asym at +0x14
-extern "C" double __cdecl fabs(double);
-#pragma intrinsic(fabs)
-
-// num / den, or 2 when den is (nearly) zero
-__forceinline float PowerRatio(float num, float den)
-{
-    float ratio = 2.0f;
-    if (den > 1.5258789e-05f)
-        ratio = num / den;
-    return ratio;
-}
-
 struct RelCalc {
     __declspec(noinline) float A0ee0(Noun* a, Noun* b);
     int   GetRelLevel(uint32_t a, uint32_t b, int flag);   // 0x00d00a70
@@ -282,7 +268,6 @@ struct RelBook {
     float GetRel(uint32_t a, uint32_t b, int flag);   // 0x00d00a10
     __declspec(noinline) RelData* FindRel(RelTree* t, uint32_t a, uint32_t b);  // 0x00d01410 (this unused)
     __declspec(noinline) float FindRelFeedback(RelTree* t, uint32_t a, uint32_t b, uint32_t key);    // 0x00d01470
-    __declspec(noinline) float FindRelScaled(RelTree* t, uint32_t a, uint32_t b, uint32_t key, Tuning* p); // 0x00d015d0
 };
 
 struct RelWriter {
@@ -443,53 +428,6 @@ void RelWriter::A14e0(ISerializer* ser)
 }
 
 // ---------------------------------------------------------------------------
-
-// power ratio of the two empires; the sign of asym picks which one is the denominator
-static __forceinline float PickRatio(float asym, float s1, float s2)
-{
-    if (asym > 0.0f)
-        return PowerRatio(s2, s1);
-    return PowerRatio(s1, s2);
-}
-
-// 1 outside space mode, else 1 + |asym| * (clamped power ratio - 1)
-static __forceinline double PowerScale(uint32_t a, uint32_t b, Tuning* p)
-{
-    float mult = 1.0f;
-    if (p->asym != 0.0f && GetCurrentGameMode() == kSpaceMode) {
-        Noun* e1 = StarManager()->GetEmpireByID(a);
-        Noun* e2 = StarManager()->GetEmpireByID(b);
-        if (e1 && e2) {
-            float s1 = e1->GetPower();
-            float s2 = e2->GetPower();
-            float lo = 0.5f, hi = 2.0f;
-            mult = 1.0f + (float)fabs(p->asym) * (SseClamp(PickRatio(p->asym, s1, s2), lo, hi) - 1.0f);
-        }
-    }
-    return mult;
-}
-
-// address of a key passed by const reference (binds to a temporary for the length of the call)
-static __forceinline const uint32_t* KeyPtr(const uint32_t& k) { return &k; }
-
-// @ 0x00d015d0  scaled relationship feedback strength (tuning-weighted, power-ratio adjusted)
-float RelBook::FindRelScaled(RelTree* t, uint32_t a, uint32_t b, uint32_t key, Tuning* p)
-{
-    RelData* d = FindRel(t, a, b);
-    if (d) {
-        FeedbackNode* it;
-        {
-            FeedbackNode* found;
-            ((FeedbackTree*)((char*)d + 8))->find(&found, KeyPtr(CopyU32(key)));
-            it = found;
-        }
-        if ((char*)it != (char*)d + 0xc) {
-            double mult = PowerScale(a, b, p);
-            return SseClamp((float)(p->base + mult * (it->value * p->scale)), p->lo, p->hi);
-        }
-    }
-    return 0.0f;
-}
 
 // ---------------------------------------------------------------------------
 // 0x00d01820: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d01820/s00d01820.cpp  rbtree::DoCopySubtree over a set of pair keys

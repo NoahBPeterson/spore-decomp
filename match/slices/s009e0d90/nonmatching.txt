@@ -6,4 +6,3 @@
 # leaf functions are byte-exact (see manifest.txt); the remaining bodies are complete and
 # behaviourally equivalent but the vector-helper / EASTL realloc_insert loop-rotation shapes and
 # the switch-dispatch scheduling do not reproduce cl 14.x output byte-for-byte.
-009e0d90  439  AddGait: complete switch-over-Record::kind dispatch; push_back-inlined per-kind slabs scheduled differently | difftest WEAK (324 valid, 11.7% cov)

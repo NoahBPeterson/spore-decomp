@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00cb0000.cpp  ?IsPathAheadClear@@YA_NPAUCreature_s00cb_2480@@PAUWaypointPath@@PBUVec3@@PAMPAH@Z  00cb2480  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

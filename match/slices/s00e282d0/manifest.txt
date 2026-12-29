@@ -1,12 +1,8 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s00e282d0/s00e282d0.cpp  ?Init@cPropertyDoc@@QAEPAU1@PAXPAI@Z  00e28a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e282d0/s00e282d0.cpp  ?DtorBody@cPropertyDoc@@QAEXXZ  00e28a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e282d0/s00e282d0.cpp  ?DeletingDtor@cPropertyDoc@@QAEPAXE@Z  00e28ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28be0@@YAXPAXPAUVariant@@1@Z  00e28be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28d60@@YAXPAXPAUVariant@@1@Z  00e28d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e282d0/s00e282d0.cpp  ?RefreshInt@cPropertyBinding@@QAE_NPAUVariant@@@Z  00e28df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e282d0/s00e282d0.cpp  ?RemoveItem@cSPUIPosse16@@QAEDPAXD@Z  00e285a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28660@cSizedVec8@@QAEPAXPAX@Z  00e28660  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28b20@@YAXPAXPAUVariant@@11M@Z  00e28b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28c40@@YAXPAXPAUVariant@@11M@Z  00e28c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28920@@YAXMPAIPAH0PAM@Z  00e28920  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e282d0/s00e282d0.cpp  ?FUN_00e286c0@cSPUIPosse16@@QAEPAMPAMIHM@Z  00e286c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

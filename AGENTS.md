@@ -61,15 +61,14 @@ can run the same check locally (below) before you open the pull request.
 
 ## The loop
 
-1. **Pick a function.** `.venv/bin/python tools/contrib/task.py --list --max-size 256` lists functions that already
-   have complete C++ source whose bytes still differ, **fewest tries first, then smaller size bands first**: quick
-   wins nobody has fought with yet come first. "Tries" counts how often the function's note was rewritten (from git
-   history), so a function that has beaten several people sinks. Within a size band the order is **your own**, a
-   shuffle seeded by your git name and email (or `--seed`), so people starting at the same time pick different
-   functions. Functions already in an open pull request are hidden (see step 3). Each row shows the note left by
-   whoever worked on it last. (`--by diff` sorts by fewest differing bytes instead; `--by size` smallest first.)
-   Functions nobody has started (0 tries, "no source yet") come first: `task.py <address>` names the new file to
-   create for them.
+1. **Pick a function.** `.venv/bin/python tools/contrib/task.py --list` offers every open function (complete C++
+   source whose bytes still differ, or no source yet) in **your own order**: a shuffle of the whole list seeded by your
+   git name and email (or `--seed`), so that people do not all start on the same functions. Work from the top of your
+   own list. Functions already in an open pull request are hidden (see step 3). Each row shows the level, the size, the
+   tries (how often the function's note was rewritten, from git history) and the note left by whoever worked on it last.
+   Narrow it with `--level moderate` or `--max-size 512`, which keep your own order. `--by tries`, `--by diff` and
+   `--by size` sort the easiest first instead, but they show everybody nearly the same functions, so expect company.
+   For a function with "no source yet", `task.py <address>` names the new file to create.
    Rows marked "same shape as 0x..." are functions whose bytes a generated match reproduced with another function's
    source that calls or reads other addresses (`match/shape_only.txt`): copy that function, point its calls and
    globals at what retail uses here, and `check.py` records it. These count as byte-exact once written, and the site
@@ -230,12 +229,12 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
   declarations of functions and globals the development build has as C++ (declare the real function from its header,
   or in its namespace and class). A new match matters more than these, so the check only warns when a function's count rises; run
   `python3 tools/ci/readability.py origin/main HEAD` to see them (`--count <file>` for one file). A pull request that
-  lowers the total and raises no function passes without a new match, as a cleanup, and the site credits each function
-  it lowers as "made readable". Byte-exact C++ lifted by a tool (`match/slices/*` files that say so in their first
+  lowers the total and raises no function passes without a new match, as a cleanup, and the site's
+  Burndown page credits everything it removed. Byte-exact C++ lifted by a tool (`match/slices/*` files that say so in their first
   line) is the main place to do this: give it the real class, members and names, or make the hand-written version of
   the same function match and delete the lifted file. For a cleanup
   the counter cannot see (a rename, a wrong type), say so in the description and a maintainer adds `cleanup-approved`.
-- A class a generated header defines has one definition, that header: never define it again in a source file.
+- A class a header in `src/game/include` defines has one definition, that header: never define it again in a source file.
   `tools/ci/no_copies.txt` lists them, and the check fails a pull request that adds a copy of one to `src/game`
   (`tools/ci/copy_check.py`); a renamed copy (`cCity_s00be_6310` of `cCity`) counts too. Include the header; if it lacks a member you need, add the member to the header (with
   its `overrides` entry, below).

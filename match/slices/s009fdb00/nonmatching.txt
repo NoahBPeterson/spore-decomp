@@ -6,4 +6,3 @@
 # Three small leaf functions are byte-exact (manifest.txt); the rest are complete and
 # behaviourally equivalent but the inlined EASTL growth/sort loop-rotation shapes and the
 # virtual-dispatch scheduling do not reproduce cl 14.x output byte-for-byte.
-009fe6c0  957  ReadPartsCapsBinary: complete binary reader (format scan + append); large inline frame differs | difftest UNSUPPORTED (0 valid inputs: fake-arity/read/write faults) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -4,11 +4,21 @@ extern float const kOne;
 // compiled to retail's exact bytes.
 
 extern "C" unsigned char g_01485378[];
-extern "C" void __cdecl FUN_00460470(...);
-struct C_004740f0 { void FUN_004740f0(unsigned int, unsigned int); };
-struct C_00474450 { void FUN_00474450(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_0071ddc0(...);
-extern "C" int __cdecl FUN_0071de40(...);
+void UnpackColor_00460470(unsigned int c, float* out);  // 0x00460470
+// resize of the 8- and 16-byte element vectors (SPGonzago/InteractionAgent.cpp)
+struct PairIF;
+struct Elem16;
+template<class T, int A> struct vector { void resize(unsigned int n, const T& v); };
+#include "../include/SP/tMDSemantic.h"
+#include "../include/SP/tMDDataType.h"
+#include "../include/SP/tMDElementClass.h"
+namespace SP {
+struct cMeshData;
+int FindEltArrayIndex(const cMeshData* meshData, tMDSemantic semantic, int number, tMDDataType type, tMDElementClass eltClass);  // 0x0071ddc0
+}
+struct Stream;
+struct Model;
+extern "C" Stream* __cdecl FindStream_0071de40(const Model* m, int semantic, int usageIdx, int number, int type) throw(...);  // 0x0071de40
 #pragma pack(push, 1)
 struct Fr0_004600f0 {
     int v_l156;
@@ -71,13 +81,13 @@ extern "C" bool __cdecl FUN_004600f0(int a4, int a8, int a12, int a16)
 {
     Fr0_004600f0 fb;
     Fr1_004600f0 fa;
-    fb.v_l28 = (int)(int)FUN_0071de40((unsigned int)a4, (unsigned int)1, (unsigned int)-1, (unsigned int)0, (unsigned int)14);
-    fb.v_l52 = (int)(int)FUN_0071ddc0((unsigned int)a4, (unsigned int)9, (unsigned int)-1, (unsigned int)0, (unsigned int)14);
+    fb.v_l28 = (int)(int)FindStream_0071de40((const Model*)a4, 1, -1, 0, 14);
+    fb.v_l52 = (int)(int)SP::FindEltArrayIndex((const SP::cMeshData*)a4, (SP::tMDSemantic)9, -1, (SP::tMDDataType)0, (SP::tMDElementClass)14);
     if (fb.v_l52 < 0) {
         return (unsigned char)0;
     }
         fb.v_l32 = (int)(int)((fb.v_l52 << 5) + (int)*(int*)((char*)a4 + 8));
-        fb.v_l20 = (int)(int)FUN_0071ddc0((unsigned int)a4, (unsigned int)10, (unsigned int)-1, (unsigned int)0, (unsigned int)14);
+        fb.v_l20 = (int)(int)SP::FindEltArrayIndex((const SP::cMeshData*)a4, (SP::tMDSemantic)10, -1, (SP::tMDDataType)0, (SP::tMDElementClass)14);
         fb.v_l24 = (int)(int)((fb.v_l20 << 5) + (int)*(int*)((char*)a4 + 8));
         fb.v_l13 = (unsigned char)(unsigned char)il2c_cc_e((int)*(int*)((char*)fb.v_l32 + 8), 7);
         if (fb.v_l20 >= 0 && (int)*(int*)((char*)fb.v_l24 + 8) == 10) {
@@ -98,12 +108,12 @@ extern "C" bool __cdecl FUN_004600f0(int a4, int a8, int a12, int a16)
         fb.v_l10 = (unsigned short)(unsigned short)0;
         fb.v_l8 = (unsigned short)(unsigned short)0;
         fb.v_l6 = (unsigned short)(unsigned short)0;
-        ((C_004740f0*)a8)->FUN_004740f0((unsigned int)(fb.v_l44 + fb.v_l48), (unsigned int)(int)(int)&fb.v_l12);
+        ((vector<PairIF, 4>*)a8)->resize((unsigned int)(fb.v_l44 + fb.v_l48), *(const PairIF*)&fb.v_l12);
         fb.v_l100 = (float)*(float*)((unsigned char*)&kOne);
         fb.v_l96 = (float)*(float*)g_01485378;
         fb.v_l92 = (float)*(float*)g_01485378;
         fb.v_l88 = (float)*(float*)g_01485378;
-        ((C_00474450*)a12)->FUN_00474450((unsigned int)(fb.v_l44 + fb.v_l48), (unsigned int)(int)(int)&fb.v_l100);
+        ((vector<Elem16, 4>*)a12)->resize((unsigned int)(fb.v_l44 + fb.v_l48), *(const Elem16*)&fb.v_l100);
         fb.v_l36 = (unsigned short)(unsigned short)(a16 * 3);
         if ((int)fb.v_l13 != 0) {
             fb.v_l60 = 0;
@@ -118,7 +128,7 @@ extern "C" bool __cdecl FUN_004600f0(int a4, int a8, int a12, int a16)
                 if ((int)fb.v_l37 != 0) {
                     fb.v_l124 = (int)(int)((fb.v_l44 + fb.v_l60 << 4) + (int)*(int*)(char*)a12);
                     fb.v_l128 = fb.v_l24 + 16;
-                    FUN_00460470((unsigned int)(int)*(int*)((char*)(int)*(int*)((char*)fb.v_l128 + 4) + (int)((int)*(unsigned short*)((char*)fb.v_l128 + 10) * fb.v_l60)), (unsigned int)fb.v_l124);
+                    UnpackColor_00460470((unsigned int)(int)*(int*)((char*)(int)*(int*)((char*)fb.v_l128 + 4) + (int)((int)*(unsigned short*)((char*)fb.v_l128 + 10) * fb.v_l60)), (float*)fb.v_l124);
                 }
             }
         } else {

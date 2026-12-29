@@ -68,7 +68,7 @@ struct OSGlobalManager {
     volatile long mnRefCount; // +0x08
     char mCS[0x18];           // +0x0c
 };
-struct IntrusiveListHead { ~IntrusiveListHead(); };
+namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }   // intrusive list head
 // ---- items of slice s009350f0 end
 
 // @ 0x00935a30
@@ -91,7 +91,7 @@ void ShutdownOSGlobalSystem()
             if (_InterlockedDecrement((long*)((char*)gpOSGlobalManager + 8)) == 0) {
                 OSGlobalManager* p = (OSGlobalManager*)gpOSGlobalManager;
                 DeleteCriticalSection((char*)gpOSGlobalManager + 0xc);
-                ((IntrusiveListHead*)p)->~IntrusiveListHead();
+                ((eastl::StoredList_00a66170*)p)->~StoredList_00a66170();
                 HeapFree(GetProcessHeap(), 0, *(void**)((char*)gpOSGlobalManager - 4));
             }
             gpOSGlobalManager = 0;

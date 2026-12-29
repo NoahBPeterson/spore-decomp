@@ -1,0 +1,3 @@
+0164dd7c gPopupMenuBackgroundWindowExtraHeight
+0164dd8c gPopupMenuScrollButtonTimerMS
+0164dd9c gPopupMenuMouseWheelSkip

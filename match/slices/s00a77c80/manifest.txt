@@ -3,7 +3,6 @@ slices/s00a77c80/s00a77c80.cpp  ?WaveNormal@@YGXPAMPBM@Z  00a77da0  /O2 /MD /Gy 
 slices/s00a77c80/s00a77c80.cpp  ??0MapInfoBase@@QAE@XZ  00a77e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ?ReadMapDescription@@YAXPAUIStream@@HPAUMapDescription@@@Z  00a77e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ??0MapInfoD0@@QAE@XZ  00a77ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00a77c80/s00a77c80.cpp  ??_GMapInfoMid@@UAEPAXI@Z  00a77f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ??0MapInfoD2@@QAE@XZ  00a77fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ??0MapInfoD3@@QAE@XZ  00a78000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ??0MapInfoD4@@QAE@XZ  00a78050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
@@ -19,4 +18,3 @@ slices/s00a77c80/s00a77c80.cpp  ?InitMaterialTable@@YAXXZ  00a78c10  /O2 /MD /Gy
 slices/s00a77c80/s00a77c80.cpp  ??_GMaterialDescription@@UAEPAXI@Z  00a78c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ?FastSine@@YAMM@Z  00a78c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ?InsertValues@ElementVector@port_00a787f0@@QAEXPAUElement@2@IABU32@@Z  00a787f0  /O2 /MD /Gy /TP
-slices/s00a77c80/s00a77c80.cpp  ?Clear@MaterialParams@port_00a78a80@@QAEXXZ  00a78a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

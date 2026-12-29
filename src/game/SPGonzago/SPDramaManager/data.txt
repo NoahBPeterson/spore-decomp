@@ -7,3 +7,13 @@
 01583a10 gRainStormEventSerializer
 01583a4c gSeaMonsterEventSerializer
 01583a88 gTribeFoodRaidEventSerializer
+013eb95c kThree
+013ebc4c kSixty
+013ebc5c kDefaultFeedbackTimerLimit
+014853bc SP::kFlThirty
+015d9c6c gDefaultFloatValue
+0147aef4 gDramaEventToBitArray
+0147af20 g_147af20
+015836c8 Simulator::g_commandUIAttributes
+0169e43c G7::g_sDramaInstance
+01582f88 kCheckForMate

@@ -29,12 +29,13 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?HasDeltaData@VertexData@@QAEIXZ  006c1120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?HasBlendData@VertexData@@QAEIXZ  006c1140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?GetBlendIndices@VertexData@@QAEIH@Z  006c1160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?FixupArena@@YAIPAH@Z  006c1180  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?FUN_006c12c0@@YIXPAX@Z  006c12c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?StateFromGlobal@@YAHPAI@Z  006c1c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?UnpackColor@@YAXIPAM@Z  006c2690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?Assign@KeyPack@@QAEXPBI000@Z  006c2740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?Set@BoneMatrix@@QAEXABUBoneVector@@000@Z  006c2740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?CopyFrom@Rec16@@QAEPAU1@PBU1@@Z  006c2ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?ScaleMatrixReversed@@YAPAMPAMPBMM@Z  006c2cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ??D@YA?AUBoneMatrix@@ABU0@M@Z  006c2cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?PopHeap@@YAXPAUSortElem@@0@Z  006c2e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?MakeHeap@@YAXPAUSortElem@@0@Z  006c33b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?SortHeap@@YAXPAUSortElem@@0@Z  006c3430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -109,3 +110,10 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006c6630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??0PFRecordReadC_006c0b20@@QAE@PAI0PAUDatabasePackedFile_s006c0220@@@Z  006c0b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?ReadAt@PFRecordRead_s006c0220@@QAE_NPAXII@Z  006c0290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ??0PFRecordReadC_006c0b20@@QAE@PAU0@PAIPAUDatabasePackedFile_s006c0220@@@Z  006c09c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ??$SkinVertex@$00@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z  006c3550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ??$SkinVertex@$01@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z  006c3780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ??$SkinVertex@$02@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z  006c3b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ??$SkinVertex@$03@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z  006c4200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?MapBox@VertexProjection@@YAPAUVector2@1@PAU21@ABUVector3@1@1ABU21@ABUTextureInfo@1@@Z  006c2ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?ProjectBox@VertexProjection@@YA_NPAUVector2@1@IPBUMesh@1@PBUVertexIndices@1@PBUStream@1@PBU21@PBUTextureInfo@1@@Z  006c3080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

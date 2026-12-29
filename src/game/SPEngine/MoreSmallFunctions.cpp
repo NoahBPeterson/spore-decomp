@@ -225,7 +225,7 @@ extern "C" void FUN_0067e0d0(unsigned int p0) throw(...) { g_015fd914 = p0; }
 struct CheatManager_s0067fab0;   // 104 bytes, defined in SPCheatManager.cpp
 CheatManager_s0067fab0* __fastcall CheatManager_s0067fab0_ctor(CheatManager_s0067fab0* p);
 extern "C" void* FUN_0067fb50() throw(...) {
-  CheatManager_s0067fab0* p = (CheatManager_s0067fab0*)operator new(104, "T_0067fb50", 0, 0u, (const char*)0, 0);
+  CheatManager_s0067fab0* p = (CheatManager_s0067fab0*)operator new(104, "App/CheatManager", 0, 0u, (const char*)0, 0);
   return p ? CheatManager_s0067fab0_ctor(p) : 0;
 }
 
@@ -519,7 +519,7 @@ const wchar_t* AppInit::SSLFileSystemGlobal::GetCAFileName() { return (const wch
 
 // @ 0x007cc390
 struct cConfigManagerInit { cConfigManagerInit(); char d[180]; };
-extern "C" void* FUN_007cc390() throw(...) { return new("cConfigManagerInit", 0, 0u, (const char*)0, 0) cConfigManagerInit; }
+extern "C" void* FUN_007cc390() throw(...) { return new("App", 0, 0u, (const char*)0, 0) cConfigManagerInit; }
 
 // @ 0x007d0ac0
 struct CloneTreeOwner { void* CloneTree(int* src, void* parent); };  // defined in SPAppGameModelDescription.cpp

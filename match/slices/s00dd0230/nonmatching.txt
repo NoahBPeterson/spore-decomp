@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00dd0380  374  complete; body matches instruction-for-instruction except VS2008 assigned `this` to ebp (spilled across the loop) where the original kept it in ebx, and evaluates the x87 distance temporaries in z,y,x order instead of x,y,z; dist-compare direction (`stat > d`, edx+0x50 on &mCombatant) and the `mDisplay.mFlags |= 0x800` tail are recovered but the emit differs (original folds as `add eax,0x120; or [eax+0x50]`)

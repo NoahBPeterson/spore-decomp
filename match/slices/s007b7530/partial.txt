@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007b7530  -  stub: placeholder body (ours 1 bytes, retail 622 bytes); needs real source: an earlier, fuller draft is in match/slices/s007b7530/s007b7530.cpp (left behind by the migration); start from it. Was noted as complete: complete cThumbnailManager::Setup: full behaviour port (pool-allocated JobInfo with two vptrs, RTT alloc via IMgr+0x10 + SetRttName +0x48 + GetViewer +0x18, ViewerHolder image/viewer swap with AddRef/Release, ImageRef::Set 0x576650, AttachViewer 0x7b3760, DrvBA22-style RefBaseA22 render message, 12-

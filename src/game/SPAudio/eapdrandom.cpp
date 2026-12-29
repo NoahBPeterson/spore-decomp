@@ -7,6 +7,8 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "sse_helpers.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+extern "C" bool FUN_00a47f10(EA::Audio::Eapd::t_class*, void*) throw(...);   // 0x00a47f10
 namespace EA { namespace Audio { namespace Eapd { struct t_object; }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
@@ -209,7 +211,7 @@ void frandom_bang(char* x)
 // callees and globals of x_random_setup (0x00a5eea0)
 namespace EA { namespace Audio { namespace Eapd {
 t_symbol* gensym(t_symbol* out, const char* name);                                                          // 0xa675f0
-bool class_addbang(t_class* c, void* fn);                                                                   // 0xa47f10
+static __forceinline bool class_addbang(t_class* c, void* fn) { return ::FUN_00a47f10(c, fn); }
 void class_sethelpsymbol(t_class* c, t_symbol name);                                                        // 0xa47fc0
 unsigned GetThreadTime();                                                                                   // 0x94d340
 }}}

@@ -1,14 +1,18 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00e40000.cpp  ?HandleTimelineMessage@cSPUITimeline@@QAE_NIPAX@Z  00e449b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Tick@EditorValidity@@QAEXXZ  00e45460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?SetVisibleRecursive@VisNode@@QAEXD@Z  00e46020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e460d0@cSPUITimeline_s00e4_5760@@QAEMXZ  00e460d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?GetItemColor@cSPUITimeline_s00e4_5760@@QAE?AUColorRGB_s00e4_61c0@@I@Z  00e461c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?SetItemColor@cSPUITimeline_s00e4_5760@@QAEXIE@Z  00e46210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Construct@PropLayoutCtor@@QAEPAVcSPUIPropertyLayout_s00e4_5760@@XZ  00e46260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?InitLayout@cSPUIPropertyLayout_s00e4_5760@@QAEDPAVIWindow@UTFWin@EA@@@Z  00e462c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e46600@Timeline@@QAEXPAXHII@Z  00e46600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47100@Timeline@@QAE_NPAX@Z  00e47100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47180@SPUIPropertyLayout@@QAEPAXE@Z  00e47180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47300@SPUIPropertyLayout@@QAEXXZ  00e47300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47460@Timeline@@QAEXXZ  00e47460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47520@PL@@QAEXHPAU1@@Z  00e47520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Setup@C@@QAEXXZ  00e48dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Load@C@@QAEXHHHH@Z  00e48eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?SetOwner@C@@QAEXHHHH@Z  00e48f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,6 +20,7 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Close@C@@QAEXXZ  00e492d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?SetX@C@@QAEXPAX@Z  00e49360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?LoadParams@C@@QAEXXZ  00e496d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e49a40@cUnlockPanel@@QAEXPAUIRefCounted@@@Z  00e49a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e49d80@cUnlockPanel@@QAE_NHPAUcMessage@@@Z  00e49d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e49db0@cKeyQueue@@QAEXXZ  00e49db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e49df0@cKeyQueue@@QAEXPAUKey12@@@Z  00e49df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -31,3 +36,12 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e471e0@SPUIPropertyLayout@@QAEPAXXZ  00e471e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?InsertRange@BlkVec@@QAEXIH@Z  00e49820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ??0cUnlockPanelImpl@@QAE@XZ  00e4a6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?Destroy@cSPUITimelineShutdown@@UAEXXZ  00e44a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47700@PL@@QAEXPAUPtrVec@@@Z  00e47700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?Shutdown@C@@QAEXXZ  00e48bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?Update@cMissionPanel@@QAEXM@Z  00e49f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  _FUN_00e45e90  00e45e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?RefreshBig@C@@QAEXUResourceKey@@@Z  00e493c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?DoMessage@cSPUIPropertyLayout_s00e4_5760@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00e463d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?LayoutChildren@C@@QAEXPAXM_NM@Z  00e48fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?SetPosition@Timeline@@QAEXUPair2f@@_N01@Z  00e46d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

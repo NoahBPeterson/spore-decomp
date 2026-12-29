@@ -15,8 +15,9 @@
 #include <intrin.h>
 #include <math.h>
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
-    V_0066aec0* init(unsigned int, int);  // 0x0066aec0
+    __declspec(noalias) V_0066aec0* init(unsigned int, int);  // 0x0066aec0
 };
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -75,7 +76,7 @@ struct cSPTransform_s005d_87a0 {
     cSPTransform_s005d_87a0() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_15ef03c), mScale(1.0f) {
         ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(cSPMatrix3_s005d_87a0::IDENTITY)));
     }
-    cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_87a0& x);   // 0x00537DC0
+    __forceinline cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_87a0& x) { *(cSPTransform*)this = *(const cSPTransform*)&x; return *this; }   // 0x00537DC0
     void SetRotation(const cSPMatrix3_s005d_87a0& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetTranslation(const cSPVector3_s005d_87a0& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
@@ -181,7 +182,7 @@ template <class T, class A> struct VectorBase_s005d_87a0 {
     T* mpEnd;        // +0x4
     T* mpCapacity;   // +0x8
     A mAllocator;    // +0xc
-    VectorBase_s005d_87a0(uint32_t n, const A& allocator_s005d_87a0);   // 0x0066AEC0
+    __forceinline VectorBase_s005d_87a0(uint32_t n, const A& allocator_s005d_87a0) { ((V_0066aec0*)this)->init(n, (int)&allocator_s005d_87a0); }   // 0x0066AEC0
     ~VectorBase_s005d_87a0() {
         if (mpBegin)
             mAllocator.deallocate(mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
@@ -242,7 +243,9 @@ template <class V> struct rbtree_node_s005d_87a0 : public rbtree_node_base_s005d
 };
 }
 namespace eastl {
-void RBTreeErase(rbtree_node_base_s005d_87a0* pNode, rbtree_node_base_s005d_87a0* pNodeAnchor);   // 0x00921880
+struct rbtree_node_base;
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);   // 0x00921880
+__forceinline void RBTreeErase(rbtree_node_base_s005d_87a0* pNode, rbtree_node_base_s005d_87a0* pNodeAnchor) { RBTreeErase((rbtree_node_base*)pNode, (rbtree_node_base*)pNodeAnchor); }
 }
 namespace eastl {
 template <class V> struct rbtree_iterator_s005d_87a0 {
@@ -500,7 +503,7 @@ struct Vec3Base {
   int* begin;
   int* end;
   int* cap;
-  Vec3Base(int count, void* src); // 0x0066aec0
+  __forceinline Vec3Base(int count, void* src) { ((V_0066aec0*)this)->init(count, (int)src); } // 0x0066aec0
 };
 struct Vec3 : Vec3Base {
   Vec3(const Vec3& o);
@@ -512,8 +515,8 @@ inline Vec3::Vec3(const Vec3& o) : Vec3Base((int)(o.end - o.begin), (void*)((cha
   int* d = begin;
   int* e = o.end;
   volatile FalseTag_0066af20 tag;
+  int* b = o.begin;
   int t = tag.dummy;
-  int* b = *(int* const volatile*)&o.begin;
   RetPtr_0066af20 out = FUN_01022c60(b, e, d, t);
   end = out.p;
 }
@@ -587,9 +590,14 @@ namespace SP {
 struct cMWModel_s005d_ae60 {
     cIModelWorld_s005d_ae60* mWorld;    // +0x0
     uint32_t mFlags;         // +0x4 (bit 31: allocated by the world)
-    char pad08[0x40 - 8];    // +0x8
+    char pad08[0xc - 8];     // +0x8
+    cSPVector3 mPosition;    // +0xc
+    char pad18[0x40 - 0x18]; // +0x18
     int mRefCount;           // +0x40
-    char pad44[0x58 - 0x44]; // +0x44
+    char pad44[0x4c - 0x44]; // +0x44
+    float mColorRed;         // +0x4c
+    float mColorGreen;       // +0x50
+    float mColorBlue;        // +0x54
     float mColorAlpha;       // +0x58
     void AddRef() { ++mRefCount; }
     void Release();
@@ -664,7 +672,7 @@ template <class T, class A> struct VectorBase_s005d_ae60 {
     T* mpEnd;        // +0x4
     T* mpCapacity;   // +0x8
     A mAllocator;    // +0xc
-    VectorBase_s005d_ae60(uint32_t n, const A& allocator_s005d_ae60);   // 0x0066AEC0
+    __forceinline VectorBase_s005d_ae60(uint32_t n, const A& allocator_s005d_ae60) { ((V_0066aec0*)this)->init(n, (int)&allocator_s005d_ae60); }   // 0x0066AEC0
     ~VectorBase_s005d_ae60() {
         if (mpBegin)
             mAllocator.deallocate(mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
@@ -749,7 +757,9 @@ template <class V> struct rbtree_node_s005d_ae60 : public rbtree_node_base_s005d
 namespace eastl {
 }
 namespace eastl {
-void RBTreeErase(rbtree_node_base_s005d_ae60* pNode, rbtree_node_base_s005d_ae60* pNodeAnchor);   // 0x00921880
+struct rbtree_node_base;
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);   // 0x00921880
+__forceinline void RBTreeErase(rbtree_node_base_s005d_ae60* pNode, rbtree_node_base_s005d_ae60* pNodeAnchor) { RBTreeErase((rbtree_node_base*)pNode, (rbtree_node_base*)pNodeAnchor); }
 }
 namespace eastl {
 template <class V> struct rbtree_iterator_s005d_ae60 {
@@ -911,7 +921,8 @@ typedef eastl::vector_s005d_ae60<cSPEditorTactileComponent_s005d_ae60*, eastl::s
 namespace eastl {
 typedef vector_s005d_ae60<EA::AutoRefCount_s005d_ae60<SP::cSPEditorBlock_s005d_ae60>, sp_vector_allocator_s005d_ae60> BlockPile_s005d_ae60;
 template <> BlockPile_s005d_ae60::~vector_s005d_ae60();                                               // 0x00453eb0
-template <> BlockPile_s005d_ae60& BlockPile_s005d_ae60::operator=(const BlockPile_s005d_ae60& x);     // 0x00453f20
+struct BlockVector { BlockVector& operator=(const BlockVector& x); };  // defined in SPBake/_at_00453f20.cpp
+template <> __forceinline BlockPile_s005d_ae60& BlockPile_s005d_ae60::operator=(const BlockPile_s005d_ae60& x) { *(BlockVector*)this = *(const BlockVector*)&x; return *this; }  // 0x00453f20
 }
 namespace SP {
 struct cSPEditorTactileTransformComponent {
@@ -935,6 +946,7 @@ public:
     void LerpBlockTransform(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block,
                             eastl::vector_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, eastl::sp_vector_allocator_s005d_ae60> blocks,
                             cSPTransform_s005d_ae60 transform, float time, eEditorTactileLerp_s005d_ae60 lerp);
+    void LerpModelValue(EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60> model, eEditorTactileType_s005d_ae60 type, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp);
     void LerpFloat(float* pValue, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp);
     static void InitComponent(cSPEditorTactileComponent_s005d_ae60* pComponent, eEditorTactileType_s005d_ae60 type, eEditorTactileLerp_s005d_ae60 lerp,
                               float historyValue, float finalValue, float time, unsigned int animationID)
@@ -961,62 +973,6 @@ public:
     cSPEditorTactileComponent_s005d_ae60 mCursorAnimation;                                                          // +0x90
 };
 }
-#define PV(n) virtual void pv##n();
-struct TactileSource {
-    void* mComponent;                              // +0x00
-    int mField4;                                   // +0x04
-    int mField8;                                   // +0x08
-    float mField0c;                                // +0x0c
-    float mField10;                                // +0x10
-    float mField14;                                // +0x14
-    char mPad18[0x28];                             // +0x18 .. +0x3f
-    int mRefCount;                                 // +0x40
-    char mPad44[8];                                // +0x44 .. +0x4b
-    float mField4c;                                // +0x4c
-    float mField50;                                // +0x50
-    float mField54;                                // +0x54
-    float mField58;                                // +0x58
-};
-class TactileComponentObject {
-public:
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
-    PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
-    PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33)
-    PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44)
-    PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55)
-    PV(56) PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66)
-    PV(67) PV(68) PV(69) PV(70) PV(71) PV(72) PV(73) PV(74) PV(75) PV(76) PV(77)
-    PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84) PV(85) PV(86) PV(87) PV(88)
-    PV(89) PV(90) PV(91)
-    virtual void Destroy(TactileSource* source, int flag);  // +0x170
-};
-struct TactileComponent {
-    uint32_t mType;                                // +0x00
-    int mID;                                       // +0x04
-    float mValue;                                  // +0x08
-    float mArgA;                                   // +0x0c
-    float mArgB;                                   // +0x10
-    float mArgC;                                   // +0x14
-    float mZero;                                   // +0x18
-    float mPhase;                                  // +0x1c
-    float mZero2;                                  // +0x20
-    int mZero3;                                    // +0x24
-};
-struct TactileVector {
-    TactileComponent** mpBegin;                    // +0x00
-    TactileComponent** mpEnd;                      // +0x04
-    TactileComponent** mpCapacity;                 // +0x08
-    unsigned int mAllocator;                       // +0x0c
-    void Grow(TactileComponent** end, TactileComponent** value);  // 0x00630b30
-};
-struct TactileMap {
-    TactileVector* Find(TactileSource** key);      // 0x005daf10
-};
-struct TactileOwner {
-    char mPad00[0x20];
-    TactileMap mMap;                               // +0x20
-    void Add(TactileSource* source, int type, float arg2, float arg3, int arg4);
-};
 // ---- items of slice s005dae60 end
 
 // @ 0x005d87a0
@@ -1306,84 +1262,38 @@ void cSPEditorTactilityManager_s005d_ae60::LerpFloat(float* pValue, float finalV
 }  // namespace SP
 
 // @ 0x005db650
-void TactileOwner::Add(TactileSource* source, int type, float arg2, float arg3, int arg4)
+namespace SP {
+// Restarts the model's component of this type, or adds one.
+void cSPEditorTactilityManager_s005d_ae60::LerpModelValue(EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60> model, eEditorTactileType_s005d_ae60 type, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp)
 {
     float value;
     switch (type) {
-    case 1: value = source->mField58; break;
-    case 2: value = source->mField4c; break;
-    case 3: value = source->mField50; break;
-    case 4: value = source->mField54; break;
-    case 5: value = source->mField0c; break;
-    case 6: value = source->mField10; break;
-    case 7: value = source->mField14; break;
+    case kTactileTypeColorAlpha: value = model.mpObject->mColorAlpha; break;
+    case kTactileTypeColorRed:   value = model.mpObject->mColorRed; break;
+    case kTactileTypeColorGreen: value = model.mpObject->mColorGreen; break;
+    case kTactileTypeColorBlue:  value = model.mpObject->mColorBlue; break;
+    case kTactileTypePositionX:  value = model.mpObject->mPosition.x; break;
+    case kTactileTypePositionY:  value = model.mpObject->mPosition.y; break;
+    case kTactileTypePositionZ:  value = model.mpObject->mPosition.z; break;
     }
-
-    TactileVector* vec = mMap.Find(&source);
-    int count = (int)(vec->mpEnd - vec->mpBegin);
-    TactileVector temp;
-    ((::V_0066aec0*)&temp)->init(count, (int)(&vec->mAllocator));
-    memcpy(temp.mpBegin, vec->mpBegin,
-           (unsigned int)((char*)vec->mpEnd - (char*)vec->mpBegin));
-
-    TactileComponent* found = 0;
-    for (int i = 0; i < count; ++i) {
-        TactileComponent* c = temp.mpBegin[i];
-        if (c != 0 && c->mType == (uint32_t)type) {
-            found = c;
+    ComponentList_s005d_ae60 components(mModelComponentList[model]);
+    bool found = false;
+    int i = 0;
+    for (const int count = (int)components.size(); i < count; ++i) {
+        cSPEditorTactileComponent_s005d_ae60* pExisting = components.mpBegin[i];
+        if (pExisting && pExisting->mType == type) {
+            InitComponent(pExisting, type, lerp, value, finalValue, time, 0);
+            found = true;
             break;
         }
     }
-
-    if (found != 0) {
-        found->mType = (uint32_t)type;
-        found->mID = arg4;
-        found->mValue = value;
-        found->mArgA = arg2;
-        found->mArgB = arg3;
-        found->mArgC = arg3;
-        found->mZero = 0.0f;
-        found->mZero2 = 0.0f;
-        found->mZero3 = 0;
-        found->mPhase = (float)(1.0f - asin(0.9090908893868948));
-    } else {
-        TactileComponent* c =
-            (TactileComponent*)operator new(0x28, kEditorAllocName, 0, 0, 0, 0);
-        c->mType = (uint32_t)type;
-        c->mID = arg4;
-        c->mValue = value;
-        c->mArgA = arg2;
-        c->mArgB = arg3;
-        c->mArgC = arg3;
-        c->mZero = 0.0f;
-        c->mZero2 = 0.0f;
-        c->mZero3 = 0;
-        c->mPhase = (float)(1.0f - asin(0.9090908893868948));
-
-        vec = mMap.Find(&source);
-        if (vec->mpEnd < vec->mpCapacity) {
-            *vec->mpEnd = c;
-            vec->mpEnd = vec->mpEnd + 1;
-        } else {
-            vec->Grow(vec->mpEnd, &c);
-        }
-    }
-
-    if (temp.mpBegin != 0 && *((int*)temp.mpBegin - 1) != 0)
-        operator delete[](temp.mpBegin);
-
-    if (source != 0) {
-        if (source->mRefCount > 1) {
-            source->mRefCount = source->mRefCount - 1;
-        } else {
-            TactileComponentObject* component =
-                (TactileComponentObject*)source->mComponent;
-            component->Destroy(source,
-                               (int)(((unsigned int)source->mField4 >> 31) & 1));
-        }
+    if (!found) {
+        cSPEditorTactileComponent_s005d_ae60* pComponent = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorTactileComponent_s005d_ae60;
+        InitComponent(pComponent, type, lerp, value, finalValue, time, 0);
+        mModelComponentList[model].push_back(pComponent);
     }
 }
-
+}  // namespace SP
 // @ 0x0066af20
 CtorAf::CtorAf(int p2, Vec3* p3)
   : m8(p2), mC(*p3)
@@ -1403,8 +1313,9 @@ typedef int   (__thiscall *FnIntV)(void*);
 #define VT(p) (*(void***)(p))
 struct ObjA { char pad0[0xc]; void* c; };
 struct ObjB { char pad0[0xc]; void* c; };
+struct MapUU { unsigned int* operator_idx(const unsigned int* k); };  // defined in SPGonzago/SPGameTimeManager.cpp
 struct MapU {
-    unsigned& operator[](const unsigned& k);   // 0x00643a40
+    __forceinline unsigned& operator[](const unsigned& k) { return *((MapUU*)this)->operator_idx(&k); }   // 0x00643a40
 };
 extern MapU gMapU;        // 0x01527b8c
 struct SpRefSlot {
@@ -1416,7 +1327,8 @@ struct SpRefSlot {
 class SpHandlerVec {
   public:
    void push_back(void* end, void* const& value);   // 0x005c8480
-   void push_back(void* end, SpRefSlot* const& value); // 0x005c8480
+   __declspec(noalias) void f(SpRefSlot* pos, const SpRefSlot& value);     // 0x005c8480
+   __forceinline void push_back(void* end, SpRefSlot* const& value) { f((SpRefSlot*)end, *(const SpRefSlot*)&value); }
 };
 extern void* gVecEnd;     // 0x015fb124
 extern void* gVecCap;     // 0x015fb128
@@ -1481,8 +1393,140 @@ void __cdecl FUN_0066b0c0(unsigned** vec)
     }
 }
 
-// @ 0x0066b130
-void __fastcall FUN_0066b130(void* self)
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
+namespace SP {
+cIPropertyManager* PropertyManager();                                                                       // 0x0067de30
+bool GetPropertyAsKeys(cPropertyList const* list, unsigned int key, int* count, EA::ResourceMan::Key** keys);   // 0x006a0ae0
+bool GetPropertyAsKeyInstance(cPropertyList const* list, unsigned int key, unsigned int* out);              // 0x006a12a0
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);   // 0x006a1250
+class cSPPalettePage_s005c_1d70;
+}
+namespace EA { template <typename T> class AutoRefCount_s005c_1d70; }
+namespace eastl {
+template <typename T> class sp_ref_vector {   // defined in UTFSpore_Win32/EASharedLibrary.cpp
+  public:
+    EA::AutoRefCount_s005c_1d70<T>* erase(EA::AutoRefCount_s005c_1d70<T>* first, EA::AutoRefCount_s005c_1d70<T>* last);   // 0x005c2170
+};
+}
+extern const unsigned int g_GridWinIDs[24];   // 0x01400420, the property lists to read
+extern int* g_vecBegin15fb19c;                // 0x015fb19c, the vector filled here
+
+struct PropertyListRef_0066b130 {             // counted through the first two slots
+    SP::cPropertyList* mp;
+    PropertyListRef_0066b130() : mp(0) {}
+    ~PropertyListRef_0066b130() { if (mp) ((SpRefSlot*)mp)->Release(); }
+    __forceinline SP::cPropertyList** Clear()
+    {
+        if (mp) {
+            SP::cPropertyList* const old = mp;
+            mp = 0;
+            ((SpRefSlot*)old)->Release();
+        }
+        return &mp;
+    }
+};
+struct Filter_0066b130 {
+    virtual void v0() = 0;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+    virtual void v3() = 0;
+    virtual unsigned int GetID() = 0;         // +0x10
+};
+template <class T> struct Ref_0066b130 {
+    T* mp;
+    Ref_0066b130(T* p) : mp(p) { if (mp) mp->AddRef(); }
+    Ref_0066b130(const Ref_0066b130& x) : mp(x.mp) { if (mp) mp->AddRef(); }
+    ~Ref_0066b130() { if (mp) mp->Release(); }
+};
+template <class T> struct RefVector_0066b130 {
+    typedef Ref_0066b130<T> value_type;
+    value_type *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator[2];
+    RefVector_0066b130() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RefVector_0066b130()
+    {
+        for (value_type* it = mpBegin; it < mpEnd; ++it)
+            it->~value_type();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    int size() const { return mpEnd - mpBegin; }
+    value_type& operator[](int i) { return mpBegin[i]; }
+    __forceinline void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) value_type(value);
+        else
+            ((SpHandlerVec*)this)->f((SpRefSlot*)mpEnd, (const SpRefSlot&)value);
+    }
+};
+struct FilterSet_0066b130 {                   // built by CtorAf
+    virtual void v0() = 0;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+    int mRefCount;
+    int mID;
+    int mFilters[5];
+    bool m20;
+    bool mbFlag;                              // +0x21
+    int mMode;                                // +0x24
+    EA::ResourceMan::Key mKey;                // +0x28
+};
+static __forceinline bool GetPropertyAsBool_0066b130(const SP::cPropertyList* list, unsigned int id, bool* out)
 {
-    (void)self;   // large layout/animation builder omitted
+    if (!list)
+        return false;
+    const EA::Variant* property;
+    if (!list->GetProperty(id, &property))
+        return false;
+    if (property->mTypeId != EA::Variant::kTypeBool)
+        return false;
+    *out = *(property->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer) ? *(const bool* const*)property : (const bool*)property);
+    return true;
+}
+
+// @ 0x0066b130
+// Reads each asset grid's filters: the registered ones its property list names, a flag, a mode and a key. A grid without them gets none.
+void FUN_0066b130()
+{
+    RefVector_0066b130<FilterSet_0066b130>& sets = (RefVector_0066b130<FilterSet_0066b130>&)g_vecBegin15fb19c;
+    ((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>&)sets).erase((EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*)sets.mpBegin, (EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*)sets.mpEnd);
+    for (int grid = 0; grid < 24; ++grid) {
+        PropertyListRef_0066b130 list;
+        const unsigned int id = g_GridWinIDs[grid];
+        SP::PropertyManager()->GetPropertyList(id, 0xc5296fa9, list.Clear());
+        if (list.mp) {
+            int count = 0;
+            EA::ResourceMan::Key* keys = 0;
+            bool flag;
+            unsigned int mode;
+            if (SP::GetPropertyAsKeys(list.mp, 0x63e16532, &count, &keys) && GetPropertyAsBool_0066b130(list.mp, 0xdb218700, &flag)
+                && SP::GetPropertyAsKeyInstance(list.mp, 0xb930af3, &mode)) {
+                RefVector_0066b130<Filter_0066b130> filters;
+                for (int i = 0; i < count; ++i) {
+                    RefVector_0066b130<Filter_0066b130>& known = (RefVector_0066b130<Filter_0066b130>&)gVecObj;
+                    const unsigned int wanted = keys[i].mInstance;
+                    for (int j = 0; j < known.size(); ++j) {
+                        if (known[j].mp->GetID() == wanted) {
+                            filters.push_back(known[j]);
+                            break;
+                        }
+                    }
+                }
+                const int isNamed = mode == 0x62771722;
+                Ref_0066b130<FilterSet_0066b130> set((FilterSet_0066b130*)new ("Sporepedia", 0, 0, 0, 0) CtorAf(id, (Vec3*)&filters));
+                set.mp->mbFlag = flag;
+                set.mp->mMode = isNamed;
+                EA::ResourceMan::Key key(0, 0, 0);
+                if (SP::GetPropertyAsKey_006a1250(list.mp, 0x9b49d881, &key))
+                    set.mp->mKey = key;
+                sets.push_back(set);
+                continue;
+            }
+        }
+        sets.push_back(Ref_0066b130<FilterSet_0066b130>(0));
+    }
 }

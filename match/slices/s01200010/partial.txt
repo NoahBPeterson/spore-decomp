@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-01200010  1500  key-pair track sampler; not re-checked with equiv in this pass (documented complete in nonmatching.txt)
-01200ab0  1070  not reconstructed (SSE2 sampler); equiv not run (no symbol)
+01200010  1500  key-pair track sampler; not re-checked with equiv in this pass (documented complete in nonmatching.txt)  Closer version, lifted by a tool (93% of its instructions): match/slices/s01200010_lift/s01200010_lift.cpp
+01200ab0  1070  not reconstructed (SSE2 sampler); equiv not run (no symbol)  Closer version, lifted by a tool (78% of its instructions): match/slices/s01200ab0/s01200ab0.cpp

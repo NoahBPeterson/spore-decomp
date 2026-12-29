@@ -36,6 +36,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "SP/GonzagoSystems.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSolarSystem.h"
+#include "SP/cStar.h"
 namespace SP { void* GetUFOSimulator(); }
 struct cUFOKinestheticsTuning_s007d_bd40 {  // defined in SPEngine/MoreSmallFunctions.cpp
     float GetNoseTiltRate();  // 0x007dbd40
@@ -85,6 +87,7 @@ struct cUFOKinestheticsTuning_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUF
 };
 struct Obj48 {  // defined in SPGonzago/SPStar.cpp
     bool CanHavePlanets() const;  // 0x00c8b800
+    bool IsBinary() const;        // 0x00c8b7e0
 };
 struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
     void FUN_00ff6520(void*, float);  // 0x00ff6520
@@ -98,15 +101,14 @@ struct Vector2 {
 };
 
 struct cSPVector3;
-cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
+// noalias: writes only *out, and 0x0105eeb0 keeps values it read before the call.
+__declspec(noalias) cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out,
                                                         const rw::math::fpu::Vector3Template<float, 0>* v);  // 0x00449c20
 }
 // ---- items of slice s0105e6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
-extern Vector3* __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* a, const Vector3* b,
-                                              const Vector3* p);
 extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir,
                                        const Vector3* center, float radius, float* hitTime);
 extern float __cdecl GetStarRadius(int starType);
@@ -134,31 +136,9 @@ struct SpatialObject {
     virtual void vf12();
     virtual void vf13();
     virtual void vf14();
-    virtual void SetOrientation(const Quaternion* q); // +0x3c
+    virtual void SetOrientation(const rw::math::fpu::QuaternionTemplate<float, 0>& q); // +0x3c
 };
-struct BodyRecord {
-    char mPad00[0xa0];
-    Vector3 mPosition;                              // +0xa0
-};
-struct ObstacleKindData {
-    char mPad00[0x28];
-    int mKind;                                      // +0x28
-};
-struct Obstacle : SpatialObject {
-    char mPad04[0x138];
-    ObstacleKindData* mpKindData;                   // +0x13c
-
-    // Retail 0x00c70880: kind stored in the attached kind record, or 2.
-    int GetKind();
-};
-struct PlayerInventory {
-    char mPad00[0x10];
-    Obstacle** mpObstacleBegin;                     // +0x10
-    Obstacle** mpObstacleEnd;                       // +0x14
-    char mPad18[0x20];
-    BodyRecord* mpStarRecord;                       // +0x38
-    BodyRecord* mpPlanetRecord;                     // +0x3c
-};
+struct cSPSimulatorSpaceGame;
 struct UFOState {
     virtual void vf00();
     virtual void vf01();
@@ -193,16 +173,6 @@ struct UFOState {
     uchar mIgnoreAvoidance;                         // +0x74c
     char mPad74d[0x13];
 };
-struct cSPSimulatorSpaceGame {
-    char mPad00[0x34];
-    int mCurrentStarType;                           // +0x34
-    char mPad38[8];
-    PlayerInventory* mpPlayerState;                 // +0x40
-    __declspec(noinline) PlayerInventory* GetPlayerInventory();
-    __declspec(noinline) bool IsGalaxyView();
-    __declspec(noinline) int GetCurrentStarType();
-};
-extern Obstacle* __cdecl GetActivePlanet();
 struct MotionOutput {
     Vector3 mVelocity;                              // +0x00
     float mPad0c;
@@ -217,38 +187,20 @@ public:
     virtual void vf02();
     virtual void vf03();
     char mPad04[0xc];
-    Vector3 mFacing;                                // +0x10
+    cSPVector3 mFacing;                             // +0x10
 
     void FUN_0105eb90(MotionOutput* out);
+    void FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius);
     void AvoidSolarObstacles(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* position);
 };  // namespace SP
-}
-inline int __thiscall Obstacle::GetKind()
-{
-    return mpKindData ? mpKindData->mKind : 2;
-}
-inline PlayerInventory* __thiscall cSPSimulatorSpaceGame::GetPlayerInventory()
-{
-    return mpPlayerState;
-}
-inline bool __thiscall cSPSimulatorSpaceGame::IsGalaxyView()
-{
-    return false; // retail 0x00c8b7e0
-}
-inline int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
-{
-    return 0; // retail 0x00c8b550
 }
 // ---- items of slice s0105e6d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern Vector3* __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* a, const Vector3* b,
-                                              const Vector3* p);
 extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir,
                                        const Vector3* center, float radius, float* hitTime);
 extern const Vector3 kOrigin;              // 0x016e2114: (0,0,0)
 extern "C" const Vector3 kAvoidOrigin;         // 0x016e2190: (0,0,0)
-extern Obstacle* __cdecl GetActivePlanet();
 
 // ---- items of slice s0105f2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fSolarZeroX;               // 0x016e2114 (zero-initialised)
@@ -259,45 +211,35 @@ float g_fSolarArrivePlanet = 0.5f;        // 0x015b8e20 = 0.5f
 float g_fSolarArriveStar = 0.001f;          // 0x015b8e1c = 0.001f
 float g_fSolarBodyRadius = 20.0f;          // 0x015b8e28 = 20.0f
 extern void* g_ufoBodyFilter;        // 0x018ebadc
-class cSPVector3_s0105_f2d0 {
-public:
-    float mX;                    // +0x00
-    float mY;                    // +0x04
-    float mZ;                    // +0x08
-};
-class cSPVector4_s0105_f2d0 {
-public:
-    float mX;                    // +0x00
-    float mY;                    // +0x04
-    float mZ;                    // +0x08
-    float mW;                    // +0x0c
-};
-extern "C" cSPVector3_s0105_f2d0 g_vSolarAxisX;          // 0x015b8d9c = (1, 0, 0)
-extern "C" cSPVector3_s0105_f2d0 kLocalForward;          // 0x015b8da8 = (0, 1, 0)
-extern "C" cSPVector3_s0105_f2d0 kUnit;          // 0x015b8db4 = (0, 0, 1)
+extern "C" cSPVector3 g_vSolarAxisX;          // 0x015b8d9c = (1, 0, 0)
+extern "C" cSPVector3 kLocalForward;          // 0x015b8da8 = (0, 1, 0)
+extern "C" cSPVector3 kUnit;          // 0x015b8db4 = (0, 0, 1)
 class cUFODockState {                                    // lives at ship + 0x628
 public:
     uint8_t mnPad000[0x20];
 };
-class cUFOWaypoint {                                     // referenced by +0x75c
+class cUFOShipBase {
 public:
-    cSPVector3_s0105_f2d0* GetPosition();                           // vtable slot +0x2c
+    virtual void vf00();
+    uint8_t mnPad004[0x30];         // +0x004
 };
-class cUFOShipState {
+class cUFOShipState : public cUFOShipBase, public SpatialObject {   // SpatialObject at +0x34
 public:
-    uint8_t mnPad000[0x628];        // +0x000
+    uint8_t mnPad038[0x628 - 0x38]; // +0x038
     cUFODockState mDockState;       // +0x628
-    cSPTimer mTimer;                // +0x648 (0x48 bytes)
+    cSPTimer mTimer;                // +0x648 (0x20 bytes)
+    uint8_t mnPad668[0x28];         // +0x668
     bool mbSolarActive;             // +0x690
     uint8_t mnPad691[0x83];         // +0x691
     int32_t mnSolarTarget;          // +0x714
-    cSPVector3_s0105_f2d0 mSolarPosition;      // +0x718
-    cSPVector3_s0105_f2d0 mSolarVelocity;      // +0x724
-    cSPVector4_s0105_f2d0 mSolarHeading;       // +0x730
+    cSPVector3 mSolarPosition;      // +0x718
+    cSPVector3 mSolarVelocity;      // +0x724
+    rw::math::fpu::QuaternionTemplate<float, 0> mSolarHeading;       // +0x730
+    cSPVector3 mSolarTangential;    // +0x740
     bool mbSolarArrived;            // +0x74c
     uint8_t mnPad74d[3];            // +0x74d
-    cSPVector3_s0105_f2d0 mSolarDestination;   // +0x750
-    cUFOWaypoint* mpSolarWaypoint;  // +0x75c
+    cSPVector3 mSolarDestination;   // +0x750
+    SpatialObject* mpSolarWaypoint; // +0x75c
     uint32_t mnPad760;              // +0x760
     cCivData* mpCivData;            // +0x764
     uint32_t mnPad768;              // +0x768
@@ -308,8 +250,8 @@ public:
 class cSPSimulatorPlayerUFO_s00fff6a0 {
 public:
     void OnStarMoveDone();                               // 0x00fff6a0
-    void OnPlanetMoveDone();                             // 0x01000520
 };
+extern "C" void __fastcall FUN_01000520(char* self, int edx_unused);   // 0x01000520 OnPlanetMoveDone
 class cUFOKinestheticsTuning {
 public:
     uint8_t mnPad000[0x114];        // +0x000
@@ -332,13 +274,13 @@ class cUFOState {
 public:
     uint8_t mnPad000[0x10];         // +0x000
     float mDeltaSeconds;            // +0x10
-    char* mpShipBase;               // +0x14
+    SpatialObject* mpShipBase;      // +0x14
 
     cSPSimulatorPlayerUFO_s00fff6a0* GetSimulator();               // 0x00ffbe50
 };
 struct cUFOViewVTable {
     uint8_t mnPad000[0xc8];          // +0x000
-    void (__thiscall* mpPushBody)(void* pThis, cSPVector3_s0105_f2d0* pDirection,
+    void (__thiscall* mpPushBody)(void* pThis, cSPVector3* pDirection,
                                   float fDistance, int32_t nMode);       // +0x0c8
 };
 class cUFOView {
@@ -349,7 +291,7 @@ class cGameDataObject {
 public:
     uint8_t mnPad000[0x34];          // +0x000
     void* mpVTableHolder;            // +0x34
-    cSPVector3_s0105_f2d0* GetCollisionPosition();                          // vtable slot +0x2c
+    cSPVector3* GetCollisionPosition();                          // vtable slot +0x2c
 };
 struct cGameDataVector {
     cGameDataObject** mpBegin;       // +0x00
@@ -357,39 +299,27 @@ struct cGameDataVector {
 };
 cGameDataVector* __cdecl FindGameDataVector(void* pContext, void* pFilter); // 0x00b21340
 extern "C" cUFOKinestheticsTuning* __cdecl GetUFOKinestheticsTuning() throw(...);                  // 0x00c37360
-void __cdecl PhysicsMoveUFO(cSPVector3_s0105_f2d0* pPosition, cSPVector3_s0105_f2d0* pVelocity,
-                            const cSPVector3_s0105_f2d0* pTarget, float fMaxPlump,
-                            float fPush, float fDeltaSeconds);            // 0x010426a0
-cSPVector3_s0105_f2d0* __cdecl RotateVectorByQuaternion(cSPVector3_s0105_f2d0* pOut,
-                                             const cSPVector3_s0105_f2d0* pAxis,
-                                             const cSPVector4_s0105_f2d0* pQuat);     // 0x0059aed0
+void FUN_010426a0(float* pPosition, float* pVelocity, const float* pTarget,
+                  float maxSpeed, float maxAccel, float dt);              // 0x010426a0
 // 0x0069b600: SPMathUtilities.cpp defines this with C linkage (_QuaternionFromFacingAndUp_0069b600).
 extern "C" void* __cdecl QuaternionFromFacingAndUp_0069b600(void* pOut, const void* pFacing, const void* pUp);
                                               
                                               
-cSPVector3_s0105_f2d0* __cdecl RotateVectorInPlace(cSPVector3_s0105_f2d0* pVector,
-                                        const cSPVector4_s0105_f2d0* pQuat);          // 0x00799320
-cSPVector4_s0105_f2d0* __cdecl SlerpHeading(const cSPVector4_s0105_f2d0* pFrom, cSPVector4_s0105_f2d0* pOut,
-                                 const cSPVector3_s0105_f2d0* pDirection,
-                                 float fScale);                            // 0x005b26f0
-cSPVector4_s0105_f2d0* __cdecl SlerpHeadingSlow(const cSPVector3_s0105_f2d0* pDirection,
-                                     const cSPVector4_s0105_f2d0* pFrom,
-                                     const cSPVector4_s0105_f2d0* pTo,
-                                     float fScale);                        // 0x005b2500
-cSPVector3_s0105_f2d0* __cdecl ClosestPointOnSegment(cSPVector3_s0105_f2d0* pOut,
-                                          const cSPVector3_s0105_f2d0* pA,
-                                          const cSPVector3_s0105_f2d0* pB,
-                                          const cSPVector3_s0105_f2d0* pP);           // 0x00698e00
+namespace port_00799320 { void __cdecl FUN_00799320(float* out, float* in); }  // 0x00799320: normalizes a quaternion
+cSPVector3* __cdecl ClosestPointOnSegment(cSPVector3* pOut,
+                                          const cSPVector3* pA,
+                                          const cSPVector3* pB,
+                                          const cSPVector3* pP);           // 0x00698e00
 extern "C" cUFOView* __cdecl EffectsRenderer() throw(...);                                         // 0x0067de00
 class cUFOLocomotion_s0105_f2d0 {
 public:
     void UpdateSolarGalaxyLocomotion(cUFOState* pState, int32_t nDeltaMs);   // @ 0x0105f2d0
     void UpdateCourse(cUFOState* pState, int32_t nDeltaMs);                  // 0x0105e290
-    void UpdateSolarCourse(cUFOShipState* pShip, cSPVector3_s0105_f2d0* pTarget);       // 0x0105d200
+    void UpdateSolarCourse(cUFOShipState* pShip, cSPVector3* pTarget);       // 0x0105d200
 };
 extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude,
                           unsigned int nDeltaMs) throw(...);                             // @ 0x0105f760
-cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut,
+cSPVector3* __stdcall UpdateSolarBody(cSPVector3* pOut,
                                       cUFOShipState* pShip);             // @ 0x0105fbc0
 // ---- items of slice s0105f2d0 end
 
@@ -633,9 +563,21 @@ public:
 };
 }
 namespace SP {
+}
+struct Vec3;
+class cPlanetModel_s00b7_ea80 {
+public:
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* a, const Vec3* b);   // 0x00b7f250
+};
+namespace SP {
 class cPlanetModel_s0106_0df0 {
 public:
-    cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos, const Vector3_s0059aed0& forward);  // 0x00B7F250
+    __forceinline cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos, const Vector3_s0059aed0& forward)  // 0x00B7F250
+    {
+        cQuat result;
+        ((::cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)&result, (const ::Vec3*)&pos, (const ::Vec3*)&forward);
+        return result;
+    }
 };
 typedef cPlanetModel_s0106_0df0 PlanetModelLocal;
 }
@@ -775,122 +717,102 @@ static __forceinline cPlanetCamera* GetPlanetCamera()
 static inline float MinDamageOffsetSq() { return 1.0f / 65536.0f; }
 // ---- items of slice s01060df0 end
 
-// @ 0x0105e6d0
-void __stdcall FUN_0105e6d0(cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius)
-{
-    float bestHit = kHitMiss;
-    Vector3* ufoPosition = ufo->mSpatial.GetPosition();
-
-    float dx = target->x - ufoPosition->x;
-    float dy = target->y - ufoPosition->y;
-    float dz = target->z - ufoPosition->z;
-    float invLength = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz));
-    Vector3 dir;
-    dir.x = dx * invLength;
-    dir.y = dy * invLength;
-    dir.z = dz * invLength;
-
-    cSPSimulatorSpaceGame* context = ((cSPSimulatorSpaceGame*)SP::GetUFOSimulator());
-    void* playerState = context->GetPlayerInventory();
-    bool isPlayerUFO = ((void*)ufo == playerState);
-    PlayerInventory* inventory = sim->GetPlayerInventory();
-
-    if (sim->IsGalaxyView()) {
-        BodyRecord* record = inventory->mpStarRecord;
-        Vector3* bodyPosition = &record->mPosition;
-        float radius = GetStarRadius(sim->mCurrentStarType) * radiusScale;
-        float hitTime = 0.0f;
-
-        dx = ufoPosition->x - bodyPosition->x;
-        dy = ufoPosition->y - bodyPosition->y;
-        dz = ufoPosition->z - bodyPosition->z;
-        if (dx * dx + (dy * dy + dz * dz) < radius * radius ||
-            IntersectRaySphere(ufoPosition, &dir, bodyPosition, radius, &hitTime)) {
-            *outPosition = *bodyPosition;
-            bestHit = hitTime;
-            *outRadius = radius;
-        }
-
-        record = inventory->mpPlanetRecord;
-        bodyPosition = &record->mPosition;
-        radius = GetStarRadius(sim->mCurrentStarType) * radiusScale;
-        hitTime = 0.0f;
-
-        dx = ufoPosition->x - bodyPosition->x;
-        dy = ufoPosition->y - bodyPosition->y;
-        dz = ufoPosition->z - bodyPosition->z;
-        if ((dx * dx + (dy * dy + dz * dz) < radius * radius ||
-             IntersectRaySphere(ufoPosition, &dir, bodyPosition, radius, &hitTime)) &&
-            !(bestHit >= 0.0f && bestHit <= hitTime)) {
-            *outPosition = *bodyPosition;
-            bestHit = hitTime;
-            *outRadius = radius;
-        }
-    } else {
-        float radius = GetStarRadius(sim->GetCurrentStarType()) * radiusScale;
-        float hitTime = 0.0f;
-
-        dx = ufoPosition->x - kOrigin.x;
-        dy = ufoPosition->y - kOrigin.y;
-        dz = ufoPosition->z - kOrigin.z;
-        if (dx * dx + (dy * dy + dz * dz) < radius * radius ||
-            IntersectRaySphere(ufoPosition, &dir, &kOrigin, radius, &hitTime)) {
-            *outPosition = kOrigin;
-            bestHit = hitTime;
-            *outRadius = radius;
-        }
-    }
-
-    int count = (int)(inventory->mpObstacleEnd - inventory->mpObstacleBegin);
-    for (int i = 0; i < count; ++i) {
-        Obstacle* obstacle = inventory->mpObstacleBegin[i];
-        if (obstacle->GetKind() == 0)
-            continue;
-        if (isPlayerUFO && obstacle == GetActivePlanet())
-            continue;
-
-        Vector3* obstaclePosition = obstacle->GetPosition();
-        int kind = obstacle->GetKind();
-        float baseRadius = (kind == 1) ? kRadiusForKindOne : kRadiusForOtherKinds;
-        float radius = baseRadius * radiusScale;
-        float hitTime = 0.0f;
-
-        dx = ufoPosition->x - obstaclePosition->x;
-        dy = ufoPosition->y - obstaclePosition->y;
-        dz = ufoPosition->z - obstaclePosition->z;
-        if ((dx * dx + (dy * dy + dz * dz) < radius * radius ||
-             IntersectRaySphere(ufoPosition, &dir, obstaclePosition, radius, &hitTime)) &&
-            (bestHit < 0.0f || hitTime < bestHit)) {
-            *outPosition = *obstaclePosition;
-            *outRadius = baseRadius;
-            bestHit = hitTime;
-        }
-    }
-}
 
 // Declarations 0x0105eb90 used in its former object file.
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
-namespace SP { extern const float kHalf; }               // 0x01471064
-extern float __cdecl GetVelocityLimit();
 extern const float kVectorEpsilon;         // 0x013ec4b8: 1e-8f
-extern const float kDefaultFeedbackTimerLimit;            // 0x013ebc5c: 25.0f
-extern "C" const float DAT_01485720;                   // 0x01485720: 1.0f
 extern const float kNormalSpeed;           // 0x015b8d8c
 extern const float kBoostSpeed;            // 0x015b8d90
-extern RwVector3* __cdecl TransformVector(RwVector3* out, const RwVector3* v, const RwQuaternion* q);
-extern RwVector3* __cdecl OrthogonalVector(RwVector3* out, const RwVector3* v);
-extern RwVector3* __cdecl RotateTowards(RwVector3* out, const RwVector3* from, const RwVector3* to,
-                                       float maxAngle);
-struct cStarManager_s0105_e6d0 {
-    void* GetCurrentPlanet();
-};
-extern cStarManager_s0105_e6d0* __cdecl GetStarManager();
+struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+namespace mig59acb0 { namespace port59aed0 { cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }  // 0x0059aed0
+namespace SP { RwVector3* FindOrthoVector(RwVector3* out, const RwVector3& v); }        // 0x006985b0
+extern "C" cSPVector3 RotateTowards_00b0fd00(const cSPVector3& from, const cSPVector3& to, float t) throw(...);
+float __cdecl FUN_00c376b0();                      // 0x00c376b0
+struct Obj_s0088_5c90 { char pad[0x1d8]; int field; int m_885c90(); };  // 0x00885c90
+
+// Vector helpers of the locomotion functions.
+inline RwVector3 SafeNormalized(const RwVector3& v)
+{
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kVectorEpsilon);
+    RwVector3 unit;
+    unit.x = v.x * inverse;
+    unit.y = v.y * inverse;
+    unit.z = v.z * inverse;
+    return unit;
+}
+inline float DotProduct(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float SquareRoot(const float& value) { return sqrtf(value); }
+inline float VectorLength(const RwVector3& v) { return SquareRoot(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline bool IsEqual(const RwVector3& a, const RwVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+inline bool IsLess(const float& a, const float& b) { return a < b; }
+inline RwVector3 Scaled(const RwVector3& v, const float& scale)
+{
+    RwVector3 result;
+    result.x = v.x * scale;
+    result.y = v.y * scale;
+    result.z = v.z * scale;
+    return result;
+}
+inline RwVector3 Difference(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+inline void GetFacingOrientation(cQuat& out, const RwVector3& direction, const RwVector3& up)
+{
+    RwQuaternion facing;
+    port_00799320::FUN_00799320(&out.x, (float*)QuaternionFromFacingAndUp_0069b600(&facing, &direction, &up));
+}
+inline RwVector3 Unit(const RwVector3& v, float lengthSq)
+{
+    float inverse = 1.0f / sqrtf(lengthSq);
+    RwVector3 result;
+    result.x = v.x * inverse;
+    result.y = v.y * inverse;
+    result.z = v.z * inverse;
+    return result;
+}
+inline RwVector3 UnitVector(const RwVector3& v)
+{
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    RwVector3 result;
+    result.x = v.x * inverse;
+    result.y = v.y * inverse;
+    result.z = v.z * inverse;
+    return result;
+}
+extern "C" cQuat Slerp_005b2500(const cQuat& a, const cQuat& b, float t) throw(...);  // 0x005b2500
+inline cSPVector3 operator*(const RwVector3& v, const float& scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline cSPVector3 operator+(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 operator-(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 Normalized(const RwVector3& v) { return UnitVector(v); }
+__forceinline RwQuaternion UnitQuaternion(const RwQuaternion& q)
+{
+    float inverse = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+    RwQuaternion unit;
+    unit.x = q.x * inverse;
+    unit.y = q.y * inverse;
+    unit.z = q.z * inverse;
+    unit.w = q.w * inverse;
+    return unit;
+}
+inline void SetQuaternion(cQuat& out, const RwQuaternion& q)
+{
+    out.x = q.x;
+    out.y = q.y;
+    out.z = q.z;
+    out.w = q.w;
+}
+inline void Assign(RwVector3& out, const RwVector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
 
 // This function's former object used a 4-byte-aligned quaternion in UFOState; the
 // UFOState above carries a 16-byte-aligned __m128 quaternion and so has different
 // member offsets. Keep the original layout here so the function builds the same.
-struct UFOState_0105eb90 {
+struct UFOStateBase_0105eb90 {
     virtual void vf00();
     virtual void vf01();
     virtual void vf02();
@@ -915,7 +837,8 @@ struct UFOState_0105eb90 {
     char mPad04[0x10];
     SpatialObject* mpSpatialObject;                 // +0x14: points at mSpatial
     char mPad18[0x1c];
-    SpatialObject mSpatial;                         // +0x34
+};
+struct UFOState_0105eb90 : UFOStateBase_0105eb90, SpatialObject {      // SpatialObject at +0x34
     char mPad38[0x718 - 0x38];
     RwVector3 mDesiredVelocity;                       // +0x718
     char mPad724[0x730 - 0x724];
@@ -928,284 +851,304 @@ struct UFOState_0105eb90 {
 // @ 0x0105eb90
 void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
 {
-    UFOState_0105eb90* ufo = 0;
-    if (out->mpSpatial)
-        ufo = (UFOState_0105eb90*)((char*)out->mpSpatial - offsetof(UFOState_0105eb90, mSpatial));
+    UFOState_0105eb90* ufo = static_cast<UFOState_0105eb90*>(out->mpSpatial);
+    cSPVector3 facing = (const RwVector3&)mig59acb0::port59aed0::Rotate(*(const cVec3*)&kLocalForward, *(const cQuat*)&ufo->mOrientation);
+    cSPVector3 up = SafeNormalized(ufo->mDesiredVelocity);
+    if (IsEqual(mFacing, kOrigin)) {
+        mFacing = facing;
+        if (IsLess(DotProduct(up, facing), 0.0f)) {
+            RwVector3 side;
+            mFacing = cSPVector3(SafeNormalized(*SP::FindOrthoVector(&side, up)));
+        }
+    }
+    facing = RotateTowards_00b0fd00(facing, mFacing, Min(out->mTurnAmount * 0.5f, 1.0f));
 
-    RwVector3 local;
-    TransformVector(&local, (const RwVector3*)&kLocalForward, &ufo->mOrientation);
+    {
+        RwQuaternion orientation;
+        ufo->SetOrientation(*(const RwQuaternion*)QuaternionFromFacingAndUp_0069b600(&orientation, &facing, &up));
+    }
 
-    RwVector3 desired = ufo->mDesiredVelocity;
-    float desiredInv = 1.0f / sqrtf(desired.x * desired.x +
-                                    (desired.y * desired.y + desired.z * desired.z) +
-                                    kVectorEpsilon);
-    desired.x *= desiredInv;
-    desired.y *= desiredInv;
-    desired.z *= desiredInv;
+    float speed = kNormalSpeed;
+    if (ufo->GetPlanet() == (void*)((Obj_s0088_5c90*)SP::StarManager())->m_885c90())
+        speed = kBoostSpeed;
+    Assign(out->mVelocity, Scaled(facing, speed * 25.0f));
+    if (VectorLength(*ufo->GetPosition()) > FUN_00c376b0())
+        out->mVelocity = kOrigin;
+}
 
-    if (mFacing.x == kOrigin.x && mFacing.y == kOrigin.y && mFacing.z == kOrigin.z) {
-        mFacing = local;
-        float dot = desired.x * local.x + (desired.y * local.y + desired.z * local.z);
-        if (dot < 0.0f) {
-            RwVector3 orthogonal;
-            OrthogonalVector(&orthogonal, &desired);
-            float orthoInv = 1.0f / sqrtf(orthogonal.x * orthogonal.x +
-                                          (orthogonal.y * orthogonal.y +
-                                           orthogonal.z * orthogonal.z) +
-                                          kVectorEpsilon);
-            mFacing.x = orthogonal.x * orthoInv;
-            mFacing.y = orthogonal.y * orthoInv;
-            mFacing.z = orthogonal.z * orthoInv;
+inline float LengthNeverZero(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+// Inline here with its body visible: 0x0105eeb0 shares stack slots across the call, which cl does only when it can see
+// what the callee writes. The matched definition is in SPCastingManager.cpp; precise, so that these stay plain divisions.
+#pragma float_control(precise, on, push)
+inline __declspec(noinline) Vector3* SP::normalized_safe(Vector3* out, const Vector3* v)  // 0x00449c20
+{
+    const float length = LengthNeverZero(*v);
+    out->x = v->x / length;
+    out->y = v->y / length;
+    out->z = v->z / length;
+    return out;
+}
+#pragma float_control(pop)
+
+namespace SP { cSPVector3 __cdecl ClosestPointOnLine(const Vector3& point, const Vector3& start, const Vector3& end); }  // 0x00698e00
+struct Vec3_s00b82470;                             // a Vector3 in SPEditorManipulationRotationHandle.cpp
+// noalias: writes only *hitTime. cl needs that to reuse the stack slots of `path` for `direction` in 0x0105e6d0, as retail does.
+__declspec(noalias) bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
+                                float radius, float* hitTime);                               // 0x005a9c40
+inline float LengthSquared_0105eeb0(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float Length_0105eeb0(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+// The same length again, read through operator[] from a copy: cl adds the three squares in another order.
+inline float LengthOfCopy_0105eeb0(cSPVector3 v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+inline cSPVector3 Quotient_0105eeb0(const RwVector3& v, float divisor) { return Scaled(v, 1.0f / divisor); }
+// Whether the way along `direction` meets the sphere within `distance`; also true when `start` is inside it.
+__forceinline bool IsPathBlocked_0105eeb0(const RwVector3& start, const RwVector3& direction, float distance, const RwVector3& center, float radius)
+{
+    float hit = 0.0f;
+    return (LengthSquared_0105eeb0(Difference(start, center)) < radius * radius ||
+            IntersectRaySphere((const Vec3_s00b82470&)start, (const Vec3_s00b82470&)direction, (const Vec3_s00b82470&)center, radius, &hit)) &&
+           hit < distance;
+}
+
+inline cSPVector3 DirectionTo(const RwVector3& from, const RwVector3& to) { const cSPVector3 path = Difference(to, from); return Quotient_0105eeb0(path, Length_0105eeb0(path)); }
+inline void ScaleBy(RwVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+inline float SquareOfCopy(cSPVector3 v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
+inline float SquareOfCopy2(const RwVector3& v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
+// The star and its system, as the solar system avoidance reads them. The calls go to the functions other files define.
+struct SimPlanet { int GetPlanetType() const; };                               // 0x00c70880 (SPPlanet.cpp)
+struct SolarStarBody { char mPad00[0xa0]; RwVector3 mPosition; };
+struct SolarPlanet : SpatialObject {
+    int GetPlanetType() const { return ((const SimPlanet*)this)->GetPlanetType(); }
+};
+struct SolarSystem {
+    char mPad00[0x10];
+    SolarPlanet** mpPlanets;                        // +0x10
+    SolarPlanet** mpPlanetsEnd;                     // +0x14
+    SolarStarBody* GetStar(bool primary) { return (SolarStarBody*)((const SP::cSolarSystem*)this)->GetStarBody(primary); }
+};
+struct SolarStar {
+    char mPad00[0x34];
+    int mType;                                      // +0x34
+    // Retail has one body for every getter of the pointer at +0x40.
+    SolarSystem* GetSolarSystem() { return (SolarSystem*)((SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); }
+    bool IsBinary() { return ((const Obj48*)this)->IsBinary(); }
+};
+namespace SP { void* GetActivePlanet(); }          // 0x01021260
+
+// A copy read through operator[]: cl adds the three squares in another order (as in LengthOfCopy_0105eeb0 below).
+inline float LengthSquaredOfCopy(cSPVector3 v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
+__forceinline bool IsInside(const RwVector3& point, const RwVector3& center, float radius)
+{
+    return LengthSquaredOfCopy(Difference(point, center)) < radius * radius;
+}
+// The same test; it also clears the hit distance for the ray test that follows.
+__forceinline bool IsInside(const RwVector3& point, const RwVector3& center, float radius, float& hit)
+{
+    const RwVector3 offset = Difference(point, center);
+    hit = 0.0f;
+    return LengthSquaredOfCopy(offset) < radius * radius;
+}
+inline bool HitSphere(const RwVector3& origin, const RwVector3& direction, const RwVector3& center, float radius, float* hitTime)
+{
+    return IntersectRaySphere((const Vec3_s00b82470&)origin, (const Vec3_s00b82470&)direction, (const Vec3_s00b82470&)center, radius, hitTime);
+}
+
+// @ 0x0105e6d0
+void SP::cUFOLocomotion::FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius)
+{
+    float nearest = -1.0f;
+    const RwVector3& position = *((UFOState_0105eb90*)ufo)->GetPosition();
+    const cSPVector3 path = Difference(*target, position);
+    const cSPVector3 direction = Quotient_0105eeb0(path, Length_0105eeb0(path));
+    const bool isPlayer = (void*)ufo == (void*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
+    SolarStar* const star = (SolarStar*)sim;
+    SolarSystem* const system = star->GetSolarSystem();
+
+    if (star->IsBinary()) {
+        {
+            const RwVector3& body = system->GetStar(true)->mPosition;
+            const float radius = GetStarRadius(star->mType);
+            float hit = 0.0f;
+            if (IsInside(position, body, radius * radiusScale) || HitSphere(position, direction, body, radius * radiusScale, &hit)) {
+                *outPosition = body;
+                nearest = hit;
+                *outRadius = radius;
+            }
+        }
+        {
+            const RwVector3& body = system->GetStar(false)->mPosition;
+            const float radius = GetStarRadius(star->mType);
+            float hit;
+            if ((IsInside(position, body, radius * radiusScale, hit) ||
+                 HitSphere(position, direction, body, radius * radiusScale, &hit)) &&
+                (nearest < 0.0f || nearest > hit)) {
+                *outPosition = body;
+                nearest = hit;
+                *outRadius = radius;
+            }
+        }
+    }
+    else {
+        const float radius = GetStarRadius(((const SP::cStar*)star)->GetType());
+        float hit = 0.0f;
+        if (IsInside(position, kOrigin, radius * radiusScale) || HitSphere(position, direction, kOrigin, radius * radiusScale, &hit)) {
+            *outPosition = kOrigin;
+            nearest = hit;
+            *outRadius = radius;
         }
     }
 
-    float turnAmount = out->mTurnAmount * kHalf;
-    if (turnAmount > DAT_01485720)
-        turnAmount = DAT_01485720;
-
-    RwVector3 rotated;
-    RotateTowards(&rotated, &local, &mFacing, turnAmount);
-    local = rotated;
-
-    RwQuaternion orientation;
-    QuaternionFromFacingAndUp_0069b600(&orientation, &local, &desired);
-    ufo->mSpatial.SetOrientation((const Quaternion*)&orientation);
-
-    float speed = kNormalSpeed;
-    cStarManager_s0105_e6d0* starManager = GetStarManager();
-    void* currentPlanet = starManager->GetCurrentPlanet();
-    if (ufo->GetPlanet() == currentPlanet)
-        speed = kBoostSpeed;
-    speed *= kDefaultFeedbackTimerLimit;
-
-    out->mVelocity.x = local.x * speed;
-    out->mVelocity.y = local.y * speed;
-    out->mVelocity.z = local.z * speed;
-
-    RwVector3* ufoPosition = ufo->mSpatial.GetPosition();
-    float distance = sqrtf(ufoPosition->x * ufoPosition->x +
-                           (ufoPosition->y * ufoPosition->y +
-                            ufoPosition->z * ufoPosition->z));
-    if (GetVelocityLimit() < distance)
-        out->mVelocity = kOrigin;
+    const int count = (int)(system->mpPlanetsEnd - system->mpPlanets);
+    for (int i = 0; i < count; ++i) {
+        SolarPlanet* const planet = system->mpPlanets[i];
+        if (planet->GetPlanetType() != 0 && !(isPlayer && SP::GetActivePlanet() == planet)) {
+            const RwVector3& body = *planet->GetPosition();
+            const float radius = planet->GetPlanetType() == 1 ? kRadiusForKindOne : kRadiusForOtherKinds;
+            float hit;
+            if ((IsInside(position, body, radius * radiusScale, hit) ||
+                 HitSphere(position, direction, body, radius * radiusScale, &hit)) &&
+                (nearest < 0.0f || nearest > hit)) {
+                *outPosition = body;
+                nearest = hit;
+                *outRadius = radius;
+            }
+        }
+    }
 }
 
 // @ 0x0105eeb0
 void __thiscall SP::cUFOLocomotion::AvoidSolarObstacles(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* position)
 {
-    if (ufo->mIgnoreAvoidance)
+    UFOState_0105eb90* const state = (UFOState_0105eb90*)ufo;
+    if (state->mIgnoreAvoidance)
         return;
 
-    Vector3 avoidPoint = kAvoidOrigin;
-    float avoidRadius = 0.0f;
-    FUN_0105e6d0(sim, ufo, position, kAvoidRadiusScale, &avoidPoint, &avoidRadius);
-    if (!(avoidRadius > 0.0f))
-        return;
+    const Vector3* start;
+    cSPVector3 surfacePoint;                       // on the sphere around the obstacle, next to the way to the target
+    {
+        cSPVector3 obstacle(kAvoidOrigin);
+        float obstacleRadius = 0.0f;
+        FUN_0105e6d0(sim, ufo, position, 1.5f, &obstacle, &obstacleRadius);
+        if (!(obstacleRadius > 0.0f))
+            return;
 
-    Vector3* ufoPosition = ufo->mSpatial.GetPosition();
-    Vector3 target = *position;
-    float dx = target.x - ufoPosition->x;
-    float dy = target.y - ufoPosition->y;
-    float dz = target.z - ufoPosition->z;
-    float targetLength = sqrtf(dy * dy + (dz * dz + dx * dx));
-    if (!(targetLength > kMinTargetLength))
-        return;
+        start = state->GetPosition();
+        const cSPVector3 path = *position - *start;
+        const float pathLength = Length_0105eeb0(Difference(*position, *start));
+        if (!(pathLength > 1.5258789e-05f))
+            return;
 
-    float invLength = 1.0f / targetLength;
-    Vector3 toUfo;
-    toUfo.x = ufoPosition->x - avoidPoint.x;
-    toUfo.y = ufoPosition->y - avoidPoint.y;
-    toUfo.z = ufoPosition->z - avoidPoint.z;
+        float radius;
+        {
+            const cSPVector3 direction = Quotient_0105eeb0(path, pathLength);
+            // Keep 1.5 radii away, but less when the UFO or its target is already closer than that.
+            radius = obstacleRadius * 1.5f;
+            radius = Min(radius, Length_0105eeb0(Difference(*start, obstacle)) * 0.9f);
+            radius = Min(radius, Length_0105eeb0(*position - obstacle));
+            radius = Max(radius, obstacleRadius);
+            if (!IsPathBlocked_0105eeb0(*start, direction, pathLength, obstacle, radius))
+                return;
+        }
 
-    Vector3 dir;
-    dir.x = dx * invLength;
-    dir.y = dy * invLength;
-    dir.z = dz * invLength;
+        Vector3 away = SP::ClosestPointOnLine(obstacle, *start, *position);
+        away.x -= obstacle.x;
+        away.y -= obstacle.y;
+        away.z -= obstacle.z;
+        {
+            Vector3 unit;
+            away = *SP::normalized_safe(&unit, &away);
+        }
+        Assign(surfacePoint, away * radius + obstacle);
+    }
 
-    float limit = avoidRadius * kAvoidRadiusScale;
-    float obstacleDistance = sqrtf(toUfo.x * toUfo.x +
-                                   (toUfo.y * toUfo.y + toUfo.z * toUfo.z)) *
-                             kPointNine;
-    if (limit > obstacleDistance)
-        limit = obstacleDistance;
-
-    float targetDistance = sqrtf((target.x - avoidPoint.x) * (target.x - avoidPoint.x) +
-                                 ((target.y - avoidPoint.y) * (target.y - avoidPoint.y) +
-                                  (target.z - avoidPoint.z) * (target.z - avoidPoint.z)));
-    if (limit > targetDistance)
-        limit = targetDistance;
-    if (limit < avoidRadius)
-        limit = avoidRadius;
-
-    float hitTime = 0.0f;
-    bool hit = (toUfo.x * toUfo.x + (toUfo.y * toUfo.y + toUfo.z * toUfo.z) < limit * limit) ||
-               IntersectRaySphere(ufoPosition, &dir, &avoidPoint, limit, &hitTime);
-    if (!(hit && hitTime < targetLength))
-        return;
-
-    Vector3 closest;
-    ClosestPointOnSegment(&closest, &avoidPoint, ufoPosition, &target);
-
-    Vector3 offset;
-    offset.x = closest.x - avoidPoint.x;
-    offset.y = closest.y - avoidPoint.y;
-    offset.z = closest.z - avoidPoint.z;
-
-    SP::normalized_safe(&dir, &offset);
-
-    Vector3 corrected;
-    corrected.x = avoidPoint.x + dir.x * limit - ufoPosition->x;
-    corrected.y = avoidPoint.y + dir.y * limit - ufoPosition->y;
-    corrected.z = avoidPoint.z + dir.z * limit - ufoPosition->z;
-
-    Vector3 normal;
-    Vector3_Normalize((cSPVector3*)&normal, (const cSPVector3*)&corrected);
-
-    float distance = sqrtf((target.x - ufoPosition->x) * (target.x - ufoPosition->x) +
-                           ((target.y - ufoPosition->y) * (target.y - ufoPosition->y) +
-                            (target.z - ufoPosition->z) * (target.z - ufoPosition->z)));
-    position->x = ufoPosition->x + normal.x * distance;
-    position->y = ufoPosition->y + normal.y * distance;
-    position->z = ufoPosition->z + normal.z * distance;
+    // Go as far as before, but towards that point. Nothing below writes to the start position (__restrict).
+    const Vector3* __restrict from = start;
+    const cSPVector3 course = Difference(surfacePoint, *from);
+    cSPVector3 heading;
+    Vector3_Normalize(&heading, &course);
+    const float distance = LengthOfCopy_0105eeb0(*position - *from);
+    Assign(*position, Scaled(heading, distance) + *from);
 }
 
 // @ 0x0105f2d0
 void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, int32_t nDeltaMs)
 {
-    float fDeltaSeconds = (float)(uint32_t)nDeltaMs * 0.001f;
-
-    cUFOShipState* pShip;
-    if (pState->mpShipBase == 0)
-        pShip = 0;
-    else
-        pShip = (cUFOShipState*)(pState->mpShipBase - 0x34);
-
-    cSPSimulatorPlayerUFO_s00fff6a0* pSimulator = pState->GetSimulator();
-    SP::cSPSimulatorSpaceGame* pSimulatorReal = (SP::cSPSimulatorSpaceGame*)pSimulator;
-    void* pPlayer = pSimulatorReal->GetPlayerInventory();
-    bool bIsPlayer = (pShip == pPlayer);
+    float fDeltaMs = (float)(uint32_t)nDeltaMs;
+    float fDeltaSeconds = fDeltaMs * 0.001f;
+    cUFOShipState* pShip = static_cast<cUFOShipState*>(pState->mpShipBase);
+    cSPSimulatorPlayerUFO_s00fff6a0* pSimulator = (cSPSimulatorPlayerUFO_s00fff6a0*)SP::GetUFOSimulator();
+    bool bIsPlayer = pShip == (void*)((SP::cSPSimulatorSpaceGame*)pSimulator)->GetPlayerInventory();
     cUFOKinestheticsTuning* pTuning = GetUFOKinestheticsTuning();
-
-    cSPVector3_s0105_f2d0 target;
-    target.mX = g_fSolarZeroX;
-    target.mY = g_fSolarZeroY;
-    target.mZ = g_fSolarZeroZ;
-
-    float fAccel = fDeltaSeconds * 5.0f;
-    float fOne = 1.0f;
-    float* pfSpeedScale = &fAccel;
-    if (fOne <= fAccel)
-        pfSpeedScale = &fOne;
-    float fSpeedScale = *pfSpeedScale;
-
+    cSPVector3 target(kOrigin);
+    float fTurnScale = Min(1.0f, fDeltaSeconds * 5.0f);
     int32_t nContext = GetUniverseContext();
 
     if (nContext == 1) {
-        cUniverseContext* pUniverse = (cUniverseContext*)SP::GetActiveStarID();
-        if (!((Obj48*)pUniverse)->CanHavePlanets()) {
-            cGameContext* pContext = (cGameContext*)SP::TribeRelationshipManager();
-            int32_t nMode = pContext->mnGameMode;
+        unsigned int nStar = SP::GetActiveStarID();
+        if (!((Obj48*)nStar)->CanHavePlanets()) {
+            int32_t nMode = ((cGameContext*)SP::TribeRelationshipManager())->mnGameMode;
             if ((nMode == 1 || nMode == 2) &&
                 ((cGameContext*)SP::TribeRelationshipManager())->mnModeToken == 0x2f7c7bda)
                 return;
-            this->UpdateCourse(pState, nDeltaMs);
+            UpdateCourse(pState, nDeltaMs);
             return;
         }
-        if (pShip->mpSolarWaypoint != 0) {
-            cSPVector3_s0105_f2d0* pPos = pShip->mpSolarWaypoint->GetPosition();
-            pShip->mSolarDestination.mX = pPos->mX;
-            pShip->mSolarDestination.mY = pPos->mY;
-            pShip->mSolarDestination.mZ = pPos->mZ;
-        }
-        target.mX = pShip->mSolarDestination.mX;
-        target.mY = pShip->mSolarDestination.mY;
-        target.mZ = pShip->mSolarDestination.mZ;
-        ((SP::cUFOLocomotion*)this)->AvoidSolarObstacles((::cSPSimulatorSpaceGame*)pUniverse, (UFOState*)pShip,
-                                                         (Vector3*)&target);
-    }
-    else {
-        if (pShip->mpCivData != 0) {
-            cSPVector3_s0105_f2d0* pCity = (cSPVector3_s0105_f2d0*)&pShip->mpCivData->GetCities();
-            pShip->mSolarDestination.mX = pCity->mX;
-            pShip->mSolarDestination.mY = pCity->mY;
-            pShip->mSolarDestination.mZ = pCity->mZ;
-        }
-        target.mX = pShip->mSolarDestination.mX;
-        target.mY = pShip->mSolarDestination.mY;
-        target.mZ = pShip->mSolarDestination.mZ;
+        if (pShip->mpSolarWaypoint)
+            pShip->mSolarDestination = *(const cSPVector3*)pShip->mpSolarWaypoint->GetPosition();
+        target = pShip->mSolarDestination;
+        ((SP::cUFOLocomotion*)this)->AvoidSolarObstacles((::cSPSimulatorSpaceGame*)nStar, (UFOState*)pShip, &target);
+    } else {
+        if (pShip->mpCivData)
+            pShip->mSolarDestination = *(const cSPVector3*)&pShip->mpCivData->GetCities();
+        target = pShip->mSolarDestination;
     }
 
     if (pShip->mbSolarArrived) {
-        pShip->PopToDestination();
+        ((SP::cSPGameDataUFO*)pShip)->PopToDestination();
         ((SP::cSPTimer*)&pShip->mDockState)->Reset();
         pShip->mnWarpGroup = 0;
         return;
     }
 
-    float fMaxPlump;
-    float fPush;
+    float fMaxSpeed;
+    float fMaxAccel;
     if (nContext == 1) {
-        fMaxPlump = pTuning->mGalaxyMaxPlump;
-        fPush = pTuning->mGalaxyMinPlumpDistance;
+        fMaxSpeed = pTuning->mGalaxyMaxPlump;
+        fMaxAccel = pTuning->mGalaxyMinPlumpDistance;
+    } else {
+        UpdateSolarCourse(pShip, &target);
+        int warpTarget = pShip->mnSolarTarget;
+        float fMultiplier = ((cUFOKinestheticsTuning_s00c3_ae70*)pTuning)->GetGalaxyWarpMultiplier(pShip->mnWarpGroup, warpTarget);
+        fMaxSpeed = pTuning->mGalaxyMaxPlumpDistance * fMultiplier;
+        fMaxAccel = pTuning->mBaseUFODamagePush * fMultiplier;
     }
-    else {
-        this->UpdateSolarCourse(pShip, &target);
-        float fMultiplier = ((cUFOKinestheticsTuning_s00c3_ae70*)pTuning)->GetGalaxyWarpMultiplier(pShip->mnWarpGroup,
-                                                             pShip->mnSolarTarget);
-        fMaxPlump = pTuning->mGalaxyMaxPlumpDistance * fMultiplier;
-        fPush = pTuning->mBaseUFODamagePush * fMultiplier;
-    }
 
-    PhysicsMoveUFO(&pShip->mSolarPosition, &pShip->mSolarVelocity, &target,
-                   fMaxPlump, fPush, fDeltaSeconds);
+    const cSPVector3 previous = pShip->mSolarPosition;
+    FUN_010426a0(&pShip->mSolarPosition.x, &pShip->mSolarVelocity.x, &target.x, fMaxSpeed, fMaxAccel, fDeltaMs);
 
-    float fDeltaX = target.mX - pShip->mSolarPosition.mX;
-    float fDeltaY = target.mY - pShip->mSolarPosition.mY;
-    float fDeltaZ = target.mZ - pShip->mSolarPosition.mZ;
-    float fLengthSq = fDeltaX * fDeltaX + fDeltaY * fDeltaY + fDeltaZ * fDeltaZ;
-    if (1.5258789e-05f < fLengthSq) {
-        float fInvLength = 1.0f / sqrtf(fLengthSq);
-
-        cSPVector3_s0105_f2d0 directionA;
-        directionA.mX = fDeltaX * fInvLength;
-        directionA.mY = fDeltaY * fInvLength;
-        directionA.mZ = fDeltaZ * fInvLength;
-
-        cSPVector3_s0105_f2d0 directionB;
-        directionB.mX = fDeltaX * fInvLength;
-        directionB.mY = fDeltaY * fInvLength;
-        directionB.mZ = fDeltaZ * fInvLength;
-
-        float fAxisDot = directionB.mX * kUnit.mX
-                       + directionB.mY * kUnit.mY
-                       + directionB.mZ * kUnit.mZ;
-        if (fabsf(fAxisDot) < 0.999f) {
-            cSPVector4_s0105_f2d0 quat;
-            QuaternionFromFacingAndUp_0069b600(&quat, &directionB, &kUnit);
-            RotateVectorInPlace(&directionA, &quat);
-            SlerpHeading(&quat, &pShip->mSolarHeading, &directionA, fSpeedScale);
+    const cSPVector3 delta = Difference(target, previous);
+    float fLengthSq = DotProduct(delta, delta);
+    if (fLengthSq > 1.5258789e-05f) {
+        const cSPVector3 direction = Unit(delta, fLengthSq);
+        if (fabsf(DotProduct(direction, kUnit)) < 0.999f) {
+            cQuat orientation;
+            GetFacingOrientation(orientation, direction, kUnit);
+            pShip->mSolarHeading = (const RwQuaternion&)SlerpWrap(*(const cQuat*)&pShip->mSolarHeading, orientation, fTurnScale);
         }
     }
 
-    float fDistX = pShip->mSolarPosition.mX - target.mX;
-    float fDistY = pShip->mSolarPosition.mY - target.mY;
-    float fDistZ = pShip->mSolarPosition.mZ - target.mZ;
-    float fDistance = sqrtf(fDistX * fDistX + fDistY * fDistY + fDistZ * fDistZ);
-
-    float fArriveThreshold;
-    if (nContext == 1)
-        fArriveThreshold = g_fSolarArrivePlanet;
-    else
-        fArriveThreshold = g_fSolarArriveStar;
-
-    if (fDistance < fArriveThreshold) {
+    float fDistance = VectorLength(Difference(pShip->mSolarPosition, target));
+    if (fDistance < (nContext == 1 ? g_fSolarArrivePlanet : g_fSolarArriveStar)) {
         pShip->mbSolarArrived = true;
         pShip->mTimer.Restart();
         if (bIsPlayer) {
-            if (nContext == 1)
-                pSimulator->OnPlanetMoveDone();
-            else if (nContext == 2)
+            switch (nContext) {
+            case 1:
+                ((void(__thiscall*)(void*))FUN_01000520)(pSimulator);
+                break;
+            case 2:
                 pSimulator->OnStarMoveDone();
+                break;
+            }
         }
     }
 
@@ -1217,99 +1160,48 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
 extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, unsigned int nDeltaMs) throw(...)
 {
     if (!g_bSolarAvoidEnabled) {
-        pShip->mSolarPosition.mX = pShip->mSolarDestination.mX;
-        pShip->mSolarPosition.mY = pShip->mSolarDestination.mY;
-        pShip->mSolarPosition.mZ = pShip->mSolarDestination.mZ;
+        pShip->mSolarPosition = pShip->mSolarDestination;
         return;
     }
 
     float fSwing = fAmplitude * 1.5f;
-    float fTime = (float)pShip->mTimer.GetElapsedTime() * 0.001f;
+    float fTime = (float)(uint64_t)pShip->mTimer.GetElapsedTime() * 0.001f;
+    cQuat& heading = *(cQuat*)&pShip->mSolarHeading;
+    cSPVector3 forward = (const RwVector3&)mig59acb0::port59aed0::Rotate(*(const cVec3*)&kLocalForward, heading);
+    cSPVector3 side = (const RwVector3&)mig59acb0::port59aed0::Rotate(*(const cVec3*)&g_vSolarAxisX, heading);
+    cSPVector3 up = (const RwVector3&)mig59acb0::port59aed0::Rotate(*(const cVec3*)&kUnit, heading);
 
-    cSPVector3_s0105_f2d0 vAxisY;
-    RotateVectorByQuaternion(&vAxisY, &kLocalForward, &pShip->mSolarHeading);
-    cSPVector3_s0105_f2d0 vAxisX;
-    RotateVectorByQuaternion(&vAxisX, &g_vSolarAxisX, &pShip->mSolarHeading);
-    cSPVector3_s0105_f2d0 vAxisZ;
-    RotateVectorByQuaternion(&vAxisZ, &kUnit, &pShip->mSolarHeading);
-
-    float fSinY = sinf(fTime * 0.23f);
-    float fSinX = sinf(fTime * 0.61f);
-    float fSinZ = sinf(fTime * 1.01f);
-
-    float fOffsetZ = fSinY * (fAmplitude * 0.75f);
-    float fOffsetY = fSwing * fSinZ;
-    float fOffsetX = fSwing * fSinX;
-
-    pShip->mSolarPosition.mX = pShip->mSolarDestination.mX
-                             + vAxisZ.mX * fOffsetZ
-                             + vAxisY.mX * fOffsetY
-                             + vAxisX.mX * fOffsetX;
-    pShip->mSolarPosition.mY = pShip->mSolarDestination.mY
-                             + vAxisZ.mY * fOffsetZ
-                             + vAxisY.mY * fOffsetY
-                             + vAxisX.mY * fOffsetX;
-    pShip->mSolarPosition.mZ = pShip->mSolarDestination.mZ
-                             + vAxisZ.mZ * fOffsetZ
-                             + vAxisY.mZ * fOffsetY
-                             + vAxisX.mZ * fOffsetX;
+    Assign(pShip->mSolarPosition, pShip->mSolarDestination + forward * (fSwing * sinf(fTime * 1.01f))
+                            + side * (fSwing * sinf(fTime * 0.61f))
+                            + up * (sinf(fTime * 0.23f) * (fAmplitude * 0.75f)));
 
     int32_t nContext = GetUniverseContext();
-    if (nContext == 1 || nContext == 2) {
-        float fStep = (float)(uint32_t)nDeltaMs * 0.002f;
-        float fOne = 1.0f;
-        float* pfScale = &fStep;
-        if (fOne <= fStep)
-            pfScale = &fOne;
-
-        cSPVector3_s0105_f2d0 vFacing;
-        RotateVectorByQuaternion(&vFacing, &kLocalForward, &pShip->mSolarHeading);
-
-        float fPlaneDot = vFacing.mX * kUnit.mX
-                        + vFacing.mY * kUnit.mY
-                        + vFacing.mZ * kUnit.mZ;
-
-        cSPVector3_s0105_f2d0 vDirection;
-        vDirection.mX = vFacing.mX - kUnit.mX * fPlaneDot;
-        vDirection.mY = vFacing.mY - kUnit.mY * fPlaneDot;
-        vDirection.mZ = vFacing.mZ - kUnit.mZ * fPlaneDot;
-
-        float fLength = sqrtf(vDirection.mX * vDirection.mX
-                            + vDirection.mY * vDirection.mY
-                            + vDirection.mZ * vDirection.mZ);
-        float fInvLength = 1.0f / fLength;
-        vDirection.mX *= fInvLength;
-        vDirection.mY *= fInvLength;
-        vDirection.mZ *= fInvLength;
-
-        cSPVector4_s0105_f2d0 quat;
-        QuaternionFromFacingAndUp_0069b600(&quat, &vDirection, &kUnit);
-
-        float fQuatLength = sqrtf(quat.mX * quat.mX + quat.mY * quat.mY
-                                + quat.mZ * quat.mZ + quat.mW * quat.mW);
-        float fInvQuat = 1.0f / fQuatLength;
-        quat.mX *= fInvQuat;
-        quat.mY *= fInvQuat;
-        quat.mZ *= fInvQuat;
-        quat.mW *= fInvQuat;
-
-        SlerpHeadingSlow(&vDirection, &pShip->mSolarHeading, &quat, *pfScale);
+    if (nContext == 2 || nContext == 1) {
+        const float& fStep = Min(1.0f, (float)(uint32_t)nDeltaMs * 0.002f);
+        cSPVector3 facing = (const RwVector3&)mig59acb0::port59aed0::Rotate(*(const cVec3*)&kLocalForward, heading);
+        facing = Normalized(facing - kUnit * DotProduct(facing, kUnit));
+        {
+            cQuat target;
+            SetQuaternion(target, UnitQuaternion(*(const RwQuaternion*)QuaternionFromFacingAndUp_0069b600(&target, &facing, &kUnit)));
+            SetQuaternion(target, (const RwQuaternion&)Slerp_005b2500(heading, target, fStep));
+            heading = target;
+        }
     }
 }
 
 // @ 0x0105fbc0
-cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut, cUFOShipState* pShip)
+cSPVector3* __stdcall UpdateSolarBody(cSPVector3* pOut, cUFOShipState* pShip)
 {
-    pOut->mX = pShip->mSolarDestination.mX;
-    pOut->mY = pShip->mSolarDestination.mY;
-    pOut->mZ = pShip->mSolarDestination.mZ;
+    pOut->x = pShip->mSolarDestination.x;
+    pOut->y = pShip->mSolarDestination.y;
+    pOut->z = pShip->mSolarDestination.z;
 
     if (pShip->mnSolarTarget == 0 || pShip->mbSolarActive)
         return pOut;
 
-    float fDistX = pOut->mX - pShip->mSolarPosition.mX;
-    float fDistY = pOut->mY - pShip->mSolarPosition.mY;
-    float fDistZ = pOut->mZ - pShip->mSolarPosition.mZ;
+    float fDistX = pOut->x - pShip->mSolarPosition.x;
+    float fDistY = pOut->y - pShip->mSolarPosition.y;
+    float fDistZ = pOut->z - pShip->mSolarPosition.z;
     float fDistance = sqrtf(fDistX * fDistX + fDistY * fDistY + fDistZ * fDistZ);
     if (fDistance <= 1.0f)
         return pOut;
@@ -1323,107 +1215,107 @@ cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut, cU
     while (pIt != pEnd) {
         cGameDataObject* pOther = *pIt;
         if (pOther != (cGameDataObject*)pShip) {
-            cSPVector3_s0105_f2d0* pOtherPos = pOther->GetCollisionPosition();  // vtable +0x2c
+            cSPVector3* pOtherPos = pOther->GetCollisionPosition();  // vtable +0x2c
 
-            float fOtherX = pOtherPos->mX - pShip->mSolarPosition.mX;
-            float fOtherY = pOtherPos->mY - pShip->mSolarPosition.mY;
-            float fOtherZ = pOtherPos->mZ - pShip->mSolarPosition.mZ;
-            float fOutX = pOut->mX - pShip->mSolarPosition.mX;
-            float fOutY = pOut->mY - pShip->mSolarPosition.mY;
-            float fOutZ = pOut->mZ - pShip->mSolarPosition.mZ;
+            float fOtherX = pOtherPos->x - pShip->mSolarPosition.x;
+            float fOtherY = pOtherPos->y - pShip->mSolarPosition.y;
+            float fOtherZ = pOtherPos->z - pShip->mSolarPosition.z;
+            float fOutX = pOut->x - pShip->mSolarPosition.x;
+            float fOutY = pOut->y - pShip->mSolarPosition.y;
+            float fOutZ = pOut->z - pShip->mSolarPosition.z;
             float fAlong = fOutX * fOtherX + fOutY * fOtherY + fOutZ * fOtherZ;
 
             if (0.0f < fAlong) {
-                cSPVector3_s0105_f2d0 closest;
+                cSPVector3 closest;
                 ClosestPointOnSegment(&closest, pOtherPos,
                                       &pShip->mSolarPosition, pOut);
 
-                float fPosLength = sqrtf(pShip->mSolarPosition.mX
-                                             * pShip->mSolarPosition.mX
-                                       + pShip->mSolarPosition.mY
-                                             * pShip->mSolarPosition.mY
-                                       + pShip->mSolarPosition.mZ
-                                             * pShip->mSolarPosition.mZ);
-                float fClosestLength = sqrtf(closest.mX * closest.mX
-                                           + closest.mY * closest.mY
-                                           + closest.mZ * closest.mZ
+                float fPosLength = sqrtf(pShip->mSolarPosition.x
+                                             * pShip->mSolarPosition.x
+                                       + pShip->mSolarPosition.y
+                                             * pShip->mSolarPosition.y
+                                       + pShip->mSolarPosition.z
+                                             * pShip->mSolarPosition.z);
+                float fClosestLength = sqrtf(closest.x * closest.x
+                                           + closest.y * closest.y
+                                           + closest.z * closest.z
                                            + 1e-8f);
                 float fInvClosest = 1.0f / fClosestLength;
 
-                cSPVector3_s0105_f2d0 vRadial;
-                vRadial.mX = closest.mX * fInvClosest * fPosLength - pOtherPos->mX;
-                vRadial.mY = closest.mY * fInvClosest * fPosLength - pOtherPos->mY;
-                vRadial.mZ = closest.mZ * fInvClosest * fPosLength - pOtherPos->mZ;
+                cSPVector3 vRadial;
+                vRadial.x = closest.x * fInvClosest * fPosLength - pOtherPos->x;
+                vRadial.y = closest.y * fInvClosest * fPosLength - pOtherPos->y;
+                vRadial.z = closest.z * fInvClosest * fPosLength - pOtherPos->z;
 
-                float fRadialLength = sqrtf(vRadial.mX * vRadial.mX
-                                          + vRadial.mY * vRadial.mY
-                                          + vRadial.mZ * vRadial.mZ);
+                float fRadialLength = sqrtf(vRadial.x * vRadial.x
+                                          + vRadial.y * vRadial.y
+                                          + vRadial.z * vRadial.z);
                 if (fRadialLength < g_fSolarBodyRadius) {
-                    cSPVector3_s0105_f2d0 vDelta;
-                    vDelta.mX = pOut->mX - pOtherPos->mX;
-                    vDelta.mY = pOut->mY - pOtherPos->mY;
-                    vDelta.mZ = pOut->mZ - pOtherPos->mZ;
-                    if (vDelta.mX * vDelta.mX + vDelta.mY * vDelta.mY
-                            + vDelta.mZ * vDelta.mZ < 1.5258789e-05f) {
-                        vDelta.mX = pOut->mX - pShip->mSolarPosition.mX;
-                        vDelta.mY = pOut->mY - pShip->mSolarPosition.mY;
-                        vDelta.mZ = pOut->mZ - pShip->mSolarPosition.mZ;
+                    cSPVector3 vDelta;
+                    vDelta.x = pOut->x - pOtherPos->x;
+                    vDelta.y = pOut->y - pOtherPos->y;
+                    vDelta.z = pOut->z - pOtherPos->z;
+                    if (vDelta.x * vDelta.x + vDelta.y * vDelta.y
+                            + vDelta.z * vDelta.z < 1.5258789e-05f) {
+                        vDelta.x = pOut->x - pShip->mSolarPosition.x;
+                        vDelta.y = pOut->y - pShip->mSolarPosition.y;
+                        vDelta.z = pOut->z - pShip->mSolarPosition.z;
                     }
 
-                    cSPVector3_s0105_f2d0 vDeltaNormalized;
+                    cSPVector3 vDeltaNormalized;
                     SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vDeltaNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vDelta);
 
-                    float fDot = vRadial.mX * vDeltaNormalized.mX
-                               + vRadial.mY * vDeltaNormalized.mY
-                               + vRadial.mZ * vDeltaNormalized.mZ;
-                    cSPVector3_s0105_f2d0 vTangential;
-                    vTangential.mX = vRadial.mX - vDeltaNormalized.mX * fDot;
-                    vTangential.mY = vRadial.mY - vDeltaNormalized.mY * fDot;
-                    vTangential.mZ = vRadial.mZ - vDeltaNormalized.mZ * fDot;
+                    float fDot = vRadial.x * vDeltaNormalized.x
+                               + vRadial.y * vDeltaNormalized.y
+                               + vRadial.z * vDeltaNormalized.z;
+                    cSPVector3 vTangential;
+                    vTangential.x = vRadial.x - vDeltaNormalized.x * fDot;
+                    vTangential.y = vRadial.y - vDeltaNormalized.y * fDot;
+                    vTangential.z = vRadial.z - vDeltaNormalized.z * fDot;
 
-                    cSPVector3_s0105_f2d0 vOtherNormalized;
+                    cSPVector3 vOtherNormalized;
                     Vector3_Normalize((cSPVector3*)&vOtherNormalized, (const cSPVector3*)pOtherPos);
 
-                    float fDot2 = vTangential.mX * vOtherNormalized.mX
-                                + vTangential.mY * vOtherNormalized.mY
-                                + vTangential.mZ * vOtherNormalized.mZ;
-                    cSPVector3_s0105_f2d0 vPlane;
-                    vPlane.mX = vTangential.mX - vOtherNormalized.mX * fDot2;
-                    vPlane.mY = vTangential.mY - vOtherNormalized.mY * fDot2;
-                    vPlane.mZ = vTangential.mZ - vOtherNormalized.mZ * fDot2;
+                    float fDot2 = vTangential.x * vOtherNormalized.x
+                                + vTangential.y * vOtherNormalized.y
+                                + vTangential.z * vOtherNormalized.z;
+                    cSPVector3 vPlane;
+                    vPlane.x = vTangential.x - vOtherNormalized.x * fDot2;
+                    vPlane.y = vTangential.y - vOtherNormalized.y * fDot2;
+                    vPlane.z = vTangential.z - vOtherNormalized.z * fDot2;
 
-                    cSPVector3_s0105_f2d0 vPlaneNormalized;
+                    cSPVector3 vPlaneNormalized;
                     SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vPlaneNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vPlane);
 
-                    cSPVector3_s0105_f2d0 vPush;
-                    vPush.mX = vPlaneNormalized.mX * g_fSolarBodyRadius
-                             + pOtherPos->mX - pShip->mSolarPosition.mX;
-                    vPush.mY = vPlaneNormalized.mY * g_fSolarBodyRadius
-                             + pOtherPos->mY - pShip->mSolarPosition.mY;
-                    vPush.mZ = vPlaneNormalized.mZ * g_fSolarBodyRadius
-                             + pOtherPos->mZ - pShip->mSolarPosition.mZ;
+                    cSPVector3 vPush;
+                    vPush.x = vPlaneNormalized.x * g_fSolarBodyRadius
+                             + pOtherPos->x - pShip->mSolarPosition.x;
+                    vPush.y = vPlaneNormalized.y * g_fSolarBodyRadius
+                             + pOtherPos->y - pShip->mSolarPosition.y;
+                    vPush.z = vPlaneNormalized.z * g_fSolarBodyRadius
+                             + pOtherPos->z - pShip->mSolarPosition.z;
 
-                    cSPVector3_s0105_f2d0 vPushNormalized;
+                    cSPVector3 vPushNormalized;
                     SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vPushNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vPush);
 
-                    cSPVector3_s0105_f2d0 target;
-                    target.mX = vPushNormalized.mX * fDistance
-                              + pShip->mSolarPosition.mX;
-                    target.mY = vPushNormalized.mY * fDistance
-                              + pShip->mSolarPosition.mY;
-                    target.mZ = vPushNormalized.mZ * fDistance
-                              + pShip->mSolarPosition.mZ;
+                    cSPVector3 target;
+                    target.x = vPushNormalized.x * fDistance
+                              + pShip->mSolarPosition.x;
+                    target.y = vPushNormalized.y * fDistance
+                              + pShip->mSolarPosition.y;
+                    target.z = vPushNormalized.z * fDistance
+                              + pShip->mSolarPosition.z;
 
-                    float fOutLength = sqrtf(pOut->mX * pOut->mX
-                                           + pOut->mY * pOut->mY
-                                           + pOut->mZ * pOut->mZ);
+                    float fOutLength = sqrtf(pOut->x * pOut->x
+                                           + pOut->y * pOut->y
+                                           + pOut->z * pOut->z);
 
-                    cSPVector3_s0105_f2d0 vTargetNormalized;
+                    cSPVector3 vTargetNormalized;
                     Vector3_Normalize((cSPVector3*)&vTargetNormalized, (const cSPVector3*)&target);
 
-                    pOut->mX = vTargetNormalized.mX * fOutLength;
-                    pOut->mY = vTargetNormalized.mY * fOutLength;
-                    pOut->mZ = vTargetNormalized.mZ * fOutLength;
+                    pOut->x = vTargetNormalized.x * fOutLength;
+                    pOut->y = vTargetNormalized.y * fOutLength;
+                    pOut->z = vTargetNormalized.z * fOutLength;
                 }
             }
         }

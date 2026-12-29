@@ -1,8 +1,10 @@
 #include <math.h>
+#include <float.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "rw/graphics/Raster.h"
+#include "rw/graphics/Camera.h"
 #include "RwRGBARealTag.h"
 #include <xmmintrin.h>
 #include <intrin.h>
@@ -35,7 +37,8 @@ E8::~E8() {}   // 0xc2e4e0
 extern "C" extern cSPMemPool_s00927be0* g_pSPMemPool;                            // 0x016c8b44
 ResourceDesc8 __cdecl FUN_011f0220(int a, int b, int c, int d, int e);    // @ 0x11f0220 (returns descriptor by value)
 ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(unsigned int a, unsigned int b);                         // @ 0x11f9e50
-ResourceDesc8 __cdecl FUN_011eec00(int a, int b);                         // @ 0x11eec00
+#include "rw/graphics/CompiledStateDescriptor.h"
+ResourceDescriptor_s011eec00 __cdecl CompiledState_D3D9GetResourceDescriptor(const State_s011eec00* s, const State_s011eec00* base);  // 0x011eec00
 namespace rw { namespace graphics {
 struct MemoryResource;
 class RasterReceiver {
@@ -62,15 +65,12 @@ struct KDTreeDesc {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 #include "rw/graphics/GlobalState.h"
-extern "C" unsigned int g_16fa38c[];
-extern "C" int g_16f9218;
-extern int gRS_Mode;
-extern "C" unsigned int g_16f922c, g_16f9230;
-extern unsigned int gSkinnerRasterDelta, DAT_016f9244;
+#include "rw/math/vpu/Matrix44Affine.h"
+extern "C" unsigned int g_16fa38c[7];          // 0x016fa38c rw::graphics::GlobalState::m_renderStateDirty
+extern "C" unsigned int g_16f91e0[210];       // 0x016f91e0 rw::graphics::GlobalState::m_renderState, by D3DRENDERSTATETYPE
 unsigned int g_16f9240 = 0;
 unsigned int g_16fa3a8 = 0;
 extern "C" unsigned int* g_16fa380;
-static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
 
 int __fastcall FUN_011f3220(int desc);   // 0x011f3220 (ecx = the descriptor)
 
@@ -226,9 +226,9 @@ void* __cdecl FUN_007616f0(int a, int b)
 // @ 0x007617a0
 extern "C" void* __cdecl FUN_007617a0(int a) throw(...)
 {
-    ResourceDesc8 d = FUN_011eec00(a, a);
+    ResourceDescriptor_s011eec00 d = CompiledState_D3D9GetResourceDescriptor((const State_s011eec00*)a, (const State_s011eec00*)a);
     int local[4];
-    local[0] = (int)g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_pSPMemPool->LockedAligned(d.baseDescriptors[0].size, d.baseDescriptors[0].alignment, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     return CompiledState_D3D9Initialize((rw::graphics::CompiledState **)local, (const State_s011eec00 *)a, (const State_s011eec00 *)a);
 }
@@ -251,51 +251,76 @@ unsigned int gSamplerState[17][14];
 unsigned int gSoftStateDirty;
 unsigned int gTransformType;
 RwRGBARealTag gColor;
-float gTransformLocalCopy[16];
+__declspec(align(16)) float gTransformLocalCopy[16];
 
+// rw::graphics::GlobalState's setters: each stores the value and marks what the next Dispatch has to send to the device.
+__forceinline void rw::graphics::GlobalState::SetDeviceState(_D3DRENDERSTATETYPE state, unsigned int value)
+{
+    g_16fa38c[((unsigned int)state - D3DRS_ZENABLE) >> 5] |= 1u << (((unsigned int)state - D3DRS_ZENABLE) & 31);
+    g_16f91e0[state] = value;
+}
+__forceinline void rw::graphics::GlobalState::SetRaster(unsigned int stage, const rw::graphics::Raster* raster)
+{
+    g_16fa3a8 |= 1u << stage;
+    gRaster[stage] = raster;
+}
+__forceinline void rw::graphics::GlobalState::SetRasterState(unsigned int stage, _D3DSAMPLERSTATETYPE state, unsigned int value)
+{
+    gSamplerStateDirty[stage] |= 1u << (state - 1);
+    gSamplerState[stage][state] = value;
+}
+__forceinline void rw::graphics::GlobalState::SetTransform(const rw::math::vpu::Matrix44Affine& transform, rw::math::vpu::MatrixType type)
+{
+    gTransformType = type;
+    g_16fa380 = (unsigned int*)gTransformLocalCopy;
+    gSoftStateDirty |= 1;
+    for (int row = 0; row < 4; ++row)
+        ((__m128*)gTransformLocalCopy)[row] = ((const __m128*)&transform)[row];
+}
+__forceinline void rw::graphics::GlobalState::SetMaterialColor(const RwRGBARealTag& color)
+{
+    gSoftStateDirty |= 0x10;
+    gColor = color;
+}
+static __forceinline RwRGBARealTag MakeColor(float red, float green, float blue, float alpha)
+{
+    RwRGBARealTag color;
+    color.red = red;
+    color.green = green;
+    color.blue = blue;
+    color.alpha = alpha;
+    return color;
+}
+
+// Puts the render state back to the defaults the engine's draw code starts from.
 // @ 0x007618e0
 namespace SP {
 void ResetGlobalState()
 {
-    const int two = 2;
-    g_16fa38c[0] |= 0x10080;
-    g_16f9218 = 1;
-    gRS_Mode = two;
-    rw::graphics::GlobalState::SetBlendMode((rw::graphics::BlendMode)0x10002);
-    unsigned int v;
-    v = gSamplerStateDirty[0]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[0] = v;
-    v = gSamplerStateDirty[1]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[1] = v;
-    v = gSamplerStateDirty[2]; v |= 0x20;
-    g_16fa38c[0] |= 0x63100;
-    v |= 0x10; v |= 0x40; gSamplerStateDirty[2] = v;
-    v = g_16fa3a8; v |= 1; v |= two; v |= 4; v |= 8; v |= 0x10; v |= 0x20; g_16fa3a8 = v;
-    v = gSamplerStateDirty[3]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[3] = v;
-    v = gSamplerStateDirty[4]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[4] = v;
-    v = gSamplerStateDirty[5]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[5] = v;
-    g_16f922c = 5;
-    g_16f9230 = 6;
-    gSkinnerRasterDelta = 0;
-    DAT_016f9244 = 8;
-    g_16f9240 = 0;
-    gRaster[0] = 0; gSamplerState[0][6] = two; gSamplerState[0][5] = two; gSamplerState[0][7] = two;
-    gRaster[1] = 0; gSamplerState[1][6] = two; gSamplerState[1][5] = two; gSamplerState[1][7] = two;
-    gRaster[2] = 0; gSamplerState[2][6] = two; gSamplerState[2][5] = two; gSamplerState[2][7] = two;
-    gRaster[3] = 0; gSamplerState[3][6] = two; gSamplerState[3][5] = two; gSamplerState[3][7] = two;
-    gRaster[4] = 0; gSamplerState[4][6] = two; gSamplerState[4][5] = two; gSamplerState[4][7] = two;
-    gRaster[5] = 0; gSamplerState[5][6] = two; gSamplerState[5][5] = two; gSamplerState[5][7] = two;
-    // SSE-built 4x4 affine matrix: diag(1,1,1) in rows 0..2 (1.0 from _HK_REAL_ONE), row 3 zero.
-    const float one = g_1485720;
-    gSoftStateDirty |= 0x11;
-    float m[16];
-    m[0] = one; m[1] = 0; m[2] = 0; m[3] = 0;
-    m[4] = 0; m[5] = one; m[6] = 0; m[7] = 0;
-    m[8] = 0; m[9] = 0; m[10] = one; m[11] = 0;
-    m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 0;
-    gTransformType = 4;
-    g_16fa380 = (unsigned int*)gTransformLocalCopy;
-    for (int i = 0; i < 16; i++)
-        gTransformLocalCopy[i] = m[i];
-    gColor.red = gColor.green = gColor.blue = gColor.alpha = 1.0f;
+    using rw::graphics::GlobalState;
+    GlobalState::SetDeviceState(D3DRS_ZWRITEENABLE, 1);
+    GlobalState::SetDeviceState(D3DRS_ZFUNC, 2);                // D3DCMP_LESS
+    GlobalState::SetBlendMode((rw::graphics::BlendMode)0x10002);
+    GlobalState::SetDeviceState(D3DRS_SRCBLEND, 5);             // D3DBLEND_SRCALPHA
+    GlobalState::SetDeviceState(D3DRS_DESTBLEND, 6);            // D3DBLEND_INVSRCALPHA
+    GlobalState::SetDeviceState(D3DRS_ALPHATESTENABLE, 0);
+    GlobalState::SetDeviceState(D3DRS_ALPHAFUNC, 8);            // D3DCMP_ALWAYS
+    GlobalState::SetDeviceState(D3DRS_ALPHAREF, 0);
+
+    for (int stage = 0; stage < 6; ++stage) {
+        GlobalState::SetRaster(stage, 0);
+        GlobalState::SetRasterState(stage, D3DSAMP_MINFILTER, 2);   // D3DTEXF_LINEAR
+        GlobalState::SetRasterState(stage, D3DSAMP_MAGFILTER, 2);
+        GlobalState::SetRasterState(stage, D3DSAMP_MIPFILTER, 2);
+    }
+
+    __m128 identity[4];
+    identity[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    identity[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    identity[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    identity[3] = _mm_setzero_ps();
+    GlobalState::SetTransform((const rw::math::vpu::Matrix44Affine&)identity, rw::math::vpu::MATRIXTYPE_IDENTITY);
+    GlobalState::SetMaterialColor(MakeColor(1.0f, 1.0f, 1.0f, 1.0f));
 }
 }  // namespace SP
 
@@ -346,20 +371,29 @@ struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 // Declarations the functions below use (from _at_00760000.cpp).
 struct Pair2 { unsigned int x; unsigned int y; };
 
+extern "C" unsigned char g_016c8b44[];
 // @ 0x00761c50
 unsigned int* __stdcall FUN_00761c50(unsigned int* out, Pair2* arr, int unused)
 {
-    out[0] = 0; out[1] = 0; out[2] = 0; out[3] = 0;
-    out[0] = 0;
-    unsigned int i = 0;
-    Pair2* p = arr;
+    int t1001 = (int)out;
+    int t1004 = (int)arr;
+    *(volatile int*)t1001 = 0;
+    *(int*)((char*)t1001 + 4) = 0;
+    *(int*)((char*)t1001 + 8) = 0;
+    *(int*)((char*)t1001 + 12) = 0;
+    *(int*)t1001 = 0;
+    int t1005 = 0;
     do {
-        if (p->x != 0)
-            out[i] = (unsigned int)g_pSPMemPool->LockedAligned((int)p->x, (int)p->y, 0, 0, 0, 0, 0, 0);
-        i++;
-        p++;
-    } while (i < 4);
-    return out;
+        int t1006 = *(int*)t1004;
+        int t1007 = *(int*)((char*)t1004 + 4);
+        if ((unsigned int)t1006 > 0) {
+            int t1009 = (int)((mig_00927be0::cSPMemPool_s00927be0*)(*(int*)g_016c8b44))->LockedAligned(t1006, t1007, 0, 0, 0, 0, 0, 0);
+            *(int*)((char*)t1001 + t1005*4) = t1009;
+        }
+        t1005 = t1005 + 1;
+        t1004 = t1004 + 8;
+    } while ((unsigned int)t1005 < 4);
+    return (unsigned int*)t1001;
 }
 
 // @ 0x00761cc0
@@ -381,7 +415,7 @@ extern "C" void* __cdecl FUN_011f1120();
 
 extern "C" void* __cdecl FUN_006ddd10(int a, void* b);
 
-extern "C" unsigned int __cdecl SP_ColorRGBAToU32(int a);
+unsigned int __cdecl ColorRGBAToU32(const float* color);
 
 extern int DAT_016f9200;
 extern unsigned int g_1485720b;
@@ -394,36 +428,44 @@ extern float g_two;
 
 float g_one = 1.0f;  // 0x015695f8
 
+struct OverlayPosition {
+    float x, y, z;
+    OverlayPosition(float x, float y, float z) : x(x), y(y), z(z) {}
+};
+struct OverlayUV {
+    float u, v;
+    OverlayUV(float u, float v) : u(u), v(v) {}
+};
+struct OverlayVertex {
+    OverlayPosition position;
+    unsigned color;
+    OverlayUV texCoord;
+};
+
 // @ 0x00761f90
-void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
+void __cdecl FUN_00761f90(int, const float* color, int chunk)
 {
     unsigned int saved = DAT_016f9200;
     g_16fa38c[0] |= 2;
     DAT_016f9200 = 3;
-    int i1 = (int)FUN_011f1120();
-    unsigned short w = *(unsigned short*)(*(int*)(i1 + 0x40) + 0xc);
-    int i2 = (int)FUN_011f1120();
-    unsigned short h = *(unsigned short*)(*(int*)(i2 + 0x40) + 0xe);
-    unsigned int rgba = SP_ColorRGBAToU32(color);
-    (void)a;
-    float* out = 0;
-    char b[4];
-    if (FUN_006ddcc0(2, 4, (int)&out, (int)b)) {
-        float fw = (float)w;
-        float fh = (float)h;
-        float fc;
-        *(unsigned int*)&fc = rgba;
-        float dx = (g_16077c4 * g_two) / fw;
-        float dy = (g_16077c8 * g_two) / fh;
-        out[0]  = g_neg1 - dx;   out[1]  = 0.0f;      out[2]  = g_neg1 - dy;
-        out[4]  = 0.0f;          out[5]  = g_one;      out[6]  = g_one - dx;
-        out[7]  = 0.0f;          out[8]  = g_neg1 - dy;
-        out[0xc] = g_one - dx;   out[0xd] = 0.0f;      out[0xe] = g_one - dy;
-        out[0x12] = g_neg1 - dx; out[0x13] = 0.0f;     out[0x14] = g_one - dy;
-        out[0x10] = g_one;       out[0x11] = 0.0f;     out[0x16] = 0.0f;
-        out[0x17] = 0.0f;        out[10]  = g_one;     out[0xb]  = g_one;
-        out[3]  = fc;            out[9]   = fc;
-        out[0xf] = fc;           out[0x15] = fc;
+    int w = static_cast<rw::graphics::Camera*>(FUN_011f1120())->m_raster[0]->m_width;
+    int h = static_cast<rw::graphics::Camera*>(FUN_011f1120())->m_raster[0]->m_height;
+    unsigned int rgba = ColorRGBAToU32(color);
+    OverlayVertex* out;
+    unsigned short* indices;
+    if (FUN_006ddcc0(2, 4, (int)&out, (int)&indices)) {
+        out[0].position = OverlayPosition(-1.0f - (g_16077c4 * 2.0f) / w, 0.0f, -1.0f - (g_16077c8 * 2.0f) / h);
+        out[1].position = OverlayPosition( 1.0f - (g_16077c4 * 2.0f) / w, 0.0f, -1.0f - (g_16077c8 * 2.0f) / h);
+        out[2].position = OverlayPosition( 1.0f - (g_16077c4 * 2.0f) / w, 0.0f,  1.0f - (g_16077c8 * 2.0f) / h);
+        out[3].position = OverlayPosition(-1.0f - (g_16077c4 * 2.0f) / w, 0.0f,  1.0f - (g_16077c8 * 2.0f) / h);
+        out[0].texCoord = OverlayUV(0.0f, 1.0f);
+        out[1].texCoord = OverlayUV(1.0f, 1.0f);
+        out[2].texCoord = OverlayUV(1.0f, 0.0f);
+        out[3].texCoord = OverlayUV(0.0f, 0.0f);
+        out[0].color = rgba;
+        out[1].color = rgba;
+        out[2].color = rgba;
+        out[3].color = rgba;
         FUN_006ddd10(3, (void*)chunk);
     }
     g_16fa38c[0] |= 2;
@@ -551,9 +593,6 @@ extern "C" int __cdecl FUN_007623f0(LightVec3_7623 pos, LightVec3_7623 dir) thro
     return o;
 }
 
-// Declarations the functions below use (from _at_00760000.cpp).
-extern float g_1538fe8b, g_140de58b;
-
 // @ 0x007624c0
 extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, float p7) throw(...)
 {
@@ -566,14 +605,13 @@ extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, floa
     __m128 packed;
     packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
     _mm_store_ps((float*)(o + 0x30), packed);
-    LightVec3_7623* __restrict direction = (LightVec3_7623*)(o + 0x10);
-    *direction = dir;
-    if (p7 > g_1538fe8b) {
+    *(LightVec3_7623*)(o + 0x10) = dir;
+    if (p7 > 1.0f / FLT_MAX) {
         *(float*)(o + 4) = p7;
         *(float*)(o + 8) = 1.0f / p7;
     } else {
         *(float*)(o + 4) = 0.0f;
-        *(float*)(o + 8) = g_140de58b;
+        *(float*)(o + 8) = FLT_MAX;
     }
     return o;
 }
@@ -581,74 +619,65 @@ extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, floa
 // @ 0x007625d0
 void* __cdecl FUN_007625d0(const char* s)
 {
-    struct Ent { short semantic; char type; char pad5; char pad6; char pad7; int value; };
-    Ent ents[32];
+    struct Ent { short stream; short pad2; char type; char pad5[3]; int value; };
+    Ent ents[16];
 
-    const char* p = s;
-    do { } while (*p++);
-    int n = (int)(p - (s + 1)) / 3;      // number of 3-char groups
+    int n = (int)strlen(s) / 3;
     int count = 0;
-    int idxTag = n;                      // +0 field tag: starts at n, ++ per STR triple
-    int tIndex = 0;                      // T/t value counter
-    int cRun = 0;                        // C/c run counter
-    if (n > 0) {
-        p = s + 1;
-        Ent* e = ents;
-        do {
-            char c = p[-1];
-            if (c == 'S' && p[0] == 'T' && p[1] == 'R') {
-                ++idxTag;
-            } else {
-                bool bT = false, bC = false, bV = false, bW = false;
-                if (c == 'T' || c == 't') {
-                    bT = true;
-                    if (p[0] == '0') {
-                        ++tIndex;
-                        goto next;
-                    }
-                }
-                ++count;
-                e->semantic = (short)idxTag;
-                e->type = 0;
-                e->value = 0;
-                switch (c) {
-                case 'B': case 'b': e->value = 0x14; break;
-                case 'C': case 'c': bC = true; e->value = (cRun != 0 ? 1 : 0) * 2 + 3; ++cRun; break;
-                case 'G': case 'g': e->value = 0x13; break;
-                case 'I': case 'i': e->value = 0xe;  break;
-                case 'N': case 'n': e->value = 2;    break;
-                case 'P': case 'p': e->value = 0x10; break;
-                case 'T': case 't': e->value = tIndex; ++tIndex; break;
-                case 'V': case 'v': e->value = 0;    bV = true; break;
-                case 'W': case 'w': e->value = 0xf;  bW = true; break;
-                default: break;
-                }
-                switch (p[1]) {
-                case 'B': case 'b':
-                    if (bW)          e->type = 8;
-                    else if (bC || bT || bV) e->type = 4;
-                    else             e->type = 5;
-                    break;
-                case 'F': case 'f': e->type = (char)(p[0] - 0x31); break;
-                case 'S': case 's': e->type = (char)((p[0] != '2') + 6); break;
-                default: break;
-                }
-            }
-next:
-            p += 3;
-            ++e;
-        } while (--n != 0);
+    int stream = 0;
+    int texCoord = 0;
+    int colors = 0;
+    for (int i = 0; i < n; ++i) {
+        if (s[i * 3] == 'S' && s[i * 3 + 1] == 'T' && s[i * 3 + 2] == 'R') {
+            ++stream;
+            continue;
+        }
+        char c = s[i * 3];
+        bool isTex = c == 'T' || c == 't';
+        if (isTex && s[i * 3 + 1] == '0') {
+            ++texCoord;
+            continue;
+        }
+        Ent* e = &ents[count++];
+        e->stream = (short)stream;
+        bool isWeight = false, isColor = false, isVertex = false;
+        switch (c) {
+        case 'B': case 'b': e->value = 0x14; break;
+        case 'C': case 'c': isColor = true; e->value = (colors != 0) * 2 + 3; ++colors; break;
+        case 'G': case 'g': e->value = 0x13; break;
+        case 'I': case 'i': e->value = 0xe; break;
+        case 'N': case 'n': e->value = 2; break;
+        case 'P': case 'p': e->value = 0x10; break;
+        case 'T': case 't': e->value = 6 + texCoord; ++texCoord; break;
+        case 'V': case 'v': e->value = 0; isVertex = true; break;
+        case 'W': case 'w': e->value = 0xf; isWeight = true; break;
+        }
+        switch (s[i * 3 + 2]) {
+        case 'F': case 'f':
+            e->type = (char)(s[i * 3 + 1] - '1');
+            break;
+        case 'B': case 'b':
+            if (isWeight)
+                e->type = 8;
+            else if (!isColor && !isTex && !isVertex)
+                e->type = 5;
+            else
+                e->type = 4;
+            break;
+        case 'S': case 's':
+            e->type = (char)((s[i * 3 + 1] != '2') + 6);
+            break;
+        }
     }
 
     void* desc = VectorDescr(count);
     if (desc) {
         *(unsigned char*)((char*)desc + 0xe) |= 2;
-        char* dst = (char*)desc + 0x18;
+        Ent* dst = (Ent*)((char*)desc + 0x18);
         for (int i = 0; i < count; i++) {
-            *(short*)(dst + 0) = ents[i].semantic;
-            dst[4] = ents[i].type;
-            *(int*)(dst + 8) = ents[i].value;
-            dst += 0xc;
+            dst[i].type = ents[i].type;
+            dst[i].value = ents[i].value;
+            dst[i].stream = ents[i].stream;
         }
         FUN_011f3220((int)desc);
     }

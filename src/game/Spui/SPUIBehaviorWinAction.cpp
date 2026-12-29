@@ -18,11 +18,18 @@ extern "C" char g_vtblWinState0[];     // 0x1415fe8
 extern "C" char g_vtblWinState4[];     // 0x1415fd4
 extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 
+#include "EA/UTFWinControls/IWinButton.h"
 #include "game/types.h"
 #include <cstddef>
 #include <math.h>
 #include "EA/Stopwatch.h"
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWinControls/IWinText.h"
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
+#include "cISPUIBehaviorTimeFunction.h"
+#include "cISPUIBehaviorValueInterpolator.h"
 struct BehaviorActionBase_s007f_9b80 {  // defined in Spui/SmallFunctions.cpp
     bool HandleMessageBase(int, int);  // 0x007f9b80
 };
@@ -94,7 +101,6 @@ struct AutoRefSlot {
 };
 
 #include "EA/UTFWin/MultiHeapObject.h"
-void SList_SetAllocator(void* p, void* a);
 extern "C" void* __cdecl FUN_005ca960(void* o) throw(...);           // 0x005ca960 interface_cast
 
 struct SListObj { }; // 0x00985db0
@@ -126,7 +132,7 @@ struct MsgArg {
 };
 struct MsgSub {
     uint32_t mWords[6];
-    int mValue; // +0x18
+    void* mValue; // +0x18
 };
 
 struct Interp {
@@ -149,6 +155,8 @@ struct Interp {
     void SetValueInterp(IObj* p);             // @ 0x007fdb90
 };
 
+// The primary object's vtable slots HandleMessage calls on itself.
+struct InterpPrimary { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual bool IsActive(); virtual void SetActive(int active); };
 // The sub-object starts at primary+0x0c, so its 8-aligned Stopwatch sits at +0x3c: pack 4 keeps it there.
 #pragma pack(push, 4)
 struct InterpSub {
@@ -156,8 +164,8 @@ struct InterpSub {
     unsigned  mWords[2];      // +0x04..+0x08
     void*     mpEvent;        // +0x0c
     unsigned  mWords10[8];    // +0x10..+0x2c
-    void*     mpTimeFunction; // +0x30 (primary +0x3c)
-    void*     mpValueInterp;  // +0x34 (primary +0x40)
+    cISPUIBehaviorTimeFunction*      mpTimeFunction; // +0x30 (primary +0x3c)
+    cISPUIBehaviorValueInterpolator* mpValueInterp;  // +0x34 (primary +0x40)
     float     mLastTime;      // +0x38 (primary +0x44)
     Stopwatch mStopwatch;     // +0x3c (primary +0x48)
 };
@@ -203,7 +211,9 @@ struct RefreshEv_s007fe130 {
 };
 struct RefreshRef_s007fe130 {
     RefreshWin_s007fe130* mpObject;
-    void Assign(RefreshWin_s007fe130* p);           // 0x00b5f950
+    void Assign(RefreshWin_s007fe130* p) {          // 0x00b5f950
+        *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)p;
+    }
     void Reset() { if (mpObject) { RefreshWin_s007fe130* const p = mpObject; mpObject = 0; p->Release(); } }
     void Set(RefreshWin_s007fe130* p) {
         if (p != mpObject) {
@@ -262,60 +272,109 @@ void Interp::SetValueInterp(IObj* np)
 // @ 0x007fdbc0
 bool Interp::HandleMessage(int msg, void* arg)
 {
-    // ECX is the sub-object at primary+0x0c; primary sits 0x0c bytes below.
-    void* primary = (char*)this - 0x0c;
+    // ECX is the sub-object at primary+0x0c; the primary object sits 0x0c bytes below.
+    // The two nested Apply() calls cast `this` again: through `sub` cl computes the vtable slot address early.
     InterpSub* sub = (InterpSub*)this;
     ((::BehaviorActionBase_s007f_9b80*)this)->HandleMessageBase(msg, (int)(arg));
-    if (msg == 0xc) {
+    switch (msg) {
+    case 0xc:
         if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
-            long long el = sub->mStopwatch.GetElapsedTimeCycles();
-            float t = (float)el * sub->mStopwatch.mfStopwatchCyclesToUnitsCoefficient;
-            VCallF1(sub->mpTimeFunction, 0x2c, t - sub->mLastTime);
-            float v = VCallF(sub->mpTimeFunction, 0x18);
-            VCallF2(sub->mpValueInterp, 0x18, v, 0);
+            Stopwatch& stopwatch = sub->mStopwatch;
+            long long el = stopwatch.GetElapsedTimeCycles();
+            float t = (float)el * stopwatch.mfStopwatchCyclesToUnitsCoefficient;
+            sub->mpTimeFunction->UpdateTime(t - sub->mLastTime);
+            float v = sub->mpTimeFunction->GetCurrentValue();
+            sub->mpValueInterp->Apply(v, 0);
             sub->mLastTime = t;
-            if (!VCallB(sub->mpTimeFunction, 0x3c))
+            if (!sub->mpTimeFunction->IsExpired())
                 return false;
         }
-        VCallI1(primary, 0x1c, 0);
-    } else if (msg == 0x15) {
-        if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
-            int u = ((MsgArg*)arg)->mpSub->mValue;
-            float v = VCallFI(sub->mpTimeFunction, 0x18, u);
-            VCallF1(sub->mpValueInterp, 0x18, v);
-        }
-    } else if (msg == 0x24f6efa) {
+        ((InterpPrimary*)((char*)this - 0x0c))->SetActive(0);
+        break;
+    case 0x24f6efa:
         if (sub->mpTimeFunction != 0) {
-            VCallI1(sub->mpTimeFunction, 0x30, ((MsgArg*)arg)->mStateFlag == 0);
-            if (VCallB(primary, 0x18) == 0) {
-                float v = VCallFI(sub->mpTimeFunction, 0x18, 0);
-                VCallF1(sub->mpValueInterp, 0x18, v);
-            }
+            sub->mpTimeFunction->SetNegated(((MsgArg*)arg)->mStateFlag == 0);
+            if (!((InterpPrimary*)((char*)this - 0x0c))->IsActive())
+                ((InterpSub*)this)->mpValueInterp->Apply(sub->mpTimeFunction->GetCurrentValue(), 0);
         }
+        break;
+    case 0x15:
+        if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
+            void* target = ((MsgArg*)arg)->mpSub->mValue;
+            ((InterpSub*)this)->mpValueInterp->Apply(sub->mpTimeFunction->GetCurrentValue(), target);
+        }
+        break;
     }
     return false;
 }
 
+struct il2c_gm0_s007fdd10 { int m(); };
+typedef int (il2c_gm0_s007fdd10::*il2c_gp0_s007fdd10)();
+struct il2c_vc1_s007fdd10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+struct il2c_gm2_s007fdd10 { void m(unsigned char); };
+typedef void (il2c_gm2_s007fdd10::*il2c_gp2_s007fdd10)(unsigned char);
+struct il2c_vc3_s007fdd10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s007fdd10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+struct il2c_m1_007fdd10 {
+    __forceinline void f_s007fdd10(int t1003) {
+        int t1015;
+        int t1017;
+        int t1019;
+        int t1021;
+        t1015 = (int)(*(int*)((char*)this));
+        if (t1015 != (int)0) {
+            if ((int)(*(int*)((char*)(t1003) + 56)) != (int)0) {
+                t1017 = (int)(*(int*)((char*)(t1003) + 56));
+                t1019 = (int)(*(int*)((char*)(t1015)));
+                t1021 = (int)((il2c_vc1_s007fdd10*)(t1017))->s17();
+                (((il2c_gm2_s007fdd10*)(((int)(*(int*)((char*)this)))))->*(*(il2c_gp2_s007fdd10*)&(*(int*)((char*)(t1019) + 48))))((unsigned char)(((unsigned char)((int)(t1021) == (int)((int)0)))));
+            }
+        }
+    }
+};
+struct il2c_m2_007fdd10 {
+    __forceinline void f_s007fdd10() {
+        int t1037;
+        t1037 = (int)(*(int*)((char*)this));
+        if (t1037 != (int)0) {
+            ((il2c_vc4_s007fdd10*)(t1037))->s9();
+        }
+    }
+};
 // @ 0x007fdd10
 char Interp::SetEnabled(int v)
 {
-    char before = VCallB(this, 0x18);
-    char ok = ((ActionBaseObj*)this)->Activate(v);
-    if (ok == 0)
-        return 0;
-    if (mpTimeFunction != 0 && mpOwnerWin != 0) {
-        int q = VCallI(mpOwnerWin, 0x44);
-        VCallI1(mpTimeFunction, 0x30, q == 0);
-    }
-    if (before == 0) {
-        if (VCallB(this, 0x18) != 0) {
-            if (mpTimeFunction != 0)
-                VCallV(mpTimeFunction, 0x24);
-            long long el = mStopwatch.GetElapsedTimeCycles();
-            mLastTime = (float)el * mStopwatch.mfStopwatchCyclesToUnitsCoefficient;
+    __int64 t16;
+    unsigned char v_l9 = (unsigned char)((unsigned char)(int)(((il2c_gm0_s007fdd10*)(int)this)->*(*(il2c_gp0_s007fdd10*)&(*(int*)((char*)mVtbl0 + 24))))());
+    bool t1014 = ((ActionBaseObj*)this)->Activate((unsigned char)v);
+    if (t1014 != 0) {
+        ((il2c_m1_007fdd10*)((int)((int)this + 60)))->f_s007fdd10((int)this);
+        if (v_l9 == 0) {
+            if ((unsigned char)((int)((il2c_vc3_s007fdd10*)(int)this)->s6()) != (unsigned char)0) {
+                int v_l8[2];
+                ((il2c_m2_007fdd10*)((int)((int)this + 60)))->f_s007fdd10();
+                int t1043 = (int)this + 72;
+                t16 = (__int64)((EA::Stopwatch*)t1043)->GetElapsedTimeCycles();
+                *(__int64*)&v_l8[0] = t16;
+
+                mLastTime = (float)((((*(__int64*)&v_l8)) * *(float*)((char*)t1043 + 20)));
+            }
         }
     }
-    return ok;
+    return t1014;
 }
 
 struct il2c_vc0_s007fde00 {
@@ -397,32 +456,41 @@ void State::SetAllocatorObj()
 bool State::InitWith(int v)
 {
     ((::ActionBaseObj*)this)->SetEvent((void*)(v));
-    void* w = mpValueInterp;
-    if (w) {
-        void* s = VCallR(w, 0xc);
-        if (s) {
-            void* src = mpOwnerWin;
-            if (src)
-                SList_SetAllocator(s, VCallR(src, 0x1c));
+    if (CastObj* w = (CastObj*)mpValueInterp) {
+        if (SListObj* list = w->Cast(0x254a4bb)) {
+            SListObj_s0098_5db0* const s = (SListObj_s0098_5db0*)list;
+            if (mpOwnerWin)
+                s->SetAllocator((int)((AllocSrc*)mpOwnerWin)->GetAllocator());
             else
-                SList_SetAllocator(s, 0);
+                s->SetAllocator(0);
         }
     }
     return true;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01415fc4[];
+extern "C" unsigned char g_01415fd4[];
+extern "C" unsigned char g_01415fe8[];
+#pragma pack(push, 1)
+struct il2c_bc0_s007fe070 { virtual void f(); int m0; __forceinline il2c_bc0_s007fe070(int q0) { m0 = q0; } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s007fe070 { virtual void f(); char p0[48]; int m0; __forceinline il2c_bc1_s007fe070(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x007fe070
 State::State()
 {
     ((ActionBaseObj*)this)->Base2Init();
-    mpSlot = 0;
-    mVtbl0 = (void*)0x1415fe8;
-    mVtbl4 = (void*)0x1415fd4;
-    mVtblC = (void*)0x1415fc4;
-    mpValueInterp = 0;
+    *(int*)&mpSlot = 0;
+    ((il2c_bc0_s007fe070*)((char*)this + 0))->il2c_bc0_s007fe070::il2c_bc0_s007fe070((int)g_01415fd4);
+    ((il2c_bc1_s007fe070*)((char*)this + 12))->il2c_bc1_s007fe070::il2c_bc1_s007fe070(0);
+    _ReadWriteBarrier();
+    mWinID = 2147483647;
+    mParam = 2147483647;
     mLookupKind = 0;
-    mWinID = 0x7fffffff;
-    mParam = 0x7fffffff;
+    int t1008 = (int)this;
 }
 
 // @ 0x007fe0e0
@@ -559,7 +627,7 @@ bool State::Activate(int v)
         case 9: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0 && VCallI(btn, 0x18) != 1) {
-                VCallI2(btn, 0x28, 4, (unsigned)(intptr_t)mpSlot == 8);
+                ((EA::UTFWinControls::IWinButton*)btn)->SetButtonStateFlag(4, (unsigned)(intptr_t)mpSlot == 8);
                 VCallV(tgt, 0x90);
             }
             break;
@@ -568,7 +636,7 @@ bool State::Activate(int v)
         case 11: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0) {
-                VCallI2(btn, 0x28, 8, (unsigned)(intptr_t)mpSlot == 10);
+                ((EA::UTFWinControls::IWinButton*)btn)->SetButtonStateFlag(8, (unsigned)(intptr_t)mpSlot == 10);
                 VCallV(tgt, 0x90);
             }
             break;
@@ -577,7 +645,7 @@ bool State::Activate(int v)
         case 13: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0) {
-                VCallI2(btn, 0x28, 2, (unsigned)(intptr_t)mpSlot == 12);
+                ((EA::UTFWinControls::IWinButton*)btn)->SetButtonStateFlag(2, (unsigned)(intptr_t)mpSlot == 12);
                 VCallV(tgt, 0x90);
             }
             break;

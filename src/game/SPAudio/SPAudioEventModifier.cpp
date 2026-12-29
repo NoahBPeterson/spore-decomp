@@ -66,6 +66,10 @@ struct Property {
     int mnSize;
     uint16_t mnFlags;
     uint16_t mnType;
+    bool IsArray() const { return (mnFlags & 0x30) != 0; }
+    // EA::Variant's string accessors: an array of strings, or one string stored in place.
+    int GetStringCount() const { return IsArray() ? mnCount : 1; }
+    const eastl::string16* GetStrings() const { return IsArray() ? mpData : (const eastl::string16*)this; }
 };
 }
 namespace EA {
@@ -167,9 +171,9 @@ struct AudioSystem {
     V V                                            // slots 62,63
     virtual bool GetFloat(uint32_t key, float* out);   // slot 64, +0x100
     V4 V4 V4 V                                     // slots 65..77
-    virtual bool GetConfiguration(uint32_t instance, AutoRefConfig* out, uint32_t group);  // 78, +0x138
+    virtual bool GetConfiguration(uint32_t instance, EA::IConfiguration** out, uint32_t group);  // 78, +0x138
     V4 V4 V4 V V V                                 // slots 79..93
-    virtual bool GetConfiguration2(uint32_t hash, AutoRefConfig* out);   // 94, +0x178
+    virtual bool GetConfiguration2(uint32_t hash, EA::IConfiguration** out);   // 94, +0x178
 };
 }
 }
@@ -275,6 +279,7 @@ struct PrimVector {
     int mAlloc;
     PrimVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~PrimVector() { if (mpBegin) operator delete[](mpBegin); }
+    cEventModifierPrimitive_s00a3_8e40*& operator[](unsigned i) { return mpBegin[i]; }
     void resize(unsigned n);   // 0xa39f30
     void DoInsertValue(cEventModifierPrimitive_s00a3_8e40** pos, unsigned n, cEventModifierPrimitive_s00a3_8e40** value); // 0xa39a40
 };
@@ -384,7 +389,7 @@ struct RbTree : RbTreeData_s00a3_9ce0 {
 };
 }
 namespace EA {
-typedef RbTree KeyList;
+struct KeyList : RbTree { int mAllocator; };   // eastl::set<unsigned int>: the allocator follows the tree
 }
 namespace EA {
 struct IConfiguration_s00a3_9ce0 {
@@ -402,6 +407,7 @@ namespace EA {
 struct AutoRefConfig_s00a3_9ce0 {
     IConfiguration_s00a3_9ce0* mp;
     AutoRefConfig_s00a3_9ce0() : mp(0) {}
+    AutoRefConfig_s00a3_9ce0* AsPPTypeParam() { if (mp) { IConfiguration_s00a3_9ce0* const p = mp; mp = 0; p->Release(); } return this; }
     ~AutoRefConfig_s00a3_9ce0() { if (mp) mp->Release(); }
     void Reset() {
         IConfiguration_s00a3_9ce0* p = mp;
@@ -423,6 +429,7 @@ struct String8 {
         mpEnd = gStrEmpty;
         mpCapacity = gStrEmpty + 1;
     }
+    explicit String8(const eastl::string16& s) { EA::ConvertToString8((eastl::string8*)this, s); }
     String8(const char* s) {
         const char* e = s;
         while (*e++) {}
@@ -530,8 +537,35 @@ struct StrMap : RbTreeData_s00a3_9ce0 {
 }
 namespace SP {
 namespace Audio {
+struct UIntMapIter {
+    RbNode* mpNode;
+    explicit UIntMapIter(RbNode* pNode) : mpNode(pNode) {}
+    UIntMapIter(const UIntMapIter& x) : mpNode(x.mpNode) {}
+};
+struct UIntMapValue {
+    uint32_t first, second;
+    UIntMapValue(uint32_t key, uint32_t value) : first(key), second(value) {}
+};
+struct UIntMapNode : RbNode { uint32_t mValue; };   // the mask follows the key
+struct UIntMapTag {};
 struct UIntMap_s00a3_9ce0 : RbTreeData_s00a3_9ce0 {
-    uint32_t& operator[](const uint32_t& key);   // 0x00a2e060
+    UIntMapIter DoInsertValue(UIntMapIter position, const UIntMapValue& value, UIntMapTag unique);   // 0x00a27cc0
+    __declspec(noinline) uint32_t& operator[](const uint32_t& key)   // 0x00a2e060
+    {
+        RbNode* pCurrent = mAnchor.mpParent;
+        RbNode* pLower = (RbNode*)&mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mKey < key)) {
+                pLower = pCurrent;
+                pCurrent = pCurrent->mpLeft;
+            } else
+                pCurrent = pCurrent->mpRight;
+        }
+        UIntMapIter itLower(pLower);
+        if (itLower.mpNode == (RbNode*)&mAnchor || key < itLower.mpNode->mKey)
+            itLower = DoInsertValue(itLower, UIntMapValue(key, 0), UIntMapTag());
+        return static_cast<UIntMapNode*>(itLower.mpNode)->mValue;
+    }
     void Clear() {
         ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpParent);
         mAnchor.mpRight = (RbNode*)&mAnchor;
@@ -744,17 +778,28 @@ cEventModifierPrimitive_s00a3_8e40::~cEventModifierPrimitive_s00a3_8e40()
 }
 }}  // namespace SP::Audio
 
+struct il2c_gm0_s00a39280 { int m(); };
+typedef int (il2c_gm0_s00a39280::*il2c_gp0_s00a39280)();
 // @ 0x00a39280
 namespace SP { namespace Audio {
 bool cEventModifier_s00a3_8e40::AddPrimitive(uint32_t idx, cEventModifierPrimitive_s00a3_8e40* p)
 {
-    if (!p) return false;
-    if (idx < 6 && !mEventModifiers.mpBegin[idx]) {
-        if (!p->Initialise()) return false;
-        mEventModifiers.mpBegin[idx] = p;
-        return true;
+    if ((int)p == 0) {
+        return false;
     }
-    return false;
+    int il2c_f1 = 0;
+    if ((unsigned int)idx < 6) {
+        if (*(int*)((char*)(((int)(*(int*)((char*)this + 8)))) + (int)idx*4) == 0) {
+            if ((unsigned char)(((int)(((il2c_gm0_s00a39280*)p)->*(*(il2c_gp0_s00a39280*)&(*(int*)((char*)(((int)(*(int*)(char*)p))) + 4))))())) != 0) {
+                il2c_f1 = 1;
+            }
+        }
+    }
+    if (il2c_f1 == 0) {
+        return false;
+    }
+    *(int*)((char*)(((int)(*(int*)((char*)this + 8)))) + (int)idx*4) = (int)p;
+    return true;
 }
 }}  // namespace SP::Audio
 
@@ -794,56 +839,71 @@ void cEventModifier_s00a3_8e40::ReleasePrimitives()
 
 // @ 0x00a39350
 namespace SP { namespace Audio {
-void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t mask, char* name, int extra)
+void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t mask, char* name, int cap)
 {
-    uint32_t m = mask | 0x20;
-    if (*name == 'v') m = mask | 0x28;
-    char buf[200];
-    strncpy(buf, name, 200);
+    Command_s00a0_f350* const command = reinterpret_cast<Command_s00a0_f350*>(cmd);
+
+    mask |= 1 << 5;
+    if (*name == 'v')
+        mask |= 1 << 3;
+
+    char originalName[201];
+    originalName[200] = 0;
+    strncpy(originalName, name, 200);
+
     for (int i = 1; i < 6; i++) {
-        cEventModifierPrimitive_s00a3_8e40* p = mEventModifiers.mpBegin[i];
-        if (p && ((m >> i) & 1)) p->ModifyEvent(cmd, m, name, extra);
+        if (mEventModifiers[i] && ((mask >> i) & 1))
+            mEventModifiers[i]->ModifyEvent(cmd, mask, name, cap);
     }
-    if (!(m & 8)) return;
-    AudioSystem* sys = GetSystemAT();
-    uint32_t key = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
-    AutoRefConfig cfg;
-    if (sys->GetConfiguration2(key, &cfg)) return;
-    uint32_t v1;
-    if (((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fb001, &v1) && v1 != 0) return;
-    uint32_t v2;
-    if (!((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39f9e01, &v2)) return;
-    int len = (int)strlen(name);
-    if (name[len - 3] >= 'a' && name[len - 3] <= 'd') name[len - 3] = 'x';
-    if (v2 == 1) return;
-    uint32_t key3 = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
-    if (sys->GetConfiguration2(key3, &cfg)) return;
-    float f;
-    if (sys->GetFloat(0x5ac702f0, &f) && f != 0.0f) {
-        char saved[200];
-        strcpy(saved, name);
-        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e01, 1);
-        ModifyEvent(cmd, m, name, extra);
-        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e01, v2);
+    if (!(mask & (1 << 3)))
+        return;
+
+    // the modified name has no configuration: try the other voices and brain levels, else restore the original name
+    AudioSystem* const system = GetSystemAT();
+    EA::IConfiguration* configuration;
+    uint32_t nameHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+    if (system->GetConfiguration2(nameHash, &configuration))
+        return;
+    uint32_t cellType;
+    if (command->GetUint32(0x39fb001, &cellType) && cellType)
+        return;
+    uint32_t voice;
+    if (!command->GetUint32(0x39f9e01, &voice))
+        return;
+
+    const int length = strlen(name);
+    if (name[length - 3] >= 'a' && name[length - 3] <= 'd')
+        name[length - 3] = 'x';
+    if (voice == 1)
+        return;
+    nameHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+    if (system->GetConfiguration2(nameHash, &configuration))
+        return;
+
+    float useDefaultVoice;
+    if (system->GetFloat(0x5ac702f0, &useDefaultVoice) && 0.0f != useDefaultVoice) {
+        strcpy(name, originalName);
+        command->SetUint64(0x39f9e01, 1);
+        ModifyEvent(cmd, mask, name, cap);
+        command->SetUint64(0x39f9e01, voice);
     }
-    uint32_t key4 = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
-    if (sys->GetConfiguration2(key4, &cfg)) return;
-    uint32_t v4;
-    if (((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39f9e08, &v4) && v4 >= 5) {
-        char saved2[200];
-        strcpy(saved2, name);
-        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e08, 0);
-        ModifyEvent(cmd, m, name, extra);
-        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e08, v4);
-        uint32_t id = SPIDFromName(name);
-        AutoRefConfig cfg2;
-        if (!sys->GetConfiguration(id, &cfg2, 0x21407ee) || !cfg2.mp) {
-            strcpy(name, saved2);
-            return;
-        }
-        bool flag = false;
-        if (cfg2.mp->GetBool(0x9ef6a6ff, &flag) && flag) return;
-        strcpy(name, saved2);
+    nameHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+    if (system->GetConfiguration2(nameHash, &configuration))
+        return;
+
+    uint32_t brainLevel;
+    if (command->GetUint32(0x39f9e08, &brainLevel) && brainLevel >= 5) {
+        strcpy(name, originalName);
+        command->SetUint64(0x39f9e08, 0);
+        ModifyEvent(cmd, mask, name, cap);
+        command->SetUint64(0x39f9e08, brainLevel);
+
+        const uint32_t nameID = SPIDFromName(name);
+        EA::IConfiguration* fallback;
+        bool valid;
+        if (!system->GetConfiguration(nameID, &fallback, 0x21407ee) ||
+            !fallback->GetBool(0x9ef6a6ff, &valid) || !valid)
+            strcpy(name, originalName);
     }
 }
 }}  // namespace SP::Audio
@@ -1091,31 +1151,24 @@ namespace SP { namespace Audio {
 bool SoundPlayer_00a45130::LoadEventModifiersMap()
 {
     AutoRefConfig_s00a3_9ce0 cfg;
-    AudioSystem_s00a3_9ce0* sys = (AudioSystem_s00a3_9ce0*)GetSystemAT();
-    cfg.Reset();
-    if (!sys->GetConfiguration(gEventModifiersKey.instanceID, &cfg, 0x21407ee)) return false;
+    if (!((AudioSystem_s00a3_9ce0*)GetSystemAT())->GetConfiguration(gEventModifiersKey.instanceID, cfg.AsPPTypeParam(), 0x21407ee)) return false;
     mModifierMap.Clear();
     KeyList keys;
     cfg.mp->GetKeys(&keys, 1);
     RbNode* it = keys.mAnchor.mpLeft;
-    RbNode* end = (RbNode*)&keys.mAnchor;
-    while (it != end) {
+    while (it != (RbNode*)&keys.mAnchor) {
         uint32_t key = it->mKey;
         Property* prop;
         cfg.mp->GetProperty(key, prop);
         if (prop->mnType == 0x13) {
+            const int count = prop->GetStringCount();
+            const eastl::string16* names = prop->GetStrings();
             uint32_t mask = 0;
-            uint16_t multi = prop->mnFlags & 0x30;
-            int count = multi ? prop->mnCount : 1;
-            const eastl::string16* str = multi ? prop->mpData : (const eastl::string16*)prop;
-            if (count > 0) {
-                do {
-                    eastl::string8 s;
-                    EA::ConvertToString8(&s, *str);
-                    str++;
-                    for (char* p = s.mpBegin; p < s.mpEnd; p++) *p = (char)tolower((unsigned char)*p);
-                    mask |= ((cEventModifier_s00a3_8e40*)this)->ConvertStringToMaskBit(s.mpBegin);
-                } while (--count != 0);
+            for (int i = 0; i < count; i++) {
+                String8 name(*names++);
+                for (char* p = name.mpBegin; p < name.mpEnd; p++)
+                    *p = (char)tolower((unsigned char)*p);
+                mask |= ((cEventModifier_s00a3_8e40*)this)->ConvertStringToMaskBit(name.mpBegin);
             }
             mModifierMap[key] = mask;
         }

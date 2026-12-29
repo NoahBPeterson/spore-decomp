@@ -18,6 +18,8 @@
 #include "WSAData.h"
 #include <new>
 #include "eastl/string.h"
+#include "SP/EastlStringStandIns.h"
+extern "C" char g_1667bac[];  // 0x01667bac  the shared empty-string buffer
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
 };
@@ -49,6 +51,7 @@ struct cString8 {  // defined in UTFSpore_Win32/Parser.cpp
 }
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(const char* p);  // 0x006a4380
+    String8Local& operator=(const String8Local& x);  // 0x00579c60 (SPEditors/SPAppModeEditorBase.cpp)
 };
 struct BasicString {
     char* mpBegin;      // +0x00
@@ -71,11 +74,44 @@ struct BasicString {
     __forceinline void erase(unsigned int pos, unsigned int n) {
         ((SP::Pollen::String8*)this)->erase(pos, n);                     // 0x0061e200
     }
+    // The same as find(p, pos), for the places where cl inlined it.
+    __forceinline unsigned int findInline(const char* p, unsigned int pos, unsigned int n) const;
+    static const unsigned int& MinAlt(const unsigned int& a, const unsigned int& b) { return b < a ? b : a; }
+    // The same as erase(pos, n), for the places where cl inlined it.
+    __forceinline void eraseInline(unsigned int pos, unsigned int n) {
+        eraseRange(mpBegin + pos, mpBegin + pos + MinAlt(n, size() - pos));
+    }
+    __forceinline void eraseRange(char* first, char* last) {
+        if (first != last) {
+            memmove(first, last, (unsigned int)(mpEnd - last) + 1);
+            mpEnd -= (last - first);
+        }
+    }
+    const char& operator[](unsigned int i) const { return mpBegin[i]; }
+    // Three more of the same functions, for the places where cl called them.
+    unsigned int findOutOfLine(char c, unsigned int pos) const {              // 0x00607580
+        return ((const eastl::basic_string_s0060_87b0<char, eastl::allocator_s0060_87b0>*)this)->find(c, pos);
+    }
+    void assignOutOfLine(const char* p, unsigned int n) {                     // 0x0060bcd0
+        ((eastl::basic_string_s0060_b730<char, eastl::allocator_s0060_b730>*)this)->assign(p, n);
+    }
+    void copyOutOfLine(const BasicString& x) { *(String8Local*)this = *(const String8Local*)&x; }   // 0x00579c60
+    void push_back(char c) { ((string_s0053_00d0*)this)->push_back(c); }     // 0x005306c0
+    void insert(char* p, const char* first, const char* last);               // 0x0068c9e0
     __forceinline void assign(const char* p) { ((String8Local*)this)->assign(p); }  // 0x006a4380
     unsigned int rfind(char c, unsigned int pos) const;                  // 0x00609f40
     static const char* ScanChar(const char* first, const char* last, char c) {
         while ((first != last) && !(*first == c)) ++first;
         return first;
+    }
+    // From the back; the result is one past the character, or `last` if there is none.
+    static const char* ScanCharBack(const char* first, const char* last, const char c) {
+        while (first > last) {
+            if (*(first - 1) == c)
+                return first;
+            --first;
+        }
+        return last;
     }
     unsigned int find(char c, unsigned int position = 0) const {
         if (position < size()) {
@@ -90,10 +126,10 @@ struct BasicString {
             assign(x.mpBegin, x.mpEnd);
         return *this;
     }
-    BasicString* assign(const char* first, const char* last);            // 0x00454cb0
+    __declspec(noalias) BasicString* assign(const char* first, const char* last);            // 0x00454cb0
     BasicString& assign(const char* p, unsigned n) { return *assign(p, p + n); }
     BasicString& assign(int n, char c);                                 // 0x0094acc0 (defined here)
-    void append(const char* first, const char* last);           // 0x00455d60
+    BasicString* append(const char* first, const char* last);   // 0x00455d60
     void resize(int n, char c);                                 // 0x0047bf30
 };
 namespace eastl {
@@ -120,8 +156,68 @@ template <class T> bool operator==(const basic_string<T, allocator>& lhs, const 
 __forceinline bool operator==(const string& lhs, const char* rhs) { return operator==<char>(*(const string8*)&lhs, rhs); }
 }
 namespace eastl {
-const char* search_char(const char* first, const char* last,
-                        const char* pBegin, const char* pEnd);
+template <typename I1, typename I2>
+inline I1 find(I1 first, I1 last, const I2& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+// eastl::search for characters. CanonicalizePath is compiled with its body and that of rfind in view.
+// @ 0x00609d90
+inline __declspec(noinline) const char* search_char(const char* first1, const char* last1, const char* first2, const char* last2)
+{
+    if (first2 != last2) {
+        const char* temp2 = first2;
+        ++temp2;
+        if (temp2 == last2)
+            return eastl::find(first1, last1, *first2);
+        const char* cur1 = first1;
+        const char* p2;
+        while (first1 != last1) {
+            while (first1 != last1 && !(*first1 == *first2))
+                ++first1;
+            if (first1 != last1) {
+                p2 = temp2;
+                cur1 = first1;
+                if (++cur1 != last1) {
+                    while (*cur1 == *p2) {
+                        if (++p2 == last2)
+                            return first1;
+                        if (++cur1 == last1)
+                            return last1;
+                    }
+                    ++first1;
+                    continue;
+                }
+            }
+            return last1;
+        }
+    }
+    return first1;
+}
+}
+inline unsigned int BasicString::findInline(const char* p, unsigned int pos, unsigned int n) const
+{
+    if (pos + n <= size()) {
+        const char* const found = eastl::search_char(mpBegin + pos, mpEnd, p, p + n);
+        if (found != mpEnd)
+            return (unsigned int)(found - mpBegin);
+    }
+    return 0xffffffffu;
+}
+
+// @ 0x00609f40
+inline __declspec(noinline) unsigned int BasicString::rfind(char c, unsigned int pos) const
+{
+    const unsigned int nLength = size();
+    if (nLength) {
+        const char* const pEnd = mpBegin + MinAlt(nLength - 1, pos) + 1;
+        const char* const pResult = ScanCharBack(pEnd, mpBegin, c);
+        if (pResult != mpBegin)
+            return (unsigned int)((pResult - 1) - mpBegin);
+    }
+    return 0xffffffffu;
 }
 using eastl::string;
 namespace EA {
@@ -151,14 +247,16 @@ public:
 }
 namespace EA {
 namespace Internet {
-inline RetailURL::RetailURL()
+// @ 0x0094a4c0  EA::Internet::URL::URL
+RetailURL::RetailURL()
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
 }
 }
 }
 namespace EA {
 namespace Internet {
-inline RetailURL::RetailURL(const char* p)
+// @ 0x0094a560
+RetailURL::RetailURL(const char* p)
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
     if (p) msURL.assign(p, p + strlen(p));
 }
@@ -166,7 +264,8 @@ inline RetailURL::RetailURL(const char* p)
 }
 namespace EA {
 namespace Internet {
-inline RetailURL& RetailURL::operator=(const RetailURL& o) {
+// @ 0x0094a630
+RetailURL& RetailURL::operator=(const RetailURL& o) {
     if (&o != this) {
         mbStrictConformance = o.mbStrictConformance;
         mnMaxComponentLength = o.mnMaxComponentLength;
@@ -184,6 +283,8 @@ inline RetailURL& RetailURL::operator=(const RetailURL& o) {
 
 // ---- items of slice s0094abe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PackStr { void Insert(char* p, const char* a, const char* b); };   // 0x0068c9e0
+inline void BasicString::insert(char* p, const char* first, const char* last) { ((PackStr*)this)->Insert(p, first, last); }
+inline bool operator==(const BasicString& a, const char* b) { return eastl::operator==<char>(*(const eastl::string8*)&a, b); }
 struct URL {
     bool mbStrictConformance;      // +0x00
     int  mnMaxComponentLength;     // +0x04
@@ -206,6 +307,18 @@ struct URL {
     static bool IsURLRelative(const char* url);                     // 0x0094ba30
     static bool ConvertPathToEncodedForm(const char* path, BasicString& out, const char* extra); // 0x0094b610
 };
+// A local 8-bit string: starts on the shared empty buffer and frees what it allocated.
+struct LocalString8 : BasicString {
+    LocalString8() {
+        mpBegin = g_1667bac;
+        mpEnd = g_1667bac;
+        mpCapacity = g_1667bac + 1;
+    }
+    ~LocalString8() {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
 enum { kScheme = 0, kUser = 1, kPassword = 2, kServer = 3, kPort = 4, kPath = 5, kParms = 6, kQuery = 7, kFrag = 8 };
 enum {
     kURLTypeUndefined = 0, kURLTypeUnknown = 1, kURLTypeHTTP = 2, kURLTypeHTTPS = 3,
@@ -216,20 +329,6 @@ static __forceinline void StrClear(BasicString* s) {
         *s->mpBegin = 0;
         s->mpEnd = s->mpBegin;
     }
-}
-static bool StrEquals(const BasicString* s, const char* c) {
-    const char* p = s->mpBegin;
-    while (p != s->mpEnd && *c && *p == *c) { ++p; ++c; }
-    return p == s->mpEnd && *c == 0;
-}
-static unsigned int FindChar(const BasicString* s, char ch) {
-    const char* p = s->mpBegin;
-    const char* e = s->mpEnd;
-    while (p != e) {
-        if (*p == ch) return (unsigned int)(p - s->mpBegin);
-        ++p;
-    }
-    return 0xffffffffu;
 }
 // ---- items of slice s0094abe0 end
 
@@ -302,6 +401,7 @@ void EA::Internet::URL::SetPort(unsigned int port)
 
 // @ 0x0094a7a0
 namespace EA { namespace Internet {
+// Removes the "./" and "/../" steps of a path, and a "." or "/.." at its end.
 bool RetailURL::CanonicalizePath(const char* pszPath, string* pstr)
 {
     if (pstr->mpBegin != pszPath)
@@ -310,101 +410,48 @@ bool RetailURL::CanonicalizePath(const char* pszPath, string* pstr)
     if (pstr->length() >= 1) {
         unsigned int pos = 0;
         for (;;) {
-            const char* begin = pstr->mpBegin;
-            const char* end = pstr->mpEnd;
-            unsigned int len = (unsigned int)(end - begin);
-            unsigned int idx;
-            if (pos + 2 > len) {
-                idx = 0xffffffff;
-            } else {
-                const char* found = (const char*)eastl::search_char(
-                    begin + pos, end, "./", "./" + 2);
-                idx = (found == end) ? 0xffffffff : (unsigned int)(found - begin);
-            }
-            if (idx >= len)
+            const unsigned int i = pstr->findInline("./", pos, 2);
+            if (i >= pstr->length())
                 break;
-            pos = idx + 1;
-            if (idx != 0 && begin[idx - 1] == '.')
-                continue;
-            unsigned int remaining = len - idx;
-            unsigned int n = (remaining < 2) ? remaining : 2;
-            const char* dst = begin + idx;
-            const char* src = begin + idx + n;
-            if (dst != src) {
-                memmove((void*)dst, src, (unsigned int)(end - src) + 1);
-                pstr->mpEnd = (char*)(pstr->mpEnd + (dst - src));
-            }
+            pos = i + 1;
+            if (i == 0 || (*pstr)[i - 1] != '.')
+                pstr->eraseInline(i, 2);
         }
     }
 
     {
-        const char* end = pstr->mpEnd;
-        unsigned int len = (unsigned int)(end - pstr->mpBegin);
-        if (len >= 1 && end[-1] == '.' && (len == 1 || end[-2] == '/'))
+        const unsigned int len = pstr->length();
+        if (len >= 1 && pstr->mpEnd[-1] == '.' && (len == 1 || pstr->mpEnd[-2] == '/'))
             pstr->erase(len - 1, 1);
     }
 
-    {
-        const char* begin = pstr->mpBegin;
-        const char* end = pstr->mpEnd;
-        unsigned int len = (unsigned int)(end - begin);
-        if (len >= 4) {
-            if (len >= 2)
-                iswctype((unsigned short)begin[0], 0x103);
-            for (;;) {
-                begin = pstr->mpBegin;
-                end = pstr->mpEnd;
-                unsigned int l = (unsigned int)(end - begin);
-                unsigned int idx;
-                if (l < 4) {
-                    idx = 0xffffffff;
-                } else {
-                    const char* found = (const char*)eastl::search_char(
-                        begin, end, "/../", "/../" + 4);
-                    idx = (found == end) ? 0xffffffff : (unsigned int)(found - begin);
-                }
-                if (idx >= l)
-                    break;
-                if (idx == 0) {
-                    unsigned int remaining = l;
-                    unsigned int n = (remaining < 3) ? remaining : 3;
-                    const char* dst = begin;
-                    const char* src = begin + n;
-                    if (dst != src) {
-                        memmove((void*)dst, src, (unsigned int)(end - src) + 1);
-                        pstr->mpEnd = (char*)(pstr->mpEnd + (dst - src));
-                    }
-                } else {
-                    unsigned int start = idx - 1;
-                    while (start != 0xffffffff && begin[start] != '/')
-                        --start;
-                    ++start;
-                    unsigned int remaining = l - start;
-                    unsigned int n2 = (idx - start) + 4;
-                    unsigned int n = (remaining < n2) ? remaining : n2;
-                    const char* dst = begin + start;
-                    const char* src = begin + start + n;
-                    if (dst != src) {
-                        memmove((void*)dst, src, (unsigned int)(end - src) + 1);
-                        pstr->mpEnd = (char*)(pstr->mpEnd + (dst - src));
-                    }
-                }
+    if (pstr->length() >= 4) {
+        if (pstr->length() >= 2)
+            iswctype((unsigned short)(*pstr)[0], 0x103);
+        for (;;) {
+            const unsigned int i = pstr->findInline("/../", 0, 4);
+            if (i >= pstr->length())
+                break;
+            if (i == 0) {
+                pstr->eraseInline(0, 3);
+            } else {
+                unsigned int start = i - 1;
+                while (start != 0xffffffff && (*pstr)[start] != '/')
+                    --start;
+                ++start;
+                pstr->eraseInline(start, i - start + 4);
             }
         }
     }
 
-    {
-        const char* begin = pstr->mpBegin;
-        unsigned int len = (unsigned int)(pstr->mpEnd - begin);
-        if (len >= 4) {
-            unsigned int last = len - 3;
-            if (pstr->rfind('/', 0xffffffff) == last && begin[last + 1] == '.'
-                && begin[last + 2] == '.') {
-                unsigned int i = last - 1;
-                while (i != 0xffffffff && begin[i] != '/')
-                    --i;
-                pstr->erase(i + 1, (last - (i + 1)) + 3);
-            }
+    if (pstr->length() >= 4) {
+        const unsigned int i = pstr->length() - 3;
+        if (pstr->rfind('/', 0xffffffff) == i && (*pstr)[i + 1] == '.' && (*pstr)[i + 2] == '.') {
+            unsigned int start = i - 1;
+            while (start != 0xffffffff && (*pstr)[start] != '/')
+                --start;
+            ++start;
+            pstr->erase(start, i - start + 3);
         }
     }
     return true;
@@ -538,79 +585,59 @@ BasicString& BasicString::assign(int n, char c)
 // @ 0x0094ad40
 bool URL::ParseScheme(BasicString& param)
 {
-    BasicString* c0 = &msComponent[kScheme];
     mURLType = kURLTypeUndefined;
-    if (c0->mpBegin != c0->mpEnd) {
-        *c0->mpBegin = 0;
-        c0->mpEnd = c0->mpBegin;
-    }
-
-    if (param.find("URL:", 0) == 0 || param.find("url:", 0) == 0) {
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        unsigned int k = sz < 4 ? sz : 4;
-        param.erase(0, k);
-    }
-
+    msComponent[kScheme].clear();
+    if (param.find("URL:", 0) == 0 || param.find("url:", 0) == 0)
+        param.eraseInline(0, 4);
     if (param.find("mailto:", 0) == 0) {
-        c0->assign(param.mpBegin, param.mpBegin + 6);
+        msComponent[kScheme].assign(param.data(), 6);
         param.erase(0, 7);
         return true;
     }
 
-    unsigned int u = param.find("://", 0);
-    if (u < (unsigned int)(param.mpEnd - param.mpBegin)) {
-        for (unsigned int i = 0; i < u; ++i)
-            ((string_s0053_00d0*)c0)->push_back((char)tolower((unsigned char)param.mpBegin[i]));
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        unsigned int k = sz < u + 1 ? sz : u + 1;
-        param.erase(0, k);
+    const unsigned int schemeSize = param.find("://", 0);
+    if (schemeSize < param.size()) {
+        for (unsigned int i = 0; i < schemeSize; ++i)
+            msComponent[kScheme].push_back((char)tolower((unsigned char)param[i]));
+        param.eraseInline(0, schemeSize + 1);
+    }
+    if (msComponent[kScheme].size()) {
+        if (msComponent[kScheme] == "http")
+            mURLType = kURLTypeHTTP;
+        else if (msComponent[kScheme] == "https")
+            mURLType = kURLTypeHTTPS;
+        else if (msComponent[kScheme] == "file")
+            mURLType = kURLTypeFile;
+        else if (msComponent[kScheme] == "ftp")
+            mURLType = kURLTypeFTP;
+        else if (msComponent[kScheme] == "mailto")
+            mURLType = kURLTypeMailTo;
     }
 
-    if (c0->mpEnd != c0->mpBegin) {
-        if (StrEquals(c0, "http")) mURLType = kURLTypeHTTP;
-        else if (StrEquals(c0, "https")) mURLType = kURLTypeHTTPS;
-        else if (StrEquals(c0, "file")) mURLType = kURLTypeFile;
-        else if (StrEquals(c0, "ftp")) mURLType = kURLTypeFTP;
-        else if (StrEquals(c0, "mailto")) mURLType = kURLTypeMailTo;
-    }
-    if (mURLType != kURLTypeUndefined)
-        return true;
-
-    if (!mbStrictConformance) {
-        if (param.find("www.", 0) == 0) mURLType = kURLTypeHTTP;
-        else if (param.find("ftp.", 0) == 0) mURLType = kURLTypeFTP;
-        ((PackStr*)&param)->Insert(param.mpBegin, "//", "");
-        return true;
-    }
-
-    mURLType = kURLTypeRelative;
-    {
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        unsigned int uc = FindChar(&param, ':');
-        if (uc >= sz)
-            return true;
-        if (uc < 1)
-            return true;
-        int i = (int)uc - 1;
-        if (i != -1) {
-            for (;;) {
-                unsigned char ch = (unsigned char)param.mpBegin[i];
-                if (ch > 0x7f)
-                    break;
-                char c = (char)ch;
-                if (iswctype((wint_t)(unsigned char)c, 0x107) || c == '+' || c == '.' || c == '-') {
-                    if (--i == -1)
+    if (mURLType == kURLTypeUndefined) {
+        if (!mbStrictConformance) {
+            if (param.find("www.", 0) == 0)
+                mURLType = kURLTypeHTTP;
+            else if (param.find("ftp.", 0) == 0)
+                mURLType = kURLTypeFTP;
+            param.insert(param.mpBegin, "//", "//" + 2);
+        } else {
+            mURLType = kURLTypeRelative;
+            const unsigned int colon = param.find(':');
+            if (colon < param.size() && colon >= 1) {
+                unsigned int i;
+                for (i = colon - 1; i != 0xffffffffu; --i) {
+                    if (!((unsigned char)param[i] <= 0x7f && (iswctype((wchar_t)param[i], _ALPHA | _DIGIT) ||
+                                                              param[i] == '+' || param[i] == '.' || param[i] == '-')))
                         break;
-                    continue;
                 }
-                break;
+                if (i == 0xffffffffu) {
+                    mURLType = kURLTypeUnknown;
+                    msComponent[kScheme].assign(param.data(), colon);
+                    param.erase(0, colon + 1);
+                }
             }
-            if (i != -1)
-                return true;
         }
-        mURLType = kURLTypeUnknown;
-        msURL.assign(param.mpBegin, param.mpBegin + uc);
-        param.erase(0, uc + 1);
     }
     return true;
 }
@@ -618,61 +645,56 @@ bool URL::ParseScheme(BasicString& param)
 // @ 0x0094b050
 bool URL::ParseServerAndPort(BasicString& param)
 {
-    BasicString* c3 = &msComponent[kServer];
-    BasicString* c4 = &msComponent[kPort];
-    if (c3->mpBegin != c3->mpEnd) { *c3->mpBegin = 0; c3->mpEnd = c3->mpBegin; }
-    if (c4->mpBegin != c4->mpEnd) { *c4->mpBegin = 0; c4->mpEnd = c4->mpBegin; }
-
+    msComponent[kServer].clear();
+    msComponent[kPort].clear();
     if (param.find("//", 0) == 0) {
         param.erase(0, 2);
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        if (mURLType == kURLTypeFile)
+        const unsigned int size = param.size();
+        const char* const data = param.data();
+        const int type = mURLType;
+        if (type == kURLTypeFile)
             return true;
-        unsigned int colon = FindChar(&param, ':');
-        unsigned int slash = FindChar(&param, '/');
-        if (colon < slash && colon < sz) {
+        const unsigned int colon = param.findOutOfLine(':', 0);
+        const unsigned int slash = param.findOutOfLine('/', 0);
+        if (slash >= colon && colon < size) {
             unsigned int i = colon + 1;
-            unsigned int n = 0;
-            while (i < sz) {
-                char c = param.mpBegin[i];
-                if (c > 0x7f) break;   // (c >= 0x80 sign-extends negative; original breaks)
-                if (!iswctype((wint_t)(unsigned char)c, 4)) break;
-                ((string_s0053_00d0*)c4)->push_back(param.mpBegin[i]);
-                ++i; ++n;
+            unsigned int portSize = 0;
+            for (; i < size; ++i, ++portSize) {
+                if (!((unsigned char)param[i] <= 0x7f && iswctype((wchar_t)param[i], _DIGIT)))
+                    break;
+                msComponent[kPort].push_back(param[i]);
             }
-            c3->assign(param.mpBegin, param.mpBegin + colon);
-            param.erase(0, colon + n + 1);
-            return true;
-        }
-        if (slash < sz) {
-            c3->assign(param.mpBegin, param.mpBegin + slash);
+            msComponent[kServer].assign(param.data(), colon);
+            param.eraseInline(0, colon + portSize + 1);
+        } else if (slash < size) {
+            msComponent[kServer].assign(data, slash);
             param.erase(0, slash);
-            return true;
-        }
-        if (mURLType == kURLTypeHTTP || mURLType == kURLTypeHTTPS) {
-            unsigned int semi = FindChar(&param, ';');
-            if (semi < sz) {
-                c3->assign(param.mpBegin, param.mpBegin + semi);
-                param.erase(0, semi);
-            }
-            if (c3->mpEnd == c3->mpBegin) {
-                unsigned int q = FindChar(&param, '?');
-                if (q < (unsigned int)(param.mpEnd - param.mpBegin)) {
-                    c3->assign(param.mpBegin, param.mpBegin + q);
-                    param.erase(0, q);
+        } else {
+            if (type == kURLTypeHTTP || type == kURLTypeHTTPS) {
+                const unsigned int semicolon = param.findOutOfLine(';', 0);
+                if (semicolon < size) {
+                    msComponent[kServer].assignOutOfLine(data, semicolon);
+                    param.erase(0, semicolon);
+                }
+                if (!msComponent[kServer].size()) {
+                    const unsigned int question = param.findOutOfLine('?', 0);
+                    if (question < param.size()) {
+                        msComponent[kServer].assignOutOfLine(param.data(), question);
+                        param.erase(0, question);
+                    }
+                }
+                if (!msComponent[kServer].size()) {
+                    const unsigned int hash = param.findOutOfLine('#', 0);
+                    if (hash < param.size()) {
+                        msComponent[kServer].assignOutOfLine(param.data(), hash);
+                        param.erase(0, hash);
+                    }
                 }
             }
-            if (c3->mpEnd == c3->mpBegin) {
-                unsigned int h = FindChar(&param, '#');
-                if (h < (unsigned int)(param.mpEnd - param.mpBegin)) {
-                    c3->assign(param.mpBegin, param.mpBegin + h);
-                    param.erase(0, h);
-                }
+            if (!msComponent[kServer].size()) {
+                msComponent[kServer].copyOutOfLine(param);
+                param.clear();
             }
-        }
-        if (c3->mpEnd == c3->mpBegin) {
-            c3->assign(param.mpBegin, param.mpEnd);
-            if (param.mpBegin != param.mpEnd) { *param.mpBegin = 0; param.mpEnd = param.mpBegin; }
         }
     }
     return true;
@@ -681,56 +703,52 @@ bool URL::ParseServerAndPort(BasicString& param)
 // @ 0x0094b2a0
 bool URL::ParseURLHTTP(BasicString& param)
 {
-    BasicString* c5 = &msComponent[kPath];
-    if (c5->mpBegin != c5->mpEnd) { *c5->mpBegin = 0; c5->mpEnd = c5->mpBegin; }
-    if (msComponent[kParms].mpBegin != msComponent[kParms].mpEnd) { *msComponent[kParms].mpBegin = 0; msComponent[kParms].mpEnd = msComponent[kParms].mpBegin; }
-    if (msComponent[kQuery].mpBegin != msComponent[kQuery].mpEnd) { *msComponent[kQuery].mpBegin = 0; msComponent[kQuery].mpEnd = msComponent[kQuery].mpBegin; }
-    if (msComponent[kFrag].mpBegin != msComponent[kFrag].mpEnd) { *msComponent[kFrag].mpBegin = 0; msComponent[kFrag].mpEnd = msComponent[kFrag].mpBegin; }
-
-    if (param.mpBegin == param.mpEnd) {
-        if (mURLType != kURLTypeRelative)
-            c5->assign(1, '/');
-    } else {
-    {
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        unsigned int semi = FindChar(&param, ';');
-        unsigned int q = FindChar(&param, '?');
-        unsigned int h = FindChar(&param, '#');
-        if (semi < sz && semi < q && semi < h) {
-            unsigned int e = q < sz ? q : sz;
-            if (h < e) e = h;
-            if (c5->mpEnd == c5->mpBegin)
-                c5->assign(param.mpBegin, param.mpBegin + semi);
-            msComponent[kParms].assign(param.mpBegin + semi, param.mpBegin + e);
-            param.erase(0, e);
+    msComponent[kPath].clear();
+    msComponent[kParms].clear();
+    msComponent[kQuery].clear();
+    msComponent[kFrag].clear();
+    if (param.size()) {
+        {
+            const unsigned int size = param.size();
+            const unsigned int semicolon = param.find(';');
+            const unsigned int question = param.find('?');
+            const unsigned int hash = param.find('#');
+            if (semicolon < size && semicolon < question && semicolon < hash) {
+                unsigned int end = size;
+                if (question < size)
+                    end = question;
+                else if (hash < size)
+                    end = hash;
+                if (!msComponent[kPath].size())
+                    msComponent[kPath].assignOutOfLine(param.data(), semicolon);
+                msComponent[kParms].assign(param.data() + semicolon, end - semicolon);
+                param.erase(0, end);
+            }
         }
-    }
-    {
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        unsigned int q = FindChar(&param, '?');
-        unsigned int h = FindChar(&param, '#');
-        if (q < sz && q < h) {
-            unsigned int e = h < sz ? h : sz;
-            if (c5->mpEnd == c5->mpBegin)
-                c5->assign(param.mpBegin, param.mpBegin + q);
-            msComponent[kQuery].assign(param.mpBegin + q, param.mpBegin + e);
-            param.erase(0, e);
+        {
+            const unsigned int size = param.size();
+            const unsigned int question = param.find('?');
+            const unsigned int hash = param.find('#');
+            if (question < size && question < hash) {
+                const unsigned int end = hash < size ? hash : size;
+                if (!msComponent[kPath].size())
+                    msComponent[kPath].assign(param.data(), question);
+                msComponent[kQuery].assign(param.data() + question, end - question);
+                param.erase(0, end);
+            }
         }
-    }
-    {
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        unsigned int h = FindChar(&param, '#');
-        if (h < sz) {
-            if (c5->mpEnd == c5->mpBegin)
-                c5->assign(param.mpBegin, param.mpBegin + h);
-            msComponent[kFrag].assign(param.mpBegin + h, param.mpEnd);
-            if (param.mpBegin != param.mpEnd) { *param.mpBegin = 0; param.mpEnd = param.mpBegin; }
+        const unsigned int hash = param.find('#');
+        if (hash < param.size()) {
+            if (!msComponent[kPath].size())
+                msComponent[kPath].assign(param.data(), hash);
+            msComponent[kFrag].assign(param.data() + hash, param.size() - hash);
+            param.clear();
         }
-    }
-    if (c5->mpEnd == c5->mpBegin && &param != c5)
-        c5->assign(param.mpBegin, param.mpEnd);
-    }
-    if (param.mpBegin != param.mpEnd) { *param.mpBegin = 0; param.mpEnd = param.mpBegin; }
+        if (!msComponent[kPath].size())
+            msComponent[kPath] = param;
+    } else if (mURLType != kURLTypeRelative)
+        msComponent[kPath].assign(1, '/');
+    param.clear();
     return true;
 }
 
@@ -758,38 +776,29 @@ bool URL::ParseURLFTP(BasicString& param)
 // @ 0x0094b610
 bool URL::ConvertPathToEncodedForm(const char* path, BasicString& out, const char* extra)
 {
-    BasicString local;
-    local.mpBegin = (char*)0x01667bac;
-    local.mpEnd = (char*)0x01667bac;
-    local.mpCapacity = (char*)0x01667bad;
+    const char* source = path;
+    LocalString8 pathCopy;
     if (path >= out.mpBegin && path <= out.mpEnd) {
-        local.assign(path, path + strlen(path));
-        path = local.mpBegin;
+        pathCopy.assign(path, path + strlen(path));
+        source = pathCopy.c_str();
     }
-    StrClear(&out);
-    unsigned int len = (unsigned int)strlen(path);
-    for (unsigned int i = 0; i < len; ++i) {
-        unsigned char b = (unsigned char)path[i];
-        if (b < 0x80 && iswctype((wint_t)b, 0x107)) {
-            ((string_s0053_00d0*)&out)->push_back(path[i]);
-            continue;
+    out.clear();
+    for (unsigned int i = 0, length = (unsigned int)strlen(source); i < length; ++i) {
+        const char c = source[i];
+        if (((unsigned char)c <= 0x7f && iswctype(c, _ALPHA | _DIGIT)) || strchr("$-_.+!*(),", c) || (extra && strchr(extra, c))) {
+            out.push_back(source[i]);
+        } else {
+            out.push_back('%');
+            unsigned int digit = ((c >> 4) & 0xf) + '0';
+            if (digit > '9')
+                digit += 7;
+            out.push_back((char)digit);
+            digit = (c & 0xf) + '0';
+            if (digit > '9')
+                digit += 7;
+            out.push_back((char)digit);
         }
-        int v = (int)(signed char)path[i];
-        if (strchr("$-_.+!*(),", v) || (extra && strchr(extra, v))) {
-            ((string_s0053_00d0*)&out)->push_back(path[i]);
-            continue;
-        }
-        ((string_s0053_00d0*)&out)->push_back('%');
-        int hi = (v >> 4) & 0xf;
-        hi += 0x30;
-        if (hi > 0x39) hi += 7;
-        ((string_s0053_00d0*)&out)->push_back((char)hi);
-        int lo = (v & 0xf) + 0x30;
-        if (lo > 0x39) lo += 7;
-        ((string_s0053_00d0*)&out)->push_back((char)lo);
     }
-    if (local.mpCapacity - local.mpBegin > 1 && local.mpBegin)
-        operator delete[](local.mpBegin);
     return true;
 }
 
@@ -834,40 +843,53 @@ bool URL::Fn94b760(BasicString& param)
 }
 
 static const char kURLSlashes_0094b8e0[] = "//";
+extern "C" unsigned char g_013cc4f8[];
+extern "C" unsigned char g_0142ef10[];
+extern "C" unsigned char g_0142ef12[];
+struct C_0057cb10_s0094b8e0 { void FUN_0057cb10(unsigned int); };
 // @ 0x0094b8e0
 bool URL::Fn94b8e0()
 {
-    if (!mbParsed) {
-        BasicString tmp;
-        tmp.CopyFrom(msURL);
-        Fn94b760(tmp);
-        if (tmp.mpCapacity - tmp.mpBegin > 1 && tmp.mpBegin)
-            operator delete[](tmp.mpBegin);
-    }
-    BasicString* pScheme = &msComponent[kScheme];
-    BasicString* pURL = &msURL;
-    if (pScheme != pURL)
-        pURL->assign(pScheme->mpBegin, pScheme->mpEnd);
-    ((string_s0053_00d0*)pURL)->push_back(':');
-    if (mURLType != kURLTypeMailTo)
-        pURL->append(kURLSlashes_0094b8e0, kURLSlashes_0094b8e0 + 2);
-
-    if (msComponent[kUser].size() != 0 ||
-        msComponent[kPassword].size() != 0) {
-        pURL->append(msComponent[kUser].mpBegin, msComponent[kUser].mpEnd);
-        if (msComponent[kPassword].size() != 0) {
-            ((string_s0053_00d0*)pURL)->push_back(':');
-            pURL->append(msComponent[kUser].mpBegin, msComponent[kUser].mpEnd);
+    int v_l16[4];
+    int t1038;
+    int t1039;
+    int t1002 = (int)this;
+    if (mbParsed == 0) {
+        ((C_0057cb10_s0094b8e0*)(((int)((int)&v_l16))))->FUN_0057cb10((unsigned int)(((int)(t1002 + 16))));
+        ((URL*)t1002)->Fn94b760(*(BasicString*)(((int)((int)&v_l16))));
+        int t1015 = (v_l16[0]);
+        if (((int)(((int)((v_l16[2]))) - t1015)) > 1) {
+            if (t1015 != 0) {
+                operator delete[]((void *)t1015);
+            }
         }
-        ((string_s0053_00d0*)pURL)->push_back('@');
     }
-    pURL->append(msComponent[kServer].mpBegin, msComponent[kServer].mpEnd);
-    if (strtoul(msComponent[kPort].mpBegin, 0, 10) != 0)
-        pURL->append(msComponent[kPort].mpBegin, msComponent[kPort].mpEnd);
-    pURL->append(msComponent[kPath].mpBegin, msComponent[kPath].mpEnd);
-    pURL->append(msComponent[kParms].mpBegin, msComponent[kParms].mpEnd);
-    pURL->append(msComponent[kQuery].mpBegin, msComponent[kQuery].mpEnd);
-    pURL->append(msComponent[kFrag].mpBegin, msComponent[kFrag].mpEnd);
+    int t1020 = t1002 + 32;
+    int t1021 = t1002 + 16;
+    if (t1020 != t1021) {
+        ((BasicString*)t1021)->assign((char const *)(((int)(*(int*)t1020))), (char const *)(((int)(*(int*)((char*)t1020 + 4)))));
+    }
+    ((string_s0053_00d0*)t1021)->push_back((char)58);
+    if ((int)mURLType != 6) {
+        ((BasicString*)t1021)->append((char const *)g_0142ef10, (char const *)g_0142ef12);
+    }
+    if (((int)(((int)(*(int*)((char*)t1002 + 52))) - *(int*)((char*)t1002 + 48))) != 0 || (t1038 = (int)(*(int*)((char*)t1002 + 68)), t1039 = (int)(t1038 - *(int*)((char*)t1002 + 64)), t1039 != 0)) {
+        ((BasicString*)t1021)->append((char const *)(((int)(*(volatile int*)((char*)t1002 + 48)))), (char const *)(((int)(*(volatile int*)((char*)t1002 + 52)))));
+        if (((int)(((int)(*(int*)((char*)t1002 + 68))) - *(int*)((char*)t1002 + 64))) != 0) {
+            ((string_s0053_00d0*)t1021)->push_back((char)58);
+            ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 48)))), (char const *)(((int)(*(int*)((char*)t1002 + 52)))));
+        }
+        ((string_s0053_00d0*)t1021)->push_back((char)64);
+    }
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 80)))), (char const *)(((int)(*(int*)((char*)t1002 + 84)))));
+    int t1068 = *(int*)((char*)t1002 + 96);
+    if ((int)((int (__cdecl*)(...))(*(int*)g_013cc4f8))(t1068, 0, 10) != 0) {
+        ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 96)))), (char const *)(((int)(*(int*)((char*)t1002 + 100)))));
+    }
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 112)))), (char const *)(((int)(*(int*)((char*)t1002 + 116)))));
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 128)))), (char const *)(((int)(*(int*)((char*)t1002 + 132)))));
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 144)))), (char const *)(((int)(*(int*)((char*)t1002 + 148)))));
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 160)))), (char const *)(((int)(*(int*)((char*)t1002 + 164)))));
     return true;
 }
 
